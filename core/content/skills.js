@@ -166,6 +166,17 @@ const skills = {
     dodgeMsgs: ['$n足尖一點，身子如一片雲般飄起，攻擊從腳下掠過。', '$n一個「雲裡翻身」，輕輕巧巧地落在一旁。'],
   },
 
+  // ---------- 逍遙派秘笈（琅嬛福地的帛卷，不限門派，study 學會） ----------
+  'beiming-shengong': {
+    name: '北冥神功', type: 'special', cats: ['force'], dazuo: 1.3, absorb: true, capBonus: 1.5,
+    desc: '逍遙派的無上內功：打中敵人時吸取對方內力化為己用，內力滿溢時還能拓寬丹田、提升內力上限（上限比一般內功高五成）。',
+  },
+  'lingbo-weibu': {
+    name: '凌波微步', type: 'special', cats: ['dodge'], dodgeBonus: 1.3,
+    desc: '依卦象方位踏出的步法，進退之間全無定勢，對手往往連衣角都碰不到。',
+    dodgeMsgs: ['$n腳下踏著卦象方位一斜，身形飄然避開，這一招只掃到一片殘影。', '$n凌空一轉，步子細碎輕盈，轉眼已到了三尺之外。'],
+  },
+
   // ---------- NPC 專用 ----------
   'beast-claw': {
     name: '獸爪', type: 'special', cats: ['unarmed'],

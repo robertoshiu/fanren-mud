@@ -7,8 +7,37 @@ export default {
     this.world = world;
   },
 
+  // 內力上限的上限＝有效內功×10；北冥神功之類的心法另有加成（capBonus）
   forceCap(l) {
-    return this.world.d.skills.eff(l, 'force') * 10;
+    const S = this.world.d.skills;
+    const fs = S.forceSkill(l);
+    return Math.floor(S.eff(l, 'force') * 10 * ((fs && S.def(fs)?.capBonus) || 1));
+  },
+
+  // 北冥神功：打中敵人時吸取對方內力；內力滿溢時拓寬丹田、提升內力上限
+  absorb(a, t) {
+    const w = this.world;
+    const S = w.d.skills;
+    const fs = S.forceSkill(a);
+    if (!fs || !S.def(fs)?.absorb || !(t.neili > 0)) return;
+    const lv = a.skills?.[fs] || 0;
+    const take = Math.min(t.neili, Math.round(5 + lv / 4));
+    if (take <= 0) return;
+    t.neili -= take;
+    a.neili += take;
+    let note = `{HIC}（${S.name(fs)}吸入對方 ${take} 點內力）{NOR}`;
+    if (a.neili > a.maxNeili) {
+      const cap = this.forceCap(a);
+      const over = a.neili - a.maxNeili;
+      const up = a.isPlayer ? Math.min(Math.max(0, cap - a.maxNeili), Math.max(1, Math.floor(over / 15))) : 0;
+      if (up > 0) {
+        a.maxNeili += up;
+        note += `{HIC}（丹田拓寬，內力上限 +${up}）{NOR}`;
+      }
+      a.neili = a.maxNeili;
+    }
+    if (a.isPlayer) a.tell(`${note}\n`);
+    if (t.isPlayer) t.tell(`{YEL}你覺得體內的真氣被一股吸力扯了出去（-${take} 內力）。{NOR}\n`);
   },
 
   dazuo(me, n) {

@@ -188,6 +188,11 @@ export default [
           me.tell('以你目前的經驗，還參悟不了更深的道理。\n');
           break;
         }
+        const sd = S.def(skill);
+        if (sd?.type === 'special' && (me.skills[sd.cats[0]] || 0) <= cur) {
+          me.tell(`你的${S.name(sd.cats[0])}火候不足，還看不懂${sd.name}更深的地方。先把基本功打好吧。\n`);
+          break;
+        }
         if (me.jing < 15) {
           me.tell('你精神不濟，眼前的字都糊成一團了。\n');
           break;

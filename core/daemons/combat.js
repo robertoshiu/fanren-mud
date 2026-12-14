@@ -323,6 +323,7 @@ export default {
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
     if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, 1 + rng.int(3));
+    w.d.cultivate?.absorb(a, t);
     this.receiveDamage(t, dmg, a, { crit });
     return { result, dmg };
   },

@@ -57,7 +57,7 @@ test('賞善罰惡：十步走完得到稱號與玄鐵令，劇情物品收回',
   assert.equal(step(), '縹緲峰');
   goto(w, p, 'w-xiake/lingjiu-hall');
   await c.cmd('ask 天山童姥 about 罰惡令');
-  kill('li-qiushui');
+  kill('wu-laoda'); // 第 9 步：帶頭圍山的烏老大（李秋水 220 級，改成後期挑戰）
   assert.equal(step(), '雪谷血刀');
   kill('xuedao-laozu');
   assert.ok(p.quests.linesDone.includes(LINE));

@@ -28,3 +28,41 @@ test('逍遙派祖師：逍遙子 300、童姥與無崖子 260，可以切磋；
   goto(w, c.player, 'w-xiake/xiaoyao-valley');
   assert.match(strip(await c.cmd('look 逍遙子')), /等級 300/);
 });
+
+test('北冥神功：琅嬛福地的帛卷學得會，打中敵人吸取內力、提升內力上限；凌波微步加閃避', async () => {
+  const w = makeWorld({ seed: 3 });
+  const c = await newChar(w);
+  const p = c.player;
+  p.exp = 2000000;
+  for (const k of ['force', 'unarmed', 'dodge', 'parry']) p.skills[k] = 120;
+  p.skills.literate = 20;
+  goto(w, p, 'w-xiake/langhuan');
+  await c.cmd('get all');
+  p.jing = 9999;
+  await c.cmd('study 北冥神功 10');
+  assert.ok(p.skills['beiming-shengong'] > 0, '學會北冥神功');
+  await c.cmd('enable force beiming-shengong');
+  assert.equal(p.enabled.force, 'beiming-shengong');
+  assert.ok(w.d.cultivate.forceCap(p) > w.d.skills.eff(p, 'force') * 10, '北冥神功的內力上限比一般內功高');
+  p.maxNeili = 100;
+  p.neili = 100;
+  goto(w, p, 'village/woods');
+  for (const o of p.room().livings()) if (o !== p) w.removeLiving(o);
+  const foe = w.clone('w-xiake/shenlong-follower');
+  foe.moveTo(p.room());
+  const n0 = foe.neili;
+  w.d.combat.startFight(p, foe, 'kill');
+  for (let i = 0; i < 10; i++) { foe.hp = 99999; p.hp = Math.max(p.hp, 200); w.advance(2); }
+  assert.ok(foe.neili < n0, '敵人的內力被吸走');
+  assert.ok(p.maxNeili > 100, '內力上限提升');
+  assert.equal(w.content.skills['lingbo-weibu'].dodgeBonus > 1, true);
+});
+
+test('李秋水 220、段譽 200；賞善罰惡第 9 步改打烏老大', () => {
+  const w = makeWorld();
+  assert.equal(w.protos.get('w-xiake/li-qiushui').level, 220);
+  assert.ok(!w.protos.get('w-xiake/li-qiushui').flags.includes('aggressive'), '李秋水不主動攻擊');
+  assert.equal(w.protos.get('w-xiake/duan-yu').level, 200);
+  const step = w.d.story.lines.get('w-xiake-shanfa').steps[8];
+  assert.equal(step.goal.target, 'w-xiake/wu-laoda');
+});
