@@ -66,3 +66,31 @@ test('李秋水 220、段譽 200；賞善罰惡第 9 步改打烏老大', () => 
   const step = w.d.story.lines.get('w-xiake-shanfa').steps[8];
   assert.equal(step.goal.target, 'w-xiake/wu-laoda');
 });
+
+test('北冥神功：同等級每回合吸一成、高出 5 級以上吸三成，最多吸到對方剩一成，一回合只吸一次', () => {
+  const w = makeWorld();
+  const C = w.d.cultivate;
+  const mk = (lv) => {
+    const n = w.clone('w-xiake/shenlong-follower');
+    n.level = lv;
+    n.maxNeili = lv * 10;
+    n.neili = n.maxNeili;
+    return n;
+  };
+  const me = mk(100);
+  me.skills['beiming-shengong'] = 100;
+  me.enabled.force = 'beiming-shengong';
+  // 同等級：一成
+  const same = mk(100);
+  C.absorb(me, same);
+  assert.equal(same.neili, 900);
+  C.absorb(me, same);
+  assert.equal(same.neili, 900, '同一回合不會吸第二次');
+  for (let i = 0; i < 12; i++) { w.advance(2); C.absorb(me, same); }
+  assert.equal(same.neili, 100, '最多吸到剩一成');
+  // 高出 5 級以上：三成
+  const weak = mk(80);
+  w.advance(2);
+  C.absorb(me, weak);
+  assert.equal(weak.neili, 800 - 240);
+});

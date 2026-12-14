@@ -3417,7 +3417,7 @@ export default {
         {
           name: '血烙魔氣',
           kind: 'aoe',
-          mult: 1.7,
+          mult: 1.4,
           chance: 0.13,
           msg: '$N周身騰起一層血色魔氣，「血烙魔氣」如烙鐵般向四面八方燙開，在場眾人只覺皮肉灼痛、氣血翻湧！',
         },
@@ -3434,7 +3434,7 @@ export default {
         {
           name: '神農琉璃功',
           kind: 'enrage',
-          mult: 1.5,
+          mult: 1.35,
           below: 0.3,
           once: true,
           chance: 1,

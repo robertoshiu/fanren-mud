@@ -169,7 +169,7 @@ const skills = {
   // ---------- 逍遙派秘笈（琅嬛福地的帛卷，不限門派，study 學會） ----------
   'beiming-shengong': {
     name: '北冥神功', type: 'special', cats: ['force'], dazuo: 1.3, absorb: true, capBonus: 1.5,
-    desc: '逍遙派的無上內功：打中敵人時吸取對方內力化為己用，內力滿溢時還能拓寬丹田、提升內力上限（上限比一般內功高五成）。',
+    desc: '逍遙派的無上內功：每回合打中敵人時吸取對方內力化為己用（雙方等級相近每回合一成，你高出 5 級以上三成，最多吸到對方只剩一成），內力滿溢時拓寬丹田、提升內力上限（上限比一般內功高五成）。',
   },
   'lingbo-weibu': {
     name: '凌波微步', type: 'special', cats: ['dodge'], dodgeBonus: 1.3,

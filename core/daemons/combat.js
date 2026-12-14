@@ -338,9 +338,9 @@ export default {
     return raw * (a.enraged || 1);
   },
 
-  // 護甲按比例減傷：ac / (ac + 50)；怪物的護甲只算一半（強度已由等級決定）
+  // 護甲按比例減傷：ac / (ac + 50)。怪物的強度已由等級決定，身上的防具只是裝扮與掉落，不額外減傷
   mitigate(raw, t, pierce = 0) {
-    const ac = (t.ac || 0) * (t.isPlayer ? 1 : 0.5) * (1 - Math.min(80, pierce) / 100);
+    const ac = t.isPlayer ? (t.ac || 0) * (1 - Math.min(80, pierce) / 100) : 0;
     return Math.max(1, Math.round(raw * (1 - ac / (ac + 50))));
   },
 

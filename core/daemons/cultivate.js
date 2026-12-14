@@ -14,28 +14,36 @@ export default {
     return Math.floor(S.eff(l, 'force') * 10 * ((fs && S.def(fs)?.capBonus) || 1));
   },
 
-  // 北冥神功：打中敵人時吸取對方內力；內力滿溢時拓寬丹田、提升內力上限
+  // 北冥神功：每回合第一次打中敵人時吸取對方內力（按對方內力上限的比例），最多吸到對方只剩一成。
+  // 雙方等級差在 5 級以內每回合吸一成（9 回合吸滿九成）；你高出 5 級以上每回合三成；對方高出 5 級以上每回合半成。
+  // 吸來的內力化為己用，滿溢的部分拓寬丹田、提升內力上限。
   absorb(a, t) {
     const w = this.world;
     const S = w.d.skills;
     const fs = S.forceSkill(a);
-    if (!fs || !S.def(fs)?.absorb || !(t.neili > 0)) return;
-    const lv = a.skills?.[fs] || 0;
-    const take = Math.min(t.neili, Math.round(5 + lv / 4));
+    if (!fs || !S.def(fs)?.absorb || !(t.maxNeili > 0)) return;
+    const round = Math.floor(w.pulses / 8);
+    if (a.absorbRound === round) return;
+    a.absorbRound = round;
+    const gap = S.power(a) - S.power(t);
+    const pct = gap > 5 ? 0.3 : gap < -5 ? 0.05 : 0.1;
+    const floor = Math.ceil(t.maxNeili * 0.1);
+    const take = Math.min(Math.round(t.maxNeili * pct), t.neili - floor);
     if (take <= 0) return;
     t.neili -= take;
     a.neili += take;
-    let note = `{HIC}（${S.name(fs)}吸入對方 ${take} 點內力）{NOR}`;
+    let note = `{HIC}（${S.name(fs)}吸入對方 ${take} 點內力，約對方的 ${Math.round(pct * 100)}%）{NOR}`;
     if (a.neili > a.maxNeili) {
       const cap = this.forceCap(a);
       const over = a.neili - a.maxNeili;
-      const up = a.isPlayer ? Math.min(Math.max(0, cap - a.maxNeili), Math.max(1, Math.floor(over / 15))) : 0;
+      const up = a.isPlayer ? Math.min(Math.max(0, cap - a.maxNeili), Math.max(1, Math.floor(over / 10))) : 0;
       if (up > 0) {
         a.maxNeili += up;
         note += `{HIC}（丹田拓寬，內力上限 +${up}）{NOR}`;
       }
       a.neili = a.maxNeili;
     }
+    if (t.neili <= floor) note += '{CYN}（對方的內力已經吸乾，只剩最後一成護住心脈）{NOR}';
     if (a.isPlayer) a.tell(`${note}\n`);
     if (t.isPlayer) t.tell(`{YEL}你覺得體內的真氣被一股吸力扯了出去（-${take} 內力）。{NOR}\n`);
   },
