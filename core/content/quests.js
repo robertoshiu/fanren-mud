@@ -152,6 +152,13 @@ export const SECT_TARGETS = [
   { target: 'w-xiake/kongtong-disciple', name: '崆峒派弟子', min: 51, max: 101 },
   { target: 'w-xiake/tubo-warrior', name: '吐蕃武士', min: 52, max: 104 },
   { target: 'w-xiake/iron-palm-thug', name: '鐵掌幫幫眾', min: 53, max: 107 },
+  { target: 'w-xiake/island-rebel', name: '洞島群豪', min: 55, max: 109 },
+  { target: 'w-xiake/golden-scorpion', name: '瘴林金蠍', min: 55, max: 109 },
+  { target: 'w-xiake/shenlong-follower', name: '神龍教教眾', min: 56, max: 112 },
+  { target: 'w-xiake/poison-toad', name: '五毒蟾蜍', min: 56, max: 112 },
+  { target: 'w-xiake/manor-disciple', name: '絕情谷綠衣弟子', min: 56, max: 112 },
+  { target: 'w-xiake/crocodile', name: '潭底鱷魚', min: 57, max: 114 },
+  { target: 'w-xiake/blood-monk', name: '血刀門僧', min: 57, max: 114 },
 ];
 
 // 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
@@ -190,4 +197,9 @@ export const BOUNTIES = [
   { target: 'w-xiake/wei-yixiao', count: 1, gold: 6700, exp: 12100, min: 62, max: 115, text: '崑崙山道上有人被吸乾了血，據說是青翼蝠王韋一笑，去會會他。' },
   { target: 'w-xiake/duan-yanqing', count: 1, gold: 7100, exp: 12700, min: 63, max: 118, text: '萬劫谷的段延慶攔路劫人，大理段氏懸賞請人出手。' },
   { target: 'w-xiake/miejue', count: 1, gold: 7700, exp: 13900, min: 66, max: 123, text: '峨嵋滅絕師太在六大派營地裡逢明教中人便殺，勸她收手。' },
+  { target: 'w-xiake/wu-laoda', count: 1, gold: 8100, exp: 14600, min: 68, max: 126, text: '縹緲峰下的烏老大帶頭圍山，靈鷲宮懸賞請人出手。' },
+  { target: 'w-xiake/pang-toutuo', count: 1, gold: 8500, exp: 15200, min: 69, max: 129, text: '神龍島沙灘上的胖頭陀見船就劫，東海漁民聯名懸賞。' },
+  { target: 'w-xiake/he-hongyao', count: 1, gold: 8800, exp: 15900, min: 70, max: 132, text: '苗疆萬蛇窟的何紅藥毒傷過路商旅，五毒教也管不住她。' },
+  { target: 'w-xiake/hua-tiegan', count: 1, gold: 8800, exp: 15900, min: 70, max: 132, text: '雪谷裡的花鐵幹仗著俠名欺壓旁人，有人看不下去了。' },
+  { target: 'w-xiake/qiu-qianchi', count: 1, gold: 9200, exp: 16600, min: 72, max: 134, text: '絕情谷鱷魚潭底的裘千尺口吐棗核釘傷人，制住她。' },
 ];
