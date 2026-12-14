@@ -191,6 +191,11 @@ export default {
     w.d.login.sendVitals(p);
   },
 
+  // 這場是不是拚命的：自己要殺對方，或對方是要你命的怪物（被主動追殺時你也可以取牠的命）
+  lethal(a, t) {
+    return a.killers.has(t) || (t instanceof Npc && t.killers.has(a));
+  },
+
   stopAll(a) {
     for (const t of [...a.targets]) this.stopFight(a, t);
     for (const l of this.world.livings) {
@@ -211,9 +216,10 @@ export default {
       return;
     }
     if (a.busy > 0 || a.unconscious > 0) return;
-    let t = a.targets.find((x) => x.unconscious <= 0) || a.targets[0];
+    // 拚命的戰鬥裡，有人昏倒就先補上致命的一擊，免得他醒來又爬起來
+    let t = a.targets.find((x) => x.unconscious > 0 && this.lethal(a, x)) || a.targets.find((x) => x.unconscious <= 0) || a.targets[0];
     if (t.unconscious > 0) {
-      if (a.killers.has(t)) {
+      if (this.lethal(a, t)) {
         this.msg(room, '{HIR}$N趁$n昏迷不醒，下了殺手！{NOR}', a, t);
         return this.die(t, a);
       }
@@ -298,7 +304,7 @@ export default {
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
     if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, 1 + rng.int(3));
-    this.receiveDamage(t, dmg, a);
+    this.receiveDamage(t, dmg, a, { crit });
     return { result, dmg };
   },
 
@@ -327,11 +333,11 @@ export default {
     return '{HIR}結果「轟」的一聲正中要害，$n被打得倒飛出去！{NOR}';
   },
 
-  receiveDamage(t, dmg, a) {
+  receiveDamage(t, dmg, a, opts = {}) {
     t.hp -= dmg;
     if (t.isPlayer) this.world.d.login.sendVitals(t);
     if (t.hp > 0) {
-      if (a && !a.killers.has(t) && !t.killers.has(a) && t.hp < t.maxHp * 0.5 && t.targets.includes(a)) {
+      if (a && !this.lethal(a, t) && !t.killers.has(a) && t.hp < t.maxHp * 0.5 && t.targets.includes(a)) {
         const room = t.room();
         const sparring = t.spar?.player === a || a.spar?.player === t;
         this.msg(room, sparring ? '$n收住招式，向後一躍：「好，就到這裡。」' : '$n向後一躍，拱手說道：「承讓了！」', a, t);
@@ -341,7 +347,18 @@ export default {
       return;
     }
     t.hp = 0;
-    if (a && a.killers.has(t) && !t.isPlayer) return this.die(t, a);
+    // 拚命的戰鬥：最後一擊是暴擊就當場斃命；普通的一擊先打昏（下一擊才致命），已經昏倒過一次的再被打倒也直接死
+    if (a && this.lethal(a, t)) {
+      if (opts.crit) {
+        this.msg(t.room(), '{HIR}這一擊正中要害，$n當場斃命！{NOR}', a, t);
+        return this.die(t, a);
+      }
+      if (t.knockedOut) {
+        this.msg(t.room(), '{HIR}$n已經撐不住了，這一倒就再也沒有起來。{NOR}', a, t);
+        return this.die(t, a);
+      }
+      t.knockedOut = true;
+    }
     this.knockOut(t, a);
   },
 
@@ -350,7 +367,7 @@ export default {
     t.unconscious = 4;
     t.busy = 0;
     if (room) this.msg(room, '{HIR}$n眼前一黑，腳下一個踉蹌，昏倒在地。{NOR}', a || t, t);
-    for (const x of [...t.targets]) if (!x.killers.has(t)) this.stopFight(x, t);
+    for (const x of [...t.targets]) if (!this.lethal(x, t)) this.stopFight(x, t);
     if (t.isPlayer) t.tell('{HIR}你眼前一黑，什麼都不知道了……{NOR}\n');
   },
 

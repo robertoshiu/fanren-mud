@@ -68,6 +68,7 @@ ${lost}
     const w = this.world;
     const room = w.room(p.recall) || w.room('village/temple');
     p.ghost = false;
+    p.knockedOut = false;
     // 復活時氣血、精神、內力全滿
     p.hp = p.maxHp;
     p.jing = p.maxJing;
