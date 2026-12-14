@@ -76,13 +76,17 @@ export default {
     const done = new Set(p.quests.linesDone || []);
     const active = new Set(Object.keys(p.quests.lines || {}));
     const worlds = w.d.nav?.worlds() || [];
-    const lineOf = (zone) => [...(w.d.story?.lines.values() || [])].find((l) => l.zone === zone);
+    const allLines = [...(w.d.story?.lines.values() || [])];
     const wantWorld = power >= 25 || p.quests.main.step >= MAIN.findIndex((q) => q.id === 'portal');
     if (wantWorld) {
       const pickWorld = worlds
         .filter((x) => fits(x.levels))
-        .map((x) => ({ x, line: lineOf(x.zone) }))
-        .filter(({ line }) => line && !done.has(line.id) && !active.has(line.id) && power >= (line.min ?? 0))
+        .map((x) => ({
+          x,
+          // 同一個異界可能有好幾條劇情：挑第一條還沒走過、實力也夠的
+          line: allLines.find((l) => l.zone === x.zone && !done.has(l.id) && !active.has(l.id) && power >= (l.min ?? 0) && (!l.levels || fits(l.levels, 10))),
+        }))
+        .filter(({ line }) => line)
         // 等級區間的中點最接近目前實力的優先
         .sort((a, b) => gap(a.x.levels) - gap(b.x.levels))[0];
       if (pickWorld) {

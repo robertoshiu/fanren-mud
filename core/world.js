@@ -48,7 +48,7 @@ export class World {
   load(content) {
     this.content = content;
     for (const z of content.zones) {
-      this.zones.set(z.id, { id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [], world: z.world || null, story: z.story || null });
+      this.zones.set(z.id, { id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [], world: z.world || null, story: z.story || null, stories: [z.story, ...(z.stories || [])].filter(Boolean) });
       for (const [lid, p] of Object.entries(z.npcs || {})) this.protos.set(`${z.id}/${lid}`, { ...p, id: `${z.id}/${lid}`, kind: 'npc', zone: z.id });
       for (const [lid, p] of Object.entries(z.items || {})) {
         if (z.npcs?.[lid]) this.log(`警告：${z.id}/${lid} 同時是 NPC 與物品，物品版本被忽略`);

@@ -147,6 +147,11 @@ export const SECT_TARGETS = [
   { target: 'w-pili/curse-puppet', name: '召陰式神', min: 68, max: 136 },
   { target: 'w-xiuzhen/tribulation-guard', name: '紫霄天劫將', min: 73, max: 146 },
   { target: 'w-pili/sand-rider', name: '赦生魔騎', min: 75, max: 150 },
+  { target: 'w-xiake/mongol-soldier', name: '蒙古兵', min: 47, max: 94 },
+  { target: 'w-xiake/xingxiu-disciple', name: '星宿派弟子', min: 49, max: 99 },
+  { target: 'w-xiake/kongtong-disciple', name: '崆峒派弟子', min: 51, max: 101 },
+  { target: 'w-xiake/tubo-warrior', name: '吐蕃武士', min: 52, max: 104 },
+  { target: 'w-xiake/iron-palm-thug', name: '鐵掌幫幫眾', min: 53, max: 107 },
 ];
 
 // 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
@@ -180,4 +185,9 @@ export const BOUNTIES = [
   { target: 'w-pili/bujianque', count: 1, gold: 17400, exp: 31400, min: 99, max: 185, text: '苦境武林：補劍缺為魔界鑄劍，打斷他的爐火。' },
   { target: 'w-pili/jiuhuo', count: 1, gold: 18500, exp: 33300, min: 102, max: 190, text: '苦境武林：九禍坐鎮異度魔界的前線，擊退她。' },
   { target: 'w-pili/zhuwu', count: 1, gold: 32300, exp: 54400, min: 106, max: 199, text: '苦境武林：銀鍠朱武率異度魔界叩關，正面擊敗他。' },
+  { target: 'w-xiake/mei-chaofeng', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '東海骷髏灘上的梅超風又在練爪功，附近漁村人心惶惶，制伏她。' },
+  { target: 'w-xiake/li-mochou', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '赤練仙子李莫愁守在活死人墓墓道，見人就出手，擊退她。' },
+  { target: 'w-xiake/wei-yixiao', count: 1, gold: 6700, exp: 12100, min: 62, max: 115, text: '崑崙山道上有人被吸乾了血，據說是青翼蝠王韋一笑，去會會他。' },
+  { target: 'w-xiake/duan-yanqing', count: 1, gold: 7100, exp: 12700, min: 63, max: 118, text: '萬劫谷的段延慶攔路劫人，大理段氏懸賞請人出手。' },
+  { target: 'w-xiake/miejue', count: 1, gold: 7700, exp: 13900, min: 66, max: 123, text: '峨嵋滅絕師太在六大派營地裡逢明教中人便殺，勸她收手。' },
 ];
