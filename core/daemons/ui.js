@@ -28,7 +28,7 @@ export default {
     const I = w.d.items;
     const room = p.room();
     const npcFlag = (f) => room.livings().some((l) => l instanceof Npc && l.has(f) && l.unconscious <= 0);
-    const canSell = npcFlag('pawn');
+    const canSell = room.livings().some((l) => l instanceof Npc && (l.has('pawn') || l.shop) && l.unconscious <= 0);
     const canStore = !!I?.atBank(p);
     const smith = !!I?.smithIn(room);
     const groups = new Map();
@@ -50,7 +50,10 @@ export default {
       if (it.book) actions.push('study');
       actions.push('look');
       if (!it.equipped && !quest) actions.push('drop');
-      if (canSell && !it.equipped && !quest && it.value > 0) actions.push('sell');
+      if (!it.equipped && !quest && it.value > 0 && w.d.service?.buyerFor(p, it)) {
+        actions.push('sell');
+        if (count > 1) actions.push('sellall');
+      }
       if (canStore && !it.equipped) actions.push('store');
       if (!it.equipped) actions.push('give');
       if (smith && I.isGear(it) && (it.plus || 0) < 10) actions.push('enhance');

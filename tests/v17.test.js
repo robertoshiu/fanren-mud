@@ -48,3 +48,24 @@ test('阿契努斯：在魔界玄都東北的裂隙後面，是首領', () => {
   assert.ok(a.flags.includes('boss'));
   assert.ok(w.room('w-pili/dongli-rift').livings().some((l) => l.protoId === 'w-pili/achinus'));
 });
+
+test('一次賣出相同物品：sell 物品 數量、sell 物品 all、sell all 物品；網頁背包有「全部賣掉」', async () => {
+  const w = makeWorld();
+  const c = await newChar(w);
+  const p = c.player;
+  goto(w, p, 'village/store');
+  for (let i = 0; i < 6; i++) w.clone('common/beast-hide').moveTo(p);
+  const hides = () => p.inv.filter((o) => o.protoId === 'common/beast-hide').length;
+  assert.match(strip(await c.cmd('sell 獸皮 2')), /2張獸皮/);
+  assert.equal(hides(), 4);
+  const items = w.d.ui.inv(p).items;
+  assert.ok(items.find((i) => i.name === '獸皮').actions.includes('sellall'));
+  await c.cmd('sell all 獸皮');
+  assert.equal(hides(), 0);
+  // 穿在身上的不會被一起賣掉
+  w.clone('common/cloth').moveTo(p);
+  const g0 = p.gold;
+  await c.cmd('sell cloth all');
+  assert.ok(p.inv.some((o) => o.protoId === 'common/cloth' && o.equipped), '身上那件還在');
+  assert.ok(p.gold > g0);
+});

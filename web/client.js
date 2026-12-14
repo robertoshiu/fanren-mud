@@ -696,6 +696,7 @@
     look: ['細看', (k) => `look ${k}`],
     drop: ['丟掉', (k) => `drop ${k}`],
     sell: ['賣掉', (k) => `sell ${k}`],
+    sellall: ['全部賣掉', (k) => `sell ${k} all`],
     store: ['存入倉庫', (k) => `store ${k}`],
     give: ['交給…', (k) => `give ${k} to `, true],
     enhance: ['強化', (k) => `enhance ${k}`],
@@ -707,7 +708,7 @@
       const def = ITEM_ACTIONS[a];
       if (!def) return [String(a), `${a} ${it.key}`];
       // 稀有以上的東西丟掉或賣掉前先確認
-      const mode = def[2] || (precious && (a === 'drop' || a === 'sell') ? 'confirm' : undefined);
+      const mode = def[2] || (precious && (a === 'drop' || a === 'sell' || a === 'sellall') ? 'confirm' : undefined);
       return [def[0], def[1](it.key), mode];
     });
     const sub = [
@@ -749,7 +750,7 @@
     const w = Number(d.weight) || 0;
     const mw = Number(d.maxWeight) || 0;
     const heavy = mw > 0 && w / mw >= 0.9;
-    const hints = [d.canSell ? '這裡有當鋪，可以賣東西。' : '', d.canStore ? '這裡是錢莊，可以把東西存進倉庫。' : ''].filter(Boolean);
+    const hints = [d.canSell ? '這裡可以賣東西：東西上有「賣掉」的才收，同樣的有好幾個可以「全部賣掉」。' : '', d.canStore ? '這裡是錢莊，可以把東西存進倉庫。' : ''].filter(Boolean);
     const nodes = [
       h('div', { class: 'card' },
         h('div', { class: 'money' }, h('span', null, '星團幣 ', h('b', null, fmt(d.gold))), h('span', null, '存款 ', h('b', null, fmt(d.bank)))),

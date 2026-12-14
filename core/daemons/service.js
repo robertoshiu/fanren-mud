@@ -139,6 +139,16 @@ export default {
     this.world.d.login.sendVitals(p);
   },
 
+  // ---------- 買賣：誰收這件東西 ----------
+  // 當鋪什麼都收；一般商店收自己有在賣的同類東西（武器鋪收武器、防具鋪收防具、藥舖收丹藥）
+  buyerFor(p, it) {
+    const w = this.world;
+    const here = p.room().livings().filter((l) => !l.isPlayer && l.unconscious <= 0);
+    const pawn = here.find((l) => l.has?.('pawn'));
+    if (pawn) return pawn;
+    return here.find((l) => l.shop && l.shop.sells.some((r) => w.protos.get(w.resolveId(l.proto.zone, r))?.type === it.type)) || null;
+  },
+
   // ---------- 打工 ----------
   jobAt(room) {
     return JOBS[room.id] || null;
