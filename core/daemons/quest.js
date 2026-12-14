@@ -140,8 +140,11 @@ export default {
     if (q && q.goal.type === 'fatima') this.complete(p);
   },
 
-  onGet(p) {
-    this.world.d.story?.onGet(p);
+  onGet(p, it) {
+    const w = this.world;
+    w.d.story?.onGet(p);
+    if (it?.quality && it.quality !== 'common') w.d.guide?.hint(p, 'gear');
+    if (w.d.items && w.d.items.carried(p) > w.d.items.maxWeight(p) * 0.85) w.d.guide?.hint(p, 'heavy');
   },
   onSay() {},
 

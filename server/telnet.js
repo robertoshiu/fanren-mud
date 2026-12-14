@@ -127,6 +127,8 @@ export class TelnetConn {
     if (!this.gmcp || this.closed) return;
     const pkg = type === 'vitals' ? 'Char.Vitals' : type === 'room' ? 'Room.Info' : null;
     if (!pkg) return;
+    // Room.Info 照 IRE 慣例：num、name、area、exits（方向 → 房號），地圖客戶端才畫得出來
+    if (type === 'room') obj = { num: obj.num, id: obj.id, name: obj.name, area: obj.zone, zone: obj.area, exits: obj.exitMap || {} };
     const body = Buffer.from(`${pkg} ${JSON.stringify(obj)}`, 'utf8');
     const esc = [];
     for (const b of body) {

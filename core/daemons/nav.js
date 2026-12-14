@@ -111,6 +111,11 @@ export default {
     word = String(word || '').trim();
     if (!word) return null;
     if (/^(quest|任務)$/i.test(word)) return this.questRoom(me);
+    // 網頁地圖點房間時送房間 id（例如 village/store）
+    if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(word)) {
+      const r = w.room(word);
+      return r && r.zone !== 'ghost' ? r.id : null;
+    }
     const exact = LANDMARKS.find(([n]) => n === word);
     if (exact) return exact[1];
     const part = LANDMARKS.find(([n]) => n.includes(word) || word.includes(n));
@@ -224,7 +229,7 @@ export default {
     const w = this.world;
     const here = this.planet(me.room().id);
     const names = LANDMARKS.filter(([, id]) => w.room(id) && this.planet(id) === here).map(([n]) => n);
-    let o = `{HIC}${this.planetName(here)}的地標{NOR}（travel <地標> 自動前往，path <地標> 只看路線）：\n`;
+    let o = `{HIC}${this.planetName(here)}的地標{NOR}（travel 〈地標〉 自動前往，path 〈地標〉 只看路線）：\n`;
     for (let i = 0; i < names.length; i += 6) o += '  ' + names.slice(i, i + 6).map((n) => pad(n, 12)).join('') + '\n';
     o += '也可以輸入房間的名字，或 travel quest 前往目前任務的地點。\n';
     me.tell(o);
@@ -240,7 +245,7 @@ export default {
     }
     const worlds = this.worlds();
     if (worlds.length) {
-      o += '{HIM}◎ 異界（王都中央廣場往下的萬界星門，portal <代號>）◎{NOR}\n';
+      o += '{HIM}◎ 異界（王都中央廣場往下的萬界星門，portal 〈代號〉）◎{NOR}\n';
       for (const x of worlds) o += `  ${pad(x.name, 18)}${pad(x.levels || '?', 10)}${pad(`portal ${x.key}`, 18)}${x.homage ? `致敬《${x.homage}》` : ''}\n`;
     }
     me.tell(o + `目前你的實力約 ${w.d.skills.power(me)}。\n`);
@@ -278,7 +283,7 @@ export default {
     if (room.id !== 'gate/hall') return me.tell('只有在萬界星門（王都中央廣場往下）才能開啟通往異界的門。\n');
     if (!arg) {
       const lines = worlds.map((x) => `  ${pad(x.key, 10)}${pad(x.name, 22)}建議 ${pad(x.levels || '?', 9)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
-      return me.tell(`{HIM}萬界星門映出 ${worlds.length} 個異界的光影{NOR}（portal <代號> 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
+      return me.tell(`{HIM}萬界星門映出 ${worlds.length} 個異界的光影{NOR}（portal 〈代號〉 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
     }
     const dest = worlds.find((x) => x.key === arg || x.name.includes(arg) || x.homage === arg);
     if (!dest) return me.tell('星門裡沒有這個異界。輸入 portal 看清單。\n');
@@ -296,7 +301,7 @@ export default {
     const routes = ROUTES[room.id];
     if (!room.has('spaceport') || !routes) return me.tell('這裡不是星港，沒有航線可以搭。\n');
     if (!arg) {
-      return me.tell('可以搭乘的航線（fly <代號>）：\n' + routes.map((r) => `  ${pad(r.key, 10)}${pad(r.name, 30)}${r.cost} 星團幣`).join('\n') + '\n');
+      return me.tell('可以搭乘的航線（fly 〈代號〉）：\n' + routes.map((r) => `  ${pad(r.key, 10)}${pad(r.name, 30)}${r.cost} 星團幣`).join('\n') + '\n');
     }
     const r = routes.find((x) => x.key === arg || x.name.includes(arg));
     if (!r) return me.tell('沒有這條航線。輸入 fly 看清單。\n');

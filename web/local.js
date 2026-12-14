@@ -70,6 +70,7 @@ function boot() {
 export function connect(onMessage) {
   const conn = {
     cols: 80,
+    panels: true,
     send: (text) => onMessage({ t: 'out', text }),
     data: (t, d) => onMessage({ t, d }),
     echo: (on) => onMessage({ t: 'echo', on }),

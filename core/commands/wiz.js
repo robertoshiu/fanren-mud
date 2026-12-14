@@ -6,7 +6,7 @@ import { WIZ_NAMES, WIZ_IDS } from '../daemons/rank.js';
 
 export default [
   {
-    name: 'goto', level: 2, usage: 'goto <房間id|玩家>', help: '傳送到某個房間或玩家身邊。',
+    name: 'goto', level: 2, usage: 'goto 〈房間id|玩家〉', help: '傳送到某個房間或玩家身邊。',
     fn(me, arg, w) {
       const t = w.findPlayer(arg);
       const room = t ? t.room() : w.room(arg);
@@ -15,7 +15,7 @@ export default [
     },
   },
   {
-    name: 'summon', level: 3, usage: 'summon <玩家>', help: '把玩家召喚到身邊。',
+    name: 'summon', level: 3, usage: 'summon 〈玩家〉', help: '把玩家召喚到身邊。',
     fn(me, arg, w) {
       const t = w.findPlayer(arg);
       if (!t) return me.tell('沒有這位玩家。\n');
@@ -36,7 +36,7 @@ export default [
     },
   },
   {
-    name: 'clone', level: 3, usage: 'clone <原型id>', help: '複製一個物品或 NPC 到這裡。',
+    name: 'clone', level: 3, usage: 'clone 〈原型id〉', help: '複製一個物品或 NPC 到這裡。',
     fn(me, arg, w) {
       if (!w.protos.has(arg) || w.protos.get(arg).kind === 'room') return me.tell('沒有這個原型。\n');
       const o = w.clone(arg);
@@ -48,7 +48,7 @@ export default [
     },
   },
   {
-    name: 'dest', level: 3, usage: 'dest <對象>', help: '銷毀一個物品或 NPC。',
+    name: 'dest', level: 3, usage: 'dest 〈對象〉', help: '銷毀一個物品或 NPC。',
     fn(me, arg, w) {
       const o = findIn([...me.inv, ...me.room().inv], arg);
       if (!o || o instanceof Player) return me.tell('找不到，或不能銷毀玩家。\n');
@@ -67,7 +67,7 @@ export default [
     },
   },
   {
-    name: 'stat', level: 2, usage: 'stat <對象>', help: '查看對象的內部數值。',
+    name: 'stat', level: 2, usage: 'stat 〈對象〉', help: '查看對象的內部數值。',
     fn(me, arg, w) {
       const t = arg ? findLiving(me, arg) || w.findPlayer(arg) : me;
       if (!t) return me.tell('找不到。\n');
@@ -80,23 +80,23 @@ export default [
     },
   },
   {
-    name: 'setstat', level: 4, usage: 'setstat <玩家> <exp|pot|gold|realm|maxneili> <數值>', help: '直接設定玩家數值（測試用）。',
+    name: 'setstat', level: 4, usage: 'setstat 〈玩家〉 <exp|pot|gold|realm|maxneili> 〈數值〉', help: '直接設定玩家數值（測試用）。',
     fn(me, arg, w) {
       const [who, key, val] = arg.split(/\s+/);
       const t = w.findPlayer(who);
       const map = { exp: 'exp', pot: 'pot', gold: 'gold', realm: 'realm', maxneili: 'maxNeili' };
-      if (!t || !map[key] || isNaN(Number(val))) return me.tell('用法：setstat <玩家> <exp|pot|gold|realm|maxneili> <數值>\n');
+      if (!t || !map[key] || isNaN(Number(val))) return me.tell('用法：setstat 〈玩家〉 <exp|pot|gold|realm|maxneili> 〈數值〉\n');
       t[map[key]] = Number(val);
       me.tell(`${t.name} 的 ${key} 設為 ${val}。\n`);
     },
   },
   {
-    name: 'promote', level: 5, usage: 'promote <玩家> <0-5>', help: '調整巫師等級：0 玩家 1 仙人 2 見習巫師 3 巫師 4 大巫師 5 天神。',
+    name: 'promote', level: 5, usage: 'promote 〈玩家〉 〈0-5〉', help: '調整巫師等級：0 玩家 1 仙人 2 見習巫師 3 巫師 4 大巫師 5 天神。',
     async fn(me, arg, w) {
       const [who, lv] = arg.split(/\s+/);
       const t = w.findPlayer(who);
       const n = Number(lv);
-      if (!t || !(n >= 0 && n <= 5)) return me.tell('用法：promote <線上玩家> <0-5>\n');
+      if (!t || !(n >= 0 && n <= 5)) return me.tell('用法：promote 〈線上玩家〉 〈0-5〉\n');
       t.wiz = n;
       await w.d.login.save(t);
       me.tell(`${t.name} 現在是${WIZ_NAMES[n]} ${WIZ_IDS[n]}。\n`);

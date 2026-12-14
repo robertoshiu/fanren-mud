@@ -104,7 +104,7 @@ export default {
   認證碼：${f.code}
   MH 同步率：${Math.round(Math.min(1.5, 1 + f.affinity / 200) * 100)}%（她同乘時）
   ${this.present(p) ? '她就在你身邊。' : '她現在不在你身邊。'}
-指令：fatima talk（交談）、fatima stay／follow（待命／跟隨）、give <物品> to fatima（送禮）\n`);
+指令：fatima talk（交談）、fatima stay／follow（待命／跟隨）、give 〈物品〉 to fatima（送禮）\n`);
   },
 
   command(p, arg) {

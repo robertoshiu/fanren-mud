@@ -8,9 +8,15 @@ import { SLOT_NAMES } from '../daemons/move.js';
 function takeAll(me, from, w) {
   const list = from.inv.filter((o) => o instanceof Item && !o.has('noget') && !o.equipped);
   if (!list.length && !from.gold) return me.tell('沒有東西可以拿。\n');
+  const taken = [];
   for (const it of list) {
+    if (w.d.items && !w.d.items.canCarry(me, it)) {
+      me.tell(`你身上太重了，拿不動${it.short()}。\n`);
+      continue;
+    }
     it.moveTo(me);
-    me.tell(`你撿起${it.short()}。\n`);
+    taken.push(it);
+    me.tell(`你撿起${w.d.items ? w.d.items.colorName(it) : it.short()}。\n`);
   }
   if (from.gold) {
     me.gold += from.gold;
@@ -18,7 +24,7 @@ function takeAll(me, from, w) {
     from.gold = 0;
   }
   me.room().broadcast(`${me.name}從${from === me.room() ? '地上' : from.name + '裡'}撿起了一些東西。\n`, me);
-  for (const it of list) w.d.quest?.onGet(me, it);
+  for (const it of taken) w.d.quest?.onGet(me, it);
 }
 
 export default [
@@ -54,7 +60,7 @@ export default [
     },
   },
   {
-    name: 'go', aliases: ['走'], usage: 'go <方向>', help: '往某個方向走。也可以直接輸入方向，例如 n、north、北。',
+    name: 'go', aliases: ['走'], usage: 'go 〈方向〉', help: '往某個方向走。也可以直接輸入方向，例如 n、north、北。',
     fn(me, arg, w) {
       const d = DIR_ALIASES[arg] || arg;
       if (!d) return me.tell('你要往哪裡走？\n');
@@ -62,7 +68,7 @@ export default [
     },
   },
   {
-    name: 'get', aliases: ['take', '撿', '拿'], usage: 'get <物品>|all [from <容器>]',
+    name: 'get', aliases: ['take', '撿', '拿'], usage: 'get 〈物品〉|all [from 〈容器〉]',
     help: '撿起地上的東西，或從屍體裡拿東西：get all from corpse。',
     fn(me, arg, w) {
       if (me.ghost) return me.tell('你只是一縷魂魄，碰不到任何東西。\n');
@@ -82,6 +88,7 @@ export default [
         }
         const it = findIn(box.inv, m[1], (o) => o instanceof Item);
         if (!it) return me.tell(`${box.name}裡沒有這樣東西。\n`);
+        if (w.d.items && !w.d.items.canCarry(me, it)) return me.tell(`你身上的東西太重了，拿不動${it.name}。\n`);
         it.moveTo(me);
         me.tell(`你從${box.name}裡拿出${it.short()}。\n`);
         return w.d.quest?.onGet(me, it);
@@ -90,6 +97,7 @@ export default [
       const it = findIn(room.inv, arg, (o) => o instanceof Item);
       if (!it) return me.tell('這裡沒有這樣東西。\n');
       if (it.has('noget')) return me.tell(`${it.name}拿不起來。\n`);
+      if (w.d.items && !w.d.items.canCarry(me, it)) return me.tell(`你身上的東西太重了，拿不動${it.name}。（負重 ${w.d.items.carried(me)}/${w.d.items.maxWeight(me)}）\n`);
       it.moveTo(me);
       me.tell(`你撿起${it.short()}。\n`);
       room.broadcast(`${me.name}撿起${it.short()}。\n`, me);
@@ -97,7 +105,7 @@ export default [
     },
   },
   {
-    name: 'drop', aliases: ['丟'], usage: 'drop <物品>|all',
+    name: 'drop', aliases: ['丟'], usage: 'drop 〈物品〉|all',
     help: '丟下身上的東西。任務物品不能丟。',
     fn(me, arg) {
       if (!arg) return me.tell('你要丟什麼？\n');
@@ -120,11 +128,11 @@ export default [
     },
   },
   {
-    name: 'give', aliases: ['給'], usage: 'give <物品> to <對象>  或  give <數目> gold to <對象>',
+    name: 'give', aliases: ['給'], usage: 'give 〈物品〉 to 〈對象〉  或  give 〈數目〉 gold to 〈對象〉',
     help: '把東西或星團幣交給別人。交任務物品給 NPC 也用這個指令。',
     fn(me, arg, w) {
       const m = arg.match(/^(.+?)\s+to\s+(.+)$/i);
-      if (!m) return me.tell('用法：give <物品> to <對象>\n');
+      if (!m) return me.tell('用法：give 〈物品〉 to 〈對象〉\n');
       const t = findLiving(me, m[2]);
       if (!t || t === me) return me.tell('這裡沒有這個人。\n');
       const gm = m[1].match(/^(\d+)\s*(gold|星團幣|錢)$/i);
@@ -155,21 +163,25 @@ export default [
     name: 'inventory', aliases: ['i', 'inv', '背包'], free: true, help: '看你身上帶了什麼。',
     fn(me, arg, w) {
       const items = me.inv.filter((o) => o instanceof Item);
-      let out = `你身上帶著 ${me.gold} 枚星團幣`;
+      const I = w.d.items;
+      let out = I ? `負重 ${I.carried(me)}/${I.maxWeight(me)}。` : '';
+      out += `你身上帶著 ${me.gold} 枚星團幣`;
       if (!items.length) return me.tell(out + '，除此之外什麼也沒有。\n');
       out += '，還有：\n';
       for (const line of w.d.move.groupItems(items.filter((x) => !x.equipped))) out += `  ${line}\n`;
-      for (const it of items.filter((x) => x.equipped)) out += `  {HIW}□{NOR}${it.short()}（${SLOT_NAMES[it.equipped]}）\n`;
+      for (const it of items.filter((x) => x.equipped)) out += `  {HIW}□{NOR}${I ? I.colorName(it) : it.short()}（${SLOT_NAMES[it.equipped]}）\n`;
       me.tell(out);
     },
   },
   {
-    name: 'wield', aliases: ['裝備', '持'], usage: 'wield <武器>', help: '拿起武器。',
-    fn(me, arg) {
+    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉', help: '拿起武器。強力的兵器需要一定的修真境界才駕馭得了。',
+    fn(me, arg, w) {
       const it = findIn(me.inv, arg, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (!it.weapon) return me.tell(`${it.name}不是武器。\n`);
       if (it.equipped) return me.tell('你已經拿著了。\n');
+      const why = w.d.items?.canEquip(me, it);
+      if (why) return me.tell(why + '\n');
       if (me.equip.weapon) {
         me.equip.weapon.equipped = null;
         me.tell(`你放下了${me.equip.weapon.name}。\n`);
@@ -180,8 +192,8 @@ export default [
     },
   },
   {
-    name: 'wear', aliases: ['穿', '戴'], usage: 'wear <防具>|all', help: '穿上防具。',
-    fn(me, arg) {
+    name: 'wear', aliases: ['穿', '戴'], usage: 'wear 〈防具〉|all', help: '穿上防具。強力的護具需要一定的修真境界。',
+    fn(me, arg, w) {
       const list = arg === 'all' ? me.inv.filter((o) => o instanceof Item && o.armor && !o.equipped) : [findIn(me.inv, arg, (o) => o instanceof Item)];
       if (!list[0]) return me.tell(arg === 'all' ? '你沒有可以穿的東西。\n' : '你身上沒有這樣東西。\n');
       for (const it of list) {
@@ -190,6 +202,11 @@ export default [
           continue;
         }
         if (it.equipped) continue;
+        const why = w.d.items?.canEquip(me, it);
+        if (why) {
+          me.tell(why + '\n');
+          continue;
+        }
         const slot = it.armor.slot;
         if (me.equip[slot]) {
           me.tell(`你已經穿著${me.equip[slot].name}了。\n`);
@@ -202,7 +219,7 @@ export default [
     },
   },
   {
-    name: 'remove', aliases: ['unwield', '脫', '卸'], usage: 'remove <裝備>|all', help: '卸下武器或防具。',
+    name: 'remove', aliases: ['unwield', '脫', '卸'], usage: 'remove 〈裝備〉|all', help: '卸下武器或防具。',
     fn(me, arg) {
       const list = arg === 'all' ? me.inv.filter((o) => o.equipped) : [findIn(me.inv, arg, (o) => o instanceof Item && o.equipped)];
       if (!list[0]) return me.tell('你沒有裝備這樣東西。\n');
@@ -214,7 +231,7 @@ export default [
     },
   },
   {
-    name: 'eat', aliases: ['吃'], usage: 'eat <食物>', help: '吃東西。丹藥也用 eat 服下。',
+    name: 'eat', aliases: ['吃'], usage: 'eat 〈食物〉', help: '吃東西。丹藥也用 eat 服下。',
     fn(me, arg, w) {
       const it = findIn(me.inv, arg, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
@@ -244,7 +261,7 @@ export default [
     },
   },
   {
-    name: 'fill', aliases: ['裝水'], usage: 'fill <水袋>', help: '在有水源的地方把水袋裝滿。',
+    name: 'fill', aliases: ['裝水'], usage: 'fill 〈水袋〉', help: '在有水源的地方把水袋裝滿。',
     fn(me, arg) {
       const room = me.room();
       if (!(room.detail('井') || room.detail('泉') || room.detail('水') || room.has('water'))) return me.tell('這裡沒有水源。\n');
@@ -255,7 +272,7 @@ export default [
     },
   },
   {
-    name: 'follow', aliases: ['跟隨'], usage: 'follow <對象>|none', help: '跟著某人行動；follow none 停止跟隨。',
+    name: 'follow', aliases: ['跟隨'], usage: 'follow 〈對象〉|none', help: '跟著某人行動；follow none 停止跟隨。',
     fn(me, arg) {
       if (!arg || arg === 'none') {
         if (me.leader) {
@@ -275,10 +292,10 @@ export default [
     },
   },
   {
-    name: 'ask', aliases: ['問'], usage: 'ask <對象> about <話題>', help: '向 NPC 打聽事情。接任務、拜師前打聽都用它。',
+    name: 'ask', aliases: ['問'], usage: 'ask 〈對象〉 about 〈話題〉', help: '向 NPC 打聽事情。接任務、拜師前打聽都用它。',
     fn(me, arg, w) {
       const m = arg.match(/^(.+?)\s+about\s+(.+)$/i) || arg.match(/^(\S+)\s+(.+)$/);
-      if (!m) return me.tell('用法：ask <對象> about <話題>\n');
+      if (!m) return me.tell('用法：ask 〈對象〉 about 〈話題〉\n');
       const t = findLiving(me, m[1]);
       if (!t || t === me) return me.tell('這裡沒有這個人。\n');
       const topic = m[2].trim();

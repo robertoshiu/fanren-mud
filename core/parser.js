@@ -101,6 +101,9 @@ export function suggest(world, me, verb) {
 export function findIn(list, word, filter = () => true) {
   if (!word) return null;
   let w = String(word).trim();
+  // @uid：網頁面板的按鈕用它精確指向某個物件
+  const at = w.match(/^@(\d+)$/);
+  if (at) return list.find((o) => o.uid === Number(at[1]) && filter(o)) || null;
   let nth = 1;
   const m = w.match(/^(.*\S)\s+(\d+)$/);
   if (m) {

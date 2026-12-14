@@ -118,7 +118,7 @@ export default {
       case 'appoint': {
         if (rank !== '國王') return p.tell('只有國王可以任命官職。\n');
         const [who, r] = rest;
-        if (!n.members[who] || who === p.id) return p.tell('用法：nation appoint <國民id> <大臣|將軍|國民>\n');
+        if (!n.members[who] || who === p.id) return p.tell('用法：nation appoint 〈國民id〉 〈大臣|將軍|國民〉\n');
         if (!RANKS.slice(1).includes(r)) return p.tell('官職只有大臣、將軍、國民。\n');
         n.members[who] = r;
         w.d.channel.send('nation', `{HIY}【國家】國王任命 ${who} 為${r}。{NOR}`, p);
@@ -151,13 +151,13 @@ export default {
         return p.tell(all.map((x) => `  {HIY}${x.name}{NOR}　國王 ${x.king}　國民 ${Object.keys(x.members).length} 人　據點 ${Object.values(w.state.claims).filter((c) => c === x.id).length} 處`).join('\n') + '\n');
       }
       default: {
-        if (!n) return p.tell('你沒有國籍。指令：nation found <國名>、nation join、nation list\n');
+        if (!n) return p.tell('你沒有國籍。指令：nation found 〈國名〉、nation join、nation list\n');
         const claims = Object.entries(w.state.claims).filter(([, c]) => c === n.id).map(([r]) => w.room(r)?.name || r);
         return p.tell(`{HIY}「${n.name}」{NOR}　你的官職：${rank}
   國庫：${n.treasury} 星團幣
   成員：${Object.entries(n.members).map(([id, r]) => `${id}(${r})`).join('、')}
   據點：${claims.join('、') || '無'}
-指令：nation invite/kick/appoint/donate/leave/disband/list，國家頻道 nation（或 國頻）<話>\n`);
+指令：nation invite/kick/appoint/donate/leave/disband/list，國家頻道 nation（或 國頻）〈話〉\n`);
       }
     }
   },

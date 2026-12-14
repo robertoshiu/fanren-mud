@@ -55,7 +55,7 @@ export default [
         const S = w.d.skills;
         let o = `${t.name}可以傳授的武功${t.master.public ? '' : `（${FAMILIES[t.master.family]?.name}）`}：\n`;
         for (const [k, lim] of Object.entries(t.master.teaches)) o += `  ${pad(S.name(k), 12)}${pad(`(${k})`, 18)}最高 ${lim} 級\n`;
-        o += canLearnFrom(me, t) ? '{HIG}你可以向他學習。（learn <師父> <技能> [次數]）{NOR}\n' : '你目前沒辦法向他學習，要先拜師（bai）。\n';
+        o += canLearnFrom(me, t) ? '{HIG}你可以向他學習。（learn 〈師父〉 〈技能〉 [次數]）{NOR}\n' : '你目前沒辦法向他學習，要先拜師（bai）。\n';
         return me.tell(o);
       }
       if (t instanceof Player && (me.wiz >= 2 || me.sworn.some((s) => s.id === t.id) || me.spouse?.id === t.id)) return me.tell(skillList(me, t, w));
@@ -63,7 +63,7 @@ export default [
     },
   },
   {
-    name: 'learn', aliases: ['xue', '學'], usage: 'learn <師父> <技能> [次數]', help: '向師父學習武功，每次消耗 1 點潛能與一些精神。',
+    name: 'learn', aliases: ['xue', '學'], usage: 'learn 〈師父〉 〈技能〉 [次數]', help: '向師父學習武功，每次消耗 1 點潛能與一些精神。',
     fn(me, arg, w) {
       const S = w.d.skills;
       let m = arg.match(/^(\S+)\s+from\s+(\S+)(?:\s+(\d+))?$/i);
@@ -73,7 +73,7 @@ export default [
       if (m) [, skill, npcWord, times] = m;
       else {
         m = arg.match(/^(\S+)\s+(\S+)(?:\s+(\d+))?$/);
-        if (!m) return me.tell('用法：learn <師父> <技能> [次數]\n');
+        if (!m) return me.tell('用法：learn 〈師父〉 〈技能〉 [次數]\n');
         [, npcWord, skill, times] = m;
       }
       times = Math.min(50, Math.max(1, Number(times) || 1));
@@ -125,11 +125,11 @@ export default [
     },
   },
   {
-    name: 'practice', aliases: ['lian', '練'], usage: 'practice <技能類別> [次數]', help: '練習已激發的特殊功夫，需要基本功等級高於特殊功夫。消耗氣血與內力，不耗潛能。',
+    name: 'practice', aliases: ['lian', '練'], usage: 'practice 〈技能類別〉 [次數]', help: '練習已激發的特殊功夫，需要基本功等級高於特殊功夫。消耗氣血與內力，不耗潛能。',
     fn(me, arg, w) {
       const S = w.d.skills;
       const [catArg, tArg] = arg.split(/\s+/);
-      if (!catArg) return me.tell('用法：practice <技能類別>，例如 practice sword\n');
+      if (!catArg) return me.tell('用法：practice 〈技能類別〉，例如 practice sword\n');
       let cat = catArg;
       let sp = me.enabled[cat];
       if (!sp && S.def(cat)?.type === 'special') {
@@ -167,7 +167,7 @@ export default [
     },
   },
   {
-    name: 'study', aliases: ['du', '讀'], usage: 'study <書> [次數]', help: '研讀秘笈或書籍，耗費精神。除了識字課本外，都要先會讀書識字。',
+    name: 'study', aliases: ['du', '讀'], usage: 'study 〈書〉 [次數]', help: '研讀秘笈或書籍，耗費精神。除了識字課本外，都要先會讀書識字。',
     fn(me, arg, w) {
       const S = w.d.skills;
       const [word, tArg] = arg.split(/\s+(?=\d+$)/);
@@ -210,7 +210,7 @@ export default [
         for (const c of cats) o += `  ${pad(S.name(c), 10)}${pad(`(${c})`, 12)}${me.enabled[c] ? `{HIC}${S.name(me.enabled[c])}{NOR}` : '—'}　有效等級 ${S.eff(me, c)}\n`;
         return me.tell(o);
       }
-      if (!sp) return me.tell('用法：enable <類別> <特殊功夫>\n');
+      if (!sp) return me.tell('用法：enable 〈類別〉 〈特殊功夫〉\n');
       if (sp === 'none') {
         delete me.enabled[cat];
         return me.tell(`你取消了${S.name(cat)}的激發。\n`);
@@ -225,7 +225,7 @@ export default [
     },
   },
   {
-    name: 'perform', aliases: ['pfm', '絕招'], usage: 'perform <招式代號> [目標]', help: '施展絕招。輸入 perform 列出你會的絕招。',
+    name: 'perform', aliases: ['pfm', '絕招'], usage: 'perform 〈招式代號〉 [目標]', help: '施展絕招。輸入 perform 列出你會的絕招。',
     fn(me, arg, w) {
       const S = w.d.skills;
       const C = w.d.combat;
@@ -278,7 +278,7 @@ export default [
     },
   },
   {
-    name: 'enforce', aliases: ['jiali', '加力'], usage: 'enforce <數值>', help: '每次命中額外消耗這麼多內力，增加同樣多的傷害。上限是內功有效等級的一半。',
+    name: 'enforce', aliases: ['jiali', '加力'], usage: 'enforce 〈數值〉', help: '每次命中額外消耗這麼多內力，增加同樣多的傷害。上限是內功有效等級的一半。',
     fn(me, arg, w) {
       const max = Math.floor(w.d.skills.eff(me, 'force') / 2);
       const n = Math.max(0, Math.min(max, Number(arg) || 0));
@@ -287,13 +287,13 @@ export default [
     },
   },
   {
-    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo <氣血數值>', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升，最多到內功有效等級×10。',
+    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo 〈氣血數值〉', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升，最多到內功有效等級×10。',
     fn(me, arg, w) {
       w.d.cultivate.dazuo(me, Number(arg));
     },
   },
   {
-    name: 'tuna', aliases: ['吐納'], usage: 'tuna <內力數值>', help: '用內力恢復精神。',
+    name: 'tuna', aliases: ['吐納'], usage: 'tuna 〈內力數值〉', help: '用內力恢復精神。',
     fn(me, arg, w) {
       w.d.cultivate.tuna(me, Number(arg));
     },
@@ -312,7 +312,7 @@ export default [
     },
   },
   {
-    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai <師父>', help: '拜師入門。每個門派由師兄收新人，掌門只收經驗夠的本門弟子。',
+    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個門派由師兄收新人，掌門只收經驗夠的本門弟子。',
     fn(me, arg, w) {
       const npc = findLiving(me, arg);
       if (!npc || !(npc instanceof Npc) || !npc.master || npc.master.public) return me.tell('這裡沒有可以拜的師父。\n');
@@ -337,6 +337,7 @@ export default [
       npc.say(`好，從今以後你就是${fam.name}的弟子了。輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
       w.d.channel.system(`{HIC}【江湖】${me.name}拜入了${fam.name}。{NOR}`);
       w.d.quest?.onJoin(me);
+      w.d.guide?.hint(me, 'family');
     },
   },
   {
@@ -398,7 +399,7 @@ export default [
     },
   },
   {
-    name: 'flee', aliases: ['escape', '逃跑'], help: '從戰鬥中逃跑到隨機的出口。set wimpy <百分比> 可以在氣血過低時自動逃跑。',
+    name: 'flee', aliases: ['escape', '逃跑'], help: '從戰鬥中逃跑到隨機的出口。set wimpy 〈百分比〉 可以在氣血過低時自動逃跑。',
     fn(me, arg, w) {
       if (!me.isFighting()) return me.tell('你又沒在打架，跑什麼？\n');
       w.d.combat.flee(me);
@@ -413,7 +414,7 @@ export default [
     },
   },
   {
-    name: 'consider', aliases: ['con', '估量'], free: true, usage: 'consider <對象>', help: '估量對方的實力。',
+    name: 'consider', aliases: ['con', '估量'], free: true, usage: 'consider 〈對象〉', help: '估量對方的實力。',
     fn(me, arg, w) {
       const t = findLiving(me, arg);
       if (!t || t === me) return me.tell('這裡沒有這個人。\n');

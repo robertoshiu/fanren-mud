@@ -41,6 +41,8 @@ export default {
       this.poems(l, target);
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
+      if (target.zone === 'capital') w.d.guide?.hint(l, 'capital');
+      if (target.id === 'gate/hall') w.d.guide?.hint(l, 'gate');
     }
     for (const f of [...l.followers]) {
       if (f.room() === from && !f.isFighting() && f.unconscious <= 0) {
@@ -124,13 +126,14 @@ export default {
   groupItems(list, linked = false) {
     const groups = new Map();
     for (const it of list) {
-      const key = it.protoId || it.name + it.uid;
+      const key = (it.protoId || it.uid) + (it.quality && it.quality !== 'common' ? `#${it.uid}` : '') + (it.plus ? `+${it.plus}` : '');
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(it);
     }
     return [...groups.values()].map((g) => {
       const it = g[0];
-      const name = linked ? link(`look ${this.keyword(it)}`, it.short(), it.type === 'corpse' ? 'corpse' : 'item') : it.short();
+      const label = it.quality && it.quality !== 'common' ? it.short() : it.short();
+      const name = linked ? link(`look @${it.uid}`, label, it.type === 'corpse' ? 'corpse' : 'item') : label;
       return g.length > 1 ? `${cnum(g.length)}${it.unit}${name}` : name;
     });
   },
@@ -148,9 +151,9 @@ export default {
     const color = viewer && !(l instanceof Player) && !l.has('nokill') && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
     s += color ? `${color}${name}{NOR}` : name;
     if (l.isFatima) s += ' {HIM}（法提瑪）{NOR}';
-    if (l instanceof Player && l.linkdead) s += ' {HIR}<斷線中>{NOR}';
-    if (l.unconscious > 0) s += ' {HIR}<昏迷不醒>{NOR}';
-    else if (l.isFighting()) s += ' {HIR}<戰鬥中>{NOR}';
+    if (l instanceof Player && l.linkdead) s += ' {HIR}〈斷線中〉{NOR}';
+    if (l.unconscious > 0) s += ' {HIR}〈昏迷不醒〉{NOR}';
+    else if (l.isFighting()) s += ' {HIR}〈戰鬥中〉{NOR}';
     if (l.ghost) s += ' {CYN}（魂魄）{NOR}';
     if (l.wanted > 0) s += ' {HIR}［通緝犯］{NOR}';
     return s;
@@ -191,9 +194,21 @@ export default {
       return;
     }
     if (target instanceof Item) {
-      let out = `${target.short()}\n${target.desc || '一件普通的東西。'}\n`;
-      if (target.weapon) out += `（武器，使用${w.d.skills.name(target.weapon.skill)}，威力 ${target.weapon.damage}）\n`;
-      if (target.armor) out += `（防具，穿在${SLOT_NAMES[target.armor.slot]}，防護 ${target.armor.ac}）\n`;
+      const I = w.d.items;
+      let out = `${I ? I.colorName(target) : target.short()}${target.quality && target.quality !== 'common' ? `　{CYN}［${({ fine: '精良', rare: '稀有', legend: '傳說' })[target.quality]}］{NOR}` : ''}\n${target.desc || '一件普通的東西。'}\n`;
+      if (I && (target.weapon || target.armor)) {
+        out += `（${target.weapon ? '武器' : `防具，穿在${SLOT_NAMES[target.armor.slot]}`}：${I.stats(target)}）\n`;
+        const need = I.reqRealm(target);
+        if (need) out += `${(me.realm || 0) >= need ? '{GRN}' : '{HIR}'}需要${REALMS[need].name}境界才能使用。{NOR}\n`;
+        if (target.env === me && I.smithIn(me.room()) && (target.plus || 0) < 10) {
+          const c = I.enhanceCost(target);
+          out += `{CYN}在這裡強化到 +${(target.plus || 0) + 1}：${c.gold} 星團幣${c.crystals ? `＋彗星碎晶 ${c.crystals} 塊` : ''}，成功率 ${Math.round(c.chance * 100)}%（enhance）{NOR}\n`;
+        }
+      } else {
+        if (target.weapon) out += `（武器，使用${w.d.skills.name(target.weapon.skill)}，威力 ${target.weapon.damage}）\n`;
+        if (target.armor) out += `（防具，穿在${SLOT_NAMES[target.armor.slot]}，防護 ${target.armor.ac}）\n`;
+      }
+      if (target.weight) out += `重量 ${target.weight}　價值 ${target.value} 星團幣\n`;
       if (target.drink) out += `（還能喝 ${target.uses} 口）\n`;
       if (target.isContainer) {
         const inside = this.groupItems(target.inv);
@@ -205,10 +220,24 @@ export default {
   },
 
   // 以目前房間為中心，畫出半徑 2 的小地圖
+  // 螢幕閱讀器版地圖：列出每個出口通往哪裡，以及再往前一步能到的地方
+  mapText(me) {
+    const w = this.world;
+    const room = me.room();
+    const lines = Object.entries(room.exits).map(([dir, to]) => {
+      const r = w.room(to);
+      if (!r) return null;
+      const beyond = Object.entries(r.exits).filter(([, t]) => t !== room.id).map(([d2, t]) => `${DIR_NAMES[d2] || d2}是${w.room(t)?.name || '？'}`);
+      return `往${DIR_NAMES[dir] || dir}（${dir}）是${r.name}${beyond.length ? `，再過去${beyond.join('、')}` : ''}。`;
+    }).filter(Boolean);
+    me.tell(`你在${w.zones.get(room.zone)?.name}的${room.name}。\n${lines.join('\n') || '這裡沒有出口。'}\n`);
+  },
+
   map(me) {
     const w = this.world;
     const start = me.room();
     if (!start) return;
+    if (me.settings?.screenreader) return this.mapText(me);
     const R = (me.session?.cols || 80) < 56 ? 1 : 2;
     const grid = new Map();
     const seen = new Set([start.id]);

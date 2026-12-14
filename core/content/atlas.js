@@ -1,6 +1,6 @@
 // 地標、區域等級表、星港航線、行星劃分（travel、areas、fly 指令用）。
 
-// travel <地標>：名稱 → 房間
+// travel 〈地標〉：名稱 → 房間
 export const LANDMARKS = [
   ['星墜村', 'village/square'], ['村中診所', 'village/clinic'], ['練武場', 'village/training-ground'],
   ['星辰小廟', 'village/temple'], ['墜落地點', 'village/crash-site'], ['雜貨鋪', 'village/store'],

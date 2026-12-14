@@ -424,7 +424,7 @@ export default {
       unit: '把',
       desc: '一把刃長兩尺的單刃獵刀，刀身是用隕鐵與粗鋼疊打而成，刃口泛著暗紅色的波紋。刀背上有一排剝皮用的倒齒，握柄纏著浸過油的鹿皮，揮起來又快又狠。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 12 },
+      weapon: { skill: 'blade', damage: 12 },
       value: 320,
       weight: 2,
     },

@@ -135,10 +135,10 @@ export default {
       name: '巴克', ids: ['trainer', '教頭', '巴克'], title: '星墜村教頭', gender: 'male', level: 40,
       desc: '一個滿臉落腮鬍的壯漢，赤著上身，手臂上滿是舊傷疤。他退伍前是王國的士兵，現在負責教村裡的年輕人基本功夫。',
       weapon: 'common/wooden-sword',
-      master: { public: true, teaches: { force: 30, sword: 30, unarmed: 30, dodge: 30, parry: 30, spells: 30, literate: 30, pilot: 20 } },
+      master: { public: true, teaches: { force: 30, sword: 30, blade: 30, whip: 30, staff: 30, unarmed: 30, dodge: 30, parry: 30, spells: 30, literate: 30, pilot: 20 } },
       chat: { chance: 0.03, lines: ['腰挺直！出拳要快！', '想學功夫就輸入 learn trainer sword，基本功我都能教到三十級。'] },
       ask: {
-        '功夫|武功|學': '我這裡的基本功夫誰都能學：learn trainer <技能>，例如 learn trainer sword 5。基本內功、劍法、拳腳、輕功、招架、魔導、識字，都教到三十級。',
+        '功夫|武功|學': '我這裡的基本功夫誰都能學：learn trainer 〈技能〉，例如 learn trainer sword 5。基本內功、劍法、拳腳、輕功、招架、魔導、識字，都教到三十級。',
         '打坐|內力': '學了基本內功之後，用 dazuo 把氣血轉成內力，內力滿了上限就會漲。',
         '門派': '基本功只是根基。真正的絕學要拜入門派才學得到。',
       },
@@ -147,7 +147,7 @@ export default {
       name: '蘿絲', ids: ['shopkeeper', '老闆娘', '蘿絲'], title: '雜貨鋪老闆娘', gender: 'female', level: 5,
       desc: '一位胖胖的中年婦人，圍裙上沾著麵粉，笑起來臉頰紅撲撲的。',
       flags: ['nokill', 'shopkeeper'],
-      shop: { sells: ['common/bread', 'common/dumpling', 'common/waterskin', 'common/salve', 'common/cloth', 'common/wooden-sword', 'common/iron-sword', 'common/knuckles', 'common/wand', 'common/leather-armor', 'common/boots', 'common/helmet', 'common/gloves', 'common/primer'] },
+      shop: { sells: ['common/bread', 'common/dumpling', 'common/waterskin', 'common/salve', 'common/cloth', 'common/wooden-sword', 'common/iron-sword', 'common/iron-blade', 'common/leather-whip', 'common/quarterstaff', 'common/knuckles', 'common/wand', 'common/leather-armor', 'common/boots', 'common/helmet', 'common/gloves', 'common/primer'] },
       ask: { '商品|買': '要買什麼儘管說，輸入 list 看看吧。', '王都': '王都的東西比較好，可也貴多了。' },
     },
     keeper: {

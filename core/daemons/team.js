@@ -86,12 +86,12 @@ export default {
 
   list(p) {
     const team = this.of(p);
-    if (!team) return p.tell('你不在任何隊伍裡。用 team invite <玩家> 組隊。\n');
+    if (!team) return p.tell('你不在任何隊伍裡。用 team invite 〈玩家〉 組隊。\n');
     const rows = [...team.members].map((m) => {
       const pct = Math.round((m.hp / m.maxHp) * 100);
       return `  ${m === team.leader ? '{HIY}★{NOR}' : '　'}${m.short()}　氣血 ${pct}%　${m.room() === p.room() ? '在身邊' : m.room()?.name || '？'}`;
     });
-    p.tell(`{HIC}◎ 隊伍（${team.members.size}/${MAX_MEMBERS}）◎{NOR}\n${rows.join('\n')}\n隊伍頻道：tsay <話>。\n`);
+    p.tell(`{HIC}◎ 隊伍（${team.members.size}/${MAX_MEMBERS}）◎{NOR}\n${rows.join('\n')}\n隊伍頻道：tsay 〈話〉。\n`);
   },
 
   say(team, text, from) {

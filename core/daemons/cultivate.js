@@ -15,7 +15,7 @@ export default {
     const w = this.world;
     const S = w.d.skills;
     if (me.isFighting()) return me.tell('戰鬥中不能打坐！\n');
-    if (!n || n < 10) return me.tell('用法：dazuo <數值>，至少要用 10 點氣血。\n');
+    if (!n || n < 10) return me.tell('用法：dazuo 〈數值〉，至少要用 10 點氣血。\n');
     if (me.hp - n < me.maxHp * 0.3) return me.tell('你的氣血不足，勉強打坐只會傷了自己。\n');
     if (S.eff(me, 'force') < 1) return me.tell('你連最基本的內功都不會，坐了也是白坐。\n');
     me.hp -= n;
@@ -48,7 +48,7 @@ export default {
 
   tuna(me, n) {
     if (me.isFighting()) return me.tell('戰鬥中不能吐納！\n');
-    if (!n || n < 10) return me.tell('用法：tuna <數值>，至少用 10 點內力。\n');
+    if (!n || n < 10) return me.tell('用法：tuna 〈數值〉，至少用 10 點內力。\n');
     if (me.neili < n) return me.tell('你的內力不夠。\n');
     me.neili -= n;
     me.jing = Math.min(me.maxJing, me.jing + n);

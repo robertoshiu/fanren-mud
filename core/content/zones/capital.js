@@ -335,7 +335,7 @@ export default {
       level: 180,
       skills: {
         force: 180, sword: 180, dodge: 180, parry: 180, pilot: 180,
-        'knight-force': 180, 'starlight-sword': 180, 'knight-step': 180,
+        'knight-force': 180, 'starlight-sword': 180, 'knight-step': 180, staff: 180, 'knight-lance': 180,
       },
       enable: { force: 'knight-force', sword: 'starlight-sword', parry: 'starlight-sword', dodge: 'knight-step' },
       weapon: 'common/spad',
@@ -346,7 +346,7 @@ export default {
         minExp: 5000,
         teaches: {
           force: 180, sword: 180, dodge: 180, parry: 180, pilot: 180,
-          'knight-force': 180, 'starlight-sword': 180, 'knight-step': 180,
+          'knight-force': 180, 'starlight-sword': 180, 'knight-step': 180, staff: 180, 'knight-lance': 180,
         },
       },
       chat: {
@@ -380,7 +380,7 @@ export default {
       level: 80,
       skills: {
         force: 80, sword: 80, dodge: 80, parry: 80, pilot: 80,
-        'knight-force': 80, 'starlight-sword': 80, 'knight-step': 80,
+        'knight-force': 80, 'starlight-sword': 80, 'knight-step': 80, staff: 80, 'knight-lance': 80,
       },
       enable: { force: 'knight-force', sword: 'starlight-sword', parry: 'starlight-sword', dodge: 'knight-step' },
       weapon: 'common/steel-sword',
@@ -391,7 +391,7 @@ export default {
         joinMaxExp: 50000,
         teaches: {
           force: 80, sword: 80, dodge: 80, parry: 80, pilot: 80,
-          'knight-force': 80, 'starlight-sword': 80, 'knight-step': 80,
+          'knight-force': 80, 'starlight-sword': 80, 'knight-step': 80, staff: 80, 'knight-lance': 80,
         },
       },
       chat: {
@@ -674,6 +674,7 @@ export default {
       shop: {
         sells: [
           'common/wooden-sword', 'common/iron-sword', 'common/steel-sword',
+          'common/iron-blade', 'common/steel-saber', 'common/leather-whip', 'common/quarterstaff', 'common/steel-spear',
           'common/knuckles', 'common/wand', 'common/spad',
         ],
       },

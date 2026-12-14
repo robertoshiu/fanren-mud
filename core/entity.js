@@ -117,6 +117,11 @@ export class Item extends Obj {
     this.weight = proto.weight ?? 1;
     this.equipped = null;
     this.gold = 0;
+    this.req = proto.req || null;
+    this.quality = 'common';
+    this.mods = null;
+    this.plus = 0;
+    this.affixNames = null;
   }
 
   get isContainer() {
@@ -127,7 +132,7 @@ export class Item extends Obj {
     const o = { p: this.protoId };
     if (this.equipped) o.eq = this.equipped;
     if (this.drink && this.uses !== undefined) o.u = this.uses;
-    return o;
+    return this.world.d.items ? this.world.d.items.toJSON(this, o) : o;
   }
 }
 
@@ -180,7 +185,7 @@ export class Living extends Obj {
   }
 
   get maxHp() {
-    let v = 60 + this.attrs.con * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp;
+    let v = 60 + this.attrs.con * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return Math.max(1, v);
   }
@@ -199,7 +204,8 @@ export class Living extends Obj {
 
   get ac() {
     let a = 0;
-    for (const it of Object.values(this.equip)) if (it?.armor) a += it.armor.ac || 0;
+    const I = this.world.d.items;
+    for (const it of Object.values(this.equip)) if (it?.armor) a += I ? I.armorAc(it) : it.armor.ac || 0;
     return a;
   }
 
@@ -320,6 +326,9 @@ export class Player extends Living {
     this.contrib = data.contrib || 0;
     this.tower = data.tower || 0;
     this.cooldowns = {};
+    this.storage = data.storage || [];
+    this.friends = data.friends || [];
+    this.hintsSeen = data.hintsSeen || [];
     this.master = data.master || null;
     this.blocked = data.blocked || {};
     this.lastTell = null;
@@ -350,6 +359,7 @@ export class Player extends Living {
       quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan,
       spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
       recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, tower: this.tower,
+      storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
       aliases: this.aliases, settings: this.settings, blocked: this.blocked,
       location: this.mech?.room || room?.id || this.recall,
       inventory: this.inv.filter((o) => o instanceof Item && !o.has('nosave')).map((o) => o.toJSON()),
@@ -363,11 +373,13 @@ export class Player extends Living {
     for (const k of copy) if (data[k] !== undefined) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
     for (const it of data.inventory || []) {
-      if (!world.protos.has(it.p)) continue;
-      const item = world.clone(it.p);
-      if (it.u !== undefined) item.uses = it.u;
+      const item = world.d.items ? world.d.items.fromJSON(it) : world.protos.has(it.p) ? world.clone(it.p) : null;
+      if (!item) continue;
+      if (!world.d.items && it.u !== undefined) item.uses = it.u;
       item.moveTo(p);
-      if (it.eq) {
+      // 改版前穿上的裝備如果境界不夠，就先放回背包
+      if (it.eq && world.d.items?.canEquip(p, item)) (p.unequipped ||= []).push(item.name);
+      else if (it.eq) {
         item.equipped = it.eq;
         p.equip[it.eq] = item;
       }

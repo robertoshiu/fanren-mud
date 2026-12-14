@@ -176,7 +176,7 @@ export default {
       level: 180,
       skills: {
         force: 180, sword: 180, dodge: 180, parry: 180,
-        'taiyi-force': 180, 'flying-sword': 180, 'shrink-earth': 180,
+        'taiyi-force': 180, 'flying-sword': 180, 'shrink-earth': 180, blade: 180, 'taiyi-blade': 180,
       },
       enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
       weapon: 'common/steel-sword',
@@ -187,7 +187,7 @@ export default {
         minExp: 5000,
         teaches: {
           force: 180, sword: 180, dodge: 180, parry: 180,
-          'taiyi-force': 180, 'flying-sword': 180, 'shrink-earth': 180,
+          'taiyi-force': 180, 'flying-sword': 180, 'shrink-earth': 180, blade: 180, 'taiyi-blade': 180,
         },
       },
       chat: {
@@ -221,7 +221,7 @@ export default {
       level: 80,
       skills: {
         force: 80, sword: 80, dodge: 80, parry: 80,
-        'taiyi-force': 80, 'flying-sword': 80, 'shrink-earth': 80,
+        'taiyi-force': 80, 'flying-sword': 80, 'shrink-earth': 80, blade: 80, 'taiyi-blade': 80,
       },
       enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
       weapon: 'common/iron-sword',
@@ -232,7 +232,7 @@ export default {
         joinMaxExp: 50000,
         teaches: {
           force: 80, sword: 80, dodge: 80, parry: 80,
-          'taiyi-force': 80, 'flying-sword': 80, 'shrink-earth': 80,
+          'taiyi-force': 80, 'flying-sword': 80, 'shrink-earth': 80, blade: 80, 'taiyi-blade': 80,
         },
       },
       chat: {
@@ -260,7 +260,7 @@ export default {
       level: 180,
       skills: {
         force: 180, unarmed: 180, dodge: 180, parry: 180,
-        'liuyun-force': 180, 'liuyun-palm': 180, 'cloud-step': 180,
+        'liuyun-force': 180, 'liuyun-palm': 180, 'cloud-step': 180, whip: 180, 'cloud-whip': 180,
       },
       enable: { force: 'liuyun-force', unarmed: 'liuyun-palm', parry: 'liuyun-palm', dodge: 'cloud-step' },
       wear: ['common/cloth'],
@@ -270,7 +270,7 @@ export default {
         minExp: 5000,
         teaches: {
           force: 180, unarmed: 180, dodge: 180, parry: 180,
-          'liuyun-force': 180, 'liuyun-palm': 180, 'cloud-step': 180,
+          'liuyun-force': 180, 'liuyun-palm': 180, 'cloud-step': 180, whip: 180, 'cloud-whip': 180,
         },
       },
       chat: {
@@ -304,7 +304,7 @@ export default {
       level: 80,
       skills: {
         force: 80, unarmed: 80, dodge: 80, parry: 80,
-        'liuyun-force': 80, 'liuyun-palm': 80, 'cloud-step': 80,
+        'liuyun-force': 80, 'liuyun-palm': 80, 'cloud-step': 80, whip: 80, 'cloud-whip': 80,
       },
       enable: { force: 'liuyun-force', unarmed: 'liuyun-palm', parry: 'liuyun-palm', dodge: 'cloud-step' },
       wear: ['common/cloth', 'common/boots'],
@@ -314,7 +314,7 @@ export default {
         joinMaxExp: 50000,
         teaches: {
           force: 80, unarmed: 80, dodge: 80, parry: 80,
-          'liuyun-force': 80, 'liuyun-palm': 80, 'cloud-step': 80,
+          'liuyun-force': 80, 'liuyun-palm': 80, 'cloud-step': 80, whip: 80, 'cloud-whip': 80,
         },
       },
       chat: {

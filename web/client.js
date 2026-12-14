@@ -1,4 +1,5 @@
 // 網頁客戶端：伺服器版走 WebSocket；單機版由 local.js 提供 window.FSS_LOCAL。支援手機與平板。
+// 側欄（手機上是從下方拉起的面板）有背包、武功、任務、商店、地圖分頁；資料格式見 docs/client-protocol.md。
 (() => {
   const $ = (s) => document.querySelector(s);
   const out = $('#out');
@@ -6,14 +7,28 @@
   const side = $('#side');
   const scrim = $('#scrim');
   const pop = $('#pop');
+  const feed = $('#side-feed');
+  const svg = $('#map-svg');
   const MAX_NODES = 3000;
   const TOKENS = /(\{(?:RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW|NOR)\}|\{LINK=[^{}]*\}|\{\/LINK\})/;
+  const STRIP = /\{(?:[A-Z]{3}|LINK=[^{}]*|\/LINK)\}/g;
+  // 手機或很矮的螢幕：狀態變成一個分頁（與 client.css 的同名媒體查詢一致）
+  const STATUS_TAB_QUERY = '(max-width: 639px), (max-height: 560px)';
   const history = [];
   let hIndex = 0;
   let transport = null;
   let passwordMode = false;
 
+  // 伺服器推來的面板資料；ready 表示已經登入（收到 vitals／room 之後才送隱藏請求）
+  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, shop: null, sr: false };
+
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const fmt = (n) => (Number(n) || 0).toLocaleString();
+  const num = (n) => Math.round((Number(n) || 0) * 10) / 10;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const isPhone = () => window.matchMedia('(max-width: 639px)').matches;
+  const statusIsTab = () => window.matchMedia(STATUS_TAB_QUERY).matches;
   const store = {
     get(k) {
       try {
@@ -28,6 +43,31 @@
       } catch {}
     },
   };
+
+  // 建 DOM 的小工具。子節點的字串一律變成文字節點、屬性一律用 setAttribute，伺服器來的文字不會被當成 HTML。
+  function setProps(el, props) {
+    if (!props) return;
+    for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (typeof v === 'function') el.addEventListener(k.replace(/^on/, ''), v);
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+  }
+  function addKids(el, kids) {
+    for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+    return el;
+  }
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    setProps(el, props);
+    return addKids(el, kids);
+  }
+  function sv(tag, props, ...kids) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    setProps(el, props);
+    return addKids(el, kids);
+  }
+  const empty = (text) => h('p', { class: 'empty' }, text);
 
   // {HIR}紅字{NOR}、{LINK=look boar|npc}野豬{/LINK} → HTML
   function markup(text) {
@@ -69,6 +109,24 @@
     out.appendChild(span);
     while (out.childNodes.length > MAX_NODES) out.removeChild(out.firstChild);
     if (stick) toBottom();
+    if (cls !== 'echo') feedPush(text);
+  }
+
+  // 手機面板蓋住輸出區時，把最新的幾行回應顯示在分頁列下方，連續操作也看得到結果
+  let feedLines = [];
+  let feedTimer = 0;
+  function feedPush(text) {
+    if (!isPhone() || !side.classList.contains('open')) return;
+    const lines = String(text).replace(STRIP, '').split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return;
+    feedLines = feedLines.concat(lines).slice(-3);
+    feed.textContent = feedLines.join('\n');
+    feed.hidden = false;
+    clearTimeout(feedTimer);
+    feedTimer = setTimeout(() => {
+      feed.hidden = true;
+      feedLines = [];
+    }, 8000);
   }
 
   function pct(cur, max) {
@@ -82,7 +140,22 @@
     el.querySelector('.num').textContent = `${cur}/${max}`;
   }
 
+  // 面板裡的進度條；有 label 時是給螢幕閱讀器的 progressbar，沒有時純裝飾
+  function bar(cur, max, cls, label) {
+    const c = Number(cur) || 0;
+    const m = Number(max) || 0;
+    const fill = h('i', { class: `fill ${cls}` });
+    fill.style.width = pct(c, m);
+    const attrs = label
+      ? { class: 'track', role: 'progressbar', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': m, 'aria-valuenow': Math.min(c, m) }
+      : { class: 'track', 'aria-hidden': 'true' };
+    return h('div', attrs, fill);
+  }
+
   function onVitals(d) {
+    const wasFighting = !!S.vitals?.fighting;
+    const oldGold = S.vitals?.gold;
+    S.vitals = d;
     $('#who-name').textContent = d.name || '—';
     $('#who-realm').textContent = `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`;
     setStat('hp', d.hp, d.maxHp);
@@ -107,6 +180,9 @@
     $('#exp').textContent = Number(d.exp || 0).toLocaleString();
     $('#pot').textContent = d.pot ?? 0;
     $('#gold').textContent = d.gold ?? 0;
+    // 進出戰鬥會改變絕招能不能按；錢變了要重算商店買不買得起
+    if (!!d.fighting !== wasFighting && S.skills) renderSkills();
+    if (d.gold !== oldGold && S.shop) renderShop();
   }
 
   // 戰鬥中：顯示敵人血條，快捷列換成戰鬥指令與可用的絕招
@@ -117,7 +193,7 @@
     if (t) {
       const pctv = Math.max(0, Math.round((t.hp / Math.max(1, t.maxHp)) * 100));
       const tag = t.rank === 'boss' ? '《首領》' : t.rank === 'elite' ? '《菁英》' : '';
-      $('#foe-name').innerHTML = `${esc(tag + t.name)}${t.charging ? ` <span class="warn">⚠ 蓄力：${esc(t.charging)}</span>` : ''}`;
+      $('#foe-name').innerHTML = `${esc(tag + t.name)}${t.charging ? ` <span class="warn"><span aria-hidden="true">⚠</span> 蓄力：${esc(t.charging)}</span>` : ''}`;
       $('#foe-fill').style.width = `${pctv}%`;
       $('#foe-pct').textContent = `${pctv}%`;
     }
@@ -143,15 +219,60 @@
     document.querySelectorAll('[data-dir]').forEach((b) => {
       b.disabled = !exits.has(b.dataset.dir);
     });
+    const id = d.id != null ? String(d.id) : null;
+    if (id !== S.roomId) {
+      S.roomId = id;
+      mapOnMove();
+    }
+  }
+
+  // 剛登入：補要一次目前分頁的資料
+  function markReady() {
+    if (S.ready) return;
+    S.ready = true;
+    if (DATA_TABS.has(curTab) && panelVisible()) requestData(curTab);
+  }
+
+  function onData(t, d) {
+    if (t === 'vitals') {
+      markReady();
+      onVitals(d);
+    } else if (t === 'room') {
+      markReady();
+      onRoom(d);
+    } else if (t === 'inv') {
+      markReady();
+      S.inv = d || null;
+      renderInv();
+      if (S.shop) renderShop();
+    } else if (t === 'skills') {
+      markReady();
+      S.skills = d || null;
+      renderSkills();
+    } else if (t === 'quest') {
+      markReady();
+      S.quest = d || null;
+      renderQuest();
+    } else if (t === 'shop') onShop(d || null);
+    else if (t === 'map') {
+      markReady();
+      setMap(d || null);
+    } else if (t === 'mode') onMode(d || {});
   }
 
   function onMessage(m) {
-    if (m.t === 'out') print(m.text);
-    else if (m.t === 'vitals') onVitals(m.d);
-    else if (m.t === 'room') onRoom(m.d);
-    else if (m.t === 'echo') {
+    if (!m) return;
+    if (m.t === 'out') return print(m.text);
+    if (m.t === 'echo') {
       passwordMode = !m.on;
       input.type = passwordMode ? 'password' : 'text';
+      return;
+    }
+    // 面板畫壞了也不要影響文字輸出
+    try {
+      onData(m.t, m.d);
+    } catch (err) {
+      console.error('[fss-mud] 處理資料失敗', m.t, err);
     }
   }
 
@@ -161,12 +282,37 @@
     $('#conn').title = text;
   }
 
+  // 一般送出：指令會印在輸出區，讓玩家知道發生了什麼
   function send(text) {
     if (!transport) return connect();
     if (passwordMode) print('\n');
     else print(`${text}\n`, 'echo');
     transport.send(text);
     toBottom();
+  }
+
+  // 隱藏請求（例如 ui inv）：不印出來；還沒登入或正在輸入密碼時不送，免得被當成名字或密碼
+  function sendQuiet(text) {
+    if (!transport || !S.ready || passwordMode) return false;
+    transport.send(text);
+    return true;
+  }
+  // 同一個分頁短時間內只要一次（例如拉起面板後又點了同一個分頁）
+  let lastReq = '';
+  let lastReqAt = 0;
+  function requestData(t) {
+    const now = Date.now();
+    if (t === lastReq && now - lastReqAt < 800) return false;
+    if (!sendQuiet(`ui ${t}`)) return false;
+    lastReq = t;
+    lastReqAt = now;
+    return true;
+  }
+
+  // 面板按鈕送出的動作：照常印出；走路類（travel）在手機上順便收起面板
+  function act(cmd, walk) {
+    send(cmd);
+    if (walk && isPhone()) setPanel(false);
   }
 
   // 依輸出區寬度估算一行能放幾個半形字，回報給伺服器（小地圖會跟著縮放）
@@ -192,16 +338,19 @@
       reportCols();
     };
     ws.onmessage = (e) => {
+      let m;
       try {
-        onMessage(JSON.parse(e.data));
+        m = JSON.parse(e.data);
       } catch {
-        print(String(e.data));
+        return print(String(e.data));
       }
+      onMessage(m);
     };
     ws.onclose = () => {
       setConn(false, '連線中斷');
       print('\n{HIR}── 與伺服器的連線中斷了。按送出重新連線。──{NOR}\n');
       transport = null;
+      S.ready = false;
     };
     transport = {
       send: (t) => ws.readyState === 1 && ws.send(JSON.stringify({ t: 'cmd', text: t })),
@@ -210,6 +359,7 @@
   }
 
   function connect() {
+    S.ready = false;
     if (window.FSS_LOCAL) {
       transport = window.FSS_LOCAL.connect(onMessage);
       setConn(true, '單機模式');
@@ -218,14 +368,129 @@
   }
 
   // ---------- 面板（手機上從下方拉起）----------
-  const isPhone = () => window.matchMedia('(max-width: 639px)').matches;
+  const panelVisible = () => !isPhone() || side.classList.contains('open');
   function setPanel(open) {
+    const was = side.classList.contains('open');
     side.classList.toggle('open', open);
     scrim.hidden = !open;
     document.querySelectorAll('.panel-btn').forEach((b) => b.setAttribute('aria-expanded', String(open)));
+    if (!open) {
+      feed.hidden = true;
+      feedLines = [];
+    }
+    if (open && !was && curTab === 'map') requestAnimationFrame(mapFit);
   }
-  document.querySelectorAll('.panel-btn').forEach((b) => b.addEventListener('click', () => setPanel(!side.classList.contains('open'))));
+  document.querySelectorAll('.panel-btn').forEach((b) => b.addEventListener('click', () => {
+    const open = !side.classList.contains('open');
+    setPanel(open);
+    if (open && DATA_TABS.has(curTab)) requestData(curTab);
+  }));
   scrim.addEventListener('click', () => setPanel(false));
+  $('#side-close').addEventListener('click', () => setPanel(false));
+  side.addEventListener('scroll', () => {
+    if (!pop.hidden) closePop();
+  }, { passive: true });
+
+  // ---------- 分頁 ----------
+  const TABS = ['status', 'inv', 'skills', 'quest', 'shop', 'map'];
+  const DATA_TABS = new Set(['inv', 'skills', 'quest', 'shop', 'map']);
+  const tabBtn = (t) => document.getElementById(`tab-${t}`);
+  const tabPanel = (t) => document.getElementById(`tp-${t}`);
+  let curTab = store.get('tab');
+  if (!TABS.includes(curTab) || curTab === 'shop') curTab = statusIsTab() ? 'status' : 'inv';
+  let lastDataTab = DATA_TABS.has(curTab) ? curTab : 'inv';
+
+  function applyTabs() {
+    const st = statusIsTab();
+    if (curTab === 'status' && !st) curTab = lastDataTab === 'shop' && !S.shop ? 'inv' : lastDataTab;
+    for (const t of TABS) {
+      const sel = t === curTab;
+      const b = tabBtn(t);
+      b.setAttribute('aria-selected', String(sel));
+      b.tabIndex = sel ? 0 : -1;
+      // 寬螢幕的狀態區一直顯示，不算分頁
+      tabPanel(t).hidden = t === 'status' ? st && !sel : !sel;
+    }
+    // 寬螢幕的狀態區不是分頁，對螢幕閱讀器報成一般區塊
+    const sp = tabPanel('status');
+    sp.setAttribute('role', st ? 'tabpanel' : 'region');
+    if (st) {
+      sp.setAttribute('aria-labelledby', 'tab-status');
+      sp.removeAttribute('aria-label');
+    } else {
+      sp.removeAttribute('aria-labelledby');
+      sp.setAttribute('aria-label', '角色狀態');
+    }
+    // 商店分頁只在有商人時出現；正在看的時候商人不見了，保留到切走為止（顯示「這裡沒有商人」）
+    tabBtn('shop').hidden = !S.shop && curTab !== 'shop';
+  }
+
+  function selectTab(t, focus) {
+    if (!TABS.includes(t) || (t === 'status' && !statusIsTab())) return;
+    closePop();
+    curTab = t;
+    if (DATA_TABS.has(t)) lastDataTab = t;
+    store.set('tab', t);
+    tabBtn(t).classList.remove('ping');
+    applyTabs();
+    if (focus) tabBtn(t).focus();
+    revealPanel(t);
+    if (t === 'map') requestAnimationFrame(mapFit);
+    // 切到某分頁時請伺服器重送一次（隱藏指令，不印出）
+    if (DATA_TABS.has(t) && panelVisible()) requestData(t);
+  }
+
+  // 側欄上方的狀態區很高：選了分頁卻看不到內容時，把側欄往下捲到至少露出一段內容
+  function revealPanel(t) {
+    if (isPhone() || t === 'status') return;
+    const top = tabPanel(t).getBoundingClientRect().top - side.getBoundingClientRect().top;
+    const want = side.clientHeight - Math.min(320, side.clientHeight * 0.55);
+    if (top > want) side.scrollTop += top - want;
+  }
+
+  // 快捷列的「背包」「地圖」等：手機上拉起面板並切到那個分頁
+  function openTab(t) {
+    if (isPhone() && !side.classList.contains('open')) setPanel(true);
+    selectTab(t);
+  }
+
+  $('#tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[role="tab"]');
+    if (b) selectTab(b.dataset.tab);
+  });
+  $('#tabs').addEventListener('keydown', (e) => {
+    const vis = TABS.filter((t) => !tabBtn(t).hidden && tabBtn(t).getClientRects().length > 0);
+    let i = vis.indexOf(curTab);
+    if (e.key === 'ArrowRight') i = (i + 1) % vis.length;
+    else if (e.key === 'ArrowLeft') i = (i - 1 + vis.length) % vis.length;
+    else if (e.key === 'Home') i = 0;
+    else if (e.key === 'End') i = vis.length - 1;
+    else return;
+    e.preventDefault();
+    selectTab(vis[i], true);
+  });
+  document.querySelectorAll('.chips [data-tab]').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
+
+  // 重畫分頁內容；焦點原本在裡面的話，畫完放回同一個按鈕（伺服器在每個動作後都會推新資料）
+  function rerender(box, nodes) {
+    const a = document.activeElement;
+    const fk = a && a !== document.body && box.contains(a) ? a.getAttribute('data-fk') : null;
+    const had = a && a !== document.body && box.contains(a);
+    box.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
+    if (!had) return;
+    const el = fk ? [...box.querySelectorAll('[data-fk]')].find((x) => x.getAttribute('data-fk') === fk) : null;
+    if (el && !el.disabled) el.focus({ preventScroll: true });
+    else if (box.id && box.id.startsWith('tp-')) tabBtn(box.id.slice(3))?.focus({ preventScroll: true });
+  }
+
+  // 停用的按鈕旁邊加一行說明
+  let noteSeq = 0;
+  function noted(btn, text) {
+    if (!text) return [btn];
+    const id = `note-${++noteSeq}`;
+    btn.setAttribute('aria-describedby', id);
+    return [btn, h('p', { class: 'note', id }, text)];
+  }
 
   // ---------- 點選人物、物品時的動作選單 ----------
   const ACTIONS = {
@@ -239,17 +504,14 @@
     pop.hidden = true;
   }
 
-  function openPop(anchor, title, actions) {
-    pop.innerHTML = `<div class="pop-title">${esc(title)}</div>` + actions.map(([label, cmd, fill], i) => `<button type="button" data-i="${i}">${esc(label)}</button>`).join('');
+  // actions：[文字, 指令, 模式]。模式 true＝填進輸入框；'walk'＝送出後收起手機面板；'confirm'＝先問一次；'cancel'＝只關選單
+  function openPop(anchor, title, actions, sub) {
+    const kids = [h('div', { class: 'pop-title' }, title)];
+    if (sub) kids.push(h('div', { class: 'pop-sub' }, sub));
+    if (!actions.length) kids.push(h('div', { class: 'pop-sub' }, '現在沒有可以做的事。'));
+    for (const a of actions) kids.push(h('button', { type: 'button', role: 'menuitem', onclick: () => runAction(anchor, title, a) }, a[0]));
+    pop.replaceChildren(...kids);
     pop.hidden = false;
-    pop.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-      const [, cmd, fill] = actions[Number(b.dataset.i)];
-      closePop();
-      if (fill) {
-        input.value = cmd;
-        input.focus();
-      } else send(cmd);
-    }));
     const r = anchor.getBoundingClientRect();
     const pr = pop.getBoundingClientRect();
     const x = Math.max(8, Math.min(window.innerWidth - pr.width - 8, r.left));
@@ -258,6 +520,20 @@
     pop.style.left = `${x}px`;
     pop.style.top = `${y}px`;
     pop.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  function runAction(anchor, title, [label, cmd, mode]) {
+    closePop();
+    if (mode === 'confirm') return openPop(anchor, `確定要${label}「${title}」嗎？`, [[label, cmd], ['取消', null, 'cancel']]);
+    if (mode !== true && anchor?.isConnected) anchor.focus?.({ preventScroll: true });
+    if (mode === 'cancel' || cmd == null) return;
+    if (mode === true) {
+      input.value = cmd;
+      if (isPhone()) setPanel(false);
+      input.focus();
+      return;
+    }
+    act(cmd, mode === 'walk');
   }
 
   function activateLink(a) {
@@ -293,6 +569,672 @@
     }
   });
 
+  // ---------- 背包 ----------
+  const QUALITY = { common: '普通', fine: '精良', rare: '稀有', legend: '傳說' };
+  const qual = (q) => (QUALITY[q] ? q : 'common');
+  const qualSr = (q) => (qual(q) !== 'common' ? h('span', { class: 'sr-only' }, `（${QUALITY[q]}）`) : null);
+  const SLOT_ORDER = ['weapon', 'head', 'body', 'hands', 'feet', 'accessory'];
+  const SLOT_NAMES = { weapon: '武器', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品' };
+  const TYPE_NAMES = { weapon: '兵器', armor: '防具', food: '食物', drink: '飲品', book: '書籍', pill: '丹藥', misc: '雜物', corpse: '屍體' };
+  // action → [按鈕文字, 指令, 填進輸入框]
+  const ITEM_ACTIONS = {
+    wield: ['持握', (k) => `wield ${k}`],
+    wear: ['穿上', (k) => `wear ${k}`],
+    remove: ['卸下', (k) => `remove ${k}`],
+    eat: ['吃', (k) => `eat ${k}`],
+    drink: ['喝', (k) => `drink ${k}`],
+    study: ['研讀', (k) => `study ${k} 10`],
+    look: ['細看', (k) => `look ${k}`],
+    drop: ['丟掉', (k) => `drop ${k}`],
+    sell: ['賣掉', (k) => `sell ${k}`],
+    store: ['存入倉庫', (k) => `store ${k}`],
+    give: ['交給…', (k) => `give ${k} to `, true],
+    enhance: ['強化', (k) => `enhance ${k}`],
+  };
+
+  function itemMenu(anchor, it) {
+    const precious = it.quality === 'rare' || it.quality === 'legend';
+    const acts = arr(it.actions).map((a) => {
+      const def = ITEM_ACTIONS[a];
+      if (!def) return [String(a), `${a} ${it.key}`];
+      // 稀有以上的東西丟掉或賣掉前先確認
+      const mode = def[2] || (precious && (a === 'drop' || a === 'sell') ? 'confirm' : undefined);
+      return [def[0], def[1](it.key), mode];
+    });
+    const sub = [
+      it.stats,
+      it.req ? `需求：${it.req}${it.reqOk === false ? '（不符）' : ''}` : '',
+      it.weight != null ? `重 ${num(it.weight)}` : '',
+      it.value != null ? `值 ${fmt(it.value)}` : '',
+    ].filter(Boolean).join('・');
+    openPop(anchor, it.count > 1 ? `${it.name} ×${it.count}` : String(it.name ?? ''), acts, sub);
+  }
+
+  function itemRow(it) {
+    const bad = !!it.req && it.reqOk === false;
+    const typeTag = it.equipped
+      ? h('span', { class: 'tag slot' }, SLOT_NAMES[it.slot] || '裝備')
+      : TYPE_NAMES[it.type] ? h('span', { class: 'tag' }, TYPE_NAMES[it.type]) : null;
+    return h('li', null, h('button', {
+      type: 'button', class: `row q-${qual(it.quality)}${bad ? ' bad' : ''}`, 'aria-haspopup': 'menu', 'data-fk': `it:${it.key}`,
+      onclick: (e) => itemMenu(e.currentTarget, it),
+    },
+    h('span', { class: 'row-main' },
+      typeTag,
+      h('span', { class: 'name' }, it.name),
+      qualSr(it.quality),
+      it.count > 1 ? h('span', { class: 'count' }, `×${it.count}`) : null,
+      it.quest ? h('span', { class: 'tag quest' }, '劇情') : null),
+    it.stats ? h('span', { class: 'row-sub' }, it.stats) : null,
+    it.req ? h('span', { class: `row-req${bad ? ' bad' : ''}` }, `需求：${it.req}${bad ? '（不符）' : ''}`) : null));
+  }
+
+  function renderInv() {
+    const box = tabPanel('inv');
+    const d = S.inv;
+    if (!d) return rerender(box, [empty('尚未取得背包資料。')]);
+    const items = arr(d.items);
+    const slotIdx = (s) => (SLOT_ORDER.includes(s) ? SLOT_ORDER.indexOf(s) : 99);
+    const worn = items.filter((it) => it.equipped).sort((a, b) => slotIdx(a.slot) - slotIdx(b.slot));
+    const rest = items.filter((it) => !it.equipped);
+    const w = Number(d.weight) || 0;
+    const mw = Number(d.maxWeight) || 0;
+    const heavy = mw > 0 && w / mw >= 0.9;
+    const hints = [d.canSell ? '這裡有當鋪，可以賣東西。' : '', d.canStore ? '這裡是錢莊，可以把東西存進倉庫。' : ''].filter(Boolean);
+    const nodes = [
+      h('div', { class: 'card' },
+        h('div', { class: 'money' }, h('span', null, '星團幣 ', h('b', null, fmt(d.gold))), h('span', null, '存款 ', h('b', null, fmt(d.bank)))),
+        h('div', { class: 'stat' },
+          h('label', null, '負重'),
+          bar(w, mw, `wt${heavy ? ' heavy' : ''}`, '負重'),
+          h('span', { class: `num${heavy ? ' bad' : ''}` }, `${num(w)}/${num(mw)}`)),
+        hints.map((t) => h('p', { class: 'hint' }, t))),
+      h('h2', { class: 'sec-title' }, `已裝備（${worn.length}）`),
+      worn.length ? h('ul', { class: 'list' }, worn.map(itemRow)) : empty('身上沒有裝備。'),
+      h('h2', { class: 'sec-title' }, `隨身物品（${rest.length}）`),
+      rest.length ? h('ul', { class: 'list' }, rest.map(itemRow)) : empty('背包是空的。'),
+    ];
+    if (Array.isArray(d.storage)) {
+      nodes.push(
+        h('h2', { class: 'sec-title' }, `錢莊倉庫（${d.storage.length}）`),
+        d.storage.length
+          ? h('ul', { class: 'list' }, d.storage.map((it) => h('li', { class: `card srow q-${qual(it.quality)}` },
+            h('div', { class: 'srow-text' },
+              h('span', { class: 'name' }, it.name),
+              qualSr(it.quality),
+              it.stats ? h('span', { class: 'row-sub' }, it.stats) : null),
+            h('button', { type: 'button', 'data-fk': `st:${it.key}`, 'aria-label': `取出${it.name}`, onclick: () => send(`retrieve ${it.key}`) }, '取出'))))
+          : empty('倉庫是空的。'),
+      );
+    }
+    rerender(box, nodes);
+  }
+
+  // ---------- 武功 ----------
+  // 激發類別的短名；不在表裡的就用同 id 基本功的名字
+  const CAT_NAMES = { force: '內功', sword: '劍法', blade: '刀法', whip: '鞭法', staff: '杖法', unarmed: '拳腳', dodge: '輕功', parry: '招架', spells: '魔導', pilot: '駕駛', literate: '讀書' };
+
+  function learnWhy(t, d) {
+    if (t.why || t.reason) return String(t.why || t.reason);
+    if (t.max != null && t.level >= t.max) return '已經學到師父能教的程度了。';
+    if (d.cap != null && t.level >= d.cap) return `已達目前的技能上限 ${d.cap}，先提升境界或經驗。`;
+    if (d.pot != null && d.pot <= 0) return '潛能不足，先去歷練累積潛能。';
+    if (d.jing != null && d.maxJing && d.jing < d.maxJing * 0.1) return '精神不足，先休息一下。';
+    return '目前不能向這位師父學這門功夫。';
+  }
+
+  function enableBtn(s, catName) {
+    const on = arr(s.enabledAs);
+    const acts = arr(s.cats).map((c) => (on.includes(c)
+      ? [`取消激發（${catName(c)}）`, `enable ${c} none`]
+      : [`激發為${catName(c)}`, `enable ${c} ${s.id}`]));
+    // 只有一種類別就直接一鍵完成，多種才跳選單
+    if (acts.length === 1) return h('button', { type: 'button', 'data-fk': `en:${s.id}`, onclick: () => send(acts[0][1]) }, acts[0][0]);
+    return h('button', { type: 'button', 'data-fk': `en:${s.id}`, 'aria-haspopup': 'menu', onclick: (e) => openPop(e.currentTarget, String(s.name ?? ''), acts) }, '激發為…');
+  }
+
+  function renderSkills() {
+    const box = tabPanel('skills');
+    const d = S.skills;
+    if (!d) return rerender(box, [empty('尚未取得武功資料。')]);
+    const skills = arr(d.skills);
+    const basics = skills.filter((s) => s.type !== 'special');
+    const specials = skills.filter((s) => s.type === 'special');
+    const catName = (c) => CAT_NAMES[c] || basics.find((s) => s.id === c)?.name || String(c);
+    const cap = d.cap;
+    const fighting = !!S.vitals?.fighting;
+
+    const skillRow = (s) => {
+      const lv = Number(s.level) || 0;
+      const on = arr(s.enabledAs);
+      const kids = [
+        h('div', { class: 'row-main' },
+          h('span', { class: 'name' }, s.name),
+          on.length ? h('span', { class: 'tag on' }, `已激發：${on.map(catName).join('、')}`) : null,
+          cap != null && lv >= cap ? h('span', { class: 'tag warn' }, '已達上限') : null,
+          h('span', { class: 'lv' }, `${lv} 級`)),
+        bar(clamp(Number(s.pct) || 0, 0, 100), 100, 'xp', `${s.name}升級進度`),
+      ];
+      if (s.type === 'special') {
+        const practice = h('button', { type: 'button', 'data-fk': `pr:${s.id}`, disabled: !s.canPractice, onclick: () => send(`practice ${s.id} 10`) }, '練 10 次');
+        const btns = [practice];
+        if (arr(s.cats).length) btns.push(enableBtn(s, catName));
+        const why = s.canPractice ? '' : on.length ? '基本功不夠高或已達上限，暫時不能練。' : '要先激發成某一類武功才能練。';
+        const [, note] = noted(practice, why);
+        kids.push(h('div', { class: 'btns' }, btns), note);
+      }
+      return h('li', { class: 'card' }, kids);
+    };
+
+    const nodes = [
+      h('div', { class: 'card' },
+        h('div', { class: 'money' },
+          h('span', null, '技能上限 ', h('b', null, cap ?? '—')),
+          h('span', null, '潛能 ', h('b', null, fmt(d.pot)))),
+        h('div', { class: 'stat' },
+          h('label', null, '精神'),
+          bar(d.jing, d.maxJing, 'jing', '精神'),
+          h('span', { class: 'num' }, `${d.jing ?? 0}/${d.maxJing ?? 0}`))),
+    ];
+
+    // 這個房間的師父（玩家來這裡多半就是要學，所以放前面）
+    const masters = arr(d.masters);
+    for (const m of masters) {
+      const teaches = arr(m.teaches);
+      nodes.push(h('h2', { class: 'sec-title' }, '向 ', h('b', null, m.name), ' 學藝'));
+      nodes.push(teaches.length
+        ? h('ul', { class: 'list' }, teaches.map((t) => {
+          const no = t.canLearn === false;
+          const btn = h('button', { type: 'button', 'data-fk': `le:${m.key}:${t.id}`, disabled: no, onclick: () => send(`learn ${m.key} ${t.id} 10`) }, '學 10 次');
+          const [, note] = noted(btn, no ? learnWhy(t, d) : '');
+          return h('li', { class: 'card srow' },
+            h('div', { class: 'srow-text' },
+              h('span', { class: 'row-main' }, h('span', { class: 'name' }, t.name), h('span', { class: 'lv' }, `${t.level ?? 0}／${t.max ?? '?'} 級`)),
+              note),
+            btn);
+        }))
+        : empty(`${m.name}沒有可以教你的功夫。`));
+    }
+
+    nodes.push(h('h2', { class: 'sec-title' }, `基本功夫（${basics.length}）`));
+    nodes.push(basics.length ? h('ul', { class: 'list' }, basics.map(skillRow)) : empty('還沒學會任何基本功夫。'));
+    nodes.push(h('h2', { class: 'sec-title' }, `特殊功夫（${specials.length}）`));
+    nodes.push(specials.length ? h('ul', { class: 'list' }, specials.map(skillRow)) : empty('還沒學會任何特殊功夫。'));
+    if (!masters.length) nodes.push(h('p', { class: 'note' }, '這裡沒有可以教你武功的師父。'));
+
+    const performs = arr(d.performs);
+    if (performs.length) {
+      nodes.push(h('h2', { class: 'sec-title' }, `絕招（${performs.length}）`));
+      nodes.push(h('ul', { class: 'list' }, performs.map((p) => {
+        const wait = Number(p.wait) || 0;
+        const blocked = wait > 0 || p.ok === false;
+        const state = wait > 0 ? `冷卻 ${wait} 秒` : p.ok === false ? '條件不符' : '可以施展';
+        return h('li', { class: 'card srow' },
+          h('div', { class: 'srow-text' },
+            h('span', { class: 'row-main' }, h('span', { class: 'name' }, p.name), h('span', { class: `tag ${blocked ? 'warn' : 'on'}` }, state)),
+            h('span', { class: 'row-sub' }, `耗內力 ${p.cost ?? 0}${fighting ? '' : '・戰鬥中才能施展'}`)),
+          h('button', { type: 'button', 'data-fk': `pf:${p.key}`, disabled: !fighting || blocked, onclick: () => send(`perform ${p.key}`) }, '施展'));
+      })));
+    }
+    rerender(box, nodes);
+  }
+
+  // ---------- 任務 ----------
+  const KIND = { main: '主線', sect: '門派', bounty: '懸賞', story: '劇情' };
+
+  function renderQuest() {
+    const box = tabPanel('quest');
+    const d = S.quest;
+    if (!d) return rerender(box, [empty('尚未取得任務資料。')]);
+    const entries = arr(d.entries);
+    const travel = h('button', { type: 'button', class: 'primary wide', 'data-fk': 'q:travel', disabled: !d.canTravel, onclick: () => act('travel quest', true) }, '導航到目標');
+    rerender(box, [
+      entries.length
+        ? h('ul', { class: 'list' }, entries.map((e) => h('li', { class: 'card' },
+          h('div', { class: 'row-main' },
+            h('span', { class: `tag k-${KIND[e.kind] ? e.kind : 'other'}` }, KIND[e.kind] || '任務'),
+            h('span', { class: 'name' }, e.title),
+            e.step != null && e.total != null ? h('span', { class: 'lv' }, `第 ${e.step}／${e.total} 步`) : null),
+          e.desc ? h('p', { class: 'qdesc' }, e.desc) : null,
+          e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null)))
+        : empty('目前沒有進行中的任務。'),
+      noted(travel, d.canTravel ? '' : '目前沒有可以自動導航的目標。'),
+      d.next ? h('div', { class: 'card next' }, h('div', { class: 'row-main' }, h('span', { class: 'tag on' }, '下一步')), h('p', null, d.next)) : null,
+    ]);
+  }
+
+  // ---------- 商店 ----------
+  function onShop(d) {
+    const had = !!S.shop;
+    S.shop = d && typeof d === 'object' ? d : null;
+    if (S.shop && !had && curTab !== 'shop') tabBtn('shop').classList.add('ping');
+    if (!S.shop) tabBtn('shop').classList.remove('ping');
+    renderShop();
+    applyTabs();
+  }
+
+  function renderShop() {
+    const box = tabPanel('shop');
+    const d = S.shop;
+    if (!d) return rerender(box, [empty('這裡沒有商人。')]);
+    const gold = S.vitals?.gold ?? S.inv?.gold;
+    const items = arr(d.items);
+    const keeper = d.keeper || '商人';
+    rerender(box, [
+      h('h2', { class: 'sec-title' }, h('b', null, keeper), ' 的貨架'),
+      gold != null ? h('div', { class: 'money' }, h('span', null, '身上的星團幣 ', h('b', null, fmt(gold)))) : null,
+      items.length
+        ? h('ul', { class: 'list' }, items.map((it) => {
+          const price = Number(it.price) || 0;
+          const poor = gold != null && price > gold;
+          return h('li', { class: 'card' },
+            h('div', { class: 'row-main' },
+              h('span', { class: 'name' }, it.name),
+              h('span', { class: `price${poor ? ' bad' : ''}` }, `${fmt(price)} 星團幣`, poor ? h('span', { class: 'sr-only' }, '（錢不夠）') : null)),
+            it.stats ? h('div', { class: 'row-sub' }, it.stats) : null,
+            h('div', { class: 'btns' },
+              h('button', { type: 'button', 'data-fk': `b1:${it.ref}`, 'aria-label': `買一個${it.name}`, onclick: () => send(`buy ${it.ref}`) }, '買'),
+              h('button', { type: 'button', 'data-fk': `b5:${it.ref}`, 'aria-label': `買五個${it.name}`, onclick: () => send(`buy ${it.ref} 5`) }, '買 5')));
+        }))
+        : empty(`${keeper}現在沒有東西可賣。`),
+    ]);
+  }
+
+  // ---------- 圖形地圖 ----------
+  const CELL = 40; // 一格的寬度（SVG 單位）
+  const RS = 14; // 房間方塊的邊長
+  const DIR_VEC = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], northeast: [1, -1], northwest: [-1, -1], southeast: [1, 1], southwest: [-1, 1] };
+  const DIR_CN = { north: '北', south: '南', east: '東', west: '西', northeast: '東北', northwest: '西北', southeast: '東南', southwest: '西南', up: '上', down: '下', enter: '進', out: '出' };
+  const DIR_ORDER = Object.keys(DIR_CN);
+  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1' };
+  const zOf = (r) => Number(r?.z) || 0;
+  const floorName = (z) => (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
+  const shortName = (s) => {
+    const a = [...String(s ?? '')];
+    return a.length > 6 ? `${a.slice(0, 5).join('')}…` : a.join('');
+  };
+  const dirIdx = (d) => (DIR_ORDER.includes(d) ? DIR_ORDER.indexOf(d) : 99);
+  const pts = (list) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+
+  function exitText(r) {
+    return Object.keys(r.exits || {}).sort((a, b) => dirIdx(a) - dirIdx(b)).map((dir) => {
+      const t = M.byId.get(String(r.exits[dir]));
+      return `${DIR_CN[dir] || dir}（${t ? t.name : '區外'}）`;
+    }).join('、');
+  }
+
+  function setMap(d) {
+    const rooms = arr(d?.rooms).filter((r) => r && r.id != null);
+    const zone = rooms.length ? d.zone ?? d.name ?? '' : null;
+    if (zone !== M.zone) M.fitPending = true;
+    M.zone = zone;
+    M.data = rooms.length ? d : null;
+    M.byId = new Map(rooms.map((r) => [String(r.id), r]));
+    M.pos = new Map();
+    // 同一格有好幾間房：沿對角線錯開
+    const groups = new Map();
+    for (const r of rooms) {
+      const k = `${Number(r.x) || 0},${Number(r.y) || 0},${zOf(r)}`;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(r);
+    }
+    for (const g of groups.values()) {
+      g.forEach((r, i) => {
+        const off = (i - (g.length - 1) / 2) * 0.36 * CELL;
+        M.pos.set(String(r.id), [(Number(r.x) || 0) * CELL + off, (Number(r.y) || 0) * CELL + off, g.length]);
+      });
+    }
+    M.floors = rooms.length ? [...new Set(rooms.map(zOf))].sort((a, b) => a - b) : [0];
+    const cur = M.byId.get(S.roomId);
+    M.viewZ = cur ? zOf(cur) : M.floors.includes(0) ? 0 : M.floors[0];
+    M.asked = null;
+    mapRender();
+    mapFit();
+  }
+
+  function mapBounds(z) {
+    let b = null;
+    for (const r of M.byId.values()) {
+      if (zOf(r) !== z) continue;
+      const [x, y] = M.pos.get(String(r.id));
+      if (!b) b = { x0: x, y0: y, x1: x, y1: y };
+      else {
+        b.x0 = Math.min(b.x0, x);
+        b.y0 = Math.min(b.y0, y);
+        b.x1 = Math.max(b.x1, x);
+        b.y1 = Math.max(b.y1, y);
+      }
+    }
+    return b;
+  }
+
+  function mapMeasure() {
+    const r = svg.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      M.w = r.width;
+      M.h = r.height;
+      return true;
+    }
+    return false;
+  }
+
+  function mapView() {
+    const vw = M.w / M.scale;
+    const vh = M.h / M.scale;
+    svg.setAttribute('viewBox', `${(M.cx - vw / 2).toFixed(1)} ${(M.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+    // 放大到看得清楚時才顯示每個地點的名字；字的大小維持在約 11px
+    svg.classList.toggle('zoomed', M.scale >= 1.35);
+    svg.style.setProperty('--lf', `${(11 / M.scale).toFixed(2)}px`);
+  }
+
+  // 置中在目前位置；不在地圖上就置中在這一層的中間
+  function mapCenter() {
+    const p = M.pos.get(S.roomId);
+    const cur = M.byId.get(S.roomId);
+    if (p && zOf(cur) === M.viewZ) {
+      M.cx = p[0];
+      M.cy = p[1];
+      return;
+    }
+    const b = mapBounds(M.viewZ);
+    if (b) {
+      M.cx = (b.x0 + b.x1) / 2;
+      M.cy = (b.y0 + b.y1) / 2;
+    }
+  }
+
+  function mapFit() {
+    const measured = mapMeasure();
+    if (M.fitPending && measured && M.data) {
+      // 第一次看到這個區域：縮放到整層大致放得下（太大的區域就維持可讀的大小，靠拖曳）
+      const b = mapBounds(M.viewZ);
+      if (b) {
+        const s = Math.min(M.w / (b.x1 - b.x0 + CELL * 1.6), M.h / (b.y1 - b.y0 + CELL * 1.6));
+        M.scale = clamp(s, 0.75, 1.6);
+      }
+      M.fitPending = false;
+    }
+    mapCenter();
+    mapView();
+  }
+
+  function roomNode(r, x, y, n, faint) {
+    const id = String(r.id);
+    const cur = id === S.roomId;
+    const hit = n > 1 ? RS + 4 : CELL - 6;
+    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}`, 'data-id': id },
+      sv('title', null, `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}`),
+      sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
+      cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
+      sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }));
+  }
+
+  function stairMark(x, y, up) {
+    const cx = x + RS / 2 + 5;
+    const cy = up ? y - RS / 2 + 2 : y + RS / 2 - 2;
+    const a = 4;
+    return sv('polygon', { class: 'm-stair', points: pts(up
+      ? [[cx, cy - a], [cx - a, cy + a * 0.8], [cx + a, cy + a * 0.8]]
+      : [[cx, cy + a], [cx - a, cy - a * 0.8], [cx + a, cy - a * 0.8]]) });
+  }
+
+  // 跨區出口：往外的短箭頭
+  function arrowMark(x, y, v) {
+    const len = Math.hypot(v[0], v[1]);
+    const ux = v[0] / len;
+    const uy = v[1] / len;
+    const ex = x + ux * (RS / 2 + 12);
+    const ey = y + uy * (RS / 2 + 12);
+    return sv('g', { class: 'm-arrow' },
+      sv('line', { x1: x + ux * (RS / 2 + 3), y1: y + uy * (RS / 2 + 3), x2: ex, y2: ey }),
+      sv('polygon', { points: pts([[ex + ux * 5, ey + uy * 5], [ex - uy * 3.5, ey + ux * 3.5], [ex + uy * 3.5, ey - ux * 3.5]]) }));
+  }
+
+  function mapSummary() {
+    const d = M.data;
+    const cur = M.byId.get(S.roomId);
+    const multi = M.floors.length > 1;
+    let s = `${d.name || d.zone || ''}地圖，共 ${M.byId.size} 個地點${multi ? `、${M.floors.length} 層` : ''}。`;
+    if (cur) {
+      s += `你在${cur.name}${multi ? `（${floorName(zOf(cur))}）` : ''}`;
+      const ex = exitText(cur);
+      s += ex ? `，可以往${ex}。` : '。';
+      if (multi && zOf(cur) !== M.viewZ) s += `現在顯示的是${floorName(M.viewZ)}。`;
+    } else s += '你目前的位置不在這張地圖上。';
+    return s;
+  }
+
+  function mapRender() {
+    const d = M.data;
+    const multi = M.floors.length > 1;
+    const zi = M.floors.indexOf(M.viewZ);
+    $('#map-empty').hidden = !!d;
+    $('#map-name').textContent = d ? d.name || d.zone || '地圖' : '地圖';
+    $('#map-floor').textContent = d && multi ? `・${floorName(M.viewZ)}` : '';
+    $('#map-zup').hidden = !multi;
+    $('#map-zdown').hidden = !multi;
+    $('#map-zup').disabled = zi < 0 || zi >= M.floors.length - 1;
+    $('#map-zdown').disabled = zi <= 0;
+    if (!d) {
+      svg.replaceChildren();
+      svg.setAttribute('aria-label', '尚未取得地圖');
+      mapListRender();
+      return;
+    }
+    const z = M.viewZ;
+    const gOther = sv('g', { class: 'm-other' });
+    const gLinks = sv('g', { class: 'm-links' });
+    const gRooms = sv('g', { class: 'm-rooms' });
+    const gMarks = sv('g', { class: 'm-marks' });
+    const gLabels = sv('g', { class: 'm-labels' });
+    const seen = new Set();
+    let curNode = null;
+    let curLabel = null;
+    for (const r of M.byId.values()) {
+      const id = String(r.id);
+      const [x, y, n] = M.pos.get(id);
+      // 其他樓層淡淡地畫，不畫連線
+      if (zOf(r) !== z) {
+        gOther.append(roomNode(r, x, y, n, true));
+        continue;
+      }
+      const marks = new Set();
+      for (const [dir, raw] of Object.entries(r.exits || {})) {
+        const to = String(raw);
+        const t = M.byId.get(to);
+        const v = DIR_VEC[dir];
+        if (t && zOf(t) === z) {
+          const key = id < to ? `${id}\n${to}` : `${to}\n${id}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const [x2, y2] = M.pos.get(to);
+          gLinks.append(sv('line', { class: v ? 'm-link' : 'm-link dash', x1: x, y1: y, x2, y2 }));
+        } else if (dir === 'up' || dir === 'down' || t) {
+          // 上下樓：小三角
+          const up = dir === 'up' || (dir !== 'down' && zOf(t) > z);
+          if (marks.has(up)) continue;
+          marks.add(up);
+          gMarks.append(stairMark(x, y, up));
+        } else if (v) gMarks.append(arrowMark(x, y, v));
+        else if (!marks.has('door')) {
+          marks.add('door');
+          gMarks.append(sv('circle', { class: 'm-door', cx: x - RS / 2 - 4, cy: y + RS / 2 + 4, r: 2.4 }));
+        }
+      }
+      const node = roomNode(r, x, y, n, false);
+      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + 3 }, shortName(r.name));
+      if (id === S.roomId) {
+        curNode = node;
+        curLabel = label;
+      } else {
+        gRooms.append(node);
+        gLabels.append(label);
+      }
+    }
+    // 目前位置最後畫，疊在最上面
+    if (curNode) gRooms.append(curNode);
+    if (curLabel) gLabels.append(curLabel);
+    svg.replaceChildren(gOther, gLinks, gRooms, gMarks, gLabels);
+    svg.setAttribute('aria-label', mapSummary());
+    mapListRender();
+  }
+
+  // 文字清單：地點名稱＋可以走的方向（螢幕閱讀器模式預設打開）
+  function mapListRender() {
+    const box = $('#map-list');
+    box.hidden = !M.listOn;
+    $('#map-listbtn').setAttribute('aria-pressed', String(M.listOn));
+    if (!M.listOn) return;
+    if (!M.data) return rerender(box, [empty('尚未取得地圖。')]);
+    const multi = M.floors.length > 1;
+    const here = (r) => String(r.id) === S.roomId;
+    const rooms = [...M.byId.values()].sort((a, b) => here(b) - here(a) || zOf(b) - zOf(a) || (Number(a.y) || 0) - (Number(b.y) || 0) || (Number(a.x) || 0) - (Number(b.x) || 0));
+    rerender(box, [
+      h('h2', { class: 'sec-title' }, `地點清單（${rooms.length}）`),
+      h('ul', null, rooms.map((r) => {
+        const id = String(r.id);
+        const ex = exitText(r);
+        return h('li', { class: here(r) ? 'cur' : null },
+          here(r)
+            ? h('span', { class: 'map-here' }, `${r.name}（你在這裡）`)
+            : h('button', { type: 'button', 'data-fk': `map:${id}`, 'aria-label': `走到${r.name}`, onclick: () => act(`travel ${id}`, true) }, r.name),
+          multi ? h('span', { class: 'tag' }, floorName(zOf(r))) : null,
+          h('span', { class: 'exits' }, ex ? `出口：${ex}` : '沒有出口'));
+      })),
+    ]);
+  }
+
+  // 移動了：跟著換樓層、置中
+  function mapOnMove() {
+    const cur = M.byId.get(S.roomId);
+    if (cur) M.viewZ = zOf(cur);
+    else if (M.data && S.roomId && M.asked !== S.roomId && curTab === 'map' && panelVisible()) {
+      // 走到地圖外（換區域但還沒收到新地圖）：補要一次
+      M.asked = S.roomId;
+      requestData('map');
+    }
+    mapRender();
+    mapCenter();
+    mapView();
+  }
+
+  function mapTap(g) {
+    const id = g.getAttribute('data-id');
+    const r = M.byId.get(id);
+    if (!r) return;
+    const ex = exitText(r);
+    if (id === S.roomId) return openPop(g, `${r.name}（你在這裡）`, [['看看四周', 'look']], ex ? `出口：${ex}` : '');
+    // 滑鼠點一下直接走；觸控先跳出名字確認，免得誤觸走遠路
+    if (window.matchMedia('(pointer: fine)').matches) return act(`travel ${id}`, true);
+    openPop(g, r.name, [['走過去', `travel ${id}`, 'walk']], M.floors.length > 1 ? floorName(zOf(r)) : '');
+  }
+
+  function mapZoom(f) {
+    M.scale = clamp(M.scale * f, 0.4, 3);
+    mapView();
+  }
+
+  function mapFloor(dz) {
+    const i = M.floors.indexOf(M.viewZ) + dz;
+    if (i < 0 || i >= M.floors.length) return;
+    M.viewZ = M.floors[i];
+    mapRender();
+    mapView();
+  }
+
+  $('#map-in').addEventListener('click', () => mapZoom(1.25));
+  $('#map-out').addEventListener('click', () => mapZoom(0.8));
+  $('#map-zup').addEventListener('click', () => mapFloor(1));
+  $('#map-zdown').addEventListener('click', () => mapFloor(-1));
+  $('#map-center').addEventListener('click', () => {
+    const cur = M.byId.get(S.roomId);
+    if (cur && zOf(cur) !== M.viewZ) {
+      M.viewZ = zOf(cur);
+      mapRender();
+    }
+    mapCenter();
+    mapView();
+  });
+  $('#map-listbtn').addEventListener('click', () => {
+    M.listOn = !M.listOn;
+    store.set('maplist', M.listOn ? '1' : '0');
+    mapListRender();
+  });
+
+  // 拖曳平移、雙指縮放；沒移動就是點選
+  const ptrs = new Map();
+  let gesture = null;
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    try {
+      svg.setPointerCapture(e.pointerId);
+    } catch {}
+    if (ptrs.size === 1) gesture = { moved: false, target: e.target.closest?.('.m-room') || null, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY };
+    else if (gesture) {
+      const [a, b] = [...ptrs.values()];
+      gesture.moved = true;
+      gesture.d0 = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+      gesture.s0 = M.scale;
+    }
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId) || !gesture) return;
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()];
+      M.scale = clamp(gesture.s0 * (Math.hypot(a[0] - b[0], a[1] - b[1]) / gesture.d0), 0.4, 3);
+      mapView();
+      return;
+    }
+    if (!gesture.moved && Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) < 6) return;
+    gesture.moved = true;
+    M.cx -= (e.clientX - gesture.lx) / M.scale;
+    M.cy -= (e.clientY - gesture.ly) / M.scale;
+    gesture.lx = e.clientX;
+    gesture.ly = e.clientY;
+    mapView();
+  });
+  const endPtr = (e) => {
+    if (!ptrs.delete(e.pointerId)) return;
+    if (ptrs.size === 0) {
+      const g = gesture;
+      gesture = null;
+      if (g && !g.moved && g.target && e.type === 'pointerup') mapTap(g.target);
+    } else if (gesture) {
+      const [p] = ptrs.values();
+      gesture.lx = p[0];
+      gesture.ly = p[1];
+    }
+  };
+  svg.addEventListener('pointerup', endPtr);
+  svg.addEventListener('pointercancel', endPtr);
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    mapZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+  }, { passive: false });
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      if (!mapMeasure()) return;
+      if (M.fitPending) mapFit();
+      else mapView();
+    }).observe(svg);
+  }
+
+  // ---------- 螢幕閱讀器模式 ----------
+  function onMode(d) {
+    S.sr = !!d.screenreader;
+    document.body.classList.toggle('sr', S.sr);
+    if (S.sr) {
+      // 迷你血條、裝飾符號、純視覺的血條都藏起來；數字另有文字
+      document.querySelectorAll('#mini, .brand .mark, .caret, .grip, .foe-bar, .side .vitals .track, #side-close span, .map-tools span')
+        .forEach((el) => el.setAttribute('aria-hidden', 'true'));
+      out.setAttribute('aria-relevant', 'additions');
+      M.listOn = true;
+    }
+    mapListRender();
+  }
+
   // ---------- 輸入 ----------
   $('#form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -322,7 +1264,7 @@
     }
   });
 
-  // 按鈕：data-dir 走路、data-cmd 直接送出、data-fill 填進輸入框
+  // 按鈕：data-dir 走路、data-cmd 直接送出、data-fill 填進輸入框（data-tab 見上面的分頁）
   document.querySelectorAll('[data-dir]').forEach((b) => b.addEventListener('click', () => {
     send(b.dataset.dir);
     if (isPhone()) setPanel(false);
@@ -370,11 +1312,14 @@
     resizeTimer = setTimeout(() => {
       reportCols();
       if (!isPhone()) setPanel(false);
+      applyTabs();
     }, 200);
   });
   input.addEventListener('focus', () => setTimeout(toBottom, 300));
 
   onRoom({ exits: [] });
+  applyTabs();
+  mapRender();
   applyFont();
   fitViewport();
   connect();

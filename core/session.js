@@ -3,7 +3,7 @@
 import { Player } from './entity.js';
 import { execute } from './parser.js';
 import { ORIGINS } from './realms.js';
-import { sanitizeInput } from './text.js';
+import { sanitizeInput, forScreenReader } from './text.js';
 
 const BANNER = `
 {HIY}            ★　星　團　群　俠　錄　★{NOR}
@@ -36,7 +36,8 @@ export class Session {
   }
 
   write(text) {
-    if (!this.closed) this.conn.send(text);
+    if (this.closed) return;
+    this.conn.send(this.player?.settings?.screenreader ? forScreenReader(text) : text);
   }
 
   // 客戶端回報的螢幕寬度（字元欄數），小地圖等版面會依此縮放
@@ -265,7 +266,10 @@ export class Session {
   }
 
   afterCommand() {
-    if (this.player) this.world.d.login.sendVitals(this.player);
+    if (this.player) {
+      this.world.d.login.sendVitals(this.player);
+      this.world.d.ui?.push(this.player);
+    }
     if (this.conn.prompt) this.conn.prompt();
   }
 

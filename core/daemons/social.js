@@ -67,6 +67,44 @@ export default {
     p.tell('你們從此各奔東西。\n');
   },
 
+  // ---------- 好友 ----------
+  friend(p, sub, who) {
+    const w = this.world;
+    p.friends ||= [];
+    const id = String(who || '').toLowerCase();
+    if (sub === 'add') {
+      if (!/^[a-z]{3,12}$/.test(id) || id === p.id) return p.tell('用法：friend add 〈玩家代號〉\n');
+      if (p.friends.includes(id)) return p.tell(`${id} 已經在你的好友名單上了。\n`);
+      if (p.friends.length >= 50) return p.tell('好友名單最多 50 人。\n');
+      p.friends.push(id);
+      const t = w.findPlayer(id);
+      p.tell(`你把 ${t ? `${t.name}(${id})` : id} 加入好友名單。\n`);
+      if (t?.session) t.tell(`{HIC}【好友】${p.name}(${p.id}) 把你加為好友。（friend add ${p.id} 也加回去吧）{NOR}\n`);
+      return;
+    }
+    if (sub === 'remove' || sub === 'del') {
+      if (!p.friends.includes(id)) return p.tell('你的好友名單上沒有這個人。\n');
+      p.friends = p.friends.filter((x) => x !== id);
+      return p.tell(`你把 ${id} 從好友名單移除了。\n`);
+    }
+    if (!p.friends.length) return p.tell('你的好友名單是空的。friend add 〈玩家代號〉 加好友。\n');
+    const rows = p.friends.map((fid) => {
+      const t = w.findPlayer(fid);
+      const top = w.state.top[fid];
+      if (t?.session) return `  {HIG}●{NOR} ${t.name}(${fid})　${w.zones.get(t.room()?.zone)?.name || ''}`;
+      return `  ○ ${top?.name || '？'}(${fid})　離線`;
+    });
+    p.tell(`你的好友（${p.friends.length}）：\n${rows.join('\n')}\n私聊：tell 〈代號〉 〈話〉\n`);
+  },
+
+  // 上線下線時通知把你加為好友的人
+  notifyFriends(p, online) {
+    for (const o of this.world.players.values()) {
+      if (o === p || !o.session || !(o.friends || []).includes(p.id)) continue;
+      o.tell(`{HIC}【好友】${p.name}(${p.id}) ${online ? '上線了' : '下線了'}。{NOR}\n`);
+    }
+  },
+
   // 登入時檢查離線期間被離婚
   onLogin(p) {
     const d = this.world.state.divorces;

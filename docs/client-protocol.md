@@ -1,0 +1,126 @@
+# 網頁客戶端資料協定（面板與地圖）
+
+伺服器透過 `conn.data(type, obj)` 送出結構化資料。WebSocket 版的訊息是 `{ t: type, d: obj }`，單機版也是同一個物件。
+客戶端收到 `t === 'out'` 是文字輸出，其餘都是資料。
+
+既有的資料：`vitals`、`room`、`echo`（見 web/client.js）。以下是第四版新增的面板資料。
+伺服器會在內容改變時自動推送（例如背包變了就送 `inv`）。客戶端也可以送出隱藏指令 `ui <inv|skills|quest|shop|map>` 要求立刻重送，這個指令不會產生文字輸出。
+
+## 指向特定物件：`@uid`
+
+所有需要指定物品或 NPC 的指令，都可以用 `@<uid>` 代替關鍵字，例如 `wear @1234`、`learn @88 sword 10`。客戶端的按鈕一律用這種寫法，才不會指錯同名物品。
+
+## inv：背包與裝備
+
+```js
+{
+  gold: 120, bank: 300,
+  weight: 23, maxWeight: 120,                 // 負重
+  canSell: true,                               // 房間裡有當鋪
+  canStore: false,                             // 房間是錢莊（可以 store／retrieve）
+  items: [{
+    key: '@1234',                              // 指令用的指向
+    name: '+2 鋒利的鐵劍',                     // 已含強化等級與詞綴
+    quality: 'fine',                           // common | fine | rare | legend（顏色：白、綠、藍、金）
+    type: 'weapon',                            // weapon armor food drink book pill misc corpse
+    slot: 'weapon',                            // weapon | head | body | hands | feet | accessory | null
+    equipped: true,
+    count: 1,                                  // 同種疊在一起時的數量（key 指向第一個）
+    value: 80,
+    weight: 4,
+    quest: false,                              // 劇情物品（不能丟、不能賣）
+    req: '築基',                               // 裝備需求（沒有就 null）；reqOk: 目前是否符合
+    reqOk: true,
+    stats: '傷害 9（刀法）・鋒利：傷害 +15%',  // 一行摘要
+    actions: ['remove', 'look', 'drop', 'sell', 'store', 'give', 'enhance'],
+  }],
+  storage: [ { key: '#3', name: '皮甲', quality: 'common', stats: '護甲 4' } ] | null,   // 只有在錢莊時才有；key 給 retrieve 用
+}
+```
+
+actions 與對應指令（客戶端照這張表組指令）：
+
+| action | 指令 | 說明 |
+| --- | --- | --- |
+| wield | `wield @uid` | 持武器 |
+| wear | `wear @uid` | 穿防具 |
+| remove | `remove @uid` | 卸下 |
+| eat | `eat @uid` | 吃／服丹藥 |
+| drink | `drink @uid` | 喝 |
+| study | `study @uid 10` | 讀書 |
+| look | `look @uid` | 細看 |
+| drop | `drop @uid` | 丟掉 |
+| sell | `sell @uid` | 賣給當鋪 |
+| store | `store @uid` | 存進錢莊倉庫 |
+| give | （填入輸入框）`give @uid to ` | 交給別人 |
+| enhance | `enhance @uid` | 在鐵匠舖強化（房間有鐵匠時才會出現） |
+
+倉庫取出：`retrieve <key>`（例如 `retrieve #3`）。
+
+## skills：武功
+
+```js
+{
+  cap: 33,                                     // 目前技能上限
+  pot: 120, jing: 90, maxJing: 110,
+  skills: [{
+    id: 'starlight-sword', name: '星光劍法', type: 'special',  // basic | special
+    level: 25, pct: 40,                        // 到下一級的進度百分比
+    cats: ['sword', 'parry'],                  // 特殊功可以激發成的類別
+    enabledAs: ['sword'],                      // 目前激發在哪些類別
+    canPractice: true,                         // 已激發、基本功夠高
+  }],
+  masters: [{                                  // 這個房間裡你可以學的師父（沒有就空陣列）
+    key: '@88', name: '卡蜜拉',
+    teaches: [{ id: 'sword', name: '基本劍法', max: 80, level: 25, canLearn: true }],
+  }],
+  performs: [{ key: 'sword.duanxing', name: '斷星斬', cost: 60, wait: 0, ok: true }],
+}
+```
+
+指令：學 `learn @<師父uid> <技能id> 10`、練 `practice <技能id> 10`、激發 `enable <類別> <技能id>`、取消 `enable <類別> none`。
+
+## quest：任務
+
+```js
+{
+  entries: [{
+    kind: 'main' | 'sect' | 'bounty' | 'story',
+    title: '流星之謎', step: 2, total: 7,      // 沒有步數的任務 step/total 為 null
+    desc: '到村東的墜落地點……',
+    progress: '1/3' | null,
+  }],
+  canTravel: true,                             // 有可導航的目標（送 travel quest）
+  next: '你可以到練武場跟教頭學基本劍法。',     // 「下一步」建議（同 next 指令），可能為 null
+}
+```
+
+## shop：商店
+
+房間裡有商人時送出；離開後送 `null`。
+
+```js
+{ keeper: '蘿絲', items: [{ ref: 'bread', name: '麵包', price: 5, stats: '食物 40' }] }
+```
+
+指令：`buy <ref>`、`buy <ref> 5`。
+
+## map：區域地圖
+
+換區域時送一次，之後只靠 `room.id` 更新目前位置。
+
+```js
+{
+  zone: 'village', name: '星墜村',
+  rooms: [{ id: 'village/square', name: '村中廣場', x: 0, y: 0, z: 0, exits: { north: 'village/lane', ... } }],
+}
+```
+
+- 座標以格子為單位：x 往東、y 往南、z 往上（up 為 z+1）。同一格可能有兩間房，畫的時候錯開一點。
+- 跨區出口的目標不在 rooms 裡，畫成往外的短箭頭。
+- 點房間就送 `travel <房間id>`（自動走過去）。
+
+## 其他
+
+- `room` 資料多了 `id`（原本就有）。
+- 玩家設定 `screenreader`（`set screenreader on`）開啟時，伺服器會送 `{ t: 'mode', d: { screenreader: true } }`。客戶端應該把裝飾性的元素加上 `aria-hidden`，並讓新的輸出逐段朗讀。

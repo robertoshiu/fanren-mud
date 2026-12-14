@@ -22,7 +22,8 @@ export default [
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
       o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
       o += L(`星團幣：${pad(String(me.gold), 9)}存款：${pad(String(me.bank), 9)}名聲：${me.fame}`);
-      o += L(`食物：${bar(me.food, me.maxFood)}　飲水：${bar(me.water, me.maxWater)}`);
+      const pc = (a, b) => `${Math.round((a / Math.max(1, b)) * 100)}%`;
+      o += L(`食物：${bar(me.food, me.maxFood)} ${pc(me.food, me.maxFood)}　飲水：${bar(me.water, me.maxWater)} ${pc(me.water, me.maxWater)}`);
       o += L(`殺敵：${me.kills}　死亡：${me.deaths}　通緝：${me.wanted > 0 ? `{HIR}懸賞 ${me.wanted}{NOR}` : '無'}${me.deviation > 0 ? '　{HIR}走火入魔中{NOR}' : ''}`);
       const f = me.fatima;
       o += L(`法提瑪：${f ? `{HIM}${f.name}{NOR}（好感 ${f.affinity}）` : '無'}　MH：${me.mhOwned.length ? me.mhOwned.map((m) => w.d.mecha.modelName(m)).join('、') : '無'}${me.mech ? '　{HIW}搭乘中{NOR}' : ''}`);
@@ -46,7 +47,7 @@ export default [
     },
   },
   {
-    name: 'say', aliases: ['說'], free: true, usage: "say <話>（也可以用 ' 開頭）", help: '對同一個房間的人說話。',
+    name: 'say', aliases: ['說'], free: true, usage: "say 〈話〉（也可以用 ' 開頭）", help: '對同一個房間的人說話。',
     fn(me, arg, w) {
       if (!arg) return me.tell('你要說什麼？\n');
       me.tell(`你說道：「${arg}」\n`);
@@ -55,10 +56,10 @@ export default [
     },
   },
   {
-    name: 'tell', aliases: ['告訴'], free: true, usage: 'tell <玩家> <話>', help: '私下對線上的某位玩家說話。',
+    name: 'tell', aliases: ['告訴'], free: true, usage: 'tell 〈玩家〉 〈話〉', help: '私下對線上的某位玩家說話。',
     fn(me, arg, w) {
       const m = arg.match(/^(\S+)\s+(.+)$/);
-      if (!m) return me.tell('用法：tell <玩家> <話>\n');
+      if (!m) return me.tell('用法：tell 〈玩家〉 〈話〉\n');
       const t = w.findPlayer(m[1]);
       if (!t || !t.session) return me.tell('目前沒有這位玩家在線上。\n');
       t.tell(`{HIG}${me.name}(${me.id})告訴你：${m[2]}{NOR}\n`);
@@ -67,14 +68,14 @@ export default [
     },
   },
   {
-    name: 'reply', aliases: ['回覆'], free: true, usage: 'reply <話>', help: '回覆最後一個用 tell 對你說話的人。',
+    name: 'reply', aliases: ['回覆'], free: true, usage: 'reply 〈話〉', help: '回覆最後一個用 tell 對你說話的人。',
     fn(me, arg, w) {
       if (!me.lastTell) return me.tell('最近沒有人跟你說話。\n');
       return w.cmds.get('tell').fn(me, `${me.lastTell} ${arg}`, w);
     },
   },
   {
-    name: 'emote', aliases: ['動作'], free: true, usage: 'emote <動作描述>（也可以用 : 開頭）', help: '自由描述你的動作，例如 :伸了個懶腰。',
+    name: 'emote', aliases: ['動作'], free: true, usage: 'emote 〈動作描述〉（也可以用 : 開頭）', help: '自由描述你的動作，例如 :伸了個懶腰。',
     fn(me, arg) {
       if (!arg) return me.tell('你要做什麼動作？\n');
       me.act(`${me.name}${arg}\n`, `你${arg}\n`);
@@ -84,7 +85,7 @@ export default [
     name: 'emotes', aliases: ['表情'], free: true, help: '列出所有預設表情。',
     fn(me, arg, w) {
       const list = Object.entries(w.content.emotes || {}).map(([k, e]) => `${pad(k, 9)}${pad(e.cn, 6)}`);
-      let o = '可用的表情（輸入 smile 或 smile <某人>；頻道上用 chat* smile）：\n';
+      let o = '可用的表情（輸入 smile 或 smile 〈某人〉；頻道上用 chat* smile）：\n';
       for (let i = 0; i < list.length; i += 5) o += '  ' + list.slice(i, i + 5).join('') + '\n';
       me.tell(o);
     },
@@ -100,7 +101,7 @@ export default [
     },
   },
   {
-    name: 'finger', aliases: ['查詢'], free: true, usage: 'finger <id>', help: '查詢某位玩家的公開資料，離線也查得到。',
+    name: 'finger', aliases: ['查詢'], free: true, usage: 'finger 〈id〉', help: '查詢某位玩家的公開資料，離線也查得到。',
     async fn(me, arg, w) {
       const id = arg.toLowerCase();
       if (!id) return me.tell('你要查詢誰？\n');
@@ -134,10 +135,10 @@ export default [
   {
     name: 'commands', aliases: ['指令'], free: true, help: '列出你能用的所有指令。',
     fn(me, arg, w) {
-      const list = w.cmdList.filter((c) => (c.level || 0) <= me.wiz).map((c) => c.name).sort();
+      const list = w.cmdList.filter((c) => (c.level || 0) <= me.wiz && !c.hidden).map((c) => c.name).sort();
       let o = '你可以使用的指令：\n';
       for (let i = 0; i < list.length; i += 8) o += '  ' + list.slice(i, i + 8).map((n) => pad(n, 12)).join('') + '\n';
-      me.tell(o + '輸入 help <指令> 看用法。\n');
+      me.tell(o + '輸入 help 〈指令〉 看用法。\n');
     },
   },
   {
@@ -164,8 +165,10 @@ export default [
   combat full|brief 戰鬥訊息：brief 時看不到別人沒打中的招式
   numbers on|off    戰鬥中顯示傷害數字
   hpline on|off     每回合顯示一行敵我血量（telnet 預設開）
-  wimpy <0-80>      氣血低於這個百分比時自動逃跑，0 是關閉
-  autoloot on|off   打倒怪物時自動拿走屍體上的東西`,
+  wimpy 〈0-80〉      氣血低於這個百分比時自動逃跑，0 是關閉
+  autoloot on|off   打倒怪物時自動拿走屍體上的東西
+  hints on|off      新手提示
+  screenreader on|off  螢幕閱讀器模式（省略圖形符號，地圖改文字）`,
     fn(me, arg, w) {
       const [k, v] = arg.split(/\s+/);
       const on = v !== 'off' && v !== '0';
@@ -191,6 +194,13 @@ export default [
         case 'autoloot':
           S.autoloot = on;
           break;
+        case 'hints':
+          S.hints = on;
+          break;
+        case 'screenreader':
+          S.screenreader = on;
+          me.session?.data('mode', { screenreader: on });
+          return me.tell(on ? '螢幕閱讀器模式已開啟：會省略血條圖形、框線與裝飾符號，地圖改成文字描述。\n' : '螢幕閱讀器模式已關閉。\n');
         case 'invis':
           if (me.wiz < 2) return me.tell('沒有這個設定。\n');
           S.invis = on;
@@ -201,7 +211,7 @@ export default [
           const hp = S.hpline ?? me.session?.conn?.kind === 'telnet';
           return me.tell(`目前設定：
   brief ${yn(S.brief)}　combat ${S.combat || 'full'}　numbers ${yn(S.numbers !== false)}　hpline ${yn(hp)}
-  wimpy ${S.wimpy || 0}%　autoloot ${yn(S.autoloot)}
+  wimpy ${S.wimpy || 0}%　autoloot ${yn(S.autoloot)}　hints ${yn(S.hints !== false)}　screenreader ${yn(S.screenreader)}
 （輸入 help set 看說明）\n`);
         }
         default:
@@ -211,7 +221,7 @@ export default [
     },
   },
   {
-    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune <頻道>', help: '開關頻道：chat、rumor、newbie、nation。',
+    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：chat、rumor、newbie、nation。',
     fn(me, arg) {
       if (!arg) return me.tell(`已關閉的頻道：${Object.keys(me.blocked).filter((k) => me.blocked[k]).join('、') || '無'}\n`);
       me.blocked[arg] = !me.blocked[arg];
@@ -233,11 +243,11 @@ export default [
     },
   },
   {
-    name: 'password', aliases: ['passwd', '密碼'], free: true, usage: 'password <舊密碼> <新密碼>', help: '修改密碼。',
+    name: 'password', aliases: ['passwd', '密碼'], free: true, usage: 'password 〈舊密碼〉 〈新密碼〉', help: '修改密碼。',
     async fn(me, arg, w) {
       if (w.storage.passwordless) return me.tell('單機版不需要密碼。\n');
       const [a, b] = arg.split(/\s+/);
-      if (!a || !b || b.length < 5) return me.tell('用法：password <舊密碼> <新密碼>（新密碼至少 5 個字元）\n');
+      if (!a || !b || b.length < 5) return me.tell('用法：password 〈舊密碼〉 〈新密碼〉（新密碼至少 5 個字元）\n');
       if (!(await w.storage.verify(a, me.pwHash))) return me.tell('舊密碼錯誤。\n');
       me.pwHash = await w.storage.hash(b);
       await w.d.login.save(me);

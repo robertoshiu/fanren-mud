@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>星團群俠錄（單機版）</title>
-<meta name="claude:search" content="繁體中文文字泥巴（MUD）遊戲，背景是騎士、人工生命搭檔與巨大機甲的科幻星團，融合武俠門派、修真境界與建國社交。玩家輸入文字指令或點選出口與人物來探索、拜師學武、戰鬥、修煉突破、駕駛機甲。深色終端機風格畫面，手機上有狀態條、快捷指令列與可拉起的面板。">
+<meta name="claude:search" content="繁體中文文字泥巴（MUD）遊戲，背景是騎士、人工生命搭檔與巨大機甲的科幻星團，融合武俠門派、修真境界與建國社交。玩家輸入文字指令，或點選出口、人物與面板上的按鈕來探索、拜師學武、戰鬥、修煉突破、駕駛機甲。深色終端機風格畫面，側欄（手機上是可拉起的面板）有背包、武功、任務、商店與圖形地圖分頁。">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0f1a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -61,7 +61,7 @@ body {
 .dot.on { background: #4cd964; box-shadow: 0 0 8px #4cd964; }
 
 /* 主版面 */
-.layout { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 280px; min-height: 0; }
+.layout { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 320px; min-height: 0; }
 .console { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 .out {
   flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
@@ -131,7 +131,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 .perform-chips button.cd { color: var(--dim); }
 
 /* 側欄 */
-.side { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; background: rgba(17, 24, 41, 0.6); }
+.side { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 12px; background: rgba(17, 24, 41, 0.6); }
 .grip { display: none; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .who-name { color: var(--gold); font-size: 16px; letter-spacing: 0.1em; }
@@ -154,9 +154,126 @@ button:disabled { opacity: 0.28; cursor: default; }
 .compass { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .compass .center { color: var(--gold); }
 .compass2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
-.quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .quick button, .compass button, .compass2 button { padding-inline: 4px; white-space: nowrap; }
 .scrim { display: none; }
+.side-status { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+
+/* 面板分頁：分頁列黏在側欄頂端，捲動時不會跑掉 */
+.side-head {
+  position: sticky; top: 0; z-index: 3; margin: 0 -12px; padding: 8px 12px 6px;
+  background: #111829; border-bottom: 1px solid var(--line); box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.7);
+}
+.tabbar { display: flex; gap: 6px; align-items: stretch; }
+.tabs { flex: 1; display: flex; gap: 4px; }
+.tab { flex: 1 1 0; position: relative; padding: 6px 2px; font-size: 13px; white-space: nowrap; color: var(--dim); }
+.tab[aria-selected="true"] { color: var(--gold); border-color: var(--gold2); background: #1d2742; box-shadow: inset 0 -2px 0 var(--gold); }
+.tab.ping::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+.tab-status, .tab-close { display: none; }
+.tab-close { flex: none; width: 42px; padding: 0; color: var(--dim); }
+.side-feed {
+  margin-top: 6px; padding: 6px 8px; font-family: var(--mono); font-size: 12px; line-height: 1.45; color: var(--ink);
+  white-space: pre-line; overflow-wrap: anywhere; background: #0b1120; border: 1px solid var(--line); border-left: 3px solid var(--gold2); border-radius: 6px;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* 分頁內容 */
+.tp { display: flex; flex-direction: column; gap: 8px; }
+.tp .sec-title { margin: 6px 0 0; font-size: 12px; font-weight: 500; color: var(--dim); letter-spacing: 0.12em; }
+.tp .sec-title b { color: var(--gold); font-weight: 500; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.empty { margin: 0; padding: 14px 4px; text-align: center; color: var(--dim); font-size: 13px; }
+.note { margin: 0; font-size: 11px; line-height: 1.5; color: var(--dim); }
+.note.bad { color: #ff8a8a; }
+.hint { margin: 0; font-size: 12px; color: var(--accent); }
+.money { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: 12px; color: var(--dim); }
+.money b { color: var(--gold); font-weight: 500; font-family: var(--mono); }
+.card .stat { margin: 0; }
+.row-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.row-main .name { font-size: 14px; color: var(--ink); }
+.row-main .lv { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--ink); }
+.row-sub { font-size: 12px; line-height: 1.45; color: var(--dim); }
+.row-req { font-size: 11px; color: var(--dim); }
+.row-req.bad { color: #ff6b6b; font-weight: 600; }
+.count { font-size: 12px; color: var(--dim); font-family: var(--mono); }
+.tag { display: inline-block; padding: 0 5px; font-size: 11px; line-height: 17px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); white-space: nowrap; }
+.tag.slot { color: var(--accent); border-color: #2b4a66; }
+.tag.on { color: var(--gold); border-color: var(--gold2); }
+.tag.warn { color: #ff9a9a; border-color: #5a2630; }
+.tag.quest { color: #f79ae8; border-color: #5a2a55; }
+.tag.k-main { color: var(--gold); border-color: var(--gold2); }
+.tag.k-sect { color: #8ef08e; border-color: #2c5a35; }
+.tag.k-bounty { color: #ff9a9a; border-color: #5a2630; }
+.tag.k-story { color: #8fb4ff; border-color: #2b3f6e; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.btns button { flex: 1 1 auto; }
+button.primary { color: var(--gold); border-color: var(--gold2); background: #1d2742; }
+button.wide { width: 100%; padding: 9px 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* 背包列：整列是按鈕，點了跳出動作選單 */
+.row { display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; padding: 8px 10px; text-align: left; border-radius: 10px; }
+.row.bad { border-color: #5a2630; }
+.q-common .name { color: #e8ecf4; }
+.q-fine .name { color: #8ef08e; }
+.q-rare .name { color: #8fb4ff; }
+.q-legend .name { color: var(--gold); text-shadow: 0 0 8px rgba(230, 195, 106, 0.35); }
+.srow { flex-direction: row; align-items: center; gap: 8px; }
+.srow > .srow-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.srow-text > .name { font-size: 14px; }
+.srow > button { flex: none; }
+.price { font-family: var(--mono); font-size: 12px; color: var(--gold); white-space: nowrap; }
+.row-main .price { margin-left: auto; }
+.price.bad { color: #ff6b6b; }
+.fill.xp { background: linear-gradient(90deg, #6a5420, var(--gold)); }
+.fill.wt { background: linear-gradient(90deg, #2c5a35, #8ef08e); }
+.fill.wt.heavy { background: linear-gradient(90deg, #8e2a2a, #ff5c5c); }
+.num.bad { color: #ff6b6b; }
+.qdesc { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
+.next p { margin: 0; font-size: 13px; line-height: 1.6; }
+
+/* 圖形地圖 */
+.map-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.map-title { font-size: 13px; color: var(--accent); }
+.map-floor { color: var(--dim); font-size: 12px; }
+.map-tools { display: flex; gap: 4px; margin-left: auto; }
+.map-tools button { flex: none; min-width: 34px; padding: 4px 8px; white-space: nowrap; }
+.map-tools button[aria-pressed="true"] { color: var(--gold); border-color: var(--gold2); }
+.map-wrap { position: relative; height: clamp(220px, 40vh, 420px); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 50%, #111a30, #090d18 80%); }
+.map-svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.map-svg:active { cursor: grabbing; }
+.map-empty { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 13px; pointer-events: none; }
+.m-link { stroke: #3f5d8a; stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.m-link.dash { stroke-dasharray: 4 3; }
+.m-room { cursor: pointer; }
+.m-room .box { fill: #1d2a48; stroke: #7fd1ff; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.m-room .hit { fill: transparent; }
+.m-room.cur .box { fill: var(--gold); stroke: #fff3c4; }
+.m-room.faint { opacity: 0.16; }
+.m-ring { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0.55; vector-effect: non-scaling-stroke; }
+.m-marks { pointer-events: none; }
+.m-stair { fill: var(--accent); }
+.m-arrow line { stroke: var(--dim); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.m-arrow polygon, .m-door { fill: var(--dim); }
+.m-labels { pointer-events: none; }
+.m-labels text {
+  display: none; font-family: var(--sans); font-size: var(--lf, 11px); fill: var(--ink); text-anchor: middle; dominant-baseline: hanging;
+  paint-order: stroke; stroke: #090d18; stroke-width: calc(var(--lf, 11px) * 0.3); stroke-linejoin: round;
+}
+.map-svg.zoomed .m-labels text, .m-labels text.cur { display: inline; }
+.m-labels text.cur { fill: var(--gold); }
+.map-hint { text-align: center; }
+.map-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.map-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 13px; }
+.map-list li.cur { border-color: var(--gold2); }
+.map-list li.cur .map-here { color: var(--gold); }
+.map-list .exits { font-size: 12px; color: var(--dim); flex-basis: 100%; }
+.map-list button { padding: 4px 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .m-ring { animation: ring 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes ring { 0% { opacity: 0.7; transform: scale(0.8); } 100% { opacity: 0; transform: scale(1.6); } }
+}
 
 /* 點選人物或物品時的動作選單 */
 .pop {
@@ -165,6 +282,7 @@ button:disabled { opacity: 0.28; cursor: default; }
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 .pop .pop-title { flex-basis: 100%; font-size: 12px; color: var(--dim); margin-bottom: 2px; }
+.pop .pop-sub { flex-basis: 100%; font-size: 12px; color: var(--ink); opacity: 0.8; margin-bottom: 2px; }
 .pop button { flex: 1 1 auto; }
 
 /* 色碼 */
@@ -185,10 +303,17 @@ button:disabled { opacity: 0.28; cursor: default; }
 
 /* 平板 */
 @media (max-width: 1023px) {
-  .layout { grid-template-columns: minmax(0, 1fr) 240px; }
+  .layout { grid-template-columns: minmax(0, 1fr) 272px; }
   .brand .sub { display: none; }
   .chips:not([hidden]) { display: flex; }
   .stat { grid-template-columns: 30px minmax(0, 1fr) 70px; }
+  .tab { font-size: 12px; }
+}
+
+/* 手機或很矮的螢幕（橫拿的手機）：狀態也變成一個分頁，與 client.js 的 STATUS_TAB_QUERY 一致 */
+@media (max-width: 639px), (max-height: 560px) {
+  .tab-status { display: block; }
+  .side-status { margin-top: 0; }
 }
 
 /* 手機：單欄，側欄改成從下方拉起的面板 */
@@ -206,14 +331,20 @@ button:disabled { opacity: 0.28; cursor: default; }
   .prompt { padding: 8px 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .prompt button { padding: 9px 12px; }
   .side {
-    position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; max-height: 78%;
-    padding: 6px 12px max(12px, env(safe-area-inset-bottom));
+    position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: 78%;
+    padding: 0 12px max(12px, env(safe-area-inset-bottom)); gap: 10px;
     border-top: 1px solid var(--gold2); border-radius: 16px 16px 0 0;
     background: #0f1628; box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
     transform: translateY(105%); transition: transform 0.25s ease; visibility: hidden;
   }
   .side.open { transform: none; visibility: visible; }
-  .grip { display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 2px; flex: none; }
+  /* 手機上分頁列放在最上面，內容在下 */
+  .grip { order: -3; display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 8px auto 0; flex: none; }
+  .side-head { order: -2; background: #0f1628; padding-top: 6px; }
+  .tab-close { display: block; }
+  .side button { min-height: 42px; }
+  .map-tools button { min-width: 42px; }
+  .map-wrap { height: min(46vh, 380px); }
   .scrim { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(0, 0, 0, 0.45); }
 }
 
@@ -221,12 +352,15 @@ button:disabled { opacity: 0.28; cursor: default; }
   .side, .fill { transition: none; }
 }
 
+/* 螢幕閱讀器模式：清單比圖形好用，提示文字不需要 */
+body.sr .map-hint { display: none; }
+
 </style>
 </head>
 <body>
 <header class="bar">
   <div class="brand">
-    <span class="mark">★</span>
+    <span class="mark" aria-hidden="true">★</span>
     <h1>星團群俠錄</h1>
     <span class="sub">究加太陽星團・星團曆 2988</span>
   </div>
@@ -251,7 +385,7 @@ button:disabled { opacity: 0.28; cursor: default; }
     </div>
     <div id="out" class="out" aria-live="polite" role="log"></div>
     <nav class="chips combat" id="combat-chips" aria-label="戰鬥指令" hidden>
-      <button type="button" class="panel-btn" aria-expanded="false" aria-label="面板">☰</button>
+      <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side" aria-label="面板">☰</button>
       <button type="button" data-cmd="flee" class="warn">逃跑</button>
       <button type="button" data-cmd="defend">防禦</button>
       <button type="button" data-cmd="exert recover">運功療傷</button>
@@ -260,14 +394,14 @@ button:disabled { opacity: 0.28; cursor: default; }
       <button type="button" data-cmd="hp">氣血</button>
     </nav>
     <nav class="chips" id="chips" aria-label="快捷指令">
-      <button type="button" class="panel-btn" aria-expanded="false">☰ 面板</button>
+      <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
       <button type="button" data-cmd="look">看</button>
-      <button type="button" data-cmd="map">地圖</button>
+      <button type="button" data-tab="map">地圖</button>
+      <button type="button" data-tab="inv">背包</button>
+      <button type="button" data-tab="skills">武功</button>
+      <button type="button" data-tab="quest">任務</button>
       <button type="button" data-cmd="hp">氣血</button>
-      <button type="button" data-cmd="inventory">背包</button>
       <button type="button" data-cmd="score">狀態</button>
-      <button type="button" data-cmd="quest">任務</button>
-      <button type="button" data-cmd="skills">武功</button>
       <button type="button" data-cmd="get all">撿全部</button>
       <button type="button" data-cmd="kill">打怪</button>
       <button type="button" data-cmd="travel quest">任務導航</button>
@@ -280,7 +414,7 @@ button:disabled { opacity: 0.28; cursor: default; }
       <button type="button" data-cmd="help">說明</button>
     </nav>
     <form id="form" class="prompt" autocomplete="off">
-      <span class="caret">›</span>
+      <span class="caret" aria-hidden="true">›</span>
       <input id="cmd" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" placeholder="輸入指令，或點選畫面上的出口與人物" aria-label="指令">
       <button type="submit">送出</button>
     </form>
@@ -288,34 +422,72 @@ button:disabled { opacity: 0.28; cursor: default; }
   <div class="scrim" id="scrim" hidden></div>
   <aside class="side" id="side" aria-label="角色面板">
     <div class="grip" aria-hidden="true"></div>
-    <div class="panel who">
-      <div id="who-name" class="who-name">—</div>
-      <div id="who-realm" class="who-realm"></div>
-    </div>
-    <div class="panel vitals">
-      <div class="stat" data-k="hp"><label>氣血</label><div class="track"><i class="fill hp"></i></div><span class="num"></span></div>
-      <div class="stat" data-k="jing"><label>精神</label><div class="track"><i class="fill jing"></i></div><span class="num"></span></div>
-      <div class="stat" data-k="neili"><label>內力</label><div class="track"><i class="fill neili"></i></div><span class="num"></span></div>
-      <div class="stat" data-k="food"><label>食物</label><div class="track"><i class="fill food"></i></div><span class="num"></span></div>
-      <div class="stat" data-k="water"><label>飲水</label><div class="track"><i class="fill water"></i></div><span class="num"></span></div>
-      <div class="stat mech" data-k="mech" hidden><label>MH</label><div class="track"><i class="fill mh"></i></div><span class="num"></span></div>
-      <div class="meta"><span>經驗 <b id="exp">0</b></span><span>潛能 <b id="pot">0</b></span><span>星團幣 <b id="gold">0</b></span></div>
-    </div>
-    <div class="panel room">
-      <div id="room-zone" class="room-zone"></div>
-      <div id="room-name" class="room-name">—</div>
-      <div class="compass" id="compass">
-        <button type="button" data-dir="northwest">西北</button><button type="button" data-dir="north">北</button><button type="button" data-dir="northeast">東北</button>
-        <button type="button" data-dir="west">西</button><button type="button" data-cmd="look" class="center">看</button><button type="button" data-dir="east">東</button>
-        <button type="button" data-dir="southwest">西南</button><button type="button" data-dir="south">南</button><button type="button" data-dir="southeast">東南</button>
+    <!-- 狀態：桌機與平板固定在分頁上方；手機或矮螢幕變成「狀態」分頁 -->
+    <div class="side-status" id="tp-status" role="tabpanel" aria-labelledby="tab-status">
+      <div class="panel who">
+        <div id="who-name" class="who-name">—</div>
+        <div id="who-realm" class="who-realm"></div>
       </div>
-      <div class="compass2"><button type="button" data-dir="up">上</button><button type="button" data-dir="down">下</button><button type="button" data-dir="enter">進</button><button type="button" data-dir="out">出</button></div>
+      <div class="panel vitals">
+        <div class="stat" data-k="hp"><label>氣血</label><div class="track"><i class="fill hp"></i></div><span class="num"></span></div>
+        <div class="stat" data-k="jing"><label>精神</label><div class="track"><i class="fill jing"></i></div><span class="num"></span></div>
+        <div class="stat" data-k="neili"><label>內力</label><div class="track"><i class="fill neili"></i></div><span class="num"></span></div>
+        <div class="stat" data-k="food"><label>食物</label><div class="track"><i class="fill food"></i></div><span class="num"></span></div>
+        <div class="stat" data-k="water"><label>飲水</label><div class="track"><i class="fill water"></i></div><span class="num"></span></div>
+        <div class="stat mech" data-k="mech" hidden><label>MH</label><div class="track"><i class="fill mh"></i></div><span class="num"></span></div>
+        <div class="meta"><span>經驗 <b id="exp">0</b></span><span>潛能 <b id="pot">0</b></span><span>星團幣 <b id="gold">0</b></span></div>
+      </div>
+      <div class="panel room">
+        <div id="room-zone" class="room-zone"></div>
+        <div id="room-name" class="room-name">—</div>
+        <div class="compass" id="compass">
+          <button type="button" data-dir="northwest">西北</button><button type="button" data-dir="north">北</button><button type="button" data-dir="northeast">東北</button>
+          <button type="button" data-dir="west">西</button><button type="button" data-cmd="look" class="center">看</button><button type="button" data-dir="east">東</button>
+          <button type="button" data-dir="southwest">西南</button><button type="button" data-dir="south">南</button><button type="button" data-dir="southeast">東南</button>
+        </div>
+        <div class="compass2"><button type="button" data-dir="up">上</button><button type="button" data-dir="down">下</button><button type="button" data-dir="enter">進</button><button type="button" data-dir="out">出</button></div>
+      </div>
+      <div class="quick">
+        <button type="button" data-cmd="score">狀態</button><button type="button" data-cmd="who">名單</button><button type="button" data-cmd="fatima">法提瑪</button><button type="button" data-cmd="help">說明</button>
+      </div>
     </div>
-    <div class="panel quick">
-      <button type="button" data-cmd="score">狀態</button><button type="button" data-cmd="hp">氣血</button><button type="button" data-cmd="skills">武功</button>
-      <button type="button" data-cmd="inventory">背包</button><button type="button" data-cmd="quest">任務</button><button type="button" data-cmd="map">地圖</button>
-      <button type="button" data-cmd="who">名單</button><button type="button" data-cmd="fatima">法提瑪</button><button type="button" data-cmd="help">說明</button>
+    <div class="side-head" id="side-head">
+      <div class="tabbar">
+        <div class="tabs" id="tabs" role="tablist" aria-label="面板分頁">
+          <button type="button" role="tab" class="tab tab-status" id="tab-status" data-tab="status" aria-controls="tp-status" aria-selected="false">狀態</button>
+          <button type="button" role="tab" class="tab" id="tab-inv" data-tab="inv" aria-controls="tp-inv" aria-selected="false">背包</button>
+          <button type="button" role="tab" class="tab" id="tab-skills" data-tab="skills" aria-controls="tp-skills" aria-selected="false">武功</button>
+          <button type="button" role="tab" class="tab" id="tab-quest" data-tab="quest" aria-controls="tp-quest" aria-selected="false">任務</button>
+          <button type="button" role="tab" class="tab" id="tab-shop" data-tab="shop" aria-controls="tp-shop" aria-selected="false" hidden>商店</button>
+          <button type="button" role="tab" class="tab" id="tab-map" data-tab="map" aria-controls="tp-map" aria-selected="false">地圖</button>
+        </div>
+        <button type="button" class="tab-close" id="side-close" aria-label="收起面板"><span aria-hidden="true">✕</span></button>
+      </div>
+      <div class="side-feed" id="side-feed" aria-hidden="true" hidden></div>
     </div>
+    <section class="tp" id="tp-inv" role="tabpanel" aria-labelledby="tab-inv" hidden><p class="empty">尚未取得背包資料。</p></section>
+    <section class="tp" id="tp-skills" role="tabpanel" aria-labelledby="tab-skills" hidden><p class="empty">尚未取得武功資料。</p></section>
+    <section class="tp" id="tp-quest" role="tabpanel" aria-labelledby="tab-quest" hidden><p class="empty">尚未取得任務資料。</p></section>
+    <section class="tp" id="tp-shop" role="tabpanel" aria-labelledby="tab-shop" hidden><p class="empty">這裡沒有商人。</p></section>
+    <section class="tp tp-map" id="tp-map" role="tabpanel" aria-labelledby="tab-map" hidden>
+      <div class="map-head">
+        <div class="map-title"><span id="map-name">地圖</span> <span id="map-floor" class="map-floor"></span></div>
+        <div class="map-tools">
+          <button type="button" id="map-zup" aria-label="看上一層" hidden><span aria-hidden="true">▲</span></button>
+          <button type="button" id="map-zdown" aria-label="看下一層" hidden><span aria-hidden="true">▼</span></button>
+          <button type="button" id="map-out" aria-label="縮小地圖">−</button>
+          <button type="button" id="map-in" aria-label="放大地圖">＋</button>
+          <button type="button" id="map-center" aria-label="回到目前位置"><span aria-hidden="true">◎</span></button>
+          <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
+        </div>
+      </div>
+      <div class="map-wrap" id="map-wrap">
+        <svg id="map-svg" class="map-svg" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
+        <p class="map-empty" id="map-empty">尚未取得地圖。</p>
+      </div>
+      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。</p>
+      <div class="map-list" id="map-list" hidden></div>
+    </section>
   </aside>
 </main>
 <div class="pop" id="pop" role="menu" hidden></div>
@@ -397,6 +569,7 @@ function boot() {
 function connect(onMessage) {
   const conn = {
     cols: 80,
+    panels: true,
     send: (text) => onMessage({ t: 'out', text }),
     data: (t, d) => onMessage({ t, d }),
     echo: (on) => onMessage({ t: 'echo', on }),
@@ -454,6 +627,9 @@ const nav = __require("core/daemons/nav.js").default;
 const team = __require("core/daemons/team.js").default;
 const tower = __require("core/daemons/tower.js").default;
 const story = __require("core/daemons/story.js").default;
+const items = __require("core/daemons/items.js").default;
+const guide = __require("core/daemons/guide.js").default;
+const ui = __require("core/daemons/ui.js").default;
 const std = __require("core/commands/std.js").default;
 const usr = __require("core/commands/usr.js").default;
 const skillCmds = __require("core/commands/skill.js").default;
@@ -463,7 +639,7 @@ const navCmds = __require("core/commands/nav.js").default;
 
 function createWorld(opts = {}) {
   const w = new World(opts);
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz]) w.registerCommands(list);
   w.load(opts.content || content);
@@ -872,6 +1048,11 @@ class Item extends Obj {
     this.weight = proto.weight ?? 1;
     this.equipped = null;
     this.gold = 0;
+    this.req = proto.req || null;
+    this.quality = 'common';
+    this.mods = null;
+    this.plus = 0;
+    this.affixNames = null;
   }
 
   get isContainer() {
@@ -882,7 +1063,7 @@ class Item extends Obj {
     const o = { p: this.protoId };
     if (this.equipped) o.eq = this.equipped;
     if (this.drink && this.uses !== undefined) o.u = this.uses;
-    return o;
+    return this.world.d.items ? this.world.d.items.toJSON(this, o) : o;
   }
 }
 
@@ -935,7 +1116,7 @@ class Living extends Obj {
   }
 
   get maxHp() {
-    let v = 60 + this.attrs.con * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp;
+    let v = 60 + this.attrs.con * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return Math.max(1, v);
   }
@@ -954,7 +1135,8 @@ class Living extends Obj {
 
   get ac() {
     let a = 0;
-    for (const it of Object.values(this.equip)) if (it?.armor) a += it.armor.ac || 0;
+    const I = this.world.d.items;
+    for (const it of Object.values(this.equip)) if (it?.armor) a += I ? I.armorAc(it) : it.armor.ac || 0;
     return a;
   }
 
@@ -1075,6 +1257,9 @@ class Player extends Living {
     this.contrib = data.contrib || 0;
     this.tower = data.tower || 0;
     this.cooldowns = {};
+    this.storage = data.storage || [];
+    this.friends = data.friends || [];
+    this.hintsSeen = data.hintsSeen || [];
     this.master = data.master || null;
     this.blocked = data.blocked || {};
     this.lastTell = null;
@@ -1105,6 +1290,7 @@ class Player extends Living {
       quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan,
       spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
       recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, tower: this.tower,
+      storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
       aliases: this.aliases, settings: this.settings, blocked: this.blocked,
       location: this.mech?.room || room?.id || this.recall,
       inventory: this.inv.filter((o) => o instanceof Item && !o.has('nosave')).map((o) => o.toJSON()),
@@ -1118,11 +1304,13 @@ class Player extends Living {
     for (const k of copy) if (data[k] !== undefined) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
     for (const it of data.inventory || []) {
-      if (!world.protos.has(it.p)) continue;
-      const item = world.clone(it.p);
-      if (it.u !== undefined) item.uses = it.u;
+      const item = world.d.items ? world.d.items.fromJSON(it) : world.protos.has(it.p) ? world.clone(it.p) : null;
+      if (!item) continue;
+      if (!world.d.items && it.u !== undefined) item.uses = it.u;
       item.moveTo(p);
-      if (it.eq) {
+      // 改版前穿上的裝備如果境界不夠，就先放回背包
+      if (it.eq && world.d.items?.canEquip(p, item)) (p.unequipped ||= []).push(item.name);
+      else if (it.eq) {
         item.equipped = it.eq;
         p.equip[it.eq] = item;
       }
@@ -1208,6 +1396,16 @@ function link(cmd, text, kind = 'dir') {
 // 玩家輸入不能夾帶連結標記，免得別人點了就執行指令
 function sanitizeInput(s) {
   return String(s).replace(/\{\/?LINK[^}]*\}/gi, '');
+}
+
+// 螢幕閱讀器模式：去掉方塊血條、框線與裝飾符號（數字與文字保留）
+function forScreenReader(s) {
+  return String(s)
+    .replace(/[■□]+/g, '')
+    .replace(/[─━│┃┌┐└┘├┤┬┴┼═]+/g, ' ')
+    .replace(/[◎★◆◇☆]/g, '')
+    .replace(/●/g, '線上')
+    .replace(/○/g, '');
 }
 
 function toAnsi(s) {
@@ -1337,6 +1535,7 @@ function fmtNum(n) {
 Object.defineProperty(__exports, "COLORS", { enumerable: true, get: () => COLORS });
 Object.defineProperty(__exports, "link", { enumerable: true, get: () => link });
 Object.defineProperty(__exports, "sanitizeInput", { enumerable: true, get: () => sanitizeInput });
+Object.defineProperty(__exports, "forScreenReader", { enumerable: true, get: () => forScreenReader });
 Object.defineProperty(__exports, "toAnsi", { enumerable: true, get: () => toAnsi });
 Object.defineProperty(__exports, "strip", { enumerable: true, get: () => strip });
 Object.defineProperty(__exports, "width", { enumerable: true, get: () => width });
@@ -1383,7 +1582,7 @@ __defs["core/session.js"] = function (__exports, __require) {
 const { Player } = __require("core/entity.js");
 const { execute } = __require("core/parser.js");
 const { ORIGINS } = __require("core/realms.js");
-const { sanitizeInput } = __require("core/text.js");
+const { sanitizeInput, forScreenReader } = __require("core/text.js");
 
 const BANNER = `
 {HIY}            ★　星　團　群　俠　錄　★{NOR}
@@ -1416,7 +1615,8 @@ class Session {
   }
 
   write(text) {
-    if (!this.closed) this.conn.send(text);
+    if (this.closed) return;
+    this.conn.send(this.player?.settings?.screenreader ? forScreenReader(text) : text);
   }
 
   // 客戶端回報的螢幕寬度（字元欄數），小地圖等版面會依此縮放
@@ -1645,7 +1845,10 @@ class Session {
   }
 
   afterCommand() {
-    if (this.player) this.world.d.login.sendVitals(this.player);
+    if (this.player) {
+      this.world.d.login.sendVitals(this.player);
+      this.world.d.ui?.push(this.player);
+    }
     if (this.conn.prompt) this.conn.prompt();
   }
 
@@ -1778,6 +1981,9 @@ function suggest(world, me, verb) {
 function findIn(list, word, filter = () => true) {
   if (!word) return null;
   let w = String(word).trim();
+  // @uid：網頁面板的按鈕用它精確指向某個物件
+  const at = w.match(/^@(\d+)$/);
+  if (at) return list.find((o) => o.uid === Number(at[1]) && filter(o)) || null;
   let nth = 1;
   const m = w.match(/^(.*\S)\s+(\d+)$/);
   if (m) {
@@ -1906,6 +2112,11 @@ __exports.default = {
     'iron-sword': { name: '鐵劍', ids: ['iron sword', 'sword', '鐵劍', '劍'], unit: '把', type: 'weapon', weapon: { skill: 'sword', damage: 8 }, value: 80, weight: 4, desc: '一把普通的鐵劍，劍刃開得還算鋒利。' },
     'steel-sword': { name: '精鋼劍', ids: ['steel sword', 'sword', '精鋼劍', '劍'], unit: '把', type: 'weapon', weapon: { skill: 'sword', damage: 14 }, value: 400, weight: 4, desc: '以王都工坊的精鋼打造，劍身映著冷冷的青光。' },
     spad: { name: '騎士光劍', ids: ['spad', 'light sword', '光劍', '騎士光劍', '劍'], unit: '把', type: 'weapon', weapon: { skill: 'sword', damage: 22 }, value: 3000, weight: 3, desc: '騎士專用的光劍（Spad），劍柄一按，便會伸出一道嗡嗡作響的光刃。' },
+    'iron-blade': { name: '鐵刀', ids: ['iron blade', 'blade', '鐵刀', '刀'], unit: '把', type: 'weapon', weapon: { skill: 'blade', damage: 9 }, value: 90, weight: 5, desc: '厚背薄刃的單刀，砍起來比劍更有分量。' },
+    'leather-whip': { name: '牛皮鞭', ids: ['leather whip', 'whip', '牛皮鞭', '鞭'], unit: '條', type: 'weapon', weapon: { skill: 'whip', damage: 7 }, value: 80, weight: 2, desc: '浸過桐油的牛皮長鞭，甩起來呼呼作響。' },
+    'quarterstaff': { name: '齊眉棍', ids: ['quarterstaff', 'staff', '齊眉棍', '棍'], unit: '根', type: 'weapon', weapon: { skill: 'staff', damage: 8 }, value: 70, weight: 4, desc: '與眉同高的白蠟木棍，少林與丐幫弟子都愛用。' },
+    'steel-spear': { name: '鋼槍', ids: ['steel spear', 'spear', '鋼槍', '槍'], unit: '桿', type: 'weapon', weapon: { skill: 'staff', damage: 15 }, value: 420, weight: 6, desc: '紅纓鋼槍，騎士團步兵的制式兵器。' },
+    'steel-saber': { name: '精鋼刀', ids: ['steel saber', 'saber', '精鋼刀', '刀'], unit: '把', type: 'weapon', weapon: { skill: 'blade', damage: 15 }, value: 420, weight: 5, desc: '以王都精鋼打造的單刀，刀背厚實。' },
     knuckles: { name: '鐵指虎', ids: ['knuckles', '指虎', '鐵指虎'], unit: '副', type: 'weapon', weapon: { skill: 'unarmed', damage: 6 }, value: 60, weight: 1, desc: '套在拳頭上的鐵環，打起人來格外疼。' },
     wand: { name: '魔導杖', ids: ['wand', 'staff', '魔導杖', '杖'], unit: '根', type: 'weapon', weapon: { skill: 'spells', damage: 8 }, value: 150, weight: 2, desc: '頂端鑲著星晶的短杖，能讓魔導的威力更集中。' },
     // 防具
@@ -2077,10 +2288,10 @@ __exports.default = {
       name: '巴克', ids: ['trainer', '教頭', '巴克'], title: '星墜村教頭', gender: 'male', level: 40,
       desc: '一個滿臉落腮鬍的壯漢，赤著上身，手臂上滿是舊傷疤。他退伍前是王國的士兵，現在負責教村裡的年輕人基本功夫。',
       weapon: 'common/wooden-sword',
-      master: { public: true, teaches: { force: 30, sword: 30, unarmed: 30, dodge: 30, parry: 30, spells: 30, literate: 30, pilot: 20 } },
+      master: { public: true, teaches: { force: 30, sword: 30, blade: 30, whip: 30, staff: 30, unarmed: 30, dodge: 30, parry: 30, spells: 30, literate: 30, pilot: 20 } },
       chat: { chance: 0.03, lines: ['腰挺直！出拳要快！', '想學功夫就輸入 learn trainer sword，基本功我都能教到三十級。'] },
       ask: {
-        '功夫|武功|學': '我這裡的基本功夫誰都能學：learn trainer <技能>，例如 learn trainer sword 5。基本內功、劍法、拳腳、輕功、招架、魔導、識字，都教到三十級。',
+        '功夫|武功|學': '我這裡的基本功夫誰都能學：learn trainer 〈技能〉，例如 learn trainer sword 5。基本內功、劍法、拳腳、輕功、招架、魔導、識字，都教到三十級。',
         '打坐|內力': '學了基本內功之後，用 dazuo 把氣血轉成內力，內力滿了上限就會漲。',
         '門派': '基本功只是根基。真正的絕學要拜入門派才學得到。',
       },
@@ -2089,7 +2300,7 @@ __exports.default = {
       name: '蘿絲', ids: ['shopkeeper', '老闆娘', '蘿絲'], title: '雜貨鋪老闆娘', gender: 'female', level: 5,
       desc: '一位胖胖的中年婦人，圍裙上沾著麵粉，笑起來臉頰紅撲撲的。',
       flags: ['nokill', 'shopkeeper'],
-      shop: { sells: ['common/bread', 'common/dumpling', 'common/waterskin', 'common/salve', 'common/cloth', 'common/wooden-sword', 'common/iron-sword', 'common/knuckles', 'common/wand', 'common/leather-armor', 'common/boots', 'common/helmet', 'common/gloves', 'common/primer'] },
+      shop: { sells: ['common/bread', 'common/dumpling', 'common/waterskin', 'common/salve', 'common/cloth', 'common/wooden-sword', 'common/iron-sword', 'common/iron-blade', 'common/leather-whip', 'common/quarterstaff', 'common/knuckles', 'common/wand', 'common/leather-armor', 'common/boots', 'common/helmet', 'common/gloves', 'common/primer'] },
       ask: { '商品|買': '要買什麼儘管說，輸入 list 看看吧。', '王都': '王都的東西比較好，可也貴多了。' },
     },
     keeper: {
@@ -2491,7 +2702,7 @@ __exports.default = {
       level: 180,
       skills: {
         force: 180, sword: 180, dodge: 180, parry: 180, pilot: 180,
-        'knight-force': 180, 'starlight-sword': 180, 'knight-step': 180,
+        'knight-force': 180, 'starlight-sword': 180, 'knight-step': 180, staff: 180, 'knight-lance': 180,
       },
       enable: { force: 'knight-force', sword: 'starlight-sword', parry: 'starlight-sword', dodge: 'knight-step' },
       weapon: 'common/spad',
@@ -2502,7 +2713,7 @@ __exports.default = {
         minExp: 5000,
         teaches: {
           force: 180, sword: 180, dodge: 180, parry: 180, pilot: 180,
-          'knight-force': 180, 'starlight-sword': 180, 'knight-step': 180,
+          'knight-force': 180, 'starlight-sword': 180, 'knight-step': 180, staff: 180, 'knight-lance': 180,
         },
       },
       chat: {
@@ -2536,7 +2747,7 @@ __exports.default = {
       level: 80,
       skills: {
         force: 80, sword: 80, dodge: 80, parry: 80, pilot: 80,
-        'knight-force': 80, 'starlight-sword': 80, 'knight-step': 80,
+        'knight-force': 80, 'starlight-sword': 80, 'knight-step': 80, staff: 80, 'knight-lance': 80,
       },
       enable: { force: 'knight-force', sword: 'starlight-sword', parry: 'starlight-sword', dodge: 'knight-step' },
       weapon: 'common/steel-sword',
@@ -2547,7 +2758,7 @@ __exports.default = {
         joinMaxExp: 50000,
         teaches: {
           force: 80, sword: 80, dodge: 80, parry: 80, pilot: 80,
-          'knight-force': 80, 'starlight-sword': 80, 'knight-step': 80,
+          'knight-force': 80, 'starlight-sword': 80, 'knight-step': 80, staff: 80, 'knight-lance': 80,
         },
       },
       chat: {
@@ -2830,6 +3041,7 @@ __exports.default = {
       shop: {
         sells: [
           'common/wooden-sword', 'common/iron-sword', 'common/steel-sword',
+          'common/iron-blade', 'common/steel-saber', 'common/leather-whip', 'common/quarterstaff', 'common/steel-spear',
           'common/knuckles', 'common/wand', 'common/spad',
         ],
       },
@@ -3293,7 +3505,7 @@ __exports.default = {
       level: 180,
       skills: {
         force: 180, sword: 180, dodge: 180, parry: 180,
-        'taiyi-force': 180, 'flying-sword': 180, 'shrink-earth': 180,
+        'taiyi-force': 180, 'flying-sword': 180, 'shrink-earth': 180, blade: 180, 'taiyi-blade': 180,
       },
       enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
       weapon: 'common/steel-sword',
@@ -3304,7 +3516,7 @@ __exports.default = {
         minExp: 5000,
         teaches: {
           force: 180, sword: 180, dodge: 180, parry: 180,
-          'taiyi-force': 180, 'flying-sword': 180, 'shrink-earth': 180,
+          'taiyi-force': 180, 'flying-sword': 180, 'shrink-earth': 180, blade: 180, 'taiyi-blade': 180,
         },
       },
       chat: {
@@ -3338,7 +3550,7 @@ __exports.default = {
       level: 80,
       skills: {
         force: 80, sword: 80, dodge: 80, parry: 80,
-        'taiyi-force': 80, 'flying-sword': 80, 'shrink-earth': 80,
+        'taiyi-force': 80, 'flying-sword': 80, 'shrink-earth': 80, blade: 80, 'taiyi-blade': 80,
       },
       enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
       weapon: 'common/iron-sword',
@@ -3349,7 +3561,7 @@ __exports.default = {
         joinMaxExp: 50000,
         teaches: {
           force: 80, sword: 80, dodge: 80, parry: 80,
-          'taiyi-force': 80, 'flying-sword': 80, 'shrink-earth': 80,
+          'taiyi-force': 80, 'flying-sword': 80, 'shrink-earth': 80, blade: 80, 'taiyi-blade': 80,
         },
       },
       chat: {
@@ -3377,7 +3589,7 @@ __exports.default = {
       level: 180,
       skills: {
         force: 180, unarmed: 180, dodge: 180, parry: 180,
-        'liuyun-force': 180, 'liuyun-palm': 180, 'cloud-step': 180,
+        'liuyun-force': 180, 'liuyun-palm': 180, 'cloud-step': 180, whip: 180, 'cloud-whip': 180,
       },
       enable: { force: 'liuyun-force', unarmed: 'liuyun-palm', parry: 'liuyun-palm', dodge: 'cloud-step' },
       wear: ['common/cloth'],
@@ -3387,7 +3599,7 @@ __exports.default = {
         minExp: 5000,
         teaches: {
           force: 180, unarmed: 180, dodge: 180, parry: 180,
-          'liuyun-force': 180, 'liuyun-palm': 180, 'cloud-step': 180,
+          'liuyun-force': 180, 'liuyun-palm': 180, 'cloud-step': 180, whip: 180, 'cloud-whip': 180,
         },
       },
       chat: {
@@ -3421,7 +3633,7 @@ __exports.default = {
       level: 80,
       skills: {
         force: 80, unarmed: 80, dodge: 80, parry: 80,
-        'liuyun-force': 80, 'liuyun-palm': 80, 'cloud-step': 80,
+        'liuyun-force': 80, 'liuyun-palm': 80, 'cloud-step': 80, whip: 80, 'cloud-whip': 80,
       },
       enable: { force: 'liuyun-force', unarmed: 'liuyun-palm', parry: 'liuyun-palm', dodge: 'cloud-step' },
       wear: ['common/cloth', 'common/boots'],
@@ -3431,7 +3643,7 @@ __exports.default = {
         joinMaxExp: 50000,
         teaches: {
           force: 80, unarmed: 80, dodge: 80, parry: 80,
-          'liuyun-force': 80, 'liuyun-palm': 80, 'cloud-step': 80,
+          'liuyun-force': 80, 'liuyun-palm': 80, 'cloud-step': 80, whip: 80, 'cloud-whip': 80,
         },
       },
       chat: {
@@ -4918,7 +5130,7 @@ __exports.default = {
       unit: '把',
       desc: '一把刃長兩尺的單刃獵刀，刀身是用隕鐵與粗鋼疊打而成，刃口泛著暗紅色的波紋。刀背上有一排剝皮用的倒齒，握柄纏著浸過油的鹿皮，揮起來又快又狠。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 12 },
+      weapon: { skill: 'blade', damage: 12 },
       value: 320,
       weight: 2,
     },
@@ -6475,7 +6687,7 @@ __exports.default = {
 
 };
 __defs["core/content/zones/gate.js"] = function (__exports, __require) {
-// 萬界星門：王都中央廣場往下。用 portal <代號> 前往各異界（異界區域檔有 world 欄位就會自動列入）。
+// 萬界星門：王都中央廣場往下。用 portal 〈代號〉 前往各異界（異界區域檔有 world 欄位就會自動列入）。
 
 __exports.default = {
   id: 'gate',
@@ -6497,7 +6709,7 @@ __exports.default = {
       desc: '一位披著星紋斗篷的女子，眼睛是兩枚緩緩旋轉的光環。據說她從超帝國時代就守在這裡，見過無數個世界的興亡。',
       flags: ['nokill'],
       ask: {
-        '星門|異界|portal': '這道門能通往九個彼此不相干的世界。站在這裡輸入 portal 看清單，portal <代號> 就能過去；到了那邊，回到入口輸入 portal home 就會回來。',
+        '星門|異界|portal': '這道門能通往九個彼此不相干的世界。站在這裡輸入 portal 看清單，portal 〈代號〉 就能過去；到了那邊，回到入口輸入 portal home 就會回來。',
         '劇情|故事|stories': '每個世界都有一段等著有緣人的故事。輸入 stories 看看，然後去找那邊的人打聽。',
         '危險|等級': '那些世界的敵人不會因為你是外來者而手下留情。看清楚建議等級再走。復活點不會改變，死了還是會回到星團這邊。',
       },
@@ -7615,7 +7827,7 @@ __exports.default = {
       unit: '口',
       desc: '半駝廢依葉小釵昔日成名神兵「陰鳳刀」形制鍛造的彎刀，刀身輕靈鋒銳，揮動時隱隱有鳳鳴之聲。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 35 },
+      weapon: { skill: 'blade', damage: 35 },
       value: 14500,
       weight: 3,
     },
@@ -7659,7 +7871,7 @@ __exports.default = {
       unit: '桿',
       desc: '補劍缺為赦生童子鑄造的魔界長戟，戟刃暗紅如血，揮動時帶起滾滾雷聲與狼煙煞氣。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 39 },
+      weapon: { skill: 'staff', damage: 39 },
       value: 24000,
       weight: 5,
     },
@@ -9775,7 +9987,7 @@ __exports.default = {
       unit: '把',
       desc: '刀身窄長微翹如雁翎，龍門鏢局打鐵鋪精工鍛造。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 19 },
+      weapon: { skill: 'blade', damage: 19 },
       value: 1300,
       weight: 4,
     },
@@ -9805,7 +10017,7 @@ __exports.default = {
       unit: '把',
       desc: '柄端鑄著鬼頭的厚背砍刀，日月神教教眾制式兵刃。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 16 },
+      weapon: { skill: 'blade', damage: 16 },
       value: 500,
       weight: 5,
     },
@@ -9815,7 +10027,7 @@ __exports.default = {
       unit: '把',
       desc: '再戰江湖黑風寨二頭目李艷紅的成名兵器，刀身泛著暗紅血光，出招疾如狂風。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 24 },
+      weapon: { skill: 'blade', damage: 24 },
       value: 2600,
       weight: 4,
     },
@@ -9825,7 +10037,7 @@ __exports.default = {
       unit: '條',
       desc: '九節精鋼相連的長鞭，日月旗使佩兵。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 18 },
+      weapon: { skill: 'whip', damage: 18 },
       value: 900,
       weight: 4,
     },
@@ -9835,7 +10047,7 @@ __exports.default = {
       unit: '把',
       desc: '刀背鍍金、護手鑄虎頭的沉重長刀，楊蓮亭佩兵。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 24 },
+      weapon: { skill: 'blade', damage: 24 },
       value: 2600,
       weight: 6,
     },
@@ -10516,7 +10728,7 @@ __exports.default = {
       unit: '把',
       desc: '揚州榮寶齋精售的厚背單刀，福威鏢局鏢師愛用之刃。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 21 },
+      weapon: { skill: 'blade', damage: 21 },
       value: 1500,
       weight: 4,
     },
@@ -10546,7 +10758,7 @@ __exports.default = {
       unit: '把',
       desc: '綠林劫匪慣用的厚背大刀。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 15 },
+      weapon: { skill: 'blade', damage: 15 },
       value: 300,
       weight: 5,
     },
@@ -10556,7 +10768,7 @@ __exports.default = {
       unit: '把',
       desc: '西夏一品堂殺手藏於袖中的淬藍短刃。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 17 },
+      weapon: { skill: 'blade', damage: 17 },
       value: 700,
       weight: 1,
     },
@@ -10576,7 +10788,7 @@ __exports.default = {
       unit: '根',
       desc: '西毒歐陽鋒名震天下的烏鐵蛇杖，杖頭機關藏毒，據說高人運功更可化杖為蛇。',
       type: 'weapon',
-      weapon: { skill: 'sword', damage: 31 },
+      weapon: { skill: 'staff', damage: 31 },
       value: 5800,
       weight: 6,
     },
@@ -13438,6 +13650,18 @@ const skills = {
     name: '基本拳腳', type: 'basic',
     actions: ['$N揮拳打向$n的$l。', '$N一腳踢向$n的$l。', '$N雙掌齊出，拍向$n的$l。'],
   },
+  blade: {
+    name: '基本刀法', type: 'basic',
+    actions: ['$N掄起$w，一刀劈向$n的$l。', '$N手中$w橫掃，刀光捲向$n的$l。', '$N反手一撩，$w由下往上削向$n的$l。'],
+  },
+  whip: {
+    name: '基本鞭法', type: 'basic',
+    actions: ['$N手腕一抖，$w像毒蛇般竄向$n的$l。', '$N將$w舞成一圈，鞭梢抽向$n的$l。', '$N一甩$w，捲向$n的$l。'],
+  },
+  staff: {
+    name: '基本杖法', type: 'basic', desc: '杖、棍、槍、戟等長兵器的根基。',
+    actions: ['$N雙手握住$w，當頭砸向$n的$l。', '$N一挺$w，直戳$n的$l。', '$N將$w掄圓了，橫掃$n的$l。'],
+  },
   dodge: { name: '基本輕功', type: 'basic' },
   parry: { name: '基本招架', type: 'basic' },
   spells: {
@@ -13462,6 +13686,20 @@ const skills = {
     performs: {
       duanxing: { name: '斷星斬', kind: 'damage', mult: 2.5, cost: 60, minLevel: 30, msg: '{HIW}$N雙手握劍高舉過頂，劍身迸發刺眼的白光——「斷星斬」！$w挾著破空之聲斬落！{NOR}' },
       liuguang: { name: '流光連擊', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIC}$N的身影忽然模糊，$w化作三道流光，從三個方向同時襲向$n！{NOR}' },
+    },
+  },
+  'knight-lance': {
+    name: '騎士槍術', type: 'special', cats: ['staff', 'parry'], family: 'knight',
+    desc: '騎士團的長槍技，源自 MH 長槍的運用，衝鋒時勢不可擋。',
+    actions: [
+      '$N挺起$w，一式「{HIW}破陣衝鋒{NOR}」，槍尖直取$n的$l！',
+      '$N槍身一抖，「{HIW}星環迴旋{NOR}」掃向$n的$l。',
+      '$N沉槍下壓，一招「{HIW}落星{NOR}」砸向$n的$l。',
+    ],
+    parryMsgs: ['$n將$w一轉，槍桿撥開了攻勢。'],
+    performs: {
+      tuji: { name: '騎士突擊', kind: 'damage', mult: 2.4, cost: 55, minLevel: 30, msg: '{HIW}$N後退半步再猛然前衝——「騎士突擊」！$w如流星般貫向$n！{NOR}' },
+      huixuan: { name: '迴旋槍陣', kind: 'aoe', mult: 1.5, cost: 75, minLevel: 50, msg: '{HIW}$N將$w舞成一輪光盤——「迴旋槍陣」！槍影掃過四周！{NOR}' },
     },
   },
   'knight-step': {
@@ -13506,6 +13744,20 @@ const skills = {
       wanjian: { name: '萬劍歸宗', kind: 'aoe', mult: 2.0, cost: 120, minLevel: 60, msg: '{HIG}$N雙手結印，天空中憑空浮現無數劍影——「萬劍歸宗」！劍雨傾盆而下！{NOR}' },
     },
   },
+  'taiyi-blade': {
+    name: '太一斬月刀', type: 'special', cats: ['blade', 'parry'], family: 'taiyi',
+    desc: '太一宗的刀法，一刀一式皆合周天星辰，刀光如月。',
+    actions: [
+      '$N刀勢一沉，「{HIC}斬月{NOR}」一刀劈向$n的$l！',
+      '$N身隨刀走，「{HIC}星移{NOR}」刀光連閃，削向$n的$l。',
+      '$N橫刀一拖，「{HIC}雲斷{NOR}」掃向$n的$l。',
+    ],
+    parryMsgs: ['$n刀背一磕，盪開了來勢。'],
+    performs: {
+      zhanyue: { name: '一刀斬月', kind: 'damage', mult: 2.7, cost: 65, minLevel: 30, msg: '{HIC}$N雙手握刀高舉，刀身映出一彎冷月——「一刀斬月」！{NOR}' },
+      daoqi: { name: '刀氣縱橫', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIC}$N連劈三刀，三道月牙般的刀氣交錯飛向$n！{NOR}' },
+    },
+  },
   'shrink-earth': {
     name: '縮地成寸', type: 'special', cats: ['dodge'], family: 'taiyi',
     dodgeMsgs: ['$n一步跨出，地面彷彿縮短了，人已不在原處。', '$n身形一淡，下一瞬出現在數丈之外。'],
@@ -13525,6 +13777,20 @@ const skills = {
     performs: {
       yunshou: { name: '雲手點穴', kind: 'busy', rounds: 3, cost: 40, minLevel: 30, msg: '{HIY}$N欺身而上，雙手如雲般繞過$n的防守，指尖點向$n的穴道！{NOR}' },
       paiyun: { name: '排雲掌', kind: 'damage', mult: 3.0, cost: 90, minLevel: 50, msg: '{HIY}$N深吸一口氣，全身內力灌注右掌——「排雲掌」！掌風如排山倒海！{NOR}' },
+    },
+  },
+  'cloud-whip': {
+    name: '流雲鞭法', type: 'special', cats: ['whip', 'parry'], family: 'liuyun',
+    desc: '流雲門的軟兵器功夫，鞭隨雲走，以柔克剛。',
+    actions: [
+      '$N手腕輕轉，「{HIW}雲捲{NOR}」$w纏向$n的$l。',
+      '$N一抖$w，「{HIW}流雲飛袖{NOR}」鞭梢點向$n的$l。',
+      '$N旋身甩鞭，「{HIW}雲海翻波{NOR}」抽向$n的$l。',
+    ],
+    parryMsgs: ['$n將$w舞成一團雲霧，擋下了攻勢。'],
+    performs: {
+      chansi: { name: '纏絲鎖', kind: 'busy', rounds: 3, cost: 45, minLevel: 30, msg: '{HIY}$N的$w像活物一般纏上$n的手腳——「纏絲鎖」！{NOR}' },
+      bianying: { name: '鞭影千重', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIY}$N的$w化出千重鞭影，從四面八方抽向$n！{NOR}' },
     },
   },
   'cloud-step': {
@@ -13605,7 +13871,7 @@ __exports.default = {
 
 };
 __defs["core/content/help.js"] = function (__exports, __require) {
-// 說明文件。help <主題>。
+// 說明文件。help 〈主題〉。
 
 __exports.default = {
   index: `{HIC}◎ 星團群俠錄・說明目錄 ◎{NOR}
@@ -13625,22 +13891,26 @@ __exports.default = {
   help team      組隊
   help tower     星辰試煉塔
   help worlds    萬界星門與異界劇情線
-  help set       個人設定（戰鬥訊息、自動逃跑、自動撿屍）
-  commands       列出所有指令；help <指令> 看用法
+  help items     裝備：兵器分門、境界需求、品質詞綴、強化、負重、倉庫
+  help set       個人設定（戰鬥訊息、自動逃跑、自動撿屍、提示、螢幕閱讀器）
+  help friend    好友名單
+  next           不知道該做什麼時，給你兩三個建議
+  commands       列出所有指令；help 〈指令〉 看用法
 `,
   newbie: `{HIY}◎ 新手導覽 ◎{NOR}
 1. 看四周：look（l）。移動：n s e w u d（或 北 南 東 西）。小地圖：map。
 2. 撿東西 get、穿衣服 wear、拿武器 wield、看背包 i、看狀態 score／hp。
-3. 跟 NPC 說話：ask <人> about <話題>，例如 ask elder about 墜落。
+3. 跟 NPC 說話：ask 〈人〉 about 〈話題〉，例如 ask elder about 墜落。
 4. 主線任務：quest。完成任務會得到經驗（exp）與潛能（pot）。
 5. 學基本功：到練武場 learn trainer sword 5（每次消耗 1 點潛能）。
 6. 打怪：kill boar（或直接 k）。打不過就 flee 逃跑。打完 loot 拿戰利品。
    名字顏色代表難度：綠色好打、黃色相當、紅色危險。輸入 areas 看各區域適合的等級。
    找不到路？travel quest 會自動走到任務地點，travel 列出地標。
 7. 肚子餓：eat bread；口渴：drink 或在井邊／溪邊 fill 水袋。
-8. 經驗夠了就拜師：到門派找師兄 bai <師父>，學門派武功，再 enable 激發。
-9. 聊天：chat <話>（閒聊頻道）、newbie <話>（新手頻道）、say <話>（同房間）。
+8. 經驗夠了就拜師：到門派找師兄 bai 〈師父〉，學門派武功，再 enable 激發。
+9. 聊天：chat 〈話〉（閒聊頻道）、newbie 〈話〉（新手頻道）、say 〈話〉（同房間）。
 10. 存檔 save，離開 quit。系統每 5 分鐘也會自動存檔。
+11. 不知道下一步？輸入 next。網頁版的「背包」「武功」「任務」「地圖」面板都可以直接點。
 `,
   world: `{HIY}◎ 究加太陽星團 ◎{NOR}
 星團曆 2988 年。究加太陽星團由四個恆星系組成，加上每隔一千五百年接近一次的史坦德彗星，合稱「五星」。
@@ -13662,21 +13932,21 @@ __exports.default = {
 潛能（pot）是向師父學武功的貨幣，打怪與任務都會得到。
 `,
   skill: `{HIY}◎ 武功 ◎{NOR}
-基本功：基本內功 force、基本劍法 sword、基本拳腳 unarmed、基本輕功 dodge、基本招架 parry、基本魔導 spells、機甲駕駛 pilot、讀書識字 literate。
-特殊功：各門派的絕學，要先 enable <類別> <特殊功> 激發才會生效。
+基本功：基本內功 force、基本劍法 sword、基本刀法 blade、基本鞭法 whip、基本杖法 staff（杖棍槍戟）、基本拳腳 unarmed、基本輕功 dodge、基本招架 parry、基本魔導 spells、機甲駕駛 pilot、讀書識字 literate。
+特殊功：各門派的絕學，要先 enable 〈類別〉 〈特殊功〉 激發才會生效。
 有效等級 = 基本功 ÷ 2 + 激發的特殊功。
-  learn <師父> <技能> [次數]   向師父學（耗潛能與精神）
-  practice <類別> [次數]       練習已激發的特殊功（基本功要比它高），耗氣血與內力
-  study <書>                   讀秘笈
+  learn 〈師父〉 〈技能〉 [次數]   向師父學（耗潛能與精神）
+  practice 〈類別〉 [次數]       練習已激發的特殊功（基本功要比它高），耗氣血與內力
+  study 〈書〉                   讀秘笈
   enable                       查看與設定激發
   perform                      列出並施展絕招（耗內力）
-  enforce <數值>               加力：每次命中多耗內力，多造成傷害
+  enforce 〈數值〉               加力：每次命中多耗內力，多造成傷害
   dazuo／tuna／exert recover   打坐、吐納、運功療傷
 `,
   combat: `{HIY}◎ 戰鬥與死亡 ◎{NOR}
-  fight <對象>  切磋，一方氣血低於一半就停。對玩家要雙方都輸入。
+  fight 〈對象〉  切磋，一方氣血低於一半就停。對玩家要雙方都輸入。
   kill [對象]   死鬥（也可以打 k）。不指定對象會自動挑正在打你的、主動攻擊的或附近的怪。
-  hit <對象>  偷襲。  flee  逃跑。  defend  防禦兩回合，傷害減半。  consider <對象>  估量實力。
+  hit 〈對象〉  偷襲。  flee  逃跑。  defend  防禦兩回合，傷害減半。  consider 〈對象〉  估量實力。
   loot  拿走屍體上的東西（set autoloot on 可以自動拿）。
 房間裡怪物的名字會依難度上色：亮綠＝輕鬆、綠＝不難、黃＝相當、橙＝小心、紅＝危險、紫＝別碰。
 《菁英》與《首領》會使用特殊招式。看到「⚠ 蓄力」時，趕快 defend 或 flee。
@@ -13703,8 +13973,8 @@ __exports.default = {
   王立魔導院（王都星詠塔）：魔導心法、星雷魔導、虛空步。範圍攻擊與控場。
   太一宗（王都西門外星隱山）：太一玄功、御劍術、縮地成寸。打坐效率與突破率最高。
   流雲門（星隱山流雲谷）：流雲心經、流雲掌、踏雲步。閃避最高，點穴控場。
-拜師：找師兄 bai <師兄>。經驗夠了可以拜掌門為親傳弟子。
-師門任務：ask <師父> about 任務。完成後回去覆命，得到經驗、潛能與師門貢獻。
+拜師：找師兄 bai 〈師兄〉。經驗夠了可以拜掌門為親傳弟子。
+師門任務：ask 〈師父〉 about 任務。完成後回去覆命，得到經驗、潛能與師門貢獻。
 叛師：betray yes。之後別派會保留 20×叛師次數 級武功不教你。
 `,
   fatima: `{HIY}◎ 法提瑪 ◎{NOR}
@@ -13714,7 +13984,7 @@ __exports.default = {
 法提瑪會跟著你、在戰鬥中替你療傷、給你戰術建議，並讓 MH 發揮全部性能。
   fatima          查看狀態        fatima talk     交談（提升好感）
   fatima stay     待命            fatima follow   跟隨
-  give <物品> to fatima           送禮（飾品最有效）
+  give 〈物品〉 to fatima           送禮（飾品最有效）
 星團法嚴禁傷害法提瑪。
 `,
   mh: `{HIY}◎ MH（Mortar Headd）◎{NOR}
@@ -13726,35 +13996,35 @@ MH 只能在戶外行動。MH 對步行者的傷害是三倍；步行者打 MH �
 破壞發射器受星團法管制：在戰區以外使用會被全星團通緝。
 `,
   nation: `{HIY}◎ 國家與社交（萬王之王）◎{NOR}
-  nation found <國名>   建國（築基境界、10000 星團幣）
+  nation found 〈國名〉   建國（築基境界、10000 星團幣）
   nation invite/join/leave/kick/appoint/donate/disband/list
-  nation <話>           國家頻道
+  nation 〈話〉           國家頻道
   claim                 占領荒野的無主據點（同國國民在領地打怪經驗 +10%）。要奪別國據點，先擊敗據點守衛。
-  swear <玩家>          結拜（雙方都輸入，最多 5 人）
-  propose <玩家>        在星辰神殿求婚；對方 accept <你> 就成親。divorce yes 離婚。
+  swear 〈玩家〉          結拜（雙方都輸入，最多 5 人）
+  propose 〈玩家〉        在星辰神殿求婚；對方 accept 〈你〉 就成親。divorce yes 離婚。
   top [exp|realm|wealth|fame]   排行榜
 `,
   law: `{HIY}◎ 星團法 ◎{NOR}
   城內（city）禁止 PK；新手（經驗 1000 以下）受保護，不能殺也不能被殺。
   在非戰區殺害玩家、攻擊法提瑪、擅自發射破壞發射器，都會被通緝。
   通緝犯會被衛兵攻擊；殺死通緝犯的人可以領走賞金。
-  到王都酒館 ask <老闆> about 罰金，可以繳交兩倍懸賞金撤銷通緝。
+  到王都酒館 ask 〈老闆〉 about 罰金，可以繳交兩倍懸賞金撤銷通緝。
   戰區（war）內沒有這些限制。
 `,
   travel: `{HIY}◎ 導航與移動 ◎{NOR}
-  travel <地標>     自動走過去（每秒一步，戰鬥或被擋住就停）；travel 列出地標
+  travel 〈地標〉     自動走過去（每秒一步，戰鬥或被擋住就停）；travel 列出地標
   travel quest      前往目前任務的地點
-  path <地標>       只顯示路線        stop   停下
+  path 〈地標〉       只顯示路線        stop   停下
   recall            捏碎星符回到復活點（十分鐘一次）
   areas             所有區域與建議等級
   fly               在星港搭航線到其他行星（王都懸浮大道往上 up）
   map               附近的小地圖；房間裡的出口在網頁版可以直接點
 `,
   team: `{HIY}◎ 組隊 ◎{NOR}
-  team invite <玩家>   邀請（自己就成為隊長）
-  team join <隊長>     加入，之後會自動跟隨隊長
+  team invite 〈玩家〉   邀請（自己就成為隊長）
+  team join 〈隊長〉     加入，之後會自動跟隨隊長
   team leave／kick     離開／踢人（隊長離開就解散）
-  team                 看隊伍狀態　　tsay <話>  隊伍頻道
+  team                 看隊伍狀態　　tsay 〈話〉  隊伍頻道
 同房間的隊友打倒怪物時，其他隊友各得七成經驗。
 `,
   tower: `{HIY}◎ 星辰試煉塔 ◎{NOR}
@@ -13765,7 +14035,7 @@ top tower 看登塔排行。
 `,
   worlds: `{HIY}◎ 萬界星門與異界 ◎{NOR}
 王都中央廣場往下是萬界星門，通往九個致敬經典中文 MUD 的異界。
-  portal            在星門列出異界　　portal <代號>  前往
+  portal            在星門列出異界　　portal 〈代號〉  前往
   portal home       在異界入口回到星門（異界裡不能用 recall）
   stories           所有劇情線、建議等級與你的進度
   areas             區域與異界的建議等級
@@ -13777,15 +14047,36 @@ top tower 看登塔排行。
   set combat brief      戰鬥時看不到別人沒打中的招式（full 恢復）
   set numbers on|off    顯示傷害數字
   set hpline on|off     每回合一行敵我血量（telnet 預設開）
-  set wimpy <0-80>      氣血低於這個百分比時自動逃跑
+  set wimpy 〈0-80〉      氣血低於這個百分比時自動逃跑
   set autoloot on|off   打倒怪物自動拿戰利品
+  set hints on|off      新手提示（每種只出現一次）
+  set screenreader on|off  螢幕閱讀器模式：省略血條圖形、框線與裝飾符號，地圖改成文字
+`,
+  items: `{HIY}◎ 裝備 ◎{NOR}
+兵器分門：劍用 sword、刀用 blade、鞭用 whip、杖棍槍戟用 staff、拳套用 unarmed、法杖用 spells。
+  拿什麼兵器，就用那一門基本功和激發在上面的特殊功出招。門派各有專精：
+  騎士團 騎士槍術（staff）、太一宗 太一斬月刀（blade）、流雲門 流雲鞭法（whip）。
+境界需求：強力的兵器護具要練氣、築基、金丹……才駕馭得了，look 物品可以看到需求。
+品質：怪物掉的裝備可能帶詞綴。{HIG}精良{NOR} 1 個、{HIB}稀有{NOR} 2 個、{HIY}傳說{NOR} 3 個；首領最常掉好東西。
+  詞綴：鋒利（傷害%）、致命（暴擊）、噬血（吸血）、迅捷（連擊）、破甲（無視護甲）、
+        堅韌（護甲）、強健（氣血）、輕靈（閃避）、護法（減傷）。
+強化：找鐵匠 enhance 〈裝備〉（王都鐵匠鋪、防具鋪，或各異界的鑄兵師），最多 +10。+4 起要彗星碎晶，失敗不會壞。
+負重：能帶的重量 = 40 + 膂力 × 4。inventory 最上面顯示目前負重。
+倉庫：在錢莊 store 〈物品〉 寄存（40 格），retrieve #編號 取出，storage 在哪裡都能看清單。
+劇情物品：異界劇情結束後，那條劇情要收集或交付的物品會自動收回。
+`,
+  friend: `{HIY}◎ 好友 ◎{NOR}
+  friend                 好友名單與上線狀態
+  friend add 〈代號〉      加好友（對方上線、下線時會通知你）
+  friend remove 〈代號〉   移除
+  tell 〈代號〉 〈話〉       私聊
 `,
   channel: `{HIY}◎ 頻道與表情 ◎{NOR}
-  chat <話>     閒聊          rumor <話>    謠言（匿名）
-  newbie <話>   新手          nation <話>   國家
+  chat 〈話〉     閒聊          rumor 〈話〉    謠言（匿名）
+  newbie 〈話〉   新手          nation 〈話〉   國家
   chat* smile   在頻道上做表情
-  tune <頻道>   開關頻道      emotes        列出所有表情
-  tell <玩家> <話>、reply <話>   私聊
+  tune 〈頻道〉   開關頻道      emotes        列出所有表情
+  tell 〈玩家〉 〈話〉、reply 〈話〉   私聊
 `,
 };
 
@@ -14039,6 +14330,8 @@ __exports.default = {
   },
 
   startFight(a, t, mode = 'fight') {
+    if (a.isPlayer) this.world.d.guide?.hint(a, 'firstFight');
+    if (t.isPlayer) this.world.d.guide?.hint(t, 'firstFight');
     if (!a.targets.includes(t)) a.targets.push(t);
     if (!t.targets.includes(a)) t.targets.push(a);
     if (mode === 'kill') {
@@ -14086,7 +14379,7 @@ __exports.default = {
     if (a instanceof Npc && a.abilities.length && this.useAbility(a, t)) return;
     this.attack(a, t);
     if (t.dead || !a.env) return;
-    const extra = ((a.attrs.dex || 20) - (t.attrs.dex || 20)) / 100;
+    const extra = ((a.attrs.dex || 20) - (t.attrs.dex || 20)) / 100 + (this.world.d.items?.bonus(a, 'extra') || 0) / 100;
     if (extra > 0 && this.world.rng.chance(extra) && t.unconscious <= 0 && a.targets.includes(t)) this.attack(a, t);
   },
 
@@ -14127,7 +14420,7 @@ __exports.default = {
     const wp = a.weapon();
     const vars = { w: wp ? wp.name : '雙手', l: S.bodyPart() };
     const ap = this.attackPower(a, cat);
-    const dp = S.eff(t, 'dodge') * 2 * (w.content.skills[t.enabled.dodge]?.dodgeBonus || 1) + t.attrs.dex;
+    const dp = (S.eff(t, 'dodge') + (w.d.items?.bonus(t, 'dodge') || 0)) * 2 * (w.content.skills[t.enabled.dodge]?.dodgeBonus || 1) + t.attrs.dex;
     const pp = S.eff(t, 'parry') * 2 + t.attrs.str / 2;
     const tpl = opts.tpl || S.attackAction(a, cat);
     let result;
@@ -14151,9 +14444,15 @@ __exports.default = {
       a.neili -= a.enforce;
       base += a.enforce;
     }
-    let dmg = this.mitigate(base * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
+    const I = w.d.items;
+    const crit = I && rng.chance((I.bonus(a, 'crit') || 0) / 100);
+    let dmg = this.mitigate(base * (opts.mult || 1) * (crit ? 2 : 1) * (0.7 + rng.random() * 0.6), t, I?.bonus(a, 'pierce') || 0);
+    const ward = I?.bonus(t, 'ward') || 0;
+    if (ward) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(40, ward) / 100)));
     if (t.guard > 0) dmg = Math.max(1, Math.round(dmg / 2));
-    this.msg(room, `${tpl}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    const leech = I?.bonus(a, 'leech') || 0;
+    if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
     if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, 1 + rng.int(3));
     this.receiveDamage(t, dmg, a);
     return { result, dmg };
@@ -14163,14 +14462,15 @@ __exports.default = {
   baseDamage(a, cat) {
     const wp = a.weapon();
     // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍
-    const weaponDmg = (wp?.weapon?.damage || 0) * (a.isPlayer ? 1 : 0.5);
+    const I = this.world.d.items;
+    const weaponDmg = (wp?.weapon ? (I ? I.weaponDamage(wp) : wp.weapon.damage) : 0) * (a.isPlayer ? 1 : 0.5);
     const raw = weaponDmg + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
     return raw * (a.enraged || 1);
   },
 
   // 護甲按比例減傷：ac / (ac + 50)；怪物的護甲只算一半（強度已由等級決定）
-  mitigate(raw, t) {
-    const ac = (t.ac || 0) * (t.isPlayer ? 1 : 0.5);
+  mitigate(raw, t, pierce = 0) {
+    const ac = (t.ac || 0) * (t.isPlayer ? 1 : 0.5) * (1 - Math.min(80, pierce) / 100);
     return Math.max(1, Math.round(raw * (1 - ac / (ac + 50))));
   },
 
@@ -14396,11 +14696,14 @@ __exports.default = {
       if (!worn || w.rng.chance(0.25)) it.moveTo(c);
       else it.moveTo(null);
     }
+    const rank = t.rank || null;
     c.gold = t.gold || 0;
     for (const d of t.drops || []) {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);
       if (w.protos.has(id) && w.rng.chance(d.chance ?? 1)) w.clone(id).moveTo(c);
     }
+    // 掉落的兵器護具依怪物階級擲品質：精良 1 個詞綴、稀有 2 個、傳說 3 個（召喚物不掉好東西）
+    if (w.d.items && !t.summoned) for (const it of c.inv) if (w.d.items.isGear(it) && it.quality === 'common') w.d.items.applyQuality(it, w.d.items.rollQuality(rank));
     if (w.state.comet?.active && w.protos.has('common/comet-crystal') && w.rng.chance(0.15)) w.clone('common/comet-crystal').moveTo(c);
     w.callOut(() => {
       if (!c.env) return;
@@ -14421,6 +14724,12 @@ __exports.default = {
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
+    const G = w.d.guide;
+    if (G && share === 1) {
+      G.hint(p, 'firstKill');
+      if (p.realm === 0 && p.exp >= 1000) G.hint(p, 'breakthrough');
+      if (p.pot >= 30 && Object.values(p.skills).reduce((x, y) => x + y, 0) < 15) G.hint(p, 'pot');
+    }
     if (share === 1) {
       p.kills++;
       p.fame += Math.max(0, Math.floor(L / 10));
@@ -14495,6 +14804,7 @@ __exports.default = {
       }
       w.d.combat.round(l);
       if (l.isPlayer) {
+        if (l.hp > 0 && l.hp < l.maxHp * 0.3) w.d.guide?.hint(l, 'lowHp');
         w.d.login.sendVitals(l);
         this.hpLine(l);
       }
@@ -14502,6 +14812,8 @@ __exports.default = {
       this.regen(l);
       if (l.charging) l.charging = null;
     }
+    // 別人給東西、戰鬥掉落、冷卻結束等不經過自己指令的變化，靠心跳補送面板
+    if (l.isPlayer && l.session?.conn.panels && w.pulses % 8 === 0) w.d.ui?.push(l);
     if (l.isFatima) return w.d.fatima.heartBeat(l);
     if (l instanceof Npc) this.npcAct(l);
   },
@@ -14599,6 +14911,7 @@ __exports.default = {
       p.food = Math.max(0, p.food - 3);
       p.water = Math.max(0, p.water - 4);
       if (p.food <= 0 || p.water <= 0) {
+        this.world.d.guide?.hint(p, 'hungry');
         p.tell(p.food <= 0 ? '{YEL}你的肚子咕嚕咕嚕直叫，餓得頭昏眼花。{NOR}\n' : '{YEL}你口乾舌燥，喉嚨像要冒煙。{NOR}\n');
         p.hp = Math.max(1, p.hp - Math.ceil(p.maxHp * 0.05));
       } else if (p.food < p.maxFood * 0.2 && p.food + 3 >= p.maxFood * 0.2) p.tell('你覺得有點餓了。\n');
@@ -14730,6 +15043,8 @@ __exports.default = {
       this.poems(l, target);
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
+      if (target.zone === 'capital') w.d.guide?.hint(l, 'capital');
+      if (target.id === 'gate/hall') w.d.guide?.hint(l, 'gate');
     }
     for (const f of [...l.followers]) {
       if (f.room() === from && !f.isFighting() && f.unconscious <= 0) {
@@ -14813,13 +15128,14 @@ __exports.default = {
   groupItems(list, linked = false) {
     const groups = new Map();
     for (const it of list) {
-      const key = it.protoId || it.name + it.uid;
+      const key = (it.protoId || it.uid) + (it.quality && it.quality !== 'common' ? `#${it.uid}` : '') + (it.plus ? `+${it.plus}` : '');
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(it);
     }
     return [...groups.values()].map((g) => {
       const it = g[0];
-      const name = linked ? link(`look ${this.keyword(it)}`, it.short(), it.type === 'corpse' ? 'corpse' : 'item') : it.short();
+      const label = it.quality && it.quality !== 'common' ? it.short() : it.short();
+      const name = linked ? link(`look @${it.uid}`, label, it.type === 'corpse' ? 'corpse' : 'item') : label;
       return g.length > 1 ? `${cnum(g.length)}${it.unit}${name}` : name;
     });
   },
@@ -14837,9 +15153,9 @@ __exports.default = {
     const color = viewer && !(l instanceof Player) && !l.has('nokill') && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
     s += color ? `${color}${name}{NOR}` : name;
     if (l.isFatima) s += ' {HIM}（法提瑪）{NOR}';
-    if (l instanceof Player && l.linkdead) s += ' {HIR}<斷線中>{NOR}';
-    if (l.unconscious > 0) s += ' {HIR}<昏迷不醒>{NOR}';
-    else if (l.isFighting()) s += ' {HIR}<戰鬥中>{NOR}';
+    if (l instanceof Player && l.linkdead) s += ' {HIR}〈斷線中〉{NOR}';
+    if (l.unconscious > 0) s += ' {HIR}〈昏迷不醒〉{NOR}';
+    else if (l.isFighting()) s += ' {HIR}〈戰鬥中〉{NOR}';
     if (l.ghost) s += ' {CYN}（魂魄）{NOR}';
     if (l.wanted > 0) s += ' {HIR}［通緝犯］{NOR}';
     return s;
@@ -14880,9 +15196,21 @@ __exports.default = {
       return;
     }
     if (target instanceof Item) {
-      let out = `${target.short()}\n${target.desc || '一件普通的東西。'}\n`;
-      if (target.weapon) out += `（武器，使用${w.d.skills.name(target.weapon.skill)}，威力 ${target.weapon.damage}）\n`;
-      if (target.armor) out += `（防具，穿在${SLOT_NAMES[target.armor.slot]}，防護 ${target.armor.ac}）\n`;
+      const I = w.d.items;
+      let out = `${I ? I.colorName(target) : target.short()}${target.quality && target.quality !== 'common' ? `　{CYN}［${({ fine: '精良', rare: '稀有', legend: '傳說' })[target.quality]}］{NOR}` : ''}\n${target.desc || '一件普通的東西。'}\n`;
+      if (I && (target.weapon || target.armor)) {
+        out += `（${target.weapon ? '武器' : `防具，穿在${SLOT_NAMES[target.armor.slot]}`}：${I.stats(target)}）\n`;
+        const need = I.reqRealm(target);
+        if (need) out += `${(me.realm || 0) >= need ? '{GRN}' : '{HIR}'}需要${REALMS[need].name}境界才能使用。{NOR}\n`;
+        if (target.env === me && I.smithIn(me.room()) && (target.plus || 0) < 10) {
+          const c = I.enhanceCost(target);
+          out += `{CYN}在這裡強化到 +${(target.plus || 0) + 1}：${c.gold} 星團幣${c.crystals ? `＋彗星碎晶 ${c.crystals} 塊` : ''}，成功率 ${Math.round(c.chance * 100)}%（enhance）{NOR}\n`;
+        }
+      } else {
+        if (target.weapon) out += `（武器，使用${w.d.skills.name(target.weapon.skill)}，威力 ${target.weapon.damage}）\n`;
+        if (target.armor) out += `（防具，穿在${SLOT_NAMES[target.armor.slot]}，防護 ${target.armor.ac}）\n`;
+      }
+      if (target.weight) out += `重量 ${target.weight}　價值 ${target.value} 星團幣\n`;
       if (target.drink) out += `（還能喝 ${target.uses} 口）\n`;
       if (target.isContainer) {
         const inside = this.groupItems(target.inv);
@@ -14894,10 +15222,24 @@ __exports.default = {
   },
 
   // 以目前房間為中心，畫出半徑 2 的小地圖
+  // 螢幕閱讀器版地圖：列出每個出口通往哪裡，以及再往前一步能到的地方
+  mapText(me) {
+    const w = this.world;
+    const room = me.room();
+    const lines = Object.entries(room.exits).map(([dir, to]) => {
+      const r = w.room(to);
+      if (!r) return null;
+      const beyond = Object.entries(r.exits).filter(([, t]) => t !== room.id).map(([d2, t]) => `${DIR_NAMES[d2] || d2}是${w.room(t)?.name || '？'}`);
+      return `往${DIR_NAMES[dir] || dir}（${dir}）是${r.name}${beyond.length ? `，再過去${beyond.join('、')}` : ''}。`;
+    }).filter(Boolean);
+    me.tell(`你在${w.zones.get(room.zone)?.name}的${room.name}。\n${lines.join('\n') || '這裡沒有出口。'}\n`);
+  },
+
   map(me) {
     const w = this.world;
     const start = me.room();
     if (!start) return;
+    if (me.settings?.screenreader) return this.mapText(me);
     const R = (me.session?.cols || 80) < 56 ? 1 : 2;
     const grid = new Map();
     const seen = new Set([start.id]);
@@ -15015,6 +15357,12 @@ __exports.default = {
     w.d.move.look(p);
     w.d.fatima?.onLogin(p);
     w.d.social?.onLogin(p);
+    w.d.social?.notifyFriends(p, true);
+    if (p.unequipped?.length) {
+      p.tell(`{YEL}裝備有了境界需求，你的修為還駕馭不了${p.unequipped.join('、')}，先收進背包了。（help items）{NOR}\n`);
+      p.unequipped = null;
+    }
+    if (p.settings?.screenreader) session.data('mode', { screenreader: true });
     w.d.quest?.onLogin(p, isNew);
     if (isNew) {
       w.d.channel?.system(`{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在德爾塔・貝倫，大家多多照顧！{NOR}`);
@@ -15022,6 +15370,7 @@ __exports.default = {
     }
     this.sendVitals(p);
     this.sendRoom(p);
+    this.world.d.ui?.push(p, null, true);
   },
 
   reconnect(p, session) {
@@ -15032,6 +15381,7 @@ __exports.default = {
     w.d.move.look(p);
     this.sendVitals(p);
     this.sendRoom(p);
+    this.world.d.ui?.push(p, null, true);
   },
 
   linkdead(p) {
@@ -15052,6 +15402,7 @@ __exports.default = {
     await this.save(p);
     w.d.fatima?.onLogout(p);
     w.d.team?.leave(p, true);
+    w.d.social?.notifyFriends(p, false);
     p.travelling = null;
     for (const f of [...p.followers]) f.leader = null;
     p.followers = [];
@@ -15112,7 +15463,21 @@ __exports.default = {
   sendRoom(p) {
     const room = p.room();
     if (!room || !p.session) return;
-    p.session.data('room', { id: room.id, name: room.name, zone: this.world.zones.get(room.zone)?.name, exits: Object.keys(room.exits) });
+    p.session.data('room', {
+      id: room.id, num: this.roomNum(room.id), name: room.name, zone: this.world.zones.get(room.zone)?.name, area: room.zone,
+      exits: Object.keys(room.exits),
+      exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
+    });
+    this.world.d.ui?.push(p, 'map');
+    this.world.d.ui?.push(p, 'shop');
+  },
+
+  // GMCP 地圖客戶端（Mudlet 等）需要數字房號：依房間 id 排序給號，重開也不變
+  roomNum(id) {
+    if (!this._nums) {
+      this._nums = new Map([...this.world.rooms.keys()].sort().map((k, i) => [k, i + 1]));
+    }
+    return this._nums.get(id) || 0;
   },
 };
 
@@ -15421,7 +15786,7 @@ __exports.default = {
     const w = this.world;
     const S = w.d.skills;
     if (me.isFighting()) return me.tell('戰鬥中不能打坐！\n');
-    if (!n || n < 10) return me.tell('用法：dazuo <數值>，至少要用 10 點氣血。\n');
+    if (!n || n < 10) return me.tell('用法：dazuo 〈數值〉，至少要用 10 點氣血。\n');
     if (me.hp - n < me.maxHp * 0.3) return me.tell('你的氣血不足，勉強打坐只會傷了自己。\n');
     if (S.eff(me, 'force') < 1) return me.tell('你連最基本的內功都不會，坐了也是白坐。\n');
     me.hp -= n;
@@ -15454,7 +15819,7 @@ __exports.default = {
 
   tuna(me, n) {
     if (me.isFighting()) return me.tell('戰鬥中不能吐納！\n');
-    if (!n || n < 10) return me.tell('用法：tuna <數值>，至少用 10 點內力。\n');
+    if (!n || n < 10) return me.tell('用法：tuna 〈數值〉，至少用 10 點內力。\n');
     if (me.neili < n) return me.tell('你的內力不夠。\n');
     me.neili -= n;
     me.jing = Math.min(me.maxJing, me.jing + n);
@@ -15692,8 +16057,11 @@ __exports.default = {
     if (q && q.goal.type === 'fatima') this.complete(p);
   },
 
-  onGet(p) {
-    this.world.d.story?.onGet(p);
+  onGet(p, it) {
+    const w = this.world;
+    w.d.story?.onGet(p);
+    if (it?.quality && it.quality !== 'common') w.d.guide?.hint(p, 'gear');
+    if (w.d.items && w.d.items.carried(p) > w.d.items.maxWeight(p) * 0.85) w.d.guide?.hint(p, 'heavy');
   },
   onSay() {},
 
@@ -15973,7 +16341,7 @@ __exports.default = {
   認證碼：${f.code}
   MH 同步率：${Math.round(Math.min(1.5, 1 + f.affinity / 200) * 100)}%（她同乘時）
   ${this.present(p) ? '她就在你身邊。' : '她現在不在你身邊。'}
-指令：fatima talk（交談）、fatima stay／follow（待命／跟隨）、give <物品> to fatima（送禮）\n`);
+指令：fatima talk（交談）、fatima stay／follow（待命／跟隨）、give 〈物品〉 to fatima（送禮）\n`);
   },
 
   command(p, arg) {
@@ -16223,7 +16591,7 @@ __exports.default = {
     const m = MODELS[key];
     if (!m || !npc.proto.mhSale?.includes(key)) {
       const list = (npc.proto.mhSale || []).map((k) => `  ${k.padEnd(10)}${MODELS[k].name}　火力 ${MODELS[k].power}　裝甲 ${MODELS[k].armor}　耐久 ${MODELS[k].hp}　{HIY}${MODELS[k].price} 星團幣{NOR}`);
-      return p.tell(`${npc.name}販售的機體（mhbuy <代號>）：\n${list.join('\n')}\n`);
+      return p.tell(`${npc.name}販售的機體（mhbuy 〈代號〉）：\n${list.join('\n')}\n`);
     }
     if (p.mhOwned.includes(key)) return p.tell('你已經有這台機體了。\n');
     if (p.gold < m.price) return npc.say(`${m.name}要 ${m.price} 星團幣，你的錢不夠。`);
@@ -16384,7 +16752,7 @@ __exports.default = {
       case 'appoint': {
         if (rank !== '國王') return p.tell('只有國王可以任命官職。\n');
         const [who, r] = rest;
-        if (!n.members[who] || who === p.id) return p.tell('用法：nation appoint <國民id> <大臣|將軍|國民>\n');
+        if (!n.members[who] || who === p.id) return p.tell('用法：nation appoint 〈國民id〉 〈大臣|將軍|國民〉\n');
         if (!RANKS.slice(1).includes(r)) return p.tell('官職只有大臣、將軍、國民。\n');
         n.members[who] = r;
         w.d.channel.send('nation', `{HIY}【國家】國王任命 ${who} 為${r}。{NOR}`, p);
@@ -16417,13 +16785,13 @@ __exports.default = {
         return p.tell(all.map((x) => `  {HIY}${x.name}{NOR}　國王 ${x.king}　國民 ${Object.keys(x.members).length} 人　據點 ${Object.values(w.state.claims).filter((c) => c === x.id).length} 處`).join('\n') + '\n');
       }
       default: {
-        if (!n) return p.tell('你沒有國籍。指令：nation found <國名>、nation join、nation list\n');
+        if (!n) return p.tell('你沒有國籍。指令：nation found 〈國名〉、nation join、nation list\n');
         const claims = Object.entries(w.state.claims).filter(([, c]) => c === n.id).map(([r]) => w.room(r)?.name || r);
         return p.tell(`{HIY}「${n.name}」{NOR}　你的官職：${rank}
   國庫：${n.treasury} 星團幣
   成員：${Object.entries(n.members).map(([id, r]) => `${id}(${r})`).join('、')}
   據點：${claims.join('、') || '無'}
-指令：nation invite/kick/appoint/donate/leave/disband/list，國家頻道 nation（或 國頻）<話>\n`);
+指令：nation invite/kick/appoint/donate/leave/disband/list，國家頻道 nation（或 國頻）〈話〉\n`);
       }
     }
   },
@@ -16515,6 +16883,44 @@ __exports.default = {
     w.d.channel.rumor(`聽說${p.name}和${p.spouse.name}離婚了。`);
     p.spouse = null;
     p.tell('你們從此各奔東西。\n');
+  },
+
+  // ---------- 好友 ----------
+  friend(p, sub, who) {
+    const w = this.world;
+    p.friends ||= [];
+    const id = String(who || '').toLowerCase();
+    if (sub === 'add') {
+      if (!/^[a-z]{3,12}$/.test(id) || id === p.id) return p.tell('用法：friend add 〈玩家代號〉\n');
+      if (p.friends.includes(id)) return p.tell(`${id} 已經在你的好友名單上了。\n`);
+      if (p.friends.length >= 50) return p.tell('好友名單最多 50 人。\n');
+      p.friends.push(id);
+      const t = w.findPlayer(id);
+      p.tell(`你把 ${t ? `${t.name}(${id})` : id} 加入好友名單。\n`);
+      if (t?.session) t.tell(`{HIC}【好友】${p.name}(${p.id}) 把你加為好友。（friend add ${p.id} 也加回去吧）{NOR}\n`);
+      return;
+    }
+    if (sub === 'remove' || sub === 'del') {
+      if (!p.friends.includes(id)) return p.tell('你的好友名單上沒有這個人。\n');
+      p.friends = p.friends.filter((x) => x !== id);
+      return p.tell(`你把 ${id} 從好友名單移除了。\n`);
+    }
+    if (!p.friends.length) return p.tell('你的好友名單是空的。friend add 〈玩家代號〉 加好友。\n');
+    const rows = p.friends.map((fid) => {
+      const t = w.findPlayer(fid);
+      const top = w.state.top[fid];
+      if (t?.session) return `  {HIG}●{NOR} ${t.name}(${fid})　${w.zones.get(t.room()?.zone)?.name || ''}`;
+      return `  ○ ${top?.name || '？'}(${fid})　離線`;
+    });
+    p.tell(`你的好友（${p.friends.length}）：\n${rows.join('\n')}\n私聊：tell 〈代號〉 〈話〉\n`);
+  },
+
+  // 上線下線時通知把你加為好友的人
+  notifyFriends(p, online) {
+    for (const o of this.world.players.values()) {
+      if (o === p || !o.session || !(o.friends || []).includes(p.id)) continue;
+      o.tell(`{HIC}【好友】${p.name}(${p.id}) ${online ? '上線了' : '下線了'}。{NOR}\n`);
+    }
   },
 
   // 登入時檢查離線期間被離婚
@@ -16644,6 +17050,11 @@ __exports.default = {
     word = String(word || '').trim();
     if (!word) return null;
     if (/^(quest|任務)$/i.test(word)) return this.questRoom(me);
+    // 網頁地圖點房間時送房間 id（例如 village/store）
+    if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(word)) {
+      const r = w.room(word);
+      return r && r.zone !== 'ghost' ? r.id : null;
+    }
     const exact = LANDMARKS.find(([n]) => n === word);
     if (exact) return exact[1];
     const part = LANDMARKS.find(([n]) => n.includes(word) || word.includes(n));
@@ -16757,7 +17168,7 @@ __exports.default = {
     const w = this.world;
     const here = this.planet(me.room().id);
     const names = LANDMARKS.filter(([, id]) => w.room(id) && this.planet(id) === here).map(([n]) => n);
-    let o = `{HIC}${this.planetName(here)}的地標{NOR}（travel <地標> 自動前往，path <地標> 只看路線）：\n`;
+    let o = `{HIC}${this.planetName(here)}的地標{NOR}（travel 〈地標〉 自動前往，path 〈地標〉 只看路線）：\n`;
     for (let i = 0; i < names.length; i += 6) o += '  ' + names.slice(i, i + 6).map((n) => pad(n, 12)).join('') + '\n';
     o += '也可以輸入房間的名字，或 travel quest 前往目前任務的地點。\n';
     me.tell(o);
@@ -16773,7 +17184,7 @@ __exports.default = {
     }
     const worlds = this.worlds();
     if (worlds.length) {
-      o += '{HIM}◎ 異界（王都中央廣場往下的萬界星門，portal <代號>）◎{NOR}\n';
+      o += '{HIM}◎ 異界（王都中央廣場往下的萬界星門，portal 〈代號〉）◎{NOR}\n';
       for (const x of worlds) o += `  ${pad(x.name, 18)}${pad(x.levels || '?', 10)}${pad(`portal ${x.key}`, 18)}${x.homage ? `致敬《${x.homage}》` : ''}\n`;
     }
     me.tell(o + `目前你的實力約 ${w.d.skills.power(me)}。\n`);
@@ -16811,7 +17222,7 @@ __exports.default = {
     if (room.id !== 'gate/hall') return me.tell('只有在萬界星門（王都中央廣場往下）才能開啟通往異界的門。\n');
     if (!arg) {
       const lines = worlds.map((x) => `  ${pad(x.key, 10)}${pad(x.name, 22)}建議 ${pad(x.levels || '?', 9)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
-      return me.tell(`{HIM}萬界星門映出 ${worlds.length} 個異界的光影{NOR}（portal <代號> 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
+      return me.tell(`{HIM}萬界星門映出 ${worlds.length} 個異界的光影{NOR}（portal 〈代號〉 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
     }
     const dest = worlds.find((x) => x.key === arg || x.name.includes(arg) || x.homage === arg);
     if (!dest) return me.tell('星門裡沒有這個異界。輸入 portal 看清單。\n');
@@ -16829,7 +17240,7 @@ __exports.default = {
     const routes = ROUTES[room.id];
     if (!room.has('spaceport') || !routes) return me.tell('這裡不是星港，沒有航線可以搭。\n');
     if (!arg) {
-      return me.tell('可以搭乘的航線（fly <代號>）：\n' + routes.map((r) => `  ${pad(r.key, 10)}${pad(r.name, 30)}${r.cost} 星團幣`).join('\n') + '\n');
+      return me.tell('可以搭乘的航線（fly 〈代號〉）：\n' + routes.map((r) => `  ${pad(r.key, 10)}${pad(r.name, 30)}${r.cost} 星團幣`).join('\n') + '\n');
     }
     const r = routes.find((x) => x.key === arg || x.name.includes(arg));
     if (!r) return me.tell('沒有這條航線。輸入 fly 看清單。\n');
@@ -16862,7 +17273,7 @@ Object.defineProperty(__exports, "cnum", { enumerable: true, get: () => cnum });
 __defs["core/content/atlas.js"] = function (__exports, __require) {
 // 地標、區域等級表、星港航線、行星劃分（travel、areas、fly 指令用）。
 
-// travel <地標>：名稱 → 房間
+// travel 〈地標〉：名稱 → 房間
 const LANDMARKS = [
   ['星墜村', 'village/square'], ['村中診所', 'village/clinic'], ['練武場', 'village/training-ground'],
   ['星辰小廟', 'village/temple'], ['墜落地點', 'village/crash-site'], ['雜貨鋪', 'village/store'],
@@ -17001,12 +17412,12 @@ __exports.default = {
 
   list(p) {
     const team = this.of(p);
-    if (!team) return p.tell('你不在任何隊伍裡。用 team invite <玩家> 組隊。\n');
+    if (!team) return p.tell('你不在任何隊伍裡。用 team invite 〈玩家〉 組隊。\n');
     const rows = [...team.members].map((m) => {
       const pct = Math.round((m.hp / m.maxHp) * 100);
       return `  ${m === team.leader ? '{HIY}★{NOR}' : '　'}${m.short()}　氣血 ${pct}%　${m.room() === p.room() ? '在身邊' : m.room()?.name || '？'}`;
     });
-    p.tell(`{HIC}◎ 隊伍（${team.members.size}/${MAX_MEMBERS}）◎{NOR}\n${rows.join('\n')}\n隊伍頻道：tsay <話>。\n`);
+    p.tell(`{HIC}◎ 隊伍（${team.members.size}/${MAX_MEMBERS}）◎{NOR}\n${rows.join('\n')}\n隊伍頻道：tsay 〈話〉。\n`);
   },
 
   say(team, text, from) {
@@ -17207,6 +17618,8 @@ __exports.default = {
     if (st.step >= line.steps.length) {
       delete p.quests.lines[line.id];
       p.quests.linesDone.push(line.id);
+      const ids = new Set(line.steps.filter((x) => ['give', 'collect'].includes(x.goal.type)).map((x) => x.goal.item));
+      w.d.items?.recallQuestItems(p, ids);
       if (line.finale) p.tell(`\n{HIW}${line.finale}{NOR}\n`);
       w.d.channel.system(`{HIM}【異界】${p.name}完成了劇情線「${line.title}」！{NOR}`);
     } else {
@@ -17310,6 +17723,647 @@ __exports.default = {
 
 
 };
+__defs["core/daemons/items.js"] = function (__exports, __require) {
+// ITEM_D：裝備需求、品質與隨機詞綴、強化、倉庫、負重、劇情物品回收。
+
+const { REALMS } = __require("core/realms.js");
+const { Item } = __require("core/entity.js");
+
+const QUALITY = {
+  common: { name: '普通', color: '', affixes: 0 },
+  fine: { name: '精良', color: '{HIG}', affixes: 1 },
+  rare: { name: '稀有', color: '{HIB}', affixes: 2 },
+  legend: { name: '傳說', color: '{HIY}', affixes: 3 },
+};
+
+// 詞綴：kind 是 weapon 或 armor；roll(tier, rng) 回傳數值（tier 1–5 依物品強度）
+const AFFIXES = [
+  { key: 'dmgPct', name: '鋒利的', kind: 'weapon', text: (v) => `傷害 +${v}%`, roll: (t, r) => r.range(8, 12) + t * 3 },
+  { key: 'crit', name: '致命的', kind: 'weapon', text: (v) => `暴擊 ${v}%`, roll: (t, r) => r.range(4, 6) + t },
+  { key: 'leech', name: '噬血的', kind: 'weapon', text: (v) => `吸血 ${v}%`, roll: (t, r) => r.range(3, 5) + t },
+  { key: 'extra', name: '迅捷的', kind: 'weapon', text: (v) => `連擊 +${v}%`, roll: (t, r) => r.range(4, 6) + t },
+  { key: 'pierce', name: '破甲的', kind: 'weapon', text: (v) => `無視護甲 ${v}%`, roll: (t, r) => r.range(15, 25) + t * 5 },
+  { key: 'ac', name: '堅韌的', kind: 'armor', text: (v) => `護甲 +${v}`, roll: (t, r) => r.range(1, 2) + t },
+  { key: 'hp', name: '強健的', kind: 'armor', text: (v) => `氣血 +${v}`, roll: (t, r) => r.range(15, 30) * t },
+  { key: 'dodge', name: '輕靈的', kind: 'armor', text: (v) => `閃避 +${v}`, roll: (t, r) => r.range(3, 5) + t * 2 },
+  { key: 'ward', name: '護法的', kind: 'armor', text: (v) => `減傷 ${v}%`, roll: (t, r) => r.range(2, 3) + t },
+];
+
+const MAX_PLUS = 10;
+const STORAGE_CAP = 40;
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+  },
+
+  isGear(it) {
+    return !!(it?.weapon || it?.armor);
+  },
+
+  // 物品強度等級 1–5，決定需求境界與詞綴數值
+  tier(it) {
+    if (it.weapon) {
+      const d = it.weapon.damage;
+      return d <= 14 ? 1 : d <= 22 ? 2 : d <= 30 ? 3 : d <= 38 ? 4 : 5;
+    }
+    if (it.armor) {
+      const a = it.armor.ac;
+      if (it.armor.slot === 'body') return a <= 6 ? 1 : a <= 11 ? 2 : a <= 15 ? 3 : a <= 19 ? 4 : 5;
+      return a <= 2 ? 1 : a <= 4 ? 2 : a <= 6 ? 3 : a <= 8 ? 4 : 5;
+    }
+    return 1;
+  },
+
+  // 需求境界：原型可以用 req: { realm: 'zhuji' } 指定，否則依強度自動算（tier 1 無需求）
+  reqRealm(it) {
+    const r = it.req?.realm;
+    if (r !== undefined) {
+      const i = typeof r === 'number' ? r : REALMS.findIndex((x) => x.id === r);
+      return Math.max(0, i);
+    }
+    return this.isGear(it) ? this.tier(it) - 1 : 0;
+  },
+
+  canEquip(me, it) {
+    const need = this.reqRealm(it);
+    if (!me.isPlayer || (me.realm || 0) >= need) return null;
+    return `你的修為還不足以駕馭${it.name}（需要${REALMS[need].name}境界）。`;
+  },
+
+  // ---------- 品質與詞綴 ----------
+  rollQuality(rank) {
+    const r = this.world.rng.random();
+    const table = rank === 'boss' ? [0.08, 0.38, 0.78] : rank === 'elite' ? [0.01, 0.13, 0.48] : [0, 0.03, 0.18];
+    if (r < table[0]) return 'legend';
+    if (r < table[1]) return 'rare';
+    if (r < table[2]) return 'fine';
+    return 'common';
+  },
+
+  applyQuality(it, quality) {
+    if (!this.isGear(it) || quality === 'common') return it;
+    const rng = this.world.rng;
+    const kind = it.weapon ? 'weapon' : 'armor';
+    const pool = AFFIXES.filter((a) => a.kind === kind);
+    const n = Math.min(QUALITY[quality].affixes, pool.length);
+    const chosen = [];
+    while (chosen.length < n) {
+      const a = rng.pick(pool);
+      if (!chosen.includes(a)) chosen.push(a);
+    }
+    it.quality = quality;
+    it.mods = {};
+    for (const a of chosen) it.mods[a.key] = a.roll(this.tier(it), rng);
+    it.affixNames = chosen.map((a) => a.name);
+    this.rename(it);
+    return it;
+  },
+
+  // 名字：+強化 詞綴…原名
+  rename(it) {
+    const base = it.baseName || it.name;
+    it.baseName = base;
+    const q = { fine: 1.6, rare: 2.8, legend: 5 }[it.quality] || 1;
+    it.value = Math.round((this.world.protos.get(it.protoId)?.value ?? it.value) * q * (1 + (it.plus || 0) * 0.2));
+    const prefix = (it.affixNames || []).slice(0, 2).join('');
+    it.name = `${it.plus ? `+${it.plus} ` : ''}${prefix}${base}`;
+  },
+
+  colorName(it) {
+    const c = QUALITY[it.quality || 'common']?.color || '';
+    return c ? `${c}${it.short()}{NOR}` : it.short();
+  },
+
+  // 一行摘要：傷害、護甲、詞綴
+  stats(it) {
+    const parts = [];
+    const S = this.world.d.skills;
+    if (it.weapon) parts.push(`傷害 ${this.weaponDamage(it)}（${S.name(it.weapon.skill)}）`);
+    if (it.armor) parts.push(`護甲 ${this.armorAc(it)}`);
+    if (it.food) parts.push(`食物 ${it.food}`);
+    if (it.drink) parts.push(`飲水 ${it.drink}×${it.uses}`);
+    if (it.book) parts.push(`${S.name(it.book.skill)}上限 ${it.book.max}`);
+    if (it.pill) parts.push(it.pill.effect === 'realm' ? '突破材料' : `${{ hp: '氣血', jing: '精神', neili: '內力' }[it.pill.effect] || ''} +${it.pill.amount}`);
+    for (const a of AFFIXES) if (it.mods?.[a.key]) parts.push(a.text(it.mods[a.key]));
+    return parts.join('・');
+  },
+
+  weaponDamage(it) {
+    if (!it.weapon) return 0;
+    return Math.round(it.weapon.damage * (1 + (it.mods?.dmgPct || 0) / 100 + (it.plus || 0) * 0.06));
+  },
+
+  armorAc(it) {
+    if (!it.armor) return 0;
+    return it.armor.ac + (it.mods?.ac || 0) + (it.plus || 0);
+  },
+
+  // 身上所有裝備某個詞綴的總和
+  bonus(l, key) {
+    let v = 0;
+    for (const it of Object.values(l.equip || {})) if (it?.mods?.[key]) v += it.mods[key];
+    return v;
+  },
+
+  // ---------- 強化 ----------
+  // 鐵匠：flags 有 smith，或代號、名字看得出是打鐵鑄兵的人（雜貨鋪老闆娘不算）
+  isSmith(l) {
+    if (!l?.proto || l.unconscious > 0) return false;
+    if (l.has?.('smith')) return true;
+    const words = [l.name, ...(l.ids || l.proto.ids || [])].join(' ');
+    return /\b(smith|blacksmith|armorer)\b|鐵匠|鑄兵|鑄劍|防具商/i.test(words);
+  },
+
+  smithIn(room) {
+    return room.livings().find((l) => this.isSmith(l)) || null;
+  },
+
+  enhanceCost(it) {
+    const next = (it.plus || 0) + 1;
+    return {
+      gold: next * next * 80 * this.tier(it),
+      crystals: next >= 4 ? Math.ceil((next - 3) / 2) : 0,
+      chance: next <= 3 ? 1 : next <= 5 ? 0.85 - (next - 4) * 0.1 : Math.max(0.2, 0.6 - (next - 6) * 0.1),
+    };
+  },
+
+  enhance(me, it) {
+    const w = this.world;
+    const smith = this.smithIn(me.room());
+    if (!smith) return me.tell('這裡沒有鐵匠可以幫你強化裝備（王都鐵匠鋪、防具鋪，或各異界的鑄兵師）。\n');
+    if (!this.isGear(it)) return smith.say('這東西不是兵器也不是護具，我沒辦法強化。');
+    if ((it.plus || 0) >= MAX_PLUS) return smith.say(`${it.name}已經強化到極限了。`);
+    const c = this.enhanceCost(it);
+    const crystals = me.inv.filter((o) => o.protoId === 'common/comet-crystal');
+    if (me.gold < c.gold) return smith.say(`強化到 +${(it.plus || 0) + 1} 要 ${c.gold} 星團幣${c.crystals ? `和 ${c.crystals} 塊彗星碎晶` : ''}，你的錢不夠。`);
+    if (crystals.length < c.crystals) return smith.say(`強化到 +${(it.plus || 0) + 1} 需要 ${c.crystals} 塊彗星碎晶，你只有 ${crystals.length} 塊。`);
+    me.gold -= c.gold;
+    for (const x of crystals.slice(0, c.crystals)) x.moveTo(null);
+    me.room().broadcast(`${smith.name}把${it.name}放上鐵砧，叮叮噹噹地敲打起來。\n`, me);
+    if (w.rng.chance(c.chance)) {
+      it.plus = (it.plus || 0) + 1;
+      this.rename(it);
+      smith.say(`成了！${it.name}比之前更上一層樓。`);
+      me.tell(`{HIG}強化成功：${it.name}（${this.stats(it)}）{NOR}\n`);
+    } else {
+      smith.say('唉，火候差了一點，這次沒成。東西沒壞，材料就可惜了。');
+      me.tell(`{YEL}強化失敗，${it.name}維持原樣。{NOR}\n`);
+    }
+  },
+
+  // ---------- 負重 ----------
+  maxWeight(l) {
+    return 40 + (l.attrs.str || 20) * 4;
+  },
+
+  carried(l) {
+    return l.inv.reduce((a, o) => a + (o instanceof Item ? o.weight || 0 : 0), 0);
+  },
+
+  canCarry(l, it) {
+    if (!l.isPlayer) return true;
+    return this.carried(l) + (it.weight || 0) <= this.maxWeight(l);
+  },
+
+  // ---------- 倉庫（錢莊） ----------
+  atBank(me) {
+    const room = me.room();
+    return room.has('bank') || room.livings().some((l) => l.has?.('banker'));
+  },
+
+  store(me, it) {
+    if (!this.atBank(me)) return me.tell('得到錢莊才能存放物品。\n');
+    if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
+    me.storage ||= [];
+    if (me.storage.length >= STORAGE_CAP) return me.tell(`你的倉庫已經滿了（${STORAGE_CAP} 格）。\n`);
+    me.storage.push(it.toJSON());
+    it.moveTo(null);
+    me.tell(`你把${it.name}交給掌櫃收進倉庫。（${me.storage.length}/${STORAGE_CAP}）\n`);
+  },
+
+  retrieve(me, word) {
+    if (!this.atBank(me)) return me.tell('得到錢莊才能取出物品。\n');
+    me.storage ||= [];
+    let idx = -1;
+    const m = String(word || '').match(/^#?(\d+)$/);
+    if (m) idx = Number(m[1]) - 1;
+    else idx = me.storage.findIndex((d) => this.fromJSON(d)?.match(word));
+    const data = me.storage[idx];
+    if (!data) return me.tell('倉庫裡沒有這樣東西。用 storage 看清單。\n');
+    const it = this.fromJSON(data);
+    if (!it) return me.tell('這件東西已經不存在了。\n');
+    if (!this.canCarry(me, it)) return me.tell(`你身上太重了，拿不動${it.name}。\n`);
+    me.storage.splice(idx, 1);
+    it.moveTo(me);
+    me.tell(`掌櫃從倉庫取出${it.name}交給你。\n`);
+  },
+
+  list(me) {
+    me.storage ||= [];
+    if (!me.storage.length) return me.tell(`你的倉庫是空的。（0/${STORAGE_CAP}）\n`);
+    const rows = me.storage.map((d, i) => {
+      const it = this.fromJSON(d);
+      return it ? `  #${i + 1} ${this.colorName(it)}　${this.stats(it)}` : `  #${i + 1} （已失效的物品）`;
+    });
+    me.tell(`你的倉庫（${me.storage.length}/${STORAGE_CAP}，在錢莊用 retrieve #編號 取出）：\n${rows.join('\n')}\n`);
+  },
+
+  // ---------- 存檔 ----------
+  toJSON(it, o) {
+    if (it.quality && it.quality !== 'common') o.q = it.quality;
+    if (it.mods && Object.keys(it.mods).length) o.m = it.mods;
+    if (it.affixNames?.length) o.an = it.affixNames;
+    if (it.plus) o.pl = it.plus;
+    return o;
+  },
+
+  fromJSON(d) {
+    const w = this.world;
+    if (!d || !w.protos.has(d.p)) return null;
+    const it = w.clone(d.p);
+    if (d.u !== undefined) it.uses = d.u;
+    if (d.q) it.quality = d.q;
+    if (d.m) it.mods = d.m;
+    if (d.an) it.affixNames = d.an;
+    if (d.pl) it.plus = d.pl;
+    if (d.q || d.pl || d.an) this.rename(it);
+    return it;
+  },
+
+  // ---------- 劇情物品回收 ----------
+  // ids：劇情步驟裡要收集或交付的物品（獎勵給的紀念品不收回）
+  recallQuestItems(p, ids) {
+    const want = (protoId) => ids.has(protoId) && this.world.protos.get(protoId)?.flags?.includes('quest');
+    const gone = p.inv.filter((o) => o instanceof Item && want(o.protoId));
+    for (const it of gone) {
+      if (it.equipped) delete p.equip[it.equipped];
+      it.moveTo(null);
+    }
+    const before = (p.storage || []).length;
+    p.storage = (p.storage || []).filter((d) => !want(d.p));
+    const n = gone.length + before - p.storage.length;
+    if (n) p.tell(`{CYN}劇情結束，${n} 件劇情物品已經功成身退，從你的行囊中消失了。{NOR}\n`);
+  },
+};
+
+Object.defineProperty(__exports, "QUALITY", { enumerable: true, get: () => QUALITY });
+Object.defineProperty(__exports, "AFFIXES", { enumerable: true, get: () => AFFIXES });
+};
+__defs["core/daemons/guide.js"] = function (__exports, __require) {
+// GUIDE_D：新手引導。重要時機第一次發生時跳出一句提示（每種只出現一次，set hints off 可關），
+// 以及 next 指令的「下一步做什麼」建議。
+
+const { REALMS } = __require("core/realms.js");
+const { MAIN } = __require("core/content/quests.js");
+const { AREAS } = __require("core/content/atlas.js");
+
+const HINTS = {
+  firstFight: '戰鬥開始了。打不過就 flee 逃跑，對方蓄力時用 defend 防禦；學了門派武功後可以用 perform 放絕招。網頁版下方會換成戰鬥按鈕。',
+  lowHp: '你的氣血不多了！可以 flee 逃跑、exert recover 用內力療傷、或 eat salve 吃金創藥。設定 set wimpy 30，血量低於三成時會自動逃跑。',
+  firstKill: '打倒怪物了！用 loot 拿走屍體上的東西（set autoloot on 會自動拿）。名字有顏色的裝備帶有特殊屬性：綠色精良、藍色稀有、金色傳說。',
+  hungry: '肚子餓或口渴時會一直掉血。用 eat 吃東西、drink 喝水；井邊或溪邊可以 fill 把水袋裝滿。',
+  pot: '你累積了一些潛能，可以拿來學武功了：到星墜村的練武場 learn trainer sword 10（基本劍法學 10 次）。武功越高，打怪越輕鬆。',
+  breakthrough: '你的經驗已經夠突破到「練氣」境界了！先 dazuo 打坐把內力上限練到 100，再輸入 breakthrough。境界越高，氣血越多，也能穿更好的裝備。',
+  family: '拜師之後，用 skills 〈師父〉 看他能教什麼，learn 學門派武功，再用 enable 激發（例如 enable sword starlight-sword）才會生效。',
+  capital: '這裡是格利斯王都。不知道路的話，輸入 travel 看地標清單，travel 〈地標〉 會自動帶你過去。',
+  gear: '你拿到了一件帶特殊屬性的裝備！look 它可以看詳細數值。到兵器鋪或防具鋪可以用 enhance 強化。',
+  heavy: '你的背包快裝不下了。賣掉用不到的東西（當鋪 sell），或到錢莊用 store 寄存。',
+  gate: '萬界星門通往七個異界，每個都有自己的劇情線。輸入 portal 看清單，stories 看劇情進度。',
+};
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+  },
+
+  hint(p, key) {
+    if (!p?.isPlayer || p.settings?.hints === false) return;
+    p.hintsSeen ||= [];
+    if (p.hintsSeen.includes(key) || !HINTS[key]) return;
+    p.hintsSeen.push(key);
+    p.tell(`{HIG}【提示】${HINTS[key]}{NOR}\n`);
+  },
+
+  // next 指令：依目前狀況給一到三個建議
+  next(p) {
+    const w = this.world;
+    const tips = [];
+    const power = w.d.skills.power(p);
+    if (p.ghost) return ['沿著虛數迴廊往北走，到「復生之門」輸入 out 就能復活。'];
+    if (p.hp < p.maxHp * 0.4) tips.push('氣血偏低：先休息一下，或 exert recover 療傷、eat salve 吃藥。');
+    if (p.food < p.maxFood * 0.2) tips.push('你餓了：eat 吃點東西（雜貨鋪、酒館都買得到）。');
+    if (p.water < p.maxWater * 0.2) tips.push('你渴了：drink 喝水，或到井邊、溪邊 fill 水袋。');
+    const q = MAIN[p.quests.main.step];
+    if (q) tips.push(`主線「${q.title}」：${q.desc}（travel quest 自動前往）`);
+    else {
+      const story = w.d.story?.active(p)[0];
+      if (story) {
+        const [line, st] = story;
+        tips.push(`劇情「${line.title}」：${line.steps[st.step]?.desc}`);
+      }
+    }
+    if (!p.family && p.exp >= 300) tips.push('還沒拜師：到王都騎士團、魔導院，或西門外的太一宗、流雲門找師兄 bai。');
+    if (p.pot >= 30 && tips.length < 3) tips.push(`你有 ${p.pot} 點潛能可以學武功（技能上限 ${w.d.skills.cap(p)} 級），去找師父 learn 吧。`);
+    const next = REALMS[p.realm + 1];
+    if (next && p.exp >= next.exp && tips.length < 3) tips.push(`經驗已夠突破到「${next.name}」：內力上限需要 ${next.neili}（目前 ${p.maxNeili}）${next.item ? `，還要準備突破材料` : ''}，然後 breakthrough。`);
+    if (tips.length < 3) {
+      const fit = AREAS.find((a) => {
+        const [lo, hi] = a.levels.split('–').map(Number);
+        return power >= lo && power <= hi && a.zone !== 'village';
+      });
+      const z = fit && w.zones.get(fit.zone);
+      if (z) tips.push(`以你目前的實力（約 ${power}），適合去「${z.name}」練功：${fit.how}。`);
+    }
+    return tips.slice(0, 3);
+  },
+};
+
+
+};
+__defs["core/daemons/ui.js"] = function (__exports, __require) {
+// UI_D：網頁客戶端面板的結構化資料（背包、武功、任務、商店、區域地圖）。
+// 每次指令後與心跳時比對內容簽章，有變動才推送；格式見 docs/client-protocol.md。
+
+const { Item, Npc } = __require("core/entity.js");
+const { DIR_VEC } = __require("core/text.js");
+const { REALMS } = __require("core/realms.js");
+const { MAIN } = __require("core/content/quests.js");
+
+const PANELS = ['inv', 'skills', 'quest', 'shop', 'map'];
+
+function canLearnFrom(me, npc) {
+  const m = npc.master;
+  if (!m) return false;
+  if (m.public) return true;
+  if (me.family !== m.family) return false;
+  return m.rank === 1 || me.master === npc.protoId;
+}
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+    this.mapCache = new Map();
+  },
+
+  // ---------- 背包 ----------
+  inv(p) {
+    const w = this.world;
+    const I = w.d.items;
+    const room = p.room();
+    const npcFlag = (f) => room.livings().some((l) => l instanceof Npc && l.has(f) && l.unconscious <= 0);
+    const canSell = npcFlag('pawn');
+    const canStore = !!I?.atBank(p);
+    const smith = !!I?.smithIn(room);
+    const groups = new Map();
+    for (const it of p.inv) {
+      if (!(it instanceof Item)) continue;
+      const special = it.equipped || (it.quality && it.quality !== 'common') || it.plus;
+      const k = special ? `u${it.uid}` : it.protoId || `u${it.uid}`;
+      const g = groups.get(k);
+      if (g) g.count++;
+      else groups.set(k, { it, count: 1 });
+    }
+    const items = [...groups.values()].map(({ it, count }) => {
+      const quest = it.has('quest');
+      const actions = [];
+      if (it.weapon) actions.push(it.equipped ? 'remove' : 'wield');
+      else if (it.armor) actions.push(it.equipped ? 'remove' : 'wear');
+      if (it.food || it.pill) actions.push('eat');
+      if (it.drink) actions.push('drink');
+      if (it.book) actions.push('study');
+      actions.push('look');
+      if (!it.equipped && !quest) actions.push('drop');
+      if (canSell && !it.equipped && !quest && it.value > 0) actions.push('sell');
+      if (canStore && !it.equipped) actions.push('store');
+      if (!it.equipped) actions.push('give');
+      if (smith && I.isGear(it) && (it.plus || 0) < 10) actions.push('enhance');
+      const need = I ? I.reqRealm(it) : 0;
+      return {
+        key: `@${it.uid}`,
+        name: it.name,
+        quality: it.quality || 'common',
+        type: it.type || 'misc',
+        slot: it.weapon ? 'weapon' : it.armor?.slot || null,
+        equipped: !!it.equipped,
+        count,
+        value: it.value || 0,
+        weight: it.weight || 0,
+        quest,
+        req: need ? REALMS[need].name : null,
+        reqOk: !need || (p.realm || 0) >= need,
+        stats: I ? I.stats(it) : '',
+        actions,
+      };
+    });
+    items.sort((a, b) => Number(b.equipped) - Number(a.equipped));
+    let storage = null;
+    if (canStore) {
+      storage = (p.storage || []).map((d, i) => {
+        const it = I.fromJSON(d);
+        return it ? { key: `#${i + 1}`, name: it.name, quality: it.quality || 'common', stats: I.stats(it) } : { key: `#${i + 1}`, name: '（已失效）', quality: 'common', stats: '' };
+      });
+    }
+    return {
+      gold: p.gold, bank: p.bank || 0,
+      weight: I ? I.carried(p) : 0, maxWeight: I ? I.maxWeight(p) : 0,
+      canSell, canStore, items, storage,
+    };
+  },
+
+  // ---------- 武功 ----------
+  skills(p) {
+    const w = this.world;
+    const S = w.d.skills;
+    const cap = S.cap(p);
+    const skills = Object.keys(p.skills)
+      .filter((k) => S.def(k) && (p.skills[k] > 0 || p.pts?.[k] > 0))
+      .map((k) => {
+        const d = S.def(k);
+        const lv = p.skills[k] || 0;
+        const enabledAs = Object.entries(p.enabled).filter(([, v]) => v === k).map(([c]) => c);
+        const pc = d.cats?.[0];
+        return {
+          id: k, name: d.name, type: d.type === 'basic' ? 'basic' : 'special',
+          level: lv,
+          pct: Math.floor(((p.pts?.[k] || 0) / (lv + 1) ** 2) * 100),
+          cats: d.cats || [],
+          enabledAs,
+          canPractice: d.type !== 'basic' && !!pc && enabledAs.includes(pc) && (p.skills[pc] || 0) > lv && lv < cap,
+        };
+      })
+      .sort((a, b) => (a.type === b.type ? b.level - a.level : a.type === 'basic' ? -1 : 1));
+    const masters = p.room().livings()
+      .filter((l) => l instanceof Npc && l.master && canLearnFrom(p, l))
+      .map((npc) => ({
+        key: `@${npc.uid}`, name: npc.name,
+        teaches: Object.entries(npc.master.teaches)
+          .filter(([id]) => {
+            const d = S.def(id);
+            return d && (!d.family || d.family === p.family);
+          })
+          .map(([id, max]) => {
+            const lv = p.skills[id] || 0;
+            const d = S.def(id);
+            const pc = d.cats?.[0];
+            const baseOk = d.type === 'basic' || (p.skills[pc] || 0) > lv;
+            return { id, name: d.name, max, level: lv, canLearn: lv < Math.min(max, cap) && p.pot > 0 && baseOk };
+          }),
+      }));
+    return {
+      cap, pot: p.pot, jing: p.jing, maxJing: p.maxJing,
+      skills, masters,
+      performs: S.performsOf(p)
+        .filter((pf) => (p.skills[pf.skill] || 0) >= pf.minLevel)
+        .map((pf) => ({ key: `${pf.cat}.${pf.key}`, name: pf.name, cost: pf.cost, wait: S.cooldownLeft(p, pf), ok: p.neili >= pf.cost })),
+    };
+  },
+
+  // ---------- 任務 ----------
+  quest(p) {
+    const w = this.world;
+    const entries = [];
+    const main = MAIN[p.quests.main.step];
+    if (main) {
+      entries.push({
+        kind: 'main', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: main.desc,
+        progress: main.goal.count > 1 ? `${p.quests.main.progress.n || 0}/${main.goal.count}` : null,
+      });
+    }
+    const s = p.quests.sect;
+    if (s) entries.push({ kind: 'sect', title: '師門任務', step: null, total: null, desc: s.n >= s.count ? `已完成，回去向師父覆命（ask 師父 about 任務）。` : `擊殺${s.name}`, progress: `${s.n}/${s.count}` });
+    const b = p.quests.bounty;
+    if (b) entries.push({ kind: 'bounty', title: '懸賞', step: null, total: null, desc: b.text, progress: `${b.n}/${b.count}` });
+    for (const [line, st] of w.d.story?.active(p) || []) {
+      const step = line.steps[st.step];
+      if (!step) continue;
+      const need = step.goal.count || 1;
+      entries.push({ kind: 'story', title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: step.desc, progress: need > 1 ? `${st.n || 0}/${need}` : null });
+    }
+    let canTravel = false;
+    try {
+      canTravel = !!w.d.nav?.questRoom(p);
+    } catch {
+      canTravel = false;
+    }
+    // 任務本身已經列在上面，「下一步」挑別的建議（學武功、突破、去哪裡練功……）
+    const tips = w.d.guide ? w.d.guide.next(p) : [];
+    return { entries, canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
+  },
+
+  // ---------- 商店 ----------
+  shop(p) {
+    const w = this.world;
+    const s = p.room().livings().find((l) => l instanceof Npc && l.shop && l.unconscious <= 0);
+    if (!s) return null;
+    const I = w.d.items;
+    const items = s.shop.sells
+      .map((ref) => {
+        const id = w.resolveId(s.proto.zone, ref);
+        const proto = w.protos.get(id);
+        if (!proto) return null;
+        const it = I ? w.clone(id) : null;
+        const need = it && I ? I.reqRealm(it) : 0;
+        return {
+          ref: proto.ids?.[0] || proto.name, name: proto.name, price: proto.value,
+          stats: it && I ? I.stats(it) : '', req: need ? REALMS[need].name : null,
+        };
+      })
+      .filter(Boolean);
+    return { keeper: s.name, items };
+  },
+
+  // ---------- 區域地圖 ----------
+  // 以 BFS 從區域裡第一個房間攤開格子座標：x 往東、y 往南、z 往上
+  zoneMap(zoneId) {
+    if (this.mapCache.has(zoneId)) return this.mapCache.get(zoneId);
+    const w = this.world;
+    const z = w.zones.get(zoneId);
+    const ids = [...w.rooms.values()].filter((r) => r.zone === zoneId).map((r) => r.id);
+    const pos = new Map();
+    const used = new Set();
+    const place = (id, x, y, zz) => {
+      let k = `${x},${y},${zz}`;
+      let dx = 0;
+      while (used.has(k) && dx < 3) {
+        dx += 1;
+        k = `${x + dx * 0.34},${y},${zz}`;
+      }
+      used.add(k);
+      pos.set(id, { x: x + dx * 0.34, y, z: zz });
+    };
+    for (const startId of ids) {
+      if (pos.has(startId)) continue;
+      // 不相連的區塊往右擺
+      const maxX = pos.size ? Math.max(...[...pos.values()].map((v) => v.x)) + 3 : 0;
+      place(startId, maxX, 0, 0);
+      const queue = [startId];
+      while (queue.length) {
+        const cur = queue.shift();
+        const c = pos.get(cur);
+        for (const [dir, to] of Object.entries(w.room(cur)?.exits || {})) {
+          const r = w.room(to);
+          if (!r || r.zone !== zoneId || pos.has(to)) continue;
+          const v = DIR_VEC[dir];
+          if (v) place(to, c.x + v[0], c.y + v[1], c.z);
+          else if (dir === 'up') place(to, c.x, c.y, c.z + 1);
+          else if (dir === 'down') place(to, c.x, c.y, c.z - 1);
+          else place(to, c.x + 1, c.y + 1, c.z);
+          queue.push(to);
+        }
+      }
+    }
+    const data = {
+      zone: zoneId, name: z?.name || zoneId,
+      rooms: ids.map((id) => {
+        const r = w.room(id);
+        const q = pos.get(id);
+        return { id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits } };
+      }),
+    };
+    this.mapCache.set(zoneId, data);
+    return data;
+  },
+
+  map(p) {
+    const room = p.room();
+    return room ? this.zoneMap(room.zone) : null;
+  },
+
+  // ---------- 推送 ----------
+  build(p, panel) {
+    if (panel === 'inv') return this.inv(p);
+    if (panel === 'skills') return this.skills(p);
+    if (panel === 'quest') return this.quest(p);
+    if (panel === 'shop') return this.shop(p);
+    if (panel === 'map') return this.map(p);
+    return null;
+  },
+
+  // 只送網頁客戶端（conn.panels 為真）；force 時不管有沒有變都送
+  push(p, only = null, force = false) {
+    const s = p?.session;
+    if (!s || !s.conn.panels || !p.room()) return;
+    s.panelSig ||= {};
+    for (const panel of only ? [only] : PANELS) {
+      let data;
+      try {
+        data = this.build(p, panel);
+      } catch (e) {
+        this.world.log('ui 面板錯誤', panel, e?.stack || e);
+        continue;
+      }
+      // 地圖只看區域，不必每次比對整份
+      const sig = panel === 'map' ? data?.zone || '' : JSON.stringify(data);
+      if (!force && s.panelSig[panel] === sig) continue;
+      s.panelSig[panel] = sig;
+      s.data(panel, data);
+    }
+  },
+};
+
+
+};
 __defs["core/commands/std.js"] = function (__exports, __require) {
 // 標準指令：觀察、移動、物品、裝備、飲食、跟隨。
 
@@ -17321,9 +18375,15 @@ const { SLOT_NAMES } = __require("core/daemons/move.js");
 function takeAll(me, from, w) {
   const list = from.inv.filter((o) => o instanceof Item && !o.has('noget') && !o.equipped);
   if (!list.length && !from.gold) return me.tell('沒有東西可以拿。\n');
+  const taken = [];
   for (const it of list) {
+    if (w.d.items && !w.d.items.canCarry(me, it)) {
+      me.tell(`你身上太重了，拿不動${it.short()}。\n`);
+      continue;
+    }
     it.moveTo(me);
-    me.tell(`你撿起${it.short()}。\n`);
+    taken.push(it);
+    me.tell(`你撿起${w.d.items ? w.d.items.colorName(it) : it.short()}。\n`);
   }
   if (from.gold) {
     me.gold += from.gold;
@@ -17331,7 +18391,7 @@ function takeAll(me, from, w) {
     from.gold = 0;
   }
   me.room().broadcast(`${me.name}從${from === me.room() ? '地上' : from.name + '裡'}撿起了一些東西。\n`, me);
-  for (const it of list) w.d.quest?.onGet(me, it);
+  for (const it of taken) w.d.quest?.onGet(me, it);
 }
 
 __exports.default = [
@@ -17367,7 +18427,7 @@ __exports.default = [
     },
   },
   {
-    name: 'go', aliases: ['走'], usage: 'go <方向>', help: '往某個方向走。也可以直接輸入方向，例如 n、north、北。',
+    name: 'go', aliases: ['走'], usage: 'go 〈方向〉', help: '往某個方向走。也可以直接輸入方向，例如 n、north、北。',
     fn(me, arg, w) {
       const d = DIR_ALIASES[arg] || arg;
       if (!d) return me.tell('你要往哪裡走？\n');
@@ -17375,7 +18435,7 @@ __exports.default = [
     },
   },
   {
-    name: 'get', aliases: ['take', '撿', '拿'], usage: 'get <物品>|all [from <容器>]',
+    name: 'get', aliases: ['take', '撿', '拿'], usage: 'get 〈物品〉|all [from 〈容器〉]',
     help: '撿起地上的東西，或從屍體裡拿東西：get all from corpse。',
     fn(me, arg, w) {
       if (me.ghost) return me.tell('你只是一縷魂魄，碰不到任何東西。\n');
@@ -17395,6 +18455,7 @@ __exports.default = [
         }
         const it = findIn(box.inv, m[1], (o) => o instanceof Item);
         if (!it) return me.tell(`${box.name}裡沒有這樣東西。\n`);
+        if (w.d.items && !w.d.items.canCarry(me, it)) return me.tell(`你身上的東西太重了，拿不動${it.name}。\n`);
         it.moveTo(me);
         me.tell(`你從${box.name}裡拿出${it.short()}。\n`);
         return w.d.quest?.onGet(me, it);
@@ -17403,6 +18464,7 @@ __exports.default = [
       const it = findIn(room.inv, arg, (o) => o instanceof Item);
       if (!it) return me.tell('這裡沒有這樣東西。\n');
       if (it.has('noget')) return me.tell(`${it.name}拿不起來。\n`);
+      if (w.d.items && !w.d.items.canCarry(me, it)) return me.tell(`你身上的東西太重了，拿不動${it.name}。（負重 ${w.d.items.carried(me)}/${w.d.items.maxWeight(me)}）\n`);
       it.moveTo(me);
       me.tell(`你撿起${it.short()}。\n`);
       room.broadcast(`${me.name}撿起${it.short()}。\n`, me);
@@ -17410,7 +18472,7 @@ __exports.default = [
     },
   },
   {
-    name: 'drop', aliases: ['丟'], usage: 'drop <物品>|all',
+    name: 'drop', aliases: ['丟'], usage: 'drop 〈物品〉|all',
     help: '丟下身上的東西。任務物品不能丟。',
     fn(me, arg) {
       if (!arg) return me.tell('你要丟什麼？\n');
@@ -17433,11 +18495,11 @@ __exports.default = [
     },
   },
   {
-    name: 'give', aliases: ['給'], usage: 'give <物品> to <對象>  或  give <數目> gold to <對象>',
+    name: 'give', aliases: ['給'], usage: 'give 〈物品〉 to 〈對象〉  或  give 〈數目〉 gold to 〈對象〉',
     help: '把東西或星團幣交給別人。交任務物品給 NPC 也用這個指令。',
     fn(me, arg, w) {
       const m = arg.match(/^(.+?)\s+to\s+(.+)$/i);
-      if (!m) return me.tell('用法：give <物品> to <對象>\n');
+      if (!m) return me.tell('用法：give 〈物品〉 to 〈對象〉\n');
       const t = findLiving(me, m[2]);
       if (!t || t === me) return me.tell('這裡沒有這個人。\n');
       const gm = m[1].match(/^(\d+)\s*(gold|星團幣|錢)$/i);
@@ -17468,21 +18530,25 @@ __exports.default = [
     name: 'inventory', aliases: ['i', 'inv', '背包'], free: true, help: '看你身上帶了什麼。',
     fn(me, arg, w) {
       const items = me.inv.filter((o) => o instanceof Item);
-      let out = `你身上帶著 ${me.gold} 枚星團幣`;
+      const I = w.d.items;
+      let out = I ? `負重 ${I.carried(me)}/${I.maxWeight(me)}。` : '';
+      out += `你身上帶著 ${me.gold} 枚星團幣`;
       if (!items.length) return me.tell(out + '，除此之外什麼也沒有。\n');
       out += '，還有：\n';
       for (const line of w.d.move.groupItems(items.filter((x) => !x.equipped))) out += `  ${line}\n`;
-      for (const it of items.filter((x) => x.equipped)) out += `  {HIW}□{NOR}${it.short()}（${SLOT_NAMES[it.equipped]}）\n`;
+      for (const it of items.filter((x) => x.equipped)) out += `  {HIW}□{NOR}${I ? I.colorName(it) : it.short()}（${SLOT_NAMES[it.equipped]}）\n`;
       me.tell(out);
     },
   },
   {
-    name: 'wield', aliases: ['裝備', '持'], usage: 'wield <武器>', help: '拿起武器。',
-    fn(me, arg) {
+    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉', help: '拿起武器。強力的兵器需要一定的修真境界才駕馭得了。',
+    fn(me, arg, w) {
       const it = findIn(me.inv, arg, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (!it.weapon) return me.tell(`${it.name}不是武器。\n`);
       if (it.equipped) return me.tell('你已經拿著了。\n');
+      const why = w.d.items?.canEquip(me, it);
+      if (why) return me.tell(why + '\n');
       if (me.equip.weapon) {
         me.equip.weapon.equipped = null;
         me.tell(`你放下了${me.equip.weapon.name}。\n`);
@@ -17493,8 +18559,8 @@ __exports.default = [
     },
   },
   {
-    name: 'wear', aliases: ['穿', '戴'], usage: 'wear <防具>|all', help: '穿上防具。',
-    fn(me, arg) {
+    name: 'wear', aliases: ['穿', '戴'], usage: 'wear 〈防具〉|all', help: '穿上防具。強力的護具需要一定的修真境界。',
+    fn(me, arg, w) {
       const list = arg === 'all' ? me.inv.filter((o) => o instanceof Item && o.armor && !o.equipped) : [findIn(me.inv, arg, (o) => o instanceof Item)];
       if (!list[0]) return me.tell(arg === 'all' ? '你沒有可以穿的東西。\n' : '你身上沒有這樣東西。\n');
       for (const it of list) {
@@ -17503,6 +18569,11 @@ __exports.default = [
           continue;
         }
         if (it.equipped) continue;
+        const why = w.d.items?.canEquip(me, it);
+        if (why) {
+          me.tell(why + '\n');
+          continue;
+        }
         const slot = it.armor.slot;
         if (me.equip[slot]) {
           me.tell(`你已經穿著${me.equip[slot].name}了。\n`);
@@ -17515,7 +18586,7 @@ __exports.default = [
     },
   },
   {
-    name: 'remove', aliases: ['unwield', '脫', '卸'], usage: 'remove <裝備>|all', help: '卸下武器或防具。',
+    name: 'remove', aliases: ['unwield', '脫', '卸'], usage: 'remove 〈裝備〉|all', help: '卸下武器或防具。',
     fn(me, arg) {
       const list = arg === 'all' ? me.inv.filter((o) => o.equipped) : [findIn(me.inv, arg, (o) => o instanceof Item && o.equipped)];
       if (!list[0]) return me.tell('你沒有裝備這樣東西。\n');
@@ -17527,7 +18598,7 @@ __exports.default = [
     },
   },
   {
-    name: 'eat', aliases: ['吃'], usage: 'eat <食物>', help: '吃東西。丹藥也用 eat 服下。',
+    name: 'eat', aliases: ['吃'], usage: 'eat 〈食物〉', help: '吃東西。丹藥也用 eat 服下。',
     fn(me, arg, w) {
       const it = findIn(me.inv, arg, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
@@ -17557,7 +18628,7 @@ __exports.default = [
     },
   },
   {
-    name: 'fill', aliases: ['裝水'], usage: 'fill <水袋>', help: '在有水源的地方把水袋裝滿。',
+    name: 'fill', aliases: ['裝水'], usage: 'fill 〈水袋〉', help: '在有水源的地方把水袋裝滿。',
     fn(me, arg) {
       const room = me.room();
       if (!(room.detail('井') || room.detail('泉') || room.detail('水') || room.has('water'))) return me.tell('這裡沒有水源。\n');
@@ -17568,7 +18639,7 @@ __exports.default = [
     },
   },
   {
-    name: 'follow', aliases: ['跟隨'], usage: 'follow <對象>|none', help: '跟著某人行動；follow none 停止跟隨。',
+    name: 'follow', aliases: ['跟隨'], usage: 'follow 〈對象〉|none', help: '跟著某人行動；follow none 停止跟隨。',
     fn(me, arg) {
       if (!arg || arg === 'none') {
         if (me.leader) {
@@ -17588,10 +18659,10 @@ __exports.default = [
     },
   },
   {
-    name: 'ask', aliases: ['問'], usage: 'ask <對象> about <話題>', help: '向 NPC 打聽事情。接任務、拜師前打聽都用它。',
+    name: 'ask', aliases: ['問'], usage: 'ask 〈對象〉 about 〈話題〉', help: '向 NPC 打聽事情。接任務、拜師前打聽都用它。',
     fn(me, arg, w) {
       const m = arg.match(/^(.+?)\s+about\s+(.+)$/i) || arg.match(/^(\S+)\s+(.+)$/);
-      if (!m) return me.tell('用法：ask <對象> about <話題>\n');
+      if (!m) return me.tell('用法：ask 〈對象〉 about 〈話題〉\n');
       const t = findLiving(me, m[1]);
       if (!t || t === me) return me.tell('這裡沒有這個人。\n');
       const topic = m[2].trim();
@@ -17637,7 +18708,8 @@ __exports.default = [
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
       o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
       o += L(`星團幣：${pad(String(me.gold), 9)}存款：${pad(String(me.bank), 9)}名聲：${me.fame}`);
-      o += L(`食物：${bar(me.food, me.maxFood)}　飲水：${bar(me.water, me.maxWater)}`);
+      const pc = (a, b) => `${Math.round((a / Math.max(1, b)) * 100)}%`;
+      o += L(`食物：${bar(me.food, me.maxFood)} ${pc(me.food, me.maxFood)}　飲水：${bar(me.water, me.maxWater)} ${pc(me.water, me.maxWater)}`);
       o += L(`殺敵：${me.kills}　死亡：${me.deaths}　通緝：${me.wanted > 0 ? `{HIR}懸賞 ${me.wanted}{NOR}` : '無'}${me.deviation > 0 ? '　{HIR}走火入魔中{NOR}' : ''}`);
       const f = me.fatima;
       o += L(`法提瑪：${f ? `{HIM}${f.name}{NOR}（好感 ${f.affinity}）` : '無'}　MH：${me.mhOwned.length ? me.mhOwned.map((m) => w.d.mecha.modelName(m)).join('、') : '無'}${me.mech ? '　{HIW}搭乘中{NOR}' : ''}`);
@@ -17661,7 +18733,7 @@ __exports.default = [
     },
   },
   {
-    name: 'say', aliases: ['說'], free: true, usage: "say <話>（也可以用 ' 開頭）", help: '對同一個房間的人說話。',
+    name: 'say', aliases: ['說'], free: true, usage: "say 〈話〉（也可以用 ' 開頭）", help: '對同一個房間的人說話。',
     fn(me, arg, w) {
       if (!arg) return me.tell('你要說什麼？\n');
       me.tell(`你說道：「${arg}」\n`);
@@ -17670,10 +18742,10 @@ __exports.default = [
     },
   },
   {
-    name: 'tell', aliases: ['告訴'], free: true, usage: 'tell <玩家> <話>', help: '私下對線上的某位玩家說話。',
+    name: 'tell', aliases: ['告訴'], free: true, usage: 'tell 〈玩家〉 〈話〉', help: '私下對線上的某位玩家說話。',
     fn(me, arg, w) {
       const m = arg.match(/^(\S+)\s+(.+)$/);
-      if (!m) return me.tell('用法：tell <玩家> <話>\n');
+      if (!m) return me.tell('用法：tell 〈玩家〉 〈話〉\n');
       const t = w.findPlayer(m[1]);
       if (!t || !t.session) return me.tell('目前沒有這位玩家在線上。\n');
       t.tell(`{HIG}${me.name}(${me.id})告訴你：${m[2]}{NOR}\n`);
@@ -17682,14 +18754,14 @@ __exports.default = [
     },
   },
   {
-    name: 'reply', aliases: ['回覆'], free: true, usage: 'reply <話>', help: '回覆最後一個用 tell 對你說話的人。',
+    name: 'reply', aliases: ['回覆'], free: true, usage: 'reply 〈話〉', help: '回覆最後一個用 tell 對你說話的人。',
     fn(me, arg, w) {
       if (!me.lastTell) return me.tell('最近沒有人跟你說話。\n');
       return w.cmds.get('tell').fn(me, `${me.lastTell} ${arg}`, w);
     },
   },
   {
-    name: 'emote', aliases: ['動作'], free: true, usage: 'emote <動作描述>（也可以用 : 開頭）', help: '自由描述你的動作，例如 :伸了個懶腰。',
+    name: 'emote', aliases: ['動作'], free: true, usage: 'emote 〈動作描述〉（也可以用 : 開頭）', help: '自由描述你的動作，例如 :伸了個懶腰。',
     fn(me, arg) {
       if (!arg) return me.tell('你要做什麼動作？\n');
       me.act(`${me.name}${arg}\n`, `你${arg}\n`);
@@ -17699,7 +18771,7 @@ __exports.default = [
     name: 'emotes', aliases: ['表情'], free: true, help: '列出所有預設表情。',
     fn(me, arg, w) {
       const list = Object.entries(w.content.emotes || {}).map(([k, e]) => `${pad(k, 9)}${pad(e.cn, 6)}`);
-      let o = '可用的表情（輸入 smile 或 smile <某人>；頻道上用 chat* smile）：\n';
+      let o = '可用的表情（輸入 smile 或 smile 〈某人〉；頻道上用 chat* smile）：\n';
       for (let i = 0; i < list.length; i += 5) o += '  ' + list.slice(i, i + 5).join('') + '\n';
       me.tell(o);
     },
@@ -17715,7 +18787,7 @@ __exports.default = [
     },
   },
   {
-    name: 'finger', aliases: ['查詢'], free: true, usage: 'finger <id>', help: '查詢某位玩家的公開資料，離線也查得到。',
+    name: 'finger', aliases: ['查詢'], free: true, usage: 'finger 〈id〉', help: '查詢某位玩家的公開資料，離線也查得到。',
     async fn(me, arg, w) {
       const id = arg.toLowerCase();
       if (!id) return me.tell('你要查詢誰？\n');
@@ -17749,10 +18821,10 @@ __exports.default = [
   {
     name: 'commands', aliases: ['指令'], free: true, help: '列出你能用的所有指令。',
     fn(me, arg, w) {
-      const list = w.cmdList.filter((c) => (c.level || 0) <= me.wiz).map((c) => c.name).sort();
+      const list = w.cmdList.filter((c) => (c.level || 0) <= me.wiz && !c.hidden).map((c) => c.name).sort();
       let o = '你可以使用的指令：\n';
       for (let i = 0; i < list.length; i += 8) o += '  ' + list.slice(i, i + 8).map((n) => pad(n, 12)).join('') + '\n';
-      me.tell(o + '輸入 help <指令> 看用法。\n');
+      me.tell(o + '輸入 help 〈指令〉 看用法。\n');
     },
   },
   {
@@ -17779,8 +18851,10 @@ __exports.default = [
   combat full|brief 戰鬥訊息：brief 時看不到別人沒打中的招式
   numbers on|off    戰鬥中顯示傷害數字
   hpline on|off     每回合顯示一行敵我血量（telnet 預設開）
-  wimpy <0-80>      氣血低於這個百分比時自動逃跑，0 是關閉
-  autoloot on|off   打倒怪物時自動拿走屍體上的東西`,
+  wimpy 〈0-80〉      氣血低於這個百分比時自動逃跑，0 是關閉
+  autoloot on|off   打倒怪物時自動拿走屍體上的東西
+  hints on|off      新手提示
+  screenreader on|off  螢幕閱讀器模式（省略圖形符號，地圖改文字）`,
     fn(me, arg, w) {
       const [k, v] = arg.split(/\s+/);
       const on = v !== 'off' && v !== '0';
@@ -17806,6 +18880,13 @@ __exports.default = [
         case 'autoloot':
           S.autoloot = on;
           break;
+        case 'hints':
+          S.hints = on;
+          break;
+        case 'screenreader':
+          S.screenreader = on;
+          me.session?.data('mode', { screenreader: on });
+          return me.tell(on ? '螢幕閱讀器模式已開啟：會省略血條圖形、框線與裝飾符號，地圖改成文字描述。\n' : '螢幕閱讀器模式已關閉。\n');
         case 'invis':
           if (me.wiz < 2) return me.tell('沒有這個設定。\n');
           S.invis = on;
@@ -17816,7 +18897,7 @@ __exports.default = [
           const hp = S.hpline ?? me.session?.conn?.kind === 'telnet';
           return me.tell(`目前設定：
   brief ${yn(S.brief)}　combat ${S.combat || 'full'}　numbers ${yn(S.numbers !== false)}　hpline ${yn(hp)}
-  wimpy ${S.wimpy || 0}%　autoloot ${yn(S.autoloot)}
+  wimpy ${S.wimpy || 0}%　autoloot ${yn(S.autoloot)}　hints ${yn(S.hints !== false)}　screenreader ${yn(S.screenreader)}
 （輸入 help set 看說明）\n`);
         }
         default:
@@ -17826,7 +18907,7 @@ __exports.default = [
     },
   },
   {
-    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune <頻道>', help: '開關頻道：chat、rumor、newbie、nation。',
+    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：chat、rumor、newbie、nation。',
     fn(me, arg) {
       if (!arg) return me.tell(`已關閉的頻道：${Object.keys(me.blocked).filter((k) => me.blocked[k]).join('、') || '無'}\n`);
       me.blocked[arg] = !me.blocked[arg];
@@ -17848,11 +18929,11 @@ __exports.default = [
     },
   },
   {
-    name: 'password', aliases: ['passwd', '密碼'], free: true, usage: 'password <舊密碼> <新密碼>', help: '修改密碼。',
+    name: 'password', aliases: ['passwd', '密碼'], free: true, usage: 'password 〈舊密碼〉 〈新密碼〉', help: '修改密碼。',
     async fn(me, arg, w) {
       if (w.storage.passwordless) return me.tell('單機版不需要密碼。\n');
       const [a, b] = arg.split(/\s+/);
-      if (!a || !b || b.length < 5) return me.tell('用法：password <舊密碼> <新密碼>（新密碼至少 5 個字元）\n');
+      if (!a || !b || b.length < 5) return me.tell('用法：password 〈舊密碼〉 〈新密碼〉（新密碼至少 5 個字元）\n');
       if (!(await w.storage.verify(a, me.pwHash))) return me.tell('舊密碼錯誤。\n');
       me.pwHash = await w.storage.hash(b);
       await w.d.login.save(me);
@@ -17944,7 +19025,7 @@ __exports.default = [
         const S = w.d.skills;
         let o = `${t.name}可以傳授的武功${t.master.public ? '' : `（${FAMILIES[t.master.family]?.name}）`}：\n`;
         for (const [k, lim] of Object.entries(t.master.teaches)) o += `  ${pad(S.name(k), 12)}${pad(`(${k})`, 18)}最高 ${lim} 級\n`;
-        o += canLearnFrom(me, t) ? '{HIG}你可以向他學習。（learn <師父> <技能> [次數]）{NOR}\n' : '你目前沒辦法向他學習，要先拜師（bai）。\n';
+        o += canLearnFrom(me, t) ? '{HIG}你可以向他學習。（learn 〈師父〉 〈技能〉 [次數]）{NOR}\n' : '你目前沒辦法向他學習，要先拜師（bai）。\n';
         return me.tell(o);
       }
       if (t instanceof Player && (me.wiz >= 2 || me.sworn.some((s) => s.id === t.id) || me.spouse?.id === t.id)) return me.tell(skillList(me, t, w));
@@ -17952,7 +19033,7 @@ __exports.default = [
     },
   },
   {
-    name: 'learn', aliases: ['xue', '學'], usage: 'learn <師父> <技能> [次數]', help: '向師父學習武功，每次消耗 1 點潛能與一些精神。',
+    name: 'learn', aliases: ['xue', '學'], usage: 'learn 〈師父〉 〈技能〉 [次數]', help: '向師父學習武功，每次消耗 1 點潛能與一些精神。',
     fn(me, arg, w) {
       const S = w.d.skills;
       let m = arg.match(/^(\S+)\s+from\s+(\S+)(?:\s+(\d+))?$/i);
@@ -17962,7 +19043,7 @@ __exports.default = [
       if (m) [, skill, npcWord, times] = m;
       else {
         m = arg.match(/^(\S+)\s+(\S+)(?:\s+(\d+))?$/);
-        if (!m) return me.tell('用法：learn <師父> <技能> [次數]\n');
+        if (!m) return me.tell('用法：learn 〈師父〉 〈技能〉 [次數]\n');
         [, npcWord, skill, times] = m;
       }
       times = Math.min(50, Math.max(1, Number(times) || 1));
@@ -18014,11 +19095,11 @@ __exports.default = [
     },
   },
   {
-    name: 'practice', aliases: ['lian', '練'], usage: 'practice <技能類別> [次數]', help: '練習已激發的特殊功夫，需要基本功等級高於特殊功夫。消耗氣血與內力，不耗潛能。',
+    name: 'practice', aliases: ['lian', '練'], usage: 'practice 〈技能類別〉 [次數]', help: '練習已激發的特殊功夫，需要基本功等級高於特殊功夫。消耗氣血與內力，不耗潛能。',
     fn(me, arg, w) {
       const S = w.d.skills;
       const [catArg, tArg] = arg.split(/\s+/);
-      if (!catArg) return me.tell('用法：practice <技能類別>，例如 practice sword\n');
+      if (!catArg) return me.tell('用法：practice 〈技能類別〉，例如 practice sword\n');
       let cat = catArg;
       let sp = me.enabled[cat];
       if (!sp && S.def(cat)?.type === 'special') {
@@ -18056,7 +19137,7 @@ __exports.default = [
     },
   },
   {
-    name: 'study', aliases: ['du', '讀'], usage: 'study <書> [次數]', help: '研讀秘笈或書籍，耗費精神。除了識字課本外，都要先會讀書識字。',
+    name: 'study', aliases: ['du', '讀'], usage: 'study 〈書〉 [次數]', help: '研讀秘笈或書籍，耗費精神。除了識字課本外，都要先會讀書識字。',
     fn(me, arg, w) {
       const S = w.d.skills;
       const [word, tArg] = arg.split(/\s+(?=\d+$)/);
@@ -18099,7 +19180,7 @@ __exports.default = [
         for (const c of cats) o += `  ${pad(S.name(c), 10)}${pad(`(${c})`, 12)}${me.enabled[c] ? `{HIC}${S.name(me.enabled[c])}{NOR}` : '—'}　有效等級 ${S.eff(me, c)}\n`;
         return me.tell(o);
       }
-      if (!sp) return me.tell('用法：enable <類別> <特殊功夫>\n');
+      if (!sp) return me.tell('用法：enable 〈類別〉 〈特殊功夫〉\n');
       if (sp === 'none') {
         delete me.enabled[cat];
         return me.tell(`你取消了${S.name(cat)}的激發。\n`);
@@ -18114,7 +19195,7 @@ __exports.default = [
     },
   },
   {
-    name: 'perform', aliases: ['pfm', '絕招'], usage: 'perform <招式代號> [目標]', help: '施展絕招。輸入 perform 列出你會的絕招。',
+    name: 'perform', aliases: ['pfm', '絕招'], usage: 'perform 〈招式代號〉 [目標]', help: '施展絕招。輸入 perform 列出你會的絕招。',
     fn(me, arg, w) {
       const S = w.d.skills;
       const C = w.d.combat;
@@ -18167,7 +19248,7 @@ __exports.default = [
     },
   },
   {
-    name: 'enforce', aliases: ['jiali', '加力'], usage: 'enforce <數值>', help: '每次命中額外消耗這麼多內力，增加同樣多的傷害。上限是內功有效等級的一半。',
+    name: 'enforce', aliases: ['jiali', '加力'], usage: 'enforce 〈數值〉', help: '每次命中額外消耗這麼多內力，增加同樣多的傷害。上限是內功有效等級的一半。',
     fn(me, arg, w) {
       const max = Math.floor(w.d.skills.eff(me, 'force') / 2);
       const n = Math.max(0, Math.min(max, Number(arg) || 0));
@@ -18176,13 +19257,13 @@ __exports.default = [
     },
   },
   {
-    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo <氣血數值>', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升，最多到內功有效等級×10。',
+    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo 〈氣血數值〉', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升，最多到內功有效等級×10。',
     fn(me, arg, w) {
       w.d.cultivate.dazuo(me, Number(arg));
     },
   },
   {
-    name: 'tuna', aliases: ['吐納'], usage: 'tuna <內力數值>', help: '用內力恢復精神。',
+    name: 'tuna', aliases: ['吐納'], usage: 'tuna 〈內力數值〉', help: '用內力恢復精神。',
     fn(me, arg, w) {
       w.d.cultivate.tuna(me, Number(arg));
     },
@@ -18201,7 +19282,7 @@ __exports.default = [
     },
   },
   {
-    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai <師父>', help: '拜師入門。每個門派由師兄收新人，掌門只收經驗夠的本門弟子。',
+    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個門派由師兄收新人，掌門只收經驗夠的本門弟子。',
     fn(me, arg, w) {
       const npc = findLiving(me, arg);
       if (!npc || !(npc instanceof Npc) || !npc.master || npc.master.public) return me.tell('這裡沒有可以拜的師父。\n');
@@ -18226,6 +19307,7 @@ __exports.default = [
       npc.say(`好，從今以後你就是${fam.name}的弟子了。輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
       w.d.channel.system(`{HIC}【江湖】${me.name}拜入了${fam.name}。{NOR}`);
       w.d.quest?.onJoin(me);
+      w.d.guide?.hint(me, 'family');
     },
   },
   {
@@ -18287,7 +19369,7 @@ __exports.default = [
     },
   },
   {
-    name: 'flee', aliases: ['escape', '逃跑'], help: '從戰鬥中逃跑到隨機的出口。set wimpy <百分比> 可以在氣血過低時自動逃跑。',
+    name: 'flee', aliases: ['escape', '逃跑'], help: '從戰鬥中逃跑到隨機的出口。set wimpy 〈百分比〉 可以在氣血過低時自動逃跑。',
     fn(me, arg, w) {
       if (!me.isFighting()) return me.tell('你又沒在打架，跑什麼？\n');
       w.d.combat.flee(me);
@@ -18302,7 +19384,7 @@ __exports.default = [
     },
   },
   {
-    name: 'consider', aliases: ['con', '估量'], free: true, usage: 'consider <對象>', help: '估量對方的實力。',
+    name: 'consider', aliases: ['con', '估量'], free: true, usage: 'consider 〈對象〉', help: '估量對方的實力。',
     fn(me, arg, w) {
       const t = findLiving(me, arg);
       if (!t || t === me) return me.tell('這裡沒有這個人。\n');
@@ -18347,11 +19429,11 @@ __exports.default = [
         const p = w.protos.get(w.resolveId(s.proto.zone, ref));
         if (p) o += `  ${pad(`${p.name}(${p.ids?.[0] || ''})`, 30)}${p.value} 星團幣\n`;
       }
-      me.tell(o + '用 buy <物品> 購買。\n');
+      me.tell(o + '用 buy 〈物品〉 購買。\n');
     },
   },
   {
-    name: 'buy', aliases: ['買'], usage: 'buy <物品> [數量]', help: '向商人買東西。',
+    name: 'buy', aliases: ['買'], usage: 'buy 〈物品〉 [數量]', help: '向商人買東西。',
     fn(me, arg, w) {
       const s = shopkeeper(me);
       if (!s) return me.tell('這裡沒有在做生意的人。\n');
@@ -18366,6 +19448,8 @@ __exports.default = [
       const p = w.protos.get(id);
       const price = p.value * n;
       if (me.gold < price) return s.say(`${n > 1 ? `${n} 份` : ''}${p.name}要 ${price} 星團幣，你的錢不夠喔。`);
+      const I = w.d.items;
+      if (I && I.carried(me) + (p.weight ?? 1) * n > I.maxWeight(me)) return s.say(`你身上已經太重了，帶不走${n > 1 ? `${n} 份` : ''}${p.name}。`);
       me.gold -= price;
       for (let i = 0; i < n; i++) w.clone(id).moveTo(me);
       me.tell(`你花了 ${price} 星團幣，向${s.name}買下${n > 1 ? `${n}${p.unit || '個'}` : ''}${p.name}。\n`);
@@ -18373,7 +19457,7 @@ __exports.default = [
     },
   },
   {
-    name: 'sell', aliases: ['賣', 'pawn'], usage: 'sell <物品>', help: '把東西賣給當鋪（只收四成價）。',
+    name: 'sell', aliases: ['賣', 'pawn'], usage: 'sell 〈物品〉', help: '把東西賣給當鋪（只收四成價）。',
     fn(me, arg) {
       const s = npcWith(me, 'pawn');
       if (!s) return me.tell('這裡沒有收東西的地方，得去當鋪。\n');
@@ -18389,7 +19473,7 @@ __exports.default = [
     },
   },
   {
-    name: 'value', aliases: ['估價'], free: true, usage: 'value <物品>', help: '請當鋪估價。',
+    name: 'value', aliases: ['估價'], free: true, usage: 'value 〈物品〉', help: '請當鋪估價。',
     fn(me, arg) {
       const s = npcWith(me, 'pawn');
       if (!s) return me.tell('這裡沒有人幫你估價。\n');
@@ -18399,7 +19483,7 @@ __exports.default = [
     },
   },
   {
-    name: 'deposit', aliases: ['存錢'], usage: 'deposit <數目>|all', help: '在錢莊存錢，死了也不會少。',
+    name: 'deposit', aliases: ['存錢'], usage: 'deposit 〈數目〉|all', help: '在錢莊存錢，死了也不會少。',
     fn(me, arg) {
       if (!npcWith(me, 'banker') && !me.room().has('bank')) return me.tell('這裡不是錢莊。\n');
       const n = arg === 'all' ? me.gold : Number(arg);
@@ -18410,7 +19494,7 @@ __exports.default = [
     },
   },
   {
-    name: 'withdraw', aliases: ['提款'], usage: 'withdraw <數目>|all', help: '從錢莊領錢。',
+    name: 'withdraw', aliases: ['提款'], usage: 'withdraw 〈數目〉|all', help: '從錢莊領錢。',
     fn(me, arg) {
       if (!npcWith(me, 'banker') && !me.room().has('bank')) return me.tell('這裡不是錢莊。\n');
       const n = arg === 'all' ? me.bank : Number(arg);
@@ -18424,6 +19508,34 @@ __exports.default = [
     name: 'balance', aliases: ['存款'], free: true, help: '查詢存款。',
     fn(me) {
       me.tell(`你身上有 ${me.gold} 星團幣，錢莊存款 ${me.bank} 星團幣。\n`);
+    },
+  },
+  {
+    name: 'store', aliases: ['寄存'], usage: 'store 〈物品〉', help: '在錢莊把物品存進倉庫（最多 40 格），死了也不會掉。',
+    fn(me, arg, w) {
+      const it = findIn(me.inv, arg, (o) => o instanceof Item);
+      if (!it) return me.tell('你身上沒有這樣東西。\n');
+      w.d.items.store(me, it);
+    },
+  },
+  {
+    name: 'retrieve', aliases: ['取出'], usage: 'retrieve 〈#編號|物品〉', help: '在錢莊從倉庫取出物品。',
+    fn(me, arg, w) {
+      w.d.items.retrieve(me, arg);
+    },
+  },
+  {
+    name: 'storage', aliases: ['倉庫'], free: true, help: '查看你在錢莊倉庫裡存放的物品（在哪裡都能看）。',
+    fn(me, arg, w) {
+      w.d.items.list(me);
+    },
+  },
+  {
+    name: 'enhance', aliases: ['強化'], usage: 'enhance 〈裝備〉', help: '請鐵匠強化裝備（王都鐵匠鋪、防具鋪，或各異界的鑄兵師），最多 +10。+4 以上要用彗星碎晶，失敗不會損壞裝備。look 裝備可以看到費用與成功率。',
+    fn(me, arg, w) {
+      const it = findIn(me.inv, arg, (o) => o instanceof Item);
+      if (!it) return me.tell('你身上沒有這樣東西。\n');
+      w.d.items.enhance(me, it);
     },
   },
   // ---------- 法提瑪 ----------
@@ -18486,19 +19598,41 @@ __exports.default = [
     },
   },
   {
-    name: 'swear', aliases: ['結拜'], usage: 'swear <玩家>', help: '和身邊的玩家結拜，雙方都要輸入。',
+    // 網頁客戶端要求重送面板資料；不產生文字輸出
+    name: 'ui', free: true, hidden: true, help: '（網頁客戶端內部使用）',
+    fn(me, arg, w) {
+      const panel = ['inv', 'skills', 'quest', 'shop', 'map'].includes(arg) ? arg : null;
+      w.d.ui.push(me, panel, true);
+    },
+  },
+  {
+    name: 'friend', aliases: ['好友'], free: true, usage: 'friend [add|remove] [玩家代號]', help: '好友名單：friend 看名單與上線狀態，friend add 〈代號〉 加好友，friend remove 〈代號〉 移除。好友上線、下線時會通知你。',
+    fn(me, arg, w) {
+      const [sub, who] = arg.split(/\s+/);
+      w.d.social.friend(me, sub, who);
+    },
+  },
+  {
+    name: 'next', aliases: ['下一步', 'guide'], free: true, help: '不知道該做什麼時，給你兩三個建議。',
+    fn(me, arg, w) {
+      const tips = w.d.guide.next(me);
+      me.tell(`{HIG}◎ 下一步建議 ◎{NOR}\n${tips.map((t, i) => `  ${i + 1}. ${t}`).join('\n')}\n`);
+    },
+  },
+  {
+    name: 'swear', aliases: ['結拜'], usage: 'swear 〈玩家〉', help: '和身邊的玩家結拜，雙方都要輸入。',
     fn(me, arg, w) {
       w.d.social.swear(me, findLiving(me, arg));
     },
   },
   {
-    name: 'propose', aliases: ['求婚'], usage: 'propose <玩家>', help: '在星辰神殿向身邊的玩家求婚。',
+    name: 'propose', aliases: ['求婚'], usage: 'propose 〈玩家〉', help: '在星辰神殿向身邊的玩家求婚。',
     fn(me, arg, w) {
       w.d.social.propose(me, findLiving(me, arg));
     },
   },
   {
-    name: 'accept', aliases: ['答應'], usage: 'accept <玩家>', help: '答應對方的求婚。',
+    name: 'accept', aliases: ['答應'], usage: 'accept 〈玩家〉', help: '答應對方的求婚。',
     fn(me, arg, w) {
       w.d.social.accept(me, findLiving(me, arg));
     },
@@ -18522,7 +19656,7 @@ const { WIZ_NAMES, WIZ_IDS } = __require("core/daemons/rank.js");
 
 __exports.default = [
   {
-    name: 'goto', level: 2, usage: 'goto <房間id|玩家>', help: '傳送到某個房間或玩家身邊。',
+    name: 'goto', level: 2, usage: 'goto 〈房間id|玩家〉', help: '傳送到某個房間或玩家身邊。',
     fn(me, arg, w) {
       const t = w.findPlayer(arg);
       const room = t ? t.room() : w.room(arg);
@@ -18531,7 +19665,7 @@ __exports.default = [
     },
   },
   {
-    name: 'summon', level: 3, usage: 'summon <玩家>', help: '把玩家召喚到身邊。',
+    name: 'summon', level: 3, usage: 'summon 〈玩家〉', help: '把玩家召喚到身邊。',
     fn(me, arg, w) {
       const t = w.findPlayer(arg);
       if (!t) return me.tell('沒有這位玩家。\n');
@@ -18552,7 +19686,7 @@ __exports.default = [
     },
   },
   {
-    name: 'clone', level: 3, usage: 'clone <原型id>', help: '複製一個物品或 NPC 到這裡。',
+    name: 'clone', level: 3, usage: 'clone 〈原型id〉', help: '複製一個物品或 NPC 到這裡。',
     fn(me, arg, w) {
       if (!w.protos.has(arg) || w.protos.get(arg).kind === 'room') return me.tell('沒有這個原型。\n');
       const o = w.clone(arg);
@@ -18564,7 +19698,7 @@ __exports.default = [
     },
   },
   {
-    name: 'dest', level: 3, usage: 'dest <對象>', help: '銷毀一個物品或 NPC。',
+    name: 'dest', level: 3, usage: 'dest 〈對象〉', help: '銷毀一個物品或 NPC。',
     fn(me, arg, w) {
       const o = findIn([...me.inv, ...me.room().inv], arg);
       if (!o || o instanceof Player) return me.tell('找不到，或不能銷毀玩家。\n');
@@ -18583,7 +19717,7 @@ __exports.default = [
     },
   },
   {
-    name: 'stat', level: 2, usage: 'stat <對象>', help: '查看對象的內部數值。',
+    name: 'stat', level: 2, usage: 'stat 〈對象〉', help: '查看對象的內部數值。',
     fn(me, arg, w) {
       const t = arg ? findLiving(me, arg) || w.findPlayer(arg) : me;
       if (!t) return me.tell('找不到。\n');
@@ -18596,23 +19730,23 @@ __exports.default = [
     },
   },
   {
-    name: 'setstat', level: 4, usage: 'setstat <玩家> <exp|pot|gold|realm|maxneili> <數值>', help: '直接設定玩家數值（測試用）。',
+    name: 'setstat', level: 4, usage: 'setstat 〈玩家〉 <exp|pot|gold|realm|maxneili> 〈數值〉', help: '直接設定玩家數值（測試用）。',
     fn(me, arg, w) {
       const [who, key, val] = arg.split(/\s+/);
       const t = w.findPlayer(who);
       const map = { exp: 'exp', pot: 'pot', gold: 'gold', realm: 'realm', maxneili: 'maxNeili' };
-      if (!t || !map[key] || isNaN(Number(val))) return me.tell('用法：setstat <玩家> <exp|pot|gold|realm|maxneili> <數值>\n');
+      if (!t || !map[key] || isNaN(Number(val))) return me.tell('用法：setstat 〈玩家〉 <exp|pot|gold|realm|maxneili> 〈數值〉\n');
       t[map[key]] = Number(val);
       me.tell(`${t.name} 的 ${key} 設為 ${val}。\n`);
     },
   },
   {
-    name: 'promote', level: 5, usage: 'promote <玩家> <0-5>', help: '調整巫師等級：0 玩家 1 仙人 2 見習巫師 3 巫師 4 大巫師 5 天神。',
+    name: 'promote', level: 5, usage: 'promote 〈玩家〉 〈0-5〉', help: '調整巫師等級：0 玩家 1 仙人 2 見習巫師 3 巫師 4 大巫師 5 天神。',
     async fn(me, arg, w) {
       const [who, lv] = arg.split(/\s+/);
       const t = w.findPlayer(who);
       const n = Number(lv);
-      if (!t || !(n >= 0 && n <= 5)) return me.tell('用法：promote <線上玩家> <0-5>\n');
+      if (!t || !(n >= 0 && n <= 5)) return me.tell('用法：promote 〈線上玩家〉 〈0-5〉\n');
       t.wiz = n;
       await w.d.login.save(t);
       me.tell(`${t.name} 現在是${WIZ_NAMES[n]} ${WIZ_IDS[n]}。\n`);
@@ -18702,7 +19836,7 @@ __exports.default = [
     },
   },
   {
-    name: 'team', aliases: ['隊伍'], usage: 'team [invite|join|leave|kick] [玩家]', help: '組隊：隊長 team invite <玩家>，對方 team join <隊長>。隊員會跟隨隊長，同房間的隊友分享擊殺經驗（各得七成）。只輸入 team 看隊伍狀態。',
+    name: 'team', aliases: ['隊伍'], usage: 'team [invite|join|leave|kick] [玩家]', help: '組隊：隊長 team invite 〈玩家〉，對方 team join 〈隊長〉。隊員會跟隨隊長，同房間的隊友分享擊殺經驗（各得七成）。只輸入 team 看隊伍狀態。',
     fn(me, arg, w) {
       const [sub, who] = arg.split(/\s+/);
       const T = w.d.team;
@@ -18714,7 +19848,7 @@ __exports.default = [
     },
   },
   {
-    name: 'tsay', aliases: ['隊頻'], free: true, usage: 'tsay <話>', help: '隊伍頻道。',
+    name: 'tsay', aliases: ['隊頻'], free: true, usage: 'tsay 〈話〉', help: '隊伍頻道。',
     fn(me, arg, w) {
       const team = w.d.team.of(me);
       if (!team) return me.tell('你不在任何隊伍裡。\n');
@@ -18771,6 +19905,7 @@ __require("web/local.js");
 </script>
 <script>
 // 網頁客戶端：伺服器版走 WebSocket；單機版由 local.js 提供 window.FSS_LOCAL。支援手機與平板。
+// 側欄（手機上是從下方拉起的面板）有背包、武功、任務、商店、地圖分頁；資料格式見 docs/client-protocol.md。
 (() => {
   const $ = (s) => document.querySelector(s);
   const out = $('#out');
@@ -18778,14 +19913,28 @@ __require("web/local.js");
   const side = $('#side');
   const scrim = $('#scrim');
   const pop = $('#pop');
+  const feed = $('#side-feed');
+  const svg = $('#map-svg');
   const MAX_NODES = 3000;
   const TOKENS = /(\{(?:RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW|NOR)\}|\{LINK=[^{}]*\}|\{\/LINK\})/;
+  const STRIP = /\{(?:[A-Z]{3}|LINK=[^{}]*|\/LINK)\}/g;
+  // 手機或很矮的螢幕：狀態變成一個分頁（與 client.css 的同名媒體查詢一致）
+  const STATUS_TAB_QUERY = '(max-width: 639px), (max-height: 560px)';
   const history = [];
   let hIndex = 0;
   let transport = null;
   let passwordMode = false;
 
+  // 伺服器推來的面板資料；ready 表示已經登入（收到 vitals／room 之後才送隱藏請求）
+  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, shop: null, sr: false };
+
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const fmt = (n) => (Number(n) || 0).toLocaleString();
+  const num = (n) => Math.round((Number(n) || 0) * 10) / 10;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const isPhone = () => window.matchMedia('(max-width: 639px)').matches;
+  const statusIsTab = () => window.matchMedia(STATUS_TAB_QUERY).matches;
   const store = {
     get(k) {
       try {
@@ -18800,6 +19949,31 @@ __require("web/local.js");
       } catch {}
     },
   };
+
+  // 建 DOM 的小工具。子節點的字串一律變成文字節點、屬性一律用 setAttribute，伺服器來的文字不會被當成 HTML。
+  function setProps(el, props) {
+    if (!props) return;
+    for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (typeof v === 'function') el.addEventListener(k.replace(/^on/, ''), v);
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+  }
+  function addKids(el, kids) {
+    for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+    return el;
+  }
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    setProps(el, props);
+    return addKids(el, kids);
+  }
+  function sv(tag, props, ...kids) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    setProps(el, props);
+    return addKids(el, kids);
+  }
+  const empty = (text) => h('p', { class: 'empty' }, text);
 
   // {HIR}紅字{NOR}、{LINK=look boar|npc}野豬{/LINK} → HTML
   function markup(text) {
@@ -18841,6 +20015,24 @@ __require("web/local.js");
     out.appendChild(span);
     while (out.childNodes.length > MAX_NODES) out.removeChild(out.firstChild);
     if (stick) toBottom();
+    if (cls !== 'echo') feedPush(text);
+  }
+
+  // 手機面板蓋住輸出區時，把最新的幾行回應顯示在分頁列下方，連續操作也看得到結果
+  let feedLines = [];
+  let feedTimer = 0;
+  function feedPush(text) {
+    if (!isPhone() || !side.classList.contains('open')) return;
+    const lines = String(text).replace(STRIP, '').split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return;
+    feedLines = feedLines.concat(lines).slice(-3);
+    feed.textContent = feedLines.join('\n');
+    feed.hidden = false;
+    clearTimeout(feedTimer);
+    feedTimer = setTimeout(() => {
+      feed.hidden = true;
+      feedLines = [];
+    }, 8000);
   }
 
   function pct(cur, max) {
@@ -18854,7 +20046,22 @@ __require("web/local.js");
     el.querySelector('.num').textContent = `${cur}/${max}`;
   }
 
+  // 面板裡的進度條；有 label 時是給螢幕閱讀器的 progressbar，沒有時純裝飾
+  function bar(cur, max, cls, label) {
+    const c = Number(cur) || 0;
+    const m = Number(max) || 0;
+    const fill = h('i', { class: `fill ${cls}` });
+    fill.style.width = pct(c, m);
+    const attrs = label
+      ? { class: 'track', role: 'progressbar', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': m, 'aria-valuenow': Math.min(c, m) }
+      : { class: 'track', 'aria-hidden': 'true' };
+    return h('div', attrs, fill);
+  }
+
   function onVitals(d) {
+    const wasFighting = !!S.vitals?.fighting;
+    const oldGold = S.vitals?.gold;
+    S.vitals = d;
     $('#who-name').textContent = d.name || '—';
     $('#who-realm').textContent = `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`;
     setStat('hp', d.hp, d.maxHp);
@@ -18879,6 +20086,9 @@ __require("web/local.js");
     $('#exp').textContent = Number(d.exp || 0).toLocaleString();
     $('#pot').textContent = d.pot ?? 0;
     $('#gold').textContent = d.gold ?? 0;
+    // 進出戰鬥會改變絕招能不能按；錢變了要重算商店買不買得起
+    if (!!d.fighting !== wasFighting && S.skills) renderSkills();
+    if (d.gold !== oldGold && S.shop) renderShop();
   }
 
   // 戰鬥中：顯示敵人血條，快捷列換成戰鬥指令與可用的絕招
@@ -18889,7 +20099,7 @@ __require("web/local.js");
     if (t) {
       const pctv = Math.max(0, Math.round((t.hp / Math.max(1, t.maxHp)) * 100));
       const tag = t.rank === 'boss' ? '《首領》' : t.rank === 'elite' ? '《菁英》' : '';
-      $('#foe-name').innerHTML = `${esc(tag + t.name)}${t.charging ? ` <span class="warn">⚠ 蓄力：${esc(t.charging)}</span>` : ''}`;
+      $('#foe-name').innerHTML = `${esc(tag + t.name)}${t.charging ? ` <span class="warn"><span aria-hidden="true">⚠</span> 蓄力：${esc(t.charging)}</span>` : ''}`;
       $('#foe-fill').style.width = `${pctv}%`;
       $('#foe-pct').textContent = `${pctv}%`;
     }
@@ -18915,15 +20125,60 @@ __require("web/local.js");
     document.querySelectorAll('[data-dir]').forEach((b) => {
       b.disabled = !exits.has(b.dataset.dir);
     });
+    const id = d.id != null ? String(d.id) : null;
+    if (id !== S.roomId) {
+      S.roomId = id;
+      mapOnMove();
+    }
+  }
+
+  // 剛登入：補要一次目前分頁的資料
+  function markReady() {
+    if (S.ready) return;
+    S.ready = true;
+    if (DATA_TABS.has(curTab) && panelVisible()) requestData(curTab);
+  }
+
+  function onData(t, d) {
+    if (t === 'vitals') {
+      markReady();
+      onVitals(d);
+    } else if (t === 'room') {
+      markReady();
+      onRoom(d);
+    } else if (t === 'inv') {
+      markReady();
+      S.inv = d || null;
+      renderInv();
+      if (S.shop) renderShop();
+    } else if (t === 'skills') {
+      markReady();
+      S.skills = d || null;
+      renderSkills();
+    } else if (t === 'quest') {
+      markReady();
+      S.quest = d || null;
+      renderQuest();
+    } else if (t === 'shop') onShop(d || null);
+    else if (t === 'map') {
+      markReady();
+      setMap(d || null);
+    } else if (t === 'mode') onMode(d || {});
   }
 
   function onMessage(m) {
-    if (m.t === 'out') print(m.text);
-    else if (m.t === 'vitals') onVitals(m.d);
-    else if (m.t === 'room') onRoom(m.d);
-    else if (m.t === 'echo') {
+    if (!m) return;
+    if (m.t === 'out') return print(m.text);
+    if (m.t === 'echo') {
       passwordMode = !m.on;
       input.type = passwordMode ? 'password' : 'text';
+      return;
+    }
+    // 面板畫壞了也不要影響文字輸出
+    try {
+      onData(m.t, m.d);
+    } catch (err) {
+      console.error('[fss-mud] 處理資料失敗', m.t, err);
     }
   }
 
@@ -18933,12 +20188,37 @@ __require("web/local.js");
     $('#conn').title = text;
   }
 
+  // 一般送出：指令會印在輸出區，讓玩家知道發生了什麼
   function send(text) {
     if (!transport) return connect();
     if (passwordMode) print('\n');
     else print(`${text}\n`, 'echo');
     transport.send(text);
     toBottom();
+  }
+
+  // 隱藏請求（例如 ui inv）：不印出來；還沒登入或正在輸入密碼時不送，免得被當成名字或密碼
+  function sendQuiet(text) {
+    if (!transport || !S.ready || passwordMode) return false;
+    transport.send(text);
+    return true;
+  }
+  // 同一個分頁短時間內只要一次（例如拉起面板後又點了同一個分頁）
+  let lastReq = '';
+  let lastReqAt = 0;
+  function requestData(t) {
+    const now = Date.now();
+    if (t === lastReq && now - lastReqAt < 800) return false;
+    if (!sendQuiet(`ui ${t}`)) return false;
+    lastReq = t;
+    lastReqAt = now;
+    return true;
+  }
+
+  // 面板按鈕送出的動作：照常印出；走路類（travel）在手機上順便收起面板
+  function act(cmd, walk) {
+    send(cmd);
+    if (walk && isPhone()) setPanel(false);
   }
 
   // 依輸出區寬度估算一行能放幾個半形字，回報給伺服器（小地圖會跟著縮放）
@@ -18964,16 +20244,19 @@ __require("web/local.js");
       reportCols();
     };
     ws.onmessage = (e) => {
+      let m;
       try {
-        onMessage(JSON.parse(e.data));
+        m = JSON.parse(e.data);
       } catch {
-        print(String(e.data));
+        return print(String(e.data));
       }
+      onMessage(m);
     };
     ws.onclose = () => {
       setConn(false, '連線中斷');
       print('\n{HIR}── 與伺服器的連線中斷了。按送出重新連線。──{NOR}\n');
       transport = null;
+      S.ready = false;
     };
     transport = {
       send: (t) => ws.readyState === 1 && ws.send(JSON.stringify({ t: 'cmd', text: t })),
@@ -18982,6 +20265,7 @@ __require("web/local.js");
   }
 
   function connect() {
+    S.ready = false;
     if (window.FSS_LOCAL) {
       transport = window.FSS_LOCAL.connect(onMessage);
       setConn(true, '單機模式');
@@ -18990,14 +20274,129 @@ __require("web/local.js");
   }
 
   // ---------- 面板（手機上從下方拉起）----------
-  const isPhone = () => window.matchMedia('(max-width: 639px)').matches;
+  const panelVisible = () => !isPhone() || side.classList.contains('open');
   function setPanel(open) {
+    const was = side.classList.contains('open');
     side.classList.toggle('open', open);
     scrim.hidden = !open;
     document.querySelectorAll('.panel-btn').forEach((b) => b.setAttribute('aria-expanded', String(open)));
+    if (!open) {
+      feed.hidden = true;
+      feedLines = [];
+    }
+    if (open && !was && curTab === 'map') requestAnimationFrame(mapFit);
   }
-  document.querySelectorAll('.panel-btn').forEach((b) => b.addEventListener('click', () => setPanel(!side.classList.contains('open'))));
+  document.querySelectorAll('.panel-btn').forEach((b) => b.addEventListener('click', () => {
+    const open = !side.classList.contains('open');
+    setPanel(open);
+    if (open && DATA_TABS.has(curTab)) requestData(curTab);
+  }));
   scrim.addEventListener('click', () => setPanel(false));
+  $('#side-close').addEventListener('click', () => setPanel(false));
+  side.addEventListener('scroll', () => {
+    if (!pop.hidden) closePop();
+  }, { passive: true });
+
+  // ---------- 分頁 ----------
+  const TABS = ['status', 'inv', 'skills', 'quest', 'shop', 'map'];
+  const DATA_TABS = new Set(['inv', 'skills', 'quest', 'shop', 'map']);
+  const tabBtn = (t) => document.getElementById(`tab-${t}`);
+  const tabPanel = (t) => document.getElementById(`tp-${t}`);
+  let curTab = store.get('tab');
+  if (!TABS.includes(curTab) || curTab === 'shop') curTab = statusIsTab() ? 'status' : 'inv';
+  let lastDataTab = DATA_TABS.has(curTab) ? curTab : 'inv';
+
+  function applyTabs() {
+    const st = statusIsTab();
+    if (curTab === 'status' && !st) curTab = lastDataTab === 'shop' && !S.shop ? 'inv' : lastDataTab;
+    for (const t of TABS) {
+      const sel = t === curTab;
+      const b = tabBtn(t);
+      b.setAttribute('aria-selected', String(sel));
+      b.tabIndex = sel ? 0 : -1;
+      // 寬螢幕的狀態區一直顯示，不算分頁
+      tabPanel(t).hidden = t === 'status' ? st && !sel : !sel;
+    }
+    // 寬螢幕的狀態區不是分頁，對螢幕閱讀器報成一般區塊
+    const sp = tabPanel('status');
+    sp.setAttribute('role', st ? 'tabpanel' : 'region');
+    if (st) {
+      sp.setAttribute('aria-labelledby', 'tab-status');
+      sp.removeAttribute('aria-label');
+    } else {
+      sp.removeAttribute('aria-labelledby');
+      sp.setAttribute('aria-label', '角色狀態');
+    }
+    // 商店分頁只在有商人時出現；正在看的時候商人不見了，保留到切走為止（顯示「這裡沒有商人」）
+    tabBtn('shop').hidden = !S.shop && curTab !== 'shop';
+  }
+
+  function selectTab(t, focus) {
+    if (!TABS.includes(t) || (t === 'status' && !statusIsTab())) return;
+    closePop();
+    curTab = t;
+    if (DATA_TABS.has(t)) lastDataTab = t;
+    store.set('tab', t);
+    tabBtn(t).classList.remove('ping');
+    applyTabs();
+    if (focus) tabBtn(t).focus();
+    revealPanel(t);
+    if (t === 'map') requestAnimationFrame(mapFit);
+    // 切到某分頁時請伺服器重送一次（隱藏指令，不印出）
+    if (DATA_TABS.has(t) && panelVisible()) requestData(t);
+  }
+
+  // 側欄上方的狀態區很高：選了分頁卻看不到內容時，把側欄往下捲到至少露出一段內容
+  function revealPanel(t) {
+    if (isPhone() || t === 'status') return;
+    const top = tabPanel(t).getBoundingClientRect().top - side.getBoundingClientRect().top;
+    const want = side.clientHeight - Math.min(320, side.clientHeight * 0.55);
+    if (top > want) side.scrollTop += top - want;
+  }
+
+  // 快捷列的「背包」「地圖」等：手機上拉起面板並切到那個分頁
+  function openTab(t) {
+    if (isPhone() && !side.classList.contains('open')) setPanel(true);
+    selectTab(t);
+  }
+
+  $('#tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[role="tab"]');
+    if (b) selectTab(b.dataset.tab);
+  });
+  $('#tabs').addEventListener('keydown', (e) => {
+    const vis = TABS.filter((t) => !tabBtn(t).hidden && tabBtn(t).getClientRects().length > 0);
+    let i = vis.indexOf(curTab);
+    if (e.key === 'ArrowRight') i = (i + 1) % vis.length;
+    else if (e.key === 'ArrowLeft') i = (i - 1 + vis.length) % vis.length;
+    else if (e.key === 'Home') i = 0;
+    else if (e.key === 'End') i = vis.length - 1;
+    else return;
+    e.preventDefault();
+    selectTab(vis[i], true);
+  });
+  document.querySelectorAll('.chips [data-tab]').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
+
+  // 重畫分頁內容；焦點原本在裡面的話，畫完放回同一個按鈕（伺服器在每個動作後都會推新資料）
+  function rerender(box, nodes) {
+    const a = document.activeElement;
+    const fk = a && a !== document.body && box.contains(a) ? a.getAttribute('data-fk') : null;
+    const had = a && a !== document.body && box.contains(a);
+    box.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
+    if (!had) return;
+    const el = fk ? [...box.querySelectorAll('[data-fk]')].find((x) => x.getAttribute('data-fk') === fk) : null;
+    if (el && !el.disabled) el.focus({ preventScroll: true });
+    else if (box.id && box.id.startsWith('tp-')) tabBtn(box.id.slice(3))?.focus({ preventScroll: true });
+  }
+
+  // 停用的按鈕旁邊加一行說明
+  let noteSeq = 0;
+  function noted(btn, text) {
+    if (!text) return [btn];
+    const id = `note-${++noteSeq}`;
+    btn.setAttribute('aria-describedby', id);
+    return [btn, h('p', { class: 'note', id }, text)];
+  }
 
   // ---------- 點選人物、物品時的動作選單 ----------
   const ACTIONS = {
@@ -19011,17 +20410,14 @@ __require("web/local.js");
     pop.hidden = true;
   }
 
-  function openPop(anchor, title, actions) {
-    pop.innerHTML = `<div class="pop-title">${esc(title)}</div>` + actions.map(([label, cmd, fill], i) => `<button type="button" data-i="${i}">${esc(label)}</button>`).join('');
+  // actions：[文字, 指令, 模式]。模式 true＝填進輸入框；'walk'＝送出後收起手機面板；'confirm'＝先問一次；'cancel'＝只關選單
+  function openPop(anchor, title, actions, sub) {
+    const kids = [h('div', { class: 'pop-title' }, title)];
+    if (sub) kids.push(h('div', { class: 'pop-sub' }, sub));
+    if (!actions.length) kids.push(h('div', { class: 'pop-sub' }, '現在沒有可以做的事。'));
+    for (const a of actions) kids.push(h('button', { type: 'button', role: 'menuitem', onclick: () => runAction(anchor, title, a) }, a[0]));
+    pop.replaceChildren(...kids);
     pop.hidden = false;
-    pop.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-      const [, cmd, fill] = actions[Number(b.dataset.i)];
-      closePop();
-      if (fill) {
-        input.value = cmd;
-        input.focus();
-      } else send(cmd);
-    }));
     const r = anchor.getBoundingClientRect();
     const pr = pop.getBoundingClientRect();
     const x = Math.max(8, Math.min(window.innerWidth - pr.width - 8, r.left));
@@ -19030,6 +20426,20 @@ __require("web/local.js");
     pop.style.left = `${x}px`;
     pop.style.top = `${y}px`;
     pop.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  function runAction(anchor, title, [label, cmd, mode]) {
+    closePop();
+    if (mode === 'confirm') return openPop(anchor, `確定要${label}「${title}」嗎？`, [[label, cmd], ['取消', null, 'cancel']]);
+    if (mode !== true && anchor?.isConnected) anchor.focus?.({ preventScroll: true });
+    if (mode === 'cancel' || cmd == null) return;
+    if (mode === true) {
+      input.value = cmd;
+      if (isPhone()) setPanel(false);
+      input.focus();
+      return;
+    }
+    act(cmd, mode === 'walk');
   }
 
   function activateLink(a) {
@@ -19065,6 +20475,672 @@ __require("web/local.js");
     }
   });
 
+  // ---------- 背包 ----------
+  const QUALITY = { common: '普通', fine: '精良', rare: '稀有', legend: '傳說' };
+  const qual = (q) => (QUALITY[q] ? q : 'common');
+  const qualSr = (q) => (qual(q) !== 'common' ? h('span', { class: 'sr-only' }, `（${QUALITY[q]}）`) : null);
+  const SLOT_ORDER = ['weapon', 'head', 'body', 'hands', 'feet', 'accessory'];
+  const SLOT_NAMES = { weapon: '武器', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品' };
+  const TYPE_NAMES = { weapon: '兵器', armor: '防具', food: '食物', drink: '飲品', book: '書籍', pill: '丹藥', misc: '雜物', corpse: '屍體' };
+  // action → [按鈕文字, 指令, 填進輸入框]
+  const ITEM_ACTIONS = {
+    wield: ['持握', (k) => `wield ${k}`],
+    wear: ['穿上', (k) => `wear ${k}`],
+    remove: ['卸下', (k) => `remove ${k}`],
+    eat: ['吃', (k) => `eat ${k}`],
+    drink: ['喝', (k) => `drink ${k}`],
+    study: ['研讀', (k) => `study ${k} 10`],
+    look: ['細看', (k) => `look ${k}`],
+    drop: ['丟掉', (k) => `drop ${k}`],
+    sell: ['賣掉', (k) => `sell ${k}`],
+    store: ['存入倉庫', (k) => `store ${k}`],
+    give: ['交給…', (k) => `give ${k} to `, true],
+    enhance: ['強化', (k) => `enhance ${k}`],
+  };
+
+  function itemMenu(anchor, it) {
+    const precious = it.quality === 'rare' || it.quality === 'legend';
+    const acts = arr(it.actions).map((a) => {
+      const def = ITEM_ACTIONS[a];
+      if (!def) return [String(a), `${a} ${it.key}`];
+      // 稀有以上的東西丟掉或賣掉前先確認
+      const mode = def[2] || (precious && (a === 'drop' || a === 'sell') ? 'confirm' : undefined);
+      return [def[0], def[1](it.key), mode];
+    });
+    const sub = [
+      it.stats,
+      it.req ? `需求：${it.req}${it.reqOk === false ? '（不符）' : ''}` : '',
+      it.weight != null ? `重 ${num(it.weight)}` : '',
+      it.value != null ? `值 ${fmt(it.value)}` : '',
+    ].filter(Boolean).join('・');
+    openPop(anchor, it.count > 1 ? `${it.name} ×${it.count}` : String(it.name ?? ''), acts, sub);
+  }
+
+  function itemRow(it) {
+    const bad = !!it.req && it.reqOk === false;
+    const typeTag = it.equipped
+      ? h('span', { class: 'tag slot' }, SLOT_NAMES[it.slot] || '裝備')
+      : TYPE_NAMES[it.type] ? h('span', { class: 'tag' }, TYPE_NAMES[it.type]) : null;
+    return h('li', null, h('button', {
+      type: 'button', class: `row q-${qual(it.quality)}${bad ? ' bad' : ''}`, 'aria-haspopup': 'menu', 'data-fk': `it:${it.key}`,
+      onclick: (e) => itemMenu(e.currentTarget, it),
+    },
+    h('span', { class: 'row-main' },
+      typeTag,
+      h('span', { class: 'name' }, it.name),
+      qualSr(it.quality),
+      it.count > 1 ? h('span', { class: 'count' }, `×${it.count}`) : null,
+      it.quest ? h('span', { class: 'tag quest' }, '劇情') : null),
+    it.stats ? h('span', { class: 'row-sub' }, it.stats) : null,
+    it.req ? h('span', { class: `row-req${bad ? ' bad' : ''}` }, `需求：${it.req}${bad ? '（不符）' : ''}`) : null));
+  }
+
+  function renderInv() {
+    const box = tabPanel('inv');
+    const d = S.inv;
+    if (!d) return rerender(box, [empty('尚未取得背包資料。')]);
+    const items = arr(d.items);
+    const slotIdx = (s) => (SLOT_ORDER.includes(s) ? SLOT_ORDER.indexOf(s) : 99);
+    const worn = items.filter((it) => it.equipped).sort((a, b) => slotIdx(a.slot) - slotIdx(b.slot));
+    const rest = items.filter((it) => !it.equipped);
+    const w = Number(d.weight) || 0;
+    const mw = Number(d.maxWeight) || 0;
+    const heavy = mw > 0 && w / mw >= 0.9;
+    const hints = [d.canSell ? '這裡有當鋪，可以賣東西。' : '', d.canStore ? '這裡是錢莊，可以把東西存進倉庫。' : ''].filter(Boolean);
+    const nodes = [
+      h('div', { class: 'card' },
+        h('div', { class: 'money' }, h('span', null, '星團幣 ', h('b', null, fmt(d.gold))), h('span', null, '存款 ', h('b', null, fmt(d.bank)))),
+        h('div', { class: 'stat' },
+          h('label', null, '負重'),
+          bar(w, mw, `wt${heavy ? ' heavy' : ''}`, '負重'),
+          h('span', { class: `num${heavy ? ' bad' : ''}` }, `${num(w)}/${num(mw)}`)),
+        hints.map((t) => h('p', { class: 'hint' }, t))),
+      h('h2', { class: 'sec-title' }, `已裝備（${worn.length}）`),
+      worn.length ? h('ul', { class: 'list' }, worn.map(itemRow)) : empty('身上沒有裝備。'),
+      h('h2', { class: 'sec-title' }, `隨身物品（${rest.length}）`),
+      rest.length ? h('ul', { class: 'list' }, rest.map(itemRow)) : empty('背包是空的。'),
+    ];
+    if (Array.isArray(d.storage)) {
+      nodes.push(
+        h('h2', { class: 'sec-title' }, `錢莊倉庫（${d.storage.length}）`),
+        d.storage.length
+          ? h('ul', { class: 'list' }, d.storage.map((it) => h('li', { class: `card srow q-${qual(it.quality)}` },
+            h('div', { class: 'srow-text' },
+              h('span', { class: 'name' }, it.name),
+              qualSr(it.quality),
+              it.stats ? h('span', { class: 'row-sub' }, it.stats) : null),
+            h('button', { type: 'button', 'data-fk': `st:${it.key}`, 'aria-label': `取出${it.name}`, onclick: () => send(`retrieve ${it.key}`) }, '取出'))))
+          : empty('倉庫是空的。'),
+      );
+    }
+    rerender(box, nodes);
+  }
+
+  // ---------- 武功 ----------
+  // 激發類別的短名；不在表裡的就用同 id 基本功的名字
+  const CAT_NAMES = { force: '內功', sword: '劍法', blade: '刀法', whip: '鞭法', staff: '杖法', unarmed: '拳腳', dodge: '輕功', parry: '招架', spells: '魔導', pilot: '駕駛', literate: '讀書' };
+
+  function learnWhy(t, d) {
+    if (t.why || t.reason) return String(t.why || t.reason);
+    if (t.max != null && t.level >= t.max) return '已經學到師父能教的程度了。';
+    if (d.cap != null && t.level >= d.cap) return `已達目前的技能上限 ${d.cap}，先提升境界或經驗。`;
+    if (d.pot != null && d.pot <= 0) return '潛能不足，先去歷練累積潛能。';
+    if (d.jing != null && d.maxJing && d.jing < d.maxJing * 0.1) return '精神不足，先休息一下。';
+    return '目前不能向這位師父學這門功夫。';
+  }
+
+  function enableBtn(s, catName) {
+    const on = arr(s.enabledAs);
+    const acts = arr(s.cats).map((c) => (on.includes(c)
+      ? [`取消激發（${catName(c)}）`, `enable ${c} none`]
+      : [`激發為${catName(c)}`, `enable ${c} ${s.id}`]));
+    // 只有一種類別就直接一鍵完成，多種才跳選單
+    if (acts.length === 1) return h('button', { type: 'button', 'data-fk': `en:${s.id}`, onclick: () => send(acts[0][1]) }, acts[0][0]);
+    return h('button', { type: 'button', 'data-fk': `en:${s.id}`, 'aria-haspopup': 'menu', onclick: (e) => openPop(e.currentTarget, String(s.name ?? ''), acts) }, '激發為…');
+  }
+
+  function renderSkills() {
+    const box = tabPanel('skills');
+    const d = S.skills;
+    if (!d) return rerender(box, [empty('尚未取得武功資料。')]);
+    const skills = arr(d.skills);
+    const basics = skills.filter((s) => s.type !== 'special');
+    const specials = skills.filter((s) => s.type === 'special');
+    const catName = (c) => CAT_NAMES[c] || basics.find((s) => s.id === c)?.name || String(c);
+    const cap = d.cap;
+    const fighting = !!S.vitals?.fighting;
+
+    const skillRow = (s) => {
+      const lv = Number(s.level) || 0;
+      const on = arr(s.enabledAs);
+      const kids = [
+        h('div', { class: 'row-main' },
+          h('span', { class: 'name' }, s.name),
+          on.length ? h('span', { class: 'tag on' }, `已激發：${on.map(catName).join('、')}`) : null,
+          cap != null && lv >= cap ? h('span', { class: 'tag warn' }, '已達上限') : null,
+          h('span', { class: 'lv' }, `${lv} 級`)),
+        bar(clamp(Number(s.pct) || 0, 0, 100), 100, 'xp', `${s.name}升級進度`),
+      ];
+      if (s.type === 'special') {
+        const practice = h('button', { type: 'button', 'data-fk': `pr:${s.id}`, disabled: !s.canPractice, onclick: () => send(`practice ${s.id} 10`) }, '練 10 次');
+        const btns = [practice];
+        if (arr(s.cats).length) btns.push(enableBtn(s, catName));
+        const why = s.canPractice ? '' : on.length ? '基本功不夠高或已達上限，暫時不能練。' : '要先激發成某一類武功才能練。';
+        const [, note] = noted(practice, why);
+        kids.push(h('div', { class: 'btns' }, btns), note);
+      }
+      return h('li', { class: 'card' }, kids);
+    };
+
+    const nodes = [
+      h('div', { class: 'card' },
+        h('div', { class: 'money' },
+          h('span', null, '技能上限 ', h('b', null, cap ?? '—')),
+          h('span', null, '潛能 ', h('b', null, fmt(d.pot)))),
+        h('div', { class: 'stat' },
+          h('label', null, '精神'),
+          bar(d.jing, d.maxJing, 'jing', '精神'),
+          h('span', { class: 'num' }, `${d.jing ?? 0}/${d.maxJing ?? 0}`))),
+    ];
+
+    // 這個房間的師父（玩家來這裡多半就是要學，所以放前面）
+    const masters = arr(d.masters);
+    for (const m of masters) {
+      const teaches = arr(m.teaches);
+      nodes.push(h('h2', { class: 'sec-title' }, '向 ', h('b', null, m.name), ' 學藝'));
+      nodes.push(teaches.length
+        ? h('ul', { class: 'list' }, teaches.map((t) => {
+          const no = t.canLearn === false;
+          const btn = h('button', { type: 'button', 'data-fk': `le:${m.key}:${t.id}`, disabled: no, onclick: () => send(`learn ${m.key} ${t.id} 10`) }, '學 10 次');
+          const [, note] = noted(btn, no ? learnWhy(t, d) : '');
+          return h('li', { class: 'card srow' },
+            h('div', { class: 'srow-text' },
+              h('span', { class: 'row-main' }, h('span', { class: 'name' }, t.name), h('span', { class: 'lv' }, `${t.level ?? 0}／${t.max ?? '?'} 級`)),
+              note),
+            btn);
+        }))
+        : empty(`${m.name}沒有可以教你的功夫。`));
+    }
+
+    nodes.push(h('h2', { class: 'sec-title' }, `基本功夫（${basics.length}）`));
+    nodes.push(basics.length ? h('ul', { class: 'list' }, basics.map(skillRow)) : empty('還沒學會任何基本功夫。'));
+    nodes.push(h('h2', { class: 'sec-title' }, `特殊功夫（${specials.length}）`));
+    nodes.push(specials.length ? h('ul', { class: 'list' }, specials.map(skillRow)) : empty('還沒學會任何特殊功夫。'));
+    if (!masters.length) nodes.push(h('p', { class: 'note' }, '這裡沒有可以教你武功的師父。'));
+
+    const performs = arr(d.performs);
+    if (performs.length) {
+      nodes.push(h('h2', { class: 'sec-title' }, `絕招（${performs.length}）`));
+      nodes.push(h('ul', { class: 'list' }, performs.map((p) => {
+        const wait = Number(p.wait) || 0;
+        const blocked = wait > 0 || p.ok === false;
+        const state = wait > 0 ? `冷卻 ${wait} 秒` : p.ok === false ? '條件不符' : '可以施展';
+        return h('li', { class: 'card srow' },
+          h('div', { class: 'srow-text' },
+            h('span', { class: 'row-main' }, h('span', { class: 'name' }, p.name), h('span', { class: `tag ${blocked ? 'warn' : 'on'}` }, state)),
+            h('span', { class: 'row-sub' }, `耗內力 ${p.cost ?? 0}${fighting ? '' : '・戰鬥中才能施展'}`)),
+          h('button', { type: 'button', 'data-fk': `pf:${p.key}`, disabled: !fighting || blocked, onclick: () => send(`perform ${p.key}`) }, '施展'));
+      })));
+    }
+    rerender(box, nodes);
+  }
+
+  // ---------- 任務 ----------
+  const KIND = { main: '主線', sect: '門派', bounty: '懸賞', story: '劇情' };
+
+  function renderQuest() {
+    const box = tabPanel('quest');
+    const d = S.quest;
+    if (!d) return rerender(box, [empty('尚未取得任務資料。')]);
+    const entries = arr(d.entries);
+    const travel = h('button', { type: 'button', class: 'primary wide', 'data-fk': 'q:travel', disabled: !d.canTravel, onclick: () => act('travel quest', true) }, '導航到目標');
+    rerender(box, [
+      entries.length
+        ? h('ul', { class: 'list' }, entries.map((e) => h('li', { class: 'card' },
+          h('div', { class: 'row-main' },
+            h('span', { class: `tag k-${KIND[e.kind] ? e.kind : 'other'}` }, KIND[e.kind] || '任務'),
+            h('span', { class: 'name' }, e.title),
+            e.step != null && e.total != null ? h('span', { class: 'lv' }, `第 ${e.step}／${e.total} 步`) : null),
+          e.desc ? h('p', { class: 'qdesc' }, e.desc) : null,
+          e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null)))
+        : empty('目前沒有進行中的任務。'),
+      noted(travel, d.canTravel ? '' : '目前沒有可以自動導航的目標。'),
+      d.next ? h('div', { class: 'card next' }, h('div', { class: 'row-main' }, h('span', { class: 'tag on' }, '下一步')), h('p', null, d.next)) : null,
+    ]);
+  }
+
+  // ---------- 商店 ----------
+  function onShop(d) {
+    const had = !!S.shop;
+    S.shop = d && typeof d === 'object' ? d : null;
+    if (S.shop && !had && curTab !== 'shop') tabBtn('shop').classList.add('ping');
+    if (!S.shop) tabBtn('shop').classList.remove('ping');
+    renderShop();
+    applyTabs();
+  }
+
+  function renderShop() {
+    const box = tabPanel('shop');
+    const d = S.shop;
+    if (!d) return rerender(box, [empty('這裡沒有商人。')]);
+    const gold = S.vitals?.gold ?? S.inv?.gold;
+    const items = arr(d.items);
+    const keeper = d.keeper || '商人';
+    rerender(box, [
+      h('h2', { class: 'sec-title' }, h('b', null, keeper), ' 的貨架'),
+      gold != null ? h('div', { class: 'money' }, h('span', null, '身上的星團幣 ', h('b', null, fmt(gold)))) : null,
+      items.length
+        ? h('ul', { class: 'list' }, items.map((it) => {
+          const price = Number(it.price) || 0;
+          const poor = gold != null && price > gold;
+          return h('li', { class: 'card' },
+            h('div', { class: 'row-main' },
+              h('span', { class: 'name' }, it.name),
+              h('span', { class: `price${poor ? ' bad' : ''}` }, `${fmt(price)} 星團幣`, poor ? h('span', { class: 'sr-only' }, '（錢不夠）') : null)),
+            it.stats ? h('div', { class: 'row-sub' }, it.stats) : null,
+            h('div', { class: 'btns' },
+              h('button', { type: 'button', 'data-fk': `b1:${it.ref}`, 'aria-label': `買一個${it.name}`, onclick: () => send(`buy ${it.ref}`) }, '買'),
+              h('button', { type: 'button', 'data-fk': `b5:${it.ref}`, 'aria-label': `買五個${it.name}`, onclick: () => send(`buy ${it.ref} 5`) }, '買 5')));
+        }))
+        : empty(`${keeper}現在沒有東西可賣。`),
+    ]);
+  }
+
+  // ---------- 圖形地圖 ----------
+  const CELL = 40; // 一格的寬度（SVG 單位）
+  const RS = 14; // 房間方塊的邊長
+  const DIR_VEC = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], northeast: [1, -1], northwest: [-1, -1], southeast: [1, 1], southwest: [-1, 1] };
+  const DIR_CN = { north: '北', south: '南', east: '東', west: '西', northeast: '東北', northwest: '西北', southeast: '東南', southwest: '西南', up: '上', down: '下', enter: '進', out: '出' };
+  const DIR_ORDER = Object.keys(DIR_CN);
+  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1' };
+  const zOf = (r) => Number(r?.z) || 0;
+  const floorName = (z) => (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
+  const shortName = (s) => {
+    const a = [...String(s ?? '')];
+    return a.length > 6 ? `${a.slice(0, 5).join('')}…` : a.join('');
+  };
+  const dirIdx = (d) => (DIR_ORDER.includes(d) ? DIR_ORDER.indexOf(d) : 99);
+  const pts = (list) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+
+  function exitText(r) {
+    return Object.keys(r.exits || {}).sort((a, b) => dirIdx(a) - dirIdx(b)).map((dir) => {
+      const t = M.byId.get(String(r.exits[dir]));
+      return `${DIR_CN[dir] || dir}（${t ? t.name : '區外'}）`;
+    }).join('、');
+  }
+
+  function setMap(d) {
+    const rooms = arr(d?.rooms).filter((r) => r && r.id != null);
+    const zone = rooms.length ? d.zone ?? d.name ?? '' : null;
+    if (zone !== M.zone) M.fitPending = true;
+    M.zone = zone;
+    M.data = rooms.length ? d : null;
+    M.byId = new Map(rooms.map((r) => [String(r.id), r]));
+    M.pos = new Map();
+    // 同一格有好幾間房：沿對角線錯開
+    const groups = new Map();
+    for (const r of rooms) {
+      const k = `${Number(r.x) || 0},${Number(r.y) || 0},${zOf(r)}`;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(r);
+    }
+    for (const g of groups.values()) {
+      g.forEach((r, i) => {
+        const off = (i - (g.length - 1) / 2) * 0.36 * CELL;
+        M.pos.set(String(r.id), [(Number(r.x) || 0) * CELL + off, (Number(r.y) || 0) * CELL + off, g.length]);
+      });
+    }
+    M.floors = rooms.length ? [...new Set(rooms.map(zOf))].sort((a, b) => a - b) : [0];
+    const cur = M.byId.get(S.roomId);
+    M.viewZ = cur ? zOf(cur) : M.floors.includes(0) ? 0 : M.floors[0];
+    M.asked = null;
+    mapRender();
+    mapFit();
+  }
+
+  function mapBounds(z) {
+    let b = null;
+    for (const r of M.byId.values()) {
+      if (zOf(r) !== z) continue;
+      const [x, y] = M.pos.get(String(r.id));
+      if (!b) b = { x0: x, y0: y, x1: x, y1: y };
+      else {
+        b.x0 = Math.min(b.x0, x);
+        b.y0 = Math.min(b.y0, y);
+        b.x1 = Math.max(b.x1, x);
+        b.y1 = Math.max(b.y1, y);
+      }
+    }
+    return b;
+  }
+
+  function mapMeasure() {
+    const r = svg.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      M.w = r.width;
+      M.h = r.height;
+      return true;
+    }
+    return false;
+  }
+
+  function mapView() {
+    const vw = M.w / M.scale;
+    const vh = M.h / M.scale;
+    svg.setAttribute('viewBox', `${(M.cx - vw / 2).toFixed(1)} ${(M.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+    // 放大到看得清楚時才顯示每個地點的名字；字的大小維持在約 11px
+    svg.classList.toggle('zoomed', M.scale >= 1.35);
+    svg.style.setProperty('--lf', `${(11 / M.scale).toFixed(2)}px`);
+  }
+
+  // 置中在目前位置；不在地圖上就置中在這一層的中間
+  function mapCenter() {
+    const p = M.pos.get(S.roomId);
+    const cur = M.byId.get(S.roomId);
+    if (p && zOf(cur) === M.viewZ) {
+      M.cx = p[0];
+      M.cy = p[1];
+      return;
+    }
+    const b = mapBounds(M.viewZ);
+    if (b) {
+      M.cx = (b.x0 + b.x1) / 2;
+      M.cy = (b.y0 + b.y1) / 2;
+    }
+  }
+
+  function mapFit() {
+    const measured = mapMeasure();
+    if (M.fitPending && measured && M.data) {
+      // 第一次看到這個區域：縮放到整層大致放得下（太大的區域就維持可讀的大小，靠拖曳）
+      const b = mapBounds(M.viewZ);
+      if (b) {
+        const s = Math.min(M.w / (b.x1 - b.x0 + CELL * 1.6), M.h / (b.y1 - b.y0 + CELL * 1.6));
+        M.scale = clamp(s, 0.75, 1.6);
+      }
+      M.fitPending = false;
+    }
+    mapCenter();
+    mapView();
+  }
+
+  function roomNode(r, x, y, n, faint) {
+    const id = String(r.id);
+    const cur = id === S.roomId;
+    const hit = n > 1 ? RS + 4 : CELL - 6;
+    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}`, 'data-id': id },
+      sv('title', null, `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}`),
+      sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
+      cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
+      sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }));
+  }
+
+  function stairMark(x, y, up) {
+    const cx = x + RS / 2 + 5;
+    const cy = up ? y - RS / 2 + 2 : y + RS / 2 - 2;
+    const a = 4;
+    return sv('polygon', { class: 'm-stair', points: pts(up
+      ? [[cx, cy - a], [cx - a, cy + a * 0.8], [cx + a, cy + a * 0.8]]
+      : [[cx, cy + a], [cx - a, cy - a * 0.8], [cx + a, cy - a * 0.8]]) });
+  }
+
+  // 跨區出口：往外的短箭頭
+  function arrowMark(x, y, v) {
+    const len = Math.hypot(v[0], v[1]);
+    const ux = v[0] / len;
+    const uy = v[1] / len;
+    const ex = x + ux * (RS / 2 + 12);
+    const ey = y + uy * (RS / 2 + 12);
+    return sv('g', { class: 'm-arrow' },
+      sv('line', { x1: x + ux * (RS / 2 + 3), y1: y + uy * (RS / 2 + 3), x2: ex, y2: ey }),
+      sv('polygon', { points: pts([[ex + ux * 5, ey + uy * 5], [ex - uy * 3.5, ey + ux * 3.5], [ex + uy * 3.5, ey - ux * 3.5]]) }));
+  }
+
+  function mapSummary() {
+    const d = M.data;
+    const cur = M.byId.get(S.roomId);
+    const multi = M.floors.length > 1;
+    let s = `${d.name || d.zone || ''}地圖，共 ${M.byId.size} 個地點${multi ? `、${M.floors.length} 層` : ''}。`;
+    if (cur) {
+      s += `你在${cur.name}${multi ? `（${floorName(zOf(cur))}）` : ''}`;
+      const ex = exitText(cur);
+      s += ex ? `，可以往${ex}。` : '。';
+      if (multi && zOf(cur) !== M.viewZ) s += `現在顯示的是${floorName(M.viewZ)}。`;
+    } else s += '你目前的位置不在這張地圖上。';
+    return s;
+  }
+
+  function mapRender() {
+    const d = M.data;
+    const multi = M.floors.length > 1;
+    const zi = M.floors.indexOf(M.viewZ);
+    $('#map-empty').hidden = !!d;
+    $('#map-name').textContent = d ? d.name || d.zone || '地圖' : '地圖';
+    $('#map-floor').textContent = d && multi ? `・${floorName(M.viewZ)}` : '';
+    $('#map-zup').hidden = !multi;
+    $('#map-zdown').hidden = !multi;
+    $('#map-zup').disabled = zi < 0 || zi >= M.floors.length - 1;
+    $('#map-zdown').disabled = zi <= 0;
+    if (!d) {
+      svg.replaceChildren();
+      svg.setAttribute('aria-label', '尚未取得地圖');
+      mapListRender();
+      return;
+    }
+    const z = M.viewZ;
+    const gOther = sv('g', { class: 'm-other' });
+    const gLinks = sv('g', { class: 'm-links' });
+    const gRooms = sv('g', { class: 'm-rooms' });
+    const gMarks = sv('g', { class: 'm-marks' });
+    const gLabels = sv('g', { class: 'm-labels' });
+    const seen = new Set();
+    let curNode = null;
+    let curLabel = null;
+    for (const r of M.byId.values()) {
+      const id = String(r.id);
+      const [x, y, n] = M.pos.get(id);
+      // 其他樓層淡淡地畫，不畫連線
+      if (zOf(r) !== z) {
+        gOther.append(roomNode(r, x, y, n, true));
+        continue;
+      }
+      const marks = new Set();
+      for (const [dir, raw] of Object.entries(r.exits || {})) {
+        const to = String(raw);
+        const t = M.byId.get(to);
+        const v = DIR_VEC[dir];
+        if (t && zOf(t) === z) {
+          const key = id < to ? `${id}\n${to}` : `${to}\n${id}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const [x2, y2] = M.pos.get(to);
+          gLinks.append(sv('line', { class: v ? 'm-link' : 'm-link dash', x1: x, y1: y, x2, y2 }));
+        } else if (dir === 'up' || dir === 'down' || t) {
+          // 上下樓：小三角
+          const up = dir === 'up' || (dir !== 'down' && zOf(t) > z);
+          if (marks.has(up)) continue;
+          marks.add(up);
+          gMarks.append(stairMark(x, y, up));
+        } else if (v) gMarks.append(arrowMark(x, y, v));
+        else if (!marks.has('door')) {
+          marks.add('door');
+          gMarks.append(sv('circle', { class: 'm-door', cx: x - RS / 2 - 4, cy: y + RS / 2 + 4, r: 2.4 }));
+        }
+      }
+      const node = roomNode(r, x, y, n, false);
+      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + 3 }, shortName(r.name));
+      if (id === S.roomId) {
+        curNode = node;
+        curLabel = label;
+      } else {
+        gRooms.append(node);
+        gLabels.append(label);
+      }
+    }
+    // 目前位置最後畫，疊在最上面
+    if (curNode) gRooms.append(curNode);
+    if (curLabel) gLabels.append(curLabel);
+    svg.replaceChildren(gOther, gLinks, gRooms, gMarks, gLabels);
+    svg.setAttribute('aria-label', mapSummary());
+    mapListRender();
+  }
+
+  // 文字清單：地點名稱＋可以走的方向（螢幕閱讀器模式預設打開）
+  function mapListRender() {
+    const box = $('#map-list');
+    box.hidden = !M.listOn;
+    $('#map-listbtn').setAttribute('aria-pressed', String(M.listOn));
+    if (!M.listOn) return;
+    if (!M.data) return rerender(box, [empty('尚未取得地圖。')]);
+    const multi = M.floors.length > 1;
+    const here = (r) => String(r.id) === S.roomId;
+    const rooms = [...M.byId.values()].sort((a, b) => here(b) - here(a) || zOf(b) - zOf(a) || (Number(a.y) || 0) - (Number(b.y) || 0) || (Number(a.x) || 0) - (Number(b.x) || 0));
+    rerender(box, [
+      h('h2', { class: 'sec-title' }, `地點清單（${rooms.length}）`),
+      h('ul', null, rooms.map((r) => {
+        const id = String(r.id);
+        const ex = exitText(r);
+        return h('li', { class: here(r) ? 'cur' : null },
+          here(r)
+            ? h('span', { class: 'map-here' }, `${r.name}（你在這裡）`)
+            : h('button', { type: 'button', 'data-fk': `map:${id}`, 'aria-label': `走到${r.name}`, onclick: () => act(`travel ${id}`, true) }, r.name),
+          multi ? h('span', { class: 'tag' }, floorName(zOf(r))) : null,
+          h('span', { class: 'exits' }, ex ? `出口：${ex}` : '沒有出口'));
+      })),
+    ]);
+  }
+
+  // 移動了：跟著換樓層、置中
+  function mapOnMove() {
+    const cur = M.byId.get(S.roomId);
+    if (cur) M.viewZ = zOf(cur);
+    else if (M.data && S.roomId && M.asked !== S.roomId && curTab === 'map' && panelVisible()) {
+      // 走到地圖外（換區域但還沒收到新地圖）：補要一次
+      M.asked = S.roomId;
+      requestData('map');
+    }
+    mapRender();
+    mapCenter();
+    mapView();
+  }
+
+  function mapTap(g) {
+    const id = g.getAttribute('data-id');
+    const r = M.byId.get(id);
+    if (!r) return;
+    const ex = exitText(r);
+    if (id === S.roomId) return openPop(g, `${r.name}（你在這裡）`, [['看看四周', 'look']], ex ? `出口：${ex}` : '');
+    // 滑鼠點一下直接走；觸控先跳出名字確認，免得誤觸走遠路
+    if (window.matchMedia('(pointer: fine)').matches) return act(`travel ${id}`, true);
+    openPop(g, r.name, [['走過去', `travel ${id}`, 'walk']], M.floors.length > 1 ? floorName(zOf(r)) : '');
+  }
+
+  function mapZoom(f) {
+    M.scale = clamp(M.scale * f, 0.4, 3);
+    mapView();
+  }
+
+  function mapFloor(dz) {
+    const i = M.floors.indexOf(M.viewZ) + dz;
+    if (i < 0 || i >= M.floors.length) return;
+    M.viewZ = M.floors[i];
+    mapRender();
+    mapView();
+  }
+
+  $('#map-in').addEventListener('click', () => mapZoom(1.25));
+  $('#map-out').addEventListener('click', () => mapZoom(0.8));
+  $('#map-zup').addEventListener('click', () => mapFloor(1));
+  $('#map-zdown').addEventListener('click', () => mapFloor(-1));
+  $('#map-center').addEventListener('click', () => {
+    const cur = M.byId.get(S.roomId);
+    if (cur && zOf(cur) !== M.viewZ) {
+      M.viewZ = zOf(cur);
+      mapRender();
+    }
+    mapCenter();
+    mapView();
+  });
+  $('#map-listbtn').addEventListener('click', () => {
+    M.listOn = !M.listOn;
+    store.set('maplist', M.listOn ? '1' : '0');
+    mapListRender();
+  });
+
+  // 拖曳平移、雙指縮放；沒移動就是點選
+  const ptrs = new Map();
+  let gesture = null;
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    try {
+      svg.setPointerCapture(e.pointerId);
+    } catch {}
+    if (ptrs.size === 1) gesture = { moved: false, target: e.target.closest?.('.m-room') || null, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY };
+    else if (gesture) {
+      const [a, b] = [...ptrs.values()];
+      gesture.moved = true;
+      gesture.d0 = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+      gesture.s0 = M.scale;
+    }
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId) || !gesture) return;
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()];
+      M.scale = clamp(gesture.s0 * (Math.hypot(a[0] - b[0], a[1] - b[1]) / gesture.d0), 0.4, 3);
+      mapView();
+      return;
+    }
+    if (!gesture.moved && Math.hypot(e.clientX - gesture.sx, e.clientY - gesture.sy) < 6) return;
+    gesture.moved = true;
+    M.cx -= (e.clientX - gesture.lx) / M.scale;
+    M.cy -= (e.clientY - gesture.ly) / M.scale;
+    gesture.lx = e.clientX;
+    gesture.ly = e.clientY;
+    mapView();
+  });
+  const endPtr = (e) => {
+    if (!ptrs.delete(e.pointerId)) return;
+    if (ptrs.size === 0) {
+      const g = gesture;
+      gesture = null;
+      if (g && !g.moved && g.target && e.type === 'pointerup') mapTap(g.target);
+    } else if (gesture) {
+      const [p] = ptrs.values();
+      gesture.lx = p[0];
+      gesture.ly = p[1];
+    }
+  };
+  svg.addEventListener('pointerup', endPtr);
+  svg.addEventListener('pointercancel', endPtr);
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    mapZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+  }, { passive: false });
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      if (!mapMeasure()) return;
+      if (M.fitPending) mapFit();
+      else mapView();
+    }).observe(svg);
+  }
+
+  // ---------- 螢幕閱讀器模式 ----------
+  function onMode(d) {
+    S.sr = !!d.screenreader;
+    document.body.classList.toggle('sr', S.sr);
+    if (S.sr) {
+      // 迷你血條、裝飾符號、純視覺的血條都藏起來；數字另有文字
+      document.querySelectorAll('#mini, .brand .mark, .caret, .grip, .foe-bar, .side .vitals .track, #side-close span, .map-tools span')
+        .forEach((el) => el.setAttribute('aria-hidden', 'true'));
+      out.setAttribute('aria-relevant', 'additions');
+      M.listOn = true;
+    }
+    mapListRender();
+  }
+
   // ---------- 輸入 ----------
   $('#form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -19094,7 +21170,7 @@ __require("web/local.js");
     }
   });
 
-  // 按鈕：data-dir 走路、data-cmd 直接送出、data-fill 填進輸入框
+  // 按鈕：data-dir 走路、data-cmd 直接送出、data-fill 填進輸入框（data-tab 見上面的分頁）
   document.querySelectorAll('[data-dir]').forEach((b) => b.addEventListener('click', () => {
     send(b.dataset.dir);
     if (isPhone()) setPanel(false);
@@ -19142,11 +21218,14 @@ __require("web/local.js");
     resizeTimer = setTimeout(() => {
       reportCols();
       if (!isPhone()) setPanel(false);
+      applyTabs();
     }, 200);
   });
   input.addEventListener('focus', () => setTimeout(toBottom, 300));
 
   onRoom({ exits: [] });
+  applyTabs();
+  mapRender();
   applyFont();
   fitViewport();
   connect();

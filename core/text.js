@@ -20,6 +20,16 @@ export function sanitizeInput(s) {
   return String(s).replace(/\{\/?LINK[^}]*\}/gi, '');
 }
 
+// 螢幕閱讀器模式：去掉方塊血條、框線與裝飾符號（數字與文字保留）
+export function forScreenReader(s) {
+  return String(s)
+    .replace(/[■□]+/g, '')
+    .replace(/[─━│┃┌┐└┘├┤┬┴┼═]+/g, ' ')
+    .replace(/[◎★◆◇☆]/g, '')
+    .replace(/●/g, '線上')
+    .replace(/○/g, '');
+}
+
 export function toAnsi(s) {
   return String(s).replace(LINK_RE, '').replace(COLOR_RE, (_, c) => (c === 'NOR' ? '\x1b[0m' : `\x1b[0;${COLORS[c]}m`));
 }

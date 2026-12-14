@@ -36,6 +36,8 @@ export default {
   },
 
   startFight(a, t, mode = 'fight') {
+    if (a.isPlayer) this.world.d.guide?.hint(a, 'firstFight');
+    if (t.isPlayer) this.world.d.guide?.hint(t, 'firstFight');
     if (!a.targets.includes(t)) a.targets.push(t);
     if (!t.targets.includes(a)) t.targets.push(a);
     if (mode === 'kill') {
@@ -83,7 +85,7 @@ export default {
     if (a instanceof Npc && a.abilities.length && this.useAbility(a, t)) return;
     this.attack(a, t);
     if (t.dead || !a.env) return;
-    const extra = ((a.attrs.dex || 20) - (t.attrs.dex || 20)) / 100;
+    const extra = ((a.attrs.dex || 20) - (t.attrs.dex || 20)) / 100 + (this.world.d.items?.bonus(a, 'extra') || 0) / 100;
     if (extra > 0 && this.world.rng.chance(extra) && t.unconscious <= 0 && a.targets.includes(t)) this.attack(a, t);
   },
 
@@ -124,7 +126,7 @@ export default {
     const wp = a.weapon();
     const vars = { w: wp ? wp.name : '雙手', l: S.bodyPart() };
     const ap = this.attackPower(a, cat);
-    const dp = S.eff(t, 'dodge') * 2 * (w.content.skills[t.enabled.dodge]?.dodgeBonus || 1) + t.attrs.dex;
+    const dp = (S.eff(t, 'dodge') + (w.d.items?.bonus(t, 'dodge') || 0)) * 2 * (w.content.skills[t.enabled.dodge]?.dodgeBonus || 1) + t.attrs.dex;
     const pp = S.eff(t, 'parry') * 2 + t.attrs.str / 2;
     const tpl = opts.tpl || S.attackAction(a, cat);
     let result;
@@ -148,9 +150,15 @@ export default {
       a.neili -= a.enforce;
       base += a.enforce;
     }
-    let dmg = this.mitigate(base * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
+    const I = w.d.items;
+    const crit = I && rng.chance((I.bonus(a, 'crit') || 0) / 100);
+    let dmg = this.mitigate(base * (opts.mult || 1) * (crit ? 2 : 1) * (0.7 + rng.random() * 0.6), t, I?.bonus(a, 'pierce') || 0);
+    const ward = I?.bonus(t, 'ward') || 0;
+    if (ward) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(40, ward) / 100)));
     if (t.guard > 0) dmg = Math.max(1, Math.round(dmg / 2));
-    this.msg(room, `${tpl}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    const leech = I?.bonus(a, 'leech') || 0;
+    if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
     if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, 1 + rng.int(3));
     this.receiveDamage(t, dmg, a);
     return { result, dmg };
@@ -160,14 +168,15 @@ export default {
   baseDamage(a, cat) {
     const wp = a.weapon();
     // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍
-    const weaponDmg = (wp?.weapon?.damage || 0) * (a.isPlayer ? 1 : 0.5);
+    const I = this.world.d.items;
+    const weaponDmg = (wp?.weapon ? (I ? I.weaponDamage(wp) : wp.weapon.damage) : 0) * (a.isPlayer ? 1 : 0.5);
     const raw = weaponDmg + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
     return raw * (a.enraged || 1);
   },
 
   // 護甲按比例減傷：ac / (ac + 50)；怪物的護甲只算一半（強度已由等級決定）
-  mitigate(raw, t) {
-    const ac = (t.ac || 0) * (t.isPlayer ? 1 : 0.5);
+  mitigate(raw, t, pierce = 0) {
+    const ac = (t.ac || 0) * (t.isPlayer ? 1 : 0.5) * (1 - Math.min(80, pierce) / 100);
     return Math.max(1, Math.round(raw * (1 - ac / (ac + 50))));
   },
 
@@ -393,11 +402,14 @@ export default {
       if (!worn || w.rng.chance(0.25)) it.moveTo(c);
       else it.moveTo(null);
     }
+    const rank = t.rank || null;
     c.gold = t.gold || 0;
     for (const d of t.drops || []) {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);
       if (w.protos.has(id) && w.rng.chance(d.chance ?? 1)) w.clone(id).moveTo(c);
     }
+    // 掉落的兵器護具依怪物階級擲品質：精良 1 個詞綴、稀有 2 個、傳說 3 個（召喚物不掉好東西）
+    if (w.d.items && !t.summoned) for (const it of c.inv) if (w.d.items.isGear(it) && it.quality === 'common') w.d.items.applyQuality(it, w.d.items.rollQuality(rank));
     if (w.state.comet?.active && w.protos.has('common/comet-crystal') && w.rng.chance(0.15)) w.clone('common/comet-crystal').moveTo(c);
     w.callOut(() => {
       if (!c.env) return;
@@ -418,6 +430,12 @@ export default {
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
+    const G = w.d.guide;
+    if (G && share === 1) {
+      G.hint(p, 'firstKill');
+      if (p.realm === 0 && p.exp >= 1000) G.hint(p, 'breakthrough');
+      if (p.pot >= 30 && Object.values(p.skills).reduce((x, y) => x + y, 0) < 15) G.hint(p, 'pot');
+    }
     if (share === 1) {
       p.kills++;
       p.fame += Math.max(0, Math.floor(L / 10));

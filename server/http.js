@@ -77,6 +77,7 @@ export function startHttp(world, { port, host }, log = console.log) {
     });
     const conn = {
       cols: 80,
+      panels: true,
       send: (text) => ws.send(JSON.stringify({ t: 'out', text })),
       data: (type, obj) => ws.send(JSON.stringify({ t: type, d: obj })),
       echo: (on) => ws.send(JSON.stringify({ t: 'echo', on })),

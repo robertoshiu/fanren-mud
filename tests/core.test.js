@@ -279,7 +279,7 @@ test('可點擊連結：房間裡的出口與人物、玩家輸入不能夾帶�
   const raw = c.out.join('');
   assert.match(raw, /\{LINK=north\|dir\}north\{\/LINK\}/);
   assert.match(raw, /\{LINK=look elder\|npc\}穆爾\(Elder\)\{\/LINK\}/);
-  assert.match(raw, /\{LINK=look notice\|item\}/);
+  assert.match(raw, /\{LINK=look @\d+\|item\}/);
   assert.doesNotMatch(toAnsi(raw), /LINK/);
   const c2 = await newChar(w, 'friend', '好友');
   goto(w, c2.player, 'village/square');

@@ -128,6 +128,8 @@ export default {
     if (st.step >= line.steps.length) {
       delete p.quests.lines[line.id];
       p.quests.linesDone.push(line.id);
+      const ids = new Set(line.steps.filter((x) => ['give', 'collect'].includes(x.goal.type)).map((x) => x.goal.item));
+      w.d.items?.recallQuestItems(p, ids);
       if (line.finale) p.tell(`\n{HIW}${line.finale}{NOR}\n`);
       w.d.channel.system(`{HIM}【異界】${p.name}完成了劇情線「${line.title}」！{NOR}`);
     } else {

@@ -58,6 +58,12 @@ export default {
     w.d.move.look(p);
     w.d.fatima?.onLogin(p);
     w.d.social?.onLogin(p);
+    w.d.social?.notifyFriends(p, true);
+    if (p.unequipped?.length) {
+      p.tell(`{YEL}裝備有了境界需求，你的修為還駕馭不了${p.unequipped.join('、')}，先收進背包了。（help items）{NOR}\n`);
+      p.unequipped = null;
+    }
+    if (p.settings?.screenreader) session.data('mode', { screenreader: true });
     w.d.quest?.onLogin(p, isNew);
     if (isNew) {
       w.d.channel?.system(`{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在德爾塔・貝倫，大家多多照顧！{NOR}`);
@@ -65,6 +71,7 @@ export default {
     }
     this.sendVitals(p);
     this.sendRoom(p);
+    this.world.d.ui?.push(p, null, true);
   },
 
   reconnect(p, session) {
@@ -75,6 +82,7 @@ export default {
     w.d.move.look(p);
     this.sendVitals(p);
     this.sendRoom(p);
+    this.world.d.ui?.push(p, null, true);
   },
 
   linkdead(p) {
@@ -95,6 +103,7 @@ export default {
     await this.save(p);
     w.d.fatima?.onLogout(p);
     w.d.team?.leave(p, true);
+    w.d.social?.notifyFriends(p, false);
     p.travelling = null;
     for (const f of [...p.followers]) f.leader = null;
     p.followers = [];
@@ -155,6 +164,20 @@ export default {
   sendRoom(p) {
     const room = p.room();
     if (!room || !p.session) return;
-    p.session.data('room', { id: room.id, name: room.name, zone: this.world.zones.get(room.zone)?.name, exits: Object.keys(room.exits) });
+    p.session.data('room', {
+      id: room.id, num: this.roomNum(room.id), name: room.name, zone: this.world.zones.get(room.zone)?.name, area: room.zone,
+      exits: Object.keys(room.exits),
+      exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
+    });
+    this.world.d.ui?.push(p, 'map');
+    this.world.d.ui?.push(p, 'shop');
+  },
+
+  // GMCP 地圖客戶端（Mudlet 等）需要數字房號：依房間 id 排序給號，重開也不變
+  roomNum(id) {
+    if (!this._nums) {
+      this._nums = new Map([...this.world.rooms.keys()].sort().map((k, i) => [k, i + 1]));
+    }
+    return this._nums.get(id) || 0;
   },
 };

@@ -62,7 +62,7 @@ export default [
     },
   },
   {
-    name: 'team', aliases: ['隊伍'], usage: 'team [invite|join|leave|kick] [玩家]', help: '組隊：隊長 team invite <玩家>，對方 team join <隊長>。隊員會跟隨隊長，同房間的隊友分享擊殺經驗（各得七成）。只輸入 team 看隊伍狀態。',
+    name: 'team', aliases: ['隊伍'], usage: 'team [invite|join|leave|kick] [玩家]', help: '組隊：隊長 team invite 〈玩家〉，對方 team join 〈隊長〉。隊員會跟隨隊長，同房間的隊友分享擊殺經驗（各得七成）。只輸入 team 看隊伍狀態。',
     fn(me, arg, w) {
       const [sub, who] = arg.split(/\s+/);
       const T = w.d.team;
@@ -74,7 +74,7 @@ export default [
     },
   },
   {
-    name: 'tsay', aliases: ['隊頻'], free: true, usage: 'tsay <話>', help: '隊伍頻道。',
+    name: 'tsay', aliases: ['隊頻'], free: true, usage: 'tsay 〈話〉', help: '隊伍頻道。',
     fn(me, arg, w) {
       const team = w.d.team.of(me);
       if (!team) return me.tell('你不在任何隊伍裡。\n');

@@ -18,6 +18,18 @@ const skills = {
     name: '基本拳腳', type: 'basic',
     actions: ['$N揮拳打向$n的$l。', '$N一腳踢向$n的$l。', '$N雙掌齊出，拍向$n的$l。'],
   },
+  blade: {
+    name: '基本刀法', type: 'basic',
+    actions: ['$N掄起$w，一刀劈向$n的$l。', '$N手中$w橫掃，刀光捲向$n的$l。', '$N反手一撩，$w由下往上削向$n的$l。'],
+  },
+  whip: {
+    name: '基本鞭法', type: 'basic',
+    actions: ['$N手腕一抖，$w像毒蛇般竄向$n的$l。', '$N將$w舞成一圈，鞭梢抽向$n的$l。', '$N一甩$w，捲向$n的$l。'],
+  },
+  staff: {
+    name: '基本杖法', type: 'basic', desc: '杖、棍、槍、戟等長兵器的根基。',
+    actions: ['$N雙手握住$w，當頭砸向$n的$l。', '$N一挺$w，直戳$n的$l。', '$N將$w掄圓了，橫掃$n的$l。'],
+  },
   dodge: { name: '基本輕功', type: 'basic' },
   parry: { name: '基本招架', type: 'basic' },
   spells: {
@@ -42,6 +54,20 @@ const skills = {
     performs: {
       duanxing: { name: '斷星斬', kind: 'damage', mult: 2.5, cost: 60, minLevel: 30, msg: '{HIW}$N雙手握劍高舉過頂，劍身迸發刺眼的白光——「斷星斬」！$w挾著破空之聲斬落！{NOR}' },
       liuguang: { name: '流光連擊', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIC}$N的身影忽然模糊，$w化作三道流光，從三個方向同時襲向$n！{NOR}' },
+    },
+  },
+  'knight-lance': {
+    name: '騎士槍術', type: 'special', cats: ['staff', 'parry'], family: 'knight',
+    desc: '騎士團的長槍技，源自 MH 長槍的運用，衝鋒時勢不可擋。',
+    actions: [
+      '$N挺起$w，一式「{HIW}破陣衝鋒{NOR}」，槍尖直取$n的$l！',
+      '$N槍身一抖，「{HIW}星環迴旋{NOR}」掃向$n的$l。',
+      '$N沉槍下壓，一招「{HIW}落星{NOR}」砸向$n的$l。',
+    ],
+    parryMsgs: ['$n將$w一轉，槍桿撥開了攻勢。'],
+    performs: {
+      tuji: { name: '騎士突擊', kind: 'damage', mult: 2.4, cost: 55, minLevel: 30, msg: '{HIW}$N後退半步再猛然前衝——「騎士突擊」！$w如流星般貫向$n！{NOR}' },
+      huixuan: { name: '迴旋槍陣', kind: 'aoe', mult: 1.5, cost: 75, minLevel: 50, msg: '{HIW}$N將$w舞成一輪光盤——「迴旋槍陣」！槍影掃過四周！{NOR}' },
     },
   },
   'knight-step': {
@@ -86,6 +112,20 @@ const skills = {
       wanjian: { name: '萬劍歸宗', kind: 'aoe', mult: 2.0, cost: 120, minLevel: 60, msg: '{HIG}$N雙手結印，天空中憑空浮現無數劍影——「萬劍歸宗」！劍雨傾盆而下！{NOR}' },
     },
   },
+  'taiyi-blade': {
+    name: '太一斬月刀', type: 'special', cats: ['blade', 'parry'], family: 'taiyi',
+    desc: '太一宗的刀法，一刀一式皆合周天星辰，刀光如月。',
+    actions: [
+      '$N刀勢一沉，「{HIC}斬月{NOR}」一刀劈向$n的$l！',
+      '$N身隨刀走，「{HIC}星移{NOR}」刀光連閃，削向$n的$l。',
+      '$N橫刀一拖，「{HIC}雲斷{NOR}」掃向$n的$l。',
+    ],
+    parryMsgs: ['$n刀背一磕，盪開了來勢。'],
+    performs: {
+      zhanyue: { name: '一刀斬月', kind: 'damage', mult: 2.7, cost: 65, minLevel: 30, msg: '{HIC}$N雙手握刀高舉，刀身映出一彎冷月——「一刀斬月」！{NOR}' },
+      daoqi: { name: '刀氣縱橫', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIC}$N連劈三刀，三道月牙般的刀氣交錯飛向$n！{NOR}' },
+    },
+  },
   'shrink-earth': {
     name: '縮地成寸', type: 'special', cats: ['dodge'], family: 'taiyi',
     dodgeMsgs: ['$n一步跨出，地面彷彿縮短了，人已不在原處。', '$n身形一淡，下一瞬出現在數丈之外。'],
@@ -105,6 +145,20 @@ const skills = {
     performs: {
       yunshou: { name: '雲手點穴', kind: 'busy', rounds: 3, cost: 40, minLevel: 30, msg: '{HIY}$N欺身而上，雙手如雲般繞過$n的防守，指尖點向$n的穴道！{NOR}' },
       paiyun: { name: '排雲掌', kind: 'damage', mult: 3.0, cost: 90, minLevel: 50, msg: '{HIY}$N深吸一口氣，全身內力灌注右掌——「排雲掌」！掌風如排山倒海！{NOR}' },
+    },
+  },
+  'cloud-whip': {
+    name: '流雲鞭法', type: 'special', cats: ['whip', 'parry'], family: 'liuyun',
+    desc: '流雲門的軟兵器功夫，鞭隨雲走，以柔克剛。',
+    actions: [
+      '$N手腕輕轉，「{HIW}雲捲{NOR}」$w纏向$n的$l。',
+      '$N一抖$w，「{HIW}流雲飛袖{NOR}」鞭梢點向$n的$l。',
+      '$N旋身甩鞭，「{HIW}雲海翻波{NOR}」抽向$n的$l。',
+    ],
+    parryMsgs: ['$n將$w舞成一團雲霧，擋下了攻勢。'],
+    performs: {
+      chansi: { name: '纏絲鎖', kind: 'busy', rounds: 3, cost: 45, minLevel: 30, msg: '{HIY}$N的$w像活物一般纏上$n的手腳——「纏絲鎖」！{NOR}' },
+      bianying: { name: '鞭影千重', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIY}$N的$w化出千重鞭影，從四面八方抽向$n！{NOR}' },
     },
   },
   'cloud-step': {

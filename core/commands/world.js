@@ -31,11 +31,11 @@ export default [
         const p = w.protos.get(w.resolveId(s.proto.zone, ref));
         if (p) o += `  ${pad(`${p.name}(${p.ids?.[0] || ''})`, 30)}${p.value} 星團幣\n`;
       }
-      me.tell(o + '用 buy <物品> 購買。\n');
+      me.tell(o + '用 buy 〈物品〉 購買。\n');
     },
   },
   {
-    name: 'buy', aliases: ['買'], usage: 'buy <物品> [數量]', help: '向商人買東西。',
+    name: 'buy', aliases: ['買'], usage: 'buy 〈物品〉 [數量]', help: '向商人買東西。',
     fn(me, arg, w) {
       const s = shopkeeper(me);
       if (!s) return me.tell('這裡沒有在做生意的人。\n');
@@ -50,6 +50,8 @@ export default [
       const p = w.protos.get(id);
       const price = p.value * n;
       if (me.gold < price) return s.say(`${n > 1 ? `${n} 份` : ''}${p.name}要 ${price} 星團幣，你的錢不夠喔。`);
+      const I = w.d.items;
+      if (I && I.carried(me) + (p.weight ?? 1) * n > I.maxWeight(me)) return s.say(`你身上已經太重了，帶不走${n > 1 ? `${n} 份` : ''}${p.name}。`);
       me.gold -= price;
       for (let i = 0; i < n; i++) w.clone(id).moveTo(me);
       me.tell(`你花了 ${price} 星團幣，向${s.name}買下${n > 1 ? `${n}${p.unit || '個'}` : ''}${p.name}。\n`);
@@ -57,7 +59,7 @@ export default [
     },
   },
   {
-    name: 'sell', aliases: ['賣', 'pawn'], usage: 'sell <物品>', help: '把東西賣給當鋪（只收四成價）。',
+    name: 'sell', aliases: ['賣', 'pawn'], usage: 'sell 〈物品〉', help: '把東西賣給當鋪（只收四成價）。',
     fn(me, arg) {
       const s = npcWith(me, 'pawn');
       if (!s) return me.tell('這裡沒有收東西的地方，得去當鋪。\n');
@@ -73,7 +75,7 @@ export default [
     },
   },
   {
-    name: 'value', aliases: ['估價'], free: true, usage: 'value <物品>', help: '請當鋪估價。',
+    name: 'value', aliases: ['估價'], free: true, usage: 'value 〈物品〉', help: '請當鋪估價。',
     fn(me, arg) {
       const s = npcWith(me, 'pawn');
       if (!s) return me.tell('這裡沒有人幫你估價。\n');
@@ -83,7 +85,7 @@ export default [
     },
   },
   {
-    name: 'deposit', aliases: ['存錢'], usage: 'deposit <數目>|all', help: '在錢莊存錢，死了也不會少。',
+    name: 'deposit', aliases: ['存錢'], usage: 'deposit 〈數目〉|all', help: '在錢莊存錢，死了也不會少。',
     fn(me, arg) {
       if (!npcWith(me, 'banker') && !me.room().has('bank')) return me.tell('這裡不是錢莊。\n');
       const n = arg === 'all' ? me.gold : Number(arg);
@@ -94,7 +96,7 @@ export default [
     },
   },
   {
-    name: 'withdraw', aliases: ['提款'], usage: 'withdraw <數目>|all', help: '從錢莊領錢。',
+    name: 'withdraw', aliases: ['提款'], usage: 'withdraw 〈數目〉|all', help: '從錢莊領錢。',
     fn(me, arg) {
       if (!npcWith(me, 'banker') && !me.room().has('bank')) return me.tell('這裡不是錢莊。\n');
       const n = arg === 'all' ? me.bank : Number(arg);
@@ -108,6 +110,34 @@ export default [
     name: 'balance', aliases: ['存款'], free: true, help: '查詢存款。',
     fn(me) {
       me.tell(`你身上有 ${me.gold} 星團幣，錢莊存款 ${me.bank} 星團幣。\n`);
+    },
+  },
+  {
+    name: 'store', aliases: ['寄存'], usage: 'store 〈物品〉', help: '在錢莊把物品存進倉庫（最多 40 格），死了也不會掉。',
+    fn(me, arg, w) {
+      const it = findIn(me.inv, arg, (o) => o instanceof Item);
+      if (!it) return me.tell('你身上沒有這樣東西。\n');
+      w.d.items.store(me, it);
+    },
+  },
+  {
+    name: 'retrieve', aliases: ['取出'], usage: 'retrieve 〈#編號|物品〉', help: '在錢莊從倉庫取出物品。',
+    fn(me, arg, w) {
+      w.d.items.retrieve(me, arg);
+    },
+  },
+  {
+    name: 'storage', aliases: ['倉庫'], free: true, help: '查看你在錢莊倉庫裡存放的物品（在哪裡都能看）。',
+    fn(me, arg, w) {
+      w.d.items.list(me);
+    },
+  },
+  {
+    name: 'enhance', aliases: ['強化'], usage: 'enhance 〈裝備〉', help: '請鐵匠強化裝備（王都鐵匠鋪、防具鋪，或各異界的鑄兵師），最多 +10。+4 以上要用彗星碎晶，失敗不會損壞裝備。look 裝備可以看到費用與成功率。',
+    fn(me, arg, w) {
+      const it = findIn(me.inv, arg, (o) => o instanceof Item);
+      if (!it) return me.tell('你身上沒有這樣東西。\n');
+      w.d.items.enhance(me, it);
     },
   },
   // ---------- 法提瑪 ----------
@@ -170,19 +200,41 @@ export default [
     },
   },
   {
-    name: 'swear', aliases: ['結拜'], usage: 'swear <玩家>', help: '和身邊的玩家結拜，雙方都要輸入。',
+    // 網頁客戶端要求重送面板資料；不產生文字輸出
+    name: 'ui', free: true, hidden: true, help: '（網頁客戶端內部使用）',
+    fn(me, arg, w) {
+      const panel = ['inv', 'skills', 'quest', 'shop', 'map'].includes(arg) ? arg : null;
+      w.d.ui.push(me, panel, true);
+    },
+  },
+  {
+    name: 'friend', aliases: ['好友'], free: true, usage: 'friend [add|remove] [玩家代號]', help: '好友名單：friend 看名單與上線狀態，friend add 〈代號〉 加好友，friend remove 〈代號〉 移除。好友上線、下線時會通知你。',
+    fn(me, arg, w) {
+      const [sub, who] = arg.split(/\s+/);
+      w.d.social.friend(me, sub, who);
+    },
+  },
+  {
+    name: 'next', aliases: ['下一步', 'guide'], free: true, help: '不知道該做什麼時，給你兩三個建議。',
+    fn(me, arg, w) {
+      const tips = w.d.guide.next(me);
+      me.tell(`{HIG}◎ 下一步建議 ◎{NOR}\n${tips.map((t, i) => `  ${i + 1}. ${t}`).join('\n')}\n`);
+    },
+  },
+  {
+    name: 'swear', aliases: ['結拜'], usage: 'swear 〈玩家〉', help: '和身邊的玩家結拜，雙方都要輸入。',
     fn(me, arg, w) {
       w.d.social.swear(me, findLiving(me, arg));
     },
   },
   {
-    name: 'propose', aliases: ['求婚'], usage: 'propose <玩家>', help: '在星辰神殿向身邊的玩家求婚。',
+    name: 'propose', aliases: ['求婚'], usage: 'propose 〈玩家〉', help: '在星辰神殿向身邊的玩家求婚。',
     fn(me, arg, w) {
       w.d.social.propose(me, findLiving(me, arg));
     },
   },
   {
-    name: 'accept', aliases: ['答應'], usage: 'accept <玩家>', help: '答應對方的求婚。',
+    name: 'accept', aliases: ['答應'], usage: 'accept 〈玩家〉', help: '答應對方的求婚。',
     fn(me, arg, w) {
       w.d.social.accept(me, findLiving(me, arg));
     },

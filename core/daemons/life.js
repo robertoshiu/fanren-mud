@@ -38,6 +38,7 @@ export default {
       }
       w.d.combat.round(l);
       if (l.isPlayer) {
+        if (l.hp > 0 && l.hp < l.maxHp * 0.3) w.d.guide?.hint(l, 'lowHp');
         w.d.login.sendVitals(l);
         this.hpLine(l);
       }
@@ -45,6 +46,8 @@ export default {
       this.regen(l);
       if (l.charging) l.charging = null;
     }
+    // 別人給東西、戰鬥掉落、冷卻結束等不經過自己指令的變化，靠心跳補送面板
+    if (l.isPlayer && l.session?.conn.panels && w.pulses % 8 === 0) w.d.ui?.push(l);
     if (l.isFatima) return w.d.fatima.heartBeat(l);
     if (l instanceof Npc) this.npcAct(l);
   },
@@ -142,6 +145,7 @@ export default {
       p.food = Math.max(0, p.food - 3);
       p.water = Math.max(0, p.water - 4);
       if (p.food <= 0 || p.water <= 0) {
+        this.world.d.guide?.hint(p, 'hungry');
         p.tell(p.food <= 0 ? '{YEL}你的肚子咕嚕咕嚕直叫，餓得頭昏眼花。{NOR}\n' : '{YEL}你口乾舌燥，喉嚨像要冒煙。{NOR}\n');
         p.hp = Math.max(1, p.hp - Math.ceil(p.maxHp * 0.05));
       } else if (p.food < p.maxFood * 0.2 && p.food + 3 >= p.maxFood * 0.2) p.tell('你覺得有點餓了。\n');

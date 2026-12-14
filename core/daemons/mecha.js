@@ -139,7 +139,7 @@ export default {
     const m = MODELS[key];
     if (!m || !npc.proto.mhSale?.includes(key)) {
       const list = (npc.proto.mhSale || []).map((k) => `  ${k.padEnd(10)}${MODELS[k].name}　火力 ${MODELS[k].power}　裝甲 ${MODELS[k].armor}　耐久 ${MODELS[k].hp}　{HIY}${MODELS[k].price} 星團幣{NOR}`);
-      return p.tell(`${npc.name}販售的機體（mhbuy <代號>）：\n${list.join('\n')}\n`);
+      return p.tell(`${npc.name}販售的機體（mhbuy 〈代號〉）：\n${list.join('\n')}\n`);
     }
     if (p.mhOwned.includes(key)) return p.tell('你已經有這台機體了。\n');
     if (p.gold < m.price) return npc.say(`${m.name}要 ${m.price} 星團幣，你的錢不夠。`);

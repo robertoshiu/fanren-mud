@@ -1,4 +1,4 @@
-// 說明文件。help <主題>。
+// 說明文件。help 〈主題〉。
 
 export default {
   index: `{HIC}◎ 星團群俠錄・說明目錄 ◎{NOR}
@@ -18,22 +18,26 @@ export default {
   help team      組隊
   help tower     星辰試煉塔
   help worlds    萬界星門與異界劇情線
-  help set       個人設定（戰鬥訊息、自動逃跑、自動撿屍）
-  commands       列出所有指令；help <指令> 看用法
+  help items     裝備：兵器分門、境界需求、品質詞綴、強化、負重、倉庫
+  help set       個人設定（戰鬥訊息、自動逃跑、自動撿屍、提示、螢幕閱讀器）
+  help friend    好友名單
+  next           不知道該做什麼時，給你兩三個建議
+  commands       列出所有指令；help 〈指令〉 看用法
 `,
   newbie: `{HIY}◎ 新手導覽 ◎{NOR}
 1. 看四周：look（l）。移動：n s e w u d（或 北 南 東 西）。小地圖：map。
 2. 撿東西 get、穿衣服 wear、拿武器 wield、看背包 i、看狀態 score／hp。
-3. 跟 NPC 說話：ask <人> about <話題>，例如 ask elder about 墜落。
+3. 跟 NPC 說話：ask 〈人〉 about 〈話題〉，例如 ask elder about 墜落。
 4. 主線任務：quest。完成任務會得到經驗（exp）與潛能（pot）。
 5. 學基本功：到練武場 learn trainer sword 5（每次消耗 1 點潛能）。
 6. 打怪：kill boar（或直接 k）。打不過就 flee 逃跑。打完 loot 拿戰利品。
    名字顏色代表難度：綠色好打、黃色相當、紅色危險。輸入 areas 看各區域適合的等級。
    找不到路？travel quest 會自動走到任務地點，travel 列出地標。
 7. 肚子餓：eat bread；口渴：drink 或在井邊／溪邊 fill 水袋。
-8. 經驗夠了就拜師：到門派找師兄 bai <師父>，學門派武功，再 enable 激發。
-9. 聊天：chat <話>（閒聊頻道）、newbie <話>（新手頻道）、say <話>（同房間）。
+8. 經驗夠了就拜師：到門派找師兄 bai 〈師父〉，學門派武功，再 enable 激發。
+9. 聊天：chat 〈話〉（閒聊頻道）、newbie 〈話〉（新手頻道）、say 〈話〉（同房間）。
 10. 存檔 save，離開 quit。系統每 5 分鐘也會自動存檔。
+11. 不知道下一步？輸入 next。網頁版的「背包」「武功」「任務」「地圖」面板都可以直接點。
 `,
   world: `{HIY}◎ 究加太陽星團 ◎{NOR}
 星團曆 2988 年。究加太陽星團由四個恆星系組成，加上每隔一千五百年接近一次的史坦德彗星，合稱「五星」。
@@ -55,21 +59,21 @@ export default {
 潛能（pot）是向師父學武功的貨幣，打怪與任務都會得到。
 `,
   skill: `{HIY}◎ 武功 ◎{NOR}
-基本功：基本內功 force、基本劍法 sword、基本拳腳 unarmed、基本輕功 dodge、基本招架 parry、基本魔導 spells、機甲駕駛 pilot、讀書識字 literate。
-特殊功：各門派的絕學，要先 enable <類別> <特殊功> 激發才會生效。
+基本功：基本內功 force、基本劍法 sword、基本刀法 blade、基本鞭法 whip、基本杖法 staff（杖棍槍戟）、基本拳腳 unarmed、基本輕功 dodge、基本招架 parry、基本魔導 spells、機甲駕駛 pilot、讀書識字 literate。
+特殊功：各門派的絕學，要先 enable 〈類別〉 〈特殊功〉 激發才會生效。
 有效等級 = 基本功 ÷ 2 + 激發的特殊功。
-  learn <師父> <技能> [次數]   向師父學（耗潛能與精神）
-  practice <類別> [次數]       練習已激發的特殊功（基本功要比它高），耗氣血與內力
-  study <書>                   讀秘笈
+  learn 〈師父〉 〈技能〉 [次數]   向師父學（耗潛能與精神）
+  practice 〈類別〉 [次數]       練習已激發的特殊功（基本功要比它高），耗氣血與內力
+  study 〈書〉                   讀秘笈
   enable                       查看與設定激發
   perform                      列出並施展絕招（耗內力）
-  enforce <數值>               加力：每次命中多耗內力，多造成傷害
+  enforce 〈數值〉               加力：每次命中多耗內力，多造成傷害
   dazuo／tuna／exert recover   打坐、吐納、運功療傷
 `,
   combat: `{HIY}◎ 戰鬥與死亡 ◎{NOR}
-  fight <對象>  切磋，一方氣血低於一半就停。對玩家要雙方都輸入。
+  fight 〈對象〉  切磋，一方氣血低於一半就停。對玩家要雙方都輸入。
   kill [對象]   死鬥（也可以打 k）。不指定對象會自動挑正在打你的、主動攻擊的或附近的怪。
-  hit <對象>  偷襲。  flee  逃跑。  defend  防禦兩回合，傷害減半。  consider <對象>  估量實力。
+  hit 〈對象〉  偷襲。  flee  逃跑。  defend  防禦兩回合，傷害減半。  consider 〈對象〉  估量實力。
   loot  拿走屍體上的東西（set autoloot on 可以自動拿）。
 房間裡怪物的名字會依難度上色：亮綠＝輕鬆、綠＝不難、黃＝相當、橙＝小心、紅＝危險、紫＝別碰。
 《菁英》與《首領》會使用特殊招式。看到「⚠ 蓄力」時，趕快 defend 或 flee。
@@ -96,8 +100,8 @@ export default {
   王立魔導院（王都星詠塔）：魔導心法、星雷魔導、虛空步。範圍攻擊與控場。
   太一宗（王都西門外星隱山）：太一玄功、御劍術、縮地成寸。打坐效率與突破率最高。
   流雲門（星隱山流雲谷）：流雲心經、流雲掌、踏雲步。閃避最高，點穴控場。
-拜師：找師兄 bai <師兄>。經驗夠了可以拜掌門為親傳弟子。
-師門任務：ask <師父> about 任務。完成後回去覆命，得到經驗、潛能與師門貢獻。
+拜師：找師兄 bai 〈師兄〉。經驗夠了可以拜掌門為親傳弟子。
+師門任務：ask 〈師父〉 about 任務。完成後回去覆命，得到經驗、潛能與師門貢獻。
 叛師：betray yes。之後別派會保留 20×叛師次數 級武功不教你。
 `,
   fatima: `{HIY}◎ 法提瑪 ◎{NOR}
@@ -107,7 +111,7 @@ export default {
 法提瑪會跟著你、在戰鬥中替你療傷、給你戰術建議，並讓 MH 發揮全部性能。
   fatima          查看狀態        fatima talk     交談（提升好感）
   fatima stay     待命            fatima follow   跟隨
-  give <物品> to fatima           送禮（飾品最有效）
+  give 〈物品〉 to fatima           送禮（飾品最有效）
 星團法嚴禁傷害法提瑪。
 `,
   mh: `{HIY}◎ MH（Mortar Headd）◎{NOR}
@@ -119,35 +123,35 @@ MH 只能在戶外行動。MH 對步行者的傷害是三倍；步行者打 MH �
 破壞發射器受星團法管制：在戰區以外使用會被全星團通緝。
 `,
   nation: `{HIY}◎ 國家與社交（萬王之王）◎{NOR}
-  nation found <國名>   建國（築基境界、10000 星團幣）
+  nation found 〈國名〉   建國（築基境界、10000 星團幣）
   nation invite/join/leave/kick/appoint/donate/disband/list
-  nation <話>           國家頻道
+  nation 〈話〉           國家頻道
   claim                 占領荒野的無主據點（同國國民在領地打怪經驗 +10%）。要奪別國據點，先擊敗據點守衛。
-  swear <玩家>          結拜（雙方都輸入，最多 5 人）
-  propose <玩家>        在星辰神殿求婚；對方 accept <你> 就成親。divorce yes 離婚。
+  swear 〈玩家〉          結拜（雙方都輸入，最多 5 人）
+  propose 〈玩家〉        在星辰神殿求婚；對方 accept 〈你〉 就成親。divorce yes 離婚。
   top [exp|realm|wealth|fame]   排行榜
 `,
   law: `{HIY}◎ 星團法 ◎{NOR}
   城內（city）禁止 PK；新手（經驗 1000 以下）受保護，不能殺也不能被殺。
   在非戰區殺害玩家、攻擊法提瑪、擅自發射破壞發射器，都會被通緝。
   通緝犯會被衛兵攻擊；殺死通緝犯的人可以領走賞金。
-  到王都酒館 ask <老闆> about 罰金，可以繳交兩倍懸賞金撤銷通緝。
+  到王都酒館 ask 〈老闆〉 about 罰金，可以繳交兩倍懸賞金撤銷通緝。
   戰區（war）內沒有這些限制。
 `,
   travel: `{HIY}◎ 導航與移動 ◎{NOR}
-  travel <地標>     自動走過去（每秒一步，戰鬥或被擋住就停）；travel 列出地標
+  travel 〈地標〉     自動走過去（每秒一步，戰鬥或被擋住就停）；travel 列出地標
   travel quest      前往目前任務的地點
-  path <地標>       只顯示路線        stop   停下
+  path 〈地標〉       只顯示路線        stop   停下
   recall            捏碎星符回到復活點（十分鐘一次）
   areas             所有區域與建議等級
   fly               在星港搭航線到其他行星（王都懸浮大道往上 up）
   map               附近的小地圖；房間裡的出口在網頁版可以直接點
 `,
   team: `{HIY}◎ 組隊 ◎{NOR}
-  team invite <玩家>   邀請（自己就成為隊長）
-  team join <隊長>     加入，之後會自動跟隨隊長
+  team invite 〈玩家〉   邀請（自己就成為隊長）
+  team join 〈隊長〉     加入，之後會自動跟隨隊長
   team leave／kick     離開／踢人（隊長離開就解散）
-  team                 看隊伍狀態　　tsay <話>  隊伍頻道
+  team                 看隊伍狀態　　tsay 〈話〉  隊伍頻道
 同房間的隊友打倒怪物時，其他隊友各得七成經驗。
 `,
   tower: `{HIY}◎ 星辰試煉塔 ◎{NOR}
@@ -158,7 +162,7 @@ top tower 看登塔排行。
 `,
   worlds: `{HIY}◎ 萬界星門與異界 ◎{NOR}
 王都中央廣場往下是萬界星門，通往九個致敬經典中文 MUD 的異界。
-  portal            在星門列出異界　　portal <代號>  前往
+  portal            在星門列出異界　　portal 〈代號〉  前往
   portal home       在異界入口回到星門（異界裡不能用 recall）
   stories           所有劇情線、建議等級與你的進度
   areas             區域與異界的建議等級
@@ -170,14 +174,35 @@ top tower 看登塔排行。
   set combat brief      戰鬥時看不到別人沒打中的招式（full 恢復）
   set numbers on|off    顯示傷害數字
   set hpline on|off     每回合一行敵我血量（telnet 預設開）
-  set wimpy <0-80>      氣血低於這個百分比時自動逃跑
+  set wimpy 〈0-80〉      氣血低於這個百分比時自動逃跑
   set autoloot on|off   打倒怪物自動拿戰利品
+  set hints on|off      新手提示（每種只出現一次）
+  set screenreader on|off  螢幕閱讀器模式：省略血條圖形、框線與裝飾符號，地圖改成文字
+`,
+  items: `{HIY}◎ 裝備 ◎{NOR}
+兵器分門：劍用 sword、刀用 blade、鞭用 whip、杖棍槍戟用 staff、拳套用 unarmed、法杖用 spells。
+  拿什麼兵器，就用那一門基本功和激發在上面的特殊功出招。門派各有專精：
+  騎士團 騎士槍術（staff）、太一宗 太一斬月刀（blade）、流雲門 流雲鞭法（whip）。
+境界需求：強力的兵器護具要練氣、築基、金丹……才駕馭得了，look 物品可以看到需求。
+品質：怪物掉的裝備可能帶詞綴。{HIG}精良{NOR} 1 個、{HIB}稀有{NOR} 2 個、{HIY}傳說{NOR} 3 個；首領最常掉好東西。
+  詞綴：鋒利（傷害%）、致命（暴擊）、噬血（吸血）、迅捷（連擊）、破甲（無視護甲）、
+        堅韌（護甲）、強健（氣血）、輕靈（閃避）、護法（減傷）。
+強化：找鐵匠 enhance 〈裝備〉（王都鐵匠鋪、防具鋪，或各異界的鑄兵師），最多 +10。+4 起要彗星碎晶，失敗不會壞。
+負重：能帶的重量 = 40 + 膂力 × 4。inventory 最上面顯示目前負重。
+倉庫：在錢莊 store 〈物品〉 寄存（40 格），retrieve #編號 取出，storage 在哪裡都能看清單。
+劇情物品：異界劇情結束後，那條劇情要收集或交付的物品會自動收回。
+`,
+  friend: `{HIY}◎ 好友 ◎{NOR}
+  friend                 好友名單與上線狀態
+  friend add 〈代號〉      加好友（對方上線、下線時會通知你）
+  friend remove 〈代號〉   移除
+  tell 〈代號〉 〈話〉       私聊
 `,
   channel: `{HIY}◎ 頻道與表情 ◎{NOR}
-  chat <話>     閒聊          rumor <話>    謠言（匿名）
-  newbie <話>   新手          nation <話>   國家
+  chat 〈話〉     閒聊          rumor 〈話〉    謠言（匿名）
+  newbie 〈話〉   新手          nation 〈話〉   國家
   chat* smile   在頻道上做表情
-  tune <頻道>   開關頻道      emotes        列出所有表情
-  tell <玩家> <話>、reply <話>   私聊
+  tune 〈頻道〉   開關頻道      emotes        列出所有表情
+  tell 〈玩家〉 〈話〉、reply 〈話〉   私聊
 `,
 };

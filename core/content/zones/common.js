@@ -31,6 +31,11 @@ export default {
     'iron-sword': { name: '鐵劍', ids: ['iron sword', 'sword', '鐵劍', '劍'], unit: '把', type: 'weapon', weapon: { skill: 'sword', damage: 8 }, value: 80, weight: 4, desc: '一把普通的鐵劍，劍刃開得還算鋒利。' },
     'steel-sword': { name: '精鋼劍', ids: ['steel sword', 'sword', '精鋼劍', '劍'], unit: '把', type: 'weapon', weapon: { skill: 'sword', damage: 14 }, value: 400, weight: 4, desc: '以王都工坊的精鋼打造，劍身映著冷冷的青光。' },
     spad: { name: '騎士光劍', ids: ['spad', 'light sword', '光劍', '騎士光劍', '劍'], unit: '把', type: 'weapon', weapon: { skill: 'sword', damage: 22 }, value: 3000, weight: 3, desc: '騎士專用的光劍（Spad），劍柄一按，便會伸出一道嗡嗡作響的光刃。' },
+    'iron-blade': { name: '鐵刀', ids: ['iron blade', 'blade', '鐵刀', '刀'], unit: '把', type: 'weapon', weapon: { skill: 'blade', damage: 9 }, value: 90, weight: 5, desc: '厚背薄刃的單刀，砍起來比劍更有分量。' },
+    'leather-whip': { name: '牛皮鞭', ids: ['leather whip', 'whip', '牛皮鞭', '鞭'], unit: '條', type: 'weapon', weapon: { skill: 'whip', damage: 7 }, value: 80, weight: 2, desc: '浸過桐油的牛皮長鞭，甩起來呼呼作響。' },
+    'quarterstaff': { name: '齊眉棍', ids: ['quarterstaff', 'staff', '齊眉棍', '棍'], unit: '根', type: 'weapon', weapon: { skill: 'staff', damage: 8 }, value: 70, weight: 4, desc: '與眉同高的白蠟木棍，少林與丐幫弟子都愛用。' },
+    'steel-spear': { name: '鋼槍', ids: ['steel spear', 'spear', '鋼槍', '槍'], unit: '桿', type: 'weapon', weapon: { skill: 'staff', damage: 15 }, value: 420, weight: 6, desc: '紅纓鋼槍，騎士團步兵的制式兵器。' },
+    'steel-saber': { name: '精鋼刀', ids: ['steel saber', 'saber', '精鋼刀', '刀'], unit: '把', type: 'weapon', weapon: { skill: 'blade', damage: 15 }, value: 420, weight: 5, desc: '以王都精鋼打造的單刀，刀背厚實。' },
     knuckles: { name: '鐵指虎', ids: ['knuckles', '指虎', '鐵指虎'], unit: '副', type: 'weapon', weapon: { skill: 'unarmed', damage: 6 }, value: 60, weight: 1, desc: '套在拳頭上的鐵環，打起人來格外疼。' },
     wand: { name: '魔導杖', ids: ['wand', 'staff', '魔導杖', '杖'], unit: '根', type: 'weapon', weapon: { skill: 'spells', damage: 8 }, value: 150, weight: 2, desc: '頂端鑲著星晶的短杖，能讓魔導的威力更集中。' },
     // 防具
