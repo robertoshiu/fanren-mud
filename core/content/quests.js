@@ -160,6 +160,10 @@ export const SECT_TARGETS = [
   { target: 'w-xiake/crocodile', name: '潭底鱷魚', min: 57, max: 114 },
   { target: 'w-xiake/blood-monk', name: '血刀門僧', min: 57, max: 114 },
   { target: 'w-jianghu/songshan-disciple', name: '嵩山派弟子', min: 40, max: 81 },
+  { target: 'w-pili/tianyue-soldier', name: '天嶽軍士', min: 77, max: 153 },
+  { target: 'w-pili/tiandu-soldier', name: '天都兵', min: 78, max: 156 },
+  { target: 'w-pili/theater-puppet', name: '劇場傀儡', min: 81, max: 162 },
+  { target: 'w-pili/li-warrior', name: '厲族戰士', min: 84, max: 169 },
 ];
 
 // 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
@@ -193,6 +197,9 @@ export const BOUNTIES = [
   { target: 'w-pili/bujianque', count: 1, gold: 17400, exp: 31400, min: 99, max: 185, text: '苦境武林：補劍缺為魔界鑄劍，打斷他的爐火。' },
   { target: 'w-pili/jiuhuo', count: 1, gold: 18500, exp: 33300, min: 102, max: 190, text: '苦境武林：九禍坐鎮異度魔界的前線，擊退她。' },
   { target: 'w-pili/zhuwu', count: 1, gold: 32300, exp: 54400, min: 106, max: 199, text: '苦境武林：銀鍠朱武率異度魔界叩關，正面擊敗他。' },
+  { target: 'w-pili/huangquan', count: 1, gold: 16400, exp: 29500, min: 96, max: 179, text: '天都首席戰將黃泉守在城門，據說沒人在他槍下走過十招。去試試。' },
+  { target: 'w-pili/siwu-jun', count: 1, gold: 18000, exp: 32300, min: 100, max: 188, text: '冥界天嶽的軍師四無君在咒壇西邊佈陣，正道各派懸賞請人破他的局。' },
+  { target: 'w-pili/chiyue', count: 1, gold: 19000, exp: 34300, min: 104, max: 193, text: '異誕之脈的魑嶽頻頻出谷傷人，大日殿懸賞討伐。' },
   { target: 'w-xiake/mei-chaofeng', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '東海骷髏灘上的梅超風又在練爪功，附近漁村人心惶惶，制伏她。' },
   { target: 'w-xiake/li-mochou', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '赤練仙子李莫愁守在活死人墓墓道，見人就出手，擊退她。' },
   { target: 'w-xiake/wei-yixiao', count: 1, gold: 6700, exp: 12100, min: 62, max: 115, text: '崑崙山道上有人被吸乾了血，據說是青翼蝠王韋一笑，去會會他。' },
