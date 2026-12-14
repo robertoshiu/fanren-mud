@@ -33,7 +33,7 @@ function skillList(me, l, w) {
   const specials = ids.filter((k) => S.def(k)?.type !== 'basic');
   const row = (k) => {
     const lv = l.skills[k] || 0;
-    const need = (lv + 1) ** 2;
+    const need = w.d.skills.need(lv);
     const pct = Math.floor(((l.pts?.[k] || 0) / need) * 100);
     const used = Object.entries(l.enabled).filter(([, v]) => v === k).map(([c]) => S.name(c));
     return `  ${pad(S.name(k), 12)}${pad(`(${k})`, 18)}${pad(`${lv} 級`, 8)}${pad(`${pct}%`, 6)}${used.length ? `{HIC}← 激發為${used.join('、')}{NOR}` : ''}`;

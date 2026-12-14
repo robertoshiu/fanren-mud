@@ -170,6 +170,11 @@ export const SECT_TARGETS = [
   { target: 'w-pili/santu-spirit', name: '三途邪靈', min: 81, max: 161 },
   { target: 'w-pili/xuedao-disciple', name: '血道天宮門人', min: 79, max: 159 },
   { target: 'w-pili/mojie-warrior', name: '魔界戰士', min: 88, max: 175 },
+  { target: 'w-pili/xuandu-guard', name: '玄都魔衛', min: 88, max: 177 },
+  { target: 'w-pili/flesh-puppet', name: '血肉傀儡', min: 87, max: 174 },
+  { target: 'w-pili/fozi-shade', name: '迷障佛影', min: 87, max: 174 },
+  { target: 'w-pili/shrine-bandit', name: '破廟惡客', min: 85, max: 169 },
+  { target: 'w-pili/mirror-shade', name: '鏡中幻影', min: 87, max: 174 },
 ];
 
 // 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
@@ -211,6 +216,10 @@ export const BOUNTIES = [
   { target: 'w-pili/tong-yaochi', count: 1, gold: 15900, exp: 28600, min: 94, max: 176, text: '神蠶宮的百朝武后通瑤池扣住了幾名俠士，有人出重金請你去要人。' },
   { target: 'w-pili/feifan', count: 1, gold: 16900, exp: 30400, min: 98, max: 182, text: '無極殿的非凡公子亦正亦邪，誰也摸不透他。據說能在他手下全身而退的人，才算真正的高手。' },
   { target: 'w-pili/yunxiu-jun', count: 1, gold: 17900, exp: 32200, min: 101, max: 188, text: '西丘百花居的靜天雲岫君據說曾與人密謀中原武林，正道想請人去探一探他的底。' },
+  { target: 'w-pili/zhuxin', count: 1, gold: 19400, exp: 34900, min: 105, max: 196, text: '魔魁的護法誅心在海鯨島窺伺，三教懸賞請人去挖掉他那隻死亡之眼。' },
+  { target: 'w-pili/feijiang', count: 1, gold: 20900, exp: 37600, min: 110, max: 204, text: '奇木殿主飛疆在玄都西邊煽動反天魔一派，魔界與正道難得一起出了懸賞。' },
+  { target: 'w-pili/xingye-canhong', count: 1, gold: 21400, exp: 38500, min: 111, max: 207, text: '魔界第一刀星野殘紅守在玄都城下，只跟敢向他拔刀的人過招。去領教他的殘神刀法。' },
+  { target: 'w-pili/ai-sansheng', count: 1, gold: 20900, exp: 37600, min: 110, max: 204, text: '荒嶺破廟裡躲著一個偷了刀的人，身邊還聚了幾個惡客，附近的村子都不敢走那條路了。' },
   { target: 'w-xiake/mei-chaofeng', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '東海骷髏灘上的梅超風又在練爪功，附近漁村人心惶惶，制伏她。' },
   { target: 'w-xiake/li-mochou', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '赤練仙子李莫愁守在活死人墓墓道，見人就出手，擊退她。' },
   { target: 'w-xiake/wei-yixiao', count: 1, gold: 6700, exp: 12100, min: 62, max: 115, text: '崑崙山道上有人被吸乾了血，據說是青翼蝠王韋一笑，去會會他。' },

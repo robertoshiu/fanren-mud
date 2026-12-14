@@ -32,7 +32,47 @@ export default {
       if (!war && room.has('city')) return '城裡禁止私鬥，衛兵會找上門的。想切磋請用 fight。';
       if (!war && (a.exp < 1000 || t.exp < 1000)) return '新手受到星團法保護，不能殺害或被殺害（經驗 1000 以下）。';
     }
+    const block = this.challengeBlock(a, t);
+    if (block) return this.blockText(a, t, block);
     return null;
+  },
+
+  // ---------- 勝算、再戰限制、不可挑戰 ----------
+  // 敗給某個對手後，REMATCH_ROUNDS 回合內不能再挑戰對方，對方也不會主動找你；
+  // 如果對方等級高出 20 以上、或估計勝算不到三成，在你變強之前都標示「不可挑戰」。
+  REMATCH_ROUNDS: 30,
+
+  // 估計 me 對上 t 的勝算（0～1）：等級比加上首領／菁英的加成，用首領模擬校正過
+  winChance(me, t) {
+    const S = this.world.d.skills;
+    const x = (S.power(me) + 10) / (S.power(t) + 10);
+    const c = t.rank === 'boss' ? 0.93 : t.rank === 'elite' ? 0.85 : 0.75;
+    return 1 / (1 + Math.exp(-9 * (x - c)));
+  },
+
+  tooStrong(me, t) {
+    const S = this.world.d.skills;
+    return S.power(t) - S.power(me) >= 20 || this.winChance(me, t) < 0.3;
+  },
+
+  // 玩家現在能不能挑戰這個 NPC；不能的話回傳原因
+  challengeBlock(p, t) {
+    if (!p?.isPlayer || !(t instanceof Npc) || !t.protoId || t.has('nokill')) return null;
+    const until = p.rematch?.[t.protoId] || 0;
+    if (until > this.world.pulses) return { kind: 'rematch', rounds: Math.ceil((until - this.world.pulses) / 8) };
+    if (p.lostTo?.[t.protoId] && this.tooStrong(p, t)) return { kind: 'strong' };
+    return null;
+  },
+
+  blockText(p, t, block) {
+    const S = this.world.d.skills;
+    if (block.kind === 'rematch') return `你剛敗在${t.name}手下，還要 ${block.rounds} 回合才能再挑戰${t.pro}。`;
+    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${S.power(t)} 遠高於你的 ${S.power(p)}，勝算不到三成。等實力接近了再來。`;
+  },
+
+  winText(p, t) {
+    const r = Math.round(this.winChance(p, t) * 10);
+    return r >= 10 ? '十拿九穩' : r <= 0 ? '幾乎沒有勝算' : `約 ${r} 成`;
   },
 
   startFight(a, t, mode = 'fight') {
@@ -140,7 +180,7 @@ export default {
     for (const k of [...new Set([...main, ...side])]) {
       if (!S.def(k) || !((p.skills[k] || 0) > 0 || (p.pts?.[k] || 0) > 0)) continue;
       const share = main.includes(k) ? (won ? 0.2 : 0.1) : won ? 0.12 : 0.06;
-      S.improve(p, k, Math.max(1, Math.round(((p.skills[k] || 0) + 1) ** 2 * share)));
+      S.improve(p, k, Math.max(1, Math.round(S.need(p.skills[k] || 0) * share)));
       trained.push(S.name(k));
     }
     const line = won
@@ -334,6 +374,7 @@ export default {
     let player = killer;
     if (player?.isFatima) player = player.owner;
     if (player instanceof Player) {
+      if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
       this.reward(player, t, corpse);
       w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
@@ -482,7 +523,7 @@ export default {
   // kill／fight 沒指定對象時，自動挑一個：先挑正在打我的，再挑主動怪，最後挑一般怪（不挑商人、師父、衛兵、法提瑪）
   autoTarget(me) {
     const room = me.room();
-    const npcs = room.livings().filter((l) => l instanceof Npc && !l.has('nokill') && !l.isFatima && l.unconscious <= 0 && !l.ghost);
+    const npcs = room.livings().filter((l) => l instanceof Npc && !l.has('nokill') && !l.isFatima && l.unconscious <= 0 && !l.ghost && !this.challengeBlock(me, l));
     const safeToHit = (l) => !l.shop && !l.master && !l.has('guard') && !l.claimGuard;
     return npcs.find((l) => l.targets.includes(me)) || npcs.find((l) => l.has('aggressive')) || npcs.find(safeToHit) || null;
   },
@@ -581,6 +622,12 @@ export default {
     else s = '深不可測，你根本看不出對方的深淺';
     let extra = '';
     if (t.mech && !me.mech) extra = '\n對方駕駛著 MH，生身與機甲對抗只能造成一成傷害（金丹以上的高手例外）。';
-    me.tell(`你仔細打量${t.name}，覺得${t.pro}${s}。${extra}\n`);
+    let info = '';
+    if (t instanceof Npc) {
+      info = `\n等級 ${theirs}（你 ${mine}）　勝算：${this.winText(me, t)}`;
+      const block = this.challengeBlock(me, t);
+      if (block) info += `\n${this.blockText(me, t, block)}`;
+    }
+    me.tell(`你仔細打量${t.name}，覺得${t.pro}${s}。${info}${extra}\n`);
   },
 };

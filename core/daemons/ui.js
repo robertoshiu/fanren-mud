@@ -102,7 +102,7 @@ export default {
         return {
           id: k, name: d.name, type: d.type === 'basic' ? 'basic' : 'special',
           level: lv,
-          pct: Math.floor(((p.pts?.[k] || 0) / (lv + 1) ** 2) * 100),
+          pct: Math.floor(((p.pts?.[k] || 0) / this.world.d.skills.need(lv)) * 100),
           cats: d.cats || [],
           enabledAs,
           canPractice: d.type !== 'basic' && !!pc && enabledAs.includes(pc) && (p.skills[pc] || 0) > lv && lv < cap,

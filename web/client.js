@@ -233,6 +233,7 @@
     // 實力變了，地圖上的危險框也要重畫
     if (oldPower !== undefined && d.power !== oldPower && M.data) paint('map');
     setText($('#who-name'), d.name || '—');
+    setText($('#lv'), String(d.power ?? '—'));
     setText($('#who-realm'), `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`);
     setStat('hp', d.hp, d.maxHp);
     setStat('jing', d.jing, d.maxJing);
