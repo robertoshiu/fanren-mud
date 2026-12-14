@@ -21,13 +21,15 @@ import wJianghu from './zones/w-jianghu.js';
 import wXiake from './zones/w-xiake.js';
 import wFengyun from './zones/w-fengyun.js';
 import wLost from './zones/w-lost.js';
+import wKok from './zones/w-kok.js';
+import wXiuzhen from './zones/w-xiuzhen.js';
 import skills from './skills.js';
 import emotes from './emotes.js';
 import help from './help.js';
 import poems from './poems.js';
 
 export default {
-  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili],
+  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili, wKok, wXiuzhen],
   skills,
   emotes,
   help,

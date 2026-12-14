@@ -1,0 +1,674 @@
+// 異界・金庸修真錄（台灣經典 NT 系金庸修真 MUD，由武入道、轉世飛昇）
+
+export default {
+  id: 'w-xiuzhen',
+  name: '異界・金庸修真錄',
+  reset: 900,
+  world: { key: 'xiuzhen', name: '金庸修真錄', levels: '70–130', homage: '金庸修真錄' },
+
+  rooms: {
+    'entry': {
+      name: '生命之谷・新手學堂',
+      desc: '青巒疊翠、靈泉潺潺，正是《金庸修真錄》無數俠客初踏修真之路的「生命之谷」。溪畔新手學堂高懸「以武入道，逆天修真」金匾，書案上擺著辟谷指南與轉世圖譜。北邊青石大道直通揚州武廟南賢閣，東邊爐火沖天處乃是蘇州劍池干將爐。（輸入 portal home 可返回萬界星門）',
+      exits: { north: 'wumiao', east: 'sword-pool' },
+      flags: ['portal', 'safe', 'outdoor'],
+      details: {
+        '金匾|圖譜': '圖譜繪著由金庸江湖歷練、斬心魔、入崑崙鏡、闖酆都地府、登西方極樂，直至無盡太虛二轉飛昇的完整修真道途。',
+      },
+    },
+
+    'sword-pool': {
+      name: '蘇州劍池・干將爐',
+      desc: '幽深劍池旁矗立著赤焰騰空的鑄劍巨爐，上古神匠「干將莫邪」坐鎮於此，熔煉十階至太古級九孔神兵，亦供應辟谷丹、九轉金丹與各階修真靈丹。西邊返回生命之谷。',
+      exits: { west: 'entry' },
+      flags: ['city', 'safe'],
+      spawns: [{ npc: 'ganjiang', max: 1 }],
+      details: {
+        '劍池|巨爐': '池底倒映著千百道劍光，爐火正淬鍊著一柄刻有「九孔不壞」銘文的神兵胚料。',
+      },
+    },
+
+    'wumiao': {
+      name: '揚州武廟・南賢閣',
+      desc: '青煙嫋嫋的揚州武廟香火極盛，神案前盤坐著洞察江湖與仙界機緣的白鬚高人「南賢」。凡欲踏上轉世輪迴、破境飛昇之路的宗師，皆須來此請益。西邊通往武當山凌霄宮，東邊前往嵩山少林藏經閣，北邊直上五嶽祭壇泰山幻境，南邊回生命之谷。',
+      exits: { south: 'entry', west: 'wudang', east: 'shaolin', north: 'taishan-altar' },
+      flags: ['city', 'safe'],
+      spawns: [{ npc: 'nanxian', max: 1 }],
+    },
+
+    'wudang': {
+      name: '武當山・凌霄宮',
+      desc: '雲海浮沉的金頂宮觀莊嚴清幽，白眉垂肩的道家大宗師「張三豐」手執拂塵端坐太極石台之上，周身陰陽二氣圓轉不息，早已由武入道。東邊下山回武廟，北邊山道直通終南山重陽宮。',
+      exits: { east: 'wumiao', north: 'zhongnan' },
+      flags: ['outdoor', 'safe'],
+      spawns: [{ npc: 'zhang-sanfeng', max: 1 }],
+    },
+
+    'zhongnan': {
+      name: '終南山・重陽宮',
+      desc: '終南古松蒼勁挺拔，重陽宮石階上猶留當年全真教主「中神通・王重陽」講道演劍的先天罡氣。北邊荒嶺幽谷深處，傳說便是劍魔獨孤求敗的埋劍之所。南邊回武當山。',
+      exits: { south: 'wudang', north: 'sword-tomb' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'wang-chongyang', max: 1 }],
+    },
+
+    'sword-tomb': {
+      name: '深谷・獨孤劍塚',
+      desc: '峭壁環抱的幽寂深谷，一座亂石堆砌的劍塚前矗立著蒼涼石碑：「縱橫江湖三十餘載，殺盡仇寇，敗盡英雄，天下更無抗手。」塚前玄鐵重劍、木劍依次排開，大宗師「獨孤求敗」的凌厲劍魂正立於風中。南邊出谷回重陽宮。',
+      exits: { south: 'zhongnan' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'dugu-qiubai', max: 1 }],
+    },
+
+    'shaolin': {
+      name: '嵩山少林・藏經閣',
+      desc: '古樸幽靜的藏經閣書架林立，《易筋經》與佛門無上心法暗含無邊禪機。一名貌不驚人的灰袍「掃地僧」緩緩揮動竹掃，舉手投足間自有無形佛光護體。西邊回揚州武廟，東邊雲渡直抵海外蓬萊仙島。',
+      exits: { west: 'wumiao', east: 'penglai' },
+      flags: ['city', 'safe'],
+      spawns: [{ npc: 'sweeping-monk', max: 1 }],
+    },
+
+    'penglai': {
+      name: '蓬萊仙島・醉仙亭',
+      desc: '碧海仙霧之巔，飛簷玉亭立於萬丈雲海之上。豪放不羈的「酒劍仙」仰頭痛飲仙釀，身旁懸著《陰陽十二天》飛劍；一側「書中仙」輕搖羽扇，笑問天下詩詞機鋒。西邊渡海回少林。',
+      exits: { west: 'shaolin' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'wine-sword-immortal', max: 1 }, { npc: 'book-immortal', max: 1 }],
+    },
+
+    'taishan-altar': {
+      name: '五嶽祭壇・泰山幻境',
+      desc: '泰山絕頂雲蒸霞蔚，上古封禪五嶽祭壇金光四射。「東嶽泰山府君」法相莊嚴，司掌凡人轉世之劫；壇前黑氣翻湧處，凝聚著修行者最大劫數——每日降臨的「心魔（xinmo）」。西邊秘道下探秦皇陵地宮，北邊雪徑直登崑崙之巔，南邊回揚州武廟。',
+      exits: { south: 'wumiao', west: 'qin-tomb', north: 'kunlun-mirror' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'taishan-fujun', max: 1 }, { npc: 'xinmo', max: 1 }],
+    },
+
+    'qin-tomb': {
+      name: '秦皇陵・紫禁地宮',
+      desc: '萬盞長明人魚燈照亮宏偉陰森的地下皇陵，青銅兵馬俑列陣森然。地宮深處邪氣沖天，「詭異法師・丁一」與「燕飛」盤踞龍棺之前，看守著通往陰司的「閻王契」與九孔不壞神兵「露露神劍」。東邊出陵回五嶽祭壇。',
+      exits: { east: 'taishan-altar' },
+      flags: ['dark'],
+      spawns: [{ npc: 'ding-yi', max: 1 }, { npc: 'yan-fei', max: 1 }, { item: 'yanwang-qi', max: 1 }],
+    },
+
+    'kunlun-mirror': {
+      name: '崑崙之巔・崑崙鏡',
+      desc: '萬山之祖崑崙雪頂，一面懸浮於玄冰祭台上的神鏡「崑崙鏡」正散發太古銀輝，鏡中映出幽冥地府與西方極樂兩重天界！據說持「閻王契」往下可踏入酆都奈何橋，往上則登大雷音寺求見佛祖。南邊下山回五嶽祭壇。',
+      exits: { south: 'taishan-altar', down: 'fengdu', up: 'western-heaven' },
+      flags: ['outdoor'],
+      details: {
+        '崑崙鏡|神鏡': '鏡面流光溢彩，下映陰司忘川、上照極樂佛土，乃連通三界六道的至寶。',
+      },
+    },
+
+    'fengdu': {
+      name: '酆都地府・奈何橋',
+      desc: '幽暗陰冷的幽冥地界，血紅彼岸花沿著忘川河岸無邊綻放。陰兵與四聖獸陰靈在奈何橋頭虎視眈眈，北邊鬼火森然處乃是十殿首座森羅殿。順著鏡光往上可返回崑崙之巔。',
+      exits: { up: 'kunlun-mirror', north: 'senluo-hall' },
+      flags: ['dark'],
+      spawns: [{ npc: 'underworld-guardian', max: 2 }],
+    },
+
+    'senluo-hall': {
+      name: '森羅殿・輪迴司',
+      desc: '高聳陰森的玄鐵大殿鬼哭神號，十殿閻羅之首「秦廣王」端坐生死簿案後，手執判官筆與佛寶「七色瓔珞」，考驗所有企圖跳出三界、破開生死輪迴的修真強者！南邊退回奈何橋。',
+      exits: { south: 'fengdu' },
+      flags: ['dark'],
+      spawns: [{ npc: 'qinguang-wang', max: 1 }],
+    },
+
+    'western-heaven': {
+      name: '西方極樂・大雷音寺',
+      desc: '七寶蓮池金波蕩漾，天女散花、梵音繞樑。金身法相的「三界法王・釋迦牟尼」盤坐九品蓮台之上，俯瞰三界芸芸眾生。北邊金光玉階直通九重天外飛昇劫台，往下回到崑崙之巔。',
+      exits: { down: 'kunlun-mirror', north: 'sky-gate' },
+      flags: ['safe', 'outdoor'],
+      spawns: [{ npc: 'shakyamuni', max: 1 }],
+    },
+
+    'sky-gate': {
+      name: '天外天・飛昇劫台',
+      desc: '雲海之上九重天罡雷暴咆哮不息，金鱗雷獸與上古天將化影鎮守著飛昇劫台。唯有無懼紫霄神雷者，方能踏入北面星河無垠的終極試煉場——無盡太虛！南邊退回西方極樂。',
+      exits: { south: 'western-heaven', north: 'endless-void' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'tribulation-guard', max: 2 }],
+    },
+
+    'endless-void': {
+      name: '無盡太虛・二轉仙界',
+      desc: '漫天星斗在腳下緩緩流轉，時空在此處化作純白無垠的太虛之海。白衣勝雪、雙目如星的「二轉守護天神・望天涯」負手凌空而立，身兼辟邪劍法、六脈神劍與怒海狂濤三大無上神通——他正是《金庸修真錄》二轉飛昇前的終極試煉！南邊退回飛昇劫台。',
+      exits: { south: 'sky-gate' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'wang-tianya', max: 1 }],
+    },
+  },
+
+  npcs: {
+    'nanxian': {
+      name: '南賢',
+      title: '揚州武廟・轉世引路人',
+      ids: ['nanxian', '南賢', '老前輩'],
+      desc: '鬚眉皆白、仙風道骨的高人「南賢」，靜坐於揚州武廟南賢閣內。上通天界飛昇之秘，下曉江湖武學淵源，凡有志於由武入道、一轉二轉者，皆由他指點迷津。',
+      gender: 'male',
+      level: 150,
+      flags: ['nokill'],
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*輕捋銀鬚，微笑望著武廟香火：「一轉易得，二轉難求，唯有斬盡心魔方見太虛。」',
+          '若想問太虛飛昇之道，便向老夫打聽「飛昇」吧。',
+        ],
+      },
+      ask: {
+        '轉世|修真': '修真之道講究「由武入道」：先在凡俗練就宗師武學，再過泰山斬心魔、入秦皇陵奪閻王契、闖酆都破輪迴、求西方極樂五字真言，最終方能挑戰無盡太虛的望天涯！',
+        '望天涯|二轉': '望天涯是二轉守護天神，身兼辟邪劍法、六脈神劍與怒海狂濤。非大圓滿修為與太古神兵在手，切莫輕易踏足無盡太虛。',
+      },
+    },
+
+    'ganjiang': {
+      name: '干將莫邪',
+      title: '蘇州劍池鑄劍宗師',
+      ids: ['ganjiang', 'moye', '干將', '莫邪', '干將莫邪', '鑄劍師'],
+      desc: '氣宇軒昂的鑄劍名匠立於巨爐之前，身側赤焰化龍。凡江湖修士所需的太古神兵、辟谷仙丹與築基秘藥，皆出自蘇州劍池。',
+      gender: 'male',
+      level: 120,
+      flags: ['shopkeeper', 'nokill'],
+      shop: { sells: ['taigu-sword', 'xuantian-robe', 'bagua-jade', 'common/salve', 'common/neili-pill', 'common/jing-pill', 'common/jindan-pill'] },
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*巨錘落砧，爐中迸出九色靈火：「九孔不壞的神兵，可不是凡鐵能鑄的！」',
+          '上崑崙、闖地府之前，備妥九轉金丹與太古神兵吧。',
+        ],
+      },
+      ask: {
+        '神兵|鑄劍|九孔': '十階以上乃至太古神兵，須以靈石鑲嵌九孔方可不壞。我這裡備有太古青霜劍、玄天道袍與八卦玉佩，任君選購。',
+        '露露神劍': '那柄九孔不壞的傳奇「露露神劍」，聽說被秦皇陵地宮裡的詭異法師丁一私藏了起來！',
+      },
+    },
+
+    'zhang-sanfeng': {
+      name: '張三豐',
+      title: '武當邋遢真人',
+      ids: ['zhang sanfeng', 'sanfeng', '張三豐', '張真人', '邋遢真人'],
+      desc: '道袍寬鬆、鶴髮童顏的百歲真人，眼神清澈如嬰孩，舉手投足間太極道韻渾然天成，正是創武當一脈、悟修仙大道的張三豐真人。',
+      gender: 'male',
+      level: 140,
+      flags: ['nokill'],
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*指尖虛畫陰陽雙魚，山間白雲隨之緩緩流轉。',
+          '太極之道，以靜制動、以柔克剛，修真亦然。',
+        ],
+      },
+      ask: {
+        '太極|修仙|心魔': '小友既有心問道太虛，老道送你八字真言：「守心如鏡，以靜破妄。」泰山五嶽祭壇的「心魔（xinmo）」最擅勾起執念，先上泰山斬除心魔，再去秦皇陵查探「丁一」私藏的閻王契吧！',
+        '王重陽|獨孤求敗': '北邊終南山與劍塚之中，尚有王重陽道友遺韻與劍魔獨孤求敗的無雙劍魂，切磋一番大有裨益。',
+      },
+    },
+
+    'wang-chongyang': {
+      name: '王重陽',
+      title: '全真教主・中神通',
+      ids: ['wang chongyang', 'chongyang', '王重陽', '中神通'],
+      desc: '白鬚飄逸、英氣猶存的道門奇人，昔日華山論劍奪得天下第一，周身先天功靈氣如虹。',
+      gender: 'male',
+      level: 85,
+      skills: {
+        sword: 85, force: 88, dodge: 82, parry: 84,
+        'taiyi-force': 88, 'flying-sword': 85, 'shrink-earth': 82,
+      },
+      enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
+      weapon: 'taigu-sword',
+      gold: [400, 900],
+      drops: [{ item: 'common/jindan-pill', chance: 0.4 }],
+      flags: [],
+      abilities: [
+        { name: '先天一陽指劍', kind: 'damage', mult: 2.2, chance: 0.15, msg: '$N催動先天真氣，指劍化作一道純陽長虹直貫$n丹田！' },
+      ],
+    },
+
+    'dugu-qiubai': {
+      name: '獨孤求敗',
+      title: '劍魔大宗師',
+      ids: ['dugu qiubai', 'dugu', '獨孤求敗', '劍魔', '大宗師'],
+      desc: '一襲殘破青衫、眉宇間盡是寂寞孤高之氣的無雙劍魂。手雖僅執一截枯木劍，卻散發出令天下群雄俯首的「不敗神功」與「無劍勝有劍」境界。',
+      gender: 'male',
+      level: 100,
+      skills: {
+        sword: 105, force: 100, dodge: 96, parry: 102,
+        'taiyi-force': 100, 'flying-sword': 105, 'shrink-earth': 96,
+      },
+      enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
+      weapon: 'taigu-sword',
+      gold: [900, 2000],
+      drops: [{ item: 'common/yuanying-fruit', chance: 0.4 }, { item: 'dugu-sword-manual', chance: 0.35 }],
+      flags: ['elite'],
+      abilities: [
+        { name: '獨孤九劍・破氣式', kind: 'damage', mult: 2.5, chance: 0.16, msg: '$N手中枯木輕輕一顫，竟無招勝有招直指$n氣海破綻，劍意貫穿肺腑！' },
+      ],
+    },
+
+    'sweeping-monk': {
+      name: '掃地僧',
+      title: '少林藏經閣無名神僧',
+      ids: ['sweeping monk', 'monk', '掃地僧', '神僧'],
+      desc: '身披褪色青布僧袍、手握破舊竹掃的老僧，看似枯瘦平庸，周身三尺卻自然生出一層金剛不壞的佛光氣牆。',
+      gender: 'male',
+      level: 145,
+      flags: ['nokill'],
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*緩緩掃去地面微塵，輕唸一聲：「阿彌陀佛，武學障須以佛法化之。」',
+          '若想求取五字真言，須過崑崙鏡登西方極樂大雷音寺。',
+        ],
+      },
+      ask: {
+        '佛法|藏經閣|易筋經': '武功練得越高，戾氣越重，須以慈悲佛法化解。東海蓬萊仙島的酒劍仙與書中仙亦各擅仙道機緣，不妨一訪。',
+      },
+    },
+
+    'wine-sword-immortal': {
+      name: '酒劍仙',
+      title: '蓬萊仙島・陰陽十二天',
+      ids: ['wine sword immortal', 'jiujianxian', '酒劍仙', '劍仙'],
+      desc: '腰懸赤紅葫蘆、衣袂當風的瀟灑劍仙，醉眼朦朧間御使十二道陰陽仙劍繞身盤旋，乃是蓬萊仙島一等一的散仙奇人。',
+      gender: 'male',
+      level: 92,
+      skills: {
+        sword: 95, force: 92, dodge: 92, parry: 90,
+        'taiyi-force': 92, 'flying-sword': 95, 'shrink-earth': 92,
+      },
+      enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
+      weapon: 'taigu-sword',
+      gold: [700, 1500],
+      drops: [{ item: 'yinyang-manual', chance: 0.35 }, { item: 'common/yuanying-fruit', chance: 0.25 }],
+      flags: ['elite'],
+      abilities: [
+        { name: '陰陽十二天・御劍訣', kind: 'aoe', mult: 1.6, chance: 0.15, msg: '$N大笑飲盡仙酒，十二道陰陽劍虹同時凌空斬落，滿亭雲海瞬間沸騰！' },
+      ],
+    },
+
+    'book-immortal': {
+      name: '書中仙',
+      title: '蓬萊仙島詩仙',
+      ids: ['book immortal', 'shuzhongxian', '書中仙', '詩仙'],
+      desc: '青衫羽扇、手捧古卷的儒雅仙翁，最愛以古詩詞考驗過往修士的靈根與悟性。',
+      gender: 'male',
+      level: 110,
+      flags: ['nokill'],
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*輕搖羽扇吟哦：「碧草生在幽谷中，沐日浴露姿從容。」',
+          '修真不修心，終究落了下乘。',
+        ],
+      },
+      ask: {
+        '詩詞|幽蘭|蓬萊': '「碧草生在幽谷中，沐日浴露姿從容。天賜神香自悠遠，引來蝴蝶弄清風。」——唯有心靜如蘭者，方能窺得仙道玄機。',
+      },
+    },
+
+    'taishan-fujun': {
+      name: '東嶽泰山府君',
+      title: '五嶽轉世司命',
+      ids: ['taishan fujun', 'fujun', '泰山府君', '東嶽泰山府君', '府君'],
+      desc: '頭戴平天冠、身披玄黑龍袍的威嚴神祇，掌管泰山五嶽祭壇與人間轉世輪迴之大劫。',
+      gender: 'male',
+      level: 150,
+      flags: ['nokill'],
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*目光如電掃過祭壇：「轉世之事非同小可，成佛成魔一念之間！」',
+          '連自身心魔都斬不斷，何談逆天飛昇？',
+        ],
+      },
+      ask: {
+        '轉世|心魔|五嶽': '轉世之事非同小可，成佛成魔一念之間！先斬了壇前「心魔（xinmo）」，再去秦皇陵奪回「閻王契」，方有資格通過崑崙鏡踏入酆都！',
+      },
+    },
+
+    'xinmo': {
+      name: '心魔',
+      title: '泰山幻境劫難化身',
+      ids: ['xinmo', 'heart demon', '心魔', '劫魔'],
+      desc: '由億萬修真者執念與貪嗔癡凝成的漆黑幻影（xinmo），雙眼閃耀妖異血光，每日降臨泰山幻境吞噬道心不堅的強者！',
+      gender: 'none',
+      level: 78,
+      skills: {
+        unarmed: 80, spells: 78, dodge: 78, parry: 74, force: 80,
+        'mage-force': 80, 'star-thunder': 78, 'void-step': 78,
+      },
+      enable: { force: 'mage-force', spells: 'star-thunder', parry: 'star-thunder', dodge: 'void-step' },
+      gold: [500, 1100],
+      drops: [{ item: 'common/jindan-pill', chance: 0.5 }, { item: 'common/comet-crystal', chance: 0.35 }],
+      flags: ['elite', 'aggressive'],
+      abilities: [
+        { name: '妄念噬心劫', kind: 'damage', mult: 2.3, chance: 0.16, msg: '$N化作無數怨影直衝$n靈台，剎那間道心動搖、氣血逆衝！' },
+        { name: '魔音惑神', kind: 'busy', rounds: 2, chance: 0.12, msg: '$N發出直刺神魂的森冷魔音，$n頓時陷入幻境動彈不得！' },
+      ],
+    },
+
+    'ding-yi': {
+      name: '詭異法師・丁一',
+      title: '秦皇陵地宮異修',
+      ids: ['ding yi', 'dingyi', '丁一', '詭異法師', '法師'],
+      desc: '身披陰陽怪袍、指間纏繞紫黑符籙的神秘法師「丁一」，盤踞秦皇陵紫禁地宮，私藏著「閻王契」與傳說中九孔不壞神兵「露露神劍」。',
+      gender: 'male',
+      level: 88,
+      skills: {
+        sword: 88, spells: 90, dodge: 82, parry: 82, force: 88,
+        'mage-force': 88, 'star-thunder': 90, 'void-step': 82,
+      },
+      enable: { force: 'mage-force', spells: 'star-thunder', parry: 'star-thunder', dodge: 'void-step' },
+      weapon: 'lulu-sword',
+      gold: [850, 1900],
+      drops: [
+        { item: 'yanwang-qi', chance: 0.8 },
+        { item: 'lulu-sword', chance: 0.35 },
+        { item: 'common/yuanying-fruit', chance: 0.25 },
+      ],
+      flags: ['elite', 'aggressive'],
+      abilities: [
+        { name: '召神陰雷咒', kind: 'damage', mult: 2.4, chance: 0.16, msg: '$N點燃召神香催動地宮禁咒，三道紫黑陰雷憑空炸落$n頭頂！' },
+        { name: '地宮封魔陣', kind: 'aoe', mult: 1.5, chance: 0.13, msg: '$N甩出漫天詭異符籙，紫禁地宮頓時陰風怒號、雷火齊鳴！' },
+      ],
+    },
+
+    'yan-fei': {
+      name: '燕飛',
+      title: '地宮劍修',
+      ids: ['yan fei', 'yanfei', '燕飛'],
+      desc: '身背長劍、氣息凌厲的孤高劍客，長年於秦皇陵地宮閉關參悟屠神劍意。',
+      gender: 'male',
+      level: 84,
+      skills: {
+        sword: 86, dodge: 84, parry: 80, force: 82,
+        'taiyi-force': 82, 'flying-sword': 86, 'shrink-earth': 84,
+      },
+      enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
+      weapon: 'taigu-sword',
+      gold: [450, 1000],
+      flags: ['aggressive'],
+    },
+
+    'underworld-guardian': {
+      name: '酆都四聖獸陰靈',
+      ids: ['underworld guardian', 'guardian', '陰靈', '聖獸陰靈', '守衛'],
+      desc: '鎮守奈何橋頭的幽冥聖獸殘影，雙瞳泛著幽藍磷火，專截擅闖陰司的活人。',
+      gender: 'none',
+      level: 94,
+      skills: { unarmed: 94, dodge: 86, parry: 88, force: 92, 'beast-claw': 94 },
+      enable: { unarmed: 'beast-claw' },
+      gold: [420, 900],
+      flags: ['aggressive'],
+    },
+
+    'qinguang-wang': {
+      name: '秦廣王',
+      title: '酆都十殿閻羅首座',
+      ids: ['qinguang wang', 'qinguang', 'yanwang', '秦廣王', '閻羅王', '閻王'],
+      desc: '十殿閻羅首座「秦廣王」，玄冠玉帶、面如黑鐵，左手生死簿、右手判官筆，頸間懸著佛門珍寶「七色瓔珞」，威震整個酆都地府！',
+      gender: 'male',
+      level: 105,
+      skills: {
+        unarmed: 106, spells: 104, parry: 100, dodge: 90, force: 106,
+        'mage-force': 106, 'star-thunder': 104, 'void-step': 90,
+      },
+      enable: { force: 'mage-force', spells: 'star-thunder', parry: 'star-thunder', dodge: 'void-step' },
+      gold: [1200, 2600],
+      drops: [{ item: 'seven-color-necklace', chance: 0.45 }, { item: 'common/yuanying-fruit', chance: 0.5 }],
+      flags: ['elite', 'aggressive'],
+      abilities: [
+        { name: '生死簿勾魂筆', kind: 'damage', mult: 2.6, chance: 0.16, charge: true,
+          warn: '$N翻開生死簿疾書名諱，森羅殿陰風大作，判官筆凝聚起奪魂黑光……',
+          msg: '$N判官筆凌空一點，一道勾魂幽光直透$n魂海，氣血驟失！' },
+        { name: '十八地獄業火', kind: 'aoe', mult: 1.6, chance: 0.14, msg: '$N怒拍驚堂木，十八層地獄幽藍業火從森羅殿地縫轟然湧出！' },
+      ],
+    },
+
+    'shakyamuni': {
+      name: '釋迦牟尼',
+      title: '西方極樂・三界法王',
+      ids: ['shakyamuni', 'buddha', '釋迦牟尼', '佛祖', '三界法王'],
+      desc: '端坐九品金蓮之上的三界法王，寶相莊嚴、萬丈佛光普照十方。凡能闖過酆都輪迴至此者，皆可得賜無上五字真言。',
+      gender: 'male',
+      level: 200,
+      flags: ['nokill'],
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*拈花微笑，虛空頓生金色梵蓮。',
+          '心無罣礙，方能超脫太虛。',
+        ],
+      },
+      ask: {
+        '真言|無盡太虛|望天涯': '善哉，善哉。汝既能破心魔、過森羅，吾賜汝「五字真言」護體與一枕黃粱之悟。北上飛昇劫台，進入無盡太虛直面「二轉守護天神・望天涯」吧——敗他之日，便是汝飛昇成仙之時！',
+      },
+    },
+
+    'tribulation-guard': {
+      name: '紫霄天劫將',
+      ids: ['tribulation guard', 'guard', '天劫將', '天將'],
+      desc: '由九重天劫紫雷凝成的金甲神將，手持雷戟扼守飛昇劫台。',
+      gender: 'male',
+      level: 112,
+      skills: {
+        sword: 112, force: 110, parry: 106, dodge: 98,
+        'taiyi-force': 110, 'flying-sword': 112, 'shrink-earth': 98,
+      },
+      enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
+      weapon: 'taigu-sword',
+      gold: [600, 1400],
+      flags: ['aggressive'],
+    },
+
+    'wang-tianya': {
+      name: '望天涯',
+      title: '無盡太虛・二轉守護天神',
+      ids: ['wang tianya', 'tianya', '望天涯', '守護天神', '二轉守護天神'],
+      desc: '立於無盡太虛星河中央的絕世天神「望天涯」！一身雪白仙袍獵獵生風，左掌凝「六脈神劍」無形劍氣、右腕藏「辟邪劍法」鬼魅極速，周身更翻湧著排山倒海的「怒海狂濤」神力——他是《金庸修真錄》中所有宗師夢寐以求欲破的二轉終極天關！',
+      gender: 'male',
+      level: 130,
+      skills: {
+        sword: 132, unarmed: 128, spells: 126, force: 132, parry: 128, dodge: 124,
+        'taiyi-force': 132, 'flying-sword': 132, 'shrink-earth': 124,
+      },
+      enable: { force: 'taiyi-force', sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
+      weapon: 'lulu-sword',
+      gold: [3500, 7500],
+      drops: [
+        { item: 'lulu-sword', chance: 0.45 },
+        { item: 'common/yuanying-fruit', chance: 0.8 },
+        { item: 'common/comet-core', chance: 0.2 },
+      ],
+      flags: ['boss', 'aggressive'],
+      abilities: [
+        { name: '辟邪・流星飛電', kind: 'damage', mult: 2.7, chance: 0.15, msg: '$N白衣化作萬道殘影，一式鬼魅辟邪劍招快逾奔雷，七道寒芒齊穿$n要害！' },
+        { name: '六脈神劍・商陽少澤', kind: 'aoe', mult: 1.7, chance: 0.14, msg: '$N雙指連彈，無形劍氣縱橫交錯如暴雨傾瀉，整片無盡太虛劍氣縱橫！' },
+        { name: '怒海狂濤・太虛破界', kind: 'damage', mult: 3.1, chance: 0.14, charge: true,
+          warn: '$N雙掌虛抱星河，無盡太虛靈氣翻捲成萬丈怒海狂濤，天地法則為之震盪……',
+          msg: '$N催動「怒海狂濤」轟然壓落，宛如九天星河倒灌，將$n重重震飛！' },
+        { name: '二轉神威・天關不破', kind: 'enrage', mult: 1.5, below: 0.3, once: true, chance: 1,
+          msg: '$N長笑震徹星河：「好一個凡塵劍修！既能逼出本座三成真力，便接下二轉天關最後一劫吧！」' },
+      ],
+      attackMsgs: [
+        '$N一式辟邪奇招身法如電，$w斜刺$n的$l！',
+        '$N左指隔空一點，一道無形六脈劍氣破空射向$n的$l！',
+        '$N反掌捲起怒海狂濤般浩瀚真元，重重拍向$n的$l！',
+      ],
+    },
+  },
+
+  items: {
+    'yanwang-qi': {
+      name: '閻王契',
+      ids: ['yanwang qi', 'qi', 'contract', '閻王契', '地府契'],
+      unit: '紙',
+      desc: '一張以幽冥金墨書寫的陰司玉契，投入崑崙鏡即可破開三界隔閡、直抵酆都奈何橋，亦是南賢追查地宮異變的關鍵信物。',
+      type: 'misc',
+      value: 0,
+      weight: 1,
+      flags: ['quest'],
+    },
+
+    'taigu-sword': {
+      name: '太古青霜劍',
+      ids: ['taigu sword', 'sword', '太古青霜劍', '青霜劍', '劍'],
+      unit: '柄',
+      desc: '蘇州劍池干將爐以太古玄鐵煉製的高階修真仙劍，劍身隱有九孔靈槽，劍氣清冽。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 32 },
+      value: 8500,
+      weight: 3,
+    },
+
+    'lulu-sword': {
+      name: '露露神劍',
+      ids: ['lulu sword', 'sword', '露露神劍', '神劍'],
+      unit: '柄',
+      desc: '《金庸修真錄》傳說中的九孔不壞頂級神兵「露露神劍」！通體流轉七彩仙霞，出鞘時如龍吟鳳鳴，削鐵如泥、斬魔如草。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 42 },
+      value: 30000,
+      weight: 3,
+    },
+
+    'xuantian-robe': {
+      name: '玄天修真道袍',
+      ids: ['xuantian robe', 'robe', 'armor', '玄天修真道袍', '道袍'],
+      unit: '件',
+      desc: '以天蠶仙絲與八卦護體陣紋織就的修真法袍，能抵禦天雷與邪煞侵襲。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 15 },
+      value: 9200,
+      weight: 2,
+    },
+
+    'tongxuan-armor': {
+      name: '通玄神甲',
+      ids: ['tongxuan armor', 'armor', '通玄神甲', '神甲'],
+      unit: '套',
+      desc: '唯有擊敗無盡太虛二轉守護天神望天涯、達成飛昇大圓滿者方能獲頒的傳世神裝「通玄神甲」！甲身流轉星河道韻，萬法難侵。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 22 },
+      value: 40000,
+      weight: 4,
+    },
+
+    'bagua-jade': {
+      name: '八卦護心玉',
+      ids: ['bagua jade', 'jade', '八卦護心玉', '護心玉'],
+      unit: '枚',
+      desc: '刻著先天八卦的溫潤靈玉，可靜氣凝神、抵禦心魔干擾。',
+      type: 'armor',
+      armor: { slot: 'accessory', ac: 5 },
+      value: 5200,
+      weight: 1,
+    },
+
+    'seven-color-necklace': {
+      name: '七色瓔珞',
+      ids: ['seven color necklace', 'necklace', '七色瓔珞', '瓔珞'],
+      unit: '串',
+      desc: '酆都森羅殿珍藏的佛道至寶「七色瓔珞」，七彩寶珠流光溢彩，護體真元渾厚無比。',
+      type: 'armor',
+      armor: { slot: 'accessory', ac: 10 },
+      value: 20000,
+      weight: 1,
+    },
+
+    'dugu-sword-manual': {
+      name: '《不敗劍魂殘卷》',
+      ids: ['dugu manual', 'manual', '不敗劍魂殘卷', '劍譜'],
+      unit: '卷',
+      desc: '獨孤求敗留於劍塚的無招劍意心得，研讀可精進劍法造詣。',
+      type: 'book',
+      book: { skill: 'sword', max: 140 },
+      value: 12000,
+      weight: 1,
+    },
+
+    'yinyang-manual': {
+      name: '《陰陽十二天秘錄》',
+      ids: ['yinyang manual', 'manual', '陰陽十二天秘錄', '秘錄'],
+      unit: '卷',
+      desc: '蓬萊酒劍仙所傳《陰陽十二天》御劍心法，研讀可精進內功修為。',
+      type: 'book',
+      book: { skill: 'force', max: 140 },
+      value: 12000,
+      weight: 1,
+    },
+  },
+
+  story: {
+    title: '太虛飛昇',
+    giver: 'nanxian',
+    topic: '飛昇|修真|轉世|劇情|任務',
+    min: 70,
+    intro: '欲破武道極限、踏入《金庸修真錄》的二轉飛昇之境，須先由武入道、斬盡三界劫數！先往西邊武當山凌霄宮拜會「張三豐」真人，請教破除心魔與修仙的法門吧。',
+    steps: [
+      {
+        title: '武當問道',
+        desc: '前往武當山凌霄宮，向「張三豐」真人打聽「太極」與「心魔」之道。',
+        goal: { type: 'ask', npc: 'zhang-sanfeng', topic: '太極|修仙|心魔' },
+        done: '張三豐真人指點了「守心如鏡，以靜破妄」的玄機，囑你速上五嶽祭壇泰山幻境斬除「心魔」。',
+        reward: { exp: 6000, gold: 1500 },
+      },
+      {
+        title: '泰山斬心魔',
+        desc: '登上揚州武廟北方的五嶽祭壇泰山幻境，擊敗劫難化身「心魔（xinmo）」。',
+        goal: { type: 'kill', target: 'xinmo', count: 1 },
+        done: '心魔慘嚎消散，東嶽泰山府君頷首認可你的道心！快進入西邊秦皇陵紫禁地宮，擊敗「詭異法師・丁一」並奪回「閻王契」。',
+        reward: { exp: 16000, pot: 4000, gold: 4000 },
+      },
+      {
+        title: '地宮伏詭修',
+        desc: '深入秦皇陵紫禁地宮，擊敗「詭異法師・丁一」。',
+        goal: { type: 'kill', target: 'ding-yi', count: 1 },
+        done: '詭異法師丁一伏誅！帶上地宮中的「閻王契」回揚州武廟交給「南賢」驗明三界印記吧。',
+        reward: { exp: 22000, pot: 5500, gold: 6000 },
+      },
+      {
+        title: '查驗閻王契',
+        desc: '將秦皇陵取得的「閻王契」交給揚州武廟的「南賢」（give qi to nanxian）。',
+        goal: { type: 'give', npc: 'nanxian', item: 'yanwang-qi' },
+        done: '南賢點亮閻王契金印：「印契已開！即刻登上北方崑崙之巔，借崑崙鏡往下直闖酆都森羅殿，擊敗十殿首座『秦廣王』破除輪迴之鎖！」',
+        reward: { exp: 15000, pot: 3500, gold: 4000 },
+      },
+      {
+        title: '闖森羅破輪迴',
+        desc: '由崑崙鏡往下踏入酆都地府森羅殿，擊敗「秦廣王」。',
+        goal: { type: 'kill', target: 'qinguang-wang', count: 1 },
+        done: '秦廣王合上生死簿長笑稱善，三界輪迴之鎖豁然解開！返回崑崙之巔往上登西方極樂大雷音寺，拜見「釋迦牟尼」求賜五字真言吧。',
+        reward: { exp: 32000, pot: 7500, gold: 10000 },
+      },
+      {
+        title: '極樂求真言',
+        desc: '由崑崙鏡往上前往西方極樂大雷音寺，向「釋迦牟尼」請教「無盡太虛」與「望天涯」。',
+        goal: { type: 'ask', npc: 'shakyamuni', topic: '真言|無盡太虛|望天涯' },
+        done: '三界法王賜下五字真言金光護體，指向北方飛昇劫台盡頭的無盡太虛——二轉守護天神「望天涯」正等候你的終極挑戰！',
+        reward: { exp: 12000, gold: 4000 },
+      },
+      {
+        title: '無盡太虛二轉關',
+        desc: '穿過飛昇劫台踏入無盡太虛，擊敗終極天神「二轉守護天神・望天涯」。',
+        goal: { type: 'kill', target: 'wang-tianya', count: 1 },
+        done: '辟邪劍影、六脈神劍與怒海狂濤盡數為你所破！望天涯拱手長笑，星河霞光灌頂而下——二轉飛昇之關已破！速回揚州武廟向南賢覆命吧！',
+        reward: { exp: 65000, pot: 15000, gold: 22000 },
+      },
+      {
+        title: '飛昇大圓滿',
+        desc: '回到揚州武廟南賢閣，向「南賢」回報「飛昇」結局。',
+        goal: { type: 'ask', npc: 'nanxian', topic: '飛昇|太虛|結局' },
+        done: '南賢撫掌大笑，將無上至寶「通玄神甲」鄭重授於你手——自此跳出三界、劍嘯太虛，成就一代「太虛真仙」！',
+        reward: { exp: 25000, gold: 12000, items: ['tongxuan-armor'], title: '太虛真仙' },
+      },
+    ],
+    finale: '揚州武廟金鐘九響，崑崙鏡與無盡太虛同放仙霞。你由武入道、連破心魔與森羅二轉天關，名號響徹整個《金庸修真錄》三界！',
+    thanks: '太虛真仙駕臨武廟，江湖與仙界皆以汝為楷模！',
+  },
+};

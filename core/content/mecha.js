@@ -1,10 +1,10 @@
-// MH（Mortar Headd）機型。名稱為原創。buster：破壞發射器彈數。
+// MH（Mortar Headd）機型。buster：破壞發射器（Buster Launcher）彈數。
 
 export default {
-  trainer: { name: '練習機「白鷺」', power: 40, armor: 8, hp: 800, price: 0, buster: 0, desc: '騎士團用來訓練新人的老舊機體，裝甲斑駁，但操控很溫順。' },
-  lancer: { name: '長槍騎兵 L-07', power: 55, armor: 12, hp: 1100, price: 20000, buster: 1, desc: '格利斯王國制式量產機，攻守平衡，手持長柄光槍。' },
-  swallow: { name: '高機動機「黑燕」', power: 68, armor: 10, hp: 1000, price: 45000, buster: 1, desc: '輕量化的高機動機，背後的推進翼讓它像燕子一樣迅捷。' },
-  meteor: { name: '重裝機「流星」', power: 85, armor: 16, hp: 1500, price: 90000, buster: 2, desc: '仿古代超帝國設計的重裝機，肩上掛載兩門破壞發射器。' },
+  trainer: { name: 'A・托爾（練習型）', power: 40, armor: 8, hp: 800, price: 0, buster: 0, desc: '哈斯哈 AP 騎士團量產主力機改裝的見習用 MH，裝甲斑駁但神經回饋溫順，最適合初學者熟習駕馭。' },
+  lancer: { name: '賽連（Siren）', power: 55, armor: 12, hp: 1100, price: 20000, buster: 1, desc: '費摩爾帝國諾耶・希爾提斯騎士團制式主力 MH，攻守平衡，配備重甲護盾與實劍光槍。' },
+  swallow: { name: '破烈人偶（The Bang）', power: 68, armor: 10, hp: 1000, price: 45000, buster: 1, desc: '庫巴魯坎法國旗騎、星團三大 MH 之一，以神速劍戟、高機動推進翼與能破敵陣的凌厲機動力聞名。' },
+  meteor: { name: '雷德幻象（L.E.D. Mirage）', power: 85, armor: 16, hp: 1500, price: 90000, buster: 2, desc: 'A.K.D. 天照家幻象騎士團不敗主力 MH，半透明純白裝甲下藏著壓倒性的雙發光引擎與破壞發射器。' },
 };
 
 export const MH_ATTACKS = [

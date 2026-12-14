@@ -278,7 +278,7 @@ export default {
     if (room.id !== 'gate/hall') return me.tell('只有在萬界星門（王都中央廣場往下）才能開啟通往異界的門。\n');
     if (!arg) {
       const lines = worlds.map((x) => `  ${pad(x.key, 10)}${pad(x.name, 22)}建議 ${pad(x.levels || '?', 9)}${x.homage ? `（向${x.homage}致敬）` : ''}`);
-      return me.tell(`{HIM}萬界星門映出七個異界的光影{NOR}（portal <代號> 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
+      return me.tell(`{HIM}萬界星門映出 ${worlds.length} 個異界的光影{NOR}（portal <代號> 前往，在異界入口 portal home 回來）：\n${lines.join('\n')}\n輸入 stories 看各異界的劇情線。\n`);
     }
     const dest = worlds.find((x) => x.key === arg || x.name.includes(arg) || x.homage === arg);
     if (!dest) return me.tell('星門裡沒有這個異界。輸入 portal 看清單。\n');
