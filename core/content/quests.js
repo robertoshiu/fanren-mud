@@ -164,6 +164,9 @@ export const SECT_TARGETS = [
   { target: 'w-pili/tiandu-soldier', name: '天都兵', min: 78, max: 156 },
   { target: 'w-pili/theater-puppet', name: '劇場傀儡', min: 81, max: 162 },
   { target: 'w-pili/li-warrior', name: '厲族戰士', min: 84, max: 169 },
+  { target: 'w-pili/ouyang-guard', name: '歐陽家將', min: 78, max: 156 },
+  { target: 'w-pili/shrine-warrior', name: '聖殿武士', min: 79, max: 159 },
+  { target: 'w-pili/domain-ghoul', name: '魔域鬼卒', min: 83, max: 166 },
 ];
 
 // 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
@@ -200,6 +203,10 @@ export const BOUNTIES = [
   { target: 'w-pili/huangquan', count: 1, gold: 16400, exp: 29500, min: 96, max: 179, text: '天都首席戰將黃泉守在城門，據說沒人在他槍下走過十招。去試試。' },
   { target: 'w-pili/siwu-jun', count: 1, gold: 18000, exp: 32300, min: 100, max: 188, text: '冥界天嶽的軍師四無君在咒壇西邊佈陣，正道各派懸賞請人破他的局。' },
   { target: 'w-pili/chiyue', count: 1, gold: 19000, exp: 34300, min: 104, max: 193, text: '異誕之脈的魑嶽頻頻出谷傷人，大日殿懸賞討伐。' },
+  { target: 'w-pili/yuanliu', count: 1, gold: 15400, exp: 27700, min: 93, max: 174, text: '十三聖殿第一門的圓流在地中堡外擺下五尖珠陣，過路的商隊全被攔下。' },
+  { target: 'w-pili/yu-tianji', count: 1, gold: 15900, exp: 28600, min: 94, max: 176, text: '歐陽世家的軍師玉天璣在猜心園設局害人，正道懸賞請人拆穿他。' },
+  { target: 'w-pili/tong-yaochi', count: 1, gold: 15900, exp: 28600, min: 94, max: 176, text: '神蠶宮的百朝武后通瑤池扣住了幾名俠士，有人出重金請你去要人。' },
+  { target: 'w-pili/feifan', count: 1, gold: 16900, exp: 30400, min: 98, max: 182, text: '無極殿的非凡公子亦正亦邪，誰也摸不透他。據說能在他手下全身而退的人，才算真正的高手。' },
   { target: 'w-xiake/mei-chaofeng', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '東海骷髏灘上的梅超風又在練爪功，附近漁村人心惶惶，制伏她。' },
   { target: 'w-xiake/li-mochou', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '赤練仙子李莫愁守在活死人墓墓道，見人就出手，擊退她。' },
   { target: 'w-xiake/wei-yixiao', count: 1, gold: 6700, exp: 12100, min: 62, max: 115, text: '崑崙山道上有人被吸乾了血，據說是青翼蝠王韋一笑，去會會他。' },
