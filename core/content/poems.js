@@ -187,4 +187,13 @@ export default {
   "w-pili/wanzhu-gong": [],
   "w-pili/ai-sansheng": [],
   "w-pili/zangjingren": [],
+  "w-pili/bojun": [],
+  "w-pili/foye": [],
+  "w-pili/shenqian": [],
+  "w-pili/chifeitian": [],
+  "w-pili/tiance-zhenlong": [],
+  "w-pili/taixuezhu": [],
+  "w-pili/tianshanzi": [],
+  "w-pili/yue-wuque": [],
+  "w-pili/yeyu-cangshen": [],
 };
