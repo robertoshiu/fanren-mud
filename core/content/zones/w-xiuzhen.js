@@ -377,7 +377,7 @@ export default {
       ids: ['sweeping monk', 'monk', '掃地僧', '神僧'],
       desc: '身披褪色青布僧袍、手握破舊竹掃的老僧，看似枯瘦平庸，周身三尺卻自然生出一層金剛不壞的佛光氣牆。',
       gender: 'male',
-      level: 145,
+      level: 260,
       weapon: 'sutra-bamboo-broom',
       wear: ['faded-blue-monk-robe'],
       flags: ['spar', 'nokill'],
