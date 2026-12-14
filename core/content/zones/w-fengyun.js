@@ -19,7 +19,7 @@ export default {
       name: '金獅鏢局・千金肆',
       desc: '臨街一座寬敞的武館與兵器肆，招牌上繪著威猛金獅。貨架擺滿精鋼長劍、軟甲、快靴與各色療傷丹藥，總鏢頭查猛正坐鎮櫃後擦拭兵刃。西邊回到南城門。',
       exits: { west: 'entry' },
-      flags: ['safe'],
+      flags: ['inn', 'safe'],
       spawns: [{ npc: 'porter', max: 1 }],
       details: {
         '兵器|貨架': '架上擺著疾風劍、雲紋軟甲與踏雲靴，都是走跳風雲城必備之物。',

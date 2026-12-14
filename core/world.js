@@ -2,6 +2,7 @@
 
 import { Room, Item, Npc, Living, Player } from './entity.js';
 import { makeRng } from './rng.js';
+import { MAIN } from './content/quests.js';
 
 export const PULSE_MS = 250;
 const PULSES_PER_HB = 8; // 2 秒
@@ -207,15 +208,31 @@ export class World {
     if (m % this.config.autosaveMin === 0) this.safe(() => this.saveAll());
   }
 
+  // 低等區域（入口等級 60 以下）的一般怪物多生一隻、重生得比較快，新手才有東西打
+  isLowZone(zone) {
+    const lv = this.d.items?.zoneLevel(zone.id);
+    return lv !== undefined && lv <= 60;
+  }
+
+  extraSpawn(protoId, zone) {
+    const p = this.protos.get(protoId);
+    if (!p?.level || !this.isLowZone(zone)) return 0;
+    // 主線指定要打的那一隻不加（例如墜落地點的晶化野獸），免得新手被兩隻圍毆
+    if (MAIN.some((q) => q.goal.target === protoId)) return 0;
+    const f = p.flags || [];
+    return f.includes('boss') || f.includes('elite') || f.includes('nokill') || f.includes('shopkeeper') ? 0 : 1;
+  }
+
   resetZone(zone) {
-    zone.nextReset = this.pulses / 4 + zone.reset;
+    zone.nextReset = this.pulses / 4 + Math.min(zone.reset, this.isLowZone(zone) ? 240 : 420);
     for (const room of zone.rooms) {
       for (const s of room.spawns) {
         if (!this.protos.has(s.id)) continue;
         if (s.kind === 'npc') {
           let n = 0;
           for (const l of this.livings) if (l.protoId === s.id && l.home === room.id && l.env) n++;
-          for (; n < s.max; n++) {
+          const max = s.max + this.extraSpawn(s.id, zone);
+          for (; n < max; n++) {
             const npc = this.clone(s.id);
             npc.home = room.id;
             npc.moveTo(room);

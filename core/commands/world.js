@@ -208,6 +208,30 @@ export default [
     },
   },
   {
+    name: 'guide', aliases: ['攻略', 'walkthrough'], free: true, help: '攻略：依你目前的實力說明現在這個階段該做什麼、去哪裡練功、哪裡補給，以及下一個階段。',
+    fn(me, arg, w) {
+      w.d.service.guide(me);
+    },
+  },
+  {
+    name: 'rest', aliases: ['sleep', '休息', '住店', '睡覺'], usage: 'rest', help: '在旅店、客棧、神殿或異界入口休息：氣血、精神、內力全滿，順便吃飽喝足。實力 20 以下免費，之後收一點錢。找最近的休息處：travel 旅店。',
+    fn(me, arg, w) {
+      w.d.service.rest(me);
+    },
+  },
+  {
+    name: 'work', aliases: ['打工', '幹活'], usage: 'work', help: '在麥田、農舍、雜貨鋪、市集、酒館、機庫、碼頭、鏢局等地方打工賺錢，每次耗一點精神。找最近可以打工的地方：travel 打工。',
+    fn(me, arg, w) {
+      w.d.service.work(me);
+    },
+  },
+  {
+    name: 'supply', aliases: ['補給'], free: true, help: '列出附近最近的休息處、食物商店、水源與打工處，以及怎麼走過去。',
+    fn(me, arg, w) {
+      w.d.service.supply(me);
+    },
+  },
+  {
     name: 'friend', aliases: ['好友'], free: true, usage: 'friend [add|remove] [玩家代號]', help: '好友名單：friend 看名單與上線狀態，friend add 〈代號〉 加好友，friend remove 〈代號〉 移除。好友上線、下線時會通知你。',
     fn(me, arg, w) {
       const [sub, who] = arg.split(/\s+/);
@@ -215,7 +239,7 @@ export default [
     },
   },
   {
-    name: 'next', aliases: ['下一步', 'guide'], free: true, help: '不知道該做什麼時，給你兩三個建議。',
+    name: 'next', aliases: ['下一步'], free: true, help: '不知道該做什麼時，給你兩三個建議。完整的流程看 guide（攻略）。',
     fn(me, arg, w) {
       const tips = w.d.guide.next(me);
       me.tell(`{HIG}◎ 下一步建議 ◎{NOR}\n${tips.map((t, i) => `  ${i + 1}. ${t}`).join('\n')}\n`);

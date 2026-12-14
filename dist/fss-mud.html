@@ -259,6 +259,10 @@ button.wide { width: 100%; padding: 9px 10px; }
 .m-room .box { fill: #1d2a48; stroke: #7fd1ff; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
 .m-room .hit { fill: transparent; }
 .m-room.cur .box { fill: var(--gold); stroke: #fff3c4; }
+/* 危險區域：紅框（遠超過你的實力）、橘框（比你強一些）；可休息的地方是綠框 */
+.m-room.deadly .box { stroke: #ff4d4d; stroke-width: 2.4; fill: #3a1418; }
+.m-room.risky .box { stroke: #ffae42; stroke-width: 2; }
+.m-room.inn:not(.cur) .box { stroke: #6fe08a; }
 .m-room.faint { opacity: 0.16; }
 .m-ring { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0.55; vector-effect: non-scaling-stroke; }
 .m-marks { pointer-events: none; }
@@ -404,6 +408,7 @@ body.sr .map-hint { display: none; }
       <button type="button" data-cmd="hp">氣血</button>
     </nav>
     <nav class="chips" id="chips" aria-label="快捷指令">
+      <button type="button" data-cmd="guide">攻略</button><button type="button" data-cmd="supply">補給</button>
       <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
       <button type="button" data-cmd="look">看</button>
       <button type="button" data-tab="map">地圖</button>
@@ -640,6 +645,7 @@ const story = __require("core/daemons/story.js").default;
 const items = __require("core/daemons/items.js").default;
 const guide = __require("core/daemons/guide.js").default;
 const ui = __require("core/daemons/ui.js").default;
+const service = __require("core/daemons/service.js").default;
 const std = __require("core/commands/std.js").default;
 const usr = __require("core/commands/usr.js").default;
 const skillCmds = __require("core/commands/skill.js").default;
@@ -649,7 +655,7 @@ const navCmds = __require("core/commands/nav.js").default;
 
 function createWorld(opts = {}) {
   const w = new World(opts);
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz]) w.registerCommands(list);
   w.load(opts.content || content);
@@ -677,6 +683,7 @@ __defs["core/world.js"] = function (__exports, __require) {
 
 const { Room, Item, Npc, Living, Player } = __require("core/entity.js");
 const { makeRng } = __require("core/rng.js");
+const { MAIN } = __require("core/content/quests.js");
 
 const PULSE_MS = 250;
 const PULSES_PER_HB = 8; // 2 秒
@@ -882,15 +889,31 @@ class World {
     if (m % this.config.autosaveMin === 0) this.safe(() => this.saveAll());
   }
 
+  // 低等區域（入口等級 60 以下）的一般怪物多生一隻、重生得比較快，新手才有東西打
+  isLowZone(zone) {
+    const lv = this.d.items?.zoneLevel(zone.id);
+    return lv !== undefined && lv <= 60;
+  }
+
+  extraSpawn(protoId, zone) {
+    const p = this.protos.get(protoId);
+    if (!p?.level || !this.isLowZone(zone)) return 0;
+    // 主線指定要打的那一隻不加（例如墜落地點的晶化野獸），免得新手被兩隻圍毆
+    if (MAIN.some((q) => q.goal.target === protoId)) return 0;
+    const f = p.flags || [];
+    return f.includes('boss') || f.includes('elite') || f.includes('nokill') || f.includes('shopkeeper') ? 0 : 1;
+  }
+
   resetZone(zone) {
-    zone.nextReset = this.pulses / 4 + zone.reset;
+    zone.nextReset = this.pulses / 4 + Math.min(zone.reset, this.isLowZone(zone) ? 240 : 420);
     for (const room of zone.rooms) {
       for (const s of room.spawns) {
         if (!this.protos.has(s.id)) continue;
         if (s.kind === 'npc') {
           let n = 0;
           for (const l of this.livings) if (l.protoId === s.id && l.home === room.id && l.env) n++;
-          for (; n < s.max; n++) {
+          const max = s.max + this.extraSpawn(s.id, zone);
+          for (; n < max; n++) {
             const npc = this.clone(s.id);
             npc.home = room.id;
             npc.moveTo(room);
@@ -1587,6 +1610,236 @@ function makeRng(seed) {
 
 Object.defineProperty(__exports, "makeRng", { enumerable: true, get: () => makeRng });
 };
+__defs["core/content/quests.js"] = function (__exports, __require) {
+// 主線「星墜之子」與師門任務、懸賞榜資料。
+// goal.type：ask（向 npc 打聽 topic）、kill（殺 target 原型 count 次）、give（把 item 交給 npc）、
+//            enter（走進 room）、join（拜入任一門派）、fatima（擁有法提瑪）、mhkill（搭乘 MH 擊殺 target）、
+//            world（走進任何一個異界）、lines（累計完成 count 條異界劇情線）
+
+const MAIN = [
+  {
+    id: 'wake', title: '醒來',
+    desc: '你在星墜村的診所醒來。去村中廣場找村長問問「墜落」的事。路上可以撿起東西（get）、穿上衣服（wear）、拿起武器（wield）。',
+    goal: { type: 'ask', npc: 'village/elder', topic: '墜落|救生艙|流星' },
+    done: '村長捋著鬍子說道：「你那艘救生艙砸在村東的林子裡，火光燒了半夜。去墜落地點看看吧，聽說那附近出現了奇怪的發光野獸。」',
+    reward: { exp: 200, pot: 100, gold: 50, items: ['common/wooden-sword'] },
+  },
+  {
+    id: 'crash', title: '流星之謎',
+    desc: '到村東的墜落地點調查，擊倒在那附近徘徊的晶化野獸（crystal beast）。打不過就先到教頭那裡學點基本功（learn trainer sword）。',
+    goal: { type: 'kill', target: 'village/crystal-beast', count: 1 },
+    done: '晶化野獸碎裂成一地發光的晶塊，你懷裡的晶片碎片同時亮了一下，彷彿在呼應什麼。也許王都的法提瑪大師知道它的來歷——從村子北邊一路往北就是格利斯王都。',
+    reward: { exp: 500, pot: 200, gold: 100 },
+  },
+  {
+    id: 'capital', title: '往王都',
+    desc: '把晶片碎片交給格利斯王都法提瑪工房的法提瑪大師（give shard to meister）。',
+    goal: { type: 'give', npc: 'capital/meister', item: 'village/crystal-shard' },
+    done: '法提瑪大師把碎片放到光譜儀下，眉頭越皺越緊：「這是古代超帝國的資料晶片……它在呼喚北方遺跡裡的星核。不過以你現在的本事，進遺跡只是送死。先找個門派拜師吧——騎士團、魔導院在王都，太一宗和流雲門在西邊的山裡。」',
+    reward: { exp: 1000, pot: 300, gold: 200 },
+  },
+  {
+    id: 'join', title: '拜師學藝',
+    desc: '拜入四大門派之一（bai）：格利斯騎士團、王立魔導院（王都），太一宗、流雲門（王都西門外的山中）。',
+    goal: { type: 'join' },
+    done: '拜師之後，你感覺自己終於在這個星團上有了立足之地。法提瑪大師說過，等你準備好了，就去北方荒野盡頭的超帝國遺跡取回星核。',
+    reward: { exp: 800, pot: 400 },
+  },
+  {
+    id: 'ruins', title: '遺跡深處',
+    desc: '深入北方荒野裂谷後的超帝國遺跡，擊敗守護星核的「遺跡守衛機兵」，把星核（star core）帶回交給法提瑪大師。',
+    goal: { type: 'give', npc: 'capital/meister', item: 'ruins/star-core' },
+    done: '大師捧著星核，手微微發抖：「沒想到你真的做到了。星核裡的資料……和法提瑪的起源有關。這樣吧，下一次披露會，我替你報上名字。」',
+    reward: { exp: 3000, pot: 1000, gold: 1000, items: ['common/comet-crystal'] },
+  },
+  {
+    id: 'ceremony', title: '披露會',
+    desc: '在法提瑪工房參加披露會（attend），讓法提瑪選擇她的主人。這次大師替你保舉，你一定會被選中。',
+    goal: { type: 'fatima' },
+    done: '法提瑪向你行了一禮，認證碼在她的瞳孔裡一閃而逝。從今以後，你們就是彼此的搭檔了。',
+    reward: { exp: 2000, pot: 800 },
+  },
+  {
+    id: 'battle', title: '荒野之戰',
+    desc: '盜賊 MH 部隊盤據北方荒野的前哨。到王都機庫找機庫長借練習機（ask 機庫長 about 借機），搭乘 MH（board）後擊毀盜賊頭目的 MH。',
+    goal: { type: 'mhkill', target: 'wilds/bandit-leader-mh', count: 1 },
+    done: '盜賊頭目的機體冒著黑煙倒下。不久，王宮派來使者：光皇天照想見見這位「從星空墜落的人」。',
+    reward: { exp: 8000, pot: 2000, gold: 3000, title: '星墜之子' },
+  },
+  // ---------- 第二章：萬界星門 ----------
+  {
+    id: 'gate', title: '星門異動',
+    desc: '光皇天照在王宮前庭接見了你，只說了一句：「星團很大，去走走吧。」離開王宮時，法提瑪工房的學徒氣喘吁吁地追上來：大師說晶片碎片又在發光了。回法提瑪工房問大師「星門」的事（ask meister about 星門）。',
+    goal: { type: 'ask', npc: 'capital/meister', topic: '星門|異界|彗星|碎片' },
+    done: '大師把碎片和星核並排放在光譜儀下：「星核裡的資料說，超帝國在王都中央廣場底下建了一座『萬界星門』，靠史坦德彗星落下的碎片點亮。彗星這次經過，九重光環全都醒了——每一重都通往另一個世界。你的碎片和它在共鳴。去看看吧，守門人諾瓦會告訴你怎麼走。」',
+    reward: { exp: 3000, pot: 1000, gold: 1000 },
+  },
+  {
+    id: 'portal', title: '初入異界',
+    desc: '從王都中央廣場往下（down）到萬界星門，輸入 portal 看九個異界的建議等級，挑一個適合你實力的走進去（portal 〈代號〉）。不知道選哪個，輸入 next。',
+    goal: { type: 'world' },
+    done: '另一個世界的風吹在你臉上，氣味、光線、連星空都不一樣了。懷裡的晶片碎片輕輕一震，好像在記下這裡的一切。看來每個異界的故事裡，都藏著彗星留下的痕跡。',
+    reward: { exp: 2000, pot: 800 },
+  },
+  {
+    id: 'echoes', title: '異界的回聲',
+    desc: '完成三條異界劇情線（stories 查看進度；異界入口附近的人通常知道當地的故事）。每完成一條，晶片碎片就會吸收一道彗星的回聲。',
+    goal: { type: 'lines', count: 3 },
+    done: '三道回聲在碎片裡交疊成一段模糊的影像：一團藍白的光，蹲踞在萬界星門的根部，正一點一點模仿著每個走過星門的人。',
+    reward: { exp: 30000, pot: 8000, gold: 10000, items: ['common/comet-crystal', 'common/comet-crystal'] },
+  },
+  {
+    id: 'six', title: '萬界行旅',
+    desc: '再完成更多異界劇情線，累計六條。碎片裡的影像越來越清楚了。',
+    goal: { type: 'lines', count: 6 },
+    done: '六道回聲合在一起，碎片終於指向了一個方向——萬界星門底下的螺旋階梯。守門人諾瓦看著你，輕輕點頭：「它已經學得夠像你了。下去吧。」',
+    reward: { exp: 60000, pot: 15000, gold: 20000, items: ['common/comet-crystal', 'common/comet-crystal'] },
+  },
+  {
+    id: 'source', title: '彗星之源',
+    desc: '從萬界星門往下到「星門深處」，擊敗模仿著你的「彗星之影」（建議實力 100 以上，可以組隊）。',
+    goal: { type: 'kill', target: 'gate/comet-shade', count: 1 },
+    done: '彗星之影的最後一絲光散進光核裡。光核安靜下來，九重光環同時發出一聲長長的鳴響，像是在道謝。你懷裡的晶片碎片化成了一枚光環——裡面流轉著九個世界的光。',
+    reward: { exp: 120000, pot: 30000, gold: 50000, items: ['gate/comet-heart'], title: '萬界行者' },
+  },
+];
+
+// 師門任務：依玩家實力（約等於主要武功等級）挑選目標；不存在的原型會自動略過
+const SECT_TARGETS = [
+  { target: 'village/wild-boar', name: '野豬', min: 0, max: 12 },
+  { target: 'village/crystal-beast', name: '晶化野獸', min: 0, max: 16 },
+  { target: 'mountains/grey-wolf', name: '灰狼', min: 6, max: 20 },
+  { target: 'eastwood/shadow-fox', name: '影狐', min: 8, max: 24 },
+  { target: 'wilds/dust-wolf', name: '荒原狼', min: 10, max: 26 },
+  { target: 'eastwood/thorn-boar', name: '荊棘野豬', min: 12, max: 28 },
+  { target: 'wilds/crystal-lizard', name: '晶化蜥蜴', min: 14, max: 30 },
+  { target: 'eastwood/moss-golem', name: '苔石傀儡', min: 16, max: 32 },
+  { target: 'eastwood/poacher', name: '盜獵者', min: 18, max: 36 },
+  { target: 'wilds/bandit-scout', name: '盜賊斥候', min: 20, max: 38 },
+  { target: 'eastwood/wood-wraith', name: '林間怨靈', min: 22, max: 40 },
+  { target: 'ruins/sentry-drone', name: '古代無人機', min: 22, max: 42 },
+  { target: 'ruins/repair-unit', name: '失控維修機', min: 25, max: 46 },
+  { target: 'ruins/crystal-golem', name: '晶化傀儡', min: 30, max: 52 },
+  { target: 'ruins/data-wraith', name: '資料幽影', min: 34, max: 58 },
+  { target: 'hasuha/smuggler', name: '走私客', min: 34, max: 56 },
+  { target: 'hasuha/merc-knight', name: '傭兵騎士', min: 40, max: 66 },
+  { target: 'abyss/warden-drone', name: '獄衛無人機', min: 42, max: 68 },
+  { target: 'hasuha/assassin', name: '刺客', min: 45, max: 72 },
+  { target: 'abyss/void-crawler', name: '虛空爬行者', min: 48, max: 76 },
+  { target: 'abyss/nanite-swarm', name: '奈米蟲群', min: 50, max: 80 },
+  { target: 'abyss/echo-knight', name: '殘響騎士', min: 52, max: 86 },
+  { target: 'peak/storm-crane', name: '雷羽仙鶴', min: 60, max: 96 },
+  { target: 'peak/thunder-ape', name: '雷紋巨猿', min: 65, max: 106 },
+  { target: 'peak/lightning-serpent', name: '雷蛟', min: 70, max: 120 },
+  { target: 'peak/fallen-cultivator', name: '墮修', min: 78, max: 400 },
+  // 異界（萬界星門 portal 過去；travel quest 會先帶你到星門）
+  { target: 'w-eastern/tengu', name: '謫仙妖鴉', min: 20, max: 39 },
+  { target: 'w-eastern/bone-soldier', name: '酆都鬼卒', min: 23, max: 47 },
+  { target: 'w-dream/page-bat', name: '皇極禁衛', min: 25, max: 49 },
+  { target: 'w-jianghu/cult-disciple', name: '神教教眾', min: 25, max: 49 },
+  { target: 'w-jianghu/renegade-monk', name: '少林叛僧', min: 27, max: 55 },
+  { target: 'w-xiake/wangfu-guard', name: '慕容世家家賊', min: 29, max: 58 },
+  { target: 'w-dream/moon-jelly', name: '龍泉妖魅', min: 30, max: 60 },
+  { target: 'w-jianghu/cliff-guard', name: '黑木崖守衛', min: 31, max: 61 },
+  { target: 'w-xiake/killer', name: '西夏一品堂殺手', min: 34, max: 68 },
+  { target: 'w-dream/nightmare-shade', name: '影魔侍從', min: 36, max: 72 },
+  { target: 'w-fengyun/lost-challenger', name: '金錢幫死士', min: 36, max: 73 },
+  { target: 'w-kok/bandit-knight', name: '暗影騎士', min: 36, max: 73 },
+  { target: 'w-xiake/snake-servant', name: '白駝山蛇奴', min: 39, max: 78 },
+  { target: 'w-kok/sewer-lich', name: '下水道巫妖', min: 42, max: 83 },
+  { target: 'w-fengyun/storm-puppet', name: '蝙蝠島暗衛', min: 42, max: 83 },
+  { target: 'w-lost/drowned-soldier', name: '坎德斯亡兵', min: 44, max: 88 },
+  { target: 'w-fengyun/gale-fiend', name: '西方魔教刺客', min: 47, max: 94 },
+  { target: 'w-lost/gargoyle', name: '聖堂石像鬼', min: 48, max: 96 },
+  { target: 'w-kok/winged-demon', name: '長翼惡魔', min: 51, max: 101 },
+  { target: 'w-lost/death-knight', name: '闇黑騎士', min: 52, max: 104 },
+  { target: 'w-lost/crypt-ghoul', name: '古墓食屍鬼', min: 56, max: 112 },
+  { target: 'w-pili/demon-soldier', name: '異度魔兵', min: 57, max: 114 },
+  { target: 'w-xiuzhen/underworld-guardian', name: '酆都四聖獸陰靈', min: 61, max: 122 },
+  { target: 'w-pili/blood-assassin', name: '血榜殺手', min: 62, max: 124 },
+  { target: 'w-pili/curse-puppet', name: '召陰式神', min: 68, max: 136 },
+  { target: 'w-xiuzhen/tribulation-guard', name: '紫霄天劫將', min: 73, max: 146 },
+  { target: 'w-pili/sand-rider', name: '赦生魔騎', min: 75, max: 150 },
+  { target: 'w-xiake/mongol-soldier', name: '蒙古兵', min: 47, max: 94 },
+  { target: 'w-xiake/xingxiu-disciple', name: '星宿派弟子', min: 49, max: 99 },
+  { target: 'w-xiake/kongtong-disciple', name: '崆峒派弟子', min: 51, max: 101 },
+  { target: 'w-xiake/tubo-warrior', name: '吐蕃武士', min: 52, max: 104 },
+  { target: 'w-xiake/iron-palm-thug', name: '鐵掌幫幫眾', min: 53, max: 107 },
+  { target: 'w-xiake/island-rebel', name: '洞島群豪', min: 55, max: 109 },
+  { target: 'w-xiake/golden-scorpion', name: '瘴林金蠍', min: 55, max: 109 },
+  { target: 'w-xiake/shenlong-follower', name: '神龍教教眾', min: 56, max: 112 },
+  { target: 'w-xiake/poison-toad', name: '五毒蟾蜍', min: 56, max: 112 },
+  { target: 'w-xiake/manor-disciple', name: '絕情谷綠衣弟子', min: 56, max: 112 },
+  { target: 'w-xiake/crocodile', name: '潭底鱷魚', min: 57, max: 114 },
+  { target: 'w-xiake/blood-monk', name: '血刀門僧', min: 57, max: 114 },
+  { target: 'w-jianghu/songshan-disciple', name: '嵩山派弟子', min: 40, max: 81 },
+  { target: 'w-pili/tianyue-soldier', name: '天嶽軍士', min: 77, max: 153 },
+  { target: 'w-pili/tiandu-soldier', name: '天都兵', min: 78, max: 156 },
+  { target: 'w-pili/theater-puppet', name: '劇場傀儡', min: 81, max: 162 },
+  { target: 'w-pili/li-warrior', name: '厲族戰士', min: 84, max: 169 },
+  { target: 'w-pili/ouyang-guard', name: '歐陽家將', min: 78, max: 156 },
+  { target: 'w-pili/shrine-warrior', name: '聖殿武士', min: 79, max: 159 },
+  { target: 'w-pili/domain-ghoul', name: '魔域鬼卒', min: 83, max: 166 },
+];
+
+// 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
+const BOUNTIES = [
+  { target: 'wilds/bandit-scout', count: 3, gold: 300, exp: 400, min: 15, max: 40, text: '北境荒原的盜賊斥候屢次搶劫商隊，討伐三名。' },
+  { target: 'wilds/crystal-lizard', count: 3, gold: 250, exp: 350, min: 12, max: 35, text: '晶化蜥蜴咬傷了驛站的馱獸，討伐三隻。' },
+  { target: 'eastwood/poacher', count: 3, gold: 350, exp: 500, min: 16, max: 40, text: '沉星林的盜獵者在獵殺受保護的影狐，教訓三名。' },
+  { target: 'eastwood/grove-lord', count: 1, gold: 1500, exp: 2500, min: 28, max: 55, text: '沉星林深處的林主越來越凶暴，討伐它。' },
+  { target: 'wilds/bandit-mh', count: 1, gold: 1200, exp: 1500, min: 20, max: 60, text: '舊戰場上有盜賊 MH 出沒，擊毀一台（需搭乘 MH）。' },
+  { target: 'ruins/sentry-drone', count: 4, gold: 500, exp: 800, min: 22, max: 48, text: '遺跡的古代無人機飛出裂谷，擊落四架。' },
+  { target: 'ruins/data-wraith', count: 2, gold: 900, exp: 1400, min: 32, max: 60, text: '學者委託：收集資料幽影的殘骸，擊破兩隻。' },
+  { target: 'hasuha/assassin', count: 3, gold: 1500, exp: 3000, min: 42, max: 75, text: '拉特蘭港的刺客集團接連暗殺商人，清除三名。' },
+  { target: 'hasuha/rogue-mh', count: 2, gold: 2500, exp: 4000, min: 40, max: 80, text: '流亡 MH 在港外焦土劫掠，擊毀兩台（需搭乘 MH）。' },
+  { target: 'hasuha/warlord-mh', count: 1, gold: 6000, exp: 9000, min: 55, max: 100, text: '盤據峽谷的軍閥座機，傭兵公會重金懸賞。' },
+  { target: 'abyss/siege-golem', count: 1, gold: 4000, exp: 7000, min: 55, max: 95, text: '遺跡深層的攻城傀儡又動了起來，摧毀它。' },
+  { target: 'abyss/arc-guardian', count: 1, gold: 12000, exp: 20000, min: 70, max: 140, text: '學院懸賞：擊敗超帝國守護神「阿爾卡」。' },
+  { target: 'peak/cloud-dragonling', count: 1, gold: 8000, exp: 14000, min: 80, max: 140, text: '雲龍幼體在雷劫峰上傷人，制伏它。' },
+  { target: 'peak/peak-elder', count: 1, gold: 20000, exp: 35000, min: 95, max: 400, text: '讓守峰古修的殘魂安息。' },
+  // 異界的懸賞（萬界星門的帳房也收）
+  { target: 'w-eastern/nether-boss', count: 1, gold: 1600, exp: 2900, min: 30, max: 56, text: '雪亭四洲的幽冥地界出了個黑袍怪人，夜夜勾魂，討伐他。' },
+  { target: 'w-dream/hourglass-keeper', count: 1, gold: 2700, exp: 4900, min: 39, max: 73, text: '異想魔門的厲劍擎替魔道守關，擋了無數旅人，擊敗他。' },
+  { target: 'w-jianghu/yang-lianting', count: 1, gold: 3700, exp: 6700, min: 46, max: 85, text: '臨安江湖：楊蓮亭把持神教，假傳號令，擒下他。' },
+  { target: 'w-xiake/ouyang-ke', count: 1, gold: 4400, exp: 7800, min: 50, max: 92, text: '揚州古道：歐陽克仗著叔父的名頭橫行鄉里，教訓他。' },
+  { target: 'w-lost/death-knight', count: 3, gold: 6700, exp: 11500, min: 60, max: 112, text: '沉沒的坎德斯：闇黑騎士在廢城裡巡行，討伐三名。' },
+  { target: 'w-fengyun/heaven-champ', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '風雲城郭：上官金虹以金錢幫號令群雄，挫敗他。' },
+  { target: 'w-kok/modora', count: 1, gold: 7400, exp: 13300, min: 64, max: 120, text: '坦格拉美亞：惡魔莫多拉在地底召集魔物，討伐它。' },
+  { target: 'w-lost/court-mage', count: 1, gold: 8600, exp: 15600, min: 70, max: 130, text: '沉沒的坎德斯：宮廷法師尤麗被邪神蠱惑，阻止她。' },
+  { target: 'w-pili/blood-assassin', count: 3, gold: 9500, exp: 16200, min: 71, max: 133, text: '苦境武林：血榜殺手四處接單暗殺，清除三名。' },
+  { target: 'w-xiuzhen/qinguang-wang', count: 1, gold: 11000, exp: 19800, min: 79, max: 147, text: '太虛修真：秦廣王擅改生死簿，去和他講講道理。' },
+  { target: 'w-xiuzhen/wang-tianya', count: 1, gold: 27000, exp: 45600, min: 98, max: 182, text: '太虛修真：望天涯要以眾生為爐鼎飛昇，擊敗他。' },
+  { target: 'w-pili/bujianque', count: 1, gold: 17400, exp: 31400, min: 99, max: 185, text: '苦境武林：補劍缺為魔界鑄劍，打斷他的爐火。' },
+  { target: 'w-pili/jiuhuo', count: 1, gold: 18500, exp: 33300, min: 102, max: 190, text: '苦境武林：九禍坐鎮異度魔界的前線，擊退她。' },
+  { target: 'w-pili/zhuwu', count: 1, gold: 32300, exp: 54400, min: 106, max: 199, text: '苦境武林：銀鍠朱武率異度魔界叩關，正面擊敗他。' },
+  { target: 'w-pili/huangquan', count: 1, gold: 16400, exp: 29500, min: 96, max: 179, text: '天都首席戰將黃泉守在城門，據說沒人在他槍下走過十招。去試試。' },
+  { target: 'w-pili/siwu-jun', count: 1, gold: 18000, exp: 32300, min: 100, max: 188, text: '冥界天嶽的軍師四無君在咒壇西邊佈陣，正道各派懸賞請人破他的局。' },
+  { target: 'w-pili/chiyue', count: 1, gold: 19000, exp: 34300, min: 104, max: 193, text: '異誕之脈的魑嶽頻頻出谷傷人，大日殿懸賞討伐。' },
+  { target: 'w-pili/yuanliu', count: 1, gold: 15400, exp: 27700, min: 93, max: 174, text: '十三聖殿第一門的圓流在地中堡外擺下五尖珠陣，過路的商隊全被攔下。' },
+  { target: 'w-pili/yu-tianji', count: 1, gold: 15900, exp: 28600, min: 94, max: 176, text: '歐陽世家的軍師玉天璣在猜心園設局害人，正道懸賞請人拆穿他。' },
+  { target: 'w-pili/tong-yaochi', count: 1, gold: 15900, exp: 28600, min: 94, max: 176, text: '神蠶宮的百朝武后通瑤池扣住了幾名俠士，有人出重金請你去要人。' },
+  { target: 'w-pili/feifan', count: 1, gold: 16900, exp: 30400, min: 98, max: 182, text: '無極殿的非凡公子亦正亦邪，誰也摸不透他。據說能在他手下全身而退的人，才算真正的高手。' },
+  { target: 'w-xiake/mei-chaofeng', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '東海骷髏灘上的梅超風又在練爪功，附近漁村人心惶惶，制伏她。' },
+  { target: 'w-xiake/li-mochou', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '赤練仙子李莫愁守在活死人墓墓道，見人就出手，擊退她。' },
+  { target: 'w-xiake/wei-yixiao', count: 1, gold: 6700, exp: 12100, min: 62, max: 115, text: '崑崙山道上有人被吸乾了血，據說是青翼蝠王韋一笑，去會會他。' },
+  { target: 'w-xiake/duan-yanqing', count: 1, gold: 7100, exp: 12700, min: 63, max: 118, text: '萬劫谷的段延慶攔路劫人，大理段氏懸賞請人出手。' },
+  { target: 'w-xiake/miejue', count: 1, gold: 7700, exp: 13900, min: 66, max: 123, text: '峨嵋滅絕師太在六大派營地裡逢明教中人便殺，勸她收手。' },
+  { target: 'w-xiake/wu-laoda', count: 1, gold: 8100, exp: 14600, min: 68, max: 126, text: '縹緲峰下的烏老大帶頭圍山，靈鷲宮懸賞請人出手。' },
+  { target: 'w-xiake/pang-toutuo', count: 1, gold: 8500, exp: 15200, min: 69, max: 129, text: '神龍島沙灘上的胖頭陀見船就劫，東海漁民聯名懸賞。' },
+  { target: 'w-xiake/he-hongyao', count: 1, gold: 8800, exp: 15900, min: 70, max: 132, text: '苗疆萬蛇窟的何紅藥毒傷過路商旅，五毒教也管不住她。' },
+  { target: 'w-xiake/hua-tiegan', count: 1, gold: 8800, exp: 15900, min: 70, max: 132, text: '雪谷裡的花鐵幹仗著俠名欺壓旁人，有人看不下去了。' },
+  { target: 'w-xiake/qiu-qianchi', count: 1, gold: 9200, exp: 16600, min: 72, max: 134, text: '絕情谷鱷魚潭底的裘千尺口吐棗核釘傷人，制住她。' },
+  { target: 'w-jianghu/fei-bin', count: 1, gold: 4600, exp: 8300, min: 51, max: 95, text: '衡山城裡的嵩山派費彬堵著劉府大門，衡山派懸賞請人出面。' },
+  { target: 'w-xiake/peng-elder', count: 1, gold: 5200, exp: 9300, min: 54, max: 101, text: '丐幫揚州分舵的樹洞地道裡，彭長老暗中練邪功、勾結外人，執法長老請人拿下他。' },
+  { target: 'w-jianghu/ding-mian', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '泰山十八盤上的丁勉攔路盤查，香客都不敢上山了。' },
+  { target: 'w-jianghu/lu-bai', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '嵩山峻極禪院的陸柏替左冷禪打壓異己，五嶽各派聯名懸賞。' },
+];
+
+Object.defineProperty(__exports, "MAIN", { enumerable: true, get: () => MAIN });
+Object.defineProperty(__exports, "SECT_TARGETS", { enumerable: true, get: () => SECT_TARGETS });
+Object.defineProperty(__exports, "BOUNTIES", { enumerable: true, get: () => BOUNTIES });
+};
 __defs["core/session.js"] = function (__exports, __require) {
 // 連線狀態機：登入 → 建角 → 遊戲中。conn 介面：send(text)、data(type,obj)、echo(on)、close()。
 
@@ -2150,6 +2403,9 @@ __exports.default = {
     'zhuji-pill': { name: '築基丹', ids: ['zhuji pill', '築基丹'], unit: '顆', type: 'pill', pill: { effect: 'realm', realm: 'zhuji' }, value: 2000, weight: 1, desc: '修士突破築基境界時服用的靈丹，藥香清冽。' },
     'jindan-pill': { name: '凝金丹', ids: ['jindan pill', '凝金丹'], unit: '顆', type: 'pill', pill: { effect: 'realm', realm: 'jindan' }, value: 8000, weight: 1, desc: '色澤如金的丹藥，能助修士凝結金丹。荒野盜賊與遺跡守衛身上偶爾帶著。' },
     'yuanying-fruit': { name: '元嬰果', ids: ['yuanying fruit', 'fruit', '元嬰果'], unit: '顆', type: 'pill', pill: { effect: 'realm', realm: 'yuanying' }, value: 30000, weight: 1, desc: '形似嬰孩的奇異果實，只生長在超帝國遺跡深處。' },
+    'beast-hide': { name: '獸皮', ids: ['beast hide', 'hide', '獸皮', '皮'], unit: '張', type: 'misc', value: 40, weight: 2, desc: '剛剝下來的獸皮，還帶著野獸的氣味。當鋪收，能換幾個錢。' },
+    'fine-hide': { name: '上等獸皮', ids: ['fine hide', 'hide', '上等獸皮', '獸皮', '皮'], unit: '張', type: 'misc', value: 200, weight: 2, desc: '毛色油亮、沒什麼破洞的好皮子，皮貨商人搶著要。' },
+    'rare-hide': { name: '奇獸皮', ids: ['rare hide', 'hide', '奇獸皮', '獸皮', '皮'], unit: '張', type: 'misc', value: 800, weight: 3, desc: '從罕見的異獸身上剝下來的皮，摸起來隱隱有股熱氣，價值不菲。' },
     'comet-crystal': { name: '彗星碎晶', ids: ['comet crystal', 'crystal', '彗星碎晶', '碎晶'], unit: '塊', type: 'misc', value: 500, weight: 1, desc: '史坦德彗星落下的碎片，內部有星光在流轉。可以賣給當鋪換錢。' },
     'comet-core': { name: '彗星核晶', ids: ['comet core', 'core', '彗星核晶', '核晶'], unit: '顆', type: 'pill', pill: { effect: 'realm', realm: 'huashen' }, value: 100000, weight: 1, desc: '彗星碎片中最純粹的核心，傳說能讓修士觸摸到化神的門檻。' },
     // 書籍
@@ -2173,7 +2429,7 @@ __exports.default = {
       name: '村中診所',
       desc: '一間樸素的小診所，空氣裡飄著草藥與消毒水混合的氣味。窗邊的病床上鋪著乾淨的白布，牆上卻掛著一台與這裡格格不入的舊式醫療掃描儀，螢幕偶爾閃過幾行星團通用文字。門外傳來雞鳴與孩子的笑聲。',
       exits: { north: 'square', east: 'store' },
-      flags: ['safe'],
+      flags: ['inn', 'safe'],
       spawns: [{ npc: 'doctor', max: 1 }],
       details: { '掃描儀|螢幕': '老舊的醫療掃描儀，外殼上印著「王立醫療院捐贈」的字樣。', '病床|床': '你剛才就是躺在這張床上醒來的。' },
     },
@@ -2195,6 +2451,7 @@ __exports.default = {
       name: '村北小徑',
       desc: '小徑沿著緩坡向北延伸，路邊立著一塊斑駁的里程碑，上面刻著「格利斯王都 往北」。遠方的地平線上，王都的尖塔在陽光下閃著銀光，偶爾有懸浮運輸車拖著淡淡的尾跡從高空掠過。',
       exits: { south: 'lane', north: 'capital/south-gate' },
+      spawns: [{ npc: 'hen', max: 1 }],
       flags: ['outdoor'],
       details: { '里程碑|碑': '石碑上刻著「格利斯王都 往北」，底下還有一行小字：「星團曆二七〇〇年立」。' },
     },
@@ -2224,6 +2481,7 @@ __exports.default = {
       name: '村東小路',
       desc: '小路被燒出一道焦黑的痕跡，兩旁的灌木歪七扭八地倒著。空氣裡還殘留著金屬燒熔的刺鼻氣味。再往東就是林子，你的救生艙就墜落在那裡。',
       exits: { west: 'square', east: 'woods', south: 'store' },
+      spawns: [{ npc: 'wild-boar', max: 1 }],
       flags: ['outdoor'],
     },
     woods: {
@@ -2313,7 +2571,7 @@ __exports.default = {
     shopkeeper: {
       name: '蘿絲', ids: ['shopkeeper', '老闆娘', '蘿絲'], title: '雜貨鋪老闆娘', gender: 'female', level: 5,
       desc: '一位胖胖的中年婦人，圍裙上沾著麵粉，笑起來臉頰紅撲撲的。',
-      flags: ['nokill', 'shopkeeper'],
+      flags: ['pawn', 'nokill', 'shopkeeper'],
       shop: { sells: ['common/bread', 'common/dumpling', 'common/waterskin', 'common/salve', 'common/cloth', 'common/wooden-sword', 'common/iron-sword', 'common/iron-blade', 'common/leather-whip', 'common/quarterstaff', 'common/knuckles', 'common/wand', 'common/leather-armor', 'common/boots', 'common/helmet', 'common/gloves', 'common/primer'] },
       ask: { '商品|買': '要買什麼儘管說，輸入 list 看看吧。', '王都': '王都的東西比較好，可也貴多了。' },
     },
@@ -2598,7 +2856,7 @@ __exports.default = {
       name: '流星酒館',
       desc: '酒館裡煙霧繚繞，低矮的木樑上掛著幾盞昏黃的油燈，牆角卻有一台嗡嗡作響的全息點唱機。傭兵、退役騎士和跑貨運的駕駛擠在長桌邊大聲說笑，空氣裡瀰漫著麥酒與烤肉的氣味。吧台旁的牆上釘著一塊懸賞榜，貼滿了通緝畫像。東邊的門通回星屑巷。',
       exits: { east: 'alley' },
-      flags: ['city'],
+      flags: ['inn', 'city'],
       spawns: [
         { npc: 'bartender', max: 1 },
         { npc: 'storyteller', max: 1 },
@@ -3351,6 +3609,7 @@ __exports.default = {
       name: '西山山道',
       desc: '出了王都西門，官道很快就變成一條沿著山腳蜿蜒的碎石山道。路旁的界碑上刻著「星隱山」三個古字，碑頂卻嵌著一枚早已失效的導航信標。山風從谷口吹來，帶著松脂與濕土的氣味，回頭還能望見王都的白色城牆。往西是一片松林。',
       exits: { east: 'capital/west-gate', west: 'pine-path' },
+      spawns: [{ npc: 'grey-wolf', max: 1 }],
       flags: ['outdoor', 'nomh'],
       details: {
         '界碑|信標': '界碑是千年前的古物，信標卻是近百年才裝上去的，如今兩者都一樣斑駁，倒像是本來就長在一起。',
@@ -3373,6 +3632,7 @@ __exports.default = {
       name: '雲岔口',
       desc: '山路在這裡分成三條。往北是一道陡峭的石階，隱入雲霧之中，太一宗的山門就在上頭；往南的小徑鑽進一片青翠的竹林，通往流雲谷；往西則是一條荒僻的碎石路，路邊的告示牌被人砍成了兩半。岔口立著一座小小的土地祠，香爐裡插著幾截沒燒完的香。',
       exits: { east: 'pine-path', north: 'stone-steps', south: 'bamboo-grove', west: 'eagle-cliff' },
+      spawns: [{ npc: 'grey-wolf', max: 1 }],
       flags: ['outdoor', 'nomh'],
       details: {
         '土地祠|香爐': '土地祠只有半人高，裡頭供著一尊看不出年代的小石像。石像的額頭上不知被誰貼了一枚亮晶晶的晶片，像是第三隻眼睛。',
@@ -3396,6 +3656,7 @@ __exports.default = {
       name: '千級石階',
       desc: '一道由整塊青石鑿成的石階沿著山壁盤旋而上，每一級都被無數腳步磨得微微凹陷。石階兩側的岩壁上刻著古老的劍痕，有的深達數寸，彷彿是被飛劍一劍削出。越往上雲霧越濃，耳邊只剩下自己的呼吸，和遠處隱約的鐘聲。',
       exits: { south: 'fork', north: 'taiyi-gate' },
+      spawns: [{ npc: 'grey-wolf', max: 1 }],
       flags: ['outdoor', 'nomh'],
       details: {
         '劍痕|岩壁': '劍痕筆直而深，切口平滑如鏡。用手指一摸，竟還能感到一絲涼意，像是劍氣至今未散。',
@@ -3465,6 +3726,7 @@ __exports.default = {
       name: '流雲谷口',
       desc: '竹林盡頭豁然開朗，一道狹長的山谷夾在兩座青峰之間，谷中終年白雲流淌，像一條慢慢流動的河。谷口立著一塊巨石，上面龍飛鳳舞地寫著「流雲」兩個大字。西邊傳來轟隆的水聲，東邊的草坪上有人在呼喝練掌，南面的雲霧後，隱約可見流雲門的屋頂。',
       exits: { north: 'bamboo-grove', south: 'liuyun-hall', west: 'waterfall', east: 'practice-ground' },
+      spawns: [{ npc: 'bamboo-viper', max: 1 }],
       flags: ['outdoor', 'nomh'],
       details: {
         '巨石|流雲': '「流雲」兩字是用掌力拍上去的，字跡邊緣圓潤如雲，沒有一絲鑿痕。',
@@ -3488,7 +3750,7 @@ __exports.default = {
       name: '飛雲瀑',
       desc: '一道白練似的瀑布從百丈高的崖頂直瀉而下，砸進底下的深潭，激起漫天水霧。陽光一照，水霧中便掛起一道淡淡的彩虹。潭邊的岩石長滿青苔，滑溜溜的不好落腳。瀑布後頭似乎有個洞穴，偶爾有幾道毛茸茸的影子在水簾後一閃而過，頭上還閃著晶光。東邊回谷口。',
       exits: { east: 'liuyun-valley' },
-      flags: ['outdoor', 'nomh'],
+      flags: ['water', 'outdoor', 'nomh'],
       spawns: [{ npc: 'crystal-ape', max: 2 }],
       details: {
         '水簾|洞穴': '水簾後黑黝黝的，隱約傳出吱吱的叫聲，還有啃果子的聲音。',
@@ -3922,7 +4184,7 @@ __exports.default = {
       name: '殘骸溝',
       desc: '一道淺溝裡堆滿了 MH 的殘骸：斷裂的裝甲板、扭曲的骨架、半融化的關節，層層疊疊，像一座鋼鐵墳場。風從溝口灌進來，吹得鬆脫的鐵片叮噹作響。殘骸間搭著一頂防水布棚子，棚下擺著幾只木箱與一盞油燈，看來有人長住在這裡，專門翻找值錢的零件。',
       exits: { east: 'old-road', north: 'outpost' },
-      flags: ['outdoor'],
+      flags: ['inn', 'outdoor'],
       spawns: [ { npc: 'scavenger', max: 1 } ],
       details: {
         '殘骸|裝甲板|骨架|關節': '大部分殘骸都被拆得只剩空殼，值錢的驅動器與感光鏡頭早被挖走。有一塊肩甲上還看得到騎士家徽的輪廓。',
@@ -3934,7 +4196,7 @@ __exports.default = {
       name: '枯河泉眼',
       desc: '乾涸的河床在這裡拐了一個彎，彎口的岩縫間卻湧出一股清泉，在沙地上積成一汪小池。池邊長著荒原上難得一見的蘆葦與矮樹，蛙鳴與鳥聲讓人一時忘了身在邊境。泥地上布滿獸蹄與靴印，人和野獸都靠它活命。誰在這裡紮營，誰就握住了方圓數十里唯一的水源。',
       exits: { west: 'old-road', north: 'salt-flat' },
-      flags: ['outdoor', 'claimable'],
+      flags: ['water', 'outdoor', 'claimable'],
       spawns: [ { npc: 'dust-wolf', max: 2 } ],
       details: {
         '泉|池|泉眼|岩縫': '泉水清涼，帶著淡淡的礦物味。老一輩的人說，泉脈直通地底的古代遺跡，所以從來沒有乾過。',
@@ -4124,7 +4386,7 @@ __exports.default = {
       desc: '一個佝僂的老人，皮圍裙上沾滿機油，腰間掛著大大小小的扳手、鉗子與一只裝滿螺絲的皮袋。他的左眼換成了一顆從 MH 上拆下來的感光鏡頭，轉動時會發出細微的喀喀聲。荒野上的盜賊都不碰他，大家的 MH 壞了，總得有人幫忙修。',
       gender: 'male',
       level: 20,
-      flags: ['shopkeeper', 'nokill'],
+      flags: ['pawn', 'shopkeeper', 'nokill'],
       shop: { sells: ['common/bread', 'common/waterskin', 'common/salve'] },
       chat: { chance: 0.02, lines: ['*拿扳手敲了敲一塊裝甲板，側耳聽著回音。', '進荒野之前，水袋要灌滿。這是規矩。', '這片荒原上什麼都會生鏽，只有傳聞不會。'] },
       ask: {
@@ -4728,6 +4990,7 @@ __exports.default = {
       name: '沉星林林緣',
       desc: '從後山坡再往北走，田野的氣息很快被一片深綠吞沒。高大的杉木排成一道牆，樹皮上嵌著點點暗銀色的斑痕，在斜陽下像撒了一層碎星。林子裡傳出不知名的鳥叫，空氣潮濕，帶著腐葉與鐵鏽混雜的氣味。一條獵人踩出來的小徑往北鑽進樹影，南邊回到後山坡。',
       exits: { south: 'village/hill', north: 'fern-path' },
+      spawns: [{ npc: 'shadow-fox', max: 1 }],
       flags: ['outdoor'],
       details: {
         '杉木|樹皮|斑痕|銀斑': '你用指甲刮了刮那些銀斑，是嵌進木質裡的金屬顆粒，冰涼、堅硬，怎麼也刮不下來。村裡的老人說，那是很久很久以前從天上落下來的星星。',
@@ -4751,7 +5014,7 @@ __exports.default = {
       name: '獵人小屋',
       desc: '一座原木搭成的小屋蹲在空地邊緣，屋簷下掛著一排風乾的獸皮與成串的草藥，門口木樁上釘著幾副鹿角。屋前燃著一堆小火，鐵架上燻著肉，松脂的煙味一陣陣飄來。小屋外牆上用炭筆畫著一張粗略的林中地圖，好幾處打了叉。西邊回到蕨葉小徑。',
       exits: { west: 'fern-path' },
-      flags: ['outdoor'],
+      flags: ['inn', 'outdoor'],
       spawns: [{ npc: 'hunter', max: 1 }],
       details: {
         '地圖|林中地圖|炭筆': '地圖畫得歪歪扭扭：林子中央是「哨站」，哨站東邊是「湖」，湖北邊寫著「狼」；西北的「苔石」上方畫了一個骷髏。最北邊的深林裡有一條細線鑽進藤蔓，旁邊只寫了兩個字：「別去」。',
@@ -4908,7 +5171,7 @@ __exports.default = {
       desc: '一個頭髮花白、身形精瘦的老獵人，穿著打滿補丁的鹿皮外套，腰間掛著獵刀與一串叮噹作響的小藥瓶。他的右腿有點跛，握弓的左手卻穩得像釘在空中。仔細看，他外套內襯縫著一塊洗得發白的騎士團臂章——那件事，他不太愛提。',
       gender: 'male',
       level: 35,
-      flags: ['shopkeeper', 'nokill'],
+      flags: ['pawn', 'shopkeeper', 'nokill'],
       shop: { sells: ['common/bread', 'common/waterskin', 'common/salve'] },
       chat: {
         chance: 0.02,
@@ -5704,7 +5967,7 @@ __exports.default = {
       name: '古修洞府',
       desc: '洞府不大，四壁被打磨得光滑如鏡，壁上刻滿密密麻麻的小字，從洞口一路寫到最深處，越往裡字跡越淡。地上一張磨得發亮的蒲團，旁邊擺著一只藥爐，爐火很小，卻從未熄滅。洞外雷聲滾滾，洞裡卻靜得出奇，連炭火爆裂的聲音都聽得清清楚楚。一縷檀香從爐中升起，筆直得像一根線。',
       exits: { out: 'midway' },
-      flags: ['safe'],
+      flags: ['inn', 'safe'],
       spawns: [ { npc: 'hermit', max: 1 } ],
       details: {
         '小字|石壁|刻字|筆記': '刻的是一部渡劫筆記，記著每一次渡劫的日子、天候與心得。共有七段，每一段的最後一行都一樣：「仍差一步。」',
@@ -6135,7 +6398,7 @@ __exports.default = {
       name: '斷錨酒館',
       desc: '酒館開在一艘退役貨船的船艙裡，天花板是彎曲的鋼板，舷窗外看得見港口的燈火。吧台後一台掉了漆的服務機器人慢吞吞地擦著杯子，牆上貼滿各國的航班票根與通緝令。駕駛、走私客和傭兵擠在長桌邊賭牌喝酒，菸霧濃得化不開。角落的鐵梯通往樓上的旅店，西邊的門回到大街。',
       exits: { west: 'harbor-street', up: 'inn' },
-      flags: ['city'],
+      flags: ['inn', 'city'],
       spawns: [{ npc: 'old-pilot', max: 1 }],
       details: {
         '機器人|服務機器人|吧台': '機器人胸口的螢幕上顯示著一行字：「今日特調：焦土。」你問它裡面加了什麼，它回答：「是的。」',
@@ -6148,7 +6411,7 @@ __exports.default = {
       name: '星錨旅店',
       desc: '沿著鐵梯上到船艙上層，是一間間用隔板隔出的小客房，每扇門上都漆著一個褪色的艙位編號。走廊盡頭的大窗正對著發射架，夜裡常有航艦拖著光尾升空，照亮整條走廊。空氣裡有肥皂與舊床墊的氣味，隔壁房間傳來誰的鼾聲。櫃檯後坐著旅店老闆，鐵梯往下回到酒館。',
       exits: { down: 'tavern' },
-      flags: ['city'],
+      flags: ['inn', 'city'],
       spawns: [{ npc: 'innkeeper', max: 1 }],
       details: {
         '大窗|走廊|光尾': '你在窗前站了一會兒，正好有一艘航艦起飛，藍白色的尾焰把整條走廊照得像白晝，窗玻璃嗡嗡地震個不停。',
@@ -6831,7 +7094,7 @@ __exports.default = {
       name: '半駝廢小屋',
       desc: '一間依山而築的樸素茅屋，屋裡爐火正旺，鐵砧旁堆滿精鐵與斷刃，牆架上整齊擺著剛淬火的刀劍與幾襲月白劍袍。爐邊蹲著一位身背駝峰的老鑄兵師，專注地打磨著一片刀鋒；屋角竹桌前則坐著一名搖扇品茗的青衣儒道奇人，眉宇間透著冷峻智光。出門（out）回到中原官道。',
       exits: { out: 'road' },
-      flags: ['safe'],
+      flags: ['inn', 'safe'],
       spawns: [{ npc: 'tea-elder', max: 1 }, { npc: 'tan-wuyu', max: 1 }],
       details: {
         '鐵砧|斷刃|爐火': '爐火燒得通紅，據說苦境諸多名兵都在此修補重鑄，陰鳳刀、紫凰劍的劍譜殘影仍留在牆上。',
@@ -6843,7 +7106,7 @@ __exports.default = {
       name: '煙雨長堤',
       desc: '官道往東，接上一條橫過碧湖的長堤。湖上終年籠著一層薄霧，細雨如絲，落在水面上不起半點漣漪。堤邊垂柳低拂，柳枝間掛著幾盞被魔氣蝕穿的燈籠，燈火青慘慘的。霧裡偶爾閃過血衣殺手的身影，顯然魔界已派人封鎖通往琉璃仙境的要道。東邊盡頭是一座白石水橋。長堤往南，煙雨盡頭有一片斜陽。堤北一座深宅大院，門楣上刻著「歐陽」二字。',
       exits: { west: 'road', east: 'water-bridge', south: 'yanyu-xieyang', north: 'caixin-garden' },
-      flags: ['outdoor', 'nomh'],
+      flags: ['water', 'outdoor', 'nomh'],
       spawns: [{ npc: 'blood-assassin', max: 1 }],
       details: {
         '燈籠|燈火': '燈籠紙上被戳出焦黑的小洞，燈芯燃著幽綠的魔氣。',
@@ -6855,7 +7118,7 @@ __exports.default = {
       name: '仙境水橋',
       desc: '一座白石拱橋跨過碧綠的湖水，橋面濕滑，石縫長著細細青苔。橋心佇立著一道挺拔身影，左刀右劍背負身後，任雨水順著白髮與眉梢滴落，紋絲不動。橋欄上留著一道極細的劍痕，平滑如鏡，從橋頭一氣呵成劃到橋尾。過橋往東便是清幽絕塵的琉璃仙境。',
       exits: { west: 'lake-dike', east: 'liuli' },
-      flags: ['outdoor', 'nomh'],
+      flags: ['water', 'outdoor', 'nomh'],
       spawns: [{ npc: 'ye-xiaochai', max: 1 }],
       details: {
         '劍痕|橋欄': '劍痕細如髮絲卻深不可測，那是心靈劍術留下的無聲警訊。',
@@ -7131,7 +7394,7 @@ __exports.default = {
       name: '指月山瀑',
       desc: '中原官道往東北一拐，水聲便蓋過了一切。一道白瀑自絕壁傾瀉而下，半空被山風扯成千絲萬縷，落進深潭時碎成滿谷寒霧。崖腰探出一塊孤石，形如伸出的手指，正對著天邊那彎淡月。潭邊石台平坦如削，兩道身影一冷一溫，靜靜立在水霧裡。沿瀑旁石壁的凹痕往上（up）可登太羽星河，西南回到中原官道。',
       exits: { southwest: 'road', up: 'taiyu-river' },
-      flags: ['outdoor', 'safe'],
+      flags: ['water', 'outdoor', 'safe'],
       spawns: [{ npc: 'yiqixing', max: 1 }, { npc: 'qiluosheng', max: 1 }],
       details: { '孤石|石指|指月': '那塊孤石像一根指向天上的手指，石頂被風雨磨得光滑如鏡。月色落在上面時，總比別處更亮一些。' },
     },
@@ -9774,7 +10037,7 @@ __exports.default = {
       name: '天朝觀渡亭',
       desc: '光門在身後緩緩合攏，你站在一座古雅的八角亭裡。四根亭柱刻著四方風物：諾頓大陸的騎士盾徽、天朝帝國的金色烏鴉圖騰、謫仙島的紙垂、以及黑暗大陸的混沌裂紋。亭下石階通往雪亭鎮老榕樹廣場，隱約傳來飲風客棧的說書聲與遠方渡口號角。用 portal home 可以回到萬界星門。',
       exits: { down: 'ferry' },
-      flags: ['portal', 'safe'],
+      flags: ['water', 'portal', 'safe'],
       spawns: [{ npc: 'adventurer', max: 1 }],
       details: {
         '亭柱|柱子|圖騰': '金色烏鴉是天朝始祖商句與太陽神金烏的圖騰；另三柱分別刻著諾頓遠風鎮、謫仙島與陰間地氣塔的異象。',
@@ -9786,7 +10049,7 @@ __exports.default = {
       name: '雪亭鎮・老榕樹廣場',
       desc: '雪亭鎮中央的青石廣場寬闊熱鬧，一株百年老榕樹下放著一口著名的「大水缸」，傳說江湖俠客總愛把多餘的兵器甲冑投入缸裡供新人自取。廣場一角掛著紙糊燈籠，上書「飲風客棧」，旁題「莊思啞題」四字。四方官道與渡口向外延伸：西赴諾頓大陸遠風鎮、東入天朝喬陰與封山、北登謫仙島、南渡黑暗大陸。石階往上回到觀渡亭。',
       exits: { up: 'entry', west: 'west-road', east: 'east-town', north: 'isle-pier', south: 'nether-shore' },
-      flags: ['outdoor', 'safe'],
+      flags: ['inn', 'outdoor', 'safe'],
       spawns: [{ npc: 'sage', max: 1 }, { npc: 'merchant', max: 1 }],
       details: {
         '大水缸|水缸|老榕樹': '這口大水缸是無數天朝初入江湖之人的回憶，缸沿磨得油亮，水面倒映著四方星象。',
@@ -9884,7 +10147,7 @@ __exports.default = {
       name: '謫仙島渡口',
       desc: '自雪亭鎮向北乘舟，登上和風韻味濃厚的「謫仙島」。渡口旁立著著名的和平紀念碑，遠處可見龍門客棧與成片櫻桃林，海風吹過，風鈴清響不絕。往北通往島上茅山靈雲道觀，往南回雪亭鎮。',
       exits: { south: 'ferry', north: 'isle-shrine' },
-      flags: ['outdoor'],
+      flags: ['water', 'outdoor'],
       details: {
         '和平紀念碑|龍門客棧': '紀念碑上刻著早年東方故事開站先賢的事蹟，見證四大洲交會的歷史。',
       },
@@ -9927,7 +10190,7 @@ __exports.default = {
       name: '黑暗大陸・地下河岸',
       desc: '南方小舟穿過無盡黑暗，靠上「黑暗大陸」與陰間交界的地下河岸。岸邊骨砂冰冷，水面漂著幽藍鬼燈，披著殘破冥甲的酆都鬼卒手持判官斧來回巡邏。北邊乘舟回雪亭鎮，南邊進入丱天樹荒原。',
       exits: { north: 'ferry', south: 'nether-field' },
-      flags: ['outdoor'],
+      flags: ['water', 'outdoor'],
       spawns: [{ npc: 'bone-soldier', max: 2 }],
       details: {
         '鬼燈|骨砂': '河對岸隱約可見矮人廢墟與地府關隘的輪廓。',
@@ -10553,7 +10816,7 @@ __exports.default = {
       name: '江津武館前院',
       desc: '寬敞的武館院落立著一排練功紙人，江津武館師父「江雲」正坐鎮院心指點新手配點與武學；一旁藥舖與雜貨攤擺滿補精補氣良藥與精鐵細劍。西邊出村是迷藏森林，東邊為御法宗外門鎮，北邊山道則通往山林重建的天劍派。南邊回新手村靈門。',
       exits: { south: 'entry', west: 'candy-forest', east: 'clock-town', north: 'castle-gate' },
-      flags: ['outdoor', 'safe'],
+      flags: ['inn', 'outdoor', 'safe'],
       spawns: [{ npc: 'cat', max: 1 }, { npc: 'merchant', max: 1 }],
       details: {
         '紙人|武館': '幾個練功紙人上佈滿「春寒殘雪」詠春奧義與春風拳的拳印。',
@@ -10586,7 +10849,7 @@ __exports.default = {
       name: '昊龍城・龍泉湖',
       desc: '由巧匠修築的宏偉名城「昊龍城」城郊碧湖如鏡，水月妖魅在湖面飄盪，湖畔散落著一枚發光的封印靈晶。東邊小徑直上天劍派劍心堂，東北方天際則裂開一道漆黑魔縫——正是「封印之地・魔界之門」！南邊回迷藏深澗。',
       exits: { south: 'syrup-falls', east: 'castle-hall', northeast: 'rift-edge' },
-      flags: ['outdoor'],
+      flags: ['water', 'outdoor'],
       spawns: [{ npc: 'moon-jelly', max: 2 }, { item: 'dream-shard', max: 1 }],
       details: {
         '昊龍城|魔縫': '東北方魔氣翻湧，彷彿隨時會有魔界妖物破封而出。',
@@ -11156,7 +11419,7 @@ __exports.default = {
       name: '春風樓',
       desc: '臨安城最具盛名的酒樓「春風樓」，大堂十餘張方桌座無虛席，燒刀子與滷牛肉香氣四溢。靠窗角落裡，一個衣衫落拓、腰懸朱紅酒葫蘆的青衫青年獨自痛飲，腳邊已倒了好幾個空罈，眼神卻清亮如出鞘利劍。東邊出門回臨安大街。',
       exits: { east: 'street' },
-      flags: ['city'],
+      flags: ['inn', 'city'],
       spawns: [{ npc: 'linghu', max: 1 }, { npc: 'waiter', max: 1 }],
       details: {
         '酒罈|窗': '那青年每飲一口酒，便望向北方黑木崖方向，偶爾以筷作劍隨手點出無招妙著。',
@@ -11189,7 +11452,7 @@ __exports.default = {
       name: '長江北渡口',
       desc: '出臨安北行來到江水浩蕩的長江北渡口，古道由此分岔：西北通往險峻華山，西邊官道赴嵩山少林寺，東北竹徑深處隱著晚月莊綠竹精舍，東邊則是陰沉肅殺的黑松林與黑木崖。地上散落著被撕碎的門派腰牌。南邊回臨安武林廣場。往北一條石階路通上泰山。',
       exits: { south: 'plaza', northwest: 'huashan-foot', west: 'shaolin-gate', east: 'blackwood-foot', northeast: 'bamboo', north: 'taishan-path' },
-      flags: ['outdoor'],
+      flags: ['water', 'outdoor'],
       spawns: [{ npc: 'renegade', max: 2 }, { npc: 'cult-disciple', max: 1 }],
       details: {
         '腰牌|渡口': '碎裂的腰牌上寫著各派字號，顯然不少弟子禁不住誘惑叛師投敵。',
@@ -13051,7 +13314,7 @@ __exports.default = {
       name: '揚州・古渡星門',
       desc: '運河邊一座古渡亭，垂柳拂水，水面浮著一圈星光漩渦。遠處揚州城牆在晨霧中巍然矗立，漕船號子聲與早市叫賣聲隨風飄來——這便是「北大俠客行」江湖豪傑最熟悉的世界樞紐。西邊石板路直通揚州中央廣場。在此輸入 portal home 可返回萬界星門。南邊東關碼頭可搭海船出海，前往桃花島與俠客島。',
       exits: { west: 'east-street', south: 'east-dock' },
-      flags: ['portal', 'safe'],
+      flags: ['water', 'portal', 'safe'],
       details: {
         '運河|揚州': '揚州城以中央廣場大榕樹為心，北接武廟與醉仙樓，西通福威鏢局，南連當鋪榮寶齋。',
       },
@@ -13071,7 +13334,7 @@ __exports.default = {
       name: '醉仙樓',
       desc: '相傳由蘇學士親題匾額的揚州第一酒樓「醉仙樓」！樓下跑堂吆喝著包子、雞腿與花雕酒，窗邊雅座上坐著一位淡綠衫子、靈動俏麗的少女「黃蓉」；二樓欄杆旁則坐著《江湖兵器譜》作者「百曉生」，正替過客鑑賞神兵利器。南邊回到中央廣場。',
       exits: { south: 'east-street' },
-      flags: ['city'],
+      flags: ['inn', 'city'],
       spawns: [{ npc: 'huangrong', max: 1 }, { npc: 'baixiaosheng', max: 1 }],
       details: {
         '匾額|酒菜': '醉仙樓名震大江南北，唯獨掌櫃按老規矩不讓叫化子隨意上樓，倒讓黃蓉笑個不停。',
@@ -13179,7 +13442,7 @@ __exports.default = {
       name: '襄陽・古渡口',
       desc: '滾滾大河之畔，木棧橋上泊滿運送軍糧的烏篷船。鎮守襄陽的「北俠 郭靖」揹負大弓佇立橋頭等候軍餉，一旁還站著身披霞光甲、腰懸俠光劍與「賞善罰惡令」的俠客島賞善使者「張三」。沿河西北蘆葦深處便是白駝山別院，東邊上坡回山道。沿河谷往北可上終南山，全真教與古墓都在山中。',
       exits: { east: 'mountain-road', northwest: 'villa-gate', north: 'zhongnan-foot' },
-      flags: ['outdoor'],
+      flags: ['water', 'outdoor'],
       spawns: [{ npc: 'guojing', max: 1 }, { npc: 'zhangsan', max: 1 }],
       details: {
         '襄陽|渡口': '北望襄陽城頭旌旗獵獵，這批軍餉與帳冊關係著數萬守城軍民生死。',
@@ -18316,7 +18579,7 @@ __exports.default = {
       name: '金獅鏢局・千金肆',
       desc: '臨街一座寬敞的武館與兵器肆，招牌上繪著威猛金獅。貨架擺滿精鋼長劍、軟甲、快靴與各色療傷丹藥，總鏢頭查猛正坐鎮櫃後擦拭兵刃。西邊回到南城門。',
       exits: { west: 'entry' },
-      flags: ['safe'],
+      flags: ['inn', 'safe'],
       spawns: [{ npc: 'porter', max: 1 }],
       details: {
         '兵器|貨架': '架上擺著疾風劍、雲紋軟甲與踏雲靴，都是走跳風雲城必備之物。',
@@ -18989,7 +19252,7 @@ __exports.default = {
       name: '愚人鎮・新手渡口',
       desc: '星門的光在你身後闔上，四周迷霧茫茫，腳下是「失落的國度」新手起點愚人鎮外的石砌渡口。殘缺石柱上刻著「有失落的地方就有愛」的古老銘文，水底隱約映著沉沒於海底的坎德斯王國輪廓。北邊石堤伸進陰森的鬼魅森林。在此輸入 portal home 可返回萬界星門。',
       exits: { north: 'mist-marsh' },
-      flags: ['portal', 'safe', 'outdoor'],
+      flags: ['water', 'portal', 'safe', 'outdoor'],
       details: {
         '石柱|銘文': '石柱上刻著坎德斯遺民的口號：「有失落的地方就有愛（Where is lost, where is love）」。',
         '坎德斯|水底': '相傳四千年前伊克斯國王以紫水晶與邪神同歸於盡，整座坎德斯王國因此沉沒。',
@@ -19011,7 +19274,7 @@ __exports.default = {
       name: '迪納鎮・摩里斯貨棧',
       desc: '小土丘上篝火正旺，將陰冷迷霧推開一圈。貨車旁掛著「摩里斯鐵匠鋪」招牌，鐵匠大師兄「哈伯特」正擦拭著紫翎劍、聖徽鎖子甲與恆熱斗篷，旁邊放著幾瓶補血的王冠藥劑。東邊回鬼魅森林。',
       exits: { east: 'mist-marsh' },
-      flags: ['outdoor', 'safe'],
+      flags: ['inn', 'outdoor', 'safe'],
       spawns: [{ npc: 'peddler', max: 1 }],
       details: {
         '貨車|兵器': '貨架上從新手劍、紫翎劍到防凍的恆熱斗篷一應俱全。',
@@ -19674,7 +19937,7 @@ __exports.default = {
       name: '史坎布雷・冒險者之家',
       desc: '所有坦格拉美亞傳奇的起點！原木長桌旁掛滿戰士、法師、牧師與游擊兵的轉職徽章，牆上留著創世先賢「餅乾超人」與歷代英雄的簽名。新手指導員佩兒正在櫃檯旁微笑迎客，角落火爐邊站著威名赫赫的「超魔劍王」蓋茲，替遠征者打造兵甲。地板一角有道鐵蓋階梯往下，通往危機四伏的史坎布雷下水道。東邊回到時空魔法陣。',
       exits: { east: 'entry', down: 'sewer' },
-      flags: ['city', 'safe'],
+      flags: ['inn', 'city', 'safe'],
       spawns: [{ npc: 'guide-peir', max: 1 }, { npc: 'guts', max: 1 }],
       details: {
         '徽章|牆': '牆上整齊排著戰士、騎士、狂戰士、法師、巫術士、賢者、牧師、大祭司等二十七種一二轉職業紋章。',
@@ -21442,6 +21705,8 @@ __exports.default = {
   help set       個人設定（戰鬥訊息、自動逃跑、自動撿屍、提示、螢幕閱讀器）
   help friend    好友名單
   help spar      和正義人物切磋練功
+  guide          攻略：現在這個階段該做什麼、去哪裡練功（攻略）
+  help supply    休息、補給、打工與危險區域
   next           不知道該做什麼時，給你兩三個建議
   commands       列出所有指令；help 〈指令〉 看用法
 `,
@@ -21614,6 +21879,17 @@ top tower 看登塔排行。
 負重：能帶的重量 = 40 + 膂力 × 4。inventory 最上面顯示目前負重。
 倉庫：在錢莊 store 〈物品〉 寄存（40 格），retrieve #編號 取出，storage 在哪裡都能看清單。
 劇情物品：異界劇情結束後，那條劇情要收集或交付的物品會自動收回。
+`,
+  supply: `{HIY}◎ 休息、補給、打工與危險區域 ◎{NOR}
+休息：在旅店、酒館、客棧、神殿或異界入口輸入 rest，氣血、精神、內力全滿，順便吃飽喝足。
+  實力 20 以下免費，之後收一點錢。最近的休息處：travel 旅店。地圖上綠框的格子可以休息。
+補給：雜貨鋪、酒館、旅店賣食物和水（list／buy）；溪邊、湖邊、渡口、瀑布可以 fill 裝水。
+  supply 列出最近的休息處、食物、水源與打工處；travel 補給、travel 水源 直接走過去。
+打工：在麥田、農舍、雜貨鋪、王都西市集、流星酒館、機庫、獵人小屋、星港碼頭、各異界的鏢局酒樓輸入 work，
+  每次耗一點精神，賺一筆小錢（隨實力增加）。travel 打工 走到最近的打工處。
+賺錢：人形的敵人身上帶錢；野獸會掉獸皮，拿去當鋪 sell 換錢；首領掉的裝備與彗星碎晶也很值錢。
+危險區域：有會主動攻擊、實力遠超過你的敵人的地方，房間描述會用紅字警告，地圖上是紅框（橘框表示比你強一些）。
+  走進紅框的地方要再走一次才會進去；travel 會自動繞開，繞不開時會先提醒，要再輸入一次才出發。
 `,
   spar: `{HIY}◎ 切磋練功 ◎{NOR}
 星墜村的教頭巴克，以及郭靖、洪七公、蕭峰、令狐沖、張三豐、李尋歡、素還真等正義人物，都願意和你過招。
@@ -22453,9 +22729,23 @@ __exports.default = {
     }
     const rank = t.rank || null;
     c.gold = t.gold || 0;
+    const L = t.level || 1;
+    const flags = t.proto?.flags || [];
+    const beast = flags.includes('animal') || (t.gender === 'none' && !flags.includes('machine'));
+    // 人形的敵人身上多少帶點錢；野獸剝得到獸皮，可以拿去當鋪換錢
+    if (!c.gold && !t.summoned && t.level && !beast && !flags.includes('machine')) c.gold = w.rng.range(L, L * 3);
+    if (beast && !t.summoned && w.rng.chance(0.6)) {
+      const hide = L < 30 ? 'common/beast-hide' : L < 80 ? 'common/fine-hide' : 'common/rare-hide';
+      if (w.protos.has(hide)) w.clone(hide).moveTo(c);
+    }
+    // 一般怪物的掉落機率提高五成；另外有機會掉一份藥
     for (const d of t.drops || []) {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);
-      if (w.protos.has(id) && w.rng.chance(d.chance ?? 1)) w.clone(id).moveTo(c);
+      if (w.protos.has(id) && w.rng.chance(Math.min(1, (d.chance ?? 1) * (rank ? 1 : 1.5)))) w.clone(id).moveTo(c);
+    }
+    if (!t.summoned && t.level && w.rng.chance(0.12)) {
+      const id = L < 60 ? 'common/salve' : 'common/neili-pill';
+      if (w.protos.has(id)) w.clone(id).moveTo(c);
     }
     // 異界的菁英與首領也會掉彗星碎晶（強化 +4 以上的材料），不必回星團才拿得到
     const zone = w.zones.get(t.proto?.zone);
@@ -22786,6 +23076,7 @@ __exports.default = {
       return me.tell(`一股無形的力量把你擋了回來——你還沒有擊敗第${cnum(target.floor - 1)}層的守關者。\n`);
     }
     if (me.isPlayer && me.food <= 0 && me.water <= 0 && w.rng.chance(0.3)) return me.tell('你又餓又渴，兩腿發軟，一步也邁不動。\n');
+    if (me.isPlayer && w.d.service && !w.d.service.confirmEnter(me, target)) return;
     this.moveLiving(me, target, dir);
   },
 
@@ -22863,6 +23154,15 @@ __exports.default = {
     }
     const claim = w.d.nation?.claimText(room);
     if (claim) out += claim + '\n';
+    const S = w.d.service;
+    if (S && me.isPlayer) {
+      const can = [];
+      if (S.canRestHere(room)) can.push(`${link('rest', 'rest', 'dir')} 休息${S.restCost(me) ? `（${S.restCost(me)} 星團幣）` : '（免費）'}`);
+      if (S.jobAt(room)) can.push(`${link('work', 'work', 'dir')} 打工`);
+      if (room.has('water')) can.push(`${link('fill', 'fill', 'dir')} 裝水`);
+      if (can.length) out += `    {CYN}這裡可以：${can.join('、')}{NOR}\n`;
+      out += S.dangerNote(me, room);
+    }
     const exits = Object.keys(room.exits);
     if (exits.length) out += `    這裡明顯的出口是 ${exits.map((d) => `{HIY}${link(d, d, 'dir')}{NOR}`).join('、')}。\n`;
     else out += '    這裡沒有任何明顯的出路。\n';
@@ -23200,7 +23500,7 @@ __exports.default = {
     p.session.data('vitals', {
       name: p.name, hp: p.hp, maxHp: p.maxHp, jing: p.jing, maxJing: p.maxJing,
       neili: p.neili, maxNeili: p.maxNeili, food: p.food, maxFood: p.maxFood, water: p.water, maxWater: p.maxWater,
-      exp: p.exp, pot: p.pot, gold: p.gold, realm: REALMS[p.realm].name,
+      exp: p.exp, pot: p.pot, gold: p.gold, realm: REALMS[p.realm].name, power: this.world.d.skills.power(p),
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
       target: this.targetInfo(p),
@@ -23905,236 +24205,6 @@ __exports.default = {
 };
 
 
-};
-__defs["core/content/quests.js"] = function (__exports, __require) {
-// 主線「星墜之子」與師門任務、懸賞榜資料。
-// goal.type：ask（向 npc 打聽 topic）、kill（殺 target 原型 count 次）、give（把 item 交給 npc）、
-//            enter（走進 room）、join（拜入任一門派）、fatima（擁有法提瑪）、mhkill（搭乘 MH 擊殺 target）、
-//            world（走進任何一個異界）、lines（累計完成 count 條異界劇情線）
-
-const MAIN = [
-  {
-    id: 'wake', title: '醒來',
-    desc: '你在星墜村的診所醒來。去村中廣場找村長問問「墜落」的事。路上可以撿起東西（get）、穿上衣服（wear）、拿起武器（wield）。',
-    goal: { type: 'ask', npc: 'village/elder', topic: '墜落|救生艙|流星' },
-    done: '村長捋著鬍子說道：「你那艘救生艙砸在村東的林子裡，火光燒了半夜。去墜落地點看看吧，聽說那附近出現了奇怪的發光野獸。」',
-    reward: { exp: 200, pot: 100, gold: 50, items: ['common/wooden-sword'] },
-  },
-  {
-    id: 'crash', title: '流星之謎',
-    desc: '到村東的墜落地點調查，擊倒在那附近徘徊的晶化野獸（crystal beast）。打不過就先到教頭那裡學點基本功（learn trainer sword）。',
-    goal: { type: 'kill', target: 'village/crystal-beast', count: 1 },
-    done: '晶化野獸碎裂成一地發光的晶塊，你懷裡的晶片碎片同時亮了一下，彷彿在呼應什麼。也許王都的法提瑪大師知道它的來歷——從村子北邊一路往北就是格利斯王都。',
-    reward: { exp: 500, pot: 200, gold: 100 },
-  },
-  {
-    id: 'capital', title: '往王都',
-    desc: '把晶片碎片交給格利斯王都法提瑪工房的法提瑪大師（give shard to meister）。',
-    goal: { type: 'give', npc: 'capital/meister', item: 'village/crystal-shard' },
-    done: '法提瑪大師把碎片放到光譜儀下，眉頭越皺越緊：「這是古代超帝國的資料晶片……它在呼喚北方遺跡裡的星核。不過以你現在的本事，進遺跡只是送死。先找個門派拜師吧——騎士團、魔導院在王都，太一宗和流雲門在西邊的山裡。」',
-    reward: { exp: 1000, pot: 300, gold: 200 },
-  },
-  {
-    id: 'join', title: '拜師學藝',
-    desc: '拜入四大門派之一（bai）：格利斯騎士團、王立魔導院（王都），太一宗、流雲門（王都西門外的山中）。',
-    goal: { type: 'join' },
-    done: '拜師之後，你感覺自己終於在這個星團上有了立足之地。法提瑪大師說過，等你準備好了，就去北方荒野盡頭的超帝國遺跡取回星核。',
-    reward: { exp: 800, pot: 400 },
-  },
-  {
-    id: 'ruins', title: '遺跡深處',
-    desc: '深入北方荒野裂谷後的超帝國遺跡，擊敗守護星核的「遺跡守衛機兵」，把星核（star core）帶回交給法提瑪大師。',
-    goal: { type: 'give', npc: 'capital/meister', item: 'ruins/star-core' },
-    done: '大師捧著星核，手微微發抖：「沒想到你真的做到了。星核裡的資料……和法提瑪的起源有關。這樣吧，下一次披露會，我替你報上名字。」',
-    reward: { exp: 3000, pot: 1000, gold: 1000, items: ['common/comet-crystal'] },
-  },
-  {
-    id: 'ceremony', title: '披露會',
-    desc: '在法提瑪工房參加披露會（attend），讓法提瑪選擇她的主人。這次大師替你保舉，你一定會被選中。',
-    goal: { type: 'fatima' },
-    done: '法提瑪向你行了一禮，認證碼在她的瞳孔裡一閃而逝。從今以後，你們就是彼此的搭檔了。',
-    reward: { exp: 2000, pot: 800 },
-  },
-  {
-    id: 'battle', title: '荒野之戰',
-    desc: '盜賊 MH 部隊盤據北方荒野的前哨。到王都機庫找機庫長借練習機（ask 機庫長 about 借機），搭乘 MH（board）後擊毀盜賊頭目的 MH。',
-    goal: { type: 'mhkill', target: 'wilds/bandit-leader-mh', count: 1 },
-    done: '盜賊頭目的機體冒著黑煙倒下。不久，王宮派來使者：光皇天照想見見這位「從星空墜落的人」。',
-    reward: { exp: 8000, pot: 2000, gold: 3000, title: '星墜之子' },
-  },
-  // ---------- 第二章：萬界星門 ----------
-  {
-    id: 'gate', title: '星門異動',
-    desc: '光皇天照在王宮前庭接見了你，只說了一句：「星團很大，去走走吧。」離開王宮時，法提瑪工房的學徒氣喘吁吁地追上來：大師說晶片碎片又在發光了。回法提瑪工房問大師「星門」的事（ask meister about 星門）。',
-    goal: { type: 'ask', npc: 'capital/meister', topic: '星門|異界|彗星|碎片' },
-    done: '大師把碎片和星核並排放在光譜儀下：「星核裡的資料說，超帝國在王都中央廣場底下建了一座『萬界星門』，靠史坦德彗星落下的碎片點亮。彗星這次經過，九重光環全都醒了——每一重都通往另一個世界。你的碎片和它在共鳴。去看看吧，守門人諾瓦會告訴你怎麼走。」',
-    reward: { exp: 3000, pot: 1000, gold: 1000 },
-  },
-  {
-    id: 'portal', title: '初入異界',
-    desc: '從王都中央廣場往下（down）到萬界星門，輸入 portal 看九個異界的建議等級，挑一個適合你實力的走進去（portal 〈代號〉）。不知道選哪個，輸入 next。',
-    goal: { type: 'world' },
-    done: '另一個世界的風吹在你臉上，氣味、光線、連星空都不一樣了。懷裡的晶片碎片輕輕一震，好像在記下這裡的一切。看來每個異界的故事裡，都藏著彗星留下的痕跡。',
-    reward: { exp: 2000, pot: 800 },
-  },
-  {
-    id: 'echoes', title: '異界的回聲',
-    desc: '完成三條異界劇情線（stories 查看進度；異界入口附近的人通常知道當地的故事）。每完成一條，晶片碎片就會吸收一道彗星的回聲。',
-    goal: { type: 'lines', count: 3 },
-    done: '三道回聲在碎片裡交疊成一段模糊的影像：一團藍白的光，蹲踞在萬界星門的根部，正一點一點模仿著每個走過星門的人。',
-    reward: { exp: 30000, pot: 8000, gold: 10000, items: ['common/comet-crystal', 'common/comet-crystal'] },
-  },
-  {
-    id: 'six', title: '萬界行旅',
-    desc: '再完成更多異界劇情線，累計六條。碎片裡的影像越來越清楚了。',
-    goal: { type: 'lines', count: 6 },
-    done: '六道回聲合在一起，碎片終於指向了一個方向——萬界星門底下的螺旋階梯。守門人諾瓦看著你，輕輕點頭：「它已經學得夠像你了。下去吧。」',
-    reward: { exp: 60000, pot: 15000, gold: 20000, items: ['common/comet-crystal', 'common/comet-crystal'] },
-  },
-  {
-    id: 'source', title: '彗星之源',
-    desc: '從萬界星門往下到「星門深處」，擊敗模仿著你的「彗星之影」（建議實力 100 以上，可以組隊）。',
-    goal: { type: 'kill', target: 'gate/comet-shade', count: 1 },
-    done: '彗星之影的最後一絲光散進光核裡。光核安靜下來，九重光環同時發出一聲長長的鳴響，像是在道謝。你懷裡的晶片碎片化成了一枚光環——裡面流轉著九個世界的光。',
-    reward: { exp: 120000, pot: 30000, gold: 50000, items: ['gate/comet-heart'], title: '萬界行者' },
-  },
-];
-
-// 師門任務：依玩家實力（約等於主要武功等級）挑選目標；不存在的原型會自動略過
-const SECT_TARGETS = [
-  { target: 'village/wild-boar', name: '野豬', min: 0, max: 12 },
-  { target: 'village/crystal-beast', name: '晶化野獸', min: 0, max: 16 },
-  { target: 'mountains/grey-wolf', name: '灰狼', min: 6, max: 20 },
-  { target: 'eastwood/shadow-fox', name: '影狐', min: 8, max: 24 },
-  { target: 'wilds/dust-wolf', name: '荒原狼', min: 10, max: 26 },
-  { target: 'eastwood/thorn-boar', name: '荊棘野豬', min: 12, max: 28 },
-  { target: 'wilds/crystal-lizard', name: '晶化蜥蜴', min: 14, max: 30 },
-  { target: 'eastwood/moss-golem', name: '苔石傀儡', min: 16, max: 32 },
-  { target: 'eastwood/poacher', name: '盜獵者', min: 18, max: 36 },
-  { target: 'wilds/bandit-scout', name: '盜賊斥候', min: 20, max: 38 },
-  { target: 'eastwood/wood-wraith', name: '林間怨靈', min: 22, max: 40 },
-  { target: 'ruins/sentry-drone', name: '古代無人機', min: 22, max: 42 },
-  { target: 'ruins/repair-unit', name: '失控維修機', min: 25, max: 46 },
-  { target: 'ruins/crystal-golem', name: '晶化傀儡', min: 30, max: 52 },
-  { target: 'ruins/data-wraith', name: '資料幽影', min: 34, max: 58 },
-  { target: 'hasuha/smuggler', name: '走私客', min: 34, max: 56 },
-  { target: 'hasuha/merc-knight', name: '傭兵騎士', min: 40, max: 66 },
-  { target: 'abyss/warden-drone', name: '獄衛無人機', min: 42, max: 68 },
-  { target: 'hasuha/assassin', name: '刺客', min: 45, max: 72 },
-  { target: 'abyss/void-crawler', name: '虛空爬行者', min: 48, max: 76 },
-  { target: 'abyss/nanite-swarm', name: '奈米蟲群', min: 50, max: 80 },
-  { target: 'abyss/echo-knight', name: '殘響騎士', min: 52, max: 86 },
-  { target: 'peak/storm-crane', name: '雷羽仙鶴', min: 60, max: 96 },
-  { target: 'peak/thunder-ape', name: '雷紋巨猿', min: 65, max: 106 },
-  { target: 'peak/lightning-serpent', name: '雷蛟', min: 70, max: 120 },
-  { target: 'peak/fallen-cultivator', name: '墮修', min: 78, max: 400 },
-  // 異界（萬界星門 portal 過去；travel quest 會先帶你到星門）
-  { target: 'w-eastern/tengu', name: '謫仙妖鴉', min: 20, max: 39 },
-  { target: 'w-eastern/bone-soldier', name: '酆都鬼卒', min: 23, max: 47 },
-  { target: 'w-dream/page-bat', name: '皇極禁衛', min: 25, max: 49 },
-  { target: 'w-jianghu/cult-disciple', name: '神教教眾', min: 25, max: 49 },
-  { target: 'w-jianghu/renegade-monk', name: '少林叛僧', min: 27, max: 55 },
-  { target: 'w-xiake/wangfu-guard', name: '慕容世家家賊', min: 29, max: 58 },
-  { target: 'w-dream/moon-jelly', name: '龍泉妖魅', min: 30, max: 60 },
-  { target: 'w-jianghu/cliff-guard', name: '黑木崖守衛', min: 31, max: 61 },
-  { target: 'w-xiake/killer', name: '西夏一品堂殺手', min: 34, max: 68 },
-  { target: 'w-dream/nightmare-shade', name: '影魔侍從', min: 36, max: 72 },
-  { target: 'w-fengyun/lost-challenger', name: '金錢幫死士', min: 36, max: 73 },
-  { target: 'w-kok/bandit-knight', name: '暗影騎士', min: 36, max: 73 },
-  { target: 'w-xiake/snake-servant', name: '白駝山蛇奴', min: 39, max: 78 },
-  { target: 'w-kok/sewer-lich', name: '下水道巫妖', min: 42, max: 83 },
-  { target: 'w-fengyun/storm-puppet', name: '蝙蝠島暗衛', min: 42, max: 83 },
-  { target: 'w-lost/drowned-soldier', name: '坎德斯亡兵', min: 44, max: 88 },
-  { target: 'w-fengyun/gale-fiend', name: '西方魔教刺客', min: 47, max: 94 },
-  { target: 'w-lost/gargoyle', name: '聖堂石像鬼', min: 48, max: 96 },
-  { target: 'w-kok/winged-demon', name: '長翼惡魔', min: 51, max: 101 },
-  { target: 'w-lost/death-knight', name: '闇黑騎士', min: 52, max: 104 },
-  { target: 'w-lost/crypt-ghoul', name: '古墓食屍鬼', min: 56, max: 112 },
-  { target: 'w-pili/demon-soldier', name: '異度魔兵', min: 57, max: 114 },
-  { target: 'w-xiuzhen/underworld-guardian', name: '酆都四聖獸陰靈', min: 61, max: 122 },
-  { target: 'w-pili/blood-assassin', name: '血榜殺手', min: 62, max: 124 },
-  { target: 'w-pili/curse-puppet', name: '召陰式神', min: 68, max: 136 },
-  { target: 'w-xiuzhen/tribulation-guard', name: '紫霄天劫將', min: 73, max: 146 },
-  { target: 'w-pili/sand-rider', name: '赦生魔騎', min: 75, max: 150 },
-  { target: 'w-xiake/mongol-soldier', name: '蒙古兵', min: 47, max: 94 },
-  { target: 'w-xiake/xingxiu-disciple', name: '星宿派弟子', min: 49, max: 99 },
-  { target: 'w-xiake/kongtong-disciple', name: '崆峒派弟子', min: 51, max: 101 },
-  { target: 'w-xiake/tubo-warrior', name: '吐蕃武士', min: 52, max: 104 },
-  { target: 'w-xiake/iron-palm-thug', name: '鐵掌幫幫眾', min: 53, max: 107 },
-  { target: 'w-xiake/island-rebel', name: '洞島群豪', min: 55, max: 109 },
-  { target: 'w-xiake/golden-scorpion', name: '瘴林金蠍', min: 55, max: 109 },
-  { target: 'w-xiake/shenlong-follower', name: '神龍教教眾', min: 56, max: 112 },
-  { target: 'w-xiake/poison-toad', name: '五毒蟾蜍', min: 56, max: 112 },
-  { target: 'w-xiake/manor-disciple', name: '絕情谷綠衣弟子', min: 56, max: 112 },
-  { target: 'w-xiake/crocodile', name: '潭底鱷魚', min: 57, max: 114 },
-  { target: 'w-xiake/blood-monk', name: '血刀門僧', min: 57, max: 114 },
-  { target: 'w-jianghu/songshan-disciple', name: '嵩山派弟子', min: 40, max: 81 },
-  { target: 'w-pili/tianyue-soldier', name: '天嶽軍士', min: 77, max: 153 },
-  { target: 'w-pili/tiandu-soldier', name: '天都兵', min: 78, max: 156 },
-  { target: 'w-pili/theater-puppet', name: '劇場傀儡', min: 81, max: 162 },
-  { target: 'w-pili/li-warrior', name: '厲族戰士', min: 84, max: 169 },
-  { target: 'w-pili/ouyang-guard', name: '歐陽家將', min: 78, max: 156 },
-  { target: 'w-pili/shrine-warrior', name: '聖殿武士', min: 79, max: 159 },
-  { target: 'w-pili/domain-ghoul', name: '魔域鬼卒', min: 83, max: 166 },
-];
-
-// 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
-const BOUNTIES = [
-  { target: 'wilds/bandit-scout', count: 3, gold: 300, exp: 400, min: 15, max: 40, text: '北境荒原的盜賊斥候屢次搶劫商隊，討伐三名。' },
-  { target: 'wilds/crystal-lizard', count: 3, gold: 250, exp: 350, min: 12, max: 35, text: '晶化蜥蜴咬傷了驛站的馱獸，討伐三隻。' },
-  { target: 'eastwood/poacher', count: 3, gold: 350, exp: 500, min: 16, max: 40, text: '沉星林的盜獵者在獵殺受保護的影狐，教訓三名。' },
-  { target: 'eastwood/grove-lord', count: 1, gold: 1500, exp: 2500, min: 28, max: 55, text: '沉星林深處的林主越來越凶暴，討伐它。' },
-  { target: 'wilds/bandit-mh', count: 1, gold: 1200, exp: 1500, min: 20, max: 60, text: '舊戰場上有盜賊 MH 出沒，擊毀一台（需搭乘 MH）。' },
-  { target: 'ruins/sentry-drone', count: 4, gold: 500, exp: 800, min: 22, max: 48, text: '遺跡的古代無人機飛出裂谷，擊落四架。' },
-  { target: 'ruins/data-wraith', count: 2, gold: 900, exp: 1400, min: 32, max: 60, text: '學者委託：收集資料幽影的殘骸，擊破兩隻。' },
-  { target: 'hasuha/assassin', count: 3, gold: 1500, exp: 3000, min: 42, max: 75, text: '拉特蘭港的刺客集團接連暗殺商人，清除三名。' },
-  { target: 'hasuha/rogue-mh', count: 2, gold: 2500, exp: 4000, min: 40, max: 80, text: '流亡 MH 在港外焦土劫掠，擊毀兩台（需搭乘 MH）。' },
-  { target: 'hasuha/warlord-mh', count: 1, gold: 6000, exp: 9000, min: 55, max: 100, text: '盤據峽谷的軍閥座機，傭兵公會重金懸賞。' },
-  { target: 'abyss/siege-golem', count: 1, gold: 4000, exp: 7000, min: 55, max: 95, text: '遺跡深層的攻城傀儡又動了起來，摧毀它。' },
-  { target: 'abyss/arc-guardian', count: 1, gold: 12000, exp: 20000, min: 70, max: 140, text: '學院懸賞：擊敗超帝國守護神「阿爾卡」。' },
-  { target: 'peak/cloud-dragonling', count: 1, gold: 8000, exp: 14000, min: 80, max: 140, text: '雲龍幼體在雷劫峰上傷人，制伏它。' },
-  { target: 'peak/peak-elder', count: 1, gold: 20000, exp: 35000, min: 95, max: 400, text: '讓守峰古修的殘魂安息。' },
-  // 異界的懸賞（萬界星門的帳房也收）
-  { target: 'w-eastern/nether-boss', count: 1, gold: 1600, exp: 2900, min: 30, max: 56, text: '雪亭四洲的幽冥地界出了個黑袍怪人，夜夜勾魂，討伐他。' },
-  { target: 'w-dream/hourglass-keeper', count: 1, gold: 2700, exp: 4900, min: 39, max: 73, text: '異想魔門的厲劍擎替魔道守關，擋了無數旅人，擊敗他。' },
-  { target: 'w-jianghu/yang-lianting', count: 1, gold: 3700, exp: 6700, min: 46, max: 85, text: '臨安江湖：楊蓮亭把持神教，假傳號令，擒下他。' },
-  { target: 'w-xiake/ouyang-ke', count: 1, gold: 4400, exp: 7800, min: 50, max: 92, text: '揚州古道：歐陽克仗著叔父的名頭橫行鄉里，教訓他。' },
-  { target: 'w-lost/death-knight', count: 3, gold: 6700, exp: 11500, min: 60, max: 112, text: '沉沒的坎德斯：闇黑騎士在廢城裡巡行，討伐三名。' },
-  { target: 'w-fengyun/heaven-champ', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '風雲城郭：上官金虹以金錢幫號令群雄，挫敗他。' },
-  { target: 'w-kok/modora', count: 1, gold: 7400, exp: 13300, min: 64, max: 120, text: '坦格拉美亞：惡魔莫多拉在地底召集魔物，討伐它。' },
-  { target: 'w-lost/court-mage', count: 1, gold: 8600, exp: 15600, min: 70, max: 130, text: '沉沒的坎德斯：宮廷法師尤麗被邪神蠱惑，阻止她。' },
-  { target: 'w-pili/blood-assassin', count: 3, gold: 9500, exp: 16200, min: 71, max: 133, text: '苦境武林：血榜殺手四處接單暗殺，清除三名。' },
-  { target: 'w-xiuzhen/qinguang-wang', count: 1, gold: 11000, exp: 19800, min: 79, max: 147, text: '太虛修真：秦廣王擅改生死簿，去和他講講道理。' },
-  { target: 'w-xiuzhen/wang-tianya', count: 1, gold: 27000, exp: 45600, min: 98, max: 182, text: '太虛修真：望天涯要以眾生為爐鼎飛昇，擊敗他。' },
-  { target: 'w-pili/bujianque', count: 1, gold: 17400, exp: 31400, min: 99, max: 185, text: '苦境武林：補劍缺為魔界鑄劍，打斷他的爐火。' },
-  { target: 'w-pili/jiuhuo', count: 1, gold: 18500, exp: 33300, min: 102, max: 190, text: '苦境武林：九禍坐鎮異度魔界的前線，擊退她。' },
-  { target: 'w-pili/zhuwu', count: 1, gold: 32300, exp: 54400, min: 106, max: 199, text: '苦境武林：銀鍠朱武率異度魔界叩關，正面擊敗他。' },
-  { target: 'w-pili/huangquan', count: 1, gold: 16400, exp: 29500, min: 96, max: 179, text: '天都首席戰將黃泉守在城門，據說沒人在他槍下走過十招。去試試。' },
-  { target: 'w-pili/siwu-jun', count: 1, gold: 18000, exp: 32300, min: 100, max: 188, text: '冥界天嶽的軍師四無君在咒壇西邊佈陣，正道各派懸賞請人破他的局。' },
-  { target: 'w-pili/chiyue', count: 1, gold: 19000, exp: 34300, min: 104, max: 193, text: '異誕之脈的魑嶽頻頻出谷傷人，大日殿懸賞討伐。' },
-  { target: 'w-pili/yuanliu', count: 1, gold: 15400, exp: 27700, min: 93, max: 174, text: '十三聖殿第一門的圓流在地中堡外擺下五尖珠陣，過路的商隊全被攔下。' },
-  { target: 'w-pili/yu-tianji', count: 1, gold: 15900, exp: 28600, min: 94, max: 176, text: '歐陽世家的軍師玉天璣在猜心園設局害人，正道懸賞請人拆穿他。' },
-  { target: 'w-pili/tong-yaochi', count: 1, gold: 15900, exp: 28600, min: 94, max: 176, text: '神蠶宮的百朝武后通瑤池扣住了幾名俠士，有人出重金請你去要人。' },
-  { target: 'w-pili/feifan', count: 1, gold: 16900, exp: 30400, min: 98, max: 182, text: '無極殿的非凡公子亦正亦邪，誰也摸不透他。據說能在他手下全身而退的人，才算真正的高手。' },
-  { target: 'w-xiake/mei-chaofeng', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '東海骷髏灘上的梅超風又在練爪功，附近漁村人心惶惶，制伏她。' },
-  { target: 'w-xiake/li-mochou', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '赤練仙子李莫愁守在活死人墓墓道，見人就出手，擊退她。' },
-  { target: 'w-xiake/wei-yixiao', count: 1, gold: 6700, exp: 12100, min: 62, max: 115, text: '崑崙山道上有人被吸乾了血，據說是青翼蝠王韋一笑，去會會他。' },
-  { target: 'w-xiake/duan-yanqing', count: 1, gold: 7100, exp: 12700, min: 63, max: 118, text: '萬劫谷的段延慶攔路劫人，大理段氏懸賞請人出手。' },
-  { target: 'w-xiake/miejue', count: 1, gold: 7700, exp: 13900, min: 66, max: 123, text: '峨嵋滅絕師太在六大派營地裡逢明教中人便殺，勸她收手。' },
-  { target: 'w-xiake/wu-laoda', count: 1, gold: 8100, exp: 14600, min: 68, max: 126, text: '縹緲峰下的烏老大帶頭圍山，靈鷲宮懸賞請人出手。' },
-  { target: 'w-xiake/pang-toutuo', count: 1, gold: 8500, exp: 15200, min: 69, max: 129, text: '神龍島沙灘上的胖頭陀見船就劫，東海漁民聯名懸賞。' },
-  { target: 'w-xiake/he-hongyao', count: 1, gold: 8800, exp: 15900, min: 70, max: 132, text: '苗疆萬蛇窟的何紅藥毒傷過路商旅，五毒教也管不住她。' },
-  { target: 'w-xiake/hua-tiegan', count: 1, gold: 8800, exp: 15900, min: 70, max: 132, text: '雪谷裡的花鐵幹仗著俠名欺壓旁人，有人看不下去了。' },
-  { target: 'w-xiake/qiu-qianchi', count: 1, gold: 9200, exp: 16600, min: 72, max: 134, text: '絕情谷鱷魚潭底的裘千尺口吐棗核釘傷人，制住她。' },
-  { target: 'w-jianghu/fei-bin', count: 1, gold: 4600, exp: 8300, min: 51, max: 95, text: '衡山城裡的嵩山派費彬堵著劉府大門，衡山派懸賞請人出面。' },
-  { target: 'w-xiake/peng-elder', count: 1, gold: 5200, exp: 9300, min: 54, max: 101, text: '丐幫揚州分舵的樹洞地道裡，彭長老暗中練邪功、勾結外人，執法長老請人拿下他。' },
-  { target: 'w-jianghu/ding-mian', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '泰山十八盤上的丁勉攔路盤查，香客都不敢上山了。' },
-  { target: 'w-jianghu/lu-bai', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '嵩山峻極禪院的陸柏替左冷禪打壓異己，五嶽各派聯名懸賞。' },
-];
-
-Object.defineProperty(__exports, "MAIN", { enumerable: true, get: () => MAIN });
-Object.defineProperty(__exports, "SECT_TARGETS", { enumerable: true, get: () => SECT_TARGETS });
-Object.defineProperty(__exports, "BOUNTIES", { enumerable: true, get: () => BOUNTIES });
 };
 __defs["core/daemons/fatima.js"] = function (__exports, __require) {
 // FATIMA_D：披露會（法提瑪自己選主）、夥伴行為（跟隨、療傷、戰術分析）、好感度。
@@ -24891,7 +24961,7 @@ __exports.default = {
   },
 
   // 廣度優先尋路，回傳方向陣列
-  findPath(me, fromId, toId) {
+  findPath(me, fromId, toId, avoid = null) {
     const w = this.world;
     if (fromId === toId) return [];
     const prev = new Map([[fromId, null]]);
@@ -24903,6 +24973,7 @@ __exports.default = {
         if (prev.has(to)) continue;
         const r = w.room(to);
         if (!this.canEnter(me, r)) continue;
+        if (avoid && to !== toId && avoid(to)) continue;
         prev.set(to, [id, dir]);
         if (to === toId) {
           const path = [];
@@ -24959,6 +25030,13 @@ __exports.default = {
     word = String(word || '').trim();
     if (!word) return null;
     if (/^(quest|任務)$/i.test(word)) return this.questRoom(me);
+    // 補給：最近的休息處、食物、水源、打工處
+    const S = w.d.service;
+    const kind = /^(旅店|客棧|休息|旅館|rest|inn|sleep)$/i.test(word) ? 'inn'
+      : /^(補給|食物|糧食|吃的|food|雜貨)$/i.test(word) ? 'food'
+        : /^(水源|水|喝水|water)$/i.test(word) ? 'water'
+          : /^(打工|工作|work|job)$/i.test(word) ? 'work' : null;
+    if (kind && S) return S.nearest(me, kind)?.room.id || null;
     // 網頁地圖點房間時送房間 id（例如 village/store）
     if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(word)) {
       const r = w.room(word);
@@ -25011,14 +25089,23 @@ __exports.default = {
       }
     }
     if (here.id === target) return { dirs: [], dest, target, note };
-    const dirs = this.findPath(me, here.id, target);
+    // 先找一條不經過致命危險區域的路；真的繞不開才走原路，並提醒
+    const S = w.d.service;
+    const deadly = S ? (id) => S.dangerFor(me, id) === 'deadly' : null;
+    let dirs = deadly ? this.findPath(me, here.id, target, deadly) : null;
+    let danger = [];
+    if (!dirs) {
+      dirs = this.findPath(me, here.id, target);
+      if (dirs && S) danger = S.deadlyOnPath(me, here.id, dirs);
+    }
+    if (dirs && !danger.length && S?.dangerFor(me, target) === 'deadly') danger = [target];
     if (!dirs) {
       let why = '找不到能走過去的路';
       if (me.mech) why += '（MH 進不了室內與窄路，先下機看看）';
       else if (w.room(target)?.floor) why += '（試煉塔要一層一層打上去）';
       return { error: `${why}。` };
     }
-    return { dirs, dest, target, note };
+    return { dirs, dest, target, note, danger };
   },
 
   path(me, word) {
@@ -25039,7 +25126,19 @@ __exports.default = {
     if (r.error) return me.tell(r.error + '\n');
     const room = w.room(r.target);
     if (!r.dirs.length) return me.tell(`你已經在${room.name}了。${r.note || ''}\n`);
-    const token = {};
+    // 非經過危險區域不可：先提醒，一分鐘內再輸入一次才出發
+    if (r.danger?.length) {
+      const ack = me.travelAck;
+      if (!(ack && ack.target === r.target && ack.until > w.pulses)) {
+        me.travelAck = { target: r.target, until: w.pulses + 240 };
+        const S = w.d.service;
+        const names = [...new Set(r.danger.map((id) => w.room(id)?.name))].slice(0, 4);
+        const worst = Math.max(...r.danger.map((id) => S.dangerOf(id)));
+        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的實力約 ${w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。{NOR}\n`);
+      }
+      me.travelAck = null;
+    }
+    const token = { confirmed: !!r.danger?.length };
     me.travelling = token;
     me.tell(`{HIC}你動身前往${room.name}（${r.dirs.length} 步，輸入 stop 停下）。{NOR}${r.note ? `\n${r.note}` : ''}\n`);
     let i = 0;
@@ -26009,9 +26108,9 @@ const { AREAS } = __require("core/content/atlas.js");
 
 const HINTS = {
   firstFight: '戰鬥開始了。打不過就 flee 逃跑，對方蓄力時用 defend 防禦；學了門派武功後可以用 perform 放絕招。網頁版下方會換成戰鬥按鈕。',
-  lowHp: '你的氣血不多了！可以 flee 逃跑、exert recover 用內力療傷、或 eat salve 吃金創藥。設定 set wimpy 30，血量低於三成時會自動逃跑。',
+  lowHp: '你的氣血不多了！可以 flee 逃跑、exert recover 用內力療傷、或 eat salve 吃金創藥。到旅店、神殿或異界入口 rest 可以一次補滿（travel 旅店）。設定 set wimpy 30，血量低於三成時會自動逃跑。',
   firstKill: '打倒怪物了！用 loot 拿走屍體上的東西（set autoloot on 會自動拿）。名字有顏色的裝備帶有特殊屬性：綠色精良、藍色稀有、金色傳說。',
-  hungry: '肚子餓或口渴時會一直掉血。用 eat 吃東西、drink 喝水；井邊或溪邊可以 fill 把水袋裝滿。',
+  hungry: '肚子餓或口渴時會一直掉血。用 eat 吃東西、drink 喝水；溪邊、湖邊、渡口可以 fill 把水袋裝滿。不知道去哪補給就輸入 supply，或 travel 旅店（休息一次會吃飽喝足）。',
   pot: '你累積了一些潛能，可以拿來學武功了：到星墜村的練武場 learn trainer sword 10（基本劍法學 10 次）。武功越高，打怪越輕鬆。',
   breakthrough: '你的經驗已經夠突破到「練氣」境界了！先 dazuo 打坐把內力上限練到 100，再輸入 breakthrough。境界越高，氣血越多，也能穿更好的裝備。',
   family: '拜師之後，用 skills 〈師父〉 看他能教什麼，learn 學門派武功，再用 enable 激發（例如 enable sword starlight-sword）才會生效。',
@@ -26354,7 +26453,8 @@ __exports.default = {
       rooms: ids.map((id) => {
         const r = w.room(id);
         const q = pos.get(id);
-        return { id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits } };
+        // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
+        return { id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits }, danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r) };
       }),
     };
     this.mapCache.set(zoneId, data);
@@ -26396,6 +26496,297 @@ __exports.default = {
       s.data(panel, data);
     }
   },
+};
+
+
+};
+__defs["core/daemons/service.js"] = function (__exports, __require) {
+// SERVICE_D：旅店休息、打工賺錢、補給導航、危險區域標示與攻略流程。
+
+const { REALMS } = __require("core/realms.js");
+const { MAIN } = __require("core/content/quests.js");
+const JOBS = __require("core/content/jobs.js").default;
+
+const DEADLY = 15; // 主動攻擊的怪物比你強這麼多級：危險，走進去前要再確認
+const RISKY = 5; // 比你強這麼多級：小心
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+    this._danger = null;
+    this._food = null;
+  },
+
+  // ---------- 危險度 ----------
+  // 房間的危險度＝會在這裡出現、會主動攻擊的怪物裡等級最高的（從區域檔的 spawns 算，不看當下有沒有在）
+  dangerMap() {
+    if (this._danger) return this._danger;
+    const w = this.world;
+    const map = new Map();
+    for (const room of w.rooms.values()) {
+      let lv = 0;
+      for (const s of room.spawns || []) {
+        if (s.kind !== 'npc') continue;
+        const p = w.protos.get(s.id);
+        if (!p?.level || !(p.flags || []).includes('aggressive') || (p.flags || []).includes('nokill')) continue;
+        lv = Math.max(lv, p.level);
+      }
+      if (lv) map.set(room.id, lv);
+    }
+    this._danger = map;
+    return map;
+  },
+
+  dangerOf(roomId) {
+    return this.dangerMap().get(roomId) || 0;
+  },
+
+  // 'deadly'、'risky' 或 null
+  dangerFor(p, roomId) {
+    const d = this.dangerOf(roomId);
+    if (!d || !p?.isPlayer) return null;
+    const power = this.world.d.skills.power(p);
+    if (d >= power + DEADLY) return 'deadly';
+    if (d >= power + RISKY) return 'risky';
+    return null;
+  },
+
+  dangerNote(p, room) {
+    const lv = this.dangerFor(p, room.id);
+    if (!lv) return '';
+    const d = this.dangerOf(room.id);
+    const power = this.world.d.skills.power(p);
+    return lv === 'deadly'
+      ? `{HIR}    ⚠ 危險區域：這裡有會主動攻擊的敵人（約 ${d} 級），遠超過你目前的實力（約 ${power}）。快離開！{NOR}\n`
+      : `{YEL}    ⚠ 小心：這裡有會主動攻擊的敵人（約 ${d} 級），比你強一些。{NOR}\n`;
+  },
+
+  // 走進去之前：致命的地方要再走一次才會進去
+  confirmEnter(p, target) {
+    if (!p.isPlayer || this.dangerFor(p, target.id) !== 'deadly') return true;
+    if (p.travelling?.confirmed) return true;
+    const w = this.world;
+    if (p.dangerAck?.room === target.id && p.dangerAck.until > w.pulses) return true;
+    p.dangerAck = { room: target.id, until: w.pulses + 120 };
+    p.tell(`{HIR}⚠ 前方「${target.name}」有會主動攻擊的敵人（約 ${this.dangerOf(target.id)} 級），以你的實力（約 ${w.d.skills.power(p)}）進去很可能沒命。真的要進去，三十秒內再走一次。{NOR}\n`);
+    return false;
+  },
+
+  // 路線上危險的房間（不含起點）
+  deadlyOnPath(p, fromId, dirs) {
+    const w = this.world;
+    const out = [];
+    let cur = fromId;
+    for (const d of dirs) {
+      cur = w.room(cur)?.exits[d];
+      if (!cur) break;
+      if (this.dangerFor(p, cur) === 'deadly') out.push(cur);
+    }
+    return out;
+  },
+
+  // ---------- 休息 ----------
+  canRestHere(room) {
+    return room.has('inn') || room.has('recall') || room.has('portal');
+  },
+
+  restCost(p) {
+    const power = this.world.d.skills.power(p);
+    return power < 20 ? 0 : Math.round(5 + power * 1.5);
+  },
+
+  rest(p) {
+    const room = p.room();
+    if (p.isFighting()) return p.tell('戰鬥中怎麼休息？\n');
+    if (p.ghost) return p.tell('你現在只是一縷魂魄。\n');
+    if (!this.canRestHere(room)) {
+      const inn = this.nearest(p, 'inn');
+      return p.tell(`這裡沒地方休息。${inn ? `最近能休息的地方是「${inn.room.name}」（${inn.dist} 步，travel 旅店）。` : ''}\n`);
+    }
+    const cost = this.restCost(p);
+    const full = p.hp >= p.maxHp && p.jing >= p.maxJing && p.neili >= p.maxNeili && p.food >= p.maxFood * 0.9 && p.water >= p.maxWater * 0.9;
+    if (full) return p.tell('你精神飽滿，不需要休息。\n');
+    if (p.gold < cost) return p.tell(`在這裡休息一晚要 ${cost} 星團幣，你身上的錢不夠。可以先去打工（help work）。\n`);
+    p.gold -= cost;
+    p.hp = p.maxHp;
+    p.jing = p.maxJing;
+    p.neili = Math.max(p.neili, p.maxNeili);
+    p.food = p.maxFood;
+    p.water = p.maxWater;
+    p.unconscious = 0;
+    p.deviation = 0;
+    room.broadcast(`${p.name}吃了頓熱飯，倒頭睡了一覺。\n`, p);
+    p.tell(`{HIG}你${cost ? `付了 ${cost} 星團幣，` : '（新手不收錢）'}吃了一頓熱飯、好好睡了一覺。氣血、精神、內力全滿，肚子也飽了。{NOR}\n`);
+    this.world.d.login.sendVitals(p);
+  },
+
+  // ---------- 打工 ----------
+  jobAt(room) {
+    return JOBS[room.id] || null;
+  },
+
+  work(p) {
+    const w = this.world;
+    const job = this.jobAt(p.room());
+    if (!job) {
+      const near = this.nearest(p, 'work');
+      return p.tell(`這裡沒有工作可做。${near ? `最近可以打工的地方是「${near.room.name}」（${near.dist} 步，travel 打工）。` : ''}\n`);
+    }
+    if (p.isFighting()) return p.tell('先把架打完吧。\n');
+    if (p.busy > 0) return p.tell('你正忙著呢。\n');
+    const cd = p.workCd || 0;
+    if (cd > w.pulses) return p.tell(`你剛做完一輪，先喘口氣（約 ${Math.ceil((cd - w.pulses) / 4)} 秒）。\n`);
+    const need = job.jing || 10;
+    if (p.jing < need) return p.tell('你累得眼皮都抬不起來了。去旅店休息一下（rest），或打坐恢復精神。\n');
+    const power = w.d.skills.power(p);
+    const pay = w.rng.range(job.pay[0], job.pay[1]) + Math.round(power * 1.2);
+    p.jing -= need;
+    p.gold += pay;
+    p.busy = 2;
+    p.workCd = w.pulses + 40;
+    p.exp += 3;
+    p.room().broadcast(`${p.name}${job.other || '正埋頭幹活。'}\n`, p);
+    p.tell(`{CYN}${job.verb}，賺到 ${pay} 星團幣。{NOR}\n`);
+    w.d.login.sendVitals(p);
+  },
+
+  // ---------- 補給導航 ----------
+  foodRooms() {
+    if (this._food) return this._food;
+    const w = this.world;
+    const set = new Set();
+    for (const room of w.rooms.values()) {
+      for (const s of room.spawns || []) {
+        const p = s.kind === 'npc' && w.protos.get(s.id);
+        if (!p?.shop?.sells) continue;
+        if (p.shop.sells.some((ref) => {
+          const it = w.protos.get(w.resolveId(p.zone, ref));
+          return it?.food || it?.drink;
+        })) set.add(room.id);
+      }
+    }
+    this._food = set;
+    return set;
+  },
+
+  KINDS: {
+    inn: { name: '休息處', test(s, room) { return s.canRestHere(room); } },
+    food: { name: '食物商店', test(s, room) { return s.foodRooms().has(room.id); } },
+    water: { name: '水源', test(_s, room) { return room.has('water'); } },
+    work: { name: '打工處', test(s, room) { return !!s.jobAt(room); } },
+  },
+
+  // 同一顆行星（或同一個異界）裡最近的地點
+  nearest(p, kind) {
+    const w = this.world;
+    const nav = w.d.nav;
+    const start = p.room();
+    if (!start) return null;
+    const k = this.KINDS[kind];
+    const planet = nav.planet(start.id);
+    if (k.test(this, start)) return { room: start, dist: 0 };
+    const seen = new Map([[start.id, 0]]);
+    const queue = [start.id];
+    while (queue.length && seen.size < 3000) {
+      const id = queue.shift();
+      for (const to of Object.values(w.room(id)?.exits || {})) {
+        if (seen.has(to)) continue;
+        const r = w.room(to);
+        if (!r || nav.planet(to) !== planet || !nav.canEnter(p, r)) continue;
+        seen.set(to, seen.get(id) + 1);
+        if (k.test(this, r)) return { room: r, dist: seen.get(to) };
+        queue.push(to);
+      }
+    }
+    return null;
+  },
+
+  supply(p) {
+    const rows = [];
+    for (const [kind, label] of [['inn', '休息（rest）'], ['food', '買食物飲水（list／buy）'], ['water', '裝水（fill）'], ['work', '打工（work）']]) {
+      const n = this.nearest(p, kind);
+      const key = { inn: '旅店', food: '補給', water: '水源', work: '打工' }[kind];
+      rows.push(n ? `  ${label}：${n.room.name}（${n.dist ? `${n.dist} 步，travel ${key}` : '就在這裡'}）` : `  ${label}：這一帶沒有`);
+    }
+    p.tell(`{HIC}◎ 附近的補給 ◎{NOR}\n${rows.join('\n')}\n休息一次會把氣血、精神、內力補滿，順便吃飽喝足；實力 20 以下免費。\n`);
+  },
+
+  // ---------- 攻略 ----------
+  STAGES: [
+    { max: 12, title: '新手：星墜村', lines: [
+      '跟著主線走（quest；travel quest 自動帶路）：先找村長、再去墜落地點打晶化野獸。',
+      '到練武場 learn trainer sword 5（或 blade、unarmed），把基本功學到 10 級左右；fight 教頭可以切磋練功。',
+      '缺錢就到麥田、農舍或雜貨鋪 work 打工；累了回診所 rest（新手免費）。',
+      '村東林間、後山坡的野豬，麥田的母雞都能打；打完 loot，獸皮可以拿去雜貨鋪 sell 換錢。',
+    ] },
+    { max: 25, title: '拜師與王都', lines: [
+      '主線會帶你去格利斯王都，把晶片交給法提瑪大師，接著拜師（騎士團、魔導院在王都，太一宗、流雲門在西山）。',
+      '拜師後 learn 門派武功並 enable 激發，跟師父 ask 任務 接師門任務。',
+      '練功地點：星隱山（王都西門往西）、沉星林（星墜村後山坡往北）。',
+      '王都的流星酒館可以休息、接懸賞，西市集與機庫可以打工。',
+    ] },
+    { max: 45, title: '荒野、遺跡與第一個異界', lines: [
+      '主線往北境荒野與古代遺跡，取回星核；記得先 dazuo 打坐，把內力上限練到 100 再 breakthrough 突破練氣。',
+      '可以開始走萬界星門（王都中央廣場往下）的異界：東方故事（15–45）。',
+      '荒野的盜賊前哨要搭 MH 打，先到王都機庫借練習機（ask 機庫長 about 借機）。',
+    ] },
+    { max: 80, title: '異界歷練', lines: [
+      '主線第二章會帶你走遍異界；next 會依實力推薦還沒走過的劇情。',
+      '適合的異界：異想世界、再戰江湖、俠客古道、風雲城、坦格拉美亞。',
+      '築基要準備突破材料（築基丹），遺跡、荒野的敵人與首領會掉；彗星碎晶可以強化裝備。',
+    ] },
+    { max: 130, title: '高手之路', lines: [
+      '失落的國度、金庸修真錄、苦境武林都在這個區間；俠客古道與再戰江湖的第二、三條劇情也在這裡。',
+      '金丹以上要過雷劫與心魔試煉；試煉塔可以檢驗實力。',
+      '主線第二章最後在星門深處面對彗星之影，可以組隊。',
+    ] },
+    { max: 999, title: '巔峰', lines: [
+      '苦境武林的魔劫與三劫、試煉塔頂層、元嬰與化神的天劫。',
+      '跟各界的正道高人切磋（help spar），把武功練到極致。',
+    ] },
+  ],
+
+  guide(p) {
+    const w = this.world;
+    const power = w.d.skills.power(p);
+    const stage = this.STAGES.find((s) => power <= s.max) || this.STAGES[this.STAGES.length - 1];
+    const idx = this.STAGES.indexOf(stage);
+    const q = MAIN[p.quests.main.step];
+    const realm = REALMS[p.realm]?.name || '';
+    let out = `{HIC}◎ 攻略 ◎{NOR}　你的實力約 ${power}（${realm}），目前在「${stage.title}」階段（${idx + 1}/${this.STAGES.length}）。\n`;
+    out += stage.lines.map((l) => `  ・${l}`).join('\n') + '\n';
+    if (q) out += `{HIY}主線：${q.title}{NOR}——${q.desc}\n`;
+    const tips = w.d.guide.next(p).filter((t) => !/^主線「/.test(t));
+    if (tips.length) out += `{HIG}現在建議：{NOR}\n${tips.map((t) => `  ・${t}`).join('\n')}\n`;
+    const inn = this.nearest(p, 'inn');
+    const food = this.nearest(p, 'food');
+    out += `{CYN}補給：{NOR}休息 ${inn ? `${inn.room.name}（${inn.dist} 步）` : '附近沒有'}　食物 ${food ? `${food.room.name}（${food.dist} 步）` : '附近沒有'}　（supply 看完整清單）\n`;
+    const next = this.STAGES[idx + 1];
+    if (next) out += `下一階段：${next.title}（實力約 ${stage.max} 以上）。\n`;
+    out += '危險的地方會用紅色標出；自動導航會繞開，非經過不可時會先提醒你。\n';
+    p.tell(out);
+  },
+};
+
+
+};
+__defs["core/content/jobs.js"] = function (__exports, __require) {
+// 打工地點：在這些房間輸入 work 可以賺點小錢（每次耗一些精神，間隔約十秒）。
+// pay 是基本工資範圍，實際再加上「實力 × 1.2」；verb 是自己看到的敘述，other 是旁人看到的。
+
+__exports.default = {
+  'village/west-field': { name: '幫忙收麥', jing: 8, pay: [10, 22], verb: '你彎著腰幫農家割了一陣子麥子，汗水浸透了衣裳', other: '彎著腰在麥田裡割麥子。' },
+  'village/farmhouse': { name: '劈柴挑水', jing: 8, pay: [10, 22], verb: '你在農舍後院劈了一堆柴，又挑滿了兩缸水', other: '正在後院劈柴，木屑亂飛。' },
+  'village/store': { name: '搬貨', jing: 8, pay: [12, 24], verb: '你幫老闆娘把一車貨搬進倉庫，一一上架', other: '扛著貨箱進進出出。' },
+  'capital/market': { name: '幫攤販吆喝', jing: 10, pay: [20, 40], verb: '你在西市集幫攤販吆喝招客，嗓子都喊啞了', other: '站在攤子前大聲吆喝。' },
+  'capital/tavern': { name: '跑堂', jing: 10, pay: [20, 40], verb: '你在流星酒館跑了一輪堂，端菜送酒腳不沾地', other: '端著托盤在酒館裡穿梭。' },
+  'capital/hangar': { name: '擦拭機甲', jing: 12, pay: [30, 55], verb: '你爬上練習機，把裝甲縫隙裡的砂塵擦得一乾二淨', other: '掛在 MH 的裝甲上擦拭零件。' },
+  'eastwood/hunter-cabin': { name: '幫獵人剝皮曬肉', jing: 10, pay: [18, 36], verb: '你幫獵人處理今天的獵物，把獸皮攤開晾好', other: '蹲在獵人小屋前處理獵物。' },
+  'hasuha/port': { name: '卸貨', jing: 14, pay: [50, 90], verb: '你在星港碼頭幫忙卸下一整艙的貨櫃', other: '在碼頭上扛著貨櫃來回奔走。' },
+  'hasuha/inn': { name: '打掃客房', jing: 12, pay: [40, 70], verb: '你把星錨旅店的客房一間間打掃乾淨', other: '提著水桶在旅店裡打掃。' },
+  'w-xiake/escort': { name: '鏢局打雜', jing: 14, pay: [60, 110], verb: '你幫福威鏢局清點鏢車、上油打蠟', other: '在鏢局裡清點鏢車。' },
+  'w-jianghu/inn': { name: '春風樓跑堂', jing: 14, pay: [50, 100], verb: '你在春風樓忙了一輪，客人賞了幾枚銅錢', other: '在春風樓裡端菜倒酒。' },
+  'w-xiake/tavern': { name: '醉仙樓幫廚', jing: 14, pay: [60, 110], verb: '你在醉仙樓的後廚切了一整盆菜，連黃蓉都點了點頭', other: '在醉仙樓後廚忙著切菜。' },
 };
 
 
@@ -27648,6 +28039,30 @@ __exports.default = [
     },
   },
   {
+    name: 'guide', aliases: ['攻略', 'walkthrough'], free: true, help: '攻略：依你目前的實力說明現在這個階段該做什麼、去哪裡練功、哪裡補給，以及下一個階段。',
+    fn(me, arg, w) {
+      w.d.service.guide(me);
+    },
+  },
+  {
+    name: 'rest', aliases: ['sleep', '休息', '住店', '睡覺'], usage: 'rest', help: '在旅店、客棧、神殿或異界入口休息：氣血、精神、內力全滿，順便吃飽喝足。實力 20 以下免費，之後收一點錢。找最近的休息處：travel 旅店。',
+    fn(me, arg, w) {
+      w.d.service.rest(me);
+    },
+  },
+  {
+    name: 'work', aliases: ['打工', '幹活'], usage: 'work', help: '在麥田、農舍、雜貨鋪、市集、酒館、機庫、碼頭、鏢局等地方打工賺錢，每次耗一點精神。找最近可以打工的地方：travel 打工。',
+    fn(me, arg, w) {
+      w.d.service.work(me);
+    },
+  },
+  {
+    name: 'supply', aliases: ['補給'], free: true, help: '列出附近最近的休息處、食物商店、水源與打工處，以及怎麼走過去。',
+    fn(me, arg, w) {
+      w.d.service.supply(me);
+    },
+  },
+  {
     name: 'friend', aliases: ['好友'], free: true, usage: 'friend [add|remove] [玩家代號]', help: '好友名單：friend 看名單與上線狀態，friend add 〈代號〉 加好友，friend remove 〈代號〉 移除。好友上線、下線時會通知你。',
     fn(me, arg, w) {
       const [sub, who] = arg.split(/\s+/);
@@ -27655,7 +28070,7 @@ __exports.default = [
     },
   },
   {
-    name: 'next', aliases: ['下一步', 'guide'], free: true, help: '不知道該做什麼時，給你兩三個建議。',
+    name: 'next', aliases: ['下一步'], free: true, help: '不知道該做什麼時，給你兩三個建議。完整的流程看 guide（攻略）。',
     fn(me, arg, w) {
       const tips = w.d.guide.next(me);
       me.tell(`{HIG}◎ 下一步建議 ◎{NOR}\n${tips.map((t, i) => `  ${i + 1}. ${t}`).join('\n')}\n`);
@@ -28176,7 +28591,10 @@ __require("web/local.js");
   function onVitals(d) {
     const wasFighting = !!S.vitals?.fighting;
     const oldGold = S.vitals?.gold;
+    const oldPower = S.vitals?.power;
     S.vitals = d;
+    // 實力變了，地圖上的危險框也要重畫
+    if (oldPower !== undefined && d.power !== oldPower && M.data) paint('map');
     setText($('#who-name'), d.name || '—');
     setText($('#who-realm'), `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`);
     setStat('hp', d.hp, d.maxHp);
@@ -29019,12 +29437,22 @@ __require("web/local.js");
     mapView();
   }
 
+  // 危險度：會主動攻擊的敵人比玩家強 15 級以上畫紅框、5 級以上畫橘框
+  function dangerClass(r) {
+    const d = Number(r.danger) || 0;
+    const p = Number(S.vitals?.power) || 0;
+    if (!d || !p) return '';
+    return d >= p + 15 ? ' deadly' : d >= p + 5 ? ' risky' : '';
+  }
+
   function roomNode(r, x, y, n, faint) {
     const id = String(r.id);
     const cur = id === S.roomId;
     const hit = n > 1 ? RS + 4 : CELL - 6;
-    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}`, 'data-id': id },
-      sv('title', null, `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}`),
+    const dc = dangerClass(r);
+    const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${r.inn ? '（可休息）' : ''}`;
+    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}`, 'data-id': id },
+      sv('title', null, tip),
       sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
       sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }));

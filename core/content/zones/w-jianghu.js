@@ -40,7 +40,7 @@ export default {
       name: '春風樓',
       desc: '臨安城最具盛名的酒樓「春風樓」，大堂十餘張方桌座無虛席，燒刀子與滷牛肉香氣四溢。靠窗角落裡，一個衣衫落拓、腰懸朱紅酒葫蘆的青衫青年獨自痛飲，腳邊已倒了好幾個空罈，眼神卻清亮如出鞘利劍。東邊出門回臨安大街。',
       exits: { east: 'street' },
-      flags: ['city'],
+      flags: ['inn', 'city'],
       spawns: [{ npc: 'linghu', max: 1 }, { npc: 'waiter', max: 1 }],
       details: {
         '酒罈|窗': '那青年每飲一口酒，便望向北方黑木崖方向，偶爾以筷作劍隨手點出無招妙著。',
@@ -73,7 +73,7 @@ export default {
       name: '長江北渡口',
       desc: '出臨安北行來到江水浩蕩的長江北渡口，古道由此分岔：西北通往險峻華山，西邊官道赴嵩山少林寺，東北竹徑深處隱著晚月莊綠竹精舍，東邊則是陰沉肅殺的黑松林與黑木崖。地上散落著被撕碎的門派腰牌。南邊回臨安武林廣場。往北一條石階路通上泰山。',
       exits: { south: 'plaza', northwest: 'huashan-foot', west: 'shaolin-gate', east: 'blackwood-foot', northeast: 'bamboo', north: 'taishan-path' },
-      flags: ['outdoor'],
+      flags: ['water', 'outdoor'],
       spawns: [{ npc: 'renegade', max: 2 }, { npc: 'cult-disciple', max: 1 }],
       details: {
         '腰牌|渡口': '碎裂的腰牌上寫著各派字號，顯然不少弟子禁不住誘惑叛師投敵。',

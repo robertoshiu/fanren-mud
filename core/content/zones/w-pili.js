@@ -32,7 +32,7 @@ export default {
       name: '半駝廢小屋',
       desc: '一間依山而築的樸素茅屋，屋裡爐火正旺，鐵砧旁堆滿精鐵與斷刃，牆架上整齊擺著剛淬火的刀劍與幾襲月白劍袍。爐邊蹲著一位身背駝峰的老鑄兵師，專注地打磨著一片刀鋒；屋角竹桌前則坐著一名搖扇品茗的青衣儒道奇人，眉宇間透著冷峻智光。出門（out）回到中原官道。',
       exits: { out: 'road' },
-      flags: ['safe'],
+      flags: ['inn', 'safe'],
       spawns: [{ npc: 'tea-elder', max: 1 }, { npc: 'tan-wuyu', max: 1 }],
       details: {
         '鐵砧|斷刃|爐火': '爐火燒得通紅，據說苦境諸多名兵都在此修補重鑄，陰鳳刀、紫凰劍的劍譜殘影仍留在牆上。',
@@ -44,7 +44,7 @@ export default {
       name: '煙雨長堤',
       desc: '官道往東，接上一條橫過碧湖的長堤。湖上終年籠著一層薄霧，細雨如絲，落在水面上不起半點漣漪。堤邊垂柳低拂，柳枝間掛著幾盞被魔氣蝕穿的燈籠，燈火青慘慘的。霧裡偶爾閃過血衣殺手的身影，顯然魔界已派人封鎖通往琉璃仙境的要道。東邊盡頭是一座白石水橋。長堤往南，煙雨盡頭有一片斜陽。堤北一座深宅大院，門楣上刻著「歐陽」二字。',
       exits: { west: 'road', east: 'water-bridge', south: 'yanyu-xieyang', north: 'caixin-garden' },
-      flags: ['outdoor', 'nomh'],
+      flags: ['water', 'outdoor', 'nomh'],
       spawns: [{ npc: 'blood-assassin', max: 1 }],
       details: {
         '燈籠|燈火': '燈籠紙上被戳出焦黑的小洞，燈芯燃著幽綠的魔氣。',
@@ -56,7 +56,7 @@ export default {
       name: '仙境水橋',
       desc: '一座白石拱橋跨過碧綠的湖水，橋面濕滑，石縫長著細細青苔。橋心佇立著一道挺拔身影，左刀右劍背負身後，任雨水順著白髮與眉梢滴落，紋絲不動。橋欄上留著一道極細的劍痕，平滑如鏡，從橋頭一氣呵成劃到橋尾。過橋往東便是清幽絕塵的琉璃仙境。',
       exits: { west: 'lake-dike', east: 'liuli' },
-      flags: ['outdoor', 'nomh'],
+      flags: ['water', 'outdoor', 'nomh'],
       spawns: [{ npc: 'ye-xiaochai', max: 1 }],
       details: {
         '劍痕|橋欄': '劍痕細如髮絲卻深不可測，那是心靈劍術留下的無聲警訊。',
@@ -332,7 +332,7 @@ export default {
       name: '指月山瀑',
       desc: '中原官道往東北一拐，水聲便蓋過了一切。一道白瀑自絕壁傾瀉而下，半空被山風扯成千絲萬縷，落進深潭時碎成滿谷寒霧。崖腰探出一塊孤石，形如伸出的手指，正對著天邊那彎淡月。潭邊石台平坦如削，兩道身影一冷一溫，靜靜立在水霧裡。沿瀑旁石壁的凹痕往上（up）可登太羽星河，西南回到中原官道。',
       exits: { southwest: 'road', up: 'taiyu-river' },
-      flags: ['outdoor', 'safe'],
+      flags: ['water', 'outdoor', 'safe'],
       spawns: [{ npc: 'yiqixing', max: 1 }, { npc: 'qiluosheng', max: 1 }],
       details: { '孤石|石指|指月': '那塊孤石像一根指向天上的手指，石頂被風雨磨得光滑如鏡。月色落在上面時，總比別處更亮一些。' },
     },

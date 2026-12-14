@@ -9,7 +9,7 @@ export default {
       name: '揚州・古渡星門',
       desc: '運河邊一座古渡亭，垂柳拂水，水面浮著一圈星光漩渦。遠處揚州城牆在晨霧中巍然矗立，漕船號子聲與早市叫賣聲隨風飄來——這便是「北大俠客行」江湖豪傑最熟悉的世界樞紐。西邊石板路直通揚州中央廣場。在此輸入 portal home 可返回萬界星門。南邊東關碼頭可搭海船出海，前往桃花島與俠客島。',
       exits: { west: 'east-street', south: 'east-dock' },
-      flags: ['portal', 'safe'],
+      flags: ['water', 'portal', 'safe'],
       details: {
         '運河|揚州': '揚州城以中央廣場大榕樹為心，北接武廟與醉仙樓，西通福威鏢局，南連當鋪榮寶齋。',
       },
@@ -29,7 +29,7 @@ export default {
       name: '醉仙樓',
       desc: '相傳由蘇學士親題匾額的揚州第一酒樓「醉仙樓」！樓下跑堂吆喝著包子、雞腿與花雕酒，窗邊雅座上坐著一位淡綠衫子、靈動俏麗的少女「黃蓉」；二樓欄杆旁則坐著《江湖兵器譜》作者「百曉生」，正替過客鑑賞神兵利器。南邊回到中央廣場。',
       exits: { south: 'east-street' },
-      flags: ['city'],
+      flags: ['inn', 'city'],
       spawns: [{ npc: 'huangrong', max: 1 }, { npc: 'baixiaosheng', max: 1 }],
       details: {
         '匾額|酒菜': '醉仙樓名震大江南北，唯獨掌櫃按老規矩不讓叫化子隨意上樓，倒讓黃蓉笑個不停。',
@@ -137,7 +137,7 @@ export default {
       name: '襄陽・古渡口',
       desc: '滾滾大河之畔，木棧橋上泊滿運送軍糧的烏篷船。鎮守襄陽的「北俠 郭靖」揹負大弓佇立橋頭等候軍餉，一旁還站著身披霞光甲、腰懸俠光劍與「賞善罰惡令」的俠客島賞善使者「張三」。沿河西北蘆葦深處便是白駝山別院，東邊上坡回山道。沿河谷往北可上終南山，全真教與古墓都在山中。',
       exits: { east: 'mountain-road', northwest: 'villa-gate', north: 'zhongnan-foot' },
-      flags: ['outdoor'],
+      flags: ['water', 'outdoor'],
       spawns: [{ npc: 'guojing', max: 1 }, { npc: 'zhangsan', max: 1 }],
       details: {
         '襄陽|渡口': '北望襄陽城頭旌旗獵獵，這批軍餉與帳冊關係著數萬守城軍民生死。',

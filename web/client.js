@@ -228,7 +228,10 @@
   function onVitals(d) {
     const wasFighting = !!S.vitals?.fighting;
     const oldGold = S.vitals?.gold;
+    const oldPower = S.vitals?.power;
     S.vitals = d;
+    // 實力變了，地圖上的危險框也要重畫
+    if (oldPower !== undefined && d.power !== oldPower && M.data) paint('map');
     setText($('#who-name'), d.name || '—');
     setText($('#who-realm'), `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`);
     setStat('hp', d.hp, d.maxHp);
@@ -1071,12 +1074,22 @@
     mapView();
   }
 
+  // 危險度：會主動攻擊的敵人比玩家強 15 級以上畫紅框、5 級以上畫橘框
+  function dangerClass(r) {
+    const d = Number(r.danger) || 0;
+    const p = Number(S.vitals?.power) || 0;
+    if (!d || !p) return '';
+    return d >= p + 15 ? ' deadly' : d >= p + 5 ? ' risky' : '';
+  }
+
   function roomNode(r, x, y, n, faint) {
     const id = String(r.id);
     const cur = id === S.roomId;
     const hit = n > 1 ? RS + 4 : CELL - 6;
-    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}`, 'data-id': id },
-      sv('title', null, `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}`),
+    const dc = dangerClass(r);
+    const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${r.inn ? '（可休息）' : ''}`;
+    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}`, 'data-id': id },
+      sv('title', null, tip),
       sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
       sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }));

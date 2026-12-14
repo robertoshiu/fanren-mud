@@ -9,7 +9,7 @@ export default {
       name: '天朝觀渡亭',
       desc: '光門在身後緩緩合攏，你站在一座古雅的八角亭裡。四根亭柱刻著四方風物：諾頓大陸的騎士盾徽、天朝帝國的金色烏鴉圖騰、謫仙島的紙垂、以及黑暗大陸的混沌裂紋。亭下石階通往雪亭鎮老榕樹廣場，隱約傳來飲風客棧的說書聲與遠方渡口號角。用 portal home 可以回到萬界星門。',
       exits: { down: 'ferry' },
-      flags: ['portal', 'safe'],
+      flags: ['water', 'portal', 'safe'],
       spawns: [{ npc: 'adventurer', max: 1 }],
       details: {
         '亭柱|柱子|圖騰': '金色烏鴉是天朝始祖商句與太陽神金烏的圖騰；另三柱分別刻著諾頓遠風鎮、謫仙島與陰間地氣塔的異象。',
@@ -21,7 +21,7 @@ export default {
       name: '雪亭鎮・老榕樹廣場',
       desc: '雪亭鎮中央的青石廣場寬闊熱鬧，一株百年老榕樹下放著一口著名的「大水缸」，傳說江湖俠客總愛把多餘的兵器甲冑投入缸裡供新人自取。廣場一角掛著紙糊燈籠，上書「飲風客棧」，旁題「莊思啞題」四字。四方官道與渡口向外延伸：西赴諾頓大陸遠風鎮、東入天朝喬陰與封山、北登謫仙島、南渡黑暗大陸。石階往上回到觀渡亭。',
       exits: { up: 'entry', west: 'west-road', east: 'east-town', north: 'isle-pier', south: 'nether-shore' },
-      flags: ['outdoor', 'safe'],
+      flags: ['inn', 'outdoor', 'safe'],
       spawns: [{ npc: 'sage', max: 1 }, { npc: 'merchant', max: 1 }],
       details: {
         '大水缸|水缸|老榕樹': '這口大水缸是無數天朝初入江湖之人的回憶，缸沿磨得油亮，水面倒映著四方星象。',
@@ -119,7 +119,7 @@ export default {
       name: '謫仙島渡口',
       desc: '自雪亭鎮向北乘舟，登上和風韻味濃厚的「謫仙島」。渡口旁立著著名的和平紀念碑，遠處可見龍門客棧與成片櫻桃林，海風吹過，風鈴清響不絕。往北通往島上茅山靈雲道觀，往南回雪亭鎮。',
       exits: { south: 'ferry', north: 'isle-shrine' },
-      flags: ['outdoor'],
+      flags: ['water', 'outdoor'],
       details: {
         '和平紀念碑|龍門客棧': '紀念碑上刻著早年東方故事開站先賢的事蹟，見證四大洲交會的歷史。',
       },
@@ -162,7 +162,7 @@ export default {
       name: '黑暗大陸・地下河岸',
       desc: '南方小舟穿過無盡黑暗，靠上「黑暗大陸」與陰間交界的地下河岸。岸邊骨砂冰冷，水面漂著幽藍鬼燈，披著殘破冥甲的酆都鬼卒手持判官斧來回巡邏。北邊乘舟回雪亭鎮，南邊進入丱天樹荒原。',
       exits: { north: 'ferry', south: 'nether-field' },
-      flags: ['outdoor'],
+      flags: ['water', 'outdoor'],
       spawns: [{ npc: 'bone-soldier', max: 2 }],
       details: {
         '鬼燈|骨砂': '河對岸隱約可見矮人廢墟與地府關隘的輪廓。',

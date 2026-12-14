@@ -503,9 +503,23 @@ export default {
     }
     const rank = t.rank || null;
     c.gold = t.gold || 0;
+    const L = t.level || 1;
+    const flags = t.proto?.flags || [];
+    const beast = flags.includes('animal') || (t.gender === 'none' && !flags.includes('machine'));
+    // 人形的敵人身上多少帶點錢；野獸剝得到獸皮，可以拿去當鋪換錢
+    if (!c.gold && !t.summoned && t.level && !beast && !flags.includes('machine')) c.gold = w.rng.range(L, L * 3);
+    if (beast && !t.summoned && w.rng.chance(0.6)) {
+      const hide = L < 30 ? 'common/beast-hide' : L < 80 ? 'common/fine-hide' : 'common/rare-hide';
+      if (w.protos.has(hide)) w.clone(hide).moveTo(c);
+    }
+    // 一般怪物的掉落機率提高五成；另外有機會掉一份藥
     for (const d of t.drops || []) {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);
-      if (w.protos.has(id) && w.rng.chance(d.chance ?? 1)) w.clone(id).moveTo(c);
+      if (w.protos.has(id) && w.rng.chance(Math.min(1, (d.chance ?? 1) * (rank ? 1 : 1.5)))) w.clone(id).moveTo(c);
+    }
+    if (!t.summoned && t.level && w.rng.chance(0.12)) {
+      const id = L < 60 ? 'common/salve' : 'common/neili-pill';
+      if (w.protos.has(id)) w.clone(id).moveTo(c);
     }
     // 異界的菁英與首領也會掉彗星碎晶（強化 +4 以上的材料），不必回星團才拿得到
     const zone = w.zones.get(t.proto?.zone);

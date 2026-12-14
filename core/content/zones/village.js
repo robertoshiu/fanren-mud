@@ -9,7 +9,7 @@ export default {
       name: '村中診所',
       desc: '一間樸素的小診所，空氣裡飄著草藥與消毒水混合的氣味。窗邊的病床上鋪著乾淨的白布，牆上卻掛著一台與這裡格格不入的舊式醫療掃描儀，螢幕偶爾閃過幾行星團通用文字。門外傳來雞鳴與孩子的笑聲。',
       exits: { north: 'square', east: 'store' },
-      flags: ['safe'],
+      flags: ['inn', 'safe'],
       spawns: [{ npc: 'doctor', max: 1 }],
       details: { '掃描儀|螢幕': '老舊的醫療掃描儀，外殼上印著「王立醫療院捐贈」的字樣。', '病床|床': '你剛才就是躺在這張床上醒來的。' },
     },
@@ -31,6 +31,7 @@ export default {
       name: '村北小徑',
       desc: '小徑沿著緩坡向北延伸，路邊立著一塊斑駁的里程碑，上面刻著「格利斯王都 往北」。遠方的地平線上，王都的尖塔在陽光下閃著銀光，偶爾有懸浮運輸車拖著淡淡的尾跡從高空掠過。',
       exits: { south: 'lane', north: 'capital/south-gate' },
+      spawns: [{ npc: 'hen', max: 1 }],
       flags: ['outdoor'],
       details: { '里程碑|碑': '石碑上刻著「格利斯王都 往北」，底下還有一行小字：「星團曆二七〇〇年立」。' },
     },
@@ -60,6 +61,7 @@ export default {
       name: '村東小路',
       desc: '小路被燒出一道焦黑的痕跡，兩旁的灌木歪七扭八地倒著。空氣裡還殘留著金屬燒熔的刺鼻氣味。再往東就是林子，你的救生艙就墜落在那裡。',
       exits: { west: 'square', east: 'woods', south: 'store' },
+      spawns: [{ npc: 'wild-boar', max: 1 }],
       flags: ['outdoor'],
     },
     woods: {
@@ -149,7 +151,7 @@ export default {
     shopkeeper: {
       name: '蘿絲', ids: ['shopkeeper', '老闆娘', '蘿絲'], title: '雜貨鋪老闆娘', gender: 'female', level: 5,
       desc: '一位胖胖的中年婦人，圍裙上沾著麵粉，笑起來臉頰紅撲撲的。',
-      flags: ['nokill', 'shopkeeper'],
+      flags: ['pawn', 'nokill', 'shopkeeper'],
       shop: { sells: ['common/bread', 'common/dumpling', 'common/waterskin', 'common/salve', 'common/cloth', 'common/wooden-sword', 'common/iron-sword', 'common/iron-blade', 'common/leather-whip', 'common/quarterstaff', 'common/knuckles', 'common/wand', 'common/leather-armor', 'common/boots', 'common/helmet', 'common/gloves', 'common/primer'] },
       ask: { '商品|買': '要買什麼儘管說，輸入 list 看看吧。', '王都': '王都的東西比較好，可也貴多了。' },
     },

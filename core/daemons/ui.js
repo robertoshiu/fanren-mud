@@ -244,7 +244,8 @@ export default {
       rooms: ids.map((id) => {
         const r = w.room(id);
         const q = pos.get(id);
-        return { id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits } };
+        // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
+        return { id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits }, danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r) };
       }),
     };
     this.mapCache.set(zoneId, data);
