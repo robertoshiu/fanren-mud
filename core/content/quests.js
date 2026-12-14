@@ -159,6 +159,7 @@ export const SECT_TARGETS = [
   { target: 'w-xiake/manor-disciple', name: '絕情谷綠衣弟子', min: 56, max: 112 },
   { target: 'w-xiake/crocodile', name: '潭底鱷魚', min: 57, max: 114 },
   { target: 'w-xiake/blood-monk', name: '血刀門僧', min: 57, max: 114 },
+  { target: 'w-jianghu/songshan-disciple', name: '嵩山派弟子', min: 40, max: 81 },
 ];
 
 // 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
@@ -202,4 +203,8 @@ export const BOUNTIES = [
   { target: 'w-xiake/he-hongyao', count: 1, gold: 8800, exp: 15900, min: 70, max: 132, text: '苗疆萬蛇窟的何紅藥毒傷過路商旅，五毒教也管不住她。' },
   { target: 'w-xiake/hua-tiegan', count: 1, gold: 8800, exp: 15900, min: 70, max: 132, text: '雪谷裡的花鐵幹仗著俠名欺壓旁人，有人看不下去了。' },
   { target: 'w-xiake/qiu-qianchi', count: 1, gold: 9200, exp: 16600, min: 72, max: 134, text: '絕情谷鱷魚潭底的裘千尺口吐棗核釘傷人，制住她。' },
+  { target: 'w-jianghu/fei-bin', count: 1, gold: 4600, exp: 8300, min: 51, max: 95, text: '衡山城裡的嵩山派費彬堵著劉府大門，衡山派懸賞請人出面。' },
+  { target: 'w-xiake/peng-elder', count: 1, gold: 5200, exp: 9300, min: 54, max: 101, text: '丐幫揚州分舵的樹洞地道裡，彭長老暗中練邪功、勾結外人，執法長老請人拿下他。' },
+  { target: 'w-jianghu/ding-mian', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '泰山十八盤上的丁勉攔路盤查，香客都不敢上山了。' },
+  { target: 'w-jianghu/lu-bai', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '嵩山峻極禪院的陸柏替左冷禪打壓異己，五嶽各派聯名懸賞。' },
 ];

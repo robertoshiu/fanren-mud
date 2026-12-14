@@ -135,6 +135,9 @@ export default {
       name: '巴克', ids: ['trainer', '教頭', '巴克'], title: '星墜村教頭', gender: 'male', level: 40,
       desc: '一個滿臉落腮鬍的壯漢，赤著上身，手臂上滿是舊傷疤。他退伍前是王國的士兵，現在負責教村裡的年輕人基本功夫。',
       weapon: 'common/wooden-sword',
+      flags: ['spar'],
+      sparWin: '好小子，有兩下子！再把基本功練紮實，就能去王都拜師了。',
+      sparLose: '腳步亂了！下盤不穩，招式再好也使不出來。去 practice 練練再來。',
       master: { public: true, teaches: { force: 30, sword: 30, blade: 30, whip: 30, staff: 30, unarmed: 30, dodge: 30, parry: 30, spells: 30, literate: 30, pilot: 20 } },
       chat: { chance: 0.03, lines: ['腰挺直！出拳要快！', '想學功夫就輸入 learn trainer sword，基本功我都能教到三十級。'] },
       ask: {

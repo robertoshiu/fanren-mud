@@ -301,7 +301,7 @@ export default {
       desc: '一襲素白長衫，手執拂塵，眉目溫潤如玉，舉手投足間帶著一縷清雅蓮香。他是中原正道領袖、日月星三才子之日才子，足智多謀、忍辱負重。此刻他佇立於琉璃仙境棋盤之前，指尖拈子沉吟，早已將整個神州魔劫與十步之外的生機盡收眼底。',
       gender: 'male',
       level: 300,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -328,7 +328,7 @@ export default {
       desc: '一位身披莊嚴袈裟的佛門巨擘盤坐石蓮之上，眉宇沉凝如嶽，慈悲之中蘊藏驚天雷霆。他是滅境三天之「梵天」、苦境佛教至高支柱，以大梵聖掌、菩薩印、蓮華聖路開天光、八部龍神火威震天下。對眾生溫和慈憫，對魔頭則嫉惡如仇、果決無情。',
       gender: 'male',
       level: 300,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -355,7 +355,7 @@ export default {
       desc: '一名白髮蒼然、身形挺拔如松的傳奇刀劍宗師佇立橋心，背負一刀一劍，雨水順著鬢角滴落而目光不瞬。他割舌證道、一生寡言，卻以活殺留聲、雪花蓋頂、般若懺與心劍威震苦境，亦是霹靂爭雄錄中雲路天宮的最高宗師。他從不發一語，唯以眼神與手中刀劍訴說無盡信義。',
       gender: 'male',
       level: 300,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -404,7 +404,7 @@ export default {
       desc: '一名溫文俊雅的男子，手持折扇，神態從容而帶著幾分悲天憫人的深情。他是來自東瀛的奇人、王者之路之「無形」與五方主星之「南朱雀」，精通心劍、水波動蓮華與朱雀嘯天，此刻正與素還真共商戡魔之策。',
       gender: 'male',
       level: 260,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -470,7 +470,7 @@ export default {
       desc: '一身素白道袍微顯舊意，背負名劍「古塵」，手執拂塵，眉眼帶著幾分率真與調侃的笑意。他是三教先天之一的道門高人，居於豁然之境，嘴上總說不問世事，每逢蒼生有難卻總是第一個拔劍而出。',
       gender: 'male',
       level: 300,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -492,7 +492,7 @@ export default {
       desc: '一名神情肅穆剛直的苦行佛者，額具佛印，手握莊嚴法劍「佛牒」。他是三教先天之一的聖行者，為護蒼生不惜獨自背負殺業，以萬諦一滅、佛雷斬業誅邪除魔，一步一印皆是無畏慈悲。',
       gender: 'male',
       level: 300,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -514,7 +514,7 @@ export default {
       desc: '一身藍白劍袍、眼神凌厲如霜的絕世劍客，腰佩名劍「紅塵劍」。他剛正不阿、嫉惡如仇，在霹靂爭雄錄中坐鎮西武林「紅塵劍派」，以御劍術、紅塵一步終與忘棄紅塵聞名武林，平生最恨背信棄義之徒。',
       gender: 'male',
       level: 280,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -536,7 +536,7 @@ export default {
       desc: '一名披頭散髮、虎背熊腰的豪邁刀客，背負威震武林的「獅頭寶刀」，腰插一支四孔長簫。他是道教三傳人之一，在霹靂爭雄錄中為北武林「神刀門」最高宗師，狂龍八斬法與天地根、悲龍斬霸道無匹，卻藏著一腔深情柔腸。',
       gender: 'male',
       level: 280,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -602,7 +602,7 @@ export default {
       desc: '一名身穿道境玄宗素藍道袍的俊逸奇人，背負白虹、明玥雙劍，氣度清冷如萬里海波。他是道境玄宗六絃之首，通曉天機與太古奇陣，曾以一己之力鎮壓封雲山魔患，此刻親臨萬里狂沙佈陣，只為牽制降臨神州的棄天帝。',
       gender: 'male',
       level: 300,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -624,7 +624,7 @@ export default {
       desc: '一襲黑白雙色劍袍，銀白長髮隨狂沙飛揚，雙目冷寂孤高。他是魔界傳說級劍術宗師，能同時駕馭冷靜快意的「風之痕」與狂野霸道的「魔流劍」，曾於萬里狂沙聯手一頁書重創棄天帝肉身。',
       gender: 'male',
       level: 300,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [

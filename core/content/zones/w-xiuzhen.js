@@ -194,7 +194,7 @@ export default {
       desc: '道袍寬鬆、鶴髮童顏的百歲真人，眼神清澈如嬰孩，舉手投足間太極道韻渾然天成，正是創武當一脈、悟修仙大道的張三豐真人。',
       gender: 'male',
       level: 140,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -257,7 +257,7 @@ export default {
       desc: '身披褪色青布僧袍、手握破舊竹掃的老僧，看似枯瘦平庸，周身三尺卻自然生出一層金剛不壞的佛光氣牆。',
       gender: 'male',
       level: 145,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [

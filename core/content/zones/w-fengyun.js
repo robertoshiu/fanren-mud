@@ -400,7 +400,7 @@ export default {
       desc: '慈祥豁達的白鬚老者，手持旱煙袋，正是逍遙派祖師、百曉生兵器譜排名第一的「天機老人」。在風雲城中，無論初入江湖的小蝦米還是成名宗師，都要聽他老人家指點江湖大任。',
       gender: 'male',
       level: 200,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -422,7 +422,7 @@ export default {
       desc: '清癯俊雅、微帶幾分蒼白病容的青衫文士，手裡握著一柄小小的刻刀雕著木像，腰間卻藏著令天下邪道聞風喪膽、例無虛發的「小李飛刀」。',
       gender: 'male',
       level: 200,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -444,7 +444,7 @@ export default {
       desc: '嘴唇上留著兩撇修剪得像眉毛一樣整齊的鬍子，合著雙眉恰好是「四條眉毛」。他風流倜儻、愛管天下閒事，一雙手指練成「靈犀一指」，能空手夾住天下任何神兵利刃。',
       gender: 'male',
       level: 180,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.03,
         lines: [

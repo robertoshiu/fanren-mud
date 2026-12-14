@@ -210,7 +210,7 @@ export default {
       desc: '一位神態悠然的中年文士，腰掛一柄樸素短劍與帳本，笑眯眯地站在亭邊俯視著雪亭鎮的燈火。江湖上人稱雪亭錢莊老闆安惜迩，卻很少有人知道，他正是開創東方故事與天朝帝國一切法則的傳奇化身。',
       gender: 'male',
       level: 100,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -301,7 +301,7 @@ export default {
       desc: '一位披掛銀白重甲、雙持長劍的魁梧騎士，正是東方故事《失落的封印》中名揚諾頓大陸的聖騎士傑特。他神情剛毅，正緊盯通往死亡迷宮深淵廳的鐵柵門。',
       gender: 'male',
       level: 80,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       weapon: 'common/steel-sword',
       wear: ['common/knight-armor'],
       chat: {
@@ -345,7 +345,7 @@ export default {
       desc: '天朝護國名剎白象寺方丈，身披灰布僧袍，眉目慈和卻隱含羅漢金剛之威，手持溫潤念珠，正為天朝蒼生與山頂妖氣日夜誦經。',
       gender: 'male',
       level: 85,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: {
         chance: 0.02,
         lines: [
@@ -366,7 +366,7 @@ export default {
       desc: '一名氣宇沉靜的青衣劍客，腰佩名劍「玄蘇劍」，乃是天朝名門封山劍派掌門，劍法精妙絕倫，正與無念大師合守半山遏止雪吟莊妖氣。',
       gender: 'male',
       level: 85,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       chat: { chance: 0.02, lines: ['*輕按玄蘇劍柄，遠眺雪吟莊頂的妖火。', '封山劍道，貴在心神氣芒合一。'] },
       ask: {
         '封山|蔑天劍': '蔑天劍乃本門鎮派神兵，上不敬天神、下無視鬼怪，唯心志堅定者方能駕馭。',
@@ -381,7 +381,7 @@ export default {
       desc: '一位道骨仙風的中年道長，身穿玄青道袍，手持拂塵與五雷符印。他是茅山靈雲觀主，精通幽冥三箭與名滿天朝的「茅山五雷術」。',
       gender: 'male',
       level: 85,
-      flags: ['nokill'],
+      flags: ['spar', 'nokill'],
       weapon: 'common/wand',
       wear: ['common/robe'],
       chat: {
