@@ -167,6 +167,9 @@ export const SECT_TARGETS = [
   { target: 'w-pili/ouyang-guard', name: '歐陽家將', min: 78, max: 156 },
   { target: 'w-pili/shrine-warrior', name: '聖殿武士', min: 79, max: 159 },
   { target: 'w-pili/domain-ghoul', name: '魔域鬼卒', min: 83, max: 166 },
+  { target: 'w-pili/santu-spirit', name: '三途邪靈', min: 81, max: 161 },
+  { target: 'w-pili/xuedao-disciple', name: '血道天宮門人', min: 79, max: 159 },
+  { target: 'w-pili/mojie-warrior', name: '魔界戰士', min: 88, max: 175 },
 ];
 
 // 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
@@ -207,6 +210,7 @@ export const BOUNTIES = [
   { target: 'w-pili/yu-tianji', count: 1, gold: 15900, exp: 28600, min: 94, max: 176, text: '歐陽世家的軍師玉天璣在猜心園設局害人，正道懸賞請人拆穿他。' },
   { target: 'w-pili/tong-yaochi', count: 1, gold: 15900, exp: 28600, min: 94, max: 176, text: '神蠶宮的百朝武后通瑤池扣住了幾名俠士，有人出重金請你去要人。' },
   { target: 'w-pili/feifan', count: 1, gold: 16900, exp: 30400, min: 98, max: 182, text: '無極殿的非凡公子亦正亦邪，誰也摸不透他。據說能在他手下全身而退的人，才算真正的高手。' },
+  { target: 'w-pili/yunxiu-jun', count: 1, gold: 17900, exp: 32200, min: 101, max: 188, text: '西丘百花居的靜天雲岫君據說曾與人密謀中原武林，正道想請人去探一探他的底。' },
   { target: 'w-xiake/mei-chaofeng', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '東海骷髏灘上的梅超風又在練爪功，附近漁村人心惶惶，制伏她。' },
   { target: 'w-xiake/li-mochou', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '赤練仙子李莫愁守在活死人墓墓道，見人就出手，擊退她。' },
   { target: 'w-xiake/wei-yixiao', count: 1, gold: 6700, exp: 12100, min: 62, max: 115, text: '崑崙山道上有人被吸乾了血，據說是青翼蝠王韋一笑，去會會他。' },

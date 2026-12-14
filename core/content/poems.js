@@ -164,4 +164,11 @@ export default {
   "w-pili/daozun": [],
   "w-pili/shengfuzi": [],
   "w-pili/yu-lijing": [],
+  "w-pili/guiwangguan": [],
+  "w-pili/yetuling": [],
+  "w-pili/shantao-jun": [],
+  "w-pili/yunxiu-jun": [],
+  "w-pili/qingyangzi": [],
+  "w-pili/mokui": [],
+  "w-pili/banchijian": [],
 };

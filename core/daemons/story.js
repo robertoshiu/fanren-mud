@@ -49,6 +49,12 @@ export default {
     return line.steps[st.step] || null;
   },
 
+  // 已經寫成「某某說：「……」」的句子直接當敘述，不再包一層「某某說道：」
+  speak(p, npc, text) {
+    if (/：「/.test(text)) p.tell(`${text}\n`);
+    else npc.say(text);
+  },
+
   // 問 NPC：開始劇情、或推進 ask 類型的步驟
   onAsk(p, npc, topic) {
     this.ensure(p);
@@ -63,7 +69,7 @@ export default {
       if (npc.protoId !== line.giver) continue;
       if (!match(topic, line.topic ? `${line.topic}|${DEFAULT_TOPICS}` : DEFAULT_TOPICS)) continue;
       if (p.quests.linesDone.includes(line.id)) {
-        npc.say(line.thanks || '你為這裡做的一切，我們都記在心裡。');
+        this.speak(p, npc, line.thanks || '你為這裡做的一切，我們都記在心裡。');
         return true;
       }
       const st = p.quests.lines[line.id];
@@ -75,7 +81,7 @@ export default {
       // 需要先完成的劇情（requires：劇情 id 陣列，本區的可以只寫本地 id）
       const need = (line.requires || []).filter((id) => !p.quests.linesDone.includes(id));
       if (need.length) {
-        npc.say(line.locked || `這件事還輪不到你。先把「${need.map((id) => this.lines.get(id)?.title || id).join('」「')}」辦完再說。`);
+        this.speak(p, npc, line.locked || `這件事還輪不到你。先把「${need.map((id) => this.lines.get(id)?.title || id).join('」「')}」辦完再說。`);
         return true;
       }
       this.start(p, line);
