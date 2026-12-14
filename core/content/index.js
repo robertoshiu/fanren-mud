@@ -13,13 +13,23 @@ import eastwood from './zones/eastwood.js';
 import abyss from './zones/abyss.js';
 import peak from './zones/peak.js';
 import hasuha from './zones/hasuha.js';
+import gate from './zones/gate.js';
+import wPili from './zones/w-pili.js';
+import wEastern from './zones/w-eastern.js';
+import wDream from './zones/w-dream.js';
+import wJianghu from './zones/w-jianghu.js';
+import wXiake from './zones/w-xiake.js';
+import wFengyun from './zones/w-fengyun.js';
+import wLost from './zones/w-lost.js';
 import skills from './skills.js';
 import emotes from './emotes.js';
 import help from './help.js';
+import poems from './poems.js';
 
 export default {
-  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha],
+  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili],
   skills,
   emotes,
   help,
+  poems,
 };

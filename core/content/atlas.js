@@ -8,7 +8,7 @@ export const LANDMARKS = [
   ['機庫', 'capital/hangar'], ['騎士團', 'capital/training-yard'], ['騎士團長', 'capital/knight-hall'],
   ['魔導院', 'capital/mage-tower'], ['魔導院長', 'capital/mage-library'], ['星辰神殿', 'capital/temple'], ['王宮', 'capital/palace-court'],
   ['酒館', 'capital/tavern'], ['藥鋪', 'capital/apothecary'], ['錢莊', 'capital/bank'], ['當鋪', 'capital/pawnshop'],
-  ['武器店', 'capital/smithy'], ['防具店', 'capital/armory'], ['星港', 'starport/dock'], ['試煉塔', 'tower/hall'],
+  ['武器店', 'capital/smithy'], ['防具店', 'capital/armory'], ['星港', 'starport/dock'], ['試煉塔', 'tower/hall'], ['萬界星門', 'gate/hall'], ['星門', 'gate/hall'],
   ['太一宗', 'mountains/taiyi-gate'], ['太一宗掌門', 'mountains/taiyi-hall'], ['流雲門', 'mountains/practice-ground'],
   ['流雲門掌門', 'mountains/liuyun-hall'], ['觀星台', 'mountains/star-dial'],
   ['荒野', 'wilds/plain'], ['舊戰場', 'wilds/battlefield'], ['盜賊前哨', 'wilds/outpost'], ['裂谷', 'wilds/canyon'],

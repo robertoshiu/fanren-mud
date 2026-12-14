@@ -31,6 +31,7 @@ export default {
     if (s) o += `{HIY}【師門】{NOR}擊殺${s.name} ${s.n}/${s.count}${s.n >= s.count ? '　{HIG}已完成，回去向師父覆命（ask 師父 about 任務）{NOR}' : ''}\n`;
     const b = p.quests.bounty;
     if (b) o += `{HIY}【懸賞】{NOR}${b.text}（${b.n}/${b.count}）\n`;
+    o += w.d.story?.logText(p) || '';
     if (p.wanted > 0) o += `{HIR}【通緝】你被星團法通緝中，懸賞 ${p.wanted} 星團幣。可以到王都酒館繳交罰金（ask 酒館老闆 about 罰金）。{NOR}\n`;
     o += `已完成的主線：${MAIN.slice(0, p.quests.main.step).map((x) => x.title).join('、') || '無'}\n`;
     w && p.tell(o);
@@ -71,6 +72,7 @@ export default {
       this.complete(p);
       return true;
     }
+    if (w.d.story?.onAsk(p, npc, topic)) return true;
     if (npc.master && !npc.master.public && match(topic, '任務|quest|job|工作|覆命|完成')) return this.sectQuest(p, npc), true;
     if (npc.has('bounty') && match(topic, '懸賞|bounty|賞金')) return this.bounty(p, npc), true;
     if (npc.has('bounty') && match(topic, '罰金|fine|自首')) return this.payFine(p, npc), true;
@@ -90,13 +92,14 @@ export default {
       this.complete(p);
       return true;
     }
-    return false;
+    return !!this.world.d.story?.onGive(p, npc, item);
   },
 
   onKill(p, npc) {
     const w = this.world;
     w.d.cultivate.onTrialKilled(p, npc);
     w.d.tower?.onKill(p, npc);
+    w.d.story?.onKill(p, npc);
     const q = this.current(p);
     if (q && (q.goal.type === 'kill' || (q.goal.type === 'mhkill' && p.mech)) && npc.protoId === q.goal.target) {
       const pr = p.quests.main.progress;
@@ -122,6 +125,7 @@ export default {
   },
 
   onEnter(p, room) {
+    this.world.d.story?.onEnter(p, room);
     const q = this.current(p);
     if (q && q.goal.type === 'enter' && room.id === q.goal.room) this.complete(p);
   },
@@ -136,7 +140,9 @@ export default {
     if (q && q.goal.type === 'fatima') this.complete(p);
   },
 
-  onGet() {},
+  onGet(p) {
+    this.world.d.story?.onGet(p);
+  },
   onSay() {},
 
   sectQuest(p, npc) {

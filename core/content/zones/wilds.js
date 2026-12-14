@@ -246,7 +246,7 @@ export default {
       gold: [120, 300],
       drops: [ { item: 'common/comet-crystal', chance: 0.5 }, { item: 'common/neili-pill', chance: 0.3 }, { item: 'common/jindan-pill', chance: 0.25 } ],
       flags: ['machine', 'aggressive', 'boss'],
-      mh: { name: '頭目座機「赤鬣」', power: 35, armor: 6, hp: 450 },
+      mh: { name: '頭目座機「赤鬣」', power: 30, armor: 6, hp: 380 },
       chat: { chance: 0.02, lines: ['擴音器裡傳來低沉的聲音：「這片荒野，就是我的國。」', '*揮動光劍，劍刃在空中劃出一道刺眼的弧光。'] },
       attackMsgs: [
         '$N左臂的光劍一閃，自上而下劈向$n的$l！',

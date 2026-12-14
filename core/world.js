@@ -48,12 +48,18 @@ export class World {
   load(content) {
     this.content = content;
     for (const z of content.zones) {
-      this.zones.set(z.id, { id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [] });
+      this.zones.set(z.id, { id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [], world: z.world || null, story: z.story || null });
       for (const [lid, p] of Object.entries(z.npcs || {})) this.protos.set(`${z.id}/${lid}`, { ...p, id: `${z.id}/${lid}`, kind: 'npc', zone: z.id });
       for (const [lid, p] of Object.entries(z.items || {})) {
         if (z.npcs?.[lid]) this.log(`警告：${z.id}/${lid} 同時是 NPC 與物品，物品版本被忽略`);
         else this.protos.set(`${z.id}/${lid}`, { ...p, id: `${z.id}/${lid}`, kind: 'item', zone: z.id });
       }
+    }
+    // 詩號補充檔（content/poems.js）覆蓋區域檔裡的 poem
+    for (const [id, lines] of Object.entries(content.poems || {})) {
+      const p = this.protos.get(id);
+      if (!p || p.kind !== 'npc') this.log(`警告：詩號補充檔裡的 ${id} 不是存在的 NPC`);
+      else p.poem = Array.isArray(lines) && lines.filter(Boolean).length ? lines.filter(Boolean) : null;
     }
     for (const z of content.zones) {
       for (const [lid, p] of Object.entries(z.rooms || {})) {

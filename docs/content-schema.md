@@ -229,3 +229,73 @@ abilities: [
 | `mountains/star-dial` | up | `peak/foot` | |
 | `peak/foot` | down | `mountains/star-dial` | |
 | `hasuha/port` | — | — | 只能搭星港航線到達。flags 加 `spaceport` |
+
+## 異界、劇情線與詩號（第三版新增）
+
+異界是從王都「萬界星門」（中央廣場往下）用 `portal <代號>` 傳送過去的獨立區域。異界和星團的地圖不相連；入口房間用 `portal home` 回到星門。
+
+### 區域檔頂層欄位
+
+```js
+export default {
+  id: 'w-eastern',                 // 異界區域 id 一律以 w- 開頭
+  name: '異界・四洲異聞',
+  reset: 900,
+  world: { key: 'eastern', name: '四洲異聞', levels: '15–45', homage: '東方故事' },  // portal 清單用；homage 是致敬的作品名
+  rooms: { entry: { ..., flags: ['portal', 'safe'] }, ... },   // 入口一律叫 entry，flags 含 portal 與 safe
+  npcs: { ... },
+  items: { ... },
+  story: { ... },                  // 劇情線，見下
+};
+```
+
+### 劇情線 story
+
+```js
+story: {
+  title: '四印封魔',                      // 劇情線名稱
+  giver: 'elder',                          // 本區 NPC 本地 id，玩家 ask 他就開始
+  topic: '封印|魔王',                      // 開始用的話題（另外「劇情」「任務」「委託」也都能開始）
+  min: 15,                                 // 建議實力（太低會提醒，但不阻止）
+  intro: '開場敘述……',
+  steps: [
+    { title: '第一步標題', desc: '玩家要做什麼（寫清楚去哪、找誰、打什麼）',
+      goal: { type: 'kill', target: 'local-npc-id', count: 1 },
+      done: '完成時的敘述', reward: { exp: 800, pot: 300, gold: 200, items: ['local-item-id'] } },
+    ...
+  ],
+  finale: '整條劇情結束的尾聲敘述',
+  thanks: '完成後再問 giver 時他說的話',
+}
+```
+
+goal.type 可用：
+- `ask`：`{ type: 'ask', npc, topic }`，ask 某 NPC 某話題（topic 可用 | 分隔同義詞）
+- `kill`：`{ type: 'kill', target, count }`
+- `give`：`{ type: 'give', npc, item }`，把物品交給 NPC（物品會被收走）
+- `enter`：`{ type: 'enter', room }`，走進某房間
+- `collect`：`{ type: 'collect', item, count }`，身上有 count 個某物品（不收走）
+
+id 都寫本地 id，跨區才寫完整 id。最後一步的 reward 可以給 `title: '稱號'`。
+
+**獎勵參考**：每步 exp 約為「該步敵人等級² × 2」，最後一步約 ×5；gold 約等於 exp 的四分之一。
+
+### 詩號 poem（布袋戲風格的出場詩，任何 NPC 都可以有）
+
+```js
+poem: ['第一句七言', '第二句七言', '第三句七言', '第四句七言'],   // 四句五言或七言，原創
+```
+
+玩家第一次走進有這個 NPC 的房間時，會先顯示詩號（同一個 NPC 每位玩家五分鐘最多看到一次）；look 這個 NPC 時也會顯示。
+
+### 小王與魔王
+
+- 小王：flags 加 `elite`（或很強的加 `boss`），1–2 個 abilities。
+- 魔王：flags 加 `boss`，3–4 個 abilities，至少一個 charge 蓄力招。
+
+### 原作人物與原創規則（重要）
+
+- **可以使用原作人物的名字**當 NPC、小王、魔王，例如金庸小說人物（洪七公、令狐沖、東方不敗……）、霹靂布袋戲人物（素還真、一頁書、葉小釵……）。武功名稱、真實地名（華山、襄陽）也可以當作招式敘述或背景提到。
+- **不能照抄原作文字**：人物的描述、對白、詩號都要自己寫，不能引用小說原文、劇中台詞或原本的詩號。詩號寫成同樣風格的新詩。人物個性與定位要符合原作，讓熟悉原作的人認得出來。
+- **不能照搬那些 MUD 遊戲本身的地圖、關卡、任務流程**：異界的地圖結構與劇情線都要原創，只借題材與氛圍。
+- 敬重原作人物：可以讓他們當盟友、導師、對手或魔王，但不惡搞、不醜化。

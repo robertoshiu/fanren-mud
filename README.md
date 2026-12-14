@@ -75,6 +75,26 @@ node --test tests/*.test.js
 | 星辰試煉塔 | 16–190 | 王都西市集往北，三十層 |
 | 格利斯王都 | — | 門派、法提瑪工房、機庫、商店、星港 |
 
+### 萬界星門與異界
+
+王都中央廣場往下是「萬界星門」，用 `portal <代號>` 前往七個致敬經典中文 MUD 的異界。每個異界都有自己的劇情線、角色、小王與魔王：
+
+| 異界 | 代號 | 建議等級 | 致敬 |
+| --- | --- | --- | --- |
+| 四洲異聞 | `eastern` | 15–45 | 東方故事 |
+| 異想之境 | `dream` | 20–60 | 異想世界 |
+| 江湖再戰 | `jianghu` | 30–65 | 再戰江湖 |
+| 俠客古道 | `xiake` | 35–75（魔王歐陽鋒建議 85 以上） | 北大俠客行 |
+| 風雲天關 | `fengyun` | 45–85 | 風雲再起 |
+| 失落王國 | `lost` | 60–100 | 失落的國度 |
+| 苦境武林 | `pili` | 80–150 | 霹靂爭雄錄 |
+
+- `stories` 列出劇情線與進度；`quest` 顯示目前步驟；`travel quest` 會帶你去下一個目標。
+- 在異界入口用 `portal home` 回到星門（異界裡不能 `recall`）。
+- 致敬只借題材與氛圍，地圖與劇情線都是原創。依使用者要求，部分異界用了原作人物的名字（金庸小說、霹靂布袋戲），但描述與對白都是新寫的。
+- 原作人物沒有放詩號：照抄原作詩號會侵權，自己編又等於篡改原作。想要的話，可以自己填進 `core/content/poems.js`（裡面已經列好所有原作人物的代號），或用 `node tools/import-poems.mjs` 從純文字匯入。
+- 原創角色的詩號會在出場時顯示。
+
 遊戲裡輸入 `areas` 也能看到這張表。主線「星墜之子」共 7 步：醒來 → 流星之謎 → 往王都 → 拜師學藝 → 遺跡深處 → 披露會 → 荒野之戰。
 
 ## 戰鬥與操作
@@ -118,5 +138,5 @@ tests/     node:test 測試
 
 ## 擴充內容
 
-新增區域只要在 `core/content/zones/` 加一個資料檔，照 [docs/content-schema.md](docs/content-schema.md) 的格式寫房間、NPC 和物品，再加進 `core/content/index.js`。
+新增區域只要在 `core/content/zones/` 加一個資料檔，照 [docs/content-schema.md](docs/content-schema.md) 的格式寫房間、NPC 和物品，再加進 `core/content/index.js`。寫完用 `node tools/check-world.mjs` 檢查所有參照、單向出口與劇情線。
 `tests/core.test.js` 的「世界載入」測試會檢查出口、spawn、技能與物品參照是否都解析得到。

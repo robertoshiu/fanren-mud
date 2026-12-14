@@ -30,7 +30,7 @@ export default {
     'plaza': {
       name: '中央廣場',
       desc: '王都的中心是一座寬闊的圓形廣場，地面以黑白石材拼出整幅究加太陽星團的星圖，主星的位置嵌著入夜便會發光的晶石。廣場正中立著一座騎士與法提瑪並肩而立的青銅雕像，噴泉在雕像腳邊叮咚作響，鴿子和孩子一樣多。東面是王宮前庭，北邊大道直通北門，西邊傳來市集的吆喝，南面接石板古街。',
-      exits: { north: 'north-avenue', south: 'south-street', west: 'market', east: 'palace-court' },
+      exits: { north: 'north-avenue', south: 'south-street', west: 'market', east: 'palace-court', down: 'gate/hall' },
       flags: ['outdoor', 'city'],
       spawns: [{ item: 'notice-board', max: 1 }, { npc: 'courier', max: 1 }],
       details: {

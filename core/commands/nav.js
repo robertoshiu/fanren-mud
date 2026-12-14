@@ -41,6 +41,18 @@ export default [
     },
   },
   {
+    name: 'portal', aliases: ['星門', '傳送門'], usage: 'portal [異界代號|home]', help: '在萬界星門（王都中央廣場往下）開啟通往異界的門；在異界入口用 portal home 回來。不加參數列出異界。',
+    fn(me, arg, w) {
+      w.d.nav.portal(me, arg);
+    },
+  },
+  {
+    name: 'stories', aliases: ['劇情', '異界劇情'], free: true, help: '列出所有異界劇情線、建議等級與你的進度。',
+    fn(me, arg, w) {
+      w.d.story.list(me);
+    },
+  },
+  {
     name: 'loot', aliases: ['摸屍'], usage: 'loot [屍體]', help: '拿走屍體上所有的東西（等於 get all from corpse）。set autoloot on 可以自動拿。',
     fn(me, arg, w) {
       const room = me.room();

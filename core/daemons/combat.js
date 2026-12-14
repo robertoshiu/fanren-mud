@@ -159,13 +159,15 @@ export default {
   // 傷害 = 武器 + 膂力÷2（魔導用悟性）+ 攻擊技能有效等級÷3 + NPC 等級加成
   baseDamage(a, cat) {
     const wp = a.weapon();
-    const raw = (wp?.weapon?.damage || 0) + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
+    // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍
+    const weaponDmg = (wp?.weapon?.damage || 0) * (a.isPlayer ? 1 : 0.5);
+    const raw = weaponDmg + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
     return raw * (a.enraged || 1);
   },
 
-  // 護甲按比例減傷：ac / (ac + 50)
+  // 護甲按比例減傷：ac / (ac + 50)；怪物的護甲只算一半（強度已由等級決定）
   mitigate(raw, t) {
-    const ac = t.ac || 0;
+    const ac = (t.ac || 0) * (t.isPlayer ? 1 : 0.5);
     return Math.max(1, Math.round(raw * (1 - ac / (ac + 50))));
   },
 

@@ -38,6 +38,7 @@ export default {
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
       this.look(l);
+      this.poems(l, target);
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
     }
@@ -59,10 +60,29 @@ export default {
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
       this.look(l);
+      this.poems(l, target);
       this.world.d.login.sendRoom(l);
       this.world.d.quest?.onEnter(l, target);
     }
     if (l.isPlayer) this.world.d.fatima?.follow(l);
+  },
+
+  // 詩號：玩家走進有詩號 NPC 的房間時唸出（同一個 NPC 對同一位玩家五分鐘一次）
+  poems(me, room) {
+    const w = this.world;
+    me.seenPoems ||= {};
+    for (const l of room.livings()) {
+      const poem = l.proto?.poem;
+      if (!poem?.length || l === me) continue;
+      const key = l.protoId;
+      if ((me.seenPoems[key] || -Infinity) + 1200 > w.pulses) continue;
+      me.seenPoems[key] = w.pulses;
+      me.tell(this.poemText(l));
+    }
+  },
+
+  poemText(l) {
+    return `{HIY}　　${l.proto.poem.join('\n　　')}{NOR}\n{HIW}　　——${l.name}{NOR}\n`;
   },
 
   look(me) {
@@ -150,7 +170,8 @@ export default {
   lookAt(me, target) {
     const w = this.world;
     if (target instanceof Living) {
-      let out = `${this.livingLine(target)}\n`;
+      let out = target.proto?.poem?.length ? this.poemText(target) : '';
+      out += `${this.livingLine(target)}\n`;
       if (target.desc) out += target.desc + '\n';
       if (target instanceof Player) {
         out += `${target.pro}是${REALMS[target.realm].name}境界的${target.gender === 'female' ? '女子' : '男子'}`;
