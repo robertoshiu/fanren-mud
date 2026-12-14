@@ -245,6 +245,12 @@ export default [
     },
   },
   {
+    name: 'hunt', aliases: ['練功', '打怪', '練級'], free: true, help: '列出附近適合你等級練功的怪物：等級、會不會主動攻擊、一次幾隻、估計勝算與怎麼走過去。travel 練功 直接走到最適合的地方。',
+    fn(me, arg, w) {
+      w.d.service.hunt(me);
+    },
+  },
+  {
     name: 'supply', aliases: ['補給'], free: true, help: '列出附近最近的休息處、食物商店、水源與打工處，以及怎麼走過去。',
     fn(me, arg, w) {
       w.d.service.supply(me);

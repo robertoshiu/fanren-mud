@@ -42,8 +42,8 @@ export default {
 
     'lake-dike': {
       name: '煙雨長堤',
-      desc: '官道往東，接上一條橫過碧湖的長堤。湖上終年籠著一層薄霧，細雨如絲，落在水面上不起半點漣漪。堤邊垂柳低拂，柳枝間掛著幾盞被魔氣蝕穿的燈籠，燈火青慘慘的。霧裡偶爾閃過血衣殺手的身影，顯然魔界已派人封鎖通往琉璃仙境的要道。東邊盡頭是一座白石水橋。長堤往南，煙雨盡頭有一片斜陽。堤北一座深宅大院，門楣上刻著「歐陽」二字。長堤東北方的水面上，一座掛滿燈火的長橋若隱若現。長堤西北的水面上，一葉小舟隨波起伏。',
-      exits: { west: 'road', east: 'water-bridge', south: 'yanyu-xieyang', north: 'caixin-garden', northeast: 'baduan-bridge', northwest: 'pingzhou' },
+      desc: '官道往東，接上一條橫過碧湖的長堤。湖上終年籠著一層薄霧，細雨如絲，落在水面上不起半點漣漪。堤邊垂柳低拂，柳枝間掛著幾盞被魔氣蝕穿的燈籠，燈火青慘慘的。霧裡偶爾閃過血衣殺手的身影，顯然魔界已派人封鎖通往琉璃仙境的要道。東邊盡頭是一座白石水橋。長堤往南，煙雨盡頭有一片斜陽。堤北一座深宅大院，門楣上刻著「歐陽」二字。長堤東北方的水面上，一座掛滿燈火的長橋若隱若現。長堤西北的水面上，一葉小舟隨波起伏。長堤東南方的蘆葦荒灘通往一片人跡罕至的荒域，越往深處走，異獸越強。',
+      exits: { west: 'road', east: 'water-bridge', south: 'yanyu-xieyang', north: 'caixin-garden', northeast: 'baduan-bridge', northwest: 'pingzhou', southeast: 'wild-reed' },
       flags: ['water', 'outdoor', 'nomh'],
       spawns: [{ npc: 'blood-assassin', max: 1 }],
       details: {
@@ -78,8 +78,8 @@ export default {
 
     'bamboo': {
       name: '不歸路',
-      desc: '官道往西，踏入一條陰森險峻的古道——「不歸路上人不歸」。兩旁古木與斷竹遮天蔽日，地上積著厚厚落葉，不時踢到斷箭、殘劍與暗紅布條。苦境歷代無數恩怨皆在此了斷，如今更潛伏著魔界與血榜殺手，專截前去雲渡山求援的正道中人。往西可達雲渡山腳，往東回中原官道。路北的山坳裡亮著一盞孤燈。路的南端分出許多岔路，像一張張開的網。',
-      exits: { east: 'road', west: 'yundu-foot', north: 'luoxia-lamp', south: 'qilu' },
+      desc: '官道往西，踏入一條陰森險峻的古道——「不歸路上人不歸」。兩旁古木與斷竹遮天蔽日，地上積著厚厚落葉，不時踢到斷箭、殘劍與暗紅布條。苦境歷代無數恩怨皆在此了斷，如今更潛伏著魔界與血榜殺手，專截前去雲渡山求援的正道中人。往西可達雲渡山腳，往東回中原官道。路北的山坳裡亮著一盞孤燈。路的南端分出許多岔路，像一張張開的網。往東南有一條通往苔石野徑的小路，越往深處對手越強，是練功的去處。',
+      exits: { east: 'road', west: 'yundu-foot', north: 'luoxia-lamp', south: 'qilu', southeast: 'train-78' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'blood-assassin', max: 2 }],
       details: {
@@ -874,6 +874,144 @@ export default {
       flags: ['outdoor', 'safe', 'water'],
       spawns: [{ npc: 'chu-tianxing', max: 1 }],
       details: { '書卷|矮几|溫酒': '書卷頁緣寫滿了蠅頭小楷的批註，有儒家的句子，也有道家的句子，批到後來兩種筆跡竟分不出是誰在跟誰爭辯。' },
+    },
+
+    // ---------- 練功路線：不主動攻擊的怪物 ----------
+    'wild-reed': {
+      name: '蘆葦荒灘',
+      desc: '離開湖堤往東南走，人煙很快就斷了。一大片蘆葦沿著湖岸鋪展開來，葦稈比人還高，風一吹便如浪般起伏，沙沙聲裡夾著水鳥的驚叫。灘塗上的爛泥又黑又黏，一腳踩下去半天拔不出來，泥面上偶爾浮起一串氣泡，像是底下有什麼東西在呼吸。西北方回到長堤，南邊遠處是一道雲霧繚繞的山脊。',
+      exits: { northwest: 'lake-dike', south: 'mist-ridge' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'reed-croc', max: 2 }],
+    },
+
+    'mist-ridge': {
+      name: '霧鎖山脊',
+      desc: '一道狹長的山脊橫在荒灘南面，終年被濃霧封鎖，三步之外便看不清人影。脊背上只有一條獸徑可走，兩側都是深不見底的斷崖，霧氣從谷底一陣陣湧上來，濕冷得滲進骨頭裡。霧中偶爾閃過一道斑斕的影子，快得讓人以為是眼花。北邊下到蘆葦荒灘，南邊山脊盡頭隱約是一片蒼鬱的古林。',
+      exits: { north: 'wild-reed', south: 'old-forest' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'mist-leopard', max: 2 }],
+    },
+
+    'old-forest': {
+      name: '古木參天',
+      desc: '這裡的古木不知生長了幾千年，樹幹粗得十人也圍抱不住，樹冠在高處層層交疊，把天光遮得一絲不漏。林中昏暗潮濕，地上積著及膝的落葉，氣根如簾幕般從枝頭垂落。高處的枝椏間不時傳來尖銳的怪笑，還有果核從頭頂砸下來。北邊回到霧鎖山脊，南邊林木漸稀，露出一根根灰白的石柱。',
+      exits: { north: 'mist-ridge', south: 'stone-maze' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tree-mandrill', max: 2 }],
+    },
+
+    'stone-maze': {
+      name: '石林迷陣',
+      desc: '無數灰白色的石柱從地面拔起，高的數丈，矮的及腰，參差錯落，天然排成一座迷陣。石柱表面布滿風蝕的孔洞，風穿過時發出高高低低的嗚咽，聽久了便分不清方向。石縫間的沙地上留著粗大的拖痕與蛻下的灰白皮屑。北邊回到古木林，南邊石柱盡頭地勢陡然升高，天際雷聲隱隱。',
+      exits: { north: 'old-forest', south: 'thunder-plateau' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'stone-lizard', max: 2 }],
+    },
+
+    'thunder-plateau': {
+      name: '雷鳴高原',
+      desc: '走出石林，眼前是一片遼闊的高原，草短而硬，被狂風壓得貼伏在地。頭頂的烏雲低得彷彿伸手可及，雲層裡雷聲滾滾，從不停歇，不時有一道雷光劈落在遠處的岩丘上，炸起一團焦煙。空氣裡滿是灼熱的焦味，連頭髮都微微豎了起來。北邊回到石林迷陣，南邊高原邊緣裂開一道碧綠色的峽谷。',
+      exits: { north: 'stone-maze', south: 'jade-gorge' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'thunder-beast', max: 2 }],
+    },
+
+    'jade-gorge': {
+      name: '碧玉峽',
+      desc: '一道深峽劈開高原，兩壁的岩石竟是溫潤的碧綠色，在日光下泛著玉一般的光澤。谷底一條細溪蜿蜒流過，溪水也被映得青碧。岩壁上爬滿粗藤，仔細一看，其中幾條「藤」的表面覆著鱗片，正緩緩蠕動。北邊攀上雷鳴高原，南邊峽谷出口處寒氣撲面，遠遠望見一片白茫茫的冰湖。',
+      exits: { north: 'thunder-plateau', south: 'frost-lake' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'jade-python', max: 2 }],
+    },
+
+    'frost-lake': {
+      name: '寒煙冰湖',
+      desc: '峽谷盡頭是一座終年封凍的大湖，冰層厚得像一整塊白玉，冰下隱約看得見凍住的游魚。湖面上飄著一層淡淡的寒煙，貼著冰面緩緩流動，一口氣呼出去便凝成白霜。遠處的冰面上，幾隻巨鶴單腳佇立，羽翼泛著冷冷的藍光。北邊回到碧玉峽，南邊湖岸塌陷成一道深不見底的裂淵。',
+      exits: { north: 'jade-gorge', south: 'cold-abyss' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'ice-crane', max: 2 }],
+    },
+
+    'cold-abyss': {
+      name: '寒淵',
+      desc: '沿著崖壁上的冰階往下走，天光一寸寸消失，只剩冰壁本身透出的幽藍微光。淵底寒氣刺骨，連呼吸都隱隱作痛。冰壁裡封著一張張模糊的人臉，有的張著嘴，像在無聲地呼喊；黑暗中偶有一縷白影飄過，所到之處冰霜驟生。北邊攀回寒煙冰湖，南邊淵底的岩隙飄來一股溫熱的腥臭。',
+      exits: { north: 'frost-lake', south: 'red-moor' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'abyss-wraith', max: 2 }],
+    },
+
+    'red-moor': {
+      name: '赤沼',
+      desc: '穿過寒淵南端的岩隙，迎面是一片悶熱的沼澤，泥水泛著詭異的赤紅色，咕嘟咕嘟冒著氣泡，散發出刺鼻的腥臭。沼中只有零星的枯樹與草墩可以落腳，樹皮全被瘴氣蝕得斑駁剝落。泥面上浮著幾雙鼓突的眼睛，一動不動地盯著來人。北邊回到寒淵，南邊沼澤漸漸乾涸，露出一片慘白的沙地。',
+      exits: { north: 'cold-abyss', south: 'bone-desert' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'moor-toad', max: 2 }],
+    },
+
+    'bone-desert': {
+      name: '白骨荒漠',
+      desc: '沼澤盡頭是一片寸草不生的荒漠，沙子白得刺眼，細看才發現裡頭混著大量碎骨。沙丘間半埋著不知名巨獸的骨骸，肋骨高高拱起，像一座座坍塌的白色廟宇。烈日下熱浪翻騰，四下死寂，只有偶爾從沙底傳來喀喀的甲殼摩擦聲。北邊回到赤沼，南邊荒漠盡頭矗立著一座焦黑的斷崖。',
+      exits: { north: 'red-moor', south: 'star-crag' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'bone-scorpion', max: 2 }],
+    },
+
+    'star-crag': {
+      name: '隕星崖',
+      desc: '一座焦黑的斷崖拔地而起，崖頂嵌著一塊巨大的隕石，半截沒入岩層，表面仍泛著暗紅的餘溫。四周的岩石被燒得像熔過又凝固的蠟，崖壁上布滿巨大的爪痕，深可沒臂。崖頂不時傳來沉悶的捶胸聲與震耳的吼叫，碎石隨之簌簌落下。北邊下到白骨荒漠，南邊越過崖頂，是一片天地都顯得陌生的荒野。',
+      exits: { north: 'bone-desert', south: 'end-wilds' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'star-ape', max: 2 }],
+    },
+
+    'end-wilds': {
+      name: '天荒之境',
+      desc: '越過隕星崖，天地彷彿回到了開闢之初。大地荒涼無垠，不見一草一木，只有遠方山巒般的巨大輪廓在灰霧中緩緩移動。天上沒有日月，只有一層混沌的暗黃光暈，四下靜得聽得見自己的心跳。地面留著一個個大如池塘的足印，積著渾濁的雨水。這裡已是荒野的盡頭，只有北面的隕星崖可以回頭。',
+      exits: { north: 'star-crag' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'primal-beast', max: 2 }],
+    },
+
+    // ---------- 練功路線（Lv78–98） ----------
+    'train-78': {
+      name: '苔石野徑',
+      desc: '一條被野獸踩出來的小徑，夾在兩片長滿青苔的巨石之間，石面濕滑，滲著山泉。頭頂古藤垂得極低，藤上結著一串串紫黑的野果，被啄得只剩半邊。林間霧氣很重，風一過，霧裡便傳來幾聲尖銳的怪笑。往西北回到不歸路；往東南再深入是瘴霧竹海，那裡的對手更強。',
+      exits: { northwest: 'bamboo', southeast: 'train-83' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-redface-mandrill', max: 2 }],
+    },
+
+    'train-83': {
+      name: '瘴霧竹海',
+      desc: '無邊的竹林，竹竿粗如碗口，竹葉間積著一層淡綠的瘴氣，吸進喉嚨微微發甜。落葉厚得沒過腳踝，踩下去軟綿綿的，底下不時有什麼滑過。竹竿上纏著一圈圈蛻下的蛇皮，最長的一條從竹根纏到竹梢。往西北回到苔石野徑；往東南再深入是斷澗鷲巖，那裡的對手更強。',
+      exits: { northwest: 'train-78', southeast: 'train-88' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-jade-python', max: 2 }],
+    },
+
+    'train-88': {
+      name: '斷澗鷲巖',
+      desc: '一道斷澗把山體劈成兩半，澗上沒有橋，只有幾根被風蝕得發白的枯木橫架兩岸。巖壁上掛滿巨大的鳥巢，巢邊堆著一層層白骨，有獸骨，也有半截生鏽的刀。風從澗底呼嘯而上，捲起幾根鐵灰色的長羽。往西北回到瘴霧竹海；往東南再深入是熊骨荒嶺，那裡的對手更強。',
+      exits: { northwest: 'train-83', southeast: 'train-93' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-ironquill-vulture', max: 2 }],
+    },
+
+    'train-93': {
+      name: '熊骨荒嶺',
+      desc: '荒嶺上的樹木被連根拔起，橫七豎八地倒在地上，樹幹上留著齒痕。嶺頂堆著一座小山似的亂石，石堆下散落著一副副巨大的骨架，被啃得乾乾淨淨。空氣裡瀰漫著濃重的腥臊，連鳥叫都聽不見。往西北回到斷澗鷲巖；往東南再深入是霜嶺絕谷，那裡的對手更強。',
+      exits: { northwest: 'train-88', southeast: 'train-98' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-stoneback-bear', max: 2 }],
+    },
+
+    'train-98': {
+      name: '霜嶺絕谷',
+      desc: '谷中終年不見日光，岩壁上結滿冰凌，寒氣從地底一陣陣滲出，連呼出的氣都凝成了霜。谷底積雪上印著一行碗口大的爪印，間距寬得驚人。幾具凍僵的鹿屍半埋在雪裡，喉嚨上都有一道相同的咬痕。往西北回到熊骨荒嶺；這裡已經是這條路的盡頭。',
+      exits: { northwest: 'train-93' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-frostline-tiger', max: 2 }],
     },
   },
 
@@ -4325,6 +4463,217 @@ export default {
       flags: ['aggressive'],
       chat: { chance: 0.02, lines: ['*盔甲縫隙間滲出一縷灰霧，發出斷斷續續的低嗚。'] },
       attackMsgs: ['$N枯瘦的鬼爪自陰風中探出，狠狠抓向$n的$l！', '$N整個身形一散又聚，從$n背後冒出，一掌拍向$n的$l！', '$N張口吐出一股刺骨寒氣，直撲$n的$l！'],
+    },
+
+    // ---------- 練功路線：不主動攻擊的怪物人物 ----------
+    'reed-croc': {
+      name: '灘塗巨鱷',
+      ids: ['reed crocodile', 'crocodile', 'croc', '灘塗巨鱷', '巨鱷', '鱷魚', '鱷'],
+      desc: '一條長達三丈的巨鱷，渾身覆著墨綠色的厚鱗，背脊上一排骨刺像起伏的山巒。牠平日沉在灘塗的爛泥裡，只露出一雙眼睛與鼻孔，一動不動地等上好幾天。附近的漁民說，牠的年紀比最老的漁村還大，咬碎過的漁船不計其數。',
+      gender: 'male',
+      level: 103,
+      skills: { unarmed: 103, dodge: 103, parry: 82 },
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*從爛泥裡緩緩浮起，冷冷的眼睛盯著你。', '*張開大口曬著太陽，露出一排參差的利齒。'] },
+      attackMsgs: ['$N從泥裡暴起，巨口一合咬向$n的$l！', '$N甩動粗壯的尾巴，重重掃中$n的$l！', '$N一口咬住$n的$l，猛地一個翻滾！'],
+    },
+
+    'mist-leopard': {
+      name: '霧行山豹',
+      ids: ['mist leopard', 'leopard', '霧行山豹', '山豹', '豹'],
+      desc: '一頭身形修長的山豹，毛色灰白，身上的斑紋卻會隨著霧氣深淺變幻，在濃霧中幾乎與四周融為一體。牠走路沒有半點聲息，常常獵物還沒看清牠的身影，喉嚨就已經被咬住。山民說，霧中若聞到一股淡淡的麝香，就該停下腳步。',
+      gender: 'female',
+      level: 108,
+      skills: { unarmed: 108, dodge: 108, parry: 86 },
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*身影在霧裡一閃，又不見了。', '*伏在岩上，尾巴尖輕輕擺動，琥珀色的眼睛一眨不眨。'] },
+      attackMsgs: ['$N自霧中撲出，利爪抓向$n的$l！', '$N身形一晃，從側面一口咬向$n的$l！', '$N借著霧氣繞到$n身後，猛撲$n的$l！'],
+    },
+
+    'tree-mandrill': {
+      name: '巨木山魈',
+      ids: ['tree mandrill', 'mandrill', '巨木山魈', '山魈'],
+      desc: '一頭比人還高的山魈，臉上紅藍相間的花紋豔麗得駭人，渾身棕毛粗硬如鐵刷。牠常年住在古木的樹冠上，力大無窮，能單手扳斷碗口粗的樹枝。牠最喜歡從高處拿果核砸路過的旅人，再發出一陣刺耳的怪笑。',
+      gender: 'male',
+      level: 113,
+      skills: { unarmed: 113, dodge: 113, parry: 90 },
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*蹲在枝椏上，發出一陣刺耳的怪笑。', '*把一顆果核往你腳邊一扔，齜牙咧嘴地瞪著你。'] },
+      attackMsgs: ['$N從樹上盪下，雙腳踹向$n的$l！', '$N掄起粗壯的手臂，一拳砸向$n的$l！', '$N齜出長長的犬齒，一口咬向$n的$l！'],
+    },
+
+    'stone-lizard': {
+      name: '石膚巨蜥',
+      ids: ['stone lizard', 'lizard', '石膚巨蜥', '巨蜥', '蜥蜴', '蜥'],
+      desc: '一條身長丈餘的巨蜥，皮膚灰白粗糙，布滿風蝕般的孔洞，趴在石柱間一動不動時，簡直就是一塊倒臥的岩石。牠每隔幾年蛻一次皮，蛻下的皮殼堆在石縫裡，硬得能拿來磨刀。牠舔過的石頭，會留下一道白痕。',
+      gender: 'male',
+      level: 118,
+      skills: { unarmed: 118, dodge: 118, parry: 94 },
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*趴在石柱底下一動不動，你差點以為那是塊石頭。', '*吐出分叉的舌頭，在空氣中嘶嘶地探了探。'] },
+      attackMsgs: ['$N猛地張口，一口咬住$n的$l！', '$N甩起石鞭般的尾巴，抽向$n的$l！', '$N用粗糙的頭顱狠狠撞向$n的$l！'],
+    },
+
+    'thunder-beast': {
+      name: '雷角異獸',
+      ids: ['thunder beast', 'beast', '雷角異獸', '異獸'],
+      desc: '一頭形似犀牛的異獸，通體青黑，額上生著一根螺旋獨角，角身纏繞著細細的雷紋。每逢雷雨，牠便昂首立於高原上，任由雷光劈在角上，渾身毛髮根根豎起。牠的吼聲與雷鳴無異，據說高原上的雷，有一半是牠喊出來的。',
+      gender: 'male',
+      level: 123,
+      skills: { unarmed: 123, dodge: 123, parry: 98 },
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*昂首長嘯，吼聲與天上的雷鳴混成一片。', '*獨角上劈啪作響，跳出幾道細碎的電光。'] },
+      attackMsgs: ['$N低頭衝鋒，雷光纏繞的獨角頂向$n的$l！', '$N仰天一吼，一道雷光自角尖劈向$n的$l！', '$N沉重的前蹄踏下，震得$n的$l一陣酥麻！'],
+    },
+
+    'jade-python': {
+      name: '碧鱗巨蟒',
+      ids: ['jade python', 'python', 'snake', '碧鱗巨蟒', '巨蟒', '蟒蛇', '蟒'],
+      desc: '一條粗如水桶的巨蟒，鱗片碧綠溫潤，宛如一片片打磨過的玉石，與峽谷的岩壁幾乎同色。牠喜歡盤在岩壁的粗藤間偽裝成藤蔓，一動不動地等獵物從下方經過。據說牠蛻下的蛇皮常被當成玉片賣，騙過不少粗心的商人。',
+      gender: 'female',
+      level: 128,
+      skills: { unarmed: 128, dodge: 128, parry: 102 },
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*盤在岩壁上緩緩蠕動，碧綠的鱗片閃著溫潤的光。', '*吐著信子，冷冷地打量著你。'] },
+      attackMsgs: ['$N從岩壁上猛然垂下，一口咬向$n的$l！', '$N身軀一捲，死死纏住$n的$l！', '$N甩動粗大的尾巴，重重抽中$n的$l！'],
+    },
+
+    'ice-crane': {
+      name: '冰魄玄鶴',
+      ids: ['ice crane', 'crane', '冰魄玄鶴', '玄鶴', '鶴'],
+      desc: '一隻比人還高的巨鶴，羽色玄黑，翼尖與頸羽卻凝著一層薄冰，在寒煙中泛出幽幽的藍光。牠能單腳在冰湖上一站數日，呼出的氣息凝成冰晶，簌簌落在腳邊。傳說牠的鳴聲能讓湖面一夜封凍，所以冰湖從來不曾解凍。',
+      gender: 'female',
+      level: 133,
+      skills: { unarmed: 133, dodge: 133, parry: 106 },
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*單腳佇立在冰面上，頸羽間落下幾粒冰晶。', '*仰頸發出一聲清越的長鳴，四周的寒煙為之一凝。'] },
+      attackMsgs: ['$N長喙如劍，疾啄$n的$l！', '$N振翅一扇，捲起一陣冰霜打在$n的$l上！', '$N騰空而起，鐵爪抓向$n的$l！'],
+    },
+
+    'abyss-wraith': {
+      name: '寒淵幽魄',
+      ids: ['abyss wraith', 'wraith', '寒淵幽魄', '幽魄'],
+      desc: '一縷模糊的白影，依稀是個人形，卻沒有五官，下半身化作一團寒霧拖曳在地。據說它是墜入寒淵者殘存的執念，被冰氣凝聚不散。它所到之處冰霜驟生，碰到它的人會覺得一股寒意直透心底，彷彿連記憶都要被凍住。',
+      gender: 'none',
+      level: 138,
+      skills: { unarmed: 138, dodge: 138, parry: 110 },
+      flags: [],
+      chat: { chance: 0.02, lines: ['*無聲地飄過冰壁，所經之處結出一層白霜。', '*發出一陣若有若無的嗚咽，聽不出是哭還是笑。'] },
+      attackMsgs: ['$N伸出霧氣凝成的手，按向$n的$l！', '$N化作一陣寒風，穿透$n的$l！', '$N猛然撲上$n，寒氣直透$n的$l！'],
+    },
+
+    'moor-toad': {
+      name: '赤沼毒蟾',
+      ids: ['moor toad', 'toad', '赤沼毒蟾', '毒蟾', '蟾蜍', '蟾'],
+      desc: '一隻大如磨盤的蟾蜍，皮膚赤紅，背上布滿流著膿汁的疙瘩，一靠近就聞得到刺鼻的腥臭。牠蹲伏在泥沼中，只露出一雙鼓突的眼睛，舌頭彈出時快得看不清。赤沼的瘴氣，據說有一半是從牠背上的毒腺噴出來的。',
+      gender: 'male',
+      level: 143,
+      skills: { unarmed: 143, dodge: 143, parry: 114 },
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*鼓起喉囊，發出一聲沉悶的「咕——」。', '*背上的疙瘩滲出幾滴赤紅色的毒液，滴進泥裡嘶嘶作響。'] },
+      attackMsgs: ['$N舌頭閃電般彈出，捲向$n的$l！', '$N鼓腹一噴，一股毒霧撲上$n的$l！', '$N縱身一躍，重重壓在$n的$l上！'],
+    },
+
+    'bone-scorpion': {
+      name: '骨甲巨蠍',
+      ids: ['bone scorpion', 'scorpion', '骨甲巨蠍', '巨蠍', '蠍子', '蠍'],
+      desc: '一隻大如馬車的巨蠍，甲殼慘白，乍看像一副會動的骨架，背上還黏著不知從哪具骨骸拆來的碎骨。牠平時埋在白沙裡，只露出一截高高翹起的尾鉤。尾鉤末端的毒針泛著幽綠的光，被刺中的獵物很快便會僵直倒地。',
+      gender: 'female',
+      level: 148,
+      skills: { unarmed: 148, dodge: 148, parry: 118 },
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*從沙裡鑽出半截身子，尾鉤在烈日下閃著綠光。', '*兩隻巨螯喀喀開合，敲得沙地上的碎骨亂跳。'] },
+      attackMsgs: ['$N巨螯一夾，鉗住$n的$l！', '$N尾鉤高高揚起，毒針刺向$n的$l！', '$N從沙底竄出，蠍身重重撞上$n的$l！'],
+    },
+
+    'star-ape': {
+      name: '隕星猿王',
+      ids: ['star ape', 'ape', '隕星猿王', '猿王', '巨猿', '猿'],
+      desc: '一頭身高近兩丈的巨猿，渾身覆著暗紅色的長毛，胸口一大片毛皮被燒成焦黑，露出底下如鐵般隆起的肌肉。牠盤據在隕星崖頂，常抱著那塊發燙的隕石取暖，力氣大得能把磨盤大的石頭一把捏碎。牠一捶胸，整座斷崖都跟著震動。',
+      gender: 'male',
+      level: 153,
+      skills: { unarmed: 153, dodge: 153, parry: 122 },
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*雙拳猛捶胸口，震得崖上碎石簌簌落下。', '*抱著那塊發燙的隕石，眯著眼打了個呵欠。'] },
+      attackMsgs: ['$N掄起雙拳，像兩塊巨石般砸向$n的$l！', '$N一把抓住$n的$l，狠狠往地上摔！', '$N咆哮著撲上來，一口咬向$n的$l！'],
+    },
+
+    'primal-beast': {
+      name: '洪荒古獸',
+      ids: ['primal beast', 'beast', '洪荒古獸', '古獸'],
+      desc: '一頭不知名的古老巨獸，身形如小山，背上長滿青苔與碎石，乍看就像一座會移動的山丘。牠的皮肉堅逾金石，四肢粗如古木，每走一步大地都跟著震顫。牠似乎早已活過無數歲月，看人的眼神淡漠得像在看一粒塵土。',
+      gender: 'male',
+      level: 158,
+      skills: { unarmed: 158, dodge: 158, parry: 126 },
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*緩緩轉動巨大的頭顱，渾濁的眼睛淡漠地掃過你。', '*發出一聲低沉悠長的吼聲，遠處的山巒彷彿都在回應。'] },
+      attackMsgs: ['$N抬起粗如古木的前肢，重重踏向$n的$l！', '$N甩動山丘般的身軀，狠狠撞上$n的$l！', '$N張開巨口，一口咬向$n的$l！'],
+    },
+
+    // ---------- 練功路線（Lv78–98）人物 ----------
+    'tr-redface-mandrill': {
+      id: 'tr-redface-mandrill',
+      name: '赤面山魈',
+      ids: ['red mandrill', 'mandrill', '赤面山魈', '山魈'],
+      desc: '一頭人立而行的大猴，臉上一片赤紅，鼻樑兩側卻生著兩道靛藍的皺褶，像戴了一張鬼面。牠的手臂長得過膝，掌心粗糙如樹皮，最愛躲在霧裡怪笑，引得過路人回頭張望，再趁機搶走對方背上的乾糧。',
+      gender: 'male',
+      level: 78,
+      flags: ['animal'],
+      skills: { unarmed: 78, dodge: 78, parry: 62 },
+      chat: { chance: 0.02, lines: ['*蹲在巨石上，衝著你齜牙咧嘴地怪笑。', '*摘下一串野果，嚼了兩口又嫌棄地扔掉。'] },
+      attackMsgs: ['$N怪叫一聲撲上，長臂掄向$n的$l！', '$N一把揪住$n，張口便往$n的$l咬去！', '$N抓起一塊青苔石，狠狠砸向$n的$l！'],
+    },
+
+    'tr-jade-python': {
+      id: 'tr-jade-python',
+      name: '碧鱗竹蟒',
+      ids: ['bamboo python', 'python', '碧鱗竹蟒', '竹蟒', '蟒'],
+      desc: '一條粗如成人腰身的巨蟒，鱗片碧綠油亮，與竹竿的顏色一模一樣，盤在竹林裡時，幾乎分不出哪一截是竹、哪一截是蛇。牠吐信時帶出一縷甜腥的瘴氣，被纏上的獵物還沒覺得疼，便已昏昏沉沉地睡去。',
+      gender: 'female',
+      level: 83,
+      flags: ['animal'],
+      skills: { unarmed: 83, dodge: 83, parry: 66 },
+      chat: { chance: 0.02, lines: ['*盤在竹竿上緩緩收緊身軀，竹竿被勒得吱吱作響。', '*吐出蛇信，一縷淡綠的瘴氣在空中散開。'] },
+      attackMsgs: ['$N身軀一彈，張開大口咬向$n的$l！', '$N甩動粗大的蛇尾，橫掃$n的$l！', '$N一圈圈纏上來，狠狠勒住$n的$l！'],
+    },
+
+    'tr-ironquill-vulture': {
+      id: 'tr-ironquill-vulture',
+      name: '鐵翎蒼鷲',
+      ids: ['iron vulture', 'vulture', '鐵翎蒼鷲', '蒼鷲', '鷲'],
+      desc: '一隻展翅兩丈的巨鷲，羽毛鐵灰，翎尖硬得像鍛過的鐵片，抖動時錚錚有聲。牠的頸子光禿，皺褶裡嵌著陳年的血垢，雙眼卻冷靜得出奇。牠能在斷澗上空盤旋整日不落地，只等底下的東西先倒下。',
+      gender: 'female',
+      level: 88,
+      flags: ['animal'],
+      skills: { unarmed: 88, dodge: 88, parry: 70 },
+      chat: { chance: 0.02, lines: ['*在巖頂收攏雙翅，鐵灰的翎毛錚錚作響。', '*歪著光禿的頸子，冷冷地打量著你。'] },
+      attackMsgs: ['$N自高空俯衝而下，鐵爪抓向$n的$l！', '$N雙翼一扇，硬如鐵片的翎羽削過$n的$l！', '$N彎喙如鉤，狠狠啄在$n的$l上！'],
+    },
+
+    'tr-stoneback-bear': {
+      id: 'tr-stoneback-bear',
+      name: '負石巨熊',
+      ids: ['stoneback bear', 'bear', '負石巨熊', '巨熊', '熊'],
+      desc: '一頭站起來有兩人高的黑熊，背上長年磨蹭山石，毛皮與泥沙、松脂黏成一層堅硬的石殼，刀劍砍上去只濺出幾點火星。牠力大無窮，餓了便掀翻山石找蟲吃，嶺頂那堆亂石，全是牠一塊一塊翻起來的。',
+      gender: 'male',
+      level: 93,
+      flags: ['animal'],
+      skills: { unarmed: 93, dodge: 93, parry: 74 },
+      chat: { chance: 0.02, lines: ['*掀起一塊磨盤大的山石，低頭舔食底下的蟲蟻。', '*靠著樹幹蹭了蹭背，整棵樹都跟著搖晃起來。'] },
+      attackMsgs: ['$N人立而起，巨掌重重拍向$n的$l！', '$N低頭猛撞，石殼般的背脊撞上$n的$l！', '$N張開血盆大口，一口咬住$n的$l！'],
+    },
+
+    'tr-frostline-tiger': {
+      id: 'tr-frostline-tiger',
+      name: '霜紋巨虎',
+      ids: ['frost tiger', 'tiger', '霜紋巨虎', '巨虎', '虎'],
+      desc: '一頭雪白的巨虎，身上的斑紋不是黑色，而是一道道淡藍的冰紋。牠走在積雪上幾乎不留聲響，獵物往往還沒看見牠的影子，喉嚨便已經被咬斷了。有人說谷中的寒氣，就是從牠身上散出來的。',
+      gender: 'male',
+      level: 98,
+      flags: ['animal'],
+      skills: { unarmed: 98, dodge: 98, parry: 78 },
+      chat: { chance: 0.02, lines: ['*伏在雪地上，尾尖輕輕拍打著積雪。', '*張口打了個呵欠，吐出一團凝成冰霧的寒氣。'] },
+      attackMsgs: ['$N無聲無息地撲上，利爪撕向$n的$l！', '$N張口一咬，帶著寒氣的虎牙咬住$n的$l！', '$N虎尾一甩，挾著冰霜抽中$n的$l！'],
     },
   },
 

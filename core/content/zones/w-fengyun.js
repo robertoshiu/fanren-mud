@@ -28,8 +28,8 @@ export default {
 
     'cloud-ladder': {
       name: '風雲城・城西長街',
-      desc: '寬闊的青石長街連接南城門與中心廣場，街角茶肆裡江湖人壓低嗓音談論著「月圓之夜，紫禁之巔」的決戰傳聞。往西城外小徑可達群盜盤踞的狼山黑松嶺，往上（up）登上中心廣場，南邊回南城門。',
-      exits: { south: 'entry', up: 'gate-plaza', west: 'roc-cliff' },
+      desc: '寬闊的青石長街連接南城門與中心廣場，街角茶肆裡江湖人壓低嗓音談論著「月圓之夜，紫禁之巔」的決戰傳聞。往西城外小徑可達群盜盤踞的狼山黑松嶺，往上（up）登上中心廣場，南邊回南城門。往北有一條通往西郊荒渡的小路，越往深處對手越強，是練功的去處。',
+      exits: { south: 'entry', up: 'gate-plaza', west: 'roc-cliff', north: 'train-43' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'cloud-harpy', max: 2 }],
       details: {
@@ -178,6 +178,79 @@ export default {
       details: {
         '明月|琉璃瓦': '滿月當空，劍意沖霄，這一劍「天外飛仙」，註定名垂武林青史！',
       },
+    },
+
+    // ---------- 練功路線（Lv43–83） ----------
+    'train-43': {
+      name: '西郊荒渡',
+      desc: '城外一處早已荒廢的渡頭，老柳把枝條垂進渾濁的河水，拴船的木樁朽得只剩半截。黃昏時泥灘上滿是翻找魚骨的野狗，吠聲隔著蘆葦遠遠傳開，又被風吹散。往南回到風雲城・城西長街；往北再深入是廢棄驛站，那裡的對手更強。',
+      exits: { south: 'cloud-ladder', north: 'train-48' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-mudflat-cur', max: 2 }],
+    },
+
+    'train-48': {
+      name: '廢棄驛站',
+      desc: '官道旁一座廢棄的驛站，馬槽裡積滿雨水，牆上還貼著幾張褪色的緝捕告示，畫像上的臉早已被風雨磨平。牆角的火堆灰燼猶溫，昨夜顯然有人在這裡過夜。往南回到西郊荒渡；往北再深入是荒郊亂葬崗，那裡的對手更強。',
+      exits: { south: 'train-43', north: 'train-53' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-brokenblade-drifter', max: 2 }],
+    },
+
+    'train-53': {
+      name: '荒郊亂葬崗',
+      desc: '一片無人收殮的亂葬崗，墳頭木牌東倒西歪，有的連名字都沒刻上。烏鴉停在枯枝上，一聲不響地看著來人。翻開的泥土裡偶爾露出半截鏽刀，不知是哪一年哪一場私鬥留下的。往南回到廢棄驛站；往北再深入是焦松嶺道，那裡的對手更強。',
+      exits: { south: 'train-48', north: 'train-58' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-grave-vulture', max: 2 }],
+    },
+
+    'train-58': {
+      name: '焦松嶺道',
+      desc: '山路越走越窄，兩旁盡是被雷火燒焦的老松，樹皮上留著幾道深深的爪痕。風從嶺上灌下來，夾著一股腥膻氣。遠處偶爾傳來一聲狼嚎，很快又被松濤吞沒。往南回到荒郊亂葬崗；往北再深入是焦土廢寨，那裡的對手更強。',
+      exits: { south: 'train-53', north: 'train-63' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-scarred-lone-wolf', max: 2 }],
+    },
+
+    'train-63': {
+      name: '焦土廢寨',
+      desc: '山腰上一座被燒過的山寨，柵欄只剩幾根焦黑的木樁，聚義大堂塌了半邊，交椅倒在瓦礫裡。寨主早就死了，可總有幾個不肯下山的人守著空寨，彷彿還在等誰回來發號施令。往南回到焦松嶺道；往北再深入是嗚咽峽谷，那裡的對手更強。',
+      exits: { south: 'train-58', north: 'train-68' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-lingering-brigand', max: 2 }],
+    },
+
+    'train-68': {
+      name: '嗚咽峽谷',
+      desc: '兩面峭壁夾著一道深谷，風穿過岩縫，嗚嗚咽咽，像有人在哭。谷底散落著白骨，有獸骨也有人骨，已分不太清。岩壁高處的洞穴裡，偶爾亮起一雙雙幽綠的眼睛。往南回到焦土廢寨；往北再深入是孤崖斷橋，那裡的對手更強。',
+      exits: { south: 'train-63', north: 'train-73' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-gorge-mandrill', max: 2 }],
+    },
+
+    'train-73': {
+      name: '孤崖斷橋',
+      desc: '一座吊橋橫在兩崖之間，橋板缺了大半，只剩幾條老藤勉強相連。崖下雲霧翻滾，看不見底。橋頭石碑上原本刻著兩個字，卻被人用刀削去了，只留下一片深深的刀痕。往南回到嗚咽峽谷；往北再深入是雪嶺荒祠，那裡的對手更強。',
+      exits: { south: 'train-68', north: 'train-78' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-veiled-killer', max: 2 }],
+    },
+
+    'train-78': {
+      name: '雪嶺荒祠',
+      desc: '嶺頂一座破敗的山神祠，神像的頭不知被誰砍下，滾在供桌底下。雪從屋頂破洞落進來，堆滿了香爐。祠外風雪呼嘯，祠裡卻靜得出奇，靜得能聽見自己的心跳。往南回到孤崖斷橋；往北再深入是絕頂風口，那裡的對手更強。',
+      exits: { south: 'train-73', north: 'train-83' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-shrine-snow-bear', max: 2 }],
+    },
+
+    'train-83': {
+      name: '絕頂風口',
+      desc: '山脊最高處的一道隘口，四下再無遮蔽，罡風颳得人幾乎站不住腳。石縫裡插著幾柄鏽得看不出原樣的劍，劍穗早已爛光。來到這裡的人不多，能活著回去的更少。往南回到雪嶺荒祠；這裡已經是這條路的盡頭。',
+      exits: { south: 'train-78' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-windgap-sword-fool', max: 2 }],
     },
   },
 
@@ -472,6 +545,128 @@ export default {
       ask: {
         '貨|買|兵器': '疾風劍、雲紋軟甲、踏雲靴加上金創回氣丹藥，全是上等貨色！',
       },
+    },
+
+    // ---------- 練功路線（Lv43–83）人物 ----------
+    'tr-mudflat-cur': {
+      id: 'tr-mudflat-cur',
+      name: '黃毛野犬',
+      ids: ['mudflat cur', 'cur', 'dog', '黃毛野犬', '野犬', '狗'],
+      desc: '一頭瘦骨嶙峋的黃毛野狗，肋骨一根根浮在皮下，左耳缺了半邊，大概是搶食時被同伴咬掉的。牠不怕人，也不親人，只是遠遠地、一眨不眨地盯著你手裡的乾糧。',
+      gender: 'male',
+      level: 43,
+      flags: ['animal'],
+      skills: { unarmed: 43, dodge: 43, parry: 34 },
+      chat: { chance: 0.02, lines: ['*在泥灘上嗅來嗅去，叼起一截魚骨又扔下。', '*夾著尾巴退開兩步，喉嚨裡發出低低的嗚聲。'] },
+      attackMsgs: ['$N猛地竄上前，一口咬向$n的$l！', '$N壓低身子繞到側面，利齒撕向$n的$l！', '$N瘋了似地撲上來，前爪亂抓$n的$l！'],
+    },
+
+    'tr-brokenblade-drifter': {
+      id: 'tr-brokenblade-drifter',
+      name: '斷刀浪人',
+      ids: ['brokenblade drifter', 'drifter', 'ronin', '斷刀浪人', '浪人'],
+      desc: '一個衣衫襤褸的浪人，腰間掛著一柄斷了半截的刀。他不說自己從哪裡來，也不說要往哪裡去，只是一口一口地喝著劣酒。聽說他從前也有過名號，如今連他自己都忘了。',
+      gender: 'male',
+      level: 48,
+      flags: [],
+      skills: { unarmed: 48, dodge: 48, parry: 38 },
+      chat: { chance: 0.02, lines: ['酒是苦的，可是比人好。', '*摩挲著腰間那半截斷刀，眼神忽然變得很遠。'] },
+      attackMsgs: ['$N連刀帶鞘一揮，重重砸向$n的$l！', '$N腳下一錯，一記肘錘撞向$n的$l！', '$N醉步踉蹌，忽然一掌劈向$n的$l！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
+    },
+
+    'tr-grave-vulture': {
+      id: 'tr-grave-vulture',
+      name: '禿頸食腐鷲',
+      ids: ['grave vulture', 'vulture', '禿頸食腐鷲', '食腐鷲', '鷲'],
+      desc: '一隻翼展比人還寬的禿鷲，頸上光禿禿的，只剩一層皺巴巴的紅皮。牠總是蹲在最高的那座墳頭上，耐心地等著。牠知道，在這座城外，每天都會有人倒下。',
+      gender: 'female',
+      level: 53,
+      flags: ['animal'],
+      skills: { unarmed: 53, dodge: 53, parry: 42 },
+      chat: { chance: 0.02, lines: ['*收攏雙翼蹲在墳頭上，歪著光禿禿的腦袋打量你。', '*張開翅膀抖了抖，揚起一陣帶著腐味的灰。'] },
+      attackMsgs: ['$N自墳頭俯衝而下，鉤喙啄向$n的$l！', '$N雙翼猛拍，利爪抓向$n的$l！', '$N貼地掠過，翅骨狠狠掃中$n的$l！'],
+    },
+
+    'tr-scarred-lone-wolf': {
+      id: 'tr-scarred-lone-wolf',
+      name: '獨眼灰狼',
+      ids: ['scarred lone wolf', 'wolf', '獨眼灰狼', '灰狼', '狼'],
+      desc: '一頭肩背泛著鐵灰色的山狼，比尋常的狼大上一圈，左眼只剩一道舊疤。牠獨來獨往，從不跟狼群一起，大概是被趕出來的。被趕出來的狼，往往比留在群裡的更狠。',
+      gender: 'male',
+      level: 58,
+      flags: ['animal'],
+      skills: { unarmed: 58, dodge: 58, parry: 46 },
+      chat: { chance: 0.02, lines: ['*在焦黑的松根下嗅了嗅，抬起獨眼冷冷看了你一眼。', '*對著嶺上的風低嗥一聲，聲音沙啞而短促。'] },
+      attackMsgs: ['$N一聲不吭地撲出，獠牙直取$n的$l！', '$N從瞎眼那側欺近，一口咬住$n的$l！', '$N後腿一蹬，利爪撕開$n的$l！'],
+    },
+
+    'tr-lingering-brigand': {
+      id: 'tr-lingering-brigand',
+      name: '守寨殘匪',
+      ids: ['lingering brigand', 'brigand', 'bandit', '守寨殘匪', '殘匪', '山賊'],
+      desc: '一個鬍子拉碴的山賊，身上還套著當年寨裡發的皮背心，早已破得不成樣子。他把一雙鐵拳纏滿布條，每天對著木樁打上幾百下。寨子沒了，他卻不知道還能去哪裡。',
+      gender: 'male',
+      level: 63,
+      flags: [],
+      skills: { unarmed: 63, dodge: 63, parry: 50 },
+      chat: { chance: 0.02, lines: ['寨主說過，天塌下來，這寨子也得有人守著。', '*掄起纏著布條的拳頭，一拳一拳砸在焦黑的木樁上。'] },
+      attackMsgs: ['$N大喝一聲，纏布的鐵拳砸向$n的$l！', '$N低頭猛撞，肩膀頂向$n的$l！', '$N抄起一截燒焦的木樁，狠狠掄向$n的$l！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
+    },
+
+    'tr-gorge-mandrill': {
+      id: 'tr-gorge-mandrill',
+      name: '鬼面山魈',
+      ids: ['gorge mandrill', 'mandrill', '鬼面山魈', '山魈'],
+      desc: '一頭人立起來比人還高的山魈，臉上紅藍相間的紋路像戴了一張鬼面具。牠會學人笑，笑聲在谷裡來回迴盪，聽得人頭皮發麻。牠的手臂極長，能從石縫裡把東西一把撈出來。',
+      gender: 'male',
+      level: 68,
+      flags: ['animal'],
+      skills: { unarmed: 68, dodge: 68, parry: 54 },
+      chat: { chance: 0.02, lines: ['*蹲在岩石上咧嘴學人笑，笑聲在峽谷裡迴盪不止。', '*撿起一塊白骨敲了敲，又嫌棄地丟下谷底。'] },
+      attackMsgs: ['$N長臂一掄，巨掌搧向$n的$l！', '$N怪笑著撲上，一口咬向$n的$l！', '$N抓起碎石劈頭砸向$n的$l！'],
+    },
+
+    'tr-veiled-killer': {
+      id: 'tr-veiled-killer',
+      name: '黑巾殺手',
+      ids: ['veiled killer', 'killer', 'assassin', '黑巾殺手', '殺手'],
+      desc: '一個用黑巾蒙著臉的殺手，只露出一雙沒有表情的眼睛。收了誰的銀子，要殺的是誰，他自己也許都不在意。他只在意一件事：出手的時候，一定要比對方快。',
+      gender: 'male',
+      level: 73,
+      flags: [],
+      skills: { unarmed: 73, dodge: 73, parry: 58 },
+      chat: { chance: 0.02, lines: ['你不該來的。來了，就別問我是誰。', '*靠在斷橋的老藤上，慢慢纏緊手上的黑布。'] },
+      attackMsgs: ['$N身形一閃，掌緣如刀切向$n的$l！', '$N不知何時已到了身後，一指點向$n的$l！', '$N欺身直進，膝撞狠狠頂上$n的$l！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
+    },
+
+    'tr-shrine-snow-bear': {
+      id: 'tr-shrine-snow-bear',
+      name: '白毛巨羆',
+      ids: ['shrine snow bear', 'bear', '白毛巨羆', '巨羆', '熊'],
+      desc: '一頭毛色雪白的巨羆，站起來比祠門還高，掌上的爪子像五把彎刀。牠在祠後的石洞裡過冬，被吵醒時脾氣不大好。不過只要不去碰牠的洞，牠多半懶得理你。',
+      gender: 'female',
+      level: 78,
+      flags: ['animal'],
+      skills: { unarmed: 78, dodge: 78, parry: 62 },
+      chat: { chance: 0.02, lines: ['*慢吞吞地舔著掌上的雪，鼻孔噴出兩道白氣。', '*翻了個身，背靠著無頭神像打了個長長的呵欠。'] },
+      attackMsgs: ['$N人立而起，巨掌當頭拍向$n的$l！', '$N低吼一聲，彎刀般的爪子撕向$n的$l！', '$N整個身軀撞過來，壓向$n的$l！'],
+    },
+
+    'tr-windgap-sword-fool': {
+      id: 'tr-windgap-sword-fool',
+      name: '風口劍癡',
+      ids: ['windgap sword fool', 'swordsman', 'fool', '風口劍癡', '劍癡'],
+      desc: '一個披頭散髮的劍客，衣衫破得只剩幾條布，赤腳站在風口上一動不動。他的劍早已斷了，如今只用兩根手指比劃。有人說他在等一個人，也有人說，那人早就死在他劍下了。',
+      gender: 'male',
+      level: 83,
+      flags: [],
+      skills: { unarmed: 83, dodge: 83, parry: 66 },
+      chat: { chance: 0.02, lines: ['劍斷了，可是劍還在。在這裡。', '*並指如劍，對著呼嘯的風一下一下地刺，神情專注得嚇人。'] },
+      attackMsgs: ['$N並指如劍，嗤的一聲刺向$n的$l！', '$N身隨風動，雙指斜斜劃過$n的$l！', '$N忽然欺近，指尖一點直取$n的$l！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
     },
   },
 

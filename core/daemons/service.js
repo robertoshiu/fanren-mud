@@ -205,6 +205,12 @@ export default {
     work: { name: '打工處', test(s, room) { return !!s.jobAt(room); } },
   },
 
+  // travel 練功：走到 hunt 清單第一名的地方
+  nearestHunt(p) {
+    const best = this.huntSpots(p, 1)[0];
+    return best ? best.room.id : null;
+  },
+
   // 同一顆行星（或同一個異界）裡最近的地點
   nearest(p, kind) {
     const w = this.world;
@@ -230,6 +236,110 @@ export default {
     return null;
   },
 
+  // ---------- 練功：附近適合你等級的怪物 ----------
+  // 估計勝算：等級比加上菁英的加成（和 combat.winChance 同一套公式，只是用原型算）
+  protoWin(p, proto) {
+    const power = this.world.d.skills.power(p);
+    const f = proto.flags || [];
+    const c = f.includes('boss') ? 0.93 : f.includes('elite') ? 0.85 : 0.75;
+    return 1 / (1 + Math.exp(-9 * ((power + 10) / (proto.level + 10) - c)));
+  },
+
+  // 能拿來練功的怪：會死、不是首領、不是師父商人衛兵、不是試煉塔
+  trainable(proto) {
+    const f = proto?.flags || [];
+    if (!proto || proto.kind !== 'npc' || !proto.level) return false;
+    if (['nokill', 'shopkeeper', 'guard', 'tower', 'spar', 'boss'].some((x) => f.includes(x))) return false;
+    if (proto.shop || proto.master) return false;
+    // 不主動攻擊的人：有名有姓的人物、或只會聊天不掉東西的平民（老農夫）不算練功對象
+    const human = !f.includes('animal') && !f.includes('machine') && proto.gender !== 'none';
+    if (human && !f.includes('aggressive') && (proto.title || (proto.ask && !(proto.drops || []).length))) return false;
+    return true;
+  },
+
+  huntSpots(p, limit = 6) {
+    const w = this.world;
+    const nav = w.d.nav;
+    const start = p.room();
+    if (!start) return [];
+    const power = w.d.skills.power(p);
+    const planet = nav.planet(start.id);
+    const spots = [];
+    const seen = new Map([[start.id, 0]]);
+    const queue = [start.id];
+    while (queue.length && seen.size < 4000) {
+      const id = queue.shift();
+      const room = w.room(id);
+      if (!room.has('city')) {
+        for (const s of room.spawns || []) {
+          const proto = w.protos.get(s.id);
+          if (!this.trainable(proto)) continue;
+          const agg = (proto.flags || []).includes('aggressive');
+          const n = s.max + (agg ? 0 : w.extraSpawn(s.id, w.zones.get(room.zone)));
+          const win = this.protoWin(p, proto) - (agg ? 0.12 * (n - 1) : 0);
+          if (win < 0.55 || proto.level < power - 12) continue;
+          spots.push({ room, dist: seen.get(id), proto, n, agg, win, elite: (proto.flags || []).includes('elite') });
+        }
+      }
+      for (const to of Object.values(room.exits || {})) {
+        if (seen.has(to)) continue;
+        const r = w.room(to);
+        if (!r || nav.planet(to) !== planet || !nav.canEnter(p, r)) continue;
+        seen.set(to, seen.get(id) + 1);
+        queue.push(to);
+      }
+    }
+    // 不主動攻擊的優先，再挑等級最貼近、最近的；同一種怪只列最近的一處
+    const score = (x) => (x.agg ? 40 : 0) + (x.elite ? 20 : 0) + Math.abs(x.proto.level - (power - 2)) * 2 + x.dist * 0.5;
+    spots.sort((a, b) => score(a) - score(b));
+    const out = [];
+    const used = new Set();
+    for (const x of spots) {
+      if (used.has(x.proto.id)) continue;
+      used.add(x.proto.id);
+      out.push(x);
+      if (out.length >= limit) break;
+    }
+    return out;
+  },
+
+  // 等級範圍涵蓋這個等級的異界（建議等級的下限不高於你、上限不低於你）
+  worldsFor(power) {
+    return this.world.d.nav.worlds().filter((x) => {
+      const [lo, hi] = String(x.levels || '').split(/[–-]/).map(Number);
+      return lo && hi && power >= lo - 3 && power <= hi;
+    });
+  },
+
+  // 怎麼跨到異界：在星團就教你走星門，在異界就教你回去
+  worldHint(p) {
+    const w = this.world;
+    const power = w.d.skills.power(p);
+    const inWorld = w.d.nav.planet(p.room().id).startsWith('world:');
+    const fit = this.worldsFor(power);
+    const names = fit.map((x) => `${x.name}（${x.levels}，portal ${x.key}）`).join('、');
+    let o = fit.length ? `適合你等級的異界：${names}。\n` : '';
+    o += inWorld
+      ? '換世界：回到這個異界的入口輸入 portal home 回萬界星門，再 portal 〈代號〉 到別的異界（portal 不加代號會列出全部）。\n'
+      : '怎麼去異界：travel 萬界星門（王都中央廣場往下），在那裡輸入 portal 〈代號〉；要回來時到異界入口輸入 portal home。\n';
+    return o;
+  },
+
+  hunt(p) {
+    const w = this.world;
+    const power = w.d.skills.power(p);
+    const list = this.huntSpots(p);
+    if (!list.length) {
+      return p.tell(`這一帶沒有適合你（等級 ${power}）練功的對手。\n${this.worldHint(p)}`);
+    }
+    const rows = list.map((x) => {
+      const where = x.dist ? `${x.dist} 步` : '就在這裡';
+      const tag = x.agg ? `{YEL}主動攻擊${x.n > 1 ? `、一次 ${x.n} 隻` : ''}{NOR}` : `不主動攻擊${x.n > 1 ? `、${x.n} 隻` : ''}`;
+      return `  Lv${String(x.proto.level).padEnd(4)}${x.proto.name}${x.elite ? '（菁英）' : ''}　${tag}　勝算約 ${Math.round(Math.min(0.99, x.win) * 10)} 成\n        ${x.room.name}（${where}${x.dist ? `，travel ${x.room.id}` : ''}）`;
+    });
+    p.tell(`{HIC}◎ 附近適合練功的對手（你的等級 ${power}）◎{NOR}\n${rows.join('\n')}\n輸入 travel 練功 直接走到最適合的地方；比你低 12 級以上的經驗太少，不列。\n{CYN}${this.worldHint(p)}{NOR}`);
+  },
+
   supply(p) {
     const rows = [];
     for (const [kind, label] of [['inn', '休息（rest）'], ['food', '買食物飲水（list／buy）'], ['water', '裝水（fill）'], ['work', '打工（work）']]) {
@@ -247,6 +357,7 @@ export default {
       '到練武場 learn trainer sword 5（或 blade、unarmed），把基本功學到 10 級左右；fight 教頭可以切磋練功。',
       '缺錢就到麥田、農舍或雜貨鋪 work 打工；累了回診所 rest（新手免費）。',
       '村東林間、後山坡的野豬，麥田的母雞都能打；打完 loot，獸皮可以拿去雜貨鋪 sell 換錢。',
+      '不知道去哪練功就輸入 hunt（練功），會列出附近適合你等級的怪物；travel 練功 直接走過去。',
     ] },
     { max: 25, title: '拜師與王都', lines: [
       '主線會帶你去格利斯王都，把晶片交給法提瑪大師，接著拜師（騎士團、魔導院在王都，太一宗、流雲門在西山）。',
@@ -290,6 +401,9 @@ export default {
     const inn = this.nearest(p, 'inn');
     const food = this.nearest(p, 'food');
     out += `{CYN}補給：{NOR}休息 ${inn ? `${inn.room.name}（${inn.dist} 步）` : '附近沒有'}　食物 ${food ? `${food.room.name}（${food.dist} 步）` : '附近沒有'}　（supply 看完整清單）\n`;
+    const spot = this.huntSpots(p, 1)[0];
+    out += `{CYN}練功：{NOR}${spot ? `Lv${spot.proto.level} ${spot.proto.name}，${spot.room.name}（${spot.dist} 步）` : '附近沒有適合的對手'}　（hunt 看完整清單，travel 練功 直接過去）\n`;
+    if (power >= 12) out += this.worldHint(p);
     const next = this.STAGES[idx + 1];
     if (next) out += `下一階段：${next.title}（實力約 ${stage.max} 以上）。\n`;
     out += '危險的地方會用紅色標出；自動導航會繞開，非經過不可時會先提醒你。\n';

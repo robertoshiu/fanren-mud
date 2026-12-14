@@ -31,8 +31,8 @@ export default {
 
     'west-road': {
       name: '諾頓大陸・遠風鎮大道',
-      desc: '穿過西方海渡，眼前是東方故事最古老的西幻大地「諾頓大陸」。遠風鎮外的石板大道穿過麥田，里程石指著諾達尼亞城與精靈村的方向。田埂與灌木間不時竄出矮小的綠皮哥布林與野豬人，咯咯怪笑著四處劫掠。東邊回雪亭鎮，西邊通往諾達尼亞城。',
-      exits: { east: 'ferry', west: 'castle-yard' },
+      desc: '穿過西方海渡，眼前是東方故事最古老的西幻大地「諾頓大陸」。遠風鎮外的石板大道穿過麥田，里程石指著諾達尼亞城與精靈村的方向。田埂與灌木間不時竄出矮小的綠皮哥布林與野豬人，咯咯怪笑著四處劫掠。東邊回雪亭鎮，西邊通往諾達尼亞城。往南有一條通往荒麥田埂的小路，越往深處對手越強，是練功的去處。',
+      exits: { east: 'ferry', west: 'castle-yard', south: 'train-18' },
       flags: ['outdoor'],
       spawns: [{ npc: 'goblin', max: 2 }],
       details: {
@@ -199,6 +199,55 @@ export default {
       details: {
         '聖木|斷樁': '曾棲息金色烏鴉的太古聖木被攔腰砍斷，切口至今仍冒著漆黑混沌妖煙。',
       },
+    },
+
+    // ---------- 練功路線（Lv18–43） ----------
+    'train-18': {
+      name: '荒麥田埂',
+      desc: '收割過後無人照料的麥田，殘稈東倒西歪，田埂上滿是被啃斷的麥穗與細小蹄印。歪斜的稻草人帽簷上停著幾隻烏鴉，風一吹，枯黃麥浪沙沙作響，偶有毛茸茸的影子從稈間一竄而過。往北回到諾頓大陸・遠風鎮大道；往南再深入是廢棄磨坊，那裡的對手更強。',
+      exits: { north: 'west-road', south: 'train-23' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-horned-hare', max: 2 }],
+    },
+
+    'train-23': {
+      name: '廢棄磨坊',
+      desc: '河邊一座水車早已停轉的老磨坊，木葉片爛了大半，屋頂塌出一個大洞。屋內散落著翻倒的麵粉袋、生鏽的鐵鍋與啃剩的骨頭，牆上用木炭畫滿歪扭的記號，空氣裡混著霉味與刺鼻的腥臊。往北回到荒麥田埂；往南再深入是霧松菇林，那裡的對手更強。',
+      exits: { north: 'train-18', south: 'train-28' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-goblin-scavenger', max: 2 }],
+    },
+
+    'train-28': {
+      name: '霧松菇林',
+      desc: '老松林底下終年不見天日，地面鋪著厚厚的松針與青苔，大大小小的菇傘從樹根間冒出，有的比人還高。白霧在樹幹間緩緩流動，四下靜得只聽見水珠從傘緣滴落，偶爾某朵菇傘還會自己挪動位置。往北回到廢棄磨坊；往南再深入是斷垣哨塔，那裡的對手更強。',
+      exits: { north: 'train-23', south: 'train-33' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-mushroom-sprite', max: 2 }],
+    },
+
+    'train-33': {
+      name: '斷垣哨塔',
+      desc: '山坡上一座早已廢棄的石砌哨塔，塔頂塌了半邊，旗桿只剩一截焦黑木樁。塔下圍著一圈殘破木柵，地上散著鏽蝕的箭頭與爛掉的皮靴，火堆餘燼還帶著溫度，顯然有人才剛在這裡歇過腳。往北回到霧松菇林；往南再深入是鹽風海崖，那裡的對手更強。',
+      exits: { north: 'train-28', south: 'train-38' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-tower-deserter', max: 2 }],
+    },
+
+    'train-38': {
+      name: '鹽風海崖',
+      desc: '林地在這裡驟然斷開，崖下是灰黑色的海。崖頂寸草不生，岩石被鹽霧蝕出蜂窩般的孔洞，崖縫裡堆著乾枯的海草和魚骨。海風又鹹又冷，夾著浪頭拍岸的轟響，頭頂不時掠過一道巨大的翅影。往北回到斷垣哨塔；往南再深入是雷殛礁岸，那裡的對手更強。',
+      exits: { north: 'train-33', south: 'train-43' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-brine-eagle', max: 2 }],
+    },
+
+    'train-43': {
+      name: '雷殛礁岸',
+      desc: '海崖底下一片漆黑礁岸，岩石被雷火劈得焦裂，縫隙裡積著冒泡的海水。烏雲終年壓在頭頂，紫白電光在雲層裡無聲遊走。礁石間立著幾尊面目被浪磨平的古老石像，有幾尊的位置似乎和上次不太一樣。往北回到鹽風海崖；這裡已經是這條路的盡頭。',
+      exits: { north: 'train-38' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-reef-gargoyle', max: 2 }],
     },
   },
 
@@ -634,6 +683,87 @@ export default {
         '$N混沌黑焰凝成巨拳，狠狠砸向$n的$l！',
         '$N捲起漫天魔風抽向$n的$l！',
       ],
+    },
+
+    // ---------- 練功路線（Lv18–43）人物 ----------
+    'tr-horned-hare': {
+      id: 'tr-horned-hare',
+      name: '麥穗角兔',
+      ids: ['horned hare', 'hare', '麥穗角兔', '角兔', '兔子'],
+      desc: '一隻比家貓還壯的野兔，額前生著一支短而尖的螺旋小角，毛色和熟麥穗一樣金黃。牠專挑最飽滿的麥穗啃，被人撞見時會豎起長耳、後腿猛蹬地面示威；若還不退，便低頭用角頂過來。',
+      gender: 'female',
+      level: 18,
+      flags: ['animal'],
+      skills: { unarmed: 18, dodge: 18, parry: 14 },
+      chat: { chance: 0.02, lines: ['*豎起長耳朵，鼻頭飛快地抽動。', '*叼著半截麥穗，一蹦就鑽進稈叢裡不見了。'] },
+      attackMsgs: ['$N後腿一蹬，額上小角直頂$n的$l！', '$N從麥稈間竄出，一口咬住$n的$l！', '$N凌空翻身，後腿狠狠踹向$n的$l！'],
+    },
+
+    'tr-goblin-scavenger': {
+      id: 'tr-goblin-scavenger',
+      name: '哥布林拾荒者',
+      ids: ['goblin scavenger', 'scavenger', 'goblin', '哥布林拾荒者', '拾荒者', '哥布林'],
+      desc: '一個個頭只到人腰間的綠皮小怪，背著塞滿破鍋、銅釘與碎布的大麻袋，走起路來叮噹作響。牠缺了半隻耳朵，眼珠滴溜溜地轉，見什麼都想往袋裡塞；被逼急了，就掄起釘滿鐵釘的木棒亂砸。',
+      gender: 'male',
+      level: 23,
+      flags: [],
+      skills: { unarmed: 23, dodge: 23, parry: 18 },
+      chat: { chance: 0.02, lines: ['*把一隻破鞋塞進麻袋，得意地咯咯怪笑。', '亮亮的……那個亮亮的給我！'] },
+      attackMsgs: ['$N掄起釘滿鐵釘的木棒，砸向$n的$l！', '$N把麻袋一甩，滿袋破鍋撞上$n的$l！', '$N尖叫著撲上來，一口咬在$n的$l上！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
+    },
+
+    'tr-mushroom-sprite': {
+      id: 'tr-mushroom-sprite',
+      name: '菇傘林精',
+      ids: ['mushroom sprite', 'sprite', 'mushroom', '菇傘林精', '林精', '菇精'],
+      desc: '一朵半人高的大菇，傘蓋上綴著乳白斑點，傘柄底下分出幾條細根當腳，搖搖晃晃地在林間踱步。它沒有眼睛，卻總能轉向有人的方向；受到驚擾時傘蓋一抖，便噴出一大團嗆人的灰綠孢子。',
+      gender: 'none',
+      level: 28,
+      flags: [],
+      skills: { unarmed: 28, dodge: 28, parry: 22 },
+      chat: { chance: 0.02, lines: ['*傘蓋輕輕一抖，灑下一陣細細的孢粉。', '*挪動根腳，慢吞吞地換到另一棵松樹底下。'] },
+      attackMsgs: ['$N傘蓋一抖，嗆人的孢子撲向$n的$l！', '$N用粗壯的傘柄狠狠撞向$n的$l！', '$N甩出濕黏的根鬚，抽向$n的$l！'],
+    },
+
+    'tr-tower-deserter': {
+      id: 'tr-tower-deserter',
+      name: '哨塔逃卒',
+      ids: ['tower deserter', 'deserter', '哨塔逃卒', '逃卒'],
+      desc: '一個穿著褪色舊軍袍的漢子，胸前的徽記被刀刮得一乾二淨。他鬍子拉碴、眼窩深陷，腰間掛著一柄缺口短劍，整天縮在哨塔陰影裡烤火。他從不提從前的事，有人靠近，手就不自覺按上劍柄。',
+      gender: 'male',
+      level: 33,
+      flags: [],
+      skills: { unarmed: 33, dodge: 33, parry: 26 },
+      chat: { chance: 0.02, lines: ['這座塔沒人守了……也不會有人來找我。', '*往火堆裡添了根柴，警覺地抬頭四望。'] },
+      attackMsgs: ['$N抽出缺口短劍，斜劈$n的$l！', '$N掄起劍柄，重重砸向$n的$l！', '$N使出一記軍中摔絆，狠狠撞向$n的$l！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
+    },
+
+    'tr-brine-eagle': {
+      id: 'tr-brine-eagle',
+      name: '鹽霧海鷲',
+      ids: ['brine eagle', 'eagle', '鹽霧海鷲', '海鷲', '鷲'],
+      desc: '一頭展翅足有一丈寬的灰白巨鷲，羽毛上結著一層薄薄的鹽霜，在日光下閃著細碎白光。牠在崖縫裡築巢，專抓海中大魚，鐵鉤似的爪子能在礁石上刮出白痕；誰走得太靠近巢穴，牠便從高空直撲而下。',
+      gender: 'male',
+      level: 38,
+      flags: ['animal'],
+      skills: { unarmed: 38, dodge: 38, parry: 30 },
+      chat: { chance: 0.02, lines: ['*張開雙翼，乘著海風在崖頂盤旋。', '*用鉤喙梳理羽毛，抖落一層細白的鹽霜。'] },
+      attackMsgs: ['$N從高空俯衝而下，鐵爪抓向$n的$l！', '$N巨翼一拍，挾著鹽霧掃向$n的$l！', '$N鉤喙猛啄，直取$n的$l！'],
+    },
+
+    'tr-reef-gargoyle': {
+      id: 'tr-reef-gargoyle',
+      name: '礁岸石像',
+      ids: ['reef gargoyle', 'gargoyle', 'statue', '礁岸石像', '石像'],
+      desc: '一尊比人還高的灰黑石像，雕的是一頭蹲踞的怪獸，面目早被海浪磨得模糊。雷雨夜裡它會被電光喚醒，石縫中流竄著藍白電弧，沉重的腳步每踏一下，整片礁岸就跟著一震；天一放晴，它又靜止不動。',
+      gender: 'none',
+      level: 43,
+      flags: [],
+      skills: { unarmed: 43, dodge: 43, parry: 34 },
+      chat: { chance: 0.02, lines: ['*石縫間竄過一道細細的電弧，發出劈啪輕響。', '*緩緩轉動石首，空洞的眼窩對準了你。'] },
+      attackMsgs: ['$N掄起沉重的石臂，轟然砸向$n的$l！', '$N周身電弧一閃，雷勁撞上$n的$l！', '$N石爪橫掃，刮向$n的$l！'],
     },
   },
 

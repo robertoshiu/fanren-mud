@@ -28,8 +28,8 @@ export default {
 
     'candy-forest': {
       name: '迷藏森林',
-      desc: '新手村外霧氣迷離的古林，是異想世界菜鳥打怪練功的第一站。林中怪石嶙峋、古樹盤根，近來因魔界之門鬆動，成群妖化野獸與樹魔在林間四處作亂。東邊回江津武館，北邊是林中深澗。',
-      exits: { east: 'plaza', north: 'syrup-falls' },
+      desc: '新手村外霧氣迷離的古林，是異想世界菜鳥打怪練功的第一站。林中怪石嶙峋、古樹盤根，近來因魔界之門鬆動，成群妖化野獸與樹魔在林間四處作亂。東邊回江津武館，北邊是林中深澗。往南有一條通往糖霜小徑的小路，越往深處對手越強，是練功的去處。',
+      exits: { east: 'plaza', north: 'syrup-falls', south: 'train-18' },
       flags: ['outdoor'],
       spawns: [{ npc: 'candy-golem', max: 2 }],
       details: {
@@ -172,6 +172,79 @@ export default {
       details: {
         '枯樹|魔座': '正是《異俠》楔子中那座詭異枯樹茅屋的幻影重現。',
       },
+    },
+
+    // ---------- 練功路線（Lv18–58） ----------
+    'train-18': {
+      name: '糖霜小徑',
+      desc: '林間小徑鋪著一層白白的糖霜，踩上去沙沙作響，路旁灌木結滿五顏六色的硬糖果子。空氣甜得發膩，螞蟻排成長隊搬運糖粒，樹根旁不時能看見黏著焦糖的乾草窩，裡頭傳來窸窸窣窣的聲音。往北回到迷藏森林；往南再深入是蜜漿花圃，那裡的對手更強。',
+      exits: { north: 'candy-forest', south: 'train-23' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-caramel-hedgehog', max: 2 }],
+    },
+
+    'train-23': {
+      name: '蜜漿花圃',
+      desc: '一片被遺忘的花圃，花朵開得比人頭還大，花瓣半透明，像是用麥芽糖吹出來的。花心淌著濃稠的金色蜜漿，滴在地上結成一顆顆糖珠。嗡嗡聲從四面八方傳來，連空氣都在輕輕震動。往北回到糖霜小徑；往南再深入是薑餅屋廢墟，那裡的對手更強。',
+      exits: { north: 'train-18', south: 'train-28' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-frosting-bees', max: 2 }],
+    },
+
+    'train-28': {
+      name: '薑餅屋廢墟',
+      desc: '林子深處一座崩塌的薑餅小屋，牆壁受潮發軟，屋頂的糖瓦碎了一地，煙囪歪成古怪的角度。窗框上的糖霜花紋早已發黃，門口散落著斷手斷腳的薑餅小人，地上卻留著一串新鮮的碎餅屑腳印。往北回到蜜漿花圃；往南再深入是齒輪荒巷，那裡的對手更強。',
+      exits: { north: 'train-23', south: 'train-33' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-gingerbread-puppet', max: 2 }],
+    },
+
+    'train-33': {
+      name: '齒輪荒巷',
+      desc: '小鎮邊緣一條沒有人住的窄巷，兩旁店鋪的招牌都換成了停擺的鐘面，指針各自停在不同的時刻。石板縫裡卡滿大大小小的齒輪與彈簧，牆角油漬泛著鐵鏽味，巷子深處不時傳來喀噠喀噠的上發條聲。往北回到薑餅屋廢墟；往南再深入是停擺鐘樓，那裡的對手更強。',
+      exits: { north: 'train-28', south: 'train-38' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-clockwork-hound', max: 2 }],
+    },
+
+    'train-38': {
+      name: '停擺鐘樓',
+      desc: '鎮中央那座高聳的鐘樓早已停擺，巨大的鐘面裂成好幾塊，一根斷掉的指針垂在半空。蛀爛的木梯盤旋而上，頂層懸著一口生滿銅綠的大鐘，鐘舌下倒掛著密密麻麻的黑影，一有動靜便翅聲大作。往北回到齒輪荒巷；往南再深入是斷劍石坡，那裡的對手更強。',
+      exits: { north: 'train-33', south: 'train-43' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-belfry-bat', max: 2 }],
+    },
+
+    'train-43': {
+      name: '斷劍石坡',
+      desc: '出了小鎮往山上走，一道亂石坡上插著許多斷劍，有的只剩劍柄，有的鏽成暗紅色。這裡曾是某座山門的練劍場，石階早已崩落，雜草從劍痕縱橫的石板縫裡長出。坡頂幾座破帳篷前，篝火終日不熄。往北回到停擺鐘樓；往南再深入是寒松絕壁，那裡的對手更強。',
+      exits: { north: 'train-38', south: 'train-48' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-outcast-swordsman', max: 2 }],
+    },
+
+    'train-48': {
+      name: '寒松絕壁',
+      desc: '山路越走越窄，最後只剩一條貼著絕壁鑿出的棧道。崖邊幾棵老松被積雪壓彎了腰，岩縫裡結著粗長的冰柱，寒風從谷底倒灌上來，吹得人睜不開眼。雪地上一串碗口大的梅花爪印，一路延伸到松樹後面。往北回到斷劍石坡；往南再深入是荒廢劍塚，那裡的對手更強。',
+      exits: { north: 'train-43', south: 'train-53' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-frost-leopard', max: 2 }],
+    },
+
+    'train-53': {
+      name: '荒廢劍塚',
+      desc: '絕壁盡頭的一片平台上，密密麻麻插滿了無主的長劍，每一把底下都壓著一塊無字石碑。這裡沒有鳥叫也沒有蟲鳴，連風聲都像被劍刃割碎了。偶爾某把劍會自己嗡嗡顫動，劍身映出一張模糊的人臉。往北回到寒松絕壁；往南再深入是雷劈枯峰，那裡的對手更強。',
+      exits: { north: 'train-48', south: 'train-58' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-sword-wraith', max: 2 }],
+    },
+
+    'train-58': {
+      name: '雷劈枯峰',
+      desc: '山頂只剩一片被雷火燒焦的亂石，枯死的松樹只剩焦黑樹幹，像一柄柄插在地上的斷戟。天空終日陰沉，悶雷在雲裡翻滾。碎石堆間散落著巴掌大的灰鐵骨片，邊緣鋒利如刀，不知是什麼巨獸褪下來的。往北回到荒廢劍塚；這裡已經是這條路的盡頭。',
+      exits: { north: 'train-53' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-blade-ridge-lizard', max: 2 }],
     },
   },
 
@@ -457,6 +530,125 @@ export default {
         '$N枯掌一翻，毀滅魔勁拍向$n的$l！',
         '$N血眸一閃，無形魔威震傷$n的$l！',
       ],
+    },
+
+    // ---------- 練功路線（Lv18–58）人物 ----------
+    'tr-caramel-hedgehog': {
+      id: 'tr-caramel-hedgehog',
+      name: '焦糖刺蝟',
+      ids: ['caramel hedgehog', 'hedgehog', '焦糖刺蝟', '刺蝟'],
+      desc: '一隻圓滾滾的刺蝟，背上的尖刺沾滿凝固的焦糖，金褐發亮，像頂著一身麥芽糖針。牠最愛在糖霜堆裡打滾，越滾刺就越黏越硬；受了驚便縮成一團往人身上直撞，被扎到可不好受。',
+      gender: 'male',
+      level: 18,
+      flags: ['animal'],
+      skills: { unarmed: 18, dodge: 18, parry: 14 },
+      chat: { chance: 0.02, lines: ['*在糖霜堆裡打了個滾，背刺又多黏了一層糖。', '*抽動著小黑鼻子，嗅著空氣裡的甜味。'] },
+      attackMsgs: ['$N縮成一團焦糖刺球，滾撞向$n的$l！', '$N猛一抖背，黏硬的糖刺扎向$n的$l！', '$N張開小嘴，一口咬住$n的$l！'],
+    },
+
+    'tr-frosting-bees': {
+      id: 'tr-frosting-bees',
+      name: '糖霜蜂群',
+      ids: ['frosting bees', 'bee swarm', 'bees', '糖霜蜂群', '蜂群', '蜜蜂'],
+      desc: '一大團拇指大小的白色蜜蜂，翅膀沾著亮晶晶的糖霜，飛起來像一陣會轉彎的細雪。牠們守著花圃裡的蜜漿，嗡嗡聲忽高忽低；只要有人伸手摘花，整團蜂群便猛地收攏，朝來人臉上撲去。',
+      gender: 'none',
+      level: 23,
+      flags: [],
+      skills: { unarmed: 23, dodge: 23, parry: 18 },
+      chat: { chance: 0.02, lines: ['*嗡嗡聲忽然拔高，整團蜂群繞著花朵轉了一圈。', '*幾隻蜜蜂離群飛到你面前，又慢悠悠地飛了回去。'] },
+      attackMsgs: ['$N猛地收攏成一團，螫向$n的$l！', '$N化作一陣糖霜白霧，鑽到$n的$l上亂螫！', '$N嗡嗡怪響，群蜂齊撲$n的$l！'],
+    },
+
+    'tr-gingerbread-puppet': {
+      id: 'tr-gingerbread-puppet',
+      name: '薑餅傀儡',
+      ids: ['gingerbread puppet', 'puppet', '薑餅傀儡', '傀儡', '薑餅人'],
+      desc: '一個和孩童差不多高的薑餅人，糖霜畫的笑臉已經裂開，鈕扣是三顆褪色的軟糖。不知被誰施了法，它自己從烤盤裡爬了出來，至今還在廢墟裡來回巡邏；烤焦的手臂硬得像石頭，打在人身上咚咚作響。',
+      gender: 'none',
+      level: 28,
+      flags: [],
+      skills: { unarmed: 28, dodge: 28, parry: 22 },
+      chat: { chance: 0.02, lines: ['*用裂開的糖霜笑臉看著你，喀啦喀啦地歪了歪頭。', '*彎腰撿起一塊碎餅乾，努力想把它黏回牆上。'] },
+      attackMsgs: ['$N揮動烤得焦硬的手臂，咚地敲向$n的$l！', '$N掄起掛著軟糖鈕扣的拳頭，砸向$n的$l！', '$N整個身子撲上來，硬邦邦地撞向$n的$l！'],
+    },
+
+    'tr-clockwork-hound': {
+      id: 'tr-clockwork-hound',
+      name: '發條鐵犬',
+      ids: ['clockwork hound', 'hound', 'dog', '發條鐵犬', '鐵犬', '發條犬'],
+      desc: '一隻黃銅與鐵片拼成的獵犬，背上插著一把大大的發條鑰匙，走一步就轉一格。牠的眼睛是兩片綠玻璃，鼻子裡裝著會噴蒸汽的小風箱，鐵齒咬合時喀嚓作響。主人早已不知去向，牠卻依然守著這條巷子。',
+      gender: 'none',
+      level: 33,
+      flags: [],
+      skills: { unarmed: 33, dodge: 33, parry: 26 },
+      chat: { chance: 0.02, lines: ['*背上的發條鑰匙喀噠轉了一格，鼻孔噴出兩縷白汽。', '*用綠玻璃眼睛盯著你，喉嚨裡的齒輪嗡嗡低鳴。'] },
+      attackMsgs: ['$N鐵齒喀嚓一合，咬向$n的$l！', '$N發條猛地鬆開，整個身子彈撞向$n的$l！', '$N鼻中噴出滾燙蒸汽，燙向$n的$l！'],
+    },
+
+    'tr-belfry-bat': {
+      id: 'tr-belfry-bat',
+      name: '銅翼鐘蝠',
+      ids: ['belfry bat', 'bat', '銅翼鐘蝠', '鐘蝠', '蝙蝠'],
+      desc: '一隻翼展比手臂還長的大蝙蝠，翼膜上長著暗綠銅鏽般的斑紋，拍動時會發出細微的金屬嗡鳴。牠們成群倒掛在大鐘裡頭，據說是聽了太多年鐘聲，連叫聲都帶著回音；被吵醒時會尖嘯著直撲人臉。',
+      gender: 'female',
+      level: 38,
+      flags: ['animal'],
+      skills: { unarmed: 38, dodge: 38, parry: 30 },
+      chat: { chance: 0.02, lines: ['*倒掛在鐘舌下，翅膀一收一展地發出嗡鳴。', '*發出一聲帶著回音的尖嘯，震得鐘身微微顫響。'] },
+      attackMsgs: ['$N從鐘頂俯衝而下，利齒咬向$n的$l！', '$N銅綠翼膜一掃，刮過$n的$l！', '$N尖嘯著貼身急掠，在$n的$l抓出一道血痕！'],
+    },
+
+    'tr-outcast-swordsman': {
+      id: 'tr-outcast-swordsman',
+      name: '棄徒劍匪',
+      ids: ['outcast swordsman', 'outcast', 'bandit', '棄徒劍匪', '劍匪', '棄徒'],
+      desc: '一個披著破舊練功服的青年，衣襟上原本繡著徽紋的地方被撕掉了一塊。據說他是被逐出師門的弟子，劍學到一半便流落山野，如今提著一柄崩口長劍在石坡上攔路收錢，招式凌厲卻雜亂無章。',
+      gender: 'male',
+      level: 43,
+      flags: [],
+      skills: { unarmed: 43, dodge: 43, parry: 34 },
+      chat: { chance: 0.02, lines: ['哼，說我學不成？我倒要讓你看看我學成了沒有！', '*在石板上磨著那柄崩口長劍，嘴裡念念有詞。'] },
+      attackMsgs: ['$N一劍斜挑，劍尖直刺$n的$l！', '$N使出半套不成章法的劍招，亂劈$n的$l！', '$N劍勢一收，反手用劍柄撞向$n的$l！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
+    },
+
+    'tr-frost-leopard': {
+      id: 'tr-frost-leopard',
+      name: '霜崖雪豹',
+      ids: ['frost leopard', 'leopard', '霜崖雪豹', '雪豹', '豹'],
+      desc: '一頭灰白毛色、綴滿墨黑環斑的雪豹，粗長的尾巴幾乎和身子一樣長。牠伏在松後積雪裡時，就算走到跟前也看不出來；一旦撲出，四爪踏雪無聲，轉眼便到了身前。牠的眼睛是淺淺的冰藍色。',
+      gender: 'female',
+      level: 48,
+      flags: ['animal'],
+      skills: { unarmed: 48, dodge: 48, parry: 38 },
+      chat: { chance: 0.02, lines: ['*伏在積雪裡一動不動，只有尾尖輕輕擺了擺。', '*舔了舔前爪上的冰碴，冰藍的眼睛半瞇著。'] },
+      attackMsgs: ['$N從雪堆裡暴起，利爪撕向$n的$l！', '$N踏雪無聲地繞到身側，一口咬向$n的$l！', '$N長尾一甩，帶起一片冰雪抽向$n的$l！'],
+    },
+
+    'tr-sword-wraith': {
+      id: 'tr-sword-wraith',
+      name: '劍塚遊魂',
+      ids: ['sword wraith', 'wraith', '劍塚遊魂', '遊魂', '劍魂'],
+      desc: '一團依附在斷劍上的灰白魂影，看得出是個持劍的人形，五官卻像被霧抹去了。它生前大概就死在這片劍塚，執念不散，仍一遍又一遍地練著同一招劍式；有人闖進來，它便把來人當成當年的對手。',
+      gender: 'none',
+      level: 53,
+      flags: [],
+      skills: { unarmed: 53, dodge: 53, parry: 42 },
+      chat: { chance: 0.02, lines: ['*對著空無一人的地方，一遍又一遍地演練同一招劍式。', '*魂影一陣晃動，身旁的斷劍嗡嗡顫鳴起來。'] },
+      attackMsgs: ['$N化作一道灰白劍光，穿透$n的$l！', '$N手中虛影長劍一抖，冷冷刺向$n的$l！', '$N引動滿地斷劍齊鳴，劍氣割向$n的$l！'],
+    },
+
+    'tr-blade-ridge-lizard': {
+      id: 'tr-blade-ridge-lizard',
+      name: '鐵脊劍蜥',
+      ids: ['blade ridge lizard', 'lizard', '鐵脊劍蜥', '劍蜥', '蜥蜴'],
+      desc: '一頭身長近兩丈的巨蜥，背脊上豎著一整排鐵灰色骨板，邊緣薄如刀刃，遠看像插了一排斷劍。牠喜歡趴在焦石上曬雷雨間短暫的日光，動作看似遲緩，尾巴一掃卻能把巨石劈成兩半。',
+      gender: 'male',
+      level: 58,
+      flags: ['animal'],
+      skills: { unarmed: 58, dodge: 58, parry: 46 },
+      chat: { chance: 0.02, lines: ['*趴在焦黑的巨石上，慢慢吐了吐分叉的舌頭。', '*背上的骨板一片片豎起又放下，發出金屬摩擦般的聲響。'] },
+      attackMsgs: ['$N巨尾橫掃，刀刃般的骨板劈向$n的$l！', '$N張開血盆大口，狠狠咬住$n的$l！', '$N猛一側身，背脊骨板刮過$n的$l！'],
     },
   },
 

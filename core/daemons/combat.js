@@ -229,8 +229,27 @@ export default {
     if (a instanceof Npc && a.abilities.length && this.useAbility(a, t)) return;
     this.attack(a, t);
     if (t.dead || !a.env) return;
+    this.martialFollow(a, t);
+    if (t.dead || !a.env) return;
     const extra = ((a.attrs.dex || 20) - (t.attrs.dex || 20)) / 100 + (this.world.d.items?.bonus(a, 'extra') || 0) / 100;
     if (extra > 0 && this.world.rng.chance(extra) && t.unconscious <= 0 && a.targets.includes(t)) this.attack(a, t);
+  },
+
+  // 持兵器時拳腳也能趁隙出手：拳腳（unarmed）有效等級越高越常補上一記（最多三成），傷害六成、不算兵器
+  martialFollow(a, t) {
+    if (!a.weapon() || t.dead || t.unconscious > 0 || !a.targets.includes(t) || a.busy > 0) return;
+    const w = this.world;
+    const S = w.d.skills;
+    const lv = S.eff(a, 'unarmed');
+    if (lv < 10 || !w.rng.chance(Math.min(0.3, lv / 400))) return;
+    const sp = a.enabled?.unarmed;
+    const art = sp ? `使出「${S.name(sp)}」，` : '';
+    const tpl = w.rng.pick([
+      `$N趁著$w逼開$n的空檔，${art}一記掃腿踢向$n的$l！`,
+      `$N手中$w虛晃一招，${art}另一掌拍向$n的$l！`,
+      `$N欺身而上，${art}一肘撞向$n的$l！`,
+    ]);
+    this.attack(a, t, { cat: 'unarmed', bare: true, mult: 0.6, tpl });
   },
 
   // 個人化訊息：攻擊者看到「你」，目標也看到「你」
@@ -266,7 +285,7 @@ export default {
     const S = w.d.skills;
     const rng = w.rng;
     const room = a.room();
-    const cat = S.attackCat(a);
+    const cat = opts.cat || S.attackCat(a);
     const wp = a.weapon();
     const vars = { w: wp ? wp.name : '雙手', l: S.bodyPart() };
     const ap = this.attackPower(a, cat);
@@ -289,7 +308,7 @@ export default {
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
       return { result };
     }
-    let base = this.baseDamage(a, cat);
+    let base = this.baseDamage(a, cat, opts.bare);
     if (a.enforce > 0 && a.neili >= a.enforce) {
       a.neili -= a.enforce;
       base += a.enforce;
@@ -309,8 +328,8 @@ export default {
   },
 
   // 傷害 = 武器 + 膂力÷2（魔導用悟性）+ 攻擊技能有效等級÷3 + NPC 等級加成
-  baseDamage(a, cat) {
-    const wp = a.weapon();
+  baseDamage(a, cat, bare = false) {
+    const wp = bare ? null : a.weapon();
     // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍
     const I = this.world.d.items;
     const weaponDmg = (wp?.weapon ? (I ? I.weaponDamage(wp) : wp.weapon.damage) : 0) * (a.isPlayer ? 1 : 0.5);

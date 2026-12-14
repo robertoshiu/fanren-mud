@@ -18,8 +18,8 @@ export default {
 
     'mist-marsh': {
       name: '黑暗大陸・鬼魅森林',
-      desc: '石堤通往黑暗大陸外圍的「鬼魅森林」，白霜覆滿枯葦，霧中徘徊著受黑暗魔氣侵蝕的迷霧幽影。西邊一點暖黃篝火是迪納鎮與摩里斯商人的貨棧，北邊霧中矗立著一座半沉的巨大古城門。南邊回愚人鎮渡口。',
-      exits: { south: 'entry', west: 'peddler-camp', north: 'sunken-gate' },
+      desc: '石堤通往黑暗大陸外圍的「鬼魅森林」，白霜覆滿枯葦，霧中徘徊著受黑暗魔氣侵蝕的迷霧幽影。西邊一點暖黃篝火是迪納鎮與摩里斯商人的貨棧，北邊霧中矗立著一座半沉的巨大古城門。南邊回愚人鎮渡口。往東有一條通往腐葦泥沼的小路，越往深處對手越強，是練功的去處。',
+      exits: { south: 'entry', west: 'peddler-camp', north: 'sunken-gate', east: 'train-58' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'mist-shade', max: 2 }],
       details: {
@@ -179,6 +179,79 @@ export default {
       details: {
         '王座|中子球': '黑曜石王座散發著令人窒息的威壓，中子球暗紫電弧劈啪作響。',
       },
+    },
+
+    // ---------- 練功路線（Lv58–98） ----------
+    'train-58': {
+      name: '腐葦泥沼',
+      desc: '迷霧裡一片望不到邊的泥沼，枯黃蘆葦長得比人還高，水面浮著一層油亮的綠沫。每走一步，腳下就咕嘟冒出一串帶腥臭的氣泡。遠處偶爾傳來沉悶的鳴叫，像有什麼東西在水下打嗝。往西回到黑暗大陸・鬼魅森林；往東再深入是沉船黑灘，那裡的對手更強。',
+      exits: { west: 'mist-marsh', east: 'train-63' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-blister-bog-toad', max: 2 }],
+    },
+
+    'train-63': {
+      name: '沉船黑灘',
+      desc: '退潮後露出的一片黑沙灘，擱淺的船骸一艘疊著一艘，歪斜的桅杆刺向灰濛濛的天空。船板上爬滿藤壺與海藻，風吹過破帆，發出嘆息般的聲響。沙裡偶爾閃過一點白，是被浪磨亮的骨頭。往西回到腐葦泥沼；往東再深入是淹沒的長街，那裡的對手更強。',
+      exits: { west: 'train-58', east: 'train-68' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-bonecrust-crab', max: 2 }],
+    },
+
+    'train-68': {
+      name: '淹沒的長街',
+      desc: '沉沒王城外圍的一條長街，海水退去後仍留著齊膝的黑水。兩旁石屋的門窗都被泥沙封死，屋簷下垂著一串串發白的海藻，像死人的頭髮。街心噴泉早已乾涸，池底躺著幾枚長滿綠鏽的錢幣。往西回到沉船黑灘；往東再深入是王陵積水墓廊，那裡的對手更強。',
+      exits: { west: 'train-63', east: 'train-73' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-street-drowned-wraith', max: 2 }],
+    },
+
+    'train-73': {
+      name: '王陵積水墓廊',
+      desc: '地底一條長長的墓廊，積水漫過石階，水面倒映著壁上搖曳的幽綠磷火。兩側石龕裡的棺木大多已經翻倒，陪葬的器物散落一地。空氣又濕又冷，每吸一口氣都像有水灌進肺裡。往西回到淹沒的長街；往東再深入是斷柱王庭廣場，那裡的對手更強。',
+      exits: { west: 'train-68', east: 'train-78' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-blind-crypt-eel', max: 2 }],
+    },
+
+    'train-78': {
+      name: '斷柱王庭廣場',
+      desc: '王城中央一片巨大的廣場，數十根石柱倒的倒、斷的斷，浮雕被海水蝕得只剩模糊輪廓。正中立著一尊無頭石像，石座四周散落的碎石排列得有些古怪，不像是被浪沖來的。往西回到王陵積水墓廊；往東再深入是焦黑裂谷，那裡的對手更強。',
+      exits: { west: 'train-73', east: 'train-83' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-mossworn-sentinel', max: 2 }],
+    },
+
+    'train-83': {
+      name: '焦黑裂谷',
+      desc: '大地在此裂開一道長長的深谷，谷底透出暗紅的火光，熱風夾著硫磺味一陣陣湧上來。岩壁被燒得焦黑發亮，上頭留著巨大的爪痕。這裡寸草不生，連迷霧都不敢靠近。往西回到斷柱王庭廣場；往東再深入是黑幡祭營，那裡的對手更強。',
+      exits: { west: 'train-78', east: 'train-88' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-cinder-hound', max: 2 }],
+    },
+
+    'train-88': {
+      name: '黑幡祭營',
+      desc: '魔堡外牆下一片簡陋的營地，帳篷用黑布與獸皮胡亂搭成，營火燒的是不知從哪拆來的棺板。帳前插著一排黑幡，幡腳綴滿乾枯的指骨。營中瀰漫著焚香與腐肉混雜的怪味。往西回到焦黑裂谷；往東再深入是黑曜城垛，那裡的對手更強。',
+      exits: { west: 'train-83', east: 'train-93' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-eyeless-zealot', max: 2 }],
+    },
+
+    'train-93': {
+      name: '黑曜城垛',
+      desc: '魔堡最外一圈的城牆頂端，黑曜石砌成的垛口冰冷光滑，摸上去像一塊永遠不會融的冰。城下黑霧翻湧，城上的旗幟早已爛成了灰。夜空中不時有巨大的黑影掠過，捲起帶著血腥味的風。往西回到黑幡祭營；往東再深入是深淵之緣，那裡的對手更強。',
+      exits: { west: 'train-88', east: 'train-98' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-parapet-giant-bat', max: 2 }],
+    },
+
+    'train-98': {
+      name: '深淵之緣',
+      desc: '黑石平台的盡頭是一道望不見底的深淵，邊緣的岩石被某種巨力磨得光滑如鏡。從底下升起的不是風，而是一聲聲極其緩慢的呼吸。站得久了，會覺得腳下的黑暗正一寸一寸地爬上來。往西回到黑曜城垛；這裡已經是這條路的盡頭。',
+      exits: { west: 'train-93' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-abyss-lurker', max: 2 }],
     },
   },
 
@@ -470,6 +543,125 @@ export default {
       ask: {
         '貨|買|裝備': '我這裡有紫翎劍、聖徽鎖子甲、恆熱斗篷與各式藥劑，全都是摩里斯出品的精品。',
       },
+    },
+
+    // ---------- 練功路線（Lv58–98）人物 ----------
+    'tr-blister-bog-toad': {
+      id: 'tr-blister-bog-toad',
+      name: '疣背沼蟾',
+      ids: ['blister bog toad', 'toad', '疣背沼蟾', '沼蟾', '蟾蜍'],
+      desc: '一隻蹲著就有半人高的大蟾蜍，背上的疙瘩一顆顆像腐爛的漿果，不時滲出黃綠色的黏液。牠的舌頭又長又韌，能一口捲走一頭小羊。大多時候，牠只是半沉在泥裡懶懶地眨眼。',
+      gender: 'female',
+      level: 58,
+      flags: ['animal'],
+      skills: { unarmed: 58, dodge: 58, parry: 46 },
+      chat: { chance: 0.02, lines: ['*鼓起喉囊，發出一聲沉悶的「咕——」。', '*慢慢沉進泥裡，只剩一雙鼓脹的黃眼浮在水面。'] },
+      attackMsgs: ['$N長舌如鞭彈出，狠狠抽中$n的$l！', '$N鼓身一躍，沉重的肚皮壓向$n的$l！', '$N噴出一口腥臭黏液，糊住$n的$l！'],
+    },
+
+    'tr-bonecrust-crab': {
+      id: 'tr-bonecrust-crab',
+      name: '骸殼巨蟹',
+      ids: ['bonecrust crab', 'crab', '骸殼巨蟹', '巨蟹', '螃蟹'],
+      desc: '一隻背殼足有圓桌大的灰白巨蟹，殼上黏滿碎骨與貝殼，遠看就像一座會走路的小墳。牠的大螯一開一闔喀喀作響，能輕易夾斷粗麻纜繩。牠把這片船骸當成自己的領地，終日橫行其間。',
+      gender: 'male',
+      level: 63,
+      flags: ['animal'],
+      skills: { unarmed: 63, dodge: 63, parry: 50 },
+      chat: { chance: 0.02, lines: ['*舉起大螯喀喀開闔兩下，橫著挪進船骸的陰影裡。', '*從沙裡刨出一截骨頭，慢條斯理地剔著上面的藤壺。'] },
+      attackMsgs: ['$N巨螯一夾，狠狠鉗住$n的$l！', '$N橫衝過來，鋸齒般的殼緣刮過$n的$l！', '$N揮動大螯橫掃，重重砸在$n的$l上！'],
+    },
+
+    'tr-street-drowned-wraith': {
+      id: 'tr-street-drowned-wraith',
+      name: '長街溺魂',
+      ids: ['drowned wraith', 'wraith', '長街溺魂', '溺魂'],
+      desc: '一團人形的蒼白水影，依稀還看得出生前市民的衣著，頭髮與衣角無風自飄，彷彿仍浸在水裡。它在長街上來回徘徊，像在找回家的路，偶爾停在某扇封死的門前低聲啜泣。',
+      gender: 'none',
+      level: 68,
+      flags: [],
+      skills: { unarmed: 68, dodge: 68, parry: 54 },
+      chat: { chance: 0.02, lines: ['*停在一扇封死的門前，伸手去推，手卻穿了過去。', '*低聲啜泣，滴落的水珠在黑水面上漾開一圈圈漣漪。'] },
+      attackMsgs: ['$N蒼白的雙手掐向$n的$l，冰冷得像深海的水！', '$N整團水影撲上來，灌進$n的$l！', '$N發出一聲淒厲的嗚咽，寒氣直透$n的$l！'],
+    },
+
+    'tr-blind-crypt-eel': {
+      id: 'tr-blind-crypt-eel',
+      name: '盲眼墓鰻',
+      ids: ['blind crypt eel', 'eel', '盲眼墓鰻', '墓鰻', '鰻'],
+      desc: '一條比人臂還粗的白色長鰻，眼睛早已退化成兩點灰斑，全靠皮膚感知水波震動。牠盤在翻倒的棺木底下，偶爾滑過人的腳踝，冰涼滑膩，像一隻死人的手。',
+      gender: 'female',
+      level: 73,
+      flags: ['animal'],
+      skills: { unarmed: 73, dodge: 73, parry: 58 },
+      chat: { chance: 0.02, lines: ['*從棺木底下無聲滑出，在積水裡劃出一道細長的水痕。', '*盤成一團浮在水面，灰斑似的眼睛對著磷火一動不動。'] },
+      attackMsgs: ['$N自水中暴起，滿口細牙咬向$n的$l！', '$N長身一捲，死死纏住$n的$l！', '$N甩動粗尾，濕滑的尾鞭抽中$n的$l！'],
+    },
+
+    'tr-mossworn-sentinel': {
+      id: 'tr-mossworn-sentinel',
+      name: '苔蝕石衛',
+      ids: ['mossworn sentinel', 'sentinel', 'golem', '苔蝕石衛', '石衛', '石像'],
+      desc: '一尊由斷柱碎石拼湊而成的石像衛士，渾身長滿青苔與藤壺，胸口嵌著一塊黯淡的符石。它早已不記得自己守護的是誰，只是沿著廣場邊緣一圈又一圈地巡行。',
+      gender: 'none',
+      level: 78,
+      flags: [],
+      skills: { unarmed: 78, dodge: 78, parry: 62 },
+      chat: { chance: 0.02, lines: ['*拖著沉重的步伐繞過一根斷柱，石縫間簌簌落下細沙。', '*胸口的符石微微一亮，又很快黯淡下去。'] },
+      attackMsgs: ['$N掄起石臂，轟然砸向$n的$l！', '$N沉重的石掌橫掃而來，拍中$n的$l！', '$N胸口符石一閃，整個身軀撞向$n的$l！'],
+    },
+
+    'tr-cinder-hound': {
+      id: 'tr-cinder-hound',
+      name: '灰燼獵犬',
+      ids: ['cinder hound', 'hound', '灰燼獵犬', '獵犬'],
+      desc: '一頭瘦長的黑犬，皮毛底下隱隱透著炭火般的紅光，每一次喘息都噴出一縷灰煙。牠走過的岩石會留下焦黑的腳印。牠的鼻子極靈，據說隔著三座山都嗅得出活人的血味。',
+      gender: 'male',
+      level: 83,
+      flags: ['animal'],
+      skills: { unarmed: 83, dodge: 83, parry: 66 },
+      chat: { chance: 0.02, lines: ['*趴在發燙的岩石上喘氣，鼻孔裡噴出兩縷灰煙。', '*豎起耳朵朝裂谷深處望了一眼，喉間滾過一陣低沉的嗚咽。'] },
+      attackMsgs: ['$N張開燒紅的大口，一口咬向$n的$l！', '$N甩頭噴出一團火星，燙在$n的$l上！', '$N飛身撲來，滾燙的爪子按向$n的$l！'],
+    },
+
+    'tr-eyeless-zealot': {
+      id: 'tr-eyeless-zealot',
+      name: '剜目狂信徒',
+      ids: ['eyeless zealot', 'zealot', 'cultist', '剜目狂信徒', '狂信徒', '信徒'],
+      desc: '一個親手剜去雙眼的狂信徒，空洞的眼窩裡塞著兩枚黑石，額上用炭灰畫著扭曲的符號。他說自己已經看見了真正的黑暗，所以不再需要眼睛，嘴裡總喃喃念著無人能懂的禱詞。',
+      gender: 'male',
+      level: 88,
+      flags: [],
+      skills: { unarmed: 88, dodge: 88, parry: 70 },
+      chat: { chance: 0.02, lines: ['黑暗不是沒有光……黑暗是另一種光。你很快就會看見。', '*仰起臉，用空洞的眼窩對著魔堡的方向，嘴唇不住顫抖。'] },
+      attackMsgs: ['$N尖叫著撲上，十指指甲抓向$n的$l！', '$N循聲出手，枯瘦的拳頭砸中$n的$l！', '$N口中禱詞驟急，一掌拍向$n的$l！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
+    },
+
+    'tr-parapet-giant-bat': {
+      id: 'tr-parapet-giant-bat',
+      name: '薄翼巨蝠',
+      ids: ['parapet giant bat', 'bat', '薄翼巨蝠', '巨蝠', '蝙蝠'],
+      desc: '一頭翼展足有兩丈的巨蝠，翼膜薄得能透出背後的月光，上頭佈滿細密的血管。牠白天倒掛在垛口下方，收攏雙翼一動不動，像一把合起來的黑傘。牠的尖叫人耳聽不見，卻能叫人頭痛欲裂。',
+      gender: 'female',
+      level: 93,
+      flags: ['animal'],
+      skills: { unarmed: 93, dodge: 93, parry: 74 },
+      chat: { chance: 0.02, lines: ['*倒掛在垛口下輕輕搖晃，薄翼在月光下透出細細的血絲。', '*忽然張開雙翼，無聲地繞著城垛盤旋一圈，又倒掛回去。'] },
+      attackMsgs: ['$N自垛口下翻身撲出，尖牙咬向$n的$l！', '$N張口發出無聲尖嘯，震得$n的$l一陣劇痛！', '$N雙翼一合，帶鉤的翼爪撕向$n的$l！'],
+    },
+
+    'tr-abyss-lurker': {
+      id: 'tr-abyss-lurker',
+      name: '深淵窺影',
+      ids: ['abyss lurker', 'lurker', 'shadow', '深淵窺影', '窺影', '黑影'],
+      desc: '一團從深淵邊緣爬上來的黑影，沒有固定的形狀，時而像人，時而像獸，只有中央那隻巨大的獨眼始終不變。它對光很好奇，會慢慢湊近火把，伸出幾條細長的影子，像是想摸一摸。',
+      gender: 'none',
+      level: 98,
+      flags: [],
+      skills: { unarmed: 98, dodge: 98, parry: 78 },
+      chat: { chance: 0.02, lines: ['*獨眼緩緩轉動，盯著你手中的光亮看了很久。', '*幾條細長的影子從深淵邊緣探出來，又悄悄縮了回去。'] },
+      attackMsgs: ['$N伸出數條影觸，纏向$n的$l！', '$N獨眼一睜，冰冷的黑暗湧入$n的$l！', '$N整團黑影罩下，將$n的$l吞沒在陰影裡！'],
     },
   },
 

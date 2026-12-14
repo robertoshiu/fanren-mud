@@ -73,8 +73,8 @@ export default {
 
     'north-gate': {
       name: '坦格拉美亞大道',
-      desc: '踏出史坎布雷北門，遼闊的坦格拉美亞大陸在眼前展開。紅石帝國的戰旗在東邊遙遙飄揚，西邊則是濃霧籠罩、鳥獸絕跡的戰慄森林，北邊官道直抵終年飄雪的浮冰港與寒冰海域。南邊回到史坎布雷時空魔法陣。',
-      exits: { south: 'entry', east: 'redstone-gate', west: 'shiver-forest', north: 'ice-port' },
+      desc: '踏出史坎布雷北門，遼闊的坦格拉美亞大陸在眼前展開。紅石帝國的戰旗在東邊遙遙飄揚，西邊則是濃霧籠罩、鳥獸絕跡的戰慄森林，北邊官道直抵終年飄雪的浮冰港與寒冰海域。南邊回到史坎布雷時空魔法陣。往東南有一條通往城郊溢流渠的小路，越往深處對手越強，是練功的去處。',
+      exits: { south: 'entry', east: 'redstone-gate', west: 'shiver-forest', north: 'ice-port', southeast: 'train-48' },
       flags: ['outdoor'],
       spawns: [{ npc: 'bandit-knight', max: 1 }],
     },
@@ -158,6 +158,87 @@ export default {
       details: {
         '無門塔|高塔': '高塔石碑刻著《傳說之歌》的末句：「誰能告訴我，那無門塔外的風，為什麼總是寂寥來去……」',
       },
+    },
+
+    // ---------- 練功路線（Lv48–93） ----------
+    'train-48': {
+      name: '城郊溢流渠',
+      desc: '王城外牆根下的一道寬闊溢流渠，污水夾著爛菜葉與碎陶片緩緩流過，石壁上糊滿黑綠色的油垢。渠口鐵柵早已鏽斷，水面不時冒起一串氣泡，暗處傳來窸窣的啃咬聲。往西北回到坦格拉美亞大道；往東南再深入是滴水苔廊，那裡的對手更強。',
+      exits: { northwest: 'north-gate', southeast: 'train-53' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-sludge-rat', max: 2 }],
+    },
+
+    'train-53': {
+      name: '滴水苔廊',
+      desc: '一段年久失修的磚砌暗廊，拱頂不停滴下冰冷的水珠，每一滴落地都濺起細碎的回聲。牆面與地磚長滿厚厚的青苔，踩上去又軟又滑，苔蘚間偶爾有什麼東西慢慢地蠕動。往西北回到城郊溢流渠；往東南再深入是荒村風車坡，那裡的對手更強。',
+      exits: { northwest: 'train-48', southeast: 'train-58' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-moss-ooze', max: 2 }],
+    },
+
+    'train-58': {
+      name: '荒村風車坡',
+      desc: '被遺棄的村子只剩斷牆殘瓦，坡頂的木造風車缺了兩片扇葉，在風裡吱呀吱呀地空轉。荒廢的麥田長滿枯黃雜草，田裡幾根木樁上還掛著破爛的衣帽，遠遠看去就像人影。往西北回到滴水苔廊；往東南再深入是灰鴉丘陵，那裡的對手更強。',
+      exits: { northwest: 'train-53', southeast: 'train-63' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-straw-golem', max: 2 }],
+    },
+
+    'train-63': {
+      name: '灰鴉丘陵',
+      desc: '低矮的丘陵連綿起伏，坡上長滿灰白的芒草，成群烏鴉停在枯樹枝頭啞啞亂叫。草叢間散落著折斷的槍桿與褪色的軍旗殘片，一堆熄滅不久的營火旁，還留著啃剩的骨頭。往西北回到荒村風車坡；往東南再深入是沉泥沼澤，那裡的對手更強。',
+      exits: { northwest: 'train-58', southeast: 'train-68' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-deserter-pike', max: 2 }],
+    },
+
+    'train-68': {
+      name: '沉泥沼澤',
+      desc: '大片灰黑色的爛泥一眼望不到盡頭，只有零星幾叢蘆葦與枯樹露出水面。泥裡不斷冒出帶著硫磺臭味的氣泡，每走一步都陷到小腿，偶爾有一截粗壯的尾巴在泥面上一掃而過。往西北回到灰鴉丘陵；往東南再深入是崩塌法師塔，那裡的對手更強。',
+      exits: { northwest: 'train-63', southeast: 'train-73' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-bog-lizard', max: 2 }],
+    },
+
+    'train-73': {
+      name: '崩塌法師塔',
+      desc: '一座半邊倒塌的石塔斜插在荒原上，塔身的符紋早已黯淡，只剩幾道裂縫還滲出淡紫色的微光。碎石堆裡散落著燒焦的書頁與摔碎的水晶瓶，空氣裡殘留著刺鼻的焦油味。往西北回到沉泥沼澤；往東南再深入是霧凇松林，那裡的對手更強。',
+      exits: { northwest: 'train-68', southeast: 'train-78' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-ashrobe-cultist', max: 2 }],
+    },
+
+    'train-78': {
+      name: '霧凇松林',
+      desc: '高大的黑松枝頭掛滿雪白的霧凇，像一片凝固的浪花，寒氣刺得人鼻腔生疼。林間積雪平整無痕，只有一行行碩大的爪印穿過樹幹之間，遠處不時傳來悠長的嗥叫，在林子裡迴盪。往西北回到崩塌法師塔；往東南再深入是黑曜廢礦坑，那裡的對手更強。',
+      exits: { northwest: 'train-73', southeast: 'train-83' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-rime-wolf', max: 2 }],
+    },
+
+    'train-83': {
+      name: '黑曜廢礦坑',
+      desc: '廢棄多年的礦道深入山腹，坑壁上嵌著大片烏亮的黑曜石，映出搖晃的火光。斷裂的木撐架東倒西歪，礦車翻倒在鐵軌旁，坑道深處隱約傳來鎬頭敲擊岩壁的聲音。往西北回到霧凇松林；往東南再深入是焦灰熔岩原，那裡的對手更強。',
+      exits: { northwest: 'train-78', southeast: 'train-88' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-mine-wraith', max: 2 }],
+    },
+
+    'train-88': {
+      name: '焦灰熔岩原',
+      desc: '大地裂成一塊塊焦黑的岩板，縫隙裡流淌著暗紅的熔岩，熱浪把空氣扭曲得像水波。天空被厚厚的灰燼遮住，太陽只是一團昏黃的光暈，滾燙的火山灰像雪一樣不停落下。往西北回到黑曜廢礦坑；往東南再深入是虛空裂谷，那裡的對手更強。',
+      exits: { northwest: 'train-83', southeast: 'train-93' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-ash-wyvern', max: 2 }],
+    },
+
+    'train-93': {
+      name: '虛空裂谷',
+      desc: '一道深不見底的裂谷橫亙在荒原盡頭，谷壁岩石像被巨力撕開，斷面光滑如鏡。谷底沒有風也沒有聲音，只有一片緩緩翻湧的暗紫色霧氣，偶爾映出不屬於這個世界的星光。往西北回到焦灰熔岩原；這裡已經是這條路的盡頭。',
+      exits: { northwest: 'train-88' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-void-stalker', max: 2 }],
     },
   },
 
@@ -501,6 +582,139 @@ export default {
         '$N漆黑龍尾如山嶽橫掃，砸向$n的$l！',
         '$N龍口吐出一道暗紫魔焰，直焚$n的$l！',
       ],
+    },
+
+    // ---------- 練功路線（Lv48–93）人物 ----------
+    'tr-sludge-rat': {
+      id: 'tr-sludge-rat',
+      name: '污渠巨鼠',
+      ids: ['sludge rat', 'rat', '污渠巨鼠', '巨鼠', '老鼠'],
+      desc: '一隻比獵犬還大的灰褐巨鼠，皮毛濕漉漉地黏成一綹一綹，尾巴光禿而粗長。牠在污水裡泡久了，連牙齒都染成黃黑色，咬起東西來喀喀作響，什麼都往嘴裡塞。',
+      gender: 'female',
+      level: 48,
+      flags: ['animal'],
+      skills: { unarmed: 48, dodge: 48, parry: 38 },
+      chat: { chance: 0.02, lines: ['*蹲在渠邊的碎陶片上，用前爪仔細地洗著鬍鬚。', '*豎起耳朵聽了聽，又低頭啃起一截爛木頭。'] },
+      attackMsgs: ['$N從污水裡猛地竄起，一口咬向$n的$l！', '$N甩動光禿的長尾，啪地抽在$n的$l上！', '$N齜出黃黑的門牙，撲上來撕扯$n的$l！'],
+    },
+
+    'tr-moss-ooze': {
+      id: 'tr-moss-ooze',
+      name: '苔綠黏怪',
+      ids: ['moss ooze', 'ooze', 'slime', '苔綠黏怪', '黏怪'],
+      desc: '一團半透明的綠色黏液，大小約莫一口水缸，體內懸浮著還沒溶完的骨頭、鈕扣與鏽鐵釘。牠緊貼著牆面緩緩爬行，所到之處青苔被吸得一乾二淨，只留下一道冒著酸氣的濕痕。',
+      gender: 'none',
+      level: 53,
+      flags: [],
+      skills: { unarmed: 53, dodge: 53, parry: 42 },
+      chat: { chance: 0.02, lines: ['*身體微微鼓脹，吐出一顆被溶得光滑的鈕扣。', '*貼著牆面慢慢滑下，在地磚上攤成一灘。'] },
+      attackMsgs: ['$N猛然伸出一條黏稠的觸足，捲住$n的$l！', '$N整團撲了上來，酸液滋滋地腐蝕著$n的$l！', '$N身體一縮一彈，重重撞向$n的$l！'],
+    },
+
+    'tr-straw-golem': {
+      id: 'tr-straw-golem',
+      name: '附魔稻草人',
+      ids: ['straw golem', 'scarecrow', 'golem', '附魔稻草人', '稻草人'],
+      desc: '一具用麻繩紮成的稻草人，頭上套著破麻袋，畫著歪斜的笑臉。不知是哪個學徒的咒文出了差錯，它竟自己拔出木樁，在麥田裡一跳一跳地巡邏，見了會動的東西就揮起草臂。',
+      gender: 'none',
+      level: 58,
+      flags: [],
+      skills: { unarmed: 58, dodge: 58, parry: 46 },
+      chat: { chance: 0.02, lines: ['*在風中沙沙作響，麻袋上的笑臉似乎歪得更厲害了。', '*一跳一跳地繞著田埂打轉，掉下幾根乾草。'] },
+      attackMsgs: ['$N揮起紮得硬梆梆的草臂，掃向$n的$l！', '$N整個身子撲倒過來，乾草刺扎進$n的$l！', '$N甩動木樁下肢，咚地踹中$n的$l！'],
+    },
+
+    'tr-deserter-pike': {
+      id: 'tr-deserter-pike',
+      name: '逃營長槍兵',
+      ids: ['deserter pikeman', 'deserter', 'pikeman', '逃營長槍兵', '逃兵', '長槍兵'],
+      desc: '一個滿臉鬍渣的漢子，身上的鎖子甲鏽跡斑斑，胸前的徽記被人用刀刮掉了。他從前線逃回來後不敢進城，只好帶著一根斷了半截的長槍躲在丘陵裡，靠搶劫過路旅人過活。',
+      gender: 'male',
+      level: 63,
+      flags: [],
+      skills: { unarmed: 63, dodge: 63, parry: 50 },
+      chat: { chance: 0.02, lines: ['都打完了……還打什麼？把乾糧留下，咱們兩不相欠。', '*神經兮兮地回頭張望，生怕有人認出他的臉。'] },
+      attackMsgs: ['$N挺起半截長槍，狠狠刺向$n的$l！', '$N掄起槍桿當棍使，橫掃$n的$l！', '$N低吼一聲，用鐵護肩撞向$n的$l！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
+    },
+
+    'tr-bog-lizard': {
+      id: 'tr-bog-lizard',
+      name: '沼泥鱷蜥',
+      ids: ['bog lizard', 'lizard', '沼泥鱷蜥', '鱷蜥', '蜥蜴'],
+      desc: '一頭長逾兩丈的巨蜥，背上覆著疙瘩般的厚鱗，與爛泥同一個顏色。牠大半天都一動不動地埋在泥裡，只露出一對金黃的眼睛，等獵物走近才猛然張開滿是細牙的長吻。',
+      gender: 'male',
+      level: 68,
+      flags: ['animal'],
+      skills: { unarmed: 68, dodge: 68, parry: 54 },
+      chat: { chance: 0.02, lines: ['*緩緩眨了眨金黃的眼睛，鼻孔噴出兩道泥水。', '*拖著沉重的身軀翻了個身，泥漿啪嗒啪嗒地往下淌。'] },
+      attackMsgs: ['$N從泥裡暴起，長吻一口咬住$n的$l！', '$N甩動粗壯的尾巴，重重抽中$n的$l！', '$N翻身一滾，用滿是疙瘩的鱗背撞向$n的$l！'],
+    },
+
+    'tr-ashrobe-cultist': {
+      id: 'tr-ashrobe-cultist',
+      name: '灰袍禁咒徒',
+      ids: ['ashrobe cultist', 'cultist', '灰袍禁咒徒', '禁咒徒', '邪教徒'],
+      desc: '一個裹著灰色兜帽長袍的瘦削男子，手指被魔力灼得焦黑。他從廢塔裡撿到幾頁殘缺的禁咒，便自以為窺見了真理，日夜在塔下喃喃念誦，對任何闖入者都毫不留情。',
+      gender: 'male',
+      level: 73,
+      flags: [],
+      skills: { unarmed: 73, dodge: 73, parry: 58 },
+      chat: { chance: 0.02, lines: ['塔裡的聲音告訴我……再念一遍，只要再念一遍就好。', '*把一頁焦黑的書頁湊到眼前，嘴唇無聲地蠕動。'] },
+      attackMsgs: ['$N指尖迸出一團紫黑色的火花，炸在$n的$l上！', '$N唸出一串刺耳的咒語，一股無形的力道撞向$n的$l！', '$N揮起焦黑的手掌，狠狠拍向$n的$l！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
+    },
+
+    'tr-rime-wolf': {
+      id: 'tr-rime-wolf',
+      name: '霜鬃狼',
+      ids: ['rime wolf', 'wolf', '霜鬃狼', '狼'],
+      desc: '一頭比尋常野狼大上一圈的灰白巨狼，頸間的長鬃結滿了冰晶，奔跑時叮噹作響。牠呼出的氣息在空中凝成白霧，一雙淡藍色的眼睛冷得像冰湖，總是不聲不響地跟在獵物身後。',
+      gender: 'male',
+      level: 78,
+      flags: ['animal'],
+      skills: { unarmed: 78, dodge: 78, parry: 62 },
+      chat: { chance: 0.02, lines: ['*仰起頭發出一聲悠長的嗥叫，鬃毛上的冰晶簌簌掉落。', '*低頭嗅了嗅雪地上的爪印，耳朵轉向林子深處。'] },
+      attackMsgs: ['$N踏雪無聲地撲上，利齒咬向$n的$l！', '$N猛甩頭頸，結冰的長鬃像刀片般刮過$n的$l！', '$N繞到$n身後，一爪撕向$n的$l！'],
+    },
+
+    'tr-mine-wraith': {
+      id: 'tr-mine-wraith',
+      name: '礦坑怨靈',
+      ids: ['mine wraith', 'wraith', 'ghost', '礦坑怨靈', '怨靈'],
+      desc: '一團灰濛濛的人形霧氣，依稀看得出頭戴皮帽、手握鐵鎬的輪廓。據說是當年坑道崩塌時被活埋的礦工，至今仍不知道自己已經死了，每天在黑暗裡敲著岩壁，等待永遠不會來的救援。',
+      gender: 'none',
+      level: 83,
+      flags: [],
+      skills: { unarmed: 83, dodge: 83, parry: 66 },
+      chat: { chance: 0.02, lines: ['*舉起半透明的鐵鎬，一下一下敲著岩壁，卻發不出半點聲響。', '*對著坑道深處呆呆地站著，像在聽什麼人喊它的名字。'] },
+      attackMsgs: ['$N揮起虛幻的鐵鎬，一股寒意直透$n的$l！', '$N猛然撲來，冰冷的霧氣鑽進$n的$l！', '$N發出一聲淒厲的哀號，陰風颳向$n的$l！'],
+    },
+
+    'tr-ash-wyvern': {
+      id: 'tr-ash-wyvern',
+      name: '灰燼飛龍',
+      ids: ['ash wyvern', 'wyvern', '灰燼飛龍', '飛龍'],
+      desc: '一頭雙足雙翼的小型飛龍，身長約莫三丈，鱗片像冷卻的熔岩般黑中透紅。牠在熔岩原上築巢，借岩縫的熱氣孵蛋，翼膜邊緣被高溫燒得殘破，振翅時會揚起一陣滾燙的灰雨。',
+      gender: 'female',
+      level: 88,
+      flags: ['animal'],
+      skills: { unarmed: 88, dodge: 88, parry: 70 },
+      chat: { chance: 0.02, lines: ['*伏在岩板上曬著熱氣，鱗片縫隙裡透出暗紅的光。', '*張開殘破的翼膜扇了扇，捲起一陣嗆人的火山灰。'] },
+      attackMsgs: ['$N從空中俯衝而下，後爪抓向$n的$l！', '$N長頸一探，灼熱的利齒咬住$n的$l！', '$N猛振雙翼，滾燙的灰燼撲向$n的$l！'],
+    },
+
+    'tr-void-stalker': {
+      id: 'tr-void-stalker',
+      name: '虛影獵魔',
+      ids: ['void stalker', 'stalker', '虛影獵魔', '獵魔', '魔物'],
+      desc: '從裂谷霧氣裡爬出來的細長魔物，身形像被拉長的影子，四肢末端是彎鉤般的骨爪。它沒有臉，只有一道橫裂的縫隙不時張合，所經之處光線都暗下一截，連人的影子都會被它吸走。',
+      gender: 'none',
+      level: 93,
+      flags: [],
+      skills: { unarmed: 93, dodge: 93, parry: 74 },
+      chat: { chance: 0.02, lines: ['*身形在霧氣中忽隱忽現，像一道被風吹動的影子。', '*臉上的裂縫緩緩張開，發出一聲讓人頭皮發麻的低鳴。'] },
+      attackMsgs: ['$N身形一閃，骨爪從暗處劃向$n的$l！', '$N化作一道黑影纏上$n，冰冷的骨鉤刺入$n的$l！', '$N臉上的裂縫猛然張開，一口咬向$n的$l！'],
     },
   },
 

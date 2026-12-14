@@ -70,8 +70,8 @@ export default {
 
     'penglai': {
       name: '蓬萊仙島・醉仙亭',
-      desc: '碧海仙霧之巔，飛簷玉亭立於萬丈雲海之上。豪放不羈的「酒劍仙」仰頭痛飲仙釀，身旁懸著《陰陽十二天》飛劍；一側「書中仙」輕搖羽扇，笑問天下詩詞機鋒。西邊渡海回少林。',
-      exits: { west: 'shaolin' },
+      desc: '碧海仙霧之巔，飛簷玉亭立於萬丈雲海之上。豪放不羈的「酒劍仙」仰頭痛飲仙釀，身旁懸著《陰陽十二天》飛劍；一側「書中仙」輕搖羽扇，笑問天下詩詞機鋒。西邊渡海回少林。往東有一條通往靈泉溪谷的小路，越往深處對手越強，是練功的去處。',
+      exits: { west: 'shaolin', east: 'train-68' },
       flags: ['outdoor'],
       spawns: [{ npc: 'wine-sword-immortal', max: 1 }, { npc: 'book-immortal', max: 1 }],
     },
@@ -140,6 +140,111 @@ export default {
       exits: { south: 'sky-gate' },
       flags: ['outdoor'],
       spawns: [{ npc: 'wang-tianya', max: 1 }],
+    },
+
+    // ---------- 練功路線（Lv68–128） ----------
+    'train-68': {
+      name: '靈泉溪谷',
+      desc: '兩座青山夾著一道清澈的溪谷，溪水從石縫間汩汩湧出，帶著淡淡的草木清香，據說常飲可以洗髓。溪邊長滿翠綠的菖蒲與蘭草，石上蹲著幾隻通體碧綠的蟾蜍，鼓著腮幫吞吐白霧。往西回到蓬萊仙島・醉仙亭；往東再深入是竹海迷徑，那裡的對手更強。',
+      exits: { west: 'penglai', east: 'train-73' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-jade-toad', max: 2 }],
+    },
+
+    'train-73': {
+      name: '竹海迷徑',
+      desc: '萬竿翠竹密密匝匝，竹梢在頭頂合攏成一片綠色的穹頂，風過處沙沙如潮。林間小徑彎來繞去，明明走的是直路，回頭一看卻又回到原處，竹葉間散落著被啃斷的嫩筍。往西回到靈泉溪谷；往東再深入是雲崖古棧道，那裡的對手更強。',
+      exits: { west: 'train-68', east: 'train-78' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-bamboo-civet', max: 2 }],
+    },
+
+    'train-78': {
+      name: '雲崖古棧道',
+      desc: '一條鑿在絕壁上的古老棧道，木板早已朽黑，每踩一步都吱嘎作響，腳下就是翻湧的雲海。崖壁上留著前人刻下的模糊字跡，石縫間垂著幾截斷裂的鐵鍊，崖頂不時有碎石滾落。往西回到竹海迷徑；往東再深入是荒廢丹房，那裡的對手更強。',
+      exits: { west: 'train-73', east: 'train-83' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-cliff-ape', max: 2 }],
+    },
+
+    'train-83': {
+      name: '荒廢丹房',
+      desc: '半山腰上一座無人打理的丹房，屋頂塌了一角，青銅丹爐倒在地上，爐口還殘留著焦黑的藥渣。架上擺滿蒙塵的藥罐，空氣裡混雜著草藥的苦味與一股燒焦的金屬氣息。往西回到雲崖古棧道；往東再深入是瘴霧毒沼，那裡的對手更強。',
+      exits: { west: 'train-78', east: 'train-88' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-pill-puppet', max: 2 }],
+    },
+
+    'train-88': {
+      name: '瘴霧毒沼',
+      desc: '終年不散的黃綠瘴霧籠罩著低窪的沼地，水面上漂著五顏六色的油光，岸邊草木都枯成了灰白。霧裡飄著甜得發膩的腥氣，吸上兩口便覺胸悶，泥水中不時有粗大的鱗影緩緩游過。往西回到荒廢丹房；往東再深入是殘兵古戰場，那裡的對手更強。',
+      exits: { west: 'train-83', east: 'train-93' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-miasma-python', max: 2 }],
+    },
+
+    'train-93': {
+      name: '殘兵古戰場',
+      desc: '寸草不生的荒原上插滿了鏽爛的刀劍與斷戟，骸骨半埋在暗紅色的土裡，不知是哪一朝哪一代的戰場。天色總是陰沉，風裡夾著隱約的金鐵交鳴聲，細聽卻又什麼都沒有。往西回到瘴霧毒沼；往東再深入是陪葬俑坑，那裡的對手更強。',
+      exits: { west: 'train-88', east: 'train-98' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-rust-skeleton', max: 2 }],
+    },
+
+    'train-98': {
+      name: '陪葬俑坑',
+      desc: '一座被盜洞挖穿的地下俑坑，成排陶俑身首分離，碎片堆了滿地，墓道兩側的壁畫被火把燻得漆黑。坑底積著一層薄水，倒映著幾盞不知被誰點起的油燈，燈影搖曳，彷彿陶俑都在轉頭。往西回到殘兵古戰場；往東再深入是雷鳴斷崖，那裡的對手更強。',
+      exits: { west: 'train-93', east: 'train-103' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-tomb-robber', max: 2 }],
+    },
+
+    'train-103': {
+      name: '雷鳴斷崖',
+      desc: '一座孤峰被雷劈成兩半，斷崖上焦痕斑斑，岩石被燒得發亮如琉璃。頭頂的雷雲壓得極低，紫白色的電光在雲層間不停遊走，每隔片刻便有一道落雷劈在崖頂，震得碎石亂飛。往西回到陪葬俑坑；往東再深入是寒魄冰潭，那裡的對手更強。',
+      exits: { west: 'train-98', east: 'train-108' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-thunder-vulture', max: 2 }],
+    },
+
+    'train-108': {
+      name: '寒魄冰潭',
+      desc: '山坳深處一汪墨藍色的深潭，潭面終年結著薄冰，冰下隱約可見巨大的黑影緩緩游動。四周岩壁掛滿倒垂的冰稜，呵氣成霜，連潭邊苔蘚都凍成了冰花，靜得能聽見冰層開裂的聲音。往西回到雷鳴斷崖；往東再深入是孤懸礁島，那裡的對手更強。',
+      exits: { west: 'train-103', east: 'train-113' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-frost-jiao', max: 2 }],
+    },
+
+    'train-113': {
+      name: '孤懸礁島',
+      desc: '茫茫大海中幾座黑色礁島孤零零地露出水面，浪頭拍在礁石上碎成雪白的泡沫。海面常年浮著薄霧，霧中偶爾浮現亭台樓閣的幻影，轉眼又消散無蹤，礁縫間堆滿了殘破的船板。往西回到寒魄冰潭；往東再深入是劫灰荒原，那裡的對手更強。',
+      exits: { west: 'train-108', east: 'train-118' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-mirage-clam', max: 2 }],
+    },
+
+    'train-118': {
+      name: '劫灰荒原',
+      desc: '天劫落下後的焦土一望無際，地面滿是被雷火燒出的琉璃坑，坑中積著灰白的劫灰，踩上去像踩在骨粉上。空氣裡瀰漫著燒焦的靈氣，偶爾有殘存的雷光從地縫裡竄出，嘶嘶作響。往西回到孤懸礁島；往東再深入是星隕天坑，那裡的對手更強。',
+      exits: { west: 'train-113', east: 'train-123' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-fallen-cultivator', max: 2 }],
+    },
+
+    'train-123': {
+      name: '星隕天坑',
+      desc: '一顆墜星砸出的巨大天坑，坑壁陡峭，岩層被高溫熔成一圈圈波紋。坑底中央半埋著一塊黝黑的隕星，表面流轉著淡藍色的星輝，周圍草木長得奇形怪狀，夜裡會發出幽幽的熒光。往西回到劫灰荒原；往東再深入是太虛裂隙，那裡的對手更強。',
+      exits: { west: 'train-118', east: 'train-128' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-star-lion', max: 2 }],
+    },
+
+    'train-128': {
+      name: '太虛裂隙',
+      desc: '天穹在這裡裂開一道無法癒合的口子，裂隙中是一片沒有上下左右的混沌，星辰像碎玻璃般緩緩旋轉。腳下山石不斷剝落，化成光點飄進裂隙，連時間的流逝都變得忽快忽慢。往西回到星隕天坑；這裡已經是這條路的盡頭。',
+      exits: { west: 'train-123' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'tr-void-devourer', max: 2 }],
     },
   },
 
@@ -518,6 +623,178 @@ export default {
         '$N左指隔空一點，一道無形六脈劍氣破空射向$n的$l！',
         '$N反掌捲起怒海狂濤般浩瀚真元，重重拍向$n的$l！',
       ],
+    },
+
+    // ---------- 練功路線（Lv68–128）人物 ----------
+    'tr-jade-toad': {
+      id: 'tr-jade-toad',
+      name: '碧玉靈蟾',
+      ids: ['jade toad', 'toad', '碧玉靈蟾', '靈蟾', '蟾蜍'],
+      desc: '一隻大如磨盤的蟾蜍，通體碧綠透亮，背上的疙瘩像一顆顆玉珠。牠長年吸食靈泉水氣，已略通靈性，腮幫一鼓便吐出一團帶著藥香的白霧，吸多了卻會讓人頭暈目眩。',
+      gender: 'male',
+      level: 68,
+      flags: ['animal'],
+      skills: { unarmed: 68, dodge: 68, parry: 54 },
+      chat: { chance: 0.02, lines: ['*鼓起腮幫，吐出一團帶著藥香的白霧。', '*伸出長舌捲住一隻飛蟲，慢條斯理地嚥了下去。'] },
+      attackMsgs: ['$N長舌一彈，啪地抽在$n的$l上！', '$N鼓腮噴出一團白霧，嗆得$n的$l一陣麻痺！', '$N縱身一躍，沉甸甸地砸向$n的$l！'],
+    },
+
+    'tr-bamboo-civet': {
+      id: 'tr-bamboo-civet',
+      name: '赤尾竹狸',
+      ids: ['bamboo civet', 'civet', '赤尾竹狸', '竹狸', '狸'],
+      desc: '一隻身形細長的竹狸，皮毛青灰，唯獨一條蓬鬆的尾巴紅得像火。牠在竹海裡穿梭如風，最擅長借竹影藏身，常趁人迷路時從背後偷襲，叼走包袱裡的乾糧，再躲到竹梢上看熱鬧。',
+      gender: 'female',
+      level: 73,
+      flags: ['animal'],
+      skills: { unarmed: 73, dodge: 73, parry: 58 },
+      chat: { chance: 0.02, lines: ['*蹲在竹梢上甩著火紅的尾巴，居高臨下地打量你。', '*抱著一截嫩筍啃得津津有味，啃完隨手一扔。'] },
+      attackMsgs: ['$N從竹影裡竄出，利爪抓向$n的$l！', '$N借著竹竿一彈，一口咬住$n的$l！', '$N火紅的尾巴一掃遮住$n的視線，趁機撲向$n的$l！'],
+    },
+
+    'tr-cliff-ape': {
+      id: 'tr-cliff-ape',
+      name: '銀背崖猿',
+      ids: ['cliff ape', 'ape', '銀背崖猿', '崖猿', '猿'],
+      desc: '一頭身高過人的巨猿，背脊上的毛色銀白如霜，兩條長臂粗如樑木。牠在峭壁間攀援如履平地，最愛占據棧道最窄的一段，把路過的修士當成闖入地盤的對手，捶胸發出震耳的吼聲。',
+      gender: 'male',
+      level: 78,
+      flags: ['animal'],
+      skills: { unarmed: 78, dodge: 78, parry: 62 },
+      chat: { chance: 0.02, lines: ['*單臂吊在崖壁的鐵鍊上，晃來晃去地盯著你。', '*捶著胸口發出一串低沉的吼聲，震得棧道簌簌發抖。'] },
+      attackMsgs: ['$N掄起粗壯的長臂，一拳砸向$n的$l！', '$N從崖壁上撲下，雙手抓住$n的$l猛力一扯！', '$N抓起一塊碎石，狠狠擲向$n的$l！'],
+    },
+
+    'tr-pill-puppet': {
+      id: 'tr-pill-puppet',
+      name: '守爐丹傀',
+      ids: ['pill puppet', 'puppet', '守爐丹傀', '丹傀', '傀儡'],
+      desc: '一具用銅片與檀木拼成的人形傀儡，胸口嵌著一枚黯淡的符石，關節纏著發黑的絲線。原是丹房主人留下看爐添火的僕役，主人多年不歸，它卻仍守著翻倒的丹爐，驅趕一切靠近的人。',
+      gender: 'none',
+      level: 83,
+      flags: [],
+      skills: { unarmed: 83, dodge: 83, parry: 66 },
+      chat: { chance: 0.02, lines: ['*拿起一根焦黑的柴火，往空無一物的爐口裡塞。', '*胸口的符石忽明忽暗，關節發出喀啦喀啦的聲響。'] },
+      attackMsgs: ['$N揮動銅片手臂，噹地砸在$n的$l上！', '$N抓起地上的藥杵，橫掃$n的$l！', '$N胸口符石一亮，一股熱浪撞向$n的$l！'],
+    },
+
+    'tr-miasma-python': {
+      id: 'tr-miasma-python',
+      name: '瘴沼巨蟒',
+      ids: ['miasma python', 'python', 'snake', '瘴沼巨蟒', '巨蟒', '蟒'],
+      desc: '一條粗如水桶的巨蟒，鱗片黃綠相間，與瘴霧幾乎融為一色。牠常年盤踞毒沼，吞吐瘴氣而活，連呼出的氣息都帶著毒，一旦纏上獵物，便慢慢收緊身子，直到骨頭喀喀作響才罷休。',
+      gender: 'female',
+      level: 88,
+      flags: ['animal'],
+      skills: { unarmed: 88, dodge: 88, parry: 70 },
+      chat: { chance: 0.02, lines: ['*盤成一座小山，信子一吞一吐，嘶嘶作響。', '*緩緩滑入泥水，只在水面留下一道蜿蜒的波紋。'] },
+      attackMsgs: ['$N張開血盆大口，一口咬向$n的$l！', '$N粗壯的身軀一捲，死死纏住$n的$l！', '$N噴出一口黃綠色的瘴氣，直撲$n的$l！'],
+    },
+
+    'tr-rust-skeleton': {
+      id: 'tr-rust-skeleton',
+      name: '鏽甲骸卒',
+      ids: ['rusted skeleton', 'skeleton', '鏽甲骸卒', '骸卒', '骷髏'],
+      desc: '一具披著鏽爛鎧甲的骷髏兵，眼窩裡燃著兩點幽綠的鬼火，手中斷刀早已鈍得砍不斷柴。它死前的最後一道軍令還沒完成，至今仍在古戰場上來回巡哨，見到活人便當成敵軍舉刀就砍。',
+      gender: 'none',
+      level: 93,
+      flags: [],
+      skills: { unarmed: 93, dodge: 93, parry: 74 },
+      chat: { chance: 0.02, lines: ['*拖著斷刀在地上劃出一道長痕，鎧甲片嘩啦作響。', '*停下腳步，空洞的眼窩朝遠方望了很久，像在等一聲號角。'] },
+      attackMsgs: ['$N舉起鏽蝕的斷刀，劈向$n的$l！', '$N用白骨手指扣住$n的$l，冷得刺骨！', '$N以殘破的盾牌猛撞$n的$l！'],
+    },
+
+    'tr-tomb-robber': {
+      id: 'tr-tomb-robber',
+      name: '盜陵亡命客',
+      ids: ['tomb robber', 'robber', '盜陵亡命客', '盜墓賊', '亡命客'],
+      desc: '一個身形精瘦的漢子，腰間掛著長柄探鏟與繩索，用黑布蒙住了口鼻。他和同伴一起摸進俑坑，同伴卻一個個死在機關底下，只剩他一人捨不得空手出去，看誰都像來搶他寶貝的。',
+      gender: 'male',
+      level: 98,
+      flags: [],
+      skills: { unarmed: 98, dodge: 98, parry: 78 },
+      chat: { chance: 0.02, lines: ['這坑裡的東西是我先看上的，識相的就滾遠點！', '*蹲在碎陶片堆裡翻翻找找，不時警覺地回頭張望。'] },
+      attackMsgs: ['$N揮起長柄探鏟，狠狠鏟向$n的$l！', '$N甩出繩索上的鐵鉤，勾向$n的$l！', '$N趁$n不備，一記黑拳打在$n的$l上！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
+    },
+
+    'tr-thunder-vulture': {
+      id: 'tr-thunder-vulture',
+      name: '雷紋禿鷲',
+      ids: ['thunder vulture', 'vulture', '雷紋禿鷲', '禿鷲', '鷲'],
+      desc: '一頭翼展超過三丈的巨鷲，羽毛灰黑，翼上生著一道道曲折的白紋，像凝固的閃電。牠在雷雲下築巢，羽毛間常帶著噼啪作響的電光，俯衝時挾著一聲悶雷，連山石都能抓出深痕。',
+      gender: 'male',
+      level: 103,
+      flags: ['animal'],
+      skills: { unarmed: 103, dodge: 103, parry: 82 },
+      chat: { chance: 0.02, lines: ['*蹲在焦黑的岩頂梳理羽毛，羽尖迸出細小的電火花。', '*展開雙翼迎向雷雲，發出一聲尖銳刺耳的長鳴。'] },
+      attackMsgs: ['$N挾著一聲悶雷俯衝而下，鐵爪抓向$n的$l！', '$N鉤喙猛啄，直取$n的$l！', '$N振翅掀起一陣帶電的狂風，劈啪打在$n的$l上！'],
+    },
+
+    'tr-frost-jiao': {
+      id: 'tr-frost-jiao',
+      name: '冰鱗寒蛟',
+      ids: ['frost jiao', 'jiao', 'dragon', '冰鱗寒蛟', '寒蛟', '蛟'],
+      desc: '一條身長五丈的寒蛟，頭生短角，通身覆著冰藍色的鱗片，每一片都冷得能凍傷手指。牠在冰潭裡修行了不知多少年，只差一步便能化龍，脾氣也因此格外暴躁，最恨有人驚擾清修。',
+      gender: 'male',
+      level: 108,
+      flags: ['animal'],
+      skills: { unarmed: 108, dodge: 108, parry: 86 },
+      chat: { chance: 0.02, lines: ['*破冰探出頭來，鼻息在空中凝成一團霜霧。', '*在冰層下緩緩游動，冰面上浮現一道長長的暗影。'] },
+      attackMsgs: ['$N破冰而出，蛟尾橫掃$n的$l！', '$N張口噴出一股刺骨寒氣，凍向$n的$l！', '$N甩動頭上短角，狠狠頂向$n的$l！'],
+    },
+
+    'tr-mirage-clam': {
+      id: 'tr-mirage-clam',
+      name: '霧海蜃妖',
+      ids: ['mirage clam', 'clam', '霧海蜃妖', '蜃妖', '蜃'],
+      desc: '一隻大如石磨的老蚌，殼上長滿藤壺與海草，張殼時吐出的霧氣能化成亭台、仙人與寶光。牠靠幻景引誘迷航的船隻觸礁，再慢慢吞食落海的人，殼縫裡偶爾閃過一顆渾圓的明珠。',
+      gender: 'none',
+      level: 113,
+      flags: [],
+      skills: { unarmed: 113, dodge: 113, parry: 90 },
+      chat: { chance: 0.02, lines: ['*微微張開蚌殼，吐出一縷霧氣，霧中浮現一座玲瓏小亭。', '*殼縫裡閃過一抹珠光，旋即又緊緊閉合。'] },
+      attackMsgs: ['$N猛地合殼，硬生生夾住$n的$l！', '$N吐出一團幻霧，霧中的浪頭化作尖刺打向$n的$l！', '$N噴出一股湍急的海水，衝擊$n的$l！'],
+    },
+
+    'tr-fallen-cultivator': {
+      id: 'tr-fallen-cultivator',
+      name: '墮魔散修',
+      ids: ['fallen cultivator', 'cultivator', '墮魔散修', '散修', '魔修'],
+      desc: '一個披頭散髮的中年修士，道袍被雷火燒得只剩破布，半邊臉布滿焦黑的雷紋。他渡劫失敗後道心崩毀，靈力倒行，從此墮入魔道，在荒原上遊蕩，見到修行之人便想奪其精元。',
+      gender: 'male',
+      level: 118,
+      flags: [],
+      skills: { unarmed: 118, dodge: 118, parry: 94 },
+      chat: { chance: 0.02, lines: ['天要劫我？哈哈……那我便先劫了這天下修士！', '*抓起一把劫灰揚向空中，眼中閃過一絲瘋狂的血光。'] },
+      attackMsgs: ['$N掌心翻湧起黑紅色的魔氣，一掌拍向$n的$l！', '$N身形如鬼魅般欺近，五指扣向$n的$l！', '$N引動體內殘存的雷力，一道黑雷劈向$n的$l！'],
+      drops: [{ item: 'common/salve', chance: 0.2 }],
+    },
+
+    'tr-star-lion': {
+      id: 'tr-star-lion',
+      name: '焚星狻猊',
+      ids: ['star lion', 'lion', '焚星狻猊', '狻猊', '獅'],
+      desc: '一頭形似雄獅的巨獸，鬃毛如燃燒的星火，在暗處流轉著藍白色的光焰。牠守著天坑中的隕星吸納星力，身軀日漸壯大，一聲咆哮能震落坑壁的碎岩，鼻息足以把精鐵燒得通紅。',
+      gender: 'male',
+      level: 123,
+      flags: ['animal'],
+      skills: { unarmed: 123, dodge: 123, parry: 98 },
+      chat: { chance: 0.02, lines: ['*伏在隕星旁閉目吐納，鬃毛上的星火一明一滅。', '*抖了抖燃燒的鬃毛，灑下一陣細碎的藍色火星。'] },
+      attackMsgs: ['$N怒吼一聲撲上，巨爪拍向$n的$l！', '$N甩動燃燒的鬃毛，星火灼燙$n的$l！', '$N張開巨口，一口咬向$n的$l！'],
+    },
+
+    'tr-void-devourer': {
+      id: 'tr-void-devourer',
+      name: '太虛噬靈',
+      ids: ['void devourer', 'devourer', '太虛噬靈', '噬靈'],
+      desc: '一團不斷變換形狀的混沌之物，時而如巨大的水母，時而如張開的手掌，體內流轉著被它吞下的星光。它從裂隙中滲出，以修士的靈力為食，被它觸碰過的人，往往會忘記自己剛才想說的話。',
+      gender: 'none',
+      level: 128,
+      flags: [],
+      skills: { unarmed: 128, dodge: 128, parry: 102 },
+      chat: { chance: 0.02, lines: ['*緩緩舒展成一張巨大的薄膜，體內的星光一閃一閃。', '*發出一陣像許多人同時低語的嗡鳴，又倏然沉寂。'] },
+      attackMsgs: ['$N伸出無數混沌觸鬚，纏向$n的$l！', '$N身形一張，將$n的$l吞入一片虛無之中！', '$N體內星光爆散，化作冷芒刺向$n的$l！'],
     },
   },
 
