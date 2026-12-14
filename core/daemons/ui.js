@@ -158,7 +158,8 @@ export default {
       const step = line.steps[st.step];
       if (!step) continue;
       const need = step.goal.count || 1;
-      entries.push({ kind: 'story', title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: step.desc, progress: need > 1 ? `${st.n || 0}/${need}` : null });
+      const hint = w.d.story.stepHint(step);
+      entries.push({ kind: 'story', title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, progress: need > 1 ? `${st.n || 0}/${need}` : null });
     }
     let canTravel = false;
     try {

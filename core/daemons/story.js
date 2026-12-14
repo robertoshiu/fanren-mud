@@ -103,7 +103,10 @@ export default {
   showStep(p, line) {
     const st = p.quests.lines[line.id];
     const step = st && this.current(line, st);
-    if (step) p.tell(`{HIM}【${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}：${step.desc}\n`);
+    if (step) {
+      const hint = this.stepHint(step);
+      p.tell(`{HIM}【${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}：${step.desc}\n${hint ? `{CYN}去哪裡：${hint}（travel quest 自動帶路）{NOR}\n` : ''}`);
+    }
   },
 
   advance(p, line) {
@@ -217,13 +220,37 @@ export default {
     return null;
   },
 
+  // 這一步要去哪裡、找誰：打怪寫出目標在哪，問話與交物寫出人在哪，收集寫出誰會掉
+  stepHint(step) {
+    const w = this.world;
+    const nav = w.d.nav;
+    const g = step.goal;
+    const at = (id) => (id ? w.room(id)?.name : null);
+    const name = (id) => w.protos.get(id)?.name || id;
+    if (g.type === 'kill') {
+      const r = at(nav.spawnRoomOf(g.target));
+      return r ? `${name(g.target)}在「${r}」` : '';
+    }
+    if (g.type === 'ask' || g.type === 'give') {
+      const r = at(nav.spawnRoomOf(g.npc));
+      return r ? `${name(g.npc)}在「${r}」` : '';
+    }
+    if (g.type === 'collect') {
+      const dropper = [...w.protos.values()].find((x) => x.kind === 'npc' && (x.drops || []).some((d) => w.resolveId(x.zone, d.item) === g.item));
+      const r = at(nav.dropRoomOf(g.item));
+      return dropper && r ? `${name(g.item)}從${dropper.name}身上取得，在「${r}」` : '';
+    }
+    return '';
+  },
+
   logText(p) {
     let o = '';
     for (const [line, st] of this.active(p)) {
       const step = this.current(line, st);
       if (!step) continue;
       const need = step.goal.count || 1;
-      o += `{HIM}【劇情・${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}\n  ${step.desc}${need > 1 ? `（${st.n || 0}/${need}）` : ''}\n`;
+      const hint = this.stepHint(step);
+      o += `{HIM}【劇情・${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}\n  ${step.desc}${need > 1 ? `（${st.n || 0}/${need}）` : ''}\n${hint ? `  {CYN}去哪裡：${hint}（travel quest 自動帶路）{NOR}\n` : ''}`;
     }
     return o;
   },

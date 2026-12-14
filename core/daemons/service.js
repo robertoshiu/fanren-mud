@@ -340,6 +340,115 @@ export default {
     p.tell(`{HIC}◎ 附近適合練功的對手（你的等級 ${power}）◎{NOR}\n${rows.join('\n')}\n輸入 travel 練功 直接走到最適合的地方；比你低 12 級以上的經驗太少，不列。\n{CYN}${this.worldHint(p)}{NOR}`);
   },
 
+  // ---------- 情報：這個世界哪裡拿得到武器、防具、武功秘笈 ----------
+  gearKind(proto) {
+    if (!proto || proto.kind === 'npc' || proto.kind === 'room') return null;
+    if (proto.weapon || proto.type === 'weapon') return 'weapon';
+    if (proto.armor || proto.type === 'armor') return 'armor';
+    if (proto.book || proto.type === 'book') return 'book';
+    return null;
+  },
+
+  // 依星球（或異界）建一次索引：{ planet: [{ item, kind, how, who, chance, room, level }] }
+  intelIndex() {
+    if (this._intel) return this._intel;
+    const w = this.world;
+    const nav = w.d.nav;
+    const out = new Map();
+    const add = (roomId, e) => {
+      if (!roomId) return;
+      const key = nav.planet(roomId);
+      if (!out.has(key)) out.set(key, []);
+      out.get(key).push({ ...e, room: roomId });
+    };
+    // 怪物與人物：掉落、隨身帶的（一定掉）、穿戴的（四分之一機率）
+    for (const npc of w.protos.values()) {
+      if (npc.kind !== 'npc' || (npc.flags || []).includes('nokill')) continue;
+      const roomId = nav.spawnRoomOf(npc.id);
+      if (!roomId) continue;
+      const rank = (npc.flags || []).includes('boss') ? '首領' : (npc.flags || []).includes('elite') ? '菁英' : '';
+      const who = `${npc.name}（Lv${npc.level || '?'}${rank ? `・${rank}` : ''}）`;
+      const ref = (r) => w.protos.get(w.resolveId(npc.zone, r));
+      for (const d of npc.drops || []) {
+        const it = ref(d.item);
+        const kind = this.gearKind(it);
+        if (kind) add(roomId, { item: it, kind, how: 'drop', who, chance: Math.min(1, (d.chance ?? 1) * (rank ? 1 : 1.5)), level: npc.level || 0 });
+      }
+      for (const c of npc.carry || []) {
+        const it = ref(c);
+        const kind = this.gearKind(it);
+        if (kind) add(roomId, { item: it, kind, how: 'carry', who, chance: 1, level: npc.level || 0 });
+      }
+      for (const g of [npc.weapon, ...(npc.wear || [])].filter(Boolean)) {
+        const it = ref(g);
+        const kind = this.gearKind(it);
+        if (kind && !String(g).startsWith('common/')) add(roomId, { item: it, kind, how: 'gear', who, chance: 0.25, level: npc.level || 0 });
+      }
+      for (const r of npc.shop?.sells || []) {
+        const it = ref(r);
+        const kind = this.gearKind(it);
+        if (kind) add(roomId, { item: it, kind, how: 'shop', who: npc.name, chance: 1, level: 0 });
+      }
+    }
+    // 地上撿得到的
+    for (const room of w.rooms.values()) {
+      for (const sp of room.spawns || []) {
+        if (sp.kind !== 'item') continue;
+        const it = w.protos.get(sp.id);
+        const kind = this.gearKind(it);
+        if (kind) add(room.id, { item: it, kind, how: 'ground', who: '', chance: 1, level: 0 });
+      }
+    }
+    // 劇情獎勵
+    for (const line of w.d.story?.lines?.values() || []) {
+      const roomId = nav.spawnRoomOf(line.giver) || w.zones.get(line.zone)?.rooms[0]?.id;
+      line.steps.forEach((st, i) => {
+        for (const id of st.reward?.items || []) {
+          const it = w.protos.get(id);
+          const kind = this.gearKind(it);
+          if (kind) add(roomId, { item: it, kind, how: 'story', who: `劇情「${line.title}」第 ${i + 1} 步「${st.title}」`, chance: 1, level: 0 });
+        }
+      });
+    }
+    this._intel = out;
+    return out;
+  },
+
+  intel(p, arg = '') {
+    const w = this.world;
+    const nav = w.d.nav;
+    const planet = nav.planet(p.room().id);
+    const all = this.intelIndex().get(planet) || [];
+    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書' };
+    const want = /武器|兵器|weapon/i.test(arg) ? 'weapon' : /防具|護甲|armor/i.test(arg) ? 'armor' : /秘笈|祕笈|書|book/i.test(arg) ? 'book' : null;
+    const word = want ? '' : arg.trim();
+    let list = all.filter((e) => (!want || e.kind === want) && (!word || e.item.name.includes(word) || e.who.includes(word)));
+    if (!list.length) return p.tell(word ? `這個世界沒有聽說過「${word}」的消息。\n` : '這個世界沒有什麼特別的武器、防具或秘笈的消息。\n');
+    const HOW = { drop: '身上可能掉落', carry: '身上帶著（打倒就拿得到）', gear: '穿戴著（打倒有機會掉）', ground: '地上就撿得到', shop: '有賣', story: '的獎勵' };
+    const line = (e) => {
+      const room = w.room(e.room);
+      const odds = e.how === 'drop' || e.how === 'gear' ? `約 ${Math.max(1, Math.round(e.chance * 100))}%` : '';
+      const src = e.how === 'ground' ? `「${room.name}」${HOW.ground}`
+        : e.how === 'shop' ? `「${room.name}」的${e.who}${HOW.shop}`
+          : e.how === 'story' ? `完成${e.who}${HOW.story}`
+            : `${e.who}${HOW[e.how]}${odds ? `，${odds}` : ''}——在「${room.name}」`;
+      return `  ${e.item.name}：${src}`;
+    };
+    const order = { story: 0, carry: 1, drop: 2, gear: 3, ground: 4, shop: 5 };
+    let o = `{HIC}◎ 情報：${nav.planetName ? nav.planetName(planet) : '這一帶'}哪裡拿得到裝備與秘笈 ◎{NOR}\n`;
+    for (const kind of ['weapon', 'armor', 'book']) {
+      const rows = list.filter((e) => e.kind === kind).sort((a, b) => order[a.how] - order[b.how] || b.level - a.level);
+      if (!rows.length) continue;
+      const seen = new Set();
+      const uniq = rows.filter((e) => { const k = `${e.item.id}|${e.how}|${e.room}`; if (seen.has(k)) return false; seen.add(k); return true; });
+      const shown = want || word ? uniq : uniq.slice(0, 10);
+      o += `{HIY}${KIND_NAME[kind]}{NOR}（${uniq.length}）\n${shown.map(line).join('\n')}\n`;
+      if (shown.length < uniq.length) o += `  ……還有 ${uniq.length - shown.length} 樣，用 intel ${KIND_NAME[kind].slice(0, 2)} 看全部。\n`;
+    }
+    o += '想去哪裡就 travel 那個地方的名字；打聽人物的消息用 ask 〈人物〉 about 〈話題〉。\n';
+    p.tell(o);
+  },
+
   supply(p) {
     const rows = [];
     for (const [kind, label] of [['inn', '休息（rest）'], ['food', '買食物飲水（list／buy）'], ['water', '裝水（fill）'], ['work', '打工（work）']]) {

@@ -245,6 +245,12 @@ export default [
     },
   },
   {
+    name: 'intel', aliases: ['情報', '打聽'], free: true, usage: 'intel [武器|防具|秘笈|名字]', help: '打聽這個世界哪裡拿得到武器、防具與武功秘笈：哪個首領或菁英會掉、誰身上帶著、哪裡地上撿得到、哪家店有賣、完成哪條劇情能拿到。',
+    fn(me, arg, w) {
+      w.d.service.intel(me, arg || '');
+    },
+  },
+  {
     name: 'hunt', aliases: ['練功', '打怪', '練級'], free: true, help: '列出附近適合你等級練功的怪物：等級、會不會主動攻擊、一次幾隻、估計勝算與怎麼走過去。travel 練功 直接走到最適合的地方。',
     fn(me, arg, w) {
       w.d.service.hunt(me);
