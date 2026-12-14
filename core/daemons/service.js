@@ -49,14 +49,29 @@ export default {
     return null;
   },
 
+  // 每個出口通往的地方危不危險：{ 方向: 'deadly' | 'risky' }
+  exitDangers(p, room) {
+    const out = {};
+    for (const [dir, to] of Object.entries(room.exits || {})) {
+      const lv = this.dangerFor(p, to);
+      if (lv) out[dir] = lv;
+    }
+    return out;
+  },
+
+  // 警示寫在「隔壁」：站在這裡就先告訴你哪個方向有會主動追殺、比你強的敵人（走進去才說就來不及了）
   dangerNote(p, room) {
-    const lv = this.dangerFor(p, room.id);
-    if (!lv) return '';
-    const d = this.dangerOf(room.id);
-    const power = this.world.d.skills.power(p);
-    return lv === 'deadly'
-      ? `{HIR}    ⚠ 危險區域：這裡有會主動攻擊的敵人（約 ${d} 級），遠超過你目前的實力（約 ${power}）。快離開！{NOR}\n`
-      : `{YEL}    ⚠ 小心：這裡有會主動攻擊的敵人（約 ${d} 級），比你強一些。{NOR}\n`;
+    const w = this.world;
+    const power = w.d.skills.power(p);
+    const lines = [];
+    for (const [dir, lv] of Object.entries(this.exitDangers(p, room))) {
+      const to = w.room(room.exits[dir]);
+      const d = this.dangerOf(to.id);
+      lines.push(lv === 'deadly'
+        ? `{HIR}    ⚠ 往 ${dir}（${to.name}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
+        : `{YEL}    ⚠ 往 ${dir}（${to.name}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
+    }
+    return lines.join('');
   },
 
   // 走進去之前：致命的地方要再走一次才會進去

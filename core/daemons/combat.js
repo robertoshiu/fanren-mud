@@ -553,6 +553,12 @@ export default {
       const hide = L < 30 ? 'common/beast-hide' : L < 80 ? 'common/fine-hide' : 'common/rare-hide';
       if (w.protos.has(hide)) w.clone(hide).moveTo(c);
     }
+    // 食物：野獸割得到肉、人形的敵人身上常帶著乾糧（本身已經會掉食物的就不重複）
+    if (!t.summoned && t.level && !flags.includes('machine')) {
+      const ownFood = (t.drops || []).some((d) => w.protos.get(w.resolveId(t.proto?.zone || 'common', d.item))?.type === 'food');
+      if (!ownFood && beast && w.rng.chance(0.5)) w.clone('common/beast-meat').moveTo(c);
+      else if (!ownFood && !beast && w.rng.chance(0.3)) w.clone('common/dry-ration').moveTo(c);
+    }
     // 一般怪物的掉落機率提高五成；另外有機會掉一份藥
     for (const d of t.drops || []) {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);

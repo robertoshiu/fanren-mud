@@ -48,6 +48,8 @@ export default {
     gloves: { name: '手套', ids: ['gloves', '手套'], unit: '雙', type: 'armor', armor: { slot: 'hands', ac: 1 }, value: 40, weight: 1, desc: '一雙皮手套。' },
     // 食物飲水
     bread: { name: '麵包', ids: ['bread', '麵包'], unit: '個', type: 'food', food: 40, value: 5, weight: 1, desc: '一個烤得金黃的圓麵包。' },
+    'beast-meat': { name: '獸肉', ids: ['beast meat', 'meat', '獸肉', '肉'], unit: '塊', type: 'food', food: 45, value: 6, weight: 2, desc: '從野獸身上割下來的一塊肉，烤一烤就能填飽肚子。' },
+    'dry-ration': { name: '乾糧', ids: ['dry ration', 'ration', '乾糧'], unit: '包', type: 'food', food: 50, value: 6, weight: 1, desc: '一包用油紙裹著的乾餅和肉乾，出門在外的人身上多少都帶著。' },
     dumpling: { name: '包子', ids: ['dumpling', '包子'], unit: '個', type: 'food', food: 60, value: 10, weight: 1, desc: '熱騰騰的肉包子，咬一口滿嘴湯汁。' },
     waterskin: { name: '水袋', ids: ['waterskin', '水袋'], unit: '個', type: 'drink', drink: 40, uses: 5, value: 15, weight: 2, desc: '羊皮縫成的水袋，可以在井邊或溪邊裝水（fill）。' },
     // 丹藥

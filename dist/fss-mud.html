@@ -369,6 +369,10 @@ button.wide { width: 100%; padding: 9px 10px; }
 /* 螢幕閱讀器模式：清單比圖形好用，提示文字不需要 */
 body.sr .map-hint { display: none; }
 
+/* 方向鍵：通往危險區域的出口 */
+[data-dir].deadly { border-color: #e5484d; color: #ff8589; box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.45); }
+[data-dir].risky { border-color: #f59e0b; color: #fbbf5a; }
+
 </style>
 </head>
 <body>
@@ -2419,6 +2423,8 @@ __exports.default = {
     gloves: { name: '手套', ids: ['gloves', '手套'], unit: '雙', type: 'armor', armor: { slot: 'hands', ac: 1 }, value: 40, weight: 1, desc: '一雙皮手套。' },
     // 食物飲水
     bread: { name: '麵包', ids: ['bread', '麵包'], unit: '個', type: 'food', food: 40, value: 5, weight: 1, desc: '一個烤得金黃的圓麵包。' },
+    'beast-meat': { name: '獸肉', ids: ['beast meat', 'meat', '獸肉', '肉'], unit: '塊', type: 'food', food: 45, value: 6, weight: 2, desc: '從野獸身上割下來的一塊肉，烤一烤就能填飽肚子。' },
+    'dry-ration': { name: '乾糧', ids: ['dry ration', 'ration', '乾糧'], unit: '包', type: 'food', food: 50, value: 6, weight: 1, desc: '一包用油紙裹著的乾餅和肉乾，出門在外的人身上多少都帶著。' },
     dumpling: { name: '包子', ids: ['dumpling', '包子'], unit: '個', type: 'food', food: 60, value: 10, weight: 1, desc: '熱騰騰的肉包子，咬一口滿嘴湯汁。' },
     waterskin: { name: '水袋', ids: ['waterskin', '水袋'], unit: '個', type: 'drink', drink: 40, uses: 5, value: 15, weight: 2, desc: '羊皮縫成的水袋，可以在井邊或溪邊裝水（fill）。' },
     // 丹藥
@@ -25285,6 +25291,12 @@ __exports.default = {
       const hide = L < 30 ? 'common/beast-hide' : L < 80 ? 'common/fine-hide' : 'common/rare-hide';
       if (w.protos.has(hide)) w.clone(hide).moveTo(c);
     }
+    // 食物：野獸割得到肉、人形的敵人身上常帶著乾糧（本身已經會掉食物的就不重複）
+    if (!t.summoned && t.level && !flags.includes('machine')) {
+      const ownFood = (t.drops || []).some((d) => w.protos.get(w.resolveId(t.proto?.zone || 'common', d.item))?.type === 'food');
+      if (!ownFood && beast && w.rng.chance(0.5)) w.clone('common/beast-meat').moveTo(c);
+      else if (!ownFood && !beast && w.rng.chance(0.3)) w.clone('common/dry-ration').moveTo(c);
+    }
     // 一般怪物的掉落機率提高五成；另外有機會掉一份藥
     for (const d of t.drops || []) {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);
@@ -25728,7 +25740,9 @@ __exports.default = {
       out += S.dangerNote(me, room);
     }
     const exits = Object.keys(room.exits);
-    if (exits.length) out += `    這裡明顯的出口是 ${exits.map((d) => `{HIY}${link(d, d, 'dir')}{NOR}`).join('、')}。\n`;
+    const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
+    const exitText = (d) => danger[d] === 'deadly' ? `{HIR}${link(d, d, 'dir')}⚠{NOR}` : danger[d] === 'risky' ? `{YEL}${link(d, d, 'dir')}⚠{NOR}` : `{HIY}${link(d, d, 'dir')}{NOR}`;
+    if (exits.length) out += `    這裡明顯的出口是 ${exits.map(exitText).join('、')}。\n`;
     else out += '    這裡沒有任何明顯的出路。\n';
     if (room.has('dark') && !me.mech && !me.has?.('seedark')) {
       out += '    四周一片漆黑，你只能勉強分辨出一些輪廓。\n';
@@ -26111,6 +26125,7 @@ __exports.default = {
       id: room.id, num: this.roomNum(room.id), name: room.name, zone: this.world.zones.get(room.zone)?.name, area: room.zone,
       exits: Object.keys(room.exits),
       exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
+      danger: this.world.d.service?.exitDangers(p, room) || {},
     });
     this.world.d.ui?.push(p, 'map');
     this.world.d.ui?.push(p, 'shop');
@@ -29142,14 +29157,29 @@ __exports.default = {
     return null;
   },
 
+  // 每個出口通往的地方危不危險：{ 方向: 'deadly' | 'risky' }
+  exitDangers(p, room) {
+    const out = {};
+    for (const [dir, to] of Object.entries(room.exits || {})) {
+      const lv = this.dangerFor(p, to);
+      if (lv) out[dir] = lv;
+    }
+    return out;
+  },
+
+  // 警示寫在「隔壁」：站在這裡就先告訴你哪個方向有會主動追殺、比你強的敵人（走進去才說就來不及了）
   dangerNote(p, room) {
-    const lv = this.dangerFor(p, room.id);
-    if (!lv) return '';
-    const d = this.dangerOf(room.id);
-    const power = this.world.d.skills.power(p);
-    return lv === 'deadly'
-      ? `{HIR}    ⚠ 危險區域：這裡有會主動攻擊的敵人（約 ${d} 級），遠超過你目前的實力（約 ${power}）。快離開！{NOR}\n`
-      : `{YEL}    ⚠ 小心：這裡有會主動攻擊的敵人（約 ${d} 級），比你強一些。{NOR}\n`;
+    const w = this.world;
+    const power = w.d.skills.power(p);
+    const lines = [];
+    for (const [dir, lv] of Object.entries(this.exitDangers(p, room))) {
+      const to = w.room(room.exits[dir]);
+      const d = this.dangerOf(to.id);
+      lines.push(lv === 'deadly'
+        ? `{HIR}    ⚠ 往 ${dir}（${to.name}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
+        : `{YEL}    ⚠ 往 ${dir}（${to.name}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
+    }
+    return lines.join('');
   },
 
   // 走進去之前：致命的地方要再走一次才會進去
@@ -31302,8 +31332,14 @@ __require("web/local.js");
     $('#room-name').textContent = d.name || '—';
     $('#room-zone').textContent = d.zone || '';
     const exits = new Set(d.exits || []);
+    const danger = d.danger || {};
     document.querySelectorAll('[data-dir]').forEach((b) => {
       b.disabled = !exits.has(b.dataset.dir);
+      // 出口通往危險區域：紅＝遠比你強、會主動追殺；橘＝比你強一些
+      const lv = exits.has(b.dataset.dir) ? danger[b.dataset.dir] : null;
+      b.classList.toggle('deadly', lv === 'deadly');
+      b.classList.toggle('risky', lv === 'risky');
+      b.title = lv === 'deadly' ? '危險：那裡的敵人遠比你強，會主動追殺' : lv === 'risky' ? '小心：那裡的敵人比你強一些' : '';
     });
     const id = d.id != null ? String(d.id) : null;
     if (id !== S.roomId) {

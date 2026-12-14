@@ -298,8 +298,14 @@
     $('#room-name').textContent = d.name || '—';
     $('#room-zone').textContent = d.zone || '';
     const exits = new Set(d.exits || []);
+    const danger = d.danger || {};
     document.querySelectorAll('[data-dir]').forEach((b) => {
       b.disabled = !exits.has(b.dataset.dir);
+      // 出口通往危險區域：紅＝遠比你強、會主動追殺；橘＝比你強一些
+      const lv = exits.has(b.dataset.dir) ? danger[b.dataset.dir] : null;
+      b.classList.toggle('deadly', lv === 'deadly');
+      b.classList.toggle('risky', lv === 'risky');
+      b.title = lv === 'deadly' ? '危險：那裡的敵人遠比你強，會主動追殺' : lv === 'risky' ? '小心：那裡的敵人比你強一些' : '';
     });
     const id = d.id != null ? String(d.id) : null;
     if (id !== S.roomId) {

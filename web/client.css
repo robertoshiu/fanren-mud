@@ -352,3 +352,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 
 /* 螢幕閱讀器模式：清單比圖形好用，提示文字不需要 */
 body.sr .map-hint { display: none; }
+
+/* 方向鍵：通往危險區域的出口 */
+[data-dir].deadly { border-color: #e5484d; color: #ff8589; box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.45); }
+[data-dir].risky { border-color: #f59e0b; color: #fbbf5a; }

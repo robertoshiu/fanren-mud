@@ -52,17 +52,21 @@ test('補給：supply 列出最近的休息處、食物、水源；travel 旅店
   assert.ok(until(w, () => w.d.service.canRestHere(p.room()), 120), `停在 ${p.room().id}`);
 });
 
-test('危險區域：描述警告、走進去要再走一次、travel 會先提醒', async () => {
+test('危險區域：在隔壁就先警告、出口標 ⚠、走進去要再走一次、travel 會先提醒', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
   goto(w, p, 'w-xiake/west-gate');
   assert.equal(w.d.service.dangerFor(p, 'w-xiake/highway'), 'deadly');
+  const look = (await c.cmd('look')).replace(/\{[A-Z]+\}/g, '');
+  assert.match(look, /⚠ 往 west/, '還沒進去就先警告');
+  assert.match(look, /west⚠/, '出口標記');
+  assert.equal(w.d.service.exitDangers(p, p.room()).west, 'deadly');
   assert.match(await c.cmd('west'), /很可能沒命/);
   assert.equal(p.room().id, 'w-xiake/west-gate', '第一次被擋下');
   await c.cmd('west');
   assert.equal(p.room().id, 'w-xiake/highway', '第二次真的進去');
-  assert.match(c.text(), /危險區域/);
+  assert.doesNotMatch(c.text(), /危險區域：這裡/, '進去之後不再重複警告這個房間');
   // travel 經過危險區域要確認
   w.d.combat.stopAll(p);
   goto(w, p, 'w-xiake/entry');
@@ -70,6 +74,23 @@ test('危險區域：描述警告、走進去要再走一次、travel 會先提�
   assert.ok(!p.travelling);
   await c.cmd('travel w-xiake/ferry');
   assert.ok(p.travelling?.confirmed, '確認後出發');
+});
+
+test('野獸掉獸肉、人形敵人掉乾糧；本身會掉食物的不重複', () => {
+  const w = makeWorld({ seed: 4 });
+  const room = w.room('village/square');
+  const food = (id) => {
+    const n = {};
+    for (let i = 0; i < 60; i++) {
+      const m = w.clone(id);
+      m.moveTo(room);
+      for (const o of w.d.combat.makeCorpse(m).inv) if (o.type === 'food') n[o.protoId] = (n[o.protoId] || 0) + 1;
+    }
+    return n;
+  };
+  assert.ok(food('mountains/grey-wolf')['common/beast-meat'] > 10, '狼掉獸肉');
+  assert.ok(!food('village/wild-boar')['common/beast-meat'], '野豬本來就掉野豬肉，不再加獸肉');
+  assert.ok(food('w-pili/blood-assassin')['common/dry-ration'] > 5, '殺手身上帶乾糧');
 });
 
 test('新手區怪物變多、野獸掉獸皮、人形敵人帶錢', () => {
