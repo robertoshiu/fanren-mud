@@ -196,4 +196,5 @@ export default {
   "w-pili/tianshanzi": [],
   "w-pili/yue-wuque": [],
   "w-pili/yeyu-cangshen": [],
+  "w-pili/achinus": [],
 };

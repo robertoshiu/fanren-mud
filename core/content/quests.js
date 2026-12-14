@@ -180,6 +180,7 @@ export const SECT_TARGETS = [
   { target: 'w-pili/tianxie-follower', name: '天邪部眾', min: 90, max: 179 },
   { target: 'w-pili/siguo-soldier', name: '死國冥兵', min: 87, max: 174 },
   { target: 'w-pili/sishen-disciple', name: '死神門下', min: 87, max: 174 },
+  { target: 'w-pili/dongli-demon', name: '東離魔族', min: 87, max: 174 },
 ];
 
 // 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力
@@ -226,6 +227,7 @@ export const BOUNTIES = [
   { target: 'w-pili/xingye-canhong', count: 1, gold: 21400, exp: 38500, min: 111, max: 207, text: '魔界第一刀星野殘紅守在玄都城下，只跟敢向他拔刀的人過招。去領教他的殘神刀法。' },
   { target: 'w-pili/ai-sansheng', count: 1, gold: 20900, exp: 37600, min: 110, max: 204, text: '荒嶺破廟裡躲著一個偷了刀的人，身邊還聚了幾個惡客，附近的村子都不敢走那條路了。' },
   { target: 'w-pili/yeyu-cangshen', count: 1, gold: 21900, exp: 39400, min: 113, max: 210, text: '雨楓林裡的異魔者夜雨滄神不濫殺，卻也不讓人靠近。據說能接下他碧瀧劍三招的人，才算真正的高手。' },
+  { target: 'w-pili/achinus', count: 1, gold: 26000, exp: 46000, min: 117, max: 218, text: '玄都東北的裂隙後面，丟了王位的魔界之王阿契努斯正在發脾氣，連苦境這邊都感受得到。去讓他冷靜一下。' },
   { target: 'w-xiake/mei-chaofeng', count: 1, gold: 5800, exp: 10400, min: 57, max: 106, text: '東海骷髏灘上的梅超風又在練爪功，附近漁村人心惶惶，制伏她。' },
   { target: 'w-xiake/li-mochou', count: 1, gold: 6400, exp: 11500, min: 60, max: 112, text: '赤練仙子李莫愁守在活死人墓墓道，見人就出手，擊退她。' },
   { target: 'w-xiake/wei-yixiao', count: 1, gold: 6700, exp: 12100, min: 62, max: 115, text: '崑崙山道上有人被吸乾了血，據說是青翼蝠王韋一笑，去會會他。' },

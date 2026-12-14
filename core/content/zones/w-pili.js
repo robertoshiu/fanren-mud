@@ -616,13 +616,14 @@ export default {
 
     'xuandu-gate': {
       name: '魔界・玄都',
-      desc: '自第四魔域往北，暗紫雲層下立起一座黑石巨城，城牆不見接縫，像整塊從地底拔起。這裡是玄都，天魔一手建起的魔界都城；街道寬闊卻少有人聲，持刀魔衛兩兩巡行，城門內側一名刀客抱刀倚牆，誰也不看。往南回到第四魔域；西去落輿坊奇木殿，東接血肉長城，北面是屠變之塔，西北一條窄徑通往涼心居。',
+      desc: '自第四魔域往北，暗紫雲層下立起一座黑石巨城，城牆不見接縫，像整塊從地底拔起。這裡是玄都，天魔一手建起的魔界都城；街道寬闊卻少有人聲，持刀魔衛兩兩巡行，城門內側一名刀客抱刀倚牆，誰也不看。往南回到第四魔域；西去落輿坊奇木殿，東接血肉長城，北面是屠變之塔，西北一條窄徑通往涼心居。都城東北角的魔氣裂開一道口子，裡面的天色和這邊不一樣。',
       exits: {
         south: 'fourth-domain',
         west: 'qimu-hall',
         east: 'flesh-wall',
         north: 'tubian-tower',
         northwest: 'liangxin-house',
+        northeast: 'dongli-rift',
       },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'xuandu-guard', max: 2 }, { npc: 'xingye-canhong', max: 1 }],
@@ -817,6 +818,16 @@ export default {
       flags: ['outdoor'],
       spawns: [{ npc: 'yeyu-cangshen', max: 1 }],
       details: { '紅葉|楓葉|楓樹': '拾起一片楓葉細看，葉緣竟薄得像刃，指尖輕輕一碰就滲出一點血珠。' },
+    },
+
+    // ---------- 東離劍遊紀：失位的魔界之王 ----------
+    'dongli-rift': {
+      name: '東離魔界・失位王座',
+      desc: '玄都東北角的魔氣裡裂開一道口子，跨過去，腳下的土色、天上的雲都換了一副模樣——這裡已經不是苦境，而是東離的魔界。一座巨大的王座孤零零地立在荒原中央，椅背上的紋章被人用刀刮花了，旁邊還插著一面寫著別人名字的新旗。王座前來回踱步的那個魔物，每走幾步就停下來瞪那面旗一眼。往西南回到魔界玄都。',
+      exits: { southwest: 'xuandu-gate' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'dongli-demon', max: 2 }, { npc: 'achinus', max: 1 }],
+      details: { '王座|紋章': '王座上原本的紋章被刮得面目全非，刀痕新舊交錯，看得出刮的人不只一個，也不只一次。', '旗|新旗': '新旗插得歪歪斜斜，上頭的名字寫得龍飛鳳舞，像是寫的人一邊寫一邊在笑。' },
     },
   },
 
@@ -4116,6 +4127,67 @@ export default {
       drops: [{ item: 'common/salve', chance: 0.2 }],
       flags: ['aggressive'],
       attackMsgs: ['$N從霧中無聲掠出，$w直取$n的$l！', '$N壓低身形貼地一滾，$w自下而上撩向$n的$l！', '$N刀勢一頓又起，虛實之間，$w已削向$n的$l！'],
+    },
+
+    // ---------- 東離劍遊紀：失位的魔界之王人物 ----------
+    achinus: {
+      name: '阿契努斯',
+      title: '魔界之王',
+      ids: ['achinus', '阿契努斯', '魔界之王'],
+      desc: '一名身形魁偉的魔界之王，頭頂王冠歪在一邊，披風下擺被扯破了好幾處。他的力量依舊壓得周圍的魔物不敢抬頭，臉上卻掛著一種被人當猴耍過的惱怒——不久之前，有個笑嘻嘻的人類用一連串謊話讓他丟了王位，他到現在還想不通自己是在哪一步被騙的。',
+      gender: 'male',
+      level: 156,
+      flags: ['aggressive', 'boss'],
+      skills: { unarmed: 156, parry: 156, dodge: 156, force: 156 },
+      chat: { chance: 0.02, lines: ['*狠狠瞪了那面新旗一眼，旗桿被他的目光壓得嘎吱作響。', '人類……全都是滿嘴謊話的東西！', '這王座本來就是本王的，誰坐上去都只是暫時的！'] },
+      abilities: [
+        {
+          name: '魔王震怒',
+          kind: 'damage',
+          mult: 2.8,
+          chance: 0.15,
+          charge: true,
+          warn: '{HIR}$N怒吼一聲，周身魔氣暴漲，拳頭上凝聚起足以撼動王座的力量！{NOR}',
+          msg: '{HIR}$N一拳轟下，魔王之怒狠狠砸在$n身上！{NOR}',
+        },
+        { name: '王威壓境', kind: 'aoe', mult: 1.5, chance: 0.13, msg: '{HIR}$N張開雙臂，失位卻未失的王威像潮水般壓向在場所有人！{NOR}' },
+        {
+          name: '魔族聽令',
+          kind: 'summon',
+          npc: 'dongli-demon',
+          count: 1,
+          once: true,
+          below: 0.6,
+          chance: 0.6,
+          msg: '$N咆哮著喚來魔族：「本王還是你們的王！給我上！」',
+        },
+        {
+          name: '奪位之恨',
+          kind: 'enrage',
+          mult: 1.4,
+          below: 0.3,
+          once: true,
+          chance: 1,
+          msg: '{HIR}$N想起自己被騙走王位的那一刻，雙眼通紅，出手再無保留！{NOR}',
+        },
+      ],
+      drops: [
+        { item: 'common/jindan-pill', chance: 0.3 },
+        { item: 'common/comet-crystal', chance: 0.5 },
+        { item: 'common/yuanying-fruit', chance: 0.05 },
+      ],
+      ask: { '王位|魔界之王': '本王就是魔界之王！現在不是，以後也會是！……別用那種眼神看本王。', '凜雪鴉|人類|騙': '不要在本王面前提那個人！那張笑臉、那一嘴好話……本王當時怎麼就信了！' },
+    },
+
+    'dongli-demon': {
+      name: '東離魔族',
+      ids: ['dongli demon', 'demon', '東離魔族', '魔族'],
+      desc: '一頭來自東離魔界的魔族，對著苦境來的人齜牙咧嘴，卻又不時偷看王座那邊，像在猶豫到底該聽哪一個王的話。',
+      gender: 'none',
+      level: 134,
+      flags: ['aggressive'],
+      skills: { unarmed: 134, parry: 134, dodge: 134 },
+      drops: [{ item: 'common/salve', chance: 0.2 }],
     },
   },
 

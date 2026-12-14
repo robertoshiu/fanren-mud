@@ -8,6 +8,14 @@ function npcWith(me, flag) {
   return me.room().livings().find((l) => l instanceof Npc && l.has(flag) && l.unconscious <= 0) || null;
 }
 
+// 誰收這件東西：當鋪什麼都收；一般商店收自己有在賣的同類東西（武器鋪收武器、防具鋪收防具、藥舖收丹藥）
+function buyerFor(me, it, w) {
+  const pawn = npcWith(me, 'pawn');
+  if (pawn) return pawn;
+  return me.room().livings().find((l) => l instanceof Npc && l.shop && l.unconscious <= 0
+    && l.shop.sells.some((r) => w.protos.get(w.resolveId(l.proto.zone, r))?.type === it.type)) || null;
+}
+
 function shopkeeper(me) {
   return me.room().livings().find((l) => l instanceof Npc && l.shop && l.unconscious <= 0) || null;
 }
@@ -59,12 +67,15 @@ export default [
     },
   },
   {
-    name: 'sell', aliases: ['賣', 'pawn'], usage: 'sell 〈物品〉', help: '把東西賣給當鋪（只收四成價）。',
-    fn(me, arg) {
-      const s = npcWith(me, 'pawn');
-      if (!s) return me.tell('這裡沒有收東西的地方，得去當鋪。\n');
-      const it = findIn(me.inv, arg, (o) => o instanceof Item);
+    name: 'sell', aliases: ['賣', 'pawn'], usage: 'sell 〈物品〉', help: '把東西賣掉（四成價）：當鋪什麼都收，武器鋪收武器、防具鋪收防具，其他商店也收自己有在賣的同類東西。',
+    fn(me, arg, w) {
+      // 同名的東西優先賣沒穿戴的那一件
+      const it = findIn(me.inv, arg, (o) => o instanceof Item && !o.equipped) || findIn(me.inv, arg, (o) => o instanceof Item);
+      const anyShop = npcWith(me, 'pawn') || shopkeeper(me);
+      if (!anyShop) return me.tell('這裡沒有收東西的地方，得去當鋪或商店。\n');
       if (!it) return me.tell('你身上沒有這樣東西。\n');
+      const s = buyerFor(me, it, w);
+      if (!s) return anyShop.say(`${it.name}我這裡不收，拿去當鋪或專門的店問問吧。`);
       if (it.has('quest')) return s.say('這東西看起來很重要，我可不敢收。');
       if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
       const price = Math.floor(it.value * 0.4);
@@ -75,12 +86,14 @@ export default [
     },
   },
   {
-    name: 'value', aliases: ['估價'], free: true, usage: 'value 〈物品〉', help: '請當鋪估價。',
-    fn(me, arg) {
-      const s = npcWith(me, 'pawn');
-      if (!s) return me.tell('這裡沒有人幫你估價。\n');
+    name: 'value', aliases: ['估價'], free: true, usage: 'value 〈物品〉', help: '請當鋪或商店估價。',
+    fn(me, arg, w) {
       const it = findIn(me.inv, arg, (o) => o instanceof Item);
+      const anyShop = npcWith(me, 'pawn') || shopkeeper(me);
+      if (!anyShop) return me.tell('這裡沒有人幫你估價。\n');
       if (!it) return me.tell('你身上沒有這樣東西。\n');
+      const s = buyerFor(me, it, w);
+      if (!s) return anyShop.say(`${it.name}我這裡不收。`);
       s.say(it.has('quest') ? '這東西我不收。' : `${it.name}嘛……我出 ${Math.floor(it.value * 0.4)} 星團幣。`);
     },
   },

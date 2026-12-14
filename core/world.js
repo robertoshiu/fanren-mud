@@ -220,7 +220,11 @@ export class World {
     // 主線指定要打的那一隻不加（例如墜落地點的晶化野獸），免得新手被兩隻圍毆
     if (MAIN.some((q) => q.goal.target === protoId)) return 0;
     const f = p.flags || [];
-    return f.includes('boss') || f.includes('elite') || f.includes('nokill') || f.includes('shopkeeper') ? 0 : 1;
+    // 只加「怪物」：主動攻擊的、野獸、機械、非人的東西；師父、會說話的人物、商人、試煉塔的關卡都不加
+    if (['boss', 'elite', 'nokill', 'shopkeeper', 'spar', 'guard', 'tower'].some((x) => f.includes(x))) return 0;
+    if (p.master || p.shop || p.ask) return 0;
+    const monster = f.includes('aggressive') || f.includes('animal') || f.includes('machine') || p.gender === 'none';
+    return monster ? 1 : 0;
   }
 
   resetZone(zone) {
