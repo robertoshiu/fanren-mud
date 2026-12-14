@@ -3,6 +3,7 @@
 import { Player } from './entity.js';
 import { execute } from './parser.js';
 import { ORIGINS } from './realms.js';
+import { sanitizeInput } from './text.js';
 
 const BANNER = `
 {HIY}            ★　星　團　群　俠　錄　★{NOR}
@@ -38,6 +39,11 @@ export class Session {
     if (!this.closed) this.conn.send(text);
   }
 
+  // 客戶端回報的螢幕寬度（字元欄數），小地圖等版面會依此縮放
+  get cols() {
+    return this.conn.cols || 80;
+  }
+
   data(type, obj) {
     if (!this.closed && this.conn.data) this.conn.data(type, obj);
   }
@@ -58,7 +64,7 @@ export class Session {
 
   async handle(line) {
     if (this.closed) return;
-    line = line.replace(/[\r\n]/g, '').trim();
+    line = sanitizeInput(line.replace(/[\r\n]/g, '')).trim();
     const w = this.world;
     switch (this.state) {
       case 'id': {

@@ -20,19 +20,31 @@ node server/main.js
 - 環境變數可覆寫設定：`FSS_HOST`、`FSS_HTTP_PORT`（或 `PORT`）、`FSS_TELNET_PORT`、`FSS_DATA`
 - 存檔在 `data/`。玩家檔是 `data/players/<代號>.json`，世界狀態是 `data/world.json`
 
-**單機版**：
+**線上單機版（GitHub Pages）**：https://robertoshiu.github.io/fss-mud/
+
+手機、平板、電腦都能玩，進度存在各自瀏覽器的 localStorage。手機上可以「加入主畫面」，當成 App 開啟。推到 `main` 分支時，GitHub Actions 會自動跑測試、打包並重新部署（`.github/workflows/pages.yml`）。
+
+**自己打包單機版**：
 
 ```powershell
 node tools/bundle.mjs
 ```
 
-會產生 `dist/fss-mud.html`。用瀏覽器直接開啟即可遊玩，不需要密碼，進度存在瀏覽器的 localStorage。
+會產生 `dist/fss-mud.html`（單一檔案，直接用瀏覽器開啟即可）與 `dist/site/`（部署到 Pages 用的網站目錄）。
 
 **測試**：
 
 ```powershell
 node --test tests/*.test.js
 ```
+
+## 手機與平板
+
+- 手機（寬度 640 以下）：單欄版面，上方有氣血、精神、內力迷你條，下方是可左右滑的快捷指令列；「☰ 面板」從下方拉起完整狀態、羅盤與常用指令。
+- 平板：窄側欄加快捷指令列；觸控裝置的按鈕都加大到容易點的尺寸。
+- 房間裡的出口可以直接點；點人物或物品會跳出動作選單（看、打聽、切磋、殺、拜師、學、撿起……），需要補字的動作會先填進輸入框。
+- 右上角 A−／A＋ 調整字體大小，設定會記住；輸入框是 16px，iPhone 不會自動放大。
+- 客戶端會回報螢幕寬度，窄螢幕的小地圖自動縮成半徑 1。telnet 客戶端則透過 NAWS 回報寬度。
 
 ## 匯集了哪些經典 MUD 的特色
 

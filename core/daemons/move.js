@@ -1,6 +1,6 @@
 // 移動與觀察：go、移動廣播、跟隨、房間描述、看人看物、小地圖。
 
-import { DIR_NAMES, DIR_VEC, DIRS, cnum, pad, width } from '../text.js';
+import { DIR_NAMES, DIR_VEC, DIRS, cnum, pad, width, link } from '../text.js';
 import { Item, Living, Npc, Player } from '../entity.js';
 import { REALMS } from '../realms.js';
 
@@ -77,37 +77,48 @@ export default {
     const claim = w.d.nation?.claimText(room);
     if (claim) out += claim + '\n';
     const exits = Object.keys(room.exits);
-    if (exits.length) out += `    這裡明顯的出口是 ${exits.map((d) => `{HIY}${d}{NOR}`).join('、')}。\n`;
+    if (exits.length) out += `    這裡明顯的出口是 ${exits.map((d) => `{HIY}${link(d, d, 'dir')}{NOR}`).join('、')}。\n`;
     else out += '    這裡沒有任何明顯的出路。\n';
     if (room.has('dark') && !me.mech && !me.has?.('seedark')) {
       out += '    四周一片漆黑，你只能勉強分辨出一些輪廓。\n';
     }
-    const items = this.groupItems(room.items());
+    const items = this.groupItems(room.items(), true);
     for (const line of items) out += `  ${line}\n`;
     for (const l of room.livings()) {
       if (l === me) continue;
-      out += `  ${this.livingLine(l)}\n`;
+      out += `  ${this.livingLine(l, true)}\n`;
     }
     me.tell(out);
   },
 
-  groupItems(list) {
+  // 點選用的關鍵字：玩家用代號，原型物件用本地 id（單一詞、不會重複），其他用第一個 id
+  keyword(o) {
+    if (o instanceof Player) return o.id;
+    if (o.protoId) return o.protoId.split('/')[1];
+    return o.ids[0] || o.name;
+  },
+
+  groupItems(list, linked = false) {
     const groups = new Map();
     for (const it of list) {
       const key = it.protoId || it.name + it.uid;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(it);
     }
-    return [...groups.values()].map((g) => (g.length > 1 ? `${cnum(g.length)}${g[0].unit}${g[0].short()}` : g[0].short()));
+    return [...groups.values()].map((g) => {
+      const it = g[0];
+      const name = linked ? link(`look ${this.keyword(it)}`, it.short(), it.type === 'corpse' ? 'corpse' : 'item') : it.short();
+      return g.length > 1 ? `${cnum(g.length)}${it.unit}${name}` : name;
+    });
   },
 
-  livingLine(l) {
+  livingLine(l, linked = false) {
     const w = this.world;
     let s = '';
     if (l.mech) s += `{HIW}【${l.mech.name}】{NOR}`;
     const title = l instanceof Player ? w.d.rank.title(l) : l.title;
     if (title) s += `${title} `;
-    s += l.short();
+    s += linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : 'npc') : l.short();
     if (l.isFatima) s += ' {HIM}（法提瑪）{NOR}';
     if (l instanceof Player && l.linkdead) s += ' {HIR}<斷線中>{NOR}';
     if (l.unconscious > 0) s += ' {HIR}<昏迷不醒>{NOR}';
@@ -169,7 +180,7 @@ export default {
     const w = this.world;
     const start = me.room();
     if (!start) return;
-    const R = 2;
+    const R = (me.session?.cols || 80) < 56 ? 1 : 2;
     const grid = new Map();
     const seen = new Set([start.id]);
     const queue = [[start, 0, 0]];

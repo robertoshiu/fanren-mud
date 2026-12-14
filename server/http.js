@@ -13,6 +13,8 @@ const FILES = {
   '/client.html': ['client.html', 'text/html; charset=utf-8'],
   '/client.css': ['client.css', 'text/css; charset=utf-8'],
   '/client.js': ['client.js', 'text/javascript; charset=utf-8'],
+  '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
+  '/icon.svg': ['icon.svg', 'image/svg+xml'],
 };
 
 export function startHttp(world, { port, host }, log = console.log) {
@@ -59,6 +61,11 @@ export function startHttp(world, { port, host }, log = console.log) {
         let line = text;
         try {
           const m = JSON.parse(text);
+          if (m && m.t === 'naws') {
+            const c = Number(m.cols);
+            if (c >= 20 && c <= 400) conn.cols = Math.floor(c);
+            return;
+          }
           if (m && typeof m.text === 'string') line = m.text;
         } catch {}
         session?.input(line);
@@ -69,6 +76,7 @@ export function startHttp(world, { port, host }, log = console.log) {
       },
     });
     const conn = {
+      cols: 80,
       send: (text) => ws.send(JSON.stringify({ t: 'out', text })),
       data: (type, obj) => ws.send(JSON.stringify({ t: type, d: obj })),
       echo: (on) => ws.send(JSON.stringify({ t: 'echo', on })),

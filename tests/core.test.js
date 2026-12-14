@@ -268,3 +268,35 @@ test('emote 與頻道', async () => {
   assert.match(c2.text(), /【謠言】某人：/);
   assert.doesNotMatch(c2.text(), /測試者/);
 });
+
+test('可點擊連結：房間裡的出口與人物、玩家輸入不能夾帶連結', async () => {
+  const w = makeWorld();
+  const c = await newChar(w);
+  const p = c.player;
+  goto(w, p, 'village/square');
+  c.clear();
+  w.d.move.look(p);
+  const raw = c.out.join('');
+  assert.match(raw, /\{LINK=north\|dir\}north\{\/LINK\}/);
+  assert.match(raw, /\{LINK=look elder\|npc\}穆爾\(Elder\)\{\/LINK\}/);
+  assert.match(raw, /\{LINK=look notice\|item\}/);
+  assert.doesNotMatch(toAnsi(raw), /LINK/);
+  const c2 = await newChar(w, 'friend', '好友');
+  goto(w, c2.player, 'village/square');
+  c2.clear();
+  await c.cmd('say {LINK=quit|dir}點我{/LINK}');
+  assert.doesNotMatch(c2.out.join(''), /LINK/);
+  assert.match(c2.text(), /點我/);
+});
+
+test('小地圖依客戶端寬度縮放', async () => {
+  const w = makeWorld();
+  const c = await newChar(w);
+  goto(w, c.player, 'village/square');
+  const wide = await c.cmd('map');
+  c.conn.cols = 36;
+  const narrow = await c.cmd('map');
+  assert.match(wide, /林間空地/);
+  assert.doesNotMatch(narrow, /林間空地/, '窄螢幕應該只畫半徑 1');
+  assert.match(narrow, /村東小路/);
+});

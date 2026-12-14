@@ -87,3 +87,11 @@ test('telnet：剝除 IAC 協商、處理退格、GMCP 開關', () => {
   assert.deepEqual([...g.subarray(0, 3)], [255, 250, 201]);
   assert.match(g.toString('utf8'), /Char\.Vitals \{"hp":1\}/);
 });
+
+test('telnet：NAWS 回報視窗寬度', () => {
+  const fake = new net.Socket();
+  fake.write = () => true;
+  const conn = new TelnetConn(fake);
+  conn.feed(Buffer.from([255, 250, 31, 0, 50, 0, 30, 255, 240]));
+  assert.equal(conn.cols, 50);
+});

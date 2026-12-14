@@ -7,12 +7,25 @@ export const COLORS = {
 };
 const COLOR_RE = /\{(RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW|NOR)\}/g;
 
+// 可點擊連結：{LINK=指令|種類}文字{/LINK}。網頁客戶端把它變成按鈕，telnet 只顯示文字。
+// 種類：dir（直接走）、npc、player、item、corpse（點了跳出動作選單）。
+const LINK_RE = /\{LINK=[^{}]*\}|\{\/LINK\}/g;
+
+export function link(cmd, text, kind = 'dir') {
+  return `{LINK=${String(cmd).replace(/[{}|]/g, '')}|${kind}}${text}{/LINK}`;
+}
+
+// 玩家輸入不能夾帶連結標記，免得別人點了就執行指令
+export function sanitizeInput(s) {
+  return String(s).replace(/\{\/?LINK[^}]*\}/gi, '');
+}
+
 export function toAnsi(s) {
-  return String(s).replace(COLOR_RE, (_, c) => (c === 'NOR' ? '\x1b[0m' : `\x1b[0;${COLORS[c]}m`));
+  return String(s).replace(LINK_RE, '').replace(COLOR_RE, (_, c) => (c === 'NOR' ? '\x1b[0m' : `\x1b[0;${COLORS[c]}m`));
 }
 
 export function strip(s) {
-  return String(s).replace(COLOR_RE, '');
+  return String(s).replace(LINK_RE, '').replace(COLOR_RE, '');
 }
 
 function charWidth(code) {

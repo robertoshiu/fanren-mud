@@ -5,7 +5,7 @@ import { Session } from '../core/session.js';
 import { toAnsi } from '../core/text.js';
 
 const IAC = 255, DONT = 254, DO = 253, WONT = 252, WILL = 251, SB = 250, SE = 240;
-const ECHO = 1, SGA = 3, GMCP = 201;
+const ECHO = 1, SGA = 3, NAWS = 31, GMCP = 201;
 const MAX_LINE = 1024;
 
 export class TelnetConn {
@@ -16,6 +16,7 @@ export class TelnetConn {
     this.sbBuf = [];
     this.cmd = 0;
     this.gmcp = false;
+    this.cols = 80;
     this.closed = false;
     this.onLine = null;
     this.onClose = null;
@@ -32,7 +33,7 @@ export class TelnetConn {
   }
 
   start() {
-    this.raw([IAC, WILL, GMCP]);
+    this.raw([IAC, WILL, GMCP, IAC, DO, NAWS]);
   }
 
   // 位元組狀態機：剝除 IAC 協商，其餘組成一行
@@ -70,6 +71,7 @@ export class TelnetConn {
         case 'sb-iac':
           this.state = b === SE ? 'data' : 'sb';
           if (b === IAC) this.sbBuf.push(IAC);
+          if (b === SE) this.subnegotiation(this.sbBuf);
           break;
         default:
           this.state = 'data';
@@ -86,9 +88,18 @@ export class TelnetConn {
       if (opt === ECHO || opt === SGA) return;
       this.raw([IAC, WONT, opt]);
     } else if (cmd === WILL) {
+      if (opt === NAWS) return;
       this.raw([IAC, DONT, opt]);
     } else if (cmd === DONT && opt === GMCP) {
       this.gmcp = false;
+    }
+  }
+
+  // NAWS 回報視窗大小：寬度兩個位元組、高度兩個位元組
+  subnegotiation(buf) {
+    if (buf[0] === NAWS && buf.length >= 5) {
+      const w = buf[1] * 256 + buf[2];
+      if (w >= 20 && w <= 400) this.cols = w;
     }
   }
 

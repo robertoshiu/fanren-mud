@@ -87,18 +87,28 @@ export async function bundle(entry) {
 
 async function main() {
   const js = await bundle('web/local.js');
-  const html = await fs.readFile(path.join(ROOT, 'web/client.html'), 'utf8');
-  const css = await fs.readFile(path.join(ROOT, 'web/client.css'), 'utf8');
-  const client = await fs.readFile(path.join(ROOT, 'web/client.js'), 'utf8');
+  const read = (f) => fs.readFile(path.join(ROOT, f), 'utf8');
+  const [html, css, client, icon, manifest] = await Promise.all([
+    read('web/client.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'), read('web/manifest.webmanifest'),
+  ]);
   const safe = (s) => s.replace(/<\/script/gi, '<\\/script');
+  const iconUri = `data:image/svg+xml,${encodeURIComponent(icon.trim())}`;
   const page = html
     .replace('<link rel="stylesheet" href="client.css">', () => `<style>\n${css}\n</style>`)
+    .replace('<link rel="icon" href="icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="${iconUri}" type="image/svg+xml">`)
     .replace('<title>星團群俠錄</title>', '<title>星團群俠錄（單機版）</title>')
     .replace('<script src="client.js"></script>', () => `<script>\n${safe(js)}\n</script>\n<script>\n${safe(client)}\n</script>`);
-  await fs.mkdir(path.join(ROOT, 'dist'), { recursive: true });
-  const file = path.join(ROOT, 'dist/fss-mud.html');
-  await fs.writeFile(file, page, 'utf8');
-  console.log(`已輸出 ${rel(file)}（${(page.length / 1024).toFixed(0)} KB）`);
+  if (page.includes('src="client.js"') || page.includes('href="client.css"')) throw new Error('內嵌失敗：client.html 的標籤和打包器預期的不一樣');
+  const dist = path.join(ROOT, 'dist');
+  const site = path.join(dist, 'site');
+  await fs.mkdir(site, { recursive: true });
+  await fs.writeFile(path.join(dist, 'fss-mud.html'), page, 'utf8');
+  // GitHub Pages 用的網站目錄：單一頁面 + 安裝到主畫面用的 manifest 與圖示
+  await fs.writeFile(path.join(site, 'index.html'), page, 'utf8');
+  await fs.writeFile(path.join(site, 'manifest.webmanifest'), manifest, 'utf8');
+  await fs.writeFile(path.join(site, 'icon.svg'), icon, 'utf8');
+  await fs.writeFile(path.join(site, '.nojekyll'), '', 'utf8');
+  console.log(`已輸出 dist/fss-mud.html 與 dist/site/（${(page.length / 1024).toFixed(0)} KB）`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

@@ -2,10 +2,17 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>星團群俠錄（單機版）</title>
-<meta name="claude:search" content="繁體中文文字泥巴（MUD）遊戲，背景是騎士、人工生命搭檔與巨大機甲的科幻星團，融合武俠門派、修真境界與建國社交。玩家輸入文字指令探索房間、拜師學武、戰鬥、修煉突破、駕駛機甲。深色終端機風格畫面，右側有氣血條、方向按鈕與快捷指令。">
+<meta name="claude:search" content="繁體中文文字泥巴（MUD）遊戲，背景是騎士、人工生命搭檔與巨大機甲的科幻星團，融合武俠門派、修真境界與建國社交。玩家輸入文字指令或點選出口與人物來探索、拜師學武、戰鬥、修煉突破、駕駛機甲。深色終端機風格畫面，手機上有狀態條、快捷指令列與可拉起的面板。">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0f1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="星團群俠錄">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%0A%20%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%2296%22%20fill%3D%22%230b0f1a%22%2F%3E%0A%20%20%3Cellipse%20cx%3D%22256%22%20cy%3D%22268%22%20rx%3D%22200%22%20ry%3D%2270%22%20fill%3D%22none%22%20stroke%3D%22%237fd1ff%22%20stroke-width%3D%2214%22%20stroke-opacity%3D%220.55%22%20transform%3D%22rotate(-18%20256%20268)%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M256%2092%20L296%20212%20L422%20212%20L320%20286%20L358%20408%20L256%20334%20L154%20408%20L192%20286%20L90%20212%20L216%20212%20Z%22%20fill%3D%22%23e6c36a%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22420%22%20cy%3D%22132%22%20r%3D%2214%22%20fill%3D%22%23ffffff%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2298%22%20cy%3D%22372%22%20r%3D%229%22%20fill%3D%22%237fd1ff%22%2F%3E%0A%3C%2Fsvg%3E" type="image/svg+xml">
 <style>
 :root {
   --bg: #0b0f1a;
@@ -17,62 +24,103 @@
   --gold: #e6c36a;
   --gold2: #a8873a;
   --accent: #7fd1ff;
+  --fs: 15px;
   --mono: "Sarasa Mono TC", "Noto Sans Mono CJK TC", "Microsoft JhengHei Mono", "MingLiU", "Consolas", monospace;
   --sans: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  color-scheme: dark;
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+html { height: 100%; -webkit-text-size-adjust: 100%; }
 body {
-  display: flex; flex-direction: column;
+  height: var(--app-h, 100dvh);
+  display: flex; flex-direction: column; overflow: hidden;
   background:
     radial-gradient(1200px 600px at 80% -10%, rgba(127, 209, 255, 0.08), transparent 60%),
     radial-gradient(900px 500px at -10% 110%, rgba(230, 195, 106, 0.07), transparent 60%),
     var(--bg);
 }
+[hidden] { display: none !important; }
+
+/* 頂列 */
 .bar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 18px; border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 18px; padding-top: max(10px, env(safe-area-inset-top));
+  padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right));
+  border-bottom: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(21, 29, 49, 0.95), rgba(11, 15, 26, 0.95));
 }
-.brand { display: flex; align-items: baseline; gap: 12px; }
+.brand { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
 .brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3em; color: var(--gold); font-weight: 600; }
 .brand .mark { color: var(--gold); text-shadow: 0 0 12px rgba(230, 195, 106, 0.8); }
 .brand .sub { color: var(--dim); font-size: 12px; letter-spacing: 0.1em; }
-.status { font-size: 12px; color: var(--dim); display: flex; align-items: center; gap: 6px; }
+.tools { display: flex; align-items: center; gap: 6px; }
+.tools button { padding: 4px 8px; font-size: 13px; }
+.status { font-size: 12px; color: var(--dim); display: flex; align-items: center; gap: 6px; margin-left: 6px; white-space: nowrap; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #c0392b; display: inline-block; }
 .dot.on { background: #4cd964; box-shadow: 0 0 8px #4cd964; }
 
-.layout { flex: 1; display: grid; grid-template-columns: 1fr 280px; min-height: 0; }
+/* 主版面 */
+.layout { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 280px; min-height: 0; }
 .console { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 .out {
-  flex: 1; overflow-y: auto; padding: 14px 18px; font-family: var(--mono); font-size: 15px; line-height: 1.55;
-  white-space: pre-wrap; word-break: break-word;
+  flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 14px 18px; font-family: var(--mono); font-size: var(--fs); line-height: 1.55;
+  white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .out .echo { color: var(--dim); }
 .out::-webkit-scrollbar { width: 10px; }
 .out::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; }
-.prompt { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--bg2); }
+.out a.cmd {
+  color: inherit; text-decoration: underline; text-decoration-color: rgba(230, 195, 106, 0.45);
+  text-underline-offset: 3px; cursor: pointer; border-radius: 3px;
+}
+.out a.cmd:hover, .out a.cmd:focus-visible { color: var(--gold); text-decoration-color: var(--gold); outline: none; }
+
+.prompt {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line); background: var(--bg2);
+}
 .caret { color: var(--gold); font-size: 20px; }
 .prompt input {
-  flex: 1; background: transparent; border: 1px solid var(--line); border-radius: 6px; color: var(--ink);
-  font-family: var(--mono); font-size: 15px; padding: 8px 10px; outline: none;
+  flex: 1; background: transparent; border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
+  font-family: var(--mono); font-size: 16px; padding: 9px 10px; outline: none;
 }
 .prompt input:focus { border-color: var(--gold2); box-shadow: 0 0 0 2px rgba(230, 195, 106, 0.15); }
 button {
-  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
   padding: 6px 10px; font-family: var(--sans); font-size: 13px; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 button:hover:not(:disabled) { border-color: var(--gold2); color: var(--gold); }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 button:disabled { opacity: 0.28; cursor: default; }
-.prompt button { padding: 8px 14px; }
+.prompt button { padding: 9px 14px; }
 
+/* 快捷指令列（觸控裝置與窄螢幕才顯示） */
+.chips {
+  display: none; gap: 6px; padding: 8px 12px 0; overflow-x: auto; scrollbar-width: none;
+  background: var(--bg2); border-top: 1px solid var(--line);
+}
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; white-space: nowrap; border-radius: 999px; padding: 7px 14px; }
+.chips .panel-btn { display: none; color: var(--gold); border-color: var(--gold2); }
+
+/* 手機頂部的迷你狀態條 */
+.mini { display: none; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--bg2); }
+.mini-bar { position: relative; flex: 1; height: 16px; background: #0d1322; border: 1px solid #1d2741; border-radius: 4px; overflow: hidden; }
+.mini-bar .fill { position: absolute; inset: 0 auto 0 0; }
+.mini-bar span { position: relative; display: block; font-size: 11px; line-height: 14px; text-align: center; color: #fff; text-shadow: 0 1px 2px #000; }
+
+/* 側欄 */
 .side { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; background: rgba(17, 24, 41, 0.6); }
+.grip { display: none; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .who-name { color: var(--gold); font-size: 16px; letter-spacing: 0.1em; }
 .who-realm { color: var(--dim); font-size: 12px; margin-top: 2px; }
-.stat { display: grid; grid-template-columns: 34px 1fr 78px; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
+.stat { display: grid; grid-template-columns: 34px minmax(0, 1fr) 78px; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
 .stat label { color: var(--dim); }
-.stat[hidden] { display: none; }
 .track { height: 8px; background: #0d1322; border-radius: 4px; overflow: hidden; border: 1px solid #1d2741; }
 .fill { display: block; height: 100%; width: 0; transition: width 0.3s ease; }
 .fill.hp { background: linear-gradient(90deg, #8e2a2a, #ff5c5c); }
@@ -82,14 +130,25 @@ button:disabled { opacity: 0.28; cursor: default; }
 .fill.water { background: linear-gradient(90deg, #1e5a7a, #5cc8ff); }
 .fill.mh { background: linear-gradient(90deg, #6a6a7a, #ffffff); }
 .num { text-align: right; font-family: var(--mono); color: var(--ink); }
-.meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); margin-top: 8px; }
+.meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 11px; color: var(--dim); margin-top: 8px; }
 .meta b { color: var(--ink); font-weight: 500; }
 .room-zone { font-size: 11px; color: var(--dim); letter-spacing: 0.1em; }
 .room-name { color: var(--accent); font-size: 15px; margin: 2px 0 10px; }
-.compass { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.compass { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .compass .center { color: var(--gold); }
-.compass2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
-.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.compass2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.quick button, .compass button, .compass2 button { padding-inline: 4px; white-space: nowrap; }
+.scrim { display: none; }
+
+/* 點選人物或物品時的動作選單 */
+.pop {
+  position: fixed; z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; max-width: min(320px, calc(100vw - 16px));
+  padding: 10px; background: #1a2440; border: 1px solid var(--gold2); border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+.pop .pop-title { flex-basis: 100%; font-size: 12px; color: var(--dim); margin-bottom: 2px; }
+.pop button { flex: 1 1 auto; }
 
 /* 色碼 */
 .c-RED { color: #d9534f; } .c-HIR { color: #ff6b6b; font-weight: 600; }
@@ -100,12 +159,49 @@ button:disabled { opacity: 0.28; cursor: default; }
 .c-CYN { color: #35a7b8; } .c-HIC { color: #8fe3ff; }
 .c-WHT { color: #c8ccd4; } .c-HIW { color: #ffffff; font-weight: 600; }
 
-@media (max-width: 820px) {
-  .layout { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-  .console { border-right: 0; }
-  .side { flex-direction: row; overflow-x: auto; padding: 8px; max-height: 210px; }
-  .panel { min-width: 230px; }
+/* 觸控裝置：按鈕加大、顯示快捷列 */
+@media (pointer: coarse) {
+  button { min-height: 42px; }
+  .chips { display: flex; }
+  .tools button { min-height: 36px; }
+}
+
+/* 平板 */
+@media (max-width: 1023px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 240px; }
   .brand .sub { display: none; }
+  .chips { display: flex; }
+  .stat { grid-template-columns: 30px minmax(0, 1fr) 70px; }
+}
+
+/* 手機：單欄，側欄改成從下方拉起的面板 */
+@media (max-width: 639px) {
+  :root { --fs: 14px; }
+  .bar { padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
+  .brand { gap: 8px; }
+  .brand h1 { font-size: 17px; letter-spacing: 0.15em; }
+  .status #conn-text { display: none; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .console { border-right: 0; }
+  .out { padding: 10px 12px; }
+  .mini { display: flex; }
+  .chips .panel-btn { display: inline-block; }
+  .prompt { padding: 8px 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .prompt button { padding: 9px 12px; }
+  .side {
+    position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; max-height: 78%;
+    padding: 6px 12px max(12px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--gold2); border-radius: 16px 16px 0 0;
+    background: #0f1628; box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
+    transform: translateY(105%); transition: transform 0.25s ease; visibility: hidden;
+  }
+  .side.open { transform: none; visibility: visible; }
+  .grip { display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 2px; flex: none; }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(0, 0, 0, 0.45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side, .fill { transition: none; }
 }
 
 </style>
@@ -117,18 +213,47 @@ button:disabled { opacity: 0.28; cursor: default; }
     <h1>星團群俠錄</h1>
     <span class="sub">究加太陽星團・星團曆 2988</span>
   </div>
-  <div class="status"><span id="conn" class="dot"></span><span id="conn-text">連線中…</span></div>
+  <div class="tools">
+    <button type="button" id="font-down" aria-label="縮小字體">A−</button>
+    <button type="button" id="font-up" aria-label="放大字體">A＋</button>
+    <div class="status"><span id="conn" class="dot"></span><span id="conn-text">連線中…</span></div>
+  </div>
 </header>
 <main class="layout">
   <section class="console">
+    <div class="mini" id="mini" aria-hidden="true">
+      <div class="mini-bar"><i class="fill hp"></i><span>氣血</span></div>
+      <div class="mini-bar"><i class="fill jing"></i><span>精神</span></div>
+      <div class="mini-bar"><i class="fill neili"></i><span>內力</span></div>
+      <div class="mini-bar mh" hidden><i class="fill mh"></i><span>MH</span></div>
+    </div>
     <div id="out" class="out" aria-live="polite" role="log"></div>
+    <nav class="chips" aria-label="快捷指令">
+      <button type="button" class="panel-btn" id="panel-btn" aria-expanded="false">☰ 面板</button>
+      <button type="button" data-cmd="look">看</button>
+      <button type="button" data-cmd="map">地圖</button>
+      <button type="button" data-cmd="hp">氣血</button>
+      <button type="button" data-cmd="inventory">背包</button>
+      <button type="button" data-cmd="score">狀態</button>
+      <button type="button" data-cmd="quest">任務</button>
+      <button type="button" data-cmd="skills">武功</button>
+      <button type="button" data-cmd="get all">撿全部</button>
+      <button type="button" data-cmd="flee">逃跑</button>
+      <button type="button" data-fill="kill ">殺…</button>
+      <button type="button" data-fill="say ">說…</button>
+      <button type="button" data-fill="chat ">閒聊…</button>
+      <button type="button" data-fill="dazuo ">打坐…</button>
+      <button type="button" data-cmd="help">說明</button>
+    </nav>
     <form id="form" class="prompt" autocomplete="off">
       <span class="caret">›</span>
-      <input id="cmd" type="text" spellcheck="false" autocapitalize="off" placeholder="輸入指令，例如 look、help newbie" aria-label="指令">
+      <input id="cmd" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" placeholder="輸入指令，或點選畫面上的出口與人物" aria-label="指令">
       <button type="submit">送出</button>
     </form>
   </section>
-  <aside class="side">
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="side" id="side" aria-label="角色面板">
+    <div class="grip" aria-hidden="true"></div>
     <div class="panel who">
       <div id="who-name" class="who-name">—</div>
       <div id="who-realm" class="who-realm"></div>
@@ -146,19 +271,20 @@ button:disabled { opacity: 0.28; cursor: default; }
       <div id="room-zone" class="room-zone"></div>
       <div id="room-name" class="room-name">—</div>
       <div class="compass" id="compass">
-        <button data-dir="northwest">西北</button><button data-dir="north">北</button><button data-dir="northeast">東北</button>
-        <button data-dir="west">西</button><button data-cmd="look" class="center">看</button><button data-dir="east">東</button>
-        <button data-dir="southwest">西南</button><button data-dir="south">南</button><button data-dir="southeast">東南</button>
+        <button type="button" data-dir="northwest">西北</button><button type="button" data-dir="north">北</button><button type="button" data-dir="northeast">東北</button>
+        <button type="button" data-dir="west">西</button><button type="button" data-cmd="look" class="center">看</button><button type="button" data-dir="east">東</button>
+        <button type="button" data-dir="southwest">西南</button><button type="button" data-dir="south">南</button><button type="button" data-dir="southeast">東南</button>
       </div>
-      <div class="compass2"><button data-dir="up">上</button><button data-dir="down">下</button><button data-dir="enter">進</button><button data-dir="out">出</button></div>
+      <div class="compass2"><button type="button" data-dir="up">上</button><button type="button" data-dir="down">下</button><button type="button" data-dir="enter">進</button><button type="button" data-dir="out">出</button></div>
     </div>
     <div class="panel quick">
-      <button data-cmd="score">狀態</button><button data-cmd="hp">氣血</button><button data-cmd="skills">武功</button>
-      <button data-cmd="inventory">背包</button><button data-cmd="quest">任務</button><button data-cmd="map">地圖</button>
-      <button data-cmd="who">名單</button><button data-cmd="fatima">法提瑪</button><button data-cmd="help">說明</button>
+      <button type="button" data-cmd="score">狀態</button><button type="button" data-cmd="hp">氣血</button><button type="button" data-cmd="skills">武功</button>
+      <button type="button" data-cmd="inventory">背包</button><button type="button" data-cmd="quest">任務</button><button type="button" data-cmd="map">地圖</button>
+      <button type="button" data-cmd="who">名單</button><button type="button" data-cmd="fatima">法提瑪</button><button type="button" data-cmd="help">說明</button>
     </div>
   </aside>
 </main>
+<div class="pop" id="pop" role="menu" hidden></div>
 <script>
 (function () {
 "use strict";
@@ -236,6 +362,7 @@ function boot() {
 
 function connect(onMessage) {
   const conn = {
+    cols: 80,
     send: (text) => onMessage({ t: 'out', text }),
     data: (t, d) => onMessage({ t, d }),
     echo: (on) => onMessage({ t: 'echo', on }),
@@ -255,6 +382,9 @@ function connect(onMessage) {
     send(text) {
       if (session) session.input(text);
       else queue.push(text);
+    },
+    resize(cols) {
+      if (cols >= 20 && cols <= 400) conn.cols = Math.floor(cols);
     },
   };
 }
@@ -1008,12 +1138,25 @@ const COLORS = {
 };
 const COLOR_RE = /\{(RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW|NOR)\}/g;
 
+// 可點擊連結：{LINK=指令|種類}文字{/LINK}。網頁客戶端把它變成按鈕，telnet 只顯示文字。
+// 種類：dir（直接走）、npc、player、item、corpse（點了跳出動作選單）。
+const LINK_RE = /\{LINK=[^{}]*\}|\{\/LINK\}/g;
+
+function link(cmd, text, kind = 'dir') {
+  return `{LINK=${String(cmd).replace(/[{}|]/g, '')}|${kind}}${text}{/LINK}`;
+}
+
+// 玩家輸入不能夾帶連結標記，免得別人點了就執行指令
+function sanitizeInput(s) {
+  return String(s).replace(/\{\/?LINK[^}]*\}/gi, '');
+}
+
 function toAnsi(s) {
-  return String(s).replace(COLOR_RE, (_, c) => (c === 'NOR' ? '\x1b[0m' : `\x1b[0;${COLORS[c]}m`));
+  return String(s).replace(LINK_RE, '').replace(COLOR_RE, (_, c) => (c === 'NOR' ? '\x1b[0m' : `\x1b[0;${COLORS[c]}m`));
 }
 
 function strip(s) {
-  return String(s).replace(COLOR_RE, '');
+  return String(s).replace(LINK_RE, '').replace(COLOR_RE, '');
 }
 
 function charWidth(code) {
@@ -1133,6 +1276,8 @@ function fmtNum(n) {
 }
 
 Object.defineProperty(__exports, "COLORS", { enumerable: true, get: () => COLORS });
+Object.defineProperty(__exports, "link", { enumerable: true, get: () => link });
+Object.defineProperty(__exports, "sanitizeInput", { enumerable: true, get: () => sanitizeInput });
 Object.defineProperty(__exports, "toAnsi", { enumerable: true, get: () => toAnsi });
 Object.defineProperty(__exports, "strip", { enumerable: true, get: () => strip });
 Object.defineProperty(__exports, "width", { enumerable: true, get: () => width });
@@ -1179,6 +1324,7 @@ __defs["core/session.js"] = function (__exports, __require) {
 const { Player } = __require("core/entity.js");
 const { execute } = __require("core/parser.js");
 const { ORIGINS } = __require("core/realms.js");
+const { sanitizeInput } = __require("core/text.js");
 
 const BANNER = `
 {HIY}            ★　星　團　群　俠　錄　★{NOR}
@@ -1214,6 +1360,11 @@ class Session {
     if (!this.closed) this.conn.send(text);
   }
 
+  // 客戶端回報的螢幕寬度（字元欄數），小地圖等版面會依此縮放
+  get cols() {
+    return this.conn.cols || 80;
+  }
+
   data(type, obj) {
     if (!this.closed && this.conn.data) this.conn.data(type, obj);
   }
@@ -1234,7 +1385,7 @@ class Session {
 
   async handle(line) {
     if (this.closed) return;
-    line = line.replace(/[\r\n]/g, '').trim();
+    line = sanitizeInput(line.replace(/[\r\n]/g, '')).trim();
     const w = this.world;
     switch (this.state) {
       case 'id': {
@@ -4940,7 +5091,7 @@ ${lost}
 __defs["core/daemons/move.js"] = function (__exports, __require) {
 // 移動與觀察：go、移動廣播、跟隨、房間描述、看人看物、小地圖。
 
-const { DIR_NAMES, DIR_VEC, DIRS, cnum, pad, width } = __require("core/text.js");
+const { DIR_NAMES, DIR_VEC, DIRS, cnum, pad, width, link } = __require("core/text.js");
 const { Item, Living, Npc, Player } = __require("core/entity.js");
 const { REALMS } = __require("core/realms.js");
 
@@ -5017,37 +5168,48 @@ __exports.default = {
     const claim = w.d.nation?.claimText(room);
     if (claim) out += claim + '\n';
     const exits = Object.keys(room.exits);
-    if (exits.length) out += `    這裡明顯的出口是 ${exits.map((d) => `{HIY}${d}{NOR}`).join('、')}。\n`;
+    if (exits.length) out += `    這裡明顯的出口是 ${exits.map((d) => `{HIY}${link(d, d, 'dir')}{NOR}`).join('、')}。\n`;
     else out += '    這裡沒有任何明顯的出路。\n';
     if (room.has('dark') && !me.mech && !me.has?.('seedark')) {
       out += '    四周一片漆黑，你只能勉強分辨出一些輪廓。\n';
     }
-    const items = this.groupItems(room.items());
+    const items = this.groupItems(room.items(), true);
     for (const line of items) out += `  ${line}\n`;
     for (const l of room.livings()) {
       if (l === me) continue;
-      out += `  ${this.livingLine(l)}\n`;
+      out += `  ${this.livingLine(l, true)}\n`;
     }
     me.tell(out);
   },
 
-  groupItems(list) {
+  // 點選用的關鍵字：玩家用代號，原型物件用本地 id（單一詞、不會重複），其他用第一個 id
+  keyword(o) {
+    if (o instanceof Player) return o.id;
+    if (o.protoId) return o.protoId.split('/')[1];
+    return o.ids[0] || o.name;
+  },
+
+  groupItems(list, linked = false) {
     const groups = new Map();
     for (const it of list) {
       const key = it.protoId || it.name + it.uid;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(it);
     }
-    return [...groups.values()].map((g) => (g.length > 1 ? `${cnum(g.length)}${g[0].unit}${g[0].short()}` : g[0].short()));
+    return [...groups.values()].map((g) => {
+      const it = g[0];
+      const name = linked ? link(`look ${this.keyword(it)}`, it.short(), it.type === 'corpse' ? 'corpse' : 'item') : it.short();
+      return g.length > 1 ? `${cnum(g.length)}${it.unit}${name}` : name;
+    });
   },
 
-  livingLine(l) {
+  livingLine(l, linked = false) {
     const w = this.world;
     let s = '';
     if (l.mech) s += `{HIW}【${l.mech.name}】{NOR}`;
     const title = l instanceof Player ? w.d.rank.title(l) : l.title;
     if (title) s += `${title} `;
-    s += l.short();
+    s += linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : 'npc') : l.short();
     if (l.isFatima) s += ' {HIM}（法提瑪）{NOR}';
     if (l instanceof Player && l.linkdead) s += ' {HIR}<斷線中>{NOR}';
     if (l.unconscious > 0) s += ' {HIR}<昏迷不醒>{NOR}';
@@ -5109,7 +5271,7 @@ __exports.default = {
     const w = this.world;
     const start = me.room();
     if (!start) return;
-    const R = 2;
+    const R = (me.session?.cols || 80) < 56 ? 1 : 2;
     const grid = new Map();
     const seen = new Set([start.id]);
     const queue = [[start, 0, 0]];
@@ -8020,51 +8182,87 @@ __require("web/local.js");
 
 </script>
 <script>
-// 網頁客戶端：伺服器版走 WebSocket；單機版由 local.js 提供 window.FSS_LOCAL。
+// 網頁客戶端：伺服器版走 WebSocket；單機版由 local.js 提供 window.FSS_LOCAL。支援手機與平板。
 (() => {
   const $ = (s) => document.querySelector(s);
   const out = $('#out');
   const input = $('#cmd');
+  const side = $('#side');
+  const scrim = $('#scrim');
+  const pop = $('#pop');
   const MAX_NODES = 3000;
-  const COLORS = /\{(RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW|NOR)\}/;
+  const TOKENS = /(\{(?:RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW|NOR)\}|\{LINK=[^{}]*\}|\{\/LINK\})/;
   const history = [];
   let hIndex = 0;
   let transport = null;
   let passwordMode = false;
 
-  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-
-  // {HIR}紅字{NOR} → <span class="c-HIR">紅字</span>
-  function markup(text) {
-    const parts = String(text).split(COLORS);
-    let html = '';
-    let open = false;
-    for (let i = 0; i < parts.length; i++) {
-      if (i % 2 === 0) html += esc(parts[i]);
-      else {
-        if (open) html += '</span>';
-        open = parts[i] !== 'NOR';
-        if (open) html += `<span class="c-${parts[i]}">`;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const store = {
+    get(k) {
+      try {
+        return localStorage.getItem(`fss-mud:ui:${k}`);
+      } catch {
+        return null;
       }
+    },
+    set(k, v) {
+      try {
+        localStorage.setItem(`fss-mud:ui:${k}`, v);
+      } catch {}
+    },
+  };
+
+  // {HIR}紅字{NOR}、{LINK=look boar|npc}野豬{/LINK} → HTML
+  function markup(text) {
+    const parts = String(text).split(TOKENS);
+    let html = '';
+    let color = false;
+    let inLink = false;
+    for (const p of parts) {
+      if (!p) continue;
+      if (p.startsWith('{LINK=')) {
+        const [cmd, kind = 'dir'] = p.slice(6, -1).split('|');
+        html += `<a class="cmd" role="button" tabindex="0" data-cmd="${esc(cmd)}" data-kind="${esc(kind)}">`;
+        inLink = true;
+      } else if (p === '{/LINK}') {
+        if (inLink) html += '</a>';
+        inLink = false;
+      } else if (/^\{[A-Z]{3}\}$/.test(p)) {
+        if (inLink) continue;
+        if (color) html += '</span>';
+        color = p !== '{NOR}';
+        if (color) html += `<span class="c-${p.slice(1, -1)}">`;
+      } else html += esc(p);
     }
-    if (open) html += '</span>';
+    if (inLink) html += '</a>';
+    if (color) html += '</span>';
     return html;
   }
 
+  const nearBottom = () => out.scrollHeight - out.scrollTop - out.clientHeight < 80;
+  const toBottom = () => {
+    out.scrollTop = out.scrollHeight;
+  };
+
   function print(text, cls) {
-    const nearBottom = out.scrollHeight - out.scrollTop - out.clientHeight < 80;
+    const stick = nearBottom();
     const span = document.createElement('span');
     if (cls) span.className = cls;
     span.innerHTML = markup(text);
     out.appendChild(span);
     while (out.childNodes.length > MAX_NODES) out.removeChild(out.firstChild);
-    if (nearBottom) out.scrollTop = out.scrollHeight;
+    if (stick) toBottom();
+  }
+
+  function pct(cur, max) {
+    return `${max > 0 ? Math.max(0, Math.min(100, (cur / max) * 100)) : 0}%`;
   }
 
   function setStat(k, cur, max) {
     const el = document.querySelector(`.stat[data-k="${k}"]`);
     if (!el) return;
-    el.querySelector('.fill').style.width = `${max > 0 ? Math.max(0, Math.min(100, (cur / max) * 100)) : 0}%`;
+    el.querySelector('.fill').style.width = pct(cur, max);
     el.querySelector('.num').textContent = `${cur}/${max}`;
   }
 
@@ -8076,9 +8274,19 @@ __require("web/local.js");
     setStat('neili', d.neili, d.maxNeili);
     setStat('food', d.food, d.maxFood);
     setStat('water', d.water, d.maxWater);
-    const mech = document.querySelector('.stat.mech');
-    mech.hidden = !d.mech;
+    document.querySelector('.stat.mech').hidden = !d.mech;
     if (d.mech) setStat('mech', d.mech.hp, d.mech.maxHp);
+    const mini = document.querySelectorAll('.mini-bar');
+    const vals = [[d.hp, d.maxHp, '氣血'], [d.jing, d.maxJing, '精神'], [d.neili, d.maxNeili, '內力']];
+    vals.forEach(([c, m, n], i) => {
+      mini[i].querySelector('.fill').style.width = pct(c, m);
+      mini[i].querySelector('span').textContent = `${n} ${c}/${m}`;
+    });
+    mini[3].hidden = !d.mech;
+    if (d.mech) {
+      mini[3].querySelector('.fill').style.width = pct(d.mech.hp, d.mech.maxHp);
+      mini[3].querySelector('span').textContent = `MH ${d.mech.hp}`;
+    }
     $('#exp').textContent = Number(d.exp || 0).toLocaleString();
     $('#pot').textContent = d.pot ?? 0;
     $('#gold').textContent = d.gold ?? 0;
@@ -8106,20 +8314,39 @@ __require("web/local.js");
   function setConn(on, text) {
     $('#conn').classList.toggle('on', on);
     $('#conn-text').textContent = text;
+    $('#conn').title = text;
   }
 
   function send(text) {
-    if (!transport) return;
+    if (!transport) return connect();
     if (passwordMode) print('\n');
     else print(`${text}\n`, 'echo');
     transport.send(text);
+    toBottom();
+  }
+
+  // 依輸出區寬度估算一行能放幾個半形字，回報給伺服器（小地圖會跟著縮放）
+  function reportCols() {
+    const probe = document.createElement('span');
+    probe.textContent = 'MMMMMMMMMM';
+    probe.style.visibility = 'hidden';
+    out.appendChild(probe);
+    const cw = probe.getBoundingClientRect().width / 10 || 8;
+    probe.remove();
+    const style = getComputedStyle(out);
+    const inner = out.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const cols = Math.max(20, Math.floor(inner / cw));
+    transport?.resize?.(cols);
   }
 
   function connectWs() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const ws = new WebSocket(`${proto}://${location.host}/ws`);
     setConn(false, '連線中…');
-    ws.onopen = () => setConn(true, '已連線');
+    ws.onopen = () => {
+      setConn(true, '已連線');
+      reportCols();
+    };
     ws.onmessage = (e) => {
       try {
         onMessage(JSON.parse(e.data));
@@ -8129,19 +8356,100 @@ __require("web/local.js");
     };
     ws.onclose = () => {
       setConn(false, '連線中斷');
-      print('\n{HIR}── 與伺服器的連線中斷了。按 Enter 重新連線。──{NOR}\n');
+      print('\n{HIR}── 與伺服器的連線中斷了。按送出重新連線。──{NOR}\n');
       transport = null;
     };
-    transport = { send: (t) => ws.readyState === 1 && ws.send(JSON.stringify({ t: 'cmd', text: t })) };
+    transport = {
+      send: (t) => ws.readyState === 1 && ws.send(JSON.stringify({ t: 'cmd', text: t })),
+      resize: (cols) => ws.readyState === 1 && ws.send(JSON.stringify({ t: 'naws', cols })),
+    };
   }
 
   function connect() {
     if (window.FSS_LOCAL) {
       transport = window.FSS_LOCAL.connect(onMessage);
       setConn(true, '單機模式');
+      reportCols();
     } else connectWs();
   }
 
+  // ---------- 面板（手機上從下方拉起）----------
+  const isPhone = () => window.matchMedia('(max-width: 639px)').matches;
+  function setPanel(open) {
+    side.classList.toggle('open', open);
+    scrim.hidden = !open;
+    $('#panel-btn').setAttribute('aria-expanded', String(open));
+  }
+  $('#panel-btn').addEventListener('click', () => setPanel(!side.classList.contains('open')));
+  scrim.addEventListener('click', () => setPanel(false));
+
+  // ---------- 點選人物、物品時的動作選單 ----------
+  const ACTIONS = {
+    npc: (k) => [['看', `look ${k}`], ['打聽…', `ask ${k} about `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`], ['拜師', `bai ${k}`], ['學…', `learn ${k} `, true], ['武功', `skills ${k}`]],
+    player: (k) => [['看', `look ${k}`], ['私聊…', `tell ${k} `, true], ['切磋', `fight ${k}`], ['結拜', `swear ${k}`]],
+    item: (k) => [['看', `look ${k}`], ['撿起', `get ${k}`]],
+    corpse: (k) => [['看', `look ${k}`], ['拿全部', `get all from ${k}`]],
+  };
+
+  function closePop() {
+    pop.hidden = true;
+  }
+
+  function openPop(anchor, title, actions) {
+    pop.innerHTML = `<div class="pop-title">${esc(title)}</div>` + actions.map(([label, cmd, fill], i) => `<button type="button" data-i="${i}">${esc(label)}</button>`).join('');
+    pop.hidden = false;
+    pop.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      const [, cmd, fill] = actions[Number(b.dataset.i)];
+      closePop();
+      if (fill) {
+        input.value = cmd;
+        input.focus();
+      } else send(cmd);
+    }));
+    const r = anchor.getBoundingClientRect();
+    const pr = pop.getBoundingClientRect();
+    const x = Math.max(8, Math.min(window.innerWidth - pr.width - 8, r.left));
+    let y = r.bottom + 6;
+    if (y + pr.height > window.innerHeight - 8) y = Math.max(8, r.top - pr.height - 6);
+    pop.style.left = `${x}px`;
+    pop.style.top = `${y}px`;
+    pop.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  function activateLink(a) {
+    const cmd = a.dataset.cmd;
+    const kind = a.dataset.kind;
+    if (kind === 'dir' || !ACTIONS[kind]) return send(cmd);
+    const key = cmd.replace(/^look\s+/, '');
+    openPop(a, a.textContent, ACTIONS[kind](key));
+  }
+
+  out.addEventListener('click', (e) => {
+    const a = e.target.closest('a.cmd');
+    if (a) {
+      e.preventDefault();
+      return activateLink(a);
+    }
+    if (!window.getSelection().toString() && !isPhone()) input.focus();
+  });
+  out.addEventListener('keydown', (e) => {
+    const a = e.target.closest?.('a.cmd');
+    if (a && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      activateLink(a);
+    }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('a.cmd')) closePop();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closePop();
+      setPanel(false);
+    }
+  });
+
+  // ---------- 輸入 ----------
   $('#form').addEventListener('submit', (e) => {
     e.preventDefault();
     const text = input.value;
@@ -8170,21 +8478,63 @@ __require("web/local.js");
     }
   });
 
+  // 按鈕：data-dir 走路、data-cmd 直接送出、data-fill 填進輸入框
   document.querySelectorAll('[data-dir]').forEach((b) => b.addEventListener('click', () => {
     send(b.dataset.dir);
-    input.focus();
+    if (isPhone()) setPanel(false);
   }));
   document.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => {
     send(b.dataset.cmd);
+    if (isPhone()) setPanel(false);
+  }));
+  document.querySelectorAll('[data-fill]').forEach((b) => b.addEventListener('click', () => {
+    input.value = b.dataset.fill;
     input.focus();
   }));
-  out.addEventListener('click', () => {
-    if (!window.getSelection().toString()) input.focus();
+
+  // ---------- 字體大小 ----------
+  let fs = Number(store.get('fs')) || 0;
+  function applyFont() {
+    if (fs) document.documentElement.style.setProperty('--fs', `${fs}px`);
+    reportCols();
+  }
+  function bumpFont(d) {
+    const cur = fs || parseFloat(getComputedStyle(out).fontSize) || 15;
+    fs = Math.max(11, Math.min(22, cur + d));
+    store.set('fs', String(fs));
+    applyFont();
+  }
+  $('#font-up').addEventListener('click', () => bumpFont(1));
+  $('#font-down').addEventListener('click', () => bumpFont(-1));
+
+  // ---------- 視窗與虛擬鍵盤 ----------
+  // iOS 的虛擬鍵盤不會縮小版面，改用 visualViewport 的高度，讓輸入框始終在鍵盤上方
+  const vv = window.visualViewport;
+  function fitViewport() {
+    const stick = nearBottom();
+    if (vv) document.body.style.setProperty('--app-h', `${Math.round(vv.height)}px`);
+    if (vv && vv.offsetTop) window.scrollTo(0, 0);
+    if (stick) toBottom();
+  }
+  if (vv) {
+    vv.addEventListener('resize', fitViewport);
+    vv.addEventListener('scroll', fitViewport);
+  }
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      reportCols();
+      if (!isPhone()) setPanel(false);
+    }, 200);
   });
+  input.addEventListener('focus', () => setTimeout(toBottom, 300));
 
   onRoom({ exits: [] });
+  applyFont();
+  fitViewport();
   connect();
-  input.focus();
+  if (!isPhone()) input.focus();
 })();
 
 </script>

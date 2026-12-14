@@ -69,6 +69,7 @@ function boot() {
 
 export function connect(onMessage) {
   const conn = {
+    cols: 80,
     send: (text) => onMessage({ t: 'out', text }),
     data: (t, d) => onMessage({ t, d }),
     echo: (on) => onMessage({ t: 'echo', on }),
@@ -88,6 +89,9 @@ export function connect(onMessage) {
     send(text) {
       if (session) session.input(text);
       else queue.push(text);
+    },
+    resize(cols) {
+      if (cols >= 20 && cols <= 400) conn.cols = Math.floor(cols);
     },
   };
 }

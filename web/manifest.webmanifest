@@ -1,0 +1,15 @@
+{
+  "name": "星團群俠錄",
+  "short_name": "星團群俠錄",
+  "description": "五星物語 × 金庸武俠 × 修真 × 萬王之王 的中文文字 MUD",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0f1a",
+  "theme_color": "#0b0f1a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
