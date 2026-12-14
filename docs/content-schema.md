@@ -177,3 +177,55 @@ master: {
 | 丹藥 | `common/salve` 金創藥、`common/jing-pill` 養精丹、`common/neili-pill` 回氣丹 |
 | 突破材料 | `common/zhuji-pill` 築基丹、`common/jindan-pill` 凝金丹、`common/yuanying-fruit` 元嬰果、`common/comet-crystal` 彗星碎晶、`common/comet-core` 彗星核晶 |
 | 書籍 | `common/primer` 識字課本、`common/sword-manual` 劍譜殘卷、`common/force-manual` 吐納圖 |
+
+## 菁英與首領技能（第二版新增）
+
+**flags**：
+- `elite`：菁英怪。氣血 ×1.3、傷害 ×1.2、經驗 ×1.5，掉落較好。
+- `boss`：首領。氣血 ×1.6、經驗 ×2，會使用 abilities。
+
+**abilities**（菁英與首領的特殊招式，每回合依 chance 擲骰）：
+
+```js
+abilities: [
+  { name: '雷霆重擊', kind: 'damage', mult: 2.5, chance: 0.15, charge: true,
+    warn: '$N高高舉起巨錘，錘頭開始迸出電光……',      // charge: true 時先蓄力一回合，給玩家 flee 或防禦的機會
+    msg: '$N的巨錘挾著雷光砸向$n！' },
+  { name: '震地波', kind: 'aoe', mult: 1.5, chance: 0.12, msg: '$N一腳踏地，衝擊波掃過四周！' },
+  { name: '束縛', kind: 'busy', rounds: 2, chance: 0.12, msg: '$N射出光鎖纏住$n！' },
+  { name: '自我修復', kind: 'heal', amount: 0.15, below: 0.5, chance: 0.2, msg: '$N身上的裂痕緩緩癒合。' },
+  { name: '呼叫援軍', kind: 'summon', npc: 'minion', count: 2, once: true, below: 0.6, chance: 0.5, msg: '$N發出尖嘯，同伴從暗處湧出！' },
+  { name: '狂暴', kind: 'enrage', mult: 1.5, below: 0.3, once: true, chance: 1, msg: '$N雙眼赤紅，攻勢變得瘋狂！' },
+]
+```
+
+- `kind`：
+  - `damage`：對目標造成 mult 倍傷害
+  - `aoe`：對所有敵人造成 mult 倍傷害
+  - `busy`：目標停手 rounds 回合
+  - `heal`：回復 amount 比例的氣血
+  - `summon`：召喚 npc（本區本地 id）count 隻
+  - `enrage`：之後的傷害都乘以 mult
+- `below`：只在自身氣血低於這個比例時才會用。
+- `once`：一場戰鬥只用一次。
+- `msg`、`warn`：用 $N（施放者）、$n（目標）。
+
+**裝備強度參考**（依區域等級）：
+
+| 區域等級 | 武器 damage | 身體 ac | 其他部位 ac | value |
+| --- | --- | --- | --- | --- |
+| 10–30 | 10–16 | 4–8 | 1–3 | 100–800 |
+| 40–70 | 18–28 | 8–14 | 2–5 | 800–4000 |
+| 70–110 | 26–38 | 12–18 | 3–7 | 3000–12000 |
+
+## 第二版跨區連接點（固定）
+
+| 這一端 | 方向 | 另一端 | 備註 |
+| --- | --- | --- | --- |
+| `village/hill` | north | `eastwood/edge` | |
+| `eastwood/edge` | south | `village/hill` | |
+| `ruins/core` | down | `abyss/gate` | |
+| `abyss/gate` | up | `ruins/core` | |
+| `mountains/star-dial` | up | `peak/foot` | |
+| `peak/foot` | down | `mountains/star-dial` | |
+| `hasuha/port` | — | — | 只能搭星港航線到達。flags 加 `spaceport` |

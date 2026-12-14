@@ -233,12 +233,17 @@ export default [
       const [key, ...rest] = arg.split(/\s+/);
       if (!key) {
         if (!list.length) return me.tell('你還沒有任何可以施展的絕招。（激發特殊功夫後才能用）\n');
-        return me.tell('你可以施展的絕招：\n' + list.map((p) => `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 10)}內力 ${p.cost}　需要${S.name(p.skill)} ${p.minLevel} 級`).join('\n') + '\n');
+        return me.tell('你可以施展的絕招：\n' + list.map((p) => {
+          const left = S.cooldownLeft(me, p);
+          return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 10)}內力 ${pad(String(p.cost), 5)}需要${S.name(p.skill)} ${p.minLevel} 級　冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
+        }).join('\n') + '\n');
       }
       const pf = list.find((p) => p.key === key || `${p.cat}.${p.key}` === key || p.name === key);
       if (!pf) return me.tell('你不會這個絕招。輸入 perform 查看清單。\n');
       if ((me.skills[pf.skill] || 0) < pf.minLevel) return me.tell(`你的${S.name(pf.skill)}還不到 ${pf.minLevel} 級，施展不出${pf.name}。\n`);
       if (me.neili < pf.cost) return me.tell(`你的內力不足以施展${pf.name}。\n`);
+      const left = S.cooldownLeft(me, pf);
+      if (left) return me.tell(`${pf.name}才剛用過，還要 ${left} 秒才能再施展。\n`);
       if (S.attackCat(me) !== pf.cat) {
         const need = { sword: '手持劍類兵器', unarmed: '空出雙手', spells: '空手或手持魔導杖，並激發魔導' };
         return me.tell(`施展${pf.name}要${need[pf.cat] || '使用適合的兵器'}。\n`);
@@ -251,7 +256,7 @@ export default [
         C.startFight(me, t, 'kill');
       }
       me.neili -= pf.cost;
-      me.busy = 1;
+      (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
       if (pf.kind === 'damage') {
         C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n' });
@@ -294,7 +299,7 @@ export default [
     },
   },
   {
-    name: 'exert', aliases: ['yun', '運功'], usage: 'exert recover', help: '運功：recover 用 20 點內力療傷。',
+    name: 'exert', aliases: ['yun', '運功'], usage: 'exert recover', help: '運功：recover 用內力療傷（耗費 20 + 內功有效等級÷2，戰鬥中使用會佔掉一回合）。',
     fn(me, arg, w) {
       if (arg === 'recover' || arg === '療傷' || !arg) return w.d.cultivate.recover(me);
       me.tell('目前只能 exert recover。\n');
@@ -351,9 +356,9 @@ export default [
     },
   },
   {
-    name: 'fight', aliases: ['切磋'], usage: 'fight <對象>', help: '切磋武藝，任一方氣血低於一半就停手。對玩家要雙方都輸入 fight 才會開始。',
+    name: 'fight', aliases: ['切磋'], usage: 'fight [對象]', help: '切磋武藝，任一方氣血低於一半就停手。對玩家要雙方都輸入 fight 才會開始。不指定對象時自動挑附近的怪物。',
     fn(me, arg, w) {
-      const t = findLiving(me, arg);
+      const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
       if (!t) return me.tell('這裡沒有這個人。\n');
       const err = w.d.combat.canAttack(me, t, 'fight');
       if (err) return me.tell(err + '\n');
@@ -370,9 +375,9 @@ export default [
     },
   },
   {
-    name: 'kill', aliases: ['殺'], usage: 'kill <對象>', help: '和對方以命相搏，直到一方倒下。',
+    name: 'kill', aliases: ['k', '殺'], usage: 'kill [對象]', help: '和對方以命相搏，直到一方倒下。不指定對象時，自動挑正在打你的、主動攻擊的或附近的一般怪物。',
     fn(me, arg, w) {
-      const t = findLiving(me, arg);
+      const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
       if (!t) return me.tell('這裡沒有這個人。\n');
       const err = w.d.combat.canAttack(me, t, 'kill');
       if (err) return me.tell(err + '\n');
@@ -381,9 +386,9 @@ export default [
     },
   },
   {
-    name: 'hit', aliases: ['偷襲'], usage: 'hit <對象>', help: '趁對方不備搶先出手，然後以命相搏。',
+    name: 'hit', aliases: ['偷襲'], usage: 'hit [對象]', help: '趁對方不備搶先出手，然後以命相搏。',
     fn(me, arg, w) {
-      const t = findLiving(me, arg);
+      const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
       if (!t) return me.tell('這裡沒有這個人。\n');
       const err = w.d.combat.canAttack(me, t, 'kill');
       if (err) return me.tell(err + '\n');
@@ -393,25 +398,18 @@ export default [
     },
   },
   {
-    name: 'flee', aliases: ['escape', '逃跑'], help: '從戰鬥中逃跑到隨機的出口。',
+    name: 'flee', aliases: ['escape', '逃跑'], help: '從戰鬥中逃跑到隨機的出口。set wimpy <百分比> 可以在氣血過低時自動逃跑。',
     fn(me, arg, w) {
       if (!me.isFighting()) return me.tell('你又沒在打架，跑什麼？\n');
-      const room = me.room();
-      const exits = Object.entries(room.exits).filter(([, to]) => {
-        const r = w.room(to);
-        return r && (!me.mech || r.mhAllowed()) && (me.ghost || r.zone !== 'ghost');
-      });
-      if (!exits.length) return me.tell('這裡無路可逃！\n');
-      const enemyDex = Math.max(...me.targets.map((t) => t.attrs.dex || 20));
-      const chance = 0.4 + (me.attrs.dex - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
-      if (!w.rng.chance(Math.max(0.1, Math.min(0.9, chance)))) {
-        me.busy = 1;
-        return me.act(`${me.name}想要逃跑，卻被攔了回來！\n`, '你想要逃跑，卻被攔了回來！\n');
-      }
-      const [dir, to] = w.rng.pick(exits);
-      w.d.combat.stopAll(me);
-      me.tell('{HIY}你找到空隙，拔腿就跑！{NOR}\n');
-      w.d.move.moveLiving(me, w.room(to), dir);
+      w.d.combat.flee(me);
+    },
+  },
+  {
+    name: 'defend', aliases: ['guard', '防禦'], help: '架起防禦兩回合：受到的傷害減半、招架機率加倍。對付首領蓄力的大招特別有用。',
+    fn(me, arg, w) {
+      if (!me.isFighting()) return me.tell('你又沒在打架。\n');
+      me.guard = 2;
+      me.act(`${me.name}沉腰立馬，架起了防禦的架勢。\n`, '{HIC}你沉腰立馬，全神貫注地防禦。（兩回合內受到的傷害減半）{NOR}\n');
     },
   },
   {

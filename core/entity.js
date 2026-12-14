@@ -66,6 +66,7 @@ export class Room extends Obj {
     this.exits = { ...(proto.exits || {}) };
     this.details = proto.details || {};
     this.spawns = proto.spawns || [];
+    this.floor = proto.floor || 0;
   }
 
   livings() {
@@ -244,7 +245,15 @@ export class Npc extends Living {
     this.maxNeili = L * 10;
     this.neili = this.maxNeili;
     this.fixedHp = proto.hp || 0;
-    this.dmgBonus = proto.damage ?? Math.round(L * 0.6);
+    this.dmgBonus = proto.damage ?? Math.round(L * 0.4);
+    // 菁英與首領：氣血、傷害、經驗加成；abilities 是特殊招式（見 docs/content-schema.md）
+    this.rank = this.flags.has('boss') ? 'boss' : this.flags.has('elite') ? 'elite' : null;
+    this.hpMult = this.rank === 'boss' ? 1.6 : this.rank === 'elite' ? 1.3 : 1;
+    if (this.rank === 'elite') this.dmgBonus = Math.round(this.dmgBonus * 1.2);
+    this.abilities = proto.abilities || [];
+    this.usedOnce = new Set();
+    this.charging = null;
+    this.enraged = 1;
     this.bonusJing = L * 3;
     this.realm = L >= 200 ? 5 : L >= 120 ? 4 : L >= 80 ? 3 : L >= 45 ? 2 : L >= 20 ? 1 : 0;
     if (proto.master) this.family = proto.master.family;
@@ -256,7 +265,10 @@ export class Npc extends Living {
     this.attackMsgs = proto.attackMsgs || null;
     this.drops = proto.drops || [];
     if (proto.gold) this.gold = world.rng.range(proto.gold[0], proto.gold[1]);
-    if (proto.mh) this.mech = { ...proto.mh, model: 'npc', maxHp: proto.mh.hp, hp: proto.mh.hp, buster: 0 };
+    if (proto.mh) {
+      const mhHp = Math.round(proto.mh.hp * this.hpMult);
+      this.mech = { ...proto.mh, model: 'npc', maxHp: mhHp, hp: mhHp, buster: 0 };
+    }
     this.hp = this.maxHp;
     this.jing = this.maxJing;
     this.food = this.maxFood;
@@ -265,7 +277,7 @@ export class Npc extends Living {
 
   // NPC 的氣血只看等級（或原型指定），不吃先天根骨公式，免得低等怪過硬
   get maxHp() {
-    let v = this.fixedHp || 20 + this.level * 10 + REALMS[this.realm].hp;
+    let v = this.fixedHp || Math.round((20 + this.level * 10 + REALMS[this.realm].hp) * this.hpMult);
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return v;
   }
@@ -306,6 +318,8 @@ export class Player extends Living {
     this.origin = data.origin || 'commoner';
     this.bank = data.bank || 0;
     this.contrib = data.contrib || 0;
+    this.tower = data.tower || 0;
+    this.cooldowns = {};
     this.master = data.master || null;
     this.blocked = data.blocked || {};
     this.lastTell = null;
@@ -335,7 +349,7 @@ export class Player extends Living {
       fame: this.fame, wanted: this.wanted, kills: this.kills, deaths: this.deaths, ghost: this.ghost,
       quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan,
       spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
-      recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles,
+      recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, tower: this.tower,
       aliases: this.aliases, settings: this.settings, blocked: this.blocked,
       location: this.mech?.room || room?.id || this.recall,
       inventory: this.inv.filter((o) => o instanceof Item && !o.has('nosave')).map((o) => o.toJSON()),

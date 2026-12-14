@@ -158,18 +158,56 @@ export default [
     },
   },
   {
-    name: 'set', aliases: ['設定'], free: true, usage: 'set [brief on|off]', help: '個人設定。brief：移動時不顯示房間的長描述。',
-    fn(me, arg) {
+    name: 'set', aliases: ['設定'], free: true, usage: 'set [項目] [值]',
+    help: `個人設定（只輸入 set 會列出目前的值）：
+  brief on|off      移動時不顯示房間長描述
+  combat full|brief 戰鬥訊息：brief 時看不到別人沒打中的招式
+  numbers on|off    戰鬥中顯示傷害數字
+  hpline on|off     每回合顯示一行敵我血量（telnet 預設開）
+  wimpy <0-80>      氣血低於這個百分比時自動逃跑，0 是關閉
+  autoloot on|off   打倒怪物時自動拿走屍體上的東西`,
+    fn(me, arg, w) {
       const [k, v] = arg.split(/\s+/);
-      if (k === 'brief') {
-        me.settings.brief = v !== 'off';
-        return me.tell(`簡略模式：${me.settings.brief ? '開' : '關'}。\n`);
+      const on = v !== 'off' && v !== '0';
+      const S = me.settings;
+      switch (k) {
+        case 'brief':
+          S.brief = on;
+          break;
+        case 'combat':
+          S.combat = v === 'brief' ? 'brief' : 'full';
+          break;
+        case 'numbers':
+          S.numbers = on;
+          break;
+        case 'hpline':
+          S.hpline = on;
+          break;
+        case 'wimpy': {
+          const n = Math.max(0, Math.min(80, Number(v) || 0));
+          S.wimpy = n;
+          return me.tell(n ? `氣血低於 ${n}% 時你會自動逃跑。\n` : '自動逃跑已關閉。\n');
+        }
+        case 'autoloot':
+          S.autoloot = on;
+          break;
+        case 'invis':
+          if (me.wiz < 2) return me.tell('沒有這個設定。\n');
+          S.invis = on;
+          break;
+        case undefined:
+        case '': {
+          const yn = (x) => (x ? 'on' : 'off');
+          const hp = S.hpline ?? me.session?.conn?.kind === 'telnet';
+          return me.tell(`目前設定：
+  brief ${yn(S.brief)}　combat ${S.combat || 'full'}　numbers ${yn(S.numbers !== false)}　hpline ${yn(hp)}
+  wimpy ${S.wimpy || 0}%　autoloot ${yn(S.autoloot)}
+（輸入 help set 看說明）\n`);
+        }
+        default:
+          return me.tell('沒有這個設定。輸入 help set 看可以設定的項目。\n');
       }
-      if (k === 'invis' && me.wiz >= 2) {
-        me.settings.invis = v !== 'off';
-        return me.tell(`隱身：${me.settings.invis ? '開' : '關'}。\n`);
-      }
-      me.tell(`目前設定：brief=${me.settings.brief ? 'on' : 'off'}\n`);
+      me.tell(`設定完成：${k} ${v || ''}\n`);
     },
   },
   {
@@ -207,14 +245,14 @@ export default [
     },
   },
   {
-    name: 'top', aliases: ['排行'], free: true, usage: 'top [exp|realm|wealth|fame]', help: '排行榜。',
+    name: 'top', aliases: ['排行'], free: true, usage: 'top [exp|realm|wealth|fame|tower]', help: '排行榜。',
     fn(me, arg, w) {
-      const key = ['exp', 'realm', 'wealth', 'fame'].includes(arg) ? arg : 'exp';
-      const names = { exp: '經驗', realm: '境界', wealth: '財富', fame: '名聲' };
+      const key = ['exp', 'realm', 'wealth', 'fame', 'tower'].includes(arg) ? arg : 'exp';
+      const names = { exp: '經驗', realm: '境界', wealth: '財富', fame: '名聲', tower: '試煉塔' };
       const rows = Object.entries(w.state.top).sort((a, b) => (b[1][key] - a[1][key]) || (b[1].exp - a[1].exp)).slice(0, 10);
       let o = `{HIY}【${names[key]}排行榜】{NOR}\n`;
       rows.forEach(([id, r], i) => {
-        const val = key === 'realm' ? REALMS[r.realm].name : fmtNum(r[key]);
+        const val = key === 'realm' ? REALMS[r.realm].name : key === 'tower' ? `第 ${r.tower || 0} 層` : fmtNum(r[key] || 0);
         o += `  ${pad(String(i + 1), 3)}${pad(`${r.name}(${id})`, 22)}${pad(w.d.rank.familyName(r.family), 14)}${val}\n`;
       });
       me.tell(rows.length ? o : '排行榜上還沒有人。\n');

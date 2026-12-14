@@ -17,6 +17,7 @@ export class TelnetConn {
     this.cmd = 0;
     this.gmcp = false;
     this.cols = 80;
+    this.kind = 'telnet';
     this.closed = false;
     this.onLine = null;
     this.onClose = null;

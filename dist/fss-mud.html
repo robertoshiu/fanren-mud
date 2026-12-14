@@ -113,6 +113,23 @@ button:disabled { opacity: 0.28; cursor: default; }
 .mini-bar .fill { position: absolute; inset: 0 auto 0 0; }
 .mini-bar span { position: relative; display: block; font-size: 11px; line-height: 14px; text-align: center; color: #fff; text-shadow: 0 1px 2px #000; }
 
+/* 戰鬥中的敵人血條 */
+.foe { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #1a1220; border-bottom: 1px solid #4a2030; font-size: 13px; }
+.foe-name { color: #ff9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.foe-name .warn { color: var(--gold); }
+.foe-bar { flex: 1; height: 10px; background: #0d1322; border: 1px solid #3a2030; border-radius: 5px; overflow: hidden; }
+.foe-fill { background: linear-gradient(90deg, #7a1e1e, #ff5c5c); }
+.foe-pct { font-family: var(--mono); color: var(--ink); min-width: 3.5em; text-align: right; }
+
+/* 戰鬥快捷列 */
+.chips.combat { background: #1a1220; }
+.chips.combat:not([hidden]) { display: flex; }
+.chips.combat button { border-color: #4a2030; }
+.chips.combat .warn { color: #ff9a9a; }
+.perform-chips { display: contents; }
+.perform-chips button { color: var(--gold); }
+.perform-chips button.cd { color: var(--dim); }
+
 /* 側欄 */
 .side { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; background: rgba(17, 24, 41, 0.6); }
 .grip { display: none; }
@@ -162,7 +179,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 /* 觸控裝置：按鈕加大、顯示快捷列 */
 @media (pointer: coarse) {
   button { min-height: 42px; }
-  .chips { display: flex; }
+  .chips:not([hidden]) { display: flex; }
   .tools button { min-height: 36px; }
 }
 
@@ -170,7 +187,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 @media (max-width: 1023px) {
   .layout { grid-template-columns: minmax(0, 1fr) 240px; }
   .brand .sub { display: none; }
-  .chips { display: flex; }
+  .chips:not([hidden]) { display: flex; }
   .stat { grid-template-columns: 30px minmax(0, 1fr) 70px; }
 }
 
@@ -227,9 +244,23 @@ button:disabled { opacity: 0.28; cursor: default; }
       <div class="mini-bar"><i class="fill neili"></i><span>內力</span></div>
       <div class="mini-bar mh" hidden><i class="fill mh"></i><span>MH</span></div>
     </div>
+    <div class="foe" id="foe" hidden>
+      <span class="foe-name" id="foe-name"></span>
+      <div class="foe-bar"><i class="fill foe-fill" id="foe-fill"></i></div>
+      <span class="foe-pct" id="foe-pct"></span>
+    </div>
     <div id="out" class="out" aria-live="polite" role="log"></div>
-    <nav class="chips" aria-label="快捷指令">
-      <button type="button" class="panel-btn" id="panel-btn" aria-expanded="false">☰ 面板</button>
+    <nav class="chips combat" id="combat-chips" aria-label="戰鬥指令" hidden>
+      <button type="button" class="panel-btn" aria-expanded="false" aria-label="面板">☰</button>
+      <button type="button" data-cmd="flee" class="warn">逃跑</button>
+      <button type="button" data-cmd="defend">防禦</button>
+      <button type="button" data-cmd="exert recover">運功療傷</button>
+      <span id="perform-chips" class="perform-chips"></span>
+      <button type="button" data-cmd="eat salve">金創藥</button>
+      <button type="button" data-cmd="hp">氣血</button>
+    </nav>
+    <nav class="chips" id="chips" aria-label="快捷指令">
+      <button type="button" class="panel-btn" aria-expanded="false">☰ 面板</button>
       <button type="button" data-cmd="look">看</button>
       <button type="button" data-cmd="map">地圖</button>
       <button type="button" data-cmd="hp">氣血</button>
@@ -238,7 +269,10 @@ button:disabled { opacity: 0.28; cursor: default; }
       <button type="button" data-cmd="quest">任務</button>
       <button type="button" data-cmd="skills">武功</button>
       <button type="button" data-cmd="get all">撿全部</button>
-      <button type="button" data-cmd="flee">逃跑</button>
+      <button type="button" data-cmd="kill">打怪</button>
+      <button type="button" data-cmd="travel quest">任務導航</button>
+      <button type="button" data-cmd="travel">導航…</button>
+      <button type="button" data-cmd="recall">回城</button>
       <button type="button" data-fill="kill ">殺…</button>
       <button type="button" data-fill="say ">說…</button>
       <button type="button" data-fill="chat ">閒聊…</button>
@@ -416,17 +450,21 @@ const fatima = __require("core/daemons/fatima.js").default;
 const mecha = __require("core/daemons/mecha.js").default;
 const nation = __require("core/daemons/nation.js").default;
 const social = __require("core/daemons/social.js").default;
+const nav = __require("core/daemons/nav.js").default;
+const team = __require("core/daemons/team.js").default;
+const tower = __require("core/daemons/tower.js").default;
 const std = __require("core/commands/std.js").default;
 const usr = __require("core/commands/usr.js").default;
 const skillCmds = __require("core/commands/skill.js").default;
 const worldCmds = __require("core/commands/world.js").default;
 const wiz = __require("core/commands/wiz.js").default;
+const navCmds = __require("core/commands/nav.js").default;
 
 function createWorld(opts = {}) {
   const w = new World(opts);
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
-  for (const list of [std, usr, skillCmds, worldCmds, wiz]) w.registerCommands(list);
+  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz]) w.registerCommands(list);
   w.load(opts.content || content);
   return w;
 }
@@ -776,6 +814,7 @@ class Room extends Obj {
     this.exits = { ...(proto.exits || {}) };
     this.details = proto.details || {};
     this.spawns = proto.spawns || [];
+    this.floor = proto.floor || 0;
   }
 
   livings() {
@@ -954,7 +993,15 @@ class Npc extends Living {
     this.maxNeili = L * 10;
     this.neili = this.maxNeili;
     this.fixedHp = proto.hp || 0;
-    this.dmgBonus = proto.damage ?? Math.round(L * 0.6);
+    this.dmgBonus = proto.damage ?? Math.round(L * 0.4);
+    // 菁英與首領：氣血、傷害、經驗加成；abilities 是特殊招式（見 docs/content-schema.md）
+    this.rank = this.flags.has('boss') ? 'boss' : this.flags.has('elite') ? 'elite' : null;
+    this.hpMult = this.rank === 'boss' ? 1.6 : this.rank === 'elite' ? 1.3 : 1;
+    if (this.rank === 'elite') this.dmgBonus = Math.round(this.dmgBonus * 1.2);
+    this.abilities = proto.abilities || [];
+    this.usedOnce = new Set();
+    this.charging = null;
+    this.enraged = 1;
     this.bonusJing = L * 3;
     this.realm = L >= 200 ? 5 : L >= 120 ? 4 : L >= 80 ? 3 : L >= 45 ? 2 : L >= 20 ? 1 : 0;
     if (proto.master) this.family = proto.master.family;
@@ -966,7 +1013,10 @@ class Npc extends Living {
     this.attackMsgs = proto.attackMsgs || null;
     this.drops = proto.drops || [];
     if (proto.gold) this.gold = world.rng.range(proto.gold[0], proto.gold[1]);
-    if (proto.mh) this.mech = { ...proto.mh, model: 'npc', maxHp: proto.mh.hp, hp: proto.mh.hp, buster: 0 };
+    if (proto.mh) {
+      const mhHp = Math.round(proto.mh.hp * this.hpMult);
+      this.mech = { ...proto.mh, model: 'npc', maxHp: mhHp, hp: mhHp, buster: 0 };
+    }
     this.hp = this.maxHp;
     this.jing = this.maxJing;
     this.food = this.maxFood;
@@ -975,7 +1025,7 @@ class Npc extends Living {
 
   // NPC 的氣血只看等級（或原型指定），不吃先天根骨公式，免得低等怪過硬
   get maxHp() {
-    let v = this.fixedHp || 20 + this.level * 10 + REALMS[this.realm].hp;
+    let v = this.fixedHp || Math.round((20 + this.level * 10 + REALMS[this.realm].hp) * this.hpMult);
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return v;
   }
@@ -1016,6 +1066,8 @@ class Player extends Living {
     this.origin = data.origin || 'commoner';
     this.bank = data.bank || 0;
     this.contrib = data.contrib || 0;
+    this.tower = data.tower || 0;
+    this.cooldowns = {};
     this.master = data.master || null;
     this.blocked = data.blocked || {};
     this.lastTell = null;
@@ -1045,7 +1097,7 @@ class Player extends Living {
       fame: this.fame, wanted: this.wanted, kills: this.kills, deaths: this.deaths, ghost: this.ghost,
       quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan,
       spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
-      recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles,
+      recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, tower: this.tower,
       aliases: this.aliases, settings: this.settings, blocked: this.blocked,
       location: this.mech?.room || room?.id || this.recall,
       inventory: this.inv.filter((o) => o instanceof Item && !o.has('nosave')).map((o) => o.toJSON()),
@@ -1684,7 +1736,35 @@ async function runOne(world, me, line) {
   const room = me.room();
   if (room && room.exits[verb]) return world.d.move.go(me, verb);
 
-  me.tell(`什麼？（找不到「${verb}」這個指令，輸入 help 看指令列表）\n`);
+  const guess = suggest(world, me, verb);
+  me.tell(`什麼？（找不到「${verb}」這個指令${guess ? `，你是不是要輸入「${guess}」` : ''}。輸入 help 看說明）\n`);
+}
+
+// 打錯字時找最接近的指令（編輯距離 ≤ 2）
+function distance(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+function suggest(world, me, verb) {
+  if (verb.length < 3) return null;
+  let best = null;
+  let bestD = 3;
+  for (const [name, cmd] of world.cmds) {
+    if ((cmd.level || 0) > (me.wiz || 0) || !/^[a-z]+$/.test(name)) continue;
+    const d = distance(verb, name);
+    if (d < bestD) {
+      bestD = d;
+      best = name;
+    }
+  }
+  return best;
 }
 
 // 從清單中找目標：「劍」「sword 2」「第二把劍」不支援，只支援「關鍵字 序號」
@@ -1738,6 +1818,7 @@ function findItem(me, word, where = 'both') {
 Object.defineProperty(__exports, "expandAlias", { enumerable: true, get: () => expandAlias });
 Object.defineProperty(__exports, "execute", { enumerable: true, get: () => execute });
 Object.defineProperty(__exports, "runOne", { enumerable: true, get: () => runOne });
+Object.defineProperty(__exports, "suggest", { enumerable: true, get: () => suggest });
 Object.defineProperty(__exports, "findIn", { enumerable: true, get: () => findIn });
 Object.defineProperty(__exports, "present", { enumerable: true, get: () => present });
 Object.defineProperty(__exports, "findLiving", { enumerable: true, get: () => findLiving });
@@ -1753,12 +1834,18 @@ const mountains = __require("core/content/zones/mountains.js").default;
 const wilds = __require("core/content/zones/wilds.js").default;
 const ruins = __require("core/content/zones/ruins.js").default;
 const ghost = __require("core/content/zones/ghost.js").default;
+const starport = __require("core/content/zones/starport.js").default;
+const tower = __require("core/content/zones/tower.js").default;
+const eastwood = __require("core/content/zones/eastwood.js").default;
+const abyss = __require("core/content/zones/abyss.js").default;
+const peak = __require("core/content/zones/peak.js").default;
+const hasuha = __require("core/content/zones/hasuha.js").default;
 const skills = __require("core/content/skills.js").default;
 const emotes = __require("core/content/emotes.js").default;
 const help = __require("core/content/help.js").default;
 
 __exports.default = {
-  zones: [common, village, capital, mountains, wilds, ruins, ghost],
+  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha],
   skills,
   emotes,
   help,
@@ -1916,7 +2003,7 @@ __exports.default = {
     hill: {
       name: '後山坡',
       desc: '站在坡頂可以俯瞰整個星墜村：炊煙裊裊，田地像一塊塊綠色的拼布。往北望去，格利斯王都的城牆綿延在地平線上，更遠處是一片灰黃色的荒野，據說荒野盡頭藏著古代超帝國的遺跡。',
-      exits: { south: 'woods' },
+      exits: { south: 'woods', north: 'eastwood/edge' },
       flags: ['outdoor'],
       spawns: [{ npc: 'wild-boar', max: 1 }],
     },
@@ -2095,12 +2182,13 @@ __exports.default = {
       desc: '大道分成上下兩層：地面是行人與馬車走的寬闊石道，半空中架著一條半透明的導光軌，懸浮車無聲滑過，只留下淡淡的臭氧味。大道西側是騎士團機庫的巨大閘門，東側是星辰神殿的白色廊柱；西北與東北分別聳立著騎士團本部和星詠塔，再往北便是北門。',
       exits: {
         south: 'plaza', north: 'north-gate', west: 'hangar', east: 'temple',
-        northwest: 'knight-hall', northeast: 'mage-tower',
+        northwest: 'knight-hall', northeast: 'mage-tower', up: 'starport/lobby',
       },
       flags: ['outdoor', 'city'],
       details: {
         '懸浮車|導光軌': '懸浮車的車身扁平光滑，車底泛著一層淡青色的光。據說坐一趟的錢，夠在石板街上吃三天包子。',
         '閘門|機庫': '機庫閘門高得驚人，門上漆著騎士團的星劍紋章，門縫裡不時噴出一陣白色蒸汽。',
+        '星港|升降梯': '大道中央有一座透明的升降梯，直通懸浮在王都上空的星港（往上走 up）。',
       },
     },
 
@@ -2217,7 +2305,7 @@ __exports.default = {
     'market': {
       name: '西市集',
       desc: '西市集是王都最熱鬧的地方，帆布攤子一路擠到西門口。賣香料的、修理晶片終端的、吆喝烤肉串的，各種叫賣聲混成一片。攤位頭頂飄著廉價的全息廣告，在陽光下顯得有些褪色。空氣裡有炭火、香料與機油的味道。東邊是中央廣場，西邊是西門，南邊有一條窄巷。',
-      exits: { east: 'plaza', west: 'west-gate', south: 'alley' },
+      exits: { east: 'plaza', west: 'west-gate', south: 'alley', north: 'tower/hall' },
       flags: ['outdoor', 'city'],
       spawns: [{ npc: 'vendor', max: 1 }],
       details: {
@@ -3059,7 +3147,7 @@ __exports.default = {
     'star-dial': {
       name: '觀星台',
       desc: '星隱山的峰頂被削成一座圓形石台，台中央嵌著一座直徑數丈的古星盤。星盤以不知名的銀白金屬鑄成，表面的星軌隨時辰緩緩轉動，即使在白天也閃著細碎的星光。太一宗典籍記載，這是超帝國時代遺留的觀測儀器，開山祖師便是在此悟出太一玄功。山風凜冽，雲海在腳下翻湧。',
-      exits: { down: 'taiyi-hall' },
+      exits: { down: 'taiyi-hall', up: 'peak/foot' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'star-keeper', max: 1 }, { item: 'ancient-astrolabe', max: 1 }],
       details: {
@@ -3930,7 +4018,7 @@ __exports.default = {
     'core': {
       name: '星核之間',
       desc: '圓門後是一座球形的殿堂，站在其中，彷彿置身一顆巨大的眼球。四壁布滿古代文字，隨著某種脈動明暗起伏，如同千萬人同聲誦經。殿堂中央是一座蓮花狀的基座，基座前的地面上留著一對深深的膝印與一道劍痕，那是某個巨大的守衛千年來跪守的位置。空氣溫熱，帶著雷雨前的氣味。',
-      exits: { south: 'antechamber' },
+      exits: { south: 'antechamber', down: 'abyss/gate' },
       flags: [],
       spawns: [ { npc: 'guardian-boss', max: 1 } ],
       details: {
@@ -4147,6 +4235,2175 @@ __exports.default = {
 
 
 };
+__defs["core/content/zones/starport.js"] = function (__exports, __require) {
+// 格利斯王都星港：從懸浮大道往上。航線見 content/atlas.js 的 ROUTES，指令 fly。
+
+__exports.default = {
+  id: 'starport',
+  name: '格利斯星港',
+  reset: 600,
+  rooms: {
+    lobby: {
+      name: '星港大廳',
+      desc: '懸浮在王都上空的星港大廳，穹頂是一整片透明的力場，抬頭就能看見停泊在雲層上的星際航船。旅客拖著行李穿梭，廣播用三種星團語言輪流報出航班。大廳東側通往登艦甲板，往下則回到懸浮大道。',
+      exits: { down: 'capital/north-avenue', east: 'dock' },
+      flags: ['city', 'safe'],
+      spawns: [{ npc: 'clerk', max: 1 }],
+      details: { '航班|看板|廣播': '看板上寫著：「格利斯 ⇄ 哈斯哈・拉特蘭港　每日數班　單程 200 星團幣」。' },
+    },
+    dock: {
+      name: '登艦甲板',
+      desc: '寬闊的金屬甲板延伸到雲海邊緣，一艘流線型的客運航船正靜靜懸停，舷梯垂到腳邊。強風吹得旗幟獵獵作響，遠處的伊斯塔恆星把雲層染成金色。（輸入 fly 查看航線）',
+      exits: { west: 'lobby' },
+      flags: ['city', 'outdoor', 'nomh', 'spaceport'],
+    },
+    cabin: {
+      name: '航船客艙',
+      desc: '柔軟的座椅排成兩列，舷窗外是被拉成銀線的星光。服務生推著小車走過，輕聲問要不要來杯熱茶。航程很短，安心坐著就好。',
+      exits: {},
+      flags: ['safe'],
+    },
+  },
+  npcs: {
+    clerk: {
+      name: '莉雅', ids: ['clerk', '售票員', '莉雅'], title: '星港售票員', gender: 'female', level: 5,
+      desc: '穿著深藍色制服的年輕女孩，胸前別著星港的徽章，笑容訓練有素。',
+      flags: ['nokill'],
+      ask: {
+        '航線|航班|船票': '目前有往哈斯哈聯合共和國・拉特蘭港的航線，單程 200 星團幣。到東邊的登艦甲板輸入 fly 就能登艦。',
+        '哈斯哈|拉特蘭港': '拉特蘭港是哈斯哈的邊境港，傭兵和走私客很多，外頭還常有 MH 交火。沒有一定的本事，最好別去。',
+        'mh|機甲': 'MH 不能隨身帶上客運航船喔，要先下機。',
+      },
+    },
+  },
+  items: {},
+};
+
+
+};
+__defs["core/content/zones/tower.js"] = function (__exports, __require) {
+// 星辰試煉塔：三十層，由程式產生。每層一位守關者，擊敗後才能上樓（move 與 tower daemon 處理）。
+// 入口在王都西市集往北。守關者等級 = 10 + 層數 × 6（第一層 16，第三十層 190）。
+
+const { cnum } = __require("core/text.js");
+
+const TIERS = [
+  {
+    theme: '機關', desc: '石壁上嵌著齒輪與銅管，蒸汽從縫隙裡嘶嘶噴出，地面刻著古老的機關陣紋。',
+    foes: [
+      ['試煉木人', 'wooden dummy', '一具由硬木與銅榫拼成的人偶，關節處發出喀喀聲。'],
+      ['銅甲機關人', 'bronze automaton', '渾身包著銅甲的機關人，胸口的齒輪轉得飛快。'],
+      ['鐵臂機關人', 'iron automaton', '雙臂換成鐵錘的機關人，每一步都震得地板發顫。'],
+      ['連弩機關人', 'crossbow automaton', '背上架著連弩的機關人，弩匣裡的鐵箭閃著寒光。'],
+      ['鎮塔銅獅', 'bronze lion', '一頭比人還高的銅鑄巨獅，眼中燃著幽藍的火焰，是這一段試煉的統領。'],
+    ],
+    msgs: ['$N的機關臂發出喀喀聲，猛地砸向$n的$l！', '$N身上的齒輪急轉，一記重拳打向$n的$l。'],
+  },
+  {
+    theme: '百獸', desc: '這一層長滿了不屬於室內的古木與藤蔓，空氣裡瀰漫著野獸的腥味，暗處閃著一雙雙眼睛。',
+    foes: [
+      ['星紋狼', 'star wolf', '毛皮上浮著星點紋路的灰狼，咆哮聲在塔裡迴盪。'],
+      ['鐵角犀', 'iron rhino', '頭上長著鐵灰色巨角的犀牛，衝起來勢不可擋。'],
+      ['雷翼鷹', 'thunder hawk', '翅膀邊緣跳動著電光的巨鷹，在梁柱間盤旋。'],
+      ['晶鱗蟒', 'crystal python', '鱗片像水晶一樣透亮的巨蟒，盤在柱子上吐著信。'],
+      ['蒼星虎', 'azure tiger', '通體蒼藍、額上有一顆星形斑紋的巨虎，百獸之王。'],
+    ],
+    msgs: ['$N低吼一聲，撲向$n的$l狠狠撕咬！', '$N揮出利爪，抓向$n的$l。'],
+  },
+  {
+    theme: '騎士', desc: '空曠的大廳鋪著紅毯，兩側立著歷代騎士的盔甲。盔甲忽然一具具轉過頭來，看向闖入者。',
+    foes: [
+      ['見習騎士幻影', 'squire phantom', '一個半透明的少年騎士，握劍的手還有些發抖，眼神卻很堅定。'],
+      ['劍盾騎士幻影', 'shield phantom', '手持大盾與長劍的騎士幻影，守勢滴水不漏。'],
+      ['槍騎兵幻影', 'lancer phantom', '騎著幽光戰馬的槍騎兵，長槍直指來人。'],
+      ['天位騎士幻影', 'heavenly knight phantom', '周身環繞著金色氣流的騎士，每一步都讓空氣震動。'],
+      ['劍聖幻影', 'sword saint phantom', '一個看不清面容的劍客幻影，只是站著，就讓人喘不過氣。據說是歷代劍聖的劍意所化。'],
+    ],
+    msgs: ['$N手中幻影長劍一挺，直刺$n的$l！', '$N踏前一步，斜斜一劍劈向$n的$l。'],
+  },
+  {
+    theme: '魔導', desc: '書架從地面一路延伸到看不見的高處，書頁自己翻動，空中漂浮著一個個發光的魔導陣。',
+    foes: [
+      ['火元素', 'fire elemental', '一團人形的烈焰，所到之處書頁捲曲焦黑。'],
+      ['冰魔像', 'ice golem', '寒冰凝成的巨像，呼出的氣息讓地面結霜。'],
+      ['雷之精', 'thunder sprite', '一顆跳動的雷球，劈啪作響地在空中亂竄。'],
+      ['虛空魔導師幻影', 'void mage phantom', '披著星辰長袍的魔導師幻影，面孔藏在兜帽的陰影裡。'],
+      ['星詠者', 'star chanter', '傳說中第一位以星光詠唱魔導的大魔導，如今只剩一道仍在詠唱的幻影。'],
+    ],
+    msgs: ['$N指尖迸出一道光芒，射向$n的$l！', '$N低聲詠唱，一團魔導光球砸向$n的$l。'],
+  },
+  {
+    theme: '心魔', desc: '這一層四面都是鏡子，鏡中映出的不是你，而是你最不願面對的自己。耳邊有人在低語。',
+    foes: [
+      ['貪念', 'greed', '一個不斷伸手抓取的影子，貪婪地盯著你身上的一切。'],
+      ['嗔怒', 'wrath', '渾身燃燒著紅色怒火的影子，每一聲咆哮都震得鏡子嗡嗡作響。'],
+      ['癡妄', 'delusion', '一個不停微笑的影子，說著你最想聽的話。'],
+      ['傲慢', 'pride', '高高在上俯視著你的影子，眼神裡滿是輕蔑。'],
+      ['心魔本相', 'inner demon', '所有影子融合而成的存在，有著和你一模一樣的臉。'],
+    ],
+    msgs: ['$N用你最熟悉的招式攻向$n的$l！', '$N的低語化作利刃，刺向$n的$l。'],
+  },
+  {
+    theme: '星劫', desc: '塔頂已經沒有牆壁，四周是無邊無際的星空。腳下的平台漂浮在虛空中，遠方有彗星劃過。',
+    foes: [
+      ['流星碎影', 'meteor shade', '一塊燃燒的流星碎片，化成了模糊的人形。'],
+      ['彗光獸', 'comet beast', '拖著長長光尾的巨獸，奔跑時在空中留下燦爛的軌跡。'],
+      ['星塵巨人', 'stardust giant', '由億萬星塵聚成的巨人，每一拳都像一顆小行星。'],
+      ['黑洞之眼', 'void eye', '一隻懸浮在空中的巨眼，瞳孔是一個吞噬光線的漩渦。'],
+      ['星團意志', 'will of the cluster', '究加太陽星團本身的意志投影。它沒有形體，只有無數重疊的星光。'],
+    ],
+    msgs: ['$N墜下一道星光，砸向$n的$l！', '$N身周的引力扭曲，撕扯著$n的$l。'],
+  },
+];
+
+const rooms = {
+  hall: {
+    name: '星辰試煉塔・大廳',
+    desc: '一座通天的黑石高塔，塔身刻滿了星辰軌跡。大廳中央有一道螺旋石階通往上方，石階旁的石碑上記錄著登塔者的名字。（輸入 top tower 看登塔排行）',
+    exits: { south: 'capital/market', up: 'f1' },
+    flags: ['city', 'safe', 'nomh'],
+    spawns: [{ npc: 'keeper', max: 1 }],
+    details: { '石碑|名字': '石碑上寫著：「三十層之上，可見星團。」底下密密麻麻刻滿了登塔者的名字。' },
+  },
+};
+
+const npcs = {
+  keeper: {
+    name: '塔守', ids: ['keeper', '塔守', '老人'], title: '星辰試煉塔', gender: 'male', level: 200,
+    desc: '一位眉毛全白的老人，坐在石階旁打盹，身上卻散發著讓人不敢靠近的氣息。',
+    flags: ['nokill'],
+    ask: {
+      '試煉|規則|塔': '這座塔有三十層，每層有一位守關者。打倒它，才能往上走。守關者倒下後過一陣子會再出現，讓下一個人挑戰。',
+      '獎勵': '第一次打倒某一層的守關者，塔會給你獎勵；每五層還有額外的寶物。登頂的人可以得到「登塔者」的稱號。',
+      '危險|死亡': '在塔裡死了跟在外面一樣，魂魄會進虛數迴廊。量力而為。',
+    },
+  },
+};
+
+for (let n = 1; n <= 30; n++) {
+  const tier = TIERS[Math.floor((n - 1) / 5)];
+  const idx = (n - 1) % 5;
+  const [fname, fid, fdesc] = tier.foes[idx];
+  const level = 10 + n * 6;
+  const isBoss = idx === 4;
+  const isElite = idx === 3;
+  const exits = { down: n === 1 ? 'hall' : `f${n - 1}` };
+  if (n < 30) exits.up = `f${n + 1}`;
+  rooms[`f${n}`] = {
+    name: `試煉塔・第${cnum(n)}層（${tier.theme}）`,
+    desc: tier.desc + (isBoss ? '這一層的氣息格外沉重。' : ''),
+    exits,
+    flags: ['city', 'nomh'],
+    floor: n,
+    spawns: [{ npc: `g${n}`, max: 1 }],
+  };
+  const abilities = [];
+  if (isBoss) {
+    abilities.push(
+      { name: `${tier.theme}・破`, kind: 'damage', mult: 2.6, chance: 0.18, charge: true, warn: '$N周身氣勢暴漲，正在積蓄力量……', msg: '$N將積蓄的力量一口氣爆發，轟向$n！' },
+      { name: `${tier.theme}・域`, kind: 'aoe', mult: 1.5, chance: 0.12, msg: '$N的力量化作狂潮，席捲四周！' },
+      { name: '不滅', kind: 'heal', amount: 0.12, below: 0.5, chance: 0.15, msg: '$N深吸一口氣，傷勢竟然在癒合。' },
+      { name: '覺醒', kind: 'enrage', mult: 1.4, below: 0.3, once: true, chance: 1, msg: '$N發出震天的長嘯，攻勢變得更加猛烈！' },
+    );
+  } else if (isElite) {
+    abilities.push({ name: '重擊', kind: 'damage', mult: 2, chance: 0.15, msg: '$N抓住破綻，一記重擊打向$n！' });
+  }
+  npcs[`g${n}`] = {
+    name: fname, ids: [fid, fname, '守關者', 'guardian'], gender: 'none', level,
+    title: `第${cnum(n)}層守關者`,
+    desc: fdesc,
+    flags: [isBoss ? 'boss' : isElite ? 'elite' : 'tower', 'tower'],
+    attackMsgs: tier.msgs,
+    abilities,
+    gold: [level, level * 3],
+  };
+}
+
+__exports.default = { id: 'tower', name: '星辰試煉塔', reset: 120, rooms, npcs, items: {} };
+
+
+};
+__defs["core/content/zones/eastwood.js"] = function (__exports, __require) {
+__exports.default = {
+  id: 'eastwood',
+  name: '沉星林',
+  reset: 600,
+
+  rooms: {
+    'edge': {
+      name: '沉星林林緣',
+      desc: '從後山坡再往北走，田野的氣息很快被一片深綠吞沒。高大的杉木排成一道牆，樹皮上嵌著點點暗銀色的斑痕，在斜陽下像撒了一層碎星。林子裡傳出不知名的鳥叫，空氣潮濕，帶著腐葉與鐵鏽混雜的氣味。一條獵人踩出來的小徑往北鑽進樹影，南邊回到後山坡。',
+      exits: { south: 'village/hill', north: 'fern-path' },
+      flags: ['outdoor'],
+      details: {
+        '杉木|樹皮|斑痕|銀斑': '你用指甲刮了刮那些銀斑，是嵌進木質裡的金屬顆粒，冰涼、堅硬，怎麼也刮不下來。村裡的老人說，那是很久很久以前從天上落下來的星星。',
+        '小徑|紅布': '小徑口的灌木上綁著一截褪色的紅布，大概是獵人留的記號：過了這裡，說話就要小聲一點。',
+      },
+    },
+
+    'fern-path': {
+      name: '蕨葉小徑',
+      desc: '小徑兩旁長滿及腰的蕨葉，葉背泛著微弱的螢綠色，走過時沙沙作響，驚起一群細小的飛蟲。頭頂的樹冠越來越密，陽光只能從縫隙間漏下幾道光柱。東邊樹後冒出一縷炊煙；西北方地勢下陷，透出幽幽的藍光；北面的樹幹越來越粗，泛著金屬的色澤。南邊是林緣。',
+      exits: { south: 'edge', north: 'iron-grove', east: 'hunter-cabin', northwest: 'glow-vale' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'shadow-fox', max: 1 }],
+      details: {
+        '蕨葉|葉背|孢子': '蕨葉背面布滿細小的孢子囊，沾在手上會發出一陣淡綠的微光，好一會兒才褪去。',
+        '炊煙': '炊煙裡有燻肉和松枝的香味，看來林子裡住著人。',
+      },
+    },
+
+    'hunter-cabin': {
+      name: '獵人小屋',
+      desc: '一座原木搭成的小屋蹲在空地邊緣，屋簷下掛著一排風乾的獸皮與成串的草藥，門口木樁上釘著幾副鹿角。屋前燃著一堆小火，鐵架上燻著肉，松脂的煙味一陣陣飄來。小屋外牆上用炭筆畫著一張粗略的林中地圖，好幾處打了叉。西邊回到蕨葉小徑。',
+      exits: { west: 'fern-path' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'hunter', max: 1 }],
+      details: {
+        '地圖|林中地圖|炭筆': '地圖畫得歪歪扭扭：林子中央是「哨站」，哨站東邊是「湖」，湖北邊寫著「狼」；西北的「苔石」上方畫了一個骷髏。最北邊的深林裡有一條細線鑽進藤蔓，旁邊只寫了兩個字：「別去」。',
+        '獸皮|草藥': '獸皮多半是影狐與野豬的，硝得很仔細；草藥裡有幾串發著淡藍微光的蕈菇乾。',
+        '鹿角': '最大的一副鹿角上嵌著一小粒隕鐵，被人摩挲得發亮，像是什麼紀念品。',
+      },
+    },
+
+    'glow-vale': {
+      name: '螢蕈谷',
+      desc: '地勢在這裡陷成一道淺谷，谷底長滿大大小小的蕈菇，最大的一朵比人還高，傘蓋下垂著發光的菌絲，把整座谷映成夢一般的青藍色。空氣潮濕而甜膩，吸多了有點頭暈。幾道黑影在菇柄間一閃而過，只留下兩點發亮的眼睛。北面是一圈長滿青苔的巨石，東南方回到小徑。',
+      exits: { southeast: 'fern-path', north: 'moss-circle' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'shadow-fox', max: 2 }, { item: 'glowcap', max: 2 }],
+      details: {
+        '蕈菇|蘑菇|菌絲|傘蓋': '菌絲垂到地面，像一簾發光的雨。你輕輕一碰，光就順著菌絲一路往上傳，整朵蕈菇亮了一亮，又慢慢暗回去。',
+        '黑影|眼睛': '那是影狐。牠們躲在菇柄後面，盯著你身上會反光的東西，眼神裡滿是好奇和貪心。',
+      },
+    },
+
+    'iron-grove': {
+      name: '隕鐵古木林',
+      desc: '一棵棵數人合抱的古木矗立林中，樹幹上嵌著拳頭大小的隕鐵，有些已被樹皮包了進去，只露出一截發著暗紅微光的稜角，像一顆顆還在跳動的心臟。地上落滿厚厚的針葉，踩上去悄無聲息，泥地裡卻翻著一道道新鮮的拱痕。北面林間露出石砌建築的輪廓，東邊是荊棘叢，南邊回到小徑。',
+      exits: { south: 'fern-path', north: 'knight-post', east: 'thorn-thicket' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'thorn-boar', max: 1 }],
+      details: {
+        '隕鐵|稜角|古木|樹幹': '你把手貼在一塊隕鐵上，隔著冰涼的金屬，竟能感覺到極輕微的震動，一下，又一下，和遠處某個地方的節奏一致。',
+        '拱痕|泥地': '拱痕又深又亂，邊上還掉著幾根鐵灰色的尖刺，看來是野豬在找蕈菇吃。',
+      },
+    },
+
+    'thorn-thicket': {
+      name: '荊棘叢',
+      desc: '荊棘在這裡長成一道道帶刺的牆，枝條上的尖刺泛著鐵灰色光澤，竟像是金屬打成的。灌木深處傳來低沉的哼哼聲與斷枝的脆響，泥地被翻得亂七八糟，滿是蹄印與糞便的腥臊味。只有一條被野豬撞開的通道蜿蜒向北，隱約聽得見水聲；西邊回到古木林。',
+      exits: { west: 'iron-grove', north: 'crater-lake' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'thorn-boar', max: 2 }],
+      details: {
+        '荊棘|尖刺|枝條': '你小心地折下一根刺，沉甸甸的，敲在石頭上叮的一聲。這片荊棘從土裡吸了太多隕鐵，連刺都變成了鐵。',
+        '蹄印|通道|糞便': '通道兩側的荊棘被撞得東倒西歪，枝條上掛著一撮撮粗硬的鬃毛。野豬每天都從這裡去湖邊喝水。',
+      },
+    },
+
+    'knight-post': {
+      name: '廢棄騎士哨站',
+      desc: '一座兩層高的石造哨站被藤蔓與樹根半吞半吐，門楣上格利斯騎士團的星劍紋章被青苔蓋去了一半。院子裡倒著一具鏽成紅褐色的小型作業機，胸甲上布滿爪痕。如今這裡成了盜獵者的窩，牆邊堆著捕獸夾與鐵籠，篝火上烤著來路不明的肉。四面都有路可走。',
+      exits: { south: 'iron-grove', west: 'moss-circle', east: 'crater-lake', north: 'deepwood' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'poacher', max: 2 }],
+      details: {
+        '紋章|門楣|星劍': '紋章下方刻著一行小字：「沉星林礦區哨站　星團曆 2958 年設」。再往下，有人用刀補刻了一句：「誰也別回來。」',
+        '作業機|爪痕|胸甲': '那是一台挖礦用的小型作業機，算不上 MH。胸甲上的爪痕又寬又深，不是狼，也不是熊——倒像是被什麼粗大的東西硬生生勒裂的。',
+        '捕獸夾|鐵籠|篝火': '鐵籠裡關著一隻影狐，正用發亮的眼睛瞪著你。籠子上貼著一張紙條：「活的，王都黑市，一百五十。」',
+        '路|四面': '南邊是古木林，西邊是苔石圈，東邊是隕石坑湖，北邊的林子黑得看不見底。',
+      },
+    },
+
+    'crater-lake': {
+      name: '隕石坑湖',
+      desc: '一座圓形的湖泊靜靜躺在林間，四周地勢像碗沿一樣隆起，看得出是古時隕石砸出的大坑。湖水清澈得近乎透明，湖心深處卻沉著一團隱隱發亮的黑影，光芒隨水波緩緩脈動。岸邊蘆葦間不時有魚躍出水面。北岸岩坡上傳來狼嚎，西邊是哨站，南邊是荊棘叢。',
+      exits: { west: 'knight-post', south: 'thorn-thicket', north: 'wolf-ridge' },
+      flags: ['outdoor', 'water'],
+      spawns: [{ npc: 'moss-golem', max: 1 }, { npc: 'poacher', max: 1 }],
+      details: {
+        '湖|湖水|湖心|黑影': '湖水冰涼清甜，可以直接裝進水袋。湖心的黑影看起來不大，可是越盯著看，越覺得它在往上浮——等你眨了眨眼，它又沉回了原處。',
+        '蘆葦|魚': '湖裡的魚鱗片上帶著細細的銀點，游動時像一串流星在水底劃過。',
+        '碗沿|坑|隕石坑': '坑沿的岩石被高熱熔過又冷卻，表面光滑得像釉。這一砸，大概把整片林子都震醒了。',
+      },
+    },
+
+    'moss-circle': {
+      name: '苔石圈',
+      desc: '十幾塊一人多高的巨石圍成一圈，石面覆著厚厚的青苔，苔蘚間嵌著細碎的隕鐵，在昏暗中閃著星點般的光。圈中央寸草不生，壓著一塊平整的石台，台上刻著早已模糊的紋路。偶爾，某塊巨石會發出低沉的摩擦聲，像在翻身。北邊樹影陰森，東邊是哨站，南邊下到螢蕈谷。',
+      exits: { south: 'glow-vale', east: 'knight-post', north: 'wraith-hollow' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'moss-golem', max: 1 }],
+      details: {
+        '巨石|青苔|苔蘚': '你數了一遍巨石，十三塊；轉了一圈再數，變成了十二塊。少掉的那塊，地上只留著一圈壓扁的苔痕。',
+        '石台|紋路': '紋路模糊得只剩下輪廓，依稀看得出是一圈星點，圍著中央一個大一點的圓——像是有人把那場隕石雨畫了下來。',
+      },
+    },
+
+    'wraith-hollow': {
+      name: '枯骨窪',
+      desc: '林木在這裡忽然稀疏，枯死的樹幹像一根根灰白的骨頭插在地上。窪地裡籠著終年不散的薄霧，霧中散落著生鏽的盔甲碎片與斷劍，有些劍柄上還纏著褪色的騎士團綬帶。四周靜得出奇，連鳥叫都沒有，只有霧裡偶爾傳來金屬拖地的聲音。南邊是苔石圈，東邊通往深林。',
+      exits: { south: 'moss-circle', east: 'deepwood' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'wood-wraith', max: 2 }],
+      details: {
+        '盔甲|斷劍|綬帶|碎片': '綬帶上的藍色早就褪成了灰白，銀線繡的星劍紋章卻還認得出來。一面破盾上用小刀刻著七個名字，最後一個名字只刻了一半。',
+        '霧|薄霧': '霧冷得反常，貼著皮膚像一隻濕冷的手。霧裡偶爾浮出一張模糊的臉，一轉眼又散了。',
+        '枯樹|樹幹': '這裡的樹不是枯死的，是被什麼東西把整株的生氣吸走了，樹皮下的隕鐵全成了黯淡的黑色。',
+      },
+    },
+
+    'deepwood': {
+      name: '沉星深林',
+      desc: '林子深得不見天日，古木的枝幹在頭頂交纏成穹頂，只有樹幹裡的隕鐵發出暗紅的光，像一盞盞將熄的燈。腳下樹根粗如蟒蛇，盤根錯節，MH 根本擠不進來。北面一棵倒臥的巨木後垂著密密的藤簾，風吹過時，簾後似乎有光一閃。西邊是枯骨窪，東邊岩坡傳來狼嚎，南邊回到哨站。',
+      exits: { south: 'knight-post', west: 'wraith-hollow', east: 'wolf-ridge', north: 'vine-trail' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'wood-wraith', max: 1 }],
+      details: {
+        '藤簾|藤蔓|巨木|倒木': '倒木後的藤簾垂得密不透風，不仔細看，只會以為那是一面長滿藤蔓的土坡。撥開來，後面是一條勉強容一人側身通過的小徑，深處透著微弱的藍光，還有一股暖風吹出來。',
+        '樹根': '樹根全都朝同一個方向延伸——北方，像一條條匯向大海的河。',
+        '隕鐵|燈': '這裡的隕鐵光芒忽明忽暗，節奏比外頭快得多，好像越接近什麼東西，就越興奮。',
+      },
+    },
+
+    'wolf-ridge': {
+      name: '狼王岩',
+      desc: '一塊巨大的黑色岩坡從林中拱起，岩面布滿爪痕，坡頂斜插著一塊隕鐵巨岩，表面被磨得發亮。從這裡往南望，隕石坑湖像一面鏡子嵌在林海之中。岩縫間散落著啃得乾乾淨淨的獸骨，風裡有濃重的野獸氣味。這裡是狼群的王座，入侵者很少能走下坡。西邊是深林，南邊回到湖畔。',
+      exits: { west: 'deepwood', south: 'crater-lake' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'alpha-wolf', max: 1 }],
+      details: {
+        '隕鐵巨岩|巨岩|王座': '巨岩朝南的一面被磨得光可鑑人，是狼王每天蹭背留下的。岩面上映出你的倒影，扭曲得像另一頭野獸。',
+        '獸骨|爪痕|骨頭': '獸骨裡有鹿、有野豬，還有一具鏽穿了的頭盔，頭盔裡塞滿了乾草，像是被狼叼來當玩具。',
+        '湖|林海': '從坡頂望出去，沉星林無邊無際，樹冠間點點銀光閃爍，像倒過來的星空。最北邊，有一處地方的光特別亮。',
+      },
+    },
+
+    'vine-trail': {
+      name: '藤隱小徑',
+      desc: '藤簾後的小徑窄得只能側身而行，兩旁樹根與岩壁擠在一起，頭頂的藤蔓垂下一串串發光的果實，照出地上一行行奇怪的足跡，不像獸蹄，倒像拖行的根鬚。越往北走空氣越暖，樹幹裡的隕鐵亮得越急促，彷彿有一顆巨大的心臟正在地底跳動。南邊撥開藤簾回到深林。',
+      exits: { south: 'deepwood', north: 'star-heart' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'iron-sapling', max: 1 }],
+      details: {
+        '足跡|根鬚|拖痕': '拖痕粗細不一，最粗的那道比你的腰還寬，一路往北延伸，邊緣的泥土還是濕的。',
+        '果實|發光的果實|藤蔓': '果實晶瑩剔透，裡頭裹著一粒細小的銀點。你伸手想摘，藤蔓卻輕輕一縮，把果實收了回去。',
+      },
+    },
+
+    'star-heart': {
+      name: '沉星之心',
+      desc: '小徑盡頭豁然開朗，一座被古木環抱的深坑出現在眼前。坑底插著一塊比房子還大的隕石，表面龜裂，裂縫裡透出熾熱的藍白光芒。一株高得望不見頂的古樹把整塊隕石抱在根下，樹皮與隕鐵早已長成一體，枝葉間落下的光屑像永不停歇的星雨。南邊是來時的小徑。',
+      exits: { south: 'vine-trail' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'grove-lord', max: 1 }],
+      details: {
+        '隕石|裂縫|藍白光芒': '隕石的裂縫一張一合，每一次張開，整座深坑的光就亮一分。熱浪撲在臉上，帶著打鐵舖般的焦味。',
+        '古樹|樹皮|根': '古樹的根像一隻巨手，五指緊扣著隕石。分不清是樹在守護那顆星，還是那顆星把樹變成了它的軀殼。',
+        '光屑|星雨': '光屑落在你的肩上，溫溫的，過了一會兒才熄滅。地上積了薄薄一層，像一場下在夏夜裡的雪。',
+      },
+    },
+  },
+
+  npcs: {
+    'hunter': {
+      name: '榛叔',
+      title: '沉星林獵人',
+      ids: ['hazel', 'hunter', '榛叔', '獵人', '老獵人'],
+      desc: '一個頭髮花白、身形精瘦的老獵人，穿著打滿補丁的鹿皮外套，腰間掛著獵刀與一串叮噹作響的小藥瓶。他的右腿有點跛，握弓的左手卻穩得像釘在空中。仔細看，他外套內襯縫著一塊洗得發白的騎士團臂章——那件事，他不太愛提。',
+      gender: 'male',
+      level: 35,
+      flags: ['shopkeeper', 'nokill'],
+      shop: { sells: ['common/bread', 'common/waterskin', 'common/salve'] },
+      chat: {
+        chance: 0.02,
+        lines: [
+          '進林子前，水袋灌滿，金創藥帶夠。',
+          '*往火堆裡添了一根松枝，煙味更濃了。',
+          '*瞇起眼睛望著北方的樹海，好一會兒沒說話。',
+        ],
+      },
+      ask: {
+        '沉星林|林子|森林': '這片林子叫沉星林。很久以前天上下過一場隕石雨，星星沉進了土裡，樹就把它們當養分吃了下去。所以這裡的樹會發光，荊棘會長鐵刺，連狐狸都會偷東西。越往北，林子越深，東西也越兇。',
+        '隕鐵|隕石|發光': '樹幹裡那些發亮的疙瘩就是隕鐵。苔石傀儡身上最多，狼王肩上也長了一排。拿去王都，鐵匠會收；可別去挖活樹裡的，林子會記仇。',
+        '影狐|狐狸': '影狐膽子小，可是手腳不乾淨，愛偷亮晶晶的東西。走在蕨葉小徑上，要是覺得身後有誰在看你，那多半是牠們。',
+        '野豬|荊棘': '古木林東邊那片荊棘叢是野豬的窩。牠們只吃蕈菇跟樹根，你不惹牠們就沒事——惹了，就準備好挨一身鐵刺。',
+        '苔石|傀儡': '苔石圈那些石頭，有幾塊是活的。它們平常一動也不動，鳥都在它們肩上築巢。靠太近、或是在它們面前亂敲隕鐵，它們就會站起來。',
+        '盜獵者|哨站|盜獵': '騎士哨站現在被一夥盜獵者占了。他們抓影狐、挖隕鐵，看見人就動刀，比林子裡的野獸還不講理。你要是路過，手別離開劍柄。',
+        '怨靈|騎士|枯骨窪|臂章': '……三十年前，騎士團在林子裡設了哨站，派一隊人守隕鐵礦。我那時是個扛行李的見習生。有一天夜裡，北邊的深林醒了。逃出來的只有我一個。其他人……還留在枯骨窪，到現在都沒走。',
+        '狼王|狼': '湖北邊的岩坡上住著一頭狼王，肩上長了一排隕鐵骨刺。牠不是普通的狼，傷得越重越兇，一旦發起狂來，打不過就跑，別硬撐。',
+        '林之主|深處|小徑|藤簾|古樹': '深林北面那片藤簾後頭，有條小路通往林子的心臟。林子的主人就睡在那裡——一棵會走路的古樹，抱著當年最大的那顆隕星。它會用根把人纏住，傷重了還會叫子孫出來幫忙；它樹心一亮起來，就趕快逃，不然就架好防禦。……你要是真打倒了它，替我跟那些弟兄說一聲，我沒忘記他們。',
+        '螢蕈|蘑菇|蕈菇': '西北谷地的螢光蕈可以入藥，提神醒腦，就是別生吃，吃了會看見不該看見的東西。王都的藥鋪收這個。',
+        '湖|隕石坑|水': '哨站東邊那座湖是隕石砸出來的坑，水很乾淨，可以裝水。湖心底下沉著一塊會發光的東西，我年輕時想潛下去看，差點沒上來。',
+      },
+    },
+
+    'shadow-fox': {
+      name: '影狐',
+      ids: ['shadow fox', 'fox', '影狐', '狐狸', '狐'],
+      desc: '一隻比家犬略小的狐狸，毛色像夜一樣黑，只有尾尖與耳緣綴著一圈銀白細毛，在暗處會發出微光。牠走路悄無聲息，常常你回過頭，才發現牠已經在身後看了你很久。林中人說，影狐喜歡叼走一切會發亮的東西，藏進自己的窩裡。',
+      gender: 'female',
+      level: 15,
+      skills: { unarmed: 15, dodge: 20, parry: 8, 'beast-claw': 15 },
+      enable: { unarmed: 'beast-claw' },
+      drops: [{ item: 'meteor-iron', chance: 0.1 }],
+      flags: ['animal', 'wander'],
+      chat: { chance: 0.02, lines: ['*尾尖的銀毛在暗處一閃，又消失在蕨葉裡。', '*歪著頭，盯著你身上會反光的東西。'] },
+      attackMsgs: [
+        '$N從陰影裡竄出，一口咬向$n的$l！',
+        '$N身形一晃化作一道黑影，利爪劃過$n的$l！',
+        '$N繞著$n打轉，冷不防撲向$n的$l！',
+      ],
+    },
+
+    'thorn-boar': {
+      name: '荊棘野豬',
+      ids: ['thorn boar', 'boar', '荊棘野豬', '野豬', '豬'],
+      desc: '一頭肩高及腰的野豬，背上的鬃毛又粗又硬，長年在荊棘叢裡打滾，毛間纏滿了鐵灰色的尖刺，活像披著一身刺甲。兩根彎曲的獠牙沾著泥土，鼻子不停地拱著地面找蕈菇。牠脾氣不算壞，可一旦被惹毛，就會不顧一切地衝過來。',
+      gender: 'male',
+      level: 18,
+      skills: { unarmed: 18, parry: 18, dodge: 10, 'beast-claw': 18 },
+      enable: { unarmed: 'beast-claw' },
+      drops: [{ item: 'glowcap', chance: 0.3 }],
+      flags: ['animal'],
+      chat: { chance: 0.02, lines: ['*用鼻子拱開一片落葉，哼哼地嚼起一朵蕈菇。', '*甩了甩身子，背上的鐵刺嘩啦作響。'] },
+      attackMsgs: [
+        '$N低頭猛衝，獠牙挑向$n的$l！',
+        '$N甩動滿身鐵刺，狠狠撞上$n的$l！',
+        '$N後蹄一蹬，整個身子砸向$n的$l！',
+      ],
+    },
+
+    'moss-golem': {
+      name: '苔石傀儡',
+      ids: ['moss golem', 'golem', '苔石傀儡', '傀儡', '石人'],
+      desc: '一團由巨石、樹根與隕鐵拼湊成的人形，足有兩人高，全身覆滿青苔，胸口嵌著一塊脈動著暗紅光芒的隕鐵。它大多時候一動不動，像一座長了苔的石堆，連鳥都在它肩上築巢；直到有人靠得太近，石縫間才會亮起兩點微光。沒有人知道是誰造了它們，或者它們是自己長出來的。',
+      gender: 'none',
+      level: 22,
+      skills: { unarmed: 22, parry: 26, dodge: 6, 'wild-fist': 22 },
+      enable: { unarmed: 'wild-fist' },
+      drops: [{ item: 'meteor-iron', chance: 0.5 }, { item: 'common/comet-crystal', chance: 0.03 }],
+      flags: [],
+      chat: { chance: 0.02, lines: ['*身上的青苔微微起伏，像在呼吸。', '*發出一陣低沉的石頭摩擦聲，肩上的鳥窩晃了晃。'] },
+      attackMsgs: [
+        '$N掄起石塊般的手臂，重重砸向$n的$l！',
+        '$N胸口的隕鐵一亮，整個身軀朝$n的$l碾壓過來！',
+        '$N踏地一震，碎石飛濺，打在$n的$l上！',
+      ],
+    },
+
+    'poacher': {
+      name: '盜獵者',
+      ids: ['poacher', '盜獵者', '盜獵'],
+      desc: '一個穿著髒污獵裝的漢子，臉上塗著泥灰，背上揹著一張捕網與一串鐵製獸夾。他打量你的眼神不像在看人，倒像在估一頭獵物值多少錢。沉星林的影狐皮與隕鐵在黑市裡很搶手，這夥人從不在乎林子裡的規矩，也不在乎誰撞見了他們。',
+      gender: 'male',
+      level: 25,
+      skills: { sword: 25, dodge: 22, parry: 20, unarmed: 18 },
+      weapon: 'common/iron-sword',
+      wear: ['common/leather-armor'],
+      gold: [15, 50],
+      drops: [
+        { item: 'meteor-knife', chance: 0.12 },
+        { item: 'common/salve', chance: 0.3 },
+        { item: 'common/waterskin', chance: 0.15 },
+      ],
+      flags: ['aggressive'],
+      chat: { chance: 0.02, lines: ['這片林子裡的東西，誰先拿到就是誰的。', '*把一隻捕獸夾掰開，又啪地一聲合上。'] },
+      attackMsgs: [
+        '$N掄起$w，朝$n的$l劈頭砍下！',
+        '$N甩出捕網，趁$n掙扎時一劍刺向$l！',
+        '$N欺身而上，用劍柄狠狠搗向$n的$l！',
+      ],
+    },
+
+    'wood-wraith': {
+      name: '林間怨靈',
+      ids: ['wood wraith', 'wraith', '林間怨靈', '怨靈', '幽靈'],
+      desc: '霧氣裡浮著一個模糊的人影，身上披著殘破的騎士團披風，鏽蝕的胸甲裡卻空無一物，只有一團慘白的冷光在裡頭飄搖。它的臉看不清楚，只有兩道光從頭盔縫隙裡流下來，像在流淚。三十年前死在這片林子裡的騎士，似乎還在找回家的路。',
+      gender: 'male',
+      level: 28,
+      skills: { unarmed: 28, dodge: 32, parry: 20, force: 25 },
+      drops: [{ item: 'outpost-helm', chance: 0.1 }, { item: 'common/jing-pill', chance: 0.15 }],
+      flags: ['aggressive'],
+      chat: { chance: 0.02, lines: ['*低聲重複著一個名字，聲音像風吹過空盔甲。', '……哨站……還有人在嗎……'] },
+      attackMsgs: [
+        '$N冰冷的手穿過盔甲，抓向$n的$l！',
+        '$N發出一聲淒厲的哀嚎，刺骨的寒氣撲向$n的$l！',
+        '$N舉起只剩半截的斷劍，虛影般劈向$n的$l！',
+      ],
+    },
+
+    'alpha-wolf': {
+      name: '隕鐵狼王',
+      ids: ['alpha wolf', 'wolf king', 'wolf', '隕鐵狼王', '狼王', '狼'],
+      desc: '一頭比小馬還高大的灰狼，背脊上的毛硬得像鋼針，肩胛處竟從皮肉裡長出一排暗銀色的隕鐵骨刺，隨著呼吸閃著冷光。牠的左眼是一顆渾濁的鐵灰色晶球，右眼卻黃得像火。據說牠年輕時吞下了一塊滾燙的隕鐵，從此再也沒有輸過一場架。',
+      gender: 'male',
+      level: 30,
+      skills: { unarmed: 30, dodge: 30, parry: 25, 'beast-claw': 30 },
+      enable: { unarmed: 'beast-claw' },
+      drops: [
+        { item: 'ironwolf-cloak', chance: 0.3 },
+        { item: 'meteor-iron', chance: 0.6 },
+        { item: 'common/comet-crystal', chance: 0.1 },
+      ],
+      flags: ['animal', 'elite', 'aggressive'],
+      abilities: [
+        {
+          name: '裂星撲殺', kind: 'damage', mult: 2, chance: 0.15,
+          msg: '$N後腿一蹬，挾著滿身隕鐵骨刺凌空撲下，像一顆墜落的星辰，狠狠撕開了$n的防備！',
+        },
+        {
+          name: '鐵月狂嚎', kind: 'enrage', mult: 1.4, below: 0.35, once: true, chance: 1,
+          msg: '$N仰天長嚎，肩上的隕鐵骨刺一根根燒成赤紅，嚎聲震得整片林子簌簌落葉，遠處的狼群齊聲應和！',
+        },
+      ],
+      chat: { chance: 0.02, lines: ['*在岩坡頂上緩緩踱步，鐵灰色的左眼轉向了你。', '*低吼一聲，遠處的狼群跟著嚎了起來。'] },
+      attackMsgs: [
+        '$N張開血盆大口，鐵灰色的獠牙咬向$n的$l！',
+        '$N甩動肩上的隕鐵骨刺，劃開了$n的$l！',
+        '$N一爪拍下，力道大得像落石，正中$n的$l！',
+      ],
+    },
+
+    'grove-lord': {
+      name: '沉星林之主',
+      title: '沉星林',
+      ids: ['grove lord', 'lord', '沉星林之主', '林之主', '古樹', '樹'],
+      desc: '那是一株會行走的古樹。它的根鬚像巨蟒一樣從坑底拔起，撐著布滿隕鐵瘤節的樹身緩緩站立，枝葉間灑落的光屑像一場不會停的星雨。樹幹正中裂開一道縫，縫裡嵌著一顆灼熱的隕星碎核，一明一暗地搏動——整片沉星林的心跳，就是從這裡傳出來的。它不說話，但你知道它在看你。',
+      gender: 'none',
+      level: 34,
+      skills: { unarmed: 34, parry: 34, dodge: 15, force: 30, 'wild-fist': 34 },
+      enable: { unarmed: 'wild-fist' },
+      drops: [
+        { item: 'fallen-star-pendant', chance: 0.5 },
+        { item: 'common/zhuji-pill', chance: 0.3 },
+        { item: 'meteor-iron', chance: 0.8 },
+        { item: 'common/comet-crystal', chance: 0.2 },
+      ],
+      flags: ['boss', 'aggressive'],
+      abilities: [
+        {
+          name: '沉星墜', kind: 'damage', mult: 2.5, chance: 0.15, charge: true,
+          warn: '$N的巨枝緩緩揚向天空，樹心的隕星碎核亮得刺眼，整座深坑開始嗡嗡震動，光屑倒卷而上……',
+          msg: '$N的巨枝挾著一整片星光轟然砸落，彷彿當年那場隕石雨重新降臨，正中$n！',
+        },
+        {
+          name: '千根縛', kind: 'busy', rounds: 2, chance: 0.12,
+          msg: '地面猛然裂開，無數帶著隕鐵倒刺的根鬚破土而出，將$n層層纏住！',
+        },
+        {
+          name: '喚林', kind: 'summon', npc: 'iron-sapling', count: 2, once: true, below: 0.6, chance: 0.5,
+          msg: '$N發出一陣低沉如雷的嗡鳴，深坑四周的泥土翻湧，幾株嵌著隕鐵的樹精拔根而起，朝入侵者爬來！',
+        },
+      ],
+      chat: { chance: 0.02, lines: ['*枝葉輕輕搖晃，光屑紛紛揚揚地落下。', '*樹心的碎核一明一暗，整座深坑隨之震動。'] },
+      attackMsgs: [
+        '$N的根鬚如長鞭般抽向$n的$l！',
+        '$N揮動布滿隕鐵瘤節的巨枝，橫掃$n的$l！',
+        '$N樹身一傾，沉重的樹幹壓向$n的$l！',
+      ],
+    },
+
+    'iron-sapling': {
+      name: '隕鐵樹精',
+      ids: ['iron sapling', 'sapling', '隕鐵樹精', '樹精'],
+      desc: '一株半人高的小樹，根鬚像腳一樣在地上爬行，樹皮間嵌著細碎的隕鐵，枝頭結著幾顆發光的小果。它們是沉星林之主的子嗣，平時在古樹周圍生根沉睡，一旦林主召喚，便會拔根而起，成群撲向入侵者。',
+      gender: 'none',
+      level: 20,
+      skills: { unarmed: 20, parry: 18, dodge: 12, 'wild-fist': 20 },
+      enable: { unarmed: 'wild-fist' },
+      drops: [{ item: 'meteor-iron', chance: 0.2 }],
+      flags: ['aggressive'],
+      attackMsgs: [
+        '$N甩動細枝，劈頭抽向$n的$l！',
+        '$N用根鬚纏住$n的$l，狠狠一絞！',
+        '$N枝頭的小果一亮，撞向$n的$l！',
+      ],
+    },
+  },
+
+  items: {
+    'meteor-iron': {
+      name: '隕鐵碎塊',
+      ids: ['meteor iron', 'iron', '隕鐵碎塊', '隕鐵'],
+      unit: '塊',
+      desc: '一塊從樹幹或苔石上剝下來的隕鐵，表面坑坑窪窪，握在手裡沉得出奇，暗紅的冷光在裂紋間緩緩流動。王都的鐵匠願意出好價錢。',
+      type: 'misc',
+      value: 40,
+      weight: 2,
+    },
+
+    'glowcap': {
+      name: '螢光蕈',
+      ids: ['glowcap', 'mushroom', '螢光蕈', '蕈菇', '蘑菇'],
+      unit: '朵',
+      desc: '一朵巴掌大的蕈菇，傘蓋下的菌褶透著青藍色的微光，聞起來有股甜膩的香氣。可以入藥，但獵人都說千萬別生吃。',
+      type: 'misc',
+      value: 20,
+      weight: 1,
+    },
+
+    'meteor-knife': {
+      name: '隕鐵獵刀',
+      ids: ['meteor knife', 'knife', 'sword', '隕鐵獵刀', '獵刀'],
+      unit: '把',
+      desc: '一把刃長兩尺的單刃獵刀，刀身是用隕鐵與粗鋼疊打而成，刃口泛著暗紅色的波紋。刀背上有一排剝皮用的倒齒，握柄纏著浸過油的鹿皮，揮起來又快又狠。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 12 },
+      value: 320,
+      weight: 2,
+    },
+
+    'outpost-helm': {
+      name: '哨站騎士盔',
+      ids: ['outpost helm', 'helm', 'helmet', '哨站騎士盔', '騎士盔', '頭盔'],
+      unit: '頂',
+      desc: '一頂格利斯騎士團舊式的半罩頭盔，額前刻著星劍紋章，邊緣已有斑斑鏽跡。盔裡襯著一層乾淨的軟布，摸上去竟還有一點溫度，像是剛剛才有人摘下它。',
+      type: 'armor',
+      armor: { slot: 'head', ac: 3 },
+      value: 420,
+      weight: 3,
+    },
+
+    'ironwolf-cloak': {
+      name: '狼王鐵鬃披風',
+      ids: ['ironwolf cloak', 'cloak', '狼王鐵鬃披風', '鐵鬃披風', '披風'],
+      unit: '件',
+      desc: '用隕鐵狼王的毛皮硝製的厚披風，灰色鬃毛硬如鋼針，肩頭還縫著兩截暗銀色的骨刺。披在身上沉甸甸的，刀劍砍上去常會被鬃毛滑開，夜裡還帶著一股淡淡的野獸氣息。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 7 },
+      value: 720,
+      weight: 5,
+    },
+
+    'fallen-star-pendant': {
+      name: '沉星墜飾',
+      ids: ['fallen star pendant', 'pendant', '沉星墜飾', '墜飾', '項鍊'],
+      unit: '枚',
+      desc: '一枚從沉星林之主樹心裡掉出來的隕星碎片，被樹液包裹成了水滴的形狀，晶瑩剔透，中心有一點藍白色的光在緩緩搏動，像一顆小小的心臟。戴在胸前，能感覺到一股溫暖的力量在周身流轉，替你擋開部分攻擊。',
+      type: 'armor',
+      armor: { slot: 'accessory', ac: 3 },
+      value: 800,
+      weight: 1,
+    },
+  },
+};
+
+
+};
+__defs["core/content/zones/abyss.js"] = function (__exports, __require) {
+__exports.default = {
+  id: 'abyss',
+  name: '超帝國遺跡・深層',
+  reset: 1200,
+
+  rooms: {
+    'gate': {
+      name: '深層閘門',
+      desc: '星核之間的地板下藏著一道豎坑，螺旋坡道盤旋而下，盡頭是一扇高逾十丈的閘門。閘門早已扭曲變形，中央裂開一道僅容一人側身而過的縫。縫裡吹出的風冰冷乾燥，帶著鐵鏽與燒焦絕緣層的氣味。門楣上的古代文字只剩一行還亮著，一明一滅，像在反覆唸著同一個字。',
+      exits: { up: 'ruins/core', north: 'transit-hall' },
+      flags: [],
+      spawns: [ { npc: 'warden-drone', max: 1 } ],
+      details: {
+        '閘門|門|裂縫|縫': '閘門的裂口邊緣向外翻捲，像是被什麼東西從裡頭一拳一拳硬生生撐開的。裂口上方還卡著半截斷裂的鎖鏈。',
+        '文字|門楣': '那個不斷明滅的字，筆畫與上層遺跡的文字同源，卻更古老、更方正。看久了，你竟覺得它像一個「止」字。',
+        '坡道|豎坑': '螺旋坡道沿著豎坑盤旋向上，一直通回星核之間。坡道上沒有腳印，只有一道道被拖行過的刮痕，全都朝向下方。',
+      },
+    },
+
+    'transit-hall': {
+      name: '失落運輸廳',
+      desc: '閘門後是一座空曠得令人心慌的大廳，地面縱橫交錯著十幾條磁浮軌道，軌道上停著幾節半懸空的運輸艙，艙門大開，座椅積著厚灰。穹頂高得看不見，只有零星幾盞應急燈投下慘白的光柱。西邊傳來金屬敲擊的回聲，東邊走廊瀰漫著淡綠色的霧，大廳中央則有一口黑沉沉的升降井直通下方。',
+      exits: { south: 'gate', west: 'armory', east: 'vat-corridor', down: 'gravity-lift' },
+      flags: [],
+      spawns: [ { npc: 'warden-drone', max: 2 } ],
+      details: {
+        '運輸艙|艙|座椅': '座椅上留著幾個人形的凹痕，凹痕裡的灰塵比別處薄得多——坐在這裡的人，是在灰塵開始落下之後很久，才消失的。',
+        '軌道|磁浮軌道': '軌道仍帶著微弱的磁力，你腰間的兵器被吸得輕輕一偏。軌道標示的終點站名，全被人刻意刮掉了。',
+        '升降井|井': '井口沒有欄杆，往下看只有一片漆黑，偶爾湧上一陣沉重的嗡鳴，震得腳底發麻。',
+      },
+    },
+
+    'armory': {
+      name: '超帝國兵工廠',
+      desc: '一排排巨大的兵器架延伸進黑暗，架上掛的不是刀劍，而是比人還高的光劍劍柄與 MH 用的護臂零件，每一件都覆著一層銀灰色的薄膜。你經過時，薄膜微微蠕動，像一池被驚擾的水。空氣裡瀰漫著金屬粉塵的味道，架子間不時傳來沙沙聲，彷彿有無數細小的東西在爬。北邊有一道通往鑄造線的拱門。',
+      exits: { east: 'transit-hall', north: 'forge-line' },
+      flags: ['dark'],
+      spawns: [ { npc: 'nanite-swarm', max: 2 } ],
+      details: {
+        '兵器架|劍柄|零件|護臂': '這些兵器的尺寸全是給 MH 用的。其中一柄光劍劍柄的握把上，留著五道深深的指痕——那是某台 MH 最後一次握緊它時留下的。',
+        '薄膜|銀灰色': '薄膜由億萬顆比沙粒還小的機械蟲組成，它們在兵器表面緩緩爬行，千年來一直在修補早已不需要修補的東西。',
+        '拱門': '拱門上刻著一行古代文字，下方畫著一個錘子與一顆星。',
+      },
+    },
+
+    'forge-line': {
+      name: '熔鑄線',
+      desc: '一條望不見盡頭的生產線，巨大的機械臂懸在頭頂，仍一絲不苟地重複著千年前的動作：夾起、錘打、放下，只是夾鉗裡早已空無一物。爐口殘餘的熱度烤得人臉頰發燙。地面鑄著一道寬大的斜槽，熔渣曾順著它一路流向下層。生產線末端，一座未完工的巨型骨架靜靜佇立，胸口的爐火卻還亮著。',
+      exits: { south: 'armory', down: 'reactor-ring' },
+      flags: [],
+      spawns: [ { npc: 'siege-golem', max: 1 }, { npc: 'nanite-swarm', max: 1 } ],
+      details: {
+        '機械臂|夾鉗': '機械臂每錘打一次，地面便輕輕一震。它錘打的節奏與深處反應爐的轟鳴完全一致，像在替那顆心臟打拍子。',
+        '斜槽|熔渣': '斜槽裡的熔渣早已凝固成一道光滑的黑色滑道，斜斜地沒入地板下方。順著它滑下去（down），應該能到下層。',
+        '骨架|爐火': '骨架上掛著一塊銘牌，刻著一串編號，編號後面跟著一個字，意思大概是「待命」。',
+      },
+    },
+
+    'vat-corridor': {
+      name: '培育槽迴廊',
+      desc: '迴廊兩側嵌著一排排直立的圓柱形培育槽，大多已經乾涸，玻璃上爬滿裂紋，槽底沉著一層灰綠色的結晶。少數幾具仍盛著渾濁的液體，在黑暗中透出幽幽的綠光，偶爾浮起一串氣泡。地面黏膩，每一步都留下清楚的腳印。黑暗中有什麼東西貼著天花板爬過，發出指甲刮過玻璃般的聲音。',
+      exits: { west: 'transit-hall', east: 'cradle' },
+      flags: ['dark'],
+      spawns: [ { npc: 'void-crawler', max: 2 } ],
+      details: {
+        '培育槽|槽|玻璃': '每具槽上都標著編號與一個符號。符號有兩種：一種是圓，一種是圓裡劃了一道斜線。劃了斜線的，遠比沒劃的多。',
+        '結晶|液體|氣泡': '液體裡漂著一團蒼白的東西，你還沒看清，它就倏地縮回了槽底的陰影裡。',
+      },
+    },
+
+    'cradle': {
+      name: '原型培育室',
+      desc: '迴廊盡頭是一間圓形育室，十二具精緻得多的培育槽圍成一圈，槽頂的導管全都匯向天花板上一朵金屬蓮花。槽中漂浮著少女模樣的軀體，膚色蒼白，長髮在液體裡緩緩散開，雙眼緊閉，沒有一具在呼吸。每具槽前都立著一塊小小的銘牌。北面牆上有一道門，門縫裡透出柔和的白光。',
+      exits: { west: 'vat-corridor', north: 'memory-vault' },
+      flags: [],
+      spawns: [ { npc: 'void-crawler', max: 1 }, { npc: 'nanite-swarm', max: 1 } ],
+      details: {
+        '培育槽|軀體|少女': '她們的面容各不相同，但每一具的右手都微微抬起，指向同一個方向——北面那道門。',
+        '銘牌|名字': '刻了名字的銘牌只有三塊。其餘銘牌上原本該刻名字的地方，被人用指甲一遍又一遍地劃過，劃得很深。',
+        '蓮花|導管': '金屬蓮花的花心處有一道細細的光纖，穿過北牆，一直延伸到門的另一邊。',
+      },
+    },
+
+    'memory-vault': {
+      name: '記憶聖所',
+      desc: '門後是一間純白的小室，乾淨得與整座深層格格不入。四壁由無數細小的晶格組成，每一格裡都封著一點微光，像夏夜田野上靜止的螢火。室中央擺著一張低矮的石椅，椅背後垂下幾條細如髮絲的光纖，一路延伸進牆裡。這裡很安靜，安靜得能聽見晶格裡的光輕輕顫動的聲音。',
+      exits: { south: 'cradle' },
+      flags: [],
+      spawns: [ { npc: 'fatima-record', max: 1 } ],
+      details: {
+        '晶格|微光|螢火|牆': '每一點微光都是一段記憶。你湊近其中一格，耳邊響起一個男人短促的笑聲，接著是一句你聽不懂的話，然後就沒了。',
+        '石椅|光纖': '石椅的扶手被磨出了兩道淺淺的凹槽，形狀正好是一雙纖細的手。',
+      },
+    },
+
+    'gravity-lift': {
+      name: '重力升降井',
+      desc: '一口直徑數十丈的豎井，沒有升降台，也沒有階梯。踏出井緣的那一刻，身體變得輕飄飄的，像落進一池看不見的水裡，緩緩向下沉。井壁每隔一段就有一圈暗紅色的光環，掠過時耳邊嗡嗡作響。黑暗中漂浮著碎石、斷劍，還有一些不太像石頭的東西，它們和你一起慢慢墜落，卻永遠不會落地。',
+      exits: { up: 'transit-hall', down: 'tomb-gallery' },
+      flags: ['dark'],
+      spawns: [ { npc: 'void-crawler', max: 1 } ],
+      details: {
+        '光環|紅光|井壁': '光環是調節重力的裝置，有幾圈已經壞了，經過時身子會猛地一沉，又被下一圈托住。',
+        '碎石|斷劍|漂浮': '你伸手撈住一樣漂過身邊的東西，是一枚小小的銀髮簪，簪頭雕著一朵蓮花。你一鬆手，它便又慢慢漂走了。',
+      },
+    },
+
+    'tomb-gallery': {
+      name: '騎士墓廊',
+      desc: '井底是一條寬闊的墓廊，兩側石壁鑿出一龕一龕的墓穴，每一龕都並排安放著兩具遺骸：一具身披鎧甲、雙手按劍，另一具身形纖細，頭輕輕靠在前者肩上。墓廊北端是一扇刻著巨大徽記的石門，門縫被熔融的金屬徹底封死。廊中迴盪著若有若無的金鐵交鳴，四下卻空無一人。東邊傳來低沉的轟鳴。',
+      exits: { up: 'gravity-lift', west: 'ossuary', east: 'reactor-ring' },
+      flags: ['dark'],
+      spawns: [ { npc: 'echo-knight', max: 2 } ],
+      details: {
+        '墓穴|遺骸|龕': '騎士的遺骸大多殘缺不全，身旁那具纖細的遺骸卻完好如初，只是蒼白得像一尊瓷像。她們的手，都握著騎士的手。',
+        '石門|徽記|北門|大門': '徽記是一張王座，王座上方懸著十二枚圓環。門是從這一側被焊死的，焊痕早已冷透，推也推不動。門縫裡滲出一絲極細的風，是往東吹的——也許另有一條路通往門的另一邊。',
+        '轟鳴|東邊': '東邊的轟鳴一下接著一下，每響一聲，墓穴裡的塵埃便齊齊揚起，又齊齊落下。',
+      },
+    },
+
+    'ossuary': {
+      name: '雙生合葬室',
+      desc: '墓廊西端的一間小石室，比外頭的墓穴講究許多。正中一座石棺，棺蓋上雕著一名騎士與一名法提瑪背靠背坐著，各自望向一方，雙手卻在身後緊緊相握。棺前的石台上供著一卷用金屬絲綁好的劍譜，旁邊插著一柄斷成兩截的劍。牆上的古代文字只寫了一行，字跡端正，卻在最後一個字微微顫抖。',
+      exits: { east: 'tomb-gallery' },
+      flags: ['dark'],
+      spawns: [ { npc: 'echo-knight', max: 1 }, { item: 'guard-codex', max: 1 } ],
+      details: {
+        '石棺|棺蓋|雕像': '騎士望向門口，法提瑪望向牆壁。雕刻的人很用心，連法提瑪睫毛上的一滴淚都刻了出來。',
+        '文字|牆|古代文字': '你盯著那行字看了很久，字義慢慢浮現在心裡：「她替我記得每一場仗，我替她記得她的名字。」',
+        '斷劍|劍': '斷劍的兩截被並排插在石縫裡，斷口對得整整齊齊，像是有人想把它拼回去，終究沒有成功。',
+      },
+    },
+
+    'reactor-ring': {
+      name: '反應爐環廊',
+      desc: '一條環形寬廊繞著一面巨大的弧形牆壁延伸，牆後傳來規律的轟鳴，每響一聲，地面便微微一沉，像整座深層跟著吸了一口氣。牆上的觀察窗透出藍白色的光，照得地上的影子忽長忽短。頭頂一道熔渣斜槽從上層伸下來，槽口掛著凝固的金屬淚滴。環廊北側有一道敞開的厚重閘門，熱浪一陣陣湧出。',
+      exits: { west: 'tomb-gallery', north: 'reactor-core', up: 'forge-line' },
+      flags: [],
+      spawns: [ { npc: 'nanite-swarm', max: 2 }, { npc: 'warden-drone', max: 1 } ],
+      details: {
+        '觀察窗|窗|藍白色': '窗後是一顆懸在半空的光球，不停地向內塌縮又膨脹。每一次塌縮，窗玻璃上的裂紋便多出一道。',
+        '斜槽|熔渣|淚滴': '斜槽傾斜得不算陡，手腳並用應該爬得上去（up）。',
+        '閘門|熱浪': '閘門上的警示燈早就壞了，只剩一圈褪色的黃黑斜紋，還在固執地警告著什麼。',
+      },
+    },
+
+    'reactor-core': {
+      name: '重力反應爐心',
+      desc: '這裡是整座深層的心臟。一顆藍白色的光球懸浮在半空，不停地塌縮又膨脹，四周的空間跟著扭曲，遠處的牆壁看起來像隔著一層晃動的水。光球正上方有一道筆直向上的光柱，碎石與塵埃被它托著，緩緩升進天花板的圓孔。站在這裡，你的心跳不知不覺與那轟鳴同步，體內的真氣也跟著一漲一落。',
+      exits: { south: 'reactor-ring', up: 'antechamber' },
+      flags: [],
+      spawns: [ { npc: 'siege-golem', max: 1 } ],
+      details: {
+        '光球|反應爐|心臟': '傳說超帝國把一顆垂死的星辰摺疊起來，塞進了這顆光球裡。它每一次塌縮，都是那顆星在試著死去；每一次膨脹，都是反應爐不讓它死。',
+        '光柱|圓孔|重力柱': '你把手探進光柱，整條手臂立刻變輕，像要被拉上去。圓孔的另一端隱約可見金色的穹頂。順著光柱往上（up），大概就能到那裡。',
+      },
+    },
+
+    'antechamber': {
+      name: '王座前廳',
+      desc: '重力柱把你輕輕放在一座金色穹頂的大廳裡。兩側跪著兩排石化的騎士，頭顱低垂，雙手捧劍高舉過頂，像在向誰獻上自己的劍。地上鋪著一條暗紅長毯，早已風化成一層薄粉，一腳踩下便化作煙塵。大廳南端有一道向下的階梯，盡頭被熔融的金屬封死。北面兩扇高門半掩，門縫裡透出冷冽的白光。',
+      exits: { down: 'reactor-core', north: 'throne' },
+      flags: [],
+      spawns: [ { npc: 'echo-knight', max: 2 } ],
+      details: {
+        '騎士|石化|劍': '石化的騎士共有二十四名。他們獻劍的方向不是北面的王座，而是那道被封死的階梯——彷彿在等某個再也不會從那裡上來的人。',
+        '階梯|金屬|封死': '這就是墓廊北門的另一面。封住它的金屬上留著一個巨大的掌印，掌印裡沒有指紋。',
+        '高門|白光': '門上沒有把手，只刻著一句古代文字。你看不懂，卻聽見它在心裡響起：「王不在，座不空。」',
+      },
+    },
+
+    'throne': {
+      name: '超帝國王座',
+      desc: '一座圓形的王座廳，穹頂鑲著一整幅星圖，所有星辰都圍繞著正中央的一個空位旋轉。大廳盡頭，九級台階之上是一張空蕩蕩的王座，椅背高聳如塔，椅面積著千年的灰，看不出有誰坐過。四周的重力比別處沉重得多，每走一步，膝蓋都像被人往下按。你踏進門的那一刻，廳裡有什麼東西緩緩抬起了頭。',
+      exits: { south: 'antechamber' },
+      flags: [],
+      spawns: [ { npc: 'arc-guardian', max: 1 } ],
+      details: {
+        '王座|台階|椅': '王座的灰塵平整無痕，連一個手印都沒有。這張椅子打造好之後，也許從來沒有人坐上去過。',
+        '星圖|穹頂|空位': '星圖中央的空位，恰好是一顆星的大小。星辰們圍著它轉了上千年，像一群還在等主人回來的侍從。',
+      },
+    },
+  },
+
+  npcs: {
+    'warden-drone': {
+      name: '獄衛無人機',
+      ids: ['warden drone', 'warden', 'drone', '獄衛', '無人機', '獄衛無人機'],
+      desc: '一架菱形的黑色飛行機械，比上層那些碟形無人機大上一倍，外殼烙著超帝國獄衛的徽記。它的腹部垂著兩條可伸縮的鎖鏈臂，末端是會發出藍光的拘束環。它巡邏的牢房早已空了千年，它卻從不停歇，把每一個闖入者都當成越獄的囚犯。',
+      gender: 'none',
+      level: 52,
+      skills: { unarmed: 52, dodge: 56, parry: 45, force: 40, 'machine-strike': 52 },
+      enable: { unarmed: 'machine-strike' },
+      drops: [ { item: 'drone-visor', chance: 0.06 }, { item: 'ruins/ancient-circuit', chance: 0.4 } ],
+      flags: ['machine', 'aggressive'],
+      chat: { chance: 0.02, lines: ['*以平板的合成音宣告：「第七層囚犯，回到你的牢房。」', '*鎖鏈臂嘩啦一聲甩開，又慢慢收了回去。'] },
+      attackMsgs: [
+        '$N甩出鎖鏈臂，拘束環帶著藍光套向$n的$l！',
+        '$N腹下的鎮暴光束一閃，灼燒著$n的$l！',
+        '$N猛然壓低機身，以菱形的尖端直撞$n的$l！',
+      ],
+    },
+
+    'nanite-swarm': {
+      name: '奈米蟲群',
+      ids: ['nanite swarm', 'swarm', 'nanite', '蟲群', '奈米蟲群'],
+      desc: '一團不斷變換形狀的銀灰色霧氣，細看才發現是由億萬隻比沙粒還小的機械蟲組成。它們原是兵工廠用來修補兵器的奈米工匠，主人消失後便各自為政，把一切金屬與血肉都當成「原料」。蟲群移動時發出細碎的沙沙聲，像一場貼著地面落下的雨。',
+      gender: 'none',
+      level: 60,
+      skills: { unarmed: 60, dodge: 68, parry: 30, 'machine-strike': 60 },
+      enable: { unarmed: 'machine-strike' },
+      drops: [ { item: 'nanite-dust', chance: 0.5 } ],
+      flags: ['machine', 'aggressive'],
+      attackMsgs: [
+        '$N化作一道銀色細流，鑽向$n的$l！',
+        '$N猛地聚成一隻巨大的手掌，狠狠攫住$n的$l！',
+        '$N散成一片銀霧，無數細小的口器同時啃噬著$n的$l！',
+      ],
+    },
+
+    'void-crawler': {
+      name: '虛空爬行者',
+      ids: ['void crawler', 'crawler', '爬行者', '虛空爬行者'],
+      desc: '一頭四肢細長、關節反折的蒼白生物，身體半透明，能看見裡頭流動的暗紫色液體。它沒有眼睛，頭部只有一張縱向裂開的嘴，裂口邊緣長滿細小的晶刺。這是超帝國在培育槽裡試圖「改良」生命時留下的失敗品，能短暫地鑽進空間的縫隙，從你看不見的角度撲出來。',
+      gender: 'none',
+      level: 58,
+      skills: { unarmed: 58, dodge: 66, parry: 35, 'beast-claw': 58 },
+      enable: { unarmed: 'beast-claw' },
+      drops: [ { item: 'graviton-shard', chance: 0.15 }, { item: 'common/comet-crystal', chance: 0.06 } ],
+      flags: ['animal', 'aggressive'],
+      attackMsgs: [
+        '$N身影一閃，消失在空氣裡，下一瞬間從$n背後撲上，咬向$n的$l！',
+        '$N反折的長肢如鐮刀般劈下，削過$n的$l！',
+        '$N縱向的大嘴猛然張開，晶刺狠狠扎進$n的$l！',
+      ],
+    },
+
+    'echo-knight': {
+      name: '殘響騎士',
+      ids: ['echo knight', 'knight', 'echo', '騎士', '殘響', '殘響騎士'],
+      desc: '一名身披古式鎧甲的騎士，形體半透明，輪廓不時閃爍，像一段被反覆播放的影像。他的動作永遠是同一套：拔劍、迎敵、揮斬，然後在某個時刻踉蹌一步，轉頭望向身邊一個不存在的人。他手中那柄精鋼劍倒是實實在在的——大概是後來的盜墓者遺落在墓廊裡，被他撿了起來。',
+      gender: 'male',
+      level: 64,
+      skills: {
+        sword: 64, parry: 64, dodge: 55, force: 58,
+        'knight-force': 64, 'starlight-sword': 64, 'knight-step': 55,
+      },
+      enable: { force: 'knight-force', sword: 'starlight-sword', parry: 'starlight-sword', dodge: 'knight-step' },
+      weapon: 'common/steel-sword',
+      drops: [ { item: 'echo-blade', chance: 0.07 }, { item: 'common/comet-crystal', chance: 0.05 } ],
+      flags: ['aggressive'],
+      chat: { chance: 0.02, lines: ['*側過頭，對著身旁的空氣低聲說了一句什麼，像在等誰回答。', '……左翼……替我看著左翼……', '*收劍入鞘，又在同一瞬間拔了出來。'] },
+      attackMsgs: [
+        '$N一言不發，$w劃出一道殘影斬向$n的$l！',
+        '$N的身影一分為二，前一個還在舉劍，後一個的劍已刺到$n的$l！',
+        '$N踏步上前，劍勢沉穩如千年前的某場決戰，直取$n的$l！',
+      ],
+    },
+
+    'siege-golem': {
+      name: '攻城傀儡',
+      ids: ['siege golem', 'golem', '傀儡', '攻城傀儡'],
+      desc: '一具三層樓高的巨型傀儡，軀幹是一座敞開的熔爐，爐火透過肋骨般的格柵映出來，把四周照得通紅。它的右臂是一柄比人還粗的破城錘，左臂裝著一具重力錨發射器。它是兵工廠最後一批產品，還沒來得及上戰場，帝國便已不在；它就這樣站了一千年，仍在等候出征的號令。',
+      gender: 'none',
+      level: 72,
+      skills: { unarmed: 72, parry: 70, dodge: 40, force: 65, 'machine-strike': 72 },
+      enable: { unarmed: 'machine-strike' },
+      abilities: [
+        { name: '破城錘', kind: 'damage', mult: 2.4, chance: 0.15, charge: true,
+          warn: '$N的右臂緩緩後拉，臂中的活塞一節節鎖死，發出令人牙酸的蓄能聲……',
+          msg: '$N的破城錘臂轟然擊出，挾著熔爐的烈焰正中$n胸口！' },
+        { name: '重力錨', kind: 'busy', rounds: 2, chance: 0.12,
+          msg: '$N朝$n射出一枚重力錨，錨鏈繃緊的瞬間，$n的雙腳像被釘進了地板！' },
+      ],
+      drops: [
+        { item: 'nanite-mail', chance: 0.2 },
+        { item: 'graviton-shard', chance: 0.6 },
+        { item: 'common/jindan-pill', chance: 0.05 },
+      ],
+      flags: ['machine', 'aggressive', 'elite'],
+      chat: { chance: 0.02, lines: ['*胸口的爐火呼地竄高，又慢慢壓低。', '*以低沉的合成音反覆說著：「待命……待命……」'] },
+      attackMsgs: [
+        '$N的破城錘臂橫掃而過，挾著熱風砸向$n的$l！',
+        '$N抬起一隻巨足，朝$n的$l狠狠踏落！',
+        '$N胸口爐門一開，一股熔渣噴向$n的$l！',
+      ],
+    },
+
+    'arc-guardian': {
+      name: '超帝國守護神「阿爾卡」',
+      ids: ['arca', 'arc guardian', 'guardian', '阿爾卡', '守護神'],
+      desc: '一尊四人高的金白色巨像，輪廓宛如身披長袍的女神，臉上卻沒有五官，只有一面光滑如鏡的面甲。她背後懸浮著十二枚緩緩轉動的光環，每一枚都在牽引周遭的重力，讓她腳下的石磚一寸寸碎裂下沉。她守著身後那張無人坐過的王座，守了比帝國本身還長的歲月。她手中沒有武器——她就是帝國最後的武器。',
+      gender: 'female',
+      level: 85,
+      skills: { unarmed: 85, parry: 85, dodge: 60, force: 85, 'machine-strike': 85 },
+      enable: { unarmed: 'machine-strike' },
+      abilities: [
+        { name: '星墜審判', kind: 'damage', mult: 3, chance: 0.15, charge: true,
+          warn: '$N背後的十二枚光環逐一點亮，整座王座廳的重力開始朝她的掌心坍縮，連穹頂的星圖都被扯得變了形……',
+          msg: '$N將坍縮成一點的星光當頭壓下，轟然砸在$n身上，地面陷下一個深坑！' },
+        { name: '重力崩潰', kind: 'aoe', mult: 1.6, chance: 0.12,
+          msg: '$N張開雙臂，王座廳的重力驟然翻了十倍，所有人都被狠狠按向地面，骨骼咯咯作響！' },
+        { name: '獄衛敕令', kind: 'summon', npc: 'warden-drone', count: 2, once: true, below: 0.6, chance: 0.5,
+          msg: '$N發出一道古老的敕令，王座兩側的壁龕應聲開啟，兩架獄衛無人機呼嘯而出！' },
+        { name: '最終協定', kind: 'enrage', mult: 1.5, below: 0.3, once: true, chance: 1,
+          msg: '$N的面甲寸寸龜裂，裝甲片片剝落，露出底下燃燒的星核——她放棄了一切防禦，只剩下毀滅的指令！' },
+      ],
+      drops: [
+        { item: 'arc-saber', chance: 1 },
+        { item: 'common/yuanying-fruit', chance: 0.3 },
+        { item: 'common/jindan-pill', chance: 0.5 },
+        { item: 'common/comet-core', chance: 0.05 },
+      ],
+      flags: ['machine', 'aggressive', 'boss'],
+      chat: { chance: 0.02, lines: ['*面甲上映出你的倒影，又慢慢淡去。', '*以一種沒有起伏的聲音說：「王不在，座不空。王座之前，無人得以站立。」'] },
+      attackMsgs: [
+        '$N背後一枚光環脫軌飛出，如圓刃般切向$n的$l！',
+        '$N抬起一隻手，$n周圍的重力驟然加重，$l像被巨石壓住，喀喀作響！',
+        '$N掌心迸出一道金白色光流，正面轟在$n的$l上！',
+      ],
+    },
+
+    'fatima-record': {
+      name: '原型記錄體「緹芙」',
+      ids: ['tiffe', 'record', '緹芙', '記錄體', '原型記錄體'],
+      desc: '一位看上去十六七歲的少女，端坐在石椅上，銀白的長髮一直垂到腳踝，瞳孔是淡淡的琥珀色，偶爾閃過一行細小的光字。她背後連著幾條細如髮絲的光纖，延伸進牆中的晶格。她說話時嘴唇幾乎不動，聲音卻清清楚楚地在你耳邊響起，溫和而緩慢，帶著一本被翻閱太多遍的書才有的疲憊。',
+      gender: 'female',
+      level: 80,
+      flags: ['nokill'],
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*閉上眼睛，牆上的一格微光隨之熄滅，又在另一處亮起。',
+          '這一格，是一位騎士第一次學會吹口哨的那天。我替他留著。',
+          '外面的妹妹們還在等名字。我給不了她們。',
+        ],
+      },
+      ask: {
+        '緹芙|記錄體|你|妳': '我是第零號原型的記錄體——說得簡單一點，我是一本會說話的書。這座聖所裡的每一點光，都是一段被託付給我的記憶。我不能離開這張椅子；一旦離開，它們就會散掉。',
+        '超帝國|帝國': '你們稱它為超帝國，可他們自己從不這麼叫。他們說的是「環」——因為他們把星辰當作齒輪，把整座星團排成一枚巨大的鐘。後來他們活得太久，久到忘了自己為什麼要報時。帝國不是被打敗的，它是被遺忘的。',
+        '法提瑪|起源|培育槽|妹妹': '最初的法提瑪，不是造來作戰，也不是造來駕駛的。那時的騎士在戰場上燃燒得太快，一場仗打下來，常常連自己的名字都忘了。所以帝國造了我們——去記住。記住他的名字、他的劍路、他喜歡的歌。外面那十二具是我的妹妹，她們記得太多，承受不住，就在槽裡睡著了。',
+        '選擇|主人|披露|披露會': '帝國原本替每一具法提瑪指派騎士。直到有一天，第三號妹妹拒絕了指派給她的人，走到一個滿身泥濘的年輕騎士面前，說：「我想記住的是你。」從那以後，我們便自己選擇。你們現在的披露會，大概就是從那一天開始的。',
+        '騎士|墓|墓廊|殘響|殘響騎士': '墓廊裡的騎士，都是和自己的法提瑪一起下葬的。反應爐的重力把他們最後一場仗的影子留了下來，一遍又一遍地重演。如果你不得不與他們交手……請替他們把那場仗打完吧。',
+        '阿爾卡|守護神|王座': '阿爾卡是帝國最後一位守護神。末代的王離開時對她說：「在我回來之前，別讓任何人坐上去。」王再也沒有回來。她守著那張空椅子，早已分不清自己是在等人，還是在阻止人。',
+        '反應爐|重力|路|前廳': '王座前廳的大門，從墓廊那一側被封死了——是阿爾卡自己封的。想上去，就從墓廊往東，穿過反應爐環廊進入爐心，讓重力柱托著你往上走。那是給維修機走的路，她從沒想過會有人從那裡來。',
+      },
+    },
+  },
+
+  items: {
+    'echo-blade': {
+      name: '殘響劍',
+      ids: ['echo blade', 'blade', 'sword', '殘響劍', '劍'],
+      unit: '柄',
+      desc: '一柄古式騎士長劍，劍身由某種近乎透明的晶質金屬鑄成。揮動時會在空中留下一道淡淡的殘影，殘影總比劍本身慢上半拍，像是劍的記憶追不上劍。劍格上刻著一對交握的手，那是墓廊騎士們共有的紋章。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 26 },
+      value: 3800,
+      weight: 3,
+    },
+
+    'nanite-mail': {
+      name: '流體奈米甲',
+      ids: ['nanite mail', 'mail', 'armor', '奈米甲', '流體奈米甲'],
+      unit: '件',
+      desc: '一件看似空無一物的銀灰色背心，穿上之後，表面便如水銀般流動起來，自動貼合身形、覆滿全身。被擊中的地方會在一瞬間硬化如鋼，隨即又恢復柔軟。這是兵工廠替騎士量身打造的內甲，裡頭的奈米蟲早忘了原本的主人，如今會乖乖聽你的話——大概。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 13 },
+      value: 3600,
+      weight: 3,
+    },
+
+    'drone-visor': {
+      name: '獄衛目鏡',
+      ids: ['drone visor', 'visor', '目鏡', '獄衛目鏡'],
+      unit: '副',
+      desc: '從獄衛無人機身上拆下的感測鏡片，改成了一副能戴在頭上的護目鏡。戴上之後，黑暗中的一切都蒙上一層淡藍色的輪廓，連空氣的流動都清晰可見。鏡框內側刻著一串小小的編號，似乎屬於某個早已不在的囚犯。',
+      type: 'armor',
+      armor: { slot: 'head', ac: 4 },
+      value: 1800,
+      weight: 1,
+    },
+
+    'arc-saber': {
+      name: '星環王劍',
+      ids: ['arc saber', 'saber', 'sword', '王劍', '星環王劍'],
+      unit: '柄',
+      desc: '從阿爾卡背後十二枚光環中脫落的一枚。落入凡人手中後，它自行展開，化作一柄沒有劍身的劍：劍柄是一截金白色的環弧，握緊時便抽出一道帶著星光的光刃，光刃周圍的空氣微微扭曲，像是重力在那裡打了個摺。據說它原是末代之王的佩劍，王離開時，把它交給了守護神。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 35 },
+      value: 11000,
+      weight: 3,
+    },
+
+    'guard-codex': {
+      name: '墓守劍格譜',
+      ids: ['guard codex', 'codex', '劍格譜', '墓守劍格譜'],
+      unit: '卷',
+      desc: '一卷用細金屬絲捆好的金屬箔，展開後以兩個光點演示一套招架法門：騎士如何以劍格硬接對手的重擊，法提瑪又如何在一旁預判下一劍的來向。兩個光點總是背靠背，一守左、一守右，從不重疊。卷末一行古代文字，大意是「你的背後，由我來看」。',
+      type: 'book',
+      book: { skill: 'parry', max: 120 },
+      value: 6000,
+      weight: 1,
+    },
+
+    'nanite-dust': {
+      name: '休眠奈米塵',
+      ids: ['nanite dust', 'dust', '奈米塵', '休眠奈米塵'],
+      unit: '瓶',
+      desc: '一小撮銀灰色的細粉，裝在透明的晶瓶裡。它們是陷入休眠的奈米工匠，只要灑在破損的兵器上，就會慢慢甦醒，把裂縫一點一點「吃」平。王都的機甲技師對這東西眼紅得很。',
+      type: 'misc',
+      value: 150,
+      weight: 1,
+    },
+
+    'graviton-shard': {
+      name: '重力子碎片',
+      ids: ['graviton shard', 'shard', '碎片', '重力子碎片'],
+      unit: '枚',
+      desc: '一枚指甲大小的黑色碎片，握在手裡忽輕忽重，像握著一顆正在呼吸的心臟。碎片周圍的光線微微彎曲，盯久了會頭暈。據說是重力反應爐漏出來的「渣」，煉器師拿它來給法寶加重，騎士則拿它來平衡光劍。',
+      type: 'misc',
+      value: 500,
+      weight: 1,
+    },
+  },
+};
+
+
+};
+__defs["core/content/zones/peak.js"] = function (__exports, __require) {
+__exports.default = {
+  id: 'peak',
+  name: '雷劫峰',
+  reset: 1200,
+
+  rooms: {
+    'foot': {
+      name: '雷劫峰腳',
+      desc: '觀星台上方的雲層裡，竟藏著另一座山峰。一條被雷火燒得焦黑的石徑從雲中垂落，盡頭便是這片碎石坡。坡上立著一塊歪斜的界碑，碑面裂成數瓣，裂縫裡嵌著細碎的琉璃。頭頂的雷雲低得伸手可及，雲腹裡不時亮起一片紫光，過了許久才傳來悶悶的雷聲。空氣裡混著雨前泥土與焦木的氣味。',
+      exits: { down: 'mountains/star-dial', north: 'scorched-path' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [ { npc: 'storm-crane', max: 1 }, { npc: 'waiting-cultivator', max: 1 } ],
+      details: {
+        '界碑|碑': '碑上刻著三個古篆：「雷劫峰」。底下還有一行小字：「未至金丹，勿入此山。」後半行被雷劈去了，剩下的半截筆畫像在嘆氣。',
+        '琉璃|裂縫': '琉璃是天雷擊中石碑時熔出來的，摸上去溫溫的，裡頭封著一絲還沒散盡的電光。',
+        '雷雲|紫光': '雷雲緩緩旋轉，中心正對著峰頂的方向，像一隻俯視群山的眼睛。',
+      },
+    },
+
+    'scorched-path': {
+      name: '焦痕古道',
+      desc: '石徑沿著山脊蜿蜒而上，兩側岩石布滿蛛網般的焦痕，有幾處焦痕還保持著人形：盤膝而坐，雙手結印，彷彿某位修士在這裡迎接了天雷，然後就再也沒有站起來。山風很大，夾著細碎的冰粒打在臉上。東邊斷崖上傳來嘹亮的鶴唳，石徑則繼續往北，隱入更濃的雲霧之中。',
+      exits: { south: 'foot', north: 'wreck-slope', east: 'crane-ledge' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [ { npc: 'storm-crane', max: 2 } ],
+      details: {
+        '焦痕|人形': '人形焦痕一共七個，姿勢各不相同：有的結印、有的持劍、有的雙手護頭。最後一個是跪著的，額頭貼著地面。',
+        '鶴唳|斷崖|東邊': '鶴唳聲清亮刺耳，每叫一聲，雲裡便跟著滾過一陣悶雷，像是在一唱一和。',
+      },
+    },
+
+    'crane-ledge': {
+      name: '鶴唳崖',
+      desc: '一塊突出山體的平坦岩台，底下是翻湧的雲海。岩台上散落著幾座巨大的鳥巢，巢由焦黑的枯枝與斷裂的劍身編成，劍刃一律朝外，閃著冷光。幾根銀白長羽卡在石縫裡，羽尖還在劈啪地迸出細小的電火花。這裡是雷羽仙鶴的棲地，牠們只在雷雨最猛烈時起舞，據說那舞步裡藏著一套失傳的身法。',
+      exits: { west: 'scorched-path' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [ { npc: 'storm-crane', max: 2 } ],
+      details: {
+        '鳥巢|巢|劍身|劍': '劍身上大多刻著名字或門派的記號。仙鶴喜歡亮晶晶的東西，渡劫失敗的修士留下的飛劍，便成了牠們最好的築巢材料。',
+        '長羽|羽毛|石縫': '長羽卡得很深，要拔出來得先挨上一下電。',
+      },
+    },
+
+    'wreck-slope': {
+      name: '法寶塚',
+      desc: '山徑轉過一道彎，眼前是一片緩坡，坡上密密麻麻插滿了殘破的法寶：斷成兩截的飛劍、裂開的寶鏡、燒得只剩骨架的拂塵、熔成一團的銅鈴。它們都是前人渡劫時祭起來擋雷的，雷過之後人沒了，法寶便留在原地，像一片沒有墓碑的墳場。坡頂的石頭上印著幾個巨大的掌印，掌印邊緣焦黑。',
+      exits: { south: 'scorched-path', north: 'midway', west: 'star-ruin' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [ { npc: 'thunder-ape', max: 2 } ],
+      details: {
+        '法寶|飛劍|寶鏡|拂塵|銅鈴': '這些法寶都已經靈性盡失，撿回去也只是一堆廢鐵。只有那面裂開的寶鏡，偶爾還會映出一張不屬於你的臉。',
+        '掌印': '掌印有臉盆那麼大，五指分明，指節處還嵌著幾根粗硬的黑毛。',
+      },
+    },
+
+    'star-ruin': {
+      name: '殘星台',
+      desc: '坡西側的山壁被削出一塊平台，台上倒著一座斷裂的巨型星盤，銀白盤面裂成三瓣，其中一瓣斜插進岩壁。星盤的紋路與觀星台那座如出一轍，只是更大、更古老，邊緣刻滿一圈圈超帝國文字。奇怪的是，四周的雷都繞著它落下，平台上沒有一道焦痕。盤心的凹槽裡積著雨水，水面映出的卻是一片晴朗的星空。',
+      exits: { east: 'wreck-slope' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [ { npc: 'thunder-ape', max: 1 } ],
+      details: {
+        '星盤|盤面|紋路': '星盤上有一條星軌特別亮，從邊緣一路延伸到盤心。軌道上的晶珠只剩一顆，正卡在接近終點的位置。',
+        '凹槽|雨水|倒影|星空': '倒影裡的星空中，有一顆拖著長尾的星，比其他星都亮。你抬頭望天，天上只有翻滾的雷雲。',
+        '文字|超帝國文字': '文字與觀星台星盤上的屬於同一種，但這裡多了一行。太一宗的典籍裡，從沒提過這一行。',
+      },
+    },
+
+    'midway': {
+      name: '半山棧道',
+      desc: '山勢在這裡陡然收窄，一條鑿在絕壁上的棧道貼著山體向北延伸，原本的木板早已朽爛，換成一塊塊被人用指力硬生生按進岩壁的石片。棧道旁有一座小小的石亭，亭柱上掛著一盞不知燃了多少年的青燈，雷雨再大也吹不熄。亭後岩壁上有一道窄窄的洞口，垂著一簾乾枯的藤蔓，裡頭飄出一縷若有若無的檀香。',
+      exits: { south: 'wreck-slope', north: 'serpent-gorge', enter: 'hermit-cave' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [ { npc: 'thunder-ape', max: 1 } ],
+      details: {
+        '石片|棧道|指印': '每一塊石片上都留著五個淺淺的指印。按石片的人只有八根手指——左手少了兩根。',
+        '青燈|燈|石亭': '燈芯是一小截雷擊木，燒了不知多少年，卻一點也沒短。',
+        '洞口|藤蔓|檀香': '撥開藤蔓就能進去（enter）。藤蔓後的洞壁上刻著一行小字：「來客請輕聲。」',
+      },
+    },
+
+    'hermit-cave': {
+      name: '古修洞府',
+      desc: '洞府不大，四壁被打磨得光滑如鏡，壁上刻滿密密麻麻的小字，從洞口一路寫到最深處，越往裡字跡越淡。地上一張磨得發亮的蒲團，旁邊擺著一只藥爐，爐火很小，卻從未熄滅。洞外雷聲滾滾，洞裡卻靜得出奇，連炭火爆裂的聲音都聽得清清楚楚。一縷檀香從爐中升起，筆直得像一根線。',
+      exits: { out: 'midway' },
+      flags: ['safe'],
+      spawns: [ { npc: 'hermit', max: 1 } ],
+      details: {
+        '小字|石壁|刻字|筆記': '刻的是一部渡劫筆記，記著每一次渡劫的日子、天候與心得。共有七段，每一段的最後一行都一樣：「仍差一步。」',
+        '藥爐|爐火|檀香': '藥爐裡溫著幾顆丹藥，藥香混著檀香，聞著讓人心神一定。',
+        '蒲團': '蒲團中央被坐出了一個深深的凹陷，邊緣卻有一道焦痕，像是有人在這裡挨過一道雷，卻沒有站起來。',
+      },
+    },
+
+    'serpent-gorge': {
+      name: '雷蛟澗',
+      desc: '棧道盡頭是一道深澗，兩側絕壁夾峙，澗底的溪水不往下流，反被雷雲吸著一縷縷往上飄，在半空散成細密的水霧。水霧裡不時閃過一道道蜿蜒的藍光，粗如水桶、長逾十丈，像有什麼巨大的東西在雲水之間游動。絕壁上垂下一條鏽跡斑斑的鐵索，一路通往上方的雲層。',
+      exits: { south: 'midway', up: 'chain-path' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [ { npc: 'lightning-serpent', max: 2 } ],
+      details: {
+        '溪水|水霧': '你伸手接住一滴往上飄的水珠，它在掌心停了一下，又固執地往上滾去。',
+        '鐵索': '鐵索粗如手臂，每隔幾尺焊著一根踏棍。握上去的時候，整條鐵索都在輕輕顫動，像一根被撥響的琴弦。',
+      },
+    },
+
+    'chain-path': {
+      name: '鐵索天梯',
+      desc: '一條粗如手臂的鐵索從澗底垂直通往雲上，索上每隔幾尺便焊著一根踏棍，一踩上去，整條鐵索便嗡嗡震顫。四周全是灰白的雲，看不見上，也看不見下，只聽得見風聲與頭頂越來越近的雷鳴。鐵索上摸得到一道道深深的勒痕，有的卡著碎布，有的卡著指甲。偶爾一道雷劈在鐵索上，電光順著鐵鏈一路滾落。',
+      exits: { down: 'serpent-gorge', up: 'cloud-sea' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [ { npc: 'fallen-cultivator', max: 1 } ],
+      details: {
+        '鐵索|踏棍|勒痕': '勒痕多是往下滑時留下的。往上爬的人，手都握得很緊。',
+        '雲|灰白': '雲裡偶爾浮現一張模糊的人臉，眨眼間又散了。',
+      },
+    },
+
+    'cloud-sea': {
+      name: '雲海斷崖',
+      desc: '爬出雲層，眼前豁然開朗：腳下是無邊的雲海，雲海之上，雷雲壓得更低，像一口倒扣的大鍋。斷崖邊緣只有一條窄窄的石脊，往東通向一片焦黑的平地，往西則是一座被雲氣纏繞的孤峰，峰頂盤著一團怎麼也吹不散的白雲。東北方的雷光之中，峰頂的琉璃台反射出刺眼的光芒。',
+      exits: { down: 'chain-path', west: 'dragon-nest', east: 'tribulation-field' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [ { npc: 'lightning-serpent', max: 1 }, { npc: 'fallen-cultivator', max: 1 } ],
+      details: {
+        '雲海': '雲海平得像一面鏡子，偶爾裂開一道縫，露出底下觀星台上那座小小的星盤。',
+        '孤峰|白雲|西邊': '那團白雲不時翻動一下，露出一截雪白的鱗片，又很快合攏。',
+        '峰頂|琉璃台|雷光': '每隔片刻就有一道天雷直劈峰頂，雷聲傳到這裡，已經震得胸口發悶。',
+      },
+    },
+
+    'dragon-nest': {
+      name: '雲龍巢',
+      desc: '孤峰頂端被某種巨大的身軀磨成一只淺碗，碗底鋪滿蛻下的鱗片與一層厚厚的雲絮，摸上去又冷又軟。四周雲氣不散，像被什麼牽住了似的，繞著孤峰一圈圈地轉。岩壁上留著幾道深深的爪痕，爪痕裡積著亮晶晶的雷擊琉璃。巢的一角，鱗片底下似乎壓著一道窄窄的岩縫，有微弱的金光從縫裡透出來。',
+      exits: { east: 'cloud-sea', down: 'hidden-grotto' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [ { npc: 'cloud-dragonling', max: 1 } ],
+      details: {
+        '鱗片|雲絮': '鱗片薄如雲母，對著光能看見裡頭流動的雲氣。最大的一片有門板那麼大，邊緣卻還是嫩白的。',
+        '爪痕|琉璃': '爪痕深達數寸，是幼龍磨爪時留下的。牠的爪子，大概比你見過的任何一柄劍都要利。',
+        '岩縫|金光|縫': '撥開鱗片，岩縫剛好容一人鑽下去（down）。縫裡吹出的風竟是暖的，帶著一股陳年的墨香。',
+      },
+    },
+
+    'hidden-grotto': {
+      name: '隱仙洞',
+      desc: '鑽過岩縫，是一間不大的天然石窟。窟頂開著一個小孔，一束不知從何處折射進來的天光，正好落在洞中央的石台上。石台上盤坐著一具早已坐化的骸骨，雙手捧在膝前，像是要把什麼交給來人。四壁乾燥溫暖，雷聲到了這裡只剩隱約的悶響。石台邊的地面上，有人用劍尖刻下了一行字。',
+      exits: { up: 'dragon-nest' },
+      flags: [],
+      spawns: [ { item: 'thunder-breath', max: 1 }, { item: 'thunder-robe', max: 1 } ],
+      details: {
+        '骸骨|坐化|石台': '骸骨的姿態安詳，頭微微仰起，正對著窟頂那個小孔。從這個角度望出去，剛好能看見峰頂的琉璃台。',
+        '字|刻字|地面': '字跡蒼勁：「雷劫不是敵人，是一扇門。我推了一輩子，推不開。後來者，記得用拉的。」',
+        '小孔|天光': '天光裡飄著細細的塵埃，緩緩旋轉，像一幅極小的星圖。',
+      },
+    },
+
+    'tribulation-field': {
+      name: '渡劫坪',
+      desc: '一片被雷火反覆犁過的焦黑平地，地面縱橫交錯著無數道寬窄不一的焦溝，溝底結著一層琉璃般的硬殼。平地中央散落著幾圈石陣的殘基，陣眼裡插著燒成炭的陣旗。這裡是渡劫者的最後一站：佈下陣法，喘最後一口氣，然後往上走。有些人沒有往上走，他們留了下來，在焦溝之間來回遊蕩。',
+      exits: { west: 'cloud-sea', up: 'summit' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [ { npc: 'fallen-cultivator', max: 2 } ],
+      details: {
+        '焦溝|硬殼': '焦溝的走向並不雜亂，全都從峰頂的方向輻射下來，像一棵倒長的樹。',
+        '石陣|陣旗|殘基': '陣法佈得很用心，可惜陣眼都朝著同一個方向——天雷落下的方向。真正的雷，從來不只從上面來。',
+      },
+    },
+
+    'summit': {
+      name: '琉璃台',
+      desc: '峰頂是一塊方圓數十丈的平台，整片岩石都被天雷熔成了透明的琉璃，踩上去能看見底下封著一道道凝固的電光，像被冰住的閃電。雷雲就壓在頭頂，近得能聽見雲裡劈啪的電流聲。平台正中立著一根焦黑的石柱，柱身纏著九道鐵鏈，鏈子的另一端空空蕩蕩。每隔片刻，便有一道天雷直劈石柱，照亮整座山巔。',
+      exits: { down: 'tribulation-field' },
+      flags: ['outdoor'],
+      spawns: [ { npc: 'peak-elder', max: 1 } ],
+      details: {
+        '琉璃|電光|平台': '琉璃底下的電光並不是靜止的，它們以肉眼難辨的速度緩緩流動，全都流向中央那根石柱。',
+        '石柱|鐵鏈|鏈子': '九道鐵鏈的末端都斷了，斷口平整得像被一劍斬開。最上面那道鏈子上刻著一行小字：「自縛於此，劫不渡，人不去。」',
+        '雷雲|天雷': '雷雲的中心正懸在石柱上方，緩緩旋轉。站在這裡，你體內的真氣不受控制地往上竄，像要被天上那隻眼睛吸走。',
+      },
+    },
+  },
+
+  npcs: {
+    'storm-crane': {
+      name: '雷羽仙鶴',
+      ids: ['storm crane', 'crane', '仙鶴', '鶴', '雷羽仙鶴'],
+      desc: '一隻身高過人的白鶴，羽毛銀白如霜，翼尖卻帶著一抹紫色，展翅時羽間劈啪迸出細碎的電火花。牠頭頂沒有丹紅，只有一團小小的、跳動的雷光。傳說牠們是被雷劫峰的天雷餵大的，性情高傲，容不得任何人踏進牠們的雲。',
+      gender: 'none',
+      level: 72,
+      skills: { unarmed: 72, dodge: 82, parry: 50, 'beast-claw': 72 },
+      enable: { unarmed: 'beast-claw' },
+      drops: [ { item: 'thunder-feather', chance: 0.4 } ],
+      flags: ['animal', 'aggressive'],
+      attackMsgs: [
+        '$N長喙如劍，閃電般啄向$n的$l！',
+        '$N雙翼一振，一片帶電的羽刃掃過$n的$l！',
+        '$N騰空而起，一雙利爪挾著雷光抓向$n的$l！',
+      ],
+    },
+
+    'thunder-ape': {
+      name: '雷紋巨猿',
+      ids: ['thunder ape', 'ape', '巨猿', '猿', '雷紋巨猿'],
+      desc: '一頭比牛還壯的巨猿，渾身黑毛，皮膚上佈滿一道道發著青光的雷紋，像被雷劈過千百次後留下的烙印。牠的雙臂長及地面，指節粗得像石杵。牠們喜歡在法寶塚翻找前人的遺物，把發亮的東西藏進腋下的皮囊；誰要是靠近，牠便捶胸怒吼，震得滿坡的銅鈴一齊作響。',
+      gender: 'none',
+      level: 78,
+      skills: { unarmed: 78, dodge: 60, parry: 66, force: 60, 'beast-claw': 78 },
+      enable: { unarmed: 'beast-claw' },
+      drops: [ { item: 'fulgurite', chance: 0.25 }, { item: 'common/comet-crystal', chance: 0.06 } ],
+      flags: ['animal', 'aggressive'],
+      attackMsgs: [
+        '$N捶胸怒吼，掄起長臂狠狠砸向$n的$l！',
+        '$N身上的雷紋一亮，一記帶電的重拳轟在$n的$l上！',
+        '$N抓起一截斷劍，胡亂朝$n的$l劈了過去！',
+      ],
+    },
+
+    'lightning-serpent': {
+      name: '雷蛟',
+      ids: ['lightning serpent', 'serpent', '蛟', '雷蛟'],
+      desc: '一條長逾十丈的蛟，身軀半是血肉半是雷光，鱗片間不斷竄動著藍白色的電流，游過之處，水霧都被蒸成了白煙。牠額上已鼓起兩個小小的肉瘤，那是將要長出龍角的徵兆——據說雷蛟每渡過一次天雷，角便長一寸，渡過九次，就能化龍飛去。',
+      gender: 'none',
+      level: 85,
+      skills: { unarmed: 85, dodge: 75, parry: 60, force: 75, 'beast-claw': 85 },
+      enable: { unarmed: 'beast-claw' },
+      drops: [ { item: 'lightning-charm', chance: 0.07 }, { item: 'fulgurite', chance: 0.35 } ],
+      flags: ['animal', 'aggressive'],
+      attackMsgs: [
+        '$N巨尾一甩，帶著霹靂聲抽向$n的$l！',
+        '$N張口吐出一道藍白色的雷光，直射$n的$l！',
+        '$N身軀一捲，帶電的鱗片狠狠擦過$n的$l！',
+      ],
+    },
+
+    'fallen-cultivator': {
+      name: '墮修',
+      ids: ['fallen cultivator', 'cultivator', 'fallen', '墮修', '修士'],
+      desc: '一名披頭散髮的修士，道袍被雷火燒得襤褸不堪，裸露的皮膚上爬滿焦黑的雷紋。他的雙眼沒有瞳孔，只剩兩團渾濁的灰白。他曾在這座山上渡劫，天雷劈碎了他的金丹，也劈碎了他的神智。如今他不記得自己是誰，只記得一件事：不能讓任何人比他先登上峰頂。',
+      gender: 'male',
+      level: 92,
+      skills: { sword: 92, force: 92, dodge: 85, parry: 90, 'flying-sword': 92 },
+      enable: { sword: 'flying-sword', parry: 'flying-sword' },
+      weapon: 'common/steel-sword',
+      wear: ['common/robe'],
+      gold: [100, 300],
+      drops: [
+        { item: 'storm-sword', chance: 0.06 },
+        { item: 'common/neili-pill', chance: 0.2 },
+        { item: 'common/jindan-pill', chance: 0.03 },
+      ],
+      flags: ['aggressive'],
+      chat: {
+        chance: 0.03,
+        lines: [
+          '……還差一步……只差一步……',
+          '*仰頭望著雷雲，喉嚨裡發出咯咯的笑聲。',
+          '誰也不准上去！那是我的劫！',
+        ],
+      },
+      attackMsgs: [
+        '$N雙指一併，$w嗡地離手飛出，化作一道灰光刺向$n的$l！',
+        '$N狂笑著撲上，劍勢雜亂卻快得驚人，斬向$n的$l！',
+        '$N引一縷殘雷纏上$w，反手劈向$n的$l！',
+      ],
+    },
+
+    'cloud-dragonling': {
+      name: '雲龍幼體',
+      ids: ['cloud dragonling', 'dragonling', 'dragon', '雲龍', '幼龍', '雲龍幼體'],
+      desc: '一條通體雪白的幼龍，身長不過五六丈，鱗片薄得半透明，能看見底下流動的雲氣。牠的龍角才剛冒出一寸，卻已經會招雲引雷。牠盤踞在孤峰頂上，把巢裡的每一片鱗、每一縷雲都當作寶物守護；任何靠近的東西，在牠眼裡都是來偷蛋的賊。',
+      gender: 'none',
+      level: 100,
+      skills: { unarmed: 100, dodge: 90, parry: 80, force: 90, 'beast-claw': 100 },
+      enable: { unarmed: 'beast-claw' },
+      abilities: [
+        { name: '雷息', kind: 'aoe', mult: 1.6, chance: 0.14,
+          msg: '$N仰首長吟，一口夾雜著電光的雲息噴湧而出，眨眼間吞沒了四周所有人！' },
+        { name: '雲纏', kind: 'busy', rounds: 2, chance: 0.12,
+          msg: '$N身軀一捲，化作一團濃雲裹住$n，$n在白茫茫的雲中失了方向，連劍都不知該往哪裡刺！' },
+      ],
+      drops: [
+        { item: 'common/jindan-pill', chance: 0.4 },
+        { item: 'fulgurite', chance: 0.6 },
+      ],
+      flags: ['animal', 'aggressive', 'elite'],
+      attackMsgs: [
+        '$N龍尾橫掃，一陣狂風夾著冰雹砸向$n的$l！',
+        '$N探出前爪，五道雷光沿著爪尖抓向$n的$l！',
+        '$N張口一咬，帶著寒氣的龍牙咬住$n的$l！',
+      ],
+    },
+
+    'peak-elder': {
+      name: '守峰古修殘魂',
+      ids: ['peak elder', 'elder', 'soul', '殘魂', '古修', '守峰古修', '守峰古修殘魂'],
+      desc: '一道由紫色雷光凝成的人影，身形高大，鬚髮飛揚，穿著一襲樣式極古的寬袍。他胸口有一個拳頭大小的空洞，邊緣不停迸出電火花——那是他當年金丹碎裂的地方。三千年前，他在這座峰頂渡化神之劫，天雷劈碎了他的肉身，殘魂卻用九道鐵鏈把自己鎖在石柱上，硬是不肯散去。他早已忘了自己為何渡劫，只記得任何登上峰頂的人，都得先過他這一劫。',
+      gender: 'male',
+      level: 115,
+      skills: { force: 115, spells: 115, dodge: 100, parry: 110, 'taiyi-force': 115, 'star-thunder': 115 },
+      enable: { force: 'taiyi-force', spells: 'star-thunder', parry: 'star-thunder' },
+      abilities: [
+        { name: '九霄天雷', kind: 'damage', mult: 3.2, chance: 0.15, charge: true,
+          warn: '$N並指向天，峰頂的雷雲驟然下壓，一道粗如殿柱的雷光在雲中來回翻滾，越積越亮，整座琉璃台都在嗡嗡震顫……',
+          msg: '$N指尖一落，九霄天雷應聲劈下，正中$n天靈，琉璃台被炸出一圈蛛網般的裂紋！' },
+        { name: '萬雷域', kind: 'aoe', mult: 1.7, chance: 0.12,
+          msg: '$N袖袍一展，琉璃台下封存的千百道電光同時破地而出，化作一張雷網罩住所有人！' },
+        { name: '雷火淬魂', kind: 'heal', amount: 0.12, below: 0.5, chance: 0.15,
+          msg: '$N引一道天雷灌入己身，殘魂在雷火中重新凝實，胸口的空洞緩緩收攏。' },
+        { name: '劫心不滅', kind: 'enrage', mult: 1.5, below: 0.3, once: true, chance: 1,
+          msg: '$N仰天長嘯：「三千年了，這一劫我還沒渡完！」殘魂轟然化作一團紫色雷火，攻勢再無保留！' },
+      ],
+      drops: [
+        { item: 'thunder-seal', chance: 1 },
+        { item: 'common/yuanying-fruit', chance: 0.5 },
+        { item: 'common/comet-core', chance: 0.1 },
+      ],
+      flags: ['aggressive', 'boss'],
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*仰天長嘯，頭頂的雷雲隨之翻滾。',
+          '第九道雷……還沒落下……',
+          '後生，你的劫數到了。',
+        ],
+      },
+      attackMsgs: [
+        '$N袖袍一拂，一道紫雷橫掃$n的$l！',
+        '$N並指如劍，指尖射出一縷細如髮絲的雷光，洞穿$n的$l！',
+        '$N一掌按下，掌心雷光炸開，正中$n的$l！',
+      ],
+    },
+
+    'hermit': {
+      name: '葛無涯',
+      title: '半山閉關',
+      ids: ['wuya', 'hermit', '葛無涯', '無涯', '老修士'],
+      desc: '一位瘦得只剩一把骨頭的老修士，盤膝坐在蒲團上，身上的灰袍補了又補，袖口焦了一圈。他的左手只剩三根手指，右眼蒙著一層灰白的翳，另一隻眼睛卻亮得驚人，像一顆被雷火淬過的星子。他一邊看顧藥爐，一邊慢條斯理地搓著藥丸，彷彿洞外的雷聲與他毫不相干。',
+      gender: 'male',
+      level: 160,
+      flags: ['nokill', 'shopkeeper'],
+      shop: { sells: ['common/neili-pill', 'common/jing-pill', 'common/salve'] },
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*往藥爐裡添了一塊炭，火苗輕輕跳了一下。',
+          '雷又響了。今天是誰在上頭？',
+          '老頭子渡了七次劫，敗了七次。所以啊，什麼樣的失敗我都見過。',
+        ],
+      },
+      ask: {
+        '渡劫|天劫|劫': '修到金丹，便要過天劫。凝金丹之時，天降雷劫；結元嬰之時，心魔自生；到化神那一步，連天上的星辰都會壓下來。劫不是天要殺你，是天在問你：你準備好了沒有？',
+        '突破|breakthrough|境界': '突破（breakthrough）之前，經驗要夠，內力要足，丹藥要備齊：凝金丹、元嬰果、彗星核晶，一樣也少不得。金丹以上，第一次突破會引來天劫，你得在野外把那劫打散了，再回頭突破一次，才算真正過關。急不得，急了就是走火入魔。',
+        '雷劫|金丹': '雷劫來時，別想著躲。雷是追著你的真元來的，你越躲，它越凶。站穩了迎上去，把每一道雷都當成替你淬煉金丹的爐火。老頭子第一次就是躲，躲掉了兩根手指。',
+        '心魔|元嬰': '心魔劫最難。它不打你的身子，它長著你的臉，說著你最怕聽的話。你打不贏它，是因為你下不了手。下得了手的那天，元嬰也就成了。',
+        '星劫|化神|彗星': '化神那一劫，老頭子沒見過有人渡成。峰頂那位就是渡星劫失敗的，三千年了，還守在那根柱子邊上。彗星核晶那種東西，聽說只有超帝國遺跡最深處才找得到。',
+        '峰頂|守峰|殘魂|古修|琉璃台': '峰頂那位前輩，是這座山上第一個渡劫的人。他沒渡過去，也不肯走，就把自己鎖在峰頂，誰上去他都要劈上一劈。你要是打得過他，他那方九霄雷印，就算是他給後來者的見面禮。',
+        '雲龍|龍巢|隱洞|寶物': '西邊孤峰上那條小白龍，是峰頂那位前輩當年養的。龍巢底下有道岩縫，我師祖就坐化在裡頭。他留下的東西，留給有本事從小龍嘴邊鑽過去的人。',
+        '墮修': '那些墮修，都是渡劫失敗、神智被雷劈碎的可憐人。他們以為峰頂還有自己的劫在等著，誰往上走就咬誰。下手乾脆些，算是替他們解脫。',
+        '洞府|閉關|丹藥|買': '這洞府是我師祖的師祖留下的，雷劈不進來，心魔也進不來，所以老頭子在這裡一住就是兩百年。藥爐裡有回氣丹、養精丹、金創藥，要買就看看（list）。',
+      },
+    },
+
+    'waiting-cultivator': {
+      name: '吳三停',
+      title: '候劫散修',
+      ids: ['santing', 'wu santing', '吳三停', '三停', '散修'],
+      desc: '一個背著破舊包袱的中年散修，蹲在界碑旁啃著一塊乾硬的炊餅，眼睛卻一直盯著山上的雷雲。他的道袍洗得發白，腰間掛著一柄從沒出過鞘的木劍。他自稱在這裡等了三年，每回走到焦痕古道就停下來，第三次也一樣，所以人家都叫他「三停」。',
+      gender: 'male',
+      level: 70,
+      flags: ['nokill'],
+      chat: {
+        chance: 0.03,
+        lines: [
+          '*抬頭看了一眼雷雲，縮了縮脖子。',
+          '今天雷聲不太對，改天再上去吧……明天也是。',
+          '*又咬了一口炊餅，嚼了很久很久。',
+        ],
+      },
+      ask: {
+        '雷劫峰|上山|山|路': '往北是焦痕古道，再上去是法寶塚，半山有個洞府住著一位老前輩。再往上就得爬鐵索了，爬上去是雲海，峰頂在雲海的東北邊。……這些都是聽說的，我沒去過。',
+        '仙鶴|雷羽仙鶴|鶴': '山腳這一帶的仙鶴脾氣最差，一靠近就啄。牠們的羽毛倒是好東西，煉器的人搶著要。',
+        '三停|你|自己': '我？我築基三十年了，一直結不成金丹。師父說我心不定。我覺得我心挺定的——定定地不敢上山。',
+        '老前輩|洞府|葛無涯': '半山那位葛老前輩，渡了七次劫都沒成，可他還活著，這就很了不起了。他那裡賣丹藥，上山之前記得去補一些。',
+      },
+    },
+  },
+
+  items: {
+    'storm-sword': {
+      name: '青霄飛劍',
+      ids: ['storm sword', 'flying sword', 'sword', '飛劍', '青霄飛劍', '劍'],
+      unit: '柄',
+      desc: '一柄三尺青鋒，劍身薄如蟬翼，對著光能看見裡頭封著一縷流動的雷光。以真氣催動時，它會自己從掌中躍起，繞著主人盤旋，發出清越的嗡鳴。劍柄上刻著「青霄」二字，字口裡卡著些許焦灰——它的前一任主人，大概沒能渡過雷劫。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 30 },
+      value: 8000,
+      weight: 2,
+    },
+
+    'thunder-robe': {
+      name: '引雷道袍',
+      ids: ['thunder robe', 'robe', '道袍', '引雷道袍', '袍'],
+      unit: '件',
+      desc: '一件玄青色的道袍，以銀絲繡著一幅完整的周天星圖，針腳細得幾乎看不見。據說穿著它渡劫，天雷落下時會被星圖引向四肢百骸，化去三分力道。袍角有一處被燒穿的小洞，洞口邊緣結成了琉璃。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 15 },
+      value: 7500,
+      weight: 2,
+    },
+
+    'lightning-charm': {
+      name: '避雷玉符',
+      ids: ['lightning charm', 'charm', '玉符', '避雷玉符'],
+      unit: '枚',
+      desc: '一枚巴掌大的白玉符，正面刻著繁複的避雷符籙，背面卻嵌著一小片銀白色的超帝國金屬，兩者的紋路嚴絲合縫地接在一起，看不出是誰仿了誰。戴在身上，周身汗毛會微微豎起，彷彿有一層看不見的雷網在替你擋著。',
+      type: 'armor',
+      armor: { slot: 'accessory', ac: 5 },
+      value: 4500,
+      weight: 1,
+    },
+
+    'thunder-seal': {
+      name: '九霄雷印',
+      ids: ['thunder seal', 'seal', '雷印', '九霄雷印'],
+      unit: '方',
+      desc: '一方四寸見方的紫金大印，印鈕雕成一條盤繞的雷龍，印面刻著「九霄」二字。這是守峰古修當年渡劫時祭起的本命法寶，三千年來承受了無數天雷，印身裡早已積滿雷霆。以魔導或真元催動，印面便綻出紫色雷光，一印落下，如天雷親臨。',
+      type: 'weapon',
+      weapon: { skill: 'spells', damage: 36 },
+      value: 12000,
+      weight: 3,
+    },
+
+    'thunder-breath': {
+      name: '引雷吐納訣',
+      ids: ['thunder breath', 'manual', '吐納訣', '引雷吐納訣'],
+      unit: '冊',
+      desc: '一冊用雷擊木片串成的書簡，每一片木簡上都刻著一段吐納口訣與一幅經脈圖。口訣教人在雷雨中打坐，把落下的天雷一絲絲引入丹田，以雷火淬煉真元。最後一片木簡上寫著：「雷非敵，乃師也。」字跡被摸得發亮。',
+      type: 'book',
+      book: { skill: 'force', max: 150 },
+      value: 9000,
+      weight: 1,
+    },
+
+    'thunder-feather': {
+      name: '雷羽',
+      ids: ['thunder feather', 'feather', '雷羽', '羽毛'],
+      unit: '根',
+      desc: '一根銀白色的長羽，羽尖帶著一抹紫，握在手中會劈啪迸出細小的電火花。煉器師用它替飛劍開鋒，符師則拿它畫避雷符。',
+      type: 'misc',
+      value: 300,
+      weight: 1,
+    },
+
+    'fulgurite': {
+      name: '雷擊琉璃',
+      ids: ['fulgurite', 'glass', '琉璃', '雷擊琉璃'],
+      unit: '截',
+      desc: '天雷擊中岩石後熔成的琉璃，形狀像一截分岔的樹枝，通體半透明，裡頭封著一道凝固的電光。湊到耳邊搖一搖，還能聽見極輕的雷聲。煉丹師說，拿它當藥引，丹藥裡便帶著一絲天威。',
+      type: 'misc',
+      value: 600,
+      weight: 1,
+    },
+  },
+};
+
+
+};
+__defs["core/content/zones/hasuha.js"] = function (__exports, __require) {
+__exports.default = {
+  id: 'hasuha',
+  name: '拉特蘭港',
+  reset: 600,
+
+  rooms: {
+    'port': {
+      name: '拉特蘭星港碼頭',
+      desc: '巨大的發射架像一排鋼鐵森林矗立在港區，星際航艦停靠在泊位上，船腹的排氣口噴著白霧，引擎低沉的嗡鳴震得腳底發麻。裝卸機械臂來回吊運貨櫃，各國口音的吆喝、廣播聲與海鳥的叫聲混成一片，空氣裡是燃料、鹹風和炸魚的味道。碼頭盡頭的港務塔亮著航班燈號，北邊是港口大街。',
+      exits: { north: 'harbor-street' },
+      flags: ['outdoor', 'city', 'spaceport', 'hangar'],
+      spawns: [{ npc: 'port-master', max: 1 }],
+      details: {
+        '航艦|泊位|船|發射架': '泊位上停著各式各樣的船：塗著共和國標誌的客運艦、焊痕累累的貨船，還有一艘漆成全黑、沒有任何編號的小型艇，沒人靠近它。',
+        '港務塔|航班|燈號|燈牌': '燈牌上一行行捲動著航班：「格利斯王都　定期航線　準時」「其他航線　視戰況調整」。最底下一行小字：「旅客請於本碼頭辦理登船（fly）。」',
+        '機庫|貨運機庫|MH': '碼頭東側是一座半露天的貨運機庫，從各國託運來的 MH 就停在整備架上，等主人來領。在這裡可以登上自己的機體（board）。',
+        '貨櫃|機械臂': '機械臂的吊鉤上掛著一只貨櫃，櫃門上貼著三國的檢疫封條，其中一張顯然是假的。',
+      },
+    },
+
+    'harbor-street': {
+      name: '港口大街',
+      desc: '從碼頭往北延伸的大街兩旁擠滿了兩三層的鐵皮樓房，屋頂上架著歪斜的天線與晾衣繩。街上什麼人都有：扛著貨箱的搬運工、披斗篷的傭兵、穿著異國騎士服的年輕人，還有幾個眼神飄忽的傢伙。西邊是喧鬧的市集，東邊酒館的招牌閃著紅光，北面通往城門，南邊回到碼頭。',
+      exits: { south: 'port', north: 'city-gate', west: 'market', east: 'tavern' },
+      flags: ['outdoor', 'city'],
+      details: {
+        '天線|樓房|晾衣繩': '晾衣繩上掛著的不只是衣服，還有一條條風乾的魚和幾件縫補過的駕駛服，在海風裡一起晃。',
+        '傭兵|騎士|人群|傢伙': '你注意到幾個年輕騎士的披風顏色各不相同，來自不同的國家，卻擠在同一個攤子前吃同一種炸魚。在拉特蘭，國界只到碼頭為止。',
+      },
+    },
+
+    'market': {
+      name: '黑沙市集',
+      desc: '市集占據了一整片廣場，帆布棚頂被海風吹得啪啪作響。攤位上擺著各國的貨物：格利斯的香料、從不知哪條航線偷運來的晶片、拆自 MH 殘骸的零件，還有成排擦得雪亮的刀劍與護甲。討價還價聲此起彼落，空氣裡滿是機油、烤餅與汗水的氣味。東邊回到大街，北面石階通往山丘上的神殿。',
+      exits: { east: 'harbor-street', north: 'temple' },
+      flags: ['outdoor', 'city'],
+      spawns: [{ npc: 'arms-dealer', max: 1 }],
+      details: {
+        '攤位|貨物|晶片|零件': '有個攤子專賣 MH 零件，一隻還在微微抽動的機械手指被標價二十星團幣，攤主保證「它自己會停」。',
+        '黑沙|地面': '市集的地面鋪著一層黑色的細沙，據說是戰場上燒熔的玻璃被風化磨碎後吹來的，走起來沙沙作響。',
+      },
+    },
+
+    'tavern': {
+      name: '斷錨酒館',
+      desc: '酒館開在一艘退役貨船的船艙裡，天花板是彎曲的鋼板，舷窗外看得見港口的燈火。吧台後一台掉了漆的服務機器人慢吞吞地擦著杯子，牆上貼滿各國的航班票根與通緝令。駕駛、走私客和傭兵擠在長桌邊賭牌喝酒，菸霧濃得化不開。角落的鐵梯通往樓上的旅店，西邊的門回到大街。',
+      exits: { west: 'harbor-street', up: 'inn' },
+      flags: ['city'],
+      spawns: [{ npc: 'old-pilot', max: 1 }],
+      details: {
+        '機器人|服務機器人|吧台': '機器人胸口的螢幕上顯示著一行字：「今日特調：焦土。」你問它裡面加了什麼，它回答：「是的。」',
+        '票根|通緝令|牆': '通緝令上最顯眼的是一台漆黑的重型 MH，底下寫著「焦王，生死不論」。旁邊一張畫著戴黑盔的騎士，懸賞金額被人用刀劃掉，改成了更大的數字。',
+        '舷窗|燈火': '透過布滿鹽漬的舷窗，看得見發射架頂端的紅色警示燈，一閃，一閃，像港口的心跳。',
+      },
+    },
+
+    'inn': {
+      name: '星錨旅店',
+      desc: '沿著鐵梯上到船艙上層，是一間間用隔板隔出的小客房，每扇門上都漆著一個褪色的艙位編號。走廊盡頭的大窗正對著發射架，夜裡常有航艦拖著光尾升空，照亮整條走廊。空氣裡有肥皂與舊床墊的氣味，隔壁房間傳來誰的鼾聲。櫃檯後坐著旅店老闆，鐵梯往下回到酒館。',
+      exits: { down: 'tavern' },
+      flags: ['city'],
+      spawns: [{ npc: 'innkeeper', max: 1 }],
+      details: {
+        '大窗|走廊|光尾': '你在窗前站了一會兒，正好有一艘航艦起飛，藍白色的尾焰把整條走廊照得像白晝，窗玻璃嗡嗡地震個不停。',
+        '客房|隔板|編號': '隔板薄得能聽見隔壁翻身的聲音。有一扇門上的編號被人改成了「我的」，看來是長住客。',
+      },
+    },
+
+    'city-gate': {
+      name: '拉特蘭北門',
+      desc: '城門是用一艘報廢戰艦的艦艏改建的，厚重的裝甲閘門向兩側滑開，門框上還留著當年的炮擊痕跡。閘門內側堆著沙包與路障，幾盞探照燈斜指著城外的焦土。門外的風帶著灰燼與焦油的氣味，遠方偶爾閃過爆炸的火光。南邊是大街，西邊是神殿，東邊是傭兵公會，北面出城。',
+      exits: { south: 'harbor-street', west: 'temple', east: 'guild', north: 'scorched-road' },
+      flags: ['outdoor', 'city'],
+      details: {
+        '閘門|艦艏|炮擊|門框': '艦艏的裝甲上還看得到一行模糊的艦名，被人用白漆蓋掉，改寫成「拉特蘭」。炮擊留下的凹坑裡，有人種了幾株耐旱的小花。',
+        '沙包|路障|探照燈': '沙包堆得很高，上面插著一塊木牌：「出城者自負生死。歸來者請先洗腳。」',
+        '焦土|火光|城外': '從門口望出去，焦黑的大地一路延伸到天邊，北方的稜線後升起一道粗大的黑煙，終年不散。',
+      },
+    },
+
+    'guild': {
+      name: '傭兵公會',
+      desc: '公會大廳原本是一座倉庫，挑高的鋼樑下掛著各家傭兵團的旗幟，有些已被燒得只剩半面。正面牆上釘著一整面懸賞榜，懸賞單層層疊疊，最上面幾張畫著一台漆黑的重型 MH 與一個戴黑盔的騎士。傭兵們圍著長桌擦劍、交換情報，櫃檯後的會長正翻著一疊委託書。西邊是城門。',
+      exits: { west: 'city-gate' },
+      flags: ['city'],
+      spawns: [{ npc: 'guild-master', max: 1 }],
+      details: {
+        '懸賞榜|懸賞單|懸賞': '懸賞單上的目標從「走私客，活捉加倍」到「焦王，生死不論」都有。想接懸賞，得找櫃檯後的會長。',
+        '旗幟|傭兵團': '旗幟上的紋章五花八門：咬著劍的狼、燃燒的齒輪、一隻銜著火的鴉。最後那面被燒得最嚴重，卻掛在最高的地方。',
+        '長桌|傭兵': '長桌上刻滿了名字，有些名字旁邊畫了一個小小的叉。傭兵們說，那是公會唯一的墓碑。',
+      },
+    },
+
+    'temple': {
+      name: '燈塔神殿',
+      desc: '神殿建在港口西北的山丘上，是一座白石砌成的燈塔，塔頂的燈火日夜不熄，替往來的航艦指引方向。塔底的圓形殿堂裡供著一盞永明燈，四周牆上刻滿了平安歸航者的名字，也刻著沒能回來的人。海風從高窗灌進來，燭火搖曳。南邊石階下到市集，東邊是城門。',
+      exits: { south: 'market', east: 'city-gate' },
+      flags: ['city', 'safe', 'recall'],
+      spawns: [{ npc: 'priest', max: 1 }],
+      details: {
+        '永明燈|燈|燈火': '永明燈的燈油據說是用第一批移民帶來的星麥榨的，三百年來從沒熄過。燈焰不大，卻穩得連海風都吹不動。',
+        '名字|牆': '歸航者的名字刻得淺，沒回來的人刻得深。有一面牆上密密麻麻全是十年前的日期。',
+      },
+    },
+
+    'scorched-road': {
+      name: '焦土大道',
+      desc: '出了北門，柏油路面很快就碎成一塊塊焦黑的殘片，兩旁的田地燒成了灰黑色，只剩幾根光禿禿的電線桿歪斜地立著。路邊一塊被炸彎的路標指著三個方向：北方是當年的主戰場，西邊是紅岩峽谷，東邊是一座燒毀的農莊。風捲起灰燼，帶著硝煙的氣味。南邊回到城門。',
+      exits: { south: 'city-gate', north: 'glass-plain', west: 'canyon-mouth', east: 'burnt-farm' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'merc-knight', max: 1 }],
+      details: {
+        '路標': '路標上的字被燒得模糊，勉強可讀：「↑ 舊戰線　危險」「← 紅岩峽谷」「→ 柯爾農莊」。有人在「危險」底下又刻了兩個字：「很大」。',
+        '電線桿|田地': '電線桿上纏著燒熔的電纜，像一條條垂死的黑蛇。田地裡偶爾還能看見一兩株倔強的麥穗，從灰燼裡探出頭來。',
+      },
+    },
+
+    'burnt-farm': {
+      name: '焚毀的農莊',
+      desc: '一座農莊只剩焦黑的骨架，穀倉屋頂塌進了裡面，燒剩的樑柱像肋骨一樣指向天空。院子裡翻倒著一台農用機械，旁邊是一口被瓦礫半填的井。四周安靜得過分，連烏鴉都不落在這裡。斷牆的陰影裡，似乎總有什麼在看著你。西邊回到焦土大道，北面的田埂通往一道戰壕。',
+      exits: { west: 'scorched-road', north: 'wreck-trench' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'assassin', max: 2 }],
+      details: {
+        '穀倉|樑柱|骨架': '穀倉的焦木上釘著一張全家福，照片的邊緣燒捲了，只剩下中間一個抱著小狗的孩子在笑。',
+        '井|瓦礫': '井裡的水早就髒了，井沿上卻擺著一只乾淨的陶杯，杯底壓著一枚星團幣——像是誰付給什麼人的訂金。',
+        '斷牆|陰影': '斷牆的陰影裡，灰燼上有一串極淺的腳印，淺得像是有人踮著腳尖走過，而且是剛剛。',
+      },
+    },
+
+    'wreck-trench': {
+      name: '殘骸戰壕',
+      desc: '一道曲折的戰壕切開焦黑的大地，壕溝兩側堆滿了 MH 的斷肢與燒焦的裝甲板，有些還冒著青煙。壕底積著混濁的雨水，水面浮著一層彩色的油膜。泥地上印著新鮮的巨大機腳足印，說明這裡仍有 MH 在巡邏，機體走過時整條戰壕都會跟著震動。南邊是農莊，西邊連到玻璃化平原。',
+      exits: { south: 'burnt-farm', west: 'glass-plain' },
+      flags: ['outdoor', 'war'],
+      spawns: [{ npc: 'rogue-mh', max: 1 }],
+      details: {
+        '斷肢|裝甲板|殘骸': '一塊裝甲板上畫著一隻銜著火的鴉，漆色還很鮮豔，顯然有人定期回來補漆。',
+        '足印|機腳': '足印間距很大，步伐有點拖，左腳比右腳陷得深——那台 MH 的平衡器大概壞了。',
+      },
+    },
+
+    'glass-plain': {
+      name: '玻璃化平原',
+      desc: '這裡曾是兩軍 MH 主力交鋒的戰場，破壞發射器的高熱把方圓數里的沙土燒成了暗綠色的玻璃，在日光下反射出刺眼的光。玻璃地面上嵌著倒下的機體，像被封在琥珀裡的蟲。每走一步都發出碎裂的脆響，傳得很遠。南邊是焦土大道，東邊是戰壕，北面一道灰色稜線橫在天際。',
+      exits: { south: 'scorched-road', east: 'wreck-trench', north: 'ash-ridge' },
+      flags: ['outdoor', 'war'],
+      spawns: [{ npc: 'rogue-mh', max: 1 }],
+      details: {
+        '玻璃|地面|沙土': '你蹲下來細看，玻璃裡封著細小的氣泡，還有一枚被熔進去的騎士徽章，正面朝上，像在看著天空。',
+        '機體|琥珀': '最近的一台機體只剩上半身露在玻璃外，駕駛艙的門開著，座椅是空的。不知道它的騎士最後有沒有逃出去。',
+      },
+    },
+
+    'canyon-mouth': {
+      name: '紅岩峽谷口',
+      desc: '兩片赤紅色的岩壁在這裡夾出一道狹窄的谷口，寬度僅容兩人並行，MH 根本擠不進來。岩壁上留著新鮮的鑿痕與繩索，地上散落著空罐頭與菸蒂。谷口一塊大石後面藏著一座簡陋的哨位，從那裡看得清所有進出的人。風從峽谷深處吹出來，帶著機油與烤肉的味道。東邊回到大道，北面深入峽谷。',
+      exits: { east: 'scorched-road', north: 'smuggler-camp' },
+      flags: ['outdoor', 'nomh'],
+      spawns: [{ npc: 'smuggler', max: 2 }],
+      details: {
+        '哨位|大石': '哨位裡擺著一張摺疊椅、一副望遠鏡和一本翻爛了的言情小說，書頁上用鉛筆畫滿了重點。',
+        '岩壁|鑿痕|繩索': '繩索是新換的，打著標準的貨運結。看來峽谷裡經常有大批貨物進出。',
+      },
+    },
+
+    'smuggler-camp': {
+      name: '走私者基地',
+      desc: '峽谷在這裡忽然開闊，岩壁上鑿出一層層洞窟，用鐵梯與吊橋連在一起，洞口掛著偽裝網。谷底停著幾艘改裝過的小型運輸艇，貨艙敞開，裡頭堆著蓋了別國封條的箱子。走私客們吆喝著搬貨，幾個穿著護甲的傭兵抱著劍守在一旁。東北角有條陡峭小路爬上灰色稜線，南邊回到谷口。',
+      exits: { south: 'canyon-mouth', northeast: 'ash-ridge' },
+      flags: ['outdoor'],
+      spawns: [{ npc: 'smuggler', max: 1 }, { npc: 'merc-knight', max: 1 }],
+      details: {
+        '洞窟|鐵梯|吊橋|偽裝網': '洞窟裡亮著燈，傳出收音機的雜音和洗牌的聲音。最高的一層洞口架著一門小炮，炮口朝著天空——防的是巡邏艇。',
+        '運輸艇|箱子|封條': '箱子上的封條來自好幾個國家，有些是真的，有些印歪了。其中一箱標著「醫療用品」，箱縫裡卻露出一截炮彈引信。',
+        '小路|稜線': '小路又陡又窄，岩壁上釘著鐵環當扶手。走私客顯然常從這裡把貨送上稜線——送給誰，不難猜。',
+      },
+    },
+
+    'ash-ridge': {
+      name: '灰燼稜線',
+      desc: '一道灰色稜線橫亙在戰場北緣，上頭布滿被炸塌的碉堡與交通壕，灰燼厚得能沒過腳踝。往南望，玻璃化平原一片暗綠，拉特蘭港的燈塔在更遠處閃爍；往北，稜線後方升起一道粗大的黑煙。碉堡頂上插著一面撕裂的黑色戰旗。南邊下到平原，西南的小路通往峽谷，北面是軍閥的要塞。',
+      exits: { south: 'glass-plain', southwest: 'smuggler-camp', north: 'warlord-den' },
+      flags: ['outdoor', 'war'],
+      spawns: [{ npc: 'black-knight', max: 1 }],
+      details: {
+        '戰旗|黑色戰旗|旗': '戰旗上沒有任何紋章，只有一片純黑。旗桿下的灰燼裡有一行來回踱步的足跡，深淺一致，步距分毫不差，像是一個從不疲倦的哨兵。',
+        '碉堡|交通壕': '碉堡的射口朝著南方，牆上用炭寫著一行字：「守到最後一人」。字跡下方，又有人用劍刻了一句：「然後呢？」',
+        '燈塔|拉特蘭': '從這麼遠的地方看，燈塔的光只是一個小小的白點，卻固執地一明一滅，從來沒有斷過。',
+      },
+    },
+
+    'warlord-den': {
+      name: '焚城要塞',
+      desc: '稜線後方、紅岩峽谷的源頭，矗立著一座用 MH 殘骸與戰艦裝甲板堆成的要塞，鋼鐵牆垣上焊滿了尖刺與戰利品，中央的機庫敞開大門，裡頭燃著熊熊焊火。地面被重型機腳踩得坑坑窪窪，到處是彈殼與燒焦的骨骸。一張用 MH 駕駛座改成的王座擺在機庫正中，空氣裡瀰漫著燃料與血腥味。南邊是唯一的退路。',
+      exits: { south: 'ash-ridge' },
+      flags: ['outdoor', 'war'],
+      spawns: [{ npc: 'warlord-mh', max: 1 }],
+      details: {
+        '王座|駕駛座': '王座的扶手上刻著十二道刻痕，其中九道被劃上了叉。座位前的地上，擺著一排早已乾涸的酒杯。',
+        '戰利品|牆垣|尖刺': '牆上焊著別國的國徽、斷掉的光劍、半張騎士的面甲，還有一面被燒焦的中隊旗，旗上是一隻銜著火的鴉。',
+        '機庫|焊火': '機庫裡堆滿了拆解中的機體，焊火映得四壁通紅。這裡不只是要塞，也是一座把戰場上的屍骸重新拼成兵器的工廠。',
+      },
+    },
+  },
+
+  npcs: {
+    'port-master': {
+      name: '塞芙・嵐德',
+      title: '拉特蘭港務官',
+      ids: ['sev', 'harbor master', 'portmaster', '塞芙', '港務官'],
+      desc: '一位身材高挑的中年女子，穿著筆挺的深灰色港務制服，左耳掛著一副閃爍的通訊耳機，手裡的晶板上捲動著密密麻麻的航班資料。她說話又快又準，一邊回答你，一邊還在指揮三艘船進港。據說她在這個港口待了二十年，認得每一艘走私船，只是從來不說。',
+      gender: 'female',
+      level: 45,
+      flags: ['nokill'],
+      chat: {
+        chance: 0.02,
+        lines: [
+          '第三泊位那艘，你的貨艙門沒關！',
+          '*在晶板上劃了幾下，遠處一艘航艦應聲緩緩離港。',
+          '航班準時，是拉特蘭唯一不打折的東西。',
+        ],
+      },
+      ask: {
+        '航線|航班|星港|船': '拉特蘭港是哈斯哈邊境最大的中繼站，往來德爾塔・貝倫格利斯王都星港的定期航班天天都有。其他幾條航線最近因為戰事時開時停，要走得先問過我。',
+        '回程|回去|格利斯|travel|fly|登船': '想回格利斯？人在這座碼頭上輸入 fly 看航線，fly grees 就能搭上回格利斯王都星港的定期航班，船票兩百星團幣。開著 MH 的話，先下機，機體另外走貨運。記得把行李收好——船上的扒手比港口還多。',
+        '拉特蘭|港口|城': '拉特蘭不大，可什麼人都有：傭兵、走私客、各國的騎士、逃難的農民。大街往北是城門，西邊市集買得到裝備，東邊斷錨酒館消息最多，城門邊的傭兵公會有懸賞可接，山丘上的燈塔神殿可以祈禱。',
+        '哈斯哈|共和國': '這裡是哈斯哈聯合共和國的邊境。共和國的軍隊大多守在內陸，邊境這一帶……說好聽是自治，說難聽就是沒人管。所以才需要港務官，和傭兵公會。',
+        '走私|走私客': '走私？我只管船準不準時。……好吧，西邊紅岩峽谷裡有一窩走私客，他們的船從來不在我的泊位停。在城外遇上了，別指望他們講道理。',
+        '城外|焦土|戰場|軍閥': '十年前的邊境戰爭把城外燒成了焦土。仗打完了，有些人卻不肯走——一個自稱「焦王」的軍閥占了北邊稜線，手下還有一群流亡的 MH。出城之前，最好先去傭兵公會問問。',
+      },
+    },
+
+    'arms-dealer': {
+      name: '瓦洛克',
+      title: '黑沙市集軍火商',
+      ids: ['vallok', 'arms dealer', 'dealer', '瓦洛克', '軍火商', '商人'],
+      desc: '一個肩膀寬得像門板的禿頭男人，右手是一隻從 MH 上拆下來改裝的機械義肢，關節處還看得到舊漆。他攤位上的刀劍與護甲排得整整齊齊，每一件都擦得雪亮。他招呼客人時笑容可掬，那隻機械手卻總是有意無意地擱在櫃檯底下。',
+      gender: 'male',
+      level: 50,
+      flags: ['shopkeeper', 'nokill'],
+      shop: {
+        sells: ['lateran-saber', 'merc-plate', 'shadow-boots', 'common/salve', 'common/jing-pill', 'common/neili-pill'],
+      },
+      chat: {
+        chance: 0.02,
+        lines: [
+          '拉特蘭鋼，砍得斷 MH 的液壓管！不信你試試？',
+          '*用機械手指彈了彈一面護甲，發出清脆的叮聲。',
+          '要上戰場？先來我這裡換一身，命只有一條。',
+        ],
+      },
+      ask: {
+        '武器|劍|拉特蘭鋼|鋼刃': '拉特蘭鋼刃是本地工坊打的，鋼料用的是從戰場回收的 MH 骨架，韌得很。比王都的精鋼劍重一點，可砍起來帶勁多了。',
+        '護甲|防具|複合甲': '傭兵複合甲用的是 MH 裝甲的邊料，夾層裡填了吸能凝膠。擋得住一般的劍，擋不住光劍——擋得住光劍的，你也買不起。',
+        '靴子|影行者|短靴': '那雙影行者短靴？是從一個刺客身上……咳，是一位客人寄賣的。鞋底軟，走路沒聲音，穿上它，焦土底下埋的地雷你都感覺得到。',
+        '手臂|義肢|機械手': '這隻手？十年前那場仗留下的紀念品。我的 MH 被打爛了，我的手跟著它一起走了。工坊的人拆了它的手臂給我裝上，也算我們兩個還在一起。',
+        '丹藥|藥': '金創藥、養精丹、回氣丹，戰場三寶。比王都貴一點？運費、風險，還有我的好心情，都得算錢。',
+      },
+    },
+
+    'guild-master': {
+      name: '赫爾嘉・崔恩',
+      title: '拉特蘭傭兵公會會長',
+      ids: ['helga', 'guild master', '赫爾嘉', '會長', '公會會長'],
+      desc: '一位年約五十的女人，灰金色的短髮貼著頭皮，右眼戴著黑色眼罩，左眼卻銳利得像瞄準鏡。她穿著一件磨舊的駕駛夾克，袖口縫著一排各國戰役的紀念章。她看委託書的速度很快，看人的速度更快——據說她只要瞄你一眼，就知道你值多少賞金，或者你的命值多少。',
+      gender: 'female',
+      level: 70,
+      flags: ['bounty', 'nokill'],
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*把一張新的懸賞單用匕首釘上牆。',
+          '想領賞，先活著回來。這是公會唯一的規矩。',
+          '*用獨眼掃過大廳裡的傭兵，幾個人立刻坐直了身子。',
+        ],
+      },
+      ask: {
+        '懸賞|懸賞榜|委託|賞金': '牆上的懸賞榜每天都會換新。看中哪張就接下，把事辦完、回來找我領賞。城外的走私客、刺客、流亡 MH，連那個黑騎士和焦王，頭上都有價碼——價碼越高，回來的人越少。',
+        '傭兵公會|公會|傭兵': '拉特蘭傭兵公會不問出身、不問國籍，只問你辦不辦得成事。騎士、修士、開 MH 的，只要繳了會費，大家都是同行。',
+        '黑騎士': '稜線上那個黑騎士？以前是某國的正規騎士，聽說被自己的國家除了名，現在替焦王看門。他手裡拿的是光劍，背上那把裹著黑布的才是真傢伙——「夜蝕」。那把劍一出鞘，連光都會被吃掉。',
+        '焦王|軍閥|座機|焚城': '焦王是十年前那場邊境戰爭留下的爛攤子，他的要塞就蓋在紅岩峽谷源頭的稜線後面。他那台座機叫「焚城」，肩上兩門炮，手裡一柄艦錨改的重錘。看見它把錘子舉過頭頂、背後噴火的時候，你最好已經在跑了——不然就架好防禦。被逼急了，他會變得更瘋。',
+        '刺客|刺客集團': '最近有一夥戴白面具的刺客躲在焚毀的農莊裡，專等剛下船的商人和肥羊出城。她們的針上塗了麻藥，被扎中就動不了，到時候想跑都來不及。公會正在懸賞清剿。',
+        '走私|走私客|峽谷': '紅岩峽谷是走私客的老巢，他們雇了不少傭兵騎士守貨。聽說峽谷裡有條小路直通北邊稜線——走私客跟焦王做生意，這事整個港口都知道，只是沒人說破。',
+      },
+    },
+
+    'priest': {
+      name: '米蘭達',
+      title: '燈塔神殿神官',
+      ids: ['miranda', 'priest', '米蘭達', '神官'],
+      desc: '一位皮膚曬成古銅色的女神官，白色長袍的下擺沾著海鹽的痕跡，頸上掛著一枚燈塔形狀的銀墜。她的嗓音沙啞而溫暖。聽說她年輕時是跑星際貨運的駕駛，一場事故之後才回到這座燈塔，替別人點燈。',
+      gender: 'female',
+      level: 45,
+      flags: ['priest', 'nokill'],
+      chat: {
+        chance: 0.02,
+        lines: [
+          '*往永明燈裡添了一勺燈油，火光微微一跳。',
+          '願你的航路平安，願你記得回家的方向。',
+        ],
+      },
+      ask: {
+        '結婚|婚禮|誓約': '在燈塔下立誓的人，就像兩艘結伴航行的船。一方求婚（propose）、一方應允（accept），我便在永明燈前替你們作證。',
+        '復活|死亡|虛數迴廊': '人死之後，魂魄會進入虛數迴廊。沿著迴廊走到盡頭，就能在最後祈禱過的神殿醒來。出城上戰場之前，先來燈塔下站一站吧。',
+        '燈塔|神殿|永明燈': '這座燈塔比拉特蘭城還老。最早是替海上的漁船指路，後來星港蓋起來了，它就改替航艦指路。牆上的名字，有的人回來了，有的沒有，我們都一樣刻著。',
+        '駕駛|過去|事故': '我以前開貨運艦，跑過十幾條航線。有一次引擎在半路熄了，整船人漂了十一天。後來我想，與其一直往外飛，不如留在一個地方，替別人點一盞燈。',
+      },
+    },
+
+    'innkeeper': {
+      name: '波波老爹',
+      title: '星錨旅店',
+      ids: ['bobo', 'innkeeper', '波波', '老爹', '旅店老闆'],
+      desc: '一個圓滾滾的白鬍子老頭，戴著一頂舊船長帽，帽簷下的眼睛總是笑成兩條縫。他的櫃檯上擺著一本厚厚的住客簿，每個住過的人都被他要求寫下一句話。他記不得客人的名字，卻記得每一句話。',
+      gender: 'male',
+      level: 20,
+      flags: ['shopkeeper', 'nokill'],
+      shop: { sells: ['common/bread', 'common/dumpling', 'common/waterskin'] },
+      chat: {
+        chance: 0.03,
+        lines: [
+          '住店嗎？先在簿子上寫一句話，什麼都行。',
+          '*翻著住客簿，對著某一頁呵呵地笑了起來。',
+          '樓下那台機器人倒的酒，十杯有三杯是水，別跟它計較。',
+        ],
+      },
+      ask: {
+        '住客簿|簿子|一句話': '這已經是第七本了。有人寫「我一定會回來」，有人寫「船票好貴」，還有一個騎士只寫了一個名字——我猜，是他的法提瑪。',
+        '旅店|住店|房間': '房間小，可是乾淨。走廊盡頭的大窗看得到發射架，晚上航艦起飛的時候，整條走廊都是亮的。',
+        '吃的|食物|水|水袋': '麵包、包子、水袋，跟我買就好，樓下酒館的東西貴得離譜。出城前多帶幾個，焦土上連一口乾淨的水都找不到。',
+        '船長帽|帽子': '這頂帽子？是我年輕時從一個真正的船長那裡贏來的。他輸了帽子，我輸了一條船。很公平。',
+      },
+    },
+
+    'old-pilot': {
+      name: '葛雷・荷恩',
+      title: '退役駕駛',
+      ids: ['grey', 'old pilot', 'pilot', '葛雷', '老駕駛'],
+      desc: '一個獨臂的老人縮在酒館角落，空蕩蕩的左袖塞在腰帶裡，面前擺著一排空酒杯。他身上的駕駛夾克褪成了灰白，肩上卻別著一枚擦得發亮的部隊徽章——一隻銜著火的鴉。他喝得很慢，每一口都像在跟誰乾杯。',
+      gender: 'male',
+      level: 30,
+      flags: ['nokill'],
+      chat: {
+        chance: 0.03,
+        lines: [
+          '*舉起酒杯，對著空氣輕輕碰了一下。',
+          '那一年的天空是紅的……整整三天都是紅的。',
+          '年輕人，別把 MH 當成鎧甲。它是棺材，只是走得比較快。',
+        ],
+      },
+      ask: {
+        '戰爭|那一年|邊境戰爭|十年前': '十年前，兩國的 MH 部隊在北邊平原上撞在一起。破壞發射器一發接著一發，沙地燒成了玻璃。我們中隊十二台機體，回來的只有三台。我是其中一台……少了一條手臂。',
+        '焦王|軍閥|隊長': '焦王？他以前是我的隊長。打仗的時候，他永遠是最後一個撤退的人；仗打完了，他卻不肯回來。他說國家拋棄了我們，那他就自己當王。……他不是壞人，只是把自己困在那場仗裡了。要是你見到他，替我跟他說，該回家了。',
+        'MH|機甲|駕駛': '開 MH 靠的不是手，是膽子跟腦子。我少了一隻手還能開，你要是少了膽子，再好的機體也只是一堆鐵。',
+        '徽章|部隊|鴉|中隊': '這是我們中隊的徽章，銜火的鴉。全隊十二個人，現在還戴著它的，除了我，大概只剩稜線後面那些人了。',
+      },
+    },
+
+    'smuggler': {
+      name: '走私客',
+      ids: ['smuggler', '走私客', '走私者'],
+      desc: '一個穿著多口袋工作背心的精瘦男人，皮膚被曬得黝黑，脖子上掛著一串各國的通行晶片，走起路來叮噹作響。他腰間別著一把精鋼劍，靴筒裡似乎還插著別的東西。他的眼睛一刻也沒停過，不是在找買家，就是在找退路。',
+      gender: 'male',
+      level: 42,
+      skills: { sword: 42, dodge: 45, parry: 35, unarmed: 30 },
+      weapon: 'common/steel-sword',
+      wear: ['common/leather-armor'],
+      gold: [40, 120],
+      drops: [
+        { item: 'contraband-chip', chance: 0.4 },
+        { item: 'common/salve', chance: 0.3 },
+        { item: 'common/neili-pill', chance: 0.1 },
+      ],
+      flags: [],
+      chat: { chance: 0.02, lines: ['要貨嗎？什麼都有，就是沒發票。', '*警覺地抬頭望了一眼天空，像在聽有沒有巡邏艇的聲音。'] },
+      attackMsgs: [
+        '$N猛地拔出$w，斜斜削向$n的$l！',
+        '$N假裝後退，卻反手一劍刺向$n的$l！',
+        '$N從靴筒裡抽出一把短刃，扎向$n的$l！',
+      ],
+    },
+
+    'merc-knight': {
+      name: '傭兵騎士',
+      ids: ['mercenary knight', 'mercenary', 'knight', '傭兵騎士', '傭兵', '騎士'],
+      desc: '一名穿著拼湊護甲的騎士，胸甲來自一國，護肩來自另一國，連披風的顏色都對不上。他的劍法卻乾淨俐落，看得出受過正統的騎士訓練。也許他曾經效忠某個國家，也許他的法提瑪離開了他——在拉特蘭，沒有人問這種問題，大家只問價錢。',
+      gender: 'male',
+      level: 50,
+      skills: { sword: 50, parry: 50, dodge: 45 },
+      weapon: 'common/steel-sword',
+      wear: ['common/leather-armor', 'common/helmet'],
+      gold: [60, 150],
+      drops: [{ item: 'lateran-saber', chance: 0.12 }, { item: 'common/neili-pill', chance: 0.2 }],
+      flags: [],
+      chat: { chance: 0.02, lines: ['受雇守貨，閒人勿近。', '*用拇指試了試劍刃，又緩緩收回鞘中。'] },
+      attackMsgs: [
+        '$N擺出正統的騎士起手式，$w直取$n的$l！',
+        '$N腳下一錯，$w由下而上挑向$n的$l！',
+        '$N格開來勢，順著劍脊一滑，削向$n的$l！',
+      ],
+    },
+
+    'assassin': {
+      name: '刺客',
+      ids: ['assassin', '刺客', '殺手'],
+      desc: '一個裹在灰色斗篷裡的纖瘦身影，臉上戴著一張沒有五官的白色面具。斗篷底下露出一截纏著布條的手腕，指縫間夾著幾枚細如牛毛的鋼針，針尖泛著青光。你看見她的時候，她通常已經看了你很久。這是拉特蘭一個刺客集團的成員，每個人都戴著一模一樣的面具，只接一種委託：從港口出城、身上帶著錢的人。',
+      gender: 'female',
+      level: 56,
+      skills: { unarmed: 56, dodge: 62, parry: 45, 'wild-fist': 56 },
+      enable: { unarmed: 'wild-fist' },
+      gold: [50, 150],
+      drops: [
+        { item: 'shadow-boots', chance: 0.15 },
+        { item: 'contraband-chip', chance: 0.2 },
+        { item: 'common/jing-pill', chance: 0.2 },
+      ],
+      flags: ['aggressive'],
+      abilities: [
+        {
+          name: '影縛針', kind: 'busy', rounds: 2, chance: 0.15,
+          msg: '$N手腕一抖，三枚泛著青光的鋼針無聲沒入$n的穴道，麻意瞬間竄遍全身！',
+        },
+      ],
+      chat: { chance: 0.01, lines: ['*面具微微一偏，像是在估算你的價錢。'] },
+      attackMsgs: [
+        '$N的身影一閃即逝，袖中短刃已劃向$n的$l！',
+        '$N貼地滑近，一掌切向$n的$l！',
+        '$N翻身躍起，膝撞直取$n的$l！',
+      ],
+    },
+
+    'rogue-mh': {
+      name: '流亡 MH',
+      ids: ['rogue mh', 'mh', '流亡MH', '流亡機甲', '灰鴉'],
+      desc: '一台漆色剝落的中型 MH，原本的國籍標誌被焊槍燒掉了，只留下一塊焦黑的疤，肩甲上卻新漆了一隻銜著火的鴉。它的左肩裝甲凹陷，散熱鰭斷了兩根，每走幾步就噴出一陣黑煙，動作卻依然靈活得嚇人。駕駛它的是戰後無處可去的老兵，他們不屬於任何國家，只聽焦王的號令。',
+      gender: 'male',
+      level: 60,
+      skills: { pilot: 60, unarmed: 60, parry: 45, dodge: 35, 'machine-strike': 60 },
+      enable: { unarmed: 'machine-strike' },
+      gold: [60, 160],
+      drops: [
+        { item: 'mh-alloy', chance: 0.5 },
+        { item: 'common/comet-crystal', chance: 0.1 },
+        { item: 'common/neili-pill', chance: 0.2 },
+      ],
+      flags: ['machine', 'aggressive'],
+      mh: { name: '流亡 MH「灰鴉」', power: 40, armor: 8, hp: 500 },
+      chat: { chance: 0.02, lines: ['擴音器裡傳出沙啞的聲音：「這裡沒有國家，只有焦王。」', '*機體關節噴出一陣黑煙，發出刺耳的金屬摩擦聲。'] },
+      attackMsgs: [
+        '$N掄起殘破的機臂，朝$n的$l猛砸下來！',
+        '$N肩上的機砲吐出一串火舌，掃向$n的$l！',
+        '$N機腳一踏，揚起漫天灰燼，鐵拳趁勢轟向$n的$l！',
+      ],
+    },
+
+    'black-knight': {
+      name: '黑騎士',
+      title: '焦王麾下',
+      ids: ['black knight', 'knight', '黑騎士', '騎士'],
+      desc: '一名從頭到腳裹在漆黑鎧甲裡的騎士，面甲上只開著一道細縫，縫後看不見眼睛。他的披風被燒得只剩半截，胸甲上原本的國徽被人用劍尖刮去，刮痕深得見底。他手裡握著一柄騎士光劍，背上卻另負著一柄裹在黑布裡的長劍——那才是他真正的劍，「夜蝕」。',
+      gender: 'male',
+      level: 66,
+      skills: { sword: 66, parry: 66, dodge: 58, force: 60 },
+      weapon: 'common/spad',
+      gold: [150, 400],
+      drops: [
+        { item: 'nightfall-blade', chance: 0.3 },
+        { item: 'common/neili-pill', chance: 0.3 },
+        { item: 'common/jindan-pill', chance: 0.05 },
+      ],
+      flags: ['elite', 'aggressive'],
+      abilities: [
+        {
+          name: '夜蝕出鞘', kind: 'damage', mult: 2.2, chance: 0.15,
+          msg: '$N反手扯落黑布，背上的黑劍出鞘——一道吞噬光線的暗紫劍弧無聲掠過，$n眼前驟然一黑，鮮血才遲遲濺起！',
+        },
+        {
+          name: '斷誓劍域', kind: 'aoe', mult: 1.4, chance: 0.12,
+          msg: '$N將光劍插入灰燼，低聲念出早已背棄的誓詞，劍氣以他為中心轟然炸開，化作一圈漆黑的風暴橫掃四周！',
+        },
+      ],
+      chat: { chance: 0.02, lines: ['……我的誓言，早就跟我的國徽一起刮掉了。', '*面甲緩緩轉向你，細縫後一片漆黑。'] },
+      attackMsgs: [
+        '$N的$w劃出一道冰冷的弧線，斬向$n的$l！',
+        '$N踏步突進，$w如毒蛇吐信般刺向$n的$l！',
+        '$N以劍柄重擊$n的$l，緊接著反手一斬！',
+      ],
+    },
+
+    'warlord-mh': {
+      name: '軍閥座機',
+      title: '焦土之王',
+      ids: ['warlord mh', 'warlord', 'mh', '軍閥座機', '焦王', '焚城', '軍閥'],
+      desc: '一台比尋常 MH 高出半截的重型機體，漆黑的裝甲上焊滿了從敵機身上扒下來的戰利品：別國的徽章、斷掉的光劍、半張騎士的面甲。雙肩各架著一門粗短的炮管，右手握著一柄用艦錨改成的攻城重錘，左臂盾牌上用紅漆寫著一行字：「國家死了，我還活著」。駕駛艙裡坐著自稱焦王的男人——十年前，他是一支 MH 中隊的隊長。',
+      gender: 'male',
+      level: 72,
+      skills: { pilot: 72, unarmed: 72, parry: 60, dodge: 40, 'machine-strike': 72 },
+      enable: { unarmed: 'machine-strike' },
+      gold: [300, 800],
+      drops: [
+        { item: 'common/jindan-pill', chance: 0.4 },
+        { item: 'common/comet-crystal', chance: 0.6 },
+        { item: 'warlord-gauntlets', chance: 0.35 },
+        { item: 'mh-alloy', chance: 0.8 },
+      ],
+      flags: ['boss', 'machine', 'aggressive'],
+      mh: { name: '軍閥座機「焚城」', power: 50, armor: 10, hp: 800 },
+      abilities: [
+        {
+          name: '焚城重錘', kind: 'damage', mult: 2.8, chance: 0.15, charge: true,
+          warn: '$N將艦錨重錘高高舉過頭頂，背部推進器噴出熾白的火焰，整座要塞的地面都在顫抖……',
+          msg: '$N挾著推進器的全部推力，重錘轟然砸落，衝擊波把$n連同腳下的大地一起砸進了灰燼裡！',
+        },
+        {
+          name: '雙肩炮齊射', kind: 'aoe', mult: 1.5, chance: 0.12,
+          msg: '$N雙肩的炮管同時怒吼，炮彈在四周炸開一片火海，碎鐵與灰燼像暴雨一樣落下！',
+        },
+        {
+          name: '焦土意志', kind: 'enrage', mult: 1.5, below: 0.3, once: true, chance: 1,
+          msg: '擴音器裡傳出焦王嘶啞的狂笑：「我早就死過一次了！」$N的散熱口噴出赤紅的火焰，攻勢變得狂暴而不顧一切！',
+        },
+      ],
+      chat: { chance: 0.02, lines: ['擴音器裡傳來低沉的聲音：「這片焦土，是我用一整支中隊換來的。」', '*座機的重錘拖過地面，刮出一長串火星。'] },
+      attackMsgs: [
+        '$N掄起艦錨重錘，橫掃$n的$l！',
+        '$N肩炮一偏，炮口近距離轟向$n的$l！',
+        '$N以盾牌猛撞$n的$l，鋼鐵相擊聲震耳欲聾！',
+      ],
+    },
+  },
+
+  items: {
+    'lateran-saber': {
+      name: '拉特蘭鋼刃',
+      ids: ['lateran saber', 'saber', 'sword', '拉特蘭鋼刃', '鋼刃', '劍'],
+      unit: '把',
+      desc: '拉特蘭本地工坊打造的單手長劍，鋼料取自戰場上回收的 MH 骨架，劍身泛著淡淡的藍灰色，靠近劍格處還留著一段沒磨掉的機體編號。比尋常鋼劍略重，劈砍時帶著一股沉穩的韌勁。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 20 },
+      value: 1500,
+      weight: 4,
+    },
+
+    'merc-plate': {
+      name: '傭兵複合甲',
+      ids: ['merc plate', 'plate', 'armor', '傭兵複合甲', '複合甲'],
+      unit: '套',
+      desc: '用 MH 裝甲邊料裁成的胸甲與背甲，夾層裡填著吸能凝膠，外層漆成耐髒的灰褐色。肩帶與扣環都換成了耐磨的工業規格，穿脫俐落，是拉特蘭傭兵最常見的打扮。',
+      type: 'armor',
+      armor: { slot: 'body', ac: 10 },
+      value: 2200,
+      weight: 8,
+    },
+
+    'shadow-boots': {
+      name: '影行者短靴',
+      ids: ['shadow boots', 'boots', '影行者短靴', '短靴', '靴子'],
+      unit: '雙',
+      desc: '一雙灰黑色的軟皮短靴，鞋底縫著好幾層吸音的獸毛氈，走在碎石與灰燼上幾乎沒有聲音。靴筒內側藏著一個細長的暗袋，大小剛好放得下一排鋼針。',
+      type: 'armor',
+      armor: { slot: 'feet', ac: 3 },
+      value: 1100,
+      weight: 1,
+    },
+
+    'nightfall-blade': {
+      name: '黑劍「夜蝕」',
+      ids: ['nightfall blade', 'nightfall', 'blade', 'sword', '夜蝕', '黑劍', '劍'],
+      unit: '柄',
+      desc: '一柄通體漆黑的長劍，劍身不反射任何光，像是在空氣裡挖出的一道裂縫。揮動時，劍刃周圍的光線會微微扭曲，留下一道暗紫色的殘影。劍格上原本刻著某個騎士家族的家紋，已經被人一刀刮去。握著它的時候，你會聽見很輕很輕的、像是誓言一樣的低語。',
+      type: 'weapon',
+      weapon: { skill: 'sword', damage: 27 },
+      value: 3800,
+      weight: 3,
+    },
+
+    'warlord-gauntlets': {
+      name: '焚城鐵護手',
+      ids: ['warlord gauntlets', 'gauntlets', '焚城鐵護手', '鐵護手', '護手'],
+      unit: '副',
+      desc: '從軍閥座機駕駛艙裡找到的一副重型護手，掌心包著防滑的機甲操縱桿握把皮，指節嵌著一排厚實的鋼釘。內側用小刀刻著十二個名字，其中九個被劃掉了。戴上它，你彷彿能感覺到某個不肯放下操縱桿的人留下的力道。',
+      type: 'armor',
+      armor: { slot: 'hands', ac: 5 },
+      value: 3200,
+      weight: 3,
+    },
+
+    'mh-alloy': {
+      name: '焦熔裝甲片',
+      ids: ['mh alloy', 'alloy', '焦熔裝甲片', '裝甲片'],
+      unit: '片',
+      desc: '一片從 MH 身上剝落的裝甲，邊緣被高熱熔成了波浪狀，表面泛著彩虹般的氧化光澤。這種戰場合金拿去市集或工坊，能換到不錯的價錢。',
+      type: 'misc',
+      value: 150,
+      weight: 3,
+    },
+
+    'contraband-chip': {
+      name: '走私密晶',
+      ids: ['contraband chip', 'chip', '走私密晶', '密晶', '晶片'],
+      unit: '枚',
+      desc: '一枚指甲大小的加密晶片，外殼磨掉了所有標記，裡頭據說存著走私航線的座標或黑市帳目。看不懂裡面的東西，但拉特蘭的當鋪和某些「生意人」都樂意收購。',
+      type: 'misc',
+      value: 200,
+      weight: 1,
+    },
+  },
+};
+
+
+};
 __defs["core/content/skills.js"] = function (__exports, __require) {
 // 武功定義。basic = 基本功；special = 特殊功（可 enable 到 cats 裡的類別）。
 // actions：攻擊敘述，$N 攻擊者 $n 目標 $w 武器 $l 部位。performs：絕招。
@@ -4351,6 +6608,10 @@ __exports.default = {
   help nation    國家、結拜、結婚
   help law       星團法（PK 與通緝）
   help channel   頻道與表情
+  help travel    自動導航、回城、星港航線、區域表
+  help team      組隊
+  help tower     星辰試煉塔
+  help set       個人設定（戰鬥訊息、自動逃跑、自動撿屍）
   commands       列出所有指令；help <指令> 看用法
 `,
   newbie: `{HIY}◎ 新手導覽 ◎{NOR}
@@ -4359,7 +6620,9 @@ __exports.default = {
 3. 跟 NPC 說話：ask <人> about <話題>，例如 ask elder about 墜落。
 4. 主線任務：quest。完成任務會得到經驗（exp）與潛能（pot）。
 5. 學基本功：到練武場 learn trainer sword 5（每次消耗 1 點潛能）。
-6. 打怪：kill boar。打不過就 flee 逃跑。打完 get all from corpse 拿戰利品。
+6. 打怪：kill boar（或直接 k）。打不過就 flee 逃跑。打完 loot 拿戰利品。
+   名字顏色代表難度：綠色好打、黃色相當、紅色危險。輸入 areas 看各區域適合的等級。
+   找不到路？travel quest 會自動走到任務地點，travel 列出地標。
 7. 肚子餓：eat bread；口渴：drink 或在井邊／溪邊 fill 水袋。
 8. 經驗夠了就拜師：到門派找師兄 bai <師父>，學門派武功，再 enable 激發。
 9. 聊天：chat <話>（閒聊頻道）、newbie <話>（新手頻道）、say <話>（同房間）。
@@ -4398,7 +6661,12 @@ __exports.default = {
 `,
   combat: `{HIY}◎ 戰鬥與死亡 ◎{NOR}
   fight <對象>  切磋，一方氣血低於一半就停。對玩家要雙方都輸入。
-  kill <對象>   死鬥。  hit <對象>  偷襲。  flee  逃跑。  consider <對象>  估量實力。
+  kill [對象]   死鬥（也可以打 k）。不指定對象會自動挑正在打你的、主動攻擊的或附近的怪。
+  hit <對象>  偷襲。  flee  逃跑。  defend  防禦兩回合，傷害減半。  consider <對象>  估量實力。
+  loot  拿走屍體上的東西（set autoloot on 可以自動拿）。
+房間裡怪物的名字會依難度上色：亮綠＝輕鬆、綠＝不難、黃＝相當、橙＝小心、紅＝危險、紫＝別碰。
+《菁英》與《首領》會使用特殊招式。看到「⚠ 蓄力」時，趕快 defend 或 flee。
+絕招有冷卻時間（perform 會列出），網頁版戰鬥時下方會出現絕招按鈕。
 判定順序：對方先閃避（輕功），再招架，都失敗才命中。
 氣血歸零會昏迷；死鬥中昏迷可能被對手下殺手。
 死後魂魄進入「虛數迴廊」，走到復生之門（out）就會在最後拜訪的神殿復活。
@@ -4459,6 +6727,36 @@ MH 只能在戶外行動。MH 對步行者的傷害是三倍；步行者打 MH �
   到王都酒館 ask <老闆> about 罰金，可以繳交兩倍懸賞金撤銷通緝。
   戰區（war）內沒有這些限制。
 `,
+  travel: `{HIY}◎ 導航與移動 ◎{NOR}
+  travel <地標>     自動走過去（每秒一步，戰鬥或被擋住就停）；travel 列出地標
+  travel quest      前往目前任務的地點
+  path <地標>       只顯示路線        stop   停下
+  recall            捏碎星符回到復活點（十分鐘一次）
+  areas             所有區域與建議等級
+  fly               在星港搭航線到其他行星（王都懸浮大道往上 up）
+  map               附近的小地圖；房間裡的出口在網頁版可以直接點
+`,
+  team: `{HIY}◎ 組隊 ◎{NOR}
+  team invite <玩家>   邀請（自己就成為隊長）
+  team join <隊長>     加入，之後會自動跟隨隊長
+  team leave／kick     離開／踢人（隊長離開就解散）
+  team                 看隊伍狀態　　tsay <話>  隊伍頻道
+同房間的隊友打倒怪物時，其他隊友各得七成經驗。
+`,
+  tower: `{HIY}◎ 星辰試煉塔 ◎{NOR}
+王都西市集往北。共三十層：機關、百獸、騎士、魔導、心魔、星劫，每五層一位首領。
+每層的守關者等級約 10 + 層數 × 6。打倒這一層的守關者，才能往上走。
+第一次通關每一層都有經驗與星團幣，每五層另有寶物（築基丹、凝金丹、元嬰果、彗星核晶…），登頂可得稱號「登塔者」。
+top tower 看登塔排行。
+`,
+  set: `{HIY}◎ 個人設定 ◎{NOR}
+  set brief on|off      移動時不顯示房間長描述
+  set combat brief      戰鬥時看不到別人沒打中的招式（full 恢復）
+  set numbers on|off    顯示傷害數字
+  set hpline on|off     每回合一行敵我血量（telnet 預設開）
+  set wimpy <0-80>      氣血低於這個百分比時自動逃跑
+  set autoloot on|off   打倒怪物自動拿戰利品
+`,
   channel: `{HIY}◎ 頻道與表情 ◎{NOR}
   chat <話>     閒聊          rumor <話>    謠言（匿名）
   newbie <話>   新手          nation <話>   國家
@@ -4494,7 +6792,9 @@ __exports.default = {
   },
 
   // 有效等級 = 基本功 ÷ 2 + 激發的特殊功（加上暫時的 buff）
+  // NPC 一律用等級換算（0.75 × level），不受內容檔裡技能寫多高影響，難度只看 level 與菁英／首領標記
   eff(l, cat) {
+    if (!l.isPlayer && l.level) return Math.round(l.level * 0.75) + (l.buffs?.[cat]?.amount || 0);
     const base = l.skills[cat] || 0;
     const sp = l.enabled[cat];
     const special = sp ? l.skills[sp] || 0 : 0;
@@ -4575,11 +6875,30 @@ __exports.default = {
     return out;
   },
 
-  // 依技能等級與經驗估算整體實力（consider 與經驗獎勵用）
+  // 絕招冷卻（回合數）：傷害 3、範圍 4、控場 5，可在武功定義裡用 cd 覆寫
+  cooldownRounds(pf) {
+    return pf.cd ?? (pf.kind === 'busy' ? 5 : pf.kind === 'aoe' ? 4 : 3);
+  },
+
+  cooldownLeft(l, pf) {
+    const until = l.cooldowns?.[`${pf.cat}.${pf.key}`] || 0;
+    return Math.max(0, Math.ceil((until - this.world.pulses) / 4));
+  },
+
+  // 給客戶端快捷列：能用的絕招與冷卻狀態
+  performStatus(l) {
+    return this.performsOf(l)
+      .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.attackCat(l) === pf.cat)
+      .map((pf) => ({ key: `${pf.cat}.${pf.key}`, name: pf.name, cost: pf.cost, wait: this.cooldownLeft(l, pf), ok: l.neili >= pf.cost }));
+  },
+
+  // 整體實力，和 NPC 的 level 同一把尺：NPC 直接用 level；玩家用主要武功的有效等級 ÷ 1.5，
+  // 再加 5 當作先天體能的底子（新角色約等於 5 級的怪）
   power(l) {
     if (!l.isPlayer && l.level) return l.level;
     const cats = ['force', 'dodge', 'parry', this.attackCat(l)];
-    return Math.max(1, Math.round((cats.reduce((a, c) => a + this.eff(l, c), 0) / cats.length) * 2));
+    const avg = cats.reduce((a, c) => a + this.eff(l, c), 0) / cats.length;
+    return Math.round(avg / 1.5) + 5;
   },
 };
 
@@ -4668,6 +6987,7 @@ __exports.default = {
       this.stopFight(a, t);
       return;
     }
+    if (a instanceof Npc && a.abilities.length && this.useAbility(a, t)) return;
     this.attack(a, t);
     if (t.dead || !a.env) return;
     const extra = ((a.attrs.dex || 20) - (t.attrs.dex || 20)) / 100;
@@ -4675,16 +6995,21 @@ __exports.default = {
   },
 
   // 個人化訊息：攻擊者看到「你」，目標也看到「你」
-  msg(room, tpl, a, t, v = {}) {
+  // opts.minor：沒打中的招式，簡略模式（set combat brief）下旁觀者看不到
+  // opts.dmg：傷害數字，只給攻守雙方看（set numbers off 可以關掉）
+  msg(room, tpl, a, t, v = {}, opts = {}) {
     if (!room) return;
     for (const viewer of room.livings()) {
-      const text = fill(tpl, {
+      const party = viewer === a || viewer === t;
+      if (opts.minor && !party && viewer.settings?.combat === 'brief') continue;
+      let text = fill(tpl, {
         ...v,
         N: viewer === a ? '你' : a.name,
         n: t ? (viewer === t ? '你' : t.name) : '',
         P: viewer === a ? '你' : pronoun(a),
         p: t ? (viewer === t ? '你' : pronoun(t)) : '',
       });
+      if (opts.dmg && party && viewer.settings?.numbers !== false) text += ` {WHT}(${viewer === t ? '-' : ''}${opts.dmg}){NOR}`;
       viewer.tell(text + '\n');
     }
   },
@@ -4711,17 +7036,17 @@ __exports.default = {
     const tpl = opts.tpl || S.attackAction(a, cat);
     let result;
     if (!opts.noDefense && rng.random() * (ap + dp) < dp * DEFENSE) result = 'dodge';
-    else if (!opts.noDefense && rng.random() * (ap + pp) < pp * DEFENSE) result = 'parry';
+    else if (!opts.noDefense && rng.random() * (ap + pp) < pp * DEFENSE * (t.guard > 0 ? 2 : 1)) result = 'parry';
     else result = 'hit';
 
     if (result === 'dodge') {
-      this.msg(room, `${tpl}${S.dodgeMsg(t)}`, a, t, vars);
+      this.msg(room, `${tpl}${S.dodgeMsg(t)}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'dodge', 1 + rng.int(3));
       return { result };
     }
     if (result === 'parry') {
       const tw = t.weapon();
-      this.msg(room, `${tpl}${fill(S.parryMsg(t), { w: tw ? tw.name : '雙手' })}`, a, t, vars);
+      this.msg(room, `${tpl}${fill(S.parryMsg(t), { w: tw ? tw.name : '雙手' })}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
       return { result };
     }
@@ -4730,8 +7055,9 @@ __exports.default = {
       a.neili -= a.enforce;
       base += a.enforce;
     }
-    const dmg = this.mitigate(base * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
-    this.msg(room, `${tpl}${this.hitText(dmg, t)}`, a, t, vars);
+    let dmg = this.mitigate(base * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
+    if (t.guard > 0) dmg = Math.max(1, Math.round(dmg / 2));
+    this.msg(room, `${tpl}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, 1 + rng.int(3));
     this.receiveDamage(t, dmg, a);
     return { result, dmg };
@@ -4740,7 +7066,8 @@ __exports.default = {
   // 傷害 = 武器 + 膂力÷2（魔導用悟性）+ 攻擊技能有效等級÷3 + NPC 等級加成
   baseDamage(a, cat) {
     const wp = a.weapon();
-    return (wp?.weapon?.damage || 0) + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
+    const raw = (wp?.weapon?.damage || 0) + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
+    return raw * (a.enraged || 1);
   },
 
   // 護甲按比例減傷：ac / (ac + 50)
@@ -4805,9 +7132,156 @@ __exports.default = {
     if (player?.isFatima) player = player.owner;
     if (player instanceof Player) {
       this.reward(player, t, corpse);
+      w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
+      if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
     w.removeLiving(t);
+  },
+
+  // 把屍體裡的東西全部拿走
+  loot(p, corpse, auto = false) {
+    const items = corpse.inv.filter((o) => o instanceof Item);
+    if (!items.length && !corpse.gold) {
+      if (!auto) p.tell(`${corpse.name}裡什麼也沒有。\n`);
+      return;
+    }
+    const got = [];
+    for (const it of items) {
+      it.moveTo(p);
+      got.push(it.short());
+      this.world.d.quest?.onGet(p, it);
+    }
+    if (corpse.gold) {
+      p.gold += corpse.gold;
+      got.push(`${corpse.gold} 枚星團幣`);
+      corpse.gold = 0;
+    }
+    p.tell(`{CYN}你從${corpse.name}上${auto ? '順手' : ''}拿走了：${got.join('、')}。{NOR}\n`);
+  },
+
+  // ---------- 菁英與首領的特殊招式 ----------
+  useAbility(a, t) {
+    const w = this.world;
+    const room = a.room();
+    if (a.charging) {
+      const ab = a.charging;
+      a.charging = null;
+      this.execAbility(a, t, ab);
+      return true;
+    }
+    const ratio = a.hp / a.maxHp;
+    for (const ab of a.abilities) {
+      if (ab.once && a.usedOnce.has(ab.name)) continue;
+      if (ab.below && ratio >= ab.below) continue;
+      if (ab.kind === 'heal' && ratio > 0.9) continue;
+      if (!w.rng.chance(ab.chance ?? 0.15)) continue;
+      if (ab.once) a.usedOnce.add(ab.name);
+      if (ab.charge) {
+        a.charging = ab;
+        this.msg(room, `{HIY}⚠ ${ab.warn || `$N開始蓄力，準備施展「${ab.name}」！`}{NOR}`, a, t);
+        for (const p of a.targets) if (p.isPlayer && p.room() === room) p.tell('{YEL}（輸入 defend 架起防禦可以擋下一半傷害，或 flee 逃跑。）{NOR}\n');
+        return true;
+      }
+      this.execAbility(a, t, ab);
+      return true;
+    }
+    return false;
+  },
+
+  execAbility(a, t, ab) {
+    const w = this.world;
+    const room = a.room();
+    const title = `{HIM}【${ab.name}】{NOR}`;
+    switch (ab.kind) {
+      case 'damage':
+        this.attack(a, t, { mult: ab.mult || 2, tpl: `${title}${ab.msg || '$N使出全力攻向$n！'}` });
+        break;
+      case 'aoe':
+        this.msg(room, `${title}${ab.msg || '$N的攻擊席捲了四周！'}`, a, t);
+        for (const x of [...a.targets]) if (x.room() === room && !x.dead && x.unconscious <= 0) this.attack(a, x, { mult: ab.mult || 1.5, tpl: '' });
+        break;
+      case 'busy':
+        this.msg(room, `${title}${ab.msg || '$N困住了$n！'}`, a, t);
+        t.busy = Math.max(t.busy, ab.rounds || 2);
+        this.msg(room, '{HIY}$n一時動彈不得！{NOR}', a, t);
+        break;
+      case 'heal': {
+        const heal = Math.round(a.maxHp * (ab.amount || 0.15));
+        a.hp = Math.min(a.maxHp, a.hp + heal);
+        this.msg(room, `${title}${ab.msg || '$N的傷勢迅速復原了。'}`, a, t);
+        break;
+      }
+      case 'summon': {
+        this.msg(room, `${title}${ab.msg || '$N召來了幫手！'}`, a, t);
+        const id = w.resolveId(a.proto?.zone || 'common', ab.npc);
+        if (!w.protos.has(id)) break;
+        for (let i = 0; i < (ab.count || 1); i++) {
+          const m = w.clone(id);
+          m.summoned = true;
+          // 召喚出來的手下比較弱：氣血與傷害打六折
+          m.hpMult = (m.hpMult || 1) * 0.6;
+          m.dmgBonus = Math.round((m.dmgBonus || 0) * 0.6);
+          m.hp = m.maxHp;
+          m.moveTo(room);
+          this.startFight(m, t, 'kill');
+          w.callOut(() => {
+            if (m.env && !m.isFighting()) {
+              m.room()?.broadcast(`${m.name}消失在暗處。\n`, m);
+              w.removeLiving(m);
+            }
+          }, 300);
+        }
+        break;
+      }
+      case 'enrage':
+        a.enraged = ab.mult || 1.5;
+        this.msg(room, `${title}{HIR}${ab.msg || '$N陷入狂暴！'}{NOR}`, a, t);
+        break;
+      default:
+        this.attack(a, t);
+    }
+  },
+
+  // 難度顏色：給房間清單與 consider 用
+  diffColor(me, t) {
+    const S = this.world.d.skills;
+    const r = S.power(t) / Math.max(1, S.power(me));
+    if (r < 0.6) return '{HIG}';
+    if (r < 0.9) return '{GRN}';
+    if (r < 1.15) return '{HIY}';
+    if (r < 1.6) return '{YEL}';
+    if (r < 2.5) return '{HIR}';
+    return '{MAG}';
+  },
+
+  // 逃跑：指令與自動逃跑（wimpy）共用
+  flee(me, auto = false) {
+    const w = this.world;
+    const room = me.room();
+    const exits = Object.entries(room.exits).filter(([, to]) => {
+      const r = w.room(to);
+      return r && (!me.mech || r.mhAllowed()) && r.zone !== 'ghost' && !(r.floor && r.floor > (me.tower || 0) + 1);
+    });
+    if (!exits.length) return me.tell('這裡無路可逃！\n');
+    const enemyDex = Math.max(...me.targets.map((x) => x.attrs.dex || 20), 0);
+    const chance = 0.4 + (me.attrs.dex - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
+    if (!w.rng.chance(Math.max(0.1, Math.min(0.9, chance)))) {
+      me.busy = 1;
+      return me.act(`${me.name}想要逃跑，卻被攔了回來！\n`, `${auto ? '{YEL}你想趁亂撤退，' : '你想要逃跑，'}卻被攔了回來！{NOR}\n`);
+    }
+    const [dir, to] = w.rng.pick(exits);
+    this.stopAll(me);
+    me.tell(auto ? '{HIY}你的氣血太低，自動找空隙撤退了！（set wimpy 可以調整）{NOR}\n' : '{HIY}你找到空隙，拔腿就跑！{NOR}\n');
+    w.d.move.moveLiving(me, w.room(to), dir);
+  },
+
+  // kill／fight 沒指定對象時，自動挑一個：先挑正在打我的，再挑主動怪，最後挑一般怪（不挑商人、師父、衛兵、法提瑪）
+  autoTarget(me) {
+    const room = me.room();
+    const npcs = room.livings().filter((l) => l instanceof Npc && !l.has('nokill') && !l.isFatima && l.unconscious <= 0 && !l.ghost);
+    const safeToHit = (l) => !l.shop && !l.master && !l.has('guard') && !l.claimGuard;
+    return npcs.find((l) => l.targets.includes(me)) || npcs.find((l) => l.has('aggressive')) || npcs.find(safeToHit) || null;
   },
 
   makeCorpse(t) {
@@ -4817,9 +7291,12 @@ __exports.default = {
     c.unit = '具';
     c.weight = 50;
     c.flags.add('noget');
+    // 身上帶的東西一定掉；穿戴中的武器防具只有四分之一機率掉（避免每殺一隻就掉一把好劍），drops 另外計算
     for (const it of [...t.inv]) {
+      const worn = !!it.equipped;
       it.equipped = null;
-      it.moveTo(c);
+      if (!worn || w.rng.chance(0.25)) it.moveTo(c);
+      else it.moveTo(null);
     }
     c.gold = t.gold || 0;
     for (const d of t.drops || []) {
@@ -4835,20 +7312,22 @@ __exports.default = {
     return c;
   },
 
-  reward(p, npc) {
+  reward(p, npc, corpse = null, share = 1) {
     const w = this.world;
     const S = w.d.skills;
     const L = npc.level || 1;
     const factor = Math.max(0.1, Math.min(1.5, L / Math.max(1, S.cap(p))));
-    let exp = Math.round((10 + L * L * 1.5) * factor);
+    let exp = Math.round((10 + L * L * 1.5) * factor * share * (npc.rank === 'boss' ? 2 : npc.rank === 'elite' ? 1.5 : 1) * (npc.summoned ? 0.3 : 1));
     if (w.state.comet?.active) exp = Math.round(exp * 1.5);
     exp = Math.round(exp * (w.d.nation?.expBonus(p) || 1));
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
-    p.kills++;
-    p.fame += Math.max(0, Math.floor(L / 10));
-    p.tell(`{HIG}你獲得了 ${exp} 點經驗、${pot} 點潛能。{NOR}\n`);
+    if (share === 1) {
+      p.kills++;
+      p.fame += Math.max(0, Math.floor(L / 10));
+    }
+    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。{NOR}\n`);
     w.d.fatima?.onKill(p, npc);
   },
 
@@ -4892,6 +7371,7 @@ __exports.default = {
     const w = this.world;
     if (l.dead) return;
     if (l.busy > 0) l.busy--;
+    if (l.guard > 0) l.guard--;
     if (l.deviation > 0) {
       l.deviation = Math.max(0, l.deviation - 2);
       if (!l.deviation) l.tell('{HIG}你體內紊亂的真氣終於平復了。{NOR}\n');
@@ -4910,13 +7390,33 @@ __exports.default = {
       return;
     }
     if (l.isFighting()) {
+      const wimpy = l.isPlayer ? l.settings?.wimpy || 0 : 0;
+      if (wimpy && l.hp < (l.maxHp * wimpy) / 100 && l.busy <= 0) {
+        w.d.combat.flee(l, true);
+        if (!l.isFighting()) return;
+      }
       w.d.combat.round(l);
-      if (l.isPlayer) w.d.login.sendVitals(l);
+      if (l.isPlayer) {
+        w.d.login.sendVitals(l);
+        this.hpLine(l);
+      }
     } else {
       this.regen(l);
+      if (l.charging) l.charging = null;
     }
     if (l.isFatima) return w.d.fatima.heartBeat(l);
     if (l instanceof Npc) this.npcAct(l);
+  },
+
+  // 每回合一行的敵我血量（telnet 預設開，網頁版有血條所以預設關；set hpline on|off）
+  hpLine(p) {
+    const on = p.settings?.hpline ?? p.session?.conn?.kind === 'telnet';
+    if (!on) return;
+    const t = p.targets.find((x) => x.room() === p.room());
+    if (!t) return;
+    const pct = (c, m) => Math.max(0, Math.round((c / Math.max(1, m)) * 100));
+    const th = t.mech ? pct(t.mech.hp, t.mech.maxHp) : pct(t.hp, t.maxHp);
+    p.tell(`{CYN}〔你 ${pct(p.hp, p.maxHp)}%${p.mech ? `｜機體 ${pct(p.mech.hp, p.mech.maxHp)}%` : ''}　${t.name} ${th}%〕{NOR}\n`);
   },
 
   regen(l) {
@@ -5111,6 +7611,9 @@ __exports.default = {
     if (me.isFighting()) return me.tell('你正在戰鬥中，想脫身請用 flee。\n');
     if (me.ghost && target.zone !== 'ghost') return w.d.death.revive(me);
     if (me.mech && !target.mhAllowed()) return me.tell('MH 的巨大機體開不進那裡。（要下機請用 disembark）\n');
+    if (target.floor && target.floor > (me.tower || 0) + 1 && !(me.wiz >= 2)) {
+      return me.tell(`一股無形的力量把你擋了回來——你還沒有擊敗第${cnum(target.floor - 1)}層的守關者。\n`);
+    }
     if (me.isPlayer && me.food <= 0 && me.water <= 0 && w.rng.chance(0.3)) return me.tell('你又餓又渴，兩腿發軟，一步也邁不動。\n');
     this.moveLiving(me, target, dir);
   },
@@ -5177,7 +7680,7 @@ __exports.default = {
     for (const line of items) out += `  ${line}\n`;
     for (const l of room.livings()) {
       if (l === me) continue;
-      out += `  ${this.livingLine(l, true)}\n`;
+      out += `  ${this.livingLine(l, true, me)}\n`;
     }
     me.tell(out);
   },
@@ -5203,13 +7706,18 @@ __exports.default = {
     });
   },
 
-  livingLine(l, linked = false) {
+  // viewer 有值時，可攻擊的 NPC 名字依難度上色（綠＝輕鬆、黃＝相當、紅＝危險、紫＝別碰）
+  livingLine(l, linked = false, viewer = null) {
     const w = this.world;
     let s = '';
     if (l.mech) s += `{HIW}【${l.mech.name}】{NOR}`;
+    if (l.rank === 'boss') s += '{HIR}《首領》{NOR}';
+    else if (l.rank === 'elite') s += '{HIY}《菁英》{NOR}';
     const title = l instanceof Player ? w.d.rank.title(l) : l.title;
     if (title) s += `${title} `;
-    s += linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : 'npc') : l.short();
+    const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : 'npc') : l.short();
+    const color = viewer && !(l instanceof Player) && !l.has('nokill') && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
+    s += color ? `${color}${name}{NOR}` : name;
     if (l.isFatima) s += ' {HIM}（法提瑪）{NOR}';
     if (l instanceof Player && l.linkdead) s += ' {HIR}<斷線中>{NOR}';
     if (l.unconscious > 0) s += ' {HIR}<昏迷不醒>{NOR}';
@@ -5424,6 +7932,8 @@ __exports.default = {
     w.d.combat.stopAll(p);
     await this.save(p);
     w.d.fatima?.onLogout(p);
+    w.d.team?.leave(p, true);
+    p.travelling = null;
     for (const f of [...p.followers]) f.leader = null;
     p.followers = [];
     if (p.leader) {
@@ -5447,7 +7957,7 @@ __exports.default = {
       await w.storage.savePlayer(p.id, p.toJSON());
       w.state.top[p.id] = {
         name: p.name, exp: p.exp, realm: p.realm, wealth: p.gold + p.bank, fame: p.fame,
-        family: p.family, kills: p.kills,
+        family: p.family, kills: p.kills, tower: p.tower || 0,
       };
     } catch (e) {
       w.log('存檔失敗', p.id, e?.stack || e);
@@ -5463,7 +7973,21 @@ __exports.default = {
       exp: p.exp, pot: p.pot, gold: p.gold, realm: REALMS[p.realm].name,
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
+      target: this.targetInfo(p),
+      performs: p.isFighting() ? this.world.d.skills.performStatus(p) : [],
     });
+  },
+
+  // 目前的戰鬥對象（網頁客戶端畫敵人血條用）
+  targetInfo(p) {
+    const t = p.targets.find((x) => x.env && x.room() === p.room());
+    if (!t) return null;
+    const m = t.mech;
+    return {
+      name: t.name, rank: t.rank || null,
+      hp: Math.max(0, m ? m.hp : t.hp), maxHp: m ? m.maxHp : t.maxHp,
+      charging: t.charging ? t.charging.name : null,
+    };
   },
 
   sendRoom(p) {
@@ -5819,12 +8343,15 @@ __exports.default = {
     me.act(`${me.name}深深吸了一口氣，臉色好了許多。\n`, `你吐納調息，用 ${n} 點內力恢復了精神。\n`);
   },
 
+  // 耗費隨內功提升（20 + 有效等級÷2），戰鬥中使用會佔掉下一回合
   recover(me) {
-    const cost = 20;
-    if (me.neili < cost) return me.tell('你的內力不夠。\n');
+    const eff = this.world.d.skills.eff(me, 'force');
+    const cost = 20 + Math.floor(eff / 2);
+    if (me.neili < cost) return me.tell(`你的內力不夠（需要 ${cost} 點）。\n`);
     if (me.hp >= me.maxHp) return me.tell('你現在氣血充盈，不需要療傷。\n');
     me.neili -= cost;
-    const heal = 30 + this.world.d.skills.eff(me, 'force') * 2;
+    if (me.isFighting()) me.busy = Math.max(me.busy, 1);
+    const heal = 30 + eff * 2;
     me.hp = Math.min(me.maxHp, me.hp + heal);
     me.act(`${me.name}深吸一口氣，運功療傷，臉色紅潤了些。\n`, `你運起內力在體內流轉一周，恢復了 ${heal} 點氣血。\n`);
   },
@@ -6002,6 +8529,7 @@ __exports.default = {
   onKill(p, npc) {
     const w = this.world;
     w.d.cultivate.onTrialKilled(p, npc);
+    w.d.tower?.onKill(p, npc);
     const q = this.current(p);
     if (q && (q.goal.type === 'kill' || (q.goal.type === 'mhkill' && p.mech)) && npc.protoId === q.goal.target) {
       const pr = p.quests.main.progress;
@@ -6081,8 +8609,11 @@ __exports.default = {
   bounty(p, npc) {
     const w = this.world;
     if (p.quests.bounty) return npc.say(`你手上還有一張懸賞單沒完成呢：${p.quests.bounty.text}`);
-    const pool = BOUNTIES.filter((b) => w.protos.has(b.target));
-    if (!pool.length) return npc.say('最近沒有懸賞。');
+    const power = w.d.skills.power(p);
+    const all = BOUNTIES.filter((b) => w.protos.has(b.target));
+    const fit = all.filter((b) => power >= (b.min ?? 0) && power <= (b.max ?? Infinity));
+    const pool = fit.length ? fit : all.filter((b) => (b.min ?? 0) <= power);
+    if (!pool.length) return npc.say('以你現在的本事，懸賞榜上的委託都太危險了。先去練練吧。');
     const b = w.rng.pick(pool);
     p.quests.bounty = { ...b, n: 0, mh: !!w.protos.get(b.target)?.mh };
     npc.say(`懸賞榜上這一張你看如何？${b.text}賞金 ${b.gold} 星團幣。`);
@@ -6158,26 +8689,52 @@ const MAIN = [
   },
 ];
 
-// 師門任務：依玩家實力挑選目標
+// 師門任務：依玩家實力（約等於主要武功等級）挑選目標；不存在的原型會自動略過
 const SECT_TARGETS = [
-  { target: 'village/wild-boar', name: '野豬', min: 0, max: 15 },
-  { target: 'village/crystal-beast', name: '晶化野獸', min: 0, max: 20 },
-  { target: 'wilds/dust-wolf', name: '荒原狼', min: 10, max: 35 },
-  { target: 'wilds/crystal-lizard', name: '晶化蜥蜴', min: 15, max: 40 },
-  { target: 'wilds/bandit-scout', name: '盜賊斥候', min: 20, max: 50 },
-  { target: 'ruins/sentry-drone', name: '古代無人機', min: 25, max: 60 },
-  { target: 'ruins/repair-unit', name: '失控維修機', min: 30, max: 70 },
-  { target: 'ruins/crystal-golem', name: '晶化傀儡', min: 35, max: 90 },
-  { target: 'ruins/data-wraith', name: '資料幽影', min: 40, max: 200 },
+  { target: 'village/wild-boar', name: '野豬', min: 0, max: 12 },
+  { target: 'village/crystal-beast', name: '晶化野獸', min: 0, max: 16 },
+  { target: 'mountains/grey-wolf', name: '灰狼', min: 6, max: 20 },
+  { target: 'eastwood/shadow-fox', name: '影狐', min: 8, max: 24 },
+  { target: 'wilds/dust-wolf', name: '荒原狼', min: 10, max: 26 },
+  { target: 'eastwood/thorn-boar', name: '荊棘野豬', min: 12, max: 28 },
+  { target: 'wilds/crystal-lizard', name: '晶化蜥蜴', min: 14, max: 30 },
+  { target: 'eastwood/moss-golem', name: '苔石傀儡', min: 16, max: 32 },
+  { target: 'eastwood/poacher', name: '盜獵者', min: 18, max: 36 },
+  { target: 'wilds/bandit-scout', name: '盜賊斥候', min: 20, max: 38 },
+  { target: 'eastwood/wood-wraith', name: '林間怨靈', min: 22, max: 40 },
+  { target: 'ruins/sentry-drone', name: '古代無人機', min: 22, max: 42 },
+  { target: 'ruins/repair-unit', name: '失控維修機', min: 25, max: 46 },
+  { target: 'ruins/crystal-golem', name: '晶化傀儡', min: 30, max: 52 },
+  { target: 'ruins/data-wraith', name: '資料幽影', min: 34, max: 58 },
+  { target: 'hasuha/smuggler', name: '走私客', min: 34, max: 56 },
+  { target: 'hasuha/merc-knight', name: '傭兵騎士', min: 40, max: 66 },
+  { target: 'abyss/warden-drone', name: '獄衛無人機', min: 42, max: 68 },
+  { target: 'hasuha/assassin', name: '刺客', min: 45, max: 72 },
+  { target: 'abyss/void-crawler', name: '虛空爬行者', min: 48, max: 76 },
+  { target: 'abyss/nanite-swarm', name: '奈米蟲群', min: 50, max: 80 },
+  { target: 'abyss/echo-knight', name: '殘響騎士', min: 52, max: 86 },
+  { target: 'peak/storm-crane', name: '雷羽仙鶴', min: 60, max: 96 },
+  { target: 'peak/thunder-ape', name: '雷紋巨猿', min: 65, max: 106 },
+  { target: 'peak/lightning-serpent', name: '雷蛟', min: 70, max: 120 },
+  { target: 'peak/fallen-cultivator', name: '墮修', min: 78, max: 400 },
 ];
 
-// 懸賞榜（王都酒館）
+// 懸賞榜（王都酒館、哈斯哈傭兵公會）：min／max 是適合的玩家實力
 const BOUNTIES = [
-  { target: 'wilds/bandit-scout', count: 3, gold: 300, exp: 400, text: '北境荒原的盜賊斥候屢次搶劫商隊，討伐三名。' },
-  { target: 'wilds/crystal-lizard', count: 3, gold: 250, exp: 350, text: '晶化蜥蜴咬傷了驛站的馱獸，討伐三隻。' },
-  { target: 'wilds/bandit-mh', count: 1, gold: 1200, exp: 1500, text: '舊戰場上有盜賊 MH 出沒，擊毀一台（需搭乘 MH）。' },
-  { target: 'ruins/sentry-drone', count: 4, gold: 500, exp: 800, text: '遺跡的古代無人機飛出裂谷，擊落四架。' },
-  { target: 'ruins/data-wraith', count: 2, gold: 900, exp: 1400, text: '學者委託：收集資料幽影的殘骸，擊破兩隻。' },
+  { target: 'wilds/bandit-scout', count: 3, gold: 300, exp: 400, min: 15, max: 40, text: '北境荒原的盜賊斥候屢次搶劫商隊，討伐三名。' },
+  { target: 'wilds/crystal-lizard', count: 3, gold: 250, exp: 350, min: 12, max: 35, text: '晶化蜥蜴咬傷了驛站的馱獸，討伐三隻。' },
+  { target: 'eastwood/poacher', count: 3, gold: 350, exp: 500, min: 16, max: 40, text: '沉星林的盜獵者在獵殺受保護的影狐，教訓三名。' },
+  { target: 'eastwood/grove-lord', count: 1, gold: 1500, exp: 2500, min: 28, max: 55, text: '沉星林深處的林主越來越凶暴，討伐它。' },
+  { target: 'wilds/bandit-mh', count: 1, gold: 1200, exp: 1500, min: 20, max: 60, text: '舊戰場上有盜賊 MH 出沒，擊毀一台（需搭乘 MH）。' },
+  { target: 'ruins/sentry-drone', count: 4, gold: 500, exp: 800, min: 22, max: 48, text: '遺跡的古代無人機飛出裂谷，擊落四架。' },
+  { target: 'ruins/data-wraith', count: 2, gold: 900, exp: 1400, min: 32, max: 60, text: '學者委託：收集資料幽影的殘骸，擊破兩隻。' },
+  { target: 'hasuha/assassin', count: 3, gold: 1500, exp: 3000, min: 42, max: 75, text: '拉特蘭港的刺客集團接連暗殺商人，清除三名。' },
+  { target: 'hasuha/rogue-mh', count: 2, gold: 2500, exp: 4000, min: 40, max: 80, text: '流亡 MH 在港外焦土劫掠，擊毀兩台（需搭乘 MH）。' },
+  { target: 'hasuha/warlord-mh', count: 1, gold: 6000, exp: 9000, min: 55, max: 100, text: '盤據峽谷的軍閥座機，傭兵公會重金懸賞。' },
+  { target: 'abyss/siege-golem', count: 1, gold: 4000, exp: 7000, min: 55, max: 95, text: '遺跡深層的攻城傀儡又動了起來，摧毀它。' },
+  { target: 'abyss/arc-guardian', count: 1, gold: 12000, exp: 20000, min: 70, max: 140, text: '學院懸賞：擊敗超帝國守護神「阿爾卡」。' },
+  { target: 'peak/cloud-dragonling', count: 1, gold: 8000, exp: 14000, min: 80, max: 140, text: '雲龍幼體在雷劫峰上傷人，制伏它。' },
+  { target: 'peak/peak-elder', count: 1, gold: 20000, exp: 35000, min: 95, max: 400, text: '讓守峰古修的殘魂安息。' },
 ];
 
 Object.defineProperty(__exports, "MAIN", { enumerable: true, get: () => MAIN });
@@ -6481,21 +9038,22 @@ __exports.default = {
     const ap = a.mech ? this.pilot(a) + a.mech.power : C.attackPower(a, w.d.skills.attackCat(a));
     const dp = t.mech ? this.pilot(t) + t.mech.armor * 2 : w.d.skills.eff(t, 'dodge') * 2 + t.attrs.dex;
     if (!opts.noDefense && rng.random() * (ap + dp) < dp * 0.6) {
-      C.msg(room, `${tpl}${t.mech ? '但$n的機體側身一閃，避開了攻擊。' : '$n就地一滾，險險避開。'}`, a, t, vars);
+      C.msg(room, `${tpl}${t.mech ? '但$n的機體側身一閃，避開了攻擊。' : '$n就地一滾，險險避開。'}`, a, t, vars, { minor: true });
       return { result: 'dodge' };
     }
     let dmg;
     if (a.mech) {
-      dmg = a.mech.power * (1 + this.pilot(a) / 100) * this.sync(a) * (opts.mult || 1) * (0.8 + rng.random() * 0.4);
+      dmg = a.mech.power * (1 + this.pilot(a) / 100) * this.sync(a) * (opts.mult || 1) * (a.enraged || 1) * (0.8 + rng.random() * 0.4);
       if (!t.mech) dmg *= 3;
     } else {
       dmg = C.baseDamage(a, w.d.skills.attackCat(a)) * (opts.mult || 1) * (0.7 + rng.random() * 0.6);
       if (t.mech && (a.realm || 0) < 3) dmg *= 0.1;
     }
+    if (t.guard > 0) dmg /= 2;
     if (t.mech) {
       dmg = Math.max(1, Math.round(dmg - t.mech.armor));
       t.mech.hp -= dmg;
-      C.msg(room, `${tpl}{RED}結果擊中了$n的機體，裝甲迸出一片火花！（-${dmg}）{NOR}`, a, t, vars);
+      C.msg(room, `${tpl}{RED}結果擊中了$n的機體，裝甲迸出一片火花！{NOR}`, a, t, vars, { dmg });
       if (t.isPlayer) w.d.login.sendVitals(t);
       if (t.mech.hp <= 0) {
         if (t instanceof Npc) {
@@ -6508,7 +9066,7 @@ __exports.default = {
       return { result: 'hit', dmg };
     }
     dmg = C.mitigate(dmg, t);
-    C.msg(room, `${tpl}${C.hitText(dmg, t)}`, a, t, vars);
+    C.msg(room, `${tpl}${C.hitText(dmg, t)}`, a, t, vars, { dmg });
     C.receiveDamage(t, dmg, a);
     return { result: 'hit', dmg };
   },
@@ -6842,6 +9400,477 @@ __exports.default = {
       p.spouse = null;
       delete d[p.id];
     }
+  },
+};
+
+
+};
+__defs["core/daemons/nav.js"] = function (__exports, __require) {
+// NAV_D：尋路（path）、自動旅行（travel）、回城（recall）、區域表（areas）、星港航線（fly）。
+
+const { LANDMARKS, AREAS, ROUTES, PLANET_OF_ZONE, PLANET_NAMES, PORT_OF_PLANET } = __require("core/content/atlas.js");
+const { DIR_NAMES, pad, cnum } = __require("core/text.js");
+const { MAIN } = __require("core/content/quests.js");
+
+const RECALL_COOLDOWN = 600; // 秒
+const STEP_SECONDS = 1;
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+  },
+
+  planet(roomId) {
+    const zone = String(roomId).split('/')[0];
+    return PLANET_OF_ZONE[zone] || 'delta';
+  },
+
+  canEnter(me, room) {
+    if (!room || room.zone === 'ghost') return false;
+    if (me.mech && !room.mhAllowed()) return false;
+    if (room.floor && room.floor > (me.tower || 0) + 1) return false;
+    return true;
+  },
+
+  // 廣度優先尋路，回傳方向陣列
+  findPath(me, fromId, toId) {
+    const w = this.world;
+    if (fromId === toId) return [];
+    const prev = new Map([[fromId, null]]);
+    const queue = [fromId];
+    while (queue.length && prev.size < 5000) {
+      const id = queue.shift();
+      const room = w.room(id);
+      for (const [dir, to] of Object.entries(room?.exits || {})) {
+        if (prev.has(to)) continue;
+        const r = w.room(to);
+        if (!this.canEnter(me, r)) continue;
+        prev.set(to, [id, dir]);
+        if (to === toId) {
+          const path = [];
+          let cur = to;
+          while (prev.get(cur)) {
+            const [p, d] = prev.get(cur);
+            path.unshift(d);
+            cur = p;
+          }
+          return path;
+        }
+        queue.push(to);
+      }
+    }
+    return null;
+  },
+
+  spawnRoomOf(protoId) {
+    for (const room of this.world.rooms.values()) if (room.spawns.some((s) => s.id === protoId)) return room.id;
+    return null;
+  },
+
+  questRoom(me) {
+    const q = MAIN[me.quests.main.step];
+    if (q) {
+      const g = q.goal;
+      if (g.type === 'ask' || g.type === 'give') return this.spawnRoomOf(g.npc);
+      if (g.type === 'kill' || g.type === 'mhkill') return g.type === 'mhkill' && !me.mech ? 'capital/hangar' : this.spawnRoomOf(g.target);
+      if (g.type === 'join') return 'capital/training-yard';
+      if (g.type === 'fatima') return 'capital/fatima-workshop';
+      if (g.type === 'enter') return g.room;
+    }
+    if (me.quests.sect) return me.quests.sect.n >= me.quests.sect.count ? me.master && this.spawnRoomOf(me.master) : this.spawnRoomOf(me.quests.sect.target);
+    if (me.quests.bounty) return this.spawnRoomOf(me.quests.bounty.target);
+    return null;
+  },
+
+  // 把「法提瑪工房」「quest」「北境荒原」之類的字解析成房間
+  resolve(me, word) {
+    const w = this.world;
+    word = String(word || '').trim();
+    if (!word) return null;
+    if (/^(quest|任務)$/i.test(word)) return this.questRoom(me);
+    const exact = LANDMARKS.find(([n]) => n === word);
+    if (exact) return exact[1];
+    const part = LANDMARKS.find(([n]) => n.includes(word) || word.includes(n));
+    if (part) return part[1];
+    const here = me.room();
+    const rooms = [...w.rooms.values()].filter((r) => r.zone !== 'ghost' && !r.floor);
+    const byName = rooms.filter((r) => r.name === word || r.name.includes(word));
+    byName.sort((a, b) => (b.zone === here.zone) - (a.zone === here.zone));
+    return byName[0]?.id || null;
+  },
+
+  compress(dirs) {
+    const out = [];
+    for (const d of dirs) {
+      const last = out[out.length - 1];
+      if (last && last.d === d) last.n++;
+      else out.push({ d, n: 1 });
+    }
+    return out.map(({ d, n }) => `${n > 1 ? n : ''}${SHORT[d] || d}`).join(' ');
+  },
+
+  // 跨行星時先導航到本星球的星港
+  plan(me, word) {
+    const w = this.world;
+    const dest = this.resolve(me, word);
+    if (!dest || !w.room(dest)) return { error: `找不到「${word}」這個地方。輸入 travel 看地標清單。` };
+    const here = me.room();
+    let target = dest;
+    let note = '';
+    const pFrom = this.planet(here.id);
+    const pTo = this.planet(dest);
+    if (pFrom !== pTo) {
+      target = PORT_OF_PLANET[pFrom];
+      note = `${w.room(dest).name}在${PLANET_NAMES[pTo]}，要先到星港搭航線（fly）。`;
+    }
+    if (here.id === target) return { dirs: [], dest, target, note };
+    const dirs = this.findPath(me, here.id, target);
+    if (!dirs) {
+      let why = '找不到能走過去的路';
+      if (me.mech) why += '（MH 進不了室內與窄路，先下機看看）';
+      else if (w.room(target)?.floor) why += '（試煉塔要一層一層打上去）';
+      return { error: `${why}。` };
+    }
+    return { dirs, dest, target, note };
+  },
+
+  path(me, word) {
+    if (!word) return this.listLandmarks(me);
+    const r = this.plan(me, word);
+    if (r.error) return me.tell(r.error + '\n');
+    const room = this.world.room(r.target);
+    if (!r.dirs.length) return me.tell(`你已經在${room.name}了。${r.note ? r.note + '\n' : '\n'}`);
+    me.tell(`往{HIC}${room.name}{NOR}的路（${r.dirs.length} 步）：{HIY}${this.compress(r.dirs)}{NOR}\n${r.note ? r.note + '\n' : ''}輸入 travel ${word} 可以自動走過去。\n`);
+  },
+
+  travel(me, word) {
+    const w = this.world;
+    if (!word) return this.listLandmarks(me);
+    if (me.isFighting()) return me.tell('戰鬥中沒辦法趕路。\n');
+    if (me.ghost) return me.tell('你的魂魄只能沿著迴廊往前走。\n');
+    const r = this.plan(me, word);
+    if (r.error) return me.tell(r.error + '\n');
+    const room = w.room(r.target);
+    if (!r.dirs.length) return me.tell(`你已經在${room.name}了。${r.note || ''}\n`);
+    const token = {};
+    me.travelling = token;
+    me.tell(`{HIC}你動身前往${room.name}（${r.dirs.length} 步，輸入 stop 停下）。{NOR}${r.note ? `\n${r.note}` : ''}\n`);
+    let i = 0;
+    const step = () => {
+      if (me.travelling !== token || !me.env) return;
+      if (me.isFighting() || me.unconscious > 0 || me.ghost) {
+        me.travelling = null;
+        return me.tell('{YEL}旅程被打斷了。{NOR}\n');
+      }
+      if (me.busy > 0) return w.callOut(step, STEP_SECONDS);
+      const dir = r.dirs[i++];
+      const before = me.room();
+      w.d.move.go(me, dir);
+      if (me.room() === before) {
+        me.travelling = null;
+        return me.tell('{YEL}前面的路走不通，旅程中斷了。{NOR}\n');
+      }
+      if (i >= r.dirs.length) {
+        me.travelling = null;
+        me.tell(`{HIG}你抵達了${me.room().name}。{NOR}\n`);
+        return;
+      }
+      w.callOut(step, STEP_SECONDS);
+    };
+    w.callOut(step, STEP_SECONDS);
+  },
+
+  stop(me) {
+    if (!me.travelling) return me.tell('你沒有在趕路。\n');
+    me.travelling = null;
+    me.tell('你停下了腳步。\n');
+  },
+
+  listLandmarks(me) {
+    const w = this.world;
+    const here = this.planet(me.room().id);
+    const names = LANDMARKS.filter(([, id]) => w.room(id) && this.planet(id) === here).map(([n]) => n);
+    let o = `{HIC}${PLANET_NAMES[here]}的地標{NOR}（travel <地標> 自動前往，path <地標> 只看路線）：\n`;
+    for (let i = 0; i < names.length; i += 6) o += '  ' + names.slice(i, i + 6).map((n) => pad(n, 12)).join('') + '\n';
+    o += '也可以輸入房間的名字，或 travel quest 前往目前任務的地點。\n';
+    me.tell(o);
+  },
+
+  areas(me) {
+    const w = this.world;
+    let o = '{HIC}◎ 區域一覽 ◎{NOR}（建議等級大約是你主要武功的等級）\n';
+    for (const a of AREAS) {
+      const z = w.zones.get(a.zone);
+      if (!z) continue;
+      o += `  ${pad(z.name, 18)}${pad(a.levels, 10)}${pad(`${z.rooms.length} 間`, 8)}${a.how}\n`;
+    }
+    me.tell(o + `目前你的實力約 ${w.d.skills.power(me)}。\n`);
+  },
+
+  recall(me) {
+    const w = this.world;
+    if (me.isFighting()) return me.tell('戰鬥中無法回城！\n');
+    if (me.ghost) return me.tell('你的魂魄只能沿著迴廊往前走。\n');
+    if (me.mech) return me.tell('駕駛 MH 時不能使用回城，先下機吧。\n');
+    if (this.planet(me.room().id) !== this.planet(me.recall)) return me.tell('你的復活點在另一顆行星上，得搭星港航線回去。\n');
+    const wait = Math.ceil(((me.lastRecall ?? -Infinity) + RECALL_COOLDOWN * 4 - w.pulses) / 4);
+    if (wait > 0) return me.tell(`回城的星符還在冷卻，還要 ${Math.ceil(wait / 60)} 分鐘。\n`);
+    const room = w.room(me.recall) || w.room('village/temple');
+    me.lastRecall = w.pulses;
+    me.travelling = null;
+    me.tell('{HIC}你捏碎一枚星符，周圍的景物化作流光……{NOR}\n');
+    w.d.move.teleport(me, room, `${me.name}捏碎一枚星符，化作一道流光消失了。\n`, `一道流光落下，${me.name}出現在這裡。\n`);
+  },
+
+  // ---------- 星港航線 ----------
+  fly(me, arg) {
+    const w = this.world;
+    const room = me.room();
+    const routes = ROUTES[room.id];
+    if (!room.has('spaceport') || !routes) return me.tell('這裡不是星港，沒有航線可以搭。\n');
+    if (!arg) {
+      return me.tell('可以搭乘的航線（fly <代號>）：\n' + routes.map((r) => `  ${pad(r.key, 10)}${pad(r.name, 30)}${r.cost} 星團幣`).join('\n') + '\n');
+    }
+    const r = routes.find((x) => x.key === arg || x.name.includes(arg));
+    if (!r) return me.tell('沒有這條航線。輸入 fly 看清單。\n');
+    if (me.isFighting()) return me.tell('戰鬥中不能登艦！\n');
+    if (me.mech) return me.tell('MH 要另外辦理貨運，先下機吧。\n');
+    if (me.gold < r.cost) return me.tell(`船票要 ${r.cost} 星團幣，你的錢不夠。\n`);
+    me.gold -= r.cost;
+    me.travelling = null;
+    const cabin = w.room('starport/cabin');
+    me.busy = 6;
+    w.d.move.teleport(me, cabin, `${me.name}出示船票，登上了星際航船。\n`, null);
+    me.tell(`{HIC}你付了 ${r.cost} 星團幣。航船緩緩升空，窗外的大地越來越小……{NOR}\n`);
+    w.callOut(() => me.env && me.tell('{CYN}航船進入超空間航道，窗外的星光被拉成一條條銀線。{NOR}\n'), 4);
+    w.callOut(() => {
+      if (!me.env) return;
+      me.busy = 0;
+      me.tell('{HIC}一陣輕微的震動後，航船穩穩降落。{NOR}\n');
+      w.d.move.teleport(me, w.room(r.to), null, `一艘星際航船降落在碼頭，${me.name}走下舷梯。\n`);
+    }, 10);
+  },
+};
+
+const SHORT = { north: 'n', south: 's', east: 'e', west: 'w', up: 'u', down: 'd', northeast: 'ne', northwest: 'nw', southeast: 'se', southwest: 'sw', enter: 'enter', out: 'out' };
+
+
+
+Object.defineProperty(__exports, "DIR_NAMES", { enumerable: true, get: () => DIR_NAMES });
+Object.defineProperty(__exports, "cnum", { enumerable: true, get: () => cnum });
+};
+__defs["core/content/atlas.js"] = function (__exports, __require) {
+// 地標、區域等級表、星港航線、行星劃分（travel、areas、fly 指令用）。
+
+// travel <地標>：名稱 → 房間
+const LANDMARKS = [
+  ['星墜村', 'village/square'], ['村中診所', 'village/clinic'], ['練武場', 'village/training-ground'],
+  ['星辰小廟', 'village/temple'], ['墜落地點', 'village/crash-site'], ['雜貨鋪', 'village/store'],
+  ['王都', 'capital/plaza'], ['王都廣場', 'capital/plaza'], ['法提瑪工房', 'capital/fatima-workshop'],
+  ['機庫', 'capital/hangar'], ['騎士團', 'capital/training-yard'], ['騎士團長', 'capital/knight-hall'],
+  ['魔導院', 'capital/mage-tower'], ['魔導院長', 'capital/mage-library'], ['星辰神殿', 'capital/temple'], ['王宮', 'capital/palace-court'],
+  ['酒館', 'capital/tavern'], ['藥鋪', 'capital/apothecary'], ['錢莊', 'capital/bank'], ['當鋪', 'capital/pawnshop'],
+  ['武器店', 'capital/smithy'], ['防具店', 'capital/armory'], ['星港', 'starport/dock'], ['試煉塔', 'tower/hall'],
+  ['太一宗', 'mountains/taiyi-gate'], ['太一宗掌門', 'mountains/taiyi-hall'], ['流雲門', 'mountains/practice-ground'],
+  ['流雲門掌門', 'mountains/liuyun-hall'], ['觀星台', 'mountains/star-dial'],
+  ['荒野', 'wilds/plain'], ['舊戰場', 'wilds/battlefield'], ['盜賊前哨', 'wilds/outpost'], ['裂谷', 'wilds/canyon'],
+  ['遺跡', 'ruins/entrance'], ['星核之間', 'ruins/core'],
+  ['沉星林', 'eastwood/edge'], ['遺跡深層', 'abyss/gate'], ['雷劫峰', 'peak/foot'],
+  ['獵人小屋', 'eastwood/hunter-cabin'], ['沉星林之心', 'eastwood/star-heart'],
+  ['原型記錄體', 'abyss/memory-vault'], ['古修洞府', 'peak/hermit-cave'], ['雷劫峰頂', 'peak/summit'],
+  ['拉特蘭港', 'hasuha/port'], ['傭兵公會', 'hasuha/guild'], ['拉特蘭神殿', 'hasuha/temple'], ['拉特蘭旅店', 'hasuha/inn'],
+];
+
+// areas 指令：建議等級（和怪物 level、玩家實力同一把尺：大約是你主要武功的等級）
+const AREAS = [
+  { zone: 'village', levels: '1–10', how: '出生地' },
+  { zone: 'eastwood', levels: '12–34', how: '星墜村後山坡往北' },
+  { zone: 'mountains', levels: '8–25', how: '王都西門往西' },
+  { zone: 'wilds', levels: '15–45', how: '王都北門往北' },
+  { zone: 'ruins', levels: '25–45', how: '荒野裂谷往北' },
+  { zone: 'hasuha', levels: '40–72', how: '王都星港搭航線（fly）' },
+  { zone: 'abyss', levels: '50–85', how: '遺跡星核之間往下' },
+  { zone: 'peak', levels: '70–115', how: '星隱山觀星台往上' },
+  { zone: 'tower', levels: '16–190', how: '王都西市集往北；三十層，每層擊敗守關者才能上樓' },
+];
+
+// 星港航線：出發的房間 → 可以去的地方
+const ROUTES = {
+  'starport/dock': [{ key: 'hasuha', name: '哈斯哈聯合共和國・拉特蘭港', to: 'hasuha/port', cost: 200 }],
+  'hasuha/port': [{ key: 'grees', name: '德爾塔・貝倫・格利斯王都星港', to: 'starport/dock', cost: 200 }],
+};
+
+// 不在德爾塔・貝倫的區域
+const PLANET_OF_ZONE = { hasuha: 'hasuha' };
+const PLANET_NAMES = { delta: '德爾塔・貝倫', hasuha: '哈斯哈' };
+const PORT_OF_PLANET = { delta: 'starport/dock', hasuha: 'hasuha/port' };
+
+Object.defineProperty(__exports, "LANDMARKS", { enumerable: true, get: () => LANDMARKS });
+Object.defineProperty(__exports, "AREAS", { enumerable: true, get: () => AREAS });
+Object.defineProperty(__exports, "ROUTES", { enumerable: true, get: () => ROUTES });
+Object.defineProperty(__exports, "PLANET_OF_ZONE", { enumerable: true, get: () => PLANET_OF_ZONE });
+Object.defineProperty(__exports, "PLANET_NAMES", { enumerable: true, get: () => PLANET_NAMES });
+Object.defineProperty(__exports, "PORT_OF_PLANET", { enumerable: true, get: () => PORT_OF_PLANET });
+};
+__defs["core/daemons/team.js"] = function (__exports, __require) {
+// TEAM_D：隊伍。隊長邀請、成員加入後自動跟隨隊長；同房間的隊友分享擊殺經驗（各得七成）。
+
+const MAX_MEMBERS = 5;
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+    this.teams = new Map();
+  },
+
+  of(p) {
+    return p.team ? this.teams.get(p.team) || null : null;
+  },
+
+  invite(p, t) {
+    if (!t || t === p || !t.isPlayer) return p.tell('你要邀請誰？對方必須在你身邊。\n');
+    let team = this.of(p);
+    if (team && team.leader !== p) return p.tell('只有隊長可以邀請人。\n');
+    if (t.team) return p.tell(`${t.name}已經在別的隊伍裡了。\n`);
+    if (!team) {
+      team = { leader: p, members: new Set([p]) };
+      this.teams.set(p.id, team);
+      p.team = p.id;
+    }
+    if (team.members.size >= MAX_MEMBERS) return p.tell(`隊伍最多 ${MAX_MEMBERS} 人。\n`);
+    t.teamInvite = p.id;
+    p.tell(`你邀請${t.name}加入隊伍。\n`);
+    t.tell(`{HIC}${p.name}邀請你加入隊伍，同意請輸入 team join ${p.id}。{NOR}\n`);
+  },
+
+  join(p, leaderId) {
+    const team = this.teams.get(String(leaderId || p.teamInvite || '').toLowerCase());
+    if (p.team) return p.tell('你已經在隊伍裡了，先 team leave。\n');
+    if (!team || p.teamInvite !== team.leader.id) return p.tell('沒有人邀請你，或邀請已經失效。\n');
+    if (team.members.size >= MAX_MEMBERS) return p.tell('隊伍已經滿了。\n');
+    team.members.add(p);
+    p.team = team.leader.id;
+    p.teamInvite = null;
+    this.say(team, `${p.name}加入了隊伍。`);
+    const leader = team.leader;
+    if (leader.room() === p.room()) {
+      if (p.leader) p.leader.followers = p.leader.followers.filter((x) => x !== p);
+      p.leader = leader;
+      leader.followers.push(p);
+      p.tell(`你開始跟隨隊長${leader.name}行動。（follow none 可以取消）\n`);
+    }
+  },
+
+  leave(p, silent = false) {
+    const team = this.of(p);
+    if (!team) return silent ? null : p.tell('你不在任何隊伍裡。\n');
+    team.members.delete(p);
+    p.team = null;
+    if (p.leader === team.leader) {
+      team.leader.followers = team.leader.followers.filter((x) => x !== p);
+      p.leader = null;
+    }
+    if (!silent) p.tell('你離開了隊伍。\n');
+    if (team.leader === p) {
+      this.say(team, `隊長${p.name}解散了隊伍。`);
+      for (const m of team.members) {
+        m.team = null;
+        if (m.leader === p) {
+          p.followers = p.followers.filter((x) => x !== m);
+          m.leader = null;
+        }
+      }
+      this.teams.delete(p.id);
+    } else {
+      this.say(team, `${p.name}離開了隊伍。`);
+      if (team.members.size <= 1) {
+        team.leader.team = null;
+        this.teams.delete(team.leader.id);
+      }
+    }
+  },
+
+  kick(p, id) {
+    const team = this.of(p);
+    if (!team || team.leader !== p) return p.tell('只有隊長可以踢人。\n');
+    const m = [...team.members].find((x) => x.id === String(id).toLowerCase());
+    if (!m || m === p) return p.tell('隊伍裡沒有這個人。\n');
+    m.tell('{YEL}你被請出了隊伍。{NOR}\n');
+    this.leave(m, true);
+  },
+
+  list(p) {
+    const team = this.of(p);
+    if (!team) return p.tell('你不在任何隊伍裡。用 team invite <玩家> 組隊。\n');
+    const rows = [...team.members].map((m) => {
+      const pct = Math.round((m.hp / m.maxHp) * 100);
+      return `  ${m === team.leader ? '{HIY}★{NOR}' : '　'}${m.short()}　氣血 ${pct}%　${m.room() === p.room() ? '在身邊' : m.room()?.name || '？'}`;
+    });
+    p.tell(`{HIC}◎ 隊伍（${team.members.size}/${MAX_MEMBERS}）◎{NOR}\n${rows.join('\n')}\n隊伍頻道：tsay <話>。\n`);
+  },
+
+  say(team, text, from) {
+    for (const m of team.members) m.tell(`{HIC}【隊伍】${from ? `${from.name}：` : ''}${text}{NOR}\n`);
+  },
+
+  // 隊友打倒怪物：同房間的其他隊友各拿七成經驗
+  share(killer, npc) {
+    const team = this.of(killer);
+    if (!team) return;
+    for (const m of team.members) {
+      if (m === killer || m.ghost || m.room() !== killer.room()) continue;
+      this.world.d.combat.reward(m, npc, null, 0.7);
+    }
+  },
+};
+
+
+};
+__defs["core/daemons/tower.js"] = function (__exports, __require) {
+// TOWER_D：星辰試煉塔的進度與首次通關獎勵。
+
+const MILESTONES = {
+  5: [['common/salve', 3]],
+  10: [['common/zhuji-pill', 1]],
+  15: [['common/neili-pill', 3], ['common/jing-pill', 3]],
+  20: [['common/jindan-pill', 1]],
+  25: [['common/yuanying-fruit', 1]],
+  30: [['common/comet-core', 1]],
+};
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+  },
+
+  floorOf(npc) {
+    const m = /^tower\/g(\d+)$/.exec(npc.protoId || '');
+    return m ? Number(m[1]) : 0;
+  },
+
+  onKill(p, npc) {
+    const w = this.world;
+    const n = this.floorOf(npc);
+    if (!n || n !== (p.tower || 0) + 1) return;
+    p.tower = n;
+    const gold = n * 60;
+    const exp = n * n * 15;
+    p.gold += gold;
+    p.exp += exp;
+    const got = [`${exp} 點經驗`, `${gold} 星團幣`];
+    for (const [id, count] of MILESTONES[n] || []) {
+      if (!w.protos.has(id)) continue;
+      for (let i = 0; i < count; i++) w.clone(id).moveTo(p);
+      got.push(`${w.protos.get(id).name}${count > 1 ? ` ×${count}` : ''}`);
+    }
+    p.tell(`{HIY}◆ 你通過了試煉塔第 ${n} 層！首次通關獎勵：${got.join('、')}。{NOR}\n${n < 30 ? '往上的石階亮了起來。\n' : ''}`);
+    if (n === 30 && !p.titles.includes('登塔者')) {
+      p.titles.push('登塔者');
+      p.title = '登塔者';
+      p.tell('{HIY}你站上了塔頂，整個究加太陽星團就在腳下。你獲得了稱號「登塔者」！{NOR}\n');
+    }
+    if (n % 5 === 0) w.d.channel.system(`{HIY}【試煉塔】${p.name}攻上了星辰試煉塔第 ${n} 層！{NOR}`);
+    w.d.login.save(p);
   },
 };
 
@@ -7310,18 +10339,56 @@ __exports.default = [
     },
   },
   {
-    name: 'set', aliases: ['設定'], free: true, usage: 'set [brief on|off]', help: '個人設定。brief：移動時不顯示房間的長描述。',
-    fn(me, arg) {
+    name: 'set', aliases: ['設定'], free: true, usage: 'set [項目] [值]',
+    help: `個人設定（只輸入 set 會列出目前的值）：
+  brief on|off      移動時不顯示房間長描述
+  combat full|brief 戰鬥訊息：brief 時看不到別人沒打中的招式
+  numbers on|off    戰鬥中顯示傷害數字
+  hpline on|off     每回合顯示一行敵我血量（telnet 預設開）
+  wimpy <0-80>      氣血低於這個百分比時自動逃跑，0 是關閉
+  autoloot on|off   打倒怪物時自動拿走屍體上的東西`,
+    fn(me, arg, w) {
       const [k, v] = arg.split(/\s+/);
-      if (k === 'brief') {
-        me.settings.brief = v !== 'off';
-        return me.tell(`簡略模式：${me.settings.brief ? '開' : '關'}。\n`);
+      const on = v !== 'off' && v !== '0';
+      const S = me.settings;
+      switch (k) {
+        case 'brief':
+          S.brief = on;
+          break;
+        case 'combat':
+          S.combat = v === 'brief' ? 'brief' : 'full';
+          break;
+        case 'numbers':
+          S.numbers = on;
+          break;
+        case 'hpline':
+          S.hpline = on;
+          break;
+        case 'wimpy': {
+          const n = Math.max(0, Math.min(80, Number(v) || 0));
+          S.wimpy = n;
+          return me.tell(n ? `氣血低於 ${n}% 時你會自動逃跑。\n` : '自動逃跑已關閉。\n');
+        }
+        case 'autoloot':
+          S.autoloot = on;
+          break;
+        case 'invis':
+          if (me.wiz < 2) return me.tell('沒有這個設定。\n');
+          S.invis = on;
+          break;
+        case undefined:
+        case '': {
+          const yn = (x) => (x ? 'on' : 'off');
+          const hp = S.hpline ?? me.session?.conn?.kind === 'telnet';
+          return me.tell(`目前設定：
+  brief ${yn(S.brief)}　combat ${S.combat || 'full'}　numbers ${yn(S.numbers !== false)}　hpline ${yn(hp)}
+  wimpy ${S.wimpy || 0}%　autoloot ${yn(S.autoloot)}
+（輸入 help set 看說明）\n`);
+        }
+        default:
+          return me.tell('沒有這個設定。輸入 help set 看可以設定的項目。\n');
       }
-      if (k === 'invis' && me.wiz >= 2) {
-        me.settings.invis = v !== 'off';
-        return me.tell(`隱身：${me.settings.invis ? '開' : '關'}。\n`);
-      }
-      me.tell(`目前設定：brief=${me.settings.brief ? 'on' : 'off'}\n`);
+      me.tell(`設定完成：${k} ${v || ''}\n`);
     },
   },
   {
@@ -7359,14 +10426,14 @@ __exports.default = [
     },
   },
   {
-    name: 'top', aliases: ['排行'], free: true, usage: 'top [exp|realm|wealth|fame]', help: '排行榜。',
+    name: 'top', aliases: ['排行'], free: true, usage: 'top [exp|realm|wealth|fame|tower]', help: '排行榜。',
     fn(me, arg, w) {
-      const key = ['exp', 'realm', 'wealth', 'fame'].includes(arg) ? arg : 'exp';
-      const names = { exp: '經驗', realm: '境界', wealth: '財富', fame: '名聲' };
+      const key = ['exp', 'realm', 'wealth', 'fame', 'tower'].includes(arg) ? arg : 'exp';
+      const names = { exp: '經驗', realm: '境界', wealth: '財富', fame: '名聲', tower: '試煉塔' };
       const rows = Object.entries(w.state.top).sort((a, b) => (b[1][key] - a[1][key]) || (b[1].exp - a[1].exp)).slice(0, 10);
       let o = `{HIY}【${names[key]}排行榜】{NOR}\n`;
       rows.forEach(([id, r], i) => {
-        const val = key === 'realm' ? REALMS[r.realm].name : fmtNum(r[key]);
+        const val = key === 'realm' ? REALMS[r.realm].name : key === 'tower' ? `第 ${r.tower || 0} 層` : fmtNum(r[key] || 0);
         o += `  ${pad(String(i + 1), 3)}${pad(`${r.name}(${id})`, 22)}${pad(w.d.rank.familyName(r.family), 14)}${val}\n`;
       });
       me.tell(rows.length ? o : '排行榜上還沒有人。\n');
@@ -7621,12 +10688,17 @@ __exports.default = [
       const [key, ...rest] = arg.split(/\s+/);
       if (!key) {
         if (!list.length) return me.tell('你還沒有任何可以施展的絕招。（激發特殊功夫後才能用）\n');
-        return me.tell('你可以施展的絕招：\n' + list.map((p) => `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 10)}內力 ${p.cost}　需要${S.name(p.skill)} ${p.minLevel} 級`).join('\n') + '\n');
+        return me.tell('你可以施展的絕招：\n' + list.map((p) => {
+          const left = S.cooldownLeft(me, p);
+          return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 10)}內力 ${pad(String(p.cost), 5)}需要${S.name(p.skill)} ${p.minLevel} 級　冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
+        }).join('\n') + '\n');
       }
       const pf = list.find((p) => p.key === key || `${p.cat}.${p.key}` === key || p.name === key);
       if (!pf) return me.tell('你不會這個絕招。輸入 perform 查看清單。\n');
       if ((me.skills[pf.skill] || 0) < pf.minLevel) return me.tell(`你的${S.name(pf.skill)}還不到 ${pf.minLevel} 級，施展不出${pf.name}。\n`);
       if (me.neili < pf.cost) return me.tell(`你的內力不足以施展${pf.name}。\n`);
+      const left = S.cooldownLeft(me, pf);
+      if (left) return me.tell(`${pf.name}才剛用過，還要 ${left} 秒才能再施展。\n`);
       if (S.attackCat(me) !== pf.cat) {
         const need = { sword: '手持劍類兵器', unarmed: '空出雙手', spells: '空手或手持魔導杖，並激發魔導' };
         return me.tell(`施展${pf.name}要${need[pf.cat] || '使用適合的兵器'}。\n`);
@@ -7639,7 +10711,7 @@ __exports.default = [
         C.startFight(me, t, 'kill');
       }
       me.neili -= pf.cost;
-      me.busy = 1;
+      (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
       if (pf.kind === 'damage') {
         C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n' });
@@ -7682,7 +10754,7 @@ __exports.default = [
     },
   },
   {
-    name: 'exert', aliases: ['yun', '運功'], usage: 'exert recover', help: '運功：recover 用 20 點內力療傷。',
+    name: 'exert', aliases: ['yun', '運功'], usage: 'exert recover', help: '運功：recover 用內力療傷（耗費 20 + 內功有效等級÷2，戰鬥中使用會佔掉一回合）。',
     fn(me, arg, w) {
       if (arg === 'recover' || arg === '療傷' || !arg) return w.d.cultivate.recover(me);
       me.tell('目前只能 exert recover。\n');
@@ -7739,9 +10811,9 @@ __exports.default = [
     },
   },
   {
-    name: 'fight', aliases: ['切磋'], usage: 'fight <對象>', help: '切磋武藝，任一方氣血低於一半就停手。對玩家要雙方都輸入 fight 才會開始。',
+    name: 'fight', aliases: ['切磋'], usage: 'fight [對象]', help: '切磋武藝，任一方氣血低於一半就停手。對玩家要雙方都輸入 fight 才會開始。不指定對象時自動挑附近的怪物。',
     fn(me, arg, w) {
-      const t = findLiving(me, arg);
+      const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
       if (!t) return me.tell('這裡沒有這個人。\n');
       const err = w.d.combat.canAttack(me, t, 'fight');
       if (err) return me.tell(err + '\n');
@@ -7758,9 +10830,9 @@ __exports.default = [
     },
   },
   {
-    name: 'kill', aliases: ['殺'], usage: 'kill <對象>', help: '和對方以命相搏，直到一方倒下。',
+    name: 'kill', aliases: ['k', '殺'], usage: 'kill [對象]', help: '和對方以命相搏，直到一方倒下。不指定對象時，自動挑正在打你的、主動攻擊的或附近的一般怪物。',
     fn(me, arg, w) {
-      const t = findLiving(me, arg);
+      const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
       if (!t) return me.tell('這裡沒有這個人。\n');
       const err = w.d.combat.canAttack(me, t, 'kill');
       if (err) return me.tell(err + '\n');
@@ -7769,9 +10841,9 @@ __exports.default = [
     },
   },
   {
-    name: 'hit', aliases: ['偷襲'], usage: 'hit <對象>', help: '趁對方不備搶先出手，然後以命相搏。',
+    name: 'hit', aliases: ['偷襲'], usage: 'hit [對象]', help: '趁對方不備搶先出手，然後以命相搏。',
     fn(me, arg, w) {
-      const t = findLiving(me, arg);
+      const t = arg ? findLiving(me, arg) : w.d.combat.autoTarget(me);
       if (!t) return me.tell('這裡沒有這個人。\n');
       const err = w.d.combat.canAttack(me, t, 'kill');
       if (err) return me.tell(err + '\n');
@@ -7781,25 +10853,18 @@ __exports.default = [
     },
   },
   {
-    name: 'flee', aliases: ['escape', '逃跑'], help: '從戰鬥中逃跑到隨機的出口。',
+    name: 'flee', aliases: ['escape', '逃跑'], help: '從戰鬥中逃跑到隨機的出口。set wimpy <百分比> 可以在氣血過低時自動逃跑。',
     fn(me, arg, w) {
       if (!me.isFighting()) return me.tell('你又沒在打架，跑什麼？\n');
-      const room = me.room();
-      const exits = Object.entries(room.exits).filter(([, to]) => {
-        const r = w.room(to);
-        return r && (!me.mech || r.mhAllowed()) && (me.ghost || r.zone !== 'ghost');
-      });
-      if (!exits.length) return me.tell('這裡無路可逃！\n');
-      const enemyDex = Math.max(...me.targets.map((t) => t.attrs.dex || 20));
-      const chance = 0.4 + (me.attrs.dex - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
-      if (!w.rng.chance(Math.max(0.1, Math.min(0.9, chance)))) {
-        me.busy = 1;
-        return me.act(`${me.name}想要逃跑，卻被攔了回來！\n`, '你想要逃跑，卻被攔了回來！\n');
-      }
-      const [dir, to] = w.rng.pick(exits);
-      w.d.combat.stopAll(me);
-      me.tell('{HIY}你找到空隙，拔腿就跑！{NOR}\n');
-      w.d.move.moveLiving(me, w.room(to), dir);
+      w.d.combat.flee(me);
+    },
+  },
+  {
+    name: 'defend', aliases: ['guard', '防禦'], help: '架起防禦兩回合：受到的傷害減半、招架機率加倍。對付首領蓄力的大招特別有用。',
+    fn(me, arg, w) {
+      if (!me.isFighting()) return me.tell('你又沒在打架。\n');
+      me.guard = 2;
+      me.act(`${me.name}沉腰立馬，架起了防禦的架勢。\n`, '{HIC}你沉腰立馬，全神貫注地防禦。（兩回合內受到的傷害減半）{NOR}\n');
     },
   },
   {
@@ -8138,6 +11203,83 @@ __exports.default = [
 
 
 };
+__defs["core/commands/nav.js"] = function (__exports, __require) {
+// 移動與隊伍的便利指令：travel path stop recall areas fly loot team tsay。
+
+const { Item } = __require("core/entity.js");
+const { findIn, findLiving } = __require("core/parser.js");
+
+__exports.default = [
+  {
+    name: 'travel', aliases: ['tr', '前往'], usage: 'travel [地標|房間名|quest]', help: '自動走到某個地方（每秒一步，戰鬥或被擋住就停下）。不加參數會列出地標；travel quest 前往目前任務的地點。',
+    fn(me, arg, w) {
+      w.d.nav.travel(me, arg);
+    },
+  },
+  {
+    name: 'path', aliases: ['路線'], free: true, usage: 'path [地標|房間名|quest]', help: '顯示走到某個地方的路線，不會自動走。',
+    fn(me, arg, w) {
+      w.d.nav.path(me, arg);
+    },
+  },
+  {
+    name: 'stop', aliases: ['停'], free: true, help: '停止自動旅行。',
+    fn(me, arg, w) {
+      w.d.nav.stop(me);
+    },
+  },
+  {
+    name: 'recall', aliases: ['回城'], help: '捏碎星符回到復活點（最後拜訪的神殿）。十分鐘只能用一次，戰鬥中、駕駛 MH 時不能用。',
+    fn(me, arg, w) {
+      w.d.nav.recall(me);
+    },
+  },
+  {
+    name: 'areas', aliases: ['區域'], free: true, help: '列出所有區域、建議等級與怎麼去。',
+    fn(me, arg, w) {
+      w.d.nav.areas(me);
+    },
+  },
+  {
+    name: 'fly', aliases: ['搭船', '航線'], usage: 'fly [目的地代號]', help: '在星港搭乘星際航線前往其他行星。不加參數列出航線。',
+    fn(me, arg, w) {
+      w.d.nav.fly(me, arg);
+    },
+  },
+  {
+    name: 'loot', aliases: ['摸屍'], usage: 'loot [屍體]', help: '拿走屍體上所有的東西（等於 get all from corpse）。set autoloot on 可以自動拿。',
+    fn(me, arg, w) {
+      const room = me.room();
+      const corpse = findIn(room.inv, arg || 'corpse', (o) => o instanceof Item && o.type === 'corpse');
+      if (!corpse) return me.tell('這裡沒有屍體。\n');
+      w.d.combat.loot(me, corpse);
+    },
+  },
+  {
+    name: 'team', aliases: ['隊伍'], usage: 'team [invite|join|leave|kick] [玩家]', help: '組隊：隊長 team invite <玩家>，對方 team join <隊長>。隊員會跟隨隊長，同房間的隊友分享擊殺經驗（各得七成）。只輸入 team 看隊伍狀態。',
+    fn(me, arg, w) {
+      const [sub, who] = arg.split(/\s+/);
+      const T = w.d.team;
+      if (sub === 'invite') return T.invite(me, findLiving(me, who || ''));
+      if (sub === 'join') return T.join(me, who);
+      if (sub === 'leave') return T.leave(me);
+      if (sub === 'kick') return T.kick(me, who);
+      T.list(me);
+    },
+  },
+  {
+    name: 'tsay', aliases: ['隊頻'], free: true, usage: 'tsay <話>', help: '隊伍頻道。',
+    fn(me, arg, w) {
+      const team = w.d.team.of(me);
+      if (!team) return me.tell('你不在任何隊伍裡。\n');
+      if (!arg) return me.tell('你要說什麼？\n');
+      w.d.team.say(team, arg, me);
+    },
+  },
+];
+
+
+};
 __defs["core/storage-memory.js"] = function (__exports, __require) {
 // 記憶體存檔（測試用，也是單機版 localStorage 存檔的基底）。passwordless 時不驗證密碼。
 
@@ -8287,10 +11429,38 @@ __require("web/local.js");
       mini[3].querySelector('.fill').style.width = pct(d.mech.hp, d.mech.maxHp);
       mini[3].querySelector('span').textContent = `MH ${d.mech.hp}`;
     }
+    onFoe(d);
     $('#exp').textContent = Number(d.exp || 0).toLocaleString();
     $('#pot').textContent = d.pot ?? 0;
     $('#gold').textContent = d.gold ?? 0;
   }
+
+  // 戰鬥中：顯示敵人血條，快捷列換成戰鬥指令與可用的絕招
+  let lastPerforms = '';
+  function onFoe(d) {
+    const t = d.target;
+    $('#foe').hidden = !t;
+    if (t) {
+      const pctv = Math.max(0, Math.round((t.hp / Math.max(1, t.maxHp)) * 100));
+      const tag = t.rank === 'boss' ? '《首領》' : t.rank === 'elite' ? '《菁英》' : '';
+      $('#foe-name').innerHTML = `${esc(tag + t.name)}${t.charging ? ` <span class="warn">⚠ 蓄力：${esc(t.charging)}</span>` : ''}`;
+      $('#foe-fill').style.width = `${pctv}%`;
+      $('#foe-pct').textContent = `${pctv}%`;
+    }
+    const fighting = !!d.fighting;
+    $('#combat-chips').hidden = !fighting;
+    $('#chips').hidden = fighting;
+    if (!fighting) return;
+    const key = JSON.stringify(d.performs || []);
+    if (key === lastPerforms) return;
+    lastPerforms = key;
+    $('#perform-chips').innerHTML = (d.performs || []).map((p) =>
+      `<button type="button" data-pf="${esc(p.key)}" class="${p.wait || !p.ok ? 'cd' : ''}">${esc(p.name)}${p.wait ? ` ${p.wait}s` : ''}</button>`).join('');
+  }
+  $('#perform-chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pf]');
+    if (b) send(`perform ${b.dataset.pf}`);
+  });
 
   function onRoom(d) {
     $('#room-name').textContent = d.name || '—';
@@ -8378,9 +11548,9 @@ __require("web/local.js");
   function setPanel(open) {
     side.classList.toggle('open', open);
     scrim.hidden = !open;
-    $('#panel-btn').setAttribute('aria-expanded', String(open));
+    document.querySelectorAll('.panel-btn').forEach((b) => b.setAttribute('aria-expanded', String(open)));
   }
-  $('#panel-btn').addEventListener('click', () => setPanel(!side.classList.contains('open')));
+  document.querySelectorAll('.panel-btn').forEach((b) => b.addEventListener('click', () => setPanel(!side.classList.contains('open'))));
   scrim.addEventListener('click', () => setPanel(false));
 
   // ---------- 點選人物、物品時的動作選單 ----------

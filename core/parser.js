@@ -66,7 +66,35 @@ export async function runOne(world, me, line) {
   const room = me.room();
   if (room && room.exits[verb]) return world.d.move.go(me, verb);
 
-  me.tell(`什麼？（找不到「${verb}」這個指令，輸入 help 看指令列表）\n`);
+  const guess = suggest(world, me, verb);
+  me.tell(`什麼？（找不到「${verb}」這個指令${guess ? `，你是不是要輸入「${guess}」` : ''}。輸入 help 看說明）\n`);
+}
+
+// 打錯字時找最接近的指令（編輯距離 ≤ 2）
+function distance(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+export function suggest(world, me, verb) {
+  if (verb.length < 3) return null;
+  let best = null;
+  let bestD = 3;
+  for (const [name, cmd] of world.cmds) {
+    if ((cmd.level || 0) > (me.wiz || 0) || !/^[a-z]+$/.test(name)) continue;
+    const d = distance(verb, name);
+    if (d < bestD) {
+      bestD = d;
+      best = name;
+    }
+  }
+  return best;
 }
 
 // 從清單中找目標：「劍」「sword 2」「第二把劍」不支援，只支援「關鍵字 序號」

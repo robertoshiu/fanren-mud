@@ -7,12 +7,18 @@ import mountains from './zones/mountains.js';
 import wilds from './zones/wilds.js';
 import ruins from './zones/ruins.js';
 import ghost from './zones/ghost.js';
+import starport from './zones/starport.js';
+import tower from './zones/tower.js';
+import eastwood from './zones/eastwood.js';
+import abyss from './zones/abyss.js';
+import peak from './zones/peak.js';
+import hasuha from './zones/hasuha.js';
 import skills from './skills.js';
 import emotes from './emotes.js';
 import help from './help.js';
 
 export default {
-  zones: [common, village, capital, mountains, wilds, ruins, ghost],
+  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha],
   skills,
   emotes,
   help,

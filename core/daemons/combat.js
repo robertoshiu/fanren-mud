@@ -80,6 +80,7 @@ export default {
       this.stopFight(a, t);
       return;
     }
+    if (a instanceof Npc && a.abilities.length && this.useAbility(a, t)) return;
     this.attack(a, t);
     if (t.dead || !a.env) return;
     const extra = ((a.attrs.dex || 20) - (t.attrs.dex || 20)) / 100;
@@ -87,16 +88,21 @@ export default {
   },
 
   // 個人化訊息：攻擊者看到「你」，目標也看到「你」
-  msg(room, tpl, a, t, v = {}) {
+  // opts.minor：沒打中的招式，簡略模式（set combat brief）下旁觀者看不到
+  // opts.dmg：傷害數字，只給攻守雙方看（set numbers off 可以關掉）
+  msg(room, tpl, a, t, v = {}, opts = {}) {
     if (!room) return;
     for (const viewer of room.livings()) {
-      const text = fill(tpl, {
+      const party = viewer === a || viewer === t;
+      if (opts.minor && !party && viewer.settings?.combat === 'brief') continue;
+      let text = fill(tpl, {
         ...v,
         N: viewer === a ? '你' : a.name,
         n: t ? (viewer === t ? '你' : t.name) : '',
         P: viewer === a ? '你' : pronoun(a),
         p: t ? (viewer === t ? '你' : pronoun(t)) : '',
       });
+      if (opts.dmg && party && viewer.settings?.numbers !== false) text += ` {WHT}(${viewer === t ? '-' : ''}${opts.dmg}){NOR}`;
       viewer.tell(text + '\n');
     }
   },
@@ -123,17 +129,17 @@ export default {
     const tpl = opts.tpl || S.attackAction(a, cat);
     let result;
     if (!opts.noDefense && rng.random() * (ap + dp) < dp * DEFENSE) result = 'dodge';
-    else if (!opts.noDefense && rng.random() * (ap + pp) < pp * DEFENSE) result = 'parry';
+    else if (!opts.noDefense && rng.random() * (ap + pp) < pp * DEFENSE * (t.guard > 0 ? 2 : 1)) result = 'parry';
     else result = 'hit';
 
     if (result === 'dodge') {
-      this.msg(room, `${tpl}${S.dodgeMsg(t)}`, a, t, vars);
+      this.msg(room, `${tpl}${S.dodgeMsg(t)}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'dodge', 1 + rng.int(3));
       return { result };
     }
     if (result === 'parry') {
       const tw = t.weapon();
-      this.msg(room, `${tpl}${fill(S.parryMsg(t), { w: tw ? tw.name : '雙手' })}`, a, t, vars);
+      this.msg(room, `${tpl}${fill(S.parryMsg(t), { w: tw ? tw.name : '雙手' })}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
       return { result };
     }
@@ -142,8 +148,9 @@ export default {
       a.neili -= a.enforce;
       base += a.enforce;
     }
-    const dmg = this.mitigate(base * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
-    this.msg(room, `${tpl}${this.hitText(dmg, t)}`, a, t, vars);
+    let dmg = this.mitigate(base * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
+    if (t.guard > 0) dmg = Math.max(1, Math.round(dmg / 2));
+    this.msg(room, `${tpl}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, 1 + rng.int(3));
     this.receiveDamage(t, dmg, a);
     return { result, dmg };
@@ -152,7 +159,8 @@ export default {
   // 傷害 = 武器 + 膂力÷2（魔導用悟性）+ 攻擊技能有效等級÷3 + NPC 等級加成
   baseDamage(a, cat) {
     const wp = a.weapon();
-    return (wp?.weapon?.damage || 0) + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
+    const raw = (wp?.weapon?.damage || 0) + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
+    return raw * (a.enraged || 1);
   },
 
   // 護甲按比例減傷：ac / (ac + 50)
@@ -217,9 +225,156 @@ export default {
     if (player?.isFatima) player = player.owner;
     if (player instanceof Player) {
       this.reward(player, t, corpse);
+      w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
+      if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
     w.removeLiving(t);
+  },
+
+  // 把屍體裡的東西全部拿走
+  loot(p, corpse, auto = false) {
+    const items = corpse.inv.filter((o) => o instanceof Item);
+    if (!items.length && !corpse.gold) {
+      if (!auto) p.tell(`${corpse.name}裡什麼也沒有。\n`);
+      return;
+    }
+    const got = [];
+    for (const it of items) {
+      it.moveTo(p);
+      got.push(it.short());
+      this.world.d.quest?.onGet(p, it);
+    }
+    if (corpse.gold) {
+      p.gold += corpse.gold;
+      got.push(`${corpse.gold} 枚星團幣`);
+      corpse.gold = 0;
+    }
+    p.tell(`{CYN}你從${corpse.name}上${auto ? '順手' : ''}拿走了：${got.join('、')}。{NOR}\n`);
+  },
+
+  // ---------- 菁英與首領的特殊招式 ----------
+  useAbility(a, t) {
+    const w = this.world;
+    const room = a.room();
+    if (a.charging) {
+      const ab = a.charging;
+      a.charging = null;
+      this.execAbility(a, t, ab);
+      return true;
+    }
+    const ratio = a.hp / a.maxHp;
+    for (const ab of a.abilities) {
+      if (ab.once && a.usedOnce.has(ab.name)) continue;
+      if (ab.below && ratio >= ab.below) continue;
+      if (ab.kind === 'heal' && ratio > 0.9) continue;
+      if (!w.rng.chance(ab.chance ?? 0.15)) continue;
+      if (ab.once) a.usedOnce.add(ab.name);
+      if (ab.charge) {
+        a.charging = ab;
+        this.msg(room, `{HIY}⚠ ${ab.warn || `$N開始蓄力，準備施展「${ab.name}」！`}{NOR}`, a, t);
+        for (const p of a.targets) if (p.isPlayer && p.room() === room) p.tell('{YEL}（輸入 defend 架起防禦可以擋下一半傷害，或 flee 逃跑。）{NOR}\n');
+        return true;
+      }
+      this.execAbility(a, t, ab);
+      return true;
+    }
+    return false;
+  },
+
+  execAbility(a, t, ab) {
+    const w = this.world;
+    const room = a.room();
+    const title = `{HIM}【${ab.name}】{NOR}`;
+    switch (ab.kind) {
+      case 'damage':
+        this.attack(a, t, { mult: ab.mult || 2, tpl: `${title}${ab.msg || '$N使出全力攻向$n！'}` });
+        break;
+      case 'aoe':
+        this.msg(room, `${title}${ab.msg || '$N的攻擊席捲了四周！'}`, a, t);
+        for (const x of [...a.targets]) if (x.room() === room && !x.dead && x.unconscious <= 0) this.attack(a, x, { mult: ab.mult || 1.5, tpl: '' });
+        break;
+      case 'busy':
+        this.msg(room, `${title}${ab.msg || '$N困住了$n！'}`, a, t);
+        t.busy = Math.max(t.busy, ab.rounds || 2);
+        this.msg(room, '{HIY}$n一時動彈不得！{NOR}', a, t);
+        break;
+      case 'heal': {
+        const heal = Math.round(a.maxHp * (ab.amount || 0.15));
+        a.hp = Math.min(a.maxHp, a.hp + heal);
+        this.msg(room, `${title}${ab.msg || '$N的傷勢迅速復原了。'}`, a, t);
+        break;
+      }
+      case 'summon': {
+        this.msg(room, `${title}${ab.msg || '$N召來了幫手！'}`, a, t);
+        const id = w.resolveId(a.proto?.zone || 'common', ab.npc);
+        if (!w.protos.has(id)) break;
+        for (let i = 0; i < (ab.count || 1); i++) {
+          const m = w.clone(id);
+          m.summoned = true;
+          // 召喚出來的手下比較弱：氣血與傷害打六折
+          m.hpMult = (m.hpMult || 1) * 0.6;
+          m.dmgBonus = Math.round((m.dmgBonus || 0) * 0.6);
+          m.hp = m.maxHp;
+          m.moveTo(room);
+          this.startFight(m, t, 'kill');
+          w.callOut(() => {
+            if (m.env && !m.isFighting()) {
+              m.room()?.broadcast(`${m.name}消失在暗處。\n`, m);
+              w.removeLiving(m);
+            }
+          }, 300);
+        }
+        break;
+      }
+      case 'enrage':
+        a.enraged = ab.mult || 1.5;
+        this.msg(room, `${title}{HIR}${ab.msg || '$N陷入狂暴！'}{NOR}`, a, t);
+        break;
+      default:
+        this.attack(a, t);
+    }
+  },
+
+  // 難度顏色：給房間清單與 consider 用
+  diffColor(me, t) {
+    const S = this.world.d.skills;
+    const r = S.power(t) / Math.max(1, S.power(me));
+    if (r < 0.6) return '{HIG}';
+    if (r < 0.9) return '{GRN}';
+    if (r < 1.15) return '{HIY}';
+    if (r < 1.6) return '{YEL}';
+    if (r < 2.5) return '{HIR}';
+    return '{MAG}';
+  },
+
+  // 逃跑：指令與自動逃跑（wimpy）共用
+  flee(me, auto = false) {
+    const w = this.world;
+    const room = me.room();
+    const exits = Object.entries(room.exits).filter(([, to]) => {
+      const r = w.room(to);
+      return r && (!me.mech || r.mhAllowed()) && r.zone !== 'ghost' && !(r.floor && r.floor > (me.tower || 0) + 1);
+    });
+    if (!exits.length) return me.tell('這裡無路可逃！\n');
+    const enemyDex = Math.max(...me.targets.map((x) => x.attrs.dex || 20), 0);
+    const chance = 0.4 + (me.attrs.dex - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
+    if (!w.rng.chance(Math.max(0.1, Math.min(0.9, chance)))) {
+      me.busy = 1;
+      return me.act(`${me.name}想要逃跑，卻被攔了回來！\n`, `${auto ? '{YEL}你想趁亂撤退，' : '你想要逃跑，'}卻被攔了回來！{NOR}\n`);
+    }
+    const [dir, to] = w.rng.pick(exits);
+    this.stopAll(me);
+    me.tell(auto ? '{HIY}你的氣血太低，自動找空隙撤退了！（set wimpy 可以調整）{NOR}\n' : '{HIY}你找到空隙，拔腿就跑！{NOR}\n');
+    w.d.move.moveLiving(me, w.room(to), dir);
+  },
+
+  // kill／fight 沒指定對象時，自動挑一個：先挑正在打我的，再挑主動怪，最後挑一般怪（不挑商人、師父、衛兵、法提瑪）
+  autoTarget(me) {
+    const room = me.room();
+    const npcs = room.livings().filter((l) => l instanceof Npc && !l.has('nokill') && !l.isFatima && l.unconscious <= 0 && !l.ghost);
+    const safeToHit = (l) => !l.shop && !l.master && !l.has('guard') && !l.claimGuard;
+    return npcs.find((l) => l.targets.includes(me)) || npcs.find((l) => l.has('aggressive')) || npcs.find(safeToHit) || null;
   },
 
   makeCorpse(t) {
@@ -229,9 +384,12 @@ export default {
     c.unit = '具';
     c.weight = 50;
     c.flags.add('noget');
+    // 身上帶的東西一定掉；穿戴中的武器防具只有四分之一機率掉（避免每殺一隻就掉一把好劍），drops 另外計算
     for (const it of [...t.inv]) {
+      const worn = !!it.equipped;
       it.equipped = null;
-      it.moveTo(c);
+      if (!worn || w.rng.chance(0.25)) it.moveTo(c);
+      else it.moveTo(null);
     }
     c.gold = t.gold || 0;
     for (const d of t.drops || []) {
@@ -247,20 +405,22 @@ export default {
     return c;
   },
 
-  reward(p, npc) {
+  reward(p, npc, corpse = null, share = 1) {
     const w = this.world;
     const S = w.d.skills;
     const L = npc.level || 1;
     const factor = Math.max(0.1, Math.min(1.5, L / Math.max(1, S.cap(p))));
-    let exp = Math.round((10 + L * L * 1.5) * factor);
+    let exp = Math.round((10 + L * L * 1.5) * factor * share * (npc.rank === 'boss' ? 2 : npc.rank === 'elite' ? 1.5 : 1) * (npc.summoned ? 0.3 : 1));
     if (w.state.comet?.active) exp = Math.round(exp * 1.5);
     exp = Math.round(exp * (w.d.nation?.expBonus(p) || 1));
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
-    p.kills++;
-    p.fame += Math.max(0, Math.floor(L / 10));
-    p.tell(`{HIG}你獲得了 ${exp} 點經驗、${pot} 點潛能。{NOR}\n`);
+    if (share === 1) {
+      p.kills++;
+      p.fame += Math.max(0, Math.floor(L / 10));
+    }
+    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。{NOR}\n`);
     w.d.fatima?.onKill(p, npc);
   },
 

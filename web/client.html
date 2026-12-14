@@ -36,9 +36,23 @@
       <div class="mini-bar"><i class="fill neili"></i><span>內力</span></div>
       <div class="mini-bar mh" hidden><i class="fill mh"></i><span>MH</span></div>
     </div>
+    <div class="foe" id="foe" hidden>
+      <span class="foe-name" id="foe-name"></span>
+      <div class="foe-bar"><i class="fill foe-fill" id="foe-fill"></i></div>
+      <span class="foe-pct" id="foe-pct"></span>
+    </div>
     <div id="out" class="out" aria-live="polite" role="log"></div>
-    <nav class="chips" aria-label="快捷指令">
-      <button type="button" class="panel-btn" id="panel-btn" aria-expanded="false">☰ 面板</button>
+    <nav class="chips combat" id="combat-chips" aria-label="戰鬥指令" hidden>
+      <button type="button" class="panel-btn" aria-expanded="false" aria-label="面板">☰</button>
+      <button type="button" data-cmd="flee" class="warn">逃跑</button>
+      <button type="button" data-cmd="defend">防禦</button>
+      <button type="button" data-cmd="exert recover">運功療傷</button>
+      <span id="perform-chips" class="perform-chips"></span>
+      <button type="button" data-cmd="eat salve">金創藥</button>
+      <button type="button" data-cmd="hp">氣血</button>
+    </nav>
+    <nav class="chips" id="chips" aria-label="快捷指令">
+      <button type="button" class="panel-btn" aria-expanded="false">☰ 面板</button>
       <button type="button" data-cmd="look">看</button>
       <button type="button" data-cmd="map">地圖</button>
       <button type="button" data-cmd="hp">氣血</button>
@@ -47,7 +61,10 @@
       <button type="button" data-cmd="quest">任務</button>
       <button type="button" data-cmd="skills">武功</button>
       <button type="button" data-cmd="get all">撿全部</button>
-      <button type="button" data-cmd="flee">逃跑</button>
+      <button type="button" data-cmd="kill">打怪</button>
+      <button type="button" data-cmd="travel quest">任務導航</button>
+      <button type="button" data-cmd="travel">導航…</button>
+      <button type="button" data-cmd="recall">回城</button>
       <button type="button" data-fill="kill ">殺…</button>
       <button type="button" data-fill="say ">說…</button>
       <button type="button" data-fill="chat ">閒聊…</button>

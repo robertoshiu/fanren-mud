@@ -98,7 +98,7 @@ export default {
     'star-dial': {
       name: '觀星台',
       desc: '星隱山的峰頂被削成一座圓形石台，台中央嵌著一座直徑數丈的古星盤。星盤以不知名的銀白金屬鑄成，表面的星軌隨時辰緩緩轉動，即使在白天也閃著細碎的星光。太一宗典籍記載，這是超帝國時代遺留的觀測儀器，開山祖師便是在此悟出太一玄功。山風凜冽，雲海在腳下翻湧。',
-      exits: { down: 'taiyi-hall' },
+      exits: { down: 'taiyi-hall', up: 'peak/foot' },
       flags: ['outdoor', 'nomh'],
       spawns: [{ npc: 'star-keeper', max: 1 }, { item: 'ancient-astrolabe', max: 1 }],
       details: {

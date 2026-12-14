@@ -94,6 +94,8 @@ export default {
     w.d.combat.stopAll(p);
     await this.save(p);
     w.d.fatima?.onLogout(p);
+    w.d.team?.leave(p, true);
+    p.travelling = null;
     for (const f of [...p.followers]) f.leader = null;
     p.followers = [];
     if (p.leader) {
@@ -117,7 +119,7 @@ export default {
       await w.storage.savePlayer(p.id, p.toJSON());
       w.state.top[p.id] = {
         name: p.name, exp: p.exp, realm: p.realm, wealth: p.gold + p.bank, fame: p.fame,
-        family: p.family, kills: p.kills,
+        family: p.family, kills: p.kills, tower: p.tower || 0,
       };
     } catch (e) {
       w.log('存檔失敗', p.id, e?.stack || e);
@@ -133,7 +135,21 @@ export default {
       exp: p.exp, pot: p.pot, gold: p.gold, realm: REALMS[p.realm].name,
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
+      target: this.targetInfo(p),
+      performs: p.isFighting() ? this.world.d.skills.performStatus(p) : [],
     });
+  },
+
+  // 目前的戰鬥對象（網頁客戶端畫敵人血條用）
+  targetInfo(p) {
+    const t = p.targets.find((x) => x.env && x.room() === p.room());
+    if (!t) return null;
+    const m = t.mech;
+    return {
+      name: t.name, rank: t.rank || null,
+      hp: Math.max(0, m ? m.hp : t.hp), maxHp: m ? m.maxHp : t.maxHp,
+      charging: t.charging ? t.charging.name : null,
+    };
   },
 
   sendRoom(p) {

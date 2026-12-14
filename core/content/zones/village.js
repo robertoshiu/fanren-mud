@@ -80,7 +80,7 @@ export default {
     hill: {
       name: '後山坡',
       desc: '站在坡頂可以俯瞰整個星墜村：炊煙裊裊，田地像一塊塊綠色的拼布。往北望去，格利斯王都的城牆綿延在地平線上，更遠處是一片灰黃色的荒野，據說荒野盡頭藏著古代超帝國的遺跡。',
-      exits: { south: 'woods' },
+      exits: { south: 'woods', north: 'eastwood/edge' },
       flags: ['outdoor'],
       spawns: [{ npc: 'wild-boar', max: 1 }],
     },

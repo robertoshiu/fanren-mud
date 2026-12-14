@@ -45,12 +45,13 @@ export default {
       desc: '大道分成上下兩層：地面是行人與馬車走的寬闊石道，半空中架著一條半透明的導光軌，懸浮車無聲滑過，只留下淡淡的臭氧味。大道西側是騎士團機庫的巨大閘門，東側是星辰神殿的白色廊柱；西北與東北分別聳立著騎士團本部和星詠塔，再往北便是北門。',
       exits: {
         south: 'plaza', north: 'north-gate', west: 'hangar', east: 'temple',
-        northwest: 'knight-hall', northeast: 'mage-tower',
+        northwest: 'knight-hall', northeast: 'mage-tower', up: 'starport/lobby',
       },
       flags: ['outdoor', 'city'],
       details: {
         '懸浮車|導光軌': '懸浮車的車身扁平光滑，車底泛著一層淡青色的光。據說坐一趟的錢，夠在石板街上吃三天包子。',
         '閘門|機庫': '機庫閘門高得驚人，門上漆著騎士團的星劍紋章，門縫裡不時噴出一陣白色蒸汽。',
+        '星港|升降梯': '大道中央有一座透明的升降梯，直通懸浮在王都上空的星港（往上走 up）。',
       },
     },
 
@@ -167,7 +168,7 @@ export default {
     'market': {
       name: '西市集',
       desc: '西市集是王都最熱鬧的地方，帆布攤子一路擠到西門口。賣香料的、修理晶片終端的、吆喝烤肉串的，各種叫賣聲混成一片。攤位頭頂飄著廉價的全息廣告，在陽光下顯得有些褪色。空氣裡有炭火、香料與機油的味道。東邊是中央廣場，西邊是西門，南邊有一條窄巷。',
-      exits: { east: 'plaza', west: 'west-gate', south: 'alley' },
+      exits: { east: 'plaza', west: 'west-gate', south: 'alley', north: 'tower/hall' },
       flags: ['outdoor', 'city'],
       spawns: [{ npc: 'vendor', max: 1 }],
       details: {

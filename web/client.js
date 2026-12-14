@@ -103,10 +103,38 @@
       mini[3].querySelector('.fill').style.width = pct(d.mech.hp, d.mech.maxHp);
       mini[3].querySelector('span').textContent = `MH ${d.mech.hp}`;
     }
+    onFoe(d);
     $('#exp').textContent = Number(d.exp || 0).toLocaleString();
     $('#pot').textContent = d.pot ?? 0;
     $('#gold').textContent = d.gold ?? 0;
   }
+
+  // 戰鬥中：顯示敵人血條，快捷列換成戰鬥指令與可用的絕招
+  let lastPerforms = '';
+  function onFoe(d) {
+    const t = d.target;
+    $('#foe').hidden = !t;
+    if (t) {
+      const pctv = Math.max(0, Math.round((t.hp / Math.max(1, t.maxHp)) * 100));
+      const tag = t.rank === 'boss' ? '《首領》' : t.rank === 'elite' ? '《菁英》' : '';
+      $('#foe-name').innerHTML = `${esc(tag + t.name)}${t.charging ? ` <span class="warn">⚠ 蓄力：${esc(t.charging)}</span>` : ''}`;
+      $('#foe-fill').style.width = `${pctv}%`;
+      $('#foe-pct').textContent = `${pctv}%`;
+    }
+    const fighting = !!d.fighting;
+    $('#combat-chips').hidden = !fighting;
+    $('#chips').hidden = fighting;
+    if (!fighting) return;
+    const key = JSON.stringify(d.performs || []);
+    if (key === lastPerforms) return;
+    lastPerforms = key;
+    $('#perform-chips').innerHTML = (d.performs || []).map((p) =>
+      `<button type="button" data-pf="${esc(p.key)}" class="${p.wait || !p.ok ? 'cd' : ''}">${esc(p.name)}${p.wait ? ` ${p.wait}s` : ''}</button>`).join('');
+  }
+  $('#perform-chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pf]');
+    if (b) send(`perform ${b.dataset.pf}`);
+  });
 
   function onRoom(d) {
     $('#room-name').textContent = d.name || '—';
@@ -194,9 +222,9 @@
   function setPanel(open) {
     side.classList.toggle('open', open);
     scrim.hidden = !open;
-    $('#panel-btn').setAttribute('aria-expanded', String(open));
+    document.querySelectorAll('.panel-btn').forEach((b) => b.setAttribute('aria-expanded', String(open)));
   }
-  $('#panel-btn').addEventListener('click', () => setPanel(!side.classList.contains('open')));
+  document.querySelectorAll('.panel-btn').forEach((b) => b.addEventListener('click', () => setPanel(!side.classList.contains('open'))));
   scrim.addEventListener('click', () => setPanel(false));
 
   // ---------- 點選人物、物品時的動作選單 ----------

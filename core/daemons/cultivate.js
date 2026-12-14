@@ -56,12 +56,15 @@ export default {
     me.act(`${me.name}深深吸了一口氣，臉色好了許多。\n`, `你吐納調息，用 ${n} 點內力恢復了精神。\n`);
   },
 
+  // 耗費隨內功提升（20 + 有效等級÷2），戰鬥中使用會佔掉下一回合
   recover(me) {
-    const cost = 20;
-    if (me.neili < cost) return me.tell('你的內力不夠。\n');
+    const eff = this.world.d.skills.eff(me, 'force');
+    const cost = 20 + Math.floor(eff / 2);
+    if (me.neili < cost) return me.tell(`你的內力不夠（需要 ${cost} 點）。\n`);
     if (me.hp >= me.maxHp) return me.tell('你現在氣血充盈，不需要療傷。\n');
     me.neili -= cost;
-    const heal = 30 + this.world.d.skills.eff(me, 'force') * 2;
+    if (me.isFighting()) me.busy = Math.max(me.busy, 1);
+    const heal = 30 + eff * 2;
     me.hp = Math.min(me.maxHp, me.hp + heal);
     me.act(`${me.name}深吸一口氣，運功療傷，臉色紅潤了些。\n`, `你運起內力在體內流轉一周，恢復了 ${heal} 點氣血。\n`);
   },

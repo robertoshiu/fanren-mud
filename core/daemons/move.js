@@ -20,6 +20,9 @@ export default {
     if (me.isFighting()) return me.tell('你正在戰鬥中，想脫身請用 flee。\n');
     if (me.ghost && target.zone !== 'ghost') return w.d.death.revive(me);
     if (me.mech && !target.mhAllowed()) return me.tell('MH 的巨大機體開不進那裡。（要下機請用 disembark）\n');
+    if (target.floor && target.floor > (me.tower || 0) + 1 && !(me.wiz >= 2)) {
+      return me.tell(`一股無形的力量把你擋了回來——你還沒有擊敗第${cnum(target.floor - 1)}層的守關者。\n`);
+    }
     if (me.isPlayer && me.food <= 0 && me.water <= 0 && w.rng.chance(0.3)) return me.tell('你又餓又渴，兩腿發軟，一步也邁不動。\n');
     this.moveLiving(me, target, dir);
   },
@@ -86,7 +89,7 @@ export default {
     for (const line of items) out += `  ${line}\n`;
     for (const l of room.livings()) {
       if (l === me) continue;
-      out += `  ${this.livingLine(l, true)}\n`;
+      out += `  ${this.livingLine(l, true, me)}\n`;
     }
     me.tell(out);
   },
@@ -112,13 +115,18 @@ export default {
     });
   },
 
-  livingLine(l, linked = false) {
+  // viewer 有值時，可攻擊的 NPC 名字依難度上色（綠＝輕鬆、黃＝相當、紅＝危險、紫＝別碰）
+  livingLine(l, linked = false, viewer = null) {
     const w = this.world;
     let s = '';
     if (l.mech) s += `{HIW}【${l.mech.name}】{NOR}`;
+    if (l.rank === 'boss') s += '{HIR}《首領》{NOR}';
+    else if (l.rank === 'elite') s += '{HIY}《菁英》{NOR}';
     const title = l instanceof Player ? w.d.rank.title(l) : l.title;
     if (title) s += `${title} `;
-    s += linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : 'npc') : l.short();
+    const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : 'npc') : l.short();
+    const color = viewer && !(l instanceof Player) && !l.has('nokill') && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
+    s += color ? `${color}${name}{NOR}` : name;
     if (l.isFatima) s += ' {HIM}（法提瑪）{NOR}';
     if (l instanceof Player && l.linkdead) s += ' {HIR}<斷線中>{NOR}';
     if (l.unconscious > 0) s += ' {HIR}<昏迷不醒>{NOR}';

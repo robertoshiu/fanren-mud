@@ -96,6 +96,7 @@ export default {
   onKill(p, npc) {
     const w = this.world;
     w.d.cultivate.onTrialKilled(p, npc);
+    w.d.tower?.onKill(p, npc);
     const q = this.current(p);
     if (q && (q.goal.type === 'kill' || (q.goal.type === 'mhkill' && p.mech)) && npc.protoId === q.goal.target) {
       const pr = p.quests.main.progress;
@@ -175,8 +176,11 @@ export default {
   bounty(p, npc) {
     const w = this.world;
     if (p.quests.bounty) return npc.say(`你手上還有一張懸賞單沒完成呢：${p.quests.bounty.text}`);
-    const pool = BOUNTIES.filter((b) => w.protos.has(b.target));
-    if (!pool.length) return npc.say('最近沒有懸賞。');
+    const power = w.d.skills.power(p);
+    const all = BOUNTIES.filter((b) => w.protos.has(b.target));
+    const fit = all.filter((b) => power >= (b.min ?? 0) && power <= (b.max ?? Infinity));
+    const pool = fit.length ? fit : all.filter((b) => (b.min ?? 0) <= power);
+    if (!pool.length) return npc.say('以你現在的本事，懸賞榜上的委託都太危險了。先去練練吧。');
     const b = w.rng.pick(pool);
     p.quests.bounty = { ...b, n: 0, mh: !!w.protos.get(b.target)?.mh };
     npc.say(`懸賞榜上這一張你看如何？${b.text}賞金 ${b.gold} 星團幣。`);

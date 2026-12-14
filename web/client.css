@@ -97,6 +97,23 @@ button:disabled { opacity: 0.28; cursor: default; }
 .mini-bar .fill { position: absolute; inset: 0 auto 0 0; }
 .mini-bar span { position: relative; display: block; font-size: 11px; line-height: 14px; text-align: center; color: #fff; text-shadow: 0 1px 2px #000; }
 
+/* 戰鬥中的敵人血條 */
+.foe { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #1a1220; border-bottom: 1px solid #4a2030; font-size: 13px; }
+.foe-name { color: #ff9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.foe-name .warn { color: var(--gold); }
+.foe-bar { flex: 1; height: 10px; background: #0d1322; border: 1px solid #3a2030; border-radius: 5px; overflow: hidden; }
+.foe-fill { background: linear-gradient(90deg, #7a1e1e, #ff5c5c); }
+.foe-pct { font-family: var(--mono); color: var(--ink); min-width: 3.5em; text-align: right; }
+
+/* 戰鬥快捷列 */
+.chips.combat { background: #1a1220; }
+.chips.combat:not([hidden]) { display: flex; }
+.chips.combat button { border-color: #4a2030; }
+.chips.combat .warn { color: #ff9a9a; }
+.perform-chips { display: contents; }
+.perform-chips button { color: var(--gold); }
+.perform-chips button.cd { color: var(--dim); }
+
 /* 側欄 */
 .side { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; background: rgba(17, 24, 41, 0.6); }
 .grip { display: none; }
@@ -146,7 +163,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 /* 觸控裝置：按鈕加大、顯示快捷列 */
 @media (pointer: coarse) {
   button { min-height: 42px; }
-  .chips { display: flex; }
+  .chips:not([hidden]) { display: flex; }
   .tools button { min-height: 36px; }
 }
 
@@ -154,7 +171,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 @media (max-width: 1023px) {
   .layout { grid-template-columns: minmax(0, 1fr) 240px; }
   .brand .sub { display: none; }
-  .chips { display: flex; }
+  .chips:not([hidden]) { display: flex; }
   .stat { grid-template-columns: 30px minmax(0, 1fr) 70px; }
 }
 

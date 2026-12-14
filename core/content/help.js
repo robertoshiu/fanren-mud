@@ -14,6 +14,10 @@ export default {
   help nation    國家、結拜、結婚
   help law       星團法（PK 與通緝）
   help channel   頻道與表情
+  help travel    自動導航、回城、星港航線、區域表
+  help team      組隊
+  help tower     星辰試煉塔
+  help set       個人設定（戰鬥訊息、自動逃跑、自動撿屍）
   commands       列出所有指令；help <指令> 看用法
 `,
   newbie: `{HIY}◎ 新手導覽 ◎{NOR}
@@ -22,7 +26,9 @@ export default {
 3. 跟 NPC 說話：ask <人> about <話題>，例如 ask elder about 墜落。
 4. 主線任務：quest。完成任務會得到經驗（exp）與潛能（pot）。
 5. 學基本功：到練武場 learn trainer sword 5（每次消耗 1 點潛能）。
-6. 打怪：kill boar。打不過就 flee 逃跑。打完 get all from corpse 拿戰利品。
+6. 打怪：kill boar（或直接 k）。打不過就 flee 逃跑。打完 loot 拿戰利品。
+   名字顏色代表難度：綠色好打、黃色相當、紅色危險。輸入 areas 看各區域適合的等級。
+   找不到路？travel quest 會自動走到任務地點，travel 列出地標。
 7. 肚子餓：eat bread；口渴：drink 或在井邊／溪邊 fill 水袋。
 8. 經驗夠了就拜師：到門派找師兄 bai <師父>，學門派武功，再 enable 激發。
 9. 聊天：chat <話>（閒聊頻道）、newbie <話>（新手頻道）、say <話>（同房間）。
@@ -61,7 +67,12 @@ export default {
 `,
   combat: `{HIY}◎ 戰鬥與死亡 ◎{NOR}
   fight <對象>  切磋，一方氣血低於一半就停。對玩家要雙方都輸入。
-  kill <對象>   死鬥。  hit <對象>  偷襲。  flee  逃跑。  consider <對象>  估量實力。
+  kill [對象]   死鬥（也可以打 k）。不指定對象會自動挑正在打你的、主動攻擊的或附近的怪。
+  hit <對象>  偷襲。  flee  逃跑。  defend  防禦兩回合，傷害減半。  consider <對象>  估量實力。
+  loot  拿走屍體上的東西（set autoloot on 可以自動拿）。
+房間裡怪物的名字會依難度上色：亮綠＝輕鬆、綠＝不難、黃＝相當、橙＝小心、紅＝危險、紫＝別碰。
+《菁英》與《首領》會使用特殊招式。看到「⚠ 蓄力」時，趕快 defend 或 flee。
+絕招有冷卻時間（perform 會列出），網頁版戰鬥時下方會出現絕招按鈕。
 判定順序：對方先閃避（輕功），再招架，都失敗才命中。
 氣血歸零會昏迷；死鬥中昏迷可能被對手下殺手。
 死後魂魄進入「虛數迴廊」，走到復生之門（out）就會在最後拜訪的神殿復活。
@@ -121,6 +132,36 @@ MH 只能在戶外行動。MH 對步行者的傷害是三倍；步行者打 MH �
   通緝犯會被衛兵攻擊；殺死通緝犯的人可以領走賞金。
   到王都酒館 ask <老闆> about 罰金，可以繳交兩倍懸賞金撤銷通緝。
   戰區（war）內沒有這些限制。
+`,
+  travel: `{HIY}◎ 導航與移動 ◎{NOR}
+  travel <地標>     自動走過去（每秒一步，戰鬥或被擋住就停）；travel 列出地標
+  travel quest      前往目前任務的地點
+  path <地標>       只顯示路線        stop   停下
+  recall            捏碎星符回到復活點（十分鐘一次）
+  areas             所有區域與建議等級
+  fly               在星港搭航線到其他行星（王都懸浮大道往上 up）
+  map               附近的小地圖；房間裡的出口在網頁版可以直接點
+`,
+  team: `{HIY}◎ 組隊 ◎{NOR}
+  team invite <玩家>   邀請（自己就成為隊長）
+  team join <隊長>     加入，之後會自動跟隨隊長
+  team leave／kick     離開／踢人（隊長離開就解散）
+  team                 看隊伍狀態　　tsay <話>  隊伍頻道
+同房間的隊友打倒怪物時，其他隊友各得七成經驗。
+`,
+  tower: `{HIY}◎ 星辰試煉塔 ◎{NOR}
+王都西市集往北。共三十層：機關、百獸、騎士、魔導、心魔、星劫，每五層一位首領。
+每層的守關者等級約 10 + 層數 × 6。打倒這一層的守關者，才能往上走。
+第一次通關每一層都有經驗與星團幣，每五層另有寶物（築基丹、凝金丹、元嬰果、彗星核晶…），登頂可得稱號「登塔者」。
+top tower 看登塔排行。
+`,
+  set: `{HIY}◎ 個人設定 ◎{NOR}
+  set brief on|off      移動時不顯示房間長描述
+  set combat brief      戰鬥時看不到別人沒打中的招式（full 恢復）
+  set numbers on|off    顯示傷害數字
+  set hpline on|off     每回合一行敵我血量（telnet 預設開）
+  set wimpy <0-80>      氣血低於這個百分比時自動逃跑
+  set autoloot on|off   打倒怪物自動拿戰利品
 `,
   channel: `{HIY}◎ 頻道與表情 ◎{NOR}
   chat <話>     閒聊          rumor <話>    謠言（匿名）

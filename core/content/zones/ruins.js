@@ -146,7 +146,7 @@ export default {
     'core': {
       name: '星核之間',
       desc: '圓門後是一座球形的殿堂，站在其中，彷彿置身一顆巨大的眼球。四壁布滿古代文字，隨著某種脈動明暗起伏，如同千萬人同聲誦經。殿堂中央是一座蓮花狀的基座，基座前的地面上留著一對深深的膝印與一道劍痕，那是某個巨大的守衛千年來跪守的位置。空氣溫熱，帶著雷雨前的氣味。',
-      exits: { south: 'antechamber' },
+      exits: { south: 'antechamber', down: 'abyss/gate' },
       flags: [],
       spawns: [ { npc: 'guardian-boss', max: 1 } ],
       details: {

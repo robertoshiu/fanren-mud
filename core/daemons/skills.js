@@ -21,7 +21,9 @@ export default {
   },
 
   // 有效等級 = 基本功 ÷ 2 + 激發的特殊功（加上暫時的 buff）
+  // NPC 一律用等級換算（0.75 × level），不受內容檔裡技能寫多高影響，難度只看 level 與菁英／首領標記
   eff(l, cat) {
+    if (!l.isPlayer && l.level) return Math.round(l.level * 0.75) + (l.buffs?.[cat]?.amount || 0);
     const base = l.skills[cat] || 0;
     const sp = l.enabled[cat];
     const special = sp ? l.skills[sp] || 0 : 0;
@@ -102,10 +104,29 @@ export default {
     return out;
   },
 
-  // 依技能等級與經驗估算整體實力（consider 與經驗獎勵用）
+  // 絕招冷卻（回合數）：傷害 3、範圍 4、控場 5，可在武功定義裡用 cd 覆寫
+  cooldownRounds(pf) {
+    return pf.cd ?? (pf.kind === 'busy' ? 5 : pf.kind === 'aoe' ? 4 : 3);
+  },
+
+  cooldownLeft(l, pf) {
+    const until = l.cooldowns?.[`${pf.cat}.${pf.key}`] || 0;
+    return Math.max(0, Math.ceil((until - this.world.pulses) / 4));
+  },
+
+  // 給客戶端快捷列：能用的絕招與冷卻狀態
+  performStatus(l) {
+    return this.performsOf(l)
+      .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.attackCat(l) === pf.cat)
+      .map((pf) => ({ key: `${pf.cat}.${pf.key}`, name: pf.name, cost: pf.cost, wait: this.cooldownLeft(l, pf), ok: l.neili >= pf.cost }));
+  },
+
+  // 整體實力，和 NPC 的 level 同一把尺：NPC 直接用 level；玩家用主要武功的有效等級 ÷ 1.5，
+  // 再加 5 當作先天體能的底子（新角色約等於 5 級的怪）
   power(l) {
     if (!l.isPlayer && l.level) return l.level;
     const cats = ['force', 'dodge', 'parry', this.attackCat(l)];
-    return Math.max(1, Math.round((cats.reduce((a, c) => a + this.eff(l, c), 0) / cats.length) * 2));
+    const avg = cats.reduce((a, c) => a + this.eff(l, c), 0) / cats.length;
+    return Math.round(avg / 1.5) + 5;
   },
 };

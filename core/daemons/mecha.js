@@ -79,21 +79,22 @@ export default {
     const ap = a.mech ? this.pilot(a) + a.mech.power : C.attackPower(a, w.d.skills.attackCat(a));
     const dp = t.mech ? this.pilot(t) + t.mech.armor * 2 : w.d.skills.eff(t, 'dodge') * 2 + t.attrs.dex;
     if (!opts.noDefense && rng.random() * (ap + dp) < dp * 0.6) {
-      C.msg(room, `${tpl}${t.mech ? '但$n的機體側身一閃，避開了攻擊。' : '$n就地一滾，險險避開。'}`, a, t, vars);
+      C.msg(room, `${tpl}${t.mech ? '但$n的機體側身一閃，避開了攻擊。' : '$n就地一滾，險險避開。'}`, a, t, vars, { minor: true });
       return { result: 'dodge' };
     }
     let dmg;
     if (a.mech) {
-      dmg = a.mech.power * (1 + this.pilot(a) / 100) * this.sync(a) * (opts.mult || 1) * (0.8 + rng.random() * 0.4);
+      dmg = a.mech.power * (1 + this.pilot(a) / 100) * this.sync(a) * (opts.mult || 1) * (a.enraged || 1) * (0.8 + rng.random() * 0.4);
       if (!t.mech) dmg *= 3;
     } else {
       dmg = C.baseDamage(a, w.d.skills.attackCat(a)) * (opts.mult || 1) * (0.7 + rng.random() * 0.6);
       if (t.mech && (a.realm || 0) < 3) dmg *= 0.1;
     }
+    if (t.guard > 0) dmg /= 2;
     if (t.mech) {
       dmg = Math.max(1, Math.round(dmg - t.mech.armor));
       t.mech.hp -= dmg;
-      C.msg(room, `${tpl}{RED}結果擊中了$n的機體，裝甲迸出一片火花！（-${dmg}）{NOR}`, a, t, vars);
+      C.msg(room, `${tpl}{RED}結果擊中了$n的機體，裝甲迸出一片火花！{NOR}`, a, t, vars, { dmg });
       if (t.isPlayer) w.d.login.sendVitals(t);
       if (t.mech.hp <= 0) {
         if (t instanceof Npc) {
@@ -106,7 +107,7 @@ export default {
       return { result: 'hit', dmg };
     }
     dmg = C.mitigate(dmg, t);
-    C.msg(room, `${tpl}${C.hitText(dmg, t)}`, a, t, vars);
+    C.msg(room, `${tpl}${C.hitText(dmg, t)}`, a, t, vars, { dmg });
     C.receiveDamage(t, dmg, a);
     return { result: 'hit', dmg };
   },

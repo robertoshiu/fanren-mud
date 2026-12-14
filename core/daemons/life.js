@@ -12,6 +12,7 @@ export default {
     const w = this.world;
     if (l.dead) return;
     if (l.busy > 0) l.busy--;
+    if (l.guard > 0) l.guard--;
     if (l.deviation > 0) {
       l.deviation = Math.max(0, l.deviation - 2);
       if (!l.deviation) l.tell('{HIG}你體內紊亂的真氣終於平復了。{NOR}\n');
@@ -30,13 +31,33 @@ export default {
       return;
     }
     if (l.isFighting()) {
+      const wimpy = l.isPlayer ? l.settings?.wimpy || 0 : 0;
+      if (wimpy && l.hp < (l.maxHp * wimpy) / 100 && l.busy <= 0) {
+        w.d.combat.flee(l, true);
+        if (!l.isFighting()) return;
+      }
       w.d.combat.round(l);
-      if (l.isPlayer) w.d.login.sendVitals(l);
+      if (l.isPlayer) {
+        w.d.login.sendVitals(l);
+        this.hpLine(l);
+      }
     } else {
       this.regen(l);
+      if (l.charging) l.charging = null;
     }
     if (l.isFatima) return w.d.fatima.heartBeat(l);
     if (l instanceof Npc) this.npcAct(l);
+  },
+
+  // 每回合一行的敵我血量（telnet 預設開，網頁版有血條所以預設關；set hpline on|off）
+  hpLine(p) {
+    const on = p.settings?.hpline ?? p.session?.conn?.kind === 'telnet';
+    if (!on) return;
+    const t = p.targets.find((x) => x.room() === p.room());
+    if (!t) return;
+    const pct = (c, m) => Math.max(0, Math.round((c / Math.max(1, m)) * 100));
+    const th = t.mech ? pct(t.mech.hp, t.mech.maxHp) : pct(t.hp, t.maxHp);
+    p.tell(`{CYN}〔你 ${pct(p.hp, p.maxHp)}%${p.mech ? `｜機體 ${pct(p.mech.hp, p.mech.maxHp)}%` : ''}　${t.name} ${th}%〕{NOR}\n`);
   },
 
   regen(l) {
