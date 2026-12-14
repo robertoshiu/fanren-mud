@@ -1,5 +1,6 @@
 // 門派、寺廟、王宮附設的休息處：在這些房間也能 rest（和旅店一樣補滿，價錢相同，只是說法不同）。
-// kind：temple＝寺廟掛單（收香油錢）、sect＝門派客房（收借宿費）、palace＝王宮值宿房。
+// kind：temple＝寺廟掛單（收香油錢）、sect＝門派客房（收借宿費）、palace＝王宮值宿房、house＝妓院或大戶人家的廂房（收房錢）。
+// meal 是休息時吃的東西，沒寫就依 kind：寺廟齋飯、其他一頓飯。
 // place 是休息時看到的地方，例如「你在{place}歇了一晚」。
 
 export default {
@@ -14,6 +15,7 @@ export default {
   'w-jianghu/zhengqi-hall': { kind: 'sect', place: '華山派的客房' },
   'w-xiake/chongyang-palace': { kind: 'sect', place: '重陽宮的客堂' },
   'w-xiake/shaolin-gate': { kind: 'temple', place: '少林寺山門旁的客堂' },
+  'w-xiake/lichun': { kind: 'house', place: '麗春院樓上的廂房', meal: '一桌酒菜' },
   'w-xiake/lingjiu-hall': { kind: 'sect', place: '靈鷲宮的偏殿' },
   'w-pili/wansheng': { kind: 'temple', place: '大日殿的禪房' },
   'w-pili/xuanzong-camp': { kind: 'sect', place: '玄宗的營帳' },

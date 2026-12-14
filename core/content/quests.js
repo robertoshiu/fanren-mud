@@ -181,6 +181,7 @@ export const SECT_TARGETS = [
   { target: 'w-pili/siguo-soldier', name: '死國冥兵', min: 87, max: 174 },
   { target: 'w-pili/sishen-disciple', name: '死神門下', min: 87, max: 174 },
   { target: 'w-pili/dongli-demon', name: '東離魔族', min: 87, max: 174 },
+  { target: 'w-pili/youdu-ghost', name: '幽都鬼兵', min: 87, max: 174 },
 ];
 
 // 懸賞榜（王都酒館、哈斯哈傭兵公會、萬界星門帳房）：min／max 是適合的玩家實力

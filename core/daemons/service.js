@@ -114,10 +114,12 @@ export default {
     p.unconscious = 0;
     p.deviation = 0;
     const lodge = LODGES[room.id];
-    const pay = !cost ? '（新手不收錢）' : lodge?.kind === 'temple' ? `捐了 ${cost} 星團幣香油錢，` : lodge ? `付了 ${cost} 星團幣借宿費，` : `付了 ${cost} 星團幣，`;
+    const fee = { temple: '香油錢', sect: '借宿費', palace: '打點費', house: '房錢' }[lodge?.kind] || '';
+    const pay = !cost ? '（新手不收錢）' : lodge?.kind === 'temple' ? `捐了 ${cost} 星團幣香油錢，` : `付了 ${cost} 星團幣${fee}，`;
+    const meal = lodge?.meal || (lodge?.kind === 'temple' ? '齋飯' : '一頓飯');
     room.broadcast(lodge ? `${p.name}到${lodge.place}歇息去了。\n` : `${p.name}吃了頓熱飯，倒頭睡了一覺。\n`, p);
     p.tell(lodge
-      ? `{HIG}你${pay}在${lodge.place}用過齋飯、安安穩穩睡了一覺。氣血、精神、內力全滿，肚子也飽了。{NOR}\n`
+      ? `{HIG}你${pay}在${lodge.place}用過${meal}、安安穩穩睡了一覺。氣血、精神、內力全滿，肚子也飽了。{NOR}\n`
       : `{HIG}你${pay}吃了一頓熱飯、好好睡了一覺。氣血、精神、內力全滿，肚子也飽了。{NOR}\n`);
     this.world.d.login.sendVitals(p);
   },
