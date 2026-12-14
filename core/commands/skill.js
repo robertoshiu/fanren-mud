@@ -232,14 +232,29 @@ export default [
       const list = S.performsOf(me);
       const [key, ...rest] = arg.split(/\s+/);
       if (!key) {
-        if (!list.length) return me.tell('你還沒有任何可以施展的絕招。（激發特殊功夫後才能用）\n');
-        return me.tell('你可以施展的絕招：\n' + list.map((p) => {
-          const left = S.cooldownLeft(me, p);
-          return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 10)}內力 ${pad(String(p.cost), 5)}需要${S.name(p.skill)} ${p.minLevel} 級　冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
-        }).join('\n') + '\n');
+        const guide = S.performGuide(me);
+        const ready = list.filter((p) => (me.skills[p.skill] || 0) >= p.minLevel);
+        let o = '';
+        if (ready.length) {
+          o += '{HIG}可以施展的絕招：{NOR}\n' + ready.map((p) => {
+            const left = S.cooldownLeft(me, p);
+            return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 10)}內力 ${pad(String(p.cost), 5)}冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
+          }).join('\n') + '\n';
+        }
+        const locked = guide.filter((g) => g.state !== 'ok');
+        if (locked.length) o += '{YEL}還沒練成的絕招：{NOR}\n' + locked.map((g) => `  ${pad(g.name, 10)}（${g.skillName}）${g.need}`).join('\n') + '\n';
+        if (!o) {
+          o = me.family
+            ? '你學的功夫裡還沒有帶絕招的。向師父打聽本門的特殊功夫（ask 師父 about 武功），learn 學會、enable 激發，練到指定等級就能施展。\n'
+            : '絕招來自門派的特殊功夫：先拜師（help family），向師父 learn 特殊功夫、enable 激發，練到指定等級就能在戰鬥中用 perform 施展。詳見 help perform。\n';
+        }
+        return me.tell(o);
       }
       const pf = list.find((p) => p.key === key || `${p.cat}.${p.key}` === key || p.name === key);
-      if (!pf) return me.tell('你不會這個絕招。輸入 perform 查看清單。\n');
+      if (!pf) {
+        const g = S.performGuide(me).find((x) => x.key === key || `${x.cat}.${x.key}` === key || x.name === key);
+        return me.tell(g ? `你還施展不出${g.name}：${g.need}。\n` : '你不會這個絕招。輸入 perform 查看清單。\n');
+      }
       if ((me.skills[pf.skill] || 0) < pf.minLevel) return me.tell(`你的${S.name(pf.skill)}還不到 ${pf.minLevel} 級，施展不出${pf.name}。\n`);
       if (me.neili < pf.cost) return me.tell(`你的內力不足以施展${pf.name}。\n`);
       const left = S.cooldownLeft(me, pf);

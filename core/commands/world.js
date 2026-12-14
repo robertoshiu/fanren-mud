@@ -152,7 +152,7 @@ export default [
     },
   },
   {
-    name: 'enhance', aliases: ['強化'], usage: 'enhance 〈裝備〉', help: '請鐵匠強化裝備（王都鐵匠鋪、防具鋪，或各異界的鑄兵師），最多 +10。+4 以上要用彗星碎晶，失敗不會損壞裝備。look 裝備可以看到費用與成功率。',
+    name: 'enhance', aliases: ['強化'], usage: 'enhance 〈裝備〉', help: '請鐵匠強化裝備（王都鐵匠鋪、防具鋪，或各異界的鑄兵師），最多 +10。每級武器傷害 +6%、防具護甲 +1；+4 以上要用彗星碎晶，失敗不會損壞裝備。look 裝備可以看到強化前後的數值、費用與成功率（help enhance）。',
     fn(me, arg, w) {
       const it = findIn(me.inv, arg, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');

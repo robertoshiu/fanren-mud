@@ -22,6 +22,8 @@ export default {
   help set       個人設定（戰鬥訊息、自動逃跑、自動撿屍、提示、螢幕閱讀器）
   help friend    好友名單
   help spar      和正義人物切磋練功
+  help perform   絕招怎麼練出來
+  help enhance   裝備強化的效果與費用
   guide          攻略：現在這個階段該做什麼、去哪裡練功（攻略）
   help supply    休息、補給、打工與危險區域
   next           不知道該做什麼時，給你兩三個建議
@@ -228,5 +230,20 @@ top tower 看登塔排行。
   chat* smile   在頻道上做表情
   tune 〈頻道〉   開關頻道      emotes        列出所有表情
   tell 〈玩家〉 〈話〉、reply 〈話〉   私聊
+`,
+  perform: `{HIY}◎ 絕招 ◎{NOR}
+絕招是特殊功夫裡的殺手鐧，練出來的步驟：
+  1. 拜師入門（help family），向師父打聽本門的特殊功夫（ask 師父 about 武功）。
+  2. learn 學會特殊功夫，例如 learn 師父 knight-sword。
+  3. enable 激發：把特殊功夫設成某類基本功的主技能，例如 enable sword knight-sword。
+  4. 練到絕招要求的等級（learn、practice、打怪、切磋都會長進）。練到的那一刻會跳出「領悟了絕招」的提示。
+  5. 戰鬥中輸入 perform 〈類別.代號〉 施展，例如 perform sword.duanxing；要耗內力，用過有冷卻時間。
+輸入 perform 會列出可以施展的絕招，以及還沒練成的絕招差在哪裡；網頁版在「武功」分頁也看得到。
+`,
+  enhance: `{HIY}◎ 裝備強化 ◎{NOR}
+到鐵匠（王都鐵匠鋪、防具鋪，或各異界的鑄兵師）輸入 enhance 〈裝備〉，最多強化到 +10。
+  效果：武器每強化一級傷害 +6%（+10 時 +60%），防具每強化一級護甲 +1。
+  費用：+1～+3 只要錢、一定成功；+4 起還要彗星碎晶，成功率逐級下降；失敗不會損壞裝備。
+在鐵匠面前 look 裝備，可以看到現在的強化加成、下一級強化後的數值、費用與成功率。
 `,
 };

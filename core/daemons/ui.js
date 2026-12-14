@@ -135,6 +135,7 @@ export default {
       performs: S.performsOf(p)
         .filter((pf) => (p.skills[pf.skill] || 0) >= pf.minLevel)
         .map((pf) => ({ key: `${pf.cat}.${pf.key}`, name: pf.name, cost: pf.cost, wait: S.cooldownLeft(p, pf), ok: p.neili >= pf.cost })),
+      lockedPerforms: S.performGuide(p).filter((g) => g.state !== 'ok').map((g) => ({ name: g.name, skill: g.skillName, need: g.need })),
     };
   },
 

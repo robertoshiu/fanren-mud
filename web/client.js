@@ -886,6 +886,16 @@
           h('button', { type: 'button', 'data-fk': `pf:${p.key}`, disabled: !fighting || blocked, onclick: () => send(`perform ${p.key}`) }, '施展'));
       })));
     }
+    const locked = arr(d.lockedPerforms);
+    if (locked.length) {
+      nodes.push(h('h2', { class: 'sec-title' }, `還沒練成的絕招（${locked.length}）`));
+      nodes.push(h('ul', { class: 'list' }, locked.map((p) => h('li', { class: 'card srow' },
+        h('div', { class: 'srow-text' },
+          h('span', { class: 'row-main' }, h('span', { class: 'name' }, p.name), h('span', { class: 'tag' }, p.skill)),
+          h('span', { class: 'row-sub' }, p.need))))));
+    } else if (!performs.length) {
+      nodes.push(h('p', { class: 'note' }, '絕招來自門派的特殊功夫：拜師、learn 學會、enable 激發，練到指定等級就能施展（help perform）。'));
+    }
     rerender(box, nodes);
   }
 

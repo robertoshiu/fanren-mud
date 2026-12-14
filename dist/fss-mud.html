@@ -24175,6 +24175,8 @@ __exports.default = {
   help set       個人設定（戰鬥訊息、自動逃跑、自動撿屍、提示、螢幕閱讀器）
   help friend    好友名單
   help spar      和正義人物切磋練功
+  help perform   絕招怎麼練出來
+  help enhance   裝備強化的效果與費用
   guide          攻略：現在這個階段該做什麼、去哪裡練功（攻略）
   help supply    休息、補給、打工與危險區域
   next           不知道該做什麼時，給你兩三個建議
@@ -24381,6 +24383,21 @@ top tower 看登塔排行。
   chat* smile   在頻道上做表情
   tune 〈頻道〉   開關頻道      emotes        列出所有表情
   tell 〈玩家〉 〈話〉、reply 〈話〉   私聊
+`,
+  perform: `{HIY}◎ 絕招 ◎{NOR}
+絕招是特殊功夫裡的殺手鐧，練出來的步驟：
+  1. 拜師入門（help family），向師父打聽本門的特殊功夫（ask 師父 about 武功）。
+  2. learn 學會特殊功夫，例如 learn 師父 knight-sword。
+  3. enable 激發：把特殊功夫設成某類基本功的主技能，例如 enable sword knight-sword。
+  4. 練到絕招要求的等級（learn、practice、打怪、切磋都會長進）。練到的那一刻會跳出「領悟了絕招」的提示。
+  5. 戰鬥中輸入 perform 〈類別.代號〉 施展，例如 perform sword.duanxing；要耗內力，用過有冷卻時間。
+輸入 perform 會列出可以施展的絕招，以及還沒練成的絕招差在哪裡；網頁版在「武功」分頁也看得到。
+`,
+  enhance: `{HIY}◎ 裝備強化 ◎{NOR}
+到鐵匠（王都鐵匠鋪、防具鋪，或各異界的鑄兵師）輸入 enhance 〈裝備〉，最多強化到 +10。
+  效果：武器每強化一級傷害 +6%（+10 時 +60%），防具每強化一級護甲 +1。
+  費用：+1～+3 只要錢、一定成功；+4 起還要彗星碎晶，成功率逐級下降；失敗不會損壞裝備。
+在鐵匠面前 look 裝備，可以看到現在的強化加成、下一級強化後的數值、費用與成功率。
 `,
 };
 
@@ -24644,6 +24661,7 @@ __exports.default = {
     if (!l.skills[skill]) l.skills[skill] = 0;
     l.pts[skill] = (l.pts[skill] || 0) + amount;
     let up = 0;
+    const before = l.skills[skill];
     const cap = this.cap(l);
     while (l.pts[skill] >= this.need(l.skills[skill])) {
       if (l.skills[skill] + 1 > cap) {
@@ -24656,6 +24674,15 @@ __exports.default = {
       up++;
     }
     if (up) l.tell?.(`{HIC}你的「${this.name(skill)}」進步了！目前 ${l.skills[skill]} 級。{NOR}\n`);
+    // 練到絕招需要的等級：當場告訴玩家怎麼施展
+    const d = up && l.isPlayer ? this.defs[skill] : null;
+    for (const [key, pf] of Object.entries(d?.performs || {})) {
+      if (pf.minLevel <= before || pf.minLevel > l.skills[skill]) continue;
+      const primary = d.cats[0];
+      l.tell(l.enabled?.[primary] === skill
+        ? `{HIY}★ 你的${d.name}練到 ${pf.minLevel} 級，領悟了絕招「${pf.name}」！戰鬥中輸入 perform ${primary}.${key} 施展（耗內力 ${pf.cost}）。{NOR}\n`
+        : `{HIY}★ 你的${d.name}練到 ${pf.minLevel} 級，領悟了絕招「${pf.name}」！先 enable ${primary} ${skill} 激發${d.name}，戰鬥中就能用 perform ${primary}.${key} 施展。{NOR}\n`);
+    }
     return up;
   },
 
@@ -24695,6 +24722,28 @@ __exports.default = {
   },
 
   // 列出某人能 perform 的招式
+  // 絕招進度：已練成的、差等級的、要先激發的、本門派還沒學的都列出來（perform、武功面板、提示共用）
+  performGuide(l) {
+    const out = [];
+    for (const [sp, d] of Object.entries(this.defs)) {
+      if (!d.performs) continue;
+      const known = (l.skills[sp] || 0) > 0 || (l.pts?.[sp] || 0) > 0;
+      const mine = !!d.family && d.family === l.family;
+      if (!known && !mine) continue;
+      const primary = d.cats[0];
+      const lv = l.skills[sp] || 0;
+      for (const [key, pf] of Object.entries(d.performs)) {
+        let state = 'ok';
+        let need = '';
+        if (!known) [state, need] = ['learn', `先向師父學「${d.name}」（learn），練到 ${pf.minLevel} 級`];
+        else if (l.enabled[primary] !== sp) [state, need] = ['enable', `先 enable ${primary} ${sp} 激發${d.name}${lv < pf.minLevel ? `，再練到 ${pf.minLevel} 級（目前 ${lv}）` : ''}`];
+        else if (lv < pf.minLevel) [state, need] = ['level', `${d.name}要 ${pf.minLevel} 級（目前 ${lv}）——向師父 learn 或 practice ${primary}`];
+        out.push({ cat: primary, skill: sp, skillName: d.name, key, name: pf.name, cost: pf.cost, minLevel: pf.minLevel, state, need });
+      }
+    }
+    return out.sort((a, b) => (a.state === 'ok' ? 0 : 1) - (b.state === 'ok' ? 0 : 1) || a.minLevel - b.minLevel);
+  },
+
   performsOf(l) {
     const out = [];
     for (const [cat, sp] of Object.entries(l.enabled)) {
@@ -25860,10 +25909,11 @@ __exports.default = {
         out += `（${target.weapon ? '武器' : `防具，穿在${SLOT_NAMES[target.armor.slot]}`}：${I.stats(target)}）\n`;
         const need = I.reqRealm(target);
         if (need) out += `${(me.realm || 0) >= need ? '{GRN}' : '{HIR}'}需要${REALMS[need].name}境界才能使用。{NOR}\n`;
+        if (target.plus) out += `{HIC}強化 +${target.plus}：${I.plusText(target)}（每級武器傷害 +6%、防具護甲 +1，最多 +10）{NOR}\n`;
         if (target.env === me && I.smithIn(me.room()) && (target.plus || 0) < 10) {
           const c = I.enhanceCost(target);
-          out += `{CYN}在這裡強化到 +${(target.plus || 0) + 1}：${c.gold} 星團幣${c.crystals ? `＋彗星碎晶 ${c.crystals} 塊` : ''}，成功率 ${Math.round(c.chance * 100)}%（enhance）{NOR}\n`;
-        }
+          out += `{CYN}在這裡強化到 +${(target.plus || 0) + 1}：${I.plusPreview(target, (target.plus || 0) + 1)}；要 ${c.gold} 星團幣${c.crystals ? `＋彗星碎晶 ${c.crystals} 塊` : ''}，成功率 ${Math.round(c.chance * 100)}%（enhance）{NOR}\n`;
+        } else if ((target.plus || 0) < 10) out += '{CYN}可以到鐵匠那裡強化（help enhance）。{NOR}\n';
       } else {
         if (target.weapon) out += `（武器，使用${w.d.skills.name(target.weapon.skill)}，威力 ${target.weapon.damage}）\n`;
         if (target.armor) out += `（防具，穿在${SLOT_NAMES[target.armor.slot]}，防護 ${target.armor.ac}）\n`;
@@ -28572,6 +28622,22 @@ __exports.default = {
     return room.livings().find((l) => this.isSmith(l)) || null;
   },
 
+  // 強化加成的說明：武器每級傷害 +6%，防具每級護甲 +1
+  plusText(it, plus = it.plus || 0) {
+    if (!plus) return '';
+    return it.weapon ? `傷害 +${plus * 6}%` : it.armor ? `護甲 +${plus}` : '';
+  },
+
+  // 強化前後的主要數值，例如「傷害 40 → 42」
+  plusPreview(it, plus) {
+    const now = it.plus || 0;
+    it.plus = plus;
+    const after = it.weapon ? this.weaponDamage(it) : this.armorAc(it);
+    it.plus = now;
+    const before = it.weapon ? this.weaponDamage(it) : this.armorAc(it);
+    return it.weapon ? `傷害 ${before} → ${after}（強化加成 +${now * 6}% → +${plus * 6}%）` : `護甲 ${before} → ${after}`;
+  },
+
   enhanceCost(it) {
     const next = (it.plus || 0) + 1;
     return {
@@ -28595,13 +28661,19 @@ __exports.default = {
     for (const x of crystals.slice(0, c.crystals)) x.moveTo(null);
     me.room().broadcast(`${smith.name}把${it.name}放上鐵砧，叮叮噹噹地敲打起來。\n`, me);
     if (w.rng.chance(c.chance)) {
+      const diff = this.plusPreview(it, (it.plus || 0) + 1);
       it.plus = (it.plus || 0) + 1;
       this.rename(it);
       smith.say(`成了！${it.name}比之前更上一層樓。`);
-      me.tell(`{HIG}強化成功：${it.name}（${this.stats(it)}）{NOR}\n`);
+      me.tell(`{HIG}強化成功：${it.name}　${diff}（強化 +${it.plus} 合計${this.plusText(it)}）{NOR}\n`);
+      me.tell(`目前：${this.stats(it)}\n`);
+      if (it.plus < MAX_PLUS) {
+        const n = this.enhanceCost(it);
+        me.tell(`{CYN}下一級 +${it.plus + 1}：${this.plusPreview(it, it.plus + 1)}，要 ${n.gold} 星團幣${n.crystals ? `＋彗星碎晶 ${n.crystals} 塊` : ''}，成功率 ${Math.round(n.chance * 100)}%。{NOR}\n`);
+      } else me.tell('{HIY}已經強化到 +10 極限。{NOR}\n');
     } else {
       smith.say('唉，火候差了一點，這次沒成。東西沒壞，材料就可惜了。');
-      me.tell(`{YEL}強化失敗，${it.name}維持原樣。{NOR}\n`);
+      me.tell(`{YEL}強化失敗，${it.name}維持原樣（成功的話會是 ${this.plusPreview(it, (it.plus || 0) + 1)}）。{NOR}\n`);
     }
   },
 
@@ -28949,6 +29021,7 @@ __exports.default = {
       performs: S.performsOf(p)
         .filter((pf) => (p.skills[pf.skill] || 0) >= pf.minLevel)
         .map((pf) => ({ key: `${pf.cat}.${pf.key}`, name: pf.name, cost: pf.cost, wait: S.cooldownLeft(p, pf), ok: p.neili >= pf.cost })),
+      lockedPerforms: S.performGuide(p).filter((g) => g.state !== 'ok').map((g) => ({ name: g.name, skill: g.skillName, need: g.need })),
     };
   },
 
@@ -30300,14 +30373,29 @@ __exports.default = [
       const list = S.performsOf(me);
       const [key, ...rest] = arg.split(/\s+/);
       if (!key) {
-        if (!list.length) return me.tell('你還沒有任何可以施展的絕招。（激發特殊功夫後才能用）\n');
-        return me.tell('你可以施展的絕招：\n' + list.map((p) => {
-          const left = S.cooldownLeft(me, p);
-          return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 10)}內力 ${pad(String(p.cost), 5)}需要${S.name(p.skill)} ${p.minLevel} 級　冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
-        }).join('\n') + '\n');
+        const guide = S.performGuide(me);
+        const ready = list.filter((p) => (me.skills[p.skill] || 0) >= p.minLevel);
+        let o = '';
+        if (ready.length) {
+          o += '{HIG}可以施展的絕招：{NOR}\n' + ready.map((p) => {
+            const left = S.cooldownLeft(me, p);
+            return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 10)}內力 ${pad(String(p.cost), 5)}冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
+          }).join('\n') + '\n';
+        }
+        const locked = guide.filter((g) => g.state !== 'ok');
+        if (locked.length) o += '{YEL}還沒練成的絕招：{NOR}\n' + locked.map((g) => `  ${pad(g.name, 10)}（${g.skillName}）${g.need}`).join('\n') + '\n';
+        if (!o) {
+          o = me.family
+            ? '你學的功夫裡還沒有帶絕招的。向師父打聽本門的特殊功夫（ask 師父 about 武功），learn 學會、enable 激發，練到指定等級就能施展。\n'
+            : '絕招來自門派的特殊功夫：先拜師（help family），向師父 learn 特殊功夫、enable 激發，練到指定等級就能在戰鬥中用 perform 施展。詳見 help perform。\n';
+        }
+        return me.tell(o);
       }
       const pf = list.find((p) => p.key === key || `${p.cat}.${p.key}` === key || p.name === key);
-      if (!pf) return me.tell('你不會這個絕招。輸入 perform 查看清單。\n');
+      if (!pf) {
+        const g = S.performGuide(me).find((x) => x.key === key || `${x.cat}.${x.key}` === key || x.name === key);
+        return me.tell(g ? `你還施展不出${g.name}：${g.need}。\n` : '你不會這個絕招。輸入 perform 查看清單。\n');
+      }
       if ((me.skills[pf.skill] || 0) < pf.minLevel) return me.tell(`你的${S.name(pf.skill)}還不到 ${pf.minLevel} 級，施展不出${pf.name}。\n`);
       if (me.neili < pf.cost) return me.tell(`你的內力不足以施展${pf.name}。\n`);
       const left = S.cooldownLeft(me, pf);
@@ -30654,7 +30742,7 @@ __exports.default = [
     },
   },
   {
-    name: 'enhance', aliases: ['強化'], usage: 'enhance 〈裝備〉', help: '請鐵匠強化裝備（王都鐵匠鋪、防具鋪，或各異界的鑄兵師），最多 +10。+4 以上要用彗星碎晶，失敗不會損壞裝備。look 裝備可以看到費用與成功率。',
+    name: 'enhance', aliases: ['強化'], usage: 'enhance 〈裝備〉', help: '請鐵匠強化裝備（王都鐵匠鋪、防具鋪，或各異界的鑄兵師），最多 +10。每級武器傷害 +6%、防具護甲 +1；+4 以上要用彗星碎晶，失敗不會損壞裝備。look 裝備可以看到強化前後的數值、費用與成功率（help enhance）。',
     fn(me, arg, w) {
       const it = findIn(me.inv, arg, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
@@ -31938,6 +32026,16 @@ __require("web/local.js");
             h('span', { class: 'row-sub' }, `耗內力 ${p.cost ?? 0}${fighting ? '' : '・戰鬥中才能施展'}`)),
           h('button', { type: 'button', 'data-fk': `pf:${p.key}`, disabled: !fighting || blocked, onclick: () => send(`perform ${p.key}`) }, '施展'));
       })));
+    }
+    const locked = arr(d.lockedPerforms);
+    if (locked.length) {
+      nodes.push(h('h2', { class: 'sec-title' }, `還沒練成的絕招（${locked.length}）`));
+      nodes.push(h('ul', { class: 'list' }, locked.map((p) => h('li', { class: 'card srow' },
+        h('div', { class: 'srow-text' },
+          h('span', { class: 'row-main' }, h('span', { class: 'name' }, p.name), h('span', { class: 'tag' }, p.skill)),
+          h('span', { class: 'row-sub' }, p.need))))));
+    } else if (!performs.length) {
+      nodes.push(h('p', { class: 'note' }, '絕招來自門派的特殊功夫：拜師、learn 學會、enable 激發，練到指定等級就能施展（help perform）。'));
     }
     rerender(box, nodes);
   }

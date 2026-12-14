@@ -47,6 +47,7 @@ export default {
     if (!l.skills[skill]) l.skills[skill] = 0;
     l.pts[skill] = (l.pts[skill] || 0) + amount;
     let up = 0;
+    const before = l.skills[skill];
     const cap = this.cap(l);
     while (l.pts[skill] >= this.need(l.skills[skill])) {
       if (l.skills[skill] + 1 > cap) {
@@ -59,6 +60,15 @@ export default {
       up++;
     }
     if (up) l.tell?.(`{HIC}你的「${this.name(skill)}」進步了！目前 ${l.skills[skill]} 級。{NOR}\n`);
+    // 練到絕招需要的等級：當場告訴玩家怎麼施展
+    const d = up && l.isPlayer ? this.defs[skill] : null;
+    for (const [key, pf] of Object.entries(d?.performs || {})) {
+      if (pf.minLevel <= before || pf.minLevel > l.skills[skill]) continue;
+      const primary = d.cats[0];
+      l.tell(l.enabled?.[primary] === skill
+        ? `{HIY}★ 你的${d.name}練到 ${pf.minLevel} 級，領悟了絕招「${pf.name}」！戰鬥中輸入 perform ${primary}.${key} 施展（耗內力 ${pf.cost}）。{NOR}\n`
+        : `{HIY}★ 你的${d.name}練到 ${pf.minLevel} 級，領悟了絕招「${pf.name}」！先 enable ${primary} ${skill} 激發${d.name}，戰鬥中就能用 perform ${primary}.${key} 施展。{NOR}\n`);
+    }
     return up;
   },
 
@@ -98,6 +108,28 @@ export default {
   },
 
   // 列出某人能 perform 的招式
+  // 絕招進度：已練成的、差等級的、要先激發的、本門派還沒學的都列出來（perform、武功面板、提示共用）
+  performGuide(l) {
+    const out = [];
+    for (const [sp, d] of Object.entries(this.defs)) {
+      if (!d.performs) continue;
+      const known = (l.skills[sp] || 0) > 0 || (l.pts?.[sp] || 0) > 0;
+      const mine = !!d.family && d.family === l.family;
+      if (!known && !mine) continue;
+      const primary = d.cats[0];
+      const lv = l.skills[sp] || 0;
+      for (const [key, pf] of Object.entries(d.performs)) {
+        let state = 'ok';
+        let need = '';
+        if (!known) [state, need] = ['learn', `先向師父學「${d.name}」（learn），練到 ${pf.minLevel} 級`];
+        else if (l.enabled[primary] !== sp) [state, need] = ['enable', `先 enable ${primary} ${sp} 激發${d.name}${lv < pf.minLevel ? `，再練到 ${pf.minLevel} 級（目前 ${lv}）` : ''}`];
+        else if (lv < pf.minLevel) [state, need] = ['level', `${d.name}要 ${pf.minLevel} 級（目前 ${lv}）——向師父 learn 或 practice ${primary}`];
+        out.push({ cat: primary, skill: sp, skillName: d.name, key, name: pf.name, cost: pf.cost, minLevel: pf.minLevel, state, need });
+      }
+    }
+    return out.sort((a, b) => (a.state === 'ok' ? 0 : 1) - (b.state === 'ok' ? 0 : 1) || a.minLevel - b.minLevel);
+  },
+
   performsOf(l) {
     const out = [];
     for (const [cat, sp] of Object.entries(l.enabled)) {

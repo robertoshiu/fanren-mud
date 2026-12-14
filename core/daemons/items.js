@@ -224,6 +224,22 @@ export default {
     return room.livings().find((l) => this.isSmith(l)) || null;
   },
 
+  // 強化加成的說明：武器每級傷害 +6%，防具每級護甲 +1
+  plusText(it, plus = it.plus || 0) {
+    if (!plus) return '';
+    return it.weapon ? `傷害 +${plus * 6}%` : it.armor ? `護甲 +${plus}` : '';
+  },
+
+  // 強化前後的主要數值，例如「傷害 40 → 42」
+  plusPreview(it, plus) {
+    const now = it.plus || 0;
+    it.plus = plus;
+    const after = it.weapon ? this.weaponDamage(it) : this.armorAc(it);
+    it.plus = now;
+    const before = it.weapon ? this.weaponDamage(it) : this.armorAc(it);
+    return it.weapon ? `傷害 ${before} → ${after}（強化加成 +${now * 6}% → +${plus * 6}%）` : `護甲 ${before} → ${after}`;
+  },
+
   enhanceCost(it) {
     const next = (it.plus || 0) + 1;
     return {
@@ -247,13 +263,19 @@ export default {
     for (const x of crystals.slice(0, c.crystals)) x.moveTo(null);
     me.room().broadcast(`${smith.name}把${it.name}放上鐵砧，叮叮噹噹地敲打起來。\n`, me);
     if (w.rng.chance(c.chance)) {
+      const diff = this.plusPreview(it, (it.plus || 0) + 1);
       it.plus = (it.plus || 0) + 1;
       this.rename(it);
       smith.say(`成了！${it.name}比之前更上一層樓。`);
-      me.tell(`{HIG}強化成功：${it.name}（${this.stats(it)}）{NOR}\n`);
+      me.tell(`{HIG}強化成功：${it.name}　${diff}（強化 +${it.plus} 合計${this.plusText(it)}）{NOR}\n`);
+      me.tell(`目前：${this.stats(it)}\n`);
+      if (it.plus < MAX_PLUS) {
+        const n = this.enhanceCost(it);
+        me.tell(`{CYN}下一級 +${it.plus + 1}：${this.plusPreview(it, it.plus + 1)}，要 ${n.gold} 星團幣${n.crystals ? `＋彗星碎晶 ${n.crystals} 塊` : ''}，成功率 ${Math.round(n.chance * 100)}%。{NOR}\n`);
+      } else me.tell('{HIY}已經強化到 +10 極限。{NOR}\n');
     } else {
       smith.say('唉，火候差了一點，這次沒成。東西沒壞，材料就可惜了。');
-      me.tell(`{YEL}強化失敗，${it.name}維持原樣。{NOR}\n`);
+      me.tell(`{YEL}強化失敗，${it.name}維持原樣（成功的話會是 ${this.plusPreview(it, (it.plus || 0) + 1)}）。{NOR}\n`);
     }
   },
 
