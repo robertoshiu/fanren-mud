@@ -1,0 +1,13 @@
+{
+  "name": "fss-mud",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "星團群俠錄：五星物語 × 金庸武俠 × 修真 × 萬王之王 的中文 MUD（零相依 Node.js 伺服器 + 單機 HTML）",
+  "scripts": {
+    "start": "node server/main.js",
+    "test": "node --test tests/*.test.js",
+    "build": "node tools/bundle.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

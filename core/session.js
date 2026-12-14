@@ -1,0 +1,287 @@
+// 連線狀態機：登入 → 建角 → 遊戲中。conn 介面：send(text)、data(type,obj)、echo(on)、close()。
+
+import { Player } from './entity.js';
+import { execute } from './parser.js';
+import { ORIGINS } from './realms.js';
+
+const BANNER = `
+{HIY}            ★　星　團　群　俠　錄　★{NOR}
+{HIC}        ──  究加太陽星團・星團曆 2988 年  ──{NOR}
+{WHT}      五星物語 × 金庸武俠 × 修真 × 萬王之王{NOR}
+
+  史坦德彗星再度劃過夜空，古代超帝國的遺跡在星光下甦醒。
+  騎士與法提瑪、劍俠與修士，都在這片星團上尋找自己的道。
+
+`;
+
+const GIFT_NAMES = ['膂力', '悟性', '根骨', '身法'];
+
+export class Session {
+  constructor(world, conn) {
+    this.world = world;
+    this.conn = conn;
+    this.state = 'id';
+    this.player = null;
+    this.tmp = {};
+    this.queue = Promise.resolve();
+    this.fails = 0;
+    this.closed = false;
+    this.cmdTimes = [];
+  }
+
+  start() {
+    this.write(BANNER);
+    this.ask('請輸入你的英文代號（3–12 個小寫英文字母）：');
+  }
+
+  write(text) {
+    if (!this.closed) this.conn.send(text);
+  }
+
+  data(type, obj) {
+    if (!this.closed && this.conn.data) this.conn.data(type, obj);
+  }
+
+  ask(q) {
+    this.write(q);
+  }
+
+  input(line) {
+    this.queue = this.queue
+      .then(() => this.handle(String(line ?? '')))
+      .catch((e) => {
+        this.world.log('session 錯誤', e?.stack || e);
+        this.write('{HIR}發生內部錯誤。{NOR}\n');
+      });
+    return this.queue;
+  }
+
+  async handle(line) {
+    if (this.closed) return;
+    line = line.replace(/[\r\n]/g, '').trim();
+    const w = this.world;
+    switch (this.state) {
+      case 'id': {
+        const id = line.toLowerCase();
+        if (!id) return this.ask('請輸入你的英文代號：');
+        if (!/^[a-z]{3,12}$/.test(id)) return this.ask('代號只能是 3–12 個小寫英文字母，請重新輸入：');
+        this.tmp.id = id;
+        const online = w.players.get(id);
+        let data = null;
+        if (!online) {
+          try {
+            data = await w.storage.loadPlayer(id);
+          } catch (e) {
+            w.log('讀檔失敗', id, e?.message || e);
+            this.write('{HIR}這個角色的存檔讀取失敗，為了保護資料暫時無法登入，請聯絡巫師。{NOR}\n');
+            return this.close();
+          }
+        }
+        if (online || data) {
+          this.tmp.data = data;
+          if (w.storage.passwordless) return this.login();
+          this.state = 'password';
+          this.conn.echo?.(false);
+          return this.ask('請輸入密碼：');
+        }
+        this.state = 'confirm-new';
+        return this.ask(`找不到「${id}」這個角色。要建立新角色嗎？(y/n) `);
+      }
+      case 'password': {
+        this.conn.echo?.(true);
+        this.write('\n');
+        const online = w.players.get(this.tmp.id);
+        const hash = online ? online.pwHash : this.tmp.data?.pwHash;
+        if (await w.storage.verify(line, hash)) return this.login();
+        this.fails++;
+        if (this.fails >= 3) {
+          this.write('密碼錯誤太多次，再見。\n');
+          return this.close();
+        }
+        this.conn.echo?.(false);
+        return this.ask('密碼錯誤，請重新輸入：');
+      }
+      case 'confirm-new': {
+        if (!/^y/i.test(line)) {
+          this.state = 'id';
+          return this.ask('請輸入你的英文代號：');
+        }
+        if (w.storage.passwordless) {
+          this.state = 'cname';
+          return this.ask('請為你的角色取一個中文名字（2–6 個漢字）：');
+        }
+        this.state = 'new-password';
+        this.conn.echo?.(false);
+        return this.ask('請設定密碼（至少 5 個字元）：');
+      }
+      case 'new-password': {
+        if (line.length < 5) return this.ask('\n密碼太短，請重新設定（至少 5 個字元）：');
+        this.tmp.pw = line;
+        this.state = 'confirm-password';
+        return this.ask('\n請再輸入一次密碼：');
+      }
+      case 'confirm-password': {
+        this.conn.echo?.(true);
+        if (line !== this.tmp.pw) {
+          this.state = 'new-password';
+          this.conn.echo?.(false);
+          return this.ask('\n兩次輸入不同，請重新設定密碼：');
+        }
+        this.tmp.pwHash = await w.storage.hash(line);
+        this.tmp.pw = null;
+        this.state = 'cname';
+        return this.ask('\n請為你的角色取一個中文名字（2–6 個漢字）：');
+      }
+      case 'cname': {
+        if (!/^[一-鿿]{2,6}$/.test(line)) return this.ask('名字必須是 2–6 個漢字，請重新輸入：');
+        this.tmp.name = line;
+        this.state = 'gender';
+        return this.ask('你的性別？ 1) 男　2) 女：');
+      }
+      case 'gender': {
+        if (line !== '1' && line !== '2' && line !== '男' && line !== '女') return this.ask('請輸入 1 或 2：');
+        this.tmp.gender = line === '1' || line === '男' ? 'male' : 'female';
+        this.state = 'gift';
+        return this.askGift();
+      }
+      case 'gift': {
+        let vals;
+        if (/^r$/i.test(line) || line === '') vals = this.randomGift();
+        else vals = line.split(/[\s,，]+/).map(Number);
+        if (vals.length !== 4 || vals.some((v) => !Number.isInteger(v) || v < 10 || v > 30) || vals.reduce((a, b) => a + b, 0) !== 80) {
+          return this.ask('格式不對：要四個 10–30 的整數，總和 80（例如 20 25 15 20），或輸入 r 隨機：');
+        }
+        this.tmp.gift = vals;
+        this.state = 'gift-confirm';
+        this.write('\n你的先天天賦：\n' + GIFT_NAMES.map((n, i) => `  ${n}：{HIW}${vals[i]}{NOR}`).join('\n') + '\n');
+        return this.ask('滿意嗎？ y) 確定　r) 重骰　其他) 重新分配：');
+      }
+      case 'gift-confirm': {
+        if (/^y/i.test(line)) {
+          this.state = 'origin';
+          const list = Object.entries(ORIGINS).map(([, o], i) => `  ${i + 1}) {HIY}${o.name}{NOR}：${o.desc}`).join('\n');
+          return this.ask(`\n選擇你的出身：\n${list}\n請輸入 1–3：`);
+        }
+        if (/^r/i.test(line)) {
+          this.state = 'gift';
+          return this.handle('r');
+        }
+        this.state = 'gift';
+        return this.askGift();
+      }
+      case 'origin': {
+        const keys = Object.keys(ORIGINS);
+        const k = keys[Number(line) - 1];
+        if (!k) return this.ask('請輸入 1–3：');
+        return this.create(k);
+      }
+      case 'playing': {
+        if (!this.player) return;
+        if (this.rateLimited()) return this.write('{HIR}你的指令太快了，請稍候。{NOR}\n');
+        await execute(w, this.player, line);
+        this.afterCommand();
+        return;
+      }
+      default:
+        return;
+    }
+  }
+
+  rateLimited() {
+    const now = Date.now();
+    this.cmdTimes = this.cmdTimes.filter((t) => now - t < 1000);
+    this.cmdTimes.push(now);
+    return this.cmdTimes.length > 20;
+  }
+
+  askGift() {
+    this.write(`
+先天天賦決定你一生的資質，建角後很難再改變：
+  {HIW}膂力{NOR}：攻擊力、傷害、能吃多少東西
+  {HIW}悟性{NOR}：學習速度、技能上限
+  {HIW}根骨{NOR}：氣血上限、突破成功率
+  {HIW}身法{NOR}：閃避、命中、逃跑
+每項 10–30，四項總和必須是 80。
+`);
+    return this.ask('請輸入四個數字（膂力 悟性 根骨 身法），或輸入 r 隨機分配：');
+  }
+
+  randomGift() {
+    const r = this.world.rng;
+    for (;;) {
+      const v = [0, 0, 0].map(() => r.range(10, 30));
+      const last = 80 - v[0] - v[1] - v[2];
+      if (last >= 10 && last <= 30) return [...v, last];
+    }
+  }
+
+  async create(originKey) {
+    const w = this.world;
+    const [str, int, con, dex] = this.tmp.gift;
+    const p = new Player(w, {
+      id: this.tmp.id, name: this.tmp.name, gender: this.tmp.gender, pwHash: this.tmp.pwHash || '', origin: originKey,
+    });
+    p.attrs = { str, int, con, dex, luck: w.rng.range(10, 30) };
+    w.d.login.initNewPlayer(p, originKey);
+    this.tmp = {};
+    await w.d.login.enter(p, this, true);
+  }
+
+  async login() {
+    const w = this.world;
+    const id = this.tmp.id;
+    const online = w.players.get(id);
+    if (online) {
+      if (online.session && online.session !== this) {
+        online.session.write('\n{HIR}有人從別的地方連線進入了你的角色。{NOR}\n');
+        online.session.detach();
+      }
+      this.tmp = {};
+      return w.d.login.reconnect(online, this);
+    }
+    let p;
+    try {
+      p = Player.fromJSON(w, this.tmp.data);
+    } catch (e) {
+      w.log('讀檔失敗', id, e?.stack || e);
+      this.write('{HIR}你的存檔讀取失敗，請聯絡巫師。{NOR}\n');
+      return this.close();
+    }
+    this.tmp = {};
+    await w.d.login.enter(p, this, false);
+  }
+
+  attach(player) {
+    this.player = player;
+    player.session = this;
+    player.linkdead = false;
+    this.state = 'playing';
+  }
+
+  afterCommand() {
+    if (this.player) this.world.d.login.sendVitals(this.player);
+    if (this.conn.prompt) this.conn.prompt();
+  }
+
+  // 連線中斷（不是 quit）
+  disconnected() {
+    if (this.closed) return;
+    this.closed = true;
+    const p = this.player;
+    if (p && p.session === this) this.world.d.login.linkdead(p);
+  }
+
+  // 被別的連線取代
+  detach() {
+    const p = this.player;
+    this.player = null;
+    if (p && p.session === this) p.session = null;
+    this.close();
+  }
+
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.conn.close?.();
+  }
+}

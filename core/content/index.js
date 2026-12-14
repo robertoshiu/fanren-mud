@@ -1,0 +1,19 @@
+// 世界內容總表：所有區域、武功、表情、說明。
+
+import common from './zones/common.js';
+import village from './zones/village.js';
+import capital from './zones/capital.js';
+import mountains from './zones/mountains.js';
+import wilds from './zones/wilds.js';
+import ruins from './zones/ruins.js';
+import ghost from './zones/ghost.js';
+import skills from './skills.js';
+import emotes from './emotes.js';
+import help from './help.js';
+
+export default {
+  zones: [common, village, capital, mountains, wilds, ruins, ghost],
+  skills,
+  emotes,
+  help,
+};

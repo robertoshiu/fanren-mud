@@ -1,0 +1,12 @@
+{
+  "host": "127.0.0.1",
+  "httpPort": 8080,
+  "telnetPort": 4000,
+  "dataDir": "data",
+  "admins": [],
+  "startRoom": "village/clinic",
+  "autosaveMin": 5,
+  "cometEveryMin": 120,
+  "cometLastMin": 15,
+  "ceremonySec": 30
+}

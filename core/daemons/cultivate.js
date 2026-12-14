@@ -1,0 +1,139 @@
+// 修練：打坐、吐納、運功療傷、丹藥、修真境界突破與天劫。
+
+import { REALMS } from '../realms.js';
+
+export default {
+  init(world) {
+    this.world = world;
+  },
+
+  forceCap(l) {
+    return this.world.d.skills.eff(l, 'force') * 10;
+  },
+
+  dazuo(me, n) {
+    const w = this.world;
+    const S = w.d.skills;
+    if (me.isFighting()) return me.tell('戰鬥中不能打坐！\n');
+    if (!n || n < 10) return me.tell('用法：dazuo <數值>，至少要用 10 點氣血。\n');
+    if (me.hp - n < me.maxHp * 0.3) return me.tell('你的氣血不足，勉強打坐只會傷了自己。\n');
+    if (S.eff(me, 'force') < 1) return me.tell('你連最基本的內功都不會，坐了也是白坐。\n');
+    me.hp -= n;
+    me.busy = 3;
+    me.act(`${me.name}盤膝坐下，閉目運起內功。\n`, '你盤膝坐下，閉上眼睛，緩緩運起內功……\n');
+    w.callOut(() => {
+      if (!me.env || me.unconscious > 0) return;
+      const fs = S.forceSkill(me);
+      const mult = (fs && S.def(fs)?.dazuo) || 0.8;
+      const gain = Math.max(1, Math.round(n * (0.5 + S.eff(me, 'force') / 100) * mult));
+      me.neili += gain;
+      const cap = this.forceCap(me);
+      let msg = `你將 ${n} 點氣血化為 ${gain} 點內力`;
+      if (me.neili > me.maxNeili) {
+        if (me.maxNeili < cap) {
+          const up = Math.min(cap - me.maxNeili, Math.max(1, Math.floor(n / 30)));
+          me.maxNeili += up;
+          msg += `，丹田一陣溫熱，{HIC}內力上限提升了 ${up} 點{NOR}（目前 ${me.maxNeili}／上限 ${cap}）`;
+        } else {
+          msg += `，但你的內功修為只能容納 ${cap} 點內力，多餘的真氣散入四肢百骸`;
+        }
+        me.neili = me.maxNeili;
+      }
+      me.tell(msg + '。\n');
+      me.room()?.broadcast(`${me.name}緩緩吐出一口濁氣，站了起來。\n`, me);
+      if (S.forceSkill(me) && w.rng.chance(0.5)) S.improve(me, 'force', 1 + w.rng.int(3));
+      w.d.login.sendVitals(me);
+    }, 4);
+  },
+
+  tuna(me, n) {
+    if (me.isFighting()) return me.tell('戰鬥中不能吐納！\n');
+    if (!n || n < 10) return me.tell('用法：tuna <數值>，至少用 10 點內力。\n');
+    if (me.neili < n) return me.tell('你的內力不夠。\n');
+    me.neili -= n;
+    me.jing = Math.min(me.maxJing, me.jing + n);
+    me.busy = 1;
+    me.act(`${me.name}深深吸了一口氣，臉色好了許多。\n`, `你吐納調息，用 ${n} 點內力恢復了精神。\n`);
+  },
+
+  recover(me) {
+    const cost = 20;
+    if (me.neili < cost) return me.tell('你的內力不夠。\n');
+    if (me.hp >= me.maxHp) return me.tell('你現在氣血充盈，不需要療傷。\n');
+    me.neili -= cost;
+    const heal = 30 + this.world.d.skills.eff(me, 'force') * 2;
+    me.hp = Math.min(me.maxHp, me.hp + heal);
+    me.act(`${me.name}深吸一口氣，運功療傷，臉色紅潤了些。\n`, `你運起內力在體內流轉一周，恢復了 ${heal} 點氣血。\n`);
+  },
+
+  usePill(me, it) {
+    const p = it.pill;
+    if (p.effect === 'realm') return me.tell(`${it.name}要在突破境界時才派得上用場（輸入 breakthrough）。\n`);
+    if (p.effect === 'hp') me.hp = Math.min(me.maxHp, me.hp + p.amount);
+    if (p.effect === 'jing') me.jing = Math.min(me.maxJing, me.jing + p.amount);
+    if (p.effect === 'neili') me.neili = Math.min(me.maxNeili, me.neili + p.amount);
+    me.act(`${me.name}服下一顆${it.name}。\n`, `你服下${it.name}，一股暖流在體內散開。\n`);
+    it.moveTo(null);
+    this.world.d.login.sendVitals(me);
+  },
+
+  breakthrough(me) {
+    const w = this.world;
+    const next = REALMS[me.realm + 1];
+    if (!next) return me.tell('你已經到達這個世界所能容納的最高境界了。\n');
+    if (me.isFighting()) return me.tell('戰鬥中無法突破！\n');
+    const lacks = [];
+    if (me.exp < next.exp) lacks.push(`經驗需要 ${next.exp}（目前 ${me.exp}）`);
+    if (me.maxNeili < next.neili) lacks.push(`內力上限需要 ${next.neili}（目前 ${me.maxNeili}）`);
+    const pill = next.item ? me.inv.find((o) => o.pill?.effect === 'realm' && o.pill.realm === next.item) : null;
+    if (next.item && !pill) lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）`);
+    if (me.hp < me.maxHp * 0.8) lacks.push('氣血要在八成以上');
+    if (lacks.length) return me.tell(`你想要突破到{HIY}${next.name}{NOR}境界，但是：\n  ${lacks.join('\n  ')}\n`);
+
+    if (next.trial && me.trialPassed !== next.id) {
+      const room = me.room();
+      if (room.has('city') || room.has('safe')) return me.tell('天劫將至！在城裡渡劫會殃及無辜，請到荒郊野外再突破。\n');
+      if (!w.protos.has(next.trial)) return me.tell('天象混沌，天劫遲遲不來。\n');
+      const trial = w.clone(next.trial);
+      trial.trialFor = me;
+      trial.moveTo(room);
+      room.broadcast(`{HIM}天空驟然變色，${trial.name}降臨在${me.name}面前！{NOR}\n`, me);
+      me.tell(`{HIM}你運起全身功力衝擊${next.name}關隘，天地感應，${trial.name}降臨了！擊敗它才能突破！{NOR}\n`);
+      w.d.combat.startFight(trial, me, 'kill');
+      return;
+    }
+
+    const S = w.d.skills;
+    const fs = S.forceSkill(me);
+    let chance = 0.6 + (me.attrs.con + me.attrs.luck - 40) / 100 - me.realm * 0.05 + ((fs && S.def(fs)?.breakthrough) || 0) / 100;
+    chance = Math.max(0.05, Math.min(0.95, chance));
+    if (pill) pill.moveTo(null);
+    me.trialPassed = null;
+    me.act(`${me.name}盤膝而坐，周身真氣鼓盪，衣袍無風自動。\n`, `你盤膝而坐，將全身真氣聚於丹田，向${next.name}的關隘發起衝擊……\n`);
+    if (w.rng.chance(chance)) {
+      me.realm++;
+      me.fullHeal();
+      me.tell(`{HIY}一聲輕響在體內迴盪，桎梏應聲而破！你突破到了「${next.name}」境界！{NOR}\n`);
+      w.d.channel.system(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`);
+      w.d.login.save(me);
+    } else {
+      me.neili = 0;
+      me.deviation = 600;
+      me.hp = Math.min(me.hp, me.maxHp);
+      me.tell('{HIR}真氣在經脈中亂竄，你「哇」地噴出一口鮮血——突破失敗，走火入魔了！（十分鐘內氣血上限降低兩成）{NOR}\n');
+      me.room()?.broadcast(`${me.name}突然臉色慘白，噴出一口鮮血。\n`, me);
+    }
+    w.d.login.sendVitals(me);
+  },
+
+  // 天劫 NPC 被打倒時呼叫
+  onTrialKilled(p, npc) {
+    const next = REALMS[p.realm + 1];
+    if (!next || npc.protoId !== next.trial) return false;
+    p.trialPassed = next.id;
+    p.tell(`{HIY}你渡過了天劫！趁著天地靈氣還在，快輸入 breakthrough 突破到${next.name}！{NOR}\n`);
+    return true;
+  },
+};
+
+export const ITEM_NAMES = { zhuji: '築基丹', jindan: '凝金丹', yuanying: '元嬰果', huashen: '彗星核晶' };

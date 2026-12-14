@@ -1,0 +1,232 @@
+// 使用者指令：狀態、說話、名單、說明、別名、設定、存檔、離開。
+
+import { Player } from '../entity.js';
+import { REALMS, ORIGINS } from '../realms.js';
+import { bar, pad, fmtNum } from '../text.js';
+import { WIZ_NAMES } from '../daemons/rank.js';
+
+const GIFTS = [['str', '膂力'], ['int', '悟性'], ['con', '根骨'], ['dex', '身法']];
+
+export default [
+  {
+    name: 'score', aliases: ['sc', '狀態'], free: true, help: '查看自己的詳細資料。',
+    fn(me, arg, w) {
+      const R = w.d.rank;
+      const t = REALMS[me.realm];
+      const L = (s) => `  ${s}\n`;
+      let o = `${R.title(me)} ${me.short()}\n`;
+      o += ' ─────────────────────────────────────────\n';
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${R.familyName(me.family)}`);
+      o += L(`師父：${me.master ? w.protos.get(me.master)?.name || '？' : '無'}　師門貢獻：${me.contrib}　叛師：${me.betrayals} 次`);
+      o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attrs[k]}{NOR}`).join('　'));
+      o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
+      o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
+      o += L(`星團幣：${pad(String(me.gold), 9)}存款：${pad(String(me.bank), 9)}名聲：${me.fame}`);
+      o += L(`食物：${bar(me.food, me.maxFood)}　飲水：${bar(me.water, me.maxWater)}`);
+      o += L(`殺敵：${me.kills}　死亡：${me.deaths}　通緝：${me.wanted > 0 ? `{HIR}懸賞 ${me.wanted}{NOR}` : '無'}${me.deviation > 0 ? '　{HIR}走火入魔中{NOR}' : ''}`);
+      const f = me.fatima;
+      o += L(`法提瑪：${f ? `{HIM}${f.name}{NOR}（好感 ${f.affinity}）` : '無'}　MH：${me.mhOwned.length ? me.mhOwned.map((m) => w.d.mecha.modelName(m)).join('、') : '無'}${me.mech ? '　{HIW}搭乘中{NOR}' : ''}`);
+      const nation = me.nation ? w.state.nations[me.nation] : null;
+      o += L(`國家：${nation ? `${nation.name}（${nation.members[me.id]}）` : '無'}　配偶：${me.spouse?.name || '無'}　結拜：${me.sworn.length ? me.sworn.map((s) => s.name).join('、') : '無'}`);
+      if (me.titles.length) o += L(`稱號：${me.titles.join('、')}`);
+      o += ' ─────────────────────────────────────────\n';
+      me.tell(o);
+    },
+  },
+  {
+    name: 'hp', aliases: ['氣血'], free: true, help: '快速查看氣血、精神、內力、飲食。',
+    fn(me) {
+      const c = (cur, max) => (cur < max * 0.3 ? '{HIR}' : cur < max * 0.7 ? '{HIY}' : '{HIG}');
+      let o = `${c(me.hp, me.maxHp)}氣血 ${bar(me.hp, me.maxHp)} ${me.hp}/${me.maxHp}{NOR}　`;
+      o += `${c(me.jing, me.maxJing)}精神 ${me.jing}/${me.maxJing}{NOR}　`;
+      o += `{HIC}內力 ${me.neili}/${me.maxNeili}{NOR}\n`;
+      o += `食物 ${bar(me.food, me.maxFood, 6)}　飲水 ${bar(me.water, me.maxWater, 6)}　經驗 ${fmtNum(me.exp)}　潛能 ${me.pot}`;
+      if (me.mech) o += `\n{HIW}MH ${me.mech.name} 耐久 ${bar(me.mech.hp, me.mech.maxHp)} ${me.mech.hp}/${me.mech.maxHp}{NOR}`;
+      me.tell(o + '\n');
+    },
+  },
+  {
+    name: 'say', aliases: ['說'], free: true, usage: "say <話>（也可以用 ' 開頭）", help: '對同一個房間的人說話。',
+    fn(me, arg, w) {
+      if (!arg) return me.tell('你要說什麼？\n');
+      me.tell(`你說道：「${arg}」\n`);
+      me.say(arg);
+      w.d.quest?.onSay(me, arg);
+    },
+  },
+  {
+    name: 'tell', aliases: ['告訴'], free: true, usage: 'tell <玩家> <話>', help: '私下對線上的某位玩家說話。',
+    fn(me, arg, w) {
+      const m = arg.match(/^(\S+)\s+(.+)$/);
+      if (!m) return me.tell('用法：tell <玩家> <話>\n');
+      const t = w.findPlayer(m[1]);
+      if (!t || !t.session) return me.tell('目前沒有這位玩家在線上。\n');
+      t.tell(`{HIG}${me.name}(${me.id})告訴你：${m[2]}{NOR}\n`);
+      me.tell(`{HIG}你告訴${t.name}：${m[2]}{NOR}\n`);
+      t.lastTell = me.id;
+    },
+  },
+  {
+    name: 'reply', aliases: ['回覆'], free: true, usage: 'reply <話>', help: '回覆最後一個用 tell 對你說話的人。',
+    fn(me, arg, w) {
+      if (!me.lastTell) return me.tell('最近沒有人跟你說話。\n');
+      return w.cmds.get('tell').fn(me, `${me.lastTell} ${arg}`, w);
+    },
+  },
+  {
+    name: 'emote', aliases: ['動作'], free: true, usage: 'emote <動作描述>（也可以用 : 開頭）', help: '自由描述你的動作，例如 :伸了個懶腰。',
+    fn(me, arg) {
+      if (!arg) return me.tell('你要做什麼動作？\n');
+      me.act(`${me.name}${arg}\n`, `你${arg}\n`);
+    },
+  },
+  {
+    name: 'emotes', aliases: ['表情'], free: true, help: '列出所有預設表情。',
+    fn(me, arg, w) {
+      const list = Object.entries(w.content.emotes || {}).map(([k, e]) => `${pad(k, 9)}${pad(e.cn, 6)}`);
+      let o = '可用的表情（輸入 smile 或 smile <某人>；頻道上用 chat* smile）：\n';
+      for (let i = 0; i < list.length; i += 5) o += '  ' + list.slice(i, i + 5).join('') + '\n';
+      me.tell(o);
+    },
+  },
+  {
+    name: 'who', aliases: ['名單'], free: true, help: '列出線上的玩家。',
+    fn(me, arg, w) {
+      const list = w.onlinePlayers().sort((a, b) => (b.wiz - a.wiz) || (b.exp - a.exp));
+      let o = `{HIC}◎ 究加太陽星團・線上人物 ◎{NOR}\n`;
+      for (const p of list) o += `  ${w.d.rank.title(p)} ${p.short()}${p.ghost ? ' {CYN}（魂魄）{NOR}' : ''}\n`;
+      o += `共有 ${list.length} 位玩家在線上。\n`;
+      me.tell(o);
+    },
+  },
+  {
+    name: 'finger', aliases: ['查詢'], free: true, usage: 'finger <id>', help: '查詢某位玩家的公開資料，離線也查得到。',
+    async fn(me, arg, w) {
+      const id = arg.toLowerCase();
+      if (!id) return me.tell('你要查詢誰？\n');
+      const p = w.findPlayer(id);
+      const data = p ? p.toJSON() : await w.storage.loadPlayer(id);
+      if (!data) return me.tell('沒有這位玩家。\n');
+      me.tell(`${data.name}(${data.id})　${w.d.rank.familyName(data.family)}　境界：${REALMS[data.realm || 0].name}
+  ${p?.session ? '{HIG}目前在線上{NOR}' : '目前不在線上'}　遊戲時間：${Math.floor((data.playTime || 0) / 60)} 小時
+  配偶：${data.spouse?.name || '無'}　法提瑪：${data.fatima?.name || '無'}　名聲：${data.fame || 0}\n`);
+    },
+  },
+  {
+    name: 'time', aliases: ['時間'], free: true, help: '目前的星團曆時間與彗星狀態。',
+    fn(me, arg, w) {
+      me.tell(`現在是${w.d.nature.timeText()}。${w.state.comet?.active ? '{HIY}史坦德彗星正在接近中！{NOR}' : ''}\n`);
+    },
+  },
+  {
+    name: 'help', aliases: ['說明', '?'], free: true, usage: 'help [主題|指令]', help: '說明。',
+    fn(me, arg, w) {
+      const topics = w.content.help || {};
+      if (!arg) return me.tell(topics.index || '沒有說明。\n');
+      if (topics[arg]) return me.tell(topics[arg]);
+      const c = w.cmds.get(arg);
+      if (c && (c.level || 0) <= me.wiz) {
+        return me.tell(`{HIY}${c.name}{NOR}${c.aliases?.length ? `（也可以用：${c.aliases.join('、')}）` : ''}\n用法：${c.usage || c.name}\n${c.help || ''}\n`);
+      }
+      me.tell('沒有這個說明主題。輸入 help 看目錄。\n');
+    },
+  },
+  {
+    name: 'commands', aliases: ['指令'], free: true, help: '列出你能用的所有指令。',
+    fn(me, arg, w) {
+      const list = w.cmdList.filter((c) => (c.level || 0) <= me.wiz).map((c) => c.name).sort();
+      let o = '你可以使用的指令：\n';
+      for (let i = 0; i < list.length; i += 8) o += '  ' + list.slice(i, i + 8).map((n) => pad(n, 12)).join('') + '\n';
+      me.tell(o + '輸入 help <指令> 看用法。\n');
+    },
+  },
+  {
+    name: 'alias', aliases: ['別名'], free: true, usage: 'alias [縮寫] [指令]', help: '設定指令別名，$1 $2 代表參數，$* 代表全部參數，; 分隔多個指令。alias 縮寫（不帶指令）會刪除。',
+    fn(me, arg) {
+      if (!arg) {
+        const e = Object.entries(me.aliases);
+        return me.tell(e.length ? e.map(([k, v]) => `  ${pad(k, 10)}= ${v}`).join('\n') + '\n' : '你沒有設定任何別名。\n');
+      }
+      const [k, ...rest] = arg.split(/\s+/);
+      if (!rest.length) {
+        delete me.aliases[k];
+        return me.tell(`刪除別名 ${k}。\n`);
+      }
+      if (Object.keys(me.aliases).length >= 50) return me.tell('別名最多 50 個。\n');
+      me.aliases[k] = rest.join(' ');
+      me.tell(`設定別名：${k} = ${me.aliases[k]}\n`);
+    },
+  },
+  {
+    name: 'set', aliases: ['設定'], free: true, usage: 'set [brief on|off]', help: '個人設定。brief：移動時不顯示房間的長描述。',
+    fn(me, arg) {
+      const [k, v] = arg.split(/\s+/);
+      if (k === 'brief') {
+        me.settings.brief = v !== 'off';
+        return me.tell(`簡略模式：${me.settings.brief ? '開' : '關'}。\n`);
+      }
+      if (k === 'invis' && me.wiz >= 2) {
+        me.settings.invis = v !== 'off';
+        return me.tell(`隱身：${me.settings.invis ? '開' : '關'}。\n`);
+      }
+      me.tell(`目前設定：brief=${me.settings.brief ? 'on' : 'off'}\n`);
+    },
+  },
+  {
+    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune <頻道>', help: '開關頻道：chat、rumor、newbie、nation。',
+    fn(me, arg) {
+      if (!arg) return me.tell(`已關閉的頻道：${Object.keys(me.blocked).filter((k) => me.blocked[k]).join('、') || '無'}\n`);
+      me.blocked[arg] = !me.blocked[arg];
+      me.tell(`【${arg}】頻道已${me.blocked[arg] ? '關閉' : '打開'}。\n`);
+    },
+  },
+  {
+    name: 'save', aliases: ['存檔'], free: true, help: '立刻存檔（系統每 5 分鐘也會自動存檔）。',
+    async fn(me, arg, w) {
+      await w.d.login.save(me);
+      me.tell('存檔完畢。\n');
+    },
+  },
+  {
+    name: 'quit', aliases: ['離開'], free: true, help: '存檔並離開遊戲。',
+    async fn(me, arg, w) {
+      if (me.isFighting()) return me.tell('你正在戰鬥中，不能離開！\n');
+      await w.d.login.quit(me);
+    },
+  },
+  {
+    name: 'password', aliases: ['passwd', '密碼'], free: true, usage: 'password <舊密碼> <新密碼>', help: '修改密碼。',
+    async fn(me, arg, w) {
+      if (w.storage.passwordless) return me.tell('單機版不需要密碼。\n');
+      const [a, b] = arg.split(/\s+/);
+      if (!a || !b || b.length < 5) return me.tell('用法：password <舊密碼> <新密碼>（新密碼至少 5 個字元）\n');
+      if (!(await w.storage.verify(a, me.pwHash))) return me.tell('舊密碼錯誤。\n');
+      me.pwHash = await w.storage.hash(b);
+      await w.d.login.save(me);
+      me.tell('密碼已經修改。\n');
+    },
+  },
+  {
+    name: 'top', aliases: ['排行'], free: true, usage: 'top [exp|realm|wealth|fame]', help: '排行榜。',
+    fn(me, arg, w) {
+      const key = ['exp', 'realm', 'wealth', 'fame'].includes(arg) ? arg : 'exp';
+      const names = { exp: '經驗', realm: '境界', wealth: '財富', fame: '名聲' };
+      const rows = Object.entries(w.state.top).sort((a, b) => (b[1][key] - a[1][key]) || (b[1].exp - a[1].exp)).slice(0, 10);
+      let o = `{HIY}【${names[key]}排行榜】{NOR}\n`;
+      rows.forEach(([id, r], i) => {
+        const val = key === 'realm' ? REALMS[r.realm].name : fmtNum(r[key]);
+        o += `  ${pad(String(i + 1), 3)}${pad(`${r.name}(${id})`, 22)}${pad(w.d.rank.familyName(r.family), 14)}${val}\n`;
+      });
+      me.tell(rows.length ? o : '排行榜上還沒有人。\n');
+    },
+  },
+  {
+    name: 'wizlist', aliases: ['巫師名單'], free: true, help: '列出巫師。',
+    fn(me, arg, w) {
+      const list = [...w.players.values()].filter((p) => p.wiz > 0);
+      me.tell(list.length ? list.map((p) => `  ${WIZ_NAMES[p.wiz]} ${p.short()}`).join('\n') + '\n' : '目前沒有巫師在線上。\n');
+    },
+  },
+];
+
+export { Player };

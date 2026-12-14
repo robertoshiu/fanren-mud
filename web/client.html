@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星團群俠錄</title>
+<meta name="claude:search" content="繁體中文文字泥巴（MUD）遊戲，背景是騎士、人工生命搭檔與巨大機甲的科幻星團，融合武俠門派、修真境界與建國社交。玩家輸入文字指令探索房間、拜師學武、戰鬥、修煉突破、駕駛機甲。深色終端機風格畫面，右側有氣血條、方向按鈕與快捷指令。">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="client.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <span class="mark">★</span>
+    <h1>星團群俠錄</h1>
+    <span class="sub">究加太陽星團・星團曆 2988</span>
+  </div>
+  <div class="status"><span id="conn" class="dot"></span><span id="conn-text">連線中…</span></div>
+</header>
+<main class="layout">
+  <section class="console">
+    <div id="out" class="out" aria-live="polite" role="log"></div>
+    <form id="form" class="prompt" autocomplete="off">
+      <span class="caret">›</span>
+      <input id="cmd" type="text" spellcheck="false" autocapitalize="off" placeholder="輸入指令，例如 look、help newbie" aria-label="指令">
+      <button type="submit">送出</button>
+    </form>
+  </section>
+  <aside class="side">
+    <div class="panel who">
+      <div id="who-name" class="who-name">—</div>
+      <div id="who-realm" class="who-realm"></div>
+    </div>
+    <div class="panel vitals">
+      <div class="stat" data-k="hp"><label>氣血</label><div class="track"><i class="fill hp"></i></div><span class="num"></span></div>
+      <div class="stat" data-k="jing"><label>精神</label><div class="track"><i class="fill jing"></i></div><span class="num"></span></div>
+      <div class="stat" data-k="neili"><label>內力</label><div class="track"><i class="fill neili"></i></div><span class="num"></span></div>
+      <div class="stat" data-k="food"><label>食物</label><div class="track"><i class="fill food"></i></div><span class="num"></span></div>
+      <div class="stat" data-k="water"><label>飲水</label><div class="track"><i class="fill water"></i></div><span class="num"></span></div>
+      <div class="stat mech" data-k="mech" hidden><label>MH</label><div class="track"><i class="fill mh"></i></div><span class="num"></span></div>
+      <div class="meta"><span>經驗 <b id="exp">0</b></span><span>潛能 <b id="pot">0</b></span><span>星團幣 <b id="gold">0</b></span></div>
+    </div>
+    <div class="panel room">
+      <div id="room-zone" class="room-zone"></div>
+      <div id="room-name" class="room-name">—</div>
+      <div class="compass" id="compass">
+        <button data-dir="northwest">西北</button><button data-dir="north">北</button><button data-dir="northeast">東北</button>
+        <button data-dir="west">西</button><button data-cmd="look" class="center">看</button><button data-dir="east">東</button>
+        <button data-dir="southwest">西南</button><button data-dir="south">南</button><button data-dir="southeast">東南</button>
+      </div>
+      <div class="compass2"><button data-dir="up">上</button><button data-dir="down">下</button><button data-dir="enter">進</button><button data-dir="out">出</button></div>
+    </div>
+    <div class="panel quick">
+      <button data-cmd="score">狀態</button><button data-cmd="hp">氣血</button><button data-cmd="skills">武功</button>
+      <button data-cmd="inventory">背包</button><button data-cmd="quest">任務</button><button data-cmd="map">地圖</button>
+      <button data-cmd="who">名單</button><button data-cmd="fatima">法提瑪</button><button data-cmd="help">說明</button>
+    </div>
+  </aside>
+</main>
+<script src="client.js"></script>
+</body>
+</html>

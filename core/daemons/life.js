@@ -1,0 +1,132 @@
+// CHAR_D：heart_beat（戰鬥回合、恢復、忙碌、昏迷、buff）、NPC 行為（主動攻擊、閒聊、遊走、衛兵執法）、每分鐘飢渴。
+
+import { Npc, Player } from '../entity.js';
+import { DIR_NAMES } from '../text.js';
+
+export default {
+  init(world) {
+    this.world = world;
+  },
+
+  heartBeat(l) {
+    const w = this.world;
+    if (l.dead) return;
+    if (l.busy > 0) l.busy--;
+    if (l.deviation > 0) {
+      l.deviation = Math.max(0, l.deviation - 2);
+      if (!l.deviation) l.tell('{HIG}你體內紊亂的真氣終於平復了。{NOR}\n');
+    }
+    if (l.buffs) {
+      for (const [cat, b] of Object.entries(l.buffs)) {
+        if (--b.rounds <= 0) {
+          delete l.buffs[cat];
+          if (b.endMsg) l.tell(b.endMsg + '\n');
+        }
+      }
+    }
+    if (l.unconscious > 0) {
+      l.unconscious--;
+      if (l.unconscious <= 0) w.d.combat.wake(l);
+      return;
+    }
+    if (l.isFighting()) {
+      w.d.combat.round(l);
+      if (l.isPlayer) w.d.login.sendVitals(l);
+    } else {
+      this.regen(l);
+    }
+    if (l.isFatima) return w.d.fatima.heartBeat(l);
+    if (l instanceof Npc) this.npcAct(l);
+  },
+
+  regen(l) {
+    const starving = l.isPlayer && (l.food <= 0 || l.water <= 0);
+    const before = l.hp;
+    if (!starving) {
+      l.hp = Math.min(l.maxHp, l.hp + Math.max(1, Math.floor(l.maxHp * 0.02 + l.attrs.con / 10)));
+      l.jing = Math.min(l.maxJing, l.jing + Math.max(1, Math.floor(l.maxJing * 0.03)));
+    }
+    l.neili = Math.min(l.maxNeili, l.neili + 1 + Math.floor(this.world.d.skills.eff(l, 'force') / 20));
+    if (l.mech && l.mech.hp < l.mech.maxHp && l.room()?.has('hangar')) l.mech.hp = Math.min(l.mech.maxHp, l.mech.hp + 20);
+    if (l.isPlayer && before !== l.hp && l.hp === l.maxHp) this.world.d.login.sendVitals(l);
+  },
+
+  npcAct(npc) {
+    const w = this.world;
+    const room = npc.room();
+    if (!room || npc.isFighting()) return;
+    if (npc.has('aggressive') || npc.has('guard')) {
+      const victim = this.pickVictim(npc, room);
+      if (victim) {
+        if (npc.has('guard')) npc.say(`通緝犯${victim.name}！奉星團法之名，就地正法！`);
+        else room.broadcast(`${npc.name}發現了${victim.name}，猛地撲了上去！\n`, npc);
+        w.d.combat.startFight(npc, victim, 'kill');
+        return;
+      }
+    }
+    if (npc.chat && room.players().length && w.rng.chance(npc.chat.chance ?? 0.03)) {
+      const line = w.rng.pick(npc.chat.lines);
+      if (line.startsWith('*')) room.broadcast(`${npc.name}${line.slice(1)}\n`, npc);
+      else npc.say(line);
+    }
+    if (npc.has('wander') && w.rng.chance(0.06)) this.wander(npc, room);
+  },
+
+  pickVictim(npc, room) {
+    for (const p of room.players()) {
+      if (p.ghost || p.wiz >= 2 && p.settings.invis) continue;
+      if (room.has('safe')) continue;
+      if (npc.has('guard')) {
+        if (p.wanted > 0) return p;
+        continue;
+      }
+      if (npc.has('aggressive') && p.unconscious <= 0) return p;
+    }
+    return null;
+  },
+
+  wander(npc, room) {
+    const w = this.world;
+    const opts = Object.entries(room.exits).filter(([, to]) => {
+      const r = w.room(to);
+      if (!r || r.zone !== room.zone) return false;
+      if (r.has('safe')) return false;
+      if (room.has('city') !== r.has('city')) return false;
+      if (npc.mech && !r.mhAllowed()) return false;
+      return true;
+    });
+    if (!opts.length) return;
+    const [dir, to] = w.rng.pick(opts);
+    w.d.move.moveLiving(npc, w.room(to), dir);
+  },
+
+  // 玩家進房時，主動怪立刻反應
+  checkAggro(room, entrant) {
+    if (!(entrant instanceof Player) || entrant.ghost) return;
+    for (const l of room.livings()) {
+      if (l instanceof Npc && !l.isFighting() && l.unconscious <= 0) {
+        if ((l.has('aggressive') && !room.has('safe')) || (l.has('guard') && entrant.wanted > 0)) {
+          this.world.callOut(() => {
+            if (l.env === room && entrant.room() === room && !l.isFighting()) this.npcAct(l);
+          }, 1);
+        }
+      }
+    }
+  },
+
+  minute() {
+    for (const p of this.world.players.values()) {
+      if (p.ghost) continue;
+      p.playTime++;
+      p.food = Math.max(0, p.food - 3);
+      p.water = Math.max(0, p.water - 4);
+      if (p.food <= 0 || p.water <= 0) {
+        p.tell(p.food <= 0 ? '{YEL}你的肚子咕嚕咕嚕直叫，餓得頭昏眼花。{NOR}\n' : '{YEL}你口乾舌燥，喉嚨像要冒煙。{NOR}\n');
+        p.hp = Math.max(1, p.hp - Math.ceil(p.maxHp * 0.05));
+      } else if (p.food < p.maxFood * 0.2 && p.food + 3 >= p.maxFood * 0.2) p.tell('你覺得有點餓了。\n');
+      else if (p.water < p.maxWater * 0.2 && p.water + 4 >= p.maxWater * 0.2) p.tell('你覺得有點渴了。\n');
+    }
+  },
+};
+
+export { DIR_NAMES };
