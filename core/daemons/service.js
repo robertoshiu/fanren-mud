@@ -1,5 +1,6 @@
 // SERVICE_D：旅店休息、打工賺錢、補給導航、危險區域標示與攻略流程。
 
+import LODGES from '../content/lodges.js';
 import { REALMS } from '../realms.js';
 import { MAIN } from '../content/quests.js';
 import JOBS from '../content/jobs.js';
@@ -84,7 +85,7 @@ export default {
 
   // ---------- 休息 ----------
   canRestHere(room) {
-    return room.has('inn') || room.has('recall') || room.has('portal');
+    return room.has('inn') || room.has('recall') || room.has('portal') || !!LODGES[room.id];
   },
 
   restCost(p) {
@@ -112,8 +113,12 @@ export default {
     p.water = p.maxWater;
     p.unconscious = 0;
     p.deviation = 0;
-    room.broadcast(`${p.name}吃了頓熱飯，倒頭睡了一覺。\n`, p);
-    p.tell(`{HIG}你${cost ? `付了 ${cost} 星團幣，` : '（新手不收錢）'}吃了一頓熱飯、好好睡了一覺。氣血、精神、內力全滿，肚子也飽了。{NOR}\n`);
+    const lodge = LODGES[room.id];
+    const pay = !cost ? '（新手不收錢）' : lodge?.kind === 'temple' ? `捐了 ${cost} 星團幣香油錢，` : lodge ? `付了 ${cost} 星團幣借宿費，` : `付了 ${cost} 星團幣，`;
+    room.broadcast(lodge ? `${p.name}到${lodge.place}歇息去了。\n` : `${p.name}吃了頓熱飯，倒頭睡了一覺。\n`, p);
+    p.tell(lodge
+      ? `{HIG}你${pay}在${lodge.place}用過齋飯、安安穩穩睡了一覺。氣血、精神、內力全滿，肚子也飽了。{NOR}\n`
+      : `{HIG}你${pay}吃了一頓熱飯、好好睡了一覺。氣血、精神、內力全滿，肚子也飽了。{NOR}\n`);
     this.world.d.login.sendVitals(p);
   },
 

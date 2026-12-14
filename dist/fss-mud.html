@@ -28908,6 +28908,7 @@ __exports.default = {
 __defs["core/daemons/service.js"] = function (__exports, __require) {
 // SERVICE_D：旅店休息、打工賺錢、補給導航、危險區域標示與攻略流程。
 
+const LODGES = __require("core/content/lodges.js").default;
 const { REALMS } = __require("core/realms.js");
 const { MAIN } = __require("core/content/quests.js");
 const JOBS = __require("core/content/jobs.js").default;
@@ -28992,7 +28993,7 @@ __exports.default = {
 
   // ---------- 休息 ----------
   canRestHere(room) {
-    return room.has('inn') || room.has('recall') || room.has('portal');
+    return room.has('inn') || room.has('recall') || room.has('portal') || !!LODGES[room.id];
   },
 
   restCost(p) {
@@ -29020,8 +29021,12 @@ __exports.default = {
     p.water = p.maxWater;
     p.unconscious = 0;
     p.deviation = 0;
-    room.broadcast(`${p.name}吃了頓熱飯，倒頭睡了一覺。\n`, p);
-    p.tell(`{HIG}你${cost ? `付了 ${cost} 星團幣，` : '（新手不收錢）'}吃了一頓熱飯、好好睡了一覺。氣血、精神、內力全滿，肚子也飽了。{NOR}\n`);
+    const lodge = LODGES[room.id];
+    const pay = !cost ? '（新手不收錢）' : lodge?.kind === 'temple' ? `捐了 ${cost} 星團幣香油錢，` : lodge ? `付了 ${cost} 星團幣借宿費，` : `付了 ${cost} 星團幣，`;
+    room.broadcast(lodge ? `${p.name}到${lodge.place}歇息去了。\n` : `${p.name}吃了頓熱飯，倒頭睡了一覺。\n`, p);
+    p.tell(lodge
+      ? `{HIG}你${pay}在${lodge.place}用過齋飯、安安穩穩睡了一覺。氣血、精神、內力全滿，肚子也飽了。{NOR}\n`
+      : `{HIG}你${pay}吃了一頓熱飯、好好睡了一覺。氣血、精神、內力全滿，肚子也飽了。{NOR}\n`);
     this.world.d.login.sendVitals(p);
   },
 
@@ -29171,6 +29176,34 @@ __exports.default = {
     out += '危險的地方會用紅色標出；自動導航會繞開，非經過不可時會先提醒你。\n';
     p.tell(out);
   },
+};
+
+
+};
+__defs["core/content/lodges.js"] = function (__exports, __require) {
+// 門派、寺廟、王宮附設的休息處：在這些房間也能 rest（和旅店一樣補滿，價錢相同，只是說法不同）。
+// kind：temple＝寺廟掛單（收香油錢）、sect＝門派客房（收借宿費）、palace＝王宮值宿房。
+// place 是休息時看到的地方，例如「你在{place}歇了一晚」。
+
+__exports.default = {
+  'capital/palace-court': { kind: 'palace', place: '王宮衛所的值宿房' },
+  'capital/training-yard': { kind: 'sect', place: '騎士團的宿舍' },
+  'capital/mage-library': { kind: 'sect', place: '圖書室後面的研修室' },
+  'mountains/taiyi-hall': { kind: 'sect', place: '太一宗的客舍' },
+  'mountains/liuyun-hall': { kind: 'sect', place: '流雲門的客房' },
+  'mountains/practice-ground': { kind: 'sect', place: '練功坪旁的弟子寮' },
+  'w-eastern/east-temple': { kind: 'temple', place: '白象禪院的寮房' },
+  'w-jianghu/shaolin-hall': { kind: 'temple', place: '少林寺的寮房' },
+  'w-jianghu/zhengqi-hall': { kind: 'sect', place: '華山派的客房' },
+  'w-xiake/chongyang-palace': { kind: 'sect', place: '重陽宮的客堂' },
+  'w-xiake/shaolin-gate': { kind: 'temple', place: '少林寺山門旁的客堂' },
+  'w-xiake/lingjiu-hall': { kind: 'sect', place: '靈鷲宮的偏殿' },
+  'w-pili/wansheng': { kind: 'temple', place: '大日殿的禪房' },
+  'w-pili/xuanzong-camp': { kind: 'sect', place: '玄宗的營帳' },
+  'w-pili/haofa-hall': { kind: 'sect', place: '昊法修堂的靜室' },
+  'w-pili/bodhi-academy': { kind: 'sect', place: '菩提學院的學舍' },
+  'w-xiuzhen/zhongnan': { kind: 'sect', place: '重陽宮的客堂' },
+  'w-xiuzhen/western-heaven': { kind: 'temple', place: '大雷音寺的禪房' },
 };
 
 
