@@ -186,7 +186,7 @@ export default {
       desc: '城外一處早已荒廢的渡頭，老柳把枝條垂進渾濁的河水，拴船的木樁朽得只剩半截。黃昏時泥灘上滿是翻找魚骨的野狗，吠聲隔著蘆葦遠遠傳開，又被風吹散。往南回到風雲城・城西長街；往北再深入是廢棄驛站，那裡的對手更強。',
       exits: { south: 'cloud-ladder', north: 'train-48' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-mudflat-cur', max: 2 }],
+      spawns: [{ npc: 'tr-mudflat-cur', max: 1 }],
     },
 
     'train-48': {
@@ -194,7 +194,7 @@ export default {
       desc: '官道旁一座廢棄的驛站，馬槽裡積滿雨水，牆上還貼著幾張褪色的緝捕告示，畫像上的臉早已被風雨磨平。牆角的火堆灰燼猶溫，昨夜顯然有人在這裡過夜。往南回到西郊荒渡；往北再深入是荒郊亂葬崗，那裡的對手更強。',
       exits: { south: 'train-43', north: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-brokenblade-drifter', max: 2 }],
+      spawns: [{ npc: 'tr-brokenblade-drifter', max: 1 }],
     },
 
     'train-53': {
@@ -202,7 +202,7 @@ export default {
       desc: '一片無人收殮的亂葬崗，墳頭木牌東倒西歪，有的連名字都沒刻上。烏鴉停在枯枝上，一聲不響地看著來人。翻開的泥土裡偶爾露出半截鏽刀，不知是哪一年哪一場私鬥留下的。往南回到廢棄驛站；往北再深入是焦松嶺道，那裡的對手更強。',
       exits: { south: 'train-48', north: 'train-58' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-grave-vulture', max: 2 }],
+      spawns: [{ npc: 'tr-grave-vulture', max: 1 }],
     },
 
     'train-58': {
@@ -210,7 +210,7 @@ export default {
       desc: '山路越走越窄，兩旁盡是被雷火燒焦的老松，樹皮上留著幾道深深的爪痕。風從嶺上灌下來，夾著一股腥膻氣。遠處偶爾傳來一聲狼嚎，很快又被松濤吞沒。往南回到荒郊亂葬崗；往北再深入是焦土廢寨，那裡的對手更強。',
       exits: { south: 'train-53', north: 'train-63' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-scarred-lone-wolf', max: 2 }],
+      spawns: [{ npc: 'tr-scarred-lone-wolf', max: 1 }],
     },
 
     'train-63': {
@@ -218,7 +218,7 @@ export default {
       desc: '山腰上一座被燒過的山寨，柵欄只剩幾根焦黑的木樁，聚義大堂塌了半邊，交椅倒在瓦礫裡。寨主早就死了，可總有幾個不肯下山的人守著空寨，彷彿還在等誰回來發號施令。往南回到焦松嶺道；往北再深入是嗚咽峽谷，那裡的對手更強。',
       exits: { south: 'train-58', north: 'train-68' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-lingering-brigand', max: 2 }],
+      spawns: [{ npc: 'tr-lingering-brigand', max: 1 }],
     },
 
     'train-68': {
@@ -226,7 +226,7 @@ export default {
       desc: '兩面峭壁夾著一道深谷，風穿過岩縫，嗚嗚咽咽，像有人在哭。谷底散落著白骨，有獸骨也有人骨，已分不太清。岩壁高處的洞穴裡，偶爾亮起一雙雙幽綠的眼睛。往南回到焦土廢寨；往北再深入是孤崖斷橋，那裡的對手更強。',
       exits: { south: 'train-63', north: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-gorge-mandrill', max: 2 }],
+      spawns: [{ npc: 'tr-gorge-mandrill', max: 1 }],
     },
 
     'train-73': {
@@ -234,7 +234,7 @@ export default {
       desc: '一座吊橋橫在兩崖之間，橋板缺了大半，只剩幾條老藤勉強相連。崖下雲霧翻滾，看不見底。橋頭石碑上原本刻著兩個字，卻被人用刀削去了，只留下一片深深的刀痕。往南回到嗚咽峽谷；往北再深入是雪嶺荒祠，那裡的對手更強。',
       exits: { south: 'train-68', north: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-veiled-killer', max: 2 }],
+      spawns: [{ npc: 'tr-veiled-killer', max: 1 }],
     },
 
     'train-78': {
@@ -242,7 +242,7 @@ export default {
       desc: '嶺頂一座破敗的山神祠，神像的頭不知被誰砍下，滾在供桌底下。雪從屋頂破洞落進來，堆滿了香爐。祠外風雪呼嘯，祠裡卻靜得出奇，靜得能聽見自己的心跳。往南回到孤崖斷橋；往北再深入是絕頂風口，那裡的對手更強。',
       exits: { south: 'train-73', north: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-shrine-snow-bear', max: 2 }],
+      spawns: [{ npc: 'tr-shrine-snow-bear', max: 1 }],
     },
 
     'train-83': {
@@ -250,7 +250,7 @@ export default {
       desc: '山脊最高處的一道隘口，四下再無遮蔽，罡風颳得人幾乎站不住腳。石縫裡插著幾柄鏽得看不出原樣的劍，劍穗早已爛光。來到這裡的人不多，能活著回去的更少。往南回到雪嶺荒祠；這裡已經是這條路的盡頭。',
       exits: { south: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-windgap-sword-fool', max: 2 }],
+      spawns: [{ npc: 'tr-windgap-sword-fool', max: 1 }],
     },
   },
 

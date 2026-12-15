@@ -204,16 +204,22 @@ export default [
     },
   },
   {
-    name: 'enable', aliases: ['jifa', '激發'], usage: 'enable [類別] [特殊功夫] [off]｜enable 〈類別〉 none', help: '激發特殊功夫。拳腳、兵器、招架、輕功同一類可以同時激發好幾門（不分門派），出招與防守時隨機使出其中一門；內功只能激發一門。enable 〈類別〉 〈功夫〉 off 取消其中一門，enable 〈類別〉 none 全部取消。只輸入 enable 會列出目前狀況。',
+    name: 'enable', aliases: ['jifa', '激發'], usage: 'enable [類別] [特殊功夫] [off]｜enable 〈類別〉 none', help: '激發特殊功夫。內功、拳腳、兵器、招架、輕功同一類都可以同時激發好幾門（不分門派）。招架、輕功激發多門時成功率加總（例如 30%＋20%＋15%＝65%，每層上限對同等級對手 85%，對手每高 1 級 −3%、每低 1 級 +3%），成功後依各門成功率高低抽一門應對；內功激發多門時，內力上限、打坐、突破的加成以最好的那門為主，再乘上次高兩門依等級比例的加乘；激發某門派的內功，同門派的攻擊、招架、輕功成功率提升 30%～45%。enable 〈類別〉 〈功夫〉 off 取消其中一門，enable 〈類別〉 none 全部取消。只輸入 enable 會列出目前狀況。',
     fn(me, arg, w) {
       const S = w.d.skills;
       const [cat, sp, off] = arg.split(/\s+/);
       if (!cat) {
         const cats = [...new Set(['force', 'sword', 'unarmed', 'spells', 'dodge', 'parry', ...Object.keys(me.enabled), ...Object.keys(me.enabledSet || {})])];
-        let o = '目前激發的武功（同一類激發多門時，出招與防守隨機使出其中一門）：\n';
+        let o = '目前激發的武功（招架、輕功激發多門時成功率加總；內功加成同門派的攻擊、招架、輕功）：\n';
         for (const c of cats) {
           const L = S.list(me, c);
-          o += `  ${pad(S.name(c), 10)}${pad(`(${c})`, 12)}${L.length ? `{HIC}${L.map((x) => `${S.name(x)} ${me.skills[x] || 0}`).join('、')}{NOR}` : '—'}　有效等級 ${S.eff(me, c)}\n`;
+          const show = (x) => {
+            const boost = S.forceBoost(me, x) - 1;
+            const sc = c === 'force' ? S.forceSchoolName(x) : null;
+            return `${S.name(x)} ${me.skills[x] || 0}${sc ? `（加成${sc} +${Math.round(S.forceBonusOf(me, x) * 100)}%）` : boost > 0 ? `（內功 +${Math.round(boost * 100)}%）` : ''}`;
+          };
+          o += `  ${pad(S.name(c), 10)}${pad(`(${c})`, 12)}${L.length ? `{HIC}${L.map(show).join('、')}{NOR}` : '—'}　有效等級 ${S.eff(me, c)}\n`;
+          if (c === 'force' && L.length > 1) o += `  ${pad('', 22)}{HIY}多門內功加乘 ×${S.forceSynergy(me).toFixed(2)}{NOR}（內力上限、打坐、突破）\n`;
         }
         return me.tell(o);
       }
@@ -234,9 +240,13 @@ export default [
       if (S.isEnabled(me, cat, sp)) return me.tell(`${def.name}已經激發在${S.name(cat)}了。\n`);
       S.enableAdd(me, cat, sp);
       const L = S.list(me, cat);
-      me.tell(cat === 'force' || L.length === 1
-        ? `你以${def.name}作為${S.name(cat)}的主技能。\n`
-        : `你把${def.name}也激發為${S.name(cat)}：現在${L.map((x) => S.name(x)).join('、')}會隨機使出（有效等級以最高的${S.name(me.enabled[cat])}計）。\n`);
+      let o;
+      if (L.length === 1) o = `你以${def.name}作為${S.name(cat)}的主技能。`;
+      else if (cat === 'force') o = `你把${def.name}也激發為${S.name(cat)}：現在同時運起${L.map((x) => S.name(x)).join('、')}（有效等級以最高的${S.name(me.enabled[cat])}計），內力上限、打坐、突破的加成 ×${S.forceSynergy(me).toFixed(2)}。`;
+      else if (cat === 'dodge' || cat === 'parry') o = `你把${def.name}也激發為${S.name(cat)}：${L.map((x) => S.name(x)).join('、')}的成功率加總，成功時依各門成功率高低抽一門應對（有效等級以最高的${S.name(me.enabled[cat])}計）。`;
+      else o = `你把${def.name}也激發為${S.name(cat)}：現在${L.map((x) => S.name(x)).join('、')}會隨機使出（有效等級以最高的${S.name(me.enabled[cat])}計）。`;
+      if (cat === 'force' && S.forceSchoolName(sp)) o += `{HIC}${S.forceSchoolName(sp)}的攻擊、招架、輕功成功率提升 ${Math.round(S.forceBonusOf(me, sp) * 100)}%。{NOR}`;
+      me.tell(o + '\n');
     },
   },
   {
@@ -289,16 +299,17 @@ export default [
       (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
       if (pf.kind === 'damage') {
-        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name });
+        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name, skill: pf.skill });
       } else if (pf.kind === 'multi') {
         C.msg(room, pf.msg, me, t);
-        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name });
+        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name, skill: pf.skill });
       } else if (pf.kind === 'aoe') {
         C.msg(room, pf.msg, me, t);
-        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name });
+        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name, skill: pf.skill });
       } else if (pf.kind === 'busy') {
         C.msg(room, pf.msg, me, t);
-        const ap = C.attackPower(me, pf.cat);
+        // 同門派的內功加成這一招的成功率
+        const ap = C.attackPower(me, pf.cat) * S.forceBoost(me, pf.skill);
         const dp = S.eff(t, 'dodge') * 2 + t.attrs.dex;
         if (w.rng.random() * (ap + dp) < ap) {
           t.busy += pf.rounds;
@@ -446,6 +457,52 @@ export default [
       if (!me.isFighting()) return me.tell('你又沒在打架。\n');
       me.guard = 2;
       me.act(`${me.name}沉腰立馬，架起了防禦的架勢。\n`, '{HIC}你沉腰立馬，全神貫注地防禦。（兩回合內受到的傷害減半）{NOR}\n');
+    },
+  },
+  {
+    name: 'inspect', aliases: ['查看', 'chakan'], free: true, usage: 'inspect [模擬玩家]', help: '查看模擬玩家的完整狀態（等級、氣血內力、天賦、武功、裝備）與可掉落物品。不加對象會列出目前活動中的模擬玩家在哪裡。',
+    fn(me, arg, w) {
+      if (!arg) return me.tell(w.d.sim.listText(me));
+      const t = findLiving(me, arg);
+      if (!t || t === me) return me.tell('這裡沒有這個人。（不加對象輸入 inspect 可以看模擬玩家在哪裡）\n');
+      if (!t.sim && (me.wiz || 0) < 2) return me.tell(`你看不出${t.name}的底細。inspect 只能查看模擬玩家；估量實力請用 consider。\n`);
+      me.tell(w.d.sim.statusText(t, me));
+    },
+  },
+  {
+    name: 'ally', aliases: ['結盟'], usage: 'ally targets｜ally 〈模擬玩家〉 〈目標名稱或編號〉｜ally｜ally dismiss', help: '找模擬玩家結盟，一起討伐比你高 5 級以上的敵人。最多 2 名，他們不會拒絕；結盟後跟著你行動，你打架時全部出手，他們打倒的敵人也算你的。討伐目標倒下（任務完成）後自動解除結盟。ally targets 列出這一區夠格討伐的敵人（近的在前、附編號）；目標可以用編號，也可以只打名字的一部分，同名的挑最近的那一隻，不同名的會列出來讓你用編號挑。ally 看目前的結盟，ally dismiss 解除。',
+    fn(me, arg, w) {
+      const D = w.d.sim;
+      const S = w.d.skills;
+      if (!arg) {
+        const cur = D.alliance(me);
+        if (!cur) return me.tell(`你目前沒有結盟。遇上比你高 ${D.ALLY_GAP} 級以上的敵人時，可以找身邊的模擬玩家 ally 〈模擬玩家〉 〈目標〉，最多 ${D.MAX_ALLIES} 名。（ally targets 列出這一區夠格的敵人，inspect 看模擬玩家在哪裡）\n`);
+        const t = cur.target;
+        const steps = D.stepsText(D.stepsTo(D.distances(me), t));
+        return me.tell(`{HIG}結盟討伐：${t.name}（${S.power(t)} 級，在「${t.room()?.name || '？'}」，距離 ${steps}）{NOR}\n${cur.sims.map((s) => `  ${s.name}（${D.sect(s.sim.sect)?.name}，${S.power(s)} 級）氣血 ${Math.round((s.hp / s.maxHp) * 100)}%　${s.room() === me.room() ? '在身邊' : s.room()?.name || ''}`).join('\n')}\n`);
+      }
+      if (/^(dismiss|none|off|解除|解散)$/.test(arg)) {
+        return me.tell(D.dissolve(me) ? '你解除了結盟，盟友各自回去練功了。\n' : '你目前沒有結盟。\n');
+      }
+      if (/^(targets?|list|目標|清單)$/.test(arg)) {
+        const list = D.candidates(me);
+        if (!list.length) return me.tell(`這一區沒有比你（${S.power(me)} 級）高 ${D.ALLY_GAP} 級以上、可以討伐的敵人。\n`);
+        return me.tell(D.targetListText(me, list, `{HIY}這一區可以結盟討伐的敵人（比你 ${S.power(me)} 級高 ${D.ALLY_GAP} 級以上，近的在前）：{NOR}`));
+      }
+      const [simWord, ...rest] = arg.split(/\s+/);
+      const sim = findLiving(me, simWord);
+      if (!sim || !sim.sim) return me.tell('這裡沒有這位模擬玩家。（inspect 看模擬玩家在哪裡）\n');
+      const cur = D.alliance(me);
+      let target = cur?.target;
+      if (rest.length) {
+        const r = D.resolveTarget(me, rest.join(' '));
+        if (r.error) return me.tell(r.error + '\n');
+        if (r.text) return me.tell(r.text);
+        target = r.target;
+      }
+      if (!target) return me.tell('用法：ally 〈模擬玩家〉 〈目標名稱或編號〉（ally targets 列出這一區可以討伐的敵人）\n');
+      const err = D.join(me, sim, target);
+      if (err) me.tell(err + '\n');
     },
   },
   {

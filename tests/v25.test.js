@@ -73,7 +73,7 @@ test('同一類可以同時激發多門武功：有效等級取最高，防守�
   Object.assign(p.skills, { dodge: 100, parry: 100, sword: 100, 'knight-step': 80, 'lingbo-weibu': 120, 'douzhuan-xingyi': 60, 'starlight-sword': 90, 'qiankun-danuoyi': 70 });
   await c.cmd('enable dodge knight-step');
   const t = strip(await c.cmd('enable dodge lingbo-weibu'));
-  assert.match(t, /隨機使出/);
+  assert.match(t, /成功率加總/);
   await c.cmd('enable dodge douzhuan-xingyi');
   assert.deepEqual(S.list(p, 'dodge'), ['knight-step', 'lingbo-weibu', 'douzhuan-xingyi']);
   assert.equal(p.enabled.dodge, 'lingbo-weibu', '主技能是等級最高的');
@@ -84,11 +84,12 @@ test('同一類可以同時激發多門武功：有效等級取最高，防守�
   await c.cmd('enable dodge lingbo-weibu off');
   assert.deepEqual(S.list(p, 'dodge'), ['knight-step', 'douzhuan-xingyi']);
   assert.equal(p.enabled.dodge, 'knight-step');
-  // 內功只能一門
+  // 內功也能同時激發多門
   p.skills['beiming-shengong'] = 50; p.skills['knight-force'] = 40;
   await c.cmd('enable force knight-force');
   await c.cmd('enable force beiming-shengong');
-  assert.deepEqual(S.list(p, 'force'), ['beiming-shengong']);
+  assert.deepEqual(S.list(p, 'force'), ['knight-force', 'beiming-shengong']);
+  assert.equal(p.enabled.force, 'beiming-shengong', '主內功是等級最高的');
   // 沒激發的劍法，絕招也列在可施展
   assert.ok(S.performsOf(p).some((x) => x.name === '斷星斬'));
   // 存檔後還在

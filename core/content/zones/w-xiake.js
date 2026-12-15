@@ -296,8 +296,11 @@ export default {
       desc: '從白駝山莊往西，地勢越走越高，寒風夾著雪粒打在臉上像針扎。窄窄的山道沿崖壁蜿蜒而上，路邊插著幾面殘破的崆峒派旗號，雪地上滿是凌亂的腳印與血跡，幾名「崆峒派弟子」正來回巡邏。岩縫陰影裡偶爾掠過一道青影，快得像是眼花——那是「韋一笑」。西邊山頂是光明頂，北面山坳裡紮著六大派營地，東回白駝山莊。往西北可上天山縹緲峰，往南則是終年積雪的雪谷。',
       exits: { east: 'villa-gate', west: 'guangming-top', north: 'siege-camp', northwest: 'tianshan-foot', south: 'snow-valley' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'kongtong-disciple', max: 2 }, { npc: 'wei-yixiao', max: 1 }],
-      details: { '旗號|血跡|腳印': '雪地上的腳印分成兩種：一種是成群結隊往西去的厚底靴印，另一種卻輕得幾乎看不見，只在崖邊偶爾留下一點足尖的痕跡。' },
+      spawns: [{ npc: 'kongtong-disciple', max: 2 }, { npc: 'wei-yixiao', max: 1 }, { item: 'jiuyang-sutra', max: 1 }],
+      details: {
+        '旗號|血跡|腳印': '雪地上的腳印分成兩種：一種是成群結隊往西去的厚底靴印，另一種卻輕得幾乎看不見，只在崖邊偶爾留下一點足尖的痕跡。',
+        '崖壁|幽谷|白猿': '崖下雪霧裡隱約看得見一處幽谷，谷口的岩縫塞著一個油布包，像是被猿猴叼上來又丟在路邊的。',
+      },
     },
 
     'siege-camp': {
@@ -595,7 +598,7 @@ export default {
       desc: '運河在這裡拐了個大彎，沖出一片長滿蘆花的荒灘。灰白的蘆穗隨風起伏，爛泥裡橫著幾條朽壞的舊船板。遠處城牆只剩一道淡影，蘆叢間不時有野犬竄過，踩得水花四濺。往北回到揚州・東關碼頭；往南再深入是廢窯土崗，那裡的對手更強。',
       exits: { north: 'east-dock', south: 'train-38' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-reed-dog', max: 2 }],
+      spawns: [{ npc: 'tr-reed-dog', max: 1 }],
     },
 
     'train-38': {
@@ -603,7 +606,7 @@ export default {
       desc: '一座燒磚的舊窯坍了半邊，窯口被煙燻得烏黑，四下散著碎磚與破陶罐。土崗上野草長到膝蓋，草間有踩出來的小徑，窯洞深處一堆柴灰熄了不久，像是有人在此落腳。往北回到運河荒灘；往南再深入是野麥荒丘，那裡的對手更強。',
       exits: { north: 'train-33', south: 'train-43' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-kiln-bandit', max: 2 }],
+      spawns: [{ npc: 'tr-kiln-bandit', max: 1 }],
     },
 
     'train-43': {
@@ -611,7 +614,7 @@ export default {
       desc: '一片早被遺棄的麥田，沒人收割的枯穗倒伏在地，混著叢生的蒺藜。丘頂立著一個歪斜的稻草人，衣衫早被風撕成條條。黃昏時分，常有野豺低頭在草間穿行，尋找田鼠的洞口。往北回到廢窯土崗；往南再深入是斷碑古驛，那裡的對手更強。',
       exits: { north: 'train-38', south: 'train-48' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-striped-jackal', max: 2 }],
+      spawns: [{ npc: 'tr-striped-jackal', max: 1 }],
     },
 
     'train-48': {
@@ -619,7 +622,7 @@ export default {
       desc: '一處廢棄多年的驛站，馬廄塌了，水井被亂石填了大半。門前石碑攔腰斷成兩截，碑文早被風沙磨平。院裡土牆上留著刀砍的痕跡，牆角堆著幾件鏽爛的盔甲，不知是哪年兵亂留下的。往北回到野麥荒丘；往南再深入是戈壁邊牆，那裡的對手更強。',
       exits: { north: 'train-43', south: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-deserter', max: 2 }],
+      spawns: [{ npc: 'tr-deserter', max: 1 }],
     },
 
     'train-53': {
@@ -627,7 +630,7 @@ export default {
       desc: '一道夯土長牆沿著戈壁延伸，大半已坍成土堆，只剩幾座烽燧孤零零地立著。地上滿是黑褐色的礫石，被太陽曬得發燙。風從牆的缺口灌進來嗚嗚作響，遠處沙梁上不時有灰影一閃而過。往北回到斷碑古驛；往南再深入是流沙谷口，那裡的對手更強。',
       exits: { north: 'train-48', south: 'train-58' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-gobi-wolf', max: 2 }],
+      spawns: [{ npc: 'tr-gobi-wolf', max: 1 }],
     },
 
     'train-58': {
@@ -635,7 +638,7 @@ export default {
       desc: '兩道沙梁之間夾著一條窄谷，谷底的沙細得像麵粉，踩下去會緩緩下陷。熱氣從沙面蒸騰而起，把遠處景物扭得歪歪斜斜。沙丘背陰處露著半截駝骨，上頭趴著一隻曬太陽的大蜥蜴。往北回到戈壁邊牆；往南再深入是枯胡楊林，那裡的對手更強。',
       exits: { north: 'train-53', south: 'train-63' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-dune-lizard', max: 2 }],
+      spawns: [{ npc: 'tr-dune-lizard', max: 1 }],
     },
 
     'train-63': {
@@ -643,7 +646,7 @@ export default {
       desc: '一片死去多年的胡楊林，樹幹扭曲著伸向天空，樹皮剝落，露出慘白的木頭。沙地上散著燒過的營火與零碎馬骨。枯樹間拴著一條破舊的旗幡，上頭沒有字，只在風裡啪啪作響。往北回到流沙谷口；往南再深入是白鹼荒灘，那裡的對手更強。',
       exits: { north: 'train-58', south: 'train-68' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-desert-raider', max: 2 }],
+      spawns: [{ npc: 'tr-desert-raider', max: 1 }],
     },
 
     'train-68': {
@@ -651,7 +654,7 @@ export default {
       desc: '一片乾涸的湖床，地面結著一層白花花的鹼殼，踩上去喀喀碎響。灘上不見一株草，只有幾具被鹼漬醃得發白的獸骨。正午陽光照得鹼殼白得刺眼，鹼縫裡卻有什麼東西在悄悄爬動。往北回到枯胡楊林；往南再深入是雪線碎石坡，那裡的對手更強。',
       exits: { north: 'train-63', south: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-alkali-scorpion', max: 2 }],
+      spawns: [{ npc: 'tr-alkali-scorpion', max: 1 }],
     },
 
     'train-73': {
@@ -659,7 +662,7 @@ export default {
       desc: '山勢陡然拔高，黃沙到此止住，換成一片青灰色的碎石坡。石縫間殘留著積雪，稀疏的苔草貼著地皮生長。空氣冷而稀薄，走幾步就得喘口氣。坡頂岩壁上，一頭岩羊正低頭打量著你。往北回到白鹼荒灘；往南再深入是冰磧荒原，那裡的對手更強。',
       exits: { north: 'train-68', south: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-crag-ram', max: 2 }],
+      spawns: [{ npc: 'tr-crag-ram', max: 1 }],
     },
 
     'train-78': {
@@ -667,7 +670,7 @@ export default {
       desc: '冰川退去後留下的一片荒原，大大小小的石塊東一堆西一堆，像被巨人隨手丟棄。積雪在石堆間積成一道道雪脊，風一吹就揚起漫天雪霧。雪地上一行梅花般的足跡，一直延伸到石堆後頭。往北回到雪線碎石坡；往南再深入是冰川裂谷，那裡的對手更強。',
       exits: { north: 'train-73', south: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-snow-leopard', max: 2 }],
+      spawns: [{ npc: 'tr-snow-leopard', max: 1 }],
     },
 
     'train-83': {
@@ -675,7 +678,7 @@ export default {
       desc: '一道冰川從中裂開，形成深不見底的窄谷，兩側冰壁泛著幽幽藍光。谷底寒氣凍得人骨頭發疼，呵出的氣一出口就結成霜。冰壁裡封著一些模糊的影子，看久了，那些影子彷彿也在看你。往北回到冰磧荒原；往南再深入是雪嶺絕壁，那裡的對手更強。',
       exits: { north: 'train-78', south: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-frost-wisp', max: 2 }],
+      spawns: [{ npc: 'tr-frost-wisp', max: 1 }],
     },
 
     'train-88': {
@@ -683,7 +686,7 @@ export default {
       desc: '雪嶺的最高處，一面絕壁垂直而下，壁上掛滿尖利的冰稜。狂風從山脊另一側呼嘯而來，捲起的雪粒打在臉上像砂子。絕壁下有個被積雪半掩的大洞，洞口散落著啃得乾乾淨淨的大骨頭。往北回到冰川裂谷；往南再深入是瘴霧竹海，那裡的對手更強。',
       exits: { north: 'train-83', south: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-ridge-bear', max: 2 }],
+      spawns: [{ npc: 'tr-ridge-bear', max: 1 }],
     },
 
     'train-93': {
@@ -691,7 +694,7 @@ export default {
       desc: '雪水順著山坡匯成溪流，奔進一片無邊的竹海。竹子粗得要兩人合抱，竹葉遮天，林中終年不見日頭。濕熱的霧氣在竹竿間繚繞，落葉厚得沒過腳踝，踩下去冒出一股酸腐味。往北回到雪嶺絕壁；往南再深入是腐沼野祠，那裡的對手更強。',
       exits: { north: 'train-88', south: 'train-98' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-bamboo-python', max: 2 }],
+      spawns: [{ npc: 'tr-bamboo-python', max: 1 }],
     },
 
     'train-98': {
@@ -699,7 +702,7 @@ export default {
       desc: '竹海深處的一片沼澤，黑水上漂著油綠的浮萍，冒著細小的氣泡。沼邊立著一座用獸骨和爛木搭成的野祠，供著一尊看不出模樣的泥像，香灰還是溫的，像前擺著幾隻剛宰的雞。往北回到瘴霧竹海；往南再深入是毒蕈幽谷，那裡的對手更強。',
       exits: { north: 'train-93', south: 'train-103' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-swamp-cultist', max: 2 }],
+      spawns: [{ npc: 'tr-swamp-cultist', max: 1 }],
     },
 
     'train-103': {
@@ -707,7 +710,7 @@ export default {
       desc: '一道陰暗潮濕的深谷，谷底長滿各色蕈菇，大的比人還高，蕈傘上滴著黏稠的汁液。空氣裡飄著細細的孢子，在微光中像一層金色薄霧。谷裡靜得出奇，連蟲鳴都聽不見，只有蕈傘偶爾輕顫。往北回到腐沼野祠；往南再深入是絞藤古林，那裡的對手更強。',
       exits: { north: 'train-98', south: 'train-108' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-fungus-husk', max: 2 }],
+      spawns: [{ npc: 'tr-fungus-husk', max: 1 }],
     },
 
     'train-108': {
@@ -715,7 +718,7 @@ export default {
       desc: '古木在這裡長得遮天蔽日，粗藤從樹梢垂下，把樹與樹纏成一張密不透風的網。藤網間掛著一團團灰白絲囊，有的還在微微蠕動。腳下枯骨越來越多，有鳥獸的，也有些說不清是什麼的。往北回到毒蕈幽谷；往南再深入是瘴源死潭，那裡的對手更強。',
       exits: { north: 'train-103', south: 'train-113' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-veil-spider', max: 2 }],
+      spawns: [{ npc: 'tr-veil-spider', max: 1 }],
     },
 
     'train-113': {
@@ -723,7 +726,7 @@ export default {
       desc: '瘴氣的源頭是一口墨綠的死潭，潭面平得像一面鏡子，連一絲漣漪也沒有。潭邊寸草不生，只剩幾株焦黑的枯樹。濃得化不開的瘴霧從潭心一縷縷升起，在半空聚成模糊的形狀，又慢慢散去。往北回到絞藤古林；這裡已經是這條路的盡頭。',
       exits: { north: 'train-108' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-miasma-wraith', max: 2 }],
+      spawns: [{ npc: 'tr-miasma-wraith', max: 1 }],
     },
 
     // ---------- 鹿鼎記：北京、紫禁城、天地會、沐王府、五台山、王屋山、莊家、雲南、通吃島、台灣、山海關外 ----------
@@ -1456,6 +1459,7 @@ export default {
       gold: [230, 600],
       drops: [
         { item: 'jiuyin-page', chance: 1 },
+        { item: 'jiuyin-manual', chance: 0.25 },
         { item: 'bone-claw', chance: 0.25 },
         { item: 'silver-python-whip', chance: 0.2 },
         { item: 'meichaofeng-black-robe', chance: 0.2 },
@@ -1773,7 +1777,7 @@ export default {
       ask: {
         '成昆|秘道|論劍': '六大派會圍上光明頂，全是一個人在背後挑撥——成昆。他化名少林圓真，兩頭煽風點火，如今就躲在聖火廳底下的秘道裡（往下走）。我還聽說他打算趁華山論劍再掀風浪，讓天下高手互相殘殺。我得留在這裡穩住教眾，你若肯下去，務必提防他的混元霹靂手與幻陰指：見他雙掌相搓、掌心悶響，立刻防禦或撤開。',
         '六大派|圍攻|滅絕師太': '崆峒弟子在崑崙山道上設伏，峨嵋的滅絕師太守在北面營地，人人認定明教是魔教。我父母當年寧死不賣友，我也不願冤枉傷了六大派的性命。',
-        '九陽神功|乾坤大挪移': '九陽神功是我年少在崑崙幽谷白猿腹中得來，全憑「他強由他強，清風拂山岡」的心訣護體；乾坤大挪移則是在底下秘道羊皮上練成的，那裡的岔路我一清二楚。',
+        '九陽神功|乾坤大挪移': '九陽神功是我年少在崑崙幽谷白猿腹中得來，全憑「他強由他強，清風拂山岡」的心訣護體；乾坤大挪移則是在底下秘道羊皮上練成的，那裡的岔路我一清二楚。當年那部經書我抄了一份，油布包著留在崑崙山道的岩縫裡，有緣人自取（study）。',
         '謝遜|義父|金毛獅王': '義父雙目雖盲，耳力卻比誰都靈。他與成昆有滅門血仇，我只怕他一時衝動獨自下秘道，你若跟他說上話，替我勸他兩句。',
       },
     },
@@ -4812,6 +4816,26 @@ export default {
       weight: 1,
       flags: ['quest'],
     },
+    'jiuyin-manual': {
+      name: '《九陰真經》抄本',
+      ids: ['jiuyin manual', 'jiuyin sutra', 'book', '九陰真經抄本', '九陰真經'],
+      unit: '冊',
+      desc: '黑風雙煞當年從桃花島盜出的《九陰真經》，由陳玄風刺在胸口、梅超風一字一字謄回紙上。字句未經竄改，正練之法完整無缺。',
+      type: 'book',
+      book: { skill: 'jiuyin-zhenjing', max: 140 },
+      value: 12000,
+      weight: 1,
+    },
+    'jiuyang-sutra': {
+      name: '《九陽真經》油布包',
+      ids: ['jiuyang sutra', 'jiuyang', 'book', '九陽真經', '油布包'],
+      unit: '包',
+      desc: '一個油布包，裡頭是張無忌手抄的《九陽真經》，經文夾在楞伽經的字裡行間，開頭寫著：「他強由他強，清風拂山岡；他橫任他橫，明月照大江。」',
+      type: 'book',
+      book: { skill: 'jiuyang-shengong', max: 140 },
+      value: 12000,
+      weight: 1,
+    },
 
     'bone-claw': {
       name: '白骨爪套',
@@ -4907,7 +4931,7 @@ export default {
       unit: '張',
       desc: '泛黃的梵文經頁，空白處寫滿細小的漢字批註與經脈圖，看得出有人偷偷抄錄後又反覆揣摩過，講的是脫胎換骨的內功根基。',
       type: 'book',
-      book: { skill: 'force', max: 120 },
+      book: { skill: 'yijin-jing', max: 120 },
       value: 6000,
       weight: 1,
     },
@@ -5305,7 +5329,7 @@ export default {
       unit: '冊',
       desc: '荒島上郭靖刻意竄改錯亂的《九陰真經》抄本，字句顛倒怪異，歐陽鋒竟依之逆轉經脈練成震古爍今的怪異神功。',
       type: 'book',
-      book: { skill: 'force', max: 105 },
+      book: { skill: 'nilian-jiuyin', max: 105 },
       value: 5200,
       weight: 1,
     },
@@ -5545,7 +5569,7 @@ export default {
       unit: '卷',
       desc: '鳩摩智暗中盜習的道家逍遙派至高內功《小無相功》抄卷，講究無形無相、模擬天下諸般絕技。',
       type: 'book',
-      book: { skill: 'force', max: 125 },
+      book: { skill: 'xiaowuxiang-gong', max: 125 },
       value: 7500,
       weight: 1,
     },
@@ -5884,7 +5908,7 @@ export default {
       unit: '冊',
       desc: '西域密宗至高護法神功《龍象般若功》梵漢對照秘本，共分十三層，每進一層倍增龍象巨力。',
       type: 'book',
-      book: { skill: 'force', max: 125 },
+      book: { skill: 'longxiang-gong', max: 125 },
       value: 7800,
       weight: 1,
     },
@@ -6075,7 +6099,7 @@ export default {
       unit: '冊',
       desc: '丁春秋自逍遙派北冥神功衍化而來的陰毒內功秘冊，以毒質消融敵手真氣。',
       type: 'book',
-      book: { skill: 'force', max: 125 },
+      book: { skill: 'huagong-dafa', max: 125 },
       value: 7600,
       weight: 1,
     },

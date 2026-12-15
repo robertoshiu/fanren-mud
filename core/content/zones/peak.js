@@ -186,7 +186,7 @@ export default {
       desc: '一片被雷雨沖刷得寸草不生的碎石坡，石塊邊緣全是新裂的白茬，踩上去喀喀作響。坡上零星立著幾株矮松，樹皮被雷火燎成炭黑。雲層壓得很低，雲腹裡紫光一閃，碎石間便跟著跳起細小的電花。往西回到鶴唳崖；往東再深入是雷擊焦松林，那裡的對手更強。',
       exits: { west: 'crane-ledge', east: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-static-goat', max: 2 }],
+      spawns: [{ npc: 'tr-static-goat', max: 1 }],
     },
 
     'train-73': {
@@ -194,7 +194,7 @@ export default {
       desc: '一片被天雷反覆劈過的松林，大半松樹只剩焦黑的樹幹，斷口處滲出琥珀色的松脂，帶著一股焦香。樹間牽著灰白的雲氣，風一吹便散了又聚。林中偶爾傳來細碎的啃咬聲，聽不出是從哪棵樹上來的。往西回到雷雨碎石坡；往東再深入是斷劍荒坡，那裡的對手更強。',
       exits: { west: 'train-68', east: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-resin-marten', max: 2 }],
+      spawns: [{ npc: 'tr-resin-marten', max: 1 }],
     },
 
     'train-78': {
@@ -202,7 +202,7 @@ export default {
       desc: '荒坡上散落著無數斷劍與碎裂的劍鞘，鏽跡被雨水沖成一道道紅褐色的細流，流進石縫。坡地被人翻掘過許多遍，到處是挖開又填上的土坑，坑邊留著雜亂的腳印。一陣雷聲滾過，滿坡斷劍嗡嗡低鳴。往西回到雷擊焦松林；往東再深入是鳴雷石林，那裡的對手更強。',
       exits: { west: 'train-73', east: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-sword-scavenger', max: 2 }],
+      spawns: [{ npc: 'tr-sword-scavenger', max: 1 }],
     },
 
     'train-83': {
@@ -210,7 +210,7 @@ export default {
       desc: '一片拔地而起的石柱林，每根石柱頂端都被雷劈出一個焦黑的凹口，凹口裡積著熔渣。風穿過石柱間的孔洞，發出低沉的嗚咽，與雷聲此起彼落。有幾根石柱太像人了，盯久了，彷彿剛剛挪過一步。往西回到斷劍荒坡；往東再深入是雷霧深澗，那裡的對手更強。',
       exits: { west: 'train-78', east: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-thunder-effigy', max: 2 }],
+      spawns: [{ npc: 'tr-thunder-effigy', max: 1 }],
     },
 
     'train-88': {
@@ -218,7 +218,7 @@ export default {
       desc: '澗底終年積著一層灰紫色的濃霧，霧裡夾著細碎的電光，忽明忽滅，像有千百隻螢火蟲在裡頭打架。溪水冰冷刺骨，岸邊的卵石被電光烙出一圈圈焦痕。雲裡雷聲一響，霧深處便傳來一聲低沉的回應。往西回到鳴雷石林；往東再深入是劫灰窪地，那裡的對手更強。',
       exits: { west: 'train-83', east: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-thunder-toad', max: 2 }],
+      spawns: [{ npc: 'tr-thunder-toad', max: 1 }],
     },
 
     'train-93': {
@@ -226,7 +226,7 @@ export default {
       desc: '一片低窪的焦土，地面覆著一層灰白的劫灰，一腳踩下便揚起一陣嗆人的粉塵。窪地裡散著幾頂燒破的帳篷與翻倒的藥爐，爐底黏著焦黑藥渣。灰上留著新鮮的腳印，有的往山上去，更多的往山下逃。往西回到雷霧深澗；往東再深入是風吼雷窟，那裡的對手更強。',
       exits: { west: 'train-88', east: 'train-98' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-pill-thief', max: 2 }],
+      spawns: [{ npc: 'tr-pill-thief', max: 1 }],
     },
 
     'train-98': {
@@ -234,7 +234,7 @@ export default {
       desc: '山壁上裂開一道洞窟，狂風從洞裡呼嘯而出，帶著一股刺鼻的腥臊。洞頂倒掛著成串的黑影，翅膀收攏時像一把把收起的破傘。每當雷光劈下，洞口便被照得慘白，黑影們齊齊一顫，發出尖細的嘶鳴。往西回到劫灰窪地；往東再深入是天火焦原，那裡的對手更強。',
       exits: { west: 'train-93', east: 'train-103' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-storm-bat', max: 2 }],
+      spawns: [{ npc: 'tr-storm-bat', max: 1 }],
     },
 
     'train-103': {
@@ -242,7 +242,7 @@ export default {
       desc: '一片寸草不生的焦黑高原，地面裂成無數龜甲般的方塊，裂縫裡透出暗紅的餘熱。空中飄著一團團光球，緩緩游蕩，所過之處，連空氣都帶著焦糊味。這裡的雷不從天上落下，而是從地底冒出來。往西回到風吼雷窟；往東再深入是雲脊孤樑，那裡的對手更強。',
       exits: { west: 'train-98', east: 'train-108' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-thunder-wisp', max: 2 }],
+      spawns: [{ npc: 'tr-thunder-wisp', max: 1 }],
     },
 
     'train-108': {
@@ -250,7 +250,7 @@ export default {
       desc: '兩座山峰之間只連著一道窄窄的石樑，寬不過兩尺，兩側便是望不見底的雲淵。石樑上佈滿深深的爪痕，爪痕裡積著未冷的雷擊熔渣。雷雲幾乎貼著頭頂翻滾，每一道雷光落下，整道石樑都跟著震顫。往西回到天火焦原；往東再深入是萬雷裂谷，那裡的對手更強。',
       exits: { west: 'train-103', east: 'train-113' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-cloud-leopard', max: 2 }],
+      spawns: [{ npc: 'tr-cloud-leopard', max: 1 }],
     },
 
     'train-113': {
@@ -258,7 +258,7 @@ export default {
       desc: '山體在這裡被劈開一道裂谷，谷底沒有土石，只有一層層熔成黑琉璃的岩床，光滑得映出天上的雷雲。天雷一道接一道落進谷中，沒有片刻停歇。岩床上留著一串巨大的蹄印，每一個都焦黑冒煙。往西回到雲脊孤樑；這裡已經是這條路的盡頭。',
       exits: { west: 'train-108' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-storm-rhino', max: 2 }],
+      spawns: [{ npc: 'tr-storm-rhino', max: 1 }],
     },
   },
 

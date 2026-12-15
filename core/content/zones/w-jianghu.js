@@ -287,7 +287,7 @@ export default {
       desc: '江水在這裡拐了個彎，岸邊蘆葦長得比人還高，白花花的蘆絮隨風飄散，沾了一身。泥灘上散落著漁人丟棄的破網與魚骨，幾隻水鳥被腳步聲驚起，撲棱棱飛進蘆葦深處。往西回到臨安城門；往東再深入是荒廢茶坡，那裡的對手更強。',
       exits: { west: 'town-gate', east: 'train-33' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-reed-otter', max: 2 }],
+      spawns: [{ npc: 'tr-reed-otter', max: 1 }],
     },
 
     'train-33': {
@@ -295,7 +295,7 @@ export default {
       desc: '一層層茶壟沿著山坡鋪開，茶樹早已無人修剪，長得又高又亂，枝葉間結滿蛛網。坡頂一間焙茶的土屋塌了半邊，灶口積著冷灰，只剩幾只裂開的竹匾在風裡輕輕晃蕩。往西回到江畔蘆蕩；往東再深入是破落驛道，那裡的對手更強。',
       exits: { west: 'train-28', east: 'train-38' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-tea-wildcat', max: 2 }],
+      spawns: [{ npc: 'tr-tea-wildcat', max: 1 }],
     },
 
     'train-38': {
@@ -303,7 +303,7 @@ export default {
       desc: '一條青石鋪成的舊驛道蜿蜒入山，石板被雜草頂得東倒西歪。路旁驛亭的瓦頂早已掀光，只剩四根焦黑的柱子，柱上釘著一張泛黃的懸賞榜，字跡被雨水泡得模糊不清。往西回到荒廢茶坡；往東再深入是幽篁深處，那裡的對手更強。',
       exits: { west: 'train-33', east: 'train-43' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-road-cutpurse', max: 2 }],
+      spawns: [{ npc: 'tr-road-cutpurse', max: 1 }],
     },
 
     'train-43': {
@@ -311,7 +311,7 @@ export default {
       desc: '竹林在這裡密得不透風，竹竿粗如碗口，一根挨著一根直插天際，陽光只剩點點碎金灑在厚厚的落葉上。四下靜得出奇，偶爾一陣風過，滿林竹葉齊聲沙沙作響，像有人在低語。往西回到破落驛道；往東再深入是廢棄兵寨，那裡的對手更強。',
       exits: { west: 'train-38', east: 'train-48' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-bamboo-viper', max: 2 }],
+      spawns: [{ npc: 'tr-bamboo-viper', max: 1 }],
     },
 
     'train-48': {
@@ -319,7 +319,7 @@ export default {
       desc: '半山腰上圍著一圈腐朽的木柵，寨門歪倒在泥裡，門楣上的旗號早被撕去，只剩幾個釘孔。營房裡散落著破鍋、斷矛與發霉的草蓆，牆角一堆灰燼尚有餘溫，看來最近還有人落腳。往西回到幽篁深處；往東再深入是紅楓古道，那裡的對手更強。',
       exits: { west: 'train-43', east: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-deserter', max: 2 }],
+      spawns: [{ npc: 'tr-deserter', max: 1 }],
     },
 
     'train-53': {
@@ -327,7 +327,7 @@ export default {
       desc: '古道兩旁的楓樹紅得像要燒起來，落葉鋪了厚厚一層，踩下去軟綿綿的，底下卻藏著尖銳的碎石。一塊里程石碑斜倒在路旁，刻字已經磨平，碑腳的泥地上印著一串碗口大的爪印。往西回到廢棄兵寨；往東再深入是斷橋溪谷，那裡的對手更強。',
       exits: { west: 'train-48', east: 'train-58' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-maple-wolf', max: 2 }],
+      spawns: [{ npc: 'tr-maple-wolf', max: 1 }],
     },
 
     'train-58': {
@@ -335,7 +335,7 @@ export default {
       desc: '一座石拱橋從中間斷成兩截，殘段孤零零地伸向對岸，底下溪水湍急，打著白沫衝過滿河亂石。溪邊大石都裹著厚厚的青苔，有幾塊形狀古怪，乍看像是蹲著的人影，教人心裡發毛。往西回到紅楓古道；往東再深入是松濤陡坡，那裡的對手更強。',
       exits: { west: 'train-53', east: 'train-63' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-moss-stone-sprite', max: 2 }],
+      spawns: [{ npc: 'tr-moss-stone-sprite', max: 1 }],
     },
 
     'train-63': {
@@ -343,7 +343,7 @@ export default {
       desc: '山勢陡然拔高，滿坡古松斜斜地扎在岩縫裡，山風一過，松濤聲像潮水般一波波湧來。幾棵老松的樹皮被抓得稀爛，露出底下淌著松脂的白木，空氣中瀰漫著一股濃烈的腥臊味。往西回到斷橋溪谷；往東再深入是荒山野廟，那裡的對手更強。',
       exits: { west: 'train-58', east: 'train-68' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-black-bear', max: 2 }],
+      spawns: [{ npc: 'tr-black-bear', max: 1 }],
     },
 
     'train-68': {
@@ -351,7 +351,7 @@ export default {
       desc: '半截坍塌的山神廟蹲在崖邊，神像的頭顱滾落在供桌底下，臉上的彩漆剝得斑駁。供桌上卻擺著新鮮的雞血與一圈黑燭，牆上用硃砂畫滿看不懂的符紋，燭火在穿堂風裡忽明忽暗。往西回到松濤陡坡；往東再深入是亂石虎嶺，那裡的對手更強。',
       exits: { west: 'train-63', east: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-shrine-witch', max: 2 }],
+      spawns: [{ npc: 'tr-shrine-witch', max: 1 }],
     },
 
     'train-73': {
@@ -359,7 +359,7 @@ export default {
       desc: '嶺上寸草不生，巨大的亂石東倒西歪地堆疊著，石縫間積著發白的獸骨，有的還連著一截撕爛的皮毛。風在石陣裡打著旋，發出低低的嗚咽，偶爾夾著一聲悶雷般的低吼，震得碎石滾落。往西回到荒山野廟；往東再深入是寒潭古洞，那裡的對手更強。',
       exits: { west: 'train-68', east: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-ridge-tiger', max: 2 }],
+      spawns: [{ npc: 'tr-ridge-tiger', max: 1 }],
     },
 
     'train-78': {
@@ -367,7 +367,7 @@ export default {
       desc: '山腹裂開一道幽深的洞口，洞內寒氣逼人，石壁上結著一層薄霜。洞底是一汪黑沉沉的深潭，水面平得像一塊墨玉，偶爾泛起一圈漣漪，便有一股腥冷的氣味從潭底悠悠升起。往西回到亂石虎嶺；往東再深入是懸崖斷棧，那裡的對手更強。',
       exits: { west: 'train-73', east: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-pool-python', max: 2 }],
+      spawns: [{ npc: 'tr-pool-python', max: 1 }],
     },
 
     'train-83': {
@@ -375,7 +375,7 @@ export default {
       desc: '一條朽爛的木棧道貼著絕壁蜿蜒，許多木板早已脫落，只剩插在岩孔裡的木樁，底下是望不見底的深淵。崖風穿過岩孔，發出尖細的嗚咽，像有人躲在暗處啜泣。往西回到寒潭古洞；往東再深入是風雪絕巔，那裡的對手更強。',
       exits: { west: 'train-78', east: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-one-leg-imp', max: 2 }],
+      spawns: [{ npc: 'tr-one-leg-imp', max: 1 }],
     },
 
     'train-88': {
@@ -383,7 +383,7 @@ export default {
       desc: '山頂終年積雪，狂風捲著冰粒打在臉上，像刀割一樣疼，四下白茫茫一片，分不清天與地。幾塊黑色巨岩從雪中探出，岩下壓著半截凍僵的鹿屍，雪面上一行梅花般的足印延伸進風雪深處。往西回到懸崖斷棧；這裡已經是這條路的盡頭。',
       exits: { west: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-snow-leopard', max: 2 }],
+      spawns: [{ npc: 'tr-snow-leopard', max: 1 }],
     },
   },
 
@@ -1749,9 +1749,9 @@ export default {
       name: '《紫霞秘笈》',
       ids: ['zixia manual', 'manual', 'book', '紫霞秘笈', '秘笈'],
       unit: '冊',
-      desc: '華山派鎮派內功心法《紫霞秘笈》，扉頁題著「華山九功，紫霞第一」，研讀可深厚內功根基。',
+      desc: '華山派鎮派內功心法《紫霞秘笈》，扉頁題著「華山九功，紫霞第一」，研讀可練成紫霞神功。',
       type: 'book',
-      book: { skill: 'force', max: 85 },
+      book: { skill: 'zixia-shengong', max: 85 },
       value: 3200,
       weight: 1,
     },
@@ -1811,7 +1811,7 @@ export default {
       unit: '冊',
       desc: '左冷禪為克制吸星大法苦心創製的至陰至寒內功心訣，紙頁猶帶絲絲冷意。',
       type: 'book',
-      book: { skill: 'force', max: 115 },
+      book: { skill: 'hanbing-zhenqi', max: 115 },
       value: 6200,
       weight: 1,
     },

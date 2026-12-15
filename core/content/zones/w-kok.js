@@ -166,7 +166,7 @@ export default {
       desc: '王城外牆根下的一道寬闊溢流渠，污水夾著爛菜葉與碎陶片緩緩流過，石壁上糊滿黑綠色的油垢。渠口鐵柵早已鏽斷，水面不時冒起一串氣泡，暗處傳來窸窣的啃咬聲。往西北回到坦格拉美亞大道；往東南再深入是滴水苔廊，那裡的對手更強。',
       exits: { northwest: 'north-gate', southeast: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-sludge-rat', max: 2 }],
+      spawns: [{ npc: 'tr-sludge-rat', max: 1 }],
     },
 
     'train-53': {
@@ -174,7 +174,7 @@ export default {
       desc: '一段年久失修的磚砌暗廊，拱頂不停滴下冰冷的水珠，每一滴落地都濺起細碎的回聲。牆面與地磚長滿厚厚的青苔，踩上去又軟又滑，苔蘚間偶爾有什麼東西慢慢地蠕動。往西北回到城郊溢流渠；往東南再深入是荒村風車坡，那裡的對手更強。',
       exits: { northwest: 'train-48', southeast: 'train-58' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-moss-ooze', max: 2 }],
+      spawns: [{ npc: 'tr-moss-ooze', max: 1 }],
     },
 
     'train-58': {
@@ -182,7 +182,7 @@ export default {
       desc: '被遺棄的村子只剩斷牆殘瓦，坡頂的木造風車缺了兩片扇葉，在風裡吱呀吱呀地空轉。荒廢的麥田長滿枯黃雜草，田裡幾根木樁上還掛著破爛的衣帽，遠遠看去就像人影。往西北回到滴水苔廊；往東南再深入是灰鴉丘陵，那裡的對手更強。',
       exits: { northwest: 'train-53', southeast: 'train-63' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-straw-golem', max: 2 }],
+      spawns: [{ npc: 'tr-straw-golem', max: 1 }],
     },
 
     'train-63': {
@@ -190,7 +190,7 @@ export default {
       desc: '低矮的丘陵連綿起伏，坡上長滿灰白的芒草，成群烏鴉停在枯樹枝頭啞啞亂叫。草叢間散落著折斷的槍桿與褪色的軍旗殘片，一堆熄滅不久的營火旁，還留著啃剩的骨頭。往西北回到荒村風車坡；往東南再深入是沉泥沼澤，那裡的對手更強。',
       exits: { northwest: 'train-58', southeast: 'train-68' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-deserter-pike', max: 2 }],
+      spawns: [{ npc: 'tr-deserter-pike', max: 1 }],
     },
 
     'train-68': {
@@ -198,7 +198,7 @@ export default {
       desc: '大片灰黑色的爛泥一眼望不到盡頭，只有零星幾叢蘆葦與枯樹露出水面。泥裡不斷冒出帶著硫磺臭味的氣泡，每走一步都陷到小腿，偶爾有一截粗壯的尾巴在泥面上一掃而過。往西北回到灰鴉丘陵；往東南再深入是崩塌法師塔，那裡的對手更強。',
       exits: { northwest: 'train-63', southeast: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-bog-lizard', max: 2 }],
+      spawns: [{ npc: 'tr-bog-lizard', max: 1 }],
     },
 
     'train-73': {
@@ -206,7 +206,7 @@ export default {
       desc: '一座半邊倒塌的石塔斜插在荒原上，塔身的符紋早已黯淡，只剩幾道裂縫還滲出淡紫色的微光。碎石堆裡散落著燒焦的書頁與摔碎的水晶瓶，空氣裡殘留著刺鼻的焦油味。往西北回到沉泥沼澤；往東南再深入是霧凇松林，那裡的對手更強。',
       exits: { northwest: 'train-68', southeast: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-ashrobe-cultist', max: 2 }],
+      spawns: [{ npc: 'tr-ashrobe-cultist', max: 1 }],
     },
 
     'train-78': {
@@ -214,7 +214,7 @@ export default {
       desc: '高大的黑松枝頭掛滿雪白的霧凇，像一片凝固的浪花，寒氣刺得人鼻腔生疼。林間積雪平整無痕，只有一行行碩大的爪印穿過樹幹之間，遠處不時傳來悠長的嗥叫，在林子裡迴盪。往西北回到崩塌法師塔；往東南再深入是黑曜廢礦坑，那裡的對手更強。',
       exits: { northwest: 'train-73', southeast: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-rime-wolf', max: 2 }],
+      spawns: [{ npc: 'tr-rime-wolf', max: 1 }],
     },
 
     'train-83': {
@@ -222,7 +222,7 @@ export default {
       desc: '廢棄多年的礦道深入山腹，坑壁上嵌著大片烏亮的黑曜石，映出搖晃的火光。斷裂的木撐架東倒西歪，礦車翻倒在鐵軌旁，坑道深處隱約傳來鎬頭敲擊岩壁的聲音。往西北回到霧凇松林；往東南再深入是焦灰熔岩原，那裡的對手更強。',
       exits: { northwest: 'train-78', southeast: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-mine-wraith', max: 2 }],
+      spawns: [{ npc: 'tr-mine-wraith', max: 1 }],
     },
 
     'train-88': {
@@ -230,7 +230,7 @@ export default {
       desc: '大地裂成一塊塊焦黑的岩板，縫隙裡流淌著暗紅的熔岩，熱浪把空氣扭曲得像水波。天空被厚厚的灰燼遮住，太陽只是一團昏黃的光暈，滾燙的火山灰像雪一樣不停落下。往西北回到黑曜廢礦坑；往東南再深入是虛空裂谷，那裡的對手更強。',
       exits: { northwest: 'train-83', southeast: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-ash-wyvern', max: 2 }],
+      spawns: [{ npc: 'tr-ash-wyvern', max: 1 }],
     },
 
     'train-93': {
@@ -238,7 +238,7 @@ export default {
       desc: '一道深不見底的裂谷橫亙在荒原盡頭，谷壁岩石像被巨力撕開，斷面光滑如鏡。谷底沒有風也沒有聲音，只有一片緩緩翻湧的暗紫色霧氣，偶爾映出不屬於這個世界的星光。往西北回到焦灰熔岩原；這裡已經是這條路的盡頭。',
       exits: { northwest: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-void-stalker', max: 2 }],
+      spawns: [{ npc: 'tr-void-stalker', max: 1 }],
     },
   },
 

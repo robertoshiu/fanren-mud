@@ -42,6 +42,7 @@ export default {
       this.poems(l, target);
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
+      if (from?.zone !== target.zone) w.d.sim?.onEnter(l, target);
       if (target.zone === 'capital') w.d.guide?.hint(l, 'capital');
       if (target.id === 'gate/hall') w.d.guide?.hint(l, 'gate');
     }
@@ -66,6 +67,7 @@ export default {
       this.poems(l, target);
       this.world.d.login.sendRoom(l);
       this.world.d.quest?.onEnter(l, target);
+      if (from?.zone !== target.zone) this.world.d.sim?.onEnter(l, target);
     }
     if (l.isPlayer) this.world.d.fatima?.follow(l);
   },
@@ -159,7 +161,7 @@ export default {
     else if (l.rank === 'elite') s += '{HIY}《菁英》{NOR}';
     const title = l instanceof Player ? w.d.rank.title(l) : l.title;
     if (title) s += `${title} `;
-    const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : 'npc') : l.short();
+    const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : l.sim ? 'sim' : 'npc') : l.short();
     const color = viewer && !(l instanceof Player) && !l.has('nokill') && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
     s += color ? `${color}${name}{NOR}` : name;
     // 可以打的 NPC 標出等級；剛輸給他或打不過的另外標記

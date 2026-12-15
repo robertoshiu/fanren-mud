@@ -97,7 +97,7 @@ const skills = {
   },
 
   // ---------- 太一宗（修真） ----------
-  'taiyi-force': { name: '太一玄功', type: 'special', cats: ['force'], family: 'taiyi', dazuo: 1.5, breakthrough: 10, desc: '太一宗鎮派心法，相傳參悟自超帝國遺留的星盤，打坐與突破都事半功倍。' },
+  'taiyi-force': { name: '太一玄功', type: 'special', cats: ['force'], family: 'taiyi', dazuo: 1.5, breakthrough: 35, desc: '太一宗鎮派心法，相傳參悟自超帝國遺留的星盤，打坐與突破都事半功倍（突破境界成功率 +35%）。' },
   'flying-sword': {
     name: '御劍術', type: 'special', cats: ['sword', 'parry'], family: 'taiyi',
     desc: '以神識御使飛劍，劍隨心走，千里之外取人首級。',
@@ -132,7 +132,7 @@ const skills = {
   },
 
   // ---------- 流雲門（武俠） ----------
-  'liuyun-force': { name: '流雲心經', type: 'special', cats: ['force'], family: 'liuyun', dazuo: 1.2, desc: '流雲門內功，內息如行雲流水，生生不息。' },
+  'liuyun-force': { name: '流雲心經', type: 'special', cats: ['force'], family: 'liuyun', dazuo: 1.2, breakthrough: 15, desc: '流雲門內功，內息如行雲流水，生生不息；氣脈通暢，衝關時不易岔氣（突破境界成功率 +15%）。' },
   'liuyun-palm': {
     name: '流雲掌', type: 'special', cats: ['unarmed', 'parry'], family: 'liuyun',
     desc: '掌法如流雲出岫，看似輕柔，後勁卻綿延不絕。',
@@ -168,23 +168,129 @@ const skills = {
 
   // ---------- 逍遙派秘笈（琅嬛福地的帛卷，不限門派，study 學會） ----------
   'beiming-shengong': {
-    name: '北冥神功', type: 'special', cats: ['force'], dazuo: 1.3, absorb: true, capBonus: 1.5,
-    desc: '逍遙派的無上內功：每回合打中敵人時（發動機率 30%～50%）吸取對方內力化為己用（雙方等級相近每回合一成，你高出 5 級以上三成，最多吸到對方只剩一成），內力滿溢時拓寬丹田、提升內力上限（上限比一般內功高五成）。',
+    name: '北冥神功', type: 'special', cats: ['force'], school: 'xiaoyao', dazuo: 1.3, absorb: true, capBonus: 1.5, breakthrough: 45,
+    desc: '逍遙派的無上內功：每回合打中敵人時（發動機率 30%～50%）吸取對方內力化為己用（雙方等級相近每回合一成，你高出 5 級以上三成，最多吸到對方只剩一成），內力滿溢時拓寬丹田、提升內力上限（上限比一般內功高五成），百川歸海的真氣讓突破境界成功率 +45%。',
   },
   'qiankun-danuoyi': {
-    name: '乾坤大挪移', type: 'special', cats: ['parry'],
+    name: '乾坤大挪移', type: 'special', cats: ['parry'], school: 'mingjiao',
     desc: '明教的鎮教神功：被打中時（發動機率 30%～50%）把七成力道卸開、蓄到自己的下一擊，自己只受三成。',
     parryMsgs: ['$n手掌輕輕一引，$w的力道竟被帶向一旁。', '$n身形微側，掌心一轉，把這一擊的勁力挪了開去。'],
   },
   'douzhuan-xingyi': {
-    name: '斗轉星移', type: 'special', cats: ['dodge'],
+    name: '斗轉星移', type: 'special', cats: ['dodge'], school: 'murong',
     desc: '姑蘇慕容家的絕技：對方施展絕招時（發動機率 30%～50%）閃開這一招，並把五成力道化為絕招反擊回去。',
     dodgeMsgs: ['$n身形一轉，像是早就知道這一招會從哪裡來。', '$n腳下斜踏半步，這一招擦著衣角落了空。'],
   },
   'lingbo-weibu': {
-    name: '凌波微步', type: 'special', cats: ['dodge'], dodgeBonus: 1.3,
+    name: '凌波微步', type: 'special', cats: ['dodge'], school: 'xiaoyao', dodgeBonus: 1.3,
     desc: '依卦象方位踏出的步法，進退之間全無定勢，對手往往連衣角都碰不到。',
     dodgeMsgs: ['$n腳下踏著卦象方位一斜，身形飄然避開，這一招只掃到一片殘影。', '$n凌空一轉，步子細碎輕盈，轉眼已到了三尺之外。'],
+  },
+
+  // ---------- 武俠內功秘笈（各異界的秘笈，不限門派，study 學會） ----------
+  // breakthrough：突破境界的成功率加成（%），依各門內功的特色自訂；同時激發多門時以最好的為主，再乘上多門內功加乘
+  'yijin-jing': {
+    name: '易筋經', type: 'special', cats: ['force'], school: 'shaolin', dazuo: 1.4, breakthrough: 37,
+    desc: '少林鎮寺之寶，達摩祖師所傳。易筋者，脫胎換骨、伐毛洗髓，練成後百病不生、經脈如鐵，衝關破境如水到渠成（突破境界成功率 +37%）。',
+  },
+  'xisui-jing': {
+    name: '洗髓經', type: 'special', cats: ['force'], school: 'shaolin', dazuo: 1.4, breakthrough: 37,
+    desc: '與易筋經並稱少林二經，易筋練外、洗髓練內，滌盡骨髓中的雜質，使真元純淨無瑕（突破境界成功率 +37%）。',
+  },
+  'xiantian-gong': {
+    name: '先天功', type: 'special', cats: ['force'], school: 'quanzhen', dazuo: 1.35, breakthrough: 27,
+    desc: '中神通王重陽的道門至高內功，純陽無匹、生生不息，返本歸元直追先天（突破境界成功率 +27%）。',
+  },
+  'jiuyang-shengong': {
+    name: '九陽神功', type: 'special', cats: ['force'], school: 'mingjiao', dazuo: 1.35, breakthrough: 26,
+    desc: '崑崙白猿腹中所藏的九陽真經，至陽至剛、百毒不侵；「他強由他強，清風拂山岡」，真氣自生、源源不絕（突破境界成功率 +26%）。',
+  },
+  'jiuyin-zhenjing': {
+    name: '九陰真經', type: 'special', cats: ['force'], school: 'taohua', dazuo: 1.3, breakthrough: 25,
+    desc: '黃裳遍覽道藏所悟的天下武學總綱，正練之下陰陽調和、內外兼修，「天之道，損有餘而補不足」（突破境界成功率 +25%）。',
+  },
+  'xiaowuxiang-gong': {
+    name: '小無相功', type: 'special', cats: ['force'], school: 'xiaoyao', dazuo: 1.25, breakthrough: 24,
+    desc: '逍遙派的道家內功，無形無相、不著痕跡，內息圓轉如意，破關時幾無阻滯（突破境界成功率 +24%）。',
+  },
+  'taiji-xinfa': {
+    name: '太極心法', type: 'special', cats: ['force'], school: 'wudang', dazuo: 1.3, breakthrough: 23,
+    desc: '張三豐由武入道所創的武當內功，以靜制動、以柔克剛，陰陽二氣圓轉不息（突破境界成功率 +23%）。',
+  },
+  'nilian-jiuyin': {
+    name: '逆練九陰真經', type: 'special', cats: ['force'], school: 'baituo', dazuo: 1.3, breakthrough: 22,
+    desc: '歐陽鋒依竄改的九陰真經倒轉經脈練成的怪異神功；雖是逆練，畢竟脫胎自九陰真經，根基深厚（突破境界成功率 +22%）。',
+  },
+  'longxiang-gong': {
+    name: '龍象般若功', type: 'special', cats: ['force'], school: 'mizong', dazuo: 1.2, breakthrough: 21,
+    desc: '西域密宗護法神功，共分十三層，每進一層倍增龍象巨力；根基極厚，但層層關隘須硬闖（突破境界成功率 +21%）。',
+  },
+  'zixia-shengong': {
+    name: '紫霞神功', type: 'special', cats: ['force'], school: 'huashan', dazuo: 1.2, breakthrough: 18,
+    desc: '華山派鎮派內功，「華山九功，紫霞第一」。運功時面現紫氣，內力綿長醇厚（突破境界成功率 +18%）。',
+  },
+  'hanbing-zhenqi': {
+    name: '寒冰真氣', type: 'special', cats: ['force'], school: 'songshan', dazuo: 1.1, breakthrough: 9,
+    desc: '左冷禪苦心創製的至陰至寒內功，專克吸星大法；寒氣凝滯，衝關時進境緩慢（突破境界成功率 +9%）。',
+  },
+  'huagong-dafa': {
+    name: '化功大法', type: 'special', cats: ['force'], school: 'xingxiu', dazuo: 1.0, breakthrough: 3,
+    desc: '丁春秋自北冥神功衍化而來的陰毒內功，以毒質消融敵手真氣；毒性積在經脈裡，衝關時反成拖累（突破境界成功率 +3%）。',
+  },
+  'yunv-xinjing': {
+    name: '玉女心經', type: 'special', cats: ['force'], school: 'gumu', dazuo: 1.25, breakthrough: 19,
+    desc: '古墓派林朝英所創的內功，十二少、十二多，清心寡欲、內息清涼如水（突破境界成功率 +19%）。',
+  },
+  'luohan-fumo': {
+    name: '羅漢伏魔神功', type: 'special', cats: ['force'], school: 'shaolin', dazuo: 1.3, breakthrough: 17,
+    desc: '少林降魔護法的內功，行氣經脈圖曾被繪在十八尊泥人身上；剛猛中正、伏魔降妖（突破境界成功率 +17%）。',
+  },
+  'xixing-dafa': {
+    name: '吸星大法', type: 'special', cats: ['force'], school: 'riyue', dazuo: 1.0, breakthrough: 5,
+    absorb: 0.2, absorbMax: 0.3,
+    desc: '日月神教任我行的獨門內功，陽春版的北冥神功：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力，但效率只有北冥神功的 20%～30%（功夫越高越多），也不能拓寬丹田、提升內力上限。吸來的異種真氣積在體內，衝關時常生反噬（突破境界成功率 +5%）。',
+  },
+  'nazhen-shenjue': {
+    name: '納真神訣', type: 'special', cats: ['force'], school: 'sanren', dazuo: 1.3, breakthrough: 16,
+    desc: '苦境江湖人人討教的回內神技，講究吐納歸元、氣雙流轉，是走江湖最實用的保命心法（突破境界成功率 +16%）。',
+  },
+  'zhuhuang-baodian': {
+    name: '朱皇寶典', type: 'special', cats: ['force'], school: 'yidu', dazuo: 1.2, breakthrough: 14,
+    desc: '異度魔界戰神銀鍠朱武的武學心要，魔氣沉雄、收放由心（突破境界成功率 +14%）。',
+  },
+  'haotian-shengong': {
+    name: '昊天神功', type: 'special', cats: ['force'], school: 'rumen', dazuo: 1.25, breakthrough: 20,
+    desc: '儒門正大浩然的內功，氣如昊天、堂堂正正，養得一身浩然之氣（突破境界成功率 +20%）。',
+  },
+  'tianmo-xinfa': {
+    name: '天魔心法', type: 'special', cats: ['force'], school: 'tianmo', dazuo: 1.15, breakthrough: 8,
+    desc: '魔界的護體心法，運起時魔氣層層收緊、凝實如甲；然而魔氣暴戾，衝關時心魔易生（突破境界成功率 +8%）。',
+  },
+  'jiuxie-yushen': {
+    name: '九邪御神訣', type: 'special', cats: ['force'], school: 'shenzu', dazuo: 1.2, breakthrough: 6,
+    desc: '天外神族的禁術心訣，一運功便氣勁暴漲，出手更沉更狠；但邪氣反噬，難求正果（突破境界成功率 +6%）。',
+  },
+  'sanfen-guiyuan': {
+    name: '三分歸元氣', type: 'special', cats: ['force'], school: 'tianxia', dazuo: 1.25, breakthrough: 13,
+    desc: '天下會幫主雄霸的成名內功，天、地、人三氣歸元，凝於一掌便能開山裂石（突破境界成功率 +13%）。',
+  },
+
+  // ---------- 西洋奇幻世界的修練法（非武俠派系，沒有突破加成） ----------
+  'battle-aura': {
+    name: '戰士鬥氣', type: 'special', cats: ['force'], school: 'warrior', dazuo: 1.0,
+    desc: '坦格拉美亞戰士公會的鬥氣鍛鍊法，把體力壓縮成貼身的鬥氣，揮動長兵時虎虎生風。',
+  },
+  'arcane-meditation': {
+    name: '奧術冥想', type: 'special', cats: ['force'], school: 'arcane', dazuo: 1.2,
+    desc: '法師公會的入門冥想術，在心中描繪魔法陣，讓魔力一點一滴流進體內。',
+  },
+  'holy-prayer': {
+    name: '聖光禱言', type: 'special', cats: ['force'], school: 'temple', dazuo: 1.15,
+    desc: '光明神殿的晨昏禱言，以信仰引聖光入體，傷口在禱詞中慢慢癒合。',
+  },
+  'shadow-breath': {
+    name: '暗影吐納', type: 'special', cats: ['force'], school: 'thieves', dazuo: 1.05,
+    desc: '盜賊公會在暗巷裡口耳相傳的呼吸法，氣息細不可聞，讓人在陰影裡待得更久。',
   },
 
   // ---------- NPC 專用 ----------

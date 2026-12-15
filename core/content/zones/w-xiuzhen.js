@@ -41,7 +41,7 @@ export default {
       desc: '雲海浮沉的金頂宮觀莊嚴清幽，白眉垂肩的道家大宗師「張三豐」手執拂塵端坐太極石台之上，周身陰陽二氣圓轉不息，早已由武入道。東邊下山回武廟，北邊山道直通終南山重陽宮。',
       exits: { east: 'wumiao', north: 'zhongnan' },
       flags: ['outdoor', 'safe'],
-      spawns: [{ npc: 'zhang-sanfeng', max: 1 }],
+      spawns: [{ npc: 'zhang-sanfeng', max: 1 }, { item: 'taiji-scroll', max: 1 }],
     },
 
     'zhongnan': {
@@ -65,7 +65,7 @@ export default {
       desc: '古樸幽靜的藏經閣書架林立，《易筋經》與佛門無上心法暗含無邊禪機。一名貌不驚人的灰袍「掃地僧」緩緩揮動竹掃，舉手投足間自有無形佛光護體。西邊回揚州武廟，東邊雲渡直抵海外蓬萊仙島。',
       exits: { west: 'wumiao', east: 'penglai' },
       flags: ['city', 'safe'],
-      spawns: [{ npc: 'sweeping-monk', max: 1 }],
+      spawns: [{ npc: 'sweeping-monk', max: 1 }, { item: 'xisui-sutra', max: 1 }],
     },
 
     'penglai': {
@@ -148,7 +148,7 @@ export default {
       desc: '兩座青山夾著一道清澈的溪谷，溪水從石縫間汩汩湧出，帶著淡淡的草木清香，據說常飲可以洗髓。溪邊長滿翠綠的菖蒲與蘭草，石上蹲著幾隻通體碧綠的蟾蜍，鼓著腮幫吞吐白霧。往西回到蓬萊仙島・醉仙亭；往東再深入是竹海迷徑，那裡的對手更強。',
       exits: { west: 'penglai', east: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-jade-toad', max: 2 }],
+      spawns: [{ npc: 'tr-jade-toad', max: 1 }],
     },
 
     'train-73': {
@@ -156,7 +156,7 @@ export default {
       desc: '萬竿翠竹密密匝匝，竹梢在頭頂合攏成一片綠色的穹頂，風過處沙沙如潮。林間小徑彎來繞去，明明走的是直路，回頭一看卻又回到原處，竹葉間散落著被啃斷的嫩筍。往西回到靈泉溪谷；往東再深入是雲崖古棧道，那裡的對手更強。',
       exits: { west: 'train-68', east: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-bamboo-civet', max: 2 }],
+      spawns: [{ npc: 'tr-bamboo-civet', max: 1 }],
     },
 
     'train-78': {
@@ -164,7 +164,7 @@ export default {
       desc: '一條鑿在絕壁上的古老棧道，木板早已朽黑，每踩一步都吱嘎作響，腳下就是翻湧的雲海。崖壁上留著前人刻下的模糊字跡，石縫間垂著幾截斷裂的鐵鍊，崖頂不時有碎石滾落。往西回到竹海迷徑；往東再深入是荒廢丹房，那裡的對手更強。',
       exits: { west: 'train-73', east: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-cliff-ape', max: 2 }],
+      spawns: [{ npc: 'tr-cliff-ape', max: 1 }],
     },
 
     'train-83': {
@@ -172,7 +172,7 @@ export default {
       desc: '半山腰上一座無人打理的丹房，屋頂塌了一角，青銅丹爐倒在地上，爐口還殘留著焦黑的藥渣。架上擺滿蒙塵的藥罐，空氣裡混雜著草藥的苦味與一股燒焦的金屬氣息。往西回到雲崖古棧道；往東再深入是瘴霧毒沼，那裡的對手更強。',
       exits: { west: 'train-78', east: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-pill-puppet', max: 2 }],
+      spawns: [{ npc: 'tr-pill-puppet', max: 1 }],
     },
 
     'train-88': {
@@ -180,7 +180,7 @@ export default {
       desc: '終年不散的黃綠瘴霧籠罩著低窪的沼地，水面上漂著五顏六色的油光，岸邊草木都枯成了灰白。霧裡飄著甜得發膩的腥氣，吸上兩口便覺胸悶，泥水中不時有粗大的鱗影緩緩游過。往西回到荒廢丹房；往東再深入是殘兵古戰場，那裡的對手更強。',
       exits: { west: 'train-83', east: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-miasma-python', max: 2 }],
+      spawns: [{ npc: 'tr-miasma-python', max: 1 }],
     },
 
     'train-93': {
@@ -188,7 +188,7 @@ export default {
       desc: '寸草不生的荒原上插滿了鏽爛的刀劍與斷戟，骸骨半埋在暗紅色的土裡，不知是哪一朝哪一代的戰場。天色總是陰沉，風裡夾著隱約的金鐵交鳴聲，細聽卻又什麼都沒有。往西回到瘴霧毒沼；往東再深入是陪葬俑坑，那裡的對手更強。',
       exits: { west: 'train-88', east: 'train-98' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-rust-skeleton', max: 2 }],
+      spawns: [{ npc: 'tr-rust-skeleton', max: 1 }],
     },
 
     'train-98': {
@@ -196,7 +196,7 @@ export default {
       desc: '一座被盜洞挖穿的地下俑坑，成排陶俑身首分離，碎片堆了滿地，墓道兩側的壁畫被火把燻得漆黑。坑底積著一層薄水，倒映著幾盞不知被誰點起的油燈，燈影搖曳，彷彿陶俑都在轉頭。往西回到殘兵古戰場；往東再深入是雷鳴斷崖，那裡的對手更強。',
       exits: { west: 'train-93', east: 'train-103' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-tomb-robber', max: 2 }],
+      spawns: [{ npc: 'tr-tomb-robber', max: 1 }],
     },
 
     'train-103': {
@@ -204,7 +204,7 @@ export default {
       desc: '一座孤峰被雷劈成兩半，斷崖上焦痕斑斑，岩石被燒得發亮如琉璃。頭頂的雷雲壓得極低，紫白色的電光在雲層間不停遊走，每隔片刻便有一道落雷劈在崖頂，震得碎石亂飛。往西回到陪葬俑坑；往東再深入是寒魄冰潭，那裡的對手更強。',
       exits: { west: 'train-98', east: 'train-108' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-thunder-vulture', max: 2 }],
+      spawns: [{ npc: 'tr-thunder-vulture', max: 1 }],
     },
 
     'train-108': {
@@ -212,7 +212,7 @@ export default {
       desc: '山坳深處一汪墨藍色的深潭，潭面終年結著薄冰，冰下隱約可見巨大的黑影緩緩游動。四周岩壁掛滿倒垂的冰稜，呵氣成霜，連潭邊苔蘚都凍成了冰花，靜得能聽見冰層開裂的聲音。往西回到雷鳴斷崖；往東再深入是孤懸礁島，那裡的對手更強。',
       exits: { west: 'train-103', east: 'train-113' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-frost-jiao', max: 2 }],
+      spawns: [{ npc: 'tr-frost-jiao', max: 1 }],
     },
 
     'train-113': {
@@ -220,7 +220,7 @@ export default {
       desc: '茫茫大海中幾座黑色礁島孤零零地露出水面，浪頭拍在礁石上碎成雪白的泡沫。海面常年浮著薄霧，霧中偶爾浮現亭台樓閣的幻影，轉眼又消散無蹤，礁縫間堆滿了殘破的船板。往西回到寒魄冰潭；往東再深入是劫灰荒原，那裡的對手更強。',
       exits: { west: 'train-108', east: 'train-118' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-mirage-clam', max: 2 }],
+      spawns: [{ npc: 'tr-mirage-clam', max: 1 }],
     },
 
     'train-118': {
@@ -228,7 +228,7 @@ export default {
       desc: '天劫落下後的焦土一望無際，地面滿是被雷火燒出的琉璃坑，坑中積著灰白的劫灰，踩上去像踩在骨粉上。空氣裡瀰漫著燒焦的靈氣，偶爾有殘存的雷光從地縫裡竄出，嘶嘶作響。往西回到孤懸礁島；往東再深入是星隕天坑，那裡的對手更強。',
       exits: { west: 'train-113', east: 'train-123' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-fallen-cultivator', max: 2 }],
+      spawns: [{ npc: 'tr-fallen-cultivator', max: 1 }],
     },
 
     'train-123': {
@@ -236,7 +236,7 @@ export default {
       desc: '一顆墜星砸出的巨大天坑，坑壁陡峭，岩層被高溫熔成一圈圈波紋。坑底中央半埋著一塊黝黑的隕星，表面流轉著淡藍色的星輝，周圍草木長得奇形怪狀，夜裡會發出幽幽的熒光。往西回到劫灰荒原；往東再深入是太虛裂隙，那裡的對手更強。',
       exits: { west: 'train-118', east: 'train-128' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-star-lion', max: 2 }],
+      spawns: [{ npc: 'tr-star-lion', max: 1 }],
     },
 
     'train-128': {
@@ -244,7 +244,7 @@ export default {
       desc: '天穹在這裡裂開一道無法癒合的口子，裂隙中是一片沒有上下左右的混沌，星辰像碎玻璃般緩緩旋轉。腳下山石不斷剝落，化成光點飄進裂隙，連時間的流逝都變得忽快忽慢。往西回到星隕天坑；這裡已經是這條路的盡頭。',
       exits: { west: 'train-123' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-void-devourer', max: 2 }],
+      spawns: [{ npc: 'tr-void-devourer', max: 1 }],
     },
   },
 
@@ -311,6 +311,7 @@ export default {
         ],
       },
       ask: {
+        '太極心法|心法|內功': '太極心法？老道把它寫在石台上那卷竹簡裡了，小友自取去讀（study）。記住：用意不用力，練到後來，連「練」字也要忘了。',
         '太極|修仙|心魔': '小友既有心問道太虛，老道送你八字真言：「守心如鏡，以靜破妄。」泰山五嶽祭壇的「心魔（xinmo）」最擅勾起執念，先上泰山斬除心魔，再去秦皇陵查探「丁一」私藏的閻王契吧！',
         '王重陽|獨孤求敗': '北邊終南山與劍塚之中，尚有王重陽道友遺韻與劍魔獨孤求敗的無雙劍魂，切磋一番大有裨益。',
       },
@@ -390,6 +391,7 @@ export default {
       },
       ask: {
         '佛法|藏經閣|易筋經': '武功練得越高，戾氣越重，須以慈悲佛法化解。東海蓬萊仙島的酒劍仙與書中仙亦各擅仙道機緣，不妨一訪。',
+        '洗髓經|洗髓': '易筋練外，洗髓練內。那部經就擱在書架上，施主若有緣，自取去讀便是（study）。只是讀經之前，先把基本內功打穩。',
       },
     },
 
@@ -969,13 +971,33 @@ export default {
       value: 9200,
       weight: 2,
     },
+    'xisui-sutra': {
+      name: '《洗髓經》',
+      ids: ['xisui sutra', 'xisui', 'sutra', 'book', '洗髓經'],
+      unit: '冊',
+      desc: '藏經閣書架上一冊不起眼的舊經，梵文經句旁以蠅頭小楷譯註，講的是滌盪骨髓、澄淨真元的內功法門。書頁乾乾淨淨，像是有人每天替它拂去灰塵。',
+      type: 'book',
+      book: { skill: 'xisui-jing', max: 140 },
+      value: 12000,
+      weight: 1,
+    },
+    'taiji-scroll': {
+      name: '《太極心法》竹簡',
+      ids: ['taiji scroll', 'taiji', 'scroll', 'book', '太極心法', '竹簡'],
+      unit: '卷',
+      desc: '一卷擱在太極石台上的舊竹簡，張三豐隨手刻下的內功心法，字跡圓轉如行雲，通篇講的是以靜制動、陰陽互濟。竹簡末端刻著一行小字：「用意不用力。」',
+      type: 'book',
+      book: { skill: 'taiji-xinfa', max: 140 },
+      value: 11000,
+      weight: 1,
+    },
     'xiantian-manual': {
       name: '《先天功心訣》',
       ids: ['xiantian manual', 'manual', 'book', '先天功心訣', '先天功'],
       unit: '冊',
       desc: '中神通王重陽獨步天下的道門至高內功《先天功》秘錄，生生不息、純陽無匹，昔年曾以此與南帝交換一陽指。',
       type: 'book',
-      book: { skill: 'force', max: 130 },
+      book: { skill: 'xiantian-gong', max: 130 },
       value: 11000,
       weight: 1,
     },

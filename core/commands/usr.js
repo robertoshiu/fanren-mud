@@ -222,9 +222,10 @@ export default [
     },
   },
   {
-    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：chat、rumor、newbie、nation。',
-    fn(me, arg) {
+    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：chat、rumor、newbie、nation、news（江湖動態公告）。',
+    fn(me, arg, w) {
       if (!arg) return me.tell(`已關閉的頻道：${Object.keys(me.blocked).filter((k) => me.blocked[k]).join('、') || '無'}\n`);
+      arg = w.d.channel?.index?.get(arg) || arg;
       me.blocked[arg] = !me.blocked[arg];
       me.tell(`【${arg}】頻道已${me.blocked[arg] ? '關閉' : '打開'}。\n`);
     },

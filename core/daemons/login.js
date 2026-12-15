@@ -37,6 +37,8 @@ export default {
     if (p.ghost) roomId = 'ghost/entry';
     let room = w.room(roomId) || w.room(p.recall) || w.room(w.config.startRoom);
     p.moveTo(room);
+    // 直接在異界裡上線：立刻生成那個區域的模擬玩家
+    w.d.sim?.onEnter(p, room);
     p.hp = Math.min(Math.max(1, p.hp), p.maxHp);
     p.jing = Math.min(p.jing, p.maxJing);
     p.neili = Math.min(p.neili, p.maxNeili);

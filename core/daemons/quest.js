@@ -53,7 +53,7 @@ export default {
       p.titles.push(r.title);
       p.title = r.title;
       w.d.channel.system(`{HIY}【星團】${p.name}完成了主線「${q.title}」，獲得稱號「${r.title}」！{NOR}`);
-    }
+    } else w.d.channel.news?.(`${p.name}完成了主線任務「${q.title}」。`);
     p.tell(`{HIG}獎勵：${[r.exp && `${r.exp} 點經驗`, r.pot && `${r.pot} 點潛能`, r.gold && `${r.gold} 星團幣`, ...(r.items || []).map((i) => w.protos.get(i)?.name), r.title && `稱號「${r.title}」`].filter(Boolean).join('、')}{NOR}\n`);
     p.quests.main.step++;
     p.quests.main.progress = {};
@@ -125,6 +125,7 @@ export default {
         p.exp += b.exp;
         p.fame += 5;
         p.tell(`{HIY}【懸賞】委託完成！賞金 ${b.gold} 星團幣與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
+        w.d.channel.news?.(`${p.name}完成了懸賞令：${b.name || npc.name}${b.count > 1 ? ` ×${b.count}` : ''}，領走 ${b.gold} 星團幣的賞金！`);
         p.quests.bounty = null;
       } else p.tell(`{HIC}【懸賞】${b.n}/${b.count}{NOR}\n`);
     }
@@ -187,6 +188,7 @@ export default {
       p.fame += 2;
       p.quests.sect = null;
       npc.say('做得好！這是你應得的。');
+      w.d.channel.news?.(`${p.name}完成了${FAMILIES[p.family]?.name || ''}的師門任務：除掉 ${s.count} 隻${s.name}。`);
       return p.tell(`{HIG}你完成了師門任務，獲得 ${exp} 點經驗、${pot} 點潛能、${contrib} 點師門貢獻。{NOR}\n`);
     }
     const power = w.d.skills.power(p);

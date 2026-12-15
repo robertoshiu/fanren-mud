@@ -187,7 +187,7 @@ export default {
       desc: '迷霧裡一片望不到邊的泥沼，枯黃蘆葦長得比人還高，水面浮著一層油亮的綠沫。每走一步，腳下就咕嘟冒出一串帶腥臭的氣泡。遠處偶爾傳來沉悶的鳴叫，像有什麼東西在水下打嗝。往西回到黑暗大陸・鬼魅森林；往東再深入是沉船黑灘，那裡的對手更強。',
       exits: { west: 'mist-marsh', east: 'train-63' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-blister-bog-toad', max: 2 }],
+      spawns: [{ npc: 'tr-blister-bog-toad', max: 1 }],
     },
 
     'train-63': {
@@ -195,7 +195,7 @@ export default {
       desc: '退潮後露出的一片黑沙灘，擱淺的船骸一艘疊著一艘，歪斜的桅杆刺向灰濛濛的天空。船板上爬滿藤壺與海藻，風吹過破帆，發出嘆息般的聲響。沙裡偶爾閃過一點白，是被浪磨亮的骨頭。往西回到腐葦泥沼；往東再深入是淹沒的長街，那裡的對手更強。',
       exits: { west: 'train-58', east: 'train-68' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-bonecrust-crab', max: 2 }],
+      spawns: [{ npc: 'tr-bonecrust-crab', max: 1 }],
     },
 
     'train-68': {
@@ -203,7 +203,7 @@ export default {
       desc: '沉沒王城外圍的一條長街，海水退去後仍留著齊膝的黑水。兩旁石屋的門窗都被泥沙封死，屋簷下垂著一串串發白的海藻，像死人的頭髮。街心噴泉早已乾涸，池底躺著幾枚長滿綠鏽的錢幣。往西回到沉船黑灘；往東再深入是王陵積水墓廊，那裡的對手更強。',
       exits: { west: 'train-63', east: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-street-drowned-wraith', max: 2 }],
+      spawns: [{ npc: 'tr-street-drowned-wraith', max: 1 }],
     },
 
     'train-73': {
@@ -211,7 +211,7 @@ export default {
       desc: '地底一條長長的墓廊，積水漫過石階，水面倒映著壁上搖曳的幽綠磷火。兩側石龕裡的棺木大多已經翻倒，陪葬的器物散落一地。空氣又濕又冷，每吸一口氣都像有水灌進肺裡。往西回到淹沒的長街；往東再深入是斷柱王庭廣場，那裡的對手更強。',
       exits: { west: 'train-68', east: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-blind-crypt-eel', max: 2 }],
+      spawns: [{ npc: 'tr-blind-crypt-eel', max: 1 }],
     },
 
     'train-78': {
@@ -219,7 +219,7 @@ export default {
       desc: '王城中央一片巨大的廣場，數十根石柱倒的倒、斷的斷，浮雕被海水蝕得只剩模糊輪廓。正中立著一尊無頭石像，石座四周散落的碎石排列得有些古怪，不像是被浪沖來的。往西回到王陵積水墓廊；往東再深入是焦黑裂谷，那裡的對手更強。',
       exits: { west: 'train-73', east: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-mossworn-sentinel', max: 2 }],
+      spawns: [{ npc: 'tr-mossworn-sentinel', max: 1 }],
     },
 
     'train-83': {
@@ -227,7 +227,7 @@ export default {
       desc: '大地在此裂開一道長長的深谷，谷底透出暗紅的火光，熱風夾著硫磺味一陣陣湧上來。岩壁被燒得焦黑發亮，上頭留著巨大的爪痕。這裡寸草不生，連迷霧都不敢靠近。往西回到斷柱王庭廣場；往東再深入是黑幡祭營，那裡的對手更強。',
       exits: { west: 'train-78', east: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-cinder-hound', max: 2 }],
+      spawns: [{ npc: 'tr-cinder-hound', max: 1 }],
     },
 
     'train-88': {
@@ -235,7 +235,7 @@ export default {
       desc: '魔堡外牆下一片簡陋的營地，帳篷用黑布與獸皮胡亂搭成，營火燒的是不知從哪拆來的棺板。帳前插著一排黑幡，幡腳綴滿乾枯的指骨。營中瀰漫著焚香與腐肉混雜的怪味。往西回到焦黑裂谷；往東再深入是黑曜城垛，那裡的對手更強。',
       exits: { west: 'train-83', east: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-eyeless-zealot', max: 2 }],
+      spawns: [{ npc: 'tr-eyeless-zealot', max: 1 }],
     },
 
     'train-93': {
@@ -243,7 +243,7 @@ export default {
       desc: '魔堡最外一圈的城牆頂端，黑曜石砌成的垛口冰冷光滑，摸上去像一塊永遠不會融的冰。城下黑霧翻湧，城上的旗幟早已爛成了灰。夜空中不時有巨大的黑影掠過，捲起帶著血腥味的風。往西回到黑幡祭營；往東再深入是深淵之緣，那裡的對手更強。',
       exits: { west: 'train-88', east: 'train-98' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-parapet-giant-bat', max: 2 }],
+      spawns: [{ npc: 'tr-parapet-giant-bat', max: 1 }],
     },
 
     'train-98': {
@@ -251,7 +251,7 @@ export default {
       desc: '黑石平台的盡頭是一道望不見底的深淵，邊緣的岩石被某種巨力磨得光滑如鏡。從底下升起的不是風，而是一聲聲極其緩慢的呼吸。站得久了，會覺得腳下的黑暗正一寸一寸地爬上來。往西回到黑曜城垛；這裡已經是這條路的盡頭。',
       exits: { west: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-abyss-lurker', max: 2 }],
+      spawns: [{ npc: 'tr-abyss-lurker', max: 1 }],
     },
   },
 

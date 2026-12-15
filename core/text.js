@@ -134,6 +134,46 @@ export function fill(tpl, v = {}) {
     .replace(/\$p/g, v.p ?? '他');
 }
 
+// ---------- 戰鬥敘述的上色：武器與招式各用一種顏色 ----------
+// 嵌在其他顏色裡的片段用 {C=色}…{/C} 標記，結束後回到外層原本的顏色（resolveSpans 轉回一般色碼）
+export const WEAPON_COLOR = 'YEL';
+export const MOVE_COLOR = 'HIM';
+
+export function span(text, color) {
+  return `{C=${color}}${strip(text)}{/C}`;
+}
+
+const SPAN_RE = /\{C=(RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW)\}|\{\/C\}|\{(RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW|NOR)\}/g;
+
+export function resolveSpans(s) {
+  s = String(s);
+  if (!s.includes('{C=')) return s;
+  let cur = null;
+  const stack = [];
+  return s.replace(SPAN_RE, (m, open, plain) => {
+    if (open) {
+      stack.push(cur);
+      cur = open;
+      return `{${open}}`;
+    }
+    if (m === '{/C}') {
+      cur = stack.length ? stack.pop() : null;
+      return cur ? `{${cur}}` : '{NOR}';
+    }
+    cur = plain === 'NOR' ? null : plain;
+    return m;
+  });
+}
+
+// 招式名稱：「…」裡的短名稱（2～10 字、不含標點；不是「道：「…」」這種對白，也不是「轟」「噗」這種狀聲詞）改成招式色
+export function markMoves(tpl) {
+  return String(tpl).replace(/(?<![：:呼喊叫道說唸念唱罵吼])「([^「」\n]+)」/g, (m, inner) => {
+    const name = strip(inner).replace(/\{\/?C(=[A-Z]+)?\}/g, '');
+    if (name.length < 2 || name.length > 10 || /[，。！？；…、,.!?~～]/.test(name)) return m;
+    return `「${span(name, MOVE_COLOR)}」`;
+  });
+}
+
 export function pronoun(obj) {
   if (!obj) return '它';
   if (obj.gender === 'female') return '她';

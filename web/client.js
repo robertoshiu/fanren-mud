@@ -604,6 +604,7 @@
   // ---------- 點選人物、物品時的動作選單 ----------
   const ACTIONS = {
     npc: (k) => [['看', `look ${k}`], ['打聽…', `ask ${k} about `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`], ['拜師', `bai ${k}`], ['學…', `learn ${k} `, true], ['武功', `skills ${k}`]],
+    sim: (k) => [['看', `look ${k}`], ['完整狀態', `inspect ${k}`], ['結盟討伐…', `ally ${k} `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`]],
     player: (k) => [['看', `look ${k}`], ['私聊…', `tell ${k} `, true], ['切磋', `fight ${k}`], ['結拜', `swear ${k}`]],
     item: (k) => [['看', `look ${k}`], ['撿起', `get ${k}`]],
     corpse: (k) => [['看', `look ${k}`], ['拿全部', `get all from ${k}`]],

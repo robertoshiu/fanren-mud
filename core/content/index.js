@@ -23,13 +23,14 @@ import wFengyun from './zones/w-fengyun.js';
 import wLost from './zones/w-lost.js';
 import wKok from './zones/w-kok.js';
 import wXiuzhen from './zones/w-xiuzhen.js';
+import sims from './sims.js';
 import skills from './skills.js';
 import emotes from './emotes.js';
 import help from './help.js';
 import poems from './poems.js';
 
 export default {
-  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili, wKok, wXiuzhen],
+  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili, wKok, wXiuzhen, sims],
   skills,
   emotes,
   help,

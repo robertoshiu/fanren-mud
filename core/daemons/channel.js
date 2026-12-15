@@ -6,6 +6,8 @@ export const CHANNELS = {
   newbie: { name: '新手', color: '{HIG}', aliases: ['新手'] },
   nation: { name: '國家', color: '{HIY}', aliases: ['國頻'] },
   wiz: { name: '巫師', color: '{HIW}', level: 1, aliases: [] },
+  // 江湖動態：系統公告玩家與模擬玩家的大事（完成任務、懸賞、以弱勝強、結盟、陣亡），只能聽不能說
+  news: { name: '江湖', color: '{HIY}', system: true, aliases: ['江湖'] },
 };
 
 export default {
@@ -33,6 +35,10 @@ export default {
     if (!arg) {
       const h = this.history[key] || [];
       me.tell(h.length ? `【${ch.name}】最近的訊息：\n${h.join('\n')}\n` : `【${ch.name}】頻道最近沒有人說話。\n`);
+      return true;
+    }
+    if (ch.system) {
+      me.tell(`【${ch.name}】是系統公告頻道，只能看不能說。（tune ${key} 可以關閉）\n`);
       return true;
     }
     if (me.blocked?.[key]) {
@@ -77,5 +83,10 @@ export default {
 
   rumor(text) {
     this.send('rumor', `{HIM}【謠言】某人：${text}{NOR}`);
+  },
+
+  // 江湖動態公告（tune news 可以關閉）
+  news(text, color = '{HIY}') {
+    this.send('news', `${color}【江湖】${text}{NOR}`);
   },
 };

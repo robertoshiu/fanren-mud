@@ -34,6 +34,34 @@ export const FAMILIES = {
 
 export const NO_FAMILY_RANKS = ['平民', '習武之人', '江湖好手', '一方高手', '絕世高手', '傳說強者'];
 
+// 不屬於四大門派的武功流派（秘笈武功的 school），內功加成同流派時用
+export const SCHOOLS = {
+  xiaoyao: '逍遙派',
+  mingjiao: '明教',
+  murong: '姑蘇慕容',
+  shaolin: '少林派',
+  quanzhen: '全真教',
+  mizong: '密宗',
+  huashan: '華山派',
+  baituo: '白駝山',
+  songshan: '嵩山派',
+  xingxiu: '星宿派',
+  wudang: '武當派',
+  taohua: '桃花島',
+  gumu: '古墓派',
+  riyue: '日月神教',
+  sanren: '苦境散人',
+  yidu: '異度魔界',
+  rumen: '儒門',
+  tianmo: '魔界',
+  shenzu: '天外神族',
+  tianxia: '天下會',
+  warrior: '戰士公會',
+  arcane: '法師公會',
+  temple: '光明神殿',
+  thieves: '盜賊公會',
+};
+
 export const ORIGINS = {
   noble: { name: '星團貴族', desc: '出身沒落貴族，帶著一筆家產（多 500 星團幣）。' },
   commoner: { name: '王國平民', desc: '平凡人家長大，自小跟著長輩練過吐納（基本內功 +5）。' },

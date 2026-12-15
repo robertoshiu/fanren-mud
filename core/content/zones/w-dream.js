@@ -180,7 +180,7 @@ export default {
       desc: '林間小徑鋪著一層白白的糖霜，踩上去沙沙作響，路旁灌木結滿五顏六色的硬糖果子。空氣甜得發膩，螞蟻排成長隊搬運糖粒，樹根旁不時能看見黏著焦糖的乾草窩，裡頭傳來窸窸窣窣的聲音。往北回到迷藏森林；往南再深入是蜜漿花圃，那裡的對手更強。',
       exits: { north: 'candy-forest', south: 'train-23' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-caramel-hedgehog', max: 2 }],
+      spawns: [{ npc: 'tr-caramel-hedgehog', max: 1 }],
     },
 
     'train-23': {
@@ -188,7 +188,7 @@ export default {
       desc: '一片被遺忘的花圃，花朵開得比人頭還大，花瓣半透明，像是用麥芽糖吹出來的。花心淌著濃稠的金色蜜漿，滴在地上結成一顆顆糖珠。嗡嗡聲從四面八方傳來，連空氣都在輕輕震動。往北回到糖霜小徑；往南再深入是薑餅屋廢墟，那裡的對手更強。',
       exits: { north: 'train-18', south: 'train-28' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-frosting-bees', max: 2 }],
+      spawns: [{ npc: 'tr-frosting-bees', max: 1 }],
     },
 
     'train-28': {
@@ -196,7 +196,7 @@ export default {
       desc: '林子深處一座崩塌的薑餅小屋，牆壁受潮發軟，屋頂的糖瓦碎了一地，煙囪歪成古怪的角度。窗框上的糖霜花紋早已發黃，門口散落著斷手斷腳的薑餅小人，地上卻留著一串新鮮的碎餅屑腳印。往北回到蜜漿花圃；往南再深入是齒輪荒巷，那裡的對手更強。',
       exits: { north: 'train-23', south: 'train-33' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-gingerbread-puppet', max: 2 }],
+      spawns: [{ npc: 'tr-gingerbread-puppet', max: 1 }],
     },
 
     'train-33': {
@@ -204,7 +204,7 @@ export default {
       desc: '小鎮邊緣一條沒有人住的窄巷，兩旁店鋪的招牌都換成了停擺的鐘面，指針各自停在不同的時刻。石板縫裡卡滿大大小小的齒輪與彈簧，牆角油漬泛著鐵鏽味，巷子深處不時傳來喀噠喀噠的上發條聲。往北回到薑餅屋廢墟；往南再深入是停擺鐘樓，那裡的對手更強。',
       exits: { north: 'train-28', south: 'train-38' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-clockwork-hound', max: 2 }],
+      spawns: [{ npc: 'tr-clockwork-hound', max: 1 }],
     },
 
     'train-38': {
@@ -212,7 +212,7 @@ export default {
       desc: '鎮中央那座高聳的鐘樓早已停擺，巨大的鐘面裂成好幾塊，一根斷掉的指針垂在半空。蛀爛的木梯盤旋而上，頂層懸著一口生滿銅綠的大鐘，鐘舌下倒掛著密密麻麻的黑影，一有動靜便翅聲大作。往北回到齒輪荒巷；往南再深入是斷劍石坡，那裡的對手更強。',
       exits: { north: 'train-33', south: 'train-43' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-belfry-bat', max: 2 }],
+      spawns: [{ npc: 'tr-belfry-bat', max: 1 }],
     },
 
     'train-43': {
@@ -220,7 +220,7 @@ export default {
       desc: '出了小鎮往山上走，一道亂石坡上插著許多斷劍，有的只剩劍柄，有的鏽成暗紅色。這裡曾是某座山門的練劍場，石階早已崩落，雜草從劍痕縱橫的石板縫裡長出。坡頂幾座破帳篷前，篝火終日不熄。往北回到停擺鐘樓；往南再深入是寒松絕壁，那裡的對手更強。',
       exits: { north: 'train-38', south: 'train-48' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-outcast-swordsman', max: 2 }],
+      spawns: [{ npc: 'tr-outcast-swordsman', max: 1 }],
     },
 
     'train-48': {
@@ -228,7 +228,7 @@ export default {
       desc: '山路越走越窄，最後只剩一條貼著絕壁鑿出的棧道。崖邊幾棵老松被積雪壓彎了腰，岩縫裡結著粗長的冰柱，寒風從谷底倒灌上來，吹得人睜不開眼。雪地上一串碗口大的梅花爪印，一路延伸到松樹後面。往北回到斷劍石坡；往南再深入是荒廢劍塚，那裡的對手更強。',
       exits: { north: 'train-43', south: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-frost-leopard', max: 2 }],
+      spawns: [{ npc: 'tr-frost-leopard', max: 1 }],
     },
 
     'train-53': {
@@ -236,7 +236,7 @@ export default {
       desc: '絕壁盡頭的一片平台上，密密麻麻插滿了無主的長劍，每一把底下都壓著一塊無字石碑。這裡沒有鳥叫也沒有蟲鳴，連風聲都像被劍刃割碎了。偶爾某把劍會自己嗡嗡顫動，劍身映出一張模糊的人臉。往北回到寒松絕壁；往南再深入是雷劈枯峰，那裡的對手更強。',
       exits: { north: 'train-48', south: 'train-58' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-sword-wraith', max: 2 }],
+      spawns: [{ npc: 'tr-sword-wraith', max: 1 }],
     },
 
     'train-58': {
@@ -244,7 +244,7 @@ export default {
       desc: '山頂只剩一片被雷火燒焦的亂石，枯死的松樹只剩焦黑樹幹，像一柄柄插在地上的斷戟。天空終日陰沉，悶雷在雲裡翻滾。碎石堆間散落著巴掌大的灰鐵骨片，邊緣鋒利如刀，不知是什麼巨獸褪下來的。往北回到荒廢劍塚；這裡已經是這條路的盡頭。',
       exits: { north: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-blade-ridge-lizard', max: 2 }],
+      spawns: [{ npc: 'tr-blade-ridge-lizard', max: 1 }],
     },
   },
 

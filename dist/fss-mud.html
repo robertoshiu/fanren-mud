@@ -651,6 +651,7 @@ const guide = __require("core/daemons/guide.js").default;
 const ui = __require("core/daemons/ui.js").default;
 const service = __require("core/daemons/service.js").default;
 const require = __require("core/daemons/require.js").default;
+const sim = __require("core/daemons/sim.js").default;
 const std = __require("core/commands/std.js").default;
 const usr = __require("core/commands/usr.js").default;
 const skillCmds = __require("core/commands/skill.js").default;
@@ -660,7 +661,7 @@ const navCmds = __require("core/commands/nav.js").default;
 
 function createWorld(opts = {}) {
   const w = new World(opts);
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz]) w.registerCommands(list);
   w.load(opts.content || content);
@@ -765,6 +766,19 @@ class World {
       }
     }
     for (const zone of this.zones.values()) this.resetZone(zone);
+    // 模擬玩家：開服就在各世界的練功路線上生成（見 daemons/sim.js）
+    if (this.zones.has('sim')) this.safe(() => this.d.sim?.spawnAll());
+  }
+
+  // 暫時換一組亂數執行 fn（模擬玩家的戰鬥用自己的亂數，不影響世界亂數）
+  withRng(rng, fn) {
+    const old = this.rng;
+    this.rng = rng;
+    try {
+      return fn();
+    } finally {
+      this.rng = old;
+    }
   }
 
   // 檢查所有參照：給測試與啟動時用
@@ -890,6 +904,7 @@ class World {
   minute() {
     this.safe(() => this.d.life.minute());
     this.safe(() => this.d.nature.minute());
+    if (this.zones.has('sim')) this.safe(() => this.d.sim?.minute());
     const m = this.pulses / PULSES_PER_MIN;
     if (m % this.config.autosaveMin === 0) this.safe(() => this.saveAll());
   }
@@ -1410,6 +1425,34 @@ const FAMILIES = {
 
 const NO_FAMILY_RANKS = ['平民', '習武之人', '江湖好手', '一方高手', '絕世高手', '傳說強者'];
 
+// 不屬於四大門派的武功流派（秘笈武功的 school），內功加成同流派時用
+const SCHOOLS = {
+  xiaoyao: '逍遙派',
+  mingjiao: '明教',
+  murong: '姑蘇慕容',
+  shaolin: '少林派',
+  quanzhen: '全真教',
+  mizong: '密宗',
+  huashan: '華山派',
+  baituo: '白駝山',
+  songshan: '嵩山派',
+  xingxiu: '星宿派',
+  wudang: '武當派',
+  taohua: '桃花島',
+  gumu: '古墓派',
+  riyue: '日月神教',
+  sanren: '苦境散人',
+  yidu: '異度魔界',
+  rumen: '儒門',
+  tianmo: '魔界',
+  shenzu: '天外神族',
+  tianxia: '天下會',
+  warrior: '戰士公會',
+  arcane: '法師公會',
+  temple: '光明神殿',
+  thieves: '盜賊公會',
+};
+
 const ORIGINS = {
   noble: { name: '星團貴族', desc: '出身沒落貴族，帶著一筆家產（多 500 星團幣）。' },
   commoner: { name: '王國平民', desc: '平凡人家長大，自小跟著長輩練過吐納（基本內功 +5）。' },
@@ -1419,6 +1462,7 @@ const ORIGINS = {
 Object.defineProperty(__exports, "REALMS", { enumerable: true, get: () => REALMS });
 Object.defineProperty(__exports, "FAMILIES", { enumerable: true, get: () => FAMILIES });
 Object.defineProperty(__exports, "NO_FAMILY_RANKS", { enumerable: true, get: () => NO_FAMILY_RANKS });
+Object.defineProperty(__exports, "SCHOOLS", { enumerable: true, get: () => SCHOOLS });
 Object.defineProperty(__exports, "ORIGINS", { enumerable: true, get: () => ORIGINS });
 };
 __defs["core/text.js"] = function (__exports, __require) {
@@ -1558,6 +1602,46 @@ function fill(tpl, v = {}) {
     .replace(/\$p/g, v.p ?? '他');
 }
 
+// ---------- 戰鬥敘述的上色：武器與招式各用一種顏色 ----------
+// 嵌在其他顏色裡的片段用 {C=色}…{/C} 標記，結束後回到外層原本的顏色（resolveSpans 轉回一般色碼）
+const WEAPON_COLOR = 'YEL';
+const MOVE_COLOR = 'HIM';
+
+function span(text, color) {
+  return `{C=${color}}${strip(text)}{/C}`;
+}
+
+const SPAN_RE = /\{C=(RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW)\}|\{\/C\}|\{(RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW|NOR)\}/g;
+
+function resolveSpans(s) {
+  s = String(s);
+  if (!s.includes('{C=')) return s;
+  let cur = null;
+  const stack = [];
+  return s.replace(SPAN_RE, (m, open, plain) => {
+    if (open) {
+      stack.push(cur);
+      cur = open;
+      return `{${open}}`;
+    }
+    if (m === '{/C}') {
+      cur = stack.length ? stack.pop() : null;
+      return cur ? `{${cur}}` : '{NOR}';
+    }
+    cur = plain === 'NOR' ? null : plain;
+    return m;
+  });
+}
+
+// 招式名稱：「…」裡的短名稱（2～10 字、不含標點；不是「道：「…」」這種對白，也不是「轟」「噗」這種狀聲詞）改成招式色
+function markMoves(tpl) {
+  return String(tpl).replace(/(?<![：:呼喊叫道說唸念唱罵吼])「([^「」\n]+)」/g, (m, inner) => {
+    const name = strip(inner).replace(/\{\/?C(=[A-Z]+)?\}/g, '');
+    if (name.length < 2 || name.length > 10 || /[，。！？；…、,.!?~～]/.test(name)) return m;
+    return `「${span(name, MOVE_COLOR)}」`;
+  });
+}
+
 function pronoun(obj) {
   if (!obj) return '它';
   if (obj.gender === 'female') return '她';
@@ -1594,6 +1678,11 @@ Object.defineProperty(__exports, "DIR_ALIASES", { enumerable: true, get: () => D
 Object.defineProperty(__exports, "REVERSE", { enumerable: true, get: () => REVERSE });
 Object.defineProperty(__exports, "DIR_VEC", { enumerable: true, get: () => DIR_VEC });
 Object.defineProperty(__exports, "fill", { enumerable: true, get: () => fill });
+Object.defineProperty(__exports, "WEAPON_COLOR", { enumerable: true, get: () => WEAPON_COLOR });
+Object.defineProperty(__exports, "MOVE_COLOR", { enumerable: true, get: () => MOVE_COLOR });
+Object.defineProperty(__exports, "span", { enumerable: true, get: () => span });
+Object.defineProperty(__exports, "resolveSpans", { enumerable: true, get: () => resolveSpans });
+Object.defineProperty(__exports, "markMoves", { enumerable: true, get: () => markMoves });
 Object.defineProperty(__exports, "pronoun", { enumerable: true, get: () => pronoun });
 Object.defineProperty(__exports, "capitalize", { enumerable: true, get: () => capitalize });
 Object.defineProperty(__exports, "isAscii", { enumerable: true, get: () => isAscii });
@@ -2369,13 +2458,14 @@ const wFengyun = __require("core/content/zones/w-fengyun.js").default;
 const wLost = __require("core/content/zones/w-lost.js").default;
 const wKok = __require("core/content/zones/w-kok.js").default;
 const wXiuzhen = __require("core/content/zones/w-xiuzhen.js").default;
+const sims = __require("core/content/sims.js").default;
 const skills = __require("core/content/skills.js").default;
 const emotes = __require("core/content/emotes.js").default;
 const help = __require("core/content/help.js").default;
 const poems = __require("core/content/poems.js").default;
 
 __exports.default = {
-  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili, wKok, wXiuzhen],
+  zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili, wKok, wXiuzhen, sims],
   skills,
   emotes,
   help,
@@ -6302,7 +6392,7 @@ __exports.default = {
       desc: '一片被雷雨沖刷得寸草不生的碎石坡，石塊邊緣全是新裂的白茬，踩上去喀喀作響。坡上零星立著幾株矮松，樹皮被雷火燎成炭黑。雲層壓得很低，雲腹裡紫光一閃，碎石間便跟著跳起細小的電花。往西回到鶴唳崖；往東再深入是雷擊焦松林，那裡的對手更強。',
       exits: { west: 'crane-ledge', east: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-static-goat', max: 2 }],
+      spawns: [{ npc: 'tr-static-goat', max: 1 }],
     },
 
     'train-73': {
@@ -6310,7 +6400,7 @@ __exports.default = {
       desc: '一片被天雷反覆劈過的松林，大半松樹只剩焦黑的樹幹，斷口處滲出琥珀色的松脂，帶著一股焦香。樹間牽著灰白的雲氣，風一吹便散了又聚。林中偶爾傳來細碎的啃咬聲，聽不出是從哪棵樹上來的。往西回到雷雨碎石坡；往東再深入是斷劍荒坡，那裡的對手更強。',
       exits: { west: 'train-68', east: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-resin-marten', max: 2 }],
+      spawns: [{ npc: 'tr-resin-marten', max: 1 }],
     },
 
     'train-78': {
@@ -6318,7 +6408,7 @@ __exports.default = {
       desc: '荒坡上散落著無數斷劍與碎裂的劍鞘，鏽跡被雨水沖成一道道紅褐色的細流，流進石縫。坡地被人翻掘過許多遍，到處是挖開又填上的土坑，坑邊留著雜亂的腳印。一陣雷聲滾過，滿坡斷劍嗡嗡低鳴。往西回到雷擊焦松林；往東再深入是鳴雷石林，那裡的對手更強。',
       exits: { west: 'train-73', east: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-sword-scavenger', max: 2 }],
+      spawns: [{ npc: 'tr-sword-scavenger', max: 1 }],
     },
 
     'train-83': {
@@ -6326,7 +6416,7 @@ __exports.default = {
       desc: '一片拔地而起的石柱林，每根石柱頂端都被雷劈出一個焦黑的凹口，凹口裡積著熔渣。風穿過石柱間的孔洞，發出低沉的嗚咽，與雷聲此起彼落。有幾根石柱太像人了，盯久了，彷彿剛剛挪過一步。往西回到斷劍荒坡；往東再深入是雷霧深澗，那裡的對手更強。',
       exits: { west: 'train-78', east: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-thunder-effigy', max: 2 }],
+      spawns: [{ npc: 'tr-thunder-effigy', max: 1 }],
     },
 
     'train-88': {
@@ -6334,7 +6424,7 @@ __exports.default = {
       desc: '澗底終年積著一層灰紫色的濃霧，霧裡夾著細碎的電光，忽明忽滅，像有千百隻螢火蟲在裡頭打架。溪水冰冷刺骨，岸邊的卵石被電光烙出一圈圈焦痕。雲裡雷聲一響，霧深處便傳來一聲低沉的回應。往西回到鳴雷石林；往東再深入是劫灰窪地，那裡的對手更強。',
       exits: { west: 'train-83', east: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-thunder-toad', max: 2 }],
+      spawns: [{ npc: 'tr-thunder-toad', max: 1 }],
     },
 
     'train-93': {
@@ -6342,7 +6432,7 @@ __exports.default = {
       desc: '一片低窪的焦土，地面覆著一層灰白的劫灰，一腳踩下便揚起一陣嗆人的粉塵。窪地裡散著幾頂燒破的帳篷與翻倒的藥爐，爐底黏著焦黑藥渣。灰上留著新鮮的腳印，有的往山上去，更多的往山下逃。往西回到雷霧深澗；往東再深入是風吼雷窟，那裡的對手更強。',
       exits: { west: 'train-88', east: 'train-98' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-pill-thief', max: 2 }],
+      spawns: [{ npc: 'tr-pill-thief', max: 1 }],
     },
 
     'train-98': {
@@ -6350,7 +6440,7 @@ __exports.default = {
       desc: '山壁上裂開一道洞窟，狂風從洞裡呼嘯而出，帶著一股刺鼻的腥臊。洞頂倒掛著成串的黑影，翅膀收攏時像一把把收起的破傘。每當雷光劈下，洞口便被照得慘白，黑影們齊齊一顫，發出尖細的嘶鳴。往西回到劫灰窪地；往東再深入是天火焦原，那裡的對手更強。',
       exits: { west: 'train-93', east: 'train-103' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-storm-bat', max: 2 }],
+      spawns: [{ npc: 'tr-storm-bat', max: 1 }],
     },
 
     'train-103': {
@@ -6358,7 +6448,7 @@ __exports.default = {
       desc: '一片寸草不生的焦黑高原，地面裂成無數龜甲般的方塊，裂縫裡透出暗紅的餘熱。空中飄著一團團光球，緩緩游蕩，所過之處，連空氣都帶著焦糊味。這裡的雷不從天上落下，而是從地底冒出來。往西回到風吼雷窟；往東再深入是雲脊孤樑，那裡的對手更強。',
       exits: { west: 'train-98', east: 'train-108' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-thunder-wisp', max: 2 }],
+      spawns: [{ npc: 'tr-thunder-wisp', max: 1 }],
     },
 
     'train-108': {
@@ -6366,7 +6456,7 @@ __exports.default = {
       desc: '兩座山峰之間只連著一道窄窄的石樑，寬不過兩尺，兩側便是望不見底的雲淵。石樑上佈滿深深的爪痕，爪痕裡積著未冷的雷擊熔渣。雷雲幾乎貼著頭頂翻滾，每一道雷光落下，整道石樑都跟著震顫。往西回到天火焦原；往東再深入是萬雷裂谷，那裡的對手更強。',
       exits: { west: 'train-103', east: 'train-113' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-cloud-leopard', max: 2 }],
+      spawns: [{ npc: 'tr-cloud-leopard', max: 1 }],
     },
 
     'train-113': {
@@ -6374,7 +6464,7 @@ __exports.default = {
       desc: '山體在這裡被劈開一道裂谷，谷底沒有土石，只有一層層熔成黑琉璃的岩床，光滑得映出天上的雷雲。天雷一道接一道落進谷中，沒有片刻停歇。岩床上留著一串巨大的蹄印，每一個都焦黑冒煙。往西回到雲脊孤樑；這裡已經是這條路的盡頭。',
       exits: { west: 'train-108' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-storm-rhino', max: 2 }],
+      spawns: [{ npc: 'tr-storm-rhino', max: 1 }],
     },
   },
 
@@ -8549,7 +8639,7 @@ __exports.default = {
       desc: '一條被野獸踩出來的小徑，夾在兩片長滿青苔的巨石之間，石面濕滑，滲著山泉。頭頂古藤垂得極低，藤上結著一串串紫黑的野果，被啄得只剩半邊。林間霧氣很重，風一過，霧裡便傳來幾聲尖銳的怪笑。往西北回到不歸路；往東南再深入是瘴霧竹海，那裡的對手更強。',
       exits: { northwest: 'bamboo', southeast: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-redface-mandrill', max: 2 }],
+      spawns: [{ npc: 'tr-redface-mandrill', max: 1 }],
     },
 
     'train-83': {
@@ -8557,7 +8647,7 @@ __exports.default = {
       desc: '無邊的竹林，竹竿粗如碗口，竹葉間積著一層淡綠的瘴氣，吸進喉嚨微微發甜。落葉厚得沒過腳踝，踩下去軟綿綿的，底下不時有什麼滑過。竹竿上纏著一圈圈蛻下的蛇皮，最長的一條從竹根纏到竹梢。往西北回到苔石野徑；往東南再深入是斷澗鷲巖，那裡的對手更強。',
       exits: { northwest: 'train-78', southeast: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-jade-python', max: 2 }],
+      spawns: [{ npc: 'tr-jade-python', max: 1 }],
     },
 
     'train-88': {
@@ -8565,7 +8655,7 @@ __exports.default = {
       desc: '一道斷澗把山體劈成兩半，澗上沒有橋，只有幾根被風蝕得發白的枯木橫架兩岸。巖壁上掛滿巨大的鳥巢，巢邊堆著一層層白骨，有獸骨，也有半截生鏽的刀。風從澗底呼嘯而上，捲起幾根鐵灰色的長羽。往西北回到瘴霧竹海；往東南再深入是熊骨荒嶺，那裡的對手更強。',
       exits: { northwest: 'train-83', southeast: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-ironquill-vulture', max: 2 }],
+      spawns: [{ npc: 'tr-ironquill-vulture', max: 1 }],
     },
 
     'train-93': {
@@ -8573,7 +8663,7 @@ __exports.default = {
       desc: '荒嶺上的樹木被連根拔起，橫七豎八地倒在地上，樹幹上留著齒痕。嶺頂堆著一座小山似的亂石，石堆下散落著一副副巨大的骨架，被啃得乾乾淨淨。空氣裡瀰漫著濃重的腥臊，連鳥叫都聽不見。往西北回到斷澗鷲巖；往東南再深入是霜嶺絕谷，那裡的對手更強。',
       exits: { northwest: 'train-88', southeast: 'train-98' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-stoneback-bear', max: 2 }],
+      spawns: [{ npc: 'tr-stoneback-bear', max: 1 }],
     },
 
     'train-98': {
@@ -8581,7 +8671,7 @@ __exports.default = {
       desc: '谷中終年不見日光，岩壁上結滿冰凌，寒氣從地底一陣陣滲出，連呼出的氣都凝成了霜。谷底積雪上印著一行碗口大的爪印，間距寬得驚人。幾具凍僵的鹿屍半埋在雪裡，喉嚨上都有一道相同的咬痕。往西北回到熊骨荒嶺；這裡已經是這條路的盡頭。',
       exits: { northwest: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-frostline-tiger', max: 2 }],
+      spawns: [{ npc: 'tr-frostline-tiger', max: 1 }],
     },
   },
 
@@ -13308,8 +13398,9 @@ __exports.default = {
       name: "《朱皇寶典》",
       ids: ["zhuhuang codex", "book", "朱皇寶典", "寶典"],
       unit: "冊",
-      desc: "記載鬼族戰神銀鍠朱武武學心要與納真神訣之秘典。",
-      type: "misc",
+      desc: "記載鬼族戰神銀鍠朱武武學心要與納真神訣之秘典，研讀可練成朱皇寶典。",
+      type: "book",
+      book: { skill: "zhuhuang-baodian", max: 140 },
       value: 7500,
       weight: 1,
     },
@@ -18812,7 +18903,7 @@ __exports.default = {
       desc: '收割過後無人照料的麥田，殘稈東倒西歪，田埂上滿是被啃斷的麥穗與細小蹄印。歪斜的稻草人帽簷上停著幾隻烏鴉，風一吹，枯黃麥浪沙沙作響，偶有毛茸茸的影子從稈間一竄而過。往北回到諾頓大陸・遠風鎮大道；往南再深入是廢棄磨坊，那裡的對手更強。',
       exits: { north: 'west-road', south: 'train-23' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-horned-hare', max: 2 }],
+      spawns: [{ npc: 'tr-horned-hare', max: 1 }],
     },
 
     'train-23': {
@@ -18820,7 +18911,7 @@ __exports.default = {
       desc: '河邊一座水車早已停轉的老磨坊，木葉片爛了大半，屋頂塌出一個大洞。屋內散落著翻倒的麵粉袋、生鏽的鐵鍋與啃剩的骨頭，牆上用木炭畫滿歪扭的記號，空氣裡混著霉味與刺鼻的腥臊。往北回到荒麥田埂；往南再深入是霧松菇林，那裡的對手更強。',
       exits: { north: 'train-18', south: 'train-28' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-goblin-scavenger', max: 2 }],
+      spawns: [{ npc: 'tr-goblin-scavenger', max: 1 }],
     },
 
     'train-28': {
@@ -18828,7 +18919,7 @@ __exports.default = {
       desc: '老松林底下終年不見天日，地面鋪著厚厚的松針與青苔，大大小小的菇傘從樹根間冒出，有的比人還高。白霧在樹幹間緩緩流動，四下靜得只聽見水珠從傘緣滴落，偶爾某朵菇傘還會自己挪動位置。往北回到廢棄磨坊；往南再深入是斷垣哨塔，那裡的對手更強。',
       exits: { north: 'train-23', south: 'train-33' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-mushroom-sprite', max: 2 }],
+      spawns: [{ npc: 'tr-mushroom-sprite', max: 1 }],
     },
 
     'train-33': {
@@ -18836,7 +18927,7 @@ __exports.default = {
       desc: '山坡上一座早已廢棄的石砌哨塔，塔頂塌了半邊，旗桿只剩一截焦黑木樁。塔下圍著一圈殘破木柵，地上散著鏽蝕的箭頭與爛掉的皮靴，火堆餘燼還帶著溫度，顯然有人才剛在這裡歇過腳。往北回到霧松菇林；往南再深入是鹽風海崖，那裡的對手更強。',
       exits: { north: 'train-28', south: 'train-38' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-tower-deserter', max: 2 }],
+      spawns: [{ npc: 'tr-tower-deserter', max: 1 }],
     },
 
     'train-38': {
@@ -18844,7 +18935,7 @@ __exports.default = {
       desc: '林地在這裡驟然斷開，崖下是灰黑色的海。崖頂寸草不生，岩石被鹽霧蝕出蜂窩般的孔洞，崖縫裡堆著乾枯的海草和魚骨。海風又鹹又冷，夾著浪頭拍岸的轟響，頭頂不時掠過一道巨大的翅影。往北回到斷垣哨塔；往南再深入是雷殛礁岸，那裡的對手更強。',
       exits: { north: 'train-33', south: 'train-43' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-brine-eagle', max: 2 }],
+      spawns: [{ npc: 'tr-brine-eagle', max: 1 }],
     },
 
     'train-43': {
@@ -18852,7 +18943,7 @@ __exports.default = {
       desc: '海崖底下一片漆黑礁岸，岩石被雷火劈得焦裂，縫隙裡積著冒泡的海水。烏雲終年壓在頭頂，紫白電光在雲層裡無聲遊走。礁石間立著幾尊面目被浪磨平的古老石像，有幾尊的位置似乎和上次不太一樣。往北回到鹽風海崖；這裡已經是這條路的盡頭。',
       exits: { north: 'train-38' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-reef-gargoyle', max: 2 }],
+      spawns: [{ npc: 'tr-reef-gargoyle', max: 1 }],
     },
   },
 
@@ -19823,7 +19914,7 @@ __exports.default = {
       desc: '林間小徑鋪著一層白白的糖霜，踩上去沙沙作響，路旁灌木結滿五顏六色的硬糖果子。空氣甜得發膩，螞蟻排成長隊搬運糖粒，樹根旁不時能看見黏著焦糖的乾草窩，裡頭傳來窸窸窣窣的聲音。往北回到迷藏森林；往南再深入是蜜漿花圃，那裡的對手更強。',
       exits: { north: 'candy-forest', south: 'train-23' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-caramel-hedgehog', max: 2 }],
+      spawns: [{ npc: 'tr-caramel-hedgehog', max: 1 }],
     },
 
     'train-23': {
@@ -19831,7 +19922,7 @@ __exports.default = {
       desc: '一片被遺忘的花圃，花朵開得比人頭還大，花瓣半透明，像是用麥芽糖吹出來的。花心淌著濃稠的金色蜜漿，滴在地上結成一顆顆糖珠。嗡嗡聲從四面八方傳來，連空氣都在輕輕震動。往北回到糖霜小徑；往南再深入是薑餅屋廢墟，那裡的對手更強。',
       exits: { north: 'train-18', south: 'train-28' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-frosting-bees', max: 2 }],
+      spawns: [{ npc: 'tr-frosting-bees', max: 1 }],
     },
 
     'train-28': {
@@ -19839,7 +19930,7 @@ __exports.default = {
       desc: '林子深處一座崩塌的薑餅小屋，牆壁受潮發軟，屋頂的糖瓦碎了一地，煙囪歪成古怪的角度。窗框上的糖霜花紋早已發黃，門口散落著斷手斷腳的薑餅小人，地上卻留著一串新鮮的碎餅屑腳印。往北回到蜜漿花圃；往南再深入是齒輪荒巷，那裡的對手更強。',
       exits: { north: 'train-23', south: 'train-33' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-gingerbread-puppet', max: 2 }],
+      spawns: [{ npc: 'tr-gingerbread-puppet', max: 1 }],
     },
 
     'train-33': {
@@ -19847,7 +19938,7 @@ __exports.default = {
       desc: '小鎮邊緣一條沒有人住的窄巷，兩旁店鋪的招牌都換成了停擺的鐘面，指針各自停在不同的時刻。石板縫裡卡滿大大小小的齒輪與彈簧，牆角油漬泛著鐵鏽味，巷子深處不時傳來喀噠喀噠的上發條聲。往北回到薑餅屋廢墟；往南再深入是停擺鐘樓，那裡的對手更強。',
       exits: { north: 'train-28', south: 'train-38' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-clockwork-hound', max: 2 }],
+      spawns: [{ npc: 'tr-clockwork-hound', max: 1 }],
     },
 
     'train-38': {
@@ -19855,7 +19946,7 @@ __exports.default = {
       desc: '鎮中央那座高聳的鐘樓早已停擺，巨大的鐘面裂成好幾塊，一根斷掉的指針垂在半空。蛀爛的木梯盤旋而上，頂層懸著一口生滿銅綠的大鐘，鐘舌下倒掛著密密麻麻的黑影，一有動靜便翅聲大作。往北回到齒輪荒巷；往南再深入是斷劍石坡，那裡的對手更強。',
       exits: { north: 'train-33', south: 'train-43' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-belfry-bat', max: 2 }],
+      spawns: [{ npc: 'tr-belfry-bat', max: 1 }],
     },
 
     'train-43': {
@@ -19863,7 +19954,7 @@ __exports.default = {
       desc: '出了小鎮往山上走，一道亂石坡上插著許多斷劍，有的只剩劍柄，有的鏽成暗紅色。這裡曾是某座山門的練劍場，石階早已崩落，雜草從劍痕縱橫的石板縫裡長出。坡頂幾座破帳篷前，篝火終日不熄。往北回到停擺鐘樓；往南再深入是寒松絕壁，那裡的對手更強。',
       exits: { north: 'train-38', south: 'train-48' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-outcast-swordsman', max: 2 }],
+      spawns: [{ npc: 'tr-outcast-swordsman', max: 1 }],
     },
 
     'train-48': {
@@ -19871,7 +19962,7 @@ __exports.default = {
       desc: '山路越走越窄，最後只剩一條貼著絕壁鑿出的棧道。崖邊幾棵老松被積雪壓彎了腰，岩縫裡結著粗長的冰柱，寒風從谷底倒灌上來，吹得人睜不開眼。雪地上一串碗口大的梅花爪印，一路延伸到松樹後面。往北回到斷劍石坡；往南再深入是荒廢劍塚，那裡的對手更強。',
       exits: { north: 'train-43', south: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-frost-leopard', max: 2 }],
+      spawns: [{ npc: 'tr-frost-leopard', max: 1 }],
     },
 
     'train-53': {
@@ -19879,7 +19970,7 @@ __exports.default = {
       desc: '絕壁盡頭的一片平台上，密密麻麻插滿了無主的長劍，每一把底下都壓著一塊無字石碑。這裡沒有鳥叫也沒有蟲鳴，連風聲都像被劍刃割碎了。偶爾某把劍會自己嗡嗡顫動，劍身映出一張模糊的人臉。往北回到寒松絕壁；往南再深入是雷劈枯峰，那裡的對手更強。',
       exits: { north: 'train-48', south: 'train-58' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-sword-wraith', max: 2 }],
+      spawns: [{ npc: 'tr-sword-wraith', max: 1 }],
     },
 
     'train-58': {
@@ -19887,7 +19978,7 @@ __exports.default = {
       desc: '山頂只剩一片被雷火燒焦的亂石，枯死的松樹只剩焦黑樹幹，像一柄柄插在地上的斷戟。天空終日陰沉，悶雷在雲裡翻滾。碎石堆間散落著巴掌大的灰鐵骨片，邊緣鋒利如刀，不知是什麼巨獸褪下來的。往北回到荒廢劍塚；這裡已經是這條路的盡頭。',
       exits: { north: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-blade-ridge-lizard', max: 2 }],
+      spawns: [{ npc: 'tr-blade-ridge-lizard', max: 1 }],
     },
   },
 
@@ -20843,7 +20934,7 @@ __exports.default = {
       desc: '江水在這裡拐了個彎，岸邊蘆葦長得比人還高，白花花的蘆絮隨風飄散，沾了一身。泥灘上散落著漁人丟棄的破網與魚骨，幾隻水鳥被腳步聲驚起，撲棱棱飛進蘆葦深處。往西回到臨安城門；往東再深入是荒廢茶坡，那裡的對手更強。',
       exits: { west: 'town-gate', east: 'train-33' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-reed-otter', max: 2 }],
+      spawns: [{ npc: 'tr-reed-otter', max: 1 }],
     },
 
     'train-33': {
@@ -20851,7 +20942,7 @@ __exports.default = {
       desc: '一層層茶壟沿著山坡鋪開，茶樹早已無人修剪，長得又高又亂，枝葉間結滿蛛網。坡頂一間焙茶的土屋塌了半邊，灶口積著冷灰，只剩幾只裂開的竹匾在風裡輕輕晃蕩。往西回到江畔蘆蕩；往東再深入是破落驛道，那裡的對手更強。',
       exits: { west: 'train-28', east: 'train-38' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-tea-wildcat', max: 2 }],
+      spawns: [{ npc: 'tr-tea-wildcat', max: 1 }],
     },
 
     'train-38': {
@@ -20859,7 +20950,7 @@ __exports.default = {
       desc: '一條青石鋪成的舊驛道蜿蜒入山，石板被雜草頂得東倒西歪。路旁驛亭的瓦頂早已掀光，只剩四根焦黑的柱子，柱上釘著一張泛黃的懸賞榜，字跡被雨水泡得模糊不清。往西回到荒廢茶坡；往東再深入是幽篁深處，那裡的對手更強。',
       exits: { west: 'train-33', east: 'train-43' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-road-cutpurse', max: 2 }],
+      spawns: [{ npc: 'tr-road-cutpurse', max: 1 }],
     },
 
     'train-43': {
@@ -20867,7 +20958,7 @@ __exports.default = {
       desc: '竹林在這裡密得不透風，竹竿粗如碗口，一根挨著一根直插天際，陽光只剩點點碎金灑在厚厚的落葉上。四下靜得出奇，偶爾一陣風過，滿林竹葉齊聲沙沙作響，像有人在低語。往西回到破落驛道；往東再深入是廢棄兵寨，那裡的對手更強。',
       exits: { west: 'train-38', east: 'train-48' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-bamboo-viper', max: 2 }],
+      spawns: [{ npc: 'tr-bamboo-viper', max: 1 }],
     },
 
     'train-48': {
@@ -20875,7 +20966,7 @@ __exports.default = {
       desc: '半山腰上圍著一圈腐朽的木柵，寨門歪倒在泥裡，門楣上的旗號早被撕去，只剩幾個釘孔。營房裡散落著破鍋、斷矛與發霉的草蓆，牆角一堆灰燼尚有餘溫，看來最近還有人落腳。往西回到幽篁深處；往東再深入是紅楓古道，那裡的對手更強。',
       exits: { west: 'train-43', east: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-deserter', max: 2 }],
+      spawns: [{ npc: 'tr-deserter', max: 1 }],
     },
 
     'train-53': {
@@ -20883,7 +20974,7 @@ __exports.default = {
       desc: '古道兩旁的楓樹紅得像要燒起來，落葉鋪了厚厚一層，踩下去軟綿綿的，底下卻藏著尖銳的碎石。一塊里程石碑斜倒在路旁，刻字已經磨平，碑腳的泥地上印著一串碗口大的爪印。往西回到廢棄兵寨；往東再深入是斷橋溪谷，那裡的對手更強。',
       exits: { west: 'train-48', east: 'train-58' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-maple-wolf', max: 2 }],
+      spawns: [{ npc: 'tr-maple-wolf', max: 1 }],
     },
 
     'train-58': {
@@ -20891,7 +20982,7 @@ __exports.default = {
       desc: '一座石拱橋從中間斷成兩截，殘段孤零零地伸向對岸，底下溪水湍急，打著白沫衝過滿河亂石。溪邊大石都裹著厚厚的青苔，有幾塊形狀古怪，乍看像是蹲著的人影，教人心裡發毛。往西回到紅楓古道；往東再深入是松濤陡坡，那裡的對手更強。',
       exits: { west: 'train-53', east: 'train-63' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-moss-stone-sprite', max: 2 }],
+      spawns: [{ npc: 'tr-moss-stone-sprite', max: 1 }],
     },
 
     'train-63': {
@@ -20899,7 +20990,7 @@ __exports.default = {
       desc: '山勢陡然拔高，滿坡古松斜斜地扎在岩縫裡，山風一過，松濤聲像潮水般一波波湧來。幾棵老松的樹皮被抓得稀爛，露出底下淌著松脂的白木，空氣中瀰漫著一股濃烈的腥臊味。往西回到斷橋溪谷；往東再深入是荒山野廟，那裡的對手更強。',
       exits: { west: 'train-58', east: 'train-68' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-black-bear', max: 2 }],
+      spawns: [{ npc: 'tr-black-bear', max: 1 }],
     },
 
     'train-68': {
@@ -20907,7 +20998,7 @@ __exports.default = {
       desc: '半截坍塌的山神廟蹲在崖邊，神像的頭顱滾落在供桌底下，臉上的彩漆剝得斑駁。供桌上卻擺著新鮮的雞血與一圈黑燭，牆上用硃砂畫滿看不懂的符紋，燭火在穿堂風裡忽明忽暗。往西回到松濤陡坡；往東再深入是亂石虎嶺，那裡的對手更強。',
       exits: { west: 'train-63', east: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-shrine-witch', max: 2 }],
+      spawns: [{ npc: 'tr-shrine-witch', max: 1 }],
     },
 
     'train-73': {
@@ -20915,7 +21006,7 @@ __exports.default = {
       desc: '嶺上寸草不生，巨大的亂石東倒西歪地堆疊著，石縫間積著發白的獸骨，有的還連著一截撕爛的皮毛。風在石陣裡打著旋，發出低低的嗚咽，偶爾夾著一聲悶雷般的低吼，震得碎石滾落。往西回到荒山野廟；往東再深入是寒潭古洞，那裡的對手更強。',
       exits: { west: 'train-68', east: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-ridge-tiger', max: 2 }],
+      spawns: [{ npc: 'tr-ridge-tiger', max: 1 }],
     },
 
     'train-78': {
@@ -20923,7 +21014,7 @@ __exports.default = {
       desc: '山腹裂開一道幽深的洞口，洞內寒氣逼人，石壁上結著一層薄霜。洞底是一汪黑沉沉的深潭，水面平得像一塊墨玉，偶爾泛起一圈漣漪，便有一股腥冷的氣味從潭底悠悠升起。往西回到亂石虎嶺；往東再深入是懸崖斷棧，那裡的對手更強。',
       exits: { west: 'train-73', east: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-pool-python', max: 2 }],
+      spawns: [{ npc: 'tr-pool-python', max: 1 }],
     },
 
     'train-83': {
@@ -20931,7 +21022,7 @@ __exports.default = {
       desc: '一條朽爛的木棧道貼著絕壁蜿蜒，許多木板早已脫落，只剩插在岩孔裡的木樁，底下是望不見底的深淵。崖風穿過岩孔，發出尖細的嗚咽，像有人躲在暗處啜泣。往西回到寒潭古洞；往東再深入是風雪絕巔，那裡的對手更強。',
       exits: { west: 'train-78', east: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-one-leg-imp', max: 2 }],
+      spawns: [{ npc: 'tr-one-leg-imp', max: 1 }],
     },
 
     'train-88': {
@@ -20939,7 +21030,7 @@ __exports.default = {
       desc: '山頂終年積雪，狂風捲著冰粒打在臉上，像刀割一樣疼，四下白茫茫一片，分不清天與地。幾塊黑色巨岩從雪中探出，岩下壓著半截凍僵的鹿屍，雪面上一行梅花般的足印延伸進風雪深處。往西回到懸崖斷棧；這裡已經是這條路的盡頭。',
       exits: { west: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-snow-leopard', max: 2 }],
+      spawns: [{ npc: 'tr-snow-leopard', max: 1 }],
     },
   },
 
@@ -22305,9 +22396,9 @@ __exports.default = {
       name: '《紫霞秘笈》',
       ids: ['zixia manual', 'manual', 'book', '紫霞秘笈', '秘笈'],
       unit: '冊',
-      desc: '華山派鎮派內功心法《紫霞秘笈》，扉頁題著「華山九功，紫霞第一」，研讀可深厚內功根基。',
+      desc: '華山派鎮派內功心法《紫霞秘笈》，扉頁題著「華山九功，紫霞第一」，研讀可練成紫霞神功。',
       type: 'book',
-      book: { skill: 'force', max: 85 },
+      book: { skill: 'zixia-shengong', max: 85 },
       value: 3200,
       weight: 1,
     },
@@ -22367,7 +22458,7 @@ __exports.default = {
       unit: '冊',
       desc: '左冷禪為克制吸星大法苦心創製的至陰至寒內功心訣，紙頁猶帶絲絲冷意。',
       type: 'book',
-      book: { skill: 'force', max: 115 },
+      book: { skill: 'hanbing-zhenqi', max: 115 },
       value: 6200,
       weight: 1,
     },
@@ -23158,8 +23249,11 @@ __exports.default = {
       desc: '從白駝山莊往西，地勢越走越高，寒風夾著雪粒打在臉上像針扎。窄窄的山道沿崖壁蜿蜒而上，路邊插著幾面殘破的崆峒派旗號，雪地上滿是凌亂的腳印與血跡，幾名「崆峒派弟子」正來回巡邏。岩縫陰影裡偶爾掠過一道青影，快得像是眼花——那是「韋一笑」。西邊山頂是光明頂，北面山坳裡紮著六大派營地，東回白駝山莊。往西北可上天山縹緲峰，往南則是終年積雪的雪谷。',
       exits: { east: 'villa-gate', west: 'guangming-top', north: 'siege-camp', northwest: 'tianshan-foot', south: 'snow-valley' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'kongtong-disciple', max: 2 }, { npc: 'wei-yixiao', max: 1 }],
-      details: { '旗號|血跡|腳印': '雪地上的腳印分成兩種：一種是成群結隊往西去的厚底靴印，另一種卻輕得幾乎看不見，只在崖邊偶爾留下一點足尖的痕跡。' },
+      spawns: [{ npc: 'kongtong-disciple', max: 2 }, { npc: 'wei-yixiao', max: 1 }, { item: 'jiuyang-sutra', max: 1 }],
+      details: {
+        '旗號|血跡|腳印': '雪地上的腳印分成兩種：一種是成群結隊往西去的厚底靴印，另一種卻輕得幾乎看不見，只在崖邊偶爾留下一點足尖的痕跡。',
+        '崖壁|幽谷|白猿': '崖下雪霧裡隱約看得見一處幽谷，谷口的岩縫塞著一個油布包，像是被猿猴叼上來又丟在路邊的。',
+      },
     },
 
     'siege-camp': {
@@ -23457,7 +23551,7 @@ __exports.default = {
       desc: '運河在這裡拐了個大彎，沖出一片長滿蘆花的荒灘。灰白的蘆穗隨風起伏，爛泥裡橫著幾條朽壞的舊船板。遠處城牆只剩一道淡影，蘆叢間不時有野犬竄過，踩得水花四濺。往北回到揚州・東關碼頭；往南再深入是廢窯土崗，那裡的對手更強。',
       exits: { north: 'east-dock', south: 'train-38' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-reed-dog', max: 2 }],
+      spawns: [{ npc: 'tr-reed-dog', max: 1 }],
     },
 
     'train-38': {
@@ -23465,7 +23559,7 @@ __exports.default = {
       desc: '一座燒磚的舊窯坍了半邊，窯口被煙燻得烏黑，四下散著碎磚與破陶罐。土崗上野草長到膝蓋，草間有踩出來的小徑，窯洞深處一堆柴灰熄了不久，像是有人在此落腳。往北回到運河荒灘；往南再深入是野麥荒丘，那裡的對手更強。',
       exits: { north: 'train-33', south: 'train-43' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-kiln-bandit', max: 2 }],
+      spawns: [{ npc: 'tr-kiln-bandit', max: 1 }],
     },
 
     'train-43': {
@@ -23473,7 +23567,7 @@ __exports.default = {
       desc: '一片早被遺棄的麥田，沒人收割的枯穗倒伏在地，混著叢生的蒺藜。丘頂立著一個歪斜的稻草人，衣衫早被風撕成條條。黃昏時分，常有野豺低頭在草間穿行，尋找田鼠的洞口。往北回到廢窯土崗；往南再深入是斷碑古驛，那裡的對手更強。',
       exits: { north: 'train-38', south: 'train-48' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-striped-jackal', max: 2 }],
+      spawns: [{ npc: 'tr-striped-jackal', max: 1 }],
     },
 
     'train-48': {
@@ -23481,7 +23575,7 @@ __exports.default = {
       desc: '一處廢棄多年的驛站，馬廄塌了，水井被亂石填了大半。門前石碑攔腰斷成兩截，碑文早被風沙磨平。院裡土牆上留著刀砍的痕跡，牆角堆著幾件鏽爛的盔甲，不知是哪年兵亂留下的。往北回到野麥荒丘；往南再深入是戈壁邊牆，那裡的對手更強。',
       exits: { north: 'train-43', south: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-deserter', max: 2 }],
+      spawns: [{ npc: 'tr-deserter', max: 1 }],
     },
 
     'train-53': {
@@ -23489,7 +23583,7 @@ __exports.default = {
       desc: '一道夯土長牆沿著戈壁延伸，大半已坍成土堆，只剩幾座烽燧孤零零地立著。地上滿是黑褐色的礫石，被太陽曬得發燙。風從牆的缺口灌進來嗚嗚作響，遠處沙梁上不時有灰影一閃而過。往北回到斷碑古驛；往南再深入是流沙谷口，那裡的對手更強。',
       exits: { north: 'train-48', south: 'train-58' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-gobi-wolf', max: 2 }],
+      spawns: [{ npc: 'tr-gobi-wolf', max: 1 }],
     },
 
     'train-58': {
@@ -23497,7 +23591,7 @@ __exports.default = {
       desc: '兩道沙梁之間夾著一條窄谷，谷底的沙細得像麵粉，踩下去會緩緩下陷。熱氣從沙面蒸騰而起，把遠處景物扭得歪歪斜斜。沙丘背陰處露著半截駝骨，上頭趴著一隻曬太陽的大蜥蜴。往北回到戈壁邊牆；往南再深入是枯胡楊林，那裡的對手更強。',
       exits: { north: 'train-53', south: 'train-63' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-dune-lizard', max: 2 }],
+      spawns: [{ npc: 'tr-dune-lizard', max: 1 }],
     },
 
     'train-63': {
@@ -23505,7 +23599,7 @@ __exports.default = {
       desc: '一片死去多年的胡楊林，樹幹扭曲著伸向天空，樹皮剝落，露出慘白的木頭。沙地上散著燒過的營火與零碎馬骨。枯樹間拴著一條破舊的旗幡，上頭沒有字，只在風裡啪啪作響。往北回到流沙谷口；往南再深入是白鹼荒灘，那裡的對手更強。',
       exits: { north: 'train-58', south: 'train-68' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-desert-raider', max: 2 }],
+      spawns: [{ npc: 'tr-desert-raider', max: 1 }],
     },
 
     'train-68': {
@@ -23513,7 +23607,7 @@ __exports.default = {
       desc: '一片乾涸的湖床，地面結著一層白花花的鹼殼，踩上去喀喀碎響。灘上不見一株草，只有幾具被鹼漬醃得發白的獸骨。正午陽光照得鹼殼白得刺眼，鹼縫裡卻有什麼東西在悄悄爬動。往北回到枯胡楊林；往南再深入是雪線碎石坡，那裡的對手更強。',
       exits: { north: 'train-63', south: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-alkali-scorpion', max: 2 }],
+      spawns: [{ npc: 'tr-alkali-scorpion', max: 1 }],
     },
 
     'train-73': {
@@ -23521,7 +23615,7 @@ __exports.default = {
       desc: '山勢陡然拔高，黃沙到此止住，換成一片青灰色的碎石坡。石縫間殘留著積雪，稀疏的苔草貼著地皮生長。空氣冷而稀薄，走幾步就得喘口氣。坡頂岩壁上，一頭岩羊正低頭打量著你。往北回到白鹼荒灘；往南再深入是冰磧荒原，那裡的對手更強。',
       exits: { north: 'train-68', south: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-crag-ram', max: 2 }],
+      spawns: [{ npc: 'tr-crag-ram', max: 1 }],
     },
 
     'train-78': {
@@ -23529,7 +23623,7 @@ __exports.default = {
       desc: '冰川退去後留下的一片荒原，大大小小的石塊東一堆西一堆，像被巨人隨手丟棄。積雪在石堆間積成一道道雪脊，風一吹就揚起漫天雪霧。雪地上一行梅花般的足跡，一直延伸到石堆後頭。往北回到雪線碎石坡；往南再深入是冰川裂谷，那裡的對手更強。',
       exits: { north: 'train-73', south: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-snow-leopard', max: 2 }],
+      spawns: [{ npc: 'tr-snow-leopard', max: 1 }],
     },
 
     'train-83': {
@@ -23537,7 +23631,7 @@ __exports.default = {
       desc: '一道冰川從中裂開，形成深不見底的窄谷，兩側冰壁泛著幽幽藍光。谷底寒氣凍得人骨頭發疼，呵出的氣一出口就結成霜。冰壁裡封著一些模糊的影子，看久了，那些影子彷彿也在看你。往北回到冰磧荒原；往南再深入是雪嶺絕壁，那裡的對手更強。',
       exits: { north: 'train-78', south: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-frost-wisp', max: 2 }],
+      spawns: [{ npc: 'tr-frost-wisp', max: 1 }],
     },
 
     'train-88': {
@@ -23545,7 +23639,7 @@ __exports.default = {
       desc: '雪嶺的最高處，一面絕壁垂直而下，壁上掛滿尖利的冰稜。狂風從山脊另一側呼嘯而來，捲起的雪粒打在臉上像砂子。絕壁下有個被積雪半掩的大洞，洞口散落著啃得乾乾淨淨的大骨頭。往北回到冰川裂谷；往南再深入是瘴霧竹海，那裡的對手更強。',
       exits: { north: 'train-83', south: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-ridge-bear', max: 2 }],
+      spawns: [{ npc: 'tr-ridge-bear', max: 1 }],
     },
 
     'train-93': {
@@ -23553,7 +23647,7 @@ __exports.default = {
       desc: '雪水順著山坡匯成溪流，奔進一片無邊的竹海。竹子粗得要兩人合抱，竹葉遮天，林中終年不見日頭。濕熱的霧氣在竹竿間繚繞，落葉厚得沒過腳踝，踩下去冒出一股酸腐味。往北回到雪嶺絕壁；往南再深入是腐沼野祠，那裡的對手更強。',
       exits: { north: 'train-88', south: 'train-98' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-bamboo-python', max: 2 }],
+      spawns: [{ npc: 'tr-bamboo-python', max: 1 }],
     },
 
     'train-98': {
@@ -23561,7 +23655,7 @@ __exports.default = {
       desc: '竹海深處的一片沼澤，黑水上漂著油綠的浮萍，冒著細小的氣泡。沼邊立著一座用獸骨和爛木搭成的野祠，供著一尊看不出模樣的泥像，香灰還是溫的，像前擺著幾隻剛宰的雞。往北回到瘴霧竹海；往南再深入是毒蕈幽谷，那裡的對手更強。',
       exits: { north: 'train-93', south: 'train-103' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-swamp-cultist', max: 2 }],
+      spawns: [{ npc: 'tr-swamp-cultist', max: 1 }],
     },
 
     'train-103': {
@@ -23569,7 +23663,7 @@ __exports.default = {
       desc: '一道陰暗潮濕的深谷，谷底長滿各色蕈菇，大的比人還高，蕈傘上滴著黏稠的汁液。空氣裡飄著細細的孢子，在微光中像一層金色薄霧。谷裡靜得出奇，連蟲鳴都聽不見，只有蕈傘偶爾輕顫。往北回到腐沼野祠；往南再深入是絞藤古林，那裡的對手更強。',
       exits: { north: 'train-98', south: 'train-108' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-fungus-husk', max: 2 }],
+      spawns: [{ npc: 'tr-fungus-husk', max: 1 }],
     },
 
     'train-108': {
@@ -23577,7 +23671,7 @@ __exports.default = {
       desc: '古木在這裡長得遮天蔽日，粗藤從樹梢垂下，把樹與樹纏成一張密不透風的網。藤網間掛著一團團灰白絲囊，有的還在微微蠕動。腳下枯骨越來越多，有鳥獸的，也有些說不清是什麼的。往北回到毒蕈幽谷；往南再深入是瘴源死潭，那裡的對手更強。',
       exits: { north: 'train-103', south: 'train-113' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-veil-spider', max: 2 }],
+      spawns: [{ npc: 'tr-veil-spider', max: 1 }],
     },
 
     'train-113': {
@@ -23585,7 +23679,7 @@ __exports.default = {
       desc: '瘴氣的源頭是一口墨綠的死潭，潭面平得像一面鏡子，連一絲漣漪也沒有。潭邊寸草不生，只剩幾株焦黑的枯樹。濃得化不開的瘴霧從潭心一縷縷升起，在半空聚成模糊的形狀，又慢慢散去。往北回到絞藤古林；這裡已經是這條路的盡頭。',
       exits: { north: 'train-108' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-miasma-wraith', max: 2 }],
+      spawns: [{ npc: 'tr-miasma-wraith', max: 1 }],
     },
 
     // ---------- 鹿鼎記：北京、紫禁城、天地會、沐王府、五台山、王屋山、莊家、雲南、通吃島、台灣、山海關外 ----------
@@ -24318,6 +24412,7 @@ __exports.default = {
       gold: [230, 600],
       drops: [
         { item: 'jiuyin-page', chance: 1 },
+        { item: 'jiuyin-manual', chance: 0.25 },
         { item: 'bone-claw', chance: 0.25 },
         { item: 'silver-python-whip', chance: 0.2 },
         { item: 'meichaofeng-black-robe', chance: 0.2 },
@@ -24635,7 +24730,7 @@ __exports.default = {
       ask: {
         '成昆|秘道|論劍': '六大派會圍上光明頂，全是一個人在背後挑撥——成昆。他化名少林圓真，兩頭煽風點火，如今就躲在聖火廳底下的秘道裡（往下走）。我還聽說他打算趁華山論劍再掀風浪，讓天下高手互相殘殺。我得留在這裡穩住教眾，你若肯下去，務必提防他的混元霹靂手與幻陰指：見他雙掌相搓、掌心悶響，立刻防禦或撤開。',
         '六大派|圍攻|滅絕師太': '崆峒弟子在崑崙山道上設伏，峨嵋的滅絕師太守在北面營地，人人認定明教是魔教。我父母當年寧死不賣友，我也不願冤枉傷了六大派的性命。',
-        '九陽神功|乾坤大挪移': '九陽神功是我年少在崑崙幽谷白猿腹中得來，全憑「他強由他強，清風拂山岡」的心訣護體；乾坤大挪移則是在底下秘道羊皮上練成的，那裡的岔路我一清二楚。',
+        '九陽神功|乾坤大挪移': '九陽神功是我年少在崑崙幽谷白猿腹中得來，全憑「他強由他強，清風拂山岡」的心訣護體；乾坤大挪移則是在底下秘道羊皮上練成的，那裡的岔路我一清二楚。當年那部經書我抄了一份，油布包著留在崑崙山道的岩縫裡，有緣人自取（study）。',
         '謝遜|義父|金毛獅王': '義父雙目雖盲，耳力卻比誰都靈。他與成昆有滅門血仇，我只怕他一時衝動獨自下秘道，你若跟他說上話，替我勸他兩句。',
       },
     },
@@ -27674,6 +27769,26 @@ __exports.default = {
       weight: 1,
       flags: ['quest'],
     },
+    'jiuyin-manual': {
+      name: '《九陰真經》抄本',
+      ids: ['jiuyin manual', 'jiuyin sutra', 'book', '九陰真經抄本', '九陰真經'],
+      unit: '冊',
+      desc: '黑風雙煞當年從桃花島盜出的《九陰真經》，由陳玄風刺在胸口、梅超風一字一字謄回紙上。字句未經竄改，正練之法完整無缺。',
+      type: 'book',
+      book: { skill: 'jiuyin-zhenjing', max: 140 },
+      value: 12000,
+      weight: 1,
+    },
+    'jiuyang-sutra': {
+      name: '《九陽真經》油布包',
+      ids: ['jiuyang sutra', 'jiuyang', 'book', '九陽真經', '油布包'],
+      unit: '包',
+      desc: '一個油布包，裡頭是張無忌手抄的《九陽真經》，經文夾在楞伽經的字裡行間，開頭寫著：「他強由他強，清風拂山岡；他橫任他橫，明月照大江。」',
+      type: 'book',
+      book: { skill: 'jiuyang-shengong', max: 140 },
+      value: 12000,
+      weight: 1,
+    },
 
     'bone-claw': {
       name: '白骨爪套',
@@ -27769,7 +27884,7 @@ __exports.default = {
       unit: '張',
       desc: '泛黃的梵文經頁，空白處寫滿細小的漢字批註與經脈圖，看得出有人偷偷抄錄後又反覆揣摩過，講的是脫胎換骨的內功根基。',
       type: 'book',
-      book: { skill: 'force', max: 120 },
+      book: { skill: 'yijin-jing', max: 120 },
       value: 6000,
       weight: 1,
     },
@@ -28167,7 +28282,7 @@ __exports.default = {
       unit: '冊',
       desc: '荒島上郭靖刻意竄改錯亂的《九陰真經》抄本，字句顛倒怪異，歐陽鋒竟依之逆轉經脈練成震古爍今的怪異神功。',
       type: 'book',
-      book: { skill: 'force', max: 105 },
+      book: { skill: 'nilian-jiuyin', max: 105 },
       value: 5200,
       weight: 1,
     },
@@ -28407,7 +28522,7 @@ __exports.default = {
       unit: '卷',
       desc: '鳩摩智暗中盜習的道家逍遙派至高內功《小無相功》抄卷，講究無形無相、模擬天下諸般絕技。',
       type: 'book',
-      book: { skill: 'force', max: 125 },
+      book: { skill: 'xiaowuxiang-gong', max: 125 },
       value: 7500,
       weight: 1,
     },
@@ -28746,7 +28861,7 @@ __exports.default = {
       unit: '冊',
       desc: '西域密宗至高護法神功《龍象般若功》梵漢對照秘本，共分十三層，每進一層倍增龍象巨力。',
       type: 'book',
-      book: { skill: 'force', max: 125 },
+      book: { skill: 'longxiang-gong', max: 125 },
       value: 7800,
       weight: 1,
     },
@@ -28937,7 +29052,7 @@ __exports.default = {
       unit: '冊',
       desc: '丁春秋自逍遙派北冥神功衍化而來的陰毒內功秘冊，以毒質消融敵手真氣。',
       type: 'book',
-      book: { skill: 'force', max: 125 },
+      book: { skill: 'huagong-dafa', max: 125 },
       value: 7600,
       weight: 1,
     },
@@ -31638,7 +31753,7 @@ __exports.default = {
       desc: '城外一處早已荒廢的渡頭，老柳把枝條垂進渾濁的河水，拴船的木樁朽得只剩半截。黃昏時泥灘上滿是翻找魚骨的野狗，吠聲隔著蘆葦遠遠傳開，又被風吹散。往南回到風雲城・城西長街；往北再深入是廢棄驛站，那裡的對手更強。',
       exits: { south: 'cloud-ladder', north: 'train-48' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-mudflat-cur', max: 2 }],
+      spawns: [{ npc: 'tr-mudflat-cur', max: 1 }],
     },
 
     'train-48': {
@@ -31646,7 +31761,7 @@ __exports.default = {
       desc: '官道旁一座廢棄的驛站，馬槽裡積滿雨水，牆上還貼著幾張褪色的緝捕告示，畫像上的臉早已被風雨磨平。牆角的火堆灰燼猶溫，昨夜顯然有人在這裡過夜。往南回到西郊荒渡；往北再深入是荒郊亂葬崗，那裡的對手更強。',
       exits: { south: 'train-43', north: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-brokenblade-drifter', max: 2 }],
+      spawns: [{ npc: 'tr-brokenblade-drifter', max: 1 }],
     },
 
     'train-53': {
@@ -31654,7 +31769,7 @@ __exports.default = {
       desc: '一片無人收殮的亂葬崗，墳頭木牌東倒西歪，有的連名字都沒刻上。烏鴉停在枯枝上，一聲不響地看著來人。翻開的泥土裡偶爾露出半截鏽刀，不知是哪一年哪一場私鬥留下的。往南回到廢棄驛站；往北再深入是焦松嶺道，那裡的對手更強。',
       exits: { south: 'train-48', north: 'train-58' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-grave-vulture', max: 2 }],
+      spawns: [{ npc: 'tr-grave-vulture', max: 1 }],
     },
 
     'train-58': {
@@ -31662,7 +31777,7 @@ __exports.default = {
       desc: '山路越走越窄，兩旁盡是被雷火燒焦的老松，樹皮上留著幾道深深的爪痕。風從嶺上灌下來，夾著一股腥膻氣。遠處偶爾傳來一聲狼嚎，很快又被松濤吞沒。往南回到荒郊亂葬崗；往北再深入是焦土廢寨，那裡的對手更強。',
       exits: { south: 'train-53', north: 'train-63' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-scarred-lone-wolf', max: 2 }],
+      spawns: [{ npc: 'tr-scarred-lone-wolf', max: 1 }],
     },
 
     'train-63': {
@@ -31670,7 +31785,7 @@ __exports.default = {
       desc: '山腰上一座被燒過的山寨，柵欄只剩幾根焦黑的木樁，聚義大堂塌了半邊，交椅倒在瓦礫裡。寨主早就死了，可總有幾個不肯下山的人守著空寨，彷彿還在等誰回來發號施令。往南回到焦松嶺道；往北再深入是嗚咽峽谷，那裡的對手更強。',
       exits: { south: 'train-58', north: 'train-68' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-lingering-brigand', max: 2 }],
+      spawns: [{ npc: 'tr-lingering-brigand', max: 1 }],
     },
 
     'train-68': {
@@ -31678,7 +31793,7 @@ __exports.default = {
       desc: '兩面峭壁夾著一道深谷，風穿過岩縫，嗚嗚咽咽，像有人在哭。谷底散落著白骨，有獸骨也有人骨，已分不太清。岩壁高處的洞穴裡，偶爾亮起一雙雙幽綠的眼睛。往南回到焦土廢寨；往北再深入是孤崖斷橋，那裡的對手更強。',
       exits: { south: 'train-63', north: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-gorge-mandrill', max: 2 }],
+      spawns: [{ npc: 'tr-gorge-mandrill', max: 1 }],
     },
 
     'train-73': {
@@ -31686,7 +31801,7 @@ __exports.default = {
       desc: '一座吊橋橫在兩崖之間，橋板缺了大半，只剩幾條老藤勉強相連。崖下雲霧翻滾，看不見底。橋頭石碑上原本刻著兩個字，卻被人用刀削去了，只留下一片深深的刀痕。往南回到嗚咽峽谷；往北再深入是雪嶺荒祠，那裡的對手更強。',
       exits: { south: 'train-68', north: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-veiled-killer', max: 2 }],
+      spawns: [{ npc: 'tr-veiled-killer', max: 1 }],
     },
 
     'train-78': {
@@ -31694,7 +31809,7 @@ __exports.default = {
       desc: '嶺頂一座破敗的山神祠，神像的頭不知被誰砍下，滾在供桌底下。雪從屋頂破洞落進來，堆滿了香爐。祠外風雪呼嘯，祠裡卻靜得出奇，靜得能聽見自己的心跳。往南回到孤崖斷橋；往北再深入是絕頂風口，那裡的對手更強。',
       exits: { south: 'train-73', north: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-shrine-snow-bear', max: 2 }],
+      spawns: [{ npc: 'tr-shrine-snow-bear', max: 1 }],
     },
 
     'train-83': {
@@ -31702,7 +31817,7 @@ __exports.default = {
       desc: '山脊最高處的一道隘口，四下再無遮蔽，罡風颳得人幾乎站不住腳。石縫裡插著幾柄鏽得看不出原樣的劍，劍穗早已爛光。來到這裡的人不多，能活著回去的更少。往南回到雪嶺荒祠；這裡已經是這條路的盡頭。',
       exits: { south: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-windgap-sword-fool', max: 2 }],
+      spawns: [{ npc: 'tr-windgap-sword-fool', max: 1 }],
     },
   },
 
@@ -32634,7 +32749,7 @@ __exports.default = {
       desc: '迷霧裡一片望不到邊的泥沼，枯黃蘆葦長得比人還高，水面浮著一層油亮的綠沫。每走一步，腳下就咕嘟冒出一串帶腥臭的氣泡。遠處偶爾傳來沉悶的鳴叫，像有什麼東西在水下打嗝。往西回到黑暗大陸・鬼魅森林；往東再深入是沉船黑灘，那裡的對手更強。',
       exits: { west: 'mist-marsh', east: 'train-63' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-blister-bog-toad', max: 2 }],
+      spawns: [{ npc: 'tr-blister-bog-toad', max: 1 }],
     },
 
     'train-63': {
@@ -32642,7 +32757,7 @@ __exports.default = {
       desc: '退潮後露出的一片黑沙灘，擱淺的船骸一艘疊著一艘，歪斜的桅杆刺向灰濛濛的天空。船板上爬滿藤壺與海藻，風吹過破帆，發出嘆息般的聲響。沙裡偶爾閃過一點白，是被浪磨亮的骨頭。往西回到腐葦泥沼；往東再深入是淹沒的長街，那裡的對手更強。',
       exits: { west: 'train-58', east: 'train-68' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-bonecrust-crab', max: 2 }],
+      spawns: [{ npc: 'tr-bonecrust-crab', max: 1 }],
     },
 
     'train-68': {
@@ -32650,7 +32765,7 @@ __exports.default = {
       desc: '沉沒王城外圍的一條長街，海水退去後仍留著齊膝的黑水。兩旁石屋的門窗都被泥沙封死，屋簷下垂著一串串發白的海藻，像死人的頭髮。街心噴泉早已乾涸，池底躺著幾枚長滿綠鏽的錢幣。往西回到沉船黑灘；往東再深入是王陵積水墓廊，那裡的對手更強。',
       exits: { west: 'train-63', east: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-street-drowned-wraith', max: 2 }],
+      spawns: [{ npc: 'tr-street-drowned-wraith', max: 1 }],
     },
 
     'train-73': {
@@ -32658,7 +32773,7 @@ __exports.default = {
       desc: '地底一條長長的墓廊，積水漫過石階，水面倒映著壁上搖曳的幽綠磷火。兩側石龕裡的棺木大多已經翻倒，陪葬的器物散落一地。空氣又濕又冷，每吸一口氣都像有水灌進肺裡。往西回到淹沒的長街；往東再深入是斷柱王庭廣場，那裡的對手更強。',
       exits: { west: 'train-68', east: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-blind-crypt-eel', max: 2 }],
+      spawns: [{ npc: 'tr-blind-crypt-eel', max: 1 }],
     },
 
     'train-78': {
@@ -32666,7 +32781,7 @@ __exports.default = {
       desc: '王城中央一片巨大的廣場，數十根石柱倒的倒、斷的斷，浮雕被海水蝕得只剩模糊輪廓。正中立著一尊無頭石像，石座四周散落的碎石排列得有些古怪，不像是被浪沖來的。往西回到王陵積水墓廊；往東再深入是焦黑裂谷，那裡的對手更強。',
       exits: { west: 'train-73', east: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-mossworn-sentinel', max: 2 }],
+      spawns: [{ npc: 'tr-mossworn-sentinel', max: 1 }],
     },
 
     'train-83': {
@@ -32674,7 +32789,7 @@ __exports.default = {
       desc: '大地在此裂開一道長長的深谷，谷底透出暗紅的火光，熱風夾著硫磺味一陣陣湧上來。岩壁被燒得焦黑發亮，上頭留著巨大的爪痕。這裡寸草不生，連迷霧都不敢靠近。往西回到斷柱王庭廣場；往東再深入是黑幡祭營，那裡的對手更強。',
       exits: { west: 'train-78', east: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-cinder-hound', max: 2 }],
+      spawns: [{ npc: 'tr-cinder-hound', max: 1 }],
     },
 
     'train-88': {
@@ -32682,7 +32797,7 @@ __exports.default = {
       desc: '魔堡外牆下一片簡陋的營地，帳篷用黑布與獸皮胡亂搭成，營火燒的是不知從哪拆來的棺板。帳前插著一排黑幡，幡腳綴滿乾枯的指骨。營中瀰漫著焚香與腐肉混雜的怪味。往西回到焦黑裂谷；往東再深入是黑曜城垛，那裡的對手更強。',
       exits: { west: 'train-83', east: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-eyeless-zealot', max: 2 }],
+      spawns: [{ npc: 'tr-eyeless-zealot', max: 1 }],
     },
 
     'train-93': {
@@ -32690,7 +32805,7 @@ __exports.default = {
       desc: '魔堡最外一圈的城牆頂端，黑曜石砌成的垛口冰冷光滑，摸上去像一塊永遠不會融的冰。城下黑霧翻湧，城上的旗幟早已爛成了灰。夜空中不時有巨大的黑影掠過，捲起帶著血腥味的風。往西回到黑幡祭營；往東再深入是深淵之緣，那裡的對手更強。',
       exits: { west: 'train-88', east: 'train-98' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-parapet-giant-bat', max: 2 }],
+      spawns: [{ npc: 'tr-parapet-giant-bat', max: 1 }],
     },
 
     'train-98': {
@@ -32698,7 +32813,7 @@ __exports.default = {
       desc: '黑石平台的盡頭是一道望不見底的深淵，邊緣的岩石被某種巨力磨得光滑如鏡。從底下升起的不是風，而是一聲聲極其緩慢的呼吸。站得久了，會覺得腳下的黑暗正一寸一寸地爬上來。往西回到黑曜城垛；這裡已經是這條路的盡頭。',
       exits: { west: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-abyss-lurker', max: 2 }],
+      spawns: [{ npc: 'tr-abyss-lurker', max: 1 }],
     },
   },
 
@@ -33582,7 +33697,7 @@ __exports.default = {
       desc: '王城外牆根下的一道寬闊溢流渠，污水夾著爛菜葉與碎陶片緩緩流過，石壁上糊滿黑綠色的油垢。渠口鐵柵早已鏽斷，水面不時冒起一串氣泡，暗處傳來窸窣的啃咬聲。往西北回到坦格拉美亞大道；往東南再深入是滴水苔廊，那裡的對手更強。',
       exits: { northwest: 'north-gate', southeast: 'train-53' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-sludge-rat', max: 2 }],
+      spawns: [{ npc: 'tr-sludge-rat', max: 1 }],
     },
 
     'train-53': {
@@ -33590,7 +33705,7 @@ __exports.default = {
       desc: '一段年久失修的磚砌暗廊，拱頂不停滴下冰冷的水珠，每一滴落地都濺起細碎的回聲。牆面與地磚長滿厚厚的青苔，踩上去又軟又滑，苔蘚間偶爾有什麼東西慢慢地蠕動。往西北回到城郊溢流渠；往東南再深入是荒村風車坡，那裡的對手更強。',
       exits: { northwest: 'train-48', southeast: 'train-58' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-moss-ooze', max: 2 }],
+      spawns: [{ npc: 'tr-moss-ooze', max: 1 }],
     },
 
     'train-58': {
@@ -33598,7 +33713,7 @@ __exports.default = {
       desc: '被遺棄的村子只剩斷牆殘瓦，坡頂的木造風車缺了兩片扇葉，在風裡吱呀吱呀地空轉。荒廢的麥田長滿枯黃雜草，田裡幾根木樁上還掛著破爛的衣帽，遠遠看去就像人影。往西北回到滴水苔廊；往東南再深入是灰鴉丘陵，那裡的對手更強。',
       exits: { northwest: 'train-53', southeast: 'train-63' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-straw-golem', max: 2 }],
+      spawns: [{ npc: 'tr-straw-golem', max: 1 }],
     },
 
     'train-63': {
@@ -33606,7 +33721,7 @@ __exports.default = {
       desc: '低矮的丘陵連綿起伏，坡上長滿灰白的芒草，成群烏鴉停在枯樹枝頭啞啞亂叫。草叢間散落著折斷的槍桿與褪色的軍旗殘片，一堆熄滅不久的營火旁，還留著啃剩的骨頭。往西北回到荒村風車坡；往東南再深入是沉泥沼澤，那裡的對手更強。',
       exits: { northwest: 'train-58', southeast: 'train-68' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-deserter-pike', max: 2 }],
+      spawns: [{ npc: 'tr-deserter-pike', max: 1 }],
     },
 
     'train-68': {
@@ -33614,7 +33729,7 @@ __exports.default = {
       desc: '大片灰黑色的爛泥一眼望不到盡頭，只有零星幾叢蘆葦與枯樹露出水面。泥裡不斷冒出帶著硫磺臭味的氣泡，每走一步都陷到小腿，偶爾有一截粗壯的尾巴在泥面上一掃而過。往西北回到灰鴉丘陵；往東南再深入是崩塌法師塔，那裡的對手更強。',
       exits: { northwest: 'train-63', southeast: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-bog-lizard', max: 2 }],
+      spawns: [{ npc: 'tr-bog-lizard', max: 1 }],
     },
 
     'train-73': {
@@ -33622,7 +33737,7 @@ __exports.default = {
       desc: '一座半邊倒塌的石塔斜插在荒原上，塔身的符紋早已黯淡，只剩幾道裂縫還滲出淡紫色的微光。碎石堆裡散落著燒焦的書頁與摔碎的水晶瓶，空氣裡殘留著刺鼻的焦油味。往西北回到沉泥沼澤；往東南再深入是霧凇松林，那裡的對手更強。',
       exits: { northwest: 'train-68', southeast: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-ashrobe-cultist', max: 2 }],
+      spawns: [{ npc: 'tr-ashrobe-cultist', max: 1 }],
     },
 
     'train-78': {
@@ -33630,7 +33745,7 @@ __exports.default = {
       desc: '高大的黑松枝頭掛滿雪白的霧凇，像一片凝固的浪花，寒氣刺得人鼻腔生疼。林間積雪平整無痕，只有一行行碩大的爪印穿過樹幹之間，遠處不時傳來悠長的嗥叫，在林子裡迴盪。往西北回到崩塌法師塔；往東南再深入是黑曜廢礦坑，那裡的對手更強。',
       exits: { northwest: 'train-73', southeast: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-rime-wolf', max: 2 }],
+      spawns: [{ npc: 'tr-rime-wolf', max: 1 }],
     },
 
     'train-83': {
@@ -33638,7 +33753,7 @@ __exports.default = {
       desc: '廢棄多年的礦道深入山腹，坑壁上嵌著大片烏亮的黑曜石，映出搖晃的火光。斷裂的木撐架東倒西歪，礦車翻倒在鐵軌旁，坑道深處隱約傳來鎬頭敲擊岩壁的聲音。往西北回到霧凇松林；往東南再深入是焦灰熔岩原，那裡的對手更強。',
       exits: { northwest: 'train-78', southeast: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-mine-wraith', max: 2 }],
+      spawns: [{ npc: 'tr-mine-wraith', max: 1 }],
     },
 
     'train-88': {
@@ -33646,7 +33761,7 @@ __exports.default = {
       desc: '大地裂成一塊塊焦黑的岩板，縫隙裡流淌著暗紅的熔岩，熱浪把空氣扭曲得像水波。天空被厚厚的灰燼遮住，太陽只是一團昏黃的光暈，滾燙的火山灰像雪一樣不停落下。往西北回到黑曜廢礦坑；往東南再深入是虛空裂谷，那裡的對手更強。',
       exits: { northwest: 'train-83', southeast: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-ash-wyvern', max: 2 }],
+      spawns: [{ npc: 'tr-ash-wyvern', max: 1 }],
     },
 
     'train-93': {
@@ -33654,7 +33769,7 @@ __exports.default = {
       desc: '一道深不見底的裂谷橫亙在荒原盡頭，谷壁岩石像被巨力撕開，斷面光滑如鏡。谷底沒有風也沒有聲音，只有一片緩緩翻湧的暗紫色霧氣，偶爾映出不屬於這個世界的星光。往西北回到焦灰熔岩原；這裡已經是這條路的盡頭。',
       exits: { northwest: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-void-stalker', max: 2 }],
+      spawns: [{ npc: 'tr-void-stalker', max: 1 }],
     },
   },
 
@@ -34477,7 +34592,7 @@ __exports.default = {
       desc: '雲海浮沉的金頂宮觀莊嚴清幽，白眉垂肩的道家大宗師「張三豐」手執拂塵端坐太極石台之上，周身陰陽二氣圓轉不息，早已由武入道。東邊下山回武廟，北邊山道直通終南山重陽宮。',
       exits: { east: 'wumiao', north: 'zhongnan' },
       flags: ['outdoor', 'safe'],
-      spawns: [{ npc: 'zhang-sanfeng', max: 1 }],
+      spawns: [{ npc: 'zhang-sanfeng', max: 1 }, { item: 'taiji-scroll', max: 1 }],
     },
 
     'zhongnan': {
@@ -34501,7 +34616,7 @@ __exports.default = {
       desc: '古樸幽靜的藏經閣書架林立，《易筋經》與佛門無上心法暗含無邊禪機。一名貌不驚人的灰袍「掃地僧」緩緩揮動竹掃，舉手投足間自有無形佛光護體。西邊回揚州武廟，東邊雲渡直抵海外蓬萊仙島。',
       exits: { west: 'wumiao', east: 'penglai' },
       flags: ['city', 'safe'],
-      spawns: [{ npc: 'sweeping-monk', max: 1 }],
+      spawns: [{ npc: 'sweeping-monk', max: 1 }, { item: 'xisui-sutra', max: 1 }],
     },
 
     'penglai': {
@@ -34584,7 +34699,7 @@ __exports.default = {
       desc: '兩座青山夾著一道清澈的溪谷，溪水從石縫間汩汩湧出，帶著淡淡的草木清香，據說常飲可以洗髓。溪邊長滿翠綠的菖蒲與蘭草，石上蹲著幾隻通體碧綠的蟾蜍，鼓著腮幫吞吐白霧。往西回到蓬萊仙島・醉仙亭；往東再深入是竹海迷徑，那裡的對手更強。',
       exits: { west: 'penglai', east: 'train-73' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-jade-toad', max: 2 }],
+      spawns: [{ npc: 'tr-jade-toad', max: 1 }],
     },
 
     'train-73': {
@@ -34592,7 +34707,7 @@ __exports.default = {
       desc: '萬竿翠竹密密匝匝，竹梢在頭頂合攏成一片綠色的穹頂，風過處沙沙如潮。林間小徑彎來繞去，明明走的是直路，回頭一看卻又回到原處，竹葉間散落著被啃斷的嫩筍。往西回到靈泉溪谷；往東再深入是雲崖古棧道，那裡的對手更強。',
       exits: { west: 'train-68', east: 'train-78' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-bamboo-civet', max: 2 }],
+      spawns: [{ npc: 'tr-bamboo-civet', max: 1 }],
     },
 
     'train-78': {
@@ -34600,7 +34715,7 @@ __exports.default = {
       desc: '一條鑿在絕壁上的古老棧道，木板早已朽黑，每踩一步都吱嘎作響，腳下就是翻湧的雲海。崖壁上留著前人刻下的模糊字跡，石縫間垂著幾截斷裂的鐵鍊，崖頂不時有碎石滾落。往西回到竹海迷徑；往東再深入是荒廢丹房，那裡的對手更強。',
       exits: { west: 'train-73', east: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-cliff-ape', max: 2 }],
+      spawns: [{ npc: 'tr-cliff-ape', max: 1 }],
     },
 
     'train-83': {
@@ -34608,7 +34723,7 @@ __exports.default = {
       desc: '半山腰上一座無人打理的丹房，屋頂塌了一角，青銅丹爐倒在地上，爐口還殘留著焦黑的藥渣。架上擺滿蒙塵的藥罐，空氣裡混雜著草藥的苦味與一股燒焦的金屬氣息。往西回到雲崖古棧道；往東再深入是瘴霧毒沼，那裡的對手更強。',
       exits: { west: 'train-78', east: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-pill-puppet', max: 2 }],
+      spawns: [{ npc: 'tr-pill-puppet', max: 1 }],
     },
 
     'train-88': {
@@ -34616,7 +34731,7 @@ __exports.default = {
       desc: '終年不散的黃綠瘴霧籠罩著低窪的沼地，水面上漂著五顏六色的油光，岸邊草木都枯成了灰白。霧裡飄著甜得發膩的腥氣，吸上兩口便覺胸悶，泥水中不時有粗大的鱗影緩緩游過。往西回到荒廢丹房；往東再深入是殘兵古戰場，那裡的對手更強。',
       exits: { west: 'train-83', east: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-miasma-python', max: 2 }],
+      spawns: [{ npc: 'tr-miasma-python', max: 1 }],
     },
 
     'train-93': {
@@ -34624,7 +34739,7 @@ __exports.default = {
       desc: '寸草不生的荒原上插滿了鏽爛的刀劍與斷戟，骸骨半埋在暗紅色的土裡，不知是哪一朝哪一代的戰場。天色總是陰沉，風裡夾著隱約的金鐵交鳴聲，細聽卻又什麼都沒有。往西回到瘴霧毒沼；往東再深入是陪葬俑坑，那裡的對手更強。',
       exits: { west: 'train-88', east: 'train-98' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-rust-skeleton', max: 2 }],
+      spawns: [{ npc: 'tr-rust-skeleton', max: 1 }],
     },
 
     'train-98': {
@@ -34632,7 +34747,7 @@ __exports.default = {
       desc: '一座被盜洞挖穿的地下俑坑，成排陶俑身首分離，碎片堆了滿地，墓道兩側的壁畫被火把燻得漆黑。坑底積著一層薄水，倒映著幾盞不知被誰點起的油燈，燈影搖曳，彷彿陶俑都在轉頭。往西回到殘兵古戰場；往東再深入是雷鳴斷崖，那裡的對手更強。',
       exits: { west: 'train-93', east: 'train-103' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-tomb-robber', max: 2 }],
+      spawns: [{ npc: 'tr-tomb-robber', max: 1 }],
     },
 
     'train-103': {
@@ -34640,7 +34755,7 @@ __exports.default = {
       desc: '一座孤峰被雷劈成兩半，斷崖上焦痕斑斑，岩石被燒得發亮如琉璃。頭頂的雷雲壓得極低，紫白色的電光在雲層間不停遊走，每隔片刻便有一道落雷劈在崖頂，震得碎石亂飛。往西回到陪葬俑坑；往東再深入是寒魄冰潭，那裡的對手更強。',
       exits: { west: 'train-98', east: 'train-108' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-thunder-vulture', max: 2 }],
+      spawns: [{ npc: 'tr-thunder-vulture', max: 1 }],
     },
 
     'train-108': {
@@ -34648,7 +34763,7 @@ __exports.default = {
       desc: '山坳深處一汪墨藍色的深潭，潭面終年結著薄冰，冰下隱約可見巨大的黑影緩緩游動。四周岩壁掛滿倒垂的冰稜，呵氣成霜，連潭邊苔蘚都凍成了冰花，靜得能聽見冰層開裂的聲音。往西回到雷鳴斷崖；往東再深入是孤懸礁島，那裡的對手更強。',
       exits: { west: 'train-103', east: 'train-113' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-frost-jiao', max: 2 }],
+      spawns: [{ npc: 'tr-frost-jiao', max: 1 }],
     },
 
     'train-113': {
@@ -34656,7 +34771,7 @@ __exports.default = {
       desc: '茫茫大海中幾座黑色礁島孤零零地露出水面，浪頭拍在礁石上碎成雪白的泡沫。海面常年浮著薄霧，霧中偶爾浮現亭台樓閣的幻影，轉眼又消散無蹤，礁縫間堆滿了殘破的船板。往西回到寒魄冰潭；往東再深入是劫灰荒原，那裡的對手更強。',
       exits: { west: 'train-108', east: 'train-118' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-mirage-clam', max: 2 }],
+      spawns: [{ npc: 'tr-mirage-clam', max: 1 }],
     },
 
     'train-118': {
@@ -34664,7 +34779,7 @@ __exports.default = {
       desc: '天劫落下後的焦土一望無際，地面滿是被雷火燒出的琉璃坑，坑中積著灰白的劫灰，踩上去像踩在骨粉上。空氣裡瀰漫著燒焦的靈氣，偶爾有殘存的雷光從地縫裡竄出，嘶嘶作響。往西回到孤懸礁島；往東再深入是星隕天坑，那裡的對手更強。',
       exits: { west: 'train-113', east: 'train-123' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-fallen-cultivator', max: 2 }],
+      spawns: [{ npc: 'tr-fallen-cultivator', max: 1 }],
     },
 
     'train-123': {
@@ -34672,7 +34787,7 @@ __exports.default = {
       desc: '一顆墜星砸出的巨大天坑，坑壁陡峭，岩層被高溫熔成一圈圈波紋。坑底中央半埋著一塊黝黑的隕星，表面流轉著淡藍色的星輝，周圍草木長得奇形怪狀，夜裡會發出幽幽的熒光。往西回到劫灰荒原；往東再深入是太虛裂隙，那裡的對手更強。',
       exits: { west: 'train-118', east: 'train-128' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-star-lion', max: 2 }],
+      spawns: [{ npc: 'tr-star-lion', max: 1 }],
     },
 
     'train-128': {
@@ -34680,7 +34795,7 @@ __exports.default = {
       desc: '天穹在這裡裂開一道無法癒合的口子，裂隙中是一片沒有上下左右的混沌，星辰像碎玻璃般緩緩旋轉。腳下山石不斷剝落，化成光點飄進裂隙，連時間的流逝都變得忽快忽慢。往西回到星隕天坑；這裡已經是這條路的盡頭。',
       exits: { west: 'train-123' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-void-devourer', max: 2 }],
+      spawns: [{ npc: 'tr-void-devourer', max: 1 }],
     },
   },
 
@@ -34747,6 +34862,7 @@ __exports.default = {
         ],
       },
       ask: {
+        '太極心法|心法|內功': '太極心法？老道把它寫在石台上那卷竹簡裡了，小友自取去讀（study）。記住：用意不用力，練到後來，連「練」字也要忘了。',
         '太極|修仙|心魔': '小友既有心問道太虛，老道送你八字真言：「守心如鏡，以靜破妄。」泰山五嶽祭壇的「心魔（xinmo）」最擅勾起執念，先上泰山斬除心魔，再去秦皇陵查探「丁一」私藏的閻王契吧！',
         '王重陽|獨孤求敗': '北邊終南山與劍塚之中，尚有王重陽道友遺韻與劍魔獨孤求敗的無雙劍魂，切磋一番大有裨益。',
       },
@@ -34826,6 +34942,7 @@ __exports.default = {
       },
       ask: {
         '佛法|藏經閣|易筋經': '武功練得越高，戾氣越重，須以慈悲佛法化解。東海蓬萊仙島的酒劍仙與書中仙亦各擅仙道機緣，不妨一訪。',
+        '洗髓經|洗髓': '易筋練外，洗髓練內。那部經就擱在書架上，施主若有緣，自取去讀便是（study）。只是讀經之前，先把基本內功打穩。',
       },
     },
 
@@ -35405,13 +35522,33 @@ __exports.default = {
       value: 9200,
       weight: 2,
     },
+    'xisui-sutra': {
+      name: '《洗髓經》',
+      ids: ['xisui sutra', 'xisui', 'sutra', 'book', '洗髓經'],
+      unit: '冊',
+      desc: '藏經閣書架上一冊不起眼的舊經，梵文經句旁以蠅頭小楷譯註，講的是滌盪骨髓、澄淨真元的內功法門。書頁乾乾淨淨，像是有人每天替它拂去灰塵。',
+      type: 'book',
+      book: { skill: 'xisui-jing', max: 140 },
+      value: 12000,
+      weight: 1,
+    },
+    'taiji-scroll': {
+      name: '《太極心法》竹簡',
+      ids: ['taiji scroll', 'taiji', 'scroll', 'book', '太極心法', '竹簡'],
+      unit: '卷',
+      desc: '一卷擱在太極石台上的舊竹簡，張三豐隨手刻下的內功心法，字跡圓轉如行雲，通篇講的是以靜制動、陰陽互濟。竹簡末端刻著一行小字：「用意不用力。」',
+      type: 'book',
+      book: { skill: 'taiji-xinfa', max: 140 },
+      value: 11000,
+      weight: 1,
+    },
     'xiantian-manual': {
       name: '《先天功心訣》',
       ids: ['xiantian manual', 'manual', 'book', '先天功心訣', '先天功'],
       unit: '冊',
       desc: '中神通王重陽獨步天下的道門至高內功《先天功》秘錄，生生不息、純陽無匹，昔年曾以此與南帝交換一陽指。',
       type: 'book',
-      book: { skill: 'force', max: 130 },
+      book: { skill: 'xiantian-gong', max: 130 },
       value: 11000,
       weight: 1,
     },
@@ -35653,6 +35790,241 @@ __exports.default = {
 
 
 };
+__defs["core/content/sims.js"] = function (__exports, __require) {
+// 模擬玩家：在各世界的練功路線上自行遊走練功的「玩家」。
+// - 只在自己門派所屬世界的練功路線（route 開頭的房間）裡走動，找比自己弱一點的怪物練功
+// - 學的是該區域門派的功法（內功一定有，部分門派還有輕功、招架、兵器的特殊功）
+// - 全世界常駐、每個門派最多 2 名（共 45 名）；不會主動攻擊玩家；區域裡有玩家時等級最高只比玩家高 3 級
+// - 死了會公告，屍體留在原地，身上的東西全部掉出來；過一陣子在路線上重新出現
+// 這個檔案產生一個沒有房間的區域「sim」：NPC 原型與新的內功秘笈都放在這裡。
+
+const SIM_NOTE = '（這是一位模擬玩家：inspect 可以查看完整狀態與可掉落物品。不會主動攻擊你。）';
+
+// cat：出手用的武功類別（決定兵器與攻擊敘述）；force：內功；extra：其他激發的特殊功（類別 → 武功）
+// manual：本門內功秘笈（掉落機率 20%）；moves：沒有特殊兵器功夫的門派，用招式名稱寫攻擊敘述
+const SIM_SECTS = [
+  // ---------- 星團（雷霆峰練功路線） ----------
+  {
+    id: 'knight', zone: 'peak', name: '格利斯騎士團', force: 'knight-force', cat: 'sword', weapon: 'common/spad', wear: ['common/knight-armor'],
+    extra: { sword: 'starlight-sword', parry: 'starlight-sword', dodge: 'knight-step' },
+    members: [{ key: 'arthur', name: '亞瑟', eng: 'Arthur', gender: 'male' }, { key: 'elaine', name: '伊蓮', eng: 'Elaine', gender: 'female' }],
+  },
+  {
+    id: 'mage', zone: 'peak', name: '王立魔導院', force: 'mage-force', cat: 'spells', weapon: 'common/wand', wear: ['common/robe'],
+    extra: { spells: 'star-thunder', parry: 'star-thunder', dodge: 'void-step' },
+    members: [{ key: 'merlin', name: '梅林', eng: 'Merlin', gender: 'male' }, { key: 'sylvia', name: '希爾薇', eng: 'Sylvia', gender: 'female' }],
+  },
+  {
+    id: 'taiyi', zone: 'peak', name: '太一宗', force: 'taiyi-force', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/robe'],
+    extra: { sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
+    members: [{ key: 'qingxu', name: '清虛', eng: 'Qingxu', gender: 'male' }, { key: 'lingyue', name: '凌月', eng: 'Lingyue', gender: 'female' }],
+  },
+  {
+    id: 'liuyun', zone: 'peak', name: '流雲門', force: 'liuyun-force', cat: 'unarmed', wear: ['common/cloth', 'common/boots'],
+    extra: { unarmed: 'liuyun-palm', parry: 'liuyun-palm', dodge: 'cloud-step' },
+    members: [{ key: 'xiaofeng', name: '曉風', eng: 'Xiaofeng', gender: 'male' }, { key: 'yunxiu', name: '雲岫', eng: 'Yunxiu', gender: 'female' }],
+  },
+
+  // ---------- 俠客古道 ----------
+  {
+    id: 'shaolin', zone: 'w-xiake', name: '少林派', force: 'luohan-fumo', cat: 'unarmed', wear: ['common/robe'],
+    manual: 'sim/luohan-manual', bonusDrops: [{ item: 'w-xiake/yijin-page', chance: 0.05 }],
+    moves: ['「羅漢拳」', '「韋陀掌」', '「大力金剛指」', '「伏虎拳」'],
+    members: [{ key: 'xuanjing', name: '玄淨', eng: 'Xuanjing', gender: 'male' }, { key: 'huiming', name: '慧明', eng: 'Huiming', gender: 'male' }],
+  },
+  {
+    id: 'gumu', zone: 'w-xiake', name: '古墓派', force: 'yunv-xinjing', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/cloth'],
+    manual: 'sim/yunv-manual',
+    moves: ['「玉女素心劍」', '「浪跡天涯」', '「花前月下」', '「清飲小酌」'],
+    members: [{ key: 'qingshuang', name: '清霜', eng: 'Qingshuang', gender: 'female' }, { key: 'muyao', name: '暮遙', eng: 'Muyao', gender: 'female' }],
+  },
+  {
+    id: 'xiaoyao', zone: 'w-xiake', name: '逍遙派', force: 'xiaowuxiang-gong', cat: 'unarmed', wear: ['common/robe'],
+    extra: { dodge: 'lingbo-weibu' }, manual: 'w-xiake/xiaowuxiang-manual',
+    moves: ['「天山六陽掌」', '「天山折梅手」', '「陽歌鈞天」', '「白虹掌力」'],
+    members: [{ key: 'suhe', name: '蘇鶴', eng: 'Suhe', gender: 'male' }, { key: 'liqing', name: '李青', eng: 'Liqing', gender: 'female' }],
+  },
+  {
+    id: 'mingjiao', zone: 'w-xiake', name: '明教', force: 'jiuyang-shengong', cat: 'unarmed', wear: ['common/cloth'],
+    extra: { parry: 'qiankun-danuoyi' }, manual: 'w-xiake/jiuyang-sutra',
+    moves: ['「聖火令武功」', '「寒冰綿掌」', '「七傷拳」', '「鷹爪擒拿手」'],
+    members: [{ key: 'yinlie', name: '殷烈', eng: 'Yinlie', gender: 'male' }, { key: 'xiaozhao', name: '曉昭', eng: 'Xiaozhao', gender: 'female' }],
+  },
+
+  // ---------- 再戰江湖 ----------
+  {
+    id: 'huashan', zone: 'w-jianghu', name: '華山派', force: 'zixia-shengong', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/cloth'],
+    manual: 'w-jianghu/zixia-manual',
+    moves: ['「有鳳來儀」', '「蒼松迎客」', '「白虹貫日」', '「金雁橫空」'],
+    members: [{ key: 'yuehan', name: '岳寒', eng: 'Yuehan', gender: 'male' }, { key: 'ningshan', name: '寧珊', eng: 'Ningshan', gender: 'female' }],
+  },
+  {
+    id: 'songshan', zone: 'w-jianghu', name: '嵩山派', force: 'hanbing-zhenqi', cat: 'sword', weapon: 'common/iron-sword', wear: ['common/leather-armor'],
+    manual: 'w-jianghu/hanbing-manual',
+    moves: ['「天外玉龍」', '「千古人龍」', '「疊翠浮嵐」', '「萬岳朝宗」'],
+    members: [{ key: 'zuojun', name: '左峻', eng: 'Zuojun', gender: 'male' }, { key: 'feibin', name: '費斌', eng: 'Feibin', gender: 'male' }],
+  },
+  {
+    id: 'riyue', zone: 'w-jianghu', name: '日月神教', force: 'xixing-dafa', cat: 'sword', weapon: 'common/iron-sword', wear: ['common/cloth'],
+    manual: 'sim/xixing-manual',
+    moves: ['「吸星掌」', '「天外飛仙」', '「日月同輝」', '「千秋萬載」'],
+    members: [{ key: 'renying', name: '任鷹', eng: 'Renying', gender: 'male' }, { key: 'xiangqing', name: '向晴', eng: 'Xiangqing', gender: 'female' }],
+  },
+
+  // ---------- 苦境武林 ----------
+  {
+    id: 'sanren', zone: 'w-pili', name: '苦境散人', force: 'nazhen-shenjue', cat: 'sword', weapon: 'common/iron-sword', wear: ['common/cloth'],
+    manual: 'sim/nazhen-manual',
+    moves: ['「一劍封禪」', '「氣雙流」', '「歸元式」', '「雲遊劍」'],
+    members: [{ key: 'qiuyu', name: '秋雨', eng: 'Qiuyu', gender: 'male' }, { key: 'yeqing', name: '葉青', eng: 'Yeqing', gender: 'female' }],
+  },
+  {
+    id: 'yidu', zone: 'w-pili', name: '異度魔界', force: 'zhuhuang-baodian', cat: 'blade', weapon: 'common/steel-saber', wear: ['common/leather-armor'],
+    manual: 'w-pili/zhuhuang-codex',
+    moves: ['「赤睛天火」', '「鬼刀斬」', '「魔焰滔天」', '「異度刀」'],
+    members: [{ key: 'chiyan', name: '赤魘', eng: 'Chiyan', gender: 'male' }, { key: 'guiying', name: '鬼影', eng: 'Guiying', gender: 'female' }],
+  },
+  {
+    id: 'rumen', zone: 'w-pili', name: '儒門', force: 'haotian-shengong', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/robe'],
+    manual: 'sim/haotian-manual',
+    moves: ['「浩然劍」', '「儒風」', '「昊天正氣」', '「春秋筆法」'],
+    members: [{ key: 'wenshu', name: '溫書', eng: 'Wenshu', gender: 'male' }, { key: 'mingru', name: '明儒', eng: 'Mingru', gender: 'male' }],
+  },
+  {
+    id: 'tianmo', zone: 'w-pili', name: '魔界', force: 'tianmo-xinfa', cat: 'unarmed', wear: ['common/leather-armor'],
+    manual: 'sim/tianmo-manual',
+    moves: ['「魔源心極」', '「天魔掌」', '「萬魔朝宗」', '「血魔爪」'],
+    members: [{ key: 'xuemo', name: '血魔', eng: 'Xuemo', gender: 'male' }, { key: 'yinji', name: '陰姬', eng: 'Yinji', gender: 'female' }],
+  },
+  {
+    id: 'shenzu', zone: 'w-pili', name: '天外神族', force: 'jiuxie-yushen', cat: 'blade', weapon: 'common/iron-blade', wear: ['common/helmet'],
+    manual: 'sim/jiuxie-manual',
+    moves: ['「計都破日斬」', '「斬狼焚地訣」', '「神威」', '「天都刀」'],
+    members: [{ key: 'tianjiang', name: '天將', eng: 'Tianjiang', gender: 'male' }, { key: 'shenwei', name: '神衛', eng: 'Shenwei', gender: 'male' }],
+  },
+
+  // ---------- 金庸修真錄 ----------
+  {
+    id: 'wudang', zone: 'w-xiuzhen', name: '武當派', force: 'taiji-xinfa', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/robe'],
+    manual: 'w-xiuzhen/taiji-scroll',
+    moves: ['「太極劍」', '「三環套月」', '「大魁星」', '「燕子抄水」'],
+    members: [{ key: 'songyuan', name: '宋遠', eng: 'Songyuan', gender: 'male' }, { key: 'yinxiu', name: '殷秀', eng: 'Yinxiu', gender: 'female' }],
+  },
+  {
+    id: 'quanzhen', zone: 'w-xiuzhen', name: '全真教', force: 'xiantian-gong', cat: 'sword', weapon: 'common/iron-sword', wear: ['common/robe'],
+    manual: 'w-xiuzhen/xiantian-manual',
+    moves: ['「全真劍法」', '「天罡北斗陣」', '「同歸劍」', '「定陽針」'],
+    members: [{ key: 'qiuzhen', name: '丘真', eng: 'Qiuzhen', gender: 'male' }, { key: 'wangling', name: '王翎', eng: 'Wangling', gender: 'female' }],
+  },
+
+  // ---------- 風雲城 ----------
+  {
+    id: 'tianxia', zone: 'w-fengyun', name: '天下會', force: 'sanfen-guiyuan', cat: 'unarmed', wear: ['common/leather-armor'],
+    manual: 'sim/sanfen-manual',
+    moves: ['「三分歸元氣」', '「排雲掌」', '「風神腿」', '「天霜拳」'],
+    members: [{ key: 'xiongba', name: '雄霸天', eng: 'Xiongbatian', gender: 'male' }, { key: 'kongci', name: '孔慈', eng: 'Kongci', gender: 'female' }],
+  },
+
+  // ---------- 萬王之王（坦格拉美亞） ----------
+  {
+    id: 'warrior', zone: 'w-kok', name: '戰士公會', force: 'battle-aura', cat: 'staff', weapon: 'common/steel-spear', wear: ['common/leather-armor', 'common/helmet'],
+    manual: 'sim/aura-manual',
+    moves: ['「旋風斬」', '「重擊」', '「衝鋒」', '「破甲突刺」'],
+    members: [{ key: 'garon', name: '加隆', eng: 'Garon', gender: 'male' }, { key: 'brenna', name: '布蕾娜', eng: 'Brenna', gender: 'female' }],
+  },
+  {
+    id: 'arcane', zone: 'w-kok', name: '法師公會', force: 'arcane-meditation', cat: 'spells', weapon: 'common/wand', wear: ['common/robe'],
+    manual: 'sim/arcane-manual',
+    moves: ['「火球術」', '「冰錐術」', '「魔法飛彈」', '「閃電鏈」'],
+    members: [{ key: 'aldric', name: '艾德里克', eng: 'Aldric', gender: 'male' }, { key: 'mirabel', name: '米拉貝', eng: 'Mirabel', gender: 'female' }],
+  },
+
+  // ---------- 失落的國度 ----------
+  {
+    id: 'temple', zone: 'w-lost', name: '光明神殿', force: 'holy-prayer', cat: 'staff', weapon: 'common/quarterstaff', wear: ['common/robe'],
+    manual: 'sim/prayer-manual',
+    moves: ['「聖光打擊」', '「審判之錘」', '「驅邪」', '「神聖震擊」'],
+    members: [{ key: 'lucien', name: '路西安', eng: 'Lucien', gender: 'male' }, { key: 'seraphine', name: '瑟菲娜', eng: 'Seraphine', gender: 'female' }],
+  },
+  {
+    id: 'thieves', zone: 'w-lost', name: '盜賊公會', force: 'shadow-breath', cat: 'blade', weapon: 'common/iron-blade', wear: ['common/cloth', 'common/boots'],
+    manual: 'sim/shadow-manual',
+    moves: ['「背刺」', '「影襲」', '「割喉」', '「煙霧突擊」'],
+    members: [{ key: 'vex', name: '維克斯', eng: 'Vex', gender: 'male' }],
+  },
+];
+
+// 新的內功秘笈（沒有固定出處，由模擬玩家掉落）
+const MANUALS = {
+  'luohan-manual': ['《羅漢伏魔神功》秘本', ['luohan manual', 'book', '羅漢伏魔神功'], 'luohan-fumo', '少林寺羅漢堂代代相傳的行氣經脈圖，與俠客島十八泥人身上的圖形如出一轍。'],
+  'yunv-manual': ['《玉女心經》抄本', ['yunv manual', 'book', '玉女心經'], 'yunv-xinjing', '古墓派的內功心經，開篇便是「十二少、十二多」的養生正訣，字跡清麗。'],
+  'xixing-manual': ['《吸星大法》殘譜', ['xixing manual', 'book', '吸星大法'], 'xixing-dafa', '刻在鐵板上的吸星大法拓本，首句寫著「當今之世，吸星大法……」，後頭幾行卻被人刮掉了。'],
+  'nazhen-manual': ['《納真神訣》', ['nazhen manual', 'book', '納真神訣'], 'nazhen-shenjue', '苦境江湖流傳最廣的回內心法，紙張早被前人翻得起毛，邊上寫滿各家的心得。'],
+  'haotian-manual': ['《昊天神功》', ['haotian manual', 'book', '昊天神功'], 'haotian-shengong', '儒門的內功典籍，每一頁都端端正正，像是一筆一劃抄寫給後輩的課本。'],
+  'tianmo-manual': ['《天魔心法》', ['tianmo manual', 'book', '天魔心法'], 'tianmo-xinfa', '以魔血書寫的心法，翻開時一股陰冷的魔氣撲面而來。'],
+  'jiuxie-manual': ['《九邪御神訣》', ['jiuxie manual', 'book', '九邪御神訣'], 'jiuxie-yushen', '天外神族的禁術心訣，金箔上的字句會隨著讀者的呼吸忽明忽暗。'],
+  'sanfen-manual': ['《三分歸元氣》', ['sanfen manual', 'book', '三分歸元氣'], 'sanfen-guiyuan', '天下會內堂流出的心法抄本，扉頁蓋著一枚「天下」朱印。'],
+  'aura-manual': ['《戰士鬥氣》手冊', ['aura manual', 'book', '戰士鬥氣'], 'battle-aura', '戰士公會發給新進成員的訓練手冊，頁角沾著汗漬與血跡。'],
+  'arcane-manual': ['《奧術冥想》筆記', ['arcane manual', 'book', '奧術冥想'], 'arcane-meditation', '法師學徒的冥想筆記，空白處畫滿了練習用的魔法陣。'],
+  'prayer-manual': ['《聖光禱言》', ['prayer manual', 'book', '聖光禱言'], 'holy-prayer', '光明神殿的小本禱文，燙金的封面已經被手指磨得發亮。'],
+  'shadow-manual': ['《暗影吐納》', ['shadow manual', 'book', '暗影吐納'], 'shadow-breath', '一張摺得很小的羊皮紙，字寫得極細，要湊到燭火邊才看得清楚。'],
+};
+
+const CAT_NOUN = { sword: '$w', blade: '$w', spells: '$w', unarmed: '雙掌' };
+
+function attackMsgs(sect) {
+  if (!sect.moves) return null;
+  const w = CAT_NOUN[sect.cat] || '$w';
+  const [a, b, c, d] = sect.moves;
+  return [
+    `$N使出${sect.name}的${a}，${w}直取$n的$l！`,
+    `$N身形一晃，一招${b}，攻向$n的$l。`,
+    `$N運起${sect.name}內功，${c}${w === '雙掌' ? '掌風' : '$w'}掃向$n的$l！`,
+    `$N腳下一錯，${d}打向$n的$l。`,
+  ];
+}
+
+function buildZone() {
+  const npcs = {};
+  const items = {};
+  for (const [key, [name, ids, skill, desc]] of Object.entries(MANUALS)) {
+    items[key] = { name, ids, unit: '冊', type: 'book', book: { skill, max: 140 }, value: 9000, weight: 1, desc };
+  }
+  for (const s of SIM_SECTS) {
+    const special = { [s.force]: 10, ...Object.fromEntries(Object.values(s.extra || {}).map((sp) => [sp, 10])) };
+    const enable = { force: s.force, ...(s.extra || {}) };
+    for (const m of s.members) {
+      npcs[`${s.id}-${m.key}`] = {
+        name: m.name,
+        title: `〔模擬玩家〕${s.name}弟子`,
+        ids: [m.eng.toLowerCase(), m.name, `${m.eng.toLowerCase()} sim`, 'sim', '模擬玩家'],
+        desc: `一位${s.name}的${m.gender === 'female' ? '女' : ''}弟子，正在這一帶四處找對手練功，身上的兵器與行囊看得出走過不少路。${SIM_NOTE}`,
+        gender: m.gender,
+        level: 10,
+        skills: { force: 10, dodge: 10, parry: 10, [s.cat]: 10, ...special },
+        enable,
+        weapon: s.weapon,
+        wear: s.wear || [],
+        attackMsgs: attackMsgs(s),
+        drops: [
+          ...(s.manual ? [{ item: s.manual, chance: 0.2 }] : []),
+          ...(s.bonusDrops || []),
+          { item: 'common/salve', chance: 0.4 },
+          { item: 'common/neili-pill', chance: 0.25 },
+          { item: 'common/dry-ration', chance: 0.3 },
+        ],
+        flags: ['sim'],
+        sim: { sect: s.id, member: m.key },
+      };
+    }
+  }
+  return { id: 'sim', name: '模擬玩家', npcs, items, rooms: {} };
+}
+
+__exports.default = buildZone();
+
+Object.defineProperty(__exports, "SIM_SECTS", { enumerable: true, get: () => SIM_SECTS });
+};
 __defs["core/content/skills.js"] = function (__exports, __require) {
 // 武功定義。basic = 基本功；special = 特殊功（可 enable 到 cats 裡的類別）。
 // actions：攻擊敘述，$N 攻擊者 $n 目標 $w 武器 $l 部位。performs：絕招。
@@ -35753,7 +36125,7 @@ const skills = {
   },
 
   // ---------- 太一宗（修真） ----------
-  'taiyi-force': { name: '太一玄功', type: 'special', cats: ['force'], family: 'taiyi', dazuo: 1.5, breakthrough: 10, desc: '太一宗鎮派心法，相傳參悟自超帝國遺留的星盤，打坐與突破都事半功倍。' },
+  'taiyi-force': { name: '太一玄功', type: 'special', cats: ['force'], family: 'taiyi', dazuo: 1.5, breakthrough: 35, desc: '太一宗鎮派心法，相傳參悟自超帝國遺留的星盤，打坐與突破都事半功倍（突破境界成功率 +35%）。' },
   'flying-sword': {
     name: '御劍術', type: 'special', cats: ['sword', 'parry'], family: 'taiyi',
     desc: '以神識御使飛劍，劍隨心走，千里之外取人首級。',
@@ -35788,7 +36160,7 @@ const skills = {
   },
 
   // ---------- 流雲門（武俠） ----------
-  'liuyun-force': { name: '流雲心經', type: 'special', cats: ['force'], family: 'liuyun', dazuo: 1.2, desc: '流雲門內功，內息如行雲流水，生生不息。' },
+  'liuyun-force': { name: '流雲心經', type: 'special', cats: ['force'], family: 'liuyun', dazuo: 1.2, breakthrough: 15, desc: '流雲門內功，內息如行雲流水，生生不息；氣脈通暢，衝關時不易岔氣（突破境界成功率 +15%）。' },
   'liuyun-palm': {
     name: '流雲掌', type: 'special', cats: ['unarmed', 'parry'], family: 'liuyun',
     desc: '掌法如流雲出岫，看似輕柔，後勁卻綿延不絕。',
@@ -35824,23 +36196,129 @@ const skills = {
 
   // ---------- 逍遙派秘笈（琅嬛福地的帛卷，不限門派，study 學會） ----------
   'beiming-shengong': {
-    name: '北冥神功', type: 'special', cats: ['force'], dazuo: 1.3, absorb: true, capBonus: 1.5,
-    desc: '逍遙派的無上內功：每回合打中敵人時（發動機率 30%～50%）吸取對方內力化為己用（雙方等級相近每回合一成，你高出 5 級以上三成，最多吸到對方只剩一成），內力滿溢時拓寬丹田、提升內力上限（上限比一般內功高五成）。',
+    name: '北冥神功', type: 'special', cats: ['force'], school: 'xiaoyao', dazuo: 1.3, absorb: true, capBonus: 1.5, breakthrough: 45,
+    desc: '逍遙派的無上內功：每回合打中敵人時（發動機率 30%～50%）吸取對方內力化為己用（雙方等級相近每回合一成，你高出 5 級以上三成，最多吸到對方只剩一成），內力滿溢時拓寬丹田、提升內力上限（上限比一般內功高五成），百川歸海的真氣讓突破境界成功率 +45%。',
   },
   'qiankun-danuoyi': {
-    name: '乾坤大挪移', type: 'special', cats: ['parry'],
+    name: '乾坤大挪移', type: 'special', cats: ['parry'], school: 'mingjiao',
     desc: '明教的鎮教神功：被打中時（發動機率 30%～50%）把七成力道卸開、蓄到自己的下一擊，自己只受三成。',
     parryMsgs: ['$n手掌輕輕一引，$w的力道竟被帶向一旁。', '$n身形微側，掌心一轉，把這一擊的勁力挪了開去。'],
   },
   'douzhuan-xingyi': {
-    name: '斗轉星移', type: 'special', cats: ['dodge'],
+    name: '斗轉星移', type: 'special', cats: ['dodge'], school: 'murong',
     desc: '姑蘇慕容家的絕技：對方施展絕招時（發動機率 30%～50%）閃開這一招，並把五成力道化為絕招反擊回去。',
     dodgeMsgs: ['$n身形一轉，像是早就知道這一招會從哪裡來。', '$n腳下斜踏半步，這一招擦著衣角落了空。'],
   },
   'lingbo-weibu': {
-    name: '凌波微步', type: 'special', cats: ['dodge'], dodgeBonus: 1.3,
+    name: '凌波微步', type: 'special', cats: ['dodge'], school: 'xiaoyao', dodgeBonus: 1.3,
     desc: '依卦象方位踏出的步法，進退之間全無定勢，對手往往連衣角都碰不到。',
     dodgeMsgs: ['$n腳下踏著卦象方位一斜，身形飄然避開，這一招只掃到一片殘影。', '$n凌空一轉，步子細碎輕盈，轉眼已到了三尺之外。'],
+  },
+
+  // ---------- 武俠內功秘笈（各異界的秘笈，不限門派，study 學會） ----------
+  // breakthrough：突破境界的成功率加成（%），依各門內功的特色自訂；同時激發多門時以最好的為主，再乘上多門內功加乘
+  'yijin-jing': {
+    name: '易筋經', type: 'special', cats: ['force'], school: 'shaolin', dazuo: 1.4, breakthrough: 37,
+    desc: '少林鎮寺之寶，達摩祖師所傳。易筋者，脫胎換骨、伐毛洗髓，練成後百病不生、經脈如鐵，衝關破境如水到渠成（突破境界成功率 +37%）。',
+  },
+  'xisui-jing': {
+    name: '洗髓經', type: 'special', cats: ['force'], school: 'shaolin', dazuo: 1.4, breakthrough: 37,
+    desc: '與易筋經並稱少林二經，易筋練外、洗髓練內，滌盡骨髓中的雜質，使真元純淨無瑕（突破境界成功率 +37%）。',
+  },
+  'xiantian-gong': {
+    name: '先天功', type: 'special', cats: ['force'], school: 'quanzhen', dazuo: 1.35, breakthrough: 27,
+    desc: '中神通王重陽的道門至高內功，純陽無匹、生生不息，返本歸元直追先天（突破境界成功率 +27%）。',
+  },
+  'jiuyang-shengong': {
+    name: '九陽神功', type: 'special', cats: ['force'], school: 'mingjiao', dazuo: 1.35, breakthrough: 26,
+    desc: '崑崙白猿腹中所藏的九陽真經，至陽至剛、百毒不侵；「他強由他強，清風拂山岡」，真氣自生、源源不絕（突破境界成功率 +26%）。',
+  },
+  'jiuyin-zhenjing': {
+    name: '九陰真經', type: 'special', cats: ['force'], school: 'taohua', dazuo: 1.3, breakthrough: 25,
+    desc: '黃裳遍覽道藏所悟的天下武學總綱，正練之下陰陽調和、內外兼修，「天之道，損有餘而補不足」（突破境界成功率 +25%）。',
+  },
+  'xiaowuxiang-gong': {
+    name: '小無相功', type: 'special', cats: ['force'], school: 'xiaoyao', dazuo: 1.25, breakthrough: 24,
+    desc: '逍遙派的道家內功，無形無相、不著痕跡，內息圓轉如意，破關時幾無阻滯（突破境界成功率 +24%）。',
+  },
+  'taiji-xinfa': {
+    name: '太極心法', type: 'special', cats: ['force'], school: 'wudang', dazuo: 1.3, breakthrough: 23,
+    desc: '張三豐由武入道所創的武當內功，以靜制動、以柔克剛，陰陽二氣圓轉不息（突破境界成功率 +23%）。',
+  },
+  'nilian-jiuyin': {
+    name: '逆練九陰真經', type: 'special', cats: ['force'], school: 'baituo', dazuo: 1.3, breakthrough: 22,
+    desc: '歐陽鋒依竄改的九陰真經倒轉經脈練成的怪異神功；雖是逆練，畢竟脫胎自九陰真經，根基深厚（突破境界成功率 +22%）。',
+  },
+  'longxiang-gong': {
+    name: '龍象般若功', type: 'special', cats: ['force'], school: 'mizong', dazuo: 1.2, breakthrough: 21,
+    desc: '西域密宗護法神功，共分十三層，每進一層倍增龍象巨力；根基極厚，但層層關隘須硬闖（突破境界成功率 +21%）。',
+  },
+  'zixia-shengong': {
+    name: '紫霞神功', type: 'special', cats: ['force'], school: 'huashan', dazuo: 1.2, breakthrough: 18,
+    desc: '華山派鎮派內功，「華山九功，紫霞第一」。運功時面現紫氣，內力綿長醇厚（突破境界成功率 +18%）。',
+  },
+  'hanbing-zhenqi': {
+    name: '寒冰真氣', type: 'special', cats: ['force'], school: 'songshan', dazuo: 1.1, breakthrough: 9,
+    desc: '左冷禪苦心創製的至陰至寒內功，專克吸星大法；寒氣凝滯，衝關時進境緩慢（突破境界成功率 +9%）。',
+  },
+  'huagong-dafa': {
+    name: '化功大法', type: 'special', cats: ['force'], school: 'xingxiu', dazuo: 1.0, breakthrough: 3,
+    desc: '丁春秋自北冥神功衍化而來的陰毒內功，以毒質消融敵手真氣；毒性積在經脈裡，衝關時反成拖累（突破境界成功率 +3%）。',
+  },
+  'yunv-xinjing': {
+    name: '玉女心經', type: 'special', cats: ['force'], school: 'gumu', dazuo: 1.25, breakthrough: 19,
+    desc: '古墓派林朝英所創的內功，十二少、十二多，清心寡欲、內息清涼如水（突破境界成功率 +19%）。',
+  },
+  'luohan-fumo': {
+    name: '羅漢伏魔神功', type: 'special', cats: ['force'], school: 'shaolin', dazuo: 1.3, breakthrough: 17,
+    desc: '少林降魔護法的內功，行氣經脈圖曾被繪在十八尊泥人身上；剛猛中正、伏魔降妖（突破境界成功率 +17%）。',
+  },
+  'xixing-dafa': {
+    name: '吸星大法', type: 'special', cats: ['force'], school: 'riyue', dazuo: 1.0, breakthrough: 5,
+    absorb: 0.2, absorbMax: 0.3,
+    desc: '日月神教任我行的獨門內功，陽春版的北冥神功：戰鬥中打中敵人時（發動機率 30%～50%）吸取對方內力，但效率只有北冥神功的 20%～30%（功夫越高越多），也不能拓寬丹田、提升內力上限。吸來的異種真氣積在體內，衝關時常生反噬（突破境界成功率 +5%）。',
+  },
+  'nazhen-shenjue': {
+    name: '納真神訣', type: 'special', cats: ['force'], school: 'sanren', dazuo: 1.3, breakthrough: 16,
+    desc: '苦境江湖人人討教的回內神技，講究吐納歸元、氣雙流轉，是走江湖最實用的保命心法（突破境界成功率 +16%）。',
+  },
+  'zhuhuang-baodian': {
+    name: '朱皇寶典', type: 'special', cats: ['force'], school: 'yidu', dazuo: 1.2, breakthrough: 14,
+    desc: '異度魔界戰神銀鍠朱武的武學心要，魔氣沉雄、收放由心（突破境界成功率 +14%）。',
+  },
+  'haotian-shengong': {
+    name: '昊天神功', type: 'special', cats: ['force'], school: 'rumen', dazuo: 1.25, breakthrough: 20,
+    desc: '儒門正大浩然的內功，氣如昊天、堂堂正正，養得一身浩然之氣（突破境界成功率 +20%）。',
+  },
+  'tianmo-xinfa': {
+    name: '天魔心法', type: 'special', cats: ['force'], school: 'tianmo', dazuo: 1.15, breakthrough: 8,
+    desc: '魔界的護體心法，運起時魔氣層層收緊、凝實如甲；然而魔氣暴戾，衝關時心魔易生（突破境界成功率 +8%）。',
+  },
+  'jiuxie-yushen': {
+    name: '九邪御神訣', type: 'special', cats: ['force'], school: 'shenzu', dazuo: 1.2, breakthrough: 6,
+    desc: '天外神族的禁術心訣，一運功便氣勁暴漲，出手更沉更狠；但邪氣反噬，難求正果（突破境界成功率 +6%）。',
+  },
+  'sanfen-guiyuan': {
+    name: '三分歸元氣', type: 'special', cats: ['force'], school: 'tianxia', dazuo: 1.25, breakthrough: 13,
+    desc: '天下會幫主雄霸的成名內功，天、地、人三氣歸元，凝於一掌便能開山裂石（突破境界成功率 +13%）。',
+  },
+
+  // ---------- 西洋奇幻世界的修練法（非武俠派系，沒有突破加成） ----------
+  'battle-aura': {
+    name: '戰士鬥氣', type: 'special', cats: ['force'], school: 'warrior', dazuo: 1.0,
+    desc: '坦格拉美亞戰士公會的鬥氣鍛鍊法，把體力壓縮成貼身的鬥氣，揮動長兵時虎虎生風。',
+  },
+  'arcane-meditation': {
+    name: '奧術冥想', type: 'special', cats: ['force'], school: 'arcane', dazuo: 1.2,
+    desc: '法師公會的入門冥想術，在心中描繪魔法陣，讓魔力一點一滴流進體內。',
+  },
+  'holy-prayer': {
+    name: '聖光禱言', type: 'special', cats: ['force'], school: 'temple', dazuo: 1.15,
+    desc: '光明神殿的晨昏禱言，以信仰引聖光入體，傷口在禱詞中慢慢癒合。',
+  },
+  'shadow-breath': {
+    name: '暗影吐納', type: 'special', cats: ['force'], school: 'thieves', dazuo: 1.05,
+    desc: '盜賊公會在暗巷裡口耳相傳的呼吸法，氣息細不可聞，讓人在陰影裡待得更久。',
   },
 
   // ---------- NPC 專用 ----------
@@ -35940,6 +36418,7 @@ __exports.default = {
   help set       個人設定（戰鬥訊息、自動逃跑、自動撿屍、提示、螢幕閱讀器）
   help friend    好友名單
   help spar      和正義人物切磋練功
+  help sim       模擬玩家：在練功路線上自己練功的其他「玩家」
   help perform   絕招怎麼練出來
   help enhance   裝備強化的效果與費用
   guide          攻略：現在這個階段該做什麼、去哪裡練功（攻略）
@@ -35983,7 +36462,14 @@ __exports.default = {
 `,
   skill: `{HIY}◎ 武功 ◎{NOR}
 基本功：基本內功 force、基本劍法 sword、基本刀法 blade、基本鞭法 whip、基本杖法 staff（杖棍槍戟）、基本拳腳 unarmed、基本輕功 dodge、基本招架 parry、基本魔導 spells、機甲駕駛 pilot、讀書識字 literate。
-特殊功：各門派的絕學，要先 enable 〈類別〉 〈特殊功〉 激發才會生效。拳腳、兵器、招架、輕功同一類可以同時激發好幾門（不分門派），出招與防守時隨機使出其中一門，有效等級以最高的那門計；內功只能激發一門。enable 〈類別〉 〈功夫〉 off 取消其中一門。
+特殊功：各門派的絕學，要先 enable 〈類別〉 〈特殊功〉 激發才會生效。內功、拳腳、兵器、招架、輕功同一類都可以同時激發好幾門（不分門派），有效等級以最高的那門計；出招時隨機使出其中一門。enable 〈類別〉 〈功夫〉 off 取消其中一門。
+  招架、輕功激發多門：每一門各有成功率，加總起來就是這一層的成功率（例如 A 30%＋B 20%＋C 15%＝65%）；確定成功後，再依各門成功率高低抽一門出來應對。等級比最高那門低的功夫，成功率按等級比例打折。
+  每層成功率上限：對上同等級的對手 85%，對手每高你 1 級少 3%、每低你 1 級多 3%（最低 5%、最高 95%）。
+  內功激發多門：內力上限、打坐、突破的加成以最好的那門為主，再乘上次高兩門的加乘（B 的等級是主內功的 80% → ×1.8；再加 C 是 30% → ×1.8×1.3＝×2.34）。北冥神功只要有激發就會吸內力。
+  內功的突破加成（breakthrough 突破修真境界的成功率）：北冥神功 45%、易筋經／洗髓經 37%、太一玄功 35%、先天功 27%、九陽神功 26%、九陰真經 25%、小無相功 24%、太極心法 23%、逆練九陰真經 22%、龍象般若功 21%、昊天神功 20%、玉女心經 19%、紫霞神功 18%、羅漢伏魔神功 17%、納真神訣 16%、流雲心經 15%、朱皇寶典 14%、寒冰真氣 9%、天魔心法 8%、九邪御神訣 6%、吸星大法 5%、化功大法 3%、三分歸元氣 13%；騎士心法、魔導心法，以及西洋世界的戰士鬥氣、奧術冥想、聖光禱言、暗影吐納沒有。武俠內功的秘笈散落在各異界（study 研讀），洗髓經在嵩山少林藏經閣，太極心法在武當凌霄宮，九陽真經在崑崙山道，九陰真經抄本在梅超風身上；玉女心經、羅漢伏魔神功、吸星大法、納真神訣、昊天神功、天魔心法、九邪御神訣的秘笈由該門派的模擬玩家掉落（help sim）。
+  吸星大法是陽春版的北冥神功：戰鬥中一樣能吸對方內力，但效率只有北冥的 20%～30%（功夫越高越多），也不能拓寬丹田、提升內力上限。
+  激發了某門派的內功，同門派的攻擊、招架、輕功成功率提升 30%～45%（內功越高越多，200 級最高）。
+戰鬥中{YEL}兵器{NOR}與{HIM}招式{NOR}用不同顏色標示。
 有效等級 = 基本功 ÷ 2 + 激發的特殊功。
   learn 〈師父〉 〈技能〉 [次數]   向師父學（耗潛能與精神）
   practice 〈類別〉 [次數]       練習已激發的特殊功（基本功要比它高），耗氣血與內力
@@ -35999,6 +36485,7 @@ __exports.default = {
   hit 〈對象〉  偷襲。  flee  逃跑。  defend  防禦兩回合，傷害減半。  consider 〈對象〉  估量實力。
   loot  拿走屍體上的東西（set autoloot on 可以自動拿）。
 房間裡怪物的名字會依難度上色：亮綠＝輕鬆、綠＝不難、黃＝相當、橙＝小心、紅＝危險、紫＝別碰。
+主動攻擊的敵人如果比你低 10 級以上，就不會主動撲上來（你出手它照樣還手）。
 《菁英》與《首領》會使用特殊招式。看到「⚠ 蓄力」時，趕快 defend 或 flee。
 絕招有冷卻時間（perform 會列出），網頁版戰鬥時下方會出現絕招按鈕。
 判定順序：對方先閃避（輕功），再招架，都失敗才命中。
@@ -36131,6 +36618,29 @@ top tower 看登塔排行。
 賺錢：人形的敵人身上帶錢；野獸會掉獸皮，拿去當鋪 sell 換錢；首領掉的裝備與彗星碎晶也很值錢。
 危險區域：有會主動攻擊、實力遠超過你的敵人的地方，房間描述會用紅字警告，地圖上是紅框（橘框表示比你強一些）。
   走進紅框的地方要再走一次才會進去；travel 會自動繞開，繞不開時會先提醒，要再輸入一次才出發。
+`,
+  sim: `{HIY}◎ 模擬玩家 ◎{NOR}
+各世界的練功路線上有一些「模擬玩家」，名字前面標著〔模擬玩家〕。他們學的是該區域門派的功法，自己在路線上走動、找怪物練功：
+  星團雷劫峰：格利斯騎士團、王立魔導院、太一宗、流雲門
+  俠客古道：少林派、古墓派、逍遙派、明教　　再戰江湖：華山派、嵩山派、日月神教
+  苦境武林：苦境散人、異度魔界、儒門、魔界、天外神族　　金庸修真錄：武當派、全真教　　風雲城：天下會
+  萬王之王：戰士公會、法師公會　　失落的國度：光明神殿、盜賊公會（共 45 名）
+  ・全世界常駐：開服就在各世界的練功路線上，你不在的地方他們也真的在打怪、升級、陣亡。每個門派最多 2 名，只在自己世界的練功路線裡活動。
+  ・等級依那條路線的怪物等級而定，打贏怪物有機會升級；你在那個區域時，最高只會比你高 3 級，沒有下限。
+  ・不會主動攻擊你，但你要切磋（fight）或動手（kill）都可以。
+  ・被玩家或怪物殺死都會公告；屍體留在原地，身上的兵器、衣服全部都在，經過的人可以 loot。陣亡 9 分鐘後才重新出現。
+  ・可能掉落本門的內功秘笈（兩成），例如古墓派的《玉女心經》、日月神教的《吸星大法》。
+{HIY}結盟討伐{NOR}：遇上比你高 5 級以上的敵人，可以找身邊的模擬玩家結盟（最多 2 名，不會拒絕）：
+  ally targets            列出這一區夠格討伐的敵人：近的在前，附編號、等級、幾步路
+  ally 〈模擬玩家〉 〈編號〉  用清單上的編號指定目標
+  ally 〈模擬玩家〉 〈名字〉  名字可以只打一部分；同名的好幾隻挑最近的，不同名的會列出來讓你用編號挑
+  ally 〈模擬玩家〉          再找一名盟友，討伐同一個目標
+  ally                    看目前的結盟　　ally dismiss  解除結盟
+  ・盟友跟著你走（被傳送也會趕過來），你打架時全部出手，不會逃；他們打倒的敵人算你的（經驗、任務、懸賞都算）。
+  ・盟友陣亡會公告，屍體一樣可以撿；討伐目標倒下（不論是誰打倒的）任務完成，自動解除結盟，盟友回去練功。
+  inspect               列出所有模擬玩家在哪裡、幾級
+  inspect 〈名字〉       查看完整狀態（等級、氣血內力、天賦、武功、裝備）與可掉落物品
+網頁版點模擬玩家的名字，選單裡有「完整狀態」。
 `,
   spar: `{HIY}◎ 切磋練功 ◎{NOR}
 星墜村的教頭巴克，以及郭靖、洪七公、蕭峰、令狐沖、張三豐、李尋歡、素還真等正義人物，都願意和你過招。
@@ -36414,7 +36924,7 @@ __exports.default = {
 __defs["core/daemons/skills.js"] = function (__exports, __require) {
 // SKILL_D：有效等級、技能上限、升級、攻擊技能選擇、招式敘述。
 
-const { REALMS } = __require("core/realms.js");
+const { REALMS, FAMILIES, SCHOOLS } = __require("core/realms.js");
 const { BODY_PARTS, DEFAULT_DODGE, DEFAULT_PARRY_HAND, DEFAULT_PARRY_WEAPON } = __require("core/content/skills.js");
 
 __exports.default = {
@@ -36444,7 +36954,7 @@ __exports.default = {
     return Math.floor(base / 2) + special + buff;
   },
 
-  // ---------- 同一類可以同時激發多門特殊功夫（內功只能一門） ----------
+  // ---------- 同一類可以同時激發多門特殊功夫（內功也可以） ----------
   // enabled[cat] 是主技能（等級最高的那門），enabledSet[cat] 是這一類激發中的全部
   list(l, cat) {
     const set = l.enabledSet?.[cat];
@@ -36469,7 +36979,6 @@ __exports.default = {
   },
 
   enableAdd(l, cat, sp) {
-    if (cat === 'force') { l.enabled.force = sp; if (l.enabledSet) delete l.enabledSet.force; return; }
     const L = [...this.list(l, cat)];
     if (!L.includes(sp)) L.push(sp);
     l.enabledSet = { ...(l.enabledSet || {}), [cat]: L };
@@ -36478,6 +36987,12 @@ __exports.default = {
 
   enableRemove(l, cat, sp) {
     const L = sp ? this.list(l, cat).filter((x) => x !== sp) : [];
+    // 全部取消：直接清掉（空陣列會讓 list 退回 enabled[cat]，等於沒取消）
+    if (!L.length) {
+      delete l.enabled[cat];
+      if (l.enabledSet) delete l.enabledSet[cat];
+      return;
+    }
     l.enabledSet = { ...(l.enabledSet || {}), [cat]: L };
     this.syncPrimary(l, cat);
   },
@@ -36536,9 +37051,8 @@ __exports.default = {
     return 'unarmed';
   },
 
-  attackAction(l, cat) {
+  attackAction(l, cat, sp = this.pick(l, cat)) {
     const rng = this.world.rng;
-    const sp = this.pick(l, cat);
     if (l.attackMsgs) return rng.pick(l.attackMsgs);
     const list = (sp && this.defs[sp]?.actions) || this.defs[cat]?.actions || this.defs.unarmed.actions;
     return rng.pick(list);
@@ -36559,6 +37073,69 @@ __exports.default = {
 
   forceSkill(l) {
     return l.enabled.force || null;
+  },
+
+  // 激發中的內功裡，某項屬性（dazuo、capBonus、breakthrough、absorb）最好的那門
+  forceWith(l, key) {
+    let best = null;
+    for (const sp of this.list(l, 'force')) {
+      const v = this.defs[sp]?.[key];
+      if (v && (!best || v > this.defs[best][key])) best = sp;
+    }
+    return best;
+  },
+
+  forceBest(l, key, fallback = null) {
+    const sp = this.forceWith(l, key);
+    return sp ? this.defs[sp][key] : fallback;
+  },
+
+  // 多門內功的加乘：以等級最高的主內功 A 為準，次高的兩門 B、C 依「等級 ÷ A 的等級」各乘上去
+  // 例：B 是 A 的 80% → ×1.8；再加 C 是 A 的 30% → ×1.8×1.3＝×2.34（第四門以後不計）
+  forceSynergy(l) {
+    const lv = this.list(l, 'force').map((sp) => l.skills?.[sp] || 0).sort((x, y) => y - x);
+    if (lv.length < 2 || !(lv[0] > 0)) return 1;
+    return lv.slice(1, 3).reduce((m, v) => m * (1 + v / lv[0]), 1);
+  },
+
+  // 武功所屬的門派（門派武功看 family；逍遙派之類的秘笈看 school）
+  school(sp) {
+    const d = sp && this.defs[sp];
+    return (d && (d.family || d.school)) || null;
+  },
+
+  // 內功加成：激發了某門派的內功，同門派的攻擊、招架、輕功成功率提升 30%～45%（內功 200 級時最高）
+  // 只算玩家；NPC 的強弱一律由等級決定
+  forceBonusOf(l, f) {
+    return 0.3 + 0.15 * Math.min(1, (l.skills?.[f] || 0) / 200);
+  },
+
+  forceBoost(l, sp) {
+    if (!l?.isPlayer || !sp) return 1;
+    const sc = this.school(sp);
+    if (!sc || this.defs[sp]?.cats?.includes('force')) return 1;
+    let b = 0;
+    for (const f of this.list(l, 'force')) if (this.school(f) === sc) b = Math.max(b, this.forceBonusOf(l, f));
+    return 1 + b;
+  },
+
+  // 某門內功加成哪個門派（給 enable 列表顯示）
+  forceSchoolName(f) {
+    const sc = this.school(f);
+    return sc ? (FAMILIES[sc]?.name || SCHOOLS[sc] || sc) : null;
+  },
+
+  // 依權重抽一門：parts = [{ sp, chance }]
+  weightedPick(parts) {
+    if (parts.length <= 1) return parts[0]?.sp ?? null;
+    const total = parts.reduce((s, x) => s + x.chance, 0);
+    if (!(total > 0)) return parts[0]?.sp ?? null;
+    let r = this.world.rng.random() * total;
+    for (const x of parts) {
+      r -= x.chance;
+      if (r < 0) return x.sp;
+    }
+    return parts[parts.length - 1].sp;
   },
 
   // 列出某人能 perform 的招式
@@ -36630,10 +37207,16 @@ __defs["core/daemons/combat.js"] = function (__exports, __require) {
 // COMBAT_D：先閃避、後招架、皆失敗才命中（判定順序依北大俠客行），昏迷、死亡、屍體、獎勵。
 
 const { Npc, Player, Item } = __require("core/entity.js");
-const { fill, pronoun } = __require("core/text.js");
+const { fill, pronoun, span, markMoves, resolveSpans, WEAPON_COLOR } = __require("core/text.js");
 
 // 閃避與招架判定的權重（0.5 讓命中率約五到六成，戰鬥節奏較快）
 const DEFENSE = 0.5;
+// 輕功、招架同時激發多門時成功率加總，但每一層有上限：對上同等級的對手 85%，
+// 對手每高我 1 級上限少 3%、每低我 1 級多 3%（最低 5%、最高 95%，免得完全躲不掉或完全打不中）
+const MAX_DEFENSE = 0.85;
+const CAP_PER_LEVEL = 0.03;
+const CAP_MIN = 0.05;
+const CAP_MAX = 0.95;
 
 __exports.default = {
   init(world) {
@@ -36875,6 +37458,44 @@ __exports.default = {
     return cur === skill && this.world.rng.chance(this.procChance(t, skill));
   },
 
+  // ---------- 輕功／招架的成功率 ----------
+  // 每一門激發中的功夫各有自己的成功率（用這門的等級算），多門時加總：A 30% + B 20% + C 15% = 65%（上限見 defenseCap）。
+  // 等級低的副功夫依「本身等級 ÷ 最高那門等級」打折，免得一堆一級的功夫也能疊上去。
+  // 同門派的內功有激發時，這門的成功率再乘上內功加成；攻擊方用的招式若有同門派內功加成，防守成功率反過來除以它。
+  // 回傳 { total, parts: [{ sp, chance }] }；成功後再依各門成功率高低抽一門出來應對。
+  defenseChance(a, t, slot, ap, atkBoost = 1) {
+    const w = this.world;
+    const S = w.d.skills;
+    const L = S.list(t, slot);
+    const nb = this.neiliBonus(t);
+    const extra = slot === 'dodge' ? (w.d.items?.bonus(t, 'dodge') || 0) : 0;
+    const attr = slot === 'dodge' ? t.attrs.dex : t.attrs.str / 2;
+    const guard = slot === 'parry' && t.guard > 0 ? 2 : 1;
+    const power = (lv, sp) => (lv + extra) * 2 * (slot === 'dodge' ? (S.def(sp)?.dodgeBonus || 1) : 1) + attr + nb;
+    const one = (p, sp) => (DEFENSE * guard * p) / (ap + p) * S.forceBoost(t, sp) / atkBoost;
+    let parts;
+    if (L.length <= 1 || !t.isPlayer) {
+      const sp = L.length > 1 ? S.pick(t, slot) : L[0] || null;
+      parts = [{ sp, chance: one(power(S.eff(t, slot), sp), sp) }];
+    } else {
+      const base = Math.floor((t.skills[slot] || 0) / 2) + (t.buffs?.[slot]?.amount || 0);
+      const top = Math.max(1, ...L.map((sp) => t.skills[sp] || 0));
+      parts = L.map((sp) => {
+        const lv = t.skills[sp] || 0;
+        return { sp, chance: one(power(base + lv, sp), sp) * (lv / top) };
+      });
+    }
+    const total = Math.min(this.defenseCap(a, t), parts.reduce((s, x) => s + x.chance, 0));
+    return { total, parts };
+  },
+
+  // 每一層（輕功、招架）成功率的上限：防守方 t 對上攻擊方 a，同等級 85%，對手每高 1 級 −3%、每低 1 級 +3%
+  defenseCap(a, t) {
+    const S = this.world.d.skills;
+    const gap = a ? S.power(t) - S.power(a) : 0;
+    return Math.max(CAP_MIN, Math.min(CAP_MAX, Math.round((MAX_DEFENSE + gap * CAP_PER_LEVEL) * 1000) / 1000));
+  },
+
   // 持兵器時拳腳也能趁隙出手：拳腳（unarmed）有效等級越高越常補上一記（最多三成），傷害六成、不算兵器
   martialFollow(a, t) {
     if (!a.weapon() || t.dead || t.unconscious > 0 || !a.targets.includes(t) || a.busy > 0) return;
@@ -36889,7 +37510,7 @@ __exports.default = {
       `$N手中$w虛晃一招，${art}另一掌拍向$n的$l！`,
       `$N欺身而上，${art}一肘撞向$n的$l！`,
     ]);
-    this.attack(a, t, { cat: 'unarmed', bare: true, mult: 0.6, tpl });
+    this.attack(a, t, { cat: 'unarmed', bare: true, mult: 0.6, tpl, skill: sp });
   },
 
   // 個人化訊息：攻擊者看到「你」，目標也看到「你」
@@ -36897,18 +37518,22 @@ __exports.default = {
   // opts.dmg：傷害數字，只給攻守雙方看（set numbers off 可以關掉）
   msg(room, tpl, a, t, v = {}, opts = {}) {
     if (!room) return;
+    // 武器與招式各上一種顏色
+    tpl = markMoves(tpl);
+    const vars = { ...v };
+    if (vars.w) vars.w = span(vars.w, WEAPON_COLOR);
     for (const viewer of room.livings()) {
       const party = viewer === a || viewer === t;
       if (opts.minor && !party && viewer.settings?.combat === 'brief') continue;
       let text = fill(tpl, {
-        ...v,
+        ...vars,
         N: viewer === a ? '你' : a.name,
         n: t ? (viewer === t ? '你' : t.name) : '',
         P: viewer === a ? '你' : pronoun(a),
         p: t ? (viewer === t ? '你' : pronoun(t)) : '',
       });
       if (opts.dmg && party && viewer.settings?.numbers !== false) text += ` {WHT}(${viewer === t ? '-' : ''}${opts.dmg}){NOR}`;
-      viewer.tell(text + '\n');
+      viewer.tell(resolveSpans(text) + '\n');
     }
   },
 
@@ -36923,7 +37548,7 @@ __exports.default = {
     return ap;
   },
 
-  // 單次攻擊；opts.mult 傷害倍率、opts.tpl 自訂敘述、opts.noDefense 不能閃避招架
+  // 單次攻擊；opts.mult 傷害倍率、opts.tpl 自訂敘述、opts.noDefense 不能閃避招架、opts.skill 這一招用哪一門特殊功
   attack(a, t, opts = {}) {
     const w = this.world;
     if (w.d.mecha && (a.mech || t.mech)) return w.d.mecha.attack(a, t, opts);
@@ -36933,13 +37558,15 @@ __exports.default = {
     const cat = opts.cat || S.attackCat(a);
     const wp = a.weapon();
     const vars = { w: wp ? wp.name : '雙手', l: S.bodyPart() };
+    // 這一招由哪一門使出（同類激發多門時隨機）；同門派的內功有激發就加成這一招的成功率
+    const sp = opts.skill !== undefined ? opts.skill : S.pick(a, cat);
+    const atkBoost = S.forceBoost(a, sp);
     const ap = this.attackPower(a, cat);
-    const nb = this.neiliBonus(t);
-    // 輕功、招架同時激發多門時，這一招隨機由其中一門應對（神功的發動也看這一門）
-    t.defending = { dodge: S.pick(t, 'dodge'), parry: S.pick(t, 'parry') };
-    const dp = (S.eff(t, 'dodge') + (w.d.items?.bonus(t, 'dodge') || 0)) * 2 * (w.content.skills[t.defending.dodge]?.dodgeBonus || 1) + t.attrs.dex + nb;
-    const pp = S.eff(t, 'parry') * 2 + t.attrs.str / 2 + nb;
-    const tpl = opts.tpl || S.attackAction(a, cat);
+    // 輕功、招架同時激發多門時成功率加總；由哪一門應對依各門成功率高低抽出（神功的發動也看這一門）
+    const dodge = this.defenseChance(a, t, 'dodge', ap, atkBoost);
+    const parry = this.defenseChance(a, t, 'parry', ap, atkBoost);
+    t.defending = { dodge: S.weightedPick(dodge.parts), parry: S.weightedPick(parry.parts) };
+    const tpl = opts.tpl || S.attackAction(a, cat, sp);
     // 斗轉星移（防守方激發在輕功）：閃開對方的絕招，並用對方那一招的五成力道反擊回去（反彈的是對方的招式，不是自己的）
     if (opts.special && this.procs(t, 'dodge', 'douzhuan-xingyi')) {
       const would = this.mitigate(this.baseDamage(a, cat) * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
@@ -36950,8 +37577,8 @@ __exports.default = {
       return { result: 'reflect', dmg: back };
     }
     let result;
-    if (!opts.noDefense && rng.random() * (ap + dp) < dp * DEFENSE) result = 'dodge';
-    else if (!opts.noDefense && rng.random() * (ap + pp) < pp * DEFENSE * (t.guard > 0 ? 2 : 1)) result = 'parry';
+    if (!opts.noDefense && rng.random() < dodge.total) result = 'dodge';
+    else if (!opts.noDefense && rng.random() < parry.total) result = 'parry';
     else result = 'hit';
 
     if (result === 'dodge') {
@@ -36961,7 +37588,9 @@ __exports.default = {
     }
     if (result === 'parry') {
       const tw = t.weapon();
-      this.msg(room, `${tpl}${fill(S.parryMsg(t, t.defending.parry), { w: tw ? tw.name : '雙手' })}`, a, t, vars, { minor: true });
+      // 招架敘述裡的 $w 是防守方自己的兵器，先換掉（其他 $n 之類的留給 msg 依觀看者代換）
+      const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(tw ? tw.name : '雙手', WEAPON_COLOR));
+      this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
       return { result };
     }
@@ -37086,15 +37715,29 @@ __exports.default = {
     t.dead = true;
     const corpse = this.makeCorpse(t);
     if (room) corpse.moveTo(room);
+    // 模擬玩家：被誰殺死都公告；模擬玩家打贏怪物也可能升級
+    if (t.sim) w.d.sim?.onDeath(t, killer, room);
+    if (killer?.sim && !t.sim) w.d.sim?.onKill(killer, t);
     let player = killer;
     if (player?.isFatima) player = player.owner;
+    // 結盟中的模擬玩家打倒的，算在盟主（玩家）頭上：經驗、任務、懸賞都算
+    if (player?.sim && player.ally?.leader) player = player.ally.leader;
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
+      // 以弱勝強：擊殺比自己高 10 級以上的對手，江湖公告
+      const S = w.d.skills;
+      const gap = S.power(t) - S.power(player);
+      if (gap > 10 && !t.summoned) {
+        const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
+        w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
+      }
       this.reward(player, t, corpse);
       w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
+    // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
+    w.d.sim?.onTargetDead(t, killer);
     w.removeLiving(t);
   },
 
@@ -37239,7 +37882,7 @@ __exports.default = {
   autoTarget(me) {
     const room = me.room();
     const npcs = room.livings().filter((l) => l instanceof Npc && !l.has('nokill') && !l.isFatima && l.unconscious <= 0 && !l.ghost && !this.challengeBlock(me, l));
-    const safeToHit = (l) => !l.shop && !l.master && !l.has('guard') && !l.claimGuard;
+    const safeToHit = (l) => !l.shop && !l.master && !l.has('guard') && !l.claimGuard && !l.sim;
     return npcs.find((l) => l.targets.includes(me)) || npcs.find((l) => l.has('aggressive')) || npcs.find(safeToHit) || null;
   },
 
@@ -37254,7 +37897,8 @@ __exports.default = {
     for (const it of [...t.inv]) {
       const worn = !!it.equipped;
       it.equipped = null;
-      if (!worn || w.rng.chance(0.25)) it.moveTo(c);
+      // 模擬玩家身上的東西全部留在屍體裡
+      if (!worn || t.sim || w.rng.chance(0.25)) it.moveTo(c);
       else it.moveTo(null);
     }
     const rank = t.rank || null;
@@ -37369,6 +38013,15 @@ __exports.default = {
   heartBeat(l) {
     const w = this.world;
     if (l.dead) return;
+    // 模擬玩家自己、或正在和模擬玩家交手的人，這一回合用模擬玩家的亂數
+    if (w.d.sim && !w.rngSwapped && (l.sim || l.targets.some((t) => t.sim))) {
+      w.rngSwapped = true;
+      try {
+        return w.withRng(w.d.sim.rng, () => this.heartBeat(l));
+      } finally {
+        w.rngSwapped = false;
+      }
+    }
     if (l.busy > 0) l.busy--;
     if (l.guard > 0) l.guard--;
     if (l.deviation > 0) {
@@ -37395,6 +38048,7 @@ __exports.default = {
         if (!l.isFighting()) return;
       }
       w.d.combat.round(l);
+      if (l.sim && w.d.sim?.maybeFlee(l)) return;
       if (l.isPlayer) {
         if (l.hp > 0 && l.hp < l.maxHp * 0.3) w.d.guide?.hint(l, 'lowHp');
         w.d.login.sendVitals(l);
@@ -37438,6 +38092,8 @@ __exports.default = {
     const w = this.world;
     const room = npc.room();
     if (!room || npc.isFighting()) return;
+    // 模擬玩家：自己找怪練功、在練功路線上走動，從不主動攻擊玩家
+    if (npc.sim) return w.d.sim?.act(npc);
     if (npc.has('aggressive') || npc.has('guard')) {
       const victim = this.pickVictim(npc, room);
       if (victim) {
@@ -37464,9 +38120,17 @@ __exports.default = {
         continue;
       }
       // 剛打贏這個玩家、或對這個玩家來說是「不可挑戰」的，就不主動找他
-      if (npc.has('aggressive') && p.unconscious <= 0 && !this.world.d.combat.challengeBlock(p, npc)) return p;
+      // 比玩家低 10 級以上的主動怪也不主動找他（自知不敵）
+      if (npc.has('aggressive') && p.unconscious <= 0 && !this.tooWeakToAggro(npc, p) && !this.world.d.combat.challengeBlock(p, npc)) return p;
     }
     return null;
+  },
+
+  AGGRO_GAP: 10,
+
+  tooWeakToAggro(npc, p) {
+    const S = this.world.d.skills;
+    return S.power(npc) <= S.power(p) - this.AGGRO_GAP;
   },
 
   wander(npc, room) {
@@ -37649,6 +38313,7 @@ __exports.default = {
       this.poems(l, target);
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
+      if (from?.zone !== target.zone) w.d.sim?.onEnter(l, target);
       if (target.zone === 'capital') w.d.guide?.hint(l, 'capital');
       if (target.id === 'gate/hall') w.d.guide?.hint(l, 'gate');
     }
@@ -37673,6 +38338,7 @@ __exports.default = {
       this.poems(l, target);
       this.world.d.login.sendRoom(l);
       this.world.d.quest?.onEnter(l, target);
+      if (from?.zone !== target.zone) this.world.d.sim?.onEnter(l, target);
     }
     if (l.isPlayer) this.world.d.fatima?.follow(l);
   },
@@ -37766,7 +38432,7 @@ __exports.default = {
     else if (l.rank === 'elite') s += '{HIY}《菁英》{NOR}';
     const title = l instanceof Player ? w.d.rank.title(l) : l.title;
     if (title) s += `${title} `;
-    const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : 'npc') : l.short();
+    const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : l.sim ? 'sim' : 'npc') : l.short();
     const color = viewer && !(l instanceof Player) && !l.has('nokill') && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
     s += color ? `${color}${name}{NOR}` : name;
     // 可以打的 NPC 標出等級；剛輸給他或打不過的另外標記
@@ -37974,6 +38640,8 @@ __exports.default = {
     if (p.ghost) roomId = 'ghost/entry';
     let room = w.room(roomId) || w.room(p.recall) || w.room(w.config.startRoom);
     p.moveTo(room);
+    // 直接在異界裡上線：立刻生成那個區域的模擬玩家
+    w.d.sim?.onEnter(p, room);
     p.hp = Math.min(Math.max(1, p.hp), p.maxHp);
     p.jing = Math.min(p.jing, p.maxJing);
     p.neili = Math.min(p.neili, p.maxNeili);
@@ -38174,6 +38842,8 @@ const CHANNELS = {
   newbie: { name: '新手', color: '{HIG}', aliases: ['新手'] },
   nation: { name: '國家', color: '{HIY}', aliases: ['國頻'] },
   wiz: { name: '巫師', color: '{HIW}', level: 1, aliases: [] },
+  // 江湖動態：系統公告玩家與模擬玩家的大事（完成任務、懸賞、以弱勝強、結盟、陣亡），只能聽不能說
+  news: { name: '江湖', color: '{HIY}', system: true, aliases: ['江湖'] },
 };
 
 __exports.default = {
@@ -38201,6 +38871,10 @@ __exports.default = {
     if (!arg) {
       const h = this.history[key] || [];
       me.tell(h.length ? `【${ch.name}】最近的訊息：\n${h.join('\n')}\n` : `【${ch.name}】頻道最近沒有人說話。\n`);
+      return true;
+    }
+    if (ch.system) {
+      me.tell(`【${ch.name}】是系統公告頻道，只能看不能說。（tune ${key} 可以關閉）\n`);
       return true;
     }
     if (me.blocked?.[key]) {
@@ -38245,6 +38919,11 @@ __exports.default = {
 
   rumor(text) {
     this.send('rumor', `{HIM}【謠言】某人：${text}{NOR}`);
+  },
+
+  // 江湖動態公告（tune news 可以關閉）
+  news(text, color = '{HIY}') {
+    this.send('news', `${color}【江湖】${text}{NOR}`);
   },
 };
 
@@ -38417,41 +39096,53 @@ __exports.default = {
     this.world = world;
   },
 
-  // 內力上限的上限＝有效內功×10；北冥神功之類的心法另有加成（capBonus）
+  // 內力上限的上限＝有效內功×10；北冥神功之類的心法另有加成（capBonus，同時激發多門內功取最好的），
+  // 再乘上多門內功的加乘（forceSynergy：主內功之外，次高的兩門依等級比例加乘）
   forceCap(l) {
     const S = this.world.d.skills;
-    const fs = S.forceSkill(l);
-    return Math.floor(S.eff(l, 'force') * 10 * ((fs && S.def(fs)?.capBonus) || 1));
+    return Math.floor(S.eff(l, 'force') * 10 * S.forceBest(l, 'capBonus', 1) * S.forceSynergy(l));
   },
 
   // 北冥神功：每回合第一次打中敵人時（發動機率 30%～50%，功夫越高越容易）吸取對方內力（按對方內力上限的比例），最多吸到對方只剩一成。
   // 雙方等級差在 5 級以內每回合吸一成（9 回合吸滿九成）；你高出 5 級以上每回合三成；對方高出 5 級以上每回合半成。
   // 吸來的內力化為己用，滿溢的部分拓寬丹田、提升內力上限。
+  // 吸星大法（陽春版北冥）：absorb 是效率下限、absorbMax 是上限（功夫 200 級時），只吸到內力上限為止，不會拓寬丹田。
+  // 同時激發兩門時用效率最好的那門（北冥神功 absorb: true 視為 100%）。
+  absorbRate(l, fs) {
+    const d = this.world.d.skills.def(fs);
+    if (d.absorb === true) return 1;
+    const lo = Number(d.absorb) || 0;
+    const hi = d.absorbMax ?? lo;
+    return lo + (hi - lo) * Math.min(1, (l.skills?.[fs] || 0) / 200);
+  },
+
   absorb(a, t) {
     const w = this.world;
     const S = w.d.skills;
-    const fs = S.forceSkill(a);
-    if (!fs || !S.def(fs)?.absorb || !(t.maxNeili > 0)) return;
+    const fs = S.forceWith(a, 'absorb');
+    if (!fs || !(t.maxNeili > 0)) return;
     const round = Math.floor(w.pulses / 8);
     if (a.absorbRound === round) return;
     a.absorbRound = round;
     if (!w.rng.chance(w.d.combat.procChance(a, fs))) return; // 發動機率 30%～50%
     const gap = S.power(a) - S.power(t);
-    const pct = gap > 5 ? 0.3 : gap < -5 ? 0.05 : 0.1;
+    const rate = this.absorbRate(a, fs);
+    const grow = S.def(fs).absorb === true;
+    const pct = (gap > 5 ? 0.3 : gap < -5 ? 0.05 : 0.1) * rate;
     const floor = Math.ceil(t.maxNeili * 0.1);
     const take = Math.min(Math.round(t.maxNeili * pct), t.neili - floor);
     if (take <= 0) return;
     t.neili -= take;
     a.neili += take;
-    let note = `{HIC}（${S.name(fs)}吸入對方 ${take} 點內力，約對方的 ${Math.round(pct * 100)}%）{NOR}`;
+    let note = `{HIC}（${S.name(fs)}吸入對方 ${take} 點內力，約對方的 ${Math.round(pct * 1000) / 10}%）{NOR}`;
     if (a.neili > a.maxNeili) {
       const cap = this.forceCap(a);
       const over = a.neili - a.maxNeili;
-      const up = a.isPlayer ? Math.min(Math.max(0, cap - a.maxNeili), Math.max(1, Math.floor(over / 10))) : 0;
+      const up = a.isPlayer && grow ? Math.min(Math.max(0, cap - a.maxNeili), Math.max(1, Math.floor(over / 10))) : 0;
       if (up > 0) {
         a.maxNeili += up;
         note += `{HIC}（丹田拓寬，內力上限 +${up}）{NOR}`;
-      }
+      } else if (!grow) note += `{CYN}（${S.name(fs)}無法拓寬丹田，多出來的真氣散掉了）{NOR}`;
       a.neili = a.maxNeili;
     }
     if (t.neili <= floor) note += '{CYN}（對方的內力已經吸乾，只剩最後一成護住心脈）{NOR}';
@@ -38471,8 +39162,7 @@ __exports.default = {
     me.act(`${me.name}盤膝坐下，閉目運起內功。\n`, '你盤膝坐下，閉上眼睛，緩緩運起內功……\n');
     w.callOut(() => {
       if (!me.env || me.unconscious > 0) return;
-      const fs = S.forceSkill(me);
-      const mult = (fs && S.def(fs)?.dazuo) || 0.8;
+      const mult = S.forceBest(me, 'dazuo', 0.8) * S.forceSynergy(me);
       const gain = Math.max(1, Math.round(n * (0.5 + S.eff(me, 'force') / 100) * mult));
       me.neili += gain;
       const cap = this.forceCap(me);
@@ -38558,8 +39248,7 @@ __exports.default = {
     }
 
     const S = w.d.skills;
-    const fs = S.forceSkill(me);
-    let chance = 0.6 + (me.attrs.con + me.attrs.luck - 40) / 100 - me.realm * 0.05 + ((fs && S.def(fs)?.breakthrough) || 0) / 100;
+    let chance = 0.6 + (me.attrs.con + me.attrs.luck - 40) / 100 - me.realm * 0.05 + (S.forceBest(me, 'breakthrough', 0) * S.forceSynergy(me)) / 100;
     chance = Math.max(0.05, Math.min(0.95, chance));
     if (pill) pill.moveTo(null);
     me.trialPassed = null;
@@ -38650,7 +39339,7 @@ __exports.default = {
       p.titles.push(r.title);
       p.title = r.title;
       w.d.channel.system(`{HIY}【星團】${p.name}完成了主線「${q.title}」，獲得稱號「${r.title}」！{NOR}`);
-    }
+    } else w.d.channel.news?.(`${p.name}完成了主線任務「${q.title}」。`);
     p.tell(`{HIG}獎勵：${[r.exp && `${r.exp} 點經驗`, r.pot && `${r.pot} 點潛能`, r.gold && `${r.gold} 星團幣`, ...(r.items || []).map((i) => w.protos.get(i)?.name), r.title && `稱號「${r.title}」`].filter(Boolean).join('、')}{NOR}\n`);
     p.quests.main.step++;
     p.quests.main.progress = {};
@@ -38722,6 +39411,7 @@ __exports.default = {
         p.exp += b.exp;
         p.fame += 5;
         p.tell(`{HIY}【懸賞】委託完成！賞金 ${b.gold} 星團幣與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
+        w.d.channel.news?.(`${p.name}完成了懸賞令：${b.name || npc.name}${b.count > 1 ? ` ×${b.count}` : ''}，領走 ${b.gold} 星團幣的賞金！`);
         p.quests.bounty = null;
       } else p.tell(`{HIC}【懸賞】${b.n}/${b.count}{NOR}\n`);
     }
@@ -38784,6 +39474,7 @@ __exports.default = {
       p.fame += 2;
       p.quests.sect = null;
       npc.say('做得好！這是你應得的。');
+      w.d.channel.news?.(`${p.name}完成了${FAMILIES[p.family]?.name || ''}的師門任務：除掉 ${s.count} 隻${s.name}。`);
       return p.tell(`{HIG}你完成了師門任務，獲得 ${exp} 點經驗、${pot} 點潛能、${contrib} 點師門貢獻。{NOR}\n`);
     }
     const power = w.d.skills.power(p);
@@ -41973,6 +42664,496 @@ __exports.default = {
 
 
 };
+__defs["core/daemons/sim.js"] = function (__exports, __require) {
+// SIM_D：模擬玩家。在各世界的練功路線上自行遊走、找怪練功的 NPC（內容見 content/sims.js）。
+// - 全世界常駐：開服就在各自的練功路線上生成，不管有沒有玩家都真的在走動、打怪、升級、陣亡
+// - 每個門派最多 2 名；死了 RESPAWN_SEC 秒後在路線上重新出現
+// - 等級：生成時依這條路線的怪物等級隨機，打贏怪物有機會升一級；區域裡有玩家時，最高只能比玩家高 3 級，沒有下限
+// - 不會主動攻擊玩家；被玩家或其他 NPC 殺死都會公告；屍體裡身上的東西全部都在
+// 模擬玩家的決策與他們參與的戰鬥都用獨立的亂數（life 在 world.withRng 裡跑他們的回合），不影響世界亂數。
+
+const { Npc } = __require("core/entity.js");
+const { makeRng } = __require("core/rng.js");
+const { pad } = __require("core/text.js");
+const { REALMS } = __require("core/realms.js");
+const { SIM_SECTS } = __require("core/content/sims.js");
+
+__exports.default = {
+  RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
+  LEVEL_CAP: 3,
+  MAX_PER_SECT: 2,
+  MAX_ALLIES: 2,
+  ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上
+
+  init(world) {
+    this.world = world;
+    this.rng = makeRng(20261215);
+    this.respawnAt = new Map(); // protoId → 可以重生的 pulse
+  },
+
+  sects() {
+    return SIM_SECTS;
+  },
+
+  sect(id) {
+    return SIM_SECTS.find((s) => s.id === id) || null;
+  },
+
+  // 門派的活動範圍：所屬世界的練功路線
+  region(sect) {
+    const zone = this.world.zones.get(sect.zone);
+    return zone ? zone.rooms.filter((r) => r.id.split('/')[1].startsWith(sect.route || 'train-')) : [];
+  },
+
+  inRegion(sect, room) {
+    return !!room && room.zone === sect.zone && room.id.split('/')[1].startsWith(sect.route || 'train-');
+  },
+
+  alive(protoId) {
+    for (const l of this.world.livings) if (l.protoId === protoId && l.env && !l.dead) return l;
+    return null;
+  },
+
+  all() {
+    return [...this.world.livings].filter((l) => l.sim && l.env && !l.dead);
+  },
+
+  // ---------- 生成 ----------
+  // 區域裡有沒有玩家（鬼魂不算）
+  zoneHasPlayer(zoneId) {
+    for (const p of this.world.players.values()) if (!p.ghost && p.room()?.zone === zoneId) return true;
+    return false;
+  },
+
+  // 生成缺的模擬玩家（每個門派補到最多 2 名；剛死的要等冷卻）
+  spawnAll() {
+    for (const s of SIM_SECTS) {
+      const rooms = this.region(s);
+      if (!rooms.length) continue;
+      let n = 0;
+      for (const m of s.members) {
+        const id = `sim/${s.id}-${m.key}`;
+        if (n >= this.MAX_PER_SECT) break;
+        if (this.alive(id)) { n++; continue; }
+        if ((this.respawnAt.get(id) || 0) > this.world.pulses) continue;
+        if (!this.world.protos.has(id)) continue;
+        this.spawn(s, id, rooms);
+        n++;
+      }
+    }
+  },
+
+  spawn(sect, id, rooms = this.region(sect)) {
+    const npc = this.world.clone(id);
+    const room = this.rng.pick(rooms);
+    npc.sim = { sect: sect.id };
+    npc.gold = this.rng.range(20, 80);
+    npc.moveTo(room);
+    // 等級：在這條路線的怪物等級範圍內隨機，但最高只能比區域裡的玩家高 3 級（沒有下限）
+    const [lo, hi] = this.regionLevels(sect);
+    const anchor = this.anchor(npc);
+    let L = lo + this.rng.int(hi - lo + 1);
+    if (anchor != null) L = Math.min(L, anchor + this.LEVEL_CAP);
+    this.setLevel(npc, L);
+    npc.hp = npc.maxHp;
+    npc.neili = npc.maxNeili;
+    room.broadcast(`${npc.name}走了過來，看樣子是來這一帶練功的。\n`, npc);
+    return npc;
+  },
+
+  regionLevels(sect) {
+    const lv = [];
+    for (const r of this.region(sect)) for (const s of r.spawns) if (s.kind === 'npc') lv.push(this.world.protos.get(s.id)?.level || 0);
+    const ok = lv.filter(Boolean);
+    return ok.length ? [Math.min(...ok), Math.max(...ok)] : [20, 20];
+  },
+
+  // 玩家走進一個區域：馬上把那裡的模擬玩家壓到玩家 +3 級以內
+  onEnter(p, room) {
+    if (!p?.isPlayer || p.ghost || !room) return;
+    for (const npc of this.all()) if (npc.room()?.zone === room.zone && !npc.isFighting()) this.clampLevel(npc);
+  },
+
+  // 每分鐘：補上死掉後冷卻結束的
+  minute() {
+    this.spawnAll();
+  },
+
+  // ---------- 等級 ----------
+  // 同世界裡的玩家：同房間的優先，再來是同世界任何一位
+  anchorPlayer(npc) {
+    const room = npc.room();
+    if (!room) return null;
+    const here = room.players().find((p) => !p.ghost);
+    if (here) return here;
+    for (const p of this.world.players.values()) if (!p.ghost && p.room()?.zone === room.zone) return p;
+    return null;
+  },
+
+  anchor(npc) {
+    const p = this.anchorPlayer(npc);
+    return p ? this.world.d.skills.power(p) : null;
+  },
+
+  setLevel(npc, L) {
+    L = Math.max(1, Math.round(L));
+    const ratio = npc.hp / Math.max(1, npc.maxHp);
+    npc.level = L;
+    npc.realm = L >= 200 ? 5 : L >= 120 ? 4 : L >= 80 ? 3 : L >= 45 ? 2 : L >= 20 ? 1 : 0;
+    npc.dmgBonus = Math.round(L * 0.4);
+    const base = Math.min(40, 15 + Math.floor(L / 10));
+    npc.attrs = { ...npc.attrs, str: base, int: base, con: base, dex: base };
+    npc.exp = Math.round((L * L * L) / 8);
+    npc.maxNeili = L * 10;
+    npc.neili = Math.min(npc.neili, npc.maxNeili);
+    npc.bonusJing = L * 3;
+    for (const k of Object.keys(npc.skills)) npc.skills[k] = L;
+    npc.hp = Math.max(1, Math.round(npc.maxHp * ratio));
+  },
+
+  // 等級最高只能比區域裡的玩家高 3 級（沒有下限；區域裡沒有玩家就不限）
+  clampLevel(npc) {
+    const a = this.anchor(npc);
+    if (a == null) return;
+    if (npc.level > a + this.LEVEL_CAP) this.setLevel(npc, a + this.LEVEL_CAP);
+  },
+
+  // ---------- 行為（每次心跳，沒在打架時） ----------
+  act(npc) {
+    const room = npc.room();
+    const sect = this.sect(npc.sim?.sect);
+    if (!room || !sect) return;
+    this.clampLevel(npc);
+    if (npc.ally) return this.allyAct(npc, room);
+    if (!this.inRegion(sect, room)) {
+      const back = this.rng.pick(this.region(sect));
+      if (back) this.world.d.move.moveLiving(npc, back, 'out', { silent: true });
+      return;
+    }
+    if (npc.hp < npc.maxHp * 0.6) return; // 先調息
+    const prey = this.pickPrey(npc, room);
+    if (prey && this.rng.chance(0.5)) {
+      room.broadcast(`${npc.name}看準了${prey.name}，抱拳喝道：「拿你練練手！」\n`, npc);
+      this.world.d.combat.startFight(npc, prey, 'kill');
+      return;
+    }
+    if (this.rng.chance(0.2)) this.wander(npc, sect, room);
+  },
+
+  // 練功對象：房間裡等級不超過自己 +2 的一般怪物（不打人物、商人、首領、其他模擬玩家）
+  pickPrey(npc, room) {
+    const S = this.world.d.skills;
+    const ok = room.livings().filter((l) => l instanceof Npc && l !== npc && !l.sim && !l.dead && l.unconscious <= 0 && !l.isFighting()
+      && l.protoId && !l.master && !l.shop && !l.isFatima
+      && !['nokill', 'boss', 'shopkeeper', 'spar', 'guard', 'tower'].some((f) => l.has(f))
+      && S.power(l) <= npc.level + 2);
+    if (!ok.length) return null;
+    return ok.reduce((a, b) => (S.power(b) > S.power(a) ? b : a));
+  },
+
+  wander(npc, sect, room) {
+    const opts = Object.entries(room.exits).filter(([, to]) => this.inRegion(sect, this.world.room(to)));
+    if (!opts.length) return;
+    const [dir, to] = this.rng.pick(opts);
+    this.world.d.move.moveLiving(npc, this.world.room(to), dir);
+  },
+
+  // 打架時氣血太低：往路線上的隔壁房間撤（一半機率成功）
+  maybeFlee(npc) {
+    // 結盟中的模擬玩家跟著盟主拚到底，不逃
+    if (npc.ally || npc.hp >= npc.maxHp * 0.2 || npc.busy > 0) return false;
+    const sect = this.sect(npc.sim?.sect);
+    const room = npc.room();
+    if (!sect || !room || !this.rng.chance(0.5)) return false;
+    const opts = Object.entries(room.exits).filter(([, to]) => this.inRegion(sect, this.world.room(to)));
+    if (!opts.length) return false;
+    const [dir, to] = this.rng.pick(opts);
+    room.broadcast(`${npc.name}見勢不妙，虛晃一招，往外撤了出去。\n`, npc);
+    this.world.d.combat.stopAll(npc);
+    this.world.d.move.moveLiving(npc, this.world.room(to), dir, { silent: true });
+    return true;
+  },
+
+  // ---------- 勝負 ----------
+  onKill(npc, victim) {
+    const S = this.world.d.skills;
+    if (S.power(victim) >= npc.level - 5 && this.rng.chance(0.3)) {
+      this.setLevel(npc, npc.level + 1);
+      this.clampLevel(npc);
+      npc.room()?.broadcast(`${npc.name}收招調息，看起來功力又精進了一些。\n`, npc);
+    }
+  },
+
+  onDeath(npc, killer, room) {
+    const sect = this.sect(npc.sim?.sect);
+    const by = killer && killer !== npc ? `被${killer.name}${killer.isPlayer ? '' : killer.sim ? '（模擬玩家）' : ''}殺死了` : '倒下了';
+    const side = npc.ally ? `（與${npc.ally.leader.name}結盟討伐${npc.ally.target.name}時）` : '';
+    this.world.d.channel?.news(`${sect?.name || ''}的${npc.name}（模擬玩家，${npc.level} 級）${side}在「${room?.name || '某處'}」${by}。`, '{HIR}');
+    if (npc.ally) this.leave(npc, '陣亡');
+    this.respawnAt.set(npc.protoId, this.world.pulses + this.RESPAWN_SEC * 4);
+  },
+
+  // ---------- 結盟討伐：比你高 5 級以上的敵人，可以找最多 2 名模擬玩家結盟 ----------
+  // 模擬玩家不會拒絕；結盟後跟著你走，你打架時全部出手；目標被擊殺（任務完成）自動解除。
+  // 結盟中模擬玩家打倒的敵人算你的（經驗、任務、懸賞）；他們陣亡的屍體一樣可以撿。
+  alliance(p) {
+    const sims = this.all().filter((s) => s.ally?.leader === p);
+    return sims.length ? { target: sims[0].ally.target, sims } : null;
+  },
+
+  // ---------- 挑選討伐目標 ----------
+  // 從玩家所在房間出發，沿著出口算每個房間要走幾步（走不到的算無限遠）
+  distances(p) {
+    const w = this.world;
+    const start = p.room();
+    const dist = new Map();
+    if (!start) return dist;
+    dist.set(start.id, 0);
+    const queue = [start.id];
+    for (let i = 0; i < queue.length; i++) {
+      const id = queue[i];
+      const d = dist.get(id);
+      for (const to of Object.values(w.room(id)?.exits || {})) {
+        if (dist.has(to) || !w.rooms.has(to)) continue;
+        dist.set(to, d + 1);
+        queue.push(to);
+      }
+    }
+    return dist;
+  },
+
+  stepsTo(dist, l) {
+    return dist.get(l.room()?.id) ?? Infinity;
+  },
+
+  stepsText(steps) {
+    return steps === Infinity ? '走不到' : steps === 0 ? '就在這裡' : `${steps} 步`;
+  },
+
+  // 可以討伐的對象（不看等級）
+  huntable(l) {
+    return l instanceof Npc && !l.sim && !l.dead && !!l.env && !l.has('nokill') && !l.isFatima && !l.master && !l.shop;
+  },
+
+  // 夠格結盟討伐：比玩家高 ALLY_GAP 級以上
+  worthy(p, l) {
+    const S = this.world.d.skills;
+    return this.huntable(l) && S.power(l) - S.power(p) > this.ALLY_GAP;
+  },
+
+  // ally targets：玩家所在區域裡夠格討伐的敵人，近的優先、同距離等級高的優先
+  candidates(p, limit = 20) {
+    const S = this.world.d.skills;
+    const zone = p.room()?.zone;
+    const dist = this.distances(p);
+    return [...this.world.livings]
+      .filter((l) => l.room()?.zone === zone && this.worthy(p, l))
+      .sort((a, b) => this.stepsTo(dist, a) - this.stepsTo(dist, b) || S.power(b) - S.power(a))
+      .slice(0, limit);
+  },
+
+  // 列出一串目標並記在玩家身上，之後可以用編號指定
+  targetListText(p, list, title) {
+    const S = this.world.d.skills;
+    const dist = this.distances(p);
+    p.allyTargets = list;
+    const L = [title];
+    list.forEach((l, i) => {
+      const steps = this.stepsTo(dist, l);
+      const where = `${l.room()?.name || '？'}${l.room()?.zone !== p.room()?.zone ? `（${this.world.zones.get(l.room()?.zone)?.world?.name || this.world.zones.get(l.room()?.zone)?.name || ''}）` : ''}`;
+      const ok = this.worthy(p, l) ? '' : '　{YEL}（不夠格：沒有比你高 5 級以上，或不能討伐）{NOR}';
+      L.push(`  ${pad(`${i + 1}.`, 4)}${pad(l.name, 14)}${pad(`${S.power(l)} 級`, 8)}${pad(this.stepsText(steps), 10)}${where}${ok}`);
+    });
+    L.push('用 ally 〈模擬玩家〉 〈編號〉 指定目標，例如 ally ' + `${this.all().find((s) => s.room() === p.room())?.ids?.[0] || '〈模擬玩家〉'} 1。`);
+    return L.join('\n') + '\n';
+  },
+
+  // 解析 ally 的目標：編號（上一次列表）、名字（可以只打一部分）。
+  // 回傳 { target } 或 { text }（要玩家再挑一次的列表）或 { error }
+  resolveTarget(p, word) {
+    word = String(word || '').trim();
+    if (!word) return { error: '用法：ally 〈模擬玩家〉 〈目標名稱或編號〉（ally targets 列出附近可以討伐的敵人）' };
+    if (/^\d+$/.test(word)) {
+      const list = p.allyTargets || this.candidates(p);
+      const t = list[Number(word) - 1];
+      if (!t) return { error: `沒有第 ${word} 個目標。先用 ally targets 看清單。` };
+      if (t.dead || !t.env) return { error: `第 ${word} 個目標（${t.name}）已經不在了，請重新 ally targets。` };
+      return { target: t };
+    }
+    const low = word.toLowerCase();
+    const all = [...this.world.livings].filter((l) => l instanceof Npc && !l.sim && !l.dead && l.env);
+    const exact = all.filter((l) => l.name === word || (l.ids || []).some((x) => String(x).toLowerCase() === low));
+    const matches = exact.length ? exact : all.filter((l) => l.name.includes(word) || (l.ids || []).some((x) => String(x).toLowerCase().includes(low)));
+    if (!matches.length) return { error: `找不到「${word}」這個討伐目標。（ally targets 列出附近可以討伐的敵人）` };
+    const dist = this.distances(p);
+    const S = this.world.d.skills;
+    const sorted = matches.sort((a, b) => this.stepsTo(dist, a) - this.stepsTo(dist, b) || S.power(b) - S.power(a));
+    // 全都是同一種（同名）：挑最近的那一隻
+    if (new Set(sorted.map((l) => l.name)).size === 1) return { target: sorted[0] };
+    return { text: this.targetListText(p, sorted.slice(0, 15), `{HIY}符合「${word}」的不只一個，請用編號指定：{NOR}`) };
+  },
+
+  // 回傳錯誤訊息或 null
+  allyCheck(p, sim, target) {
+    const S = this.world.d.skills;
+    if (!sim?.sim) return '只能和模擬玩家結盟。';
+    if (sim.room() !== p.room()) return `${sim.name}不在這裡。`;
+    if (sim.ally && sim.ally.leader !== p) return `${sim.name}已經和${sim.ally.leader.name}結盟了。`;
+    if (sim.ally?.leader === p) return `${sim.name}已經是你的盟友了。`;
+    if (!target) return '找不到這個討伐目標。';
+    if (target.has('nokill') || target.isFatima || target.master || target.shop) return `${target.name}不是能討伐的對象。`;
+    const gap = S.power(target) - S.power(p);
+    if (gap <= this.ALLY_GAP) return `${target.name}（${S.power(target)} 級）沒有比你（${S.power(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
+    const cur = this.alliance(p);
+    if (cur && cur.target !== target) return `你正在討伐${cur.target.name}，先完成或解除結盟（ally dismiss）。`;
+    if (cur && cur.sims.length >= this.MAX_ALLIES) return `你最多只能和 ${this.MAX_ALLIES} 名模擬玩家結盟。`;
+    return null;
+  },
+
+  join(p, sim, target) {
+    const S = this.world.d.skills;
+    const err = this.allyCheck(p, sim, target);
+    if (err) return err;
+    sim.ally = { leader: p, target };
+    sim.leader = p;
+    if (!p.followers.includes(sim)) p.followers.push(sim);
+    this.clampLevel(sim);
+    sim.say(`討伐${target.name}？好，算我一份！${p.name}，你往哪走我就跟到哪。`);
+    const steps = this.stepsText(this.stepsTo(this.distances(p), target));
+    p.tell(`{HIG}${sim.name}（${S.power(sim)} 級）答應和你結盟，討伐${target.name}（${S.power(target)} 級，在「${target.room()?.name || '？'}」，距離 ${steps}）。你打架時盟友都會出手，目標倒下後自動解除結盟。{NOR}\n`);
+    const all = this.alliance(p).sims;
+    this.world.d.channel?.news(`${p.name}與模擬玩家${all.map((s) => s.name).join('、')}結盟，誓要討伐${target.name}（${S.power(target)} 級）！`, '{HIG}');
+    return null;
+  },
+
+  // 單一盟友離開（陣亡、解散、任務完成）
+  leave(sim, why) {
+    const p = sim.ally?.leader;
+    sim.ally = null;
+    if (p) p.followers = p.followers.filter((x) => x !== sim);
+    if (sim.leader === p) sim.leader = null;
+    if (why === '陣亡' && p && !this.alliance(p)) p.tell('{YEL}你的盟友都倒下了，結盟解除。{NOR}\n');
+  },
+
+  // 盟友各自回到原本的練功路線
+  sendHome(sim) {
+    if (!sim.env || sim.dead) return;
+    const sect = this.sect(sim.sim?.sect);
+    const room = sim.room();
+    if (!sect || this.inRegion(sect, room)) return;
+    const back = this.rng.pick(this.region(sect));
+    if (!back) return;
+    this.world.d.combat.stopAll(sim);
+    this.world.d.move.teleport(sim, back, `${sim.name}拱了拱手，轉身離去。\n`, `${sim.name}走了過來，看樣子是回來繼續練功的。\n`);
+  },
+
+  dissolve(p, why = 'dismiss') {
+    const cur = this.alliance(p);
+    if (!cur) return false;
+    for (const s of cur.sims) {
+      this.leave(s, why);
+      if (why === 'dismiss') s.say?.('既然如此，咱們就此別過，後會有期。');
+      this.sendHome(s);
+    }
+    return true;
+  },
+
+  // 討伐目標倒下：任務完成，自動解除結盟
+  onTargetDead(t, killer) {
+    const S = this.world.d.skills;
+    const done = new Map();
+    for (const s of this.all()) if (s.ally?.target === t) done.set(s.ally.leader, [...(done.get(s.ally.leader) || []), s]);
+    for (const [p, sims] of done) {
+      for (const s of sims) {
+        this.leave(s, 'done');
+        if (s.room() === p.room()) s.say?.(`${t.name}已經伏誅，這一趟痛快！${p.name}，後會有期。`);
+        this.sendHome(s);
+      }
+      p.tell(`{HIY}討伐目標${t.name}已經倒下，結盟任務完成，盟友各自回去練功了。{NOR}\n`);
+      this.world.d.channel?.news(`${p.name}與模擬玩家${sims.map((s) => s.name).join('、')}聯手討伐${t.name}（${S.power(t)} 級），任務完成！`, '{HIY}');
+    }
+  },
+
+  // 結盟中的行為：盟主不在了就解散；跟上盟主；盟主打架就出手
+  allyAct(npc, room) {
+    const w = this.world;
+    const { leader, target } = npc.ally;
+    if (!leader.env || leader.ghost || !w.players.has(leader.id)) {
+      this.leave(npc, 'gone');
+      this.sendHome(npc);
+      return;
+    }
+    if (!target.env || target.dead) {
+      this.onTargetDead(target, null);
+      return;
+    }
+    const lr = leader.room();
+    if (lr !== room) {
+      if (lr && lr.zone !== 'ghost') w.d.move.teleport(npc, lr, `${npc.name}快步跟了上去。\n`, `${npc.name}快步趕了過來，跟在${leader.name}身邊。\n`);
+      return;
+    }
+    const foes = leader.targets.filter((t) => t.room() === room && !t.dead && t !== npc);
+    if (foes.length) {
+      for (const t of foes) if (!npc.targets.includes(t)) w.d.combat.startFight(npc, t, 'kill');
+      room.broadcast(`${npc.name}大喝一聲：「${leader.name}，我來助你！」搶上前去。\n`, npc);
+    }
+  },
+
+  // ---------- inspect：完整狀態與可掉落物品 ----------
+  statusText(t, me) {
+    const w = this.world;
+    const S = w.d.skills;
+    const I = w.d.items;
+    const sect = this.sect(t.sim?.sect);
+    const L = [];
+    L.push(`{HIY}≡ ${t.name}（${t.ids?.[0] || ''}）的完整狀態 ≡{NOR}`);
+    L.push(`門派：${sect?.name || '—'}　身分：模擬玩家　性別：${t.gender === 'female' ? '女' : '男'}　境界：${REALMS[t.realm]?.name || '凡人'}`);
+    L.push(`等級：${S.power(t)}（你 ${S.power(me)}）　勝算：${w.d.combat.winText(me, t)}　狀態：${t.isFighting() ? `正在和${t.targets.map((x) => x.name).join('、')}交手` : t.unconscious > 0 ? '昏迷' : t.ally ? '隨盟主行動' : '閒逛練功'}`);
+    L.push(t.ally ? `{HIG}結盟：與${t.ally.leader.name}結盟，討伐${t.ally.target.name}（${S.power(t.ally.target)} 級）{NOR}` : `結盟：無（ally ${t.ids?.[0] || t.name} 〈目標〉 可以邀他討伐比你高 ${this.ALLY_GAP} 級以上的敵人）`);
+    L.push(`氣血：${t.hp}/${t.maxHp}　精神：${t.jing}/${t.maxJing}　內力：${t.neili}/${t.maxNeili}`);
+    L.push(`膂力 ${t.attrs.str}　悟性 ${t.attrs.int}　根骨 ${t.attrs.con}　身法 ${t.attrs.dex}　福緣 ${t.attrs.luck}`);
+    L.push(`所在：${t.room()?.name || '—'}（活動範圍：${w.zones.get(sect?.zone)?.world?.name || w.zones.get(sect?.zone)?.name || ''}的練功路線）`);
+    L.push('{HIY}〔武功〕{NOR}');
+    for (const k of Object.keys(t.skills)) {
+      const used = S.enabledAs(t, k).filter((c) => c !== k).map((c) => S.name(c));
+      L.push(`  ${pad(S.name(k), 14)}${pad(`${t.skills[k]} 級`, 8)}${used.length ? `{HIC}← 激發為${used.join('、')}{NOR}` : ''}`);
+    }
+    const fs = S.list(t, 'force');
+    if (fs.length) L.push(`  內功突破加成 ${S.forceBest(t, 'breakthrough', 0)}%　同門加成：${fs.map((f) => S.forceSchoolName(f)).filter(Boolean).join('、') || '—'}`);
+    L.push('{HIY}〔裝備與隨身〕{NOR}（死後全部留在屍體裡）');
+    const gear = t.inv.filter((o) => !o.isLiving);
+    if (!gear.length) L.push('  （身無長物）');
+    const SLOT = { weapon: '兵器', body: '身上', head: '頭上', feet: '腳上', hands: '手上', accessory: '飾品', legs: '腿上', waist: '腰間' };
+    for (const it of gear) L.push(`  ${it.equipped ? `{CYN}[${SLOT[it.equipped] || it.equipped}]{NOR} ` : ''}${it.short ? it.short() : it.name}${I?.isGear?.(it) ? `　${I.stats(it)}` : ''}`);
+    L.push(`  星團幣 ${t.gold || 0} 枚`);
+    L.push('{HIY}〔可掉落物品〕{NOR}');
+    for (const d of t.drops || []) {
+      const p = w.protos.get(w.resolveId(t.proto?.zone || 'sim', d.item));
+      if (!p) continue;
+      const teach = p.book ? `（研讀可學 ${S.name(p.book.skill)}）` : '';
+      L.push(`  ${pad(p.name, 20)}${Math.round(Math.min(1, d.chance ?? 1) * 100)}%${teach}`);
+    }
+    L.push('  另有機會掉落：獸肉／乾糧、金創藥或回氣丹（一般怪物的掉落規則）');
+    L.push('{CYN}模擬玩家不會主動攻擊你；被打倒時會公告，屍體可以 loot 撿取。{NOR}');
+    return L.join('\n') + '\n';
+  },
+
+  listText(me) {
+    const S = this.world.d.skills;
+    const zone = me.room()?.zone;
+    const list = this.all().sort((a, b) => (a.room()?.zone === zone ? 0 : 1) - (b.room()?.zone === zone ? 0 : 1));
+    if (!list.length) return '目前沒有模擬玩家在活動。\n';
+    const L = ['{HIY}目前活動中的模擬玩家（inspect 〈名字〉 查看完整狀態）：{NOR}'];
+    for (const t of list) {
+      const z = this.world.zones.get(t.room()?.zone);
+      L.push(`  ${pad(t.name, 8)}${pad(this.sect(t.sim?.sect)?.name || '', 14)}${pad(`${S.power(t)} 級`, 8)}${z?.world?.name || z?.name || ''}・${t.room()?.name || ''}${t.isFighting() ? '（交手中）' : ''}`);
+    }
+    return L.join('\n') + '\n';
+  },
+};
+
+
+};
 __defs["core/commands/std.js"] = function (__exports, __require) {
 // 標準指令：觀察、移動、物品、裝備、飲食、跟隨。
 
@@ -42517,9 +43698,10 @@ __exports.default = [
     },
   },
   {
-    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：chat、rumor、newbie、nation。',
-    fn(me, arg) {
+    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：chat、rumor、newbie、nation、news（江湖動態公告）。',
+    fn(me, arg, w) {
       if (!arg) return me.tell(`已關閉的頻道：${Object.keys(me.blocked).filter((k) => me.blocked[k]).join('、') || '無'}\n`);
+      arg = w.d.channel?.index?.get(arg) || arg;
       me.blocked[arg] = !me.blocked[arg];
       me.tell(`【${arg}】頻道已${me.blocked[arg] ? '關閉' : '打開'}。\n`);
     },
@@ -42784,16 +43966,22 @@ __exports.default = [
     },
   },
   {
-    name: 'enable', aliases: ['jifa', '激發'], usage: 'enable [類別] [特殊功夫] [off]｜enable 〈類別〉 none', help: '激發特殊功夫。拳腳、兵器、招架、輕功同一類可以同時激發好幾門（不分門派），出招與防守時隨機使出其中一門；內功只能激發一門。enable 〈類別〉 〈功夫〉 off 取消其中一門，enable 〈類別〉 none 全部取消。只輸入 enable 會列出目前狀況。',
+    name: 'enable', aliases: ['jifa', '激發'], usage: 'enable [類別] [特殊功夫] [off]｜enable 〈類別〉 none', help: '激發特殊功夫。內功、拳腳、兵器、招架、輕功同一類都可以同時激發好幾門（不分門派）。招架、輕功激發多門時成功率加總（例如 30%＋20%＋15%＝65%，每層上限對同等級對手 85%，對手每高 1 級 −3%、每低 1 級 +3%），成功後依各門成功率高低抽一門應對；內功激發多門時，內力上限、打坐、突破的加成以最好的那門為主，再乘上次高兩門依等級比例的加乘；激發某門派的內功，同門派的攻擊、招架、輕功成功率提升 30%～45%。enable 〈類別〉 〈功夫〉 off 取消其中一門，enable 〈類別〉 none 全部取消。只輸入 enable 會列出目前狀況。',
     fn(me, arg, w) {
       const S = w.d.skills;
       const [cat, sp, off] = arg.split(/\s+/);
       if (!cat) {
         const cats = [...new Set(['force', 'sword', 'unarmed', 'spells', 'dodge', 'parry', ...Object.keys(me.enabled), ...Object.keys(me.enabledSet || {})])];
-        let o = '目前激發的武功（同一類激發多門時，出招與防守隨機使出其中一門）：\n';
+        let o = '目前激發的武功（招架、輕功激發多門時成功率加總；內功加成同門派的攻擊、招架、輕功）：\n';
         for (const c of cats) {
           const L = S.list(me, c);
-          o += `  ${pad(S.name(c), 10)}${pad(`(${c})`, 12)}${L.length ? `{HIC}${L.map((x) => `${S.name(x)} ${me.skills[x] || 0}`).join('、')}{NOR}` : '—'}　有效等級 ${S.eff(me, c)}\n`;
+          const show = (x) => {
+            const boost = S.forceBoost(me, x) - 1;
+            const sc = c === 'force' ? S.forceSchoolName(x) : null;
+            return `${S.name(x)} ${me.skills[x] || 0}${sc ? `（加成${sc} +${Math.round(S.forceBonusOf(me, x) * 100)}%）` : boost > 0 ? `（內功 +${Math.round(boost * 100)}%）` : ''}`;
+          };
+          o += `  ${pad(S.name(c), 10)}${pad(`(${c})`, 12)}${L.length ? `{HIC}${L.map(show).join('、')}{NOR}` : '—'}　有效等級 ${S.eff(me, c)}\n`;
+          if (c === 'force' && L.length > 1) o += `  ${pad('', 22)}{HIY}多門內功加乘 ×${S.forceSynergy(me).toFixed(2)}{NOR}（內力上限、打坐、突破）\n`;
         }
         return me.tell(o);
       }
@@ -42814,9 +44002,13 @@ __exports.default = [
       if (S.isEnabled(me, cat, sp)) return me.tell(`${def.name}已經激發在${S.name(cat)}了。\n`);
       S.enableAdd(me, cat, sp);
       const L = S.list(me, cat);
-      me.tell(cat === 'force' || L.length === 1
-        ? `你以${def.name}作為${S.name(cat)}的主技能。\n`
-        : `你把${def.name}也激發為${S.name(cat)}：現在${L.map((x) => S.name(x)).join('、')}會隨機使出（有效等級以最高的${S.name(me.enabled[cat])}計）。\n`);
+      let o;
+      if (L.length === 1) o = `你以${def.name}作為${S.name(cat)}的主技能。`;
+      else if (cat === 'force') o = `你把${def.name}也激發為${S.name(cat)}：現在同時運起${L.map((x) => S.name(x)).join('、')}（有效等級以最高的${S.name(me.enabled[cat])}計），內力上限、打坐、突破的加成 ×${S.forceSynergy(me).toFixed(2)}。`;
+      else if (cat === 'dodge' || cat === 'parry') o = `你把${def.name}也激發為${S.name(cat)}：${L.map((x) => S.name(x)).join('、')}的成功率加總，成功時依各門成功率高低抽一門應對（有效等級以最高的${S.name(me.enabled[cat])}計）。`;
+      else o = `你把${def.name}也激發為${S.name(cat)}：現在${L.map((x) => S.name(x)).join('、')}會隨機使出（有效等級以最高的${S.name(me.enabled[cat])}計）。`;
+      if (cat === 'force' && S.forceSchoolName(sp)) o += `{HIC}${S.forceSchoolName(sp)}的攻擊、招架、輕功成功率提升 ${Math.round(S.forceBonusOf(me, sp) * 100)}%。{NOR}`;
+      me.tell(o + '\n');
     },
   },
   {
@@ -42869,16 +44061,17 @@ __exports.default = [
       (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
       if (pf.kind === 'damage') {
-        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name });
+        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name, skill: pf.skill });
       } else if (pf.kind === 'multi') {
         C.msg(room, pf.msg, me, t);
-        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name });
+        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name, skill: pf.skill });
       } else if (pf.kind === 'aoe') {
         C.msg(room, pf.msg, me, t);
-        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name });
+        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name, skill: pf.skill });
       } else if (pf.kind === 'busy') {
         C.msg(room, pf.msg, me, t);
-        const ap = C.attackPower(me, pf.cat);
+        // 同門派的內功加成這一招的成功率
+        const ap = C.attackPower(me, pf.cat) * S.forceBoost(me, pf.skill);
         const dp = S.eff(t, 'dodge') * 2 + t.attrs.dex;
         if (w.rng.random() * (ap + dp) < ap) {
           t.busy += pf.rounds;
@@ -43026,6 +44219,52 @@ __exports.default = [
       if (!me.isFighting()) return me.tell('你又沒在打架。\n');
       me.guard = 2;
       me.act(`${me.name}沉腰立馬，架起了防禦的架勢。\n`, '{HIC}你沉腰立馬，全神貫注地防禦。（兩回合內受到的傷害減半）{NOR}\n');
+    },
+  },
+  {
+    name: 'inspect', aliases: ['查看', 'chakan'], free: true, usage: 'inspect [模擬玩家]', help: '查看模擬玩家的完整狀態（等級、氣血內力、天賦、武功、裝備）與可掉落物品。不加對象會列出目前活動中的模擬玩家在哪裡。',
+    fn(me, arg, w) {
+      if (!arg) return me.tell(w.d.sim.listText(me));
+      const t = findLiving(me, arg);
+      if (!t || t === me) return me.tell('這裡沒有這個人。（不加對象輸入 inspect 可以看模擬玩家在哪裡）\n');
+      if (!t.sim && (me.wiz || 0) < 2) return me.tell(`你看不出${t.name}的底細。inspect 只能查看模擬玩家；估量實力請用 consider。\n`);
+      me.tell(w.d.sim.statusText(t, me));
+    },
+  },
+  {
+    name: 'ally', aliases: ['結盟'], usage: 'ally targets｜ally 〈模擬玩家〉 〈目標名稱或編號〉｜ally｜ally dismiss', help: '找模擬玩家結盟，一起討伐比你高 5 級以上的敵人。最多 2 名，他們不會拒絕；結盟後跟著你行動，你打架時全部出手，他們打倒的敵人也算你的。討伐目標倒下（任務完成）後自動解除結盟。ally targets 列出這一區夠格討伐的敵人（近的在前、附編號）；目標可以用編號，也可以只打名字的一部分，同名的挑最近的那一隻，不同名的會列出來讓你用編號挑。ally 看目前的結盟，ally dismiss 解除。',
+    fn(me, arg, w) {
+      const D = w.d.sim;
+      const S = w.d.skills;
+      if (!arg) {
+        const cur = D.alliance(me);
+        if (!cur) return me.tell(`你目前沒有結盟。遇上比你高 ${D.ALLY_GAP} 級以上的敵人時，可以找身邊的模擬玩家 ally 〈模擬玩家〉 〈目標〉，最多 ${D.MAX_ALLIES} 名。（ally targets 列出這一區夠格的敵人，inspect 看模擬玩家在哪裡）\n`);
+        const t = cur.target;
+        const steps = D.stepsText(D.stepsTo(D.distances(me), t));
+        return me.tell(`{HIG}結盟討伐：${t.name}（${S.power(t)} 級，在「${t.room()?.name || '？'}」，距離 ${steps}）{NOR}\n${cur.sims.map((s) => `  ${s.name}（${D.sect(s.sim.sect)?.name}，${S.power(s)} 級）氣血 ${Math.round((s.hp / s.maxHp) * 100)}%　${s.room() === me.room() ? '在身邊' : s.room()?.name || ''}`).join('\n')}\n`);
+      }
+      if (/^(dismiss|none|off|解除|解散)$/.test(arg)) {
+        return me.tell(D.dissolve(me) ? '你解除了結盟，盟友各自回去練功了。\n' : '你目前沒有結盟。\n');
+      }
+      if (/^(targets?|list|目標|清單)$/.test(arg)) {
+        const list = D.candidates(me);
+        if (!list.length) return me.tell(`這一區沒有比你（${S.power(me)} 級）高 ${D.ALLY_GAP} 級以上、可以討伐的敵人。\n`);
+        return me.tell(D.targetListText(me, list, `{HIY}這一區可以結盟討伐的敵人（比你 ${S.power(me)} 級高 ${D.ALLY_GAP} 級以上，近的在前）：{NOR}`));
+      }
+      const [simWord, ...rest] = arg.split(/\s+/);
+      const sim = findLiving(me, simWord);
+      if (!sim || !sim.sim) return me.tell('這裡沒有這位模擬玩家。（inspect 看模擬玩家在哪裡）\n');
+      const cur = D.alliance(me);
+      let target = cur?.target;
+      if (rest.length) {
+        const r = D.resolveTarget(me, rest.join(' '));
+        if (r.error) return me.tell(r.error + '\n');
+        if (r.text) return me.tell(r.text);
+        target = r.target;
+      }
+      if (!target) return me.tell('用法：ally 〈模擬玩家〉 〈目標名稱或編號〉（ally targets 列出這一區可以討伐的敵人）\n');
+      const err = D.join(me, sim, target);
+      if (err) me.tell(err + '\n');
     },
   },
   {
@@ -44210,6 +45449,7 @@ __require("web/local.js");
   // ---------- 點選人物、物品時的動作選單 ----------
   const ACTIONS = {
     npc: (k) => [['看', `look ${k}`], ['打聽…', `ask ${k} about `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`], ['拜師', `bai ${k}`], ['學…', `learn ${k} `, true], ['武功', `skills ${k}`]],
+    sim: (k) => [['看', `look ${k}`], ['完整狀態', `inspect ${k}`], ['結盟討伐…', `ally ${k} `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`]],
     player: (k) => [['看', `look ${k}`], ['私聊…', `tell ${k} `, true], ['切磋', `fight ${k}`], ['結拜', `swear ${k}`]],
     item: (k) => [['看', `look ${k}`], ['撿起', `get ${k}`]],
     corpse: (k) => [['看', `look ${k}`], ['拿全部', `get all from ${k}`]],

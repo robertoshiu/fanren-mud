@@ -1,6 +1,6 @@
 // SKILL_D：有效等級、技能上限、升級、攻擊技能選擇、招式敘述。
 
-import { REALMS } from '../realms.js';
+import { REALMS, FAMILIES, SCHOOLS } from '../realms.js';
 import { BODY_PARTS, DEFAULT_DODGE, DEFAULT_PARRY_HAND, DEFAULT_PARRY_WEAPON } from '../content/skills.js';
 
 export default {
@@ -30,7 +30,7 @@ export default {
     return Math.floor(base / 2) + special + buff;
   },
 
-  // ---------- 同一類可以同時激發多門特殊功夫（內功只能一門） ----------
+  // ---------- 同一類可以同時激發多門特殊功夫（內功也可以） ----------
   // enabled[cat] 是主技能（等級最高的那門），enabledSet[cat] 是這一類激發中的全部
   list(l, cat) {
     const set = l.enabledSet?.[cat];
@@ -55,7 +55,6 @@ export default {
   },
 
   enableAdd(l, cat, sp) {
-    if (cat === 'force') { l.enabled.force = sp; if (l.enabledSet) delete l.enabledSet.force; return; }
     const L = [...this.list(l, cat)];
     if (!L.includes(sp)) L.push(sp);
     l.enabledSet = { ...(l.enabledSet || {}), [cat]: L };
@@ -64,6 +63,12 @@ export default {
 
   enableRemove(l, cat, sp) {
     const L = sp ? this.list(l, cat).filter((x) => x !== sp) : [];
+    // 全部取消：直接清掉（空陣列會讓 list 退回 enabled[cat]，等於沒取消）
+    if (!L.length) {
+      delete l.enabled[cat];
+      if (l.enabledSet) delete l.enabledSet[cat];
+      return;
+    }
     l.enabledSet = { ...(l.enabledSet || {}), [cat]: L };
     this.syncPrimary(l, cat);
   },
@@ -122,9 +127,8 @@ export default {
     return 'unarmed';
   },
 
-  attackAction(l, cat) {
+  attackAction(l, cat, sp = this.pick(l, cat)) {
     const rng = this.world.rng;
-    const sp = this.pick(l, cat);
     if (l.attackMsgs) return rng.pick(l.attackMsgs);
     const list = (sp && this.defs[sp]?.actions) || this.defs[cat]?.actions || this.defs.unarmed.actions;
     return rng.pick(list);
@@ -145,6 +149,69 @@ export default {
 
   forceSkill(l) {
     return l.enabled.force || null;
+  },
+
+  // 激發中的內功裡，某項屬性（dazuo、capBonus、breakthrough、absorb）最好的那門
+  forceWith(l, key) {
+    let best = null;
+    for (const sp of this.list(l, 'force')) {
+      const v = this.defs[sp]?.[key];
+      if (v && (!best || v > this.defs[best][key])) best = sp;
+    }
+    return best;
+  },
+
+  forceBest(l, key, fallback = null) {
+    const sp = this.forceWith(l, key);
+    return sp ? this.defs[sp][key] : fallback;
+  },
+
+  // 多門內功的加乘：以等級最高的主內功 A 為準，次高的兩門 B、C 依「等級 ÷ A 的等級」各乘上去
+  // 例：B 是 A 的 80% → ×1.8；再加 C 是 A 的 30% → ×1.8×1.3＝×2.34（第四門以後不計）
+  forceSynergy(l) {
+    const lv = this.list(l, 'force').map((sp) => l.skills?.[sp] || 0).sort((x, y) => y - x);
+    if (lv.length < 2 || !(lv[0] > 0)) return 1;
+    return lv.slice(1, 3).reduce((m, v) => m * (1 + v / lv[0]), 1);
+  },
+
+  // 武功所屬的門派（門派武功看 family；逍遙派之類的秘笈看 school）
+  school(sp) {
+    const d = sp && this.defs[sp];
+    return (d && (d.family || d.school)) || null;
+  },
+
+  // 內功加成：激發了某門派的內功，同門派的攻擊、招架、輕功成功率提升 30%～45%（內功 200 級時最高）
+  // 只算玩家；NPC 的強弱一律由等級決定
+  forceBonusOf(l, f) {
+    return 0.3 + 0.15 * Math.min(1, (l.skills?.[f] || 0) / 200);
+  },
+
+  forceBoost(l, sp) {
+    if (!l?.isPlayer || !sp) return 1;
+    const sc = this.school(sp);
+    if (!sc || this.defs[sp]?.cats?.includes('force')) return 1;
+    let b = 0;
+    for (const f of this.list(l, 'force')) if (this.school(f) === sc) b = Math.max(b, this.forceBonusOf(l, f));
+    return 1 + b;
+  },
+
+  // 某門內功加成哪個門派（給 enable 列表顯示）
+  forceSchoolName(f) {
+    const sc = this.school(f);
+    return sc ? (FAMILIES[sc]?.name || SCHOOLS[sc] || sc) : null;
+  },
+
+  // 依權重抽一門：parts = [{ sp, chance }]
+  weightedPick(parts) {
+    if (parts.length <= 1) return parts[0]?.sp ?? null;
+    const total = parts.reduce((s, x) => s + x.chance, 0);
+    if (!(total > 0)) return parts[0]?.sp ?? null;
+    let r = this.world.rng.random() * total;
+    for (const x of parts) {
+      r -= x.chance;
+      if (r < 0) return x.sp;
+    }
+    return parts[parts.length - 1].sp;
   },
 
   // 列出某人能 perform 的招式

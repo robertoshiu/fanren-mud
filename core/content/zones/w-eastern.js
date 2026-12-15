@@ -207,7 +207,7 @@ export default {
       desc: '收割過後無人照料的麥田，殘稈東倒西歪，田埂上滿是被啃斷的麥穗與細小蹄印。歪斜的稻草人帽簷上停著幾隻烏鴉，風一吹，枯黃麥浪沙沙作響，偶有毛茸茸的影子從稈間一竄而過。往北回到諾頓大陸・遠風鎮大道；往南再深入是廢棄磨坊，那裡的對手更強。',
       exits: { north: 'west-road', south: 'train-23' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-horned-hare', max: 2 }],
+      spawns: [{ npc: 'tr-horned-hare', max: 1 }],
     },
 
     'train-23': {
@@ -215,7 +215,7 @@ export default {
       desc: '河邊一座水車早已停轉的老磨坊，木葉片爛了大半，屋頂塌出一個大洞。屋內散落著翻倒的麵粉袋、生鏽的鐵鍋與啃剩的骨頭，牆上用木炭畫滿歪扭的記號，空氣裡混著霉味與刺鼻的腥臊。往北回到荒麥田埂；往南再深入是霧松菇林，那裡的對手更強。',
       exits: { north: 'train-18', south: 'train-28' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-goblin-scavenger', max: 2 }],
+      spawns: [{ npc: 'tr-goblin-scavenger', max: 1 }],
     },
 
     'train-28': {
@@ -223,7 +223,7 @@ export default {
       desc: '老松林底下終年不見天日，地面鋪著厚厚的松針與青苔，大大小小的菇傘從樹根間冒出，有的比人還高。白霧在樹幹間緩緩流動，四下靜得只聽見水珠從傘緣滴落，偶爾某朵菇傘還會自己挪動位置。往北回到廢棄磨坊；往南再深入是斷垣哨塔，那裡的對手更強。',
       exits: { north: 'train-23', south: 'train-33' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-mushroom-sprite', max: 2 }],
+      spawns: [{ npc: 'tr-mushroom-sprite', max: 1 }],
     },
 
     'train-33': {
@@ -231,7 +231,7 @@ export default {
       desc: '山坡上一座早已廢棄的石砌哨塔，塔頂塌了半邊，旗桿只剩一截焦黑木樁。塔下圍著一圈殘破木柵，地上散著鏽蝕的箭頭與爛掉的皮靴，火堆餘燼還帶著溫度，顯然有人才剛在這裡歇過腳。往北回到霧松菇林；往南再深入是鹽風海崖，那裡的對手更強。',
       exits: { north: 'train-28', south: 'train-38' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-tower-deserter', max: 2 }],
+      spawns: [{ npc: 'tr-tower-deserter', max: 1 }],
     },
 
     'train-38': {
@@ -239,7 +239,7 @@ export default {
       desc: '林地在這裡驟然斷開，崖下是灰黑色的海。崖頂寸草不生，岩石被鹽霧蝕出蜂窩般的孔洞，崖縫裡堆著乾枯的海草和魚骨。海風又鹹又冷，夾著浪頭拍岸的轟響，頭頂不時掠過一道巨大的翅影。往北回到斷垣哨塔；往南再深入是雷殛礁岸，那裡的對手更強。',
       exits: { north: 'train-33', south: 'train-43' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-brine-eagle', max: 2 }],
+      spawns: [{ npc: 'tr-brine-eagle', max: 1 }],
     },
 
     'train-43': {
@@ -247,7 +247,7 @@ export default {
       desc: '海崖底下一片漆黑礁岸，岩石被雷火劈得焦裂，縫隙裡積著冒泡的海水。烏雲終年壓在頭頂，紫白電光在雲層裡無聲遊走。礁石間立著幾尊面目被浪磨平的古老石像，有幾尊的位置似乎和上次不太一樣。往北回到鹽風海崖；這裡已經是這條路的盡頭。',
       exits: { north: 'train-38' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-reef-gargoyle', max: 2 }],
+      spawns: [{ npc: 'tr-reef-gargoyle', max: 1 }],
     },
   },
 

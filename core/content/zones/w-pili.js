@@ -979,7 +979,7 @@ export default {
       desc: '一條被野獸踩出來的小徑，夾在兩片長滿青苔的巨石之間，石面濕滑，滲著山泉。頭頂古藤垂得極低，藤上結著一串串紫黑的野果，被啄得只剩半邊。林間霧氣很重，風一過，霧裡便傳來幾聲尖銳的怪笑。往西北回到不歸路；往東南再深入是瘴霧竹海，那裡的對手更強。',
       exits: { northwest: 'bamboo', southeast: 'train-83' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-redface-mandrill', max: 2 }],
+      spawns: [{ npc: 'tr-redface-mandrill', max: 1 }],
     },
 
     'train-83': {
@@ -987,7 +987,7 @@ export default {
       desc: '無邊的竹林，竹竿粗如碗口，竹葉間積著一層淡綠的瘴氣，吸進喉嚨微微發甜。落葉厚得沒過腳踝，踩下去軟綿綿的，底下不時有什麼滑過。竹竿上纏著一圈圈蛻下的蛇皮，最長的一條從竹根纏到竹梢。往西北回到苔石野徑；往東南再深入是斷澗鷲巖，那裡的對手更強。',
       exits: { northwest: 'train-78', southeast: 'train-88' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-jade-python', max: 2 }],
+      spawns: [{ npc: 'tr-jade-python', max: 1 }],
     },
 
     'train-88': {
@@ -995,7 +995,7 @@ export default {
       desc: '一道斷澗把山體劈成兩半，澗上沒有橋，只有幾根被風蝕得發白的枯木橫架兩岸。巖壁上掛滿巨大的鳥巢，巢邊堆著一層層白骨，有獸骨，也有半截生鏽的刀。風從澗底呼嘯而上，捲起幾根鐵灰色的長羽。往西北回到瘴霧竹海；往東南再深入是熊骨荒嶺，那裡的對手更強。',
       exits: { northwest: 'train-83', southeast: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-ironquill-vulture', max: 2 }],
+      spawns: [{ npc: 'tr-ironquill-vulture', max: 1 }],
     },
 
     'train-93': {
@@ -1003,7 +1003,7 @@ export default {
       desc: '荒嶺上的樹木被連根拔起，橫七豎八地倒在地上，樹幹上留著齒痕。嶺頂堆著一座小山似的亂石，石堆下散落著一副副巨大的骨架，被啃得乾乾淨淨。空氣裡瀰漫著濃重的腥臊，連鳥叫都聽不見。往西北回到斷澗鷲巖；往東南再深入是霜嶺絕谷，那裡的對手更強。',
       exits: { northwest: 'train-88', southeast: 'train-98' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-stoneback-bear', max: 2 }],
+      spawns: [{ npc: 'tr-stoneback-bear', max: 1 }],
     },
 
     'train-98': {
@@ -1011,7 +1011,7 @@ export default {
       desc: '谷中終年不見日光，岩壁上結滿冰凌，寒氣從地底一陣陣滲出，連呼出的氣都凝成了霜。谷底積雪上印著一行碗口大的爪印，間距寬得驚人。幾具凍僵的鹿屍半埋在雪裡，喉嚨上都有一道相同的咬痕。往西北回到熊骨荒嶺；這裡已經是這條路的盡頭。',
       exits: { northwest: 'train-93' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'tr-frostline-tiger', max: 2 }],
+      spawns: [{ npc: 'tr-frostline-tiger', max: 1 }],
     },
   },
 
@@ -5738,8 +5738,9 @@ export default {
       name: "《朱皇寶典》",
       ids: ["zhuhuang codex", "book", "朱皇寶典", "寶典"],
       unit: "冊",
-      desc: "記載鬼族戰神銀鍠朱武武學心要與納真神訣之秘典。",
-      type: "misc",
+      desc: "記載鬼族戰神銀鍠朱武武學心要與納真神訣之秘典，研讀可練成朱皇寶典。",
+      type: "book",
+      book: { skill: "zhuhuang-baodian", max: 140 },
       value: 7500,
       weight: 1,
     },

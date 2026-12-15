@@ -79,6 +79,19 @@ export class World {
       }
     }
     for (const zone of this.zones.values()) this.resetZone(zone);
+    // 模擬玩家：開服就在各世界的練功路線上生成（見 daemons/sim.js）
+    if (this.zones.has('sim')) this.safe(() => this.d.sim?.spawnAll());
+  }
+
+  // 暫時換一組亂數執行 fn（模擬玩家的戰鬥用自己的亂數，不影響世界亂數）
+  withRng(rng, fn) {
+    const old = this.rng;
+    this.rng = rng;
+    try {
+      return fn();
+    } finally {
+      this.rng = old;
+    }
   }
 
   // 檢查所有參照：給測試與啟動時用
@@ -204,6 +217,7 @@ export class World {
   minute() {
     this.safe(() => this.d.life.minute());
     this.safe(() => this.d.nature.minute());
+    if (this.zones.has('sim')) this.safe(() => this.d.sim?.minute());
     const m = this.pulses / PULSES_PER_MIN;
     if (m % this.config.autosaveMin === 0) this.safe(() => this.saveAll());
   }

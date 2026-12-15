@@ -1,10 +1,16 @@
 // COMBAT_D：先閃避、後招架、皆失敗才命中（判定順序依北大俠客行），昏迷、死亡、屍體、獎勵。
 
 import { Npc, Player, Item } from '../entity.js';
-import { fill, pronoun } from '../text.js';
+import { fill, pronoun, span, markMoves, resolveSpans, WEAPON_COLOR } from '../text.js';
 
 // 閃避與招架判定的權重（0.5 讓命中率約五到六成，戰鬥節奏較快）
 const DEFENSE = 0.5;
+// 輕功、招架同時激發多門時成功率加總，但每一層有上限：對上同等級的對手 85%，
+// 對手每高我 1 級上限少 3%、每低我 1 級多 3%（最低 5%、最高 95%，免得完全躲不掉或完全打不中）
+const MAX_DEFENSE = 0.85;
+const CAP_PER_LEVEL = 0.03;
+const CAP_MIN = 0.05;
+const CAP_MAX = 0.95;
 
 export default {
   init(world) {
@@ -246,6 +252,44 @@ export default {
     return cur === skill && this.world.rng.chance(this.procChance(t, skill));
   },
 
+  // ---------- 輕功／招架的成功率 ----------
+  // 每一門激發中的功夫各有自己的成功率（用這門的等級算），多門時加總：A 30% + B 20% + C 15% = 65%（上限見 defenseCap）。
+  // 等級低的副功夫依「本身等級 ÷ 最高那門等級」打折，免得一堆一級的功夫也能疊上去。
+  // 同門派的內功有激發時，這門的成功率再乘上內功加成；攻擊方用的招式若有同門派內功加成，防守成功率反過來除以它。
+  // 回傳 { total, parts: [{ sp, chance }] }；成功後再依各門成功率高低抽一門出來應對。
+  defenseChance(a, t, slot, ap, atkBoost = 1) {
+    const w = this.world;
+    const S = w.d.skills;
+    const L = S.list(t, slot);
+    const nb = this.neiliBonus(t);
+    const extra = slot === 'dodge' ? (w.d.items?.bonus(t, 'dodge') || 0) : 0;
+    const attr = slot === 'dodge' ? t.attrs.dex : t.attrs.str / 2;
+    const guard = slot === 'parry' && t.guard > 0 ? 2 : 1;
+    const power = (lv, sp) => (lv + extra) * 2 * (slot === 'dodge' ? (S.def(sp)?.dodgeBonus || 1) : 1) + attr + nb;
+    const one = (p, sp) => (DEFENSE * guard * p) / (ap + p) * S.forceBoost(t, sp) / atkBoost;
+    let parts;
+    if (L.length <= 1 || !t.isPlayer) {
+      const sp = L.length > 1 ? S.pick(t, slot) : L[0] || null;
+      parts = [{ sp, chance: one(power(S.eff(t, slot), sp), sp) }];
+    } else {
+      const base = Math.floor((t.skills[slot] || 0) / 2) + (t.buffs?.[slot]?.amount || 0);
+      const top = Math.max(1, ...L.map((sp) => t.skills[sp] || 0));
+      parts = L.map((sp) => {
+        const lv = t.skills[sp] || 0;
+        return { sp, chance: one(power(base + lv, sp), sp) * (lv / top) };
+      });
+    }
+    const total = Math.min(this.defenseCap(a, t), parts.reduce((s, x) => s + x.chance, 0));
+    return { total, parts };
+  },
+
+  // 每一層（輕功、招架）成功率的上限：防守方 t 對上攻擊方 a，同等級 85%，對手每高 1 級 −3%、每低 1 級 +3%
+  defenseCap(a, t) {
+    const S = this.world.d.skills;
+    const gap = a ? S.power(t) - S.power(a) : 0;
+    return Math.max(CAP_MIN, Math.min(CAP_MAX, Math.round((MAX_DEFENSE + gap * CAP_PER_LEVEL) * 1000) / 1000));
+  },
+
   // 持兵器時拳腳也能趁隙出手：拳腳（unarmed）有效等級越高越常補上一記（最多三成），傷害六成、不算兵器
   martialFollow(a, t) {
     if (!a.weapon() || t.dead || t.unconscious > 0 || !a.targets.includes(t) || a.busy > 0) return;
@@ -260,7 +304,7 @@ export default {
       `$N手中$w虛晃一招，${art}另一掌拍向$n的$l！`,
       `$N欺身而上，${art}一肘撞向$n的$l！`,
     ]);
-    this.attack(a, t, { cat: 'unarmed', bare: true, mult: 0.6, tpl });
+    this.attack(a, t, { cat: 'unarmed', bare: true, mult: 0.6, tpl, skill: sp });
   },
 
   // 個人化訊息：攻擊者看到「你」，目標也看到「你」
@@ -268,18 +312,22 @@ export default {
   // opts.dmg：傷害數字，只給攻守雙方看（set numbers off 可以關掉）
   msg(room, tpl, a, t, v = {}, opts = {}) {
     if (!room) return;
+    // 武器與招式各上一種顏色
+    tpl = markMoves(tpl);
+    const vars = { ...v };
+    if (vars.w) vars.w = span(vars.w, WEAPON_COLOR);
     for (const viewer of room.livings()) {
       const party = viewer === a || viewer === t;
       if (opts.minor && !party && viewer.settings?.combat === 'brief') continue;
       let text = fill(tpl, {
-        ...v,
+        ...vars,
         N: viewer === a ? '你' : a.name,
         n: t ? (viewer === t ? '你' : t.name) : '',
         P: viewer === a ? '你' : pronoun(a),
         p: t ? (viewer === t ? '你' : pronoun(t)) : '',
       });
       if (opts.dmg && party && viewer.settings?.numbers !== false) text += ` {WHT}(${viewer === t ? '-' : ''}${opts.dmg}){NOR}`;
-      viewer.tell(text + '\n');
+      viewer.tell(resolveSpans(text) + '\n');
     }
   },
 
@@ -294,7 +342,7 @@ export default {
     return ap;
   },
 
-  // 單次攻擊；opts.mult 傷害倍率、opts.tpl 自訂敘述、opts.noDefense 不能閃避招架
+  // 單次攻擊；opts.mult 傷害倍率、opts.tpl 自訂敘述、opts.noDefense 不能閃避招架、opts.skill 這一招用哪一門特殊功
   attack(a, t, opts = {}) {
     const w = this.world;
     if (w.d.mecha && (a.mech || t.mech)) return w.d.mecha.attack(a, t, opts);
@@ -304,13 +352,15 @@ export default {
     const cat = opts.cat || S.attackCat(a);
     const wp = a.weapon();
     const vars = { w: wp ? wp.name : '雙手', l: S.bodyPart() };
+    // 這一招由哪一門使出（同類激發多門時隨機）；同門派的內功有激發就加成這一招的成功率
+    const sp = opts.skill !== undefined ? opts.skill : S.pick(a, cat);
+    const atkBoost = S.forceBoost(a, sp);
     const ap = this.attackPower(a, cat);
-    const nb = this.neiliBonus(t);
-    // 輕功、招架同時激發多門時，這一招隨機由其中一門應對（神功的發動也看這一門）
-    t.defending = { dodge: S.pick(t, 'dodge'), parry: S.pick(t, 'parry') };
-    const dp = (S.eff(t, 'dodge') + (w.d.items?.bonus(t, 'dodge') || 0)) * 2 * (w.content.skills[t.defending.dodge]?.dodgeBonus || 1) + t.attrs.dex + nb;
-    const pp = S.eff(t, 'parry') * 2 + t.attrs.str / 2 + nb;
-    const tpl = opts.tpl || S.attackAction(a, cat);
+    // 輕功、招架同時激發多門時成功率加總；由哪一門應對依各門成功率高低抽出（神功的發動也看這一門）
+    const dodge = this.defenseChance(a, t, 'dodge', ap, atkBoost);
+    const parry = this.defenseChance(a, t, 'parry', ap, atkBoost);
+    t.defending = { dodge: S.weightedPick(dodge.parts), parry: S.weightedPick(parry.parts) };
+    const tpl = opts.tpl || S.attackAction(a, cat, sp);
     // 斗轉星移（防守方激發在輕功）：閃開對方的絕招，並用對方那一招的五成力道反擊回去（反彈的是對方的招式，不是自己的）
     if (opts.special && this.procs(t, 'dodge', 'douzhuan-xingyi')) {
       const would = this.mitigate(this.baseDamage(a, cat) * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
@@ -321,8 +371,8 @@ export default {
       return { result: 'reflect', dmg: back };
     }
     let result;
-    if (!opts.noDefense && rng.random() * (ap + dp) < dp * DEFENSE) result = 'dodge';
-    else if (!opts.noDefense && rng.random() * (ap + pp) < pp * DEFENSE * (t.guard > 0 ? 2 : 1)) result = 'parry';
+    if (!opts.noDefense && rng.random() < dodge.total) result = 'dodge';
+    else if (!opts.noDefense && rng.random() < parry.total) result = 'parry';
     else result = 'hit';
 
     if (result === 'dodge') {
@@ -332,7 +382,9 @@ export default {
     }
     if (result === 'parry') {
       const tw = t.weapon();
-      this.msg(room, `${tpl}${fill(S.parryMsg(t, t.defending.parry), { w: tw ? tw.name : '雙手' })}`, a, t, vars, { minor: true });
+      // 招架敘述裡的 $w 是防守方自己的兵器，先換掉（其他 $n 之類的留給 msg 依觀看者代換）
+      const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(tw ? tw.name : '雙手', WEAPON_COLOR));
+      this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
       return { result };
     }
@@ -457,15 +509,29 @@ export default {
     t.dead = true;
     const corpse = this.makeCorpse(t);
     if (room) corpse.moveTo(room);
+    // 模擬玩家：被誰殺死都公告；模擬玩家打贏怪物也可能升級
+    if (t.sim) w.d.sim?.onDeath(t, killer, room);
+    if (killer?.sim && !t.sim) w.d.sim?.onKill(killer, t);
     let player = killer;
     if (player?.isFatima) player = player.owner;
+    // 結盟中的模擬玩家打倒的，算在盟主（玩家）頭上：經驗、任務、懸賞都算
+    if (player?.sim && player.ally?.leader) player = player.ally.leader;
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
+      // 以弱勝強：擊殺比自己高 10 級以上的對手，江湖公告
+      const S = w.d.skills;
+      const gap = S.power(t) - S.power(player);
+      if (gap > 10 && !t.summoned) {
+        const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
+        w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
+      }
       this.reward(player, t, corpse);
       w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
+    // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
+    w.d.sim?.onTargetDead(t, killer);
     w.removeLiving(t);
   },
 
@@ -610,7 +676,7 @@ export default {
   autoTarget(me) {
     const room = me.room();
     const npcs = room.livings().filter((l) => l instanceof Npc && !l.has('nokill') && !l.isFatima && l.unconscious <= 0 && !l.ghost && !this.challengeBlock(me, l));
-    const safeToHit = (l) => !l.shop && !l.master && !l.has('guard') && !l.claimGuard;
+    const safeToHit = (l) => !l.shop && !l.master && !l.has('guard') && !l.claimGuard && !l.sim;
     return npcs.find((l) => l.targets.includes(me)) || npcs.find((l) => l.has('aggressive')) || npcs.find(safeToHit) || null;
   },
 
@@ -625,7 +691,8 @@ export default {
     for (const it of [...t.inv]) {
       const worn = !!it.equipped;
       it.equipped = null;
-      if (!worn || w.rng.chance(0.25)) it.moveTo(c);
+      // 模擬玩家身上的東西全部留在屍體裡
+      if (!worn || t.sim || w.rng.chance(0.25)) it.moveTo(c);
       else it.moveTo(null);
     }
     const rank = t.rank || null;
