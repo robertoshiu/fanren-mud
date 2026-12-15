@@ -124,10 +124,13 @@ export default {
     if (!next) return me.tell('你已經到達這個世界所能容納的最高境界了。\n');
     if (me.isFighting()) return me.tell('戰鬥中無法突破！\n');
     const lacks = [];
-    if (me.exp < next.exp) lacks.push(`經驗需要 ${next.exp}（目前 ${me.exp}）`);
-    if (me.maxNeili < next.neili) lacks.push(`內力上限需要 ${next.neili}（目前 ${me.maxNeili}）`);
+    if (me.exp < next.exp) lacks.push(`經驗需要 ${next.exp}（目前 ${me.exp}）——打怪、切磋、劇情與懸賞都有經驗，hunt 看附近適合的對手`);
+    if (me.maxNeili < next.neili) lacks.push(`內力上限需要 ${next.neili}（目前 ${me.maxNeili}）——dazuo 〈氣血〉 打坐提升內力上限，最多到內功等級允許的 ${this.forceCap(me)}${this.forceCap(me) < next.neili ? '，先把內功練高' : ''}`);
     const pill = next.item ? me.inv.find((o) => o.pill?.effect === 'realm' && o.pill.realm === next.item) : null;
-    if (next.item && !pill) lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）`);
+    if (next.item && !pill) {
+      const mat = [...w.protos.values()].find((x) => x.pill?.effect === 'realm' && x.pill.realm === next.item);
+      lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）${mat ? `——${w.d.require.itemSource(mat.id) || '各地首領身上可能帶著'}（intel 材料 看全部）` : ''}`);
+    }
     if (me.hp < me.maxHp * 0.8) lacks.push('氣血要在八成以上');
     if (lacks.length) return me.tell(`你想要突破到{HIY}${next.name}{NOR}境界，但是：\n  ${lacks.join('\n  ')}\n`);
 

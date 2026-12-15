@@ -28,10 +28,10 @@ export default {
   board(p, arg) {
     const room = p.room();
     if (p.mech) return p.tell('你已經在 MH 裡了。\n');
-    if (!room.has('hangar')) return p.tell('這裡沒有你的 MH，得到機庫才能搭乘。\n');
+    if (!room.has('hangar')) return p.tell(`這裡沒有你的 MH，得到機庫才能搭乘。${this.world.d.require.mhHowTo(p)}\n`);
     if (p.isFighting()) return p.tell('戰鬥中沒辦法爬進駕駛艙！\n');
     const owned = [...p.mhOwned, ...(p.mhLoan ? [p.mhLoan] : [])];
-    if (!owned.length) return p.tell('你沒有任何 MH。可以向機庫長購買（mhbuy），或打聽能不能借機。\n');
+    if (!owned.length) return p.tell(`你沒有任何 MH。${this.world.d.require.mhHowTo(p)}\n`);
     const key = arg && owned.includes(arg) ? arg : owned[owned.length - 1];
     const m = MODELS[key];
     p.mech = { model: key, name: m.name, power: m.power, armor: m.armor, hp: m.hp, maxHp: m.hp, buster: m.buster };
@@ -152,7 +152,7 @@ export default {
     if (p.mhOwned.length) return npc.say('你自己就有機體了，還借什麼？');
     if (p.mhLoan) return npc.say('練習機已經借給你了，在機庫輸入 board 就能搭乘。');
     const questOk = this.world.d.quest.current(p)?.id === 'battle';
-    if (!questOk && p.family !== 'knight') return npc.say('練習機只借給騎士團的人，或是奉了王宮命令出征的人。');
+    if (!questOk && p.family !== 'knight') return npc.say(`練習機只借給騎士團的人，或是奉了王宮命令出征的人。想要自己的機體，可以跟我買——輸入 mhbuy 看機型與價錢。`);
     p.mhLoan = 'trainer';
     npc.say('練習機「白鷺」借你了。在機庫輸入 board 搭乘，下機時它會自己開回來。別把它弄壞了！');
   },

@@ -26,11 +26,12 @@ export default {
     if (q) {
       o += `{HIY}【主線・星墜之子 ${p.quests.main.step + 1}/${MAIN.length}】${q.title}{NOR}\n  ${q.desc}\n`;
       if (q.goal.count > 1) o += `  進度：${this.progress(p, q)}/${q.goal.count}\n`;
+      o += w.d.require.text(w.d.require.goalHints(p, q.goal));
     } else o += '{HIG}【主線】星墜之子 已完成。{NOR}\n';
     const s = p.quests.sect;
-    if (s) o += `{HIY}【師門】{NOR}擊殺${s.name} ${s.n}/${s.count}${s.n >= s.count ? '　{HIG}已完成，回去向師父覆命（ask 師父 about 任務）{NOR}' : ''}\n`;
+    if (s) o += `{HIY}【師門】{NOR}擊殺${s.name} ${s.n}/${s.count}${s.n >= s.count ? '　{HIG}已完成，回去向師父覆命（ask 師父 about 任務）{NOR}' : ''}\n${s.n < s.count ? w.d.require.text(w.d.require.killHint(p, s.target)) : ''}`;
     const b = p.quests.bounty;
-    if (b) o += `{HIY}【懸賞】{NOR}${b.text}（${b.n}/${b.count}）\n`;
+    if (b) o += `{HIY}【懸賞】{NOR}${b.text}（${b.n}/${b.count}）\n${b.n < b.count ? w.d.require.text(w.d.require.bountyHints(p, b)) : ''}`;
     o += w.d.story?.logText(p) || '';
     o += w.d.story?.availableText(p) || '';
     if (p.wanted > 0) o += `{HIR}【通緝】你被星團法通緝中，懸賞 ${p.wanted} 星團幣。可以到王都酒館繳交罰金（ask 酒館老闆 about 罰金）。{NOR}\n`;
@@ -195,6 +196,7 @@ export default {
     const count = 2 + w.rng.int(3);
     p.quests.sect = { target: pick.target, name: pick.name, count, n: 0, family: p.family };
     npc.say(`${FAMILIES[p.family].name}最近接到委託：${pick.name}為害鄉里。你去除掉 ${count} 隻，回來向我覆命。`);
+    p.tell(w.d.require.text(w.d.require.killHint(p, pick.target)));
   },
 
   cancelSect(p) {
@@ -215,6 +217,7 @@ export default {
     const b = w.rng.pick(pool);
     p.quests.bounty = { ...b, n: 0, mh: !!w.protos.get(b.target)?.mh };
     npc.say(`懸賞榜上這一張你看如何？${b.text}賞金 ${b.gold} 星團幣。`);
+    p.tell(w.d.require.text(w.d.require.bountyHints(p, p.quests.bounty)));
   },
 
   payFine(p, npc) {

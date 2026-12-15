@@ -82,6 +82,7 @@ export default {
       const need = (line.requires || []).filter((id) => !p.quests.linesDone.includes(id));
       if (need.length) {
         this.speak(p, npc, line.locked || `這件事還輪不到你。先把「${need.map((id) => this.lines.get(id)?.title || id).join('」「')}」辦完再說。`);
+        p.tell(this.world.d.require.text(this.world.d.require.storyLock(p, line), ''));
         return true;
       }
       this.start(p, line);
@@ -106,6 +107,7 @@ export default {
     if (step) {
       const hint = this.stepHint(step);
       p.tell(`{HIM}【${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}：${step.desc}\n${hint ? `{CYN}去哪裡：${hint}（travel quest 自動帶路）{NOR}\n` : ''}`);
+      p.tell(this.world.d.require.text(this.extraHints(p, step), ''));
     }
   },
 
@@ -256,7 +258,8 @@ export default {
     if (!list.length) return '';
     let o = '{HIC}【可接的劇情・支線（這個世界）】{NOR}\n';
     for (const { line, locked, gear } of list.slice(0, limit)) {
-      o += `  ${line.title}（${this.levelsOf(line)}）：${this.startHint(line)}${gear.length ? `，可得 ${gear.map((g) => g.name).join('、')}` : ''}${locked ? '{YEL}（要先完成前一條劇情）{NOR}' : ''}\n`;
+      o += `  ${line.title}（${this.levelsOf(line)}）：${this.startHint(line)}${gear.length ? `，可得 ${gear.map((g) => g.name).join('、')}` : ''}\n`;
+      if (locked) o += this.world.d.require.text(this.world.d.require.storyLock(p, line), '    ');
     }
     if (list.length > limit) o += `  ……還有 ${list.length - limit} 條，輸入 stories 看全部。\n`;
     return o;
@@ -285,6 +288,12 @@ export default {
     return '';
   },
 
+  // 這一步除了位置以外的額外條件（MH、等級、物品來源…）
+  extraHints(p, step) {
+    const R = this.world.d.require;
+    return R ? R.goalHints(p, step.goal).filter((l) => !/（travel [^）]*）。$/.test(l)) : [];
+  },
+
   logText(p) {
     let o = '';
     for (const [line, st] of this.active(p)) {
@@ -293,6 +302,7 @@ export default {
       const need = step.goal.count || 1;
       const hint = this.stepHint(step);
       o += `{HIM}【劇情・${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}\n  ${step.desc}${need > 1 ? `（${st.n || 0}/${need}）` : ''}\n${hint ? `  {CYN}去哪裡：${hint}（travel quest 自動帶路）{NOR}\n` : ''}`;
+      o += this.world.d.require.text(this.extraHints(p, step));
     }
     return o;
   },

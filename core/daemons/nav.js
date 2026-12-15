@@ -127,6 +127,8 @@ export default {
           : /^(打工|工作|work|job)$/i.test(word) ? 'work' : null;
     if (kind && S) return S.nearest(me, kind)?.room.id || null;
     if (/^(練功|打怪|練級|hunt|train)$/i.test(word) && S) return S.nearestHunt(me);
+    if (/^(機庫|hangar|MH)$/i.test(word) && S) return S.nearest(me, 'hangar')?.room.id || null;
+    if (/^(錢莊|銀行|bank)$/i.test(word) && S) return S.nearest(me, 'bank')?.room.id || null;
     // 網頁地圖點房間時送房間 id（例如 village/store）
     if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(word)) {
       const r = w.room(word);

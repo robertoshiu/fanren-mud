@@ -27,6 +27,7 @@ import items from './daemons/items.js';
 import guide from './daemons/guide.js';
 import ui from './daemons/ui.js';
 import service from './daemons/service.js';
+import require from './daemons/require.js';
 import std from './commands/std.js';
 import usr from './commands/usr.js';
 import skillCmds from './commands/skill.js';
@@ -36,7 +37,7 @@ import navCmds from './commands/nav.js';
 
 export function createWorld(opts = {}) {
   const w = new World(opts);
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz]) w.registerCommands(list);
   w.load(opts.content || content);

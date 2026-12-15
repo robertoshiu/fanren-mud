@@ -146,20 +146,20 @@ export default {
     const main = MAIN[p.quests.main.step];
     if (main) {
       entries.push({
-        kind: 'main', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: main.desc,
+        kind: 'main', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: [main.desc, ...w.d.require.goalHints(p, main.goal)].join('　▸ '),
         progress: main.goal.count > 1 ? `${w.d.quest.progress(p, main)}/${main.goal.count}` : null,
       });
     }
     const s = p.quests.sect;
-    if (s) entries.push({ kind: 'sect', title: '師門任務', step: null, total: null, desc: s.n >= s.count ? `已完成，回去向師父覆命（ask 師父 about 任務）。` : `擊殺${s.name}`, progress: `${s.n}/${s.count}` });
+    if (s) entries.push({ kind: 'sect', title: '師門任務', step: null, total: null, desc: s.n >= s.count ? `已完成，回去向師父覆命（ask 師父 about 任務）。` : [`擊殺${s.name}`, ...w.d.require.killHint(p, s.target)].join('　▸ '), progress: `${s.n}/${s.count}` });
     const b = p.quests.bounty;
-    if (b) entries.push({ kind: 'bounty', title: '懸賞', step: null, total: null, desc: b.text, progress: `${b.n}/${b.count}` });
+    if (b) entries.push({ kind: 'bounty', title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}` });
     for (const [line, st] of w.d.story?.active(p) || []) {
       const step = line.steps[st.step];
       if (!step) continue;
       const need = step.goal.count || 1;
       const hint = w.d.story.stepHint(step);
-      entries.push({ kind: 'story', title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, progress: need > 1 ? `${st.n || 0}/${need}` : null });
+      entries.push({ kind: 'story', title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: [hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, ...w.d.story.extraHints(p, step)].join('　▸ '), progress: need > 1 ? `${st.n || 0}/${need}` : null });
     }
     let canTravel = false;
     try {
@@ -171,7 +171,7 @@ export default {
     const tips = w.d.guide ? w.d.guide.next(p) : [];
     // 還沒接的劇情與支線：從誰開始、在哪裡、可得什麼裝備
     for (const { line, locked, gear } of (w.d.story?.available(p) || []).slice(0, 8)) {
-      entries.push({ kind: 'side', title: `${line.title}（${w.d.story.levelsOf(line)}）`, step: null, total: null, desc: `${w.d.story.startHint(line)}${gear.length ? `；可得 ${gear.map((g) => g.name).join('、')}` : ''}${locked ? '（要先完成前一條劇情）' : ''}`, progress: null });
+      entries.push({ kind: 'side', title: `${line.title}（${w.d.story.levelsOf(line)}）`, step: null, total: null, desc: [`${w.d.story.startHint(line)}${gear.length ? `；可得 ${gear.map((g) => g.name).join('、')}` : ''}`, ...(locked ? w.d.require.storyLock(p, line) : [])].join('　▸ '), progress: null });
     }
     return { entries, canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
   },

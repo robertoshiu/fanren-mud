@@ -131,7 +131,7 @@ export default {
   canEquip(me, it) {
     const need = this.reqRealm(it);
     if (!me.isPlayer || (me.realm || 0) >= need) return null;
-    return `你的修為還不足以駕馭${it.name}（需要${REALMS[need].name}境界）。`;
+    return `你的修為還不足以駕馭${it.name}（需要${REALMS[need].name}境界）。突破境界：打坐把內力上限練夠、湊齊材料後 breakthrough（輸入 breakthrough 會列出還差什麼；help realm）。`;
   },
 
   // ---------- 品質與詞綴 ----------
@@ -258,7 +258,7 @@ export default {
     const c = this.enhanceCost(it);
     const crystals = me.inv.filter((o) => o.protoId === 'common/comet-crystal');
     if (me.gold < c.gold) return smith.say(`強化到 +${(it.plus || 0) + 1} 要 ${c.gold} 星團幣${c.crystals ? `和 ${c.crystals} 塊彗星碎晶` : ''}，你的錢不夠。`);
-    if (crystals.length < c.crystals) return smith.say(`強化到 +${(it.plus || 0) + 1} 需要 ${c.crystals} 塊彗星碎晶，你只有 ${crystals.length} 塊。`);
+    if (crystals.length < c.crystals) return smith.say(`強化到 +${(it.plus || 0) + 1} 需要 ${c.crystals} 塊彗星碎晶，你只有 ${crystals.length} 塊。彗星碎晶：異界的菁英與首領會掉（intel 碎晶 看哪些人帶著）。`);
     me.gold -= c.gold;
     for (const x of crystals.slice(0, c.crystals)) x.moveTo(null);
     me.room().broadcast(`${smith.name}把${it.name}放上鐵砧，叮叮噹噹地敲打起來。\n`, me);
@@ -294,13 +294,18 @@ export default {
   },
 
   // ---------- 倉庫（錢莊） ----------
+  bankHint(me) {
+    const n = this.world.d.service?.nearest(me, 'bank');
+    return n ? `最近的錢莊是「${n.room.name}」（${n.dist} 步，travel 錢莊）。` : '王都中央廣場南邊有錢莊，萬界星門大廳也有分號（travel 錢莊）。';
+  },
+
   atBank(me) {
     const room = me.room();
     return room.has('bank') || room.livings().some((l) => l.has?.('banker'));
   },
 
   store(me, it) {
-    if (!this.atBank(me)) return me.tell('得到錢莊才能存放物品。\n');
+    if (!this.atBank(me)) return me.tell(`得到錢莊才能存放物品。${this.bankHint(me)}\n`);
     if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
     me.storage ||= [];
     if (me.storage.length >= STORAGE_CAP) return me.tell(`你的倉庫已經滿了（${STORAGE_CAP} 格）。\n`);
@@ -310,7 +315,7 @@ export default {
   },
 
   retrieve(me, word) {
-    if (!this.atBank(me)) return me.tell('得到錢莊才能取出物品。\n');
+    if (!this.atBank(me)) return me.tell(`得到錢莊才能取出物品。${this.bankHint(me)}\n`);
     me.storage ||= [];
     let idx = -1;
     const m = String(word || '').match(/^#?(\d+)$/);

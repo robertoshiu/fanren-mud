@@ -203,6 +203,8 @@ export default {
     food: { name: '食物商店', test(s, room) { return s.foodRooms().has(room.id); } },
     water: { name: '水源', test(_s, room) { return room.has('water'); } },
     work: { name: '打工處', test(s, room) { return !!s.jobAt(room); } },
+    hangar: { name: '機庫', test(_s, room) { return room.has('hangar'); } },
+    bank: { name: '錢莊', test(_s, room) { return room.has('bank') || room.livings().some((l) => l.has?.('banker')); } },
   },
 
   // travel 練功：走到 hunt 清單第一名的地方
@@ -341,6 +343,13 @@ export default {
   },
 
   // ---------- 情報：這個世界哪裡拿得到武器、防具、武功秘笈 ----------
+  // 突破境界的材料與強化用的彗星碎晶
+  materialKind(proto) {
+    if (!proto || proto.kind === 'npc') return null;
+    if (proto.pill?.effect === 'realm' || proto.id === 'common/comet-crystal') return 'material';
+    return null;
+  },
+
   gearKind(proto) {
     if (!proto || proto.kind === 'npc' || proto.kind === 'room') return null;
     if (proto.weapon || proto.type === 'weapon') return 'weapon';
@@ -371,12 +380,12 @@ export default {
       const ref = (r) => w.protos.get(w.resolveId(npc.zone, r));
       for (const d of npc.drops || []) {
         const it = ref(d.item);
-        const kind = this.gearKind(it);
+        const kind = this.gearKind(it) || this.materialKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'drop', who, chance: Math.min(1, (d.chance ?? 1) * (rank ? 1 : 1.5)), level: npc.level || 0 });
       }
       for (const c of npc.carry || []) {
         const it = ref(c);
-        const kind = this.gearKind(it);
+        const kind = this.gearKind(it) || this.materialKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'carry', who, chance: 1, level: npc.level || 0 });
       }
       for (const g of [npc.weapon, ...(npc.wear || [])].filter(Boolean)) {
@@ -386,7 +395,7 @@ export default {
       }
       for (const r of npc.shop?.sells || []) {
         const it = ref(r);
-        const kind = this.gearKind(it);
+        const kind = this.gearKind(it) || this.materialKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'shop', who: npc.name, chance: 1, level: 0 });
       }
     }
@@ -419,8 +428,8 @@ export default {
     const nav = w.d.nav;
     const planet = nav.planet(p.room().id);
     const all = this.intelIndex().get(planet) || [];
-    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書' };
-    const want = /武器|兵器|weapon/i.test(arg) ? 'weapon' : /防具|護甲|armor/i.test(arg) ? 'armor' : /秘笈|祕笈|書|book/i.test(arg) ? 'book' : null;
+    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書', material: '突破材料與彗星碎晶' };
+    const want = /武器|兵器|weapon/i.test(arg) ? 'weapon' : /防具|護甲|armor/i.test(arg) ? 'armor' : /秘笈|祕笈|書|book/i.test(arg) ? 'book' : /材料|突破|碎晶|material/i.test(arg) ? 'material' : null;
     const word = want ? '' : arg.trim();
     let list = all.filter((e) => (!want || e.kind === want) && (!word || e.item.name.includes(word) || e.who.includes(word)));
     if (!list.length) return p.tell(word ? `這個世界沒有聽說過「${word}」的消息。\n` : '這個世界沒有什麼特別的武器、防具或秘笈的消息。\n');
@@ -436,7 +445,7 @@ export default {
     };
     const order = { story: 0, carry: 1, drop: 2, gear: 3, ground: 4, shop: 5 };
     let o = `{HIC}◎ 情報：${nav.planetName ? nav.planetName(planet) : '這一帶'}哪裡拿得到裝備與秘笈 ◎{NOR}\n`;
-    for (const kind of ['weapon', 'armor', 'book']) {
+    for (const kind of ['weapon', 'armor', 'book', 'material']) {
       const rows = list.filter((e) => e.kind === kind).sort((a, b) => order[a.how] - order[b.how] || b.level - a.level);
       if (!rows.length) continue;
       const seen = new Set();

@@ -650,6 +650,7 @@ const items = __require("core/daemons/items.js").default;
 const guide = __require("core/daemons/guide.js").default;
 const ui = __require("core/daemons/ui.js").default;
 const service = __require("core/daemons/service.js").default;
+const require = __require("core/daemons/require.js").default;
 const std = __require("core/commands/std.js").default;
 const usr = __require("core/commands/usr.js").default;
 const skillCmds = __require("core/commands/skill.js").default;
@@ -659,7 +660,7 @@ const navCmds = __require("core/commands/nav.js").default;
 
 function createWorld(opts = {}) {
   const w = new World(opts);
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz]) w.registerCommands(list);
   w.load(opts.content || content);
@@ -36043,7 +36044,8 @@ __exports.default = {
 MH 是巨大的人型機甲，需要騎士與法提瑪協作才能全力運作；沒有法提瑪同乘時只有五成性能。
   board [機型]    在機庫搭乘        disembark      下機（機體自動回機庫）
   mhbuy [機型]    向機庫長買機      fire buster    發射破壞發射器
-騎士團弟子可以向機庫長借練習機（ask 機庫長 about 借機）；主線「荒野之戰」也會借你。
+取得 MH：到王都機庫（中央廣場往北，travel 機庫）向機庫長葛倫買機（mhbuy 看機型：賽連 2 萬、破烈人偶 4.5 萬、雷德幻象 9 萬星團幣）；騎士團弟子可以免費借練習機（ask 機庫長 about 借機），主線「荒野之戰」也會借你。哈蘇哈星港也有機庫可以搭乘。
+懸賞與任務裡的「需搭乘 MH」：盜賊 MH、流亡 MH 這類敵人生身只能打一成傷害，要先 board 再去打。
 MH 只能在戶外行動。MH 對步行者的傷害是三倍；步行者打 MH 只有一成傷害（金丹以上例外）。
 破壞發射器受星團法管制：在戰區以外使用會被全星團通緝。
 `,
@@ -38490,10 +38492,13 @@ __exports.default = {
     if (!next) return me.tell('你已經到達這個世界所能容納的最高境界了。\n');
     if (me.isFighting()) return me.tell('戰鬥中無法突破！\n');
     const lacks = [];
-    if (me.exp < next.exp) lacks.push(`經驗需要 ${next.exp}（目前 ${me.exp}）`);
-    if (me.maxNeili < next.neili) lacks.push(`內力上限需要 ${next.neili}（目前 ${me.maxNeili}）`);
+    if (me.exp < next.exp) lacks.push(`經驗需要 ${next.exp}（目前 ${me.exp}）——打怪、切磋、劇情與懸賞都有經驗，hunt 看附近適合的對手`);
+    if (me.maxNeili < next.neili) lacks.push(`內力上限需要 ${next.neili}（目前 ${me.maxNeili}）——dazuo 〈氣血〉 打坐提升內力上限，最多到內功等級允許的 ${this.forceCap(me)}${this.forceCap(me) < next.neili ? '，先把內功練高' : ''}`);
     const pill = next.item ? me.inv.find((o) => o.pill?.effect === 'realm' && o.pill.realm === next.item) : null;
-    if (next.item && !pill) lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）`);
+    if (next.item && !pill) {
+      const mat = [...w.protos.values()].find((x) => x.pill?.effect === 'realm' && x.pill.realm === next.item);
+      lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）${mat ? `——${w.d.require.itemSource(mat.id) || '各地首領身上可能帶著'}（intel 材料 看全部）` : ''}`);
+    }
     if (me.hp < me.maxHp * 0.8) lacks.push('氣血要在八成以上');
     if (lacks.length) return me.tell(`你想要突破到{HIY}${next.name}{NOR}境界，但是：\n  ${lacks.join('\n  ')}\n`);
 
@@ -38576,11 +38581,12 @@ __exports.default = {
     if (q) {
       o += `{HIY}【主線・星墜之子 ${p.quests.main.step + 1}/${MAIN.length}】${q.title}{NOR}\n  ${q.desc}\n`;
       if (q.goal.count > 1) o += `  進度：${this.progress(p, q)}/${q.goal.count}\n`;
+      o += w.d.require.text(w.d.require.goalHints(p, q.goal));
     } else o += '{HIG}【主線】星墜之子 已完成。{NOR}\n';
     const s = p.quests.sect;
-    if (s) o += `{HIY}【師門】{NOR}擊殺${s.name} ${s.n}/${s.count}${s.n >= s.count ? '　{HIG}已完成，回去向師父覆命（ask 師父 about 任務）{NOR}' : ''}\n`;
+    if (s) o += `{HIY}【師門】{NOR}擊殺${s.name} ${s.n}/${s.count}${s.n >= s.count ? '　{HIG}已完成，回去向師父覆命（ask 師父 about 任務）{NOR}' : ''}\n${s.n < s.count ? w.d.require.text(w.d.require.killHint(p, s.target)) : ''}`;
     const b = p.quests.bounty;
-    if (b) o += `{HIY}【懸賞】{NOR}${b.text}（${b.n}/${b.count}）\n`;
+    if (b) o += `{HIY}【懸賞】{NOR}${b.text}（${b.n}/${b.count}）\n${b.n < b.count ? w.d.require.text(w.d.require.bountyHints(p, b)) : ''}`;
     o += w.d.story?.logText(p) || '';
     o += w.d.story?.availableText(p) || '';
     if (p.wanted > 0) o += `{HIR}【通緝】你被星團法通緝中，懸賞 ${p.wanted} 星團幣。可以到王都酒館繳交罰金（ask 酒館老闆 about 罰金）。{NOR}\n`;
@@ -38745,6 +38751,7 @@ __exports.default = {
     const count = 2 + w.rng.int(3);
     p.quests.sect = { target: pick.target, name: pick.name, count, n: 0, family: p.family };
     npc.say(`${FAMILIES[p.family].name}最近接到委託：${pick.name}為害鄉里。你去除掉 ${count} 隻，回來向我覆命。`);
+    p.tell(w.d.require.text(w.d.require.killHint(p, pick.target)));
   },
 
   cancelSect(p) {
@@ -38765,6 +38772,7 @@ __exports.default = {
     const b = w.rng.pick(pool);
     p.quests.bounty = { ...b, n: 0, mh: !!w.protos.get(b.target)?.mh };
     npc.say(`懸賞榜上這一張你看如何？${b.text}賞金 ${b.gold} 星團幣。`);
+    p.tell(w.d.require.text(w.d.require.bountyHints(p, p.quests.bounty)));
   },
 
   payFine(p, npc) {
@@ -39026,10 +39034,10 @@ __exports.default = {
   board(p, arg) {
     const room = p.room();
     if (p.mech) return p.tell('你已經在 MH 裡了。\n');
-    if (!room.has('hangar')) return p.tell('這裡沒有你的 MH，得到機庫才能搭乘。\n');
+    if (!room.has('hangar')) return p.tell(`這裡沒有你的 MH，得到機庫才能搭乘。${this.world.d.require.mhHowTo(p)}\n`);
     if (p.isFighting()) return p.tell('戰鬥中沒辦法爬進駕駛艙！\n');
     const owned = [...p.mhOwned, ...(p.mhLoan ? [p.mhLoan] : [])];
-    if (!owned.length) return p.tell('你沒有任何 MH。可以向機庫長購買（mhbuy），或打聽能不能借機。\n');
+    if (!owned.length) return p.tell(`你沒有任何 MH。${this.world.d.require.mhHowTo(p)}\n`);
     const key = arg && owned.includes(arg) ? arg : owned[owned.length - 1];
     const m = MODELS[key];
     p.mech = { model: key, name: m.name, power: m.power, armor: m.armor, hp: m.hp, maxHp: m.hp, buster: m.buster };
@@ -39150,7 +39158,7 @@ __exports.default = {
     if (p.mhOwned.length) return npc.say('你自己就有機體了，還借什麼？');
     if (p.mhLoan) return npc.say('練習機已經借給你了，在機庫輸入 board 就能搭乘。');
     const questOk = this.world.d.quest.current(p)?.id === 'battle';
-    if (!questOk && p.family !== 'knight') return npc.say('練習機只借給騎士團的人，或是奉了王宮命令出征的人。');
+    if (!questOk && p.family !== 'knight') return npc.say(`練習機只借給騎士團的人，或是奉了王宮命令出征的人。想要自己的機體，可以跟我買——輸入 mhbuy 看機型與價錢。`);
     p.mhLoan = 'trainer';
     npc.say('練習機「白鷺」借你了。在機庫輸入 board 搭乘，下機時它會自己開回來。別把它弄壞了！');
   },
@@ -39612,6 +39620,8 @@ __exports.default = {
           : /^(打工|工作|work|job)$/i.test(word) ? 'work' : null;
     if (kind && S) return S.nearest(me, kind)?.room.id || null;
     if (/^(練功|打怪|練級|hunt|train)$/i.test(word) && S) return S.nearestHunt(me);
+    if (/^(機庫|hangar|MH)$/i.test(word) && S) return S.nearest(me, 'hangar')?.room.id || null;
+    if (/^(錢莊|銀行|bank)$/i.test(word) && S) return S.nearest(me, 'bank')?.room.id || null;
     // 網頁地圖點房間時送房間 id（例如 village/store）
     if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(word)) {
       const r = w.room(word);
@@ -40155,6 +40165,7 @@ __exports.default = {
       const need = (line.requires || []).filter((id) => !p.quests.linesDone.includes(id));
       if (need.length) {
         this.speak(p, npc, line.locked || `這件事還輪不到你。先把「${need.map((id) => this.lines.get(id)?.title || id).join('」「')}」辦完再說。`);
+        p.tell(this.world.d.require.text(this.world.d.require.storyLock(p, line), ''));
         return true;
       }
       this.start(p, line);
@@ -40179,6 +40190,7 @@ __exports.default = {
     if (step) {
       const hint = this.stepHint(step);
       p.tell(`{HIM}【${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}：${step.desc}\n${hint ? `{CYN}去哪裡：${hint}（travel quest 自動帶路）{NOR}\n` : ''}`);
+      p.tell(this.world.d.require.text(this.extraHints(p, step), ''));
     }
   },
 
@@ -40329,7 +40341,8 @@ __exports.default = {
     if (!list.length) return '';
     let o = '{HIC}【可接的劇情・支線（這個世界）】{NOR}\n';
     for (const { line, locked, gear } of list.slice(0, limit)) {
-      o += `  ${line.title}（${this.levelsOf(line)}）：${this.startHint(line)}${gear.length ? `，可得 ${gear.map((g) => g.name).join('、')}` : ''}${locked ? '{YEL}（要先完成前一條劇情）{NOR}' : ''}\n`;
+      o += `  ${line.title}（${this.levelsOf(line)}）：${this.startHint(line)}${gear.length ? `，可得 ${gear.map((g) => g.name).join('、')}` : ''}\n`;
+      if (locked) o += this.world.d.require.text(this.world.d.require.storyLock(p, line), '    ');
     }
     if (list.length > limit) o += `  ……還有 ${list.length - limit} 條，輸入 stories 看全部。\n`;
     return o;
@@ -40358,6 +40371,12 @@ __exports.default = {
     return '';
   },
 
+  // 這一步除了位置以外的額外條件（MH、等級、物品來源…）
+  extraHints(p, step) {
+    const R = this.world.d.require;
+    return R ? R.goalHints(p, step.goal).filter((l) => !/（travel [^）]*）。$/.test(l)) : [];
+  },
+
   logText(p) {
     let o = '';
     for (const [line, st] of this.active(p)) {
@@ -40366,6 +40385,7 @@ __exports.default = {
       const need = step.goal.count || 1;
       const hint = this.stepHint(step);
       o += `{HIM}【劇情・${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}\n  ${step.desc}${need > 1 ? `（${st.n || 0}/${need}）` : ''}\n${hint ? `  {CYN}去哪裡：${hint}（travel quest 自動帶路）{NOR}\n` : ''}`;
+      o += this.world.d.require.text(this.extraHints(p, step));
     }
     return o;
   },
@@ -40524,7 +40544,7 @@ __exports.default = {
   canEquip(me, it) {
     const need = this.reqRealm(it);
     if (!me.isPlayer || (me.realm || 0) >= need) return null;
-    return `你的修為還不足以駕馭${it.name}（需要${REALMS[need].name}境界）。`;
+    return `你的修為還不足以駕馭${it.name}（需要${REALMS[need].name}境界）。突破境界：打坐把內力上限練夠、湊齊材料後 breakthrough（輸入 breakthrough 會列出還差什麼；help realm）。`;
   },
 
   // ---------- 品質與詞綴 ----------
@@ -40651,7 +40671,7 @@ __exports.default = {
     const c = this.enhanceCost(it);
     const crystals = me.inv.filter((o) => o.protoId === 'common/comet-crystal');
     if (me.gold < c.gold) return smith.say(`強化到 +${(it.plus || 0) + 1} 要 ${c.gold} 星團幣${c.crystals ? `和 ${c.crystals} 塊彗星碎晶` : ''}，你的錢不夠。`);
-    if (crystals.length < c.crystals) return smith.say(`強化到 +${(it.plus || 0) + 1} 需要 ${c.crystals} 塊彗星碎晶，你只有 ${crystals.length} 塊。`);
+    if (crystals.length < c.crystals) return smith.say(`強化到 +${(it.plus || 0) + 1} 需要 ${c.crystals} 塊彗星碎晶，你只有 ${crystals.length} 塊。彗星碎晶：異界的菁英與首領會掉（intel 碎晶 看哪些人帶著）。`);
     me.gold -= c.gold;
     for (const x of crystals.slice(0, c.crystals)) x.moveTo(null);
     me.room().broadcast(`${smith.name}把${it.name}放上鐵砧，叮叮噹噹地敲打起來。\n`, me);
@@ -40687,13 +40707,18 @@ __exports.default = {
   },
 
   // ---------- 倉庫（錢莊） ----------
+  bankHint(me) {
+    const n = this.world.d.service?.nearest(me, 'bank');
+    return n ? `最近的錢莊是「${n.room.name}」（${n.dist} 步，travel 錢莊）。` : '王都中央廣場南邊有錢莊，萬界星門大廳也有分號（travel 錢莊）。';
+  },
+
   atBank(me) {
     const room = me.room();
     return room.has('bank') || room.livings().some((l) => l.has?.('banker'));
   },
 
   store(me, it) {
-    if (!this.atBank(me)) return me.tell('得到錢莊才能存放物品。\n');
+    if (!this.atBank(me)) return me.tell(`得到錢莊才能存放物品。${this.bankHint(me)}\n`);
     if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
     me.storage ||= [];
     if (me.storage.length >= STORAGE_CAP) return me.tell(`你的倉庫已經滿了（${STORAGE_CAP} 格）。\n`);
@@ -40703,7 +40728,7 @@ __exports.default = {
   },
 
   retrieve(me, word) {
-    if (!this.atBank(me)) return me.tell('得到錢莊才能取出物品。\n');
+    if (!this.atBank(me)) return me.tell(`得到錢莊才能取出物品。${this.bankHint(me)}\n`);
     me.storage ||= [];
     let idx = -1;
     const m = String(word || '').match(/^#?(\d+)$/);
@@ -41027,20 +41052,20 @@ __exports.default = {
     const main = MAIN[p.quests.main.step];
     if (main) {
       entries.push({
-        kind: 'main', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: main.desc,
+        kind: 'main', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: [main.desc, ...w.d.require.goalHints(p, main.goal)].join('　▸ '),
         progress: main.goal.count > 1 ? `${w.d.quest.progress(p, main)}/${main.goal.count}` : null,
       });
     }
     const s = p.quests.sect;
-    if (s) entries.push({ kind: 'sect', title: '師門任務', step: null, total: null, desc: s.n >= s.count ? `已完成，回去向師父覆命（ask 師父 about 任務）。` : `擊殺${s.name}`, progress: `${s.n}/${s.count}` });
+    if (s) entries.push({ kind: 'sect', title: '師門任務', step: null, total: null, desc: s.n >= s.count ? `已完成，回去向師父覆命（ask 師父 about 任務）。` : [`擊殺${s.name}`, ...w.d.require.killHint(p, s.target)].join('　▸ '), progress: `${s.n}/${s.count}` });
     const b = p.quests.bounty;
-    if (b) entries.push({ kind: 'bounty', title: '懸賞', step: null, total: null, desc: b.text, progress: `${b.n}/${b.count}` });
+    if (b) entries.push({ kind: 'bounty', title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}` });
     for (const [line, st] of w.d.story?.active(p) || []) {
       const step = line.steps[st.step];
       if (!step) continue;
       const need = step.goal.count || 1;
       const hint = w.d.story.stepHint(step);
-      entries.push({ kind: 'story', title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, progress: need > 1 ? `${st.n || 0}/${need}` : null });
+      entries.push({ kind: 'story', title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: [hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, ...w.d.story.extraHints(p, step)].join('　▸ '), progress: need > 1 ? `${st.n || 0}/${need}` : null });
     }
     let canTravel = false;
     try {
@@ -41052,7 +41077,7 @@ __exports.default = {
     const tips = w.d.guide ? w.d.guide.next(p) : [];
     // 還沒接的劇情與支線：從誰開始、在哪裡、可得什麼裝備
     for (const { line, locked, gear } of (w.d.story?.available(p) || []).slice(0, 8)) {
-      entries.push({ kind: 'side', title: `${line.title}（${w.d.story.levelsOf(line)}）`, step: null, total: null, desc: `${w.d.story.startHint(line)}${gear.length ? `；可得 ${gear.map((g) => g.name).join('、')}` : ''}${locked ? '（要先完成前一條劇情）' : ''}`, progress: null });
+      entries.push({ kind: 'side', title: `${line.title}（${w.d.story.levelsOf(line)}）`, step: null, total: null, desc: [`${w.d.story.startHint(line)}${gear.length ? `；可得 ${gear.map((g) => g.name).join('、')}` : ''}`, ...(locked ? w.d.require.storyLock(p, line) : [])].join('　▸ '), progress: null });
     }
     return { entries, canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
   },
@@ -41387,6 +41412,8 @@ __exports.default = {
     food: { name: '食物商店', test(s, room) { return s.foodRooms().has(room.id); } },
     water: { name: '水源', test(_s, room) { return room.has('water'); } },
     work: { name: '打工處', test(s, room) { return !!s.jobAt(room); } },
+    hangar: { name: '機庫', test(_s, room) { return room.has('hangar'); } },
+    bank: { name: '錢莊', test(_s, room) { return room.has('bank') || room.livings().some((l) => l.has?.('banker')); } },
   },
 
   // travel 練功：走到 hunt 清單第一名的地方
@@ -41525,6 +41552,13 @@ __exports.default = {
   },
 
   // ---------- 情報：這個世界哪裡拿得到武器、防具、武功秘笈 ----------
+  // 突破境界的材料與強化用的彗星碎晶
+  materialKind(proto) {
+    if (!proto || proto.kind === 'npc') return null;
+    if (proto.pill?.effect === 'realm' || proto.id === 'common/comet-crystal') return 'material';
+    return null;
+  },
+
   gearKind(proto) {
     if (!proto || proto.kind === 'npc' || proto.kind === 'room') return null;
     if (proto.weapon || proto.type === 'weapon') return 'weapon';
@@ -41555,12 +41589,12 @@ __exports.default = {
       const ref = (r) => w.protos.get(w.resolveId(npc.zone, r));
       for (const d of npc.drops || []) {
         const it = ref(d.item);
-        const kind = this.gearKind(it);
+        const kind = this.gearKind(it) || this.materialKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'drop', who, chance: Math.min(1, (d.chance ?? 1) * (rank ? 1 : 1.5)), level: npc.level || 0 });
       }
       for (const c of npc.carry || []) {
         const it = ref(c);
-        const kind = this.gearKind(it);
+        const kind = this.gearKind(it) || this.materialKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'carry', who, chance: 1, level: npc.level || 0 });
       }
       for (const g of [npc.weapon, ...(npc.wear || [])].filter(Boolean)) {
@@ -41570,7 +41604,7 @@ __exports.default = {
       }
       for (const r of npc.shop?.sells || []) {
         const it = ref(r);
-        const kind = this.gearKind(it);
+        const kind = this.gearKind(it) || this.materialKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'shop', who: npc.name, chance: 1, level: 0 });
       }
     }
@@ -41603,8 +41637,8 @@ __exports.default = {
     const nav = w.d.nav;
     const planet = nav.planet(p.room().id);
     const all = this.intelIndex().get(planet) || [];
-    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書' };
-    const want = /武器|兵器|weapon/i.test(arg) ? 'weapon' : /防具|護甲|armor/i.test(arg) ? 'armor' : /秘笈|祕笈|書|book/i.test(arg) ? 'book' : null;
+    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書', material: '突破材料與彗星碎晶' };
+    const want = /武器|兵器|weapon/i.test(arg) ? 'weapon' : /防具|護甲|armor/i.test(arg) ? 'armor' : /秘笈|祕笈|書|book/i.test(arg) ? 'book' : /材料|突破|碎晶|material/i.test(arg) ? 'material' : null;
     const word = want ? '' : arg.trim();
     let list = all.filter((e) => (!want || e.kind === want) && (!word || e.item.name.includes(word) || e.who.includes(word)));
     if (!list.length) return p.tell(word ? `這個世界沒有聽說過「${word}」的消息。\n` : '這個世界沒有什麼特別的武器、防具或秘笈的消息。\n');
@@ -41620,7 +41654,7 @@ __exports.default = {
     };
     const order = { story: 0, carry: 1, drop: 2, gear: 3, ground: 4, shop: 5 };
     let o = `{HIC}◎ 情報：${nav.planetName ? nav.planetName(planet) : '這一帶'}哪裡拿得到裝備與秘笈 ◎{NOR}\n`;
-    for (const kind of ['weapon', 'armor', 'book']) {
+    for (const kind of ['weapon', 'armor', 'book', 'material']) {
       const rows = list.filter((e) => e.kind === kind).sort((a, b) => order[a.how] - order[b.how] || b.level - a.level);
       if (!rows.length) continue;
       const seen = new Set();
@@ -41753,6 +41787,146 @@ __exports.default = {
   'w-xiake/escort': { name: '鏢局打雜', jing: 14, pay: [60, 110], verb: '你幫福威鏢局清點鏢車、上油打蠟', other: '在鏢局裡清點鏢車。' },
   'w-jianghu/inn': { name: '春風樓跑堂', jing: 14, pay: [50, 100], verb: '你在春風樓忙了一輪，客人賞了幾枚銅錢', other: '在春風樓裡端菜倒酒。' },
   'w-xiake/tavern': { name: '醉仙樓幫廚', jing: 14, pay: [60, 110], verb: '你在醉仙樓的後廚切了一整盆菜，連黃蓉都點了點頭', other: '在醉仙樓後廚忙著切菜。' },
+};
+
+
+};
+__defs["core/daemons/require.js"] = function (__exports, __require) {
+// REQUIRE_D：任務的額外條件與取得方法。主線、師門、懸賞、劇情遇到「需要 MH」「需要法提瑪」「要先拜師」
+// 「要先完成前一條劇情」「要交出某件東西」這類條件時，一律說清楚去哪裡、找誰、怎麼做。
+
+const { FAMILIES } = __require("core/realms.js");
+const MODELS = __require("core/content/mecha.js").default;
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+  },
+
+  roomOf(protoId) {
+    const id = this.world.d.nav.spawnRoomOf(protoId);
+    return id ? this.world.room(id) : null;
+  },
+
+  // ---------- MH ----------
+  // 這個怪物是不是 MH：生身打 MH 只有一成傷害，懸賞與主線都要搭 MH 去打
+  needsMH(proto) {
+    const f = proto?.flags || [];
+    return f.includes('machine') && /MH|座機/.test(proto.name || '');
+  },
+
+  mhHowTo(p) {
+    const w = this.world;
+    const owned = [...(p.mhOwned || []), ...(p.mhLoan ? [p.mhLoan] : [])];
+    const hangars = [...w.rooms.values()].filter((r) => r.has('hangar')).map((r) => `「${r.name}」`).join('、');
+    if (owned.length) return `你已經有 MH（${owned.map((k) => MODELS[k]?.name || k).join('、')}）：到機庫（${hangars}；travel 機庫）輸入 board 搭乘，MH 只能在戶外行動。`;
+    const dealer = [...w.protos.values()].find((x) => x.kind === 'npc' && (x.flags || []).includes('mhdealer'));
+    const at = dealer ? this.roomOf(dealer.id) : null;
+    const cheapest = Math.min(...(dealer?.mhSale || []).map((k) => MODELS[k]?.price || Infinity));
+    const loanOk = p.family === 'knight' || w.d.quest.current(p)?.id === 'battle';
+    return `取得 MH：到${at ? `「${at.name}」` : '機庫'}（travel 機庫）向${dealer?.name || '機庫長'}買機（mhbuy 看機型與價錢，最便宜 ${Number.isFinite(cheapest) ? cheapest : '?'} 星團幣）`
+      + (loanOk ? `；你也可以免費借練習機（ask ${dealer?.name || '機庫長'} about 借機）` : '；格利斯騎士團弟子，或正在執行主線「荒野之戰」的人可以免費借練習機')
+      + '。在機庫輸入 board 搭乘；沒有法提瑪同乘只有五成性能。';
+  },
+
+  // ---------- 門派、法提瑪、異界 ----------
+  familyHowTo() {
+    const w = this.world;
+    const list = Object.values(FAMILIES).map((f) => `${f.name}（${w.room(f.home)?.name || '?'}）`).join('、');
+    return `拜師：到四大門派之一——${list}——找收新人的師兄（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
+  },
+
+  fatimaHowTo(p) {
+    const w = this.world;
+    const meister = [...w.protos.values()].find((x) => x.kind === 'npc' && (x.flags || []).includes('meister')) || w.protos.get('capital/meister');
+    const at = meister ? this.roomOf(meister.id) : null;
+    const quest = w.d.quest.current(p)?.id === 'ceremony';
+    return `取得法提瑪：到${at ? `「${at.name}」` : '法提瑪工房'}（王都中央廣場往東）輸入 attend 報名披露會，由法提瑪選擇主人${quest ? '（這次大師替你保舉，一定會被選中）' : '；要練氣境界以上，沒被選上要等下一場'}。一位騎士只能擁有一位法提瑪（help fatima）。`;
+  },
+
+  // ---------- 物品從哪裡來 ----------
+  itemSource(itemId) {
+    const w = this.world;
+    const out = [];
+    const it = w.protos.get(itemId);
+    for (const npc of w.protos.values()) {
+      if (npc.kind !== 'npc') continue;
+      const ref = (r) => w.resolveId(npc.zone, r);
+      const room = this.roomOf(npc.id);
+      if (!room) continue;
+      if ((npc.drops || []).some((d) => ref(d.item) === itemId)) out.push(`打倒${npc.name}（${room.name}）有機會掉落`);
+      if ((npc.carry || []).some((c) => ref(c) === itemId) && !(npc.flags || []).includes('nokill')) out.push(`${npc.name}（${room.name}）身上帶著`);
+      if ((npc.shop?.sells || []).some((r) => ref(r) === itemId)) out.push(`${room.name}的${npc.name}有賣`);
+    }
+    for (const room of w.rooms.values()) if ((room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);
+    return out.length ? `${it?.name || itemId}：${out.slice(0, 3).join('；')}。` : '';
+  },
+
+  // ---------- 打怪：在哪裡、打不打得過、要不要 MH ----------
+  killHint(p, targetId) {
+    const w = this.world;
+    const proto = w.protos.get(targetId);
+    if (!proto) return [];
+    const out = [];
+    const room = this.roomOf(targetId);
+    if (room) out.push(`${proto.name}在「${room.name}」（travel ${room.id}）。`);
+    const power = w.d.skills.power(p);
+    if (proto.level && proto.level > power + 5) out.push(`${proto.name}約 ${proto.level} 級，你目前 ${power} 級——先練功（hunt 看附近適合的對手）或找人組隊（help team）。`);
+    if (this.needsMH(proto) && !p.mech) out.push(`${proto.name}是 MH，步行只能造成一成傷害，要搭乘 MH 去打。${this.mhHowTo(p)}`);
+    return out;
+  },
+
+  // ---------- 劇情的前置條件 ----------
+  storyLock(p, line) {
+    const S = this.world.d.story;
+    const need = (line.requires || []).filter((id) => !p.quests.linesDone?.includes(id)).map((id) => S.lines.get(id)).filter(Boolean);
+    return need.map((l) => `要先完成劇情「${l.title}」：${S.startHint(l)}。`);
+  },
+
+  // ---------- 一個任務目標的所有條件說明 ----------
+  goalHints(p, goal) {
+    if (!goal) return [];
+    const w = this.world;
+    switch (goal.type) {
+      case 'kill':
+      case 'mhkill': {
+        const out = this.killHint(p, goal.target);
+        if (goal.type === 'mhkill' && !out.some((s) => s.includes('MH'))) out.push(`要搭乘 MH 擊毀。${p.mech ? '' : this.mhHowTo(p)}`);
+        return out;
+      }
+      case 'give':
+      case 'collect': {
+        const out = [];
+        const have = p.inv.some((o) => o.protoId === goal.item);
+        if (!have) { const src = this.itemSource(goal.item); if (src) out.push(src); }
+        if (goal.type === 'give' && goal.npc) { const r = this.roomOf(goal.npc); if (r) out.push(`交給${w.protos.get(goal.npc)?.name}（${r.name}）：give 〈物品〉 to 〈人物〉。`); }
+        return out;
+      }
+      case 'ask': {
+        const r = this.roomOf(goal.npc);
+        return r ? [`${w.protos.get(goal.npc)?.name}在「${r.name}」（travel ${r.id}）。`] : [];
+      }
+      case 'enter': {
+        const r = w.room(goal.room);
+        return r ? [`走到「${r.name}」（travel ${r.id}）。`] : [];
+      }
+      case 'join': return p.family ? [] : [this.familyHowTo()];
+      case 'fatima': return p.fatima ? [] : [this.fatimaHowTo(p)];
+      case 'world': return [w.d.service.worldHint(p).trim()];
+      case 'lines': return ['到各異界向當地的關鍵人物打聽劇情；quest 下方「可接的劇情・支線」與 stories 會列出從誰開始。', w.d.service.worldHint(p).trim()];
+      default: return [];
+    }
+  },
+
+  // 懸賞：目標在哪、要不要 MH
+  bountyHints(p, b) {
+    return b ? this.killHint(p, b.target) : [];
+  },
+
+  // 文字版：每條加上「條件」前綴
+  text(lines, indent = '  ') {
+    return lines.filter(Boolean).map((l) => `${indent}{CYN}▸ ${l}{NOR}\n`).join('');
+  },
 };
 
 
