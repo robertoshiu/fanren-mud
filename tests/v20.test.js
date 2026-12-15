@@ -17,7 +17,7 @@ async function setup() {
   return { w, c, p, snake };
 }
 
-test('被主動追殺時可以反殺：普通一擊打昏、戰鬥不停，下一擊才致命', async () => {
+test('主動攻擊的敵人：普通一擊先昏倒、戰鬥不停，下一擊才致命', async () => {
   const { w, p, snake } = await setup();
   assert.ok(snake.targets.includes(p), '蛇主動攻擊');
   assert.ok(w.d.combat.lethal(p, snake), '你也可以取牠的命');
@@ -28,7 +28,7 @@ test('被主動追殺時可以反殺：普通一擊打昏、戰鬥不停，下�
   assert.ok(snake.dead, '昏倒後再被打就死');
 });
 
-test('最後一擊是暴擊：當場斃命；昏倒過一次的再被打倒也直接死', async () => {
+test('主動攻擊的敵人：暴擊當場斃命；昏倒過一次的再被打倒直接死；不主動攻擊的怪物直接死', async () => {
   const { w, p, snake } = await setup();
   const C = w.d.combat;
   C.receiveDamage(snake, snake.hp + 10, p, { crit: true });
@@ -40,6 +40,16 @@ test('最後一擊是暴擊：當場斃命；昏倒過一次的再被打倒也�
   C2.wake(s2);
   C2.receiveDamage(s2, s2.hp + 10, p2);
   assert.ok(s2.dead, '第二次被打倒直接死');
+  // 不主動攻擊的怪物
+  const boar = w.clone('village/wild-boar');
+  boar.moveTo(p.room());
+  C.startFight(p, boar, 'kill');
+  C.receiveDamage(boar, boar.hp + 10, p);
+  assert.ok(boar.dead, '野豬直接死');
+  // 玩家照舊先昏倒
+  const { w: w3, p: p3, snake: s3 } = await setup();
+  w3.d.combat.receiveDamage(p3, p3.hp + 10, s3, { crit: true });
+  assert.ok(!p3.ghost && p3.unconscious > 0, '玩家先昏倒');
 });
 
 test('切磋（fight）照舊點到為止，不會死', async () => {

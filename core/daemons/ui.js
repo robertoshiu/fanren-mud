@@ -169,6 +169,10 @@ export default {
     }
     // 任務本身已經列在上面，「下一步」挑別的建議（學武功、突破、去哪裡練功……）
     const tips = w.d.guide ? w.d.guide.next(p) : [];
+    // 還沒接的劇情與支線：從誰開始、在哪裡、可得什麼裝備
+    for (const { line, locked, gear } of (w.d.story?.available(p) || []).slice(0, 8)) {
+      entries.push({ kind: 'side', title: `${line.title}（${w.d.story.levelsOf(line)}）`, step: null, total: null, desc: `${w.d.story.startHint(line)}${gear.length ? `；可得 ${gear.map((g) => g.name).join('、')}` : ''}${locked ? '（要先完成前一條劇情）' : ''}`, progress: null });
+    }
     return { entries, canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
   },
 

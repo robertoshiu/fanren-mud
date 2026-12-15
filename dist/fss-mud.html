@@ -36994,8 +36994,15 @@ __exports.default = {
       return;
     }
     t.hp = 0;
-    // 拚命的戰鬥：最後一擊是暴擊就當場斃命；普通的一擊先打昏（下一擊才致命），已經昏倒過一次的再被打倒也直接死
-    if (a && this.lethal(a, t)) {
+    // 拚命的戰鬥裡，怪物被打倒：
+    //   主動攻擊的敵人——最後一擊是暴擊當場斃命；普通一擊先昏倒（下一擊才致命）；昏倒過一次、傷還沒養好的再被打倒直接死
+    //   其他怪物——直接死
+    // 玩家被打倒照舊先昏倒，再被對方補刀
+    if (a && this.lethal(a, t) && !t.isPlayer) {
+      if (!t.has?.('aggressive')) {
+        if (opts.crit) this.msg(t.room(), '{HIR}這一擊正中要害！{NOR}', a, t);
+        return this.die(t, a);
+      }
       if (opts.crit) {
         this.msg(t.room(), '{HIR}這一擊正中要害，$n當場斃命！{NOR}', a, t);
         return this.die(t, a);
@@ -38575,6 +38582,7 @@ __exports.default = {
     const b = p.quests.bounty;
     if (b) o += `{HIY}【懸賞】{NOR}${b.text}（${b.n}/${b.count}）\n`;
     o += w.d.story?.logText(p) || '';
+    o += w.d.story?.availableText(p) || '';
     if (p.wanted > 0) o += `{HIR}【通緝】你被星團法通緝中，懸賞 ${p.wanted} 星團幣。可以到王都酒館繳交罰金（ask 酒館老闆 about 罰金）。{NOR}\n`;
     o += `已完成的主線：${MAIN.slice(0, p.quests.main.step).map((x) => x.title).join('、') || '無'}\n`;
     w && p.tell(o);
@@ -40285,6 +40293,48 @@ __exports.default = {
     return null;
   },
 
+  // 這條劇情從誰開始：向某某（在某地）打聽某話題
+  startHint(line) {
+    const w = this.world;
+    const giver = w.protos.get(line.giver);
+    const room = w.room(w.d.nav.spawnRoomOf(line.giver) || '');
+    const topic = String(line.topic || '劇情').split('|')[0];
+    return `向${giver?.name || '?'}${room ? `（在「${room.name}」）` : ''}打聽「${topic}」開始（ask ${giver?.name || ''} about ${topic}）`;
+  },
+
+  // 現在這個世界（或星團）裡還沒接、也還沒完成的劇情與支線，依建議等級排序
+  available(p) {
+    this.ensure(p);
+    const w = this.world;
+    const nav = w.d.nav;
+    const planet = nav.planet(p.room().id);
+    const out = [];
+    for (const line of this.lines.values()) {
+      if (p.quests.lines[line.id] || p.quests.linesDone.includes(line.id)) continue;
+      const giverRoom = nav.spawnRoomOf(line.giver);
+      if (!giverRoom || nav.planet(giverRoom) !== planet) continue;
+      const need = (line.requires || []).filter((id) => !p.quests.linesDone.includes(id));
+      const gear = line.steps.flatMap((st) => st.reward?.items || []).map((id) => w.protos.get(id)).filter((it) => w.d.service?.gearKind(it));
+      out.push({ line, locked: need.length > 0, gear });
+    }
+    return out.sort((a, b) => (a.line.min || 0) - (b.line.min || 0));
+  },
+
+  levelsOf(line) {
+    return line.levels || this.world.zones.get(line.zone)?.world?.levels || '?';
+  },
+
+  availableText(p, limit = 8) {
+    const list = this.available(p);
+    if (!list.length) return '';
+    let o = '{HIC}【可接的劇情・支線（這個世界）】{NOR}\n';
+    for (const { line, locked, gear } of list.slice(0, limit)) {
+      o += `  ${line.title}（${this.levelsOf(line)}）：${this.startHint(line)}${gear.length ? `，可得 ${gear.map((g) => g.name).join('、')}` : ''}${locked ? '{YEL}（要先完成前一條劇情）{NOR}' : ''}\n`;
+    }
+    if (list.length > limit) o += `  ……還有 ${list.length - limit} 條，輸入 stories 看全部。\n`;
+    return o;
+  },
+
   // 這一步要去哪裡、找誰：打怪寫出目標在哪，問話與交物寫出人在哪，收集寫出誰會掉
   stepHint(step) {
     const w = this.world;
@@ -41000,6 +41050,10 @@ __exports.default = {
     }
     // 任務本身已經列在上面，「下一步」挑別的建議（學武功、突破、去哪裡練功……）
     const tips = w.d.guide ? w.d.guide.next(p) : [];
+    // 還沒接的劇情與支線：從誰開始、在哪裡、可得什麼裝備
+    for (const { line, locked, gear } of (w.d.story?.available(p) || []).slice(0, 8)) {
+      entries.push({ kind: 'side', title: `${line.title}（${w.d.story.levelsOf(line)}）`, step: null, total: null, desc: `${w.d.story.startHint(line)}${gear.length ? `；可得 ${gear.map((g) => g.name).join('、')}` : ''}${locked ? '（要先完成前一條劇情）' : ''}`, progress: null });
+    }
     return { entries, canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
   },
 
@@ -41536,7 +41590,7 @@ __exports.default = {
         for (const id of st.reward?.items || []) {
           const it = w.protos.get(id);
           const kind = this.gearKind(it);
-          if (kind) add(roomId, { item: it, kind, how: 'story', who: `劇情「${line.title}」第 ${i + 1} 步「${st.title}」`, chance: 1, level: 0 });
+          if (kind) add(roomId, { item: it, kind, how: 'story', who: `劇情「${line.title}」第 ${i + 1} 步「${st.title}」`, start: w.d.story.startHint(line), chance: 1, level: 0 });
         }
       });
     }
@@ -41560,7 +41614,7 @@ __exports.default = {
       const odds = e.how === 'drop' || e.how === 'gear' ? `約 ${Math.max(1, Math.round(e.chance * 100))}%` : '';
       const src = e.how === 'ground' ? `「${room.name}」${HOW.ground}`
         : e.how === 'shop' ? `「${room.name}」的${e.who}${HOW.shop}`
-          : e.how === 'story' ? `完成${e.who}${HOW.story}`
+          : e.how === 'story' ? `完成${e.who}${HOW.story}——${e.start}`
             : `${e.who}${HOW[e.how]}${odds ? `，${odds}` : ''}——在「${room.name}」`;
       return `  ${e.item.name}：${src}`;
     };
@@ -44227,7 +44281,7 @@ __require("web/local.js");
   }
 
   // ---------- 任務 ----------
-  const KIND = { main: '主線', sect: '門派', bounty: '懸賞', story: '劇情' };
+  const KIND = { main: '主線', sect: '門派', bounty: '懸賞', story: '劇情', side: '可接' };
 
   function renderQuest() {
     const box = tabPanel('quest');

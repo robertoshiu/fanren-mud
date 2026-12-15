@@ -406,7 +406,7 @@ export default {
         for (const id of st.reward?.items || []) {
           const it = w.protos.get(id);
           const kind = this.gearKind(it);
-          if (kind) add(roomId, { item: it, kind, how: 'story', who: `劇情「${line.title}」第 ${i + 1} 步「${st.title}」`, chance: 1, level: 0 });
+          if (kind) add(roomId, { item: it, kind, how: 'story', who: `劇情「${line.title}」第 ${i + 1} 步「${st.title}」`, start: w.d.story.startHint(line), chance: 1, level: 0 });
         }
       });
     }
@@ -430,7 +430,7 @@ export default {
       const odds = e.how === 'drop' || e.how === 'gear' ? `約 ${Math.max(1, Math.round(e.chance * 100))}%` : '';
       const src = e.how === 'ground' ? `「${room.name}」${HOW.ground}`
         : e.how === 'shop' ? `「${room.name}」的${e.who}${HOW.shop}`
-          : e.how === 'story' ? `完成${e.who}${HOW.story}`
+          : e.how === 'story' ? `完成${e.who}${HOW.story}——${e.start}`
             : `${e.who}${HOW[e.how]}${odds ? `，${odds}` : ''}——在「${room.name}」`;
       return `  ${e.item.name}：${src}`;
     };

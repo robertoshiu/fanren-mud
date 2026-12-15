@@ -220,6 +220,48 @@ export default {
     return null;
   },
 
+  // 這條劇情從誰開始：向某某（在某地）打聽某話題
+  startHint(line) {
+    const w = this.world;
+    const giver = w.protos.get(line.giver);
+    const room = w.room(w.d.nav.spawnRoomOf(line.giver) || '');
+    const topic = String(line.topic || '劇情').split('|')[0];
+    return `向${giver?.name || '?'}${room ? `（在「${room.name}」）` : ''}打聽「${topic}」開始（ask ${giver?.name || ''} about ${topic}）`;
+  },
+
+  // 現在這個世界（或星團）裡還沒接、也還沒完成的劇情與支線，依建議等級排序
+  available(p) {
+    this.ensure(p);
+    const w = this.world;
+    const nav = w.d.nav;
+    const planet = nav.planet(p.room().id);
+    const out = [];
+    for (const line of this.lines.values()) {
+      if (p.quests.lines[line.id] || p.quests.linesDone.includes(line.id)) continue;
+      const giverRoom = nav.spawnRoomOf(line.giver);
+      if (!giverRoom || nav.planet(giverRoom) !== planet) continue;
+      const need = (line.requires || []).filter((id) => !p.quests.linesDone.includes(id));
+      const gear = line.steps.flatMap((st) => st.reward?.items || []).map((id) => w.protos.get(id)).filter((it) => w.d.service?.gearKind(it));
+      out.push({ line, locked: need.length > 0, gear });
+    }
+    return out.sort((a, b) => (a.line.min || 0) - (b.line.min || 0));
+  },
+
+  levelsOf(line) {
+    return line.levels || this.world.zones.get(line.zone)?.world?.levels || '?';
+  },
+
+  availableText(p, limit = 8) {
+    const list = this.available(p);
+    if (!list.length) return '';
+    let o = '{HIC}【可接的劇情・支線（這個世界）】{NOR}\n';
+    for (const { line, locked, gear } of list.slice(0, limit)) {
+      o += `  ${line.title}（${this.levelsOf(line)}）：${this.startHint(line)}${gear.length ? `，可得 ${gear.map((g) => g.name).join('、')}` : ''}${locked ? '{YEL}（要先完成前一條劇情）{NOR}' : ''}\n`;
+    }
+    if (list.length > limit) o += `  ……還有 ${list.length - limit} 條，輸入 stories 看全部。\n`;
+    return o;
+  },
+
   // 這一步要去哪裡、找誰：打怪寫出目標在哪，問話與交物寫出人在哪，收集寫出誰會掉
   stepHint(step) {
     const w = this.world;

@@ -406,8 +406,15 @@ export default {
       return;
     }
     t.hp = 0;
-    // 拚命的戰鬥：最後一擊是暴擊就當場斃命；普通的一擊先打昏（下一擊才致命），已經昏倒過一次的再被打倒也直接死
-    if (a && this.lethal(a, t)) {
+    // 拚命的戰鬥裡，怪物被打倒：
+    //   主動攻擊的敵人——最後一擊是暴擊當場斃命；普通一擊先昏倒（下一擊才致命）；昏倒過一次、傷還沒養好的再被打倒直接死
+    //   其他怪物——直接死
+    // 玩家被打倒照舊先昏倒，再被對方補刀
+    if (a && this.lethal(a, t) && !t.isPlayer) {
+      if (!t.has?.('aggressive')) {
+        if (opts.crit) this.msg(t.room(), '{HIR}這一擊正中要害！{NOR}', a, t);
+        return this.die(t, a);
+      }
       if (opts.crit) {
         this.msg(t.room(), '{HIR}這一擊正中要害，$n當場斃命！{NOR}', a, t);
         return this.die(t, a);

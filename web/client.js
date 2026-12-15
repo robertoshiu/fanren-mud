@@ -900,7 +900,7 @@
   }
 
   // ---------- 任務 ----------
-  const KIND = { main: '主線', sect: '門派', bounty: '懸賞', story: '劇情' };
+  const KIND = { main: '主線', sect: '門派', bounty: '懸賞', story: '劇情', side: '可接' };
 
   function renderQuest() {
     const box = tabPanel('quest');
