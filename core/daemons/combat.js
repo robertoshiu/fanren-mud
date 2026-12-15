@@ -389,7 +389,7 @@ export default {
 
     if (result === 'dodge') {
       this.msg(room, `${tpl}${S.dodgeMsg(t, t.defending.dodge)}`, a, t, vars, { minor: true });
-      if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'dodge', 1 + rng.int(3));
+      if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'dodge', (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
     if (result === 'parry') {
@@ -399,7 +399,7 @@ export default {
       const pw = (t.weapons?.() || []).find((x) => pcats.includes(x.weapon.skill)) || t.weapon();
       const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(pw ? pw.name : '雙手', WEAPON_COLOR));
       this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
-      if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
+      if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
     let base = this.baseDamage(a, cat, opts.bare);
@@ -430,7 +430,7 @@ export default {
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
-    if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, 1 + rng.int(3));
+    if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, (1 + rng.int(3)) * S.COMBAT_MULT);
     w.d.cultivate?.absorb(a, t);
     this.receiveDamage(t, dmg, a, { crit });
     return { result, dmg };

@@ -92,3 +92,34 @@ test('雙手兵器：雙劍、雙刀、一劍一刀都可以；鞭、槍只能�
   assert.equal(p.equip.weapon?.name, '鋼槍');
   assert.equal(p.weapons().length, 1);
 });
+
+test('戰鬥中自然提升的技能點是原本的五倍（打中、閃開、架開）', async () => {
+  const run = async (mult) => {
+    const w = makeWorld({ seed: 11 });
+    w.d.skills.COMBAT_MULT = mult;
+    const { p } = await hero(w);
+    goto(w, p, 'village/woods');
+    for (const o of p.room().livings()) if (o !== p) w.removeLiving(o);
+    const foe = w.clone('village/wild-boar');
+    foe.moveTo(p.room());
+    const pts = () => ['unarmed', 'dodge', 'parry'].reduce((s, k) => {
+      let t = p.pts[k] || 0;
+      for (let lv = 0; lv < (p.skills[k] || 0); lv++) t += w.d.skills.need(lv);
+      return s + t;
+    }, 0);
+    const before = pts();
+    for (let i = 0; i < 200; i++) {
+      p.hp = p.maxHp;
+      foe.hp = foe.maxHp;
+      foe.unconscious = 0;
+      w.d.combat.attack(p, foe);
+      w.d.combat.attack(foe, p);
+    }
+    return pts() - before;
+  };
+  assert.equal(makeWorld().d.skills.COMBAT_MULT, 5);
+  const one = await run(1);
+  const five = await run(5);
+  assert.ok(one > 0);
+  assert.equal(five, one * 5, `${one} → ${five}`);
+});

@@ -36501,6 +36501,7 @@ __exports.default = {
 戰鬥中{YEL}兵器{NOR}與{HIM}招式{NOR}用不同顏色標示。
 有效等級 = 基本功 ÷ 2 + 激發的特殊功。
 學功夫（learn 向師父學、practice 練習、study 讀秘笈）得到的技能點是原本的三倍。
+戰鬥中自然提升（打中對手、閃開、架開）的技能點是原本的五倍。
   learn 〈師父〉 〈技能〉 [次數]   向師父學（耗潛能與精神）
   practice 〈類別〉 [次數]       練習已激發的特殊功（基本功要比它高），耗氣血與內力
   study 〈書〉                   讀秘笈
@@ -37049,6 +37050,8 @@ __exports.default = {
 
   // 向師父學（learn）、練習（practice）、讀秘笈（study）得到的技能點倍率
   LEARN_MULT: 3,
+  // 戰鬥中自然提升（閃開、架開、打中）的技能點倍率
+  COMBAT_MULT: 5,
 
   // 加技能點，回傳升了幾級；超過上限就卡住
   improve(l, skill, amount) {
@@ -37653,7 +37656,7 @@ __exports.default = {
 
     if (result === 'dodge') {
       this.msg(room, `${tpl}${S.dodgeMsg(t, t.defending.dodge)}`, a, t, vars, { minor: true });
-      if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'dodge', 1 + rng.int(3));
+      if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'dodge', (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
     if (result === 'parry') {
@@ -37663,7 +37666,7 @@ __exports.default = {
       const pw = (t.weapons?.() || []).find((x) => pcats.includes(x.weapon.skill)) || t.weapon();
       const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(pw ? pw.name : '雙手', WEAPON_COLOR));
       this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
-      if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
+      if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
     let base = this.baseDamage(a, cat, opts.bare);
@@ -37694,7 +37697,7 @@ __exports.default = {
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
-    if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, 1 + rng.int(3));
+    if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, (1 + rng.int(3)) * S.COMBAT_MULT);
     w.d.cultivate?.absorb(a, t);
     this.receiveDamage(t, dmg, a, { crit });
     return { result, dmg };

@@ -92,6 +92,8 @@ export default {
 
   // 向師父學（learn）、練習（practice）、讀秘笈（study）得到的技能點倍率
   LEARN_MULT: 3,
+  // 戰鬥中自然提升（閃開、架開、打中）的技能點倍率
+  COMBAT_MULT: 5,
 
   // 加技能點，回傳升了幾級；超過上限就卡住
   improve(l, skill, amount) {
