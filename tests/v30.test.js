@@ -10,6 +10,7 @@ const S = w.d.skills;
 const ATTACK = ['sword', 'blade', 'whip', 'staff', 'unarmed', 'spells'];
 const issues = [];
 const add = (id, kind, msg) => issues.push(`${S.name(id)}(${id}) [${kind}] ${msg}`);
+const learnableOf = (id) => !!(S.def(id)?.family || S.def(id)?.school);
 const COLOR_OPEN = /\{(RED|HIR|GRN|HIG|YEL|HIY|BLU|HIB|MAG|HIM|CYN|HIC|WHT|HIW)\}/g;
 function checkText(id, kind, t, { who, needName = true, weapon }) {
   if (needName && !/「[^」]+」/.test(S.named(t, id, who))) add(id, kind, `沒有名稱：${t}`);
@@ -19,6 +20,7 @@ function checkText(id, kind, t, { who, needName = true, weapon }) {
   if (kind === 'action' && !t.includes('$N')) add(id, kind, `出招沒有 $N：${t}`);
   if ((kind === 'dodge' || kind === 'parry') && t.includes('$N') && !t.includes('$n')) add(id, kind, `防守句只有 $N：${t}`);
   if (weapon === false && t.includes('$w') && kind === 'action') add(id, kind, `空手功夫卻用了 $w：${t}`);
+  if (weapon === true && learnableOf(id) && kind === 'action' && !t.includes('$w')) add(id, kind, `兵器功夫的出招沒寫出兵器（雙持時看不出是哪一手）：${t}`);
   const opens = (t.match(COLOR_OPEN) || []).length, nors = (t.match(/\{NOR\}/g) || []).length;
   if (opens !== nors) add(id, kind, `色碼沒有成對（開 ${opens}、關 ${nors}）：${t}`);
   // 實際渲染一次

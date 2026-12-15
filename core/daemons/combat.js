@@ -342,15 +342,28 @@ export default {
     return ap;
   },
 
-  // 單次攻擊；opts.mult 傷害倍率、opts.tpl 自訂敘述、opts.noDefense 不能閃避招架、opts.skill 這一招用哪一門特殊功
+  // 雙手兵器：這一擊用哪一隻手。指定了類別（絕招）就用拿著那類兵器的手；否則右手、左手輪流。
+  // 回傳那一隻手的兵器（空手回傳 null）
+  pickHand(a, opts = {}) {
+    const ws = a.weapons?.() || [];
+    if (ws.length < 2) return ws[0] || null;
+    if (opts.cat) return ws.find((x) => x.weapon.skill === opts.cat) || ws[0];
+    const hand = a.nextOffhand ? ws[1] : ws[0];
+    a.nextOffhand = !a.nextOffhand;
+    return hand;
+  },
+
+  // 單次攻擊；opts.mult 傷害倍率、opts.tpl 自訂敘述、opts.noDefense 不能閃避招架、opts.skill 這一招用哪一門特殊功、opts.cat 指定類別
   attack(a, t, opts = {}) {
     const w = this.world;
     if (w.d.mecha && (a.mech || t.mech)) return w.d.mecha.attack(a, t, opts);
     const S = w.d.skills;
     const rng = w.rng;
     const room = a.room();
-    const cat = opts.cat || S.attackCat(a);
-    const vars = { w: a.weaponLabel(), l: S.bodyPart() };
+    // 雙手兵器左右手輪流出招：這一擊只寫這隻手的兵器，用這把兵器的武功（劍用劍法、刀用刀法）
+    const hand = opts.bare ? a.weapon() : this.pickHand(a, opts);
+    const cat = opts.cat || (!opts.bare && hand?.weapon ? hand.weapon.skill : S.attackCat(a));
+    const vars = { w: hand ? hand.name : '雙手', l: S.bodyPart() };
     // 這一招由哪一門使出（同類激發多門時隨機）；同門派的內功有激發就加成這一招的成功率
     const sp = opts.skill !== undefined ? opts.skill : S.pick(a, cat);
     const atkBoost = S.forceBoost(a, sp);
@@ -381,7 +394,10 @@ export default {
     }
     if (result === 'parry') {
       // 招架敘述裡的 $w 是防守方自己的兵器，先換掉（其他 $n 之類的留給 msg 依觀看者代換）
-      const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(t.weaponLabel(), WEAPON_COLOR));
+      // 雙手兵器時，用和這門招架功夫同類的那一把（劍法招架就寫劍）
+      const pcats = S.def(t.defending.parry)?.cats || [];
+      const pw = (t.weapons?.() || []).find((x) => pcats.includes(x.weapon.skill)) || t.weapon();
+      const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(pw ? pw.name : '雙手', WEAPON_COLOR));
       this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
       return { result };

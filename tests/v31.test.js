@@ -23,7 +23,7 @@ test('雙手兵器：先右手後左手，可以兩把劍、也可以一劍一�
   assert.match(strip(await c.cmd('wield 精鋼劍')), /你右手握住了精鋼劍/);
   const out = strip(await c.cmd('wield 鐵劍'));
   assert.match(out, /你左手握住了鐵劍/);
-  assert.match(out, /雙手各持一把兵器：精鋼劍與鐵劍/);
+  assert.match(out, /雙手各持一把兵器.*右手精鋼劍使基本劍法、左手鐵劍使基本劍法/);
   assert.equal(p.equip.weapon, s1);
   assert.equal(p.equip.offhand, s2);
   // 指定左手：換掉左手的鐵劍，改拿刀
@@ -63,7 +63,53 @@ test('雙手兵器：兩把的傷害直接相加，詞綴效果也疊加', async
   const tell = p.tell.bind(p);
   p.tell = (s) => { raw.push(s); return tell(s); };
   for (let i = 0; i < 20; i++) { foe.hp = foe.maxHp; C.attack(p, foe, { noDefense: true }); }
-  assert.ok(raw.some((s) => s.includes('{YEL}精鋼劍與精鋼刀{NOR}')), '兵器名稱：精鋼劍與精鋼刀');
+  const lines = raw.filter((s) => /\{YEL\}精鋼(劍|刀)\{NOR\}/.test(s));
+  assert.ok(lines.length >= 20, '每一擊都寫出兵器');
+  assert.ok(!lines.some((s) => s.includes('精鋼劍') && s.includes('精鋼刀')), '刀劍不會出現在同一條敘述');
+});
+
+test('雙手兵器：左右手輪流，劍那一擊用劍法的招式、刀那一擊用刀法的招式；兩邊的絕招都能施展', async () => {
+  const w = makeWorld();
+  const { c, p } = await hero(w);
+  const C = w.d.combat;
+  Object.assign(p.skills, { sword: 100, blade: 100, 'starlight-sword': 80, 'taiyi-blade': 80 });
+  w.clone('common/steel-sword').moveTo(p);
+  w.clone('common/steel-saber').moveTo(p);
+  await c.cmd('enable sword starlight-sword');
+  await c.cmd('enable blade taiyi-blade');
+  await c.cmd('wield 精鋼劍');
+  const msg = strip(await c.cmd('wield 精鋼刀'));
+  assert.match(msg, /右手精鋼劍使星光劍法、左手精鋼刀使太一斬月刀/);
+  goto(w, p, 'village/woods');
+  for (const o of p.room().livings()) if (o !== p) w.removeLiving(o);
+  const foe = w.clone('village/wild-boar');
+  foe.moveTo(p.room());
+  const raw = [];
+  const tell = p.tell.bind(p);
+  p.tell = (s) => { raw.push(s); return tell(s); };
+  const STAR = /流星初現|雙星交會|恆星墜落|星河倒懸/;
+  const MOON = /斬月|星移|雲斷/;
+  const seq = [];
+  for (let i = 0; i < 12; i++) {
+    raw.length = 0;
+    foe.hp = foe.maxHp;
+    foe.unconscious = 0;
+    C.attack(p, foe, { noDefense: true });
+    const line = strip(raw.join(''));
+    if (line.includes('精鋼劍')) { assert.match(line, STAR, `劍用劍法：${line}`); seq.push('劍'); }
+    else if (line.includes('精鋼刀')) { assert.match(line, MOON, `刀用刀法：${line}`); seq.push('刀'); }
+  }
+  assert.equal(seq.join(''), '劍刀劍刀劍刀劍刀劍刀劍刀', '左右手輪流');
+  // 絕招：劍法、刀法兩邊的都列得出來，施展時用對應那隻手
+  const list = w.d.skills.performStatus(p).map((x) => x.key);
+  assert.ok(list.includes('sword.duanxing') && list.includes('blade.zhanyue'), list.join(','));
+  p.neili = 9999;
+  foe.hp = 99999;
+  raw.length = 0;
+  await c.cmd('perform blade.zhanyue boar');
+  const out = strip(raw.join('') + c.text());
+  assert.match(out, /一刀斬月/);
+  assert.ok(!out.includes('精鋼劍'), '刀法絕招不會寫成劍');
 });
 
 test('雙手兵器：卸下右手的，左手的換到右手；存檔再讀回來，左手的還在', async () => {

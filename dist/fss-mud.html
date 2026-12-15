@@ -36088,7 +36088,7 @@ const skills = {
       '$N使出一招「{HIW}流星初現{NOR}」，手中$w化作一道銀光，直取$n的$l！',
       '$N腳下一踏，一招「{HIW}雙星交會{NOR}」，$w劃出兩道交錯的光弧斬向$n的$l。',
       '$N沉肩坐馬，一式「{HIW}恆星墜落{NOR}」，$w自上而下重重劈向$n的$l。',
-      '$N身形如電，「{HIW}星河倒懸{NOR}」一劍由下往上，挑向$n的$l。',
+      '$N身形如電，「{HIW}星河倒懸{NOR}」，$w由下往上一挑，直取$n的$l。',
     ],
     parryMsgs: ['$n將$w橫在身前，一招「星環」，劍光流轉，盪開了攻勢。'],
     performs: {
@@ -36101,8 +36101,8 @@ const skills = {
     desc: '騎士團的長槍技，源自 MH 長槍的運用，衝鋒時勢不可擋。',
     actions: [
       '$N挺起$w，一式「{HIW}破陣衝鋒{NOR}」，槍尖直取$n的$l！',
-      '$N槍身一抖，「{HIW}星環迴旋{NOR}」掃向$n的$l。',
-      '$N沉槍下壓，一招「{HIW}落星{NOR}」砸向$n的$l。',
+      '$N槍身一抖，「{HIW}星環迴旋{NOR}」，$w掃向$n的$l。',
+      '$N沉槍下壓，一招「{HIW}落星{NOR}」，$w砸向$n的$l。',
     ],
     parryMsgs: ['$n將$w一轉，槍桿撥開了攻勢。'],
     performs: {
@@ -36156,9 +36156,9 @@ const skills = {
     name: '太一斬月刀', type: 'special', cats: ['blade', 'parry'], family: 'taiyi',
     desc: '太一宗的刀法，一刀一式皆合周天星辰，刀光如月。',
     actions: [
-      '$N刀勢一沉，「{HIC}斬月{NOR}」一刀劈向$n的$l！',
-      '$N身隨刀走，「{HIC}星移{NOR}」刀光連閃，削向$n的$l。',
-      '$N橫刀一拖，「{HIC}雲斷{NOR}」掃向$n的$l。',
+      '$N刀勢一沉，「{HIC}斬月{NOR}」，$w一刀劈向$n的$l！',
+      '$N身隨刀走，「{HIC}星移{NOR}」，$w刀光連閃，削向$n的$l。',
+      '$N橫刀一拖，「{HIC}雲斷{NOR}」，$w掃向$n的$l。',
     ],
     parryMsgs: ['$n刀背一磕，盪開了來勢。'],
     performs: {
@@ -36193,7 +36193,7 @@ const skills = {
     actions: [
       '$N手腕輕轉，「{HIW}雲捲{NOR}」$w纏向$n的$l。',
       '$N一抖$w，「{HIW}流雲飛袖{NOR}」鞭梢點向$n的$l。',
-      '$N旋身甩鞭，「{HIW}雲海翻波{NOR}」抽向$n的$l。',
+      '$N旋身一甩，「{HIW}雲海翻波{NOR}」，$w抽向$n的$l。',
     ],
     parryMsgs: ['$n將$w舞成一團雲霧，擋下了攻勢。'],
     performs: {
@@ -36626,7 +36626,7 @@ top tower 看登塔排行。
 `,
   items: `{HIY}◎ 裝備 ◎{NOR}
 兵器分門：劍用 sword、刀用 blade、鞭用 whip、杖棍槍戟用 staff、拳套用 unarmed、法杖用 spells。
-雙手兵器：雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害直接相加，詞綴效果（暴擊、吸血、破甲…）也疊加；出招的武功看右手的兵器。
+雙手兵器：雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害直接相加，詞綴效果（暴擊、吸血、破甲…）也疊加。出招時左右手輪流：右手那一擊用右手兵器的武功（拿劍就出劍法的招式），左手那一擊用左手兵器的武功（拿刀就出刀法的招式），一條敘述只寫一把兵器；兩邊的絕招都能施展，施展時用對應的那隻手。
   wield 〈兵器〉 先拿右手，右手有了就拿左手，兩手都有時換掉右手　wield 〈兵器〉 左手｜右手 指定哪一手
   卸下右手的兵器時，左手的會換到右手。
   拿什麼兵器，就用那一門基本功和激發在上面的特殊功出招。門派各有專精：
@@ -37083,6 +37083,12 @@ __exports.default = {
     return 'unarmed';
   },
 
+  // 能用哪些類別出招：雙手兵器時兩把各自的類別（一劍一刀就是劍法和刀法都能出招、施展絕招）
+  attackCats(l) {
+    const ws = l.weapons?.() || [];
+    return ws.length ? [...new Set(ws.map((x) => x.weapon.skill))] : [this.attackCat(l)];
+  },
+
   attackAction(l, cat, sp = this.pick(l, cat)) {
     const rng = this.world.rng;
     if (l.attackMsgs) return rng.pick(l.attackMsgs);
@@ -37235,7 +37241,7 @@ __exports.default = {
   // 給客戶端快捷列：能用的絕招與冷卻狀態
   performStatus(l) {
     return this.performsOf(l)
-      .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.attackCat(l) === pf.cat)
+      .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.attackCats(l).includes(pf.cat))
       .map((pf) => ({ key: `${pf.cat}.${pf.key}`, name: pf.name, cost: pf.cost, wait: this.cooldownLeft(l, pf), ok: l.neili >= pf.cost }));
   },
 
@@ -37596,15 +37602,28 @@ __exports.default = {
     return ap;
   },
 
-  // 單次攻擊；opts.mult 傷害倍率、opts.tpl 自訂敘述、opts.noDefense 不能閃避招架、opts.skill 這一招用哪一門特殊功
+  // 雙手兵器：這一擊用哪一隻手。指定了類別（絕招）就用拿著那類兵器的手；否則右手、左手輪流。
+  // 回傳那一隻手的兵器（空手回傳 null）
+  pickHand(a, opts = {}) {
+    const ws = a.weapons?.() || [];
+    if (ws.length < 2) return ws[0] || null;
+    if (opts.cat) return ws.find((x) => x.weapon.skill === opts.cat) || ws[0];
+    const hand = a.nextOffhand ? ws[1] : ws[0];
+    a.nextOffhand = !a.nextOffhand;
+    return hand;
+  },
+
+  // 單次攻擊；opts.mult 傷害倍率、opts.tpl 自訂敘述、opts.noDefense 不能閃避招架、opts.skill 這一招用哪一門特殊功、opts.cat 指定類別
   attack(a, t, opts = {}) {
     const w = this.world;
     if (w.d.mecha && (a.mech || t.mech)) return w.d.mecha.attack(a, t, opts);
     const S = w.d.skills;
     const rng = w.rng;
     const room = a.room();
-    const cat = opts.cat || S.attackCat(a);
-    const vars = { w: a.weaponLabel(), l: S.bodyPart() };
+    // 雙手兵器左右手輪流出招：這一擊只寫這隻手的兵器，用這把兵器的武功（劍用劍法、刀用刀法）
+    const hand = opts.bare ? a.weapon() : this.pickHand(a, opts);
+    const cat = opts.cat || (!opts.bare && hand?.weapon ? hand.weapon.skill : S.attackCat(a));
+    const vars = { w: hand ? hand.name : '雙手', l: S.bodyPart() };
     // 這一招由哪一門使出（同類激發多門時隨機）；同門派的內功有激發就加成這一招的成功率
     const sp = opts.skill !== undefined ? opts.skill : S.pick(a, cat);
     const atkBoost = S.forceBoost(a, sp);
@@ -37635,7 +37654,10 @@ __exports.default = {
     }
     if (result === 'parry') {
       // 招架敘述裡的 $w 是防守方自己的兵器，先換掉（其他 $n 之類的留給 msg 依觀看者代換）
-      const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(t.weaponLabel(), WEAPON_COLOR));
+      // 雙手兵器時，用和這門招架功夫同類的那一把（劍法招架就寫劍）
+      const pcats = S.def(t.defending.parry)?.cats || [];
+      const pw = (t.weapons?.() || []).find((x) => pcats.includes(x.weapon.skill)) || t.weapon();
+      const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(pw ? pw.name : '雙手', WEAPON_COLOR));
       this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
       return { result };
@@ -39860,7 +39882,7 @@ __exports.default = {
     const rng = w.rng;
     const room = a.room();
     const tpl = opts.tpl || (a.mech ? rng.pick(a.attackMsgs || MH_ATTACKS) : w.d.skills.attackAction(a, w.d.skills.attackCat(a)));
-    const vars = { w: a.weaponLabel(), l: w.d.skills.bodyPart() };
+    const vars = { w: a.weapon()?.name || '雙手', l: w.d.skills.bodyPart() };
     const ap = a.mech ? this.pilot(a) + a.mech.power : C.attackPower(a, w.d.skills.attackCat(a));
     const dp = t.mech ? this.pilot(t) + t.mech.armor * 2 : w.d.skills.eff(t, 'dodge') * 2 + t.attrs.dex;
     if (!opts.noDefense && rng.random() * (ap + dp) < dp * 0.6) {
@@ -43387,7 +43409,7 @@ __exports.default = [
     },
   },
   {
-    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害與詞綴效果直接疊加；出招的武功看右手的兵器。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
+    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害與詞綴效果直接疊加；出招時左右手輪流，各用自己兵器的武功（劍用劍法、刀用刀法），兩邊的絕招都能施展。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
     fn(me, arg, w) {
       const HANDS = { right: 'weapon', 右手: 'weapon', main: 'weapon', left: 'offhand', 左手: 'offhand', off: 'offhand', offhand: 'offhand' };
       let word = arg;
@@ -43414,7 +43436,12 @@ __exports.default = [
       it.equipped = slot;
       const h = slot === 'offhand' ? '左手' : '右手';
       me.act(`${me.name}${h}握住了${it.short()}。\n`, `你${h}握住了${it.short()}。\n`);
-      if (me.weapons().length === 2) me.tell(`{HIC}你雙手各持一把兵器：${me.weaponLabel()}，傷害與詞綴效果疊加；出招用右手${me.equip.weapon?.name || ''}的武功。{NOR}\n`);
+      if (me.weapons().length === 2) {
+        const S = w.d.skills;
+        const [r, l] = me.weapons();
+        const art = (it) => S.list(me, it.weapon.skill).map((x) => S.name(x)).join('、') || S.name(it.weapon.skill);
+        me.tell(`{HIC}你雙手各持一把兵器，傷害與詞綴效果疊加。出招時左右手輪流：右手${r.name}使${art(r)}、左手${l.name}使${art(l)}；兩邊的絕招都能施展。{NOR}\n`);
+      }
     },
   },
   {
@@ -44122,7 +44149,7 @@ __exports.default = [
       if (me.neili < pf.cost) return me.tell(`你的內力不足以施展${pf.name}。\n`);
       const left = S.cooldownLeft(me, pf);
       if (left) return me.tell(`${pf.name}才剛用過，還要 ${left} 秒才能再施展。\n`);
-      if (S.attackCat(me) !== pf.cat) {
+      if (!S.attackCats(me).includes(pf.cat)) {
         const need = { sword: '手持劍類兵器', unarmed: '空出雙手', spells: '空手或手持魔導杖，並激發魔導' };
         return me.tell(`施展${pf.name}要${need[pf.cat] || '使用適合的兵器'}。\n`);
       }
@@ -44137,15 +44164,15 @@ __exports.default = [
       (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
       if (pf.kind === 'damage') {
-        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name, skill: pf.skill });
+        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name, skill: pf.skill, cat: pf.cat });
       } else if (pf.kind === 'multi') {
-        C.msg(room, pf.msg, me, t);
-        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name, skill: pf.skill });
+        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
+        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name, skill: pf.skill, cat: pf.cat });
       } else if (pf.kind === 'aoe') {
-        C.msg(room, pf.msg, me, t);
-        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name, skill: pf.skill });
+        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
+        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name, skill: pf.skill, cat: pf.cat });
       } else if (pf.kind === 'busy') {
-        C.msg(room, pf.msg, me, t);
+        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
         // 同門派的內功加成這一招的成功率
         const ap = C.attackPower(me, pf.cat) * S.forceBoost(me, pf.skill);
         const dp = S.eff(t, 'dodge') * 2 + t.attrs.dex;

@@ -48,7 +48,7 @@ const skills = {
       '$N使出一招「{HIW}流星初現{NOR}」，手中$w化作一道銀光，直取$n的$l！',
       '$N腳下一踏，一招「{HIW}雙星交會{NOR}」，$w劃出兩道交錯的光弧斬向$n的$l。',
       '$N沉肩坐馬，一式「{HIW}恆星墜落{NOR}」，$w自上而下重重劈向$n的$l。',
-      '$N身形如電，「{HIW}星河倒懸{NOR}」一劍由下往上，挑向$n的$l。',
+      '$N身形如電，「{HIW}星河倒懸{NOR}」，$w由下往上一挑，直取$n的$l。',
     ],
     parryMsgs: ['$n將$w橫在身前，一招「星環」，劍光流轉，盪開了攻勢。'],
     performs: {
@@ -61,8 +61,8 @@ const skills = {
     desc: '騎士團的長槍技，源自 MH 長槍的運用，衝鋒時勢不可擋。',
     actions: [
       '$N挺起$w，一式「{HIW}破陣衝鋒{NOR}」，槍尖直取$n的$l！',
-      '$N槍身一抖，「{HIW}星環迴旋{NOR}」掃向$n的$l。',
-      '$N沉槍下壓，一招「{HIW}落星{NOR}」砸向$n的$l。',
+      '$N槍身一抖，「{HIW}星環迴旋{NOR}」，$w掃向$n的$l。',
+      '$N沉槍下壓，一招「{HIW}落星{NOR}」，$w砸向$n的$l。',
     ],
     parryMsgs: ['$n將$w一轉，槍桿撥開了攻勢。'],
     performs: {
@@ -116,9 +116,9 @@ const skills = {
     name: '太一斬月刀', type: 'special', cats: ['blade', 'parry'], family: 'taiyi',
     desc: '太一宗的刀法，一刀一式皆合周天星辰，刀光如月。',
     actions: [
-      '$N刀勢一沉，「{HIC}斬月{NOR}」一刀劈向$n的$l！',
-      '$N身隨刀走，「{HIC}星移{NOR}」刀光連閃，削向$n的$l。',
-      '$N橫刀一拖，「{HIC}雲斷{NOR}」掃向$n的$l。',
+      '$N刀勢一沉，「{HIC}斬月{NOR}」，$w一刀劈向$n的$l！',
+      '$N身隨刀走，「{HIC}星移{NOR}」，$w刀光連閃，削向$n的$l。',
+      '$N橫刀一拖，「{HIC}雲斷{NOR}」，$w掃向$n的$l。',
     ],
     parryMsgs: ['$n刀背一磕，盪開了來勢。'],
     performs: {
@@ -153,7 +153,7 @@ const skills = {
     actions: [
       '$N手腕輕轉，「{HIW}雲捲{NOR}」$w纏向$n的$l。',
       '$N一抖$w，「{HIW}流雲飛袖{NOR}」鞭梢點向$n的$l。',
-      '$N旋身甩鞭，「{HIW}雲海翻波{NOR}」抽向$n的$l。',
+      '$N旋身一甩，「{HIW}雲海翻波{NOR}」，$w抽向$n的$l。',
     ],
     parryMsgs: ['$n將$w舞成一團雲霧，擋下了攻勢。'],
     performs: {

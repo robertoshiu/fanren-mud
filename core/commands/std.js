@@ -174,7 +174,7 @@ export default [
     },
   },
   {
-    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害與詞綴效果直接疊加；出招的武功看右手的兵器。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
+    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害與詞綴效果直接疊加；出招時左右手輪流，各用自己兵器的武功（劍用劍法、刀用刀法），兩邊的絕招都能施展。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
     fn(me, arg, w) {
       const HANDS = { right: 'weapon', 右手: 'weapon', main: 'weapon', left: 'offhand', 左手: 'offhand', off: 'offhand', offhand: 'offhand' };
       let word = arg;
@@ -201,7 +201,12 @@ export default [
       it.equipped = slot;
       const h = slot === 'offhand' ? '左手' : '右手';
       me.act(`${me.name}${h}握住了${it.short()}。\n`, `你${h}握住了${it.short()}。\n`);
-      if (me.weapons().length === 2) me.tell(`{HIC}你雙手各持一把兵器：${me.weaponLabel()}，傷害與詞綴效果疊加；出招用右手${me.equip.weapon?.name || ''}的武功。{NOR}\n`);
+      if (me.weapons().length === 2) {
+        const S = w.d.skills;
+        const [r, l] = me.weapons();
+        const art = (it) => S.list(me, it.weapon.skill).map((x) => S.name(x)).join('、') || S.name(it.weapon.skill);
+        me.tell(`{HIC}你雙手各持一把兵器，傷害與詞綴效果疊加。出招時左右手輪流：右手${r.name}使${art(r)}、左手${l.name}使${art(l)}；兩邊的絕招都能施展。{NOR}\n`);
+      }
     },
   },
   {

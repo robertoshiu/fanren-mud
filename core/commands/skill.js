@@ -284,7 +284,7 @@ export default [
       if (me.neili < pf.cost) return me.tell(`你的內力不足以施展${pf.name}。\n`);
       const left = S.cooldownLeft(me, pf);
       if (left) return me.tell(`${pf.name}才剛用過，還要 ${left} 秒才能再施展。\n`);
-      if (S.attackCat(me) !== pf.cat) {
+      if (!S.attackCats(me).includes(pf.cat)) {
         const need = { sword: '手持劍類兵器', unarmed: '空出雙手', spells: '空手或手持魔導杖，並激發魔導' };
         return me.tell(`施展${pf.name}要${need[pf.cat] || '使用適合的兵器'}。\n`);
       }
@@ -299,15 +299,15 @@ export default [
       (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
       if (pf.kind === 'damage') {
-        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name, skill: pf.skill });
+        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name, skill: pf.skill, cat: pf.cat });
       } else if (pf.kind === 'multi') {
-        C.msg(room, pf.msg, me, t);
-        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name, skill: pf.skill });
+        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
+        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name, skill: pf.skill, cat: pf.cat });
       } else if (pf.kind === 'aoe') {
-        C.msg(room, pf.msg, me, t);
-        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name, skill: pf.skill });
+        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
+        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name, skill: pf.skill, cat: pf.cat });
       } else if (pf.kind === 'busy') {
-        C.msg(room, pf.msg, me, t);
+        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
         // 同門派的內功加成這一招的成功率
         const ap = C.attackPower(me, pf.cat) * S.forceBoost(me, pf.skill);
         const dp = S.eff(t, 'dodge') * 2 + t.attrs.dex;

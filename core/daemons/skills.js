@@ -127,6 +127,12 @@ export default {
     return 'unarmed';
   },
 
+  // 能用哪些類別出招：雙手兵器時兩把各自的類別（一劍一刀就是劍法和刀法都能出招、施展絕招）
+  attackCats(l) {
+    const ws = l.weapons?.() || [];
+    return ws.length ? [...new Set(ws.map((x) => x.weapon.skill))] : [this.attackCat(l)];
+  },
+
   attackAction(l, cat, sp = this.pick(l, cat)) {
     const rng = this.world.rng;
     if (l.attackMsgs) return rng.pick(l.attackMsgs);
@@ -279,7 +285,7 @@ export default {
   // 給客戶端快捷列：能用的絕招與冷卻狀態
   performStatus(l) {
     return this.performsOf(l)
-      .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.attackCat(l) === pf.cat)
+      .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.attackCats(l).includes(pf.cat))
       .map((pf) => ({ key: `${pf.cat}.${pf.key}`, name: pf.name, cost: pf.cost, wait: this.cooldownLeft(l, pf), ok: l.neili >= pf.cost }));
   },
 
