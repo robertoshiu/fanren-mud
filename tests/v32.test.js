@@ -123,3 +123,72 @@ test('戰鬥中自然提升的技能點是原本的五倍（打中、閃開、�
   assert.ok(one > 0);
   assert.equal(five, one * 5, `${one} → ${five}`);
 });
+
+// 某門功夫目前累積的總技能點（含已升的等級）
+function totalPts(w, p, k) {
+  let t = p.pts[k] || 0;
+  for (let lv = 0; lv < (p.skills[k] || 0); lv++) t += w.d.skills.need(lv);
+  return t;
+}
+
+test('特殊功夫在戰鬥中也會提升（出招用的、閃開與架開時應對的那一門），一樣五倍；不會超過基本功', async () => {
+  const run = async (mult) => {
+    const w = makeWorld({ seed: 13 });
+    w.d.skills.COMBAT_MULT = mult;
+    const { c, p } = await hero(w);
+    Object.assign(p.skills, { sword: 120, dodge: 120, parry: 120, 'starlight-sword': 40, 'knight-step': 40 });
+    w.clone('common/steel-sword').moveTo(p);
+    await c.cmd('wield 精鋼劍');
+    await c.cmd('enable sword starlight-sword');
+    await c.cmd('enable parry starlight-sword');
+    await c.cmd('enable dodge knight-step');
+    goto(w, p, 'village/woods');
+    for (const o of p.room().livings()) if (o !== p) w.removeLiving(o);
+    const foe = w.clone('village/wild-boar');
+    foe.moveTo(p.room());
+    const keys = ['starlight-sword', 'knight-step'];
+    const before = keys.map((k) => totalPts(w, p, k));
+    for (let i = 0; i < 300; i++) {
+      p.hp = p.maxHp;
+      foe.hp = foe.maxHp;
+      foe.unconscious = 0;
+      w.d.combat.attack(p, foe);
+      w.d.combat.attack(foe, p);
+    }
+    return keys.map((k, i) => totalPts(w, p, k) - before[i]);
+  };
+  const one = await run(1);
+  const five = await run(5);
+  assert.ok(one.every((x) => x > 0), `出招與閃避的特殊功都有長進 ${one}`);
+  assert.deepEqual(five, one.map((x) => x * 5), `五倍 ${one} → ${five}`);
+  // 特殊功夫不會練到超過基本功
+  const w = makeWorld();
+  const { p } = await hero(w);
+  Object.assign(p.skills, { sword: 50, 'starlight-sword': 50 });
+  const pts0 = totalPts(w, p, 'starlight-sword');
+  w.d.combat.combatGain(p, 'sword', 'starlight-sword', 100);
+  assert.equal(totalPts(w, p, 'starlight-sword'), pts0, '基本功不比它高就練不上去');
+  assert.ok(totalPts(w, p, 'sword') > 0);
+});
+
+test('切磋後的指點：基本功與特殊功都是五倍', async () => {
+  const run = async (mult) => {
+    const w = makeWorld({ seed: 17 });
+    w.d.skills.COMBAT_MULT = mult;
+    const { p } = await hero(w);
+    Object.assign(p.skills, { sword: 120, dodge: 120, 'starlight-sword': 40, 'knight-step': 40 });
+    p.enabled = { sword: 'starlight-sword', dodge: 'knight-step' };
+    p.equip.weapon = w.clone('common/steel-sword');
+    p.equip.weapon.moveTo(p);
+    p.equip.weapon.equipped = 'weapon';
+    const npc = w.clone('village/wild-boar');
+    const keys = ['sword', 'starlight-sword', 'dodge', 'knight-step'];
+    const before = keys.map((k) => totalPts(w, p, k));
+    w.d.combat.sparReward(p, npc, 30, true);
+    return keys.map((k, i) => totalPts(w, p, k) - before[i]);
+  };
+  const one = await run(1);
+  const five = await run(5);
+  assert.ok(one.every((x) => x > 0), `${one}`);
+  assert.deepEqual(five, one.map((x) => x * 5), `${one} → ${five}`);
+});

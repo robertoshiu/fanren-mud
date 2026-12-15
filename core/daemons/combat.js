@@ -178,15 +178,15 @@ export default {
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
-    // 指點：攻擊用的基本功與激發的特殊功進一大截，輕功、招架、內功也有長進（只限已經會的功夫）
-    const cat = S.attackCat(p);
-    const main = [cat, ...S.list(p, cat)];
+    // 指點：攻擊用的基本功與激發的特殊功進一大截，輕功、招架、內功也有長進（只限已經會的功夫）；
+    // 基本功、特殊功都是原本的 COMBAT_MULT 倍；雙手兵器時兩手的武功都算攻擊用的
+    const main = S.attackCats(p).flatMap((cat) => [cat, ...S.list(p, cat)]);
     const side = ['dodge', ...S.list(p, 'dodge'), 'parry', ...S.list(p, 'parry'), 'force', ...S.list(p, 'force')];
     const trained = [];
     for (const k of [...new Set([...main, ...side])]) {
       if (!S.def(k) || !((p.skills[k] || 0) > 0 || (p.pts?.[k] || 0) > 0)) continue;
       const share = main.includes(k) ? (won ? 0.2 : 0.1) : won ? 0.12 : 0.06;
-      S.improve(p, k, Math.max(1, Math.round(S.need(p.skills[k] || 0) * share)));
+      S.improve(p, k, Math.max(1, Math.round(S.need(p.skills[k] || 0) * share)) * S.COMBAT_MULT);
       trained.push(S.name(k));
     }
     const line = won
@@ -354,6 +354,15 @@ export default {
   },
 
   // 單次攻擊；opts.mult 傷害倍率、opts.tpl 自訂敘述、opts.noDefense 不能閃避招架、opts.skill 這一招用哪一門特殊功、opts.cat 指定類別
+  // 戰鬥中自然提升：基本功與這一招實際用到的特殊功夫都加點（同一個點數、COMBAT_MULT 倍）。
+  // 特殊功夫和 practice 一樣，要比基本功低才練得上去。
+  combatGain(l, cat, sp, n) {
+    const S = this.world.d.skills;
+    S.improve(l, cat, n);
+    const d = sp && sp !== cat && S.def(sp);
+    if (d?.type === 'special' && (l.skills[sp] || 0) > 0 && (l.skills[sp] || 0) < (l.skills[cat] || 0)) S.improve(l, sp, n);
+  },
+
   attack(a, t, opts = {}) {
     const w = this.world;
     if (w.d.mecha && (a.mech || t.mech)) return w.d.mecha.attack(a, t, opts);
@@ -389,7 +398,7 @@ export default {
 
     if (result === 'dodge') {
       this.msg(room, `${tpl}${S.dodgeMsg(t, t.defending.dodge)}`, a, t, vars, { minor: true });
-      if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'dodge', (1 + rng.int(3)) * S.COMBAT_MULT);
+      if (t.isPlayer && rng.chance(0.3)) this.combatGain(t, 'dodge', t.defending.dodge, (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
     if (result === 'parry') {
@@ -399,7 +408,7 @@ export default {
       const pw = (t.weapons?.() || []).find((x) => pcats.includes(x.weapon.skill)) || t.weapon();
       const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(pw ? pw.name : '雙手', WEAPON_COLOR));
       this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
-      if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', (1 + rng.int(3)) * S.COMBAT_MULT);
+      if (t.isPlayer && rng.chance(0.3)) this.combatGain(t, 'parry', t.defending.parry, (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
     let base = this.baseDamage(a, cat, opts.bare);
@@ -430,7 +439,7 @@ export default {
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
-    if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, (1 + rng.int(3)) * S.COMBAT_MULT);
+    if (a.isPlayer && rng.chance(0.25)) this.combatGain(a, cat, sp, (1 + rng.int(3)) * S.COMBAT_MULT);
     w.d.cultivate?.absorb(a, t);
     this.receiveDamage(t, dmg, a, { crit });
     return { result, dmg };
