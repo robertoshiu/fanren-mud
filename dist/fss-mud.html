@@ -36111,8 +36111,8 @@ const skills = {
     desc: '王立魔導院的攻擊魔導，引動高空的星雷轟擊敵人。',
     actions: [
       '$N舉手畫出一道魔導陣，「{HIB}星雷{NOR}」轟然落下，劈向$n的$l！',
-      '$N掌心凝出一顆藍白色的雷球，猛地擲向$n的$l。',
-      '$N低吟咒文，數道細小的電蛇沿著地面竄向$n的$l。',
+      '$N掌心凝出一顆藍白色的雷球，一招「掌心雷」，猛地擲向$n的$l。',
+      '$N低吟咒文，「雷蛇遊走」，數道細小的電蛇沿著地面竄向$n的$l。',
     ],
     parryMsgs: ['$n身前浮現一面半透明的魔導盾，擋下了這一擊。'],
     performs: {
@@ -36131,9 +36131,9 @@ const skills = {
     name: '御劍術', type: 'special', cats: ['sword', 'parry'], family: 'taiyi',
     desc: '以神識御使飛劍，劍隨心走，千里之外取人首級。',
     actions: [
-      '$N捏了個劍訣，$w嗡的一聲離手飛出，繞著$n的$l急轉一圈。',
-      '$N袖袍一拂，$w化作一道青虹，直刺$n的$l。',
-      '$N心念一動，$w在空中一分為三，三道劍影射向$n的$l。',
+      '$N捏了個劍訣，一式「御劍飛仙」，$w嗡的一聲離手飛出，繞著$n的$l急轉一圈。',
+      '$N袖袍一拂，「青虹貫日」，$w化作一道青虹，直刺$n的$l。',
+      '$N心念一動，「一劍化三清」，$w在空中一分為三，三道劍影射向$n的$l。',
     ],
     parryMsgs: ['$n身前的$w自行旋轉，結成一面劍幕。'],
     performs: {
@@ -37072,8 +37072,13 @@ __exports.default = {
   attackAction(l, cat, sp = this.pick(l, cat)) {
     const rng = this.world.rng;
     if (l.attackMsgs) return rng.pick(l.attackMsgs);
-    const list = (sp && this.defs[sp]?.actions) || this.defs[cat]?.actions || this.defs.unarmed.actions;
-    return rng.pick(list);
+    const d = sp && this.defs[sp];
+    if (d?.actions) {
+      const msg = rng.pick(d.actions);
+      // 玩家學得到的特殊功夫（有門派或流派）：敘述裡一定看得出是哪一門
+      return d.family || d.school ? this.named(msg, sp, '$N') : msg;
+    }
+    return rng.pick(this.defs[cat]?.actions || this.defs.unarmed.actions);
   },
 
   dodgeMsg(l, sp = this.pick(l, 'dodge')) {
@@ -37088,12 +37093,12 @@ __exports.default = {
 
   // 特殊功夫的閃避、招架敘述一定要看得出是哪一門：敘述裡沒有「招式名」的，補上「功夫名」
   // 「$n一步跨出……」→「$n施展「縮地成寸」，一步跨出……」
-  named(msg, sp) {
+  named(msg, sp, who = '$n') {
     if (/「[^」]+」/.test(msg)) return msg;
     const name = this.name(sp);
-    if (!msg.startsWith('$n')) return `${msg}（「${name}」）`;
+    if (!msg.startsWith(who)) return `${msg}（「${name}」）`;
     // 「$n的身影……」不能拆開，整句保留
-    return msg.startsWith('$n的') ? `$n施展「${name}」，${msg}` : `$n施展「${name}」，${msg.slice(2)}`;
+    return msg.startsWith(`${who}的`) ? `${who}施展「${name}」，${msg}` : `${who}施展「${name}」，${msg.slice(2)}`;
   },
 
   bodyPart() {

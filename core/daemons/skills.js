@@ -130,8 +130,13 @@ export default {
   attackAction(l, cat, sp = this.pick(l, cat)) {
     const rng = this.world.rng;
     if (l.attackMsgs) return rng.pick(l.attackMsgs);
-    const list = (sp && this.defs[sp]?.actions) || this.defs[cat]?.actions || this.defs.unarmed.actions;
-    return rng.pick(list);
+    const d = sp && this.defs[sp];
+    if (d?.actions) {
+      const msg = rng.pick(d.actions);
+      // 玩家學得到的特殊功夫（有門派或流派）：敘述裡一定看得出是哪一門
+      return d.family || d.school ? this.named(msg, sp, '$N') : msg;
+    }
+    return rng.pick(this.defs[cat]?.actions || this.defs.unarmed.actions);
   },
 
   dodgeMsg(l, sp = this.pick(l, 'dodge')) {
@@ -146,12 +151,12 @@ export default {
 
   // 特殊功夫的閃避、招架敘述一定要看得出是哪一門：敘述裡沒有「招式名」的，補上「功夫名」
   // 「$n一步跨出……」→「$n施展「縮地成寸」，一步跨出……」
-  named(msg, sp) {
+  named(msg, sp, who = '$n') {
     if (/「[^」]+」/.test(msg)) return msg;
     const name = this.name(sp);
-    if (!msg.startsWith('$n')) return `${msg}（「${name}」）`;
+    if (!msg.startsWith(who)) return `${msg}（「${name}」）`;
     // 「$n的身影……」不能拆開，整句保留
-    return msg.startsWith('$n的') ? `$n施展「${name}」，${msg}` : `$n施展「${name}」，${msg.slice(2)}`;
+    return msg.startsWith(`${who}的`) ? `${who}施展「${name}」，${msg}` : `${who}施展「${name}」，${msg.slice(2)}`;
   },
 
   bodyPart() {
