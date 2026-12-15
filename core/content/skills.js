@@ -53,7 +53,7 @@ const skills = {
     parryMsgs: ['$n將$w橫在身前，一招「星環」，劍光流轉，盪開了攻勢。'],
     performs: {
       duanxing: { name: '斷星斬', kind: 'damage', mult: 2.5, cost: 60, minLevel: 30, msg: '{HIW}$N雙手握劍高舉過頂，劍身迸發刺眼的白光——「斷星斬」！$w挾著破空之聲斬落！{NOR}' },
-      liuguang: { name: '流光連擊', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIC}$N的身影忽然模糊，$w化作三道流光，從三個方向同時襲向$n！{NOR}' },
+      liuguang: { name: '流光連擊', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIC}$N的身影忽然模糊——「流光連擊」！$w化作三道流光，從三個方向同時襲向$n！{NOR}' },
     },
   },
   'knight-lance': {
@@ -123,7 +123,7 @@ const skills = {
     parryMsgs: ['$n刀背一磕，盪開了來勢。'],
     performs: {
       zhanyue: { name: '一刀斬月', kind: 'damage', mult: 2.7, cost: 65, minLevel: 30, msg: '{HIC}$N雙手握刀高舉，刀身映出一彎冷月——「一刀斬月」！{NOR}' },
-      daoqi: { name: '刀氣縱橫', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIC}$N連劈三刀，三道月牙般的刀氣交錯飛向$n！{NOR}' },
+      daoqi: { name: '刀氣縱橫', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIC}$N連劈三刀——「刀氣縱橫」！三道月牙般的刀氣交錯飛向$n！{NOR}' },
     },
   },
   'shrink-earth': {
@@ -143,7 +143,7 @@ const skills = {
     ],
     parryMsgs: ['$n雙掌劃圓，一招「雲手」將來勢引向一旁。'],
     performs: {
-      yunshou: { name: '雲手點穴', kind: 'busy', rounds: 3, cost: 40, minLevel: 30, msg: '{HIY}$N欺身而上，雙手如雲般繞過$n的防守，指尖點向$n的穴道！{NOR}' },
+      yunshou: { name: '雲手點穴', kind: 'busy', rounds: 3, cost: 40, minLevel: 30, msg: '{HIY}$N欺身而上，一招「雲手點穴」，雙手如雲般繞過$n的防守，指尖點向$n的穴道！{NOR}' },
       paiyun: { name: '排雲掌', kind: 'damage', mult: 3.0, cost: 90, minLevel: 50, msg: '{HIY}$N深吸一口氣，全身內力灌注右掌——「排雲掌」！掌風如排山倒海！{NOR}' },
     },
   },
@@ -158,7 +158,7 @@ const skills = {
     parryMsgs: ['$n將$w舞成一團雲霧，擋下了攻勢。'],
     performs: {
       chansi: { name: '纏絲鎖', kind: 'busy', rounds: 3, cost: 45, minLevel: 30, msg: '{HIY}$N的$w像活物一般纏上$n的手腳——「纏絲鎖」！{NOR}' },
-      bianying: { name: '鞭影千重', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIY}$N的$w化出千重鞭影，從四面八方抽向$n！{NOR}' },
+      bianying: { name: '鞭影千重', kind: 'multi', hits: 3, cost: 80, minLevel: 50, msg: '{HIY}$N的$w化出千重鞭影——「鞭影千重」！從四面八方抽向$n！{NOR}' },
     },
   },
   'cloud-step': {
