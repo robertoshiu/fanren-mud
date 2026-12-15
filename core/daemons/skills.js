@@ -135,12 +135,23 @@ export default {
   },
 
   dodgeMsg(l, sp = this.pick(l, 'dodge')) {
-    return this.world.rng.pick((sp && this.defs[sp]?.dodgeMsgs) || DEFAULT_DODGE);
+    const msgs = sp && this.defs[sp]?.dodgeMsgs;
+    return msgs ? this.named(this.world.rng.pick(msgs), sp) : this.world.rng.pick(DEFAULT_DODGE);
   },
 
   parryMsg(l, sp = this.pick(l, 'parry')) {
-    if (sp && this.defs[sp]?.parryMsgs) return this.world.rng.pick(this.defs[sp].parryMsgs);
+    if (sp && this.defs[sp]?.parryMsgs) return this.named(this.world.rng.pick(this.defs[sp].parryMsgs), sp);
     return this.world.rng.pick(l.weapon() ? DEFAULT_PARRY_WEAPON : DEFAULT_PARRY_HAND);
+  },
+
+  // 特殊功夫的閃避、招架敘述一定要看得出是哪一門：敘述裡沒有「招式名」的，補上「功夫名」
+  // 「$n一步跨出……」→「$n施展「縮地成寸」，一步跨出……」
+  named(msg, sp) {
+    if (/「[^」]+」/.test(msg)) return msg;
+    const name = this.name(sp);
+    if (!msg.startsWith('$n')) return `${msg}（「${name}」）`;
+    // 「$n的身影……」不能拆開，整句保留
+    return msg.startsWith('$n的') ? `$n施展「${name}」，${msg}` : `$n施展「${name}」，${msg.slice(2)}`;
   },
 
   bodyPart() {

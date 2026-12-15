@@ -293,6 +293,23 @@ const skills = {
     desc: '盜賊公會在暗巷裡口耳相傳的呼吸法，氣息細不可聞，讓人在陰影裡待得更久。',
   },
 
+  // ---------- 異想世界：皇極門（龍青天的《驚蟄拳譜》study 學會） ----------
+  'huangji-fist': {
+    name: '皇極驚天拳', type: 'special', cats: ['unarmed', 'parry'], school: 'huangji',
+    desc: '皇極門的霸道拳法，龍青天走火入魔時寫成《驚蟄拳譜》：沉肩蓄勁、一發如春雷破土，拳勁裡挾著龍氣。',
+    actions: [
+      '$N沉肩蓄勁，一招「驚蟄」，拳頭如春雷破土般轟向$n的$l！',
+      '$N雙拳齊出，「皇極碎山河」重擊$n的$l！',
+      '$N身形一矮，「皇極空斬破」貼地掃向$n的$l。',
+      '$N龍氣灌注右拳，一式「龍吟九霄」直搗$n的$l！',
+    ],
+    parryMsgs: ['$n雙臂一振，一招「龍氣護體」，硬生生震開了這一擊。'],
+    performs: {
+      jingzhe: { name: '驚蟄一擊', kind: 'damage', mult: 2.6, cost: 60, minLevel: 30, msg: '{HIY}$N深吸一口氣，全身勁力沉入右拳——「驚蟄一擊」！拳風如春雷乍響，直轟$n！{NOR}' },
+      huishifang: { name: '皇極毀十方', kind: 'aoe', mult: 1.6, cost: 85, minLevel: 50, msg: '{HIY}$N龍氣狂湧，一式「皇極毀十方」，拳勁震盪四方！{NOR}' },
+    },
+  },
+
   // ---------- NPC 專用 ----------
   'beast-claw': {
     name: '獸爪', type: 'special', cats: ['unarmed'],

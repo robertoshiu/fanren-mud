@@ -263,7 +263,7 @@ export default [
         if (ready.length) {
           o += '{HIG}可以施展的絕招：{NOR}\n' + ready.map((p) => {
             const left = S.cooldownLeft(me, p);
-            return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 10)}內力 ${pad(String(p.cost), 5)}冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
+            return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 12)}內力 ${pad(String(p.cost), 5)}冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
           }).join('\n') + '\n';
         }
         const locked = guide.filter((g) => g.state !== 'ok');

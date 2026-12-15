@@ -60,6 +60,7 @@ export const SCHOOLS = {
   arcane: '法師公會',
   temple: '光明神殿',
   thieves: '盜賊公會',
+  huangji: '皇極門',
 };
 
 export const ORIGINS = {

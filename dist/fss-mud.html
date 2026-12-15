@@ -1451,6 +1451,7 @@ const SCHOOLS = {
   arcane: '法師公會',
   temple: '光明神殿',
   thieves: '盜賊公會',
+  huangji: '皇極門',
 };
 
 const ORIGINS = {
@@ -20474,9 +20475,9 @@ __exports.default = {
       name: '《驚蟄拳譜》',
       ids: ['jingzhe fist manual', 'manual', 'book', '驚蟄拳譜', '拳譜', '秘笈'],
       unit: '本',
-      desc: '龍青天走火入魔時親筆寫下的拳法手冊，字跡越到後頭越潦草。每一招都講究沉肩蓄勁、一發如春雷破土，頁緣滿是反覆塗改的批註。',
+      desc: '龍青天走火入魔時親筆寫下的拳法手冊，字跡越到後頭越潦草。每一招都講究沉肩蓄勁、一發如春雷破土，頁緣滿是反覆塗改的批註。研讀可練成皇極驚天拳（study），基本拳腳要比它高。',
       type: 'book',
-      book: { skill: 'unarmed', max: 66 },
+      book: { skill: 'huangji-fist', max: 66 },
       value: 9200,
       weight: 1,
     },
@@ -36321,6 +36322,23 @@ const skills = {
     desc: '盜賊公會在暗巷裡口耳相傳的呼吸法，氣息細不可聞，讓人在陰影裡待得更久。',
   },
 
+  // ---------- 異想世界：皇極門（龍青天的《驚蟄拳譜》study 學會） ----------
+  'huangji-fist': {
+    name: '皇極驚天拳', type: 'special', cats: ['unarmed', 'parry'], school: 'huangji',
+    desc: '皇極門的霸道拳法，龍青天走火入魔時寫成《驚蟄拳譜》：沉肩蓄勁、一發如春雷破土，拳勁裡挾著龍氣。',
+    actions: [
+      '$N沉肩蓄勁，一招「驚蟄」，拳頭如春雷破土般轟向$n的$l！',
+      '$N雙拳齊出，「皇極碎山河」重擊$n的$l！',
+      '$N身形一矮，「皇極空斬破」貼地掃向$n的$l。',
+      '$N龍氣灌注右拳，一式「龍吟九霄」直搗$n的$l！',
+    ],
+    parryMsgs: ['$n雙臂一振，一招「龍氣護體」，硬生生震開了這一擊。'],
+    performs: {
+      jingzhe: { name: '驚蟄一擊', kind: 'damage', mult: 2.6, cost: 60, minLevel: 30, msg: '{HIY}$N深吸一口氣，全身勁力沉入右拳——「驚蟄一擊」！拳風如春雷乍響，直轟$n！{NOR}' },
+      huishifang: { name: '皇極毀十方', kind: 'aoe', mult: 1.6, cost: 85, minLevel: 50, msg: '{HIY}$N龍氣狂湧，一式「皇極毀十方」，拳勁震盪四方！{NOR}' },
+    },
+  },
+
   // ---------- NPC 專用 ----------
   'beast-claw': {
     name: '獸爪', type: 'special', cats: ['unarmed'],
@@ -37059,12 +37077,23 @@ __exports.default = {
   },
 
   dodgeMsg(l, sp = this.pick(l, 'dodge')) {
-    return this.world.rng.pick((sp && this.defs[sp]?.dodgeMsgs) || DEFAULT_DODGE);
+    const msgs = sp && this.defs[sp]?.dodgeMsgs;
+    return msgs ? this.named(this.world.rng.pick(msgs), sp) : this.world.rng.pick(DEFAULT_DODGE);
   },
 
   parryMsg(l, sp = this.pick(l, 'parry')) {
-    if (sp && this.defs[sp]?.parryMsgs) return this.world.rng.pick(this.defs[sp].parryMsgs);
+    if (sp && this.defs[sp]?.parryMsgs) return this.named(this.world.rng.pick(this.defs[sp].parryMsgs), sp);
     return this.world.rng.pick(l.weapon() ? DEFAULT_PARRY_WEAPON : DEFAULT_PARRY_HAND);
+  },
+
+  // 特殊功夫的閃避、招架敘述一定要看得出是哪一門：敘述裡沒有「招式名」的，補上「功夫名」
+  // 「$n一步跨出……」→「$n施展「縮地成寸」，一步跨出……」
+  named(msg, sp) {
+    if (/「[^」]+」/.test(msg)) return msg;
+    const name = this.name(sp);
+    if (!msg.startsWith('$n')) return `${msg}（「${name}」）`;
+    // 「$n的身影……」不能拆開，整句保留
+    return msg.startsWith('$n的') ? `$n施展「${name}」，${msg}` : `$n施展「${name}」，${msg.slice(2)}`;
   },
 
   bodyPart() {
@@ -44025,7 +44054,7 @@ __exports.default = [
         if (ready.length) {
           o += '{HIG}可以施展的絕招：{NOR}\n' + ready.map((p) => {
             const left = S.cooldownLeft(me, p);
-            return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 10)}內力 ${pad(String(p.cost), 5)}冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
+            return `  ${pad(`${p.cat}.${p.key}`, 22)}${pad(p.name, 12)}內力 ${pad(String(p.cost), 5)}冷卻 ${S.cooldownRounds(p) * 2} 秒${left ? `{YEL}（還要 ${left} 秒）{NOR}` : ''}`;
           }).join('\n') + '\n';
         }
         const locked = guide.filter((g) => g.state !== 'ok');
