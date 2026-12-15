@@ -282,8 +282,13 @@ export default {
     }
   },
 
+  // 內力加成：目前內力的平方根，同時加在攻擊、閃避、招架上（不消耗內力；被吸走內力的一方攻防也跟著下降）
+  neiliBonus(l) {
+    return Math.sqrt(Math.max(0, l.neili || 0));
+  },
+
   attackPower(a, cat) {
-    let ap = this.world.d.skills.eff(a, cat) * 2 + (cat === 'spells' ? a.attrs.int : a.attrs.str) + Math.cbrt(Math.max(0, a.exp));
+    let ap = this.world.d.skills.eff(a, cat) * 2 + (cat === 'spells' ? a.attrs.int : a.attrs.str) + Math.cbrt(Math.max(0, a.exp)) + this.neiliBonus(a);
     if (a.isPlayer && this.world.d.fatima?.present(a)) ap *= 1.1;
     return ap;
   },
@@ -299,14 +304,16 @@ export default {
     const wp = a.weapon();
     const vars = { w: wp ? wp.name : '雙手', l: S.bodyPart() };
     const ap = this.attackPower(a, cat);
-    const dp = (S.eff(t, 'dodge') + (w.d.items?.bonus(t, 'dodge') || 0)) * 2 * (w.content.skills[t.enabled.dodge]?.dodgeBonus || 1) + t.attrs.dex;
-    const pp = S.eff(t, 'parry') * 2 + t.attrs.str / 2;
+    const nb = this.neiliBonus(t);
+    const dp = (S.eff(t, 'dodge') + (w.d.items?.bonus(t, 'dodge') || 0)) * 2 * (w.content.skills[t.enabled.dodge]?.dodgeBonus || 1) + t.attrs.dex + nb;
+    const pp = S.eff(t, 'parry') * 2 + t.attrs.str / 2 + nb;
     const tpl = opts.tpl || S.attackAction(a, cat);
-    // 斗轉星移（防守方激發在輕功）：對方的絕招閃開，並把五成力道化為絕招反擊回去
+    // 斗轉星移（防守方激發在輕功）：閃開對方的絕招，並用對方那一招的五成力道反擊回去（反彈的是對方的招式，不是自己的）
     if (opts.special && this.procs(t, 'dodge', 'douzhuan-xingyi')) {
       const would = this.mitigate(this.baseDamage(a, cat) * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
       const back = Math.max(1, Math.round(would * 0.5));
-      this.msg(room, `${tpl}{HIC}但$n身形一轉，使出「斗轉星移」，這一招落了空，力道反被引回$N身上！{NOR}`, a, t, vars, { dmg: back });
+      const move = typeof opts.special === 'string' ? `【${opts.special}】` : '這一招';
+      this.msg(room, `${tpl}{HIC}但$n身形一轉，使出「斗轉星移」，$N的${move}落了空，反被原式奉還，五成力道打回$N自己身上！{NOR}`, a, t, vars, { dmg: back });
       this.receiveDamage(a, back, t);
       return { result: 'reflect', dmg: back };
     }
@@ -508,11 +515,11 @@ export default {
     const title = `{HIM}【${ab.name}】{NOR}`;
     switch (ab.kind) {
       case 'damage':
-        this.attack(a, t, { mult: ab.mult || 2, tpl: `${title}${ab.msg || '$N使出全力攻向$n！'}`, special: true });
+        this.attack(a, t, { mult: ab.mult || 2, tpl: `${title}${ab.msg || '$N使出全力攻向$n！'}`, special: ab.name || true });
         break;
       case 'aoe':
         this.msg(room, `${title}${ab.msg || '$N的攻擊席捲了四周！'}`, a, t);
-        for (const x of [...a.targets]) if (x.room() === room && !x.dead && x.unconscious <= 0) this.attack(a, x, { mult: ab.mult || 1.5, tpl: '', special: true });
+        for (const x of [...a.targets]) if (x.room() === room && !x.dead && x.unconscious <= 0) this.attack(a, x, { mult: ab.mult || 1.5, tpl: '', special: ab.name || true });
         break;
       case 'busy':
         this.msg(room, `${title}${ab.msg || '$N困住了$n！'}`, a, t);

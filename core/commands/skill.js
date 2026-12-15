@@ -279,13 +279,13 @@ export default [
       (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
       if (pf.kind === 'damage') {
-        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: true });
+        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name });
       } else if (pf.kind === 'multi') {
         C.msg(room, pf.msg, me, t);
-        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: true });
+        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name });
       } else if (pf.kind === 'aoe') {
         C.msg(room, pf.msg, me, t);
-        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: true });
+        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name });
       } else if (pf.kind === 'busy') {
         C.msg(room, pf.msg, me, t);
         const ap = C.attackPower(me, pf.cat);

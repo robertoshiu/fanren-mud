@@ -157,3 +157,26 @@ test('秘笈在原著出處：光明頂秘道的乾坤大挪移羊皮、燕子�
   assert.match(strip(await c.cmd('intel 乾坤')), /光明頂・秘道/);
   assert.match(strip(await c.cmd('intel 斗轉')), /燕子塢/);
 });
+
+test('斗轉星移反彈的是對方的招式（訊息寫出對方的招式名）；內力加成攻擊、閃避、招架', async () => {
+  const w = makeWorld({ seed: 4 });
+  const C = w.d.combat;
+  C.procChance = () => 1;
+  const c = await newChar(w);
+  const p = c.player;
+  p.enabled.dodge = 'douzhuan-xingyi';
+  p.skills['douzhuan-xingyi'] = 60;
+  goto(w, p, 'village/woods');
+  for (const o of p.room().livings()) if (o !== p) w.removeLiving(o);
+  const foe = w.clone('w-xiake/shenlong-follower');
+  foe.moveTo(p.room());
+  c.text();
+  C.attack(foe, p, { special: '毒龍鑽', mult: 2, tpl: '$N使出毒龍鑽！' });
+  assert.match(strip(c.text()), /斗轉星移[\s\S]*【毒龍鑽】落了空，反被原式奉還/);
+  // 內力加成
+  p.neili = 0;
+  const ap0 = C.attackPower(p, 'unarmed');
+  p.neili = 900;
+  assert.equal(Math.round(C.attackPower(p, 'unarmed') - ap0), 30, '900 內力加 30 攻擊力');
+  assert.equal(C.neiliBonus({ neili: 1600 }), 40);
+});
