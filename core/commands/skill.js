@@ -332,7 +332,7 @@ export default [
     },
   },
   {
-    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個門派由師兄收新人，掌門只收經驗夠的本門弟子。',
+    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個門派由師兄收新人（不限經驗，叛師過的人也收），掌門只收經驗夠的本門弟子。',
     fn(me, arg, w) {
       const npc = findLiving(me, arg);
       if (!npc || !(npc instanceof Npc) || !npc.master || npc.master.public) return me.tell('這裡沒有可以拜的師父。\n');
@@ -349,13 +349,13 @@ export default [
         return;
       }
       if (m.rank === 2) return npc.say(`本座不收來歷不明的人。先拜入${fam.name}，跟著師兄們打好根基吧。`);
-      if (me.exp >= (m.joinMaxExp ?? Infinity)) return npc.say('你的武功路數已經定型，本門教不了你了。');
       me.family = m.family;
       me.master = npc.protoId;
       me.contrib = 0;
       me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭，拜入${fam.name}。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
       npc.say(`好，從今以後你就是${fam.name}的弟子了。輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
       w.d.channel.system(`{HIC}【江湖】${me.name}拜入了${fam.name}。{NOR}`);
+      if (me.betrayals) me.tell(`{YEL}你叛出過師門 ${me.betrayals} 次：本門的門派武功，師父會保留 ${20 * me.betrayals} 級不教你；基本功不受影響。{NOR}\n`);
       w.d.quest?.onJoin(me);
       w.d.guide?.hint(me, 'family');
     },
@@ -373,6 +373,7 @@ export default [
       me.betrayals++;
       me.quests.sect = null;
       me.tell(`{HIR}你叛出了${FAMILIES[old].name}。從此江湖上又多了一個叛徒。{NOR}\n`);
+      me.tell(`{YEL}你可以改投其他門派，或回頭重新拜入（bai 〈師父〉）。之後門派武功師父會保留 ${20 * me.betrayals} 級不教你。${w.d.require.familyHowTo()}{NOR}\n`);
       w.d.channel.rumor(`聽說${me.name}叛出了${FAMILIES[old].name}。`);
     },
   },

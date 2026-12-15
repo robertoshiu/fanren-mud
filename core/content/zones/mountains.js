@@ -233,7 +233,6 @@ export default {
       master: {
         family: 'taiyi',
         rank: 1,
-        joinMaxExp: 50000,
         teaches: {
           force: 80, sword: 80, dodge: 80, parry: 80,
           'taiyi-force': 80, 'flying-sword': 80, 'shrink-earth': 80, blade: 80, 'taiyi-blade': 80,
@@ -315,7 +314,6 @@ export default {
       master: {
         family: 'liuyun',
         rank: 1,
-        joinMaxExp: 50000,
         teaches: {
           force: 80, unarmed: 80, dodge: 80, parry: 80,
           'liuyun-force': 80, 'liuyun-palm': 80, 'cloud-step': 80, whip: 80, 'cloud-whip': 80,

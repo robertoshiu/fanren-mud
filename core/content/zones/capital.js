@@ -388,7 +388,6 @@ export default {
       master: {
         family: 'knight',
         rank: 1,
-        joinMaxExp: 50000,
         teaches: {
           force: 80, sword: 80, dodge: 80, parry: 80, pilot: 80,
           'knight-force': 80, 'starlight-sword': 80, 'knight-step': 80, staff: 80, 'knight-lance': 80,
@@ -473,7 +472,6 @@ export default {
       master: {
         family: 'mage',
         rank: 1,
-        joinMaxExp: 50000,
         teaches: {
           force: 80, spells: 80, dodge: 80, parry: 80, literate: 80,
           'mage-force': 80, 'star-thunder': 80, 'void-step': 80,

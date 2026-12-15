@@ -42,3 +42,19 @@ test('鎖住的劇情說明要先完成哪一條、從誰開始；突破、強�
   assert.match(strip(await c.cmd('store 麵包')), /travel 錢莊/);
   assert.match(strip(await c.cmd('intel 材料')), /突破材料與彗星碎晶/);
 });
+
+test('叛師後經驗再高也能重新拜師，並說明門派武功保留的級數', async () => {
+  const w = makeWorld();
+  const c = await newChar(w);
+  const p = c.player;
+  goto(w, p, 'capital/training-yard');
+  await c.cmd('bai 懷園');
+  assert.equal(p.family, 'knight');
+  p.exp = 200000;
+  const out = strip(await c.cmd('betray yes'));
+  assert.match(out, /重新拜入/);
+  assert.equal(p.family, null);
+  const again = strip(await c.cmd('bai 懷園'));
+  assert.equal(p.family, 'knight', again);
+  assert.match(again, /保留 20 級/);
+});
