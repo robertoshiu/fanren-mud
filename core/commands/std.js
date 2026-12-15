@@ -174,7 +174,7 @@ export default [
     },
   },
   {
-    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害與詞綴效果直接疊加；出招時左右手輪流，各用自己兵器的武功（劍用劍法、刀用刀法），兩邊的絕招都能施展。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
+    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把：雙劍、雙刀、一劍一刀都行；鞭、槍只能一手拿（另一手可以配劍或刀）。兩把的傷害與詞綴效果直接疊加；出招時左右手輪流，各用自己兵器的武功（劍用劍法、刀用刀法），兩邊的絕招都能施展。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
     fn(me, arg, w) {
       const HANDS = { right: 'weapon', 右手: 'weapon', main: 'weapon', left: 'offhand', 左手: 'offhand', off: 'offhand', offhand: 'offhand' };
       let word = arg;
@@ -192,6 +192,13 @@ export default [
       if (why) return me.tell(why + '\n');
       // 沒指定：右手空著拿右手，否則左手空著拿左手，兩手都有就換掉右手
       const slot = hand || (!me.equip.weapon ? 'weapon' : !me.equip.offhand ? 'offhand' : 'weapon');
+      // 雙持限制：劍、刀可以兩手都拿（雙劍、雙刀、一劍一刀）；鞭、槍（以及其他兵器）只能一手拿，另一手只能配劍或刀
+      const DUAL = ['sword', 'blade'];
+      const other = me.equip[slot === 'weapon' ? 'offhand' : 'weapon'];
+      if (other?.weapon && !DUAL.includes(it.weapon.skill) && !DUAL.includes(other.weapon.skill)) {
+        const label = (x) => `${x.name}（${w.d.skills.name(x.weapon.skill)}）`;
+        return me.tell(`${label(it)}和${label(other)}不能雙手各拿一把：鞭、槍這類兵器只能一手拿，另一手只能配劍或刀。先卸下${other.name}（remove）。\n`);
+      }
       const old = me.equip[slot];
       if (old) {
         old.equipped = null;

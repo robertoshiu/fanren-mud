@@ -243,3 +243,6 @@ tests/     node:test 測試
 新增區域只要在 `core/content/zones/` 加一個資料檔，照 [docs/content-schema.md](docs/content-schema.md) 的格式寫房間、NPC 和物品，再加進 `core/content/index.js`。寫完用 `node tools/check-world.mjs` 檢查所有參照、單向出口與劇情線。
 `tests/core.test.js` 的「世界載入」測試會檢查出口、spawn、技能與物品參照是否都解析得到。
 - 雙手兵器：右手（weapon）與左手（offhand）各拿一把，兩把劍或一劍一刀都可以；兩把的傷害直接相加（baseDamage 加總所有手上的兵器），詞綴效果本來就是全身裝備加總所以也疊加；出招時左右手輪流（combat.pickHand）：那一擊用那隻手兵器的武功類別與激發的特殊功，敘述只寫那一把（不會刀劍出現在同一條）；絕招看兩手兵器的類別都能施展，施展時用對應的那隻手；招架敘述用和招架功夫同類的那一把。兵器功夫的每一句出招都寫出兵器（v30 測試把關）。`wield 〈兵器〉` 先拿右手、右手有了拿左手、兩手都有換右手；`wield 〈兵器〉 左手|右手` 指定；卸下右手時左手的換到右手。存檔會記住左手。
+- 打坐：內力上限的上限＝有效內功×10×2（`cultivate.DAZUO_MULT`），每次打坐滿溢時提升的內力上限也是原本的兩倍。
+- 學功夫：learn、practice、study 得到的技能點是原本的三倍（`skills.LEARN_MULT`）。
+- 雙手兵器限制：劍、刀可以兩手都拿（雙劍、雙刀、一劍一刀）；鞭、槍（以及其他兵器）只能一手拿，另一手只能配劍或刀。

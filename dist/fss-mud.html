@@ -36485,7 +36485,7 @@ __exports.default = {
 狀態值：
   氣血：歸零會昏迷，在死鬥中昏迷可能被殺。
   精神：學習（learn）與讀書（study）的消耗。tuna 可以用內力換精神。
-  內力：絕招、加力、療傷的資源。打坐（dazuo）提升上限，上限 = 內功有效等級 × 10。
+  內力：絕招、加力、療傷的資源。打坐（dazuo）提升上限（每次提升的量是原本的兩倍），上限 = 內功有效等級 × 20。
 經驗（exp）決定技能上限：∛(exp×10+1000) × 悟性倍率 × 境界倍率。
 潛能（pot）是向師父學武功的貨幣，打怪與任務都會得到。
 `,
@@ -36500,6 +36500,7 @@ __exports.default = {
   激發了某門派的內功，同門派的攻擊、招架、輕功成功率提升 30%～45%（內功越高越多，200 級最高）。
 戰鬥中{YEL}兵器{NOR}與{HIM}招式{NOR}用不同顏色標示。
 有效等級 = 基本功 ÷ 2 + 激發的特殊功。
+學功夫（learn 向師父學、practice 練習、study 讀秘笈）得到的技能點是原本的三倍。
   learn 〈師父〉 〈技能〉 [次數]   向師父學（耗潛能與精神）
   practice 〈類別〉 [次數]       練習已激發的特殊功（基本功要比它高），耗氣血與內力
   study 〈書〉                   讀秘笈
@@ -36626,7 +36627,7 @@ top tower 看登塔排行。
 `,
   items: `{HIY}◎ 裝備 ◎{NOR}
 兵器分門：劍用 sword、刀用 blade、鞭用 whip、杖棍槍戟用 staff、拳套用 unarmed、法杖用 spells。
-雙手兵器：雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害直接相加，詞綴效果（暴擊、吸血、破甲…）也疊加。出招時左右手輪流：右手那一擊用右手兵器的武功（拿劍就出劍法的招式），左手那一擊用左手兵器的武功（拿刀就出刀法的招式），一條敘述只寫一把兵器；兩邊的絕招都能施展，施展時用對應的那隻手。
+雙手兵器：雙劍、雙刀、一劍一刀都可以；鞭、槍只能一手拿（另一手可以配劍或刀，不能雙鞭、雙槍或鞭配槍）。兩把的傷害直接相加，詞綴效果（暴擊、吸血、破甲…）也疊加。出招時左右手輪流：右手那一擊用右手兵器的武功（拿劍就出劍法的招式），左手那一擊用左手兵器的武功（拿刀就出刀法的招式），一條敘述只寫一把兵器；兩邊的絕招都能施展，施展時用對應的那隻手。
   wield 〈兵器〉 先拿右手，右手有了就拿左手，兩手都有時換掉右手　wield 〈兵器〉 左手｜右手 指定哪一手
   卸下右手的兵器時，左手的會換到右手。
   拿什麼兵器，就用那一門基本功和激發在上面的特殊功出招。門派各有專精：
@@ -37045,6 +37046,9 @@ __exports.default = {
   need(lv) {
     return 6 * (lv + 1) + 20;
   },
+
+  // 向師父學（learn）、練習（practice）、讀秘笈（study）得到的技能點倍率
+  LEARN_MULT: 3,
 
   // 加技能點，回傳升了幾級；超過上限就卡住
   improve(l, skill, amount) {
@@ -39164,11 +39168,14 @@ __exports.default = {
     this.world = world;
   },
 
-  // 內力上限的上限＝有效內功×10；北冥神功之類的心法另有加成（capBonus，同時激發多門內功取最好的），
+  // 打坐：內力上限的上限、每次打坐提升的內力上限都是原本的 DAZUO_MULT 倍
+  DAZUO_MULT: 2,
+
+  // 內力上限的上限＝有效內功×10×DAZUO_MULT；北冥神功之類的心法另有加成（capBonus，同時激發多門內功取最好的），
   // 再乘上多門內功的加乘（forceSynergy：主內功之外，次高的兩門依等級比例加乘）
   forceCap(l) {
     const S = this.world.d.skills;
-    return Math.floor(S.eff(l, 'force') * 10 * S.forceBest(l, 'capBonus', 1) * S.forceSynergy(l));
+    return Math.floor(S.eff(l, 'force') * 10 * this.DAZUO_MULT * S.forceBest(l, 'capBonus', 1) * S.forceSynergy(l));
   },
 
   // 北冥神功：每回合第一次打中敵人時（發動機率 30%～50%，功夫越高越容易）吸取對方內力（按對方內力上限的比例），最多吸到對方只剩一成。
@@ -39237,7 +39244,7 @@ __exports.default = {
       let msg = `你將 ${n} 點氣血化為 ${gain} 點內力`;
       if (me.neili > me.maxNeili) {
         if (me.maxNeili < cap) {
-          const up = Math.min(cap - me.maxNeili, Math.max(1, Math.floor(n / 30)));
+          const up = Math.min(cap - me.maxNeili, Math.max(1, Math.floor(n / 30)) * this.DAZUO_MULT);
           me.maxNeili += up;
           msg += `，丹田一陣溫熱，{HIC}內力上限提升了 ${up} 點{NOR}（目前 ${me.maxNeili}／上限 ${cap}）`;
         } else {
@@ -43409,7 +43416,7 @@ __exports.default = [
     },
   },
   {
-    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害與詞綴效果直接疊加；出招時左右手輪流，各用自己兵器的武功（劍用劍法、刀用刀法），兩邊的絕招都能施展。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
+    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把：雙劍、雙刀、一劍一刀都行；鞭、槍只能一手拿（另一手可以配劍或刀）。兩把的傷害與詞綴效果直接疊加；出招時左右手輪流，各用自己兵器的武功（劍用劍法、刀用刀法），兩邊的絕招都能施展。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
     fn(me, arg, w) {
       const HANDS = { right: 'weapon', 右手: 'weapon', main: 'weapon', left: 'offhand', 左手: 'offhand', off: 'offhand', offhand: 'offhand' };
       let word = arg;
@@ -43427,6 +43434,13 @@ __exports.default = [
       if (why) return me.tell(why + '\n');
       // 沒指定：右手空著拿右手，否則左手空著拿左手，兩手都有就換掉右手
       const slot = hand || (!me.equip.weapon ? 'weapon' : !me.equip.offhand ? 'offhand' : 'weapon');
+      // 雙持限制：劍、刀可以兩手都拿（雙劍、雙刀、一劍一刀）；鞭、槍（以及其他兵器）只能一手拿，另一手只能配劍或刀
+      const DUAL = ['sword', 'blade'];
+      const other = me.equip[slot === 'weapon' ? 'offhand' : 'weapon'];
+      if (other?.weapon && !DUAL.includes(it.weapon.skill) && !DUAL.includes(other.weapon.skill)) {
+        const label = (x) => `${x.name}（${w.d.skills.name(x.weapon.skill)}）`;
+        return me.tell(`${label(it)}和${label(other)}不能雙手各拿一把：鞭、槍這類兵器只能一手拿，另一手只能配劍或刀。先卸下${other.name}（remove）。\n`);
+      }
       const old = me.equip[slot];
       if (old) {
         old.equipped = null;
@@ -43979,7 +43993,7 @@ __exports.default = [
         }
         me.pot--;
         me.jing -= cost;
-        S.improve(me, skill, me.attrs.int + w.rng.int(me.attrs.int) + 1);
+        S.improve(me, skill, (me.attrs.int + w.rng.int(me.attrs.int) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) {
@@ -44024,7 +44038,7 @@ __exports.default = [
         }
         me.hp -= hpCost;
         if (me.neili >= 5) me.neili -= 5;
-        S.improve(me, sp, Math.floor((me.attrs.con + me.attrs.dex) / 4) + w.rng.int(10) + 1);
+        S.improve(me, sp, (Math.floor((me.attrs.con + me.attrs.dex) / 4) + w.rng.int(10) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) me.act(`${me.name}一招一式地演練起${S.name(sp)}。\n`, `你反覆演練了 ${done} 遍${S.name(sp)}。\n`);
@@ -44062,7 +44076,7 @@ __exports.default = [
           break;
         }
         me.jing -= 15;
-        S.improve(me, skill, Math.floor(me.attrs.int / 2) + w.rng.int(Math.floor(me.attrs.int / 2) + 1) + 1);
+        S.improve(me, skill, (Math.floor(me.attrs.int / 2) + w.rng.int(Math.floor(me.attrs.int / 2) + 1) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) me.act(`${me.name}捧著${it.name}讀得津津有味。\n`, `你研讀了 ${done} 遍${it.name}。\n`);
@@ -44193,7 +44207,7 @@ __exports.default = [
     },
   },
   {
-    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo 〈氣血數值〉', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升，最多到內功有效等級×10。',
+    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo 〈氣血數值〉', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升（每次提升的量是原本的兩倍），最多到內功有效等級×20。',
     fn(me, arg, w) {
       w.d.cultivate.dazuo(me, Number(arg));
     },

@@ -114,7 +114,7 @@ export default [
         }
         me.pot--;
         me.jing -= cost;
-        S.improve(me, skill, me.attrs.int + w.rng.int(me.attrs.int) + 1);
+        S.improve(me, skill, (me.attrs.int + w.rng.int(me.attrs.int) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) {
@@ -159,7 +159,7 @@ export default [
         }
         me.hp -= hpCost;
         if (me.neili >= 5) me.neili -= 5;
-        S.improve(me, sp, Math.floor((me.attrs.con + me.attrs.dex) / 4) + w.rng.int(10) + 1);
+        S.improve(me, sp, (Math.floor((me.attrs.con + me.attrs.dex) / 4) + w.rng.int(10) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) me.act(`${me.name}一招一式地演練起${S.name(sp)}。\n`, `你反覆演練了 ${done} 遍${S.name(sp)}。\n`);
@@ -197,7 +197,7 @@ export default [
           break;
         }
         me.jing -= 15;
-        S.improve(me, skill, Math.floor(me.attrs.int / 2) + w.rng.int(Math.floor(me.attrs.int / 2) + 1) + 1);
+        S.improve(me, skill, (Math.floor(me.attrs.int / 2) + w.rng.int(Math.floor(me.attrs.int / 2) + 1) + 1) * S.LEARN_MULT);
         done++;
       }
       if (done) me.act(`${me.name}捧著${it.name}讀得津津有味。\n`, `你研讀了 ${done} 遍${it.name}。\n`);
@@ -328,7 +328,7 @@ export default [
     },
   },
   {
-    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo 〈氣血數值〉', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升，最多到內功有效等級×10。',
+    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo 〈氣血數值〉', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升（每次提升的量是原本的兩倍），最多到內功有效等級×20。',
     fn(me, arg, w) {
       w.d.cultivate.dazuo(me, Number(arg));
     },

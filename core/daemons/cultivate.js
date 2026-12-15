@@ -7,11 +7,14 @@ export default {
     this.world = world;
   },
 
-  // 內力上限的上限＝有效內功×10；北冥神功之類的心法另有加成（capBonus，同時激發多門內功取最好的），
+  // 打坐：內力上限的上限、每次打坐提升的內力上限都是原本的 DAZUO_MULT 倍
+  DAZUO_MULT: 2,
+
+  // 內力上限的上限＝有效內功×10×DAZUO_MULT；北冥神功之類的心法另有加成（capBonus，同時激發多門內功取最好的），
   // 再乘上多門內功的加乘（forceSynergy：主內功之外，次高的兩門依等級比例加乘）
   forceCap(l) {
     const S = this.world.d.skills;
-    return Math.floor(S.eff(l, 'force') * 10 * S.forceBest(l, 'capBonus', 1) * S.forceSynergy(l));
+    return Math.floor(S.eff(l, 'force') * 10 * this.DAZUO_MULT * S.forceBest(l, 'capBonus', 1) * S.forceSynergy(l));
   },
 
   // 北冥神功：每回合第一次打中敵人時（發動機率 30%～50%，功夫越高越容易）吸取對方內力（按對方內力上限的比例），最多吸到對方只剩一成。
@@ -80,7 +83,7 @@ export default {
       let msg = `你將 ${n} 點氣血化為 ${gain} 點內力`;
       if (me.neili > me.maxNeili) {
         if (me.maxNeili < cap) {
-          const up = Math.min(cap - me.maxNeili, Math.max(1, Math.floor(n / 30)));
+          const up = Math.min(cap - me.maxNeili, Math.max(1, Math.floor(n / 30)) * this.DAZUO_MULT);
           me.maxNeili += up;
           msg += `，丹田一陣溫熱，{HIC}內力上限提升了 ${up} 點{NOR}（目前 ${me.maxNeili}／上限 ${cap}）`;
         } else {

@@ -38,7 +38,7 @@ test('內功可以同時激發多門：打坐、上限、突破以最好的為�
   assert.equal(S.forceWith(p, 'absorb'), 'beiming-shengong');
   // 主內功騎士心法 200，次高北冥神功 80（40%）、流雲心經 60（30%）→ ×1.4×1.3
   assert.ok(Math.abs(S.forceSynergy(p) - 1.4 * 1.3) < 1e-9);
-  assert.equal(w.d.cultivate.forceCap(p), Math.floor(S.eff(p, 'force') * 10 * 1.5 * S.forceSynergy(p)));
+  assert.equal(w.d.cultivate.forceCap(p), Math.floor(S.eff(p, 'force') * 10 * 2 * 1.5 * S.forceSynergy(p)), '內力上限的上限：有效內功×10×2（打坐兩倍）');
   const list = strip(await c.cmd('enable'));
   assert.match(list, /騎士心法 200（加成格利斯騎士團 \+45%）/);
   assert.match(list, /北冥神功 80（加成逍遙派/);

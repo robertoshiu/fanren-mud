@@ -90,6 +90,9 @@ export default {
     return 6 * (lv + 1) + 20;
   },
 
+  // 向師父學（learn）、練習（practice）、讀秘笈（study）得到的技能點倍率
+  LEARN_MULT: 3,
+
   // 加技能點，回傳升了幾級；超過上限就卡住
   improve(l, skill, amount) {
     if (!l.skills[skill]) l.skills[skill] = 0;
