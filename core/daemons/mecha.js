@@ -75,7 +75,7 @@ export default {
     const rng = w.rng;
     const room = a.room();
     const tpl = opts.tpl || (a.mech ? rng.pick(a.attackMsgs || MH_ATTACKS) : w.d.skills.attackAction(a, w.d.skills.attackCat(a)));
-    const vars = { w: a.weapon()?.name || '雙手', l: w.d.skills.bodyPart() };
+    const vars = { w: a.weaponLabel(), l: w.d.skills.bodyPart() };
     const ap = a.mech ? this.pilot(a) + a.mech.power : C.attackPower(a, w.d.skills.attackCat(a));
     const dp = t.mech ? this.pilot(t) + t.mech.armor * 2 : w.d.skills.eff(t, 'dodge') * 2 + t.attrs.dex;
     if (!opts.noDefense && rng.random() * (ap + dp) < dp * 0.6) {

@@ -1201,7 +1201,18 @@ class Living extends Obj {
   }
 
   weapon() {
-    return this.equip.weapon || null;
+    return this.equip.weapon || this.equip.offhand || null;
+  }
+
+  // 雙手兵器：右手（weapon）＋左手（offhand），傷害與詞綴直接疊加
+  weapons() {
+    return [this.equip.weapon, this.equip.offhand].filter((x) => x?.weapon);
+  }
+
+  // 戰鬥敘述裡的 $w：雙持時寫成「鐵劍與精鋼刀」
+  weaponLabel() {
+    const ws = this.weapons();
+    return ws.length ? ws.map((x) => x.name).join('與') : '雙手';
   }
 
   isFighting() {
@@ -36436,7 +36447,7 @@ __exports.default = {
   help set       個人設定（戰鬥訊息、自動逃跑、自動撿屍、提示、螢幕閱讀器）
   help friend    好友名單
   help spar      和正義人物切磋練功
-  help sim       模擬玩家：在練功路線上自己練功的其他「玩家」
+  help sim       模擬玩家：在各世界走動、自己練功的其他「玩家」
   help perform   絕招怎麼練出來
   help enhance   裝備強化的效果與費用
   guide          攻略：現在這個階段該做什麼、去哪裡練功（攻略）
@@ -36615,6 +36626,9 @@ top tower 看登塔排行。
 `,
   items: `{HIY}◎ 裝備 ◎{NOR}
 兵器分門：劍用 sword、刀用 blade、鞭用 whip、杖棍槍戟用 staff、拳套用 unarmed、法杖用 spells。
+雙手兵器：雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害直接相加，詞綴效果（暴擊、吸血、破甲…）也疊加；出招的武功看右手的兵器。
+  wield 〈兵器〉 先拿右手，右手有了就拿左手，兩手都有時換掉右手　wield 〈兵器〉 左手｜右手 指定哪一手
+  卸下右手的兵器時，左手的會換到右手。
   拿什麼兵器，就用那一門基本功和激發在上面的特殊功出招。門派各有專精：
   騎士團 騎士槍術（staff）、太一宗 太一斬月刀（blade）、流雲門 流雲鞭法（whip）。
 境界需求：強力的兵器護具要練氣、築基、金丹……才駕馭得了，look 物品可以看到需求。
@@ -36638,12 +36652,12 @@ top tower 看登塔排行。
   走進紅框的地方要再走一次才會進去；travel 會自動繞開，繞不開時會先提醒，要再輸入一次才出發。
 `,
   sim: `{HIY}◎ 模擬玩家 ◎{NOR}
-各世界的練功路線上有一些「模擬玩家」，名字前面標著〔模擬玩家〕。他們學的是該區域門派的功法，自己在路線上走動、找怪物練功：
+各異界裡有一些「模擬玩家」，名字前面標著〔模擬玩家〕。他們學的是該區域門派的功法，自己在整個世界裡走動、找怪物練功（inspect 可以查他們現在在哪）：
   星團雷劫峰：格利斯騎士團、王立魔導院、太一宗、流雲門
   俠客古道：少林派、古墓派、逍遙派、明教　　再戰江湖：華山派、嵩山派、日月神教
   苦境武林：苦境散人、異度魔界、儒門、魔界、天外神族　　金庸修真錄：武當派、全真教　　風雲城：天下會
   萬王之王：戰士公會、法師公會　　失落的國度：光明神殿、盜賊公會（共 45 名）
-  ・全世界常駐：開服就在各世界的練功路線上，你不在的地方他們也真的在打怪、升級、陣亡。每個門派最多 2 名，只在自己世界的練功路線裡活動。
+  ・全世界常駐：開服就在各世界裡，你不在的地方他們也真的在打怪、升級、陣亡。每個門派最多 2 名，只在自己的世界裡活動（練功路線、城鎮、野外都會走到，不進清靜之地）；在城裡不動手，也不打有名有姓的劇情人物。
   ・等級依那條路線的怪物等級而定，打贏怪物有機會升級；你在那個區域時，最高只會比你高 3 級，沒有下限。
   ・不會主動攻擊你，但你要切磋（fight）或動手（kill）都可以。
   ・被玩家或怪物殺死都會公告；屍體留在原地，身上的兵器、衣服全部都在，經過的人可以 loot。陣亡 9 分鐘後才重新出現。
@@ -37590,8 +37604,7 @@ __exports.default = {
     const rng = w.rng;
     const room = a.room();
     const cat = opts.cat || S.attackCat(a);
-    const wp = a.weapon();
-    const vars = { w: wp ? wp.name : '雙手', l: S.bodyPart() };
+    const vars = { w: a.weaponLabel(), l: S.bodyPart() };
     // 這一招由哪一門使出（同類激發多門時隨機）；同門派的內功有激發就加成這一招的成功率
     const sp = opts.skill !== undefined ? opts.skill : S.pick(a, cat);
     const atkBoost = S.forceBoost(a, sp);
@@ -37621,9 +37634,8 @@ __exports.default = {
       return { result };
     }
     if (result === 'parry') {
-      const tw = t.weapon();
       // 招架敘述裡的 $w 是防守方自己的兵器，先換掉（其他 $n 之類的留給 msg 依觀看者代換）
-      const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(tw ? tw.name : '雙手', WEAPON_COLOR));
+      const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(t.weaponLabel(), WEAPON_COLOR));
       this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
       return { result };
@@ -37662,12 +37674,12 @@ __exports.default = {
     return { result, dmg };
   },
 
-  // 傷害 = 武器 + 膂力÷2（魔導用悟性）+ 攻擊技能有效等級÷3 + NPC 等級加成
   baseDamage(a, cat, bare = false) {
-    const wp = bare ? null : a.weapon();
     // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍
+    // 雙手都拿兵器時，兩把的傷害直接相加（詞綴本來就是全身裝備加總）
     const I = this.world.d.items;
-    const weaponDmg = (wp?.weapon ? (I ? I.weaponDamage(wp) : wp.weapon.damage) : 0) * (a.isPlayer ? 1 : 0.5);
+    const wps = bare ? [] : a.weapons();
+    const weaponDmg = wps.reduce((s, wp) => s + (I ? I.weaponDamage(wp) : wp.weapon.damage), 0) * (a.isPlayer ? 1 : 0.5);
     const raw = weaponDmg + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
     return raw * (a.enraged || 1);
   },
@@ -38628,7 +38640,7 @@ __exports.default = {
   },
 };
 
-const SLOT_NAMES = { weapon: '手上', head: '頭上', body: '身上', hands: '手上', feet: '腳上', accessory: '身上配飾' };
+const SLOT_NAMES = { weapon: '右手', offhand: '左手', head: '頭上', body: '身上', hands: '手上', feet: '腳上', accessory: '身上配飾' };
 
 
 Object.defineProperty(__exports, "SLOT_NAMES", { enumerable: true, get: () => SLOT_NAMES });
@@ -39848,7 +39860,7 @@ __exports.default = {
     const rng = w.rng;
     const room = a.room();
     const tpl = opts.tpl || (a.mech ? rng.pick(a.attackMsgs || MH_ATTACKS) : w.d.skills.attackAction(a, w.d.skills.attackCat(a)));
-    const vars = { w: a.weapon()?.name || '雙手', l: w.d.skills.bodyPart() };
+    const vars = { w: a.weaponLabel(), l: w.d.skills.bodyPart() };
     const ap = a.mech ? this.pilot(a) + a.mech.power : C.attackPower(a, w.d.skills.attackCat(a));
     const dp = t.mech ? this.pilot(t) + t.mech.armor * 2 : w.d.skills.eff(t, 'dodge') * 2 + t.attrs.dex;
     if (!opts.noDefense && rng.random() * (ap + dp) < dp * 0.6) {
@@ -42733,14 +42745,21 @@ __exports.default = {
     return SIM_SECTS.find((s) => s.id === id) || null;
   },
 
-  // 門派的活動範圍：所屬世界的練功路線
+  // 門派的活動範圍：所屬世界（區域）裡所有不是清靜之地（safe）的房間，練功路線、城鎮、野外都會走到
   region(sect) {
     const zone = this.world.zones.get(sect.zone);
-    return zone ? zone.rooms.filter((r) => r.id.split('/')[1].startsWith(sect.route || 'train-')) : [];
+    return zone ? zone.rooms.filter((r) => !r.has('safe')) : [];
   },
 
   inRegion(sect, room) {
-    return !!room && room.zone === sect.zone && room.id.split('/')[1].startsWith(sect.route || 'train-');
+    return !!room && room.zone === sect.zone && !room.has('safe');
+  },
+
+  // 決定生成等級用的房間：這個世界的練功路線（沒有的話整個區域）
+  levelRooms(sect) {
+    const zone = this.world.zones.get(sect.zone);
+    const train = zone ? zone.rooms.filter((r) => r.id.split('/')[1].startsWith('train-')) : [];
+    return train.length ? train : this.region(sect);
   },
 
   alive(protoId) {
@@ -42797,7 +42816,7 @@ __exports.default = {
 
   regionLevels(sect) {
     const lv = [];
-    for (const r of this.region(sect)) for (const s of r.spawns) if (s.kind === 'npc') lv.push(this.world.protos.get(s.id)?.level || 0);
+    for (const r of this.levelRooms(sect)) for (const s of r.spawns) if (s.kind === 'npc') lv.push(this.world.protos.get(s.id)?.level || 0);
     const ok = lv.filter(Boolean);
     return ok.length ? [Math.min(...ok), Math.max(...ok)] : [20, 20];
   },
@@ -42874,11 +42893,14 @@ __exports.default = {
     if (this.rng.chance(0.2)) this.wander(npc, sect, room);
   },
 
-  // 練功對象：房間裡等級不超過自己 +2 的一般怪物（不打人物、商人、首領、其他模擬玩家）
+  // 練功對象：房間裡等級不超過自己 +2 的一般怪物（不打人物、商人、首領、其他模擬玩家；城裡不動手）
   pickPrey(npc, room) {
     const S = this.world.d.skills;
+    if (room.has('city')) return null;
     const ok = room.livings().filter((l) => l instanceof Npc && l !== npc && !l.sim && !l.dead && l.unconscious <= 0 && !l.isFighting()
       && l.protoId && !l.master && !l.shop && !l.isFatima
+      // 有名有姓、會說話的人物（劇情、任務 NPC）不打，免得壞了玩家的任務
+      && !l.proto?.title && !Object.keys(l.ask || {}).length
       && !['nokill', 'boss', 'shopkeeper', 'spar', 'guard', 'tower'].some((f) => l.has(f))
       && S.power(l) <= npc.level + 2);
     if (!ok.length) return null;
@@ -43365,21 +43387,34 @@ __exports.default = [
     },
   },
   {
-    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉', help: '拿起武器。強力的兵器需要一定的修真境界才駕馭得了。',
+    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害與詞綴效果直接疊加；出招的武功看右手的兵器。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
     fn(me, arg, w) {
-      const it = findIn(me.inv, arg, (o) => o instanceof Item);
+      const HANDS = { right: 'weapon', 右手: 'weapon', main: 'weapon', left: 'offhand', 左手: 'offhand', off: 'offhand', offhand: 'offhand' };
+      let word = arg;
+      let hand = null;
+      const m = String(arg).match(/^(.+?)\s+(right|left|main|off|offhand|右手|左手)$/i);
+      if (m) {
+        word = m[1];
+        hand = HANDS[m[2].toLowerCase()] || HANDS[m[2]];
+      }
+      const it = findIn(me.inv, word, (o) => o instanceof Item && !o.equipped) || findIn(me.inv, word, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (!it.weapon) return me.tell(`${it.name}不是武器。\n`);
-      if (it.equipped) return me.tell('你已經拿著了。\n');
+      if (it.equipped) return me.tell(`你已經用${it.equipped === 'offhand' ? '左手' : '右手'}拿著${it.name}了。\n`);
       const why = w.d.items?.canEquip(me, it);
       if (why) return me.tell(why + '\n');
-      if (me.equip.weapon) {
-        me.equip.weapon.equipped = null;
-        me.tell(`你放下了${me.equip.weapon.name}。\n`);
+      // 沒指定：右手空著拿右手，否則左手空著拿左手，兩手都有就換掉右手
+      const slot = hand || (!me.equip.weapon ? 'weapon' : !me.equip.offhand ? 'offhand' : 'weapon');
+      const old = me.equip[slot];
+      if (old) {
+        old.equipped = null;
+        me.tell(`你放下了${old.name}。\n`);
       }
-      me.equip.weapon = it;
-      it.equipped = 'weapon';
-      me.act(`${me.name}握住了${it.short()}。\n`, `你握住了${it.short()}。\n`);
+      me.equip[slot] = it;
+      it.equipped = slot;
+      const h = slot === 'offhand' ? '左手' : '右手';
+      me.act(`${me.name}${h}握住了${it.short()}。\n`, `你${h}握住了${it.short()}。\n`);
+      if (me.weapons().length === 2) me.tell(`{HIC}你雙手各持一把兵器：${me.weaponLabel()}，傷害與詞綴效果疊加；出招用右手${me.equip.weapon?.name || ''}的武功。{NOR}\n`);
     },
   },
   {
@@ -43418,6 +43453,13 @@ __exports.default = [
         delete me.equip[it.equipped];
         it.equipped = null;
         me.act(`${me.name}卸下了${it.short()}。\n`, `你卸下了${it.short()}。\n`);
+      }
+      // 右手的卸下了、左手還有：換到右手（出招看右手）
+      if (!me.equip.weapon && me.equip.offhand) {
+        me.equip.weapon = me.equip.offhand;
+        me.equip.weapon.equipped = 'weapon';
+        delete me.equip.offhand;
+        me.tell(`你把${me.equip.weapon.name}換到了右手。\n`);
       }
     },
   },

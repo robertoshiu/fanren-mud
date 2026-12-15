@@ -211,7 +211,18 @@ export class Living extends Obj {
   }
 
   weapon() {
-    return this.equip.weapon || null;
+    return this.equip.weapon || this.equip.offhand || null;
+  }
+
+  // 雙手兵器：右手（weapon）＋左手（offhand），傷害與詞綴直接疊加
+  weapons() {
+    return [this.equip.weapon, this.equip.offhand].filter((x) => x?.weapon);
+  }
+
+  // 戰鬥敘述裡的 $w：雙持時寫成「鐵劍與精鋼刀」
+  weaponLabel() {
+    const ws = this.weapons();
+    return ws.length ? ws.map((x) => x.name).join('與') : '雙手';
   }
 
   isFighting() {

@@ -32,14 +32,21 @@ export default {
     return SIM_SECTS.find((s) => s.id === id) || null;
   },
 
-  // 門派的活動範圍：所屬世界的練功路線
+  // 門派的活動範圍：所屬世界（區域）裡所有不是清靜之地（safe）的房間，練功路線、城鎮、野外都會走到
   region(sect) {
     const zone = this.world.zones.get(sect.zone);
-    return zone ? zone.rooms.filter((r) => r.id.split('/')[1].startsWith(sect.route || 'train-')) : [];
+    return zone ? zone.rooms.filter((r) => !r.has('safe')) : [];
   },
 
   inRegion(sect, room) {
-    return !!room && room.zone === sect.zone && room.id.split('/')[1].startsWith(sect.route || 'train-');
+    return !!room && room.zone === sect.zone && !room.has('safe');
+  },
+
+  // 決定生成等級用的房間：這個世界的練功路線（沒有的話整個區域）
+  levelRooms(sect) {
+    const zone = this.world.zones.get(sect.zone);
+    const train = zone ? zone.rooms.filter((r) => r.id.split('/')[1].startsWith('train-')) : [];
+    return train.length ? train : this.region(sect);
   },
 
   alive(protoId) {
@@ -96,7 +103,7 @@ export default {
 
   regionLevels(sect) {
     const lv = [];
-    for (const r of this.region(sect)) for (const s of r.spawns) if (s.kind === 'npc') lv.push(this.world.protos.get(s.id)?.level || 0);
+    for (const r of this.levelRooms(sect)) for (const s of r.spawns) if (s.kind === 'npc') lv.push(this.world.protos.get(s.id)?.level || 0);
     const ok = lv.filter(Boolean);
     return ok.length ? [Math.min(...ok), Math.max(...ok)] : [20, 20];
   },
@@ -173,11 +180,14 @@ export default {
     if (this.rng.chance(0.2)) this.wander(npc, sect, room);
   },
 
-  // 練功對象：房間裡等級不超過自己 +2 的一般怪物（不打人物、商人、首領、其他模擬玩家）
+  // 練功對象：房間裡等級不超過自己 +2 的一般怪物（不打人物、商人、首領、其他模擬玩家；城裡不動手）
   pickPrey(npc, room) {
     const S = this.world.d.skills;
+    if (room.has('city')) return null;
     const ok = room.livings().filter((l) => l instanceof Npc && l !== npc && !l.sim && !l.dead && l.unconscious <= 0 && !l.isFighting()
       && l.protoId && !l.master && !l.shop && !l.isFatima
+      // 有名有姓、會說話的人物（劇情、任務 NPC）不打，免得壞了玩家的任務
+      && !l.proto?.title && !Object.keys(l.ask || {}).length
       && !['nokill', 'boss', 'shopkeeper', 'spar', 'guard', 'tower'].some((f) => l.has(f))
       && S.power(l) <= npc.level + 2);
     if (!ok.length) return null;

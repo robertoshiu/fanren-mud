@@ -174,21 +174,34 @@ export default [
     },
   },
   {
-    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉', help: '拿起武器。強力的兵器需要一定的修真境界才駕馭得了。',
+    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把（兩把劍、一劍一刀都行），兩把的傷害與詞綴效果直接疊加；出招的武功看右手的兵器。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
     fn(me, arg, w) {
-      const it = findIn(me.inv, arg, (o) => o instanceof Item);
+      const HANDS = { right: 'weapon', 右手: 'weapon', main: 'weapon', left: 'offhand', 左手: 'offhand', off: 'offhand', offhand: 'offhand' };
+      let word = arg;
+      let hand = null;
+      const m = String(arg).match(/^(.+?)\s+(right|left|main|off|offhand|右手|左手)$/i);
+      if (m) {
+        word = m[1];
+        hand = HANDS[m[2].toLowerCase()] || HANDS[m[2]];
+      }
+      const it = findIn(me.inv, word, (o) => o instanceof Item && !o.equipped) || findIn(me.inv, word, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (!it.weapon) return me.tell(`${it.name}不是武器。\n`);
-      if (it.equipped) return me.tell('你已經拿著了。\n');
+      if (it.equipped) return me.tell(`你已經用${it.equipped === 'offhand' ? '左手' : '右手'}拿著${it.name}了。\n`);
       const why = w.d.items?.canEquip(me, it);
       if (why) return me.tell(why + '\n');
-      if (me.equip.weapon) {
-        me.equip.weapon.equipped = null;
-        me.tell(`你放下了${me.equip.weapon.name}。\n`);
+      // 沒指定：右手空著拿右手，否則左手空著拿左手，兩手都有就換掉右手
+      const slot = hand || (!me.equip.weapon ? 'weapon' : !me.equip.offhand ? 'offhand' : 'weapon');
+      const old = me.equip[slot];
+      if (old) {
+        old.equipped = null;
+        me.tell(`你放下了${old.name}。\n`);
       }
-      me.equip.weapon = it;
-      it.equipped = 'weapon';
-      me.act(`${me.name}握住了${it.short()}。\n`, `你握住了${it.short()}。\n`);
+      me.equip[slot] = it;
+      it.equipped = slot;
+      const h = slot === 'offhand' ? '左手' : '右手';
+      me.act(`${me.name}${h}握住了${it.short()}。\n`, `你${h}握住了${it.short()}。\n`);
+      if (me.weapons().length === 2) me.tell(`{HIC}你雙手各持一把兵器：${me.weaponLabel()}，傷害與詞綴效果疊加；出招用右手${me.equip.weapon?.name || ''}的武功。{NOR}\n`);
     },
   },
   {
@@ -227,6 +240,13 @@ export default [
         delete me.equip[it.equipped];
         it.equipped = null;
         me.act(`${me.name}卸下了${it.short()}。\n`, `你卸下了${it.short()}。\n`);
+      }
+      // 右手的卸下了、左手還有：換到右手（出招看右手）
+      if (!me.equip.weapon && me.equip.offhand) {
+        me.equip.weapon = me.equip.offhand;
+        me.equip.weapon.equipped = 'weapon';
+        delete me.equip.offhand;
+        me.tell(`你把${me.equip.weapon.name}換到了右手。\n`);
       }
     },
   },

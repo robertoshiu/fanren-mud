@@ -350,8 +350,7 @@ export default {
     const rng = w.rng;
     const room = a.room();
     const cat = opts.cat || S.attackCat(a);
-    const wp = a.weapon();
-    const vars = { w: wp ? wp.name : '雙手', l: S.bodyPart() };
+    const vars = { w: a.weaponLabel(), l: S.bodyPart() };
     // 這一招由哪一門使出（同類激發多門時隨機）；同門派的內功有激發就加成這一招的成功率
     const sp = opts.skill !== undefined ? opts.skill : S.pick(a, cat);
     const atkBoost = S.forceBoost(a, sp);
@@ -381,9 +380,8 @@ export default {
       return { result };
     }
     if (result === 'parry') {
-      const tw = t.weapon();
       // 招架敘述裡的 $w 是防守方自己的兵器，先換掉（其他 $n 之類的留給 msg 依觀看者代換）
-      const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(tw ? tw.name : '雙手', WEAPON_COLOR));
+      const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(t.weaponLabel(), WEAPON_COLOR));
       this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
       return { result };
@@ -422,12 +420,12 @@ export default {
     return { result, dmg };
   },
 
-  // 傷害 = 武器 + 膂力÷2（魔導用悟性）+ 攻擊技能有效等級÷3 + NPC 等級加成
   baseDamage(a, cat, bare = false) {
-    const wp = bare ? null : a.weapon();
     // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍
+    // 雙手都拿兵器時，兩把的傷害直接相加（詞綴本來就是全身裝備加總）
     const I = this.world.d.items;
-    const weaponDmg = (wp?.weapon ? (I ? I.weaponDamage(wp) : wp.weapon.damage) : 0) * (a.isPlayer ? 1 : 0.5);
+    const wps = bare ? [] : a.weapons();
+    const weaponDmg = wps.reduce((s, wp) => s + (I ? I.weaponDamage(wp) : wp.weapon.damage), 0) * (a.isPlayer ? 1 : 0.5);
     const raw = weaponDmg + (cat === 'spells' ? a.attrs.int : a.attrs.str) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
     return raw * (a.enraged || 1);
   },
