@@ -127,7 +127,7 @@ export default {
       desc: '山嶺北側隱著一座蘇州園林風格的雅致別院，庭院高懸燕子徽旗，院內卻堆滿貼著盤蛇封條的貨箱與西夏文書。俊雅高傲、身著錦袍的姑蘇慕容少莊主「南慕容 慕容復」正負手冷視來客，企圖借襄陽軍餉帳冊與西毒、西夏換取復國兵馬！南邊回山道。',
       exits: { south: 'mountain-road' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'bandit', max: 2 }, { npc: 'bandit-chief', max: 1 }],
+      spawns: [{ npc: 'bandit', max: 2 }, { npc: 'bandit-chief', max: 1 }, { item: 'douzhuan-manual', max: 1 }],
       details: {
         '盤蛇封條|文書': '貨箱上的盤蛇封條與白駝山如出一轍，復燕之夢竟讓慕容復不惜出賣襄陽！',
       },
@@ -323,7 +323,7 @@ export default {
       desc: '秘道狹窄曲折，伸手不見五指，只能摸著濕冷的石壁一步步往前挪。岔路四通八達，有些地方堆著崩落的碎石，有些石壁上刻著早已無人讀得懂的明教密語。黑暗深處傳來一陣乾澀的低笑，一名灰袍老僧「成昆」盤坐在石室門口，手指輕輕敲著石壁，像是早就等著有人下來。往上回聖火廳。',
       exits: { up: 'guangming-top' },
       flags: ['dark', 'nomh'],
-      spawns: [{ npc: 'cheng-kun', max: 1 }],
+      spawns: [{ npc: 'cheng-kun', max: 1 }, { item: 'qiankun-sheepskin', max: 1 }],
       details: { '密語|石壁|碎石|石室': '石壁上刻著歷代教主留下的訓誡，其中幾行被人用利器刮得面目全非，刮痕裡的石粉還沒落盡。' },
     },
 
@@ -6750,6 +6750,28 @@ export default {
       desc: '一卷畫滿腳印與方位的帛書，腳印依著卦象排列，一步一步彎彎繞繞，照著走上幾圈，竟覺得身子輕了不少。',
       type: 'book',
       book: { skill: 'lingbo-weibu', max: 160 },
+      value: 30000,
+      weight: 1,
+    },
+
+    'qiankun-sheepskin': {
+      name: '《乾坤大挪移》羊皮',
+      ids: ['qiankun sheepskin', 'sheepskin', 'book', '乾坤大挪移', '羊皮'],
+      unit: '張',
+      desc: '一張泛黃的羊皮，正面空無一字，背面卻密密麻麻寫滿了運勁的訣竅，講的是如何把對手的力道引開、蓄住，再原封不動地送回去。字跡分成好幾層，越往下越艱深。',
+      type: 'book',
+      book: { skill: 'qiankun-danuoyi', max: 160 },
+      value: 30000,
+      weight: 1,
+    },
+
+    'douzhuan-manual': {
+      name: '《斗轉星移》秘本',
+      ids: ['douzhuan manual', 'manual', 'book', '斗轉星移', '秘本'],
+      unit: '本',
+      desc: '一本裝訂考究的薄冊，封面沒有題字，翻開來是一幅幅星圖與人形，講的是看清對手招式的來勢，在最後一刻身形一轉，讓那一招落空，再借勢把力道引回對方身上。',
+      type: 'book',
+      book: { skill: 'douzhuan-xingyi', max: 160 },
       value: 30000,
       weight: 1,
     },

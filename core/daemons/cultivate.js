@@ -14,7 +14,7 @@ export default {
     return Math.floor(S.eff(l, 'force') * 10 * ((fs && S.def(fs)?.capBonus) || 1));
   },
 
-  // 北冥神功：每回合第一次打中敵人時吸取對方內力（按對方內力上限的比例），最多吸到對方只剩一成。
+  // 北冥神功：每回合第一次打中敵人時（發動機率 30%～50%，功夫越高越容易）吸取對方內力（按對方內力上限的比例），最多吸到對方只剩一成。
   // 雙方等級差在 5 級以內每回合吸一成（9 回合吸滿九成）；你高出 5 級以上每回合三成；對方高出 5 級以上每回合半成。
   // 吸來的內力化為己用，滿溢的部分拓寬丹田、提升內力上限。
   absorb(a, t) {
@@ -25,6 +25,7 @@ export default {
     const round = Math.floor(w.pulses / 8);
     if (a.absorbRound === round) return;
     a.absorbRound = round;
+    if (!w.rng.chance(w.d.combat.procChance(a, fs))) return; // 發動機率 30%～50%
     const gap = S.power(a) - S.power(t);
     const pct = gap > 5 ? 0.3 : gap < -5 ? 0.05 : 0.1;
     const floor = Math.ceil(t.maxNeili * 0.1);

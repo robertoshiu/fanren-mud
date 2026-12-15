@@ -235,6 +235,16 @@ export default {
     if (extra > 0 && this.world.rng.chance(extra) && t.unconscious <= 0 && a.targets.includes(t)) this.attack(a, t);
   },
 
+  // 北冥神功、乾坤大挪移、斗轉星移的發動機率：功夫越高越容易，三成起、200 級時五成
+  procChance(l, skill) {
+    return 0.3 + 0.2 * Math.min(1, (l.skills?.[skill] || 0) / 200);
+  },
+
+  // 防守方是否發動某門激發中的神功
+  procs(t, slot, skill) {
+    return t.enabled?.[slot] === skill && this.world.rng.chance(this.procChance(t, skill));
+  },
+
   // 持兵器時拳腳也能趁隙出手：拳腳（unarmed）有效等級越高越常補上一記（最多三成），傷害六成、不算兵器
   martialFollow(a, t) {
     if (!a.weapon() || t.dead || t.unconscious > 0 || !a.targets.includes(t) || a.busy > 0) return;
@@ -292,6 +302,14 @@ export default {
     const dp = (S.eff(t, 'dodge') + (w.d.items?.bonus(t, 'dodge') || 0)) * 2 * (w.content.skills[t.enabled.dodge]?.dodgeBonus || 1) + t.attrs.dex;
     const pp = S.eff(t, 'parry') * 2 + t.attrs.str / 2;
     const tpl = opts.tpl || S.attackAction(a, cat);
+    // 斗轉星移（防守方激發在輕功）：對方的絕招閃開，並把五成力道化為絕招反擊回去
+    if (opts.special && this.procs(t, 'dodge', 'douzhuan-xingyi')) {
+      const would = this.mitigate(this.baseDamage(a, cat) * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
+      const back = Math.max(1, Math.round(would * 0.5));
+      this.msg(room, `${tpl}{HIC}但$n身形一轉，使出「斗轉星移」，這一招落了空，力道反被引回$N身上！{NOR}`, a, t, vars, { dmg: back });
+      this.receiveDamage(a, back, t);
+      return { result: 'reflect', dmg: back };
+    }
     let result;
     if (!opts.noDefense && rng.random() * (ap + dp) < dp * DEFENSE) result = 'dodge';
     else if (!opts.noDefense && rng.random() * (ap + pp) < pp * DEFENSE * (t.guard > 0 ? 2 : 1)) result = 'parry';
@@ -319,7 +337,21 @@ export default {
     const ward = I?.bonus(t, 'ward') || 0;
     if (ward) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(40, ward) / 100)));
     if (t.guard > 0) dmg = Math.max(1, Math.round(dmg / 2));
-    this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    // 乾坤大挪移：之前卸開蓄著的力道，疊加在這一擊上
+    const released = a.nuoyi > 0 ? a.nuoyi : 0;
+    if (released) {
+      dmg += released;
+      a.nuoyi = 0;
+    }
+    // 乾坤大挪移（防守方激發在招架）：七成力道卸開、蓄到自己下一擊，只受三成
+    let stored = 0;
+    if (this.procs(t, 'parry', 'qiankun-danuoyi')) {
+      stored = Math.round(dmg * 0.7);
+      dmg = Math.max(1, dmg - stored);
+      t.nuoyi = Math.min(t.maxHp, (t.nuoyi || 0) + stored);
+    }
+    this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
     if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, 1 + rng.int(3));
@@ -476,11 +508,11 @@ export default {
     const title = `{HIM}【${ab.name}】{NOR}`;
     switch (ab.kind) {
       case 'damage':
-        this.attack(a, t, { mult: ab.mult || 2, tpl: `${title}${ab.msg || '$N使出全力攻向$n！'}` });
+        this.attack(a, t, { mult: ab.mult || 2, tpl: `${title}${ab.msg || '$N使出全力攻向$n！'}`, special: true });
         break;
       case 'aoe':
         this.msg(room, `${title}${ab.msg || '$N的攻擊席捲了四周！'}`, a, t);
-        for (const x of [...a.targets]) if (x.room() === room && !x.dead && x.unconscious <= 0) this.attack(a, x, { mult: ab.mult || 1.5, tpl: '' });
+        for (const x of [...a.targets]) if (x.room() === room && !x.dead && x.unconscious <= 0) this.attack(a, x, { mult: ab.mult || 1.5, tpl: '', special: true });
         break;
       case 'busy':
         this.msg(room, `${title}${ab.msg || '$N困住了$n！'}`, a, t);

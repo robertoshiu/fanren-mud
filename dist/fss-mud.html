@@ -22991,7 +22991,7 @@ __exports.default = {
       desc: '山嶺北側隱著一座蘇州園林風格的雅致別院，庭院高懸燕子徽旗，院內卻堆滿貼著盤蛇封條的貨箱與西夏文書。俊雅高傲、身著錦袍的姑蘇慕容少莊主「南慕容 慕容復」正負手冷視來客，企圖借襄陽軍餉帳冊與西毒、西夏換取復國兵馬！南邊回山道。',
       exits: { south: 'mountain-road' },
       flags: ['outdoor', 'nomh'],
-      spawns: [{ npc: 'bandit', max: 2 }, { npc: 'bandit-chief', max: 1 }],
+      spawns: [{ npc: 'bandit', max: 2 }, { npc: 'bandit-chief', max: 1 }, { item: 'douzhuan-manual', max: 1 }],
       details: {
         '盤蛇封條|文書': '貨箱上的盤蛇封條與白駝山如出一轍，復燕之夢竟讓慕容復不惜出賣襄陽！',
       },
@@ -23187,7 +23187,7 @@ __exports.default = {
       desc: '秘道狹窄曲折，伸手不見五指，只能摸著濕冷的石壁一步步往前挪。岔路四通八達，有些地方堆著崩落的碎石，有些石壁上刻著早已無人讀得懂的明教密語。黑暗深處傳來一陣乾澀的低笑，一名灰袍老僧「成昆」盤坐在石室門口，手指輕輕敲著石壁，像是早就等著有人下來。往上回聖火廳。',
       exits: { up: 'guangming-top' },
       flags: ['dark', 'nomh'],
-      spawns: [{ npc: 'cheng-kun', max: 1 }],
+      spawns: [{ npc: 'cheng-kun', max: 1 }, { item: 'qiankun-sheepskin', max: 1 }],
       details: { '密語|石壁|碎石|石室': '石壁上刻著歷代教主留下的訓誡，其中幾行被人用利器刮得面目全非，刮痕裡的石粉還沒落盡。' },
     },
 
@@ -29617,6 +29617,28 @@ __exports.default = {
       value: 30000,
       weight: 1,
     },
+
+    'qiankun-sheepskin': {
+      name: '《乾坤大挪移》羊皮',
+      ids: ['qiankun sheepskin', 'sheepskin', 'book', '乾坤大挪移', '羊皮'],
+      unit: '張',
+      desc: '一張泛黃的羊皮，正面空無一字，背面卻密密麻麻寫滿了運勁的訣竅，講的是如何把對手的力道引開、蓄住，再原封不動地送回去。字跡分成好幾層，越往下越艱深。',
+      type: 'book',
+      book: { skill: 'qiankun-danuoyi', max: 160 },
+      value: 30000,
+      weight: 1,
+    },
+
+    'douzhuan-manual': {
+      name: '《斗轉星移》秘本',
+      ids: ['douzhuan manual', 'manual', 'book', '斗轉星移', '秘本'],
+      unit: '本',
+      desc: '一本裝訂考究的薄冊，封面沒有題字，翻開來是一幅幅星圖與人形，講的是看清對手招式的來勢，在最後一刻身形一轉，讓那一招落空，再借勢把力道引回對方身上。',
+      type: 'book',
+      book: { skill: 'douzhuan-xingyi', max: 160 },
+      value: 30000,
+      weight: 1,
+    },
   },
 
   story: {
@@ -34499,7 +34521,17 @@ const skills = {
   // ---------- 逍遙派秘笈（琅嬛福地的帛卷，不限門派，study 學會） ----------
   'beiming-shengong': {
     name: '北冥神功', type: 'special', cats: ['force'], dazuo: 1.3, absorb: true, capBonus: 1.5,
-    desc: '逍遙派的無上內功：每回合打中敵人時吸取對方內力化為己用（雙方等級相近每回合一成，你高出 5 級以上三成，最多吸到對方只剩一成），內力滿溢時拓寬丹田、提升內力上限（上限比一般內功高五成）。',
+    desc: '逍遙派的無上內功：每回合打中敵人時（發動機率 30%～50%）吸取對方內力化為己用（雙方等級相近每回合一成，你高出 5 級以上三成，最多吸到對方只剩一成），內力滿溢時拓寬丹田、提升內力上限（上限比一般內功高五成）。',
+  },
+  'qiankun-danuoyi': {
+    name: '乾坤大挪移', type: 'special', cats: ['parry'],
+    desc: '明教的鎮教神功：被打中時（發動機率 30%～50%）把七成力道卸開、蓄到自己的下一擊，自己只受三成。',
+    parryMsgs: ['$n手掌輕輕一引，$w的力道竟被帶向一旁。', '$n身形微側，掌心一轉，把這一擊的勁力挪了開去。'],
+  },
+  'douzhuan-xingyi': {
+    name: '斗轉星移', type: 'special', cats: ['dodge'],
+    desc: '姑蘇慕容家的絕技：對方施展絕招時（發動機率 30%～50%）閃開這一招，並把五成力道化為絕招反擊回去。',
+    dodgeMsgs: ['$n身形一轉，像是早就知道這一招會從哪裡來。', '$n腳下斜踏半步，這一招擦著衣角落了空。'],
   },
   'lingbo-weibu': {
     name: '凌波微步', type: 'special', cats: ['dodge'], dodgeBonus: 1.3,
@@ -35485,6 +35517,16 @@ __exports.default = {
     if (extra > 0 && this.world.rng.chance(extra) && t.unconscious <= 0 && a.targets.includes(t)) this.attack(a, t);
   },
 
+  // 北冥神功、乾坤大挪移、斗轉星移的發動機率：功夫越高越容易，三成起、200 級時五成
+  procChance(l, skill) {
+    return 0.3 + 0.2 * Math.min(1, (l.skills?.[skill] || 0) / 200);
+  },
+
+  // 防守方是否發動某門激發中的神功
+  procs(t, slot, skill) {
+    return t.enabled?.[slot] === skill && this.world.rng.chance(this.procChance(t, skill));
+  },
+
   // 持兵器時拳腳也能趁隙出手：拳腳（unarmed）有效等級越高越常補上一記（最多三成），傷害六成、不算兵器
   martialFollow(a, t) {
     if (!a.weapon() || t.dead || t.unconscious > 0 || !a.targets.includes(t) || a.busy > 0) return;
@@ -35542,6 +35584,14 @@ __exports.default = {
     const dp = (S.eff(t, 'dodge') + (w.d.items?.bonus(t, 'dodge') || 0)) * 2 * (w.content.skills[t.enabled.dodge]?.dodgeBonus || 1) + t.attrs.dex;
     const pp = S.eff(t, 'parry') * 2 + t.attrs.str / 2;
     const tpl = opts.tpl || S.attackAction(a, cat);
+    // 斗轉星移（防守方激發在輕功）：對方的絕招閃開，並把五成力道化為絕招反擊回去
+    if (opts.special && this.procs(t, 'dodge', 'douzhuan-xingyi')) {
+      const would = this.mitigate(this.baseDamage(a, cat) * (opts.mult || 1) * (0.7 + rng.random() * 0.6), t);
+      const back = Math.max(1, Math.round(would * 0.5));
+      this.msg(room, `${tpl}{HIC}但$n身形一轉，使出「斗轉星移」，這一招落了空，力道反被引回$N身上！{NOR}`, a, t, vars, { dmg: back });
+      this.receiveDamage(a, back, t);
+      return { result: 'reflect', dmg: back };
+    }
     let result;
     if (!opts.noDefense && rng.random() * (ap + dp) < dp * DEFENSE) result = 'dodge';
     else if (!opts.noDefense && rng.random() * (ap + pp) < pp * DEFENSE * (t.guard > 0 ? 2 : 1)) result = 'parry';
@@ -35569,7 +35619,21 @@ __exports.default = {
     const ward = I?.bonus(t, 'ward') || 0;
     if (ward) dmg = Math.max(1, Math.round(dmg * (1 - Math.min(40, ward) / 100)));
     if (t.guard > 0) dmg = Math.max(1, Math.round(dmg / 2));
-    this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    // 乾坤大挪移：之前卸開蓄著的力道，疊加在這一擊上
+    const released = a.nuoyi > 0 ? a.nuoyi : 0;
+    if (released) {
+      dmg += released;
+      a.nuoyi = 0;
+    }
+    // 乾坤大挪移（防守方激發在招架）：七成力道卸開、蓄到自己下一擊，只受三成
+    let stored = 0;
+    if (this.procs(t, 'parry', 'qiankun-danuoyi')) {
+      stored = Math.round(dmg * 0.7);
+      dmg = Math.max(1, dmg - stored);
+      t.nuoyi = Math.min(t.maxHp, (t.nuoyi || 0) + stored);
+    }
+    this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
     if (a.isPlayer && rng.chance(0.25)) S.improve(a, cat, 1 + rng.int(3));
@@ -35726,11 +35790,11 @@ __exports.default = {
     const title = `{HIM}【${ab.name}】{NOR}`;
     switch (ab.kind) {
       case 'damage':
-        this.attack(a, t, { mult: ab.mult || 2, tpl: `${title}${ab.msg || '$N使出全力攻向$n！'}` });
+        this.attack(a, t, { mult: ab.mult || 2, tpl: `${title}${ab.msg || '$N使出全力攻向$n！'}`, special: true });
         break;
       case 'aoe':
         this.msg(room, `${title}${ab.msg || '$N的攻擊席捲了四周！'}`, a, t);
-        for (const x of [...a.targets]) if (x.room() === room && !x.dead && x.unconscious <= 0) this.attack(a, x, { mult: ab.mult || 1.5, tpl: '' });
+        for (const x of [...a.targets]) if (x.room() === room && !x.dead && x.unconscious <= 0) this.attack(a, x, { mult: ab.mult || 1.5, tpl: '', special: true });
         break;
       case 'busy':
         this.msg(room, `${title}${ab.msg || '$N困住了$n！'}`, a, t);
@@ -36996,7 +37060,7 @@ __exports.default = {
     return Math.floor(S.eff(l, 'force') * 10 * ((fs && S.def(fs)?.capBonus) || 1));
   },
 
-  // 北冥神功：每回合第一次打中敵人時吸取對方內力（按對方內力上限的比例），最多吸到對方只剩一成。
+  // 北冥神功：每回合第一次打中敵人時（發動機率 30%～50%，功夫越高越容易）吸取對方內力（按對方內力上限的比例），最多吸到對方只剩一成。
   // 雙方等級差在 5 級以內每回合吸一成（9 回合吸滿九成）；你高出 5 級以上每回合三成；對方高出 5 級以上每回合半成。
   // 吸來的內力化為己用，滿溢的部分拓寬丹田、提升內力上限。
   absorb(a, t) {
@@ -37007,6 +37071,7 @@ __exports.default = {
     const round = Math.floor(w.pulses / 8);
     if (a.absorbRound === round) return;
     a.absorbRound = round;
+    if (!w.rng.chance(w.d.combat.procChance(a, fs))) return; // 發動機率 30%～50%
     const gap = S.power(a) - S.power(t);
     const pct = gap > 5 ? 0.3 : gap < -5 ? 0.05 : 0.1;
     const floor = Math.ceil(t.maxNeili * 0.1);
@@ -41211,13 +41276,13 @@ __exports.default = [
       (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
       if (pf.kind === 'damage') {
-        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n' });
+        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: true });
       } else if (pf.kind === 'multi') {
         C.msg(room, pf.msg, me, t);
-        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t);
+        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: true });
       } else if (pf.kind === 'aoe') {
         C.msg(room, pf.msg, me, t);
-        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult });
+        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: true });
       } else if (pf.kind === 'busy') {
         C.msg(room, pf.msg, me, t);
         const ap = C.attackPower(me, pf.cat);
