@@ -43,18 +43,56 @@ test('鎖住的劇情說明要先完成哪一條、從誰開始；突破、強�
   assert.match(strip(await c.cmd('intel 材料')), /突破材料與彗星碎晶/);
 });
 
-test('叛師後經驗再高也能重新拜師，並說明門派武功保留的級數', async () => {
+test('叛師後經驗再高也能重新拜師，原門派武功與絕招照樣能用', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
   goto(w, p, 'capital/training-yard');
   await c.cmd('bai 懷園');
   assert.equal(p.family, 'knight');
+  p.skills['starlight-sword'] = 60;
+  p.skills.sword = 60;
+  await c.cmd('enable sword starlight-sword');
   p.exp = 200000;
   const out = strip(await c.cmd('betray yes'));
-  assert.match(out, /重新拜入/);
+  assert.match(out, /照樣能激發與施展絕招/);
   assert.equal(p.family, null);
-  const again = strip(await c.cmd('bai 懷園'));
-  assert.equal(p.family, 'knight', again);
-  assert.match(again, /保留 20 級/);
+  assert.equal(p.enabled.sword, 'starlight-sword');
+  assert.ok(w.d.skills.performsOf(p).some((x) => x.name === '斷星斬'));
+  goto(w, p, 'mountains/practice-ground');
+  const again = strip(await c.cmd('bai 韓風遙'));
+  assert.equal(p.family, 'liuyun', again);
+  assert.doesNotMatch(again, /保留/);
+});
+
+test('同一類可以同時激發多門武功：有效等級取最高，防守隨機由其中一門應對，會的絕招都能用', async () => {
+  const w = makeWorld();
+  const c = await newChar(w);
+  const p = c.player;
+  const S = w.d.skills;
+  Object.assign(p.skills, { dodge: 100, parry: 100, sword: 100, 'knight-step': 80, 'lingbo-weibu': 120, 'douzhuan-xingyi': 60, 'starlight-sword': 90, 'qiankun-danuoyi': 70 });
+  await c.cmd('enable dodge knight-step');
+  const t = strip(await c.cmd('enable dodge lingbo-weibu'));
+  assert.match(t, /隨機使出/);
+  await c.cmd('enable dodge douzhuan-xingyi');
+  assert.deepEqual(S.list(p, 'dodge'), ['knight-step', 'lingbo-weibu', 'douzhuan-xingyi']);
+  assert.equal(p.enabled.dodge, 'lingbo-weibu', '主技能是等級最高的');
+  assert.equal(S.eff(p, 'dodge'), 50 + 120);
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) seen.add(S.pick(p, 'dodge'));
+  assert.equal(seen.size, 3);
+  await c.cmd('enable dodge lingbo-weibu off');
+  assert.deepEqual(S.list(p, 'dodge'), ['knight-step', 'douzhuan-xingyi']);
+  assert.equal(p.enabled.dodge, 'knight-step');
+  // 內功只能一門
+  p.skills['beiming-shengong'] = 50; p.skills['knight-force'] = 40;
+  await c.cmd('enable force knight-force');
+  await c.cmd('enable force beiming-shengong');
+  assert.deepEqual(S.list(p, 'force'), ['beiming-shengong']);
+  // 沒激發的劍法，絕招也列在可施展
+  assert.ok(S.performsOf(p).some((x) => x.name === '斷星斬'));
+  // 存檔後還在
+  const back = w.d.login?.constructor ? JSON.parse(JSON.stringify(p.toJSON())) : null;
+  assert.deepEqual(back.enabledSet.dodge, ['knight-step', 'douzhuan-xingyi']);
+  assert.ok(w.d.ui.skills(p).skills.find((x) => x.id === 'douzhuan-xingyi').enabledAs.includes('dodge'));
 });

@@ -21,10 +21,9 @@ test('拜師、學門派武功、激發、絕招、叛師', async () => {
   assert.match(t, /斷星斬/);
   await c.cmd('betray yes');
   assert.equal(p.family, null);
-  assert.equal(p.enabled.sword, undefined);
+  assert.equal(p.enabled.sword, 'starlight-sword', '叛師後原門派武功照樣激發著');
   assert.equal(p.betrayals, 1);
-  t = await c.cmd('enable sword starlight-sword');
-  assert.match(t, /無法運用/);
+  assert.match(await c.cmd('perform'), /斷星斬/);
 });
 
 test('主線 3–4 步：把碎片交給法提瑪大師、拜師後自動推進', async () => {

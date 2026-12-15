@@ -25,10 +25,53 @@ export default {
   eff(l, cat) {
     if (!l.isPlayer && l.level) return Math.round(l.level * 0.75) + (l.buffs?.[cat]?.amount || 0);
     const base = l.skills[cat] || 0;
-    const sp = l.enabled[cat];
-    const special = sp ? l.skills[sp] || 0 : 0;
+    const special = Math.max(0, ...this.list(l, cat).map((sp) => l.skills[sp] || 0));
     const buff = l.buffs?.[cat]?.amount || 0;
     return Math.floor(base / 2) + special + buff;
+  },
+
+  // ---------- 同一類可以同時激發多門特殊功夫（內功只能一門） ----------
+  // enabled[cat] 是主技能（等級最高的那門），enabledSet[cat] 是這一類激發中的全部
+  list(l, cat) {
+    const set = l.enabledSet?.[cat];
+    if (set?.length) return set;
+    return l.enabled?.[cat] ? [l.enabled[cat]] : [];
+  },
+
+  // 這一招隨機用哪一門
+  pick(l, cat) {
+    const L = this.list(l, cat);
+    return L.length > 1 ? this.world.rng.pick(L) : L[0] || null;
+  },
+
+  isEnabled(l, cat, sp) {
+    return this.list(l, cat).includes(sp);
+  },
+
+  syncPrimary(l, cat) {
+    const L = this.list(l, cat);
+    if (!L.length) { delete l.enabled[cat]; if (l.enabledSet) delete l.enabledSet[cat]; return; }
+    l.enabled[cat] = L.reduce((a, b) => ((l.skills[b] || 0) > (l.skills[a] || 0) ? b : a));
+  },
+
+  enableAdd(l, cat, sp) {
+    if (cat === 'force') { l.enabled.force = sp; if (l.enabledSet) delete l.enabledSet.force; return; }
+    const L = [...this.list(l, cat)];
+    if (!L.includes(sp)) L.push(sp);
+    l.enabledSet = { ...(l.enabledSet || {}), [cat]: L };
+    this.syncPrimary(l, cat);
+  },
+
+  enableRemove(l, cat, sp) {
+    const L = sp ? this.list(l, cat).filter((x) => x !== sp) : [];
+    l.enabledSet = { ...(l.enabledSet || {}), [cat]: L };
+    this.syncPrimary(l, cat);
+  },
+
+  // 這門功夫被激發在哪些類別
+  enabledAs(l, sp) {
+    const cats = new Set([...Object.keys(l.enabled || {}), ...Object.keys(l.enabledSet || {})]);
+    return [...cats].filter((c) => this.isEnabled(l, c, sp));
   },
 
   // 技能上限 = ∛(exp×10 + 1000) × 悟性倍率 × 境界倍率
@@ -60,14 +103,13 @@ export default {
       up++;
     }
     if (up) l.tell?.(`{HIC}你的「${this.name(skill)}」進步了！目前 ${l.skills[skill]} 級。{NOR}\n`);
+    if (up && l.isPlayer) for (const c of this.enabledAs(l, skill)) this.syncPrimary(l, c);
     // 練到絕招需要的等級：當場告訴玩家怎麼施展
     const d = up && l.isPlayer ? this.defs[skill] : null;
     for (const [key, pf] of Object.entries(d?.performs || {})) {
       if (pf.minLevel <= before || pf.minLevel > l.skills[skill]) continue;
       const primary = d.cats[0];
-      l.tell(l.enabled?.[primary] === skill
-        ? `{HIY}★ 你的${d.name}練到 ${pf.minLevel} 級，領悟了絕招「${pf.name}」！戰鬥中輸入 perform ${primary}.${key} 施展（耗內力 ${pf.cost}）。{NOR}\n`
-        : `{HIY}★ 你的${d.name}練到 ${pf.minLevel} 級，領悟了絕招「${pf.name}」！先 enable ${primary} ${skill} 激發${d.name}，戰鬥中就能用 perform ${primary}.${key} 施展。{NOR}\n`);
+      l.tell(`{HIY}★ 你的${d.name}練到 ${pf.minLevel} 級，領悟了絕招「${pf.name}」！戰鬥中輸入 perform ${primary}.${key} 施展（耗內力 ${pf.cost}）。{NOR}\n`);
     }
     return up;
   },
@@ -82,19 +124,17 @@ export default {
 
   attackAction(l, cat) {
     const rng = this.world.rng;
-    const sp = l.enabled[cat];
+    const sp = this.pick(l, cat);
     if (l.attackMsgs) return rng.pick(l.attackMsgs);
     const list = (sp && this.defs[sp]?.actions) || this.defs[cat]?.actions || this.defs.unarmed.actions;
     return rng.pick(list);
   },
 
-  dodgeMsg(l) {
-    const sp = l.enabled.dodge;
+  dodgeMsg(l, sp = this.pick(l, 'dodge')) {
     return this.world.rng.pick((sp && this.defs[sp]?.dodgeMsgs) || DEFAULT_DODGE);
   },
 
-  parryMsg(l) {
-    const sp = l.enabled.parry;
+  parryMsg(l, sp = this.pick(l, 'parry')) {
     if (sp && this.defs[sp]?.parryMsgs) return this.world.rng.pick(this.defs[sp].parryMsgs);
     return this.world.rng.pick(l.weapon() ? DEFAULT_PARRY_WEAPON : DEFAULT_PARRY_HAND);
   },
@@ -122,7 +162,6 @@ export default {
         let state = 'ok';
         let need = '';
         if (!known) [state, need] = ['learn', `先向師父學「${d.name}」（learn），練到 ${pf.minLevel} 級`];
-        else if (l.enabled[primary] !== sp) [state, need] = ['enable', `先 enable ${primary} ${sp} 激發${d.name}${lv < pf.minLevel ? `，再練到 ${pf.minLevel} 級（目前 ${lv}）` : ''}`];
         else if (lv < pf.minLevel) [state, need] = ['level', `${d.name}要 ${pf.minLevel} 級（目前 ${lv}）——向師父 learn 或 practice ${primary}`];
         out.push({ cat: primary, skill: sp, skillName: d.name, key, name: pf.name, cost: pf.cost, minLevel: pf.minLevel, state, need });
       }
@@ -130,12 +169,15 @@ export default {
     return out.sort((a, b) => (a.state === 'ok' ? 0 : 1) - (b.state === 'ok' ? 0 : 1) || a.minLevel - b.minLevel);
   },
 
+  // 會的絕招全部都能用（不必先激發；NPC 仍看自己激發的功夫）
   performsOf(l) {
     const out = [];
-    for (const [cat, sp] of Object.entries(l.enabled)) {
+    const ids = l.isPlayer ? Object.keys(l.skills).filter((k) => (l.skills[k] || 0) > 0) : Object.values(l.enabled);
+    for (const sp of new Set(ids)) {
       const d = this.defs[sp];
       if (!d?.performs) continue;
-      if (d.cats[0] !== cat) continue;
+      const cat = d.cats[0];
+      if (!l.isPlayer && l.enabled[cat] !== sp) continue;
       for (const [key, pf] of Object.entries(d.performs)) out.push({ cat, skill: sp, key, ...pf });
     }
     return out;

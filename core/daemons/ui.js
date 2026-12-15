@@ -100,7 +100,7 @@ export default {
       .map((k) => {
         const d = S.def(k);
         const lv = p.skills[k] || 0;
-        const enabledAs = Object.entries(p.enabled).filter(([, v]) => v === k).map(([c]) => c);
+        const enabledAs = S.enabledAs(p, k);
         const pc = d.cats?.[0];
         return {
           id: k, name: d.name, type: d.type === 'basic' ? 'basic' : 'special',

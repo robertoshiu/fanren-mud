@@ -796,7 +796,7 @@
   function enableBtn(s, catName) {
     const on = arr(s.enabledAs);
     const acts = arr(s.cats).map((c) => (on.includes(c)
-      ? [`取消激發（${catName(c)}）`, `enable ${c} none`]
+      ? [`取消激發（${catName(c)}）`, `enable ${c} ${s.id} off`]
       : [`激發為${catName(c)}`, `enable ${c} ${s.id}`]));
     // 只有一種類別就直接一鍵完成，多種才跳選單
     if (acts.length === 1) return h('button', { type: 'button', 'data-fk': `en:${s.id}`, onclick: () => send(acts[0][1]) }, acts[0][0]);
@@ -894,7 +894,7 @@
           h('span', { class: 'row-main' }, h('span', { class: 'name' }, p.name), h('span', { class: 'tag' }, p.skill)),
           h('span', { class: 'row-sub' }, p.need))))));
     } else if (!performs.length) {
-      nodes.push(h('p', { class: 'note' }, '絕招來自門派的特殊功夫：拜師、learn 學會、enable 激發，練到指定等級就能施展（help perform）。'));
+      nodes.push(h('p', { class: 'note' }, '絕招來自門派的特殊功夫：拜師、learn 學會，練到指定等級就能施展（help perform）。'));
     }
     rerender(box, nodes);
   }

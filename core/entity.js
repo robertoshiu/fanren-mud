@@ -318,6 +318,7 @@ export class Player extends Living {
     this.created = data.created || Date.now();
     this.playTime = data.playTime || 0;
     this.betrayals = data.betrayals || 0;
+    this.enabledSet = data.enabledSet || {};
     this.deaths = data.deaths || 0;
     this.kills = data.kills || 0;
     this.ghost = data.ghost || false;
@@ -353,7 +354,7 @@ export class Player extends Living {
       attrs: this.attrs, origin: this.origin, title: this.title,
       hp: this.hp, jing: this.jing, neili: this.neili, maxNeili: this.maxNeili,
       exp: this.exp, pot: this.pot, gold: this.gold, bank: this.bank, realm: this.realm,
-      skills: this.skills, pts: this.pts, enabled: this.enabled,
+      skills: this.skills, pts: this.pts, enabled: this.enabled, enabledSet: this.enabledSet,
       family: this.family, master: this.master, contrib: this.contrib, betrayals: this.betrayals,
       food: this.food, water: this.water, enforce: this.enforce, deviation: this.deviation,
       fame: this.fame, wanted: this.wanted, kills: this.kills, deaths: this.deaths, ghost: this.ghost,

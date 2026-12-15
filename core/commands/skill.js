@@ -21,7 +21,6 @@ function teachLimit(me, npc, skill, w) {
   const m = npc.master;
   let lim = Math.min(m.teaches[skill], w.d.skills.cap(me));
   const def = w.d.skills.def(skill);
-  if (def?.family && me.betrayals) lim -= 20 * me.betrayals;
   return lim;
 }
 
@@ -35,7 +34,7 @@ function skillList(me, l, w) {
     const lv = l.skills[k] || 0;
     const need = w.d.skills.need(lv);
     const pct = Math.floor(((l.pts?.[k] || 0) / need) * 100);
-    const used = Object.entries(l.enabled).filter(([, v]) => v === k).map(([c]) => S.name(c));
+    const used = S.enabledAs(l, k).map((c) => S.name(c));
     return `  ${pad(S.name(k), 12)}${pad(`(${k})`, 18)}${pad(`${lv} 級`, 8)}${pad(`${pct}%`, 6)}${used.length ? `{HIC}← 激發為${used.join('、')}{NOR}` : ''}`;
   };
   let o = `${l === me ? '你' : l.name}的武功（技能上限 ${S.cap(l)} 級）：\n`;
@@ -134,8 +133,8 @@ export default [
       let sp = me.enabled[cat];
       if (!sp && S.def(cat)?.type === 'special') {
         sp = cat;
-        cat = S.def(sp).cats.find((c) => me.enabled[c] === sp) || S.def(sp).cats[0];
-        if (me.enabled[cat] !== sp) return me.tell(`你要先用 enable ${cat} ${sp} 激發這門功夫才能練習。\n`);
+        cat = S.def(sp).cats.find((c) => S.isEnabled(me, c, sp)) || S.def(sp).cats[0];
+        if (!S.isEnabled(me, cat, sp)) return me.tell(`你要先用 enable ${cat} ${sp} 激發這門功夫才能練習。\n`);
       }
       if (!sp) return me.tell(`你沒有激發任何${S.name(cat)}的特殊功夫。用 enable 查看。\n`);
       if (me.isFighting()) return me.tell('戰鬥中不能練功。\n');
@@ -205,28 +204,39 @@ export default [
     },
   },
   {
-    name: 'enable', aliases: ['jifa', '激發'], usage: 'enable [類別] [特殊功夫|none]', help: '把特殊功夫激發為某類基本功的主技能。只輸入 enable 會列出目前狀況。',
+    name: 'enable', aliases: ['jifa', '激發'], usage: 'enable [類別] [特殊功夫] [off]｜enable 〈類別〉 none', help: '激發特殊功夫。拳腳、兵器、招架、輕功同一類可以同時激發好幾門（不分門派），出招與防守時隨機使出其中一門；內功只能激發一門。enable 〈類別〉 〈功夫〉 off 取消其中一門，enable 〈類別〉 none 全部取消。只輸入 enable 會列出目前狀況。',
     fn(me, arg, w) {
       const S = w.d.skills;
-      const [cat, sp] = arg.split(/\s+/);
+      const [cat, sp, off] = arg.split(/\s+/);
       if (!cat) {
-        const cats = ['force', 'sword', 'unarmed', 'spells', 'dodge', 'parry'];
-        let o = '目前激發的武功：\n';
-        for (const c of cats) o += `  ${pad(S.name(c), 10)}${pad(`(${c})`, 12)}${me.enabled[c] ? `{HIC}${S.name(me.enabled[c])}{NOR}` : '—'}　有效等級 ${S.eff(me, c)}\n`;
+        const cats = [...new Set(['force', 'sword', 'unarmed', 'spells', 'dodge', 'parry', ...Object.keys(me.enabled), ...Object.keys(me.enabledSet || {})])];
+        let o = '目前激發的武功（同一類激發多門時，出招與防守隨機使出其中一門）：\n';
+        for (const c of cats) {
+          const L = S.list(me, c);
+          o += `  ${pad(S.name(c), 10)}${pad(`(${c})`, 12)}${L.length ? `{HIC}${L.map((x) => `${S.name(x)} ${me.skills[x] || 0}`).join('、')}{NOR}` : '—'}　有效等級 ${S.eff(me, c)}\n`;
+        }
         return me.tell(o);
       }
       if (!sp) return me.tell('用法：enable 〈類別〉 〈特殊功夫〉\n');
       if (sp === 'none') {
-        delete me.enabled[cat];
-        return me.tell(`你取消了${S.name(cat)}的激發。\n`);
+        S.enableRemove(me, cat);
+        return me.tell(`你取消了${S.name(cat)}的全部激發。\n`);
       }
       const def = S.def(sp);
       if (!def || def.type !== 'special') return me.tell('沒有這門特殊功夫。\n');
+      if (off === 'off' || off === 'none') {
+        if (!S.isEnabled(me, cat, sp)) return me.tell(`${def.name}沒有激發在${S.name(cat)}。\n`);
+        S.enableRemove(me, cat, sp);
+        return me.tell(`你不再以${def.name}作為${S.name(cat)}。\n`);
+      }
       if (!me.skills[sp]) return me.tell(`你還不會${def.name}。\n`);
       if (!def.cats.includes(cat)) return me.tell(`${def.name}不能當作${S.name(cat)}使用。\n`);
-      if (def.family && def.family !== me.family) return me.tell('那是你離開的門派的功夫，你已經無法運用自如了。\n');
-      me.enabled[cat] = sp;
-      me.tell(`你以${def.name}作為${S.name(cat)}的主技能。\n`);
+      if (S.isEnabled(me, cat, sp)) return me.tell(`${def.name}已經激發在${S.name(cat)}了。\n`);
+      S.enableAdd(me, cat, sp);
+      const L = S.list(me, cat);
+      me.tell(cat === 'force' || L.length === 1
+        ? `你以${def.name}作為${S.name(cat)}的主技能。\n`
+        : `你把${def.name}也激發為${S.name(cat)}：現在${L.map((x) => S.name(x)).join('、')}會隨機使出（有效等級以最高的${S.name(me.enabled[cat])}計）。\n`);
     },
   },
   {
@@ -250,8 +260,8 @@ export default [
         if (locked.length) o += '{YEL}還沒練成的絕招：{NOR}\n' + locked.map((g) => `  ${pad(g.name, 10)}（${g.skillName}）${g.need}`).join('\n') + '\n';
         if (!o) {
           o = me.family
-            ? '你學的功夫裡還沒有帶絕招的。向師父打聽本門的特殊功夫（ask 師父 about 武功），learn 學會、enable 激發，練到指定等級就能施展。\n'
-            : '絕招來自門派的特殊功夫：先拜師（help family），向師父 learn 特殊功夫、enable 激發，練到指定等級就能在戰鬥中用 perform 施展。詳見 help perform。\n';
+            ? '你學的功夫裡還沒有帶絕招的。向師父打聽本門的特殊功夫（ask 師父 about 武功），learn 學會，練到指定等級就能施展。\n'
+            : '絕招來自門派的特殊功夫：先拜師（help family），向師父 learn 特殊功夫，練到指定等級就能在戰鬥中用 perform 施展。詳見 help perform。\n';
         }
         return me.tell(o);
       }
@@ -355,25 +365,23 @@ export default [
       me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭，拜入${fam.name}。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
       npc.say(`好，從今以後你就是${fam.name}的弟子了。輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
       w.d.channel.system(`{HIC}【江湖】${me.name}拜入了${fam.name}。{NOR}`);
-      if (me.betrayals) me.tell(`{YEL}你叛出過師門 ${me.betrayals} 次：本門的門派武功，師父會保留 ${20 * me.betrayals} 級不教你；基本功不受影響。{NOR}\n`);
       w.d.quest?.onJoin(me);
       w.d.guide?.hint(me, 'family');
     },
   },
   {
-    name: 'betray', aliases: ['叛師'], usage: 'betray yes', help: '叛出師門。之後別派師父會保留 20×叛師次數 級的武功不教你，原門派的特殊功夫也無法再激發。',
+    name: 'betray', aliases: ['叛師'], usage: 'betray yes', help: '叛出師門。原門派學到的武功與絕招全部保留、照樣能用；之後可以改投別派或回頭重新拜入。',
     fn(me, arg, w) {
       if (!me.family) return me.tell('你沒有門派可叛。\n');
       if (arg !== 'yes') return me.tell(`叛出${FAMILIES[me.family].name}的後果很嚴重，確定的話請輸入 betray yes。\n`);
       const old = me.family;
-      for (const [cat, sp] of Object.entries(me.enabled)) if (w.d.skills.def(sp)?.family === old) delete me.enabled[cat];
       me.family = null;
       me.master = null;
       me.contrib = 0;
       me.betrayals++;
       me.quests.sect = null;
       me.tell(`{HIR}你叛出了${FAMILIES[old].name}。從此江湖上又多了一個叛徒。{NOR}\n`);
-      me.tell(`{YEL}你可以改投其他門派，或回頭重新拜入（bai 〈師父〉）。之後門派武功師父會保留 ${20 * me.betrayals} 級不教你。${w.d.require.familyHowTo()}{NOR}\n`);
+      me.tell(`{YEL}${FAMILIES[old].name}的武功你照樣會、照樣能激發與施展絕招。你可以改投其他門派，或回頭重新拜入（bai 〈師父〉）。${w.d.require.familyHowTo()}{NOR}\n`);
       w.d.channel.rumor(`聽說${me.name}叛出了${FAMILIES[old].name}。`);
     },
   },

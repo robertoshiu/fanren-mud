@@ -174,8 +174,8 @@ export default {
     p.pot = Math.min(this.potCap(p), p.pot + pot);
     // 指點：攻擊用的基本功與激發的特殊功進一大截，輕功、招架、內功也有長進（只限已經會的功夫）
     const cat = S.attackCat(p);
-    const main = [cat, p.enabled[cat]].filter(Boolean);
-    const side = ['dodge', p.enabled.dodge, 'parry', p.enabled.parry, 'force', p.enabled.force].filter(Boolean);
+    const main = [cat, ...S.list(p, cat)];
+    const side = ['dodge', ...S.list(p, 'dodge'), 'parry', ...S.list(p, 'parry'), 'force', ...S.list(p, 'force')];
     const trained = [];
     for (const k of [...new Set([...main, ...side])]) {
       if (!S.def(k) || !((p.skills[k] || 0) > 0 || (p.pts?.[k] || 0) > 0)) continue;
@@ -242,7 +242,8 @@ export default {
 
   // 防守方是否發動某門激發中的神功
   procs(t, slot, skill) {
-    return t.enabled?.[slot] === skill && this.world.rng.chance(this.procChance(t, skill));
+    const cur = t.defending?.[slot] ?? t.enabled?.[slot];
+    return cur === skill && this.world.rng.chance(this.procChance(t, skill));
   },
 
   // 持兵器時拳腳也能趁隙出手：拳腳（unarmed）有效等級越高越常補上一記（最多三成），傷害六成、不算兵器
@@ -252,7 +253,7 @@ export default {
     const S = w.d.skills;
     const lv = S.eff(a, 'unarmed');
     if (lv < 10 || !w.rng.chance(Math.min(0.3, lv / 400))) return;
-    const sp = a.enabled?.unarmed;
+    const sp = S.pick(a, 'unarmed');
     const art = sp ? `使出「${S.name(sp)}」，` : '';
     const tpl = w.rng.pick([
       `$N趁著$w逼開$n的空檔，${art}一記掃腿踢向$n的$l！`,
@@ -305,7 +306,9 @@ export default {
     const vars = { w: wp ? wp.name : '雙手', l: S.bodyPart() };
     const ap = this.attackPower(a, cat);
     const nb = this.neiliBonus(t);
-    const dp = (S.eff(t, 'dodge') + (w.d.items?.bonus(t, 'dodge') || 0)) * 2 * (w.content.skills[t.enabled.dodge]?.dodgeBonus || 1) + t.attrs.dex + nb;
+    // 輕功、招架同時激發多門時，這一招隨機由其中一門應對（神功的發動也看這一門）
+    t.defending = { dodge: S.pick(t, 'dodge'), parry: S.pick(t, 'parry') };
+    const dp = (S.eff(t, 'dodge') + (w.d.items?.bonus(t, 'dodge') || 0)) * 2 * (w.content.skills[t.defending.dodge]?.dodgeBonus || 1) + t.attrs.dex + nb;
     const pp = S.eff(t, 'parry') * 2 + t.attrs.str / 2 + nb;
     const tpl = opts.tpl || S.attackAction(a, cat);
     // 斗轉星移（防守方激發在輕功）：閃開對方的絕招，並用對方那一招的五成力道反擊回去（反彈的是對方的招式，不是自己的）
@@ -323,13 +326,13 @@ export default {
     else result = 'hit';
 
     if (result === 'dodge') {
-      this.msg(room, `${tpl}${S.dodgeMsg(t)}`, a, t, vars, { minor: true });
+      this.msg(room, `${tpl}${S.dodgeMsg(t, t.defending.dodge)}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'dodge', 1 + rng.int(3));
       return { result };
     }
     if (result === 'parry') {
       const tw = t.weapon();
-      this.msg(room, `${tpl}${fill(S.parryMsg(t), { w: tw ? tw.name : '雙手' })}`, a, t, vars, { minor: true });
+      this.msg(room, `${tpl}${fill(S.parryMsg(t, t.defending.parry), { w: tw ? tw.name : '雙手' })}`, a, t, vars, { minor: true });
       if (t.isPlayer && rng.chance(0.3)) S.improve(t, 'parry', 1 + rng.int(3));
       return { result };
     }

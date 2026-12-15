@@ -13,8 +13,6 @@ test('絕招：perform 列出還沒練成的與差在哪裡，練到等級當場
   p.exp = 500000;
   p.skills['starlight-sword'] = 29;
   p.skills.sword = 60;
-  assert.match(strip(await c.cmd('perform')), /斷星斬.*先 enable sword starlight-sword/);
-  await c.cmd('enable sword starlight-sword');
   assert.match(strip(await c.cmd('perform')), /斷星斬.*要 30 級（目前 29）/);
   assert.match(strip(await c.cmd('perform sword.duanxing')), /不到 30 級/);
   c.text();
