@@ -474,19 +474,23 @@ export default [
     },
   },
   {
-    name: 'ally', aliases: ['結盟'], usage: 'ally targets｜ally 〈模擬玩家〉 〈目標名稱或編號〉｜ally｜ally dismiss', help: '找模擬玩家結盟，一起討伐比你高 5 級以上的敵人。最多 2 名，他們不會拒絕；結盟後跟著你行動，你打架時全部出手，他們打倒的敵人也算你的。討伐目標倒下（任務完成）後自動解除結盟。ally targets 列出這一區夠格討伐的敵人（近的在前、附編號）；目標可以用編號，也可以只打名字的一部分，同名的挑最近的那一隻，不同名的會列出來讓你用編號挑。ally 看目前的結盟，ally dismiss 解除。',
+    name: 'ally', aliases: ['結盟'], usage: 'ally targets｜ally 〈模擬玩家〉 [目標名稱或編號]｜ally｜ally dismiss', help: '找模擬玩家結盟，一起討伐比你高 5 級以上的敵人。最多 4 名，他們不會拒絕；每位盟友可以指定不同目標。結盟後跟著你行動，你打架時全部出手，他們打倒的敵人也算你的。指定目標的敵人倒下後，負責該目標的盟友離去，其他盟友繼續。ally targets 列出這一區夠格討伐的敵人（近的在前、附編號）；目標可以用編號，也可以只打名字的一部分，同名的挑最近的那一隻，不同名的會列出來讓你用編號挑。ally 看目前的結盟，ally dismiss 全部解除。',
     fn(me, arg, w) {
       const D = w.d.sim;
       const S = w.d.skills;
       if (!arg) {
         const cur = D.alliance(me);
         if (!cur) return me.tell(`你目前沒有結盟。遇上比你高 ${D.ALLY_GAP} 級以上的敵人時，可以找身邊的模擬玩家 ally 〈模擬玩家〉 〈目標〉，最多 ${D.MAX_ALLIES} 名。（ally targets 列出這一區夠格的敵人，inspect 看模擬玩家在哪裡）\n`);
-        const t = cur.target;
-        const steps = D.stepsText(D.stepsTo(D.distances(me), t));
-        return me.tell(`{HIG}結盟討伐：${t.name}（${S.power(t)} 級，在「${t.room()?.name || '？'}」，距離 ${steps}）{NOR}\n${cur.sims.map((s) => `  ${s.name}（${D.sect(s.sim.sect)?.name}，${S.power(s)} 級）氣血 ${Math.round((s.hp / s.maxHp) * 100)}%　${s.room() === me.room() ? '在身邊' : s.room()?.name || ''}`).join('\n')}\n`);
+        const blocks = cur.byTarget.map(([t, sims]) => {
+          const steps = D.stepsText(D.stepsTo(D.distances(me), t));
+          return `{HIG}結盟討伐：${t.name}（${S.power(t)} 級，在「${t.room()?.name || '？'}」，距離 ${steps}）{NOR}\n${sims.map((s) => `  ${s.name}（${D.sect(s.sim.sect)?.name}，${S.power(s)} 級）氣血 ${Math.round((s.hp / s.maxHp) * 100)}%　${s.room() === me.room() ? '在身邊' : s.room()?.name || ''}`).join('\n')}`;
+        });
+        return me.tell(blocks.join('\n') + '\n');
       }
       if (/^(dismiss|none|off|解除|解散)$/.test(arg)) {
-        return me.tell(D.dissolve(me) ? '你解除了結盟，盟友各自回去練功了。\n' : '你目前沒有結盟。\n');
+        const ok = D.dissolve(me);
+        if (ok) me.allyLastTarget = null;
+        return me.tell(ok ? '你解除了結盟，盟友各自回去練功了。\n' : '你目前沒有結盟。\n');
       }
       if (/^(targets?|list|目標|清單)$/.test(arg)) {
         const list = D.candidates(me);
@@ -498,13 +502,13 @@ export default [
       const sim = findLiving(me, simWord);
       if (!sim || !sim.sim) return me.tell('這裡沒有這位模擬玩家。（inspect 看模擬玩家在哪裡）\n');
       const cur = D.alliance(me);
-      let target = cur?.target;
+      let target = null;
       if (rest.length) {
         const r = D.resolveTarget(me, rest.join(' '));
         if (r.error) return me.tell(r.error + '\n');
         if (r.text) return me.tell(r.text);
         target = r.target;
-      }
+      } else if (cur) target = me.allyLastTarget && cur.targets.includes(me.allyLastTarget) ? me.allyLastTarget : cur.target;
       if (!target) return me.tell('用法：ally 〈模擬玩家〉 〈目標名稱或編號〉（ally targets 列出這一區可以討伐的敵人）\n');
       const err = D.join(me, sim, target);
       if (err) me.tell(err + '\n');

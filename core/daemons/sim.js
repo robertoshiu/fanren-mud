@@ -15,7 +15,7 @@ export default {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
   LEVEL_CAP: 3,
   MAX_PER_SECT: 2,
-  MAX_ALLIES: 2,
+  MAX_ALLIES: 4,
   ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上（含 5 級，和隔壁房間的危險警示同一個門檻）
 
   init(world) {
@@ -243,12 +243,19 @@ export default {
     this.respawnAt.set(npc.protoId, this.world.pulses + this.RESPAWN_SEC * 4);
   },
 
-  // ---------- 結盟討伐：比你高 5 級以上的敵人，可以找最多 2 名模擬玩家結盟 ----------
-  // 模擬玩家不會拒絕；結盟後跟著你走，你打架時全部出手；目標被擊殺（任務完成）自動解除。
-  // 結盟中模擬玩家打倒的敵人算你的（經驗、任務、懸賞）；他們陣亡的屍體一樣可以撿。
+  // ---------- 結盟討伐：比你高 5 級以上的敵人，可以找最多 4 名模擬玩家結盟 ----------
+  // 每位盟友可以指定不同的討伐目標；結盟後跟著你走，你打架時全部出手，自己的目標在場也會一併打。
+  // 目標被擊殺（任務完成）只解除負責該目標的盟友，其他盟友繼續；盟友打倒的敵人算你的（經驗、任務、懸賞）。
   alliance(p) {
     const sims = this.all().filter((s) => s.ally?.leader === p);
-    return sims.length ? { target: sims[0].ally.target, sims } : null;
+    if (!sims.length) return null;
+    const byTarget = new Map();
+    for (const s of sims) {
+      const t = s.ally.target;
+      if (!byTarget.has(t)) byTarget.set(t, []);
+      byTarget.get(t).push(s);
+    }
+    return { target: sims[0].ally.target, targets: [...byTarget.keys()], byTarget: [...byTarget.entries()], sims };
   },
 
   // ---------- 挑選討伐目標 ----------
@@ -388,8 +395,8 @@ export default {
     if (target.has('nokill') || target.isFatima || target.master || target.shop) return `${target.name}不是能討伐的對象。`;
     const gap = S.power(target) - S.power(p);
     if (gap < this.ALLY_GAP) return `${target.name}（${S.power(target)} 級）沒有比你（${S.power(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
+    if (target.dead || !target.env) return `${target.name}已經不在了，請重新 ally targets 選目標。`;
     const cur = this.alliance(p);
-    if (cur && cur.target !== target) return `你正在討伐${cur.target.name}，先完成或解除結盟（ally dismiss）。`;
     if (cur && cur.sims.length >= this.MAX_ALLIES) return `你最多只能和 ${this.MAX_ALLIES} 名模擬玩家結盟。`;
     return null;
   },
@@ -400,13 +407,13 @@ export default {
     if (err) return err;
     sim.ally = { leader: p, target };
     sim.leader = p;
+    p.allyLastTarget = target;
     if (!p.followers.includes(sim)) p.followers.push(sim);
     this.clampLevel(sim);
     sim.say(`討伐${target.name}？好，算我一份！${p.name}，你往哪走我就跟到哪。`);
     const steps = this.stepsText(this.stepsTo(this.distances(p), target));
-    p.tell(`{HIG}${sim.name}（${S.power(sim)} 級）答應和你結盟，討伐${target.name}（${S.power(target)} 級，在「${target.room()?.name || '？'}」，距離 ${steps}）。你打架時盟友都會出手，目標倒下後自動解除結盟。{NOR}\n`);
-    const all = this.alliance(p).sims;
-    this.world.d.channel?.news(`${p.name}與模擬玩家${all.map((s) => s.name).join('、')}結盟，誓要討伐${target.name}（${S.power(target)} 級）！`, '{HIG}');
+    p.tell(`{HIG}${sim.name}（${S.power(sim)} 級）答應和你結盟，討伐${target.name}（${S.power(target)} 級，在「${target.room()?.name || '？'}」，距離 ${steps}）。你打架時盟友都會出手，目標倒下後負責該目標的盟友會自動離去。{NOR}\n`);
+    this.world.d.channel?.news(`${p.name}與模擬玩家${sim.name}結盟，誓要討伐${target.name}（${S.power(target)} 級）！`, '{HIG}');
     return null;
   },
 
@@ -414,6 +421,8 @@ export default {
   leave(sim, why) {
     const p = sim.ally?.leader;
     sim.ally = null;
+    // 解除後立刻停手：不然已解除的盟友仍可能打死其他目標，擊殺不會算到盟主頭上
+    this.world.d.combat.stopAll(sim);
     if (p) p.followers = p.followers.filter((x) => x !== sim);
     if (sim.leader === p) sim.leader = null;
     if (why === '陣亡' && p && !this.alliance(p)) p.tell('{YEL}你的盟友都倒下了，結盟解除。{NOR}\n');
@@ -453,8 +462,15 @@ export default {
         if (s.room() === p.room()) s.say?.(`${t.name}已經伏誅，這一趟痛快！${p.name}，後會有期。`);
         this.sendHome(s);
       }
-      p.tell(`{HIY}討伐目標${t.name}已經倒下，結盟任務完成，盟友各自回去練功了。{NOR}\n`);
-      this.world.d.channel?.news(`${p.name}與模擬玩家${sims.map((s) => s.name).join('、')}聯手討伐${t.name}（${S.power(t)} 級），任務完成！`, '{HIY}');
+      const names = sims.map((s) => s.name).join('、');
+      const rest = this.alliance(p);
+      if (rest) {
+        const more = rest.byTarget.map(([x, ss]) => `${x.name}（${ss.map((s) => s.name).join('、')}）`).join('、');
+        p.tell(`{HIY}討伐目標${t.name}已經倒下，${names}完成任務離去；其他盟友仍在，目標：${more}。{NOR}\n`);
+      } else {
+        p.tell(`{HIY}討伐目標${t.name}已經倒下，結盟任務完成，盟友各自回去練功了。{NOR}\n`);
+      }
+      this.world.d.channel?.news(`${p.name}與模擬玩家${names}聯手討伐${t.name}（${S.power(t)} 級），任務完成！`, '{HIY}');
     }
   },
 
@@ -477,10 +493,16 @@ export default {
       return;
     }
     const foes = leader.targets.filter((t) => t.room() === room && !t.dead && t !== npc);
-    if (foes.length) {
-      for (const t of foes) if (!npc.targets.includes(t)) w.d.combat.startFight(npc, t, 'kill');
-      room.broadcast(`${npc.name}大喝一聲：「${leader.name}，我來助你！」搶上前去。\n`, npc);
+    if (!foes.length) return;
+    // 盟主開打時，盟友會出手；若自己負責的討伐目標也在同房，一併打它
+    const mine = target && target.room() === room && !target.dead && target !== npc ? [target] : [];
+    let joined = false;
+    for (const t of new Set([...mine, ...foes])) {
+      if (npc.targets.includes(t)) continue;
+      w.d.combat.startFight(npc, t, 'kill');
+      joined = true;
     }
+    if (joined) room.broadcast(`${npc.name}大喝一聲：「${leader.name}，我來助你！」搶上前去。\n`, npc);
   },
 
   // ---------- inspect：完整狀態與可掉落物品 ----------

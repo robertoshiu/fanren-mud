@@ -11,6 +11,7 @@ export default {
   'mountains/liuyun-hall': { kind: 'sect', place: '流雲門的客房' },
   'mountains/practice-ground': { kind: 'sect', place: '練功坪旁的弟子寮' },
   'w-eastern/east-temple': { kind: 'temple', place: '白象禪院的寮房' },
+  'w-dream/clock-tower': { kind: 'sect', place: '御法宗總壇的靜室' },
   'w-jianghu/shaolin-hall': { kind: 'temple', place: '少林寺的寮房' },
   'w-jianghu/zhengqi-hall': { kind: 'sect', place: '華山派的客房' },
   'w-xiake/chongyang-palace': { kind: 'sect', place: '重陽宮的客堂' },
@@ -21,6 +22,7 @@ export default {
   'w-pili/xuanzong-camp': { kind: 'sect', place: '玄宗的營帳' },
   'w-pili/haofa-hall': { kind: 'sect', place: '昊法修堂的靜室' },
   'w-pili/bodhi-academy': { kind: 'sect', place: '菩提學院的學舍' },
+  'w-lost/bell-tower': { kind: 'temple', place: '牧師聖鐘樓的祈禱室' },
   'w-xiuzhen/zhongnan': { kind: 'sect', place: '重陽宮的客堂' },
   'w-xiuzhen/western-heaven': { kind: 'temple', place: '大雷音寺的禪房' },
 };

@@ -98,13 +98,14 @@ export default {
 
 ```js
 master: {
-  family: 'knight',          // knight | mage | taiyi | liuyun
-  rank: 1,                   // 1 = 師兄（收新人入門），2 = 掌門（只收本門、exp ≥ minExp 的弟子）
-  joinMaxExp: 50000,         // rank 1 用：exp 低於這個數才收
+  family: 'knight',          // 對應 core/realms.js 的 FAMILIES：星團四派，以及九個異界各一個入門門派
+  rank: 1,                   // 1 = 入門師父（收新人入門），2 = 掌門（只收本門、exp ≥ minExp 的弟子）
   minExp: 5000,              // rank 2 用
   teaches: { force: 60, sword: 60, 'knight-force': 60, 'starlight-sword': 60, 'knight-step': 60, pilot: 60 },  // 技能: 最高教到幾級
 },
 ```
+
+`family` 必須存在於 `FAMILIES`；`teaches` 裡的技能 id 必須存在於 `core/content/skills.js`。異界門派的內功通常用 `school:`（與 `FAMILIES` 的同名 id 對應），這樣 `learn` 不會因 `family` 欄位被擋，同門派內功加成也照樣生效。
 
 **敵方 MH**：`mh: { name: '盜賊 MH「鐵鴉」', power: 40, armor: 10, hp: 600 }`。有這個欄位的 NPC 一出生就在機甲裡，flags 加 `machine`。
 

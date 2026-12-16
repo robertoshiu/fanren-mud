@@ -7,9 +7,10 @@ export default {
   rooms: {
     'entry': {
       name: '風雲城・南城門',
-      desc: '星門的光芒褪去，你立身在一座氣勢磅礴的天下第一大城門前，城樓巨匾龍飛鳳舞地題著「風雲城」三字。古龍筆下的江湖氣息撲面而來：馬蹄踏過青石板，披風獵獵的浪子與豪俠絡繹不絕。北面通往風雲西街，東邊是熱鬧的千金樓兵器肆。用 portal home 可回萬界星門。',
+      desc: '星門的光芒褪去，你立身在一座氣勢磅礴的天下第一大城門前，城樓巨匾龍飛鳳舞地題著「風雲城」三字。古龍筆下的江湖氣息撲面而來：馬蹄踏過青石板，披風獵獵的浪子與豪俠絡繹不絕。城門旁，天下會香主秦霜負手而立，正打量著來往的年輕俠客。北面通往風雲西街，東邊是熱鬧的千金樓兵器肆。用 portal home 可回萬界星門。',
       exits: { north: 'cloud-ladder', east: 'tea-pavilion' },
       flags: ['portal', 'safe', 'outdoor'],
+      spawns: [{ npc: 'tianxia-senior', max: 1 }],
       details: {
         '牌坊|巨匾|風雲城': '風雲城乃天下武林中樞，天機閣、風雲閣、金錢幫總壇與紫禁皇城皆聚於此。',
       },
@@ -544,6 +545,27 @@ export default {
       chat: { chance: 0.03, lines: ['金獅鏢局出品，疾風劍、雲紋軟甲，要上紫禁之巔前先來挑挑（list）！'] },
       ask: {
         '貨|買|兵器': '疾風劍、雲紋軟甲、踏雲靴加上金創回氣丹藥，全是上等貨色！',
+      },
+    },
+
+    'tianxia-senior': {
+      name: '秦霜',
+      title: '天下會香主',
+      ids: ['qin shuang', 'qinshuang', '秦霜', '香主', '天下會'],
+      desc: '一名神情沉穩、身穿天下會青緞勁裝的青年，腰間懸著一柄樸素長劍，奉幫主之命在南城門收攬有志於江湖的年輕俠客。',
+      gender: 'male',
+      level: 90,
+      skills: { force: 90, unarmed: 90, parry: 90, dodge: 80, literate: 70, 'sanfen-guiyuan': 90 },
+      enable: { force: 'sanfen-guiyuan' },
+      flags: ['nokill'],
+      chat: { chance: 0.02, lines: ['*望向城內風雲閣的方向，若有所思。', '天下會用人唯才，只要你有心，江湖上就有你的位置。'] },
+      master: {
+        family: 'tianxia', rank: 1,
+        teaches: { force: 90, unarmed: 90, parry: 90, dodge: 80, literate: 70, 'sanfen-guiyuan': 90 },
+      },
+      ask: {
+        '拜師|入門|加入': '天下會廣納江湖豪傑，不看出身，只看膽識與義氣。想學本會《三分歸元氣》與拳腳、防身功夫，向我拜師（bai）就行；入門後先從基本內功與拳腳練起。',
+        '天下會|風雲城': '風雲城乃天下武林中樞。天下會在南城門設有接引香主，無論你想行俠仗義或揚名立萬，這裡都是起點。',
       },
     },
 

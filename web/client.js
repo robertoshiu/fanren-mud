@@ -951,10 +951,16 @@
     const entries = arr(d.entries);
     const done = arr(d.done);
     const active = entries.filter((e) => e.kind !== 'side' || e.world === d.here);
-    const worlds = [...new Set(['星團', d.here, ...entries.map((e) => e.world)].filter((x) => x && entries.some((e) => e.world === x)))];
-    const tabs = [['active', '進行中', active.length], ...worlds.map((x) => [`w:${x}`, x, entries.filter((e) => e.world === x).length]), ['done', '已完成', done.length]];
+    // 世界分類用伺服器給的完整清單（含目前所在世界與所有有劇情的世界），
+    // 不從 entries 反推：某個世界（例如東方故事）目前沒有進行中／可接任務時，頁籤才不會整格消失。
+    const worlds = [...new Set([...arr(d.worlds), '星團', d.here, ...entries.map((e) => e.world), ...done.map((e) => e.world)].filter(Boolean))];
+    // 世界頁籤除了進行中／可接，也列出該世界已完成的劇情；主線各步仍只收在「已完成」
+    const doneStories = done.filter((e) => !/^主線：/.test(e.title || ''));
+    const forWorld = (x) => [...entries.filter((e) => e.world === x), ...doneStories.filter((e) => e.world === x)];
+    const doneHere = doneStories.filter((e) => e.world === d.here);
+    const tabs = [['active', '進行中', active.length], ...worlds.map((x) => [`w:${x}`, x, forWorld(x).length]), ['done', '已完成', done.length]];
     if (!tabs.some(([k]) => k === questTab)) questTab = 'active';
-    const shown = questTab === 'active' ? active : questTab === 'done' ? done : entries.filter((e) => `w:${e.world}` === questTab);
+    const shown = questTab === 'active' ? active : questTab === 'done' ? done : forWorld(questTab.slice(2));
     const tabBar = h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': '任務分類' },
       tabs.map(([k, label, n]) => h('button', {
         type: 'button', role: 'tab', class: k === questTab ? 'on' : '', 'aria-selected': String(k === questTab), 'data-fk': `qtab:${k}`,
@@ -967,6 +973,7 @@
       shown.length ? h('ul', { class: 'list' }, shown.map(questCard)) : empty(none),
       questTab === 'done' ? null : noted(travel, d.canTravel ? '' : '目前沒有可以自動導航的目標。'),
       questTab === 'active' && d.next ? h('div', { class: 'card next' }, h('div', { class: 'row-main' }, h('span', { class: 'tag on' }, '下一步')), h('p', null, d.next)) : null,
+      questTab === 'active' && doneHere.length ? h('p', { class: 'note' }, `「${d.here}」另有 ${doneHere.length} 件已完成的劇情，可切到「${d.here}」或「已完成」頁籤查看。`) : null,
     ]);
   }
 

@@ -74,8 +74,12 @@ export default {
       this.complete(p);
       return true;
     }
+    // 已入門的弟子向本門師父打聽「任務」時，優先接師門任務；即使這位師父同時是劇情線的開始者，
+    // 也不會被劇情的「任務」關鍵字吃掉。非本門弟子或一般玩家問劇情時，仍走原本的劇情流程。
+    const sectTopic = npc.master && !npc.master.public && match(topic, '任務|quest|job|工作|覆命|完成');
+    if (sectTopic && p.family === npc.master.family) return this.sectQuest(p, npc), true;
     if (w.d.story?.onAsk(p, npc, topic)) return true;
-    if (npc.master && !npc.master.public && match(topic, '任務|quest|job|工作|覆命|完成')) return this.sectQuest(p, npc), true;
+    if (sectTopic) return this.sectQuest(p, npc), true;
     if (npc.has('bounty') && match(topic, '懸賞|bounty|賞金')) return this.bounty(p, npc), true;
     if (npc.has('bounty') && match(topic, '罰金|fine|自首')) return this.payFine(p, npc), true;
     if (npc.has('mhdealer') && match(topic, '借機|練習機|loan|借')) return w.d.mecha.loan(p, npc), true;

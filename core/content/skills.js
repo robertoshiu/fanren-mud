@@ -274,6 +274,14 @@ const skills = {
     name: '三分歸元氣', type: 'special', cats: ['force'], school: 'tianxia', dazuo: 1.25, breakthrough: 13,
     desc: '天下會幫主雄霸的成名內功，天、地、人三氣歸元，凝於一掌便能開山裂石（突破境界成功率 +13%）。',
   },
+  'fengshan-force': {
+    name: '封山心法', type: 'special', cats: ['force'], school: 'fengshan', dazuo: 1.2, breakthrough: 12,
+    desc: '封山劍派歷代劍廬弟子吐納山嵐寒氣所成的內功，劍意清冷、內息沉穩（突破境界成功率 +12%）。',
+  },
+  'yufa-force': {
+    name: '御法心法', type: 'special', cats: ['force'], school: 'yufa', dazuo: 1.3, breakthrough: 15,
+    desc: '御法宗以符籙導引天地靈氣入體的修行法門，氣脈通明、術法綿長（突破境界成功率 +15%）。',
+  },
 
   // ---------- 西洋奇幻世界的修練法（非武俠派系，沒有突破加成） ----------
   'battle-aura': {

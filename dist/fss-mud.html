@@ -1418,30 +1418,76 @@ const REALMS = [
 
 const FAMILIES = {
   knight: {
-    name: '格利斯騎士團', force: 'knight-force',
+    name: '格利斯騎士團', world: '星團', force: 'knight-force',
     ranks: ['見習騎士', '騎士', '上級騎士', '天位騎士', '聖騎士', '劍聖候補'],
     home: 'capital/knight-hall',
   },
   mage: {
-    name: '王立魔導院', force: 'mage-force',
+    name: '王立魔導院', world: '星團', force: 'mage-force',
     ranks: ['魔導學徒', '魔導士', '上級魔導士', '大魔導', '魔導賢者', '魔導聖'],
     home: 'capital/mage-tower',
   },
   taiyi: {
-    name: '太一宗', force: 'taiyi-force',
+    name: '太一宗', world: '星團', force: 'taiyi-force',
     ranks: ['外門弟子', '練氣士', '築基修士', '金丹真人', '元嬰真君', '化神尊者'],
     home: 'mountains/taiyi-hall',
   },
   liuyun: {
-    name: '流雲門', force: 'liuyun-force',
+    name: '流雲門', world: '星團', force: 'liuyun-force',
     ranks: ['流雲門下', '少俠', '大俠', '一派宗師', '武林名宿', '武道傳說'],
     home: 'mountains/liuyun-hall',
+  },
+  // ---------- 九個異界的入門門派（每個異界至少一個可拜師的當地門派） ----------
+  fengshan: {
+    name: '封山劍派', world: '東方故事', force: 'fengshan-force',
+    ranks: ['劍童', '外門弟子', '內門弟子', '真傳弟子', '劍廬長老', '封山掌門'],
+    home: 'w-eastern/east-temple',
+  },
+  yufa: {
+    name: '御法宗', world: '異想世界', force: 'yufa-force',
+    ranks: ['道童', '外門術士', '內門法師', '真傳弟子', '御法長老', '御法宗主'],
+    home: 'w-dream/clock-tower',
+  },
+  huashan: {
+    name: '華山派', world: '再戰江湖', force: 'zixia-shengong',
+    ranks: ['華山弟子', '外門弟子', '內門弟子', '真傳弟子', '華山長老', '華山掌門'],
+    home: 'w-jianghu/zhengqi-hall',
+  },
+  gumu: {
+    name: '古墓派', world: '俠客古道', force: 'yunv-xinjing',
+    ranks: ['古墓弟子', '外門弟子', '內門弟子', '真傳弟子', '古墓長老', '古墓掌門'],
+    home: 'w-xiake/tomb-hall',
+  },
+  tianxia: {
+    name: '天下會', world: '風雲城', force: 'sanfen-guiyuan',
+    ranks: ['天下會眾', '堂主', '香主', '護法', '副幫主', '幫主'],
+    home: 'w-fengyun/entry',
+  },
+  warrior: {
+    name: '戰士公會', world: '坦格拉美亞', force: 'battle-aura',
+    ranks: ['見習戰士', '戰士', '精英戰士', '公會幹部', '公會長老', '會長'],
+    home: 'w-kok/adv-house',
+  },
+  temple: {
+    name: '光明神殿', world: '失落的國度', force: 'holy-prayer',
+    ranks: ['見習祭司', '祭司', '高階祭司', '神殿長老', '大祭司', '教皇'],
+    home: 'w-lost/bell-tower',
+  },
+  wudang: {
+    name: '武當派', world: '金庸修真錄', force: 'taiji-xinfa',
+    ranks: ['武當弟子', '外門弟子', '內門弟子', '真傳弟子', '武當長老', '武當掌門'],
+    home: 'w-xiuzhen/wudang',
+  },
+  rumen: {
+    name: '儒門', world: '苦境武林', force: 'haotian-shengong',
+    ranks: ['儒生', '門生', '儒士', '儒門長老', '儒門執事', '儒門龍首'],
+    home: 'w-pili/haofa-hall',
   },
 };
 
 const NO_FAMILY_RANKS = ['平民', '習武之人', '江湖好手', '一方高手', '絕世高手', '傳說強者'];
 
-// 不屬於四大門派的武功流派（秘笈武功的 school），內功加成同流派時用
+// 不屬於上列門派的武功流派（秘笈武功的 school），內功加成同流派時用；異界門派的內功也走 school
 const SCHOOLS = {
   xiaoyao: '逍遙派',
   mingjiao: '明教',
@@ -1468,6 +1514,8 @@ const SCHOOLS = {
   temple: '光明神殿',
   thieves: '盜賊公會',
   huangji: '皇極門',
+  fengshan: '封山劍派',
+  yufa: '御法宗',
 };
 
 const ORIGINS = {
@@ -1758,7 +1806,7 @@ const MAIN = [
   },
   {
     id: 'join', title: '拜師學藝',
-    desc: '拜入四大門派之一（bai）：格利斯騎士團、王立魔導院（王都），太一宗、流雲門（王都西門外的山中）。',
+    desc: '拜入任一門派（bai）：星團的格利斯騎士團、王立魔導院（王都）、太一宗、流雲門（王都西門外的山中），或各異界的當地門派（見 help family）。',
     goal: { type: 'join' },
     done: '拜師之後，你感覺自己終於在這個星團上有了立足之地。法提瑪大師說過，等你準備好了，就去北方荒野盡頭的超帝國遺跡取回星核。',
     reward: { exp: 800, pot: 400 },
@@ -10825,7 +10873,12 @@ __exports.default = {
       sparWin: '好劍路。儒劍本於守，雖勢在攻，意實為守——閣下收放有度，離經佩服。',
       sparLose: '你每一招都想做到滿，結果每一招都留下破綻。理事如此，出劍亦然——先分輕重，再論快慢。',
       chat: { chance: 0.02, lines: ['*展卷批閱儒門公文，抬頭瞥見門邊的天跡仍是那副閒散模樣，無奈輕嘆一聲。', '儒劍本於守，雖勢在攻，意實為守，是因儒士治天下、護萬民之願。'] },
+      master: {
+        family: 'rumen', rank: 1,
+        teaches: { force: 200, sword: 200, parry: 190, dodge: 160, literate: 180, 'haotian-shengong': 200 },
+      },
       ask: {
+        '拜師|入門|加入': '儒門收徒，首重品行與心志，不問出身。你若願以儒劍護持蒼生，向我拜師（bai）便是；入門後可學基本劍法、內功與本門《昊天神功》。',
         '天跡|養父|義父': '天跡與君奉天皆視我如子。外人只見天跡閒散不羈，總以為他什麼都不放在心上；可他看得比誰都透徹，只是不愛說破。',
         '德風古道|主事|儒門': '德風古道主事之責，說穿了就是辨古今之思、理千頭萬緒，讓儒門正氣足以護持天下蒼生。',
         '君奉天|昊法修堂|修堂': '義父君奉天把法度刻在骨子裡，天跡卻總愛拿規矩開玩笑。待在昊法修堂裡，我倒常像夾在兩卷典籍之間的書籤。',
@@ -19130,7 +19183,12 @@ __exports.default = {
       level: 85,
       flags: ['spar', 'nokill'],
       chat: { chance: 0.02, lines: ['*輕按玄蘇劍柄，遠眺雪吟莊頂的妖火。', '封山劍道，貴在心神氣芒合一。'] },
+      master: {
+        family: 'fengshan', rank: 1,
+        teaches: { force: 85, sword: 85, parry: 85, dodge: 85, literate: 60, 'fengshan-force': 85 },
+      },
       ask: {
+        '拜師|入門|加入': '封山劍派收徒不看家世，只問心志。想學封山劍法與封山心法，向我拜師（bai）便是；入門後先從基本劍法與內功紮根。',
         '封山|蔑天劍': '蔑天劍乃本門鎮派神兵，上不敬天神、下無視鬼怪，唯心志堅定者方能駕馭。',
         '魚鐵山': '雪吟莊魚鐵山與哭笑門暗中勾結，已成天朝大患。',
       },
@@ -20060,7 +20118,12 @@ __exports.default = {
           '若能取回被龍青天奪走的《御法封魔錄》，老道便能重啟封魔大陣！',
         ],
       },
+      master: {
+        family: 'yufa', rank: 1,
+        teaches: { force: 120, spells: 120, parry: 110, dodge: 100, literate: 100, 'yufa-force': 120 },
+      },
       ask: {
+        '拜師|入門|加入': '御法宗以符籙道法入道，不問出身，只問心性。想學御法心法與術法，向我拜師（bai）便行；入門後先修基本內功與法術根基。',
         '御法宗|晴明': '十六年前妖魔肆虐，初代宗主以肉身封印魔界之門。現任宗主晴明來自海外倭國，陰陽術出神入化，已親赴封印之地查探。',
         '御法封魔錄|皇極禁地|龍青天': '南邊皇極禁地的少主龍青天急於修成龍訣第九層而走火入魔，奪走了本宗《御法封魔錄》！',
         '影魔塔|厲劍擎': '通往魔道深淵的「魔門鑰印」落在影魔塔厲劍擎手中，務必奪回。',
@@ -21836,7 +21899,12 @@ __exports.default = {
           '*望著蒼龍嶺方向輕嘆一聲：「沖兒是我一手帶大的，他絕非忘恩負義之輩……」',
         ],
       },
+      master: {
+        family: 'huashan', rank: 1,
+        teaches: { force: 160, sword: 160, parry: 160, dodge: 140, literate: 100, 'zixia-shengong': 160 },
+      },
       ask: {
+        '拜師|入門|加入': '華山派以氣馭劍，首重根基。你若願入華山門下，向我拜師（bai）便是；入門後可學基本劍法、內功與華山鎮派《紫霞神功》。',
         '併派|五嶽|左冷禪': '左冷禪口口聲聲說五派合一才鬥得過神教，其實是想把五家掌門都變成他嵩山的堂主。華山的祖師牌位在這正氣堂裡供了幾百年，誰也別想憑一紙盟書就搬到嵩山去。只要我寧中則還站得住，華山便不會點這個頭。',
         '岳不群|師兄|掌門': '師兄他……近來常一個人上蒼龍嶺練劍，回來時臉色白得嚇人，連嗓音都變了些許。我們夫妻幾十年，從沒像現在這樣，覺得他心裡藏著我不認得的東西。',
         '令狐沖|沖兒': '沖兒是我一手帶大的，他愛喝酒、愛胡鬧，可心地最是光明正大，絕不會做偷雞摸狗、盜竊劍譜的事！聽說他在臨安春風樓落腳，你若見到他，叫他少喝兩碗，記得回華山看看師娘。',
@@ -24994,7 +25062,12 @@ __exports.default = {
           '*微微蹙眉望向墓門方向：「外頭好吵。」',
         ],
       },
+      master: {
+        family: 'gumu', rank: 1,
+        teaches: { force: 180, sword: 180, parry: 160, dodge: 160, literate: 80, 'yunv-xinjing': 180 },
+      },
       ask: {
+        '拜師|入門|加入': '古墓派不重門第，只求心靜。你若願意在活死人墓裡靜心練功，向我拜師（bai）即可；入門後可學基本劍法、輕功與古墓派的《玉女心經》。',
         '金輪法王|蒙古|論劍': '那個極高極瘦的大和尚以前來過古墓外頭，很吵。他就在終南山腳往西的大營裡。過兒說，他身子一沉、骨節作響的時候要出重手，你先擋著，等他招式用老再還手。',
         '李莫愁|師姊': '師姊又在墓道裡了。她一直想搶《玉女心經》，可師父從來沒打算給她。你若遇上她，千萬小心她的拂塵和冰魄銀針。',
         '楊過|過兒': '當年我在斷腸崖刻下「十六年後，在此相會」，原以為能沖淡他那烈火般的性子，誰知十六年後他還是跳了下來。如今他在那邊，嘴上說不管世事，心裡卻掛念著山下百姓。',
@@ -31591,9 +31664,10 @@ __exports.default = {
   rooms: {
     'entry': {
       name: '風雲城・南城門',
-      desc: '星門的光芒褪去，你立身在一座氣勢磅礴的天下第一大城門前，城樓巨匾龍飛鳳舞地題著「風雲城」三字。古龍筆下的江湖氣息撲面而來：馬蹄踏過青石板，披風獵獵的浪子與豪俠絡繹不絕。北面通往風雲西街，東邊是熱鬧的千金樓兵器肆。用 portal home 可回萬界星門。',
+      desc: '星門的光芒褪去，你立身在一座氣勢磅礴的天下第一大城門前，城樓巨匾龍飛鳳舞地題著「風雲城」三字。古龍筆下的江湖氣息撲面而來：馬蹄踏過青石板，披風獵獵的浪子與豪俠絡繹不絕。城門旁，天下會香主秦霜負手而立，正打量著來往的年輕俠客。北面通往風雲西街，東邊是熱鬧的千金樓兵器肆。用 portal home 可回萬界星門。',
       exits: { north: 'cloud-ladder', east: 'tea-pavilion' },
       flags: ['portal', 'safe', 'outdoor'],
+      spawns: [{ npc: 'tianxia-senior', max: 1 }],
       details: {
         '牌坊|巨匾|風雲城': '風雲城乃天下武林中樞，天機閣、風雲閣、金錢幫總壇與紫禁皇城皆聚於此。',
       },
@@ -32128,6 +32202,27 @@ __exports.default = {
       chat: { chance: 0.03, lines: ['金獅鏢局出品，疾風劍、雲紋軟甲，要上紫禁之巔前先來挑挑（list）！'] },
       ask: {
         '貨|買|兵器': '疾風劍、雲紋軟甲、踏雲靴加上金創回氣丹藥，全是上等貨色！',
+      },
+    },
+
+    'tianxia-senior': {
+      name: '秦霜',
+      title: '天下會香主',
+      ids: ['qin shuang', 'qinshuang', '秦霜', '香主', '天下會'],
+      desc: '一名神情沉穩、身穿天下會青緞勁裝的青年，腰間懸著一柄樸素長劍，奉幫主之命在南城門收攬有志於江湖的年輕俠客。',
+      gender: 'male',
+      level: 90,
+      skills: { force: 90, unarmed: 90, parry: 90, dodge: 80, literate: 70, 'sanfen-guiyuan': 90 },
+      enable: { force: 'sanfen-guiyuan' },
+      flags: ['nokill'],
+      chat: { chance: 0.02, lines: ['*望向城內風雲閣的方向，若有所思。', '天下會用人唯才，只要你有心，江湖上就有你的位置。'] },
+      master: {
+        family: 'tianxia', rank: 1,
+        teaches: { force: 90, unarmed: 90, parry: 90, dodge: 80, literate: 70, 'sanfen-guiyuan': 90 },
+      },
+      ask: {
+        '拜師|入門|加入': '天下會廣納江湖豪傑，不看出身，只看膽識與義氣。想學本會《三分歸元氣》與拳腳、防身功夫，向我拜師（bai）就行；入門後先從基本內功與拳腳練起。',
+        '天下會|風雲城': '風雲城乃天下武林中樞。天下會在南城門設有接引香主，無論你想行俠仗義或揚名立萬，這裡都是起點。',
       },
     },
 
@@ -33103,7 +33198,12 @@ __exports.default = {
       level: 120,
       flags: ['nokill'],
       chat: { chance: 0.03, lines: ['*緊握聖十字架祈禱：「願光明重臨坎德斯……」'] },
+      master: {
+        family: 'temple', rank: 1,
+        teaches: { force: 120, staff: 120, parry: 110, dodge: 100, literate: 100, 'holy-prayer': 120 },
+      },
       ask: {
+        '拜師|入門|加入': '光明神殿接納每一位願意以聖光助人的行者。想學聖光禱言與神殿的杖法、防身功夫，向我拜師（bai）就好；入門後先在鐘樓靜心禱告。',
         '鐘|晨鐘|鐘舌': '聖堂的石像鬼把晨鐘鐘舌叼走了！請幫我打倒下面中殿的石像鬼找回鐘舌！',
         '凱瑞納': '凱瑞納就在東邊索丹書殿後的密室裡，鐘聲一響，我們就能削弱邪神爪牙的暗黑結界。',
       },
@@ -33828,7 +33928,12 @@ __exports.default = {
           '怕流血的人，沒資格走進無門塔！',
         ],
       },
+      master: {
+        family: 'warrior', rank: 1,
+        teaches: { force: 95, staff: 95, parry: 90, dodge: 80, blade: 80, 'battle-aura': 95 },
+      },
       ask: {
+        '拜師|入門|加入': '戰士公會不問血統，只問你肯不肯把力氣練進骨子裡。想學戰士鬥氣與長兵、刀劍的基本功，向我拜師（bai）就對了；入門後先去木樁前把架勢站穩。',
         '裝備|武器|狂戰士': '我這裡有坦格拉美亞重劍、紅石騎士鎧與魔力之戒。對付老法師、莫多拉與藍達，裝備和藥水一樣都不能少。',
         '無門塔|藍達': '無門塔外的風從沒停過。想斬殺黑暗之龍藍達，先去紅石城找賽佛西絲公主問清楚法典與魔龍封印吧。',
       },
@@ -34878,7 +34983,12 @@ __exports.default = {
           '太極之道，以靜制動、以柔克剛，修真亦然。',
         ],
       },
+      master: {
+        family: 'wudang', rank: 1,
+        teaches: { force: 140, sword: 140, parry: 140, dodge: 130, literate: 100, 'taiji-xinfa': 140 },
+      },
       ask: {
+        '拜師|入門|加入': '武當一脈，先修心，再修劍。你若真心向道，向我拜師（bai）即可入門；入門後可學基本劍法、內功與老道所悟的《太極心法》。',
         '太極心法|心法|內功': '太極心法？老道把它寫在石台上那卷竹簡裡了，小友自取去讀（study）。記住：用意不用力，練到後來，連「練」字也要忘了。',
         '太極|修仙|心魔': '小友既有心問道太虛，老道送你八字真言：「守心如鏡，以靜破妄。」泰山五嶽祭壇的「心魔（xinmo）」最擅勾起執念，先上泰山斬除心魔，再去秦皇陵查探「丁一」私藏的閻王契吧！',
         '王重陽|獨孤求敗': '北邊終南山與劍塚之中，尚有王重陽道友遺韻與劍魔獨孤求敗的無雙劍魂，切磋一番大有裨益。',
@@ -36407,6 +36517,14 @@ const skills = {
     name: '三分歸元氣', type: 'special', cats: ['force'], school: 'tianxia', dazuo: 1.25, breakthrough: 13,
     desc: '天下會幫主雄霸的成名內功，天、地、人三氣歸元，凝於一掌便能開山裂石（突破境界成功率 +13%）。',
   },
+  'fengshan-force': {
+    name: '封山心法', type: 'special', cats: ['force'], school: 'fengshan', dazuo: 1.2, breakthrough: 12,
+    desc: '封山劍派歷代劍廬弟子吐納山嵐寒氣所成的內功，劍意清冷、內息沉穩（突破境界成功率 +12%）。',
+  },
+  'yufa-force': {
+    name: '御法心法', type: 'special', cats: ['force'], school: 'yufa', dazuo: 1.3, breakthrough: 15,
+    desc: '御法宗以符籙導引天地靈氣入體的修行法門，氣脈通明、術法綿長（突破境界成功率 +15%）。',
+  },
 
   // ---------- 西洋奇幻世界的修練法（非武俠派系，沒有突破加成） ----------
   'battle-aura': {
@@ -36526,7 +36644,7 @@ __exports.default = {
   help skill     武功：學習、練習、激發、絕招
   help combat    戰鬥與死亡
   help realm     修真境界與突破
-  help family    四大門派
+  help family    各地門派（星團與九個異界）
   help fatima    法提瑪與披露會
   help mh        MH 機甲
   help nation    國家、結拜、結婚
@@ -36630,12 +36748,23 @@ __exports.default = {
 金丹以上要先在野外擊敗天劫，才能再次 breakthrough 完成突破。
 金丹以上的高手可以生身與 MH 對抗。
 `,
-  family: `{HIY}◎ 四大門派 ◎{NOR}
+  family: `{HIY}◎ 各地門派 ◎{NOR}
+星團四大門派：
   格利斯騎士團（王都騎士團本部）：騎士心法、星光劍法、騎士步法。駕駛 MH 有加成，可借練習機。
   王立魔導院（王都星詠塔）：魔導心法、星雷魔導、虛空步。範圍攻擊與控場。
   太一宗（王都西門外星隱山）：太一玄功、御劍術、縮地成寸。打坐效率與突破率最高。
   流雲門（星隱山流雲谷）：流雲心經、流雲掌、踏雲步。閃避最高，點穴控場。
-拜師：找師兄 bai 〈師兄〉。經驗夠了可以拜掌門為親傳弟子。
+九個異界各有一個可拜師的當地門派（入門後同樣能學當地內功與基本功）：
+  東方故事：封山劍派（封山劍廬・白象禪院，柳東蘆）——封山心法、封山劍法根基。
+  異想世界：御法宗（御法宗總壇，張天師）——御法心法、符法根基。
+  再戰江湖：華山派（華山正氣堂，寧中則）——紫霞神功、華山劍法根基。
+  俠客古道：古墓派（活死人墓・寒玉床，小龍女）——玉女心經、古墓劍法根基。
+  風雲城：天下會（南城門，秦霜）——三分歸元氣、拳腳根基。
+  坦格拉美亞：戰士公會（史坎布雷冒險者之家，蓋茲）——戰士鬥氣、長兵與刀劍根基。
+  失落的國度：光明神殿（牧師聖鐘樓，米瑞安）——聖光禱言、杖法根基。
+  金庸修真錄：武當派（武當山凌霄宮，張三豐）——太極心法、武當劍法根基。
+  苦境武林：儒門（昊法修堂，玉離經）——昊天神功、儒劍根基。
+拜師：到各地門派找收新人的師父（look 看誰是師父），bai 〈師父〉 入門；星團四派經驗夠了還可以拜掌門為親傳弟子。
 師門任務：ask 〈師父〉 about 任務。完成後回去覆命，得到經驗、潛能與師門貢獻。
 叛師：betray yes。原門派學到的武功與絕招全部保留、照樣能激發與施展；之後可以改投別派或回頭重新拜入。原門派的人不會找你麻煩，你要動手也行。
 `,
@@ -36760,14 +36889,14 @@ top tower 看登塔排行。
   ・不會主動攻擊你，但你要切磋（fight）或動手（kill）都可以。
   ・被玩家或怪物殺死都會公告；屍體留在原地，身上的兵器、衣服全部都在，經過的人可以 loot。陣亡 9 分鐘後才重新出現。
   ・可能掉落本門的內功秘笈（兩成），例如古墓派的《玉女心經》、日月神教的《吸星大法》。
-{HIY}結盟討伐{NOR}：遇上比你高 5 級以上的敵人，可以找身邊的模擬玩家結盟（最多 2 名，不會拒絕）：
+{HIY}結盟討伐{NOR}：遇上比你高 5 級以上的敵人，可以找身邊的模擬玩家結盟（最多 4 名，不會拒絕；每人可以指定不同的目標）：
   ally targets            列出這一區所有夠格討伐的敵人（不限距離）：近的在前，附編號、等級、幾步路，同一間房同名的併成一行（×N）；隔壁有危險警示、但敵人剛好不在時也會說明
   ally 〈模擬玩家〉 〈編號〉  用清單上的編號指定目標
   ally 〈模擬玩家〉 〈名字〉  名字可以只打一部分；同名的好幾隻挑最近的，不同名的會列出來讓你用編號挑
-  ally 〈模擬玩家〉          再找一名盟友，討伐同一個目標
-  ally                    看目前的結盟　　ally dismiss  解除結盟
-  ・盟友跟著你走（被傳送也會趕過來），你打架時全部出手，不會逃；他們打倒的敵人算你的（經驗、任務、懸賞都算）。
-  ・盟友陣亡會公告，屍體一樣可以撿；討伐目標倒下（不論是誰打倒的）任務完成，自動解除結盟，盟友回去練功。
+  ally 〈模擬玩家〉          再找一名盟友，沿用上一個指定的目標
+  ally                    看目前的結盟（依目標分組）　　ally dismiss  全部解除
+  ・盟友跟著你走（被傳送也會趕過來），你打架時全部出手，不會逃；自己負責的目標也在同房時會一併出手；他們打倒的敵人算你的（經驗、任務、懸賞都算）。
+  ・盟友陣亡會公告，屍體一樣可以撿；指定目標倒下（不論是誰打倒的）時，只有負責該目標的盟友完成任務離去，其他目標的盟友繼續跟著你。
   inspect               列出你所在區域的模擬玩家（近的在前）　inspect list  列出全世界的模擬玩家
   inspect 〈名字〉       查看完整狀態（等級、氣血內力、天賦、武功、裝備）與可掉落物品
 網頁版點模擬玩家的名字，選單裡有「完整狀態」。
@@ -39547,8 +39676,12 @@ __exports.default = {
       this.complete(p);
       return true;
     }
+    // 已入門的弟子向本門師父打聽「任務」時，優先接師門任務；即使這位師父同時是劇情線的開始者，
+    // 也不會被劇情的「任務」關鍵字吃掉。非本門弟子或一般玩家問劇情時，仍走原本的劇情流程。
+    const sectTopic = npc.master && !npc.master.public && match(topic, '任務|quest|job|工作|覆命|完成');
+    if (sectTopic && p.family === npc.master.family) return this.sectQuest(p, npc), true;
     if (w.d.story?.onAsk(p, npc, topic)) return true;
-    if (npc.master && !npc.master.public && match(topic, '任務|quest|job|工作|覆命|完成')) return this.sectQuest(p, npc), true;
+    if (sectTopic) return this.sectQuest(p, npc), true;
     if (npc.has('bounty') && match(topic, '懸賞|bounty|賞金')) return this.bounty(p, npc), true;
     if (npc.has('bounty') && match(topic, '罰金|fine|自首')) return this.payFine(p, npc), true;
     if (npc.has('mhdealer') && match(topic, '借機|練習機|loan|借')) return w.d.mecha.loan(p, npc), true;
@@ -41049,7 +41182,7 @@ __exports.default = {
   },
 
   current(line, st) {
-    return line.steps[st.step] || null;
+    return line.steps[st?.step] || null;
   },
 
   // 已經寫成「某某說：「……」」的句子直接當敘述，不再包一層「某某說道：」
@@ -41305,11 +41438,18 @@ __exports.default = {
     let o = '';
     for (const [line, st] of this.active(p)) {
       const step = this.current(line, st);
-      if (!step) continue;
+      if (!step) {
+        o += `{HIM}【劇情・${line.title}】{NOR} 存檔進度異常（第 ${(Number(st?.step) || 0) + 1} 步，共 ${line.steps.length} 步）；請向開始劇情的人重新打聽，或回報巫師。\n`;
+        continue;
+      }
       const need = step.goal.count || 1;
       const hint = this.stepHint(step);
       o += `{HIM}【劇情・${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}\n  ${step.desc}${need > 1 ? `（${st.n || 0}/${need}）` : ''}\n${hint ? `  {CYN}去哪裡：${hint}（travel quest 自動帶路）{NOR}\n` : ''}`;
       o += this.world.d.require.text(this.extraHints(p, step));
+    }
+    for (const [id, st] of Object.entries(p.quests.lines || {})) {
+      if (this.lines.has(id)) continue;
+      o += `{HIM}【劇情・未知代號】{NOR} 存檔中的「${id}」（第 ${(Number(st?.step) || 0) + 1} 步）找不到對應內容；請回報巫師處理。\n`;
     }
     return o;
   },
@@ -41328,6 +41468,8 @@ __exports.default = {
       o += `  ${line.title}（${z?.world?.name || z?.name}，建議 ${line.levels || z?.world?.levels || '?'}）　${status}\n`;
       if (!st && !done && giver) o += `    開始：找${giver.name}打聽「${String(line.topic || '劇情').split('|')[0]}」\n`;
     }
+    const unknown = Object.keys(p.quests.lines || {}).filter((id) => !this.lines.has(id));
+    if (unknown.length) o += `{YEL}  存檔中有 ${unknown.length} 條對不到目前內容的劇情代號：${unknown.join('、')}（請回報巫師處理）。{NOR}\n`;
     p.tell(o);
   },
 };
@@ -41774,7 +41916,7 @@ __exports.default = {
         tips.push(`劇情「${line.title}」：${line.steps[st.step]?.desc}`);
       }
     }
-    if (!p.family && p.exp >= 300) tips.push('還沒拜師：到王都騎士團、魔導院，或西門外的太一宗、流雲門找師兄 bai。');
+    if (!p.family && p.exp >= 300) tips.push('還沒拜師：到王都騎士團、魔導院，或西門外的太一宗、流雲門找師父 bai；各異界也都有當地門派（help family）。');
     if (p.pot >= 30 && tips.length < 3) tips.push(`你有 ${p.pot} 點潛能可以學武功（技能上限 ${w.d.skills.cap(p)} 級），去找師父 learn 吧。`);
     const next = REALMS[p.realm + 1];
     if (next && p.exp >= next.exp && tips.length < 3) tips.push(`經驗已夠突破到「${next.name}」：內力上限需要 ${next.neili}（目前 ${p.maxNeili}）${next.item ? `，還要準備突破材料` : ''}，然後 breakthrough。`);
@@ -41978,6 +42120,19 @@ __exports.default = {
     return z?.world?.name || '星團';
   },
 
+  // 有劇情的世界一覽（任務分類頁籤用）：就算某個世界目前沒有進行中或可接的任務，
+  // 也要留著它的分類（例如東方故事），玩家才不會以為那裡的任務整批消失。
+  questWorlds(p) {
+    const w = this.world;
+    const out = [];
+    const add = (x) => { if (x && !out.includes(x)) out.push(x); };
+    add('星團');
+    add(this.worldOf(p.room()?.zone));
+    for (const x of w.d.nav?.worlds?.() || []) add(x.name);
+    for (const z of w.zones.values()) add(z.world?.name);
+    return out;
+  },
+
   quest(p) {
     const w = this.world;
     const entries = [];
@@ -41993,11 +42148,31 @@ __exports.default = {
     const b = p.quests.bounty;
     if (b) entries.push({ kind: 'bounty', world: this.worldOf(w.protos.get(b.target)?.zone), title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}` });
     for (const [line, st] of w.d.story?.active(p) || []) {
-      const step = line.steps[st.step];
-      if (!step) continue;
+      const world = this.worldOf(line.zone);
+      const step = w.d.story.current(line, st);
+      if (!step) {
+        // 不無聲消失：存檔步數超出劇情長度時仍列出來，並說明怎麼處理
+        entries.push({
+          kind: 'story', world, title: line.title, step: null, total: line.steps.length,
+          desc: `存檔中的進度（第 ${(Number(st?.step) || 0) + 1} 步）超出這條劇情的 ${line.steps.length} 步；請向開始這條劇情的 NPC 重新打聽，或回報巫師處理。`,
+          progress: null,
+        });
+        continue;
+      }
       const need = step.goal.count || 1;
       const hint = w.d.story.stepHint(step);
-      entries.push({ kind: 'story', world: this.worldOf(line.zone), title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: [hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, ...w.d.story.extraHints(p, step)].join('　▸ '), progress: need > 1 ? `${st.n || 0}/${need}` : null });
+      entries.push({ kind: 'story', world, title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: [hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, ...w.d.story.extraHints(p, step)].join('　▸ '), progress: need > 1 ? `${st.n || 0}/${need}` : null });
+    }
+    // 存檔裡有、但目前內容找不到的劇情代號也不無聲丟掉：盡量依代號前綴歸到對應世界並顯示異常
+    const activeIds = new Set((w.d.story?.active(p) || []).map(([line]) => line.id));
+    for (const [id, st] of Object.entries(p.quests.lines || {})) {
+      if (activeIds.has(id)) continue;
+      const zone = [...w.zones.keys()].sort((a, b) => b.length - a.length).find((z) => id === z || id.startsWith(`${z}-`));
+      entries.push({
+        kind: 'story', world: this.worldOf(zone), title: `未知劇情（${id}）`, step: null, total: null,
+        desc: `存檔中的劇情代號「${id}」（第 ${(Number(st?.step) || 0) + 1} 步）目前找不到對應內容；請回報巫師處理。`,
+        progress: null,
+      });
     }
     let canTravel = false;
     try {
@@ -42017,7 +42192,7 @@ __exports.default = {
       ...(p.quests.linesDone || []).map((id) => w.d.story?.lines.get(id)).filter(Boolean)
         .map((line) => ({ kind: 'done', world: this.worldOf(line.zone), title: line.title, desc: line.finale || line.thanks || '' })),
     ];
-    return { entries, done, here: this.worldOf(p.room()?.zone), canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
+    return { entries, done, worlds: this.questWorlds(p), here: this.worldOf(p.room()?.zone), canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
   },
 
   // ---------- 商店 ----------
@@ -42625,7 +42800,7 @@ __exports.default = {
       '不知道去哪練功就輸入 hunt（練功），會列出附近適合你等級的怪物；travel 練功 直接走過去。',
     ] },
     { max: 25, title: '拜師與王都', lines: [
-      '主線會帶你去格利斯王都，把晶片交給法提瑪大師，接著拜師（騎士團、魔導院在王都，太一宗、流雲門在西山）。',
+      '主線會帶你去格利斯王都，把晶片交給法提瑪大師，接著拜師（騎士團、魔導院在王都，太一宗、流雲門在西山；各異界也都有當地門派，help family 看一覽）。',
       '拜師後 learn 門派武功並 enable 激發，跟師父 ask 任務 接師門任務。',
       '練功地點：星隱山（王都西門往西）、沉星林（星墜村後山坡往北）。',
       '王都的流星酒館可以休息、接懸賞，西市集與機庫可以打工。',
@@ -42692,6 +42867,7 @@ __exports.default = {
   'mountains/liuyun-hall': { kind: 'sect', place: '流雲門的客房' },
   'mountains/practice-ground': { kind: 'sect', place: '練功坪旁的弟子寮' },
   'w-eastern/east-temple': { kind: 'temple', place: '白象禪院的寮房' },
+  'w-dream/clock-tower': { kind: 'sect', place: '御法宗總壇的靜室' },
   'w-jianghu/shaolin-hall': { kind: 'temple', place: '少林寺的寮房' },
   'w-jianghu/zhengqi-hall': { kind: 'sect', place: '華山派的客房' },
   'w-xiake/chongyang-palace': { kind: 'sect', place: '重陽宮的客堂' },
@@ -42702,6 +42878,7 @@ __exports.default = {
   'w-pili/xuanzong-camp': { kind: 'sect', place: '玄宗的營帳' },
   'w-pili/haofa-hall': { kind: 'sect', place: '昊法修堂的靜室' },
   'w-pili/bodhi-academy': { kind: 'sect', place: '菩提學院的學舍' },
+  'w-lost/bell-tower': { kind: 'temple', place: '牧師聖鐘樓的祈禱室' },
   'w-xiuzhen/zhongnan': { kind: 'sect', place: '重陽宮的客堂' },
   'w-xiuzhen/western-heaven': { kind: 'temple', place: '大雷音寺的禪房' },
 };
@@ -42770,8 +42947,14 @@ __exports.default = {
   // ---------- 門派、法提瑪、異界 ----------
   familyHowTo() {
     const w = this.world;
-    const list = Object.values(FAMILIES).map((f) => `${f.name}（${w.room(f.home)?.name || '?'}）`).join('、');
-    return `拜師：到四大門派之一——${list}——找收新人的師兄（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
+    const groups = new Map();
+    for (const f of Object.values(FAMILIES)) {
+      const world = f.world || '星團';
+      if (!groups.has(world)) groups.set(world, []);
+      groups.get(world).push(`${f.name}（${w.room(f.home)?.name || '?'}）`);
+    }
+    const list = [...groups.entries()].map(([world, names]) => `${world}：${names.join('、')}`).join('；');
+    return `拜師：星團與各異界都有當地門派——${list}。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
   },
 
   fatimaHowTo(p) {
@@ -42887,7 +43070,7 @@ __exports.default = {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
   LEVEL_CAP: 3,
   MAX_PER_SECT: 2,
-  MAX_ALLIES: 2,
+  MAX_ALLIES: 4,
   ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上（含 5 級，和隔壁房間的危險警示同一個門檻）
 
   init(world) {
@@ -43115,12 +43298,19 @@ __exports.default = {
     this.respawnAt.set(npc.protoId, this.world.pulses + this.RESPAWN_SEC * 4);
   },
 
-  // ---------- 結盟討伐：比你高 5 級以上的敵人，可以找最多 2 名模擬玩家結盟 ----------
-  // 模擬玩家不會拒絕；結盟後跟著你走，你打架時全部出手；目標被擊殺（任務完成）自動解除。
-  // 結盟中模擬玩家打倒的敵人算你的（經驗、任務、懸賞）；他們陣亡的屍體一樣可以撿。
+  // ---------- 結盟討伐：比你高 5 級以上的敵人，可以找最多 4 名模擬玩家結盟 ----------
+  // 每位盟友可以指定不同的討伐目標；結盟後跟著你走，你打架時全部出手，自己的目標在場也會一併打。
+  // 目標被擊殺（任務完成）只解除負責該目標的盟友，其他盟友繼續；盟友打倒的敵人算你的（經驗、任務、懸賞）。
   alliance(p) {
     const sims = this.all().filter((s) => s.ally?.leader === p);
-    return sims.length ? { target: sims[0].ally.target, sims } : null;
+    if (!sims.length) return null;
+    const byTarget = new Map();
+    for (const s of sims) {
+      const t = s.ally.target;
+      if (!byTarget.has(t)) byTarget.set(t, []);
+      byTarget.get(t).push(s);
+    }
+    return { target: sims[0].ally.target, targets: [...byTarget.keys()], byTarget: [...byTarget.entries()], sims };
   },
 
   // ---------- 挑選討伐目標 ----------
@@ -43260,8 +43450,8 @@ __exports.default = {
     if (target.has('nokill') || target.isFatima || target.master || target.shop) return `${target.name}不是能討伐的對象。`;
     const gap = S.power(target) - S.power(p);
     if (gap < this.ALLY_GAP) return `${target.name}（${S.power(target)} 級）沒有比你（${S.power(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
+    if (target.dead || !target.env) return `${target.name}已經不在了，請重新 ally targets 選目標。`;
     const cur = this.alliance(p);
-    if (cur && cur.target !== target) return `你正在討伐${cur.target.name}，先完成或解除結盟（ally dismiss）。`;
     if (cur && cur.sims.length >= this.MAX_ALLIES) return `你最多只能和 ${this.MAX_ALLIES} 名模擬玩家結盟。`;
     return null;
   },
@@ -43272,13 +43462,13 @@ __exports.default = {
     if (err) return err;
     sim.ally = { leader: p, target };
     sim.leader = p;
+    p.allyLastTarget = target;
     if (!p.followers.includes(sim)) p.followers.push(sim);
     this.clampLevel(sim);
     sim.say(`討伐${target.name}？好，算我一份！${p.name}，你往哪走我就跟到哪。`);
     const steps = this.stepsText(this.stepsTo(this.distances(p), target));
-    p.tell(`{HIG}${sim.name}（${S.power(sim)} 級）答應和你結盟，討伐${target.name}（${S.power(target)} 級，在「${target.room()?.name || '？'}」，距離 ${steps}）。你打架時盟友都會出手，目標倒下後自動解除結盟。{NOR}\n`);
-    const all = this.alliance(p).sims;
-    this.world.d.channel?.news(`${p.name}與模擬玩家${all.map((s) => s.name).join('、')}結盟，誓要討伐${target.name}（${S.power(target)} 級）！`, '{HIG}');
+    p.tell(`{HIG}${sim.name}（${S.power(sim)} 級）答應和你結盟，討伐${target.name}（${S.power(target)} 級，在「${target.room()?.name || '？'}」，距離 ${steps}）。你打架時盟友都會出手，目標倒下後負責該目標的盟友會自動離去。{NOR}\n`);
+    this.world.d.channel?.news(`${p.name}與模擬玩家${sim.name}結盟，誓要討伐${target.name}（${S.power(target)} 級）！`, '{HIG}');
     return null;
   },
 
@@ -43286,6 +43476,8 @@ __exports.default = {
   leave(sim, why) {
     const p = sim.ally?.leader;
     sim.ally = null;
+    // 解除後立刻停手：不然已解除的盟友仍可能打死其他目標，擊殺不會算到盟主頭上
+    this.world.d.combat.stopAll(sim);
     if (p) p.followers = p.followers.filter((x) => x !== sim);
     if (sim.leader === p) sim.leader = null;
     if (why === '陣亡' && p && !this.alliance(p)) p.tell('{YEL}你的盟友都倒下了，結盟解除。{NOR}\n');
@@ -43325,8 +43517,15 @@ __exports.default = {
         if (s.room() === p.room()) s.say?.(`${t.name}已經伏誅，這一趟痛快！${p.name}，後會有期。`);
         this.sendHome(s);
       }
-      p.tell(`{HIY}討伐目標${t.name}已經倒下，結盟任務完成，盟友各自回去練功了。{NOR}\n`);
-      this.world.d.channel?.news(`${p.name}與模擬玩家${sims.map((s) => s.name).join('、')}聯手討伐${t.name}（${S.power(t)} 級），任務完成！`, '{HIY}');
+      const names = sims.map((s) => s.name).join('、');
+      const rest = this.alliance(p);
+      if (rest) {
+        const more = rest.byTarget.map(([x, ss]) => `${x.name}（${ss.map((s) => s.name).join('、')}）`).join('、');
+        p.tell(`{HIY}討伐目標${t.name}已經倒下，${names}完成任務離去；其他盟友仍在，目標：${more}。{NOR}\n`);
+      } else {
+        p.tell(`{HIY}討伐目標${t.name}已經倒下，結盟任務完成，盟友各自回去練功了。{NOR}\n`);
+      }
+      this.world.d.channel?.news(`${p.name}與模擬玩家${names}聯手討伐${t.name}（${S.power(t)} 級），任務完成！`, '{HIY}');
     }
   },
 
@@ -43349,10 +43548,16 @@ __exports.default = {
       return;
     }
     const foes = leader.targets.filter((t) => t.room() === room && !t.dead && t !== npc);
-    if (foes.length) {
-      for (const t of foes) if (!npc.targets.includes(t)) w.d.combat.startFight(npc, t, 'kill');
-      room.broadcast(`${npc.name}大喝一聲：「${leader.name}，我來助你！」搶上前去。\n`, npc);
+    if (!foes.length) return;
+    // 盟主開打時，盟友會出手；若自己負責的討伐目標也在同房，一併打它
+    const mine = target && target.room() === room && !target.dead && target !== npc ? [target] : [];
+    let joined = false;
+    for (const t of new Set([...mine, ...foes])) {
+      if (npc.targets.includes(t)) continue;
+      w.d.combat.startFight(npc, t, 'kill');
+      joined = true;
     }
+    if (joined) room.broadcast(`${npc.name}大喝一聲：「${leader.name}，我來助你！」搶上前去。\n`, npc);
   },
 
   // ---------- inspect：完整狀態與可掉落物品 ----------
@@ -44532,19 +44737,23 @@ __exports.default = [
     },
   },
   {
-    name: 'ally', aliases: ['結盟'], usage: 'ally targets｜ally 〈模擬玩家〉 〈目標名稱或編號〉｜ally｜ally dismiss', help: '找模擬玩家結盟，一起討伐比你高 5 級以上的敵人。最多 2 名，他們不會拒絕；結盟後跟著你行動，你打架時全部出手，他們打倒的敵人也算你的。討伐目標倒下（任務完成）後自動解除結盟。ally targets 列出這一區夠格討伐的敵人（近的在前、附編號）；目標可以用編號，也可以只打名字的一部分，同名的挑最近的那一隻，不同名的會列出來讓你用編號挑。ally 看目前的結盟，ally dismiss 解除。',
+    name: 'ally', aliases: ['結盟'], usage: 'ally targets｜ally 〈模擬玩家〉 [目標名稱或編號]｜ally｜ally dismiss', help: '找模擬玩家結盟，一起討伐比你高 5 級以上的敵人。最多 4 名，他們不會拒絕；每位盟友可以指定不同目標。結盟後跟著你行動，你打架時全部出手，他們打倒的敵人也算你的。指定目標的敵人倒下後，負責該目標的盟友離去，其他盟友繼續。ally targets 列出這一區夠格討伐的敵人（近的在前、附編號）；目標可以用編號，也可以只打名字的一部分，同名的挑最近的那一隻，不同名的會列出來讓你用編號挑。ally 看目前的結盟，ally dismiss 全部解除。',
     fn(me, arg, w) {
       const D = w.d.sim;
       const S = w.d.skills;
       if (!arg) {
         const cur = D.alliance(me);
         if (!cur) return me.tell(`你目前沒有結盟。遇上比你高 ${D.ALLY_GAP} 級以上的敵人時，可以找身邊的模擬玩家 ally 〈模擬玩家〉 〈目標〉，最多 ${D.MAX_ALLIES} 名。（ally targets 列出這一區夠格的敵人，inspect 看模擬玩家在哪裡）\n`);
-        const t = cur.target;
-        const steps = D.stepsText(D.stepsTo(D.distances(me), t));
-        return me.tell(`{HIG}結盟討伐：${t.name}（${S.power(t)} 級，在「${t.room()?.name || '？'}」，距離 ${steps}）{NOR}\n${cur.sims.map((s) => `  ${s.name}（${D.sect(s.sim.sect)?.name}，${S.power(s)} 級）氣血 ${Math.round((s.hp / s.maxHp) * 100)}%　${s.room() === me.room() ? '在身邊' : s.room()?.name || ''}`).join('\n')}\n`);
+        const blocks = cur.byTarget.map(([t, sims]) => {
+          const steps = D.stepsText(D.stepsTo(D.distances(me), t));
+          return `{HIG}結盟討伐：${t.name}（${S.power(t)} 級，在「${t.room()?.name || '？'}」，距離 ${steps}）{NOR}\n${sims.map((s) => `  ${s.name}（${D.sect(s.sim.sect)?.name}，${S.power(s)} 級）氣血 ${Math.round((s.hp / s.maxHp) * 100)}%　${s.room() === me.room() ? '在身邊' : s.room()?.name || ''}`).join('\n')}`;
+        });
+        return me.tell(blocks.join('\n') + '\n');
       }
       if (/^(dismiss|none|off|解除|解散)$/.test(arg)) {
-        return me.tell(D.dissolve(me) ? '你解除了結盟，盟友各自回去練功了。\n' : '你目前沒有結盟。\n');
+        const ok = D.dissolve(me);
+        if (ok) me.allyLastTarget = null;
+        return me.tell(ok ? '你解除了結盟，盟友各自回去練功了。\n' : '你目前沒有結盟。\n');
       }
       if (/^(targets?|list|目標|清單)$/.test(arg)) {
         const list = D.candidates(me);
@@ -44556,13 +44765,13 @@ __exports.default = [
       const sim = findLiving(me, simWord);
       if (!sim || !sim.sim) return me.tell('這裡沒有這位模擬玩家。（inspect 看模擬玩家在哪裡）\n');
       const cur = D.alliance(me);
-      let target = cur?.target;
+      let target = null;
       if (rest.length) {
         const r = D.resolveTarget(me, rest.join(' '));
         if (r.error) return me.tell(r.error + '\n');
         if (r.text) return me.tell(r.text);
         target = r.target;
-      }
+      } else if (cur) target = me.allyLastTarget && cur.targets.includes(me.allyLastTarget) ? me.allyLastTarget : cur.target;
       if (!target) return me.tell('用法：ally 〈模擬玩家〉 〈目標名稱或編號〉（ally targets 列出這一區可以討伐的敵人）\n');
       const err = D.join(me, sim, target);
       if (err) me.tell(err + '\n');
@@ -46097,10 +46306,16 @@ __require("web/local.js");
     const entries = arr(d.entries);
     const done = arr(d.done);
     const active = entries.filter((e) => e.kind !== 'side' || e.world === d.here);
-    const worlds = [...new Set(['星團', d.here, ...entries.map((e) => e.world)].filter((x) => x && entries.some((e) => e.world === x)))];
-    const tabs = [['active', '進行中', active.length], ...worlds.map((x) => [`w:${x}`, x, entries.filter((e) => e.world === x).length]), ['done', '已完成', done.length]];
+    // 世界分類用伺服器給的完整清單（含目前所在世界與所有有劇情的世界），
+    // 不從 entries 反推：某個世界（例如東方故事）目前沒有進行中／可接任務時，頁籤才不會整格消失。
+    const worlds = [...new Set([...arr(d.worlds), '星團', d.here, ...entries.map((e) => e.world), ...done.map((e) => e.world)].filter(Boolean))];
+    // 世界頁籤除了進行中／可接，也列出該世界已完成的劇情；主線各步仍只收在「已完成」
+    const doneStories = done.filter((e) => !/^主線：/.test(e.title || ''));
+    const forWorld = (x) => [...entries.filter((e) => e.world === x), ...doneStories.filter((e) => e.world === x)];
+    const doneHere = doneStories.filter((e) => e.world === d.here);
+    const tabs = [['active', '進行中', active.length], ...worlds.map((x) => [`w:${x}`, x, forWorld(x).length]), ['done', '已完成', done.length]];
     if (!tabs.some(([k]) => k === questTab)) questTab = 'active';
-    const shown = questTab === 'active' ? active : questTab === 'done' ? done : entries.filter((e) => `w:${e.world}` === questTab);
+    const shown = questTab === 'active' ? active : questTab === 'done' ? done : forWorld(questTab.slice(2));
     const tabBar = h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': '任務分類' },
       tabs.map(([k, label, n]) => h('button', {
         type: 'button', role: 'tab', class: k === questTab ? 'on' : '', 'aria-selected': String(k === questTab), 'data-fk': `qtab:${k}`,
@@ -46113,6 +46328,7 @@ __require("web/local.js");
       shown.length ? h('ul', { class: 'list' }, shown.map(questCard)) : empty(none),
       questTab === 'done' ? null : noted(travel, d.canTravel ? '' : '目前沒有可以自動導航的目標。'),
       questTab === 'active' && d.next ? h('div', { class: 'card next' }, h('div', { class: 'row-main' }, h('span', { class: 'tag on' }, '下一步')), h('p', null, d.next)) : null,
+      questTab === 'active' && doneHere.length ? h('p', { class: 'note' }, `「${d.here}」另有 ${doneHere.length} 件已完成的劇情，可切到「${d.here}」或「已完成」頁籤查看。`) : null,
     ]);
   }
 

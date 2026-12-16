@@ -78,15 +78,17 @@ test('江湖公告走 news 頻道，可以 tune 關掉；不能在上面發言',
   assert.match(c.text(), /【江湖】第二則/);
 });
 
-test('結盟討伐：目標要比你高 5 級以上，最多 2 名，模擬玩家不會拒絕並跟著你走', async () => {
+test('結盟討伐：目標要比你高 5 級以上，最多 4 名，模擬玩家不會拒絕並跟著你走', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w, 70);
   const D = w.d.sim;
   const S = w.d.skills;
-  const [a, b, d] = D.all().filter((s) => s.room().zone === 'w-jianghu');
+  const [a, b, d, e, f] = D.all().filter((s) => s.room().zone === 'w-jianghu');
   goto(w, p, a.room().id);
   b.moveTo(p.room());
   d.moveTo(p.room());
+  e.moveTo(p.room());
+  f.moveTo(p.room());
   // 太弱的目標不行
   const weak = [...w.livings].find((l) => l instanceof Npc && !l.sim && l.room()?.zone === 'w-jianghu' && S.power(l) < S.power(p) + 5 && !l.has('nokill') && !l.master && !l.shop);
   assert.match(strip(await c.cmd(`ally ${a.ids[0]} ${weak.ids[0]}`)), /沒有比你.*高 5 級以上/);
@@ -96,9 +98,11 @@ test('結盟討伐：目標要比你高 5 級以上，最多 2 名，模擬玩�
   assert.match(out, /答應和你結盟/);
   assert.match(out, new RegExp(`【江湖】測試者與模擬玩家${a.name}結盟，誓要討伐${foe.name}`));
   await c.cmd(`ally ${b.ids[0]}`);
-  assert.equal(D.alliance(p).sims.length, 2);
-  assert.match(strip(await c.cmd(`ally ${d.ids[0]}`)), /最多只能和 2 名/);
-  assert.ok(a.level <= S.power(p) + 3 && b.level <= S.power(p) + 3, '盟友也不超過你 +3 級');
+  await c.cmd(`ally ${d.ids[0]}`);
+  await c.cmd(`ally ${e.ids[0]}`);
+  assert.equal(D.alliance(p).sims.length, 4);
+  assert.match(strip(await c.cmd(`ally ${f.ids[0]}`)), /最多只能和 4 名/);
+  assert.ok([a, b, d, e].every((s) => s.level <= S.power(p) + 3), '盟友也不超過你 +3 級');
   // 跟著你走（走路一起走、傳送也會趕過來）
   const exit = Object.entries(p.room().exits)[0];
   await c.cmd(exit[0]);
@@ -248,4 +252,52 @@ test('結盟目標挑選：名字可以只打一部分；同名的挑最近的�
   assert.ok(D.alliance(p), '用編號結盟成功');
   // 找不到
   assert.match(strip(await c.cmd('ally dismiss') && await c.cmd(`ally ${a.ids[0]} 不存在的人`)), /找不到「不存在的人」/);
+});
+
+test('結盟可指定不同目標：最多 4 名盟友可分組討伐，目標倒下只解除負責該目標的盟友', async () => {
+  const w = makeWorld();
+  const { c, p } = await hero(w, 70);
+  const D = w.d.sim;
+  const S = w.d.skills;
+  const sims = D.all().filter((s) => s.room().zone === 'w-jianghu').slice(0, 4);
+  goto(w, p, 'w-jianghu/train-88');
+  for (const s of sims) s.moveTo(p.room());
+  const room = p.room();
+  const makeFoe = (name, id) => {
+    const foe = w.clone('w-jianghu/tr-deserter');
+    foe.name = name;
+    foe.ids = [id, name];
+    foe.level = S.power(p) + 10;
+    foe.moveTo(room);
+    return foe;
+  };
+  const foeA = makeFoe('討伐目標甲', 'target-a');
+  const foeB = makeFoe('討伐目標乙', 'target-b');
+  // 前兩名打甲、後兩名打乙；不指定目標時沿用上一個目標
+  await c.cmd(`ally ${sims[0].ids[0]} ${foeA.name}`);
+  await c.cmd(`ally ${sims[1].ids[0]}`);
+  await c.cmd(`ally ${sims[2].ids[0]} ${foeB.name}`);
+  await c.cmd(`ally ${sims[3].ids[0]}`);
+  const cur = D.alliance(p);
+  assert.equal(cur.sims.length, 4);
+  assert.deepEqual(cur.targets.sort((x, y) => x.name.localeCompare(y.name)), [foeA, foeB].sort((x, y) => x.name.localeCompare(y.name)));
+  const status = strip(await c.cmd('ally'));
+  assert.match(status, /結盟討伐：討伐目標甲/);
+  assert.match(status, /結盟討伐：討伐目標乙/);
+  // 盟主開打時，負責乙的盟友也在同房，會一併打自己的目標
+  w.d.combat.startFight(p, foeA, 'kill');
+  w.advance(2);
+  assert.ok(sims[2].targets.includes(foeB) || sims[3].targets.includes(foeB), '負責乙的盟友會出手打乙');
+  assert.ok(sims[2].isFighting() || sims[3].isFighting(), '開打後負責乙的盟友正在和乙交手');
+  // 甲倒下：只解除負責甲的兩名盟友，負責乙的兩名還在
+  w.d.combat.die(foeA, sims[0]);
+  const rest = D.alliance(p);
+  assert.equal(rest?.sims.length, 2);
+  assert.ok(rest.sims.includes(sims[2]) && rest.sims.includes(sims[3]));
+  assert.ok(!sims[0].ally && !sims[1].ally);
+  assert.ok(!sims[0].isFighting() && !sims[1].isFighting(), '解除的盟友要立刻停手，不能繼續打其他目標');
+  assert.match(strip(c.text()), /討伐目標甲已經倒下，.+完成任務離去；其他盟友仍在/);
+  // 乙倒下：最後兩名也完成，結盟解除
+  w.d.combat.die(foeB, sims[2]);
+  assert.equal(D.alliance(p), null);
 });

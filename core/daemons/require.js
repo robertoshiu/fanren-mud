@@ -38,8 +38,14 @@ export default {
   // ---------- 門派、法提瑪、異界 ----------
   familyHowTo() {
     const w = this.world;
-    const list = Object.values(FAMILIES).map((f) => `${f.name}（${w.room(f.home)?.name || '?'}）`).join('、');
-    return `拜師：到四大門派之一——${list}——找收新人的師兄（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
+    const groups = new Map();
+    for (const f of Object.values(FAMILIES)) {
+      const world = f.world || '星團';
+      if (!groups.has(world)) groups.set(world, []);
+      groups.get(world).push(`${f.name}（${w.room(f.home)?.name || '?'}）`);
+    }
+    const list = [...groups.entries()].map(([world, names]) => `${world}：${names.join('、')}`).join('；');
+    return `拜師：星團與各異界都有當地門派——${list}。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
   },
 
   fatimaHowTo(p) {

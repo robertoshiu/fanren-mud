@@ -417,7 +417,12 @@ export default {
       level: 85,
       flags: ['spar', 'nokill'],
       chat: { chance: 0.02, lines: ['*輕按玄蘇劍柄，遠眺雪吟莊頂的妖火。', '封山劍道，貴在心神氣芒合一。'] },
+      master: {
+        family: 'fengshan', rank: 1,
+        teaches: { force: 85, sword: 85, parry: 85, dodge: 85, literate: 60, 'fengshan-force': 85 },
+      },
       ask: {
+        '拜師|入門|加入': '封山劍派收徒不看家世，只問心志。想學封山劍法與封山心法，向我拜師（bai）便是；入門後先從基本劍法與內功紮根。',
         '封山|蔑天劍': '蔑天劍乃本門鎮派神兵，上不敬天神、下無視鬼怪，唯心志堅定者方能駕馭。',
         '魚鐵山': '雪吟莊魚鐵山與哭笑門暗中勾結，已成天朝大患。',
       },

@@ -11,30 +11,76 @@ export const REALMS = [
 
 export const FAMILIES = {
   knight: {
-    name: '格利斯騎士團', force: 'knight-force',
+    name: '格利斯騎士團', world: '星團', force: 'knight-force',
     ranks: ['見習騎士', '騎士', '上級騎士', '天位騎士', '聖騎士', '劍聖候補'],
     home: 'capital/knight-hall',
   },
   mage: {
-    name: '王立魔導院', force: 'mage-force',
+    name: '王立魔導院', world: '星團', force: 'mage-force',
     ranks: ['魔導學徒', '魔導士', '上級魔導士', '大魔導', '魔導賢者', '魔導聖'],
     home: 'capital/mage-tower',
   },
   taiyi: {
-    name: '太一宗', force: 'taiyi-force',
+    name: '太一宗', world: '星團', force: 'taiyi-force',
     ranks: ['外門弟子', '練氣士', '築基修士', '金丹真人', '元嬰真君', '化神尊者'],
     home: 'mountains/taiyi-hall',
   },
   liuyun: {
-    name: '流雲門', force: 'liuyun-force',
+    name: '流雲門', world: '星團', force: 'liuyun-force',
     ranks: ['流雲門下', '少俠', '大俠', '一派宗師', '武林名宿', '武道傳說'],
     home: 'mountains/liuyun-hall',
+  },
+  // ---------- 九個異界的入門門派（每個異界至少一個可拜師的當地門派） ----------
+  fengshan: {
+    name: '封山劍派', world: '東方故事', force: 'fengshan-force',
+    ranks: ['劍童', '外門弟子', '內門弟子', '真傳弟子', '劍廬長老', '封山掌門'],
+    home: 'w-eastern/east-temple',
+  },
+  yufa: {
+    name: '御法宗', world: '異想世界', force: 'yufa-force',
+    ranks: ['道童', '外門術士', '內門法師', '真傳弟子', '御法長老', '御法宗主'],
+    home: 'w-dream/clock-tower',
+  },
+  huashan: {
+    name: '華山派', world: '再戰江湖', force: 'zixia-shengong',
+    ranks: ['華山弟子', '外門弟子', '內門弟子', '真傳弟子', '華山長老', '華山掌門'],
+    home: 'w-jianghu/zhengqi-hall',
+  },
+  gumu: {
+    name: '古墓派', world: '俠客古道', force: 'yunv-xinjing',
+    ranks: ['古墓弟子', '外門弟子', '內門弟子', '真傳弟子', '古墓長老', '古墓掌門'],
+    home: 'w-xiake/tomb-hall',
+  },
+  tianxia: {
+    name: '天下會', world: '風雲城', force: 'sanfen-guiyuan',
+    ranks: ['天下會眾', '堂主', '香主', '護法', '副幫主', '幫主'],
+    home: 'w-fengyun/entry',
+  },
+  warrior: {
+    name: '戰士公會', world: '坦格拉美亞', force: 'battle-aura',
+    ranks: ['見習戰士', '戰士', '精英戰士', '公會幹部', '公會長老', '會長'],
+    home: 'w-kok/adv-house',
+  },
+  temple: {
+    name: '光明神殿', world: '失落的國度', force: 'holy-prayer',
+    ranks: ['見習祭司', '祭司', '高階祭司', '神殿長老', '大祭司', '教皇'],
+    home: 'w-lost/bell-tower',
+  },
+  wudang: {
+    name: '武當派', world: '金庸修真錄', force: 'taiji-xinfa',
+    ranks: ['武當弟子', '外門弟子', '內門弟子', '真傳弟子', '武當長老', '武當掌門'],
+    home: 'w-xiuzhen/wudang',
+  },
+  rumen: {
+    name: '儒門', world: '苦境武林', force: 'haotian-shengong',
+    ranks: ['儒生', '門生', '儒士', '儒門長老', '儒門執事', '儒門龍首'],
+    home: 'w-pili/haofa-hall',
   },
 };
 
 export const NO_FAMILY_RANKS = ['平民', '習武之人', '江湖好手', '一方高手', '絕世高手', '傳說強者'];
 
-// 不屬於四大門派的武功流派（秘笈武功的 school），內功加成同流派時用
+// 不屬於上列門派的武功流派（秘笈武功的 school），內功加成同流派時用；異界門派的內功也走 school
 export const SCHOOLS = {
   xiaoyao: '逍遙派',
   mingjiao: '明教',
@@ -61,6 +107,8 @@ export const SCHOOLS = {
   temple: '光明神殿',
   thieves: '盜賊公會',
   huangji: '皇極門',
+  fengshan: '封山劍派',
+  yufa: '御法宗',
 };
 
 export const ORIGINS = {
