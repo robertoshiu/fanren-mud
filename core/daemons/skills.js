@@ -249,7 +249,8 @@ export default {
     for (const [sp, d] of Object.entries(this.defs)) {
       if (!d.performs) continue;
       const known = (l.skills[sp] || 0) > 0 || (l.pts?.[sp] || 0) > 0;
-      const mine = !!d.family && d.family === l.family;
+      const mine = (!!d.family && (l.hasFamily?.(d.family) || d.family === l.family))
+        || (!!d.school && !!l.hasFamily?.(d.school));
       if (!known && !mine) continue;
       const primary = d.cats[0];
       const lv = l.skills[sp] || 0;

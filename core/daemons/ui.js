@@ -12,8 +12,9 @@ function canLearnFrom(me, npc) {
   const m = npc.master;
   if (!m) return false;
   if (m.public) return true;
-  if (me.family !== m.family) return false;
-  return m.rank === 1 || me.master === npc.protoId;
+  const sect = me.sectForFamily?.(m.family);
+  if (!sect) return false;
+  return m.rank === 1 || sect.master === npc.protoId || me.master === npc.protoId;
 }
 
 export default {
@@ -119,7 +120,7 @@ export default {
         teaches: Object.entries(npc.master.teaches)
           .filter(([id]) => {
             const d = S.def(id);
-            return d && (!d.family || d.family === p.family);
+            return d && (!d.family || p.hasFamily(d.family));
           })
           .map(([id, max]) => {
             const lv = p.skills[id] || 0;
@@ -146,6 +147,19 @@ export default {
     return z?.world?.name || '星團';
   },
 
+  // 有劇情的世界一覽（任務分類頁籤用）：就算某個世界目前沒有進行中或可接的任務，
+  // 也要留著它的分類（例如東方故事），玩家才不會以為那裡的任務整批消失。
+  questWorlds(p) {
+    const w = this.world;
+    const out = [];
+    const add = (x) => { if (x && !out.includes(x)) out.push(x); };
+    add('星團');
+    add(this.worldOf(p.room()?.zone));
+    for (const x of w.d.nav?.worlds?.() || []) add(x.name);
+    for (const z of w.zones.values()) add(z.world?.name);
+    return out;
+  },
+
   quest(p) {
     const w = this.world;
     const entries = [];
@@ -157,15 +171,35 @@ export default {
       });
     }
     const s = p.quests.sect;
-    if (s) entries.push({ kind: 'sect', world: this.worldOf(w.protos.get(s.target)?.zone), title: '師門任務', step: null, total: null, desc: s.n >= s.count ? `已完成，回去向師父覆命（ask 師父 about 任務）。` : [`擊殺${s.name}`, ...w.d.require.killHint(p, s.target)].join('　▸ '), progress: `${s.n}/${s.count}` });
+    if (s) entries.push({ kind: 'sect', world: this.worldOf(w.protos.get(s.target)?.zone), title: `師門任務・${w.d.rank.familyName(s.family)}`, step: null, total: null, desc: s.n >= s.count ? `已完成，回去向${w.d.rank.familyName(s.family)}的師父覆命（ask 師父 about 任務）。` : [`擊殺${s.name}`, ...w.d.require.killHint(p, s.target)].join('　▸ '), progress: `${s.n}/${s.count}` });
     const b = p.quests.bounty;
     if (b) entries.push({ kind: 'bounty', world: this.worldOf(w.protos.get(b.target)?.zone), title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}` });
     for (const [line, st] of w.d.story?.active(p) || []) {
-      const step = line.steps[st.step];
-      if (!step) continue;
+      const world = this.worldOf(line.zone);
+      const step = w.d.story.current(line, st);
+      if (!step) {
+        // 不無聲消失：存檔步數超出劇情長度時仍列出來，並說明怎麼處理
+        entries.push({
+          kind: 'story', world, title: line.title, step: null, total: line.steps.length,
+          desc: `存檔中的進度（第 ${(Number(st?.step) || 0) + 1} 步）超出這條劇情的 ${line.steps.length} 步；請向開始這條劇情的 NPC 重新打聽，或回報巫師處理。`,
+          progress: null,
+        });
+        continue;
+      }
       const need = step.goal.count || 1;
       const hint = w.d.story.stepHint(step);
-      entries.push({ kind: 'story', world: this.worldOf(line.zone), title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: [hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, ...w.d.story.extraHints(p, step)].join('　▸ '), progress: need > 1 ? `${st.n || 0}/${need}` : null });
+      entries.push({ kind: 'story', world, title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: [hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, ...w.d.story.extraHints(p, step)].join('　▸ '), progress: need > 1 ? `${st.n || 0}/${need}` : null });
+    }
+    // 存檔裡有、但目前內容找不到的劇情代號也不無聲丟掉：盡量依代號前綴歸到對應世界並顯示異常
+    const activeIds = new Set((w.d.story?.active(p) || []).map(([line]) => line.id));
+    for (const [id, st] of Object.entries(p.quests.lines || {})) {
+      if (activeIds.has(id)) continue;
+      const zone = [...w.zones.keys()].sort((a, b) => b.length - a.length).find((z) => id === z || id.startsWith(`${z}-`));
+      entries.push({
+        kind: 'story', world: this.worldOf(zone), title: `未知劇情（${id}）`, step: null, total: null,
+        desc: `存檔中的劇情代號「${id}」（第 ${(Number(st?.step) || 0) + 1} 步）目前找不到對應內容；請回報巫師處理。`,
+        progress: null,
+      });
     }
     let canTravel = false;
     try {
@@ -185,7 +219,7 @@ export default {
       ...(p.quests.linesDone || []).map((id) => w.d.story?.lines.get(id)).filter(Boolean)
         .map((line) => ({ kind: 'done', world: this.worldOf(line.zone), title: line.title, desc: line.finale || line.thanks || '' })),
     ];
-    return { entries, done, here: this.worldOf(p.room()?.zone), canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
+    return { entries, done, worlds: this.questWorlds(p), here: this.worldOf(p.room()?.zone), canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
   },
 
   // ---------- 商店 ----------

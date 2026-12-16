@@ -274,8 +274,106 @@ const skills = {
     name: '三分歸元氣', type: 'special', cats: ['force'], school: 'tianxia', dazuo: 1.25, breakthrough: 13,
     desc: '天下會幫主雄霸的成名內功，天、地、人三氣歸元，凝於一掌便能開山裂石（突破境界成功率 +13%）。',
   },
+  'fengshan-force': {
+    name: '封山心法', type: 'special', cats: ['force'], school: 'fengshan', dazuo: 1.2, breakthrough: 12,
+    desc: '封山劍派歷代劍廬弟子吐納山嵐寒氣所成的內功，劍意清冷、內息沉穩（突破境界成功率 +12%）。',
+  },
+  'yufa-force': {
+    name: '御法心法', type: 'special', cats: ['force'], school: 'yufa', dazuo: 1.3, breakthrough: 15,
+    desc: '御法宗以符籙導引天地靈氣入體的修行法門，氣脈通明、術法綿長（突破境界成功率 +15%）。',
+  },
+
+  // ---------- 新門派的內功（東方故事、異想世界、再戰江湖、俠客古道、風雲城、金庸修真錄、苦境武林） ----------
+  'baixiang-force': {
+    name: '白象心法', type: 'special', cats: ['force'], school: 'baixiang', dazuo: 1.15, breakthrough: 10,
+    desc: '白象寺的護國禪功，吐納如象步沉穩，氣血厚實、心定神安（突破境界成功率 +10%）。',
+  },
+  'tianchao-force': {
+    name: '天朝心法', type: 'special', cats: ['force'], school: 'tianchao', dazuo: 1.1, breakthrough: 11,
+    desc: '天朝禁衛世代相傳的軍中內功，真氣收斂如金烏斂翅，臨陣不亂（突破境界成功率 +11%）。',
+  },
+  'xueting-force': {
+    name: '雪亭心法', type: 'special', cats: ['force'], school: 'xueting', dazuo: 1.1, breakthrough: 9,
+    desc: '雪亭鏢局走鏢人養氣的功夫，內息綿長耐走，風雪長途也不覺疲累（突破境界成功率 +9%）。',
+  },
+  'tianjian-force': {
+    name: '天劍心法', type: 'special', cats: ['force'], school: 'tianjian', dazuo: 1.2, breakthrough: 14,
+    desc: '天劍派以劍意入道的內功，心靜則劍明、氣純則劍利，破關時劍心通明（突破境界成功率 +14%）。',
+  },
+  'huangji-force': {
+    name: '皇極真氣', type: 'special', cats: ['force'], school: 'huangji', dazuo: 1.25, breakthrough: 16,
+    desc: '皇極門的霸道真氣，龍氣沉於丹田、一發如春雷破土，衝關時氣勢如虹（突破境界成功率 +16%）。',
+  },
+  'yongchun-force': {
+    name: '詠春養生功', type: 'special', cats: ['force'], school: 'jiangjin', dazuo: 1.05, breakthrough: 8,
+    desc: '江津武館的養生吐納，配合詠春拳的沉肘落膊，氣歸丹田、長養筋骨（突破境界成功率 +8%）。',
+  },
+  'hengshan-force': {
+    name: '衡山心法', type: 'special', cats: ['force'], school: 'hengshan', dazuo: 1.1, breakthrough: 7,
+    desc: '衡山派內功如瀟湘夜雨，綿密悠長，於琴音簫韻中養氣（突破境界成功率 +7%）。',
+  },
+  'hengshan2-force': {
+    name: '恆山心法', type: 'special', cats: ['force'], school: 'hengshan2', dazuo: 1.1, breakthrough: 6,
+    desc: '恆山派佛門內功，清靜守一，內息如見性峰般平穩（突破境界成功率 +6%）。',
+  },
+  'taishan-force': {
+    name: '泰山心法', type: 'special', cats: ['force'], school: 'taishan', dazuo: 1.15, breakthrough: 9,
+    desc: '泰山派道門內功，穩重如山，一步一階、根基扎實（突破境界成功率 +9%）。',
+  },
+  'qingcheng-force': {
+    name: '青城心法', type: 'special', cats: ['force'], school: 'qingcheng', dazuo: 1.1, breakthrough: 8,
+    desc: '青城派松風內功，清涼透骨、動靜相生（突破境界成功率 +8%）。',
+  },
+  'gaibang-force': {
+    name: '混元一氣功', type: 'special', cats: ['force'], school: 'gaibang', dazuo: 1.2, breakthrough: 18,
+    desc: '丐幫的混元一氣功，行遍江湖、寒暑不侵，真氣渾厚如一（突破境界成功率 +18%）。',
+  },
+  'lingjiu-force': {
+    name: '靈鷲心法', type: 'special', cats: ['force'], school: 'lingjiu', dazuo: 1.25, breakthrough: 17,
+    desc: '靈鷲宮的內功，承自逍遙一脈而更偏陰寒，內息流轉如縹緲雲霧（突破境界成功率 +17%）。',
+  },
+  'wudu-force': {
+    name: '五毒心法', type: 'special', cats: ['force'], school: 'wudu', dazuo: 1.05, breakthrough: 5,
+    desc: '五毒教以毒養氣的內功，真氣帶著微毒，百毒不侵卻也易生滯礙（突破境界成功率 +5%）。',
+  },
+  'wushuang-force': {
+    name: '無雙心法', type: 'special', cats: ['force'], school: 'wushuang', dazuo: 1.2, breakthrough: 12,
+    desc: '無雙城的內功，劍意與真氣合而為一，沉雄凌厲（突破境界成功率 +12%）。',
+  },
+  'jinshi-force': {
+    name: '金獅心法', type: 'special', cats: ['force'], school: 'jinshi', dazuo: 1.1, breakthrough: 10,
+    desc: '金獅鏢局走鏢人練的內功，氣沉丹田、力貫雙臂，扛得起金獅旗（突破境界成功率 +10%）。',
+  },
+  'shushan-force': {
+    name: '蜀山心法', type: 'special', cats: ['force'], school: 'shushan', dazuo: 1.4, breakthrough: 23,
+    desc: '蜀山派的仙家吐納，引山川靈氣入體，氣脈清靈、直指大道（突破境界成功率 +23%）。',
+  },
+  'penglai-force': {
+    name: '蓬萊仙氣', type: 'special', cats: ['force'], school: 'penglai', dazuo: 1.35, breakthrough: 21,
+    desc: '蓬萊仙島的採氣法，吐納海風與日精月華，飄然有出塵之姿（突破境界成功率 +21%）。',
+  },
+  'fomen-force': {
+    name: '佛門心法', type: 'special', cats: ['force'], school: 'fomen', dazuo: 1.35, breakthrough: 20,
+    desc: '佛門的禪定內功，以慈悲心化戾氣，真氣平和而深厚（突破境界成功率 +20%）。',
+  },
+  'xuanzong-force': {
+    name: '玄宗心法', type: 'special', cats: ['force'], school: 'xuanzong', dazuo: 1.4, breakthrough: 24,
+    desc: '玄宗道門內功，以陣法之理行氣，周天運轉如星斗列位（突破境界成功率 +24%）。',
+  },
+  'daozong-force': {
+    name: '刀宗心法', type: 'special', cats: ['force'], school: 'daozong', dazuo: 1.2, breakthrough: 15,
+    desc: '刀宗以刀入道的內功，真氣鋒銳如刀、一往無前（突破境界成功率 +15%）。',
+  },
 
   // ---------- 西洋奇幻世界的修練法（非武俠派系，沒有突破加成） ----------
+  'priest-force': {
+    name: '聖光祝禱', type: 'special', cats: ['force'], school: 'priest', dazuo: 1.15,
+    desc: '牧師公會的祈禱法門，以信仰引聖光入體，傷口在祝禱中慢慢癒合。',
+  },
+  'lost-knight-force': {
+    name: '騎士誓約', type: 'special', cats: ['force'], school: 'lost-knight', dazuo: 1.1,
+    desc: '騎士公會的誓約鬥氣，把守護之念化為貼身的光鎧，揮劍時沉穩有力。',
+  },
   'battle-aura': {
     name: '戰士鬥氣', type: 'special', cats: ['force'], school: 'warrior', dazuo: 1.0,
     desc: '坦格拉美亞戰士公會的鬥氣鍛鍊法，把體力壓縮成貼身的鬥氣，揮動長兵時虎虎生風。',

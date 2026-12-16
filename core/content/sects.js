@@ -1,0 +1,511 @@
+// 新增的異界師門內容：53 個可拜師師門＝星團 4 派＋原有異界 9 派＋這裡的 40 派。
+// 這個檔案只放資料與安裝程式：
+//   SECT_FAMILIES  40 個新門派（名稱、區域、內功、6 個稱號、home）
+//   SECT_MASTERS   40 位入門師父（29 位既有 NPC＋11 位新 NPC），全部 rank 1、非 public
+//   SECT_LODGES    18 處新休息處
+//   SECT_SCHOOLS   新內功的流派名稱
+//   installSects(zones)  把師父掛到 NPC、新 NPC 放進房間生怪、補 nokill 與 ask['拜師|入門|加入']
+// 由 core/content/index.js 在載入內容時呼叫；idempotent，重複呼叫不會重複生怪或重複掛師父。
+
+import skills from './skills.js';
+
+// 40 個新門派。home 是入門師父所在的房間；每個門派 6 個稱號，對應凡人到化神六個境界。
+export const SECT_FAMILIES = {
+  // ---------- 東方故事（3，加原有封山劍派共 4） ----------
+  baixiang: {
+    name: '白象寺', world: '東方故事', force: 'baixiang-force',
+    ranks: ['沙彌', '弟子', '護寺武僧', '羅漢堂弟子', '長老', '方丈'],
+    home: 'w-eastern/east-temple',
+  },
+  tianchao: {
+    name: '天朝禁衛', world: '東方故事', force: 'tianchao-force',
+    ranks: ['新兵', '衛士', '隊長', '統領', '大將軍', '兵馬元帥'],
+    home: 'w-eastern/ferry',
+  },
+  xueting: {
+    name: '雪亭鏢局', world: '東方故事', force: 'xueting-force',
+    ranks: ['雜役', '學徒', '鏢師', '副總鏢頭', '總鏢頭', '局主'],
+    home: 'w-eastern/entry',
+  },
+
+  // ---------- 異想世界（3，加原有御法宗共 4） ----------
+  tianjian: {
+    name: '天劍派', world: '異想世界', force: 'tianjian-force',
+    ranks: ['試劍弟子', '外門弟子', '內門弟子', '真傳弟子', '長老', '掌門'],
+    home: 'w-dream/bedchamber',
+  },
+  huangji: {
+    name: '皇極門', world: '異想世界', force: 'huangji-force',
+    ranks: ['外門弟子', '內門弟子', '真傳弟子', '護法', '長老', '門主'],
+    home: 'w-dream/plaza',
+  },
+  jiangjin: {
+    name: '江津武館', world: '異想世界', force: 'yongchun-force',
+    ranks: ['學徒', '弟子', '武師', '教頭', '總教頭', '館主'],
+    home: 'w-dream/plaza',
+  },
+
+  // ---------- 再戰江湖（6，加原有華山派共 7） ----------
+  songshan: {
+    name: '嵩山派', world: '再戰江湖', force: 'hanbing-zhenqi',
+    ranks: ['弟子', '外門弟子', '內門弟子', '真傳弟子', '長老', '掌門'],
+    home: 'w-jianghu/entry',
+  },
+  riyue: {
+    name: '日月神教', world: '再戰江湖', force: 'xixing-dafa',
+    ranks: ['教眾', '香主', '堂主', '護法', '長老', '教主'],
+    home: 'w-jianghu/bamboo',
+  },
+  hengshan: {
+    name: '衡山派', world: '再戰江湖', force: 'hengshan-force',
+    ranks: ['弟子', '外門弟子', '內門弟子', '真傳弟子', '長老', '掌門'],
+    home: 'w-jianghu/huiyan-tower',
+  },
+  hengshan2: {
+    name: '恆山派', world: '再戰江湖', force: 'hengshan2-force',
+    ranks: ['弟子', '外門弟子', '內門弟子', '真傳弟子', '長老', '掌門'],
+    home: 'w-jianghu/hengshan-north',
+  },
+  taishan: {
+    name: '泰山派', world: '再戰江湖', force: 'taishan-force',
+    ranks: ['弟子', '外門弟子', '內門弟子', '真傳弟子', '長老', '掌門'],
+    home: 'w-jianghu/taishan-summit',
+  },
+  qingcheng: {
+    name: '青城派', world: '再戰江湖', force: 'qingcheng-force',
+    ranks: ['弟子', '外門弟子', '內門弟子', '真傳弟子', '長老', '掌門'],
+    home: 'w-jianghu/entry',
+  },
+
+  // ---------- 俠客古道（8，加原有古墓派共 9 大門派） ----------
+  shaolin: {
+    name: '少林派', world: '俠客古道', force: 'luohan-fumo',
+    ranks: ['沙彌', '弟子', '武僧', '真傳弟子', '首座', '方丈'],
+    home: 'w-xiake/banruo-hall',
+  },
+  xiaoyao: {
+    name: '逍遙派', world: '俠客古道', force: 'xiaowuxiang-gong',
+    ranks: ['門人', '弟子', '真傳', '長老', '掌門', '老祖'],
+    home: 'w-xiake/zhenlong-hut',
+  },
+  mingjiao: {
+    name: '明教', world: '俠客古道', force: 'jiuyang-shengong',
+    ranks: ['教眾', '香主', '堂主', '護法', '光明使', '教主'],
+    home: 'w-xiake/guangming-top',
+  },
+  gaibang: {
+    name: '丐幫', world: '俠客古道', force: 'gaibang-force',
+    ranks: ['弟子', '一袋弟子', '三袋弟子', '五袋弟子', '八袋長老', '幫主'],
+    home: 'w-xiake/teahouse',
+  },
+  taohua: {
+    name: '桃花島', world: '俠客古道', force: 'jiuyin-zhenjing',
+    ranks: ['弟子', '門人', '傳人', '執事', '長老', '島主'],
+    home: 'w-xiake/peach-pavilion',
+  },
+  lingjiu: {
+    name: '靈鷲宮', world: '俠客古道', force: 'lingjiu-force',
+    ranks: ['宮婢', '弟子', '使者', '護法', '長老', '尊主'],
+    home: 'w-xiake/lingjiu-hall',
+  },
+  wudu: {
+    name: '五毒教', world: '俠客古道', force: 'wudu-force',
+    ranks: ['教眾', '弟子', '使者', '護法', '長老', '教主'],
+    home: 'w-xiake/wudu-altar',
+  },
+  'xiake-quanzhen': {
+    name: '全真教', world: '俠客古道', force: 'xiantian-gong',
+    ranks: ['道童', '弟子', '門人', '真傳', '長老', '掌教'],
+    home: 'w-xiake/chongyang-palace',
+  },
+
+  // ---------- 風雲城（2，加原有天下會共 3） ----------
+  wushuang: {
+    name: '無雙城', world: '風雲城', force: 'wushuang-force',
+    ranks: ['城衛', '弟子', '統領', '長老', '副城主', '城主'],
+    home: 'w-fengyun/stands',
+  },
+  jinshi: {
+    name: '金獅鏢局', world: '風雲城', force: 'jinshi-force',
+    ranks: ['夥計', '趟子手', '鏢師', '副總鏢頭', '總鏢頭', '局主'],
+    home: 'w-fengyun/tea-pavilion',
+  },
+
+  // ---------- 坦格拉美亞（3，加原有戰士公會共 4） ----------
+  arcane: {
+    name: '法師公會', world: '坦格拉美亞', force: 'arcane-meditation',
+    ranks: ['學徒', '見習法師', '法師', '高階法師', '導師', '會長'],
+    home: 'w-kok/adv-house',
+  },
+  priest: {
+    name: '牧師公會', world: '坦格拉美亞', force: 'priest-force',
+    ranks: ['學徒', '見習牧師', '牧師', '高階牧師', '導師', '會長'],
+    home: 'w-kok/adv-house',
+  },
+  'kok-thieves': {
+    name: '盜賊公會', world: '坦格拉美亞', force: 'shadow-breath',
+    ranks: ['外圍小偷', '見習盜賊', '好手', '老練盜賊', '接引使', '首領'],
+    home: 'w-kok/tavern',
+  },
+
+  // ---------- 失落的國度（4，加原有光明神殿共 5） ----------
+  thieves: {
+    name: '盜賊公會', world: '失落的國度', force: 'shadow-breath',
+    ranks: ['外圍小偷', '見習盜賊', '好手', '老練盜賊', '接引使', '首領'],
+    home: 'w-lost/entry',
+  },
+  'lost-warrior': {
+    name: '戰士公會', world: '失落的國度', force: 'battle-aura',
+    ranks: ['見習戰士', '戰士', '精英戰士', '隊長', '長老', '會長'],
+    home: 'w-lost/archive',
+  },
+  'lost-knight': {
+    name: '騎士公會', world: '失落的國度', force: 'lost-knight-force',
+    ranks: ['見習騎士', '騎士', '精英騎士', '隊長', '長老', '會長'],
+    home: 'w-lost/archive',
+  },
+  'lost-arcane': {
+    name: '法師公會', world: '失落的國度', force: 'arcane-meditation',
+    ranks: ['學徒', '見習法師', '法師', '高階法師', '導師', '會長'],
+    home: 'w-lost/archive',
+  },
+
+  // ---------- 金庸修真錄（4，加原有武當派共 5） ----------
+  quanzhen: {
+    name: '全真教', world: '金庸修真錄', force: 'xiantian-gong',
+    ranks: ['道童', '弟子', '門人', '真傳', '長老', '掌教'],
+    home: 'w-xiuzhen/zhongnan',
+  },
+  'xiuzhen-shaolin': {
+    name: '少林派', world: '金庸修真錄', force: 'yijin-jing',
+    ranks: ['沙彌', '弟子', '武僧', '真傳弟子', '首座', '方丈'],
+    home: 'w-xiuzhen/shaolin',
+  },
+  shushan: {
+    name: '蜀山派', world: '金庸修真錄', force: 'shushan-force',
+    ranks: ['道童', '弟子', '門人', '真傳', '長老', '掌門'],
+    home: 'w-xiuzhen/entry',
+  },
+  penglai: {
+    name: '蓬萊仙島', world: '金庸修真錄', force: 'penglai-force',
+    ranks: ['學徒', '弟子', '修士', '真傳', '長老', '島主'],
+    home: 'w-xiuzhen/penglai',
+  },
+
+  // ---------- 苦境武林（7，加原有儒門共 8） ----------
+  sanren: {
+    name: '苦境散人', world: '苦境武林', force: 'nazhen-shenjue',
+    ranks: ['遊俠', '俠客', '高手', '名宿', '宗師', '傳說'],
+    home: 'w-pili/liuli',
+  },
+  yidu: {
+    name: '異度魔界', world: '苦境武林', force: 'zhuhuang-baodian',
+    ranks: ['兵卒', '戰士', '將軍', '魔將', '三殿之主', '之主'],
+    home: 'w-pili/entry',
+  },
+  tianmo: {
+    name: '魔界', world: '苦境武林', force: 'tianmo-xinfa',
+    ranks: ['兵卒', '戰士', '隊長', '將軍', '長老', '之主'],
+    home: 'w-pili/liangxin-house',
+  },
+  shenzu: {
+    name: '天外神族', world: '苦境武林', force: 'jiuxie-yushen',
+    ranks: ['新兵', '戰士', '護衛', '統領', '長老', '之主'],
+    home: 'w-pili/haofa-hall',
+  },
+  fomen: {
+    name: '佛門', world: '苦境武林', force: 'fomen-force',
+    ranks: ['沙彌', '弟子', '行者', '護法', '長老', '教主'],
+    home: 'w-pili/bodhi-academy',
+  },
+  xuanzong: {
+    name: '玄宗', world: '苦境武林', force: 'xuanzong-force',
+    ranks: ['道童', '弟子', '門人', '六絃', '長老', '之首'],
+    home: 'w-pili/xuanzong-camp',
+  },
+  daozong: {
+    name: '刀宗', world: '苦境武林', force: 'daozong-force',
+    ranks: ['外門弟子', '內門弟子', '真傳弟子', '護法', '長老', '宗主'],
+    home: 'w-pili/entry',
+  },
+};
+
+// 新內功的流派名稱（school）。新門派的內功一律用 school 而不是 family，
+// 這樣 learn 不會被「本門武功」擋住，同門的內功加成也照樣生效。
+// 既有 SCHOOLS 已經有的（例如 huangji、songshan、shaolin、quanzhen）不重複列。
+export const SECT_SCHOOLS = {
+  baixiang: '白象寺',
+  tianchao: '天朝禁衛',
+  xueting: '雪亭鏢局',
+  tianjian: '天劍派',
+  jiangjin: '江津武館',
+  hengshan: '衡山派',
+  hengshan2: '恆山派',
+  taishan: '泰山派',
+  qingcheng: '青城派',
+  gaibang: '丐幫',
+  lingjiu: '靈鷲宮',
+  wudu: '五毒教',
+  wushuang: '無雙城',
+  jinshi: '金獅鏢局',
+  priest: '牧師公會',
+  'lost-knight': '騎士公會',
+  shushan: '蜀山派',
+  penglai: '蓬萊仙島',
+  fomen: '佛門',
+  xuanzong: '玄宗',
+  daozong: '刀宗',
+};
+
+// 40 位入門師父（全部 rank 1、非 public）。
+// 既有 NPC：{ family, npc, room, level, cat, extraTeaches? }；新 NPC：改給 newNpc，npc id 由 room 的區域與 newNpc.key 組成。
+export const SECT_MASTERS = [
+  // ---------- 東方故事 ----------
+  { family: 'baixiang', npc: 'w-eastern/monk', room: 'w-eastern/east-temple', level: 85, cat: 'unarmed' },
+  { family: 'tianchao', npc: 'w-eastern/sage', room: 'w-eastern/ferry', level: 120, cat: 'staff' },
+  {
+    family: 'xueting', room: 'w-eastern/entry', level: 85, cat: 'blade',
+    newNpc: {
+      key: 'xueting-master', name: '雷震天', title: '雪亭鏢局總鏢頭', gender: 'male',
+      ids: ['lei zhentian', 'leizhentian', '雷震天', '總鏢頭', '雪亭鏢局'],
+      desc: '雪亭鏢局總鏢頭，虎背熊腰、聲若洪鐘，一柄厚背刀走遍天朝南北，最重然諾。',
+    },
+  },
+
+  // ---------- 異想世界 ----------
+  { family: 'tianjian', npc: 'w-dream/maid', room: 'w-dream/bedchamber', level: 100, cat: 'sword' },
+  {
+    family: 'huangji', room: 'w-dream/plaza', level: 85, cat: 'unarmed',
+    extraTeaches: { 'huangji-fist': 85 },
+    newNpc: {
+      key: 'huangji-master', name: '炎無咎', title: '皇極門外門執事', gender: 'male',
+      ids: ['yan wujiu', 'yanwujiu', '炎無咎', '皇極門', '執事'],
+      desc: '皇極門外門執事，面容冷峻、雙拳如鐵，奉門主之命在江津武館前院挑選可造之材。',
+    },
+  },
+  { family: 'jiangjin', npc: 'w-dream/cat', room: 'w-dream/plaza', level: 80, cat: 'unarmed' },
+
+  // ---------- 再戰江湖 ----------
+  {
+    family: 'songshan', room: 'w-jianghu/entry', level: 90, cat: 'sword',
+    newNpc: {
+      key: 'songshan-master', name: '岑其斯', title: '嵩山派外門師兄', gender: 'male',
+      ids: ['cen qisi', 'cenqisi', '岑其斯', '嵩山派', '師兄'],
+      desc: '嵩山派外門師兄，神情倨傲、腰懸長劍，奉左盟主之命在臨安城隍廟亭招收新血。',
+    },
+  },
+  { family: 'riyue', npc: 'w-jianghu/renying', room: 'w-jianghu/bamboo', level: 100, cat: 'sword' },
+  { family: 'hengshan', npc: 'w-jianghu/mo-da', room: 'w-jianghu/huiyan-tower', level: 165, cat: 'sword' },
+  { family: 'hengshan2', npc: 'w-jianghu/dingxian', room: 'w-jianghu/hengshan-north', level: 170, cat: 'sword' },
+  { family: 'taishan', npc: 'w-jianghu/tianmen', room: 'w-jianghu/taishan-summit', level: 160, cat: 'sword' },
+  {
+    family: 'qingcheng', room: 'w-jianghu/entry', level: 85, cat: 'sword',
+    newNpc: {
+      key: 'qingcheng-master', name: '青松道人', title: '青城派外門師兄', gender: 'male',
+      ids: ['qingsong daoren', 'qingcheng daoren', '青松道人', '青城派', '師兄'],
+      desc: '青城派外門師兄，青袍長鬚、目光沉靜，以青城松風劍法在臨安一帶行走。',
+    },
+  },
+
+  // ---------- 俠客古道（九大門派） ----------
+  {
+    family: 'shaolin', npc: 'w-xiake/chengguan', room: 'w-xiake/banruo-hall', level: 115, cat: 'unarmed',
+    extraTeaches: { 'yijin-jing': 115 },
+  },
+  {
+    family: 'xiaoyao', npc: 'w-xiake/wuyazi', room: 'w-xiake/zhenlong-hut', level: 200, cat: 'unarmed',
+    extraTeaches: { 'lingbo-weibu': 200 },
+  },
+  {
+    family: 'mingjiao', npc: 'w-xiake/zhang-wuji', room: 'w-xiake/guangming-top', level: 200, cat: 'unarmed',
+    extraTeaches: { 'qiankun-danuoyi': 200 },
+  },
+  { family: 'gaibang', npc: 'w-xiake/hong-qigong', room: 'w-xiake/teahouse', level: 200, cat: 'unarmed' },
+  { family: 'taohua', npc: 'w-xiake/huang-yaoshi', room: 'w-xiake/peach-pavilion', level: 200, cat: 'sword' },
+  { family: 'lingjiu', npc: 'w-xiake/tianshan-tonglao', room: 'w-xiake/lingjiu-hall', level: 200, cat: 'unarmed' },
+  { family: 'wudu', npc: 'w-xiake/he-tieshou', room: 'w-xiake/wudu-altar', level: 200, cat: 'whip' },
+  { family: 'xiake-quanzhen', npc: 'w-xiake/qiu-chuji', room: 'w-xiake/chongyang-palace', level: 200, cat: 'sword' },
+
+  // ---------- 風雲城 ----------
+  {
+    family: 'wushuang', room: 'w-fengyun/stands', level: 95, cat: 'sword',
+    newNpc: {
+      key: 'wushuang-master', name: '獨孤城', title: '無雙城副城主', gender: 'male',
+      ids: ['dugu cheng', 'dugucheng', '獨孤城', '無雙城', '副城主'],
+      desc: '無雙城副城主，一身玄鐵重甲、手持無雙名劍，神色冷峻如城頭寒月。',
+    },
+  },
+  { family: 'jinshi', npc: 'w-fengyun/porter', room: 'w-fengyun/tea-pavilion', level: 60, cat: 'blade' },
+
+  // ---------- 坦格拉美亞 ----------
+  {
+    family: 'arcane', room: 'w-kok/adv-house', level: 90, cat: 'spells',
+    newNpc: {
+      key: 'arcane-master', name: '伊芙', title: '法師公會導師', gender: 'female',
+      ids: ['eve', 'yifu', '伊芙', '法師公會', '導師'],
+      desc: '法師公會導師，銀髮藍眸、手持鑲星法杖，在冒險者之家傳授新手法術。',
+    },
+  },
+  {
+    family: 'priest', room: 'w-kok/adv-house', level: 90, cat: 'staff',
+    newNpc: {
+      key: 'priest-master', name: '米雅', title: '牧師公會牧師', gender: 'female',
+      ids: ['mia', 'miya', '米雅', '牧師公會', '牧師'],
+      desc: '牧師公會牧師，白衣素淨、掌中聖光溫和，總在冒險者之家為旅人祝禱。',
+    },
+  },
+  {
+    family: 'kok-thieves', room: 'w-kok/tavern', level: 85, cat: 'blade',
+    newNpc: {
+      key: 'thief-master', name: '夜梟', title: '盜賊公會接引使', gender: 'male',
+      ids: ['ye xiao', 'yexiao', '夜梟', '盜賊公會', '接引使'],
+      desc: '盜賊公會接引使，披著夜色斗篷、腰掛短匕，在綠色矮人酒吧角落打量生面孔。',
+    },
+  },
+
+  // ---------- 失落的國度 ----------
+  {
+    family: 'thieves', room: 'w-lost/entry', level: 85, cat: 'blade',
+    newNpc: {
+      key: 'thief-master', name: '影匕', title: '盜賊公會接引人', gender: 'male',
+      ids: ['ying bi', 'yingbi', '影匕', '盜賊公會', '接引人'],
+      desc: '盜賊公會接引人，身影瘦削、匕首不離身，在新手渡口暗處引領新人入行。',
+    },
+  },
+  { family: 'lost-warrior', npc: 'w-lost/rotar', room: 'w-lost/archive', level: 150, cat: 'staff' },
+  { family: 'lost-knight', npc: 'w-lost/louie', room: 'w-lost/archive', level: 150, cat: 'sword' },
+  { family: 'lost-arcane', npc: 'w-lost/chronicler', room: 'w-lost/archive', level: 160, cat: 'spells' },
+
+  // ---------- 金庸修真錄 ----------
+  { family: 'quanzhen', npc: 'w-xiuzhen/wang-chongyang', room: 'w-xiuzhen/zhongnan', level: 85, cat: 'sword' },
+  { family: 'xiuzhen-shaolin', npc: 'w-xiuzhen/sweeping-monk', room: 'w-xiuzhen/shaolin', level: 200, cat: 'unarmed' },
+  {
+    family: 'shushan', room: 'w-xiuzhen/entry', level: 100, cat: 'sword',
+    newNpc: {
+      key: 'shushan-master', name: '清微', title: '蜀山派長老', gender: 'male',
+      ids: ['qingwei', '清微', '蜀山派', '長老'],
+      desc: '蜀山派長老，道袍飄逸、背負仙劍，於生命之谷新手學堂招收有仙緣的弟子。',
+    },
+  },
+  { family: 'penglai', npc: 'w-xiuzhen/book-immortal', room: 'w-xiuzhen/penglai', level: 110, cat: 'sword' },
+
+  // ---------- 苦境武林 ----------
+  { family: 'sanren', npc: 'w-pili/su-huanzhen', room: 'w-pili/liuli', level: 200, cat: 'sword' },
+  { family: 'yidu', npc: 'w-pili/zhuwen-cangri', room: 'w-pili/entry', level: 200, cat: 'blade' },
+  { family: 'tianmo', npc: 'w-pili/bai-wugou', room: 'w-pili/liangxin-house', level: 200, cat: 'unarmed' },
+  { family: 'shenzu', npc: 'w-pili/tianji', room: 'w-pili/haofa-hall', level: 200, cat: 'blade' },
+  { family: 'fomen', npc: 'w-pili/laofo', room: 'w-pili/bodhi-academy', level: 200, cat: 'unarmed' },
+  { family: 'xuanzong', npc: 'w-pili/cang', room: 'w-pili/xuanzong-camp', level: 200, cat: 'sword' },
+  {
+    family: 'daozong', room: 'w-pili/entry', level: 120, cat: 'blade',
+    newNpc: {
+      key: 'daozong-master', name: '斷岳', title: '刀宗宗主', gender: 'male',
+      ids: ['duan yue', 'duanyue', '斷岳', '刀宗', '宗主'],
+      desc: '刀宗宗主，身軀魁偉、肩上扛著一柄無鞘重刀，在公開亭下等著敢接下刀宗傳承的人。',
+    },
+  },
+];
+
+// 18 處新休息處（與 core/content/lodges.js 合併使用）。
+export const SECT_LODGES = {
+  'w-dream/bedchamber': { kind: 'sect', place: '天劍派的靜室' },
+  'w-jianghu/bamboo': { kind: 'sect', place: '晚月莊的客房' },
+  'w-jianghu/huiyan-tower': { kind: 'sect', place: '回雁樓的客房' },
+  'w-jianghu/hengshan-north': { kind: 'sect', place: '見性峰的客房' },
+  'w-jianghu/taishan-summit': { kind: 'sect', place: '玉皇頂的客房' },
+  'w-xiake/banruo-hall': { kind: 'sect', place: '般若堂的禪房' },
+  'w-xiake/zhenlong-hut': { kind: 'sect', place: '木屋的客房' },
+  'w-xiake/guangming-top': { kind: 'sect', place: '光明頂的客房' },
+  'w-xiake/teahouse': { kind: 'temple', place: '揚州武廟的廂房' },
+  'w-xiake/peach-pavilion': { kind: 'sect', place: '桃花島的客房' },
+  'w-xiake/wudu-altar': { kind: 'sect', place: '五毒教的客房' },
+  'w-fengyun/stands': { kind: 'sect', place: '風雲閣的客房' },
+  'w-kok/tavern': { kind: 'house', place: '綠色矮人酒吧樓上的客房' },
+  'w-lost/archive': { kind: 'sect', place: '光明聖殿旁的客房' },
+  'w-xiuzhen/shaolin': { kind: 'sect', place: '藏經閣的禪房' },
+  'w-xiuzhen/penglai': { kind: 'sect', place: '蓬萊仙島的客房' },
+  'w-pili/liuli': { kind: 'sect', place: '琉璃仙境的客房' },
+  'w-pili/liangxin-house': { kind: 'sect', place: '涼心居的客房' },
+};
+
+// 給新師父的通用「拜師」回答；既有 ask 條目一律保留。
+// Npc.say 會自動加上「」，所以這裡不放引號。
+const MASTER_ASK = (family, forceName) => `${family.name}收徒不問出身，想學本門${forceName}與基本功，向我拜師（bai）即可。`;
+
+// 自動組出 master.teaches：內功、主修基本功、招架、輕功、讀書識字、本門內功，再加上 extraTeaches。
+// 沒有 force 的門派（目前沒有）就不放 force／內功鍵。
+export function autoTeaches(spec, family) {
+  const L = spec.level;
+  const t = {};
+  if (family.force) {
+    t.force = L;
+    t[family.force] = L;
+  }
+  if (spec.cat) t[spec.cat] = L;
+  t.parry = L;
+  t.dodge = Math.max(40, L - 10);
+  t.literate = Math.min(100, Math.max(40, L - 30));
+  return { ...t, ...(spec.extraTeaches || {}) };
+}
+
+function ensureNokill(proto) {
+  if (!Array.isArray(proto.flags)) proto.flags = [];
+  if (!proto.flags.includes('nokill')) proto.flags.push('nokill');
+}
+
+function ensureAsk(proto, family, forceName) {
+  if (!proto.ask || typeof proto.ask !== 'object') proto.ask = {};
+  if (!proto.ask['拜師|入門|加入']) proto.ask['拜師|入門|加入'] = MASTER_ASK(family, forceName);
+}
+
+// 把 40 位師父裝進各區域內容。zones 是 { 'w-eastern': wEastern, ... }。
+// 可重複呼叫：已存在的 NPC／生怪不會重複加入，師父與 ask 會寫成同一份內容。
+export function installSects(zones) {
+  for (const spec of SECT_MASTERS) {
+    const family = SECT_FAMILIES[spec.family];
+    if (!family) throw new Error(`installSects: 未知門派 ${spec.family}`);
+    const zoneId = spec.room.split('/')[0];
+    const roomKey = spec.room.slice(zoneId.length + 1);
+    const zone = zones[zoneId];
+    if (!zone) throw new Error(`installSects: 找不到區域 ${zoneId}`);
+    if (!zone.rooms?.[roomKey]) throw new Error(`installSects: 找不到房間 ${spec.room}`);
+    const room = zone.rooms[roomKey];
+    if (!zone.npcs || typeof zone.npcs !== 'object') zone.npcs = {};
+
+    let key;
+    if (spec.newNpc) {
+      key = spec.newNpc.key;
+      const n = spec.newNpc;
+      if (!zone.npcs[key]) {
+        zone.npcs[key] = {
+          name: n.name,
+          title: n.title,
+          ids: [...(n.ids || [])],
+          desc: n.desc || `${n.title || ''}${n.name}。`,
+          gender: n.gender || 'male',
+          level: spec.level,
+          flags: ['nokill'],
+        };
+      }
+      // 新 NPC：房間生怪（最多 1 隻）；已經有就不重複加。
+      if (!Array.isArray(room.spawns)) room.spawns = [];
+      const npcId = `${zoneId}/${key}`;
+      const already = room.spawns.some((s) => (s.npc || s.item) === key || (s.npc || s.item) === npcId);
+      if (!already) room.spawns.push({ npc: key, max: 1 });
+    } else {
+      key = spec.npc.slice(spec.npc.indexOf('/') + 1);
+      if (!zone.npcs[key]) throw new Error(`installSects: 找不到既有 NPC ${spec.npc}`);
+    }
+
+    const proto = zone.npcs[key];
+    const forceName = family.force ? skills[family.force]?.name || family.name : family.name;
+    proto.master = {
+      family: spec.family,
+      rank: 1,
+      teaches: spec.teaches ? { ...spec.teaches } : autoTeaches(spec, family),
+    };
+    ensureNokill(proto);
+    ensureAsk(proto, family, forceName);
+  }
+  return zones;
+}

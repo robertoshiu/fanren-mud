@@ -28,6 +28,24 @@ import skills from './skills.js';
 import emotes from './emotes.js';
 import help from './help.js';
 import poems from './poems.js';
+import LODGES from './lodges.js';
+import { SECT_LODGES, installSects } from './sects.js';
+
+// 新門派的休息處合併進 LODGES（同一個物件，service 與測試都看得到）。
+Object.assign(LODGES, SECT_LODGES);
+
+// 把新門派的入門師父掛到既有 NPC、新師父放進房間生怪（寫入的是上面 import 的區域內容）。
+installSects({
+  'w-eastern': wEastern,
+  'w-dream': wDream,
+  'w-jianghu': wJianghu,
+  'w-xiake': wXiake,
+  'w-fengyun': wFengyun,
+  'w-kok': wKok,
+  'w-lost': wLost,
+  'w-xiuzhen': wXiuzhen,
+  'w-pili': wPili,
+});
 
 export default {
   zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili, wKok, wXiuzhen, sims],

@@ -98,13 +98,18 @@ export default {
 
 ```js
 master: {
-  family: 'knight',          // knight | mage | taiyi | liuyun
-  rank: 1,                   // 1 = 師兄（收新人入門），2 = 掌門（只收本門、exp ≥ minExp 的弟子）
-  joinMaxExp: 50000,         // rank 1 用：exp 低於這個數才收
+  family: 'knight',          // 對應 core/realms.js 的 FAMILIES：星團四派＋九個異界依規模的多個當地門派（53 派）
+  rank: 1,                   // 1 = 入門師父（收新人入門），2 = 掌門（只收本門、exp ≥ minExp 的弟子）
   minExp: 5000,              // rank 2 用
   teaches: { force: 60, sword: 60, 'knight-force': 60, 'starlight-sword': 60, 'knight-step': 60, pilot: 60 },  // 技能: 最高教到幾級
 },
 ```
+
+`family` 必須存在於 `FAMILIES`；`teaches` 裡的技能 id 必須存在於 `core/content/skills.js`。異界門派的內功通常用 `school:`（與 `FAMILIES` 的同名 id 對應），這樣 `learn` 不會因 `family` 欄位被擋，同門派內功加成也照樣生效。
+
+玩家可同時拜不同區域的門派（存檔 `families[區域] = { family, master, contrib }`，最多 10 個區域）；同一區域只能有一位師父。`FAMILIES[id].world` 是該門派所屬的區域名（`星團`、`東方故事`、`異想世界`、`再戰江湖`、`俠客古道`、`風雲城`、`坦格拉美亞`、`失落的國度`、`金庸修真錄`、`苦境武林`），`home` 是入門師父所在地。
+
+新增的 40 個異界門派集中在 `core/content/sects.js`：`SECT_FAMILIES`（門派與六個稱號）、`SECT_MASTERS`（29 位既有 NPC＋11 位新 NPC 的入門師父）、`SECT_LODGES`（18 處房間休息點）；`core/content/index.js` 於載入時把休息點併入 `LODGES` 並呼叫 `installSects(zones)` 掛上 `master`、補 `nokill` 與拜師問答。`tests/v36.test.js` 會檢查 53 派的數量、師父、內功與休息處。
 
 **敵方 MH**：`mh: { name: '盜賊 MH「鐵鴉」', power: 40, armor: 10, hp: 600 }`。有這個欄位的 NPC 一出生就在機甲裡，flags 加 `machine`。
 

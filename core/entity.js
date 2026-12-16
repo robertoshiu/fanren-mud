@@ -1,6 +1,6 @@
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
-import { REALMS } from './realms.js';
+import { FAMILIES, REALMS } from './realms.js';
 import { capitalize, isAscii, pronoun } from './text.js';
 
 let nextUid = 1;
@@ -343,6 +343,8 @@ export class Player extends Living {
     this.friends = data.friends || [];
     this.hintsSeen = data.hintsSeen || [];
     this.master = data.master || null;
+    // 多師門：families[區域] = { family, master, contrib }；同一區域只能有一位師父，不同區域可同時拜師
+    this.families = data.families && typeof data.families === 'object' ? { ...data.families } : {};
     this.blocked = data.blocked || {};
     this.lastTell = null;
     this.linkdead = false;
@@ -351,6 +353,97 @@ export class Player extends Living {
 
   get isPlayer() {
     return true;
+  }
+
+  // 舊存檔（只有 family/master/contrib）自動轉成一筆區域師門
+  ensureSects() {
+    if (!this.families || typeof this.families !== 'object' || Array.isArray(this.families)) this.families = {};
+    // 清掉壞掉的存檔資料（null、字串、未知門派、區域對不上），避免整個角色載不進來
+    for (const [region, s] of Object.entries(this.families)) {
+      const fam = s && typeof s === 'object' ? FAMILIES[s.family] : null;
+      if (!fam || fam.world !== region) {
+        delete this.families[region];
+        continue;
+      }
+      this.families[region] = {
+        family: s.family,
+        master: typeof s.master === 'string' ? s.master : null,
+        contrib: Number.isFinite(Number(s.contrib)) ? Number(s.contrib) : 0,
+      };
+    }
+    // 舊存檔／舊測試只有 family 欄位：轉成一筆區域師門；若 families 已有其他區域也補上這個 family
+    const known = Object.values(this.families).some((s) => s.family === this.family);
+    if (this.family && FAMILIES[this.family] && !known) {
+      const region = FAMILIES[this.family].world;
+      if (!this.families[region]) this.families[region] = { family: this.family, master: typeof this.master === 'string' ? this.master : null, contrib: Number(this.contrib) || 0 };
+    }
+    return this.families;
+  }
+
+  sectList() {
+    this.ensureSects();
+    return Object.entries(this.families).map(([region, s]) => ({ region, family: s.family, master: s.master || null, contrib: s.contrib || 0 }));
+  }
+
+  sectInRegion(region) {
+    this.ensureSects();
+    const s = this.families[region];
+    return s ? { region, family: s.family, master: s.master || null, contrib: s.contrib || 0 } : null;
+  }
+
+  sectForFamily(family) {
+    if (!family) return null;
+    this.ensureSects();
+    for (const [region, s] of Object.entries(this.families)) {
+      if (s.family === family) return { region, family: s.family, master: s.master || null, contrib: s.contrib || 0 };
+    }
+    // 相容舊測試／舊資料：直接設定 me.family 但還沒有 families 的情況
+    if (this.family === family) return { region: FAMILIES[family]?.world || '星團', family, master: this.master || null, contrib: this.contrib || 0, legacy: true };
+    return null;
+  }
+
+  hasFamily(family) {
+    return !!this.sectForFamily(family);
+  }
+
+  masterForFamily(family) {
+    return this.sectForFamily(family)?.master || null;
+  }
+
+  setSect(region, family, master, contrib = 0) {
+    this.ensureSects();
+    this.families[region] = { family, master: master || null, contrib: contrib || 0 };
+    this.syncPrimarySect();
+    return this.families[region];
+  }
+
+  removeSect(region) {
+    this.ensureSects();
+    const old = this.families[region];
+    if (!old) return null;
+    delete this.families[region];
+    this.syncPrimarySect();
+    return { region, family: old.family, master: old.master || null, contrib: old.contrib || 0 };
+  }
+
+  clearSects() {
+    this.families = {};
+    this.syncPrimarySect();
+  }
+
+  // 主要門派（family/master/contrib）給舊程式與單一顯示用；多師門時取最後拜入的那個
+  syncPrimarySect() {
+    const list = Object.values(this.families || {});
+    if (list.length) {
+      const s = list[list.length - 1];
+      this.family = s.family;
+      this.master = s.master || null;
+      this.contrib = s.contrib || 0;
+    } else {
+      this.family = null;
+      this.master = null;
+      this.contrib = 0;
+    }
   }
 
   tell(text) {
@@ -366,7 +459,7 @@ export class Player extends Living {
       hp: this.hp, jing: this.jing, neili: this.neili, maxNeili: this.maxNeili,
       exp: this.exp, pot: this.pot, gold: this.gold, bank: this.bank, realm: this.realm,
       skills: this.skills, pts: this.pts, enabled: this.enabled, enabledSet: this.enabledSet,
-      family: this.family, master: this.master, contrib: this.contrib, betrayals: this.betrayals,
+      family: this.family, master: this.master, contrib: this.contrib, families: this.families, betrayals: this.betrayals,
       food: this.food, water: this.water, enforce: this.enforce, deviation: this.deviation,
       fame: this.fame, wanted: this.wanted, kills: this.kills, deaths: this.deaths, ghost: this.ghost,
       quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan,
@@ -398,6 +491,8 @@ export class Player extends Living {
       }
     }
     p.savedLocation = data.location;
+    p.ensureSects();
+    if (Object.keys(p.families).length) p.syncPrimarySect();
     return p;
   }
 }

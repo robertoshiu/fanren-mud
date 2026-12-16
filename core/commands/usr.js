@@ -14,10 +14,14 @@ export default [
       const R = w.d.rank;
       const t = REALMS[me.realm];
       const L = (s) => `  ${s}\n`;
+      const sects = me.sectList?.() || (me.family ? [{ family: me.family, master: me.master, contrib: me.contrib, region: '星團' }] : []);
+      const sectText = sects.length ? sects.map((s) => `${R.familyName(s.family)}（${s.region}）`).join('、') : R.familyName(null);
+      const masterText = sects.length ? sects.map((s) => (s.master ? w.protos.get(s.master)?.name || '？' : '無')).join('、') : '無';
+      const contribText = sects.length <= 1 ? (sects[0]?.contrib || 0) : sects.map((s) => `${R.familyName(s.family)} ${s.contrib}`).join('、');
       let o = `${R.title(me)} ${me.short()}\n`;
       o += ' ─────────────────────────────────────────\n';
-      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${R.familyName(me.family)}`);
-      o += L(`師父：${me.master ? w.protos.get(me.master)?.name || '？' : '無'}　師門貢獻：${me.contrib}　叛師：${me.betrayals} 次`);
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 區）` : ''}`);
+      o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attrs[k]}{NOR}`).join('　'));
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
       o += L(`等級：{HIY}${w.d.skills.power(me)}{NOR}（依武功與內力綜合計算，區域與劇情的建議等級都以這個為準）`);
@@ -109,7 +113,10 @@ export default [
       const p = w.findPlayer(id);
       const data = p ? p.toJSON() : await w.storage.loadPlayer(id);
       if (!data) return me.tell('沒有這位玩家。\n');
-      me.tell(`${data.name}(${data.id})　${w.d.rank.familyName(data.family)}　境界：${REALMS[data.realm || 0].name}
+      const fams = data.families && Object.keys(data.families).length
+        ? Object.values(data.families).map((s) => w.d.rank.familyName(s.family)).join('、')
+        : w.d.rank.familyName(data.family);
+      me.tell(`${data.name}(${data.id})　${fams}　境界：${REALMS[data.realm || 0].name}
   ${p?.session ? '{HIG}目前在線上{NOR}' : '目前不在線上'}　遊戲時間：${Math.floor((data.playTime || 0) / 60)} 小時
   配偶：${data.spouse?.name || '無'}　法提瑪：${data.fatima?.name || '無'}　名聲：${data.fame || 0}\n`);
     },

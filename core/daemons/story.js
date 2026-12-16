@@ -46,7 +46,7 @@ export default {
   },
 
   current(line, st) {
-    return line.steps[st.step] || null;
+    return line.steps[st?.step] || null;
   },
 
   // 已經寫成「某某說：「……」」的句子直接當敘述，不再包一層「某某說道：」
@@ -302,11 +302,18 @@ export default {
     let o = '';
     for (const [line, st] of this.active(p)) {
       const step = this.current(line, st);
-      if (!step) continue;
+      if (!step) {
+        o += `{HIM}【劇情・${line.title}】{NOR} 存檔進度異常（第 ${(Number(st?.step) || 0) + 1} 步，共 ${line.steps.length} 步）；請向開始劇情的人重新打聽，或回報巫師。\n`;
+        continue;
+      }
       const need = step.goal.count || 1;
       const hint = this.stepHint(step);
       o += `{HIM}【劇情・${line.title} ${st.step + 1}/${line.steps.length}】${step.title}{NOR}\n  ${step.desc}${need > 1 ? `（${st.n || 0}/${need}）` : ''}\n${hint ? `  {CYN}去哪裡：${hint}（travel quest 自動帶路）{NOR}\n` : ''}`;
       o += this.world.d.require.text(this.extraHints(p, step));
+    }
+    for (const [id, st] of Object.entries(p.quests.lines || {})) {
+      if (this.lines.has(id)) continue;
+      o += `{HIM}【劇情・未知代號】{NOR} 存檔中的「${id}」（第 ${(Number(st?.step) || 0) + 1} 步）找不到對應內容；請回報巫師處理。\n`;
     }
     return o;
   },
@@ -325,6 +332,8 @@ export default {
       o += `  ${line.title}（${z?.world?.name || z?.name}，建議 ${line.levels || z?.world?.levels || '?'}）　${status}\n`;
       if (!st && !done && giver) o += `    開始：找${giver.name}打聽「${String(line.topic || '劇情').split('|')[0]}」\n`;
     }
+    const unknown = Object.keys(p.quests.lines || {}).filter((id) => !this.lines.has(id));
+    if (unknown.length) o += `{YEL}  存檔中有 ${unknown.length} 條對不到目前內容的劇情代號：${unknown.join('、')}（請回報巫師處理）。{NOR}\n`;
     p.tell(o);
   },
 };
