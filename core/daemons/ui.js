@@ -63,7 +63,7 @@ export default {
         name: it.name,
         quality: it.quality || 'common',
         type: it.type || 'misc',
-        slot: it.weapon ? 'weapon' : it.armor?.slot || null,
+        slot: it.equipped || (it.weapon ? 'weapon' : it.armor?.slot || null),
         equipped: !!it.equipped,
         count,
         value: it.value || 0,

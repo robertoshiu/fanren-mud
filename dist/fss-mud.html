@@ -131,6 +131,11 @@ button:disabled { opacity: 0.28; cursor: default; }
 .chips.combat:not([hidden]) { display: flex; }
 .chips.combat button { border-color: #4a2030; }
 .chips.combat .warn { color: #ff9a9a; }
+
+/* 背包分類頁籤 */
+.inv-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.inv-tabs button { border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+.inv-tabs button.on { color: var(--gold); border-color: var(--gold2); font-weight: 600; }
 .perform-chips { display: contents; }
 .perform-chips button { color: var(--gold); }
 .perform-chips button.cd { color: var(--dim); }
@@ -35803,36 +35808,41 @@ __exports.default = {
 
 };
 __defs["core/content/sims.js"] = function (__exports, __require) {
-// 模擬玩家：在各世界的練功路線上自行遊走練功的「玩家」。
-// - 只在自己門派所屬世界的練功路線（route 開頭的房間）裡走動，找比自己弱一點的怪物練功
-// - 學的是該區域門派的功法（內功一定有，部分門派還有輕功、招架、兵器的特殊功）
-// - 全世界常駐、每個門派最多 2 名（共 45 名）；不會主動攻擊玩家；區域裡有玩家時等級最高只比玩家高 3 級
-// - 死了會公告，屍體留在原地，身上的東西全部掉出來；過一陣子在路線上重新出現
+// 模擬玩家：在各世界自行遊走練功的「玩家」。
+// - 在門派所屬的世界（zone，或 zones 列出的幾個區域）裡走動，找比自己弱一點的怪物練功
+// - 學的是該區域門派的功法（多數有內功，部分門派還有輕功、招架、兵器的特殊功）
+// - 全世界常駐、每個門派最多 2 名（共 108 名）；不會主動攻擊玩家；區域裡有玩家時等級最高只比玩家高 3 級
+// - 死了會公告，屍體留在原地，身上的東西全部掉出來；過一陣子重新出現
 // 這個檔案產生一個沒有房間的區域「sim」：NPC 原型與新的內功秘笈都放在這裡。
 
 const SIM_NOTE = '（這是一位模擬玩家：inspect 可以查看完整狀態與可掉落物品。不會主動攻擊你。）';
 
-// cat：出手用的武功類別（決定兵器與攻擊敘述）；force：內功；extra：其他激發的特殊功（類別 → 武功）
+// 星團本土（王都與周邊）：王國的門派在這幾個區域走動
+const HOME = ['village', 'capital', 'mountains', 'wilds', 'eastwood', 'ruins', 'hasuha', 'abyss', 'peak'];
+
+// cat：出手用的武功類別（決定兵器與攻擊敘述）；force：內功（可以沒有）；extra：其他激發的特殊功（類別 → 武功）
 // manual：本門內功秘笈（掉落機率 20%）；moves：沒有特殊兵器功夫的門派，用招式名稱寫攻擊敘述
+// zones：活動的區域（不寫就是 zone 一個）；levels：生成等級範圍（不寫就看那個世界練功路線的怪物等級）
+// members：[{ key, name, eng, gender }]；mem：簡寫 [['名字', 'm'|'f'], …]，英文代號自動用門派代號加編號
 const SIM_SECTS = [
-  // ---------- 星團（雷霆峰練功路線） ----------
+  // ---------- 星團本土（王都與周邊） ----------
   {
-    id: 'knight', zone: 'peak', name: '格利斯騎士團', force: 'knight-force', cat: 'sword', weapon: 'common/spad', wear: ['common/knight-armor'],
+    id: 'knight', zone: 'capital', zones: HOME, levels: [5, 100], name: '格利斯騎士團', force: 'knight-force', cat: 'sword', weapon: 'common/spad', wear: ['common/knight-armor'],
     extra: { sword: 'starlight-sword', parry: 'starlight-sword', dodge: 'knight-step' },
     members: [{ key: 'arthur', name: '亞瑟', eng: 'Arthur', gender: 'male' }, { key: 'elaine', name: '伊蓮', eng: 'Elaine', gender: 'female' }],
   },
   {
-    id: 'mage', zone: 'peak', name: '王立魔導院', force: 'mage-force', cat: 'spells', weapon: 'common/wand', wear: ['common/robe'],
+    id: 'mage', zone: 'capital', zones: HOME, levels: [5, 100], name: '王立魔導院', force: 'mage-force', cat: 'spells', weapon: 'common/wand', wear: ['common/robe'],
     extra: { spells: 'star-thunder', parry: 'star-thunder', dodge: 'void-step' },
     members: [{ key: 'merlin', name: '梅林', eng: 'Merlin', gender: 'male' }, { key: 'sylvia', name: '希爾薇', eng: 'Sylvia', gender: 'female' }],
   },
   {
-    id: 'taiyi', zone: 'peak', name: '太一宗', force: 'taiyi-force', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/robe'],
+    id: 'taiyi', zone: 'mountains', zones: HOME, levels: [5, 100], name: '太一宗', force: 'taiyi-force', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/robe'],
     extra: { sword: 'flying-sword', parry: 'flying-sword', dodge: 'shrink-earth' },
     members: [{ key: 'qingxu', name: '清虛', eng: 'Qingxu', gender: 'male' }, { key: 'lingyue', name: '凌月', eng: 'Lingyue', gender: 'female' }],
   },
   {
-    id: 'liuyun', zone: 'peak', name: '流雲門', force: 'liuyun-force', cat: 'unarmed', wear: ['common/cloth', 'common/boots'],
+    id: 'liuyun', zone: 'mountains', zones: HOME, levels: [5, 100], name: '流雲門', force: 'liuyun-force', cat: 'unarmed', wear: ['common/cloth', 'common/boots'],
     extra: { unarmed: 'liuyun-palm', parry: 'liuyun-palm', dodge: 'cloud-step' },
     members: [{ key: 'xiaofeng', name: '曉風', eng: 'Xiaofeng', gender: 'male' }, { key: 'yunxiu', name: '雲岫', eng: 'Yunxiu', gender: 'female' }],
   },
@@ -35962,8 +35972,86 @@ const SIM_SECTS = [
     id: 'thieves', zone: 'w-lost', name: '盜賊公會', force: 'shadow-breath', cat: 'blade', weapon: 'common/iron-blade', wear: ['common/cloth', 'common/boots'],
     manual: 'sim/shadow-manual',
     moves: ['「背刺」', '「影襲」', '「割喉」', '「煙霧突擊」'],
-    members: [{ key: 'vex', name: '維克斯', eng: 'Vex', gender: 'male' }],
+    members: [{ key: 'vex', name: '維克斯', eng: 'Vex', gender: 'male' }, { key: 'nyx', name: '妮克絲', eng: 'Nyx', gender: 'female' }],
   },
+
+  // ---------- 星團本土：王國的其他團體（只用基本功，招式寫在 moves） ----------
+  { id: 'mercenary', zone: 'capital', zones: HOME, levels: [5, 90], name: '傭兵公會', cat: 'blade', weapon: 'common/iron-blade', wear: ['common/leather-armor'],
+    moves: ['「破陣斬」', '「迴旋劈」', '「盾擊」', '「蠻牛衝撞」'], mem: [['巴洛克', 'm'], ['琳恩', 'f']] },
+  { id: 'relic', zone: 'ruins', zones: HOME, levels: [10, 90], name: '遺跡獵人', cat: 'whip', weapon: 'common/leather-whip', wear: ['common/leather-armor', 'common/boots'],
+    moves: ['「蛇行鞭」', '「纏索」', '「回身抽擊」', '「捲地鞭」'], mem: [['艾瑞絲', 'f'], ['托比', 'm']] },
+  { id: 'drifter', zone: 'wilds', zones: HOME, levels: [5, 80], name: '星際流浪者', cat: 'unarmed', wear: ['common/cloth', 'common/boots'],
+    moves: ['「流星踢」', '「迴旋肘」', '「無重力拳」', '「彗尾掃」'], mem: [['卡蘭', 'm'], ['諾娃', 'f']] },
+  { id: 'royalguard', zone: 'capital', zones: HOME, levels: [15, 100], name: '王國近衛軍', cat: 'staff', weapon: 'common/steel-spear', wear: ['common/knight-armor', 'common/helmet'],
+    moves: ['「近衛突刺」', '「槍陣橫掃」', '「守城式」', '「破鋒」'], mem: [['雷歐', 'm'], ['薇拉', 'f']] },
+  { id: 'mhschool', zone: 'hasuha', zones: HOME, levels: [10, 90], name: '機甲學院', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/gloves'],
+    moves: ['「推進拳」', '「裝甲肘」', '「關節技」', '「噴射踢」'], mem: [['傑特', 'm'], ['蜜拉', 'f']] },
+
+  // ---------- 俠客古道：其他金庸門派 ----------
+  { id: 'gaibang', zone: 'w-xiake', name: '丐幫', cat: 'unarmed', wear: ['common/cloth'],
+    moves: ['「亢龍有悔」', '「見龍在田」', '「飛龍在天」', '「打狗棒法」'], mem: [['魯大有', 'm'], ['小青', 'f']] },
+  { id: 'emei', zone: 'w-xiake', name: '峨嵋派', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/robe'],
+    moves: ['「金頂綿掌」', '「峨嵋劍法」', '「佛光普照」', '「截手九式」'], mem: [['靜玄', 'f'], ['丁敏', 'f']] },
+  { id: 'kongtong', zone: 'w-xiake', name: '崆峒派', cat: 'unarmed', wear: ['common/cloth'],
+    moves: ['「七傷拳」', '「崆峒伏虎」', '「金剛拳」', '「傷心拳」'], mem: [['唐文', 'm'], ['宗維', 'm']] },
+  { id: 'taohua', zone: 'w-xiake', name: '桃花島', force: 'jiuyin-zhenjing', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/robe'],
+    manual: 'w-xiake/jiuyin-manual', moves: ['「落英神劍」', '「玉簫劍法」', '「彈指神通」', '「碧海潮生」'], mem: [['陸冠', 'm'], ['程瑤', 'f']] },
+  { id: 'baituo', zone: 'w-xiake', name: '白駝山', force: 'nilian-jiuyin', cat: 'staff', weapon: 'common/quarterstaff', wear: ['common/cloth'],
+    manual: 'w-xiake/reversed-jiuyin', moves: ['「蛤蟆功」', '「靈蛇杖法」', '「神駝雪山掌」', '「逆轉經脈」'], mem: [['歐陽克', 'm'], ['白駝女', 'f']] },
+  { id: 'xingxiu', zone: 'w-xiake', name: '星宿派', force: 'huagong-dafa', cat: 'unarmed', wear: ['common/cloth'],
+    manual: 'w-xiake/huagong-manual', moves: ['「抽髓掌」', '「腐屍毒」', '「三陰蜈蚣爪」', '「煉心彈」'], mem: [['摘星子', 'm'], ['阿紫', 'f']] },
+  { id: 'shenlong', zone: 'w-xiake', name: '神龍教', cat: 'unarmed', wear: ['common/cloth'],
+    moves: ['「英雄三招」', '「美人三招」', '「神龍擺尾」', '「化骨綿掌」'], mem: [['許雪亭', 'm'], ['方怡', 'f']] },
+  { id: 'lingjiu', zone: 'w-xiake', name: '靈鷲宮', cat: 'unarmed', wear: ['common/robe'],
+    moves: ['「天山折梅手」', '「天山六陽掌」', '「生死符」', '「八荒六合」'], mem: [['梅劍', 'f'], ['竹劍', 'f']] },
+  { id: 'wudu', zone: 'w-xiake', name: '五毒教', cat: 'whip', weapon: 'common/leather-whip', wear: ['common/cloth'],
+    moves: ['「千蛛萬毒手」', '「金蛇鞭」', '「蝕骨針」', '「五毒神掌」'], mem: [['藍鳳', 'f'], ['岑其', 'm']] },
+  { id: 'dali', zone: 'w-xiake', name: '大理段氏', cat: 'unarmed', wear: ['common/robe'],
+    moves: ['「一陽指」', '「六脈神劍」', '「少商劍」', '「中衝劍」'], mem: [['段延', 'm'], ['木婉', 'f']] },
+  { id: 'xueshan', zone: 'w-xiake', name: '雪山派', cat: 'sword', weapon: 'common/iron-sword', wear: ['common/leather-armor'],
+    moves: ['「雪山劍法」', '「老枝橫斜」', '「雪泥鴻爪」', '「梅雪爭春」'], mem: [['白萬', 'm'], ['花萬紫', 'f']] },
+
+  // ---------- 再戰江湖：五嶽與青城 ----------
+  { id: 'hengshan', zone: 'w-jianghu', name: '衡山派', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/cloth'],
+    moves: ['「百變千幻衡山雲霧十三式」', '「一劍落九雁」', '「泉鳴芙蓉」', '「鶴翔紫蓋」'], mem: [['向大年', 'm'], ['曲非煙', 'f']] },
+  { id: 'hengshan2', zone: 'w-jianghu', name: '恆山派', cat: 'sword', weapon: 'common/iron-sword', wear: ['common/robe'],
+    moves: ['「恆山劍法」', '「萬花劍」', '「金針渡劫」', '「天紳倒懸」'], mem: [['儀和', 'f'], ['儀清', 'f']] },
+  { id: 'taishan', zone: 'w-jianghu', name: '泰山派', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/leather-armor'],
+    moves: ['「岱宗如何」', '「泰山十八盤」', '「快活三」', '「七星落長空」'], mem: [['天乙', 'm'], ['遲百城', 'm']] },
+  { id: 'qingcheng', zone: 'w-jianghu', name: '青城派', cat: 'sword', weapon: 'common/iron-sword', wear: ['common/cloth'],
+    moves: ['「松風劍法」', '「摧心掌」', '「青城鬼影」', '「三峽十八彎」'], mem: [['于人豪', 'm'], ['羅人英', 'm']] },
+
+  // ---------- 苦境武林：其他流派 ----------
+  { id: 'fomen', zone: 'w-pili', name: '佛門', cat: 'unarmed', wear: ['common/robe'],
+    moves: ['「大慈大悲掌」', '「菩提印」', '「卍字佛印」', '「佛心禪定」'], mem: [['了悟', 'm'], ['明心', 'm']] },
+  { id: 'xuanzong', zone: 'w-pili', name: '玄宗', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/robe'],
+    moves: ['「太極八卦陣」', '「道玄劍」', '「兩儀劍式」', '「六絃劍氣」'], mem: [['紫玄', 'm'], ['青絃', 'f']] },
+  { id: 'daozong', zone: 'w-pili', name: '刀宗', cat: 'blade', weapon: 'common/steel-saber', wear: ['common/leather-armor'],
+    moves: ['「千刃斬」', '「刀狂劍痴」', '「斷水流」', '「無鋒刀」'], mem: [['寒鋒', 'm'], ['刃姬', 'f']] },
+
+  // ---------- 金庸修真錄：仙門 ----------
+  { id: 'shushan', zone: 'w-xiuzhen', name: '蜀山派', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/robe'],
+    moves: ['「萬劍訣」', '「天劍」', '「御劍伏魔」', '「劍掃八荒」'], mem: [['逍遙生', 'm'], ['靈兒', 'f']] },
+  { id: 'penglai', zone: 'w-xiuzhen', name: '蓬萊仙島', cat: 'sword', weapon: 'common/iron-sword', wear: ['common/robe'],
+    moves: ['「醉仙望月步」', '「陰陽十二天」', '「醉臥沙場」', '「仙風雲體」'], mem: [['酒小仙', 'm'], ['書小仙', 'f']] },
+
+  // ---------- 風雲城 ----------
+  { id: 'wushuang', zone: 'w-fengyun', name: '無雙城', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/leather-armor'],
+    moves: ['「無雙劍法」', '「傾城之戀」', '「劍二十三」', '「無雙無對」'], mem: [['獨孤鳴', 'm'], ['明月', 'f']] },
+
+  // ---------- 異想世界 ----------
+  { id: 'tianjian', zone: 'w-dream', name: '天劍派', cat: 'sword', weapon: 'common/steel-sword', wear: ['common/robe'],
+    moves: ['「以心御劍」', '「天劍式」', '「劍心通明」', '「流光一閃」'], mem: [['雲飛', 'm'], ['雪晴', 'f']] },
+  { id: 'yufa', zone: 'w-dream', name: '御法宗', cat: 'spells', weapon: 'common/wand', wear: ['common/robe'],
+    moves: ['「五雷符」', '「封魔印」', '「太乙神火」', '「天罡咒」'], mem: [['張小符', 'm'], ['晴子', 'f']] },
+  { id: 'huangji', zone: 'w-dream', name: '皇極門', cat: 'unarmed', wear: ['common/leather-armor'], extra: { unarmed: 'huangji-fist', parry: 'huangji-fist' },
+    manual: 'w-dream/side-jingzhe-fist-manual', mem: [['龍青川', 'm'], ['鳳鳴', 'f']] },
+
+  // ---------- 東方故事 ----------
+  { id: 'xueting', zone: 'w-eastern', name: '雪亭鏢局', cat: 'blade', weapon: 'common/iron-blade', wear: ['common/leather-armor'],
+    moves: ['「八方刀」', '「鏢旗斬」', '「雪亭三疊」', '「趟子手」'], mem: [['林大鏢頭', 'm'], ['小雪', 'f']] },
+  { id: 'tianchao', zone: 'w-eastern', name: '天朝禁衛', cat: 'staff', weapon: 'common/steel-spear', wear: ['common/helmet'],
+    moves: ['「禁衛槍」', '「龍騰式」', '「金甲突刺」', '「護駕橫掃」'], mem: [['趙統領', 'm'], ['錢校尉', 'm']] },
 ];
 
 // 新的內功秘笈（沒有固定出處，由模擬玩家掉落）
@@ -36003,8 +36091,8 @@ function buildZone() {
     items[key] = { name, ids, unit: '冊', type: 'book', book: { skill, max: 140 }, value: 9000, weight: 1, desc };
   }
   for (const s of SIM_SECTS) {
-    const special = { [s.force]: 10, ...Object.fromEntries(Object.values(s.extra || {}).map((sp) => [sp, 10])) };
-    const enable = { force: s.force, ...(s.extra || {}) };
+    const special = { ...(s.force ? { [s.force]: 10 } : {}), ...Object.fromEntries(Object.values(s.extra || {}).map((sp) => [sp, 10])) };
+    const enable = { ...(s.force ? { force: s.force } : {}), ...(s.extra || {}) };
     for (const m of s.members) {
       npcs[`${s.id}-${m.key}`] = {
         name: m.name,
@@ -36031,6 +36119,11 @@ function buildZone() {
     }
   }
   return { id: 'sim', name: '模擬玩家', npcs, items, rooms: {} };
+}
+
+// 簡寫的成員（mem）展開成 members：英文代號用門派代號加編號
+for (const s of SIM_SECTS) {
+  if (s.mem) s.members = s.mem.map(([name, g], i) => ({ key: `m${i + 1}`, name, eng: `${s.id}${i + 1}`, gender: g === 'f' ? 'female' : 'male' }));
 }
 
 __exports.default = buildZone();
@@ -36520,6 +36613,7 @@ __exports.default = {
 《菁英》與《首領》會使用特殊招式。看到「⚠ 蓄力」時，趕快 defend 或 flee。
 絕招有冷卻時間（perform 會列出），網頁版戰鬥時下方會出現絕招按鈕。
 判定順序：對方先閃避（輕功），再招架，都失敗才命中。
+死鬥中把怪物打倒：你先出手的直接死；先撲向你的主動攻擊敵人，普通一擊先昏倒、下一擊才致命（暴擊當場斃命）。
 氣血歸零會昏迷；死鬥中昏迷可能被對手下殺手。
 死後魂魄進入「虛數迴廊」，走到復生之門（out）就會在最後拜訪的神殿復活。
 死亡懲罰：經驗 −2%、潛能減半、每項技能 30% 機率退一級。經驗 1000 以下的新手沒有懲罰。
@@ -36658,14 +36752,16 @@ top tower 看登塔排行。
   星團雷劫峰：格利斯騎士團、王立魔導院、太一宗、流雲門
   俠客古道：少林派、古墓派、逍遙派、明教　　再戰江湖：華山派、嵩山派、日月神教
   苦境武林：苦境散人、異度魔界、儒門、魔界、天外神族　　金庸修真錄：武當派、全真教　　風雲城：天下會
-  萬王之王：戰士公會、法師公會　　失落的國度：光明神殿、盜賊公會（共 45 名）
+  萬王之王：戰士公會、法師公會　　失落的國度：光明神殿、盜賊公會
+  王國本土（王都、星墜村、星隱山、北境荒野、沉星林、遺跡、拉特蘭港、雷劫峰）：騎士團、魔導院、太一宗、流雲門、傭兵公會、遺跡獵人、星際流浪者、王國近衛軍、機甲學院
+  俠客古道另有丐幫、峨嵋、崆峒、桃花島、白駝山、星宿派、神龍教、靈鷲宮、五毒教、大理段氏、雪山派；再戰江湖另有衡山、恆山、泰山、青城；苦境另有佛門、玄宗、刀宗；修真另有蜀山、蓬萊；風雲城另有無雙城；異想世界有天劍派、御法宗、皇極門；東方故事有雪亭鏢局、天朝禁衛（共 108 名）
   ・全世界常駐：開服就在各世界裡，你不在的地方他們也真的在打怪、升級、陣亡。每個門派最多 2 名，只在自己的世界裡活動（練功路線、城鎮、野外都會走到，不進清靜之地）；在城裡不動手，也不打有名有姓的劇情人物。
   ・等級依那條路線的怪物等級而定，打贏怪物有機會升級；你在那個區域時，最高只會比你高 3 級，沒有下限。
   ・不會主動攻擊你，但你要切磋（fight）或動手（kill）都可以。
   ・被玩家或怪物殺死都會公告；屍體留在原地，身上的兵器、衣服全部都在，經過的人可以 loot。陣亡 9 分鐘後才重新出現。
   ・可能掉落本門的內功秘笈（兩成），例如古墓派的《玉女心經》、日月神教的《吸星大法》。
 {HIY}結盟討伐{NOR}：遇上比你高 5 級以上的敵人，可以找身邊的模擬玩家結盟（最多 2 名，不會拒絕）：
-  ally targets            列出這一區夠格討伐的敵人：近的在前，附編號、等級、幾步路
+  ally targets            列出這一區與附近 10 步內（跨區也算）夠格討伐的敵人：近的在前，附編號、等級、幾步路；隔壁有危險警示、但敵人剛好不在時也會說明
   ally 〈模擬玩家〉 〈編號〉  用清單上的編號指定目標
   ally 〈模擬玩家〉 〈名字〉  名字可以只打一部分；同名的好幾隻挑最近的，不同名的會列出來讓你用編號挑
   ally 〈模擬玩家〉          再找一名盟友，討伐同一個目標
@@ -36703,7 +36799,7 @@ top tower 看登塔排行。
   2. learn 學會特殊功夫，例如 learn 師父 knight-sword。
   3. 練到絕招要求的等級（learn、practice、打怪、切磋都會長進）。練到的那一刻會跳出「領悟了絕招」的提示。
   4. 戰鬥中輸入 perform 〈類別.代號〉 施展，例如 perform sword.duanxing；要耗內力，用過有冷卻時間。
-會的絕招全部都能用，不必先激發，也不分門派（叛師後原門派的絕招照樣能用）；只要手上的兵器合適（劍招要持劍、拳腳招要空手）。
+會的絕招全部都能用，不必先激發，也不分門派（叛師後原門派的絕招照樣能用）；只要手上的兵器合適（劍招要持劍）；拳腳的絕招拿著兵器也能施展（那一招是空手打的，不算兵器傷害）。
 輸入 perform 會列出可以施展的絕招，以及還沒練成的絕招差在哪裡；網頁版在「武功」分頁也看得到。
 `,
   enhance: `{HIY}◎ 裝備強化 ◎{NOR}
@@ -37090,10 +37186,11 @@ __exports.default = {
     return 'unarmed';
   },
 
-  // 能用哪些類別出招：雙手兵器時兩把各自的類別（一劍一刀就是劍法和刀法都能出招、施展絕招）
+  // 能用哪些類別出招：雙手兵器時兩把各自的類別（一劍一刀就是劍法和刀法都能出招、施展絕招）；
+  // 拳腳的絕招拿著兵器也能施展（空出的拳腳、肘膝照樣能打），所以拳腳一定在內
   attackCats(l) {
     const ws = l.weapons?.() || [];
-    return ws.length ? [...new Set(ws.map((x) => x.weapon.skill))] : [this.attackCat(l)];
+    return ws.length ? [...new Set([...ws.map((x) => x.weapon.skill), 'unarmed'])] : [this.attackCat(l)];
   },
 
   attackAction(l, cat, sp = this.pick(l, cat)) {
@@ -37351,6 +37448,8 @@ __exports.default = {
   startFight(a, t, mode = 'fight') {
     if (a.isPlayer) this.world.d.guide?.hint(a, 'firstFight');
     if (t.isPlayer) this.world.d.guide?.hint(t, 'firstFight');
+    // 記住是誰先動手：怪物先撲向玩家（伏擊），之後被打倒時才會先昏倒；玩家自己先出手的，打倒就直接死
+    if (a instanceof Npc && t instanceof Player && !t.targets.includes(a)) (a.ambushed ||= new Set()).add(t);
     if (!a.targets.includes(t)) a.targets.push(t);
     if (!t.targets.includes(a)) t.targets.push(a);
     if (mode === 'kill') {
@@ -37752,11 +37851,12 @@ __exports.default = {
     }
     t.hp = 0;
     // 拚命的戰鬥裡，怪物被打倒：
-    //   主動攻擊的敵人——最後一擊是暴擊當場斃命；普通一擊先昏倒（下一擊才致命）；昏倒過一次、傷還沒養好的再被打倒直接死
-    //   其他怪物——直接死
+    //   先撲向你的主動攻擊敵人——最後一擊是暴擊當場斃命；普通一擊先昏倒（下一擊才致命）；昏倒過一次、傷還沒養好的再被打倒直接死
+    //   其他（包括你先出手的主動攻擊敵人）——直接死
     // 玩家被打倒照舊先昏倒，再被對方補刀
     if (a && this.lethal(a, t) && !t.isPlayer) {
-      if (!t.has?.('aggressive')) {
+      const ambusher = t.has?.('aggressive') && [...(t.ambushed || [])].some((x) => x === a || a.ally?.leader === x);
+      if (!ambusher) {
         if (opts.crit) this.msg(t.room(), '{HIR}這一擊正中要害！{NOR}', a, t);
         return this.die(t, a);
       }
@@ -41789,7 +41889,7 @@ __exports.default = {
         name: it.name,
         quality: it.quality || 'common',
         type: it.type || 'misc',
-        slot: it.weapon ? 'weapon' : it.armor?.slot || null,
+        slot: it.equipped || (it.weapon ? 'weapon' : it.armor?.slot || null),
         equipped: !!it.equipped,
         count,
         value: it.value || 0,
@@ -42786,20 +42886,23 @@ __exports.default = {
     return SIM_SECTS.find((s) => s.id === id) || null;
   },
 
-  // 門派的活動範圍：所屬世界（區域）裡所有不是清靜之地（safe）的房間，練功路線、城鎮、野外都會走到
+  // 門派活動的區域：zones（幾個區域，例如王國本土）或 zone 一個
+  zonesOf(sect) {
+    return sect.zones || [sect.zone];
+  },
+
+  // 門派的活動範圍：這些區域裡所有不是清靜之地（safe）的房間，練功路線、城鎮、野外都會走到
   region(sect) {
-    const zone = this.world.zones.get(sect.zone);
-    return zone ? zone.rooms.filter((r) => !r.has('safe')) : [];
+    return this.zonesOf(sect).flatMap((z) => this.world.zones.get(z)?.rooms || []).filter((r) => !r.has('safe'));
   },
 
   inRegion(sect, room) {
-    return !!room && room.zone === sect.zone && !room.has('safe');
+    return !!room && this.zonesOf(sect).includes(room.zone) && !room.has('safe');
   },
 
   // 決定生成等級用的房間：這個世界的練功路線（沒有的話整個區域）
   levelRooms(sect) {
-    const zone = this.world.zones.get(sect.zone);
-    const train = zone ? zone.rooms.filter((r) => r.id.split('/')[1].startsWith('train-')) : [];
+    const train = this.region(sect).filter((r) => r.id.split('/')[1].startsWith('train-'));
     return train.length ? train : this.region(sect);
   },
 
@@ -42822,7 +42925,10 @@ __exports.default = {
   // 生成缺的模擬玩家（每個門派補到最多 2 名；剛死的要等冷卻）
   spawnAll() {
     for (const s of SIM_SECTS) {
-      const rooms = this.region(s);
+      // 在門派的大本營（zone）出生，之後才慢慢走遍整個活動範圍
+      const all = this.region(s);
+      const home = all.filter((r) => r.zone === s.zone);
+      const rooms = home.length ? home : all;
       if (!rooms.length) continue;
       let n = 0;
       for (const m of s.members) {
@@ -42856,6 +42962,7 @@ __exports.default = {
   },
 
   regionLevels(sect) {
+    if (sect.levels) return sect.levels;
     const lv = [];
     for (const r of this.levelRooms(sect)) for (const s of r.spawns) if (s.kind === 'npc') lv.push(this.world.protos.get(s.id)?.level || 0);
     const ok = lv.filter(Boolean);
@@ -43038,15 +43145,34 @@ __exports.default = {
     return this.huntable(l) && S.power(l) - S.power(p) > this.ALLY_GAP;
   },
 
-  // ally targets：玩家所在區域裡夠格討伐的敵人，近的優先、同距離等級高的優先
+  // ally targets：玩家所在區域、或走 NEAR_STEPS 步以內（跨區也算）夠格討伐的敵人，近的優先、同距離等級高的優先
+  NEAR_STEPS: 10,
+
   candidates(p, limit = 20) {
     const S = this.world.d.skills;
     const zone = p.room()?.zone;
     const dist = this.distances(p);
     return [...this.world.livings]
-      .filter((l) => l.room()?.zone === zone && this.worthy(p, l))
+      .filter((l) => this.worthy(p, l) && (l.room()?.zone === zone || this.stepsTo(dist, l) <= this.NEAR_STEPS))
       .sort((a, b) => this.stepsTo(dist, a) - this.stepsTo(dist, b) || S.power(b) - S.power(a))
       .slice(0, limit);
+  },
+
+  // 隔壁有危險警示、但那裡的敵人現在不在（被打倒了，還沒重生）：說明一下，免得以為 ally targets 壞了
+  absentDangers(p) {
+    const w = this.world;
+    const Sv = w.d.service;
+    const room = p.room();
+    if (!Sv || !room) return [];
+    const out = [];
+    for (const [dir, to] of Object.entries(room.exits || {})) {
+      if (!Sv.dangerFor(p, to)) continue;
+      const r = w.room(to);
+      const lv = Sv.dangerOf(to);
+      const here = r?.livings().some((l) => l instanceof Npc && l.has('aggressive') && this.worthy(p, l));
+      if (!here) out.push(`往 ${dir}（${r?.name || to}）的警示敵人（約 ${lv} 級）現在不在那裡——可能剛被打倒或走開了，過一陣子會重生。`);
+    }
+    return out;
   },
 
   // 列出一串目標並記在玩家身上，之後可以用編號指定
@@ -43209,7 +43335,8 @@ __exports.default = {
     L.push(t.ally ? `{HIG}結盟：與${t.ally.leader.name}結盟，討伐${t.ally.target.name}（${S.power(t.ally.target)} 級）{NOR}` : `結盟：無（ally ${t.ids?.[0] || t.name} 〈目標〉 可以邀他討伐比你高 ${this.ALLY_GAP} 級以上的敵人）`);
     L.push(`氣血：${t.hp}/${t.maxHp}　精神：${t.jing}/${t.maxJing}　內力：${t.neili}/${t.maxNeili}`);
     L.push(`膂力 ${t.attrs.str}　悟性 ${t.attrs.int}　根骨 ${t.attrs.con}　身法 ${t.attrs.dex}　福緣 ${t.attrs.luck}`);
-    L.push(`所在：${t.room()?.name || '—'}（活動範圍：${w.zones.get(sect?.zone)?.world?.name || w.zones.get(sect?.zone)?.name || ''}的練功路線）`);
+    const area = sect ? this.zonesOf(sect).map((z) => w.zones.get(z)?.world?.name || w.zones.get(z)?.name).filter(Boolean) : [];
+    L.push(`所在：${t.room()?.name || '—'}（活動範圍：${area.length > 3 ? `${area.slice(0, 3).join('、')}等 ${area.length} 個區域` : area.join('、')}）`);
     L.push('{HIY}〔武功〕{NOR}');
     for (const k of Object.keys(t.skills)) {
       const used = S.enabledAs(t, k).filter((c) => c !== k).map((c) => S.name(c));
@@ -44189,16 +44316,19 @@ __exports.default = [
       me.neili -= pf.cost;
       (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
+      // 拿著兵器施展拳腳絕招：這一招是空手打的，不算兵器傷害
+      const bare = pf.cat === 'unarmed' && me.weapons().length > 0;
+      const wv = { w: bare ? '雙手' : C.pickHand(me, { cat: pf.cat })?.name || '雙手' };
       if (pf.kind === 'damage') {
-        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name, skill: pf.skill, cat: pf.cat });
+        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name, skill: pf.skill, cat: pf.cat, bare });
       } else if (pf.kind === 'multi') {
-        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
-        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name, skill: pf.skill, cat: pf.cat });
+        C.msg(room, pf.msg, me, t, wv);
+        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name, skill: pf.skill, cat: pf.cat, bare });
       } else if (pf.kind === 'aoe') {
-        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
-        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name, skill: pf.skill, cat: pf.cat });
+        C.msg(room, pf.msg, me, t, wv);
+        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name, skill: pf.skill, cat: pf.cat, bare });
       } else if (pf.kind === 'busy') {
-        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
+        C.msg(room, pf.msg, me, t, wv);
         // 同門派的內功加成這一招的成功率
         const ap = C.attackPower(me, pf.cat) * S.forceBoost(me, pf.skill);
         const dp = S.eff(t, 'dodge') * 2 + t.attrs.dex;
@@ -44377,8 +44507,9 @@ __exports.default = [
       }
       if (/^(targets?|list|目標|清單)$/.test(arg)) {
         const list = D.candidates(me);
-        if (!list.length) return me.tell(`這一區沒有比你（${S.power(me)} 級）高 ${D.ALLY_GAP} 級以上、可以討伐的敵人。\n`);
-        return me.tell(D.targetListText(me, list, `{HIY}這一區可以結盟討伐的敵人（比你 ${S.power(me)} 級高 ${D.ALLY_GAP} 級以上，近的在前）：{NOR}`));
+        const absent = D.absentDangers(me).map((x) => `{YEL}  ※ ${x}{NOR}\n`).join('');
+        if (!list.length) return me.tell(`這一區與附近 ${D.NEAR_STEPS} 步內，現在沒有比你（${S.power(me)} 級）高 ${D.ALLY_GAP} 級以上、可以討伐的敵人。\n${absent}`);
+        return me.tell(D.targetListText(me, list, `{HIY}這一區與附近 ${D.NEAR_STEPS} 步內可以結盟討伐的敵人（比你 ${S.power(me)} 級高 ${D.ALLY_GAP} 級以上，近的在前）：{NOR}`) + absent);
       }
       const [simWord, ...rest] = arg.split(/\s+/);
       const sim = findLiving(me, simWord);
@@ -45657,9 +45788,20 @@ __require("web/local.js");
   const QUALITY = { common: '普通', fine: '精良', rare: '稀有', legend: '傳說' };
   const qual = (q) => (QUALITY[q] ? q : 'common');
   const qualSr = (q) => (qual(q) !== 'common' ? h('span', { class: 'sr-only' }, `（${QUALITY[q]}）`) : null);
-  const SLOT_ORDER = ['weapon', 'head', 'body', 'hands', 'feet', 'accessory'];
-  const SLOT_NAMES = { weapon: '武器', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品' };
+  const SLOT_ORDER = ['weapon', 'offhand', 'head', 'body', 'hands', 'feet', 'accessory'];
+  const SLOT_NAMES = { weapon: '右手', offhand: '左手', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品' };
   const TYPE_NAMES = { weapon: '兵器', armor: '防具', food: '食物', drink: '飲品', book: '書籍', pill: '丹藥', misc: '雜物', corpse: '屍體' };
+
+  // 背包分類頁籤
+  const INV_TABS = [['all', '全部'], ['weapon', '兵器'], ['armor', '防具'], ['consume', '丹藥食物'], ['book', '秘笈書籍'], ['misc', '其他']];
+  let invTab = 'all';
+  function invCat(it) {
+    if (it.type === 'weapon' || it.slot === 'weapon' || it.slot === 'offhand') return 'weapon';
+    if (it.type === 'armor') return 'armor';
+    if (it.type === 'food' || it.type === 'drink' || it.type === 'pill') return 'consume';
+    if (it.type === 'book') return 'book';
+    return 'misc';
+  }
   // action → [按鈕文字, 指令, 填進輸入框]
   const ITEM_ACTIONS = {
     wield: ['持握', (k) => `wield ${k}`],
@@ -45718,7 +45860,16 @@ __require("web/local.js");
     const box = tabPanel('inv');
     const d = S.inv;
     if (!d) return rerender(box, [empty('尚未取得背包資料。')]);
-    const items = arr(d.items);
+    const all = arr(d.items);
+    const counts = { all: all.length };
+    for (const it of all) counts[invCat(it)] = (counts[invCat(it)] || 0) + 1;
+    if (invTab !== 'all' && !counts[invTab]) invTab = 'all';
+    const items = invTab === 'all' ? all : all.filter((it) => invCat(it) === invTab);
+    const tabs = h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': '背包分類' },
+      INV_TABS.filter(([k]) => k === 'all' || counts[k]).map(([k, label]) => h('button', {
+        type: 'button', role: 'tab', class: k === invTab ? 'on' : '', 'aria-selected': String(k === invTab), 'data-fk': `invtab:${k}`,
+        onclick: () => { invTab = k; renderInv(); },
+      }, `${label} ${counts[k] || 0}`)));
     const slotIdx = (s) => (SLOT_ORDER.includes(s) ? SLOT_ORDER.indexOf(s) : 99);
     const worn = items.filter((it) => it.equipped).sort((a, b) => slotIdx(a.slot) - slotIdx(b.slot));
     const rest = items.filter((it) => !it.equipped);
@@ -45734,10 +45885,11 @@ __require("web/local.js");
           bar(w, mw, `wt${heavy ? ' heavy' : ''}`, '負重'),
           h('span', { class: `num${heavy ? ' bad' : ''}` }, `${num(w)}/${num(mw)}`)),
         hints.map((t) => h('p', { class: 'hint' }, t))),
+      tabs,
       h('h2', { class: 'sec-title' }, `已裝備（${worn.length}）`),
-      worn.length ? h('ul', { class: 'list' }, worn.map(itemRow)) : empty('身上沒有裝備。'),
+      worn.length ? h('ul', { class: 'list' }, worn.map(itemRow)) : empty(invTab === 'all' ? '身上沒有裝備。' : '這一類沒有裝備中的東西。'),
       h('h2', { class: 'sec-title' }, `隨身物品（${rest.length}）`),
-      rest.length ? h('ul', { class: 'list' }, rest.map(itemRow)) : empty('背包是空的。'),
+      rest.length ? h('ul', { class: 'list' }, rest.map(itemRow)) : empty(invTab === 'all' ? '背包是空的。' : '這一類沒有其他東西。'),
     ];
     if (Array.isArray(d.storage)) {
       nodes.push(

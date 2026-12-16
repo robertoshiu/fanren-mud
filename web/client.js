@@ -683,9 +683,20 @@
   const QUALITY = { common: '普通', fine: '精良', rare: '稀有', legend: '傳說' };
   const qual = (q) => (QUALITY[q] ? q : 'common');
   const qualSr = (q) => (qual(q) !== 'common' ? h('span', { class: 'sr-only' }, `（${QUALITY[q]}）`) : null);
-  const SLOT_ORDER = ['weapon', 'head', 'body', 'hands', 'feet', 'accessory'];
-  const SLOT_NAMES = { weapon: '武器', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品' };
+  const SLOT_ORDER = ['weapon', 'offhand', 'head', 'body', 'hands', 'feet', 'accessory'];
+  const SLOT_NAMES = { weapon: '右手', offhand: '左手', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品' };
   const TYPE_NAMES = { weapon: '兵器', armor: '防具', food: '食物', drink: '飲品', book: '書籍', pill: '丹藥', misc: '雜物', corpse: '屍體' };
+
+  // 背包分類頁籤
+  const INV_TABS = [['all', '全部'], ['weapon', '兵器'], ['armor', '防具'], ['consume', '丹藥食物'], ['book', '秘笈書籍'], ['misc', '其他']];
+  let invTab = 'all';
+  function invCat(it) {
+    if (it.type === 'weapon' || it.slot === 'weapon' || it.slot === 'offhand') return 'weapon';
+    if (it.type === 'armor') return 'armor';
+    if (it.type === 'food' || it.type === 'drink' || it.type === 'pill') return 'consume';
+    if (it.type === 'book') return 'book';
+    return 'misc';
+  }
   // action → [按鈕文字, 指令, 填進輸入框]
   const ITEM_ACTIONS = {
     wield: ['持握', (k) => `wield ${k}`],
@@ -744,7 +755,16 @@
     const box = tabPanel('inv');
     const d = S.inv;
     if (!d) return rerender(box, [empty('尚未取得背包資料。')]);
-    const items = arr(d.items);
+    const all = arr(d.items);
+    const counts = { all: all.length };
+    for (const it of all) counts[invCat(it)] = (counts[invCat(it)] || 0) + 1;
+    if (invTab !== 'all' && !counts[invTab]) invTab = 'all';
+    const items = invTab === 'all' ? all : all.filter((it) => invCat(it) === invTab);
+    const tabs = h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': '背包分類' },
+      INV_TABS.filter(([k]) => k === 'all' || counts[k]).map(([k, label]) => h('button', {
+        type: 'button', role: 'tab', class: k === invTab ? 'on' : '', 'aria-selected': String(k === invTab), 'data-fk': `invtab:${k}`,
+        onclick: () => { invTab = k; renderInv(); },
+      }, `${label} ${counts[k] || 0}`)));
     const slotIdx = (s) => (SLOT_ORDER.includes(s) ? SLOT_ORDER.indexOf(s) : 99);
     const worn = items.filter((it) => it.equipped).sort((a, b) => slotIdx(a.slot) - slotIdx(b.slot));
     const rest = items.filter((it) => !it.equipped);
@@ -760,10 +780,11 @@
           bar(w, mw, `wt${heavy ? ' heavy' : ''}`, '負重'),
           h('span', { class: `num${heavy ? ' bad' : ''}` }, `${num(w)}/${num(mw)}`)),
         hints.map((t) => h('p', { class: 'hint' }, t))),
+      tabs,
       h('h2', { class: 'sec-title' }, `已裝備（${worn.length}）`),
-      worn.length ? h('ul', { class: 'list' }, worn.map(itemRow)) : empty('身上沒有裝備。'),
+      worn.length ? h('ul', { class: 'list' }, worn.map(itemRow)) : empty(invTab === 'all' ? '身上沒有裝備。' : '這一類沒有裝備中的東西。'),
       h('h2', { class: 'sec-title' }, `隨身物品（${rest.length}）`),
-      rest.length ? h('ul', { class: 'list' }, rest.map(itemRow)) : empty('背包是空的。'),
+      rest.length ? h('ul', { class: 'list' }, rest.map(itemRow)) : empty(invTab === 'all' ? '背包是空的。' : '這一類沒有其他東西。'),
     ];
     if (Array.isArray(d.storage)) {
       nodes.push(

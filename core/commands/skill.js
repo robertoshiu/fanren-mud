@@ -298,16 +298,19 @@ export default [
       me.neili -= pf.cost;
       (me.cooldowns ||= {})[`${pf.cat}.${pf.key}`] = w.pulses + S.cooldownRounds(pf) * 8;
       const room = me.room();
+      // 拿著兵器施展拳腳絕招：這一招是空手打的，不算兵器傷害
+      const bare = pf.cat === 'unarmed' && me.weapons().length > 0;
+      const wv = { w: bare ? '雙手' : C.pickHand(me, { cat: pf.cat })?.name || '雙手' };
       if (pf.kind === 'damage') {
-        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name, skill: pf.skill, cat: pf.cat });
+        C.attack(me, t, { mult: pf.mult, tpl: pf.msg + '\n', special: pf.name, skill: pf.skill, cat: pf.cat, bare });
       } else if (pf.kind === 'multi') {
-        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
-        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name, skill: pf.skill, cat: pf.cat });
+        C.msg(room, pf.msg, me, t, wv);
+        for (let i = 0; i < pf.hits && t.env === room && !t.dead && t.unconscious <= 0; i++) C.attack(me, t, { special: pf.name, skill: pf.skill, cat: pf.cat, bare });
       } else if (pf.kind === 'aoe') {
-        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
-        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name, skill: pf.skill, cat: pf.cat });
+        C.msg(room, pf.msg, me, t, wv);
+        for (const x of [...me.targets]) if (x.env === room && !x.dead) C.attack(me, x, { mult: pf.mult, special: pf.name, skill: pf.skill, cat: pf.cat, bare });
       } else if (pf.kind === 'busy') {
-        C.msg(room, pf.msg, me, t, { w: C.pickHand(me, { cat: pf.cat })?.name || '雙手' });
+        C.msg(room, pf.msg, me, t, wv);
         // 同門派的內功加成這一招的成功率
         const ap = C.attackPower(me, pf.cat) * S.forceBoost(me, pf.skill);
         const dp = S.eff(t, 'dodge') * 2 + t.attrs.dex;
@@ -486,8 +489,9 @@ export default [
       }
       if (/^(targets?|list|目標|清單)$/.test(arg)) {
         const list = D.candidates(me);
-        if (!list.length) return me.tell(`這一區沒有比你（${S.power(me)} 級）高 ${D.ALLY_GAP} 級以上、可以討伐的敵人。\n`);
-        return me.tell(D.targetListText(me, list, `{HIY}這一區可以結盟討伐的敵人（比你 ${S.power(me)} 級高 ${D.ALLY_GAP} 級以上，近的在前）：{NOR}`));
+        const absent = D.absentDangers(me).map((x) => `{YEL}  ※ ${x}{NOR}\n`).join('');
+        if (!list.length) return me.tell(`這一區與附近 ${D.NEAR_STEPS} 步內，現在沒有比你（${S.power(me)} 級）高 ${D.ALLY_GAP} 級以上、可以討伐的敵人。\n${absent}`);
+        return me.tell(D.targetListText(me, list, `{HIY}這一區與附近 ${D.NEAR_STEPS} 步內可以結盟討伐的敵人（比你 ${S.power(me)} 級高 ${D.ALLY_GAP} 級以上，近的在前）：{NOR}`) + absent);
       }
       const [simWord, ...rest] = arg.split(/\s+/);
       const sim = findLiving(me, simWord);

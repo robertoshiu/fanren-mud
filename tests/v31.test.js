@@ -140,7 +140,7 @@ test('模擬玩家在整個世界走動（不只練功路線），不在清靜�
   for (const s of D.sects()) {
     const region = D.region(s);
     assert.ok(region.length > D.levelRooms(s).filter((r) => r.id.includes('/train-')).length || !region.some((r) => !r.id.includes('/train-')), `${s.name} 的範圍比練功路線大`);
-    assert.ok(region.every((r) => r.zone === s.zone && !r.has('safe')));
+    assert.ok(region.every((r) => D.zonesOf(s).includes(r.zone) && !r.has('safe')));
   }
   const seen = new Set();
   for (let i = 0; i < 300; i++) {

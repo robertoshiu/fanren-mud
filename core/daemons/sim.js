@@ -32,20 +32,23 @@ export default {
     return SIM_SECTS.find((s) => s.id === id) || null;
   },
 
-  // 門派的活動範圍：所屬世界（區域）裡所有不是清靜之地（safe）的房間，練功路線、城鎮、野外都會走到
+  // 門派活動的區域：zones（幾個區域，例如王國本土）或 zone 一個
+  zonesOf(sect) {
+    return sect.zones || [sect.zone];
+  },
+
+  // 門派的活動範圍：這些區域裡所有不是清靜之地（safe）的房間，練功路線、城鎮、野外都會走到
   region(sect) {
-    const zone = this.world.zones.get(sect.zone);
-    return zone ? zone.rooms.filter((r) => !r.has('safe')) : [];
+    return this.zonesOf(sect).flatMap((z) => this.world.zones.get(z)?.rooms || []).filter((r) => !r.has('safe'));
   },
 
   inRegion(sect, room) {
-    return !!room && room.zone === sect.zone && !room.has('safe');
+    return !!room && this.zonesOf(sect).includes(room.zone) && !room.has('safe');
   },
 
   // 決定生成等級用的房間：這個世界的練功路線（沒有的話整個區域）
   levelRooms(sect) {
-    const zone = this.world.zones.get(sect.zone);
-    const train = zone ? zone.rooms.filter((r) => r.id.split('/')[1].startsWith('train-')) : [];
+    const train = this.region(sect).filter((r) => r.id.split('/')[1].startsWith('train-'));
     return train.length ? train : this.region(sect);
   },
 
@@ -68,7 +71,10 @@ export default {
   // 生成缺的模擬玩家（每個門派補到最多 2 名；剛死的要等冷卻）
   spawnAll() {
     for (const s of SIM_SECTS) {
-      const rooms = this.region(s);
+      // 在門派的大本營（zone）出生，之後才慢慢走遍整個活動範圍
+      const all = this.region(s);
+      const home = all.filter((r) => r.zone === s.zone);
+      const rooms = home.length ? home : all;
       if (!rooms.length) continue;
       let n = 0;
       for (const m of s.members) {
@@ -102,6 +108,7 @@ export default {
   },
 
   regionLevels(sect) {
+    if (sect.levels) return sect.levels;
     const lv = [];
     for (const r of this.levelRooms(sect)) for (const s of r.spawns) if (s.kind === 'npc') lv.push(this.world.protos.get(s.id)?.level || 0);
     const ok = lv.filter(Boolean);
@@ -284,15 +291,34 @@ export default {
     return this.huntable(l) && S.power(l) - S.power(p) > this.ALLY_GAP;
   },
 
-  // ally targets：玩家所在區域裡夠格討伐的敵人，近的優先、同距離等級高的優先
+  // ally targets：玩家所在區域、或走 NEAR_STEPS 步以內（跨區也算）夠格討伐的敵人，近的優先、同距離等級高的優先
+  NEAR_STEPS: 10,
+
   candidates(p, limit = 20) {
     const S = this.world.d.skills;
     const zone = p.room()?.zone;
     const dist = this.distances(p);
     return [...this.world.livings]
-      .filter((l) => l.room()?.zone === zone && this.worthy(p, l))
+      .filter((l) => this.worthy(p, l) && (l.room()?.zone === zone || this.stepsTo(dist, l) <= this.NEAR_STEPS))
       .sort((a, b) => this.stepsTo(dist, a) - this.stepsTo(dist, b) || S.power(b) - S.power(a))
       .slice(0, limit);
+  },
+
+  // 隔壁有危險警示、但那裡的敵人現在不在（被打倒了，還沒重生）：說明一下，免得以為 ally targets 壞了
+  absentDangers(p) {
+    const w = this.world;
+    const Sv = w.d.service;
+    const room = p.room();
+    if (!Sv || !room) return [];
+    const out = [];
+    for (const [dir, to] of Object.entries(room.exits || {})) {
+      if (!Sv.dangerFor(p, to)) continue;
+      const r = w.room(to);
+      const lv = Sv.dangerOf(to);
+      const here = r?.livings().some((l) => l instanceof Npc && l.has('aggressive') && this.worthy(p, l));
+      if (!here) out.push(`往 ${dir}（${r?.name || to}）的警示敵人（約 ${lv} 級）現在不在那裡——可能剛被打倒或走開了，過一陣子會重生。`);
+    }
+    return out;
   },
 
   // 列出一串目標並記在玩家身上，之後可以用編號指定
@@ -455,7 +481,8 @@ export default {
     L.push(t.ally ? `{HIG}結盟：與${t.ally.leader.name}結盟，討伐${t.ally.target.name}（${S.power(t.ally.target)} 級）{NOR}` : `結盟：無（ally ${t.ids?.[0] || t.name} 〈目標〉 可以邀他討伐比你高 ${this.ALLY_GAP} 級以上的敵人）`);
     L.push(`氣血：${t.hp}/${t.maxHp}　精神：${t.jing}/${t.maxJing}　內力：${t.neili}/${t.maxNeili}`);
     L.push(`膂力 ${t.attrs.str}　悟性 ${t.attrs.int}　根骨 ${t.attrs.con}　身法 ${t.attrs.dex}　福緣 ${t.attrs.luck}`);
-    L.push(`所在：${t.room()?.name || '—'}（活動範圍：${w.zones.get(sect?.zone)?.world?.name || w.zones.get(sect?.zone)?.name || ''}的練功路線）`);
+    const area = sect ? this.zonesOf(sect).map((z) => w.zones.get(z)?.world?.name || w.zones.get(z)?.name).filter(Boolean) : [];
+    L.push(`所在：${t.room()?.name || '—'}（活動範圍：${area.length > 3 ? `${area.slice(0, 3).join('、')}等 ${area.length} 個區域` : area.join('、')}）`);
     L.push('{HIY}〔武功〕{NOR}');
     for (const k of Object.keys(t.skills)) {
       const used = S.enabledAs(t, k).filter((c) => c !== k).map((c) => S.name(c));

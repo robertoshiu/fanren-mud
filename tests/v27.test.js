@@ -96,18 +96,19 @@ test('原創練功怪減半：每間練功房只生一隻', () => {
 
 // 走進某個世界的練功路線（第一間練功房）
 function enterZone(w, p, zone) {
-  const room = w.zones.get(zone).rooms.find((r) => r.id.split('/')[1].startsWith('train-'));
+  const rooms = w.zones.get(zone).rooms;
+  const room = rooms.find((r) => r.id.split('/')[1].startsWith('train-')) || rooms.find((r) => !r.has('safe'));
   goto(w, p, room.id);
   return room;
 }
 
-test('模擬玩家全世界常駐：開服就有 45 名，沒有玩家的區域也真的在打怪、會陣亡公告並重生', async () => {
+test('模擬玩家全世界常駐：開服就有 108 名，沒有玩家的區域也真的在打怪、會陣亡公告並重生', async () => {
   const w = makeWorld();
   const D = w.d.sim;
-  assert.equal(D.all().length, 45, '開服就生成');
-  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(2, s.members.length), 0), 45);
+  assert.equal(D.all().length, 108, '開服就生成');
+  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(2, s.members.length), 0), 108);
   const zones = new Set(D.all().map((s) => s.room().zone));
-  for (const z of ['peak', 'w-xiake', 'w-jianghu', 'w-pili', 'w-xiuzhen', 'w-fengyun', 'w-kok', 'w-lost']) assert.ok(zones.has(z), z);
+  for (const z of ['capital', 'w-xiake', 'w-jianghu', 'w-pili', 'w-xiuzhen', 'w-fengyun', 'w-kok', 'w-lost', 'w-dream', 'w-eastern']) assert.ok(zones.has(z), z);
   // 玩家待在新手村（沒有任何玩家在練功路線上），模擬玩家照樣在打
   const { c } = await strongChar(w);
   let fought = 0;
@@ -117,7 +118,7 @@ test('模擬玩家全世界常駐：開服就有 45 名，沒有玩家的區域�
   }
   assert.ok(fought > 100, `沒人看也在打（${fought}）`);
   assert.match(strip(c.text()), /【江湖】.+（模擬玩家，\d+ 級）在「[^」]+」被.+殺死了/, '遠方的陣亡也會公告');
-  assert.ok(D.all().length >= 40, '陣亡的會重生');
+  assert.ok(D.all().length >= 95, '陣亡的會重生');
 });
 
 test('模擬玩家：每個門派最多 2 名、只在自己世界的練功路線上、學的是該區域門派的內功', async () => {

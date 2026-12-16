@@ -115,6 +115,11 @@ button:disabled { opacity: 0.28; cursor: default; }
 .chips.combat:not([hidden]) { display: flex; }
 .chips.combat button { border-color: #4a2030; }
 .chips.combat .warn { color: #ff9a9a; }
+
+/* 背包分類頁籤 */
+.inv-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.inv-tabs button { border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+.inv-tabs button.on { color: var(--gold); border-color: var(--gold2); font-weight: 600; }
 .perform-chips { display: contents; }
 .perform-chips button { color: var(--gold); }
 .perform-chips button.cd { color: var(--dim); }

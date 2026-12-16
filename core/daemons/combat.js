@@ -84,6 +84,8 @@ export default {
   startFight(a, t, mode = 'fight') {
     if (a.isPlayer) this.world.d.guide?.hint(a, 'firstFight');
     if (t.isPlayer) this.world.d.guide?.hint(t, 'firstFight');
+    // 記住是誰先動手：怪物先撲向玩家（伏擊），之後被打倒時才會先昏倒；玩家自己先出手的，打倒就直接死
+    if (a instanceof Npc && t instanceof Player && !t.targets.includes(a)) (a.ambushed ||= new Set()).add(t);
     if (!a.targets.includes(t)) a.targets.push(t);
     if (!t.targets.includes(a)) t.targets.push(a);
     if (mode === 'kill') {
@@ -485,11 +487,12 @@ export default {
     }
     t.hp = 0;
     // 拚命的戰鬥裡，怪物被打倒：
-    //   主動攻擊的敵人——最後一擊是暴擊當場斃命；普通一擊先昏倒（下一擊才致命）；昏倒過一次、傷還沒養好的再被打倒直接死
-    //   其他怪物——直接死
+    //   先撲向你的主動攻擊敵人——最後一擊是暴擊當場斃命；普通一擊先昏倒（下一擊才致命）；昏倒過一次、傷還沒養好的再被打倒直接死
+    //   其他（包括你先出手的主動攻擊敵人）——直接死
     // 玩家被打倒照舊先昏倒，再被對方補刀
     if (a && this.lethal(a, t) && !t.isPlayer) {
-      if (!t.has?.('aggressive')) {
+      const ambusher = t.has?.('aggressive') && [...(t.ambushed || [])].some((x) => x === a || a.ally?.leader === x);
+      if (!ambusher) {
         if (opts.crit) this.msg(t.room(), '{HIR}這一擊正中要害！{NOR}', a, t);
         return this.die(t, a);
       }
