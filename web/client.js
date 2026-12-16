@@ -924,7 +924,10 @@
   // ---------- 任務 ----------
   const KIND = { main: '主線', sect: '門派', bounty: '懸賞', story: '劇情', side: '可接' };
   // 任務分頁：進行中（各世界接了的任務＋所在世界可接的）、每個世界、已完成
+  // 記住上次畫任務分頁時玩家在哪個世界：換世界時要回到「進行中」，
+  // 不然之前點過的世界頁籤會留著，把別的世界接了的任務（例如東方故事那兩件）藏起來。
   let questTab = 'active';
+  let questHere = null;
 
   function questCard(e) {
     return h('li', { class: 'card' },
@@ -941,6 +944,10 @@
     const box = tabPanel('quest');
     const d = S.quest;
     if (!d) return rerender(box, [empty('尚未取得任務資料。')]);
+    if (d.here !== questHere) {
+      questHere = d.here;
+      questTab = 'active';
+    }
     const entries = arr(d.entries);
     const done = arr(d.done);
     const active = entries.filter((e) => e.kind !== 'side' || e.world === d.here);

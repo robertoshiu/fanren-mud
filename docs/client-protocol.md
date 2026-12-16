@@ -85,15 +85,20 @@ actions 與對應指令（客戶端照這張表組指令）：
 ```js
 {
   entries: [{
-    kind: 'main' | 'sect' | 'bounty' | 'story',
-    title: '流星之謎', step: 2, total: 7,      // 沒有步數的任務 step/total 為 null
+    kind: 'main' | 'sect' | 'bounty' | 'story' | 'side', // story：已接的劇情線；side：還沒接的可接劇情／支線
+    world: '星團' | '東方故事' | '再戰江湖' | …,          // 任務屬於哪個世界（星團本土統稱「星團」）
+    title: '流星之謎', step: 2, total: 7,      // 沒有步數的任務（師門、懸賞、side）step/total 為 null
     desc: '到村東的墜落地點……',
     progress: '1/3' | null,
   }],
+  done: [{ kind: 'done', world: '東方故事', title: '…', desc: '…' }], // 已完成的主線各步與劇情線
+  here: '東方故事',                            // 玩家目前所在世界；客戶端「進行中」只列這裡的 side 與各世界已接的任務
   canTravel: true,                             // 有可導航的目標（送 travel quest）
   next: '你可以到練武場跟教頭學基本劍法。',     // 「下一步」建議（同 next 指令），可能為 null
 }
 ```
+
+網頁版任務分頁有「進行中」、每個世界、與「已完成」頁籤。切換世界時客戶端會把頁籤切回「進行中」，避免停留在他世界的頁籤而看不到已接的任務。
 
 ## shop：商店
 
