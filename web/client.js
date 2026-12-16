@@ -923,25 +923,43 @@
 
   // ---------- 任務 ----------
   const KIND = { main: '主線', sect: '門派', bounty: '懸賞', story: '劇情', side: '可接' };
+  // 任務分頁：進行中（各世界接了的任務＋所在世界可接的）、每個世界、已完成
+  let questTab = 'active';
+
+  function questCard(e) {
+    return h('li', { class: 'card' },
+      h('div', { class: 'row-main' },
+        h('span', { class: `tag k-${KIND[e.kind] ? e.kind : 'other'}` }, KIND[e.kind] || (e.kind === 'done' ? '完成' : '任務')),
+        h('span', { class: 'name' }, e.title),
+        e.world ? h('span', { class: 'lv' }, e.world) : null,
+        e.step != null && e.total != null ? h('span', { class: 'lv' }, `第 ${e.step}／${e.total} 步`) : null),
+      e.desc ? h('p', { class: 'qdesc' }, e.desc) : null,
+      e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null);
+  }
 
   function renderQuest() {
     const box = tabPanel('quest');
     const d = S.quest;
     if (!d) return rerender(box, [empty('尚未取得任務資料。')]);
     const entries = arr(d.entries);
+    const done = arr(d.done);
+    const active = entries.filter((e) => e.kind !== 'side' || e.world === d.here);
+    const worlds = [...new Set(['星團', d.here, ...entries.map((e) => e.world)].filter((x) => x && entries.some((e) => e.world === x)))];
+    const tabs = [['active', '進行中', active.length], ...worlds.map((x) => [`w:${x}`, x, entries.filter((e) => e.world === x).length]), ['done', '已完成', done.length]];
+    if (!tabs.some(([k]) => k === questTab)) questTab = 'active';
+    const shown = questTab === 'active' ? active : questTab === 'done' ? done : entries.filter((e) => `w:${e.world}` === questTab);
+    const tabBar = h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': '任務分類' },
+      tabs.map(([k, label, n]) => h('button', {
+        type: 'button', role: 'tab', class: k === questTab ? 'on' : '', 'aria-selected': String(k === questTab), 'data-fk': `qtab:${k}`,
+        onclick: () => { questTab = k; renderQuest(); },
+      }, `${label} ${n}`)));
     const travel = h('button', { type: 'button', class: 'primary wide', 'data-fk': 'q:travel', disabled: !d.canTravel, onclick: () => act('travel quest', true) }, '導航到目標');
+    const none = questTab === 'done' ? '還沒有完成的任務。' : questTab === 'active' ? '目前沒有進行中的任務。' : '這個世界目前沒有任務。';
     rerender(box, [
-      entries.length
-        ? h('ul', { class: 'list' }, entries.map((e) => h('li', { class: 'card' },
-          h('div', { class: 'row-main' },
-            h('span', { class: `tag k-${KIND[e.kind] ? e.kind : 'other'}` }, KIND[e.kind] || '任務'),
-            h('span', { class: 'name' }, e.title),
-            e.step != null && e.total != null ? h('span', { class: 'lv' }, `第 ${e.step}／${e.total} 步`) : null),
-          e.desc ? h('p', { class: 'qdesc' }, e.desc) : null,
-          e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null)))
-        : empty('目前沒有進行中的任務。'),
-      noted(travel, d.canTravel ? '' : '目前沒有可以自動導航的目標。'),
-      d.next ? h('div', { class: 'card next' }, h('div', { class: 'row-main' }, h('span', { class: 'tag on' }, '下一步')), h('p', null, d.next)) : null,
+      tabBar,
+      shown.length ? h('ul', { class: 'list' }, shown.map(questCard)) : empty(none),
+      questTab === 'done' ? null : noted(travel, d.canTravel ? '' : '目前沒有可以自動導航的目標。'),
+      questTab === 'active' && d.next ? h('div', { class: 'card next' }, h('div', { class: 'row-main' }, h('span', { class: 'tag on' }, '下一步')), h('p', null, d.next)) : null,
     ]);
   }
 

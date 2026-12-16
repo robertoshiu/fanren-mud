@@ -96,6 +96,8 @@ export default {
     const power = w.d.skills.power(p);
     p.quests.lines[line.id] = { step: 0, n: 0 };
     p.tell(`\n{HIM}◆ 劇情線「${line.title}」開始{NOR}\n${line.intro || ''}\n`);
+    // 接了劇情就立刻存檔（網頁版關掉分頁、手機切走時才不會丟掉剛接的劇情）
+    w.d.login.save(p);
     if (line.min && power < line.min) p.tell(`{YEL}（提醒：這條劇情建議實力 ${line.min} 以上，你目前約 ${power}。）{NOR}\n`);
     this.showStep(p, line);
     this.checkCollect(p, line);
@@ -231,8 +233,8 @@ export default {
     return `向${giver?.name || '?'}${room ? `（在「${room.name}」）` : ''}打聽「${topic}」開始（ask ${giver?.name || ''} about ${topic}）`;
   },
 
-  // 現在這個世界（或星團）裡還沒接、也還沒完成的劇情與支線，依建議等級排序
-  available(p) {
+  // 現在這個世界（或星團）裡還沒接、也還沒完成的劇情與支線，依建議等級排序；everywhere 為真時列出所有世界的
+  available(p, everywhere = false) {
     this.ensure(p);
     const w = this.world;
     const nav = w.d.nav;
@@ -241,7 +243,7 @@ export default {
     for (const line of this.lines.values()) {
       if (p.quests.lines[line.id] || p.quests.linesDone.includes(line.id)) continue;
       const giverRoom = nav.spawnRoomOf(line.giver);
-      if (!giverRoom || nav.planet(giverRoom) !== planet) continue;
+      if (!giverRoom || (!everywhere && nav.planet(giverRoom) !== planet)) continue;
       const need = (line.requires || []).filter((id) => !p.quests.linesDone.includes(id));
       const gear = line.steps.flatMap((st) => st.reward?.items || []).map((id) => w.protos.get(id)).filter((it) => w.d.service?.gearKind(it));
       out.push({ line, locked: need.length > 0, gear });
@@ -255,14 +257,16 @@ export default {
 
   availableText(p, limit = 8) {
     const list = this.available(p);
-    if (!list.length) return '';
+    const elsewhere = this.available(p, true).length - list.length;
+    const more = elsewhere > 0 ? `{CYN}  其他世界還有 ${elsewhere} 條可接的劇情與支線（stories 看全部；網頁版任務分頁依世界列出）。{NOR}\n` : '';
+    if (!list.length) return more;
     let o = '{HIC}【可接的劇情・支線（這個世界）】{NOR}\n';
     for (const { line, locked, gear } of list.slice(0, limit)) {
       o += `  ${line.title}（${this.levelsOf(line)}）：${this.startHint(line)}${gear.length ? `，可得 ${gear.map((g) => g.name).join('、')}` : ''}\n`;
       if (locked) o += this.world.d.require.text(this.world.d.require.storyLock(p, line), '    ');
     }
     if (list.length > limit) o += `  ……還有 ${list.length - limit} 條，輸入 stories 看全部。\n`;
-    return o;
+    return o + more;
   },
 
   // 這一步要去哪裡、找誰：打怪寫出目標在哪，問話與交物寫出人在哪，收集寫出誰會掉

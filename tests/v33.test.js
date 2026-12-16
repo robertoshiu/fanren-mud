@@ -17,27 +17,32 @@ function snakeRoom(w) {
   return [...w.rooms.values()].find((r) => r.livings().some((l) => l.protoId === 'mountains/bamboo-viper'));
 }
 
-test('ally targets：附近 10 步內跨區的敵人也列出；隔壁有警示但敵人不在時會說明', async () => {
+test('ally targets：同區域的高等級對手不限距離都列出；別的區域的不列；隔壁有警示但敵人不在時會說明', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w, 10);
   const D = w.d.sim;
   const S = w.d.skills;
-  // 找一間相鄰房間在別的區域的地方，在那裡放一隻夠強的敵人
-  const pair = [...w.rooms.values()].map((r) => [r, Object.values(r.exits).map((x) => w.room(x)).find((x) => x && x.zone !== r.zone && !x.has('safe'))]).find(([r, x]) => x && !r.has('safe'));
-  const [here, next] = pair;
-  goto(w, p, here.id);
+  // 俠客古道很大：在一頭，把敵人放到最遠的房間
+  goto(w, p, 'w-xiake/train-33');
+  const dist = D.distances(p);
+  const far = w.zones.get('w-xiake').rooms.filter((r) => !r.has('safe')).sort((a, b) => (dist.get(b.id) ?? -1) - (dist.get(a.id) ?? -1))[0];
+  assert.ok((dist.get(far.id) ?? 0) > 10, `最遠的房間 ${dist.get(far.id)} 步`);
   const foe = w.clone('w-xiake/shenlong-follower');
-  foe.moveTo(next);
-  assert.ok(S.power(foe) > S.power(p) + 5);
-  const out = strip(await c.cmd('ally targets'));
-  assert.ok(p.allyTargets.includes(foe), `隔壁區域的${foe.name}也在清單上：${out}`);
+  foe.moveTo(far);
+  assert.ok(S.power(foe) >= S.power(p) + 5);
+  await c.cmd('ally targets');
+  assert.ok((p.allyTargets || []).includes(foe), '同區域的遠處敵人也列出（不限距離）');
+  // 別的區域的不列
+  const other = w.clone('w-xiake/shenlong-follower');
+  other.moveTo(w.room('w-jianghu/train-48'));
+  assert.ok(!D.candidates(p).includes(other), '別的區域不列');
+  assert.ok(D.candidates(p).every((l) => l.room().zone === 'w-xiake'));
   // 警示房間的敵人不在：說明
-  const danger = [...w.rooms.values()].find((r) => Object.values(r.exits).some((x) => w.d.service.dangerOf(x) > S.power(p) + 15) && !r.has('safe'));
+  const danger = [...w.rooms.values()].find((r) => Object.values(r.exits).some((x) => w.room(x)?.zone === r.zone && w.d.service.dangerOf(x) > S.power(p) + 15) && !r.has('safe'));
   goto(w, p, danger.id);
   for (const x of Object.values(danger.exits)) for (const l of w.room(x)?.livings() || []) if (!l.isPlayer && l.has('aggressive')) w.removeLiving(l);
   assert.match(strip(await c.cmd('ally targets')), /現在不在那裡——可能剛被打倒或走開了/);
 });
-
 test('模擬玩家 108 名，王國本土（王都與周邊）也遇得到；每個門派最多 2 名', () => {
   const w = makeWorld();
   const D = w.d.sim;
@@ -115,7 +120,7 @@ test('背包資料：左手的兵器回報 offhand，網頁版用來分頁與標
   assert.ok(inv.items.every((x) => x.type), '每樣東西都有種類（分頁用）');
 });
 
-test('隔壁房間有危險警示、而且敵人就在那裡時，ally targets 一定列得出來（全世界每個警示都檢查，包括剛好高 5 級的）', async () => {
+test('同區域隔壁房間有危險警示、而且敵人就在那裡時，ally targets 一定列得出來（全世界每個警示都檢查，包括剛好高 5 級的）', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
@@ -132,7 +137,7 @@ test('隔壁房間有危險警示、而且敵人就在那裡時，ally targets �
       if (room.has('safe')) continue;
       for (const to of Object.values(room.exits)) {
         const r = w.room(to);
-        if (!r || !Sv.dangerFor(p, to)) continue;
+        if (!r || r.zone !== room.zone || !Sv.dangerFor(p, to)) continue;
         const foes = r.livings().filter((l) => !l.isPlayer && l.has('aggressive') && S.power(l) >= P + 5 && D.huntable(l));
         if (!foes.length) continue;
         goto(w, p, room.id);

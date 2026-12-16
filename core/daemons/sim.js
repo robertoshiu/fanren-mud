@@ -291,17 +291,14 @@ export default {
     return this.huntable(l) && S.power(l) - S.power(p) >= this.ALLY_GAP;
   },
 
-  // ally targets：玩家所在區域、或走 NEAR_STEPS 步以內（跨區也算）夠格討伐的敵人，近的優先、同距離等級高的優先
-  NEAR_STEPS: 10,
-
-  candidates(p, limit = 20) {
+  // ally targets：玩家所在區域裡所有夠格討伐的敵人（不限距離、不限數量），近的優先、同距離等級高的優先
+  candidates(p) {
     const S = this.world.d.skills;
     const zone = p.room()?.zone;
     const dist = this.distances(p);
     return [...this.world.livings]
-      .filter((l) => this.worthy(p, l) && (l.room()?.zone === zone || this.stepsTo(dist, l) <= this.NEAR_STEPS))
-      .sort((a, b) => this.stepsTo(dist, a) - this.stepsTo(dist, b) || S.power(b) - S.power(a))
-      .slice(0, limit);
+      .filter((l) => this.worthy(p, l) && l.room()?.zone === zone)
+      .sort((a, b) => this.stepsTo(dist, a) - this.stepsTo(dist, b) || S.power(b) - S.power(a));
   },
 
   // 隔壁有危險警示、但那裡的敵人現在不在（被打倒了，還沒重生）：說明一下，免得以為 ally targets 壞了
@@ -317,21 +314,39 @@ export default {
       const lv = Sv.dangerOf(to);
       const here = r?.livings().some((l) => l instanceof Npc && l.has('aggressive') && this.worthy(p, l));
       if (!here) out.push(`往 ${dir}（${r?.name || to}）的警示敵人（約 ${lv} 級）現在不在那裡——可能剛被打倒或走開了，過一陣子會重生。`);
+      else if (r.zone !== room.zone) out.push(`往 ${dir}（${r.name}）的警示敵人在隔壁的區域，ally targets 只列這一區的；走過去再輸入一次就會列出。`);
     }
     return out;
   },
 
-  // 列出一串目標並記在玩家身上，之後可以用編號指定
+  // 同一間房裡同名的併成一組：[{ l: 代表的那一隻, n: 隻數 }]
+  groupTargets(list) {
+    const groups = [];
+    const byKey = new Map();
+    for (const l of list) {
+      const k = `${l.name}@${l.room()?.id}`;
+      if (byKey.has(k)) byKey.get(k).n++;
+      else {
+        const g = { l, n: 1 };
+        byKey.set(k, g);
+        groups.push(g);
+      }
+    }
+    return groups;
+  },
+
+  // 列出一串目標並記在玩家身上，之後可以用編號指定。同一間房裡同名的併成一行（×N），編號指向其中一隻
   targetListText(p, list, title) {
     const S = this.world.d.skills;
     const dist = this.distances(p);
-    p.allyTargets = list;
+    const groups = this.groupTargets(list);
+    p.allyTargets = groups.map((g) => g.l);
     const L = [title];
-    list.forEach((l, i) => {
+    groups.forEach(({ l, n }, i) => {
       const steps = this.stepsTo(dist, l);
       const where = `${l.room()?.name || '？'}${l.room()?.zone !== p.room()?.zone ? `（${this.world.zones.get(l.room()?.zone)?.world?.name || this.world.zones.get(l.room()?.zone)?.name || ''}）` : ''}`;
       const ok = this.worthy(p, l) ? '' : '　{YEL}（不夠格：沒有比你高 5 級以上，或不能討伐）{NOR}';
-      L.push(`  ${pad(`${i + 1}.`, 4)}${pad(l.name, 14)}${pad(`${S.power(l)} 級`, 8)}${pad(this.stepsText(steps), 10)}${where}${ok}`);
+      L.push(`  ${pad(`${i + 1}.`, 5)}${pad(`${l.name}${n > 1 ? ` ×${n}` : ''}`, 16)}${pad(`${S.power(l)} 級`, 8)}${pad(this.stepsText(steps), 10)}${where}${ok}`);
     });
     L.push('用 ally 〈模擬玩家〉 〈編號〉 指定目標，例如 ally ' + `${this.all().find((s) => s.room() === p.room())?.ids?.[0] || '〈模擬玩家〉'} 1。`);
     return L.join('\n') + '\n';
@@ -343,7 +358,7 @@ export default {
     word = String(word || '').trim();
     if (!word) return { error: '用法：ally 〈模擬玩家〉 〈目標名稱或編號〉（ally targets 列出附近可以討伐的敵人）' };
     if (/^\d+$/.test(word)) {
-      const list = p.allyTargets || this.candidates(p);
+      const list = p.allyTargets || this.groupTargets(this.candidates(p)).map((g) => g.l);
       const t = list[Number(word) - 1];
       if (!t) return { error: `沒有第 ${word} 個目標。先用 ally targets 看清單。` };
       if (t.dead || !t.env) return { error: `第 ${word} 個目標（${t.name}）已經不在了，請重新 ally targets。` };
@@ -508,12 +523,19 @@ export default {
     return L.join('\n') + '\n';
   },
 
-  listText(me) {
+  // inspect：預設列出你所在區域的模擬玩家；all（inspect list）列出全世界
+  listText(me, all = false) {
     const S = this.world.d.skills;
     const zone = me.room()?.zone;
-    const list = this.all().sort((a, b) => (a.room()?.zone === zone ? 0 : 1) - (b.room()?.zone === zone ? 0 : 1));
-    if (!list.length) return '目前沒有模擬玩家在活動。\n';
-    const L = ['{HIY}目前活動中的模擬玩家（inspect 〈名字〉 查看完整狀態）：{NOR}'];
+    const dist = this.distances(me);
+    const here = this.all().filter((s) => s.room()?.zone === zone);
+    const list = (all ? this.all() : here)
+      .sort((a, b) => (a.room()?.zone === zone ? 0 : 1) - (b.room()?.zone === zone ? 0 : 1) || this.stepsTo(dist, a) - this.stepsTo(dist, b));
+    const zname = this.world.zones.get(zone)?.world?.name || this.world.zones.get(zone)?.name || '這裡';
+    if (!list.length) return all ? '目前沒有模擬玩家在活動。\n' : `「${zname}」這一區現在沒有模擬玩家。輸入 inspect list 看全世界的模擬玩家在哪裡。\n`;
+    const L = [all
+      ? `{HIY}全世界活動中的模擬玩家 ${list.length} 名（inspect 〈名字〉 查看完整狀態）：{NOR}`
+      : `{HIY}「${zname}」這一區的模擬玩家 ${list.length} 名（近的在前；inspect list 看全世界，inspect 〈名字〉 查看完整狀態）：{NOR}`];
     for (const t of list) {
       const z = this.world.zones.get(t.room()?.zone);
       L.push(`  ${pad(t.name, 8)}${pad(this.sect(t.sim?.sect)?.name || '', 14)}${pad(`${S.power(t)} 級`, 8)}${z?.world?.name || z?.name || ''}・${t.room()?.name || ''}${t.isFighting() ? '（交手中）' : ''}`);

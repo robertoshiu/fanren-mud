@@ -280,8 +280,10 @@ export default {
   },
 
   // ---------- 負重 ----------
+  MAX_CARRY: 987,
+
   maxWeight(l) {
-    return 40 + (l.attrs.str || 20) * 4;
+    return this.MAX_CARRY;
   },
 
   carried(l) {

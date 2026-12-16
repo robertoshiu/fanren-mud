@@ -463,9 +463,10 @@ export default [
     },
   },
   {
-    name: 'inspect', aliases: ['查看', 'chakan'], free: true, usage: 'inspect [模擬玩家]', help: '查看模擬玩家的完整狀態（等級、氣血內力、天賦、武功、裝備）與可掉落物品。不加對象會列出目前活動中的模擬玩家在哪裡。',
+    name: 'inspect', aliases: ['查看', 'chakan'], free: true, usage: 'inspect [模擬玩家]｜inspect list', help: '查看模擬玩家的完整狀態（等級、氣血內力、天賦、武功、裝備）與可掉落物品。不加對象會列出你所在區域的模擬玩家（近的在前）；inspect list 列出全世界的模擬玩家在哪裡。',
     fn(me, arg, w) {
       if (!arg) return me.tell(w.d.sim.listText(me));
+      if (/^(list|all|全部|清單)$/i.test(arg)) return me.tell(w.d.sim.listText(me, true));
       const t = findLiving(me, arg);
       if (!t || t === me) return me.tell('這裡沒有這個人。（不加對象輸入 inspect 可以看模擬玩家在哪裡）\n');
       if (!t.sim && (me.wiz || 0) < 2) return me.tell(`你看不出${t.name}的底細。inspect 只能查看模擬玩家；估量實力請用 consider。\n`);
@@ -490,8 +491,8 @@ export default [
       if (/^(targets?|list|目標|清單)$/.test(arg)) {
         const list = D.candidates(me);
         const absent = D.absentDangers(me).map((x) => `{YEL}  ※ ${x}{NOR}\n`).join('');
-        if (!list.length) return me.tell(`這一區與附近 ${D.NEAR_STEPS} 步內，現在沒有比你（${S.power(me)} 級）高 ${D.ALLY_GAP} 級以上、可以討伐的敵人。\n${absent}`);
-        return me.tell(D.targetListText(me, list, `{HIY}這一區與附近 ${D.NEAR_STEPS} 步內可以結盟討伐的敵人（比你 ${S.power(me)} 級高 ${D.ALLY_GAP} 級以上，近的在前）：{NOR}`) + absent);
+        if (!list.length) return me.tell(`這一區現在沒有比你（${S.power(me)} 級）高 ${D.ALLY_GAP} 級以上、可以討伐的敵人。\n${absent}`);
+        return me.tell(D.targetListText(me, list, `{HIY}這一區可以結盟討伐的敵人 ${list.length} 個（比你 ${S.power(me)} 級高 ${D.ALLY_GAP} 級以上，不限距離，近的在前）：{NOR}`) + absent);
       }
       const [simWord, ...rest] = arg.split(/\s+/);
       const sim = findLiving(me, simWord);

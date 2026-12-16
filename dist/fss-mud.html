@@ -36761,14 +36761,14 @@ top tower 看登塔排行。
   ・被玩家或怪物殺死都會公告；屍體留在原地，身上的兵器、衣服全部都在，經過的人可以 loot。陣亡 9 分鐘後才重新出現。
   ・可能掉落本門的內功秘笈（兩成），例如古墓派的《玉女心經》、日月神教的《吸星大法》。
 {HIY}結盟討伐{NOR}：遇上比你高 5 級以上的敵人，可以找身邊的模擬玩家結盟（最多 2 名，不會拒絕）：
-  ally targets            列出這一區與附近 10 步內（跨區也算）夠格討伐的敵人：近的在前，附編號、等級、幾步路；隔壁有危險警示、但敵人剛好不在時也會說明
+  ally targets            列出這一區所有夠格討伐的敵人（不限距離）：近的在前，附編號、等級、幾步路，同一間房同名的併成一行（×N）；隔壁有危險警示、但敵人剛好不在時也會說明
   ally 〈模擬玩家〉 〈編號〉  用清單上的編號指定目標
   ally 〈模擬玩家〉 〈名字〉  名字可以只打一部分；同名的好幾隻挑最近的，不同名的會列出來讓你用編號挑
   ally 〈模擬玩家〉          再找一名盟友，討伐同一個目標
   ally                    看目前的結盟　　ally dismiss  解除結盟
   ・盟友跟著你走（被傳送也會趕過來），你打架時全部出手，不會逃；他們打倒的敵人算你的（經驗、任務、懸賞都算）。
   ・盟友陣亡會公告，屍體一樣可以撿；討伐目標倒下（不論是誰打倒的）任務完成，自動解除結盟，盟友回去練功。
-  inspect               列出所有模擬玩家在哪裡、幾級
+  inspect               列出你所在區域的模擬玩家（近的在前）　inspect list  列出全世界的模擬玩家
   inspect 〈名字〉       查看完整狀態（等級、氣血內力、天賦、武功、裝備）與可掉落物品
 網頁版點模擬玩家的名字，選單裡有「完整狀態」。
 `,
@@ -41099,6 +41099,8 @@ __exports.default = {
     const power = w.d.skills.power(p);
     p.quests.lines[line.id] = { step: 0, n: 0 };
     p.tell(`\n{HIM}◆ 劇情線「${line.title}」開始{NOR}\n${line.intro || ''}\n`);
+    // 接了劇情就立刻存檔（網頁版關掉分頁、手機切走時才不會丟掉剛接的劇情）
+    w.d.login.save(p);
     if (line.min && power < line.min) p.tell(`{YEL}（提醒：這條劇情建議實力 ${line.min} 以上，你目前約 ${power}。）{NOR}\n`);
     this.showStep(p, line);
     this.checkCollect(p, line);
@@ -41234,8 +41236,8 @@ __exports.default = {
     return `向${giver?.name || '?'}${room ? `（在「${room.name}」）` : ''}打聽「${topic}」開始（ask ${giver?.name || ''} about ${topic}）`;
   },
 
-  // 現在這個世界（或星團）裡還沒接、也還沒完成的劇情與支線，依建議等級排序
-  available(p) {
+  // 現在這個世界（或星團）裡還沒接、也還沒完成的劇情與支線，依建議等級排序；everywhere 為真時列出所有世界的
+  available(p, everywhere = false) {
     this.ensure(p);
     const w = this.world;
     const nav = w.d.nav;
@@ -41244,7 +41246,7 @@ __exports.default = {
     for (const line of this.lines.values()) {
       if (p.quests.lines[line.id] || p.quests.linesDone.includes(line.id)) continue;
       const giverRoom = nav.spawnRoomOf(line.giver);
-      if (!giverRoom || nav.planet(giverRoom) !== planet) continue;
+      if (!giverRoom || (!everywhere && nav.planet(giverRoom) !== planet)) continue;
       const need = (line.requires || []).filter((id) => !p.quests.linesDone.includes(id));
       const gear = line.steps.flatMap((st) => st.reward?.items || []).map((id) => w.protos.get(id)).filter((it) => w.d.service?.gearKind(it));
       out.push({ line, locked: need.length > 0, gear });
@@ -41258,14 +41260,16 @@ __exports.default = {
 
   availableText(p, limit = 8) {
     const list = this.available(p);
-    if (!list.length) return '';
+    const elsewhere = this.available(p, true).length - list.length;
+    const more = elsewhere > 0 ? `{CYN}  其他世界還有 ${elsewhere} 條可接的劇情與支線（stories 看全部；網頁版任務分頁依世界列出）。{NOR}\n` : '';
+    if (!list.length) return more;
     let o = '{HIC}【可接的劇情・支線（這個世界）】{NOR}\n';
     for (const { line, locked, gear } of list.slice(0, limit)) {
       o += `  ${line.title}（${this.levelsOf(line)}）：${this.startHint(line)}${gear.length ? `，可得 ${gear.map((g) => g.name).join('、')}` : ''}\n`;
       if (locked) o += this.world.d.require.text(this.world.d.require.storyLock(p, line), '    ');
     }
     if (list.length > limit) o += `  ……還有 ${list.length - limit} 條，輸入 stories 看全部。\n`;
-    return o;
+    return o + more;
   },
 
   // 這一步要去哪裡、找誰：打怪寫出目標在哪，問話與交物寫出人在哪，收集寫出誰會掉
@@ -41613,8 +41617,10 @@ __exports.default = {
   },
 
   // ---------- 負重 ----------
+  MAX_CARRY: 987,
+
   maxWeight(l) {
-    return 40 + (l.attrs.str || 20) * 4;
+    return this.MAX_CARRY;
   },
 
   carried(l) {
@@ -41966,26 +41972,32 @@ __exports.default = {
   },
 
   // ---------- 任務 ----------
+  // 任務屬於哪個世界：異界用世界名，星團本土統稱「星團」
+  worldOf(zoneId) {
+    const z = this.world.zones.get(zoneId);
+    return z?.world?.name || '星團';
+  },
+
   quest(p) {
     const w = this.world;
     const entries = [];
     const main = MAIN[p.quests.main.step];
     if (main) {
       entries.push({
-        kind: 'main', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: [main.desc, ...w.d.require.goalHints(p, main.goal)].join('　▸ '),
+        kind: 'main', world: '星團', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: [main.desc, ...w.d.require.goalHints(p, main.goal)].join('　▸ '),
         progress: main.goal.count > 1 ? `${w.d.quest.progress(p, main)}/${main.goal.count}` : null,
       });
     }
     const s = p.quests.sect;
-    if (s) entries.push({ kind: 'sect', title: '師門任務', step: null, total: null, desc: s.n >= s.count ? `已完成，回去向師父覆命（ask 師父 about 任務）。` : [`擊殺${s.name}`, ...w.d.require.killHint(p, s.target)].join('　▸ '), progress: `${s.n}/${s.count}` });
+    if (s) entries.push({ kind: 'sect', world: this.worldOf(w.protos.get(s.target)?.zone), title: '師門任務', step: null, total: null, desc: s.n >= s.count ? `已完成，回去向師父覆命（ask 師父 about 任務）。` : [`擊殺${s.name}`, ...w.d.require.killHint(p, s.target)].join('　▸ '), progress: `${s.n}/${s.count}` });
     const b = p.quests.bounty;
-    if (b) entries.push({ kind: 'bounty', title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}` });
+    if (b) entries.push({ kind: 'bounty', world: this.worldOf(w.protos.get(b.target)?.zone), title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}` });
     for (const [line, st] of w.d.story?.active(p) || []) {
       const step = line.steps[st.step];
       if (!step) continue;
       const need = step.goal.count || 1;
       const hint = w.d.story.stepHint(step);
-      entries.push({ kind: 'story', title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: [hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, ...w.d.story.extraHints(p, step)].join('　▸ '), progress: need > 1 ? `${st.n || 0}/${need}` : null });
+      entries.push({ kind: 'story', world: this.worldOf(line.zone), title: `${line.title}：${step.title}`, step: st.step + 1, total: line.steps.length, desc: [hint ? `${step.desc}（去哪裡：${hint}）` : step.desc, ...w.d.story.extraHints(p, step)].join('　▸ '), progress: need > 1 ? `${st.n || 0}/${need}` : null });
     }
     let canTravel = false;
     try {
@@ -41995,11 +42007,17 @@ __exports.default = {
     }
     // 任務本身已經列在上面，「下一步」挑別的建議（學武功、突破、去哪裡練功……）
     const tips = w.d.guide ? w.d.guide.next(p) : [];
-    // 還沒接的劇情與支線：從誰開始、在哪裡、可得什麼裝備
-    for (const { line, locked, gear } of (w.d.story?.available(p) || []).slice(0, 8)) {
-      entries.push({ kind: 'side', title: `${line.title}（${w.d.story.levelsOf(line)}）`, step: null, total: null, desc: [`${w.d.story.startHint(line)}${gear.length ? `；可得 ${gear.map((g) => g.name).join('、')}` : ''}`, ...(locked ? w.d.require.storyLock(p, line) : [])].join('　▸ '), progress: null });
+    // 還沒接的劇情與支線（所有世界）：從誰開始、在哪裡、可得什麼裝備；網頁版依世界分頁
+    for (const { line, locked, gear } of w.d.story?.available(p, true) || []) {
+      entries.push({ kind: 'side', world: this.worldOf(line.zone), title: `${line.title}（${w.d.story.levelsOf(line)}）`, step: null, total: null, desc: [`${w.d.story.startHint(line)}${gear.length ? `；可得 ${gear.map((g) => g.name).join('、')}` : ''}`, ...(locked ? w.d.require.storyLock(p, line) : [])].join('　▸ '), progress: null });
     }
-    return { entries, canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
+    // 已完成：主線各步與完成的劇情線
+    const done = [
+      ...MAIN.slice(0, p.quests.main.step).map((q) => ({ kind: 'done', world: '星團', title: `主線：${q.title}`, desc: q.desc })),
+      ...(p.quests.linesDone || []).map((id) => w.d.story?.lines.get(id)).filter(Boolean)
+        .map((line) => ({ kind: 'done', world: this.worldOf(line.zone), title: line.title, desc: line.finale || line.thanks || '' })),
+    ];
+    return { entries, done, here: this.worldOf(p.room()?.zone), canTravel, next: tips.find((t) => !/^(主線|劇情)「/.test(t)) || null };
   },
 
   // ---------- 商店 ----------
@@ -43145,17 +43163,14 @@ __exports.default = {
     return this.huntable(l) && S.power(l) - S.power(p) >= this.ALLY_GAP;
   },
 
-  // ally targets：玩家所在區域、或走 NEAR_STEPS 步以內（跨區也算）夠格討伐的敵人，近的優先、同距離等級高的優先
-  NEAR_STEPS: 10,
-
-  candidates(p, limit = 20) {
+  // ally targets：玩家所在區域裡所有夠格討伐的敵人（不限距離、不限數量），近的優先、同距離等級高的優先
+  candidates(p) {
     const S = this.world.d.skills;
     const zone = p.room()?.zone;
     const dist = this.distances(p);
     return [...this.world.livings]
-      .filter((l) => this.worthy(p, l) && (l.room()?.zone === zone || this.stepsTo(dist, l) <= this.NEAR_STEPS))
-      .sort((a, b) => this.stepsTo(dist, a) - this.stepsTo(dist, b) || S.power(b) - S.power(a))
-      .slice(0, limit);
+      .filter((l) => this.worthy(p, l) && l.room()?.zone === zone)
+      .sort((a, b) => this.stepsTo(dist, a) - this.stepsTo(dist, b) || S.power(b) - S.power(a));
   },
 
   // 隔壁有危險警示、但那裡的敵人現在不在（被打倒了，還沒重生）：說明一下，免得以為 ally targets 壞了
@@ -43171,21 +43186,39 @@ __exports.default = {
       const lv = Sv.dangerOf(to);
       const here = r?.livings().some((l) => l instanceof Npc && l.has('aggressive') && this.worthy(p, l));
       if (!here) out.push(`往 ${dir}（${r?.name || to}）的警示敵人（約 ${lv} 級）現在不在那裡——可能剛被打倒或走開了，過一陣子會重生。`);
+      else if (r.zone !== room.zone) out.push(`往 ${dir}（${r.name}）的警示敵人在隔壁的區域，ally targets 只列這一區的；走過去再輸入一次就會列出。`);
     }
     return out;
   },
 
-  // 列出一串目標並記在玩家身上，之後可以用編號指定
+  // 同一間房裡同名的併成一組：[{ l: 代表的那一隻, n: 隻數 }]
+  groupTargets(list) {
+    const groups = [];
+    const byKey = new Map();
+    for (const l of list) {
+      const k = `${l.name}@${l.room()?.id}`;
+      if (byKey.has(k)) byKey.get(k).n++;
+      else {
+        const g = { l, n: 1 };
+        byKey.set(k, g);
+        groups.push(g);
+      }
+    }
+    return groups;
+  },
+
+  // 列出一串目標並記在玩家身上，之後可以用編號指定。同一間房裡同名的併成一行（×N），編號指向其中一隻
   targetListText(p, list, title) {
     const S = this.world.d.skills;
     const dist = this.distances(p);
-    p.allyTargets = list;
+    const groups = this.groupTargets(list);
+    p.allyTargets = groups.map((g) => g.l);
     const L = [title];
-    list.forEach((l, i) => {
+    groups.forEach(({ l, n }, i) => {
       const steps = this.stepsTo(dist, l);
       const where = `${l.room()?.name || '？'}${l.room()?.zone !== p.room()?.zone ? `（${this.world.zones.get(l.room()?.zone)?.world?.name || this.world.zones.get(l.room()?.zone)?.name || ''}）` : ''}`;
       const ok = this.worthy(p, l) ? '' : '　{YEL}（不夠格：沒有比你高 5 級以上，或不能討伐）{NOR}';
-      L.push(`  ${pad(`${i + 1}.`, 4)}${pad(l.name, 14)}${pad(`${S.power(l)} 級`, 8)}${pad(this.stepsText(steps), 10)}${where}${ok}`);
+      L.push(`  ${pad(`${i + 1}.`, 5)}${pad(`${l.name}${n > 1 ? ` ×${n}` : ''}`, 16)}${pad(`${S.power(l)} 級`, 8)}${pad(this.stepsText(steps), 10)}${where}${ok}`);
     });
     L.push('用 ally 〈模擬玩家〉 〈編號〉 指定目標，例如 ally ' + `${this.all().find((s) => s.room() === p.room())?.ids?.[0] || '〈模擬玩家〉'} 1。`);
     return L.join('\n') + '\n';
@@ -43197,7 +43230,7 @@ __exports.default = {
     word = String(word || '').trim();
     if (!word) return { error: '用法：ally 〈模擬玩家〉 〈目標名稱或編號〉（ally targets 列出附近可以討伐的敵人）' };
     if (/^\d+$/.test(word)) {
-      const list = p.allyTargets || this.candidates(p);
+      const list = p.allyTargets || this.groupTargets(this.candidates(p)).map((g) => g.l);
       const t = list[Number(word) - 1];
       if (!t) return { error: `沒有第 ${word} 個目標。先用 ally targets 看清單。` };
       if (t.dead || !t.env) return { error: `第 ${word} 個目標（${t.name}）已經不在了，請重新 ally targets。` };
@@ -43362,12 +43395,19 @@ __exports.default = {
     return L.join('\n') + '\n';
   },
 
-  listText(me) {
+  // inspect：預設列出你所在區域的模擬玩家；all（inspect list）列出全世界
+  listText(me, all = false) {
     const S = this.world.d.skills;
     const zone = me.room()?.zone;
-    const list = this.all().sort((a, b) => (a.room()?.zone === zone ? 0 : 1) - (b.room()?.zone === zone ? 0 : 1));
-    if (!list.length) return '目前沒有模擬玩家在活動。\n';
-    const L = ['{HIY}目前活動中的模擬玩家（inspect 〈名字〉 查看完整狀態）：{NOR}'];
+    const dist = this.distances(me);
+    const here = this.all().filter((s) => s.room()?.zone === zone);
+    const list = (all ? this.all() : here)
+      .sort((a, b) => (a.room()?.zone === zone ? 0 : 1) - (b.room()?.zone === zone ? 0 : 1) || this.stepsTo(dist, a) - this.stepsTo(dist, b));
+    const zname = this.world.zones.get(zone)?.world?.name || this.world.zones.get(zone)?.name || '這裡';
+    if (!list.length) return all ? '目前沒有模擬玩家在活動。\n' : `「${zname}」這一區現在沒有模擬玩家。輸入 inspect list 看全世界的模擬玩家在哪裡。\n`;
+    const L = [all
+      ? `{HIY}全世界活動中的模擬玩家 ${list.length} 名（inspect 〈名字〉 查看完整狀態）：{NOR}`
+      : `{HIY}「${zname}」這一區的模擬玩家 ${list.length} 名（近的在前；inspect list 看全世界，inspect 〈名字〉 查看完整狀態）：{NOR}`];
     for (const t of list) {
       const z = this.world.zones.get(t.room()?.zone);
       L.push(`  ${pad(t.name, 8)}${pad(this.sect(t.sim?.sect)?.name || '', 14)}${pad(`${S.power(t)} 級`, 8)}${z?.world?.name || z?.name || ''}・${t.room()?.name || ''}${t.isFighting() ? '（交手中）' : ''}`);
@@ -44481,9 +44521,10 @@ __exports.default = [
     },
   },
   {
-    name: 'inspect', aliases: ['查看', 'chakan'], free: true, usage: 'inspect [模擬玩家]', help: '查看模擬玩家的完整狀態（等級、氣血內力、天賦、武功、裝備）與可掉落物品。不加對象會列出目前活動中的模擬玩家在哪裡。',
+    name: 'inspect', aliases: ['查看', 'chakan'], free: true, usage: 'inspect [模擬玩家]｜inspect list', help: '查看模擬玩家的完整狀態（等級、氣血內力、天賦、武功、裝備）與可掉落物品。不加對象會列出你所在區域的模擬玩家（近的在前）；inspect list 列出全世界的模擬玩家在哪裡。',
     fn(me, arg, w) {
       if (!arg) return me.tell(w.d.sim.listText(me));
+      if (/^(list|all|全部|清單)$/i.test(arg)) return me.tell(w.d.sim.listText(me, true));
       const t = findLiving(me, arg);
       if (!t || t === me) return me.tell('這裡沒有這個人。（不加對象輸入 inspect 可以看模擬玩家在哪裡）\n');
       if (!t.sim && (me.wiz || 0) < 2) return me.tell(`你看不出${t.name}的底細。inspect 只能查看模擬玩家；估量實力請用 consider。\n`);
@@ -44508,8 +44549,8 @@ __exports.default = [
       if (/^(targets?|list|目標|清單)$/.test(arg)) {
         const list = D.candidates(me);
         const absent = D.absentDangers(me).map((x) => `{YEL}  ※ ${x}{NOR}\n`).join('');
-        if (!list.length) return me.tell(`這一區與附近 ${D.NEAR_STEPS} 步內，現在沒有比你（${S.power(me)} 級）高 ${D.ALLY_GAP} 級以上、可以討伐的敵人。\n${absent}`);
-        return me.tell(D.targetListText(me, list, `{HIY}這一區與附近 ${D.NEAR_STEPS} 步內可以結盟討伐的敵人（比你 ${S.power(me)} 級高 ${D.ALLY_GAP} 級以上，近的在前）：{NOR}`) + absent);
+        if (!list.length) return me.tell(`這一區現在沒有比你（${S.power(me)} 級）高 ${D.ALLY_GAP} 級以上、可以討伐的敵人。\n${absent}`);
+        return me.tell(D.targetListText(me, list, `{HIY}這一區可以結盟討伐的敵人 ${list.length} 個（比你 ${S.power(me)} 級高 ${D.ALLY_GAP} 級以上，不限距離，近的在前）：{NOR}`) + absent);
       }
       const [simWord, ...rest] = arg.split(/\s+/);
       const sim = findLiving(me, simWord);
@@ -46028,25 +46069,43 @@ __require("web/local.js");
 
   // ---------- 任務 ----------
   const KIND = { main: '主線', sect: '門派', bounty: '懸賞', story: '劇情', side: '可接' };
+  // 任務分頁：進行中（各世界接了的任務＋所在世界可接的）、每個世界、已完成
+  let questTab = 'active';
+
+  function questCard(e) {
+    return h('li', { class: 'card' },
+      h('div', { class: 'row-main' },
+        h('span', { class: `tag k-${KIND[e.kind] ? e.kind : 'other'}` }, KIND[e.kind] || (e.kind === 'done' ? '完成' : '任務')),
+        h('span', { class: 'name' }, e.title),
+        e.world ? h('span', { class: 'lv' }, e.world) : null,
+        e.step != null && e.total != null ? h('span', { class: 'lv' }, `第 ${e.step}／${e.total} 步`) : null),
+      e.desc ? h('p', { class: 'qdesc' }, e.desc) : null,
+      e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null);
+  }
 
   function renderQuest() {
     const box = tabPanel('quest');
     const d = S.quest;
     if (!d) return rerender(box, [empty('尚未取得任務資料。')]);
     const entries = arr(d.entries);
+    const done = arr(d.done);
+    const active = entries.filter((e) => e.kind !== 'side' || e.world === d.here);
+    const worlds = [...new Set(['星團', d.here, ...entries.map((e) => e.world)].filter((x) => x && entries.some((e) => e.world === x)))];
+    const tabs = [['active', '進行中', active.length], ...worlds.map((x) => [`w:${x}`, x, entries.filter((e) => e.world === x).length]), ['done', '已完成', done.length]];
+    if (!tabs.some(([k]) => k === questTab)) questTab = 'active';
+    const shown = questTab === 'active' ? active : questTab === 'done' ? done : entries.filter((e) => `w:${e.world}` === questTab);
+    const tabBar = h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': '任務分類' },
+      tabs.map(([k, label, n]) => h('button', {
+        type: 'button', role: 'tab', class: k === questTab ? 'on' : '', 'aria-selected': String(k === questTab), 'data-fk': `qtab:${k}`,
+        onclick: () => { questTab = k; renderQuest(); },
+      }, `${label} ${n}`)));
     const travel = h('button', { type: 'button', class: 'primary wide', 'data-fk': 'q:travel', disabled: !d.canTravel, onclick: () => act('travel quest', true) }, '導航到目標');
+    const none = questTab === 'done' ? '還沒有完成的任務。' : questTab === 'active' ? '目前沒有進行中的任務。' : '這個世界目前沒有任務。';
     rerender(box, [
-      entries.length
-        ? h('ul', { class: 'list' }, entries.map((e) => h('li', { class: 'card' },
-          h('div', { class: 'row-main' },
-            h('span', { class: `tag k-${KIND[e.kind] ? e.kind : 'other'}` }, KIND[e.kind] || '任務'),
-            h('span', { class: 'name' }, e.title),
-            e.step != null && e.total != null ? h('span', { class: 'lv' }, `第 ${e.step}／${e.total} 步`) : null),
-          e.desc ? h('p', { class: 'qdesc' }, e.desc) : null,
-          e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null)))
-        : empty('目前沒有進行中的任務。'),
-      noted(travel, d.canTravel ? '' : '目前沒有可以自動導航的目標。'),
-      d.next ? h('div', { class: 'card next' }, h('div', { class: 'row-main' }, h('span', { class: 'tag on' }, '下一步')), h('p', null, d.next)) : null,
+      tabBar,
+      shown.length ? h('ul', { class: 'list' }, shown.map(questCard)) : empty(none),
+      questTab === 'done' ? null : noted(travel, d.canTravel ? '' : '目前沒有可以自動導航的目標。'),
+      questTab === 'active' && d.next ? h('div', { class: 'card next' }, h('div', { class: 'row-main' }, h('span', { class: 'tag on' }, '下一步')), h('p', null, d.next)) : null,
     ]);
   }
 
