@@ -16,7 +16,7 @@ export default {
   LEVEL_CAP: 3,
   MAX_PER_SECT: 2,
   MAX_ALLIES: 2,
-  ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上
+  ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上（含 5 級，和隔壁房間的危險警示同一個門檻）
 
   init(world) {
     this.world = world;
@@ -288,7 +288,7 @@ export default {
   // 夠格結盟討伐：比玩家高 ALLY_GAP 級以上
   worthy(p, l) {
     const S = this.world.d.skills;
-    return this.huntable(l) && S.power(l) - S.power(p) > this.ALLY_GAP;
+    return this.huntable(l) && S.power(l) - S.power(p) >= this.ALLY_GAP;
   },
 
   // ally targets：玩家所在區域、或走 NEAR_STEPS 步以內（跨區也算）夠格討伐的敵人，近的優先、同距離等級高的優先
@@ -372,7 +372,7 @@ export default {
     if (!target) return '找不到這個討伐目標。';
     if (target.has('nokill') || target.isFatima || target.master || target.shop) return `${target.name}不是能討伐的對象。`;
     const gap = S.power(target) - S.power(p);
-    if (gap <= this.ALLY_GAP) return `${target.name}（${S.power(target)} 級）沒有比你（${S.power(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
+    if (gap < this.ALLY_GAP) return `${target.name}（${S.power(target)} 級）沒有比你（${S.power(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
     const cur = this.alliance(p);
     if (cur && cur.target !== target) return `你正在討伐${cur.target.name}，先完成或解除結盟（ally dismiss）。`;
     if (cur && cur.sims.length >= this.MAX_ALLIES) return `你最多只能和 ${this.MAX_ALLIES} 名模擬玩家結盟。`;

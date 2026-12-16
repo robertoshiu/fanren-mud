@@ -88,7 +88,7 @@ test('結盟討伐：目標要比你高 5 級以上，最多 2 名，模擬玩�
   b.moveTo(p.room());
   d.moveTo(p.room());
   // 太弱的目標不行
-  const weak = [...w.livings].find((l) => l instanceof Npc && !l.sim && l.room()?.zone === 'w-jianghu' && S.power(l) <= S.power(p) + 5 && !l.has('nokill') && !l.master && !l.shop);
+  const weak = [...w.livings].find((l) => l instanceof Npc && !l.sim && l.room()?.zone === 'w-jianghu' && S.power(l) < S.power(p) + 5 && !l.has('nokill') && !l.master && !l.shop);
   assert.match(strip(await c.cmd(`ally ${a.ids[0]} ${weak.ids[0]}`)), /沒有比你.*高 5 級以上/);
   const foe = strongFoe(w, p, 'w-jianghu');
   assert.ok(foe, '有比玩家強的目標');
@@ -196,7 +196,7 @@ test('結盟目標挑選：ally targets 列出這一區夠格的敵人，近的�
   assert.ok(list.length > 0);
   const dist = D.distances(p);
   for (let i = 0; i < list.length; i++) {
-    assert.ok(S.power(list[i]) > S.power(p) + 5, '都比你高 5 級以上');
+    assert.ok(S.power(list[i]) >= S.power(p) + 5, '都比你高 5 級以上');
     assert.equal(list[i].room().zone, 'w-jianghu', '都在這一區');
     if (i) assert.ok(D.stepsTo(dist, list[i - 1]) <= D.stepsTo(dist, list[i]), '近的在前');
   }

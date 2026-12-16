@@ -114,3 +114,46 @@ test('背包資料：左手的兵器回報 offhand，網頁版用來分頁與標
   assert.equal(inv.items.find((x) => x.name === '精鋼刀').slot, 'offhand');
   assert.ok(inv.items.every((x) => x.type), '每樣東西都有種類（分頁用）');
 });
+
+test('隔壁房間有危險警示、而且敵人就在那裡時，ally targets 一定列得出來（全世界每個警示都檢查，包括剛好高 5 級的）', async () => {
+  const w = makeWorld();
+  const c = await newChar(w);
+  const p = c.player;
+  const S = w.d.skills;
+  const D = w.d.sim;
+  const Sv = w.d.service;
+  const missing = [];
+  let checked = 0;
+  let edge = 0;
+  for (const lv of [10, 40, 80, 120]) {
+    for (const k of ['sword', 'dodge', 'parry', 'force', 'unarmed']) p.skills[k] = lv;
+    const P = S.power(p);
+    for (const room of w.rooms.values()) {
+      if (room.has('safe')) continue;
+      for (const to of Object.values(room.exits)) {
+        const r = w.room(to);
+        if (!r || !Sv.dangerFor(p, to)) continue;
+        const foes = r.livings().filter((l) => !l.isPlayer && l.has('aggressive') && S.power(l) >= P + 5 && D.huntable(l));
+        if (!foes.length) continue;
+        goto(w, p, room.id);
+        const list = D.candidates(p, 999);
+        checked++;
+        for (const f of foes) {
+          if (S.power(f) - P === 5) edge++;
+          if (!list.includes(f)) missing.push(`實力 ${P} 在「${room.name}」：${f.name}（${S.power(f)} 級）在「${r.name}」`);
+        }
+      }
+    }
+  }
+  assert.ok(checked > 100, `檢查了 ${checked} 個情境`);
+  assert.ok(edge > 0, '有涵蓋剛好高 5 級的情況');
+  assert.deepEqual(missing, []);
+  // 剛好高 5 級的可以結盟
+  const foe = w.clone('w-xiake/shenlong-follower');
+  for (const k of ['sword', 'dodge', 'parry', 'force', 'unarmed']) p.skills[k] = 60;
+  foe.level = S.power(p) + 5;
+  const sim = D.all()[0];
+  sim.moveTo(p.room());
+  foe.moveTo(p.room());
+  assert.equal(D.allyCheck(p, sim, foe), null, '高 5 級（含）就能結盟討伐');
+});
