@@ -1,4 +1,8 @@
-// 修真境界表與門派資料（純資料，entity 與各 daemon 共用）。
+// 修真境界表與門派資料（entity 與各 daemon 共用）。
+// 星團四派與九個異界原有的九派寫在這裡；各異界新增的 40 個當地門派在 content/sects.js，
+// 由這裡合併進 FAMILIES／SCHOOLS，讓所有 daemon 看到的都是同一份 53 派資料。
+
+import { SECT_FAMILIES, SECT_SCHOOLS } from './content/sects.js';
 
 export const REALMS = [
   { id: 'mortal', name: '凡人', exp: 0, neili: 0, hp: 0, jing: 0, mult: 1.0 },
@@ -30,7 +34,7 @@ export const FAMILIES = {
     ranks: ['流雲門下', '少俠', '大俠', '一派宗師', '武林名宿', '武道傳說'],
     home: 'mountains/liuyun-hall',
   },
-  // ---------- 九個異界的入門門派（每個異界至少一個可拜師的當地門派） ----------
+  // ---------- 九個異界原有的入門門派（每個異界至少一個可拜師的當地門派） ----------
   fengshan: {
     name: '封山劍派', world: '東方故事', force: 'fengshan-force',
     ranks: ['劍童', '外門弟子', '內門弟子', '真傳弟子', '劍廬長老', '封山掌門'],
@@ -76,6 +80,9 @@ export const FAMILIES = {
     ranks: ['儒生', '門生', '儒士', '儒門長老', '儒門執事', '儒門龍首'],
     home: 'w-pili/haofa-hall',
   },
+
+  // ---------- 各異界新增的 40 個當地門派（東方故事 3、異想世界 3、再戰江湖 6、俠客古道 8、風雲城 2、坦格拉美亞 3、失落的國度 4、金庸修真錄 4、苦境武林 7） ----------
+  ...SECT_FAMILIES,
 };
 
 export const NO_FAMILY_RANKS = ['平民', '習武之人', '江湖好手', '一方高手', '絕世高手', '傳說強者'];
@@ -109,6 +116,8 @@ export const SCHOOLS = {
   huangji: '皇極門',
   fengshan: '封山劍派',
   yufa: '御法宗',
+  // 新門派內功的流派（content/sects.js）
+  ...SECT_SCHOOLS,
 };
 
 export const ORIGINS = {

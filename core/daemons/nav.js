@@ -108,7 +108,14 @@ export default {
       // 異界篇：還沒進過異界就帶去星門；要累積劇情線時，有進行中的劇情就去那裡，否則回星門挑一個
       if (g.type === 'world' || g.type === 'lines') return storyRoom || 'gate/hall';
     }
-    if (me.quests.sect) return me.quests.sect.n >= me.quests.sect.count ? me.master && this.spawnRoomOf(me.master) : this.spawnRoomOf(me.quests.sect.target);
+    if (me.quests.sect) {
+      const s = me.quests.sect;
+      if (s.n >= s.count) {
+        const master = (s.family && me.masterForFamily?.(s.family)) || me.master;
+        return master && this.spawnRoomOf(master);
+      }
+      return this.spawnRoomOf(s.target);
+    }
     if (me.quests.bounty) return this.spawnRoomOf(me.quests.bounty.target);
     return storyRoom;
   },

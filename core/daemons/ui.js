@@ -12,8 +12,9 @@ function canLearnFrom(me, npc) {
   const m = npc.master;
   if (!m) return false;
   if (m.public) return true;
-  if (me.family !== m.family) return false;
-  return m.rank === 1 || me.master === npc.protoId;
+  const sect = me.sectForFamily?.(m.family);
+  if (!sect) return false;
+  return m.rank === 1 || sect.master === npc.protoId || me.master === npc.protoId;
 }
 
 export default {
@@ -119,7 +120,7 @@ export default {
         teaches: Object.entries(npc.master.teaches)
           .filter(([id]) => {
             const d = S.def(id);
-            return d && (!d.family || d.family === p.family);
+            return d && (!d.family || p.hasFamily(d.family));
           })
           .map(([id, max]) => {
             const lv = p.skills[id] || 0;
@@ -170,7 +171,7 @@ export default {
       });
     }
     const s = p.quests.sect;
-    if (s) entries.push({ kind: 'sect', world: this.worldOf(w.protos.get(s.target)?.zone), title: '師門任務', step: null, total: null, desc: s.n >= s.count ? `已完成，回去向師父覆命（ask 師父 about 任務）。` : [`擊殺${s.name}`, ...w.d.require.killHint(p, s.target)].join('　▸ '), progress: `${s.n}/${s.count}` });
+    if (s) entries.push({ kind: 'sect', world: this.worldOf(w.protos.get(s.target)?.zone), title: `師門任務・${w.d.rank.familyName(s.family)}`, step: null, total: null, desc: s.n >= s.count ? `已完成，回去向${w.d.rank.familyName(s.family)}的師父覆命（ask 師父 about 任務）。` : [`擊殺${s.name}`, ...w.d.require.killHint(p, s.target)].join('　▸ '), progress: `${s.n}/${s.count}` });
     const b = p.quests.bounty;
     if (b) entries.push({ kind: 'bounty', world: this.worldOf(w.protos.get(b.target)?.zone), title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}` });
     for (const [line, st] of w.d.story?.active(p) || []) {

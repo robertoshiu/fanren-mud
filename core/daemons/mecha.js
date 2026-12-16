@@ -22,7 +22,7 @@ export default {
 
   pilot(l) {
     if (!l.isPlayer) return Math.round((l.level || 10) / 2);
-    return this.world.d.skills.eff(l, 'pilot') * 2 + (l.family === 'knight' ? 10 : 0);
+    return this.world.d.skills.eff(l, 'pilot') * 2 + (l.hasFamily?.('knight') || l.family === 'knight' ? 10 : 0);
   },
 
   board(p, arg) {
@@ -152,7 +152,7 @@ export default {
     if (p.mhOwned.length) return npc.say('你自己就有機體了，還借什麼？');
     if (p.mhLoan) return npc.say('練習機已經借給你了，在機庫輸入 board 就能搭乘。');
     const questOk = this.world.d.quest.current(p)?.id === 'battle';
-    if (!questOk && p.family !== 'knight') return npc.say(`練習機只借給騎士團的人，或是奉了王宮命令出征的人。想要自己的機體，可以跟我買——輸入 mhbuy 看機型與價錢。`);
+    if (!questOk && !(p.hasFamily?.('knight') || p.family === 'knight')) return npc.say(`練習機只借給騎士團的人，或是奉了王宮命令出征的人。想要自己的機體，可以跟我買——輸入 mhbuy 看機型與價錢。`);
     p.mhLoan = 'trainer';
     npc.say('練習機「白鷺」借你了。在機庫輸入 board 搭乘，下機時它會自己開回來。別把它弄壞了！');
   },

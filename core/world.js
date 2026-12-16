@@ -3,6 +3,7 @@
 import { Room, Item, Npc, Living, Player } from './entity.js';
 import { makeRng } from './rng.js';
 import { MAIN } from './content/quests.js';
+import { FAMILIES } from './realms.js';
 
 export const PULSE_MS = 250;
 const PULSES_PER_HB = 8; // 2 秒
@@ -102,6 +103,12 @@ export class World {
       for (const s of room.spawns) if (!this.protos.has(s.id)) problems.push(`${room.id} spawn ${s.id} 不存在`);
     }
     const skills = this.content.skills || {};
+    for (const [id, f] of Object.entries(FAMILIES)) {
+      if (!this.rooms.has(f.home)) problems.push(`門派 ${id} 的 home ${f.home} 不存在`);
+      if (f.force && !skills[f.force]) problems.push(`門派 ${id} 的內功 ${f.force} 不存在`);
+      if ((f.ranks || []).length !== 6) problems.push(`門派 ${id} 的稱號要有 6 個`);
+      if (!f.world) problems.push(`門派 ${id} 沒有 world`);
+    }
     for (const p of this.protos.values()) {
       if (p.kind === 'npc') {
         for (const ref of [p.weapon, ...(p.wear || []), ...(p.carry || []), ...(p.drops || []).map((d) => d.item)]) {
@@ -109,6 +116,7 @@ export class World {
         }
         for (const s of Object.keys(p.skills || {})) if (!skills[s]) problems.push(`${p.id} 技能 ${s} 不存在`);
         for (const s of Object.keys(p.master?.teaches || {})) if (!skills[s]) problems.push(`${p.id} 教授 ${s} 不存在`);
+        if (p.master && !p.master.public && !FAMILIES[p.master.family]) problems.push(`${p.id} 拜師門派 ${p.master.family} 不存在`);
         for (const ref of p.shop?.sells || []) if (!this.protos.has(this.resolveId(p.zone, ref))) problems.push(`${p.id} 販售 ${ref} 不存在`);
       }
       if (p.kind === 'item' && p.weapon && !skills[p.weapon.skill]) problems.push(`${p.id} 武器技能 ${p.weapon.skill} 不存在`);

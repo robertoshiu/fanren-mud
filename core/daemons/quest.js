@@ -29,7 +29,7 @@ export default {
       o += w.d.require.text(w.d.require.goalHints(p, q.goal));
     } else o += '{HIG}【主線】星墜之子 已完成。{NOR}\n';
     const s = p.quests.sect;
-    if (s) o += `{HIY}【師門】{NOR}擊殺${s.name} ${s.n}/${s.count}${s.n >= s.count ? '　{HIG}已完成，回去向師父覆命（ask 師父 about 任務）{NOR}' : ''}\n${s.n < s.count ? w.d.require.text(w.d.require.killHint(p, s.target)) : ''}`;
+    if (s) o += `{HIY}【師門・${FAMILIES[s.family]?.name || '本門'}】{NOR}擊殺${s.name} ${s.n}/${s.count}${s.n >= s.count ? `　{HIG}已完成，回去向${FAMILIES[s.family]?.name || '本門'}的師父覆命（ask 師父 about 任務）{NOR}` : ''}\n${s.n < s.count ? w.d.require.text(w.d.require.killHint(p, s.target)) : ''}`;
     const b = p.quests.bounty;
     if (b) o += `{HIY}【懸賞】{NOR}${b.text}（${b.n}/${b.count}）\n${b.n < b.count ? w.d.require.text(w.d.require.bountyHints(p, b)) : ''}`;
     o += w.d.story?.logText(p) || '';
@@ -60,7 +60,7 @@ export default {
     const next = this.current(p);
     if (next) p.tell(`\n{HIY}【主線】${next.title}{NOR}：${next.desc}\n`);
     else p.tell('\n{HIW}史坦德彗星漸漸遠去，萬界星門的九重光環卻依然亮著。主線「星墜之子」全部完成——往後的路，由你自己決定。{NOR}\n');
-    if (next?.goal.type === 'join' && p.family) this.complete(p);
+    if (next?.goal.type === 'join' && (p.sectList?.().length || p.family)) this.complete(p);
     if (next?.goal.type === 'fatima' && p.fatima) this.complete(p);
     if (next?.goal.type === 'lines' && this.progress(p, next) >= next.goal.count) this.complete(p);
     if (next?.goal.type === 'world' && w.zones.get(p.room()?.zone)?.world) this.complete(p);
@@ -77,7 +77,7 @@ export default {
     // 已入門的弟子向本門師父打聽「任務」時，優先接師門任務；即使這位師父同時是劇情線的開始者，
     // 也不會被劇情的「任務」關鍵字吃掉。非本門弟子或一般玩家問劇情時，仍走原本的劇情流程。
     const sectTopic = npc.master && !npc.master.public && match(topic, '任務|quest|job|工作|覆命|完成');
-    if (sectTopic && p.family === npc.master.family) return this.sectQuest(p, npc), true;
+    if (sectTopic && p.sectForFamily(npc.master.family)) return this.sectQuest(p, npc), true;
     if (w.d.story?.onAsk(p, npc, topic)) return true;
     if (sectTopic) return this.sectQuest(p, npc), true;
     if (npc.has('bounty') && match(topic, '懸賞|bounty|賞金')) return this.bounty(p, npc), true;
@@ -178,9 +178,14 @@ export default {
 
   sectQuest(p, npc) {
     const w = this.world;
-    if (p.family !== npc.master.family) return npc.say('你不是本門弟子，本門的事不勞你費心。');
+    const family = npc.master.family;
+    const mem = p.sectForFamily(family);
+    if (!mem) return npc.say('你不是本門弟子，本門的事不勞你費心。');
     const s = p.quests.sect;
     if (s) {
+      if (s.family && s.family !== family) {
+        return npc.say(`你身上還有${FAMILIES[s.family]?.name || '別派'}的師門任務（${s.n}/${s.count}），先回去完成再來接本門的任務吧。`);
+      }
       if (s.n < s.count) return npc.say(`你的任務是除掉 ${s.count} 隻${s.name}，現在才 ${s.n} 隻，還不快去！（放棄任務：quest cancel）`);
       const lvl = w.protos.get(s.target)?.level || 10;
       const exp = Math.round(s.count * (40 + lvl * lvl * 0.6));
@@ -188,11 +193,17 @@ export default {
       const contrib = s.count * 3;
       p.exp += exp;
       p.pot = Math.min(w.d.combat.potCap(p), p.pot + pot);
-      p.contrib += contrib;
+      const now = p.sectForFamily(family);
+      if (now && p.families?.[now.region]) {
+        p.families[now.region].contrib = (p.families[now.region].contrib || 0) + contrib;
+        p.syncPrimarySect();
+      } else {
+        p.contrib += contrib;
+      }
       p.fame += 2;
       p.quests.sect = null;
       npc.say('做得好！這是你應得的。');
-      w.d.channel.news?.(`${p.name}完成了${FAMILIES[p.family]?.name || ''}的師門任務：除掉 ${s.count} 隻${s.name}。`);
+      w.d.channel.news?.(`${p.name}完成了${FAMILIES[family]?.name || ''}的師門任務：除掉 ${s.count} 隻${s.name}。`);
       return p.tell(`{HIG}你完成了師門任務，獲得 ${exp} 點經驗、${pot} 點潛能、${contrib} 點師門貢獻。{NOR}\n`);
     }
     const power = w.d.skills.power(p);
@@ -200,15 +211,22 @@ export default {
     const pick = pool.length ? w.rng.pick(pool) : SECT_TARGETS.find((t) => w.protos.has(t.target));
     if (!pick) return npc.say('最近天下太平，沒什麼事要你辦。');
     const count = 2 + w.rng.int(3);
-    p.quests.sect = { target: pick.target, name: pick.name, count, n: 0, family: p.family };
-    npc.say(`${FAMILIES[p.family].name}最近接到委託：${pick.name}為害鄉里。你去除掉 ${count} 隻，回來向我覆命。`);
+    p.quests.sect = { target: pick.target, name: pick.name, count, n: 0, family };
+    npc.say(`${FAMILIES[family].name}最近接到委託：${pick.name}為害鄉里。你去除掉 ${count} 隻，回來向我覆命。`);
     p.tell(w.d.require.text(w.d.require.killHint(p, pick.target)));
   },
 
   cancelSect(p) {
     if (!p.quests.sect) return p.tell('你目前沒有師門任務。\n');
+    const family = p.quests.sect.family;
     p.quests.sect = null;
-    p.contrib = Math.max(0, p.contrib - 1);
+    const mem = family ? p.sectForFamily(family) : null;
+    if (mem && p.families?.[mem.region]) {
+      p.families[mem.region].contrib = Math.max(0, (p.families[mem.region].contrib || 0) - 1);
+      p.syncPrimarySect();
+    } else {
+      p.contrib = Math.max(0, p.contrib - 1);
+    }
     p.tell('你放棄了師門任務，師門貢獻減少 1 點。\n');
   },
 

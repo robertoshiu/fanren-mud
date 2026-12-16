@@ -13,8 +13,9 @@ function canLearnFrom(me, npc) {
   const m = npc.master;
   if (!m) return false;
   if (m.public) return true;
-  if (me.family !== m.family) return false;
-  return m.rank === 1 || me.master === npc.protoId;
+  const sect = me.sectForFamily(m.family);
+  if (!sect) return false;
+  return m.rank === 1 || sect.master === npc.protoId || me.master === npc.protoId;
 }
 
 function teachLimit(me, npc, skill, w) {
@@ -50,7 +51,7 @@ export default [
       if (!arg) return me.tell(skillList(me, me, w));
       const t = findLiving(me, arg);
       if (!t) return me.tell('這裡沒有這個人。\n');
-      if (t.master) {
+      if (t instanceof Npc && t.master) {
         const S = w.d.skills;
         let o = `${t.name}可以傳授的武功${t.master.public ? '' : `（${FAMILIES[t.master.family]?.name}）`}：\n`;
         for (const [k, lim] of Object.entries(t.master.teaches)) o += `  ${pad(S.name(k), 12)}${pad(`(${k})`, 18)}最高 ${lim} 級\n`;
@@ -87,7 +88,7 @@ export default [
       if (npc.master.teaches[skill] === undefined) return me.tell(`${npc.name}不會這門功夫。\n`);
       if (npc.isFighting() || npc.unconscious > 0) return me.tell(`${npc.name}現在沒空教你。\n`);
       const def = S.def(skill);
-      if (def.family && def.family !== me.family) return me.tell('那是別派的功夫，你學不了。\n');
+      if (def.family && !me.hasFamily(def.family)) return me.tell('那是別派的功夫，你學不了。\n');
       const lim = teachLimit(me, npc, skill, w);
       let done = 0;
       for (let i = 0; i < times; i++) {
@@ -269,7 +270,7 @@ export default [
         const locked = guide.filter((g) => g.state !== 'ok');
         if (locked.length) o += '{YEL}還沒練成的絕招：{NOR}\n' + locked.map((g) => `  ${pad(g.name, 10)}（${g.skillName}）${g.need}`).join('\n') + '\n';
         if (!o) {
-          o = me.family
+          o = me.sectList().length
             ? '你學的功夫裡還沒有帶絕招的。向師父打聽本門的特殊功夫（ask 師父 about 武功），learn 學會，練到指定等級就能施展。\n'
             : '絕招來自門派的特殊功夫：先拜師（help family），向師父 learn 特殊功夫，練到指定等級就能在戰鬥中用 perform 施展。詳見 help perform。\n';
         }
@@ -356,47 +357,68 @@ export default [
     },
   },
   {
-    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個門派由師兄收新人（不限經驗，叛師過的人也收），掌門只收經驗夠的本門弟子。',
+    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域只能拜一位師父（星團四選一、各異界多選一）；不同區域可以同時拜師。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠的本門弟子。',
     fn(me, arg, w) {
       const npc = findLiving(me, arg);
       if (!npc || !(npc instanceof Npc) || !npc.master || npc.master.public) return me.tell('這裡沒有可以拜的師父。\n');
       const m = npc.master;
       const fam = FAMILIES[m.family];
-      if (me.family && me.family !== m.family) return npc.say(`你已經是${FAMILIES[me.family].name}的人了，想改投本門，先叛師再說吧。`);
-      if (me.master === npc.protoId) return me.tell(`你已經是${npc.name}的弟子了。\n`);
-      if (me.family === m.family) {
+      if (!fam) return me.tell('這個門派目前無法拜入。\n');
+      const region = fam.world || '星團';
+      me.ensureSects();
+      const cur = me.sectInRegion(region);
+      if (cur && cur.family !== m.family) {
+        const curFam = FAMILIES[cur.family];
+        return npc.say(`你在${region}已經拜入${curFam?.name || cur.family}了，同一區域只能拜一位師父。想改投本門，先叛出${curFam?.name || cur.family}（betray ${region} yes）再說吧。`);
+      }
+      if (cur && cur.family === m.family) {
+        if (cur.master === npc.protoId) return me.tell(`你已經是${npc.name}的弟子了。\n`);
         if (m.rank !== 2) return npc.say('你已經是本門弟子了，好好用功吧。');
         if (me.exp < (m.minExp || 0)) return npc.say(`你的歷練還不夠，等經驗到了 ${m.minExp} 再來找我吧。`);
-        me.master = npc.protoId;
+        me.families[region].master = npc.protoId;
+        me.syncPrimarySect();
         me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
         npc.say(`好！從今天起，你就是我的親傳弟子了。`);
         return;
       }
       if (m.rank === 2) return npc.say(`本座不收來歷不明的人。先拜入${fam.name}，跟著師兄們打好根基吧。`);
-      me.family = m.family;
-      me.master = npc.protoId;
-      me.contrib = 0;
+      me.setSect(region, m.family, npc.protoId, 0);
       me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭，拜入${fam.name}。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
-      npc.say(`好，從今以後你就是${fam.name}的弟子了。輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
+      npc.say(`好，從今以後你就是${fam.name}的弟子了。你同時還可以拜其他區域的門派（每個區域一位）；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
       w.d.channel.system(`{HIC}【江湖】${me.name}拜入了${fam.name}。{NOR}`);
       w.d.quest?.onJoin(me);
       w.d.guide?.hint(me, 'family');
     },
   },
   {
-    name: 'betray', aliases: ['叛師'], usage: 'betray yes', help: '叛出師門。原門派學到的武功與絕招全部保留、照樣能用；之後可以改投別派或回頭重新拜入。',
+    name: 'betray', aliases: ['叛師'], usage: 'betray [世界|門派] yes', help: '叛出師門。betray yes 叛出所有門派；betray 俠客古道 yes 或 betray 華山派 yes 只叛出那個區域／門派。原門派學到的武功與絕招全部保留、照樣能用；之後可以改投別派或回頭重新拜入。',
     fn(me, arg, w) {
-      if (!me.family) return me.tell('你沒有門派可叛。\n');
-      if (arg !== 'yes') return me.tell(`叛出${FAMILIES[me.family].name}的後果很嚴重，確定的話請輸入 betray yes。\n`);
-      const old = me.family;
-      me.family = null;
-      me.master = null;
-      me.contrib = 0;
+      me.ensureSects();
+      const list = me.sectList();
+      if (!list.length) return me.tell('你沒有門派可叛。\n');
+      const raw = String(arg || '').trim();
+      const show = () => list.map((s) => `${FAMILIES[s.family]?.name || s.family}（${s.region}）`).join('、');
+      if (!raw) return me.tell(`你目前的師門：${show()}。\n叛出全部：betray yes；只叛出某個區域或門派：betray 〈世界或門派〉 yes。\n`);
+      const all = /^(?:yes|all|全部)(?:\s+yes)?$/i.test(raw);
+      let targets = list;
+      let word = '';
+      if (!all) {
+        word = raw.replace(/\s*yes\s*$/i, '').trim();
+        let matched = list.filter((s) => s.region === word || s.family === word || FAMILIES[s.family]?.name === word);
+        if (!matched.length) matched = list.filter((s) => s.region.includes(word) || (FAMILIES[s.family]?.name || '').includes(word));
+        if (!matched.length) return me.tell(`你沒有拜入「${word}」。目前師門：${show()}。\n`);
+        if (matched.length > 1) return me.tell(`「${word}」對應到多個師門：${matched.map((s) => `${s.region}・${FAMILIES[s.family]?.name || s.family}`).join('、')}；請用世界名指定（betray 世界名 yes）。\n`);
+        targets = matched;
+        if (!/\byes$/i.test(raw)) return me.tell(`叛出${targets[0].region}・${FAMILIES[targets[0].family]?.name || targets[0].family}的後果很嚴重，確定的話請輸入 betray ${word} yes。\n`);
+      }
+      const oldFamilies = new Set(targets.map((s) => s.family));
+      const oldNames = targets.map((s) => FAMILIES[s.family]?.name || s.family);
+      for (const t of targets) me.removeSect(t.region);
+      if (!me.sectList().length || (me.quests.sect && oldFamilies.has(me.quests.sect.family))) me.quests.sect = null;
       me.betrayals++;
-      me.quests.sect = null;
-      me.tell(`{HIR}你叛出了${FAMILIES[old].name}。從此江湖上又多了一個叛徒。{NOR}\n`);
-      me.tell(`{YEL}${FAMILIES[old].name}的武功你照樣會、照樣能激發與施展絕招。你可以改投其他門派，或回頭重新拜入（bai 〈師父〉）。${w.d.require.familyHowTo()}{NOR}\n`);
-      w.d.channel.rumor(`聽說${me.name}叛出了${FAMILIES[old].name}。`);
+      me.tell(`{HIR}你叛出了${oldNames.join('、')}。從此江湖上又多了一個叛徒。{NOR}\n`);
+      me.tell(`{YEL}${oldNames.join('、')}的武功你照樣會、照樣能激發與施展絕招。你可以改投其他門派，或回頭重新拜入（bai 〈師父〉）。${w.d.require.familyHowTo(me)}{NOR}\n`);
+      w.d.channel.rumor(`聽說${me.name}叛出了${oldNames.join('、')}。`);
     },
   },
   {

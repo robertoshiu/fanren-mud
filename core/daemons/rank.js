@@ -11,9 +11,13 @@ export default {
     return FAMILIES[f]?.name || '無門無派';
   },
 
+  rankNameFor(family, realm) {
+    const list = FAMILIES[family]?.ranks || NO_FAMILY_RANKS;
+    return list[Math.min(realm || 0, list.length - 1)];
+  },
+
   rankName(p) {
-    const list = FAMILIES[p.family]?.ranks || NO_FAMILY_RANKS;
-    return list[Math.min(p.realm || 0, list.length - 1)];
+    return this.rankNameFor(p.family, p.realm);
   },
 
   title(p) {
@@ -24,7 +28,9 @@ export default {
       const n = this.world.state.nations[p.nation];
       if (n) parts.push(`{HIG}${n.name}${n.members[p.id] || '國民'}{NOR}`);
     }
-    parts.push(`{CYN}${this.familyName(p.family)}${this.rankName(p)}{NOR}`);
+    const sects = p.sectList?.() || (p.family ? [{ family: p.family }] : []);
+    if (sects.length) parts.push(`{CYN}${sects.map((s) => `${this.familyName(s.family)}${this.rankNameFor(s.family, p.realm)}`).join('、')}{NOR}`);
+    else parts.push(`{CYN}${this.familyName(null)}${this.rankNameFor(null, p.realm)}{NOR}`);
     if (p.title) parts.push(`「${p.title}」`);
     return parts.join(' ');
   },

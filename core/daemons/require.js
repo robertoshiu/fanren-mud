@@ -29,23 +29,24 @@ export default {
     const dealer = [...w.protos.values()].find((x) => x.kind === 'npc' && (x.flags || []).includes('mhdealer'));
     const at = dealer ? this.roomOf(dealer.id) : null;
     const cheapest = Math.min(...(dealer?.mhSale || []).map((k) => MODELS[k]?.price || Infinity));
-    const loanOk = p.family === 'knight' || w.d.quest.current(p)?.id === 'battle';
+    const loanOk = p.hasFamily?.('knight') || p.family === 'knight' || w.d.quest.current(p)?.id === 'battle';
     return `取得 MH：到${at ? `「${at.name}」` : '機庫'}（travel 機庫）向${dealer?.name || '機庫長'}買機（mhbuy 看機型與價錢，最便宜 ${Number.isFinite(cheapest) ? cheapest : '?'} 星團幣）`
       + (loanOk ? `；你也可以免費借練習機（ask ${dealer?.name || '機庫長'} about 借機）` : '；格利斯騎士團弟子，或正在執行主線「荒野之戰」的人可以免費借練習機')
       + '。在機庫輸入 board 搭乘；沒有法提瑪同乘只有五成性能。';
   },
 
   // ---------- 門派、法提瑪、異界 ----------
-  familyHowTo() {
+  familyHowTo(p) {
     const w = this.world;
     const groups = new Map();
     for (const f of Object.values(FAMILIES)) {
       const world = f.world || '星團';
       if (!groups.has(world)) groups.set(world, []);
-      groups.get(world).push(`${f.name}（${w.room(f.home)?.name || '?'}）`);
+      groups.get(world).push(f.name);
     }
-    const list = [...groups.entries()].map(([world, names]) => `${world}：${names.join('、')}`).join('；');
-    return `拜師：星團與各異界都有當地門派——${list}。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
+    const here = p?.room?.() ? w.d.ui?.worldOf(p.room().zone) : null;
+    const local = here && groups.has(here) ? `${here}有：${groups.get(here).join('、')}。` : '';
+    return `拜師：每個區域可拜一位師父，不同區域可以同時拜師（最多同時保有 ${groups.size} 個區域的師門）；同區換門派要先叛師（betray 該區 yes）。${local}其他區域的門派見 help family。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
   },
 
   fatimaHowTo(p) {
@@ -122,7 +123,7 @@ export default {
         const r = w.room(goal.room);
         return r ? [`走到「${r.name}」（travel ${r.id}）。`] : [];
       }
-      case 'join': return p.family ? [] : [this.familyHowTo()];
+      case 'join': return p.sectList?.().length || p.family ? [] : [this.familyHowTo(p)];
       case 'fatima': return p.fatima ? [] : [this.fatimaHowTo(p)];
       case 'world': return [w.d.service.worldHint(p).trim()];
       case 'lines': return ['到各異界向當地的關鍵人物打聽劇情；quest 下方「可接的劇情・支線」與 stories 會列出從誰開始。', w.d.service.worldHint(p).trim()];
