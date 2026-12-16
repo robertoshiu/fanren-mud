@@ -51,11 +51,39 @@ export default {
     return l.rank === 'boss' || has('boss');
   },
 
-  // 擊殺公告對象：人物角色，或超過 80 級的 Boss（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）。
-  // 一般高階野獸、怪物、機械、幻影（非 Boss）不公告。
+  isBeast(l) {
+    if (!l) return false;
+    const has = (f) => (typeof l.has === 'function' ? l.has(f) : (l.flags || l.proto?.flags || []).includes(f));
+    return has('animal');
+  },
+
+  // 擊殺公告對象：
+  // - 人物角色：80 級以上，或師門師父（80 級以下的一般人物如 56 級金錢幫死士不公告）
+  // - 野獸：90 級以上（不到 90 級不公告，也不發以弱勝強）
+  // - Boss：超過 80 級（含非人物 Boss，如天劫、心魔、影魔塔主、機械 Boss）
+  // 一般怪物、機械、幻影（非 Boss）不公告。
+  // 公告分水嶺：80 級起才列入公告；80 級以下一律不公告。
   isAnnounceTarget(l) {
-    if (this.isHumanoid(l)) return true;
-    return this.isBoss(l) && (l.level || 0) > 80;
+    return (l?.level || 0) >= 80;
+  },
+
+  // 複數型對手：一般會重生、可重複出現的普通怪物（含主動怪、非人類被動怪與召喚出來的手下）。
+  // 非複數型：人物角色（含師父、切磋型名人物、主線角色）、首領、菁英、試煉塔守關者、非主動人形角色。
+  // 複數型 > 玩家 10 級以上（弱勝強）才公告；非複數型 80 級以上一律公告。
+  isPluralTarget(t) {
+    if (!t) return false;
+    const has = (f) => (typeof t.has === 'function' ? t.has(f) : (t.flags || t.proto?.flags || []).includes(f));
+    if (t.summoned) return true;
+    if (has('unique') || has('singular')) return false;
+    if (has('plural')) return true;
+    if (t.master || has('main') || this.isBoss(t) || t.rank === 'elite' || has('elite') || has('tower') || has('spar')) return false;
+    if (has('aggressive')) return true;
+    return !this.isHumanoid(t);
+  },
+
+  // 非複數型且 80 級以上：一律公告。
+  isAlwaysAnnounceTarget(t) {
+    return (t?.level || 0) >= 80 && !this.isPluralTarget(t);
   },
 
   // 是否可以出手；回傳錯誤訊息或 null
@@ -585,12 +613,14 @@ export default {
     if (player?.sim && player.ally?.leader) player = player.ally.leader;
     let announcedStrong = false;
     const S = w.d.skills;
-    const announceTarget = this.isAnnounceTarget(t);
+    const targetLevel = t.level || S.power(t);
+    const pluralTarget = this.isPluralTarget(t);
+    const alwaysAnnounce = targetLevel >= 80 && !pluralTarget;
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
-      // 以弱勝強：擊殺比自己高 10 級以上的人物或 80 級以上 Boss，江湖公告（一般野獸／怪物不公告）
+      // 以弱勝強：對手 80 級起、且比玩家高 10 級以上才公告（複數型對手只有這種情況會公告）。
       const gap = S.power(t) - S.power(player);
-      if (gap > 10 && !t.summoned && announceTarget) {
+      if (gap > 10 && targetLevel >= 80) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
         w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
@@ -600,16 +630,16 @@ export default {
       w.d.quest?.onKill(player, t);
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
-    // 高階公告對象（人物角色或超過 80 級的 Boss，>50 級或師門師父）被擊殺，一律江湖公告；已由「以弱勝強」公告者不重複。
-    // 一般高階野獸、怪物、機械、幻影等非人物非 Boss 角色被擊殺不公告。
-    if (t instanceof Npc && !t.sim && !t.summoned && announceTarget && ((t.level || 0) > 50 || !!t.master) && !announcedStrong && killer && killer !== t) {
+    // 80 級以上非複數型對手一律公告（包含比玩家低、人物、Boss、師門師父與非野獸怪物）；已由「以弱勝強」公告者不重複。
+    // 複數型對手不走這裡：只有比玩家高 10 級以上（弱勝強）才會公告。
+    if (t instanceof Npc && !t.sim && alwaysAnnounce && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
         ? `${player.name}（${S.power(player)} 級）`
         : killer.sim
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
           : `${killer.name}（${S.power(killer)} 級）`;
-      const label = t.master ? '師門師父' : '高階高手';
-      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${t.level || S.power(t)} 級）！`, '{HIR}');
+      const label = t.master ? '師門師父' : this.isBeast(t) ? '高階野獸' : '高階高手';
+      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}');
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
     w.d.sim?.onTargetDead(t, killer);
@@ -768,12 +798,13 @@ export default {
     c.unit = '具';
     c.weight = 50;
     c.flags.add('noget');
-    // 身上帶的東西一定掉；穿戴中的武器防具只有四分之一機率掉（避免每殺一隻就掉一把好劍），drops 另外計算
+    // 身上帶的東西一定掉；穿戴中的武器防具：主要角色（main）與 Boss 必掉、菁英一半機率、一般四分之一（避免每殺一隻就掉一把好劍），drops 另外計算
+    const wornChance = (t.has?.('main') || t.rank === 'boss') ? 1 : t.rank === 'elite' ? 0.5 : 0.25;
     for (const it of [...t.inv]) {
       const worn = !!it.equipped;
       it.equipped = null;
       // 模擬玩家身上的東西全部留在屍體裡
-      if (!worn || t.sim || w.rng.chance(0.25)) it.moveTo(c);
+      if (!worn || t.sim || w.rng.chance(wornChance)) it.moveTo(c);
       else it.moveTo(null);
     }
     const rank = t.rank || null;

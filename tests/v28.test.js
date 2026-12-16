@@ -47,9 +47,10 @@ test('江湖公告：完成懸賞令、師門任務、主線任務', async () =>
   assert.match(strip(c.text()), new RegExp(`【江湖】測試者完成了主線任務「${MAIN[i].title}」。`));
 });
 
-test('江湖公告：擊殺比自己高 10 級以上的對手；差不到 10 級不公告', async () => {
+test('江湖公告：複數型對手只有高於玩家 10 級以上（弱勝強）才公告；非複數型 80 級以上一律公告', async () => {
   const w = makeWorld();
-  const { c, p } = await hero(w, 60);
+  // 神龍教教眾是一般主動怪（複數型）：玩家 85 級，目標 96 級（高 11 級）→ 以弱勝強公告；目標 95 級（只高 10 級）→ 不公告。
+  const { c, p } = await hero(w, 240);
   const S = w.d.skills;
   goto(w, p, 'village/woods');
   const foe = w.clone('w-xiake/shenlong-follower');
@@ -65,6 +66,7 @@ test('江湖公告：擊殺比自己高 10 級以上的對手；差不到 10 級
   c.clear();
   w.d.combat.die(foe2, p);
   assert.doesNotMatch(strip(c.text()), /擊敗了比自己高/);
+  assert.doesNotMatch(strip(c.text()), /【江湖】/, '複數型只高 10 級，不公告');
 });
 
 test('江湖公告走 news 頻道，可以 tune 關掉；不能在上面發言', async () => {
