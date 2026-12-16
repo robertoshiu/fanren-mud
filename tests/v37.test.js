@@ -278,13 +278,23 @@ test('同名門派分屬不同區域：betray 同名時要求指定世界；同�
   assert.equal(p.family, 'songshan');
 });
 
-test('betray 別名：all yes／全部 yes 也可以叛出全部', async () => {
+test('betray 別名：all／全部沒加 yes 先要求確認，加上 yes 才叛出全部', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
+  goto(w, p, 'capital/training-yard');
+  await c.cmd('bai 懷園');
+  for (const cmd of ['betray all', 'betray 全部']) {
+    const prompt = strip(await c.cmd(cmd));
+    assert.match(prompt, /betray .+ yes/, cmd);
+    assert.equal(p.sectList().length, 1, `${cmd} 不該直接叛師`);
+    assert.equal(p.betrayals, 0, cmd);
+  }
   for (const cmd of ['betray all yes', 'betray 全部 yes', 'betray YES']) {
-    goto(w, p, 'capital/training-yard');
-    await c.cmd('bai 懷園');
+    if (!p.sectList().length) {
+      goto(w, p, 'capital/training-yard');
+      await c.cmd('bai 懷園');
+    }
     assert.equal(p.sectList().length, 1);
     const out = strip(await c.cmd(cmd));
     assert.match(out, /叛出了格利斯騎士團/);

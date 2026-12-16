@@ -45503,7 +45503,8 @@ __exports.default = [
       const raw = String(arg || '').trim();
       const show = () => list.map((s) => `${FAMILIES[s.family]?.name || s.family}（${s.region}）`).join('、');
       if (!raw) return me.tell(`你目前的師門：${show()}。\n叛出全部：betray yes；只叛出某個區域或門派：betray 〈世界或門派〉 yes。\n`);
-      const all = /^(?:yes|all|全部)(?:\s+yes)?$/i.test(raw);
+      if (/^(?:all|全部)$/i.test(raw)) return me.tell(`叛出全部師門（${show()}）的後果很嚴重，確定的話請輸入 betray ${raw} yes（或 betray yes）。\n`);
+      const all = /^(?:yes|(?:all|全部)\s+yes)$/i.test(raw);
       let targets = list;
       let word = '';
       if (!all) {
