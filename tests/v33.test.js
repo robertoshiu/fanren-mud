@@ -48,11 +48,11 @@ test('ally targets：同區域的師傅不限距離都列出；50 級以上非�
   for (const x of Object.values(danger.exits)) for (const l of w.room(x)?.livings() || []) if (!l.isPlayer && l.has('aggressive')) w.removeLiving(l);
   assert.match(strip(await c.cmd('ally targets')), /現在不在那裡——可能剛被打倒或走開了/);
 });
-test('模擬玩家 136 名，王國本土（王都與周邊）也遇得到；每個門派最多 2 名', () => {
+test('模擬玩家 168 名，王國本土（王都與周邊）也遇得到；每個門派最多 2 名', () => {
   const w = makeWorld();
   const D = w.d.sim;
   const all = D.all();
-  assert.equal(all.length, 136);
+  assert.equal(all.length, 168);
   const per = {};
   for (const s of all) per[s.sim.sect] = (per[s.sim.sect] || 0) + 1;
   assert.ok(Object.values(per).every((n) => n <= 2));
@@ -60,7 +60,7 @@ test('模擬玩家 136 名，王國本土（王都與周邊）也遇得到；每
   const home = all.filter((s) => HOME.includes(s.room().zone));
   assert.ok(home.length >= 18, `王國本土 ${home.length} 名`);
   assert.ok(all.filter((s) => s.room().zone === 'capital').length >= 6, '王都一開服就有好幾位');
-  assert.equal(new Set(all.map((s) => s.name)).size, 136, '名字不重複');
+  assert.equal(new Set(all.map((s) => s.name)).size, 168, '名字不重複');
   // 沒有內功的門派也能正常生成與出招
   const noForce = SIM_SECTS.find((s) => !s.force);
   const sim = all.find((s) => s.sim.sect === noForce.id);
@@ -98,7 +98,7 @@ test('拿著兵器也能施展拳腳的絕招（空手打，不算兵器傷害�
   await c.cmd('wield 精鋼劍');
   await c.cmd('enable unarmed liuyun-palm');
   const list = strip(await c.cmd('perform'));
-  assert.match(list, /排雲掌/);
+  assert.match(list, /雲濤拍岸/);
   assert.ok(w.d.skills.performStatus(p).some((x) => x.key === 'unarmed.paiyun'));
   goto(w, p, 'village/woods');
   for (const o of p.room().livings()) if (o !== p) w.removeLiving(o);
@@ -107,8 +107,8 @@ test('拿著兵器也能施展拳腳的絕招（空手打，不算兵器傷害�
   foe.hp = 99999;
   p.neili = 9999;
   const out = strip(await c.cmd('perform unarmed.paiyun boar'));
-  assert.match(out, /排雲掌/);
-  assert.doesNotMatch(out, /施展排雲掌要/);
+  assert.match(out, /雲濤拍岸/);
+  assert.doesNotMatch(out, /施展雲濤拍岸要/);
   assert.ok(w.d.combat.baseDamage(p, 'unarmed', true) < w.d.combat.baseDamage(p, 'unarmed'), '空手打不算兵器傷害');
 });
 

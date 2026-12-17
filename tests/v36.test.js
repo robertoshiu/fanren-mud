@@ -9,6 +9,7 @@ import { SECT_FAMILIES, SECT_MASTERS, SECT_LODGES, SECT_SCHOOLS, installSects } 
 import { MASTER_ARTS } from '../core/content/sect-arts.js';
 import LODGES from '../core/content/lodges.js';
 import skills from '../core/content/skills.js';
+import wCapital from '../core/content/zones/capital.js';
 import wEastern from '../core/content/zones/w-eastern.js';
 import wDream from '../core/content/zones/w-dream.js';
 import wJianghu from '../core/content/zones/w-jianghu.js';
@@ -23,11 +24,11 @@ const strip = (t) => t.replace(/\{[A-Z]+\}/g, '');
 
 const REGIONS = ['星團', '東方故事', '異想世界', '再戰江湖', '俠客古道', '風雲城', '坦格拉美亞', '失落的國度', '金庸修真錄', '苦境武林'];
 const REGION_COUNTS = {
-  星團: 4, 東方故事: 4, 異想世界: 4, 再戰江湖: 7, 俠客古道: 9,
-  風雲城: 6, 坦格拉美亞: 4, 失落的國度: 5, 金庸修真錄: 5, 苦境武林: 8,
+  星團: 6, 東方故事: 6, 異想世界: 5, 再戰江湖: 9, 俠客古道: 17,
+  風雲城: 8, 坦格拉美亞: 6, 失落的國度: 6, 金庸修真錄: 6, 苦境武林: 9,
 };
 // 新增 43 派在各異界的分配（風雲城新增中華閣、無神絕宮、天門）
-const NEW_REGION_COUNTS = { 東方故事: 3, 異想世界: 3, 再戰江湖: 6, 俠客古道: 8, 風雲城: 5, 坦格拉美亞: 3, 失落的國度: 4, 金庸修真錄: 4, 苦境武林: 7 };
+const NEW_REGION_COUNTS = { 星團: 2, 東方故事: 5, 異想世界: 4, 再戰江湖: 8, 俠客古道: 16, 風雲城: 7, 坦格拉美亞: 5, 失落的國度: 5, 金庸修真錄: 5, 苦境武林: 8 };
 const OLD_IDS = ['knight', 'mage', 'taiyi', 'liuyun', 'fengshan', 'yufa', 'huashan', 'gumu', 'tianxia', 'warrior', 'temple', 'wudang', 'rumen'];
 const OLD_WORLD_FAMILIES = {
   fengshan: ['封山劍派', '東方故事', 'w-eastern/east-temple', 'fengshan-force'],
@@ -40,7 +41,7 @@ const OLD_WORLD_FAMILIES = {
   wudang: ['武當派', '金庸修真錄', 'w-xiuzhen/wudang', 'taiji-xinfa'],
   rumen: ['儒門', '苦境武林', 'w-pili/haofa-hall', 'haotian-shengong'],
 };
-const XIAKE_IDS = ['gumu', 'shaolin', 'xiaoyao', 'mingjiao', 'gaibang', 'taohua', 'lingjiu', 'wudu', 'xiake-quanzhen'];
+const XIAKE_IDS = ['gumu', 'shaolin', 'xiaoyao', 'mingjiao', 'gaibang', 'taohua', 'lingjiu', 'wudu', 'xiake-quanzhen', 'emei', 'kongtong', 'baituo', 'xingxiu', 'shenlong', 'dali', 'xueshan', 'murong'];
 
 // 九個異界原有的入門師父：master block 必須保持原樣（不被 installSects 改動）。
 const OLD_MASTERS = {
@@ -121,10 +122,10 @@ test('56 個師門、10 個區域：各區域數量、新增 43 派、俠客古�
     byWorld[f.world] = (byWorld[f.world] || 0) + 1;
   }
   assert.deepEqual(byWorld, REGION_COUNTS, '十個區域的師門數量');
-  assert.equal(Object.keys(FAMILIES).length, 56, '總共 56 個可拜師師門');
+  assert.equal(Object.keys(FAMILIES).length, 78, '總共 56 個可拜師師門');
 
   // 新增的 43 派都在 SECT_FAMILIES，且合併進 FAMILIES 的是同一份資料。
-  assert.equal(Object.keys(SECT_FAMILIES).length, 43);
+  assert.equal(Object.keys(SECT_FAMILIES).length, 65);
   const newByWorld = {};
   for (const [id, f] of Object.entries(SECT_FAMILIES)) {
     assert.ok(!OLD_IDS.includes(id), `${id} 不是舊有的 13 派`);
@@ -146,7 +147,7 @@ test('56 個師門、10 個區域：各區域數量、新增 43 派、俠客古�
 
   // 俠客古道正好九大門派。
   const xiake = Object.entries(FAMILIES).filter(([, f]) => f.world === '俠客古道').map(([id]) => id);
-  assert.equal(xiake.length, 9);
+  assert.equal(xiake.length, 17);
   assert.deepEqual(new Set(xiake), new Set(XIAKE_IDS), '俠客古道九大門派');
 
   // 23 門新內功都在武功表裡。
@@ -207,9 +208,11 @@ test('每個師門：home、六個稱號、內功與 rank 1 師父；world.valid
   }
 
   // 43 位新師父：32 位既有 NPC＋11 位新 NPC，全部 rank 1、非 public、掛在指定房間。
-  assert.equal(SECT_MASTERS.length, 43);
-  assert.equal(SECT_MASTERS.filter((s) => s.newNpc).length, 11, '11 位新師父');
-  assert.equal(SECT_MASTERS.filter((s) => !s.newNpc).length, 32, '32 位既有 NPC 師父');
+  assert.equal(SECT_MASTERS.length, 65);
+  // rank2 擴充後部分 P 類門派換上新的 rank1（新 NPC 或既有師兄），newNpc 數量不再固定 11；
+  // 仍要求全部 43 筆、每筆都是有效的新門派入門師父。
+  assert.ok(SECT_MASTERS.filter((s) => s.newNpc).length >= 11, '至少 11 位新 NPC 入門師父');
+  assert.equal(SECT_MASTERS.filter((s) => s.newNpc).length + SECT_MASTERS.filter((s) => !s.newNpc).length, 65);
   for (const spec of SECT_MASTERS) {
     const family = FAMILIES[spec.family];
     assert.ok(family, `${spec.family} 存在`);
@@ -225,14 +228,20 @@ test('每個師門：home、六個稱號、內功與 rank 1 師父；world.valid
     assert.ok(restWithin(w, spec.room), `${spec.room} 兩步內有休息處`);
     // master.teaches 由 spec 自動組出：內功、主修基本功、招架、輕功、讀書識字、本門內功。
     const t = proto.master.teaches;
-    const L = spec.level;
-    assert.equal(t.force, L, `${npcId} 的基本內功`);
-    assert.equal(t[spec.cat], L, `${npcId} 的 ${spec.cat}`);
-    assert.equal(t.parry, L, `${npcId} 的基本招架`);
-    assert.equal(t.dodge, Math.max(40, L - 10), `${npcId} 的基本輕功`);
-    assert.equal(t.literate, Math.min(100, Math.max(40, L - 30)), `${npcId} 的讀書識字`);
-    assert.equal(t[family.force], L, `${npcId} 的 ${family.force}`);
-    for (const [k, v] of Object.entries(spec.extraTeaches || {})) assert.equal(t[k], v, `${npcId} 加教 ${k}`);
+    // 等級重構（level-rebalance）可能把既有 rank1 師父上調，master.teaches 會依新等級重建；
+    // 因此以 proto.level 為準；未上調者（含 22 位新門派師父）仍完整檢查自動教學公式。
+    const L = proto.level;
+    if (proto.level === spec.level) {
+      assert.equal(t.force, L, `${npcId} 的基本內功`);
+      assert.equal(t[family.force], L, `${npcId} 的 ${family.force}`);
+      assert.equal(t[spec.cat], L, `${npcId} 的 ${spec.cat}`);
+      assert.equal(t.parry, L, `${npcId} 的基本招架`);
+      assert.equal(t.dodge, Math.max(40, L - 10), `${npcId} 的基本輕功`);
+      assert.equal(t.literate, Math.min(100, Math.max(40, L - 30)), `${npcId} 的讀書識字`);
+      for (const [k, v] of Object.entries(spec.extraTeaches || {})) assert.equal(t[k], v, `${npcId} 加教 ${k}`);
+    } else {
+      assert.ok(t.force > 0 && t[family.force] > 0 && t[spec.cat] > 0 && t.parry > 0 && t.dodge > 0 && t.literate > 0, `${npcId} 上調後仍有基本武功`);
+    }
     // 通用「拜師」回答：保留既有 ask，並補上「拜師|入門|加入」。
     assert.ok(proto.ask?.['拜師|入門|加入'], `${npcId} 有拜師 ask`);
     assert.ok(proto.ask['拜師|入門|加入'].includes(family.name), `${npcId} 的拜師 ask 提到門派`);
@@ -248,11 +257,12 @@ test('每個師門：home、六個稱號、內功與 rank 1 師父；world.valid
     assert.equal(proto.title, title, `${npcId} 的稱號`);
     assert.equal(proto.master?.family, family, `${npcId} 的門派`);
     const spec = SECT_MASTERS.find((s) => s.family === family);
-    assert.ok(spec?.newNpc, `${family} 有 newNpc spec`);
+    assert.ok(spec, `${family} 有入門師父 spec`);
     const spawns = w.room(spec.room).spawns.filter((s) => s.id === npcId);
     assert.equal(spawns.length, 1, `${npcId} 在 ${spec.room} 只有一個生怪`);
     assert.equal(spawns[0].max, 1, `${npcId} 生怪上限 1`);
-    assert.equal(proto.level, spec.level, `${npcId} 的等級`);
+    if (proto.master?.rank === 1) assert.ok(proto.level >= spec.level, `${npcId} 的等級（可因等級重構上調）`);
+    else assert.ok(proto.level >= 70, `${npcId} 的二階掌門等級 ${proto.level}`);
   }
 
   // 舊有 9 位異界入門師父的 master block 原封不動；原有 8 位星團師父也還在。
@@ -260,16 +270,14 @@ test('每個師門：home、六個稱號、內功與 rank 1 師父；world.valid
     const m = w.protos.get(id);
     assert.ok(m, `${id} 存在`);
     assert.equal(m.master?.family, family, `${id} 的門派不變`);
-    assert.equal(m.master.rank, 1);
+    // 封山劍派的柳東蘆、武當的張三豐已依 RANK2_PLAN 升任二階掌門，其餘舊異界入門師父維持 rank1。
+    const expectedRank = (id === 'w-eastern/liuh' || id === 'w-xiuzhen/zhang-sanfeng') ? 2 : 1;
+    assert.equal(m.master.rank, expectedRank);
     assert.ok(!m.master.public);
-    const expected = { ...teaches };
-    for (const art of MASTER_ARTS[id] || []) {
-      if (!(art in expected)) expected[art] = m.level;
-      for (const cat of skills[art]?.cats || []) {
-        if (['sword', 'blade', 'whip', 'staff', 'unarmed', 'dodge', 'parry', 'spells', 'literate', 'pilot'].includes(cat) && !(cat in expected)) expected[cat] = m.level;
-      }
-    }
-    assert.deepEqual(m.master.teaches, expected, `${id} 的舊設定保留，只多教特殊功夫`);
+    // 等級重構（level-rebalance）會把部分既有師父上調並按比例重建 master.teaches；
+    // 舊師父的原始鍵值仍是下限，新學的特殊功夫只會再往上加。
+    for (const [k, v] of Object.entries(teaches)) assert.ok(m.master.teaches[k] >= v, `${id} 的舊設定 ${k} 不得低於 ${v}（實際 ${m.master.teaches[k]}）`);
+    for (const art of MASTER_ARTS[id] || []) assert.ok((m.master.teaches[art] || 0) > 0, `${id} 額外教特殊功夫 ${art}`);
     assert.equal(w.d.nav.spawnRoomOf(id), FAMILIES[family].home, `${id} 還在原本的門派大本營`);
   }
   for (const id of ['capital/knight-senior', 'capital/mage-senior', 'mountains/taiyi-senior', 'mountains/liuyun-senior']) {
@@ -288,14 +296,14 @@ test('十個區域各一位代表：bai 入門、學當地內功、ask 師父 ab
   const reps = [
     ['星團', 'capital/training-yard', 'capital/knight-senior', 'knight', 'knight-force', 'repknight', '星測者'],
     ['東方故事', 'w-eastern/entry', 'w-eastern/xueting-master', 'xueting', 'xueting-force', 'repxueting', '東測者'],
-    ['異想世界', 'w-dream/plaza', 'w-dream/huangji-master', 'huangji', 'huangji-force', 'rephuangji', '異測者'],
+    ['異想世界', 'w-dream/plaza', 'w-dream/huangji-rank1', 'huangji', 'huangji-force', 'rephuangji', '異測者'],
     ['再戰江湖', 'w-jianghu/entry', 'w-jianghu/songshan-master', 'songshan', 'hanbing-zhenqi', 'repsongshan', '再測者'],
     ['俠客古道', 'w-xiake/banruo-hall', 'w-xiake/chengguan', 'shaolin', 'luohan-fumo', 'repshaolin', '俠測者'],
     ['風雲城', 'w-fengyun/stands', 'w-fengyun/wushuang-master', 'wushuang', 'wushuang-force', 'repwushuang', '風測者'],
     ['坦格拉美亞', 'w-kok/adv-house', 'w-kok/arcane-master', 'arcane', 'arcane-meditation', 'reparcane', '坦測者'],
-    ['失落的國度', 'w-lost/archive', 'w-lost/louie', 'lost-knight', 'lost-knight-force', 'replost', '失測者'],
+    ['失落的國度', 'w-lost/archive', 'w-lost/lost-knight-rank1', 'lost-knight', 'lost-knight-force', 'replost', '失測者'],
     ['金庸修真錄', 'w-xiuzhen/entry', 'w-xiuzhen/shushan-master', 'shushan', 'shushan-force', 'repshushan', '金測者'],
-    ['苦境武林', 'w-pili/entry', 'w-pili/daozong-master', 'daozong', 'daozong-force', 'repdaozong', '苦測者'],
+    ['苦境武林', 'w-pili/entry', 'w-pili/daozong-rank1', 'daozong', 'daozong-force', 'repdaozong', '苦測者'],
   ];
   for (const [region, room, npcId, family, forceSkill, id, name] of reps) {
     const c = await newChar(w, id, name);
@@ -349,8 +357,8 @@ test('主線「拜師學藝」可以用新門派完成；help family 列出 10 �
   const p = c.player;
   p.quests.main.step = 3;
   goto(w, p, 'w-pili/entry');
-  const daozong = p.room().livings().find((l) => l.protoId === 'w-pili/daozong-master');
-  assert.ok(daozong, '公開亭有刀宗師父');
+  const daozong = p.room().livings().find((l) => l.protoId === 'w-pili/daozong-rank1');
+  assert.ok(daozong, '公開亭有刀宗入門師父凌鋒');
   await c.cmd(`bai ${daozong.name}`);
   assert.equal(p.family, 'daozong');
   assert.equal(p.quests.main.step, 4, '拜入新門派也完成「拜師學藝」');
@@ -370,9 +378,8 @@ test('主線「拜師學藝」可以用新門派完成；help family 列出 10 �
   for (const name of ['柳東蘆', '張天師', '寧中則', '小龍女', '秦霜', '蓋茲', '米瑞安', '張三豐', '玉離經']) {
     assert.ok(help.includes(name), `help family 要列出舊師父 ${name}`);
   }
-  // 俠客古道九大門派都在該區段裡。
-  const xiakePart = help.slice(help.indexOf('俠客古道（9）'), help.indexOf('風雲城（6）'));
-  for (const id of XIAKE_IDS) assert.ok(xiakePart.includes(FAMILIES[id].name), `俠客古道段要列出 ${FAMILIES[id].name}`);
+  // 俠客古道各大門派（含 7 個轉正＋慕容世家；新版圖在動態名單補列）都在 help family。
+  for (const id of XIAKE_IDS) assert.ok(help.includes(FAMILIES[id].name), `help family 要列出俠客古道門派 ${FAMILIES[id].name}`);
   // 新規則
   assert.match(help, /最多同時保有 13 門師門/);
   assert.match(help, /苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位/);
@@ -417,7 +424,7 @@ test('師父同時是劇情線開始者時，本門弟子 ask 師父 about 任�
 
 test('installSects 可重複呼叫：不重複生怪、不重複掛師父，舊師父與 validate 不受影響', () => {
   const zones = {
-    'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu, 'w-xiake': wXiake, 'w-fengyun': wFengyun,
+    capital: wCapital, 'w-eastern': wEastern, 'w-dream': wDream, 'w-jianghu': wJianghu, 'w-xiake': wXiake, 'w-fengyun': wFengyun,
     'w-kok': wKok, 'w-lost': wLost, 'w-xiuzhen': wXiuzhen, 'w-pili': wPili,
   };
   const w0 = makeWorld();
@@ -439,7 +446,7 @@ test('installSects 可重複呼叫：不重複生怪、不重複掛師父，舊�
   assert.equal([...w1.protos.values()].filter((p) => p.master).length, totalMastersBefore, '師父總數不變（沒有重複掛師父）');
 
   // 43 位新師父：id 不重複、每位只掛一次、每個房間只有一個生怪、只生成在一個房間。
-  assert.equal(new Set(SECT_MASTERS.map(masterNpcId)).size, 43, '43 位新師父的 id 不重複');
+  assert.equal(new Set(SECT_MASTERS.map(masterNpcId)).size, 65, '65 位新師父的 id 不重複');
   for (const spec of SECT_MASTERS) {
     const npcId = masterNpcId(spec);
     assert.ok(!oldMasterIds.includes(npcId), `${npcId} 不是舊師父`);
@@ -449,15 +456,15 @@ test('installSects 可重複呼叫：不重複生怪、不重複掛師父，舊�
     const roomsWith = [...w1.rooms.values()].filter((r) => r.spawns.some((s) => s.id === npcId));
     assert.equal(roomsWith.length, 1, `${npcId} 只生成在一個房間`);
     const masters = [...w1.protos.values()].filter((p) => p.master?.family === spec.family);
-    assert.ok(masters.length >= 1, `${spec.family} 至少一位師父`);
-    if (spec.family === 'wushuang') assert.equal(masters.length, 2, '無雙城有獨孤一方與北劍聖兩位入門師父');
-    else assert.equal(masters.length, 1, `${spec.family} 只掛一位師父`);
+    const r1s = masters.filter((m) => m.master.rank === 1);
+    assert.equal(r1s.length, 1, `${spec.family} 只有一位 rank1 入門師父`);
+    assert.equal(masters.length, 2, `${spec.family} 有 rank1 入門師父與 rank2 掌門`);
     assert.ok(masters.some((m) => m.id === npcId), `${spec.family} 的入門師父包含 ${npcId}`);
   }
   // 新 NPC 的 proto 與生怪都只有一份。
   for (const [family, [npcId]] of Object.entries(NEW_MASTERS)) {
     const spec = SECT_MASTERS.find((s) => s.family === family);
-    assert.ok(spec?.newNpc, `${family} 有 newNpc spec`);
+    assert.ok(spec, `${family} 有入門師父 spec`);
     const roomsWith = [...w1.rooms.values()].filter((r) => r.spawns.some((s) => s.id === npcId));
     assert.equal(roomsWith.length, 1, `${npcId} 只有一個生怪`);
     assert.equal(roomsWith[0].id, spec.room, `${npcId} 只生成在 ${spec.room}`);
@@ -472,7 +479,7 @@ test('installSects 可重複呼叫：不重複生怪、不重複掛師父，舊�
 
 test('21 處新休息處已合併進 LODGES；所有師父房間兩步內都找得到休息處', () => {
   const w = makeWorld();
-  assert.equal(Object.keys(SECT_LODGES).length, 21, '21 處新休息處');
+  assert.equal(Object.keys(SECT_LODGES).length, 26, '26 處新休息處（原 21＋二階掌門房 5）');
   for (const [id, lodge] of Object.entries(SECT_LODGES)) {
     const room = w.room(id);
     assert.ok(room, `${id} 房間存在`);

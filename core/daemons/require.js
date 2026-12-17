@@ -107,11 +107,26 @@ export default {
         if (goal.type === 'mhkill' && !out.some((s) => s.includes('MH'))) out.push(`要搭乘 MH 擊毀。${p.mech ? '' : this.mhHowTo(p)}`);
         return out;
       }
+      case 'duel':
+      case 'survive': {
+        const proto = w.protos.get(goal.target);
+        const room = this.roomOf(goal.target);
+        const out = [];
+        if (room) out.push(`${proto?.name || goal.target}在「${room.name}」（travel ${room.id}）。`);
+        if (goal.type === 'duel') {
+          out.push(`劇情檢定戰：向${proto?.name || '對手'}切磋（fight ${proto?.name || ''} 或 duel ${proto?.name || ''}）；對方會壓制功力到你目前的實力，贏下切磋即推進，不必擊殺真身。`);
+        } else {
+          const rounds = Math.max(1, Math.round(Number(goal.rounds) || 3));
+          out.push(`劇情撐招檢定：與${proto?.name || '對手'}交手並撐過 ${rounds} 回合（fight ${proto?.name || ''}）；不可落敗或昏迷，撐過即推進，不必擊殺真身。`);
+        }
+        return out;
+      }
       case 'give':
       case 'collect': {
         const out = [];
-        const have = p.inv.some((o) => o.protoId === goal.item);
-        if (!have) { const src = this.itemSource(goal.item); if (src) out.push(src); }
+        const need = goal.count || 1;
+        const have = p.inv.filter((o) => o.protoId === goal.item).length;
+        if (have < need) { const src = this.itemSource(goal.item); if (src) out.push(src); }
         if (goal.type === 'give' && goal.npc) { const r = this.roomOf(goal.npc); if (r) out.push(`交給${w.protos.get(goal.npc)?.name}（${r.name}）：give 〈物品〉 to 〈人物〉。`); }
         return out;
       }
@@ -134,6 +149,39 @@ export default {
   // 懸賞：目標在哪、要不要 MH
   bountyHints(p, b) {
     return b ? this.killHint(p, b.target) : [];
+  },
+
+  // 師門任務（擊殺／收集／送信）的「去哪裡、找誰、怎麼做」提示；log、sectQuest、ui.quest 共用。
+  sectHints(p, s) {
+    if (!s) return [];
+    const w = this.world;
+    const kind = s.kind || 'kill';
+    const famName = FAMILIES[s.family]?.name || '本門';
+    const giverId = s.giver || p.masterForFamily?.(s.family) || p.master;
+    const giver = giverId ? w.protos.get(giverId) : null;
+    if (s.n >= s.count) {
+      if (!giver) return [`回去向${famName}的師父覆命：ask 師父 about 任務。`];
+      const r = this.roomOf(giver.id);
+      return [`回去向${giver.name}覆命${r ? `（${r.name}，travel ${r.id}）` : ''}：ask ${giver.name} about 任務。`];
+    }
+    if (kind === 'deliver') {
+      const out = [];
+      const npc = w.protos.get(s.target);
+      const r = this.roomOf(s.target);
+      if (npc && r) out.push(`${npc.name}在「${r.name}」（travel ${r.id}）。`);
+      if (npc) out.push(`把${s.name}交給${npc.name}：give ${s.name} to ${npc.name}；送達後再回去向${giver?.name || '師父'}覆命。`);
+      return out;
+    }
+    if (kind === 'collect') {
+      const out = this.goalHints(p, { type: 'collect', item: s.item, count: s.count });
+      if (s.hintNpc && w.protos.has(s.hintNpc)) out.push(...this.killHint(p, s.hintNpc));
+      else if (s.hintRoom) {
+        const r = w.room(s.hintRoom);
+        if (r) out.push(`到「${r.name}」（travel ${r.id}）找${s.name}。`);
+      }
+      return out;
+    }
+    return this.killHint(p, s.target);
   },
 
   // 文字版：每條加上「條件」前綴

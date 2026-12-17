@@ -1,4 +1,5 @@
-export default {
+import { applyEastDreamExtras } from './extra-east-dream.js';
+const zoneData = {
   id: 'capital',
   name: '格利斯王都',
   reset: 600,
@@ -21,6 +22,7 @@ export default {
       desc: '一條被腳步磨得發亮的青石板古街，兩旁是飛簷翹角的老舖子，簷下卻掛著會隨行人變換字樣的晶光招牌。頭頂數丈高處，懸浮車道的導光軌一明一滅，偶爾有車影掠過，在石板上投下一道急促的陰影。東側是老字號的錢莊，西邊一條窄巷鑽進人家的屋簷底下。',
       exits: { north: 'plaza', south: 'south-gate', east: 'bank', west: 'alley' },
       flags: ['outdoor', 'city'],
+      spawns: [{ npc: 'guard', max: 1 }],
       details: {
         '招牌|晶光招牌': '招牌上的字一會兒是「百年老店」，一會兒變成「本日特價」，有一塊還卡住了，只剩一個「酉」字在閃。',
         '導光軌|懸浮車道': '半透明的導光軌像一條懸在空中的河，車輛無聲地滑過，底下的老街卻還是一樣熱鬧。',
@@ -48,6 +50,7 @@ export default {
         northwest: 'knight-hall', northeast: 'mage-tower', up: 'starport/lobby',
       },
       flags: ['outdoor', 'city'],
+      spawns: [{ npc: 'guard', max: 1 }],
       details: {
         '懸浮車|導光軌': '懸浮車的車身扁平光滑，車底泛著一層淡青色的光。據說坐一趟的錢，夠在石板街上吃三天包子。',
         '閘門|機庫': '機庫閘門高得驚人，門上漆著騎士團的星劍紋章，門縫裡不時噴出一陣白色蒸汽。',
@@ -344,6 +347,7 @@ export default {
         family: 'knight',
         rank: 2,
         minExp: 5000,
+        minContrib: 20,
         teaches: {
           force: 180, sword: 180, dodge: 180, parry: 180, pilot: 180,
           'knight-force': 180, 'starlight-sword': 180, 'knight-step': 180, staff: 180, 'knight-lance': 180,
@@ -429,6 +433,7 @@ export default {
         family: 'mage',
         rank: 2,
         minExp: 5000,
+        minContrib: 20,
         teaches: {
           force: 180, spells: 180, dodge: 180, parry: 180, literate: 180,
           'mage-force': 180, 'star-thunder': 180, 'void-step': 180,
@@ -1022,7 +1027,7 @@ export default {
         {
           title: '王座試煉',
           desc: '從記憶聖所往西到超帝國兵工廠，北上熔鑄線、下反應爐環廊入爐心，乘重力柱上王座前廳，再往北進超帝國王座擊敗阿爾卡。',
-          goal: { type: 'kill', target: 'abyss/arc-guardian', count: 1 },
+          goal: { type: 'duel', target: 'abyss/arc-guardian', count: 1 },
           done: '阿爾卡背後的光環一枚接一枚熄滅，最後一枚卻沒有落地，懸在你面前緩緩轉動。你伸手一握，環弧展開成劍柄，一道帶著星光的光刃無聲地抽了出來。',
           reward: { exp: 34000, pot: 8500, gold: 10200, items: ['abyss/arc-saber'] },
         },
@@ -1056,7 +1061,7 @@ export default {
         {
           title: '琉璃台渡劫',
           desc: '出洞府沿棧道往北過雷蛟澗，攀鐵索天梯上雲海斷崖，東行到渡劫坪再上琉璃台，擊敗守峰古修殘魂。沿路有墮修遊蕩，先補足丹藥。',
-          goal: { type: 'kill', target: 'peak/peak-elder', count: 1 },
+          goal: { type: 'duel', target: 'peak/peak-elder', count: 1 },
           done: '最後一道天雷劈落，殘魂身上的紫光一寸寸淡去。一冊薄銅片串成的手札從他寬袍裡滑出，落在琉璃地面上叮噹作響，篆字間還冒著細小的電火。',
           reward: { exp: 46000, pot: 11500, gold: 13800, items: ['capital/side-jiulian-leizhuan'] },
         },
@@ -1073,3 +1078,7 @@ export default {
     },
   ],
 };
+
+applyEastDreamExtras('capital', zoneData);
+
+export default zoneData;

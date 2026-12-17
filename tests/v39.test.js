@@ -11,16 +11,16 @@ const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 
 test('56 派都有原作向門派簡介；43 個新門派有師門問答；11 位新師父有描述、對白與問答', () => {
   const w = makeWorld();
-  assert.equal(Object.keys(FAMILIES).length, 56);
-  assert.equal(Object.keys(FAMILY_DESC).length, 56, '56 派門派簡介齊全');
+  assert.equal(Object.keys(FAMILIES).length, 78);
+  assert.equal(Object.keys(FAMILY_DESC).length, 78, '78 派門派簡介齊全');
   assert.deepEqual(new Set(Object.keys(FAMILY_DESC)), new Set(Object.keys(FAMILIES)));
   for (const [id, family] of Object.entries(FAMILIES)) {
     assert.ok(family.desc?.length >= 8, `${id} 的門派簡介已寫進 FAMILIES.desc`);
     assert.equal(family.desc, FAMILY_DESC[id], `${id} 的簡介與 FAMILY_DESC 一致`);
   }
 
-  assert.equal(Object.keys(SECT_FAMILIES).length, 43);
-  assert.equal(Object.keys(SECT_LORE).length, 43, '43 個新門派都有師門問答');
+  assert.equal(Object.keys(SECT_FAMILIES).length, 65);
+  assert.equal(Object.keys(SECT_LORE).length, 65, '65 個新門派都有師門問答');
   for (const id of Object.keys(SECT_FAMILIES)) {
     const lore = SECT_LORE[id];
     assert.ok(lore?.ask && Object.keys(lore.ask).length >= 1, `${id} 有 ask`);
@@ -35,8 +35,15 @@ test('56 派都有原作向門派簡介；43 個新門派有師門問答；11 �
     const zoneId = s.room.split('/')[0];
     return `${zoneId}/${s.newNpc.key}`;
   });
-  assert.equal(newIds.length, 11);
-  assert.deepEqual(new Set(Object.keys(NEW_NPC_LORE)), new Set(newIds), '11 位新師父都有設定');
+  assert.equal(newIds.length, 44, '78 門派擴充後共 44 位新 NPC 入門師父（原 22＋新門派 22 位）');
+  // 新增的 rank1 入門師父（RANK2_PLAN）至少要有描述、對白、拜師問答；舊 11 位另有完整 NEW_NPC_LORE。
+  for (const npcId of newIds) {
+    const proto = w.protos.get(npcId);
+    assert.ok(proto, `${npcId} 存在`);
+    assert.ok(proto.desc?.length >= 20, `${npcId} 有完整描述`);
+    assert.ok(proto.chat?.lines?.length >= 1, `${npcId} 有對白`);
+    assert.ok(proto.ask?.['拜師|入門|加入'], `${npcId} 有通用拜師問答`);
+  }
   for (const [npcId, lore] of Object.entries(NEW_NPC_LORE)) {
     const proto = w.protos.get(npcId);
     assert.ok(proto, `${npcId} 存在`);

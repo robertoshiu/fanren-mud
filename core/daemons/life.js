@@ -11,6 +11,11 @@ export default {
   heartBeat(l) {
     const w = this.world;
     if (l.dead) return;
+    // 附魔燃燒：每次心跳結算；若燒死就不必再做這一回合。
+    if (l.burn) {
+      w.d.enchant?.heartBeat?.(l);
+      if (l.dead) return;
+    }
     // 模擬玩家自己、或正在和模擬玩家交手的人，這一回合用模擬玩家的亂數
     if (w.d.sim && !w.rngSwapped && (l.sim || l.targets.some((t) => t.sim))) {
       w.rngSwapped = true;
@@ -56,6 +61,11 @@ export default {
       this.regen(l);
       if (l.charging) l.charging = null;
     }
+    // 德魯伊被動「自然回春」：每次心跳額外回復 3% 氣血。
+    if (l.isPlayer && l.hp > 0) {
+      const heal = w.d.jobtree?.roundRegen?.(l) || 0;
+      if (heal) w.d.login.sendVitals(l);
+    }
     // 別人給東西、戰鬥掉落、冷卻結束等不經過自己指令的變化，靠心跳補送面板
     if (l.isPlayer && l.session?.conn.panels && w.pulses % 8 === 0) w.d.ui?.push(l);
     if (l.isFatima) return w.d.fatima.heartBeat(l);
@@ -92,7 +102,7 @@ export default {
     if (!room || npc.isFighting()) return;
     // 模擬玩家：自己找怪練功、在練功路線上走動，從不主動攻擊玩家
     if (npc.sim) return w.d.sim?.act(npc);
-    if (npc.has('aggressive') || npc.has('guard')) {
+    if (this.canTryAggro(npc) || npc.has('guard')) {
       const victim = this.pickVictim(npc, room);
       if (victim) {
         if (npc.has('guard')) npc.say(`通緝犯${victim.name}！奉星團法之名，就地正法！`);
@@ -118,17 +128,91 @@ export default {
         continue;
       }
       // 剛打贏這個玩家、或對這個玩家來說是「不可挑戰」的，就不主動找他
-      // 比玩家低 3 級以上的主動怪也不主動找他（自知不敵）
-      if (npc.has('aggressive') && p.unconscious <= 0 && !this.tooWeakToAggro(npc, p) && !this.world.d.combat.challengeBlock(p, npc)) return p;
+      // 比玩家低 3 級以上的主動怪也不主動找他（自知不敵）；在該區有稱號時，
+      // 複數型主動怪高出玩家 10 級×稱號數以內也不會主動撲上來。
+      if (this.canAggro(npc, p) && p.unconscious <= 0 && !this.tooWeakToAggro(npc, p) && !this.tooStrongForTitles(npc, p, room) && !this.world.d.combat.challengeBlock(p, npc)) return p;
     }
     return null;
   },
 
   AGGRO_GAP: 3,
 
+  // 條件式主動怪：proto 可寫 aggressiveWhen（可搭配 flags 的 aggressive，也可單獨使用）。
+  // 條件式 NPC 未滿足條件時視為中立：npcAct／pickVictim／checkAggro 都不會主動出手。
+  // 範例：{ story:'w-jianghu-wuyue', minStep:1, maxStep:5 }（step 為 0 起的目前步驟，含端點）。
+  // 也支援 any:[cond,...]／all:[cond,...]、notStory、beforeStory／done。
+  aggroConditionMet(cond, npc, p) {
+    if (!cond) return true;
+    if (!p) return false;
+    if (typeof cond === 'function') return !!cond(npc, p, this.world);
+    if (Array.isArray(cond.any)) return cond.any.some((c) => this.aggroConditionMet(c, npc, p));
+    if (Array.isArray(cond.all)) return cond.all.every((c) => this.aggroConditionMet(c, npc, p));
+    if (cond.world && this.world.d.ui?.worldOf?.(p.room()?.zone) !== cond.world) return false;
+    if (cond.zone && p.room()?.zone !== cond.zone) return false;
+    if (cond.story) {
+      const lines = this.world.d.story?.lines;
+      const line = lines?.get(cond.story);
+      const st = p.quests?.lines?.[cond.story];
+      const done = (p.quests?.linesDone || []).includes(cond.story);
+      if (cond.notStarted && st) return false;
+      if (cond.done && !done) return false;
+      let step;
+      if (st) step = Number(st.step) || 0;
+      else if (done) step = line?.steps?.length ?? 999;
+      else return false;
+      if (cond.minStep !== undefined && step < cond.minStep) return false;
+      if (cond.maxStep !== undefined && step > cond.maxStep) return false;
+      if (cond.step !== undefined && step !== cond.step) return false;
+      return true;
+    }
+    if (cond.notStory) {
+      if (p.quests?.lines?.[cond.notStory] && !cond.done) return false;
+    }
+    if (cond.minStep !== undefined || cond.maxStep !== undefined || cond.step !== undefined) {
+      if (!cond.story) return false;
+    }
+    return true;
+  },
+
+  // NPC 是否有任何主動攻擊的潛在可能（含未觸發的條件式 aggressive）。
+  hasFlag(npc, flag) {
+    if (!npc) return false;
+    if (typeof npc.has === 'function') return npc.has(flag);
+    return (npc.flags || []).includes(flag);
+  },
+
+  canTryAggro(npc) {
+    return !!(this.hasFlag(npc, 'aggressive') || npc?.aggressiveWhen || npc?.proto?.aggressiveWhen);
+  },
+
+  // 這個 NPC 對這位玩家目前是否算主動敵對。
+  // 無 aggressiveWhen 的 NPC 完全維持原本 flags 的 aggressive 行為；
+  // 有 aggressiveWhen 的 NPC 只在條件滿足時才算主動敵對（非條件式 aggressive 不再繞過條件）。
+  canAggro(npc, p) {
+    if (!npc) return false;
+    // 檢定戰／撐招目標：玩家帶著對應劇情步驟時，真身先不主動撲殺（允許進房後用 fight／duel 切磋）。
+    // 沒有對應劇情時仍保留原本 aggressive 行為（例如區域稱號威懾的 Boss 測試）。
+    if (this.hasFlag(npc, 'spar') && this.world.d.story?.isDuelTarget?.(p, npc.protoId || npc.id)) return false;
+    const cond = npc.aggressiveWhen ?? npc.proto?.aggressiveWhen ?? null;
+    if (!cond) return this.hasFlag(npc, 'aggressive');
+    return this.aggroConditionMet(cond, npc, p);
+  },
+
   tooWeakToAggro(npc, p) {
     const S = this.world.d.skills;
     return S.power(npc) <= S.power(p) - this.AGGRO_GAP;
+  },
+
+  // 區域稱號威懾：只作用在「複數型的主動攻擊敵人」，且敵人要比玩家高。
+  // 1 個稱號 → 高出 10 級以內不發動；2 個 → 20 級以內；其餘依此類推。
+  tooStrongForTitles(npc, p, room) {
+    if (!this.canAggro(npc, p) || !this.world.d.combat.isPluralTarget(npc)) return false;
+    const S = this.world.d.skills;
+    const gap = S.power(npc) - S.power(p);
+    if (gap <= 0) return false;
+    const region = this.world.d.ui?.worldOf?.(room.zone) || this.world.d.rank.regionOfZone(room.zone);
+    const limit = this.world.d.rank.aggroTitleGap(p, region);
+    return limit > 0 && gap <= limit;
   },
 
   wander(npc, room) {
@@ -151,7 +235,7 @@ export default {
     if (!(entrant instanceof Player) || entrant.ghost) return;
     for (const l of room.livings()) {
       if (l instanceof Npc && !l.isFighting() && l.unconscious <= 0) {
-        if ((l.has('aggressive') && !room.has('safe')) || (l.has('guard') && entrant.wanted > 0)) {
+        if ((this.canAggro(l, entrant) && !room.has('safe')) || (l.has('guard') && entrant.wanted > 0)) {
           this.world.callOut(() => {
             if (l.env === room && entrant.room() === room && !l.isFighting()) this.npcAct(l);
           }, 1);

@@ -1212,12 +1212,21 @@
     const cur = id === S.roomId;
     const hit = n > 1 ? RS + 4 : CELL - 6;
     const dc = dangerClass(r);
-    const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${r.inn ? '（可休息）' : ''}`;
+    const flags = [];
+    if (r.hasMaster) flags.push(['師', '有師父可拜師／學藝']);
+    if (r.hasShop) flags.push(['店', '有商店']);
+    if (r.hasQuest) flags.push(['任', '有任務可接']);
+    if (r.safe) flags.push(['安', '安全區']);
+    if (r.inn) flags.push(['宿', '可休息']);
+    const badges = faint ? null : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
+      sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
+    const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
     return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}`, 'data-id': id },
       sv('title', null, tip),
       sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
-      sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }));
+      sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }),
+      badges);
   }
 
   function stairMark(x, y, up) {
@@ -1549,6 +1558,47 @@
   }
   $('#font-up').addEventListener('click', () => bumpFont(1));
   $('#font-down').addEventListener('click', () => bumpFont(-1));
+
+  // ---------- 單機版 JSON 存檔匯出／匯入 ----------
+  // 只在 window.FSS_LOCAL 存在時顯示；伺服器版（WebSocket）不會出現，不會動到多人存檔。
+  const saveExportBtn = $('#save-export');
+  const saveImportBtn = $('#save-import');
+  const saveFileInput = $('#save-file');
+  if (window.FSS_LOCAL && saveExportBtn && saveImportBtn && saveFileInput) {
+    saveExportBtn.hidden = false;
+    saveImportBtn.hidden = false;
+    saveExportBtn.addEventListener('click', async () => {
+      if (saveExportBtn.disabled) return;
+      saveExportBtn.disabled = true;
+      const old = saveExportBtn.textContent;
+      saveExportBtn.textContent = '匯出中…';
+      try {
+        await window.FSS_LOCAL.downloadSaveFile();
+        print('\n{CYN}（已匯出單機存檔 JSON；檔案在瀏覽器的下載資料夾，內含所有角色與世界狀態。）{NOR}\n');
+      } catch (e) {
+        alert(`匯出存檔失敗：${e?.message || e}`);
+      } finally {
+        saveExportBtn.disabled = false;
+        saveExportBtn.textContent = old;
+      }
+    });
+    saveImportBtn.addEventListener('click', () => saveFileInput.click());
+    saveFileInput.addEventListener('change', async () => {
+      const file = saveFileInput.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        if (!window.confirm('匯入存檔會先驗證 JSON 格式與校驗碼；驗證成功後將覆蓋目前單機存檔並重新載入。確定要繼續嗎？')) return;
+        // reload:false → 由這裡在成功後重新載入，失敗時留在原頁面顯示原因。
+        await window.FSS_LOCAL.importSave(text, { reload: false });
+        window.location.reload();
+      } catch (e) {
+        alert(`匯入失敗（原本的存檔沒有被更動）：${e?.message || e}`);
+      } finally {
+        saveFileInput.value = '';
+      }
+    });
+  }
 
   // ---------- 視窗與虛擬鍵盤 ----------
   // iOS 的虛擬鍵盤不會縮小版面，改用 visualViewport 的高度，讓輸入框始終在鍵盤上方
