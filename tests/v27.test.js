@@ -77,7 +77,7 @@ test('吸星大法：吸取效率是北冥的 9 倍（180%～270%）、戰鬥中
   assert.equal(w.d.skills.forceWith(p, 'absorb'), 'beiming-shengong');
 });
 
-test('主動攻擊的敵人比你低 10 級以上就不會主動出手', async () => {
+test('主動攻擊的敵人比你低 3 級以上就不會主動出手', async () => {
   const w = makeWorld();
   const { p } = await strongChar(w, 20);
   const L = w.d.life;
@@ -87,12 +87,12 @@ test('主動攻擊的敵人比你低 10 級以上就不會主動出手', async (
   for (const o of room.livings()) if (o !== p && o.protoId !== 'mountains/bamboo-viper') w.removeLiving(o);
   const snake = room.livings().find((l) => l.protoId === 'mountains/bamboo-viper');
   for (const o of room.livings()) if (o !== p && o !== snake) w.removeLiving(o);
-  snake.level = S.power(p) - 10;
+  snake.level = S.power(p) - 3;
   L.npcAct(snake);
-  assert.ok(!snake.targets.includes(p), '低 10 級：不出手');
-  snake.level = S.power(p) - 9;
+  assert.ok(!snake.targets.includes(p), '低 3 級：不出手');
+  snake.level = S.power(p) - 2;
   L.npcAct(snake);
-  assert.ok(snake.targets.includes(p), '低 9 級：照樣撲上來');
+  assert.ok(snake.targets.includes(p), '低 2 級：照樣撲上來');
 });
 
 test('原創練功怪減半：每間練功房只生一隻', () => {
@@ -116,11 +116,11 @@ function enterZone(w, p, zone) {
   return room;
 }
 
-test('模擬玩家全世界常駐：開服就有 130 名，沒有玩家的區域也真的在打怪、會陣亡公告並重生', async () => {
+test('模擬玩家全世界常駐：開服就有 136 名，沒有玩家的區域也真的在打怪、會陣亡公告並重生', async () => {
   const w = makeWorld();
   const D = w.d.sim;
-  assert.equal(D.all().length, 130, '開服就生成');
-  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(2, s.members.length), 0), 130);
+  assert.equal(D.all().length, 136, '開服就生成');
+  assert.equal(SIM_SECTS.reduce((n, s) => n + Math.min(2, s.members.length), 0), 136);
   const zones = new Set(D.all().map((s) => s.room().zone));
   for (const z of ['capital', 'w-xiake', 'w-jianghu', 'w-pili', 'w-xiuzhen', 'w-fengyun', 'w-kok', 'w-lost', 'w-dream', 'w-eastern']) assert.ok(zones.has(z), z);
   // 玩家待在新手村（沒有任何玩家在練功路線上），模擬玩家照樣在打
