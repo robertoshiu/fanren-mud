@@ -1692,3 +1692,24 @@ LANDMARKS.push(
   ['荊州大牢', 'w-xiake/jingzhou-prison'],
   ['天寧寺', 'w-xiake/tianning-temple'],
 );
+// v89–v91 鹿鼎記新場景地標。
+LANDMARKS.push(
+  ['揚州・麗春院外安全前哨', 'w-xiake/lichun-court'],
+  ['廈門・東海渡口', 'w-xiake/xiamen-ferry'],
+  ['台灣・延平郡王府府門', 'w-xiake/yanping-gate'],
+  ['台灣・延平郡王府偏廳', 'w-xiake/yanping-side-hall'],
+  ['莫斯科・克里姆林宮', 'w-xiake/moscow-palace'],
+  ['莫斯科・沙皇殿', 'w-xiake/moscow-throne'],
+  ['三聖庵', 'w-xiake/sansheng-an'],
+  ['延平郡王府', 'w-xiake/yanping-palace'],
+  ['麗春院', 'w-xiake/lichun'],
+);
+// v92–v93 風雲補遺新場景地標。
+LANDMARKS.push(
+  ['天池殺手營', 'w-fengyun/tianchi-camp'],
+  ['生死門', 'w-fengyun/shengsi-gate'],
+  ['無雙城・如來塔', 'w-fengyun/wushuang-tower'],
+  ['天門外關', 'w-fengyun/tianmen-outer'],
+  ['驚寂崖', 'w-fengyun/jingji-cliff'],
+  ['北飲刀廬', 'w-fengyun/nie-house'],
+);

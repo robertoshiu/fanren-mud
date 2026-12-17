@@ -810,12 +810,14 @@ const wuxiaCmds = __require("core/commands/wuxia.js").default;
 const kokCmds = __require("core/commands/kok.js").default;
 const treasureCmds = __require("core/commands/treasure.js").default;
 const rankingCmds = __require("core/commands/ranking.js").default;
+const weilu = __require("core/daemons/weilu.js").default;
+const weiluCmds = __require("core/commands/weilu.js").default;
 
 function createWorld(opts = {}) {
   const w = new World(opts);
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
-  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds]) w.registerCommands(list);
+  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds]) w.registerCommands(list);
   w.load(opts.content || content);
   // 遺跡寶箱／開鎖工具：在房間與模擬玩家生成後以 runtime 注入既有房間（不改 zone 原始檔）。
   w.d.treasure.install(w);
@@ -21206,7 +21208,7 @@ const BOUNTY_DEFS = [
 
 // 懸賞池分流（v82）：所有曾作為故事 kill／duel／survive 目標的人物一律不再進懸賞池；
 // 名單以全故事掃描結果為準（含新地圖故事）；後續若新增故事目標，請同步更新此集合與 v82 測試。
-const STORY_ONLY_BOUNTY_TARGETS = new Set(["hasuha/warlord-mh","abyss/arc-guardian","peak/peak-elder","w-eastern/nether-boss","w-dream/hourglass-keeper","w-xiake/ouyang-ke","w-lost/death-knight","w-fengyun/heaven-champ","w-kok/modora","w-lost/court-mage","w-xiuzhen/qinguang-wang","w-xiuzhen/wang-tianya","w-pili/yu-tianji","w-pili/zhuxin","w-pili/feijiang","w-pili/ai-sansheng","w-xiake/wu-laoda","w-xiake/shou-toutuo","w-xiake/wu-yingxiong","w-xiake/luosha-general","w-jianghu/fei-bin","w-jianghu/ding-mian","w-jianghu/lu-bai","w-fengyun/jue-wushen","w-fengyun/di-shitian"]);
+const STORY_ONLY_BOUNTY_TARGETS = new Set(["hasuha/warlord-mh","abyss/arc-guardian","peak/peak-elder","w-eastern/nether-boss","w-dream/hourglass-keeper","w-xiake/ouyang-ke","w-lost/death-knight","w-fengyun/heaven-champ","w-kok/modora","w-lost/court-mage","w-xiuzhen/qinguang-wang","w-xiuzhen/wang-tianya","w-pili/yu-tianji","w-pili/zhuxin","w-pili/feijiang","w-pili/ai-sansheng","w-xiake/wu-laoda","w-xiake/shou-toutuo","w-xiake/wu-yingxiong","w-xiake/luosha-general","w-jianghu/fei-bin","w-jianghu/ding-mian","w-jianghu/lu-bai","w-fengyun/jue-wushen","w-fengyun/di-shitian","w-xiake/feng-xifan"]);
 
 // 原高階重疊名額的替補：費摩爾星門裂縫深處的彗星副將與妖獸（皆非故事目標，由 main-expansion.js 注入）。
 const BOUNTY_REPLACEMENTS = [
@@ -50304,6 +50306,7 @@ Object.defineProperty(__exports, "applyJinyongBixue", { enumerable: true, get: (
 __defs["core/content/zones/w-xiake.js"] = function (__exports, __require) {
 const { applyRouteFixes } = __require("core/content/route-fixes.js");
 const { applyJinyongExtras } = __require("core/content/jinyong-extra.js");
+const { applyLudingExtras } = __require("core/content/luding-extra.js");
 
 const zoneData = {
   id: 'w-xiake',
@@ -59677,13 +59680,1117 @@ applyRouteFixes('w-xiake', zoneData);
 }
 
 applyJinyongExtras(zoneData);
+applyLudingExtras(zoneData);
 __exports.default = zoneData;
 
 
 };
+__defs["core/content/luding-extra.js"] = function (__exports, __require) {
+// 鹿鼎記補遺 aggregator（v89–v91）：三個子模組只新增／調整自己的內容，不覆蓋既有資料。
+const { applyLudingOrgs } = __require("core/content/luding-orgs.js");
+const { applyLudingMainline } = __require("core/content/luding-mainline.js");
+const { applyLudingSide } = __require("core/content/luding-side.js");
+
+function applyLudingExtras(zone) {
+  if (!zone || typeof zone !== 'object') return zone;
+  for (const fn of [applyLudingOrgs, applyLudingMainline, applyLudingSide]) {
+    if (typeof fn === 'function') fn(zone);
+  }
+  return zone;
+}
+
+Object.defineProperty(__exports, "applyLudingExtras", { enumerable: true, get: () => applyLudingExtras });
+};
+__defs["core/content/luding-orgs.js"] = function (__exports, __require) {
+// v89：韋小寶十大組織人物（御前侍衛／朝廷武職／平西王府／天地會青木堂／神龍教／沐王府／少林清涼寺／王屋派／鐵劍門／羅剎／台灣）
+// 以及揚州麗春院外前哨、廈門渡口、台灣延平郡王府府門／偏廳與相關道具。
+// 由 luding-extra.js 在 w-xiake 載入時呼叫；只新增／校正本模組內容，不覆蓋其他模組或故事。
+const ORG_ROOMS = {
+  'lichun-court': {
+    name: '揚州・麗春院外安全前哨',
+    desc: '麗春院燈火通明的後門外，是一條掛著紅燈籠的青石小巷。韋小寶在院裡招呼客人，外頭這片小院卻是他與朋友接頭、喘口氣的安全地方；南邊可進麗春院，北邊回揚州街市。',
+    flags: ['safe', 'city'],
+    exits: { north: 'lichun' },
+    details: {
+      '紅燈籠': '巷口兩盞紅燈籠是麗春院的招牌，燈下常年擺著一張小桌，供人歇腳、等人。',
+      '韋小寶': '小寶常從後門溜出來透氣，若他不在院裡，多半就在這小巷附近。',
+    },
+    spawns: [{ npc: 'lichun-runner', max: 1 }],
+  },
+  'xiamen-ferry': {
+    name: '廈門・東海渡口',
+    desc: '廈門港的渡口擠滿了漁船與戰船，海風帶著鹹味。福建水師的旗幟在碼頭邊獵獵作響；往西北可回山海關，東邊的海路可通往台灣與通吃島。',
+    flags: ['safe', 'outdoor'],
+    exits: { northwest: 'shanhai-pass' },
+    details: {
+      '水師戰船': '碼頭邊停著福建水師的戰船，船身漆著「施」字大旗，砲門緊閉。',
+      '渡口木牌': '木牌上寫著「廈門渡口：往台灣、通吃島、東海各島」，字跡被海風吹得發白。',
+    },
+    spawns: [{ npc: 'shi-lang', max: 1 }, { npc: 'wang-jinbao', max: 1 }, { npc: 'sun-sike', max: 1 }],
+  },
+  'yanping-gate': {
+    name: '台灣・延平郡王府府門',
+    desc: '延平郡王府的朱紅大門矗立在台南街頭，門前一對石獅子守著「延平郡王府」匾額。府門東面可入王府正殿，西面是偏廳；府內守衛森嚴，來往皆是台灣文武。',
+    flags: ['safe', 'outdoor'],
+    exits: { east: 'yanping-palace' },
+    details: {
+      '延平郡王府匾額': '金漆匾額上書「延平郡王府」五個大字，相傳是鄭成功時代留下的舊匾。',
+      '府門石獅': '石獅子腳下刻著「東寧」二字，往日台灣百姓經過時都要放輕腳步。',
+    },
+    spawns: [{ npc: 'yanping-guard', max: 1 }],
+  },
+  'yanping-side-hall': {
+    name: '台灣・延平郡王府偏廳',
+    desc: '王府西側的偏廳比正殿清靜許多，茶几上擺著未收的兵書與銀票帳簿。二公子鄭克塽常在此會客；偏廳往西可回王府正殿，門外便是府門。',
+    flags: ['indoor'],
+    exits: { west: 'yanping-palace' },
+    details: {
+      '銀票帳簿': '帳簿上密密麻麻記著京城商號的銀票往來，有幾頁被撕去，只剩下半張欠條的存根。',
+      '兵書': '案上攤著《練兵實紀》與台灣海圖，書頁邊角寫滿了批註。',
+    },
+    spawns: [{ npc: 'zheng-keshuang-2', max: 1 }],
+  },
+};
+
+const ORG_ITEMS = {
+  'wei-io-u': {
+    name: '鄭克塽第一張銀票欠條', ids: ['wei iou', 'wei-io-u', '第一張欠條', '銀票欠條', '鄭克塽欠條'], unit: '張',
+    desc: '鄭克塽親筆畫押的銀票欠條，墨跡尚新，金額後面還蓋著延平王府的小印；韋小寶說，這只是第一張。',
+    type: 'misc', value: 8000, weight: 1,
+  },
+  'zheng-keshuang-jade': {
+    name: '鄭克塽玉佩', ids: ['zheng keshuang jade', 'keshuang jade', '鄭克塽玉佩', '延平玉佩'], unit: '枚',
+    desc: '延平王府二公子鄭克塽隨身玉佩，玉色溫潤，背面刻著「克塽」二字與延平郡王府家徽。',
+    type: 'armor', armor: { slot: 'accessory', ac: 4 }, value: 9000, weight: 1,
+  },
+  'dongning-surrender': {
+    name: '東寧降表', ids: ['dongning surrender', 'taiwan surrender', '東寧降表', '投降表'], unit: '卷',
+    desc: '延平郡王鄭經請降的正式表文，鈐著延平郡王大印與東寧國璽，是台灣歸順的重要憑證。',
+    type: 'misc', value: 30000, weight: 1,
+  },
+  'wei-io-u-2': {
+    name: '鄭克塽連本帶利欠條', ids: ['wei iou 2', 'wei-io-u-2', '連本帶利欠條', '第二張欠條'], unit: '張',
+    desc: '鄭克塽第二張銀票欠條，這回連本帶利都算得清清楚楚；韋小寶把它收在貼身衣袋裡，笑說比銀票還值錢。',
+    type: 'misc', value: 20000, weight: 1,
+  },
+  'weilu-badge': {
+    name: '十組織履歷金牌', ids: ['weilu badge', 'resume badge', '十組織履歷金牌', '履歷金牌'], unit: '面',
+    desc: '一面刻著御前侍衛、朝廷、平西王府、天地會、神龍教、沐王府、少林、王屋派、鐵劍門、台灣等印記的金牌，像是韋小寶替自己攢下的「履歷」。',
+    type: 'misc', value: 12000, weight: 1,
+  },
+  'qiluonuofu-rifle': {
+    name: '羅剎火槍', ids: ['qiluonuofu rifle', 'russian rifle', '羅剎火槍', '火槍'], unit: '把',
+    desc: '羅剎火槍親衛隊配備的火槍，槍管烏沉、槍托鑲著銅片，射程不算遠卻聲勢驚人；齊洛諾夫寶貝得很。',
+    type: 'weapon', weapon: { skill: 'staff', damage: 32 }, value: 12000, weight: 3,
+  },
+  'qinwang-seal': {
+    name: '康親王官印', ids: ['qinwang seal', 'kang prince seal', '康親王官印', '官印'], unit: '方',
+    desc: '和碩康親王的官印，印紐雕著盤龍，印文是滿漢合璧的「康親王寶」；蓋在公文上，代表朝廷的顏面。',
+    type: 'misc', value: 18000, weight: 2,
+  },
+  'shi-lang-badge': {
+    name: '水師令牌', ids: ['shi lang badge', 'navy token', '水師令牌', '施琅令牌'], unit: '面',
+    desc: '福建水師的調兵令牌，正面刻著「水師提督施」，背面是廈門港的潮汐圖；持此令可通行水師各營。',
+    type: 'misc', value: 15000, weight: 1,
+  },
+};
+
+function makeSkills(role, lv) {
+  const l = Math.max(1, lv);
+  if (role === 'unarmed') return { unarmed: l, force: l, parry: Math.max(1, l - 5), dodge: Math.max(1, l - 8), literate: Math.min(60, l) };
+  if (role === 'staff') return { staff: l, parry: Math.max(1, l - 5), force: Math.max(1, l - 8), dodge: Math.max(1, l - 8) };
+  if (role === 'blade') return { blade: l, parry: Math.max(1, l - 5), dodge: Math.max(1, l - 5), force: Math.max(1, l - 8) };
+  return { sword: l, parry: Math.max(1, l - 5), dodge: Math.max(1, l - 5), force: Math.max(1, l - 8), literate: Math.min(60, l) };
+}
+
+function makeEnable(role) {
+  if (role === 'unarmed') return { unarmed: 'unarmed', force: 'force', parry: 'unarmed', dodge: 'dodge' };
+  if (role === 'staff') return { staff: 'staff', parry: 'staff', force: 'force', dodge: 'dodge' };
+  if (role === 'blade') return { blade: 'blade', parry: 'blade', force: 'force', dodge: 'dodge' };
+  return { sword: 'sword', parry: 'sword', force: 'force', dodge: 'dodge' };
+}
+
+function makeAbilities(spec) {
+  const arts = spec.arts || [`${spec.name}拳`, `${spec.name}掌`];
+  const useW = spec.weapon ? '$w' : '';
+  return [
+    { name: arts[0], kind: 'damage', mult: 2.15 + Math.min(0.55, (spec.level || 60) / 300), chance: 0.15,
+      msg: `$N一招「${arts[0]}」，${useW}帶起一陣勁風，直取$n的$l！` },
+    { name: arts[1], kind: 'aoe', mult: 1.65 + Math.min(0.3, (spec.level || 60) / 500), chance: 0.1,
+      msg: `$N展開「${arts[1]}」，${useW}變化莫測，罩向四周！` },
+  ];
+}
+
+function makeAsk(spec) {
+  const ask = {};
+  ask[`${spec.name}|${spec.alt || spec.title}|來歷|身份|${spec.org}`] = `${spec.name}，${spec.title}。${spec.desc}`;
+  for (const [topic, answer] of spec.topics || []) ask[topic] = answer;
+  ask[`${spec.alt || spec.name}|近況|江湖|鹿鼎記`] = spec.quip || `${spec.desc}`;
+  return ask;
+}
+
+const ORG_NPCS = [
+  // ---------- 御前侍衛 ----------
+  { key: 'zhang-kangnian', name: '張康年', title: '御前侍衛・張大哥', level: 68, room: 'shangshu-room', org: '御前侍衛', role: 'blade', weapon: 'yangzhou-sabre', alt: '康年',
+    desc: '御前侍衛之一，與趙齊賢同為康熙身邊的貼身護衛，辦事機警、嘴上總帶著幾分江湖氣。', arts: ['康年刀法', '侍衛合擊'], flags: ['spar'],
+    topics: [['御前侍衛|皇宮|侍衛', '我們御前侍衛日夜輪值，守著皇上與上書房；別看官不大，宮裡宮外的事都得留個心眼。'], ['韋小寶|小桂子|皇上', '小桂子如今是皇上跟前紅人，我們這些侍衛也得賣他幾分面子；不過他鬼點子多，跟他打交道要留神。'], ['趙齊賢|多隆|同僚', '趙齊賢跟我搭檔多年，多隆總管更是御前侍衛的頭兒；上書房有什麼動靜，我們最清楚。']],
+    quips: ['*按了按腰間佩刀，低聲道：「宮裡規矩多，走路可得看清楚。」', '小桂子又去上書房了？皇上等他呢。'] },
+  { key: 'zhao-qixian', name: '趙齊賢', title: '御前侍衛・趙二哥', level: 68, room: 'shangshu-room', org: '御前侍衛', role: 'blade', weapon: 'yangzhou-sabre', alt: '齊賢',
+    desc: '御前侍衛，為人謹慎，與張康年一同護駕；平日最怕多隆責罰，也怕一不小心得罪宮裡的貴人。', arts: ['齊賢刀法', '侍衛合擊'], flags: ['spar'],
+    topics: [['御前侍衛|皇宮|侍衛', '我們輪值守著上書房與神武門，宮中規矩森嚴，半點馬虎不得。'], ['韋小寶|小桂子|皇上', '小桂子近來常往來上書房，皇上對他信任得緊，我們只當沒看見。'], ['張康年|多隆|同僚', '張大哥跟我一班的；多隆總管吩咐下來的事，我們只有照辦。']],
+    quips: ['*打了個哈欠，連忙站直：「上書房重地，不得喧嘩！」', '這差事看著風光，其實一天站下來腿都僵了。'] },
+  { key: 'wen-youdao', name: '溫有道', title: '御前侍衛・溫大哥', level: 35, room: 'zijin-gate', org: '御前侍衛', role: 'unarmed', weapon: 'chopper', alt: '有道',
+    desc: '溫氏兄弟之一，名為御前侍衛，實則貪財怕事，常在宮門附近替人通風報信；若有銀子，什麼消息都賣。', arts: ['溫氏拳', '通風報信'], flags: ['spar'],
+    topics: [['溫氏兄弟|通風報信|銀子', '我們兄弟在宮裡當差，消息最靈通；只要銀子夠，誰打聽什麼都能問。'], ['韋小寶|小桂子|皇上', '小桂子出手大方，我們替他傳過幾回話；皇上今天心情如何，我們也知道一點。'], ['御前侍衛|紫禁城|神武門', '神武門來往的人多，我們守在這裡，眼睛可沒閒著。']],
+    quips: ['*搓了搓手，陪笑道：「這位爺，有話好說，有話好說。」', '這年頭，消息比銀子還值錢哪。'] },
+  { key: 'wen-youfang', name: '溫有方', title: '御前侍衛・溫二哥', level: 35, room: 'zijin-gate', org: '御前侍衛', role: 'unarmed', weapon: 'chopper', alt: '有方',
+    desc: '溫有道的兄弟，同為御前侍衛；膽子不大，卻很會看風向，遇到麻煩溜得比誰都快。', arts: ['溫氏拳', '溜之大吉'], flags: ['spar'],
+    topics: [['溫氏兄弟|通風報信|銀子', '我大哥負責打聽，我負責傳話；風聲緊的時候，我們就裝作什麼都不知道。'], ['韋小寶|小桂子|皇上', '小桂子給的賞錢夠多，我們自然替他留心；不過有些話，可不能說得太明白。'], ['紫禁城|神武門|皇宮', '宮裡頭規矩大，我們兄弟只求平安當差，別惹上大人物。']],
+    quips: ['*縮了縮脖子：「這、這事我可不知道。」', '有銀子嗎？有銀子好商量。'] },
+  // ---------- 朝廷武職 ----------
+  { key: 'kangqinwang-jieshu', name: '康親王傑書', title: '和碩康親王', level: 50, room: 'shangshu-room', org: '朝廷', role: 'sword', weapon: 'feather-fan', alt: '康親王', flags: ['spar', 'boss'], extraDrop: 'qinwang-seal',
+    desc: '大清和碩康親王，主掌朝中軍政，言談舉止盡是官場歷練；對康熙忠心，也懂得在滿漢大臣之間周旋。', arts: ['王府劍法', '官場威儀'],
+    topics: [['康親王|朝廷|王爺', '本王奉皇上之命總理朝中事務，凡涉及三藩、台灣與天地會的事，都要經過本王這裡。'], ['康熙|皇上|朝局', '皇上年少有為，朝中雖有權臣，卻也正一步步收回大權；本王只求大清江山穩固。'], ['三藩|吳三桂|平西王', '平西王吳三桂在三藩之中勢力最大，朝廷對他早有防備，只是時機未到。']],
+    quips: ['*端起茶碗，不緊不慢地道：「年輕人，說話要留有餘地。」', '朝堂之上，最要緊的是知道什麼時候該開口。'] },
+  { key: 'shi-lang', name: '施琅', title: '福建水師提督', level: 130, room: 'xiamen-ferry', org: '朝廷', role: 'staff', weapon: 'huatie-spear', alt: '施提督', flags: ['spar', 'boss'], extraDrop: 'shi-lang-badge',
+    desc: '福建水師提督，熟悉海戰與台灣水道，治軍嚴明。他曾在鄭氏麾下效力，如今率水師駐守廈門，是朝廷平台灣的關鍵人物。', arts: ['水師槍法', '樓船破浪'],
+    topics: [['水師|廈門|台灣', '福建水師駐防廈門，戰船百餘艘，只等朝廷一聲令下，便可渡海東征。'], ['鄭經|延平|東寧', '鄭經據守台灣，延平郡王府內政不修；台灣人心思定，正是水師用武之地。'], ['朝廷|康熙|征台', '皇上命我整備水師，待時機成熟便進兵澎湖、台灣；此事關係東南安危，不可輕舉妄動。']],
+    quips: ['*望向海面，沉聲道：「海風一起，便是戰鼓響起之時。」', '水師的船，不是用來擺著看的。'] },
+  { key: 'zhao-liangdong', name: '趙良棟', title: '寧夏提督・勇略將軍', level: 120, room: 'beijing-gate', org: '朝廷', role: 'blade', weapon: 'lubo-blade', alt: '趙提督', flags: ['spar'],
+    desc: '綠營名將，治軍嚴整、善於攻堅；曾隨軍征討三藩，在西北一帶頗有威名。', arts: ['破陣刀法', '勇略一擊'],
+    topics: [['寧夏|甘肅|綠營', '綠營兵遍布西北，我率寧夏兵馬多年，最重軍紀與補給。'], ['平西|吳三桂|三藩', '吳三桂盤踞雲貴，聲勢雖大，卻失了人心；朝廷用兵，勝在名正言順。'], ['張勇|王進寶|孫思克|同袍', '張勇、王進寶、孫思克都是西北名將，我們各守一方，彼此呼應。']],
+    quips: ['*按刀而立：「打仗不是逞血氣，要看誰能撐到最後。」', '兵馬未動，糧草先行。'] },
+  { key: 'zhang-yong', name: '張勇', title: '甘肅提督', level: 115, room: 'beijing-gate', org: '朝廷', role: 'sword', weapon: 'black-sword', alt: '張提督', flags: ['spar'],
+    desc: '甘肅提督，鎮守西北邊陲，為人沉穩寡言，善用奇兵；對平西王吳三桂的動向格外留心。', arts: ['甘州劍法', '邊塞奇兵'],
+    topics: [['甘肅|甘州|提督', '甘州地處邊塞，兵馬不多，卻扼守要道；吳三桂若起兵，必先圖甘肅。'], ['平西|吳三桂|王輔臣', '王輔臣在平涼首鼠兩端，我與趙良棟已暗中佈防，只等朝廷號令。'], ['趙良棟|孫思克|同袍', '西北四將之中，趙良棟勇猛，孫思克穩重，我們互相照應。']],
+    quips: ['*沉默片刻：「邊關的風沙，比朝堂上的話更實在。」', '兵法云：以靜制動。'] },
+  { key: 'wang-jinbao', name: '王進寶', title: '奮威將軍', level: 118, room: 'xiamen-ferry', org: '朝廷', role: 'blade', weapon: 'lubo-blade', alt: '王將軍', flags: ['spar'],
+    desc: '綠營悍將，作戰勇猛，素有「奮威將軍」之名；如今隨水師調防廈門，準備渡海征台。', arts: ['奮威刀法', '破浪斬'],
+    topics: [['廈門|水師|渡海', '廈門渡口船隻雲集，水師正在備戰；只等施提督下令，我們便渡海東征。'], ['平西|王輔臣|寶雞', '我曾在西北作戰，最擅長攻堅；王輔臣據平涼，終究擋不住朝廷大軍。'], ['施琅|水師|同袍', '施提督熟悉海路，我負責陸上接應；水陸並進，方有勝算。']],
+    quips: ['*拍了拍刀鞘：「打仗嘛，就是比誰更不怕死。」', '這廈門的風，比西北的沙還濕。'] },
+  { key: 'sun-sike', name: '孫思克', title: '甘州提督・鎮邊將軍', level: 125, room: 'xiamen-ferry', org: '朝廷', role: 'sword', weapon: 'huashan-sword', alt: '孫提督', flags: ['spar'],
+    desc: '甘州提督，謹慎持重，善於守城與調度；此次奉調至廈門協防，對水師軍務也有一套見解。', arts: ['鎮邊劍法', '守正出奇'],
+    topics: [['甘州|河西|邊防', '河西走廊是西北命脈，我守甘州多年，深知道路與水源比城池更重要。'], ['廈門|水師|台灣', '水師東征，最怕補給不繼；我奉調廈門，正是替施提督穩住後路。'], ['平西|吳三桂|三藩', '三藩聲勢雖盛，卻各自為政；朝廷只要穩住西北與東南，便能各個擊破。']],
+    quips: ['*仔細看了看海圖：「潮汐不等人，打仗也一樣。」', '守得住，才談得上攻。'] },
+  // ---------- 平西王府 ----------
+  { key: 'yang-yizhi', name: '楊溢之', title: '平西王府副將・義士', level: 95, room: 'pingxi-mansion', org: '平西王府', role: 'unarmed', weapon: 'hunyuan-glove', flags: ['spar'],
+    desc: '平西王府副將，為人重情重義、光明磊落，深得手下敬重；他雖在吳三桂麾下，心中卻自有是非，對韋小寶頗有結拜之情。', arts: ['義氣長拳', '平西擒拿'],
+    topics: [['平西王府|吳三桂|王爺', '王爺待我不薄，可我楊溢之行事只求問心無愧；平西王府的事，我不會瞞朋友。'], ['韋小寶|朋友|結拜', '小寶兄弟是個重情的人，他若有事，我楊溢之赴湯蹈火，絕不皺一下眉頭。'], ['天地會|沐王府|反清', '天地會與沐王府都想反清復明，王爺卻想自立為帝；這些大事，不是我們做兄弟的能左右。']],
+    quips: ['*拍了拍胸口：「朋友兩個字，比王爺的官職還重。」', '小寶兄弟，近來可好？'] },
+  { key: 'xia-guoxiang', name: '夏國相', title: '平西王府謀士', level: 88, room: 'pingxi-mansion', org: '平西王府', role: 'sword', weapon: 'blood-blade', flags: ['spar'],
+    desc: '平西王府的謀士，心思縝密、善於辭令，替吳三桂聯絡各方勢力；對王府的野心與暗流，比誰都清楚。', arts: ['王府劍法', '唇槍舌劍'],
+    topics: [['平西王府|吳三桂|王爺', '王爺雄才大略，平西王府網羅天下英豪；只是這條路一旦踏出，便沒有回頭的餘地。'], ['三藩|反清|起兵', '三藩各有地盤，若同時起兵，朝廷未必能擋；可惜人心不齊，終究難成大事。'], ['楊溢之|副將|義氣', '楊溢之是條漢子，可惜太講義氣；在王爺眼中，義氣有時反而是弱點。']],
+    quips: ['*搖了搖羽扇：「天下棋局，落子無悔。」', '王爺的心思，不是誰都能猜透的。'] },
+  // ---------- 天地會青木堂 ----------
+  { key: 'feng-jizhong', name: '風際中', title: '天地會青木堂・風大哥', level: 95, room: 'qingmu-hall', org: '天地會青木堂', role: 'sword', weapon: 'fuwei-sword', flags: ['spar'],
+    desc: '天地會青木堂好漢，辦事幹練、人緣極佳，在堂中頗有威望；只是他心思深沉，有些事從不輕易與人說。', arts: ['青木劍法', '風雲際會'],
+    topics: [['青木堂|天地會|香主', '青木堂是天地會十堂之一，韋香主年紀雖輕，卻是陳總舵主親自收的弟子；我們自然盡力輔佐。'], ['韋小寶|小桂子|香主', '韋香主機靈得很，皇帝身邊的消息常靠他打聽；不過他有些事也瞞著我們。'], ['叛徒|內奸|風際中', '天地會最恨內奸；倘若真有兄弟出賣手足，我風際中第一個不放過他。']],
+    quips: ['*端起酒杯，笑了笑：「韋香主，這杯我敬你。」', '青木堂的兄弟，個個都是過命的交情。'] },
+  { key: 'guan-anji', name: '關安基', title: '天地會青木堂好漢', level: 88, room: 'qingmu-hall', org: '天地會青木堂', role: 'blade', weapon: 'yangzhou-sabre', flags: ['spar'],
+    desc: '青木堂老兄弟，性子直率、脾氣火爆；最重兄弟義氣，曾與沐王府的人起過衝突。', arts: ['青木刀法', '義氣當先'],
+    topics: [['青木堂|天地會|反清', '我們青木堂在揚州一帶活動，專與清廷作對；只要是反清復明的事，關某從不退縮。'], ['韋小寶|香主|小寶', '韋香主年紀雖小，鬼主意最多；陳總舵主既然信他，我自然聽他的號令。'], ['沐王府|沐劍聲|衝突', '沐王府的人與我們青木堂有過節，都是為了反清大業，何必自己人打自己人？']],
+    quips: ['*一拍桌子：「有話直說，別拐彎抹角！」', '老子這把刀，只砍清狗，不砍兄弟。'] },
+  { key: 'qian-laoben', name: '錢老本', title: '天地會青木堂好漢・錢老闆', level: 80, room: 'qingmu-hall', org: '天地會青木堂', role: 'staff', weapon: 'green-bamboo-rod', flags: ['spar'],
+    desc: '青木堂的老兄弟，表面是個精打細算的生意人，實則替天地會籌措錢糧、打點門路。', arts: ['錢莊棒法', '精打細算'],
+    topics: [['青木堂|天地會|錢莊', '青木堂的銀子多半從我這間小錢莊走帳；反清復明也要吃飯，經費半點馬虎不得。'], ['韋小寶|香主|生意', '韋香主是做大生意的材料，腦筋轉得比我這算盤還快；只是他花錢也大手大腳。'], ['錢老本|本錢|買賣', '做買賣講的是信用，反清也一樣；說好的事，就不能反悔。']],
+    quips: ['*撥了撥算盤：「這筆帳，怎麼算都虧。」', '有銀子好辦事，沒銀子寸步難行。'] },
+  { key: 'fan-gang', name: '樊綱', title: '天地會青木堂好漢', level: 85, room: 'qingmu-hall', org: '天地會青木堂', role: 'blade', weapon: 'iron-fan', flags: ['spar'],
+    desc: '青木堂好漢，使一柄鐵扇，身手靈活、消息靈通；在揚州茶樓酒肆之間，很少有他不知道的事。', arts: ['鐵扇點穴', '青木扇法'],
+    topics: [['青木堂|天地會|揚州', '揚州城裡的消息，十件有八件逃不過我的耳朵；青木堂要打聽什麼，儘管開口。'], ['韋小寶|香主|小寶', '韋香主在麗春院長大，對揚州熟得很；有他帶路，我們辦事方便許多。'], ['鐵扇|武功|點穴', '我這柄鐵扇看似風雅，扇骨裡卻藏著點穴的功夫；要不要試試？']],
+    quips: ['*唰的一聲展開鐵扇，笑道：「天熱，扇扇風。」', '茶樓裡的消息，可比衙門的公文快多了。'] },
+  { key: 'gao-yanchao', name: '高彥超', title: '天地會青木堂好漢', level: 82, room: 'qingmu-hall', org: '天地會青木堂', role: 'sword', weapon: 'fuwei-sword', flags: ['spar'],
+    desc: '青木堂年輕一輩的好漢，劍法俐落、性子爽直，對韋香主十分佩服，常搶著替堂裡跑腿。', arts: ['青木劍法', '快劍如風'],
+    topics: [['青木堂|天地會|香主', '我跟著韋香主辦過幾回事，他腦筋轉得快，我們做兄弟的只管聽吩咐。'], ['韋小寶|小寶|佩服', '韋香主年紀比我們小，鬼點子卻比誰都多；我高彥超服他。'], ['反清復明|天地會|揚州', '天地會以反清復明為志，揚州青木堂是我們的地盤；清廷鷹犬休想在此放肆。']],
+    quips: ['*挺了挺胸膛：「有事儘管吩咐，我高彥超跑得最快！」', '韋香主說往東，我絕不往西。'] },
+  { key: 'xuanzhen-daoren', name: '玄貞道人', title: '天地會青木堂・玄貞道人', level: 92, room: 'qingmu-hall', org: '天地會青木堂', role: 'sword', weapon: 'huashan-sword', flags: ['spar'],
+    desc: '青木堂中的道門好漢，身穿灰藍道袍，精通劍術與道家養氣；在堂中常替兄弟們療傷、觀氣。', arts: ['玄貞劍法', '青木道氣'],
+    topics: [['青木堂|天地會|道人', '貧道雖入道門，卻也知忠義二字；天地會反清復明，貧道願以手中劍相助。'], ['韋小寶|香主|小寶', '韋香主古靈精怪，卻有幾分真性情；貧道看他，倒像個有福緣的人。'], ['道法|養氣|劍術', '道法自然，劍術亦然；心靜則劍穩，心亂則劍浮。']],
+    quips: ['*拂塵一擺：「無量天尊。」', '貧道觀韋香主面相，近日必有奇遇。'] },
+  // ---------- 神龍教 ----------
+  { key: 'xu-xueting', name: '許雪亭', title: '神龍教青龍使', level: 96, room: 'tongchi-isle', org: '神龍教', role: 'staff', weapon: 'snake-staff', flags: ['spar', 'boss'],
+    desc: '神龍教青龍使，位列五龍使之首，對教主洪安通忠心耿耿；為人陰沉多謀，在通吃島一帶替神龍教管束教眾。', arts: ['青龍杖法', '神龍擺尾'],
+    topics: [['神龍教|青龍使|教主', '神龍教以教主洪安通為尊，五龍使各掌一方；我許雪亭忝為青龍使，絕不容外人欺辱本教。'], ['洪安通|教主|神龍島', '教主神功蓋世，只是近來脾氣越發難測；豹胎易筋丸的滋味，教中兄弟個個都怕。'], ['韋小寶|白龍使|香主', '韋小寶冒充白龍使混入神龍教，教主一時不察；這筆帳，總有一天要跟他算清楚。']],
+    quips: ['*手中蛇杖一頓：「通吃島不是誰都能來的地方。」', '教主的命令，便是神龍教的規矩。'] },
+  { key: 'zhang-danyue', name: '張淡月', title: '神龍教赤龍使', level: 95, room: 'tongchi-isle', org: '神龍教', role: 'blade', weapon: 'blood-blade', flags: ['spar', 'boss'],
+    desc: '神龍教赤龍使，性子暴烈、出手狠辣；對教中權位向來眼紅，與青龍使許雪亭面和心不和。', arts: ['赤龍刀法', '血月斬'],
+    topics: [['神龍教|赤龍使|教主', '赤龍使張淡月在此！神龍教的事，輪不到外人插手；識相的快快退去。'], ['許雪亭|青龍使|五龍使', '許雪亭那老兒仗著青龍使的身份壓我一頭；哼，總有一天教主會看清誰才是忠心的。'], ['洪安通|豹胎易筋丸|神龍島', '教主用豹胎易筋丸控制教眾，我們五龍使雖得重用，卻也同樣受制於人。']],
+    quips: ['*冷笑一聲：「你以為通吃島是什麼地方？」', '神龍教五龍使，可不是擺設。'] },
+  { key: 'wugen-daoren', name: '無根道人', title: '神龍教白龍使', level: 95, room: 'tongchi-isle', org: '神龍教', role: 'sword', weapon: 'jinshe-sword', flags: ['spar', 'boss'],
+    desc: '神龍教白龍使，道袍飄逸、行蹤詭秘；白龍使一職曾被韋小寶冒名頂替，他對此耿耿於懷。', arts: ['白龍劍法', '無根無相'],
+    topics: [['神龍教|白龍使|道長', '貧道無根道人，神龍教白龍使；韋小寶那廝冒充貧道，敗壞神龍教名聲，貧道豈能容他？'], ['韋小寶|冒充|白龍使', '韋小寶拿著白龍令招搖撞騙，教主竟一時信了；這個臉，貧道遲早要討回來。'], ['神龍教|洪安通|教主', '教主之命即神龍教之命；五龍使各司其職，貧道只管做好白龍使該做的事。']],
+    quips: ['*拂塵輕揚：「無量天尊，施主請回。」', '白龍使只有一位，那便是貧道。'] },
+  // ---------- 沐王府 ----------
+  { key: 'wu-lishen', name: '吳立身', title: '沐王府護衛統領', level: 86, room: 'mu-yard', org: '沐王府', role: 'sword', weapon: 'mufu-sword', flags: ['spar'],
+    desc: '沐王府護衛統領，弓術與劍法俱佳，對沐劍聲忠心不二；行事謹慎，常替王府打點北京別院的防務。', arts: ['沐家劍法', '穿楊箭'],
+    topics: [['沐王府|沐劍聲|王爺', '沐王府世代鎮守雲南，忠於大明；小公爺沐劍聲雖年輕，卻有王爺的風範。'], ['劉一舟|師弟|行刺', '劉一舟是我師弟，性子急躁，才會做出行刺之事；只盼他日後能明白利害。'], ['天地會|青木堂|誤會', '天地會與沐王府同為反清同道，只因誤會才起衝突；若能坐下來談，何至刀兵相向？']],
+    quips: ['*按住劍柄：「沐王府的地方，不容外人撒野。」', '小公爺的安危，就是吳某的職責。'] },
+  { key: 'liu-yizhou', name: '劉一舟', title: '沐王府護衛', level: 72, room: 'mu-yard', org: '沐王府', role: 'blade', weapon: 'yangzhou-sabre', flags: ['spar'],
+    desc: '沐王府年輕護衛，性情急躁、好勝心強；曾因行刺康熙之事被韋小寶拿住把柄，又與方怡有婚約，心中始終惴惴不安。', arts: ['沐家刀法', '急風快刀'],
+    topics: [['劉一舟|沐王府|行刺', '我劉一舟行刺皇上，是為了大局；誰知事情敗露，被韋小寶那小子拿住了把柄。'], ['方怡|師妹|婚約', '方怡是我未過門的妻子，可她近來對我越來越冷淡；莫非是為了韋小寶？'], ['韋小寶|威脅|秘密', '韋小寶握著我的把柄，我不得不聽他的；總有一天，我要把這口氣討回來。']],
+    quips: ['*咬了咬牙：「哼，韋小寶不過是個市井無賴。」', '方怡……她還好嗎？'] },
+  // ---------- 少林／清涼寺 ----------
+  { key: 'chengxin', name: '澄心', title: '少林寺澄字輩高僧', level: 115, room: 'banruo-hall', org: '少林寺', role: 'staff', weapon: 'dagou-stick', flags: ['spar'],
+    desc: '少林寺澄字輩高僧，與澄觀同輩，精通少林長拳與刀法；性情溫和，常與澄觀一同研習武學。', arts: ['少林長拳', '澄心禪杖'],
+    topics: [['少林|般若堂|澄觀', '澄觀師兄是般若堂首座，武學淵博；貧僧常與他一同參研少林七十二絕技。'], ['韋小寶|師侄|少林', '聽聞韋小寶師侄在寺中鬧出不少笑話，倒也是個有佛緣的人。'], ['少林七十二絕技|佛法|禪', '少林武學以禪入武，招式是末，心法是本；若心不清淨，再高的武功也只是傷人利器。']],
+    quips: ['*雙手合十：「阿彌陀佛。」', '武功越高，越要懂得收斂。'] },
+  { key: 'huicong', name: '晦聰方丈', title: '五台山清涼寺方丈', level: 128, room: 'qingliang-temple', org: '少林／清涼寺', role: 'unarmed', weapon: 'dagou-stick', flags: ['spar'], ids: ['huicong', '晦聰', '晦聰方丈', '清涼寺方丈'],
+    desc: '五台山清涼寺方丈，佛法高深、武學不俗；奉順治之命照料清涼寺，對朝廷與江湖之事都秉持分寸。', arts: ['清涼掌', '禪心一指'],
+    topics: [['清涼寺|五台山|方丈', '清涼寺位於五台山，香火清淨；老衲忝為方丈，只求護持佛法、安頓寺眾。'], ['順治|行癡|皇上', '順治皇上看破紅塵，在寺中出家為僧；老衲雖知他的來歷，卻從不向外人提起。'], ['康熙|皇上|少林', '康熙皇上曾到清涼寺進香，與小桂子一同上山；那是寺中難得的大事。']],
+    quips: ['*合十微笑：「施主請用茶。」', '佛門清淨地，施主請留口德。'] },
+  { key: 'shunzhi', name: '順治', title: '行癡和尚・大清世祖', level: 60, room: 'qingliang-temple', org: '少林／清涼寺', role: 'unarmed', weapon: 'dagou-stick', alt: '行癡和尚', flags: ['spar'], ids: ['shunzhi', '順治', '行癡和尚', '行癡', '福臨'],
+    desc: '大清世祖順治皇帝，因董鄂妃之逝看破紅塵，在五台山清涼寺出家，法號行癡。他容顏清瘦、目光平和，言談間仍有帝王氣度。', arts: ['清涼掌', '帝王一怒'],
+    topics: [['順治|行癡和尚|皇上', '貧僧行癡，昔年是大清世祖；如今只是一個掃地誦經的和尚，前塵往事，不必再提。'], ['董鄂妃|出家|清涼寺', '董鄂妃去後，朕心如死灰；青燈古佛，才是朕最後的歸處。'], ['康熙|兒子|皇帝', '玄燁是個好孩子，朕只盼他做個好皇帝，不要被權臣蒙蔽，也不要被帝王家的事困住。']],
+    quips: ['*雙手合十，低聲道：「阿彌陀佛。」', '施主，這寺裡只有行癡，沒有順治。'] },
+  // ---------- 王屋派 ----------
+  { key: 'situ-bolei', name: '司徒伯雷', title: '王屋派掌門', level: 90, room: 'wangwu-path', org: '王屋派', role: 'sword', weapon: 'huashan-sword', flags: ['spar', 'boss'],
+    desc: '王屋派掌門，為人豪爽、心懷故明；率領王屋弟子盤踞王屋山，暗中聯絡反清義士。', arts: ['王屋劍法', '伯雷一擊'],
+    topics: [['王屋派|司徒伯雷|掌門', '王屋派雖小，卻個個是反清義士；我司徒伯雷以掌門之身，絕不向清廷低頭。'], ['反清|王屋山|義軍', '王屋山易守難攻，我們在此積蓄力量；若時機成熟，便下山共舉義旗。'], ['司徒鶴|兒子|弟子', '鶴兒是我的兒子，也是王屋派下一代掌門；只可惜年輕氣盛，還需磨練。']],
+    quips: ['*一拍石桌：「好漢子，可是為反清而來？」', '王屋派的劍，從來只指向清廷。'] },
+  { key: 'situ-he', name: '司徒鶴', title: '王屋派少俠', level: 80, room: 'wangwu-path', org: '王屋派', role: 'sword', weapon: 'huashan-sword', flags: ['spar'],
+    desc: '司徒伯雷之子，王屋派少俠，劍法繼承家學，性子直爽好勝；與韋小寶一見如故。', arts: ['王屋劍法', '少俠快劍'],
+    topics: [['王屋派|司徒鶴|少俠', '我司徒鶴是王屋派少俠，將來要接掌王屋；韋小寶那小子雖然油嘴滑舌，卻很講義氣。'], ['司徒伯雷|父親|掌門', '父親是我最敬佩的人，他教我的不只劍法，還有做人的骨氣。'], ['韋小寶|朋友|王屋山', '韋小寶上王屋山時，我跟他一見如故；他若有難，我司徒鶴絕不袖手旁觀。']],
+    quips: ['*挺劍而立：「王屋山可不是好惹的！」', '韋兄，什麼時候再來王屋喝酒？'] },
+  // ---------- 鐵劍門 ----------
+  { key: 'a-qi', name: '阿琪', title: '鐵劍門弟子', level: 78, room: 'wutai-road', org: '鐵劍門', role: 'blade', weapon: 'willow-knife', gender: 'female', flags: ['spar'],
+    desc: '九難師太的弟子、阿珂的師姐妹，出身鐵劍門；人長得清秀，心思卻機敏，常在五台山一帶替師父與師姐通風報信。', arts: ['鐵劍刀法', '輕身閃避'],
+    topics: [['鐵劍門|阿琪|九難', '我師父是鐵劍門的九難師太，師姐是阿珂；我們師姐妹三人，在江湖上也有幾分名聲。'], ['九難|師父|阿珂', '師父面冷心熱，對師姐阿珂尤其疼愛；她教我們武功，也教我們勿忘故國。'], ['韋小寶|通風報信|皇宮', '韋小寶常在宮裡宮外打聽消息，我替師父傳過幾回話；這人油嘴滑舌，倒是個有本事的。']],
+    quips: ['*提著柳葉刀，眨了眨眼：「你找阿珂師姐？她不在這兒。」', '五台山風大，走路當心。'] },
+  // ---------- 羅剎 ----------
+  { key: 'qiluonuofu', name: '齊洛諾夫', title: '羅剎火槍親衛隊長', level: 105, room: 'luosha-court', org: '羅剎', role: 'staff', weapon: 'qiluonuofu-rifle', alt: '火槍隊長', flags: ['spar', 'boss'], extraDrop: 'qiluonuofu-rifle',
+    desc: '羅剎國火槍親衛隊隊長，身材高大、金髮碧眼，對蘇菲亞公主忠心耿耿；槍法精準，性情卻有些粗魯。', arts: ['火槍射擊', '親衛衝鋒'],
+    topics: [['羅剎|火槍|親衛', '我是羅剎火槍親衛隊長齊洛諾夫；這支火槍親衛隊，只聽蘇菲亞公主號令。'], ['蘇菲亞|公主|羅剎', '蘇菲亞公主是羅剎國最尊貴的女子；誰敢對她不敬，我的火槍可不長眼。'], ['韋小寶|火槍|神龍', '韋小寶那小子滑頭得很，曾用火槍嚇退神龍教；不過他的槍法，還得跟我學學。']],
+    quips: ['*舉起火槍瞄了瞄：「站住！你是誰？」', '羅剎的火槍，比你們中原的刀劍快多了。'] },
+  // ---------- 台灣 ----------
+  { key: 'zheng-jing', name: '鄭經', title: '延平郡王', level: 75, room: 'yanping-palace', org: '台灣', role: 'sword', weapon: 'yanping-silver-sword', alt: '延平郡王', flags: ['spar'], extraDrop: 'dongning-surrender',
+    desc: '延平郡王鄭經，鄭成功之子，據守台灣；近年宮中多事、兵力漸衰，面對朝廷水師壓境，心中憂慮。', arts: ['延平劍法', '郡王威儀'],
+    topics: [['延平|台灣|東寧', '台灣孤懸海外，自成東寧一隅；先王基業，我鄭經自當守住。'], ['鄭克塽|兒子|公子', '克塽是我的兒子，卻被馮錫範等人寵壞了；我擔心他撐不起延平王府。'], ['施琅|水師|廈門', '施琅原是我鄭家舊部，如今卻率清廷水師駐廈門；此人熟知海路，是台灣心腹大患。']],
+    quips: ['*負手而立，望著窗外海面：「台灣的風雨，就要來了。」', '先王留下的基業，不能毀在我手裡。'] },
+  { key: 'zheng-keshuang-2', name: '鄭克塽', title: '延平郡王二公子', level: 85, room: 'yanping-side-hall', org: '台灣', role: 'sword', weapon: 'yanping-silver-sword', alt: '延平郡王二公子', flags: ['spar', 'boss', 'subdue'], extraDrop: 'wei-io-u-2', ids: ['zheng keshuang 2', 'zheng-keshuang-2', '鄭克塽', '延平郡王二公子'],
+    desc: '延平郡王鄭經次子，人稱二公子；養尊處優、好大喜功，凡事多聽馮錫範與侍衛們的主意，對韋小寶既忌憚又瞧不起。', arts: ['延平劍法', '公子脾氣'],
+    topics: [['鄭克塽|延平|公子', '我乃延平郡王二公子鄭克塽；台灣是我鄭家的天下，誰也別想奪走。'], ['馮錫範|師父|一劍無血', '馮師父教了我許多功夫，凡事也替我出主意；有他在，我便不怕任何人。'], ['韋小寶|欠條|銀票', '韋小寶那無賴手裡握著我的銀票欠條，三番兩次來要脅；總有一天我要他連本帶利吐出來。']],
+    quips: ['*拍案怒道：「韋小寶又來要錢？叫他滾！」', '本公子在台灣，要什麼有什麼。'] },
+];
+
+// 少量場景用的雜役 NPC（確保新房間有 spawn、可問路；不屬於十大組織主名單）
+const MINOR_NPCS = [
+  { key: 'lichun-runner', name: '麗春院小廝', title: '麗春院跑堂', level: 12, room: 'lichun-court', org: '揚州', role: 'unarmed', weapon: 'chopper', flags: ['nokill'],
+    desc: '麗春院門外招呼客人的小廝，手腳勤快，對揚州城的大小消息都很靈通。', arts: ['跑堂拳', '腳底抹油'],
+    topics: [['麗春院|揚州|小廝', '這裡是麗春院外的小院，院裡熱鬧，外頭清靜；客人若要找人，小的替您通報。'], ['韋小寶|小寶|麗春院', '小寶哥是我們麗春院的活招牌，他朋友多得數不清；若他不在，多半在院子裡或揚州街上。'], ['揚州|安全|前哨', '這座小院是麗春院後門外的安全前哨，南邊進麗春院，北邊回揚州街市。']],
+    quips: ['*抹了抹桌子：「客官，裡頭請！」', '小寶哥的朋友，就是麗春院的朋友。'] },
+  { key: 'yanping-guard', name: '延平王府侍衛', title: '延平郡王府門衛', level: 55, room: 'yanping-gate', org: '台灣', role: 'blade', weapon: 'yangzhou-sabre', flags: ['spar'],
+    desc: '延平郡王府門前的侍衛，負責盤查往來人等；對王府忠心，對外人則十分警惕。', arts: ['王府刀法', '門衛守勢'],
+    topics: [['延平郡王府|府門|侍衛', '這裡是延平郡王府府門，閒雜人等不得擅入；東面是王府正殿，西面是偏廳。'], ['鄭經|延平郡王|王爺', '王爺近來身體欠安，王府裡的事多半由二公子與馮先生打理；咱們做侍衛的只守好府門。'], ['台灣|東寧|鄭克塽', '台灣如今是鄭家的天下；二公子鄭克塽常在偏廳會客，若要求見，先報上名號。']],
+    quips: ['*橫刀一攔：「站住！報上名來！」', '王府重地，閒人止步。'] },
+];
+
+const EXISTING_ASKS = {
+  'xu-tianchuan': {
+    '韋小寶|香主|青木堂': '韋小寶是青木堂香主，陳總舵主親自收的徒弟；他鬼點子多，卻也重義氣。',
+    '天地會|反清復明|青木堂': '天地會以反清復明為志，青木堂在揚州一帶活動；老夫徐天川，江湖人稱八臂猿猴。',
+  },
+  'mu-jiansheng': {
+    '天地會|青木堂|誤會': '天地會與沐王府之間有些誤會，說開了都是反清同道；小寶兄弟從中周旋，我沐劍聲記在心裡。',
+    '韋小寶|朋友|沐王府': '韋小寶機靈重義，是沐王府的朋友；方怡與劉一舟的事，還得多謝他從中出力。',
+  },
+  'liu-dahong': {
+    '沐王府|沐劍聲|小公爺': '小公爺沐劍聲是我沐王府未來的希望；柳大洪這條老命，早交給沐王府了。',
+    '天地會|青木堂|衝突': '青木堂與沐王府雖有衝突，卻都是為了反清；只盼日後不再自相殘殺。',
+  },
+  'chengguan': {
+    '韋小寶|師侄|少林': '韋小寶師侄曾到少林寺學藝，腦筋靈活，武功卻學得馬馬虎虎；不過他心地不壞。',
+    '澄心|晦聰|師兄弟': '澄心師弟與我同輩，晦聰師叔是清涼寺方丈；少林一脈，各守清規。',
+  },
+};
+
+function applyLudingOrgs(zone) {
+  if (!zone || typeof zone !== 'object' || zone.id !== 'w-xiake') return zone;
+  zone.items ||= {};
+  zone.npcs ||= {};
+  zone.rooms ||= {};
+  zone.stories ||= [];
+
+  // 1) 物品（含每位新人物專屬信物）
+  for (const [k, it] of Object.entries(ORG_ITEMS)) if (!zone.items[k]) zone.items[k] = it;
+  const allSpecs = [...ORG_NPCS, ...MINOR_NPCS];
+  for (const spec of allSpecs) {
+    const tok = `luding-${spec.key}-token`;
+    if (!zone.items[tok]) {
+      zone.items[tok] = {
+        name: `${spec.name}信物`, ids: [`${spec.key} token`, `luding ${spec.key} token`, `${spec.name}信物`, `${spec.name}的${spec.title || '信物'}`], unit: '件',
+        desc: `${spec.name}（${spec.title}）的隨身信物，可作為結識或完成其事的憑證。`, type: 'misc', value: Math.max(200, (spec.level || 20) * 40), weight: 1,
+      };
+    }
+  }
+  // 2) 新 NPC
+  const ORG_ROOM_OF = {
+    'zhang-kangnian': 'shangshu-room', 'zhao-qixian': 'shangshu-room', 'wen-youdao': 'zijin-gate', 'wen-youfang': 'zijin-gate',
+    'kangqinwang-jieshu': 'shangshu-room', 'shi-lang': 'xiamen-ferry', 'zhao-liangdong': 'beijing-gate', 'zhang-yong': 'beijing-gate',
+    'wang-jinbao': 'xiamen-ferry', 'sun-sike': 'xiamen-ferry', 'yang-yizhi': 'pingxi-mansion', 'xia-guoxiang': 'pingxi-mansion',
+    'feng-jizhong': 'qingmu-hall', 'guan-anji': 'qingmu-hall', 'qian-laoben': 'qingmu-hall', 'fan-gang': 'qingmu-hall', 'gao-yanchao': 'qingmu-hall', 'xuanzhen-daoren': 'qingmu-hall',
+    'xu-xueting': 'tongchi-isle', 'zhang-danyue': 'tongchi-isle', 'wugen-daoren': 'tongchi-isle',
+    'wu-lishen': 'mu-yard', 'liu-yizhou': 'mu-yard', 'chengxin': 'banruo-hall', 'huicong': 'qingliang-temple', 'shunzhi': 'qingliang-temple',
+    'situ-bolei': 'wangwu-path', 'situ-he': 'wangwu-path', 'a-qi': 'wutai-road', 'qiluonuofu': 'luosha-court',
+    'zheng-jing': 'yanping-palace', 'zheng-keshuang-2': 'yanping-side-hall',
+    'lichun-runner': 'lichun-court', 'yanping-guard': 'yanping-gate',
+  };
+  for (const spec of allSpecs) {
+    const key = spec.key;
+    const room = ORG_ROOM_OF[key] || spec.room;
+    if (!zone.npcs[key]) {
+      const ids = spec.ids || [spec.name, key, ...(spec.alt ? [spec.alt] : [])];
+      const flags = spec.flags || ['spar'];
+      zone.npcs[key] = {
+        name: spec.name, title: spec.title, ids, desc: spec.desc, gender: spec.gender || 'male', level: spec.level,
+        skills: makeSkills(spec.role || 'sword', spec.level), enable: makeEnable(spec.role || 'sword'),
+        abilities: makeAbilities(spec), weapon: spec.weapon, wear: spec.wear || [],
+        drops: [{ item: `luding-${key}-token`, chance: 1 }, ...(spec.extraDrop ? [{ item: spec.extraDrop, chance: 1 }] : []), { item: 'common/neili-pill', chance: 0.25 }],
+        flags, chat: { chance: 0.035, lines: spec.quips || [`*${spec.title}看了你一眼。`, spec.desc] }, ask: makeAsk(spec),
+      };
+    }
+    if (spec.extraDrop && zone.items[spec.extraDrop] && !(zone.npcs[key].drops || []).some((d) => d.item === spec.extraDrop)) {
+      sleepDrop(zone.npcs[key], spec.extraDrop);
+    }
+    // spawn（確保每間指定房有；不重複 push）
+    addSpawn(zone, room, key);
+  }
+
+  // 3) 既有 NPC 等級／旗標校正＋補能力（不覆蓋 ask；不碰 wei-xiaobao）
+  const adjust = {
+    'xu-tianchuan': { level: 105 }, 'mu-jiansheng': { level: 92 }, 'liu-dahong': { level: 98 },
+    'chengguan': { level: 130 }, 'feng-xifan': { level: 125 }, 'zheng-keshuang': { level: 75 },
+  };
+  for (const [k, adj] of Object.entries(adjust)) {
+    const npc = zone.npcs[k];
+    if (!npc) continue;
+    npc.level = adj.level;
+    if (k === 'feng-xifan') {
+      npc.flags = [...new Set([...(npc.flags || []).filter((f) => f !== 'aggressive'), 'elite', 'spar', 'boss', 'subdue'])];
+    }
+    if (k === 'zheng-keshuang') {
+      npc.flags = [...new Set([...(npc.flags || []), 'elite', 'spar', 'boss', 'subdue'])];
+    }
+  }
+  // 補齊被調整但原本沒有 abilities／weapon 的既有角色（不覆蓋已有）
+  const enrich = {
+    'xu-tianchuan': { weapon: 'hunyuan-glove', abilities: [
+      { name: '八臂猿拳', kind: 'damage', mult: 2.45, chance: 0.16, msg: '$N身形一晃，八臂猿拳連環而出，逼向$n的$l！' },
+      { name: '鐵寶鼎', kind: 'aoe', mult: 1.75, chance: 0.1, msg: '$N低喝一聲，使出鐵寶鼎的功夫，沉雄勁力震向四周！' } ] },
+    'mu-jiansheng': { abilities: [
+      { name: '沐家劍法', kind: 'damage', mult: 2.35, chance: 0.15, msg: '$N$w一振，沐家劍法堂堂正正，直取$n的$l！' },
+      { name: '小公爺威風', kind: 'aoe', mult: 1.7, chance: 0.1, msg: '$N劍勢一展，沐王府劍法如潮水般湧向四周！' } ] },
+    'liu-dahong': { weapon: 'huatie-spear', abilities: [
+      { name: '鐵背拳', kind: 'damage', mult: 2.5, chance: 0.16, msg: '$N一拳擊出，鐵背拳勁沉如山，直取$n的$l！' },
+      { name: '蒼龍擺尾', kind: 'aoe', mult: 1.75, chance: 0.1, msg: '$N身隨拳轉，一式蒼龍擺尾，勁風掃向四周！' } ] },
+    'chengguan': { abilities: [
+      { name: '少林長拳', kind: 'damage', mult: 2.55, chance: 0.16, msg: '$N一拳一腳，少林長拳大開大闔，直取$n的$l！' },
+      { name: '羅漢伏魔', kind: 'aoe', mult: 1.8, chance: 0.1, msg: '$N口誦佛號，羅漢伏魔功勁力四溢，罩向四周！' } ] },
+    'zheng-keshuang': { abilities: [
+      { name: '延平劍法', kind: 'damage', mult: 2.4, chance: 0.15, msg: '$N$w一展，延平劍法堂堂而出，直取$n的$l！' },
+      { name: '公子劍勢', kind: 'aoe', mult: 1.7, chance: 0.1, msg: '$N劍光一轉，延平王府劍法綿密如網，罩向四周！' } ] },
+  };
+  for (const [k, e] of Object.entries(enrich)) {
+    const npc = zone.npcs[k];
+    if (!npc) continue;
+    if (e.weapon && !npc.weapon) npc.weapon = e.weapon;
+    if (!(npc.abilities || []).length && e.abilities) npc.abilities = e.abilities;
+  }
+  // 鄭克塽原本只有一招；補到兩招（第一戰用）。
+  {
+    const zk = zone.npcs['zheng-keshuang'];
+    if (zk && (zk.abilities || []).length < 2) {
+      zk.abilities ||= [];
+      const have = new Set(zk.abilities.map((a) => a.name));
+      for (const ab of enrich['zheng-keshuang'].abilities) {
+        if (zk.abilities.length >= 2) break;
+        if (!have.has(ab.name)) { zk.abilities.push(ab); have.add(ab.name); }
+      }
+    }
+  }
+  for (const [k, ask] of Object.entries(EXISTING_ASKS)) {
+    const npc = zone.npcs[k];
+    if (!npc) continue;
+    npc.ask ||= {};
+    for (const [topic, ans] of Object.entries(ask)) if (!(topic in npc.ask)) npc.ask[topic] = ans;
+  }
+
+  // 4) 新房間＋接線（不覆蓋既有 exits）
+  for (const [k, r] of Object.entries(ORG_ROOMS)) {
+    if (!zone.rooms[k]) zone.rooms[k] = JSON.parse(JSON.stringify(r));
+  }
+  // 確保雙向接線
+  const addExit = (from, dir, to) => {
+    const r = zone.rooms[from]; if (!r) return;
+    r.exits ||= {};
+    r.exits[dir] = to;
+  };
+  addExit('lichun', 'south', 'lichun-court');
+  addExit('shanhai-pass', 'southeast', 'xiamen-ferry');
+  addExit('yanping-palace', 'west', 'yanping-gate');
+  addExit('yanping-palace', 'east', 'yanping-side-hall');
+  // 若原本已有不同出口（例如其他模組佔用），保留原出口不覆蓋；本輪以上皆為空閒方向。
+  // 房內 spawn 補齊
+  addSpawn(zone, 'lichun', 'zheng-keshuang');
+  addSpawn(zone, 'yanping-palace', 'zheng-jing');
+  addSpawn(zone, 'yanping-side-hall', 'feng-xifan');
+  addSpawn(zone, 'yanping-side-hall', 'zheng-keshuang-2');
+  addSpawn(zone, 'yanping-gate', 'yanping-guard');
+  addSpawn(zone, 'xiamen-ferry', 'shi-lang');
+  addSpawn(zone, 'xiamen-ferry', 'wang-jinbao');
+  addSpawn(zone, 'xiamen-ferry', 'sun-sike');
+  addSpawn(zone, 'lichun-court', 'lichun-runner');
+
+  // 依 lead 指示：鄭克塽第一戰在麗春院；避免 yanping-palace 重複 spawn 同一 proto。
+  const palace = zone.rooms['yanping-palace'];
+  if (palace && palace.spawns) {
+    palace.spawns = palace.spawns.filter((s) => {
+      const n = s && (s.npc || s.id || s);
+      return n !== 'zheng-keshuang' && n !== 'w-xiake/zheng-keshuang';
+    });
+  }
+  // 第二主線在延平郡王府偏廳對決馮錫範與鄭克塽二公子；兩人都在偏廳。
+  addSpawn(zone, 'yanping-side-hall', 'feng-xifan');
+  if (palace && palace.spawns) {
+    palace.spawns = palace.spawns.filter((s) => {
+      const n = s && (s.npc || s.id || s);
+      return n !== 'feng-xifan' && n !== 'w-xiake/feng-xifan';
+    });
+  }
+  // 房間 desc 補上新增出口方向（讓描述與實際一致）
+  const appendDir = (roomKey, text) => {
+    const r = zone.rooms[roomKey];
+    if (r && !String(r.desc || '').includes(text)) r.desc = `${r.desc || ''}${text}`;
+  };
+  appendDir('lichun', '南面後門通往麗春院外安全前哨。');
+  appendDir('shanhai-pass', '東南方向可至廈門・東海渡口。');
+  appendDir('yanping-palace', '西面通往延平郡王府府門，東面通往偏廳。');
+  return zone;
+}
+
+function addSpawn(zone, roomKey, npcKey) {
+  const room = zone.rooms[roomKey];
+  if (!room) return;
+  room.spawns ||= [];
+  const exists = room.spawns.some((s) => {
+    const n = s && (s.npc || s.id || s);
+    return n === npcKey || n === `w-xiake/${npcKey}`;
+  });
+  if (!exists) room.spawns.push({ npc: npcKey, max: 1 });
+}
+
+function sleepDrop(npc, item) {
+  npc.drops ||= [];
+  if (!npc.drops.some((d) => d.item === item)) npc.drops.unshift({ item, chance: 1 });
+}
+
+Object.defineProperty(__exports, "applyLudingOrgs", { enumerable: true, get: () => applyLudingOrgs });
+};
+__defs["core/content/luding-mainline.js"] = function (__exports, __require) {
+// 鹿鼎奇緣・兩次假公濟私調動全組織圍毆鄭克塽（v91）。
+// 由 luding-extra.js 在 w-xiake 套用；只補兩條主線、旗標、spawn 與必要的 fallback（不覆蓋 orgs agent 已建內容）。
+const LICHUN = 'w-xiake/lichun';
+const LICHUN_COURT = 'w-xiake/lichun-court';
+const XIAMEN = 'w-xiake/xiamen-ferry';
+const YANPING_GATE = 'w-xiake/yanping-gate';
+const YANPING_HALL = 'w-xiake/yanping-side-hall';
+const YANPING_PALACE = 'w-xiake/yanping-palace';
+
+const FALLBACK_ITEMS = {
+  'wei-io-u': {
+    name: '第一張銀票欠條', ids: ['wei iou', 'iou', '銀票欠條', '第一張銀票欠條', '欠條'], unit: '張',
+    type: 'misc', value: 5000, weight: 1,
+    desc: '鄭克塽在麗春院被八路好漢圍住、打得跪地求饒時親筆簽下的第一張銀票欠條；銀數驚人，還蓋著延平郡王府的印。',
+  },
+  'zheng-keshuang-jade': {
+    name: '鄭克塽玉佩', ids: ['zheng keshuang jade', 'keshuang jade', '玉佩', '鄭克塽玉佩'], unit: '枚',
+    type: 'misc', value: 8000, weight: 1,
+    desc: '鄭克塽貼身佩戴的羊脂玉佩，上刻「延平」二字；被教訓後慌亂中遺落，成了他抱頭鼠竄的鐵證。',
+  },
+  'dongning-surrender': {
+    name: '東寧降表', ids: ['dongning surrender', 'surrender', '東寧降表', '降表'], unit: '卷',
+    type: 'misc', value: 20000, weight: 1,
+    desc: '鄭克塽在延平郡王府偏廳被迫簽下的東寧降表，願獻台灣版圖、歸順大清；馮錫範的算計也隨著降表一同崩解。',
+  },
+  'wei-io-u-2': {
+    name: '連本帶利欠條', ids: ['wei iou 2', 'iou 2', '連本帶利欠條', '第二張欠條'], unit: '張',
+    type: 'misc', value: 12000, weight: 1,
+    desc: '第二次圍毆鄭克塽時，韋小寶笑吟吟遞上的「連本帶利」欠條；本金、利息、精神損失與圍毆出場費全算在裡頭。',
+  },
+};
+
+const FALLBACK_NPCS = {
+  'kangqinwang-jieshu': { name: '康親王傑書', title: '大清議政王・征南大將軍', level: 50, gender: 'male', desc: '大清康親王傑書，奉旨總理征南軍務，手執官印可調福建水師。' },
+  'shi-lang': { name: '施琅', title: '福建水師提督・靖海侯', level: 130, gender: 'male', desc: '福建水師提督施琅，熟悉海情，立志收復台灣、結束東寧割據。' },
+  'yang-yizhi': { name: '楊溢之', title: '平西王府神策營統領', level: 95, gender: 'male', desc: '平西王府親信將領楊溢之，手持布防圖，對鄭克塽與馮錫範早有不满。' },
+  'situ-bolei': { name: '司徒伯雷', title: '王屋派掌門', level: 90, gender: 'male', desc: '王屋派掌門司徒伯雷，性烈如火，願率弟子替韋小寶助拳。' },
+  'qiluonuofu': { name: '齊洛諾夫', title: '羅剎國遠東總督', level: 105, gender: 'male', desc: '羅剎國遠東總督齊洛諾夫，掌管黑龍江一帶水陸兵馬，與蘇菲亞公主有聯絡。' },
+  'a-qi': { name: '阿琪', title: '王屋派女弟子', level: 78, gender: 'female', desc: '王屋派女弟子阿琪，司徒伯雷的師姪女，劍法靈動。' },
+  'zheng-jing': { name: '鄭經', title: '延平郡王・東寧之主', level: 75, gender: 'male', desc: '延平郡王鄭經，據守台灣，與馮錫範共同把持東寧軍政。' },
+  'zheng-keshuang-2': { name: '鄭克塽', title: '延平郡王世子', level: 85, gender: 'male', desc: '鄭克塽，鄭經之子；第一次在麗春院被八路圍毆後仍不知收斂，這回又遇上連本帶利的第二次圍毆。' },
+};
+
+const FALLBACK_ROOMS = {
+  'lichun-court': { name: '麗春院外・安全前哨', desc: '麗春院門外一處僻靜暗巷，八路好漢與韋小寶約好在此會合；這裡是安全前哨。南面進麗春院大廳。', exits: { south: 'w-xiake/lichun' }, flags: ['safe', 'indoor'], spawns: [], details: { '暗巷|前哨': '暗巷口掛著一盞紅燈，燈下有人壓低斗笠低聲數著人頭。', '八路|好漢': '宮廷侍衛、平西王府、天地會、神龍教、沐王府、少林、王屋、鐵劍門的人陸續到齊。' } },
+  'xiamen-ferry': { name: '廈門渡口', desc: '福建廈門渡口，海浪拍岸，福建水師的船隻在此集結；北邊回揚州古渡星門。', exits: { north: 'w-xiake/entry' }, flags: ['safe', 'outdoor'], spawns: [], details: { '渡口|船隻': '渡口停著水師戰船，桅杆上旗幟獵獵。', '施琅|水師': '施琅提督在渡口檢閱水師，準備東寧之役。' } },
+  'yanping-gate': { name: '延平郡王府府門', desc: '台灣延平郡王府府門，朱漆大門半掩，府內偏廳燈火通明。南邊進延平郡王府大廳，西邊往偏廳。', exits: { south: 'w-xiake/yanping-palace', west: 'w-xiake/yanping-side-hall' }, flags: ['safe', 'outdoor'], spawns: [], details: { '府門|王府': '府門前石獅子被海風吹得發白，守門家將神色慌張。', '偏廳|燈火': '府門西側偏廳透出燈光，隱約有人喝罵。' } },
+  'yanping-side-hall': { name: '延平郡王府偏廳', desc: '延平郡王府偏廳，鄭克塽與馮錫範平日議事之處；東邊回府門。', exits: { east: 'w-xiake/yanping-gate' }, flags: ['indoor'], spawns: [], details: { '偏廳|議事': '偏廳正中掛著「延平」匾額，桌上攤著東寧軍報。', '馮錫範|鄭克塽': '馮錫範與鄭克塽常在偏廳密議，如今卻成了第二次圍毆的甕中之鱉。' } },
+};
+
+function ensureItem(zone, key, def) {
+  zone.items ||= {};
+  if (!zone.items[key] && !zone.items[`w-xiake/${key}`]) zone.items[key] = def;
+}
+
+function ensureSpawn(zone, roomKey, npcKey) {
+  const r = zone.rooms?.[roomKey];
+  if (!r) return false;
+  r.spawns ||= [];
+  if (r.spawns.some((s) => s && (s.npc === npcKey || s.npc === `w-xiake/${npcKey}` || s.id === `w-xiake/${npcKey}`))) return true;
+  r.spawns.push({ npc: npcKey, max: 1 });
+  return true;
+}
+
+function moveSpawn(zone, npcKey, roomKey) {
+  if (!zone.rooms?.[roomKey]) return false;
+  for (const [k, r] of Object.entries(zone.rooms)) {
+    if (k === roomKey || !Array.isArray(r.spawns)) continue;
+    r.spawns = r.spawns.filter((s) => s && s.npc !== npcKey && s.npc !== `w-xiake/${npcKey}` && s.id !== `w-xiake/${npcKey}`);
+  }
+  return ensureSpawn(zone, roomKey, npcKey);
+}
+
+function ensureRoom(zone, key, def) {
+  if (zone.rooms[key]) return zone.rooms[key];
+  zone.rooms[key] = def;
+  return zone.rooms[key];
+}
+
+function ensureFallback(zone) {
+  for (const [k, def] of Object.entries(FALLBACK_ITEMS)) ensureItem(zone, k, def);
+  const createdRooms = new Set();
+  for (const [k, def] of Object.entries(FALLBACK_ROOMS)) {
+    if (!zone.rooms[k]) createdRooms.add(k);
+    ensureRoom(zone, k, JSON.parse(JSON.stringify(def)));
+  }
+  // 只在真正由本模組建立的 fallback 房間時才補連線，避免改動 orgs agent 已建好的出口。
+  const link = (a, dir, b, back) => {
+    const ra = zone.rooms[a]; const rb = zone.rooms[b];
+    if (!ra || !rb) return;
+    ra.exits ||= {}; rb.exits ||= {};
+    if (!ra.exits[dir]) ra.exits[dir] = b;
+    if (!rb.exits[back]) rb.exits[back] = a;
+  };
+  if (createdRooms.has('lichun-court') && zone.rooms['lichun']) link('lichun-court', 'south', 'lichun', 'north');
+  if (createdRooms.has('xiamen-ferry') && zone.rooms['entry']) link('xiamen-ferry', 'north', 'entry', 'north');
+  if (createdRooms.has('yanping-gate') && zone.rooms['yanping-palace']) link('yanping-gate', 'south', 'yanping-palace', 'south');
+  if (createdRooms.has('yanping-side-hall') && zone.rooms['yanping-gate']) link('yanping-side-hall', 'east', 'yanping-gate', 'west');
+  // 只補缺的 NPC（orgs agent 若已建立就不覆蓋）。
+  zone.npcs ||= {};
+  for (const [k, def] of Object.entries(FALLBACK_NPCS)) {
+    if (zone.npcs[k]) continue;
+    zone.npcs[k] = {
+      ...def, ids: [k, def.name], skills: { sword: 80, dodge: 75, parry: 75, force: 80 }, weapon: 'common/steel-sword',
+      abilities: [{ name: `${def.name}絕招`, kind: 'damage', mult: 2.2, chance: 0.12, msg: `$N$w一閃，${def.name}絕招直取$n的$l！` }],
+      drops: [{ item: 'common/neili-pill', chance: 0.3 }], flags: ['nokill'],
+      ask: { 來歷: `${def.name}，${def.title}。`, 官印: '官印乃朝廷信物，調兵遣將全憑此印。', 東寧: '東寧之事，非三言兩語能盡；先辦成眼下的事要緊。', 調兵: '大人有令，末將自當調兵相助。' },
+    };
+  }
+  return zone;
+}
+
+const STORY_1_STEPS = [
+  { title: '韋爵爺的假公濟私', desc: '韋小寶在揚州麗春院外等你，先問清楚「教訓鄭克塽」的計畫（ask 韋小寶 about 教訓鄭克塽）。', goal: { type: 'ask', npc: 'wei-xiaobao', topic: '教訓鄭克塽|假公濟私|麗春院' }, done: '韋小寶擠眉弄眼：「這叫假公濟私！你替我去把八路人馬都調來，咱們在麗春院好好教訓教訓鄭克塽那小子！」' },
+  { title: '御前侍衛・多隆', desc: '到北京找御前侍衛總管多隆，請他調一隊侍衛壯聲勢（ask 多隆 about 調兵）。', goal: { type: 'ask', npc: 'duolong', topic: '調兵|假公濟私|麗春院' }, done: '多隆拍胸脯道：「韋爵爺有令，御前侍衛換了便服就走！這就叫假公濟私，哈哈！」' },
+  { title: '平西王府・楊溢之', desc: '找平西王府的楊溢之，請他帶神策營的兵馬來助陣（ask 楊溢之 about 調兵）。平西王府一帶有平西王府護衛等敵區守衛，前往時請備足丹藥或組隊。', goal: { type: 'ask', npc: 'yang-yizhi', topic: '調兵|假公濟私|鄭克塽' }, behindCombat: true, done: '楊溢之抱拳：「王府兵馬已在城外候命，定叫鄭克塽抱頭鼠竄！」' },
+  { title: '天地會・徐天川', desc: '到天地會青木堂找徐天川，讓青木堂的弟兄一起來（ask 徐天川 about 調兵）。', goal: { type: 'ask', npc: 'xu-tianchuan', topic: '調兵|假公濟私|青木堂' }, done: '徐天川低聲道：「青木堂弟兄換上便裝，已在揚州城裡埋伏好了。」' },
+  { title: '神龍教・陸高軒', desc: '找神龍教的陸高軒，讓他帶白龍門的人來湊這熱鬧（ask 陸高軒 about 調兵）。', goal: { type: 'ask', npc: 'lu-gaoxuan', topic: '調兵|假公濟私|神龍教' }, done: '陸高軒陰陽怪氣地笑：「韋爵爺相邀，白龍門豈敢不來？打人這種事，我們最擅長。」' },
+  { title: '沐王府・沐劍聲', desc: '到雲南沐王府找沐劍聲，請沐王府的師兄弟一同出手（ask 沐劍聲 about 調兵）。', goal: { type: 'ask', npc: 'mu-jiansheng', topic: '調兵|假公濟私|沐王府' }, done: '沐劍聲大笑：「鄭克塽那廝平日仗著延平王府橫行，今日正好教訓他！」' },
+  { title: '少林澄觀', desc: '找少林寺的澄觀和尚，請他帶少林弟子壓陣（ask 澄觀 about 調兵）。少林寺一帶有敵區守衛，前往時請備足丹藥或組隊。', goal: { type: 'ask', npc: 'chengguan', topic: '調兵|假公濟私|少林' }, behindCombat: true, done: '澄觀雙手合十：「阿彌陀佛，出家人本不該打人……但韋施主說只打鄭克塽一個，那便去吧。」' },
+  { title: '王屋派・司徒伯雷', desc: '找王屋派掌門司徒伯雷，請王屋弟子助拳（ask 司徒伯雷 about 調兵）。', goal: { type: 'ask', npc: 'situ-bolei', topic: '調兵|假公濟私|王屋派' }, done: '司徒伯雷拂袖而起：「韋小寶對王屋有恩，今日他叫打誰，我王屋派就打誰！」' },
+  { title: '鐵劍門・九難', desc: '找鐵劍門的九難師太，請她以鐵劍門絕學掠陣（ask 九難 about 調兵）。', goal: { type: 'ask', npc: 'jiunan', topic: '調兵|假公濟私|鐵劍門' }, done: '九難面色微沉，卻仍點頭：「既是假公濟私，貧尼便只看著，不讓人真的傷了性命。」' },
+  { title: '麗春院外・八路會合', desc: '八路人馬已在麗春院外安全前哨會合；前往「麗春院外・安全前哨」（enter 麗春院外）。', goal: { type: 'enter', room: 'lichun-court' }, done: '八路人馬在麗春院外暗巷會齊，個個摩拳擦掌，只等韋小寶一聲令下。' },
+  { title: '進麗春院大廳', desc: '走進揚州麗春院大廳，鄭克塽正在裡面；前往「揚州・麗春院」（enter 麗春院）。', goal: { type: 'enter', room: 'lichun' }, done: '麗春院大廳裡，鄭克塽還摟著酒杯高談闊論，渾然不知八路煞星已經上門。' },
+  { title: '假公濟私八路暴打鄭克塽', desc: '對鄭克塽用 fight／duel 動手，打到 20% 血量即可制服（subdue 鄭克塽，hpPct 0.2；禁止用 kill 擊殺）。逼他跪下簽下第一張銀票欠條！', goal: { type: 'subdue', target: 'zheng-keshuang', hpPct: 0.2, count: 1 }, done: '鄭克塽起初還嘴硬，被八路好漢輪番上前招呼，直打得鼻青臉腫、跪地求饒，哭喪著臉在韋小寶遞來的銀票欠條上按了手印，最後抱頭鼠竄。' },
+  { title: '阿珂看清鄭克塽', desc: '阿珂在麗春院裡親眼看見鄭克塽跪地求饒的醜態；問阿珂怎麼看（ask 阿珂 about 鄭克塽）。', goal: { type: 'ask', npc: 'a-ke', topic: '鄭克塽|欠條|求饒' }, done: '阿珂別過臉去，冷冷道：「原來鄭克塽是這樣沒骨氣的人。那張欠條……我親眼看著他簽的。」' },
+  { title: '雙兒代傳少林背書', desc: '帶齊欠條與玉佩回麗春院外前哨找雙兒，由她代傳少林寺的背書（ask 雙兒 about 覆命）。', goal: { type: 'ask', npc: 'shuang-er', topic: '覆命|欠條|假公濟私' }, done: '雙兒抿嘴笑道：「少林寺的澄觀大師說，韋爵爺這回是『為民除害』，少林願作背書——從此你便是少林悔明大師了。」', reward: { exp: 8000, pot: 3000, gold: 3000, title: '悔明大師' } },
+  { title: '向韋爵爺覆命', desc: '把第一張銀票欠條與鄭克塽玉佩交給韋小寶覆命（ask 韋小寶 about 覆命）。', goal: { type: 'ask', npc: 'wei-xiaobao', topic: '覆命|欠條|教訓鄭克塽' }, done: '韋小寶接過欠條與玉佩，樂得直拍大腿：「一等忠勇伯！這回咱們假公濟私，八路圍毆，打得鄭克塽那小子跪地求饒，還順手賺了一張欠條！」', reward: { exp: 30000, pot: 8000, gold: 10000, title: '一等忠勇伯', items: ['w-xiake/wei-io-u', 'w-xiake/zheng-keshuang-jade'] } },
+];
+
+const STORY_2_STEPS = [
+  { title: '施琅提督的東寧大計', desc: '到廈門渡口找福建水師提督施琅，問他東寧降表的事（ask 施琅 about 東寧）。', goal: { type: 'ask', npc: 'shi-lang', topic: '東寧|降表|收復台灣|二度圍毆' }, done: '施琅展開海圖，沉聲道：「東寧不降，台灣難復。鄭克塽懦弱，馮錫範專權；只要再圍他一次，逼他簽下東寧降表，台灣便可歸順大清。」' },
+  { title: '韋小寶總動員', desc: '找韋小寶，請他再次「假公濟私」動員所有人馬（ask 韋小寶 about 總動員）。', goal: { type: 'ask', npc: 'wei-xiaobao', topic: '總動員|二度圍毆|東寧' }, done: '韋小寶一躍三尺高：「上回打得不過癮，這回連本帶利，海陸空總動員，再打鄭克塽一次！」' },
+  { title: '索額圖的官印', desc: '找索額圖，請他請出朝廷官印調動水師（ask 索額圖 about 官印）。', goal: { type: 'ask', npc: 'suo-etu', topic: '官印|東寧|總動員' }, done: '索額圖把官印往桌上一放：「官印在此，福建水師任你調遣；不過韋爵爺，這回可別再把事情鬧得太大。」' },
+  { title: '康親王傑書', desc: '找康親王傑書，請他下令征南大軍配合（ask 康親王傑書 about 官印）。', goal: { type: 'ask', npc: 'kangqinwang-jieshu', topic: '官印|東寧|總動員' }, done: '康親王傑書蓋下大印：「征南大軍水陸並進，東寧若肯獻表歸降，本王保他鄭氏一門富貴。」' },
+  { title: '九難問馮錫範', desc: '向九難打聽馮錫範的虛實（ask 九難 about 馮錫範）。', goal: { type: 'ask', npc: 'jiunan', topic: '馮錫範|東寧|總動員' }, done: '九難目光一寒：「馮錫範害死陳近南，又挾持鄭克塽專權。此人不除，東寧不寧。」' },
+  { title: '齊洛諾夫封鎖後港', desc: '找羅剎國遠東總督齊洛諾夫，請他派兵封鎖東寧後港（ask 齊洛諾夫 about 封鎖後港）。', goal: { type: 'ask', npc: 'qiluonuofu', topic: '封鎖後港|東寧|總動員' }, done: '齊洛諾夫咧嘴一笑：「羅剎水兵會封住後港，連一隻小船也別想溜出去；韋爵爺的『連本帶利』，我喜歡。」' },
+  { title: '楊溢之布防圖', desc: '向楊溢之要延平郡王府的布防圖（ask 楊溢之 about 布防圖）。平西王府一帶有敵區守衛，前往時請備足丹藥或組隊。', goal: { type: 'ask', npc: 'yang-yizhi', topic: '布防圖|東寧|總動員' }, behindCombat: true, done: '楊溢之攤開布防圖：「府門、偏廳、後港都標得清清楚楚；鄭克塽這回插翅難飛。」' },
+  { title: '徐天川與陳近南', desc: '問徐天川陳近南的事（ask 徐天川 about 陳近南）。', goal: { type: 'ask', npc: 'xu-tianchuan', topic: '陳近南|東寧|總動員' }, done: '徐天川黯然道：「總舵主是被馮錫範害死的；天地會上下都等著這一天，要替總舵主討回公道。」' },
+  { title: '陸高軒外圍', desc: '請陸高軒帶神龍教的人守在外圍（ask 陸高軒 about 外圍）。', goal: { type: 'ask', npc: 'lu-gaoxuan', topic: '外圍|東寧|總動員' }, done: '陸高軒嘿嘿笑道：「外圍交給我們，保管連一隻蒼蠅也飛不進延平王府。」' },
+  { title: '延平郡王府府門', desc: '海陸空總動員已布置完畢，前往延平郡王府府門（enter 延平郡王府府門）。', goal: { type: 'enter', room: 'yanping-gate' }, done: '延平郡王府府門外，水師、侍衛、天地會、神龍教、沐王府、少林、王屋、鐵劍門與羅剎兵已將王府圍得水洩不通。' },
+  { title: '進偏廳・堵住退路', desc: '進入延平郡王府偏廳（enter 延平郡王府偏廳），馮錫範與鄭克塽就在裡面。', goal: { type: 'enter', room: 'yanping-side-hall' }, done: '偏廳內，馮錫範正與鄭克塽密議，抬頭只見滿屋子殺氣騰騰的人馬，不由得大驚失色。' },
+  { title: '擊敗馮錫範', desc: '與馮錫範對決（duel 馮錫範，L125）；他害死陳近南，今日就在偏廳做個了斷。', goal: { type: 'duel', target: 'feng-xifan', count: 1 }, done: '馮錫範的劍落在地上，他望著滿廳的人馬，慘笑道：「陳近南……原來是你贏了。」' },
+  { title: '連本帶利二度暴打鄭克塽', desc: '對鄭克塽再用 fight／duel 動手，打到 20% 血量即可（subdue 鄭克塽・二度，hpPct 0.2；禁止擊殺），逼他簽下東寧降表與連本帶利欠條。', goal: { type: 'subdue', target: 'zheng-keshuang-2', hpPct: 0.2, count: 1 }, done: '鄭克塽這回連還手的力氣都沒有，被海陸空各路人馬再次圍毆，打得跪在地上連聲求饒，乖乖簽下東寧降表，又在韋小寶的「連本帶利欠條」上按了手印。' },
+  { title: '康熙復旨', desc: '向康熙覆命，呈上東寧降表（ask 康熙 about 復旨）。', goal: { type: 'ask', npc: 'kangxi', topic: '復旨|降表|東寧' }, done: '康熙展開東寧降表，龍顏大悅：「台灣既歸版圖，韋小寶又立大功；傳旨，晉一等鹿鼎公！」' },
+  { title: '七美團圓', desc: '回麗春院向韋小寶報喜，聽他說說七美團圓的熱鬧（ask 韋小寶 about 七美團圓）。', goal: { type: 'ask', npc: 'wei-xiaobao', topic: '七美團圓|大團圓|降表' }, done: '韋小寶把東寧降表與連本帶利欠條往懷裡一揣，笑得見牙不見眼：「七美團圓，一等鹿鼎公！這回連本帶利，打得鄭克塽這輩子都不敢再囂張！」', reward: { exp: 50000, pot: 15000, gold: 20000, title: '一等鹿鼎公', items: ['w-xiake/dongning-surrender', 'w-xiake/wei-io-u-2'] } },
+];
+
+const STORY_1 = {
+  id: 'w-xiake-luding-1',
+  title: '麗春院設局・假公濟私八路暴打鄭克塽',
+  giver: 'wei-xiaobao',
+  topic: '教訓鄭克塽|假公濟私|麗春院',
+  min: 90,
+  levels: '90–175',
+  requires: ['w-xiake-qingmu', 'w-xiake-bailong'],
+  intro: '韋小寶把你拉到麗春院外，壓低聲音笑道：「兄弟，鄭克塽那小子仗著延平王府的勢，處處給我難堪。這回咱們來個假公濟私——我調八路兵馬，宮廷侍衛、平西王府、天地會、神龍教、沐王府、少林、王屋、鐵劍門全到齊，把他在麗春院大廳裡圍起來痛打一頓，逼他簽下一張銀票欠條，叫他知道什麼叫抱頭鼠竄！」',
+  steps: STORY_1_STEPS,
+  finale: '麗春院這一夜雞飛狗跳。鄭克塽鼻青臉腫地從後門溜走，韋小寶晃著第一張銀票欠條，樂呵呵道：「假公濟私？這叫替天行道！八路兄弟人人有份，改日再請你喝酒！」',
+  thanks: '韋小寶拍拍你的肩：「下次東寧那邊還有好戲，記得再來找我！」',
+};
+
+const STORY_2 = {
+  id: 'w-xiake-luding-2',
+  title: '東寧降表・海陸空總動員連本帶利二度暴打鄭克塽',
+  giver: 'shi-lang',
+  topic: '東寧|降表|收復台灣|二度圍毆',
+  min: 130,
+  levels: '130–250',
+  requires: ['w-xiake-luding-1', 'w-xiake-yakesa'],
+  intro: '廈門渡口海風獵獵，施琅展開海圖：「鄭克塽殺害陳近南後，與馮錫範把持東寧；馮錫範更暗中勾結外敵，意圖割據台灣。韋爵爺已說動朝廷、水師、天地會與羅剎國，這回海陸空總動員，連本帶利再圍鄭克塽一次，逼他簽下東寧降表！」',
+  steps: STORY_2_STEPS,
+  finale: '東寧降表送入京城，台灣自此歸入版圖。韋小寶站在麗春院門口，左手東寧降表、右手連本帶利欠條，身後七位夫人笑語盈盈；鄭克塽則被馮錫範的餘黨與各路好漢「護送」出府，再也不敢回頭。',
+  thanks: '施琅在水師樓船上向你抱拳：「台灣既復，施某心願已了；韋爵爺的連本帶利，也算討得公道。」',
+};
+
+function applyLudingMainline(zone) {
+  if (!zone || typeof zone !== 'object') return zone;
+  if (zone.id !== 'w-xiake') return zone;
+  zone.stories ||= [];
+  ensureFallback(zone);
+  // 兩次圍毆目標：等級、旗標（orgs agent 若已建立，只補不足）。
+  const zk = zone.npcs['zheng-keshuang'];
+  if (zk) {
+    zk.flags = [...new Set([...(zk.flags || []), 'spar', 'subdue'])];
+    if (!zk.level || zk.level < 75) zk.level = 75;
+  }
+  const zk2 = zone.npcs['zheng-keshuang-2'];
+  if (zk2) {
+    zk2.flags = [...new Set([...(zk2.flags || []), 'spar', 'subdue'])];
+    if (!zk2.level || zk2.level < 85) zk2.level = 85;
+  }
+  const fxf = zone.npcs['feng-xifan'];
+  if (fxf) {
+    // 馮錫範仍是 spar/boss 檢定對手（story 用 duel）；保留 orgs 既有的 subdue 旗標（v89 檢查），
+    // sparThreshold 只認「進行中的 subdue 步驟」，因此這場 duel 仍以 50% 停手，不會誤用 20%。
+    fxf.flags = [...new Set([...(fxf.flags || []), 'spar', 'subdue'])];
+    fxf.level = 125;
+  }
+  // 目標須能在正確大廳被找到（只在缺少時補 spawn，不重複 max>1）。
+  const yanpingRoom = zone.rooms['yanping-side-hall'] ? 'yanping-side-hall' : 'yanping-palace';
+  moveSpawn(zone, 'zheng-keshuang', 'lichun');
+  moveSpawn(zone, 'zheng-keshuang-2', yanpingRoom);
+  // 第二主線：進偏廳後先 duel 馮錫範，因此把馮錫範固定在偏廳（避免與大廳重複 spawn）。
+  moveSpawn(zone, 'feng-xifan', yanpingRoom);
+  // 韋小寶 ask 履歷 fallback 文字（story.onAsk 已優先處理；直接資料層也保留）。
+  const wxb = zone.npcs['wei-xiaobao'];
+  if (wxb) {
+    wxb.ask ||= {};
+    if (!wxb.ask['履歷|履歷面板|職務|十組織|官職']) {
+      wxb.ask['履歷|履歷面板|職務|十組織|官職'] = '韋爵爺的履歷？輸入 wei-titles（或 履歷／十組織／官職）就能看到十個組織的職務與解鎖狀態；你也可以 ask 韋小寶 about 履歷。';
+    }
+  }
+  for (const st of [STORY_1, STORY_2]) if (!zone.stories.some((s) => s.id === st.id)) zone.stories.push(st);
+  return zone;
+}
+
+Object.defineProperty(__exports, "applyLudingMainline", { enumerable: true, get: () => applyLudingMainline });
+};
+__defs["core/content/luding-side.js"] = function (__exports, __require) {
+// 鹿鼎記周邊支線（v90）：羅剎女莫斯科宮廷政變、胡逸之三聖庵、韋家七美大團圓。
+// 由 luding-extra.js 在 w-xiake 載入時呼叫；只新增／合併內容，不覆蓋既有故事步驟。
+const ITEMS = {
+  'moscow-scepter': {
+    name: '莫斯科權杖', ids: ['moscow scepter', 'russian scepter', '莫斯科權杖', '沙皇權杖'], unit: '柄',
+    desc: '克里姆林宮寶庫中的鎏金權杖，杖首嵌著一顆拇指大的紅寶石，杖身刻著雙頭鷹徽。蘇菲亞把它交給你時說：這不是沙皇的權杖，是攝政的承諾。',
+    type: 'weapon', weapon: { skill: 'staff', damage: 32 }, value: 15000, weight: 3,
+  },
+  'qiluonuofu-rifle': {
+    name: '齊洛諾夫火銃', ids: ['qiluonuofu rifle', 'russian rifle', '洛夫火銃', '齊洛諾夫步槍', '火銃'], unit: '枝',
+    desc: '羅剎近衛隊配發的短銃，槍托以樺木削成，槍管上刻著齊洛諾夫的姓名縮寫。近衛隊長將它交給你時笑道：「火藥比刀劍誠實，至少不會在背後捅人。」',
+    type: 'weapon', weapon: { skill: 'staff', damage: 28 }, value: 12000, weight: 4,
+  },
+  'huyizhi-saber': {
+    name: '百勝刀', ids: ['huyizhi saber', 'baisheng blade', '百勝刀', '胡逸之百勝刀'], unit: '柄',
+    desc: '胡逸之縱橫江湖數十年的佩刀，刀身狹長如秋水，刀柄纏著褪色的青布。刀鞘裡刻著一行小字：「百勝何足道，一敗悔終生。」',
+    type: 'weapon', weapon: { skill: 'blade', damage: 27 }, value: 9000, weight: 2,
+  },
+  'baisheng-blade-manual': {
+    name: '《百勝刀譜》', ids: ['baisheng manual', 'huyizhi manual', '百勝刀譜', '百勝刀法'], unit: '冊',
+    desc: '百勝刀王胡逸之手書的刀法心得，扉頁畫著一個飲酒的孤寂人影，旁注「刀勝百人易，情勝一人難」。',
+    type: 'book', book: { skill: 'blade', max: 140 }, value: 8500, weight: 1,
+  },
+  'qimei-reunion-scroll': {
+    name: '韋府團圓畫卷', ids: ['qimei scroll', 'reunion scroll', '韋府團圓畫卷', '團圓畫卷'], unit: '卷',
+    desc: '揚州畫師連夜趕工繪成的長卷：韋府張燈結彩，七位夫人圍坐一桌，韋小寶舉著酒杯笑得見牙不見眼。畫角題著「七美團圓」。',
+    type: 'misc', value: 16000, weight: 1,
+  },
+  'qimei-family-portrait': {
+    name: '七美全家福', ids: ['qimei portrait', 'family portrait', '七美全家福', '韋府全家福'], unit: '幅',
+    desc: '韋小寶請人畫的全家福，七位夫人與他擠在同一個畫框裡；據說他每天睡前都要數一遍畫上的人，數完才肯熄燈。',
+    type: 'misc', value: 12000, weight: 1,
+  },
+};
+
+const HUYIZHI_ASKS = {
+  '陳圓圓|阿珂|三聖庵': '我胡逸之這一生，最得意的不是百勝刀，是在三聖庵外見到陳姑娘的那一刻。我甘願為她掃地、挑水、守庵，只求能日日見她一面。',
+  '百勝刀王|百勝刀|刀法': '江湖人叫我百勝刀王，可這世上哪有真正百勝的人？我的刀能勝百人，卻勝不過自己心裡那一道情字。',
+  '吳三桂|平西王|昆明': '吳三桂負了陳姑娘一生，我若見到他，刀下絕不留情；可陳姑娘不願我再造殺孽，我便把刀收在庵外。',
+  '韋小寶|結拜|朋友': '韋爵爺是個妙人，他懂我為什麼守在這裡；我替他看著三聖庵，他替我把陳姑娘的消息帶回來。',
+  '三聖庵|守候|心事': '三聖庵的鐘聲一響，我便知道陳姑娘在誦經。刀客的心本該像刀一樣冷，我偏偏把它留在了這座尼庵外。',
+};
+
+const COUP_ASKS = {
+  '莫斯科|政變|克里姆林宮': '莫斯科的雪一向比別處冷。彼得年幼、索菲亞公主攝政，近衛隊裡卻有人不服——伊凡那傢伙正趁著沙皇不在，想帶兵闖進克里姆林宮。',
+  '親衛隊|齊洛諾夫|收編': '齊洛諾夫是近衛隊最忠心的隊長。只要他肯帶著親衛隊站到我們這邊，宮裡的守衛就是我們的兵；他若兩邊都不幫，這仗就難打了。',
+  '雅克薩|和議|羅剎': '雅克薩才剛和議，前線的兵還沒回莫斯科，後方就有人想趁亂奪權。若我們能穩住宮廷，清俄兩邊才不必再為一個小城打下去。',
+};
+
+const COUP_LEADER_ASKS = {
+  '伊凡|近衛統領|政變': '彼得不過是個孩子，憑什麼坐沙皇的位子？索菲亞公主才是羅剎真正的主子；你要是識相，就別插手莫斯科的事。',
+  '索菲亞|攝政|克里姆林宮': '攝政？她連自己的近衛隊都管不住。等我帶兵進了克里姆林宮，看她還能不能坐在那個位子上。',
+  '齊洛諾夫|親衛隊|近衛': '齊洛諾夫那個老頑固，寧可聽一個女人號令也不肯跟我——等事情成了，我第一個收拾他。',
+};
+
+const NPC_FALLBACKS = {
+  huyizhi: {
+    name: '胡逸之', title: '百勝刀王',
+    ids: ['hu yizhi', 'huyizhi', '胡逸之', '百勝刀王', 'huyizhi-saber'], gender: 'male', level: 140,
+    desc: '人稱百勝刀王，一柄百勝刀縱橫江湖數十年，刀法又快又穩。他身形清瘦，眉宇間卻帶著一股揮之不去的落寞；自從在三聖庵外見到陳圓圓，他便放下刀，甘願替她守庵掃地，不求回報，只求能日日見她一面。江湖上的人笑他痴，他卻只笑笑：「百勝何足道，一敗悔終生。」',
+    flags: ['spar'], skills: { blade: 140, parry: 135, dodge: 130, force: 138, unarmed: 125, 'cloud-step': 128 },
+    enable: { blade: 'blade', parry: 'blade', dodge: 'cloud-step', force: 'force' },
+    weapon: 'huyizhi-saber', wear: ['w-jianghu/worn-blue-gown'],
+    abilities: [
+      { name: '百勝刀法', kind: 'damage', mult: 2.65, chance: 0.16, msg: '$N$w一振，刀光如匹練般展開，百勝刀法連綿而出，直取$n的$l！' },
+      { name: '痴情一刀', kind: 'damage', mult: 3.1, chance: 0.09, charge: true, warn: '$N怔怔望著庵門方向，忽然歎了口氣，握刀的手卻慢慢收緊……', msg: '$N低聲道：「這一刀，我練了十年。」$w化作一道白虹，痴情一刀直取$n的$l！' },
+    ],
+    drops: [{ item: 'huyizhi-saber', chance: 1 }, { item: 'common/neili-pill', chance: 0.4 }, { item: 'common/jindan-pill', chance: 0.04 }],
+    chat: { chance: 0.04, lines: ['百勝何足道，一敗悔終生。', '*看了一眼三聖庵的方向，輕輕拭了拭刀。', '陳姑娘今日的經聲，比昨日的更輕了些。'] },
+    ask: { ...HUYIZHI_ASKS },
+  },
+  'luosha-coup-leader': {
+    name: '伊凡', title: '羅剎近衛統領',
+    ids: ['ivan', 'luosha coup leader', '伊凡', '羅剎近衛統領', '近衛統領伊凡'], gender: 'male', level: 120,
+    desc: '羅剎近衛隊的統領伊凡，身材魁梧如熊，腰間掛著一柄彎刀，披風上繡著雙頭鷹徽。他趁著攝政蘇菲亞剛剛穩住局勢、前線親衛隊尚未回防，暗中聯絡不滿的貴族，打算帶兵衝進克里姆林宮逼宮；在他看來，羅剎的皇位不該由一個女人和孩子坐在上面。',
+    flags: ['boss', 'spar'], skills: { blade: 120, unarmed: 118, force: 120, dodge: 110, parry: 118 },
+    enable: { blade: 'blade', parry: 'blade', force: 'force' },
+    weapon: 'common/steel-saber', wear: ['common/robe'],
+    abilities: [
+      { name: '近衛彎刀', kind: 'damage', mult: 2.45, chance: 0.16, msg: '$N彎刀一擺，近衛彎刀帶著雪原上的寒氣斜劈$n的$l！' },
+      { name: '雙頭鷹撲', kind: 'aoe', mult: 1.65, chance: 0.11, msg: '$N披風猛然揚起，雙頭鷹徽在空中化作兩道刀影，罩向四周！' },
+    ],
+    drops: [{ item: 'common/neili-pill', chance: 0.4 }, { item: 'common/jindan-pill', chance: 0.05 }, { item: 'common/comet-core', chance: 0.05 }],
+    chat: { chance: 0.05, lines: ['羅剎的沙皇位子，輪不到一個女人來坐。', '齊洛諾夫那老頑固，遲早會後悔的。'] },
+    ask: { ...COUP_LEADER_ASKS },
+  },
+  'moscow-guard': {
+    name: '羅剎近衛兵', title: '克里姆林宮近衛',
+    ids: ['moscow guard', 'kremlin guard', '羅剎近衛兵', '克里姆林宮近衛'], gender: 'male', level: 70,
+    desc: '克里姆林宮的普通近衛兵，披著厚重的熊皮大氅，手裡握著一桿火銃。他不太清楚宮裡那些大人物在爭什麼，只知道自己的職責是守好這道宮門，別讓陌生人闖進沙皇殿。',
+    flags: [], skills: { blade: 70, parry: 68, force: 70, dodge: 65, unarmed: 66 },
+    enable: { blade: 'blade', parry: 'blade', force: 'force' },
+    weapon: 'common/steel-saber', wear: ['common/robe'],
+    abilities: [
+      { name: '近衛刺擊', kind: 'damage', mult: 2.0, chance: 0.12, msg: '$N$w一挺，近衛刺擊直取$n的$l！' },
+      { name: '宮門攔截', kind: 'busy', rounds: 1, chance: 0.08, msg: '$N橫刀攔在宮門前，$n一時無法前進！' },
+    ],
+    drops: [{ item: 'common/neili-pill', chance: 0.25 }, { item: 'common/salve', chance: 0.3 }],
+    chat: { chance: 0.03, lines: ['宮門重地，閒人止步。', '齊洛諾夫隊長說，今天誰也不能進沙皇殿。'] },
+    ask: { '莫斯科|克里姆林宮|近衛': '我只是克里姆林宮的近衛兵。宮裡最近不太平，伊凡統領和齊洛諾夫隊長各執一詞，我們這些小兵只能守好自己的崗位。' },
+  },
+};
+
+const QILUONUOFU_FALLBACK = {
+  name: '齊洛諾夫', title: '羅剎近衛隊長',
+  ids: ['qiluonuofu', 'qiluo nuofu', '齊洛諾夫', '羅剎近衛隊長', 'qiluonuofu-rifle'], gender: 'male', level: 105,
+  desc: '羅剎近衛隊隊長齊洛諾夫，半生都在莫斯科的雪地裡守衛沙皇的宮門。他身材高大、話不多，卻極重信義；雅克薩和議之後，他奉命回防克里姆林宮，如今正面對著近衛統領伊凡的逼宮，只差一個值得他交託親衛隊的理由。',
+  flags: ['spar'], skills: { blade: 105, parry: 105, force: 102, dodge: 98, unarmed: 100 },
+  enable: { blade: 'blade', parry: 'blade', force: 'force' },
+  weapon: 'qiluonuofu-rifle', wear: ['common/robe'],
+  abilities: [
+    { name: '近衛劈砍', kind: 'damage', mult: 2.3, chance: 0.15, msg: '$N$w橫劈而出，近衛隊的刀勢沉猛如雪崩，直取$n的$l！' },
+    { name: '雪原盾陣', kind: 'busy', rounds: 1, chance: 0.1, msg: '$N$w一橫，身形如盾堵住去路，$n一時竟被逼得無法前進！' },
+  ],
+  drops: [{ item: 'qiluonuofu-rifle', chance: 1 }, { item: 'common/neili-pill', chance: 0.4 }],
+  chat: { chance: 0.04, lines: ['莫斯科的雪，從來不問誰对誰錯。', '近衛隊的職責是守護沙皇，不是替野心家開門。'] },
+  ask: { ...COUP_ASKS },
+};
+
+function mergeAsk(npc, map) {
+  if (!npc) return;
+  npc.ask ||= {};
+  for (const [topic, ans] of Object.entries(map)) if (!(topic in npc.ask)) npc.ask[topic] = ans;
+}
+
+function hasSpawn(zone, key) {
+  for (const r of Object.values(zone.rooms || {})) {
+    if ((r.spawns || []).some((s) => s && (s.npc === key || s.id === `w-xiake/${key}` || s.npc === `w-xiake/${key}`))) return true;
+  }
+  return false;
+}
+
+function addSpawn(zone, roomKey, npcKey) {
+  const r = zone.rooms?.[roomKey];
+  if (!r) return;
+  r.spawns ||= [];
+  if (r.spawns.some((s) => s && (s.npc === npcKey || s.id === `w-xiake/${npcKey}` || s.npc === `w-xiake/${npcKey}`))) return;
+  if (hasSpawn(zone, npcKey)) return;
+  r.spawns.push({ npc: npcKey, max: 1 });
+}
+
+const STORIES = [
+  {
+    id: 'w-xiake-yakesa-coup',
+    title: '莫斯科宮廷政變・協助蘇菲亞穩固攝政權',
+    giver: 'w-xiake/sophia',
+    topic: '莫斯科|政變|攝政|親衛',
+    min: 85,
+    levels: '85–120',
+    requires: ['w-xiake-yakesa'],
+    intro: '蘇菲亞在羅剎宮廷的長廊下壓低聲音：「雅克薩和議剛定，前線的親衛隊還沒回防，近衛統領伊凡就暗中聯絡不滿的貴族，想在克里姆林宮逼我交出攝政權。齊洛諾夫隊長還握著親衛隊，我需要你替我去問問他——只要他肯帶親衛隊站到我們這邊，我們就能穩住莫斯科的宮廷。」',
+    steps: [
+      {
+        title: '攝政的難處', desc: '在羅剎宮廷向蘇菲亞問清楚莫斯科的局勢（ask 蘇菲亞 about 政變）。', goal: { type: 'ask', npc: 'w-xiake/sophia', topic: '政變|莫斯科|攝政' },
+        done: '蘇菲亞指著宮牆外的雪原：「伊凡打著近衛統領的旗號，把不滿的貴族都聚在沙皇殿一帶。齊洛諾夫隊長還按兵不動；他肯不肯把親衛隊交到我們手上，關係到整個莫斯科的冬天。」',
+        reward: { exp: 6000, pot: 2000, gold: 2000 },
+      },
+      {
+        title: '近衛隊的忠心', desc: '到莫斯科・克里姆林宮找齊洛諾夫隊長，問他親衛隊的立場（ask 齊洛諾夫 about 親衛隊）。', goal: { type: 'ask', npc: 'w-xiake/qiluonuofu', topic: '親衛隊|親衛|收編' },
+        done: '齊洛諾夫把火銃往肩上一扛：「近衛隊守的是沙皇的宮門，不是伊凡的野心。你要是能替攝政擋下宮裡那群叛黨，我齊洛諾夫就帶著親衛隊聽你的號令。」',
+        reward: { exp: 7000, pot: 2200, gold: 2200 },
+      },
+      {
+        title: '沙皇殿前', desc: '走進莫斯科・沙皇殿，面對羅剎近衛統領伊凡（enter 莫斯科・沙皇殿）。', goal: { type: 'enter', room: 'w-xiake/moscow-throne' },
+        done: '沙皇殿的大門在身後合上，兩排燭火被穿堂風吹得向一邊倒。伊凡披著雙頭鷹披風立在御座前，彎刀已經出鞘半寸。',
+        reward: { exp: 6000, pot: 2000, gold: 2000 },
+      },
+      {
+        title: '宮廷政變', desc: '在沙皇殿與羅剎近衛統領伊凡切磋（duel 伊凡）；此戰為宮廷檢定，壓制真身後取勝即可，不必擊殺。', goal: { type: 'duel', target: 'w-xiake/luosha-coup-leader', count: 1 },
+        done: '伊凡的彎刀落地，近衛統領的披風被自己的血濺了一角。他單膝跪在御座前，咬牙道：「近衛隊……不會聽一個外人號令。」殿外卻已響起齊洛諾夫的腳步聲。',
+        reward: { exp: 20000, pot: 7000, gold: 7000 },
+      },
+      {
+        title: '收編親衛隊', desc: '回克里姆林宮找齊洛諾夫，確認他率親衛隊歸入攝政麾下（ask 齊洛諾夫 about 收編）。', goal: { type: 'ask', npc: 'w-xiake/qiluonuofu', topic: '收編|親衛隊|效忠' },
+        done: '齊洛諾夫單膝跪下，把火銃橫在膝前：「羅剎近衛隊從今日起，只聽攝政蘇菲亞與韋爵爺的朋友號令。莫斯科宮門，不會再對自己人關上。」',
+        reward: { exp: 8000, pot: 2500, gold: 2500 },
+      },
+      {
+        title: '攝政功臣', desc: '回羅剎宮廷向蘇菲亞覆命（ask 蘇菲亞 about 覆命）。', goal: { type: 'ask', npc: 'w-xiake/sophia', topic: '覆命|攝政|親衛' },
+        done: '蘇菲亞親手把莫斯科權杖與齊洛諾夫的火銃交到你面前：「從今以後，莫斯科的攝政位子穩了。雅克薩和議既已定下，清俄兩國不必再為一座小城打仗；等前線的親衛隊回到東寧海口，我們還要再會一會那位鄭克塽。」',
+        reward: { exp: 12000, pot: 4000, gold: 5000, title: '羅剎攝政功臣', items: ['w-xiake/moscow-scepter', 'w-xiake/qiluonuofu-rifle'] },
+      },
+    ],
+    finale: '莫斯科的雪下了一夜。克里姆林宮的旗幟換成了攝政蘇菲亞的徽記，收編齊洛諾夫親衛隊之後，宮門終於穩了下來。雅克薩和議的消息傳回北京，清俄邊境暫時息了刀兵；而莫斯科宮廷的奏報裡，已在討論第二次圍毆鄭克塽、封鎖東寧海口的下一步。',
+    thanks: '蘇菲亞端起一杯伏特加，向你遙遙一敬：「羅剎攝政功臣，這杯酒敬你。等東寧海口的事定了，莫斯科的宮門永遠為你開著。」',
+  },
+  {
+    id: 'w-xiake-huyizhi',
+    title: '百勝刀王・三聖庵',
+    giver: 'w-xiake/huyizhi',
+    topic: '陳圓圓|百勝刀王|三聖庵|刀法',
+    min: 120,
+    levels: '120–140',
+    behindCombat: true,
+    intro: '三聖庵外的石階上，一名清瘦刀客正低頭掃著落葉。他抬起頭，眼裡帶著幾分說不清的溫柔與苦澀：「在下胡逸之，江湖人抬舉，叫我一聲百勝刀王。我守在這三聖庵外多年，只為能日日見到陳姑娘一面。可她心裡裝著太多往事，我這柄刀能勝百人，卻不知怎樣才能讓她放下從前。你若肯替我走一趟，問問她對胡某人的心意——這百勝刀譜，便當是謝禮。」',
+    steps: [
+      {
+        title: '刀客的心事', desc: '在三聖庵向胡逸之問他與陳圓圓的往事（ask 胡逸之 about 陳圓圓）。', goal: { type: 'ask', npc: 'w-xiake/huyizhi', topic: '陳圓圓|百勝刀王|三聖庵' },
+        done: '胡逸之指了指三聖庵廊下的木匣，苦笑道：「《百勝刀譜》就放在那裡，你若要，便自己取去。我這半生只學會兩件事：把刀練快，把心放慢。你替我把話帶給陳姑娘，就說胡逸之別無所求，只希望她餘生能有一日真正開心。」',
+        reward: { exp: 8000, pot: 2500, gold: 2500 },
+      },
+      {
+        title: '三聖庵的舊事', desc: '在三聖庵問陳圓圓，她如何看待胡逸之這些年的守候（ask 陳圓圓 about 胡逸之）。', goal: { type: 'ask', npc: 'w-xiake/chen-yuanyuan', topic: '胡逸之|百勝刀王|三聖庵' },
+        done: '陳圓圓輕輕轉著手裡的佛珠，眼神落在庵外的石階上：「胡大哥是好人，可這世上有些債，不是別人替我還得了的。你告訴他，不要再為我守著了；他若真要報答我，就好好活著，把百勝刀傳下去。」',
+        reward: { exp: 7000, pot: 2200, gold: 2200 },
+      },
+      {
+        title: '百勝刀譜', desc: '確認你帶著胡逸之交付的《百勝刀譜》（collect 百勝刀譜；若已習得，也可重新向胡逸之索取）。', goal: { type: 'collect', item: 'w-xiake/baisheng-blade-manual', count: 1 },
+        done: '刀譜靜靜躺在你的行囊裡，封皮上還留著胡逸之掌心的溫度。庵外的落葉被風捲起，又輕輕落回石階。',
+        reward: { exp: 3000, pot: 1000, gold: 1000 },
+      },
+      {
+        title: '回到三聖庵', desc: '走進三聖庵，把陳圓圓的話帶回去（enter 三聖庵）。', goal: { type: 'enter', room: 'w-xiake/sansheng-an' },
+        done: '三聖庵的鐘聲正好響了一聲。胡逸之站在廊下，聽見你的腳步，握刀的手慢慢鬆開。',
+        reward: { exp: 3000, pot: 1000, gold: 1000 },
+      },
+      {
+        title: '百勝刀王的試刀', desc: '胡逸之要與你切磋一場，確認你配得上這本百勝刀譜（duel 胡逸之；點到為止，壓制真身後取勝）。', goal: { type: 'duel', target: 'w-xiake/huyizhi', count: 1 },
+        done: '胡逸之收刀入鞘，朗聲笑道：「好！百勝刀王這四個字，今日起我也算後繼有人。這柄百勝刀跟了我半生，如今交給你了。」',
+        reward: { exp: 16000, pot: 5500, gold: 5500 },
+      },
+      {
+        title: '三聖庵知交', desc: '向陳圓圓與胡逸之道別，完成三聖庵這一段心事（ask 陳圓圓 about 覆命）。', goal: { type: 'ask', npc: 'w-xiake/chen-yuanyuan', topic: '覆命|心願|百勝刀王' },
+        done: '陳圓圓合掌一禮：「多謝你走這一趟。胡大哥若肯聽勸，往後這三聖庵的鐘聲，聽起來也會輕一些。」胡逸之把百勝刀解下來，鄭重放在你手中。',
+        reward: { exp: 10000, pot: 3500, gold: 4000, title: '百勝刀王', items: ['w-xiake/huyizhi-saber', 'w-xiake/baisheng-blade-manual'] },
+      },
+    ],
+    finale: '三聖庵的銀杏落了滿地金黃。胡逸之終於不再天天守在庵門外，他把百勝刀交給了你，說要帶著《百勝刀譜》去走一走陳圓圓口中那些「沒看過的風景」；臨走前，他在庵牆上刻了一行小字：「百勝何足道，一敗悔終生；今日放下刀，始知天地寬。」',
+    thanks: '胡逸之提著半壺酒，向你舉了舉：「百勝刀王不過是江湖人的虛名，能交到你這個朋友，才是我胡逸之這輩子最得意的一場勝仗。」',
+  },
+  {
+    id: 'w-xiake-qimei-reunion',
+    title: '韋家七美・大團圓',
+    giver: 'w-xiake/shuang-er',
+    topic: '大團圓|七美團圓|團圓',
+    min: 120,
+    levels: '120–150',
+    requires: ['w-xiake-luding-2'],
+    intro: '雙兒提著一隻食盒走進院子，臉上帶著難得的笑：「相公從雲南回來後，嘴上不說，心裡卻一直惦著七位夫人。如今麗春院要擺一桌真正的團圓酒，我想請你替我跑一趟——把建寧、阿珂、方怡、沐劍屏、曾柔、蘇荃幾位都請齊，再請相公來坐主位。阿珂如今總算徹底看清了鄭克塽，一場大團圓，就差你這位貴客了。」',
+    steps: [
+      {
+        title: '雙兒的心願', desc: '在莊家別院向雙兒問清楚團圓宴的打算（ask 雙兒 about 大團圓）。', goal: { type: 'ask', npc: 'w-xiake/shuang-er', topic: '大團圓|團圓' },
+        done: '雙兒把食盒蓋子揭開一條縫，裡頭是剛蒸好的桂花糕：「七位夫人各有各的性子，有的害羞、有的嘴硬，可心裡都記掛著相公。你先去請建寧公主，她最愛熱鬧，一準頭一個答應。」',
+        reward: { exp: 5000, pot: 1800, gold: 1800 },
+      },
+      {
+        title: '建寧的熱鬧', desc: '到建寧公主居所，請建寧來麗春院吃團圓酒（ask 建寧 about 大團圓）。', goal: { type: 'ask', npc: 'w-xiake/jianning', topic: '大團圓|團圓' },
+        done: '建寧公主把宮扇一合，眼睛亮亮的：「大團圓？好啊好啊！本公主非要把麗春院的屋頂掀了不可！你等著，我換身不打眼的衣裳就來。」',
+        reward: { exp: 5000, pot: 1800, gold: 1800 },
+      },
+      {
+        title: '阿珂的心結', desc: '到五台山道上找阿珂，請她放下鄭克塽的心結、來赴團圓宴（ask 阿珂 about 大團圓）。', goal: { type: 'ask', npc: 'w-xiake/a-ke', topic: '大團圓|團圓' },
+        done: '阿珂沉默了一會兒，抬起頭時眼圈微紅：「鄭克塽……我總算徹底看清他了。從前是我糊塗，往後不會了。團圓酒我一定去，替我謝謝雙兒。」',
+        reward: { exp: 5000, pot: 1800, gold: 1800 },
+      },
+      {
+        title: '方怡與沐劍屏', desc: '到沐王府別院，請方怡與沐劍屏一起赴宴（ask 方怡 about 大團圓）。', goal: { type: 'ask', npc: 'w-xiake/fang-yi', topic: '大團圓|團圓' },
+        done: '方怡掩嘴一笑：「小郡主早就念叨著要去揚州了。你放心，我看著她，不叫她路上惹事。」沐劍屏在裡頭探出半個頭，用力點了點頭。',
+        reward: { exp: 5000, pot: 1800, gold: 1800 },
+      },
+      {
+        title: '小郡主的點心', desc: '向沐劍屏確認她已準備好赴團圓宴（ask 沐劍屏 about 大團圓）。', goal: { type: 'ask', npc: 'w-xiake/mu-jianping', topic: '大團圓|團圓' },
+        done: '沐劍屏抱著一盒酥餅，臉頰微紅：「我、我給小寶哥哥帶了點心……雙兒姐姐說要團圓，我聽了可高興了。」',
+        reward: { exp: 5000, pot: 1800, gold: 1800 },
+      },
+      {
+        title: '曾柔的琴音', desc: '到王屋山道請曾柔赴宴（ask 曾柔 about 大團圓）。', goal: { type: 'ask', npc: 'w-xiake/zeng-rou', topic: '大團圓|團圓' },
+        done: '曾柔放下手中的藥鋤，抿嘴一笑：「我原以為這輩子再也見不到大家了。煩你回話，曾柔一定到；我還要給相公彈一曲新學的《團圓引》。」',
+        reward: { exp: 5000, pot: 1800, gold: 1800 },
+      },
+      {
+        title: '蘇荃的周全', desc: '到海路找蘇荃，請她替團圓宴張羅（ask 蘇荃 about 大團圓）。', goal: { type: 'ask', npc: 'w-xiake/su-quan', topic: '大團圓|團圓' },
+        done: '蘇荃把藥囊收好，淡淡一笑：「七位夫人齊聚，可不能只吃一桌粗茶淡飯。你告訴雙兒，酒菜與船隻都由我來安排；這一回，誰也不許缺席。」',
+        reward: { exp: 5000, pot: 1800, gold: 1800 },
+      },
+      {
+        title: '韋小寶大團圓', desc: '回麗春院請韋小寶坐上團圓宴的主位（ask 韋小寶 about 大團圓）。', goal: { type: 'ask', npc: 'w-xiake/wei-xiaobao', topic: '大團圓|七美團圓|團圓' },
+        done: '韋小寶搓著手在院子裡轉了三圈，忽然正色道：「七位夫人齊聚，我韋小寶要是還不滿足，那還算人嗎？你去告訴大家——這一回，誰也別想跑！團圓酒，我親自來倒！」',
+        reward: { exp: 12000, pot: 4000, gold: 6000, title: '七美團圓', items: ['w-xiake/qimei-reunion-scroll', 'w-xiake/qimei-family-portrait'] },
+      },
+    ],
+    finale: '麗春院張燈結彩，七位夫人與韋小寶團團坐了一桌。建寧吵著要划拳，方怡和沐劍屏在一旁偷笑，曾柔彈起了新學的曲子，蘇荃把酒菜一樣樣吩咐下去，阿珂安安靜靜坐在窗邊，眉眼間再也沒有鄭克塽留下的陰影。韋小寶舉起酒杯，破天荒地沒有說笑，只紅著眼眶道了一句：「這輩子，我韋小寶值了。」韋府大團圓，燈火一直亮到天明。',
+    thanks: '雙兒替韋小寶斟滿一杯酒，輕聲道：「相公，往後不論你去哪裡，記得家裡總有一桌團圓飯等著你。」韋小寶吸了吸鼻子，把畫卷小心捲好，又數了一遍畫上的人——一個都沒有少。',
+  },
+];
+
+function applyLudingSide(zone) {
+  if (!zone || typeof zone !== 'object' || zone.id !== 'w-xiake') return zone;
+  zone.items ||= {};
+  zone.npcs ||= {};
+  zone.rooms ||= {};
+  zone.stories ||= [];
+
+  for (const [k, it] of Object.entries(ITEMS)) if (!zone.items[k]) zone.items[k] = it;
+
+  // 齊洛諾夫：若 orgs 已建，沿用並只補缺失 ask；否則建立後備資料（L105）。
+  if (!zone.npcs['qiluonuofu']) zone.npcs['qiluonuofu'] = QILUONUOFU_FALLBACK;
+  mergeAsk(zone.npcs['qiluonuofu'], COUP_ASKS);
+  if (Array.isArray(zone.npcs['qiluonuofu'].drops) && zone.items['qiluonuofu-rifle'] && !zone.npcs['qiluonuofu'].drops.some((d) => d.item === 'qiluonuofu-rifle')) {
+    zone.npcs['qiluonuofu'].drops.push({ item: 'qiluonuofu-rifle', chance: 1 });
+  }
+
+  for (const [k, npc] of Object.entries(NPC_FALLBACKS)) if (!zone.npcs[k]) zone.npcs[k] = npc;
+  mergeAsk(zone.npcs['huyizhi'], HUYIZHI_ASKS);
+  mergeAsk(zone.npcs['luosha-coup-leader'], COUP_LEADER_ASKS);
+
+  // 莫斯科・克里姆林宮 → 莫斯科・沙皇殿（接在羅剎宮廷北面；不覆蓋既有出口）。
+  if (!zone.rooms['moscow-palace']) {
+    zone.rooms['moscow-palace'] = {
+      name: '莫斯科・克里姆林宮',
+      desc: '克里姆林宮的紅牆在雪光裡泛著暗沉的光，洋蔥頂的教堂尖塔刺向灰白天空。宮門內兩排近衛兵持銃而立，齊洛諾夫隊長正站在廊下，肩上的火銃映著雪色。北面穿過拱門是沙皇殿；南邊出宮門回羅剎宮廷。',
+      exits: { south: 'w-xiake/luosha-court', north: 'w-xiake/moscow-throne' },
+      flags: ['indoor', 'safe'],
+      spawns: [],
+      details: {
+        '紅牆|教堂|雪': '紅牆上的積雪被風掃出一道道痕，遠處教堂的鐘聲穿過雪幕傳來，一聲接一聲，像在替這座宮城數著心事。',
+        '近衛|火銃|齊洛諾夫': '近衛兵們握著火銃站得筆直，火繩在風裡明明滅滅；齊洛諾夫隊長不時抬眼望向沙皇殿的方向，眉頭擰成一個結。',
+      },
+    };
+  }
+  if (!zone.rooms['moscow-throne']) {
+    zone.rooms['moscow-throne'] = {
+      name: '莫斯科・沙皇殿',
+      desc: '沙皇殿寬闊而陰冷，穹頂垂下的巨大吊燈只點亮了一半燭火；御座前鋪著一張北極熊皮，雙頭鷹徽在燭影裡忽明忽暗。近衛統領伊凡披著繡金披風立在御座階前，彎刀已出鞘半寸；南邊退回克里姆林宮。',
+      exits: { south: 'w-xiake/moscow-palace' },
+      flags: ['indoor', 'nomh'],
+      spawns: [],
+      details: {
+        '御座|雙頭鷹|燭火': '御座以黑檀木雕成，扶手雕著兩隻背向而立的雙頭鷹；燭火被穿堂風吹得東倒西歪，把鷹首的影子拉得忽長忽短。',
+        '熊皮|披風|彎刀': '北極熊皮鋪在階前，長毛在寒氣裡根根豎起；伊凡的披風上繡著金線雙頭鷹，腰間彎刀的鞘口已被摩挲得發亮。',
+      },
+    };
+  }
+  // 確保新房間與羅剎宮廷的雙向連線存在（若其他模組已建，補上缺的出口）。
+  const court = zone.rooms['luosha-court'];
+  if (court) {
+    court.exits ||= {};
+    if (!court.exits.north) court.exits.north = 'w-xiake/moscow-palace';
+    if (!court.exits.east && !court.exits.west) {
+      // 不強改既有東／西出口；只確保北面連通。
+    }
+  }
+  const palace = zone.rooms['moscow-palace'];
+  if (palace) {
+    palace.exits ||= {};
+    if (!palace.exits.south) palace.exits.south = 'w-xiake/luosha-court';
+    if (!palace.exits.north) palace.exits.north = 'w-xiake/moscow-throne';
+  }
+  const throne = zone.rooms['moscow-throne'];
+  if (throne) {
+    throne.exits ||= {};
+    if (!throne.exits.south) throne.exits.south = 'w-xiake/moscow-palace';
+  }
+
+  // 守衛與 NPC spawn（若並行 agent 已放過，不重複放）。
+  addSpawn(zone, 'moscow-palace', 'qiluonuofu');
+  addSpawn(zone, 'moscow-palace', 'moscow-guard');
+  addSpawn(zone, 'moscow-throne', 'luosha-coup-leader');
+  addSpawn(zone, 'sansheng-an', 'huyizhi');
+  const sansheng = zone.rooms['sansheng-an'];
+  if (sansheng) {
+    sansheng.spawns ||= [];
+    if (!sansheng.spawns.some((s) => s && (s.item === 'baisheng-blade-manual' || s.item === 'w-xiake/baisheng-blade-manual'))) {
+      sansheng.spawns.push({ item: 'baisheng-blade-manual', max: 1 });
+    }
+  }
+
+  // 歸辛樹等級校正（bixue 建 L220 → 依本輪總表校正 L145）；原本能力／ask 若缺也補。
+  if (zone.npcs['gui-xinshu']) {
+    zone.npcs['gui-xinshu'].level = 145;
+    if (!(zone.npcs['gui-xinshu'].ask && Object.keys(zone.npcs['gui-xinshu'].ask).length)) zone.npcs['gui-xinshu'].ask = { '歸辛樹|華山|神拳': '歸辛樹是華山派穆人清門下高徒，一雙神拳威震江湖；他性情剛直，最重師門規矩。' };
+  }
+
+  // 三條支線：以新 id 加入，不改既有 w-xiake-yakesa／w-xiake-qimei 的步驟。
+  for (const st of STORIES) {
+    if (!zone.stories.some((s) => s.id === st.id)) zone.stories.push(st);
+  }
+  return zone;
+}
+
+Object.defineProperty(__exports, "applyLudingSide", { enumerable: true, get: () => applyLudingSide });
+};
 __defs["core/content/zones/w-fengyun.js"] = function (__exports, __require) {
 const { applyRouteFixes } = __require("core/content/route-fixes.js");
 const { applyGulongExtras } = __require("core/content/gulong-extra.js");
+const { applyFengyunExtras2 } = __require("core/content/fengyun-extra2.js");
 
 const zoneData = {
   id: 'w-fengyun',
@@ -62570,6 +63677,7 @@ const zoneData = {
 
 applyRouteFixes('w-fengyun', zoneData);
 applyGulongExtras(zoneData);
+applyFengyunExtras2(zoneData);
 __exports.default = zoneData;
 
 
@@ -63373,6 +64481,949 @@ Object.defineProperty(__exports, "GULONG_ARTS", { enumerable: true, get: () => G
 Object.defineProperty(__exports, "GULONG_BOOKS", { enumerable: true, get: () => GULONG_BOOKS });
 Object.defineProperty(__exports, "installGulongArts", { enumerable: true, get: () => installGulongArts });
 Object.defineProperty(__exports, "gulongArtsInstalled", { enumerable: true, get: () => gulongArtsInstalled });
+};
+__defs["core/content/fengyun-extra2.js"] = function (__exports, __require) {
+// 風雲補遺 aggregator（v92–v93）：角色／場景與劇情／武學各自獨立，不覆蓋既有內容。
+const { applyFengyunRoster2 } = __require("core/content/fengyun-roster2.js");
+const { applyFengyunStories2 } = __require("core/content/fengyun-stories2.js");
+
+function applyFengyunExtras2(zone) {
+  if (!zone || typeof zone !== 'object') return zone;
+  applyFengyunRoster2(zone);
+  applyFengyunStories2(zone);
+  return zone;
+}
+
+Object.defineProperty(__exports, "applyFengyunExtras2", { enumerable: true, get: () => applyFengyunExtras2 });
+};
+__defs["core/content/fengyun-roster2.js"] = function (__exports, __require) {
+// 風雲角色補遺（v92）：天下會天池十二煞、無雙城、生死門、拜劍山莊、東瀛／無神絕宮、天門與七武屠龍。
+// 由 fengyun-extra2.js 在 w-fengyun 載入時呼叫；只新增／調整，不覆蓋既有房間、故事與 NPC。
+const ROSTER2_ITEMS = {
+  'tianchi-bat-blades': { name: '蝙蝠雙刃', ids: ['bat blades', 'tianchi bat blades', '蝙蝠雙刃', '蝙蝠刃'], unit: '對', type: 'weapon', weapon: { skill: 'blade', damage: 28 }, value: 7200, weight: 2, desc: '天池十二煞蝙蝠的成名雙刃，刃身薄如蝠翼，出手時無聲無息，專走敵人的死角。' },
+  'tianchi-snow-claws': { name: '雪狼利爪', ids: ['snow wolf claws', 'tianchi snow claws', '雪狼利爪', '雪狼爪'], unit: '副', type: 'weapon', weapon: { skill: 'unarmed', damage: 30 }, value: 7800, weight: 2, desc: '天池十二煞雪狼的鐵爪，爪鋒雪白如冰，一抓之下可撕開皮甲；爪柄纏著天山雪狼的毛皮。' },
+  'tianchi-token': { name: '天池令牌', ids: ['tianchi token', 'tianchi camp token', '天池令牌', '天池令'], unit: '面', type: 'misc', value: 3600, weight: 1, desc: '天池殺手營的鐵令牌，正面鑄著一隻展翼夜蝠，背面刻著「十二煞」三個小字。' },
+  'tianchi-shadow-blades': { name: '鬼影雙刺', ids: ['duzhu blades', 'spider blades', '鬼影雙刺', '毒蛛雙刺'], unit: '對', type: 'weapon', weapon: { skill: 'blade', damage: 26 }, value: 6800, weight: 1, desc: '天池十二煞毒蛛的雙刺，刺尖浸過蛛毒，出手時只見兩點幽綠細光。' },
+  'rulai-staff': { name: '如來伏魔杖', ids: ['rulai staff', 'tathagata staff', '如來伏魔杖', '伏魔杖'], unit: '根', type: 'weapon', weapon: { skill: 'staff', damage: 32 }, value: 8600, weight: 3, desc: '釋武尊隨身所持的伏魔禪杖，杖頭鑄成蓮台，蓮瓣間隱現「如來」二字，沉重無比。' },
+  'rulai-bead': { name: '如來念珠', ids: ['rulai beads', 'tathagata beads', '如來念珠', '念珠'], unit: '串', type: 'armor', armor: { slot: 'accessory', ac: 8 }, value: 8800, weight: 1, desc: '釋武尊頸間所掛的十八顆檀木念珠，珠上刻滿經文；持之可安神定氣，如來神掌真氣亦藏於其中。' },
+  'modao-blade': { name: '邪皇魔刀', ids: ['modao blade', 'demon blade', '邪皇魔刀', '魔刀'], unit: '柄', type: 'weapon', weapon: { skill: 'blade', damage: 42 }, value: 22000, weight: 5, desc: '第一邪皇所鑄的魔刀，刀身漆黑無光，刀背隱現血絲；魔刀創始人以畢生殺意養刀，刀鳴如鬼哭。' },
+  'modao-token': { name: '魔刀令', ids: ['modao token', 'demon blade token', '魔刀令', '邪皇令'], unit: '面', type: 'misc', value: 12000, weight: 1, desc: '第一邪皇的魔刀令，黑鐵牌上刻著一道刀痕；持令者可見生死門中邪皇一脈的刀客。' },
+  'zhuhuang-cleaver': { name: '創刀', ids: ['chuangdao', 'zhuhuang cleaver', '創刀', '豬皇創刀'], unit: '柄', type: 'weapon', weapon: { skill: 'blade', damage: 35 }, value: 15000, weight: 4, desc: '豬皇所創的「創刀」，刀身闊厚、刀口鈍圓，看似笨拙卻能開創生機；刀柄纏著油亮的麻布。' },
+  'daohuang-saber': { name: '斷情刀', ids: ['daohuang saber', 'duanqing blade', '斷情刀', '刀皇斷情刀'], unit: '柄', type: 'weapon', weapon: { skill: 'blade', damage: 38 }, value: 18000, weight: 4, desc: '刀皇的護身寶刀，刀名「斷情」；刀光起時七情俱斷，據說第二夢幼時曾見父親以此刀斬落滿山紅葉。' },
+  'wuer-sword': { name: '無二劍', ids: ['wuer sword', 'wuerjian', '無二劍', '萬劍歸宗劍'], unit: '柄', type: 'weapon', weapon: { skill: 'sword', damage: 31 }, value: 12000, weight: 2, desc: '無二守護萬劍歸宗時所佩的長劍，劍身樸素無華，劍脊卻刻滿歷代劍客留下的細微小字。' },
+  'huaimie-iron-palm': { name: '鐵心掌套', ids: ['huaimie palm', 'iron palm gauntlets', '鐵心掌套', '懷滅鐵掌'], unit: '副', type: 'weapon', weapon: { skill: 'unarmed', damage: 29 }, value: 10000, weight: 3, desc: '懷滅慣用的玄鐵掌套，套背磨得發亮；他在鐵心島上苦練掌法，掌套裡層還留著海水浸出的白鹽。' },
+  'jianmo-sword': { name: '劍魔凶劍', ids: ['jianmo sword', 'demon sword', '劍魔凶劍', '劍魔劍'], unit: '柄', type: 'weapon', weapon: { skill: 'sword', damage: 36 }, value: 16000, weight: 3, desc: '拜劍山莊劍魔所持的凶劍，劍身狹長如蛇，劍鋒泛著一層暗紅；傳聞此劍出鞘必見血。' },
+  'yanying-dagger': { name: '顏盈短匕', ids: ['yanying dagger', 'yan ying dagger', '顏盈短匕', '顏盈匕首'], unit: '柄', type: 'weapon', weapon: { skill: 'sword', damage: 18 }, value: 5200, weight: 1, desc: '顏盈藏在袖中的短匕，匕身小巧，鞘上嵌著一朵風乾的雪蓮；當年她帶著它離開北飲刀廬。' },
+  'xueyin-saber': { name: '雪飲刀鞘', ids: ['xueyin saber', 'snowdrink sheath', '雪飲刀鞘', '雪飲刀信物'], unit: '具', type: 'misc', value: 9000, weight: 1, desc: '聶人王雪飲刀的舊鞘，鞘身以寒鐵與雪狼皮製成，鞘口刻著「北飲」二字；刀雖不在，握著刀鞘仍能感到一絲寒意。' },
+  'binghuang-crown': { name: '冰皇冠', ids: ['binghuang crown', 'ice emperor crown', '冰皇冠', '寒冰冠'], unit: '頂', type: 'armor', armor: { slot: 'accessory', ac: 9 }, value: 15000, weight: 1, desc: '天門護法冰皇的寒冰冠，以千年玄冰雕成，冠沿白霧繚繞，戴上後真氣自生寒意。' },
+  'binghuang-ice-blade': { name: '冰皇寒刃', ids: ['binghuang blade', 'ice emperor blade', '冰皇寒刃', '寒冰刃'], unit: '柄', type: 'weapon', weapon: { skill: 'sword', damage: 33 }, value: 13500, weight: 2, desc: '冰皇所使的寒刃，刀身通體透明如冰，揮動時空中會留下細碎冰晶。' },
+  'shenjiang-halberd': { name: '神將戰戟', ids: ['shenjiang halberd', 'heaven general halberd', '神將戰戟', '天門戰戟'], unit: '柄', type: 'weapon', weapon: { skill: 'staff', damage: 35 }, value: 14000, weight: 4, desc: '天門護法神將的長戟，戟刃沉重、戟桿刻滿天門符文；一戟揮出，風雷俱動。' },
+  'jingji-saber': { name: '驚寂刀', ids: ['jingji saber', 'jingji blade', '驚寂刀', '皇影驚寂刀'], unit: '柄', type: 'weapon', weapon: { skill: 'blade', damage: 41 }, value: 21000, weight: 4, desc: '皇影的驚寂刀，刀身漆黑、刀鋒卻亮如秋水；刀名「驚寂」，出刀時萬籟俱寂，只餘一道驚電。' },
+};
+
+const ITEM_KEYS_EXTRA = ['xueyin-blade', 'huolin-sword']; // 既有物品，不重複建立
+
+const NEW_NPCS = [
+  {
+    key: 'bianfu', name: '蝙蝠', title: '天池十二煞・蝙蝠', level: 165, room: 'tianchi-camp', gender: 'male', flags: ['elite', 'spar'], weapon: 'tianchi-bat-blades',
+    ids: ['bat', 'tianchi bat', '天池十二煞', '天池十二煞蝙蝠'], skills: { blade: 165, dodge: 175, parry: 160, force: 160 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '天池十二煞之一，一身黑衣薄如蝠翼，雙刃藏於袖中。他行動時貼牆無聲、借樑飛掠，最擅夜間偷襲與圍殺；天池殺手營的殺手都叫他「蝙蝠」。',
+    abilities: [
+      { name: '蝠翼雙刃', kind: 'damage', mult: 2.55, chance: 0.16, msg: '$N雙袖一振，$w如蝙蝠展翼般自兩側襲向$n的$l，刃光幽冷無聲！' },
+      { name: '夜行無聲', kind: 'busy', rounds: 2, chance: 0.11, msg: '$N身形一晃，貼著牆角滑到$n身後，$n只覺背後一寒，一時竟回不過氣來！' },
+    ],
+    drops: [{ item: 'tianchi-bat-blades', chance: 1 }, { item: 'tianchi-token', chance: 0.3 }, { item: 'common/neili-pill', chance: 0.3 }],
+    lines: ['天池殺手營的規矩：收錢、辦事、不留活口。', '*袖中雙刃微微一響，又悄然沒入黑暗。', '雪狼那傢伙出手太重，我喜歡安靜一點。'],
+    ask: [
+      ['天池|十二煞|蝙蝠', '天池殺手營直屬天下會，我們十二煞各有絕技。蝙蝠在暗處出手，從不與人正面硬碰。'],
+      ['天下會|雄霸|天池', '雄幫主供養天池殺手營，要的是「絕對聽話的刀」。不過刀握久了，也會有自己的想法。'],
+      ['雪狼|十二煞|殺手', '雪狼的鐵爪比我雙刃更狠，也更急；他常笑我躲得太遠，可活下來的殺手，才有資格談規矩。'],
+    ],
+    linesChat: ['天池殺手營的規矩：收錢、辦事、不留活口。'],
+  },
+  {
+    key: 'xuelang', name: '雪狼', title: '天池十二煞・雪狼', level: 185, room: 'tianchi-camp', gender: 'male', flags: ['boss', 'spar'], weapon: 'tianchi-snow-claws',
+    ids: ['snow wolf', 'snow-wolf', 'xuelang', '天池十二煞', '天池十二煞雪狼'], skills: { unarmed: 185, dodge: 175, parry: 180, force: 190 }, enable: { unarmed: 'unarmed', parry: 'unarmed', dodge: 'dodge', force: 'force' },
+    desc: '天池十二煞中脾氣最暴烈的一位，生得高大魁梧，雙手套著雪白鐵爪。他原是天山獵戶，被雄霸收進天池殺手營後，愈戰愈狂，最愛正面撕裂對手。',
+    abilities: [
+      { name: '雪狼裂爪', kind: 'damage', mult: 2.7, chance: 0.17, msg: '$N怒吼一聲，$w帶著寒風直抓$n的$l，爪風凌厲如雪狼撲食！' },
+      { name: '狂暴撲殺', kind: 'aoe', mult: 1.75, chance: 0.1, msg: '$N雙臂一張，身形暴起，如雪狼般撲向四周，$w掃得眾人紛紛後退！' },
+    ],
+    drops: [{ item: 'tianchi-snow-claws', chance: 1 }, { item: 'tianchi-token', chance: 0.3 }, { item: 'common/neili-pill', chance: 0.35 }],
+    lines: ['雪狼從不等人先出手。', '*鐵爪一錯，發出刺耳的金屬聲。', '蝙蝠那傢伙太慢了，打架還是得正面來！'],
+    ask: [
+      ['雪狼|天池|十二煞', '我是雪狼，天池十二煞裡最會打硬仗的。雄幫主讓我們守獵物，我就把獵物的退路全撕碎。'],
+      ['天山|獵戶|天池', '我本是天山獵戶，冬天追狼，後來被雄幫主看中，說我這雙手比狼牙還狠，就把我帶到了天池。'],
+      ['蝙蝠|十二煞|殺手', '蝙蝠只會躲暗處，真要見血還得靠我的爪。不過他眼睛尖、耳朵靈，出任務時倒也少不了他。'],
+    ],
+  },
+  {
+    key: 'duzhu', name: '毒蛛', title: '天池十二煞・毒蛛', level: 160, room: 'tianchi-camp', gender: 'female', flags: ['elite', 'spar'], weapon: 'tianchi-shadow-blades',
+    ids: ['duzhu', 'poison spider', '天池十二煞', '天池十二煞毒蛛', '鬼影'], skills: { blade: 160, dodge: 168, parry: 155, force: 158 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '天池十二煞中最擅用毒的女子，身形纖細，袖間藏著一對浸毒的雙刺。她笑起來像鄰家姑娘，出手時卻只求一擊封喉。',
+    abilities: [
+      { name: '蛛絲毒刺', kind: 'damage', mult: 2.45, chance: 0.16, msg: '$N手腕一翻，$w無聲無息地刺向$n的$l，刺尖幽綠一閃！' },
+      { name: '天羅蛛網', kind: 'busy', rounds: 2, chance: 0.12, msg: '$N袖中飛出一蓬銀絲般的細網，$n一時被纏得手腳遲滯！' },
+    ],
+    drops: [{ item: 'tianchi-shadow-blades', chance: 1 }, { item: 'tianchi-token', chance: 0.3 }, { item: 'common/jindan-pill', chance: 0.04 }],
+    lines: ['別碰我的袖口，裡面的東西會咬人。', '*指尖轉著一枚幽綠細針，笑得甜甜的。', '天池十二煞不只會硬打，也會下毒、設局、收尾。'],
+    ask: [
+      ['毒蛛|天池|十二煞', '天池十二煞各有分工；我負責在敵人最放鬆的時候，遞上一點「見血封喉」的小禮物。'],
+      ['毒|蛛網|暗器', '我這對雙刺浸過天山蛛毒，不算猛烈，卻能讓人在三個呼吸之間手腳發麻。'],
+      ['蝙蝠|雪狼|殺手', '蝙蝠負責潛入，雪狼負責正面撕開；我呢，負責在他們得手後讓對方閉嘴。'],
+    ],
+  },
+  {
+    key: 'shiwuzun', name: '釋武尊', title: '無雙城護法高僧・如來神掌', level: 215, room: 'wushuang-tower', gender: 'male', flags: ['boss', 'spar'], weapon: 'rulai-staff',
+    ids: ['shiwuzun', 'shi wuzun', '釋武尊', '無雙城護法', '如來神掌'], skills: { unarmed: 215, staff: 210, force: 215, parry: 205, dodge: 200 }, enable: { unarmed: 'unarmed', staff: 'staff', parry: 'unarmed', dodge: 'dodge', force: 'force' },
+    desc: '無雙城如來塔的護法高僧，身形高大、面容慈悲，一雙手掌卻能打出剛猛無匹的如來神掌。他奉命守護塔中萬劍歸宗石刻，平日閉目誦經，出手時佛光與掌風齊至。',
+    abilities: [
+      { name: '如來神掌', kind: 'damage', mult: 2.95, chance: 0.17, msg: '$N雙掌合十再開，掌心佛光乍現，一式如來神掌直推$n的$l，掌風如須彌壓頂！' },
+      { name: '佛光普照', kind: 'aoe', mult: 1.85, chance: 0.11, msg: '$N低誦佛號，周身金光一盞，$w往地上一頓，祥和佛光卻震得四周氣流翻湧！' },
+    ],
+    drops: [{ item: 'rulai-bead', chance: 1 }, { item: 'rulai-staff', chance: 1 }, { item: 'common/neili-pill', chance: 0.4 }],
+    lines: ['佛門護法，不與人爭強，但塔中石刻不容有失。', '*合十低眉，口中誦經，掌心卻隱有金光流轉。', '萬劍歸宗不在招式繁複，在於一顆不亂的心。'],
+    ask: [
+      ['釋武尊|無雙城|護法', '老衲釋武尊，無雙城如來塔護法。塔中所藏乃萬劍歸宗石刻，城主命老衲守護，不容外人擅動。'],
+      ['如來神掌|武功|佛門', '如來神掌有八式，重氣勢、重慈悲，也重一往無前的決心；若心中先怯，掌力便只剩三分。'],
+      ['無二|萬劍歸宗|如來塔', '無二施主守在外塔，老衲守內塔；他守劍意，老衲守心念，二者缺一不可。'],
+    ],
+  },
+  {
+    key: 'xiehuang', name: '第一邪皇', title: '邪皇・魔刀創始人', level: 345, room: 'shengsi-gate', gender: 'male', flags: ['boss', 'spar'], weapon: 'modao-blade',
+    ids: ['xiehuang', 'first evil emperor', '第一邪皇', '邪皇', '魔刀'], skills: { blade: 345, parry: 340, force: 350, dodge: 320 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '生死門之主，魔刀創始人第一邪皇。他面容枯瘦、眼神狂烈，周身纏著若有若無的黑氣；一柄邪皇魔刀吸盡畢生殺意，刀未出鞘，生死門內已如寒冬。',
+    abilities: [
+      { name: '魔刀問天', kind: 'damage', mult: 3.25, chance: 0.18, charge: true, warn: '$N乾枯的手指緩緩握住$w，生死門內忽然狂風大作，連光線都被刀身吞了進去……', msg: '{HIR}$N狂嘯一聲，邪皇魔刀化作一道漆黑刀虹，一式「魔刀問天」劈向$n的$l，刀勢似要將天地劈成兩半！{NOR}' },
+      { name: '萬念俱灰', kind: 'aoe', mult: 2.0, chance: 0.11, msg: '{HIR}$N魔刀一轉，週身黑氣如潮水般湧出，一式「萬念俱灰」掃向四周！{NOR}' },
+    ],
+    drops: [{ item: 'modao-blade', chance: 1 }, { item: 'modao-token', chance: 1 }, { item: 'common/jindan-pill', chance: 0.1 }],
+    lines: ['魔刀不是兵器，是人心底最深的殺念。', '*枯指在刀鞘上輕輕一叩，聲若鬼哭。', '豬皇說我這條路走得太絕；可若不走絕路，又怎麼創得出魔刀？'],
+    ask: [
+      ['第一邪皇|邪皇|魔刀', '老夫第一邪皇，生死門之主。中原刀客號稱刀法正宗，卻無人敢直面心中殺意；魔刀，便是把這份殺意練到極處。'],
+      ['生死門|刀皇|豬皇', '生死門中有三道刀關：創刀、斷情、魔刀。豬皇守創刀，刀皇守斷情，老夫守最後的魔刀。'],
+      ['刀皇|第二夢|斷情', '刀皇那孩子死腦筋，把七情六慾都斬盡了，卻斬不斷對女兒的牽掛；這便是他的刀仍勝不了老夫的原因。'],
+    ],
+  },
+  {
+    key: 'zhuhuang', name: '豬皇', title: '創刀・豬皇', level: 280, room: 'shengsi-gate', gender: 'male', flags: ['spar'], weapon: 'zhuhuang-cleaver',
+    ids: ['zhuhuang', 'pig emperor', '豬皇', '創刀'], skills: { blade: 280, parry: 275, force: 282, dodge: 265 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '第一邪皇的師弟，生死門中守創刀一關的豬皇。他身材圓胖、笑口常開，腰間掛一柄闊厚鈍圓的創刀，看似廚刀，卻是從絕境中開出生路的刀法。',
+    abilities: [
+      { name: '創刀開路', kind: 'damage', mult: 2.85, chance: 0.16, msg: '$N笑嘻嘻地舉起$w，看似隨手一劈，刀勢卻自絕境中硬生生開出一條生路，直取$n的$l！' },
+      { name: '生機一線', kind: 'busy', rounds: 1, chance: 0.11, msg: '$N$w一橫，說是要「留一線生機」，卻把$n的招式全數封死，$n一時進退不得！' },
+    ],
+    drops: [{ item: 'zhuhuang-cleaver', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['創刀不是殺人的刀，是給自己留一條活路的刀。', '*拍了拍圓滾滾的肚皮，笑呵呵地舉起創刀。', '師兄的魔刀太絕，刀皇的斷情太苦；還是我的創刀最有人味。'],
+    ask: [
+      ['豬皇|創刀|生死門', '老子豬皇，第一邪皇的師弟。師兄創魔刀，我創創刀；魔刀是殺盡一切，創刀是在沒有路的地方砍出一條路。'],
+      ['第一邪皇|師兄|魔刀', '師兄天縱奇才，可惜把心也練成了刀；我勸過他很多回，他總說我不懂。也許吧，我只懂吃和活著。'],
+      ['刀皇|第二夢|生死門', '刀皇那傢伙整天板著臉，練什麼斷情七絕，結果最放不下的還是第二夢那丫頭。哈哈，這就叫口是心非。'],
+    ],
+  },
+  {
+    key: 'daohuang', name: '刀皇', title: '斷情七絕・刀皇', level: 295, room: 'shengsi-gate', gender: 'male', flags: ['boss', 'spar'], weapon: 'daohuang-saber',
+    ids: ['daohuang', 'blade emperor', '刀皇', '斷情七絕'], skills: { blade: 295, parry: 290, force: 298, dodge: 280 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '生死門中守斷情一關的刀皇，第二夢之父。他面容冷峻、衣袍一塵不染，腰間斷情刀從不出鞘則已，出鞘便七情俱斷；他對女兒的掛念，卻是他唯一斬不斷的牽絆。',
+    abilities: [
+      { name: '斷情七絕', kind: 'damage', mult: 3.0, chance: 0.17, charge: true, warn: '$N眼神驟冷，$w在鞘中嗡嗡作響，生死門內七道寒光隱隱浮現……', msg: '{HIR}$N一刀劈出，$w化作七道寒光，一式「斷情七絕」斬向$n的$l，七情俱斷、不留餘地！{NOR}' },
+      { name: '絕情刀幕', kind: 'aoe', mult: 1.9, chance: 0.11, msg: '{HIR}$N$w一旋，刀光如雪幕般鋪開，一式「絕情刀幕」逼得四周眾人連退數步！{NOR}' },
+    ],
+    drops: [{ item: 'daohuang-saber', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['刀若無情，方能無破綻。', '*握著刀柄的手指微微發白，目光望向遠方。', '第二夢……她若肯放下那個聶風，我這斷情刀便再無牽掛。'],
+    ask: [
+      ['刀皇|斷情七絕|生死門', '老夫刀皇，生死門中守斷情一關。斷情七絕要斬的，不是敵人，是自己心中的七情六慾；可惜老夫練了半生，仍斬不斷對女兒的牽掛。'],
+      ['第二夢|女兒|斷情', '第二夢是老夫唯一的女兒。她母親早逝，老夫只顧練刀，虧欠她太多；她若真心喜歡聶風，老夫……唉，只要那小子待她好。'],
+      ['第一邪皇|豬皇|生死門', '師兄的魔刀走的是極端，豬皇的創刀走的是生機；老夫的斷情居於二者之間，卻也最是磨人。'],
+    ],
+  },
+  {
+    key: 'wuer', name: '無二', title: '萬劍歸宗守護者', level: 210, room: 'wushuang-tower', gender: 'male', flags: ['spar'], weapon: 'wuer-sword',
+    ids: ['wuer', 'wu er', '無二', '萬劍歸宗'], skills: { sword: 210, parry: 215, dodge: 210, force: 205 }, enable: { sword: 'sword', parry: 'sword', dodge: 'dodge', force: 'force' },
+    desc: '無雙城如來塔外的白衣劍客，奉劍聖之命守護萬劍歸宗石刻。他話不多，劍法卻精純無比；一柄樸素的無二劍，據說已將塔中石刻的劍意看了千百遍。',
+    abilities: [
+      { name: '萬劍歸宗', kind: 'damage', mult: 2.8, chance: 0.16, msg: '$N$w一引，週身劍氣如百川歸海般匯於一劍，一式「萬劍歸宗」直刺$n的$l！' },
+      { name: '無二劍意', kind: 'busy', rounds: 2, chance: 0.1, msg: '$N劍尖輕顫，一道樸素劍意無聲無息地逼向$n，$n心神一震，竟忘了出招！' },
+    ],
+    drops: [{ item: 'wuer-sword', chance: 1 }, { item: 'common/neili-pill', chance: 0.4 }, { item: 'common/jindan-pill', chance: 0.05 }],
+    lines: ['劍到無二，便只剩一。', '*以指拂過劍脊，低頭不語。', '塔中石刻是劍聖前輩所留，我只不過替它守門罷了。'],
+    ask: [
+      ['無二|萬劍歸宗|如來塔', '我叫無二，奉劍聖之命守如來塔。萬劍歸宗不是一套劍招，而是將天下劍法收歸一處、再化為自己一劍的意境。'],
+      ['劍聖|獨孤一方|無雙城', '劍聖前輩的劍意高深莫測；我守在塔外，每日看石刻一遍，便覺得自己還差得遠。'],
+      ['釋武尊|如來塔|無雙城', '釋武尊大師守內塔，我守外塔；大師以佛門慈悲護石，我以手中之劍擋住不該進塔的人。'],
+    ],
+  },
+  {
+    key: 'huaimie', name: '懷滅', title: '鐵心島・懷滅', level: 235, room: 'wushuang-tower', gender: 'male', flags: ['boss', 'spar'], weapon: 'huaimie-iron-palm',
+    ids: ['huaimie', 'huai mie', '懷滅', '鐵心島'], skills: { unarmed: 235, force: 238, parry: 230, dodge: 220 }, enable: { unarmed: 'unarmed', parry: 'unarmed', dodge: 'dodge', force: 'force' },
+    desc: '鐵心島懷空之兄，性情剛烈、重情重義。他自鐵心島遠赴無雙城，欲尋失散的兄弟；一雙玄鐵掌套打遍島上，掌法剛猛處如火，沉穩處如山。',
+    abilities: [
+      { name: '鐵心烈焰掌', kind: 'damage', mult: 2.85, chance: 0.16, msg: '$N$w一錯，雙掌如火般拍向$n的$l，掌風灼熱，正是鐵心島的烈焰掌力！' },
+      { name: '鐵心崩山', kind: 'aoe', mult: 1.8, chance: 0.1, msg: '$N雙掌往地上一按，$w震得地面開裂，一股雄渾勁力湧向四周！' },
+    ],
+    drops: [{ item: 'huaimie-iron-palm', chance: 1 }, { item: 'common/neili-pill', chance: 0.4 }, { item: 'common/jindan-pill', chance: 0.05 }],
+    lines: ['懷空是我弟弟，我找了很久。', '*握緊鐵掌套，目光沉沉地望向遠方。', '鐵心島的掌法不花巧，一拳一掌都要能護住身後的人。'],
+    ask: [
+      ['懷滅|鐵心島|懷空', '我是懷滅，懷空的哥哥。我們兄弟自幼失散，我聽說他在中原出現，才一路找到無雙城來。'],
+      ['懷空|弟弟|兄弟', '懷空那小子，小時候總跟在我身後；如今他長大了，我倒想看看他這些年學了什麼本事。'],
+      ['掌法|鐵心島|武功', '鐵心島的掌法講究「心堅如鐵」，掌套只是外物，真正要在於一口不肯退的真氣。'],
+    ],
+  },
+  {
+    key: 'jianmo', name: '劍魔', title: '拜劍山莊・劍魔', level: 250, room: 'baijian-hall', gender: 'male', flags: ['boss', 'spar'], weapon: 'jianmo-sword',
+    ids: ['jianmo', 'sword demon', '劍魔', '拜劍山莊劍魔'], skills: { sword: 250, parry: 248, dodge: 240, force: 245 }, enable: { sword: 'sword', parry: 'sword', dodge: 'dodge', force: 'force' },
+    desc: '拜劍山莊中劍意最偏激的一位，人稱「劍魔」。他面容瘦削、眼神如刃，一柄劍魔凶劍出鞘必見血；為求「絕世出世」的一劍，他不惜以自身心血養劍。',
+    abilities: [
+      { name: '魔劍噬心', kind: 'damage', mult: 2.95, chance: 0.17, msg: '$N$w一抖，劍身暗紅血光一閃，一式「魔劍噬心」直取$n的$l，劍意狂烈得令人窒息！' },
+      { name: '劍魔亂舞', kind: 'aoe', mult: 1.9, chance: 0.11, msg: '$N身形暴轉，$w化作滿天暗紅劍影，如癲如狂地罩向四周！' },
+    ],
+    drops: [{ item: 'jianmo-sword', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['劍若不能見血，練來何用？', '*以指撫過劍鋒，眼底掠過一抹狂熱。', '傲天莊主想以神兵開光鑄出絕世之劍；我只想用這柄劍，問一問天下的劍客。'],
+    ask: [
+      ['劍魔|拜劍山莊|劍', '我這柄凶劍，是莊主以寒鐵親手開光；可惜他總說劍意未足，我便以血養劍，等它真正「絕世出世」。'],
+      ['傲天|莊主|神兵', '傲天莊主待我不薄，供我吃住、為我鑄劍；我只替他守住問劍正廳，敢來挑釁的，先問問我的劍。'],
+      ['文醜醜|師妹|拜劍山莊', '文醜醜那丫頭機靈得很，莊主也寵她；她替我送過幾回升血藥，倒不像我這般只會使劍。'],
+    ],
+  },
+  {
+    key: 'yanying', name: '顏盈', title: '聶風生母・顏盈', level: 100, room: 'nie-house', gender: 'female', flags: ['spar'], weapon: 'yanying-dagger',
+    ids: ['yanying', 'yan ying', '顏盈', '聶風母親'], skills: { sword: 100, dodge: 108, parry: 100, force: 102, 'cloud-step': 110 }, enable: { sword: 'sword', parry: 'sword', dodge: 'cloud-step', force: 'force' },
+    desc: '聶風生母，昔年北飲狂刀聶人王之妻。她容顏清麗、眉宇間帶著風霜，袖中藏一柄短匕；在北飲刀廬的歲月裡，她既盼兒子平安，又怕他走上父輩的刀路。',
+    abilities: [
+      { name: '雪蓮匕', kind: 'damage', mult: 2.35, chance: 0.15, msg: '$N袖中$w一閃，身法輕盈如雪蓮隨風，直取$n的$l！' },
+      { name: '冰心訣', kind: 'busy', rounds: 1, chance: 0.1, msg: '$N默運冰心訣，週身寒氣微凝，$n只覺心頭一靜，出手竟慢了一拍！' },
+    ],
+    drops: [{ item: 'yanying-dagger', chance: 1 }, { item: 'common/neili-pill', chance: 0.35 }, { item: 'common/jindan-pill', chance: 0.04 }],
+    lines: ['風兒，娘只盼你一生平安。', '*握著那柄短匕，望向北飲刀廬外的雪路。', '人王……你當年若不執意爭那刀中之王，我們一家何至如此。'],
+    ask: [
+      ['顏盈|聶風|母親', '我是顏盈，聶風的母親。風兒自幼懂事，我卻沒能給他一個安穩的家；你若見到他，代我告訴他，娘一切安好。'],
+      ['聶人王|北飲狂刀|丈夫', '人王是我的丈夫，一生只愛刀。他與斷帥並稱北飲狂刀、南麟劍首，兩人惺惺相惜，卻也因刀劍之名各走極端。'],
+      ['絕無神|無神絕宮|東瀛', '絕無神……他與人王、斷帥的恩怨牽連太深。風兒若遇上無神絕宮的人，千萬要小心。'],
+    ],
+  },
+  {
+    key: 'nierengwang', name: '聶人王', title: '北飲狂刀・雪飲刀原主', level: 265, room: 'nie-house', gender: 'male', flags: ['boss', 'spar'], weapon: 'xueyin-blade',
+    ids: ['nierengwang', 'nie renwang', '聶人王', '北飲狂刀', '雪飲刀'], skills: { blade: 265, parry: 260, force: 270, dodge: 255 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '聶風之父，人稱「北飲狂刀」，雪飲刀原主。他身形偉岸、豪氣干雲，一柄雪飲刀曾與斷帥的火麟劍爭鋒天下；而今在刀廬之中，他仍每日飲酒磨刀，等一個了斷。',
+    abilities: [
+      { name: '北飲狂刀', kind: 'damage', mult: 3.05, chance: 0.17, charge: true, warn: '$N仰頭飲盡壺中烈酒，$w發出龍吟般的刀鳴，刀廬門外忽然飛雪漫天……', msg: '{HIY}$N狂笑一聲，$w裹著漫天風雪一斬而下，一式「北飲狂刀」直劈$n的$l！{NOR}' },
+      { name: '雪飲寒鋒', kind: 'aoe', mult: 1.9, chance: 0.1, msg: '{HIC}$N$w橫掃，刀鋒寒氣爆散，如北國風雪般捲向四周！{NOR}' },
+    ],
+    drops: [{ item: 'xueyin-blade', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['好酒！好刀！若能與斷帥再戰一場，死也值得。', '*以指彈了彈刀身，雪飲刀嗡然作響。', '顏盈，這些年苦了妳；風兒若要走刀路，我會親自教他。'],
+    ask: [
+      ['聶人王|北飲狂刀|雪飲刀', '我聶人王，人稱北飲狂刀。這柄雪飲刀隨我半生，刀名來源不是因為它冷，而是因為它飲過太多高手的血。'],
+      ['斷帥|南麟劍首|火麟劍', '斷帥的南麟劍首，與我的北飲狂刀齊名。我們曾是對手，也曾是朋友；後來各為其主，這一戰拖了太多年。'],
+      ['顏盈|聶風|家人', '顏盈是我妻子，聶風是我兒子。我這一生對得起手中的刀，卻算不上對得起他們母子。'],
+    ],
+  },
+  {
+    key: 'duanshuai', name: '斷帥', title: '南麟劍首・火麟劍原主', level: 255, room: 'nie-house', gender: 'male', flags: ['boss', 'spar'], weapon: 'huolin-sword',
+    ids: ['duanshuai', 'duan shuai', '斷帥', '南麟劍首', '火麟劍'], skills: { sword: 255, parry: 250, force: 260, dodge: 245 }, enable: { sword: 'sword', parry: 'sword', dodge: 'dodge', force: 'force' },
+    desc: '斷浪之父，人稱「南麟劍首」，火麟劍原主。他面容威嚴、雙鬢微霜，手中火麟劍赤紅如燒；與聶人王齊名的他，一生為劍名所累，也為兒子斷浪操碎了心。',
+    abilities: [
+      { name: '火麟劍', kind: 'damage', mult: 2.95, chance: 0.17, msg: '$N$w斜指，劍身赤紅靈光一閃，一式「火麟劍」如麒麟吐火般刺向$n的$l！' },
+      { name: '南麟劍幕', kind: 'aoe', mult: 1.85, chance: 0.1, msg: '$N$w一圈，赤紅劍氣如麟火鋪開，逼得四周眾人連退！' },
+    ],
+    drops: [{ item: 'huolin-sword', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['劍名火麟，卻燒不透人心。', '*以袖拭過劍鋒，赤光映在眉間。', '斷浪那孩子太急於成名，像我年輕時；但願他別走上我的老路。'],
+    ask: [
+      ['斷帥|南麟劍首|火麟劍', '我斷帥，人稱南麟劍首。這柄火麟劍與聶人王的雪飲刀齊名；劍是死的，名卻能困人一生。'],
+      ['斷浪|兒子|斷家', '斷浪是我兒子，性子急躁、好勝心強。我總想讓他明白，劍道不是爭一時長短，可他聽不進去。'],
+      ['聶人王|北飲狂刀|雪飲刀', '聶人王是我一生的對手，也是唯一懂我劍的人。若他肯再飲一壺酒、再比一場，我斷帥奉陪到底。'],
+    ],
+  },
+  {
+    key: 'shenjiang', name: '神將', title: '天門護法・神將', level: 240, room: 'tianmen-outer', gender: 'male', flags: ['boss', 'spar'], weapon: 'shenjiang-halberd',
+    ids: ['shenjiang', 'heaven general', '神將', '天門神將'], skills: { staff: 240, force: 245, parry: 235, dodge: 225 }, enable: { staff: 'staff', parry: 'staff', dodge: 'dodge', force: 'force' },
+    desc: '天門外關的護法神將，身披玄鐵重甲、手持神將戰戟，面如鐵鑄。他奉命鎮守天門咽喉，對帝釋天忠心耿耿；一戟之下，風雷俱起，萬夫莫開。',
+    abilities: [
+      { name: '神將破軍', kind: 'damage', mult: 2.95, chance: 0.16, msg: '$N$w猛然刺出，戟風呼嘯如雷，一式「神將破軍」直取$n的$l！' },
+      { name: '天門戟陣', kind: 'aoe', mult: 1.85, chance: 0.1, msg: '$N$w橫掃一圈，戟影重重，如天門戟陣般罩向四周！' },
+    ],
+    drops: [{ item: 'shenjiang-halberd', chance: 1 }, { item: 'common/neili-pill', chance: 0.45 }, { item: 'common/jindan-pill', chance: 0.06 }],
+    lines: ['天門外關，閒人止步。', '*戰戟往地上一頓，地面微微一震。', '帝釋天大人神功蓋世，我等能為天門護法，是畢生榮耀。'],
+    ask: [
+      ['神將|天門|護法', '我是天門外關守將。帝釋天大人命我鎮守此處，凡未得詔令者，一概不得入內。'],
+      ['冰皇|天門|護法', '冰皇鎮守內關寒殿，我守外關；他性子冷，我性子直，倒是配合得還算默契。'],
+      ['帝釋天|天門之主|聖心訣', '帝釋天大人已練成聖心訣，天門上下無人能及；我只需守好這道門，其餘不必多想。'],
+    ],
+  },
+  {
+    key: 'binghuang', name: '冰皇', title: '天門護法・冰皇', level: 235, room: 'tianmen-outer', gender: 'male', flags: ['boss', 'spar'], weapon: 'binghuang-ice-blade',
+    ids: ['binghuang', 'ice emperor', '冰皇', '天門冰皇'], skills: { sword: 235, force: 240, parry: 230, dodge: 225 }, enable: { sword: 'sword', parry: 'sword', dodge: 'dodge', force: 'force' },
+    desc: '天門護法冰皇，一身雪白長袍，頭戴寒冰冠，面容蒼白如冰。他內力陰寒，所使冰皇寒刃揮動時空中冰晶紛飛；雖在帝釋天麾下，卻總帶著幾分超然物外的冷淡。',
+    abilities: [
+      { name: '冰皇寒刃', kind: 'damage', mult: 2.85, chance: 0.16, msg: '$N$w一揮，一股刺骨寒氣隨劍氣直逼$n的$l，劍鋒過處冰晶紛落！' },
+      { name: '冰封千里', kind: 'busy', rounds: 2, chance: 0.12, msg: '$N寒冰冠白霧大盛，$w往地上一指，$n只覺雙腳似被寒冰凍住，動作頓時遲緩！' },
+    ],
+    drops: [{ item: 'binghuang-crown', chance: 1 }, { item: 'binghuang-ice-blade', chance: 1 }, { item: 'common/neili-pill', chance: 0.4 }],
+    lines: ['冷嗎？習慣了，就不冷了。', '*呼出的氣息在唇邊結成一縷白霧。', '帝釋天大人想要的，是能凍住整個江湖的力量；我只是一柄比較冷的刀。'],
+    ask: [
+      ['冰皇|天門|護法', '我是冰皇，天門護法。帝釋天大人賜我寒冰冠與這柄寒刃，我便替他守住天門外關的寒氣。'],
+      ['神將|天門|護法', '神將守外關，我守寒殿；他那一身蠻力，倒是挺適合擋在最前面。'],
+      ['帝釋天|聖心訣|天門', '帝釋天的聖心訣已入化境，不過我對那些爭霸之事並無興趣；守好這片寒地，已是我的道。'],
+    ],
+  },
+  {
+    key: 'huangying', name: '皇影', title: '驚寂刀法・七武屠龍刀客', level: 285, room: 'jingji-cliff', gender: 'male', flags: ['boss', 'spar'], weapon: 'jingji-saber',
+    ids: ['huangying', 'huang ying', '皇影', '驚寂刀', '七武屠龍'], skills: { blade: 285, parry: 280, force: 288, dodge: 270 }, enable: { blade: 'blade', parry: 'blade', dodge: 'dodge', force: 'force' },
+    desc: '七武屠龍的核心刀客皇影，孤身立於驚寂崖上，手中驚寂刀漆黑如夜。他少言寡語，刀法卻快到極處；刀名「驚寂」，出刀時萬籟俱寂，只餘一道驚電。',
+    abilities: [
+      { name: '驚寂一刀', kind: 'damage', mult: 3.15, chance: 0.18, charge: true, warn: '$N緩緩拔刀，驚寂崖上風聲忽然全止，連鳥鳴都消失了……', msg: '{HIR}$N一刀劈出，$w劃破寂靜，一道驚電般的刀光直取$n的$l，正是一式「驚寂一刀」！{NOR}' },
+      { name: '七武刀意', kind: 'aoe', mult: 1.95, chance: 0.11, msg: '{HIR}$N$w一轉，七道刀意自崖上散開，如七武齊至般罩向四周！{NOR}' },
+    ],
+    drops: [{ item: 'jingji-saber', chance: 1 }, { item: 'common/neili-pill', chance: 0.5 }, { item: 'common/jindan-pill', chance: 0.08 }],
+    lines: ['刀快，不是為了殺人；是為了在該停的時候，停得下來。', '*望向驚寂崖下的雲海，久久不語。', '七武屠龍，屠的不是龍，是人心裡的貪念；可惜多數人只看見那條龍。'],
+    ask: [
+      ['皇影|驚寂刀|驚寂崖', '皇影，一介刀客。我的刀叫驚寂，出刀時萬籟俱寂，只餘一道驚電；能死在驚寂刀下的人，不算冤枉。'],
+      ['七武屠龍|屠龍|天門', '七武屠龍是為了阻止帝釋天的野心；我與其他六位刀客各有所求，但至少這一戰，我們站在同一邊。'],
+      ['帝釋天|天門|聖心訣', '帝釋天的聖心訣確實可怕，但他忘了：刀客的刀，不是靠權勢養出來的。'],
+    ],
+  },
+];
+
+const ROOMS = {
+  'tianchi-camp': {
+    name: '天池殺手營', desc: '長白山天池旁一處隱秘營寨，帳篷依山而建，四周插著繪有蝙蝠與狼頭的黑色旗幟。營中火把終日不熄，殺手們在暗影裡磨刀、擦爪，等著雄幫主的一紙密令。東邊山道通向天下會・風雲堂。',
+    exits: { east: 'tianxia-hall' }, flags: ['nomh', 'outdoor'], spawns: ['bianfu', 'xuelang', 'duzhu'],
+    details: { '天池|湖水|營寨': '營寨後方便是天池，湖水冷得發黑；殺手們說，任務失敗的人會被丟進湖裡，連屍骨都找不到。', '旗幟|蝙蝠|雪狼': '黑旗上繡著蝙蝠與雪狼，邊角用金線繡了十二道細紋；十二道紋，代表天池十二煞。' },
+  },
+  'shengsi-gate': {
+    name: '生死門', desc: '凌雲窟深處一座孤絕的石門，門上刻著「生死」二字，字跡蒼勁如刀。門後是一條長長的青石甬道，兩壁插滿斷刀殘劍，風從石隙吹過，發出如泣如訴的刀鳴。西邊通往血菩提岩洞。',
+    exits: { west: 'blood-bodhi' }, flags: ['nomh', 'outdoor'], spawns: ['xiehuang', 'zhuhuang', 'daohuang'],
+    details: { '石門|生死|刀痕': '石門上的「生死」二字深入石中寸餘，像是有人以刀尖一筆一畫刻出來的；字縫裡凝著暗紅色的舊痕。', '甬道|斷刀|殘劍': '甬道兩壁插著數不清的斷刀殘劍，有些刀柄上還繫著褪色的布條；每一柄，都曾屬於一位挑戰生死門的刀客。' },
+  },
+  'wushuang-tower': {
+    name: '無雙城・如來塔', desc: '無雙城深處一座古樸高塔，塔身以青磚砌成，飛簷下懸著銅鈴。塔門兩側刻著佛經與劍痕，一半慈悲、一半鋒銳；塔中隱隱傳出誦經聲與劍氣破空之聲。南邊回無雙城・劍聖殿。',
+    exits: { south: 'wushuang-hall' }, flags: ['nomh'], spawns: ['shiwuzun', 'wuer', 'huaimie'],
+    details: { '如來塔|佛經|劍痕': '塔門左側刻著《金剛經》，右側卻是一道道深淺不一的劍痕；經文與劍痕並列，竟說不出的和諧。', '銅鈴|塔頂': '塔頂銅鈴在山風中輕輕作響，鈴聲不疾不徐，像在替塔中守護者數著每一次呼吸。' },
+  },
+  'tianmen-outer': {
+    name: '天門外關', desc: '天門外圍的一道險關，兩側懸崖如削，關前豎著一柄巨大的玄鐵戟，戟桿上結著薄霜。關後便是天門・天極殿；寒風自冰封神殿方向吹來，夾著細碎的冰雪。東邊通往天門・天極殿。',
+    exits: { east: 'tianmen' }, flags: ['nomh', 'outdoor'], spawns: ['shenjiang', 'binghuang'],
+    details: { '玄鐵戟|關門|寒霜': '關前玄鐵戟高逾兩人，戟刃上結著一層薄霜；神將說，那是冰皇的寒氣留下的。', '懸崖|冰雪|外關': '兩側懸崖深不見底，寒風自谷底盤旋而上；尋常高手若想從崖壁潛入，只會落入冰皇布下的寒氣之中。' },
+  },
+  'jingji-cliff': {
+    name: '驚寂崖', desc: '天下會後山一座孤峭的懸崖，崖上寸草不生，只有風與石。崖邊一塊青石被刀氣削得光滑如鏡，皇影時常負手立於石上，望向遠方雲海。南邊回天下會・議事三堂。',
+    exits: { south: 'three-halls' }, flags: ['nomh', 'outdoor'], spawns: ['huangying'],
+    details: { '驚寂|青石|刀痕': '崖邊青石光滑如鏡，石面卻有一道細如髮絲的刀痕，深入石中不知幾許；據說那是皇影試刀時留下的。', '雲海|懸崖': '崖下雲海翻湧，看久了會讓人心神動搖；皇影卻說，刀客的心要靜，才能聽見雲海底下最細微的風聲。' },
+  },
+  'nie-house': {
+    name: '北飲刀廬', desc: '雪嶺荒祠旁一間孤零零的木屋，屋簷下掛著「北飲」兩個斑駁的大字，門前石桌上擺著兩只酒碗。屋內刀架空空，只剩一張磨得發亮的刀砧；雪地上腳印深深，一直延伸到雪嶺盡頭。東邊回雪嶺荒祠。',
+    exits: { east: 'train-78' }, flags: ['nomh', 'outdoor'], spawns: ['nierengwang', 'yanying', 'duanshuai'],
+    details: { '北飲|酒碗|刀廬': '門前石桌上的兩只酒碗，一只刻著「聶」，一只刻著「斷」；碗底都磨得發亮，想來曾有兩個人對飲過無數回。', '刀架|磨刀石|雪地': '屋內刀架空空如也，旁邊卻有一方磨刀石，石面凹下去一道淺淺的刀形；雪地上的腳印一深一淺，像是有人日日在此等候。' },
+  },
+};
+
+const OLD_ADJUST = {
+  'wen-chouchou': { level: 85, weapon: 'common/steel-sword', ask: [
+    ['文醜醜|拜劍山莊|密函', '我是文醜醜，拜劍山莊的弟子。莊主傲天待我很好，可山莊裡的事我也不敢多嘴；你若想打聽什麼，先說來聽聽。'],
+    ['劍魔|師兄|劍', '劍魔師兄整日只顧練劍，劍意越來越偏；莊主說，他再這樣下去，總有一天會被自己的劍反噬。'],
+    ['神兵|開光|絕世出世', '拜劍山莊百年來都在等一柄「絕世出世」的神兵。莊主和夫人把全部心血都放在開光鑄劍上，連做夢都想著那一天的劍鳴。'],
+  ] },
+  'ni-pusa': { level: 95, weapon: 'common/wooden-sword', ask: [
+    ['泥菩薩|批言|神算', '我這雙眼睛看不見，卻看得見人心；你想問前程，我得先瞧瞧你的心。'],
+    ['火麒麟|血菩提|凌雲窟', '凌雲窟深處有一條火麒麟，牠守著血菩提；那東西能救人，也能害人，全看使用的人心術如何。'],
+  ] },
+  'ao-tian': { level: 180, weapon: 'common/steel-sword', ask: [
+    ['劍魔|拜劍山莊|凶劍', '劍魔是我山莊最鋒利的一柄劍，可惜劍意太偏；總有一天，他會明白「絕世出世」不是只靠殺氣。'],
+    ['傲夫人|鑄劍|夫妻', '夫人鑄劍的手藝遠勝於我；拜劍山莊能有今日，一半靠她的爐火，一半靠我這張老臉。'],
+  ] },
+  'ao-furen': { level: 160, weapon: 'common/steel-sword', ask: [
+    ['傲夫人|劍塚|鑄劍', '劍塚裡埋的都是拜劍山莊歷代鑄劍師未成的劍；每一柄都差一口氣，差的那口氣，就是鑄劍人的命。'],
+    ['文醜醜|徒弟|山莊', '醜醜這丫頭聰明，學鑄劍也快；只是山莊這幾年人心浮動，我總怕她學了手藝，卻守不住心。'],
+  ] },
+  'wu-wudi': { level: 365, weapon: 'common/steel-sword', ask: [
+    ['十強武道|石壁|十強', '十強武道石壁上刻著歷代十強高手留下的武道感悟；你能看懂多少，就能拿走多少。'],
+  ] },
+  'huo-qilin': { level: 290, flagsKeep: ['animal', 'boss', 'aggressive'] },
+};
+
+function addAsk(npc, list) {
+  if (!npc) return;
+  npc.ask ||= {};
+  for (const [topic, ans] of list || []) if (!(topic in npc.ask)) npc.ask[topic] = ans;
+}
+
+function makeNpc(spec) {
+  const ids = [...new Set([spec.key, ...(spec.ids || []), spec.name])];
+  const ask = {};
+  for (const [topic, ans] of spec.ask || []) ask[topic] = ans;
+  return {
+    name: spec.name, title: spec.title, ids, desc: spec.desc, gender: spec.gender, level: spec.level,
+    skills: spec.skills, enable: spec.enable, weapon: spec.weapon,
+    abilities: spec.abilities, drops: spec.drops, flags: spec.flags,
+    chat: { chance: 0.04, lines: spec.lines || ['……'] }, ask,
+  };
+}
+
+function applyFengyunRoster2(zone) {
+  if (!zone || typeof zone !== 'object') return zone;
+  if (zone.id && zone.id !== 'w-fengyun') return zone;
+  zone.items ||= {};
+  for (const [k, it] of Object.entries(ROSTER2_ITEMS)) if (!zone.items[k]) zone.items[k] = it;
+  zone.npcs ||= {};
+  for (const spec of NEW_NPCS) if (!zone.npcs[spec.key]) zone.npcs[spec.key] = makeNpc(spec);
+
+  // 既有角色等級與資料校正（本模組在 w-fengyun 載入末段執行；level-rebalance 無這些 id 的覆寫）。
+  const adjust = {
+    'wen-chouchou': 85, 'ni-pusa': 95, 'ao-tian': 180, 'ao-furen': 160, 'huo-qilin': 290, 'wu-wudi': 365,
+  };
+  for (const [k, lv] of Object.entries(adjust)) {
+    const npc = zone.npcs[k];
+    if (!npc) continue;
+    npc.level = lv;
+    if (k === 'huo-qilin') {
+      npc.flags ||= [];
+      for (const f of ['animal', 'boss', 'aggressive']) if (!npc.flags.includes(f)) npc.flags.push(f);
+    }
+    const adv = OLD_ADJUST[k];
+    if (adv) {
+      if (adv.weapon && !npc.weapon) npc.weapon = adv.weapon;
+      addAsk(npc, adv.ask);
+      if (!(npc.abilities || []).length) {
+        const abs = {
+          'wen-chouchou': [
+            { name: '醜劍刺', kind: 'damage', mult: 2.2, chance: 0.14, msg: '$N$w一顫，劍尖抖出一點寒星，直刺$n的$l！' },
+            { name: '劍莊秘步', kind: 'busy', rounds: 1, chance: 0.1, msg: '$N足尖一點，身形滑向$n側後，$n一時竟失了她的蹤影！' },
+          ],
+          'ni-pusa': [
+            { name: '天機指', kind: 'damage', mult: 2.1, chance: 0.14, msg: '$N枯瘦手指一彈，一道指風無聲無息地點向$n的$l！' },
+            { name: '批言惑心', kind: 'busy', rounds: 1, chance: 0.11, msg: '$N低聲念了一句批言，$n心頭一震，招式竟慢了半拍！' },
+          ],
+          'ao-tian': [
+            { name: '傲劍開光', kind: 'damage', mult: 2.5, chance: 0.15, msg: '$N$w一舉，劍身彷彿吸盡爐火之光，一式「傲劍開光」直取$n的$l！' },
+            { name: '莊主劍令', kind: 'busy', rounds: 1, chance: 0.1, msg: '$N劍尖一擺，拜劍山莊的劍令如山，$n一時竟不敢妄動！' },
+          ],
+          'ao-furen': [
+            { name: '爐火劍', kind: 'damage', mult: 2.3, chance: 0.14, msg: '$N$w斜挑，劍身帶著鑄爐餘溫，直削$n的$l！' },
+            { name: '淬火一擊', kind: 'busy', rounds: 1, chance: 0.1, msg: '$N手腕一抖，$w震出一串火星，$n眼前一花，攻勢頓緩！' },
+          ],
+          'wu-wudi': [
+            { name: '十強武道', kind: 'damage', mult: 3.2, chance: 0.17, msg: '$N一拳轟出，十強武道石壁上的拳意彷彿隨之湧現，直取$n的$l！' },
+            { name: '武道天壁', kind: 'aoe', mult: 2.0, chance: 0.1, msg: '$N雙臂一振，一股浩瀚拳風如石壁壓落，罩向四周！' },
+          ],
+        };
+        if (abs[k]) npc.abilities = abs[k];
+      }
+    }
+  }
+
+  zone.rooms ||= {};
+  for (const [key, r] of Object.entries(ROOMS)) {
+    const id = `w-fengyun/${key}`;
+    if (!zone.rooms[key]) {
+      zone.rooms[key] = {
+        name: r.name, desc: r.desc, exits: { ...r.exits }, flags: r.flags, spawns: [],
+        details: r.details,
+      };
+    }
+    const room = zone.rooms[key];
+    room.spawns ||= [];
+    for (const k of r.spawns) if (!room.spawns.some((s) => (s.npc || s) === k)) room.spawns.push({ npc: k, max: 1 });
+    // 互逆出口（只在空閒方向補，不覆蓋既有出口）。
+    for (const [dir, to] of Object.entries(r.exits)) {
+      const targetKey = to.replace(/^w-fengyun\//, '');
+      if (zone.rooms[targetKey] && !zone.rooms[targetKey].exits?.[OPP[dir]]) {
+        zone.rooms[targetKey].exits ||= {};
+        zone.rooms[targetKey].exits[OPP[dir]] = id;
+      }
+    }
+  }
+  // 劍魔屬拜劍山莊，本輪新房間不含拜劍山莊；在既有問劍正廳加 spawn（不搬走既有角色）。
+  const bjHall = zone.rooms['baijian-hall'];
+  if (bjHall) {
+    bjHall.spawns ||= [];
+    if (!bjHall.spawns.some((s) => (s.npc || s) === 'jianmo')) bjHall.spawns.push({ npc: 'jianmo', max: 1 });
+  }
+  // 既有接點房補上通往新房的方位描述（v56 檢查每個出口方向都要寫在描述中）。
+  const anchorDesc = {
+    'tianxia-hall': '西邊山道通往天池殺手營。',
+    'blood-bodhi': '東邊石隙通向生死門。',
+    'tianmen': '西邊險道通往天門外關。',
+    'three-halls': '北邊山道通往驚寂崖。',
+    'train-78': '西邊小徑通往北飲刀廬。',
+  };
+  for (const [k, txt] of Object.entries(anchorDesc)) {
+    const r = zone.rooms[k];
+    if (r && typeof r.desc === 'string' && !r.desc.includes(txt)) r.desc = r.desc.replace(/[。\s]*$/, '。') + txt;
+  }
+  // 火麒麟：保留既有掉落（血菩提 100%）、aggressive 與 animal；補 ask 與 abilities 以配合補遺體檢。
+  const qilin = zone.npcs['huo-qilin'];
+  if (qilin) {
+    addAsk(qilin, [
+      ['血菩提|火麒麟|凌雲窟', '火麒麟守著血菩提，那是凌雲窟最深處的靈物；牠一身赤鱗如火，尋常高手近不得身。'],
+      ['火麒麟|麒麟|異獸', '傳說火麒麟是上古異獸，刀槍不入、口吐烈焰；牠守護血菩提，也守護著凌雲窟不為人知的秘密。'],
+      ['血菩提|靈藥|功效', '血菩提能增益功力、療癒重傷，但必須以火麒麟之血澆灌；若無緣強求，反會被牠的烈焰所傷。'],
+    ]);
+    if (!(qilin.abilities || []).length) {
+      qilin.abilities = [
+        { name: '火麒麟焰', kind: 'damage', mult: 3.0, chance: 0.17, msg: '$N張口噴出一團赤紅烈焰，$w裹著灼熱火舌直撲$n的$l！' },
+        { name: '血菩提護體', kind: 'aoe', mult: 1.9, chance: 0.1, msg: '$N週身赤鱗一亮，火勢如潮水般向四周蔓延，逼得眾人連退數步！' },
+      ];
+    }
+  }
+  return zone;
+}
+
+const OPP = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up', northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest' };
+
+Object.defineProperty(__exports, "ROSTER2_ITEMS", { enumerable: true, get: () => ROSTER2_ITEMS });
+Object.defineProperty(__exports, "applyFengyunRoster2", { enumerable: true, get: () => applyFengyunRoster2 });
+};
+__defs["core/content/fengyun-stories2.js"] = function (__exports, __require) {
+// 風雲補遺（v93）：天下會天池殺手、生死門邪皇魔刀、凌雲窟南麟北飲、天門外關神將冰皇、無雙城如來神掌五條支線，
+// 以及如來神掌／魔刀／創刀／斷情七絕／驚寂刀法五門新武學與秘笈。由 fengyun-extra2.js 在 w-fengyun 載入時套用。
+const { installFengyunArts2 } = __require("core/content/fengyun-arts2.js");
+
+const ITEMS2 = {
+  'tianchi-token': {
+    name: '天池令牌', ids: ['tianchi token', 'tianchi badge', '天池令牌', '天池令'], unit: '面',
+    type: 'misc', value: 9000, weight: 1,
+    desc: '天池殺手營的黑色鐵牌，牌面刻著一朵雪蓮與「天池」二字；文醜醜說，憑此牌可向天下會領一份除害賞金。',
+  },
+  'modao-token': {
+    name: '魔刀令', ids: ['modao token', 'demon blade token', '魔刀令', '魔刀令牌'], unit: '面',
+    type: 'misc', value: 18000, weight: 1,
+    desc: '刀皇與第一邪皇共同煉製的暗紅鐵令，牌身隱隱透出血光；持有此令，便算得到魔刀一脈的承認。',
+  },
+  'xueyin-saber': {
+    name: '雪飲刀', ids: ['xueyin sabre', 'snow drink saber', '雪飲刀', '雪飲'], unit: '柄',
+    type: 'weapon', weapon: { skill: 'blade', damage: 35 }, value: 16000, weight: 3,
+    desc: '北飲狂刀聶人王的佩刀，刀身冰寒如雪、刀光冷冽如月；刀名「雪飲」，飲的是敵人血，也是持刀人的寂寞。',
+  },
+  'huolin-sword': {
+    name: '火麟劍', ids: ['huolin sword', 'fire qilin sword', '火麟劍', '火麟'], unit: '柄',
+    type: 'weapon', weapon: { skill: 'sword', damage: 34 }, value: 15500, weight: 3,
+    desc: '南麟劍首斷帥的佩劍，劍身赤紅如麒麟鱗，出鞘時熱浪逼人；與雪飲刀並稱「南麟北飲」。',
+  },
+  'jingji-saber': {
+    name: '驚寂刀', ids: ['jingji saber', 'silent cliff saber', '驚寂刀', '驚寂'], unit: '柄',
+    type: 'weapon', weapon: { skill: 'blade', damage: 32 }, value: 14000, weight: 2,
+    desc: '驚寂崖上流傳的長刀，刀身烏沉、出鞘無聲；刀名「驚寂」，取的是寂靜之中忽然而至的驚雷。',
+  },
+  'rulai-bead': {
+    name: '如來佛珠', ids: ['rulai beads', 'buddha beads', '如來佛珠', '佛珠'], unit: '串',
+    type: 'armor', armor: { slot: 'accessory', ac: 7 }, value: 12000, weight: 1,
+    desc: '無雙城護法高僧所持的一串沉香佛珠，每顆珠子都刻著一尊小佛；據說持之誦經，心神安定、外邪難侵。',
+  },
+};
+
+const STORIES = [
+  {
+    id: 'w-fengyun-tianchi',
+    title: '天下會・天池殺手',
+    giver: 'wen-chouchou',
+    topic: '天池|密函|殺手|十二煞',
+    min: 85,
+    levels: '85–185',
+    intro: '文醜醜把一張沾著雪水的密函拍在桌上，壓低聲音：「這是從三分校場流出來的密函，天下會暗地裡養了一批天池殺手，領頭的叫蝙蝠，還有個像雪地裡餓狼一樣的雪狼。他們專替雄霸做見不得光的買賣，也替十二煞打探消息。你陪我去天池走一趟，把這兩個禍害除掉，我替你向幫主請功。」',
+    steps: [
+      { title: '天池密函', desc: '在拜劍山莊問文醜醜天池密函的來歷（ask 文醜醜 about 密函）。', goal: { type: 'ask', npc: 'w-fengyun/wen-chouchou', topic: '密函|天池' },
+        done: '文醜醜指著密函上的雪蓮印記：「蝙蝠就在天池殺手營，雪狼守著後山雪道。他們認牌不認人，但見了生面孔會先問話；你照我教的話答，先把來歷問清楚。」', reward: { exp: 12000, pot: 5000, gold: 4000 } },
+      { title: '蝙蝠問路', desc: '到天池殺手營找蝙蝠打聽天池十二煞的行蹤（ask 蝙蝠 about 天池）。', goal: { type: 'ask', npc: 'w-fengyun/bianfu', topic: '天池|十二煞' },
+        done: '蝙蝠咧開嘴，露出一口白牙：「十二煞輪流值班，最近輪到我和雪狼守這座天池；你若想活著下山，最好別多問。」', reward: { exp: 12000, pot: 5000, gold: 4000 } },
+      { title: '雪狼盤問', desc: '到天池後山雪道問雪狼，套出他與蝙蝠的暗號（ask 雪狼 about 天池）。', goal: { type: 'ask', npc: 'w-fengyun/xuelang', topic: '天池|暗號' },
+        done: '雪狼冷冷道：「今晚暗號是『雪落天池』。你記住了，也別忘了——知道太多的人，通常活不長。」', reward: { exp: 12000, pot: 5000, gold: 4000 } },
+      { title: '除蝙蝠', desc: '與文醜醜合力擊殺天池殺手蝙蝠（L165）。', goal: { type: 'kill', target: 'w-fengyun/bianfu', count: 1 },
+        done: '蝙蝠倒在雪地裡，那張總是帶笑的臉終於僵住。文醜醜喘著氣道：「還有雪狼，他比蝙蝠更難纏，小心他的雪地伏擊。」', reward: { exp: 26000, pot: 8000, gold: 7000 } },
+      { title: '除雪狼', desc: '追殺天池殺手雪狼（L185），為天池除去最後一害。', goal: { type: 'kill', target: 'w-fengyun/xuelang', count: 1 },
+        done: '雪狼悶哼一聲倒在雪中，手中還攥著一枚刻有十二煞印記的銅哨。天池的風雪一下子靜了。', reward: { exp: 32000, pot: 10000, gold: 9000 } },
+      { title: '天池覆命', desc: '帶著天池令牌回拜劍山莊向文醜醜覆命（ask 文醜醜 about 覆命）。', goal: { type: 'ask', npc: 'w-fengyun/wen-chouchou', topic: '覆命|消息|回報' },
+        done: '文醜醜接過令牌，眼中閃過一絲快意：「天池十二煞少了一個暗樁，三分校場的密函也該斷了。幫主那邊，我會替你美言幾句。」', reward: { exp: 14000, pot: 6000, gold: 5000, title: '天池除害', items: ['w-fengyun/tianchi-token'] } },
+    ],
+    finale: '天池的雪又落了一夜，掩住了殺手營的腳印。回程路上，文醜醜把天池令牌塞給你：「留著吧，往後走江湖，天下會的人見了這塊牌，多少要給你三分面子。」',
+    thanks: '文醜醜拱手：「多謝你替天池除害；下回天下會有什麼風吹草動，我先給你遞消息。」',
+    reward: { title: '天池除害', items: ['w-fengyun/tianchi-token'] },
+  },
+  {
+    id: 'w-fengyun-shengsi',
+    title: '生死門・邪皇魔刀',
+    giver: 'daohuang',
+    topic: '生死門|魔刀|邪皇|第一邪皇',
+    min: 250,
+    levels: '250–345',
+    intro: '刀皇站在生死門前，手中長刀斜指石壁：「第一邪皇是我師兄，也是魔刀的創始人。他為練魔刀走入歧途，如今在生死門後閉關，見人就問『魔刀何在』。你若想得魔刀真傳，先過我這關，再去見他——不過別怪老夫沒提醒你：他的刀，已經不完全屬於他自己了。」',
+    steps: [
+      { title: '豬皇引路', desc: '向豬皇打聽第一邪皇與生死門的往事（ask 豬皇 about 魔刀）。', goal: { type: 'ask', npc: 'w-fengyun/zhuhuang', topic: '魔刀|邪皇' },
+        done: '豬皇啃著手中的肉骨頭，含糊道：「師兄當年練魔刀練到走火入魔，刀皇勸不住，只能守在生死門外。你要進去，得先讓刀皇點頭。」', reward: { exp: 40000, pot: 15000, gold: 15000 } },
+      { title: '刀皇問心', desc: '向刀皇表明求取魔刀的決心（ask 刀皇 about 邪皇）。', goal: { type: 'ask', npc: 'w-fengyun/daohuang', topic: '邪皇|魔刀' },
+        done: '刀皇盯著你看了半晌：「第一邪皇的魔刀，以魔心馭刀；若你心有牽掛，刀意便會反噬。去吧，生死門就在後面。」', reward: { exp: 40000, pot: 15000, gold: 15000 } },
+      { title: '邪皇試刀', desc: '進入生死門，向第一邪皇請教魔刀（ask 第一邪皇 about 魔刀）。', goal: { type: 'ask', npc: 'w-fengyun/xiehuang', topic: '魔刀|生死門' },
+        done: '第一邪皇抬起頭，眼中血光一閃：「要學魔刀？先接我三刀。接得住，魔刀秘笈歸你；接不住，把命留下。」', reward: { exp: 40000, pot: 15000, gold: 15000 } },
+      { title: '生死門前', desc: '踏進生死門，直面第一邪皇的魔刀（enter 生死門）。', goal: { type: 'enter', room: 'w-fengyun/shengsi-gate' },
+        done: '生死門內寒氣逼人，石壁上盡是刀痕；第一邪皇的魔刀已出鞘，暗紅刀光映得滿室血影。', reward: { exp: 30000, pot: 12000, gold: 12000 } },
+      { title: '邪皇魔刀', desc: '以切磋方式接下第一邪皇的魔刀（L345，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/xiehuang', count: 1 },
+        done: '第一邪皇收刀而立，眼中血光漸退：「好，你接住了。魔刀不在招式，在於能否守住本心。這本秘笈，你拿去。」', reward: { exp: 90000, pot: 30000, gold: 30000, items: ['w-fengyun/modao-manual'] } },
+      { title: '魔刀入手', desc: '翻開第一邪皇所贈的《魔刀》秘笈（collect 魔刀秘笈）。', goal: { type: 'collect', item: 'w-fengyun/modao-manual', count: 1 },
+        done: '秘笈入手，紙頁上暗紅字跡彷彿仍在流動；刀皇在門外咳了一聲：「得了魔刀，別忘了魔刀一脈的規矩。」', reward: { exp: 20000, pot: 8000, gold: 8000 } },
+      { title: '刀皇覆命', desc: '回到生死門外，向刀皇覆命（ask 刀皇 about 覆命）。', goal: { type: 'ask', npc: 'w-fengyun/daohuang', topic: '覆命|消息|回報' },
+        done: '刀皇接過魔刀令，長長吐出一口氣：「師兄總算肯把魔刀交出來了。這門刀法霸道，你日後行走江湖，切記莫讓刀意反客為主。」', reward: { exp: 40000, pot: 15000, gold: 15000, title: '魔刀傳人', items: ['w-fengyun/modao-token', 'w-fengyun/duanqing-qijue-manual'] } },
+    ],
+    finale: '生死門緩緩合上，門內的血色刀光卻在你心頭久久不散。刀皇將《斷情七絕》刀譜交到你手中：「魔刀之後，更要知道何時收刀；這套斷情七絕，或許能幫你守住那一線清明。」',
+    thanks: '刀皇負手而立：「魔刀傳人，往後這條路不好走；但願你再回生死門時，還認得自己。」',
+    reward: { title: '魔刀傳人', items: ['w-fengyun/modao-token', 'w-fengyun/duanqing-qijue-manual'] },
+  },
+  {
+    id: 'w-fengyun-nanlin',
+    title: '凌雲窟・南麟北飲',
+    giver: 'nierengwang',
+    topic: '南麟北飲|雪飲刀|火麟劍|斷帥',
+    min: 240,
+    levels: '240–290',
+    intro: '聶人王抱著那柄冰冷的雪飲刀，望著凌雲窟深處：「南麟劍首斷帥，北飲狂刀聶人王——當年我與他齊名，後來他入了凌雲窟，我也退隱北飲刀廬。如今火麒麟異動，火麟劍與雪飲刀原主的舊帳，也該做個了結。你若願意，替我走一趟。」',
+    steps: [
+      { title: '顏盈敘舊', desc: '向顏盈打聽南麟北飲的往事（ask 顏盈 about 南麟北飲）。', goal: { type: 'ask', npc: 'w-fengyun/yanying', topic: '南麟北飲|斷帥' },
+        done: '顏盈輕嘆：「南麟北飲，當年是何等風光；斷帥的劍、聶人王的刀，一個如烈火，一個如寒冰。他們之間的事，不是外人能說清的。」', reward: { exp: 35000, pot: 13000, gold: 13000 } },
+      { title: '斷帥問劍', desc: '向斷帥表明來意，請他重提南麟北飲之約（ask 斷帥 about 聶人王）。', goal: { type: 'ask', npc: 'w-fengyun/duanshuai', topic: '聶人王|斷帥' },
+        done: '斷帥撫著火麟劍，眼中燃起一線火光：「聶人王還記得我？好，就讓後輩看看，究竟是南麟的火麟劍利，還是北飲的雪飲刀快。」', reward: { exp: 35000, pot: 13000, gold: 13000 } },
+      { title: '北飲刀廬', desc: '與聶人王一同前往北飲刀廬（ask 聶人王 about 刀廬）。', goal: { type: 'ask', npc: 'w-fengyun/nierengwang', topic: '刀廬|雪飲刀' },
+        done: '聶人王推開刀廬木門，屋內陳設簡樸，牆上只掛著一柄空刀鞘：「雪飲刀隨我半生，如今也該讓它再飲一次熱血了。」', reward: { exp: 35000, pot: 13000, gold: 13000 } },
+      { title: '踏入刀廬', desc: '進入北飲刀廬（enter 北飲刀廬）。', goal: { type: 'enter', room: 'w-fengyun/nie-house' },
+        done: '刀廬內光線昏暗，牆角一柄火麟劍與一柄雪飲刀並列而懸，南麟北飲的舊約彷彿就在眼前。', reward: { exp: 25000, pot: 10000, gold: 10000 } },
+      { title: '南麟北飲', desc: '與斷帥切磋，了結南麟北飲的舊約（L255，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/duanshuai', count: 1 },
+        done: '斷帥收劍大笑：「好！後輩之中總算有人接得下南麟北飲！火麟劍、雪飲刀，就交給你帶回刀廬，也算全了當年的情分。」', reward: { exp: 85000, pot: 28000, gold: 28000, items: ['w-fengyun/xueyin-saber', 'w-fengyun/huolin-sword'] } },
+      { title: '雪飲火麟', desc: '帶回雪飲刀與火麟劍（collect 雪飲刀）。', goal: { type: 'collect', item: 'w-fengyun/xueyin-saber', count: 1 },
+        done: '雪飲刀入手冰寒刺骨，火麟劍卻在另一手微微發燙；一冷一熱，正是南麟北飲的寫照。', reward: { exp: 20000, pot: 8000, gold: 8000 } },
+      { title: '刀廬覆命', desc: '回北飲刀廬向聶人王覆命（ask 聶人王 about 覆命）。', goal: { type: 'ask', npc: 'w-fengyun/nierengwang', topic: '覆命|消息|回報' },
+        done: '聶人王接過雪飲刀，手指在刀身上輕輕一抹：「老朋友，好久不見。這回你跟著新主人，可別再讓它蒙塵。」', reward: { exp: 40000, pot: 15000, gold: 15000, title: '南麟北飲', items: ['w-fengyun/chuangdao-manual'] } },
+    ],
+    finale: '北飲刀廬外的雪落了又停。聶人王將一冊《創刀》刀譜交給你：「斷帥的刀意是破而後立，我的刀意是守而後發；這冊創刀，是我們二人的一點心得。往後你握刀時，別忘了刀可以是冷的，人心卻不能冷。」',
+    thanks: '聶人王拍了拍你的肩：「南麟北飲，今日總算後繼有人。日後凌雲窟若有異動，還望你再來。」',
+    reward: { title: '南麟北飲', items: ['w-fengyun/chuangdao-manual'] },
+  },
+  {
+    id: 'w-fengyun-tianmen-outer',
+    title: '天門外關・神將冰皇',
+    giver: 'huangying',
+    topic: '天門外關|神將|冰皇|天門',
+    min: 260,
+    levels: '260–350',
+    intro: '皇影按著腰間長刀，立在天門外關的石階前：「帝釋天麾下護法神將、冰皇，一個比一個難纏。他們替帝釋天守著外關，也替七武屠龍之局擋住外來的刀。你若真想破天門，先過我這一關，再過他們——只是別忘了，天門的刀，從來不只一把。」',
+    steps: [
+      { title: '皇影問刀', desc: '向皇影打聽天門外關的守備（ask 皇影 about 天門外關）。', goal: { type: 'ask', npc: 'w-fengyun/huangying', topic: '天門外關|神將' },
+        done: '皇影道：「神將守前關，冰皇守後關；兩人都是帝釋天麾下護法，刀法一剛一寒，正好互補。你要破關，得先把他們各自的刀路問清楚。」', reward: { exp: 45000, pot: 16000, gold: 16000 } },
+      { title: '神將問路', desc: '向神將打聽冰皇的刀法（ask 神將 about 冰皇）。', goal: { type: 'ask', npc: 'w-fengyun/shenjiang', topic: '冰皇|天門' },
+        done: '神將聲如洪鐘：「冰皇的刀冷，我的刀重；你若能接住我的刀，再去見他也不遲。」', reward: { exp: 45000, pot: 16000, gold: 16000 } },
+      { title: '冰皇問心', desc: '向冰皇打聽天門外關的虛實（ask 冰皇 about 天門）。', goal: { type: 'ask', npc: 'w-fengyun/binghuang', topic: '天門|外關' },
+        done: '冰皇淡淡道：「帝釋天的天門，不是誰都能進；你若真要破關，先問過我們三人手中的刀。」', reward: { exp: 45000, pot: 16000, gold: 16000 } },
+      { title: '踏入外關', desc: '踏進天門外關（enter 天門外關）。', goal: { type: 'enter', room: 'w-fengyun/tianmen-outer' },
+        done: '天門外關寒霧繚繞，石階兩旁立著兩尊持刀石像；神將與冰皇一左一右守在山門前，皇影立於階上。', reward: { exp: 30000, pot: 12000, gold: 12000 } },
+      { title: '神將試刀', desc: '與天門護法神將切磋（L240，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/shenjiang', count: 1 },
+        done: '神將收刀大笑：「好！接得住我這一刀，你有資格再往前走。」', reward: { exp: 55000, pot: 20000, gold: 20000 } },
+      { title: '冰皇試刀', desc: '與天門護法冰皇切磋（L235，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/binghuang', count: 1 },
+        done: '冰皇收刀退開一步：「你的刀比我想的更穩；外關的門，現在為你開著。」', reward: { exp: 55000, pot: 20000, gold: 20000 } },
+      { title: '皇影斷後', desc: '與天門護法皇影切磋（L285，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/huangying', count: 1 },
+        done: '皇影長刀歸鞘，微微頷首：「三關已過。帝釋天麾下護法，也不過如此——至少今日是如此。」', reward: { exp: 65000, pot: 24000, gold: 24000, items: ['w-fengyun/jingji-daofa-manual'] } },
+      { title: '天門覆命', desc: '向皇影（或無名）覆命，回報天門外關已破（ask 皇影 about 覆命）。', goal: { type: 'ask', npc: 'w-fengyun/huangying', topic: '覆命|消息|回報' },
+        done: '皇影將一柄驚寂刀遞給你：「外關既破，驚寂刀與這套刀法，該由破關之人帶走。往後面對帝釋天與七武屠龍之局，你若還記得今日三刀，便不會輕易敗了。」', reward: { exp: 45000, pot: 16000, gold: 16000, title: '天門破關', items: ['w-fengyun/jingji-saber'] } },
+    ],
+    finale: '天門外關的石階上，寒霧漸漸散去。皇影、神將與冰皇並肩而立，目送你走下石階；皇影朗聲道：「天門破關，往後七武屠龍，少不了你一份。」',
+    thanks: '皇影抱刀一禮：「驚寂刀法重在寂靜；希望下次再見，你已能讓帝釋天也聽見那一刀。」',
+    reward: { title: '天門破關', items: ['w-fengyun/jingji-saber'] },
+  },
+  {
+    id: 'w-fengyun-rulai',
+    title: '無雙城・如來神掌',
+    giver: 'shiwuzun',
+    topic: '如來神掌|無雙城|鐵心島|萬劍歸宗',
+    min: 190,
+    levels: '190–235',
+    intro: '釋武尊雙手合十，緩緩道：「無雙城後山有一座如來塔，塔中藏著本寺歷代護法相傳的如來神掌。近來無雙城與天下會摩擦漸起，劍聖前輩又閉關不出；老衲想請你護送我到塔前，與鐵心島來的懷滅施主印證武學。若能以慈悲心化去他的戾氣，如來神掌也該找一位新傳人了。」',
+    steps: [
+      { title: '釋武尊說法', desc: '向釋武尊請教如來神掌的淵源（ask 釋武尊 about 如來神掌）。', goal: { type: 'ask', npc: 'w-fengyun/shiwuzun', topic: '如來神掌|無雙城' },
+        done: '釋武尊指著塔頂：「如來神掌共有九式，本寺所傳以佛光初現為始、萬佛朝宗為終。學掌之前，先學慈悲；若心存殺念，掌力再強也只是魔道。」', reward: { exp: 30000, pot: 11000, gold: 11000 } },
+      { title: '無二引見', desc: '向無二詢問釋武尊的近況（ask 無二 about 釋武尊）。', goal: { type: 'ask', npc: 'w-fengyun/wuer', topic: '釋武尊|如來神掌' },
+        done: '無二笑道：「釋武尊那個老和尚，平日裡最愛說佛法，動起手來掌力可不含糊。你要學如來神掌，先得讓他看到你的誠心。」', reward: { exp: 30000, pot: 11000, gold: 11000 } },
+      { title: '懷滅問路', desc: '向懷滅打聽鐵心島與如來塔的舊事（ask 懷滅 about 鐵心島）。', goal: { type: 'ask', npc: 'w-fengyun/huaimie', topic: '鐵心島|如來塔' },
+        done: '懷滅冷聲道：「鐵心島武學與無雙城本就不是一路；我來此只為印證刀掌，不為傷人。若你接得下我的刀，我自然心服。」', reward: { exp: 30000, pot: 11000, gold: 11000 } },
+      { title: '如來塔前', desc: '前往無雙城如來塔（enter 如來塔）。', goal: { type: 'enter', room: 'w-fengyun/wushuang-tower' },
+        done: '如來塔矗立在無雙城後山，塔身古樸、石階生苔；釋武尊緩步登塔，懷滅已在塔前等候。', reward: { exp: 22000, pot: 9000, gold: 9000 } },
+      { title: '神掌印證', desc: '與釋武尊切磋如來神掌（L215，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/shiwuzun', count: 1 },
+        done: '釋武尊雙掌合十，笑意溫和：「施主心中雖有爭勝之念，掌風卻不帶殺意；如來神掌，正該由這樣的人傳承。」', reward: { exp: 50000, pot: 18000, gold: 18000 } },
+      { title: '懷滅印證', desc: '與鐵心島懷滅切磋（L235，fight／duel，壓制功力；取勝即可）。', goal: { type: 'duel', target: 'w-fengyun/huaimie', count: 1 },
+        done: '懷滅收刀，眼中戾氣漸消：「我輸了。鐵心島的刀終究少了幾分從容；這枚佛珠與如來神掌秘笈，該由你帶走。」', reward: { exp: 60000, pot: 22000, gold: 22000, items: ['w-fengyun/rulai-shenzhang-manual'] } },
+      { title: '如來覆命', desc: '向釋武尊（或無二）覆命，完成如來神掌傳承（ask 釋武尊 about 覆命）。', goal: { type: 'ask', npc: 'w-fengyun/shiwuzun', topic: '覆命|消息|回報' },
+        done: '釋武尊合十微笑：「如來神掌傳人，今日總算有了著落。往後無雙城與天下會若有爭端，還望你多以慈悲為念。」', reward: { exp: 30000, pot: 11000, gold: 11000, title: '如來傳人', items: ['w-fengyun/rulai-bead'] } },
+    ],
+    finale: '無雙城後山的鐘聲響了三下，如來塔前的石階被夕陽染成金色。釋武尊立在塔門前，望著你手中的秘笈與佛珠：「佛光初現，照見本心；萬佛朝宗，普度眾生。施主，後會有期。」',
+    thanks: '釋武尊雙手合十：「如來傳人，他日江湖再會，老衲再為你講一段佛法。」',
+    reward: { title: '如來傳人', items: ['w-fengyun/rulai-bead'] },
+  },
+];
+
+const SPAR_TARGETS = ['w-fengyun/xiehuang', 'w-fengyun/duanshuai', 'w-fengyun/shenjiang', 'w-fengyun/binghuang', 'w-fengyun/huangying', 'w-fengyun/shiwuzun', 'w-fengyun/huaimie'];
+
+// 後備：若並行的 fengyun-roster2 尚未建立人物／房間（或部分缺漏），在 stories2 載入時補上最小可玩資料。
+// roster2 先套用，因此其完整資料不會被覆蓋；本段只補缺。
+const OPP = { north: 'south', south: 'north', east: 'west', west: 'east', northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest', up: 'down', down: 'up' };
+const FB_ROOMS = [
+  ['tianchi-camp', '天池・殺手營', 'baijian-courtyard', ['outdoor'], '天池山腰的殺手營，帳篷、火盆與雪地腳印散落各處；這裡平日不許外人靠近。', ['帳篷|火盆', '營帳間的雪地被踩得結實，火盆裡埋著半截沒燒完的密函封蠟。', '殺手|雪蓮', '營旗上繡著雪蓮與十二煞的暗紋。']],
+  ['wushuang-tower', '無雙城・如來塔', 'wushuang-hall', ['indoor'], '無雙城後山的古塔，石階生苔、塔門厚重，塔中供著一尊拈花佛像。', ['佛像|佛珠', '佛像掌心托著一串沉香佛珠，香氣淡而不散。', '石階|塔門', '石階上留著長年掃地的痕跡，塔門一側刻著如來神掌的招式名。']],
+  ['tianmen-outer', '天門・外關', 'tianmen', ['outdoor'], '天門山門之外的石階與關隘，寒霧繚繞，兩旁立著持刀石像。', ['石像|石階', '石像刀鋒向內，像是把整條山道都守死了。', '寒霧|關隘', '寒霧深處傳來金屬摩擦聲，似有神將與冰皇把守。']],
+  ['jingji-cliff', '驚寂崖', 'three-halls', ['outdoor'], '天下會後山的斷崖，崖風呼嘯，石壁上刻滿刀痕，崖邊有一座半掩的石門。', ['刀痕|石壁', '石壁上的刀痕深淺不一，最新的一道還帶著暗紅血光。', '石門|生死門', '石門之後寒氣更重，正是生死門所在。']],
+  ['shengsi-gate', '生死門', 'jingji-cliff', ['indoor', 'dark'], '驚寂崖後的石門，門後是一間空曠石室，石壁上盡是魔刀留下的血痕。', ['血痕|刀痕', '血痕縱橫交錯，像有人在此練了千百次同一刀。', '石門|石室', '石門沉重，門軸早已被血鏽住。']],
+  ['nie-house', '北飲刀廬', 'lingyun-cave', ['indoor'], '凌雲窟旁的木屋，屋內陳設簡樸，牆上掛著空刀鞘，角落放著一柄火麟劍。', ['刀鞘|雪飲刀', '空刀鞘上刻著「北飲」二字，鞘口磨得發亮。', '火麟劍|劍架', '火麟劍斜靠在劍架上，劍身赤紅如麒麟鱗。']],
+];
+const FB_NPCS = [
+  ['bianfu', '蝙蝠', '天池殺手・暗影', 165, 'tianchi-camp', 'common/steel-sword', [], ['天池|十二煞', '天池殺手營的殺手，身形瘦削、笑聲尖利，夜裡能循著血腥味找到目標。'], ['天池|十二煞', '暗號|蝙蝠'] ],
+  ['xuelang', '雪狼', '天池殺手・雪道', 185, 'tianchi-camp', 'common/steel-saber', [], ['天池|暗號', '天池後山雪道的守衛，耐寒如狼、下手狠辣。'], ['天池|暗號', '雪狼|後山'] ],
+  ['shiwuzun', '釋武尊', '無雙城護法高僧', 215, 'wushuang-tower', 'common/steel-staff', ['spar'], ['無雙城護法高僧，修習如來神掌，性情慈悲，常說「掌力越強，越要懂得收斂」。'], ['如來神掌|無雙城', '懷滅|鐵心島'] ],
+  ['xiehuang', '第一邪皇', '生死門・魔刀之祖', 345, 'shengsi-gate', 'common/steel-saber', ['spar', 'boss'], ['魔刀創始人，閉關生死門多年，刀意與魔心糾纏，眼中常帶血光。'], ['魔刀|生死門', '刀皇|師弟'] ],
+  ['zhuhuang', '豬皇', '生死門・刀皇師兄', 280, 'jingji-cliff', 'common/steel-saber', [], ['第一邪皇與刀皇的師兄，嗜吃好飲，看似肥胖遲鈍，刀法卻自成一格。'], ['魔刀|邪皇', '刀皇|師弟'] ],
+  ['daohuang', '刀皇', '生死門・刀道宗師', 295, 'jingji-cliff', 'common/steel-saber', ['spar'], ['第一邪皇的師弟，自創創刀與斷情七絕，守在生死門外，等著師兄把魔刀交出。'], ['邪皇|魔刀', '創刀|斷情七絕'] ],
+  ['wuer', '無二', '無雙城護法', 210, 'wushuang-tower', 'common/steel-sword', ['spar'], ['無雙城護法之一，性情爽朗，與釋武尊相交多年。'], ['釋武尊|如來神掌', '如來塔|無雙城'] ],
+  ['huaimie', '懷滅', '鐵心島刀客', 235, 'wushuang-tower', 'common/steel-saber', ['spar'], ['來自鐵心島的刀客，刀法凌厲，此行專為與無雙城印證武學。'], ['鐵心島|如來塔', '釋武尊|刀法'] ],
+  ['jianmo', '劍魔', '天門外關・劍道魔客', 250, 'tianmen-outer', 'common/steel-sword', ['spar'], ['天門外關的劍道高手，劍走偏鋒，人稱劍魔。'], ['天門|外關', '帝釋天|護法'] ],
+  ['yanying', '顏盈', '凌雲窟・故人', 100, 'nie-house', 'common/steel-sword', [], ['聶人王當年的故人，溫柔沉靜，對南麟北飲的往事知之甚深。'], ['南麟北飲|斷帥', '聶人王|雪飲刀'] ],
+  ['nierengwang', '聶人王', '北飲狂刀', 265, 'nie-house', 'common/steel-saber', ['spar'], ['北飲狂刀，雪飲刀原主；半生縱橫江湖，如今在凌雲窟旁刀廬隱居。'], ['南麟北飲|雪飲刀', '斷帥|火麟劍'] ],
+  ['duanshuai', '斷帥', '南麟劍首', 255, 'nie-house', 'common/steel-sword', ['spar'], ['南麟劍首，火麟劍原主；剑勢如烈火，與聶人王的雪飲刀齊名。'], ['南麟北飲|火麟劍', '聶人王|斷帥'] ],
+  ['shenjiang', '神將', '天門護法・外關神將', 240, 'tianmen-outer', 'common/steel-saber', ['spar'], ['帝釋天麾下護法，守天門外關前階，刀勢沉重如岳。'], ['冰皇|天門', '天門外關|帝釋天'] ],
+  ['binghuang', '冰皇', '天門護法・寒冰刀皇', 235, 'tianmen-outer', 'common/steel-saber', ['spar'], ['帝釋天麾下護法，刀意冷冽如冰，與神將一剛一寒共守外關。'], ['神將|天門', '天門外關|帝釋天'] ],
+  ['huangying', '皇影', '天門護法・驚寂刀客', 285, 'tianmen-outer', 'common/steel-saber', ['spar', 'boss'], ['帝釋天麾下護法，修習驚寂刀法，刀出無聲；對天門與七武屠龍之局另有心思。'], ['天門外關|神將', '驚寂刀法|七武屠龍'] ],
+];
+
+function fbAddAsk(npc, topics) {
+  npc.ask ||= {};
+  for (const [topic, ans] of topics) if (!(topic in npc.ask)) npc.ask[topic] = ans;
+}
+
+function ensureFengyunFallback(zone) {
+  zone.rooms ||= {};
+  zone.npcs ||= {};
+  const createdRooms = new Set();
+  const link = (key, anchor, dir) => {
+    const r = zone.rooms[key];
+    const a = zone.rooms[anchor];
+    if (!r || !a) return;
+    a.exits ||= {};
+    r.exits ||= {};
+    if (Object.values(a.exits).includes(key) || Object.values(r.exits).includes(anchor)) return;
+    const free = dir || ['north', 'south', 'east', 'west', 'northeast', 'northwest', 'southeast', 'southwest', 'up', 'down'].find((d) => !a.exits[d] && !r.exits[OPP[d]]);
+    if (!free) return;
+    a.exits[free] = key;
+    r.exits[OPP[free]] = anchor;
+  };
+  // 只在房間不存在時才建立 fallback 並連線；roster2 已建的房間／出口完全不动。
+  for (const [key, name, anchor, flags, desc, dets] of FB_ROOMS) {
+    if (zone.rooms[key]) continue;
+    const room = { name, desc, exits: {}, flags, spawns: [], details: {} };
+    for (let i = 0; i < dets.length; i += 2) room.details[dets[i]] = dets[i + 1];
+    zone.rooms[key] = room;
+    createdRooms.add(key);
+    link(key, anchor);
+  }
+  const addSpawn = (roomKey, k) => {
+    const room = zone.rooms[roomKey];
+    if (!room) return;
+    room.spawns ||= [];
+    if (!room.spawns.some((s) => s && String(s.npc).replace(/^w-fengyun\//, '') === k)) room.spawns.push({ npc: k, max: 1 });
+  };
+  // 只在 NPC 不存在時才建立 fallback 人物與 spawn；roster2 已建的人物不改等級、不加 spawn。
+  for (const [key, [name, title, lv, room, weapon, flags, desc, ask]] of FB_NPCS) {
+    if (zone.npcs[key]) continue;
+    const skills = { sword: lv, blade: lv, unarmed: Math.round(lv * 0.85), dodge: Math.round(lv * 0.9), parry: Math.round(lv * 0.9), force: Math.round(lv * 0.9) };
+    zone.npcs[key] = {
+      name, title, ids: [key, name], gender: name === '顏盈' ? 'female' : 'male', level: lv,
+      desc: desc[2] || desc[0],
+      skills,
+      enable: { sword: 'sword', blade: 'blade', unarmed: 'unarmed', dodge: 'dodge', parry: 'parry', force: 'force' },
+      weapon,
+      abilities: [
+        { name: `${name}・一擊`, kind: 'damage', mult: 2.6, chance: 0.15, msg: `$N$w一閃，${name}的攻勢直取$n的$l！` },
+        { name: `${name}・連環`, kind: 'aoe', mult: 1.7, chance: 0.09, msg: `$N身形一展，${name}的招式連環而出，罩向四周！` },
+      ],
+      drops: [{ item: 'common/salve', chance: 0.4 }, { item: 'common/neili-pill', chance: 0.2 }],
+      flags: [...new Set(flags || [])],
+      chat: { chance: 0.03, lines: [desc[2] || `${name}看了你一眼。`] },
+      ask: {},
+    };
+    fbAddAsk(zone.npcs[key], [[ask[0], desc[2] || `${name}是風雲城中的一名人物。`], [ask[1], desc[1] || desc[2] || `${name}知道一些江湖舊事。`], ['來歷|身份|此地', desc[0] || `${name}在風雲城一帶頗有名號。`]]);
+    if (ask[0].includes('|')) { /* 主題已含多個關鍵字 */ }
+    for (const [key2, name2, title2, lv2, room2, weapon2, flags2, desc2, ask2] of FB_NPCS) {
+      if (key2 === key) continue;
+      if (desc2[0] && (ask[0].split('|').some((w) => w && desc2[0].includes(w)) || (desc[0] && desc[0].includes(name2)))) {
+        // 追加對其他角色的指路
+        const t = `${name2}|${title2}`;
+        if (!(t in zone.npcs[key].ask)) zone.npcs[key].ask[t] = desc2[2] || `${name2}在「${zone.rooms[room2]?.name || room2}」。`;
+      }
+    }
+    zone.npcs[key].ask = { ...zone.npcs[key].ask };
+    addSpawn(room, key);
+  }
+  // 單獨載入（roster2 不在）時，文醜醜仍是舊資料；此時才校正為 L85 並補天池 ask。
+  // roster2 有載入時（tianchi-camp 已由其建立）完全不動其人物與 spawn。
+  if (createdRooms.has('tianchi-camp')) {
+    const wcc = zone.npcs['wen-chouchou'];
+    if (wcc) {
+      wcc.level = 85;
+      wcc.name = '文醜醜';
+      wcc.flags = (wcc.flags || []).filter((f) => f !== 'aggressive');
+      fbAddAsk(wcc, [['密函|天池', '這是從三分校場流出來的密函，天池殺手營最近動作頻頻；蝙蝠、雪狼兩人最是棘手。'], ['天池|十二煞', '天池十二煞替天下會做暗事；蝙蝠消息最靈，雪狼守著後山雪道。'], ['覆命|消息|回報', '天池的事辦妥了，就來找我，我替你向幫主請功。']]);
+    }
+    addSpawn('baijian-hall', 'wen-chouchou');
+  }
+}
+
+function applyFengyunStories2(zone) {
+  if (!zone || typeof zone !== 'object') return zone;
+  if (zone.id !== 'w-fengyun') return zone;
+  installFengyunArts2(zone);
+  ensureFengyunFallback(zone);
+  zone.items ||= {};
+  for (const [k, it] of Object.entries(ITEMS2)) if (!zone.items[k]) zone.items[k] = it;
+  zone.npcs ||= {};
+  // 劇情切磋目標：可切磋、不主動偷襲；天池殺手在問話完成後才動手（避免卡 ask）。
+  for (const id of SPAR_TARGETS) {
+    const key = id.replace(/^w-fengyun\//, '');
+    const npc = zone.npcs[key];
+    if (!npc) continue;
+    npc.flags = Array.from(new Set([...(npc.flags || []), 'spar']));
+    npc.flags = npc.flags.filter((f) => f !== 'aggressive');
+  }
+  for (const key of ['bianfu', 'xuelang']) {
+    const npc = zone.npcs[key];
+    if (!npc) continue;
+    npc.flags = (npc.flags || []).filter((f) => f !== 'aggressive');
+  }
+  zone.stories ||= [];
+  for (const st of STORIES) if (!zone.stories.some((s) => s.id === st.id)) zone.stories.push(st);
+  return zone;
+}
+
+Object.defineProperty(__exports, "applyFengyunStories2", { enumerable: true, get: () => applyFengyunStories2 });
+};
+__defs["core/content/fengyun-arts2.js"] = function (__exports, __require) {
+// 風雲補遺新武學與秘笈（v93）：如來神掌、魔刀、創刀、斷情七絕、驚寂刀法。
+// 由 fengyun-stories2.js 的 applyFengyunStories2() 呼叫 installFengyunArts2() 注入 skills 與 w-fengyun 物品。
+const skills = __require("core/content/skills.js").default;
+
+const FENGYUN_ARTS2 = {
+  'rulai-shenzhang': {
+    name: '如來神掌', type: 'special', cats: ['unarmed', 'force', 'parry'], breakthrough: 18, dazuo: 1.4,
+    desc: '無雙城護法高僧一脈的佛門絕學，掌勢如佛祖拈花、佛光普照；修至深處，萬佛朝宗，掌力可籠罩四方。',
+    actions: [
+      '$N雙掌合十，掌心泛起一層柔和金光，如來神掌的佛力緩緩推向$n的$l！',
+      '$N一步踏出，掌影如蓮花綻放，一式「佛光初現」直取$n的$l！',
+      '$N口誦佛號，一掌自天而降，如來神掌的雄渾掌力壓向$n的$l！',
+    ],
+    parryMsgs: ['$n雙掌一合，如來神掌的佛光流轉，將這一招輕輕化去。'],
+    performs: {
+      p1: { name: '佛光初現', kind: 'damage', mult: 2.85, cost: 70, minLevel: 60, msg: '{HIY}$N雙掌合十，掌心綻出萬道金光，一式「佛光初現」直取$n的$l！{NOR}' },
+      p2: { name: '萬佛朝宗', kind: 'aoe', mult: 1.95, cost: 105, minLevel: 85, msg: '{HIY}$N凌空而起，掌影化作漫天佛陀，一式「萬佛朝宗」如佛光普照般罩向四周！{NOR}' },
+    },
+  },
+  'modao': {
+    name: '魔刀', type: 'special', cats: ['blade', 'parry'], breakthrough: 19, dazuo: 1.45,
+    desc: '第一邪皇所創的魔道刀法，刀勢詭異狠絕，刀光如血；每出一刀，刀意便侵蝕心神一分，以魔心馭刀，方成魔刀。',
+    actions: [
+      '$N眼神一沉，$w帶著一股陰冷刀風斜劈而出，魔刀刀意直逼$n的$l！',
+      '$N身形一晃，$w如鬼魅般自$n意想不到的角度斬向$l！',
+      '$N低吼一聲，$w上泛起一層暗紅血光，魔刀刀勢暴漲，直取$n的$l！',
+    ],
+    parryMsgs: ['$n$w橫架，魔刀刀意一轉，將這一招的勁力導入地下。'],
+    performs: {
+      p1: { name: '魔刀一出', kind: 'damage', mult: 3.0, cost: 75, minLevel: 65, msg: '{HIR}$N$w高舉，暗紅刀光衝天而起，一式「魔刀一出」直劈$n的$l！{NOR}' },
+      p2: { name: '魔刀噬心', kind: 'aoe', mult: 2.05, cost: 110, minLevel: 90, msg: '{HIR}$N周身魔氣暴湧，$w化作一片血色刀幕，一式「魔刀噬心」罩向四周！{NOR}' },
+    },
+  },
+  'chuangdao': {
+    name: '創刀', type: 'special', cats: ['blade', 'parry'], breakthrough: 18, dazuo: 1.4,
+    desc: '刀皇自創的刀道，不拘成法、刀隨心轉；以創意馭刀，每一刀都是前所未有，令對手無從預判。',
+    actions: [
+      '$N手腕一翻，$w走出一個匪夷所思的弧度，創刀刀意直取$n的$l！',
+      '$N$w忽左忽右，刀路全無章法，卻又渾然天成，削向$n的$l！',
+      '$N眼神一亮，$w順著心意斜劃而出，創刀刀光流轉，劃向$n的$l！',
+    ],
+    parryMsgs: ['$n$w隨手一轉，創刀刀意如水順勢，將這一招卸開。'],
+    performs: {
+      p1: { name: '創刀', kind: 'damage', mult: 2.85, cost: 70, minLevel: 60, msg: '{HIY}$N$w斜指，刀路別開生面，一式「創刀」自不可思議的角度斬向$n的$l！{NOR}' },
+      p2: { name: '刀隨心轉', kind: 'aoe', mult: 1.95, cost: 105, minLevel: 85, msg: '{HIY}$N心念電轉，$w隨著心意迴旋飛舞，一式「刀隨心轉」刀光罩向四周！{NOR}' },
+    },
+  },
+  'duanqing-qijue': {
+    name: '斷情七絕', type: 'special', cats: ['blade', 'parry'], breakthrough: 18, dazuo: 1.4,
+    desc: '刀皇斷情絕愛所創的七絕刀法，以斷情之心馭刀，七刀連環、一刀比一刀絕；刀無情，人亦無情。',
+    actions: [
+      '$N$w橫斬，刀光冷硬如鐵，斷情七絕的刀意直切$n的$l！',
+      '$N面上毫無表情，$w卻快如電閃，一連三刀削向$n的$l！',
+      '$N$w斜挑，刀鋒上似有一層薄霜，斷情刀意直透$n的$l！',
+    ],
+    parryMsgs: ['$n$w橫於胸前，斷情七絕的守勢冷硬如冰，將這一招硬生生格住。'],
+    performs: {
+      p1: { name: '斷情', kind: 'damage', mult: 2.95, cost: 75, minLevel: 65, msg: '{HIC}$N$w一顫，刀光如秋水般冷冽，一式「斷情」無情斬向$n的$l！{NOR}' },
+      p2: { name: '七絕', kind: 'aoe', mult: 2.0, cost: 110, minLevel: 90, msg: '{HIC}$N$w連揮七記，七道冷冽刀光首尾相接，一式「七絕」罩向四周！{NOR}' },
+    },
+  },
+  'jingji-daofa': {
+    name: '驚寂刀法', type: 'special', cats: ['blade', 'parry'], breakthrough: 18, dazuo: 1.4,
+    desc: '驚寂崖上領悟的刀法，刀出無聲、寂靜如死；真正的殺意不在喧囂，而在對手聽見刀聲之前。',
+    actions: [
+      '$N$w無聲無息地遞出，驚寂刀法隱於一片死寂之中，削向$n的$l！',
+      '$N足尖一點，$w如一片落葉般飄向$n的$l，刀鋒卻冷冽刺骨！',
+      '$N$w一轉，刀光靜如止水，卻在剎那間逼近$n的$l！',
+    ],
+    parryMsgs: ['$n$w一橫，驚寂刀法的守勢無聲無息，將這一招消弭於無形。'],
+    performs: {
+      p1: { name: '驚寂', kind: 'damage', mult: 2.9, cost: 70, minLevel: 60, msg: '{HIC}$N$w無聲遞出，一式「驚寂」在寂靜中直刺$n的$l！{NOR}' },
+      p2: { name: '寂滅', kind: 'aoe', mult: 1.95, cost: 105, minLevel: 85, msg: '{HIC}$N$w一揮，刀光如夜幕降臨，一式「寂滅」無聲罩向四周！{NOR}' },
+    },
+  },
+};
+
+const FENGYUN_BOOKS2 = {
+  'rulai-shenzhang-manual': {
+    name: '《如來神掌》秘笈', ids: ['rulai manual', 'buddha palm manual', '如來神掌', '如來神掌秘笈'], unit: '冊',
+    type: 'book', book: { skill: 'rulai-shenzhang', max: 150 }, value: 17000, weight: 1,
+    desc: '無雙城護法高僧珍藏的佛門掌法秘笈，首頁繪著一尊拈花佛像，內載佛光初現、萬佛朝宗等絕學。',
+  },
+  'modao-manual': {
+    name: '《魔刀》秘笈', ids: ['modao manual', 'demon blade manual', '魔刀', '魔刀秘笈'], unit: '冊',
+    type: 'book', book: { skill: 'modao', max: 150 }, value: 18000, weight: 1,
+    desc: '第一邪皇所遺魔道刀譜，字裡行間透著血氣；修習者須以魔心馭刀，否則恐為刀意所噬。',
+  },
+  'chuangdao-manual': {
+    name: '《創刀》刀譜', ids: ['chuangdao manual', 'creation blade manual', '創刀', '創刀刀譜'], unit: '冊',
+    type: 'book', book: { skill: 'chuangdao', max: 150 }, value: 16000, weight: 1,
+    desc: '刀皇自創刀道的刀譜，頁上只有寥寥數語：「刀無定法，隨心而創。」其餘盡是空白，留待習者自悟。',
+  },
+  'duanqing-qijue-manual': {
+    name: '《斷情七絕》刀譜', ids: ['duanqing manual', 'seven absolutes manual', '斷情七絕', '斷情七絕刀譜'], unit: '冊',
+    type: 'book', book: { skill: 'duanqing-qijue', max: 150 }, value: 16500, weight: 1,
+    desc: '刀皇斷情絕愛所悟的七絕刀法，刀譜上每個字都像用刀尖刻成，冷硬無情。',
+  },
+  'jingji-daofa-manual': {
+    name: '《驚寂刀法》刀譜', ids: ['jingji manual', 'silent blade manual', '驚寂刀法', '驚寂刀譜'], unit: '冊',
+    type: 'book', book: { skill: 'jingji-daofa', max: 150 }, value: 17000, weight: 1,
+    desc: '驚寂崖上流傳的刀法，譜頁以細沙寫成，風過即散；所載刀勢無聲無息，殺意盡藏於寂靜之中。',
+  },
+};
+
+let installed = false;
+
+function installFengyunArts2(zone) {
+  for (const [id, def] of Object.entries(FENGYUN_ARTS2)) {
+    if (!skills[id]) skills[id] = def;
+  }
+  if (zone && typeof zone === 'object') {
+    zone.items ||= {};
+    for (const [id, item] of Object.entries(FENGYUN_BOOKS2)) {
+      if (!zone.items[id]) zone.items[id] = item;
+    }
+  }
+  installed = true;
+  return { skills, books: FENGYUN_BOOKS2 };
+}
+
+function fengyunArts2Installed() {
+  return installed;
+}
+
+Object.defineProperty(__exports, "FENGYUN_ARTS2", { enumerable: true, get: () => FENGYUN_ARTS2 });
+Object.defineProperty(__exports, "FENGYUN_BOOKS2", { enumerable: true, get: () => FENGYUN_BOOKS2 });
+Object.defineProperty(__exports, "installFengyunArts2", { enumerable: true, get: () => installFengyunArts2 });
+Object.defineProperty(__exports, "fengyunArts2Installed", { enumerable: true, get: () => fengyunArts2Installed });
 };
 __defs["core/content/zones/w-lost.js"] = function (__exports, __require) {
 const { applyRouteFixes } = __require("core/content/route-fixes.js");
@@ -69250,7 +71301,7 @@ const SIM_SECTS = [
   { id: 'xingxiu', zone: 'w-xiake', name: '星宿派', force: 'huagong-dafa', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/cloth'],
     manual: 'w-xiake/huagong-manual', moves: ['「抽髓掌」', '「腐屍毒」', '「三陰蜈蚣爪」', '「煉心彈」'], mem: [['摘星子', 'm'], ['紫兒', 'f']] },
   { id: 'shenlong', zone: 'w-xiake', name: '神龍教', cat: 'unarmed', weapon: 'common/knuckles', wear: ['common/cloth'],
-    moves: ['「英雄三招」', '「美人三招」', '「神龍擺尾」', '「化骨綿掌」'], mem: [['許雪亭', 'm'], ['方綺', 'f']] },
+    moves: ['「英雄三招」', '「美人三招」', '「神龍擺尾」', '「化骨綿掌」'], mem: [['許雪娘', 'm'], ['方綺', 'f']] },
   { id: 'lingjiu', zone: 'w-xiake', name: '靈鷲宮', force: 'lingjiu-force', cat: 'unarmed', weapon: 'w-xiake/lingjiu-cold-ring', wear: ['w-xiake/lingjiu-palace-robe'],
     manual: 'w-xiake/lingjiu-manual', bonusDrops: [{ item: 'w-xiake/lingjiu-token', chance: 0.15 }],
     moves: ['「天山折梅手」', '「天山六陽掌」', '「生死符」', '「八荒六合」'], mem: [['梅霜', 'f'], ['竹劍', 'f']] },
@@ -81524,6 +83575,9 @@ __exports.default = {
     if (a.ghost) return '你現在只是一縷魂魄，碰不到任何東西。';
     if (t.ghost) return '對方只是一縷魂魄。';
     if (t.room() !== room) return '對方不在這裡。';
+    if (mode === 'kill' && t instanceof Npc && (t.has?.('subdue') || (t.proto?.flags || []).includes('subdue') || this.world.d.story?.isSubdueTarget?.(a, t.protoId))) {
+      return `「${t.name}」只能切磋制服，不可擊殺；請用 fight／duel 打到規定血量。`;
+    }
     if (room.has('safe') && !this.isUnlockedInSafe(t)) return '這裡是清靜之地，禁止打鬥。';
     if (this.isProtected(t)) return `${t.name}不是你能動手的對象。`;
     if (t.isFatima) {
@@ -81686,7 +83740,8 @@ __exports.default = {
     if (!s) return;
     const p = s.player;
     const playerLost = p.hp < p.maxHp * 0.5 || p.unconscious > 0;
-    const npcLost = npc.hp < npc.maxHp * 0.5 || npc.unconscious > 0;
+    const npcThreshold = w.d.story?.sparThreshold?.(p, npc.protoId || npc.id) ?? 0.5;
+    const npcLost = npc.hp <= npc.maxHp * npcThreshold || npc.unconscious > 0;
     // 收回配合的功力，回到原本的模樣
     npc.spar = null;
     npc.level = s.level;
@@ -82048,8 +84103,20 @@ __exports.default = {
     }
     t.hp -= dmg;
     if (t.isPlayer) this.world.d.login.sendVitals(t);
+    const subdueOwner = t instanceof Npc ? (a?.isPlayer ? a : (t.spar?.player || null)) : null;
+    if (subdueOwner && this.world.d.story?.isSubdueTarget?.(subdueOwner, t.protoId || t.id) && t.hp <= 0) {
+      // 制服檢定：即使最後一擊超過傷害，也不可令真身死亡；夾到指定血量並由 endSpar 判定勝利。
+      const thr = this.world.d.story?.sparThreshold?.(subdueOwner, t.protoId || t.id) ?? 0.2;
+      t.hp = Math.max(1, Math.floor(t.maxHp * thr));
+      t.knockedOut = false;
+      t.unconscious = 0;
+      this.msg(t.room(), `{HIR}${t.name}氣血見底，身形一軟跪倒在地——只聽得「住手！」的喝聲，他已無力再戰！{NOR}`, a, t);
+      this.stopFight(a, t);
+      return;
+    }
     if (t.hp > 0) {
-      if (a && !this.lethal(a, t) && !t.killers.has(a) && t.hp < t.maxHp * 0.5 && t.targets.includes(a)) {
+      const threshold = subdueOwner ? (this.world.d.story?.sparThreshold?.(subdueOwner, t.protoId || t.id) ?? 0.5) : 0.5;
+      if (a && !this.lethal(a, t) && !t.killers.has(a) && t.hp <= t.maxHp * threshold && t.targets.includes(a)) {
         const room = t.room();
         const sparring = t.spar?.player === a || a.spar?.player === t;
         this.msg(room, sparring ? '$n收住招式，向後一躍：「好，就到這裡。」' : '$n向後一躍，拱手說道：「承讓了！」', a, t);
@@ -82102,6 +84169,24 @@ __exports.default = {
     const w = this.world;
     const room = t.room();
     if (t.dead) return;
+    // 制服（subdue）目標的保險：即使有致命傷害，也不可令其死亡；夾到規定血量並讓切磋以制服收場。
+    if (t instanceof Npc) {
+      const tid = t.protoId || t.id;
+      let owner = null;
+      if (killer?.isPlayer && w.d.story?.isSubdueTarget?.(killer, tid)) owner = killer;
+      else if (t.spar?.player?.isPlayer && w.d.story?.isSubdueTarget?.(t.spar.player, tid)) owner = t.spar.player;
+      if (owner) {
+        const thr = w.d.story?.sparThreshold?.(owner, tid) ?? 0.2;
+        t.hp = Math.max(1, Math.floor(t.maxHp * thr));
+        t.dead = false;
+        t.knockedOut = false;
+        t.unconscious = 0;
+        if (room) this.msg(room, `{HIR}${t.name}仆倒在地，卻仍有氣息——制服檢定不可取他性命！{NOR}`, killer || owner, t);
+        if (t.spar?.player === owner) this.stopFight(owner, t);
+        else if (killer) this.stopFight(killer, t);
+        return;
+      }
+    }
     w.d.formation?.onDeath?.(t);
     if (room) this.msg(room, '{HIR}$n慘叫一聲，倒在地上，死了。{NOR}', killer || t, t);
     this.stopAll(t);
@@ -87698,6 +89783,27 @@ LANDMARKS.push(
   ['荊州大牢', 'w-xiake/jingzhou-prison'],
   ['天寧寺', 'w-xiake/tianning-temple'],
 );
+// v89–v91 鹿鼎記新場景地標。
+LANDMARKS.push(
+  ['揚州・麗春院外安全前哨', 'w-xiake/lichun-court'],
+  ['廈門・東海渡口', 'w-xiake/xiamen-ferry'],
+  ['台灣・延平郡王府府門', 'w-xiake/yanping-gate'],
+  ['台灣・延平郡王府偏廳', 'w-xiake/yanping-side-hall'],
+  ['莫斯科・克里姆林宮', 'w-xiake/moscow-palace'],
+  ['莫斯科・沙皇殿', 'w-xiake/moscow-throne'],
+  ['三聖庵', 'w-xiake/sansheng-an'],
+  ['延平郡王府', 'w-xiake/yanping-palace'],
+  ['麗春院', 'w-xiake/lichun'],
+);
+// v92–v93 風雲補遺新場景地標。
+LANDMARKS.push(
+  ['天池殺手營', 'w-fengyun/tianchi-camp'],
+  ['生死門', 'w-fengyun/shengsi-gate'],
+  ['無雙城・如來塔', 'w-fengyun/wushuang-tower'],
+  ['天門外關', 'w-fengyun/tianmen-outer'],
+  ['驚寂崖', 'w-fengyun/jingji-cliff'],
+  ['北飲刀廬', 'w-fengyun/nie-house'],
+);
 
 Object.defineProperty(__exports, "LANDMARKS", { enumerable: true, get: () => LANDMARKS });
 Object.defineProperty(__exports, "AREAS", { enumerable: true, get: () => AREAS });
@@ -87882,6 +89988,7 @@ const DEFAULT_TOPICS = '劇情|故事|任務|委託|quest';
 const match = (topic, keys) => String(keys).split('|').some((k) => k === topic || k.toLowerCase() === String(topic).toLowerCase());
 const STRIKE_GOALS = new Set(['kill', 'duel', 'survive']);
 const DUEL_GOALS = new Set(['duel', 'survive']);
+const SPAR_GOALS = new Set(['duel', 'survive', 'subdue']);
 
 __exports.default = {
   init(world) {
@@ -87952,9 +90059,42 @@ __exports.default = {
     if (!p || !targetId) return false;
     for (const [line, st] of this.active(p)) {
       const step = this.current(line, st);
-      if (step && DUEL_GOALS.has(step.goal.type) && step.goal.target === targetId) return true;
+      if (step && SPAR_GOALS.has(step.goal.type) && step.goal.target === targetId) return true;
     }
     return false;
+  },
+
+  // 制服（subdue）目標：只能用 fight／duel 切磋打到指定血量百分比，不可擊殺真身。
+  isSubdueTarget(p, targetId) {
+    if (!p || !targetId) return false;
+    for (const [line, st] of this.active(p)) {
+      const step = this.current(line, st);
+      if (step?.goal.type === 'subdue' && step.goal.target === targetId) return true;
+    }
+    return false;
+  },
+
+  // 切磋自動停手門檻：subdue 依 goal.hpPct（預設 20%）；duel／survive／一般 spar 仍為 50%。
+  sparThreshold(p, targetId) {
+    if (!targetId) return 0.5;
+    for (const [line, st] of this.active(p)) {
+      const step = this.current(line, st);
+      if (step?.goal.type === 'subdue' && step.goal.target === targetId) {
+        const pct = Number(step.goal.hpPct);
+        return Number.isFinite(pct) && pct > 0 && pct < 1 ? pct : 0.2;
+      }
+    }
+    // 尚未接取／不在該步時，仍以「這個目標在某條劇情是 subdue 目標」判定 20%，
+    // 避免被同時標了 subdue flag 的 duel 對手（如馮錫範）誤判。
+    for (const line of this.lines.values()) {
+      for (const step of line.steps) {
+        if (step.goal?.type === 'subdue' && step.goal.target === targetId) {
+          const pct = Number(step.goal.hpPct);
+          return Number.isFinite(pct) && pct > 0 && pct < 1 ? pct : 0.2;
+        }
+      }
+    }
+    return 0.5;
   },
 
   // 新 kill／collect 步驟啟動後的自動認列：近期已殺足夠數量（或背包已有足夠物品）就立即 advance。
@@ -88014,6 +90154,14 @@ __exports.default = {
   // 問 NPC：開始劇情、或推進 ask 類型的步驟
   onAsk(p, npc, topic) {
     this.ensure(p);
+    // 韋小寶履歷面板：只有履歷類關鍵字才進 weilu，不搶四十二章經／七美／教訓鄭克塽等既有劇情 ask。
+    if (npc?.protoId === 'w-xiake/wei-xiaobao' && /履歷|履歷面板|職務|十組織|官職/.test(String(topic || ''))) {
+      const panel = this.world.d.weilu?.resumeText?.(p);
+      if (panel) {
+        p.tell(panel);
+        return true;
+      }
+    }
     for (const [line, st] of this.active(p)) {
       const step = this.current(line, st);
       if (step?.goal.type === 'ask' && npc.protoId === step.goal.npc && match(topic, step.goal.topic)) {
@@ -88150,7 +90298,7 @@ __exports.default = {
     let advanced = false;
     for (const [line, st] of this.active(p)) {
       const step = this.current(line, st);
-      if (!step || !DUEL_GOALS.has(step.goal.type) || step.goal.target !== target) continue;
+      if (!step || !SPAR_GOALS.has(step.goal.type) || step.goal.target !== target) continue;
       const need = step.goal.type === 'survive' ? 1 : (step.goal.count || 1);
       st.n = (st.n || 0) + 1;
       if (st.n >= need) this.advance(p, line);
@@ -88235,7 +90383,7 @@ __exports.default = {
       if (g.type === 'enter') return g.room;
       if (g.type === 'ask' || g.type === 'give') return nav.spawnRoomOf(g.npc);
       if (g.type === 'kill') return nav.spawnRoomOf(g.target);
-      if (g.type === 'duel' || g.type === 'survive') return g.room || nav.spawnRoomOf(g.target);
+      if (g.type === 'duel' || g.type === 'survive' || g.type === 'subdue') return g.room || nav.spawnRoomOf(g.target);
       if (g.type === 'collect') return nav.spawnRoomOf(g.item) || nav.dropRoomOf(g.item);
     }
     return null;
@@ -88297,10 +90445,14 @@ __exports.default = {
       const r = at(nav.spawnRoomOf(g.target));
       return r ? `${name(g.target)}在「${r}」` : '';
     }
-    if (g.type === 'duel' || g.type === 'survive') {
+    if (g.type === 'duel' || g.type === 'survive' || g.type === 'subdue') {
       const r = at(g.room || nav.spawnRoomOf(g.target));
       const who = name(g.target);
       if (!r) return '';
+      if (g.type === 'subdue') {
+        const pct = Math.round((Number(g.hpPct) || 0.2) * 100);
+        return `${who}在「${r}」——制服檢定：用 fight ${who} 或 duel ${who} 打到 ${pct}% 血量即可過關（對方會壓制功力）；禁止擊殺真身`;
+      }
       if (g.type === 'duel') return `${who}在「${r}」——劇情檢定戰，向${who}切磋（fight ${who} 或 duel ${who}）；對方會壓制功力與你相當，贏下即推進，不必擊殺真身`;
       const rounds = Math.max(1, Math.round(Number(g.rounds) || 3));
       return `${who}在「${r}」——劇情撐招檢定，與${who}交手並撐過 ${rounds} 回合（fight ${who}）；不可落敗，撐過即推進，不必擊殺真身`;
@@ -88334,7 +90486,13 @@ __exports.default = {
   // 這一步除了位置以外的額外條件（MH、等級、物品來源…）
   extraHints(p, step) {
     const R = this.world.d.require;
-    return R ? R.goalHints(p, step.goal).filter((l) => !/（travel [^）]*）。$/.test(l)) : [];
+    const out = R ? R.goalHints(p, step.goal).filter((l) => !/（travel [^）]*）。$/.test(l)) : [];
+    if (step?.goal?.type === 'subdue') {
+      const who = this.world.protos.get(step.goal.target)?.name || step.goal.target;
+      const pct = Math.round((Number(step.goal.hpPct) || 0.2) * 100);
+      out.push(`【制服檢定】用 fight ${who} 或 duel ${who} 打到 ${pct}% 血量即停手過關；不可用 kill，真身不會死亡。`);
+    }
+    return out;
   },
 
   logText(p) {
@@ -96838,6 +98996,121 @@ Object.defineProperty(__exports, "rankTitle", { enumerable: true, get: () => ran
 Object.defineProperty(__exports, "isRankTitle", { enumerable: true, get: () => isRankTitle });
 Object.defineProperty(__exports, "rankingEntries", { enumerable: true, get: () => rankingEntries });
 Object.defineProperty(__exports, "refreshRankingTitles", { enumerable: true, get: () => refreshRankingTitles });
+};
+__defs["core/daemons/weilu.js"] = function (__exports, __require) {
+// 鹿鼎奇緣・韋小寶十組織履歷面板（v91）：依 titles 與 linesDone 動態判斷已解鎖／未解鎖，不另存進度。
+// 由 weilu 指令與 ask 韋小寶 about 履歷 共用 resumeText(p)。
+
+const DONE = (p, id) => (p?.quests?.linesDone || []).includes(id);
+const HAS_TITLE = (p, title) => (p?.titles || []).includes(title);
+const HAS_ANY_TITLE = (p, list) => list.some((t) => HAS_TITLE(p, t));
+
+const WEILU_ORGS = [
+  {
+    id: 'imperial-guard', name: '大清宮廷內務御前侍衛', job: '御前侍衛副總管（小桂子）', rep: '多隆（w-xiake/duolong）',
+    unlock: (p) => HAS_ANY_TITLE(p, ['御前侍衛副總管', '御前侍衛']) || DONE(p, 'w-xiake-xiaoguizi'),
+    how: '完成《小桂子》（w-xiake-xiaoguizi）取得御前侍衛副總管。',
+  },
+  {
+    id: 'qing-court', name: '大清朝廷武職爵位', job: '一等忠勇伯 → 悔明大師 → 撫遠大將軍 → 一等鹿鼎公', rep: '康熙（w-xiake/kangxi）',
+    unlock: (p) => HAS_ANY_TITLE(p, ['一等忠勇伯', '悔明大師', '撫遠大將軍', '一等鹿鼎公']) || DONE(p, 'w-xiake-luding-1') || DONE(p, 'w-xiake-luding-2'),
+    how: '完成《麗春院設局》（一等忠勇伯、悔明大師）、雅克薩（撫遠大將軍）與《東寧降表》（一等鹿鼎公）。',
+  },
+  {
+    id: 'pingxi', name: '平西王府', job: '平西王府座上賓・假公濟私八路統領', rep: '吳三桂（w-xiake/wu-sangui）、吳應熊',
+    unlock: (p) => DONE(p, 'w-xiake-luding-1') || HAS_TITLE(p, '一等忠勇伯'),
+    how: '完成《麗春院設局・假公濟私八路暴打鄭克塽》。',
+  },
+  {
+    id: 'tiandihui', name: '天地會青木堂', job: '青木堂香主', rep: '陳近南（w-xiake/chen-jinnan）、徐天川',
+    unlock: (p) => HAS_TITLE(p, '青木堂香主') || DONE(p, 'w-xiake-qingmu') || DONE(p, 'w-xiake-luding-2'),
+    how: '完成《天地會青木堂》（或《東寧降表》總動員）取得青木堂香主。',
+  },
+  {
+    id: 'shenlong', name: '神龍教白龍門', job: '白龍使', rep: '洪安通（w-xiake/hong-antong）、陸高軒',
+    unlock: (p) => HAS_TITLE(p, '白龍使') || DONE(p, 'w-xiake-bailong'),
+    how: '完成《神龍教白龍使》（w-xiake-bailong）。',
+  },
+  {
+    id: 'muwang', name: '雲南沐王府', job: '沐王府外援・二度圍毆盟友', rep: '沐劍聲（w-xiake/mu-jiansheng）',
+    unlock: (p) => DONE(p, 'w-xiake-qingmu') || DONE(p, 'w-xiake-luding-1') || DONE(p, 'w-xiake-luding-2'),
+    how: '完成《天地會青木堂》或《麗春院設局》後，沐劍聲願為內應。',
+  },
+  {
+    id: 'shaolin', name: '少林寺／五台山清涼寺', job: '悔明大師（少林背書）', rep: '澄觀（w-xiake/chengguan）、九難',
+    unlock: (p) => HAS_TITLE(p, '悔明大師') || DONE(p, 'w-xiake-luding-1'),
+    how: '完成《麗春院設局》取得「悔明大師」稱號。',
+  },
+  {
+    id: 'wangwu', name: '王屋派', job: '王屋派恩人・司徒伯雷援兵', rep: '司徒伯雷（w-xiake/situ-bolei）',
+    unlock: (p) => DONE(p, 'w-xiake-luding-1'),
+    how: '完成《麗春院設局》，司徒伯雷率王屋弟子加入八路圍毆。',
+  },
+  {
+    id: 'tiejian', name: '鐵劍門', job: '鐵劍門恩人・九難師太援兵', rep: '九難（w-xiake/jiunan）',
+    unlock: (p) => DONE(p, 'w-xiake-luding-1'),
+    how: '完成《麗春院設局》，九難師太以鐵劍門劍法替你壓陣。',
+  },
+  {
+    id: 'eluosi', name: '羅剎國', job: '羅剎國駙馬・撫遠大將軍', rep: '蘇菲亞（w-xiake/sophia）、齊洛諾夫',
+    unlock: (p) => HAS_TITLE(p, '撫遠大將軍') || DONE(p, 'w-xiake-yakesa'),
+    how: '完成《雅克薩》（w-xiake-yakesa）取得撫遠大將軍，羅剎國封鎖後港。',
+  },
+];
+
+function weiluState(p) {
+  const orgs = WEILU_ORGS.map((o) => ({ ...o, unlocked: !!o.unlock(p) }));
+  return {
+    orgs,
+    unlockedCount: orgs.filter((o) => o.unlocked).length,
+    total: orgs.length,
+    titles: [...(p?.titles || [])],
+  };
+}
+
+function resumeText(p) {
+  const st = weiluState(p);
+  const lines = [];
+  lines.push('{HIY}◎ 韋小寶履歷・鹿鼎奇緣十組織 ◎{NOR}');
+  lines.push(`  {HIW}韋小寶{NOR}（韋爵爺）：${st.titles.length ? st.titles.join('、') : '尚無官職稱號（先完成《小桂子》《天地會青木堂》等相關劇情）'}`);
+  lines.push(`  目前解鎖：${st.unlockedCount}/${st.total} 個組織`);
+  for (const o of st.orgs) {
+    const mark = o.unlocked ? '{HIG}已解鎖{NOR}' : '{YEL}未解鎖{NOR}';
+    lines.push(`  ${o.unlocked ? '✔' : '○'} ${o.name}｜${mark}｜韋小寶職務：${o.job}｜代表：${o.rep}`);
+    lines.push(`      解鎖：${o.how}`);
+  }
+  lines.push('  {CYN}提示：完成《麗春院設局・假公濟私八路暴打鄭克塽》《東寧降表・海陸空總動員連本帶利二度暴打鄭克塽》與雅克薩，可逐步補齊十組織履歷。{NOR}');
+  return lines.join('\n') + '\n';
+}
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+  },
+  orgs: WEILU_ORGS,
+  state: weiluState,
+  resumeText,
+};
+
+Object.defineProperty(__exports, "WEILU_ORGS", { enumerable: true, get: () => WEILU_ORGS });
+Object.defineProperty(__exports, "weiluState", { enumerable: true, get: () => weiluState });
+Object.defineProperty(__exports, "resumeText", { enumerable: true, get: () => resumeText });
+};
+__defs["core/commands/weilu.js"] = function (__exports, __require) {
+// 韋小寶履歷面板指令（v91）：wei-titles／履歷／韋小寶履歷／履歷面板／十組織／官職。
+__exports.default = [
+  {
+    name: 'wei-titles', aliases: ['履歷', '韋小寶履歷', '履歷面板', '十組織', '官職'], free: true,
+    usage: 'wei-titles',
+    help: '查看韋小寶在鹿鼎奇緣十組織的職務履歷與解鎖狀態（依已完成劇情與稱號動態顯示）；也可 ask 韋小寶 about 履歷。',
+    fn(me, arg, w) {
+      const panel = w.d.weilu?.resumeText?.(me);
+      me.tell(panel || '韋小寶的履歷面板暫時不可用。\n');
+    },
+  },
+];
+
+
 };
 __defs["core/storage-memory.js"] = function (__exports, __require) {
 // 記憶體存檔（測試用，也是單機版 localStorage 存檔的基底）。passwordless 時不驗證密碼。
