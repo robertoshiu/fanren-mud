@@ -2,6 +2,7 @@
 // 直接注入 content/skills.js 的 skills 物件；另把秘笈放進 w-fanren-human 的 items。
 import skills from './skills.js';
 import { applyPerformRenames, PERFORM_PATCHES } from './perform-renames.js';
+import { WUZI_PUPPET_TOME } from './wuzi-tome.js';
 
 const FORCE_DEFS = [
   ['fr-huangfeng-force', '黃楓谷·青元心法', 'fr-huangfeng', '黃楓谷弟子吐納青木靈氣、溫養經脈的入門內功，劍意自此而生。'],
@@ -42,7 +43,7 @@ const ART_DEFS = [
   ['yuanci-shenguang', '元磁神光', 'spells', 'fr-tianxing', '元磁光', '元磁神光', '星辰磁爆', '天星宮借星辰元磁之力，神光一照，百器失靈。'],
   ['liuji-zhenmo', '六極真魔功', 'spells', 'fr-nixing', '六極魔指', '六極魔域', '真魔降世', '逆星盟鎮派魔功，六極魔氣封鎖天地，令人如陷煉獄。'],
   ['yinlv-shenshi', '音律神識', 'spells', 'fr-miaoyin', '攝魂音', '音律神識', '天音鎮魂', '妙音門以樂音入神識，殺人於無形，聞者神魂動搖。'],
-  ['wuzi-tongxinmo', '五子同心魔', 'spells', 'fr-yinluo', '五魔爪', '五子同心', '五魔噬天', '陰羅宗煉五子同心魔，五魔同命同魂，越戰越強。'],
+  ['yinluo-shehun', '陰羅攝魂功', 'spells', 'fr-yinluo', '陰羅鬼爪', '攝魂魔音', '陰羅鬼域', '陰羅宗以陰魂煉爪、魔音攝魂的鎮派魔功；五子同心魔另以魔匣、魔幡操縱，不再列為可修煉法術。'],
   ['hansui-xuanbing', '寒髓玄冰訣', 'sword', 'fr-xiaoji', '寒髓劍氣', '玄冰封天', '寒髓貫脈', '小極宮極寒劍訣，劍鋒未至，寒氣已凍徹骨髓。'],
   ['dayan-jue', '大衍決', 'spells', 'fr-dayan', '大衍推演', '大衍天機', '千竹傀儡陣', '大衍宗推演天機的奇功，算盡對手出手，傀儡如林。'],
   ['fansheng-zhenmo', '梵聖真魔功', 'spells', 'fr-tianmo', '梵聖魔光', '梵聖真魔', '天魔降世', '大晉天魔宗鎮派魔功，梵聖魔光普照，眾生皆入魔障。'],
@@ -67,7 +68,7 @@ const PERFORMS = {
   'yuanci-shenguang': ['元磁神光', '星辰磁爆'],
   'liuji-zhenmo': ['六極魔域', '真魔降世'],
   'yinlv-shenshi': ['音律神識', '天音鎮魂'],
-  'wuzi-tongxinmo': ['五子同心', '五魔噬天'],
+  'yinluo-shehun': ['攝魂魔音', '陰羅鬼域'],
   'hansui-xuanbing': ['玄冰封天', '寒髓貫脈'],
   'dayan-jue': ['大衍天機', '千竹傀儡陣'],
   'fansheng-zhenmo': ['梵聖真魔', '天魔降世'],
@@ -112,6 +113,12 @@ export const FANREN_BOOKS = Object.fromEntries(ART_DEFS.map(([id, name]) => [`${
   desc: `記載「${name}」修練法門的古老秘笈，紙頁泛黃、靈光內蘊；study 可修習${name}。`,
 }]));
 
+// 五子同心魔不是技能書，而是操縱類實體道具的祭煉／解鎖圖譜：
+// 持有《五子同心魔》圖譜、魔匣或魔幡後以 deploy 操縱出戰，佔 1 個獨立實體槽。
+export const FANREN_PUPPET_TOMES = Object.freeze({
+  'wuzi-tongxinmo-manual': WUZI_PUPPET_TOME,
+});
+
 let installed = false;
 
 // installFanrenArts(zoneData)：注入 skills 與 zoneData.items；installFanrenArts(skills) 也可（只注入技能）。
@@ -122,10 +129,12 @@ export function installFanrenArts(target) {
   const zone = target && typeof target === 'object' && target.items ? target : null;
   if (zone) {
     for (const [id, item] of Object.entries(FANREN_BOOKS)) if (!zone.items[id]) zone.items[id] = item;
+    for (const [id, item] of Object.entries(FANREN_PUPPET_TOMES)) if (!zone.items[id]) zone.items[id] = item;
     // 故事／系統慣用的別名（與 skill 同名，但屬於物品命名空間）。
-    for (const alias of ['bixie-shenlei', 'wuzi-tongxinmo', 'dageng-jianzhen']) {
+    for (const alias of ['bixie-shenlei', 'dageng-jianzhen']) {
       if (!zone.items[alias]) zone.items[alias] = { ...FANREN_BOOKS[`${alias}-manual`], ids: [alias, `${alias}-manual`, FANREN_BOOKS[`${alias}-manual`].name] };
     }
+    if (!zone.items['wuzi-tongxinmo']) zone.items['wuzi-tongxinmo'] = { ...FANREN_PUPPET_TOMES['wuzi-tongxinmo-manual'], ids: ['wuzi-tongxinmo', '五子同心魔', '五子同心魔圖譜'] };
   }
   installed = true;
   return skills;

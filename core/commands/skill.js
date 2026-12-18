@@ -131,7 +131,8 @@ export default [
       if (npc.master.teaches[skill] === undefined) return me.tell(`${npc.name}不會這門功夫。\n`);
       if (npc.isFighting() || npc.unconscious > 0) return me.tell(`${npc.name}現在沒空教你。\n`);
       const def = S.def(skill);
-      if (def.family && !me.hasFamily(def.family)) return me.tell('那是別派的功夫，你學不了。\n');
+      const allowedFamilies = [def.family, def.lingjieFamily, npc.master.family].filter(Boolean);
+      if (def.family && !allowedFamilies.some((f) => me.hasFamily(f))) return me.tell('那是別派的功夫，你學不了。\n');
       const lim = teachLimit(me, npc, skill, w);
       let done = 0;
       for (let i = 0; i < times; i++) {
@@ -219,6 +220,10 @@ export default [
       if (!it) return me.tell('你身上沒有這本書。\n');
       if (!it.book) return me.tell(`${it.name}不是書。\n`);
       const { skill, max } = it.book;
+      if (skill === 'yuanci-shenguang' && (w.pureLingjie || me.fanren?.lingjie?.active)) {
+        // 元磁神光在靈界是五行靈根／元磁神山專屬機緣，不因持有一本人界玉簡就能跨派研習。
+        return me.tell(`【元磁神光】${w.d.lingjie?.canLearnYuanci?.(me)?.reason || '此術須五行靈根或元磁神山機緣；靈界可由 lingjie yuanci 查詢。'}\n`);
+      }
       if (skill !== 'literate' && (me.skills.literate || 0) < 10) return me.tell('你識字不多，看不懂上面寫的東西。（先把讀書識字學到 10 級）\n');
       const times = Math.min(30, Math.max(1, Number(tArg) || 1));
       let done = 0;

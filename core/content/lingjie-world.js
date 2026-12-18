@@ -8,6 +8,7 @@ import {
   applyLingjieStories, LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META,
 } from './lingjie-stories.js';
 import { augmentLingjieWorldV21 } from './lingjie-v21-world.js';
+import { LINGJIE_NPC_ARTS } from './lingjie-arts.js';
 
 export const LINGJIE_ZONE_IDS = Object.freeze(LINGJIE_BLOCKS.map((b) => b.zone));
 export const LINGJIE_ROOM_COUNT = 168;
@@ -301,21 +302,22 @@ const BASE_ASKS = (name, title, extra = {}) => ({
 const npcSpecs = {};
 const npcAdd = (zone, key, def) => {
   const full = `${zone}/${key}`;
+  const assignedArts = LINGJIE_NPC_ARTS[full] || def.arts || [];
   const level = def.level;
   const cat = def.cat || 'sword';
   const skills = { force: level, [cat]: level, dodge: level, parry: level, literate: Math.min(level, 150) };
-  for (const art of def.arts || []) skills[art] = level;
+  for (const art of assignedArts) skills[art] = level;
   const forceId = def.force || null;
   const enable = {};
   if (forceId) enable.force = forceId;
-  if (def.arts?.[0]) enable[cat] = def.arts[0];
+  if (assignedArts[0]) enable[cat] = assignedArts[0];
   const desc = def.desc;
   const asks = BASE_ASKS(def.name, def.title, def.asks || {});
   const abilities = def.abilities || ABILITY_SET(def.name, level);
   const drops = def.drops || [{ item: 'common/salve', chance: 0.4 }, { item: 'common/neili-pill', chance: 0.2 }];
   let master = null;
   if (def.masterFamily) {
-    const teaches = { [def.force]: level, ...Object.fromEntries((def.arts || []).map((a) => [a, level])) };
+    const teaches = { [def.force]: level, ...Object.fromEntries(assignedArts.map((a) => [a, level])) };
     master = { family: def.masterFamily, rank: 1, public: false, teaches };
     for (const [sid, val] of Object.entries(teaches)) skills[sid] = val;
   }
@@ -370,7 +372,7 @@ npcAdd('w-lingjie-mortal', 'lingtian-shushu', {
 npcAdd('w-lingjie-mortal', 'clan-elder', {
   name: '世家測靈長老', title: '外城世家測靈長老', level: 160, gender: 'male', flags: ['spar', 'guide'],
   desc: '世家測靈廳的長老鬚眉皆白，身穿繡著五色靈紋的深青長袍，目光銳利如電。他主持測靈大典數十年，見過無數靈根資質。',
-  cat: 'spells', arts: ['wuxing-wanfa'], force: 'fr-wanfa-force',
+  cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mortal/clan-elder']], force: 'lj-tianyuan-outer-force',
   abilities: ABILITY_SET('世家測靈長老', 160),
   asks: { '測靈|靈根': '把手按在五色測靈碑上即可覺醒靈根；靈界土著可由凡入修，五行或風雷冰暗皆能成道。', '天淵外門|試煉': '測完靈根可去東邊外門演武場，教習會指點你；修為夠了便去聚靈試煉塔。' },
   drops: [{ item: 'w-lingjie-tianyuan/lingjie-lingcao', chance: 0.5 }, { item: 'common/neili-pill', chance: 0.3 }],
@@ -378,7 +380,7 @@ npcAdd('w-lingjie-mortal', 'clan-elder', {
 npcAdd('w-lingjie-mortal', 'outer-instructor', {
   name: '天淵外門教習', title: '天淵外門演武教習', level: 480, gender: 'male', flags: ['spar', 'guide'],
   desc: '外門教習身披青灰武袍，腰懸外門令劍，雙掌佈滿練功老繭。他負責指點外門弟子根基，言語嚴厲卻不藏私。',
-  cat: 'sword', arts: ['qingyuan-jianjue'], force: 'fr-huangfeng-force',
+  cat: 'sword', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mortal/outer-instructor']], force: 'lj-tianyuan-outer-force',
   abilities: ABILITY_SET('天淵外門教習', 480),
   asks: { '入門|外門|天淵城': '在外門演武場練到根基穩固，再到聚靈試煉塔登頂；通過試煉可獲天淵外門推薦，直往天淵城青冥衛。', '修煉|越級': '越級挑戰比你高十級以上的強敵，傷害占比夠三成，可頓悟跳級；但大境界鎖頂，圓滿便要破境。' },
 });
@@ -447,7 +449,7 @@ npcAdd('w-lingjie-tianyuan', 'auction-master', {
 npcAdd('w-lingjie-tianyuan', 'qingming-aide', {
   name: '青冥衛執事', title: '青冥衛任務殿執事', level: 1120, gender: 'female', flags: ['spar', 'guide'],
   desc: '青冥衛執事一身輕甲，腰佩巡衛長劍，案上堆著巡邏玉簡。她辦事俐落，對新入青冥衛的修士頗為照應。',
-  cat: 'sword', arts: ['qingyuan-jianjue', 'yuanci-shenguang'], force: 'lj-qingming-force',
+  cat: 'sword', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/qingming-aide']], force: 'lj-qingming-force',
   abilities: ABILITY_SET('青冥衛執事', 1120),
   asks: { '任務|地淵|巡邏': '金青統領在殿中坐鎮，可向他打聽地淵巡查；完成歸來再向統領覆命。', '青冥衛|入門': '想入青冥衛就向金青統領拜師，他會傳青冥巡天訣與巡邏戰技。' },
 });
@@ -468,7 +470,7 @@ npcAdd('w-lingjie-tianyuan', 'diyuan-yaowang', {
 npcAdd('w-lingjie-tianyuan', 'long-jia-laozu', {
   name: '隴家老祖', title: '合體世家隴家老祖', level: 1480, gender: 'male', flags: ['spar', 'main'],
   desc: '隴家老祖看上去不過中年，實則已活了數千載，一襲紫金長袍華貴內斂，舉手投足自有合體大修的從容氣度。',
-  cat: 'sword', force: 'fr-tianxing-force', arts: ['yuanci-shenguang', 'dageng-jianzhen'],
+  cat: 'spells', force: 'lj-shengdao-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/long-jia-laozu']],
   abilities: ABILITY_SET('隴家老祖', 1480),
   asks: { '隴家|天淵城': '天淵城外城世家以隴家為首，老祖坐鎮拍賣會，既是威懾也是招牌。', '合體|煉虛': '煉虛之後便是合體，合體大修可調動天地元氣；你若有真靈法相，戰力更上一層。', '拍賣|靈寶': '拍賣會上的同階靈寶，足以替代人界那些不適合靈界的舊物。' },
   drops: [{ item: 'w-lingjie-tianyuan/tianyuan-auction-invite', chance: 0.6 }, { item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.2 }],
@@ -485,7 +487,7 @@ npcAdd('w-lingjie-tianyuan', 'guanghan-canling', {
 npcAdd('w-lingjie-tianyuan', 'jin-qing', {
   name: '金青', title: '天淵城青冥衛統領・煉虛長老', level: 1320, gender: 'male',
   flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-qingmingwei',
-  force: 'lj-qingming-force', cat: 'sword', arts: ['qingyuan-jianjue', 'yuanci-shenguang', 'dageng-jianzhen'],
+  force: 'lj-qingming-force', cat: 'sword', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/jin-qing']],
   desc: '青冥衛統領金青面容冷峻，一襲青色軟甲外罩巡天披風，腰間佩著一柄天淵城令劍。他從外門巡丁一步步殺到統領之位，最重實戰與擔當。',
   abilities: ABILITY_SET('金青', 1320),
   asks: { '青冥衛|拜師|入門': '我青冥衛收人只看兩樣：膽魄與擔當。你既有意，我便收你入門，傳你青冥巡天訣與巡邏戰技。', '地淵|試煉|任務': '地淵妖巢近日妖氣暴漲，你持我青冥衛令牌入巢，斬了地淵妖王再回來覆命。', '雷鳴|洗靈池': '雷鳴大陸深處的洗靈池可重塑靈根；真靈精血為引，或提純主根，或覺醒副異靈根。', '驚蟄|真靈': '青冥衛入門亦修驚蟄十二變；但要先集真血，且修為到煉虛以上方能承載。' },
@@ -494,7 +496,7 @@ npcAdd('w-lingjie-tianyuan', 'jin-qing', {
 npcAdd('w-lingjie-tianyuan', 'qianji-laozu', {
   name: '千機老祖', title: '百造山・千機閣閣主', level: 1460, gender: 'male',
   flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-baizao',
-  force: 'lj-qianji-force', cat: 'spells', arts: ['dayan-jue', 'dageng-jianzhen', 'baimai-lianbao'],
+  force: 'lj-qianji-force', cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/qianji-laozu']],
   desc: '千機老祖身材矮小，十指卻靈活得像上了機括，袖中不時露出傀儡零件與精金齒輪。他一生癡迷機關傀儡之術，百造山與千機閣在他手中合而為一。',
   abilities: ABILITY_SET('千機老祖', 1460),
   asks: { '拜師|入門|百造|千機': '想學傀儡法寶？先拜入我百造山千機閣，三槽化身、六格神識御寶輪盤，老夫都可指點。', '傀儡|三槽': '化身傀儡只有三槽，同一單位不可重複，五子同心魔也只算一個獨立實體；切記貪多嚼不爛。', '法寶|六格|溫養': '法寶輪盤六格，大乘可四寶齊出；本命槽二格，青竹蜂雲劍與玄天斬靈劍各有所長。', '玄天斬靈劍|玄天': '玄天斬靈劍是終局靈寶，可入六格輪盤；若有劍靈寄宿神識海，玄天冷卻更短。' },
@@ -503,10 +505,10 @@ npcAdd('w-lingjie-tianyuan', 'qianji-laozu', {
 npcAdd('w-lingjie-tianyuan', 'leigang-zunzhe', {
   name: '雷罡尊者', title: '雷鳴・天雷宗宗主', level: 1345, gender: 'male',
   flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-tianlei',
-  force: 'lj-tianlei-force', cat: 'spells', arts: ['bixie-shenlei', 'wuxing-wanfa'],
+  force: 'lj-tianlei-force', cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/leigang-zunzhe']],
   desc: '雷罡尊者鬚髮如鋼針根根倒豎，眼神開闔間隱有雷光迸射，皮膚下似有紫色雷紋游走。他站在雷鳴大陸上，便似與滿天雷雲連成一體。',
   abilities: ABILITY_SET('雷罡尊者', 1345),
-  asks: { '拜師|入門|天雷宗': '雷靈根最合我天雷宗；沒有雷靈根也能修，只是進境慢些。入我門下，先學九霄天雷典。', '雷鵬|雷鵬真血': '雷鵬古巢在蠻荒，超十級神獸雷鵬盤踞；要取雷鵬真血，先有合體以上的本事。', '洗靈池|雷靈根': '洗靈池可提純靈根、覺醒副異靈根；雷修若覺醒風雷副根，炮台威力更上一層。', '辟邪神雷': '辟邪神雷克制魔物；雷鵬法相與它共鳴，增傷二成五。' },
+  asks: { '拜師|入門|天雷宗': '雷靈根最合我天雷宗；沒有雷靈根也能修，只是進境慢些。入我門下，先學九霄天雷典。', '雷鵬|雷鵬真血': '雷鵬古巢在蠻荒，超十級神獸雷鵬盤踞；要取雷鵬真血，先有合體以上的本事。', '洗靈池|雷靈根': '洗靈池可提純靈根、覺醒副異靈根；雷修若覺醒風雷副根，炮台威力更上一層。', '辟邪神雷': '青元宮的辟邪神雷克制魔物；雷鵬法相與它共鳴，增傷二成五。我天雷宗則以九天紫霄雷法與雷霆萬鈞為本。' },
   drops: [{ item: 'w-lingjie-tianyuan/tianlei-token', chance: 0.8 }, { item: 'common/lingxi-crystal', chance: 0.4 }],
 });
 npcAdd('w-lingjie-tianyuan', 'wash-spirit-guardian', {
@@ -521,13 +523,13 @@ npcAdd('w-lingjie-tianyuan', 'wash-spirit-guardian', {
 npcAdd('w-lingjie-wilds', 'bahuang-trial-guard', {
   name: '八荒試煉守衛', title: '八荒山外圍試煉守衛', level: 1400, gender: 'male', flags: ['spar', 'guide'],
   desc: '蠻荒八族輪流派駐的試煉守衛，身披獸骨重甲，手持圖騰戰矛，肌肉墳起如鐵。他守在山道入口，試探每一位前來真靈王殿的修士。',
-  cat: 'unarmed', arts: ['taiyi-chunyang'], abilities: ABILITY_SET('八荒試煉守衛', 1400),
+  cat: 'unarmed', arts: [...LINGJIE_NPC_ARTS['w-lingjie-wilds/bahuang-trial-guard']], abilities: ABILITY_SET('八荒試煉守衛', 1400),
   asks: { '真靈王殿|八荒山': '沿山道往裡便是真靈王殿，八大真靈王皆在殿中；想修驚蟄十二變，先過他們這一關。', '雷鵬|古巢': '雷鵬古巢在真靈血池更北，山巔雷雲終年不散；那隻雷鵬已超過十級神獸。' },
 });
 npcAdd('w-lingjie-wilds', 'baize', {
   name: '白澤', title: '八大真靈王之首・通曉萬靈', level: 1920, gender: 'male',
   flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-zhenling',
-  force: 'lj-zhenling-force', cat: 'spells', arts: ['yuanci-shenguang', 'wuxing-wanfa', 'yuling-qushou'],
+  force: 'lj-zhenling-force', cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-wilds/baize']],
   desc: '白澤真靈王化作白衣文士，面容溫和，額間一枚通靈玉紋流轉。他通曉天地間一萬一千五百二十種真靈，掌《蠻荒法典》，是八荒山當之無愧的盟主。',
   abilities: ABILITY_SET('白澤', 1920),
   asks: { '蠻荒|真靈王|驚蟄': '蠻荒八族與人族結盟不易；你若有心，便隨我修《驚蟄十二變》，集真血、鑄真靈法相。', '驚蟄十二變|真血|血池': '真靈血池有真龍、真鳳精血；雷鵬古巢、上古禁地、古傳送壇各有真血傳承。先收齊，再談變身。', '拜師|入門|真靈王盟': '我八荒山真靈王盟收徒不問出身，只看是否敬畏真靈、肯擔當。你既來了，便入我門下。', '馬良|魔劫|血祭': '真仙血祭是靈界大劫，我等真靈王與人族、靈族同氣連枝；他日決戰，八荒必至。' },
@@ -536,7 +538,7 @@ npcAdd('w-lingjie-wilds', 'baize', {
 npcAdd('w-lingjie-wilds', 'yuemiao', {
   name: '岳冕', title: '游天鯤鵬真靈王', level: 1910, gender: 'male',
   flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-tianpeng',
-  force: 'lj-tianpeng-force', cat: 'sword', arts: ['qingyuan-jianjue', 'dageng-jianzhen', 'yuanci-shenguang'],
+  force: 'lj-tianpeng-force', cat: 'sword', arts: [...LINGJIE_NPC_ARTS['w-lingjie-wilds/yuemiao']],
   desc: '岳冕一襲青金長袍，背後似有鯤鵬展翼虛影，目光開闔如風雷掠過。他承游天鯤鵬真靈王位，掌扶搖風雷經，最重速度與先手。',
   abilities: ABILITY_SET('岳冕', 1910),
   asks: { '鯤鵬|游天鯤鵬|傳承': '游天鯤鵬真靈位在此；你若曾得下界真靈古羽，與我血脈共鳴，更易承接鯤鵬真血。', '天鵬|拜師|入門': '天鵬聖族以風雷極速為傲；拜我門下，可得扶搖風雷經與風雷先手。', '雷鵬|古巢': '雷鵬乃超十級神獸，性烈難馴；其古巢在真靈血池以北，山巔雷雲不散。', '風雷|極速': '風雷雙系相輔相成，鯤鵬真身能遁入虛空；若再兼雷鵬法相，先手無人能及。' },
@@ -545,14 +547,14 @@ npcAdd('w-lingjie-wilds', 'yuemiao', {
 npcAdd('w-lingjie-wilds', 'moyu', {
   name: '墨玉', title: '墨眼貔貅真靈王', level: 1900, gender: 'male', flags: ['spar', 'main'],
   desc: '墨玉身著玄黑長衫，眉心一點墨色靈瞳幽光流轉，號稱能看穿世間一切寶物與禁制。他是墨眼貔貅真靈王，性情孤傲，卻極重承諾。',
-  cat: 'spells', arts: ['dageng-jianzhen', 'yuanci-shenguang'], abilities: ABILITY_SET('墨玉', 1900),
+  cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-wilds/moyu']], abilities: ABILITY_SET('墨玉', 1900),
   asks: { '貔貅|寶物|墨玉': '墨眼貔貅能識天下靈寶；真靈血池中的真龍真鳳血，我一眼便知真假。', '麒麟|墨麒麟': '墨麒麟與我墨眼不同脈，卻同列真靈；古傳送壇附近有墨焰痕跡，或可尋其精血。', '馬良|血祭': '真仙下界必有圖謀；血祭祭壇是關鍵，破陣須辟邪神雷與魔光相助。' },
   drops: [{ item: 'w-lingjie-wilds/qilin-jingxue', chance: 0.5 }, { item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.3 }],
 });
 npcAdd('w-lingjie-wilds', 'shanyue-juyuan', {
   name: '山嶽巨猿', title: '山嶽巨猿真靈王・慶猿聖祖', level: 1890, gender: 'male',
   flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-juyuan',
-  force: 'lj-juyuan-force', cat: 'unarmed', arts: ['taiyi-chunyang', 'huayi-shengong'],
+  force: 'lj-juyuan-force', cat: 'unarmed', arts: [...LINGJIE_NPC_ARTS['w-lingjie-wilds/shanyue-juyuan']],
   desc: '山嶽巨猿化形為鐵塔般的赤膊大漢，肌膚泛著山巖般的光澤，雙拳大如缽盂，每一步落下地面都微微震顫。他性情豪邁，最重肉身與意志。',
   abilities: ABILITY_SET('山嶽巨猿', 1890),
   asks: { '巨猿|試煉|肉身': '巨猿一脈只信拳頭與脊樑；想承山嶽法相，先受我一拳再說。', '拜師|入門|慶猿': '入我慶猿聖族，便傳你慶猿山嶽戰體訣；法體雙修，肉身可扛法寶。', '山嶽法相|驚蟄': '山嶽巨猿法相防高血厚，物理爆發強；近戰可硬扛真仙一擊。', '雷鵬|古巢': '雷鵬那扁毛畜生速度快，肉身也不弱；但若硬踫硬，俺倒想試試。' },
@@ -561,28 +563,28 @@ npcAdd('w-lingjie-wilds', 'shanyue-juyuan', {
 npcAdd('w-lingjie-wilds', 'liuqi', {
   name: '柳岐', title: '九尾仙狐真靈王', level: 1875, gender: 'female', flags: ['spar', 'main'],
   desc: '柳岐姿容絕世，身後九條雪白狐尾虛影時隱時現，眸光流轉間自有攝魂魅意。她是九尾仙狐真靈王，心思玲瓏，法術變幻莫測。',
-  cat: 'spells', arts: ['yinlv-shenshi', 'wuxing-wanfa'], abilities: ABILITY_SET('柳岐', 1875),
+  cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-wilds/liuqi']], abilities: ABILITY_SET('柳岐', 1875),
   asks: { '九尾|仙狐|柳岐': '九尾仙狐最擅幻術與神識；你的神識海若夠強，我的幻術便傷不了你。', '青鸞|九天青鸞': '九天青鸞與我仙狐一脈同屬靈禽，其精血在魔界聖域涅槃殿附近可尋；清鳴能驅散負面狀態。', '真靈血池|真血': '真靈血池深處有真龍、真鳳精血；但那裡威壓極重，尋常合體修士也難靠近。' },
   drops: [{ item: 'w-lingjie-wilds/qingluan-jingxue', chance: 0.45 }, { item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.3 }],
 });
 npcAdd('w-lingjie-wilds', 'luohou', {
   name: '羅睺', title: '羅睺真靈王・吞魔之主', level: 1865, gender: 'male', flags: ['spar', 'main'],
   desc: '羅睺真靈王黑髮赤瞳，周身環繞著吞噬光線的暗色魔氣，雙手修長如鉤。他掌吞噬魔氣之能，性情喜怒無常，卻是對抗魔劫的絕佳戰力。',
-  cat: 'spells', arts: ['wuzi-tongxinmo', 'liuji-zhenmo'], abilities: ABILITY_SET('羅睺', 1865),
+  cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-wilds/luohou']], abilities: ABILITY_SET('羅睺', 1865),
   asks: { '羅睺|吞噬|試煉': '羅睺真靈位可吞魔氣化護盾；你若承我血脈，便以魔劫強敵為食。', '朱厭|霸下|替換': '我這真靈位亦可替換朱厭或霸下血脈：朱厭主攻伐，霸下主守禦，各有所長。', '元魘|魔界': '元魘那三首魔蛟不過如此；待你修為足夠，可試吞其魔氣。', '魔王馬良': '馬良血祭護盾極厚，羅睺法相能吞其魔氣；再配合辟邪神雷與魔光，破陣不難。' },
   drops: [{ item: 'w-lingjie-wilds/luohou-jingxue', chance: 0.5 }, { item: 'w-lingjie-wilds/zhuya-jingxue', chance: 0.25 }, { item: 'w-lingjie-wilds/baxia-jingxue', chance: 0.25 }],
 });
 npcAdd('w-lingjie-wilds', 'zhuya', {
   name: '朱厭', title: '朱厭真靈王・攻伐凶獸', level: 1845, gender: 'male', flags: ['spar', 'main'],
   desc: '朱厭真靈王白首赤足，背生血色妖紋，雙眸燃著好戰凶光；所過之處山石盡裂，是八荒最暴烈的攻伐真靈。',
-  cat: 'unarmed', arts: ['taiyi-chunyang'], abilities: ABILITY_SET('朱厭', 1845),
+  cat: 'unarmed', arts: [...LINGJIE_NPC_ARTS['w-lingjie-wilds/zhuya']], abilities: ABILITY_SET('朱厭', 1845),
   asks: { '朱厭|攻伐|替換': '老子不愛廢話；要承朱厭血脈，先在拳頭上贏過我。', '羅睺|霸下': '羅睺要吞魔，霸下要守山，老子只管把敵人砸成肉泥。', '馬良|魔劫': '馬良那血烏龜殼硬得很；等老子破了他的陣，非把他砸成肉餅不可。' },
   drops: [{ item: 'w-lingjie-wilds/zhuya-jingxue', chance: 0.55 }, { item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.25 }],
 });
 npcAdd('w-lingjie-wilds', 'taowu', {
   name: '檮杌', title: '檮杌真靈王・蠻荒凶獸', level: 1830, gender: 'male', flags: ['spar', 'main'],
   desc: '檮杌真靈王人面虎身，獠牙外露，背後一條丈長骨尾如鋼鞭般掃動。他性情頑戾，最厭煩繁文縟節，但一身戰力在八王中名列前茅。',
-  cat: 'unarmed', arts: ['huayi-shengong'], abilities: ABILITY_SET('檮杌', 1830),
+  cat: 'unarmed', arts: [...LINGJIE_NPC_ARTS['w-lingjie-wilds/taowu']], abilities: ABILITY_SET('檮杌', 1830),
   asks: { '檮杌|蠻荒|凶獸': '少跟老子講道理；蠻荒的規矩就是誰拳頭硬誰說話。', '真靈試煉|八荒山': '想從老子這裡過關，就拿真本事來；偷奸耍滑的都被扔出山門了。', '馬良|血祭': '血祭祭壇在魔界最深處；那真仙的氣味，老子隔著十萬里都聞得到。' },
   drops: [{ item: 'w-lingjie-wilds/tengshe-jingxue', chance: 0.3 }, { item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.3 }],
 });
@@ -645,14 +647,14 @@ npcAdd('w-lingjie-wilds', 'manhuang-guide', {
 npcAdd('w-lingjie-wilds', 'camp-commander', {
   name: '聯軍統帥', title: '跨族集結營聯軍統帥', level: 1925, gender: 'male', flags: ['spar', 'guide'],
   desc: '聯軍統帥身披百族戰甲，腰懸人族與八族令旗，面容剛毅、目光沉穩，正在沙盤前調度各族兵馬。',
-  cat: 'sword', arts: ['dageng-jianzhen'], abilities: ABILITY_SET('聯軍統帥', 1925),
+  cat: 'sword', arts: [...LINGJIE_NPC_ARTS['w-lingjie-wilds/camp-commander']], abilities: ABILITY_SET('聯軍統帥', 1925),
   asks: { '集結|聯軍|魔劫': '各族聯軍已集結；但真正能與真仙馬良正面抗衡的，只有大乘修士與真靈王。', '馬良|血祭|風元': '馬良在風元大陸血祭祭壇；破他護盾須辟邪神雷、魔光與法體雙修聯手。', '四大主線|主線': '靈界四大主線依序是天淵青冥衛、蠻荒八荒山、魔劫降臨、風元血祭；輸入 quest 可看目前進度。' },
   drops: [{ item: 'w-lingjie-tianyuan/linghuang-token', chance: 0.3 }],
 });
 npcAdd('w-lingjie-wilds', 'huanyue-laozu', {
   name: '幻月老祖', title: '天外神識秘宗宗主', level: 1935, gender: 'male',
   flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-shenshi',
-  force: 'lj-shenshi-force', cat: 'spells', arts: ['yinlv-shenshi', 'yuanci-shenguang'],
+  force: 'lj-shenshi-force', cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-wilds/huanyue-laozu']],
   desc: '幻月老祖身披月白星紋長袍，面上似覆著一層薄霧，讓人看不清真容；他說話聲音忽遠忽近，彷彿從神識海深處傳來。',
   abilities: ABILITY_SET('幻月老祖', 1935),
   asks: { '天外神識|拜師|入門': '天外神識秘宗只收神識有天賦者；入我門下，可修幻月天外神識訣與雙神識海寄宿增幅。', '魔光|神識海|寄宿': '魔光乃天外魔君，大乘期可寄宿神識海；免疫幻術，破馬良血祭法陣有奇效。', '玄天劍靈|玄天斬靈劍靈': '玄天斬靈劍靈寄宿神識海，可令玄天法寶冷卻縮短一回合；終局決戰必不可少。', '馬良|幻術|血祭': '馬良真仙血祭大陣以血氣惑心，魔光可免疫幻術；再以辟邪神雷破其護盾。' },
@@ -663,21 +665,21 @@ npcAdd('w-lingjie-wilds', 'huanyue-laozu', {
 npcAdd('w-lingjie-mojie', 'niepan-shizu', {
   name: '涅槃始祖', title: '魔界三大始祖之首・涅槃聖祖宮之主', level: 1965, gender: 'male',
   flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-niepan',
-  force: 'lj-niepan-force', cat: 'spells', arts: ['fansheng-zhenmo', 'liuji-zhenmo', 'wuzi-tongxinmo'],
+  force: 'lj-niepan-force', cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/niepan-shizu']],
   desc: '涅槃始祖盤坐九品黑蓮，三頭六臂的法相虛影在背後明滅不定。他周身魔氣濃烈如墨，卻又透著梵門清淨之意，是魔界最強始祖，也是梵聖真魔功的源頭。',
   abilities: ABILITY_SET('涅槃始祖', 1965),
   asks: {
     '梵聖真魔功|涅槃三變|三頭六臂': '你既修我梵聖真魔功，今日便為你補全三頭六臂・涅槃三變；法體雙修，方為靈界巔峰。',
     '拜師|入門|涅槃聖祖宮': '入我涅槃聖祖宮，先修梵聖涅槃經；大乘之後，我再傳你涅槃三變。',
     '元魘|寶花|魔界三始祖': '元魘掌玄天黑匕，寶花育玄天仙藤；我三人雖同列始祖，立場卻不盡相同。寶花可盟，元魘須防。',
-    '馬良|血祭': '真仙馬良視我魔界為血食，梵聖真魔功與辟邪神雷正是其剋星；決戰時我會出手。',
+    '馬良|血祭': '真仙馬良視我魔界為血食，本座梵聖涅槃三變與青元宮辟邪神雷正是其剋星；決戰時我會出手。',
   },
   drops: [{ item: 'w-lingjie-tianyuan/niepan-token', chance: 0.8 }, { item: 'w-lingjie-mojie/niepan-mojing', chance: 0.6 }],
 });
 npcAdd('w-lingjie-mojie', 'baohua-shizu', {
   name: '寶花始祖', title: '魔界三大始祖之一・玄天仙藤之主', level: 1930, gender: 'female',
   flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-baohua',
-  force: 'lj-baohua-force', cat: 'spells', arts: ['lingchong-peiyu', 'yuling-qushou'],
+  force: 'lj-baohua-force', cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/baohua-shizu']],
   desc: '寶花始祖赤足立於玄天仙藤花蕊之上，容顏明艷不可方物，周身花香時而清甜、時而劇毒。她執掌玄天仙藤，木系控場與靈植催熟之術獨步靈界，雖列魔界始祖，卻對馬良血祭深惡痛絕。',
   abilities: ABILITY_SET('寶花始祖', 1930),
   asks: { '結盟|寶花|馬良': '馬良血祭欲吞靈界眾生，我寶花聖域豈能坐視？結盟之事，我應下了。', '拜師|入門|寶花聖域': '我寶花聖域只收親近草木靈植者；你若有心，我便傳玄天寶花仙藤訣。', '涅槃|梵聖|魔界三始祖': '涅槃那老魔的梵聖真魔功確有獨到之處；他若肯傳你涅槃三變，你便多一分保命本錢。', '元魘|玄天黑匕': '元魘的三首魔蛟與玄天黑匕雖猛，卻遜真仙馬良一籌；你若能勝他，便有資格參與終局。' },
@@ -686,7 +688,7 @@ npcAdd('w-lingjie-mojie', 'baohua-shizu', {
 npcAdd('w-lingjie-mojie', 'yuanyan-shizu', {
   name: '元魘始祖', title: '魔界三大始祖之一・三首魔蛟之主', level: 1900, gender: 'male',
   flags: ['spar', 'boss', 'main', 'sect-master'], masterFamily: 'lj-yuanyan',
-  force: 'lj-yuanyan-force', cat: 'spells', arts: ['wuzi-tongxinmo', 'liuji-zhenmo', 'xueling-dafa'],
+  force: 'lj-yuanyan-force', cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/yuanyan-shizu']],
   desc: '元魘始祖一襲玄黑魔袍，身後盤踞三首魔蛟虛影，三顆蛟首各吐黑水、魔火與毒霧；他右手倒提玄天黑匕，匕尖垂著一縷吞噬光線的魔氣。',
   abilities: (() => {
     const base = ABILITY_SET('元魘始祖', 1900);
@@ -702,7 +704,7 @@ npcAdd('w-lingjie-mojie', 'yuanyan-shizu', {
 npcAdd('w-lingjie-mojie', 'moyu-guard', {
   name: '魔域暗衛', title: '元魘始祖魔域暗衛', level: 1750, gender: 'male', flags: ['elite', 'spar'],
   desc: '身披暗影魔甲的魔域暗衛，面目隱在兜帽陰影中，手中魔刃無聲無息，是元魘魔宮最忠誠的守衛。',
-  cat: 'blade', arts: ['liuji-zhenmo'], abilities: ABILITY_SET('魔域暗衛', 1750),
+  cat: 'blade', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/moyu-guard']], abilities: ABILITY_SET('魔域暗衛', 1750),
   drops: [{ item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.2 }],
   asks: { '魔域|暗衛': '元魘始祖在魔域深處閉關；若無要事，別驚動始祖。' },
 });
@@ -710,7 +712,7 @@ npcAdd('w-lingjie-mojie', 'mo-jianli', {
   name: '莫簡離', title: '人族第一大乘領袖', level: 1820, gender: 'male',
   flags: ['spar', 'main', 'leader'],
   desc: '莫簡離一身素白儒衫，腰間不佩刀劍，只懸一枚青玉道印；他面容清瘦，目光卻深邃如星海，周身靈壓與天地渾然一體，正是人族靈界第一大乘領袖。',
-  cat: 'spells', force: 'lj-qingyuan-force', arts: ['bixie-shenlei', 'wuxing-wanfa', 'yuanci-shenguang'],
+  cat: 'spells', force: 'lj-qingyuan-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/mo-jianli']],
   abilities: ABILITY_SET('莫簡離', 1820),
   asks: {
     '魔劫|前線|魔界聖域': '魔劫已至，元魘始祖現身魔界聖域。你既為人族修士，當往魔劫前線歷練，再入聖域探三始祖虛實。',
@@ -723,7 +725,7 @@ npcAdd('w-lingjie-mojie', 'mo-jianli', {
 npcAdd('w-lingjie-mojie', 'han-li-dacheng', {
   name: '韓立', title: '青元宮大乘道主', level: 1995, gender: 'male',
   flags: ['spar', 'main', 'leader', 'sect-master'], masterFamily: 'lj-qingyuan',
-  force: 'lj-qingyuan-force', cat: 'sword', arts: ['qingyuan-jianjue', 'bixie-shenlei', 'dageng-jianzhen'],
+  force: 'lj-qingyuan-force', cat: 'sword', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/han-li-dacheng']],
   desc: '大乘韓立青衫磊落，容貌與昔年人界並無太大改變，只是眉眼間多了歲月沉澱的從容。他負手立於青元殿前，周身七十二道青碧劍光隱隱流轉，一身大乘修為深不可測。',
   abilities: (() => {
     const base = ABILITY_SET('韓立', 1995);
@@ -745,7 +747,7 @@ npcAdd('w-lingjie-mojie', 'xiedaoren', {
   name: '蟹道人', title: '偽仙傀儡・雷道王牌', level: 1940, gender: 'male',
   flags: ['spar', 'main', 'ally'],
   desc: '蟹道人外表像一位背著玄殼的乾瘦老者，肌膚卻泛著傀儡特有的暗金冷光，雙瞳深處雷紋明滅。他是橫跨人界與靈界的偽仙傀儡王牌，一身雷道輸出足以正面硬撼大乘。',
-  cat: 'spells', arts: ['bixie-shenlei', 'liuji-zhenmo'], abilities: ABILITY_SET('蟹道人', 1940),
+  cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/xiedaoren']], abilities: ABILITY_SET('蟹道人', 1940),
   asks: {
     '破陣|馬良|血祭': '馬良血祭大陣以血氣為盾、以真仙靈壓鎮陣眼；我負責正面破陣，你以辟邪神雷與四寶連攜攻其陣眼。',
     '同行|決戰|蟹道人': '決戰之時，你可於三槽化身傀儡中召我出戰；偽仙傀儡雷道輸出，足以分擔馬良大半壓力。',
@@ -758,7 +760,7 @@ npcAdd('w-lingjie-mojie', 'moguang', {
   name: '魔光', title: '天外魔君・神識海終極寄宿', level: 1850, gender: 'male',
   flags: ['main', 'ally', 'spirit-ally'],
   desc: '魔光是一團介於虛實之間的暗金魔影，面容古老而威嚴，周身流轉著天外魔氣。他本為天外魔君，大乘期（L1688+）與馬良同期現身歸隊，願寄宿神識海助你對抗血祭。',
-  cat: 'spells', arts: ['liuji-zhenmo', 'xueling-dafa'], abilities: ABILITY_SET('魔光', 1850),
+  cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/moguang']], abilities: ABILITY_SET('魔光', 1850),
   asks: {
     '神識海|寄宿|魔光': '我魔光可寄宿你神識海，免疫幻術，並對魔族與馬良血祭法陣破防二成五。輸入 spirit bind <1|2> 魔光，或 pet sea 魔光。',
     '馬良|血祭|幻術': '馬良以真仙血氣布幻術惑心，又以血祭法陣藏陣眼；我既能護你神識，也能替你找出法陣破綻。',
@@ -771,7 +773,7 @@ npcAdd('w-lingjie-mojie', 'huoxuzi', {
   name: '火須子', title: '大乘火道大師・火須子', level: 1860, gender: 'male',
   flags: ['spar', 'main', 'ally'],
   desc: '火須子身材高瘦，鬍鬚赤紅如火苗，雙掌常年纏著一層純白神火，連衣角都未曾燒焦半分。他是大乘期火道與煉器大師，與馬良同期歸隊，以神火為法寶與聯軍提供強大火力支援。',
-  cat: 'spells', arts: ['moyan-zhenhuo', 'fansheng-zhenmo'], abilities: ABILITY_SET('火須子', 1860),
+  cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/huoxuzi']], abilities: ABILITY_SET('火須子', 1860),
   asks: {
     '同行|歸隊|火道': '大乘期我與魔光同期歸隊；你可於出戰靈獸位召我火須子，以火道煉器神火支援決戰。',
     '馬良|血祭|破陣': '我的神火能燒穿血祭法陣外層血霧；破陣時以辟邪神雷斬陣眼，我與蟹道人為你開路。',
@@ -783,7 +785,7 @@ npcAdd('w-lingjie-mojie', 'huoxuzi', {
 npcAdd('w-lingjie-mojie', 'linghuang', {
   name: '靈皇', title: '靈族正統之皇・靈皇聖殿之主', level: 2010, gender: 'male',
   flags: ['spar', 'main', 'leader', 'sect-master'], masterFamily: 'lj-linghuang',
-  force: 'lj-linghuang-force', cat: 'spells', arts: ['wuxing-wanfa', 'yuanci-shenguang'],
+  force: 'lj-linghuang-force', cat: 'spells', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/linghuang']],
   desc: '靈皇端坐五行寶座，頭戴五色靈冠，面容看不出歲月痕跡，一雙金瞳卻似蘊著星辰生滅。他周身真元浩瀚得近乎實質，五行元磁法力流轉不息，舉手投足皆是靈族至尊氣度。',
   abilities: ABILITY_SET('靈皇', 2010),
   asks: { '拜師|入門|靈皇聖殿': '靈族、人族本無高低，唯道心可貴；入我靈皇聖殿，我傳你五行元磁正宗，法術連攜自成一軍。', '馬良|血祭|決戰': '馬良血祭若成，靈界再無淨土；靈族願與人族、蠻荒並肩，血戰到底。', '靈族|五行|元磁': '五行相生相剋，元磁克盡萬寶；若你能掌五色神光，便知靈族法術之妙。', '靈界|盟約': '昔日靈族與人族有隙，如今大敵當前，舊怨且放一旁；唯有團結，方能渡過魔劫。' },
@@ -792,14 +794,14 @@ npcAdd('w-lingjie-mojie', 'linghuang', {
 npcAdd('w-lingjie-mojie', 'lingzu-guard', {
   name: '靈族聖衛', title: '靈皇聖殿五行聖衛', level: 1980, gender: 'female', flags: ['elite', 'spar'],
   desc: '靈族聖衛身披五色靈甲，手持元磁長槍，面容冷肅，周身五行靈光結成一面流轉盾陣，守衛靈皇聖殿。',
-  cat: 'staff', arts: ['wuxing-wanfa', 'yuanci-shenguang'], abilities: ABILITY_SET('靈族聖衛', 1980),
+  cat: 'staff', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/lingzu-guard']], abilities: ABILITY_SET('靈族聖衛', 1980),
   asks: { '聖殿|守衛': '靈皇在殿中議事；沒有重大軍情，任何人不得打擾。' },
   drops: [{ item: 'common/lingxi-crystal', chance: 0.35 }],
 });
 npcAdd('w-lingjie-mojie', 'maliang', {
   name: '馬良', title: '血祭魔王・真仙下界', level: 2026, gender: 'male',
   flags: ['boss', 'spar', 'main', 'final-boss'], aliases: ['血祭魔王', '血祭魔王・馬良', '血祭魔王馬良', '马良'],
-  cat: 'spells', force: 'lj-niepan-force', arts: ['fansheng-zhenmo', 'liuji-zhenmo', 'xueling-dafa'],
+  cat: 'spells', force: 'lj-niepan-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mojie/maliang']],
   weapon: 'w-lingjie-mojie/maliang-xueji-dao',
   desc: '血祭魔王馬良負手立於血祭祭壇中央，一襲血袍無風自動，面容俊美卻帶著真仙俯瞰螻蟻的漠然。他周身血氣與仙界靈壓交織，整座風元大陸的靈氣都被血祭大陣抽入其體；這是最終的敵人，也是靈界存亡的關卡。',
   abilities: [

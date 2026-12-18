@@ -652,7 +652,8 @@ test('梵聖真魔功三頭六臂・涅槃三變：L1688 門檻、ask 與故事�
   assert.match(out, /三頭六臂|涅槃三變/);
   assert.equal(p.fanren.lingjie.nirvana, 3);
   assert.equal(p.fanren.lingjie.nirvanaThree, true);
-  assert.equal(p.skills['fansheng-zhenmo'], 1688);
+  assert.equal(p.skills['fansheng-niepan-bian'], 1688, '涅槃始祖只傳本脈梵聖涅槃三變');
+  assert.equal(p.skills['fansheng-zhenmo'], undefined, '人界天魔宗梵聖真魔功不再配給涅槃始祖');
   const m = L.combatModifiers(p);
   assert.equal(m.physDamage, 0.15);
   assert.equal(m.spellDamage, 0.15);

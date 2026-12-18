@@ -216,6 +216,15 @@ export class World {
     const keep = new Set();
     for (const [id, d] of Object.entries(skills)) {
       if (d?.type === 'basic' || id === 'pilot') keep.add(id);
+      // v2.5：元磁神光等 Lingjie 機緣／特殊藝術不掛任何常規門派或 NPC，仍須保留在技能表供機緣參悟。
+      if (d?.lingjieArt || d?.lingjieOpportunity) keep.add(id);
+      // 七門本脈繼承藝術：即使測試／共享模組先載入人界版技能物件，純靈界必須以靈界 own family 呈現，
+      // 不共享同一物件（不污染人界 skill.family）。
+      if (d?.lingjieInherited) {
+        const owner = d.lingjieOwner || d.family;
+        if (owner) skills[id] = { ...d, family: owner, owner, lingjieOwner: owner, lingjieInherited: true };
+        keep.add(id);
+      }
       if (String(id).startsWith('lj-')) keep.add(id);
     }
     for (const p of this.protos.values()) {

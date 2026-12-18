@@ -43,7 +43,7 @@ export const JINGZHE_FORMS = Object.freeze([
   },
   {
     id: 'wuse', no: 5, name: '五色孔雀', aliases: ['五光孔雀', '孔雀', '五色神光', 'wuse', 'five-color peacock'],
-    tier: '頂級真靈', minLevel: 987, source: '五光族遺跡／元磁神光進階', sourceRoom: 'w-lingjie-leiming/guanghan-ruin',
+    tier: '頂級真靈', minLevel: 987, source: '五光族遺跡／五行靈光進階', sourceRoom: 'w-lingjie-leiming/guanghan-ruin',
     bloodItem: 'wuse-kongque-xue', bloodName: '五色孔雀真血殘片',
     desc: '五色神光無物不刷，五行法寶一照即落；五行靈氣圍身，萬法難侵。',
     passive: '五行法術傷害減免 35%；展開五色神光可刷落敵方五行法寶',
@@ -163,7 +163,7 @@ export const JINGZHE_BLOOD_ITEMS = Object.freeze({
   zhenfeng: { item: 'zhenfeng-jingxue', name: '真鳳精血', form: '真鳳', source: '天鳳遺羽／冰鳳線' },
   kumpeng: { item: 'kumpeng-jingxue', name: '鯤鵬精血', form: '游天鯤鵬', source: '岳冕真靈王傳承' },
   shanyue: { item: 'shanyue-jingxue', name: '山嶽巨猿精血', form: '山嶽巨猿', source: '山嶽巨猿真靈王試煉' },
-  wuse: { item: 'wuse-kongque-xue', name: '五色孔雀真血殘片', form: '五色孔雀', source: '五光族遺跡／元磁神光' },
+  wuse: { item: 'wuse-kongque-xue', name: '五色孔雀真血殘片', form: '五色孔雀', source: '五光族遺跡／五行靈光' },
   leipeng: { item: 'leipeng-zhenxue', name: '雷鵬真血', form: '雷鵬', source: '雷鵬神禽古巢' },
   qingluan: { item: 'qingluan-jingxue', name: '青鸞精血', form: '九天青鸞', source: '青鸞秘境' },
   xuanwu: { item: 'xuanwu-jingxue', name: '玄武精血', form: '玄武', source: '小修羅界／極寒深淵' },

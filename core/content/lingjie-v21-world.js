@@ -4,6 +4,7 @@ import {
   LINGJIE_BLOCKS, LINGJIE_SECTS, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_WORLD_NAME,
 } from './lingjie-sects.js';
 import { applyLingjieV22Geography } from './lingjie-v22-geo.js';
+import { LINGJIE_NPC_ARTS } from './lingjie-arts.js';
 
 const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
 const item = (name, desc, extra = {}) => ({
@@ -278,10 +279,10 @@ const SERVICE_TABLE = {
     ['blood-spring-guardian', '鐵血藥泉看守', 300, 'nokill,guide', 'male', '看守藥泉的外門老弟子，熟悉淬體之法。', {}],
     ['dorm-keeper', '外門弟子寮管事', 120, 'nokill,guide', 'male', '外門弟子寮管事替新入門弟子安排床鋪與補給。', {}],
     ['taiyi-gate-disciple', '太一純陽分壇守山弟子', 240, 'nokill,guide', 'male', '抱劍守在山門的太一弟子。', {}],
-    ['taiyi-elder', '太一純陽長老', 680, 'sect-master,spar', 'male', '太一門駐外城分壇長老，修純陽金火劍氣，常親自指點新入門的凡人弟子。', { masterFamily: 'lj-taiyi', force: 'lj-taiyi-force', arts: ['taiyi-chunyang', 'wuxing-wanfa'] }],
-    ['xiaoji-master', '寒髓宮主', 690, 'sect-master,spar', 'female', '小極宮寒冰閣主，肌膚勝雪，周身寒氣逼人。', { masterFamily: 'lj-xiaoji', force: 'lj-xiaoji-force', arts: ['wuxing-wanfa', 'yuanci-shenguang'] }],
-    ['dayan-master', '大衍宗主', 700, 'sect-master,spar', 'male', '大衍神宗宗主，十指各繫一枚千竹傀儡絲。', { masterFamily: 'lj-dayan', force: 'lj-dayan-force', arts: ['dayan-jue', 'baimai-lianbao'] }],
-    ['tianmo-master', '天魔宗主', 720, 'sect-master,spar', 'male', '天魔宗宗主，煞氣鍛骨，主張法體雙修先煉肉身。', { masterFamily: 'lj-tianmo', force: 'lj-tianmo-force', arts: ['fansheng-zhenmo', 'wuzi-tongxinmo'] }],
+    ['taiyi-elder', '太一純陽長老', 680, 'sect-master,spar', 'male', '太一門駐外城分壇長老，修純陽金火劍氣，常親自指點新入門的凡人弟子。', { masterFamily: 'lj-taiyi', force: 'lj-taiyi-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mortal/taiyi-elder']] }],
+    ['xiaoji-master', '寒髓宮主', 690, 'sect-master,spar', 'female', '小極宮寒冰閣主，肌膚勝雪，周身寒氣逼人。', { masterFamily: 'lj-xiaoji', force: 'lj-xiaoji-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mortal/xiaoji-master']] }],
+    ['dayan-master', '大衍宗主', 700, 'sect-master,spar', 'male', '大衍神宗宗主，十指各繫一枚千竹傀儡絲。', { masterFamily: 'lj-dayan', force: 'lj-dayan-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mortal/dayan-master']] }],
+    ['tianmo-master', '天魔宗主', 720, 'sect-master,spar', 'male', '天魔宗宗主，煞氣鍛骨，主張法體雙修先煉肉身。', { masterFamily: 'lj-tianmo', force: 'lj-tianmo-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-mortal/tianmo-master']] }],
   ],
   'w-lingjie-tianyuan': [
     ['tianyuan-gate-guard', '天淵南門守衛', 520, 'nokill,guide', 'male', '南門守衛校驗往來腰牌。', {}],
@@ -292,13 +293,13 @@ const SERVICE_TABLE = {
     ['teleport-hall-elder', '傳送大殿執事', 1220, 'nokill,guide', 'male', '執事掌握跨大陸傳送陣。', {}],
     ['shengdao-ferryman', '聖島渡口艄公', 500, 'nokill,guide', 'male', '艄公擺渡接送前往聖島的修士。', {}],
     ['shengdao-disciple', '聖島玉階迎客弟子', 900, 'nokill,guide', 'male', '聖島弟子立於玉階迎客。', {}],
-    ['shengdao-elder', '聖島大長老', 1780, 'sect-master,spar', 'male', '人族聖島長老會大長老，護道法修正統。', { masterFamily: 'lj-shengdao', force: 'lj-shengdao-force', arts: ['qingyuan-jianjue', 'bixie-shenlei'] }],
+    ['shengdao-elder', '聖島大長老', 1780, 'sect-master,spar', 'male', '人族聖島長老會大長老，護道法修正統。', { masterFamily: 'lj-shengdao', force: 'lj-shengdao-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/shengdao-elder']] }],
     ['qingyuan-gate-disciple', '青元宮守山弟子', 820, 'nokill,guide', 'male', '青元宮山門弟子。', {}],
     ['qingyuan-reception-elder', '青元宮知客長老', 1500, 'nokill,guide', 'male', '青元宮知客長老指點前來拜訪的修士。', {}],
     ['tianling-border-guard', '人妖界碑守衛', 650, 'spar,guide', 'male', '人妖兩族共同派出的界碑守衛。', {}],
-    ['yinlang-yaoshuai', '銀狼妖帥', 690, 'sect-master,spar', 'male', '萬妖谷谷主銀狼妖帥，收人族與妖族弟子，主修妖血淬體。', { masterFamily: 'lj-wanyaogu', force: 'lj-wanyaogu-force', arts: ['yuling-qushou', 'xueling-dafa'], weapon: 'common/knuckles' }],
+    ['yinlang-yaoshuai', '銀狼妖帥', 690, 'sect-master,spar', 'male', '萬妖谷谷主銀狼妖帥，收人族與妖族弟子，主修妖血淬體。', { masterFamily: 'lj-wanyaogu', force: 'lj-wanyaogu-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/yinlang-yaoshuai']], weapon: 'common/knuckles' }],
     ['tianling-merchant', '天靈妖市掌櫃', 520, 'nokill,shopkeeper', 'female', '妖市掌櫃售賣妖血與補給。', { shop: ['lingmi-cake', 'lingquan-gourd', 'low-demon-blood', 'mid-demon-blood', 'common/salve'] }],
-    ['tianling-master', '冰鳳聖主・敖嘯', 1850, 'sect-master,spar,main', 'female', '天靈城妖族聖殿之主，人稱冰鳳聖主，與敖嘯老祖共掌天靈聖殿，化形法體雙修。', { masterFamily: 'lj-tianling', force: 'lj-tianling-force', arts: ['yuling-qushou', 'lingchong-peiyu'] }],
+    ['tianling-master', '冰鳳聖主・敖嘯', 1850, 'sect-master,spar,main', 'female', '天靈城妖族聖殿之主，人稱冰鳳聖主，與敖嘯老祖共掌天靈聖殿，化形法體雙修。', { masterFamily: 'lj-tianling', force: 'lj-tianling-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/tianling-master']] }],
     ['yaoxue-pool-guardian', '妖血淬體潭守衛', 880, 'nokill,guide', 'male', '妖血淬體潭守衛熟知妖血淬體之法。', {}],
     ['diyuan-camp-captain', '地淵營地統領', 980, 'spar,guide', 'male', '地淵入口營地統領，負責分派巡邏。', {}],
     ['minghe-ferryman', '冥河渡者', 1050, 'nokill,guide', 'male', '冥河岸邊擺渡的灰袍老者。', {}],
@@ -309,7 +310,7 @@ const SERVICE_TABLE = {
     ['feiling-drill-instructor', '飛靈演武教習', 920, 'spar,guide', 'male', '飛靈族演武教習。', {}],
     ['tianpeng-guard', '天鵬聖殿羽衛', 1300, 'spar,guide', 'male', '天鵬聖殿羽衛。', {}],
     ['wuguang-page', '五光長廊靈童', 420, 'nokill,guide', 'male', '五光靈童指引前往靈台之路。', {}],
-    ['wuguang-master', '五光大長老', 1450, 'sect-master,spar', 'male', '五光聖族大長老，修五行破法與五色神光。', { masterFamily: 'lj-wuguang', force: 'lj-wuguang-force', arts: ['wuxing-wanfa', 'yuanci-shenguang'] }],
+    ['wuguang-master', '五光大長老', 1450, 'sect-master,spar', 'male', '五光聖族大長老，修五行破法與五色神光。', { masterFamily: 'lj-wuguang', force: 'lj-wuguang-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-fengyuan-clans/wuguang-master']] }],
     ['juyuan-trial-elder', '巨猿演武崖試煉長老', 1200, 'spar,guide', 'male', '巨猿族派駐演武崖的試煉長老。', {}],
     ['muzu-tree-elder', '萬木靈樹殿長老', 1120, 'nokill,guide', 'male', '木族聖樹林長老。', {}],
     ['yingzu-black-merchant', '影族暗市掌櫃', 900, 'nokill,shopkeeper', 'male', '影族暗市掌櫃，貨物多不可問來歷。', { shop: ['common/salve', 'common/neili-pill', 'mid-demon-blood', 'high-demon-blood'] }],
@@ -328,19 +329,19 @@ const SERVICE_TABLE = {
   'w-lingjie-xuetian': [
     ['xuetian-innkeeper', '血天赤原邊城掌櫃', 600, 'nokill,shopkeeper', 'male', '赤原邊城客棧掌櫃。', { shop: ['lingmi-cake', 'lingquan-gourd', 'mid-demon-blood', 'common/salve'] }],
     ['xuegu-blood-elder', '血骨煉血堂長老', 1280, 'spar,guide', 'male', '血骨煉血堂長老。', {}],
-    ['xuegu-master', '血骨門主', 1650, 'sect-master,spar,main', 'male', '血骨門門主，以血煞妖血煉體，氣血深不可測。', { masterFamily: 'lj-xuegumen', force: 'lj-xuegumen-force', arts: ['xueling-dafa', 'fansheng-zhenmo'], weapon: 'common/iron-blade' }],
+    ['xuegu-master', '血骨門主', 1650, 'sect-master,spar,main', 'male', '血骨門門主，以血煞妖血煉體，氣血深不可測。', { masterFamily: 'lj-xuegumen', force: 'lj-xuegumen-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-xuetian/xuegu-master']], weapon: 'common/iron-blade' }],
     ['tianyun-border-guard', '天雲邊境關守衛', 850, 'spar,guide', 'male', '天雲邊境關守衛。', {}],
     ['tianyun-merchant', '天雲聖城坊市掌櫃', 900, 'nokill,shopkeeper', 'female', '天雲聖城掌櫃。', { shop: ['lingmi-cake', 'lingquan-gourd', 'high-demon-blood', 'common/salve', 'common/neili-pill'] }],
     ['tianyun-trial-instructor', '天雲試煉場教習', 1100, 'spar,guide', 'male', '天雲試煉場教習。', {}],
     ['crystal-guard', '晶族外殿護衛', 1300, 'spar,guide', 'male', '晶族外殿護衛。', {}],
-    ['tianyun-priest', '晶族大祭司', 1720, 'sect-master,spar', 'female', '天雲十三族晶族大祭司，擅晶石陣法與元磁神識。', { masterFamily: 'lj-tianyun', force: 'lj-tianyun-force', arts: ['yuanci-shenguang', 'dayan-jue'] }],
+    ['tianyun-priest', '晶族大祭司', 1720, 'sect-master,spar', 'female', '天雲十三族晶族大祭司，擅晶石陣法與神識共鳴。', { masterFamily: 'lj-tianyun', force: 'lj-tianyun-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-xuetian/tianyun-priest']] }],
     ['xuetian-array-keeper', '血天古傳送壇守衛', 1200, 'nokill,guide', 'male', '古傳送壇守衛。', {}],
   ],
   'w-lingjie-lingzu': [
     ['lingjing-gate-guard', '靈境青門守衛', 160, 'spar,guide', 'male', '靈境青門守衛。', {}],
     ['lingzu-merchant', '靈族外城坊市掌櫃', 140, 'nokill,shopkeeper', 'female', '靈族外城掌櫃，售賣低階靈修所需。', { shop: ['lingmi-cake', 'lingquan-gourd', 'rough-linen-robe', 'mortal-temper-powder', 'low-demon-blood', 'bigu-pill'] }],
     ['hualing-page', '化靈閣接引童子', 160, 'nokill,guide', 'male', '化靈閣前庭接引童子。', {}],
-    ['lingmu-elder', '靈木長老', 700, 'sect-master,spar', 'male', '靈族化靈閣閣主，靈木得道，傳五行純法入門。', { masterFamily: 'lj-hualingge', force: 'lj-hualingge-force', arts: ['wuxing-wanfa', 'yuanci-shenguang'] }],
+    ['lingmu-elder', '靈木長老', 700, 'sect-master,spar', 'male', '靈族化靈閣閣主，靈木得道，傳五行純法入門。', { masterFamily: 'lj-hualingge', force: 'lj-hualingge-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-lingzu/lingmu-elder']] }],
     ['hualing-pool-spirit', '化靈池靈侍', 520, 'nokill,guide', 'female', '化靈池靈侍，司職法修純度洗鍊。', {}],
     ['lingwei-captain', '靈衛校場教頭', 1320, 'spar,guide', 'male', '靈衛校場教頭。', {}],
     ['linghuang-outer-guard', '靈皇外殿護衛', 1400, 'spar,guide', 'male', '靈皇外殿護衛。', {}],
@@ -381,34 +382,35 @@ function abilitySet(name, level) {
   ];
 }
 
-function makeMaster(def) {
+function makeMaster(def, arts = def.arts || []) {
   const level = Math.max(def.level || 700, 1);
   return {
     family: def.masterFamily, rank: 1, public: false,
-    teaches: { [def.force]: level, ...Object.fromEntries((def.arts || []).map((a) => [a, level])) },
+    teaches: { [def.force]: level, ...Object.fromEntries(arts.map((a) => [a, level])) },
   };
 }
 
 function buildNpc(zone, key, def, isMob) {
+  const id = `${zone.id}/${key}`;
+  const assignedArts = LINGJIE_NPC_ARTS[id] || def.arts || [];
   const level = Math.max(1, Math.round(def.level));
   const isAnimal = def.flags?.includes('animal');
   const cat = def.cat || (isAnimal ? 'unarmed' : 'spells');
   const skills = { force: level, [cat]: level, dodge: level, parry: level, literate: Math.min(level, 150) };
   if (def.force) {
     skills[def.force] = level;
-    for (const a of def.arts || []) skills[a] = level;
+    for (const a of assignedArts) skills[a] = level;
   }
   const flags = [...new Set(def.flags || [])];
   if (!flags.includes('nokill') && !flags.includes('sect-master') && !flags.includes('shopkeeper')) flags.push('spar');
-  const master = def.masterFamily ? makeMaster(def) : null;
+  const master = def.masterFamily ? makeMaster(def, assignedArts) : null;
   if (master) for (const k of Object.keys(master.teaches)) skills[k] = level;
-  const id = `${zone.id}/${key}`;
   const title = isAnimal ? '靈界妖獸' : master ? `${def.name}・師尊` : def.flags?.includes('shopkeeper') ? '靈界商販' : '靈界修士';
   const proto = {
     name: def.name, title, ids: [def.name, key], gender: def.gender || (isAnimal ? 'none' : 'male'),
     level, desc: def.desc || `${def.name}，${level}級靈界生靈。`, kind: 'npc', zone: zone.id,
     flags, skills,
-    enable: { ...(def.force ? { force: def.force } : {}), ...(def.arts?.[0] ? { [cat]: def.arts[0] } : {}) },
+    enable: { ...(def.force ? { force: def.force } : {}), ...(assignedArts[0] ? { [cat]: assignedArts[0] } : {}) },
     ...(master ? { master } : {}),
     weapon: def.weapon || (isAnimal ? undefined : 'common/steel-sword'),
     wear: [],
@@ -525,9 +527,12 @@ export function augmentLingjieWorldV21(zones) {
   // 舊外門教習兼任新 22 派之一「天淵外門」師尊並補技能。
   const outer = byId.get('w-lingjie-mortal').npcs['outer-instructor'];
   if (outer) {
+    const outerArts = LINGJIE_NPC_ARTS['w-lingjie-mortal/outer-instructor'];
     outer.force = 'lj-tianyuan-outer-force';
-    outer.skills = { ...(outer.skills || {}), 'lj-tianyuan-outer-force': outer.level };
-    outer.master = { family: 'lj-tianyuan-outer', rank: 1, public: false, teaches: { 'lj-tianyuan-outer-force': outer.level, 'qingyuan-jianjue': outer.level } };
+    outer.skills = { ...(outer.skills || {}), 'lj-tianyuan-outer-force': outer.level, ...Object.fromEntries(outerArts.map((a) => [a, outer.level])) };
+    outer.master = { family: 'lj-tianyuan-outer', rank: 1, public: false, teaches: { 'lj-tianyuan-outer-force': outer.level, ...Object.fromEntries(outerArts.map((a) => [a, outer.level])) } };
+    outer.enable = { ...(outer.enable || {}), force: 'lj-tianyuan-outer-force', sword: outerArts[0] };
+    outer.master.branch = undefined;
     outer.flags = [...new Set([...(outer.flags || []), 'sect-master'])];
   }
 

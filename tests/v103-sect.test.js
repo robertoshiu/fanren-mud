@@ -215,8 +215,9 @@ test('純靈界：只列 22 派、名額 4、世界名「凡人修仙傳・靈�
   assert.equal(taiyi.primaryRoomId, 'w-lingjie-mortal/taiyi-sun-hall');
   assert.equal(taiyi.rank1[0].name, '太一純陽長老');
   assert.equal(taiyi.rank1[0].roomId, 'w-lingjie-mortal/taiyi-sun-hall');
-  assert.ok(taiyi.skills.some((s) => s.id === 'taiyi-chunyang'), '師尊傳授的跨家族武學仍列入師門詳情');
-  assert.ok(taiyi.skills.some((s) => s.id === 'wuxing-wanfa'));
+  assert.ok(taiyi.skills.some((s) => s.id === 'taiyi-chunyang'), '太一門本脈繼承武學仍列入師門詳情');
+  assert.ok(taiyi.skills.some((s) => s.id === 'taiyi-chunyang-jian'), '太一門另有獨立的靈界專屬劍訣');
+  assert.equal(taiyi.skills.some((s) => s.id === 'wuxing-wanfa'), false, '不再共用人界天道盟五行萬法決');
   assert.ok(taiyi.force?.name);
 });
 

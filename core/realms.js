@@ -11,7 +11,7 @@ import {
   fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap,
   lingjieRealmOf, lingjieStageOf, immortalRealmOf,
 } from './fanren-realms.js';
-import { FANREN_SECT_FAMILIES } from './content/fanren-sects.js';
+import { FANREN_SECT_FAMILIES } from './content/fanren-sect-families.js';
 
 // 門派規模較大的三個世界：每個世界可多拜一個師門（最多同時兩位師父）；其他區域仍只收一位。
 // 星團與其餘異界維持一位；總上限 = 10 個區域的基本名額 + 3 個加拜名額 = 13 門師門。

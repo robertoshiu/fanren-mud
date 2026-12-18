@@ -4,6 +4,7 @@
 import { fanrenRealmOf, fanrenStageOf } from '../fanren-realms.js';
 import { AURAS, AURA_RULES, auraForZone } from '../content/aura.js';
 import { LINGJIE_ACTIVE_PETS, LINGJIE_SEA_PETS, LINGJIE_UNITS, LINGJIE_EXTRA_WHEEL } from '../content/lingjie-forms.js';
+import { WUZI_PUPPET_TOME } from '../content/wuzi-tome.js';
 
 export const FANREN_ZONE = 'w-fanren-human';
 export const TAINAN_ROOM = `${FANREN_ZONE}/tainan-market`;
@@ -81,7 +82,7 @@ export const PILL_EXP = Object.freeze({
 // ---------- 化身／傀儡 ----------
 export const UNITS = indexById([
   { id: 'tiansha-moshi', name: '天煞魔屍', maxHp: 6000, tier: '第二元嬰', role: '天煞魔屍', desc: '以天煞魔屍核心煉成的第二元嬰化身，血厚力沉；五子同心魔之外可獨立出戰，佔一槽。' },
-  { id: 'wuzi-tongxinmo', name: '五子同心魔', maxHp: 5200, tier: '元嬰', role: '五子同心魔', desc: '五子同心魔為單一獨立實體，只佔一槽，不可拆作兩隻或重複佔槽。' },
+  { id: 'wuzi-tongxinmo', name: '五子同心魔', maxHp: 5200, tier: '元嬰', role: '五子同心魔', desc: '操縱類實體道具：以五子魔匣溫養、魔幡號令，deploy 出場後只佔 1 個獨立實體槽，不可拆作兩隻或重複佔槽；實體會依攻伐／替劫模式在回合中自行施展「五魔合擊」，不是角色可修煉的法術技能。' },
   { id: 'dayan-gukui', name: '大衍古傀', maxHp: 4200, tier: '元嬰', role: '大衍古傀', desc: '大衍神君遺留的古傀儡，防禦沉穩，適合前排牽制。' },
   { id: 'yinguang-kuilei', name: '銀罡傀儡', maxHp: 7000, tier: '元嬰後期', role: '銀罡傀儡', desc: '元嬰後期銀罡傀儡，以銀罡精鐵鑄成，血量高達七千。' },
 ]);
@@ -192,7 +193,7 @@ const FALLBACK_ITEMS = {
   'feisheng-jade': { name: '飛昇玉簡', ids: ['feisheng-jade', '飛昇玉簡', '飛升玉簡'], unit: '枚', type: 'misc', value: 300000, weight: 1, desc: '小極宮空間裂隙中流出的無字玉簡，內含通往靈界的空間座標。' },
   'tiansha-moshi-core': { name: '天煞魔屍核心', ids: ['tiansha-moshi-core', '天煞魔屍核心'], unit: '枚', type: 'misc', value: 250000, weight: 2, desc: '天煞魔屍精氣凝聚的核心，可用來煉製第二元嬰化身。' },
   'bixie-shenlei-manual': { name: '辟邪神雷秘笈', ids: ['bixie-shenlei-manual', '辟邪神雷秘笈', '辟邪神雷'], unit: '冊', type: 'book', value: 120000, weight: 1, book: { skill: 'bixie-shenlei', max: 140 }, desc: '記載辟邪神雷的秘笈。' },
-  'wuzi-tongxinmo-manual': { name: '五子同心魔秘笈', ids: ['wuzi-tongxinmo-manual', '五子同心魔秘笈'], unit: '冊', type: 'book', value: 140000, weight: 1, book: { skill: 'wuzi-tongxinmo', max: 140 }, desc: '記載五子同心魔煉製法的秘笈。' },
+  'wuzi-tongxinmo-manual': { ...WUZI_PUPPET_TOME, id: 'wuzi-tongxinmo-manual', kind: 'item', zone: 'w-fanren-human' },
 };
 
 // ---------- 純 JS SHA-256／HMAC（不 import node:crypto，打包後可在瀏覽器執行） ----------
@@ -1028,7 +1029,7 @@ const fanrenDaemon = {
       '【化身／傀儡部署】deploy <1|2|3> <傀儡>（或 deploy <傀儡> <1|2|3>）；recall <1|2|3|all> 收回。',
       '  模式：avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>，預設攻伐）；avatar 查看 3 槽與模式。',
       '  可部署傀儡：' + units.map((u) => `${u.name}（${u.id}，HP ${u.maxHp}${u.minLevel ? `，L${u.minLevel}+` : ''}）`).join('、'),
-      '  同一傀儡嚴格唯一：同一 unit 不可同時佔兩槽；五子同心魔為單一獨立實體，只佔一槽。',
+      '  同一傀儡嚴格唯一：同一 unit 不可同時佔兩槽；五子同心魔為操縱類實體，以魔匣／魔幡或《煉魔圖譜》祭煉解鎖，只佔一槽，於回合中自動施展五魔合擊。',
     ];
     const s = f.slots.map((x, i) => `  第 ${i + 1} 槽：${x ? `${x.name} HP ${x.hp}/${x.maxHp}` : '（空）'}`).join('\n');
     return lines.join('\n') + '\n' + s + '\n';
@@ -1061,6 +1062,71 @@ const fanrenDaemon = {
     return ps.puppet > 0 ? `大衍神君神念碎片：三槽傀儡攻防 +${ps.puppet}%。` : '神識海可寄宿大衍神君神念碎片，令三槽傀儡攻防 +15%。';
   },
 
+  // v2.5：五子同心魔＝「操縱類實體道具」，不是法術技能。魔匣／魔幡是實體媒介，
+  // 《五子同心魔》煉魔圖譜是祭煉／解鎖圖譜；持有任一即可完成祭煉（既有魂契可先行 deploy）。
+  wuziControl(p) {
+    const keys = [
+      ['tome', 'wuzi-tongxinmo-manual', '五子煉魔圖譜'],
+      ['mohe', 'wuzi-mohe', '五子魔匣'],
+      ['mofan', 'wuzi-mofan', '五子魔幡'],
+    ];
+    const held = [];
+    const out = { tome: false, mohe: false, mofan: false, held, any: false, unlocked: false };
+    for (const [key, id, label] of keys) {
+      if (this.findItemInInv(p, id)) { out[key] = true; held.push(label); }
+    }
+    out.any = held.length > 0;
+    out.unlocked = out.any;
+    return out;
+  },
+
+  wuziDeployed(p) {
+    const f = this.ensure(p);
+    const index = (f.slots || []).findIndex((s) => s?.unit === 'wuzi-tongxinmo');
+    return index >= 0 ? { index, slot: f.slots[index], mode: f.avatarMode || '攻伐' } : null;
+  },
+
+  // 由 combat.round 呼叫：實體自己行動，不經角色技能表或角色武器；五魔同心合擊一名目標。
+  wuziAuto(p, target, combat) {
+    const w = this.world;
+    const dep = this.wuziDeployed(p);
+    if (!dep) return null;
+    const { index, slot, mode } = dep;
+    if (!target || target.dead || target.unconscious > 0 || target.room() !== p.room()) return null;
+    if ((slot.hp || 0) <= 0) {
+      return { skip: true, msg: `{HIM}【五魔合擊】{NOR}第 ${index + 1} 槽的「五子同心魔」魔元耗盡，暫伏於魔匣中溫養。` };
+    }
+    const S = w.d.skills;
+    const ctrl = this.wuziControl(p);
+    const power = Math.max(1, Number(S.power(p)) || 1);
+    let base = Math.max(180, Math.round((slot.maxHp || 5200) * 0.16 + power * 1.5));
+    if (ctrl.mohe) base = Math.round(base * 1.08);
+    if (ctrl.mofan) base = Math.round(base * 1.05);
+    if (ctrl.tome) base = Math.round(base * 1.05);
+    if (mode === '替劫') base = Math.round(base * 0.7);
+    const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
+    const dmg = Math.max(1, Math.round(mitigated));
+    const modeText = mode === '替劫' ? '替劫・護主反擊' : '攻伐';
+    const itemText = ctrl.held.length ? `（${ctrl.held.join('／')}）` : '';
+    return {
+      dmg, mode, index, slot,
+      msg: `{HIM}【五魔合擊】{NOR}第 ${index + 1} 槽的「五子同心魔」自行踏出魔光${itemText}，五魔同心、五爪合一，以【${modeText}】之勢猛撲「${target.name}」！`,
+    };
+  },
+
+  // 替劫模式：由五子同心魔替主人承受部分傷害，扣減實體獨立 HP（不影響玩家氣血）。
+  wuziIntercept(p, incoming) {
+    const f = this.ensure(p);
+    if ((f.avatarMode || '攻伐') !== '替劫') return 0;
+    const dep = this.wuziDeployed(p);
+    if (!dep || (dep.slot.hp || 0) <= 0) return 0;
+    const dmg = Math.max(0, Math.round(Number(incoming) || 0));
+    if (dmg <= 0) return 0;
+    const want = Math.max(1, Math.min(dep.slot.hp, Math.round(dmg * 0.35)));
+    dep.slot.hp -= want;
+    return want;
+  },
+
   deploy(p, arg, extra) {
     { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
@@ -1087,9 +1153,13 @@ const fanrenDaemon = {
     const other = f.slots.findIndex((s, i) => i !== idx && s && (s.unit === u.id || s.name === u.name));
     if (other >= 0) return `【槽位衝突】槽位 ${other + 1} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
     if (existing && existing.unit === u.id) return `【槽位衝突】槽位 ${slot} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
-    f.slots[idx] = { unit: u.id, id: u.id, name: u.name, hp: u.maxHp, maxHp: u.maxHp };
+    const ctrl = u.id === 'wuzi-tongxinmo' ? this.wuziControl(p) : null;
+    f.slots[idx] = {
+      unit: u.id, id: u.id, name: u.name, hp: u.maxHp, maxHp: u.maxHp,
+      ...(u.id === 'wuzi-tongxinmo' ? { kind: 'deployed-entity', control: ctrl.held, mode: f.avatarMode || '攻伐' } : {}),
+    };
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch { /* 提示為選配 */ }
-    return `第 ${slot} 槽部署【${u.name}】：獨立 HP ${u.maxHp}/${u.maxHp}${existing ? `（替換下原先的${existing.name}）` : ''}。${u.name === '五子同心魔' ? '五子同心魔為單一獨立實體，只佔一槽。' : ''}\n`;
+    return `第 ${slot} 槽部署【${u.name}】：獨立 HP ${u.maxHp}/${u.maxHp}${existing ? `（替換下原先的${existing.name}）` : ''}。${u.name === '五子同心魔' ? `五子同心魔為操縱類實體，只佔一槽；${ctrl.any ? `已以${ctrl.held.join('／')}祭煉。` : '尚未持有魔匣／魔幡或煉魔圖譜，以既有魂契暫行 deploy；尋得《五子同心魔》煉魔圖譜、魔匣或魔幡可完成祭煉加成。'}實體將在回合中自行施展五魔合擊，不屬於角色技能。` : ''}\n`;
   },
 
   avatarText(p) {
@@ -1097,8 +1167,8 @@ const fanrenDaemon = {
     const mode = f.avatarMode || '攻伐';
     const lines = [
       '【化身模式】',
-      `  目前模式：${mode}（avatar mode 攻伐|替劫；預設攻伐；不影響既有 deploy 行為）。`,
-      '  3 槽獨立實體（每槽獨立 HP；不可重複同一單位；五子同心魔為單一實體只佔 1 槽）：',
+      `  目前模式：${mode}（avatar mode 攻伐|替劫；預設攻伐；五子同心魔攻伐時全力出擊，替劫時減傷護主並代承部分傷害）。`,
+      '  3 槽獨立實體（每槽獨立 HP；不可重複同一單位；五子同心魔為魔匣／魔幡操縱的單一實體只佔 1 槽，於回合中自行施展五魔合擊）：',
     ];
     f.slots.forEach((s, i) => lines.push(`    第 ${i + 1} 槽：${s ? `${s.name} HP ${s.hp}/${s.maxHp}` : '（空）'}`));
     lines.push('  用法：avatar｜avatar mode <攻伐|替劫>｜deploy mode <攻伐|替劫>｜deploy <1-3> <單位>｜deploy recall <1-3|all>。');

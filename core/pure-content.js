@@ -1,14 +1,29 @@
 // 純靈界單機版 fanren-mud.html 的內容組裝：不 import 舊版 core/content/index.js，
 // 因此打包檔不包含任何舊世界 zone、NPC、劇情與招式。只帶靈界資料 + 必要的基礎武功與通用物品原型。
 import skills from './content/skills.js';
-import { installFanrenArts } from './content/fanren-arts.js';
+import {
+  installLingjieArts, lingjieManualItems, LINGJIE_ARTS, LINGJIE_INHERITED_ARTS, LINGJIE_OPPORTUNITY_ARTS,
+} from './content/lingjie-arts.js';
 import { LINGJIE_HELP_TOPICS } from './content/lingjie-help.js';
 import { LINGJIE_SECTS } from './content/lingjie-sects.js';
-import { PURE_LINGJIE_ITEMS } from './content/lingjie-pure-items.js';
+import { PURE_LINGJIE_ITEMS as RAW_PURE_ITEMS } from './content/lingjie-pure-items.js';
 
-// 補上靈界師尊／神獸會用到的修仙特殊功夫（辟邪神雷、青元劍訣、大庚劍陣等）。
-// 這裡只改寫技能定義，不會掛載任何舊界房間；其餘舊界武功不會進純靈界技能表。
-installFanrenArts(skills);
+// v2.5：純靈界只安裝獨立靈界武功表（lingjie-arts.js）與七大本脈繼承武學，
+// 不再整批安裝人界各派武學，也不包含 wuzi-tongxinmo（五子同心魔是 deploy 實體）。
+// 注意：只改寫「每個純靈界世界的 skills 複本」，不污染共享人界世界的技能表／
+// SECT_ARTS 物件同一性；共享世界載入靈界時由 lingjie.install() 另行注入。
+function pureSkillsTable() {
+  const table = installLingjieArts({ ...skills });
+  // 即使共享模組已先把人界同名技能寫進 skills 模組，純靈界仍使用靈界專屬的繼承／機緣定義副本。
+  for (const id of [...Object.keys(LINGJIE_INHERITED_ARTS), ...Object.keys(LINGJIE_OPPORTUNITY_ARTS)]) table[id] = LINGJIE_ARTS[id];
+  return table;
+}
+
+// 舊版他派／舊法術秘笈已從靜態清單移除；五子同心魔舊秘笈由煉魔圖譜覆蓋。
+export const PURE_LINGJIE_ITEMS = Object.freeze({
+  ...RAW_PURE_ITEMS,
+  ...lingjieManualItems(),
+});
 
 export function pureLingjieHelp() {
   const topicList = 'guide lingjie｜guide sects｜guide lingjie_origins｜guide lingjie_factions｜guide jingzhe｜guide wash｜guide maliang';
@@ -39,7 +54,7 @@ travel〈靈界地標〉｜look｜kill｜dazuo｜rest｜save｜quit`;
 export function pureLingjieContent() {
   return {
     zones: [], // 只有靈界八板塊；lingjie.install() 掛上 168 房。
-    skills: { ...skills },
+    skills: pureSkillsTable(),
     emotes: {},
     help: pureLingjieHelp(),
     poems: {},
@@ -47,4 +62,4 @@ export function pureLingjieContent() {
   };
 }
 
-export { skills as PURE_BASE_SKILLS, PURE_LINGJIE_ITEMS };
+export const PURE_BASE_SKILLS = pureSkillsTable();

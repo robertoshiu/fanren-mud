@@ -532,11 +532,28 @@ export default {
     if (t.dead || !a.env) return;
     const extra = (attrOf(a, 'dex') - attrOf(t, 'dex')) / 100 + (this.world.d.items?.bonus(a, 'extra') || 0) / 100;
     if (extra > 0 && this.world.rng.chance(extra) && t.unconscious <= 0 && a.targets.includes(t)) this.attack(a, t);
+    // v2.5：五子同心魔是 deploy 的操縱類實體，由實體本身在主人回合中自行施展五魔合擊；
+    // 它不佔用角色技能表、不靠角色武器，也不依賴角色是否學過任何「五子同心魔」技能。
+    if (a instanceof Player && !a.unconscious && !a.dead && a.env && a.targets.length) this.deployedEntityRound(a);
     // 撐招檢定：玩家在自己的回合結束時仍站著、且對手仍在場，才計入一回合。
     if (a instanceof Player && !a.unconscious && !a.dead && a.env) {
       const live = a.targets.filter((x) => x && !x.dead && x.env);
       if (live.length) this.world.d.story?.onCombatRound?.(a, live);
     }
+  },
+
+  // 部署實體自動出擊：目前應用於五子同心魔（五魔合擊）。實體攻擊不中斷主人回合，
+  // 攻伐模式全力出擊；替劫模式降為七成威力，並在 receiveDamage 中替主人代承部分傷害。
+  deployedEntityRound(a) {
+    if (!a?.targets?.length) return false;
+    const t = a.targets.find((x) => x && x.env && !x.dead && x.unconscious <= 0 && x.room() === a.room());
+    if (!t) return false;
+    const r = this.world.d.fanren?.wuziAuto?.(a, t, this);
+    if (!r) return false;
+    if (r.msg) this.msg(a.room(), r.msg, a, t);
+    if (r.skip || !(r.dmg > 0)) return false;
+    this.receiveDamage(t, r.dmg, a, { cat: 'unarmed', source: 'deployed-entity', entity: 'wuzi-tongxinmo' });
+    return true;
   },
 
   // 北冥神功、吸星大法、乾坤大挪移、斗轉星移的發動機率：功夫越高越容易，三成起、200 級時五成
@@ -827,6 +844,15 @@ export default {
       if (g) {
         this.msg(t.room(), `{HIM}${g.label}！${t.name}的座機與法提瑪的共鳴化為光盾，致命傷被硬生生抵銷！{NOR}`, a, t, {}, { minor: true });
         return;
+      }
+    }
+    // v2.5：五子同心魔「替劫」模式由實體獨立 HP 代主人承受部分傷害（最多 35%），
+    // 不是玩家技能或護盾；實體 HP 耗盡後不再代承，直到收回再重新 deploy。
+    if (t.isPlayer) {
+      const absorbed = this.world.d.fanren?.wuziIntercept?.(t, dmg) || 0;
+      if (absorbed > 0) {
+        dmg = Math.max(1, dmg - absorbed);
+        this.msg(t.room(), `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a, t);
       }
     }
     // v99：記錄 NPC 受到的傷害占比（供越級跳級判定：需玩家傷害占比 ≥30%；友方模擬玩家計入其盟主）。

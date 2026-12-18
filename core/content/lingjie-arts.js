@@ -1,0 +1,404 @@
+// 《凡人修仙傳・靈界篇》v2.5 原味武功表：獨立於人界 fanren-arts.js。
+// 每個靈界門派、種族、分支與要角只使用本表指派給自己的絕學；嚴格禁止跨族共用。
+// 只有青元宮（韓立一脈）、太一門、小極宮、大衍神宗、天魔宗可繼承同名本脈人界武學，
+// 且各自由單一門派專屬持有，不再配給其他靈界門派、妖獸或 NPC。
+import { WUZI_PUPPET_TOME } from './wuzi-tome.js';
+// 本傳人界同名本脈武學：只允許下方 owner 使用，其他靈界勢力完全不得共享。
+export const LINGJIE_INHERITED_ARTS = Object.freeze({
+  'qingyuan-jianjue': { owner: 'lj-qingyuan', label: '青元宮（韓立一脈）' },
+  'bixie-shenlei': { owner: 'lj-qingyuan', label: '青元宮（韓立一脈）' },
+  'dageng-jianzhen': { owner: 'lj-qingyuan', label: '青元宮（韓立一脈）' },
+  'taiyi-chunyang': { owner: 'lj-taiyi', label: '靈界太一門' },
+  'hansui-xuanbing': { owner: 'lj-xiaoji', label: '靈界小極宮' },
+  'dayan-jue': { owner: 'lj-dayan', label: '靈界大衍神宗' },
+  'fansheng-zhenmo': { owner: 'lj-tianmo', label: '靈界天魔宗' },
+});
+
+// 七門本脈繼承武學的靈界專屬定義（完全自給自足，不 import 人界 fanren-arts.js）。
+// 名稱與招式沿用本脈傳承，family/owner 一律改綁靈界專屬門派；青元三術只歸青元宮。
+const INHERITED_SOURCE = {
+  'qingyuan-jianjue': { name: '青元劍訣', cat: 'sword', moves: ['青元劍氣', '青元劍潮'], desc: '青元宮（韓立一脈）鎮派劍訣，以青元靈氣馭劍，劍光如青虹貫日。' },
+  'bixie-shenlei': { name: '辟邪神雷', cat: 'spells', moves: ['辟邪神雷', '九天神雷'], desc: '傳聞可斬妖除魔的至陽神雷，雷光過處妖邪盡滅；靈界只由青元宮一脈繼承。' },
+  'dageng-jianzhen': { name: '大庚劍陣', cat: 'sword', moves: ['大庚劍陣', '萬劍誅魔'], desc: '青元宮以庚金劍氣布成的殺陣，萬劍齊發、無堅不摧；不再配給古劍門外的其他勢力。' },
+  'taiyi-chunyang': { name: '太一純陽訣', cat: 'unarmed', moves: ['純陽貫日', '太一焚天'], desc: '靈界太一門至陽神功，掌力如烈日當空，邪祟辟易。' },
+  'hansui-xuanbing': { name: '寒髓玄冰訣', cat: 'sword', moves: ['玄冰封天', '寒髓貫脈'], desc: '靈界小極宮極寒劍訣，劍鋒未至，寒氣已凍徹骨髓。' },
+  'dayan-jue': { name: '大衍決', cat: 'spells', moves: ['大衍天機', '千竹傀儡陣'], desc: '靈界大衍神宗推演天機的奇功，算盡對手出手，傀儡如林。' },
+  'fansheng-zhenmo': { name: '梵聖真魔功', cat: 'spells', moves: ['梵聖真魔', '天魔降世'], desc: '靈界天魔宗鎮派魔功，梵聖魔光普照，眾生皆入魔障；不外傳涅槃、血骨或元魘。' },
+};
+
+// [id, 名稱, 類別, 歸屬, 招式1, 招式2, 描述, 絕招1, 絕招2]
+// 每門藝術都有獨立 id 與專屬歸屬；招式欄位為 art 名稱的兩個絕招。
+const ART_SPECS = [
+  // 風元人族外城與四宗分脈
+  ['tianyuan-yinqi-jian', '天淵引氣劍', 'sword', 'lj-tianyuan-outer', '天淵引氣斬', '引氣開脈', '天淵外門引氣入劍的入門劍法，不求奇詭，只求氣脈綿長、根基穩固。'],
+  ['taiyi-chunyang-jian', '太一純陽劍', 'sword', 'lj-taiyi', '純陽劍氣', '太一貫日', '靈界太一門純陽金火劍氣，劍身如日輪初升，破邪而不失中正。'],
+  ['xiaoji-bingfeng-jue', '小極冰鳳訣', 'spells', 'lj-xiaoji', '冰鳳寒息', '冰鳳封天', '小極宮以寒髓靈氣凝出冰鳳的法術，寒息所過，靈力與血氣俱凝。'],
+  ['qianzhu-kuilei-shu', '千竹傀儡術', 'spells', 'lj-dayan', '千竹成陣', '萬絲操傀', '大衍神宗以神識分絲馭傀儡的秘術，竹絲如網，進退皆由心念。'],
+  ['tianmo-shanti-jue', '天魔煞體訣', 'unarmed', 'lj-tianmo', '天魔煞掌', '魔煞煉體', '靈界天魔宗以煞氣煉體、以魔意催拳的體修功法，與梵聖真魔功相輔相成。'],
+  ['shijia-celing-jian', '世家測靈劍', 'sword', 'w-lingjie-mortal/clan-elder', '測靈一劍', '靈碑照影', '外城世家測靈長老護持測靈碑的劍法，劍氣可映出修士靈根深淺。'],
+  // 萬妖谷
+  ['wanyao-shouwang-bian', '萬妖獸王變', 'unarmed', 'lj-wanyaogu', '獸王裂空爪', '百獸伏首', '萬妖谷以妖血激發獸王血脈的體修化身，爪勢如林、百獸懾服。'],
+  ['wanyao-xuemai-shu', '萬妖血脈術', 'spells', 'lj-wanyaogu', '萬妖血咒', '妖血焚天', '萬妖谷以自身妖血為引的術法，血霧過處草木皆染妖煞。'],
+  // 靈族化靈閣
+  ['hualing-wuxing-jue', '化靈五行訣', 'spells', 'lj-hualingge', '化靈五行印', '五行化生', '化靈閣靈族以五行本源化入靈力的功法，生生不息而無滯澀。'],
+  ['hualing-muling-shu', '化靈木靈術', 'spells', 'lj-hualingge', '青木回春藤', '靈木纏殺', '化靈閣催生靈木、以藤蔓治療同伴或困殺敵人的木系靈術。'],
+  // 青冥衛：絕不借用青元宮、天雷宗或他人武學
+  ['qingming-zhanmo-jian', '青冥斬魔劍', 'sword', 'lj-qingmingwei', '青冥斬魔', '斷邪伏魔', '青冥衛巡守天淵所修劍法，劍光清冷如青冥月色，專斬邪魔越界者。'],
+  ['qingming-zhanzhen', '青冥戰陣', 'spells', 'lj-qingmingwei', '青冥鎖天陣', '萬衛合圍', '青冥衛以令旗與靈光布成的合擊戰陣，同袍愈眾，聲勢愈盛。'],
+  ['xuantian-pojin-shi', '玄天破禁矢', 'spells', 'lj-qingmingwei', '破禁穿雲', '玄天一矢', '青冥衛破解禁制與封鎖結界的特製靈矢，破法而不傷無辜。'],
+  // 百造山千機閣
+  ['qianji-zaowu-jue', '千機造物訣', 'spells', 'lj-baizao', '千機傀儡陣', '神識馭器', '千機閣匠師以神識溫養機關、令傀儡自行變陣的造物心法。'],
+  ['baizao-feiren-shu', '百造飛刃術', 'spells', 'lj-baizao', '百造飛刃', '旋刃絞殺', '百造閣以靈金薄刃組成的飛刃術，刃隨神識流轉，防不勝防。'],
+  // 巨猿／慶猿聖族：收回太一純陽訣與化意神功
+  ['shanyue-juyuan-quan', '山嶽巨猿拳', 'unarmed', 'lj-juyuan', '巨猿撼山', '山嶽鎮壓', '巨猿慶猿聖族以肉身體魄承載山嶽之力的拳法，一拳沉似萬鈞。'],
+  ['bengshan-suiyue-ji', '崩山碎岳擊', 'unarmed', 'lj-juyuan', '崩山一擊', '碎岳餘波', '巨猿族近身爆發的重擊，勁力透入地脈，可崩山裂石。'],
+  ['jingang-bumie-ti', '金剛不滅體', 'unarmed', 'lj-juyuan', '不滅金身', '金剛怒相', '慶猿一族以肉身成聖的護體戰法，硬抗法寶而不退。'],
+  // 血天血骨門
+  ['xuegu-shihun-zhua', '血骨噬魂爪', 'unarmed', 'lj-xuegumen', '噬魂血爪', '血骨裂魂', '血骨門以妖血鍛骨後所修的爪法，抓中敵人神魂與血肉同傷。'],
+  ['xuesha-lianti', '血煞煉體', 'unarmed', 'lj-xuegumen', '血煞淬骨', '血海修羅體', '血骨門引血煞之氣淬骨煉臟的法門，氣息血腥而戰力癲狂。'],
+  // 天靈城妖族聖殿
+  ['tianling-huaxing-jue', '天靈化形訣', 'spells', 'lj-tianling', '冰鳳化形', '天靈變', '天靈妖族聖殿以真靈血脈化形的根本功法，人形獸態隨心轉換。'],
+  ['yaosheng-lingyu', '妖聖靈域', 'spells', 'lj-tianling', '萬妖聖域', '妖聖鎮靈', '天靈聖殿展開的妖聖靈域，域中妖族靈力大盛、外敵受制。'],
+  // 天鵬聖族：收回青元劍訣、大庚劍陣、元磁神光
+  ['fenglei-yuren', '風雷羽刃', 'sword', 'lj-tianpeng', '風雷羽刃斬', '羽刃風雷', '天鵬聖族以本命鵬羽化刃、挟風雷之勢斬出的劍羽之術。'],
+  ['tianpeng-liekong-zhua', '天鵬裂空爪', 'unarmed', 'lj-tianpeng', '鯤鵬裂空', '鵬爪撕天', '天鵬聖族以金翅震裂長空的近身爪法，速度奇快而力道凌厲。'],
+  ['kunpeng-fenglei-dun', '鯤鵬風雷遁', 'spells', 'lj-tianpeng', '風雷遁影', '鯤鵬摶風', '天鵬聖族效鯤鵬摶風、借風雷之力遁走或逼近的極速之術。'],
+  // 五光聖族
+  ['wuse-kongque-shenguang', '五色孔雀神光', 'spells', 'lj-wuguang', '五色刷落', '孔雀開屏', '五光聖族以五色孔雀真血催動的神光，五行流轉、刷落萬法。'],
+  ['wuguang-pofa-yin', '五光破法印', 'spells', 'lj-wuguang', '破法鎮靈', '五光封印', '五光聖族以五色靈光結成的破法印，專破敵方法術護盾與靈光。'],
+  // 雷鳴天雷宗：收回辟邪神雷、五行萬法決
+  ['jiutian-zixiao-leifa', '九天紫霄雷法', 'spells', 'lj-tianlei', '紫霄神雷', '九霄雷獄', '天雷宗引九天紫霄雷霆入體化法的雷修絕學，雷光煌煌、震懾邪魔。'],
+  ['tianlei-cuiti-jue', '天雷淬體訣', 'spells', 'lj-tianlei', '天雷淬骨', '雷劫洗髓', '天雷宗以雷霆淬鍊肉身與經脈的體法雙修法門，雷靈根修來事半功倍。'],
+  ['leiting-wanjun', '雷霆萬鈞', 'spells', 'lj-tianlei', '萬鈞落雷', '雷鳴九天', '天雷宗蓄勢而發的大範圍雷法，一擊落下如天劫臨世。'],
+  // 人族聖島長老會：收回青元劍訣與辟邪神雷
+  ['shengdao-zhenmo-yin', '聖島鎮魔印', 'spells', 'lj-shengdao', '鎮魔靈印', '聖島封魔', '聖島長老會護持人族道統的鎮魔印法，以浩然靈光鎮壓魔氣。'],
+  ['shengdao-hudao-jian', '聖島護道劍', 'sword', 'lj-shengdao', '護道一劍', '聖島劍陣', '聖島護道修士所習劍法，劍勢堂堂正正，守多於攻而後發制人。'],
+  // 靈皇聖殿：收回五行萬法決、元磁神光
+  ['wuxing-benyuan-lingjue', '五行本源靈訣', 'spells', 'lj-linghuang', '本源五行印', '五行歸源', '靈皇聖殿直指五行本源的靈族正宗，非人族五行萬法決可比。'],
+  ['hualing-tianmu', '化靈天幕', 'spells', 'lj-linghuang', '天幕垂靈', '萬靈化生幕', '靈皇聖殿以化靈天幕守護靈族聖域的群體防禦法術。'],
+  ['xuantian-lingguang', '玄天靈光', 'spells', 'lj-linghuang', '玄天照靈', '靈光破妄', '靈皇引玄天靈光滌蕩虛妄、破除幻術與魔障的至純靈光。'],
+  // 天雲十三族晶族
+  ['xuanjing-shenguang-zhen', '玄晶神光陣', 'spells', 'lj-tianyun', '玄晶折射', '晶光鎖空', '天雲晶族以靈晶折射神光布成的陣法，光線流轉間困敵於晶壁。'],
+  ['jingyuan-dun', '晶源盾', 'spells', 'lj-tianyun', '晶壁守護', '晶源回靈', '晶族以地脈晶源凝出的護盾，可承受重擊並回補少量靈力。'],
+  // 八荒山真靈王盟
+  ['zhenling-xuemai-mishu', '真靈血脈秘術', 'spells', 'lj-zhenling', '真靈血引', '血脈共鳴', '真靈王盟與真靈訂契、引動真靈血脈的秘術，只有盟中真靈後裔可修。'],
+  ['baize-tianji-yin', '白澤天機印', 'spells', 'lj-zhenling', '天機照影', '白澤鎮邪印', '白澤以天機推演凝成的印法，可照破虛妄、鎮壓邪祟。'],
+  ['luohou-tunmo-jue', '羅睺吞魔訣', 'spells', 'lj-zhenling', '羅睺噬天', '吞魔歸寂', '八荒羅睺本命魔功，吞噬魔氣與敵方靈光反補己身，並非人界五子同心魔之術。'],
+  // 天外神識秘宗：收回音律神識、五行萬法決、元磁神光
+  ['huanyue-mishen-shu', '幻月迷神術', 'spells', 'lj-shenshi', '幻月迷心', '廣寒月影', '神識秘宗以幻月之力惑亂對方神識的幻術，月影重重而真假難辨。'],
+  ['taixu-shenshi-zhan', '太虛神識斬', 'spells', 'lj-shenshi', '太虛一斬', '神識裂魂', '神識秘宗將神識凝成無形利刃的斬魂之術，殺人於無形。'],
+  ['miehun-shenzhen', '滅魂神針', 'spells', 'lj-shenshi', '滅魂針影', '鎖魂一刺', '神識秘宗以神識溫養的無形神針，專破神魂防禦、克制幻術與奪舍。'],
+  // 魔界分支與始祖：不再施放五子同心魔、六極真魔功、血靈大法
+  ['fansheng-niepan-bian', '梵聖涅槃三變', 'spells', 'lj-niepan', '涅槃第一變', '三頭六臂', '涅槃始祖於梵聖魔功中悟出的專屬三變，三頭六臂、涅槃重生，非人界天魔宗或陰羅宗可學。'],
+  ['baohua-xuantian-xianteng', '玄天仙藤', 'spells', 'w-lingjie-mojie/baohua-shizu', '仙藤縛靈', '玄天長生藤', '寶花始祖以玄天仙藤化形對敵的木系魔功，藤蔓所及生機與魔氣並存。'],
+  ['baohua-baihua-mojie', '百花魔界', 'spells', 'w-lingjie-mojie/baohua-shizu', '百花魔域', '花雨噬魂', '寶花始祖展開的百花魔界，香氣迷人神魂、花瓣如刃。'],
+  ['yuanyan-yongye-huanjie', '永夜幻界', 'spells', 'w-lingjie-mojie/yuanyan-shizu', '永夜降臨', '幻界囚魂', '元魘始祖以永夜幻界困敵神魂的專屬魔功，黑暗之中五感盡失。'],
+  ['yuanyan-sanshou-mojiao', '三首魔蛟', 'spells', 'w-lingjie-mojie/yuanyan-shizu', '三首魔蛟噬', '蛟息滅光', '元魘始祖煉化的三首魔蛟，三口齊吐魔息，吞光噬靈。'],
+  // 其餘有武學的靈界要角：各具原創專屬絕學，不借用人界或他家功夫
+  ['longjia-xingchen-jue', '隴家星辰訣', 'spells', 'w-lingjie-tianyuan/long-jia-laozu', '星辰鎮壓', '隴家星圖', '天淵城隴家老祖參研星圖所悟的家傳絕學，以星辰之力鎮壓敵手。'],
+  ['bahuang-zhenling-shou', '八荒真靈守印', 'spells', 'w-lingjie-wilds/bahuang-trial-guard', '真靈守護', '八荒鎮門印', '八荒試煉守衛代真靈王盟鎮守古路的印法，只守不攻而堅不可摧。'],
+  ['moyu-xuanming-jue', '墨玉玄冥訣', 'spells', 'w-lingjie-wilds/moyu', '玄冥墨焰', '墨玉鎖魂', '墨玉以玄冥黑焰與墨玉寒氣修成的詭異功法，與元磁神光截然不同。'],
+  ['liuqi-wanmu-jue', '柳岐萬木訣', 'spells', 'w-lingjie-wilds/liuqi', '萬柳困仙', '柳刃千重', '柳岐以萬年柳木妖身修出的木系妖術，柳枝化刃、生機不絕。'],
+  ['zhuyan-chiyan-jue', '朱厭赤炎訣', 'unarmed', 'w-lingjie-wilds/zhuya', '赤炎崩拳', '朱厭怒焰', '朱厭凶獸以赤炎妖氣催動的拳法，雙臂如火、近身爆烈。'],
+  ['taowu-xiongsha-zhua', '檮杌凶煞爪', 'unarmed', 'w-lingjie-wilds/taowu', '凶煞撕天', '檮杌頑凶', '上古凶獸檮杌的凶煞爪法，煞氣逼人、以傷換傷而愈戰愈凶。'],
+  ['lianjun-zhenmo-jian', '聯軍鎮魔劍', 'sword', 'w-lingjie-wilds/camp-commander', '聯軍討魔', '百族鎮魔劍', '人族、妖族與靈族聯軍統帥所修的堂堂劍陣，合諸族之力共鎮魔劫。'],
+  ['moyu-ansha-jue', '魔域暗殺訣', 'spells', 'w-lingjie-mojie/moyu-guard', '暗影絕殺', '魔域隱殺', '魔域暗衛潛行於陰影中的刺殺魔功，不出手則已、出手必取要害。'],
+  ['xiedao-pozhen-qian', '蟹道破陣鉗', 'unarmed', 'w-lingjie-mojie/xiedaoren', '破陣一鉗', '巨蟹斷岳', '蟹道人以本體巨蟹靈鉗化出的破陣武學，專破護盾與陣眼。'],
+  ['mogu-sheling-guang', '魔光攝靈光', 'spells', 'w-lingjie-mojie/moguang', '攝靈魔光', '魔光幻滅', '魔光魔將以魔光攝取靈力與神魂的絕學，光華過處生機漸熄。'],
+  ['huoxuzi-liuhuo-jue', '火須子流火訣', 'spells', 'w-lingjie-mojie/huoxuzi', '流火焚天', '火須飛焰', '火須子以赤紅鬚髮化火、操縱流火焚敵的專屬魔功。'],
+  ['maliang-xueji-dao', '馬良血祭魔刀', 'spells', 'w-lingjie-mojie/maliang', '血祭魔刀', '血海祭天', '真仙馬良的血祭魔刀之術，以生靈血氣催動刀光，獰惡而霸道。'],
+];
+
+const LEGACY_IDS = new Set(Object.keys(LINGJIE_INHERITED_ARTS));
+const SPEC_BY_ID = new Map(ART_SPECS.map((s) => [s[0], s]));
+
+function actionsFor(name, m1, m2, cat) {
+  const weapon = cat === 'sword';
+  const w = weapon ? '$w' : '';
+  const ops = weapon
+    ? [
+      `$N手中${w}一振，使出「${name}」的「${m1}」，劍光斜斜掠向$n的$l。`,
+      `$N步踏靈紋，${w}微微一沉，「${name}」的「${m2}」綿綿不絕地罩住$n的$l。`,
+      `$N低喝一聲，${w}帶著「${name}」的「${m2}」之勢，自側面削向$n的$l。`,
+    ]
+    : [
+      `$N周身靈光一凝，使出「${name}」的「${m1}」，直取$n的$l。`,
+      `$N身形一晃，「${name}」的「${m2}」後發先至，重重擊向$n的$l。`,
+      `$N低喝一聲，「${name}」的「${m2}」之勢鋪天蓋地，罩向$n的$l。`,
+    ];
+  return ops;
+}
+
+function buildArt(id, name, cat, owner, m1, m2, desc, extra = {}) {
+  const inherited = LEGACY_IDS.has(id);
+  const src = inherited ? INHERITED_SOURCE[id] : null;
+  if (inherited && !src) throw new Error(`Lingjie art: 缺少本脈繼承定義 ${id}`);
+  const artName = src?.name || name;
+  const artCat = src?.cat || cat;
+  const moves = src?.moves || [m1, m2];
+  const artDesc = src?.desc || desc;
+  const def = {
+    id,
+    name: artName,
+    type: 'special',
+    cats: [artCat, 'parry'],
+    family: ({ 'w-lingjie-mojie/baohua-shizu': 'lj-niepan', 'w-lingjie-mojie/yuanyan-shizu': 'lj-niepan' })[owner] || owner,
+    owner,
+    lingjieArt: true,
+    lingjieInherited: inherited,
+    lingjieOwner: owner,
+    breakthrough: 18,
+    dazuo: 1.3,
+    desc: inherited ? `${artDesc}（靈界只由${LINGJIE_INHERITED_ARTS[id].label}傳承，不外傳其他門派、種族或 NPC。）` : artDesc,
+    actions: actionsFor(artName, moves[0], moves[1] || moves[0], artCat),
+    parryMsgs: [`$n身前靈光一閃，以「${artName}」的護體真氣化去這一擊。`],
+    performs: {
+      p1: { name: moves[0], kind: 'damage', mult: 2.7, cost: 65, minLevel: 60, msg: `{HIY}$N催動「${artName}」，絕招「${moves[0]}」破空而出，凌厲勁力直取$n的$l！{NOR}` },
+      p2: { name: moves[1], kind: 'aoe', mult: 1.85, cost: 95, minLevel: 80, msg: `{HIY}$N周身靈光大盛，「${artName}」的絕招「${moves[1]}」如狂潮般捲向四周，$n被逼得連退數步！{NOR}` },
+    },
+    ...extra,
+  };
+  return [id, def];
+}
+
+const INHERITED_DEFS = Object.fromEntries(Object.entries(LINGJIE_INHERITED_ARTS).map(([id, meta]) => buildArt(
+  id, '', '', meta.owner, '', '', '', { lingjieInheritedLabel: meta.label },
+)));
+
+// 元磁神光：不屬於任何常規門派或 NPC 的 arts。只在五行靈根、持有元磁神山／元磁神光玉簡，
+// 或本傳天星宮飛昇繼承時，經由機緣由 canLearnYuanci()／study 玉簡開啟。
+export const LINGJIE_OPPORTUNITY_ARTS = Object.freeze({
+  'yuanci-shenguang': {
+    ...buildArt('yuanci-shenguang', '元磁神光', 'spells', 'special:yuanci', '元磁神光', '星辰磁爆',
+      '天星宮借星辰元磁之力，神光一照，百器失靈；靈界只以五行靈根或元磁神山機緣開啟，不屬常規門派。')[1],
+    family: 'special:yuanci',
+    owner: 'special:yuanci',
+    lingjieArt: true,
+    lingjieOpportunity: true,
+    lingjieOwner: 'special:yuanci',
+    desc: '靈界機緣秘術：須五行靈根（真靈根／偽靈根）或持元磁神山、元磁神光玉簡，或由本傳天星宮飛昇繼承，方能參悟；不屬於任何靈界常規門派，也不傳給任何門派師父或 NPC。',
+    inheritable: false,
+  },
+});
+
+export const LINGJIE_NEW_ARTS = Object.freeze(Object.fromEntries(ART_SPECS.map((s) => buildArt(...s))));
+export const LINGJIE_ARTS = Object.freeze({ ...INHERITED_DEFS, ...LINGJIE_OPPORTUNITY_ARTS, ...LINGJIE_NEW_ARTS });
+
+// 22 個可拜師門派的武功表：只放本派藝術，模擬玩家與師尊皆由此取用。
+export const LINGJIE_SECT_ARTS = Object.freeze({
+  'lj-tianyuan-outer': Object.freeze(['tianyuan-yinqi-jian']),
+  'lj-taiyi': Object.freeze(['taiyi-chunyang-jian', 'taiyi-chunyang']),
+  'lj-xiaoji': Object.freeze(['xiaoji-bingfeng-jue', 'hansui-xuanbing']),
+  'lj-dayan': Object.freeze(['qianzhu-kuilei-shu', 'dayan-jue']),
+  'lj-tianmo': Object.freeze(['tianmo-shanti-jue', 'fansheng-zhenmo']),
+  'lj-wanyaogu': Object.freeze(['wanyao-shouwang-bian', 'wanyao-xuemai-shu']),
+  'lj-hualingge': Object.freeze(['hualing-wuxing-jue', 'hualing-muling-shu']),
+  'lj-qingmingwei': Object.freeze(['qingming-zhanmo-jian', 'qingming-zhanzhen', 'xuantian-pojin-shi']),
+  'lj-baizao': Object.freeze(['qianji-zaowu-jue', 'baizao-feiren-shu']),
+  'lj-juyuan': Object.freeze(['shanyue-juyuan-quan', 'bengshan-suiyue-ji', 'jingang-bumie-ti']),
+  'lj-xuegumen': Object.freeze(['xuegu-shihun-zhua', 'xuesha-lianti']),
+  'lj-tianling': Object.freeze(['tianling-huaxing-jue', 'yaosheng-lingyu']),
+  'lj-tianpeng': Object.freeze(['fenglei-yuren', 'tianpeng-liekong-zhua', 'kunpeng-fenglei-dun']),
+  'lj-wuguang': Object.freeze(['wuse-kongque-shenguang', 'wuguang-pofa-yin']),
+  'lj-tianlei': Object.freeze(['jiutian-zixiao-leifa', 'tianlei-cuiti-jue', 'leiting-wanjun']),
+  'lj-shengdao': Object.freeze(['shengdao-zhenmo-yin', 'shengdao-hudao-jian']),
+  'lj-linghuang': Object.freeze(['wuxing-benyuan-lingjue', 'hualing-tianmu', 'xuantian-lingguang']),
+  'lj-tianyun': Object.freeze(['xuanjing-shenguang-zhen', 'jingyuan-dun']),
+  'lj-zhenling': Object.freeze(['zhenling-xuemai-mishu', 'baize-tianji-yin', 'luohou-tunmo-jue']),
+  'lj-shenshi': Object.freeze(['huanyue-mishen-shu', 'taixu-shenshi-zhan', 'miehun-shenzhen']),
+  'lj-qingyuan': Object.freeze(['qingyuan-jianjue', 'bixie-shenlei', 'dageng-jianzhen']),
+  'lj-niepan': Object.freeze(['fansheng-niepan-bian']),
+});
+
+const sect = (id) => [...LINGJIE_SECT_ARTS[id]];
+
+// 每個有 arts 的靈界 NPC 明確配置；師尊與模擬玩家不可跨派取用。
+export const LINGJIE_NPC_ARTS = Object.freeze({
+  'w-lingjie-mortal/clan-elder': Object.freeze(['shijia-celing-jian']),
+  'w-lingjie-mortal/outer-instructor': Object.freeze(sect('lj-tianyuan-outer')),
+  'w-lingjie-mortal/taiyi-elder': Object.freeze(sect('lj-taiyi')),
+  'w-lingjie-mortal/xiaoji-master': Object.freeze(sect('lj-xiaoji')),
+  'w-lingjie-mortal/dayan-master': Object.freeze(sect('lj-dayan')),
+  'w-lingjie-mortal/tianmo-master': Object.freeze(sect('lj-tianmo')),
+  'w-lingjie-tianyuan/qingming-aide': Object.freeze(sect('lj-qingmingwei')),
+  'w-lingjie-tianyuan/long-jia-laozu': Object.freeze(['longjia-xingchen-jue']),
+  'w-lingjie-tianyuan/jin-qing': Object.freeze(sect('lj-qingmingwei')),
+  'w-lingjie-tianyuan/qianji-laozu': Object.freeze(sect('lj-baizao')),
+  'w-lingjie-tianyuan/shengdao-elder': Object.freeze(sect('lj-shengdao')),
+  'w-lingjie-tianyuan/yinlang-yaoshuai': Object.freeze(sect('lj-wanyaogu')),
+  'w-lingjie-tianyuan/tianling-master': Object.freeze(sect('lj-tianling')),
+  'w-lingjie-fengyuan-clans/wuguang-master': Object.freeze(sect('lj-wuguang')),
+  'w-lingjie-leiming/leigang-zunzhe': Object.freeze(sect('lj-tianlei')),
+  // 建構期舊 zone 鍵：v2.1 會把以下三位遷入雷鳴／靈族聖域；藝術歸屬不變。
+  'w-lingjie-tianyuan/leigang-zunzhe': Object.freeze(sect('lj-tianlei')),
+  'w-lingjie-xuetian/xuegu-master': Object.freeze(sect('lj-xuegumen')),
+  'w-lingjie-xuetian/tianyun-priest': Object.freeze(sect('lj-tianyun')),
+  'w-lingjie-lingzu/linghuang': Object.freeze(sect('lj-linghuang')),
+  'w-lingjie-lingzu/lingzu-guard': Object.freeze(sect('lj-linghuang')),
+  'w-lingjie-mojie/linghuang': Object.freeze(sect('lj-linghuang')),
+  'w-lingjie-mojie/lingzu-guard': Object.freeze(sect('lj-linghuang')),
+  'w-lingjie-lingzu/lingmu-elder': Object.freeze(sect('lj-hualingge')),
+  'w-lingjie-wilds/bahuang-trial-guard': Object.freeze(['bahuang-zhenling-shou']),
+  'w-lingjie-wilds/baize': Object.freeze(sect('lj-zhenling')),
+  'w-lingjie-wilds/yuemiao': Object.freeze(sect('lj-tianpeng')),
+  'w-lingjie-wilds/moyu': Object.freeze(['moyu-xuanming-jue']),
+  'w-lingjie-wilds/shanyue-juyuan': Object.freeze(sect('lj-juyuan')),
+  'w-lingjie-wilds/liuqi': Object.freeze(['liuqi-wanmu-jue']),
+  'w-lingjie-wilds/luohou': Object.freeze(['luohou-tunmo-jue']),
+  'w-lingjie-wilds/zhuya': Object.freeze(['zhuyan-chiyan-jue']),
+  'w-lingjie-wilds/taowu': Object.freeze(['taowu-xiongsha-zhua']),
+  'w-lingjie-wilds/camp-commander': Object.freeze(['lianjun-zhenmo-jian']),
+  'w-lingjie-wilds/huanyue-laozu': Object.freeze(sect('lj-shenshi')),
+  'w-lingjie-mojie/niepan-shizu': Object.freeze(['fansheng-niepan-bian']),
+  'w-lingjie-mojie/baohua-shizu': Object.freeze(['baohua-xuantian-xianteng', 'baohua-baihua-mojie']),
+  'w-lingjie-mojie/yuanyan-shizu': Object.freeze(['yuanyan-yongye-huanjie', 'yuanyan-sanshou-mojiao']),
+  'w-lingjie-mojie/moyu-guard': Object.freeze(['moyu-ansha-jue']),
+  'w-lingjie-mojie/mo-jianli': Object.freeze(sect('lj-qingyuan')),
+  'w-lingjie-mojie/han-li-dacheng': Object.freeze(sect('lj-qingyuan')),
+  'w-lingjie-mojie/xiedaoren': Object.freeze(['xiedao-pozhen-qian']),
+  'w-lingjie-mojie/moguang': Object.freeze(['mogu-sheling-guang']),
+  'w-lingjie-mojie/huoxuzi': Object.freeze(['huoxuzi-liuhuo-jue']),
+  'w-lingjie-mojie/maliang': Object.freeze(['maliang-xueji-dao']),
+});
+
+// 每個藝術的合法擁有者：常規藝術恰好一位；真靈王盟的羅睺吞魔訣明文同屬王盟與羅睺。
+export const LINGJIE_ART_OWNERS = (() => {
+  const owners = {};
+  for (const [id, def] of Object.entries(LINGJIE_ARTS)) owners[id] = new Set([def.owner]);
+  for (const [sectId, ids] of Object.entries(LINGJIE_SECT_ARTS)) {
+    for (const id of ids) {
+      if (!owners[id]) owners[id] = new Set();
+      owners[id].add(sectId);
+    }
+  }
+  for (const [npcId, ids] of Object.entries(LINGJIE_NPC_ARTS)) {
+    for (const id of ids) {
+      if (!owners[id]) owners[id] = new Set();
+      owners[id].add(npcId);
+    }
+  }
+  return Object.freeze(Object.fromEntries(Object.entries(owners).map(([k, v]) => [k, Object.freeze([...v])])));
+})();
+
+// 藝術的漢字正名對照，供師門／測試／介面核對。
+export const LINGJIE_ART_NAMES = Object.freeze(Object.fromEntries(Object.values(LINGJIE_ARTS).map((d) => [d.id, d.name])));
+
+export function lingjieArtOwnerViolation(artId, owner) {
+  return !LINGJIE_ART_OWNERS[artId]?.includes(owner);
+}
+
+// 新靈界藝術秘籍（非人界本脈秘籍）；持有可 study 學藝，師尊亦直接傳授。
+export const LINGJIE_ART_MANUALS = Object.freeze(Object.fromEntries(
+  Object.entries(LINGJIE_NEW_ARTS).map(([id, def]) => {
+    const itemId = `w-lingjie-art/${id}-manual`;
+    return [itemId, {
+      id: itemId, name: `《${def.name}》秘笈`, ids: [`${id} manual`, `${id}-manual`, `${def.name}秘笈`, `《${def.name}》秘笈`, def.name],
+      unit: '冊', type: 'book', book: { skill: id, max: 150 }, value: 26000, weight: 1,
+      desc: `記載靈界專屬武學「${def.name}」的秘笈，只對應${def.owner}一脈；study 可修習${def.name}。`,
+      kind: 'item', zone: 'w-lingjie-art',
+    }];
+  }),
+));
+
+// 五子同心魔操縱道具：魔匣／魔幡是實體媒介，不是法術或技能書。
+export const LINGJIE_PUPPET_CONTROL_ITEMS = Object.freeze({
+  'w-lingjie-mojie/wuzi-mohe': {
+    id: 'w-lingjie-mojie/wuzi-mohe', name: '五子魔匣', ids: ['wuzi-mohe', '五子魔匣', '魔匣', '五子同心魔匣'], unit: '只', type: 'misc', value: 150000, weight: 3,
+    puppetControl: { unit: 'wuzi-tongxinmo', slot: '匣', mode: '攻伐', entity: true },
+    desc: '祭煉五子同心魔的魔匣，匣中封著五魔本命精血；持有後以 deploy 2 五子同心魔即可操縱實體出戰（佔 1 槽，可切換攻伐／替劫）。',
+    kind: 'item', zone: 'w-lingjie-mojie',
+  },
+  'w-lingjie-mojie/wuzi-mofan': {
+    id: 'w-lingjie-mojie/wuzi-mofan', name: '五子魔幡', ids: ['wuzi-mofan', '五子魔幡', '魔幡', '五魔幡'], unit: '面', type: 'misc', value: 120000, weight: 2,
+    puppetControl: { unit: 'wuzi-tongxinmo', slot: '幡', mode: '替劫', entity: true },
+    desc: '號令五子同心魔的魔幡，幡面以五魔精血繪成；持有後以 deploy 2 五子同心魔操縱實體，替劫模式可代主人承受傷害。',
+    kind: 'item', zone: 'w-lingjie-mojie',
+  },
+});
+
+export function lingjieManualId(artId) {
+  if (LEGACY_IDS.has(artId)) {
+    const human = { 'qingyuan-jianjue': 'qingyuan-jianjue', 'bixie-shenlei': 'bixie-shenlei', 'dageng-jianzhen': 'dageng-jianzhen', 'taiyi-chunyang': 'taiyi-chunyang', 'hansui-xuanbing': 'hansui-xuanbing', 'dayan-jue': 'dayan-jue', 'fansheng-zhenmo': 'fansheng-zhenmo' }[artId];
+    return `w-fanren-human/${human}-manual`;
+  }
+  return LINGJIE_ART_MANUALS[`w-lingjie-art/${artId}-manual`] ? `w-lingjie-art/${artId}-manual` : null;
+}
+
+export function lingjieManualItems() {
+  const inherited = Object.fromEntries(Object.entries(INHERITED_SOURCE).map(([id, src]) => {
+    const key = `w-fanren-human/${id}-manual`;
+    const name = `《${src.name}》秘笈`;
+    return [key, {
+      id: key, name, ids: [`${id} manual`, `${id}-manual`, `${src.name}秘笈`, name, src.name],
+      unit: '冊', type: 'book', book: { skill: id, max: 150 }, value: 22000, weight: 1,
+      desc: `記載「${src.name}」修練法門的本脈秘笈；靈界只由${LINGJIE_INHERITED_ARTS[id].label}傳承，不外傳其他門派。`,
+      kind: 'item', zone: 'w-fanren-human',
+    }];
+  }).filter(([, v]) => v));
+  const puppet = {
+    'w-fanren-human/wuzi-tongxinmo-manual': {
+      ...WUZI_PUPPET_TOME,
+      id: 'w-fanren-human/wuzi-tongxinmo-manual', kind: 'item', zone: 'w-fanren-human',
+    },
+    ...LINGJIE_PUPPET_CONTROL_ITEMS,
+  };
+  return {
+    ...inherited,
+    ...LINGJIE_ART_MANUALS,
+    ...puppet,
+  };
+}
+
+function defineSkills(target, defs) {
+  for (const [id, def] of Object.entries(defs)) if (!target[id]) target[id] = def;
+  return target;
+}
+
+// 注入到 world.content.skills：新藝術全部安裝；本脈繼承藝術若技能表已有同名（共享人界版），
+// 追加 lingjieFamily 供 learn 判斷同派，不覆寫人界 skill.family，確保兩界共存。
+export function installLingjieArts(target) {
+  const skills = target && target.skills && !Array.isArray(target.skills) && !target.type ? target.skills : target;
+  if (!skills || typeof skills !== 'object') return skills;
+  for (const [id, def] of Object.entries(LINGJIE_ARTS)) {
+    // 元磁神光：即使共享世界先載入人界技能表，也要標記為靈界機會藝術並由機緣入口管理，
+    // 不能成為任何 Lingjie 常規師父／NPC 的技能（其動作定義仍與人界同源）。
+    if (def.lingjieOpportunity) {
+      // 共享世界已有同名的人界元磁神光定義時不覆寫其物件（保留 SECT_ARTS 同一性與人界師父），
+      // 只標記為靈界機緣藝術；純靈界（尚無定義）則安裝靈界專屬副本。
+      if (!skills[id]) skills[id] = def;
+      else {
+        skills[id].lingjieArt = true;
+        skills[id].lingjieOpportunity = true;
+        skills[id].lingjieOwner = 'special:yuanci';
+      }
+      continue;
+    }
+    if (!skills[id]) {
+      skills[id] = def;
+      continue;
+    }
+    if (def.lingjieInherited) {
+      skills[id].lingjieFamily = def.family;
+      skills[id].lingjieOwner = def.owner;
+      skills[id].lingjieInherited = true;
+    }
+  }
+  return skills;
+}
+
+// 取得某藝術的傳授歸屬 family（learn 的同派判定用）。
+export function lingjieFamilyForArt(artId) {
+  return LINGJIE_ARTS[artId]?.family || null;
+}
+
+// 給純靈界／共用世界：把新藝術秘籍與 Wuzi 魔匣魔幡放進世界原型（若尚無）。
+export function installLingjieArtItems(world) {
+  const items = lingjieManualItems();
+  for (const [id, def] of Object.entries(items)) {
+    if (world?.protos && !world.protos.has(id)) world.protos.set(id, { ...def });
+    if (world?.content?.items && !world.content.items[id]) world.content.items[id] = { ...def };
+  }
+  return items;
+}
+
+export default LINGJIE_ARTS;

@@ -1,5 +1,5 @@
-// 自動抽出的純靈界必要通用物品原型（26 件）：只含靈界 NPC／模擬玩家配裝、掉落、商店與師門差事實際引用的 ids。
-// 不包含任何舊地圖、舊 NPC 或舊劇情；由核心引擎載入純靈界世界時注入。
+// 自動抽出的純靈界必要通用物品原型（v2.5 精簡）：只含靈界 NPC／模擬玩家配裝、掉落、商店與師門差事實際引用的 ids。
+// 不包含舊地圖、舊 NPC、他派舊秘笈或舊劇情；由核心引擎載入純靈界世界時注入，五子煉魔圖譜另以非技能圖譜存在。
 export const PURE_LINGJIE_ITEMS = {
   "common/beast-hide": {
     "name": "獸皮",
@@ -338,28 +338,6 @@ export const PURE_LINGJIE_ITEMS = {
     "kind": "item",
     "zone": "w-fanren-human"
   },
-  "w-fanren-human/lingchong-peiyu-manual": {
-    "name": "《靈蟲培育術》秘笈",
-    "unit": "冊",
-    "ids": [
-      "lingchong-peiyu manual",
-      "lingchong-peiyu-manual",
-      "靈蟲培育術秘笈",
-      "《靈蟲培育術》秘笈",
-      "靈蟲培育術"
-    ],
-    "type": "book",
-    "book": {
-      "skill": "lingchong-peiyu",
-      "max": 150
-    },
-    "value": 22000,
-    "weight": 1,
-    "desc": "記載「靈蟲培育術」修練法門的古老秘笈，紙頁泛黃、靈光內蘊；study 可修習靈蟲培育術。",
-    "id": "w-fanren-human/lingchong-peiyu-manual",
-    "kind": "item",
-    "zone": "w-fanren-human"
-  },
   "w-fanren-human/qingyuan-jianjue-manual": {
     "name": "《青元劍訣》秘笈",
     "unit": "冊",
@@ -404,138 +382,42 @@ export const PURE_LINGJIE_ITEMS = {
     "kind": "item",
     "zone": "w-fanren-human"
   },
-  "w-fanren-human/wuxing-wanfa-manual": {
-    "name": "《五行萬法決》秘笈",
-    "unit": "冊",
-    "ids": [
-      "wuxing-wanfa manual",
-      "wuxing-wanfa-manual",
-      "五行萬法決秘笈",
-      "《五行萬法決》秘笈",
-      "五行萬法決"
-    ],
-    "type": "book",
-    "book": {
-      "skill": "wuxing-wanfa",
-      "max": 150
-    },
-    "value": 22000,
-    "weight": 1,
-    "desc": "記載「五行萬法決」修練法門的古老秘笈，紙頁泛黃、靈光內蘊；study 可修習五行萬法決。",
-    "id": "w-fanren-human/wuxing-wanfa-manual",
-    "kind": "item",
-    "zone": "w-fanren-human"
-  },
   "w-fanren-human/wuzi-tongxinmo-manual": {
-    "name": "《五子同心魔》秘笈",
-    "unit": "冊",
+    "name": "《五子同心魔》煉魔圖譜",
+    "unit": "卷",
     "ids": [
-      "wuzi-tongxinmo manual",
       "wuzi-tongxinmo-manual",
+      "wuzi-tongxinmo manual",
+      "五子同心魔圖譜",
+      "五子同心魔煉魔圖譜",
+      "《五子同心魔》煉魔圖譜",
       "五子同心魔秘笈",
       "《五子同心魔》秘笈",
+      "五子同心魔卷軸",
+      "五子圖譜",
+      "五子魔匣",
+      "魔匣",
+      "魔幡",
       "五子同心魔"
     ],
-    "type": "book",
-    "book": {
-      "skill": "wuzi-tongxinmo",
-      "max": 150
+    "type": "misc",
+    "tome": {
+      "unit": "wuzi-tongxinmo",
+      "kind": "deploy",
+      "requires": ["魔匣", "魔幡"]
     },
-    "value": 22000,
+    "puppetTome": {
+      "unit": "wuzi-tongxinmo",
+      "kind": "deploy",
+      "control": true
+    },
+    "value": 140000,
     "weight": 1,
-    "desc": "記載「五子同心魔」修練法門的古老秘笈，紙頁泛黃、靈光內蘊；study 可修習五子同心魔。",
+    "desc": "祭煉五子同心魔的操縱圖譜，記載以五子魔匣溫養、以五魔幡號令五魔合擊的法門；持有圖譜或魔匣、魔幡者可以 deploy 2 五子同心魔，令實體獨立出戰，佔 1 槽，萬不可當作自身法術研習。",
     "id": "w-fanren-human/wuzi-tongxinmo-manual",
     "kind": "item",
     "zone": "w-fanren-human"
   },
-  "w-fanren-human/xueling-dafa-manual": {
-    "name": "《血靈大法》秘笈",
-    "unit": "冊",
-    "ids": [
-      "xueling-dafa manual",
-      "xueling-dafa-manual",
-      "血靈大法秘笈",
-      "《血靈大法》秘笈",
-      "血靈大法"
-    ],
-    "type": "book",
-    "book": {
-      "skill": "xueling-dafa",
-      "max": 150
-    },
-    "value": 22000,
-    "weight": 1,
-    "desc": "記載「血靈大法」修練法門的古老秘笈，紙頁泛黃、靈光內蘊；study 可修習血靈大法。",
-    "id": "w-fanren-human/xueling-dafa-manual",
-    "kind": "item",
-    "zone": "w-fanren-human"
-  },
-  "w-fanren-human/yinlv-shenshi-manual": {
-    "name": "《音律神識》秘笈",
-    "unit": "冊",
-    "ids": [
-      "yinlv-shenshi manual",
-      "yinlv-shenshi-manual",
-      "音律神識秘笈",
-      "《音律神識》秘笈",
-      "音律神識"
-    ],
-    "type": "book",
-    "book": {
-      "skill": "yinlv-shenshi",
-      "max": 150
-    },
-    "value": 22000,
-    "weight": 1,
-    "desc": "記載「音律神識」修練法門的古老秘笈，紙頁泛黃、靈光內蘊；study 可修習音律神識。",
-    "id": "w-fanren-human/yinlv-shenshi-manual",
-    "kind": "item",
-    "zone": "w-fanren-human"
-  },
-  "w-fanren-human/yuanci-shenguang-manual": {
-    "name": "《元磁神光》秘笈",
-    "unit": "冊",
-    "ids": [
-      "yuanci-shenguang manual",
-      "yuanci-shenguang-manual",
-      "元磁神光秘笈",
-      "《元磁神光》秘笈",
-      "元磁神光"
-    ],
-    "type": "book",
-    "book": {
-      "skill": "yuanci-shenguang",
-      "max": 150
-    },
-    "value": 22000,
-    "weight": 1,
-    "desc": "記載「元磁神光」修練法門的古老秘笈，紙頁泛黃、靈光內蘊；study 可修習元磁神光。",
-    "id": "w-fanren-human/yuanci-shenguang-manual",
-    "kind": "item",
-    "zone": "w-fanren-human"
-  },
-  "w-fanren-human/yuling-qushou-manual": {
-    "name": "《御靈驅獸訣》秘笈",
-    "unit": "冊",
-    "ids": [
-      "yuling-qushou manual",
-      "yuling-qushou-manual",
-      "御靈驅獸訣秘笈",
-      "《御靈驅獸訣》秘笈",
-      "御靈驅獸訣"
-    ],
-    "type": "book",
-    "book": {
-      "skill": "yuling-qushou",
-      "max": 150
-    },
-    "value": 22000,
-    "weight": 1,
-    "desc": "記載「御靈驅獸訣」修練法門的古老秘笈，紙頁泛黃、靈光內蘊；study 可修習御靈驅獸訣。",
-    "id": "w-fanren-human/yuling-qushou-manual",
-    "kind": "item",
-    "zone": "w-fanren-human"
-  }
 };
 
 export default PURE_LINGJIE_ITEMS;

@@ -25,6 +25,7 @@ import {
 import { FAMILIES } from '../realms.js';
 import { Player } from '../entity.js';
 import { LANDMARKS, AREAS } from '../content/atlas.js';
+import { installLingjieArts, installLingjieArtItems } from '../content/lingjie-arts.js';
 import {
   resolveRootEntry, resolveUnitEntry, resolveWheelEntry, resolveActivePet, resolveSeaPet,
   ROOTS, NATAL, BOTTLE_CAP, LEGACY_MARKS, LEGACY_PASSIVE,
@@ -131,14 +132,14 @@ export const FANREN_MUD_ORIGINS = LINGJIE_ORIGINS;
 export const LINGJIE_HINTS = Object.freeze({
   lingjie_jingzhe: '【靈界靈氣充沛】天地元氣濃郁得近乎實質！《驚蟄十二變》已解鎖：輸入 {HIY}blood list{NOR} 檢視已收集真靈精血，戰鬥中輸入 {HIY}transform <真靈名>{NOR}（例：transform 五色孔雀）展開完整神獸法相；transform off 可收法相。',
   lingjie_wash: '【雷鳴大陸・洗靈池】洗靈池可以真靈精血提純主靈根（純度 +8%），或額外覺醒 1 種副異靈根（風／雷／冰／暗，終身一次）。輸入 {HIY}wash{NOR} 查看池畔說明；wash purify 提純、wash awaken 風 覺醒副靈根。偽靈根於大乘後期（L1688+）可倚副靈根反超。',
-  lingjie_maliang: '【風元血祭・戰前整備】血祭魔王馬良乃真仙下界，血祭護盾極厚！出戰前確認：① 已習並激發《辟邪神雷》破血祭護盾；② 三槽化身部署蟹道人／天煞魔屍／五子同心魔；③ 出戰靈獸位換上火須子（L1688+）；④ 神識海寄宿魔光（L1688+，免疫幻術並破馬良血祭法陣 +25%）；⑤ 六格法寶輪盤四寶齊出與驚蟄十二變法相就緒。',
+  lingjie_maliang: '【風元血祭・戰前整備】血祭魔王馬良乃真仙下界，血祭護盾極厚！出戰前確認：① 已習並激發《辟邪神雷》破血祭護盾（青元宮本脈）；② 三槽化身部署蟹道人／天煞魔屍／五子同心魔（以魔匣／魔幡操縱的 deploy 實體，五魔合擊）；③ 出戰靈獸位換上火須子（L1688+）；④ 神識海寄宿魔光（L1688+，免疫幻術並破馬良血祭法陣 +25%）；⑤ 六格法寶輪盤四寶齊出與驚蟄十二變法相就緒。',
   lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。',
   lingjie_started: '【靈界篇 v2.2 浩瀚靈界】你已踏入獨立續作 fanren-mud：8 大板塊 168 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
 });
 
 export const MALIANG_CHECKLIST = Object.freeze([
   '辟邪神雷：已習並激發（破血祭護盾；雷鵬法相再 +25%）',
-  '三槽化身：蟹道人／天煞魔屍／五子同心魔（三槽各自獨立、同一單位不可重複、五子只佔 1 槽）',
+  '三槽化身：蟹道人／天煞魔屍／五子同心魔（三槽各自獨立、同一單位不可重複；五子以魔匣／魔幡操縱只佔 1 槽，由實體自行五魔合擊）',
   '出戰靈獸：火須子（L1688+）火道煉器神火支援',
   '神識海寄宿：魔光（L1688+；免疫幻術、對魔族與馬良血祭法陣破防 +25%）',
   '法寶輪盤：六格、四寶齊出（大乘 L1688+）；本命青竹蜂雲劍＋第二本命槽玄天靈寶',
@@ -313,6 +314,8 @@ const lingjieDaemon = {
     // 22 派新內功／家族（另含寶花、元魘兩支內功）；只在靈界載入後才併入舊世界 FAMILIES。
     const skillsObj = w.content?.skills;
     if (skillsObj) Object.assign(skillsObj, LINGJIE_SECT_FORCES);
+    if (skillsObj) installLingjieArts(skillsObj);
+    installLingjieArtItems(w);
     Object.assign(FAMILIES, LINGJIE_SECT_FAMILIES);
     const mounted = [];
     for (const zone of LINGJIE_ZONES) {
@@ -349,7 +352,7 @@ const lingjieDaemon = {
     for (const s of LINGJIE_SIM_SECTS) {
       const special = {
         [s.force]: 10,
-        ...Object.fromEntries(Object.values(s.extra || {}).map((sp) => [sp, 10])),
+        ...Object.fromEntries([...new Set([...(s.arts || []), ...Object.values(s.extra || {})])].map((sp) => [sp, 10])),
       };
       const enable = { force: s.force, ...(s.extra || {}) };
       for (const m of s.members) {
@@ -835,6 +838,10 @@ const lingjieDaemon = {
       }
     }
     if (tr.yuanci) {
+      s.yuanciInherited = true;
+      p.skills ||= {};
+      p.skills['yuanci-shenguang'] = Math.max(Number(p.skills['yuanci-shenguang']) || 0, 10);
+      s.yuanciLearned = true;
       for (const k of ['yuanci-shenguang-jade', 'wuxing-zhibao']) {
         if (this.world.protos.has(`w-fanren-human/${k}`) && !F.findItemInInv(p, k)) F.grantItem(p, k, 1);
       }
@@ -1059,10 +1066,12 @@ const lingjieDaemon = {
     s.nirvanaThree = true;
     s.fanshengNirvana = { id: FANSHENG_NIRVANA.id, name: FANSHENG_NIRVANA.name, stage: 3, at: this.world.pulses || 0 };
     p.skills ||= {};
-    p.skills['fansheng-zhenmo'] = Math.max(Number(p.skills['fansheng-zhenmo']) || 0, 1688);
+    // v2.5：涅槃始祖只傳本脈「梵聖涅槃三變」，不再把技能換成人界天魔宗的梵聖真魔功，
+    // 也不再讓人界陰羅宗的五子同心魔成為可施放技能。
+    p.skills['fansheng-niepan-bian'] = Math.max(Number(p.skills['fansheng-niepan-bian']) || 0, 1688);
     if (!opts.silent) {
       return [
-        '【梵聖真魔功・三頭六臂・涅槃三變】涅槃始祖三首同誦梵音，六臂各結魔印；',
+        '【梵聖涅槃三變・三頭六臂】涅槃始祖三首同誦梵音，六臂各結魔印；',
         `  三變圓滿：${FANSHENG_NIRVANA.stages.join(' → ')}。`,
         `  永久增幅：物理傷害 +15%、法術傷害 +15%、所受傷害 -10%、法寶傷害 +10%；與驚蟄十二變、神識御寶六格輪盤共鳴，法體雙修臻至靈界巔峰。`,
       ].join('\n') + '\n';
@@ -1070,6 +1079,66 @@ const lingjieDaemon = {
     return '';
   },
   completeFansheng(p) { return this.learnNirvana(p); },
+  // ── 元磁神光・機緣秘術（不屬於任何常規門派 arts）────────────────────
+  // 五行靈根（真／偽靈根）、持有元磁神山／元磁神光玉簡，或本傳天星宮飛昇繼承，
+  // 三者之一方能參悟；任何靈界門派師父、模擬玩家與 NPC 都不教、不施放此術。
+  canLearnYuanci(p) {
+    if (!p?.isPlayer) return { ok: false, reason: '只有修士本人能參悟元磁神光。' };
+    const F = this.world.d.fanren;
+    const s = this.ensureState(p);
+    const f = F?.ensure?.(p);
+    let rootType = null;
+    let rootId = null;
+    try {
+      const rr = F.rootOf?.(p) || F.rootProfile?.(p)?.primary || null;
+      rootType = rr?.type || F.rootProfile(p)?.primary?.type || f?.root?.type || null;
+      rootId = rr?.id || f?.root?.id || f?.rootId || null;
+    } catch { rootType = f?.root?.type || null; rootId = f?.root?.id || f?.rootId || null; }
+    let invHas = false;
+    try { invHas = !!(F.findItemInInv(p, 'yuanci-shenguang-jade') || F.findItemInInv(p, 'wuxing-zhibao') || F.findItemInInv(p, 'yuanci-shenshan')); } catch { invHas = false; }
+    const owned = !!(f?.fabao?.owned || []).includes('yuanci-shenshan') || !!(f?.fabao?.wheel || []).some((x) => /元磁神山/.test(String(x)));
+    const inherited = !!s?.yuanciInherited || (s?.origin === 'import' && owned);
+    const reasons = [];
+    if (rootType === '五行' || ['zhen', 'wei'].includes(rootId)) reasons.push('五行靈根（真靈根／偽靈根）');
+    if (invHas) reasons.push('持有元磁神光玉簡／五行至寶／元磁神山');
+    if (owned) reasons.push('持有元磁神山');
+    if (inherited) reasons.push('本傳天星宮飛昇繼承');
+    if (!reasons.length) return {
+      ok: false,
+      reason: '元磁神光為靈界機緣秘術，不外傳任何門派：須具五行靈根（真靈根／偽靈根）、持有元磁神山或元磁神光玉簡，或由本傳天星宮飛昇繼承，方能參悟。',
+      reasons: [],
+    };
+    return { ok: true, reasons, rootType, invHas, owned, inherited };
+  },
+  learnYuanci(p, opts = {}) {
+    const chk = this.canLearnYuanci(p);
+    if (!chk.ok) return opts.silent ? '' : `【元磁神光】${chk.reason}\n`;
+    const s = this.ensureState(p);
+    const cur = Number(p.skills?.['yuanci-shenguang']) || 0;
+    if (cur >= 10 && s?.yuanciLearned) return opts.silent ? '' : '你已參悟元磁神光，無須重複開啟機緣。\n';
+    p.skills ||= {};
+    p.skills['yuanci-shenguang'] = Math.max(cur, 10);
+    p.skills.spells = Math.max(Number(p.skills.spells) || 0, 10);
+    if (s) s.yuanciLearned = true;
+    if (opts.silent) return '';
+    return [
+      '【元磁神光・機緣秘術】靈光自五行靈物間流轉而生，百器失靈、五行歸衡。',
+      `  開啟機緣：${chk.reasons.join('；')}。`,
+      '  已習得專屬法術「元磁神光」（非任何常規門派藝術）；可用 enable spells yuanci-shenguang、perform spells.p1 施展。',
+      '  注意：元磁神光只屬於你的靈根／機緣，不會被列入或傳給任何靈界門派、師尊、模擬玩家或 NPC。',
+    ].join('\n') + '\n';
+  },
+  yuanciText(p) {
+    const chk = this.canLearnYuanci(p);
+    const learned = (Number(p?.skills?.['yuanci-shenguang']) || 0) > 0;
+    return [
+      '【元磁神光・機緣秘術】',
+      `  狀態：${learned ? '已參悟（元磁神光）' : chk.ok ? '可開啟機緣' : '尚未滿足機緣'}`,
+      `  目前條件：${chk.ok ? chk.reasons.join('；') : chk.reason}`,
+      '  取得方式：五行靈根／持有元磁神山或元磁神光玉簡／本傳天星宮飛昇繼承，三者之一。',
+      `  ${learned ? '已習得；不屬於任何常規門派 arts。' : '輸入 lingjie yuanci 參悟；不會由任何門派師父傳授。'}`,
+    ].join('\n') + '\n';
+  },
   nirvanaText(p) {
     const s = this.ensureState(p);
     const ok = !!s?.nirvanaThree;
@@ -1522,6 +1591,7 @@ const lingjieDaemon = {
     if (/^(transform|變身|变身|真靈法相|真灵法相)$/.test(sub)) return this.transform(p, rest);
     if (/^(wash|洗靈|洗灵|洗靈池|洗灵池)$/.test(sub)) return this.wash(p, rest);
     if (/^(nirvana|fansheng|涅槃|梵聖|梵圣)$/.test(sub)) return this.nirvanaText(p);
+    if (/^(yuanci|元磁|元磁神光)$/.test(sub)) return (rest ? this.learnYuanci(p) : this.yuanciText(p));
     if (/^(forms|十二變|十二变|jingzhe|驚蟄|惊蛰)$/.test(sub)) return this.formsText();
     if (/^(sects|勢力|势力|門派|门派)$/.test(sub)) return this.world.d.guide.topic(p, 'sects');
     if (/^(help|guide|說明|说明)$/.test(sub)) return '用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜lingjie blood｜lingjie transform <真靈>｜lingjie wash。完整引導：guide sects／guide jingzhe／guide wash／guide maliang。\n';

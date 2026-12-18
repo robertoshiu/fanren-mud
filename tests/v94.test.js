@@ -232,7 +232,7 @@ test('21 門鎮派武學＋19 心法＋21 本秘笈：註冊、2 絕招、可 st
   p.jing = 999999; p.neili = 999999;
   for (const k of ['force', 'sword', 'blade', 'unarmed', 'spells', 'dodge', 'parry', 'literate']) p.skills[k] = 200;
   goto(w, p, 'village/woods');
-  const trials = [['qingyuan-jianjue', 'sword'], ['yuanci-shenguang', 'spells'], ['wuzi-tongxinmo', 'spells'], ['bixie-shenlei', 'spells'], ['fansheng-zhenmo', 'spells'], ['taiyi-chunyang', 'unarmed']];
+  const trials = [['qingyuan-jianjue', 'sword'], ['yuanci-shenguang', 'spells'], ['yinluo-shehun', 'spells'], ['bixie-shenlei', 'spells'], ['fansheng-zhenmo', 'spells'], ['taiyi-chunyang', 'unarmed']];
   for (const [art, cat] of trials) {
     const book = w.clone(`w-fanren-human/${art}-manual`);
     book.moveTo(p);

@@ -4,8 +4,8 @@
 export default [
   {
     name: 'lingjie', aliases: ['靈界', '灵界', 'fanren-mud', '續作', '续作', 'fanrenmud'], free: true,
-    usage: 'lingjie [status|start new [root]|start local [root]|import <飛昇玉簡JSON>|blood|transform <真靈>|wash|forms]',
-    help: '《凡人修仙傳・靈界篇》fanren-mud 續作入口。lingjie 查看續作狀態（等級／境界鎖頂、出身、第二本命槽、四寶連攜、驚蟄真血、涅槃三變、仙界預留）。三種出身：lingjie start new [zhen|wind|thunder|ice|dark|tian]（預設飛昇 L987）、lingjie start local [root]（本土凡人 L1，靈氣 3x–5x）、lingjie import <本傳 HMAC 飛昇玉簡 JSON>（全額繼承本傳資產）。亦可由創角選單輸入 4／5／6，或直接使用 ascend import／ascend new／ascend mortal。',
+    usage: 'lingjie [status|start new [root]|start local [root]|import <飛昇玉簡JSON>|blood|transform <真靈>|wash|yuanci|forms]',
+    help: '《凡人修仙傳・靈界篇》fanren-mud 續作入口。lingjie 查看續作狀態（等級／境界鎖頂、出身、第二本命槽、四寶連攜、驚蟄真血、涅槃三變、仙界預留）。三種出身：lingjie start new [zhen|wind|thunder|ice|dark|tian]（預設飛昇 L987）、lingjie start local [root]（本土凡人 L1，靈氣 3x–5x）、lingjie import <本傳 HMAC 飛昇玉簡 JSON>（全額繼承本傳資產）。元磁神光為機緣秘術：lingjie yuanci 查看條件／參悟（五行靈根、元磁神山或本傳天星宮飛昇繼承），不屬任何常規門派。亦可由創角選單輸入 4／5／6，或直接使用 ascend import／ascend new／ascend mortal。',
     fn(me, arg, w) {
       const L = w.d.lingjie;
       if (!L) return me.tell('靈界篇續作尚未開啟。\n');

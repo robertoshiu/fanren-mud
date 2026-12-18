@@ -1,4 +1,4 @@
-# 凡人修仙傳・靈界篇（fanren-mud）v2.4 徹底純淨版
+# 凡人修仙傳・靈界篇（fanren-mud）v2.5 原味精純版
 
 [![部署純靈界 fanren-mud 到 GitHub Pages](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml/badge.svg)](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml)
 
@@ -11,6 +11,48 @@
 以 [fss-mud](https://github.com/robertoshiu/fss-mud) 的零相依引擎為基礎獨立發展的純血修仙文字 MUD：**8 大板塊・168 房・22 可加入門派・99 名全等級模擬玩家・法體雙修・6 大原作主線・L1 凡人～L2026 大乘圓滿**，並以純資料預留仙界 L2027–L4599。
 
 > 本作是《凡人修仙傳》同人 MUD 練習作品；原作人物、地名與專有名詞屬原作所有。描述、對白、詩號以原作設定為本重寫，不整段轉錄長篇原文。
+
+## v2.5：靈界武功原味化──獨立武功表、收回跨族絕學、五子同心魔改為 deploy 實體
+
+v2.5 修正「靈界門派直接拿人界武功表排列組合、跨族共用絕學」的問題：新增完全自給自足的 `core/content/lingjie-arts.js`，純靈界不再 import 整份人界 `fanren-arts.js`，也不再把元磁神光、青元劍訣、大庚劍陣、辟邪神雷、太一純陽訣硬塞給不相干的門派與 NPC。共享人界與原版 `dist/fss-mud.html` 仍保留人界內容；純靈界成品只帶靈界自有 68 門藝術與必要的本脈繼承。
+
+### 一、獨立靈界武功表與門派歸屬
+
+- `core/content/lingjie-arts.js` 匯出 `LINGJIE_ARTS`（68 門藝術：60 門全新靈界專屬＋7 門本脈繼承＋1 門元磁機緣）、`LINGJIE_NEW_ARTS`、`LINGJIE_SECT_ARTS`（22 派）、`LINGJIE_NPC_ARTS`（44 位有藝術的 NPC／師尊／要角）、`LINGJIE_ART_OWNERS`、`LINGJIE_INHERITED_ARTS`、`LINGJIE_OPPORTUNITY_ARTS`、`LINGJIE_ART_NAMES`。`installLingjieArts()` 只安裝靈界表；純靈界世界在 `pureLingjieContent()` 建立獨立技能副本，不污染共享人界的 `skills` 與 `SECT_ARTS` 物件同一性。
+- 七門本脈繼承只由單一靈界門派專屬持有，且各自使用靈界 own family：`qingyuan-jianjue`／`bixie-shenlei`／`dageng-jianzhen` → **青元宮（韓立一脈）**；`taiyi-chunyang` → **靈界太一門**；`hansui-xuanbing` → **小極宮**；`dayan-jue` → **大衍神宗**；`fansheng-zhenmo` → **靈界天魔宗**。`learn` 允許以 NPC 師承或 `def.lingjieFamily` 判定同派，純靈界 `prunePureLingjie()` 則把繼承技能正規化為靈界歸屬，不再與人界共用同一件技能定義。
+- 其餘靈界門派、種族、分支與要角全部換回原創專屬藝術；`LINGJIE_SECT_MASTERS`、`LINGJIE_NPC_ARTS`、模擬玩家與師尊 `master.teaches` 都只從獨立表取用，跨派取用會被所有權清單擋下。
+
+| 門派／種族 | v2.5 專屬藝術（嚴禁再用他人藝術） |
+| --- | --- |
+| 青冥衛 | 青冥斬魔劍、青冥戰陣、玄天破禁矢（不再有青元劍訣／元磁神光／大庚劍陣） |
+| 雷鳴天雷宗 | 九天紫霄雷法、天雷淬體訣、雷霆萬鈞（不再有辟邪神雷／五行萬法） |
+| 天鵬聖族（岳冕等） | 鯤鵬風雷遁、天鵬裂空爪、風雷羽刃（不再有青元劍訣／大庚劍陣／元磁神光） |
+| 巨猿／慶猿聖族 | 山嶽巨猿拳、崩山碎岳擊、金剛不滅體（不再有太一純陽訣／化意神功） |
+| 五光聖族 | 五色孔雀神光、五光破法印 |
+| 靈皇聖殿 | 五行本源靈訣、化靈天幕、玄天靈光（不再有五行萬法決／元磁神光） |
+| 八荒山真靈王盟 | 真靈血脈秘術、白澤天機印、羅睺吞魔訣（白澤／羅睺全換；不再有元磁／五行萬法／御靈驅獸） |
+| 天外神識秘宗（幻月） | 幻月迷神術、太虛神識斬、滅魂神針（不再有音律神識／五行萬法／元磁神光） |
+| 血骨門 | 血骨噬魂爪、血煞煉體（不再有血靈大法／梵聖真魔功） |
+| 天雲晶族 | 玄晶神光陣、晶源盾（不再有元磁神光／大衍決） |
+| 涅槃始祖／寶花／元魘 | 梵聖涅槃三變；寶花：玄天仙藤、百花魔界；元魘：永夜幻界、三首魔蛟（各自專屬，不用六極、血靈或五子） |
+| 青元宮（韓立／莫簡離） | 青元劍訣、大庚劍陣、辟邪神雷（全靈界只此一脈） |
+| 天淵外門／太一門／小極宮／大衍神宗／天魔宗 | 天淵引氣劍；太一純陽劍＋本脈太一純陽訣；小極冰鳳訣＋本脈寒髓玄冰訣；千竹傀儡術＋本脈大衍決；天魔煞體訣＋本脈梵聖真魔功 |
+| 其他要角 | 萬妖谷、化靈閣、百造山、聖島長老會、劍／獸／魔界各要角均有原創專屬藝術（例如馬良血祭魔刀、蟹道破陣鉗、火須子流火訣、聯軍鎮魔劍、墨玉玄冥訣、柳岐萬木訣、朱厭赤炎訣等） |
+
+- 元磁神光不再是任何門派 arts、師尊傳授、NPC 技能或模擬玩家技能；`LINGJIE_OPPORTUNITY_ARTS['yuanci-shenguang']` 只屬 `special:yuanci`，由新機制 `lingjie.yuanci`／`canLearnYuanci(p)`／`learnYuanci(p)` 開啟：**五行靈根（真靈根／偽靈根）、持有元磁神山／元磁神光玉簡（或五行至寶）、本傳天星宮飛昇繼承**三者之一。`study` 也不再允許靈界玩家只憑一本人界元磁玉簡繞過機緣；飛昇玉簡含 `treasures.yuanci` 時匯入即繼承該藝術與 `yuanciInherited` 旗標。
+- `core/content/wuzi-tome.js` 把五子煉魔圖譜單獨抽出；`core/realms.js` 改從 `core/content/fanren-sect-families.js` 載入人界家族基本資料，不再為純靈界 FAMILIES 拉入整份人界武功／模擬玩家資料。純靈界 dist 經掃描已不含 `core/content/fanren-arts.js` 模組，成品採用獨立武功表（`tools/bundle.mjs` 防護層同時把 shared realms 遺留的人界他派藝術 id 中性化）。
+
+### 二、五子同心魔：不再是法術，而是魔匣／魔幡操縱的 deploy 實體
+
+- **徹底移除技能與門派 arts**：`fanren-arts.js` 移除 `wuzi-tongxinmo` 的 `ART_DEFS`、`PERFORMS`、`FANREN_ARTS` 與技能秘笈；人界陰羅宗鎮派功法改為新原創 `yinluo-shehun`（陰羅攝魂功：陰羅鬼爪／攝魂魔音／陰羅鬼域）。`fanren-sects.js`（`FANREN_SECT_MASTERS`、`SIM_ART`）與 `fanren-world.js`（乾老魔、極陰祖師）也全部改教／改用陰羅攝魂功，不再施放五子同心魔。任何世界的 `skills.def('wuzi-tongxinmo')` 均為 null；純靈界技能表亦不再有 `wuxing-wanfa`、`yinlv-shenshi` 等他人法術。`lingjie-arts.js` 的涅槃始祖改回本脈「梵聖涅槃三變」（`fansheng-niepan-bian`，不再被寫入人界天魔宗梵聖真魔功的 skill id），羅睺只用「羅睺吞魔訣」，乾老魔的藏書與 NPC 均不再有可施放的五子技能。
+- **舊秘笈／卷軸改定位為煉魔圖譜**：`w-fanren-human/wuzi-tongxinmo-manual`（含「五子同心魔秘笈／卷軸」舊 ids）現在是 `type: misc`、`tome: { kind:'deploy', unit:'wuzi-tongxinmo', requires:['魔匣','魔幡'] }`、`puppetTome: { unit:'wuzi-tongxinmo', kind:'deploy', control:true }`、卷名《五子同心魔》煉魔圖譜，**沒有 `book`、沒有 `book.skill`**；`study` 不再能從它習得技能，而是提示「不是書」。新增操縱媒介 **五子魔匣**（`w-lingjie-mojie/wuzi-mohe`，攻伐）與 **五子魔幡**（`w-lingjie-mojie/wuzi-mofan`，替劫）；持有圖譜、魔匣或魔幡以 `fanren.wuziControl(p)` 回報祭煉狀態，`deploy 2 五子同心魔` 訊息會註明已以何物祭煉或尚未持有（既有魂契可先行 deploy，兼容舊存檔與舊測試）。
+- **實體規則**：`deploy 2 五子同心魔` 只佔第 2 槽（`kind:'deployed-entity'`），同一 unit 不可重複佔槽；`fanren.wuziDeployed(p)` 回傳槽位與模式。`combat.round(player)` 在主人回合後由 `combat.deployedEntityRound()` 呼叫 `fanren.wuziAuto()`：**由五子同心魔實體自行施展「五魔合擊」**，不讀角色技能表、不依賴角色武器，攻伐模式全力出擊；替劫模式改為七成威力並在 `combat.receiveDamage()` 由 `fanren.wuziIntercept()` 以實體獨立 HP **最多替主人承受 35% 傷害**（顯示【五子同心魔・替劫】），實體 HP 耗盡後不再代承。`slots`／`deploy`／`avatar mode 攻伐|替劫`／`guide deploy`／`help deploy` 文字全部改為操縱類實體說明，仍保留大衍古傀、銀罡傀儡、天煞魔屍三槽系統。
+- 純靈界物品清單移除已無用的他派舊秘笈（五行萬法／御靈驅獸／靈蟲培育／血靈大法／音律神識／元磁神光通用本），改由 `lingjieManualItems()` 提供新藝術秘籍與本脈繼承秘笈（`w-lingjie-art/*` 與 `w-fanren-human/*`）及魔匣／魔幡。
+
+### 三、回歸與成品
+
+- 新增 `tests/v105-arts-purity.test.js`（6 項）：68 門藝術與擁有者表／指定專屬招式對照／跨族禁止（含青元三術、太一純陽訣誤配）；217 位靈界 NPC、99 位模擬玩家與師尊的 runtime arts 全部等於獨立表；元磁神光三種機緣路徑與 `lingjie yuanci`、study 防繞過；五子同心魔不在技能表與門派 arts、圖譜無 book、`deploy`／`wuziControl`／`combat.round` 五魔合擊／替劫分擔；shared＋靈界人界回歸；dist 新藝術入包、無人界整體武功表與舊藝術／五魔技能殘留。
+- 更新受契約變更影響的舊測試（v94 以陰羅攝魂功取代五子作 study/perform 範例、v103sect 改驗太一獨立劍訣、lingjie 涅槃驗 `fansheng-niepan-bian` 且 `fansheng-zhenmo` 不再配給、standalone 純靈界技能表 103 門計數）。全套 **708 項全數通過**。
 
 ## v2.4：徹底剝離星團／星墜村／FSS 殘留（100% 獨立純靈界）
 
@@ -173,7 +215,7 @@ v2.4 的目標是讓純靈界單機版不再只是「舊引擎換皮」：所有
 
 - `npm run build` **只產生 `dist/fanren-mud.html`**。`dist/fss-mud.html` 是倉庫庫存的原版檔，維持原狀、不參與此建置，也不被改寫。
 - 純靈界建置入口是 `core/fanren-index.js` → `web/local-fanren.js` ＋ `web/fanren.html`。入口**不 import 舊版 `core/content/index.js`**，打包結果完全不含舊 zone 模組、舊 823 房／城鎮／NPC／星團主線或舊武俠武功；檔名、標題、UI、開場白、快捷按鈕與說明目錄皆為靈界專屬。
-- 最新純靈界世界：**8 板塊／168 房、22 門派、99 位模擬玩家、六章主線、法體雙修**，`world.validate()` 為 0 問題。純靈界 entry 只帶自身資料與 26 件白名單通用物品，不引入舊房間。
+- 最新純靈界世界：**8 板塊／168 房、22 門派、99 位模擬玩家、六章主線、法體雙修**，`world.validate()` 為 0 問題。純靈界 entry 只帶自身資料、獨立武功表、新藝術／本脈秘笈、五子煉魔圖譜與魔匣魔幡等白名單物品，不引入舊房間或整份人界武功表。
 - 新角色只會看到**三種靈界出身**（`1` 本傳飛昇匯入、`2` 預設飛昇新檔、`3` 靈界本土凡人檔），直接以「凡　人　修　仙　傳・靈　界　篇」獨立開場；不會再插入原版星團三出身或 4–6 選項。共用伺服器版仍保留原 1–3＋4–6 相容流程。
 - 師門與日常玩法純靈界自給自足：四門並修、第五門拒絕；師尊的師門任務使用靈界本地目標與靈界靈草／獸皮收集，不再依賴舊地圖的目標或掉落物。
 - 存檔 namespace 為 **`fanren-mud:`**，與原版 `fss-mud:` 完全分開；單機 API 為 `window.FANREN_LOCAL`，匯出的存檔封包 `app: "fanren-mud"`、`payload.prefix: "fanren-mud:"`。兩邊的 localStorage、匯出檔與 UI 偏好互不覆蓋。
@@ -193,16 +235,17 @@ v2.4 的目標是讓純靈界單機版不再只是「舊引擎換皮」：所有
 ```powershell
 npm start                       # Web 終端 http://localhost:8080/、Telnet 127.0.0.1:4000
 npm run build                   # 只重新打包獨立的 dist/fanren-mud.html；原版 fss-mud.html 不觸碰
-npm test                        # 全部 702 項測試
+npm test                        # 全部 708 項測試
 node --test tests/lingjie-v21.test.js   # v2.1 專項：世界／門派／法體／生存／六主線
 node --test tests/lingjie-v22.test.js   # v2.2 專項：2D／垂直地理、總覽 payload、reset 兩段流程與 UI 產物
 node --test tests/v103-upstream-fixes.test.js tests/v103-sect.test.js tests/v103-questfix.test.js   # v2.3：上游越級／顯示／師門／劇情物修正
 node --test tests/v104-purity.test.js   # v2.4：純靈界徹底剝離星團／FSS／MH 與靈潮 HUD
+node --test tests/v105-arts-purity.test.js   # v2.5：獨立靈界武功表、元磁機緣與五子同心魔 deploy 實體
 ```
 
 **獨立純靈界單機 HTML**：以瀏覽器直接開啟 `dist/fanren-mud.html`（單一離線 HTML，無外部 JS／CSS／manifest 相依）。存檔在 `fanren-mud:p:<代號>`／`fanren-mud:state`／`fanren-mud:last`，可從上方匯出／匯入整份存檔。原版 `fss-mud:*` 不會被讀寫，兩份 HTML 可同時放在 `dist/` 各自遊玩。
 
-伺服器版：`npm start`；環境變數 `FSS_HOST`、`FSS_HTTP_PORT`（或 `PORT`）、`FSS_TELNET_PORT`、`FSS_DATA`；存檔在 `data/players/<代號>.json`、`data/world.json`，設定在 `config.json`。`config.json` 的 `"lingjie": true` 令共用伺服器預載 v2.4 靈界 world（舊 823 房 + 新 168 房 = 991 房、321 位模擬玩家）；部署到 Pages 的是純靈界 168 房。
+伺服器版：`npm start`；環境變數 `FSS_HOST`、`FSS_HTTP_PORT`（或 `PORT`）、`FSS_TELNET_PORT`、`FSS_DATA`；存檔在 `data/players/<代號>.json`、`data/world.json`，設定在 `config.json`。`config.json` 的 `"lingjie": true` 令共用伺服器預載 v2.5 靈界 world（舊 823 房 + 新 168 房 = 991 房、321 位模擬玩家）；部署到 Pages 的是純靈界 168 房。
 
 ## 常用新指令
 
@@ -219,6 +262,8 @@ node --test tests/v104-purity.test.js   # v2.4：純靈界徹底剝離星團／F
 | `ask <原發放NPC> about 補發` | 遺失劇情憑證物（collect／give）補發；憑證物不可賣／丟 |
 | `travel <地標>`／`quest`／`guide <主題>`／`help <主題>` | 靈界八板塊導航、六大主線與說明 |
 | `blood list`／`transform <真靈>`／`wash`／`nirvana` | 驚蟄十二變、真血收集、洗靈池與梵聖涅槃三變（v1 系統全保留） |
+| `lingjie yuanci` | 元磁神光機緣：查詢／參悟（五行靈根、元磁神山或玉簡、天星宮飛昇繼承）；不屬任何常規門派 arts |
+| `deploy 2 五子同心魔`／`avatar mode <攻伐\|替劫>` | 以魔匣／魔幡／煉魔圖譜操縱五子同心魔為單一 deploy 實體；攻伐時實體自行五魔合擊，替劫時護主分擔傷害；不是角色法術技能 |
 | `reset`／`reset confirm [local\|ascended [root]\|import]`／`reset cancel` | v2.2 保留帳號的角色重置；先看清單與備份，再 60 秒內二次確認 |
 | `portal`／`portal <編號\|地名>` | 靈界跨大陸／跨界傳送陣清單與傳送；`travel`／`path` 會自動經 portals 尋路 |
 | `features` | 靈界修練系統總覽（打坐淬體、師門任務、六章主線、法寶、傀儡靈獸、驚蟄、洗靈池、靈潮、傳送陣）；`features〈代號〉` 看詳情 |
@@ -227,8 +272,9 @@ node --test tests/v104-purity.test.js   # v2.4：純靈界徹底剝離星團／F
 
 ## 測試與開發
 
-- `npm test`：**702 項全部通過**（既有相容回歸＋靈界 v1、v102 修補＋v2.1 六項＋v2.2 五項＋v2.3 十七項＋v2.4 九項純淨回歸與更新後的獨立純靈界套件）。
+- `npm test`：**708 項全部通過**（既有相容回歸＋靈界 v1、v102 修補＋v2.1 六項＋v2.2 五項＋v2.3 十七項＋v2.4 九項＋v2.5 六項原味武功回歸與更新後的獨立純靈界套件）。
 - `tests/v104-purity.test.js`：入口白名單（27 daemon／10 組指令，舊 daemon 與指令含別名全不存在）、八板塊與第零～第五章 UI／日誌、LINGJIE_STAGES 與靈石收支／打工／休息、靈潮 60 分週期／10 分持續／+30% 打坐與淬體、8 張靈界懸賞與青冥衛通緝／劇情文案、guide／require 全提示、體修共鳴 HUD／vitals、dist 禁詞與舊模組零嵌入。
+- `tests/v105-arts-purity.test.js`：獨立 `lingjie-arts.js` 68 門藝術／44 位 NPC arts／22 派歸屬與擁有者表；青元三術、太一純陽訣、元磁神光等跨族禁用；217 位靈界 NPC／99 模擬玩家／師尊 runtime 藝術一致；元磁神光五行靈根／元磁玉簡／飛昇繼承三路徑與 study 防繞過；五子同心魔不在技能表與門派 arts、煉魔圖譜無 book.skill、魔匣魔幡、自動五魔合擊、替劫分擔；共享＋靈界人界相容；dist 新藝術入包、無人界武功表與舊藝術殘留。
 - `tests/v103-upstream-fixes.test.js`：越級戰前快照、cap 超前仍正確跳級、reward 不灌水、1–9 級小幅越級提示、重複認領、方案 A score／realm／hp／vitals 一致、breakthrough 門檻與 entryLevel、舊存檔登入補武功不降階、純靈界 L1→L15 武功同步與 L987 化神初期 HUD、師門分頁／搜尋／masterNames／dist 標記。
 - `tests/v103-sect.test.js`：共享人界 97 派／13 名額、共享＋靈界 119 派／17 名額、純靈界 22 派／4 名額、跨世界索引隔離、`sect` 查詢與 `nav.resolve` 門派／師父／id 尋路。
 - `tests/v103-questfix.test.js`：血蝠獠牙／地獄火護心鐵防賣丟、w-lost 兩線遺失補發與不重複、require 真實來源、全遊戲同類補發掃描、擊殺師門 giver／多師門指定覆命。
@@ -250,10 +296,12 @@ node --test tests/v104-purity.test.js   # v2.4：純靈界徹底剝離星團／F
 - `core/daemons/fanren.js`／`leveling.js`／`combat.js`／`cultivate.js`／`life.js`／`move.js`／`entity.js`：法修記錄、體修加成、經驗同步、傷害歸屬、辟穀與飢渴、靈氣加速
 - `core/daemons/quest.js`／`sim.js`／`world.js`：多師門本地任務、靈界 8 張懸賞、模擬玩家分層與總量驗證；舊 FSS 內容改由共享 `core/index.js` 注入
 - `core/daemons/service.js`／`nature.js`／`cultivate.js`／`body.js`：v2.4 靈界六階段攻略、靈潮 60／10 天象與打坐／淬體 +30%、靈石收支
+- `core/content/lingjie-arts.js`／`wuzi-tome.js`／`fanren-sect-families.js`：v2.5 獨立武功表（68 門藝術、門派／NPC 歸屬、元磁機緣）、五子煉魔圖譜與魔匣魔幡定義、人界家族資料輕量拆分
+- `core/daemons/fanren.js`／`combat.js`／`lingjie.js`／`core/commands/skill.js`：v2.5 五子同心魔 deploy 實體、五魔合擊與替劫、元磁神光機緣（lingjie yuanci）與學習歸屬
 - `core/daemons/sect.js`／`core/commands/sect.js`：v2.3 師門索引、名額動態計算、`sect` 查詢與詳情卡
 - `core/fanren-index.js`／`core/pure-content.js`／`core/pure-language.js`：純靈界單機獨立入口與內容白名單
 - `web/local-fanren.js`／`web/save-transfer-fanren.js`／`web/fanren.html`：獨立 `FANREN_LOCAL`、`fanren-mud:` 存檔與純靈界 UI
 - `tools/bundle.mjs`／`.github/workflows/pages.yml`：純靈界單檔建置、成品禁詞防護層與 GitHub Pages 自動部署
 - `tests/lingjie-v22.test.js`、`tests/lingjie-v21.test.js`、`tests/lingjie.test.js`、`tests/v102-fixes.test.js`、`tests/v103-*.test.js`、`tests/fanren-standalone.test.js`：v2.3／v2.2／v2.1 與相容回歸（VM 沙盒另實測 `resetInfo`／`resetAccount` 同槽覆寫）
 
-Fork 自 [robertoshiu/fss-mud](https://github.com/robertoshiu/fss-mud)。原引擎的舊星團世界、萬界星門、九大異界、MH／法提瑪／式神與舊模擬玩家資料僅保留在**舊共享核心與原版 `dist/fss-mud.html`**，供本傳角色匯出飛昇玉簡與舊版相容；純靈界入口不載入、不註冊、不輸出，v2.4 起純靈界成品 `dist/fanren-mud.html` 也不再打包舊主線資料、舊機甲型錄與舊 daemon／指令，並經成品掃描與完整回歸鎖定。
+Fork 自 [robertoshiu/fss-mud](https://github.com/robertoshiu/fss-mud)。原引擎的舊星團世界、萬界星門、九大異界、MH／法提瑪／式神與舊模擬玩家資料僅保留在**舊共享核心與原版 `dist/fss-mud.html`**，供本傳角色匯出飛昇玉簡與舊版相容；純靈界入口不載入、不註冊、不輸出，v2.4 起純靈界成品 `dist/fanren-mud.html` 也不再打包舊主線資料、舊機甲型錄與舊 daemon／指令，v2.5 更以獨立 `lingjie-arts.js` 取代直接共用人界 `fanren-arts.js`，並經成品掃描與完整回歸鎖定。

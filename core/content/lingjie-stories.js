@@ -156,7 +156,7 @@ const STORY_TIANYUAN = {
     {
       title: '廣寒殘靈試煉', desc: '與廣寒界殘門的守護殘靈交手，取得五光族傳承（duel 廣寒殘靈）。',
       goal: { type: 'duel', target: `${L}guanghan-canling`, count: 1 },
-      done: '廣寒殘靈化作漫天月華散去，一縷五色真血與一段元磁神光口訣落在你手中。清冷雀鳴漸遠，殘門石碑上浮現一行小字：「五色神光，刷落萬法。」',
+      done: '廣寒殘靈化作漫天月華散去，一縷五色真血與一段五行歸元吐納口訣落在你手中。清冷雀鳴漸遠，殘門石碑上浮現一行小字：「五色神光，刷落萬法。」',
       reward: { exp: 560000, pot: 130000, gold: 160000, title: '天淵青冥衛', items: [`${W}wuse-kongque-xue`] },
     },
   ],
