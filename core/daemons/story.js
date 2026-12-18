@@ -13,6 +13,44 @@ export default {
     this.cache = null;
   },
 
+  // 劇情發放、後續要 give 交出的消耗型憑證物：標 quest、value 0，防止「賣掉→補發→再賣」刷錢。
+  // collect-only 的獎勵（如武破虛金丹、佛道舍利、魔刀秘笈）完成後是玩家保留的獎品，不可標 quest，
+  // 否則會被 recallQuestItems 回收；w-lost 兩件由上游 d815795 在內容層明確標記，不在此自動覆寫。
+  isStoryVoucher(itemId) {
+    if (!itemId) return false;
+    for (const line of this.lines.values()) {
+      for (let i = 0; i < line.steps.length; i++) {
+        if (!(line.steps[i].reward?.items || []).includes(itemId)) continue;
+        if (line.steps.slice(i + 1).some((st) => st.goal?.type === 'give' && st.goal?.item === itemId)) return true;
+      }
+    }
+    return false;
+  },
+
+  protectVoucherItems() {
+    const w = this.world;
+    if (!w?.protos || !w?.zones) return [];
+    const protectedIds = [];
+    for (const line of this.lines.values()) {
+      for (let i = 0; i < line.steps.length; i++) {
+        for (const itemId of line.steps[i].reward?.items || []) {
+          if (!line.steps.slice(i + 1).some((st) => st.goal?.type === 'give' && st.goal?.item === itemId)) continue;
+          const proto = w.protos.get(itemId);
+          if (!proto) continue;
+          if (proto.flags instanceof Set) proto.flags.add('quest');
+          else {
+            if (!Array.isArray(proto.flags)) proto.flags = [];
+            if (!proto.flags.includes('quest')) proto.flags.push('quest');
+          }
+          proto.value = 0;
+          if (!protectedIds.includes(itemId)) protectedIds.push(itemId);
+        }
+      }
+    }
+    this._voucherIds = protectedIds;
+    return protectedIds;
+  },
+
   // 從所有區域收集劇情線，並把本地 id 換成完整 id
   get lines() {
     if (this.cache) return this.cache;
@@ -35,6 +73,8 @@ export default {
       }
     }
     this.cache = out;
+    // 第一次建立劇情索引時才標記憑證物（init 當下 zones 可能尚未全數掛載，不可提前快取空表）。
+    this.protectVoucherItems();
     return out;
   },
 
@@ -173,6 +213,48 @@ export default {
     // v99：修真橋接的動態問答（書中仙／凡人橋接）優先；不存在時完全不影響既有 story。
     if (this.world.d.fanren?.onAsk?.(p, npc, topic)) return true;
     this.ensure(p);
+    // 劇情物補發：卡在 collect／give 且身上不足時，回頭問原發放 NPC 可重新領取，避免誤賣／遺失後死鎖。
+    // 只補目前背包缺額（倉庫已有的件數不重複發），give 步驟仍需親自交付，collect 則立即重新認列。
+    {
+      const w = this.world;
+      const npcId = npc?.protoId || npc?.id;
+      const key = String(topic || '');
+      if (npcId) {
+        for (const [id, st] of Object.entries(p.quests.lines || {})) {
+          const line = this.lines.get(id);
+          const step = line?.steps?.[st?.step];
+          if (!step || !['collect', 'give'].includes(step.goal?.type)) continue;
+          const itemId = step.goal.item;
+          const need = step.goal.count || 1;
+          const have = (p.inv || []).filter((o) => o.protoId === itemId).length;
+          if (have >= need) continue;
+
+          // 反查這條線前面已完成的步驟裡，是否正是由這位 NPC 發放該物品
+          const giverStep = line.steps.slice(0, st.step).find(
+            (s) => s.goal?.npc === npcId && (s.reward?.items || []).includes(itemId),
+          );
+          if (!giverStep) continue;
+
+          const itemName = w.protos.get(itemId)?.name || itemId;
+          const topicKeys = [
+            ...String(giverStep.goal.topic || '').split('|'),
+            '補發', '遺失', '重新', itemName,
+          ].map((x) => x.trim()).filter(Boolean);
+          if (!topicKeys.some((k) => key.includes(k))) continue;
+          if (!w.protos.has(itemId)) continue;
+
+          // 防重複補發：倉庫裡的同款物品也算持有；只補到 need 為止。
+          const stored = (p.storage || []).filter((d) => d?.p === itemId).length;
+          const missing = Math.max(0, need - have - stored);
+          if (missing <= 0) continue;
+          for (let i = 0; i < missing; i++) w.clone(itemId).moveTo(p);
+          npc.say(`弄丟了嗎？還好我這裡還留著，這份${itemName}你收好，別再弄不見了。`);
+          p.tell(`{HIG}你從${npc.name}處重新取得了${itemName}。{NOR}\n`);
+          if (step.goal.type === 'collect') this.checkCollect(p, line);
+          return true;
+        }
+      }
+    }
     // 韋小寶履歷面板：只有履歷類關鍵字才進 weilu，不搶四十二章經／七美／教訓鄭克塽等既有劇情 ask。
     if (npc?.protoId === 'w-xiake/wei-xiaobao' && /履歷|履歷面板|職務|十組織|官職/.test(String(topic || ''))) {
       const panel = this.world.d.weilu?.resumeText?.(p);

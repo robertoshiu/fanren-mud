@@ -3,12 +3,12 @@
 
 import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
-import { REALMS } from '../realms.js';
+import { REALMS, SECT_TOTAL_SLOTS } from '../realms.js';
 import { MAIN } from '../content/quests.js';
 import { LINGJIE_FLOOR_NAMES, LINGJIE_OVERVIEW_LABELS } from '../content/lingjie-v22-geo.js';
 import { LINGJIE_BLOCKS } from '../content/lingjie-sects.js';
 
-const PANELS = ['inv', 'skills', 'quest', 'shop', 'map'];
+const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
 
 function canLearnFrom(me, npc) {
   const m = npc.master;
@@ -187,9 +187,10 @@ export default {
       const label = kind === 'collect' ? `收集${s.name} ×${s.count}`
         : kind === 'deliver' ? `把${s.name}交給${s.toName || '同門'}`
         : `${s.verb || '擊殺'}${s.name}`;
+      const giverName = w.d.quest?.sectGiver?.(p, s)?.name || '本門師父';
       entries.push({
         kind: 'sect', world: this.worldOf(zoneId), title: `師門任務・${famName}`, step: null, total: null,
-        desc: done ? `已完成，回去向${famName}的師父覆命（ask 師父 about 任務）。` : [label, ...w.d.require.sectHints(p, s)].join('　▸ '),
+        desc: done ? `已完成，回去向${giverName}覆命（ask ${giverName} about 任務）。` : [label, ...w.d.require.sectHints(p, s)].join('　▸ '),
         progress: `${s.n}/${s.count}`,
         guide: R?.questGuide?.(p, null, { kind: 'sect', sect: s }),
       });
@@ -280,6 +281,38 @@ export default {
     }
     for (const e of Object.values(out)) e.mark = `${e.accept ? '!' : ''}${e.ask ? '?' : ''}`;
     return out;
+  },
+
+  // ---------- 師門 ----------
+  sects(p) {
+    const w = this.world;
+    const S = w.d.sect;
+    const here = this.worldOf(p.room()?.zone);
+    if (!S) return { worlds: [], here, joinedCount: 0, totalSlots: SECT_TOTAL_SLOTS, sects: [] };
+    const totalSlots = S.totalSlots?.() ?? SECT_TOTAL_SLOTS;
+    const joinedMap = new Map((p.sectList?.() || []).map((x) => [x.family, x]));
+    const worlds = S.worlds().map((wg) => ({
+      name: wg.world, limit: wg.limit,
+      used: (p.sectsInRegion?.(wg.world) || []).length,
+      count: wg.sects.length,
+    }));
+    const sects = S.all().map((s) => {
+      const mem = joinedMap.get(s.id);
+      return {
+        id: s.id, name: s.name, world: s.world, alignment: s.alignment, desc: s.desc, roots: s.roots, limit: s.limit,
+        joined: !!mem, contrib: mem?.contrib || 0, masterId: mem?.master || null,
+        primaryRoomId: s.primaryRoomId, primaryRoomName: s.primaryRoomName, transport: s.transport?.label || '',
+        lodge: s.lodge ? `${s.lodge.place}（${s.lodge.roomName}）` : null,
+        rank1: s.rank1.map((m) => ({ id: m.id, name: m.name, level: m.level, roomId: m.roomId, roomName: m.roomName, transport: m.transport?.label || '' })),
+        rank2: s.rank2.map((m) => ({ id: m.id, name: m.name, level: m.level, minExp: m.minExp, minContrib: m.minContrib, roomId: m.roomId, roomName: m.roomName, transport: m.transport?.label || '' })),
+        force: s.force?.name || null,
+        skills: s.skills.filter((sk) => !sk.isFamilyForce).map((sk) => ({
+          id: sk.id, name: sk.name, catText: sk.catText, max: sk.max, rankRequired: sk.rankRequired, performs: sk.performs.map((pf) => pf.name),
+        })),
+        manual: s.items.manual?.name || null, token: s.items.token?.name || null, title: s.title,
+      };
+    });
+    return { worlds, here, joinedCount: joinedMap.size, totalSlots, sects };
   },
 
   // ---------- 商店 ----------
@@ -404,7 +437,9 @@ export default {
           if (p) npcs.push(p);
         }
         for (const l of r.livings?.() || []) if (l instanceof Npc) npcs.push(l.proto || l);
-        const hasMaster = npcs.some((n) => n.master && !n.master.public);
+        const masterNpcs = npcs.filter((n) => n.master && !n.master.public);
+        const hasMaster = masterNpcs.length > 0;
+        const masterNames = [...new Set(masterNpcs.map((n) => `${w.d.rank?.familyName?.(n.master.family) || ''}・${n.name}`))];
         const hasShop = npcs.some((n) => n.shop);
         const hasQuest = npcs.some((n) => n.master || n.bounty || questGivers.has(n.id)
           || Object.keys(n.ask || {}).some((k) => /任務|劇情|懸賞|委託|quest|打聽/i.test(k)));
@@ -413,7 +448,7 @@ export default {
           id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
           ...(lingjieMap ? { portals: (r.portals || []).map((po) => ({ to: po.to, name: w.room(po.to)?.name || po.to, label: po.label || '傳送' })) } : {}),
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
-          safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, hasShop, hasQuest, quest: hasQuest, questTarget: false,
+          safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, masterNames, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };
       }),
     };
@@ -447,6 +482,7 @@ export default {
     if (panel === 'inv') return this.inv(p);
     if (panel === 'skills') return this.skills(p);
     if (panel === 'quest') return this.quest(p);
+    if (panel === 'sects') return this.sects(p);
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
     return null;

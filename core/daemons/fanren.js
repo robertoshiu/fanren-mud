@@ -689,18 +689,16 @@ const fanrenDaemon = {
   // ---------- 等級／境界 ----------
   levelOf(p) {
     if (!p) return 0;
-    // 靈界篇玩家的等級以 p.level 為唯一進度（與 leveling 的越級／鎖頂共用），
-    // 不再被本傳 exp 或臨時戰力估算拉高。
+    // 靈界續作玩家：p.level 仍是法體主等級的唯一權威（法修軌獨立於武功戰力）；
+    // 登入／跳級／破境會把武功補到可及的最高值，但不得反過來蓋掉明設的 L1、L500 等進度。
     if (p.fanren?.lingjie?.active && Number.isFinite(Number(p.level))) return Math.max(1, Math.round(Number(p.level)));
+    // v101 單一等級口徑：交由 leveling 統一取 p.level／實戰武功 power／法修軌較高者；
+    // 不再以 exp 反推等級，避免高額經驗把 L85 練氣修士誤拉成築基。
+    if (this.world?.d?.leveling?.levelOf) return this.world.d.leveling.levelOf(p);
     const S = this.world?.d?.skills;
     let sp = 0;
     try { sp = Number(S?.power?.(p)) || 0; } catch { sp = 0; }
-    return Math.max(
-      Number(p.level) || 0,
-      Number(p.fanren?.level) || 0,
-      sp,
-      Math.floor(Math.cbrt(Math.max(0, Number(p.exp) || 0) * 10 + 1000)),
-    );
+    return Math.max(1, Number(p.level) || Number(p.fanren?.level) || sp || 1);
   },
 
   realmOfLevel(level) {
@@ -713,8 +711,11 @@ const fanrenDaemon = {
     f.level = Math.max(0, Math.round(asNumber(n, 0)));
     if (f.lingjie?.active) {
       p.level = f.level;
-      // 靈界篇等級與經驗雙軌同步：以 leveling.expForCap 補足該等級的技能上限經驗下限。
-      try { this.world?.d?.leveling?.syncExpFloor?.(p); } catch { /* 選配 */ }
+      // 靈界篇等級／經驗／武功三軌同步：補足該等級經驗下限，並把已學基本功與生效特殊功拉到目標戰力。
+      try {
+        this.world?.d?.leveling?.syncExpFloor?.(p);
+        this.world?.d?.leveling?.syncSkillsToPower?.(p, f.level);
+      } catch { /* 選配 */ }
     }
     // 記錄法修軌；體修由 body.temper 獨立提升，主等級=max(法修,體修)。
     if (f.lingjie?.active) {

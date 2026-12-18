@@ -26,7 +26,7 @@ test('預設玩家 p.level=null：以技能 cap 參與越級／跳級、補齊�
   const L = w.d.leveling;
   assert.equal(p.level, null);
   assert.equal(L.isActive(p), true, 'p.level=null 不再是停用等級進度的理由');
-  assert.equal(L.levelOf(p), Math.floor(w.d.skills.cap(p)), '預設等級與畫面技能上限同源');
+  assert.equal(L.levelOf(p), Math.round(w.d.skills.power(p)), 'v101 單一口徑：預設等級與實戰武功戰力同源');
   assert.equal(L.smallGapMultiplier(p, { level: L.levelOf(p) + 6 }), 2.0, '小幅越級倍率不再因 null 被跳過');
 
   // 反函數驗證：expForCap 補完後 skills.cap(p) >= 目標等級，且少 1 點經驗就不足（最低經驗下限）。

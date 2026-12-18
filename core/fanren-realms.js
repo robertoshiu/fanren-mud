@@ -1,5 +1,5 @@
 // 《凡人修仙傳・人界篇》等級階梯（v94–v97 整合定案）＋《靈界篇》續作延伸。
-// 本傳 L1–L458 武俠主體（煉氣～築基）100% 不動；L459 起進入修真結丹／元嬰／化神。
+// 本傳 L1–L458 武俠主體（練氣～築基）100% 不動；L459 起進入修真結丹／元嬰／化神。
 // 既有 legacy REALMS（九階玩家突破表）保留作舊存檔相容；本檔是「境界階段／初期起跳」
 // 的唯一顯示與檢核依據，供 fanren daemon、combat 大境界壓制、ascend export 共用。
 // 續作相容策略：FANREN_LEVEL_CAP／FANREN_REALMS／FANREN_LADDER 舊語意不變（人界舊存檔），
@@ -9,6 +9,8 @@ export const FANREN_LEVEL_CAP = 1110;
 export const LINGJIE_LEVEL_CAP = 2026;
 export const IMMORTAL_LEVEL_CAP = 4599;
 export const ABSOLUTE_LEVEL_CAP = IMMORTAL_LEVEL_CAP;
+// v2.3 上游統一階梯別名：全階梯顯示上限 L4599；現行遊玩上限仍由 activeLevelCap() 決定。
+export const UNIFIED_LEVEL_CAP = ABSOLUTE_LEVEL_CAP;
 // 舊名相容：仙界未開啟前的「全宇宙終極上限」；實際遊玩上限由 activeLevelCap() 決定。
 export const MAX_LEVEL_CAP = IMMORTAL_LEVEL_CAP;
 
@@ -100,9 +102,9 @@ export const IMMORTAL_SECTS = Object.freeze([
   { id: 'xian-hui', name: '灰界／九幽魔宗', law: '空間與煞氣法則', players: 4 },
 ]);
 
-// 全階梯（含武俠主體所對應的煉氣／築基；L1–L458 人物等級完全不動）。
+// 全階梯（含武俠主體所對應的練氣／築基；L1–L458 人物等級完全不動）。
 export const FANREN_LADDER = [
-  { id: 'lianqi', name: '煉氣', min: 1, max: 229 },
+  { id: 'lianqi', name: '練氣', min: 1, max: 229 },
   { id: 'zhuji', name: '築基', min: 230, max: 458 },
   ...FANREN_REALMS,
   ...LINGJIE_REALMS_CONTINUATION,

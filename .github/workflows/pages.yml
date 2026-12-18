@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: 全部測試（676 項）
+      - name: 全部測試（693 項）
         run: node --test tests/*.test.js
       - name: 打包獨立純靈界 fanren-mud.html
         run: node tools/bundle.mjs

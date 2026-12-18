@@ -82,6 +82,17 @@ export default {
     return this.sectMap(p)[family] || null;
   },
 
+  // 師門任務的指定覆命人：新任務由接任師父寫入 giver；舊存檔缺 s.giver 時以本門派實際師父補回，
+  // 不用 p.master（多師門時 p.master 是最後拜入者，可能是別派）。
+  sectGiverId(p, s) {
+    return s?.giver || p?.masterForFamily?.(s?.family) || p?.master || null;
+  },
+
+  sectGiver(p, s) {
+    const id = this.sectGiverId(p, s);
+    return id ? this.world.protos.get(id) : null;
+  },
+
   setSectQuest(p, s) {
     if (!s?.family) return null;
     this.sectMap(p)[s.family] = s;
@@ -125,7 +136,7 @@ export default {
       o += `{HIY}【師門任務（共 ${sectQuests.length} 件）】{NOR}\n`;
       for (const s of sectQuests) {
         const famName = FAMILIES[s.family]?.name || s.family || '本門';
-        const giverProto = s.giver ? w.protos.get(s.giver) : null;
+        const giverProto = this.sectGiver(p, s);
         const giverName = giverProto?.name || '本門師父';
         const kind = s.kind || 'kill';
         const label = kind === 'collect' ? `收集${s.name}`
@@ -345,7 +356,7 @@ export default {
     if (s) {
       item.moveTo(null);
       s.n = s.count;
-      const giver = this.world.protos.get(s.giver);
+      const giver = this.sectGiver(p, s);
       const famName = FAMILIES[s.family]?.name || s.family || '本門';
       npc.say('密函我收下了，替我向尊師問好。');
       p.tell(`{HIC}【師門任務・${famName}】密函已交給${npc.name}。回去向${giver?.name || '師父'}覆命：ask ${giver?.name || '師父'} about 任務。{NOR}\n`);
@@ -369,7 +380,7 @@ export default {
       if ((!s.kind || s.kind === 'kill') && npc.protoId === s.target && s.n < s.count) {
         s.n++;
         const famName = FAMILIES[s.family]?.name || s.family || '本門';
-        const giver = s.giver ? w.protos.get(s.giver) : null;
+        const giver = this.sectGiver(p, s);
         p.tell(`{HIC}【師門任務・${famName}】${s.name} ${s.n}/${s.count}${s.n >= s.count ? `，任務完成！回去向${giver?.name || '師父'}覆命吧。` : ''}{NOR}\n`);
       }
     }
@@ -441,7 +452,7 @@ export default {
         s.n = Math.min(s.count, this.countItem(p, s.item));
         if (s.n >= s.count) {
           const famName = FAMILIES[s.family]?.name || s.family || '本門';
-          const giver = s.giver ? w.protos.get(s.giver) : null;
+          const giver = this.sectGiver(p, s);
           p.tell(`{HIC}【師門任務・${famName}】${s.name}已集齊，回去向${giver?.name || '師父'}覆命吧。{NOR}\n`);
         }
       }
@@ -601,8 +612,9 @@ export default {
       if (kind === 'collect' && s.n < s.count) s.n = Math.min(s.count, this.countItem(p, s.item));
       if (s.n >= s.count) {
         // 送信／收集要回原師父覆命；不要把收件人或其他同門師父當成回報對象。
-        if (s.giver && s.giver !== npc.protoId) {
-          const giver = w.protos.get(s.giver);
+        const giverId = this.sectGiverId(p, s);
+        if (giverId && giverId !== npc.protoId) {
+          const giver = this.sectGiver(p, s);
           return npc.say(`這件師門任務是${giver?.name || '本門師父'}交辦的，回去向他覆命吧。`);
         }
         return this.finishSectQuest(p, npc, s, family);
@@ -628,7 +640,7 @@ export default {
     const pick = pool.length ? w.rng.pick(pool) : (all.filter((t) => t.min <= rank).sort((a, b) => b.min - a.min)[0] || all[0]);
     if (!pick) return npc.say('最近天下太平，沒什麼事要你辦。');
     const count = pick.count ?? (2 + w.rng.int(3));
-    const created = this.setSectQuest(p, { target: pick.target, name: pick.name, count, n: 0, family, ...(pick.unit ? { unit: pick.unit } : {}), ...(pick.verb ? { verb: pick.verb } : {}) });
+    const created = this.setSectQuest(p, { target: pick.target, name: pick.name, count, n: 0, family, giver: npc.protoId, ...(pick.unit ? { unit: pick.unit } : {}), ...(pick.verb ? { verb: pick.verb } : {}) });
     npc.say(`${FAMILIES[family].name}有一件師門任務委託：${pick.name}${pick.verb ? '近來在江湖上橫行' : '為害鄉里'}。你去${pick.verb || '除掉'} ${count} ${pick.unit || '隻'}${pick.name}，回來向我覆命。`);
     p.tell(w.d.require.text(w.d.require.sectHints(p, created)));
   },

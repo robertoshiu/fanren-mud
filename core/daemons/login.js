@@ -1,6 +1,7 @@
 // LOGIN_D：新角色初始化、進入遊戲、斷線、重連、離開、存檔、狀態列資料。
 
 import { REALMS } from '../realms.js';
+import { fanrenStageOf } from '../fanren-realms.js';
 
 export default {
   init(world) {
@@ -99,6 +100,11 @@ export default {
         : `{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在德爾塔・貝倫，大家多多照顧！{NOR}`);
       await this.save(p);
     }
+    // v101：舊存檔武功落後於已落地等級時，登入自動補齊基本功／已激發特殊功，不必重載。
+    if (w.d.leveling?.syncSkillsToPower && p.level != null && Number.isFinite(Number(p.level))) {
+      const power = Number(w.d.skills?.power?.(p));
+      if (Number.isFinite(power) && Number(p.level) > power) w.d.leveling.syncSkillsToPower(p, p.level);
+    }
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
@@ -171,10 +177,11 @@ export default {
 
   sendVitals(p) {
     if (!p.session) return;
+    const level = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
     p.session.data('vitals', {
       name: p.name, hp: p.hp, maxHp: p.maxHp, jing: p.jing, maxJing: p.maxJing,
       neili: p.neili, maxNeili: p.maxNeili, food: p.food, maxFood: p.maxFood, water: p.water, maxWater: p.maxWater,
-      exp: p.exp, pot: p.pot, gold: p.gold, realm: REALMS[p.realm].name, power: this.world.d.skills.power(p),
+      exp: p.exp, pot: p.pot, gold: p.gold, realm: fanrenStageOf(level), power: level,
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
       target: this.targetInfo(p),

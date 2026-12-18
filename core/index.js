@@ -59,6 +59,8 @@ import lingjie from './daemons/lingjie.js';
 import lingjieCmds from './commands/lingjie.js';
 import body from './daemons/body.js';
 import bodyCmds from './commands/body.js';
+import sect from './daemons/sect.js';
+import sectCmds from './commands/sect.js';
 import { LINGJIE_HELP_TOPICS } from './content/lingjie-help.js';
 import { LINGJIE_SECTS, LINGJIE_SIM_SECTS } from './content/lingjie-sects.js';
 
@@ -98,9 +100,9 @@ export function createWorld(opts = {}) {
   const pure = opts.pureLingjie === true || opts.standalone === 'fanren-mud';
   const w = new World(opts);
   if (pure) w.pureLingjie = true;
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, lingjie, body };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, lingjie, body, sect };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
-  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds]) w.registerCommands(list);
+  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds]) w.registerCommands(list);
   // 每個世界使用自己的 content 外殼與 zones 陣列：靈界篇延遲掛載只改這個世界，
   // 不污染模組層共享內容，避免同進程後續 makeWorld 意外帶入 32 房。
   const baseContent = opts.content || content;

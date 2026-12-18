@@ -53,7 +53,7 @@ test('預設玩家 p.level=null 仍以技能上限參與等級進度；首次跳
   assert.equal(p.level, null, 'ensure 不強制把預設玩家寫成 active level（保留舊存檔形狀）');
   assert.deepEqual(p.leapfrogClaimed, {});
   assert.equal(p.breakthroughBonus, 0);
-  assert.equal(L.levelOf(p), Math.floor(w.d.skills.cap(p)), 'p.level=null 時以畫面／技能上限的 cap 估算');
+  assert.equal(L.levelOf(p), Math.round(w.d.skills.power(p)), 'v101 單一口徑：p.level=null 以實戰戰力估算（不再高估為技能 cap）');
   assert.equal(L.setLevel(p, 450), 450);
   assert.equal(L.isActive(p), true);
   assert.equal(L.levelOf(p), 450);
@@ -273,8 +273,8 @@ test('破境緩衝：onRealmBreakthrough（666→671）與 onBreakthrough（1108
   assert.equal(p.level, 1110, '化神 cap 1110');
   const inactive = { isPlayer: true, world: w, id: 'bt-inactive', skills: {}, exp: 0, level: null, tell() {} };
   const rb = L.onRealmBreakthrough(inactive);
-  assert.ok(!rb.skipped, 'p.level=null 仍可走破境緩衝');
-  assert.ok(Number.isFinite(inactive.level) && inactive.level > 10);
+  assert.equal(rb.skipped, true, 'v101：舊存檔沒有落地 p.level 時破境不憑空寫入等級、不跳級');
+  assert.equal(inactive.level, null);
 });
 
 test('玩家持久化：level／leapfrogClaimed／breakthroughBonus 存讀；舊存檔仍為 null', () => {
@@ -373,6 +373,7 @@ test('combat.reward 小幅越級倍率對預設 p.level=null 與明設等級玩�
   const L = w.d.leveling;
   const mk = () => { const n = w.clone('w-xiake/mao-shiba'); n.level = 16; return n; };
   p.exp = 0;
+  p.fanren = { ...(p.fanren || {}), level: 10 }; // p.level=null 的舊存檔仍可透過法修軌／武功戰力取得統一 L10，與明設 L10 同基準。
   const before1 = p.exp;
   w.d.combat.reward(p, mk(), null, 1);
   const gainOld = p.exp - before1;
@@ -382,7 +383,7 @@ test('combat.reward 小幅越級倍率對預設 p.level=null 與明設等級玩�
   w.d.combat.reward(p, mk(), null, 1);
   const gainNew = p.exp - before2;
   assert.equal(L.smallGapMultiplier(10, 16), 2.0);
-  assert.equal(gainOld, gainNew, 'p.level=null 以技能上限估算，與明設 L10 同享 2.0 倍越級經驗');
+  assert.equal(gainOld, gainNew, 'p.level=null 以統一實戰等級（法修軌 L10）估算，與明設 L10 同享 2.0 倍越級經驗');
   assert.ok(gainOld > 0);
 });
 

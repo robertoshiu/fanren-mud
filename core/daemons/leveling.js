@@ -3,7 +3,7 @@
 import { REALMS } from '../realms.js';
 
 export const REALM_CAPS = Object.freeze([
-  { key: 'lianqi_zhuji', name: '煉氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
+  { key: 'lianqi_zhuji', name: '練氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
   { key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期' },
   { key: 'yuanying', name: '元嬰', min: 666, cap: 986, next: 987, nextRealm: '化神初期' },
   { key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期' },
@@ -193,15 +193,27 @@ export default {
 
   levelOf(p) {
     if (!p) return 1;
-    if (typeof p.level === 'number' && Number.isFinite(p.level)) return Math.max(1, Math.round(p.level));
     const S = this.world?.d?.skills;
-    // 舊存檔／預設玩家尚未寫入 p.level：以畫面與技能上限共用的 S.cap(p) 為等級，不再用會低估的戰力估值。
+    // 單一等級口徑（v101）：p.level、實戰武功 power 與法修軌取較高者，score／公告／跳級／HUD 全部共用。
+    const power = S?.power && typeof p.weapon === 'function' ? Number(S.power(p)) : NaN;
+    const fanrenLv = Number(p.fanren?.level);
+    const hasPower = Number.isFinite(power) && power > 0 ? Math.round(power) : 0;
+    const hasFanren = Number.isFinite(fanrenLv) && fanrenLv > 0 ? Math.round(fanrenLv) : 0;
+    const stored = typeof p.level === 'number' && Number.isFinite(p.level) ? Math.round(p.level) : 0;
+    // 靈界篇 p.level 是法體主等級的權威（fanren.setLevel／body.syncMain 會同步武功）；不讓殘留武功反蓋回低等測試設定。
+    if (p.fanren?.lingjie?.active && stored > 0) return Math.max(1, stored);
+    const high = Math.max(stored, hasPower, hasFanren);
+    if (this.isActive(p) && high > 0) return high;
+    if (high > 0) return high;
     const cap = Number(S?.cap?.(p));
     if (Number.isFinite(cap) && cap > 0) return Math.max(1, Math.floor(cap));
-    const power = S?.power?.(p);
-    if (Number.isFinite(Number(power))) return Math.max(1, Math.round(Number(power)));
     const expLevel = Math.floor(Math.cbrt((Number(p.exp) || 0) * 10 + 1000));
     return Number.isFinite(expLevel) && expLevel > 0 ? expLevel : 1;
+  },
+
+  // 實戰越級口徑與 levelOf 完全對齊，確保 score、全服公告、realm 與越級跳級採同一基準。
+  combatLevelOf(p) {
+    return this.levelOf(p);
   },
 
   // 把 p.exp 補到目前 p.level 所需的技能上限經驗下限（只升不降，避免蓋掉既有的更高經驗）。
@@ -212,9 +224,73 @@ export default {
     return p.exp;
   },
 
+  // 跳級／推進後同步補齊 p.exp，讓武功技能上限與顯示等級和 p.level 一致。
+  syncExpToLevel(p, targetLevel) {
+    if (!p || !Number.isFinite(Number(targetLevel))) return 0;
+    const need = expForCap(Math.max(1, Math.round(Number(targetLevel))), p);
+    const before = Number(p.exp) || 0;
+    if (need > before) { p.exp = need; return need - before; }
+    return 0;
+  },
+
+  // 跳級／推進後同步拉升武功：先從已學的所有基本功（type === 'basic'）＋四類核心基本功中最低者補，
+  // 直到 skills.power(p) 追上 targetLevel；基本功全達 cap 仍不足，才補等級最低的已激發特殊功。
+  syncSkillsToPower(p, targetLevel) {
+    const S = this.world?.d?.skills;
+    if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
+    const cap = Number(S.cap(p)) || 1;
+    const goal = Math.min(Math.round(Number(targetLevel) || 1), cap);
+    if (!Number.isFinite(goal) || S.power(p) >= goal) return [];
+
+    p.skills = p.skills || {};
+    p.enabled = p.enabled || {};
+    const cats = [...new Set(['force', 'dodge', 'parry', S.attackCat(p)])];
+    const basicSet = new Set();
+    for (const sk of Object.keys(p.skills)) {
+      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)?.type === 'basic') basicSet.add(sk);
+    }
+    for (const cat of cats) basicSet.add(cat);
+    const basicPool = [...basicSet].map((sk) => ({ skill: sk, cat: sk, isSpecial: false }));
+
+    const specialPool = [];
+    const seenSpecial = new Set(basicSet);
+    for (const cat of cats) {
+      const specials = S.list(p, cat) || [];
+      if (!specials.length) continue;
+      const activeSp = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
+      if (!seenSpecial.has(activeSp)) {
+        seenSpecial.add(activeSp);
+        specialPool.push({ skill: activeSp, cat, isSpecial: true });
+      }
+    }
+
+    const pickLowest = (list) => {
+      let pick = null, minLv = Infinity;
+      for (const entry of list) {
+        const cur = p.skills[entry.skill] || 0;
+        if (cur >= cap) continue;
+        if (cur < minLv) { minLv = cur; pick = entry; }
+      }
+      return pick;
+    };
+
+    const raised = new Set();
+    const maxSteps = Math.max(4000, (basicPool.length + specialPool.length) * (cap + 1));
+    let guard = 0;
+    while (S.power(p) < goal && guard++ < maxSteps) {
+      const pick = pickLowest(basicPool) || pickLowest(specialPool);
+      if (!pick) break;
+      p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
+      raised.add(pick.skill);
+      if (pick.isSpecial) S.syncPrimary?.(p, pick.cat);
+    }
+    return [...raised];
+  },
+
   _setLevel(p, level, opts = {}) {
     p.level = Math.max(1, Math.round(Number(level) || 1));
-    this.syncExpFloor(p);
+    this.syncExpToLevel(p, p.level);
+    this.syncSkillsToPower(p, p.level);
     if (!opts.fromBody) {
       try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch { /* 選配 */ }
     }
@@ -263,7 +339,12 @@ export default {
     }
     this.ensure(p);
     try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
-    const playerLevel = this.levelOf(p);
+    const playerLevel = Number.isFinite(Number(opts.playerLevel))
+      ? Math.max(1, Math.round(Number(opts.playerLevel)))
+      : this.combatLevelOf(p);
+    const storedLevel = p.level !== null && p.level !== undefined && Number.isFinite(Number(p.level))
+      ? Math.max(1, Math.round(Number(p.level))) : playerLevel;
+    const curLevel = storedLevel;
     const enemyLevel = Math.max(0, Math.round(Number(enemy?.level ?? enemy?.proto?.level ?? opts.enemyLevel ?? 0)));
     const diff = enemyLevel - playerLevel;
     const rawShare = opts.share !== undefined ? opts.share : damageShare;
@@ -284,46 +365,72 @@ export default {
       if (regularExp > 0) p.exp = (Number(p.exp) || 0) + regularExp;
     }
 
-    const realmInfo = this.realmInfoFor(p, playerLevel);
+    const realmInfo = this.realmInfoFor(p, curLevel);
     const realmKey = realmInfo.key;
     const claimed = Array.isArray(p.leapfrogClaimed[realmKey]) ? p.leapfrogClaimed[realmKey] : (p.leapfrogClaimed[realmKey] = []);
     const resultBase = {
-      leaped: false, rawJump: 0, target: playerLevel, capped: false, overflow: 0,
+      leaped: false, rawJump: 0, target: curLevel, capped: false, overflow: 0,
       realmKey, regularExp, multiplier, share, diff, playerLevel, enemyLevel, enemyId,
     };
 
-    // v100 防呆：越級但傷害占比不足 30% → 明確告知原因（僅結算常規經驗）。
-    if (diff >= MIN_LEAPFROG_DIFF && share < MIN_DAMAGE_SHARE) {
+    // 情況 B：1–9 級小幅越級，明確提示（3–9 級附加經驗倍率；1–2 級告知未達跳級門檻）。
+    if (diff >= 1 && diff < MIN_LEAPFROG_DIFF) {
+      const multText = multiplier > 1
+        ? `，觸發小幅越級歷練加成（經驗 ×${Number(multiplier.toFixed(2))}）`
+        : '（10 級內小幅越級，不觸發平均數跳級）';
+      this._tell(p, `{HIC}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級）${multText}！{NOR}`);
+      return { ...resultBase, overleveled: true };
+    }
+
+    // Step 2：未達越級門檻 → 不跳級。
+    if (diff < MIN_LEAPFROG_DIFF) return resultBase;
+
+    // 情況 A-1：越級但傷害占比不足 30% → 明確告知原因（僅結算常規經驗）。
+    if (share < MIN_DAMAGE_SHARE) {
       const pct = Math.round(share * 100);
       this._tell(p, `【未觸發越級頓悟】你對 ${enemy?.name || '強敵'} 的傷害佔比為 ${pct}%（須達 30% 以上方可觸發等級差距平均數跳級），本次僅結算常規戰鬥經驗。`);
       try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
       return { ...resultBase, reason: 'low_share', pct };
     }
 
-    // Step 2：未達越級門檻／傷害占比不足／同境界已認領 → 不跳級。
-    if (diff < MIN_LEAPFROG_DIFF || share < MIN_DAMAGE_SHARE) return resultBase;
     if (claimed.includes(enemyId)) {
-      this._tell(p, `【越級頓悟已認領】你已在「${realmInfo.name}」擊敗過 ${enemy?.name || enemyId}，同一對手每個大境界只觸發一次越級跳級；本次僅結算常規戰鬥經驗。`);
+      this._tell(p, `【已領取越級頓悟】你已在「${realmInfo.name}」擊敗過 ${enemy?.name || enemyId}，同一對手每個大境界只觸發一次越級跳級（越級頓悟已認領）；本次僅結算常規戰鬥經驗。`);
       return { ...resultBase, reason: 'already_claimed', alreadyClaimed: true };
     }
     const rawJump = Math.min(Math.floor((diff / 2) * share), MAX_LEAPFROG);
     if (rawJump <= 0) return { ...resultBase, rawJump };
 
     const cap = realmInfo.cap;
-    const targetRaw = playerLevel + rawJump;
+    const targetRaw = curLevel + rawJump;
     claimed.push(enemyId);
     if (targetRaw >= cap) {
       const overflow = targetRaw - cap;
       this._setLevel(p, cap);
       this._addBreakthroughBonus(p, overflow);
-      this._tell(p, `【大境界瓶頸鎖頂】你已達當前境界大圓滿（L${cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
+      this.world?.d?.login?.sendVitals?.(p);
+      this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
       try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
       return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow, expFloor: expForCap(cap, p), exp: p.exp };
     }
-    this._setLevel(p, targetRaw);
-    this._tell(p, `你越級斬殺 ${enemy?.name || '強敵'}，臨陣頓悟連升 ${rawJump} 級！（L${playerLevel} → L${targetRaw}，經驗同步至新境界下限）`);
+    if (targetRaw <= curLevel) {
+      this.syncExpToLevel(p, curLevel);
+      this.syncSkillsToPower(p, curLevel);
+      const capAfter = this.world?.d?.skills?.cap?.(p) ?? curLevel;
+      this.world?.d?.login?.sendVitals?.(p);
+      this._tell(p, `{HIY}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），目前進度已達 L${curLevel}（高於本次頓悟目標 L${targetRaw}，技能上限 ${capAfter} 級）！{NOR}`);
+      return { ...resultBase, leaped: false, rawJump, target: curLevel, capped: false, overflow: 0, reason: 'already_higher' };
+    }
+    const addedExp = this.syncExpToLevel(p, targetRaw);
+    p.level = targetRaw;
+    this.syncSkillsToPower(p, targetRaw);
+    const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
+    const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
+    p.level = finalLevel;
+    const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
+    this.world?.d?.login?.sendVitals?.(p);
+    this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch { /* 提示為選配 */ }
-    return { ...resultBase, leaped: true, rawJump, target: targetRaw, capped: false, overflow: 0, expFloor: expForCap(targetRaw, p), exp: p.exp };
+    return { ...resultBase, leaped: true, rawJump: finalLevel - playerLevel, target: finalLevel, capped: false, overflow: 0, expFloor: expForCap(finalLevel, p), exp: p.exp };
   },
 
   // 百分比推進：當前境界 min..cap 的 span×percent，至少 +1 級；不可跨境界，溢出轉破境契機。
@@ -342,10 +449,12 @@ export default {
       const overflow = raw - info.cap;
       this._setLevel(p, info.cap);
       this._addBreakthroughBonus(p, overflow);
+      this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `【大境界瓶頸鎖頂】你已達「${info.name}」大圓滿（L${info.cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
       return { from, to: info.cap, gain, capped: true, overflow, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
     }
     this._setLevel(p, raw);
+    this.world?.d?.login?.sendVitals?.(p);
     this._tell(p, `你於「${info.name}」更進一步（L${from} → L${raw}，+${gain} 級）。`);
     return { from, to: raw, gain, capped: false, overflow: 0, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
   },
@@ -386,8 +495,9 @@ export default {
   onRealmBreakthrough(p, fromLevel, toLevel) {
     if (!p) return { skipped: true };
     this.ensure(p);
-    if (!this.isActive(p) && !Number.isFinite(Number(toLevel))) return { skipped: true, reason: 'inactive' };
-    const before = this.isActive(p) ? this.levelOf(p) : this.levelOf(p);
+    const tracked = p.level !== null && p.level !== undefined && Number.isFinite(Number(p.level));
+    if (!tracked && !Number.isFinite(Number(toLevel))) return { skipped: true, reason: 'inactive' };
+    const before = this.levelOf(p);
     const newLevel = Number.isFinite(Number(toLevel)) ? Math.round(Number(toLevel)) : before;
     const cap = this.realmInfoFor(p, newLevel).cap;
     const target = Math.min(cap, newLevel + BREAKTHROUGH_BUFFER);
@@ -401,7 +511,7 @@ export default {
   onBreakthrough(p) {
     if (!p) return { skipped: true };
     this.ensure(p);
-    if (!this.isActive(p)) return { skipped: true, reason: 'inactive' };
+    if (p.level === null || p.level === undefined || !Number.isFinite(Number(p.level))) return { skipped: true, reason: 'inactive' };
     const before = this.levelOf(p);
     const cap = this.realmInfoFor(p, before).cap;
     const target = Math.min(cap, before + BREAKTHROUGH_BUFFER);

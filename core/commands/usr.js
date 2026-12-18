@@ -2,6 +2,7 @@
 
 import { Player } from '../entity.js';
 import { REALMS, ORIGINS } from '../realms.js';
+import { fanrenStageOf } from '../fanren-realms.js';
 import { bar, pad, fmtNum } from '../text.js';
 import { WIZ_NAMES } from '../daemons/rank.js';
 import { EXTRA_FAMILY_DESC } from '../content/extra-sects.js';
@@ -14,6 +15,9 @@ export default [
     fn(me, arg, w) {
       const R = w.d.rank;
       const t = REALMS[me.realm];
+      const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+      const unifiedRealm = fanrenStageOf(curLevel);
+      const realmCap = w.d.leveling?.realmInfoFor?.(me, curLevel)?.cap ?? 458;
       const L = (s) => `  ${s}\n`;
       const sects = me.sectList?.() || (me.family ? [{ family: me.family, master: me.master, contrib: me.contrib, region: '星團' }] : []);
       const sectText = sects.length ? sects.map((s) => `${R.familyName(s.family)}（${s.region}）`).join('、') : R.familyName(null);
@@ -23,7 +27,7 @@ export default [
       const coinName = w.pureLingjie ? '靈石' : '星團幣';
       let o = `${R.title(me)} ${me.short()}\n`;
       o += ' ─────────────────────────────────────────\n';
-      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${originName}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${originName}　境界：{HIY}${unifiedRealm}{NOR}（破境第 ${me.realm} 階）　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
       o += L(`身負師門：${w.d.quest?.sectSummary?.(me) || '無'}`);
       const jobLine = w.d.jobtree?.scoreLine?.(me);
@@ -35,7 +39,7 @@ export default [
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));
       o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（凡人）'}`);
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
-      o += L(`等級：{HIY}${w.d.skills.power(me)}{NOR}（依武功與內力綜合計算，區域與劇情的建議等級都以這個為準）`);
+      o += L(`等級：{HIY}${curLevel}{NOR}（當前境界上限 L${realmCap}；輸入 realm 查看破境進度）`);
       o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
       o += L(`${coinName}：${pad(String(me.gold), 9)}存款：${pad(String(me.bank), 9)}名聲：${me.fame}`);
       const pc = (a, b) => `${Math.round((a / Math.max(1, b)) * 100)}%`;
@@ -54,7 +58,8 @@ export default [
     name: 'hp', aliases: ['氣血'], free: true, help: '快速查看氣血、精神、內力、飲食。',
     fn(me, arg, w) {
       const c = (cur, max) => (cur < max * 0.3 ? '{HIR}' : cur < max * 0.7 ? '{HIY}' : '{HIG}');
-      let o = `{HIY}等級 ${w.d.skills.power(me)}{NOR}　${c(me.hp, me.maxHp)}氣血 ${bar(me.hp, me.maxHp)} ${me.hp}/${me.maxHp}{NOR}　`;
+      const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
+      let o = `{HIY}等級 ${curLevel}{NOR}　${c(me.hp, me.maxHp)}氣血 ${bar(me.hp, me.maxHp)} ${me.hp}/${me.maxHp}{NOR}　`;
       o += `${c(me.jing, me.maxJing)}精神 ${me.jing}/${me.maxJing}{NOR}　`;
       o += `{HIC}內力 ${me.neili}/${me.maxNeili}{NOR}\n`;
       o += `食物 ${bar(me.food, me.maxFood, 6)}　飲水 ${bar(me.water, me.maxWater, 6)}　經驗 ${fmtNum(me.exp)}　潛能 ${me.pot}`;
@@ -142,36 +147,43 @@ export default [
     name: 'help', aliases: ['說明', '?'], free: true, usage: 'help [主題|指令]', help: '說明。',
     fn(me, arg, w) {
       const topics = w.content.help || {};
-      if (!arg) return me.tell(topics.index || '沒有說明。\n');
-      if (arg === 'family' && w.pureLingjie) return me.tell(topics.family || topics.sects || '靈界 12 派名單。\n');
-      if (arg === 'family') {
-        // 門派／師父名單以世界實際內容動態列出：rank1 入門師父 → rank2 掌門（需師門貢獻 20、經驗 5000）。
-        const byFamily = new Map();
-        for (const p of w.protos.values()) {
-          if (!p.master || p.master.public) continue;
-          const f = p.master.family;
-          const e = byFamily.get(f) || { r1: [], r2: [] };
-          (p.master.rank === 2 ? e.r2 : e.r1).push(p.name);
-          byFamily.set(f, e);
+      const raw = String(arg || '').trim();
+      if (!raw) return me.tell(topics.index || '沒有說明。\n');
+      if (raw === 'family' || raw.startsWith('family ')) {
+        const sub = raw.slice('family'.length).trim();
+        if (sub && !/^(?:all|全部|完整)$/i.test(sub)) {
+          const sectCmd = w.cmds.get('sect');
+          if (sectCmd) return sectCmd.fn(me, sub, w);
         }
-        let extra = '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
-        // 78 門派擴充的 22 個新門派（7 個轉正＋15 個新門派）另有完整簡介；靜態 help 已收錄原有 56 派。
-        for (const [id, desc] of Object.entries(EXTRA_FAMILY_DESC)) {
-          extra += `{HIY}${w.d.rank.familyName(id)}{NOR}\n${desc}\n`;
+        if (/^(?:all|全部|完整)$/i.test(sub)) {
+          // 明確要求完整名單時才列 78／22 派全文，平常維持精簡。
+          const byFamily = new Map();
+          for (const p of w.protos.values()) {
+            if (!p.master || p.master.public) continue;
+            const f = p.master.family;
+            const e = byFamily.get(f) || { r1: [], r2: [] };
+            (p.master.rank === 2 ? e.r2 : e.r1).push(p.name);
+            byFamily.set(f, e);
+          }
+          let extra = '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
+          for (const [id, desc] of Object.entries(EXTRA_FAMILY_DESC)) {
+            extra += `{HIY}${w.d.rank.familyName(id)}{NOR}\n${desc}\n`;
+          }
+          extra += '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
+          for (const [id, e] of byFamily) {
+            extra += `  ${pad(w.d.rank.familyName(id), 14)}${e.r1.join('、')} → ${e.r2.join('、') || '（尚無）'}\n`;
+          }
+          extra += '二階掌門要師門貢獻 20 點、經驗 5000，向本派 rank1 入門師父拜師後再 bai 掌門；contribute 看貢獻用途與兌換（本派秘笈 12、信物 8、彗星碎晶 6、專屬稱號 30）。\n';
+          extra += '\n{HIY}◎ 區域稱號威懾 ◎{NOR}\n';
+          extra += '每個師門稱號（以及在該區取得的劇情稱號、contribute 換到的「薪火傳人」）都會威懾該區複數型主動怪：\n';
+          extra += '  1 個稱號 → 比玩家高 10 級以內不主動出手；2 個 → 20 級以內；3 個 → 30 級以內，依此類推。\n';
+          extra += '只影響會重生的複數型主動怪；Boss／人物等非複數型對手不受影響。score 會顯示你目前所在區域的稱號數與威懾級距。\n';
+          return me.tell((topics.family || '') + extra);
         }
-        extra += '\n{HIY}◎ 各地師門最新名單（入門 → 二階掌門）◎{NOR}\n';
-        for (const [id, e] of byFamily) {
-          extra += `  ${pad(w.d.rank.familyName(id), 14)}${e.r1.join('、')} → ${e.r2.join('、') || '（尚無）'}\n`;
-        }
-        extra += '二階掌門要師門貢獻 20 點、經驗 5000，向本派 rank1 入門師父拜師後再 bai 掌門；contribute 看貢獻用途與兌換（本派秘笈 12、信物 8、彗星碎晶 6、專屬稱號 30）。\n';
-        extra += '\n{HIY}◎ 區域稱號威懾 ◎{NOR}\n';
-        extra += '每個師門稱號（以及在該區取得的劇情稱號、contribute 換到的「薪火傳人」）都會威懾該區複數型主動怪：\n';
-        extra += '  1 個稱號 → 比玩家高 10 級以內不主動出手；2 個 → 20 級以內；3 個 → 30 級以內，依此類推。\n';
-        extra += '只影響會重生的複數型主動怪；Boss／人物等非複數型對手不受影響。score 會顯示你目前所在區域的稱號數與威懾級距。\n';
-        return me.tell((topics.family || '') + extra);
+        if (w.d.sect) return me.tell(w.d.sect.rulesSummary(me));
       }
-      if (topics[arg]) return me.tell(topics[arg]);
-      const c = w.cmds.get(arg);
+      if (topics[raw]) return me.tell(topics[raw]);
+      const c = w.cmds.get(raw);
       if (c && (c.level || 0) <= me.wiz) {
         return me.tell(`{HIY}${c.name}{NOR}${c.aliases?.length ? `（也可以用：${c.aliases.join('、')}）` : ''}\n用法：${c.usage || c.name}\n${c.help || ''}\n`);
       }

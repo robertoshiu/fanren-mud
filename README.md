@@ -1,4 +1,4 @@
-# 凡人修仙傳・靈界篇（fanren-mud）v2.2 浩瀚靈界版
+# 凡人修仙傳・靈界篇（fanren-mud）v2.3 浩瀚靈界版
 
 [![部署純靈界 fanren-mud 到 GitHub Pages](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml/badge.svg)](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml)
 
@@ -11,6 +11,30 @@
 以 [fss-mud](https://github.com/robertoshiu/fss-mud) 的零相依引擎為基礎獨立發展的純血修仙文字 MUD：**8 大板塊・168 房・22 可加入門派・99 名全等級模擬玩家・法體雙修・6 大原作主線・L1 凡人～L2026 大乘圓滿**，並以純資料預留仙界 L2027–L4599。
 
 > 本作是《凡人修仙傳》同人 MUD 練習作品；原作人物、地名與專有名詞屬原作所有。描述、對白、詩號以原作設定為本重寫，不整段轉錄長篇原文。
+
+## v2.3：移植上游 fss-mud 六個修正（單一等級、跳級觸發、面板與劇情物）
+
+對照 [`robertoshiu/fss-mud`](https://github.com/robertoshiu/fss-mud) `main` 最新六個 commit（`e9aa855`、`df8652f`、`ec045ac`、`04d0061`、`7fd47ab`、`d815795`），把其中適用本作的修正整合進共享核心與純靈界，保留 v2.2 地理／reset 全部功能：
+
+- **越級／跳級觸發修正（df8652f、ec045ac、7fd47ab、d815795）**
+  - `combat.die` 在 `reward` 發經驗**前**先快照 `beforeLevel = leveling.levelOf(player)`；公告、小幅越級倍率、`onEnemyDefeated` 全部用戰前快照，不再讓本場 reward 拉高 `skills.cap`／`exp` 而灌水或漏判。
+  - 單一等級口徑：`levelOf(p)` 對舊玩家取 `max(p.level、skills.power、fanren.level)`，不再拿 `skills.cap` 高估；靈界篇（`fanren.lingjie.active`）的 `p.level` 仍是法體主等級權威，`fanren.setLevel`／body 會同步武功。
+  - 新增 `syncExpToLevel`、`syncSkillsToPower`：跳級、百分比推進、丹藥、破境、`fanren.setLevel` 後，先將**所有已學基本功**（`type === 'basic'`＋四類核心）由最低者補至目標，基本功全滿仍不足才補最低的已激發特殊功，同步補 `exp` 至技能上限下限。實測 L71 打 L100（cap 超前 105）→ **L85 且 power 85**；L71 打 L120 → **L95**。
+  - 補上 1–9 級小幅越級提示（1–2 級告知未達門檻、3–9 級顯示 ×1.5–×2.5 倍率）、重複目標提示【已領取越級頓悟】、目標低於目前進度不降級、大境界鎖頂溢出轉破境底蘊。
+- **面板與境界顯示（ec045ac、04d0061、df8652f）**
+  - `sendVitals`、`score`、`hp`、`realm` 統一以 `leveling.levelOf`＋`fanrenStageOf` 顯示（例：L85＝練氣中期、L987＝化神初期），不再出現 HUD `power 5`、`realm` 指令 L987 兩套數字；練氣／煉氣用字全面統一為**練氣**。
+  - `REALMS` 補 `minLevel/entryLevel`；`cultivate.nextRealmFor`／`breakthrough` 依目前等級對齊下一境界門檻（L229 才能築基、L458 才能結丹）與 `entryLevel` 起跳（L458 破境→L459→灌體 L464），丹藥接受結金丹／降塵丹／化神丹等別名；舊存檔無 `p.level` 破境不再憑空寫入等級。
+  - `login.enter` 對舊存檔武功落後者自動補齊；純靈界 v2.1 法體雙修與 L2026 鎖頂保留。
+- **師門索引、查詢與面板（df8652f）**
+  - 新增 `core/daemons/sect.js`＋`core/commands/sect.js`（別名門派／師門），註冊於共享世界與純靈界。`sect` 列世界／門派／名額；`sect <世界|門派名|id|師父名>` 看詳情卡、傳授武功、絕招、道具與傳送／房間；純靈界只列 22 派、名額 4，共享世界預設 97 派／13 名額、載入靈界後 119 派／17 名額。
+  - `nav.resolve`／`travel`／`path` 支援門派、family id、師父名與師門房 id（如 `travel 黃楓谷`、`travel 李化元`、`travel lj-taiyi`）；`help family` 改精簡規則摘要、`help family all` 才列完整名單、`help family <關鍵字>` 轉交 `sect`。
+  - 網頁新增「師門」分頁（`web/client.js`、`client.html`、`fanren.html`、`client.css`）：世界分類、已拜入、即時搜尋門派／師父／武功／絕招、師父「前往／路線」按鈕、貢獻兌換與稱號；`ui.sects` 提供結構化資料；小地圖房間徽章附 `masterNames`，提示顯示「師父：門派・姓名」；師門任務日誌／UI 顯示實際接任師父。
+  - 擊殺型師門任務建立時記錄 `giver: npc.protoId`；舊存檔以本門 `masterForFamily` 補回；多師門時只有指定覆命人可收任務，提示與 UI 都顯示真正師父名稱。
+- **劇情物遺失死鎖與真實來源（d815795）**
+  - `story.onAsk` 支援原發放 NPC 補發：進行中的 `collect`／`give` 缺額時，向原發放者（或補發／遺失／重新／物品名關鍵字）可補回背包缺額，`give` 不自動推進、`collect` 立即認列，倉庫已有件數計入避免重複補發。
+  - `story.protectVoucherItems` 自動反查全庫「由劇情發放、後續需 give 交出」的消耗型憑證物，統一標 `quest` 且 `value: 0`，不可賣、不可丟，堵住「賣掉→補發→再賣」刷錢迴圈；collect-only 獎品（金丹／舍利／秘笈等）保留為最終獎勵不回收。w-lost 血蝠獠牙、地獄火護心鐵仍依上游 d815795 明確標 `quest`／`value: 0`。
+  - `require.itemSource`／`goalCommand`／`goalPrereq` 在無掉落／商店／地上來源時反查劇情發放 NPC，提示真實發放者與 `ask … about 補發`；已有真實來源者優先不覆蓋。
+- **測試**：新增 `tests/v103-upstream-fixes.test.js`（7 項）、`tests/v103-sect.test.js`（4 項）、`tests/v103-questfix.test.js`（6 項）；並同步上游對 v36/v39/v50/v53/v58/v94 舊測試的調整。全套 **693 項全數通過**。
 
 ## v2.2：2D／垂直地理重構與保留帳號 reset
 
@@ -127,14 +151,15 @@
 ```powershell
 npm start                       # Web 終端 http://localhost:8080/、Telnet 127.0.0.1:4000
 npm run build                   # 只重新打包獨立的 dist/fanren-mud.html；原版 fss-mud.html 不觸碰
-npm test                        # 全部 676 項測試
+npm test                        # 全部 693 項測試
 node --test tests/lingjie-v21.test.js   # v2.1 專項：世界／門派／法體／生存／六主線
 node --test tests/lingjie-v22.test.js   # v2.2 專項：2D／垂直地理、總覽 payload、reset 兩段流程與 UI 產物
+node --test tests/v103-upstream-fixes.test.js tests/v103-sect.test.js tests/v103-questfix.test.js   # v2.3：上游越級／顯示／師門／劇情物修正
 ```
 
 **獨立純靈界單機 HTML**：以瀏覽器直接開啟 `dist/fanren-mud.html`（單一離線 HTML，無外部 JS／CSS／manifest 相依）。存檔在 `fanren-mud:p:<代號>`／`fanren-mud:state`／`fanren-mud:last`，可從上方匯出／匯入整份存檔。原版 `fss-mud:*` 不會被讀寫，兩份 HTML 可同時放在 `dist/` 各自遊玩。
 
-伺服器版：`npm start`；環境變數 `FSS_HOST`、`FSS_HTTP_PORT`（或 `PORT`）、`FSS_TELNET_PORT`、`FSS_DATA`；存檔在 `data/players/<代號>.json`、`data/world.json`，設定在 `config.json`。`config.json` 的 `"lingjie": true` 令共用伺服器預載 v2.2 靈界 world（舊 823 房 + 新 168 房 = 991 房、321 位模擬玩家）；部署到 Pages 的是純靈界 168 房。
+伺服器版：`npm start`；環境變數 `FSS_HOST`、`FSS_HTTP_PORT`（或 `PORT`）、`FSS_TELNET_PORT`、`FSS_DATA`；存檔在 `data/players/<代號>.json`、`data/world.json`，設定在 `config.json`。`config.json` 的 `"lingjie": true` 令共用伺服器預載 v2.3 靈界 world（舊 823 房 + 新 168 房 = 991 房、321 位模擬玩家）；部署到 Pages 的是純靈界 168 房。
 
 ## 常用新指令
 
@@ -146,6 +171,9 @@ node --test tests/lingjie-v22.test.js   # v2.2 專項：2D／垂直地理、總�
 | `linggen test <靈根>` | 世家測靈廳覺醒靈根；凡人開局提示已內嵌 |
 | `bai <師尊>`／`skills <師尊>`／`learn <師尊> <內功>` | 22 門派入門（純靈界依 minLevel）、學功法與內功 |
 | `ask <師尊> about 任務`／`quest`／`quest cancel <門派名>` | 師門任務（靈界本地目標）、多師門日誌與指定取消 |
+| `sect`／`sect <世界\|門派名\|id\|師父名>` | 師門索引：世界名額總覽、單一師門詳情、師父位置與武功；`help family` 精簡、`help family all` 完整名單 |
+| `score`／`hp`／`realm`／`breakthrough` | 單一等級口徑與統一修仙境界顯示；破境等級門檻與 entryLevel |
+| `ask <原發放NPC> about 補發` | 遺失劇情憑證物（collect／give）補發；憑證物不可賣／丟 |
 | `travel <地標>`／`quest`／`guide <主題>`／`help <主題>` | 靈界八板塊導航、六大主線與說明 |
 | `blood list`／`transform <真靈>`／`wash`／`nirvana` | 驚蟄十二變、真血收集、洗靈池與梵聖涅槃三變（v1 系統全保留） |
 | `reset`／`reset confirm [local\|ascended [root]\|import]`／`reset cancel` | v2.2 保留帳號的角色重置；先看清單與備份，再 60 秒內二次確認 |
@@ -154,7 +182,10 @@ node --test tests/lingjie-v22.test.js   # v2.2 專項：2D／垂直地理、總�
 
 ## 測試與開發
 
-- `npm test`：**676 項全部通過**（既有相容回歸＋靈界 v1、v102 修補＋v2.1 六項＋v2.2 五項與更新後的獨立純靈界套件）。
+- `npm test`：**693 項全部通過**（既有相容回歸＋靈界 v1、v102 修補＋v2.1 六項＋v2.2 五項＋v2.3 十七項與更新後的獨立純靈界套件）。
+- `tests/v103-upstream-fixes.test.js`：越級戰前快照、cap 超前仍正確跳級、reward 不灌水、1–9 級小幅越級提示、重複認領、方案 A score／realm／hp／vitals 一致、breakthrough 門檻與 entryLevel、舊存檔登入補武功不降階、純靈界 L1→L15 武功同步與 L987 化神初期 HUD、師門分頁／搜尋／masterNames／dist 標記。
+- `tests/v103-sect.test.js`：共享人界 97 派／13 名額、共享＋靈界 119 派／17 名額、純靈界 22 派／4 名額、跨世界索引隔離、`sect` 查詢與 `nav.resolve` 門派／師父／id 尋路。
+- `tests/v103-questfix.test.js`：血蝠獠牙／地獄火護心鐵防賣丟、w-lost 兩線遺失補發與不重複、require 真實來源、全遊戲同類補發掃描、擊殺師門 giver／多師門指定覆命。
 - `tests/lingjie-v22.test.js`：八板塊顯式座標框與指定房間座標、168 房出口方向／互逆、板塊內連通、跨域 portals 互逆全通、UI payload／總覽、reset 清單不落地／過期／取消、local 同物件重置保留 id/name/pwHash/attrs/settings/accounts、ascended 靈根重建、import 待匯入後有效 HMAC 玉簡成功、戰鬥／昏迷禁止與 dist v2.2 標記。
 - `tests/lingjie-v21.test.js`：v2.1 八大板塊精確房數、板塊內互逆連通＋傳送陣全域連通、舊座標兼容、22 派門檻／師尊／99 人名冊、體修八階／三流派／共鳴公式、開局物資吃喝、L230 半耗與 L459 辟穀、六主線 metadata／目標／獎勵存在性。
 - `tests/lingjie.test.js`：原靈界核心驗收已改為 v2.1 的 8 板塊／22 派／99 模擬玩家／六主線期望，仍覆蓋境界、HMAC 玉簡、驚蟄十二變、三槽傀儡、神識海、第二本命槽、洗靈池與終局馬良。
@@ -172,9 +203,10 @@ node --test tests/lingjie-v22.test.js   # v2.2 專項：2D／垂直地理、總�
 - `core/daemons/lingjie.js`：出身、HMAC 匯入、真血／法相、洗靈、涅槃、第二本命槽、動態鎖頂、延遲安裝、地標與狀態、v2.2 reset／portal
 - `core/daemons/fanren.js`／`leveling.js`／`combat.js`／`cultivate.js`／`life.js`／`move.js`／`entity.js`：法修記錄、體修加成、經驗同步、傷害歸屬、辟穀與飢渴、靈氣加速
 - `core/daemons/quest.js`／`sim.js`／`world.js`：多師門本地任務、模擬玩家分層與總量驗證
+- `core/daemons/sect.js`／`core/commands/sect.js`：v2.3 師門索引、名額動態計算、`sect` 查詢與詳情卡
 - `core/fanren-index.js`／`core/pure-content.js`／`core/pure-language.js`：純靈界單機獨立入口與內容白名單
 - `web/local-fanren.js`／`web/save-transfer-fanren.js`／`web/fanren.html`：獨立 `FANREN_LOCAL`、`fanren-mud:` 存檔與純靈界 UI
 - `tools/bundle.mjs`／`.github/workflows/pages.yml`：純靈界單檔建置與 GitHub Pages 自動部署
-- `tests/lingjie-v22.test.js`、`tests/lingjie-v21.test.js`、`tests/lingjie.test.js`、`tests/v102-fixes.test.js`、`tests/fanren-standalone.test.js`：v2.2／v2.1 與相容回歸（VM 沙盒另實測 `resetInfo`／`resetAccount` 同槽覆寫）
+- `tests/lingjie-v22.test.js`、`tests/lingjie-v21.test.js`、`tests/lingjie.test.js`、`tests/v102-fixes.test.js`、`tests/v103-*.test.js`、`tests/fanren-standalone.test.js`：v2.3／v2.2／v2.1 與相容回歸（VM 沙盒另實測 `resetInfo`／`resetAccount` 同槽覆寫）
 
 Fork 自 [robertoshiu/fss-mud](https://github.com/robertoshiu/fss-mud)。原引擎的萬界星門、九大異界、舊星團模擬玩家與既有存檔路徑均保留在**舊共享核心與原版 `dist/fss-mud.html`**，作為本傳角色匯出飛昇玉簡與相容基礎；它們不會打包進或寫入**獨立純靈界版 `dist/fanren-mud.html`**。

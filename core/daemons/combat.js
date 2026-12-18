@@ -941,22 +941,24 @@ export default {
     const alwaysAnnounce = targetLevel >= 80 && !pluralTarget;
     if (player instanceof Player) {
       if (player.lostTo?.[t.protoId]) delete player.lostTo[t.protoId];
+      // 在發放本場經驗前先快照玩家戰前等級，避免 reward 拉高 skills.cap／exp 干擾本場越級判定。
+      const beforeLevel = w.d.leveling ? w.d.leveling.combatLevelOf(player) : S.power(player);
       // 以弱勝強：對手 80 級起、且比玩家高 10 級以上才公告（複數型對手只有這種情況會公告）。
-      const gap = S.power(t) - S.power(player);
+      const gap = S.power(t) - beforeLevel;
       if (gap > 10 && targetLevel >= 80) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
-        w.d.channel.news?.(`${player.name}（${S.power(player)} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
+        w.d.channel.news?.(`${player.name}（${beforeLevel} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
       }
-      this.reward(player, t, corpse);
+      this.reward(player, t, corpse, 1, { playerLevel: beforeLevel });
       w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
-      // v99：所有玩家都自動結算越級跳級；預設 p.level=null 者以技能上限估算，首次跳級後落地並補齊經驗。
+      // v99／v101：所有玩家都自動結算越級跳級；以戰前實戰等級快照為準，首次跳級後落地並同步經驗與武功。
       // 傷害占比以 receiveDamage 的累計為準（無紀錄則視為全額）。
       if (w.d.leveling) {
         const total = Number(t.damageTotal) || 0;
         const share = total > 0 ? Math.max(0, Math.min(1, (Number(t.damageBy?.[player.id]) || 0) / total)) : 1;
-        w.d.leveling.onEnemyDefeated(player, t, share, { fromCombat: true });
+        w.d.leveling.onEnemyDefeated(player, t, share, { fromCombat: true, playerLevel: beforeLevel });
       }
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
     }
@@ -1180,7 +1182,7 @@ export default {
     return c;
   },
 
-  reward(p, npc, corpse = null, share = 1) {
+  reward(p, npc, corpse = null, share = 1, opts = {}) {
     const w = this.world;
     const S = w.d.skills;
     const L = npc.level || 1;
@@ -1192,10 +1194,13 @@ export default {
     let lingjieExp = 1;
     try { lingjieExp = w.d.lingjie?.expMultiplier?.(p) || 1; } catch { lingjieExp = 1; }
     if (lingjieExp > 1) exp = Math.round(exp * lingjieExp);
-    // v99：小幅越級經驗倍率（3–9 級差：1.5→2.5 倍）；所有玩家皆生效，p.level=null 以技能上限估算。
+    // v99／v101：小幅越級經驗倍率（3–9 級差：1.5→2.5 倍）；優先採用戰前快照或實戰等級。
     let gapMult = 1;
     if (w.d.leveling) {
-      gapMult = Number(w.d.leveling.smallGapMultiplier?.(p, npc)) || 1;
+      const pLvl = Number.isFinite(Number(opts?.playerLevel))
+        ? Number(opts.playerLevel)
+        : (w.d.leveling.combatLevelOf?.(p) ?? p);
+      gapMult = Number(w.d.leveling.smallGapMultiplier?.(pLvl, npc)) || 1;
       if (gapMult > 1) exp = Math.round(exp * gapMult);
     }
     const pot = Math.round(exp / 2) + 1;
@@ -1211,7 +1216,7 @@ export default {
       p.kills++;
       p.fame += Math.max(0, Math.floor(L / 10));
     }
-    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}{NOR}\n`);
+    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${!opts?.playerLevel && gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}{NOR}\n`);
     w.d.fatima?.onKill(p, npc);
   },
 

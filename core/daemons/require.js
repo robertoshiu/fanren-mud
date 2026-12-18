@@ -15,6 +15,17 @@ export default {
     return id ? this.world.room(id) : null;
   },
 
+  // 師門任務的指定覆命人：新任務由接任師父寫入 s.giver；舊存檔缺 s.giver 時以本門派實際師父補回，
+  // 不用 p.master（多師門時 p.master 是最後拜入者，可能是別派）。
+  sectGiverId(p, s) {
+    return s?.giver || p?.masterForFamily?.(s?.family) || p?.master || null;
+  },
+
+  sectGiver(p, s) {
+    const id = this.sectGiverId(p, s);
+    return id ? this.world.protos.get(id) : null;
+  },
+
   // ---------- MH ----------
   // 這個怪物是不是 MH：生身打 MH 只有一成傷害，懸賞與主線都要搭 MH 去打
   needsMH(proto) {
@@ -59,6 +70,22 @@ export default {
   },
 
   // ---------- 物品從哪裡來 ----------
+  // 劇情發放者：反查「前面步驟的獎勵由某位 NPC 發放此物」，供 itemSource／collect 提示使用。
+  storyItemGiver(itemId) {
+    const w = this.world;
+    const story = w.d?.story;
+    if (!itemId || !story?.lines) return null;
+    for (const line of story.lines.values()) {
+      const giverStep = line.steps.find((s) => (s.reward?.items || []).includes(itemId) && s.goal?.npc);
+      if (!giverStep) continue;
+      const npc = w.protos.get(giverStep.goal.npc);
+      if (!npc) continue;
+      const roomId = w.d.nav?.spawnRoomOf?.(giverStep.goal.npc);
+      return { npc, room: roomId ? w.room(roomId) : null, line, giverStep };
+    }
+    return null;
+  },
+
   itemSource(itemId) {
     const w = this.world;
     const out = [];
@@ -73,6 +100,13 @@ export default {
       if ((npc.shop?.sells || []).some((r) => ref(r) === itemId)) out.push(`${room.name}的${npc.name}有賣`);
     }
     for (const room of w.rooms.values()) if ((room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);
+    // 沒有掉落者、商店或地上來源時，反查劇情發放者，避免把玩家導向不存在的取得管道。
+    if (!out.length) {
+      const giver = this.storyItemGiver(itemId);
+      if (giver) {
+        out.push(`由${giver.npc.name}${giver.room ? `（${giver.room.name}）` : ''}交付；若遺失可輸入 ask ${giver.npc.name} about 補發 重新領取`);
+      }
+    }
     return out.length ? `${it?.name || itemId}：${out.slice(0, 3).join('；')}。` : '';
   },
 
@@ -158,8 +192,7 @@ export default {
     const w = this.world;
     const kind = s.kind || 'kill';
     const famName = FAMILIES[s.family]?.name || '本門';
-    const giverId = s.giver || p.masterForFamily?.(s.family) || p.master;
-    const giver = giverId ? w.protos.get(giverId) : null;
+    const giver = this.sectGiver(p, s);
     if (s.n >= s.count) {
       if (!giver) return [`回去向${famName}的師父覆命：ask 師父 about 任務。`];
       const r = this.roomOf(giver.id);
@@ -249,7 +282,7 @@ export default {
     const nav = w.d.nav;
     if (!s) return null;
     if (s.n >= s.count) {
-      const giverId = s.giver || p.masterForFamily?.(s.family) || p.master;
+      const giverId = this.sectGiverId(p, s);
       return giverId ? nav.spawnRoomOf(giverId) : null;
     }
     if ((s.kind || 'kill') === 'deliver') return nav.spawnRoomOf(s.target);
@@ -302,8 +335,7 @@ export default {
     const w = this.world;
     const name = (id) => w.protos.get(id)?.name || id;
     const famName = FAMILIES[s.family]?.name || '本門';
-    const giverId = s.giver || p.masterForFamily?.(s.family) || p.master;
-    const giver = giverId ? w.protos.get(giverId) : null;
+    const giver = this.sectGiver(p, s);
     if (s.n >= s.count) return giver ? `ask ${giver.name} about 任務` : `回${famName}找師父：ask 師父 about 任務`;
     const kind = s.kind || 'kill';
     if (kind === 'deliver') return `give ${s.name} to ${name(s.target)}`;
@@ -328,7 +360,8 @@ export default {
       case 'collect': {
         const need = goal.count || 1;
         const have = p.inv.filter((o) => o.protoId === goal.item).length;
-        return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；打倒掉落者或向商店取得）`;
+        const src = this.itemSource(goal.item) || '打倒掉落者或向商店取得';
+        return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；${src}）`;
       }
       case 'enter': return `travel ${w.room(goal.room)?.name || goal.room}（enter ${goal.room}）`;
       case 'join': return 'bai 〈各地師父〉（help family 查名單）';
@@ -386,7 +419,10 @@ export default {
     if (goal?.type === 'collect') {
       const need = goal.count || 1;
       const have = p.inv.filter((o) => o.protoId === goal.item).length;
-      if (have < need) parts.push(`背包目前 ${have}/${need}；可打倒掉落者、開箱或向商店取得`);
+      if (have < need) {
+        const src = this.itemSource(goal.item) || '可打倒掉落者、開箱或向商店取得';
+        parts.push(`背包目前 ${have}/${need}；${src}`);
+      }
     }
     if (goal?.type === 'realm') parts.push(`境界條件：${goal.minRealm ?? 7} 階以上（合體）${goal.story ? `，或完成劇情〈${w.d.story?.lines.get(goal.story)?.title || goal.story}〉` : ''}`);
     if (goal?.type === 'trial') parts.push(`試煉塔 ${goal.tower ?? 30} 層${goal.stories?.length ? `，或完成任一條宗師檢定劇情：${goal.stories.map((id) => `〈${w.d.story?.lines.get(id)?.title || id}〉`).join('、')}` : ''}`);

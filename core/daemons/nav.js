@@ -167,7 +167,11 @@ export default {
     // 網頁地圖點房間時送房間 id（例如 village/store）
     if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(word)) {
       const r = w.room(word);
-      return r && r.zone !== 'ghost' ? r.id : null;
+      if (r && r.zone !== 'ghost') return r.id;
+      // 也接受師父 proto id（例如 w-jianghu/ning-zhongze）；找不到房間才轉交師門索引。
+      const hr = me.room();
+      const sectHit = w.d.sect?.resolveRoom?.(word, hr ? this.planet(hr.id) : null);
+      return sectHit || null;
     }
     // 地標與房間重名時，優先目前所在的世界（例如在俠客古道找「華山・蒼龍嶺」，
     // 不會被再戰江湖的同名房間搶走）；再看是否同一個區域。
@@ -176,10 +180,17 @@ export default {
     const lm = [...LANDMARKS].sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
     const exact = lm.find(([n]) => n === word);
     if (exact) return exact[1];
+    const rooms = [...w.rooms.values()].filter((r) => r.zone !== 'ghost' && !r.floor);
+    const exactRoom = rooms.filter((r) => r.name === word)
+      .sort((a, b) => (Number(this.planet(b.id) === herePlanet) - Number(this.planet(a.id) === herePlanet))
+        || ((b.zone === here?.zone) - (a.zone === here?.zone)))[0];
+    if (exactRoom) return exactRoom.id;
+    // 支援門派名／familyId／師父名（精確匹配優先於部分地標或房名）。
+    const sectRoom = w.d.sect?.resolveRoom?.(word, herePlanet);
+    if (sectRoom) return sectRoom;
     const part = lm.find(([n]) => n.includes(word) || word.includes(n));
     if (part) return part[1];
-    const rooms = [...w.rooms.values()].filter((r) => r.zone !== 'ghost' && !r.floor);
-    const byName = rooms.filter((r) => r.name === word || r.name.includes(word));
+    const byName = rooms.filter((r) => r.name.includes(word));
     byName.sort((a, b) => (Number(this.planet(b.id) === herePlanet) - Number(this.planet(a.id) === herePlanet))
       || ((b.zone === here?.zone) - (a.zone === here?.zone)));
     return byName[0]?.id || null;
