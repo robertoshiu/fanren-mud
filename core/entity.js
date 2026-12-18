@@ -67,6 +67,12 @@ export class Room extends Obj {
     this.details = proto.details || {};
     this.spawns = proto.spawns || [];
     this.floor = proto.floor || 0;
+    this.z = this.floor;
+    this.x = Number.isFinite(Number(proto.x)) ? Number(proto.x) : null;
+    this.y = Number.isFinite(Number(proto.y)) ? Number(proto.y) : null;
+    this.portals = Array.isArray(proto.portals) ? proto.portals.map((p) => ({ ...p })) : [];
+    if (proto.towerFloors) this.towerFloors = proto.towerFloors;
+    if (proto.levels) this.levels = proto.levels;
     this.aura = proto.aura || null;
   }
 

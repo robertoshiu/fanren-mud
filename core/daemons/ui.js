@@ -5,6 +5,8 @@ import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
 import { REALMS } from '../realms.js';
 import { MAIN } from '../content/quests.js';
+import { LINGJIE_FLOOR_NAMES, LINGJIE_OVERVIEW_LABELS } from '../content/lingjie-v22-geo.js';
+import { LINGJIE_BLOCKS } from '../content/lingjie-sects.js';
 
 const PANELS = ['inv', 'skills', 'quest', 'shop', 'map'];
 
@@ -304,6 +306,27 @@ export default {
 
   // ---------- 區域地圖 ----------
   // 以 BFS 從區域裡第一個房間攤開格子座標：x 往東、y 往南、z 往上
+  // v2.2：靈界八大板塊改用房間上顯式 (x,y,z) 與板塊局部比例，不再 BFS 自動拉成一條線。
+  lingjieOverview() {
+    const w = this.world;
+    const blocks = [];
+    const rooms = [];
+    let index = 0;
+    for (const b of LINGJIE_BLOCKS) {
+      const z = w.zones.get(b.zone);
+      if (!z) continue;
+      const list = z.rooms.filter((r) => Number.isFinite(Number(r.x)) && Number.isFinite(Number(r.y)));
+      if (!list.length) continue;
+      const bounds = {
+        x0: Math.min(...list.map((r) => r.x)), x1: Math.max(...list.map((r) => r.x)),
+        y0: Math.min(...list.map((r) => r.y)), y1: Math.max(...list.map((r) => r.y)),
+      };
+      blocks.push({ id: z.id, index: index++, name: b.name, short: LINGJIE_OVERVIEW_LABELS[z.id] || b.name, levels: b.levels, roomCount: list.length, bounds });
+      for (const r of list) rooms.push({ id: r.id, zone: r.id.split('/')[0], name: r.name, x: r.x, y: r.y, z: r.z || 0 });
+    }
+    return blocks.length ? { title: '靈界總覽圖', blocks, rooms } : null;
+  },
+
   zoneMap(zoneId, player = null) {
     const cached = this.mapCache.get(zoneId);
     if (cached) return player ? this.zoneMapDynamic(cached, player) : cached;
@@ -316,6 +339,13 @@ export default {
     }
     const ids = [...w.rooms.values()].filter((r) => r.zone === zoneId).map((r) => r.id);
     const pos = new Map();
+    const lingjieMap = zoneId.startsWith('w-lingjie-');
+    if (lingjieMap) {
+      for (const id of ids) {
+        const r = w.room(id);
+        if (Number.isFinite(Number(r.x)) && Number.isFinite(Number(r.y))) pos.set(id, { x: r.x, y: r.y, z: r.z || 0 });
+      }
+    }
     const used = new Set();
     const cell = (x, y, z) => `${x},${y},${z}`;
     const place = (id, x, y, zz) => {
@@ -337,7 +367,7 @@ export default {
       }
       return place(id, c.x + vx, c.y + vy, c.z);
     };
-    for (const startId of ids) {
+    for (const startId of lingjieMap ? [] : ids) {
       if (pos.has(startId)) continue;
       // 不相連的區塊往右擺
       const maxX = pos.size ? Math.max(...[...pos.values()].map((v) => v.x)) + 3 : 0;
@@ -358,8 +388,13 @@ export default {
         }
       }
     }
+    const blockMeta = lingjieMap ? LINGJIE_BLOCKS.find((b) => b.zone === zoneId) || null : null;
     const data = {
       zone: zoneId, name: z?.name || zoneId,
+      ...(lingjieMap ? {
+        block: blockMeta?.name || null, levels: blockMeta?.levels || null, layout: 'explicit-2d', floorNames: LINGJIE_FLOOR_NAMES[zoneId] || {},
+        overview: this.lingjieOverview(),
+      } : {}),
       rooms: ids.map((id) => {
         const r = w.room(id);
         const q = pos.get(id);
@@ -376,6 +411,7 @@ export default {
         // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
         return {
           id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
+          ...(lingjieMap ? { portals: (r.portals || []).map((po) => ({ to: po.to, name: w.room(po.to)?.name || po.to, label: po.label || '傳送' })) } : {}),
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
           safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };

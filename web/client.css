@@ -374,3 +374,35 @@ body.sr .map-hint { display: none; }
 /* 方向鍵：通往危險區域的出口 */
 [data-dir].deadly { border-color: #e5484d; color: #ff8589; box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.45); }
 [data-dir].risky { border-color: #f59e0b; color: #fbbf5a; }
+
+/* v2.2 靈界總覽圖：八板塊以各自 2D 座標聯集縮放，板塊色塊＋房位光點。 */
+.ov-block { fill: #5579a8; fill-opacity: 0.10; stroke: #49678e; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ov-block.cur { fill-opacity: 0.20; stroke: var(--gold); stroke-width: 2; }
+.ov-block.ov-k0 { fill: #62b6ff; stroke: #4e8ec2; } .ov-block.ov-k1 { fill: #e6c36a; stroke: #b39a53; }
+.ov-block.ov-k2 { fill: #70d6a1; stroke: #4b9a75; } .ov-block.ov-k3 { fill: #9aa8ff; stroke: #6d78c4; }
+.ov-block.ov-k4 { fill: #ef7d7d; stroke: #b85858; } .ov-block.ov-k5 { fill: #72d7cf; stroke: #4c9e98; }
+.ov-block.ov-k6 { fill: #f0a35e; stroke: #b87843; } .ov-block.ov-k7 { fill: #d38cf2; stroke: #995eb5; }
+.ov-dots { pointer-events: none; }
+.ov-dot { fill: #7b91b4; opacity: 0.52; }
+.ov-dot.cur { fill: #fff0c2; opacity: 0.95; }
+.ov-labels { pointer-events: none; font-family: var(--sans); }
+.ov-labels .ov-block-name { fill: var(--ink); font-size: var(--lf, 12px); font-weight: 700; paint-order: stroke; stroke: #090d18; stroke-width: calc(var(--lf, 12px) * 0.24); stroke-linejoin: round; }
+.ov-labels .ov-block-name.cur { fill: var(--gold); }
+.ov-labels .ov-block-sub { fill: var(--dim); font-size: calc(var(--lf, 12px) * 0.78); paint-order: stroke; stroke: #090d18; stroke-width: calc(var(--lf, 12px) * 0.18); stroke-linejoin: round; }
+
+/* v2.2 保留帳號的角色重置對話框（原生 dialog；僅單機純靈界 UI 使用）。 */
+.reset-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 0; border: 1px solid var(--gold2); border-radius: 14px; background: #111a2d; color: var(--ink); box-shadow: 0 20px 70px rgba(0, 0, 0, 0.65); }
+.reset-dialog::backdrop { background: rgba(3, 7, 16, 0.72); backdrop-filter: blur(2px); }
+.reset-dialog form { display: flex; flex-direction: column; gap: 11px; padding: 18px; }
+.reset-dialog h2 { margin: 0; color: var(--gold); font-size: 18px; letter-spacing: 0.08em; }
+.reset-dialog p { margin: 0; line-height: 1.65; font-size: 14px; }
+.reset-account-line { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #0c1425; }
+.reset-account-line strong { color: var(--accent); }
+.reset-field { display: flex; flex-direction: column; gap: 5px; color: var(--dim); font-size: 13px; }
+.reset-field select { width: 100%; min-height: 38px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: #0d1629; font: inherit; }
+.reset-note { color: var(--dim); font-size: 13px !important; }
+.reset-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reset-actions button { flex: 1 1 150px; min-height: 38px; }
+.reset-final button { font-weight: 700; min-height: 42px; }
+.reset-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.55; color: var(--ink); cursor: pointer; }
+.reset-check input { flex: none; margin-top: 3px; accent-color: var(--gold); }

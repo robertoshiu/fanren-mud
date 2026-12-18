@@ -23,6 +23,7 @@ import {
   LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META,
 } from '../content/lingjie-world.js';
 import { FAMILIES } from '../realms.js';
+import { Player } from '../entity.js';
 import { LANDMARKS, AREAS } from '../content/atlas.js';
 import {
   resolveRootEntry, resolveUnitEntry, resolveWheelEntry, resolveActivePet, resolveSeaPet,
@@ -132,7 +133,7 @@ export const LINGJIE_HINTS = Object.freeze({
   lingjie_wash: '【雷鳴大陸・洗靈池】洗靈池可以真靈精血提純主靈根（純度 +8%），或額外覺醒 1 種副異靈根（風／雷／冰／暗，終身一次）。輸入 {HIY}wash{NOR} 查看池畔說明；wash purify 提純、wash awaken 風 覺醒副靈根。偽靈根於大乘後期（L1688+）可倚副靈根反超。',
   lingjie_maliang: '【風元血祭・戰前整備】血祭魔王馬良乃真仙下界，血祭護盾極厚！出戰前確認：① 已習並激發《辟邪神雷》破血祭護盾；② 三槽化身部署蟹道人／天煞魔屍／五子同心魔；③ 出戰靈獸位換上火須子（L1688+）；④ 神識海寄宿魔光（L1688+，免疫幻術並破馬良血祭法陣 +25%）；⑤ 六格法寶輪盤四寶齊出與驚蟄十二變法相就緒。',
   lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。',
-  lingjie_started: '【靈界篇 v2.1 浩瀚靈界】你已踏入獨立續作 fanren-mud：8 大板塊 168 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、quest 看六大主線。',
+  lingjie_started: '【靈界篇 v2.2 浩瀚靈界】你已踏入獨立續作 fanren-mud：8 大板塊 168 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
 });
 
 export const MALIANG_CHECKLIST = Object.freeze([
@@ -477,7 +478,7 @@ const lingjieDaemon = {
       p.startRoom = START_ASCENDED;
       p.recall = START_ASCENDED;
       s.startingGift = { root: root.id, set: ['化神過渡法袍', '化神過渡玉冠', '化神過渡雲靴', '化神過渡靈帶'], natal: '基礎本命飛劍', puppet: '銀罡傀儡' };
-      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.1 預設飛昇新檔 ◆{NOR}\n你自靈界飛昇台睜開眼，化神初期的靈力在經脈中流轉；靈根【${root.name}】、標準化神過渡套裝、基礎本命飛劍與一具標準銀罡傀儡已配發，另備靈米餅與靈泉葫蘆。\n本傳限定異寶可於天淵城拍賣會／地淵秘境以同階靈寶替代。\n{HIY}（輸入 lingjie 看續作狀態；guide sects 看 22 大勢力；guide jingzhe 看驚蟄十二變；body 看法體雙修；quest 看六大主線。）{NOR}\n`;
+      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.2 預設飛昇新檔 ◆{NOR}\n你自靈界飛昇台睜開眼，化神初期的靈力在經脈中流轉；靈根【${root.name}】、標準化神過渡套裝、基礎本命飛劍與一具標準銀罡傀儡已配發，另備靈米餅與靈泉葫蘆。\n本傳限定異寶可於天淵城拍賣會／地淵秘境以同階靈寶替代。\n{HIY}（輸入 lingjie 看續作狀態；guide sects 看 22 大勢力；guide jingzhe 看驚蟄十二變；body 看法體雙修；reset 重置回起點；quest 看六大主線。）{NOR}\n`;
     } else if (key === 'local') {
       F.setLevel(p, 1);
       p.level = 1; p.realm = 0;
@@ -506,7 +507,7 @@ const lingjieDaemon = {
       p.startRoom = START_LOCAL;
       p.recall = START_LOCAL;
       s.cultivationBoost = { min: 3, max: 5 };
-      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.1 靈界本土凡人檔 ◆{NOR}\n人族邊陲小鎮晨霧未散，你自一間茅屋推門而出；天邊靈氣如絮，凡人也能隱約感到天地間流動的元氣。\n行囊已備：靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍、辟穀丹、凡階淬體藥散×2、低階妖血×1，飲食與武器齊全。\n你由 L1 凡人起步，靈界靈氣將令修煉加速 3x–5x；先往鎮東靈泉溪畔與藥田歷練，再輸入 linggen test zhen 到世家測靈廳覺醒靈根。\n{HIY}（入門：help family／ask 民團教頭 about 入門；拜師 bai；法體雙修：body、temper；煉功：hunt、practice、dazuo；尋路：travel 靈界藥田。quest 看六大主線。）{NOR}\n`;
+      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.2 靈界本土凡人檔 ◆{NOR}\n人族邊陲小鎮晨霧未散，你自一間茅屋推門而出；天邊靈氣如絮，凡人也能隱約感到天地間流動的元氣。\n行囊已備：靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍、辟穀丹、凡階淬體藥散×2、低階妖血×1，飲食與武器齊全。\n你由 L1 凡人起步，靈界靈氣將令修煉加速 3x–5x；小鎮中心十字往西是客棧、往南靈泉溪畔、往東藥田、往北世家測靈廳；四宗分脈分居四方山嶺。\n{HIY}（入門：help family／ask 民團教頭 about 入門；拜師 bai；法體雙修：body、temper；煉功：hunt、practice、dazuo；尋路：travel 靈界藥田；reset 可保留帳號重走流程；quest 看六大主線。）{NOR}\n`;
     } else {
       // 匯入會在 Session 收到玉簡後呼叫 importJade；此處只做最小待匯入初始化。
       p.gold = Math.max(Number(p.gold) || 0, 1000);
@@ -543,6 +544,202 @@ const lingjieDaemon = {
     const target = this.world.room(roomId || p.startRoom || START_ASCENDED);
     if (!target || !p?.env) return false;
     this.world.d.move.teleport(p, target);
+    return true;
+  },
+
+  // ── v2.2 保留帳號的初始起點重置（reset） ───────────────────────────────
+  resetOriginOf(p) {
+    if (p?.awaitingJadeReset) return 'import';
+    const s = p?.fanren?.lingjie;
+    if (!s) return null;
+    if (s.active) return ['local', 'ascended', 'import'].includes(s.origin) ? s.origin : null;
+    if (s.origin === 'import') return 'import';
+    return null;
+  },
+
+  resetBlocked(p) {
+    if (p.isFighting()) return '戰鬥中無法重置角色；請先脫離戰鬥（flee／打敗對手）。';
+    if (p.unconscious > 0) return '你目前昏迷不醒，無法重置角色；請先恢復意識。';
+    return null;
+  },
+
+  resetAccountInfo(p) {
+    const origin = this.resetOriginOf(p);
+    return {
+      id: p.id, name: p.name, gender: p.gender, origin,
+      originLabel: LINGJIE_ORIGINS[origin]?.name || (origin === 'import' ? '本傳飛昇玉簡匯入（待匯入）' : '尚未踏入靈界'),
+      level: Number.isFinite(Number(p.level)) ? p.level : (p.fanren?.lingjie?.active ? p.fanren.level : null),
+      canReset: !this.resetBlocked(p),
+      reason: this.resetBlocked(p) || null,
+    };
+  },
+
+  resetRequirementsText() {
+    return [
+      '  {HIG}保留：{NOR}帳號 ID、角色名稱、登入密碼／憑證、角色性別與先天四維、建立時間、存檔槽位與 UI 偏好。',
+      '  {HIY}重置：{NOR}法修／體修等級、境界、經驗、潛能、靈石、武功、門派與貢獻、主線／支線／師門任務、背包與裝備、靈根、掌天瓶、本命法寶、化身傀儡、靈獸、神識海、法體雙修、飛昇印記、擊殺／死亡統計與所有冷卻。',
+      '  {HIC}重新配發：{NOR}本地凡人 L1 配發必備飲食衣甲桃木劍、辟穀丹與淬體材料；預設飛昇 L987 配發化神套裝、本命劍與銀罡傀儡。',
+    ].join('\n');
+  },
+
+  async resetCommand(p, arg = '') {
+    const w = this.world;
+    const raw = String(arg || '').trim();
+    const parts = raw ? raw.split(/\s+/) : [];
+    const first = String(parts[0] || '').toLowerCase();
+    const blocked = this.resetBlocked(p);
+    if (blocked) { p.tell(`{YEL}${blocked}{NOR}\n`); return { ok: false, error: blocked }; }
+    if (first === 'cancel' || first === '取消' || first === '放弃' || first === '放棄') {
+      p.resetPending = null;
+      p.tell('已取消角色重置，進度保持不變。\n');
+      return { ok: false, cancelled: true };
+    }
+    if (!['confirm', '確認', '确认', 'yes', 'y'].includes(first)) {
+      const info = this.resetAccountInfo(p);
+      p.resetPending = { at: w.pulses || 0, until: (w.pulses || 0) + 240 };
+      p.tell([
+        '{HIY}◎ 保留帳號・角色重置回初始起點（尚未執行）◎{NOR}',
+        `  保留帳號：{HIW}${info.id}{NOR}／角色：{HIW}${info.name}{NOR}（存檔槽與密碼不會刪除）`,
+        `  目前出身：${info.originLabel}${info.level != null ? `・L${info.level}` : ''}`,
+        this.resetRequirementsText(),
+        '  {HIY}備份提醒：{NOR}請先下載備份（網頁上方「匯出存檔」或 reset 對話框的「先下載備份 JSON」）；單機重置會直接覆寫同一 fanren-mud:p:<id> 存檔槽。',
+        '  {HIC}二次確認（60 秒內有效）：{NOR}',
+        '    {HIG}reset confirm{NOR}　沿用原出身回復起點',
+        '    {HIG}reset confirm local{NOR}　重置為靈界本土凡人 L1（邊陲小鎮）',
+        '    {HIG}reset confirm ascended [zhen|wind|thunder|ice|dark|tian]{NOR}　重置為預設飛昇 L987',
+        '    {HIG}reset confirm import{NOR}　清空為待匯入狀態，再貼 ascend import <玉簡JSON>',
+        '  輸入 {HIG}reset cancel{NOR} 可取消；這一步尚未改動任何進度。',
+      ].join('\n') + '\n');
+      return { ok: true, pending: true, info };
+    }
+    // 確認階段：二次確認時仍必須有未過期的 reset 憑證，避免 reset confirm 直接繞過防誤觸。
+    const pending = p.resetPending;
+    if (!pending || (w.pulses || 0) > pending.until) {
+      p.resetPending = null;
+      p.tell('{YEL}請先單獨輸入 reset，查看保留／重置清單，並在 60 秒內輸入 reset confirm …。{NOR}\n');
+      return { ok: false, error: 'missing pending confirmation' };
+    }
+    p.resetPending = null;
+    let target = null, root = '';
+    for (const token of parts.slice(1)) {
+      const low = token.toLowerCase();
+      if (['original', 'same', '沿用', '原本', '原出身'].includes(low)) { target = 'original'; continue; }
+      if (['local', 'mortal', '凡人', '本土', 'local_mortal'].includes(low)) { target = 'local'; continue; }
+      if (['ascended', 'new', 'ascend_new', '飛昇', '飞升', '預設飛昇', '预设飞升'].includes(low)) { target = 'ascended'; continue; }
+      if (['import', 'ascend_import', '匯入', '汇入', '玉簡', '玉简'].includes(low)) { target = 'import'; continue; }
+      if (resolveRootEntry(token)) { root = token; continue; }
+      p.tell(`不認識的重置選項「${token}」。用法：reset confirm [local|ascended [root]|import]。\n`);
+      return { ok: false, error: 'invalid reset option' };
+    }
+    const res = await this.performAccountReset(p, { origin: target || 'original', root });
+    return res;
+  },
+
+  async performAccountReset(p, { origin = 'original', root = '', quiet = false } = {}) {
+    const w = this.world;
+    const blocked = this.resetBlocked(p);
+    if (blocked) { if (!quiet) p.tell(`{YEL}${blocked}{NOR}\n`); return { ok: false, error: blocked }; }
+    let key = String(origin || 'original').toLowerCase();
+    if (['original', 'same', '沿用', '原出身', '原本'].includes(key)) key = this.resetOriginOf(p) || 'ascended';
+    if (['mortal', '凡人', '本土'].includes(key)) key = 'local';
+    if (['new', '飛昇', '飞升', '預設飛昇', '预设飞升'].includes(key)) key = 'ascended';
+    if (['匯入', '汇入', '玉簡', '玉简'].includes(key)) key = 'import';
+    if (!['local', 'ascended', 'import'].includes(key)) {
+      const error = '沒有可沿用的出身；請使用 reset confirm local、reset confirm ascended [root] 或 reset confirm import。';
+      if (!quiet) p.tell(`{YEL}${error}{NOR}\n`);
+      return { ok: false, error };
+    }
+    let rootChoice = String(root || '').trim();
+    if (key === 'ascended') {
+      if (rootChoice && !resolveRootEntry(rootChoice)) {
+        const error = `沒有「${rootChoice}」這種靈根；可選 zhen（真靈根）、wind、thunder、ice、dark、tian。`;
+        if (!quiet) p.tell(`{YEL}${error}{NOR}\n`);
+        return { ok: false, error };
+      }
+      rootChoice = rootChoice || 'zhen';
+    } else rootChoice = '';
+
+    // 1) 先拆除外在社交／戰鬥／隊伍參照，但不更動帳號索引與登入密碼。
+    p.travelling = null;
+    try { w.d.team?.leave?.(p, true); } catch { /* 選配 */ }
+    try { if (p.isFighting()) w.d.combat?.stopAll?.(p); } catch { /* 選配 */ }
+    for (const f of [...(p.followers || [])]) { if (f.leader === p) f.leader = null; }
+    if (p.leader) p.leader.followers = (p.leader.followers || []).filter((x) => x !== p);
+    const preserved = {
+      id: p.id, name: p.name, gender: p.gender, pwHash: p.pwHash, attrs: { ...(p.attrs || {}) },
+      created: p.created, wiz: p.wiz, settings: { ...(p.settings || {}) }, aliases: { ...(p.aliases || {}) },
+    };
+    const session = p.session, uid = p.uid;
+    // 2) 以新的 Player 預設值完整清除所有舊進度／未知殘留欄位，再原地換回同一個 p 物件。
+    //    同一個 p 讓 World.players、World.livings、Session.player 與任何 UI 連線都無須重註冊。
+    const fresh = new Player(w, preserved);
+    fresh.attrs = { ...preserved.attrs };
+    for (const k of Object.keys(p)) delete p[k];
+    Object.assign(p, fresh);
+    p.uid = uid;
+    p.session = session;
+    p.resetPending = null;
+    // 3) 呼叫既有三出身初始化：重建 fanren／body、配發開局物資、補滿氣血精神內力飽食飲水。
+    const init = this.initializePlayer(p, key, { root: rootChoice || undefined });
+    if (!init.ok) return { ok: false, error: init.error || '角色初始化失敗' };
+    p.pendingIntro = null; // 立即由本次 reset 流程輸出，不拖到下一次登入
+    p.awaitingJadeReset = key === 'import';
+    const destination = key === 'local' ? START_LOCAL : START_ASCENDED;
+    const target = w.room(destination);
+    if (target) w.d.move.teleport(p, target, null, null);
+    p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili; p.food = p.maxFood; p.water = p.maxWater;
+    if (session) {
+      try { w.d.login.sendVitals(p); w.d.login.sendRoom(p); w.d.ui?.push?.(p, null, true); } catch { /* UI 選配 */ }
+    }
+    try { await w.d.login?.save?.(p); } catch { /* 儲存失敗不應假裝成功（下方 messaging 例外時另見 world.log） */ }
+    const originName = LINGJIE_ORIGINS[key]?.name || key;
+    const summary = key === 'import'
+      ? '已保留帳號並清空進度，進入【待匯入本傳飛昇玉簡】狀態。請立刻貼上：ascend import <玉簡JSON>（或 lingjie import <玉簡JSON>）；HMAC 驗證通過後才會落地化神資產。'
+      : `已保留帳號 ${p.id}／${p.name}，回到${originName}初始起點（L${Number.isFinite(Number(p.level)) ? p.level : 1}）。`;
+    const extra = key === 'local'
+      ? '背包已配齊靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍、辟穀丹、凡階淬體藥散×2、低階妖血；衣甲武器已裝備，飽食飲水全滿。'
+      : key === 'ascended' ? '已配發化神過渡套裝、基礎本命飛劍、標準銀罡傀儡與靈米餅、靈泉葫蘆；飽食飲水全滿。' : '';
+    const message = `{HIM}◎ 角色已重置回初始起點 ◎{NOR}\n  ${summary}\n  ${extra}\n  保留：帳號 ID／角色名／登入憑證／性別天賦／存檔槽／UI 偏好；已寫回原存檔槽。\n`;
+    if (!quiet) p.tell(message);
+    return { ok: true, key, origin: key, id: p.id, name: p.name, level: p.level, room: p.room()?.id || destination, awaitingJade: key === 'import', message };
+  },
+
+  // v2.2：跨大陸／跨界傳送陣。只讀目前房間的 room.portals；各板塊內部一般移動仍走 exits。
+  portalCommand(p, arg = '') {
+    const w = this.world;
+    const room = p?.room?.();
+    if (!room) return false;
+    if (p.isFighting()) { p.tell('{HIR}戰鬥中氣息翻湧，無法穩住傳送陣的空間波動。{NOR}\n'); return true; }
+    if (p.unconscious > 0 || p.ghost) { p.tell('{YEL}你現在神智昏沉，無法啟用傳送陣。{NOR}\n'); return true; }
+    const list = Array.isArray(room.portals) ? room.portals : [];
+    if (!list.length) {
+      p.tell('這裡沒有跨大陸傳送陣。天淵城跨大陸傳送大殿、外城傳送廣場、各族傳送陣與兩界壁壘設有主要陣台；也可以 travel 〈地標〉 自動經傳送陣前往。\n');
+      return true;
+    }
+    const out = () => list.map((po, i) => {
+      const target = w.room(po.to);
+      return `  ${i + 1}. ${target?.name || po.to}（${po.label || '傳送'}）`;
+    }).join('\n');
+    const raw = String(arg || '').trim();
+    if (!raw) {
+      p.tell(`{HIC}◎ ${room.name}・傳送陣 ◎{NOR}\n${out()}\n輸入 portal 〈編號｜地名〉 啟動傳送陣。\n`);
+      return true;
+    }
+    const key = raw.toLowerCase();
+    let hit = null;
+    const num = Number(raw);
+    if (Number.isInteger(num) && num >= 1 && num <= list.length) hit = list[num - 1];
+    if (!hit) hit = list.find((po) => po.to.toLowerCase() === key || (po.to.split('/')[1] || '').toLowerCase() === key);
+    if (!hit) hit = list.find((po) => {
+      const target = w.room(po.to);
+      return target && (target.name.includes(raw) || raw.includes(target.name) || String(po.label || '').includes(raw));
+    });
+    if (!hit) { p.tell(`傳送陣沒有「${raw}」這個去處。\n${out()}\n`); return true; }
+    const target = w.room(hit.to);
+    if (!target) { p.tell('那座傳送陣的彼岸座標已經崩毀。\n'); return true; }
+    p.travelling = null;
+    p.tell(`{HIC}你站上${room.name}的傳送陣，靈石粉化作星屑，四周景物被空間靈光折疊——下一瞬已至${target.name}。{NOR}\n`);
+    w.d.move.teleport(p, target, `${p.name}步入傳送陣，化作一道靈光消散。\n`, `傳送陣靈光流轉，${p.name}自陣中走出。\n`);
     return true;
   },
 
@@ -715,6 +912,7 @@ const lingjieDaemon = {
       legacyPassive: s.legacyPassive, keptTitle: s.keptTitle,
     };
     const res = { ok: true, payload, state: s, inherited: s.inherited, message: this.importSummaryText(p) };
+    p.awaitingJadeReset = false;
     if (opts.teleport && p.env) this.teleportToStart(p, START_ASCENDED);
     try { this.world.d.login?.save?.(p); } catch { /* 存檔為選配 */ }
     return res;

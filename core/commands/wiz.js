@@ -58,7 +58,7 @@ export default [
     },
   },
   {
-    name: 'reset', level: 3, usage: 'reset [區域id]', help: '立刻重置區域。',
+    name: 'zreset', aliases: ['zone-reset', 'wizreset'], level: 3, usage: 'zreset [區域id]', help: '巫師用：立刻重置區域（玩家帳號角色重置請用 reset）。',
     fn(me, arg, w) {
       const z = w.zones.get(arg || me.room().zone);
       if (!z) return me.tell('沒有這個區域。\n');

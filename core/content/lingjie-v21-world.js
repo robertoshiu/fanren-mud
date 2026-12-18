@@ -3,6 +3,7 @@
 import {
   LINGJIE_BLOCKS, LINGJIE_SECTS, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_WORLD_NAME,
 } from './lingjie-sects.js';
+import { applyLingjieV22Geography } from './lingjie-v22-geo.js';
 
 const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
 const item = (name, desc, extra = {}) => ({
@@ -608,30 +609,7 @@ export function augmentLingjieWorldV21(zones) {
     }
   }
 
-  // 4) 重建全部 168 房座標與互逆出口：全靈界連續蛇行，跨板塊亦有真實出口。
-  const ordered = [];
-  for (const block of LINGJIE_BLOCKS) {
-    const z = byId.get(block.zone);
-    for (const [rid, room] of Object.entries(z.rooms)) ordered.push({ zoneId: block.zone, rid, room });
-  }
-  const W = 12;
-  ordered.forEach((entry, i) => {
-    const row = Math.floor(i / W);
-    const col = i % W;
-    entry.x = row % 2 === 0 ? col : W - 1 - col;
-    entry.y = -row;
-    entry.room.x = entry.x;
-    entry.room.y = entry.y;
-    entry.room.exits = {};
-    entry.room.block = BLOCK[entry.zoneId].id;
-    entry.room.region = BLOCK[entry.zoneId].name;
-  });
-  for (let i = 0; i < ordered.length - 1; i++) {
-    const a = ordered[i], b = ordered[i + 1];
-    const d = dirBetween(a, b);
-    if (!d) throw new Error(`v2.1 topology: ${a.zoneId}/${a.rid} → ${b.rid} not adjacent`);
-    a.room.exits[d] = `${b.zoneId}/${b.rid}`;
-    b.room.exits[OPP[d]] = `${a.zoneId}/${a.rid}`;
-  }
-  return { npcs, roomCount: ordered.length };
+  // 4) v2.2：廢除橫向直線蛇行。改由八大板塊各別載入顯式 (x,y,z) 座標、方向出口與跨大陸傳送陣。
+  const geo = applyLingjieV22Geography(byId);
+  return { npcs, roomCount: geo.roomCount, portalCount: geo.portalCount };
 }

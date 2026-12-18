@@ -1081,9 +1081,9 @@
   const DIR_VEC = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], northeast: [1, -1], northwest: [-1, -1], southeast: [1, 1], southwest: [-1, 1] };
   const DIR_CN = { north: '北', south: '南', east: '東', west: '西', northeast: '東北', northwest: '西北', southeast: '東南', southwest: '西南', up: '上', down: '下', enter: '進', out: '出' };
   const DIR_ORDER = Object.keys(DIR_CN);
-  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1' };
+  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1', floorNames: {}, overview: false, overviewData: null };
   const zOf = (r) => Number(r?.z) || 0;
-  const floorName = (z) => (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
+  const floorName = (z) => M.floorNames?.[String(z)] || (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
   const shortName = (s) => {
     const a = [...String(s ?? '')];
     return a.length > 6 ? `${a.slice(0, 5).join('')}…` : a.join('');
@@ -1097,13 +1097,18 @@
       return `${DIR_CN[dir] || dir}（${t ? t.name : '區外'}）`;
     }).join('、');
   }
+  function portalText(r) {
+    return arr(r?.portals).map((po) => `傳送陣→${po.name || po.to}`).join('、');
+  }
 
   function setMap(d) {
     const rooms = arr(d?.rooms).filter((r) => r && r.id != null);
     const zone = rooms.length ? d.zone ?? d.name ?? '' : null;
-    if (zone !== M.zone) M.fitPending = true;
+    if (zone !== M.zone) { M.fitPending = true; M.overview = false; }
     M.zone = zone;
     M.data = rooms.length ? d : null;
+    M.floorNames = d?.floorNames || {};
+    if (d?.overview) M.overviewData = d.overview;
     M.byId = new Map(rooms.map((r) => [String(r.id), r]));
     M.pos = new Map();
     // 同一格有好幾間房：沿對角線錯開
@@ -1178,6 +1183,11 @@
 
   // 置中在目前位置；不在地圖上就置中在這一層的中間
   function mapCenter() {
+    if (M.overview && M.overviewData) {
+      const b = overviewBounds();
+      M.cx = (b.x0 + b.x1) / 2; M.cy = (b.y0 + b.y1) / 2;
+      return;
+    }
     const p = M.pos.get(S.roomId);
     const cur = M.byId.get(S.roomId);
     if (p && zOf(cur) === M.viewZ) {
@@ -1195,6 +1205,14 @@
   function mapFit() {
     const measured = mapMeasure();
     if (M.fitPending && measured && M.data) {
+      if (M.overview && M.overviewData) {
+        const b = overviewBounds();
+        M.scale = clamp(Math.min(M.w / (b.x1 - b.x0 + CELL * 2.4), M.h / (b.y1 - b.y0 + CELL * 3.2)), 0.34, 2);
+        M.cx = (b.x0 + b.x1) / 2; M.cy = (b.y0 + b.y1) / 2;
+        M.fitPending = false;
+        mapView();
+        return;
+      }
       // 第一次看到這個區域：縮放到整層大致放得下（太大的區域就維持可讀的大小，靠拖曳）
       const b = mapBounds(M.viewZ);
       if (b) {
@@ -1205,6 +1223,17 @@
     }
     mapCenter();
     mapView();
+  }
+
+  function overviewBounds() {
+    const ov = M.overviewData;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const b of arr(ov?.blocks)) {
+      const r = b.bounds; if (!r) continue;
+      x0 = Math.min(x0, r.x0 * CELL - CELL * 0.55); x1 = Math.max(x1, r.x1 * CELL + CELL * 0.55);
+      y0 = Math.min(y0, r.y0 * CELL - CELL * 0.55); y1 = Math.max(y1, r.y1 * CELL + CELL * 0.55);
+    }
+    return { x0, y0, x1, y1 };
   }
 
   // 危險度：會主動攻擊的敵人比玩家強 15 級以上畫紅框、5 級以上畫橘框
@@ -1263,6 +1292,9 @@
     const d = M.data;
     const cur = M.byId.get(S.roomId);
     const multi = M.floors.length > 1;
+    if (M.overview && M.overviewData) {
+      return `${M.overviewData.title || '靈界總覽圖'}，共 ${M.overviewData.blocks?.length || 0} 大板塊、${M.overviewData.rooms?.length || 0} 個地點。目前位於${cur?.name || '靈界'}（${d.block || d.name || ''}）。`;
+    }
     let s = `${d.name || d.zone || ''}地圖，共 ${M.byId.size} 個地點${multi ? `、${M.floors.length} 層` : ''}。`;
     if (cur) {
       s += `你在${cur.name}${multi ? `（${floorName(zOf(cur))}）` : ''}`;
@@ -1273,20 +1305,59 @@
     return s;
   }
 
+  // v2.2 靈界總覽圖：八個板塊按原作方位分布，圖形範圍依當前所有板塊聯集動態縮放。
+  function overviewSvg() {
+    const ov = M.overviewData;
+    const root = sv('g', { class: 'ov-map' });
+    const labels = sv('g', { class: 'ov-labels' });
+    const dots = sv('g', { class: 'ov-dots' });
+    for (const b of arr(ov.blocks)) {
+      const r = b.bounds;
+      if (!r) continue;
+      const pad = CELL * 0.38;
+      const x = r.x0 * CELL - pad, y = r.y0 * CELL - pad;
+      const w = (r.x1 - r.x0) * CELL + pad * 2, h = (r.y1 - r.y0) * CELL + pad * 2;
+      const cur = b.id === M.zone;
+      root.append(sv('rect', { class: `ov-block ov-k${b.index % 8}${cur ? ' cur' : ''}`, x, y, width: w, height: h, rx: 10 }));
+      labels.append(sv('text', { class: `ov-block-name${cur ? ' cur' : ''}`, x: x + 10, y: y + 20 }, b.short || shortName(b.name)));
+      labels.append(sv('text', { class: 'ov-block-sub', x: x + 10, y: y + 37 }, `${b.levels}・${b.roomCount}房`));
+      for (const room of arr(ov.rooms)) {
+        if (room.zone !== b.id) continue;
+        dots.append(sv('circle', { class: `ov-dot${cur ? ' cur' : ''}`, cx: room.x * CELL, cy: room.y * CELL, r: cur ? 4.2 : 2.8 }));
+      }
+    }
+    svg.replaceChildren(root, dots, labels);
+    svg.setAttribute('aria-label', mapSummary());
+  }
+
   function mapRender() {
     const d = M.data;
     const multi = M.floors.length > 1;
     const zi = M.floors.indexOf(M.viewZ);
+    const overviewOn = !!(d && M.overview && M.overviewData);
     $('#map-empty').hidden = !!d;
-    $('#map-name').textContent = d ? d.name || d.zone || '地圖' : '地圖';
-    $('#map-floor').textContent = d && multi ? `・${floorName(M.viewZ)}` : '';
-    $('#map-zup').hidden = !multi;
-    $('#map-zdown').hidden = !multi;
+    $('#map-name').textContent = d ? overviewOn ? M.overviewData.title || '靈界總覽圖' : d.name || d.zone || '地圖' : '地圖';
+    $('#map-floor').textContent = overviewOn ? `・${M.overviewData.blocks.length} 大板塊・${M.overviewData.rooms.length} 房` : d && multi ? `・${floorName(M.viewZ)}` : '';
+    $('#map-zup').hidden = !multi || overviewOn;
+    $('#map-zdown').hidden = !multi || overviewOn;
     $('#map-zup').disabled = zi < 0 || zi >= M.floors.length - 1;
     $('#map-zdown').disabled = zi <= 0;
+    const ovBtn = $('#map-overview');
+    if (ovBtn) {
+      ovBtn.disabled = !M.overviewData;
+      ovBtn.hidden = !M.overviewData;
+      ovBtn.setAttribute('aria-pressed', String(overviewOn));
+      ovBtn.textContent = overviewOn ? '板塊圖' : '總覽';
+      ovBtn.title = overviewOn ? '回到目前板塊的 2D／垂直地圖' : '切換靈界八板塊總覽圖';
+    }
     if (!d) {
       svg.replaceChildren();
       svg.setAttribute('aria-label', '尚未取得地圖');
+      mapListRender();
+      return;
+    }
+    if (overviewOn) {
+      overviewSvg();
       mapListRender();
       return;
     }
@@ -1355,6 +1426,14 @@
     $('#map-listbtn').setAttribute('aria-pressed', String(M.listOn));
     if (!M.listOn) return;
     if (!M.data) return rerender(box, [empty('尚未取得地圖。')]);
+    if (M.overview && M.overviewData) {
+      rerender(box, [
+        h('h2', { class: 'sec-title' }, `靈界總覽（${M.overviewData.blocks.length} 大板塊）`),
+        h('ul', null, M.overviewData.blocks.map((b) => h('li', { class: b.id === M.zone ? 'cur' : null },
+          h('strong', null, b.name), h('span', { class: 'tag' }, b.levels), h('span', { class: 'exits' }, `${b.roomCount} 房${b.id === M.zone ? '・你目前的板塊' : ''}`)))),
+      ]);
+      return;
+    }
     const multi = M.floors.length > 1;
     const here = (r) => String(r.id) === S.roomId;
     const rooms = [...M.byId.values()].sort((a, b) => here(b) - here(a) || zOf(b) - zOf(a) || (Number(a.y) || 0) - (Number(b.y) || 0) || (Number(a.x) || 0) - (Number(b.x) || 0));
@@ -1363,13 +1442,14 @@
       h('ul', null, rooms.map((r) => {
         const id = String(r.id);
         const ex = exitText(r);
+        const px = portalText(r);
         return h('li', { class: here(r) ? 'cur' : null },
           here(r)
             ? h('span', { class: 'map-here' }, `${r.name}（你在這裡）`)
             : h('button', { type: 'button', 'data-fk': `map:${id}`, 'aria-label': `走到${r.name}`, onclick: () => act(`travel ${id}`, true) }, r.name),
           multi ? h('span', { class: 'tag' }, floorName(zOf(r))) : null,
           r.questTarget ? h('span', { class: 'tag on' }, '目前任務目標') : null,
-          h('span', { class: 'exits' }, ex ? `出口：${ex}` : '沒有出口'));
+          h('span', { class: 'exits' }, `${ex ? `出口：${ex}` : '沒有出口'}${px ? `｜${px}` : ''}`));
       })),
     ]);
   }
@@ -1397,10 +1477,11 @@
     const r = M.byId.get(id);
     if (!r) return;
     const ex = exitText(r);
-    if (id === S.roomId) return openPop(g, `${r.name}（你在這裡）`, [['看看四周', 'look']], ex ? `出口：${ex}` : '');
+    const px = portalText(r);
+    if (id === S.roomId) return openPop(g, `${r.name}（你在這裡）`, [['看看四周', 'look']], ex || px ? `出口：${ex || '無'}${px ? `；${px}` : ''}` : '');
     // 滑鼠點一下直接走；觸控先跳出名字確認，免得誤觸走遠路
     if (window.matchMedia('(pointer: fine)').matches) return act(`travel ${id}`, true);
-    openPop(g, r.name, [['走過去', `travel ${id}`, 'walk']], M.floors.length > 1 ? floorName(zOf(r)) : '');
+    openPop(g, r.name, [['走過去', `travel ${id}`, 'walk']], `${M.floors.length > 1 ? `${floorName(zOf(r))}　` : ''}${ex || ''}${px ? `；${px}` : ''}`);
   }
 
   function mapZoom(f) {
@@ -1433,6 +1514,14 @@
     M.listOn = !M.listOn;
     store.set('maplist', M.listOn ? '1' : '0');
     mapListRender();
+  });
+  const mapOverviewBtn = $('#map-overview');
+  if (mapOverviewBtn) mapOverviewBtn.addEventListener('click', () => {
+    if (!M.overviewData || !M.data) return;
+    M.overview = !M.overview;
+    M.fitPending = true;
+    mapRender();
+    mapFit();
   });
 
   // 拖曳平移、雙指縮放；沒移動就是點選
@@ -1608,6 +1697,73 @@
         saveFileInput.value = '';
       }
     });
+  }
+
+  // ---------- v2.2 保留帳號的角色重置（只有純靈界單機 UI 提供 resetAccount API） ----------
+  const resetBtn = $('#reset-account');
+  const resetDlg = $('#reset-dialog');
+  const resetOriginSel = $('#reset-origin');
+  const resetRootSel = $('#reset-root');
+  const resetRootRow = $('#reset-root-row');
+  const resetCheck = $('#reset-confirm-check');
+  const resetConfirmBtn = $('#reset-confirm');
+  if (window.FSS_LOCAL?.resetAccount && resetBtn && resetDlg && resetOriginSel && resetCheck && resetConfirmBtn && typeof resetDlg.showModal === 'function') {
+    resetBtn.hidden = false;
+    const syncResetDialog = () => {
+      if (resetRootRow) resetRootRow.hidden = resetOriginSel.value !== 'ascended';
+      resetConfirmBtn.disabled = !resetCheck.checked;
+      const note = $('#reset-note');
+      if (note) note.textContent = resetOriginSel.value === 'import'
+        ? '此選項只清空目前角色的進度，保留帳號；確認後請立刻在遊戲畫面貼上 ascend import <玉簡JSON>。可先下載備份 JSON。'
+        : resetOriginSel.value === 'original'
+          ? '沿用目前出身回復其起點。可先下載備份 JSON；重置只覆寫同一個角色存檔槽，不刪除帳號、密碼、角色名、其他槽位或 UI 偏好。'
+          : '可先下載備份 JSON；重置會覆寫同一個角色存檔槽，保留帳號、密碼、角色名與 UI 偏好。';
+    };
+    resetBtn.addEventListener('click', () => {
+      const info = window.FSS_LOCAL.resetInfo?.();
+      if (!info?.ok) { alert(info?.error || '請先登入角色。'); return; }
+      const line = $('#reset-account-info');
+      if (line) line.textContent = `${info.name}（帳號 ${info.id}）`;
+      const orig = resetOriginSel.querySelector('option[value="original"]');
+      if (orig) orig.textContent = `沿用目前出身：${info.originLabel}`;
+      resetOriginSel.value = 'original';
+      resetCheck.checked = false;
+      syncResetDialog();
+      resetDlg.showModal();
+    });
+    resetOriginSel.addEventListener('change', syncResetDialog);
+    resetCheck.addEventListener('change', syncResetDialog);
+    $('#reset-cancel')?.addEventListener('click', () => resetDlg.close());
+    $('#reset-backup')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = '備份下載中…';
+      try {
+        await window.FSS_LOCAL.downloadSaveFile();
+        print('\n{CYN}（已下載重置前的備份 JSON；確認備份保存後再按「確認重置角色」。）{NOR}\n');
+      } catch (err) {
+        alert(`備份下載失敗：${err?.message || err}`);
+      } finally { btn.disabled = false; btn.textContent = old; }
+    });
+    resetConfirmBtn.addEventListener('click', async () => {
+      if (!resetCheck.checked || resetConfirmBtn.disabled) return;
+      resetConfirmBtn.disabled = true;
+      const old = resetConfirmBtn.textContent;
+      resetConfirmBtn.textContent = '重置中…';
+      try {
+        await window.FSS_LOCAL.resetAccount({ origin: resetOriginSel.value, root: resetRootSel?.value || '' });
+        resetDlg.close();
+      } catch (err) {
+        alert(`角色重置失敗（存檔未被改動）：${err?.message || err}`);
+        syncResetDialog();
+      } finally {
+        resetConfirmBtn.textContent = old;
+        syncResetDialog();
+      }
+    });
+    resetDlg.addEventListener('close', () => { resetCheck.checked = false; syncResetDialog(); });
   }
 
   // ---------- 視窗與虛擬鍵盤 ----------

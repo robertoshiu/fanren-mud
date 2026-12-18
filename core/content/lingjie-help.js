@@ -37,8 +37,10 @@ ${originLines}
   大境界鎖頂依序 L1110／L1368／L1687／L2026；越級公式 ΔL = min(floor((Lm−Lp)/2×k),60)，傷害佔比 k≥30%。
   仙界預留：L2027–L2344 真仙／L2345–L2788 金仙／L2789–L3455 太乙／L3456–L4320 大羅／L4321–L4599 道祖（active=false，全宇宙終極上限 L4599）。
 
-【靈界 168 房・八大板塊（aura: spirit_rich）】
+【靈界 168 房・八大板塊 2D／垂直地理（aura: spirit_rich）】
 ${LINGJIE_BLOCKS.map((b) => `  ${b.index === 0 ? '板塊零' : `板塊${'一二三四五六七八'[b.index - 1]}`}・${b.name}（${b.levels}）：${b.desc}`).join('\n')}
+  凡人小鎮 (0,6) 為十字中心：西客棧、南靈泉溪畔、東靈氣藥田、北世家測靈廳；四宗分居四方山嶺，外城軸線北上傳送廣場入天淵。
+  天淵城十字核心、東海聖島、西境天靈城各自成域；地淵由南門西側 gate 往下（down／up 垂直負 z 一至七層與冥河）。雷鳴在東、血天西南、靈族東北、蠻荒極北、魔界另域最北。跨大陸只走 portal 傳送陣；小地圖可切換「靈界總覽圖」。
 
 【22 大拜師勢力＋99 位全等級模擬玩家】
 ${sectLines}
@@ -60,9 +62,9 @@ ${storyLines}
 ${immortalLines}
   仙界軟換代預留：仙靈力／仙元石、經驗吸收率 ×10、靈根 laws: []（時間／空間／輪迴法則）、法寶 tier:'immortal'（仙器）、3 槽預留仙傀與三尸化身掛點。資料驅動 REALMS／PLANES，開啟仙界只切設定不改 combat.js。
 
-【導引】guide sects 二十二勢力｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜blood／transform／wash／lingjie status｜body／temper／stance 法體雙修。`,
+【導引】guide sects 二十二勢力｜guide map 2D 地理與傳送陣｜guide reset 保留帳號重置｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜blood／transform／wash／lingjie status｜body／temper／stance 法體雙修。`,
 
-  sects: `{HIY}◎ 《凡人修仙傳・靈界篇》v2.1 22 大拜師勢力・99 位全等級模擬玩家 ◎{NOR}
+  sects: `{HIY}◎ 《凡人修仙傳・靈界篇》v2.2 22 大拜師勢力・99 位全等級模擬玩家 ◎{NOR}
 22 門分據八大板塊：L1 凡人可選七大門派（天淵外門／太一門／小極宮／大衍神宗／天魔宗／萬妖谷／化靈閣）；結丹起青冥衛、百造、巨猿、血骨門，元嬰起天靈、天鵬、五光、天雷，化神起聖島、靈皇、晶族，煉虛起真靈王盟、神識秘宗，合體起青元宮與涅槃聖祖宮（含寶花／元魘支線）。99 位模擬玩家覆蓋 L15–L2010，與全庫角色零重名。
 ${sectLines}
 
@@ -120,6 +122,22 @@ ${sectLines}
 仙界 9 大勢力（${RESERVED_IMMORTAL_PLAYER_COUNT} 名仙界模擬玩家，後續資料片預留）：
 ${immortalLines}
 詳細玩法：guide sects／guide lingjie。`,
+
+  map: `{HIY}◎ 靈界 v2.2 八板塊 2D／垂直地理與傳送陣 ◎{NOR}
+  風元人族南疆（x −4..+4，y +2..+9）：凡人小鎮 (0,6) 十字中心，客棧 (−1,6) 在西、靈泉溪畔 (0,7) 在南、藥田 (1,6) 在東、測靈廳 (0,5) 在北；太一純陽峰在東 (3,5)、小極寒髓谷在西北 (−3,4)、大衍千竹嶺在西 (−3,6)、天魔黑煞谷在西南 (−3,8)。中軸北上散修坊市 (0,4) → 天淵外門 (0,3) → 外城傳送廣場 (0,2)。
+  天淵城核心：南門 (0,1) → 中央廣場 (0,0)；北長老會 (0,−1) 再上飛昇台 (0,−2)，東青冥衛 (1,0)、西百造閣 (−1,0)。正東渡海到聖島渡口 (3,0) → 玉階 (4,0) → 三皇聖殿 (5,0)，北岔青元山門 (4,−1) → 青元宮 (4,−2)。正西天靈城：界碑 (−2,0) → 妖市 (−3,0) → 聖殿 (−4,0)，南谷萬妖谷、北山妖血潭與冰鳳峰。地淵：gate (−1,1) down → 一至三層 (z −1) → 四至五層 (z −2) → 六至七層 (z −3) → 東折冥河岸／陰島。
+  異族四境（x +3..+9）：飛靈聖城中央山城，北峰天鵬、東五光、南崖巨猿；東南木族聖樹林與角蚩海濱；西北影族幽暗谷與夜叉鬼淵。雷鳴（x +14..+20）西岸渡口登陸後南北分岔，北千雷谷／天雷宗、南洗靈池，極東廣寒四房環形秘境。血天（x −16..−9）北岸赤原登陸，西道血沙→血骨→血煞深淵，東道天雲→晶族，南端赤融火山與血海三房會師。靈族（x +10..+15，y −11..−6）南門入谷，五行十字以化靈池為心：東木園、西靈礦、北玄天樹、南靈衛校場，靈皇殿在東北。蠻荒（x +6..+13，y −18..−12）南端邊境營地入山，西線毒沼天狼，中軸八荒王殿放射雷鵬北峰、血池東谷、玄武與蜃龍西谷，極北集結營與神識秘境。魔界（y −24..−17）北端壁壘→前線→魔金山脈→洗煞池→西元魘、中涅槃、東寶花三始祖鼎立→南六極魔壇、血光魔海→風元血祭壇→仙界接引台。
+  小地圖：地圖面板依當前 room.zone 以顯式 (x,y,z) 繪製 2D，地淵用 up／down 換層並標示「地淵・一至三層」等；「總覽」按鈕切換靈界八板塊總覽圖。跨大陸／跨界：在傳送陣輸入 portal 看清單、portal <編號|地名> 啟動；travel 也自動經 portals 尋路。`,
+
+  reset: `{HIY}◎ 保留帳號的初始起點重置（reset）◎{NOR}
+  設計：只還原角色修為與世界進度，不刪帳號。保留：id、角色名、密碼／pwHash、性別與先天四維、建立時間、存檔槽、其他角色槽與 UI 偏好（fanren-mud:ui:*）。
+  重置：faLevel／tiLevel、level／realm／exp／pot／gold／bank、skills、family 與全部師門、quests（主線／支線／師門）、inv 與 equip、fanren（靈根／掌天瓶／法寶／傀儡／靈獸／神識海）、body、飛昇印記、kills／deaths／titles 與冷卻。
+  兩段式防誤觸：先輸入 reset（不落地，列保留／重置清單與備份提醒），60 秒內再輸入確認。戰鬥中與昏迷時禁止。
+  reset confirm　沿用目前出身（local→L1 邊陲小鎮；ascended→L987 飛昇台；已匯入者原 import 則回待匯入流程）
+  reset confirm local　重置為靈界本土凡人 L1，配發靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍、辟穀丹、凡階淬體藥散×2、低階妖血；衣甲武器已裝備、食水氣血全滿。
+  reset confirm ascended [zhen|wind|thunder|ice|dark|tian]　重置為預設飛昇 L987（預設真靈根 zhen），配發化神過渡套裝、基礎本命飛劍、銀罡傀儡、靈米餅與靈泉葫蘆。
+  reset confirm import　清空進度並保留帳號，進入待匯入狀態；接著貼 ascend import <飛昇玉簡JSON>（或 lingjie import <…>），HMAC 驗證通過才落地。
+  reset cancel 可取消（確認階段之前）。網頁單機版上方「重置角色回起點」按鈕＝同一流程，附「先下載備份 JSON」與出身選單，直接覆寫同一 fanren-mud:p:<id>；伺服器版寫回同一 data/players/<id>.json。`,
 };
 
 // 兼容 help／guide 的主題別名（不影響舊人界 xiuxian 主題）。
@@ -130,6 +148,8 @@ export const LINGJIE_TOPIC_ALIASES = {
   '洗靈': 'wash', '洗灵': 'wash', '洗靈池': 'wash', '洗灵池': 'wash', '雷鳴洗靈池': 'wash',
   '馬良': 'maliang', '马良': 'maliang', '血祭': 'maliang', '風元血祭': 'maliang', '战前整备': 'maliang',
   '出身': 'lingjie_origins', '開局': 'lingjie_origins', '开局': 'lingjie_origins', '三種出身': 'lingjie_origins',
+  '地圖': 'map', '地图': 'map', '地理': 'map', '板塊': 'map', '板块': 'map', '傳送陣': 'map', '传送阵': 'map', 'map': 'map',
+  '重置': 'reset', '重來': 'reset', '重修': 'reset', '角色重置': 'reset', '重置帳號': 'reset', 'reset': 'reset',
 };
 
 export default LINGJIE_HELP_TOPICS;

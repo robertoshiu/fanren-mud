@@ -10,7 +10,7 @@ import { LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META } from '../core/
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const pureWorld = (seed = 42) => makeWorld({ pureLingjie: true, seed });
 
-test('v2.1 世界：8 板塊精確 168 房、原有 32 房 ID 全部可達、168 房互逆連通', () => {
+test('v2.1／v2.2 世界：8 板塊精確 168 房、原有 32 房 ID 全部可達、板塊內互逆＋傳送陣全域連通', () => {
   assert.equal(LINGJIE_ZONES.length, 8);
   assert.equal(LINGJIE_ROOM_COUNT, 168);
   assert.equal(LINGJIE_BLOCKS.length, 8);
@@ -47,18 +47,30 @@ test('v2.1 世界：8 板塊精確 168 房、原有 32 房 ID 全部可達、168
     assert.ok(room, `房間 ${id}`);
     for (const f of flags) assert.ok(room.has(f), `${id} 有 ${f}`);
   }
-  // 全圖 BFS 可達 168 房且每條出口互逆。
+  // v2.2：每個板塊用普通 exits BFS 各自連通且出口互逆；跨域只由 portals 連接。
+  for (const z of w.zones.values()) {
+    const ids = z.rooms.map((r) => r.id);
+    const seen = new Set([ids[0]]);
+    const q = [ids[0]];
+    while (q.length) {
+      const room = w.room(q.shift());
+      assert.ok(room.livings().length >= 1, `${room.id} 有生怪`);
+      for (const to of Object.values(room.exits)) {
+        assert.equal(w.room(to).zone, z.id, `${room.id} → ${to} 普通出口同板塊`);
+        assert.ok(Object.values(w.room(to).exits).includes(room.id), `${room.id} → ${to} 互逆`);
+        if (!seen.has(to)) { seen.add(to); q.push(to); }
+      }
+    }
+    assert.equal(seen.size, ids.length, `${z.id} 全板塊連通`);
+  }
   const seen = new Set(['w-lingjie-mortal/border-town']);
   const q = ['w-lingjie-mortal/border-town'];
   while (q.length) {
     const room = w.room(q.shift());
-    assert.ok(room.livings().length >= 1, `${room.id} 有生怪`);
-    for (const to of Object.values(room.exits)) {
-      assert.ok(Object.values(w.room(to).exits).includes(room.id), `${room.id} → ${to} 互逆`);
-      if (!seen.has(to)) { seen.add(to); q.push(to); }
-    }
+    for (const to of [...Object.values(room.exits), ...room.portals.map((po) => po.to)]) if (!seen.has(to)) { seen.add(to); q.push(to); }
   }
-  assert.equal(seen.size, 168);
+  assert.equal(seen.size, 168, '透過跨大陸傳送陣全域可達');
+  assert.ok([...w.rooms.values()].some((r) => r.portals.length), '有跨域傳送陣');
   // 各等級帶都有怪物可練：低階到終局。
   const mobLevels = [...w.protos.values()].filter((p) => p._v21 && p.flags?.includes('animal') && !p.master && !p.flags.includes('nokill')).map((p) => p.level).sort((a, b) => a - b);
   assert.equal(mobLevels[0], 3);

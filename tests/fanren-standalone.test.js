@@ -131,6 +131,27 @@ test('獨立單機 JS：VM 沙盒只用 FANREN_LOCAL／fanren-mud: 建角存檔�
   assert.equal(pkg.payload.prefix, 'fanren-mud:');
   assert.ok(Object.keys(pkg.payload.entries).every((k) => k.startsWith('fanren-mud:')));
   assert.ok(Object.keys(pkg.payload.entries).every((k) => !k.startsWith('fss-mud:')));
+  // v2.2 網頁 resetAccount：同一個 localStorage 槽原地覆寫，保留密碼與 UI 偏好，不建立新帳號。
+  store.set('fanren-mud:ui:fs', '18');
+  const pwBefore = saved.pwHash, createdBefore = saved.created;
+  const rinfo = sandbox.FANREN_LOCAL.resetInfo();
+  assert.equal(rinfo.ok, true); assert.equal(rinfo.id, 'solo'); assert.equal(rinfo.name, '單機修士'); assert.equal(rinfo.origin, 'ascended');
+  out.length = 0;
+  const r1 = await sandbox.FANREN_LOCAL.resetAccount({ origin: 'local' });
+  assert.equal(r1.ok, true); assert.equal(r1.key, 'local'); assert.equal(r1.level, 1); assert.equal(r1.id, 'solo'); assert.equal(r1.name, '單機修士'); assert.equal(r1.room, 'w-lingjie-mortal/border-town');
+  const savedLocal = JSON.parse(store.get('fanren-mud:p:solo'));
+  assert.equal(savedLocal.id, 'solo'); assert.equal(savedLocal.name, '單機修士'); assert.equal(savedLocal.pwHash, pwBefore); assert.equal(savedLocal.created, createdBefore);
+  assert.equal(savedLocal.origin, 'fanren-mortal'); assert.equal(savedLocal.level, 1); assert.equal(savedLocal.gold, 300); assert.equal(savedLocal.location, 'w-lingjie-mortal/border-town'); assert.equal(savedLocal.inventory.length, 9);
+  assert.equal(savedLocal.fanren.body.tiLevel, 1); assert.equal(savedLocal.fanren.root, null); assert.equal(savedLocal.fanren.lingjie.origin, 'local');
+  assert.equal(store.get('fanren-mud:ui:fs'), '18', 'UI 偏好不得被重置');
+  assert.equal([...store.keys()].filter((k) => k.startsWith('fanren-mud:p:')).join(','), 'fanren-mud:p:solo', '同一個帳號槽，不新增帳號');
+  assert.match(out.join(''), /角色已重置回初始起點/);
+  out.length = 0;
+  const r2 = await sandbox.FANREN_LOCAL.resetAccount({ origin: 'ascended', root: 'thunder' });
+  assert.equal(r2.ok, true); assert.equal(r2.key, 'ascended'); assert.equal(r2.level, 987); assert.equal(r2.room, 'w-lingjie-tianyuan/feisheng-platform');
+  const savedAsc = JSON.parse(store.get('fanren-mud:p:solo'));
+  assert.equal(savedAsc.origin, 'fanren-ascended'); assert.equal(savedAsc.name, '單機修士'); assert.equal(savedAsc.pwHash, pwBefore); assert.equal(savedAsc.level, 987); assert.equal(savedAsc.location, 'w-lingjie-tianyuan/feisheng-platform');
+  assert.equal(savedAsc.fanren.root.id, 'thunder'); assert.ok(savedAsc.inventory.length >= 9); assert.equal(store.get('fanren-mud:ui:fs'), '18');
 });
 
 test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原版未被混入', async () => {

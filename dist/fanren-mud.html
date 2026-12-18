@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>凡人修仙傳・靈界篇｜fanren-mud（獨立單機版）</title>
-<meta name="claude:search" content="繁體中文純血修仙文字泥巴（MUD）遊戲《凡人修仙傳・靈界篇》fanren-mud：三種開局出身（本傳 HMAC 飛昇玉簡匯入、預設飛昇新檔、靈界本土凡人）、32 房四大板塊、驚蟄十二變、神識御寶六格輪盤、三槽化身傀儡、12 大拜師勢力與 45 位模擬玩家、四大主線到 L2026 大乘圓滿，並預留仙界 L2027–L4599。">
+<meta name="claude:search" content="繁體中文純血修仙文字泥巴（MUD）遊戲《凡人修仙傳・靈界篇》fanren-mud v2.2：三種開局出身、八大板塊 168 房 2D 地理、22 大拜師勢力、99 位模擬玩家、法體雙修、六大原作主線、保留帳號的 reset 角色重置。">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0f1a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -390,6 +390,38 @@ body.sr .map-hint { display: none; }
 [data-dir].deadly { border-color: #e5484d; color: #ff8589; box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.45); }
 [data-dir].risky { border-color: #f59e0b; color: #fbbf5a; }
 
+/* v2.2 靈界總覽圖：八板塊以各自 2D 座標聯集縮放，板塊色塊＋房位光點。 */
+.ov-block { fill: #5579a8; fill-opacity: 0.10; stroke: #49678e; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ov-block.cur { fill-opacity: 0.20; stroke: var(--gold); stroke-width: 2; }
+.ov-block.ov-k0 { fill: #62b6ff; stroke: #4e8ec2; } .ov-block.ov-k1 { fill: #e6c36a; stroke: #b39a53; }
+.ov-block.ov-k2 { fill: #70d6a1; stroke: #4b9a75; } .ov-block.ov-k3 { fill: #9aa8ff; stroke: #6d78c4; }
+.ov-block.ov-k4 { fill: #ef7d7d; stroke: #b85858; } .ov-block.ov-k5 { fill: #72d7cf; stroke: #4c9e98; }
+.ov-block.ov-k6 { fill: #f0a35e; stroke: #b87843; } .ov-block.ov-k7 { fill: #d38cf2; stroke: #995eb5; }
+.ov-dots { pointer-events: none; }
+.ov-dot { fill: #7b91b4; opacity: 0.52; }
+.ov-dot.cur { fill: #fff0c2; opacity: 0.95; }
+.ov-labels { pointer-events: none; font-family: var(--sans); }
+.ov-labels .ov-block-name { fill: var(--ink); font-size: var(--lf, 12px); font-weight: 700; paint-order: stroke; stroke: #090d18; stroke-width: calc(var(--lf, 12px) * 0.24); stroke-linejoin: round; }
+.ov-labels .ov-block-name.cur { fill: var(--gold); }
+.ov-labels .ov-block-sub { fill: var(--dim); font-size: calc(var(--lf, 12px) * 0.78); paint-order: stroke; stroke: #090d18; stroke-width: calc(var(--lf, 12px) * 0.18); stroke-linejoin: round; }
+
+/* v2.2 保留帳號的角色重置對話框（原生 dialog；僅單機純靈界 UI 使用）。 */
+.reset-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 0; border: 1px solid var(--gold2); border-radius: 14px; background: #111a2d; color: var(--ink); box-shadow: 0 20px 70px rgba(0, 0, 0, 0.65); }
+.reset-dialog::backdrop { background: rgba(3, 7, 16, 0.72); backdrop-filter: blur(2px); }
+.reset-dialog form { display: flex; flex-direction: column; gap: 11px; padding: 18px; }
+.reset-dialog h2 { margin: 0; color: var(--gold); font-size: 18px; letter-spacing: 0.08em; }
+.reset-dialog p { margin: 0; line-height: 1.65; font-size: 14px; }
+.reset-account-line { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #0c1425; }
+.reset-account-line strong { color: var(--accent); }
+.reset-field { display: flex; flex-direction: column; gap: 5px; color: var(--dim); font-size: 13px; }
+.reset-field select { width: 100%; min-height: 38px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: #0d1629; font: inherit; }
+.reset-note { color: var(--dim); font-size: 13px !important; }
+.reset-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reset-actions button { flex: 1 1 150px; min-height: 38px; }
+.reset-final button { font-weight: 700; min-height: 42px; }
+.reset-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.55; color: var(--ink); cursor: pointer; }
+.reset-check input { flex: none; margin-top: 3px; accent-color: var(--gold); }
+
 </style>
 </head>
 <body>
@@ -404,6 +436,7 @@ body.sr .map-hint { display: none; }
     <button type="button" id="font-up" aria-label="放大字體">A＋</button>
     <button type="button" id="save-export" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出存檔</button>
     <button type="button" id="save-import" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入存檔</button>
+    <button type="button" id="reset-account" hidden title="保留帳號、角色名與存檔槽，只將角色回復初始起點">重置角色回起點</button>
     <input type="file" id="save-file" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1">
     <div class="status"><span id="conn" class="dot"></span><span id="conn-text">連線中…</span></div>
   </div>
@@ -433,7 +466,7 @@ body.sr .map-hint { display: none; }
       <button type="button" data-cmd="hp">氣血</button>
     </nav>
     <nav class="chips" id="chips" aria-label="快捷指令">
-      <button type="button" data-cmd="guide lingjie">靈界總覽</button><button type="button" data-cmd="guide sects">十二勢力</button><button type="button" data-cmd="guide jingzhe">驚蟄十二變</button><button type="button" data-cmd="guide wash">洗靈池</button><button type="button" data-cmd="guide maliang">馬良戰前</button>
+      <button type="button" data-cmd="guide lingjie">靈界總覽</button><button type="button" data-cmd="guide sects">二十二勢力</button><button type="button" data-cmd="guide jingzhe">驚蟄十二變</button><button type="button" data-cmd="guide wash">洗靈池</button><button type="button" data-cmd="guide maliang">馬良戰前</button>
       <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
       <button type="button" data-cmd="look">看</button>
       <button type="button" data-tab="map">地圖</button>
@@ -518,6 +551,7 @@ body.sr .map-hint { display: none; }
           <button type="button" id="map-out" aria-label="縮小地圖">−</button>
           <button type="button" id="map-in" aria-label="放大地圖">＋</button>
           <button type="button" id="map-center" aria-label="回到目前位置"><span aria-hidden="true">◎</span></button>
+          <button type="button" id="map-overview" hidden aria-pressed="false" title="切換靈界八板塊總覽圖">總覽</button>
           <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
         </div>
       </div>
@@ -531,6 +565,36 @@ body.sr .map-hint { display: none; }
   </aside>
 </main>
 <div class="pop" id="pop" role="menu" hidden></div>
+<dialog class="reset-dialog" id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-desc">
+  <form method="dialog" id="reset-form">
+    <h2 id="reset-title">重置角色回起點</h2>
+    <p id="reset-desc">將保留你的帳號與角色名稱，僅將等級、靈根、門派、裝備與任務回復初始起點。</p>
+    <p class="reset-account-line">保留帳號：<strong id="reset-account-info">—</strong></p>
+    <label class="reset-field">重置後的出身
+      <select id="reset-origin" name="origin">
+        <option value="original">沿用目前出身</option>
+        <option value="local">靈界本土凡人（L1・邊陲小鎮）</option>
+        <option value="ascended">預設飛昇新檔（L987・九大真靈根之一）</option>
+        <option value="import">本傳飛昇玉簡匯入（先清空，再貼上玉簡）</option>
+      </select>
+    </label>
+    <label class="reset-field" id="reset-root-row" hidden>飛昇靈根
+      <select id="reset-root" name="root">
+        <option value="zhen">真靈根（金・五行合一）</option>
+        <option value="wind">風靈根</option><option value="thunder">雷靈根</option><option value="ice">冰靈根</option><option value="dark">暗靈根</option><option value="tian">天靈根</option>
+      </select>
+    </label>
+    <p class="reset-note" id="reset-note">可先下載備份 JSON；重置會覆寫同一個帳號存檔槽位，不刪除帳號、密碼、角色名或 UI 偏好。</p>
+    <div class="reset-actions">
+      <button type="button" id="reset-backup">先下載備份 JSON</button>
+      <button type="button" id="reset-cancel">取消</button>
+    </div>
+    <label class="reset-check"><input type="checkbox" id="reset-confirm-check"> 我了解修為、靈根、門派、裝備與任務將回到初始起點，並同意覆寫目前角色的存檔。</label>
+    <div class="reset-actions reset-final">
+      <button type="button" id="reset-confirm" class="primary" disabled>確認重置角色</button>
+    </div>
+  </form>
+</dialog>
 <script>
 (function () {
 "use strict";
@@ -693,6 +757,40 @@ async function downloadSaveFile() {
 let world = null;
 let ready = null;
 
+// v2.2：保留帳號的角色重置。僅在目前瀏覽器已登入角色時使用；同一個 p 物件原地還原，
+// BrowserStorage.savePlayer 會覆寫同一個 fanren-mud:p:<id>，不更動 fanren-mud:ui:* 或其他角色槽。
+function onlineResetPlayer() {
+  if (!world) return null;
+  for (const p of world.players.values()) if (p?.session && p.isPlayer) return p;
+  return null;
+}
+
+function resetInfo() {
+  const p = onlineResetPlayer();
+  if (!p) return { ok: false, error: '請先登入要重置的角色。' };
+  return { ok: true, ...world.d.lingjie.resetAccountInfo(p) };
+}
+
+async function resetAccount(options = {}) {
+  await boot();
+  const p = onlineResetPlayer();
+  if (!p) throw new Error('請先登入要重置的角色；重置只會覆寫這個帳號的存檔槽。');
+  let origin = 'original', root = '';
+  if (typeof options === 'string') {
+    const parts = options.trim().split(/\s+/).filter(Boolean);
+    origin = parts[0] || 'original'; root = parts[1] || '';
+  } else if (options && typeof options === 'object') {
+    origin = options.origin || 'original'; root = options.root || '';
+  }
+  const res = await world.d.lingjie.performAccountReset(p, { origin, root, quiet: true });
+  if (!res.ok) throw new Error(res.error || '角色重置失敗');
+  p.tell(res.message);
+  // performAccountReset 已寫回同槽；再寫一次確保 UI 推送後的最終氣血、座標與背包一致。
+  await world.d.login.save(p);
+  try { world.d.ui?.push?.(p, null, true); } catch { /* UI 選配 */ }
+  return res;
+}
+
 function boot() {
   if (world) return ready;
   const storage = new BrowserStorage();
@@ -748,6 +846,8 @@ if (typeof window !== 'undefined') {
     importSaveJson,
     downloadSaveFile,
     exportSaveFile: downloadSaveFile,
+    resetInfo,
+    resetAccount,
   };
 }
 
@@ -757,6 +857,8 @@ Object.defineProperty(__exports, "exportSaveJson", { enumerable: true, get: () =
 Object.defineProperty(__exports, "importSave", { enumerable: true, get: () => importSave });
 Object.defineProperty(__exports, "importSaveJson", { enumerable: true, get: () => importSaveJson });
 Object.defineProperty(__exports, "downloadSaveFile", { enumerable: true, get: () => downloadSaveFile });
+Object.defineProperty(__exports, "resetInfo", { enumerable: true, get: () => resetInfo });
+Object.defineProperty(__exports, "resetAccount", { enumerable: true, get: () => resetAccount });
 Object.defineProperty(__exports, "connect", { enumerable: true, get: () => connect });
 };
 __defs["core/fanren-index.js"] = function (__exports, __require) {
@@ -1346,6 +1448,12 @@ class Room extends Obj {
     this.details = proto.details || {};
     this.spawns = proto.spawns || [];
     this.floor = proto.floor || 0;
+    this.z = this.floor;
+    this.x = Number.isFinite(Number(proto.x)) ? Number(proto.x) : null;
+    this.y = Number.isFinite(Number(proto.y)) ? Number(proto.y) : null;
+    this.portals = Array.isArray(proto.portals) ? proto.portals.map((p) => ({ ...p })) : [];
+    if (proto.towerFloors) this.towerFloors = proto.towerFloors;
+    if (proto.levels) this.levels = proto.levels;
     this.aura = proto.aura || null;
   }
 
@@ -23097,8 +23205,10 @@ ${originLines}
   大境界鎖頂依序 L1110／L1368／L1687／L2026；越級公式 ΔL = min(floor((Lm−Lp)/2×k),60)，傷害佔比 k≥30%。
   仙界預留：L2027–L2344 真仙／L2345–L2788 金仙／L2789–L3455 太乙／L3456–L4320 大羅／L4321–L4599 道祖（active=false，全宇宙終極上限 L4599）。
 
-【靈界 168 房・八大板塊（aura: spirit_rich）】
+【靈界 168 房・八大板塊 2D／垂直地理（aura: spirit_rich）】
 ${LINGJIE_BLOCKS.map((b) => `  ${b.index === 0 ? '板塊零' : `板塊${'一二三四五六七八'[b.index - 1]}`}・${b.name}（${b.levels}）：${b.desc}`).join('\n')}
+  凡人小鎮 (0,6) 為十字中心：西客棧、南靈泉溪畔、東靈氣藥田、北世家測靈廳；四宗分居四方山嶺，外城軸線北上傳送廣場入天淵。
+  天淵城十字核心、東海聖島、西境天靈城各自成域；地淵由南門西側 gate 往下（down／up 垂直負 z 一至七層與冥河）。雷鳴在東、血天西南、靈族東北、蠻荒極北、魔界另域最北。跨大陸只走 portal 傳送陣；小地圖可切換「靈界總覽圖」。
 
 【22 大拜師勢力＋99 位全等級模擬玩家】
 ${sectLines}
@@ -23120,9 +23230,9 @@ ${storyLines}
 ${immortalLines}
   仙界軟換代預留：仙靈力／仙元石、經驗吸收率 ×10、靈根 laws: []（時間／空間／輪迴法則）、法寶 tier:'immortal'（仙器）、3 槽預留仙傀與三尸化身掛點。資料驅動 REALMS／PLANES，開啟仙界只切設定不改 combat.js。
 
-【導引】guide sects 二十二勢力｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜blood／transform／wash／lingjie status｜body／temper／stance 法體雙修。`,
+【導引】guide sects 二十二勢力｜guide map 2D 地理與傳送陣｜guide reset 保留帳號重置｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜blood／transform／wash／lingjie status｜body／temper／stance 法體雙修。`,
 
-  sects: `{HIY}◎ 《凡人修仙傳・靈界篇》v2.1 22 大拜師勢力・99 位全等級模擬玩家 ◎{NOR}
+  sects: `{HIY}◎ 《凡人修仙傳・靈界篇》v2.2 22 大拜師勢力・99 位全等級模擬玩家 ◎{NOR}
 22 門分據八大板塊：L1 凡人可選七大門派（天淵外門／太一門／小極宮／大衍神宗／天魔宗／萬妖谷／化靈閣）；結丹起青冥衛、百造、巨猿、血骨門，元嬰起天靈、天鵬、五光、天雷，化神起聖島、靈皇、晶族，煉虛起真靈王盟、神識秘宗，合體起青元宮與涅槃聖祖宮（含寶花／元魘支線）。99 位模擬玩家覆蓋 L15–L2010，與全庫角色零重名。
 ${sectLines}
 
@@ -23180,6 +23290,22 @@ ${sectLines}
 仙界 9 大勢力（${RESERVED_IMMORTAL_PLAYER_COUNT} 名仙界模擬玩家，後續資料片預留）：
 ${immortalLines}
 詳細玩法：guide sects／guide lingjie。`,
+
+  map: `{HIY}◎ 靈界 v2.2 八板塊 2D／垂直地理與傳送陣 ◎{NOR}
+  風元人族南疆（x −4..+4，y +2..+9）：凡人小鎮 (0,6) 十字中心，客棧 (−1,6) 在西、靈泉溪畔 (0,7) 在南、藥田 (1,6) 在東、測靈廳 (0,5) 在北；太一純陽峰在東 (3,5)、小極寒髓谷在西北 (−3,4)、大衍千竹嶺在西 (−3,6)、天魔黑煞谷在西南 (−3,8)。中軸北上散修坊市 (0,4) → 天淵外門 (0,3) → 外城傳送廣場 (0,2)。
+  天淵城核心：南門 (0,1) → 中央廣場 (0,0)；北長老會 (0,−1) 再上飛昇台 (0,−2)，東青冥衛 (1,0)、西百造閣 (−1,0)。正東渡海到聖島渡口 (3,0) → 玉階 (4,0) → 三皇聖殿 (5,0)，北岔青元山門 (4,−1) → 青元宮 (4,−2)。正西天靈城：界碑 (−2,0) → 妖市 (−3,0) → 聖殿 (−4,0)，南谷萬妖谷、北山妖血潭與冰鳳峰。地淵：gate (−1,1) down → 一至三層 (z −1) → 四至五層 (z −2) → 六至七層 (z −3) → 東折冥河岸／陰島。
+  異族四境（x +3..+9）：飛靈聖城中央山城，北峰天鵬、東五光、南崖巨猿；東南木族聖樹林與角蚩海濱；西北影族幽暗谷與夜叉鬼淵。雷鳴（x +14..+20）西岸渡口登陸後南北分岔，北千雷谷／天雷宗、南洗靈池，極東廣寒四房環形秘境。血天（x −16..−9）北岸赤原登陸，西道血沙→血骨→血煞深淵，東道天雲→晶族，南端赤融火山與血海三房會師。靈族（x +10..+15，y −11..−6）南門入谷，五行十字以化靈池為心：東木園、西靈礦、北玄天樹、南靈衛校場，靈皇殿在東北。蠻荒（x +6..+13，y −18..−12）南端邊境營地入山，西線毒沼天狼，中軸八荒王殿放射雷鵬北峰、血池東谷、玄武與蜃龍西谷，極北集結營與神識秘境。魔界（y −24..−17）北端壁壘→前線→魔金山脈→洗煞池→西元魘、中涅槃、東寶花三始祖鼎立→南六極魔壇、血光魔海→風元血祭壇→仙界接引台。
+  小地圖：地圖面板依當前 room.zone 以顯式 (x,y,z) 繪製 2D，地淵用 up／down 換層並標示「地淵・一至三層」等；「總覽」按鈕切換靈界八板塊總覽圖。跨大陸／跨界：在傳送陣輸入 portal 看清單、portal <編號|地名> 啟動；travel 也自動經 portals 尋路。`,
+
+  reset: `{HIY}◎ 保留帳號的初始起點重置（reset）◎{NOR}
+  設計：只還原角色修為與世界進度，不刪帳號。保留：id、角色名、密碼／pwHash、性別與先天四維、建立時間、存檔槽、其他角色槽與 UI 偏好（fanren-mud:ui:*）。
+  重置：faLevel／tiLevel、level／realm／exp／pot／gold／bank、skills、family 與全部師門、quests（主線／支線／師門）、inv 與 equip、fanren（靈根／掌天瓶／法寶／傀儡／靈獸／神識海）、body、飛昇印記、kills／deaths／titles 與冷卻。
+  兩段式防誤觸：先輸入 reset（不落地，列保留／重置清單與備份提醒），60 秒內再輸入確認。戰鬥中與昏迷時禁止。
+  reset confirm　沿用目前出身（local→L1 邊陲小鎮；ascended→L987 飛昇台；已匯入者原 import 則回待匯入流程）
+  reset confirm local　重置為靈界本土凡人 L1，配發靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍、辟穀丹、凡階淬體藥散×2、低階妖血；衣甲武器已裝備、食水氣血全滿。
+  reset confirm ascended [zhen|wind|thunder|ice|dark|tian]　重置為預設飛昇 L987（預設真靈根 zhen），配發化神過渡套裝、基礎本命飛劍、銀罡傀儡、靈米餅與靈泉葫蘆。
+  reset confirm import　清空進度並保留帳號，進入待匯入狀態；接著貼 ascend import <飛昇玉簡JSON>（或 lingjie import <…>），HMAC 驗證通過才落地。
+  reset cancel 可取消（確認階段之前）。網頁單機版上方「重置角色回起點」按鈕＝同一流程，附「先下載備份 JSON」與出身選單，直接覆寫同一 fanren-mud:p:<id>；伺服器版寫回同一 data/players/<id>.json。`,
 };
 
 // 兼容 help／guide 的主題別名（不影響舊人界 xiuxian 主題）。
@@ -23190,6 +23316,8 @@ const LINGJIE_TOPIC_ALIASES = {
   '洗靈': 'wash', '洗灵': 'wash', '洗靈池': 'wash', '洗灵池': 'wash', '雷鳴洗靈池': 'wash',
   '馬良': 'maliang', '马良': 'maliang', '血祭': 'maliang', '風元血祭': 'maliang', '战前整备': 'maliang',
   '出身': 'lingjie_origins', '開局': 'lingjie_origins', '开局': 'lingjie_origins', '三種出身': 'lingjie_origins',
+  '地圖': 'map', '地图': 'map', '地理': 'map', '板塊': 'map', '板块': 'map', '傳送陣': 'map', '传送阵': 'map', 'map': 'map',
+  '重置': 'reset', '重來': 'reset', '重修': 'reset', '角色重置': 'reset', '重置帳號': 'reset', 'reset': 'reset',
 };
 
 __exports.default = LINGJIE_HELP_TOPICS;
@@ -23910,6 +24038,7 @@ const { JINGZHE_FORMS, JINGZHE_FORM_BY_ID, JINGZHE_BLOOD_ITEMS, JINGZHE_ALTERNAT
 const { LINGJIE_ZONE_IDS, LINGJIE_BLOCKS, LINGJIE_WORLD, LINGJIE_WORLD_NAME, LINGJIE_SECTS, LINGJIE_SECT_FAMILIES, LINGJIE_SECT_FORCES, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_SIM_PLAYERS_COUNT, LINGJIE_SIM_PLAYERS, LINGJIE_SIM_MEMBERS, IMMORTAL_SECT_SPECS, RESERVED_IMMORTAL_PLAYER_COUNT, TOTAL_FACTIONS } = __require("core/content/lingjie-sects.js");
 const { LINGJIE_ZONES, LINGJIE_ITEM_IDS, LINGJIE_NPC_PROTOS, LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META } = __require("core/content/lingjie-world.js");
 const { FAMILIES } = __require("core/realms.js");
+const { Player } = __require("core/entity.js");
 const { LANDMARKS, AREAS } = __require("core/content/atlas.js");
 const { resolveRootEntry, resolveUnitEntry, resolveWheelEntry, resolveActivePet, resolveSeaPet, ROOTS, NATAL, BOTTLE_CAP, LEGACY_MARKS, LEGACY_PASSIVE } = __require("core/daemons/fanren.js");
 
@@ -24016,7 +24145,7 @@ const LINGJIE_HINTS = Object.freeze({
   lingjie_wash: '【雷鳴大陸・洗靈池】洗靈池可以真靈精血提純主靈根（純度 +8%），或額外覺醒 1 種副異靈根（風／雷／冰／暗，終身一次）。輸入 {HIY}wash{NOR} 查看池畔說明；wash purify 提純、wash awaken 風 覺醒副靈根。偽靈根於大乘後期（L1688+）可倚副靈根反超。',
   lingjie_maliang: '【風元血祭・戰前整備】血祭魔王馬良乃真仙下界，血祭護盾極厚！出戰前確認：① 已習並激發《辟邪神雷》破血祭護盾；② 三槽化身部署蟹道人／天煞魔屍／五子同心魔；③ 出戰靈獸位換上火須子（L1688+）；④ 神識海寄宿魔光（L1688+，免疫幻術並破馬良血祭法陣 +25%）；⑤ 六格法寶輪盤四寶齊出與驚蟄十二變法相就緒。',
   lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。',
-  lingjie_started: '【靈界篇 v2.1 浩瀚靈界】你已踏入獨立續作 fanren-mud：8 大板塊 168 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、quest 看六大主線。',
+  lingjie_started: '【靈界篇 v2.2 浩瀚靈界】你已踏入獨立續作 fanren-mud：8 大板塊 168 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
 });
 
 const MALIANG_CHECKLIST = Object.freeze([
@@ -24361,7 +24490,7 @@ const lingjieDaemon = {
       p.startRoom = START_ASCENDED;
       p.recall = START_ASCENDED;
       s.startingGift = { root: root.id, set: ['化神過渡法袍', '化神過渡玉冠', '化神過渡雲靴', '化神過渡靈帶'], natal: '基礎本命飛劍', puppet: '銀罡傀儡' };
-      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.1 預設飛昇新檔 ◆{NOR}\n你自靈界飛昇台睜開眼，化神初期的靈力在經脈中流轉；靈根【${root.name}】、標準化神過渡套裝、基礎本命飛劍與一具標準銀罡傀儡已配發，另備靈米餅與靈泉葫蘆。\n本傳限定異寶可於天淵城拍賣會／地淵秘境以同階靈寶替代。\n{HIY}（輸入 lingjie 看續作狀態；guide sects 看 22 大勢力；guide jingzhe 看驚蟄十二變；body 看法體雙修；quest 看六大主線。）{NOR}\n`;
+      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.2 預設飛昇新檔 ◆{NOR}\n你自靈界飛昇台睜開眼，化神初期的靈力在經脈中流轉；靈根【${root.name}】、標準化神過渡套裝、基礎本命飛劍與一具標準銀罡傀儡已配發，另備靈米餅與靈泉葫蘆。\n本傳限定異寶可於天淵城拍賣會／地淵秘境以同階靈寶替代。\n{HIY}（輸入 lingjie 看續作狀態；guide sects 看 22 大勢力；guide jingzhe 看驚蟄十二變；body 看法體雙修；reset 重置回起點；quest 看六大主線。）{NOR}\n`;
     } else if (key === 'local') {
       F.setLevel(p, 1);
       p.level = 1; p.realm = 0;
@@ -24390,7 +24519,7 @@ const lingjieDaemon = {
       p.startRoom = START_LOCAL;
       p.recall = START_LOCAL;
       s.cultivationBoost = { min: 3, max: 5 };
-      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.1 靈界本土凡人檔 ◆{NOR}\n人族邊陲小鎮晨霧未散，你自一間茅屋推門而出；天邊靈氣如絮，凡人也能隱約感到天地間流動的元氣。\n行囊已備：靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍、辟穀丹、凡階淬體藥散×2、低階妖血×1，飲食與武器齊全。\n你由 L1 凡人起步，靈界靈氣將令修煉加速 3x–5x；先往鎮東靈泉溪畔與藥田歷練，再輸入 linggen test zhen 到世家測靈廳覺醒靈根。\n{HIY}（入門：help family／ask 民團教頭 about 入門；拜師 bai；法體雙修：body、temper；煉功：hunt、practice、dazuo；尋路：travel 靈界藥田。quest 看六大主線。）{NOR}\n`;
+      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.2 靈界本土凡人檔 ◆{NOR}\n人族邊陲小鎮晨霧未散，你自一間茅屋推門而出；天邊靈氣如絮，凡人也能隱約感到天地間流動的元氣。\n行囊已備：靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍、辟穀丹、凡階淬體藥散×2、低階妖血×1，飲食與武器齊全。\n你由 L1 凡人起步，靈界靈氣將令修煉加速 3x–5x；小鎮中心十字往西是客棧、往南靈泉溪畔、往東藥田、往北世家測靈廳；四宗分脈分居四方山嶺。\n{HIY}（入門：help family／ask 民團教頭 about 入門；拜師 bai；法體雙修：body、temper；煉功：hunt、practice、dazuo；尋路：travel 靈界藥田；reset 可保留帳號重走流程；quest 看六大主線。）{NOR}\n`;
     } else {
       // 匯入會在 Session 收到玉簡後呼叫 importJade；此處只做最小待匯入初始化。
       p.gold = Math.max(Number(p.gold) || 0, 1000);
@@ -24427,6 +24556,202 @@ const lingjieDaemon = {
     const target = this.world.room(roomId || p.startRoom || START_ASCENDED);
     if (!target || !p?.env) return false;
     this.world.d.move.teleport(p, target);
+    return true;
+  },
+
+  // ── v2.2 保留帳號的初始起點重置（reset） ───────────────────────────────
+  resetOriginOf(p) {
+    if (p?.awaitingJadeReset) return 'import';
+    const s = p?.fanren?.lingjie;
+    if (!s) return null;
+    if (s.active) return ['local', 'ascended', 'import'].includes(s.origin) ? s.origin : null;
+    if (s.origin === 'import') return 'import';
+    return null;
+  },
+
+  resetBlocked(p) {
+    if (p.isFighting()) return '戰鬥中無法重置角色；請先脫離戰鬥（flee／打敗對手）。';
+    if (p.unconscious > 0) return '你目前昏迷不醒，無法重置角色；請先恢復意識。';
+    return null;
+  },
+
+  resetAccountInfo(p) {
+    const origin = this.resetOriginOf(p);
+    return {
+      id: p.id, name: p.name, gender: p.gender, origin,
+      originLabel: LINGJIE_ORIGINS[origin]?.name || (origin === 'import' ? '本傳飛昇玉簡匯入（待匯入）' : '尚未踏入靈界'),
+      level: Number.isFinite(Number(p.level)) ? p.level : (p.fanren?.lingjie?.active ? p.fanren.level : null),
+      canReset: !this.resetBlocked(p),
+      reason: this.resetBlocked(p) || null,
+    };
+  },
+
+  resetRequirementsText() {
+    return [
+      '  {HIG}保留：{NOR}帳號 ID、角色名稱、登入密碼／憑證、角色性別與先天四維、建立時間、存檔槽位與 UI 偏好。',
+      '  {HIY}重置：{NOR}法修／體修等級、境界、經驗、潛能、靈石、武功、門派與貢獻、主線／支線／師門任務、背包與裝備、靈根、掌天瓶、本命法寶、化身傀儡、靈獸、神識海、法體雙修、飛昇印記、擊殺／死亡統計與所有冷卻。',
+      '  {HIC}重新配發：{NOR}本地凡人 L1 配發必備飲食衣甲桃木劍、辟穀丹與淬體材料；預設飛昇 L987 配發化神套裝、本命劍與銀罡傀儡。',
+    ].join('\n');
+  },
+
+  async resetCommand(p, arg = '') {
+    const w = this.world;
+    const raw = String(arg || '').trim();
+    const parts = raw ? raw.split(/\s+/) : [];
+    const first = String(parts[0] || '').toLowerCase();
+    const blocked = this.resetBlocked(p);
+    if (blocked) { p.tell(`{YEL}${blocked}{NOR}\n`); return { ok: false, error: blocked }; }
+    if (first === 'cancel' || first === '取消' || first === '放弃' || first === '放棄') {
+      p.resetPending = null;
+      p.tell('已取消角色重置，進度保持不變。\n');
+      return { ok: false, cancelled: true };
+    }
+    if (!['confirm', '確認', '确认', 'yes', 'y'].includes(first)) {
+      const info = this.resetAccountInfo(p);
+      p.resetPending = { at: w.pulses || 0, until: (w.pulses || 0) + 240 };
+      p.tell([
+        '{HIY}◎ 保留帳號・角色重置回初始起點（尚未執行）◎{NOR}',
+        `  保留帳號：{HIW}${info.id}{NOR}／角色：{HIW}${info.name}{NOR}（存檔槽與密碼不會刪除）`,
+        `  目前出身：${info.originLabel}${info.level != null ? `・L${info.level}` : ''}`,
+        this.resetRequirementsText(),
+        '  {HIY}備份提醒：{NOR}請先下載備份（網頁上方「匯出存檔」或 reset 對話框的「先下載備份 JSON」）；單機重置會直接覆寫同一 fanren-mud:p:<id> 存檔槽。',
+        '  {HIC}二次確認（60 秒內有效）：{NOR}',
+        '    {HIG}reset confirm{NOR}　沿用原出身回復起點',
+        '    {HIG}reset confirm local{NOR}　重置為靈界本土凡人 L1（邊陲小鎮）',
+        '    {HIG}reset confirm ascended [zhen|wind|thunder|ice|dark|tian]{NOR}　重置為預設飛昇 L987',
+        '    {HIG}reset confirm import{NOR}　清空為待匯入狀態，再貼 ascend import <玉簡JSON>',
+        '  輸入 {HIG}reset cancel{NOR} 可取消；這一步尚未改動任何進度。',
+      ].join('\n') + '\n');
+      return { ok: true, pending: true, info };
+    }
+    // 確認階段：二次確認時仍必須有未過期的 reset 憑證，避免 reset confirm 直接繞過防誤觸。
+    const pending = p.resetPending;
+    if (!pending || (w.pulses || 0) > pending.until) {
+      p.resetPending = null;
+      p.tell('{YEL}請先單獨輸入 reset，查看保留／重置清單，並在 60 秒內輸入 reset confirm …。{NOR}\n');
+      return { ok: false, error: 'missing pending confirmation' };
+    }
+    p.resetPending = null;
+    let target = null, root = '';
+    for (const token of parts.slice(1)) {
+      const low = token.toLowerCase();
+      if (['original', 'same', '沿用', '原本', '原出身'].includes(low)) { target = 'original'; continue; }
+      if (['local', 'mortal', '凡人', '本土', 'local_mortal'].includes(low)) { target = 'local'; continue; }
+      if (['ascended', 'new', 'ascend_new', '飛昇', '飞升', '預設飛昇', '预设飞升'].includes(low)) { target = 'ascended'; continue; }
+      if (['import', 'ascend_import', '匯入', '汇入', '玉簡', '玉简'].includes(low)) { target = 'import'; continue; }
+      if (resolveRootEntry(token)) { root = token; continue; }
+      p.tell(`不認識的重置選項「${token}」。用法：reset confirm [local|ascended [root]|import]。\n`);
+      return { ok: false, error: 'invalid reset option' };
+    }
+    const res = await this.performAccountReset(p, { origin: target || 'original', root });
+    return res;
+  },
+
+  async performAccountReset(p, { origin = 'original', root = '', quiet = false } = {}) {
+    const w = this.world;
+    const blocked = this.resetBlocked(p);
+    if (blocked) { if (!quiet) p.tell(`{YEL}${blocked}{NOR}\n`); return { ok: false, error: blocked }; }
+    let key = String(origin || 'original').toLowerCase();
+    if (['original', 'same', '沿用', '原出身', '原本'].includes(key)) key = this.resetOriginOf(p) || 'ascended';
+    if (['mortal', '凡人', '本土'].includes(key)) key = 'local';
+    if (['new', '飛昇', '飞升', '預設飛昇', '预设飞升'].includes(key)) key = 'ascended';
+    if (['匯入', '汇入', '玉簡', '玉简'].includes(key)) key = 'import';
+    if (!['local', 'ascended', 'import'].includes(key)) {
+      const error = '沒有可沿用的出身；請使用 reset confirm local、reset confirm ascended [root] 或 reset confirm import。';
+      if (!quiet) p.tell(`{YEL}${error}{NOR}\n`);
+      return { ok: false, error };
+    }
+    let rootChoice = String(root || '').trim();
+    if (key === 'ascended') {
+      if (rootChoice && !resolveRootEntry(rootChoice)) {
+        const error = `沒有「${rootChoice}」這種靈根；可選 zhen（真靈根）、wind、thunder、ice、dark、tian。`;
+        if (!quiet) p.tell(`{YEL}${error}{NOR}\n`);
+        return { ok: false, error };
+      }
+      rootChoice = rootChoice || 'zhen';
+    } else rootChoice = '';
+
+    // 1) 先拆除外在社交／戰鬥／隊伍參照，但不更動帳號索引與登入密碼。
+    p.travelling = null;
+    try { w.d.team?.leave?.(p, true); } catch { /* 選配 */ }
+    try { if (p.isFighting()) w.d.combat?.stopAll?.(p); } catch { /* 選配 */ }
+    for (const f of [...(p.followers || [])]) { if (f.leader === p) f.leader = null; }
+    if (p.leader) p.leader.followers = (p.leader.followers || []).filter((x) => x !== p);
+    const preserved = {
+      id: p.id, name: p.name, gender: p.gender, pwHash: p.pwHash, attrs: { ...(p.attrs || {}) },
+      created: p.created, wiz: p.wiz, settings: { ...(p.settings || {}) }, aliases: { ...(p.aliases || {}) },
+    };
+    const session = p.session, uid = p.uid;
+    // 2) 以新的 Player 預設值完整清除所有舊進度／未知殘留欄位，再原地換回同一個 p 物件。
+    //    同一個 p 讓 World.players、World.livings、Session.player 與任何 UI 連線都無須重註冊。
+    const fresh = new Player(w, preserved);
+    fresh.attrs = { ...preserved.attrs };
+    for (const k of Object.keys(p)) delete p[k];
+    Object.assign(p, fresh);
+    p.uid = uid;
+    p.session = session;
+    p.resetPending = null;
+    // 3) 呼叫既有三出身初始化：重建 fanren／body、配發開局物資、補滿氣血精神內力飽食飲水。
+    const init = this.initializePlayer(p, key, { root: rootChoice || undefined });
+    if (!init.ok) return { ok: false, error: init.error || '角色初始化失敗' };
+    p.pendingIntro = null; // 立即由本次 reset 流程輸出，不拖到下一次登入
+    p.awaitingJadeReset = key === 'import';
+    const destination = key === 'local' ? START_LOCAL : START_ASCENDED;
+    const target = w.room(destination);
+    if (target) w.d.move.teleport(p, target, null, null);
+    p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili; p.food = p.maxFood; p.water = p.maxWater;
+    if (session) {
+      try { w.d.login.sendVitals(p); w.d.login.sendRoom(p); w.d.ui?.push?.(p, null, true); } catch { /* UI 選配 */ }
+    }
+    try { await w.d.login?.save?.(p); } catch { /* 儲存失敗不應假裝成功（下方 messaging 例外時另見 world.log） */ }
+    const originName = LINGJIE_ORIGINS[key]?.name || key;
+    const summary = key === 'import'
+      ? '已保留帳號並清空進度，進入【待匯入本傳飛昇玉簡】狀態。請立刻貼上：ascend import <玉簡JSON>（或 lingjie import <玉簡JSON>）；HMAC 驗證通過後才會落地化神資產。'
+      : `已保留帳號 ${p.id}／${p.name}，回到${originName}初始起點（L${Number.isFinite(Number(p.level)) ? p.level : 1}）。`;
+    const extra = key === 'local'
+      ? '背包已配齊靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍、辟穀丹、凡階淬體藥散×2、低階妖血；衣甲武器已裝備，飽食飲水全滿。'
+      : key === 'ascended' ? '已配發化神過渡套裝、基礎本命飛劍、標準銀罡傀儡與靈米餅、靈泉葫蘆；飽食飲水全滿。' : '';
+    const message = `{HIM}◎ 角色已重置回初始起點 ◎{NOR}\n  ${summary}\n  ${extra}\n  保留：帳號 ID／角色名／登入憑證／性別天賦／存檔槽／UI 偏好；已寫回原存檔槽。\n`;
+    if (!quiet) p.tell(message);
+    return { ok: true, key, origin: key, id: p.id, name: p.name, level: p.level, room: p.room()?.id || destination, awaitingJade: key === 'import', message };
+  },
+
+  // v2.2：跨大陸／跨界傳送陣。只讀目前房間的 room.portals；各板塊內部一般移動仍走 exits。
+  portalCommand(p, arg = '') {
+    const w = this.world;
+    const room = p?.room?.();
+    if (!room) return false;
+    if (p.isFighting()) { p.tell('{HIR}戰鬥中氣息翻湧，無法穩住傳送陣的空間波動。{NOR}\n'); return true; }
+    if (p.unconscious > 0 || p.ghost) { p.tell('{YEL}你現在神智昏沉，無法啟用傳送陣。{NOR}\n'); return true; }
+    const list = Array.isArray(room.portals) ? room.portals : [];
+    if (!list.length) {
+      p.tell('這裡沒有跨大陸傳送陣。天淵城跨大陸傳送大殿、外城傳送廣場、各族傳送陣與兩界壁壘設有主要陣台；也可以 travel 〈地標〉 自動經傳送陣前往。\n');
+      return true;
+    }
+    const out = () => list.map((po, i) => {
+      const target = w.room(po.to);
+      return `  ${i + 1}. ${target?.name || po.to}（${po.label || '傳送'}）`;
+    }).join('\n');
+    const raw = String(arg || '').trim();
+    if (!raw) {
+      p.tell(`{HIC}◎ ${room.name}・傳送陣 ◎{NOR}\n${out()}\n輸入 portal 〈編號｜地名〉 啟動傳送陣。\n`);
+      return true;
+    }
+    const key = raw.toLowerCase();
+    let hit = null;
+    const num = Number(raw);
+    if (Number.isInteger(num) && num >= 1 && num <= list.length) hit = list[num - 1];
+    if (!hit) hit = list.find((po) => po.to.toLowerCase() === key || (po.to.split('/')[1] || '').toLowerCase() === key);
+    if (!hit) hit = list.find((po) => {
+      const target = w.room(po.to);
+      return target && (target.name.includes(raw) || raw.includes(target.name) || String(po.label || '').includes(raw));
+    });
+    if (!hit) { p.tell(`傳送陣沒有「${raw}」這個去處。\n${out()}\n`); return true; }
+    const target = w.room(hit.to);
+    if (!target) { p.tell('那座傳送陣的彼岸座標已經崩毀。\n'); return true; }
+    p.travelling = null;
+    p.tell(`{HIC}你站上${room.name}的傳送陣，靈石粉化作星屑，四周景物被空間靈光折疊——下一瞬已至${target.name}。{NOR}\n`);
+    w.d.move.teleport(p, target, `${p.name}步入傳送陣，化作一道靈光消散。\n`, `傳送陣靈光流轉，${p.name}自陣中走出。\n`);
     return true;
   },
 
@@ -24599,6 +24924,7 @@ const lingjieDaemon = {
       legacyPassive: s.legacyPassive, keptTitle: s.keptTitle,
     };
     const res = { ok: true, payload, state: s, inherited: s.inherited, message: this.importSummaryText(p) };
+    p.awaitingJadeReset = false;
     if (opts.teleport && p.env) this.teleportToStart(p, START_ASCENDED);
     try { this.world.d.login?.save?.(p); } catch { /* 存檔為選配 */ }
     return res;
@@ -26110,6 +26436,7 @@ __defs["core/content/lingjie-v21-world.js"] = function (__exports, __require) {
 // v2.1 浩瀚靈界：在既有 32 房與 NPC 之上，擴充為 8 大板塊・168 房、22 門派師尊與全年齡段怪物。
 // 舊房 ID 全部沿用；原屬天淵的雷鳴渡口、洗靈池、廣寒殘門三個舊座標改隸雷鳴板塊，舊位置由 world 別名相容。
 const { LINGJIE_BLOCKS, LINGJIE_SECTS, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_WORLD_NAME } = __require("core/content/lingjie-sects.js");
+const { applyLingjieV22Geography } = __require("core/content/lingjie-v22-geo.js");
 
 const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
 const item = (name, desc, extra = {}) => ({
@@ -26715,38 +27042,304 @@ function augmentLingjieWorldV21(zones) {
     }
   }
 
-  // 4) 重建全部 168 房座標與互逆出口：全靈界連續蛇行，跨板塊亦有真實出口。
-  const ordered = [];
-  for (const block of LINGJIE_BLOCKS) {
-    const z = byId.get(block.zone);
-    for (const [rid, room] of Object.entries(z.rooms)) ordered.push({ zoneId: block.zone, rid, room });
-  }
-  const W = 12;
-  ordered.forEach((entry, i) => {
-    const row = Math.floor(i / W);
-    const col = i % W;
-    entry.x = row % 2 === 0 ? col : W - 1 - col;
-    entry.y = -row;
-    entry.room.x = entry.x;
-    entry.room.y = entry.y;
-    entry.room.exits = {};
-    entry.room.block = BLOCK[entry.zoneId].id;
-    entry.room.region = BLOCK[entry.zoneId].name;
-  });
-  for (let i = 0; i < ordered.length - 1; i++) {
-    const a = ordered[i], b = ordered[i + 1];
-    const d = dirBetween(a, b);
-    if (!d) throw new Error(`v2.1 topology: ${a.zoneId}/${a.rid} → ${b.rid} not adjacent`);
-    a.room.exits[d] = `${b.zoneId}/${b.rid}`;
-    b.room.exits[OPP[d]] = `${a.zoneId}/${a.rid}`;
-  }
-  return { npcs, roomCount: ordered.length };
+  // 4) v2.2：廢除橫向直線蛇行。改由八大板塊各別載入顯式 (x,y,z) 座標、方向出口與跨大陸傳送陣。
+  const geo = applyLingjieV22Geography(byId);
+  return { npcs, roomCount: geo.roomCount, portalCount: geo.portalCount };
 }
 
 Object.defineProperty(__exports, "V21_ROOM_SPECS", { enumerable: true, get: () => V21_ROOM_SPECS });
 Object.defineProperty(__exports, "V21_MORTAL_ITEMS", { enumerable: true, get: () => V21_MORTAL_ITEMS });
 Object.defineProperty(__exports, "V21_TIANYUAN_ITEMS", { enumerable: true, get: () => V21_TIANYUAN_ITEMS });
 Object.defineProperty(__exports, "augmentLingjieWorldV21", { enumerable: true, get: () => augmentLingjieWorldV21 });
+};
+__defs["core/content/lingjie-v22-geo.js"] = function (__exports, __require) {
+// 凡人修仙傳・靈界篇 v2.2：八大板塊的顯式 2D／垂直地理、互逆出口與跨大陸傳送陣。
+// 座標慣例：x 向東為正、向西為負；y 向南（凡人小鎮方向）為正、向北（蠻荒方向）為負；
+// z 為垂直高度（正為上層、負為地淵），地表為 0。所有 room id 均為 zone 內本地 id。
+//
+// 本檔只宣告資料，不依賴世界是否已載入；applyLingjieV22Geography 在 v2.1 建完房後覆寫座標和 exits。
+
+const LINGJIE_FLOOR_NAMES = Object.freeze({
+  'w-lingjie-tianyuan': Object.freeze({
+    '0': '地面・天淵城／東海／西境', '-1': '地淵・一至三層', '-2': '地淵・四至五層', '-3': '地淵・六至七層與冥河',
+  }),
+});
+
+const LINGJIE_GEOGRAPHY = Object.freeze({
+  'w-lingjie-mortal': {
+    name: '風元大陸・南疆凡人鎮與四宗外城',
+    coords: {
+      'border-town': [0, 6], 'border-inn': [-1, 6], 'spirit-spring-creek': [0, 7], 'spirit-herb-fields': [1, 6], 'clan-root-hall': [0, 5],
+      'village-bamboo-grove': [-1, 7], 'mortal-militia-yard': [1, 7],
+      'taiyi-outer-gate': [2, 5], 'taiyi-sun-hall': [3, 5],
+      'xiaoji-frost-path': [-2, 4], 'xiaoji-ice-palace': [-3, 4],
+      'dayan-bamboo-ridge': [-2, 6], 'dayan-puppet-hall': [-3, 6],
+      'tianmo-ash-valley': [-2, 7], 'tianmo-altar': [-3, 8],
+      'outer-rogue-market': [0, 4], 'rogue-teahouse': [1, 4],
+      'tianyuan-outer-yard': [0, 3], 'outer-dormitory': [-1, 3], 'body-tempering-spring': [1, 3], 'outer-teleport-square': [0, 2],
+      'qingxi-herb-valley': [2, 4], 'qingxi-deep-gorge': [3, 4], 'spirit-beast-woods': [2, 3], 'spirit-beast-deep': [3, 3],
+      'low-spirit-mine': [-2, 3], 'low-spirit-mine-deep': [-3, 3], 'spirit-gathering-tower': [-1, 2],
+    },
+    edges: [
+      ['border-town', 'border-inn', 'west', 'east'], ['border-town', 'spirit-spring-creek'], ['border-town', 'spirit-herb-fields'], ['border-town', 'clan-root-hall'],
+      ['border-inn', 'village-bamboo-grove'], ['border-inn', 'dayan-bamboo-ridge'],
+      ['spirit-spring-creek', 'village-bamboo-grove'], ['spirit-spring-creek', 'mortal-militia-yard'],
+      ['spirit-herb-fields', 'mortal-militia-yard'], ['village-bamboo-grove', 'tianmo-ash-valley', 'west', 'east'],
+      ['clan-root-hall', 'outer-rogue-market'], ['outer-rogue-market', 'rogue-teahouse'], ['rogue-teahouse', 'taiyi-outer-gate', 'northeast', 'southwest'],
+      ['taiyi-outer-gate', 'taiyi-sun-hall'], ['rogue-teahouse', 'qingxi-herb-valley', 'east', 'west'],
+      ['qingxi-herb-valley', 'qingxi-deep-gorge'], ['qingxi-herb-valley', 'spirit-beast-woods'], ['qingxi-deep-gorge', 'spirit-beast-deep'],
+      ['spirit-beast-woods', 'spirit-beast-deep'],
+      ['clan-root-hall', 'xiaoji-frost-path', 'southwest', 'northeast'], ['xiaoji-frost-path', 'xiaoji-ice-palace'],
+      ['xiaoji-frost-path', 'low-spirit-mine', 'south', 'north'], ['low-spirit-mine', 'low-spirit-mine-deep'],
+      ['outer-rogue-market', 'tianyuan-outer-yard'], ['tianyuan-outer-yard', 'outer-dormitory'], ['tianyuan-outer-yard', 'body-tempering-spring'],
+      ['tianyuan-outer-yard', 'outer-teleport-square'], ['outer-dormitory', 'spirit-gathering-tower', 'south', 'north'], ['spirit-gathering-tower', 'outer-teleport-square', 'east', 'west'],
+      ['dayan-bamboo-ridge', 'dayan-puppet-hall'], ['dayan-bamboo-ridge', 'tianmo-ash-valley', 'south', 'north'],
+      ['tianmo-ash-valley', 'tianmo-altar', 'southwest', 'northeast'],
+      ['spirit-beast-woods', 'body-tempering-spring', 'west', 'east'],
+      ['outer-dormitory', 'outer-teleport-square', 'southeast', 'northwest'],
+    ],
+  },
+  'w-lingjie-tianyuan': {
+    name: '風元大陸・天淵城、東海聖島、西境天靈城與地淵',
+    floorNames: { '0': '地面・天淵城／東海／西境', '-1': '地淵・一至三層', '-2': '地淵・四至五層', '-3': '地淵・六至七層與冥河' },
+    coords: {
+      'tianyuan-south-gate': [0, 1], 'tianyuan-outer-market': [0, 0], 'tianyuan-elder-hall': [0, -1], 'qingming-hall': [1, 0], 'qingming-barracks': [1, -1],
+      'baizao-pavilion': [-1, 0], 'baizao-forge': [-1, -1], 'tianyuan-zuixian-inn': [1, 1], 'tianyuan-teleport-hall': [2, -1], 'feisheng-platform': [0, -2],
+      'shengdao-pier': [3, 0], 'shengdao-square': [4, 0], 'shengdao-hall': [5, 0], 'qingyuan-mountain-gate': [4, -1], 'qingyuan-palace': [4, -2],
+      'tianling-border': [-2, 0], 'tianling-market': [-3, 0], 'tianling-palace': [-4, 0], 'wanyao-valley-outer': [-3, 1], 'wanyao-valley': [-4, 1],
+      'yaoxue-pool': [-4, -1], 'ice-phoenix-peak': [-4, -2],
+      'diyuan-gate': [-1, 1, 0], 'diyuan-layer-1': [-1, 1, -1], 'diyuan-layer-4': [-1, 1, -2], 'diyuan-lair': [-1, 1, -3], 'minghe-bank': [0, 1, -3], 'minghe-island': [1, 1, -3],
+    },
+    edges: [
+      ['tianyuan-south-gate', 'tianyuan-outer-market'], ['tianyuan-south-gate', 'tianyuan-zuixian-inn'], ['tianyuan-south-gate', 'diyuan-gate'],
+      ['tianyuan-outer-market', 'tianyuan-elder-hall'], ['tianyuan-outer-market', 'qingming-hall'], ['tianyuan-outer-market', 'baizao-pavilion'], ['tianyuan-outer-market', 'tianyuan-zuixian-inn', 'southeast', 'northwest'],
+      ['tianyuan-elder-hall', 'feisheng-platform'], ['tianyuan-elder-hall', 'qingming-barracks'], ['tianyuan-elder-hall', 'baizao-forge'],
+      ['qingming-hall', 'qingming-barracks'], ['qingming-hall', 'tianyuan-zuixian-inn'], ['qingming-hall', 'shengdao-pier', 'east', 'west'],
+      ['qingming-barracks', 'tianyuan-teleport-hall'], ['baizao-pavilion', 'baizao-forge'], ['baizao-pavilion', 'tianling-border'],
+      ['shengdao-pier', 'shengdao-square'], ['shengdao-square', 'shengdao-hall'], ['shengdao-square', 'qingyuan-mountain-gate'], ['qingyuan-mountain-gate', 'qingyuan-palace'],
+      ['tianling-border', 'tianling-market'], ['tianling-market', 'tianling-palace'], ['tianling-market', 'wanyao-valley-outer'], ['wanyao-valley-outer', 'wanyao-valley'],
+      ['tianling-palace', 'yaoxue-pool'], ['yaoxue-pool', 'ice-phoenix-peak'],
+      ['diyuan-gate', 'diyuan-layer-1'], ['diyuan-layer-1', 'diyuan-layer-4'], ['diyuan-layer-4', 'diyuan-lair'], ['diyuan-lair', 'minghe-bank'], ['minghe-bank', 'minghe-island'],
+    ],
+  },
+  'w-lingjie-fengyuan-clans': {
+    name: '風元大陸・異族四境',
+    coords: {
+      'feiling-border-gate': [4, -4], 'feiling-sacred-city': [6, -4], 'feiling-training-ground': [5, -4], 'feiling-teleport-array': [7, -5],
+      'tianpeng-outer-forest': [6, -5], 'tianpeng-hall': [6, -6], 'wuguang-corridor': [7, -4], 'wuguang-altar': [8, -4], 'juyuan-stone-road': [5, -3], 'juyuan-cliff': [5, -2],
+      'muzu-waterfall-gate': [7, -3], 'muzu-sacred-grove': [8, -3], 'muzu-tree-hall': [9, -3], 'jiaochi-seashore': [8, -2], 'jiaochi-coral-hall': [9, -2],
+      'yingzu-dark-valley': [5, -5], 'yingzu-dark-market': [4, -5], 'yecha-abyss': [4, -6], 'ten-thousand-auction': [4, -3], 'ten-thousand-council': [3, -3],
+    },
+    edges: [
+      ['feiling-border-gate', 'feiling-training-ground'], ['feiling-training-ground', 'feiling-sacred-city'], ['feiling-sacred-city', 'tianpeng-outer-forest'], ['tianpeng-outer-forest', 'tianpeng-hall'],
+      ['feiling-sacred-city', 'wuguang-corridor'], ['wuguang-corridor', 'wuguang-altar'], ['feiling-sacred-city', 'juyuan-stone-road', 'southwest', 'northeast'], ['juyuan-stone-road', 'juyuan-cliff'],
+      ['feiling-sacred-city', 'feiling-teleport-array', 'northeast', 'southwest'], ['feiling-teleport-array', 'tianpeng-outer-forest'], ['feiling-sacred-city', 'muzu-waterfall-gate', 'southeast', 'northwest'],
+      ['muzu-waterfall-gate', 'muzu-sacred-grove'], ['muzu-sacred-grove', 'muzu-tree-hall'], ['muzu-sacred-grove', 'jiaochi-seashore'], ['jiaochi-seashore', 'jiaochi-coral-hall'], ['muzu-tree-hall', 'jiaochi-coral-hall', 'south', 'north'],
+      ['feiling-training-ground', 'yingzu-dark-valley', 'north', 'south'], ['yingzu-dark-valley', 'yingzu-dark-market', 'west', 'east'], ['yingzu-dark-market', 'yecha-abyss', 'north', 'south'],
+      ['feiling-border-gate', 'ten-thousand-auction', 'north', 'south'], ['ten-thousand-auction', 'ten-thousand-council'], ['ten-thousand-auction', 'juyuan-stone-road', 'east', 'west'],
+    ],
+  },
+  'w-lingjie-leiming': {
+    name: '雷鳴大陸與廣寒界秘境',
+    coords: {
+      'leiming-continent': [14, 0], 'thunder-plains-south': [15, 1], 'thunder-plains-north': [15, -1], 'thousand-thunder-outer': [16, -1], 'thousand-thunder-core': [18, -2],
+      'tianlei-gate': [16, -2], 'tianlei-drill-ground': [17, -2], 'tianlei-temple': [16, -3], 'thunder-battlefield-west': [17, -1], 'thunder-battlefield-east': [18, -1],
+      'jiaochi-thunder-outpost': [19, -1], 'wilderness-road-gate': [17, 0], 'wash-spirit-valley': [16, 1], 'wash-spirit-pool': [17, 1],
+      'guanghan-ruin': [18, 1], 'guanghan-outer-hall': [19, 1], 'guanghan-herb-garden': [19, 0], 'guanghan-palace-ruins': [18, 0],
+    },
+    edges: [
+      ['leiming-continent', 'thunder-plains-south', 'southeast', 'northwest'], ['leiming-continent', 'thunder-plains-north', 'northeast', 'southwest'],
+      ['thunder-plains-north', 'thousand-thunder-outer'], ['thousand-thunder-outer', 'tianlei-gate'], ['tianlei-gate', 'tianlei-temple'], ['tianlei-gate', 'tianlei-drill-ground'],
+      ['tianlei-drill-ground', 'thousand-thunder-core'], ['tianlei-drill-ground', 'thunder-battlefield-west'], ['thousand-thunder-outer', 'thunder-battlefield-west'],
+      ['thunder-battlefield-west', 'thunder-battlefield-east'], ['thunder-battlefield-east', 'jiaochi-thunder-outpost'],
+      ['thunder-plains-south', 'wash-spirit-valley'], ['wash-spirit-valley', 'wash-spirit-pool'], ['wash-spirit-pool', 'guanghan-ruin'], ['guanghan-ruin', 'guanghan-outer-hall'],
+      ['guanghan-ruin', 'guanghan-palace-ruins'], ['guanghan-outer-hall', 'guanghan-herb-garden'], ['guanghan-herb-garden', 'guanghan-palace-ruins'],
+      ['guanghan-herb-garden', 'jiaochi-thunder-outpost'], ['wash-spirit-pool', 'wilderness-road-gate'], ['wilderness-road-gate', 'thunder-battlefield-west'], ['wilderness-road-gate', 'guanghan-palace-ruins'],
+    ],
+  },
+  'w-lingjie-xuetian': {
+    name: '血天大陸與天雲十三族',
+    coords: {
+      'xuetian-crimson-border': [-12, 6], 'blood-sand-east': [-13, 7], 'blood-sand-west': [-14, 8], 'xuegu-outer-mountain': [-15, 9], 'xuegu-blood-hall': [-15, 10], 'xuegu-main-hall': [-15, 11], 'blood-sha-temper-abyss': [-14, 12],
+      'tianyun-border-gate': [-11, 7], 'tianyun-sacred-market': [-10, 7], 'tianyun-trial-ground': [-10, 8], 'crystal-outer-hall': [-9, 8], 'tianyun-crystal-palace': [-9, 9],
+      'chirong-foothills': [-10, 10], 'chirong-volcano': [-11, 11], 'blood-sea-coast': [-13, 12], 'blood-sea-spirit-vein': [-12, 12], 'blood-sea-altar': [-11, 12],
+      'xuetian-ancient-battlefield': [-12, 8], 'xuetian-ancient-teleport': [-12, 7], 'fengyuan-blood-outpost': [-11, 9],
+    },
+    edges: [
+      ['xuetian-crimson-border', 'blood-sand-east', 'southwest', 'northeast'], ['xuetian-crimson-border', 'xuetian-ancient-teleport'], ['xuetian-crimson-border', 'tianyun-border-gate', 'southeast', 'northwest'],
+      ['blood-sand-east', 'blood-sand-west', 'southwest', 'northeast'], ['blood-sand-west', 'xuegu-outer-mountain', 'southwest', 'northeast'], ['xuegu-outer-mountain', 'xuegu-blood-hall'], ['xuegu-blood-hall', 'xuegu-main-hall'],
+      ['xuegu-main-hall', 'blood-sha-temper-abyss', 'southeast', 'northwest'], ['blood-sha-temper-abyss', 'blood-sea-coast'],
+      ['blood-sand-east', 'xuetian-ancient-teleport'], ['tianyun-border-gate', 'xuetian-ancient-teleport'], ['xuetian-ancient-teleport', 'xuetian-ancient-battlefield'],
+      ['xuetian-ancient-battlefield', 'fengyuan-blood-outpost'], ['fengyuan-blood-outpost', 'chirong-foothills', 'southeast', 'northwest'],
+      ['tianyun-border-gate', 'tianyun-sacred-market'], ['tianyun-sacred-market', 'tianyun-trial-ground'], ['tianyun-trial-ground', 'crystal-outer-hall'], ['crystal-outer-hall', 'tianyun-crystal-palace'],
+      ['chirong-foothills', 'tianyun-crystal-palace', 'northeast', 'southwest'], ['chirong-foothills', 'chirong-volcano', 'southwest', 'northeast'], ['chirong-volcano', 'blood-sea-altar'],
+      ['blood-sea-altar', 'blood-sea-spirit-vein'], ['blood-sea-spirit-vein', 'blood-sea-coast'],
+    ],
+  },
+  'w-lingjie-lingzu': {
+    name: '靈族聖域・天靈聖境',
+    coords: {
+      'lingjing-green-gate': [12, -6], 'five-elements-spring-south': [12, -7], 'five-elements-spring-north': [11, -7], 'lingzu-outer-market': [13, -7],
+      'hualingge-courtyard': [11, -8], 'hualingge': [10, -8], 'lingwei-drill-ground': [12, -8], 'five-elements-trial-array': [13, -8], 'lingzu-teleport-array': [14, -8],
+      'hualing-pool': [12, -9], 'lingmu-garden': [13, -9], 'spirit-stone-mother-vein': [11, -9], 'linghuang-temple': [13, -10], 'xuantian-tree-foot': [12, -10], 'linghuang-outer-hall': [14, -10], 'xuantian-altar': [12, -11],
+    },
+    edges: [
+      ['lingjing-green-gate', 'five-elements-spring-south'], ['five-elements-spring-south', 'five-elements-spring-north'], ['five-elements-spring-north', 'hualingge-courtyard'],
+      ['hualingge-courtyard', 'hualingge'], ['five-elements-spring-south', 'lingwei-drill-ground'], ['lingwei-drill-ground', 'hualingge-courtyard'],
+      ['lingwei-drill-ground', 'five-elements-trial-array'], ['hualingge-courtyard', 'spirit-stone-mother-vein', 'north', 'south'],
+      ['lingwei-drill-ground', 'hualing-pool'], ['hualing-pool', 'spirit-stone-mother-vein'], ['hualing-pool', 'lingmu-garden'], ['hualing-pool', 'xuantian-tree-foot'],
+      ['five-elements-spring-south', 'lingzu-outer-market'], ['lingzu-outer-market', 'five-elements-trial-array'], ['lingzu-outer-market', 'lingzu-teleport-array', 'southeast', 'northwest'],
+      ['five-elements-trial-array', 'lingzu-teleport-array'], ['five-elements-trial-array', 'lingmu-garden'],
+      ['xuantian-tree-foot', 'xuantian-altar'], ['xuantian-tree-foot', 'linghuang-temple'], ['lingmu-garden', 'linghuang-temple'], ['linghuang-temple', 'linghuang-outer-hall'],
+    ],
+  },
+  'w-lingjie-wilds': {
+    name: '蠻荒界域・八荒山與真靈古巢',
+    coords: {
+      'wilds-border': [8, -12], 'wilds-market-camp': [7, -12], 'cross-clan-camp': [9, -18], 'bahuang-foothill-gate': [8, -13], 'bahuang-foothills': [8, -14], 'bahuang-trail': [8, -15], 'bahuang-zhenling-palace': [8, -16],
+      'zhenling-blood-pool': [9, -16], 'leipeng-nest': [8, -18], 'ancient-zhenling-forbidden': [7, -17], 'wilds-ancient-altar': [9, -17], 'leipeng-peak-path': [8, -17],
+      'miasma-swamp-outer': [6, -12], 'miasma-swamp-deep': [6, -13], 'tianlang-plains-south': [7, -13], 'tianlang-plains-north': [7, -14],
+      'xuanwu-ice-abyss': [7, -16], 'shenlong-illusion-sea': [6, -16], 'shenshi-illusion-forest': [10, -16], 'shenshi-sanctum': [10, -17],
+    },
+    edges: [
+      ['wilds-border', 'wilds-market-camp'], ['wilds-border', 'bahuang-foothill-gate'], ['wilds-market-camp', 'miasma-swamp-outer'], ['wilds-market-camp', 'tianlang-plains-south'],
+      ['miasma-swamp-outer', 'miasma-swamp-deep'], ['miasma-swamp-deep', 'tianlang-plains-south'], ['tianlang-plains-south', 'tianlang-plains-north'], ['tianlang-plains-north', 'bahuang-foothills'],
+      ['bahuang-foothill-gate', 'bahuang-foothills'], ['bahuang-foothills', 'bahuang-trail'], ['bahuang-trail', 'bahuang-zhenling-palace'],
+      ['bahuang-zhenling-palace', 'leipeng-peak-path'], ['leipeng-peak-path', 'leipeng-nest'], ['bahuang-zhenling-palace', 'zhenling-blood-pool'], ['bahuang-zhenling-palace', 'xuanwu-ice-abyss'],
+      ['xuanwu-ice-abyss', 'shenlong-illusion-sea'], ['xuanwu-ice-abyss', 'ancient-zhenling-forbidden'], ['zhenling-blood-pool', 'shenshi-illusion-forest'],
+      ['zhenling-blood-pool', 'wilds-ancient-altar'], ['leipeng-peak-path', 'wilds-ancient-altar'], ['wilds-ancient-altar', 'cross-clan-camp'], ['wilds-ancient-altar', 'shenshi-sanctum'],
+      ['shenshi-illusion-forest', 'shenshi-sanctum'], ['leipeng-nest', 'cross-clan-camp'], ['shenshi-sanctum', 'cross-clan-camp', 'southwest', 'northeast'],
+    ],
+  },
+  'w-lingjie-mojie': {
+    name: '魔界聖域與風元血祭',
+    coords: {
+      'realm-barrier': [0, -24], 'allied-supply-camp': [-1, -23], 'majie-frontline': [0, -23], 'demon-gold-outer': [1, -23], 'demon-gold-deep': [1, -22], 'sha-temper-outer': [0, -22], 'sha-temper-pool': [0, -21],
+      'yuanyan-eternal-night-road': [-1, -20], 'yuanyan-domain': [-2, -20], 'nirvana-front-hall': [0, -20], 'nirvana-palace': [0, -19], 'baohua-flower-sea': [1, -20], 'baohua-palace': [2, -20],
+      'qingyuan-palace': [-3, -20], 'six-extremes-altar': [-1, -19], 'blood-light-sea': [1, -19], 'fengyuan-blood-altar': [0, -18], 'feisheng-immortal-dais': [0, -17],
+    },
+    edges: [
+      ['realm-barrier', 'majie-frontline'], ['realm-barrier', 'allied-supply-camp', 'southwest', 'northeast'], ['allied-supply-camp', 'majie-frontline'], ['majie-frontline', 'demon-gold-outer'], ['majie-frontline', 'sha-temper-outer'],
+      ['demon-gold-outer', 'demon-gold-deep'], ['demon-gold-deep', 'sha-temper-outer'], ['sha-temper-outer', 'sha-temper-pool'],
+      ['sha-temper-pool', 'yuanyan-eternal-night-road', 'southwest', 'northeast'], ['sha-temper-pool', 'nirvana-front-hall'], ['sha-temper-pool', 'baohua-flower-sea', 'southeast', 'northwest'],
+      ['yuanyan-eternal-night-road', 'yuanyan-domain'], ['yuanyan-eternal-night-road', 'nirvana-front-hall'], ['yuanyan-domain', 'qingyuan-palace'], ['yuanyan-domain', 'six-extremes-altar', 'southeast', 'northwest'],
+      ['nirvana-front-hall', 'baohua-flower-sea'], ['nirvana-front-hall', 'nirvana-palace'], ['baohua-flower-sea', 'baohua-palace'], ['baohua-flower-sea', 'blood-light-sea'], ['baohua-palace', 'blood-light-sea', 'southwest', 'northeast'],
+      ['nirvana-palace', 'six-extremes-altar'], ['nirvana-palace', 'blood-light-sea'], ['nirvana-palace', 'fengyuan-blood-altar'],
+      ['six-extremes-altar', 'fengyuan-blood-altar', 'southeast', 'northwest'], ['blood-light-sea', 'fengyuan-blood-altar', 'southwest', 'northeast'], ['fengyuan-blood-altar', 'feisheng-immortal-dais'],
+    ],
+  },
+});
+
+// 跨大陸定點傳送陣：只有這些 explicit portal 連結跨 zone；普通 exits 全在各自板塊內。
+const LINGJIE_PORTAL_HUBS = Object.freeze({
+  'w-lingjie-mortal': 'outer-teleport-square',
+  'w-lingjie-tianyuan': 'tianyuan-teleport-hall',
+  'w-lingjie-fengyuan-clans': 'feiling-teleport-array',
+  'w-lingjie-leiming': 'leiming-continent',
+  'w-lingjie-xuetian': 'xuetian-ancient-teleport',
+  'w-lingjie-lingzu': 'lingzu-teleport-array',
+  'w-lingjie-wilds': 'wilds-ancient-altar',
+  'w-lingjie-mojie': 'realm-barrier',
+});
+
+const HUB_LINKS = [];
+const T_HALL = 'w-lingjie-tianyuan/tianyuan-teleport-hall';
+for (const [zone, rid] of Object.entries(LINGJIE_PORTAL_HUBS)) {
+  if (zone === 'w-lingjie-tianyuan') continue;
+  const full = `${zone}/${rid}`;
+  HUB_LINKS.push([T_HALL, full], [full, T_HALL]);
+}
+HUB_LINKS.push(
+  ['w-lingjie-mortal/outer-teleport-square', 'w-lingjie-tianyuan/tianyuan-south-gate'],
+  ['w-lingjie-tianyuan/tianyuan-south-gate', 'w-lingjie-mortal/outer-teleport-square'],
+  ['w-lingjie-leiming/wilderness-road-gate', 'w-lingjie-wilds/wilds-border'],
+  ['w-lingjie-wilds/wilds-border', 'w-lingjie-leiming/wilderness-road-gate'],
+);
+const LINGJIE_PORTAL_LINKS = Object.freeze(HUB_LINKS.map((x) => Object.freeze(x)));
+
+const LINGJIE_OVERVIEW_LABELS = Object.freeze({
+  'w-lingjie-mortal': '風元・凡人四宗', 'w-lingjie-tianyuan': '風元・天淵聖島', 'w-lingjie-fengyuan-clans': '風元・異族四境',
+  'w-lingjie-leiming': '雷鳴・廣寒', 'w-lingjie-xuetian': '血天・天雲', 'w-lingjie-lingzu': '靈族・聖域',
+  'w-lingjie-wilds': '蠻荒・八荒山', 'w-lingjie-mojie': '魔界聖域',
+});
+
+const REVERSE_DIR = {
+  north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up',
+  northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest',
+  enter: 'out', out: 'enter',
+};
+
+
+function directionBetween(a, b) {
+  const dx = (b[0] ?? 0) - (a[0] ?? 0), dy = (b[1] ?? 0) - (a[1] ?? 0), dz = (b[2] ?? 0) - (a[2] ?? 0);
+  if (dz) return dz > 0 ? 'up' : 'down';
+  if (!dx && !dy) return null;
+  const ns = dy < 0 ? 'north' : dy > 0 ? 'south' : '';
+  const ew = dx < 0 ? 'west' : dx > 0 ? 'east' : '';
+  return `${ns}${ew}` || null;
+}
+
+/**
+ * 套用 v2.2 的 2D／垂直地理。回傳 roomCount（8 板塊合計 168）與 portalCount。
+ */
+function applyLingjieV22Geography(byId) {
+  let roomCount = 0, portalCount = 0;
+  for (const [zoneId, layout] of Object.entries(LINGJIE_GEOGRAPHY)) {
+    const zone = byId.get(zoneId);
+    if (!zone) throw new Error(`v2.2 geography: missing zone ${zoneId}`);
+    const rawIds = Object.keys(zone.rooms || {});
+    for (const rid of rawIds) {
+      const room = zone.rooms[rid];
+      if (!layout.coords[rid]) throw new Error(`v2.2 geography: ${zoneId}/${rid} 未宣告座標`);
+      const [x, y, z = 0] = layout.coords[rid];
+      room.x = x; room.y = y; room.z = z; room.floor = z;
+      room.exits = {};
+      room.portals = [];
+      room.block = zoneId;
+      // 聚靈塔是單一互動建築，內含九層；以 metadata 表示垂直分層，不另佔 9 個房 ID。
+      if (rid === 'spirit-gathering-tower') { room.towerFloors = 9; room.levels = 9; }
+    }
+    for (const rid of Object.keys(layout.coords)) if (!rawIds.includes(rid)) throw new Error(`v2.2 geography: ${zoneId}/${rid} 無此房`);
+    for (const edge of layout.edges || []) {
+      const [a, b] = edge;
+      const ra = zone.rooms[a], rb = zone.rooms[b];
+      if (!ra || !rb) throw new Error(`v2.2 geography: ${zoneId} edge ${a} → ${b} 缺房`);
+      const ca = layout.coords[a], cb = layout.coords[b];
+      // 方向一律由座標差換算，避免手寫方向與 2D 圖面不一致（跨海長橋仍以東西向座標差表示）。
+      const d = directionBetween(ca, cb);
+      const dr = REVERSE_DIR[d];
+      if (!ra || !rb || !d || !dr) throw new Error(`v2.2 geography: ${zoneId}/${a} ↔ ${b} 無方向`);
+      if (ra.exits[d] || rb.exits[dr]) throw new Error(`v2.2 geography: ${zoneId}/${a} ↔ ${b} 方向重複 ${d}/${dr}`);
+      ra.exits[d] = `${zoneId}/${b}`;
+      rb.exits[dr] = `${zoneId}/${a}`;
+    }
+    roomCount += rawIds.length;
+  }
+  const findRaw = (full) => {
+    const [zoneId, rid] = String(full).split('/');
+    return { zone: byId.get(zoneId), room: byId.get(zoneId)?.rooms[rid], full };
+  };
+  for (const [from, to] of LINGJIE_PORTAL_LINKS) {
+    const a = findRaw(from), b = findRaw(to);
+    if (!a.room || !b.room) throw new Error(`v2.2 portal 缺房：${from} → ${to}`);
+    if (!a.room.portals.some((p) => p.to === to)) {
+      a.room.portals.push({ to, label: `傳送至${b.room.name}`, kind: 'teleport' });
+      portalCount++;
+    }
+  }
+  return { roomCount, portalCount };
+}
+
+__exports.default = LINGJIE_GEOGRAPHY;
+
+Object.defineProperty(__exports, "LINGJIE_FLOOR_NAMES", { enumerable: true, get: () => LINGJIE_FLOOR_NAMES });
+Object.defineProperty(__exports, "LINGJIE_GEOGRAPHY", { enumerable: true, get: () => LINGJIE_GEOGRAPHY });
+Object.defineProperty(__exports, "LINGJIE_PORTAL_HUBS", { enumerable: true, get: () => LINGJIE_PORTAL_HUBS });
+Object.defineProperty(__exports, "LINGJIE_PORTAL_LINKS", { enumerable: true, get: () => LINGJIE_PORTAL_LINKS });
+Object.defineProperty(__exports, "LINGJIE_OVERVIEW_LABELS", { enumerable: true, get: () => LINGJIE_OVERVIEW_LABELS });
+Object.defineProperty(__exports, "directionBetween", { enumerable: true, get: () => directionBetween });
+Object.defineProperty(__exports, "applyLingjieV22Geography", { enumerable: true, get: () => applyLingjieV22Geography });
+Object.defineProperty(__exports, "LINGJIE_REVERSE_DIR", { enumerable: true, get: () => REVERSE_DIR });
 };
 __defs["core/content/atlas.js"] = function (__exports, __require) {
 // 地標、區域等級表、星港航線、行星劃分（travel、areas、fly 指令用）。
@@ -43886,6 +44479,26 @@ __exports.default = {
         }
         queue.push(to);
       }
+      // v2.2 靈界：跨大陸／跨界只走傳送陣，不把不同板塊硬接成長走廊。
+      // BFS 的虛擬邊以 "portal:<房間id>" 表示，travel 走到該步時以 teleport 落地。
+      for (const po of room?.portals || []) {
+        const to = po.to;
+        if (!to || prev.has(to)) continue;
+        const r = w.room(to);
+        if (!r || !this.canEnter(me, r)) continue;
+        prev.set(to, [id, `portal:${to}`]);
+        if (to === toId) {
+          const path = [];
+          let cur = to;
+          while (prev.get(cur)) {
+            const [p, d] = prev.get(cur);
+            path.unshift(d);
+            cur = p;
+          }
+          return path;
+        }
+        queue.push(to);
+      }
     }
     return null;
   },
@@ -43982,7 +44595,9 @@ __exports.default = {
       if (last && last.d === d) last.n++;
       else out.push({ d, n: 1 });
     }
-    return out.map(({ d, n }) => `${n > 1 ? n : ''}${SHORT[d] || d}`).join(' ');
+    return out.map(({ d, n }) => d.startsWith('portal:')
+      ? `傳送至${this.world.room(d.slice(7))?.name || '傳送陣'}${n > 1 ? `×${n}` : ''}`
+      : `${n > 1 ? n : ''}${SHORT[d] || d}`).join(' ');
   },
 
   // 跨行星時先導航到本星球的星港
@@ -44073,7 +44688,12 @@ __exports.default = {
       if (me.busy > 0) return w.callOut(step, STEP_SECONDS);
       const dir = r.dirs[i++];
       const before = me.room();
-      w.d.move.go(me, dir);
+      if (dir.startsWith('portal:')) {
+        const target = w.room(dir.slice(7));
+        if (!target) { me.travelling = null; return me.tell('{YEL}傳送陣忽然黯淡，旅程中斷了。{NOR}\n'); }
+        me.tell(`{HIC}${target.name}的傳送陣嗡然亮起，靈光一閃，你已踏上陣台。{NOR}\n`);
+        w.d.move.teleport(me, target, `${me.name}步入傳送陣，靈光一閃消失在虛空。\n`, `虛空靈光一閃，${me.name}自傳送陣走出。\n`);
+      } else w.d.move.go(me, dir);
       if (me.room() === before) {
         me.travelling = null;
         return me.tell('{YEL}前面的路走不通，旅程中斷了。{NOR}\n');
@@ -44139,6 +44759,8 @@ __exports.default = {
   portal(me, arg) {
     const w = this.world;
     const room = me.room();
+    // 靈界八大板塊的傳送陣是獨立資料（room.portals）；不影響舊萬界星門。
+    if (room?.zone?.startsWith('w-lingjie-') && w.d.lingjie?.portalCommand) return w.d.lingjie.portalCommand(me, arg);
     const worlds = this.worlds();
     const inWorld = this.planet(room.id).startsWith('world:');
     if (me.isFighting()) return me.tell('戰鬥中無法穩住心神穿越星門！\n');
@@ -45794,6 +46416,8 @@ const { Item, Npc } = __require("core/entity.js");
 const { DIR_VEC } = __require("core/text.js");
 const { REALMS } = __require("core/realms.js");
 const { MAIN } = __require("core/content/quests.js");
+const { LINGJIE_FLOOR_NAMES, LINGJIE_OVERVIEW_LABELS } = __require("core/content/lingjie-v22-geo.js");
+const { LINGJIE_BLOCKS } = __require("core/content/lingjie-sects.js");
 
 const PANELS = ['inv', 'skills', 'quest', 'shop', 'map'];
 
@@ -46093,6 +46717,27 @@ __exports.default = {
 
   // ---------- 區域地圖 ----------
   // 以 BFS 從區域裡第一個房間攤開格子座標：x 往東、y 往南、z 往上
+  // v2.2：靈界八大板塊改用房間上顯式 (x,y,z) 與板塊局部比例，不再 BFS 自動拉成一條線。
+  lingjieOverview() {
+    const w = this.world;
+    const blocks = [];
+    const rooms = [];
+    let index = 0;
+    for (const b of LINGJIE_BLOCKS) {
+      const z = w.zones.get(b.zone);
+      if (!z) continue;
+      const list = z.rooms.filter((r) => Number.isFinite(Number(r.x)) && Number.isFinite(Number(r.y)));
+      if (!list.length) continue;
+      const bounds = {
+        x0: Math.min(...list.map((r) => r.x)), x1: Math.max(...list.map((r) => r.x)),
+        y0: Math.min(...list.map((r) => r.y)), y1: Math.max(...list.map((r) => r.y)),
+      };
+      blocks.push({ id: z.id, index: index++, name: b.name, short: LINGJIE_OVERVIEW_LABELS[z.id] || b.name, levels: b.levels, roomCount: list.length, bounds });
+      for (const r of list) rooms.push({ id: r.id, zone: r.id.split('/')[0], name: r.name, x: r.x, y: r.y, z: r.z || 0 });
+    }
+    return blocks.length ? { title: '靈界總覽圖', blocks, rooms } : null;
+  },
+
   zoneMap(zoneId, player = null) {
     const cached = this.mapCache.get(zoneId);
     if (cached) return player ? this.zoneMapDynamic(cached, player) : cached;
@@ -46105,6 +46750,13 @@ __exports.default = {
     }
     const ids = [...w.rooms.values()].filter((r) => r.zone === zoneId).map((r) => r.id);
     const pos = new Map();
+    const lingjieMap = zoneId.startsWith('w-lingjie-');
+    if (lingjieMap) {
+      for (const id of ids) {
+        const r = w.room(id);
+        if (Number.isFinite(Number(r.x)) && Number.isFinite(Number(r.y))) pos.set(id, { x: r.x, y: r.y, z: r.z || 0 });
+      }
+    }
     const used = new Set();
     const cell = (x, y, z) => `${x},${y},${z}`;
     const place = (id, x, y, zz) => {
@@ -46126,7 +46778,7 @@ __exports.default = {
       }
       return place(id, c.x + vx, c.y + vy, c.z);
     };
-    for (const startId of ids) {
+    for (const startId of lingjieMap ? [] : ids) {
       if (pos.has(startId)) continue;
       // 不相連的區塊往右擺
       const maxX = pos.size ? Math.max(...[...pos.values()].map((v) => v.x)) + 3 : 0;
@@ -46147,8 +46799,13 @@ __exports.default = {
         }
       }
     }
+    const blockMeta = lingjieMap ? LINGJIE_BLOCKS.find((b) => b.zone === zoneId) || null : null;
     const data = {
       zone: zoneId, name: z?.name || zoneId,
+      ...(lingjieMap ? {
+        block: blockMeta?.name || null, levels: blockMeta?.levels || null, layout: 'explicit-2d', floorNames: LINGJIE_FLOOR_NAMES[zoneId] || {},
+        overview: this.lingjieOverview(),
+      } : {}),
       rooms: ids.map((id) => {
         const r = w.room(id);
         const q = pos.get(id);
@@ -46165,6 +46822,7 @@ __exports.default = {
         // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
         return {
           id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
+          ...(lingjieMap ? { portals: (r.portals || []).map((po) => ({ to: po.to, name: w.room(po.to)?.name || po.to, label: po.label || '傳送' })) } : {}),
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
           safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };
@@ -52400,6 +53058,16 @@ __exports.default = [
       me.tell(list.length ? list.map((p) => `  ${WIZ_NAMES[p.wiz]} ${p.short()}`).join('\n') + '\n' : '目前沒有巫師在線上。\n');
     },
   },
+  {
+    name: 'reset', aliases: ['重置', '重來', '重来', '重修', '角色重置'], free: true,
+    usage: 'reset [confirm [local|ascended [root]|import]|cancel]',
+    help: 'v2.2 保留帳號的角色重置：reset 先列保留／重置清單（不刪帳號、角色名、密碼、存檔槽與 UI 偏好）；60 秒內 reset confirm 沿用原出身，或 reset confirm local（L1 凡人）、reset confirm ascended [zhen|wind|thunder|ice|dark|tian]（L987 飛昇）、reset confirm import（清空待貼玉簡）。戰鬥中與昏迷時不可用；巫師區域重置改用 zreset。',
+    async fn(me, arg, w) {
+      const L = w.d.lingjie;
+      if (!L?.resetCommand) return me.tell('角色重置系統尚未開啟。\n');
+      await L.resetCommand(me, arg);
+    },
+  },
 ];
 
 
@@ -55903,7 +56571,7 @@ __exports.default = [
     },
   },
   {
-    name: 'reset', level: 3, usage: 'reset [區域id]', help: '立刻重置區域。',
+    name: 'zreset', aliases: ['zone-reset', 'wizreset'], level: 3, usage: 'zreset [區域id]', help: '巫師用：立刻重置區域（玩家帳號角色重置請用 reset）。',
     fn(me, arg, w) {
       const z = w.zones.get(arg || me.room().zone);
       if (!z) return me.tell('沒有這個區域。\n');
@@ -59033,9 +59701,9 @@ __require("web/local-fanren.js");
   const DIR_VEC = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], northeast: [1, -1], northwest: [-1, -1], southeast: [1, 1], southwest: [-1, 1] };
   const DIR_CN = { north: '北', south: '南', east: '東', west: '西', northeast: '東北', northwest: '西北', southeast: '東南', southwest: '西南', up: '上', down: '下', enter: '進', out: '出' };
   const DIR_ORDER = Object.keys(DIR_CN);
-  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1' };
+  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1', floorNames: {}, overview: false, overviewData: null };
   const zOf = (r) => Number(r?.z) || 0;
-  const floorName = (z) => (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
+  const floorName = (z) => M.floorNames?.[String(z)] || (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
   const shortName = (s) => {
     const a = [...String(s ?? '')];
     return a.length > 6 ? `${a.slice(0, 5).join('')}…` : a.join('');
@@ -59049,13 +59717,18 @@ __require("web/local-fanren.js");
       return `${DIR_CN[dir] || dir}（${t ? t.name : '區外'}）`;
     }).join('、');
   }
+  function portalText(r) {
+    return arr(r?.portals).map((po) => `傳送陣→${po.name || po.to}`).join('、');
+  }
 
   function setMap(d) {
     const rooms = arr(d?.rooms).filter((r) => r && r.id != null);
     const zone = rooms.length ? d.zone ?? d.name ?? '' : null;
-    if (zone !== M.zone) M.fitPending = true;
+    if (zone !== M.zone) { M.fitPending = true; M.overview = false; }
     M.zone = zone;
     M.data = rooms.length ? d : null;
+    M.floorNames = d?.floorNames || {};
+    if (d?.overview) M.overviewData = d.overview;
     M.byId = new Map(rooms.map((r) => [String(r.id), r]));
     M.pos = new Map();
     // 同一格有好幾間房：沿對角線錯開
@@ -59130,6 +59803,11 @@ __require("web/local-fanren.js");
 
   // 置中在目前位置；不在地圖上就置中在這一層的中間
   function mapCenter() {
+    if (M.overview && M.overviewData) {
+      const b = overviewBounds();
+      M.cx = (b.x0 + b.x1) / 2; M.cy = (b.y0 + b.y1) / 2;
+      return;
+    }
     const p = M.pos.get(S.roomId);
     const cur = M.byId.get(S.roomId);
     if (p && zOf(cur) === M.viewZ) {
@@ -59147,6 +59825,14 @@ __require("web/local-fanren.js");
   function mapFit() {
     const measured = mapMeasure();
     if (M.fitPending && measured && M.data) {
+      if (M.overview && M.overviewData) {
+        const b = overviewBounds();
+        M.scale = clamp(Math.min(M.w / (b.x1 - b.x0 + CELL * 2.4), M.h / (b.y1 - b.y0 + CELL * 3.2)), 0.34, 2);
+        M.cx = (b.x0 + b.x1) / 2; M.cy = (b.y0 + b.y1) / 2;
+        M.fitPending = false;
+        mapView();
+        return;
+      }
       // 第一次看到這個區域：縮放到整層大致放得下（太大的區域就維持可讀的大小，靠拖曳）
       const b = mapBounds(M.viewZ);
       if (b) {
@@ -59157,6 +59843,17 @@ __require("web/local-fanren.js");
     }
     mapCenter();
     mapView();
+  }
+
+  function overviewBounds() {
+    const ov = M.overviewData;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const b of arr(ov?.blocks)) {
+      const r = b.bounds; if (!r) continue;
+      x0 = Math.min(x0, r.x0 * CELL - CELL * 0.55); x1 = Math.max(x1, r.x1 * CELL + CELL * 0.55);
+      y0 = Math.min(y0, r.y0 * CELL - CELL * 0.55); y1 = Math.max(y1, r.y1 * CELL + CELL * 0.55);
+    }
+    return { x0, y0, x1, y1 };
   }
 
   // 危險度：會主動攻擊的敵人比玩家強 15 級以上畫紅框、5 級以上畫橘框
@@ -59215,6 +59912,9 @@ __require("web/local-fanren.js");
     const d = M.data;
     const cur = M.byId.get(S.roomId);
     const multi = M.floors.length > 1;
+    if (M.overview && M.overviewData) {
+      return `${M.overviewData.title || '靈界總覽圖'}，共 ${M.overviewData.blocks?.length || 0} 大板塊、${M.overviewData.rooms?.length || 0} 個地點。目前位於${cur?.name || '靈界'}（${d.block || d.name || ''}）。`;
+    }
     let s = `${d.name || d.zone || ''}地圖，共 ${M.byId.size} 個地點${multi ? `、${M.floors.length} 層` : ''}。`;
     if (cur) {
       s += `你在${cur.name}${multi ? `（${floorName(zOf(cur))}）` : ''}`;
@@ -59225,20 +59925,59 @@ __require("web/local-fanren.js");
     return s;
   }
 
+  // v2.2 靈界總覽圖：八個板塊按原作方位分布，圖形範圍依當前所有板塊聯集動態縮放。
+  function overviewSvg() {
+    const ov = M.overviewData;
+    const root = sv('g', { class: 'ov-map' });
+    const labels = sv('g', { class: 'ov-labels' });
+    const dots = sv('g', { class: 'ov-dots' });
+    for (const b of arr(ov.blocks)) {
+      const r = b.bounds;
+      if (!r) continue;
+      const pad = CELL * 0.38;
+      const x = r.x0 * CELL - pad, y = r.y0 * CELL - pad;
+      const w = (r.x1 - r.x0) * CELL + pad * 2, h = (r.y1 - r.y0) * CELL + pad * 2;
+      const cur = b.id === M.zone;
+      root.append(sv('rect', { class: `ov-block ov-k${b.index % 8}${cur ? ' cur' : ''}`, x, y, width: w, height: h, rx: 10 }));
+      labels.append(sv('text', { class: `ov-block-name${cur ? ' cur' : ''}`, x: x + 10, y: y + 20 }, b.short || shortName(b.name)));
+      labels.append(sv('text', { class: 'ov-block-sub', x: x + 10, y: y + 37 }, `${b.levels}・${b.roomCount}房`));
+      for (const room of arr(ov.rooms)) {
+        if (room.zone !== b.id) continue;
+        dots.append(sv('circle', { class: `ov-dot${cur ? ' cur' : ''}`, cx: room.x * CELL, cy: room.y * CELL, r: cur ? 4.2 : 2.8 }));
+      }
+    }
+    svg.replaceChildren(root, dots, labels);
+    svg.setAttribute('aria-label', mapSummary());
+  }
+
   function mapRender() {
     const d = M.data;
     const multi = M.floors.length > 1;
     const zi = M.floors.indexOf(M.viewZ);
+    const overviewOn = !!(d && M.overview && M.overviewData);
     $('#map-empty').hidden = !!d;
-    $('#map-name').textContent = d ? d.name || d.zone || '地圖' : '地圖';
-    $('#map-floor').textContent = d && multi ? `・${floorName(M.viewZ)}` : '';
-    $('#map-zup').hidden = !multi;
-    $('#map-zdown').hidden = !multi;
+    $('#map-name').textContent = d ? overviewOn ? M.overviewData.title || '靈界總覽圖' : d.name || d.zone || '地圖' : '地圖';
+    $('#map-floor').textContent = overviewOn ? `・${M.overviewData.blocks.length} 大板塊・${M.overviewData.rooms.length} 房` : d && multi ? `・${floorName(M.viewZ)}` : '';
+    $('#map-zup').hidden = !multi || overviewOn;
+    $('#map-zdown').hidden = !multi || overviewOn;
     $('#map-zup').disabled = zi < 0 || zi >= M.floors.length - 1;
     $('#map-zdown').disabled = zi <= 0;
+    const ovBtn = $('#map-overview');
+    if (ovBtn) {
+      ovBtn.disabled = !M.overviewData;
+      ovBtn.hidden = !M.overviewData;
+      ovBtn.setAttribute('aria-pressed', String(overviewOn));
+      ovBtn.textContent = overviewOn ? '板塊圖' : '總覽';
+      ovBtn.title = overviewOn ? '回到目前板塊的 2D／垂直地圖' : '切換靈界八板塊總覽圖';
+    }
     if (!d) {
       svg.replaceChildren();
       svg.setAttribute('aria-label', '尚未取得地圖');
+      mapListRender();
+      return;
+    }
+    if (overviewOn) {
+      overviewSvg();
       mapListRender();
       return;
     }
@@ -59307,6 +60046,14 @@ __require("web/local-fanren.js");
     $('#map-listbtn').setAttribute('aria-pressed', String(M.listOn));
     if (!M.listOn) return;
     if (!M.data) return rerender(box, [empty('尚未取得地圖。')]);
+    if (M.overview && M.overviewData) {
+      rerender(box, [
+        h('h2', { class: 'sec-title' }, `靈界總覽（${M.overviewData.blocks.length} 大板塊）`),
+        h('ul', null, M.overviewData.blocks.map((b) => h('li', { class: b.id === M.zone ? 'cur' : null },
+          h('strong', null, b.name), h('span', { class: 'tag' }, b.levels), h('span', { class: 'exits' }, `${b.roomCount} 房${b.id === M.zone ? '・你目前的板塊' : ''}`)))),
+      ]);
+      return;
+    }
     const multi = M.floors.length > 1;
     const here = (r) => String(r.id) === S.roomId;
     const rooms = [...M.byId.values()].sort((a, b) => here(b) - here(a) || zOf(b) - zOf(a) || (Number(a.y) || 0) - (Number(b.y) || 0) || (Number(a.x) || 0) - (Number(b.x) || 0));
@@ -59315,13 +60062,14 @@ __require("web/local-fanren.js");
       h('ul', null, rooms.map((r) => {
         const id = String(r.id);
         const ex = exitText(r);
+        const px = portalText(r);
         return h('li', { class: here(r) ? 'cur' : null },
           here(r)
             ? h('span', { class: 'map-here' }, `${r.name}（你在這裡）`)
             : h('button', { type: 'button', 'data-fk': `map:${id}`, 'aria-label': `走到${r.name}`, onclick: () => act(`travel ${id}`, true) }, r.name),
           multi ? h('span', { class: 'tag' }, floorName(zOf(r))) : null,
           r.questTarget ? h('span', { class: 'tag on' }, '目前任務目標') : null,
-          h('span', { class: 'exits' }, ex ? `出口：${ex}` : '沒有出口'));
+          h('span', { class: 'exits' }, `${ex ? `出口：${ex}` : '沒有出口'}${px ? `｜${px}` : ''}`));
       })),
     ]);
   }
@@ -59349,10 +60097,11 @@ __require("web/local-fanren.js");
     const r = M.byId.get(id);
     if (!r) return;
     const ex = exitText(r);
-    if (id === S.roomId) return openPop(g, `${r.name}（你在這裡）`, [['看看四周', 'look']], ex ? `出口：${ex}` : '');
+    const px = portalText(r);
+    if (id === S.roomId) return openPop(g, `${r.name}（你在這裡）`, [['看看四周', 'look']], ex || px ? `出口：${ex || '無'}${px ? `；${px}` : ''}` : '');
     // 滑鼠點一下直接走；觸控先跳出名字確認，免得誤觸走遠路
     if (window.matchMedia('(pointer: fine)').matches) return act(`travel ${id}`, true);
-    openPop(g, r.name, [['走過去', `travel ${id}`, 'walk']], M.floors.length > 1 ? floorName(zOf(r)) : '');
+    openPop(g, r.name, [['走過去', `travel ${id}`, 'walk']], `${M.floors.length > 1 ? `${floorName(zOf(r))}　` : ''}${ex || ''}${px ? `；${px}` : ''}`);
   }
 
   function mapZoom(f) {
@@ -59385,6 +60134,14 @@ __require("web/local-fanren.js");
     M.listOn = !M.listOn;
     store.set('maplist', M.listOn ? '1' : '0');
     mapListRender();
+  });
+  const mapOverviewBtn = $('#map-overview');
+  if (mapOverviewBtn) mapOverviewBtn.addEventListener('click', () => {
+    if (!M.overviewData || !M.data) return;
+    M.overview = !M.overview;
+    M.fitPending = true;
+    mapRender();
+    mapFit();
   });
 
   // 拖曳平移、雙指縮放；沒移動就是點選
@@ -59560,6 +60317,73 @@ __require("web/local-fanren.js");
         saveFileInput.value = '';
       }
     });
+  }
+
+  // ---------- v2.2 保留帳號的角色重置（只有純靈界單機 UI 提供 resetAccount API） ----------
+  const resetBtn = $('#reset-account');
+  const resetDlg = $('#reset-dialog');
+  const resetOriginSel = $('#reset-origin');
+  const resetRootSel = $('#reset-root');
+  const resetRootRow = $('#reset-root-row');
+  const resetCheck = $('#reset-confirm-check');
+  const resetConfirmBtn = $('#reset-confirm');
+  if (window.FANREN_LOCAL?.resetAccount && resetBtn && resetDlg && resetOriginSel && resetCheck && resetConfirmBtn && typeof resetDlg.showModal === 'function') {
+    resetBtn.hidden = false;
+    const syncResetDialog = () => {
+      if (resetRootRow) resetRootRow.hidden = resetOriginSel.value !== 'ascended';
+      resetConfirmBtn.disabled = !resetCheck.checked;
+      const note = $('#reset-note');
+      if (note) note.textContent = resetOriginSel.value === 'import'
+        ? '此選項只清空目前角色的進度，保留帳號；確認後請立刻在遊戲畫面貼上 ascend import <玉簡JSON>。可先下載備份 JSON。'
+        : resetOriginSel.value === 'original'
+          ? '沿用目前出身回復其起點。可先下載備份 JSON；重置只覆寫同一個角色存檔槽，不刪除帳號、密碼、角色名、其他槽位或 UI 偏好。'
+          : '可先下載備份 JSON；重置會覆寫同一個角色存檔槽，保留帳號、密碼、角色名與 UI 偏好。';
+    };
+    resetBtn.addEventListener('click', () => {
+      const info = window.FANREN_LOCAL.resetInfo?.();
+      if (!info?.ok) { alert(info?.error || '請先登入角色。'); return; }
+      const line = $('#reset-account-info');
+      if (line) line.textContent = `${info.name}（帳號 ${info.id}）`;
+      const orig = resetOriginSel.querySelector('option[value="original"]');
+      if (orig) orig.textContent = `沿用目前出身：${info.originLabel}`;
+      resetOriginSel.value = 'original';
+      resetCheck.checked = false;
+      syncResetDialog();
+      resetDlg.showModal();
+    });
+    resetOriginSel.addEventListener('change', syncResetDialog);
+    resetCheck.addEventListener('change', syncResetDialog);
+    $('#reset-cancel')?.addEventListener('click', () => resetDlg.close());
+    $('#reset-backup')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = '備份下載中…';
+      try {
+        await window.FANREN_LOCAL.downloadSaveFile();
+        print('\n{CYN}（已下載重置前的備份 JSON；確認備份保存後再按「確認重置角色」。）{NOR}\n');
+      } catch (err) {
+        alert(`備份下載失敗：${err?.message || err}`);
+      } finally { btn.disabled = false; btn.textContent = old; }
+    });
+    resetConfirmBtn.addEventListener('click', async () => {
+      if (!resetCheck.checked || resetConfirmBtn.disabled) return;
+      resetConfirmBtn.disabled = true;
+      const old = resetConfirmBtn.textContent;
+      resetConfirmBtn.textContent = '重置中…';
+      try {
+        await window.FANREN_LOCAL.resetAccount({ origin: resetOriginSel.value, root: resetRootSel?.value || '' });
+        resetDlg.close();
+      } catch (err) {
+        alert(`角色重置失敗（存檔未被改動）：${err?.message || err}`);
+        syncResetDialog();
+      } finally {
+        resetConfirmBtn.textContent = old;
+        syncResetDialog();
+      }
+    });
+    resetDlg.addEventListener('close', () => { resetCheck.checked = false; syncResetDialog(); });
   }
 
   // ---------- 視窗與虛擬鍵盤 ----------

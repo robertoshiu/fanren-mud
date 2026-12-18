@@ -125,7 +125,7 @@ test('越級鎖頂表：現行 458→2026、仙界五階預留、±50 前向 cla
   assert.equal(c2.player.level, 2060, '未踏入靈界篇的舊進度不被新上限截斷');
 });
 
-test('靈界拓樸 v2.1：8 大板塊 168 房、全 aura spirit_rich、連續蛇行互逆相連可達', () => {
+test('靈界拓樸 v2.2：8 大板塊 168 房、全 aura spirit_rich、各板塊內互逆相連＋傳送陣跨域', () => {
   const w = makeWorld();
   assert.equal(w.zones.has('w-lingjie-mortal'), false, '預設舊世界不預載靈界（保持 823 房）');
   w.d.lingjie.install();
@@ -158,10 +158,23 @@ test('靈界拓樸 v2.1：8 大板塊 168 房、全 aura spirit_rich、連續蛇
   }
   assert.equal(rooms, 168);
   assert.equal(w.rooms.size, 823 + 168, '舊 823＋靈界 v2.1 168 房');
-  // BFS：自本土小鎮可走完八板塊到接引台。
+  // v2.2：普通 exits 只在各自板塊內，各板塊自身連通；跨板塊必須經 room.portals 傳送陣。
+  for (const z of w.zones.values()) {
+    if (!z.id.startsWith('w-lingjie-')) continue;
+    const seen = new Set([z.rooms[0].id]);
+    const q = [z.rooms[0].id];
+    while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) {
+      assert.equal(w.room(to).zone, z.id, '普通出口不得跨板塊');
+      if (!seen.has(to)) { seen.add(to); q.push(to); }
+    }
+    assert.equal(seen.size, z.rooms.length, `${z.id} 全板塊可達`);
+  }
   const seen = new Set([START_LOCAL]);
   const q = [START_LOCAL];
-  while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) if (!seen.has(to)) { seen.add(to); q.push(to); }
+  while (q.length) {
+    const room = w.room(q.shift());
+    for (const to of [...Object.values(room.exits), ...(room.portals || []).map((po) => po.to)]) if (!seen.has(to)) { seen.add(to); q.push(to); }
+  }
   assert.equal(seen.size, 168);
   assert.ok(seen.has(START_IMMORTAL_DAIS));
   for (const name of ['人族邊陲小鎮', '靈氣藥田', '外城傳送廣場', '靈界飛昇台', '天淵城・外城坊市', '天淵城・青冥衛任務殿',

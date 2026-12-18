@@ -157,6 +157,40 @@ export async function downloadSaveFile() {
 let world = null;
 let ready = null;
 
+// v2.2：保留帳號的角色重置。僅在目前瀏覽器已登入角色時使用；同一個 p 物件原地還原，
+// BrowserStorage.savePlayer 會覆寫同一個 fanren-mud:p:<id>，不更動 fanren-mud:ui:* 或其他角色槽。
+function onlineResetPlayer() {
+  if (!world) return null;
+  for (const p of world.players.values()) if (p?.session && p.isPlayer) return p;
+  return null;
+}
+
+export function resetInfo() {
+  const p = onlineResetPlayer();
+  if (!p) return { ok: false, error: '請先登入要重置的角色。' };
+  return { ok: true, ...world.d.lingjie.resetAccountInfo(p) };
+}
+
+export async function resetAccount(options = {}) {
+  await boot();
+  const p = onlineResetPlayer();
+  if (!p) throw new Error('請先登入要重置的角色；重置只會覆寫這個帳號的存檔槽。');
+  let origin = 'original', root = '';
+  if (typeof options === 'string') {
+    const parts = options.trim().split(/\s+/).filter(Boolean);
+    origin = parts[0] || 'original'; root = parts[1] || '';
+  } else if (options && typeof options === 'object') {
+    origin = options.origin || 'original'; root = options.root || '';
+  }
+  const res = await world.d.lingjie.performAccountReset(p, { origin, root, quiet: true });
+  if (!res.ok) throw new Error(res.error || '角色重置失敗');
+  p.tell(res.message);
+  // performAccountReset 已寫回同槽；再寫一次確保 UI 推送後的最終氣血、座標與背包一致。
+  await world.d.login.save(p);
+  try { world.d.ui?.push?.(p, null, true); } catch { /* UI 選配 */ }
+  return res;
+}
+
 function boot() {
   if (world) return ready;
   const storage = new BrowserStorage();
@@ -212,5 +246,7 @@ if (typeof window !== 'undefined') {
     importSaveJson,
     downloadSaveFile,
     exportSaveFile: downloadSaveFile,
+    resetInfo,
+    resetAccount,
   };
 }

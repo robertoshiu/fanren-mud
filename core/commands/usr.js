@@ -322,6 +322,16 @@ export default [
       me.tell(list.length ? list.map((p) => `  ${WIZ_NAMES[p.wiz]} ${p.short()}`).join('\n') + '\n' : '目前沒有巫師在線上。\n');
     },
   },
+  {
+    name: 'reset', aliases: ['重置', '重來', '重来', '重修', '角色重置'], free: true,
+    usage: 'reset [confirm [local|ascended [root]|import]|cancel]',
+    help: 'v2.2 保留帳號的角色重置：reset 先列保留／重置清單（不刪帳號、角色名、密碼、存檔槽與 UI 偏好）；60 秒內 reset confirm 沿用原出身，或 reset confirm local（L1 凡人）、reset confirm ascended [zhen|wind|thunder|ice|dark|tian]（L987 飛昇）、reset confirm import（清空待貼玉簡）。戰鬥中與昏迷時不可用；巫師區域重置改用 zreset。',
+    async fn(me, arg, w) {
+      const L = w.d.lingjie;
+      if (!L?.resetCommand) return me.tell('角色重置系統尚未開啟。\n');
+      await L.resetCommand(me, arg);
+    },
+  },
 ];
 
 export { Player };

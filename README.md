@@ -1,4 +1,4 @@
-# 凡人修仙傳・靈界篇（fanren-mud）v2.1 浩瀚靈界版
+# 凡人修仙傳・靈界篇（fanren-mud）v2.2 浩瀚靈界版
 
 [![部署純靈界 fanren-mud 到 GitHub Pages](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml/badge.svg)](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml)
 
@@ -12,7 +12,38 @@
 
 > 本作是《凡人修仙傳》同人 MUD 練習作品；原作人物、地名與專有名詞屬原作所有。描述、對白、詩號以原作設定為本重寫，不整段轉錄長篇原文。
 
-## v2.1 浩瀚靈界版
+## v2.2：2D／垂直地理重構與保留帳號 reset
+
+### 一、廢除橫向蛇行，還原八大板塊原作方位
+
+- `core/content/lingjie-v22-geo.js` 以**顯式 `(x, y, z)` 座標＋雙向出口表**取代 v2.1 的 4×8 橫向蛇行。168 房座標全部唯一，每一條普通出口的 `n/s/e/w/ne/nw/se/sw/up/down` 都由座標差產生且互逆；普通出口**不跨板塊**，跨大陸／跨界只走定點傳送陣 `room.portals`。
+- 保留全部 168 個房 ID、舊 32 個位置別名、所有 NPC／掉落／商店／師尊與六章主線。`.x/.y/.z/.portals` 現在是 `Room` 的正式欄位；`spirit-gathering-tower` 另標 `towerFloors/levels: 9`。
+
+| 板塊 | 顯式座標框（實際房間全在框內） | 2D／垂直走向 |
+|---|---|---|
+| `w-lingjie-mortal` | x −4..+4、y +2..+9 | 小鎮 (0,6) 十字中心：客棧西、靈泉溪畔南、藥田東、測靈廳北；太一純陽峰東、小極寒髓西北、大衍千竹西、天魔黑煞西南；散修坊市→天淵外門→傳送廣場一路向北。 |
+| `w-lingjie-tianyuan` | x −6..+6 地面、實作 y −2..+1，地淵 z −1..−3 | 天淵十字核心、北雲梯飛昇台、東海聖島與青元宮、西境天靈城與萬妖谷／冰鳳峰；南門西側 gate 往下：地淵一至三層→四至五層→六至七層→東折冥河岸與陰島。 |
+| `w-lingjie-fengyuan-clans` | x +3..+9、y −7..−1 | 飛靈聖城三岔山嶺：北峰天鵬、東五光、南崖巨猿；東南木族聖樹林與角蚩海濱；西北影族幽暗谷、暗市與夜叉鬼淵。 |
+| `w-lingjie-leiming` | x +14..+20、y −4..+3 | 西岸雷鳴渡口→雷暴荒原南北分岔；北千雷谷、天雷宗山門／正殿，南洗靈谷與洗靈池；極東廣寒殘門＋外殿／藥園／宮址四房環形秘境；古道口接蠻荒。 |
+| `w-lingjie-xuetian` | x −16..−9、y +6..+13 | 北岸血天赤原邊城，西道血沙荒漠→血骨山門→煉血堂→總壇→血煞深淵；東道天雲關→聖城／試煉場→晶族外殿與聖殿；南端赤融火山→血海祭壇←血海靈脈←血海海岸會師。 |
+| `w-lingjie-lingzu` | x +10..+15、y −11..−6 | 南門靈境青門→五行泉谷／外城坊市→化靈閣；十字以化靈池為心，東木園、西母礦脈、北玄天樹、南靈衛校場；靈皇殿與玄天祭壇在北部靈脈。 |
+| `w-lingjie-wilds` | x +6..+13、y −18..−12 | 南端八族邊境與集市入山；西線毒沼→天狼古原；中軸山腳→山道→真靈王殿；北峰雷鵬孤峰古巢、東谷真靈血池／神識幻林、西谷玄武冰淵與蜃龍幻海；極北古壇、集結營與神識秘境。 |
+| `w-lingjie-mojie` | x −4..+4、y −24..−17 | 最北兩界空間壁壘→魔劫前線／聯軍補給→魔金山脈→洗煞池；西元魘永夜道／魔域、中涅槃前殿與祖殿、東寶花花海與行宮；南六極魔壇、血光魔海匯入風元血祭壇→仙界接引台。 |
+
+- `core/daemons/ui.js` 的 `zoneMap` 對靈界改讀房間顯式座標，不再 BFS 拉線；payload 加 `layout: explicit-2d`、`block`、`levels`、`floorNames`、每房 `portals` 與八板塊 `overview`。舊世界仍走原 BFS。
+- 前端地圖依當前板塊自動 fit、保留拖曳／縮放，樓層按鈕切換地淵負 z；新增 `#map-overview`「總覽／板塊圖」切換：以八板塊聯集縮放，色塊按原作方位排布、168 個光點、板塊名與等級／房數，清單同步列八板塊。地淵標題直接顯示「地淵・一至三層／四至五層／六至七層與冥河」。
+- `portal` 指令在靈界房讀 `room.portals`：`portal` 列清單、`portal <編號|地名>` 傳送；傳送樞紐互逆且全靈界 168 房可達。`nav.findPath` 已把傳送陣當成虛擬邊，`travel`／`path` 可自動在普通步與傳送步間切換。舊萬界星門 `portal` 不受影響。
+
+### 二、保留帳號的 reset 角色重置（指令＋網頁 UI）
+
+- 新 `reset`（別名重置／重來／重修／角色重置）在 `core/commands/usr.js`；巫師舊區域重置改名 `zreset`，不再撞名。核心 `core/daemons/lingjie.js` 的 `resetCommand`、`performAccountReset`、`resetAccountInfo` 同時供指令、單機 UI 與伺服器版使用。
+- **兩段式防誤觸**：`reset` 僅列清單與備份提醒，不改任何進度；需在 60 秒內 `reset confirm…`。`reset confirm` 沿用原出身；`reset confirm local` 為 L1 本土凡人；`reset confirm ascended [zhen|wind|thunder|ice|dark|tian]` 為 L987 預設飛昇；`reset confirm import` 清空成待匯入，再貼 `ascend import <HMAC玉簡JSON>` 才落地。`reset cancel` 可取消；戰鬥中、昏迷時禁止。
+- **保留**：帳號 `id`、`name`、`pwHash`／登入憑證、性別、先天四維、`created`、存檔槽、其他角色槽、`ui:*` 偏好；`Player.uid`、`session`、世界玩家索引皆原地不變，不重新註冊。
+- **重置**：`faLevel/tiLevel/level/realm/exp/pot/gold/bank`、所有技能、師門與貢獻、主支線／師門任務、背包與裝備、`fanren` 靈根／掌天瓶／本命飛劍／法寶／傀儡／靈獸／神識海、`body`、飛昇印記、稱號、kills／deaths、tower／bank／storage／friends 與所有冷卻。作法是建立乾淨的 `Player` 預設值後原地換回同一物件，再呼叫既有 `initializePlayer`；因此不會殘留任何舊 fa/ti 或新系統欄位。
+- **補滿與落地**：local 直接配發 v2.1 必備 9 件物資（衣甲／桃木劍自動裝備、食水氣血精神內力全滿）並落地 `w-lingjie-mortal/border-town`；ascended 配發化神套裝 6 件、靈米餅與葫蘆、銀罡傀儡，落地 `w-lingjie-tianyuan/feisheng-platform`。單機以 `login.save` 覆寫同一個 `fanren-mud:p:<id>`；伺服器版 `data/players/<id>.json` 同槽。
+- **網頁單機 UI**：`web/fanren.html` 上方新增「重置角色回起點」，`web/client.js` 開啟原生 `<dialog>`：顯示將保留帳號／角色名、四種出身下拉選單、飛昇靈根選單、確認勾選、取消／確認，以及「先下載備份 JSON」（呼叫 `FANREN_LOCAL.downloadSaveFile`）。`web/local-fanren.js` 暴露 `window.FANREN_LOCAL.resetInfo()`／`resetAccount({origin,root})`，成功後直接更新氣血、房間、地圖、背包與狀態列，不重新註冊、不重載頁面、不碰 UI 偏好或其他槽位。原始 `fss-mud` 沒有這些 API，按鈕維持隱藏且舊版不受影響。
+
+## v2.1 浩瀚靈界版（v2.2 全數保留）
 
 ### 一、8 大板塊・精確 168 房
 
@@ -28,7 +59,7 @@
 | `w-lingjie-mojie` | 魔界聖域・洗煞池、三始祖殿、血光魔海與血祭終局 | L1500–L2026 | 18 |
 | **合計** | **8 大板塊** | **L1–L2026** | **168** |
 
-- 每個板塊都有外圍聚落、客棧／坊市、練功野外、師門聖地與深處核心；全圖由連續蛇行正交路網連通，每條出口互逆。
+- 每個板塊都有外圍聚落、客棧／坊市、練功野外、師門聖地與深處核心；v2.2 已將原 v2.1 的橫向蛇行改為各板塊獨立 2D／垂直地理與顯式互逆出口。
 - **原有 32 房 ID 全部保留**：其中雷鳴舊房改隸 `w-lingjie-leiming` 的 `leiming-continent`（雷鳴渡口）、`wash-spirit-pool`（洗靈池）、`guanghan-ruin`（廣寒界殘門）；舊 `w-lingjie-tianyuan/*` 位置由 `world.room()` 別名解析，舊存檔 `savedLocation`／舊指令仍可落地。原 `w-lingjie-mojie/linghuang-temple` 同樣以別名接往 `w-lingjie-lingzu/linghuang-temple`。
 - 新板塊純資料在 `core/content/lingjie-v21-world.js`：136 間新房、全年齡怪物、師尊、掌櫃、引路人與掉落；舊 `lingjie-world.js` 保留原 32 房內容再套用 v2.1 擴充。
 - L1–L60 幼年靈鼠、偷穀山雀、竹林青蛇、偷草野犬；L61–L229 青紋毒蛇、靈泉水精、赤尾妖狐、藥谷妖蟒；L230–L458 試煉傀、噬石蟲、礦道石蜥、腐化礦傀；L459+ 靈獸、雷暴幼獅、血沙魔蠍、赤融火衛、蠻荒毒鱷、魔金戰將一直到 L2026 真仙馬良。各等級帶均有常規怪、菁英與守關 Boss，不再有 L1 新手只能面對 L46 以上怪的斷層。
@@ -96,13 +127,14 @@
 ```powershell
 npm start                       # Web 終端 http://localhost:8080/、Telnet 127.0.0.1:4000
 npm run build                   # 只重新打包獨立的 dist/fanren-mud.html；原版 fss-mud.html 不觸碰
-npm test                        # 全部 671 項測試
+npm test                        # 全部 676 項測試
 node --test tests/lingjie-v21.test.js   # v2.1 專項：世界／門派／法體／生存／六主線
+node --test tests/lingjie-v22.test.js   # v2.2 專項：2D／垂直地理、總覽 payload、reset 兩段流程與 UI 產物
 ```
 
 **獨立純靈界單機 HTML**：以瀏覽器直接開啟 `dist/fanren-mud.html`（單一離線 HTML，無外部 JS／CSS／manifest 相依）。存檔在 `fanren-mud:p:<代號>`／`fanren-mud:state`／`fanren-mud:last`，可從上方匯出／匯入整份存檔。原版 `fss-mud:*` 不會被讀寫，兩份 HTML 可同時放在 `dist/` 各自遊玩。
 
-伺服器版：`npm start`；環境變數 `FSS_HOST`、`FSS_HTTP_PORT`（或 `PORT`）、`FSS_TELNET_PORT`、`FSS_DATA`；存檔在 `data/players/<代號>.json`、`data/world.json`，設定在 `config.json`。`config.json` 的 `"lingjie": true` 令共用伺服器預載 v2.1 靈界 world（舊 823 房 + 新 168 房 = 991 房、321 位模擬玩家）；部署到 Pages 的是純靈界 168 房。
+伺服器版：`npm start`；環境變數 `FSS_HOST`、`FSS_HTTP_PORT`（或 `PORT`）、`FSS_TELNET_PORT`、`FSS_DATA`；存檔在 `data/players/<代號>.json`、`data/world.json`，設定在 `config.json`。`config.json` 的 `"lingjie": true` 令共用伺服器預載 v2.2 靈界 world（舊 823 房 + 新 168 房 = 991 房、321 位模擬玩家）；部署到 Pages 的是純靈界 168 房。
 
 ## 常用新指令
 
@@ -116,28 +148,33 @@ node --test tests/lingjie-v21.test.js   # v2.1 專項：世界／門派／法體
 | `ask <師尊> about 任務`／`quest`／`quest cancel <門派名>` | 師門任務（靈界本地目標）、多師門日誌與指定取消 |
 | `travel <地標>`／`quest`／`guide <主題>`／`help <主題>` | 靈界八板塊導航、六大主線與說明 |
 | `blood list`／`transform <真靈>`／`wash`／`nirvana` | 驚蟄十二變、真血收集、洗靈池與梵聖涅槃三變（v1 系統全保留） |
+| `reset`／`reset confirm [local\|ascended [root]\|import]`／`reset cancel` | v2.2 保留帳號的角色重置；先看清單與備份，再 60 秒內二次確認 |
+| `portal`／`portal <編號\|地名>` | 靈界跨大陸／跨界傳送陣清單與傳送；`travel`／`path` 會自動經 portals 尋路 |
+| 地圖面板「總覽／板塊圖」 | 切換靈界八板塊總覽圖與當前板塊 2D／地淵垂直圖 |
 
 ## 測試與開發
 
-- `npm test`：**671 項全部通過**（既有相容回歸＋靈界 v1、v102 修補＋v2.1 專項 6 項與更新後的獨立純靈界套件）。
-- `tests/lingjie-v21.test.js`：v2.1 八大板塊精確房數與 168 房互逆連通、舊座標兼容、22 派門檻／師尊／99 人名冊、體修八階／三流派／共鳴公式、開局物資吃喝、L230 半耗與 L459 辟穀、六主線 metadata／目標／獎勵存在性。
+- `npm test`：**676 項全部通過**（既有相容回歸＋靈界 v1、v102 修補＋v2.1 六項＋v2.2 五項與更新後的獨立純靈界套件）。
+- `tests/lingjie-v22.test.js`：八板塊顯式座標框與指定房間座標、168 房出口方向／互逆、板塊內連通、跨域 portals 互逆全通、UI payload／總覽、reset 清單不落地／過期／取消、local 同物件重置保留 id/name/pwHash/attrs/settings/accounts、ascended 靈根重建、import 待匯入後有效 HMAC 玉簡成功、戰鬥／昏迷禁止與 dist v2.2 標記。
+- `tests/lingjie-v21.test.js`：v2.1 八大板塊精確房數、板塊內互逆連通＋傳送陣全域連通、舊座標兼容、22 派門檻／師尊／99 人名冊、體修八階／三流派／共鳴公式、開局物資吃喝、L230 半耗與 L459 辟穀、六主線 metadata／目標／獎勵存在性。
 - `tests/lingjie.test.js`：原靈界核心驗收已改為 v2.1 的 8 板塊／22 派／99 模擬玩家／六主線期望，仍覆蓋境界、HMAC 玉簡、驚蟄十二變、三槽傀儡、神識海、第二本命槽、洗靈池與終局馬良。
 - `tests/fanren-standalone.test.js`：獨立純世界、純創角、VM 沙盒 `FANREN_LOCAL`／`fanren-mud:` 存檔、`dist/fanren-mud.html` 不含 `fss-mud` 或舊 zone 模組、原版 `fss-mud.html` 未被混入、純靈界四門師承。
-- 舊共享世界：`core/index.js` 的 `makeWorld()`／`createWorld()` 預設仍只有舊 823 房、222 位舊模擬玩家；當玩家選靈界出身、讀靈界存檔或 `createWorld({ lingjie: true })` 時才掛上 v2.1 靈界 168 房、22 派、99 位模擬玩家、六主線（舊 + 新 = 991 房、321 模擬玩家）。`core/fanren-index.js` 純靈界入口則從空 zone 開始，只掛 168 房。
+- 舊共享世界：`core/index.js` 的 `makeWorld()`／`createWorld()` 預設仍只有舊 823 房、222 位舊模擬玩家；當玩家選靈界出身、讀靈界存檔或 `createWorld({ lingjie: true })` 時才掛上 v2.2 靈界 168 房、22 派、99 位模擬玩家、六主線（舊 + 新 = 991 房、321 模擬玩家）。`core/fanren-index.js` 純靈界入口則從空 zone 開始，只掛 168 房。
 
 ## 主要檔案
 
 - `core/content/lingjie-sects.js`：8 板塊、22 門派、師尊、99 位模擬玩家等級計畫與仙界 9 勢力預留
 - `core/content/lingjie-v21-world.js`：v2.1 136 新房間、全年齡怪物、師尊／掌櫃／引路人、新物品、舊房移隸與全圖路網重建
+- `core/content/lingjie-v22-geo.js`：v2.2 八大板塊 explicit (x,y,z)、互逆出口、地淵垂直、傳送樞紐與跨域 links、總覽短標籤
 - `core/content/lingjie-world.js`／`lingjie-stories.js`／`lingjie-forms.js`／`lingjie-help.js`：原 32 房與 v1 系統、六章主線、驚蟄／洗靈／涅槃、說明
 - `core/content/lingjie-pure-items.js`：26 件純靈界必要通用物品原型（只含物品，無舊房間／NPC）
 - `core/daemons/body.js`／`core/commands/body.js`：法體雙修、八階、共鳴、八大淬體聖地與 `body`／`temper`／`stance`
-- `core/daemons/lingjie.js`：出身、HMAC 匯入、真血／法相、洗靈、涅槃、第二本命槽、動態鎖頂、延遲安裝、地標與狀態
+- `core/daemons/lingjie.js`：出身、HMAC 匯入、真血／法相、洗靈、涅槃、第二本命槽、動態鎖頂、延遲安裝、地標與狀態、v2.2 reset／portal
 - `core/daemons/fanren.js`／`leveling.js`／`combat.js`／`cultivate.js`／`life.js`／`move.js`／`entity.js`：法修記錄、體修加成、經驗同步、傷害歸屬、辟穀與飢渴、靈氣加速
 - `core/daemons/quest.js`／`sim.js`／`world.js`：多師門本地任務、模擬玩家分層與總量驗證
 - `core/fanren-index.js`／`core/pure-content.js`／`core/pure-language.js`：純靈界單機獨立入口與內容白名單
 - `web/local-fanren.js`／`web/save-transfer-fanren.js`／`web/fanren.html`：獨立 `FANREN_LOCAL`、`fanren-mud:` 存檔與純靈界 UI
 - `tools/bundle.mjs`／`.github/workflows/pages.yml`：純靈界單檔建置與 GitHub Pages 自動部署
-- `tests/lingjie-v21.test.js`、`tests/lingjie.test.js`、`tests/v102-fixes.test.js`、`tests/fanren-standalone.test.js`：v2.1 與相容回歸
+- `tests/lingjie-v22.test.js`、`tests/lingjie-v21.test.js`、`tests/lingjie.test.js`、`tests/v102-fixes.test.js`、`tests/fanren-standalone.test.js`：v2.2／v2.1 與相容回歸（VM 沙盒另實測 `resetInfo`／`resetAccount` 同槽覆寫）
 
 Fork 自 [robertoshiu/fss-mud](https://github.com/robertoshiu/fss-mud)。原引擎的萬界星門、九大異界、舊星團模擬玩家與既有存檔路徑均保留在**舊共享核心與原版 `dist/fss-mud.html`**，作為本傳角色匯出飛昇玉簡與相容基礎；它們不會打包進或寫入**獨立純靈界版 `dist/fanren-mud.html`**。

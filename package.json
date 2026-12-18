@@ -1,9 +1,9 @@
 {
   "name": "fanren-mud",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
-  "description": "凡人修仙傳・靈界篇 v2.1 浩瀚靈界版（fanren-mud）：零第三方相依的純血修仙文字 MUD，8 大板塊／168 房／22 門派／99 模擬玩家／法體雙修／六大主線",
+  "description": "凡人修仙傳・靈界篇 v2.2 浩瀚靈界版（fanren-mud）：零第三方相依的純血修仙文字 MUD，8 大板塊／168 房 explicit 2D 地理／22 門派／99 模擬玩家／法體雙修／六大主線／保留帳號 reset",
   "homepage": "https://robertoshiu.github.io/fanren-mud/",
   "repository": {
     "type": "git",

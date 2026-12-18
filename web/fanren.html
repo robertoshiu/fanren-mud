@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>凡人修仙傳・靈界篇｜fanren-mud（獨立單機版）</title>
-<meta name="claude:search" content="繁體中文純血修仙文字泥巴（MUD）遊戲《凡人修仙傳・靈界篇》fanren-mud：三種開局出身（本傳 HMAC 飛昇玉簡匯入、預設飛昇新檔、靈界本土凡人）、32 房四大板塊、驚蟄十二變、神識御寶六格輪盤、三槽化身傀儡、12 大拜師勢力與 45 位模擬玩家、四大主線到 L2026 大乘圓滿，並預留仙界 L2027–L4599。">
+<meta name="claude:search" content="繁體中文純血修仙文字泥巴（MUD）遊戲《凡人修仙傳・靈界篇》fanren-mud v2.2：三種開局出身、八大板塊 168 房 2D 地理、22 大拜師勢力、99 位模擬玩家、法體雙修、六大原作主線、保留帳號的 reset 角色重置。">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0f1a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -26,6 +26,7 @@
     <button type="button" id="font-up" aria-label="放大字體">A＋</button>
     <button type="button" id="save-export" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出存檔</button>
     <button type="button" id="save-import" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入存檔</button>
+    <button type="button" id="reset-account" hidden title="保留帳號、角色名與存檔槽，只將角色回復初始起點">重置角色回起點</button>
     <input type="file" id="save-file" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1">
     <div class="status"><span id="conn" class="dot"></span><span id="conn-text">連線中…</span></div>
   </div>
@@ -55,7 +56,7 @@
       <button type="button" data-cmd="hp">氣血</button>
     </nav>
     <nav class="chips" id="chips" aria-label="快捷指令">
-      <button type="button" data-cmd="guide lingjie">靈界總覽</button><button type="button" data-cmd="guide sects">十二勢力</button><button type="button" data-cmd="guide jingzhe">驚蟄十二變</button><button type="button" data-cmd="guide wash">洗靈池</button><button type="button" data-cmd="guide maliang">馬良戰前</button>
+      <button type="button" data-cmd="guide lingjie">靈界總覽</button><button type="button" data-cmd="guide sects">二十二勢力</button><button type="button" data-cmd="guide jingzhe">驚蟄十二變</button><button type="button" data-cmd="guide wash">洗靈池</button><button type="button" data-cmd="guide maliang">馬良戰前</button>
       <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
       <button type="button" data-cmd="look">看</button>
       <button type="button" data-tab="map">地圖</button>
@@ -140,6 +141,7 @@
           <button type="button" id="map-out" aria-label="縮小地圖">−</button>
           <button type="button" id="map-in" aria-label="放大地圖">＋</button>
           <button type="button" id="map-center" aria-label="回到目前位置"><span aria-hidden="true">◎</span></button>
+          <button type="button" id="map-overview" hidden aria-pressed="false" title="切換靈界八板塊總覽圖">總覽</button>
           <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
         </div>
       </div>
@@ -153,6 +155,36 @@
   </aside>
 </main>
 <div class="pop" id="pop" role="menu" hidden></div>
+<dialog class="reset-dialog" id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-desc">
+  <form method="dialog" id="reset-form">
+    <h2 id="reset-title">重置角色回起點</h2>
+    <p id="reset-desc">將保留你的帳號與角色名稱，僅將等級、靈根、門派、裝備與任務回復初始起點。</p>
+    <p class="reset-account-line">保留帳號：<strong id="reset-account-info">—</strong></p>
+    <label class="reset-field">重置後的出身
+      <select id="reset-origin" name="origin">
+        <option value="original">沿用目前出身</option>
+        <option value="local">靈界本土凡人（L1・邊陲小鎮）</option>
+        <option value="ascended">預設飛昇新檔（L987・九大真靈根之一）</option>
+        <option value="import">本傳飛昇玉簡匯入（先清空，再貼上玉簡）</option>
+      </select>
+    </label>
+    <label class="reset-field" id="reset-root-row" hidden>飛昇靈根
+      <select id="reset-root" name="root">
+        <option value="zhen">真靈根（金・五行合一）</option>
+        <option value="wind">風靈根</option><option value="thunder">雷靈根</option><option value="ice">冰靈根</option><option value="dark">暗靈根</option><option value="tian">天靈根</option>
+      </select>
+    </label>
+    <p class="reset-note" id="reset-note">可先下載備份 JSON；重置會覆寫同一個帳號存檔槽位，不刪除帳號、密碼、角色名或 UI 偏好。</p>
+    <div class="reset-actions">
+      <button type="button" id="reset-backup">先下載備份 JSON</button>
+      <button type="button" id="reset-cancel">取消</button>
+    </div>
+    <label class="reset-check"><input type="checkbox" id="reset-confirm-check"> 我了解修為、靈根、門派、裝備與任務將回到初始起點，並同意覆寫目前角色的存檔。</label>
+    <div class="reset-actions reset-final">
+      <button type="button" id="reset-confirm" class="primary" disabled>確認重置角色</button>
+    </div>
+  </form>
+</dialog>
 <script src="client.js"></script>
 </body>
 </html>

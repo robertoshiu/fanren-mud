@@ -76,6 +76,26 @@ export default {
         }
         queue.push(to);
       }
+      // v2.2 靈界：跨大陸／跨界只走傳送陣，不把不同板塊硬接成長走廊。
+      // BFS 的虛擬邊以 "portal:<房間id>" 表示，travel 走到該步時以 teleport 落地。
+      for (const po of room?.portals || []) {
+        const to = po.to;
+        if (!to || prev.has(to)) continue;
+        const r = w.room(to);
+        if (!r || !this.canEnter(me, r)) continue;
+        prev.set(to, [id, `portal:${to}`]);
+        if (to === toId) {
+          const path = [];
+          let cur = to;
+          while (prev.get(cur)) {
+            const [p, d] = prev.get(cur);
+            path.unshift(d);
+            cur = p;
+          }
+          return path;
+        }
+        queue.push(to);
+      }
     }
     return null;
   },
@@ -172,7 +192,9 @@ export default {
       if (last && last.d === d) last.n++;
       else out.push({ d, n: 1 });
     }
-    return out.map(({ d, n }) => `${n > 1 ? n : ''}${SHORT[d] || d}`).join(' ');
+    return out.map(({ d, n }) => d.startsWith('portal:')
+      ? `傳送至${this.world.room(d.slice(7))?.name || '傳送陣'}${n > 1 ? `×${n}` : ''}`
+      : `${n > 1 ? n : ''}${SHORT[d] || d}`).join(' ');
   },
 
   // 跨行星時先導航到本星球的星港
@@ -263,7 +285,12 @@ export default {
       if (me.busy > 0) return w.callOut(step, STEP_SECONDS);
       const dir = r.dirs[i++];
       const before = me.room();
-      w.d.move.go(me, dir);
+      if (dir.startsWith('portal:')) {
+        const target = w.room(dir.slice(7));
+        if (!target) { me.travelling = null; return me.tell('{YEL}傳送陣忽然黯淡，旅程中斷了。{NOR}\n'); }
+        me.tell(`{HIC}${target.name}的傳送陣嗡然亮起，靈光一閃，你已踏上陣台。{NOR}\n`);
+        w.d.move.teleport(me, target, `${me.name}步入傳送陣，靈光一閃消失在虛空。\n`, `虛空靈光一閃，${me.name}自傳送陣走出。\n`);
+      } else w.d.move.go(me, dir);
       if (me.room() === before) {
         me.travelling = null;
         return me.tell('{YEL}前面的路走不通，旅程中斷了。{NOR}\n');
@@ -329,6 +356,8 @@ export default {
   portal(me, arg) {
     const w = this.world;
     const room = me.room();
+    // 靈界八大板塊的傳送陣是獨立資料（room.portals）；不影響舊萬界星門。
+    if (room?.zone?.startsWith('w-lingjie-') && w.d.lingjie?.portalCommand) return w.d.lingjie.portalCommand(me, arg);
     const worlds = this.worlds();
     const inWorld = this.planet(room.id).startsWith('world:');
     if (me.isFighting()) return me.tell('戰鬥中無法穩住心神穿越星門！\n');
