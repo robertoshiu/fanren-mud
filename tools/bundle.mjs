@@ -88,8 +88,9 @@ export async function bundle(entry) {
 
 // 產生獨立的 fanren-mud.html 內容（Node 測試可直接呼叫，不寫檔）。
 export async function buildFanrenPage() {
-  const js = await bundle('web/local-fanren.js');
-  const read = (f) => fs.readFile(path.join(ROOT, f), 'utf8');
+  // 純靈界交付檔固定使用 LF，確保 Windows 工作區、Linux Actions runner 與 git blob 位元組一致。
+  const js = (await bundle('web/local-fanren.js')).replace(/\r\n/g, '\n');
+  const read = async (f) => (await fs.readFile(path.join(ROOT, f), 'utf8')).replace(/\r\n/g, '\n');
   const [html, css, rawClient, icon] = await Promise.all([
     read('web/fanren.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'),
   ]);

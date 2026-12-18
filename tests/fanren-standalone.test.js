@@ -130,8 +130,9 @@ test('獨立單機 JS：VM 沙盒只用 FANREN_LOCAL／fanren-mud: 建角存檔�
 });
 
 test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原版未被混入', async () => {
-  const page = await fs.readFile(new URL('fanren-mud.html', DIST), 'utf8');
-  const legacy = await fs.readFile(new URL('fss-mud.html', DIST), 'utf8');
+  // 兩份 HTML 在 Windows 工作區可能是 CRLF、Linux runner 是 LF；比較前正規化換行。
+  const page = (await fs.readFile(new URL('fanren-mud.html', DIST), 'utf8')).replace(/\r\n/g, '\n');
+  const legacy = (await fs.readFile(new URL('fss-mud.html', DIST), 'utf8')).replace(/\r\n/g, '\n');
   assert.match(page, /<title>凡人修仙傳・靈界篇｜fanren-mud（獨立單機版）<\/title>/);
   assert.equal(page.includes('src="client.js"'), false);
   assert.equal(page.includes('href="client.css"'), false);
@@ -151,6 +152,7 @@ test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原�
   assert.equal(legacy.includes('window.FANREN_LOCAL'), false);
   // 建置函式可重現目前交付的檔案（不依靠已存在的 dist）。
   const rebuilt = await buildFanrenPage();
+  assert.equal(rebuilt.includes('\r\n'), false, '純靈界 HTML 必須固定 LF 換行');
   assert.equal(rebuilt, page);
   // 實際交付檔中的第一段內嵌 script 就是純靈界單機引擎，能在沙盒獨立執行。
   const m = page.match(/<script>\n([\s\S]*?)\n<\/script>/);
