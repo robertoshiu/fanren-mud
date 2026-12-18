@@ -6,7 +6,8 @@ import { toAnsi } from '../core/text.js';
 
 const IAC = 255, DONT = 254, DO = 253, WONT = 252, WILL = 251, SB = 250, SE = 240;
 const ECHO = 1, SGA = 3, NAWS = 31, GMCP = 201;
-const MAX_LINE = 1024;
+// 容許完整 ascend import <飛昇玉簡 JSON>（HMAC 驗證封包）；一般指令仍受解析器控制。
+const MAX_LINE = 16384;
 
 export class TelnetConn {
   constructor(socket) {

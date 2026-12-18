@@ -1,5 +1,6 @@
-# 推到 main 時：跑測試、打包單機版，部署到 GitHub Pages。
-name: 部署到 GitHub Pages
+# 推到 main 時：跑全部測試、打包獨立純靈界 fanren-mud.html，部署到 GitHub Pages。
+# 只發布純靈界檔；原版 dist/fss-mud.html 留在 repo 作基準，不進 Pages artifact。
+name: 部署純靈界 fanren-mud 到 GitHub Pages
 
 on:
   push:
@@ -23,10 +24,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: 測試
+      - name: 全部測試（665 項）
         run: node --test tests/*.test.js
-      - name: 打包單機版
+      - name: 打包獨立純靈界 fanren-mud.html
         run: node tools/bundle.mjs
+      - name: 準備純靈界 Pages 站點
+        run: |
+          test -s dist/fanren-mud.html
+          mkdir -p dist/site
+          cp dist/fanren-mud.html dist/site/index.html
+          cp dist/fanren-mud.html dist/site/fanren-mud.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

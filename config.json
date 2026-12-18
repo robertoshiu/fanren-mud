@@ -1,4 +1,7 @@
 {
+  "name": "fanren-mud",
+  "sequel": "凡人修仙傳・靈界篇",
+  "lingjie": true,
   "host": "127.0.0.1",
   "httpPort": 8080,
   "telnetPort": 4000,

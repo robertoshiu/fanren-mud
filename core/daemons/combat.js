@@ -3,7 +3,8 @@
 import { Npc, Player, Item } from '../entity.js';
 import { fill, pronoun, span, markMoves, resolveSpans, WEAPON_COLOR } from '../text.js';
 import {
-  FANREN_LEVEL_CAP, fanrenRealmOf, fanrenStageOf, fanrenRealmGap, fanrenLevelGap,
+  FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP,
+  fanrenRealmOf, fanrenStageOf, fanrenRealmGap, fanrenLevelGap,
 } from '../fanren-realms.js';
 
 // 閃避與招架判定的權重（0.5 讓命中率約五到六成，戰鬥節奏較快）
@@ -19,6 +20,7 @@ const CAP_MAX = 0.95;
 // 同大境界只看 clamp 後的等級差（±45）；跨大境界再乘大境界壓制係數。
 // 係數上下界 0.25–2.2，避免高階一擊爆表或雙方互打變成 0/Infinity。
 export const LEVEL_DIFF_CLAMP = 45;
+export const LINGJIE_LEVEL_DIFF_CLAMP = 50;
 export const LEVEL_FACTOR_MIN = 0.25;
 export const LEVEL_FACTOR_MAX = 2.2;
 export const LEVEL_DIFF_SLOPE = 0.35;
@@ -28,10 +30,32 @@ export const MAX_HIT_DAMAGE = 1_000_000_000;
 // 有效屬性（玩家依境界加成；NPC 維持基礎值；假物件退回 attrs）
 const attrOf = (l, k) => (typeof l?.attr === 'function' ? l.attr(k) : (l?.attrs?.[k] ?? 20));
 
+// 傷害歸屬：玩家本人、法提瑪、式神、召喚物／傀儡（owner／master）、結盟模擬玩家都算在對應玩家頭上。
+// 只認 isPlayer===true 的擁有者；NPC 的 master 是師徒資料，不是主人，因此不會被誤認。
+function creditedPlayerOf(source) {
+  let cur = source;
+  const seen = new Set();
+  for (let i = 0; i < 8 && cur && !seen.has(cur); i++) {
+    if (cur.isPlayer === true) return cur;
+    seen.add(cur);
+    cur = cur.ally?.leader || cur.owner || cur.ownerPlayer || cur.master || null;
+  }
+  return null;
+}
+
+function damageCreditKey(source) {
+  return creditedPlayerOf(source)?.id || 'other';
+}
+
 // 把 living／proto／等級數字統一成有限等級；非數字退回 1，避免 NaN 傳入戰鬥公式。
 function _levelOf(x) {
-  const direct = typeof x === 'number' ? x : Number(x?.level);
-  if (Number.isFinite(direct)) return Math.max(1, Math.round(direct));
+  if (typeof x === 'number') return Number.isFinite(x) ? Math.max(1, Math.round(x)) : 1;
+  if (x && x.level !== null && x.level !== undefined && Number.isFinite(Number(x.level))) return Math.max(1, Math.round(Number(x.level)));
+  // 預設玩家 p.level=null：用與畫面、獎勵、跳級相同的 leveling.levelOf（技能上限）換算，不再誤當 1 級。
+  if (x?.isPlayer) {
+    const lv = Number(x.world?.d?.leveling?.levelOf?.(x));
+    if (Number.isFinite(lv)) return Math.max(1, Math.round(lv));
+  }
   // 玩家沒有獨立的 level 欄位，實戰等級同 S.power（主要武功有效等級 ÷ 1.5）。
   const power = Number(x?.world?.d?.skills?.power?.(x));
   return Number.isFinite(power) ? Math.max(1, Math.round(power)) : 1;
@@ -41,6 +65,7 @@ function _levelOf(x) {
 export function levelInfo(level) {
   const L = _levelOf(level);
   const realm = fanrenRealmOf(L);
+  const cap = L > LINGJIE_LEVEL_CAP ? IMMORTAL_LEVEL_CAP : L > FANREN_LEVEL_CAP ? LINGJIE_LEVEL_CAP : FANREN_LEVEL_CAP;
   return {
     level: L,
     realm: realm.id,
@@ -50,7 +75,7 @@ export function levelInfo(level) {
     min: realm.min,
     max: realm.max,
     suppress: realm.suppress || 1,
-    cap: FANREN_LEVEL_CAP,
+    cap,
   };
 }
 
@@ -58,7 +83,8 @@ export function levelInfo(level) {
 export function rawLevelGap(aLevel, bLevel) {
   const a = _levelOf(aLevel);
   const b = _levelOf(bLevel);
-  return Math.max(-LEVEL_DIFF_CLAMP, Math.min(LEVEL_DIFF_CLAMP, Math.round(a - b)));
+  const lim = Math.max(a, b) >= 1111 ? LINGJIE_LEVEL_DIFF_CLAMP : LEVEL_DIFF_CLAMP;
+  return Math.max(-lim, Math.min(lim, Math.round(a - b)));
 }
 
 // 完整等級差：同大境界為 clamp 後的 ±45；跨大境界由 fanrenLevelGap 再加權重，
@@ -88,8 +114,9 @@ export function levelFactor(a, b) {
   const aLevel = _levelOf(a);
   const bLevel = _levelOf(b);
   if (Math.max(aLevel, bLevel) < 459) return 1;
-  const rawGap = rawLevelGap(aLevel, bLevel);
-  const sameRealm = 1 + (rawGap / LEVEL_DIFF_CLAMP) * LEVEL_DIFF_SLOPE;
+  const lim = Math.max(aLevel, bLevel) >= 1111 ? LINGJIE_LEVEL_DIFF_CLAMP : LEVEL_DIFF_CLAMP;
+  const rawGap = Math.max(-lim, Math.min(lim, Math.round(aLevel - bLevel)));
+  const sameRealm = 1 + (rawGap / lim) * LEVEL_DIFF_SLOPE;
   const withRealm = sameRealm * realmSuppression(aLevel, bLevel);
   if (!Number.isFinite(withRealm)) return 1;
   return Math.max(LEVEL_FACTOR_MIN, Math.min(LEVEL_FACTOR_MAX, withRealm));
@@ -108,18 +135,25 @@ export function bixieMultiplier(a, t) {
     || !!a.fanren?.fabao?.natal?.bixie
     || a.enabled?.force === 'bixie-shenlei'
     || Object.values(a.enabledSet || {}).some((v) => (Array.isArray(v) ? v.includes('bixie-shenlei') : v === 'bixie-shenlei'));
-  if (!learned || !t) return 1;
-  const w = a.world || t.world;
-  let flag;
-  try { flag = w?.d?.fanren?.isBixieTarget?.(t); } catch { flag = undefined; }
-  if (flag !== undefined && flag !== null) return flag ? 1.4 : 1;
-  const id = t.protoId || t.id || '';
-  if (id === 'w-pili/qitiandi-true' || id === 'w-pili/qitiandi') return 1.4;
-  const flags = t.flags || t.proto?.flags || [];
-  const has = (f) => (typeof t.has === 'function' ? t.has(f) : flags.includes(f));
-  if (has('demon') || has('yidu') || has('moyu')) return 1.4;
-  const txt = `${t.name || ''} ${t.title || ''} ${t.proto?.name || ''} ${t.proto?.title || ''}`;
-  return /棄天帝|異度魔界/.test(txt) ? 1.4 : 1;
+  if (!learned) return 1;
+  let base = 1;
+  if (t) {
+    const w = a.world || t.world;
+    let flag;
+    try { flag = w?.d?.fanren?.isBixieTarget?.(t); } catch { flag = undefined; }
+    if (flag !== undefined && flag !== null) base = flag ? 1.4 : 1;
+    else {
+      const id = t.protoId || t.id || '';
+      const flags = t.flags || t.proto?.flags || [];
+      const has = (f) => (typeof t.has === 'function' ? t.has(f) : flags.includes(f));
+      const txt = `${t.name || ''} ${t.title || ''} ${t.proto?.name || ''} ${t.proto?.title || ''}`;
+      if (id === 'w-pili/qitiandi-true' || id === 'w-pili/qitiandi' || has('demon') || has('yidu') || has('moyu') || /棄天帝|異度魔界/.test(txt)) base = 1.4;
+    }
+  }
+  // 靈界《驚蟄十二變》雷鵬法相：與辟邪神雷連動再 +25%（乘法疊乘；未展開法相為 1）。
+  let form = 0;
+  try { form = a.world?.d?.lingjie?.bixieFormBonus?.(a) || 0; } catch { form = 0; }
+  return base * (1 + Math.max(0, form));
 }
 
 // v99：w-xiuzhen 丹武減傷（透過 bridge fanren 的 hybridDamageReduction／martialResistance；無 helper 時 0）。
@@ -715,8 +749,12 @@ export default {
       if (fm.note) this.msg(room, fm.note, a, t, vars, { minor: true });
     }
     // v99：苦境辟邪神雷 +40%（棄天帝／異度魔界等魔類目標；需已學或已激發辟邪神雷）。
-    const bixie = this.bixieMultiplier?.(a, t) || 1;
+    const bixie = bixieMultiplier(a, t);
     if (bixie > 1) dmg = Math.max(1, Math.round(dmg * bixie));
+    // 靈界續作：驚蟄法相、梵聖涅槃三變、法體雙修等實戰增傷（非靈界玩家為 1）。
+    let lingjieMult = 1;
+    try { if (w.d.lingjie?.isActive?.(a)) lingjieMult = w.d.lingjie.damageMultiplier(a, t); } catch { lingjieMult = 1; }
+    if (lingjieMult !== 1) dmg = Math.max(1, Math.round(dmg * lingjieMult));
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
@@ -768,6 +806,10 @@ export default {
     if (t.isPlayer) {
       const hr = hybridDamageReduction(t);
       if (hr > 0) dmg = Math.max(1, Math.round(dmg * (1 - hr)));
+      // 靈界續作：玄天／真龍等防禦法相與梵聖涅槃三變減傷（未展開法相為 1）。
+      let taken = 1;
+      try { taken = t.world?.d?.lingjie?.combatModifiers?.(t)?.damageTakenMult || 1; } catch { taken = 1; }
+      if (Number.isFinite(taken) && taken > 0 && taken < 1) dmg = Math.max(1, Math.round(dmg * taken));
     }
     // 法提瑪共鳴代償防禦：玩家在 MH 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
     // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。
@@ -780,7 +822,7 @@ export default {
     }
     // v99：記錄 NPC 受到的傷害占比（供越級跳級判定：需玩家傷害占比 ≥30%；友方模擬玩家計入其盟主）。
     if (t instanceof Npc) {
-      const key = a?.isPlayer ? a.id : (a?.ally?.leader?.isPlayer ? a.ally.leader.id : 'other');
+      const key = damageCreditKey(a);
       t.damageBy = t.damageBy || {};
       t.damageBy[key] = (Number(t.damageBy[key]) || 0) + dmg;
       t.damageTotal = (Number(t.damageTotal) || 0) + dmg;
@@ -881,10 +923,8 @@ export default {
     // 模擬玩家：被誰殺死都公告；模擬玩家打贏怪物也可能升級
     if (t.sim) w.d.sim?.onDeath(t, killer, room);
     if (killer?.sim && !t.sim) w.d.sim?.onKill(killer, t);
-    let player = killer;
-    if (player?.isFatima) player = player.owner;
-    // 結盟中的模擬玩家打倒的，算在盟主（玩家）頭上：經驗、任務、懸賞都算
-    if (player?.sim && player.ally?.leader) player = player.ally.leader;
+    // 法提瑪、式神、靈寵、傀儡或結盟模擬玩家打倒的，都算在其主人／盟主頭上：經驗、任務、懸賞都算。
+    let player = creditedPlayerOf(killer) || killer;
     let announcedStrong = false;
     const S = w.d.skills;
     const targetLevel = t.level || S.power(t);
@@ -902,8 +942,9 @@ export default {
       this.reward(player, t, corpse);
       w.d.team?.share(player, t);
       w.d.quest?.onKill(player, t);
-      // v99：只有玩家明設 level 進度時才自動結算越級跳級；傷害占比以 receiveDamage 的累計為準（無紀錄則視為全額）。
-      if (w.d.leveling?.isActive?.(player)) {
+      // v99：所有玩家都自動結算越級跳級；預設 p.level=null 者以技能上限估算，首次跳級後落地並補齊經驗。
+      // 傷害占比以 receiveDamage 的累計為準（無紀錄則視為全額）。
+      if (w.d.leveling) {
         const total = Number(t.damageTotal) || 0;
         const share = total > 0 ? Math.max(0, Math.min(1, (Number(t.damageBy?.[player.id]) || 0) / total)) : 1;
         w.d.leveling.onEnemyDefeated(player, t, share, { fromCombat: true });
@@ -1138,9 +1179,13 @@ export default {
     let exp = Math.round((10 + L * L * 1.5) * factor * share * (npc.rank === 'boss' ? 2 : npc.rank === 'elite' ? 1.5 : 1) * (npc.summoned ? 0.3 : 1));
     if (w.state.comet?.active) exp = Math.round(exp * 1.5);
     exp = Math.round(exp * (w.d.nation?.expBonus(p) || 1));
-    // v99：小幅越級經驗倍率（3–9 級差：1.5→2.5 倍）；只在玩家明設 level 時生效，舊玩家 exp 完全不變。
+    // 靈界本土凡人檔：靈界靈氣 3x–5x 加速修煉，實際套用於戰鬥經驗（其他出身／舊玩家為 1）。
+    let lingjieExp = 1;
+    try { lingjieExp = w.d.lingjie?.expMultiplier?.(p) || 1; } catch { lingjieExp = 1; }
+    if (lingjieExp > 1) exp = Math.round(exp * lingjieExp);
+    // v99：小幅越級經驗倍率（3–9 級差：1.5→2.5 倍）；所有玩家皆生效，p.level=null 以技能上限估算。
     let gapMult = 1;
-    if (w.d.leveling?.isActive?.(p)) {
+    if (w.d.leveling) {
       gapMult = Number(w.d.leveling.smallGapMultiplier?.(p, npc)) || 1;
       if (gapMult > 1) exp = Math.round(exp * gapMult);
     }
@@ -1157,7 +1202,7 @@ export default {
       p.kills++;
       p.fame += Math.max(0, Math.floor(L / 10));
     }
-    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}{NOR}\n`);
+    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}{NOR}\n`);
     w.d.fatima?.onKill(p, npc);
   },
 

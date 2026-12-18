@@ -1,0 +1,1272 @@
+// 《凡人修仙傳・靈界篇》續作 daemon：三種出身、飛昇玉簡匯入、驚蟄十二變、
+// 第二本命槽／四寶連攜、洗靈池、梵聖涅槃三變、靈界 12 勢力與 45 模擬玩家延遲載入。
+// 設計原則：所有新功能都由 fanren.lingjie.active 或 Lingjie 專屬房間觸發，舊人界測試與存檔不受影響。
+
+import {
+  fanrenRealmOf, fanrenStageOf, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, activeLevelCap,
+  IMMORTAL_REALMS, LINGJIE_REALMS, LINGJIE_REALM_STAGES, PLANES,
+} from '../fanren-realms.js';
+import {
+  JINGZHE_FORMS, JINGZHE_FORM_BY_ID, JINGZHE_BLOOD_ITEMS, JINGZHE_ALTERNATES,
+  resolveJingzheForm, resolveJingzheAlternate, GENERIC_TRUE_BLOOD,
+  WASH_SPIRIT_POOL, FANSHENG_NIRVANA, LINGJIE_UNITS, LINGJIE_SEA_PETS,
+  LINGJIE_ACTIVE_PETS, LINGJIE_EXTRA_WHEEL, IMMORTAL_RESERVED,
+} from '../content/lingjie-forms.js';
+import {
+  LINGJIE_ZONE_IDS, LINGJIE_BLOCKS, LINGJIE_WORLD, LINGJIE_WORLD_NAME,
+  LINGJIE_SECTS, LINGJIE_SECT_FAMILIES, LINGJIE_SECT_FORCES, LINGJIE_SECT_MASTERS,
+  LINGJIE_SIM_SECTS, LINGJIE_SIM_PLAYERS_COUNT, LINGJIE_SIM_PLAYERS, LINGJIE_SIM_MEMBERS,
+  IMMORTAL_SECT_SPECS, RESERVED_IMMORTAL_PLAYER_COUNT, TOTAL_FACTIONS,
+} from '../content/lingjie-sects.js';
+import {
+  LINGJIE_ZONES, LINGJIE_ITEM_IDS, LINGJIE_NPC_PROTOS,
+  LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META,
+} from '../content/lingjie-world.js';
+import { FAMILIES } from '../realms.js';
+import { LANDMARKS, AREAS } from '../content/atlas.js';
+import {
+  resolveRootEntry, resolveUnitEntry, resolveWheelEntry, resolveActivePet, resolveSeaPet,
+  ROOTS, NATAL, BOTTLE_CAP, LEGACY_MARKS, LEGACY_PASSIVE,
+} from './fanren.js';
+
+export const START_ASCENDED = 'w-lingjie-tianyuan/feisheng-platform';
+export const START_LOCAL = 'w-lingjie-mortal/border-town';
+export const START_IMMORTAL_DAIS = 'w-lingjie-mojie/feisheng-immortal-dais';
+export const WASH_ROOM = WASH_SPIRIT_POOL.room;
+export const NIRVANA_ROOM = FANSHENG_NIRVANA.room;
+export const MALIANG_ID = 'w-lingjie-mojie/maliang';
+export const LEIPENG_ID = 'w-lingjie-wilds/leipeng';
+
+// travel 地標；只在靈界篇掛載後加入 atlas，避免改動舊世界旅遊清單。
+export const LINGJIE_LANDMARK_SPECS = Object.freeze([
+  ['人族邊陲小鎮', 'w-lingjie-mortal/border-town'], ['靈界藥田', 'w-lingjie-mortal/spirit-herb-fields'],
+  ['世家測靈廳', 'w-lingjie-mortal/clan-root-hall'], ['天淵外門演武場', 'w-lingjie-mortal/tianyuan-outer-yard'],
+  ['低階靈礦洞', 'w-lingjie-mortal/low-spirit-mine'], ['靈獸外圍林', 'w-lingjie-mortal/spirit-beast-woods'],
+  ['聚靈試煉塔', 'w-lingjie-mortal/spirit-gathering-tower'], ['外城傳送廣場', 'w-lingjie-mortal/outer-teleport-square'],
+  ['靈界飛昇台', 'w-lingjie-tianyuan/feisheng-platform'], ['天淵城', 'w-lingjie-tianyuan/tianyuan-outer-market'],
+  ['外城坊市', 'w-lingjie-tianyuan/tianyuan-outer-market'], ['天淵拍賣會', 'w-lingjie-tianyuan/tianyuan-outer-market'],
+  ['青冥衛任務殿', 'w-lingjie-tianyuan/qingming-hall'], ['百造閣', 'w-lingjie-tianyuan/baizao-pavilion'],
+  ['地淵妖巢', 'w-lingjie-tianyuan/diyuan-lair'], ['雷鳴大陸', 'w-lingjie-tianyuan/leiming-continent'],
+  ['雷鳴洗靈池', 'w-lingjie-tianyuan/wash-spirit-pool'], ['洗靈池', 'w-lingjie-tianyuan/wash-spirit-pool'],
+  ['廣寒界殘門', 'w-lingjie-tianyuan/guanghan-ruin'],
+  ['蠻荒界域', 'w-lingjie-wilds/wilds-border'], ['八荒山外圍', 'w-lingjie-wilds/bahuang-foothills'],
+  ['真靈王殿', 'w-lingjie-wilds/bahuang-zhenling-palace'], ['八荒山真靈王殿', 'w-lingjie-wilds/bahuang-zhenling-palace'],
+  ['真靈血池', 'w-lingjie-wilds/zhenling-blood-pool'], ['雷鵬古巢', 'w-lingjie-wilds/leipeng-nest'],
+  ['上古真靈禁地', 'w-lingjie-wilds/ancient-zhenling-forbidden'], ['蠻荒古傳送壇', 'w-lingjie-wilds/wilds-ancient-altar'],
+  ['跨族集結營', 'w-lingjie-wilds/cross-clan-camp'],
+  ['魔劫前線', 'w-lingjie-mojie/majie-frontline'], ['魔界聖域', 'w-lingjie-mojie/nirvana-palace'],
+  ['涅槃始祖殿', 'w-lingjie-mojie/nirvana-palace'], ['寶花始祖行宮', 'w-lingjie-mojie/baohua-palace'],
+  ['元魘始祖魔域', 'w-lingjie-mojie/yuanyan-domain'], ['人族青元宮', 'w-lingjie-mojie/qingyuan-palace'],
+  ['青元宮', 'w-lingjie-mojie/qingyuan-palace'], ['靈皇聖殿', 'w-lingjie-mojie/linghuang-temple'],
+  ['風元血祭祭壇', 'w-lingjie-mojie/fengyuan-blood-altar'], ['血祭祭壇', 'w-lingjie-mojie/fengyuan-blood-altar'],
+  ['飛昇仙界接引台', 'w-lingjie-mojie/feisheng-immortal-dais'], ['接引台', 'w-lingjie-mojie/feisheng-immortal-dais'],
+]);
+export const LINGJIE_AREA_SPECS = Object.freeze([
+  { zone: 'w-lingjie-mortal', levels: '1–986', how: '靈界本土凡人開局／外城傳送廣場' },
+  { zone: 'w-lingjie-tianyuan', levels: '987–1368', how: '靈界飛昇台（匯入／預設飛昇起點）' },
+  { zone: 'w-lingjie-wilds', levels: '1369–1820', how: '天淵城板塊向北深入蠻荒' },
+  { zone: 'w-lingjie-mojie', levels: '1688–2026', how: '蠻荒古傳送壇往魔劫前線' },
+]);
+
+export const LINGJIE_ORIGINS = Object.freeze({
+  import: {
+    id: 'ascend_import', playerOrigin: 'fanren-import', menuNo: 4, name: '本傳飛昇匯入檔',
+    level: 'L987–L1110（原樣繼承本傳化神等級）', start: START_ASCENDED,
+    assets: '驗證 HMAC 飛昇玉簡，全額繼承靈根、掌天瓶、青竹蜂雲劍、法寶、傀儡、靈獸、神識海、真靈古羽／殘片與丹武印記；武俠招式剝離為永久被動「下界武道真意（初入靈界神識／體魄 +5%）」。',
+    summary: '本傳飛昇匯入檔｜L987–L1110｜靈界飛昇台｜驗證 HMAC 後全額繼承本傳資產，下界武道真意 +5%。',
+  },
+  ascended: {
+    id: 'ascend_new', playerOrigin: 'fanren-ascended', menuNo: 5, name: '預設飛昇新檔',
+    level: 'L987（化神初期）', start: START_ASCENDED,
+    assets: '免玩本傳直入靈界主線；自選五行真靈根或風／雷／冰／暗異靈根，配發標準化神過渡套裝、基礎本命飛劍與 1 具標準銀罡傀儡；本傳限定異寶可於天淵城拍賣會／地淵秘境以同階靈寶替代。',
+    summary: '預設飛昇新檔｜L987 化神初期｜靈界飛昇台｜自選靈根、化神過渡套裝、基礎本命飛劍與標準銀罡傀儡。',
+  },
+  local: {
+    id: 'ascend_local', playerOrigin: 'fanren-mortal', menuNo: 6, name: '靈界本土凡人檔',
+    level: 'L1（靈界普通人）', start: START_LOCAL,
+    assets: '人族邊陲小鎮出生，從零體驗純血修仙；靈界靈氣 3x–5x 加速修煉，經世家測靈廳／天淵外門養成，於 L987 化神初期與飛昇路線 100% 匯流。',
+    summary: '靈界本土凡人檔｜L1 凡人｜人族邊陲小鎮｜靈界靈氣 3x–5x 加速修煉，L987 與飛昇線匯流。',
+  },
+});
+export const ORIGINS_LINGJIE = LINGJIE_ORIGINS;
+export const FANREN_MUD_ORIGINS = LINGJIE_ORIGINS;
+
+export const LINGJIE_HINTS = Object.freeze({
+  lingjie_jingzhe: '【靈界靈氣充沛】天地元氣濃郁得近乎實質！《驚蟄十二變》已解鎖：輸入 {HIY}blood list{NOR} 檢視已收集真靈精血，戰鬥中輸入 {HIY}transform <真靈名>{NOR}（例：transform 五色孔雀）展開完整神獸法相；transform off 可收法相。',
+  lingjie_wash: '【雷鳴大陸・洗靈池】洗靈池可以真靈精血提純主靈根（純度 +8%），或額外覺醒 1 種副異靈根（風／雷／冰／暗，終身一次）。輸入 {HIY}wash{NOR} 查看池畔說明；wash purify 提純、wash awaken 風 覺醒副靈根。偽靈根於大乘後期（L1688+）可倚副靈根反超。',
+  lingjie_maliang: '【風元血祭・戰前整備】血祭魔王馬良乃真仙下界，血祭護盾極厚！出戰前確認：① 已習並激發《辟邪神雷》破血祭護盾；② 三槽化身部署蟹道人／天煞魔屍／五子同心魔；③ 出戰靈獸位換上火須子（L1688+）；④ 神識海寄宿魔光（L1688+，免疫幻術並破馬良血祭法陣 +25%）；⑤ 六格法寶輪盤四寶齊出與驚蟄十二變法相就緒。',
+  lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。',
+  lingjie_started: '【靈界篇】你已踏入獨立續作 fanren-mud。輸入 lingjie 查看續作狀態、guide sects 看 12 大拜師勢力、guide jingzhe 看驚蟄十二變、guide wash 看洗靈池、guide maliang 看終局戰前整備。',
+});
+
+export const MALIANG_CHECKLIST = Object.freeze([
+  '辟邪神雷：已習並激發（破血祭護盾；雷鵬法相再 +25%）',
+  '三槽化身：蟹道人／天煞魔屍／五子同心魔（三槽各自獨立、同一單位不可重複、五子只佔 1 槽）',
+  '出戰靈獸：火須子（L1688+）火道煉器神火支援',
+  '神識海寄宿：魔光（L1688+；免疫幻術、對魔族與馬良血祭法陣破防 +25%）',
+  '法寶輪盤：六格、四寶齊出（大乘 L1688+）；本命青竹蜂雲劍＋第二本命槽玄天靈寶',
+  '驚蟄十二變與梵聖真魔功涅槃三變：至少展開一種真靈法相並補全三頭六臂',
+]);
+
+const SHORT = (id) => String(id || '').split('/').pop();
+const KEY = (norm) => String(norm || '').toLowerCase();
+const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+const asInt = (n, d = 0) => (Number.isFinite(Number(n)) ? Math.round(Number(n)) : d);
+
+function normOrigin(value) {
+  const raw = String(value ?? '').trim();
+  const low = raw.toLowerCase();
+  if (['import', 'ascend_import', 'ascend-import', 'fanren-import', '匯入', '飞升汇入', '本傳飛昇匯入檔', '本传飞升汇入档'].includes(low)) return 'import';
+  if (['new', 'ascended', 'ascend_new', 'ascend-new', 'fanren-ascended', 'fanren-new', '預設飛昇', '预设飞升', '預設飛昇新檔'].includes(low)) return 'ascended';
+  if (['local', 'mortal', 'local_mortal', 'ascend_local', 'ascend-local', 'fanren-mortal', '凡人', '本土', '靈界本土凡人檔'].includes(low)) return 'local';
+  return null;
+}
+
+function topicMatches(topic, pattern) {
+  const t = String(topic || '').trim();
+  const tl = t.toLowerCase();
+  return String(pattern || '').split('|').some((k) => {
+    const kk = k.trim();
+    return kk && (kk === t || kk.toLowerCase() === tl);
+  });
+}
+
+const lingjieDaemon = {
+  LINGJIE_ORIGINS,
+  LINGJIE_HINTS,
+  MALIANG_CHECKLIST,
+  world: null,
+
+  init(world) {
+    this.world = world;
+    // 1) 把靈界提示併入 guide.hints（舊提示完全保留）。
+    const G = world.d.guide;
+    if (G) {
+      Object.assign(G.hints, LINGJIE_HINTS);
+      if (!G.__lingjieHintsWrapped) {
+        const origHints = G.checkHints;
+        G.checkHints = function (p) {
+          const a = origHints.call(this, p) || [];
+          let b = [];
+          try { b = world.d.lingjie?.checkHints?.(p) || []; } catch { b = []; }
+          return [...new Set([...a, ...b])];
+        };
+        const origEnter = G.onEnterRoom;
+        G.onEnterRoom = function (l, target) {
+          const a = origEnter.call(this, l, target) || [];
+          let b = [];
+          try { b = world.d.lingjie?.onEnterRoom?.(l, target) || []; } catch { b = []; }
+          return [...new Set([...a, ...b])];
+        };
+        G.__lingjieHintsWrapped = true;
+      }
+    }
+    // 2) 靈界動態問答（涅槃三變）優先於一般 story；若剛好是進行中主線的 ask 步驟，
+    //    學習效果照樣生效但回傳 false，讓 story 正常推進並顯示該步 done 文案。
+    const story = world.d.story;
+    if (story?.onAsk && !story.__lingjieAskWrapped) {
+      const prev = story.onAsk;
+      story.onAsk = function (p, npc, topic) {
+        try { if (world.d.lingjie?.onAsk?.(p, npc, topic)) return true; } catch { /* 動態問答失敗退回 */ }
+        return prev.call(this, p, npc, topic);
+      };
+      story.__lingjieAskWrapped = true;
+    }
+    // 3) 突破：靈界玩家走 L987→L2026 大境界鎖頂；舊玩家仍走原本 REALMS 表。
+    const cult = world.d.cultivate;
+    if (cult?.breakthrough && !cult.__lingjieBreakthroughWrapped) {
+      const orig = cult.breakthrough;
+      cult.breakthrough = function (me) {
+        if (world.d.lingjie?.isActive?.(me)) {
+          const msg = world.d.lingjie.breakthrough(me);
+          if (typeof msg === 'string' && msg) me.tell?.(msg);
+          return msg;
+        }
+        return orig.call(this, me);
+      };
+      cult.__lingjieBreakthroughWrapped = true;
+    }
+    // 4) 擊殺通知：記錄終局魔王／雷鵬擊殺，供接引台與後續系統使用。
+    const combat = world.d.combat;
+    if (combat?.die && !combat.__lingjieDieWrapped) {
+      const origDie = combat.die;
+      combat.die = function (t, killer) {
+        const r = origDie.call(this, t, killer);
+        try { world.d.lingjie?.onKill?.(killer, t); } catch { /* 記錄失敗不影響戰鬥 */ }
+        return r;
+      };
+      combat.__lingjieDieWrapped = true;
+    }
+  },
+
+  // fanren.ensure 最後呼叫：只補新欄位，不把舊玩家變成靈界玩家。
+  augment(p, f) {
+    if (!f || typeof f !== 'object') return f;
+    if (!f.fabao || typeof f.fabao !== 'object') return f;
+    if (f.fabao.natal2 === undefined) f.fabao.natal2 = null;
+    if (f.root && typeof f.root === 'object' && !Array.isArray(f.root.laws)) f.root.laws = [];
+    if (!f.lingjie || typeof f.lingjie !== 'object' || Array.isArray(f.lingjie)) {
+      f.lingjie = {
+        active: false, installed: true, origin: null, bloods: {}, alternates: {},
+        activeForm: null, activeAlternate: null, secondaryRoot: null,
+        nirvana: 0, nirvanaThree: false, fanshengNirvana: null,
+        legacyPassive: null, legacyMarks: [], keptTitle: null, laws: [],
+        maliangSlain: false, leipengSlain: false,
+      };
+    }
+    const s = f.lingjie;
+    s.installed = true;
+    if (!s.bloods || typeof s.bloods !== 'object' || Array.isArray(s.bloods)) s.bloods = {};
+    if (!s.alternates || typeof s.alternates !== 'object' || Array.isArray(s.alternates)) s.alternates = {};
+    if (!Array.isArray(s.legacyMarks)) s.legacyMarks = [];
+    if (!Array.isArray(s.laws)) s.laws = [];
+    if (!Array.isArray(s.spiritLaws)) s.spiritLaws = [];
+    if (s.activeForm && !resolveJingzheForm(s.activeForm)) s.activeForm = null;
+    if (s.activeAlternate && !resolveJingzheAlternate(s.activeAlternate)) s.activeAlternate = null;
+    if (s.active) p.realmMode = 'lingjie';
+    return f;
+  },
+
+  ensureState(p) {
+    if (!p || typeof p !== 'object') return null;
+    const F = this.world?.d?.fanren;
+    if (!F) return null;
+    const f = F.ensure(p);
+    return f?.lingjie || null;
+  },
+
+  isSequelOrigin(origin) {
+    return ['fanren-import', 'fanren-ascended', 'fanren-mortal'].includes(String(origin || ''));
+  },
+
+  originKeyOf(p) {
+    if (!p) return null;
+    return this.ensureState(p)?.origin || null;
+  },
+
+  originOf(p) {
+    const k = this.originKeyOf(p);
+    return k ? LINGJIE_ORIGINS[k] : null;
+  },
+
+  isActive(p) {
+    return !!p?.fanren?.lingjie?.active;
+  },
+
+  originTableText() {
+    return [
+      '╔══════════════ 《凡人修仙傳・靈界篇》三種開局出身比較 ══════════════╗',
+      '  1) 本傳飛昇匯入檔｜L987–L1110（原樣繼承）｜起點：靈界飛昇台',
+      '     驗證 HMAC-SHA256 飛昇玉簡，全額繼承靈根、掌天瓶、本命青竹蜂雲劍、虛天鼎／風雷翅／元磁／乾藍冰焰、天煞魔屍／五子同心魔／銀罡傀儡、噬金蟲／啼魂獸／豹麟獸／銀月／大衍神念、真靈古羽殘片與武道金丹／佛道舍利。',
+      '     武俠招式優雅剝離，轉永久被動「下界武道真意（初入靈界神識／體魄 +5%）」。',
+      '  2) 預設飛昇新檔｜L987 化神初期｜起點：靈界飛昇台',
+      '     免玩本傳直入靈界主線；自選五行（zhen）或風／雷／冰／暗異靈根，配發標準化神過渡套裝、基礎本命飛劍與 1 具標準銀罡傀儡；天淵城拍賣會／地淵秘境可用同階靈寶替代本傳限定異寶。',
+      '  3) 靈界本土凡人檔｜L1 靈界普通人｜起點：人族邊陲小鎮',
+      '     從零體驗純血修仙；享靈界靈氣 3x–5x 加速修煉與本地世家／天淵外門養成，於 L987 化神初期與飛昇路線 100% 匯流。',
+      '╚═════════════════════════════════════════════════════════════════╝',
+      '指令：lingjie start new [root]｜lingjie start local [root]｜ascend import <飛昇玉簡JSON>；創角時輸入 4／5／6 亦可選三種出身。',
+    ].join('\n') + '\n';
+  },
+
+  // ── 延遲安裝：32 房、12 派、45 位靈界模擬玩家、4 主線 ----------
+  install() {
+    const w = this.world;
+    if (!w || w.lingjieInstalled) return false;
+    w.lingjieInstalled = true;
+    // 12 派新內功、12 個家族（只在靈界載入後才出現，舊世界 FAMILIES 仍為 97）。
+    const skillsObj = w.content?.skills;
+    if (skillsObj) Object.assign(skillsObj, LINGJIE_SECT_FORCES);
+    Object.assign(FAMILIES, LINGJIE_SECT_FAMILIES);
+    const mounted = [];
+    for (const zone of LINGJIE_ZONES) {
+      if (w.zones.has(zone.id)) continue;
+      if (w.content?.zones && !w.content.zones.includes(zone)) w.content.zones.push(zone);
+      w.mountZone(zone, { reset: false });
+      mounted.push(zone);
+    }
+    for (const zone of mounted) w.resetZone(w.zones.get(zone.id));
+    // 舊世界若已讀過 story.lines，快取只含舊區；掛載靈界後清快取，4 條主線才會被 story/quest/ui 看到。
+    if (w.d.story) w.d.story.cache = null;
+    // 導航地標：讓 travel 靈界地名可用（不影響舊世界既有 landmarks）。
+    try {
+      for (const [nm, rid] of LINGJIE_LANDMARK_SPECS) if (!LANDMARKS.some(([n]) => n === nm)) LANDMARKS.push([nm, rid]);
+      for (const a of LINGJIE_AREA_SPECS) if (!AREAS.some((x) => x.zone === a.zone)) AREAS.push(a);
+    } catch { /* 導航可選 */ }
+    w.lingjieSimSects = LINGJIE_SIM_SECTS;
+    this.installSimProtos();
+    w.lingjieInstalled = true;
+    w.lingjieRoomCount = LINGJIE_ZONES.reduce((n, z) => n + Object.keys(z.rooms).length, 0);
+    try { w.d.sim?.spawnAll(); } catch { /* sim 缺省不影響世界掛載 */ }
+    return true;
+  },
+
+  installSimProtos() {
+    const w = this.world;
+    if (!w?.protos) return;
+    for (const s of LINGJIE_SIM_SECTS) {
+      const special = {
+        [s.force]: 10,
+        ...Object.fromEntries(Object.values(s.extra || {}).map((sp) => [sp, 10])),
+      };
+      const enable = { force: s.force, ...(s.extra || {}) };
+      for (const m of s.members) {
+        const id = `sim/${s.id}-${m.key}`;
+        const proto = {
+          name: m.name, title: `〔模擬玩家〕${s.name}弟子`,
+          ids: [m.eng.toLowerCase(), m.name, `${m.eng.toLowerCase()} sim`, 'sim', '模擬玩家'],
+          desc: `一位${s.name}的${m.gender === 'female' ? '女' : ''}弟子，行走靈界四方歷練；身上帶有本派信物與秘笈，說不定還有真靈精血。`,
+          gender: m.gender, level: 10,
+          skills: { force: 10, dodge: 10, parry: 10, [s.cat]: 10, ...special },
+          enable, weapon: s.weapon, wear: s.wear || ['common/robe'],
+          attackMsgs: [
+            `$N使出${s.name}的鎮派招式，靈光直取$n的$l！`,
+            `$N身形一晃，一招${s.name}絕學攻向$n的$l。`,
+            `$N運起本門內功，掌風與靈光同時掃向$n的$l！`,
+          ],
+          drops: [
+            ...(s.manual ? [{ item: s.manual, chance: 0.2 }] : []),
+            ...(s.bonusDrops || []),
+            { item: 'common/salve', chance: 0.4 },
+            { item: 'common/neili-pill', chance: 0.25 },
+            { item: 'common/dry-ration', chance: 0.3 },
+          ],
+          flags: ['sim', 'lingjie'], _lingjie: true, sim: { sect: s.id, member: m.key },
+          id, kind: 'npc', zone: 'sim',
+        };
+        if (!w.protos.has(id)) w.protos.set(id, proto);
+      }
+    }
+  },
+
+  _resetSequel(p, key) {
+    const F = this.world.d.fanren;
+    const f = F.ensure(p);
+    f.lingjie = {
+      active: true, installed: true, origin: key, originId: LINGJIE_ORIGINS[key].id,
+      playerOrigin: LINGJIE_ORIGINS[key].playerOrigin, startedAt: this.world.pulses || 0,
+      bloods: {}, alternates: {}, activeForm: null, activeAlternate: null,
+      secondaryRoot: null, nirvana: 0, nirvanaThree: false, fanshengNirvana: null,
+      legacyPassive: null, legacyMarks: [], keptTitle: null, laws: [], spiritLaws: [],
+      inherited: null, maliangSlain: false, leipengSlain: false,
+    };
+    f.slots = [null, null, null];
+    f.avatarMode = '攻伐';
+    f.pets = { active: null, sea: [] };
+    f.fabao = {
+      natal: { ...NATAL }, natal2: null, wheel: [], owned: [], auto: false, autoOrder: [],
+    };
+    f.root = null; f.rootId = null; f.linggen = null;
+    f.bottle = { liquid: 0, lastPulse: this.world.pulses || 0 };
+    f.lingjie = f.lingjie;
+    p.realmMode = 'lingjie';
+    p.origin = LINGJIE_ORIGINS[key].playerOrigin;
+    p.leapfrogClaimed = {};
+    p.breakthroughBonus = 0;
+    p.quests ||= { main: { step: 0, progress: {} }, sect: null, bounty: null, done: [] };
+    p.quests.lines ||= {};
+    p.quests.linesDone ||= [];
+    return { f, s: f.lingjie };
+  },
+
+  _ascendedBody(p) {
+    const F = this.world.d.fanren;
+    p.realm = 5;
+    p.skills = { force: 240, sword: 240, dodge: 200, parry: 200, literate: 120 };
+    p.maxNeiliBase = 6000;
+    p.exp = Math.max(Number(p.exp) || 0, 0);
+    p.pot = Math.max(Number(p.pot) || 0, 0);
+    p.food = p.maxFood; p.water = p.maxWater;
+    p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili;
+    return F;
+  },
+
+  _equipGear(p, items) {
+    for (const it of items) {
+      if (!it?.armor?.slot) continue;
+      it.equipped = it.armor.slot;
+      p.equip[it.armor.slot] = it;
+    }
+  },
+
+  _setRoot(f, choice, purity = 100) {
+    const entry = typeof choice === 'object' && choice ? choice : resolveRootEntry(choice);
+    if (!entry) return null;
+    f.root = { id: entry.id, name: entry.name, rate: entry.rate, type: entry.type, desc: entry.desc, purity, laws: [] };
+    f.rootId = entry.id;
+    f.linggen = f.root;
+    return f.root;
+  },
+
+  // login.initNewPlayer 與三個 start 入口共用。
+  initializePlayer(p, playerOrigin, opts = {}) {
+    const key = normOrigin(playerOrigin);
+    if (!key) return { ok: false, error: `未知的靈界出身：${playerOrigin}` };
+    this.install();
+    const { f, s } = this._resetSequel(p, key);
+    const F = this.world.d.fanren;
+    let msg = '';
+    if (key === 'ascended') {
+      this._ascendedBody(p);
+      F.setLevel(p, 987);
+      p.level = 987;
+      const root = resolveRootEntry(opts.root) || resolveRootEntry('zhen');
+      this._setRoot(f, root, 100);
+      f.bottle = { liquid: 5, lastPulse: this.world.pulses || 0 };
+      f.fabao.natal = { name: '基礎本命飛劍', count: 1, temper: 1, unlocked: true, dageng: false, bixie: false };
+      const T = 'w-lingjie-tianyuan/';
+      const items = [
+        F.grantItem(p, `${T}huashen-robe`)[0],
+        F.grantItem(p, `${T}huashen-crown`)[0],
+        F.grantItem(p, `${T}huashen-boots`)[0],
+        F.grantItem(p, `${T}huashen-belt`)[0],
+        F.grantItem(p, `${T}huashen-sword`)[0],
+        F.grantItem(p, `${T}yingang-lingxin`)[0],
+      ].filter(Boolean);
+      this._equipGear(p, items);
+      const sword = items.find((it) => it.protoId?.endsWith('/huashen-sword'));
+      if (sword) { sword.equipped = 'weapon'; p.equip.weapon = sword; }
+      f.slots[0] = { unit: 'yinguang-kuilei', id: 'yinguang-kuilei', name: '銀罡傀儡', hp: 7000, maxHp: 7000 };
+      p.gold = Math.max(Number(p.gold) || 0, 8000);
+      p.startRoom = START_ASCENDED;
+      p.recall = START_ASCENDED;
+      s.startingGift = { root: root.id, set: ['化神過渡法袍', '化神過渡玉冠', '化神過渡雲靴', '化神過渡靈帶'], natal: '基礎本命飛劍', puppet: '銀罡傀儡' };
+      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》預設飛昇新檔 ◆{NOR}\n你自靈界飛昇台睜開眼，化神初期的靈力在經脈中流轉；靈根【${root.name}】、標準化神過渡套裝、基礎本命飛劍與一具標準銀罡傀儡已配發。\n本傳限定異寶可於天淵城拍賣會／地淵秘境以同階靈寶替代。\n{HIY}（輸入 lingjie 看續作狀態；guide jingzhe 看驚蟄十二變；guide sects 看 12 大勢力；quest 看四大主線。）{NOR}\n`;
+    } else if (key === 'local') {
+      F.setLevel(p, 1);
+      p.level = 1; p.realm = 0;
+      p.skills = { force: 1, sword: 1, dodge: 1, parry: 1, literate: 1 };
+      p.maxNeiliBase = 100;
+      p.exp = 0; p.pot = 0; p.gold = 300;
+      f.bottle = { liquid: 0, lastPulse: this.world.pulses || 0 };
+      f.fabao.natal = { name: '青竹蜂雲劍', count: 1, temper: 0, unlocked: false, dageng: false, bixie: false };
+      if (opts.root) this._setRoot(f, resolveRootEntry(opts.root), 100);
+      for (const id of ['common/cloth', 'common/bread', 'common/bread', 'common/waterskin']) {
+        if (!this.world.protos.has(id)) continue;
+        const it = this.world.clone(id);
+        it.moveTo(p);
+        if (it.armor) { it.equipped = it.armor.slot; p.equip[it.armor.slot] = it; }
+      }
+      p.startRoom = START_LOCAL;
+      p.recall = START_LOCAL;
+      s.cultivationBoost = { min: 3, max: 5 };
+      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》靈界本土凡人檔 ◆{NOR}\n人族邊陲小鎮晨霧未散，你自一間茅屋推門而出；天邊靈氣如絮，凡人也能隱約感到天地間流動的元氣。\n你由 L1 凡人起步，靈界靈氣將令修煉加速 3x–5x；先往鎮東靈氣藥田歷練，再到世家測靈廳覺醒靈根、入天淵外門。\n{HIY}（輸入 guide sects 看 12 大勢力；guide wash 看洗靈池；quest 看主線。）{NOR}\n`;
+    } else {
+      // 匯入會在 Session 收到玉簡後呼叫 importJade；此處只做最小待匯入初始化。
+      p.gold = Math.max(Number(p.gold) || 0, 1000);
+      p.startRoom = START_ASCENDED;
+      p.recall = START_ASCENDED;
+      f.lingjie.active = false;
+      p.realmMode = null;
+      msg = '';
+    }
+    p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili;
+    if (msg) p.pendingIntro = msg + this.startSummary(p);
+    return { ok: true, key, message: msg, state: s };
+  },
+
+  startSummary(p) {
+    const s = this.ensureState(p);
+    if (!s?.active) return '';
+    const o = LINGJIE_ORIGINS[s.origin];
+    const root = this.world.d.fanren.rootOf(p);
+    const L = this.world.d.fanren.levelOf(p);
+    return [
+      `【靈界篇開局完成】出身：${o?.name || s.origin}｜等級 L${L}（${fanrenStageOf(L)}）｜起點：${this.world.room(p.startRoom || o?.start)?.name || o?.start}`,
+      `  靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${root.rate * 100 === 0 ? '' : this.world.d.fanren.purityOf(p)}%）` : '尚未測靈根（可於世家測靈廳或 linggen test <root>）'}`,
+      s.origin === 'ascended' ? '  配發：標準化神過渡套裝（已著裝）、基礎本命飛劍（已持握）、標準銀罡傀儡（第 1 槽）。' : '',
+      s.origin === 'local' ? `  靈界靈氣加速：×${this.expMultiplier(p).toFixed(2)}（本土凡人專屬 3x–5x；L987 與飛昇路線匯流）。` : '',
+      s.origin === 'import' ? '  已繼承本傳靈根、掌天瓶、本命劍、法寶、傀儡、靈獸、神識海與丹武印記；下界武道真意（初入靈界神識／體魄 +5%）。' : '',
+      '  下一步：guide sects 選派拜師｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜quest 看主線四部曲。',
+    ].filter(Boolean).join('\n') + '\n';
+  },
+
+  teleportToStart(p, roomId = null) {
+    const target = this.world.room(roomId || p.startRoom || START_ASCENDED);
+    if (!target || !p?.env) return false;
+    this.world.d.move.teleport(p, target);
+    return true;
+  },
+
+  startAscended(p, rootArg = '') {
+    if (this.isActive(p)) return '你已在靈界篇續作之中；輸入 lingjie status 查看狀態。\n';
+    const res = this.initializePlayer(p, 'ascended', { root: String(rootArg || '').trim() || 'zhen' });
+    if (!res.ok) return `【靈界開局失敗】${res.error}\n`;
+    if (p.env) this.teleportToStart(p, START_ASCENDED);
+    const out = (p.env ? `${res.message}\n` : '') + this.startSummary(p);
+    try { this.world.d.login?.save?.(p); } catch { /* 存檔為選配 */ }
+    return out;
+  },
+
+  startLocal(p, rootArg = '') {
+    if (this.isActive(p)) return '你已在靈界篇續作之中；輸入 lingjie status 查看狀態。\n';
+    const res = this.initializePlayer(p, 'local', { root: String(rootArg || '').trim() || null });
+    if (!res.ok) return `【靈界開局失敗】${res.error}\n`;
+    if (p.env) this.teleportToStart(p, START_LOCAL);
+    const out = (p.env ? `${res.message}\n` : '') + this.startSummary(p);
+    try { this.world.d.login?.save?.(p); } catch { /* 存檔為選配 */ }
+    return out;
+  },
+
+  // ── 本傳飛昇玉簡匯入 ──────────────────────────────────────────────
+  importJade(p, input, opts = {}) {
+    const F = this.world.d.fanren;
+    let obj = input;
+    if (typeof obj === 'string') {
+      try { obj = JSON.parse(obj); } catch { return { ok: false, error: '不是有效的飛昇玉簡 JSON；請完整貼上 ascend export 的輸出。' }; }
+    }
+    const ver = F.verifyJade(obj);
+    if (!ver.ok) return { ok: false, error: ver.error || '飛昇玉簡 HMAC 驗證失敗。' };
+    const payload = ver.payload;
+    if (!Number.isFinite(Number(payload.level)) || payload.level < 987 || payload.level > 1110) {
+      return { ok: false, error: `飛昇玉簡等級 ${payload.level} 不在本傳化神範圍 L987–L1110，無法依契約匯入。` };
+    }
+    if (this.isActive(p)) return { ok: false, error: '此角色已踏入靈界篇，不能重複匯入。' };
+    this.install();
+    const { f, s } = this._resetSequel(p, 'import');
+    this._ascendedBody(p);
+    const level = Math.round(Number(payload.level));
+    F.setLevel(p, level);
+    p.level = level;
+    p.realm = level >= 987 ? 5 : (level >= 666 ? 4 : level >= 459 ? 3 : 2);
+
+    // 靈根（含純度；laws 欄位前向預留）。
+    if (payload.linggen) {
+      const r = resolveRootEntry(payload.linggen.id) || resolveRootEntry(payload.linggen.name);
+      if (r) this._setRoot(f, r, Math.max(100, Math.min(200, Math.round(Number(payload.linggen.purity) || 100))));
+    }
+
+    // 掌天瓶（保留綠液，凝聚計時自靈界此刻重新起算）。
+    if (payload.bottle) {
+      f.bottle.liquid = Math.max(0, Math.min(BOTTLE_CAP, Math.round(Number(payload.bottle.liquid) || 0)));
+      f.bottle.lastPulse = this.world.pulses || 0;
+    }
+
+    // 本命青竹蜂雲劍（口數、溫養、大庚劍陣與辟邪神雷）。
+    const ns = payload.natalSword || {};
+    const temper = Math.max(0, Math.min(5, Math.round(Number(ns.temper) || 0)));
+    f.fabao.natal = {
+      name: ns.name || '青竹蜂雲劍', count: Math.max(1, Math.round(Number(ns.count) || 72)), temper,
+      unlocked: !!ns.unlocked || temper > 0, dageng: temper >= 3 || !!ns.dageng, bixie: temper >= 5 || !!ns.bixie,
+    };
+    f.fabao.natal2 = null;
+
+    // 法寶輪盤與持有：舊 payload 只有 wheel 與三個旗標；新 payload 另有 owned。
+    const tr = payload.treasures || {};
+    const ownedIds = new Set();
+    const addOwned = (entry) => { if (entry) ownedIds.add(entry.id); };
+    for (const id of Array.isArray(tr.owned) ? tr.owned : []) {
+      addOwned(resolveWheelEntry(id));
+    }
+    for (const nm of Array.isArray(tr.wheel) ? tr.wheel : []) {
+      const e = resolveWheelEntry(nm);
+      if (e) { addOwned(e); }
+    }
+    if (tr.yuanci) addOwned(resolveWheelEntry('yuanci-shenshan'));
+    if (tr.ganlan) addOwned(resolveWheelEntry('ganlan-bingyan'));
+    if (tr.fenglei) addOwned(resolveWheelEntry('fenglei-chi'));
+    if (tr.xutian || (Array.isArray(tr.wheel) && tr.wheel.includes('虛天鼎'))) addOwned(resolveWheelEntry('xutian-ding'));
+    f.fabao.owned = [...ownedIds];
+    f.fabao.wheel = [...new Set((Array.isArray(tr.wheel) ? tr.wheel : []).map((nm) => resolveWheelEntry(nm)?.name).filter(Boolean))].slice(0, 6);
+    // 繼承的實體法寶物品也給予，讓 wash／fabao 判定與一般持有相同。
+    const tItemMap = {
+      'xutian-ding': ['xu-tian-ding', 'xu-tian-ding'],
+      'fenglei-chi': ['fenglei-chi', 'fenglei-chi'],
+      'ganlan-bingyan': ['ganlan-bingyan', 'ganlan-bingyan'],
+    };
+    for (const [id, [itemId]] of Object.entries(tItemMap)) {
+      if (ownedIds.has(id) && this.world.protos.has(`${SHORT(itemId) === 'fenglei-chi' ? 'w-fanren-human' : 'w-fanren-human'}/${itemId}`)) {
+        if (!F.findItemInInv(p, itemId)) F.grantItem(p, itemId, 1);
+      }
+    }
+    if (tr.yuanci) {
+      for (const k of ['yuanci-shenguang-jade', 'wuxing-zhibao']) {
+        if (this.world.protos.has(`w-fanren-human/${k}`) && !F.findItemInInv(p, k)) F.grantItem(p, k, 1);
+      }
+    }
+
+    // 三槽化身傀儡：全額保留（最多 3；同一單位不可重複）。
+    const seenPuppet = new Set();
+    f.slots = [null, null, null];
+    let si = 0;
+    for (const pu of Array.isArray(payload.puppets) ? payload.puppets : []) {
+      if (!pu || typeof pu !== 'object' || si >= 3) continue;
+      const u = resolveUnitEntry(pu.unit || pu.id || pu.name);
+      if (!u || seenPuppet.has(u.id)) { si++; continue; }
+      seenPuppet.add(u.id);
+      const maxHp = Math.max(1, Math.round(Number(pu.maxHp) || u.maxHp));
+      const hp = Math.max(0, Math.min(maxHp, Math.round(Number(pu.hp) || maxHp)));
+      f.slots[si] = { unit: u.id, id: u.id, name: u.name, hp, maxHp };
+      si++;
+    }
+
+    // 靈獸：出戰 1、神識海 2；銀月由分魂覺醒為靈界完全體。
+    const ap = resolveActivePet(payload.pets?.active);
+    f.pets.active = ap ? ap.name : null;
+    const sea = [];
+    for (const raw of Array.isArray(payload.pets?.sea) ? payload.pets.sea : []) {
+      let x = raw;
+      if (/^銀月（玲瓏妖妃分魂）$/.test(raw) || raw === '玲瓏妖妃分魂') x = '銀月（靈界完全體）';
+      const sp = resolveSeaPet(x);
+      if (sp && !sea.includes(sp.name)) sea.push(sp.name);
+    }
+    f.pets.sea = sea.slice(0, 2);
+    s.yinyueAwakened = sea.some((x) => x === '銀月（靈界完全體）');
+
+    // 真靈古羽／精血殘片／五色孔雀真血與 w-xiuzhen 丹武印記：實物全額繼承。
+    const invSeen = new Set();
+    const granted = [];
+    for (const key of Array.isArray(payload.spiritItems) ? payload.spiritItems : []) {
+      const short = SHORT(key);
+      if (invSeen.has(short)) continue;
+      invSeen.add(short);
+      let full = String(key).includes('/') ? String(key) : `w-fanren-human/${short}`;
+      if (!this.world.protos.has(full)) {
+        const alt = [...this.world.protos.values()].find((x) => x.kind === 'item' && SHORT(x.id) === short);
+        if (alt) full = alt.id;
+      }
+      if (!this.world.protos.has(full)) continue;
+      F.grantItem(p, full, 1);
+      granted.push(short);
+    }
+    s.legacyMarks = (Array.isArray(payload.legacyMarks) ? payload.legacyMarks : []).map((m) => ({ ...m }));
+    // 相容只帶 legacyMarks 名稱而無實物：補對應的丹武印記實物。
+    for (const m of s.legacyMarks) {
+      const def = LEGACY_MARKS.find((x) => x.id === m.id || x.key === m.key || x.name === m.name);
+      if (def && !F.findItemInInv(p, def.key) && !F.findItemInInv(p, def.id)) F.grantItem(p, def.id, 1);
+    }
+    s.legacyPassive = { ...(payload.legacyPassive || LEGACY_PASSIVE) };
+    s.keptTitle = payload.keptTitle || null;
+    if (s.keptTitle) {
+      p.titles ||= [];
+      if (!p.titles.includes(s.keptTitle)) p.titles.push(s.keptTitle);
+    }
+    // 靈根真血：五色孔雀真血殘片若在背包，立即計入已收集真血（仍保留實物）。
+    s.kumpengResonance = !!F.findItemInInv(p, 'zhenling-gu-yu');
+    this.syncBloods(p);
+    p.gold = Math.max(Number(p.gold) || 0, 3000);
+    p.startRoom = START_ASCENDED;
+    p.recall = START_ASCENDED;
+    p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili;
+    s.inherited = {
+      level, root: payload.linggen?.name || null, bottle: f.bottle.liquid,
+      natalSword: f.fabao.natal.name, natalTemper: temper, wheel: [...f.fabao.wheel],
+      treasures: [...f.fabao.owned], puppets: f.slots.map((x) => x?.name || null),
+      activePet: f.pets.active, seaPets: [...f.pets.sea],
+      spiritItems: granted, legacyMarks: s.legacyMarks.map((m) => m.name),
+      legacyPassive: s.legacyPassive, keptTitle: s.keptTitle,
+    };
+    const res = { ok: true, payload, state: s, inherited: s.inherited, message: this.importSummaryText(p) };
+    if (opts.teleport && p.env) this.teleportToStart(p, START_ASCENDED);
+    try { this.world.d.login?.save?.(p); } catch { /* 存檔為選配 */ }
+    return res;
+  },
+
+  importSummaryText(p) {
+    const s = this.ensureState(p);
+    const f = p.fanren;
+    const root = this.world.d.fanren.rootOf(p);
+    const inn = s?.inherited || {};
+    const wheel = f.fabao.wheel.length ? f.fabao.wheel.join('、') : '（無）';
+    const puppets = f.slots.map((x, i) => `第${i + 1}槽 ${x ? `${x.name} ${x.hp}/${x.maxHp}` : '空'}`).join('｜');
+    const marks = s.legacyMarks || [];
+    return [
+      '{HIG}【飛昇玉簡匯入成功】HMAC 簽章驗證通過，全部可攜修真資產已帶入靈界。{NOR}',
+      `  等級：L${this.world.d.fanren.levelOf(p)}｜境界：${fanrenStageOf(this.world.d.fanren.levelOf(p))}｜落地：靈界飛昇台`,
+      `  靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${this.world.d.fanren.purityOf(p)}%）` : '未測（本傳未測靈根）'}`,
+      `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴`,
+      `  本命青竹蜂雲劍：${f.fabao.natal.count} 口｜溫養 ${f.fabao.natal.temper}/5｜大庚劍陣 ${f.fabao.natal.dageng ? '已解鎖' : '未解鎖'}｜辟邪神雷 ${f.fabao.natal.bixie ? '已解鎖' : '未解鎖'}`,
+      `  法寶輪盤：${wheel}｜已繼承持有：${f.fabao.owned.length} 件（虛天鼎／風雷翅／元磁／乾藍冰焰等全額保留）`,
+      `  化身傀儡：${puppets}`,
+      `  靈獸：出戰 ${f.pets.active || '（無）'}｜神識海 ${f.pets.sea.join('、') || '（空）'}`,
+      `  真靈古羽／精血殘片／五色真血等靈物：${(inn.spiritItems || []).join('、') || '（無）'}`,
+      `  w-xiuzhen 丹武印記：${marks.length ? marks.map((m) => `${m.name}（${m.passive}）`).join('、') : '（無）'}`,
+      `  保留稱號：${s.keptTitle || '（無）'}`,
+      `  {HIY}下界武道真意（初入靈界神識／體魄 +5%）已轉化為永久被動；本傳武俠招式／裝備／銀兩已優雅剝離。{NOR}`,
+      `  真靈血譜：${this.syncBloods(p).length || Object.keys(s.bloods).length}/12（繼承的五色孔雀真血已登錄）。`,
+    ].join('\n') + '\n';
+  },
+
+  importJadeCommand(p, raw) {
+    let input = String(raw || '').trim();
+    if (!input) return '【飛昇玉簡匯入失敗】請提供 ascend export 匯出的玉簡 JSON：ascend import <玉簡JSON>（或創角選 4 後貼上）。\n';
+    if (/^(last|上次|最近)$/i.test(input)) input = p.fanren?.lastJade || '';
+    if (input.startsWith('{')) {
+      try { JSON.parse(input); } catch {
+        if (p.fanren?.lastJade && p.fanren.lastJade.startsWith(input) && input.length >= 32) input = p.fanren.lastJade;
+      }
+    }
+    const res = this.importJade(p, input, { teleport: true });
+    if (!res.ok) return `【飛昇玉簡匯入失敗】${res.error}\n`;
+    return `${res.message}\n{HELP}你已立於靈界飛昇台；輸入 lingjie、guide sects、guide jingzhe 展開靈界篇。{NOR}\n`.replace('{HELP}', '{HIC}');
+  },
+
+  // ── 入場提示、靈界靈氣與局勢 ────────────────────────────────────────
+  checkHints(p) {
+    if (!p?.isPlayer || p.settings?.hints === false || !this.isActive(p)) return [];
+    const G = this.world.d.guide;
+    const fired = [];
+    const fire = (key, ok) => {
+      if (!ok) return;
+      const before = p.hintsSeen?.length || 0;
+      G?.hint?.(p, key);
+      if ((p.hintsSeen?.length || 0) > before) fired.push(key);
+    };
+    const room = p.room?.();
+    const L = this.world.d.fanren.levelOf(p);
+    const aura = this.world.d.fanren.auraOf(p);
+    fire('lingjie_started', this.isActive(p) && aura === 'spirit_rich');
+    fire('lingjie_jingzhe', aura === 'spirit_rich' && L >= 987);
+    fire('lingjie_wash', room?.id === 'w-lingjie-tianyuan/leiming-continent' || room?.zone === 'w-lingjie-tianyuan' && room?.id.endsWith('/wash-spirit-pool'));
+    fire('lingjie_maliang', room?.id === 'w-lingjie-mojie/fengyuan-blood-altar' || room?.id === 'w-lingjie-mojie/linghuang-temple');
+    fire('lingjie_feisheng', room?.id === START_IMMORTAL_DAIS || L >= 2026);
+    return fired;
+  },
+
+  onEnterRoom(l, target) {
+    if (!l?.isPlayer || !target || !this.isActive(l)) return [];
+    if (target.id === START_IMMORTAL_DAIS) {
+      l.tell(`{HIM}${LINGJIE_HINTS.lingjie_feisheng}{NOR}\n`);
+    } else if (target.id === 'w-lingjie-mojie/fengyuan-blood-altar') {
+      const s = this.ensureState(l);
+      l.tell(`{HIR}${MALIANG_CHECKLIST.map((x, i) => `  ${'①②③④⑤⑥'[i]} ${x}`).join('\n')}{NOR}\n`);
+      l.tell('{YEL}（以上為風元血祭終局戰前整備清單；輸入 guide maliang 可隨時重看。）{NOR}\n');
+    }
+    return this.checkHints(l);
+  },
+
+  // 本地凡人 3x–5x 靈氣加速（L1 起 3x，隨等級升到 5x）；其他出身倍率 1。
+  cultivationMultiplier(p) {
+    const s = this.ensureState(p);
+    if (!s?.active || s.origin !== 'local') return 1;
+    const L = this.world.d.fanren.levelOf(p);
+    const raw = 3 + Math.max(0, Math.min(2, (Math.max(1, L) - 1) / 150));
+    return Math.round(raw * 100) / 100;
+  },
+  expMultiplier(p) { return this.cultivationMultiplier(p); },
+
+  // 戰鬥外掛點：靈界本地凡人經驗倍率（1 倍對所有其他玩家／NPC 不變）。
+  damageMultiplier(p, target) {
+    const m = this.combatModifiers(p);
+    let mul = Number(m.damageMult) || 1;
+    if (m.physDamage) mul += m.physDamage * 0.5;
+    if (m.fireDamage) mul += m.fireDamage * 0.4;
+    if (m.windDamage) mul += m.windDamage * 0.4;
+    if (m.thunderDamage) mul += m.thunderDamage * 0.4;
+    if (m.demonDamage && (target?.has?.('demon') || /魔|馬良/.test(`${target?.name || ''}${target?.title || ''}`))) mul += m.demonDamage;
+    if (m.bixieDamage && /辟邪/.test(`${target?.name || ''}${target?.title || ''}`)) mul += 0;
+    return Math.max(0.25, mul);
+  },
+
+  onKill(killer, victim) {
+    if (!killer || !killer.isPlayer || !victim) return;
+    const s = this.ensureState(killer);
+    if (!s?.active) return;
+    const id = victim.protoId || victim.id || '';
+    if (id === MALIANG_ID) { s.maliangSlain = true; s.maliangSlainAt = this.world.pulses || 0; }
+    if (id === LEIPENG_ID) { s.leipengSlain = true; }
+    this.syncBloods(killer);
+  },
+
+  // ── 梵聖真魔功・涅槃三變 ──────────────────────────────────────────
+  onAsk(p, npc, topic) {
+    if (!p || !npc) return false;
+    const id = typeof npc === 'string' ? npc : (npc.protoId || npc.id || '');
+    if (id !== 'w-lingjie-mojie/niepan-shizu') return false;
+    if (!/梵聖真魔功|涅槃三變|三頭六臂|涅槃三变|三头六臂/.test(String(topic || ''))) return false;
+    // 進行中的主線 ask 步驟也要能完成：先靜默學會，再讓 story 處理推進。
+    this.learnNirvana(p, { silent: true });
+    let activeMatch = false;
+    try {
+      for (const [line, st] of this.world.d.story?.active?.(p) || []) {
+        const step = this.world.d.story.current(line, st);
+        if (step?.goal?.type === 'ask' && step.goal.npc === id && topicMatches(topic, step.goal.topic)) activeMatch = true;
+      }
+    } catch { activeMatch = false; }
+    if (activeMatch) return false;
+    p.tell(this.learnNirvana(p));
+    return true;
+  },
+
+  learnNirvana(p, opts = {}) {
+    const F = this.world.d.fanren;
+    const s = this.ensureState(p);
+    if (!s) return '修仙系統尚未開啟。\n';
+    const L = F.levelOf(p);
+    if (L < 1688) return `【境界不足】《梵聖真魔功》終極魔相「三頭六臂・涅槃三變」須大乘期（L1688+）方能承受；目前 L${L}。\n`;
+    if (s.nirvanaThree && s.nirvana >= 3) {
+      return s.active
+        ? '你已補全《梵聖真魔功》「三頭六臂・涅槃三變」，無須重複參悟。\n'
+        : '你已補全《梵聖真魔功》「三頭六臂・涅槃三變」。\n';
+    }
+    s.nirvana = 3;
+    s.nirvanaThree = true;
+    s.fanshengNirvana = { id: FANSHENG_NIRVANA.id, name: FANSHENG_NIRVANA.name, stage: 3, at: this.world.pulses || 0 };
+    p.skills ||= {};
+    p.skills['fansheng-zhenmo'] = Math.max(Number(p.skills['fansheng-zhenmo']) || 0, 1688);
+    if (!opts.silent) {
+      return [
+        '【梵聖真魔功・三頭六臂・涅槃三變】涅槃始祖三首同誦梵音，六臂各結魔印；',
+        `  三變圓滿：${FANSHENG_NIRVANA.stages.join(' → ')}。`,
+        `  永久增幅：物理傷害 +15%、法術傷害 +15%、所受傷害 -10%、法寶傷害 +10%；與驚蟄十二變、神識御寶六格輪盤共鳴，法體雙修臻至靈界巔峰。`,
+      ].join('\n') + '\n';
+    }
+    return '';
+  },
+  completeFansheng(p) { return this.learnNirvana(p); },
+  nirvanaText(p) {
+    const s = this.ensureState(p);
+    const ok = !!s?.nirvanaThree;
+    return [
+      '【梵聖真魔功・涅槃三變】',
+      `  狀態：${ok ? '已補全（三頭六臂・涅槃三變）' : '尚未補全'}｜階段：${ok ? 3 : 0}/3`,
+      `  傳授：${FANSHENG_NIRVANA.teacher}（${FANSHENG_NIRVANA.room}）｜門檻：L${FANSHENG_NIRVANA.minLevel}`,
+      `  ${FANSHENG_NIRVANA.desc}`,
+      '  增幅：物理傷害 +15%／法術傷害 +15%／所受傷害 -10%／法寶傷害 +10%；與驚蟄十二變、六格輪盤四寶連攜共鳴。',
+      ok ? '  已圓滿：三頭六臂・涅槃三變。' : '  前往魔界聖域涅槃始祖殿，ask 涅槃始祖 about 梵聖真魔功。',
+    ].join('\n') + '\n';
+  },
+
+  // ── 驚蟄十二變 ────────────────────────────────────────────────────
+  syncBloods(p) {
+    const s = this.ensureState(p);
+    if (!s) return [];
+    const inv = (p.inv || []).map((it) => SHORT(it.protoId));
+    const newly = [];
+    for (const form of JINGZHE_FORMS) {
+      if (s.bloods[form.id]) continue;
+      if (inv.includes(form.bloodItem)) {
+        s.bloods[form.id] = { at: this.world.pulses || 0, source: form.source, fromInventory: true };
+        newly.push(form.id);
+      }
+    }
+    for (const alt of JINGZHE_ALTERNATES) {
+      if (s.alternates[alt.id]) continue;
+      if (inv.includes(alt.bloodItem)) s.alternates[alt.id] = { at: this.world.pulses || 0, formId: alt.formId, source: alt.source };
+    }
+    return newly;
+  },
+
+  grantBlood(p, choice, opts = {}) {
+    const s = this.ensureState(p);
+    if (!s) return { ok: false, error: '修仙系統尚未開啟。' };
+    const raw = String(choice ?? '').trim();
+    // 先找可替換血脈（朱厭／霸下）；找不到再找十二主真靈。
+    const alt = resolveJingzheAlternate(raw);
+    if (alt) {
+      const already = !!s.alternates[alt.id];
+      s.alternates[alt.id] = s.alternates[alt.id] || { at: this.world.pulses || 0, formId: alt.formId, source: alt.source };
+      if (!already && opts.giveItem !== false) {
+        const F = this.world.d.fanren;
+        if (!F.findItemInInv(p, alt.bloodItem)) F.grantItem(p, alt.bloodItem, 1);
+      }
+      return { ok: true, alternate: alt, already };
+    }
+    const form = resolveJingzheForm(choice);
+    if (!form) return { ok: false, error: `沒有「${choice}」這種真靈精血；可選：${JINGZHE_FORMS.map((f) => f.name).join('、')}。` };
+    const already = !!s.bloods[form.id];
+    s.bloods[form.id] = s.bloods[form.id] || { at: this.world.pulses || 0, source: form.source };
+    if (!already && opts.giveItem !== false) {
+      const F = this.world.d.fanren;
+      if (!F.findItemInInv(p, form.bloodItem)) F.grantItem(p, form.bloodItem, 1);
+    }
+    return { ok: true, form, already };
+  },
+
+  hasBlood(p, choice) {
+    const s = this.ensureState(p);
+    if (!s) return false;
+    this.syncBloods(p);
+    const alt = resolveJingzheAlternate(choice);
+    if (alt) return !!s.alternates[alt.id];
+    const form = resolveJingzheForm(choice);
+    return !!(form && s.bloods[form.id]);
+  },
+
+  bloodCount(p) {
+    const s = this.ensureState(p);
+    if (!s) return 0;
+    this.syncBloods(p);
+    return JINGZHE_FORMS.filter((f) => s.bloods[f.id]).length;
+  },
+
+  bloodListText(p) {
+    const F = this.world.d.fanren;
+    const s = this.ensureState(p);
+    this.syncBloods(p);
+    const L = F.levelOf(p);
+    const can = F.canJingzheTransform(p);
+    const lines = [
+      '═══ 《驚蟄十二變》真靈血譜（blood list）═══',
+      `  目前靈氣界：${F.auraOf(p)}（${can ? '完整變身已解鎖' : '靈氣不足，完整變身僅 spirit_rich 靈界可用'}）｜已收集真血 ${this.bloodCount(p)}/12｜目前等級 L${L}`,
+    ];
+    for (const form of JINGZHE_FORMS) {
+      const own = !!s.bloods[form.id];
+      const altOwn = (form.alternates || []).filter((a) => s.alternates[a.id]);
+      const active = s.activeForm === form.id;
+      const gate = L < form.minLevel ? `需 L${form.minLevel}+` : '境界已足';
+      lines.push(`  ${String(form.no).padStart(2, ' ')}. ${own || altOwn.length ? '◆已收集' : '◇未收集'} ${form.name}${form.alternates?.length ? '（可替換朱厭／霸下）' : ''}｜${form.tier}｜${gate}${active ? ` {HIG}【目前展開${s.activeAlternate ? `・${resolveJingzheAlternate(s.activeAlternate)?.name || ''}` : ''}】{NOR}` : ''}`);
+      lines.push(`      來源：${form.source}｜真血：${form.bloodName}（${form.bloodItem}）${own ? '' : '｜可至來源地輸入 blood absorb '+form.name}`);
+      if (altOwn.length) lines.push(`      已承替換血脈：${altOwn.map((a) => resolveJingzheAlternate(a.id)?.name || a.id).join('、')}`);
+      lines.push(`      被動：${form.passive}`);
+      lines.push(`      神通：${form.active}`);
+    }
+    lines.push('  指令：blood list 看血譜｜blood absorb <真靈名> 於來源地吸納精血｜transform <真靈名> 展開法相｜transform off 收法相｜blood inspect <真靈名> 看詳情。');
+    return lines.join('\n') + '\n';
+  },
+
+  blood(p, arg) {
+    if (!p) return '';
+    const F = this.world.d.fanren;
+    const s = this.ensureState(p);
+    const raw = String(arg || '').trim();
+    if (!s?.active) {
+      if (F.canJingzheTransform(p)) return '你尚未踏入靈界篇；請先以 lingjie start new／local 或 ascend import 開啟續作。\n';
+      return '【靈氣不足】《驚蟄十二變》完整法相需在靈界（spirit_rich）開啟；真靈古羽／真血殘片將安全保留。\n';
+    }
+    if (!raw || /^(list|列表|status|狀態|状态|show|血譜|血谱)$/i.test(raw)) return this.bloodListText(p);
+    const m = raw.match(/^(inspect|查看|詳情|详情)\s+(.+)$/i);
+    if (m) {
+      const alt = resolveJingzheAlternate(m[2]);
+      const form = alt ? JINGZHE_FORM_BY_ID[alt.formId] : resolveJingzheForm(m[2]);
+      if (!form) return `沒有「${m[2]}」這種真靈。\n`;
+      const altInfo = alt ? `\n  替換血脈：${alt.name}（${alt.bloodName}，${alt.bloodItem}）` : '';
+      return [
+        `【驚蟄十二變・${alt ? `${form.name}（${alt.name}替換）` : form.name}】`,
+        `  編號：${form.no}/12｜層級：${form.tier}｜解鎖等級：L${form.minLevel}｜來源：${form.source}`,
+        `  真血：${alt ? `${alt.bloodName}（${alt.bloodItem}）` : `${form.bloodName}（${form.bloodItem}）`}`,
+        `  血脈描述：${form.desc}`,
+        `  被動：${form.passive}`,
+        `  實戰神通：${form.active}`,
+        `  收集狀態：${alt ? (s.alternates[alt.id] ? '已取得此替換血脈' : '尚未取得') : (s.bloods[form.id] ? '已收集' : '未收集')}${altInfo}`,
+        `  展開：transform ${alt ? alt.name : form.name}`,
+      ].join('\n') + '\n';
+    }
+    const a = raw.match(/^(absorb|collect|draw|吸納|吸纳|採集|采集|取得)\s+(.+)$/i);
+    if (a) {
+      const choice = a[2].trim();
+      const alt = resolveJingzheAlternate(choice);
+      const form = alt ? JINGZHE_FORM_BY_ID[alt.formId] : resolveJingzheForm(choice);
+      if (!form) return `沒有「${choice}」這種真靈精血。\n`;
+      const room = p.room?.()?.id || '';
+      const sourceRoom = alt?.sourceRoom || form.sourceRoom;
+      if (room !== sourceRoom) {
+        const rm = this.world.room(sourceRoom);
+        return `【血脈未共鳴】「${alt ? alt.name : form.name}」的真血須在${rm?.name || form.source}（travel ${rm?.name || form.source}）吸納。\n`;
+      }
+      const L = F.levelOf(p);
+      if (L < form.minLevel) return `【境界不足】吸納「${alt ? alt.name : form.name}」真血須達 L${form.minLevel}（目前 L${L}）。\n`;
+      const already = alt ? !!s.alternates[alt.id] : !!s.bloods[form.id];
+      if (already) return `你已收集「${alt ? alt.name : form.name}」真血，無須重複吸納。\n`;
+      const res = this.grantBlood(p, choice);
+      if (!res.ok) return `${res.error}\n`;
+      return `{HIM}真靈血脈共鳴！{NOR}你於${this.world.room(sourceRoom)?.name || form.source}吸納一縷「${alt ? alt.name : form.name}」真血——${form.desc}\n  {HIY}已解鎖：${form.passive}{NOR}\n  輸入 transform ${alt ? alt.name : form.name} 展開法相。\n`;
+    }
+    return '用法：blood list（血譜）｜blood inspect <真靈名>｜blood absorb <真靈名>（於來源地吸納）。\n';
+  },
+
+  transformStatusText(p) {
+    const s = this.ensureState(p);
+    if (!s?.active) return '你尚未踏入靈界篇；驚蟄十二變的完整法相須在靈界開啟。\n';
+    const af = s.activeForm ? resolveJingzheForm(s.activeForm) : null;
+    const al = s.activeAlternate ? resolveJingzheAlternate(s.activeAlternate) : null;
+    if (!af) return `【驚蟄十二變】目前未展開真靈法相；已收集真血 ${this.bloodCount(p)}/12。輸入 blood list 看血譜、transform <真靈名> 展開法相。\n`;
+    return [
+      `【驚蟄十二變・${al ? `${af.name}（${al.name}替換）` : af.name}】真靈法相已展開。`,
+      `  ${af.tier}｜${af.passive}`,
+      `  實戰神通：${af.active}`,
+      '  輸入 transform off 可收法相；transform <另一真靈名> 切換。',
+    ].join('\n') + '\n';
+  },
+
+  transform(p, choice) {
+    const F = this.world.d.fanren;
+    const s = this.ensureState(p);
+    const raw = String(choice ?? '').trim();
+    if (!s?.active) return '你尚未踏入靈界篇；驚蟄十二變的完整法相須在靈界開啟。\n';
+    if (!raw || /^(status|狀態|状态|list|show|查看)$/i.test(raw)) return this.transformStatusText(p);
+    if (/^(off|none|clear|revert|收起|解除|收法相|取消|復原|复原)$/i.test(raw)) {
+      if (!s.activeForm) return '目前並未展開任何真靈法相。\n';
+      const nm = resolveJingzheForm(s.activeForm)?.name || s.activeForm;
+      s.activeForm = null; s.activeAlternate = null;
+      return `已收起【${nm}】真靈法相，回復本來面目。\n`;
+    }
+    const alt = resolveJingzheAlternate(raw);
+    const form = alt ? JINGZHE_FORM_BY_ID[alt.formId] : resolveJingzheForm(raw);
+    if (!form) return `沒有「${raw}」這種真靈法相。可選：${JINGZHE_FORMS.map((f) => f.name).join('、')}。\n`;
+    if (!F.canJingzheTransform(p)) return '【靈氣不足】此界靈氣不足以支撐完整《驚蟄十二變》真靈法相；請前往靈界（aura: spirit_rich）再試。\n';
+    const L = F.levelOf(p);
+    if (L < form.minLevel) return `【境界不足】展開「${alt ? alt.name : form.name}」真靈法相須達 L${form.minLevel}（目前 L${L}）。\n`;
+    this.syncBloods(p);
+    if (alt) {
+      if (!s.alternates[alt.id]) return `尚未收集「${alt.name}」替換真血（${alt.bloodName}，來源：${alt.source}）。可於來源地輸入 blood absorb ${alt.name}，或完成蠻荒主線取得。\n`;
+    } else if (!s.bloods[form.id]) {
+      return `尚未收集【${form.name}】真靈精血（${form.bloodName}）。來源：${form.source}；可至${this.world.room(form.sourceRoom)?.name || form.source}輸入 blood absorb ${form.name}，或完成相關主線。\n`;
+    }
+    s.activeForm = form.id;
+    s.activeAlternate = alt ? alt.id : null;
+    s.lastTransformAt = this.world.pulses || 0;
+    return [
+      `{HIM}【驚蟄十二變・${alt ? `${form.name}（${alt.name}替換）` : form.name}】真靈法相，展開！{NOR}`,
+      `  ${form.desc}`,
+      `  被動生效：${form.passive}`,
+      `  實戰神通：${form.active}`,
+      '  輸入 transform off 可收法相。',
+    ].join('\n') + '\n';
+  },
+
+  formsText() {
+    return '【驚蟄十二變・十二真靈】\n' + JINGZHE_FORMS.map((f) => `  ${String(f.no).padStart(2, ' ')}. ${f.name}（${f.tier}，L${f.minLevel}+）｜${f.source}｜${f.passive}`).join('\n') + '\n';
+  },
+
+  // ── 戰鬥與法體加成匯總（含驚蟄、梵聖涅槃三變、下界武道真意、丹武印記）────
+  combatModifiers(p) {
+    const s = this.ensureState(p);
+    if (!s) return { damageMult: 1, damageTakenMult: 1 };
+    const out = { damageMult: 1, damageTakenMult: 1 };
+    const merge = (src) => {
+      for (const [k, v] of Object.entries(src || {})) {
+        if (typeof v === 'number') {
+          if (k === 'damageMult' || k === 'damageTakenMult') out[k] = (Number(out[k]) || 1) * (k === 'damageTakenMult' && v <= 0 ? 1 : v);
+          else out[k] = (Number(out[k]) || 0) + v;
+        } else if (Array.isArray(v)) out[k] = [...v];
+        else out[k] = v;
+      }
+    };
+    if (s.activeForm) {
+      const form = resolveJingzheForm(s.activeForm);
+      if (form) {
+        merge(form.combat);
+        out.activeForm = form.id;
+        out.activeFormName = form.name;
+        out.activeAlternate = s.activeAlternate ? (resolveJingzheAlternate(s.activeAlternate)?.name || null) : null;
+      }
+    }
+    if (s.nirvanaThree) {
+      merge(FANSHENG_NIRVANA.bonuses);
+      out.nirvanaThree = true;
+    }
+    if (s.legacyPassive) { out.shenshi = (out.shenshi || 0) + 5; out.body = (out.body || 0) + 5; out.legacyPassive = s.legacyPassive.name || LEGACY_PASSIVE.name; }
+    if ((s.legacyMarks || []).length) { out.legacyMarks = s.legacyMarks.map((m) => m.name); out.magicResist = (out.magicResist || 0) + 3; out.heartDemonResist = (out.heartDemonResist || 0) + 3; }
+    return out;
+  },
+  jingzheModifiers(p) { return this.combatModifiers(p); },
+  formModifiers(p) { return this.combatModifiers(p); },
+  bixieFormBonus(p) {
+    const m = this.combatModifiers(p);
+    return Math.max(0, Number(m.bixieDamage) || 0);
+  },
+
+  // ── 雷鳴大陸洗靈池 ────────────────────────────────────────────────
+  trueBloodCount(p) {
+    let n = 0;
+    for (const it of p?.inv || []) {
+      const k = SHORT(it.protoId);
+      if (k === GENERIC_TRUE_BLOOD.item || k === 'jingxue-canpian' || Object.values(JINGZHE_BLOOD_ITEMS).some((b) => b.item === k)) n++;
+    }
+    return n;
+  },
+
+  _consumeTrueBlood(p) {
+    const list = p?.inv || [];
+    let pick = list.find((it) => SHORT(it.protoId) === GENERIC_TRUE_BLOOD.item)
+      || list.find((it) => SHORT(it.protoId) === 'jingxue-canpian')
+      || list.find((it) => Object.values(JINGZHE_BLOOD_ITEMS).some((b) => b.item === SHORT(it.protoId)));
+    if (!pick) return null;
+    const name = pick.name;
+    pick.moveTo(null);
+    return name;
+  },
+
+  rootProfile(p) {
+    const F = this.world.d.fanren;
+    const s = this.ensureState(p);
+    const primary = F.rootOf(p);
+    if (!primary) return { primary: null, secondary: null, effectiveRate: 0, purity: 100 };
+    const L = F.levelOf(p);
+    let primaryRate = primary.rate * (F.purityOf(p) / 100);
+    const lateBloom = primary.id === 'wei' && L >= WASH_SPIRIT_POOL.lateBloomMinLevel;
+    if (lateBloom) primaryRate += 0.85; // 偽靈根大乘後期反超底蘊：0.65→1.5 等效，再與副靈根並用
+    const secondary = s?.secondaryRoot ? { ...s.secondaryRoot } : null;
+    const secRate = secondary ? secondary.rate * ((Number(secondary.purity) || 100) / 100) + (lateBloom ? 0.25 : 0) : 0;
+    return {
+      primary, secondary, purity: F.purityOf(p),
+      primaryRate: Math.round(primaryRate * 100) / 100,
+      secondaryRate: Math.round(secRate * 100) / 100,
+      effectiveRate: Math.round(Math.max(primaryRate, secRate) * 100) / 100,
+      lateBloom, lateBloomBonus: lateBloom ? 0.85 : 0,
+    };
+  },
+  effectiveRootRate(p) { return this.rootProfile(p).effectiveRate; },
+
+  washText(p) {
+    const F = this.world.d.fanren;
+    const s = this.ensureState(p);
+    const rp = this.rootProfile(p);
+    return [
+      '═══ 雷鳴大陸・洗靈池 ═══',
+      `  主靈根：${rp.primary ? `${rp.primary.name}（基礎 ${rp.primary.rate} 倍・純度 ${F.purityOf(p)}%）` : '尚未覺醒（先於世家測靈廳或 linggen test 覺醒）'}`,
+      `  副異靈根：${rp.secondary ? `${rp.secondary.name}（${rp.secondary.rate} 倍）` : '尚未覺醒（終身僅可覺醒 1 種）'}`,
+      `  有效吸納倍率：${rp.effectiveRate || 0}x${rp.lateBloom ? '（偽靈根大乘後期反超生效）' : ''}｜持有可洗靈真血：${this.trueBloodCount(p)} 份`,
+      `  洗靈材料：每洗一次消耗 1 份真靈精血（通用真靈精血、精血殘片或任一真靈真血）。`,
+      '  提純主靈根：wash purify（純度 +8%，上限 200%）。',
+      '  覺醒副靈根：wash awaken <wind|thunder|ice|dark>（風／雷／冰／暗，不可與主靈根相同；終身只可覺醒一種）。',
+      '  偽靈根大乘後期（L1688+）會觸發底蘊反超；副靈根同時全額發揮，實現後期逆襲。',
+    ].join('\n') + '\n';
+  },
+
+  wash(p, arg) {
+    const s = this.ensureState(p);
+    if (!s?.active) return '你尚未踏入靈界篇；洗靈池位於雷鳴大陸，請先開啟續作。\n';
+    const F = this.world.d.fanren;
+    const raw = String(arg || '').trim();
+    const room = p.room?.()?.id || '';
+    if (room !== WASH_ROOM) return `洗靈需親至雷鳴大陸・洗靈池（travel 洗靈池）；此地感受不到池中靈氣。\n`;
+    if (!raw || /^(status|狀態|状态|show|list|說明|说明)$/i.test(raw)) return this.washText(p);
+    const rp = this.rootProfile(p);
+    if (!rp.primary) return '你尚未覺醒主靈根，真血無從洗鍊；請先往世家測靈廳或輸入 linggen test <靈根>。\n';
+    if (/^(purify|提純|提纯|洗靈|洗灵|純化|纯化)/i.test(raw)) {
+      const before = F.purityOf(p);
+      if (before >= 200) return `主靈根純度已達上限 200%，無須再提純。\n`;
+      const used = this._consumeTrueBlood(p);
+      if (!used) return '【真靈精血不足】洗靈池需要 1 份真靈精血為引；可自真靈王試煉、雷鵬古巢或拍賣會取得，或輸入 blood list 查看真血來源。\n';
+      const gain = Math.min(WASH_SPIRIT_POOL.purityGain, 200 - before);
+      F.ensure(p).root.purity = before + gain;
+      s.washPulse = { mode: 'purify', gain, at: this.world.pulses || 0, used };
+      return `你將${used}投入洗靈池，池水頓時泛起五色靈霧，順著經脈滌盪主靈根——靈根純度 +${gain}%（${before}% → ${before + gain}%）。\n`;
+    }
+    const aw = raw.match(/^(awaken|覺醒|觉醒|副靈根|second)\s*(.*)$/i);
+    if (aw) {
+      if (s.secondaryRoot) return `你已覺醒副異靈根【${s.secondaryRoot.name}】；洗靈池規定一人終身僅可覺醒 1 種副靈根，不可再增。\n`;
+      const choice = aw[2].trim();
+      const entry = resolveRootEntry(choice);
+      if (!entry || !WASH_SPIRIT_POOL.secondaryRoots.includes(entry.id)) {
+        return `請指定要覺醒的副異靈根：${WASH_SPIRIT_POOL.secondaryRoots.map((id) => `${id}（${ROOTS.find((r) => r.id === id)?.name}）`).join('、')}。用法：wash awaken wind。\n`;
+      }
+      if (rp.primary.id === entry.id) return `你的主靈根已是【${entry.name}】，不可再覺醒同一系作副靈根；請選風／雷／冰／暗中的另一系。\n`;
+      const used = this._consumeTrueBlood(p);
+      if (!used) return '【真靈精血不足】洗靈池需要 1 份真靈精血為引；可自真靈王試煉、雷鵬古巢或拍賣會取得。\n';
+      s.secondaryRoot = { id: entry.id, name: entry.name, rate: entry.rate, type: entry.type, desc: entry.desc, purity: 100, laws: [] };
+      p.fanren.secondaryRoot = s.secondaryRoot;
+      s.washPulse = { mode: 'awaken', root: entry.id, at: this.world.pulses || 0, used };
+      return `你將${used}投入洗靈池，池底五色靈石驟然亮起，一縷${entry.type}系靈光自湧泉鑽入經脈——{HIM}額外覺醒副異靈根【${entry.name}】！{NOR}\n  副靈根 ${entry.rate} 倍，終身只此一種；主靈根與副靈根將按較高有效倍率吸納靈氣。${rp.primary.id === 'wei' ? '你以偽靈根起步，待大乘後期（L1688+）底蘊反超，副靈根將成逆襲關鍵。' : ''}\n`;
+    }
+    const entry = resolveRootEntry(raw);
+    if (entry) return this.wash(p, `awaken ${entry.id}`);
+    return `不認識的洗靈指令「${raw}」。用法：wash（查看）｜wash purify（提純）｜wash awaken <wind|thunder|ice|dark>（覺醒副靈根）。\n`;
+  },
+  purifyRoot(p) { return this.wash(p, 'purify'); },
+  awakenSecondaryRoot(p, rootId) { return this.wash(p, `awaken ${rootId}`); },
+
+  // ── 靈界大境界突破（L458→459→666→987→1111→1369→1688→2026；仙界保留）──────
+  breakthrough(p) {
+    const F = this.world.d.fanren;
+    const L = this.world.d.leveling?.levelOf?.(p) ?? F.levelOf(p);
+    const info = this.world.d.leveling?.realmInfoFor?.(p, L) || null;
+    const cap = info?.cap || (L >= 1688 ? LINGJIE_LEVEL_CAP : F.levelOf(p));
+    if (L < cap) return `你的境界尚未到達當前大境界圓滿（L${cap}；目前 L${L}），無需破境；繼續歷練、完成主線或服用丹藥提升修為。\n`;
+    if (L >= LINGJIE_LEVEL_CAP) {
+      return '你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。\n';
+    }
+    const binds = [
+      [458, 459, '結丹初期', '結丹'], [665, 666, '元嬰初期', '元嬰'], [986, 987, '化神初期', '化神'],
+      [1110, 1111, '煉虛初期', '煉虛'], [1368, 1369, '合體初期', '合體'], [1687, 1688, '大乘初期', '大乘'],
+    ];
+    const next = binds.find(([from]) => from === L);
+    if (!next) {
+      const ni = this.world.d.leveling?.realmInfoFor?.(p, L + 1);
+      return ni?.reservedNext ? '仙界通道尚未開啟，無法突破至真仙境。\n' : `目前等級 L${L} 不在大境界鎖頂，無法破境。\n`;
+    }
+    const [, to, nextRealm, shortName] = next;
+    // 心性／根骨／法寶底蘊決定成功率；失敗不走火入魔，只消耗破境契機。
+    const bonus = Number(p.breakthroughBonus) || 0;
+    const chance = Math.max(0.35, Math.min(0.95, 0.62 + ((Number(p.attrs?.con) || 20) - 20) / 100 + bonus / 100));
+    if (!this.world.rng.chance(chance)) {
+      p.breakthroughBonus = Math.max(0, bonus - 5);
+      return `你衝擊「${shortName}」瓶頸失敗，靈力反震得經脈微微發麻，卻未傷及道基；破境契機 -5%（目前 +${p.breakthroughBonus}%）。整備後可再輸入 breakthrough。\n`;
+    }
+    const target = Math.min(IMMORTAL_LEVEL_CAP, to + (to === 2027 ? 0 : 5));
+    F.setLevel(p, Math.min(target, 2026));
+    p.level = F.levelOf(p);
+    p.breakthroughBonus = 0;
+    p.trialPassed = null;
+    p.realm = to <= 229 ? 1 : to <= 458 ? 2 : to <= 665 ? 3 : to <= 986 ? 4 : to <= 1110 ? 5 : to <= 1368 ? 6 : to <= 2026 ? 7 : 8;
+    p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili;
+    try { this.world.d.login?.sendVitals?.(p); } catch { /* 選配 */ }
+    try { this.world.d.login?.save?.(p); } catch { /* 選配 */ }
+    return `{HIY}一聲清鳴自丹田響徹靈界，桎梏應聲而破！你突破至「${nextRealm}」，靈氣灌體：L${L} → L${p.level}（+${p.level - L} 級緩衝）。{NOR}\n`;
+  },
+
+  // ── 狀態、指令入口 ────────────────────────────────────────────────
+  briefLine(p) {
+    const F = this.world.d.fanren;
+    const s = this.ensureState(p);
+    if (!s?.active) return '';
+    const o = LINGJIE_ORIGINS[s.origin];
+    const form = s.activeForm ? resolveJingzheForm(s.activeForm) : null;
+    const rp = this.rootProfile(p);
+    return `  靈界篇：${o?.name || s.origin}｜靈根有效倍率 ${rp.effectiveRate || 0}x${rp.secondary ? `（副靈根 ${rp.secondary.name}）` : ''}｜驚蟄真血 ${this.bloodCount(p)}/12${form ? `（法相：${form.name}${s.activeAlternate ? `・${resolveJingzheAlternate(s.activeAlternate)?.name || ''}` : ''}）` : '（未展開）'}｜梵聖涅槃三變：${s.nirvanaThree ? '已補全' : '未補全'}｜本地靈氣加速 ×${this.cultivationMultiplier(p)}`;
+  },
+
+  statusText(p) {
+    this.install();
+    const F = this.world.d.fanren;
+    if (!p?.isPlayer) return this.originTableText();
+    const s = this.ensureState(p);
+    if (!s?.active) {
+      return this.originTableText() + '\n{LCYN}目前角色尚未踏入靈界篇；輸入 lingjie start new [root]（預設飛昇）、lingjie start local [root]（本土凡人），或 ascend import <玉簡JSON>（本傳匯入）。{NOR}\n'.replace('{LCYN}', '{CYN}');
+    }
+    const L = F.levelOf(p);
+    const cap = this.world.d.leveling?.realmInfoFor?.(p, L)?.cap || LINGJIE_LEVEL_CAP;
+    const o = LINGJIE_ORIGINS[s.origin];
+    const rp = this.rootProfile(p);
+    const f = p.fanren;
+    const st = F.treasureStats(p);
+    const form = s.activeForm ? resolveJingzheForm(s.activeForm) : null;
+    const alt = s.activeAlternate ? resolveJingzheAlternate(s.activeAlternate) : null;
+    const lines = [
+      '╔══════════ 《凡人修仙傳・靈界篇》fanren-mud 續作狀態 ══════════╗',
+      `  出身：${o?.name || s.origin}｜位面：${PLANES.lingjie.name}（${PLANES.lingjie.currency}／${PLANES.lingjie.powerUnit}）｜所在：${p.room?.()?.name || '—'}`,
+      `  等級：L${L}｜境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${LINGJIE_LEVEL_CAP}（仙界 L2027–L4599 預留）`,
+      `  靈根：${rp.primary ? `${rp.primary.name}（${rp.primary.rate} 倍・純度 ${rp.purity}%）` : '尚未覺醒'}｜副異靈根：${rp.secondary ? rp.secondary.name : '未覺醒'}｜有效吸納：${rp.effectiveRate}x${rp.lateBloom ? '（大乘後期反超）' : ''}`,
+      `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈石（星團幣欄）：${p.gold}`,
+      `  化身傀儡 3 槽：${f.slots.map((x, i) => `第${i + 1}槽 ${x ? `${x.name} ${x.hp}/${x.maxHp}` : '空'}`).join('｜')}`,
+      `  靈獸：出戰 ${f.pets.active || '無'}｜神識海（${f.pets.sea.length}/2）${f.pets.sea.join('、') || '空'}`,
+      `  法寶：本命槽 1 ${f.fabao.natal.name}（${f.fabao.natal.count} 口・溫養 ${f.fabao.natal.temper}/5）｜本命槽 2 ${f.fabao.natal2 ? f.fabao.natal2.name : '空'}｜六格輪盤 ${f.fabao.wheel.length}/6（${f.fabao.wheel.join('、') || '空'}）｜可同時御使 ${st.activeLimit} 件${st.activeLimit >= 4 ? '（四寶連攜）' : ''}`,
+      `  驚蟄十二變：真血 ${this.bloodCount(p)}/12｜${form ? `目前展開【${form.name}${alt ? `・${alt.name}` : ''}】` : '尚未展開法相'}｜${F.canJingzheTransform(p) ? 'spirit_rich 完整解鎖' : '此界靈氣不足'}`,
+      `  梵聖真魔功：${s.nirvanaThree ? '三頭六臂・涅槃三變已補全（3/3）' : '涅槃三變未補全（可至涅槃始祖殿 ask 涅槃始祖 about 梵聖真魔功）'}`,
+      `  下界武道真意：${s.legacyPassive ? '已繼承（神識／體魄 +5%）' : '無'}｜丹武印記：${s.legacyMarks.length ? s.legacyMarks.map((m) => m.name).join('、') : '無'}`,
+      `  本土凡人靈氣加速：×${this.cultivationMultiplier(p)}｜四大主線：${LINGJIE_STORY_IDS.map((id) => `${LINGJIE_STORY_META[id].title.slice(0, 6)}${p.quests?.linesDone?.includes(id) ? '✔' : p.quests?.lines?.[id] ? '…' : '○'}`).join('｜')}`,
+      `  仙界預留：${IMMORTAL_REALMS.map((r) => `${r.name}L${r.min}–${r.max}`).join('、')}（後續資料片開啟，封存完整）｜laws: ${JSON.stringify(s.laws || [])}｜tier: immortal 預留`,
+      '╚══════════════════════════════════════════════════════════════╝',
+      '  指令：guide sects｜guide jingzhe｜guide wash｜guide maliang｜blood list｜transform <真靈>｜wash｜fabao natal <法寶>｜lingjie forms。',
+    ];
+    return lines.join('\n') + '\n';
+  },
+
+  command(p, arg) {
+    const raw = String(arg || '').trim();
+    const parts = raw ? raw.split(/\s+/) : [];
+    const sub = (parts[0] || '').toLowerCase();
+    const rest = raw.slice(parts[0]?.length || 0).trim();
+    if (!raw || /^(status|狀態|状态|show|查看|資料|资料)$/.test(sub)) return this.statusText(p);
+    if (/^(start|new|newgame|begin|開啟|开始|開局|开局)$/.test(sub)) {
+      const m = rest.match(/^(local|mortal|凡人|本土|ascended|new|飛昇|飞升)?\s*(.*)$/i);
+      const kind = (m?.[1] || '').toLowerCase();
+      const root = (m?.[2] || '').trim();
+      return /^(local|mortal|凡人|本土)$/.test(kind) ? this.startLocal(p, root) : this.startAscended(p, root);
+    }
+    if (/^(ascended|new|預設飛昇|预设飞升)$/.test(sub)) return this.startAscended(p, rest);
+    if (/^(local|mortal|凡人|本土)$/.test(sub)) return this.startLocal(p, rest);
+    if (/^(import|匯入|导入)$/.test(sub)) return this.importJadeCommand(p, rest);
+    if (/^(blood|真血|血譜|血谱)$/.test(sub)) return this.blood(p, rest);
+    if (/^(transform|變身|变身|真靈法相|真灵法相)$/.test(sub)) return this.transform(p, rest);
+    if (/^(wash|洗靈|洗灵|洗靈池|洗灵池)$/.test(sub)) return this.wash(p, rest);
+    if (/^(nirvana|fansheng|涅槃|梵聖|梵圣)$/.test(sub)) return this.nirvanaText(p);
+    if (/^(forms|十二變|十二变|jingzhe|驚蟄|惊蛰)$/.test(sub)) return this.formsText();
+    if (/^(sects|勢力|势力|門派|门派)$/.test(sub)) return this.world.d.guide.topic(p, 'sects');
+    if (/^(help|guide|說明|说明)$/.test(sub)) return '用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜lingjie blood｜lingjie transform <真靈>｜lingjie wash。完整引導：guide sects／guide jingzhe／guide wash／guide maliang。\n';
+    return `不認識的靈界指令「${parts[0]}」。用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜blood list｜transform <真靈>｜wash。\n`;
+  },
+};
+
+export default lingjieDaemon;

@@ -19,10 +19,13 @@ export default [
       const sectText = sects.length ? sects.map((s) => `${R.familyName(s.family)}（${s.region}）`).join('、') : R.familyName(null);
       const masterText = sects.length ? sects.map((s) => (s.master ? w.protos.get(s.master)?.name || '？' : '無')).join('、') : '無';
       const contribText = sects.length <= 1 ? (sects[0]?.contrib || 0) : sects.map((s) => `${R.familyName(s.family)} ${s.contrib}`).join('、');
+      const originName = ORIGINS[me.origin]?.name || w.d.lingjie?.originOf?.(me)?.name || '？';
+      const coinName = w.pureLingjie ? '靈石' : '星團幣';
       let o = `${R.title(me)} ${me.short()}\n`;
       o += ' ─────────────────────────────────────────\n';
-      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${ORIGINS[me.origin]?.name || '？'}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${originName}　境界：{HIY}${t.name}{NOR}　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
+      o += L(`身負師門：${w.d.quest?.sectSummary?.(me) || '無'}`);
       const jobLine = w.d.jobtree?.scoreLine?.(me);
       if (jobLine) o += L(jobLine);
       const regionHere = w.d.ui?.worldOf?.(me.room()?.zone) || R.regionOfZone(me.room()?.zone);
@@ -34,7 +37,7 @@ export default [
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
       o += L(`等級：{HIY}${w.d.skills.power(me)}{NOR}（依武功與內力綜合計算，區域與劇情的建議等級都以這個為準）`);
       o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
-      o += L(`星團幣：${pad(String(me.gold), 9)}存款：${pad(String(me.bank), 9)}名聲：${me.fame}`);
+      o += L(`${coinName}：${pad(String(me.gold), 9)}存款：${pad(String(me.bank), 9)}名聲：${me.fame}`);
       const pc = (a, b) => `${Math.round((a / Math.max(1, b)) * 100)}%`;
       o += L(`食物：${bar(me.food, me.maxFood)} ${pc(me.food, me.maxFood)}　飲水：${bar(me.water, me.maxWater)} ${pc(me.water, me.maxWater)}`);
       o += L(`殺敵：${me.kills}　死亡：${me.deaths}　通緝：${me.wanted > 0 ? `{HIR}懸賞 ${me.wanted}{NOR}` : '無'}${me.deviation > 0 ? '　{HIR}走火入魔中{NOR}' : ''}`);
@@ -140,6 +143,7 @@ export default [
     fn(me, arg, w) {
       const topics = w.content.help || {};
       if (!arg) return me.tell(topics.index || '沒有說明。\n');
+      if (arg === 'family' && w.pureLingjie) return me.tell(topics.family || topics.sects || '靈界 12 派名單。\n');
       if (arg === 'family') {
         // 門派／師父名單以世界實際內容動態列出：rank1 入門師父 → rank2 掌門（需師門貢獻 20、經驗 5000）。
         const byFamily = new Map();

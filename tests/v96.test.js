@@ -141,7 +141,9 @@ test('v96 煉丹：三種丹方材料／產出、alchemy 列表、alchemy use �
   const e0 = p.exp || 0;
   out = D.alchemy(p, 'use zhuji-dan');
   assert.match(out, /修為/);
-  assert.equal(p.exp, e0 + 5000);
+  // 預設玩家（p.level=null）現在也參與丹藥百分比推進：先加丹藥修為，再補到新境界的技能上限經驗下限。
+  assert.ok(p.exp >= e0 + 5000, `丹藥至少加 5000 修為（${e0} → ${p.exp}）`);
+  assert.ok(Number.isFinite(p.level) && p.level > 0, '服用丹藥同步落地等級進度');
   assert.equal(D.countItem(p, 'zhuji-dan'), 0);
 
   // eat 也可服用（含世界定義的 pill effect realm）；增加 exp

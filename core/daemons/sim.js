@@ -13,7 +13,8 @@ import { SIM_SECTS } from '../content/sims.js';
 
 export default {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
-  MAX_PER_SECT: 3,
+  // 前 10 個靈界大勢力各 4 名（10×4＋靈皇聖殿 3＋天外神識秘宗 2＝45），故每團上限放寬到 4。
+  MAX_PER_SECT: 4,
   MAX_ALLIES: 4,
   ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上（含 5 級，和隔壁房間的危險警示同一個門檻）
 
@@ -24,11 +25,13 @@ export default {
   },
 
   sects() {
-    return SIM_SECTS;
+    const extra = this.world?.lingjieSimSects || [];
+    if (this.world?.pureLingjie) return [...extra];
+    return extra.length ? [...SIM_SECTS, ...extra] : SIM_SECTS;
   },
 
   sect(id) {
-    return SIM_SECTS.find((s) => s.id === id) || null;
+    return this.sects().find((s) => s.id === id) || null;
   },
 
   // 門派活動的區域：zones（幾個區域，例如王國本土）或 zone 一個
@@ -69,7 +72,7 @@ export default {
 
   // 生成缺的模擬玩家（每個門派補到最多 2 名；剛死的要等冷卻）
   spawnAll() {
-    for (const s of SIM_SECTS) {
+    for (const s of this.sects()) {
       // 在門派的大本營（zone）出生，之後才慢慢走遍整個活動範圍
       const all = this.region(s);
       const home = all.filter((r) => r.zone === s.zone);
@@ -91,7 +94,7 @@ export default {
   spawn(sect, id, rooms = this.region(sect)) {
     const npc = this.world.clone(id);
     const room = this.rng.pick(rooms);
-    npc.sim = { sect: sect.id };
+    npc.sim = { sect: sect.id, ...(String(sect.id).startsWith('lj-') ? { lingjie: true } : {}) };
     npc.gold = this.rng.range(20, 80);
     npc.moveTo(room);
     // 等級：在這條路線的怪物等級範圍內隨機；不因玩家在場而壓低（放開等級限制）

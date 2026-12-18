@@ -2,6 +2,8 @@
 // 本檔只放資料；由 sects.js 併入 SECT_FAMILIES／SECT_MASTERS／RANK2_PLAN／arts，
 // sect-gear.js 併入 SECT_GEAR／SIM_GEAR，sect-items.js 併入 SECT_ITEMS，sims.js 併入 SIM_SECTS。
 // 所有新門派師父、武功、物品、裝備與模擬玩家名稱皆避開既有名稱（含互為包含）。
+import { applyPerformRenames, PERFORM_PATCHES } from './perform-renames.js';
+
 export const EXTRA_SECT_FAMILIES = {
   "ap-knights": {
     "name": "AP 騎士團",
@@ -2132,6 +2134,8 @@ export const EXTRA_SECT_ARTS = {
     }
   }
 };
+applyPerformRenames(EXTRA_SECT_ARTS, PERFORM_PATCHES['extra-sects']);
+
 export const EXTRA_SECT_MASTERS = [
   {
     "family": "ap-knights",

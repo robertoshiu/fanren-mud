@@ -13,7 +13,9 @@ export default {
       attackMsgs: ['$N化作一道落雷，直劈$n的$l！', '$N雙掌一合，一團球狀閃電撞向$n的$l。'],
     },
     'heart-demon': {
-      name: '心魔', ids: ['heart demon', 'demon', '心魔', '天劫'], gender: 'none', level: 100,
+      // 靈界篇 45 位原著模擬玩家含「心魔子」；為維持全庫名稱零互含，天劫化身改稱「心魔劫影」，
+      // ids 仍保留「心魔」關鍵字，老玩家 look/kill 心魔 照樣找得到。
+      name: '心魔劫影', ids: ['heart demon', 'demon', '心魔', '天劫'], gender: 'none', level: 100,
       desc: '一個和你長得一模一樣的身影，眼神卻充滿了你最深的恐懼與慾望。',
       skills: { unarmed: 100, dodge: 90, parry: 90, force: 100 }, flags: ['boss'],
       attackMsgs: ['$N用你最熟悉的招式攻向$n的$l，冷笑道：「你打得過自己嗎？」', '$N低聲說出$n最不願想起的往事，一掌趁虛拍向$n的$l。'],

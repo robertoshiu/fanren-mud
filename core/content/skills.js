@@ -647,6 +647,7 @@ const skills = {
   },
 };
 
+// 直接 import 本檔的測試也先看到基礎武功更名；世界入口 index.js 會在全部武功合併後再統一補齊。
 applyPerformRenames(skills, PERFORM_PATCHES.skills);
 
 export default skills;

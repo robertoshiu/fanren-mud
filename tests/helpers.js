@@ -1,17 +1,23 @@
 // 測試工具：建立世界、記憶體連線、快速建角。
 
 import { createWorld } from '../core/index.js';
+import { createWorld as createPureFanrenWorld } from '../core/fanren-index.js';
 import { Session } from '../core/session.js';
 import { MemoryStorage } from '../core/storage-memory.js';
 import { strip } from '../core/text.js';
 
 export function makeWorld(opts = {}) {
   const logs = [];
-  const w = createWorld({
+  const pure = opts.pureLingjie === true || opts.standalone === 'fanren-mud';
+  const make = pure ? createPureFanrenWorld : createWorld;
+  const w = make({
     storage: opts.storage || new MemoryStorage(),
     seed: opts.seed ?? 42,
     config: { cometEveryMin: 0, ceremonySec: 30, ...(opts.config || {}) },
     content: opts.content,
+    // fanren-mud：隱藏／新驗收可用 makeWorld({ lingjie: true }) 預載靈界篇；預設仍延遲保持舊 823 房。
+    ...(opts.lingjie === true ? { lingjie: true } : {}),
+    ...(pure ? { pureLingjie: true, standalone: opts.standalone } : {}),
     logger: (...a) => logs.push(a.join(' ')),
   });
   w.logs = logs;
@@ -54,7 +60,7 @@ export function makeClient(world) {
   };
 }
 
-export async function newChar(world, id = 'tester', name = '測試者', gift = '20 20 20 20') {
+export async function newChar(world, id = 'tester', name = '測試者', gift = '20 20 20 20', origin = '2') {
   const c = makeClient(world);
   await c.cmd(id);
   await c.cmd('y');
@@ -66,7 +72,8 @@ export async function newChar(world, id = 'tester', name = '測試者', gift = '
   await c.cmd('1');
   await c.cmd(gift);
   await c.cmd('y');
-  await c.cmd('2');
+  // 預設 2＝舊星團平民（既有測試不變）；靈界篇可用 '5 wind'／'6' 等直接走新創角選項。
+  await c.cmd(origin);
   return c;
 }
 

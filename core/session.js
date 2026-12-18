@@ -4,6 +4,7 @@ import { Player } from './entity.js';
 import { execute } from './parser.js';
 import { ORIGINS } from './realms.js';
 import { sanitizeInput, forScreenReader } from './text.js';
+import { pureLingjieText } from './pure-language.js';
 
 const BANNER = `
 {HIY}            ★　星　團　群　俠　錄　★{NOR}
@@ -13,6 +14,14 @@ const BANNER = `
   史坦德彗星再度劃過夜空，古代超帝國的遺跡在星光下甦醒。
   騎士與法提瑪、劍俠與修士，都在這片星團上尋找自己的道。
 
+`;
+
+const PURE_LINGJIE_BANNER = `
+{HIY}            ★　凡　人　修　仙　傳　★{NOR}
+{HIC}        ──  靈　界　篇 ・ fanren-mud  ──{NOR}
+{WHT}    純血修仙・文字泥巴・單機獨立版{NOR}
+
+  靈氣充盈，天淵城的鐘聲越過雲海；自今日起，這一方靈界只屬於你的修仙路。
 `;
 
 const GIFT_NAMES = ['膂力', '悟性', '根骨', '身法'];
@@ -31,12 +40,13 @@ export class Session {
   }
 
   start() {
-    this.write(BANNER);
+    this.write(this.world.pureLingjie ? PURE_LINGJIE_BANNER : BANNER);
     this.ask('請輸入你的英文代號（3–12 個小寫英文字母）：');
   }
 
   write(text) {
     if (this.closed) return;
+    if (this.world?.pureLingjie) text = pureLingjieText(text);
     this.conn.send(this.player?.settings?.screenreader ? forScreenReader(text) : text);
   }
 
@@ -166,8 +176,20 @@ export class Session {
       case 'gift-confirm': {
         if (/^y/i.test(line)) {
           this.state = 'origin';
+          if (w.pureLingjie) {
+            const pure = w.d.lingjie?.LINGJIE_ORIGINS || {};
+            const order = ['import', 'ascended', 'local'];
+            const list = order.map((k, i) => {
+              const o = pure[k];
+              if (!o) return '';
+              return `  ${i + 1}) {HIY}${o.name}{NOR}｜${o.level}｜起點：${w.room(o.start)?.name || o.start}\n     ${o.assets}`;
+            }).filter(Boolean).join('\n');
+            return this.ask(`\n{HIY}── 《凡人修仙傳・靈界篇》fanren-mud 三種靈界開局 ──{NOR}\n${list}\n  {CYN}（2／3 可在數字後加靈根：2 wind、3 thunder、2 ice、2 dark、2 tian、2 zhen；省略時 2 預設五行真靈根、3 於世家測靈廳再覺醒。1 會要求貼上 HMAC 飛昇玉簡 JSON。）{NOR}\n\n請輸入 1–3：`);
+          }
           const list = Object.entries(ORIGINS).map(([, o], i) => `  ${i + 1}) {HIY}${o.name}{NOR}：${o.desc}`).join('\n');
-          return this.ask(`\n選擇你的出身：\n${list}\n請輸入 1–3：`);
+          const lingjie = w.d.lingjie?.LINGJIE_ORIGINS;
+          const sequel = lingjie ? '\n\n{HIY}── 《凡人修仙傳・靈界篇》fanren-mud 獨立續作開局（輸入 4–6）──{NOR}\n' + Object.values(lingjie).map((o) => `  ${o.menuNo}) {HIY}${o.name}{NOR}｜${o.level}｜起點：${w.room(o.start)?.name || o.start}\n     ${o.assets}`).join('\n') + '\n  {CYN}（5／6 可在數字後加靈根：5 wind、6 thunder、5 ice、5 dark、5 tian、5 zhen；省略時 5 預設五行真靈根、6 於世家測靈廳再覺醒。4 會要求貼上本傳 HMAC 飛昇玉簡 JSON。）{NOR}' : '';
+          return this.ask(`\n選擇你的出身：\n${list}${sequel}\n請輸入 1–6：`);
         }
         if (/^r/i.test(line)) {
           this.state = 'gift';
@@ -177,10 +199,49 @@ export class Session {
         return this.askGift();
       }
       case 'origin': {
+        const raw = String(line || '').trim();
+        if (w.pureLingjie) {
+          const pick = raw.match(/^([123])(?:\s+(.+))?$/);
+          if (!pick) return this.ask('請輸入 1–3（1 本傳飛昇匯入、2 預設飛昇新檔、3 靈界本土凡人檔；2／3 可加靈根名）：');
+          const n = Number(pick[1]);
+          const root = (pick[2] || '').trim();
+          if (n === 1) return this.createPendingImport();
+          if (n === 2) return this.create('fanren-ascended', { root: root || 'zhen' });
+          return this.create('fanren-mortal', { root: root || null });
+        }
+        const sequel = raw.match(/^([456])(?:\s+(.+))?$/);
+        if (sequel) {
+          const n = Number(sequel[1]);
+          const root = (sequel[2] || '').trim();
+          if (n === 4) return this.createPendingImport();
+          if (n === 5) return this.create('fanren-ascended', { root: root || 'zhen' });
+          return this.create('fanren-mortal', { root: root || null });
+        }
         const keys = Object.keys(ORIGINS);
-        const k = keys[Number(line) - 1];
-        if (!k) return this.ask('請輸入 1–3：');
+        const k = keys[Number(raw) - 1];
+        if (!k) return this.ask('請輸入 1–6：');
         return this.create(k);
+      }
+      case 'ascend-import': {
+        const raw = String(line || '').trim();
+        if (/^(cancel|取消|quit|放棄)$/i.test(raw)) {
+          this.pendingPlayer = null;
+          this.state = 'id';
+          return this.ask('已取消本傳飛昇匯入。請重新輸入你的英文代號：');
+        }
+        let input = raw.replace(/^ascend\s+import\s+/i, '').trim();
+        if (input.length >= 2 && ((input.startsWith('"') && input.endsWith('"')) || (input.startsWith("'") && input.endsWith("'")))) input = input.slice(1, -1);
+        const p = this.pendingPlayer;
+        const w = this.world;
+        const res = w.d.lingjie.importJade(p, input, { teleport: false });
+        if (!res.ok) {
+          return this.ask(`\n{HIR}【飛昇玉簡匯入失敗】${res.error}{NOR}\n請重新貼上完整玉簡 JSON（或輸入 cancel 取消／改選其他出身）：`);
+        }
+        this.pendingPlayer = null;
+        await w.d.login.enter(p, this, true);
+        p.tell(res.message);
+        p.tell('{HIC}你已立於靈界飛昇台；輸入 lingjie、guide sects、guide jingzhe 展開靈界篇。{NOR}\n');
+        return;
       }
       case 'playing': {
         if (!this.player) return;
@@ -222,14 +283,30 @@ export class Session {
     }
   }
 
-  async create(originKey) {
+  async createPendingImport() {
     const w = this.world;
     const [str, int, con, dex] = this.tmp.gift;
     const p = new Player(w, {
-      id: this.tmp.id, name: this.tmp.name, gender: this.tmp.gender, pwHash: this.tmp.pwHash || '', origin: originKey,
+      id: this.tmp.id, name: this.tmp.name, gender: this.tmp.gender, pwHash: this.tmp.pwHash || '', origin: 'fanren-import',
     });
     p.attrs = { str, int, con, dex, luck: w.rng.range(10, 30) };
-    w.d.login.initNewPlayer(p, originKey);
+    w.d.login.initNewPlayer(p, 'fanren-import');
+    this.tmp = {};
+    this.pendingPlayer = p;
+    this.state = 'ascend-import';
+    return this.ask('\n{HIY}【本傳飛昇匯入檔】{NOR}請貼上本傳 ascend export 匯出的完整飛昇玉簡 JSON（可含 ascend import 前綴；HMAC 驗證通過才會落地）：\n');
+  }
+
+  async create(originKey, extra = {}) {
+    const w = this.world;
+    const [str, int, con, dex] = this.tmp.gift;
+    // 靈界三種出身用 canonical player origin；舊星團三出身完全照舊。
+    const data = {
+      id: this.tmp.id, name: this.tmp.name, gender: this.tmp.gender, pwHash: this.tmp.pwHash || '', origin: originKey,
+    };
+    const p = new Player(w, data);
+    p.attrs = { str, int, con, dex, luck: w.rng.range(10, 30) };
+    w.d.login.initNewPlayer(p, originKey, extra);
     this.tmp = {};
     await w.d.login.enter(p, this, true);
   }

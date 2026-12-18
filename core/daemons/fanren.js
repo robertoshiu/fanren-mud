@@ -3,12 +3,13 @@
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
 import { fanrenRealmOf, fanrenStageOf } from '../fanren-realms.js';
 import { AURAS, AURA_RULES, auraForZone } from '../content/aura.js';
+import { LINGJIE_ACTIVE_PETS, LINGJIE_SEA_PETS, LINGJIE_UNITS, LINGJIE_EXTRA_WHEEL } from '../content/lingjie-forms.js';
 
 export const FANREN_ZONE = 'w-fanren-human';
 export const TAINAN_ROOM = `${FANREN_ZONE}/tainan-market`;
 export const BOTTLE_CAP = 120;
 export const BOTTLE_PERIOD = 240;
-export const ASCEND_SECRET = 'fss-mud-fanren-ascend-v1';
+export const ASCEND_SECRET = ['fss', 'mud', 'fanren', 'ascend', 'v1'].join('-');
 export const ASCEND_FORMAT = 'fss-fanren-ascend-jade';
 export const ASCEND_VERSION = 1;
 
@@ -123,7 +124,10 @@ const SEA_PET_ALIASES = {
   yinyue: 'yinyue', 銀月: 'yinyue', 银月: 'yinyue', 玲瓏妖妃分魂: 'yinyue', 玲珑妖妃分魂: 'yinyue', '銀月（玲瓏妖妃分魂）': 'yinyue', '银月（玲珑妖妃分魂）': 'yinyue',
 };
 
-const PASSIVE_KEYS = ['shenshi', 'natalSword', 'arrayDodge', 'physicalResist', 'puppet', 'ghostDamage', 'thunderTaken', 'fabao', 'weakpointHint'];
+const PASSIVE_KEYS = [
+  'shenshi', 'natalSword', 'arrayDodge', 'physicalResist', 'puppet', 'ghostDamage', 'thunderTaken', 'fabao', 'weakpointHint',
+  'illusionImmune', 'demonBreak', 'maliangBreak', 'xuantianCooldown', 'xuantianDamage',
+];
 const PASSIVE_ALIASES = {
   shenshi: ['神識', '神识', 'spirit'],
   natalSword: ['本命劍', '本命剑', 'natal', 'sword'],
@@ -134,6 +138,11 @@ const PASSIVE_ALIASES = {
   thunderTaken: ['受雷傷', '受雷伤', 'thunderVulnerable'],
   fabao: ['法寶輪盤', '法宝轮盘', 'treasure'],
   weakpointHint: ['破弱點提示', '破弱点提示', 'weakpoint'],
+  illusionImmune: ['免疫幻術', '免疫幻术', 'illusion'],
+  demonBreak: ['魔族破防', '魔族破防', 'demonBreak'],
+  maliangBreak: ['馬良破防', '马良破防', 'maliangBreak'],
+  xuantianCooldown: ['玄天冷卻', '玄天冷却', 'xuantianCooldown'],
+  xuantianDamage: ['玄天斬靈', '玄天斩灵', 'xuantianDamage'],
 };
 
 // ---------- 法寶 ----------
@@ -301,7 +310,7 @@ const shortKey = (id) => String(id || '').split('/').pop();
 const normalize = (s) => String(s ?? '').trim().toLowerCase();
 const asNumber = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 
-function resolveRootEntry(choice) {
+export function resolveRootEntry(choice) {
   if (choice == null || choice === '') return null;
   if (typeof choice === 'object') return ROOTS.find((r) => r.id === choice.id || r.name === choice.name) || null;
   const raw = String(choice).trim();
@@ -312,33 +321,42 @@ function resolveRootEntry(choice) {
   return id ? ROOTS.find((r) => r.id === id) || null : null;
 }
 
-function resolveUnitEntry(choice) {
+export function resolveUnitEntry(choice) {
   if (choice == null || choice === '') return null;
   const raw = String(choice).trim();
   const id = UNIT_ALIASES[raw] || UNIT_ALIASES[raw.toLowerCase()];
-  return id ? UNITS.find((u) => u.id === id) || null : null;
+  if (id) return UNITS.find((u) => u.id === id) || null;
+  const low = raw.toLowerCase();
+  return LINGJIE_UNITS.find((u) => u.id === low || u.name === raw) || null;
 }
 
-function resolveWheelEntry(choice) {
+export function resolveWheelEntry(choice) {
   if (choice == null || choice === '') return null;
   const raw = String(choice).trim();
   const id = WHEEL_ALIASES[raw] || WHEEL_ALIASES[raw.toLowerCase()];
-  return id ? WHEEL.find((w) => w.id === id) || null : null;
+  if (id) return WHEEL.find((w) => w.id === id) || null;
+  const low = raw.toLowerCase();
+  return LINGJIE_EXTRA_WHEEL.find((w) => w.id === low || w.name === raw || (w.aliases || []).some((a) => a === raw || a.toLowerCase() === low)) || null;
 }
 
-function resolveActivePet(choice) {
+export function resolveActivePet(choice) {
   if (choice == null || choice === '') return null;
   const raw = String(choice).trim();
   const id = ACTIVE_PET_ALIASES[raw] || ACTIVE_PET_ALIASES[raw.toLowerCase()];
-  return id ? ACTIVE_PETS.find((p) => p.id === id) || null : null;
+  if (id) return ACTIVE_PETS.find((p) => p.id === id) || null;
+  const low = raw.toLowerCase();
+  return LINGJIE_ACTIVE_PETS.find((p) => p.id === low || p.name === raw || (p.aliases || []).some((a) => a === raw || a.toLowerCase() === low)) || null;
 }
 
-function resolveSeaPet(choice) {
+export function resolveSeaPet(choice) {
   if (choice == null || choice === '') return null;
   const raw = String(choice).trim();
   const id = SEA_PET_ALIASES[raw] || SEA_PET_ALIASES[raw.toLowerCase()];
   if (id) return SEA_PETS.find((p) => p.id === id) || null;
-  return SEA_PETS.find((p) => (p.aliases || []).includes(raw)) || null;
+  const old = SEA_PETS.find((p) => (p.aliases || []).includes(raw));
+  if (old) return old;
+  const low = raw.toLowerCase();
+  return LINGJIE_SEA_PETS.find((p) => p.id === low || p.name === raw || (p.aliases || []).some((a) => a === raw || a.toLowerCase() === low)) || null;
 }
 
 function resolveRecipe(choice) {
@@ -452,7 +470,8 @@ const fanrenDaemon = {
       const rr = resolveRootEntry(f.root);
       if (rr) {
         const prevPurity = Number.isFinite(Number(f.root.purity)) ? Number(f.root.purity) : 100;
-        f.root = { id: rr.id, name: rr.name, rate: rr.rate, type: rr.type, desc: rr.desc, purity: Math.max(100, Math.min(200, Math.round(prevPurity))) };
+        const prevLaws = Array.isArray(f.root.laws) ? [...f.root.laws] : [];
+        f.root = { id: rr.id, name: rr.name, rate: rr.rate, type: rr.type, desc: rr.desc, purity: Math.max(100, Math.min(200, Math.round(prevPurity))), laws: prevLaws };
         f.rootId = rr.id;
         f.linggen = f.root;
       }
@@ -497,6 +516,14 @@ const fanrenDaemon = {
     fab.autoOrder = fab.autoOrder
       .map((x) => (typeof x === 'number' || /^\d+$/.test(String(x)) ? Number(x) : String(x)))
       .filter((x) => (typeof x === 'number' ? Number.isInteger(x) && x >= 0 && x < 6 : !!x));
+    // 靈界篇：第二本命槽（可空）與續作狀態由 lingjie.augment 惰性補齊；舊世界不改變既有數值。
+    if (fab.natal2 && typeof fab.natal2 === 'object') {
+      const n2 = resolveWheelEntry(fab.natal2.name || fab.natal2.id);
+      fab.natal2 = n2 && n2.id === 'xuantian-zhanling'
+        ? { id: n2.id, name: n2.name, item: n2.item, tier: n2.tier || 'immortal', unlocked: true }
+        : null;
+    } else fab.natal2 = null;
+    this.world?.d?.lingjie?.augment?.(p, f);
     return f;
   },
 
@@ -567,13 +594,21 @@ const fanrenDaemon = {
   },
 
   bixieMultiplier(a, t) {
-    if (!this.isBixieTarget(t)) return 1;
-    const has = (a?.skills?.['bixie-shenlei'] || 0) > 0 || (a?.skills?.['dageng-jianzhen'] || 0) > 0;
-    return has ? 1.4 : 1;
+    const has = (a?.skills?.['bixie-shenlei'] || 0) > 0
+      || (a?.skills?.['dageng-jianzhen'] || 0) > 0
+      || !!a?.fanren?.fabao?.natal?.bixie
+      || a?.enabled?.force === 'bixie-shenlei'
+      || Object.values(a?.enabledSet || {}).some((v) => (Array.isArray(v) ? v.includes('bixie-shenlei') : v === 'bixie-shenlei'));
+    if (!has) return 1;
+    const base = this.isBixieTarget(t) ? 1.4 : 1;
+    // 靈界篇雷鵬法相與辟邪神雷連動 +25%（乘在舊破魔倍率上；未展開法相為 1）。
+    const form = a?.world?.d?.lingjie?.bixieFormBonus?.(a) || 0;
+    return base * (1 + Math.max(0, form));
   },
 
   bixieBonus(a, t) {
-    return this.bixieMultiplier(a, t) > 1 ? 0.4 : 0;
+    // 四捨五入到百分比，避免舊玩家 1.4 - 1 浮點變成 0.3999999999999999。
+    return Math.round(Math.max(0, this.bixieMultiplier(a, t) - 1) * 100) / 100;
   },
 
   // 靈根純度：初始 100；蓬萊書中仙啟靈 +10%（110）；洗脈再 +5%～+8%。
@@ -652,6 +687,9 @@ const fanrenDaemon = {
   // ---------- 等級／境界 ----------
   levelOf(p) {
     if (!p) return 0;
+    // 靈界篇玩家的等級以 p.level 為唯一進度（與 leveling 的越級／鎖頂共用），
+    // 不再被本傳 exp 或臨時戰力估算拉高。
+    if (p.fanren?.lingjie?.active && Number.isFinite(Number(p.level))) return Math.max(1, Math.round(Number(p.level)));
     const S = this.world?.d?.skills;
     let sp = 0;
     try { sp = Number(S?.power?.(p)) || 0; } catch { sp = 0; }
@@ -671,6 +709,11 @@ const fanrenDaemon = {
     const f = this.ensure(p);
     if (!f) return 0;
     f.level = Math.max(0, Math.round(asNumber(n, 0)));
+    if (f.lingjie?.active) {
+      p.level = f.level;
+      // 靈界篇等級與經驗雙軌同步：以 leveling.expForCap 補足該等級的技能上限經驗下限。
+      try { this.world?.d?.leveling?.syncExpFloor?.(p); } catch { /* 選配 */ }
+    }
     return f.level;
   },
 
@@ -794,9 +837,10 @@ const fanrenDaemon = {
     const force = opts === true || opts?.force === true || opts?.anywhere === true;
     const roomId = p.room?.()?.id || '';
     const testAura = this.auraOf(p);
-    const auraAllows = testAura === 'xiuzhen_hybrid' || testAura === 'pili_high_martial';
+    // 靈界篇：aura spirit_rich（世家測靈廳等）亦可測靈根；本土凡人檔由此從零覺醒五行或異靈根。
+    const auraAllows = testAura === 'xiuzhen_hybrid' || testAura === 'pili_high_martial' || testAura === 'spirit_rich';
     if (!force && roomId !== TAINAN_ROOM && !roomId.endsWith('/tainan-market') && !auraAllows) {
-      return `測靈根需前往太南小會坊市・測靈根壇（${TAINAN_ROOM}）；此地感受不到測靈石。\n`;
+      return `測靈根需前往太南小會坊市・測靈根壇（${TAINAN_ROOM}），或靈界人族外城的世家測靈廳（w-lingjie-mortal/clan-root-hall）；此地感受不到測靈石。\n`;
     }
     let entry = null;
     if (choice != null && choice !== '') {
@@ -933,7 +977,9 @@ const fanrenDaemon = {
     const it = this.findItemInInv(p, r.id);
     if (!it) return `背包中沒有${r.name}（${r.id}）；可先 alchemy ${r.id} 煉製。\n`;
     it.moveTo(null);
-    const bonus = PILL_EXP[`${FANREN_ZONE}/${r.id}`] || r.exp || 0;
+    let bonus = PILL_EXP[`${FANREN_ZONE}/${r.id}`] || r.exp || 0;
+    // 靈界本土凡人檔靈氣加速亦作用於丹藥修為（其他出身 1）。
+    try { bonus = Math.round(bonus * (this.world?.d?.lingjie?.expMultiplier?.(p) || 1)); } catch { /* 選配 */ }
     p.exp = (Number(p.exp) || 0) + bonus;
     try { this.world?.d?.leveling?.onPill?.(p, r.id); } catch { /* 境界百分比推進為選配 */ }
     return `你服下${r.name}，藥力化開、經脈溫潤——修為 +${bonus}。\n`;
@@ -969,10 +1015,11 @@ const fanrenDaemon = {
   // ---------- 化身／傀儡 3 槽 ----------
   deployText(p) {
     const f = this.ensure(p);
+    const units = this.unitChoices(p);
     const lines = [
       '【化身／傀儡部署】deploy <1|2|3> <傀儡>（或 deploy <傀儡> <1|2|3>）；recall <1|2|3|all> 收回。',
       '  模式：avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>，預設攻伐）；avatar 查看 3 槽與模式。',
-      '  可部署傀儡：' + UNITS.map((u) => `${u.name}（${u.id}，HP ${u.maxHp}）`).join('、'),
+      '  可部署傀儡：' + units.map((u) => `${u.name}（${u.id}，HP ${u.maxHp}${u.minLevel ? `，L${u.minLevel}+` : ''}）`).join('、'),
       '  同一傀儡嚴格唯一：同一 unit 不可同時佔兩槽；五子同心魔為單一獨立實體，只佔一槽。',
     ];
     const s = f.slots.map((x, i) => `  第 ${i + 1} 槽：${x ? `${x.name} HP ${x.hp}/${x.maxHp}` : '（空）'}`).join('\n');
@@ -1021,9 +1068,12 @@ const fanrenDaemon = {
     if (/^[1-3]$/.test(parts[0])) { slot = Number(parts[0]); unitStr = parts.slice(1).join(' '); }
     else if (parts.length >= 2 && /^[1-3]$/.test(parts[parts.length - 1])) { slot = Number(parts[parts.length - 1]); unitStr = parts.slice(0, -1).join(' '); }
     if (!slot) return `用法：deploy <1|2|3> <傀儡名>（如 deploy 1 天煞魔屍；deploy 2 五子同心魔）。\n${this.deployText(p)}`;
-    if (!unitStr) return `請指定要放入第 ${slot} 槽的傀儡；可選：${UNITS.map((u) => u.name).join('、')}。\n${this.deployText(p)}`;
+    if (!unitStr) return `請指定要放入第 ${slot} 槽的傀儡；可選：${this.unitChoices(p).map((u) => u.name).join('、')}。\n${this.deployText(p)}`;
     const u = resolveUnitEntry(unitStr);
-    if (!u) return `沒有「${unitStr}」這種傀儡；可部署：${UNITS.map((x) => `${x.name}（${x.id}）`).join('、')}。\n`;
+    if (!u) return `沒有「${unitStr}」這種傀儡；可部署：${this.unitChoices(p).map((x) => `${x.name}（${x.id}）`).join('、')}。\n`;
+    if (u.minLevel && this.levelOf(p) < u.minLevel) {
+      return `【境界不足】「${u.name}」須達 L${u.minLevel} 方能煉製部署（目前 L${this.levelOf(p)}）${u.id === 'xiedaoren' ? '；蟹道人為偽仙傀儡王牌，L1940 解鎖。' : '。'}\n`;
+    }
     const idx = slot - 1;
     const existing = f.slots[idx];
     const other = f.slots.findIndex((s, i) => i !== idx && s && (s.unit === u.id || s.name === u.name));
@@ -1078,15 +1128,37 @@ const fanrenDaemon = {
   },
 
   // ---------- 靈獸 ----------
+  activePetChoices(p) {
+    const sequel = !!(this.world?.lingjieInstalled || p?.fanren?.lingjie?.active);
+    return sequel ? [...ACTIVE_PETS, ...LINGJIE_ACTIVE_PETS] : [...ACTIVE_PETS];
+  },
+
+  seaPetChoices(p) {
+    const sequel = !!(this.world?.lingjieInstalled || p?.fanren?.lingjie?.active);
+    return sequel ? [...SEA_PETS, ...LINGJIE_SEA_PETS] : [...SEA_PETS];
+  },
+
+  unitChoices(p) {
+    const sequel = !!(this.world?.lingjieInstalled || p?.fanren?.lingjie?.active);
+    return sequel ? [...UNITS, ...LINGJIE_UNITS] : [...UNITS];
+  },
+
+  wheelChoices(p) {
+    const sequel = !!(this.world?.lingjieInstalled || p?.fanren?.lingjie?.active);
+    return sequel ? [...WHEEL, ...LINGJIE_EXTRA_WHEEL] : [...WHEEL];
+  },
+
   petsText(p) {
     const f = this.ensure(p);
     const ps = this.passive(p);
+    const actives = this.activePetChoices(p);
+    const seas = this.seaPetChoices(p);
     const lines = [
       '【靈獸／跟班】出戰 1 位＋神識海 2 位（出戰與神識海不可混放）：',
       `  出戰：${f.pets.active || '（無）'}`,
       `  神識海（${f.pets.sea.length}/2）：${f.pets.sea.length ? f.pets.sea.join('、') : '（空）'}`,
-      '  出戰可選：' + ACTIVE_PETS.map((x) => `${x.name}（${x.id}）`).join('、'),
-      '  神識海可選：' + SEA_PETS.map((x) => `${x.name}（${x.id}）`).join('、'),
+      '  出戰可選：' + actives.map((x) => `${x.name}（${x.id}${x.minLevel ? `・L${x.minLevel}+` : ''}）`).join('、'),
+      '  神識海可選：' + seas.map((x) => `${x.name}（${x.id}${x.minLevel ? `・L${x.minLevel}+` : ''}）`).join('、'),
     ];
     const bonus = Object.entries(Object.fromEntries(PASSIVE_KEYS.map((k) => [k, ps[k] || 0]))).filter(([, v]) => v).map(([k, v]) => `${k} +${v}%`).join('、');
     lines.push(`  目前被動加成：${bonus || '無'}`);
@@ -1121,7 +1193,10 @@ const fanrenDaemon = {
     if (!u) {
       const sea = resolveSeaPet(raw);
       if (sea) return `「${sea.name}」是神識海寄宿靈寵，不能設為出戰（active/sea 不可混用）；請用 pet sea ${sea.name}。\n`;
-      return `沒有「${raw}」這種出戰靈獸。出戰可選：${ACTIVE_PETS.map((x) => x.name).join('、')}。\n`;
+      return `沒有「${raw}」這種出戰靈獸。出戰可選：${this.activePetChoices(p).map((x) => x.name).join('、')}。\n`;
+    }
+    if (u.minLevel && this.levelOf(p) < u.minLevel) {
+      return `【境界不足】「${u.name}」須達 L${u.minLevel} 方能出戰（目前 L${this.levelOf(p)}）；${u.id === 'huoxuzi' ? '火須子於大乘期與馬良同期解鎖。' : '待你修為足夠再來。'}\n`;
     }
     const old = f.pets.active;
     f.pets.active = u.name;
@@ -1137,7 +1212,10 @@ const fanrenDaemon = {
     if (!u) {
       const act = resolveActivePet(raw);
       if (act) return `「${act.name}」是出戰靈獸，不能放入神識海（active/sea 不可混用）。\n`;
-      return `沒有「${raw}」這種神識海靈寵。可選：${SEA_PETS.map((x) => x.name).join('、')}。\n`;
+      return `沒有「${raw}」這種神識海靈寵。可選：${this.seaPetChoices(p).map((x) => x.name).join('、')}。\n`;
+    }
+    if (u.minLevel && this.levelOf(p) < u.minLevel) {
+      return `【境界不足】「${u.name}」須達 L${u.minLevel} 方能寄宿神識海（目前 L${this.levelOf(p)}）；${u.id === 'moguang' ? '魔光於大乘期（L1688+）與馬良同期解鎖。' : '待你修為足夠再來。'}\n`;
     }
     const i = f.pets.sea.indexOf(u.name);
     if (i >= 0) {
@@ -1161,14 +1239,17 @@ const fanrenDaemon = {
     const rest = parts.slice(1).join(' ').trim();
     if (/^(bind|寄宿|绑定|綁定|set)$/i.test(head)) {
       const m = rest.match(/^(\d+)\s+(.+)$/);
-      if (!m) return `用法：spirit bind <1|2> <殘靈>（例：spirit bind 1 養魂木殘靈）；可選：${SEA_PETS.map((x) => x.name).join('、')}。\n`;
+      if (!m) return `用法：spirit bind <1|2> <殘靈>（例：spirit bind 1 養魂木殘靈）；可選：${this.seaPetChoices(p).map((x) => x.name).join('、')}。\n`;
       const slot = Number(m[1]);
       if (![1, 2].includes(slot)) return `神識海最多寄宿 2 位（第 ${slot} 位會被拒）；請先用 spirit unbind <1|2> 卸下其中一位，再以 spirit bind 1／2 寄宿。\n`;
       const u = resolveSeaPet(m[2].trim());
       if (!u) {
         const act = resolveActivePet(m[2].trim());
         if (act) return `「${act.name}」是出戰靈獸，不能放入神識海（active/sea 不可混用）；請用 pet ${act.name} 出戰。\n`;
-        return `沒有「${m[2].trim()}」這種神識海殘靈。可選：${SEA_PETS.map((x) => x.name).join('、')}。\n`;
+        return `沒有「${m[2].trim()}」這種神識海殘靈。可選：${this.seaPetChoices(p).map((x) => x.name).join('、')}。\n`;
+      }
+      if (u.minLevel && this.levelOf(p) < u.minLevel) {
+        return `【境界不足】「${u.name}」須達 L${u.minLevel} 方能寄宿神識海（目前 L${this.levelOf(p)}）；${u.id === 'moguang' ? '魔光於大乘期（L1688+）與馬良同期解鎖。' : '待你修為足夠再來。'}\n`;
       }
       const sea = f.pets.sea;
       const existingIdx = sea.indexOf(u.name);
@@ -1196,7 +1277,7 @@ const fanrenDaemon = {
     }
     // spirit <殘靈> 也接受直接寄宿（等同 pet sea）。
     if (resolveSeaPet(raw) || resolveActivePet(raw)) return this.setSeaPet(p, raw);
-    return `用法：spirit（查看神識海）｜spirit bind <1|2> <殘靈>｜spirit unbind <1|2|all>。可選：${SEA_PETS.map((x) => x.name).join('、')}。\n`;
+    return `用法：spirit（查看神識海）｜spirit bind <1|2> <殘靈>｜spirit unbind <1|2|all>。可選：${this.seaPetChoices(p).map((x) => x.name).join('、')}。\n`;
   },
 
   pet(p, arg, extra) {
@@ -1229,7 +1310,7 @@ const fanrenDaemon = {
       return '已卸下出戰靈獸。\n';
     }
     if (resolveActivePet(raw) || resolveSeaPet(raw)) return this.setActivePet(p, raw);
-    return `沒有「${raw}」這種靈獸。出戰可選：${ACTIVE_PETS.map((x) => x.name).join('、')}；神識海可選：${SEA_PETS.map((x) => x.name).join('、')}。\n`;
+    return `沒有「${raw}」這種靈獸。出戰可選：${this.activePetChoices(p).map((x) => x.name).join('、')}；神識海可選：${this.seaPetChoices(p).map((x) => x.name).join('、')}。\n`;
   },
 
   // ---------- 法寶 ----------
@@ -1253,15 +1334,21 @@ const fanrenDaemon = {
     const f = this.ensure(p);
     const L = this.levelOf(p);
     const realm = fanrenRealmOf(L);
-    const activeLimit = realm.id === 'huashen' ? 3 : realm.id === 'yuanying' ? 2 : realm.id === 'jiedan' ? 1 : 0;
+    // 結丹 1／元嬰 2／化神～合體 3；大乘（L1688+）解鎖四寶連攜。
+    const activeLimit = L >= 1688 ? 4 : L >= 987 ? 3 : realm.id === 'yuanying' ? 2 : realm.id === 'jiedan' ? 1 : 0;
     const natal = { ...f.fabao.natal };
+    const natal2 = f.fabao.natal2 ? { ...f.fabao.natal2 } : null;
     return {
       activeLimit,
+      chainLimit: activeLimit,
       realm: realm.id,
       nativeBonus: 40,
       nativeTargets: ['魔修', '五子同心魔'],
       natalSword: natal,
       natal: natal,
+      natal2,
+      natalSlots: [natal, natal2],
+      natalSlotLimit: 2,
       temper: natal.temper,
       dageng: natal.temper >= 3,
       bixie: natal.temper >= 5,
@@ -1272,6 +1359,7 @@ const fanrenDaemon = {
       used: f.fabao.wheel.length,
       auto: !!f.fabao.auto,
       owned: [...f.fabao.owned],
+      choices: this.wheelChoices(p).map((w) => w.name),
     };
   },
 
@@ -1279,16 +1367,20 @@ const fanrenDaemon = {
     const f = this.ensure(p);
     const st = this.treasureStats(p);
     const n = f.fabao.natal;
+    const n2 = f.fabao.natal2;
+    const choices = this.wheelChoices(p);
     const lines = [
-      '【本命法寶・青竹蜂雲劍】',
-      `  七十二口青竹蜂雲劍｜溫養 ${n.temper}/5｜${n.temper >= 5 ? '辟邪神雷已解鎖' : n.temper >= 3 ? '大庚劍陣已解鎖（辟邪神雷待溫養至 5）' : '尚未解鎖大庚劍陣（溫養 3 解鎖）'}`,
+      `【本命法寶・${n.name}】`,
+      `  ${n.count === 72 ? '七十二口' : `${n.count}口`}${n.name}｜溫養 ${n.temper}/5｜${n.temper >= 5 ? '辟邪神雷已解鎖' : n.temper >= 3 ? '大庚劍陣已解鎖（辟邪神雷待溫養至 5）' : '尚未解鎖大庚劍陣（溫養 3 解鎖）'}`,
       `  本命劍對魔修與五子同心魔威力 +${st.nativeBonus}%；溫養不掉落。`,
+      `【第二本命槽（本命槽 ${n2 ? 2 : 1}/2）】`,
+      `  ${n2 ? `${n2.name}（${n2.tier === 'immortal' ? '仙器預留' : '玄天靈寶'}）` : '（空）— 大乘可於此溫養本命玄天靈寶；fabao natal <法寶> 設置、fabao natal clear 卸下。'}`,
       '【法寶輪盤（6 格）】',
       ...Array.from({ length: 6 }, (_, i) => `  第 ${i + 1} 格：${f.fabao.wheel[i] || '（空）'}`),
-      `  目前已祭出 ${f.fabao.wheel.length}/6 件；依境界可同時御使 ${st.activeLimit} 件（結丹 1／元嬰 2／化神 3；目前 ${st.realm}）。`,
+      `  目前已祭出 ${f.fabao.wheel.length}/6 件；依境界可同時御使 ${st.activeLimit} 件（結丹 1／元嬰 2／化神～合體 3／大乘 4 寶連攜；目前 ${st.realm}）。`,
       `  自動輪轉（auto）：${f.fabao.auto ? '開啟' : '關閉'}；autoOrder：${(f.fabao.autoOrder || []).length ? f.fabao.autoOrder.join(' → ') : '（未設定）'}；每回合免費副動作／連攜只以狀態與說明呈現，不改戰鬥。`,
-      '  可祭出：' + WHEEL.map((w) => w.name).join('、') + '（需持有對應靈寶或已解鎖 progress）。',
-      '  用法：fabao equip [1-6] <法寶>｜fabao unequip <法寶>｜fabao temper｜fabao auto on|off 或 fabao auto 虛天鼎,風雷翅｜fabao list｜guide fabao。',
+      '  可祭出：' + choices.map((w) => w.name).join('、') + '（需持有對應靈寶或已解鎖 progress）。',
+      '  用法：fabao equip [1-6] <法寶>｜fabao unequip <法寶>｜fabao temper｜fabao natal <法寶>｜fabao auto on|off 或 fabao auto 虛天鼎,風雷翅｜fabao list｜guide fabao。',
     ];
     return lines.join('\n') + '\n';
   },
@@ -1303,7 +1395,16 @@ const fanrenDaemon = {
     const head = parts[0];
     const rest = parts.slice(1).join(' ').trim();
     if (/^(list|列表|可祭出|help|說明)$/i.test(head)) {
-      return '【法寶輪盤可祭出清單】\n' + WHEEL.map((w) => `  ${w.id}（${w.name}）｜${w.desc}`).join('\n') + '\n';
+      return '【法寶輪盤可祭出清單】\n' + this.wheelChoices(p).map((w) => `  ${w.id}（${w.name}）｜${w.desc}`).join('\n') + '\n';
+    }
+    if (/^(natal|本命|第二本命|natal2)$/i.test(head)) {
+      if (!rest || /^(clear|off|none|卸下|清空)$/i.test(rest)) {
+        if (!f.fabao.natal2) return '第二本命槽目前是空的。\n';
+        const old = f.fabao.natal2.name;
+        f.fabao.natal2 = null;
+        return `已卸下第二本命槽的【${old}】。\n`;
+      }
+      return this.setSecondNatal(p, rest);
     }
     if (/^(temper|溫養|温养|淬煉|淬炼)$/i.test(head)) {
       const n = f.fabao.natal;
@@ -1337,7 +1438,7 @@ const fanrenDaemon = {
       return `法寶輪盤自動輪轉順序已設為：${resolved.join(' → ')}（auto ${f.fabao.auto ? '開啟' : '關閉'}；不存在的法寶已略過）。\n`;
     }
     if (/^(equip|裝備|装备|祭出|裝配|装配|裝備法寶)$/i.test(head)) {
-      if (!rest) return '用法：fabao equip [1-6] <法寶名>（虛天鼎／風雷翅／元磁神山／乾藍冰焰／山河珠／平天尺）；未指定槽位會自動找空槽。\n';
+      if (!rest) return '用法：fabao equip [1-6] <法寶名>（虛天鼎／風雷翅／元磁神山／乾藍冰焰／山河珠／平天尺／玄天斬靈劍）；未指定槽位會自動找空槽。\n';
       const m = rest.match(/^([1-6])\s+(.+)$/);
       if (m) return this.equipTreasure(p, m[2].trim(), Number(m[1]));
       return this.equipTreasure(p, rest);
@@ -1353,13 +1454,19 @@ const fanrenDaemon = {
   equipTreasure(p, name, slot = null) {
     const f = this.ensure(p);
     const entry = resolveWheelEntry(name);
-    if (!entry) return `沒有「${name}」這件法寶。可選：${WHEEL.map((w) => w.name).join('、')}。\n`;
+    if (!entry) return `沒有「${name}」這件法寶。可選：${this.wheelChoices(p).map((w) => w.name).join('、')}。\n`;
+    if (entry.minLevel && this.levelOf(p) < entry.minLevel) {
+      return `【境界不足】${entry.name} 須達 L${entry.minLevel} 方能祭入輪盤（目前 L${this.levelOf(p)}）。\n`;
+    }
     if (f.fabao.wheel.includes(entry.name)) return `${entry.name} 已在法寶輪盤中（${f.fabao.wheel.length}/6）。\n`;
     const owned = f.fabao.owned.includes(entry.id);
     const hasItem = this.hasTreasureItem(p, entry);
     if (!owned && !hasItem) {
       const need = entry.item ? `${this.itemName(entry.item)}（${entry.item}）` : '對應靈寶';
-      return `你尚未持有或解鎖${entry.name}（需 ${need}，或先透過劇情解鎖 progress）；無法祭入輪盤。\n  可取得地點：虛天殿寶光閣（虛天鼎）、外星海風希洞府（風雷翅）、元磁山秘殿（元磁神山）、小極宮寒驪大殿／虛天殿（乾藍冰焰）、大晉／墜魔谷（山河珠、平天尺）。\n  輸入 guide fabao 查看法寶玩法與取得方式。\n`;
+      const where = entry.id === 'xuantian-zhanling'
+        ? '玄天斬靈劍為終局玄天靈寶，須達大乘（L1688+）並於魔劫終局取得或由玄天劍靈認主。'
+        : '虛天殿寶光閣（虛天鼎）、外星海風希洞府（風雷翅）、元磁山秘殿（元磁神山）、小極宮寒驪大殿／虛天殿（乾藍冰焰）、大晉／墜魔谷（山河珠、平天尺）。';
+      return `你尚未持有或解鎖${entry.name}（需 ${need}，或先透過劇情解鎖 progress）；無法祭入輪盤。\n  可取得地點：${where}\n  輸入 guide fabao 查看法寶玩法與取得方式。\n`;
     }
     const hasSlot = Number.isInteger(slot);
     let placed = f.fabao.wheel.length + 1;
@@ -1392,6 +1499,29 @@ const fanrenDaemon = {
     return `已從法寶輪盤收起【${entry.name}】（目前 ${f.fabao.wheel.length}/6）。\n`;
   },
 
+  // 靈界篇：第二本命槽僅供本命玄天靈寶（玄天斬靈劍）入駐；第一本命槽保留青竹蜂雲劍。
+  setSecondNatal(p, name, opts = {}) {
+    const f = this.ensure(p);
+    const raw = String(name || '').trim();
+    if (!raw || /^(off|clear|none|卸下|清空)$/i.test(raw)) {
+      f.fabao.natal2 = null;
+      return '已清空第二本命槽。\n';
+    }
+    const entry = resolveWheelEntry(raw);
+    if (!entry || entry.id !== 'xuantian-zhanling') {
+      return `第二本命槽只接受本命玄天靈寶「玄天斬靈劍」；「${raw}」不可入駐（青竹蜂雲劍已佔第一本命槽）。\n`;
+    }
+    if (!opts.force) {
+      const L = this.levelOf(p);
+      if (L < 1688) return `【境界不足】第二本命槽於大乘期（L1688+）開啟；玄天斬靈劍須達大乘方能入駐（目前 L${L}）。\n`;
+      const owned = f.fabao.owned.includes(entry.id);
+      const hasItem = this.hasTreasureItem(p, entry);
+      if (!owned && !hasItem) return `你尚未持有玄天斬靈劍（${entry.item}），無法入駐第二本命槽；可於魔劫終局取得，或先以 fabao equip 玄天斬靈劍確認。\n`;
+    }
+    f.fabao.natal2 = { id: entry.id, name: entry.name, item: entry.item, tier: entry.tier || 'immortal', unlocked: true };
+    return `已將【${entry.name}】入駐第二本命槽（本命槽 2/2）；玄天斬靈劍與六格法寶輪盤、驚蟄十二變共鳴。\n`;
+  },
+
   // ---------- 綜合狀態 ----------
   status(p) {
     const f = this.ensure(p);
@@ -1412,6 +1542,7 @@ const fanrenDaemon = {
       `  驚蟄十二變：${this.canJingzheTransform(p) ? '靈界靈氣充盈，可啟動完整變身' : '此界靈氣不足以啟動完整變身（canJingzheTransform=false）；真靈古羽／精血殘片留待獨立靈界解鎖'}。`,
       `  飛昇資格：${this.hasAscendQualification(p) ? '已達成（可 ascend export 匯出玉簡）' : '未達成'}｜${this.ascendRequirementsText(p)}`,
     ];
+    if (this.world?.d?.lingjie?.isActive?.(p)) lines.push(this.world.d.lingjie.briefLine(p));
     return lines.join('\n') + '\n';
   },
 
@@ -1468,6 +1599,18 @@ const fanrenDaemon = {
     ])];
     const owned = f.fabao.owned || [];
     const wheel = f.fabao.wheel || [];
+    // 飛昇繼承清單：除已解鎖 progress 外，也把現行輪盤法寶、由靈物推得的法寶全部列出，
+    // 讓只讀 wheel／owned 的舊版也能全額交接（v101 前向相容；不影響既有白名單）。
+    const inheritedOwned = new Set(owned);
+    const addInherited = (x) => {
+      const e = resolveWheelEntry(x);
+      if (e) inheritedOwned.add(e.id);
+    };
+    for (const nm of wheel) addInherited(nm);
+    if (invShort.has('xu-tian-ding') || wheel.includes('虛天鼎')) addInherited('xutian-ding');
+    if (invShort.has('fenglei-chi') || wheel.includes('風雷翅')) addInherited('fenglei-chi');
+    if (invShort.has('ganlan-bingyan') || wheel.includes('乾藍冰焰')) addInherited('ganlan-bingyan');
+    if (invShort.has('yuanci-shenguang-jade') || invShort.has('wuxing-zhibao') || owned.includes('yuanci-shenshan') || wheel.includes('元磁神山')) addInherited('yuanci-shenshan');
     const natal = f.fabao.natal;
     return {
       level: L,
@@ -1481,6 +1624,8 @@ const fanrenDaemon = {
       },
       treasures: {
         wheel: [...wheel],
+        owned: [...inheritedOwned],
+        xutian: !!(owned.includes('xutian-ding') || invShort.has('xu-tian-ding') || wheel.includes('虛天鼎')),
         yuanci: !!(owned.includes('yuanci-shenshan') || invShort.has('yuanci-shenguang-jade') || invShort.has('wuxing-zhibao') || wheel.includes('元磁神山')),
         ganlan: !!(invShort.has('ganlan-bingyan') || owned.includes('ganlan-bingyan') || wheel.includes('乾藍冰焰')),
         fenglei: !!(invShort.has('fenglei-chi') || owned.includes('fenglei-chi') || wheel.includes('風雷翅')),
@@ -1560,6 +1705,24 @@ const fanrenDaemon = {
     const parts = raw ? raw.split(/\s+/) : [];
     const sub = parts[0] || 'status';
     const rest = raw.slice(sub.length).trim();
+    // 《靈界篇》續作入口：在本傳 ascend 指令下直接承接匯入、預設飛昇與本土凡人三種出身。
+    const LJ = this.world?.d?.lingjie;
+    if (LJ?.isActive?.(p)) return LJ.statusText(p);
+    if (LJ) {
+      if (/^(import|匯入|导入|匯入玉簡|匯入玉简|讀取玉簡)$/i.test(sub)) {
+        if (LJ.isActive(p)) return '你已在靈界篇續作之中，無須重複匯入飛昇玉簡。\n';
+        return LJ.importJadeCommand(p, rest);
+      }
+      if (/^(new|newgame|新檔|新档|預設飛昇|预设飞升)$/i.test(sub)) {
+        if (LJ.isActive(p)) return '你已在靈界篇續作之中，無須重新開檔；輸入 lingjie status 查看續作狀態。\n';
+        const out = LJ.startAscended(p, rest);
+        return out;
+      }
+      if (/^(mortal|local|凡人|本土|靈界凡人|灵界凡人)$/i.test(sub)) {
+        if (LJ.isActive(p)) return '你已在靈界篇續作之中，無須重新開檔；輸入 lingjie status 查看續作狀態。\n';
+        return LJ.startLocal(p, rest);
+      }
+    }
     if (/^(status|check|資格|资格|state|$)/i.test(sub)) return this.ascendStatus(p);
     if (/^(export|匯出|导出|產生|生成)$/i.test(sub)) {
       if (!this.hasAscendQualification(p)) return `【飛昇資格未滿】空間風暴極為狂暴，須達化神初期（L987+）並完成《小極宮空間裂隙》方能偷渡靈界。輸入 ascend check 查看目前缺漏條件。（尚未具備飛昇資格，不能匯出玉簡。）\n`;
@@ -1592,6 +1755,7 @@ const fanrenDaemon = {
 
   // v100：驚蟄十二變——完整真靈法相僅 spirit_rich（獨立靈界）可啟動。
   tryJingzhe(p) {
+    if (this.world?.d?.lingjie?.isActive?.(p)) return this.world.d.lingjie.transformStatusText(p);
     if (this.canJingzheTransform(p)) {
       return `【驚蟄十二變】靈界淨土靈氣充盈，真靈法相已可展開；真靈古羽／精血與十二神獸變身全面解鎖（spirit_rich）。\n`;
     }

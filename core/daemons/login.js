@@ -7,8 +7,24 @@ export default {
     this.world = world;
   },
 
-  initNewPlayer(p, origin) {
+  initNewPlayer(p, origin, opts = {}) {
     const w = this.world;
+    // 《凡人修仙傳・靈界篇》續作三種出身：不發放星團舊新手包，由 lingjie daemon 配發靈界資產。
+    if (w.d.lingjie?.isSequelOrigin?.(origin)) {
+      if (origin === 'fanren-import') {
+        p.gold = 1000;
+        p.food = p.maxFood;
+        p.water = p.maxWater;
+        p.hp = p.maxHp;
+        p.jing = p.maxJing;
+        p.isNew = true;
+        p.recall = 'w-lingjie-tianyuan/feisheng-platform';
+        return;
+      }
+      w.d.lingjie.initializePlayer(p, origin, opts);
+      p.isNew = true;
+      return;
+    }
     p.gold = origin === 'noble' ? 600 : 100;
     if (origin === 'commoner') p.skills.force = 5;
     if (origin === 'drifter') p.skills.dodge = 5;
@@ -31,9 +47,13 @@ export default {
 
   async enter(p, session, isNew) {
     const w = this.world;
+    // 讀入靈界篇存檔時即使世界未預載，也要還原續作區域與 45 位模擬玩家再落地。
+    if (p?.fanren?.lingjie?.active && !w.lingjieInstalled) {
+      try { w.d.lingjie?.install?.(); } catch { /* 掛載失敗時仍容許舊區登入 */ }
+    }
     session.attach(p);
     w.addPlayer(p);
-    let roomId = isNew ? w.config.startRoom : p.savedLocation;
+    let roomId = isNew ? (p.startRoom || w.config.startRoom) : (p.savedLocation || p.recall);
     if (p.ghost) roomId = 'ghost/entry';
     let room = w.room(roomId) || w.room(p.recall) || w.room(w.config.startRoom);
     p.moveTo(room);
@@ -44,7 +64,12 @@ export default {
     p.neili = Math.min(p.neili, p.maxNeili);
     p.lastLogin = Date.now();
     if (isNew) {
-      p.tell(`
+      if (p.origin === 'fanren-import') {
+        p.tell('\n{HIC}靈界飛昇台雲海翻湧，空間波動漸息——你自人界飛昇而來。{NOR}\n');
+      } else if (String(p.origin).startsWith('fanren-')) {
+        if (p.pendingIntro) { p.tell(String(p.pendingIntro)); p.pendingIntro = null; }
+      } else {
+        p.tell(`
 {HIW}……{NOR}
 你在一陣刺鼻的焦味中醒來。記憶的最後一幕，是運輸船的警報聲，以及舷窗外那道越來越亮的彗星尾光。
 史坦德彗星的碎片擊中了船身，你搭乘的救生艙一路燃燒著墜向德爾塔・貝倫的大地。
@@ -53,8 +78,9 @@ export default {
 {HIY}（輸入 help newbie 看新手導覽；輸入 quest 看目前的任務。）{NOR}
 
 `);
+      }
     } else {
-      p.tell(`\n{HIG}歡迎回到究加太陽星團，${p.name}。{NOR}\n\n`);
+      p.tell(w.pureLingjie ? `\n{HIG}歡迎回到靈界，${p.name}。{NOR}\n\n` : `\n{HIG}歡迎回到究加太陽星團，${p.name}。{NOR}\n\n`);
     }
     room.broadcast(`${p.name}連線進入這個世界。\n`, p);
     w.d.move.look(p);
@@ -68,12 +94,17 @@ export default {
     if (p.settings?.screenreader) session.data('mode', { screenreader: true });
     w.d.quest?.onLogin(p, isNew);
     if (isNew) {
-      w.d.channel?.system(`{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在德爾塔・貝倫，大家多多照顧！{NOR}`);
+      w.d.channel?.system(w.pureLingjie
+        ? `{HIG}【靈界】新人 ${p.name}(${p.id}) 踏上靈界修仙路。{NOR}`
+        : `{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在德爾塔・貝倫，大家多多照顧！{NOR}`);
       await this.save(p);
     }
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
+    if (isNew && String(p.origin).startsWith('fanren-') && w.d.guide?.onEnterRoom) {
+      try { w.d.guide.onEnterRoom(p, room); } catch { /* 提示失敗不影響登入 */ }
+    }
   },
 
   reconnect(p, session) {
@@ -113,7 +144,7 @@ export default {
       p.leader.followers = p.leader.followers.filter((x) => x !== p);
       p.leader = null;
     }
-    if (!silent) p.tell('\n歡迎下次再來究加太陽星團。\n');
+    if (!silent) p.tell(w.pureLingjie ? '\n歡迎下次再來靈界。\n' : '\n歡迎下次再來究加太陽星團。\n');
     p.room()?.broadcast(`${p.name}離開了這個世界。\n`, p);
     w.removeLiving(p);
     const s = p.session;

@@ -55,15 +55,102 @@ import fanren from './daemons/fanren.js';
 import fanrenCmds from './commands/fanren.js';
 import leveling from './daemons/leveling.js';
 import levelingCmds from './commands/leveling.js';
+import lingjie from './daemons/lingjie.js';
+import lingjieCmds from './commands/lingjie.js';
+import { LINGJIE_HELP_TOPICS } from './content/lingjie-help.js';
+import { LINGJIE_SECTS, LINGJIE_SIM_SECTS } from './content/lingjie-sects.js';
+
+// 純靈界單機版（fanren-mud.html）的說明目錄：不再列舊星團／人界主題。
+function pureLingjieHelp() {
+  const topicList = 'guide lingjie｜guide sects｜guide lingjie_origins｜guide lingjie_factions｜guide jingzhe｜guide wash｜guide maliang';
+  const index = `{HIC}◎ fanren-mud《凡人修仙傳・靈界篇》說明 ◎{NOR}
+${topicList}
+help lingjie      純靈界總覽、三出身、境界、32 房、四主線
+help sects        12 大拜師勢力、師尊、45 位模擬玩家與四門師承名額
+help lingjie_origins  三種開局出身比較
+help jingzhe      驚蟄十二變、真血收集與真靈法相
+help wash         雷鳴大陸・洗靈池
+help maliang      血祭魔王馬良戰前整備與接引台
+help family       12 靈界勢力名單
+help commands     常用指令（或直接看 help）
+輸入 help 〈指令名〉 可查看單一指令用法。`;
+  const family = `{HIY}◎ 靈界 12 大拜師勢力（同一世界可同時拜入 4 門）◎{NOR}\n`
+    + LINGJIE_SECTS.map((s, i) => `  ${i + 1}. ${s.name}（${s.memberCount} 名模擬玩家）｜師尊：${s.master}｜駐地：${s.home}`).join('\n');
+  const commands = `{HIY}◎ fanren-mud 常用指令 ◎{NOR}
+lingjie｜realm｜realm aura｜score｜quest｜help〈主題〉｜guide〈主題〉
+bai〈師尊〉｜skills〈師尊〉｜learn｜enable｜quest cancel〈門派名〉
+blood list｜blood absorb〈真靈〉｜transform〈真靈〉｜transform off
+wash｜wash purify｜wash awaken〈wind|thunder|ice|dark〉
+deploy 1|2|3〈傀儡〉｜pet active〈靈獸〉｜pet sea〈靈獸〉｜spirit bind〈1|2〉〈靈獸〉
+fabao｜fabao equip〈法寶〉｜fabao natal〈法寶〉｜nirvana learn
+travel〈靈界地標〉｜look｜kill｜dazuo｜rest｜save｜quit`;
+  return {
+    ...LINGJIE_HELP_TOPICS,
+    index,
+    family,
+    commands,
+  };
+}
 
 export function createWorld(opts = {}) {
+  const pure = opts.pureLingjie === true || opts.standalone === 'fanren-mud';
   const w = new World(opts);
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling };
+  if (pure) w.pureLingjie = true;
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, lingjie };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
-  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds]) w.registerCommands(list);
-  w.load(opts.content || content);
-  // 遺跡寶箱／開鎖工具：在房間與模擬玩家生成後以 runtime 注入既有房間（不改 zone 原始檔）。
-  w.d.treasure.install(w);
+  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, lingjieCmds]) w.registerCommands(list);
+  // 每個世界使用自己的 content 外殼與 zones 陣列：靈界篇延遲掛載只改這個世界，
+  // 不污染模組層共享內容，避免同進程後續 makeWorld 意外帶入 32 房。
+  const baseContent = opts.content || content;
+  if (pure) {
+    // 真正乾淨的獨立靈界世界：不載入任何舊星團／人界 zone，只掛 4 板塊 32 房。
+    // skills 先做獨立淺層副本，install 加入 12 靈界內功後再精簡成靈界實際用到的武功。
+    // 靈界內容沿用少量通用物品原型（鋼劍、金創藥、妖獸皮等），只注入被引用的原型，不注入舊房間／NPC。
+    const legacyItems = new Map();
+    for (const z of baseContent.zones || []) {
+      for (const [lid, it] of Object.entries(z.items || {})) {
+        const id = `${z.id}/${lid}`;
+        legacyItems.set(id, { ...it, id, kind: 'item', zone: z.id });
+      }
+    }
+    const itemRefs = new Set(['common/beast-hide', 'common/fine-hide', 'common/rare-hide', 'common/jindan-pill', 'common/sect-letter']);
+    for (const z of baseContent.lingjie?.zones || []) {
+      for (const n of Object.values(z.npcs || {})) {
+        for (const ref of [n.weapon, ...(n.wear || []), ...(n.carry || []), ...(n.drops || []).map((d) => d.item), ...(n.shop?.sells || [])]) {
+          if (ref) itemRefs.add(String(ref).includes('/') ? String(ref) : `${z.id}/${ref}`);
+        }
+      }
+    }
+    // 靈界模擬玩家的配裝、掉落、秘笈與補給（只引用原型，不帶入舊地圖）。
+    for (const s of LINGJIE_SIM_SECTS) {
+      for (const ref of [s.manual, s.weapon, ...(s.wear || []), ...(s.bonusDrops || []).map((d) => d.item)]) {
+        if (ref) itemRefs.add(String(ref));
+      }
+    }
+    for (const id of ['common/robe', 'common/dry-ration', 'common/salve', 'common/neili-pill']) itemRefs.add(id);
+    w.load({
+      ...baseContent,
+      zones: [],
+      skills: { ...(baseContent.skills || {}) },
+      help: pureLingjieHelp(),
+      poems: {},
+    });
+    for (const id of itemRefs) if (legacyItems.has(id) && !w.protos.has(id)) w.protos.set(id, legacyItems.get(id));
+    if (w.config) {
+      w.config.startRoom = 'w-lingjie-tianyuan/feisheng-platform';
+      w.config.name = '凡人修仙傳・靈界篇';
+    }
+  } else {
+    w.load({ ...baseContent, zones: [...(baseContent.zones || [])] });
+    // 遺跡寶箱／開鎖工具：在房間與模擬玩家生成後以 runtime 注入既有房間（不改 zone 原始檔）。
+    w.d.treasure.install(w);
+  }
+  // 獨立續作 fanren-mud：伺服器／單機版傳 { lingjie: true } 可預載靈界篇；
+  // 舊測試／舊世界預設不載入，維持既有 823 房與 222 位模擬玩家。
+  if (pure || opts.lingjie === true || opts.sequel === 'fanren-mud' || opts.config?.lingjie === true) {
+    try { w.d.lingjie.install(); } catch (e) { w.log('靈界篇預載失敗', e?.stack || e); }
+  }
+  if (pure) w.prunePureLingjie();
   return w;
 }
 

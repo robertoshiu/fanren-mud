@@ -4,7 +4,7 @@ import { Room, Item, Npc, Living, Player } from './entity.js';
 import { makeRng } from './rng.js';
 import { MAIN } from './content/quests.js';
 import { FAMILIES } from './realms.js';
-import { FANREN_LEVEL_CAP } from './fanren-realms.js';
+import { FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP } from './fanren-realms.js';
 
 export const PULSE_MS = 250;
 const PULSES_PER_HB = 8; // 2 秒
@@ -52,48 +52,57 @@ export class World {
 
   load(content) {
     this.content = content;
-    for (const z of content.zones) {
-      this.zones.set(z.id, { id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [], world: z.world || null, aura: z.aura || null, story: z.story || null, stories: [z.story, ...(z.stories || [])].filter(Boolean) });
-      for (const [lid, p] of Object.entries(z.npcs || {})) {
-        const npc = { ...p, id: `${z.id}/${lid}`, kind: 'npc', zone: z.id };
-        // 師傅與 50 級以上高階對手不吃 nokill：載入時拿掉 nokill，可挑戰、可擊殺、陣亡公告。
-        // 50 級以下的一般 NPC（村民、掌櫃、說書人）仍保留 nokill。原始內容的 nokill 不動，
-        // 讓 items.sourceLevels 仍可把這些 NPC 身上的裝備排除在一般來源之外。
-        if (Array.isArray(npc.flags) && npc.flags.includes('nokill') && ((npc.level || 0) > 50 || npc.master)) {
-          npc.flags = npc.flags.filter((f) => f !== 'nokill');
-        }
-        this.protos.set(`${z.id}/${lid}`, npc);
-      }
-      for (const [lid, p] of Object.entries(z.items || {})) {
-        if (z.npcs?.[lid]) this.log(`警告：${z.id}/${lid} 同時是 NPC 與物品，物品版本被忽略`);
-        else this.protos.set(`${z.id}/${lid}`, { ...p, id: `${z.id}/${lid}`, kind: 'item', zone: z.id });
-      }
-    }
+    for (const z of content.zones) this.mountZone(z, { reset: false });
     // 詩號補充檔（content/poems.js）覆蓋區域檔裡的 poem
     for (const [id, lines] of Object.entries(content.poems || {})) {
       const p = this.protos.get(id);
       if (!p || p.kind !== 'npc') this.log(`警告：詩號補充檔裡的 ${id} 不是存在的 NPC`);
       else p.poem = Array.isArray(lines) && lines.filter(Boolean).length ? lines.filter(Boolean) : null;
     }
-    for (const z of content.zones) {
-      for (const [lid, p] of Object.entries(z.rooms || {})) {
-        const id = `${z.id}/${lid}`;
-        const exits = {};
-        for (const [dir, to] of Object.entries(p.exits || {})) exits[dir] = this.resolveId(z.id, to);
-        const spawns = (p.spawns || []).map((s) => ({
-          kind: s.npc ? 'npc' : 'item',
-          id: this.resolveId(z.id, s.npc || s.item),
-          max: s.max || 1,
-        }));
-        const proto = { ...p, id, zone: z.id, exits, spawns, kind: 'room' };
-        const room = new Room(this, proto);
-        this.rooms.set(id, room);
-        this.zones.get(z.id).rooms.push(room);
-      }
-    }
     for (const zone of this.zones.values()) this.resetZone(zone);
     // 模擬玩家：開服就在各世界的練功路線上生成（見 daemons/sim.js）
     if (this.zones.has('sim')) this.safe(() => this.d.sim?.spawnAll());
+  }
+
+  // 把單一 zone 資料掛進執行中的世界（load 與靈界續作延遲載入共用）。
+  // 已存在同 id 時直接略過，保持冪等；不重載其他 zone。
+  mountZone(z, opts = {}) {
+    if (!z?.id || this.zones.has(z.id)) return false;
+    this.zones.set(z.id, {
+      id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [],
+      world: z.world || null, aura: z.aura || null, story: z.story || null,
+      stories: [z.story, ...(z.stories || [])].filter(Boolean), region: z.region || null, block: z.block || null,
+    });
+    for (const [lid, p] of Object.entries(z.npcs || {})) {
+      const npc = { ...p, id: `${z.id}/${lid}`, kind: 'npc', zone: z.id };
+      // 師傅與 50 級以上高階對手不吃 nokill：載入時拿掉 nokill，可挑戰、可擊殺、陣亡公告。
+      // 50 級以下的一般 NPC（村民、掌櫃、說書人）仍保留 nokill。
+      if (Array.isArray(npc.flags) && npc.flags.includes('nokill') && ((npc.level || 0) > 50 || npc.master)) {
+        npc.flags = npc.flags.filter((f) => f !== 'nokill');
+      }
+      this.protos.set(`${z.id}/${lid}`, npc);
+    }
+    for (const [lid, p] of Object.entries(z.items || {})) {
+      if (z.npcs?.[lid]) this.log(`警告：${z.id}/${lid} 同時是 NPC 與物品，物品版本被忽略`);
+      else this.protos.set(`${z.id}/${lid}`, { ...p, id: `${z.id}/${lid}`, kind: 'item', zone: z.id });
+    }
+    const zone = this.zones.get(z.id);
+    for (const [lid, p] of Object.entries(z.rooms || {})) {
+      const id = `${z.id}/${lid}`;
+      const exits = {};
+      for (const [dir, to] of Object.entries(p.exits || {})) exits[dir] = this.resolveId(z.id, to);
+      const spawns = (p.spawns || []).map((s) => ({
+        kind: s.npc ? 'npc' : 'item',
+        id: this.resolveId(z.id, s.npc || s.item),
+        max: s.max || 1,
+      }));
+      const proto = { ...p, id, zone: z.id, exits, spawns, kind: 'room' };
+      const room = new Room(this, proto);
+      this.rooms.set(id, room);
+      zone.rooms.push(room);
+    }
+    if (opts.reset !== false) this.resetZone(zone);
+    return true;
   }
 
   // 暫時換一組亂數執行 fn（模擬玩家的戰鬥用自己的亂數，不影響世界亂數）
@@ -110,12 +119,27 @@ export class World {
   // 檢查所有參照：給測試與啟動時用
   validate() {
     const problems = [];
+    const pure = this.pureLingjie === true;
     for (const room of this.rooms.values()) {
       for (const [dir, to] of Object.entries(room.exits)) if (!this.rooms.has(to)) problems.push(`${room.id} 出口 ${dir} → ${to} 不存在`);
       for (const s of room.spawns) if (!this.protos.has(s.id)) problems.push(`${room.id} spawn ${s.id} 不存在`);
     }
     const skills = this.content.skills || {};
+    // 全域招式名不得重複（跨全部武功檔；含新增／補遺／修仙武功）。舊存檔只存技能 id，重載即套用最新招式名。
+    const performOwners = new Map();
+    for (const [artId, def] of Object.entries(skills)) {
+      for (const [key, pf] of Object.entries(def?.performs || {})) {
+        const name = String(pf?.name || '').trim();
+        if (!name) continue;
+        const owner = `${artId}.${key}`;
+        if (performOwners.has(name)) problems.push(`招式名稱重複「${name}」：${performOwners.get(name)} 與 ${owner}`);
+        else performOwners.set(name, owner);
+      }
+    }
     for (const [id, f] of Object.entries(FAMILIES)) {
+      if (pure && !String(id).startsWith('lj-')) continue;
+      // 靈界家族在首次 install 時惰性註冊到共享 FAMILIES；未載入靈界的世界不應因它們的 home 不在而報錯。
+      if (!this.lingjieInstalled && String(id).startsWith('lj-')) continue;
       if (!this.rooms.has(f.home)) problems.push(`門派 ${id} 的 home ${f.home} 不存在`);
       if (f.force && !skills[f.force]) problems.push(`門派 ${id} 的內功 ${f.force} 不存在`);
       if ((f.ranks || []).length !== 6) problems.push(`門派 ${id} 的稱號要有 6 個`);
@@ -133,20 +157,23 @@ export class World {
       }
       if (p.kind === 'item' && p.weapon && !skills[p.weapon.skill]) problems.push(`${p.id} 武器技能 ${p.weapon.skill} 不存在`);
     }
-    // v94：所有具等級的 proto（NPC／模擬玩家）必須是有限數字且不得超過凡修上限 1110。
+    // v94：所有具等級的 proto（NPC／模擬玩家）必須是有限數字。
+    // 舊世界／人界 NPC 上限 1110；靈界續作 zone 的 NPC 才開放到 L2026。
     for (const p of this.protos.values()) {
       if (p.kind !== 'npc' && p.level === undefined) continue;
+      const cap = p._lingjie || (typeof p.zone === 'string' && p.zone.startsWith('w-lingjie')) ? LINGJIE_LEVEL_CAP : FANREN_LEVEL_CAP;
       if (!Number.isFinite(p.level)) problems.push(`${p.id} 等級不是有限數字：${p.level}`);
-      else if (p.level > FANREN_LEVEL_CAP) problems.push(`${p.id} 等級 ${p.level} 超過上限 ${FANREN_LEVEL_CAP}`);
+      else if (p.level > cap) problems.push(`${p.id} 等級 ${p.level} 超過上限 ${cap}`);
     }
     // v94：222 位模擬玩家啟動防重名（不改世界狀態；只讀目前存活且在場的模擬玩家）。
     const sims = this.d.sim?.all?.() || [];
-    if (sims.length !== EXPECTED_SIM_PLAYERS) {
-      problems.push(`模擬玩家應有 ${EXPECTED_SIM_PLAYERS} 位，實際 ${sims.length} 位`);
+    const expectedSims = pure ? 45 : this.lingjieInstalled ? EXPECTED_SIM_PLAYERS + 45 : EXPECTED_SIM_PLAYERS;
+    if (sims.length !== expectedSims) {
+      problems.push(`模擬玩家應有 ${expectedSims} 位，實際 ${sims.length} 位`);
     }
     const simNames = new Set(sims.map((s) => s.name));
-    if (simNames.size !== EXPECTED_SIM_PLAYERS) {
-      problems.push(`模擬玩家應有 ${EXPECTED_SIM_PLAYERS} 個唯一名稱，實際 ${simNames.size} 個`);
+    if (simNames.size !== expectedSims) {
+      problems.push(`模擬玩家應有 ${expectedSims} 個唯一名稱，實際 ${simNames.size} 個`);
     }
     const npcNames = [...new Set([...this.protos.values()]
       .filter((p) => p.kind === 'npc' && !p.sim && p.zone !== 'sim')
@@ -166,10 +193,33 @@ export class World {
       }
     }
     for (const s of sims) {
+      const simCap = s.sim?.lingjie || (typeof s.sim?.sect === 'string' && s.sim.sect.startsWith('lj-')) ? LINGJIE_LEVEL_CAP : FANREN_LEVEL_CAP;
       if (!Number.isFinite(s.level)) problems.push(`模擬玩家 ${s.name || s.protoId || '?'} 等級不是有限數字`);
-      else if (s.level > FANREN_LEVEL_CAP) problems.push(`模擬玩家 ${s.name || s.protoId || '?'} 等級 ${s.level} 超過上限 ${FANREN_LEVEL_CAP}`);
+      else if (s.level > simCap) problems.push(`模擬玩家 ${s.name || s.protoId || '?'} 等級 ${s.level} 超過上限 ${simCap}`);
     }
     return problems;
+  }
+
+  // 純靈界單機版：只保留基本功夫與靈界 12 派／導師／NPC／秘笈實際引用的武功定義。
+  prunePureLingjie() {
+    if (!this.pureLingjie) return 0;
+    const skills = this.content.skills || {};
+    const keep = new Set();
+    for (const [id, d] of Object.entries(skills)) {
+      if (d?.type === 'basic' || id === 'pilot') keep.add(id);
+      if (String(id).startsWith('lj-')) keep.add(id);
+    }
+    for (const p of this.protos.values()) {
+      if (p.kind === 'npc') {
+        for (const id of Object.keys(p.skills || {})) keep.add(id);
+        for (const id of Object.keys(p.master?.teaches || {})) keep.add(id);
+        for (const id of Object.values(p.enable || {})) if (typeof id === 'string') keep.add(id);
+      }
+      if (p.kind === 'item' && p.book?.skill) keep.add(p.book.skill);
+    }
+    for (const id of Object.keys(skills)) if (!keep.has(id)) delete skills[id];
+    this.pureSkillCount = Object.keys(skills).length;
+    return this.pureSkillCount;
   }
 
   // ---------- 實例 ----------
@@ -329,6 +379,11 @@ export class World {
     } catch (e) {
       this.log('錯誤', e?.stack || e);
     }
+  }
+
+  // 對外便利入口：等價於 w.d.lingjie.install()（重複呼叫冪等）。
+  installLingjie() {
+    return this.d?.lingjie?.install?.() || false;
   }
 
   async saveAll() {

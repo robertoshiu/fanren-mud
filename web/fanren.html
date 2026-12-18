@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>凡人修仙傳・靈界篇｜fanren-mud（獨立單機版）</title>
+<meta name="claude:search" content="繁體中文純血修仙文字泥巴（MUD）遊戲《凡人修仙傳・靈界篇》fanren-mud：三種開局出身（本傳 HMAC 飛昇玉簡匯入、預設飛昇新檔、靈界本土凡人）、32 房四大板塊、驚蟄十二變、神識御寶六格輪盤、三槽化身傀儡、12 大拜師勢力與 45 位模擬玩家、四大主線到 L2026 大乘圓滿，並預留仙界 L2027–L4599。">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0f1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="凡人修仙傳・靈界篇">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="client.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">★</span>
+    <h1>凡人修仙傳・靈界篇</h1>
+    <span class="sub">fanren-mud・靈界 L987–L2026</span>
+  </div>
+  <div class="tools">
+    <button type="button" id="font-down" aria-label="縮小字體">A−</button>
+    <button type="button" id="font-up" aria-label="放大字體">A＋</button>
+    <button type="button" id="save-export" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出存檔</button>
+    <button type="button" id="save-import" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入存檔</button>
+    <input type="file" id="save-file" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1">
+    <div class="status"><span id="conn" class="dot"></span><span id="conn-text">連線中…</span></div>
+  </div>
+</header>
+<main class="layout">
+  <section class="console">
+    <div class="mini" id="mini" aria-hidden="true">
+      <div class="mini-bar"><i class="fill hp"></i><span>氣血</span></div>
+      <div class="mini-bar"><i class="fill jing"></i><span>精神</span></div>
+      <div class="mini-bar"><i class="fill neili"></i><span>內力</span></div>
+      <div class="mini-bar mh" hidden><i class="fill mh"></i><span>MH</span></div>
+    </div>
+    <div class="foe" id="foe" hidden>
+      <span class="foe-name" id="foe-name"></span>
+      <div class="foe-bar"><i class="fill foe-fill" id="foe-fill"></i></div>
+      <span class="foe-pct" id="foe-pct"></span>
+    </div>
+    <div id="out" class="out" aria-live="polite" role="log"></div>
+    <nav class="chips combat" id="combat-chips" aria-label="戰鬥指令" hidden>
+      <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side" aria-label="面板">☰</button>
+      <button type="button" data-cmd="flee" class="warn">逃跑</button>
+      <button type="button" data-cmd="defend">防禦</button>
+      <button type="button" data-cmd="exert recover">運功療傷</button>
+      <span id="perform-tabs" class="perform-tabs" role="tablist" aria-label="招式類別"></span>
+      <span id="perform-chips" class="perform-chips"></span>
+      <button type="button" data-cmd="eat salve">金創藥</button>
+      <button type="button" data-cmd="hp">氣血</button>
+    </nav>
+    <nav class="chips" id="chips" aria-label="快捷指令">
+      <button type="button" data-cmd="guide lingjie">靈界總覽</button><button type="button" data-cmd="guide sects">十二勢力</button><button type="button" data-cmd="guide jingzhe">驚蟄十二變</button><button type="button" data-cmd="guide wash">洗靈池</button><button type="button" data-cmd="guide maliang">馬良戰前</button>
+      <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
+      <button type="button" data-cmd="look">看</button>
+      <button type="button" data-tab="map">地圖</button>
+      <button type="button" data-tab="inv">背包</button>
+      <button type="button" data-tab="skills">武功</button>
+      <button type="button" data-tab="quest">任務</button>
+      <button type="button" data-cmd="hp">氣血</button>
+      <button type="button" data-cmd="score">狀態</button>
+      <button type="button" data-cmd="get all">撿全部</button>
+      <button type="button" data-cmd="blood list">真血血譜</button><button type="button" data-cmd="kill">打怪</button>
+      <button type="button" data-cmd="travel quest">任務導航</button>
+      <button type="button" data-cmd="travel">導航…</button>
+      <button type="button" data-cmd="lingjie">靈界狀態</button>
+      <button type="button" data-fill="kill ">殺…</button>
+      <button type="button" data-fill="say ">說…</button>
+      <button type="button" data-fill="chat ">閒聊…</button>
+      <button type="button" data-fill="dazuo ">打坐…</button>
+      <button type="button" data-cmd="help">說明</button>
+    </nav>
+    <form id="form" class="prompt" autocomplete="off">
+      <span class="caret" aria-hidden="true">›</span>
+      <input id="cmd" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" placeholder="輸入指令，或點選畫面上的出口與人物" aria-label="指令">
+      <button type="submit">送出</button>
+    </form>
+  </section>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="side" id="side" aria-label="角色面板">
+    <div class="grip" aria-hidden="true"></div>
+    <!-- 狀態：桌機與平板固定在分頁上方；手機或矮螢幕變成「狀態」分頁 -->
+    <div class="side-status" id="tp-status" role="tabpanel" aria-labelledby="tab-status">
+      <div class="panel who">
+        <div id="who-name" class="who-name">—</div>
+        <div id="who-realm" class="who-realm"></div>
+      </div>
+      <div class="panel vitals">
+        <div class="stat" data-k="hp"><label>氣血</label><div class="track"><i class="fill hp"></i></div><span class="num"></span></div>
+        <div class="stat" data-k="jing"><label>精神</label><div class="track"><i class="fill jing"></i></div><span class="num"></span></div>
+        <div class="stat" data-k="neili"><label>內力</label><div class="track"><i class="fill neili"></i></div><span class="num"></span></div>
+        <div class="stat" data-k="food"><label>食物</label><div class="track"><i class="fill food"></i></div><span class="num"></span></div>
+        <div class="stat" data-k="water"><label>飲水</label><div class="track"><i class="fill water"></i></div><span class="num"></span></div>
+        <div class="stat mech" data-k="mech" hidden><label>MH</label><div class="track"><i class="fill mh"></i></div><span class="num"></span></div>
+        <div class="meta"><span>等級 <b id="lv">0</b></span><span>經驗 <b id="exp">0</b></span><span>潛能 <b id="pot">0</b></span><span>靈石 <b id="gold">0</b></span></div>
+      </div>
+      <div class="panel room">
+        <div id="room-zone" class="room-zone"></div>
+        <div id="room-name" class="room-name">—</div>
+        <div class="compass" id="compass">
+          <button type="button" data-dir="northwest">西北</button><button type="button" data-dir="north">北</button><button type="button" data-dir="northeast">東北</button>
+          <button type="button" data-dir="west">西</button><button type="button" data-cmd="look" class="center">看</button><button type="button" data-dir="east">東</button>
+          <button type="button" data-dir="southwest">西南</button><button type="button" data-dir="south">南</button><button type="button" data-dir="southeast">東南</button>
+        </div>
+        <div class="compass2"><button type="button" data-dir="up">上</button><button type="button" data-dir="down">下</button><button type="button" data-dir="enter">進</button><button type="button" data-dir="out">出</button></div>
+      </div>
+      <div class="quick">
+        <button type="button" data-cmd="score">狀態</button><button type="button" data-cmd="who">名單</button><button type="button" data-cmd="help sects">師門</button><button type="button" data-cmd="help">說明</button>
+      </div>
+    </div>
+    <div class="side-head" id="side-head">
+      <div class="tabbar">
+        <div class="tabs" id="tabs" role="tablist" aria-label="面板分頁">
+          <button type="button" role="tab" class="tab tab-status" id="tab-status" data-tab="status" aria-controls="tp-status" aria-selected="false">狀態</button>
+          <button type="button" role="tab" class="tab" id="tab-inv" data-tab="inv" aria-controls="tp-inv" aria-selected="false">背包</button>
+          <button type="button" role="tab" class="tab" id="tab-skills" data-tab="skills" aria-controls="tp-skills" aria-selected="false">武功</button>
+          <button type="button" role="tab" class="tab" id="tab-quest" data-tab="quest" aria-controls="tp-quest" aria-selected="false">任務</button>
+          <button type="button" role="tab" class="tab" id="tab-shop" data-tab="shop" aria-controls="tp-shop" aria-selected="false" hidden>商店</button>
+          <button type="button" role="tab" class="tab" id="tab-map" data-tab="map" aria-controls="tp-map" aria-selected="false">地圖</button>
+        </div>
+        <button type="button" class="tab-close" id="side-close" aria-label="收起面板"><span aria-hidden="true">✕</span></button>
+      </div>
+      <div class="side-feed" id="side-feed" aria-hidden="true" hidden></div>
+    </div>
+    <section class="tp" id="tp-inv" role="tabpanel" aria-labelledby="tab-inv" hidden><p class="empty">尚未取得背包資料。</p></section>
+    <section class="tp" id="tp-skills" role="tabpanel" aria-labelledby="tab-skills" hidden><p class="empty">尚未取得武功資料。</p></section>
+    <section class="tp" id="tp-quest" role="tabpanel" aria-labelledby="tab-quest" hidden><p class="empty">尚未取得任務資料。</p></section>
+    <section class="tp" id="tp-shop" role="tabpanel" aria-labelledby="tab-shop" hidden><p class="empty">這裡沒有商人。</p></section>
+    <section class="tp tp-map" id="tp-map" role="tabpanel" aria-labelledby="tab-map" hidden>
+      <div class="map-head">
+        <div class="map-title"><span id="map-name">地圖</span> <span id="map-floor" class="map-floor"></span></div>
+        <div class="map-tools">
+          <button type="button" id="map-zup" aria-label="看上一層" hidden><span aria-hidden="true">▲</span></button>
+          <button type="button" id="map-zdown" aria-label="看下一層" hidden><span aria-hidden="true">▼</span></button>
+          <button type="button" id="map-out" aria-label="縮小地圖">−</button>
+          <button type="button" id="map-in" aria-label="放大地圖">＋</button>
+          <button type="button" id="map-center" aria-label="回到目前位置"><span aria-hidden="true">◎</span></button>
+          <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
+        </div>
+      </div>
+      <div class="map-wrap" id="map-wrap">
+        <svg id="map-svg" class="map-svg" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
+        <p class="map-empty" id="map-empty">尚未取得地圖。</p>
+      </div>
+      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。</p>
+      <div class="map-list" id="map-list" hidden></div>
+    </section>
+  </aside>
+</main>
+<div class="pop" id="pop" role="menu" hidden></div>
+<script src="client.js"></script>
+</body>
+</html>

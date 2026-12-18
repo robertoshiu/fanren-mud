@@ -7,7 +7,7 @@ import { Player } from '../core/entity.js';
 import leveling, {
   REALM_CAPS, MAX_LEAPFROG, MIN_LEAPFROG_DIFF, MIN_DAMAGE_SHARE,
   BREAKTHROUGH_BUFFER, BREAKTHROUGH_BONUS_MAX, MILESTONES, PILL_PROGRESS,
-  getRealmInfo, getRealmKey, getCurrentRealmCap, smallGapMultiplier,
+  getRealmInfo, getRealmKey, getCurrentRealmCap, smallGapMultiplier, expForCap,
 } from '../core/daemons/leveling.js';
 import { bixieMultiplier, hybridDamageReduction } from '../core/daemons/combat.js';
 
@@ -42,22 +42,23 @@ test('境界上限表：458／665／986／1110／1368／1687／4599，含 key／
   assert.equal(BREAKTHROUGH_BONUS_MAX, 35);
 });
 
-test('預設玩家沒有 p.level、isActive=false；ensure 不強制設 level；setLevel 才啟用', async () => {
+test('預設玩家 p.level=null 仍以技能上限參與等級進度；首次跳級才落地 level 並同步 exp', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
   const L = w.d.leveling;
   assert.equal(p.level, null);
-  assert.equal(L.isActive(p), false);
+  assert.equal(L.isActive(p), true, '所有真實玩家皆啟用等級進度，不再因 p.level=null 被跳過');
   L.ensure(p);
-  assert.equal(p.level, null, 'ensure 不可把舊玩家變成 active');
+  assert.equal(p.level, null, 'ensure 不強制把預設玩家寫成 active level（保留舊存檔形狀）');
   assert.deepEqual(p.leapfrogClaimed, {});
   assert.equal(p.breakthroughBonus, 0);
-  assert.ok(Number.isFinite(L.levelOf(p)), '未啟用時仍可以戰力估算');
+  assert.equal(L.levelOf(p), Math.floor(w.d.skills.cap(p)), 'p.level=null 時以畫面／技能上限的 cap 估算');
   assert.equal(L.setLevel(p, 450), 450);
   assert.equal(L.isActive(p), true);
   assert.equal(L.levelOf(p), 450);
   assert.equal(p.level, 450);
+  assert.ok(p.exp >= expForCap(450, p), 'setLevel 同步補足技能上限所需經驗');
 });
 
 test('小幅越級倍率：3→1.5、6→2.0、9→2.5、10→1、2→1', () => {
@@ -73,7 +74,7 @@ test('小幅越級倍率：3→1.5、6→2.0、9→2.5、10→1、2→1', () => 
   assert.equal(L.smallGapMultiplier({ level: 100 }, { level: 106 }), 2.0);
 });
 
-test('越級跳級：diff 20、share 1 → +10 級（100→110）；常規經驗與回傳欄位完整', () => {
+test('越級跳級：diff 20、share 1 → +10 級（100→110）；經驗同步補到 L110 門檻且回傳完整', () => {
   const w = makeWorld();
   const real = { isPlayer: true, world: w, id: 'lv-test', skills: {}, exp: 0, level: 100, tell() {} };
   const L = w.d.leveling;
@@ -88,7 +89,9 @@ test('越級跳級：diff 20、share 1 → +10 級（100→110）；常規經驗
   assert.equal(res.realmKey, 'lianqi_zhuji');
   assert.equal(real.level, 110);
   assert.ok(res.regularExp > 0, '非 combat 來源會加常規經驗');
-  assert.equal(real.exp, res.regularExp);
+  assert.equal(real.exp, Math.max(res.regularExp, expForCap(110, real)), '跳級後 exp 補齊到新等級技能上限下限');
+  assert.ok(real.exp >= expForCap(110, real));
+  assert.equal(res.expFloor, expForCap(110, real));
   assert.deepEqual(real.leapfrogClaimed.lianqi_zhuji, ['lv-test-enemy']);
   assert.equal(res.multiplier, 1);
 });
@@ -199,7 +202,7 @@ test('advanceRealmPercent：結丹 459 的 20% → +41（→500）；鎖頂；mi
     assert.equal(p.level, 501);
   });
 
-test('主線里程碑：xutian 20%、yuanci 25%、hulaoguai 30%；未啟用 level 的玩家不受影響', () => {
+test('主線里程碑：xutian 20%、yuanci 25%、hulaoguai 30%；預設 null 玩家以技能上限估算並落地', () => {
   const w = makeWorld();
   const L = w.d.leveling;
   assert.equal(MILESTONES['w-fanren-xutian'], 0.20);
@@ -218,8 +221,9 @@ test('主線里程碑：xutian 20%、yuanci 25%、hulaoguai 30%；未啟用 leve
   assert.equal(L.onStoryComplete(p, 'not-a-milestone').skipped, true);
   const inactive = { isPlayer: true, world: w, id: 'ms-inactive', skills: {}, exp: 0, level: null, tell() {} };
   const r4 = L.onStoryComplete(inactive, 'w-fanren-xutian');
-  assert.equal(r4.skipped, true);
-  assert.equal(inactive.level, null);
+  assert.ok(r4.gain >= 1, 'p.level=null 也套用里程碑百分比');
+  assert.ok(Number.isFinite(inactive.level) && inactive.level > 10);
+  assert.ok(inactive.exp >= expForCap(inactive.level, inactive));
 });
 
 test('丹藥推進：結金丹 15%、降塵丹 20%、化神丹／補天丹 25%；接受 id／中文名', () => {
@@ -245,7 +249,9 @@ test('丹藥推進：結金丹 15%、降塵丹 20%、化神丹／補天丹 25%�
   assert.equal(p.level, 635);
   assert.equal(L.onPill(p, 'not-a-pill').skipped, true);
   const inactive = { isPlayer: true, world: w, id: 'pill-inactive', skills: {}, exp: 0, level: null, tell() {} };
-  assert.equal(L.onPill(inactive, 'zhuji-dan').skipped, true);
+  const rp = L.onPill(inactive, 'zhuji-dan');
+  assert.ok(!rp.skipped && rp.gain >= 1, 'p.level=null 也套用丹藥百分比');
+  assert.ok(Number.isFinite(inactive.level) && inactive.level > 10);
 });
 
 test('破境緩衝：onRealmBreakthrough（666→671）與 onBreakthrough（1108→1110）皆不跨 cap', () => {
@@ -266,8 +272,9 @@ test('破境緩衝：onRealmBreakthrough（666→671）與 onBreakthrough（1108
   assert.equal(r.to, 1110);
   assert.equal(p.level, 1110, '化神 cap 1110');
   const inactive = { isPlayer: true, world: w, id: 'bt-inactive', skills: {}, exp: 0, level: null, tell() {} };
-  assert.equal(L.onRealmBreakthrough(inactive).skipped, true);
-  assert.equal(inactive.level, null);
+  const rb = L.onRealmBreakthrough(inactive);
+  assert.ok(!rb.skipped, 'p.level=null 仍可走破境緩衝');
+  assert.ok(Number.isFinite(inactive.level) && inactive.level > 10);
 });
 
 test('玩家持久化：level／leapfrogClaimed／breakthroughBonus 存讀；舊存檔仍為 null', () => {
@@ -359,7 +366,7 @@ test('combat 傷害占比：玩家 100、其他 300 → 25% < 30%，即使最後
   assert.equal(L.smallGapMultiplier(100, 120), 1);
 });
 
-test('combat.reward 小幅越級倍率只在 active player 生效；舊玩家 exp 不變', async () => {
+test('combat.reward 小幅越級倍率對預設 p.level=null 與明設等級玩家皆生效', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
@@ -375,7 +382,7 @@ test('combat.reward 小幅越級倍率只在 active player 生效；舊玩家 ex
   w.d.combat.reward(p, mk(), null, 1);
   const gainNew = p.exp - before2;
   assert.equal(L.smallGapMultiplier(10, 16), 2.0);
-  assert.ok(gainNew >= Math.round(gainOld * 1.9) && gainNew <= Math.round(gainOld * 2.1), `舊 ${gainOld}／新 ${gainNew} 應約 2 倍`);
+  assert.equal(gainOld, gainNew, 'p.level=null 以技能上限估算，與明設 L10 同享 2.0 倍越級經驗');
   assert.ok(gainOld > 0);
 });
 

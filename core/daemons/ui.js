@@ -175,8 +175,7 @@ export default {
         guide: R?.questGuide?.(p, main.goal, { kind: 'main', step: main, title: main.title }),
       });
     }
-    const s = p.quests.sect;
-    if (s) {
+    for (const s of w.d.quest?.sectQuestList?.(p) || []) {
       const kind = s.kind || 'kill';
       const famName = w.d.rank.familyName(s.family);
       const done = s.n >= s.count;
@@ -272,8 +271,8 @@ export default {
     }
     const main = MAIN[p.quests.main.step];
     if (main?.goal && ['ask', 'give'].includes(main.goal.type) && main.goal.npc && w.d.nav.spawnRoomOf(main.goal.npc) === here) add(main.goal.npc, 'ask');
-    if (p.quests.sect && p.quests.sect.n >= p.quests.sect.count) {
-      const s = p.quests.sect;
+    for (const s of w.d.quest?.sectQuestList?.(p) || []) {
+      if (s.n < s.count) continue;
       const giver = s.giver || p.masterForFamily?.(s.family) || p.master;
       if (giver && w.d.nav.spawnRoomOf(giver) === here) add(giver, 'ask');
     }

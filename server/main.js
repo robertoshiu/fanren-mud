@@ -20,7 +20,7 @@ const dataDir = path.resolve(ROOT, process.env.FSS_DATA || config.dataDir || 'da
 
 const storage = new FsStorage(dataDir);
 await storage.init();
-const world = createWorld({ storage, config, logger: (...a) => log('[world]', ...a) });
+const world = createWorld({ storage, lingjie: config.lingjie !== false, config, logger: (...a) => log('[world]', ...a) });
 await restoreState(world);
 const problems = world.validate();
 for (const p of problems) log('[內容警告]', p);
@@ -28,7 +28,7 @@ world.start();
 
 const telnet = startTelnet(world, { port: telnetPort, host }, log);
 const web = startHttp(world, { port: httpPort, host }, log);
-log(`《星團群俠錄》啟動：${world.rooms.size} 個房間、${world.livings.size} 個 NPC、${world.cmdList.length} 個指令。存檔目錄 ${dataDir}`);
+log(`《凡人修仙傳・靈界篇》fanren-mud 啟動：${world.rooms.size} 個房間、${world.livings.size} 個 NPC、${world.cmdList.length} 個指令。存檔目錄 ${dataDir}`);
 
 let stopping = false;
 async function shutdown() {

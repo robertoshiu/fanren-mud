@@ -3,7 +3,8 @@
 import { DIR_ALIASES } from './text.js';
 import { Item, Living } from './entity.js';
 
-const MAX_LINE = 512;
+// 飛昇玉簡 JSON 為 HMAC 白名單封包，完整字串約 1–4KB；保留足夠長度才能 ascend import <玉簡>。
+const MAX_LINE = 16384;
 const MAX_CHAIN = 10;
 
 export function expandAlias(me, line) {

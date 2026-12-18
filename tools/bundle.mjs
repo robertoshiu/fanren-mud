@@ -1,4 +1,5 @@
-// 自寫小型打包器：把 web/local.js 與它引用的 core 模組包成函式作用域，連同網頁客戶端內嵌成 dist/fss-mud.html。
+// 自寫小型打包器：把純靈界單機入口 web/local-fanren.js 與它引用的 core 模組包成函式作用域，
+// 連同純靈界網頁外殼內嵌成獨立的 dist/fanren-mud.html（不輸出、不覆寫原版 fss-mud.html）。
 // 只支援本專案用到的 ESM 寫法：import {a, b as c} / import X / import * as N、export default、export function|class|const|let、export { a, b }。
 
 import fs from 'node:fs/promises';
@@ -85,30 +86,32 @@ export async function bundle(entry) {
   return out;
 }
 
-async function main() {
-  const js = await bundle('web/local.js');
+// 產生獨立的 fanren-mud.html 內容（Node 測試可直接呼叫，不寫檔）。
+export async function buildFanrenPage() {
+  const js = await bundle('web/local-fanren.js');
   const read = (f) => fs.readFile(path.join(ROOT, f), 'utf8');
-  const [html, css, client, icon, manifest] = await Promise.all([
-    read('web/client.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'), read('web/manifest.webmanifest'),
+  const [html, css, rawClient, icon] = await Promise.all([
+    read('web/fanren.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'),
   ]);
+  // 客戶端只做最小命名空間轉換：純靈界版使用 fanren-mud: 儲存與 window.FANREN_LOCAL，不碰 fss-mud 存檔。
+  const client = rawClient.replaceAll('FSS_LOCAL', 'FANREN_LOCAL').replaceAll('fss-mud', 'fanren-mud');
   const safe = (s) => s.replace(/<\/script/gi, '<\\/script');
   const iconUri = `data:image/svg+xml,${encodeURIComponent(icon.trim())}`;
   const page = html
     .replace('<link rel="stylesheet" href="client.css">', () => `<style>\n${css}\n</style>`)
     .replace('<link rel="icon" href="icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="${iconUri}" type="image/svg+xml">`)
-    .replace('<title>星團群俠錄</title>', '<title>星團群俠錄（單機版）</title>')
     .replace('<script src="client.js"></script>', () => `<script>\n${safe(js)}\n</script>\n<script>\n${safe(client)}\n</script>`);
-  if (page.includes('src="client.js"') || page.includes('href="client.css"')) throw new Error('內嵌失敗：client.html 的標籤和打包器預期的不一樣');
+  if (page.includes('src="client.js"') || page.includes('href="client.css"')) throw new Error('內嵌失敗：fanren.html 的標籤和打包器預期的不一樣');
+  return page;
+}
+
+async function main() {
+  const page = await buildFanrenPage();
   const dist = path.join(ROOT, 'dist');
-  const site = path.join(dist, 'site');
-  await fs.mkdir(site, { recursive: true });
-  await fs.writeFile(path.join(dist, 'fss-mud.html'), page, 'utf8');
-  // GitHub Pages 用的網站目錄：單一頁面 + 安裝到主畫面用的 manifest 與圖示
-  await fs.writeFile(path.join(site, 'index.html'), page, 'utf8');
-  await fs.writeFile(path.join(site, 'manifest.webmanifest'), manifest, 'utf8');
-  await fs.writeFile(path.join(site, 'icon.svg'), icon, 'utf8');
-  await fs.writeFile(path.join(site, '.nojekyll'), '', 'utf8');
-  console.log(`已輸出 dist/fss-mud.html 與 dist/site/（${(page.length / 1024).toFixed(0)} KB）`);
+  await fs.mkdir(dist, { recursive: true });
+  // 只寫獨立的 fanren-mud.html；原版 fss-mud.html 是另一個交付檔，建置流程不觸碰、不混入。
+  await fs.writeFile(path.join(dist, 'fanren-mud.html'), page, 'utf8');
+  console.log(`已輸出獨立的 dist/fanren-mud.html（${(page.length / 1024).toFixed(0)} KB）；未改動 dist/fss-mud.html`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

@@ -47,7 +47,7 @@ export default {
     }
     const here = p?.room?.() ? w.d.ui?.worldOf(p.room().zone) : null;
     const local = here && groups.has(here) ? `${here}有：${groups.get(here).join('、')}。` : '';
-    return `拜師：每個區域通常可拜一位師父；${EXTRA_SECT_WORLDS.join('、')}因門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門（10 個區域＋3 個加拜名額）；同區已有兩位想換，先叛出其中一門（betray 門派名 yes）或整區（betray 該區 yes）。${local}其他區域的門派見 help family。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
+    return `拜師：每個區域通常可拜一位師父；${EXTRA_SECT_WORLDS.join('、')}因門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門（10 個區域＋3 個加拜名額）；靈界篇同一世界另開放 4 門師門名額（可同時拜入 4 個靈界勢力，合計最多 17 門）。同區已有兩位想換，先叛出其中一門（betray 門派名 yes）或整區（betray 該區 yes）。${local}其他區域的門派見 help family。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
   },
 
   fatimaHowTo(p) {
@@ -458,7 +458,7 @@ export default {
       const step = w.d.story.current(line, st);
       if (step) add(this.goalRoomId(p, step.goal, { line, step }));
     }
-    if (p.quests.sect) add(this.sectRoomId(p, p.quests.sect));
+    for (const s of this.world.d.quest?.sectQuestList?.(p) || []) add(this.sectRoomId(p, s));
     if (p.quests.bounty) add(nav.spawnRoomOf(p.quests.bounty.target));
     if (p.escort || p.track) add(nav.questRoom(p));
     return out;

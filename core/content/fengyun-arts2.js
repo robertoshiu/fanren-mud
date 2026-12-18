@@ -1,6 +1,7 @@
 // 風雲補遺新武學與秘笈（v93）：如來神掌、魔刀、創刀、斷情七絕、驚寂刀法。
 // 由 fengyun-stories2.js 的 applyFengyunStories2() 呼叫 installFengyunArts2() 注入 skills 與 w-fengyun 物品。
 import skills from './skills.js';
+import { applyPerformRenames, PERFORM_PATCHES } from './perform-renames.js';
 
 export const FENGYUN_ARTS2 = {
   'rulai-shenzhang': {
@@ -122,3 +123,5 @@ export function installFengyunArts2(zone) {
 export function fengyunArts2Installed() {
   return installed;
 }
+
+applyPerformRenames(FENGYUN_ARTS2, PERFORM_PATCHES['fengyun-arts2']);

@@ -95,7 +95,7 @@ test('多師門：可以向不同區域的師父學武功，武功限制、面�
   assert.equal(w.d.mecha.pilot(p), w.d.skills.eff(p, 'pilot') * 2 + 10);
 });
 
-test('多師門的師門任務：只認對應門派、完成只加該區貢獻、不同門派任務會互相提醒', async () => {
+test('多師門的師門任務：各門可同時各接一件、只推進對應門派、完成只加該門貢獻', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
@@ -113,16 +113,24 @@ test('多師門的師門任務：只認對應門派、完成只加該區貢獻�
   // 任務日誌與網頁面板都標出是哪一門的師門任務
   assert.match(strip(await c.cmd('quest')), /師門・華山派/);
   assert.equal(w.d.ui.quest(p).entries.find((e) => e.kind === 'sect')?.title, '師門任務・華山派');
-  // 還沒打完：向騎士團師父問任務，應提醒先完成華山任務，不能覆蓋
+  // 華山任務還沒打完，仍可向騎士團師父再接一件騎士團任務：不同師門互不阻擋、各有分組。
   goto(w, p, 'capital/training-yard');
-  const guard = strip(await c.cmd('ask 懷園 about 任務'));
-  assert.match(guard, /華山派.*師門任務|先回去完成/);
-  assert.equal(p.quests.sect?.family, 'huashan');
+  const second = strip(await c.cmd('ask 懷園 about 任務'));
+  assert.match(second, /格利斯騎士團.*師門任務|師門任務.*委託/);
+  assert.equal(p.quests.sects.huashan?.family, 'huashan');
+  assert.equal(p.quests.sects.knight?.family, 'knight');
+  assert.equal(Object.keys(p.quests.sects).length, 2);
+  // 同一師門仍限一件：再問華山師父不會覆蓋或新增華山第二件。
+  const before = p.quests.sects.huashan;
+  await c.cmd('ask 寧中則 about 任務');
+  assert.equal(p.quests.sects.huashan, before);
   // 完成華山任務：只增加再戰江湖的貢獻
-  p.quests.sect.n = p.quests.sect.count;
+  p.quests.sects.huashan.n = p.quests.sects.huashan.count;
   goto(w, p, 'w-jianghu/zhengqi-hall');
   await c.cmd('ask 寧中則 about 任務');
-  assert.equal(p.quests.sect, null);
+  assert.equal(p.quests.sects.huashan, undefined, '只完成並移除華山任務');
+  assert.equal(p.quests.sects.knight?.family, 'knight', '騎士團任務仍在');
+  assert.equal(p.quests.sect?.family, 'knight', '相容鏡子指向剩下的騎士團任務');
   assert.ok(p.sectInRegion('再戰江湖').contrib > 0, '華山貢獻增加');
   assert.equal(p.sectInRegion('星團').contrib, 0);
   assert.equal(p.sectInRegion('俠客古道').contrib, 0);

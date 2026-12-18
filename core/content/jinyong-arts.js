@@ -1,6 +1,7 @@
 // 金庸補遺新武學與秘笈（v84）：金蛇劍法、藥王神篇、冰蠶毒掌、神照經、夫妻刀法、胡家刀法、苗家劍法、百花錯拳。
 // 由 jinyong-extra.js 的 applyJinyongExtras() 呼叫，技能併入 skills，秘笈併入 w-xiake 物品。
 import skills from './skills.js';
+import { applyPerformRenames, PERFORM_PATCHES } from './perform-renames.js';
 
 export const JINYONG_ARTS = {
   'jinshe-jianfa': {
@@ -174,3 +175,5 @@ export function installJinyongArts(zone) {
 export function jinyongArtsInstalled() {
   return installed;
 }
+
+applyPerformRenames(JINYONG_ARTS, PERFORM_PATCHES['jinyong-arts']);

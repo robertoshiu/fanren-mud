@@ -1,6 +1,7 @@
 // 《凡人修仙傳・人界篇》19 派內功＋21 門鎮派特殊武學＋21 本秘笈（v94）。
 // 直接注入 content/skills.js 的 skills 物件；另把秘笈放進 w-fanren-human 的 items。
 import skills from './skills.js';
+import { applyPerformRenames, PERFORM_PATCHES } from './perform-renames.js';
 
 const FORCE_DEFS = [
   ['fr-huangfeng-force', '黃楓谷·青元心法', 'fr-huangfeng', '黃楓谷弟子吐納青木靈氣、溫養經脈的入門內功，劍意自此而生。'],
@@ -131,3 +132,5 @@ export function installFanrenArts(target) {
 }
 
 export function fanrenArtsInstalled() { return installed; }
+
+applyPerformRenames(FANREN_ARTS, PERFORM_PATCHES.fanren);

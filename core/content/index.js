@@ -41,6 +41,11 @@ import { FAMILIES } from '../realms.js';
 import { installFanrenArts } from './fanren-arts.js';
 import { installAuras } from './aura.js';
 import { installXiuzhenBridge } from './xiuzhen-bridge.js';
+import { applyAllPerformRenames } from './perform-renames.js';
+import { LINGJIE_ZONES, LINGJIE_ZONE_IDS, LINGJIE_ROOM_COUNT, LINGJIE_ITEM_IDS } from './lingjie-world.js';
+import { LINGJIE_SECTS, LINGJIE_SECT_FAMILIES, LINGJIE_SIM_SECTS, IMMORTAL_SECT_SPECS } from './lingjie-sects.js';
+import { JINGZHE_FORMS, LINGJIE_UNITS, LINGJIE_ACTIVE_PETS, LINGJIE_SEA_PETS } from './lingjie-forms.js';
+import { LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META } from './lingjie-stories.js';
 
 // 《凡人修仙傳・人界篇》19 派內功／21 門鎮派武學（v94）：在 SECT_ZONES 與 installSects 之前注入 skills。
 installFanrenArts(skills);
@@ -101,10 +106,34 @@ installLevelLoot({
 // 門派簡介（help family 會顯示）；舊 13 派與新 40 派都補。
 for (const [id, desc] of Object.entries(FAMILY_DESC)) if (FAMILIES[id] && desc) FAMILIES[id].desc = desc;
 
+// 所有武功檔（skills／related／sect-arts／extra-sects／jinyong／fengyun-arts2／gulong／fanren）
+// 與其安裝器都已合併進同一份 skills 後，才統一跑一次招式更名；舊存檔只存技能 id，重登即見新名。
+applyAllPerformRenames(skills);
+
+export const LINGJIE_CONTENT = Object.freeze({
+  zones: LINGJIE_ZONES,
+  zoneIds: LINGJIE_ZONE_IDS,
+  roomCount: LINGJIE_ROOM_COUNT,
+  sects: LINGJIE_SECTS,
+  sectFamilies: LINGJIE_SECT_FAMILIES,
+  simSects: LINGJIE_SIM_SECTS,
+  immortalSects: IMMORTAL_SECT_SPECS,
+  forms: JINGZHE_FORMS,
+  units: LINGJIE_UNITS,
+  activePets: LINGJIE_ACTIVE_PETS,
+  seaPets: LINGJIE_SEA_PETS,
+  stories: LINGJIE_STORIES,
+  storyIds: LINGJIE_STORY_IDS,
+  storyMeta: LINGJIE_STORY_META,
+  itemIds: LINGJIE_ITEM_IDS,
+});
+
 export default {
   zones: [common, village, capital, mountains, wilds, ruins, ghost, starport, tower, eastwood, abyss, peak, hasuha, fillmore, gate, wEastern, wDream, wJianghu, wXiake, wFengyun, wLost, wPili, wKok, wXiuzhen, fanrenWorld, sims],
   skills,
   emotes,
   help,
   poems,
+  // 《靈界篇》獨立續作資料層（延遲掛載；不列入上方預設 zones，舊世界房間數不變）。
+  lingjie: LINGJIE_CONTENT,
 };

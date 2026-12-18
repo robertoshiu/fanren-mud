@@ -3,7 +3,10 @@
 import { Item, Npc, Player } from '../entity.js';
 import { findIn, findLiving } from '../parser.js';
 import { pad } from '../text.js';
-import { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit } from '../realms.js';
+import {
+  FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit,
+  LINGJIE_WORLD_REGION, LINGJIE_SECT_SLOTS, TOTAL_SECT_SLOTS,
+} from '../realms.js';
 import { NPC_ARTS } from '../content/related-arts.js';
 import { SECT_ITEMS } from '../content/sect-items.js';
 
@@ -461,7 +464,7 @@ export default [
     },
   },
   {
-    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域通常只能拜一位師父（星團四選一、各異界多選一）；但苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 13 門師門。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠、師門貢獻足的本門弟子。',
+    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域通常只能拜一位師父（星團四選一、各異界多選一）；但苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，人界與舊異界最多同時保有 13 門師門；靈界篇同一世界另開放 4 門師門名額（可同時拜入 4 個靈界勢力，合計最多 17 門）。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠、師門貢獻足的本門弟子。',
     fn(me, arg, w) {
       const npc = findLiving(me, arg);
       if (!npc || !(npc instanceof Npc) || !npc.master || npc.master.public) return me.tell('這裡沒有可以拜的師父。\n');
@@ -492,10 +495,18 @@ export default [
       if (m.rank === 2) return npc.say(`本座不收來歷不明的人。先拜入${fam.name}，跟著師兄們打好根基吧。`);
       me.setSect(region, m.family, npc.protoId, 0);
       me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭，拜入${fam.name}。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
-      const extraText = EXTRA_SECT_WORLDS.includes(region)
-        ? (mine.length + 1 < limit ? `你在${region}可拜 ${limit} 個師門，還可以再拜一位；` : `你在${region}已拜滿 ${limit} 位師門；`)
-        : '每個區域一位；';
-      npc.say(`好，從今以後你就是${fam.name}的弟子了。${extraText}不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
+      const isLingjie = region === LINGJIE_WORLD_REGION;
+      const extraText = isLingjie
+        ? (w.pureLingjie
+          ? (mine.length + 1 < limit ? `你在純靈界同一世界可拜 ${limit} 門師門（目前已拜 ${mine.length + 1}/${limit}，還可再拜 ${limit - mine.length - 1} 門）；` : `你在純靈界已拜滿 ${limit} 門師門；`)
+          : (mine.length + 1 < limit ? `你在靈界篇同一世界可拜 ${limit} 門師門（目前已拜 ${mine.length + 1}/${limit}，還可再拜 ${limit - mine.length - 1} 門）；` : `你在靈界篇已拜滿 ${limit} 門師門；`))
+        : EXTRA_SECT_WORLDS.includes(region)
+          ? (mine.length + 1 < limit ? `你在${region}可拜 ${limit} 個師門，還可以再拜一位；` : `你在${region}已拜滿 ${limit} 位師門；`)
+          : '每個區域一位；';
+      const totalSlots = w.pureLingjie ? limit : isLingjie ? TOTAL_SECT_SLOTS : SECT_TOTAL_SLOTS;
+      npc.say(w.pureLingjie
+        ? `好，從今以後你就是${fam.name}的弟子了。${extraText}純靈界單機版最多同時保有 ${limit} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`
+        : `好，從今以後你就是${fam.name}的弟子了。${extraText}不同區域可以同時拜師，最多同時保有 ${totalSlots} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
       w.d.channel.system(`{HIC}【江湖】${me.name}拜入了${fam.name}。{NOR}`);
       w.d.quest?.onJoin(me);
       w.d.guide?.hint(me, 'family');
@@ -531,9 +542,11 @@ export default [
       const oldFamilies = new Set(targets.map((s) => s.family));
       const oldNames = targets.map((s) => FAMILIES[s.family]?.name || s.family);
       for (const t of targets) me.removeSect(t.family);
-      if (!me.sectList().length || (me.quests.sect && oldFamilies.has(me.quests.sect.family))) {
-        w.d.quest?.dropSectErrandItems(me);
-        me.quests.sect = null;
+      // 只收回被叛出各派的師門任務與密函；其他仍拜入師門的任務不受影響。
+      for (const qs of w.d.quest?.sectQuestList?.(me) || []) {
+        if (!oldFamilies.has(qs.family)) continue;
+        w.d.quest.dropSectErrandItems(me, qs);
+        w.d.quest.removeSectQuest(me, qs.family);
       }
       me.betrayals++;
       me.tell(`{HIR}你叛出了${oldNames.join('、')}。從此江湖上又多了一個叛徒。{NOR}\n`);

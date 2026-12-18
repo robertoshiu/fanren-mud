@@ -1,9 +1,14 @@
 {
-  "name": "fss-mud",
-  "version": "0.1.0",
+  "name": "fanren-mud",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "星團群俠錄：五星物語 × 金庸武俠 × 修真 × 萬王之王 的中文 MUD（零相依 Node.js 伺服器 + 單機 HTML）",
+  "description": "凡人修仙傳・靈界篇（fanren-mud）：零第三方相依的純血修仙文字 MUD（Node.js 伺服器 + Telnet + 獨立純靈界單機 HTML）",
+  "homepage": "https://robertoshiu.github.io/fanren-mud/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/robertoshiu/fanren-mud.git"
+  },
   "scripts": {
     "start": "node server/main.js",
     "test": "node --test tests/*.test.js",

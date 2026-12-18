@@ -14,9 +14,10 @@ function shopkeeper(me) {
 
 export default [
   {
-    name: 'quest', aliases: ['任務'], free: true, usage: 'quest [cancel]', help: '查看任務日誌；quest cancel 放棄師門任務。',
+    name: 'quest', aliases: ['任務'], free: true, usage: 'quest [cancel <門派名>]', help: '查看任務日誌；quest cancel 放棄師門任務（同時身負多門時用 quest cancel <門派名> 指定）。',
     fn(me, arg, w) {
-      if (arg === 'cancel') return w.d.quest.cancelSect(me);
+      const m = String(arg || '').trim().match(/^(?:cancel|放棄|取消)(?:\s+(.+))?$/i);
+      if (m) return w.d.quest.cancelSect(me, m[1] || '');
       w.d.quest.log(me);
     },
   },
@@ -249,6 +250,10 @@ export default [
         const out = w.d.guide?.topic?.(me, raw);
         if (out) return me.tell(String(out).endsWith('\n') ? out : `${out}\n`);
         return;
+      }
+      if (w.pureLingjie) {
+        const out = w.d.guide?.topic?.(me, 'lingjie');
+        if (out) return me.tell(String(out).endsWith('\n') ? out : `${out}\n`);
       }
       w.d.service.guide(me);
     },

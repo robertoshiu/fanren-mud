@@ -1,0 +1,205 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
+import { createWorld } from '../core/fanren-index.js';
+import { bundle, buildFanrenPage } from '../tools/bundle.mjs';
+import { makeWorld, makeClient, goto } from './helpers.js';
+
+const ROOT = new URL('../', import.meta.url);
+const DIST = new URL('../dist/', import.meta.url);
+
+test('純靈界世界：只有 32 房／4 板塊／45 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
+  const w = createWorld({ storage: null });
+  assert.equal(w.pureLingjie, true);
+  assert.equal(w.rooms.size, 32);
+  assert.equal(w.zones.size, 4);
+  assert.deepEqual([...w.zones.keys()], ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-wilds', 'w-lingjie-mojie']);
+  assert.equal(w.lingjieRoomCount, 32);
+  assert.equal(w.d.sim.all().length, 45);
+  assert.equal(w.d.sim.sects().length, 12);
+  assert.equal(w.protos.has('village/clinic'), false, '不應有星墜村舊診所');
+  assert.equal(w.protos.has('w-xiuzhen/jiemai-dian'), false, '不應有舊修真界地點／NPC');
+  assert.equal(w.validate().length, 0, w.validate().join('\n'));
+  const skillIds = Object.keys(w.content.skills);
+  assert.equal(skillIds.length, 43);
+  for (const id of ['sword', 'force', 'qingyuan-jianjue', 'bixie-shenlei', 'wuxing-wanfa', 'fansheng-zhenmo']) assert.ok(w.content.skills[id], `缺少 ${id}`);
+  for (const id of ['starlight-sword', 'knight-force', 'tianmo-dafa']) assert.equal(w.content.skills[id], undefined, `純靈界不應帶入 ${id}`);
+  assert.equal(w.content.help.index.includes('星團'), false);
+  assert.equal(w.content.help.family.includes('郭靖'), false);
+  assert.equal(w.content.help.lingjie.includes('Fork 自'), false);
+});
+
+test('純靈界創角：只顯示三種靈界出身（1–3），不出現舊星團出身或舊主線', async () => {
+  const w = makeWorld({ pureLingjie: true });
+  const c = makeClient(w);
+  const intro = c.out.join('');
+  assert.match(intro, /凡　人　修　仙　傳/);
+  assert.match(intro, /靈　界　篇/);
+  assert.doesNotMatch(intro, /星團|星墜|fss-mud/);
+  await c.cmd('pureone');
+  await c.cmd('y');
+  await c.cmd('abcde');
+  await c.cmd('abcde');
+  await c.cmd('純靈修士');
+  await c.cmd('1');
+  await c.cmd('20 20 20 20');
+  const menu = await c.cmd('y');
+  assert.match(menu, /三種靈界開局/);
+  assert.match(menu, /1\) 本傳飛昇匯入檔/);
+  assert.match(menu, /2\) 預設飛昇新檔/);
+  assert.match(menu, /3\) 靈界本土凡人檔/);
+  assert.match(menu, /請輸入 1–3/);
+  assert.doesNotMatch(menu, /[456]\)|星海孤兒|格利斯王都|星團/);
+  assert.match(await c.cmd('4'), /請輸入 1–3/);
+  assert.match(await c.cmd('0'), /請輸入 1–3/);
+  const out = await c.cmd('2 wind');
+  assert.equal(c.player?.origin, 'fanren-ascended');
+  assert.equal(c.player?.level, 987);
+  assert.equal(c.player?.room().id, 'w-lingjie-tianyuan/feisheng-platform');
+  assert.match(out, /靈界篇開局完成|L987/);
+  const score = await c.cmd('score');
+  assert.match(score, /出身：預設飛昇新檔/);
+  assert.match(score, /靈石：/);
+  assert.doesNotMatch(score, /星團|星墜/);
+  assert.doesNotMatch(await c.cmd('quest'), /星墜之子|星團/);
+  assert.doesNotMatch(await c.cmd('help'), /星團|fss-mud|星墜/);
+  const lingjieGuide = await c.cmd('guide lingjie');
+  assert.doesNotMatch(lingjieGuide, /星團|fss-mud/);
+  assert.match(lingjieGuide, /整體|三種開局/);
+  assert.match(lingjieGuide, /1\) 本傳飛昇匯入檔/);
+  assert.match(lingjieGuide, /2\) 預設飛昇新檔/);
+  assert.match(lingjieGuide, /3\) 靈界本土凡人檔/);
+  assert.doesNotMatch(lingjieGuide, /[456]\) (?:本傳飛昇匯入檔|預設飛昇新檔|靈界本土凡人檔)/);
+  for (const cmd of ['look', 'guide', 'lingjie']) {
+    const text = await c.cmd(cmd);
+    assert.doesNotMatch(text, /星團|究加太陽|格利斯|德爾塔/);
+  }
+  assert.match(await c.cmd('look'), /靈石|靈界/);
+  assert.equal(w.d.sim.all().length, 45);
+});
+
+test('獨立單機 JS：VM 沙盒只用 FANREN_LOCAL／fanren-mud: 建角存檔，不碰 FSS_LOCAL', async () => {
+  const js = await bundle('web/local-fanren.js');
+  assert.equal(js.includes('fss-mud'), false, '純靈界單機 entry 不應再 embed fss-mud 字樣');
+  assert.equal(js.includes('core/content/zones/w-xiuzhen.js'), false, '純靈界 entry 不應 bundle 舊修真 zone');
+  assert.equal(js.includes('core/content/zones/w-xiake.js'), false, '純靈界 entry 不應 bundle 舊武俠 zone');
+  const store = new Map();
+  const local = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+    key: (i) => [...store.keys()][i] ?? null,
+    get length() { return store.size; },
+  };
+  const sandbox = {
+    console, setInterval: () => 0, clearInterval() {},
+    localStorage: local,
+    document: { addEventListener() {}, visibilityState: 'visible' },
+    addEventListener() {}, Date, Math, JSON, Promise, Object, Array, Map, Set, Number, String, Buffer: undefined,
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(js, sandbox);
+  assert.ok(sandbox.FANREN_LOCAL, '沒有建立 window.FANREN_LOCAL');
+  assert.equal(sandbox.FSS_LOCAL, undefined, '不可暴露或依賴舊版 FSS_LOCAL');
+  const out = [];
+  const t = sandbox.FANREN_LOCAL.connect((m) => m.t === 'out' && out.push(m.text));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const send = async (line, ms = 90) => { t.send(line); await sleep(ms); };
+  for (const line of ['solo', 'y', '單機修士', '1', '20 20 20 20']) await send(line);
+  await send('y', 180);
+  let text = out.join('');
+  assert.match(text, /凡　人　修　仙　傳/);
+  assert.match(text, /三種靈界開局/);
+  assert.doesNotMatch(text, /星　團　群　俠　錄|星墜村|4\) 本傳|5\) 預設|6\) 靈界/);
+  out.length = 0;
+  t.send('2 wind');
+  for (let i = 0; i < 30 && !store.has('fanren-mud:p:solo'); i++) await sleep(50);
+  assert.ok(store.has('fanren-mud:p:solo'), '角色沒有存進 fanren-mud 命名空間');
+  assert.equal([...store.keys()].some((k) => k.startsWith('fss-mud:')), false, '不可寫入原版 fss-mud 存檔');
+  assert.equal([...store.keys()].some((k) => k.startsWith('fanren-mud:')), true);
+  const saved = JSON.parse(store.get('fanren-mud:p:solo'));
+  assert.equal(saved.origin, 'fanren-ascended');
+  assert.equal(saved.name, '單機修士');
+  const pkg = sandbox.FANREN_LOCAL.exportSave();
+  assert.equal(pkg.app, 'fanren-mud');
+  assert.equal(pkg.payload.prefix, 'fanren-mud:');
+  assert.ok(Object.keys(pkg.payload.entries).every((k) => k.startsWith('fanren-mud:')));
+  assert.ok(Object.keys(pkg.payload.entries).every((k) => !k.startsWith('fss-mud:')));
+});
+
+test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原版未被混入', async () => {
+  const page = await fs.readFile(new URL('fanren-mud.html', DIST), 'utf8');
+  const legacy = await fs.readFile(new URL('fss-mud.html', DIST), 'utf8');
+  assert.match(page, /<title>凡人修仙傳・靈界篇｜fanren-mud（獨立單機版）<\/title>/);
+  assert.equal(page.includes('src="client.js"'), false);
+  assert.equal(page.includes('href="client.css"'), false);
+  assert.equal(page.includes('href="manifest.webmanifest"'), false);
+  assert.equal(page.includes('fss-mud'), false, 'fanren-mud.html 內不得再出現 fss-mud 字樣');
+  assert.equal(page.includes('FSS_LOCAL'), false);
+  assert.equal(page.includes('星團群俠錄'), false, '純靈界不嵌舊星團開場');
+  assert.equal(page.includes('core/content/zones/w-xiuzhen.js'), false, '純靈界不嵌舊修真 zone 模組');
+  assert.equal(page.includes('core/content/zones/w-xiake.js'), false, '純靈界不嵌舊武俠 zone 模組');
+  assert.match(page, /window\.FANREN_LOCAL\s*=/);
+  assert.match(page, /fanren-mud:/);
+  assert.ok(page.length < legacy.length * 0.6, `fanren 檔應顯著小於含舊內容的庫存原版（${page.length} vs ${legacy.length}）`);
+  // 原版 fss-mud.html 是 git 追蹤的庫存交付檔，必須保有舊星團，且不含任何本輪靈界資料。
+  assert.match(legacy, /星團群俠錄/);
+  assert.equal(legacy.includes('w-lingjie'), false, 'fss-mud.html 不應混入靈界篇');
+  assert.equal(legacy.includes('三種靈界開局'), false);
+  assert.equal(legacy.includes('window.FANREN_LOCAL'), false);
+  // 建置函式可重現目前交付的檔案（不依靠已存在的 dist）。
+  const rebuilt = await buildFanrenPage();
+  assert.equal(rebuilt, page);
+  // 實際交付檔中的第一段內嵌 script 就是純靈界單機引擎，能在沙盒獨立執行。
+  const m = page.match(/<script>\n([\s\S]*?)\n<\/script>/);
+  assert.ok(m, '找不到內嵌單機引擎');
+  const sandbox = { console, setInterval: () => 0, clearInterval() {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, document: { addEventListener() {} }, addEventListener() {}, Date, Math, JSON, Promise, Object, Array, Map, Set, Number, String, Buffer: undefined };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(m[1], sandbox);
+  assert.ok(sandbox.FANREN_LOCAL);
+  assert.equal(sandbox.FSS_LOCAL, undefined);
+});
+
+test('純靈界師承自給自足：四門並修、第五門拒絕，師尊能派發靈界本地師門任務', async () => {
+  const w = makeWorld({ pureLingjie: true, seed: 42 });
+  const c = makeClient(w);
+  for (const line of ['purseq', 'y', 'abcde', 'abcde', '純靈行者', '1', '20 20 20 20', 'y', '2 wind']) await c.cmd(line);
+  const p = c.player;
+  const join = [
+    ['w-lingjie-tianyuan/qingming-hall', '金青', 'lj-qingmingwei'],
+    ['w-lingjie-tianyuan/leiming-continent', '雷罡尊者', 'lj-tianlei'],
+    ['w-lingjie-wilds/bahuang-zhenling-palace', '白澤', 'lj-zhenling'],
+    ['w-lingjie-mojie/qingyuan-palace', '韓立', 'lj-qingyuan'],
+  ];
+  for (const [room, master, family] of join) {
+    goto(w, p, room);
+    await c.cmd(`bai ${master}`);
+    assert.ok(p.sectForFamily(family), `${master} 入門 ${family}`);
+    const answer = await c.cmd(`ask ${master} about 任務`);
+    const s = w.d.quest.sectQuestOf(p, family);
+    assert.ok(s, `${master} 應派發靈界師門任務：${answer.slice(0, 80)}`);
+    assert.equal(s.family, family);
+    assert.ok(s.n >= 0 && s.count > 0);
+    if (s.target) {
+      assert.ok(s.target.startsWith('w-lingjie-'), '擊殺目標必須是靈界本地 NPC');
+      assert.ok(w.protos.has(s.target));
+    } else {
+      assert.equal(s.kind, 'collect');
+      assert.ok(w.protos.has(s.item), '收集目標物品原型存在');
+    }
+  }
+  assert.equal(p.sectList().length, 4);
+  goto(w, p, 'w-lingjie-wilds/bahuang-zhenling-palace');
+  const fifth = await c.cmd('bai 岳冕');
+  assert.match(fifth, /最多可同時拜 4 個師門/);
+  assert.equal(p.sectForFamily('lj-tianpeng'), null);
+  assert.equal(p.sectList().length, 4);
+  const questLog = await c.cmd('quest');
+  assert.match(questLog, /【師門任務（共 4 件）】/);
+  assert.match(questLog, /【師門・天淵城・青冥衛】/);
+  assert.match(questLog, /【師門・青元宮】/);
+  assert.doesNotMatch(questLog, /星墜之子|星團|village\//);
+});

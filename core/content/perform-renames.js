@@ -1645,3 +1645,28 @@ export function applyPerformRenames(arts, patches) {
   }
   return arts;
 }
+
+// v101：後續新增的武功檔同樣納入統一更名表（即使目前無額外撞名，也保留群組供未來擴充）。
+// extra-sects／jinyong／fengyun-arts2／gulong 的招式原本即與舊表不撞名；fanren 的「萬劍歸宗」
+// 曾與舊 flying-sword／wanjian-guizong 同名，舊表把舊兩門改名後仍須替青元劍訣正名。
+for (const group of ['extra-sects', 'jinyong-arts', 'fengyun-arts2', 'gulong-arts']) {
+  if (!PERFORM_PATCHES[group]) PERFORM_PATCHES[group] = {};
+}
+PERFORM_PATCHES.fanren = {
+  'qingyuan-jianjue': {
+    performs: {
+      p2: {
+        newName: '青元劍潮',
+        msg: '{HIY}$N周身青元靈光大盛，催動「青元劍訣」的絕招「青元劍潮」，無盡劍氣如潮水般捲向四周，$n被逼得連退數步！{NOR}',
+      },
+    },
+  },
+};
+// 檔案名別名：與其他武功檔一致，方便由武功檔名查表（非 enumerable，不重複參與統一更名）。
+Object.defineProperty(PERFORM_PATCHES, 'fanren-arts', { value: PERFORM_PATCHES.fanren, enumerable: false, configurable: true });
+
+// 一次套用所有武功群組（呼叫端須先將全部資料檔合併進同一份技能表，避免後載武功漏掉更名）。
+export function applyAllPerformRenames(arts, patches = PERFORM_PATCHES) {
+  for (const group of Object.values(patches || {})) applyPerformRenames(arts, group);
+  return arts;
+}

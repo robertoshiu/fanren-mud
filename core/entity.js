@@ -67,6 +67,7 @@ export class Room extends Obj {
     this.details = proto.details || {};
     this.spawns = proto.spawns || [];
     this.floor = proto.floor || 0;
+    this.aura = proto.aura || null;
   }
 
   livings() {
@@ -375,6 +376,7 @@ export class Player extends Living {
     this.aliases = data.aliases || {};
     this.settings = { brief: false, ...(data.settings || {}) };
     this.quests = data.quests || { main: { step: 0, progress: {} }, sect: null, bounty: null, done: [] };
+    this.ensureQuestSects();
     this.fatima = data.fatima || null;
     this.mhOwned = data.mhOwned || [];
     this.mhLoan = data.mhLoan || null;
@@ -405,6 +407,8 @@ export class Player extends Living {
     this.breakthroughBonus = Number.isFinite(Number(data.breakthroughBonus)) ? Math.max(0, Math.min(35, Number(data.breakthroughBonus))) : 0;
     this.advClass = data.advClass || null;
     this.origin = data.origin || 'commoner';
+    // 靈界篇續作模式：'lingjie' 時 leveling 使用 L1–L2026 大境界鎖頂表；舊存檔為 null。
+    this.realmMode = data.realmMode || null;
     this.bank = data.bank || 0;
     this.contrib = data.contrib || 0;
     this.tower = data.tower || 0;
@@ -434,6 +438,46 @@ export class Player extends Living {
 
   get isPlayer() {
     return true;
+  }
+
+  // 多師門任務：p.quests.sects[familyId] 各存一件（同一師門仍限一件）。
+  // p.quests.sect 保留為可讀寫的相容鏡子：讀取目前／最後一件；寫入物件即加入該門，寫入 null 移除目前一件。
+  // 舊存檔只有 quests.sect 時自動遷移到 quests.sects，不破壞既有存檔與舊程式。
+  ensureQuestSects() {
+    const q = this.quests ||= {};
+    if (!q.sects || typeof q.sects !== 'object' || Array.isArray(q.sects)) q.sects = {};
+    const desc = Object.getOwnPropertyDescriptor(q, 'sect');
+    if (!desc || typeof desc.get !== 'function') {
+      const old = q.sect;
+      if (old && typeof old === 'object' && typeof old.family === 'string' && old.family && !q.sects[old.family]) {
+        q.sects[old.family] = old;
+      }
+      const keys = Object.keys(q.sects);
+      const current = old?.family && q.sects[old.family] ? old.family
+        : (typeof q._sectCurrent === 'string' && q.sects[q._sectCurrent] ? q._sectCurrent : (keys[keys.length - 1] || null));
+      Object.defineProperty(q, '_sectCurrent', { value: current, writable: true, enumerable: false, configurable: true });
+      Object.defineProperty(q, 'sect', {
+        enumerable: true,
+        configurable: true,
+        get() {
+          return this.sects[this._sectCurrent] || Object.values(this.sects).at(-1) || null;
+        },
+        set(value) {
+          if (value && typeof value === 'object' && typeof value.family === 'string' && value.family) {
+            this.sects[value.family] = value;
+            this._sectCurrent = value.family;
+          } else {
+            const key = this._sectCurrent && this.sects[this._sectCurrent] ? this._sectCurrent : Object.keys(this.sects).at(-1);
+            if (key) delete this.sects[key];
+            this._sectCurrent = Object.keys(this.sects).at(-1) || null;
+          }
+        },
+      });
+    } else {
+      // 由既有 Player 物件重用時仍確保 sects 已初始化且目前指標有效。
+      if (!q.sects[q._sectCurrent] && Object.keys(q.sects).length) q._sectCurrent = Object.keys(q.sects).at(-1);
+    }
+    return q.sects;
   }
 
   // 舊存檔（families[區域] 或只有 family/master/contrib）自動轉成新格式（families[familyId]）
@@ -604,7 +648,7 @@ export class Player extends Living {
     return {
       v: 1,
       id: this.id, name: this.name, gender: this.gender, pwHash: this.pwHash,
-      attrs: this.attrs, origin: this.origin, title: this.title,
+      attrs: this.attrs, origin: this.origin, realmMode: this.realmMode, title: this.title,
       hp: this.hp, jing: this.jing, neili: this.neili, maxNeili: this.maxNeiliBase,
       exp: this.exp, pot: this.pot, gold: this.gold, bank: this.bank, realm: this.realm,
       skills: this.skills, pts: this.pts, enabled: this.enabled, enabledSet: this.enabledSet,
@@ -626,7 +670,7 @@ export class Player extends Living {
 
   static fromJSON(world, data) {
     const p = new Player(world, data);
-    const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm',
+    const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
       'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted', 'lostTo'];
     for (const k of copy) if (data[k] !== undefined) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };

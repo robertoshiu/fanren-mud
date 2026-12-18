@@ -2,6 +2,7 @@
 // 天外飛仙／小李飛刀／靈犀一指已有 related-arts.js 定義與秘笈，這裡沿用不重造。
 // 由 gulong-extra.js 的 applyGulongExtras() 呼叫，將技能併入 skills、秘笈併入 w-fengyun 物品。
 import skills from './skills.js';
+import { applyPerformRenames, PERFORM_PATCHES } from './perform-renames.js';
 
 export const GULONG_ARTS = {
   'jiayi-shengong': {
@@ -94,3 +95,5 @@ export function installGulongArts(zone) {
 export function gulongArtsInstalled() {
   return installed;
 }
+
+applyPerformRenames(GULONG_ARTS, PERFORM_PATCHES['gulong-arts']);

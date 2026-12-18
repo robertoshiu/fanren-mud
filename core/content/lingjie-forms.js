@@ -1,0 +1,272 @@
+// 《凡人修仙傳・靈界篇》核心資料：《驚蟄十二變》十二真靈法相、《梵聖真魔功》終極魔相、
+// 雷鳴大陸洗靈池與越級／大乘試煉常數。只放可序列化資料，不安裝世界。
+
+export const LINGJIE_FORM_LEVEL_CAP = 2026;
+
+// 十二神獸依規格書編號固定。alternates 表示同一個「羅睺」真靈位的可替換真血（不另佔第十二變）。
+export const JINGZHE_FORMS = Object.freeze([
+  {
+    id: 'zhenlong', no: 1, name: '真龍', aliases: ['五爪金龍', '五爪金龙', '金龙', 'zhenlong', 'true dragon'],
+    tier: '頂級真靈', minLevel: 1688, source: '真靈血池／龍族遺跡', sourceRoom: 'w-lingjie-wilds/zhenling-blood-pool',
+    bloodItem: 'zhenlong-jingxue', bloodName: '真龍精血',
+    desc: '五爪金龍盤踞血池，龍威鎮懾萬靈；全屬性與真元暴漲，吐息可破防。',
+    passive: '全屬性 +20%、真元上限 ×1.5；龍威震懾妖邪',
+    active: '真龍吐息：無視目標 35% 護體防禦，造成龍威真傷',
+    combat: { allStats: 0.20, trueEssence: 0.50, damageMult: 1.25, armorBreak: 0.35, trueDamage: 0.15 },
+  },
+  {
+    id: 'zhenfeng', no: 2, name: '真鳳', aliases: ['天鳳', '天凤', '冰鳳', '冰凤', '鳳凰', '真凤', 'zhenfeng', 'true phoenix'],
+    tier: '頂級真靈', minLevel: 1688, source: '天鳳遺羽／冰鳳線進階', sourceRoom: 'w-lingjie-wilds/zhenling-blood-pool',
+    bloodItem: 'zhenfeng-jingxue', bloodName: '真鳳精血',
+    desc: '天鳳遺羽與冰鳳血脈交融，極炎神火可焚盡群邪；瀕死時鳳火浴火重生一次。',
+    passive: '火系傷害 +40%、火抗 +35%；每場戰鬥一次致命傷觸發「鳳火浴火」回復 35% 氣血',
+    active: '極炎神火：範圍灼燒；鳳火浴火：致命傷一次回血',
+    combat: { fireDamage: 0.40, aoe: 0.35, fireResist: 0.35, lethalHealOnce: 0.35 },
+  },
+  {
+    id: 'kumpeng', no: 3, name: '游天鯤鵬', aliases: ['鯤鵬', '鲲鹏', '岳冕', '游天鲲鹏', 'kumpeng', 'kunpeng'],
+    tier: '頂級真靈', minLevel: 1111, source: '八荒山・岳冕真靈王傳承（與下界真靈古羽共鳴）', sourceRoom: 'w-lingjie-wilds/bahuang-zhenling-palace',
+    bloodItem: 'kumpeng-jingxue', bloodName: '鯤鵬精血',
+    desc: '鯤鵬摶扶搖而上九萬里，空間遁速舉世無雙；風雷二系神通相互增幅。',
+    passive: '閃避 +25%、遁速 +30%、風雷雙系傷害 +30%；空間禁制抗性提升',
+    active: '扶搖遁：一次必避並反手追擊；風雷雙系增傷',
+    combat: { dodge: 0.25, speed: 0.30, windDamage: 0.30, thunderDamage: 0.30, spaceEscape: 0.30, damageMult: 1.1 },
+  },
+  {
+    id: 'shanyue', no: 4, name: '山嶽巨猿', aliases: ['山岳巨猿', '巨猿', 'shanyue', 'mountain ape'],
+    tier: '頂級真靈', minLevel: 1369, source: '蠻荒・山嶽巨猿真靈王試煉', sourceRoom: 'w-lingjie-wilds/bahuang-foothills',
+    bloodItem: 'shanyue-jingxue', bloodName: '山嶽巨猿精血',
+    desc: '山嶽巨猿法體雙修，肉身防禦與物理爆發皆為蠻荒翹楚。',
+    passive: '物理防禦 +40%、物理傷害 +40%；法體雙修，神識與肉身互為增益',
+    active: '法天象地：化巨猿真身，硬扛傷害並以崩山拳反擊',
+    combat: { physDefense: 0.40, physDamage: 0.40, bodySpellDual: 0.20, damageMult: 1.15 },
+  },
+  {
+    id: 'wuse', no: 5, name: '五色孔雀', aliases: ['五光孔雀', '孔雀', '五色神光', 'wuse', 'five-color peacock'],
+    tier: '頂級真靈', minLevel: 987, source: '五光族遺跡／元磁神光進階', sourceRoom: 'w-lingjie-tianyuan/guanghan-ruin',
+    bloodItem: 'wuse-kongque-xue', bloodName: '五色孔雀真血殘片',
+    desc: '五色神光無物不刷，五行法寶一照即落；五行靈氣圍身，萬法難侵。',
+    passive: '五行法術傷害減免 35%；展開五色神光可刷落敵方五行法寶',
+    active: '五色神光：刷落敵方五行法寶並封禁一回合',
+    combat: { fiveElementResist: 0.35, fiveElementDamage: 0.25, treasureStrip: 1, damageMult: 1.08 },
+  },
+  {
+    id: 'leipeng', no: 6, name: '雷鵬', aliases: ['雷鹏', '金翅雷鵬', '青背雷鵬', '金翅雷鹏', 'leipeng'],
+    tier: '超十級真靈神獸', minLevel: 1550, source: '雷鵬神禽古巢遺址', sourceRoom: 'w-lingjie-wilds/leipeng-nest',
+    bloodItem: 'leipeng-zhenxue', bloodName: '雷鵬真血',
+    desc: '超十級神獸金翅雷鵬，振翅則九天雷動；與《辟邪神雷》共鳴，破魔雷威再增。',
+    passive: '與《辟邪神雷》連動增傷 +25%；閃避 +30%、雷系速度大幅提升',
+    active: '雷鵬九閃：極速雷擊連閃；辟邪神雷 +25%',
+    combat: { bixieDamage: 0.25, dodge: 0.30, speed: 0.30, thunderDamage: 0.35, damageMult: 1.2 },
+  },
+  {
+    id: 'qingluan', no: 7, name: '九天青鸞', aliases: ['青鸞', '青鸾', '九天青鸾', 'qingluan', 'azure luan'],
+    tier: '高階真靈', minLevel: 1369, source: '魔界／靈界青鸞秘境', sourceRoom: 'w-lingjie-mojie/nirvana-palace',
+    bloodItem: 'qingluan-jingxue', bloodName: '青鸞精血',
+    desc: '九天青鸞御風而行，風刃連擊快若流光；清鳴可驅散己方全體負面狀態。',
+    passive: '風刃連擊 +2 段；每回合開始淨化己方全體 1 項負面狀態',
+    active: '青鸞清鳴：驅散全隊負面狀態並展開高速風刃連擊',
+    combat: { windDamage: 0.35, extraHits: 2, cleanseDebuff: 1, dodge: 0.15, damageMult: 1.12 },
+  },
+  {
+    id: 'xuanwu', no: 8, name: '玄武', aliases: ['xuanwu', 'black tortoise', '真武'],
+    tier: '頂級真靈', minLevel: 1369, source: '小修羅界／極寒深淵秘境', sourceRoom: 'w-lingjie-wilds/ancient-zhenling-forbidden',
+    bloodItem: 'xuanwu-jingxue', bloodName: '玄武精血',
+    desc: '玄武龜蛇合體，水土防禦冠絕真靈；受擊時以玄水反震來敵。',
+    passive: '水土防禦 +50%、反彈 25% 所受傷害；防禦姿態額外減傷',
+    active: '玄冥真甲：展開水土法相，反彈傷害並護住全隊',
+    combat: { waterEarthDefense: 0.50, damageReflect: 0.25, damageTakenMult: 0.8, taunt: 1 },
+  },
+  {
+    id: 'tengshe', no: 9, name: '騰蛇', aliases: ['腾蛇', 'tengshe', 'fly serpent'],
+    tier: '高階真靈', minLevel: 1369, source: '蠻荒毒沼／上古遺蛻', sourceRoom: 'w-lingjie-wilds/wilds-ancient-altar',
+    bloodItem: 'tengshe-jingxue', bloodName: '騰蛇精血',
+    desc: '騰蛇乘霧，神識震懾萬魂；蝕骨魔毒附骨而入，最克高回復強敵。',
+    passive: '神識震懾 +25%；蝕骨魔毒每回合造成 12% 真傷，敵方回復效果 -40%',
+    active: '蝕骨騰蛇毒：附骨持續傷害並壓制 Boss 回復',
+    combat: { senseFear: 0.25, poisonDot: 0.12, antiRegen: 0.40, damageMult: 1.08 },
+  },
+  {
+    id: 'qilin', no: 10, name: '麒麟', aliases: ['墨麒麟', '墨麒麟真靈', 'qilin', '墨焰麒麟'],
+    tier: '頂級真靈', minLevel: 1369, source: '靈界古遺跡', sourceRoom: 'w-lingjie-wilds/wilds-ancient-altar',
+    bloodItem: 'qilin-jingxue', bloodName: '墨麒麟精血',
+    desc: '墨麒麟可於祥瑞與墨焰雙態間切換；祥瑞增法寶暴擊，墨焰焚滅五行之敵。',
+    passive: '法寶暴擊率 +20%、全五行抗性 +25%；祥瑞／墨焰雙態切換',
+    active: '祥瑞・墨焰：祥瑞增幅法寶暴擊，墨焰化黑炎灼燒',
+    combat: { treasureCrit: 0.20, fiveElementResist: 0.25, fiveElementDamage: 0.20, modes: ['祥瑞', '墨焰'], damageMult: 1.12 },
+  },
+  {
+    id: 'shenlong', no: 11, name: '蜃龍', aliases: ['蜃龙', 'shenlong', 'mirage dragon'],
+    tier: '高階真靈', minLevel: 1369, source: '靈界幻海秘境', sourceRoom: 'w-lingjie-wilds/ancient-zhenling-forbidden',
+    bloodItem: 'shenlong-jingxue', bloodName: '蜃龍精血',
+    desc: '蜃龍吐氣成樓閣幻海，展開蜃氣幻境後，Boss 命中與必殺頻率大幅降低。',
+    passive: 'Boss 命中 -25%、必殺觸發率 -20%；幻術與神識抗性提升',
+    active: '蜃氣幻境：大幅降低 Boss 命中與必殺頻率',
+    combat: { bossAccuracy: -0.25, bossCrit: -0.20, illusion: 0.25, dodge: 0.12 },
+  },
+  {
+    id: 'luohou', no: 12, name: '羅睺', aliases: ['罗睺', 'luohou', 'rahu'], alternates: [
+      { id: 'zhuya', name: '朱厭', aliases: ['朱厌', 'zhuya'], bloodItem: 'zhuya-jingxue', bloodName: '朱厭精血' },
+      { id: 'baxia', name: '霸下', aliases: ['baxia'], bloodItem: 'baxia-jingxue', bloodName: '霸下精血' },
+    ],
+    tier: '頂級真靈', minLevel: 1688, source: '八荒山・羅睺真靈王試煉（可替換朱厭／霸下）', sourceRoom: 'w-lingjie-wilds/bahuang-zhenling-palace',
+    bloodItem: 'luohou-jingxue', bloodName: '羅睺精血',
+    desc: '羅睺真靈王掌吞噬魔氣之能；可吞納敵方魔氣與真元轉化護盾，專克魔劫強敵。',
+    passive: '對魔道傷害 +35%；吞噬敵方魔氣與真元轉化 25% 護盾，專克魔劫',
+    active: '羅睺吞魔：吞噬魔氣真元化護盾；可替換朱厭攻伐或霸下守禦血脈',
+    combat: { demonDamage: 0.35, antiDemon: 0.35, devourShield: 0.25, damageMult: 1.18 },
+  },
+]);
+
+export const JINGZHE_FORM_BY_ID = Object.freeze(Object.fromEntries(JINGZHE_FORMS.map((f) => [f.id, f])));
+export const JINGZHE_FORM_IDS = Object.freeze(JINGZHE_FORMS.map((f) => f.id));
+export const JINGZHE_FORM_NAMES = Object.freeze(JINGZHE_FORMS.map((f) => f.name));
+
+export function resolveJingzheForm(choice) {
+  if (choice == null || choice === '') return null;
+  if (typeof choice === 'object') {
+    if (choice.id && JINGZHE_FORM_BY_ID[choice.id]) return JINGZHE_FORM_BY_ID[choice.id];
+    if (choice.no) return JINGZHE_FORMS[Number(choice.no) - 1] || null;
+    choice = choice.name || '';
+  }
+  const raw = String(choice).trim();
+  const low = raw.toLowerCase();
+  if (/^(?:\d{1,2})$/.test(raw)) {
+    const f = JINGZHE_FORMS[Number(raw) - 1];
+    if (f) return f;
+  }
+  if (JINGZHE_FORM_BY_ID[low]) return JINGZHE_FORM_BY_ID[low];
+  for (const f of JINGZHE_FORMS) {
+    if (f.name === raw || f.id === low) return f;
+    if ((f.aliases || []).some((a) => a === raw || a.toLowerCase() === low)) return f;
+  }
+  return null;
+}
+
+// 可替換的最終真靈位（朱厭／霸下）：只改顯示血脈與傾向，不新增第十三變。
+export const JINGZHE_ALTERNATES = Object.freeze(
+  JINGZHE_FORMS.flatMap((f) => (f.alternates || []).map((a) => ({
+    ...a, formId: f.id, minLevel: f.minLevel, source: f.source, sourceRoom: f.sourceRoom,
+    tier: f.tier, alternatesOf: f.name,
+  }))),
+);
+
+export function resolveJingzheAlternate(choice) {
+  const raw = String(choice ?? '').trim();
+  const low = raw.toLowerCase();
+  return JINGZHE_ALTERNATES.find((a) => a.id === low || a.name === raw || (a.aliases || []).some((x) => x === raw || x.toLowerCase() === low)) || null;
+}
+
+// 每種法相對應的「真靈精血」掉落物；五色孔雀沿用本傳已存在的真血殘片。
+export const JINGZHE_BLOOD_ITEMS = Object.freeze({
+  zhenlong: { item: 'zhenlong-jingxue', name: '真龍精血', form: '真龍', source: '真靈血池遺址' },
+  zhenfeng: { item: 'zhenfeng-jingxue', name: '真鳳精血', form: '真鳳', source: '天鳳遺羽／冰鳳線' },
+  kumpeng: { item: 'kumpeng-jingxue', name: '鯤鵬精血', form: '游天鯤鵬', source: '岳冕真靈王傳承' },
+  shanyue: { item: 'shanyue-jingxue', name: '山嶽巨猿精血', form: '山嶽巨猿', source: '山嶽巨猿真靈王試煉' },
+  wuse: { item: 'wuse-kongque-xue', name: '五色孔雀真血殘片', form: '五色孔雀', source: '五光族遺跡／元磁神光' },
+  leipeng: { item: 'leipeng-zhenxue', name: '雷鵬真血', form: '雷鵬', source: '雷鵬神禽古巢' },
+  qingluan: { item: 'qingluan-jingxue', name: '青鸞精血', form: '九天青鸞', source: '青鸞秘境' },
+  xuanwu: { item: 'xuanwu-jingxue', name: '玄武精血', form: '玄武', source: '小修羅界／極寒深淵' },
+  tengshe: { item: 'tengshe-jingxue', name: '騰蛇精血', form: '騰蛇', source: '蠻荒毒沼／上古遺蛻' },
+  qilin: { item: 'qilin-jingxue', name: '墨麒麟精血', form: '麒麟', source: '靈界古遺跡' },
+  shenlong: { item: 'shenlong-jingxue', name: '蜃龍精血', form: '蜃龍', source: '幻海秘境' },
+  luohou: { item: 'luohou-jingxue', name: '羅睺精血', form: '羅睺', source: '羅睺真靈王試煉' },
+  zhuya: { item: 'zhuya-jingxue', name: '朱厭精血', form: '朱厭', source: '羅睺真靈王試煉（替換）' },
+  baxia: { item: 'baxia-jingxue', name: '霸下精血', form: '霸下', source: '羅睺真靈王試煉（替換）' },
+});
+
+// 通用真靈精血（洗靈池消耗）；所有真靈血亦可作為洗靈材料。
+export const GENERIC_TRUE_BLOOD = Object.freeze({ item: 'zhenling-jingxue', name: '真靈精血', desc: '真靈妖獸精氣凝成的無主精血，可用於雷鳴大陸洗靈池提純靈根或覺醒副異靈根。' });
+
+export const WASH_SPIRIT_POOL = Object.freeze({
+  room: 'w-lingjie-tianyuan/wash-spirit-pool',
+  name: '雷鳴大陸・洗靈池',
+  purityGain: 8,
+  secondaryRoots: ['wind', 'thunder', 'ice', 'dark'],
+  lateBloomMinLevel: 1688,
+  minCultivation: 1,
+  desc: '消耗一份真靈精血，可提純主靈根（純度 +8%，上限 200%）或額外覺醒 1 種副異靈根（風／雷／冰／暗，終身僅 1 次）。偽靈根修士於大乘後期可將副靈根威能完全發揮，實現後期反超。',
+});
+
+export const FANSHENG_NIRVANA = Object.freeze({
+  id: 'fansheng-nirvana',
+  name: '梵聖真魔功・三頭六臂・涅槃三變',
+  shortName: '涅槃三變',
+  stageCount: 3,
+  stages: ['涅槃一變・魔軀初成', '涅槃二變・三頭六臂', '涅槃三變・梵聖真魔'],
+  teacher: '涅槃始祖',
+  room: 'w-lingjie-mojie/nirvana-palace',
+  minLevel: 1688,
+  desc: '於魔界聖域涅槃始祖殿由涅槃始祖補全《梵聖真魔功》最終魔相「三頭六臂・涅槃三變」；與神識御寶輪盤、《驚蟄十二變》並列靈界法體雙修巔峰。',
+  bonuses: { physDamage: 0.15, spellDamage: 0.15, damageTakenMult: 0.9, treasureDamage: 0.1, bodySpellDual: 0.1 },
+});
+
+// 神識海新靈體（靈界篇）：舊 SEA_PETS 7 項保持不變，新增資料獨立，解析器共用。
+export const LINGJIE_SEA_PETS = Object.freeze([
+  {
+    id: 'yinyue-full', name: '銀月（靈界完全體）', aliases: ['銀月（靈界完全體）', '銀月完全體', '玲瓏妖妃', 'yinyue-full'],
+    minLevel: 987, desc: '銀月覺醒靈界完全體，寄宿神識海；全法寶威力 +22%，並看破強敵弱點。',
+    bonus: { fabao: 22, weakpointHint: 1 },
+  },
+  {
+    id: 'moguang', name: '魔光（天外魔君）', aliases: ['魔光', '天外魔君', 'moguang'],
+    minLevel: 1688, desc: '天外魔君魔光；大乘期（L1688+）與馬良同期登場。寄宿神識海後免疫幻術，對魔族與馬良血祭法陣破防 +25%。',
+    bonus: { illusionImmune: 1, demonBreak: 25, maliangBreak: 25, shenshi: 10 },
+  },
+  {
+    id: 'xuantian-sword-spirit', name: '玄天斬靈劍靈', aliases: ['玄天斩灵剑灵', '玄天斬靈劍靈', '玄天劍靈', 'xuantian-sword-spirit'],
+    minLevel: 1951, desc: '終局玄天斬靈劍的劍靈寄宿神識海；玄天之寶冷卻縮短 1 回合，斬靈劍威 +15%。',
+    bonus: { xuantianCooldown: 1, xuantianDamage: 15 },
+  },
+]);
+
+// 靈界新可部署傀儡（舊 UNITS 4 項保持不變）。
+export const LINGJIE_UNITS = Object.freeze([
+  { id: 'mohua-xiuluo', name: '魔化修羅傀儡', maxHp: 9800, tier: '煉虛', role: '魔化修羅傀儡', minLevel: 1111, desc: '靈界新煉魔化修羅傀儡：魔氣與修羅戰意並存，前排攻伐強悍，佔 1 槽。' },
+  { id: 'xiedaoren', name: '蟹道人', maxHp: 18000, tier: '大乘', role: '偽仙傀儡', minLevel: 1940, desc: '蟹道人：偽仙級傀儡王牌，雷道半仙輸出；L1940 解鎖，佔 1 槽。' },
+]);
+
+export const LINGJIE_ACTIVE_PETS = Object.freeze([
+  { id: 'shijin-chongwang', name: '噬金蟲王完全體', aliases: ['噬金蟲王', '噬金虫王', '噬金蟲王完全體', '噬金虫王完全体', 'shijin-chongwang'], minLevel: 1369, desc: '噬金蟲王完全體：吞噬法器護罡，出戰時每次攻擊附帶噬金真傷。', bonus: { armorShred: 0.25, damageMult: 1.2 } },
+  { id: 'tihun-full', name: '啼魂獸完全體', aliases: ['啼魂獸完全體', '啼魂兽完全体', '啼魂獸王', '啼魂兽王', 'tihun-full'], minLevel: 1369, desc: '啼魂獸完全體：一啼震懾妖魂，降低敵人命中並破除幻術。', bonus: { fear: 0.2, illusionBreak: 1, damageMult: 1.12 } },
+  { id: 'huoxuzi', name: '火須子', aliases: ['火须子', '火鬚子', 'huoxuzi'], minLevel: 1688, desc: '火須子：大乘期（L1688+）與馬良同期出場的火道煉器大師，出戰時以純火支援並強化法寶火力。', bonus: { fireSupport: 0.25, treasureDamage: 0.15, damageMult: 1.15 } },
+  { id: 'baolin-high', name: '豹麟獸高階體', aliases: ['豹麟獸高階體', '豹麟兽高阶体', '豹麟獸', '豹麟兽', 'baolin-high'], minLevel: 1369, desc: '豹麟獸高階體：速度奇快，出戰時多一次追擊。', bonus: { extraHit: 0.25, speed: 0.2, damageMult: 1.12 } },
+]);
+
+// 玄天斬靈劍加入第六格之外的候選輪盤清單，但輪盤仍嚴格六格。
+export const LINGJIE_EXTRA_WHEEL = Object.freeze([
+  {
+    id: 'xuantian-zhanling', name: '玄天斬靈劍', aliases: ['玄天斩灵剑', '玄天斬靈劍', '斬靈劍', '斩灵剑', 'xuantian-zhanling', 'xuantian-zhanling-jian'],
+    item: 'xuantian-zhanling-jian', minLevel: 1688, tier: 'immortal',
+    desc: '玄天斬靈劍：終局玄天靈寶，可列入六格法寶輪盤；大乘期可同時懸浮御使四件法寶連攜。',
+  },
+]);
+
+// 仙界前向預留欄位（不參與現行計算）。
+export const IMMORTAL_RESERVED = Object.freeze({
+  laws: [],
+  tier: 'immortal',
+  currencies: ['仙元石'],
+  powerUnits: ['仙靈力'],
+  puppetSlotsExtra: ['仙傀', '三尸化身'],
+  expRate: 10,
+});
+
+export default {
+  JINGZHE_FORMS,
+  JINGZHE_FORM_BY_ID,
+  JINGZHE_FORM_IDS,
+  JINGZHE_FORM_NAMES,
+  JINGZHE_ALTERNATES,
+  JINGZHE_BLOOD_ITEMS,
+  resolveJingzheForm,
+  resolveJingzheAlternate,
+  GENERIC_TRUE_BLOOD,
+  WASH_SPIRIT_POOL,
+  FANSHENG_NIRVANA,
+  LINGJIE_SEA_PETS,
+  LINGJIE_UNITS,
+  LINGJIE_ACTIVE_PETS,
+  LINGJIE_EXTRA_WHEEL,
+  IMMORTAL_RESERVED,
+};
