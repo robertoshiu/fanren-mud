@@ -8,6 +8,92 @@ const T = 'w-lingjie-tianyuan/';
 const W = 'w-lingjie-wilds/';
 const M = 'w-lingjie-mojie/';
 const B = 'w-lingjie-mortal/';
+const L = 'w-lingjie-leiming/';
+const FC = 'w-lingjie-fengyuan-clans/';
+
+// 第零章：L1 凡人入道（v2.1 新增）；接取者與所有目標皆在凡人可安全抵達的區域。
+const STORY_MORTAL_PATH = {
+  id: 'w-lingjie-mortal-path',
+  title: '邊陲凡途・四宗入道',
+  giver: `${B}town-elder`,
+  topic: '凡途|入道|四宗|邊陲',
+  min: 1,
+  levels: '1–458',
+  requires: [],
+  intro: '邊陲鎮老倚著靈木拐杖望向你：「靈界不是只有化神老祖的戰場。凡人也有凡人的道——先在溪畔藥田活下來，測出靈根，選一門正道、冰脈、神識、魔脈或妖族靈族的師門；法修練氣，體修煉骨，兩條腿走路才穩。」',
+  steps: [
+    { title: '鎮老話凡途', desc: '向邊陲鎮老打聽凡途入道（ask 邊陲鎮老 about 凡途）。',
+      goal: { type: 'ask', npc: `${B}town-elder`, topic: '凡途|入道|邊陲' },
+      done: '鎮老用拐杖點向鎮外：「先到靈泉溪畔活動筋骨，那裡的山雀、靈鼠與青蛇最適合練手；客棧掌櫃備有靈米餅、靈泉葫蘆與桃木劍，莫餓著渴著上路。」',
+      reward: { exp: 80, pot: 30, gold: 80 } },
+    { title: '靈泉溪畔試手', desc: '走出小鎮，到靈泉溪畔觀察靈獸與水源。',
+      goal: { type: 'enter', room: `${B}spirit-spring-creek` },
+      done: '溪水叮咚，靈氣化作薄霧貼著水面流淌。偷穀山雀與幼年靈鼠在草叢間竄動，並不主動傷人，正合初學者試招。',
+      reward: { exp: 140, pot: 40, gold: 60 } },
+    { title: '藥田老農指點', desc: '向靈氣藥田的藥田老農請教靈草與歷練去處（ask 藥田老農 about 靈草）。',
+      goal: { type: 'ask', npc: `${B}herb-keeper`, topic: '靈草|藥田' },
+      done: '藥田老農擦去手上靈泥，指給你幾株百年靈草：「藥田的靈鼠偷草成性，青溪谷內更有藥谷妖蟒；採藥前先學會自保。抬腳往西是測靈廳，輸入 linggen test 測你的靈根。」',
+      reward: { exp: 160, pot: 50, gold: 80, items: [`${T}lingjie-lingcao`] } },
+    { title: '世家測靈廳', desc: '踏入世家測靈廳，讓五色測靈碑照見你的靈根（linggen test zhen）。',
+      goal: { type: 'enter', room: `${B}clan-root-hall` },
+      done: '五色靈碑亮起與你相應的光華，世家長老撫鬚道：「靈根已明，接下來便是擇師入道。天淵外門、太一門、小極宮、大衍神宗、天魔宗、萬妖谷、化靈閣七大門派都收 L1 弟子。」',
+      reward: { exp: 200, pot: 60, gold: 100 } },
+    { title: '擇師入道', desc: '向天淵外門教習請教入門法體兼修（ask 天淵外門教習 about 入門），或自行拜入七大門派之一。',
+      goal: { type: 'ask', npc: `${B}outer-instructor`, topic: '入門|外門|天淵城' },
+      done: '外門教習負手道：「我們天淵外門由凡入修，法體兼修第一課是別把肉身當法器耗材。先輸入 body 看雙軌境界，再到鐵血藥泉以凡階淬體藥散淬體；靈石、妖血與補給可在客棧和散修坊市取得。」',
+      reward: { exp: 220, pot: 80, gold: 120, items: [`${B}mortal-temper-powder`] } },
+    { title: '鐵血藥泉初淬', desc: '到外城鐵血藥泉第一次淬體（temper 凡階淬體藥散）。',
+      goal: { type: 'enter', room: `${B}body-tempering-spring` },
+      done: '藥泉熱氣蒸騰，凡階淬體藥散化作暖流滲入筋骨。你輸入 body，看見體修由凡胎鍛骨邁向銅皮境；從此法修與體修雙軌並進，主等級取二者較高者。',
+      reward: { exp: 240, pot: 90, gold: 120 } },
+    { title: '青溪深峽除妖蟒', desc: '深入青溪深峽，擊敗盤踞溪谷的藥谷妖蟒（kill 藥谷妖蟒）。',
+      goal: { type: 'kill', target: `${B}medicine-valley-python`, count: 1 },
+      done: '藥谷妖蟒頹然倒地，峽谷中藥香重歸清寧。你帶著一身淬體後的筋骨回到鎮上，鎮老含笑點頭：「凡途已上路，往後外城坊市、礦洞與四宗分脈，都有你的去處。」',
+      reward: { exp: 520, pot: 180, gold: 260, title: '凡途入道' } },
+  ],
+  finale: '你以凡人之身完成測靈、擇師、淬體與除妖，L1 凡途正式入道。外城坊市與四宗分脈的大門已開，接下來可往天淵城見識人妖兩族的風雲。',
+  thanks: '鎮老送你到界碑前：「別忘了靈米餅與靈泉葫蘆，也別忘了辟穀丹——修到結丹便不用再為吃喝奔波。去吧，後生。」',
+};
+
+// 第一章：L459–986 天淵初立（v2.1 新增；接續凡途，L987 與天淵主線匯流）。
+const STORY_OUTER_RISE = {
+  id: 'w-lingjie-outer-rise',
+  title: '天淵初立・人妖風雲',
+  giver: `${T}qingming-aide`,
+  topic: '外城|人妖風雲|天淵初立|青冥預備',
+  min: 459,
+  levels: '459–986',
+  requires: ['w-lingjie-mortal-path'],
+  intro: '天淵城青冥衛任務殿中，執事白果兒將一封薦信交給你：「結丹之後，外城已留不住你。持此信入天淵外城坊市，先去靈獸深林斬野豬歷練，再看人妖兩族如何在界碑前結盟；若你能登聚靈試煉塔，化神之門便為你開。」',
+  steps: [
+    { title: '青冥預備營報到', desc: '向青冥衛執事打聽外城推薦與人妖近況（ask 青冥衛執事 about 外城）。',
+      goal: { type: 'ask', npc: `${T}qingming-aide`, topic: '外城|人妖風雲|天淵初立' },
+      done: '執事展開天淵外城圖：「青冥預備役先在坊市置辦中階妖血與丹藥，再往靈獸深林。近來人妖界碑震動，天靈城與萬妖谷的使者往來頻繁，你可去見銀狼妖帥。」',
+      reward: { exp: 5200, pot: 1800, gold: 1800 } },
+    { title: '持薦信入天淵坊市', desc: '進入天淵城・外城坊市，見識靈界腹地的繁華。',
+      goal: { type: 'enter', room: `${T}tianyuan-outer-market` },
+      done: '坊市靈光如晝，法寶鋪、丹藥閣與傀儡攤琳瑯滿目。你在拍賣會外望見煉虛、合體遁光掠過，心裡第一次真切感到天淵城的龐大。',
+      reward: { exp: 3800, pot: 1200, gold: 1600 } },
+    { title: '靈獸深林斬野豬', desc: '到靈獸外圍林（或深林）斬殺靈甲野豬，磨練結丹至元嬰根基（kill 靈甲野豬）。',
+      goal: { type: 'kill', target: `${B}spirit-boar`, count: 1 },
+      done: '靈甲野豬轟然倒地，厚重甲皮上只留下一道破甲劍痕。你運轉法力與肉身餘力，感覺結丹後的法體根基又穩了一分。',
+      reward: { exp: 8800, pot: 2600, gold: 2100 } },
+    { title: '赴天靈城見銀狼妖帥', desc: '前往天靈城外圍，向萬妖谷銀狼妖帥探問人妖盟約。',
+      goal: { type: 'ask', npc: `${T}yinlang-yaoshuai`, topic: '人妖盟約|萬妖谷|天靈城' },
+      done: '銀狼妖帥負手立於萬妖谷總壇：「人妖兩族舊怨未消，魔劫卻已壓境。你若真想見證盟約，就親自走過人妖界碑，到天靈城與萬妖外谷看看我妖族如何修行。」',
+      reward: { exp: 9200, pot: 3000, gold: 2400 } },
+    { title: '人妖界碑與萬妖外谷', desc: '走到人妖界碑，親眼見證兩族共守的疆界。',
+      goal: { type: 'enter', room: `${T}tianling-border` },
+      done: '界碑一面刻人族道紋、一面刻妖族獸文，兩族旗幟在碑頂並立。外谷小妖見你佩戴青冥衛佩劍，竟也收起了敵意。',
+      reward: { exp: 9800, pot: 3000, gold: 2600 } },
+    { title: '聚靈試煉塔登頂', desc: '挑戰外城聚靈試煉塔的守關者，證明根基已足以問造化神（duel 聚靈塔守關者）。',
+      goal: { type: 'duel', target: `${B}tower-guardian`, count: 1 },
+      done: '聚靈塔頂靈霧翻湧，守關者轟然單膝跪地，收拳讓開通往塔頂的靈階。塔心玉璧亮起「L987 化神初期」，天淵青冥衛的飛昇試煉已在眼前。',
+      reward: { exp: 36000, pot: 12000, gold: 8800, items: [`${T}lingjie-lingcao`], title: '天淵初立' } },
+  ],
+  finale: '你在結丹、元嬰的歲月裡走遍天淵坊市、靈獸妖林、萬妖谷與天靈城，親歷人妖兩族由疑轉盟。聚靈塔頂的化神心魔已被你斬於無形，L987 天淵青冥衛主線正式開啟。',
+  thanks: '白果兒收下你歸還的試煉玉符：「外城到塔頂這一路，你走得踏實。金青統領在青冥衛任務殿等你——去問他『地淵巡查』吧。」',
+};
 
 const STORY_TIANYUAN = {
   id: 'w-lingjie-tianyuan',
@@ -16,7 +102,7 @@ const STORY_TIANYUAN = {
   topic: '青冥衛|地淵|靈界主線|天淵',
   min: 987,
   levels: '987–1368',
-  requires: [],
+  requires: ['w-lingjie-outer-rise'],
   intro: '天淵城青冥衛任務殿內，金青統領將一枚刻著青冥衛徽記的玉牌推到你面前：「閣下初入靈界，氣息尚不穩，卻已足夠入我青冥衛。地淵妖巢近日妖氣暴漲，地淵妖王蠢蠢欲動；你持我令牌入巢巡查，斬了妖王再回來覆命。雷鳴大陸的洗靈池能重塑靈根，廣寒界殘門更有五光族遺寶，都是你煉虛之路的機緣。」',
   steps: [
     {
@@ -45,31 +131,31 @@ const STORY_TIANYUAN = {
     },
     {
       title: '遠赴雷鳴大陸', desc: '離開天淵城，前往雷暴終年不息的雷鳴大陸。',
-      goal: { type: 'enter', room: `${T}leiming-continent` },
+      goal: { type: 'enter', room: `${L}leiming-continent` },
       done: '你踏上天雷宗山門外的雷鳴大陸，紫黑雷雲壓得極低，數道雷光劈在遠處山巔；空氣裡滿是酥麻雷意，天地靈氣竟比天淵城還要濃烈。',
       reward: { exp: 200000, pot: 50000, gold: 70000 },
     },
     {
       title: '抵達洗靈池', desc: '尋到雷鳴大陸東側靈谷中的洗靈池。',
-      goal: { type: 'enter', room: `${T}wash-spirit-pool` },
+      goal: { type: 'enter', room: `${L}wash-spirit-pool` },
       done: '碧色池水如鏡，池底靈石五色流轉；池畔石碑上的古篆讓你明白：以真靈精血為引，可提純主靈根或覺醒一種副異靈根。洗靈池靈侍微笑著朝你點了點頭。',
       reward: { exp: 200000, pot: 55000, gold: 70000 },
     },
     {
       title: '請教洗靈之法', desc: '向雷罡尊者請教洗靈池與靈根修煉（ask 雷罡尊者 about 洗靈池）。',
-      goal: { type: 'ask', npc: `${T}leigang-zunzhe`, topic: '洗靈池|洗靈|靈根' },
+      goal: { type: 'ask', npc: `${L}leigang-zunzhe`, topic: '洗靈池|洗靈|靈根' },
       done: '雷罡尊者聲如悶雷：「洗靈池以真血洗去雜質，一次提純主根，終身只可覺醒一種副異靈根。偽靈根也別喪氣，大乘後期副根威能盡顯，未必不能反超天驕。」他彈了一滴真靈精血到你掌心。',
       reward: { exp: 260000, pot: 60000, gold: 90000, items: [`${W}zhenling-jingxue`] },
     },
     {
       title: '探訪廣寒界殘門', desc: '前往雷鳴大陸極東的廣寒界殘門。',
-      goal: { type: 'enter', room: `${T}guanghan-ruin` },
+      goal: { type: 'enter', room: `${L}guanghan-ruin` },
       done: '月白殘門孤立荒原，石壁上的五光族孔雀浮雕在月光下彷彿活了過來；殘門深處猛地傳來一聲清越雀鳴，五色靈光沖天而起。',
       reward: { exp: 220000, pot: 50000, gold: 80000 },
     },
     {
       title: '廣寒殘靈試煉', desc: '與廣寒界殘門的守護殘靈交手，取得五光族傳承（duel 廣寒殘靈）。',
-      goal: { type: 'duel', target: `${T}guanghan-canling`, count: 1 },
+      goal: { type: 'duel', target: `${L}guanghan-canling`, count: 1 },
       done: '廣寒殘靈化作漫天月華散去，一縷五色真血與一段元磁神光口訣落在你手中。清冷雀鳴漸遠，殘門石碑上浮現一行小字：「五色神光，刷落萬法。」',
       reward: { exp: 560000, pot: 130000, gold: 160000, title: '天淵青冥衛', items: [`${W}wuse-kongque-xue`] },
     },
@@ -79,8 +165,8 @@ const STORY_TIANYUAN = {
 };
 
 const STORY_BAHUANG = {
-  id: 'w-lingjie-bahuang',
-  title: '蠻荒八荒山・八大真靈王與雷鵬古巢',
+  id: 'w-lingjie-xuetian-wilds',
+  title: '血天靈境・蠻荒八大真靈',
   giver: `${W}baize`,
   topic: '八荒山|蠻荒主線|真靈王|驚蟄',
   min: 1369,
@@ -172,7 +258,7 @@ const STORY_MOJIE = {
   topic: '魔劫主線|魔劫降臨|三大始祖|梵聖大乘',
   min: 1688,
   levels: '1688–1950',
-  requires: ['w-lingjie-bahuang'],
+  requires: ['w-lingjie-xuetian-wilds'],
   intro: '人族青元宮偏殿中，莫簡離負手立於星圖前，指尖點在魔界聖域的方向：「魔劫已至。元魘始祖的三首魔蛟與玄天黑匕已現身魔域，寶花始祖態度未明，涅槃始祖更非尋常修士能近。你已入大乘，當往魔劫前線走一遭，探明三始祖虛實；若能補全《梵聖真魔功》涅槃三變、渡過大乘天劫，人族便又多一位扛鼎之人。」',
   steps: [
     {
@@ -297,7 +383,7 @@ const STORY_FENGYUAN = {
   thanks: '大乘韓立望著雲海中的接引台，微微笑道：「靈界這一路，你走得比誰都穩。仙界之路尚未開啟，不妨先享受這片刻清風；來日仙門大開，我們再並肩一戰。」',
 };
 
-export const LINGJIE_STORIES = Object.freeze([STORY_TIANYUAN, STORY_BAHUANG, STORY_MOJIE, STORY_FENGYUAN]);
+export const LINGJIE_STORIES = Object.freeze([STORY_MORTAL_PATH, STORY_OUTER_RISE, STORY_TIANYUAN, STORY_BAHUANG, STORY_MOJIE, STORY_FENGYUAN]);
 export const LINGJIE_STORY_IDS = Object.freeze(LINGJIE_STORIES.map((s) => s.id));
 export const LINGJIE_STORY_META = Object.freeze(Object.fromEntries(LINGJIE_STORIES.map((s) => [s.id, {
   title: s.title, giver: s.giver, min: s.min, levels: s.levels, requires: [...s.requires],

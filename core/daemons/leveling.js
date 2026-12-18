@@ -212,9 +212,12 @@ export default {
     return p.exp;
   },
 
-  _setLevel(p, level) {
+  _setLevel(p, level, opts = {}) {
     p.level = Math.max(1, Math.round(Number(level) || 1));
     this.syncExpFloor(p);
+    if (!opts.fromBody) {
+      try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch { /* 選配 */ }
+    }
     return p.level;
   },
 

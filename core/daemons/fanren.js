@@ -524,6 +524,8 @@ const fanrenDaemon = {
         : null;
     } else fab.natal2 = null;
     this.world?.d?.lingjie?.augment?.(p, f);
+    // v2.1 法體雙修：舊存檔惰性補 body 狀態（不改既有屬性）；fanren.ensure 是玩家進出的共同入口。
+    this.world?.d?.body?.ensure?.(p);
     return f;
   },
 
@@ -713,6 +715,10 @@ const fanrenDaemon = {
       p.level = f.level;
       // 靈界篇等級與經驗雙軌同步：以 leveling.expForCap 補足該等級的技能上限經驗下限。
       try { this.world?.d?.leveling?.syncExpFloor?.(p); } catch { /* 選配 */ }
+    }
+    // 記錄法修軌；體修由 body.temper 獨立提升，主等級=max(法修,體修)。
+    if (f.lingjie?.active) {
+      try { this.world?.d?.body?.recordFaLevel?.(p, f.level); } catch { /* 選配 */ }
     }
     return f.level;
   },

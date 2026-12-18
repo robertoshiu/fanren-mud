@@ -23,7 +23,7 @@ export default {
     if (target.floor && target.floor > (me.tower || 0) + 1 && !(me.wiz >= 2)) {
       return me.tell(`一股無形的力量把你擋了回來——你還沒有擊敗第${cnum(target.floor - 1)}層的守關者。\n`);
     }
-    if (me.isPlayer && me.food <= 0 && me.water <= 0 && w.rng.chance(0.3)) return me.tell('你又餓又渴，兩腿發軟，一步也邁不動。\n');
+    if (me.isPlayer && me.food <= 0 && me.water <= 0 && w.rng.chance(0.3)) return me.tell('你又餓又渴，兩腿發軟，一步也邁不動。請先用 eat 吃東西、drink 喝水，或輸入 supply 查最近的補給處。\n');
     if (me.isPlayer && w.d.service && !w.d.service.confirmEnter(me, target)) return;
     this.moveLiving(me, target, dir);
   },

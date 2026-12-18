@@ -114,6 +114,10 @@ export class Item extends Obj {
     this.uses = proto.uses ?? (proto.drink ? 5 : 0);
     this.book = proto.book || null;
     this.pill = proto.pill || null;
+    // v2.1 體修材料與辟穀丹：實體物品也要帶到，temper／eat 才看得到。
+    this.temperValue = Number(proto.temperValue) || 0;
+    this.temperTier = Number.isFinite(Number(proto.temperTier)) ? Number(proto.temperTier) : null;
+    this.bigu = proto.bigu === true || proto.pill?.effect === 'bigu';
     this.value = proto.value || 0;
     this.weight = proto.weight ?? 1;
     this.equipped = null;
@@ -240,6 +244,7 @@ export class Living extends Obj {
       v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
     }
     if (this.isPlayer) v *= this.world.d?.jobtree?.maxHpMult?.(this) || 1;
+    if (this.isPlayer) v *= this.world.d?.body?.maxHpMult?.(this) || 1;
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return Math.max(1, Math.round(v));
   }

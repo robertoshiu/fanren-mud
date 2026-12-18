@@ -5,6 +5,7 @@ import { makeRng } from './rng.js';
 import { MAIN } from './content/quests.js';
 import { FAMILIES } from './realms.js';
 import { FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP } from './fanren-realms.js';
+import { LINGJIE_SIM_PLAYER_COUNT } from './content/lingjie-sects.js';
 
 export const PULSE_MS = 250;
 const PULSES_PER_HB = 8; // 2 秒
@@ -21,6 +22,7 @@ export class World {
     this.protos = new Map();
     this.zones = new Map();
     this.rooms = new Map();
+    this.roomAliases = new Map();
     this.livings = new Set();
     this.players = new Map();
     this.d = {};
@@ -167,7 +169,7 @@ export class World {
     }
     // v94：222 位模擬玩家啟動防重名（不改世界狀態；只讀目前存活且在場的模擬玩家）。
     const sims = this.d.sim?.all?.() || [];
-    const expectedSims = pure ? 45 : this.lingjieInstalled ? EXPECTED_SIM_PLAYERS + 45 : EXPECTED_SIM_PLAYERS;
+    const expectedSims = pure ? LINGJIE_SIM_PLAYER_COUNT : this.lingjieInstalled ? EXPECTED_SIM_PLAYERS + LINGJIE_SIM_PLAYER_COUNT : EXPECTED_SIM_PLAYERS;
     if (sims.length !== expectedSims) {
       problems.push(`模擬玩家應有 ${expectedSims} 位，實際 ${sims.length} 位`);
     }
@@ -248,7 +250,7 @@ export class World {
   }
 
   room(id) {
-    return this.rooms.get(id) || null;
+    return this.rooms.get(id) || this.rooms.get(this.roomAliases.get(id)) || null;
   }
 
   // 移除一個活物（死亡、下線）

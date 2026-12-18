@@ -1,4 +1,4 @@
-# 凡人修仙傳・靈界篇（fanren-mud）
+# 凡人修仙傳・靈界篇（fanren-mud）v2.1 浩瀚靈界版
 
 [![部署純靈界 fanren-mud 到 GitHub Pages](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml/badge.svg)](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml)
 
@@ -8,9 +8,67 @@
 
 **直接開啟純靈界單檔：** <https://robertoshiu.github.io/fanren-mud/fanren-mud.html>
 
-以 [fss-mud](https://github.com/robertoshiu/fss-mud) 的零相依引擎 Fork 而成的**獨立純血修仙續作**：沿用 Web 終端、Telnet、房間圖、指令解析、地圖、模擬玩家與存檔框架，完全剝離武俠招式包袱，主線聚焦靈界 **L987–L2026**，並以純資料預留仙界 **L2027–L4599**。
+以 [fss-mud](https://github.com/robertoshiu/fss-mud) 的零相依引擎為基礎獨立發展的純血修仙文字 MUD：**8 大板塊・168 房・22 可加入門派・99 名全等級模擬玩家・法體雙修・6 大原作主線・L1 凡人～L2026 大乘圓滿**，並以純資料預留仙界 L2027–L4599。
 
 > 本作是《凡人修仙傳》同人 MUD 練習作品；原作人物、地名與專有名詞屬原作所有。描述、對白、詩號以原作設定為本重寫，不整段轉錄長篇原文。
+
+## v2.1 浩瀚靈界版
+
+### 一、8 大板塊・精確 168 房
+
+| 板塊 ID | 名稱 | 建議等級 | 房數 |
+|---|---|---|---:|
+| `w-lingjie-mortal` | 風元大陸・人族邊陲、四宗外城分脈與天淵外城 | L1–L458 | 28 |
+| `w-lingjie-tianyuan` | 風元大陸・天淵城、聖島、天靈城與地淵 | L230–L1368 | 28 |
+| `w-lingjie-fengyuan-clans` | 風元大陸・飛靈／木／影／角蚩異族疆域 | L459–L1500 | 20 |
+| `w-lingjie-leiming` | 雷鳴大陸與廣寒界秘境 | L666–L1450 | 18 |
+| `w-lingjie-xuetian` | 血天大陸・血骨門與天雲十三族 | L459–L1750 | 20 |
+| `w-lingjie-lingzu` | 靈族聖域・五行靈泉谷、化靈閣與靈皇聖殿 | L1–L1850 | 16 |
+| `w-lingjie-wilds` | 蠻荒界域・八荒山、真靈血池、雷鵬古巢與神識秘境 | L1111–L1920 | 20 |
+| `w-lingjie-mojie` | 魔界聖域・洗煞池、三始祖殿、血光魔海與血祭終局 | L1500–L2026 | 18 |
+| **合計** | **8 大板塊** | **L1–L2026** | **168** |
+
+- 每個板塊都有外圍聚落、客棧／坊市、練功野外、師門聖地與深處核心；全圖由連續蛇行正交路網連通，每條出口互逆。
+- **原有 32 房 ID 全部保留**：其中雷鳴舊房改隸 `w-lingjie-leiming` 的 `leiming-continent`（雷鳴渡口）、`wash-spirit-pool`（洗靈池）、`guanghan-ruin`（廣寒界殘門）；舊 `w-lingjie-tianyuan/*` 位置由 `world.room()` 別名解析，舊存檔 `savedLocation`／舊指令仍可落地。原 `w-lingjie-mojie/linghuang-temple` 同樣以別名接往 `w-lingjie-lingzu/linghuang-temple`。
+- 新板塊純資料在 `core/content/lingjie-v21-world.js`：136 間新房、全年齡怪物、師尊、掌櫃、引路人與掉落；舊 `lingjie-world.js` 保留原 32 房內容再套用 v2.1 擴充。
+- L1–L60 幼年靈鼠、偷穀山雀、竹林青蛇、偷草野犬；L61–L229 青紋毒蛇、靈泉水精、赤尾妖狐、藥谷妖蟒；L230–L458 試煉傀、噬石蟲、礦道石蜥、腐化礦傀；L459+ 靈獸、雷暴幼獅、血沙魔蠍、赤融火衛、蠻荒毒鱷、魔金戰將一直到 L2026 真仙馬良。各等級帶均有常規怪、菁英與守關 Boss，不再有 L1 新手只能面對 L46 以上怪的斷層。
+
+### 二、22 可加入門派・99 名全等級模擬玩家
+
+- **L1 凡人起即可選七大門派**：天淵外門、靈界・太一門（大晉正脈）、靈界・小極宮（大晉冰脈）、靈界・大衍神宗（大晉神識）、靈界・天魔宗（大晉魔脈）、萬妖谷、靈族・化靈閣。
+- 結丹起：青冥衛、百造山／千機閣、巨猿／慶猿聖族、血骨門；元嬰起：天靈城妖族聖殿、天鵬聖族、五光聖族、雷鳴天雷宗；化神起：人族聖島長老會、靈皇聖殿、天雲晶族殿；煉虛起：八荒山真靈王盟、天外神識秘宗；合體起：青元宮、涅槃聖祖宮（含寶花／元魘兩支）。
+- 完整 22 派 id、師尊、駐地、內功、流派與模擬玩家名冊在 `core/content/lingjie-sects.js`。每派有鎮派內功、師門任務、信物、專屬稱號序列；純靈界單機依表訂 `minLevel` 驗收入門，同一世界仍最多同時保有 **4 門**師承（第五門拒絕）。
+- **99 名模擬玩家**覆蓋 L15–L2010，依金字塔分層：凡人～築基 **30**、結丹～元嬰 **28**、化神～煉虛 **21**、合體～大乘 **20**。和舊世界 222 位合計 **321 位**，`world.validate()` 零重名／互含。低階弟子會在外城坊市、藥田、礦洞、四宗分壇與萬妖谷活動；高階分布於族地、雷鳴、血天、靈族聖域與魔劫前線。
+
+### 三、法體雙修（`body`／`temper`／`stance`）
+
+- 新模組 `core/daemons/body.js`、`core/commands/body.js`，狀態存於 `p.fanren.body`（舊存檔惰性補齊）。
+- **主等級 = max(法修等級 faLevel, 體修等級 tiLevel)**；法修由戰鬥、修煉、丹藥正常成長，體修由 `temper` 獨立淬鍊，可反過來拉高主等級。
+- **體修八階**：銅皮境（凡胎鍛骨，L1–229）→ 鐵骨境（L230）→ 銀血境（L459）→ 金身境（L666）→ 玄體境（L987）→ 聖軀境（L1111）→ 真靈法體（L1369）→ 不滅仙軀（L1688）。依序提供物理減傷、氣血上限、近戰破甲、自動辟穀、抗禁法抽藍、渡劫／靈寶減傷、梵聖雙相與天劫成功率。
+- **三大流派**：`ratio = min(fa,ti)/max(fa,ti)`；純法修（ti/fa <0.5）法術／本命飛劍 +20%、法寶冷卻 −1、禁法環境輸出 −50%；純體修（fa/ti <0.5）氣血 ×1.45、雙抗 +25%、免疫禁法抽藍、近戰破甲大幅提升；其餘為法體雙修，`ratio ≥0.75` 觸發共鳴 `1 + 0.25 × ratio`，最高攻防與破境底蘊 +25%。`stance fa|ti|dual` 可切換架勢。
+- **八大淬體聖地**：外城鐵血藥泉（L1）、天魔煉體壇（L1）、妖血淬體潭（L230）、巨猿演武崖（L459）、千雷谷核心（L666）、血煞煉體淵（L987）、真靈血池遺址（L1111）、魔界洗煞池（L1500）。`temper [藥散|妖血]` 消耗對應材料，依靈氣 3x–5x、聖地倍率與共鳴成長；材料不足可用靈石，但不會免費。
+- 連攜：L230+ 靈力灌體、L459+ 百脈煉寶（體修同步溫養本命法寶）、L1369+ 梵聖禦劍、禁法破局（純體修／金身完全免疫，法修於禁法環境輸出減半）。戰鬥 `combat.attack`／`receiveDamage` 已接入法體輸出、防禦、氣血與抗禁法倍率。
+
+### 四、生存閉環與修復
+
+- **L1 本土凡人配發**：靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍（衣甲與武器自動裝備）、辟穀丹×1、凡階淬體藥散×2、低階妖血×1；`p.food = p.maxFood`、`p.water = p.maxWater`，不再開局空腹無水。飛昇新檔另配靈米餅與靈泉葫蘆。
+- **修仙辟穀**：主等級 L230+（築基）飢渴消耗減半；L459+（結丹）、體修銀血境或服辟穀丹自動辟穀，完全不扣飽食飲水。`life.minute` 已套用倍率。
+- **3x–5x 靈界靈氣加速**：本土凡人 L1 起 3 倍，至 L301 提升到 5 倍；實際套用於 `kill`／`fight`（combat.reward）、`dazuo` 內力成長、`practice` 招式熟練與 `temper` 淬體，倉庫／商店／丹藥經驗沿用既有倍率接口。
+- **飢渴停步提示**：移動被餓渴阻擋時明確提示 `eat`／`drink`／`supply`，不再只說路走不通；新手提示與測靈長老、鎮老、四宗接引對話內嵌 `linggen test`、`learn`、`body`、`temper`、`hunt` 指令。
+- 新增 `core/content/lingjie-pure-items.js`（26 件必要通用物品原型，只有物品、無舊房間／NPC）供獨立單機白名單使用；新食物、飲水、衣甲、桃木劍、辟穀丹、淬體藥散、低／中／高／頂階妖血均有實體欄位（`Item` 已擴充 `temperValue`／`temperTier`／`bigu`）。
+
+### 五、六大原作主線（L1–L2026）
+
+| 章 | 主線 ID | 名稱 | 等級 |
+|---|---|---|---|
+| 第零章 | `w-lingjie-mortal-path` | 邊陲凡途・四宗入道 | L1–L458 |
+| 第一章 | `w-lingjie-outer-rise` | 天淵初立・人妖風雲 | L459–L986 |
+| 第二章 | `w-lingjie-tianyuan` | 天淵青冥衛・地淵試煉與雷鳴洗靈 | L987–L1368 |
+| 第三章 | `w-lingjie-xuetian-wilds` | 血天靈境・蠻荒八大真靈 | L1369–L1687 |
+| 第四章 | `w-lingjie-mojie` | 魔劫降臨・魔界三大始祖與梵聖大乘 | L1688–L1950 |
+| 第五章 | `w-lingjie-fengyuan` | 風元血祭・攜蟹道人火須子魔光斬魔王馬良 | L1951–L2026 |
+
+六章以 `requires` 單向串聯（第零→第一→第二→第三→第四→第五），giver 均在安全房，所有房間／NPC／戰鬥目標／獎勵物皆存在；舊四章 id、獎勵、真血收集、涅槃三變與稱號流程保留，新增前兩章接起 L1 凡人至 L986 的敘事與獎勵。
 
 ## 獨立純靈界單機檔：`dist/fanren-mud.html`
 
@@ -18,251 +76,68 @@
 
 - `npm run build` **只產生 `dist/fanren-mud.html`**。`dist/fss-mud.html` 是倉庫庫存的原版檔，維持原狀、不參與此建置，也不被改寫。
 - 純靈界建置入口是 `core/fanren-index.js` → `web/local-fanren.js` ＋ `web/fanren.html`。入口**不 import 舊版 `core/content/index.js`**，打包結果完全不含舊 zone 模組、舊 823 房／城鎮／NPC／星團主線或舊武俠武功；檔名、標題、UI、開場白、快捷按鈕與說明目錄皆為靈界專屬。
-- 新角色只會看到**三種靈界出身**（`1` 本傳飛昇匯入、`2` 預設飛昇新檔、`3` 靈界本土凡人檔），直接以「凡　人　修　仙　傳・靈　界　篇」獨立開場；不會再插入原版星團三出身或 4–6 選項。
-- 世界嚴格只有 **4 板塊／32 房、12 勢力、45 位模擬玩家、43 個實際用到的武功定義**（含 11 基本武功＋靈界師尊傳授的修仙功夫），`world.validate()` 為 0 問題。必要的通用物品（鋼劍、丹藥、妖獸皮、秘笈等 23 件）以 `core/content/lingjie-pure-items.js` 的白名單注入，不引入舊房間。
-- 師門與日常玩法也是純靈界自給自足：四門並修、第五門拒絕；師尊的師門任務使用靈界本地目標（靈田靈鼠、靈礦石傀、靈紋妖狼、靈甲野豬、地淵妖將、廣寒殘靈、雷鵬）與靈界靈草／獸皮收集，不再依賴舊地圖的目標或掉落物。
-- 存檔 namespace 改為 **`fanren-mud:`**，與原版 `fss-mud:` 完全分開；單機 API 為 `window.FANREN_LOCAL`，匯出的存檔封包 `app: "fanren-mud"`、`payload.prefix: "fanren-mud:"`。兩邊的 localStorage、匯出檔與 UI 偏好互不覆蓋。
-- 原始共享引擎／決定性測試仍保留：`web/local.js` 與 `dist/fss-mud.html` 是原版基準，用來驗證未混入靈界；`createWorld({ lingjie: true })` 的舊延遲掛載供伺服器相容使用，但純靈界單機版不經該入口。
-
-## v102 漏洞同步修補
-
-- **預設玩家不再跳過等級進度**：`p.level` 可維持 `null`（相容舊存檔），但 `leveling.isActive` 對所有玩家為真，`levelOf` 改以 `skills.cap(p)` 估算。戰鬥獎勵、丹藥與主線里程碑的百分比推進、破境緩衝、小幅越級倍率（3–9 級差 ×1.5～×2.5）都自預設角色起生效。
-- **跳級後經驗落地**：由 `expForCap(level, player)` 反推 `skills.cap` 公式，跳級／鎖頂／百分比／破境／`setLevel` 都以 `_setLevel` 同步把 `p.exp` 補到新等級的技能上限經驗下限，不會再出現「訊息跳了 14 級、畫面與武功上限還停在舊級」。同一具名對手同一大境界重複擊殺會明確提示「越級頓悟已認領」，不再靜默。
-- **傷害與擊殺歸屬**：`receiveDamage` 的 `damageBy` 與 `combat.die` 的獎勵／任務／懸賞認定，統一解析玩家本人、`isFatima.owner`、式神／召喚物／傀儡的 `owner`／`master`、`sim.ally.leader`；不再把這些來源稀釋到 `'other'`。NPC 的師徒 `master`（師門資料）不會被誤認為玩家主人。
-- **多師門任務並存**：`p.quests.sects[family]` 每門一件，舊 `p.quests.sect` 是自動遷移的可讀寫鏡子（舊存檔一載入就升級，新存檔兩者都寫）。同門仍限一件；不同門可同時接取，`onKill`／`onGet`／`onGive` 各自遍歷並標示「師門任務・門派名」。`quest` 日誌改列「【師門任務（共 N 件）】」、逐條門派／目標／進度／指定覆命師父與跑圖提示，完成列 `[已完成・向 師父 覆命]`；`score` 與登入歡迎訊息都有「身負師門：門派（n/c）、門派（可覆命）」摘要。`quest cancel <門派名>` 可只放棄一門；只有一件時 `quest cancel` 可直接用，多件不指定會列清單要求指定；取消或叛師只收回該門的密函。
-- **四門靈界師承**：同一靈界篇世界（`凡人修仙傳・靈界篇`）`sectLimit=4`，可同時拜入四個不同靈界勢力（一門限一位師父、最多四門並修），第五門才拒絕；舊世界 13 門與加拜規則不變，全資料片合計最多 `TOTAL_SECT_SLOTS=17` 門。叛逆可只退一門，各門師門任務／貢獻獨立。
-- **招式更名集中化**：各武功模組保留可直接 import 的冪等更名，`core/content/index.js` 進一步在所有武功（`skills`、`related`、`sect-arts`、`extra-sects`、`jinyong-arts`、`fengyun-arts2`、`gulong-arts`、`fanren-arts`）都合併進同一份 `skills` 後統一 `applyAllPerformRenames(skills)`，補齊後載武功。修仙青元劍訣的「萬劍歸宗」正名為「青元劍潮」；`world.validate()` 加入全域招式名重複檢查。存檔只存技能 id，舊檔重載即套用新版招式名，不需手動改 localStorage。
-
-## 立即遊玩
-
-需要 Node.js 18 以上，不需 `npm install`，沒有第三方執行期相依。
-
-```powershell
-npm start
-# 或
-node server/main.js
-```
-
-- Web 終端：<http://localhost:8080/>
-- Telnet／MUD 客戶端：`127.0.0.1:4000`（UTF-8，支援 GMCP `Char.Vitals`／`Room.Info`）
-- 環境變數：`FSS_HOST`、`FSS_HTTP_PORT`（或 `PORT`）、`FSS_TELNET_PORT`、`FSS_DATA`
-- 存档位置：`data/players/<代號>.json`、`data/world.json`；設定在 `config.json`
-- `config.json` 的 `"lingjie": true` 會令伺服器啟動時預載靈界篇；`server/main.js` 亦接受 `createWorld({ lingjie: true })`
-
-**獨立純靈界單機 HTML**（直接雙擊即可遊玩；存檔在瀏覽器 localStorage，可從上方匯出／匯入整份存檔）：
-
-```powershell
-npm run build
-# 只產生／更新 dist/fanren-mud.html；原版 dist/fss-mud.html 原封不動
-# 以瀏覽器開啟 dist/fanren-mud.html（單一離線 HTML，無外部 JS/CSS/manifest 相依）
-```
-
-存檔在 `fanren-mud:p:<代號>`／`fanren-mud:state`／`fanren-mud:last`；原版 `fss-mud:*` 不會被讀寫。兩份 HTML 可以同時放在 `dist/`，各自開啟、各自存檔、互不干擾。
+- 最新純靈界世界：**8 板塊／168 房、22 門派、99 位模擬玩家、六章主線、法體雙修**，`world.validate()` 為 0 問題。純靈界 entry 只帶自身資料與 26 件白名單通用物品，不引入舊房間。
+- 新角色只會看到**三種靈界出身**（`1` 本傳飛昇匯入、`2` 預設飛昇新檔、`3` 靈界本土凡人檔），直接以「凡　人　修　仙　傳・靈　界　篇」獨立開場；不會再插入原版星團三出身或 4–6 選項。共用伺服器版仍保留原 1–3＋4–6 相容流程。
+- 師門與日常玩法純靈界自給自足：四門並修、第五門拒絕；師尊的師門任務使用靈界本地目標與靈界靈草／獸皮收集，不再依賴舊地圖的目標或掉落物。
+- 存檔 namespace 為 **`fanren-mud:`**，與原版 `fss-mud:` 完全分開；單機 API 為 `window.FANREN_LOCAL`，匯出的存檔封包 `app: "fanren-mud"`、`payload.prefix: "fanren-mud:"`。兩邊的 localStorage、匯出檔與 UI 偏好互不覆蓋。
+- 原始共享引擎／決定性測試仍保留：`web/local.js` 與 `dist/fss-mud.html` 是原版基準，用來驗證未混入靈界。
 
 ### GitHub Actions 自動部署
 
 - `.github/workflows/pages.yml` 在 push 到 `main` 或手動 `workflow_dispatch` 時執行。
-- Build job 依序跑全部 **665 項測試**、`npm run build`、檢查 `dist/fanren-mud.html` 存在，並只把這個純靈界檔複製成 Pages artifact 的 `index.html`／`fanren-mud.html`；artifact 不含 `fss-mud.html`、舊 zone 或任何混合版。
-- Deploy job 透過官方 `actions/deploy-pages` 發布到 **<https://robertoshiu.github.io/fanren-mud/>**。Pages 的 Build and deployment source 設為 **GitHub Actions**，不是舊的 branch／`dist/site` 發佈方式。
-- repo 是 `robertoshiu/fanren-mud` **直接 new 的獨立 repository**（`isFork: false`）；不是把 GitHub 上的 `robertoshiu/fss-mud` rename。原有 Git commit 歷史保留以標示來源，原版 repo／原版 `dist/fss-mud.html` 仍獨立存在。
+- Build job：跑全部測試、`npm run build`、檢查 `dist/fanren-mud.html`，只把純靈界檔複製成 Pages artifact 的 `index.html`／`fanren-mud.html`；artifact 不含 `fss-mud.html`。
+- Deploy job：透過官方 `actions/deploy-pages` 發布到 **<https://robertoshiu.github.io/fanren-mud/>**，Pages source 為 **GitHub Actions**。
+- repo 是 `robertoshiu/fanren-mud` **直接 new 的獨立 repository**（`isFork: false`）；不是把 GitHub 上原版 `fss-mud` rename。原有 Git commit 歷史保留以標示來源。
 
-## 遊戲特色
+## 立即遊玩與建置
 
-### 一、三種開局出身
+需要 Node.js 18 以上，不需 `npm install`，沒有第三方執行期相依。
 
-**獨立純靈界單機版**創角流程只列靈界三出身（`1/2/3`）；共用伺服器版在原有星團三出身（`1–3`）後提供靈界三出身（`4–6`）。亦可在遊戲中輸入 `lingjie start ...`；完整比較可看 `guide lingjie`、`lingjie`。
-
-| 獨立版／共用版 | 出身 | 起始 | 內容 |
-|---|---|---|---|
-| 1／4 | 本傳飛昇匯入檔 | L987–L1110 原樣繼承 | 驗證本傳 HMAC-SHA256「飛昇玉簡 JSON」，全額繼承靈根、掌天瓶、本命青竹蜂雲劍、虛天鼎／風雷翅／元磁神光／乾藍冰焰、天煞魔屍／五子同心魔／銀罡傀儡、噬金蟲／啼魂獸／豹麟獸／銀月／大衍神念、真靈古羽／精血殘片與 `w-xiuzhen` 武道金丹／佛道舍利。武俠招式剝離為永久被動「下界武道真意（初入靈界神識／體魄 +5%）」。 |
-| 2／5 | 預設飛昇新檔 | L987 化神初期，靈界飛昇台 | 自選五行或風／雷／冰／暗／天靈根（獨立版 `2 wind`、共用版 `5 wind`；省略為 `zhen` 五行真靈根），配發標準化神過渡套裝（袍、冠、靴、帶）、基礎本命飛劍與 1 具標準銀罡傀儡（第 1 槽）。本傳限定異寶可以天淵城拍賣會／地淵秘境同階靈寶替代。 |
-| 3／6 | 靈界本土凡人檔 | L1 靈界普通人，人族邊陲小鎮 | 從零體驗；靈界靈氣 **3x–5x** 加速修煉（L1 3x，隨等級提高至 5x；戰鬥與丹藥經驗皆套用），在世家測靈廳 `linggen test <root>` 覺醒靈根，經天淵外門養成，L987 與飛昇路線 100% 匯流。 |
-
-本傳玉簡匯入：先在能飛昇的人界角色上 `ascend export`，再在新角色或續作角色輸入：
-
-```text
-ascend import <完整飛昇玉簡 JSON>
-# 或創角選 1（共用伺服器版 4），貼上玉簡 JSON
-# 或 lingjie import <JSON>
+```powershell
+npm start                       # Web 終端 http://localhost:8080/、Telnet 127.0.0.1:4000
+npm run build                   # 只重新打包獨立的 dist/fanren-mud.html；原版 fss-mud.html 不觸碰
+npm test                        # 全部 671 項測試
+node --test tests/lingjie-v21.test.js   # v2.1 專項：世界／門派／法體／生存／六主線
 ```
 
-驗證失敗、格式錯誤、等級不在本傳化神 L987–L1110 時一律拒絕，不改出身、不掛載世界。成功時自動列點所有繼承資產。長 JSON 指令已放寬至 16 KB，Web、Telnet 與單機皆可貼上。
+**獨立純靈界單機 HTML**：以瀏覽器直接開啟 `dist/fanren-mud.html`（單一離線 HTML，無外部 JS／CSS／manifest 相依）。存檔在 `fanren-mud:p:<代號>`／`fanren-mud:state`／`fanren-mud:last`，可從上方匯出／匯入整份存檔。原版 `fss-mud:*` 不會被讀寫，兩份 HTML 可同時放在 `dist/` 各自遊玩。
 
-### 二、境界階梯與鎖頂
+伺服器版：`npm start`；環境變數 `FSS_HOST`、`FSS_HTTP_PORT`（或 `PORT`）、`FSS_TELNET_PORT`、`FSS_DATA`；存檔在 `data/players/<代號>.json`、`data/world.json`，設定在 `config.json`。`config.json` 的 `"lingjie": true` 令共用伺服器預載 v2.1 靈界 world（舊 823 房 + 新 168 房 = 991 房、321 位模擬玩家）；部署到 Pages 的是純靈界 168 房。
 
-| 境界 | 等級 | 解鎖內容 |
-|---|---|---|
-| 凡人～築基 | L1–L458（鎖頂 L458） | 靈界土著凡人、靈氣 3x–5x、外城靈田／世家測靈廳／天淵外門試煉 |
-| 結丹 | L459–L665 | 外門試煉、低階靈礦、外圍妖林 |
-| 元嬰 | L666–L986 | 天淵外圍世家大比、青冥衛預備營、化神渡劫 |
-| 化神 | L987–L1110（鎖頂 L1110） | 三出身匯流、靈界飛昇台、青冥衛初階任務 |
-| 煉虛 | L1111–L1368（鎖頂 L1368） | 地淵妖巢深層、雷鳴大陸洗靈池、廣寒界殘門 |
-| 合體 | L1369–L1687（鎖頂 L1687） | 超十級真靈神獸雷鵬、噬金蟲王／啼魂獸完全體、蠻荒與魔劫前線 |
-| 大乘 | L1688–L2026（鎖頂 L2026） | 莫簡離、八大真靈王、魔界三始祖、蟹道人、火須子、魔光與血祭魔王馬良 |
-
-現行靈界篇上限 **L2026（大乘大圓滿）**；`breakthrough` 在 L2026 會明確提示仙界通道尚未開啟、底蘊完整封存。舊 `FANREN_LEVEL_CAP=1110`、舊 `REALM_CAPS` 與舊人界世界仍保留相容（原 823 房、222 位舊模擬玩家）。
-
-越級：`ΔL = min(floor((Lm − Lp) / 2 × k), 60)`，傷害佔比 `k ≥ 30%`，單挑 k=1；靈界大境界鎖頂依序 L1110 → L1368 → L1687 → L2026，溢出轉破境契機（上限 +35%）。戰鬥等級差：本傳 L1–L1110 沿用 ±45，靈界起用前向公式 ±50 與大境界壓制，整體傷害係數仍夾在 0.25–2.2。
-
-**仙界預留（active=false）**：真仙 L2027–L2344、金仙 L2345–L2788、太乙 L2789–L3455、大羅 L3456–L4320、道祖 L4321–L4599（全宇宙終極上限）。資料驅動 `REALMS[]`／`PLANES`／`REALM_CAPS_FULL`；開啟仙界只切換設定，不需重寫 `combat.js`。`PLANES.xianjie` 已定義仙靈力／仙元石與經驗吸收率 ×10；靈根 `laws: []`、法寶 `tier: 'immortal'`、仙傀／三尸化身掛點均已預留。
-
-### 三、靈界全地圖：4 板塊 × 8 房＝32 房
-
-全部 `aura: 'spirit_rich'`，四板塊以蛇行路網互逆相連，無倒置、無單向；可經 `travel` 地標前往（載入靈界後才加入導航表，不污染舊世界）。
-
-- **板塊零・靈界人族下轄外城（L1–L986）**：人族邊陲小鎮 → 靈氣藥田 → 世家測靈廳 → 天淵外門演武場 → 低階靈礦洞 → 靈獸外圍林 → 聚靈試煉塔 → 外城傳送廣場
-- **板塊一・天淵城與雷鳴大陸（L987–L1368）**：靈界飛昇台 → 天淵城・外城坊市（天淵拍賣會）→ 天淵城・青冥衛任務殿 → 天淵城・百造閣 → 地淵妖巢 → 雷鳴大陸 → 雷鳴大陸・洗靈池 → 廣寒界殘門
-- **板塊二・蠻荒界域與神獸古巢（L1369–L1820）**：蠻荒八族邊境 → 八荒山外圍 → 八荒山・真靈王殿 → 真靈血池遺址 → 雷鵬神禽古巢遺址 → 上古真靈禁地 → 蠻荒古傳送壇 → 跨族集結營
-- **板塊三・魔劫聖域與風元大乘終局（L1688–L2026）**：魔劫前線戰場 → 魔界聖域入口・涅槃始祖殿 → 魔界聖域・寶花始祖行宮 → 魔界聖域・元魘始祖魔域 → 人族青元宮 → 靈皇聖殿 → 風元大陸・血祭祭壇 → 飛昇仙界接引台
-
-### 四、靈界完全體核心系統
-
-#### 《驚蟄十二變》完整十二真靈
-
-首次進入 `spirit_rich` 且達 L987 會提示「靈界元氣充沛！」。`blood list` 看血譜／已收集，`blood inspect <真靈>` 看被動與神通，`blood absorb <真靈>` 於各來源地吸納未收集真血，`transform <真靈名>` 展開完整法相，`transform off` 收起；`transform` 查目前法相。人界及非 `spirit_rich` 一律提示靈氣不足，完整變身只在靈界解鎖。
-
-1. 真龍（真靈血池／龍族遺跡）— 全屬性與真元暴漲、真龍吐息破防
-2. 真鳳（天鳳遺羽／冰鳳線）— 極炎神火範圍、一次致命傷鳳火浴火回復 35%
-3. 游天鯤鵬（八荒山岳冕傳承、與古羽共鳴）— 空間遁速、風雷雙系增傷
-4. 山嶽巨猿（山嶽試煉）— 最高肉身防禦、法體雙修物理爆發
-5. 五色孔雀（五光族遺跡／元磁神光）— 五色神光刷落五行法寶、五行減傷
-6. 雷鵬（超十級神獸，古巢）— 與辟邪神雷連動增傷 +25%、極速閃避
-7. 九天青鸞（魔界／靈界秘境）— 風刃連擊、每回合淨化己方全體負面
-8. 玄武（小修羅界／極寒深淵）— 最強水土防禦、反彈傷害
-9. 騰蛇（蠻荒毒沼／上古遺蛻）— 神識震懾、蝕骨魔毒剋高回復
-10. 麒麟／墨麒麟（靈界古遺跡）— 祥瑞與墨焰雙態、法寶暴擊與全五行抗性
-11. 蜃龍（幻海秘境）— 蜃氣幻境大幅降低 Boss 命中與必殺
-12. 羅睺（八荒山羅睺試煉，可替換 **朱厭／霸下**）— 吞噬魔氣真元化護盾、專克魔劫
-
-法相數值在 `combatModifiers(p)`／`jingzheModifiers` 中合併，實戰由 `combat.js` 套用增傷、減傷、辟邪神雷倍率等；`blood list` 顯示每項收集狀態與解鎖等級，`weakpointHint` 等神識海被動持續生效。洗靈池消耗真血實物不影響已登錄的血譜。
-
-#### 三槽化身傀儡、出戰靈獸與神識海
-
-- 三槽 `deploy <1|2|3> <單位>` 各自獨立 HP、不壓縮戰陣；**嚴禁同一單位佔兩槽**，五子同心魔是單一實體，只佔 1 槽。
-- 完整可部署：第二元嬰・天煞魔屍（替劫／攻伐）、五子同心魔、銀罡元嬰後期傀儡、魔化修羅傀儡（靈界新煉）、**蟹道人**（L1940 偽仙傀儡王牌）。
-- 出戰靈獸 1 位：噬金蟲王完全體、啼魂獸完全體、**火須子**（L1688+，與馬良同期）、豹麟獸高階體（另保留舊三獸）。境界不足會拒絕出戰。
-- 神識海 2 位純被動：大衍神君神念碎片、銀月（靈界完全體：全法寶 +22%、弱點破防）、**魔光**（L1688+，免疫幻術，對魔族與馬良血祭法陣破防 +25%）、**玄天斬靈劍靈**（L1951+，玄天斬靈劍冷卻 −1 回合）。`spirit bind 1|2 <靈獸>`、`spirit unbind 1|2|all` 或 `pet sea <靈獸>`；出戰與神識海不可混放。
-
-#### 神識御寶 6 格輪盤與第二本命槽
-
-- 6 格主動輪盤：虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺，新增終局候選 **玄天斬靈劍**（`tier:'immortal'`）；`fabao equip`、`unequip`、`auto`、`list`。六格嚴格不重複。
-- 大乘（L1688+）可同時懸浮御使 **4 件法寶連攜**（結丹 1／元嬰 2／化神～合體 3／大乘 4；`activeLimit`／`chainLimit`）。
-- 本命槽開放至 **2 格**：第一槽為本命青竹蜂雲劍（或預設飛昇的基礎本命飛劍），第二槽以 `fabao natal 玄天斬靈劍` 入駐（須 L1688+ 並持有），`fabao natal clear` 卸下。`treasureStats` 回傳 `natalSlots`、`natalSlotLimit: 2`。
-
-#### 《梵聖真魔功》三頭六臂・涅槃三變與洗靈池
-
-```text
-# 達大乘 L1688+，至魔界聖域・涅槃始祖殿
-ask 涅槃始祖 about 梵聖真魔功
-# 或 nirvana learn（需在涅槃始祖殿）；nirvana 查看狀態
-```
-
-補全三變後永久增幅：物理傷害 +15%、法術傷害 +15%、所受傷害 −10%、法寶傷害 +10%，與驚蟄十二變、六格輪盤共鳴。主線三的 ask 步驟會同時完成學習。
-
-雷鳴大陸・洗靈池（`travel 洗靈池`）：
-
-```text
-wash                         # 查看主／副靈根、有效倍率、真血存量
-wash purify                  # 提純主靈根：純度 +8%，上限 200%
-wash awaken wind             # 覺醒副異靈根（風／雷／冰／暗；終身一次；不可同主根）
-```
-
-每洗一次消耗 1 份真靈精血（通用真靈精血、精血殘片或任一真靈真血）。偽靈根於大乘後期 L1688+ 觸發底蘊反超（等效 +0.85x），副異靈根同時全額發揮，實現後期逆襲；主副靈根均預留 `laws: []`。
-
-### 五、12 大拜師勢力 × 45 位原著小人物模擬玩家
-
-靈界 12 派各配置 2–4 位模擬玩家：前 10 派各 4 位＋靈皇聖殿 3 位＋天外神識秘宗 2 位＝**45 位**。全數取自原著靈界／魔界／蠻荒支線小人物，`world.validate()` 校驗 267 位模擬玩家（222 舊＋45 新）零重名、零互含；靈界共有 53 位核心／掌門／妖獸 NPC。**同一靈界篇世界開放 4 個師門名額**：12 派中可任選四門同時拜師（一門限一師傅），第五門才會被拒；每門師門貢獻、稱號與每師門一件的師門任務各自獨立。
-
-| # | 勢力 | 核心流派 | 模擬玩家 |
-|---|---|---|---|
-| 1 | 天淵城・青冥衛 | 巡邏戰技、驚蟄十二變入門 | 柳水兒、石昆、白果兒、雷蘭 |
-| 2 | 青元宮 | 辟邪神雷＋72 口青竹蜂雲劍陣 | 海大少、田飛兒、石堅、白璧 |
-| 3 | 雷鳴・天雷宗 | 雷靈根極致炮台、洗靈池加成 | 林銀屏、金越禪師、葉穎、趙無歸 |
-| 4 | 百造山／千機閣 | 3 槽傀儡、6 格法寶溫養 | 千機子、玄青子、公孫杏、魯百巧 |
-| 5 | 八荒山・真靈王盟 | 驚蟄十二變十二神獸切換 | 利奇馬、小白、柳自在、車騎恭 |
-| 6 | 天鵬聖族 | 風雷極速先手、超十級雷鵬血脈 | 金悅、白鳳、魚店主、青龍上人 |
-| 7 | 巨猿／慶猿聖族 | 極致肉身近戰爆發、硬扛坦傷 | 袁罡、蒙山、石猛、熊闊 |
-| 8 | 涅槃聖祖宮 | 梵聖真魔功・涅槃三變法體雙修 | 黑鄂、碧影、赤煞、玄冥子 |
-| 9 | 寶花聖域 | 玄天仙藤木系控場、靈植催熟毒傷 | 六足、血光、枯骨、花影 |
-| 10 | 元魘魔宮 | 暗靈根魔器流、強化出戰靈獸 | 毒龍尊者、陰煞魔君、黑瞳、紫血 |
-| 11 | 靈皇聖殿 | 五行／元磁法術炮台、高真元連攜 | 木青、彩流罌、金靈子 |
-| 12 | 天外神識秘宗 | 幻術神識破防、雙神識海寄宿增幅 | 心魔子、幻月散人 |
-
-各派師尊（青冥衛金青、青元宮韓立、天雷宗雷罡尊者、千機閣千機老祖、真靈王盟白澤、天鵬岳冕、巨猿山嶽巨猿、涅槃始祖、寶花始祖、元魘始祖、靈皇、天外神識秘宗幻月老祖）皆為可 `bai` 拜師的 NPC，12 門靈界內功於載入時注入。舊人界 19 派、萬界 78 派與星團內容在舊世界完全保留；靈界 12 派只在續作載入後加入。
-
-**仙界 9 大勢力預留**（36 名仙界模擬玩家未安裝；與靈界 12 派合計 21 勢力）：天庭（時間法則）、輪迴殿（輪迴法則）、真言門（彌羅老祖時間古宗）、燭龍道、九元觀、金源仙宮、太歲仙府、蠻荒仙庭、灰界／九幽魔宗。
-
-### 六、四大單向主線（L987–L2026）
-
-1. **《天淵青冥衛・地淵試煉與雷鳴洗靈》** L987–L1368，9 步：飛昇台落地 → 青冥衛報到 → 深入地淵 → 斬地淵妖王 → 覆命 → 赴雷鳴大陸 → 抵洗靈池 → 請教雷罡尊者 → 探廣寒界殘門／廣寒殘靈試煉（得五色孔雀真血與稱號「天淵青冥衛」）
-2. **《蠻荒八荒山・八大真靈王與雷鵬古巢》** L1369–L1687，12 步：白澤問心 → 岳冕鯤鵬 → 墨玉麒麟 → 山嶽巨猿 → 柳岐青鸞 → 羅睺吞魔（朱厭／霸下）→ 真靈血池 → 雷鵬古巢 → 斬超十級雷鵬 → 上古真靈禁地 → 蠻荒古傳送壇 → 白澤覆命（十二真血集齊、稱號「蠻荒真靈盟主」）
-3. **《魔劫降臨・魔界三大始祖與梵聖大乘》** L1688–L1950，10 步：莫簡離問計 → 魔劫前線 → 魔界聖域涅槃殿 → 補全梵聖涅槃三變 → 寶花行宮 → 結盟 → 元魘魔域 → 迎戰元魘始祖 → 請教大乘天劫 → 莫簡離覆命（稱號「梵聖大乘」）
-4. **《風元血祭・攜蟹道人火須子魔光斬魔王馬良》** L1951–L2026，7 步：青元宮整備 → 蟹道人破陣之策 → 火須子出戰同行 → 魔光寄宿神識海 → 風元血祭祭壇 → 斬血祭魔王馬良（L2026）→ 飛昇仙界接引台（稱號「靈界大乘圓滿」）
-
-主線 `requires` 單向串聯、giver 皆在安全房、戰鬥及擊殺目標 0 重複；完成主線二會集齊十二真靈血。主線三與涅槃始祖的 ask 互動同時觸發涅槃三變學習，不會吃掉任務推進。
-
-### 七、導引與防呆
-
-```text
-guide lingjie      續作總覽：三出身、境界、32 房、12 勢力、45 模擬玩家、四主線、仙界預留
-guide sects        12 大拜師勢力／推薦靈根／流派／師尊駐地／45 位模擬玩家名單
-guide jingzhe      驚蟄十二變十二真靈、被動、神通、來源、真血物品與收集法
-guide wash         雷鳴大陸洗靈池：提純、覺醒副靈根、偽靈根後期反超
-guide maliang      血祭魔王馬良（L2026）戰前整備清單與接引台防呆
-guide lingjie_origins  三出身比較；guide lingjie_factions  12＋9＝21 勢力
-```
-
-同文可用 `help <主題>`；`help` 目錄已收錄 `help lingjie`、`help sects`、`help jingzhe`、`help wash`、`help maliang`。首次情境提示：進入 `spirit_rich` 且 L987+ 提示驚蟄；首次抵達雷鳴大陸提示洗靈池；進入血祭祭壇前（及該板塊入口）自動顯示馬良戰前整備；抵達飛昇仙界接引台或 L2026 時顯示「你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。」再訪接引台仍會顯示。
-
-戰前清單：辟邪神雷破血祭護盾；三槽化身部署蟹道人／天煞魔屍／五子同心魔；出戰靈獸火須子；神識海寄宿魔光；六格輪盤四寶齊出；驚蟄法相與梵聖涅槃三變；與大乘韓立、莫簡離、蟹道人、火須子、魔光、寶花始祖、八大真靈王聯軍。
-
-## 常用指令
+## 常用新指令
 
 | 指令 | 用途 |
 |---|---|
-| `lingjie`／`realm`／`realm aura` | 續作狀態、等級境界、大境界鎖頂、靈氣界權限 |
-| `lingjie start new [root]`／`lingjie start local [root]` | 既有角色轉入預設飛昇／本土凡人開局（建議新角色） |
-| `ascend import <JSON>`／`lingjie import <JSON>`／`ascend new [root]`／`ascend mortal [root]` | 三出身入口 |
-| `lingjie`／`fanren`／`fanren status` | 靈根、掌天瓶、3 槽傀儡、靈獸、法寶、驚蟄真血、涅槃三變 |
-| `blood list`／`blood inspect <真靈>`／`blood absorb <真靈>` | 驚蟄血譜／真靈詳情／來源地吸納 |
-| `transform <真靈>`／`transform off` | 展開／收起真靈法相 |
-| `wash`／`wash purify`／`wash awaken <wind\|thunder\|ice\|dark>` | 洗靈池 |
-| `deploy 1\|2\|3 <傀儡>`／`deploy recall`／`slots`／`avatar mode 攻伐\|替劫` | 三槽化身傀儡 |
-| `pet active <靈獸>`／`pet sea <靈獸>`／`spirit bind 1\|2 <靈獸>` | 出戰 1／神識海 2 |
-| `fabao`／`fabao equip <法寶>`／`fabao auto on`／`fabao natal <法寶>` | 六格輪盤與第二本命槽 |
-| `nirvana [learn]`／`ask 涅槃始祖 about 梵聖真魔功` | 梵聖真魔功・涅槃三變 |
-| `bai <師尊>`／`skills <師尊>`／`learn <師尊> <內功>`／`enable force <內功>` | 12 勢力拜師與功法 |
-| `travel <靈界地標>`／`quest`／`guide <主題>`／`help <主題>` | 導航、四主線、說明 |
-| `quest cancel <門派名>` | 多師門時只放棄指定門派的任務（只有一件可省略門派名） |
+| `body`（或 `body status`） | 檢視法修／體修雙軌等級、八階體修境界、流派、共鳴與實戰加成 |
+| `temper [藥散\|妖血]` | 於八大淬體聖地消耗材料淬體；體修可獨立拉高主等級 |
+| `stance fa\|ti\|dual` | 切換法修禦寶／體修硬扛／法體連攜架勢 |
+| `linggen test <靈根>` | 世家測靈廳覺醒靈根；凡人開局提示已內嵌 |
+| `bai <師尊>`／`skills <師尊>`／`learn <師尊> <內功>` | 22 門派入門（純靈界依 minLevel）、學功法與內功 |
+| `ask <師尊> about 任務`／`quest`／`quest cancel <門派名>` | 師門任務（靈界本地目標）、多師門日誌與指定取消 |
+| `travel <地標>`／`quest`／`guide <主題>`／`help <主題>` | 靈界八板塊導航、六大主線與說明 |
+| `blood list`／`transform <真靈>`／`wash`／`nirvana` | 驚蟄十二變、真血收集、洗靈池與梵聖涅槃三變（v1 系統全保留） |
 
 ## 測試與開發
 
-```powershell
-npm test                       # 全部測試（642 項舊相容回歸＋13 項靈界驗收＋5 項 v102 修補回歸＋5 項獨立純靈界回歸，共 665 項）
-node --test tests/lingjie.test.js tests/v102-fixes.test.js tests/fanren-standalone.test.js
-npm run build                  # 只重新打包獨立的 dist/fanren-mud.html（原版 dist/fss-mud.html 不觸碰）
-node tools/check-world.mjs     # 舊世界內容檢核
-```
+- `npm test`：**671 項全部通過**（既有相容回歸＋靈界 v1、v102 修補＋v2.1 專項 6 項與更新後的獨立純靈界套件）。
+- `tests/lingjie-v21.test.js`：v2.1 八大板塊精確房數與 168 房互逆連通、舊座標兼容、22 派門檻／師尊／99 人名冊、體修八階／三流派／共鳴公式、開局物資吃喝、L230 半耗與 L459 辟穀、六主線 metadata／目標／獎勵存在性。
+- `tests/lingjie.test.js`：原靈界核心驗收已改為 v2.1 的 8 板塊／22 派／99 模擬玩家／六主線期望，仍覆蓋境界、HMAC 玉簡、驚蟄十二變、三槽傀儡、神識海、第二本命槽、洗靈池與終局馬良。
+- `tests/fanren-standalone.test.js`：獨立純世界、純創角、VM 沙盒 `FANREN_LOCAL`／`fanren-mud:` 存檔、`dist/fanren-mud.html` 不含 `fss-mud` 或舊 zone 模組、原版 `fss-mud.html` 未被混入、純靈界四門師承。
+- 舊共享世界：`core/index.js` 的 `makeWorld()`／`createWorld()` 預設仍只有舊 823 房、222 位舊模擬玩家；當玩家選靈界出身、讀靈界存檔或 `createWorld({ lingjie: true })` 時才掛上 v2.1 靈界 168 房、22 派、99 位模擬玩家、六主線（舊 + 新 = 991 房、321 模擬玩家）。`core/fanren-index.js` 純靈界入口則從空 zone 開始，只掛 168 房。
 
-舊共享世界採**延遲掛載**：`core/index.js` 的 `makeWorld()`／`createWorld()` 預設仍只有舊 823 房、222 位舊模擬玩家（保障舊回歸與既有世界狀態）；當玩家選擇任一靈界出身、匯入飛昇玉簡、讀取靈界存檔，或呼叫 `w.d.lingjie.install()`／`createWorld({ lingjie: true })`，才掛上四板塊 32 房、12 派、45 位靈界模擬玩家、12 門內功與四主線。`server/main.js` 依 `config.json` 的 `lingjie: true` 預載，這是共用伺服器版的相容行為。
+## 主要檔案
 
-**獨立純靈界版走另一條路**：`core/fanren-index.js` 的 `createWorld()` 強制 `pureLingjie`，從空 `zones: []` 起步，只掛靈界 zone；不載舊 823 房、不註冊舊模擬玩家、不把舊武功塞進玩家技能表。`web/local-fanren.js` 是它唯一的單機瀏覽器入口；`npm run build` 由此輸出 `dist/fanren-mud.html`。舊 `web/local.js` 保留為原版基準，不再被新 build 使用。
+- `core/content/lingjie-sects.js`：8 板塊、22 門派、師尊、99 位模擬玩家等級計畫與仙界 9 勢力預留
+- `core/content/lingjie-v21-world.js`：v2.1 136 新房間、全年齡怪物、師尊／掌櫃／引路人、新物品、舊房移隸與全圖路網重建
+- `core/content/lingjie-world.js`／`lingjie-stories.js`／`lingjie-forms.js`／`lingjie-help.js`：原 32 房與 v1 系統、六章主線、驚蟄／洗靈／涅槃、說明
+- `core/content/lingjie-pure-items.js`：26 件純靈界必要通用物品原型（只含物品，無舊房間／NPC）
+- `core/daemons/body.js`／`core/commands/body.js`：法體雙修、八階、共鳴、八大淬體聖地與 `body`／`temper`／`stance`
+- `core/daemons/lingjie.js`：出身、HMAC 匯入、真血／法相、洗靈、涅槃、第二本命槽、動態鎖頂、延遲安裝、地標與狀態
+- `core/daemons/fanren.js`／`leveling.js`／`combat.js`／`cultivate.js`／`life.js`／`move.js`／`entity.js`：法修記錄、體修加成、經驗同步、傷害歸屬、辟穀與飢渴、靈氣加速
+- `core/daemons/quest.js`／`sim.js`／`world.js`：多師門本地任務、模擬玩家分層與總量驗證
+- `core/fanren-index.js`／`core/pure-content.js`／`core/pure-language.js`：純靈界單機獨立入口與內容白名單
+- `web/local-fanren.js`／`web/save-transfer-fanren.js`／`web/fanren.html`：獨立 `FANREN_LOCAL`、`fanren-mud:` 存檔與純靈界 UI
+- `tools/bundle.mjs`／`.github/workflows/pages.yml`：純靈界單檔建置與 GitHub Pages 自動部署
+- `tests/lingjie-v21.test.js`、`tests/lingjie.test.js`、`tests/v102-fixes.test.js`、`tests/fanren-standalone.test.js`：v2.1 與相容回歸
 
-主要新增檔案：
-
-- `core/fanren-realms.js`：完整靈界／仙界境界階梯、位面設定、仙界 9 勢力預留
-- `core/content/lingjie-forms.js`：驚蟄十二變、真血、梵聖涅槃三變、靈界靈獸／傀儡／額外法寶、仙界預留欄位
-- `core/content/lingjie-sects.js`：12 派、師尊、45 位模擬玩家、仙界 9 派
-- `core/content/lingjie-world.js`：32 房、53 位 NPC、靈界物品與妖兽
-- `core/content/lingjie-stories.js`：四大主線
-- `core/content/lingjie-help.js`：guide／help 主題全文
-- `core/daemons/lingjie.js`：出身、HMAC 匯入、真血／法相、洗靈、涅槃三變、第二本命槽、動態鎖頂、延遲載入
-- `core/commands/lingjie.js`：`lingjie`、`blood`、`transform`、`wash`、`nirvana`
-- `core/fanren-index.js`／`core/pure-content.js`：純靈界單機的獨立世界入口與白名單內容組裝（不載舊版 `core/content/index.js`）
-- `core/content/lingjie-pure-items.js`：靈界必要的 23 件通用物品原型（由舊資料抽出，只含物品、不含任何舊房間／NPC）
-- `web/local-fanren.js`／`web/save-transfer-fanren.js`／`web/fanren.html`：獨立 `FANREN_LOCAL`、`fanren-mud:` 存檔與純靈界 UI 模板
-- `tests/fanren-standalone.test.js`：純世界、純創角、獨立存檔、產物純淨度與原版未被混入的回歸驗收
-- `tests/lingjie.test.js`：續作完整驗收
-- `tests/v102-fixes.test.js`：預設等級／跳級經驗同步、傷害歸屬、多師門任務、集中更名與靈界四門師承的回歸驗收
-
-Fork 自 [robertoshiu/fss-mud](https://github.com/robertoshiu/fss-mud)。原引擎的萬界星門、九大異界、舊星團模擬玩家與既有存檔路徑均保留在**舊共享核心與原版 `dist/fss-mud.html`**，作為本傳角色匯出飛昇玉簡的來源與相容基礎；它們不會打包進或寫入**獨立純靈界版 `dist/fanren-mud.html`**。
+Fork 自 [robertoshiu/fss-mud](https://github.com/robertoshiu/fss-mud)。原引擎的萬界星門、九大異界、舊星團模擬玩家與既有存檔路徑均保留在**舊共享核心與原版 `dist/fss-mud.html`**，作為本傳角色匯出飛昇玉簡與相容基礎；它們不會打包進或寫入**獨立純靈界版 `dist/fanren-mud.html`**。

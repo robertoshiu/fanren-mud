@@ -13,8 +13,8 @@ import { SIM_SECTS } from '../content/sims.js';
 
 export default {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
-  // 前 10 個靈界大勢力各 4 名（10×4＋靈皇聖殿 3＋天外神識秘宗 2＝45），故每團上限放寬到 4。
-  MAX_PER_SECT: 4,
+  // v2.1：22 個靈界師門合計 99 位模擬玩家（最多天淵外門 6 位），故每團上限放寬到 6。
+  MAX_PER_SECT: 6,
   MAX_ALLIES: 4,
   ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上（含 5 級，和隔壁房間的危險警示同一個門檻）
 
@@ -99,7 +99,8 @@ export default {
     npc.moveTo(room);
     // 等級：在這條路線的怪物等級範圍內隨機；不因玩家在場而壓低（放開等級限制）
     const [lo, hi] = this.regionLevels(sect);
-    const L = lo + this.rng.int(hi - lo + 1);
+    const member = sect.members?.find((m) => `sim/${sect.id}-${m.key}` === id);
+    const L = Number.isFinite(member?.level) ? member.level : lo + this.rng.int(hi - lo + 1);
     this.setLevel(npc, L);
     npc.hp = npc.maxHp;
     npc.neili = npc.maxNeili;

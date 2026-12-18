@@ -1,32 +1,37 @@
-// 《凡人修仙傳・靈界篇》12 大拜師勢力、45 名原著小人物模擬玩家與仙界 9 大勢力預留。
-// 本檔只放資料；installLingjie 時才把 12 派與 12 門靈界內功加入執行中的世界，
-// 因此舊人界／萬界內容與 222 位舊模擬玩家的既有合約完全不動。
+// 《凡人修仙傳・靈界篇》v2.1 浩瀚靈界：8 大板塊、22 可加入門派、99 位模擬玩家與仙界 9 勢力預留。
+// 本檔只放資料；installLingjie 時把 22 派、對應內功與 99 位模擬玩家加入世界。
 
 export const LINGJIE_ZONE_IDS = Object.freeze([
-  'w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-wilds', 'w-lingjie-mojie',
+  'w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming',
+  'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie',
 ]);
 
+export const LINGJIE_ROOM_QUOTA = Object.freeze({
+  'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 28, 'w-lingjie-fengyuan-clans': 20,
+  'w-lingjie-leiming': 18, 'w-lingjie-xuetian': 20, 'w-lingjie-lingzu': 16,
+  'w-lingjie-wilds': 20, 'w-lingjie-mojie': 18,
+});
+
 export const LINGJIE_BLOCKS = Object.freeze([
-  {
-    id: 'block0', index: 0, zone: 'w-lingjie-mortal', name: '靈界人族下轄外城', levels: 'L1–L986',
-    aura: 'spirit_rich', desc: '人族邊陲小鎮起點；靈界本土凡人由此從零修仙，至化神初期匯流飛昇台。',
-  },
-  {
-    id: 'block1', index: 1, zone: 'w-lingjie-tianyuan', name: '天淵城與雷鳴大陸', levels: 'L987–L1368',
-    aura: 'spirit_rich', desc: '飛昇台落地、天淵城外城坊市／青冥衛／百造閣、地淵妖巢，再遠赴雷鳴大陸洗靈池與廣寒界殘門。',
-  },
-  {
-    id: 'block2', index: 2, zone: 'w-lingjie-wilds', name: '蠻荒界域與神獸古巢', levels: 'L1369–L1820',
-    aura: 'spirit_rich', desc: '蠻荒八族、八荒山真靈王殿、真靈血池、雷鵬古巢、上古真靈禁地與跨族集結營。',
-  },
-  {
-    id: 'block3', index: 3, zone: 'w-lingjie-mojie', name: '魔劫聖域與風元大乘終局', levels: 'L1688–L2026',
-    aura: 'spirit_rich', desc: '魔劫前線、魔界聖域與三大始祖、青元宮、靈皇聖殿、風元血祭祭壇、飛昇仙界接引台。',
-  },
+  { id: 'block0', index: 0, zone: 'w-lingjie-mortal', name: '風元大陸・人族邊陲與四宗分脈', levels: 'L1–L458', aura: 'spirit_rich',
+    desc: '凡人村鎮、靈泉藥田、大晉四宗外城分壇、散修坊市、天淵外門與深淺靈礦；L1 從此起步。' },
+  { id: 'block1', index: 1, zone: 'w-lingjie-tianyuan', name: '風元大陸・天淵城、聖島與天靈城', levels: 'L230–L1368', aura: 'spirit_rich',
+    desc: '人妖兩族雙城、青冥衛、百造閣、人族聖島、青元宮山門、萬妖谷、天靈妖市、地淵七層與冥河。' },
+  { id: 'block2', index: 2, zone: 'w-lingjie-fengyuan-clans', name: '風元大陸・異族疆域', levels: 'L459–L1500', aura: 'spirit_rich',
+    desc: '飛靈、天鵬、五光、巨猿、木族、影族、夜叉與角蚩諸族聖城、聖殿、試煉崖與萬族拍賣會。' },
+  { id: 'block3', index: 3, zone: 'w-lingjie-leiming', name: '雷鳴大陸與廣寒界秘境', levels: 'L666–L1450', aura: 'spirit_rich',
+    desc: '終年雷暴的雷修與雷淬聖地，天雷宗、洗靈池、雷鳴古戰場，以及月華籠罩的廣寒界外殿與遺址。' },
+  { id: 'block4', index: 4, zone: 'w-lingjie-xuetian', name: '血天大陸與天雲十三族', levels: 'L459–L1750', aura: 'spirit_rich',
+    desc: '血骨門、血煞煉體淵、天雲晶族、赤融火山與血海靈脈；弱肉強食的血色大陸。' },
+  { id: 'block5', index: 5, zone: 'w-lingjie-lingzu', name: '靈族聖域・天靈聖境', levels: 'L1–L1850', aura: 'spirit_rich',
+    desc: '五行靈泉谷、化靈閣、化靈池、靈石母礦脈、靈衛校場、靈皇聖殿與玄天靈樹。' },
+  { id: 'block6', index: 6, zone: 'w-lingjie-wilds', name: '蠻荒界域・八荒山與真靈古巢', levels: 'L1111–L1920', aura: 'spirit_rich',
+    desc: '八族邊境、蠻荒集市、毒沼、天狼古原、真靈王殿、真靈血池、雷鵬古巢、上古禁地與神識秘境。' },
+  { id: 'block7', index: 7, zone: 'w-lingjie-mojie', name: '魔界聖域與風元血祭終局', levels: 'L1500–L2026', aura: 'spirit_rich',
+    desc: '魔劫前線、魔金山脈、洗煞池、三始祖聖殿、六極魔壇、血光魔海、風元血祭祭壇與仙界接引台。' },
 ]);
 
 export const LINGJIE_WORLD_NAME = '凡人修仙傳・靈界篇';
-// 靈界篇同一世界可同時拜入的師門名額（一區多門、最多四門並修；與 realms.sectLimit 同步）。
 export const LINGJIE_SECT_SLOTS = 4;
 export const LINGJIE_MAX_SECTS = LINGJIE_SECT_SLOTS;
 export const LINGJIE_WORLD = Object.freeze({
@@ -34,195 +39,243 @@ export const LINGJIE_WORLD = Object.freeze({
   entry: 'w-lingjie-mortal/border-town', plane: 'lingjie',
 });
 
-// 每門新勢力一門靈界內功（12 門）；install 時併入 skills。
+// 22 可加入門派各一門內功；另保留寶花、元魘兩門分支內功供涅槃聖祖宮三殿師尊傳授（不增加可拜師門派數）。
 const FORCE_SPECS = [
+  ['lj-tianyuan-outer-force', '天淵外門引氣訣', 'lj-tianyuan-outer', 12, '天淵外門由凡入修的引氣根基，法體兼修第一課。'],
+  ['lj-taiyi-force', '太一純陽訣', 'lj-taiyi', 15, '太一門純陽金火劍氣心法，新手最穩健的正道法體入門。'],
+  ['lj-xiaoji-force', '寒髓玄冰訣', 'lj-xiaoji', 15, '小極宮寒髓玄冰心法，以極寒護體與水冰法術控場。'],
+  ['lj-dayan-force', '大衍神識訣', 'lj-dayan', 15, '大衍神宗神識推演與千竹傀儡煉製心法。'],
+  ['lj-tianmo-force', '天魔煉體訣', 'lj-tianmo', 15, '天魔宗煞氣鍛骨入門，為梵聖真魔功打下魔道體修根基。'],
+  ['lj-wanyaogu-force', '萬妖血脈訣', 'lj-wanyaogu', 14, '萬妖谷妖血淬體與妖族法術入門心法。'],
+  ['lj-hualingge-force', '化靈五行訣', 'lj-hualingge', 15, '靈族化靈閣五行吐納與低階靈修純法入門。'],
   ['lj-qingming-force', '青冥巡天訣', 'lj-qingmingwei', 16, '青冥衛巡守天淵城、以雷風靈氣淬鍊神識的入門內功。'],
-  ['lj-qingyuan-force', '大乘青元經', 'lj-qingyuan', 24, '青元宮直傳的浩然青元心法，溫養七十二口本命飛劍。'],
-  ['lj-tianlei-force', '九霄天雷典', 'lj-tianlei', 23, '雷鳴天雷宗引九霄雷霆入體，雷靈根炮台的根本內功。'],
   ['lj-qianji-force', '百造千機訣', 'lj-baizao', 15, '百造山千機閣以神識御器、溫養傀儡的匠道內功。'],
-  ['lj-zhenling-force', '八荒真靈契', 'lj-zhenling', 22, '八荒山真靈王盟與真靈訂契、融合真血的傳承心法。'],
-  ['lj-tianpeng-force', '扶搖風雷經', 'lj-tianpeng', 20, '天鵬聖族效鯤鵬摶風、御風雷極速的內功。'],
   ['lj-juyuan-force', '慶猿山嶽戰體訣', 'lj-juyuan', 18, '巨猿慶猿聖族以肉身體魄承載天地之力的戰體功法。'],
-  ['lj-niepan-force', '梵聖涅槃經', 'lj-niepan', 26, '涅槃聖祖宮根本魔典，補全梵聖真魔功三頭六臂涅槃三變。'],
-  ['lj-baohua-force', '玄天寶花仙藤訣', 'lj-baohua', 21, '寶花聖域以玄天仙藤生機馭靈植、催熟毒傷的木系內功。'],
-  ['lj-yuanyan-force', '元魘三首魔典', 'lj-yuanyan', 22, '元魘魔宮暗靈根魔器流心法，三首魔蛟之力與魔器共鳴。'],
+  ['lj-xuegumen-force', '血骨煉體經', 'lj-xuegumen', 19, '血骨門以妖血鍛骨煉臟的血道體修心法。'],
+  ['lj-tianling-force', '天靈妖聖典', 'lj-tianling', 21, '天靈城妖族聖殿化形法體雙修根本典籍。'],
+  ['lj-tianpeng-force', '扶搖風雷經', 'lj-tianpeng', 20, '天鵬聖族效鯤鵬摶風、御風雷極速的內功。'],
+  ['lj-wuguang-force', '五光破法訣', 'lj-wuguang', 20, '五光聖族五行破法與五色神光流轉心法。'],
+  ['lj-tianlei-force', '九霄天雷典', 'lj-tianlei', 23, '雷鳴天雷宗引九霄雷霆入體，雷靈根炮台的根本內功。'],
+  ['lj-shengdao-force', '聖島護道經', 'lj-shengdao', 21, '人族聖島長老會的正統護道法修心法。'],
   ['lj-linghuang-force', '靈皇五行元磁經', 'lj-linghuang', 23, '靈皇聖殿五行元磁正宗，靈族高真元法術炮台根基。'],
+  ['lj-tianyun-force', '天雲晶陣訣', 'lj-tianyun', 22, '天雲十三族晶族陣法、元磁與神識共鳴心法。'],
+  ['lj-zhenling-force', '八荒真靈契', 'lj-zhenling', 22, '八荒山真靈王盟與真靈訂契、融合真血的傳承心法。'],
   ['lj-shenshi-force', '幻月天外神識訣', 'lj-shenshi', 25, '天外神識秘宗專修神識海、幻術破防與雙神識寄宿增幅。'],
+  ['lj-qingyuan-force', '大乘青元經', 'lj-qingyuan', 24, '青元宮直傳的浩然青元心法，溫養七十二口本命飛劍。'],
+  ['lj-niepan-force', '梵聖涅槃經', 'lj-niepan', 26, '涅槃聖祖宮根本魔典，補全梵聖真魔功三頭六臂涅槃三變。'],
+  ['lj-baohua-force', '玄天寶花仙藤訣', 'lj-niepan', 21, '寶花始祖一脈分支：以玄天仙藤生機馭靈植、催熟毒傷。'],
+  ['lj-yuanyan-force', '元魘三首魔典', 'lj-niepan', 22, '元魘始祖一脈分支：暗靈根魔器流與三首魔蛟之力。'],
 ];
 
 export const LINGJIE_SECT_FORCES = Object.fromEntries(FORCE_SPECS.map(([id, name, family, breakthrough, desc]) => [id, {
   name, type: 'special', cats: ['force'], family, breakthrough, dazuo: 1.35, desc,
 }]));
 
-// 12 大拜師勢力；員額：前 10 派 4 名＋靈皇聖殿 3 名＋天外神識秘宗 2 名 = 45 名。
+const ranks = (first, second, third, fourth, fifth, sixth) => [first, second, third, fourth, fifth, sixth];
+
+// 依規格順序的 22 可加入門派（id 與入門檻、代表師尊、模擬玩家數均照 v2.1 總表）。
 const SECT_SPECS = [
-  {
-    id: 'lj-qingmingwei', name: '天淵城・青冥衛', block: 'block1', force: 'lj-qingming-force',
-    home: 'w-lingjie-tianyuan/qingming-hall', cat: 'sword', master: 'jin-qing',
-    roots: ['雷', '風', '不限'], style: '巡邏戰技、《驚蟄十二變》入門',
-    feature: '青冥衛巡守天淵城，長於實戰歷練與真靈法相入門；完成地淵巡查可獲青冥衛資源。',
-    ranks: ['青冥衛預備役', '青冥衛巡丁', '青冥衛什長', '青冥衛隊長', '青冥衛統領', '青冥衛大統領'],
-    arts: ['qingyuan-jianjue', 'yuanci-shenguang', 'dageng-jianzhen'],
-    sims: [['柳水兒', 'f'], ['石昆', 'm'], ['白果兒', 'f'], ['雷蘭', 'f']],
-    simLevels: [1000, 1320], manual: 'w-fanren-human/qingyuan-jianjue-manual', weapon: 'common/steel-sword',
-  },
-  {
-    id: 'lj-qingyuan', name: '青元宮', block: 'block3', force: 'lj-qingyuan-force',
-    home: 'w-lingjie-mojie/qingyuan-palace', cat: 'sword', master: 'han-li-dacheng',
-    roots: ['雷', '金', '不限'], style: '《辟邪神雷》＋72 口青竹蜂雲劍陣',
-    feature: '大乘韓立坐鎮的人族青元宮，主修辟邪神雷與青竹蜂雲劍陣，人族靈界第一劍道正統。',
-    ranks: ['青元宮記名弟子', '青元宮外門弟子', '青元宮內門弟子', '青元宮真傳弟子', '青元宮長老', '青元宮道主'],
-    arts: ['qingyuan-jianjue', 'bixie-shenlei', 'dageng-jianzhen'],
-    sims: [['海大少', 'm'], ['田飛兒', 'f'], ['石堅', 'm'], ['白璧', 'f']],
-    simLevels: [1000, 1995], manual: 'w-fanren-human/bixie-shenlei-manual', weapon: 'common/steel-sword',
-  },
-  {
-    id: 'lj-tianlei', name: '雷鳴・天雷宗', block: 'block1', force: 'lj-tianlei-force',
-    home: 'w-lingjie-tianyuan/leiming-continent', cat: 'spells', master: 'leigang-zunzhe',
-    roots: ['雷', '天'], style: '雷靈根極致炮台、洗靈池加成',
-    feature: '雷鳴大陸第一雷修宗門，天雷正法炮台冠絕靈界；門人於洗靈池提純雷靈根另有加成。',
-    ranks: ['天雷宗雷童', '天雷宗外門弟子', '天雷宗內門弟子', '天雷宗真傳弟子', '天雷宗雷使', '天雷宗宗主'],
-    arts: ['bixie-shenlei', 'wuxing-wanfa'],
-    sims: [['林銀屏', 'f'], ['金越禪師', 'm'], ['葉穎', 'f'], ['趙無歸', 'm']],
-    simLevels: [987, 1500], manual: 'w-fanren-human/bixie-shenlei-manual', weapon: 'common/wand',
-  },
-  {
-    id: 'lj-baizao', name: '百造山／千機閣', block: 'block1', force: 'lj-qianji-force',
-    home: 'w-lingjie-tianyuan/baizao-pavilion', cat: 'spells', master: 'qianji-laozu',
-    roots: ['金', '土', '不限'], style: '專精 3 槽傀儡與 6 格法寶溫養',
-    feature: '百造山與千機閣合流，靈界傀儡、法寶、陣盤第一匠門；可溫養本命法寶與三槽化身傀儡。',
-    ranks: ['百造山器童', '千機閣學徒', '百造山匠師', '千機閣大匠', '百造山長老', '千機閣閣主'],
-    arts: ['dayan-jue', 'dageng-jianzhen', 'baimai-lianbao'],
-    sims: [['千機子', 'm'], ['玄青子', 'm'], ['公孫杏', 'f'], ['魯百巧', 'm']],
-    simLevels: [987, 1550], manual: 'w-fanren-human/dayan-jue-manual', weapon: 'common/wand',
-  },
-  {
-    id: 'lj-zhenling', name: '八荒山・真靈王盟', block: 'block2', force: 'lj-zhenling-force',
-    home: 'w-lingjie-wilds/bahuang-zhenling-palace', cat: 'spells', master: 'baize',
-    roots: ['不限', '五行均衡'], style: '專精《驚蟄十二變》十二神獸切換',
-    feature: '八荒山八大真靈王共盟，掌《蠻荒法典》與驚蟄十二變真血試煉；最適合鑽研真靈法相者。',
-    ranks: ['真靈盟記名', '真靈盟試煉者', '真靈盟傳承者', '真靈盟護法', '真靈盟真君', '真靈盟令主'],
-    arts: ['yuanci-shenguang', 'wuxing-wanfa', 'yuling-qushou'],
-    sims: [['利奇馬', 'm'], ['小白', 'f'], ['柳自在', 'm'], ['車騎恭', 'm']],
-    simLevels: [1369, 1920], manual: 'w-fanren-human/yuanci-shenguang-manual', weapon: 'common/wand',
-  },
-  {
-    id: 'lj-tianpeng', name: '天鵬聖族', block: 'block2', force: 'lj-tianpeng-force',
-    home: 'w-lingjie-wilds/bahuang-zhenling-palace', cat: 'sword', master: 'yuemiao',
-    roots: ['風', '雷'], style: '風雷極速先手、超十級雷鵬血脈流',
-    feature: '天鵬聖族承鯤鵬扶搖血脈與雷鵬風雷極速，先手、遁速與風雷爆發冠絕蠻荒。',
-    ranks: ['天鵬羽民', '天鵬獵手', '天鵬風衛', '天鵬雷衛', '天鵬聖使', '天鵬聖王'],
-    arts: ['qingyuan-jianjue', 'dageng-jianzhen', 'yuanci-shenguang'],
-    sims: [['金悅', 'f'], ['白鳳', 'f'], ['魚店主', 'm'], ['青龍上人', 'm']],
-    simLevels: [1369, 1920], manual: 'w-fanren-human/qingyuan-jianjue-manual', weapon: 'common/steel-sword',
-  },
-  {
-    id: 'lj-juyuan', name: '巨猿／慶猿聖族', block: 'block2', force: 'lj-juyuan-force',
-    home: 'w-lingjie-wilds/bahuang-foothills', cat: 'unarmed', master: 'shanyue-juyuan',
-    roots: ['土', '體修', '不限'], style: '極致肉身近戰爆發、硬扛坦傷流',
-    feature: '巨猿與慶猿聖族以山嶽巨猿為王，專修肉身法體，近戰爆發與坦傷能力為蠻荒之最。',
-    ranks: ['慶猿戰士', '巨猿力士', '聖族勇士', '聖族戰將', '聖族大長老', '聖族戰王'],
-    arts: ['taiyi-chunyang', 'huayi-shengong'],
-    sims: [['袁罡', 'm'], ['蒙山', 'm'], ['石猛', 'm'], ['熊闊', 'm']],
-    simLevels: [1369, 1900], manual: 'w-fanren-human/taiyi-chunyang-manual', weapon: 'common/knuckles',
-  },
-  {
-    id: 'lj-niepan', name: '涅槃聖祖宮', block: 'block3', force: 'lj-niepan-force',
-    home: 'w-lingjie-mojie/nirvana-palace', cat: 'spells', master: 'niepan-shizu',
-    roots: ['暗', '火', '不限'], style: '《梵聖真魔功・涅槃三變》法體雙修',
-    feature: '魔界三大始祖之首涅槃始祖的聖宮，傳《梵聖真魔功》，可補全三頭六臂・涅槃三變。',
-    ranks: ['涅槃宮魔徒', '涅槃宮魔衛', '涅槃宮魔將', '涅槃宮魔君', '涅槃宮護法', '涅槃宮聖子'],
-    arts: ['fansheng-zhenmo', 'liuji-zhenmo', 'wuzi-tongxinmo'],
-    sims: [['黑鄂', 'm'], ['碧影', 'f'], ['赤煞', 'm'], ['玄冥子', 'm']],
-    simLevels: [1688, 1970], manual: 'w-fanren-human/fansheng-zhenmo-manual', weapon: 'common/wand',
-  },
-  {
-    id: 'lj-baohua', name: '寶花聖域', block: 'block3', force: 'lj-baohua-force',
-    home: 'w-lingjie-mojie/baohua-palace', cat: 'spells', master: 'baohua-shizu',
-    roots: ['木', '水'], style: '玄天仙藤木系控場、靈植催熟毒傷',
-    feature: '寶花始祖以玄天仙藤開創的聖域，木系靈植控場、催熟與持續毒傷獨步魔界，抗馬良可結盟。',
-    ranks: ['寶花靈植童', '寶花外域弟子', '寶花聖域弟子', '寶花護花使', '寶花聖長老', '寶花聖主'],
-    arts: ['lingchong-peiyu', 'yuling-qushou'],
-    sims: [['六足', 'm'], ['血光', 'm'], ['枯骨', 'm'], ['花影', 'f']],
-    simLevels: [1688, 1940], manual: 'w-fanren-human/lingchong-peiyu-manual', weapon: 'common/wand',
-  },
-  {
-    id: 'lj-yuanyan', name: '元魘魔宮', block: 'block3', force: 'lj-yuanyan-force',
-    home: 'w-lingjie-mojie/yuanyan-domain', cat: 'spells', master: 'yuanyan-shizu',
-    roots: ['暗', '水'], style: '暗靈根魔器流、強化出戰靈獸',
-    feature: '元魘始祖以三首魔蛟與玄天黑匕鎮守魔宮，暗靈根魔器流與馭獸之術詭譎莫測。',
-    ranks: ['元魘魔僕', '元魘魔兵', '元魘魔將', '元魘魔使', '元魘護法', '元魘魔君'],
-    arts: ['wuzi-tongxinmo', 'liuji-zhenmo', 'xueling-dafa'],
-    sims: [['毒龍尊者', 'm'], ['陰煞魔君', 'm'], ['黑瞳', 'm'], ['紫血', 'f']],
-    simLevels: [1688, 1910], manual: 'w-fanren-human/wuzi-tongxinmo-manual', weapon: 'common/wand',
-  },
-  {
-    id: 'lj-linghuang', name: '靈皇聖殿', block: 'block3', force: 'lj-linghuang-force',
-    home: 'w-lingjie-mojie/linghuang-temple', cat: 'spells', master: 'linghuang',
-    roots: ['五行均衡', '雷', '火'], style: '五行／元磁法術炮台、高真元連攜',
-    feature: '靈界靈族正統聖殿，靈皇親授五行元磁法術，真元雄厚、法術炮台與法寶連攜威力驚人。',
-    ranks: ['靈皇殿侍', '靈皇殿衛', '靈皇殿法師', '靈皇殿祭師', '靈皇殿長老', '靈皇殿大祭司'],
-    arts: ['wuxing-wanfa', 'yuanci-shenguang'],
-    sims: [['木青', 'm'], ['彩流罌', 'f'], ['金靈子', 'm']],
-    simLevels: [1369, 2010], manual: 'w-fanren-human/wuxing-wanfa-manual', weapon: 'common/wand',
-  },
-  {
-    id: 'lj-shenshi', name: '天外神識秘宗', block: 'block2', force: 'lj-shenshi-force',
-    home: 'w-lingjie-wilds/cross-clan-camp', cat: 'spells', master: 'huanyue-laozu',
-    roots: ['風', '暗', '天'], style: '幻術神識破防、雙神識海寄宿增幅',
-    feature: '不顯於世的秘宗，專修神識海、幻術破防與寄宿增幅；只有兩名真傳行走靈界。',
-    ranks: ['秘宗外門', '秘宗內門', '秘宗真傳', '秘宗護法', '秘宗長老', '秘宗宗主'],
-    arts: ['yinlv-shenshi', 'yuanci-shenguang'],
-    sims: [['心魔子', 'm'], ['幻月散人', 'm']],
-    simLevels: [1688, 1960], manual: 'w-fanren-human/yinlv-shenshi-manual', weapon: 'common/wand',
-  },
+  { id: 'lj-tianyuan-outer', name: '天淵外門', block: 'block0', force: 'lj-tianyuan-outer-force', minLevel: 1,
+    home: 'w-lingjie-mortal/tianyuan-outer-yard', cat: 'sword', master: 'outer-instructor', masterName: '天淵外門教習',
+    roots: ['不限'], style: '法體兼修入門', feature: '天淵城設於人族外城的入門道場；L1 凡人由此習吐納、練拳劍，可一路晉入天淵城。',
+    ranks: ranks('外門童子', '外門學徒', '外門弟子', '外門執事', '外門教習', '外門首座'),
+    arts: ['qingyuan-jianjue'], sims: [['趙鐵山', 'm'], ['周青', 'm'], ['林小山', 'm'], ['陳阿牛', 'm'], ['孫翠兒', 'f'], ['吳大勇', 'm']],
+    simLevels: [15, 440], manual: 'w-fanren-human/qingyuan-jianjue-manual', weapon: 'common/steel-sword' },
+  { id: 'lj-taiyi', name: '靈界・太一門（大晉正脈）', block: 'block0', force: 'lj-taiyi-force', minLevel: 1,
+    home: 'w-lingjie-mortal/taiyi-sun-hall', cat: 'sword', master: 'taiyi-elder', masterName: '太一純陽長老',
+    roots: ['金', '火', '不限'], style: '純陽法體雙修', feature: '大晉正道第一宗流傳靈界的外城分脈，修《太一純陽訣》，火金劍氣兼修純陽金身。',
+    ranks: ranks('純陽童子', '外壇弟子', '純陽弟子', '純陽真傳', '純陽長老', '太一門主'),
+    arts: ['taiyi-chunyang', 'wuxing-wanfa'], sims: [['李純陽', 'm'], ['火工道人', 'm'], ['白芷', 'f'], ['石中火', 'm'], ['清風道童', 'm']],
+    simLevels: [20, 620], manual: 'w-fanren-human/taiyi-chunyang-manual', weapon: 'common/steel-sword' },
+  { id: 'lj-xiaoji', name: '靈界・小極宮（大晉冰脈）', block: 'block0', force: 'lj-xiaoji-force', minLevel: 1,
+    home: 'w-lingjie-mortal/xiaoji-ice-palace', cat: 'spells', master: 'xiaoji-master', masterName: '寒髓宮主',
+    roots: ['水', '冰', '不限'], style: '寒冰純法修', feature: '大晉北極冰宮之靈界分脈，修《寒髓玄冰訣》，水冰法術控場與極寒護體，後期與冰鳳支線相連。',
+    ranks: ranks('寒髓童子', '冰宮外徒', '冰宮弟子', '寒髓真傳', '冰宮長老', '小極宮主'),
+    arts: ['wuxing-wanfa', 'yuanci-shenguang'], sims: [['寒梅', 'f'], ['冰靈兒', 'f'], ['雪師兄', 'm'], ['霜兒', 'f'], ['玄冰子', 'm']],
+    simLevels: [20, 620], manual: 'w-fanren-human/wuxing-wanfa-manual', weapon: 'common/wand' },
+  { id: 'lj-dayan', name: '靈界・大衍神宗（大晉神識）', block: 'block0', force: 'lj-dayan-force', minLevel: 1,
+    home: 'w-lingjie-mortal/dayan-puppet-hall', cat: 'spells', master: 'dayan-master', masterName: '大衍宗主',
+    roots: ['不限'], style: '神識＋傀儡', feature: '大晉大衍宗與千竹教一脈，修《大衍神識訣》，凡人期即可體驗神識壓制與隨行傀儡。',
+    ranks: ranks('千竹童子', '機關學徒', '大衍弟子', '神識真傳', '大衍長老', '大衍宗主'),
+    arts: ['dayan-jue', 'baimai-lianbao'], sims: [['墨竹', 'm'], ['機關童子', 'm'], ['木師姐', 'f'], ['千竹客', 'm'], ['神識子', 'm']],
+    simLevels: [25, 650], manual: 'w-fanren-human/dayan-jue-manual', weapon: 'common/wand' },
+  { id: 'lj-tianmo', name: '靈界・天魔宗（大晉魔脈）', block: 'block0', force: 'lj-tianmo-force', minLevel: 1,
+    home: 'w-lingjie-mortal/tianmo-altar', cat: 'unarmed', master: 'tianmo-master', masterName: '天魔宗主',
+    roots: ['暗', '火', '不限'], style: '魔道體修入門', feature: '大晉魔道第一宗之靈界分脈，修《天魔煉體訣》與梵聖入門篇，以煞氣鍛骨，後期接續魔界洗煞池與涅槃三變。',
+    ranks: ranks('天魔童子', '魔宗外徒', '天魔弟子', '煉體真傳', '天魔長老', '天魔宗主'),
+    arts: ['fansheng-zhenmo', 'wuzi-tongxinmo'], sims: [['毒龍尊者', 'm'], ['陰煞魔君', 'm'], ['黑瞳', 'm'], ['紫血', 'f'], ['魔道玉女', 'f']],
+    simLevels: [25, 650], manual: 'w-fanren-human/wuzi-tongxinmo-manual', weapon: 'common/knuckles' },
+  { id: 'lj-wanyaogu', name: '萬妖谷', block: 'block1', force: 'lj-wanyaogu-force', minLevel: 1,
+    home: 'w-lingjie-tianyuan/wanyao-valley', cat: 'unarmed', master: 'yinlang-yaoshuai', masterName: '銀狼妖帥',
+    roots: ['不限'], style: '妖血體修入門', feature: '天靈城外萬妖谷，收人族與妖族弟子，以妖血淬體、妖法入門，L15 起即可在外谷歷練。',
+    ranks: ranks('萬妖谷小妖', '外谷妖徒', '萬妖谷妖衛', '內谷妖將', '萬妖谷妖帥', '萬妖谷主'),
+    arts: ['yuling-qushou', 'xueling-dafa'], sims: [['白狐兒', 'f'], ['狼小七', 'm'], ['虎妞', 'f'], ['熊三', 'm'], ['蛇姬', 'f']],
+    simLevels: [15, 640], manual: 'w-fanren-human/yuling-qushou-manual', weapon: 'common/knuckles' },
+  { id: 'lj-hualingge', name: '靈族・化靈閣', block: 'block5', force: 'lj-hualingge-force', minLevel: 1,
+    home: 'w-lingjie-lingzu/hualingge', cat: 'spells', master: 'lingmu-elder', masterName: '靈木長老',
+    roots: ['五行均衡', '不限'], style: '五行純法入門', feature: '靈族聖域外殿接引堂，L1 凡人或靈修皆可入閣，修五行純法並以五行靈泉谷低階靈氣成長。',
+    ranks: ranks('化靈童子', '化靈外徒', '化靈閣弟子', '化靈真傳', '化靈閣長老', '化靈閣主'),
+    arts: ['wuxing-wanfa', 'yuanci-shenguang'], sims: [['青蘿', 'f'], ['木靈兒', 'f'], ['石敢當', 'm'], ['水月', 'f'], ['火桐', 'm']],
+    simLevels: [30, 660], manual: 'w-fanren-human/wuxing-wanfa-manual', weapon: 'common/wand' },
+  { id: 'lj-qingmingwei', name: '天淵城・青冥衛', block: 'block1', force: 'lj-qingming-force', minLevel: 459,
+    home: 'w-lingjie-tianyuan/qingming-hall', cat: 'sword', master: 'jin-qing', masterName: '金青',
+    roots: ['雷', '風', '不限'], style: '巡邏戰技、《驚蟄十二變》入門', feature: '青冥衛巡守天淵城，長於實戰歷練與真靈法相入門；完成地淵巡查可獲青冥衛資源。',
+    ranks: ranks('青冥衛預備役', '青冥衛巡丁', '青冥衛什長', '青冥衛隊長', '青冥衛統領', '青冥衛大統領'),
+    arts: ['qingyuan-jianjue', 'yuanci-shenguang', 'dageng-jianzhen'], sims: [['柳水兒', 'f'], ['石昆', 'm'], ['白果兒', 'f'], ['雷蘭', 'f'], ['衛青羽', 'm']],
+    simLevels: [480, 1320], manual: 'w-fanren-human/qingyuan-jianjue-manual', weapon: 'common/steel-sword' },
+  { id: 'lj-baizao', name: '百造山／千機閣', block: 'block1', force: 'lj-qianji-force', minLevel: 459,
+    home: 'w-lingjie-tianyuan/baizao-pavilion', cat: 'spells', master: 'qianji-laozu', masterName: '千機老祖',
+    roots: ['金', '土', '不限'], style: '煉器／高階傀儡', feature: '百造山與千機閣合流，靈界傀儡、法寶、陣盤第一匠門；可溫養本命法寶與三槽化身傀儡。',
+    ranks: ranks('百造山器童', '千機閣學徒', '百造山匠師', '千機閣大匠', '百造山長老', '千機閣閣主'),
+    arts: ['dayan-jue', 'dageng-jianzhen', 'baimai-lianbao'], sims: [['千機子', 'm'], ['玄青子', 'm'], ['公孫杏', 'f'], ['魯百巧', 'm']],
+    simLevels: [480, 1550], manual: 'w-fanren-human/dayan-jue-manual', weapon: 'common/wand' },
+  { id: 'lj-juyuan', name: '巨猿／慶猿聖族', block: 'block2', force: 'lj-juyuan-force', minLevel: 459,
+    home: 'w-lingjie-fengyuan-clans/juyuan-cliff', cat: 'unarmed', master: 'shanyue-juyuan', masterName: '山嶽巨猿',
+    roots: ['土', '體修', '不限'], style: '純體修之巔', feature: '巨猿與慶猿聖族以山嶽巨猿為王，棲於風元異族疆域巨猿演武崖，專修肉身法體、近戰爆發與坦傷。',
+    ranks: ranks('慶猿戰士', '巨猿力士', '聖族勇士', '聖族戰將', '聖族大長老', '聖族戰王'),
+    arts: ['taiyi-chunyang', 'huayi-shengong'], sims: [['袁罡', 'm'], ['蒙山', 'm'], ['石猛', 'm'], ['熊闊', 'm']],
+    simLevels: [500, 1890], manual: 'w-fanren-human/taiyi-chunyang-manual', weapon: 'common/knuckles' },
+  { id: 'lj-xuegumen', name: '血骨門', block: 'block4', force: 'lj-xuegumen-force', minLevel: 459,
+    home: 'w-lingjie-xuetian/xuegu-main-hall', cat: 'blade', master: 'xuegu-master', masterName: '血骨門主',
+    roots: ['血', '火', '不限'], style: '血道體修／吸血', feature: '血天大陸弱肉強食的血道大宗，外山至總壇以血煞妖血煉體，近戰吸血與肉身恢復極為強悍。',
+    ranks: ranks('血骨外徒', '血骨門徒', '煉血堂弟子', '血骨真傳', '血骨長老', '血骨門主'),
+    arts: ['xueling-dafa', 'fansheng-zhenmo'], sims: [['血光道人', 'm'], ['枯骨', 'm'], ['六足', 'm'], ['花影', 'f']],
+    simLevels: [500, 1650], manual: 'w-fanren-human/xueling-dafa-manual', weapon: 'common/iron-blade' },
+  { id: 'lj-tianling', name: '天靈城・妖族聖殿', block: 'block1', force: 'lj-tianling-force', minLevel: 666,
+    home: 'w-lingjie-tianyuan/tianling-palace', cat: 'spells', master: 'tianling-master', masterName: '冰鳳聖主・敖嘯',
+    roots: ['不限'], style: '化形法體雙修', feature: '妖族天靈城最高聖殿，由敖嘯老祖與冰鳳共同鎮守，傳妖聖化形法體雙修之道，與萬妖谷、天狼古原相連。',
+    ranks: ranks('妖城侍者', '天靈妖衛', '天靈妖將', '天靈聖使', '天靈聖長老', '天靈聖主'),
+    arts: ['yuling-qushou', 'lingchong-peiyu'], sims: [['冰羽侍兒', 'f'], ['狼族少主', 'm'], ['銀月', 'f'], ['天狼侍', 'm']],
+    simLevels: [680, 1850], manual: 'w-fanren-human/lingchong-peiyu-manual', weapon: 'common/wand' },
+  { id: 'lj-tianpeng', name: '天鵬聖族', block: 'block2', force: 'lj-tianpeng-force', minLevel: 666,
+    home: 'w-lingjie-fengyuan-clans/tianpeng-hall', cat: 'sword', master: 'yuemiao', masterName: '岳冕',
+    roots: ['風', '雷'], style: '風雷遁速劍體', feature: '天鵬聖族承鯤鵬扶搖血脈與雷鵬風雷極速，居風元異族疆域天鵬聖殿，先手、遁速與風雷爆發冠絕飛靈諸族。',
+    ranks: ranks('天鵬羽民', '天鵬獵手', '天鵬風衛', '天鵬雷衛', '天鵬聖使', '天鵬聖王'),
+    arts: ['qingyuan-jianjue', 'dageng-jianzhen', 'yuanci-shenguang'], sims: [['金悅', 'f'], ['白鳳', 'f'], ['魚店主', 'm'], ['青龍上人', 'm']],
+    simLevels: [680, 1910], manual: 'w-fanren-human/qingyuan-jianjue-manual', weapon: 'common/steel-sword' },
+  { id: 'lj-wuguang', name: '五光聖族', block: 'block2', force: 'lj-wuguang-force', minLevel: 666,
+    home: 'w-lingjie-fengyuan-clans/wuguang-altar', cat: 'spells', master: 'wuguang-master', masterName: '五光大長老',
+    roots: ['五行均衡', '不限'], style: '五行破法流', feature: '飛靈族五光聖族居五光長廊深處，五行靈光破法、五色孔雀血脈與元磁神光相輔相成。',
+    ranks: ranks('五光童子', '五光靈徒', '五光靈衛', '五光真傳', '五光長老', '五光族長'),
+    arts: ['wuxing-wanfa', 'yuanci-shenguang'], sims: [['五光童子', 'm'], ['孔雀明', 'm'], ['青霞', 'f'], ['彩雲', 'f']],
+    simLevels: [680, 1520], manual: 'w-fanren-human/yuanci-shenguang-manual', weapon: 'common/wand' },
+  { id: 'lj-tianlei', name: '雷鳴・天雷宗', block: 'block3', force: 'lj-tianlei-force', minLevel: 666,
+    home: 'w-lingjie-leiming/tianlei-temple', cat: 'spells', master: 'leigang-zunzhe', masterName: '雷罡尊者',
+    roots: ['雷', '天'], style: '辟邪神雷＋雷淬', feature: '雷鳴大陸第一雷修宗門，以九霄天雷淬體、引雷入法寶；天雷正殿與千雷谷為其根本聖地。',
+    ranks: ranks('天雷宗雷童', '天雷宗外門弟子', '天雷宗內門弟子', '天雷宗真傳弟子', '天雷宗雷使', '天雷宗宗主'),
+    arts: ['bixie-shenlei', 'wuxing-wanfa'], sims: [['林銀屏', 'f'], ['金越禪師', 'm'], ['葉穎', 'f'], ['趙無歸', 'm']],
+    simLevels: [700, 1500], manual: 'w-fanren-human/bixie-shenlei-manual', weapon: 'common/wand' },
+  { id: 'lj-shengdao', name: '人族聖島・長老會', block: 'block1', force: 'lj-shengdao-force', minLevel: 987,
+    home: 'w-lingjie-tianyuan/shengdao-hall', cat: 'sword', master: 'shengdao-elder', masterName: '聖島大長老',
+    roots: ['不限'], style: '正統護道法修', feature: '人族聖島玉階之上的三皇聖殿與長老會，是風元人族正道魁首，主修護道法術與飛劍。',
+    ranks: ranks('聖島記名', '聖島弟子', '聖島真傳', '聖島護法', '聖島長老', '聖島大長老'),
+    arts: ['qingyuan-jianjue', 'bixie-shenlei'], sims: [['聖島執事', 'm'], ['玉衡道人', 'm'], ['護島劍客', 'm'], ['玄澄', 'm']],
+    simLevels: [1000, 1820], manual: 'w-fanren-human/qingyuan-jianjue-manual', weapon: 'common/steel-sword' },
+  { id: 'lj-linghuang', name: '靈皇聖殿', block: 'block5', force: 'lj-linghuang-force', minLevel: 987,
+    home: 'w-lingjie-lingzu/linghuang-temple', cat: 'spells', master: 'linghuang', masterName: '靈皇',
+    roots: ['五行均衡', '雷', '火'], style: '純法修之巔', feature: '靈族聖域最深處的至高聖殿，靈皇親授五行元磁法術，真元雄厚、法術炮台與法寶連攜威力驚人。',
+    ranks: ranks('靈皇殿侍', '靈皇殿衛', '靈皇殿法師', '靈皇殿祭師', '靈皇殿長老', '靈皇殿大祭司'),
+    arts: ['wuxing-wanfa', 'yuanci-shenguang'], sims: [['木青', 'm'], ['彩流罌', 'f'], ['金靈子', 'm'], ['彩霞', 'f'], ['風靈兒', 'f']],
+    simLevels: [1020, 2010], manual: 'w-fanren-human/wuxing-wanfa-manual', weapon: 'common/wand' },
+  { id: 'lj-tianyun', name: '天雲十三族・晶族殿', block: 'block4', force: 'lj-tianyun-force', minLevel: 987,
+    home: 'w-lingjie-xuetian/tianyun-crystal-palace', cat: 'spells', master: 'tianyun-priest', masterName: '晶族大祭司',
+    roots: ['土', '雷', '不限'], style: '陣法／元磁神識', feature: '血天大陸天雲十三族的晶族聖殿，以晶石陣法、元磁神識與血海靈晶聞名。',
+    ranks: ranks('晶族侍者', '晶族衛士', '晶族法師', '晶族祭師', '晶族長老', '晶族大祭司'),
+    arts: ['yuanci-shenguang', 'dayan-jue'], sims: [['晶族祭司', 'm'], ['赤炎少主', 'm'], ['元磁子', 'm'], ['晶瑩', 'f']],
+    simLevels: [1000, 1720], manual: 'w-fanren-human/yuanci-shenguang-manual', weapon: 'common/wand' },
+  { id: 'lj-zhenling', name: '八荒山・真靈王盟', block: 'block6', force: 'lj-zhenling-force', minLevel: 1111,
+    home: 'w-lingjie-wilds/bahuang-zhenling-palace', cat: 'spells', master: 'baize', masterName: '白澤',
+    roots: ['不限', '五行均衡'], style: '真靈法體雙修', feature: '八荒山八大真靈王共盟，掌《蠻荒法典》與驚蟄十二變真血試煉；最適合鑽研真靈法相者。',
+    ranks: ranks('真靈盟記名', '真靈盟試煉者', '真靈盟傳承者', '真靈盟護法', '真靈盟真君', '真靈盟令主'),
+    arts: ['yuanci-shenguang', 'wuxing-wanfa', 'yuling-qushou'], sims: [['利奇馬', 'm'], ['小白', 'f'], ['柳自在', 'm'], ['車騎恭', 'm']],
+    simLevels: [1150, 1920], manual: 'w-fanren-human/yuanci-shenguang-manual', weapon: 'common/wand' },
+  { id: 'lj-shenshi', name: '天外神識秘宗', block: 'block6', force: 'lj-shenshi-force', minLevel: 1111,
+    home: 'w-lingjie-wilds/shenshi-sanctum', cat: 'spells', master: 'huanyue-laozu', masterName: '幻月老祖',
+    roots: ['風', '暗', '天'], style: '神識／御魂', feature: '不顯於世的秘宗，居神識秘境鑽研神識海、幻術破防與寄宿增幅；入門需煉虛以上神識。',
+    ranks: ranks('秘宗外門', '秘宗內門', '秘宗真傳', '秘宗護法', '秘宗長老', '秘宗宗主'),
+    arts: ['yinlv-shenshi', 'yuanci-shenguang'], sims: [['心魔子', 'm'], ['幻月散人', 'm'], ['夢月兒', 'f'], ['幻心', 'f']],
+    simLevels: [1150, 1960], manual: 'w-fanren-human/yinlv-shenshi-manual', weapon: 'common/wand' },
+  { id: 'lj-qingyuan', name: '青元宮', block: 'block7', force: 'lj-qingyuan-force', minLevel: 1369,
+    home: 'w-lingjie-mojie/qingyuan-palace', cat: 'sword', master: 'han-li-dacheng', masterName: '大乘韓立',
+    roots: ['雷', '金', '不限'], style: '法體雙修極致', feature: '大乘韓立坐鎮的人族青元宮，主修辟邪神雷與青竹蜂雲劍陣，人族靈界第一劍道正統。',
+    ranks: ranks('青元宮記名弟子', '青元宮外門弟子', '青元宮內門弟子', '青元宮真傳弟子', '青元宮長老', '青元宮道主'),
+    arts: ['qingyuan-jianjue', 'bixie-shenlei', 'dageng-jianzhen'], sims: [['海大少', 'm'], ['田飛兒', 'f'], ['石堅', 'm'], ['白璧', 'f'], ['李元化', 'm']],
+    simLevels: [1380, 2000], manual: 'w-fanren-human/bixie-shenlei-manual', weapon: 'common/steel-sword' },
+  { id: 'lj-niepan', name: '涅槃聖祖宮（含寶花／元魘支線）', block: 'block7', force: 'lj-niepan-force', minLevel: 1500,
+    home: 'w-lingjie-mojie/nirvana-palace', cat: 'spells', master: 'niepan-shizu', masterName: '涅槃始祖',
+    roots: ['暗', '火', '木', '不限'], style: '魔體雙修／玄天', feature: '魔界聖域最高魔殿，涅槃始祖親授梵聖真魔功；門下寶花、元魘二支可習玄天寶花仙藤訣與三首魔典。',
+    ranks: ranks('涅槃宮魔徒', '涅槃宮魔衛', '涅槃宮魔將', '涅槃宮魔君', '涅槃宮護法', '涅槃宮聖子'),
+    arts: ['fansheng-zhenmo', 'liuji-zhenmo', 'wuzi-tongxinmo'], sims: [['黑鄂', 'm'], ['碧影', 'f'], ['赤煞', 'm'], ['玄冥子', 'm']],
+    simLevels: [1520, 1970], manual: 'w-fanren-human/fansheng-zhenmo-manual', weapon: 'common/wand' },
 ];
 
 export const LINGJIE_SECTS = Object.freeze(SECT_SPECS.map((s) => Object.freeze({
   ...s, world: LINGJIE_WORLD_NAME, plane: 'lingjie', memberCount: s.sims.length,
 })));
 
-// FAMILIES 相容格式（installLingjie 才併入核心 realms.js 的 FAMILIES）。
 export const LINGJIE_SECT_FAMILIES = Object.fromEntries(SECT_SPECS.map((s) => [s.id, {
   name: s.name, world: LINGJIE_WORLD_NAME, force: s.force, home: s.home,
   ranks: s.ranks, roots: s.roots, feature: s.feature, desc: `${s.name}：${s.feature}`,
-  block: s.block, style: s.style, plane: 'lingjie', sect: true,
+  block: s.block, style: s.style, plane: 'lingjie', minLevel: s.minLevel, sect: true,
 }]));
 
-// 入門師父規格；world builder 會據此產生 NPC 原型。既有核心角色沿用同一位 NPC，不重名。
 export const LINGJIE_SECT_MASTERS = Object.freeze(SECT_SPECS.map((s) => Object.freeze({
-  family: s.id, sectName: s.name, npcName: ({
-    'jin-qing': '金青', 'han-li-dacheng': '韓立', 'leigang-zunzhe': '雷罡尊者',
-    'qianji-laozu': '千機老祖', baize: '白澤', yuemiao: '岳冕',
-    'shanyue-juyuan': '山嶽巨猿', 'niepan-shizu': '涅槃始祖', 'baohua-shizu': '寶花始祖',
-    'yuanyan-shizu': '元魘始祖', linghuang: '靈皇', 'huanyue-laozu': '幻月老祖',
-  })[s.master],
-  masterId: s.master, room: s.home, cat: s.cat, force: s.force, arts: [...s.arts],
-  weapon: s.weapon, minLevel: 1,
+  family: s.id, sectName: s.name, npcName: s.masterName, masterId: s.master,
+  room: s.home, cat: s.cat, force: s.force, arts: [...s.arts], weapon: s.weapon, minLevel: s.minLevel,
 })));
 
-// 45 名模擬玩家（原著靈界／魔界／蠻荒支線小人物）與 12 個模擬玩家團體。
-export const LINGJIE_SIM_SECTS = Object.freeze(SECT_SPECS.map((s) => Object.freeze({
-  id: s.id, zone: 'w-lingjie-tianyuan', zones: [...LINGJIE_ZONE_IDS],
-  levels: [...s.simLevels], name: s.name, force: s.force, cat: s.cat,
-  weapon: s.weapon, wear: ['common/robe'],
-  manual: s.manual,
-  bonusDrops: [{ item: `w-lingjie-tianyuan/${s.id.replace(/^lj-/, '')}-token`, chance: 0.15 }],
-  extra: { [s.cat]: s.arts[0], parry: s.arts[0], ...(s.arts[1] ? { spells: s.arts[1] } : {}) },
-  members: s.sims.map(([name, g], i) => ({
-    key: `m${i + 1}`, name, eng: `${s.id.replace(/^lj-/, '')}${i + 1}`,
-    gender: g === 'f' ? 'female' : 'male',
-  })),
-})));
+// v2.1 的 99 名模擬玩家等級金字塔：凡人～築基 30、結丹～元嬰 28、化神～煉虛 21、合體～大乘 20。
+// 每筆等級都落在該門派表訂的 min–max 僱用範圍內；不只依範圍亂數，讓新星分層穩定可測。
+const SIM_LEVEL_PLAN = {
+  'lj-tianyuan-outer': [15, 70, 150, 260, 350, 440],
+  'lj-taiyi': [20, 120, 210, 320, 450],
+  'lj-xiaoji': [20, 135, 240, 350, 455],
+  'lj-dayan': [25, 140, 260, 380, 455],
+  'lj-tianmo': [25, 150, 270, 390, 455],
+  'lj-wanyaogu': [15, 100, 220, 440, 480],
+  'lj-hualingge': [460, 500, 550, 600, 660],
+  'lj-qingmingwei': [480, 600, 720, 850, 986],
+  'lj-baizao': [500, 640, 800, 986],
+  'lj-juyuan': [520, 680, 850, 986],
+  'lj-xuegumen': [500, 700, 986, 1400],
+  'lj-tianling': [700, 986, 1400, 1600],
+  'lj-tianpeng': [720, 986, 1500, 1700],
+  'lj-wuguang': [750, 1400, 1480, 1520],
+  'lj-tianlei': [800, 1368, 1460, 1500],
+  'lj-shengdao': [1000, 1080, 1200, 1300],
+  'lj-linghuang': [1020, 1100, 1200, 1300, 2010],
+  'lj-tianyun': [1000, 1100, 1250, 1340],
+  'lj-zhenling': [1150, 1220, 1300, 1368],
+  'lj-shenshi': [1150, 1240, 1320, 1368],
+  'lj-qingyuan': [1380, 1450, 1600, 1800, 2000],
+  'lj-niepan': [1520, 1650, 1800, 1970],
+};
+
+export const LINGJIE_SIM_SECTS = Object.freeze(SECT_SPECS.map((s) => {
+  const block = LINGJIE_BLOCKS.find((b) => b.id === s.block);
+  return Object.freeze({
+    id: s.id, zone: block?.zone || 'w-lingjie-tianyuan', zones: [...LINGJIE_ZONE_IDS],
+    levels: [...s.simLevels], name: s.name, force: s.force, cat: s.cat,
+    weapon: s.weapon, wear: ['common/robe'], manual: s.manual,
+    bonusDrops: [{ item: `w-lingjie-tianyuan/${s.id.replace(/^lj-/, '')}-token`, chance: 0.15 }],
+    extra: { [s.cat]: s.arts[0], parry: s.arts[0], ...(s.arts[1] ? { spells: s.arts[1] } : {}) },
+    members: s.sims.map(([name, g], i) => {
+      const [lo, hi] = s.simLevels;
+      const planned = SIM_LEVEL_PLAN[s.id]?.[i];
+      const level = Number.isFinite(planned) ? Math.max(lo, Math.min(hi, planned)) : Math.round(lo + ((hi - lo) * (s.sims.length > 1 ? i / (s.sims.length - 1) : 0.5)));
+      return { key: `m${i + 1}`, name, eng: `${s.id.replace(/^lj-/, '')}${i + 1}`, gender: g === 'f' ? 'female' : 'male', level };
+    }),
+  });
+}));
 
 export const LINGJIE_SIM_MEMBERS = Object.freeze(LINGJIE_SIM_SECTS.flatMap((s) => s.members.map((m) => ({
   ...m, sect: s.id, sectName: s.name,
 }))));
-export const LINGJIE_SIM_PLAYER_COUNT = LINGJIE_SIM_MEMBERS.length;
+export const LINGJIE_SIM_PLAYER_COUNT = LINGJIE_SIM_MEMBERS.length; // 99
 export const LINGJIE_SIM_PLAYERS_COUNT = LINGJIE_SIM_PLAYER_COUNT;
 export const LINGJIE_SIM_PLAYERS = LINGJIE_SIM_MEMBERS;
 
-// 仙界篇 9 大勢力（每位預留 4 名 = 36 名模擬玩家；本版不安裝）。
+// 仙界篇 9 大勢力（36 名預留模擬玩家；本版不安裝）。
 export const IMMORTAL_SECT_SPECS = Object.freeze([
   { id: 'xian-tianting', name: '天庭', law: '時間法則', style: '時間法則・仙庭秩序', root: '時間', players: 4, reserved: true },
   { id: 'xian-lunhui', name: '輪迴殿', law: '輪迴法則', style: '輪迴法則・生死簿', root: '輪迴', players: 4, reserved: true },
@@ -236,23 +289,12 @@ export const IMMORTAL_SECT_SPECS = Object.freeze([
 ]);
 
 export const RESERVED_IMMORTAL_PLAYER_COUNT = IMMORTAL_SECT_SPECS.reduce((n, s) => n + s.players, 0); // 36
-export const TOTAL_FACTIONS = LINGJIE_SECTS.length + IMMORTAL_SECT_SPECS.length; // 21
+export const TOTAL_FACTIONS = LINGJIE_SECTS.length + IMMORTAL_SECT_SPECS.length; // 31
+export const LINGJIE_LEGACY_BRANCH_FORCES = Object.freeze({ baohua: 'lj-baohua-force', yuanyan: 'lj-yuanyan-force' });
 
-// 舊 FANREN_SIM_SECTS 54 人名單已占用的英文代號與 id 均不同；此處 ids 全以 lj- 開頭。
 export default {
-  LINGJIE_BLOCKS,
-  LINGJIE_SECT_SLOTS,
-  LINGJIE_MAX_SECTS,
-  LINGJIE_SECTS,
-  LINGJIE_SECT_FAMILIES,
-  LINGJIE_SECT_FORCES,
-  LINGJIE_SECT_MASTERS,
-  LINGJIE_SIM_SECTS,
-  LINGJIE_SIM_MEMBERS,
-  LINGJIE_SIM_PLAYER_COUNT,
-  LINGJIE_SIM_PLAYERS_COUNT,
-  LINGJIE_SIM_PLAYERS,
-  IMMORTAL_SECT_SPECS,
-  RESERVED_IMMORTAL_PLAYER_COUNT,
-  TOTAL_FACTIONS,
+  LINGJIE_BLOCKS, LINGJIE_ROOM_QUOTA, LINGJIE_SECT_SLOTS, LINGJIE_MAX_SECTS,
+  LINGJIE_SECTS, LINGJIE_SECT_FAMILIES, LINGJIE_SECT_FORCES, LINGJIE_SECT_MASTERS,
+  LINGJIE_SIM_SECTS, LINGJIE_SIM_MEMBERS, LINGJIE_SIM_PLAYER_COUNT, LINGJIE_SIM_PLAYERS_COUNT,
+  LINGJIE_SIM_PLAYERS, IMMORTAL_SECT_SPECS, RESERVED_IMMORTAL_PLAYER_COUNT, TOTAL_FACTIONS,
 };

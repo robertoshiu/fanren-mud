@@ -58,13 +58,15 @@ import leveling from './daemons/leveling.js';
 import levelingCmds from './commands/leveling.js';
 import lingjie from './daemons/lingjie.js';
 import lingjieCmds from './commands/lingjie.js';
+import body from './daemons/body.js';
+import bodyCmds from './commands/body.js';
 
 export function createWorld(opts = {}) {
   const w = new World(opts);
   w.pureLingjie = true;
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, lingjie };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, lingjie, body };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
-  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, lingjieCmds]) w.registerCommands(list);
+  for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds]) w.registerCommands(list);
   const content = opts.content || pureLingjieContent();
   w.load({ ...content, zones: [...(content.zones || [])] });
   if (w.config) {

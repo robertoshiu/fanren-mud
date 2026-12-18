@@ -9,20 +9,24 @@ import { makeWorld, makeClient, goto } from './helpers.js';
 const ROOT = new URL('../', import.meta.url);
 const DIST = new URL('../dist/', import.meta.url);
 
-test('純靈界世界：只有 32 房／4 板塊／45 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
+test('純靈界世界 v2.1：8 大板塊 168 房／22 門派／99 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
   const w = createWorld({ storage: null });
   assert.equal(w.pureLingjie, true);
-  assert.equal(w.rooms.size, 32);
-  assert.equal(w.zones.size, 4);
-  assert.deepEqual([...w.zones.keys()], ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-wilds', 'w-lingjie-mojie']);
-  assert.equal(w.lingjieRoomCount, 32);
-  assert.equal(w.d.sim.all().length, 45);
-  assert.equal(w.d.sim.sects().length, 12);
+  assert.equal(w.rooms.size, 168);
+  assert.equal(w.zones.size, 8);
+  assert.deepEqual([...w.zones.keys()], ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie']);
+  assert.equal(w.lingjieRoomCount, 168);
+  assert.deepEqual([...w.zones.values()].map((z) => z.rooms.length), [28, 28, 20, 18, 20, 16, 20, 18]);
+  assert.equal(w.d.sim.all().length, 99);
+  assert.equal(w.d.sim.sects().length, 22);
+  for (const room of ['w-lingjie-mortal/border-town', 'w-lingjie-mortal/taiyi-sun-hall', 'w-lingjie-leiming/tianlei-temple', 'w-lingjie-wilds/shenshi-sanctum', 'w-lingjie-mojie/sha-temper-pool']) assert.ok(w.room(room), `v2.1 room ${room}`);
+  // 舊座標：雷鳴三房移隸雷鳴板塊，但舊 tianyuan id 仍可由別名解析（舊存檔 savedLocation 相容）。
+  for (const local of ['leiming-continent', 'wash-spirit-pool', 'guanghan-ruin']) assert.equal(w.room(`w-lingjie-tianyuan/${local}`)?.id, `w-lingjie-leiming/${local}`);
   assert.equal(w.protos.has('village/clinic'), false, '不應有星墜村舊診所');
   assert.equal(w.protos.has('w-xiuzhen/jiemai-dian'), false, '不應有舊修真界地點／NPC');
   assert.equal(w.validate().length, 0, w.validate().join('\n'));
   const skillIds = Object.keys(w.content.skills);
-  assert.equal(skillIds.length, 43);
+  assert.equal(skillIds.length, 55);
   for (const id of ['sword', 'force', 'qingyuan-jianjue', 'bixie-shenlei', 'wuxing-wanfa', 'fansheng-zhenmo']) assert.ok(w.content.skills[id], `缺少 ${id}`);
   for (const id of ['starlight-sword', 'knight-force', 'tianmo-dafa']) assert.equal(w.content.skills[id], undefined, `純靈界不應帶入 ${id}`);
   assert.equal(w.content.help.index.includes('星團'), false);
@@ -76,7 +80,7 @@ test('純靈界創角：只顯示三種靈界出身（1–3），不出現舊星
     assert.doesNotMatch(text, /星團|究加太陽|格利斯|德爾塔/);
   }
   assert.match(await c.cmd('look'), /靈石|靈界/);
-  assert.equal(w.d.sim.all().length, 45);
+  assert.equal(w.d.sim.all().length, 99);
 });
 
 test('獨立單機 JS：VM 沙盒只用 FANREN_LOCAL／fanren-mud: 建角存檔，不碰 FSS_LOCAL', async () => {
@@ -172,9 +176,9 @@ test('純靈界師承自給自足：四門並修、第五門拒絕，師尊能�
   const p = c.player;
   const join = [
     ['w-lingjie-tianyuan/qingming-hall', '金青', 'lj-qingmingwei'],
-    ['w-lingjie-tianyuan/leiming-continent', '雷罡尊者', 'lj-tianlei'],
-    ['w-lingjie-wilds/bahuang-zhenling-palace', '白澤', 'lj-zhenling'],
-    ['w-lingjie-mojie/qingyuan-palace', '韓立', 'lj-qingyuan'],
+    ['w-lingjie-leiming/tianlei-temple', '雷罡尊者', 'lj-tianlei'],
+    ['w-lingjie-tianyuan/baizao-pavilion', '千機老祖', 'lj-baizao'],
+    ['w-lingjie-tianyuan/tianling-palace', '冰鳳聖主・敖嘯', 'lj-tianling'],
   ];
   for (const [room, master, family] of join) {
     goto(w, p, room);
@@ -202,6 +206,6 @@ test('純靈界師承自給自足：四門並修、第五門拒絕，師尊能�
   const questLog = await c.cmd('quest');
   assert.match(questLog, /【師門任務（共 4 件）】/);
   assert.match(questLog, /【師門・天淵城・青冥衛】/);
-  assert.match(questLog, /【師門・青元宮】/);
+  assert.match(questLog, /【師門・天靈城・妖族聖殿】/);
   assert.doesNotMatch(questLog, /星墜之子|星團|village\//);
 });

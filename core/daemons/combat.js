@@ -755,13 +755,18 @@ export default {
     let lingjieMult = 1;
     try { if (w.d.lingjie?.isActive?.(a)) lingjieMult = w.d.lingjie.damageMultiplier(a, t); } catch { lingjieMult = 1; }
     if (lingjieMult !== 1) dmg = Math.max(1, Math.round(dmg * lingjieMult));
+    // v2.1 法體雙修：純法修、純體修與法體共鳴的攻防加成（舊世界／未入靈界玩家為 1）。
+    try {
+      const bodyMult = w.d.body?.outgoingMultiplier?.(a, t, cat) || 1;
+      if (bodyMult !== 1) dmg = Math.max(1, Math.round(dmg * bodyMult));
+    } catch { /* 法體模組選配 */ }
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
     if (a.isPlayer && rng.chance(0.25)) this.combatGain(a, cat, sp, (1 + rng.int(3)) * S.COMBAT_MULT);
     w.d.cultivate?.absorb(a, t);
-    this.receiveDamage(t, dmg, a, { crit });
+    this.receiveDamage(t, dmg, a, { crit, cat });
     if (a.isPlayer) w.d.jobtree?.onDealDamage?.(a, t, dmg);
     if (a.isPlayer) w.d.enchant?.onHit?.(a, t, dmg, { crit, cat });
     return { result, dmg };
@@ -810,6 +815,10 @@ export default {
       let taken = 1;
       try { taken = t.world?.d?.lingjie?.combatModifiers?.(t)?.damageTakenMult || 1; } catch { taken = 1; }
       if (Number.isFinite(taken) && taken > 0 && taken < 1) dmg = Math.max(1, Math.round(dmg * taken));
+      try {
+        const bodyTaken = t.world?.d?.body?.incomingMultiplier?.(t, a, opts) || 1;
+        if (Number.isFinite(bodyTaken) && bodyTaken > 0 && bodyTaken !== 1) dmg = Math.max(1, Math.round(dmg * bodyTaken));
+      } catch { /* 法體模組選配 */ }
     }
     // 法提瑪共鳴代償防禦：玩家在 MH 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
     // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。

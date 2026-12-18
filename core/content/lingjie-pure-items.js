@@ -1,4 +1,4 @@
-// 自動抽出的純靈界必要通用物品原型（23 件）：只含靈界 NPC／模擬玩家配裝、掉落與師門差事實際引用的 ids。
+// 自動抽出的純靈界必要通用物品原型（26 件）：只含靈界 NPC／模擬玩家配裝、掉落、商店與師門差事實際引用的 ids。
 // 不包含任何舊地圖、舊 NPC 或舊劇情；由核心引擎載入純靈界世界時注入。
 export const PURE_LINGJIE_ITEMS = {
   "common/beast-hide": {
@@ -67,6 +67,27 @@ export const PURE_LINGJIE_ITEMS = {
     "weight": 2,
     "desc": "毛色油亮、沒什麼破洞的好皮子，皮貨商人搶著要。",
     "id": "common/fine-hide",
+    "kind": "item",
+    "zone": "common"
+  },
+  "common/iron-blade": {
+    "name": "鐵刀",
+    "ids": [
+      "iron blade",
+      "blade",
+      "鐵刀",
+      "刀"
+    ],
+    "unit": "把",
+    "type": "weapon",
+    "weapon": {
+      "skill": "blade",
+      "damage": 9
+    },
+    "value": 90,
+    "weight": 5,
+    "desc": "厚背薄刃的單刀，砍起來比劍更有分量。",
+    "id": "common/iron-blade",
     "kind": "item",
     "zone": "common"
   },
@@ -426,6 +447,28 @@ export const PURE_LINGJIE_ITEMS = {
     "kind": "item",
     "zone": "w-fanren-human"
   },
+  "w-fanren-human/xueling-dafa-manual": {
+    "name": "《血靈大法》秘笈",
+    "unit": "冊",
+    "ids": [
+      "xueling-dafa manual",
+      "xueling-dafa-manual",
+      "血靈大法秘笈",
+      "《血靈大法》秘笈",
+      "血靈大法"
+    ],
+    "type": "book",
+    "book": {
+      "skill": "xueling-dafa",
+      "max": 150
+    },
+    "value": 22000,
+    "weight": 1,
+    "desc": "記載「血靈大法」修練法門的古老秘笈，紙頁泛黃、靈光內蘊；study 可修習血靈大法。",
+    "id": "w-fanren-human/xueling-dafa-manual",
+    "kind": "item",
+    "zone": "w-fanren-human"
+  },
   "w-fanren-human/yinlv-shenshi-manual": {
     "name": "《音律神識》秘笈",
     "unit": "冊",
@@ -467,6 +510,28 @@ export const PURE_LINGJIE_ITEMS = {
     "weight": 1,
     "desc": "記載「元磁神光」修練法門的古老秘笈，紙頁泛黃、靈光內蘊；study 可修習元磁神光。",
     "id": "w-fanren-human/yuanci-shenguang-manual",
+    "kind": "item",
+    "zone": "w-fanren-human"
+  },
+  "w-fanren-human/yuling-qushou-manual": {
+    "name": "《御靈驅獸訣》秘笈",
+    "unit": "冊",
+    "ids": [
+      "yuling-qushou manual",
+      "yuling-qushou-manual",
+      "御靈驅獸訣秘笈",
+      "《御靈驅獸訣》秘笈",
+      "御靈驅獸訣"
+    ],
+    "type": "book",
+    "book": {
+      "skill": "yuling-qushou",
+      "max": 150
+    },
+    "value": 22000,
+    "weight": 1,
+    "desc": "記載「御靈驅獸訣」修練法門的古老秘笈，紙頁泛黃、靈光內蘊；study 可修習御靈驅獸訣。",
+    "id": "w-fanren-human/yuling-qushou-manual",
     "kind": "item",
     "zone": "w-fanren-human"
   }

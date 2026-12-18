@@ -203,7 +203,8 @@ export default [
         }
         me.hp -= hpCost;
         if (me.neili >= 5) me.neili -= 5;
-        S.improve(me, sp, (Math.floor((me.attr('con') + me.attr('dex')) / 4) + w.rng.int(10) + 1) * S.LEARN_MULT);
+        const aura = Number(w.d.lingjie?.cultivationMultiplier?.(me)) || 1;
+        S.improve(me, sp, Math.max(1, Math.round((Math.floor((me.attr('con') + me.attr('dex')) / 4) + w.rng.int(10) + 1) * S.LEARN_MULT * aura)));
         done++;
       }
       if (done) me.act(`${me.name}一招一式地演練起${S.name(sp)}。\n`, `你反覆演練了 ${done} 遍${S.name(sp)}。\n`);
@@ -493,6 +494,9 @@ export default [
         return npc.say(`你在${region}已經拜入${curNames}了，這個世界最多可同時拜 ${limit} 個師門。想改投本門，先叛出其中一門（betray 門派名 yes）或整區（betray ${region} yes）再說吧。`);
       }
       if (m.rank === 2) return npc.say(`本座不收來歷不明的人。先拜入${fam.name}，跟著師兄們打好根基吧。`);
+      if (w.pureLingjie && fam.minLevel && (Number.isFinite(Number(me.level)) ? Number(me.level) : (w.d.leveling?.levelOf?.(me) || 1)) < fam.minLevel) {
+        return npc.say(`我${fam.name}入門需 L${fam.minLevel} 以上；你目前 L${Number.isFinite(Number(me.level)) ? me.level : (w.d.leveling?.levelOf?.(me) || 1)}，先養成根基或另擇較低的師門。L1 可選天淵外門、太一門、小極宮、大衍神宗、天魔宗、萬妖谷、化靈閣。`);
+      }
       me.setSect(region, m.family, npc.protoId, 0);
       me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭，拜入${fam.name}。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
       const isLingjie = region === LINGJIE_WORLD_REGION;

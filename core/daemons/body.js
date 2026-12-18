@@ -1,0 +1,366 @@
+// BODY_D：v2.1 法體雙修──獨立體修八階、流派判定、法體共鳴、淬體聖地與禁法反制。
+// 與 fanren.ensure 同步狀態：p.fanren.body（舊存檔自動補齊，不影響既有數值）。
+
+export const BODY_STAGES = Object.freeze([
+  { id: 'tongpi', name: '銅皮境', label: '凡胎鍛骨 → 銅皮境', min: 1, max: 229,
+    passive: '物理減傷 +8%，解鎖 temper 藥浴淬體', dr: 0.08, hpMult: 1, meleePen: 0.03, resistSeal: false },
+  { id: 'tiegu', name: '鐵骨境', label: '鐵骨境', min: 230, max: 458,
+    passive: '氣血上限 +20%，近戰破防，築基起飢渴消耗減半', dr: 0.08, hpMult: 1.20, meleePen: 0.10, resistSeal: false, hungerMult: 0.5 },
+  { id: 'yinxue', name: '銀血境', label: '銀血境', min: 459, max: 665,
+    passive: '自動辟穀（不再扣飽食飲水），解鎖《百脈煉寶訣》溫養法寶', dr: 0.10, hpMult: 1.20, meleePen: 0.15, resistSeal: false, bigu: true },
+  { id: 'jinshen', name: '金身境', label: '金身境', min: 666, max: 986,
+    passive: '抗禁法／抽藍，法力見底時可燃血強行出招', dr: 0.14, hpMult: 1.20, meleePen: 0.20, resistSeal: true, bloodCast: true },
+  { id: 'xuant', name: '玄體境', label: '玄體境', min: 987, max: 1110,
+    passive: '渡劫減傷 +15%，承載驚蟄真靈法相第一階段', dr: 0.18, hpMult: 1.20, meleePen: 0.25, resistSeal: true, tribulationDR: 0.15 },
+  { id: 'shengqu', name: '聖軀境', label: '聖軀境', min: 1111, max: 1368,
+    passive: '硬接同階靈寶一擊減傷 30%，開放千雷谷九天雷淬', dr: 0.22, hpMult: 1.20, meleePen: 0.30, resistSeal: true, treasureDR: 0.30 },
+  { id: 'zhenling', name: '真靈法體', label: '真靈法體', min: 1369, max: 1687,
+    passive: '梵聖金銀雙相，真靈血池淬體倍率翻倍', dr: 0.25, hpMult: 1.20, meleePen: 0.36, resistSeal: true, temperPoolMult: 2 },
+  { id: 'bumie', name: '不滅仙軀', label: '不滅仙軀（涅槃三變）', min: 1688, max: 2026,
+    passive: '三頭六臂同驅雙法寶＋肉身連擊，大乘天劫成功率 +25%', dr: 0.30, hpMult: 1.20, meleePen: 0.45, resistSeal: true, tribulationSuccess: 0.25 },
+]);
+
+export const BODY_SCHOOLS = Object.freeze({
+  pure_fa: { id: 'pure_fa', name: '純法修', desc: '法術與本命飛劍 +20%、法寶冷卻 -1 回合、資源耗費 1.0x；禁法／抽藍環境輸出衰減 50%。' },
+  pure_ti: { id: 'pure_ti', name: '純體修', desc: '氣血 +45%、物理與法術雙抗 +25%、完全免疫禁法與抽藍，近戰破甲大增。' },
+  dual: { id: 'dual', name: '法體雙修', desc: '法修與體修並進；比例達 0.75 觸發法體共鳴，最高攻防與破境底蘊 +25%。' },
+});
+
+// 法體雙修四大連攜技（由體修境界與流派共同解鎖；UI、戰鬥判定與測試共用同一份資料）。
+export const BODY_COMBO_SKILLS = Object.freeze([
+  { id: 'spirit-channel', name: '靈力灌體', minLevel: 230, effect: '引內力灌注肉身，近戰附帶靈根真傷；真元見底時仍可一擊。' },
+  { id: 'hundred-meridians', name: '百脈煉寶', minLevel: 459, effect: '以體修真元同步溫養本命法寶，每次淬體提升溫養進度（最高 9 層）。' },
+  { id: 'fansheng-sword', name: '梵聖禦劍', minLevel: 1369, effect: '梵聖真魔法相禦使本命飛劍；金銀雙相可化出第二劍意協同夾擊。' },
+  { id: 'seal-break', name: '禁法破局', minLevel: 666, effect: '金身／純體修免疫禁法抽藍，更可以肉身直破地獄冥河、血煞淵與馬良真仙的禁法陣眼。' },
+]);
+
+// 八大淬體聖地（房名由 world flags 標 temper；level 是建議門檻）。
+export const TEMPER_SITES = Object.freeze([
+  { id: 'w-lingjie-mortal/body-tempering-spring', name: '外城鐵血藥泉', min: 1, pill: 'mortal-temper-powder', mult: 1.0 },
+  { id: 'w-lingjie-mortal/tianmo-altar', name: '天魔煉體壇', min: 1, pill: 'mortal-temper-powder', mult: 1.05 },
+  { id: 'w-lingjie-tianyuan/yaoxue-pool', name: '妖血淬體潭', min: 230, pill: 'low-demon-blood', mult: 1.15 },
+  { id: 'w-lingjie-fengyuan-clans/juyuan-cliff', name: '巨猿演武崖', min: 459, pill: 'mid-demon-blood', mult: 1.25 },
+  { id: 'w-lingjie-leiming/thousand-thunder-core', name: '千雷谷核心', min: 666, pill: 'thunder-crystal', mult: 1.4 },
+  { id: 'w-lingjie-xuetian/blood-sha-temper-abyss', name: '血煞煉體淵', min: 987, pill: 'high-demon-blood', mult: 1.55 },
+  { id: 'w-lingjie-wilds/zhenling-blood-pool', name: '真靈血池遺址', min: 1111, pill: 'high-demon-blood', mult: 1.75, pool: true },
+  { id: 'w-lingjie-mojie/sha-temper-pool', name: '魔界洗煞池', min: 1500, pill: 'supreme-demon-blood', mult: 2.0 },
+]);
+
+export function bodyStageIndex(level) {
+  const L = Math.max(1, Math.round(Number(level) || 1));
+  let idx = 0;
+  for (let i = 0; i < BODY_STAGES.length; i++) if (L >= BODY_STAGES[i].min) idx = i;
+  return Math.max(0, idx);
+}
+export function bodyStageAt(level) {
+  return BODY_STAGES[bodyStageIndex(level)];
+}
+
+const int = (v, fallback = 1) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : fallback);
+const clampFaLevel = (n) => Math.max(1, Math.min(4599, int(n, 1)));
+const clampTiLevel = (n) => Math.max(1, Math.min(2026, int(n, 1)));
+
+const bodyDaemon = {
+  BODY_STAGES, BODY_SCHOOLS, TEMPER_SITES,
+  world: null,
+
+  init(world) {
+    this.world = world;
+    const cult = world.d?.cultivate;
+    if (cult && !cult.__bodyPillWrapped) {
+      const orig = cult.usePill;
+      cult.usePill = function (me, it) {
+        if (it?.pill?.effect === 'bigu' || it?.bigu) {
+          if (me.isFighting?.()) return me.tell?.('戰鬥中不宜服辟穀丹。\n');
+          const b = world.d.body.ensure(me);
+          b.bigu = true;
+          b.biguPills = (b.biguPills || 0) + 1;
+          it.moveTo?.(null);
+          me.act?.(`${me.name}服下一顆${it.name}，周身氣息漸趨清淨。\n`, `你服下${it.name}，一股清氣流轉五臟，自此不食五穀亦無飢渴之苦。\n`);
+          world.d.login?.sendVitals?.(me);
+          return;
+        }
+        return orig.call(this, me, it);
+      };
+      cult.__bodyPillWrapped = true;
+    }
+    // 舊檔缺失時在第一次心跳補齊（ensure 本身只補欄位，不改血量）。
+    const life = world.d?.life;
+    if (life && !life.__bodyMinuteWrapped) {
+      const orig = life.minute;
+      life.minute = function () {
+        for (const p of world.players.values()) {
+          if (!p.ghost) world.d.body?.tickMinute?.(p);
+        }
+        return orig.call(this);
+      };
+      life.__bodyMinuteWrapped = true;
+    }
+  },
+
+  ensure(p) {
+    if (!p || typeof p !== 'object') return null;
+    if (!p.fanren || typeof p.fanren !== 'object') p.fanren = {};
+    const f = p.fanren;
+    if (!f.body || typeof f.body !== 'object' || Array.isArray(f.body)) f.body = {};
+    const b = f.body;
+    if (!Number.isFinite(Number(b.tiLevel))) b.tiLevel = 1;
+    b.tiLevel = clampTiLevel(b.tiLevel);
+    if (!Number.isFinite(Number(b.faLevel))) b.faLevel = clampFaLevel(Number(p.level) || Number(f.level) || 1);
+    b.faLevel = clampFaLevel(b.faLevel);
+    if (!Number.isFinite(Number(b.temperCount))) b.temperCount = 0;
+    if (!Number.isFinite(Number(b.temperPoints))) b.temperPoints = 0;
+    if (!Number.isFinite(Number(b.temperedFabao))) b.temperedFabao = 0;
+    if (b.bigu === undefined) b.bigu = false;
+    if (!b.stance || !['fa', 'ti', 'dual'].includes(b.stance)) b.stance = 'dual';
+    return b;
+  },
+
+  // 法修升級（leveling／fanren.setLevel）時同步；體修自己提升不呼叫。
+  recordFaLevel(p, n) {
+    const b = this.ensure(p);
+    if (!b) return null;
+    b.faLevel = clampFaLevel(n);
+    return this.syncMain(p);
+  },
+
+  faLevel(p) { return this.ensure(p)?.faLevel || 1; },
+  tiLevel(p) { return this.ensure(p)?.tiLevel || 1; },
+
+  syncMain(p) {
+    const b = this.ensure(p);
+    if (!b) return 1;
+    const main = Math.max(b.faLevel, b.tiLevel);
+    if (Number(p.level) !== main) {
+      try { this.world?.d?.leveling?._setLevel?.(p, main, { fromBody: true }); } catch { p.level = main; }
+    }
+    if (p.fanren?.lingjie?.active) p.fanren.level = main;
+    return main;
+  },
+
+  ratio(p) {
+    const b = this.ensure(p);
+    if (!b) return 1;
+    const lo = Math.min(b.faLevel, b.tiLevel), hi = Math.max(b.faLevel, b.tiLevel);
+    return hi > 0 ? lo / hi : 0;
+  },
+
+  school(p) {
+    const b = this.ensure(p);
+    if (!b) return BODY_SCHOOLS.dual;
+    if (b.tiLevel / Math.max(1, b.faLevel) < 0.5) return BODY_SCHOOLS.pure_fa;
+    if (b.faLevel / Math.max(1, b.tiLevel) < 0.5) return BODY_SCHOOLS.pure_ti;
+    return BODY_SCHOOLS.dual;
+  },
+
+  resonanceActive(p) {
+    return this.school(p).id === 'dual' && this.ratio(p) >= 0.75;
+  },
+
+  resonanceBonus(p) {
+    return this.resonanceActive(p) ? 1 + 0.25 * this.ratio(p) : 1;
+  },
+
+  stage(p) { return bodyStageAt(this.tiLevel(p)); },
+
+  isActive(p) {
+    return !!p && (this.world?.pureLingjie === true || p.fanren?.lingjie?.active === true || p.fanren?.body?.forceActive === true);
+  },
+
+  modifiers(p) {
+    const b = this.ensure(p);
+    const stage = bodyStageAt(b?.tiLevel || 1);
+    if (!this.isActive(p)) {
+      return { stage: stage.name, stageId: stage.id, school: 'dual', ratio: 1, resonance: false, resonanceBonus: 1,
+        physicalDamageTakenMult: 1, spellDamageTakenMult: 1, maxHpMult: 1, spellDamageMult: 1, weaponDamageMult: 1,
+        armorPen: 0, treasureCooldownDelta: 0, resourceCostMult: 1, sealImmune: false, banfaOutputMult: 1,
+        tribulationDR: 0, treasureDR: 0, tribulationSuccess: 0, temperPoolMult: 1, autoBigu: false, hungerMult: 1 };
+    }
+    const school = this.school(p).id;
+    const ratio = this.ratio(p);
+    const resonanceBonus = this.resonanceBonus(p);
+    const majorLevel = Math.max(b.faLevel, b.tiLevel);
+    const autoBigu = !!b.bigu || !!stage.bigu || majorLevel >= 459;
+    const hungerMult = autoBigu ? 0 : (majorLevel >= 230 ? 0.5 : (stage.hungerMult ?? 1));
+    return {
+      stage: stage.name, stageId: stage.id, school, ratio, resonance: ratio >= 0.75 && school === 'dual', resonanceBonus,
+      physicalDamageTakenMult: Math.max(0.35, 1 - (stage.dr || 0)),
+      spellDamageTakenMult: Math.max(0.4, 1 - (stage.dr || 0) * 0.6),
+      maxHpMult: (stage.hpMult || 1) * (school === 'pure_ti' ? 1.45 : school === 'dual' ? resonanceBonus : 1),
+      spellDamageMult: school === 'pure_fa' ? 1.2 : school === 'dual' ? resonanceBonus : 1,
+      weaponDamageMult: school === 'pure_fa' ? 1.2 : school === 'dual' ? resonanceBonus : 1,
+      armorPen: school === 'pure_ti' ? 0.35 + (stage.meleePen || 0) : stage.meleePen || 0,
+      treasureCooldownDelta: school === 'pure_fa' ? -1 : 0,
+      resourceCostMult: 1,
+      sealImmune: school === 'pure_ti' || !!stage.resistSeal,
+      banfaOutputMult: school === 'pure_fa' ? 0.5 : 1,
+      tribulationDR: stage.tribulationDR || 0,
+      treasureDR: stage.treasureDR || 0,
+      tribulationSuccess: stage.tribulationSuccess || 0,
+      temperPoolMult: stage.temperPoolMult || 1,
+      autoBigu,
+      hungerMult,
+    };
+  },
+
+  maxHpMult(p) {
+    if (!p?.isPlayer || !p.fanren?.body || !this.isActive(p)) return 1;
+    const b = p.fanren.body;
+    if (!Number.isFinite(Number(b.tiLevel))) return 1;
+    return this.modifiers(p).maxHpMult;
+  },
+
+  outgoingMultiplier(a, t, cat = '') {
+    if (!a?.isPlayer) return 1;
+    const m = this.modifiers(a);
+    let out = cat === 'spells' ? m.spellDamageMult : (cat === 'unarmed' || cat === 'sword' || cat === 'blade' ? m.weaponDamageMult : 1);
+    if (t?.banfa || a.banfaField || this.world?.d?.combat?.banfaActive?.(a, t)) out *= m.banfaOutputMult;
+    return out;
+  },
+
+  incomingMultiplier(t, a, opts = {}) {
+    if (!t?.isPlayer) return 1;
+    const m = this.modifiers(t);
+    let out = (opts.cat === 'spells' || opts.magic) ? m.spellDamageTakenMult : m.physicalDamageTakenMult;
+    if (m.school === 'pure_ti') out *= 0.75;
+    // 法體共鳴：防禦底蘊小幅提升（不是直接疊乘 maxHp，避免數值爆炸）。
+    if (m.resonance) out *= 1 - (m.resonanceBonus - 1) * 0.4;
+    return out;
+  },
+
+  autoBigu(p) { return this.modifiers(p).autoBigu; },
+  canBigu(p) { return !!this.ensure(p)?.bigu || this.modifiers(p).autoBigu; },
+  hungerMultiplier(p) {
+    if (!p) return 1;
+    const m = this.modifiers(p);
+    if (m.autoBigu) return 0;
+    return m.hungerMult;
+  },
+  tickMinute(p) { this.ensure(p); },
+
+  comboSkills(p) {
+    const b = this.ensure(p);
+    const m = this.modifiers(p);
+    return BODY_COMBO_SKILLS.map((s) => {
+      let available;
+      if (s.id === 'seal-break') available = m.sealImmune || (b.tiLevel >= 666 && m.resonance);
+      else available = b.tiLevel >= s.minLevel && this.isActive(p);
+      return { ...s, unlocked: b.tiLevel >= s.minLevel || (s.id === 'seal-break' && m.sealImmune), available };
+    });
+  },
+
+  // 在淬體聖地使用：消耗持有材料中最合適的一份，依境界、靈氣倍率、地點與共鳴成長。
+  temper(p, materialArg = '') {
+    const w = this.world;
+    const b = this.ensure(p);
+    if (!b) return { ok: false, error: '無法淬體。' };
+    const room = p.room?.();
+    if (!room || !(room.has?.('temper') || room.has?.('tempering-site'))) {
+      const msg = '這裡沒有淬體聖地。六大／八大淬體處：外城鐵血藥泉、天魔煉體壇、妖血淬體潭、巨猿演武崖、千雷谷核心、血煞煉體淵、真靈血池、魔界洗煞池（輸入 body 查詢）。';
+      p.tell?.(`{YEL}${msg}{NOR}\n`);
+      return { ok: false, error: msg };
+    }
+    if (p.isFighting?.()) { p.tell?.('戰鬥中不能淬體。\n'); return { ok: false, error: '戰鬥中不能淬體。' }; }
+    const site = TEMPER_SITES.find((s) => s.id === room.id) || TEMPER_SITES.find((s) => s.id === room.protoId);
+    const current = this.stage(p);
+    if (site && b.tiLevel < site.min && current.id !== 'bumie') {
+      const msg = `${site.name}至少要 L${site.min} 體修根基才承受得住（目前 L${b.tiLevel}）；先往低階淬體聖地，或提升法修境界。`;
+      p.tell?.(`{YEL}${msg}{NOR}\n`);
+      return { ok: false, error: msg };
+    }
+    // 找到可用的淬體材料：參數可指定，否則優先本聖地對應，其次背包中之淬體物。
+    const F = w.d.fanren;
+    const inv = (p.inv || []).filter((it) => it && (it.temperValue || it.temperTier !== undefined || it.bigu !== undefined));
+    const want = String(materialArg || '').trim().toLowerCase();
+    const pickMaterial = () => {
+      if (want) return F?.findItemInInv?.(p, want) || inv.find((it) => (it.name || '').includes(want) || (it.protoId || '').toLowerCase().includes(want)) || null;
+      if (site?.pill) {
+        const preferred = inv.find((it) => it.protoId?.endsWith(`/${site.pill}`) || it.protoId === site.pill || it.name === ({ 'mortal-temper-powder': '凡階淬體藥散', 'low-demon-blood': '低階妖血', 'mid-demon-blood': '中階妖血', 'high-demon-blood': '高階妖血', 'supreme-demon-blood': '頂階妖血', 'thunder-crystal': '天雷晶' }[site.pill]));
+        if (preferred) return preferred;
+      }
+      return inv[0] || null;
+    };
+    let mat = pickMaterial();
+    const fallbackCost = Math.max(10, Math.round(20 + b.tiLevel * 0.05));
+    let materialUsed = null;
+    let value = 0;
+    if (mat) {
+      value = Number(mat.temperValue) || (mat.bigu ? 8 : 0) || 10;
+      materialUsed = mat.name || mat.protoId;
+      mat.moveTo?.(null);
+    } else if (p.gold >= fallbackCost) {
+      p.gold -= fallbackCost;
+      value = 10;
+      materialUsed = `靈石（${fallbackCost}）`;
+    } else {
+      const msg = '你沒有淬體藥散、妖血或足夠靈石；可向各城掌櫃購買凡階淬體藥散／妖血，或到外城鐵血藥泉以靈石淬體。';
+      p.tell?.(`{YEL}${msg}{NOR}\n`);
+      return { ok: false, error: msg };
+    }
+    const lingjieMult = Number(w.d.lingjie?.cultivationMultiplier?.(p)) || 1;
+    const m = this.modifiers(p);
+    const siteMult = site?.mult || 1;
+    const gainRaw = value * lingjieMult * siteMult * m.resonanceBonus * (site?.pool ? m.temperPoolMult : 1) * 0.35;
+    const gain = Math.max(1, Math.round(gainRaw));
+    const before = b.tiLevel;
+    b.tiLevel = clampTiLevel(b.tiLevel + gain);
+    b.temperCount++;
+    b.temperPoints = (b.temperPoints || 0) + gain;
+    // L987+ 共鳴的被動百脈煉寶：同步溫養本命法寶。
+    let fabaoNote = '';
+    if (b.tiLevel >= 459 && p.fanren?.fabao?.natal?.unlocked) {
+      p.fanren.fabao.natal.temper = Math.min(9, (Number(p.fanren.fabao.natal.temper) || 0) + 1);
+      b.temperedFabao++;
+      fabaoNote = `本命法寶同步溫養至 ${p.fanren.fabao.natal.temper}/9。`;
+    }
+    const main = this.syncMain(p);
+    const after = this.stage(p);
+    const msg = `你在${site?.name || room.name}以${materialUsed}淬體：體修 L${before} → L${b.tiLevel}（+${gain}），境界【${after.name}】，主等級 L${main}。${fabaoNote}`;
+    p.tell?.(`{HIG}${msg}{NOR}\n`);
+    w.d.login?.sendVitals?.(p);
+    return { ok: true, gain, from: before, to: b.tiLevel, tiLevel: b.tiLevel, mainLevel: main, stage: after.name, material: materialUsed, msg };
+  },
+
+  setStance(p, arg = '') {
+    const b = this.ensure(p);
+    const key = String(arg || '').trim().toLowerCase();
+    const id = ({ fa: 'fa', 法: 'fa', 法修: 'fa', ti: 'ti', 體: 'ti', 體修: 'ti', dual: 'dual', 法體: 'dual', 雙修: 'dual' })[key] || key;
+    if (!['fa', 'ti', 'dual'].includes(id)) {
+      p.tell?.('用法：stance fa（法修禦寶）｜stance ti（體修硬扛）｜stance dual（法體連攜）。\n');
+      return { ok: false, error: 'stance 必須是 fa／ti／dual' };
+    }
+    b.stance = id;
+    const role = id === 'fa' ? '法修禦寶' : id === 'ti' ? '體修硬扛' : '法體連攜';
+    p.tell?.(`{HIG}你調整架勢為【${BODY_SCHOOLS[id === 'fa' ? 'pure_fa' : id === 'ti' ? 'pure_ti' : 'dual'].name}・${role}】；戰鬥中可隨時以 stance 切換。{NOR}\n`);
+    return { ok: true, stance: id };
+  },
+
+  bodyText(p) {
+    const b = this.ensure(p);
+    const m = this.modifiers(p);
+    const stage = this.stage(p);
+    const idx = bodyStageIndex(b.tiLevel);
+    const progressText = idx >= BODY_STAGES.length - 1 ? '已達靈界體修最高階' : `下一階：${BODY_STAGES[idx + 1].name}（L${BODY_STAGES[idx + 1].min}）`;
+    let o = `{HIY}◎ 法體雙修・體修八階 ◎{NOR}\n`;
+    o += `  主等級 L${Math.max(b.faLevel, b.tiLevel)}＝max(法修 L${b.faLevel}，體修 L${b.tiLevel})\n`;
+    o += `  體修境界：{HIG}${stage.label}{NOR}（第 ${idx + 1}/${BODY_STAGES.length} 階）｜${progressText}\n`;
+    o += `  被動：${stage.passive}\n`;
+    o += `  流派：{HIY}${m.school ? BODY_SCHOOLS[m.school].name : ''}{NOR}（比例 ${(m.ratio * 100).toFixed(0)}%）｜法體共鳴 ${m.resonance ? `已觸發 ×${m.resonanceBonus.toFixed(3)}（+${Math.round((m.resonanceBonus - 1) * 100)}%）` : '未觸發（需雙修比例 ≥75%）'}\n`;
+    o += `  實戰：氣血 ×${m.maxHpMult.toFixed(2)}｜法術 ×${m.spellDamageMult.toFixed(2)}｜近戰破甲 ${Math.round(m.armorPen * 100)}%｜${m.sealImmune ? '免疫禁法抽藍' : '禁法抗性依境界'}${m.school === 'pure_fa' ? '（禁法環境輸出 −50%）' : ''}\n`;
+    o += `  辟穀：${m.autoBigu ? '{HIG}已自動辟穀，不扣飽食飲水{NOR}' : m.hungerMult < 1 ? '築基減半飢渴消耗' : '仍會飢渴（輸入 eat／drink 或 supply）'}${b.bigu ? '（辟穀丹效力）' : ''}\n`;
+    o += `  淬體：完成 ${b.temperCount} 次／累積 ${b.temperPoints} 點｜百脈煉寶溫養 ${b.temperedFabao} 次｜架勢：${b.stance}\n`;
+    o += `  {HIC}指令：{NOR}temper [藥散|妖血] 淬體｜stance fa|ti|dual 切換架勢｜body 檢視\n`;
+    o += `  {HIC}淬體聖地：{NOR}${TEMPER_SITES.map((s) => `${s.name}(L${s.min})+`).join('、')}\n`;
+    o += `  {HIY}四大連攜：{NOR}${this.comboSkills(p).map((s) => `${s.available ? '【已解鎖】' : '【未解鎖】'}${s.name}(L${s.minLevel}+)`).join('、')}。\n`;
+    return o;
+  },
+
+  command(p, arg = '') {
+    const sub = String(arg || '').trim().toLowerCase();
+    if (!sub) return p.tell?.(this.bodyText(p));
+    if (/^(狀態|狀態欄|status)$/.test(sub)) return p.tell?.(this.bodyText(p));
+    p.tell?.('用法：body（檢視雙軌境界）｜temper [藥散|妖血]（在淬體聖地淬體）｜stance fa|ti|dual（切換架勢）。\n');
+  },
+};
+
+export default bodyDaemon;

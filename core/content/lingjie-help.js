@@ -7,14 +7,14 @@ import { LINGJIE_ORIGINS } from '../daemons/lingjie.js';
 const sectLines = LINGJIE_SECTS.map((s, i) => {
   const block = LINGJIE_BLOCKS.find((b) => b.id === s.block);
   const names = s.sims.map(([n]) => n).join('、');
-  return `  ${i + 1}. ${s.name}（${s.memberCount} 名模擬玩家：${names}）\n     板塊：${block?.name || s.block}（${block?.levels || ''}）｜推薦靈根：${s.roots.join('、')}｜流派：${s.style}\n     師尊：${s.master}｜駐地：${s.home.replace(/^w-lingjie-[^/]+\//, '')}｜${s.feature}`;
+  return `  ${i + 1}. ${s.name}（${s.memberCount} 名模擬玩家：${names}）\n     板塊：${block?.name || s.block}（${block?.levels || ''}）｜入門：L${s.minLevel}｜推薦靈根：${s.roots.join('、')}｜流派：${s.style}\n     師尊：${s.masterName || s.master}｜駐地：${s.home.replace(/^w-lingjie-[^/]+\//, '')}｜${s.feature}`;
 }).join('\n');
 
 const immortalLines = IMMORTAL_SECT_SPECS.map((s, i) => `  ${i + 1}. ${s.name}（${s.law}，預留 ${s.players} 名模擬玩家）：${s.style}`).join('\n');
 
 const formLines = JINGZHE_FORMS.map((f) => `  ${f.no}. ${f.name}（${f.tier}，L${f.minLevel}+）｜來源：${f.source}｜真血：${f.bloodName}\n     ${f.passive}\n     神通：${f.active}`).join('\n');
 
-const storyLines = LINGJIE_STORIES.map((s, i) => `  主線${'一二三四'[i]}《${s.title}》（${s.levels}）：${s.steps.length} 步；接取者 ${s.giver.split('/').pop()}；topic：${s.topic}${s.requires.length ? `；前置：${s.requires.join('、')}` : ''}`).join('\n');
+const storyLines = LINGJIE_STORIES.map((s, i) => `  主線${'一二三四五六七八'[i]}《${s.title}》（${s.levels}）：${s.steps.length} 步；接取者 ${s.giver.split('/').pop()}；topic：${s.topic}${s.requires.length ? `；前置：${s.requires.join('、')}` : ''}`).join('\n');
 
 const ORIGIN_PLACE = { 'w-lingjie-tianyuan/feisheng-platform': '靈界飛昇台', 'w-lingjie-mortal/border-town': '人族邊陲小鎮' };
 const originLines = Object.values(LINGJIE_ORIGINS).map((o) => {
@@ -37,14 +37,15 @@ ${originLines}
   大境界鎖頂依序 L1110／L1368／L1687／L2026；越級公式 ΔL = min(floor((Lm−Lp)/2×k),60)，傷害佔比 k≥30%。
   仙界預留：L2027–L2344 真仙／L2345–L2788 金仙／L2789–L3455 太乙／L3456–L4320 大羅／L4321–L4599 道祖（active=false，全宇宙終極上限 L4599）。
 
-【靈界 32 房・四大板塊（aura: spirit_rich）】
-${LINGJIE_BLOCKS.map((b) => `  ${b.index === 0 ? '板塊零' : `板塊${'一二三'[b.index - 1]}`}・${b.name}（${b.levels}）：${b.desc}`).join('\n')}
+【靈界 168 房・八大板塊（aura: spirit_rich）】
+${LINGJIE_BLOCKS.map((b) => `  ${b.index === 0 ? '板塊零' : `板塊${'一二三四五六七八'[b.index - 1]}`}・${b.name}（${b.levels}）：${b.desc}`).join('\n')}
 
-【12 大拜師勢力＋45 位原著小人物模擬玩家】
+【22 大拜師勢力＋99 位全等級模擬玩家】
 ${sectLines}
-  合計：12 派、${LINGJIE_SIM_PLAYER_COUNT} 位靈界模擬玩家；與舊世界 222 位合計 267 位（載入後 sim.all() 驗證）；全庫重名為 0。
+  合計：22 派、${LINGJIE_SIM_PLAYER_COUNT} 位靈界模擬玩家（L15–L2010）；與舊世界 222 位合計 321 位（載入後 sim.all() 驗證）；全庫重名為 0。
+  L1 凡人可拜七大門派：天淵外門、太一門、小極宮、大衍神宗、天魔宗、萬妖谷、化靈閣；其餘 15 門依表訂境界開放，同一靈界世界最多同時保有 4 門師承。
 
-【四大主線（單向無倒置，requires 串聯）】
+【六大原作主線（L1–L2026，單向 requires 串聯）】
 ${storyLines}
 
 【靈界完全體核心系統】
@@ -55,18 +56,18 @@ ${storyLines}
   《梵聖真魔功》三頭六臂・涅槃三變：大乘期於魔界聖域涅槃始祖殿向涅槃始祖補全，法體雙修；與驚蟄十二變、六格輪盤共鳴。
   雷鳴大陸洗靈池：消耗真靈精血提純主靈根（+8%，上限 200%）或覺醒 1 種副異靈根（風／雷／冰／暗，終身一次）；偽靈根大乘後期反超。
 
-【仙界篇 9 大勢力預留（合計 21 勢力；36 名仙界玩家未安裝）】
+【仙界篇 9 大勢力預留（合計 31 勢力；36 名仙界玩家未安裝）】
 ${immortalLines}
   仙界軟換代預留：仙靈力／仙元石、經驗吸收率 ×10、靈根 laws: []（時間／空間／輪迴法則）、法寶 tier:'immortal'（仙器）、3 槽預留仙傀與三尸化身掛點。資料驅動 REALMS／PLANES，開啟仙界只切設定不改 combat.js。
 
-【導引】guide sects 十二勢力｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜blood／transform／wash／lingjie status。`,
+【導引】guide sects 二十二勢力｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜blood／transform／wash／lingjie status｜body／temper／stance 法體雙修。`,
 
-  sects: `{HIY}◎ 《凡人修仙傳・靈界篇》12 大拜師勢力・45 位原著小人物模擬玩家 ◎{NOR}
-依勢力規模配置：10 大主勢力各 4 名＋靈皇聖殿 3 名＋天外神識秘宗 2 名＝45 名；全部為《凡人修仙傳》原著靈界／魔界／蠻荒支線小人物，與全庫主線角色 NPC 零重名。
+  sects: `{HIY}◎ 《凡人修仙傳・靈界篇》v2.1 22 大拜師勢力・99 位全等級模擬玩家 ◎{NOR}
+22 門分據八大板塊：L1 凡人可選七大門派（天淵外門／太一門／小極宮／大衍神宗／天魔宗／萬妖谷／化靈閣）；結丹起青冥衛、百造、巨猿、血骨門，元嬰起天靈、天鵬、五光、天雷，化神起聖島、靈皇、晶族，煉虛起真靈王盟、神識秘宗，合體起青元宮與涅槃聖祖宮（含寶花／元魘支線）。99 位模擬玩家覆蓋 L15–L2010，與全庫角色零重名。
 ${sectLines}
 
 【如何拜師】
-  前往各派 home 房間，尋師尊 bai 〈師尊名〉；入門師父不限經驗。各派鎮派內功（force）與推薦特殊功夫可 learn，師門貢獻可 contribute。靈界房間為新區域（w-lingjie-*），舊人界 19 派／萬界 78 派完全保留。
+  前往各派 home 房間（guide sects 有師尊與駐地），尋師尊 bai 〈師尊名〉；純靈界版依師門入門門檻（L1 七門、L459 四門、L666 四門、L987 三門、L1111 一門、L1369 一門、L1500 一門）收徒。各派鎮派內功（force）與推薦特殊功夫可 learn，師門貢獻可 contribute。靈界房間為新區域（w-lingjie-*），共享伺服器版仍保留舊人界 19 派／萬界 78 派。
   靈界拜師名額：同一靈界篇世界最多可同時拜入 4 門不同師門（一門限一位師父、最多四門並修）；已滿 4 門再拜第 5 門會被拒絕（betray 門派名 yes 可只退一門）。不同師門可同時各接 1 件師門任務，quest cancel 〈門派名〉 可只放棄指定一門。
   靈界境界定位：青冥衛入門化神即可；青元宮、天雷宗、百造閣、靈皇殿可進階至大乘；八荒王盟與天鵬、巨猿聖族重真靈血脈；魔界三宮與天外神識秘宗則於大乘魔劫篇章大放異彩。
 
@@ -113,8 +114,8 @@ ${originDetailLines}
 操作：純靈界獨立單機版創角選單輸入 1／2／3（共用伺服器版 4／5／6）；遊戲中 lingjie start new [zhen|wind|thunder|ice|dark|tian]、lingjie start local [root]、ascend import <HMAC玉簡JSON>。
   本傳 export：完成小極宮主線後 ascend export 產生純 JSON；匯入時 HMAC 驗證失敗、格式錯誤或等級不在 L987–L1110 一律拒絕且不落地。`,
 
-  lingjie_factions: `{HIY}◎ 靈界 12 派＋仙界 9 派＝${TOTAL_FACTIONS} 勢力 ◎{NOR}
-靈界 12 大拜師勢力與 ${LINGJIE_SIM_PLAYER_COUNT} 位原著小人物模擬玩家（現行可拜師）：
+  lingjie_factions: `{HIY}◎ 靈界 22 派＋仙界 9 派＝${TOTAL_FACTIONS} 勢力 ◎{NOR}
+靈界 22 大拜師勢力與 ${LINGJIE_SIM_PLAYER_COUNT} 位全等級模擬玩家（現行可拜師）：
 ${sectLines}
 仙界 9 大勢力（${RESERVED_IMMORTAL_PLAYER_COUNT} 名仙界模擬玩家，後續資料片預留）：
 ${immortalLines}

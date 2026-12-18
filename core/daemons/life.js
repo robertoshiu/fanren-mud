@@ -245,17 +245,29 @@ export default {
   },
 
   minute() {
-    for (const p of this.world.players.values()) {
+    const w = this.world;
+    for (const p of w.players.values()) {
       if (p.ghost) continue;
       p.playTime++;
-      p.food = Math.max(0, p.food - 3);
-      p.water = Math.max(0, p.water - 4);
+      // v2.1：純體修免飢渴；築基（體修鐵骨境 L230+）消耗減半；結丹（銀血境 L459+）或辟穀丹自動辟穀。
+      const B = w.d?.body;
+      const bigu = B?.autoBigu?.(p) || false;
+      if (bigu) {
+        p.food = Math.min(p.maxFood, Math.max(0, p.food));
+        p.water = Math.min(p.maxWater, Math.max(0, p.water));
+        continue;
+      }
+      const hungerMult = B?.hungerMultiplier?.(p) ?? 1;
+      const foodLoss = 3 * (hungerMult > 0 ? hungerMult : 1);
+      const waterLoss = 4 * (hungerMult > 0 ? hungerMult : 1);
+      p.food = Math.max(0, p.food - foodLoss);
+      p.water = Math.max(0, p.water - waterLoss);
       if (p.food <= 0 || p.water <= 0) {
-        this.world.d.guide?.hint(p, 'hungry');
+        w.d.guide?.hint(p, 'hungry');
         p.tell(p.food <= 0 ? '{YEL}你的肚子咕嚕咕嚕直叫，餓得頭昏眼花。{NOR}\n' : '{YEL}你口乾舌燥，喉嚨像要冒煙。{NOR}\n');
         p.hp = Math.max(1, p.hp - Math.ceil(p.maxHp * 0.05));
-      } else if (p.food < p.maxFood * 0.2 && p.food + 3 >= p.maxFood * 0.2) p.tell('你覺得有點餓了。\n');
-      else if (p.water < p.maxWater * 0.2 && p.water + 4 >= p.maxWater * 0.2) p.tell('你覺得有點渴了。\n');
+      } else if (p.food < p.maxFood * 0.2 && p.food + foodLoss >= p.maxFood * 0.2) p.tell('你覺得有點餓了。\n');
+      else if (p.water < p.maxWater * 0.2 && p.water + waterLoss >= p.maxWater * 0.2) p.tell('你覺得有點渴了。\n');
     }
   },
 };

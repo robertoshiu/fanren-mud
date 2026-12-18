@@ -93,7 +93,8 @@ export default {
     w.callOut(() => {
       if (!me.env || me.unconscious > 0) return;
       const mult = S.forceBest(me, 'dazuo', 0.8) * S.forceSynergy(me);
-      const gain = Math.max(1, Math.round(n * (0.5 + S.eff(me, 'force') / 100) * mult));
+      const aura = Number(w.d.lingjie?.cultivationMultiplier?.(me)) || 1;
+      const gain = Math.max(1, Math.round(n * (0.5 + S.eff(me, 'force') / 100) * mult * aura));
       me.neili += gain;
       const cap = this.forceCap(me);
       let msg = `你將 ${n} 點氣血化為 ${gain} 點內力`;

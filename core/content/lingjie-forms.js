@@ -43,7 +43,7 @@ export const JINGZHE_FORMS = Object.freeze([
   },
   {
     id: 'wuse', no: 5, name: '五色孔雀', aliases: ['五光孔雀', '孔雀', '五色神光', 'wuse', 'five-color peacock'],
-    tier: '頂級真靈', minLevel: 987, source: '五光族遺跡／元磁神光進階', sourceRoom: 'w-lingjie-tianyuan/guanghan-ruin',
+    tier: '頂級真靈', minLevel: 987, source: '五光族遺跡／元磁神光進階', sourceRoom: 'w-lingjie-leiming/guanghan-ruin',
     bloodItem: 'wuse-kongque-xue', bloodName: '五色孔雀真血殘片',
     desc: '五色神光無物不刷，五行法寶一照即落；五行靈氣圍身，萬法難侵。',
     passive: '五行法術傷害減免 35%；展開五色神光可刷落敵方五行法寶',
@@ -179,7 +179,7 @@ export const JINGZHE_BLOOD_ITEMS = Object.freeze({
 export const GENERIC_TRUE_BLOOD = Object.freeze({ item: 'zhenling-jingxue', name: '真靈精血', desc: '真靈妖獸精氣凝成的無主精血，可用於雷鳴大陸洗靈池提純靈根或覺醒副異靈根。' });
 
 export const WASH_SPIRIT_POOL = Object.freeze({
-  room: 'w-lingjie-tianyuan/wash-spirit-pool',
+  room: 'w-lingjie-leiming/wash-spirit-pool',
   name: '雷鳴大陸・洗靈池',
   purityGain: 8,
   secondaryRoots: ['wind', 'thunder', 'ice', 'dark'],

@@ -72,7 +72,7 @@ test('靈界／仙界境界階梯：L1–L2026 現行、L2027–L4599 預留，7
   assert.equal(PLANES.xianjie.expRate, 10);
   assert.equal(PLANES.xianjie.currency, '仙元石');
   assert.equal(PLANES.xianjie.powerUnit, '仙靈力');
-  assert.equal(TOTAL_FACTIONS, 21, '12 靈界＋9 仙界勢力');
+  assert.equal(TOTAL_FACTIONS, 31, '22 靈界＋9 仙界勢力');
   assert.equal(RESERVED_IMMORTAL_PLAYER_COUNT, 36);
 });
 
@@ -125,18 +125,19 @@ test('越級鎖頂表：現行 458→2026、仙界五階預留、±50 前向 cla
   assert.equal(c2.player.level, 2060, '未踏入靈界篇的舊進度不被新上限截斷');
 });
 
-test('靈界拓樸：4 板塊×8 房＝32、全 aura spirit_rich、蛇行互逆相連可達', () => {
+test('靈界拓樸 v2.1：8 大板塊 168 房、全 aura spirit_rich、連續蛇行互逆相連可達', () => {
   const w = makeWorld();
   assert.equal(w.zones.has('w-lingjie-mortal'), false, '預設舊世界不預載靈界（保持 823 房）');
   w.d.lingjie.install();
   assert.equal(w.lingjieInstalled, true);
-  assert.equal(LINGJIE_ZONES.length, 4);
-  assert.deepEqual(LINGJIE_ZONES.map((z) => z.id), ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-wilds', 'w-lingjie-mojie']);
+  assert.equal(LINGJIE_ZONES.length, 8);
+  assert.deepEqual(LINGJIE_ZONES.map((z) => z.id), ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie']);
+  const quotas = { 'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 28, 'w-lingjie-fengyuan-clans': 20, 'w-lingjie-leiming': 18, 'w-lingjie-xuetian': 20, 'w-lingjie-lingzu': 16, 'w-lingjie-wilds': 20, 'w-lingjie-mojie': 18 };
   let rooms = 0;
   for (const zone of LINGJIE_ZONES) {
     assert.equal(zone.arena, undefined);
     const ids = Object.keys(zone.rooms);
-    assert.equal(ids.length, 8, `${zone.id} 恰 8 房`);
+    assert.equal(ids.length, quotas[zone.id], `${zone.id} 房數符合 v2.1`);
     assert.equal(zone.aura, 'spirit_rich');
     for (const rid of ids) {
       const r = zone.rooms[rid];
@@ -155,16 +156,16 @@ test('靈界拓樸：4 板塊×8 房＝32、全 aura spirit_rich、蛇行互逆�
       rooms++;
     }
   }
-  assert.equal(rooms, 32);
-  assert.equal(w.rooms.size, 855, '舊 823＋靈界 32 房');
-  // BFS：自本土小鎮可走完四板塊到接引台。
+  assert.equal(rooms, 168);
+  assert.equal(w.rooms.size, 823 + 168, '舊 823＋靈界 v2.1 168 房');
+  // BFS：自本土小鎮可走完八板塊到接引台。
   const seen = new Set([START_LOCAL]);
   const q = [START_LOCAL];
   while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) if (!seen.has(to)) { seen.add(to); q.push(to); }
-  assert.equal(seen.size, 32);
+  assert.equal(seen.size, 168);
   assert.ok(seen.has(START_IMMORTAL_DAIS));
   for (const name of ['人族邊陲小鎮', '靈氣藥田', '外城傳送廣場', '靈界飛昇台', '天淵城・外城坊市', '天淵城・青冥衛任務殿',
-    '天淵城・百造閣', '地淵妖巢', '雷鳴大陸', '雷鳴大陸・洗靈池', '廣寒界殘門', '蠻荒八族邊境', '八荒山・真靈王殿',
+    '天淵城・百造閣', '地淵妖巢', '雷鳴渡口', '雷鳴大陸・洗靈池', '廣寒界殘門', '蠻荒八族邊境', '八荒山・真靈王殿',
     '真靈血池遺址', '雷鵬神禽古巢遺址', '上古真靈禁地', '蠻荒古傳送壇', '跨族集結營', '魔劫前線戰場',
     '魔界聖域入口・涅槃始祖殿', '魔界聖域・寶花始祖行宮', '魔界聖域・元魘始祖魔域', '人族青元宮',
     '靈皇聖殿', '風元大陸・血祭祭壇', '飛昇仙界接引台']) {
@@ -172,43 +173,41 @@ test('靈界拓樸：4 板塊×8 房＝32、全 aura spirit_rich、蛇行互逆�
   }
 });
 
-test('12 大拜師勢力×45 位原著模擬玩家：員額／姓名／師尊／零重名與 267 位全服驗證', () => {
-  assert.equal(LINGJIE_SECTS.length, 12);
-  assert.deepEqual(LINGJIE_SECTS.map((s) => s.memberCount), [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 2]);
-  assert.equal(LINGJIE_SIM_PLAYER_COUNT, 45);
-  assert.equal(LINGJIE_SIM_MEMBERS.length, 45);
-  assert.equal(new Set(LINGJIE_SIM_MEMBERS.map((m) => m.name)).size, 45);
-  assert.equal(Object.keys(LINGJIE_SECT_FAMILIES).length, 12);
-  assert.equal(LINGJIE_SECT_MASTERS.length, 12);
-  assert.equal(Object.keys(LINGJIE_SECT_FORCES).length, 12);
-  const expected = [
-    '柳水兒', '石昆', '白果兒', '雷蘭', '海大少', '田飛兒', '石堅', '白璧', '林銀屏', '金越禪師', '葉穎', '趙無歸',
-    '千機子', '玄青子', '公孫杏', '魯百巧', '利奇馬', '小白', '柳自在', '車騎恭', '金悅', '白鳳', '魚店主', '青龍上人',
-    '袁罡', '蒙山', '石猛', '熊闊', '黑鄂', '碧影', '赤煞', '玄冥子', '六足', '血光', '枯骨', '花影',
-    '毒龍尊者', '陰煞魔君', '黑瞳', '紫血', '木青', '彩流罌', '金靈子', '心魔子', '幻月散人',
-  ];
-  assert.deepEqual(LINGJIE_SIM_MEMBERS.map((m) => m.name), expected);
-  assert.deepEqual(LINGJIE_SECTS.map((s) => s.name), [
-    '天淵城・青冥衛', '青元宮', '雷鳴・天雷宗', '百造山／千機閣', '八荒山・真靈王盟', '天鵬聖族',
-    '巨猿／慶猿聖族', '涅槃聖祖宮', '寶花聖域', '元魘魔宮', '靈皇聖殿', '天外神識秘宗',
-  ]);
+test('22 可加入門派×99 位全等級模擬玩家：員額／代表姓名／師尊／零重名與 321 位全服驗證', () => {
+  const ids = ['lj-tianyuan-outer', 'lj-taiyi', 'lj-xiaoji', 'lj-dayan', 'lj-tianmo', 'lj-wanyaogu', 'lj-hualingge', 'lj-qingmingwei', 'lj-baizao', 'lj-juyuan', 'lj-xuegumen', 'lj-tianling', 'lj-tianpeng', 'lj-wuguang', 'lj-tianlei', 'lj-shengdao', 'lj-linghuang', 'lj-tianyun', 'lj-zhenling', 'lj-shenshi', 'lj-qingyuan', 'lj-niepan'];
+  assert.equal(LINGJIE_SECTS.length, 22);
+  assert.deepEqual(LINGJIE_SECTS.map((s) => s.id), ids);
+  assert.deepEqual(LINGJIE_SECTS.map((s) => s.memberCount), [6, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 4, 4, 4, 5, 4]);
+  assert.equal(LINGJIE_SIM_PLAYER_COUNT, 99);
+  assert.equal(LINGJIE_SIM_MEMBERS.length, 99);
+  assert.equal(new Set(LINGJIE_SIM_MEMBERS.map((m) => m.name)).size, 99);
+  assert.equal(Object.keys(LINGJIE_SECT_FAMILIES).length, 22);
+  assert.equal(LINGJIE_SECT_MASTERS.length, 22);
+  assert.equal(Object.keys(LINGJIE_SECT_FORCES).length, 24, '22 派內功＋寶花、元魘兩支傳承');
+  for (const name of ['柳水兒', '白果兒', '金悅', '黑鄂', '幻月散人']) assert.ok(LINGJIE_SIM_MEMBERS.some((m) => m.name === name), `保留舊靈界模擬玩家 ${name}`);
+  assert.ok(LINGJIE_SECTS.slice(0, 7).every((s) => s.minLevel === 1), 'L1 可選七大門派');
+  assert.deepEqual(LINGJIE_SECTS.slice(0, 7).map((s) => s.name), ['天淵外門', '靈界・太一門（大晉正脈）', '靈界・小極宮（大晉冰脈）', '靈界・大衍神宗（大晉神識）', '靈界・天魔宗（大晉魔脈）', '萬妖谷', '靈族・化靈閣']);
   assert.equal(IMMORTAL_SECT_SPECS.length, 9);
   assert.deepEqual(IMMORTAL_SECT_SPECS.map((s) => s.players), [4, 4, 4, 4, 4, 4, 4, 4, 4]);
   assert.ok(IMMORTAL_SECT_SPECS.some((s) => s.name === '輪迴殿' && s.law === '輪迴法則'));
 
   const w = makeWorld();
   w.d.lingjie.install();
-  assert.equal(w.d.sim.sects().length, 115, '103 舊＋12 靈界派');
-  assert.equal(w.d.sim.all().length, EXPECTED_SIM_PLAYERS + 45);
-  assert.equal(w.d.sim.all().length, 267);
+  assert.equal(w.d.sim.sects().length, 103 + 22, '103 舊＋22 靈界派');
+  assert.equal(w.d.sim.all().length, EXPECTED_SIM_PLAYERS + 99);
+  assert.equal(w.d.sim.all().length, 321);
   assert.equal(EXPECTED_SIM_PLAYERS, 222);
   const simNames = w.d.sim.all().map((s) => s.name);
-  for (const n of expected) assert.ok(simNames.includes(n), `模擬玩家 ${n} 已生成`);
   for (const sect of LINGJIE_SIM_SECTS) {
-    assert.ok(sect.members.length >= 2 && sect.members.length <= 4);
+    assert.ok(sect.members.length >= 4 && sect.members.length <= 6);
+    assert.equal(sect.members.length, LINGJIE_SECTS.find((s) => s.id === sect.id).memberCount);
     for (const m of sect.members) assert.ok(w.protos.has(`sim/${sect.id}-${m.key}`));
+    for (const m of sect.members) assert.ok(simNames.includes(m.name), `模擬玩家 ${m.name} 已生成`);
   }
-  assert.deepEqual(w.validate(), [], '世界驗證零問題（含 267 位模擬玩家零重名／互含）');
+  const ljLevels = w.d.sim.all().filter((l) => l.sim?.lingjie).map((l) => l.level);
+  assert.equal(Math.min(...ljLevels), 15);
+  assert.equal(Math.max(...ljLevels), 2010);
+  assert.deepEqual(w.validate(), [], '世界驗證零問題（含 321 位模擬玩家零重名／互含）');
   // 12 位師尊 NPC 與門派師承、可拜師、可學習。
   for (const sm of LINGJIE_SECT_MASTERS) {
     const npc = [...w.protos.values()].find((p) => p.kind === 'npc' && p.master?.family === sm.family);
@@ -302,8 +301,8 @@ test('三出身：預設飛昇新檔 L987／本土凡人 L1 與 3x–5x 加速�
   assert.equal(w.d.lingjie.cultivationMultiplier(p), 1, '非本土凡人無加速');
   assert.equal(before.rooms, 823);
   assert.equal(before.sims, 222);
-  assert.equal(w.rooms.size, 855);
-  assert.equal(w.d.sim.all().length, 267, '延遲載入 45 位靈界模擬玩家');
+  assert.equal(w.rooms.size, 991, '舊 823＋v2.1 168 房');
+  assert.equal(w.d.sim.all().length, 321, '延遲載入 99 位靈界模擬玩家');
   assert.deepEqual(w.validate(), []);
 
   // 本土凡人新檔直接由 initializePlayer 測（創角互動另行覆蓋）
@@ -316,6 +315,9 @@ test('三出身：預設飛昇新檔 L987／本土凡人 L1 與 3x–5x 加速�
   assert.equal(p2.level, 1);
   assert.equal(p2.room().id, START_LOCAL);
   assert.equal(p2.fanren.root, null);
+  assert.equal(p2.food, p2.maxFood, '凡人開局飽食');
+  assert.equal(p2.water, p2.maxWater, '凡人開局飲水');
+  for (const name of ['靈米餅', '靈泉葫蘆', '粗布麻衣', '桃木劍', '辟穀丹', '凡階淬體藥散', '低階妖血']) assert.ok(p2.inv.some((it) => it.name === name), `凡人開局配給 ${name}`);
   assert.equal(w2.d.lingjie.cultivationMultiplier(p2), 3);
   goto(w2, p2, 'w-lingjie-mortal/clan-root-hall');
   assert.match(strip(await c2.cmd('linggen test thunder')), /雷靈根/);
@@ -653,11 +655,15 @@ test('梵聖真魔功三頭六臂・涅槃三變：L1688 門檻、ask 與故事�
   assert.equal(p2.fanren.lingjie.nirvanaThree, true);
 });
 
-test('四大單向主線：metadata／requires 串聯／giver 安全房／唯一戰鬥目標／可完整走完與獎勵', async () => {
-  assert.equal(LINGJIE_STORIES.length, 4);
-  assert.deepEqual(LINGJIE_STORY_IDS, ['w-lingjie-tianyuan', 'w-lingjie-bahuang', 'w-lingjie-mojie', 'w-lingjie-fengyuan']);
-  assert.deepEqual(LINGJIE_STORIES.map((s) => s.levels), ['987–1368', '1369–1687', '1688–1950', '1951–2026']);
-  assert.deepEqual(LINGJIE_STORIES.map((s) => s.requires), [[], ['w-lingjie-tianyuan'], ['w-lingjie-bahuang'], ['w-lingjie-mojie']]);
+test('六大原作單向主線：metadata／requires 串聯／giver 安全房／唯一戰鬥目標／可完整走完與獎勵', async () => {
+  assert.equal(LINGJIE_STORIES.length, 6);
+  assert.deepEqual(LINGJIE_STORY_IDS, ['w-lingjie-mortal-path', 'w-lingjie-outer-rise', 'w-lingjie-tianyuan', 'w-lingjie-xuetian-wilds', 'w-lingjie-mojie', 'w-lingjie-fengyuan']);
+  assert.deepEqual(LINGJIE_STORIES.map((s) => s.levels), ['1–458', '459–986', '987–1368', '1369–1687', '1688–1950', '1951–2026']);
+  assert.deepEqual(LINGJIE_STORIES.map((s) => s.requires), [[], ['w-lingjie-mortal-path'], ['w-lingjie-outer-rise'], ['w-lingjie-tianyuan'], ['w-lingjie-xuetian-wilds'], ['w-lingjie-mojie']]);
+  assert.equal(LINGJIE_STORY_META['w-lingjie-mortal-path'].title, '邊陲凡途・四宗入道');
+  assert.equal(LINGJIE_STORY_META['w-lingjie-outer-rise'].title, '天淵初立・人妖風雲');
+  assert.equal(LINGJIE_STORY_META['w-lingjie-tianyuan'].title, '天淵青冥衛・地淵試煉與雷鳴洗靈');
+  assert.equal(LINGJIE_STORY_META['w-lingjie-xuetian-wilds'].title, '血天靈境・蠻荒八大真靈');
   assert.equal(LINGJIE_STORY_META['w-lingjie-fengyuan'].title, '風元血祭・攜蟹道人火須子魔光斬魔王馬良');
   assert.equal(LINGJIE_STORY_META['w-lingjie-mojie'].title, '魔劫降臨・魔界三大始祖與梵聖大乘');
   const seen = new Set();
@@ -710,16 +716,18 @@ test('四大單向主線：metadata／requires 串聯／giver 安全房／唯一
     }
     assert.ok(p.quests.linesDone.includes(line.id), `${line.id} 完成`);
   };
+  drive(w.d.story.lines.get('w-lingjie-mortal-path'));
+  drive(w.d.story.lines.get('w-lingjie-outer-rise'));
   drive(w.d.story.lines.get('w-lingjie-tianyuan'));
   w.d.fanren.setLevel(p, 1688);
-  drive(w.d.story.lines.get('w-lingjie-bahuang'));
+  drive(w.d.story.lines.get('w-lingjie-xuetian-wilds'));
   w.d.fanren.setLevel(p, 1688);
   drive(w.d.story.lines.get('w-lingjie-mojie'));
-  assert.equal(p.fanren.lingjie.nirvanaThree, true, '主線三 ask 同時補全梵聖涅槃三變');
+  assert.equal(p.fanren.lingjie.nirvanaThree, true, '主線四 ask 同時補全梵聖涅槃三變');
   w.d.fanren.setLevel(p, 2026);
   drive(w.d.story.lines.get('w-lingjie-fengyuan'));
-  assert.equal(w.d.lingjie.bloodCount(p), 12, '主線二集齊十二真血');
-  for (const t of ['天淵青冥衛', '蠻荒真靈盟主', '梵聖大乘', '靈界大乘圓滿']) assert.ok(p.titles.includes(t), `稱號 ${t}`);
+  assert.equal(w.d.lingjie.bloodCount(p), 12, '主線三集齊十二真血');
+  for (const t of ['凡途入道', '天淵初立', '天淵青冥衛', '蠻荒真靈盟主', '梵聖大乘', '靈界大乘圓滿']) assert.ok(p.titles.includes(t), `稱號 ${t}`);
   // 主線四獎勵與魔王掉落：真仙魔血、血祭魔刀、雷鵬真羽；真靈血譜不因故事完成而丟失。
   const shorts = p.inv.map((it) => it.protoId.split('/').pop());
   for (const k of ['maliang-zhenxue', 'maliang-xueji-dao', 'leipeng-zhenyu', 'leipeng-zhenxue']) assert.ok(shorts.includes(k), `戰利 ${k}`);

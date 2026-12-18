@@ -7,9 +7,10 @@ import { JINGZHE_BLOOD_ITEMS, GENERIC_TRUE_BLOOD } from './lingjie-forms.js';
 import {
   applyLingjieStories, LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META,
 } from './lingjie-stories.js';
+import { augmentLingjieWorldV21 } from './lingjie-v21-world.js';
 
 export const LINGJIE_ZONE_IDS = Object.freeze(LINGJIE_BLOCKS.map((b) => b.zone));
-export const LINGJIE_ROOM_COUNT = 32;
+export const LINGJIE_ROOM_COUNT = 168;
 export const LINGJIE_ZONES = [];
 
 const T = 'w-lingjie-tianyuan/';
@@ -847,13 +848,16 @@ for (const zone of zones) {
     if (fullId.startsWith(`${zone.id}/`)) zone.npcs[fullId.slice(zone.id.length + 1)] = proto;
   }
 }
+// v2.1：補上 136 房到 168 房、22 派師尊、全年齡怪物與 99 位模擬玩家必要物品；重建全區路網。
+const v21 = augmentLingjieWorldV21(zones);
 for (const zone of zones) applyLingjieStories(zone);
 
-export const LINGJIE_NPC_PROTOS = Object.freeze({ ...npcSpecs });
+export const LINGJIE_NPC_PROTOS = Object.freeze({ ...npcSpecs, ...v21.npcs });
 export const LINGJIE_ITEM_IDS = Object.freeze({
   tianyuan: Object.keys(TIANYUAN_ITEMS).map((k) => `${T}${k}`),
   wilds: Object.keys(WILDS_ITEMS).map((k) => `${W}${k}`),
   mojie: Object.keys(MOJIE_ITEMS).map((k) => `${M}${k}`),
+  ...Object.fromEntries(zones.map((z) => [z.id, Object.keys(z.items).map((k) => `${z.id}/${k}`)])),
 });
 export { LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META };
 
