@@ -1,4 +1,4 @@
-# 凡人修仙傳・靈界篇（fanren-mud）v2.3 浩瀚靈界版
+# 凡人修仙傳・靈界篇（fanren-mud）v2.4 徹底純淨版
 
 [![部署純靈界 fanren-mud 到 GitHub Pages](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml/badge.svg)](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml)
 
@@ -11,6 +11,48 @@
 以 [fss-mud](https://github.com/robertoshiu/fss-mud) 的零相依引擎為基礎獨立發展的純血修仙文字 MUD：**8 大板塊・168 房・22 可加入門派・99 名全等級模擬玩家・法體雙修・6 大原作主線・L1 凡人～L2026 大乘圓滿**，並以純資料預留仙界 L2027–L4599。
 
 > 本作是《凡人修仙傳》同人 MUD 練習作品；原作人物、地名與專有名詞屬原作所有。描述、對白、詩號以原作設定為本重寫，不整段轉錄長篇原文。
+
+## v2.4：徹底剝離星團／星墜村／FSS 殘留（100% 獨立純靈界）
+
+v2.4 的目標是讓純靈界單機版不再只是「舊引擎換皮」：所有舊星團、星墜村、FSS、MH、法提瑪、式神、彗星世界觀與模組，從**純靈界入口、daemon、指令、任務面板、攻略、懸賞、劇情、前端 HUD 到最終 dist** 全部拆離；共享核心與原版 `dist/fss-mud.html` 仍保留舊相容分支，但不進純靈界成品。
+
+### 一、入口與模組徹底瘦身
+
+- `core/fanren-index.js` 不再載入或註冊 `fatima`、`mecha`、`nation`、`shikigami`、`wuxia`、`weilu`，以及舊世界專用的 `escort`、`jobtree`、`enchant`、`formation`、`treasure`、`track`、`tower` daemon 與其指令；純靈界只剩 27 個靈界／修仙 daemon 與 10 組核心指令。
+- 共享指令檔仍供舊伺服器使用，但純靈界註冊時排除 `enhance`、`fatima`／`法提瑪`、`attend`、`board`、`disembark`、`fire`、`mhbuy`、`refit`、`resonance`、`nation`、`claim`、`ranking`、`tune`、`fly`、`recall`；`portal` 的舊別名「星門」也一併移除，`w.cmds.get('星門')` 不復存在。
+- `quest`／`guide`／`ui`／`nav`／`service`／`require` 不再靜態匯入舊 `content/quests.js`、`main-expansion.js`、`content/mecha.js`；舊主線、懸賞、師門差事、機甲型錄與 atlas 只在共享核心 `core/index.js` 注入。`sim.js`、`world.js` 亦不再靜態載入舊模擬玩家／舊主線，純靈界 bundle 已不再包含 `core/content/quests.js`、`main-expansion.js`、`mecha.js`、`level-loot.js` 等舊資料檔。
+
+### 二、任務面板：八板塊頁籤與六章主線
+
+- `ui.questWorlds`／`ui.quest` 在 `pureLingjie` 下完全跳過 `add('星團')` 與舊 `MAIN`（星墜村「醒來」～「星墜之子」）；預設八個任務分類為：**風元大陸・人族邊陲、天淵城、風元大陸・異族疆域、雷鳴大陸、血天大陸、靈族聖域、蠻荒界域、魔界聖域**。
+- 主線改綁 `w-lingjie-*` 六大原作線，固定顯示 **第零章～第五章**，標題、進度、目前步驟、去哪裡提示與 `require.questGuide` 四欄導引全部走靈界資料；新的 `quest` 指令日誌列出六章狀態、目前步驟與修行提示，不再有「主線・星墜之子」。
+- 已完成的主線列於 `done`（`第零章：…`），不再重複出現在可接項目；`ui.sects` 仍保持純靈界單一世界「凡人修仙傳・靈界篇」與 22 派／4 名額，不受八板塊任務分類影響。
+
+### 三、攻略／補給／指引：靈界專屬階段與靈石
+
+- `service.js` 新增並 exports `LINGJIE_STAGES`：**邊陲小鎮→四宗外城→天淵青冥→雷鳴血天→蠻荒→魔劫終局**六階段，涵蓋打坐淬體、師門、法寶、驚蟄、洗靈池與靈潮；`w.d.service.STAGES` 於純靈界直接切換為此表，共享世界仍使用舊表。
+- `rest`／`work`／`supply`／商店（`buy`／`sell`／`list`／`value`）／存提款／`get`／`give`／`inventory`／`score`／懸賞等所有靈石收支與提示，在純靈界統一顯示 **靈石**；純靈界另備客棧、茶寮、外門與坊市打工職缺（`work` 有實際收入）。
+- `service.worldHint`、`roomLocation`、`portal` 跨板塊指引改為靈界傳送陣與 `travel`／`path`，不再教玩家去王都中央廣場或萬界星門。
+- `guide`：純靈界 `features` 改列 9 項靈界修練系統（打坐淬體破境、師門任務、六章主線、法體雙修與本命法寶、傀儡靈獸、驚蟄十二變、雷鳴洗靈池、靈潮天象、傳送陣尋路）；`guide.next`、`guide features <代號>` 只輸出靈界內容；`realm aura` 純靈界直接顯示 `spirit_rich` 靈界淨土。
+- `require`：純靈界不輸出任何 MH／法提瑪／王都／萬界星門提示；`goalHints`／`goalCommand`／`goalPrereq`／`roomLocation` 全部改走靈界等價指引（擊殺、收集、師門、懸賞、六章主線）；共享舊提示與 `require.itemSource` 補發不變。
+
+### 四、任務／懸賞／通緝／劇情文案
+
+- `quest.js` 純靈界新增 `PURE_LINGJIE_BOUNTIES` 8 張原創靈界懸賞（偷穀山雀 Lv3～魔金戰將 Lv1810，全數目標皆存在於八板塊，依等級挑選；`p.quests.bounty.mh` 不再存在）；完成/廣播改【靈界懸賞】【靈界】與靈石；不接舊 `BOUNTIES`／盜賊 MH／費摩爾星門懸賞。
+- 通緝廣播與日誌改 **【青冥衛】**「天淵城醉仙茶樓」與靈石；`payFine` 純靈界收靈石並以青冥衛公告；`quest.complete` 純靈界 no-op（不再觸發舊星墜之子）；`onKill`／`onEnter` 等 `checkMain` 純靈界直接返回。
+- `story.js`：純靈界獎勵貨幣為靈石、頻道公告為【靈界】完成主線；`stories／story.list` 改為「靈界六大主線（輸入 quest 查看進度；travel 可前往各大陸傳送陣）」；`availableText`／`logText`／`startHint` 全部不洩漏舊王都／萬界星門文案；v2.3 的劇情物補發與防誤賣保留。
+
+### 五、靈潮湧動與法體共鳴 HUD
+
+- `nature.js` 純靈界不再使用星團曆、伊斯塔、究加與史坦德彗星：`timeText` 顯示「靈界曆」，專用靈界天氣／日夜描述；`config` 移除 `cometEveryMin/cometLastMin`，改 `lingchaoEveryMin: 60`／`lingchaoLastMin: 10`；`state` 不再建立 `comet`／`nations`。
+- 新增「**靈潮湧動**」：每 60 分鐘全界靈氣暴漲 10 分鐘，期間 `nature.lingchaoActive()`／`lingchaoBonus()`＝1.3；廣播【靈潮】、`look` 可看到靈潮描述；`dazuo` 打坐內力與丹田上限成長、`temper` 淬體增加量皆實測約 **+30%**（淬體 L1→L17 變 L1→L21）。
+- 純靈界換用自有材料 **靈汐晶**（`common/lingxi-crystal`，原創「靈潮退去後凝在靈脈深處」）取代舊彗星碎晶；靈界怪物掉落、師門 `contribute exchange`、靈汐晶圖示全部改名，`common/comet-crystal` 不存在於純靈界。
+- `web/fanren.html` 移除 `.mini-bar.mh` 與 `.stat.mech`，改為 **體修 L…・法體共鳴 N%** 兩條 HUD；`sendVitals` 新增 `body:{tiLevel,faLevel,stage,schoolName,ratio,resonance,resonanceBonus}` 與 `lingchao`；`web/client.js` 即時更新體修境界、共鳴百分比、共鳴中狀態與靈潮加成。體修 HUD 會隨 `temper` 立即變化（法體雙修→純體修），保留 v2.2 reset、v2.3 師門分頁與小地圖。
+
+### 六、成品防護與測試
+
+- `tools/bundle.mjs` 新增 `sanitizePureArtifact`：純靈界單檔在建置最後把共用核心裡僅供舊 fss-mud 的 legacy 分支、註解與識別字中性化（原始碼與 `dist/fss-mud.html` 不受影響），並由 `bundle()` 對 `web/local-fanren.js` 套用，確保任何打包入口都不夾帶舊字樣。另將純靈界「千竹機關傀」id 由 `bamboo-mechanism-puppet` 改為 `bamboo-construct-puppet`，避免舊 `mecha` 字串誤命中。
+- 新增 `tests/v104-purity.test.js`（9 項）：入口 daemon／指令黑名單、八板塊與六章主線 UI、LINGJIE_STAGES 與靈石收支、靈潮 60/10 與 +30% 打坐／淬體、懸賞／通緝／劇情、guide／require、體修 HUD／vitals、dist 全量禁詞與不嵌舊模組掃描。全套 **702 項全數通過**。
 
 ## v2.3：移植上游 fss-mud 六個修正（單一等級、跳級觸發、面板與劇情物）
 
@@ -151,15 +193,16 @@
 ```powershell
 npm start                       # Web 終端 http://localhost:8080/、Telnet 127.0.0.1:4000
 npm run build                   # 只重新打包獨立的 dist/fanren-mud.html；原版 fss-mud.html 不觸碰
-npm test                        # 全部 693 項測試
+npm test                        # 全部 702 項測試
 node --test tests/lingjie-v21.test.js   # v2.1 專項：世界／門派／法體／生存／六主線
 node --test tests/lingjie-v22.test.js   # v2.2 專項：2D／垂直地理、總覽 payload、reset 兩段流程與 UI 產物
 node --test tests/v103-upstream-fixes.test.js tests/v103-sect.test.js tests/v103-questfix.test.js   # v2.3：上游越級／顯示／師門／劇情物修正
+node --test tests/v104-purity.test.js   # v2.4：純靈界徹底剝離星團／FSS／MH 與靈潮 HUD
 ```
 
 **獨立純靈界單機 HTML**：以瀏覽器直接開啟 `dist/fanren-mud.html`（單一離線 HTML，無外部 JS／CSS／manifest 相依）。存檔在 `fanren-mud:p:<代號>`／`fanren-mud:state`／`fanren-mud:last`，可從上方匯出／匯入整份存檔。原版 `fss-mud:*` 不會被讀寫，兩份 HTML 可同時放在 `dist/` 各自遊玩。
 
-伺服器版：`npm start`；環境變數 `FSS_HOST`、`FSS_HTTP_PORT`（或 `PORT`）、`FSS_TELNET_PORT`、`FSS_DATA`；存檔在 `data/players/<代號>.json`、`data/world.json`，設定在 `config.json`。`config.json` 的 `"lingjie": true` 令共用伺服器預載 v2.3 靈界 world（舊 823 房 + 新 168 房 = 991 房、321 位模擬玩家）；部署到 Pages 的是純靈界 168 房。
+伺服器版：`npm start`；環境變數 `FSS_HOST`、`FSS_HTTP_PORT`（或 `PORT`）、`FSS_TELNET_PORT`、`FSS_DATA`；存檔在 `data/players/<代號>.json`、`data/world.json`，設定在 `config.json`。`config.json` 的 `"lingjie": true` 令共用伺服器預載 v2.4 靈界 world（舊 823 房 + 新 168 房 = 991 房、321 位模擬玩家）；部署到 Pages 的是純靈界 168 房。
 
 ## 常用新指令
 
@@ -178,11 +221,14 @@ node --test tests/v103-upstream-fixes.test.js tests/v103-sect.test.js tests/v103
 | `blood list`／`transform <真靈>`／`wash`／`nirvana` | 驚蟄十二變、真血收集、洗靈池與梵聖涅槃三變（v1 系統全保留） |
 | `reset`／`reset confirm [local\|ascended [root]\|import]`／`reset cancel` | v2.2 保留帳號的角色重置；先看清單與備份，再 60 秒內二次確認 |
 | `portal`／`portal <編號\|地名>` | 靈界跨大陸／跨界傳送陣清單與傳送；`travel`／`path` 會自動經 portals 尋路 |
+| `features` | 靈界修練系統總覽（打坐淬體、師門任務、六章主線、法寶、傀儡靈獸、驚蟄、洗靈池、靈潮、傳送陣）；`features〈代號〉` 看詳情 |
+| `time`／`look` | 靈界曆法、天候與靈潮湧動狀態（靈潮時打坐／淬體 +30%） |
 | 地圖面板「總覽／板塊圖」 | 切換靈界八板塊總覽圖與當前板塊 2D／地淵垂直圖 |
 
 ## 測試與開發
 
-- `npm test`：**693 項全部通過**（既有相容回歸＋靈界 v1、v102 修補＋v2.1 六項＋v2.2 五項＋v2.3 十七項與更新後的獨立純靈界套件）。
+- `npm test`：**702 項全部通過**（既有相容回歸＋靈界 v1、v102 修補＋v2.1 六項＋v2.2 五項＋v2.3 十七項＋v2.4 九項純淨回歸與更新後的獨立純靈界套件）。
+- `tests/v104-purity.test.js`：入口白名單（27 daemon／10 組指令，舊 daemon 與指令含別名全不存在）、八板塊與第零～第五章 UI／日誌、LINGJIE_STAGES 與靈石收支／打工／休息、靈潮 60 分週期／10 分持續／+30% 打坐與淬體、8 張靈界懸賞與青冥衛通緝／劇情文案、guide／require 全提示、體修共鳴 HUD／vitals、dist 禁詞與舊模組零嵌入。
 - `tests/v103-upstream-fixes.test.js`：越級戰前快照、cap 超前仍正確跳級、reward 不灌水、1–9 級小幅越級提示、重複認領、方案 A score／realm／hp／vitals 一致、breakthrough 門檻與 entryLevel、舊存檔登入補武功不降階、純靈界 L1→L15 武功同步與 L987 化神初期 HUD、師門分頁／搜尋／masterNames／dist 標記。
 - `tests/v103-sect.test.js`：共享人界 97 派／13 名額、共享＋靈界 119 派／17 名額、純靈界 22 派／4 名額、跨世界索引隔離、`sect` 查詢與 `nav.resolve` 門派／師父／id 尋路。
 - `tests/v103-questfix.test.js`：血蝠獠牙／地獄火護心鐵防賣丟、w-lost 兩線遺失補發與不重複、require 真實來源、全遊戲同類補發掃描、擊殺師門 giver／多師門指定覆命。
@@ -202,11 +248,12 @@ node --test tests/v103-upstream-fixes.test.js tests/v103-sect.test.js tests/v103
 - `core/daemons/body.js`／`core/commands/body.js`：法體雙修、八階、共鳴、八大淬體聖地與 `body`／`temper`／`stance`
 - `core/daemons/lingjie.js`：出身、HMAC 匯入、真血／法相、洗靈、涅槃、第二本命槽、動態鎖頂、延遲安裝、地標與狀態、v2.2 reset／portal
 - `core/daemons/fanren.js`／`leveling.js`／`combat.js`／`cultivate.js`／`life.js`／`move.js`／`entity.js`：法修記錄、體修加成、經驗同步、傷害歸屬、辟穀與飢渴、靈氣加速
-- `core/daemons/quest.js`／`sim.js`／`world.js`：多師門本地任務、模擬玩家分層與總量驗證
+- `core/daemons/quest.js`／`sim.js`／`world.js`：多師門本地任務、靈界 8 張懸賞、模擬玩家分層與總量驗證；舊 FSS 內容改由共享 `core/index.js` 注入
+- `core/daemons/service.js`／`nature.js`／`cultivate.js`／`body.js`：v2.4 靈界六階段攻略、靈潮 60／10 天象與打坐／淬體 +30%、靈石收支
 - `core/daemons/sect.js`／`core/commands/sect.js`：v2.3 師門索引、名額動態計算、`sect` 查詢與詳情卡
 - `core/fanren-index.js`／`core/pure-content.js`／`core/pure-language.js`：純靈界單機獨立入口與內容白名單
 - `web/local-fanren.js`／`web/save-transfer-fanren.js`／`web/fanren.html`：獨立 `FANREN_LOCAL`、`fanren-mud:` 存檔與純靈界 UI
-- `tools/bundle.mjs`／`.github/workflows/pages.yml`：純靈界單檔建置與 GitHub Pages 自動部署
+- `tools/bundle.mjs`／`.github/workflows/pages.yml`：純靈界單檔建置、成品禁詞防護層與 GitHub Pages 自動部署
 - `tests/lingjie-v22.test.js`、`tests/lingjie-v21.test.js`、`tests/lingjie.test.js`、`tests/v102-fixes.test.js`、`tests/v103-*.test.js`、`tests/fanren-standalone.test.js`：v2.3／v2.2／v2.1 與相容回歸（VM 沙盒另實測 `resetInfo`／`resetAccount` 同槽覆寫）
 
-Fork 自 [robertoshiu/fss-mud](https://github.com/robertoshiu/fss-mud)。原引擎的萬界星門、九大異界、舊星團模擬玩家與既有存檔路徑均保留在**舊共享核心與原版 `dist/fss-mud.html`**，作為本傳角色匯出飛昇玉簡與相容基礎；它們不會打包進或寫入**獨立純靈界版 `dist/fanren-mud.html`**。
+Fork 自 [robertoshiu/fss-mud](https://github.com/robertoshiu/fss-mud)。原引擎的舊星團世界、萬界星門、九大異界、MH／法提瑪／式神與舊模擬玩家資料僅保留在**舊共享核心與原版 `dist/fss-mud.html`**，供本傳角色匯出飛昇玉簡與舊版相容；純靈界入口不載入、不註冊、不輸出，v2.4 起純靈界成品 `dist/fanren-mud.html` 也不再打包舊主線資料、舊機甲型錄與舊 daemon／指令，並經成品掃描與完整回歸鎖定。

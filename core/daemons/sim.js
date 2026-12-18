@@ -9,7 +9,8 @@ import { Npc } from '../entity.js';
 import { makeRng } from '../rng.js';
 import { pad } from '../text.js';
 import { REALMS } from '../realms.js';
-import { SIM_SECTS } from '../content/sims.js';
+// 舊星團／人界模擬玩家內容由共用入口 core/index.js 注入 world.legacySimSects；
+// 純靈界入口不載入該檔，只使用 lingjie.install 掛上的 99 位靈界模擬玩家。
 
 export default {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
@@ -27,7 +28,8 @@ export default {
   sects() {
     const extra = this.world?.lingjieSimSects || [];
     if (this.world?.pureLingjie) return [...extra];
-    return extra.length ? [...SIM_SECTS, ...extra] : SIM_SECTS;
+    const legacy = this.world?.legacySimSects || [];
+    return extra.length ? [...legacy, ...extra] : legacy;
   },
 
   sect(id) {

@@ -30,7 +30,7 @@ export default [
       let o = `${s.name}販售的商品：\n`;
       for (const ref of s.shop.sells) {
         const p = w.protos.get(w.resolveId(s.proto.zone, ref));
-        if (p) o += `  ${pad(`${p.name}(${p.ids?.[0] || ''})`, 30)}${p.value} 星團幣\n`;
+        if (p) o += `  ${pad(`${p.name}(${p.ids?.[0] || ''})`, 30)}${p.value} ${w.pureLingjie ? '靈石' : '星團幣'}\n`;
       }
       me.tell(o + '用 buy 〈物品〉 購買。\n');
     },
@@ -50,12 +50,13 @@ export default [
       if (!id) return s.say('我這裡沒有賣這個。');
       const p = w.protos.get(id);
       const price = p.value * n;
-      if (me.gold < price) return s.say(`${n > 1 ? `${n} 份` : ''}${p.name}要 ${price} 星團幣，你的錢不夠喔。`);
+      const cur = w.pureLingjie ? '靈石' : '星團幣';
+      if (me.gold < price) return s.say(`${n > 1 ? `${n} 份` : ''}${p.name}要 ${price} ${cur}，你的錢不夠喔。`);
       const I = w.d.items;
       if (I && I.carried(me) + (p.weight ?? 1) * n > I.maxWeight(me)) return s.say(`你身上已經太重了，帶不走${n > 1 ? `${n} 份` : ''}${p.name}。`);
       me.gold -= price;
       for (let i = 0; i < n; i++) w.clone(id).moveTo(me);
-      me.tell(`你花了 ${price} 星團幣，向${s.name}買下${n > 1 ? `${n}${p.unit || '個'}` : ''}${p.name}。\n`);
+      me.tell(`你花了 ${price} ${cur}，向${s.name}買下${n > 1 ? `${n}${p.unit || '個'}` : ''}${p.name}。\n`);
       me.room().broadcast(`${me.name}向${s.name}買了些東西。\n`, me);
     },
   },
@@ -88,7 +89,7 @@ export default [
       for (const o of batch) o.moveTo(null);
       me.gold += total;
       const n = batch.length;
-      me.tell(`你把${n > 1 ? `${n}${it.unit || '個'}` : ''}${it.name}賣給${s.name}，得到 ${total} 星團幣。\n`);
+      me.tell(`你把${n > 1 ? `${n}${it.unit || '個'}` : ''}${it.name}賣給${s.name}，得到 ${total} ${w.pureLingjie ? '靈石' : '星團幣'}。\n`);
       w.d.ui?.push(me, 'inv');
     },
   },
@@ -101,35 +102,36 @@ export default [
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       const s = w.d.service.buyerFor(me, it);
       if (!s) return anyShop.say(`${it.name}我這裡不收。`);
-      s.say(it.has('quest') ? '這東西我不收。' : `${it.name}嘛……我出 ${Math.floor(it.value * 0.4)} 星團幣。`);
+      s.say(it.has('quest') ? '這東西我不收。' : `${it.name}嘛……我出 ${Math.floor(it.value * 0.4)} ${w.pureLingjie ? '靈石' : '星團幣'}。`);
     },
   },
   {
     name: 'deposit', aliases: ['存錢'], usage: 'deposit 〈數目〉|all', help: '在錢莊存錢，死了也不會少。',
-    fn(me, arg) {
+    fn(me, arg, w) {
       if (!npcWith(me, 'banker') && !me.room().has('bank')) return me.tell('這裡不是錢莊。\n');
       const n = arg === 'all' ? me.gold : Number(arg);
       if (!n || n <= 0 || n > me.gold) return me.tell('你沒有那麼多錢。\n');
       me.gold -= n;
       me.bank += n;
-      me.tell(`你存了 ${n} 星團幣，存款共 ${me.bank}。\n`);
+      me.tell(`你存了 ${n} ${w.pureLingjie ? '靈石' : '星團幣'}，存款共 ${me.bank}。\n`);
     },
   },
   {
     name: 'withdraw', aliases: ['提款'], usage: 'withdraw 〈數目〉|all', help: '從錢莊領錢。',
-    fn(me, arg) {
+    fn(me, arg, w) {
       if (!npcWith(me, 'banker') && !me.room().has('bank')) return me.tell('這裡不是錢莊。\n');
       const n = arg === 'all' ? me.bank : Number(arg);
       if (!n || n <= 0 || n > me.bank) return me.tell('你的存款沒有那麼多。\n');
       me.bank -= n;
       me.gold += n;
-      me.tell(`你領了 ${n} 星團幣，存款剩 ${me.bank}。\n`);
+      me.tell(`你領了 ${n} ${w.pureLingjie ? '靈石' : '星團幣'}，存款剩 ${me.bank}。\n`);
     },
   },
   {
     name: 'balance', aliases: ['存款'], free: true, help: '查詢存款。',
-    fn(me) {
-      me.tell(`你身上有 ${me.gold} 星團幣，錢莊存款 ${me.bank} 星團幣。\n`);
+    fn(me, arg, w) {
+      const cur = w.pureLingjie ? '靈石' : '星團幣';
+      me.tell(`你身上有 ${me.gold} ${cur}，錢莊存款 ${me.bank} ${cur}。\n`);
     },
   },
   {
@@ -250,10 +252,6 @@ export default [
         const out = w.d.guide?.topic?.(me, raw);
         if (out) return me.tell(String(out).endsWith('\n') ? out : `${out}\n`);
         return;
-      }
-      if (w.pureLingjie) {
-        const out = w.d.guide?.topic?.(me, 'lingjie');
-        if (out) return me.tell(String(out).endsWith('\n') ? out : `${out}\n`);
       }
       w.d.service.guide(me);
     },

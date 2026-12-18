@@ -449,6 +449,7 @@ export default {
     const singleCount = worlds.filter((wg) => wg.limit === 1).length;
     const extras = EXTRA_SECT_WORLDS.filter((world) => worlds.some((wg) => wg.world === world));
     const lingjie = worlds.find((wg) => wg.world === LINGJIE_WORLD_REGION);
+    const crystalName = this.world?.pureLingjie ? '靈汐晶' : '彗星碎晶';
     const quotaParts = [];
     if (singleCount) quotaParts.push('星團與多數異界每區可拜 1 門');
     if (extras.length) quotaParts.push(`{HIY}${extras.join('、')}{NOR} 門派較大，各可多拜 1 門（每區最多 2 門）`);
@@ -458,7 +459,7 @@ export default {
   ・拜師入門：找各派入門師父（rank 1）輸入 {HIW}bai 〈師父〉{NOR}，即可拜入（不限經驗；可 ask 師父 about 拜師）。
   ・名額上限：${quota || '依各世界規定'}；全服最多同時保有 {HIY}${total} 門{NOR}師門（你目前已拜 ${joined.length}/${total} 門）。
   ・二階掌門（若該派有二階師父）：本門師門貢獻達 {HIY}${SECT_CONTRIB_COSTS.rank2} 點{NOR}、經驗達標後再 {HIW}bai 〈掌門〉{NOR}，成為親傳弟子並解鎖高階武學。
-  ・師門貢獻：接師門任務（ask 師父 about 任務，可多派同時進行）累積；在師父面前 {HIW}contribute exchange{NOR} 可換秘笈（${SECT_CONTRIB_COSTS.manual}）、信物（${SECT_CONTRIB_COSTS.token}）、彗星碎晶（${SECT_CONTRIB_COSTS.comet}）、專屬稱號（${SECT_CONTRIB_COSTS.title}）。
+  ・師門貢獻：接師門任務（ask 師父 about 任務，可多派同時進行）累積；在師父面前 {HIW}contribute exchange{NOR} 可換秘笈（${SECT_CONTRIB_COSTS.manual}）、信物（${SECT_CONTRIB_COSTS.token}）、${crystalName}（${SECT_CONTRIB_COSTS.comet}）、專屬稱號（${SECT_CONTRIB_COSTS.title}）。
   ・叛師規則：{HIW}betray 〈門派或世界〉 yes{NOR}；原門派已學武功與絕招全部保留，日後亦可重新拜入。
 
 {HIC}▶ 快速查詢各派師父、房間、武功與一鍵尋路：{NOR}
@@ -567,7 +568,7 @@ export default {
     const ex = [];
     if (s.items.manual) ex.push(`秘笈：${s.items.manual.name}（${SECT_CONTRIB_COSTS.manual} 點）`);
     if (s.items.token) ex.push(`信物：${s.items.token.name}（${SECT_CONTRIB_COSTS.token} 點）`);
-    ex.push(`彗星碎晶（${SECT_CONTRIB_COSTS.comet} 點）`);
+    ex.push(`${this.world?.pureLingjie ? '靈汐晶' : '彗星碎晶'}（${SECT_CONTRIB_COSTS.comet} 點）`);
     ex.push(`專屬稱號「${s.title}」（${SECT_CONTRIB_COSTS.title} 點）`);
     o += `  ・貢獻兌換（contribute exchange）：${ex.join('、')}\n`;
     if (s.items.gear.length) {

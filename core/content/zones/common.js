@@ -66,6 +66,8 @@ export default {
     'fine-hide': { name: '上等獸皮', ids: ['fine hide', 'hide', '上等獸皮', '獸皮', '皮'], unit: '張', type: 'misc', value: 200, weight: 2, desc: '毛色油亮、沒什麼破洞的好皮子，皮貨商人搶著要。' },
     'rare-hide': { name: '奇獸皮', ids: ['rare hide', 'hide', '奇獸皮', '獸皮', '皮'], unit: '張', type: 'misc', value: 800, weight: 3, desc: '從罕見的異獸身上剝下來的皮，摸起來隱隱有股熱氣，價值不菲。' },
     'comet-crystal': { name: '彗星碎晶', ids: ['comet crystal', 'crystal', '彗星碎晶', '碎晶'], unit: '塊', type: 'misc', value: 500, weight: 1, desc: '史坦德彗星落下的碎片，內部有星光在流轉。可以賣給當鋪換錢。' },
+    // 靈界專用靈石類材料（星團舊世界不生成、不引用；供靈界 NPC 掉落與師門貢獻兌換）。
+    'lingxi-crystal': { name: '靈汐晶', ids: ['lingxi crystal', 'crystal', '靈汐晶', '靈晶', '碎晶'], unit: '塊', type: 'misc', value: 500, weight: 1, desc: '靈潮退去後凝在靈脈深處的晶石，內有精純靈氣流轉；可作師門貢獻兌換與煉器材料。' },
     'comet-core': { name: '彗星核晶', ids: ['comet core', 'core', '彗星核晶', '核晶'], unit: '顆', type: 'pill', pill: { effect: 'realm', realm: 'huashen' }, value: 100000, weight: 1, desc: '彗星碎片中最純粹的核心，傳說能讓修士觸摸到化神的門檻。' },
     // 書籍
     primer: { name: '識字課本', ids: ['primer', 'book', '識字課本', '課本'], unit: '本', type: 'book', book: { skill: 'literate', max: 20 }, value: 30, weight: 1, desc: '給孩童啟蒙用的課本，從星團通用文字教起。（study primer）' },

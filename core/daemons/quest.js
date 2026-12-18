@@ -1,8 +1,6 @@
 // QUEST_D：主線「星墜之子」、師門任務、懸賞榜；各種事件鉤子。
 
-import { MAIN, SECT_TARGETS, BOUNTIES, SECT_ERRANDS, SECT_CONTACTS } from '../content/quests.js';
 import { FAMILIES } from '../realms.js';
-import { installMainExpansion } from '../content/main-expansion.js';
 
 const match = (topic, keys) => keys.split('|').some((k) => k === topic || k.toLowerCase() === String(topic).toLowerCase());
 const ERRAND_CHANCE = 0.3;
@@ -29,19 +27,39 @@ const PURE_LINGJIE_SECT_TARGETS = [
   { target: 'w-lingjie-tianyuan/guanghan-canling', name: '廣寒殘靈', min: 1368, max: 1687, unit: '道', verb: '驅除' },
   { target: 'w-lingjie-wilds/leipeng', name: '雷鵬', min: 1688, max: 2026, unit: '隻', verb: '討伐' },
 ];
+// 純靈界專屬懸賞：全部目標皆為靈界八板塊真實妖獸／邪修，依等級分段；無 MH、無舊 FSS 星門／彗星／王都。
+const PURE_LINGJIE_BOUNTIES = [
+  { id: 'lj-bounty-sparrow', target: 'w-lingjie-mortal/grain-sparrow', name: '偷穀山雀', count: 3, gold: 40, exp: 120, min: 0, max: 45,
+    text: '凡人邊陲靈田近來遭偷穀山雀成群啄食，農戶湊了靈石請青冥衛代為驅逐；請清除三隻偷穀山雀。' },
+  { id: 'lj-bounty-bandit', target: 'w-lingjie-mortal/bandit-chief', name: '流竄山匪頭目', count: 2, gold: 160, exp: 650, min: 25, max: 180,
+    text: '一夥流竄山匪在風元大陸外城劫掠行商，匪首盤踞山道；青冥衛懸賞緝殺流竄山匪頭目。' },
+  { id: 'lj-bounty-mine-puppet', target: 'w-lingjie-mortal/lingkuang-shikui', name: '靈礦石傀', count: 2, gold: 1400, exp: 9500, min: 300, max: 700,
+    text: '廢棄靈礦深處的靈礦石傀失控暴走，礦工不敢入內；請清除兩具靈礦石傀，讓礦道重開。' },
+  { id: 'lj-bounty-bone-demon', target: 'w-lingjie-tianyuan/diyuan-bone-demon', name: '地淵骨魔', count: 2, gold: 5200, exp: 68000, min: 650, max: 1080,
+    text: '地淵中層骨魔聚集，陰氣外洩擾亂天淵城靈脈；天淵城青冥衛出資懸賞地淵骨魔。' },
+  { id: 'lj-bounty-trial-spirit', target: 'w-lingjie-lingzu/five-elements-trial-spirit', name: '五行試煉靈', count: 2, gold: 16000, exp: 280000, min: 1050, max: 1450,
+    text: '靈族聖域五行試煉陣的五行試煉靈近來躁動傷人，靈皇殿請道友出手平定。' },
+  { id: 'lj-bounty-miasma-croc', target: 'w-lingjie-wilds/miasma-crocodile', name: '蠻荒毒鱷', count: 2, gold: 30000, exp: 520000, min: 1380, max: 1700,
+    text: '蠻荒毒沼的蠻荒毒鱷越界獵食靈獸，八荒山部落請求清除兩頭蠻荒毒鱷。' },
+  { id: 'lj-bounty-ice-guard', target: 'w-lingjie-wilds/xuanwu-ice-guardian', name: '玄武冰淵守衛', count: 1, gold: 62000, exp: 960000, min: 1600, max: 2026,
+    text: '有人擅闖玄武冰淵驚醒守衛，冰淵寒氣倒灌蠻荒；請制伏玄武冰淵守衛並封回淵口。' },
+  { id: 'lj-bounty-demon-general', target: 'w-lingjie-mojie/demon-gold-general', name: '魔金戰將', count: 2, gold: 90000, exp: 1400000, min: 1700, max: 2026,
+    text: '魔金山脈先鋒戰將不斷襲擾魔劫前線聯軍補給，聯軍以高額靈石懸賞魔金戰將。' },
+];
 
 export default {
   init(world) {
     this.world = world;
     this._checkingMain = false;
+    this.legacyData = world?.legacyQuestData || { MAIN: [], SECT_TARGETS: [], BOUNTIES: [], SECT_ERRANDS: [], SECT_CONTACTS: {} };
     // MAIN 第三章的終盤 Boss／物品需在 zone 載入後注入（不修改任何 zone 原檔）。
     // quest.init 發生在 world.load 之前，因此包一層 load，載入完成後才安裝並生成實體。
-    if (world && typeof world.load === 'function' && !world._mainExpansionLoadWrapped && world.pureLingjie !== true) {
+    if (world && world.pureLingjie !== true && typeof world.installLegacyMainExpansion === 'function' && typeof world.load === 'function' && !world._mainExpansionLoadWrapped) {
       world._mainExpansionLoadWrapped = true;
       const origLoad = world.load.bind(world);
       world.load = (content) => {
         const out = origLoad(content);
-        try { installMainExpansion(world); } catch (e) { world.log?.(`main-expansion 安裝失敗：${e?.message || e}`); }
+        try { world.installLegacyMainExpansion(); } catch (e) { world.log?.(`main-expansion 安裝失敗：${e?.message || e}`); }
         return out;
       };
     }
@@ -52,7 +70,7 @@ export default {
     // _checkingMain 防止 complete() 內再次呼叫 current() 造成遞迴。
     if (this.world?.pureLingjie) return null;
     if (p?.quests?.main && !this._checkingMain) this.checkMain(p);
-    return MAIN[p.quests.main.step] || null;
+    return (this.world?.legacyQuestData?.MAIN || this.legacyData?.MAIN || [])[p.quests.main.step] || null;
   },
 
   onLogin(p, isNew) {
@@ -123,8 +141,29 @@ export default {
     const w = this.world;
     let o = '{HIC}◎ 任務日誌 ◎{NOR}\n';
     const q = this.world?.pureLingjie ? null : this.current(p);
-    if (q) {
-      o += `{HIY}【主線・星墜之子 ${p.quests.main.step + 1}/${MAIN.length}】${q.title}{NOR}\n  ${q.desc}\n`;
+    if (w.pureLingjie) {
+      const ids = ['w-lingjie-mortal-path', 'w-lingjie-outer-rise', 'w-lingjie-tianyuan', 'w-lingjie-xuetian-wilds', 'w-lingjie-mojie', 'w-lingjie-fengyuan'];
+      const chapters = ['第零章', '第一章', '第二章', '第三章', '第四章', '第五章'];
+      o += '{HIY}【靈界主線・六章】{NOR}\n';
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        const line = w.d.story?.lines?.get(id);
+        if (!line) continue;
+        const done = (p.quests.linesDone || []).includes(id);
+        const st = p.quests.lines?.[id];
+        if (done) o += `  {HIG}✔ ${chapters[i]}：${line.title}（已完成）{NOR}\n`;
+        else if (st) {
+          const step = w.d.story.current(line, st);
+          const hint = step ? w.d.story.stepHint(step) : '';
+          o += `  {HIY}▶ ${chapters[i]}：${line.title}（進行中 ${st.step + 1}/${line.steps.length}）{NOR}\n`;
+          if (step) o += `      ${step.title}：${step.desc}${hint ? `\n      {CYN}去哪裡：${hint}（travel quest 自動帶路）{NOR}` : ''}\n`;
+        } else {
+          const reqs = (line.requires || []).filter((rid) => !(p.quests.linesDone || []).includes(rid));
+          o += `  ○ ${chapters[i]}：${line.title}${reqs.length ? `（未解鎖：先完成${reqs.map((rid) => w.d.story.lines.get(rid)?.title || rid).join('、')}）` : `（可開始：${w.d.story.startHint(line)}）`}\n`;
+        }
+      }
+    } else if (q) {
+      o += `{HIY}【主線・星墜之子 ${p.quests.main.step + 1}/${(w.legacyQuestData?.MAIN || []).length}】${q.title}{NOR}\n  ${q.desc}\n`;
       if (q.goal.type === 'lines' && q.goal.onlyWorlds) {
         const sp = this.storyProgress(p, q.goal);
         o += `  進度：${sp.lines}/${q.goal.count} 條異界劇情、${sp.worlds}/${q.goal.worlds || 1} 個世界\n`;
@@ -150,18 +189,23 @@ export default {
     }
     const b = p.quests.bounty;
     if (b) o += `{HIY}【懸賞】{NOR}${b.text}（${b.n}/${b.count}）\n${b.n < b.count ? w.d.require.text(w.d.require.bountyHints(p, b)) : ''}`;
-    o += w.d.story?.logText(p) || '';
-    o += w.d.story?.availableText(p) || '';
-    if (p.wanted > 0) o += `{HIR}【通緝】你被星團法通緝中，懸賞 ${p.wanted} 星團幣。可以到王都酒館繳交罰金（ask 酒館老闆 about 罰金）。{NOR}\n`;
-    if (!this.world?.pureLingjie) o += `已完成的主線：${MAIN.slice(0, p.quests.main.step).map((x) => x.title).join('、') || '無'}\n`;
+    if (!w.pureLingjie) {
+      o += w.d.story?.logText(p) || '';
+      o += w.d.story?.availableText(p) || '';
+    }
+    if (p.wanted > 0) o += w.pureLingjie
+      ? `{HIR}【通緝】你被青冥衛通緝中，懸賞 ${p.wanted} 靈石。可到天淵城醉仙茶樓向掌櫃繳交罰金（ask 掌櫃 about 罰金）。{NOR}\n`
+      : `{HIR}【通緝】你被星團法通緝中，懸賞 ${p.wanted} 星團幣。可以到王都酒館繳交罰金（ask 酒館老闆 about 罰金）。{NOR}\n`;
+    if (!this.world?.pureLingjie) o += `已完成的主線：${(w.legacyQuestData?.MAIN || []).slice(0, p.quests.main.step).map((x) => x.title).join('、') || '無'}\n`;
     w && p.tell(o);
   },
 
   complete(p) {
     const w = this.world;
+    if (w.pureLingjie) return; // 靈界六章主線由 story 推進與發獎，不呼叫舊 FSS MAIN。
     // 直接取目前步驟，不經過 current() 的自動檢查：避免在「已完成條件」的章節上手動呼叫
     // complete() 時先被 current() 自動完成一次、又重複完成下一步。
-    const q = MAIN[p.quests.main.step] || null;
+    const q = (w.legacyQuestData?.MAIN || [])[p.quests.main.step] || null;
     if (!q) return;
     p.tell(`\n{HIY}◆ 主線任務「${q.title}」完成！{NOR}\n${q.done}\n`);
     const r = q.reward || {};
@@ -276,10 +320,12 @@ export default {
 
   // 檢查目前主線：對可即時判定的 goal，若已達成則自動完成並繼續看下一步。
   checkMain(p) {
+    if (this.world?.pureLingjie) return false;
     if (!p?.quests?.main || this._checkingMain) return false;
     this._checkingMain = true;
     let changed = false;
     try {
+      const MAIN = this.world?.legacyQuestData?.MAIN || [];
       for (let guard = 0; guard < MAIN.length + 2; guard++) {
         const q = MAIN[p.quests.main.step];
         if (!q || !this.isCheckGoal(q.goal) || !this.goalMet(p, q.goal)) break;
@@ -308,7 +354,7 @@ export default {
     if (!p?.quests?.main) return false;
     const protoId = String(npc?.protoId || npc?.id || '');
     const fillmore = protoId.startsWith('fillmore/') || p.room()?.zone === 'fillmore';
-    const q = MAIN[p.quests.main.step];
+    const q = (this.world.legacyQuestData?.MAIN || [])[p.quests.main.step];
     if (fillmore || q?.id === 'fillmore-restart') {
       const pr = p.quests.main.progress;
       pr.duel = (Number(pr.duel) || 0) + 1;
@@ -332,12 +378,12 @@ export default {
     if (sectTopic) return this.sectQuest(p, npc), true;
     if (npc.has('bounty') && match(topic, '懸賞|bounty|賞金')) return this.bounty(p, npc), true;
     if (npc.has('bounty') && match(topic, '罰金|fine|自首')) return this.payFine(p, npc), true;
-    if (npc.has('mhdealer') && match(topic, '借機|練習機|loan|借')) return w.d.mecha.loan(p, npc), true;
+    if (!w.pureLingjie && npc.has('mhdealer') && match(topic, '借機|練習機|loan|借')) return w.d.mecha.loan(p, npc), true;
     if (npc.has?.('spar') && match(topic, '切磋|練功|過招|指點|請教|spar')) {
       npc.say(`想過幾招？隨時可以。輸入 fight ${npc.ids?.[0] || npc.name}，我會配合你的功力出手，打完再跟你說說心得。`);
       return true;
     }
-    if (npc.has('meister') && match(topic, '披露會|ceremony|法提瑪|fatima') && q?.id === 'ceremony') {
+    if (!w.pureLingjie && npc.has('meister') && match(topic, '披露會|ceremony|法提瑪|fatima') && q?.id === 'ceremony') {
       npc.say('披露會隨時可以開始，你只要在這裡輸入 attend 就行了。');
       return true;
     }
@@ -391,8 +437,13 @@ export default {
         p.gold += b.gold;
         p.exp += b.exp;
         p.fame += 5;
-        p.tell(`{HIY}【懸賞】委託完成！賞金 ${b.gold} 星團幣與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
-        w.d.channel.news?.(`${p.name}完成了懸賞令：${b.name || npc.name}${b.count > 1 ? ` ×${b.count}` : ''}，領走 ${b.gold} 星團幣的賞金！`);
+        if (w.pureLingjie) {
+          p.tell(`{HIY}【靈界懸賞】委託完成！賞金 ${b.gold} 靈石與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
+          w.d.channel.system(`{HIM}【靈界】${p.name}完成了青冥衛懸賞：${b.name || npc.name}${b.count > 1 ? ` ×${b.count}` : ''}，領走 ${b.gold} 靈石。{NOR}`);
+        } else {
+          p.tell(`{HIY}【懸賞】委託完成！賞金 ${b.gold} 星團幣與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
+          w.d.channel.news?.(`${p.name}完成了懸賞令：${b.name || npc.name}${b.count > 1 ? ` ×${b.count}` : ''}，領走 ${b.gold} 星團幣的賞金！`);
+        }
         p.quests.bounty = null;
       } else p.tell(`{HIC}【懸賞】${b.n}/${b.count}{NOR}\n`);
     }
@@ -502,7 +553,7 @@ export default {
   deliverContact(p, family, power, giverId) {
     const w = this.world;
     const ids = [];
-    if (SECT_CONTACTS[family]) ids.push(SECT_CONTACTS[family]);
+    if ((this.world.legacyQuestData?.SECT_CONTACTS || {})[family]) ids.push(this.world.legacyQuestData.SECT_CONTACTS[family]);
     for (const proto of w.protos.values()) {
       if (proto.kind === 'npc' && proto.master && proto.master.family === family) ids.push(proto.id);
     }
@@ -530,7 +581,7 @@ export default {
         && w.protos.has(e.item) && (!e.hintRoom || w.room(e.hintRoom)));
     }
     const out = [];
-    for (const e of SECT_ERRANDS) {
+    for (const e of this.world.legacyQuestData?.SECT_ERRANDS || []) {
       if (power < e.min || power > e.max) continue;
       if (!w.protos.has(e.item)) continue;
       if (e.kind === 'deliver') {
@@ -631,7 +682,7 @@ export default {
     if (errands.length && w.rng.chance(ERRAND_CHANCE)) return this.startSectErrand(p, npc, family, w.rng.pick(errands));
     // 擊殺型：排除玩家自己門派的師父（含 rank 2），免得被派去殺自己師父／同門長輩。
     const ownFamilies = this.ownSectFamilies(p);
-    const all = (w.pureLingjie ? PURE_LINGJIE_SECT_TARGETS : SECT_TARGETS).filter((t) => {
+    const all = (w.pureLingjie ? PURE_LINGJIE_SECT_TARGETS : (w.legacyQuestData?.SECT_TARGETS || [])).filter((t) => {
       const proto = w.protos.get(t.target);
       return proto && !(proto.master && ownFamilies.has(proto.master.family));
     });
@@ -701,12 +752,12 @@ export default {
   bounty(p, npc) {
     const w = this.world;
     if (p.quests.bounty) return npc.say(`你手上還有一張懸賞單沒完成呢：${p.quests.bounty.text}`);
-    const power = w.d.skills.power(p);
+    const power = w.pureLingjie ? (w.d.leveling?.levelOf?.(p) ?? w.d.skills.power(p)) : w.d.skills.power(p);
     // 懸賞目標若是玩家自己門派的師父（含 rank 2），不派他去殺自己師父／同門長輩。
     const ownFamilies = this.ownSectFamilies(p);
     // 目前進行中劇情線的目標（kill／duel／survive）一律不抽，避免懸賞與劇情互相卡住。
     const activeTargets = this.activeStoryTargets(p);
-    const all = BOUNTIES.filter((b) => {
+    const all = (w.pureLingjie ? PURE_LINGJIE_BOUNTIES : (w.legacyQuestData?.BOUNTIES || [])).filter((b) => {
       const proto = w.protos.get(b.target);
       return proto && !activeTargets.has(b.target) && !(proto.master && ownFamilies.has(proto.master.family));
     });
@@ -715,18 +766,22 @@ export default {
     const pool = fit.length ? fit : (power > Math.max(...all.map((b) => b.max ?? 0)) ? all.filter((b) => (b.min ?? 0) <= power).sort((a, b) => (b.min ?? 0) - (a.min ?? 0)).slice(0, 6) : all.filter((b) => (b.min ?? 0) <= power));
     if (!pool.length) return npc.say('以你現在的本事，懸賞榜上的委託都太危險了。先去練練吧。');
     const b = w.rng.pick(pool);
-    p.quests.bounty = { ...b, n: 0, mh: !!w.protos.get(b.target)?.mh };
-    npc.say(`懸賞榜上這一張你看如何？${b.text}賞金 ${b.gold} 星團幣。`);
+    p.quests.bounty = { ...b, n: 0, ...(w.pureLingjie ? {} : { mh: !!w.protos.get(b.target)?.mh }) };
+    npc.say(`懸賞榜上這一張你看如何？${b.text}賞金 ${b.gold} ${w.pureLingjie ? '靈石' : '星團幣'}。`);
     p.tell(w.d.require.text(w.d.require.bountyHints(p, p.quests.bounty)));
   },
 
   payFine(p, npc) {
     if (p.wanted <= 0) return npc.say('你又沒犯法，繳什麼罰金？');
     const fine = p.wanted * 2;
-    if (p.gold < fine) return npc.say(`你的罰金是 ${fine} 星團幣，身上的錢不夠。`);
+    const pure = this.world?.pureLingjie;
+    const cur = pure ? '靈石' : '星團幣';
+    if (p.gold < fine) return npc.say(`你的罰金是 ${fine} ${cur}，身上的錢不夠。`);
     p.gold -= fine;
     p.wanted = 0;
     npc.say('罰金收下了，通緝令我會幫你撤銷。以後安分點。');
-    this.world.d.channel.system(`{HIG}【星團法】${p.name}繳清罰金，通緝已撤銷。{NOR}`);
+    this.world.d.channel.system(pure
+      ? `{HIG}【青冥衛】${p.name}繳清罰金，通緝已撤銷。{NOR}`
+      : `{HIG}【星團法】${p.name}繳清罰金，通緝已撤銷。{NOR}`);
   },
 };

@@ -2,7 +2,6 @@
 
 import { Room, Item, Npc, Living, Player } from './entity.js';
 import { makeRng } from './rng.js';
-import { MAIN } from './content/quests.js';
 import { FAMILIES } from './realms.js';
 import { FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP } from './fanren-realms.js';
 import { LINGJIE_SIM_PLAYER_COUNT } from './content/lingjie-sects.js';
@@ -14,9 +13,15 @@ const PULSES_PER_MIN = 240;
 export const EXPECTED_SIM_PLAYERS = 222;
 
 export class World {
-  constructor({ storage, seed, config = {}, logger } = {}) {
+  constructor({ storage, seed, config = {}, logger, pureLingjie = false } = {}) {
     this.storage = storage;
     this.config = { startRoom: 'village/clinic', autosaveMin: 5, cometEveryMin: 120, cometLastMin: 15, ...config };
+    if (pureLingjie) {
+      delete this.config.cometEveryMin;
+      delete this.config.cometLastMin;
+      if (this.config.lingchaoEveryMin == null) this.config.lingchaoEveryMin = 60;
+      if (this.config.lingchaoLastMin == null) this.config.lingchaoLastMin = 10;
+    }
     this.rng = makeRng(seed);
     this.log = logger || ((...a) => console.log('[world]', ...a));
     this.protos = new Map();
@@ -29,7 +34,9 @@ export class World {
     this.cmds = new Map();
     this.cmdList = [];
     this.content = {};
-    this.state = { nations: {}, claims: {}, top: {}, kensei: null, epoch: Date.now(), comet: null, nextNation: 1 };
+    this.state = pureLingjie
+      ? { claims: {}, top: {}, epoch: Date.now(), lingchao: null }
+      : { nations: {}, claims: {}, top: {}, kensei: null, epoch: Date.now(), comet: null, nextNation: 1 };
     this.pulses = 0;
     this.timers = [];
     this.interval = null;
@@ -340,7 +347,7 @@ export class World {
     const p = this.protos.get(protoId);
     if (!p?.level || !this.isLowZone(zone)) return 0;
     // 主線指定要打的那一隻不加（例如墜落地點的晶化野獸），免得新手被兩隻圍毆
-    if (MAIN.some((q) => q.goal.target === protoId)) return 0;
+    if ((this.legacyMainQuests || []).some((q) => q.goal?.target === protoId)) return 0;
     const f = p.flags || [];
     // 只加不主動攻擊的「怪物」：野獸、機械、非人的東西；師父、會說話的人物、商人、試煉塔的關卡都不加
     if (['boss', 'elite', 'shopkeeper', 'spar', 'guard', 'tower'].some((x) => f.includes(x))) return 0;

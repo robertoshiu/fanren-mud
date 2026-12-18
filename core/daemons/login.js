@@ -137,7 +137,7 @@ export default {
 
   async quit(p, silent = false) {
     const w = this.world;
-    if (p.mech) w.d.mecha.disembark(p, true);
+    if (p.mech) w.d.mecha?.disembark?.(p, true);
     w.d.combat.stopAll(p);
     await this.save(p);
     w.d.fatima?.onLogout(p);
@@ -177,11 +177,28 @@ export default {
 
   sendVitals(p) {
     if (!p.session) return;
-    const level = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
+    const w = this.world;
+    const level = w.d.leveling?.levelOf?.(p) ?? w.d.skills.power(p);
+    // 純靈界 HUD：體修境界／法體共鳴％（共享舊世界 p.fanren.body 不存在時為 null，仍保留 legacy vitals）。
+    let body = null;
+    const fb = p.fanren?.body;
+    if (fb && w.d.body?.modifiers) {
+      const mod = w.d.body.modifiers(p) || {};
+      const sch = w.d.body.school?.(p) || {};
+      body = {
+        tiLevel: Number(fb.tiLevel) || 1, faLevel: Number(fb.faLevel) || 1,
+        stage: mod.stage || w.d.body.stage?.(p)?.name || '',
+        school: mod.school || sch.id || 'dual', schoolName: sch.name || '',
+        ratio: Number.isFinite(Number(mod.ratio)) ? Number(mod.ratio) : 1,
+        resonance: !!mod.resonance, resonanceBonus: Number(mod.resonanceBonus) || 1,
+      };
+    }
     p.session.data('vitals', {
       name: p.name, hp: p.hp, maxHp: p.maxHp, jing: p.jing, maxJing: p.maxJing,
       neili: p.neili, maxNeili: p.maxNeili, food: p.food, maxFood: p.maxFood, water: p.water, maxWater: p.maxWater,
       exp: p.exp, pot: p.pot, gold: p.gold, realm: fanrenStageOf(level), power: level,
+      body,
+      lingchao: w.pureLingjie ? { active: !!w.d.nature?.lingchaoActive?.(), left: w.state.lingchao?.left || 0, bonus: w.d.nature?.lingchaoBonus?.() || 1 } : null,
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
       target: this.targetInfo(p),

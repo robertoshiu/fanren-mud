@@ -195,8 +195,8 @@ function boot() {
   if (world) return ready;
   const storage = new BrowserStorage();
   // 真正獨立的《凡人修仙傳・靈界篇》單機版：只載入靈界 32 房、12 勢力、45 模擬玩家與四主線。
-  // 不載任何舊星團／人界 zone，不共用原版單機版的 localStorage 命名空間。
-  world = createWorld({ storage, pureLingjie: true, lingjie: true, config: { cometEveryMin: 60, cometLastMin: 10 }, logger: (...a) => console.warn('[fanren-mud]', ...a) });
+  // 不載任何舊世界 zone，也不共用原版單機版的 localStorage 命名空間；純靈界天象只有靈潮湧動。
+  world = createWorld({ storage, pureLingjie: true, lingjie: true, config: { lingchaoEveryMin: 60, lingchaoLastMin: 10 }, logger: (...a) => console.warn('[fanren-mud]', ...a) });
   ready = restoreState(world).then(() => {
     world.start();
     const save = () => world.saveAll().catch(() => {});

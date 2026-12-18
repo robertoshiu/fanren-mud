@@ -337,7 +337,7 @@ export default {
     }
     if (r.gold) {
       p.gold += r.gold;
-      got.push(`${r.gold} 星團幣`);
+      got.push(`${r.gold} ${w.pureLingjie ? '靈石' : '星團幣'}`);
     }
     for (const id of r.items || []) {
       if (!w.protos.has(id)) continue;
@@ -360,7 +360,9 @@ export default {
       const ids = new Set(line.steps.filter((x) => ['give', 'collect'].includes(x.goal.type)).map((x) => x.goal.item));
       w.d.items?.recallQuestItems(p, ids);
       if (line.finale) p.tell(`\n{HIW}${line.finale}{NOR}\n`);
-      w.d.channel.system(`{HIM}【異界】${p.name}完成了劇情線「${line.title}」！{NOR}`);
+      w.d.channel.system(w.pureLingjie
+        ? `{HIM}【靈界】${p.name}完成了主線「${line.title}」！{NOR}`
+        : `{HIM}【異界】${p.name}完成了劇情線「${line.title}」！{NOR}`);
       w.d.quest?.onLineDone(p);
     } else {
       this.showStep(p, line);
@@ -621,15 +623,18 @@ export default {
   list(p) {
     this.ensure(p);
     const w = this.world;
-    if (!this.lines.size) return p.tell('目前沒有任何異界劇情。\n');
-    let o = '{HIM}◎ 異界劇情線 ◎{NOR}（到王都中央廣場往下的萬界星門，用 portal 前往）\n';
+    if (!this.lines.size) return p.tell(this.world.pureLingjie ? '目前沒有任何靈界主線。\n' : '目前沒有任何異界劇情。\n');
+    let o = this.world.pureLingjie
+      ? '{HIM}◎ 靈界六大主線（輸入 quest 查看進度；travel 可前往各大陸傳送陣）◎{NOR}\n'
+      : '{HIM}◎ 異界劇情線 ◎{NOR}（到王都中央廣場往下的萬界星門，用 portal 前往）\n';
     for (const line of this.lines.values()) {
       const z = w.zones.get(line.zone);
       const done = p.quests.linesDone.includes(line.id);
       const st = p.quests.lines[line.id];
       const status = done ? '{HIG}已完成{NOR}' : st ? `{HIY}進行中 ${st.step + 1}/${line.steps.length}{NOR}` : '未開始';
       const giver = w.protos.get(line.giver);
-      o += `  ${line.title}（${z?.world?.name || z?.name}，建議 ${line.levels || z?.world?.levels || '?'}）　${status}\n`;
+      const where = w.pureLingjie ? (w.d.ui?.worldOf?.(line.zone) || z?.name) : (z?.world?.name || z?.name);
+      o += `  ${line.title}（${where}，建議 ${line.levels || z?.world?.levels || '?'}）　${status}\n`;
       if (!st && !done && giver) o += `    開始：找${giver.name}打聽「${String(line.topic || '劇情').split('|')[0]}」\n`;
     }
     const unknown = Object.keys(p.quests.lines || {}).filter((id) => !this.lines.has(id));

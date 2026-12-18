@@ -148,6 +148,11 @@ button:disabled { opacity: 0.28; cursor: default; }
 .fill.food { background: linear-gradient(90deg, #7a5a1e, #e6c36a); }
 .fill.water { background: linear-gradient(90deg, #1e5a7a, #5cc8ff); }
 .fill.mh { background: linear-gradient(90deg, #6a6a7a, #ffffff); }
+.fill.body { background: linear-gradient(90deg, #7a4d20, #f0b45a); }
+.mini-bar.body { border-color: #4d3a1d; }
+.mini-bar.body .fill.body { background: linear-gradient(90deg, #8a5424, #ffd27a); }
+.stat.body label b { color: var(--gold); font-weight: 600; }
+.stat.body .track .fill.body { background: linear-gradient(90deg, #8a5424, #ffd27a); }
 .num { text-align: right; font-family: var(--mono); color: var(--ink); }
 .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 11px; color: var(--dim); margin-top: 8px; }
 .meta b { color: var(--ink); font-weight: 500; }

@@ -2,7 +2,6 @@
 
 import { LANDMARKS, AREAS, ROUTES, PLANET_OF_ZONE, PLANET_NAMES, PORT_OF_PLANET } from '../content/atlas.js';
 import { DIR_NAMES, pad, cnum } from '../text.js';
-import { MAIN } from '../content/quests.js';
 
 const RECALL_COOLDOWN = 600; // 秒
 const STEP_SECONDS = 1;
@@ -38,6 +37,7 @@ export default {
   },
 
   planetName(planet) {
+    if (this.world?.pureLingjie) return '靈界';
     if (planet.startsWith('world:')) return this.world.zones.get(planet.slice(6))?.world?.name || '異界';
     return PLANET_NAMES[planet];
   },
@@ -116,7 +116,7 @@ export default {
 
   questRoom(me) {
     const storyRoom = this.world.d.story?.goalRoom(me);
-    const q = MAIN[me.quests.main.step];
+    const q = (this.world.legacyQuestData?.MAIN || [])[me.quests.main.step];
     if (storyRoom && (!q || this.planet(me.room().id) !== 'delta')) return storyRoom;
     if (q) {
       const g = q.goal;
@@ -334,6 +334,16 @@ export default {
 
   areas(me) {
     const w = this.world;
+    if (w.pureLingjie) {
+      let o = '{HIC}◎ 靈界區域一覽 ◎{NOR}（八大板塊，以傳送陣互通）\n';
+      for (const z of w.zones.values()) {
+        const area = (w.legacyAtlasAreas || []).find((a) => a.zone === z.id);
+        o += `  ${pad(z.name, 28)}${pad(z.rooms?.length ? `${z.rooms.length} 間` : '', 8)}${area?.levels || ''}\n`;
+      }
+      o += '{HIM}◎ 傳送陣與地標 ◎{NOR}\n';
+      for (const x of this.worlds()) o += `  ${pad(x.name, 24)}${pad(x.levels || '?', 10)}portal ${x.key}\n`;
+      return me.tell(o + '用 travel〈地標／師門／房間名〉可自動尋路；sect 查 22 大師門位置。\n');
+    }
     let o = '{HIC}◎ 區域一覽 ◎{NOR}（建議等級大約是你主要武功的等級）\n';
     for (const a of AREAS) {
       const z = w.zones.get(a.zone);

@@ -2,15 +2,66 @@
 
 import LODGES from '../content/lodges.js';
 import { REALMS } from '../realms.js';
-import { MAIN } from '../content/quests.js';
 import JOBS from '../content/jobs.js';
 
 const DEADLY = 15; // 主動攻擊的怪物比你強這麼多級：危險，走進去前要再確認
 const RISKY = 5; // 比你強這麼多級：小心
 
+// 純靈界獨立的攻略階段：不使用任何 FSS 星團、王都、異界、機甲或彗星文案。
+export const LINGJIE_STAGES = Object.freeze([
+  { max: 45, title: '邊陲小鎮：風元凡人起步', lines: [
+    '跟著靈界主線前進（quest 看六章進度；travel quest 自動帶路）：先在風元大陸邊陲小鎮向長者打聽修行之路。',
+    '到師門駐地向入門師父 bai 拜師，learn 基本功與本門武功、enable 激發；ask 師父 about 任務 可接師門差事。',
+    '打坐 dazuo 累積內力、淬體 temper 強化法體；在附近獵妖獸歷練，打完 loot 撿取材料，獸皮等可賣給商店換靈石。',
+    '不知道去哪練功就輸入 hunt 查附近適合對手；需補給時 supply 可列休息、食物、水源與打工處。',
+  ] },
+  { max: 229, title: '四宗外城：風元大陸', lines: [
+    '走訪太一門、小極宮、大衍神宗、天魔宗等外城師門，師門同一世界最多可拜入四門，各有內功、武功與絕招。',
+    '師門貢獻可在師父面前 contribute exchange 兌換本派秘笈、信物、靈汐晶與專屬稱號；師門任務可一次並行多門。',
+    '主線第零章《邊陲凡途・四宗入道》完成後，往天淵城傳送陣前進；地標可 travel，或向師父打聽路線。',
+    '休息可到客棧 rest，順便吃飽喝足；盤纏不足可在客棧、茶寮或坊市 work 打工賺靈石。',
+  ] },
+  { max: 458, title: '天淵青冥：天淵城與青冥衛', lines: [
+    '天淵城是風元大陸修真中樞，青冥衛、百造山、萬妖谷與各方聖族皆在此設點；sect 可查師門與師父位置。',
+    '師門任務累積貢獻、經驗達標後可拜二階掌門；師門貢獻與稱號是此階段重要底蘊。',
+    '法寶可輸入 fabao 查看輪盤與本命法寶；傀儡與靈獸用 deploy／pet 協戰，記得配合本命法寶溫養。',
+    '跨板塊可走各大傳送陣（room 的 portals）；travel〈地標〉會自動尋路，path 可先看路線。',
+  ] },
+  { max: 665, title: '雷鳴血天：雷鳴大陸與血天大陸', lines: [
+    '雷鳴大陸與廣寒界秘境、血天大陸與天雲十三族，是結丹至化神的重要歷練區；主線第二章於天淵青冥衛展開。',
+    '雷鳴大陸洗靈池可用 wash purify／wash awaken 洗鍊靈根；驚蟄十二變真血可透過血脈試煉收集。',
+    '打坐 dazuo 與淬體 temper 是長期根本；留意全界靈潮天象，靈潮時打坐與淬體效率額外提升 30%。',
+    '遇到瓶頸可先 realm 查突破進度與門檻，備齊材料再 breakthrough；組隊與法寶連攜可挑戰高階妖王。',
+  ] },
+  { max: 1110, title: '蠻荒：靈族聖域與八荒山', lines: [
+    '血天靈境、靈族聖域與蠻荒八荒山是真靈古巢所在；主線第三章《血天靈境・蠻荒八大真靈》由此深入。',
+    '此階段重視真靈法相、靈獸海與四寶連攜；pet sea／spirit bind 可擴充靈獸陣容。',
+    '真靈與域外古獸強悍，建議先補齊本命法寶、藥丹與傀儡再挑戰；hunt 可先估算勝算。',
+    '散修與靈石資源可透過師門任務、懸賞與探索取得；青冥衛懸賞榜提供高額靈石歷練。',
+  ] },
+  { max: 9999, title: '魔劫終局：魔界聖域與風元血祭', lines: [
+    '主線第四章《魔劫降臨》與第五章《風元血祭》直指魔界三大始祖與魔王馬良；請備齊辟邪神雷、四寶連攜、驚蟄十二變與梵聖涅槃三變。',
+    '青元宮、涅槃聖祖宮與聯軍補給營是最後整備據點；出戰前可向韓立、蟹道人、火鬍子、魔光請教備戰。',
+    '打坐與淬體仍不可荒廢；靈潮湧動時效率更高，突破至大乘圓滿後可挑戰風元血祭祭壇。',
+    '主線全部完成後可繼續探索八大板塊、挑戰真靈與魔界深處，或回顧 stories 重看六章。',
+  ] },
+]);
+
+// 純靈界可打工的靈界客棧／茶寮／坊市（不沿用舊世界 job 表）。
+const PURE_LINGJIE_JOBS = Object.freeze({
+  'w-lingjie-mortal/border-inn': { name: '客棧跑堂', jing: 8, pay: [10, 22], verb: '你在邊陲客棧幫掌櫃招呼爐邊散修，添茶溫酒', other: '在客棧裡忙著添茶溫酒。' },
+  'w-lingjie-mortal/rogue-teahouse': { name: '茶寮雜役', jing: 8, pay: [12, 24], verb: '你在散修茶寮劈柴煮水，替往來修士沏了一壺壺靈茶', other: '在茶寮裡忙著煮水沏茶。' },
+  'w-lingjie-mortal/outer-dormitory': { name: '外門雜役', jing: 8, pay: [10, 20], verb: '你替外門弟子打掃練功場、整理蒲團與藥圃', other: '在外門忙著打掃整理。' },
+  'w-lingjie-tianyuan/tianyuan-zuixian-inn': { name: '醉仙茶樓跑堂', jing: 10, pay: [24, 48], verb: '你在天淵城醉仙茶樓跑了一輪堂，靈茶與靈果端得腳不沾地', other: '端著茶盤在醉仙茶樓穿梭。' },
+  'w-lingjie-tianyuan/tianling-market': { name: '妖市搬貨', jing: 10, pay: [24, 50], verb: '你在天靈妖市幫攤主搬運靈材與妖丹，一一點清上架', other: '扛著靈材箱在妖市來回。' },
+  'w-lingjie-wilds/wilds-market-camp': { name: '營地雜工', jing: 12, pay: [40, 80], verb: '你在蠻荒集市營地幫忙整備補給車、修補帳篷', other: '在營地裡修補帳篷搬運補給。' },
+});
+
 export default {
   init(world) {
     this.world = world;
+    // 純靈界使用獨立階段表；共享舊世界仍用舊 FSS STAGES。
+    this.STAGES = world?.pureLingjie ? LINGJIE_STAGES : this.STAGES;
     this._danger = null;
     this._food = null;
   },
@@ -104,7 +155,7 @@ export default {
   },
 
   restCost(p) {
-    const power = this.world.d.skills.power(p);
+    const power = this.world?.pureLingjie ? (this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p)) : this.world.d.skills.power(p);
     return power < 20 ? 0 : Math.round(5 + power * 1.5);
   },
 
@@ -117,9 +168,10 @@ export default {
       return p.tell(`這裡沒地方休息。${inn ? `最近能休息的地方是「${inn.room.name}」（${inn.dist} 步，travel 旅店）。` : ''}\n`);
     }
     const cost = this.restCost(p);
+    const cur = this.world?.pureLingjie ? '靈石' : '星團幣';
     const full = p.hp >= p.maxHp && p.jing >= p.maxJing && p.neili >= p.maxNeili && p.food >= p.maxFood * 0.9 && p.water >= p.maxWater * 0.9;
     if (full) return p.tell('你精神飽滿，不需要休息。\n');
-    if (p.gold < cost) return p.tell(`在這裡休息一晚要 ${cost} 星團幣，你身上的錢不夠。可以先去打工（help work）。\n`);
+    if (p.gold < cost) return p.tell(`在這裡休息一晚要 ${cost} ${cur}，你身上的錢不夠。可以先去打工（help work）。\n`);
     p.gold -= cost;
     p.hp = p.maxHp;
     p.jing = p.maxJing;
@@ -130,7 +182,7 @@ export default {
     p.deviation = 0;
     const lodge = LODGES[room.id];
     const fee = { temple: '香油錢', sect: '借宿費', palace: '打點費', house: '房錢' }[lodge?.kind] || '';
-    const pay = !cost ? '（新手不收錢）' : lodge?.kind === 'temple' ? `捐了 ${cost} 星團幣香油錢，` : `付了 ${cost} 星團幣${fee}，`;
+    const pay = !cost ? '（新手不收錢）' : lodge?.kind === 'temple' ? `捐了 ${cost} ${cur}香油錢，` : `付了 ${cost} ${cur}${fee}，`;
     const meal = lodge?.meal || (lodge?.kind === 'temple' ? '齋飯' : '一頓飯');
     room.broadcast(lodge ? `${p.name}到${lodge.place}歇息去了。\n` : `${p.name}吃了頓熱飯，倒頭睡了一覺。\n`, p);
     p.tell(lodge
@@ -151,11 +203,13 @@ export default {
 
   // ---------- 打工 ----------
   jobAt(room) {
+    if (this.world?.pureLingjie) return PURE_LINGJIE_JOBS[room.id] || null;
     return JOBS[room.id] || null;
   },
 
   work(p) {
     const w = this.world;
+    const cur = w?.pureLingjie ? '靈石' : '星團幣';
     const job = this.jobAt(p.room());
     if (!job) {
       const near = this.nearest(p, 'work');
@@ -175,7 +229,7 @@ export default {
     p.workCd = w.pulses + 40;
     p.exp += 3;
     p.room().broadcast(`${p.name}${job.other || '正埋頭幹活。'}\n`, p);
-    p.tell(`{CYN}${job.verb}，賺到 ${pay} 星團幣。{NOR}\n`);
+    p.tell(`{CYN}${job.verb}，賺到 ${pay} ${cur}。{NOR}\n`);
     w.d.login.sendVitals(p);
   },
 
@@ -317,6 +371,12 @@ export default {
   // 怎麼跨到異界：在星團就教你走星門，在異界就教你回去
   worldHint(p) {
     const w = this.world;
+    if (w.pureLingjie) {
+      const room = p.room?.();
+      const board = w.d.ui?.worldOf?.(room?.zone) || '靈界';
+      const portal = room?.portals?.length ? `此處傳送陣可往：${room.portals.map((po) => w.room(po.to)?.name || po.name || po.to).join('、')}；` : '';
+      return `你目前在「${board}」。${portal}跨板塊可走到傳送陣使用 portal〈目的地〉；也可直接 travel〈地標或師門〉自動尋路，sect 查師門與師父位置。\n`;
+    }
     const power = w.d.skills.power(p);
     const inWorld = w.d.nav.planet(p.room().id).startsWith('world:');
     const fit = this.worldsFor(power);
@@ -347,7 +407,7 @@ export default {
   // 突破境界的材料與強化用的彗星碎晶
   materialKind(proto) {
     if (!proto || proto.kind === 'npc') return null;
-    if (proto.pill?.effect === 'realm' || proto.id === 'common/comet-crystal') return 'material';
+    if (proto.pill?.effect === 'realm' || proto.id === 'common/comet-crystal' || proto.id === 'common/lingxi-crystal') return 'material';
     return null;
   },
 
@@ -429,7 +489,7 @@ export default {
     const nav = w.d.nav;
     const planet = nav.planet(p.room().id);
     const all = this.intelIndex().get(planet) || [];
-    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書', material: '突破材料與彗星碎晶' };
+    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書', material: w.pureLingjie ? '突破材料與靈汐晶' : '突破材料與彗星碎晶' };
     const want = /武器|兵器|weapon/i.test(arg) ? 'weapon' : /防具|護甲|armor/i.test(arg) ? 'armor' : /秘笈|祕笈|書|book/i.test(arg) ? 'book' : /材料|突破|碎晶|material/i.test(arg) ? 'material' : null;
     const word = want ? '' : arg.trim();
     let list = all.filter((e) => (!want || e.kind === want) && (!word || e.item.name.includes(word) || e.who.includes(word)));
@@ -445,7 +505,8 @@ export default {
       return `  ${e.item.name}：${src}`;
     };
     const order = { story: 0, carry: 1, drop: 2, gear: 3, ground: 4, shop: 5 };
-    let o = `{HIC}◎ 情報：${nav.planetName ? nav.planetName(planet) : '這一帶'}哪裡拿得到裝備與秘笈 ◎{NOR}\n`;
+    const whereName = w.pureLingjie ? (w.d.ui?.worldOf?.(p.room()?.zone) || '靈界') : (nav.planetName ? nav.planetName(planet) : '這一帶');
+    let o = `{HIC}◎ 情報：${whereName}哪裡拿得到裝備與秘笈 ◎{NOR}\n`;
     for (const kind of ['weapon', 'armor', 'book', 'material']) {
       const rows = list.filter((e) => e.kind === kind).sort((a, b) => order[a.how] - order[b.how] || b.level - a.level);
       if (!rows.length) continue;
@@ -507,12 +568,15 @@ export default {
 
   guide(p) {
     const w = this.world;
-    const power = w.d.skills.power(p);
+    const pure = !!w.pureLingjie;
+    const power = pure ? (w.d.leveling?.levelOf?.(p) ?? w.d.skills.power(p)) : w.d.skills.power(p);
     const stage = this.STAGES.find((s) => power <= s.max) || this.STAGES[this.STAGES.length - 1];
     const idx = this.STAGES.indexOf(stage);
-    const q = MAIN[p.quests.main.step];
-    const realm = REALMS[p.realm]?.name || '';
-    let out = `{HIC}◎ 攻略 ◎{NOR}　你的實力約 ${power}（${realm}），目前在「${stage.title}」階段（${idx + 1}/${this.STAGES.length}）。\n`;
+    const q = pure ? null : (w.legacyQuestData?.MAIN || [])[p.quests.main.step];
+    const realm = pure ? (w.d.fanren?.stageOf?.(p) || '') : (REALMS[p.realm]?.name || '');
+    let out = pure
+      ? `{HIC}◎ 靈界攻略 ◎{NOR}　你的境界約 L${power}（${realm}），目前在「${stage.title}」階段（${idx + 1}/${this.STAGES.length}）。\n`
+      : `{HIC}◎ 攻略 ◎{NOR}　你的實力約 ${power}（${realm}），目前在「${stage.title}」階段（${idx + 1}/${this.STAGES.length}）。\n`;
     out += stage.lines.map((l) => `  ・${l}`).join('\n') + '\n';
     if (q) out += `{HIY}主線：${q.title}{NOR}——${q.desc}\n`;
     const tips = w.d.guide.next(p).filter((t) => !/^主線「/.test(t));

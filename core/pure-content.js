@@ -1,5 +1,5 @@
 // 純靈界單機版 fanren-mud.html 的內容組裝：不 import 舊版 core/content/index.js，
-// 因此打包檔不包含任何舊星團／人界 zone、NPC、劇情與招式。只帶靈界資料 + 必要的基礎武功與通用物品原型。
+// 因此打包檔不包含任何舊世界 zone、NPC、劇情與招式。只帶靈界資料 + 必要的基礎武功與通用物品原型。
 import skills from './content/skills.js';
 import { installFanrenArts } from './content/fanren-arts.js';
 import { LINGJIE_HELP_TOPICS } from './content/lingjie-help.js';
@@ -7,7 +7,7 @@ import { LINGJIE_SECTS } from './content/lingjie-sects.js';
 import { PURE_LINGJIE_ITEMS } from './content/lingjie-pure-items.js';
 
 // 補上靈界師尊／神獸會用到的修仙特殊功夫（辟邪神雷、青元劍訣、大庚劍陣等）。
-// 這裡只改寫技能定義，不會掛載任何人界房間；其餘舊武俠武功不會進純靈界技能表。
+// 這裡只改寫技能定義，不會掛載任何舊界房間；其餘舊界武功不會進純靈界技能表。
 installFanrenArts(skills);
 
 export function pureLingjieHelp() {

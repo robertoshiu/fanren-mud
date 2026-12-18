@@ -405,7 +405,7 @@ export default [
     },
   },
   {
-    name: 'contribute', aliases: ['contrib', 'gongxian', '貢獻', '奉獻'], free: true, usage: 'contribute｜contribute exchange [秘笈|信物|碎晶|稱號]', help: '查看師門貢獻的用途；在本門師父面前可用貢獻兌換本派秘笈（12）、信物（8）、彗星碎晶（6）或專屬稱號（30）。師門貢獻達 20 也是拜二階掌門的門檻。',
+    name: 'contribute', aliases: ['contrib', 'gongxian', '貢獻', '奉獻'], free: true, usage: 'contribute｜contribute exchange [秘笈|信物|碎晶|稱號]', help: '查看師門貢獻的用途；在本門師父面前可用貢獻兌換本派秘笈（12）、信物（8）、靈晶材料（6）或專屬稱號（30）。師門貢獻達 20 也是拜二階掌門的門檻。',
     fn(me, arg, w) {
       const sects = me.sectList?.() || [];
       if (!sects.length) return me.tell('你還沒有拜入任何師門，沒有師門貢獻。先到各地找師父 bai 入門吧。\n');
@@ -413,6 +413,7 @@ export default [
       const words = raw.split(/\s+/).filter(Boolean);
       const verb = words[0] || '';
       if (!['exchange', '換', '兌換', '兑換', 'list', '清單', '目錄'].includes(verb)) {
+        const crystalLabel = w.pureLingjie ? '靈汐晶' : '彗星碎晶';
         let o = '{HIY}◎ 師門貢獻 ◎{NOR}\n';
         for (const s of sects) {
           const fam = FAMILIES[s.family];
@@ -422,7 +423,7 @@ export default [
         }
         o += '\n用途：\n';
         o += `  ・二階掌門收徒：師門貢獻達 ${SECT_CONTRIB.rank2} 點，且經驗足夠，即可 bai 本派掌門成為親傳弟子，解鎖掌門的高階武功。\n`;
-        o += `  ・在本門師父面前 contribute exchange：本派秘笈 ${SECT_CONTRIB.manual} 點、本派信物 ${SECT_CONTRIB.token} 點、彗星碎晶 ${SECT_CONTRIB.comet} 點、專屬稱號 ${SECT_CONTRIB.title} 點。\n`;
+        o += `  ・在本門師父面前 contribute exchange：本派秘笈 ${SECT_CONTRIB.manual} 點、本派信物 ${SECT_CONTRIB.token} 點、${crystalLabel} ${SECT_CONTRIB.comet} 點、專屬稱號 ${SECT_CONTRIB.title} 點。\n`;
         o += '  ・contribute exchange 看本門可兌換的清單；contribute exchange manual 換秘笈（也可打 秘笈／信物／碎晶／稱號）。\n';
         return me.tell(o);
       }
@@ -434,12 +435,14 @@ export default [
       if (!mem) return me.tell('你不是本門弟子，不能兌換本門的東西。\n');
       const manualId = familyItemId(w, family, 'manual');
       const tokenId = familyItemId(w, family, 'token');
-      const cometId = 'common/comet-crystal';
+      const pureMat = !!w.pureLingjie;
+      const cometId = pureMat ? 'common/lingxi-crystal' : 'common/comet-crystal';
+      const crystalLabel = pureMat ? '靈汐晶' : '彗星碎晶';
       const title = contribTitle(family);
       const catalog = [];
       if (manualId) catalog.push({ key: 'manual', label: '本派秘笈', names: ['manual', 'book', '秘笈', '書', '書冊'], item: manualId, cost: SECT_CONTRIB.manual, name: SECT_ITEMS[manualId]?.name || w.protos.get(manualId)?.name || manualId });
       if (tokenId) catalog.push({ key: 'token', label: '本派信物', names: ['token', '信物', '令牌', '令'], item: tokenId, cost: SECT_CONTRIB.token, name: SECT_ITEMS[tokenId]?.name || w.protos.get(tokenId)?.name || tokenId });
-      catalog.push({ key: 'comet', label: '彗星碎晶', names: ['comet', 'crystal', '彗星碎晶', '碎晶', '星晶'], item: cometId, cost: SECT_CONTRIB.comet, name: w.protos.get(cometId)?.name || '彗星碎晶' });
+      catalog.push({ key: 'comet', label: crystalLabel, names: pureMat ? ['lingxi', 'crystal', '靈汐晶', '靈晶', '碎晶'] : ['comet', 'crystal', '彗星碎晶', '碎晶', '星晶'], item: cometId, cost: SECT_CONTRIB.comet, name: w.protos.get(cometId)?.name || crystalLabel });
       if (!me.titles?.includes(title)) catalog.push({ key: 'title', label: '專屬稱號', names: ['title', '稱號', '薪火', '傳人'], item: null, cost: SECT_CONTRIB.title, name: title });
 
       const word = words.slice(1).join(' ').trim();

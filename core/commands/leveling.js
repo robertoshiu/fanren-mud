@@ -12,6 +12,17 @@ export default [
       const raw = String(arg || '').trim();
       if (/^(aura|靈氣|灵气|權限|权限)$/i.test(raw)) {
         if (!F?.auraOf) return me.tell('靈氣界資訊尚未開啟。\n');
+        if (w.pureLingjie) {
+          const pRoom = me.room?.();
+          const pZone = pRoom?.zone || '';
+          const pZname = w.zones?.get?.(pZone)?.name || pZone || '未知';
+          return me.tell([
+            '【目前靈氣界・aura】',
+            `  所在地：${pZname}（${pZone}）｜aura：spirit_rich（靈界淨土）`,
+            '  靈界靈氣充盈：靈根吸納、掌天瓶、法寶輪盤、傀儡、靈獸神識海與完整《驚蟄十二變》全面解鎖。',
+            '  查看境界：realm；查看法體雙修與共鳴：body；查看修仙狀態：fanren。',
+          ].join('\n') + '\n');
+        }
         const aura = F.auraOf(me);
         const rules = F.auraRules?.(me) || {};
         const room = me.room?.();

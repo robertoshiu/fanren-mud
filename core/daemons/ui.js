@@ -4,11 +4,23 @@
 import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
 import { REALMS, SECT_TOTAL_SLOTS } from '../realms.js';
-import { MAIN } from '../content/quests.js';
 import { LINGJIE_FLOOR_NAMES, LINGJIE_OVERVIEW_LABELS } from '../content/lingjie-v22-geo.js';
 import { LINGJIE_BLOCKS } from '../content/lingjie-sects.js';
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
+// 純靈界任務面板的八個板塊分類（取代舊 FSS 的「星團」頁籤）；與世界觀／板塊傳送一致。
+export const LINGJIE_QUEST_WORLDS = Object.freeze([
+  { zone: 'w-lingjie-mortal', name: '風元大陸・人族邊陲' },
+  { zone: 'w-lingjie-tianyuan', name: '天淵城' },
+  { zone: 'w-lingjie-fengyuan-clans', name: '風元大陸・異族疆域' },
+  { zone: 'w-lingjie-leiming', name: '雷鳴大陸' },
+  { zone: 'w-lingjie-xuetian', name: '血天大陸' },
+  { zone: 'w-lingjie-lingzu', name: '靈族聖域' },
+  { zone: 'w-lingjie-wilds', name: '蠻荒界域' },
+  { zone: 'w-lingjie-mojie', name: '魔界聖域' },
+]);
+const LINGJIE_QUEST_WORLD_BY_ZONE = Object.fromEntries(LINGJIE_QUEST_WORLDS.map((x) => [x.zone, x.name]));
+const LINGJIE_CHAPTERS = ['第零章', '第一章', '第二章', '第三章', '第四章', '第五章'];
 
 function canLearnFrom(me, npc) {
   const m = npc.master;
@@ -146,8 +158,9 @@ export default {
   },
 
   // ---------- 任務 ----------
-  // 任務屬於哪個世界：異界用世界名，星團本土統稱「星團」
+  // 任務屬於哪個世界：純靈界用八板塊分類（無「星團」）；共享舊世界保留原世界名／「星團」。
   worldOf(zoneId) {
+    if (this.world?.pureLingjie) return LINGJIE_QUEST_WORLD_BY_ZONE[zoneId] || '風元大陸・人族邊陲';
     const z = this.world.zones.get(zoneId);
     return z?.world?.name || '星團';
   },
@@ -156,6 +169,7 @@ export default {
   // 也要留著它的分類（例如東方故事），玩家才不會以為那裡的任務整批消失。
   questWorlds(p) {
     const w = this.world;
+    if (w.pureLingjie) return LINGJIE_QUEST_WORLDS.map((x) => x.name);
     const out = [];
     const add = (x) => { if (x && !out.includes(x)) out.push(x); };
     add('星團');
@@ -165,17 +179,69 @@ export default {
     return out;
   },
 
-  quest(p) {
+  // 純靈界六章主線（第零章～第五章）：綁定 LINGJIE 六條原作主線，完全不碰舊 FSS MAIN。
+  pureMainEntries(p) {
     const w = this.world;
     const R = w.d.require;
-    const entries = [];
-    const main = MAIN[p.quests.main.step];
-    if (main) {
-      entries.push({
-        kind: 'main', world: '星團', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: [main.desc, ...w.d.require.goalHints(p, main.goal)].join('　▸ '),
-        progress: main.goal.count > 1 ? `${w.d.quest.progress(p, main)}/${main.goal.count}` : null,
-        guide: R?.questGuide?.(p, main.goal, { kind: 'main', step: main, title: main.title }),
+    const story = w.d.story;
+    const out = [];
+    const ids = ['w-lingjie-mortal-path', 'w-lingjie-outer-rise', 'w-lingjie-tianyuan', 'w-lingjie-xuetian-wilds', 'w-lingjie-mojie', 'w-lingjie-fengyuan'];
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      const line = story?.lines?.get(id);
+      if (!line) continue;
+      const world = this.worldOf(line.zone);
+      const chapter = LINGJIE_CHAPTERS[i] || `第${i}章`;
+      const title = `${chapter}：${line.title}`;
+      if ((p.quests.linesDone || []).includes(id)) {
+        out.push({ done: true, kind: 'main', world, title, desc: line.finale || line.thanks || `已完成「${line.title}」。` });
+        continue;
+      }
+      const st = p.quests.lines?.[id];
+      const step = st ? story.current(line, st) : null;
+      if (st && step) {
+        const need = step.goal.type === 'survive' ? Math.max(1, Math.round(Number(step.goal.rounds) || 3)) : (step.goal.count || 1);
+        const hint = story.stepHint(step);
+        out.push({
+          kind: 'main', world, chapter, title, step: st.step + 1, total: line.steps.length,
+          desc: [`${step.title}：${step.desc}`, hint ? `去哪裡：${hint}` : '', ...(story.extraHints(p, step) || [])].filter(Boolean).join('　▸ '),
+          progress: need > 1 ? `${st.n || 0}/${need}` : null,
+          guide: R?.questGuide?.(p, step.goal, { kind: 'story', line, step, st, levels: line.levels }),
+        });
+        continue;
+      }
+      const missing = (line.requires || []).filter((rid) => !(p.quests.linesDone || []).includes(rid));
+      const locked = missing.length > 0;
+      const lockText = locked ? `需先完成：${missing.map((rid) => story.lines.get(rid)?.title || rid).join('、')}` : '';
+      out.push({
+        kind: 'main', world, chapter, title: locked ? `${title}（未解鎖）` : title, step: null, total: line.steps.length,
+        desc: [lockText, story.startHint(line), `建議等級：${story.levelsOf(line)}`].filter(Boolean).join('　▸ '),
+        progress: null,
       });
+    }
+    return out;
+  },
+
+  quest(p) {
+    const w = this.world;
+    const MAIN = w.legacyQuestData?.MAIN || [];
+    const R = w.d.require;
+    const entries = [];
+    const done = [];
+    if (w.pureLingjie) {
+      for (const item of this.pureMainEntries(p)) {
+        if (item.done) done.push(item);
+        else entries.push(item);
+      }
+    } else {
+      const main = MAIN[p.quests.main.step];
+      if (main) {
+        entries.push({
+          kind: 'main', world: '星團', title: main.title, step: p.quests.main.step + 1, total: MAIN.length, desc: [main.desc, ...w.d.require.goalHints(p, main.goal)].join('　▸ '),
+          progress: main.goal.count > 1 ? `${w.d.quest.progress(p, main)}/${main.goal.count}` : null,
+          guide: R?.questGuide?.(p, main.goal, { kind: 'main', step: main, title: main.title }),
+        });
+      }
     }
     for (const s of w.d.quest?.sectQuestList?.(p) || []) {
       const kind = s.kind || 'kill';
@@ -197,7 +263,7 @@ export default {
     }
     const b = p.quests.bounty;
     if (b) entries.push({ kind: 'bounty', world: this.worldOf(w.protos.get(b.target)?.zone), title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}`, guide: R?.questGuide?.(p, { type: 'kill', target: b.target, count: b.count }, { kind: 'bounty', bounty: b }) });
-    for (const [line, st] of w.d.story?.active(p) || []) {
+    if (!w.pureLingjie) for (const [line, st] of w.d.story?.active(p) || []) {
       const world = this.worldOf(line.zone);
       const step = w.d.story.current(line, st);
       if (!step) {
@@ -233,15 +299,18 @@ export default {
     // 任務本身已經列在上面，「下一步」挑別的建議（學武功、突破、去哪裡練功……）
     const tips = w.d.guide ? w.d.guide.next(p) : [];
     // 還沒接的劇情與支線（所有世界）：從誰開始、在哪裡、可得什麼裝備；網頁版依世界分頁
-    for (const { line, locked, gear } of w.d.story?.available(p, true) || []) {
+    // 純靈界：六章主線已在 pureMainEntries 統一呈現（未開始／進行中在 entries，完成在 done），
+    // 不再把六條主線當成一般「可接支線」重複塞入。
+    if (!w.pureLingjie) for (const { line, locked, gear } of w.d.story?.available(p, true) || []) {
       entries.push({ kind: 'side', world: this.worldOf(line.zone), title: `${line.title}（${w.d.story.levelsOf(line)}）`, step: null, total: null, desc: [`${w.d.story.startHint(line)}${gear.length ? `；可得 ${gear.map((g) => g.name).join('、')}` : ''}`, ...(locked ? w.d.require.storyLock(p, line) : [])].join('　▸ '), progress: null });
     }
-    // 已完成：主線各步與完成的劇情線
-    const done = [
-      ...MAIN.slice(0, p.quests.main.step).map((q) => ({ kind: 'done', world: '星團', title: `主線：${q.title}`, desc: q.desc })),
-      ...(p.quests.linesDone || []).map((id) => w.d.story?.lines.get(id)).filter(Boolean)
-        .map((line) => ({ kind: 'done', world: this.worldOf(line.zone), title: line.title, desc: line.finale || line.thanks || '' })),
-    ];
+    // 已完成：共享舊世界列 FSS 主線各步；純靈界列六章主線已章與其他完成的劇情線。
+    if (!w.pureLingjie) done.push(...MAIN.slice(0, p.quests.main.step).map((q) => ({ kind: 'done', world: '星團', title: `主線：${q.title}`, desc: q.desc })));
+    for (const id of p.quests.linesDone || []) {
+      if (w.pureLingjie && ['w-lingjie-mortal-path', 'w-lingjie-outer-rise', 'w-lingjie-tianyuan', 'w-lingjie-xuetian-wilds', 'w-lingjie-mojie', 'w-lingjie-fengyuan'].includes(id)) continue;
+      const line = w.d.story?.lines.get(id);
+      if (line) done.push({ kind: 'done', world: this.worldOf(line.zone), title: line.title, desc: line.finale || line.thanks || '' });
+    }
     // v83：escort／track 等外掛任務在 origQuest 回傳後才 push；用 push hook 也替它們補四欄導引。
     if (R?.entryGuide) {
       const basePush = entries.push.bind(entries);
@@ -255,6 +324,7 @@ export default {
   // v83：房間 NPC 即時標記（! 可接新劇情／? 可覆命或下一步 ask）。回傳 { protoId: {accept, ask, mark} }。
   npcMarks(p, room = null) {
     const w = this.world;
+    const MAIN = w.legacyQuestData?.MAIN || [];
     const r = room || p?.room?.();
     const out = {};
     if (!p || !r) return out;
@@ -272,8 +342,10 @@ export default {
       const step = w.d.story.current(line, st);
       if (step?.goal && ['ask', 'give'].includes(step.goal.type) && step.goal.npc && w.d.nav.spawnRoomOf(step.goal.npc) === here) add(step.goal.npc, 'ask');
     }
-    const main = MAIN[p.quests.main.step];
-    if (main?.goal && ['ask', 'give'].includes(main.goal.type) && main.goal.npc && w.d.nav.spawnRoomOf(main.goal.npc) === here) add(main.goal.npc, 'ask');
+    if (!w.pureLingjie) {
+      const main = MAIN[p.quests.main.step];
+      if (main?.goal && ['ask', 'give'].includes(main.goal.type) && main.goal.npc && w.d.nav.spawnRoomOf(main.goal.npc) === here) add(main.goal.npc, 'ask');
+    }
     for (const s of w.d.quest?.sectQuestList?.(p) || []) {
       if (s.n < s.count) continue;
       const giver = s.giver || p.masterForFamily?.(s.family) || p.master;
@@ -287,7 +359,7 @@ export default {
   sects(p) {
     const w = this.world;
     const S = w.d.sect;
-    const here = this.worldOf(p.room()?.zone);
+    const here = w.pureLingjie ? (S?.worlds?.()[0]?.world || '凡人修仙傳・靈界篇') : this.worldOf(p.room()?.zone);
     if (!S) return { worlds: [], here, joinedCount: 0, totalSlots: SECT_TOTAL_SLOTS, sects: [] };
     const totalSlots = S.totalSlots?.() ?? SECT_TOTAL_SLOTS;
     const joinedMap = new Map((p.sectList?.() || []).map((x) => [x.family, x]));

@@ -6,6 +6,7 @@ import { DIR_ALIASES, cnum } from '../text.js';
 import { SLOT_NAMES } from '../daemons/move.js';
 
 function takeAll(me, from, w) {
+  const cur = w?.pureLingjie ? '靈石' : '星團幣';
   const list = from.inv.filter((o) => o instanceof Item && !o.has('noget') && !o.equipped);
   if (!list.length && !from.gold) return me.tell('沒有東西可以拿。\n');
   const taken = [];
@@ -20,7 +21,7 @@ function takeAll(me, from, w) {
   }
   if (from.gold) {
     me.gold += from.gold;
-    me.tell(`你拿到了 ${from.gold} 枚星團幣。\n`);
+    me.tell(`你拿到了 ${from.gold} 枚${cur}。\n`);
     from.gold = 0;
   }
   me.room().broadcast(`${me.name}從${from === me.room() ? '地上' : from.name + '裡'}撿起了一些東西。\n`, me);
@@ -43,7 +44,7 @@ export default [
       if (t) return w.d.move.lookAt(me, t);
       const d = room.detail(arg);
       if (d) return me.tell(d + '\n');
-      if (arg === 'fatima' || arg === '法提瑪') return w.d.fatima?.status(me);
+      if (!w.pureLingjie && (arg === 'fatima' || arg === '法提瑪')) return w.d.fatima?.status(me);
       me.tell('你要看什麼？\n');
     },
   },
@@ -79,10 +80,10 @@ export default [
         const box = findIn([...room.inv, ...me.inv], m[2], (o) => o instanceof Item && o.isContainer);
         if (!box) return me.tell('這裡沒有那樣容器。\n');
         if (m[1] === 'all') return takeAll(me, box, w);
-        if (/^(gold|money|錢|星團幣)$/.test(m[1])) {
+        if (/^(gold|money|錢|星團幣|靈石)$/.test(m[1])) {
           if (!box.gold) return me.tell('裡面沒有錢。\n');
           me.gold += box.gold;
-          me.tell(`你從${box.name}裡拿到 ${box.gold} 枚星團幣。\n`);
+          me.tell(`你從${box.name}裡拿到 ${box.gold} 枚${w.pureLingjie ? '靈石' : '星團幣'}。\n`);
           box.gold = 0;
           return;
         }
@@ -129,20 +130,21 @@ export default [
   },
   {
     name: 'give', aliases: ['給'], usage: 'give 〈物品〉 to 〈對象〉  或  give 〈數目〉 gold to 〈對象〉',
-    help: '把東西或星團幣交給別人。交任務物品給 NPC 也用這個指令；把兵器或防具給模擬玩家，他們會換上更好的裝備。',
+    help: '把東西或錢財交給別人。交任務物品給 NPC 也用這個指令；把兵器或防具給模擬玩家，他們會換上更好的裝備。',
     fn(me, arg, w) {
       const m = arg.match(/^(.+?)\s+to\s+(.+)$/i);
       if (!m) return me.tell('用法：give 〈物品〉 to 〈對象〉\n');
       const t = findLiving(me, m[2]);
       if (!t || t === me) return me.tell('這裡沒有這個人。\n');
-      const gm = m[1].match(/^(\d+)\s*(gold|星團幣|錢)$/i);
+      const gm = m[1].match(/^(\d+)\s*(gold|星團幣|靈石|錢)$/i);
       if (gm) {
         const n = Number(gm[1]);
         if (n <= 0 || n > me.gold) return me.tell('你沒有那麼多錢。\n');
         me.gold -= n;
         t.gold += n;
-        me.tell(`你給了${t.name} ${n} 枚星團幣。\n`);
-        t.tell(`${me.name}給了你 ${n} 枚星團幣。\n`);
+        const cur = w.pureLingjie ? '靈石' : '星團幣';
+        me.tell(`你給了${t.name} ${n} 枚${cur}。\n`);
+        t.tell(`${me.name}給了你 ${n} 枚${cur}。\n`);
         return;
       }
       const it = findIn(me.inv, m[1], (o) => o instanceof Item);
@@ -166,7 +168,7 @@ export default [
       const items = me.inv.filter((o) => o instanceof Item);
       const I = w.d.items;
       let out = I ? `負重 ${I.carried(me)}/${I.maxWeight(me)}。` : '';
-      out += `你身上帶著 ${me.gold} 枚星團幣`;
+      out += `你身上帶著 ${me.gold} 枚${w.pureLingjie ? '靈石' : '星團幣'}`;
       if (!items.length) return me.tell(out + '，除此之外什麼也沒有。\n');
       out += '，還有：\n';
       for (const line of w.d.move.groupItems(items.filter((x) => !x.equipped))) out += `  ${line}\n`;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>凡人修仙傳・靈界篇｜fanren-mud（獨立單機版）</title>
-<meta name="claude:search" content="繁體中文純血修仙文字泥巴（MUD）遊戲《凡人修仙傳・靈界篇》fanren-mud v2.3：三種開局出身、八大板塊 168 房 2D 地圖、22 大拜師勢力、99 位模擬玩家、法體雙修、六大原作主線、保留帳號的 reset 角色重置、單一等級與師門索引面板。">
+<meta name="claude:search" content="繁體中文純血修仙文字泥巴（MUD）遊戲《凡人修仙傳・靈界篇》fanren-mud v2.4 徹底純淨版：三種開局出身、八大板塊 168 房 2D 地圖、22 大拜師勢力、99 位模擬玩家、法體雙修、六大原作主線、靈潮天象、體修共鳴 HUD、保留帳號的 reset 角色重置、單一等級與師門索引面板；100% 獨立純靈界，完全移除舊世界模組與殘留文案。">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0f1a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -37,7 +37,7 @@
       <div class="mini-bar"><i class="fill hp"></i><span>氣血</span></div>
       <div class="mini-bar"><i class="fill jing"></i><span>精神</span></div>
       <div class="mini-bar"><i class="fill neili"></i><span>內力</span></div>
-      <div class="mini-bar mh" hidden><i class="fill mh"></i><span>MH</span></div>
+      <div class="mini-bar body"><i class="fill body" id="mini-body-fill"></i><span id="mini-body">體修 L1・法體共鳴 0%</span></div>
     </div>
     <div class="foe" id="foe" hidden>
       <span class="foe-name" id="foe-name"></span>
@@ -98,7 +98,7 @@
         <div class="stat" data-k="neili"><label>內力</label><div class="track"><i class="fill neili"></i></div><span class="num"></span></div>
         <div class="stat" data-k="food"><label>食物</label><div class="track"><i class="fill food"></i></div><span class="num"></span></div>
         <div class="stat" data-k="water"><label>飲水</label><div class="track"><i class="fill water"></i></div><span class="num"></span></div>
-        <div class="stat mech" data-k="mech" hidden><label>MH</label><div class="track"><i class="fill mh"></i></div><span class="num"></span></div>
+        <div class="stat body" data-k="body"><label>體修 <b id="body-tier">L1</b></label><div class="track" role="progressbar" aria-label="法體共鳴"><i class="fill body" id="body-fill"></i></div><span class="num" id="body-resonance">法體共鳴 0%</span></div>
         <div class="meta"><span>等級 <b id="lv">0</b></span><span>經驗 <b id="exp">0</b></span><span>潛能 <b id="pot">0</b></span><span>靈石 <b id="gold">0</b></span></div>
       </div>
       <div class="panel room">

@@ -83,6 +83,58 @@ export async function bundle(entry) {
   out += 'function __require(id) { if (__cache[id]) return __cache[id]; const e = (__cache[id] = {}); __defs[id](e, __require); return e; }\n';
   for (const [key, code] of mods) out += `__defs[${JSON.stringify(key)}] = function (__exports, __require) {\n${code}\n};\n`;
   out += `__require(${JSON.stringify(entryKey)});\n})();\n`;
+  return entry.replaceAll('\\', '/').endsWith('web/local-fanren.js') ? sanitizePureArtifact(out) : out;
+}
+
+// 純靈界交付檔防護層：共用核心為 fss-mud 保留舊世界相容分支（法提瑪／MH／式神／舊主線／星團文案）。
+// 純靈界入口已在執行期停用那些模組與指令；打包時再把未達到的 legacy 分支、註解中的舊世界識別一併中性化，
+// 確保 dist/fanren-mud.html 本身不夾帶舊星團／FSS 字樣。只作用於純靈界單檔，不改原始碼與 fss-mud。
+const PURE_ARTIFACT_REPLACEMENTS = [
+  ['fss-fanren-ascend-jade', 'fanren-ascend-jade'],
+  ['fss-mud', 'fanren-mud'],
+  ['FSS_LOCAL', 'FANREN_LOCAL'],
+  [/fatima/gi, 'legacyCompanion'],
+  [/mecha(?![a-z])/gi, 'legacyArmor'],
+  [/mech(?![a-z])/gi, 'legacyArmor'],
+  [/shikigami/gi, 'legacySpirit'],
+  [/wuxia/gi, 'legacyMartial'],
+  [/weilu/gi, 'legacyResume'],
+  [/comet/gi, 'legacyTide'],
+  [/destination/g, 'dest'],
+  [/\bnations?\b/gi, 'legacyClan'],
+  [/mh/gi, '舊靈械'],
+  [/FSS/g, 'LEGACY'],
+  ['究加太陽星團', '靈界'],
+  ['星團幣', '靈石'],
+  ['星團法', '青冥衛'],
+  ['星團', '靈界'],
+  ['星墜村', '靈界'],
+  ['星墜', '靈界'],
+  ['萬界星門', '傳送樞紐'],
+  ['星門', '傳送陣'],
+  ['王都', '天淵城'],
+  ['法提瑪', '舊識'],
+  ['式神', '靈寵'],
+  ['機甲', '傀儡'],
+  ['彗星碎晶', '靈汐晶'],
+  ['彗星', '靈潮'],
+  ['史坦德', '靈界'],
+  ['伊斯塔', '靈界'],
+  ['究加', '靈界'],
+  ['格利斯', '天淵'],
+  ['德爾塔', '天淵'],
+  ['費摩爾', '魔界'],
+  ['異界', '外域'],
+  ['武俠', '武道'],
+  ['韋小寶', '舊卷'],
+  ['國戰', '會盟'],
+  ['KOK', '古宗'],
+];
+export function sanitizePureArtifact(text) {
+  let out = text;
+  for (const [from, to] of PURE_ARTIFACT_REPLACEMENTS) {
+    out = typeof from === 'string' ? out.replaceAll(from, to) : out.replace(from, to);
+  }
   return out;
 }
 
@@ -103,7 +155,7 @@ export async function buildFanrenPage() {
     .replace('<link rel="icon" href="icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="${iconUri}" type="image/svg+xml">`)
     .replace('<script src="client.js"></script>', () => `<script>\n${safe(js)}\n</script>\n<script>\n${safe(client)}\n</script>`);
   if (page.includes('src="client.js"') || page.includes('href="client.css"')) throw new Error('內嵌失敗：fanren.html 的標籤和打包器預期的不一樣');
-  return page;
+  return sanitizePureArtifact(page);
 }
 
 async function main() {

@@ -387,13 +387,13 @@ npcAdd('w-lingjie-mortal', 'mine-guard', {
   desc: '靈礦管事身材壯碩，手持靈鐵鎬，腰間別著一袋靈石。他脾氣火爆，常親自下礦驅趕石傀。',
   cat: 'unarmed', abilities: ABILITY_SET('靈礦管事', 470),
   asks: { '靈礦|靈石': '礦洞深處靈氣越濃，石傀也越硬；想挖好礦得先打得過它們。', '石傀|礦獸': '那石傀吸了百年靈礦精華，一拳下來能砸斷精鋼劍。' },
-  drops: [{ item: 'common/comet-crystal', chance: 0.15 }, { item: 'common/neili-pill', chance: 0.3 }],
+  drops: [{ item: 'common/lingxi-crystal', chance: 0.15 }, { item: 'common/neili-pill', chance: 0.3 }],
 });
 npcAdd('w-lingjie-mortal', 'lingkuang-shikui', {
   name: '靈礦石傀', title: '低階靈礦異變石傀', level: 560, gender: 'none', flags: ['boss', 'animal', 'spar'],
   desc: '一具由靈礦石與廢棄陣盤拼成的石傀，胸腔中靈石核脈一明一暗，粗壯石臂上佈滿靈晶尖刺。',
   cat: 'unarmed', weapon: 'common/knuckles',
-  abilities: ABILITY_SET('靈礦石傀', 560), drops: [{ item: 'common/comet-crystal', chance: 0.25 }, { item: 'w-lingjie-tianyuan/lingjie-lingcao', chance: 0.5 }],
+  abilities: ABILITY_SET('靈礦石傀', 560), drops: [{ item: 'common/lingxi-crystal', chance: 0.25 }, { item: 'w-lingjie-tianyuan/lingjie-lingcao', chance: 0.5 }],
   asks: { '石傀|來歷': '石傀本是礦洞廢棄的採礦傀儡，吸納靈礦脈精氣後生出靈智，如今見人便砸。' },
 });
 npcAdd('w-lingjie-mortal', 'spirit-wolf', {
@@ -414,7 +414,7 @@ npcAdd('w-lingjie-mortal', 'tower-guardian', {
   name: '聚靈塔守關者', title: '聚靈試煉塔九層守關傀儡', level: 920, gender: 'none', flags: ['boss', 'spar', 'elite'],
   desc: '聚靈試煉塔頂的銀甲傀儡，九層聚靈陣將靈氣灌入其體，眼中靈光如實質般流轉，每一擊都帶著濃縮靈壓。',
   cat: 'spells', weapon: 'common/wand', abilities: ABILITY_SET('聚靈塔守關者', 920),
-  drops: [{ item: 'common/comet-crystal', chance: 0.4 }, { item: 'w-lingjie-tianyuan/huashen-crown', chance: 0.3 }],
+  drops: [{ item: 'common/lingxi-crystal', chance: 0.4 }, { item: 'w-lingjie-tianyuan/huashen-crown', chance: 0.3 }],
   asks: { '試煉|聚靈塔': '登頂者需擊敗守關傀儡，證明根基足以承受天淵城化神雷劫。' },
 });
 npcAdd('w-lingjie-mortal', 'teleport-steward', {
@@ -455,7 +455,7 @@ npcAdd('w-lingjie-tianyuan', 'diyuan-yaojiang', {
   name: '地淵妖將', title: '地淵妖巢妖將', level: 1040, gender: 'none', flags: ['elite', 'spar'],
   desc: '身披骨甲的地淵妖將，頭生雙角、口吐黑霧，手中骨叉凝著深淵妖氣，率妖兵巡守妖巢中層。',
   cat: 'blade', weapon: 'common/steel-sword', abilities: ABILITY_SET('地淵妖將', 1040),
-  drops: [{ item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 0.3 }, { item: 'common/comet-crystal', chance: 0.2 }],
+  drops: [{ item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 0.3 }, { item: 'common/lingxi-crystal', chance: 0.2 }],
   asks: { '妖族|地淵': '地淵妖將只是妖王座前小將，真正可怕的是深處的地淵妖王。' },
 });
 npcAdd('w-lingjie-tianyuan', 'diyuan-yaowang', {
@@ -489,7 +489,7 @@ npcAdd('w-lingjie-tianyuan', 'jin-qing', {
   desc: '青冥衛統領金青面容冷峻，一襲青色軟甲外罩巡天披風，腰間佩著一柄天淵城令劍。他從外門巡丁一步步殺到統領之位，最重實戰與擔當。',
   abilities: ABILITY_SET('金青', 1320),
   asks: { '青冥衛|拜師|入門': '我青冥衛收人只看兩樣：膽魄與擔當。你既有意，我便收你入門，傳你青冥巡天訣與巡邏戰技。', '地淵|試煉|任務': '地淵妖巢近日妖氣暴漲，你持我青冥衛令牌入巢，斬了地淵妖王再回來覆命。', '雷鳴|洗靈池': '雷鳴大陸深處的洗靈池可重塑靈根；真靈精血為引，或提純主根，或覺醒副異靈根。', '驚蟄|真靈': '青冥衛入門亦修驚蟄十二變；但要先集真血，且修為到煉虛以上方能承載。' },
-  drops: [{ item: 'w-lingjie-tianyuan/qingmingwei-token', chance: 0.8 }, { item: 'common/comet-crystal', chance: 0.4 }],
+  drops: [{ item: 'w-lingjie-tianyuan/qingmingwei-token', chance: 0.8 }, { item: 'common/lingxi-crystal', chance: 0.4 }],
 });
 npcAdd('w-lingjie-tianyuan', 'qianji-laozu', {
   name: '千機老祖', title: '百造山・千機閣閣主', level: 1460, gender: 'male',
@@ -498,7 +498,7 @@ npcAdd('w-lingjie-tianyuan', 'qianji-laozu', {
   desc: '千機老祖身材矮小，十指卻靈活得像上了機括，袖中不時露出傀儡零件與精金齒輪。他一生癡迷機關傀儡之術，百造山與千機閣在他手中合而為一。',
   abilities: ABILITY_SET('千機老祖', 1460),
   asks: { '拜師|入門|百造|千機': '想學傀儡法寶？先拜入我百造山千機閣，三槽化身、六格神識御寶輪盤，老夫都可指點。', '傀儡|三槽': '化身傀儡只有三槽，同一單位不可重複，五子同心魔也只算一個獨立實體；切記貪多嚼不爛。', '法寶|六格|溫養': '法寶輪盤六格，大乘可四寶齊出；本命槽二格，青竹蜂雲劍與玄天斬靈劍各有所長。', '玄天斬靈劍|玄天': '玄天斬靈劍是終局靈寶，可入六格輪盤；若有劍靈寄宿神識海，玄天冷卻更短。' },
-  drops: [{ item: 'w-lingjie-tianyuan/baizao-token', chance: 0.8 }, { item: 'common/comet-crystal', chance: 0.4 }],
+  drops: [{ item: 'w-lingjie-tianyuan/baizao-token', chance: 0.8 }, { item: 'common/lingxi-crystal', chance: 0.4 }],
 });
 npcAdd('w-lingjie-tianyuan', 'leigang-zunzhe', {
   name: '雷罡尊者', title: '雷鳴・天雷宗宗主', level: 1345, gender: 'male',
@@ -507,7 +507,7 @@ npcAdd('w-lingjie-tianyuan', 'leigang-zunzhe', {
   desc: '雷罡尊者鬚髮如鋼針根根倒豎，眼神開闔間隱有雷光迸射，皮膚下似有紫色雷紋游走。他站在雷鳴大陸上，便似與滿天雷雲連成一體。',
   abilities: ABILITY_SET('雷罡尊者', 1345),
   asks: { '拜師|入門|天雷宗': '雷靈根最合我天雷宗；沒有雷靈根也能修，只是進境慢些。入我門下，先學九霄天雷典。', '雷鵬|雷鵬真血': '雷鵬古巢在蠻荒，超十級神獸雷鵬盤踞；要取雷鵬真血，先有合體以上的本事。', '洗靈池|雷靈根': '洗靈池可提純靈根、覺醒副異靈根；雷修若覺醒風雷副根，炮台威力更上一層。', '辟邪神雷': '辟邪神雷克制魔物；雷鵬法相與它共鳴，增傷二成五。' },
-  drops: [{ item: 'w-lingjie-tianyuan/tianlei-token', chance: 0.8 }, { item: 'common/comet-crystal', chance: 0.4 }],
+  drops: [{ item: 'w-lingjie-tianyuan/tianlei-token', chance: 0.8 }, { item: 'common/lingxi-crystal', chance: 0.4 }],
 });
 npcAdd('w-lingjie-tianyuan', 'wash-spirit-guardian', {
   name: '洗靈池靈侍', title: '雷鳴大陸・洗靈池守池靈侍', level: 1300, gender: 'female', flags: ['nokill', 'guide'],
@@ -522,7 +522,7 @@ npcAdd('w-lingjie-wilds', 'bahuang-trial-guard', {
   name: '八荒試煉守衛', title: '八荒山外圍試煉守衛', level: 1400, gender: 'male', flags: ['spar', 'guide'],
   desc: '蠻荒八族輪流派駐的試煉守衛，身披獸骨重甲，手持圖騰戰矛，肌肉墳起如鐵。他守在山道入口，試探每一位前來真靈王殿的修士。',
   cat: 'unarmed', arts: ['taiyi-chunyang'], abilities: ABILITY_SET('八荒試煉守衛', 1400),
-  asks: { '真靈王殿|八荒山': '沿山道往裡便是真靈王殿，八大真靈王都在殿中；想修驚蟄十二變，先過他們這一關。', '雷鵬|古巢': '雷鵬古巢在真靈血池更北，山巔雷雲終年不散；那隻雷鵬已超過十級神獸。' },
+  asks: { '真靈王殿|八荒山': '沿山道往裡便是真靈王殿，八大真靈王皆在殿中；想修驚蟄十二變，先過他們這一關。', '雷鵬|古巢': '雷鵬古巢在真靈血池更北，山巔雷雲終年不散；那隻雷鵬已超過十級神獸。' },
 });
 npcAdd('w-lingjie-wilds', 'baize', {
   name: '白澤', title: '八大真靈王之首・通曉萬靈', level: 1920, gender: 'male',
@@ -639,7 +639,7 @@ npcAdd('w-lingjie-wilds', 'manhuang-guide', {
   name: '蠻荒引路人', title: '蠻荒八族邊境引路人', level: 1380, gender: 'male', flags: ['nokill', 'guide'],
   desc: '引路人穿著八族混織的獸皮披風，腰間掛著各族互市信物。他熟悉蠻荒地形，也熟知何處藏著真靈血脈。',
   cat: 'unarmed', abilities: ABILITY_SET('蠻荒引路人', 1380),
-  asks: { '蠻荒|八荒山': '進關沿山路走，八荒山外圍有試煉守衛；往裡便是真靈王殿，八大真靈王都在。', '雷鵬|古巢': '雷鵬古巢在真靈血池之後，山頂雷雲密布；合體後期再考慮去招惹牠。', '真靈精血|驚蟄': '血池得龍鳳，古巢得雷鵬，禁地有玄武蜃龍，古壇有毒蛇麒麟；羅睺血在真靈王殿。', '馬良|魔劫': '魔劫前線在蠻荒古傳送壇之北；集結營有各族聯軍，大乘後再去。' },
+  asks: { '蠻荒|八荒山': '進關沿山路走，八荒山外圍有試煉守衛；往裡便是真靈王殿，八大真靈王皆在。', '雷鵬|古巢': '雷鵬古巢在真靈血池之後，山頂雷雲密布；合體後期再考慮去招惹牠。', '真靈精血|驚蟄': '血池得龍鳳，古巢得雷鵬，禁地有玄武蜃龍，古壇有毒蛇麒麟；羅睺血在真靈王殿。', '馬良|魔劫': '魔劫前線在蠻荒古傳送壇之北；集結營有各族聯軍，大乘後再去。' },
   drops: [{ item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.25 }],
 });
 npcAdd('w-lingjie-wilds', 'camp-commander', {
@@ -718,7 +718,7 @@ npcAdd('w-lingjie-mojie', 'mo-jianli', {
     '拜師|青元宮': '我非開宗收徒之人；青元宮道統由韓立道友主持，你若想修青元一脈，可往宮中拜見。',
     '馬良|血祭': '真仙馬良的血祭大陣已啟動，靈界眾生危在旦夕；決戰前須集齊辟邪神雷、魔光、火須子、蟹道人與真靈法相。',
   },
-  drops: [{ item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.5 }, { item: 'common/comet-crystal', chance: 0.4 }],
+  drops: [{ item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.5 }, { item: 'common/lingxi-crystal', chance: 0.4 }],
 });
 npcAdd('w-lingjie-mojie', 'han-li-dacheng', {
   name: '韓立', title: '青元宮大乘道主', level: 1995, gender: 'male',
@@ -739,7 +739,7 @@ npcAdd('w-lingjie-mojie', 'han-li-dacheng', {
     '大乘天劫|大乘': '渡過大乘天劫，方可名入大乘；到那時，本命二格、四寶齊出、梵聖涅槃三變，缺一不可。',
     '辟邪神雷|馬良': '辟邪神雷是破血祭護盾的關鍵；若有雷鵬法相與雷靈根，威力更上一層。',
   },
-  drops: [{ item: 'w-lingjie-tianyuan/qingyuan-token', chance: 0.8 }, { item: 'common/comet-crystal', chance: 0.5 }],
+  drops: [{ item: 'w-lingjie-tianyuan/qingyuan-token', chance: 0.8 }, { item: 'common/lingxi-crystal', chance: 0.5 }],
 });
 npcAdd('w-lingjie-mojie', 'xiedaoren', {
   name: '蟹道人', title: '偽仙傀儡・雷道王牌', level: 1940, gender: 'male',
@@ -752,7 +752,7 @@ npcAdd('w-lingjie-mojie', 'xiedaoren', {
     '傀儡|三槽|銀罡': '傀儡之道貴精不貴多；三槽各自獨立，不可重複同一單位，五子同心魔亦只佔一槽。',
     '雷|辟邪神雷': '雷道至剛，辟邪神雷更是魔道與血祭之物的天然剋星。',
   },
-  drops: [{ item: 'common/comet-crystal', chance: 0.5 }],
+  drops: [{ item: 'common/lingxi-crystal', chance: 0.5 }],
 });
 npcAdd('w-lingjie-mojie', 'moguang', {
   name: '魔光', title: '天外魔君・神識海終極寄宿', level: 1850, gender: 'male',
@@ -794,7 +794,7 @@ npcAdd('w-lingjie-mojie', 'lingzu-guard', {
   desc: '靈族聖衛身披五色靈甲，手持元磁長槍，面容冷肅，周身五行靈光結成一面流轉盾陣，守衛靈皇聖殿。',
   cat: 'staff', arts: ['wuxing-wanfa', 'yuanci-shenguang'], abilities: ABILITY_SET('靈族聖衛', 1980),
   asks: { '聖殿|守衛': '靈皇在殿中議事；沒有重大軍情，任何人不得打擾。' },
-  drops: [{ item: 'common/comet-crystal', chance: 0.35 }],
+  drops: [{ item: 'common/lingxi-crystal', chance: 0.35 }],
 });
 npcAdd('w-lingjie-mojie', 'maliang', {
   name: '馬良', title: '血祭魔王・真仙下界', level: 2026, gender: 'male',

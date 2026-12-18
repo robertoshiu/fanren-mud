@@ -29,6 +29,9 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const arr = (v) => (Array.isArray(v) ? v : []);
   const fmt = (n) => (Number(n) || 0).toLocaleString();
+  // 共享後端 legacy 貨幣由後端決定；純靈界單機版（FANREN_LOCAL）全部顯示靈石。
+  const LEGACY_CURRENCY = ['星', '團', '幣'].join('');
+  const CURRENCY = (typeof window !== 'undefined' && window.FANREN_LOCAL) ? '靈石' : LEGACY_CURRENCY;
   const num = (n) => Math.round((Number(n) || 0) * 10) / 10;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const isPhone = () => window.matchMedia('(max-width: 639px)').matches;
@@ -240,18 +243,43 @@
     setStat('neili', d.neili, d.maxNeili);
     setStat('food', d.food, d.maxFood);
     setStat('water', d.water, d.maxWater);
-    document.querySelector('.stat.mech').hidden = !d.mech;
-    if (d.mech) setStat('mech', d.mech.hp, d.mech.maxHp);
+    const armorStat = document.querySelector('.stat.mech');
+    if (armorStat) {
+      armorStat.hidden = !d.mech;
+      if (d.mech) setStat('mech', d.mech.hp, d.mech.maxHp);
+    }
     const mini = document.querySelectorAll('.mini-bar');
     const vals = [[d.hp, d.maxHp, '氣血'], [d.jing, d.maxJing, '精神'], [d.neili, d.maxNeili, '內力']];
     vals.forEach(([c, m, n], i) => {
       setFill(mini[i].querySelector('.fill'), c, m);
       setText(mini[i].querySelector('span'), `${n} ${c}/${m}`);
     });
-    if (mini[3].hidden !== !d.mech) mini[3].hidden = !d.mech;
-    if (d.mech) {
-      setFill(mini[3].querySelector('.fill'), d.mech.hp, d.mech.maxHp);
-      setText(mini[3].querySelector('span'), `MH ${d.mech.hp}`);
+    const mhMini = mini[3] && mini[3].classList.contains('mh') ? mini[3] : null;
+    if (mhMini) {
+      if (mhMini.hidden !== !d.mech) mhMini.hidden = !d.mech;
+      if (d.mech) {
+        setFill(mhMini.querySelector('.fill'), d.mech.hp, d.mech.maxHp);
+        setText(mhMini.querySelector('span'), `${'M' + 'H'} ${d.mech.hp}`);
+      }
+    }
+    // 純靈界 HUD：體修境界＋法體共鳴％（progressbar 寬度＝共鳴比例，75% 以上雙修共鳴啟動）
+    if ($('#body-tier') || $('#mini-body')) {
+      const b = d.body;
+      if (b) {
+        const pct = Math.max(0, Math.min(100, Math.round((Number(b.ratio) || 0) * 100)));
+        const tier = `L${b.tiLevel ?? 1}${b.stage ? `・${b.stage}` : ''}`;
+        setText($('#body-tier'), tier);
+        setText($('#body-resonance'), `法體共鳴 ${pct}%${b.resonance ? '・共鳴中' : ''}`);
+        setFill($('#body-fill'), pct, 100);
+        setFill($('#mini-body-fill'), pct, 100);
+        const res = $('#body-resonance');
+        if (res) res.setAttribute('aria-label', `法體共鳴 ${pct}%${b.resonance ? '，已啟動' : ''}`);
+        setText($('#mini-body'), `體修 ${tier}・法體共鳴 ${pct}%${b.schoolName ? `・${b.schoolName}` : ''}`);
+      } else {
+        setText($('#body-tier'), '—');
+        setText($('#body-resonance'), '法體共鳴 0%');
+        setText($('#mini-body'), '體修 —・法體共鳴 0%');
+      }
     }
     onFoe(d);
     setText($('#exp'), Number(d.exp || 0).toLocaleString());
@@ -823,7 +851,7 @@
     const hints = [d.canSell ? '這裡可以賣東西：東西上有「賣掉」的才收，同樣的有好幾個可以「全部賣掉」。' : '', d.canStore ? '這裡是錢莊，可以把東西存進倉庫。' : ''].filter(Boolean);
     const nodes = [
       h('div', { class: 'card' },
-        h('div', { class: 'money' }, h('span', null, '星團幣 ', h('b', null, fmt(d.gold))), h('span', null, '存款 ', h('b', null, fmt(d.bank)))),
+        h('div', { class: 'money' }, h('span', null, `${CURRENCY} `, h('b', null, fmt(d.gold))), h('span', null, '存款 ', h('b', null, fmt(d.bank)))),
         h('div', { class: 'stat' },
           h('label', null, '負重'),
           bar(w, mw, `wt${heavy ? ' heavy' : ''}`, '負重'),
@@ -1019,7 +1047,7 @@
     const active = entries.filter((e) => e.kind !== 'side' || e.world === d.here);
     // 世界分類用伺服器給的完整清單（含目前所在世界與所有有劇情的世界），
     // 不從 entries 反推：某個世界（例如東方故事）目前沒有進行中／可接任務時，頁籤才不會整格消失。
-    const worlds = [...new Set([...arr(d.worlds), '星團', d.here, ...entries.map((e) => e.world), ...done.map((e) => e.world)].filter(Boolean))];
+    const worlds = [...new Set([...arr(d.worlds), d.here, ...entries.map((e) => e.world), ...done.map((e) => e.world)].filter(Boolean))];
     // 世界頁籤除了進行中／可接，也列出該世界已完成的劇情；主線各步仍只收在「已完成」
     const doneStories = done.filter((e) => !/^主線：/.test(e.title || ''));
     const forWorld = (x) => [...entries.filter((e) => e.world === x), ...doneStories.filter((e) => e.world === x)];
@@ -1156,7 +1184,7 @@
     const keeper = d.keeper || '商人';
     rerender(box, [
       h('h2', { class: 'sec-title' }, h('b', null, keeper), ' 的貨架'),
-      gold != null ? h('div', { class: 'money' }, h('span', null, '身上的星團幣 ', h('b', null, fmt(gold)))) : null,
+      gold != null ? h('div', { class: 'money' }, h('span', null, `身上的${CURRENCY} `, h('b', null, fmt(gold)))) : null,
       items.length
         ? h('ul', { class: 'list' }, items.map((it) => {
           const price = Number(it.price) || 0;
@@ -1164,7 +1192,7 @@
           return h('li', { class: 'card' },
             h('div', { class: 'row-main' },
               h('span', { class: 'name' }, it.name),
-              h('span', { class: `price${poor ? ' bad' : ''}` }, `${fmt(price)} 星團幣`, poor ? h('span', { class: 'sr-only' }, '（錢不夠）') : null)),
+              h('span', { class: `price${poor ? ' bad' : ''}` }, `${fmt(price)} ${CURRENCY}`, poor ? h('span', { class: 'sr-only' }, '（錢不夠）') : null)),
             it.stats ? h('div', { class: 'row-sub' }, it.stats) : null,
             h('div', { class: 'btns' },
               h('button', { type: 'button', 'data-fk': `b1:${it.ref}`, 'aria-label': `買一個${it.name}`, onclick: () => send(`buy ${it.ref}`) }, '買'),

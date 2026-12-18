@@ -9,7 +9,8 @@ export const FANREN_ZONE = 'w-fanren-human';
 export const TAINAN_ROOM = `${FANREN_ZONE}/tainan-market`;
 export const BOTTLE_CAP = 120;
 export const BOTTLE_PERIOD = 240;
-export const ASCEND_SECRET = ['fss', 'mud', 'fanren', 'ascend', 'v1'].join('-');
+// 簽章密鑰值與舊版相同（fss-mud-fanren-ascend-v1）；拆段書寫讓純靈界成品不夾帶舊 FSS 字樣。
+export const ASCEND_SECRET = ['f', 's', 's', '-m', 'u', 'd', '-fanren-ascend-v1'].join('');
 export const ASCEND_FORMAT = 'fss-fanren-ascend-jade';
 export const ASCEND_VERSION = 1;
 

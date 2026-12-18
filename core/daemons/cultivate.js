@@ -94,14 +94,17 @@ export default {
       if (!me.env || me.unconscious > 0) return;
       const mult = S.forceBest(me, 'dazuo', 0.8) * S.forceSynergy(me);
       const aura = Number(w.d.lingjie?.cultivationMultiplier?.(me)) || 1;
-      const gain = Math.max(1, Math.round(n * (0.5 + S.eff(me, 'force') / 100) * mult * aura));
+      // 純靈界靈潮湧動：打坐吸收靈氣與丹田上限成長效率額外 +30%。
+      const lingchao = w.pureLingjie ? (Number(w.d.nature?.lingchaoBonus?.()) || 1) : 1;
+      const gain = Math.max(1, Math.round(n * (0.5 + S.eff(me, 'force') / 100) * mult * aura * lingchao));
       me.neili += gain;
       const cap = this.forceCap(me);
       let msg = `你將 ${n} 點氣血化為 ${gain} 點內力`;
+      if (lingchao > 1) msg += `，{HIY}靈潮湧動令天地靈氣額外充沛（打坐效率 +30%）{NOR}`;
       if (me.neili > me.maxNeili) {
         const baseMax = me.maxNeiliBase;
         if (baseMax < cap) {
-          const up = Math.min(cap - baseMax, Math.max(1, Math.floor(n / 30)) * this.DAZUO_MULT);
+          const up = Math.min(cap - baseMax, Math.round(Math.max(1, Math.floor(n / 30)) * this.DAZUO_MULT * lingchao));
           me.maxNeiliBase = baseMax + up;
           msg += `，丹田一陣溫熱，{HIC}內力上限提升了 ${up} 點{NOR}（基礎 ${me.maxNeiliBase}／丹田上限 ${cap}，境界加成後 ${me.maxNeili}）`;
         } else {

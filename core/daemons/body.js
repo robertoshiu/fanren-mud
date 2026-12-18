@@ -298,9 +298,11 @@ const bodyDaemon = {
       return { ok: false, error: msg };
     }
     const lingjieMult = Number(w.d.lingjie?.cultivationMultiplier?.(p)) || 1;
+    // 純靈界靈潮湧動：淬體吸收靈氣效率額外 +30%。
+    const lingchao = w.pureLingjie ? (Number(w.d.nature?.lingchaoBonus?.()) || 1) : 1;
     const m = this.modifiers(p);
     const siteMult = site?.mult || 1;
-    const gainRaw = value * lingjieMult * siteMult * m.resonanceBonus * (site?.pool ? m.temperPoolMult : 1) * 0.35;
+    const gainRaw = value * lingjieMult * siteMult * m.resonanceBonus * (site?.pool ? m.temperPoolMult : 1) * 0.35 * lingchao;
     const gain = Math.max(1, Math.round(gainRaw));
     const before = b.tiLevel;
     b.tiLevel = clampTiLevel(b.tiLevel + gain);
@@ -315,7 +317,7 @@ const bodyDaemon = {
     }
     const main = this.syncMain(p);
     const after = this.stage(p);
-    const msg = `你在${site?.name || room.name}以${materialUsed}淬體：體修 L${before} → L${b.tiLevel}（+${gain}），境界【${after.name}】，主等級 L${main}。${fabaoNote}`;
+    const msg = `你在${site?.name || room.name}以${materialUsed}淬體：體修 L${before} → L${b.tiLevel}（+${gain}）${lingchao > 1 ? '（靈潮加成 +30%）' : ''}，境界【${after.name}】，主等級 L${main}。${fabaoNote}`;
     p.tell?.(`{HIG}${msg}{NOR}\n`);
     w.d.login?.sendVitals?.(p);
     return { ok: true, gain, from: before, to: b.tiLevel, tiLevel: b.tiLevel, mainLevel: main, stage: after.name, material: materialUsed, msg };

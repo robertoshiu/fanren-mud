@@ -278,5 +278,5 @@ test('v103 介面交付：網頁師門分頁／搜尋／師父前往與小地圖
   for (const marker of ['id="tab-sects"', 'id="tp-sects"', 'renderSects', 'sect-search', '查看文字詳情', '已領取越級頓悟', '同步拉升武功']) {
     assert.ok(dist.includes(marker), `dist/fanren-mud.html 含 ${marker}`);
   }
-  assert.ok(dist.length > 2_000_000, 'dist 為完整獨立純靈界檔');
+  assert.ok(dist.length > 1_500_000, 'dist 為完整獨立純靈界檔（v2.4 已剔除舊模組與舊主線）');
 });

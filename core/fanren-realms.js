@@ -1,5 +1,5 @@
 // 《凡人修仙傳・人界篇》等級階梯（v94–v97 整合定案）＋《靈界篇》續作延伸。
-// 本傳 L1–L458 武俠主體（練氣～築基）100% 不動；L459 起進入修真結丹／元嬰／化神。
+// 本傳 L1–L458 舊界武道主體（練氣～築基）100% 不動；L459 起進入修真結丹／元嬰／化神。
 // 既有 legacy REALMS（九階玩家突破表）保留作舊存檔相容；本檔是「境界階段／初期起跳」
 // 的唯一顯示與檢核依據，供 fanren daemon、combat 大境界壓制、ascend export 共用。
 // 續作相容策略：FANREN_LEVEL_CAP／FANREN_REALMS／FANREN_LADDER 舊語意不變（人界舊存檔），
@@ -102,7 +102,7 @@ export const IMMORTAL_SECTS = Object.freeze([
   { id: 'xian-hui', name: '灰界／九幽魔宗', law: '空間與煞氣法則', players: 4 },
 ]);
 
-// 全階梯（含武俠主體所對應的練氣／築基；L1–L458 人物等級完全不動）。
+// 全階梯（含舊界武道主體所對應的練氣／築基；L1–L458 人物等級完全不動）。
 export const FANREN_LADDER = [
   { id: 'lianqi', name: '練氣', min: 1, max: 229 },
   { id: 'zhuji', name: '築基', min: 230, max: 458 },

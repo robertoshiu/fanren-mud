@@ -18,20 +18,21 @@ export const PURE_LINGJIE_ITEMS = {
     "kind": "item",
     "zone": "common"
   },
-  "common/comet-crystal": {
-    "name": "彗星碎晶",
+  "common/lingxi-crystal": {
+    "name": "靈汐晶",
     "ids": [
-      "comet crystal",
+      "lingxi crystal",
       "crystal",
-      "彗星碎晶",
+      "靈汐晶",
+      "靈晶",
       "碎晶"
     ],
     "unit": "塊",
     "type": "misc",
     "value": 500,
     "weight": 1,
-    "desc": "史坦德彗星落下的碎片，內部有星光在流轉。可以賣給當鋪換錢。",
-    "id": "common/comet-crystal",
+    "desc": "靈潮退去後凝在靈脈深處的晶石，內有精純靈氣流轉；可作師門貢獻兌換與煉器材料。",
+    "id": "common/lingxi-crystal",
     "kind": "item",
     "zone": "common"
   },
@@ -245,7 +246,7 @@ export const PURE_LINGJIE_ITEMS = {
     },
     "value": 400,
     "weight": 4,
-    "desc": "以王都工坊的精鋼打造，劍身映著冷冷的青光。",
+    "desc": "以靈界工坊的精鋼打造，劍身映著冷冷的青光。",
     "id": "common/steel-sword",
     "kind": "item",
     "zone": "common"

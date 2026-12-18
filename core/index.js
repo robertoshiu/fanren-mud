@@ -3,6 +3,12 @@
 import { World } from './world.js';
 import { Session } from './session.js';
 import content from './content/index.js';
+import { MAIN, SECT_TARGETS, BOUNTIES, SECT_ERRANDS, SECT_CONTACTS } from './content/quests.js';
+import { SIM_SECTS } from './content/sims.js';
+import { installMainExpansion } from './content/main-expansion.js';
+import MODELS from './content/mecha.js';
+import { AREAS } from './content/atlas.js';
+import { EXTRA_FAMILY_DESC } from './content/extra-sects.js';
 import skills from './daemons/skills.js';
 import combat from './daemons/combat.js';
 import life from './daemons/life.js';
@@ -100,6 +106,14 @@ export function createWorld(opts = {}) {
   const pure = opts.pureLingjie === true || opts.standalone === 'fanren-mud';
   const w = new World(opts);
   if (pure) w.pureLingjie = true;
+  // 共用世界才注入舊 FSS 主線、懸賞、師門差事、機甲型錄、atlas 與師門全文；純靈界入口完全不載入這些舊內容。
+  w.legacyQuestData = { MAIN, SECT_TARGETS, BOUNTIES, SECT_ERRANDS, SECT_CONTACTS };
+  w.installLegacyMainExpansion = () => installMainExpansion(w);
+  w.legacyModels = MODELS;
+  w.legacyAtlasAreas = AREAS;
+  w.legacyExtraFamilyDesc = EXTRA_FAMILY_DESC;
+  w.legacyMainQuests = MAIN;
+  w.legacySimSects = SIM_SECTS;
   const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, lingjie, body, sect };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds]) w.registerCommands(list);

@@ -109,7 +109,7 @@ export const LINGJIE_ORIGINS = Object.freeze({
   import: {
     id: 'ascend_import', playerOrigin: 'fanren-import', menuNo: 4, name: '本傳飛昇匯入檔',
     level: 'L987–L1110（原樣繼承本傳化神等級）', start: START_ASCENDED,
-    assets: '驗證 HMAC 飛昇玉簡，全額繼承靈根、掌天瓶、青竹蜂雲劍、法寶、傀儡、靈獸、神識海、真靈古羽／殘片與丹武印記；武俠招式剝離為永久被動「下界武道真意（初入靈界神識／體魄 +5%）」。',
+    assets: '驗證 HMAC 飛昇玉簡，全額繼承靈根、掌天瓶、青竹蜂雲劍、法寶、傀儡、靈獸、神識海、真靈古羽／殘片與丹武印記；下界舊武學剝離為永久被動「下界武道真意（初入靈界神識／體魄 +5%）」。',
     summary: '本傳飛昇匯入檔｜L987–L1110｜靈界飛昇台｜驗證 HMAC 後全額繼承本傳資產，下界武道真意 +5%。',
   },
   ascended: {
@@ -295,7 +295,7 @@ const lingjieDaemon = {
       '╔══════════════ 《凡人修仙傳・靈界篇》三種開局出身比較 ══════════════╗',
       '  1) 本傳飛昇匯入檔｜L987–L1110（原樣繼承）｜起點：靈界飛昇台',
       '     驗證 HMAC-SHA256 飛昇玉簡，全額繼承靈根、掌天瓶、本命青竹蜂雲劍、虛天鼎／風雷翅／元磁／乾藍冰焰、天煞魔屍／五子同心魔／銀罡傀儡、噬金蟲／啼魂獸／豹麟獸／銀月／大衍神念、真靈古羽殘片與武道金丹／佛道舍利。',
-      '     武俠招式優雅剝離，轉永久被動「下界武道真意（初入靈界神識／體魄 +5%）」。',
+      '     下界舊武學優雅剝離，轉永久被動「下界武道真意（初入靈界神識／體魄 +5%）」。',
       '  2) 預設飛昇新檔｜L987 化神初期｜起點：靈界飛昇台',
       '     免玩本傳直入靈界主線；自選五行（zhen）或風／雷／冰／暗異靈根，配發標準化神過渡套裝、基礎本命飛劍與 1 具標準銀罡傀儡；天淵城拍賣會／地淵秘境可用同階靈寶替代本傳限定異寶。',
       '  3) 靈界本土凡人檔｜L1 靈界普通人｜起點：人族邊陲小鎮',
@@ -938,7 +938,7 @@ const lingjieDaemon = {
       `  真靈古羽／精血殘片／五色真血等靈物：${(inn.spiritItems || []).join('、') || '（無）'}`,
       `  w-xiuzhen 丹武印記：${marks.length ? marks.map((m) => `${m.name}（${m.passive}）`).join('、') : '（無）'}`,
       `  保留稱號：${s.keptTitle || '（無）'}`,
-      `  {HIY}下界武道真意（初入靈界神識／體魄 +5%）已轉化為永久被動；本傳武俠招式／裝備／銀兩已優雅剝離。{NOR}`,
+      `  {HIY}下界武道真意（初入靈界神識／體魄 +5%）已轉化為永久被動；下界舊武學／裝備／銀兩已優雅剝離。{NOR}`,
       `  真靈血譜：${this.syncBloods(p).length || Object.keys(s.bloods).length}/12（繼承的五色孔雀真血已登錄）。`,
     ].join('\n') + '\n';
   },
@@ -1488,7 +1488,7 @@ const lingjieDaemon = {
       `  主等級：L${L}＝max(法修 L${bodyMods ? (p.fanren?.body?.faLevel || 1) : L}, 體修 L${bodyMods ? (p.fanren?.body?.tiLevel || 1) : 1})｜法修境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${LINGJIE_LEVEL_CAP}（仙界 L2027–L4599 預留）`,
       `  法體雙修：${bodyStage?.label || '銅皮境'}｜${bodyMods?.school === 'pure_fa' ? '純法修' : bodyMods?.school === 'pure_ti' ? '純體修' : '法體雙修'}（比例 ${Math.round((bodyMods?.ratio || 0) * 100)}%）｜共鳴 ×${(bodyMods?.resonanceBonus || 1).toFixed(2)}｜辟穀：${bodyMods?.autoBigu ? '已辟穀' : '一般'}｜輸入 body／temper／stance`,
       `  靈根：${rp.primary ? `${rp.primary.name}（${rp.primary.rate} 倍・純度 ${rp.purity}%）` : '尚未覺醒'}｜副異靈根：${rp.secondary ? rp.secondary.name : '未覺醒'}｜有效吸納：${rp.effectiveRate}x${rp.lateBloom ? '（大乘後期反超）' : ''}`,
-      `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈石（星團幣欄）：${p.gold}`,
+      `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈石：${p.gold}`,
       `  化身傀儡 3 槽：${f.slots.map((x, i) => `第${i + 1}槽 ${x ? `${x.name} ${x.hp}/${x.maxHp}` : '空'}`).join('｜')}`,
       `  靈獸：出戰 ${f.pets.active || '無'}｜神識海（${f.pets.sea.length}/2）${f.pets.sea.join('、') || '空'}`,
       `  法寶：本命槽 1 ${f.fabao.natal.name}（${f.fabao.natal.count} 口・溫養 ${f.fabao.natal.temper}/5）｜本命槽 2 ${f.fabao.natal2 ? f.fabao.natal2.name : '空'}｜六格輪盤 ${f.fabao.wheel.length}/6（${f.fabao.wheel.join('、') || '空'}）｜可同時御使 ${st.activeLimit} 件${st.activeLimit >= 4 ? '（四寶連攜）' : ''}`,

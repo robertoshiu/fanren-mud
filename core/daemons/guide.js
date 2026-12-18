@@ -2,8 +2,6 @@
 // 以及 next 指令的「下一步做什麼」建議。
 
 import { REALMS } from '../realms.js';
-import { MAIN } from '../content/quests.js';
-import { AREAS } from '../content/atlas.js';
 import { LINGJIE_HELP_TOPICS, LINGJIE_TOPIC_ALIASES } from '../content/lingjie-help.js';
 
 export const HINTS = {
@@ -50,6 +48,19 @@ export const HINTS = {
   arts: '雅藝／琴棋書畫：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
   alignment: '正邪值：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
 };
+
+// 純靈界獨立版的系統總覽與下一步：只含靈界修仙實際可用的玩法，不列任何 FSS 舊系統。
+export const PURE_LINGJIE_FEATURES = Object.freeze([
+  { id: 'lingjie-cultivate', name: '打坐・淬體・破境', min: 1, command: 'dazuo／temper／breakthrough／realm', where: '八大板塊任一靈氣充盈處', desc: '打坐累積內力與修為，淬體強化法體；修為達門檻後可破境，法體境界與等級同步成長。' },
+  { id: 'lingjie-sect', name: '師門拜師與師門任務', min: 1, command: 'bai〈師尊〉／ask 師父 about 任務／contribute', where: '靈界 22 大勢力駐地', desc: '每位師尊可傳本門內功、武功與絕招；同一世界最多拜入四門。師門任務可多派並行，完成可累積貢獻與師門資源。' },
+  { id: 'lingjie-story', name: '靈界六章主線', min: 1, command: 'quest／stories／travel quest', where: '風元大陸至魔界聖域', desc: '由第零章邊陲凡途開始，依序走過天淵、血天蠻荒、魔劫與風元血祭；quest 可看目前章節、進度與去處。' },
+  { id: 'lingjie-body', name: '法體雙修與本命法寶', min: 1, command: 'fabao／fabao equip／fabao natal／body', where: '任何地方，戰鬥中自動生效', desc: '法修與體修相輔相成；煉製法寶可入輪盤，達結丹、元嬰、化神可同時御使更多法寶，還能溫養本命法寶。' },
+  { id: 'lingjie-puppet', name: '傀儡・靈獸與靈獸海', min: 1, command: 'deploy／pet／spirit bind', where: '戰鬥與神識海', desc: '以神識操控傀儡與靈獸協戰，後期可開啟靈獸海容納更多真靈；法體共鳴越高，協戰越穩定。' },
+  { id: 'lingjie-jingzhe', name: '驚蟄十二變', min: 1, command: 'jingzhe／blood list／blood absorb／transform', where: '靈界各真靈血脈試煉', desc: '收集真靈真血，解鎖十二變真身；變身可在戰鬥中提供強大加成，需注意真元消耗。' },
+  { id: 'lingjie-wash', name: '雷鳴洗靈池', min: 1, command: 'wash／wash purify／wash awaken', where: '雷鳴大陸・洗靈池', desc: '以雷鳴靈泉洗鍊靈根與法體，可選擇風、雷、冰、暗等方向覺醒，強化靈根資質。' },
+  { id: 'lingjie-lingchao', name: '靈潮湧動天象', min: 1, command: 'look／dazuo／temper', where: '全靈界', desc: '每 60 分鐘靈潮湧動 10 分鐘，全界靈氣暴漲，打坐與淬體效率額外提升 30%，留意天象提示。' },
+  { id: 'lingjie-transport', name: '傳送陣與靈界尋路', min: 1, command: 'travel〈地標〉／path〈地標〉／sect', where: '各板塊傳送陣與師門', desc: '靈界各板塊以傳送陣互通；輸入 travel 或 sect 可查地標、師門與師父位置並自動導航。' },
+]);
 
 // v83：原版復刻系統總覽（依玩家 power 解鎖；planned 者誠實標示未開放）
 const FEATURES = [
@@ -143,11 +154,12 @@ export default {
 
   // next 指令（v83）：固定三項——① 主線下一步 ② 最適合等級的未解支線 ③ 下一個可解鎖／未體驗的原版復刻系統
   next(p) {
+    if (this.world?.pureLingjie) return this.pureNext(p);
     const w = this.world;
     const power = w.d.skills.power(p);
     if (p.ghost) return ['沿著虛數迴廊往北走，到「復生之門」輸入 out 就能復活。'];
     const tips = [];
-    const q = MAIN[p.quests.main.step];
+    const q = (w.legacyQuestData?.MAIN || [])[p.quests.main.step];
     if (q) tips.push(`① 主線下一步「${q.title}」：${q.desc}（travel quest 自動前往）`);
     else {
       const story = w.d.story?.active(p)[0];
@@ -174,6 +186,63 @@ export default {
     return tips.slice(0, 3);
   },
 
+  // 純靈界 next：只推薦靈界六章主線、靈界練功點與靈界修練系統。
+  pureNext(p) {
+    const w = this.world;
+    const power = w.d.leveling?.levelOf?.(p) ?? w.d.skills.power(p);
+    const tips = [];
+    const active = w.d.story?.active?.(p) || [];
+    if (active.length) {
+      const [line, st] = active[0];
+      const step = w.d.story.current(line, st);
+      const chap = ['第零章', '第一章', '第二章', '第三章', '第四章', '第五章'][['w-lingjie-mortal-path', 'w-lingjie-outer-rise', 'w-lingjie-tianyuan', 'w-lingjie-xuetian-wilds', 'w-lingjie-mojie', 'w-lingjie-fengyuan'].indexOf(line.id)] || '';
+      tips.push(`① 主線下一步${chap ? `（${chap}）` : ''}《${line.title}》${step ? `第 ${st.step + 1}/${line.steps.length} 步：${step.desc}` : ''}（quest 看完整進度；travel quest 可自動帶路）`);
+    } else {
+      const avail = (w.d.story?.available?.(p, true) || []).find(({ line, locked }) => !locked && !(p.quests.linesDone || []).includes(line.id) && !p.quests.lines?.[line.id]);
+      if (avail) tips.push(`① 靈界主線下一章《${avail.line.title}》：${w.d.story.startHint(avail.line)}（quest 看六章總覽）`);
+      else tips.push('① 靈界六章主線已走完：可探索八大板塊、挑戰真靈與魔界終局（stories 可重看各大主線）。');
+    }
+    const spots = w.d.service?.huntSpots?.(p, 1) || [];
+    const spot = spots[0];
+    if (spot) tips.push(`② 練功：Lv${spot.proto.level} ${spot.proto.name}（${spot.room.name}，${spot.dist} 步）；hunt 看更多附近對手，或 dazuo／temper 修練。`);
+    else tips.push('② 練功：在所在板塊打坐（dazuo）、淬體（temper）或找妖獸歷練；hunt 看附近對手。');
+    const fs = this.pureFeatureList(p);
+    const feat = fs.find((f) => f.unlocked && !f.seen) || fs.find((f) => f.unlocked) || fs.find((f) => !f.unlocked);
+    if (feat) tips.push(`③ 靈界修練系統：${feat.name}（${feat.unlocked ? '已解鎖' : `Lv${feat.min}+ 解鎖`}）— ${feat.command}。輸入 features 看全部。`);
+    return tips.slice(0, 3);
+  },
+
+  pureFeatureList(p) {
+    const power = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
+    const seen = p.featuresSeen || [];
+    return PURE_LINGJIE_FEATURES.map((f) => ({
+      ...f, implemented: true, unlocked: power >= f.min,
+      seen: seen.includes(f.id),
+      status: power >= f.min ? '已解鎖' : '未解鎖',
+    }));
+  },
+
+  pureFeaturesText(p, arg = '') {
+    const power = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
+    const list = this.pureFeatureList(p);
+    const q = String(arg || '').trim();
+    if (q) {
+      const low = q.toLowerCase();
+      const f = list.find((x) => x.id === low || x.name.toLowerCase().includes(low) || x.name.includes(q));
+      if (!f) return `沒有這個靈界系統代號「${q}」。輸入 features 看靈界修練系統總覽。\n`;
+      p.featuresSeen ||= [];
+      if (!p.featuresSeen.includes(f.id)) p.featuresSeen.push(f.id);
+      return `{HIC}◆ ${f.name} ◆{NOR}\n狀態：${f.unlocked ? '已解鎖' : `未解鎖（需要 Lv${f.min}，目前 Lv${power}）`}\n入口：${f.command}\n地點：${f.where}\n說明：${f.desc}\n`;
+    }
+    let o = `{HIC}◎ 靈界修練系統總覽（目前 Lv${power}）◎{NOR}\n`;
+    for (const f of list) {
+      o += `  ${f.seen ? '✔' : '○'} {HIY}${f.name}{NOR}（${f.unlocked ? '已解鎖' : `需 Lv${f.min}`}）\n`;
+      o += `      入口：${f.command}｜地點：${f.where}\n      ${f.desc}\n`;
+    }
+    o += '輸入 features 〈代號〉 看詳情；next 給三個下一步；guide lingjie 看靈界總覽。\n';
+    return o;
+  },
+
   // 依等級／進度挑最適合的未解支線：min 門檻先過濾，再取等級區間最接近者。
   bestSideStory(p, power) {
     const w = this.world;
@@ -195,6 +264,11 @@ export default {
 
   // 下一個可解鎖／尚未體驗的原版復刻系統
   nextFeature(p, power = null) {
+    if (this.world?.pureLingjie) {
+      const list = this.pureFeatureList(p);
+      const unlocked = list.filter((f) => f.unlocked).sort((a, b) => b.min - a.min);
+      return unlocked.find((f) => !f.seen) || unlocked[0] || list.find((f) => !f.unlocked) || null;
+    }
     const pw = power == null ? this.world.d.skills.power(p) : power;
     const list = this.featureList(p).filter((f) => f.implemented);
     // 優先推薦「剛解鎖、最接近目前實力」的系統（Lv60→式神、Lv100→開鎖、Lv150→改裝、Lv250→古龍）
@@ -222,6 +296,7 @@ export default {
   },
 
   featureList(p) {
+    if (this.world?.pureLingjie) return this.pureFeatureList(p);
     const power = this.world.d.skills.power(p);
     const seen = p.featuresSeen || [];
     const out = FEATURES.map((f) => ({
@@ -237,6 +312,7 @@ export default {
 
   // features 指令（v83）：回傳文字；features 〈代號〉 看詳情。
   features(p, arg = '') {
+    if (this.world?.pureLingjie) return this.pureFeaturesText(p, arg);
     const w = this.world;
     const power = w.d.skills.power(p);
     const list = this.featureList(p);
@@ -276,7 +352,7 @@ export default {
 
   hasDuelGoal(p) {
     const w = this.world;
-    const main = MAIN[p.quests.main.step];
+    const main = (this.world.legacyQuestData?.MAIN || [])[p.quests.main.step];
     if (main?.goal?.type === 'duel' || main?.goal?.type === 'survive') return true;
     for (const [line, st] of w.d.story?.active?.(p) || []) {
       const step = w.d.story.current(line, st);
@@ -330,6 +406,10 @@ export default {
 
   // 依實力推薦練功地點：主線走到異界篇之後（或實力 25 以上），優先推薦劇情還沒完成的異界
   trainingSpot(p, power) {
+    if (this.world?.pureLingjie) {
+      const spot = this.world.d.service?.huntSpots?.(p, 1)?.[0];
+      return spot ? `以你目前的實力（約 ${power}），適合在「${spot.room.name}」附近的練功點歷練（Lv${spot.proto.level} ${spot.proto.name}）；也可 hunt 查更多對手。` : null;
+    }
     const w = this.world;
     const range = (txt) => (String(txt).match(/\d+/g) || []).map(Number);
     const fits = (txt, slack = 0) => {
@@ -344,7 +424,7 @@ export default {
     const active = new Set(Object.keys(p.quests.lines || {}));
     const worlds = w.d.nav?.worlds() || [];
     const allLines = [...(w.d.story?.lines.values() || [])];
-    const wantWorld = power >= 25 || p.quests.main.step >= MAIN.findIndex((q) => q.id === 'portal');
+    const wantWorld = power >= 25 || p.quests.main.step >= (w.legacyQuestData?.MAIN || []).findIndex((q) => q.id === 'portal');
     if (wantWorld) {
       const pickWorld = worlds
         .filter((x) => fits(x.levels))
@@ -361,7 +441,7 @@ export default {
         return `以你目前的實力（約 ${power}），可以去異界「${x.name.replace(/^異界・/, '')}」：到萬界星門輸入 portal ${x.key}，那裡的劇情線「${line.title}」你還沒走過。`;
       }
     }
-    const home = AREAS.filter((a) => (a.zone !== 'village' || power < 10) && fits(a.levels)).sort((a, b) => gap(a.levels) - gap(b.levels))[0];
+    const home = (w.legacyAtlasAreas || []).filter((a) => (a.zone !== 'village' || power < 10) && fits(a.levels)).sort((a, b) => gap(a.levels) - gap(b.levels))[0];
     const z = home && w.zones.get(home.zone);
     if (z) return z.id === 'village' ? `以你目前的實力（約 ${power}），先在星墜村附近練練：村東的野豬、墜落地點的晶化野獸，再到練武場 learn trainer 學基本功。` : `以你目前的實力（約 ${power}），適合去「${z.name}」練功：${home.how}。`;
     const any = wantWorld && worlds.find((x) => fits(x.levels, 10));
@@ -373,6 +453,7 @@ export default {
     const raw = String(arg || '').trim();
     if (!raw) return null;
     const low = raw.toLowerCase();
+    const w = this.world;
     const alias = { spirit: 'pet', '靈獸': 'pet', '神識海': 'spirit', '修仙': 'xiuxian', '靈根': 'linggen', '掌天瓶': 'bottle', '法寶': 'fabao', '化身': 'deploy', '境界': 'realm', '飛昇': 'ascend' };
     const lkey = LINGJIE_TOPIC_ALIASES[raw] || LINGJIE_TOPIC_ALIASES[low] || (LINGJIE_HELP_TOPICS[low] ? low : null);
     if (lkey && LINGJIE_HELP_TOPICS[lkey]) {
@@ -380,6 +461,10 @@ export default {
       return LINGJIE_HELP_TOPICS[lkey] + '\n';
     }
     if (this.world?.pureLingjie) {
+      if (/^(features|功能|系統總覽|feature)$/i.test(low)) return this.pureFeaturesText(p);
+      if (/^(next|下一步)$/i.test(low)) return this.pureNext(p).join('\n');
+      if (/^(realm|境界)$/i.test(low)) return `【靈界境界】\n${w.d.leveling?.statusText?.(p) || ''}\n（完整數值：realm；法體雙修：body；破境：breakthrough）\n`;
+      if (/^(aura|靈氣|灵气|權限|权限)$/i.test(low)) return '【靈界靈氣】\n靈界八板塊靈氣充盈，aura＝spirit_rich（靈界淨土）：靈根吸納、掌天瓶、法寶輪盤、傀儡、靈獸神識海與完整《驚蟄十二變》全面開啟。\n（即時狀態：realm aura；查看境界：realm；法體雙修：body）\n';
       p?.tell?.('{CYN}（未知主題；純靈界版可用：guide lingjie／sects／lingjie_origins／lingjie_factions／jingzhe／wash／maliang）{NOR}\n');
       return null;
     }
