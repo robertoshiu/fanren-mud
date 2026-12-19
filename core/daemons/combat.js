@@ -268,6 +268,7 @@ export default {
     if (a.ghost) return '你現在只是一縷魂魄，碰不到任何東西。';
     if (t.ghost) return '對方只是一縷魂魄。';
     if (t.room() !== room) return '對方不在這裡。';
+    if (t.dead) return `${t.name}已經倒下了。`;
     if (mode === 'kill' && t instanceof Npc && (t.has?.('subdue') || (t.proto?.flags || []).includes('subdue') || this.world.d.story?.isSubdueTarget?.(a, t.protoId))) {
       return `「${t.name}」只能切磋制服，不可擊殺；請用 fight／duel 打到規定血量。`;
     }
@@ -981,6 +982,18 @@ export default {
     this.stopAll(t);
     if (t instanceof Player) return w.d.death.playerDie(t, killer);
     t.dead = true;
+    // v108：屍體、獎勵、掉落、任務與模擬玩家鉤子任一步拋錯時，finally 仍移除屍體怪，
+    // 不會在房裡留下 t.dead === true 的殭屍（曾造成卡在〈戰鬥中〉且永遠打不死）。
+    try {
+      this._dieOutcome(t, killer, room);
+    } finally {
+      w.removeLiving(t);
+    }
+  },
+
+  // die() 的屍體與獎勵結算（獨立成方法，讓呼叫端以 try/finally 保證 removeLiving）。
+  _dieOutcome(t, killer, room) {
+    const w = this.world;
     const corpse = this.makeCorpse(t);
     if (room) corpse.moveTo(room);
     // 模擬玩家：被誰殺死都公告；模擬玩家打贏怪物也可能升級
@@ -1029,7 +1042,6 @@ export default {
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
     w.d.sim?.onTargetDead(t, killer);
-    w.removeLiving(t);
   },
 
   // 把屍體裡的東西全部拿走
@@ -1197,18 +1209,23 @@ export default {
     c.gold = t.gold || 0;
     const L = t.level || 1;
     const flags = t.proto?.flags || [];
-    const beast = flags.includes('animal') || (t.gender === 'none' && !flags.includes('machine'));
-    // 人形的敵人身上多少帶點錢；野獸剝得到獸皮，可以拿去當鋪換錢
-    if (!c.gold && !t.summoned && t.level && !beast && !flags.includes('machine')) c.gold = w.rng.range(L, L * 3);
+    const machine = flags.includes('machine');
+    // v108：機關類怪物不再算野獸（不掉獸皮／獸肉，改折成靈石）。
+    const beast = !machine && (flags.includes('animal') || t.gender === 'none');
+    // 人形、妖獸妖丹與機關核心都能折成靈石；菁英／首領加權，避免屍體空空如也。
+    if (!c.gold && !t.summoned && t.level) {
+      const mul = rank === 'boss' ? 2 : rank === 'elite' ? 1.5 : 1;
+      c.gold = Math.round(w.rng.range(L, L * 3) * mul);
+    }
     if (beast && !t.summoned && w.rng.chance(0.6)) {
       const hide = L < 30 ? 'common/beast-hide' : L < 80 ? 'common/fine-hide' : 'common/rare-hide';
       if (w.protos.has(hide)) w.clone(hide).moveTo(c);
     }
-    // 食物：野獸割得到肉、人形的敵人身上常帶著乾糧（本身已經會掉食物的就不重複）
-    if (!t.summoned && t.level && !flags.includes('machine')) {
+    // 食物：野獸割得到肉、人形的敵人身上常帶著乾糧（本身已經會掉食物的就不重複；原型不存在就略過，絕不因此中斷結算）
+    if (!t.summoned && t.level && !machine) {
       const ownFood = (t.drops || []).some((d) => w.protos.get(w.resolveId(t.proto?.zone || 'common', d.item))?.type === 'food');
-      if (!ownFood && beast && w.rng.chance(0.5)) w.clone('common/beast-meat').moveTo(c);
-      else if (!ownFood && !beast && w.rng.chance(0.3)) w.clone('common/dry-ration').moveTo(c);
+      if (!ownFood && beast && w.protos.has('common/beast-meat') && w.rng.chance(0.5)) w.clone('common/beast-meat').moveTo(c);
+      else if (!ownFood && !beast && w.protos.has('common/dry-ration') && w.rng.chance(0.3)) w.clone('common/dry-ration').moveTo(c);
     }
     // 一般怪物的掉落機率提高五成；模擬玩家照表定機率（秘笈 20%、信物 15%）；另外有機會掉一份藥
     const dropMult = rank ? 1 : (t.sim ? 1 : 1.5);
@@ -1224,6 +1241,28 @@ export default {
     const zone = w.zones.get(t.proto?.zone);
     if (zone?.world && !t.summoned && (rank === 'boss' || rank === 'elite') && w.protos.has('common/comet-crystal')) {
       if (w.rng.chance(rank === 'boss' ? 0.35 : 0.06)) w.clone('common/comet-crystal').moveTo(c);
+    }
+    // v108 保底：菁英／首領若尚未掉出裝備，從自身 drops 裝備池保底抽一件（首領 100%、菁英 75%）。
+    if (!t.summoned && (rank === 'boss' || rank === 'elite') && w.d.items && !c.inv.some((it) => w.d.items.isGear(it))) {
+      const gearIds = (t.drops || [])
+        .map((d) => w.resolveId(t.proto?.zone || 'common', d.item))
+        .filter((id) => { const pr = w.protos.get(id); return pr && (pr.type === 'weapon' || pr.type === 'armor'); });
+      if (gearIds.length && (rank === 'boss' || w.rng.chance(0.75))) {
+        w.clone(w.rng.pick(gearIds)).moveTo(c);
+      }
+    }
+    // 每種可擊殺 NPC 擊殺必掉至少 1 件物品：前面都沒中就從自身 drops 抽一件，否則補通用材料／丹藥。
+    if (!t.summoned && t.level && c.inv.length === 0) {
+      const validDrops = (t.drops || [])
+        .map((d) => w.resolveId(t.proto?.zone || 'common', d.item))
+        .filter((id) => w.protos.has(id));
+      const fallbackPool = [
+        L >= 80 ? 'common/lingxi-crystal' : 'common/salve',
+        L >= 60 ? 'common/neili-pill' : 'common/salve',
+        L < 30 ? 'common/beast-hide' : L < 80 ? 'common/fine-hide' : 'common/rare-hide',
+      ].filter((id) => w.protos.has(id));
+      const pick = validDrops.length ? w.rng.pick(validDrops) : (fallbackPool.length ? w.rng.pick(fallbackPool) : null);
+      if (pick) w.clone(pick).moveTo(c);
     }
     // 掉落的兵器護具依怪物階級擲品質：精良 1 個詞綴、稀有 2 個、傳說 3 個（召喚物不掉好東西）
     if (w.d.items && !t.summoned) for (const it of c.inv) if (w.d.items.isGear(it) && it.quality === 'common') w.d.items.applyQuality(it, w.d.items.rollQuality(rank));

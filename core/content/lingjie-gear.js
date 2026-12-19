@@ -68,8 +68,8 @@ export const LINGJIE_GEAR = Object.freeze((() => {
   return out;
 })());
 
-export const LINGJIE_GEAR_CHANCE = 0.16;
-export const LINGJIE_BOSS_GEAR_CHANCE = 0.3;
+export const LINGJIE_GEAR_CHANCE = 0.45; // 一般怪 45%（非首領在 combat.js 再乘 1.5）
+export const LINGJIE_BOSS_GEAR_CHANCE = 0.95; // 菁英／首領 95%
 
 const isBossProto = (p) => (p.flags || []).some((f) => f === 'boss' || f === 'leader' || f === 'elite');
 
