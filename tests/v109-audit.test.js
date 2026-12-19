@@ -179,3 +179,32 @@ test('v109 撿屍與死亡文案不再出現星團幣／星團法', async () => 
   assert.match(txt, /天地靈氣/, '死亡提示用修行界文案');
   assert.doesNotMatch(txt, /星團/, '死亡提示不出現星團字樣');
 });
+
+test('v109 跳級雨露均霑兩階段：階段0有限配額＋達goal即停、階段1核心四類補到goal', async () => {
+  const w = pureWorld();
+  const S = w.d.skills;
+  const L = w.d.leveling;
+  // 階段 0 提前達 goal 即停：所有已學基本功與特殊功同池，未學基本功不憑空出現，最終戰力達 goal。
+  const c1 = await newChar(w, 'spreadstop', '雨露停損', '20 20 20 20', '3');
+  const p1 = c1.player;
+  p1.exp = 2e7;
+  p1.skills = { force: 40, sword: 40, dodge: 40, parry: 40, unarmed: 40, 'taiyi-chunyang-jian': 4 };
+  const raised1 = L.syncSkillsToPower(p1, 200);
+  assert.ok(raised1.includes('taiyi-chunyang-jian'), '階段0 已學特殊功同池分到配額');
+  assert.equal(p1.skills.whip, undefined, '未學基本功不憑空出現');
+  assert.ok(S.power(p1) >= 200, '兩階段後達 goal 200');
+  assert.ok(S.power(p1) <= 210, `達 goal 即停，不過度灌點（實得 ${S.power(p1)}）`);
+  // 階段 1 保底：jumpHint=1 使階段0 配額僅 4 點，不足以達 goal → 核心四類基本功輪流補到 goal。
+  const c2 = await newChar(w, 'spreadcore', '雨露保底', '20 20 20 20', '3');
+  const p2 = c2.player;
+  p2.exp = 2e7;
+  p2.skills = { force: 5, sword: 5, dodge: 5, parry: 5, unarmed: 5, 'taiyi-chunyang-jian': 5 };
+  const before = Object.values(p2.skills).reduce((a, b) => a + b, 0);
+  const raised2 = L.syncSkillsToPower(p2, 60, 1);
+  assert.ok(raised2.length >= 4, '階段0＋階段1 皆有提升');
+  assert.ok(S.power(p2) >= 60, `階段1 保底達 goal 60（實得 ${S.power(p2)}）`);
+  assert.ok(S.power(p2) <= 70, `核心補到 goal 後停手（實得 ${S.power(p2)}）`);
+  for (const cat of ['force', 'sword', 'dodge', 'parry']) assert.ok(p2.skills[cat] > 5, `${cat} 由核心保底提升`);
+  assert.equal(p2.skills.unarmed, 5, '非核心已學基本功僅吃階段0 配額，不被保底硬拉');
+  assert.ok(Object.values(p2.skills).reduce((a, b) => a + b, 0) > before);
+});

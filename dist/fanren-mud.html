@@ -41685,9 +41685,11 @@ __exports.default = {
     return 0;
   },
 
-  // 跳級／推進後同步拉升武功：
-  // 1) 清單內「所有已學基本功」先從最低等開始分攤 jump 點配額（上限 goal），不無限白嫖；
-  // 2) 核心四類（內功／輕功／招架／主攻）依「最低基本功(<goal) → 最低已激發主力特殊功(<goal) → 放開至 cap」補到 S.power(p) >= goal。
+  // 跳級／推進後同步拉升武功（雨露均霑兩階段）：
+  // 階段 0：所有已學基本功＋所有已學特殊功合併同一分配池，每次挑目前等級最低者 +1（特殊功升級同步主激發技能），
+  //         直到有限配額（jump 起、最多 4×jump 或 技能數×jump）或 S.power 達到 goal。
+  // 階段 1：若戰力仍不足，核心四類基本功（內功／輕功／招架／主攻）與各類已激發主力特殊功合併，
+  //         依最低等優先輪流補到 goal（必要時再放開至 cap），直到 S.power(p) >= goal。
   syncSkillsToPower(p, targetLevel, jumpHint = null) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
@@ -41715,19 +41717,14 @@ __exports.default = {
       return pick;
     };
 
-    // 階段 0（雨露均霑）：所有已學的基本功＋所有已學的特殊功，從最低等開始平均分攤配額（上限 goal）
-    const allSkillsSet = new Set(cats);
-    for (const sk of Object.keys(p.skills)) {
-      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)) allSkillsSet.add(sk);
-    }
-    const allPool = [...allSkillsSet].map((sk) => ({
-      skill: sk,
-      isSpecial: S.def?.(sk)?.type !== 'basic',
-    }));
+    // 階段 0（雨露均霑）：所有已學基本功＋所有已學特殊功，最低等優先輪流 +1，直到有限配額或到達 goal。
+    const allPool = Object.keys(p.skills)
+      .filter((sk) => (p.skills[sk] || 0) > 0 && S.def?.(sk))
+      .map((sk) => ({ skill: sk, isSpecial: S.def?.(sk)?.type !== 'basic' }));
     const jump = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
-    // 讓每門已學技能平均能分到點數，但總量受 jump 與技能數控制，不會一次灌爆
+    // 讓每門已學技能平均分到點數，但總量受 jump 與技能數控制；到達 goal 即提前停止。
     const spreadQuota = Math.max(jump, Math.min(allPool.length * jump, jump * 4));
-    for (let i = 0; i < spreadQuota; i++) {
+    for (let i = 0; i < spreadQuota && S.power(p) < goal; i++) {
       const pick = pickLowest(allPool, goal);
       if (!pick) break;
       p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
