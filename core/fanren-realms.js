@@ -37,24 +37,58 @@ export const IMMORTAL_REALMS = Object.freeze([
   { id: 'daozu', name: '道祖', min: 4321, max: 4599, mult: 10.0, suppress: 5.2, active: false, item: 'immortal/daozu', stages: ['初期', '中期', '後期', '圓滿'] },
 ]);
 
-// 現行資料片完整境界階梯：凡人～大乘（8 段；L1–L2026）。
+// v111 統一 9 階境界表（凡人～大乘）：p.realm 索引 0–8 ↔ 等級區間 ↔ 鎖頂 cap 嚴格 1 對 1。
+export const UNIFIED_REALM_STAGES = Object.freeze([
+  { index: 0, id: 'mortal', key: 'mortal', name: '凡人', min: 1, cap: 19, next: 20, nextRealm: '練氣初期' },
+  { index: 1, id: 'lianqi', key: 'lianqi', name: '練氣', min: 20, cap: 229, next: 230, nextRealm: '築基初期' },
+  { index: 2, id: 'zhuji', key: 'zhuji', name: '築基', min: 230, cap: 458, next: 459, nextRealm: '結丹初期' },
+  { index: 3, id: 'jiedan', key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期' },
+  { index: 4, id: 'yuanying', key: 'yuanying', name: '元嬰', min: 666, cap: 986, next: 987, nextRealm: '化神初期' },
+  { index: 5, id: 'huashen', key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期' },
+  { index: 6, id: 'lianxu', key: 'lianxu', name: '煉虛', min: 1111, cap: 1368, next: 1369, nextRealm: '合體初期' },
+  { index: 7, id: 'heti', key: 'heti', name: '合體', min: 1369, cap: 1687, next: 1688, nextRealm: '大乘初期' },
+  { index: 8, id: 'daxing', key: 'daxing', name: '大乘', min: 1688, cap: 2026, next: 2027, nextRealm: '真仙初期（仙界資料片預留）', reservedNext: true },
+]);
+
+// 等級 → p.realm 索引（0..8）：單一真相，裝備需求與境界顯示共用。
+export function realmIndexOfLevel(level) {
+  const L = Math.max(1, Math.round(Number(level) || 1));
+  const hit = UNIFIED_REALM_STAGES.find((s) => L >= s.min && L <= s.cap);
+  return hit ? hit.index : UNIFIED_REALM_STAGES[UNIFIED_REALM_STAGES.length - 1].index;
+}
+export function realmStageByIndex(index) {
+  const i = Math.max(0, Math.min(UNIFIED_REALM_STAGES.length - 1, Math.round(Number(index) || 0)));
+  return UNIFIED_REALM_STAGES[i];
+}
+export function realmStageOfLevel(level) {
+  return realmStageByIndex(realmIndexOfLevel(level));
+}
+
+// 現行資料片完整境界階梯：凡人～大乘（9 階；L1–L2026）。
+export const MORTAL_REALM = Object.freeze({ id: 'mortal', name: '凡人', min: 1, max: 19, mult: 1.0, suppress: 1.0, stages: ['初期', '中期', '後期', '圓滿'] });
 export const LINGJIE_REALMS = Object.freeze([
-  { id: 'lianqi', name: '練氣', min: 1, max: 229, mult: 1.0, suppress: 1.0, stages: ['初期', '中期', '後期', '圓滿'] },
+  MORTAL_REALM,
+  { id: 'lianqi', name: '練氣', min: 20, max: 229, mult: 1.0, suppress: 1.0, stages: ['初期', '中期', '後期', '圓滿'] },
   { id: 'zhuji', name: '築基', min: 230, max: 458, mult: 1.0, suppress: 1.0, stages: ['初期', '中期', '後期', '圓滿'] },
   ...FANREN_REALMS,
   ...LINGJIE_REALMS_CONTINUATION,
 ]);
 
-// 規格書的七列境界表（凡人～築基合併為一列，起跳 L1、鎖頂 L458）。
-export const LINGJIE_REALM_STAGES = Object.freeze([
-  { id: 'mortal_zhuji', name: '凡人～築基', min: 1, max: 458, unlock: '靈界本土凡人開局；靈氣 3x–5x 加速修煉', active: true },
-  { id: 'jiedan', name: '結丹', min: 459, max: 665, unlock: '靈界外城門派外門試煉、低階靈礦與外圍妖林', active: true },
-  { id: 'yuanying', name: '元嬰', min: 666, max: 986, unlock: '天淵城外圍世家大比、青冥衛預備營與化神渡劫', active: true },
-  { id: 'huashen', name: '化神', min: 987, max: 1110, unlock: '三大出身匯流點、靈界飛昇台起點與青冥衛初階任務', active: true },
-  { id: 'lianxu', name: '煉虛', min: 1111, max: 1368, unlock: '地淵妖巢深層、雷鳴大陸洗靈池與廣寒界殘門', active: true },
-  { id: 'heti', name: '合體', min: 1369, max: 1687, unlock: '超十級真靈神獸雷鵬、噬金蟲王／啼魂獸完全體、蠻荒與魔劫前線', active: true },
-  { id: 'daxing', name: '大乘', min: 1688, max: 2026, unlock: '飛昇仙界門檻；莫簡離、八大真靈王、魔界三始祖、蟹道人、火須子、魔光與魔王馬良', active: true },
-]);
+// 規格書的 9 列境界表（凡人／練氣／築基各自獨立鎖頂，L1–L2026）。
+const STAGE_UNLOCKS = {
+  mortal: '靈界本土凡人開局；靈氣 3x–5x 加速；覺醒靈根後方可引氣入體',
+  lianqi: '風元外城四宗分脈與低階妖林；L229 服築基丹破境',
+  zhuji: '天淵城外城、青冥衛與地淵妖巢；渡小雷劫後結丹',
+  jiedan: '外城門派外門試煉、低階靈礦與外圍妖林；心魔試煉後元嬰',
+  yuanying: '天淵城外圍世家大比、青冥衛預備營；化神天劫後化神',
+  huashen: '三大出身匯流點、靈界飛昇台起點與青冥衛初階任務；煉虛丹破境',
+  lianxu: '地淵妖巢深層、雷鳴大陸洗靈池與廣寒界殘門；真靈精血或合體丹破境',
+  heti: '超十級真靈神獸雷鵬、噬金蟲王／啼魂獸完全體、蠻荒與魔劫前線；大乘天劫後大乘',
+  daxing: '飛昇仙界門檻；莫簡離、八大真靈王、魔界三始祖、蟹道人、火須子、魔光與魔王馬良',
+};
+export const LINGJIE_REALM_STAGES = Object.freeze(
+  UNIFIED_REALM_STAGES.map((s) => ({ ...s, max: s.cap, active: true, unlock: STAGE_UNLOCKS[s.id] || '' })),
+);
 
 export const ALL_REALMS = Object.freeze([...LINGJIE_REALMS, ...IMMORTAL_REALMS]);
 export const REALM_LADDER = ALL_REALMS;
@@ -102,9 +136,10 @@ export const IMMORTAL_SECTS = Object.freeze([
   { id: 'xian-hui', name: '灰界／九幽魔宗', law: '空間與煞氣法則', players: 4 },
 ]);
 
-// 全階梯（含舊界武道主體所對應的練氣／築基；L1–L458 人物等級完全不動）。
+// 全階梯（v111 加回凡人 L1–L19；練氣 L20–L229、築基 L230–L458，人物等級完全不動）。
 export const FANREN_LADDER = [
-  { id: 'lianqi', name: '練氣', min: 1, max: 229 },
+  { id: 'mortal', name: '凡人', min: 1, max: 19 },
+  { id: 'lianqi', name: '練氣', min: 20, max: 229 },
   { id: 'zhuji', name: '築基', min: 230, max: 458 },
   ...FANREN_REALMS,
   ...LINGJIE_REALMS_CONTINUATION,
@@ -112,7 +147,8 @@ export const FANREN_LADDER = [
 ];
 
 export const FANREN_SUBSTAGE_THRESHOLDS = Object.freeze({
-  lianqi: [1, 60, 120, 180],
+  mortal: [1, 6, 11, 16],
+  lianqi: [20, 70, 120, 180],
   zhuji: [230, 300, 370, 430],
   jiedan: [459, 500, 560, 620],
   yuanying: [666, 720, 800, 900],
@@ -137,7 +173,7 @@ export function fanrenSubStage(level) {
   const L = Math.max(1, Math.min(ABSOLUTE_LEVEL_CAP, Math.round(Number(level) || 1)));
   const realm = fanrenRealmOf(L);
   const th = FANREN_SUBSTAGE_THRESHOLDS[realm.id];
-  if (!th) return L <= 229 ? '初期' : '中期';
+  if (!th) return L <= 19 ? '初期' : L <= 229 ? '中期' : '後期';
   let idx = 0;
   for (let i = 0; i < th.length; i++) if (L >= th[i]) idx = i;
   return ['初期', '中期', '後期', '圓滿'][idx] || '初期';

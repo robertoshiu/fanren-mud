@@ -213,20 +213,10 @@ const lingjieDaemon = {
       };
       story.__lingjieAskWrapped = true;
     }
-    // 3) 突破：靈界玩家走 L987→L2026 大境界鎖頂；舊玩家仍走原本 REALMS 表。
+    // 3) 突破：v111 統一 9 階破境已併入 cultivate.breakthrough（靈界／人界共用入口，按玩家分流）；
+    // 不再另套 lingjie.breakthrough 檢查，避免兩套境界系統打架。
     const cult = world.d.cultivate;
-    if (cult?.breakthrough && !cult.__lingjieBreakthroughWrapped) {
-      const orig = cult.breakthrough;
-      cult.breakthrough = function (me) {
-        if (world.d.lingjie?.isActive?.(me)) {
-          const msg = world.d.lingjie.breakthrough(me);
-          if (typeof msg === 'string' && msg) me.tell?.(msg);
-          return msg;
-        }
-        return orig.call(this, me);
-      };
-      cult.__lingjieBreakthroughWrapped = true;
-    }
+    if (cult?.breakthrough) cult.__lingjieBreakthroughWrapped = true;
     // 4) 擊殺通知：記錄終局魔王／雷鵬擊殺，供接引台與後續系統使用。
     const combat = world.d.combat;
     if (combat?.die && !combat.__lingjieDieWrapped) {
@@ -800,7 +790,7 @@ const lingjieDaemon = {
     const level = Math.round(Number(payload.level));
     F.setLevel(p, level);
     p.level = level;
-    p.realm = level >= 987 ? 5 : (level >= 666 ? 4 : level >= 459 ? 3 : 2);
+    this.world.d.leveling?.calibrateRealm?.(p);
 
     // 靈根（含純度；laws 欄位前向預留）。
     if (payload.linggen) {
@@ -1497,43 +1487,12 @@ const lingjieDaemon = {
   purifyRoot(p) { return this.wash(p, 'purify'); },
   awakenSecondaryRoot(p, rootId) { return this.wash(p, `awaken ${rootId}`); },
 
-  // ── 靈界大境界突破（L458→459→666→987→1111→1369→1688→2026；仙界保留）──────
+  // ── 靈界大境界突破：v111 起統一 9 階破境由 cultivate.breakthrough 執行（此為相容舊呼叫入口）──────
   breakthrough(p) {
-    const F = this.world.d.fanren;
-    const L = this.world.d.leveling?.levelOf?.(p) ?? F.levelOf(p);
-    const info = this.world.d.leveling?.realmInfoFor?.(p, L) || null;
-    const cap = info?.cap || (L >= 1688 ? LINGJIE_LEVEL_CAP : F.levelOf(p));
-    if (L < cap) return `你的境界尚未到達當前大境界圓滿（L${cap}；目前 L${L}），無需破境；繼續歷練、完成主線或服用丹藥提升修為。\n`;
-    if (L >= LINGJIE_LEVEL_CAP) {
-      return '你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。\n';
-    }
-    const binds = [
-      [458, 459, '結丹初期', '結丹'], [665, 666, '元嬰初期', '元嬰'], [986, 987, '化神初期', '化神'],
-      [1110, 1111, '煉虛初期', '煉虛'], [1368, 1369, '合體初期', '合體'], [1687, 1688, '大乘初期', '大乘'],
-    ];
-    const next = binds.find(([from]) => from === L);
-    if (!next) {
-      const ni = this.world.d.leveling?.realmInfoFor?.(p, L + 1);
-      return ni?.reservedNext ? '仙界通道尚未開啟，無法突破至真仙境。\n' : `目前等級 L${L} 不在大境界鎖頂，無法破境。\n`;
-    }
-    const [, to, nextRealm, shortName] = next;
-    // 心性／根骨／法寶底蘊決定成功率；失敗不走火入魔，只消耗破境契機。
-    const bonus = Number(p.breakthroughBonus) || 0;
-    const chance = Math.max(0.35, Math.min(0.95, 0.62 + ((Number(p.attrs?.con) || 20) - 20) / 100 + bonus / 100));
-    if (!this.world.rng.chance(chance)) {
-      p.breakthroughBonus = Math.max(0, bonus - 5);
-      return `你衝擊「${shortName}」瓶頸失敗，靈力反震得經脈微微發麻，卻未傷及道基；破境契機 -5%（目前 +${p.breakthroughBonus}%）。整備後可再輸入 breakthrough。\n`;
-    }
-    const target = Math.min(IMMORTAL_LEVEL_CAP, to + (to === 2027 ? 0 : 5));
-    F.setLevel(p, Math.min(target, 2026));
-    p.level = F.levelOf(p);
-    p.breakthroughBonus = 0;
-    p.trialPassed = null;
-    p.realm = to <= 229 ? 1 : to <= 458 ? 2 : to <= 665 ? 3 : to <= 986 ? 4 : to <= 1110 ? 5 : to <= 1368 ? 6 : to <= 2026 ? 7 : 8;
-    p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili;
-    try { this.world.d.login?.sendVitals?.(p); } catch { /* 選配 */ }
-    try { this.world.d.login?.save?.(p); } catch { /* 選配 */ }
-    return `{HIY}一聲清鳴自丹田響徹靈界，桎梏應聲而破！你突破至「${nextRealm}」，靈氣灌體：L${L} → L${p.level}（+${p.level - L} 級緩衝）。{NOR}\n`;
+    const cult = this.world.d.cultivate;
+    if (!cult?.breakthrough) return '';
+    const r = cult.breakthrough(p);
+    return typeof r === 'string' ? r : '';
   },
 
   // ── 狀態、指令入口 ────────────────────────────────────────────────

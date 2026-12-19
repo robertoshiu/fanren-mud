@@ -1,6 +1,6 @@
 // 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
 // 所有玩家都參與等級進度；p.level 未明設（舊存檔 null）時以技能上限估算，首次跳級再落地並同步補足經驗。
-import { REALMS } from '../realms.js';
+import { REALMS, UNIFIED_REALM_STAGES, realmIndexOfLevel, realmStageByIndex } from '../realms.js';
 
 export const REALM_CAPS = Object.freeze([
   { key: 'lianqi_zhuji', name: '練氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
@@ -14,15 +14,12 @@ export const REALM_CAPS = Object.freeze([
 export const REALM_BRACKETS = REALM_CAPS;
 
 // 《靈界篇》現行大境界鎖頂（L2026 大乘大圓滿止）；舊 EXPORT REALM_CAPS 保留人界／舊版語意。
-export const LINGJIE_REALM_CAPS = Object.freeze([
-  { key: 'lianqi_zhuji', name: '凡人～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期', plane: 'lingjie', active: true },
-  { key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期', plane: 'lingjie', active: true },
-  { key: 'yuanying', name: '元嬰', min: 666, cap: 986, next: 987, nextRealm: '化神初期', plane: 'lingjie', active: true },
-  { key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期', plane: 'lingjie', active: true },
-  { key: 'lianxu', name: '煉虛', min: 1111, cap: 1368, next: 1369, nextRealm: '合體初期', plane: 'lingjie', active: true },
-  { key: 'heti', name: '合體', min: 1369, cap: 1687, next: 1688, nextRealm: '大乘初期', plane: 'lingjie', active: true },
-  { key: 'daxing', name: '大乘', min: 1688, cap: 2026, next: 2027, nextRealm: '真仙初期（仙界資料片預留）', plane: 'lingjie', active: true, reservedNext: true },
-]);
+// v111 靈界統一 9 階鎖頂（凡人～大乘；p.realm 0–8 與等級區間嚴格 1 對 1）。
+export const LINGJIE_REALM_CAPS = Object.freeze(UNIFIED_REALM_STAGES.map((s) => Object.freeze({
+  key: s.id, name: s.name, min: s.min, cap: s.cap, next: s.next, nextRealm: s.nextRealm,
+  index: s.index, plane: 'lingjie', active: true,
+  ...(s.reservedNext ? { reservedNext: true } : {}),
+})));
 export const LINGJIE_ACTIVE_CAPS = LINGJIE_REALM_CAPS;
 // 仙界五階（L2027–L4599）前向資料；active=false，本版不能遊玩突破。
 export const IMMORTAL_REALM_CAPS = Object.freeze([
@@ -186,6 +183,33 @@ export default {
     return this.realmInfoFor(p, level).cap;
   },
 
+  // v111 單一真相：靈界玩家的 p.realm（0–8）永遠由 p.level 推得；舊存檔登入自動校準。
+  _syncRealmFromLevel(p) {
+    if (!p || !this.isLingjiePlayer(p)) return p?.realm;
+    const lv = Number(p.level);
+    if (!Number.isFinite(lv)) return p.realm;
+    const idx = realmIndexOfLevel(lv);
+    if (p.realm !== idx) p.realm = idx;
+    return idx;
+  },
+
+  calibrateRealm(p) {
+    if (!p) return 0;
+    if (this.isLingjiePlayer(p)) return this._syncRealmFromLevel(p);
+    return Number(p.realm) || 0;
+  },
+
+  // 裝備需求與境界顯示共用的同一判定：靈界玩家依等級推得境界索引，其餘沿用 p.realm。
+  playerRealmIndex(p) {
+    if (!p) return 0;
+    if (this.isLingjiePlayer(p)) return realmIndexOfLevel(this.levelOf(p));
+    return Math.max(0, Math.round(Number(p.realm) || 0));
+  },
+
+  stageOfRealm(p) {
+    return realmStageByIndex(this.playerRealmIndex(p));
+  },
+
   isActive(p) {
     // 預設 Player 的 p.level 仍可為 null（等待第一次越級或兼容舊存檔），但不再被當成「未啟用」。
     return !!p && ((typeof p.level === 'number' && Number.isFinite(p.level)) || p.isPlayer === true);
@@ -339,6 +363,7 @@ export default {
   _setLevel(p, level, opts = {}) {
     const prevMax = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
     p.level = Math.max(1, Math.round(Number(level) || 1));
+    this._syncRealmFromLevel(p);
     this.syncExpToLevel(p, p.level);
     this.syncSkillsToPower(p, p.level);
     if (!opts.fromBody) {
@@ -478,6 +503,7 @@ export default {
     const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
     const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
     p.level = finalLevel;
+    this._syncRealmFromLevel(p);
     this.syncVitalsToLevel(p, finalLevel, prevMaxVitals);
     const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
@@ -574,25 +600,27 @@ export default {
     return { from: before, to: target, buffer, cap };
   },
 
-  // 顯示：等級、境界、cap、next、破境契機、各境界已認領跳級名單。
+  // 顯示：經驗進度、越級規則與本境界已認領名單（破境條件與執行改由 realm／breakthrough 專責）。
   statusText(p) {
     this.ensure(p);
     const L = this.levelOf(p);
     const info = this.realmInfoFor(p, L);
     const active = this.isActive(p);
     let o = `◎ 境界進度（${active ? '已啟用 p.level' : '未啟用（以戰力估算）'}）◎\n`;
-    o += `  等級：${L}｜境界：${info.name}（${info.min}–${info.cap}）\n`;
-    o += `  當前境界上限：L${info.cap}；下一境界：L${info.next} ${info.nextRealm || ''}\n`;
-    o += `  破境契機：${Number(p.breakthroughBonus) || 0}/${BREAKTHROUGH_BONUS_MAX}（突破成功率 +${Number(p.breakthroughBonus) || 0}%）\n`;
+    o += `  等級：${L}｜境界：${info.name}（L${info.min}–L${info.cap}）\n`;
+    o += `  當前等級上限：L${info.cap}｜技能上限：${this.world?.d?.skills?.cap?.(p) ?? '—'} 級\n`;
+    o += `  破境契機（越級溢出累積）：${Number(p.breakthroughBonus) || 0}/${BREAKTHROUGH_BONUS_MAX}（突破成功率 +${Number(p.breakthroughBonus) || 0}%）\n`;
     const claims = p.leapfrogClaimed || {};
     const entries = Object.entries(claims).filter(([, v]) => Array.isArray(v) && v.length);
     if (entries.length) {
-      o += '  已認領越級跳級（同境界同目標只跳一次）：\n';
-      for (const [k, list] of entries) o += `    ${getRealmInfo((REALM_CAPS.find((r) => r.key === k) || {}).min || 1).name}：${list.join('、')}\n`;
-    } else {
-      o += '  已認領越級跳級：尚無\n';
-    }
-    o += '  門檻：越級差 ≥10、傷害占比 ≥30%、單次最多 +60 級；大境界瓶頸鎖頂，溢出轉破境契機（上限 35）。\n';
+      o += '  已認領越級跳級（本境界同目標只跳一次）：\n';
+      for (const [k, list] of entries) {
+        const name = (UNIFIED_REALM_STAGES.find((r) => r.id === k) || REALM_CAPS.find((r) => r.key === k) || {}).name || k;
+        o += `    ${name}：${list.join('、')}\n`;
+      }
+    } else o += '  已認領越級跳級：尚無\n';
+    o += '  越級規則：越級差 ≥10、傷害占比 ≥30%、單次最多 +60 級；達當前鎖頂即停，溢出轉破境底蘊。\n';
+    o += '  （破境條件與執行請輸入 realm／breakthrough；本指令只管經驗進度與越級名單）\n';
     return o;
   },
 };

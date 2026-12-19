@@ -107,7 +107,7 @@ test('v110 百脈煉寶訣：主兵器 100%＋副兵器 35%、倍率上限 2.4',
   const w = pureWorld();
   const c = await newChar(w, 'lianbao', '煉寶測試', '20 20 20 20', '3');
   const p = c.player;
-  p.realm = 6;
+  w.d.leveling.setLevel(p, 1688); // 大乘境界（p.realm=8）才馭得動這批通天靈寶
   for (const [k, v] of Object.entries(p.equip)) if (v?.weapon) { v.equipped = null; delete p.equip[k]; }
   const ids = [
     'w-lingjie-treasure/qingzhu-fengyun-sword',

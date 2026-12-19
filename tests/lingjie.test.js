@@ -48,8 +48,8 @@ test('靈界／仙界境界階梯：L1–L2026 現行、L2027–L4599 預留，7
   assert.equal(activeLevelCap('lingjie'), 2026);
   assert.equal(activeLevelCap('xianjie'), 4599);
   assert.deepEqual(LINGJIE_REALM_STAGES.map((r) => [r.name, r.min, r.max]), [
-    ['凡人～築基', 1, 458], ['結丹', 459, 665], ['元嬰', 666, 986], ['化神', 987, 1110],
-    ['煉虛', 1111, 1368], ['合體', 1369, 1687], ['大乘', 1688, 2026],
+    ['凡人', 1, 19], ['練氣', 20, 229], ['築基', 230, 458], ['結丹', 459, 665],
+    ['元嬰', 666, 986], ['化神', 987, 1110], ['煉虛', 1111, 1368], ['合體', 1369, 1687], ['大乘', 1688, 2026],
   ]);
   assert.deepEqual(LINGJIE_REALMS_CONTINUATION.map((r) => [r.name, r.min, r.max]), [
     ['煉虛', 1111, 1368], ['合體', 1369, 1687], ['大乘', 1688, 2026],
@@ -58,8 +58,9 @@ test('靈界／仙界境界階梯：L1–L2026 現行、L2027–L4599 預留，7
     ['真仙', 2027, 2344, false], ['金仙', 2345, 2788, false], ['太乙', 2789, 3455, false],
     ['大羅', 3456, 4320, false], ['道祖', 4321, 4599, false],
   ]);
-  assert.equal(ALL_REALMS.length, 13);
-  for (const [L, stage] of [[1, '練氣初期'], [458, '築基圓滿'], [987, '化神初期'], [1110, '化神圓滿'],
+  assert.equal(ALL_REALMS.length, 14);
+  for (const [L, stage] of [[1, '凡人初期'], [19, '凡人圓滿'], [20, '練氣初期'], [216, '練氣圓滿'], [230, '築基初期'],
+    [458, '築基圓滿'], [987, '化神初期'], [1110, '化神圓滿'],
     [1111, '煉虛初期'], [1368, '煉虛圓滿'], [1688, '大乘初期'], [2026, '大乘圓滿'], [2027, '真仙初期'], [4599, '道祖圓滿']]) {
     assert.equal(fanrenStageOf(L), stage, `L${L} 境界`);
   }
@@ -77,9 +78,9 @@ test('靈界／仙界境界階梯：L1–L2026 現行、L2027–L4599 預留，7
 });
 
 test('越級鎖頂表：現行 458→2026、仙界五階預留、±50 前向 clamp 與舊 ±45 並存', async () => {
-  assert.deepEqual(LINGJIE_REALM_CAPS.map((r) => r.cap), [458, 665, 986, 1110, 1368, 1687, 2026]);
+  assert.deepEqual(LINGJIE_REALM_CAPS.map((r) => r.cap), [19, 229, 458, 665, 986, 1110, 1368, 1687, 2026]);
   assert.deepEqual(IMMORTAL_REALM_CAPS.map((r) => r.cap), [2344, 2788, 3455, 4320, 4599]);
-  assert.deepEqual(REALM_CAPS_FULL.map((r) => r.cap), [458, 665, 986, 1110, 1368, 1687, 2026, 2344, 2788, 3455, 4320, 4599]);
+  assert.deepEqual(REALM_CAPS_FULL.map((r) => r.cap), [19, 229, 458, 665, 986, 1110, 1368, 1687, 2026, 2344, 2788, 3455, 4320, 4599]);
   assert.equal(REALM_CAPS.length, 7, '舊 REALM_CAPS 保持舊語意');
   assert.equal(getRealmInfo(2026).cap, 4599);
   assert.equal(getFullRealmInfo(2026).cap, 2026);

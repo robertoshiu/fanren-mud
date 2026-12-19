@@ -56,21 +56,36 @@ export default [
       for (const [k, arr] of Object.entries(claimed)) {
         if (Array.isArray(arr) && arr.length) parts.push(`${k}：${arr.join('、')}`);
       }
-      let cond = '';
-      if (info.cap === 458) cond = '服用結金丹／完成武道破虛、蓬萊啟靈或門派結丹試煉';
-      else if (info.cap === 665) cond = '服用降塵丹／完成凝結元嬰心魔試煉';
-      else if (info.cap === 986) cond = '完成元磁神光或化神破境任務（並於小極宮開啟飛昇資格）';
-      else if (info.cap === 1110) cond = '匯出「飛昇玉簡」進入獨立靈界續作後突破煉虛';
-      else cond = '完成靈界渡劫與真靈洗鍊試煉';
+      const unified = !!(w.pureLingjie || L.isLingjiePlayer?.(me));
       const lines = [
-        '【境界・進度】',
-        `  等級：L${level}｜凡人修仙境界：${stage || (fr ? `${fr.name}（${fr.id}）` : info.name)}｜大境界：${info.name}（L${info.min}–L${info.cap}）`,
-        `  當前 cap：L${info.cap}｜next：L${info.next}（${info.nextRealm || info.nextName || '下一大境界'}）`,
-        `  breakthroughBonus：+${bonus}%（上限 35%）｜越級跳級已認領：${parts.length ? parts.join('；') : '（尚無）'}`,
-        `  破境提示：達 L${info.cap} 後輸入 breakthrough；${cond}。`,
-        '  越級：單挑高出 ≥10 級且傷害占比 ≥30% 可跳級（ΔL=min(floor((Lm-Lp)/2×k),60)）；觸及 cap 鎖頂，溢出轉 breakthroughBonus。',
-        '  查看靈氣界：realm aura｜完整玩法：guide realm／guide aura｜進度指令：leveling。',
+        '【境界總覽】',
+        `  目前境界與等級：${stage || (fr ? `${fr.name}（${fr.id}）` : info.name)}・L${level} / 鎖頂 L${info.cap}`,
+        `  大境界：${info.name}（L${info.min}–L${info.cap}）｜下一境界：L${info.next} ${info.nextRealm || info.nextName || '下一大境界'}`,
+        `  破境底蘊（breakthroughBonus）：+${bonus}%（上限 35%）｜越級跳級已認領：${parts.length ? parts.join('；') : '（尚無）'}`,
       ];
+      if (unified) {
+        const st = w.d.cultivate?.breakthroughStatus?.(me);
+        if (st?.top) {
+          lines.push('  破境：已達靈界大乘巔峰（L2026）；真仙至道祖（L2027–L4599）待仙界資料片開啟。');
+        } else if (st) {
+          lines.push(`  下階破境：${st.next.name}（一律於 L${st.cap} 衝擊${st.gap ? `，目前還差 ${st.gap} 級` : '，已達鎖頂'}）`);
+          lines.push('  破境條件：');
+          for (const c of st.checks) lines.push(`    ${c.ok ? '✓' : '・'} ${c.text}`);
+          if (st.atCap && st.missing.length === 0) lines.push('  條件已齊備：輸入 breakthrough 即可衝擊破境。');
+          else if (!st.atCap) lines.push(`  提示：距離【${st.next.name}】破境還差 ${st.gap} 級（需達 L${st.cap}）。`);
+        }
+      } else {
+        let cond = '';
+        if (info.cap === 458) cond = '服用結金丹／完成武道破虛、蓬萊啟靈或門派結丹試煉';
+        else if (info.cap === 665) cond = '服用降塵丹／完成凝結元嬰心魔試煉';
+        else if (info.cap === 986) cond = '完成元磁神光或化神破境任務（並於小極宮開啟飛昇資格）';
+        else if (info.cap === 1110) cond = '匯出「飛昇玉簡」進入獨立靈界續作後突破煉虛';
+        else cond = '完成靈界渡劫與真靈洗鍊試煉';
+        lines.push(`  破境條件：${cond}。`);
+        lines.push(`  破境提示：達 L${info.cap} 後輸入 breakthrough。`);
+      }
+      lines.push('  越級：單挑高出 ≥10 級且傷害占比 ≥30% 可跳級（ΔL=min(floor((Lm-Lp)/2×k),60)）；達當前鎖頂即停，溢出轉破境底蘊。');
+      lines.push('  查看靈氣界：realm aura｜進度：leveling｜完整玩法：guide realm／guide aura。');
       return me.tell(lines.join('\n') + '\n');
     },
   },
@@ -88,7 +103,7 @@ export default [
         const n = Number(parts[1]);
         if (!Number.isFinite(n)) return me.tell('用法：leveling set 〈等級整數〉，例如 leveling set 450。\n');
         const v = L.setLevel(me, n);
-        return me.tell(`已將境界進度等級設為 L${v}（${L.getRealmInfo(v).name}，當前上限 L${L.getCurrentRealmCap(v)}）。\n`);
+        return me.tell(`已將境界進度等級設為 L${v}（${L.realmInfoFor(me, v).name}，當前上限 L${L.realmInfoFor(me, v).cap}）。\n`);
       }
       return me.tell('用法：leveling 查看境界進度；leveling set N 設定測試用等級。\n');
     },

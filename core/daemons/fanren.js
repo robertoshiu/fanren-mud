@@ -717,6 +717,7 @@ const fanrenDaemon = {
       try {
         this.world?.d?.leveling?.syncExpFloor?.(p);
         this.world?.d?.leveling?.syncSkillsToPower?.(p, f.level);
+        this.world?.d?.leveling?.calibrateRealm?.(p);
       } catch { /* 選配 */ }
     }
     // 記錄法修軌；體修由 body.temper 獨立提升，主等級=max(法修,體修)。

@@ -43,7 +43,7 @@ export default [
       const coinName = w.pureLingjie ? '靈石' : '星團幣';
       let o = `${R.title(me)} ${me.short()}\n`;
       o += ' ─────────────────────────────────────────\n';
-      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${originName}　境界：{HIY}${unifiedRealm}{NOR}（破境第 ${me.realm} 階）　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${originName}　境界：{HIY}${unifiedRealm}{NOR}・L${curLevel}（鎖頂 L${realmCap}）　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
       o += L(`身負師門：${w.d.quest?.sectSummary?.(me) || '無'}`);
       const jobLine = w.d.jobtree?.scoreLine?.(me);

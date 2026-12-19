@@ -19,13 +19,15 @@ test('v109 突破丹七階有來源，缺少天劫怪時動態生成並可完成
   const c = await newChar(w, 'vbtaudit', '破境實測', '20 20 20 20', '3');
   const p = c.player;
   goto(w, p, 'w-lingjie-mortal/dayan-bamboo-ridge');
-  // 關掉靈界自有的簡化破境攔截，直接驗證通用 cultivate.breakthrough 的突破丹＋天劫化身流程。
-  p.fanren.lingjie.active = false;
-  // 金丹劫：common/thunder-spirit 原型不存在 → 動態生成天劫雷靈（L459）。
+  // v111 統一 9 階：直接驗證 cultivate.breakthrough 的條件檢查、動態天劫與原子同步。
+  // 築基→結丹：L458＋凝金丹／結金丹＋小雷劫（common/thunder-spirit 原型不存在 → 動態生成 L459 天劫雷靈）。
   p.level = 458; p.realm = 2; p.trialPassed = null; p.targets = [];
   p.exp = 2_000_000; p.maxNeiliBase = 5000; p.hp = p.maxHp; p.neili = p.maxNeili; p.jing = p.maxJing;
-  w.clone('common/jindan-pill').moveTo(p);
   let out = strip(await c.cmd('breakthrough'));
+  assert.match(out, /凝金丹|結金丹/, '未持突破丹時列出缺少條件');
+  assert.equal(p.realm, 2);
+  w.clone('common/jindan-pill').moveTo(p);
+  out = strip(await c.cmd('breakthrough'));
   assert.match(out, /天劫雷靈/, '缺少原型時生成金丹雷劫');
   const thunder = p.room().livings().find((l) => l.protoId === 'common/thunder-spirit');
   assert.ok(thunder, '天劫化身降臨房間');
@@ -38,27 +40,26 @@ test('v109 突破丹七階有來源，缺少天劫怪時動態生成並可完成
   w.rng.chance = () => true;
   try {
     out = strip(await c.cmd('breakthrough'));
-    assert.match(out, /突破到了「金丹」境界/);
+    assert.match(out, /突破到了「結丹」境界/);
     assert.equal(p.realm, 3);
+    assert.equal(p.level, 459, 'L458 → L459（結丹初期起跳，realm 與 level 原子同步）');
+    assert.ok(p.exp >= w.d.leveling.expForCap(459, p), 'p.exp 補足等級經驗下限');
   } finally { w.rng.chance = origChance; }
 
-  // 煉虛劫（高階沿用 star-tribulation）：用靈界自己的煉虛丹，動態生成 L1111 星劫化身。
+  // 化神→煉虛（無天劫）：L1110＋靈氣充盈 spirit_rich＋煉虛丹即可破境，不再生成星劫。
   p.level = 1110; p.realm = 5; p.trialPassed = null; p.targets = [];
   p.exp = 5_000_000; p.maxNeiliBase = 20000; p.hp = p.maxHp; p.neili = p.maxNeili; p.jing = p.maxJing;
+  const noPill = strip(await c.cmd('breakthrough'));
+  assert.match(noPill, /煉虛丹/, '化神→煉虛需要煉虛丹');
+  assert.equal(p.realm, 5);
   w.clone('common/lianxu-dan').moveTo(p);
-  out = strip(await c.cmd('breakthrough'));
-  assert.match(out, /星劫化身/);
-  const star = p.room().livings().find((l) => l.protoId === 'common/star-tribulation');
-  assert.ok(star, '星劫化身降臨');
-  assert.equal(star.level, 1111);
-  w.d.combat.die(star, p);
-  w.d.combat.stopAll(p); p.targets = [];
-  assert.equal(p.trialPassed, 'lianxu');
   w.rng.chance = () => true;
   try {
     out = strip(await c.cmd('breakthrough'));
     assert.match(out, /突破到了「煉虛」境界/);
     assert.equal(p.realm, 6);
+    assert.equal(p.level, 1111);
+    assert.equal(p.room().livings().some((l) => l.protoId === 'common/star-tribulation'), false, '煉虛破境不再生成星劫');
   } finally { w.rng.chance = origChance; }
 });
 

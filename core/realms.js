@@ -10,6 +10,7 @@ import {
   ALL_REALMS, REALM_LADDER, PLANES, IMMORTAL_SECTS, activeLevelCap, isImmortalLevel, isImmortalRealm,
   fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap,
   lingjieRealmOf, lingjieStageOf, immortalRealmOf,
+  UNIFIED_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel,
 } from './fanren-realms.js';
 import { FANREN_SECT_FAMILIES } from './content/fanren-sect-families.js';
 
@@ -35,7 +36,7 @@ export const SECT_TOTAL_SLOTS_WITH_LINGJIE = TOTAL_SECT_SLOTS;
 // 有效屬性只算玩家，NPC 維持原本以 level 為準的平衡；attrs 仍存基礎值，加成由境界即時計算。
 export const REALMS = [
   { id: 'mortal', name: '凡人', exp: 0, neili: 0, hp: 0, jing: 0, mult: 1.0, attrBonus: 0, basicBonus: 0, minLevel: 1, entryLevel: 1 },
-  { id: 'lianqi', name: '練氣', exp: 1000, neili: 100, hp: 40, jing: 20, mult: 1.1, attrBonus: 0.2, basicBonus: 0.1, minLevel: 1, entryLevel: 1 },
+  { id: 'lianqi', name: '練氣', exp: 1000, neili: 100, hp: 40, jing: 20, mult: 1.1, attrBonus: 0.2, basicBonus: 0.1, minLevel: 19, entryLevel: 20 },
   { id: 'zhuji', name: '築基', exp: 10000, neili: 300, hp: 120, jing: 60, mult: 1.15, attrBonus: 0.3, basicBonus: 0.15, item: 'zhuji', minLevel: 229, entryLevel: 230 },
   { id: 'jindan', name: '金丹', exp: 60000, neili: 600, hp: 300, jing: 120, mult: 1.25, attrBonus: 0.5, basicBonus: 0.25, item: 'jindan', trial: 'common/thunder-spirit', minLevel: 458, entryLevel: 459 },
   { id: 'yuanying', name: '元嬰', exp: 250000, neili: 1200, hp: 600, jing: 250, mult: 1.35, attrBonus: 0.7, basicBonus: 0.35, item: 'yuanying', trial: 'common/heart-demon', minLevel: 665, entryLevel: 666 },
@@ -168,4 +169,5 @@ export {
   ALL_REALMS, REALM_LADDER, PLANES, IMMORTAL_SECTS, activeLevelCap, isImmortalLevel, isImmortalRealm,
   fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap,
   lingjieRealmOf, lingjieStageOf, immortalRealmOf,
+  UNIFIED_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel,
 };

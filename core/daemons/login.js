@@ -110,6 +110,8 @@ export default {
     }
     // v106：既有存檔登入即套用主等級的氣血／精神成長與丹田基礎上限。
     if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.syncVitalsToLevel?.(p, p.level);
+    // v111：舊存檔 p.level 與 p.realm 脫鉤（如 L216 卻是凡人 0 階）登入自動校準，裝備門檻與顯示一致。
+    try { if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
@@ -126,6 +128,9 @@ export default {
     p.lostTo = {};
     p.rematch = {};
     p.room()?.broadcast(`${p.name}重新連線回來了。\n`, p);
+    if (p.level != null && Number.isFinite(Number(p.level))) {
+      try { w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }
+    }
     w.d.move.look(p);
     this.sendVitals(p);
     this.sendRoom(p);

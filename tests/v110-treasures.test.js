@@ -27,7 +27,7 @@ test('v110 六類兵器同時裝備：劍／刀／鞭／棍／法器／拳套並
   const w = pureWorld();
   const c = await newChar(w, 'vtreasure', '通天測試', '20 20 20 20', '3');
   const p = c.player;
-  p.realm = 6; // 大乘境界才馭得動玄天之寶級兵器（多數 dropLevel 高）
+  w.d.leveling.setLevel(p, 1688); // 統一 9 階：L1688 大乘（p.realm=8），玄天之寶級兵器需求元嬰以上
   const C = w.d.combat;
   const give = (protoId) => { const it = w.clone(protoId); it.moveTo(p); return it; };
   for (const [k, v] of Object.entries(p.equip)) if (v?.weapon) { v.equipped = null; delete p.equip[k]; }

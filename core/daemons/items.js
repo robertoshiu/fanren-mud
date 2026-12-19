@@ -142,8 +142,15 @@ export default {
 
   canEquip(me, it) {
     const need = this.reqRealm(it);
-    if (!me.isPlayer || (me.realm || 0) >= need) return null;
-    return `你的修為還不足以駕馭${it.name}（需要${REALMS[need].name}境界）。突破境界：打坐把內力上限練夠、湊齊材料後 breakthrough（輸入 breakthrough 會列出還差什麼；help realm）。`;
+    if (!me.isPlayer) return null;
+    // v111：裝備門檻與境界顯示共用同一判定（靈界玩家依 p.level 推得境界索引，其餘沿用 p.realm）。
+    const L = this.world?.d?.leveling;
+    const mine = L?.playerRealmIndex ? L.playerRealmIndex(me) : (me.realm || 0);
+    if (mine >= need) return null;
+    const needName = L?.realmInfoFor?.(me, REALMS[need]?.entryLevel || need)?.name || REALMS[need]?.name || '';
+    const lv = L?.levelOf?.(me) ?? me.level ?? '';
+    const stage = this.world?.d?.fanren?.stageOf?.(me) || '';
+    return `你的修為還不足以駕馭${it.name}（需要${needName}境界；目前${stage}${lv ? `・L${lv}` : ''}）。突破境界：達當前鎖頂並備齊丹藥／試煉後輸入 breakthrough（輸入 realm 查看完整條件；help realm）。`;
   },
 
   // ---------- 品質與詞綴 ----------

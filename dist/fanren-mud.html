@@ -2154,7 +2154,7 @@ __defs["core/realms.js"] = function (__exports, __require) {
 // 由這裡合併進 FAMILIES／SCHOOLS，讓所有 daemon 看到的都是同一份 53 派資料。
 
 const { SECT_FAMILIES, SECT_SCHOOLS } = __require("core/content/sects.js");
-const { FANREN_REALMS, FANREN_LADDER, FANREN_LEVEL_CAP, UNIFIED_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, ABSOLUTE_LEVEL_CAP, MAX_LEVEL_CAP, ACTIVE_LEVEL_CAP, LINGJIE_REALMS, LINGJIE_REALMS_CONTINUATION, LINGJIE_REALM_STAGES, IMMORTAL_REALMS, ALL_REALMS, REALM_LADDER, PLANES, IMMORTAL_SECTS, activeLevelCap, isImmortalLevel, isImmortalRealm, fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap, lingjieRealmOf, lingjieStageOf, immortalRealmOf } = __require("core/fanren-realms.js");
+const { FANREN_REALMS, FANREN_LADDER, FANREN_LEVEL_CAP, UNIFIED_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, ABSOLUTE_LEVEL_CAP, MAX_LEVEL_CAP, ACTIVE_LEVEL_CAP, LINGJIE_REALMS, LINGJIE_REALMS_CONTINUATION, LINGJIE_REALM_STAGES, IMMORTAL_REALMS, ALL_REALMS, REALM_LADDER, PLANES, IMMORTAL_SECTS, activeLevelCap, isImmortalLevel, isImmortalRealm, fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap, lingjieRealmOf, lingjieStageOf, immortalRealmOf, UNIFIED_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel } = __require("core/fanren-realms.js");
 const { FANREN_SECT_FAMILIES } = __require("core/content/fanren-sect-families.js");
 
 // 門派規模較大的三個世界：每個世界可多拜一個師門（最多同時兩位師父）；其他區域仍只收一位。
@@ -2179,7 +2179,7 @@ const SECT_TOTAL_SLOTS_WITH_LINGJIE = TOTAL_SECT_SLOTS;
 // 有效屬性只算玩家，NPC 維持原本以 level 為準的平衡；attrs 仍存基礎值，加成由境界即時計算。
 const REALMS = [
   { id: 'mortal', name: '凡人', exp: 0, neili: 0, hp: 0, jing: 0, mult: 1.0, attrBonus: 0, basicBonus: 0, minLevel: 1, entryLevel: 1 },
-  { id: 'lianqi', name: '練氣', exp: 1000, neili: 100, hp: 40, jing: 20, mult: 1.1, attrBonus: 0.2, basicBonus: 0.1, minLevel: 1, entryLevel: 1 },
+  { id: 'lianqi', name: '練氣', exp: 1000, neili: 100, hp: 40, jing: 20, mult: 1.1, attrBonus: 0.2, basicBonus: 0.1, minLevel: 19, entryLevel: 20 },
   { id: 'zhuji', name: '築基', exp: 10000, neili: 300, hp: 120, jing: 60, mult: 1.15, attrBonus: 0.3, basicBonus: 0.15, item: 'zhuji', minLevel: 229, entryLevel: 230 },
   { id: 'jindan', name: '金丹', exp: 60000, neili: 600, hp: 300, jing: 120, mult: 1.25, attrBonus: 0.5, basicBonus: 0.25, item: 'jindan', trial: 'common/thunder-spirit', minLevel: 458, entryLevel: 459 },
   { id: 'yuanying', name: '元嬰', exp: 250000, neili: 1200, hp: 600, jing: 250, mult: 1.35, attrBonus: 0.7, basicBonus: 0.35, item: 'yuanying', trial: 'common/heart-demon', minLevel: 665, entryLevel: 666 },
@@ -2347,6 +2347,11 @@ Object.defineProperty(__exports, "fanrenLevelGap", { enumerable: true, get: () =
 Object.defineProperty(__exports, "lingjieRealmOf", { enumerable: true, get: () => lingjieRealmOf });
 Object.defineProperty(__exports, "lingjieStageOf", { enumerable: true, get: () => lingjieStageOf });
 Object.defineProperty(__exports, "immortalRealmOf", { enumerable: true, get: () => immortalRealmOf });
+Object.defineProperty(__exports, "UNIFIED_REALM_STAGES", { enumerable: true, get: () => UNIFIED_REALM_STAGES });
+Object.defineProperty(__exports, "MORTAL_REALM", { enumerable: true, get: () => MORTAL_REALM });
+Object.defineProperty(__exports, "realmIndexOfLevel", { enumerable: true, get: () => realmIndexOfLevel });
+Object.defineProperty(__exports, "realmStageByIndex", { enumerable: true, get: () => realmStageByIndex });
+Object.defineProperty(__exports, "realmStageOfLevel", { enumerable: true, get: () => realmStageOfLevel });
 };
 __defs["core/content/sects.js"] = function (__exports, __require) {
 // 新增的外域師門內容：53 個可拜師師門＝靈界 4 派＋原有外域 9 派＋這裡的 40 派。
@@ -21259,24 +21264,58 @@ const IMMORTAL_REALMS = Object.freeze([
   { id: 'daozu', name: '道祖', min: 4321, max: 4599, mult: 10.0, suppress: 5.2, active: false, item: 'immortal/daozu', stages: ['初期', '中期', '後期', '圓滿'] },
 ]);
 
-// 現行資料片完整境界階梯：凡人～大乘（8 段；L1–L2026）。
+// v111 統一 9 階境界表（凡人～大乘）：p.realm 索引 0–8 ↔ 等級區間 ↔ 鎖頂 cap 嚴格 1 對 1。
+const UNIFIED_REALM_STAGES = Object.freeze([
+  { index: 0, id: 'mortal', key: 'mortal', name: '凡人', min: 1, cap: 19, next: 20, nextRealm: '練氣初期' },
+  { index: 1, id: 'lianqi', key: 'lianqi', name: '練氣', min: 20, cap: 229, next: 230, nextRealm: '築基初期' },
+  { index: 2, id: 'zhuji', key: 'zhuji', name: '築基', min: 230, cap: 458, next: 459, nextRealm: '結丹初期' },
+  { index: 3, id: 'jiedan', key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期' },
+  { index: 4, id: 'yuanying', key: 'yuanying', name: '元嬰', min: 666, cap: 986, next: 987, nextRealm: '化神初期' },
+  { index: 5, id: 'huashen', key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期' },
+  { index: 6, id: 'lianxu', key: 'lianxu', name: '煉虛', min: 1111, cap: 1368, next: 1369, nextRealm: '合體初期' },
+  { index: 7, id: 'heti', key: 'heti', name: '合體', min: 1369, cap: 1687, next: 1688, nextRealm: '大乘初期' },
+  { index: 8, id: 'daxing', key: 'daxing', name: '大乘', min: 1688, cap: 2026, next: 2027, nextRealm: '真仙初期（仙界資料片預留）', reservedNext: true },
+]);
+
+// 等級 → p.realm 索引（0..8）：單一真相，裝備需求與境界顯示共用。
+function realmIndexOfLevel(level) {
+  const L = Math.max(1, Math.round(Number(level) || 1));
+  const hit = UNIFIED_REALM_STAGES.find((s) => L >= s.min && L <= s.cap);
+  return hit ? hit.index : UNIFIED_REALM_STAGES[UNIFIED_REALM_STAGES.length - 1].index;
+}
+function realmStageByIndex(index) {
+  const i = Math.max(0, Math.min(UNIFIED_REALM_STAGES.length - 1, Math.round(Number(index) || 0)));
+  return UNIFIED_REALM_STAGES[i];
+}
+function realmStageOfLevel(level) {
+  return realmStageByIndex(realmIndexOfLevel(level));
+}
+
+// 現行資料片完整境界階梯：凡人～大乘（9 階；L1–L2026）。
+const MORTAL_REALM = Object.freeze({ id: 'mortal', name: '凡人', min: 1, max: 19, mult: 1.0, suppress: 1.0, stages: ['初期', '中期', '後期', '圓滿'] });
 const LINGJIE_REALMS = Object.freeze([
-  { id: 'lianqi', name: '練氣', min: 1, max: 229, mult: 1.0, suppress: 1.0, stages: ['初期', '中期', '後期', '圓滿'] },
+  MORTAL_REALM,
+  { id: 'lianqi', name: '練氣', min: 20, max: 229, mult: 1.0, suppress: 1.0, stages: ['初期', '中期', '後期', '圓滿'] },
   { id: 'zhuji', name: '築基', min: 230, max: 458, mult: 1.0, suppress: 1.0, stages: ['初期', '中期', '後期', '圓滿'] },
   ...FANREN_REALMS,
   ...LINGJIE_REALMS_CONTINUATION,
 ]);
 
-// 規格書的七列境界表（凡人～築基合併為一列，起跳 L1、鎖頂 L458）。
-const LINGJIE_REALM_STAGES = Object.freeze([
-  { id: 'mortal_zhuji', name: '凡人～築基', min: 1, max: 458, unlock: '靈界本土凡人開局；靈氣 3x–5x 加速修煉', active: true },
-  { id: 'jiedan', name: '結丹', min: 459, max: 665, unlock: '靈界外城門派外門試煉、低階靈礦與外圍妖林', active: true },
-  { id: 'yuanying', name: '元嬰', min: 666, max: 986, unlock: '天淵城外圍世家大比、青冥衛預備營與化神渡劫', active: true },
-  { id: 'huashen', name: '化神', min: 987, max: 1110, unlock: '三大出身匯流點、靈界飛昇台起點與青冥衛初階任務', active: true },
-  { id: 'lianxu', name: '煉虛', min: 1111, max: 1368, unlock: '地淵妖巢深層、雷鳴大陸洗靈池與廣寒界殘門', active: true },
-  { id: 'heti', name: '合體', min: 1369, max: 1687, unlock: '超十級真靈神獸雷鵬、噬金蟲王／啼魂獸完全體、蠻荒與魔劫前線', active: true },
-  { id: 'daxing', name: '大乘', min: 1688, max: 2026, unlock: '飛昇仙界門檻；莫簡離、八大真靈王、魔界三始祖、蟹道人、火須子、魔光與魔王馬良', active: true },
-]);
+// 規格書的 9 列境界表（凡人／練氣／築基各自獨立鎖頂，L1–L2026）。
+const STAGE_UNLOCKS = {
+  mortal: '靈界本土凡人開局；靈氣 3x–5x 加速；覺醒靈根後方可引氣入體',
+  lianqi: '風元外城四宗分脈與低階妖林；L229 服築基丹破境',
+  zhuji: '天淵城外城、青冥衛與地淵妖巢；渡小雷劫後結丹',
+  jiedan: '外城門派外門試煉、低階靈礦與外圍妖林；心魔試煉後元嬰',
+  yuanying: '天淵城外圍世家大比、青冥衛預備營；化神天劫後化神',
+  huashen: '三大出身匯流點、靈界飛昇台起點與青冥衛初階任務；煉虛丹破境',
+  lianxu: '地淵妖巢深層、雷鳴大陸洗靈池與廣寒界殘門；真靈精血或合體丹破境',
+  heti: '超十級真靈神獸雷鵬、噬金蟲王／啼魂獸完全體、蠻荒與魔劫前線；大乘天劫後大乘',
+  daxing: '飛昇仙界門檻；莫簡離、八大真靈王、魔界三始祖、蟹道人、火須子、魔光與魔王馬良',
+};
+const LINGJIE_REALM_STAGES = Object.freeze(
+  UNIFIED_REALM_STAGES.map((s) => ({ ...s, max: s.cap, active: true, unlock: STAGE_UNLOCKS[s.id] || '' })),
+);
 
 const ALL_REALMS = Object.freeze([...LINGJIE_REALMS, ...IMMORTAL_REALMS]);
 const REALM_LADDER = ALL_REALMS;
@@ -21324,9 +21363,10 @@ const IMMORTAL_SECTS = Object.freeze([
   { id: 'xian-hui', name: '灰界／九幽魔宗', law: '空間與煞氣法則', players: 4 },
 ]);
 
-// 全階梯（含舊界武道主體所對應的練氣／築基；L1–L458 人物等級完全不動）。
+// 全階梯（v111 加回凡人 L1–L19；練氣 L20–L229、築基 L230–L458，人物等級完全不動）。
 const FANREN_LADDER = [
-  { id: 'lianqi', name: '練氣', min: 1, max: 229 },
+  { id: 'mortal', name: '凡人', min: 1, max: 19 },
+  { id: 'lianqi', name: '練氣', min: 20, max: 229 },
   { id: 'zhuji', name: '築基', min: 230, max: 458 },
   ...FANREN_REALMS,
   ...LINGJIE_REALMS_CONTINUATION,
@@ -21334,7 +21374,8 @@ const FANREN_LADDER = [
 ];
 
 const FANREN_SUBSTAGE_THRESHOLDS = Object.freeze({
-  lianqi: [1, 60, 120, 180],
+  mortal: [1, 6, 11, 16],
+  lianqi: [20, 70, 120, 180],
   zhuji: [230, 300, 370, 430],
   jiedan: [459, 500, 560, 620],
   yuanying: [666, 720, 800, 900],
@@ -21359,7 +21400,7 @@ function fanrenSubStage(level) {
   const L = Math.max(1, Math.min(ABSOLUTE_LEVEL_CAP, Math.round(Number(level) || 1)));
   const realm = fanrenRealmOf(L);
   const th = FANREN_SUBSTAGE_THRESHOLDS[realm.id];
-  if (!th) return L <= 229 ? '初期' : '中期';
+  if (!th) return L <= 19 ? '初期' : L <= 229 ? '中期' : '後期';
   let idx = 0;
   for (let i = 0; i < th.length; i++) if (L >= th[i]) idx = i;
   return ['初期', '中期', '後期', '圓滿'][idx] || '初期';
@@ -21407,6 +21448,11 @@ Object.defineProperty(__exports, "MAX_LEVEL_CAP", { enumerable: true, get: () =>
 Object.defineProperty(__exports, "FANREN_REALMS", { enumerable: true, get: () => FANREN_REALMS });
 Object.defineProperty(__exports, "LINGJIE_REALMS_CONTINUATION", { enumerable: true, get: () => LINGJIE_REALMS_CONTINUATION });
 Object.defineProperty(__exports, "IMMORTAL_REALMS", { enumerable: true, get: () => IMMORTAL_REALMS });
+Object.defineProperty(__exports, "UNIFIED_REALM_STAGES", { enumerable: true, get: () => UNIFIED_REALM_STAGES });
+Object.defineProperty(__exports, "realmIndexOfLevel", { enumerable: true, get: () => realmIndexOfLevel });
+Object.defineProperty(__exports, "realmStageByIndex", { enumerable: true, get: () => realmStageByIndex });
+Object.defineProperty(__exports, "realmStageOfLevel", { enumerable: true, get: () => realmStageOfLevel });
+Object.defineProperty(__exports, "MORTAL_REALM", { enumerable: true, get: () => MORTAL_REALM });
 Object.defineProperty(__exports, "LINGJIE_REALMS", { enumerable: true, get: () => LINGJIE_REALMS });
 Object.defineProperty(__exports, "LINGJIE_REALM_STAGES", { enumerable: true, get: () => LINGJIE_REALM_STAGES });
 Object.defineProperty(__exports, "ALL_REALMS", { enumerable: true, get: () => ALL_REALMS });
@@ -24166,20 +24212,10 @@ const lingjieDaemon = {
       };
       story.__lingjieAskWrapped = true;
     }
-    // 3) 突破：靈界玩家走 L987→L2026 大境界鎖頂；舊玩家仍走原本 REALMS 表。
+    // 3) 突破：v111 統一 9 階破境已併入 cultivate.breakthrough（靈界／人界共用入口，按玩家分流）；
+    // 不再另套 lingjie.breakthrough 檢查，避免兩套境界系統打架。
     const cult = world.d.cultivate;
-    if (cult?.breakthrough && !cult.__lingjieBreakthroughWrapped) {
-      const orig = cult.breakthrough;
-      cult.breakthrough = function (me) {
-        if (world.d.lingjie?.isActive?.(me)) {
-          const msg = world.d.lingjie.breakthrough(me);
-          if (typeof msg === 'string' && msg) me.tell?.(msg);
-          return msg;
-        }
-        return orig.call(this, me);
-      };
-      cult.__lingjieBreakthroughWrapped = true;
-    }
+    if (cult?.breakthrough) cult.__lingjieBreakthroughWrapped = true;
     // 4) 擊殺通知：記錄終局魔王／雷鵬擊殺，供接引台與後續系統使用。
     const combat = world.d.combat;
     if (combat?.die && !combat.__lingjieDieWrapped) {
@@ -24753,7 +24789,7 @@ const lingjieDaemon = {
     const level = Math.round(Number(payload.level));
     F.setLevel(p, level);
     p.level = level;
-    p.realm = level >= 987 ? 5 : (level >= 666 ? 4 : level >= 459 ? 3 : 2);
+    this.world.d.leveling?.calibrateRealm?.(p);
 
     // 靈根（含純度；laws 欄位前向預留）。
     if (payload.linggen) {
@@ -25450,43 +25486,12 @@ const lingjieDaemon = {
   purifyRoot(p) { return this.wash(p, 'purify'); },
   awakenSecondaryRoot(p, rootId) { return this.wash(p, `awaken ${rootId}`); },
 
-  // ── 靈界大境界突破（L458→459→666→987→1111→1369→1688→2026；仙界保留）──────
+  // ── 靈界大境界突破：v111 起統一 9 階破境由 cultivate.breakthrough 執行（此為相容舊呼叫入口）──────
   breakthrough(p) {
-    const F = this.world.d.fanren;
-    const L = this.world.d.leveling?.levelOf?.(p) ?? F.levelOf(p);
-    const info = this.world.d.leveling?.realmInfoFor?.(p, L) || null;
-    const cap = info?.cap || (L >= 1688 ? LINGJIE_LEVEL_CAP : F.levelOf(p));
-    if (L < cap) return `你的境界尚未到達當前大境界圓滿（L${cap}；目前 L${L}），無需破境；繼續歷練、完成主線或服用丹藥提升修為。\n`;
-    if (L >= LINGJIE_LEVEL_CAP) {
-      return '你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。\n';
-    }
-    const binds = [
-      [458, 459, '結丹初期', '結丹'], [665, 666, '元嬰初期', '元嬰'], [986, 987, '化神初期', '化神'],
-      [1110, 1111, '煉虛初期', '煉虛'], [1368, 1369, '合體初期', '合體'], [1687, 1688, '大乘初期', '大乘'],
-    ];
-    const next = binds.find(([from]) => from === L);
-    if (!next) {
-      const ni = this.world.d.leveling?.realmInfoFor?.(p, L + 1);
-      return ni?.reservedNext ? '仙界通道尚未開啟，無法突破至真仙境。\n' : `目前等級 L${L} 不在大境界鎖頂，無法破境。\n`;
-    }
-    const [, to, nextRealm, shortName] = next;
-    // 心性／根骨／法寶底蘊決定成功率；失敗不走火入魔，只消耗破境契機。
-    const bonus = Number(p.breakthroughBonus) || 0;
-    const chance = Math.max(0.35, Math.min(0.95, 0.62 + ((Number(p.attrs?.con) || 20) - 20) / 100 + bonus / 100));
-    if (!this.world.rng.chance(chance)) {
-      p.breakthroughBonus = Math.max(0, bonus - 5);
-      return `你衝擊「${shortName}」瓶頸失敗，靈力反震得經脈微微發麻，卻未傷及道基；破境契機 -5%（目前 +${p.breakthroughBonus}%）。整備後可再輸入 breakthrough。\n`;
-    }
-    const target = Math.min(IMMORTAL_LEVEL_CAP, to + (to === 2027 ? 0 : 5));
-    F.setLevel(p, Math.min(target, 2026));
-    p.level = F.levelOf(p);
-    p.breakthroughBonus = 0;
-    p.trialPassed = null;
-    p.realm = to <= 229 ? 1 : to <= 458 ? 2 : to <= 665 ? 3 : to <= 986 ? 4 : to <= 1110 ? 5 : to <= 1368 ? 6 : to <= 2026 ? 7 : 8;
-    p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili;
-    try { this.world.d.login?.sendVitals?.(p); } catch { /* 選配 */ }
-    try { this.world.d.login?.save?.(p); } catch { /* 選配 */ }
-    return `{HIY}一聲清鳴自丹田響徹靈界，桎梏應聲而破！你突破至「${nextRealm}」，靈氣灌體：L${L} → L${p.level}（+${p.level - L} 級緩衝）。{NOR}\n`;
+    const cult = this.world.d.cultivate;
+    if (!cult?.breakthrough) return '';
+    const r = cult.breakthrough(p);
+    return typeof r === 'string' ? r : '';
   },
 
   // ── 狀態、指令入口 ────────────────────────────────────────────────
@@ -30642,6 +30647,7 @@ const fanrenDaemon = {
       try {
         this.world?.d?.leveling?.syncExpFloor?.(p);
         this.world?.d?.leveling?.syncSkillsToPower?.(p, f.level);
+        this.world?.d?.leveling?.calibrateRealm?.(p);
       } catch { /* 選配 */ }
     }
     // 記錄法修軌；體修由 body.temper 獨立提升，主等級=max(法修,體修)。
@@ -34899,6 +34905,8 @@ __exports.default = {
     }
     // v106：既有存檔登入即套用主等級的氣血／精神成長與丹田基礎上限。
     if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.syncVitalsToLevel?.(p, p.level);
+    // v111：舊存檔 p.level 與 p.realm 脫鉤（如 L216 卻是凡人 0 階）登入自動校準，裝備門檻與顯示一致。
+    try { if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
@@ -34915,6 +34923,9 @@ __exports.default = {
     p.lostTo = {};
     p.rematch = {};
     p.room()?.broadcast(`${p.name}重新連線回來了。\n`, p);
+    if (p.level != null && Number.isFinite(Number(p.level))) {
+      try { w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }
+    }
     w.d.move.look(p);
     this.sendVitals(p);
     this.sendRoom(p);
@@ -35441,8 +35452,18 @@ Object.defineProperty(__exports, "SHICHEN", { enumerable: true, get: () => SHICH
 __defs["core/daemons/cultivate.js"] = function (__exports, __require) {
 // 修練：打坐、吐納、運功療傷、丹藥、修真境界突破與天劫。
 
-const { REALMS } = __require("core/realms.js");
+const { REALMS, fanrenStageOf, realmIndexOfLevel, UNIFIED_REALM_STAGES } = __require("core/realms.js");
 
+// v111 統一 9 階破境條件表：依目標境界索引（1..8）列出突破丹與天劫／靈氣／真靈精血需求。
+const UNIFIED_TRIALS = Object.freeze({ 3: '小雷劫', 4: '心魔試煉', 5: '化神天劫', 8: '大乘天劫' });
+const UNIFIED_PILLS = Object.freeze({
+  2: { key: 'zhuji', label: '築基丹', alt: ['zhuji-dan', '築基丹'] },
+  3: { key: 'jindan', label: '凝金丹／結金丹', alt: ['jindan-pill', 'jiejin-dan', '凝金丹', '結金丹', 'zhuji-dan', '築基丹'] },
+  4: { key: 'yuanying', label: '降塵丹／元嬰果', alt: ['jiangchen-dan', '降塵丹', 'yuanying-fruit', '元嬰果', 'yuanying-dan'] },
+  5: { key: 'huashen', label: '化神丹／補天丹', alt: ['huashen-dan', 'butian-dan', '化神丹', '補天丹'] },
+  6: { key: 'lianxu', label: '煉虛丹', alt: ['lianxu-dan', '煉虛丹'] },
+  7: { key: 'heti', label: '合體丹或真靈精血', alt: ['heti-dan', '合體丹'] },
+});
 __exports.default = {
   init(world) {
     this.world = world;
@@ -35594,9 +35615,14 @@ __exports.default = {
     this.world.d.login.sendVitals(me);
   },
 
-  // 依目前等級對齊 REALMS 索引：凡人(0) 練氣(1:L1-229) 築基(2:L230-458) 結丹(3:L459-665) 元嬰(4:L666-986) ...
-  // 舊存檔若沒有落地 p.level 且戰力低，沿用 p.realm+1；有等級進度者由 curLevel 決定下一階與門檻。
+  // v111：靈界玩家走統一 9 階（凡人 0／練氣 1／築基 2／結丹 3／元嬰 4／化神 5／煉虛 6／合體 7／大乘 8），
+  // 由 breakthroughStatus 判定；舊人界玩家沿用 p.realm+1 與 REALMS 門檻（相容 v42/v47/v63/v103）。
   nextRealmFor(me) {
+    if (this.isUnifiedRealmPlayer(me)) {
+      const st = this.breakthroughStatus(me);
+      const idx = st.nextIndex;
+      return { idx, next: st.next ? { ...REALMS[idx], ...st.next } : null, curLevel: st.level, enforceLevelGate: true, tracked: true, unified: true, status: st };
+    }
     const w = this.world;
     const curLevel = w.d.leveling?.levelOf?.(me) ?? w.d.skills.power(me);
     const explicitLevel = me.level !== null && me.level !== undefined && Number.isFinite(Number(me.level));
@@ -35605,7 +35631,8 @@ __exports.default = {
       const nextIdx = me.realm + 1;
       return { idx: nextIdx, next: REALMS[nextIdx] || null, curLevel, enforceLevelGate };
     }
-    if (me.realm === 0 && !w.pureLingjie) return { idx: 1, next: REALMS[1], curLevel, enforceLevelGate }; // 凡人先破練氣
+    // 舊人界凡人→練氣沿用無等級門檻（v111 靈界 9 階的 L19 門檻只作用於統一／靈界玩家）。
+    if (me.realm === 0 && !w.pureLingjie) return { idx: 1, next: { ...REALMS[1], minLevel: 1, entryLevel: 1 }, curLevel, enforceLevelGate };
     let curIdx = 1;
     for (let i = 2; i < REALMS.length; i++) {
       if (curLevel >= (REALMS[i].entryLevel || 1)) curIdx = i;
@@ -35614,7 +35641,156 @@ __exports.default = {
     return { idx: nextIdx, next: REALMS[nextIdx] || null, curLevel, enforceLevelGate, tracked: true };
   },
 
+  // ── v111 統一 9 階破境（靈界）：p.realm 0–8 ↔ p.level ↔ cap 單一真相 ──
+  isUnifiedRealmPlayer(me) {
+    const w = this.world;
+    if (!me || me.isPlayer === false) return false;
+    return !!(w?.pureLingjie || w?.d?.leveling?.isLingjiePlayer?.(me));
+  },
+
+  _pillMatches(o, spec) {
+    if (!o) return false;
+    if (o.pill?.effect === 'realm' && o.pill.realm === spec.key) return true;
+    const bare = String(o.protoId || '').split('/').pop();
+    const names = [bare, o.name, ...(o.ids || [])];
+    return spec.alt.some((a) => names.includes(a));
+  },
+
+  _findPill(me, spec) {
+    if (!spec || !Array.isArray(me?.inv)) return null;
+    return me.inv.find((o) => this._pillMatches(o, spec)) || null;
+  },
+
+  _hasTrueBlood(me) {
+    return (me?.inv || []).some((o) => o && (o.protoId === 'w-lingjie-wilds/zhenling-jingxue'
+      || String(o.name || '').includes('真靈精血') || (o.ids || []).includes('真靈精血')));
+  },
+
+  _hasAwakenedRoot(me) {
+    const f = me?.fanren || {};
+    if (f.root || f.linggen) return true;
+    try { return !!this.world.d.lingjie?.rootProfile?.(me)?.primary; } catch { return false; }
+  },
+
+  _isSpiritRich(me) {
+    const room = me?.room?.();
+    if (room?.aura === 'spirit_rich' || room?.has?.('spirit_rich')) return true;
+    try { return this.world.d.fanren?.auraOf?.(me) === 'spirit_rich'; } catch { return false; }
+  },
+
+  // 破境條件單一判定：realm 指令與 breakthrough 共用同一份 checks／missing。
+  breakthroughStatus(me) {
+    const w = this.world;
+    const Lw = w.d.leveling;
+    const lv = Lw?.levelOf?.(me) ?? (Number(me?.level) || 1);
+    const stage = Lw?.realmInfoFor?.(me, lv) || null;
+    const idx = Number.isFinite(stage?.index) ? stage.index : realmIndexOfLevel(lv);
+    const cap = stage?.cap ?? lv;
+    const gap = Math.max(0, cap - lv);
+    const base = { mode: 'unified', level: lv, stage, stageIndex: idx, cap, gap, atCap: gap === 0, ready: false, missing: [], checks: [] };
+    if (idx >= UNIFIED_REALM_STAGES.length - 1) {
+      return { ...base, top: true, next: null, nextIndex: null, missing: ['已立於靈界大乘巔峰（L2026）；真仙至道祖（L2027–L4599）待仙界資料片開啟'] };
+    }
+    const nextIdx = idx + 1;
+    const nextStage = Lw?.realmInfoFor?.(me, cap + 1) || null;
+    const nextDef = REALMS[nextIdx] || {};
+    const trialLabel = UNIFIED_TRIALS[nextIdx] || '';
+    const trial = trialLabel ? (nextDef.trial || null) : null;
+    const next = {
+      index: nextIdx, id: nextDef.id || nextStage?.key || '', key: nextStage?.key || '', name: nextStage?.name || nextDef.name || '',
+      entryLevel: nextDef.entryLevel || nextStage?.min || cap + 1, minLevel: nextDef.minLevel, cap: nextStage?.cap || cap,
+      trial, trialLabel,
+    };
+    const checks = [];
+    checks.push({ key: 'level', ok: gap === 0, text: gap === 0 ? `已達 L${cap}（${stage?.name || ''}圓滿）` : `等級需達 L${cap}（目前 L${lv}，還差 ${gap} 級）` });
+    if (nextIdx === 1) checks.push({ key: 'root', ok: this._hasAwakenedRoot(me), text: '須覺醒靈根（到世家測靈廳 linggen test）' });
+    if (nextIdx <= 2 && nextDef.neili) checks.push({ key: 'neili', ok: (Number(me?.maxNeili) || 0) >= nextDef.neili, text: `內力上限需達 ${nextDef.neili}（目前 ${me?.maxNeili}）——dazuo 打坐提升` });
+    const pillSpec = UNIFIED_PILLS[nextIdx];
+    if (pillSpec) {
+      const ok = nextIdx === 7 ? !!(this._findPill(me, pillSpec) || this._hasTrueBlood(me)) : !!this._findPill(me, pillSpec);
+      checks.push({ key: 'pill', ok, text: `需${pillSpec.label}（坊市可購或首領掉落）` });
+    }
+    if (nextIdx === 6) checks.push({ key: 'spirit', ok: this._isSpiritRich(me), text: '需於靈氣充盈（spirit_rich）之地悟道' });
+    if (next.trial) checks.push({ key: 'trial', ok: me?.trialPassed === next.id, text: `需渡過${trialLabel}（擊敗天劫化身後再輸入 breakthrough）` });
+    checks.push({ key: 'hp', ok: (Number(me?.hp) || 0) >= (Number(me?.maxHp) || 0) * 0.8, text: '氣血需在八成以上' });
+    const missing = checks.filter((c) => !c.ok).map((c) => c.text);
+    return { ...base, next, nextIndex: nextIdx, checks, missing, ready: missing.length === 0 };
+  },
+
+  _unifiedBreakthrough(me) {
+    const w = this.world;
+    const Lw = w.d.leveling;
+    const say = (s) => { me.tell(String(s).endsWith('\n') ? s : `${s}\n`); return s; };
+    if (me.isFighting()) return say('戰鬥中無法突破！');
+    const st = this.breakthroughStatus(me);
+    if (st.top || !st.next) {
+      return say('你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。');
+    }
+    const next = st.next;
+    if (!st.atCap) {
+      const extra = st.checks.filter((c) => !c.ok && c.key !== 'level').map((c) => c.text).join('；');
+      return say(`距離【${next.name}】破境還差 ${st.gap} 級（需達 L${st.cap}，目前 L${st.level}）。${extra ? `達標後仍需：${extra}。` : ''}輸入 realm 查看完整破境條件。`);
+    }
+    const hardLacks = st.checks.filter((c) => !c.ok && c.key !== 'trial');
+    if (hardLacks.length) {
+      return say(`你想要突破到「${next.name}」境界，但是：\n  ${st.missing.join('\n  ')}`);
+    }
+    const trialCheck = st.checks.find((c) => c.key === 'trial');
+    if (trialCheck && !trialCheck.ok) {
+      const room = me.room();
+      if (room?.has?.('city') || room?.has?.('safe')) return say('天劫將至！在城裡渡劫會殃及無辜，請到荒郊野外再突破。');
+      if (!next.trial) return say(`你需要先完成「${next.trialLabel}」試煉。`);
+      if (!w.protos.has(next.trial)) w.protos.set(next.trial, this.trialProtoFor({ ...REALMS[st.nextIndex], trial: next.trial, entryLevel: next.entryLevel, minLevel: next.minLevel, name: next.name }, me));
+      const trial = w.clone(next.trial);
+      trial.trialFor = me;
+      trial.moveTo(room);
+      room.broadcast(`{HIM}天空驟然變色，${trial.name}降臨在${me.name}面前！{NOR}\n`, me);
+      me.tell(`{HIM}你運起全身功力衝擊${next.name}關隘，天地感應，${trial.name}降臨了！擊敗它才能突破！{NOR}\n`);
+      w.d.combat.startFight(trial, me, 'kill');
+      return `天劫降臨：${trial.name}`;
+    }
+    const pillSpec = UNIFIED_PILLS[st.nextIndex];
+    const pill = pillSpec ? this._findPill(me, pillSpec) : null;
+    let chance = 0.6 + ((Number(me.attr?.('con')) || 20) + (Number(me.attr?.('luck')) || 20) - 40) / 100 + (Number(me.breakthroughBonus) || 0) / 100;
+    let bodyNote = '';
+    if (st.nextIndex === 8) {
+      const bm = w.d.body?.modifiers?.(me) || {};
+      const res = Number(bm.resonanceBonus) || 1;
+      const bonusBody = Math.max(0, Math.min(0.2, (res - 1) * 0.5 + (Number(me.fanren?.body?.tiLevel) || 1) / 40000));
+      chance += bonusBody;
+      if (bonusBody > 0) bodyNote = `；體修／法體共鳴加成 +${Math.round(bonusBody * 100)}%`;
+    }
+    chance = Math.max(0.05, Math.min(0.95, chance));
+    me.act(`${me.name}盤膝而坐，周身真氣鼓盪，衣袍無風自動。\n`, `你盤膝而坐，將全身真氣聚於丹田，向${next.name}的關隘發起衝擊……\n`);
+    if (w.rng.chance(chance)) {
+      if (pill) pill.moveTo(null);
+      const fromLevel = st.level;
+      const nextEntry = Number(next.entryLevel) || st.cap + 1;
+      // 原子同步：p.realm(目標階)＋p.level(下一階起跳)＋p.exp(補足等級經驗下限)
+      me.realm = st.nextIndex;
+      Lw._setLevel(me, nextEntry);
+      me.realm = st.nextIndex;
+      if (me.fanren?.lingjie?.active) me.fanren.level = me.level;
+      Lw.syncExpToLevel(me, me.level);
+      me.breakthroughBonus = 0;
+      me.trialPassed = null;
+      me.fullHeal?.();
+      me.food = me.maxFood; me.water = me.maxWater;
+      try { w.d.login?.sendVitals?.(me); } catch { /* 選配 */ }
+      const capNow = Lw.realmInfoFor(me, me.level)?.cap ?? st.cap;
+      const msg = `{HIY}一聲輕響在體內迴盪，桎梏應聲而破！你突破到了「${next.name}」境界！{NOR}\n目前境界：${fanrenStageOf(me.level)}・L${me.level} / 鎖頂 L${capNow}（L${fromLevel} → L${me.level}${bodyNote}）`;
+      me.tell(`${msg}\n`);
+      try { w.d.channel?.system?.(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`); } catch { /* 選配 */ }
+      try { w.d.login?.save?.(me); } catch { /* 選配 */ }
+      return msg;
+    }
+    const bonusNow = Math.min(35, (Number(me.breakthroughBonus) || 0) + 5);
+    me.breakthroughBonus = bonusNow;
+    return say(`{HIR}真氣在${next.name}關隘前反震而回，經脈微微發麻，道基未損；破境底蘊累積 +5%（目前 +${bonusNow}%）。整備後可再輸入 breakthrough。{NOR}`);
+  },
+
   breakthrough(me) {
+    if (this.isUnifiedRealmPlayer(me)) return this._unifiedBreakthrough(me);
     const w = this.world;
     const { idx: nextIdx, next, curLevel, enforceLevelGate } = this.nextRealmFor(me);
     if (!next) return me.tell('你已經到達這個世界所能容納的最高境界了。\n');
@@ -35718,9 +35894,10 @@ __exports.default = {
   },
 
   // 天劫 NPC 被打倒時呼叫
+  // 天劫 NPC 被打倒時呼叫（兼容 legacy REALMS 與統一 9 階表）
   onTrialKilled(p, npc) {
     const next = this.nextRealmFor(p).next;
-    if (!next || npc.protoId !== next.trial) return false;
+    if (!next || !next.trial || npc.protoId !== next.trial) return false;
     p.trialPassed = next.id;
     p.tell(`{HIY}你渡過了天劫！趁著天地靈氣還在，快輸入 breakthrough 突破到${next.name}！{NOR}\n`);
     return true;
@@ -35730,6 +35907,8 @@ const ITEM_NAMES = {
   zhuji: '築基丹', jindan: '凝金丹', yuanying: '降塵丹', huashen: '化神丹／煉虛丹／合體丹／渡劫丹',
 };
 
+Object.defineProperty(__exports, "UNIFIED_TRIALS", { enumerable: true, get: () => UNIFIED_TRIALS });
+Object.defineProperty(__exports, "UNIFIED_PILLS", { enumerable: true, get: () => UNIFIED_PILLS });
 Object.defineProperty(__exports, "ITEM_NAMES", { enumerable: true, get: () => ITEM_NAMES });
 };
 __defs["core/daemons/quest.js"] = function (__exports, __require) {
@@ -37995,8 +38174,15 @@ __exports.default = {
 
   canEquip(me, it) {
     const need = this.reqRealm(it);
-    if (!me.isPlayer || (me.realm || 0) >= need) return null;
-    return `你的修為還不足以駕馭${it.name}（需要${REALMS[need].name}境界）。突破境界：打坐把內力上限練夠、湊齊材料後 breakthrough（輸入 breakthrough 會列出還差什麼；help realm）。`;
+    if (!me.isPlayer) return null;
+    // v111：裝備門檻與境界顯示共用同一判定（靈界玩家依 p.level 推得境界索引，其餘沿用 p.realm）。
+    const L = this.world?.d?.leveling;
+    const mine = L?.playerRealmIndex ? L.playerRealmIndex(me) : (me.realm || 0);
+    if (mine >= need) return null;
+    const needName = L?.realmInfoFor?.(me, REALMS[need]?.entryLevel || need)?.name || REALMS[need]?.name || '';
+    const lv = L?.levelOf?.(me) ?? me.level ?? '';
+    const stage = this.world?.d?.fanren?.stageOf?.(me) || '';
+    return `你的修為還不足以駕馭${it.name}（需要${needName}境界；目前${stage}${lv ? `・L${lv}` : ''}）。突破境界：達當前鎖頂並備齊丹藥／試煉後輸入 breakthrough（輸入 realm 查看完整條件；help realm）。`;
   },
 
   // ---------- 品質與詞綴 ----------
@@ -41242,7 +41428,7 @@ __exports.default = {
 __defs["core/daemons/leveling.js"] = function (__exports, __require) {
 // 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
 // 所有玩家都參與等級進度；p.level 未明設（舊存檔 null）時以技能上限估算，首次跳級再落地並同步補足經驗。
-const { REALMS } = __require("core/realms.js");
+const { REALMS, UNIFIED_REALM_STAGES, realmIndexOfLevel, realmStageByIndex } = __require("core/realms.js");
 
 const REALM_CAPS = Object.freeze([
   { key: 'lianqi_zhuji', name: '練氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
@@ -41256,15 +41442,12 @@ const REALM_CAPS = Object.freeze([
 const REALM_BRACKETS = REALM_CAPS;
 
 // 《靈界篇》現行大境界鎖頂（L2026 大乘大圓滿止）；舊 EXPORT REALM_CAPS 保留人界／舊版語意。
-const LINGJIE_REALM_CAPS = Object.freeze([
-  { key: 'lianqi_zhuji', name: '凡人～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期', plane: 'lingjie', active: true },
-  { key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期', plane: 'lingjie', active: true },
-  { key: 'yuanying', name: '元嬰', min: 666, cap: 986, next: 987, nextRealm: '化神初期', plane: 'lingjie', active: true },
-  { key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期', plane: 'lingjie', active: true },
-  { key: 'lianxu', name: '煉虛', min: 1111, cap: 1368, next: 1369, nextRealm: '合體初期', plane: 'lingjie', active: true },
-  { key: 'heti', name: '合體', min: 1369, cap: 1687, next: 1688, nextRealm: '大乘初期', plane: 'lingjie', active: true },
-  { key: 'daxing', name: '大乘', min: 1688, cap: 2026, next: 2027, nextRealm: '真仙初期（仙界資料片預留）', plane: 'lingjie', active: true, reservedNext: true },
-]);
+// v111 靈界統一 9 階鎖頂（凡人～大乘；p.realm 0–8 與等級區間嚴格 1 對 1）。
+const LINGJIE_REALM_CAPS = Object.freeze(UNIFIED_REALM_STAGES.map((s) => Object.freeze({
+  key: s.id, name: s.name, min: s.min, cap: s.cap, next: s.next, nextRealm: s.nextRealm,
+  index: s.index, plane: 'lingjie', active: true,
+  ...(s.reservedNext ? { reservedNext: true } : {}),
+})));
 const LINGJIE_ACTIVE_CAPS = LINGJIE_REALM_CAPS;
 // 仙界五階（L2027–L4599）前向資料；active=false，本版不能遊玩突破。
 const IMMORTAL_REALM_CAPS = Object.freeze([
@@ -41428,6 +41611,33 @@ __exports.default = {
     return this.realmInfoFor(p, level).cap;
   },
 
+  // v111 單一真相：靈界玩家的 p.realm（0–8）永遠由 p.level 推得；舊存檔登入自動校準。
+  _syncRealmFromLevel(p) {
+    if (!p || !this.isLingjiePlayer(p)) return p?.realm;
+    const lv = Number(p.level);
+    if (!Number.isFinite(lv)) return p.realm;
+    const idx = realmIndexOfLevel(lv);
+    if (p.realm !== idx) p.realm = idx;
+    return idx;
+  },
+
+  calibrateRealm(p) {
+    if (!p) return 0;
+    if (this.isLingjiePlayer(p)) return this._syncRealmFromLevel(p);
+    return Number(p.realm) || 0;
+  },
+
+  // 裝備需求與境界顯示共用的同一判定：靈界玩家依等級推得境界索引，其餘沿用 p.realm。
+  playerRealmIndex(p) {
+    if (!p) return 0;
+    if (this.isLingjiePlayer(p)) return realmIndexOfLevel(this.levelOf(p));
+    return Math.max(0, Math.round(Number(p.realm) || 0));
+  },
+
+  stageOfRealm(p) {
+    return realmStageByIndex(this.playerRealmIndex(p));
+  },
+
   isActive(p) {
     // 預設 Player 的 p.level 仍可為 null（等待第一次越級或兼容舊存檔），但不再被當成「未啟用」。
     return !!p && ((typeof p.level === 'number' && Number.isFinite(p.level)) || p.isPlayer === true);
@@ -41581,6 +41791,7 @@ __exports.default = {
   _setLevel(p, level, opts = {}) {
     const prevMax = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
     p.level = Math.max(1, Math.round(Number(level) || 1));
+    this._syncRealmFromLevel(p);
     this.syncExpToLevel(p, p.level);
     this.syncSkillsToPower(p, p.level);
     if (!opts.fromBody) {
@@ -41720,6 +41931,7 @@ __exports.default = {
     const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
     const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
     p.level = finalLevel;
+    this._syncRealmFromLevel(p);
     this.syncVitalsToLevel(p, finalLevel, prevMaxVitals);
     const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
@@ -41816,25 +42028,27 @@ __exports.default = {
     return { from: before, to: target, buffer, cap };
   },
 
-  // 顯示：等級、境界、cap、next、破境契機、各境界已認領跳級名單。
+  // 顯示：經驗進度、越級規則與本境界已認領名單（破境條件與執行改由 realm／breakthrough 專責）。
   statusText(p) {
     this.ensure(p);
     const L = this.levelOf(p);
     const info = this.realmInfoFor(p, L);
     const active = this.isActive(p);
     let o = `◎ 境界進度（${active ? '已啟用 p.level' : '未啟用（以戰力估算）'}）◎\n`;
-    o += `  等級：${L}｜境界：${info.name}（${info.min}–${info.cap}）\n`;
-    o += `  當前境界上限：L${info.cap}；下一境界：L${info.next} ${info.nextRealm || ''}\n`;
-    o += `  破境契機：${Number(p.breakthroughBonus) || 0}/${BREAKTHROUGH_BONUS_MAX}（突破成功率 +${Number(p.breakthroughBonus) || 0}%）\n`;
+    o += `  等級：${L}｜境界：${info.name}（L${info.min}–L${info.cap}）\n`;
+    o += `  當前等級上限：L${info.cap}｜技能上限：${this.world?.d?.skills?.cap?.(p) ?? '—'} 級\n`;
+    o += `  破境契機（越級溢出累積）：${Number(p.breakthroughBonus) || 0}/${BREAKTHROUGH_BONUS_MAX}（突破成功率 +${Number(p.breakthroughBonus) || 0}%）\n`;
     const claims = p.leapfrogClaimed || {};
     const entries = Object.entries(claims).filter(([, v]) => Array.isArray(v) && v.length);
     if (entries.length) {
-      o += '  已認領越級跳級（同境界同目標只跳一次）：\n';
-      for (const [k, list] of entries) o += `    ${getRealmInfo((REALM_CAPS.find((r) => r.key === k) || {}).min || 1).name}：${list.join('、')}\n`;
-    } else {
-      o += '  已認領越級跳級：尚無\n';
-    }
-    o += '  門檻：越級差 ≥10、傷害占比 ≥30%、單次最多 +60 級；大境界瓶頸鎖頂，溢出轉破境契機（上限 35）。\n';
+      o += '  已認領越級跳級（本境界同目標只跳一次）：\n';
+      for (const [k, list] of entries) {
+        const name = (UNIFIED_REALM_STAGES.find((r) => r.id === k) || REALM_CAPS.find((r) => r.key === k) || {}).name || k;
+        o += `    ${name}：${list.join('、')}\n`;
+      }
+    } else o += '  已認領越級跳級：尚無\n';
+    o += '  越級規則：越級差 ≥10、傷害占比 ≥30%、單次最多 +60 級；達當前鎖頂即停，溢出轉破境底蘊。\n';
+    o += '  （破境條件與執行請輸入 realm／breakthrough；本指令只管經驗進度與越級名單）\n';
     return o;
   },
 };
@@ -43239,7 +43453,7 @@ __exports.default = [
       const coinName = w.pureLingjie ? '靈石' : '靈石';
       let o = `${R.title(me)} ${me.short()}\n`;
       o += ' ─────────────────────────────────────────\n';
-      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${originName}　境界：{HIY}${unifiedRealm}{NOR}（破境第 ${me.realm} 階）　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
+      o += L(`性別：${me.gender === 'female' ? '女' : '男'}　出身：${originName}　境界：{HIY}${unifiedRealm}{NOR}・L${curLevel}（鎖頂 L${realmCap}）　門派：${sectText}${sects.length > 1 ? `（共 ${sects.length} 門）` : ''}`);
       o += L(`師父：${masterText}　師門貢獻：${contribText}　叛師：${me.betrayals} 次`);
       o += L(`身負師門：${w.d.quest?.sectSummary?.(me) || '無'}`);
       const jobLine = w.d.jobtree?.scoreLine?.(me);
@@ -54987,21 +55201,36 @@ __exports.default = [
       for (const [k, arr] of Object.entries(claimed)) {
         if (Array.isArray(arr) && arr.length) parts.push(`${k}：${arr.join('、')}`);
       }
-      let cond = '';
-      if (info.cap === 458) cond = '服用結金丹／完成武道破虛、蓬萊啟靈或門派結丹試煉';
-      else if (info.cap === 665) cond = '服用降塵丹／完成凝結元嬰心魔試煉';
-      else if (info.cap === 986) cond = '完成元磁神光或化神破境任務（並於小極宮開啟飛昇資格）';
-      else if (info.cap === 1110) cond = '匯出「飛昇玉簡」進入獨立靈界續作後突破煉虛';
-      else cond = '完成靈界渡劫與真靈洗鍊試煉';
+      const unified = !!(w.pureLingjie || L.isLingjiePlayer?.(me));
       const lines = [
-        '【境界・進度】',
-        `  等級：L${level}｜凡人修仙境界：${stage || (fr ? `${fr.name}（${fr.id}）` : info.name)}｜大境界：${info.name}（L${info.min}–L${info.cap}）`,
-        `  當前 cap：L${info.cap}｜next：L${info.next}（${info.nextRealm || info.nextName || '下一大境界'}）`,
-        `  breakthroughBonus：+${bonus}%（上限 35%）｜越級跳級已認領：${parts.length ? parts.join('；') : '（尚無）'}`,
-        `  破境提示：達 L${info.cap} 後輸入 breakthrough；${cond}。`,
-        '  越級：單挑高出 ≥10 級且傷害占比 ≥30% 可跳級（ΔL=min(floor((Lm-Lp)/2×k),60)）；觸及 cap 鎖頂，溢出轉 breakthroughBonus。',
-        '  查看靈氣界：realm aura｜完整玩法：guide realm／guide aura｜進度指令：leveling。',
+        '【境界總覽】',
+        `  目前境界與等級：${stage || (fr ? `${fr.name}（${fr.id}）` : info.name)}・L${level} / 鎖頂 L${info.cap}`,
+        `  大境界：${info.name}（L${info.min}–L${info.cap}）｜下一境界：L${info.next} ${info.nextRealm || info.nextName || '下一大境界'}`,
+        `  破境底蘊（breakthroughBonus）：+${bonus}%（上限 35%）｜越級跳級已認領：${parts.length ? parts.join('；') : '（尚無）'}`,
       ];
+      if (unified) {
+        const st = w.d.cultivate?.breakthroughStatus?.(me);
+        if (st?.top) {
+          lines.push('  破境：已達靈界大乘巔峰（L2026）；真仙至道祖（L2027–L4599）待仙界資料片開啟。');
+        } else if (st) {
+          lines.push(`  下階破境：${st.next.name}（一律於 L${st.cap} 衝擊${st.gap ? `，目前還差 ${st.gap} 級` : '，已達鎖頂'}）`);
+          lines.push('  破境條件：');
+          for (const c of st.checks) lines.push(`    ${c.ok ? '✓' : '・'} ${c.text}`);
+          if (st.atCap && st.missing.length === 0) lines.push('  條件已齊備：輸入 breakthrough 即可衝擊破境。');
+          else if (!st.atCap) lines.push(`  提示：距離【${st.next.name}】破境還差 ${st.gap} 級（需達 L${st.cap}）。`);
+        }
+      } else {
+        let cond = '';
+        if (info.cap === 458) cond = '服用結金丹／完成武道破虛、蓬萊啟靈或門派結丹試煉';
+        else if (info.cap === 665) cond = '服用降塵丹／完成凝結元嬰心魔試煉';
+        else if (info.cap === 986) cond = '完成元磁神光或化神破境任務（並於小極宮開啟飛昇資格）';
+        else if (info.cap === 1110) cond = '匯出「飛昇玉簡」進入獨立靈界續作後突破煉虛';
+        else cond = '完成靈界渡劫與真靈洗鍊試煉';
+        lines.push(`  破境條件：${cond}。`);
+        lines.push(`  破境提示：達 L${info.cap} 後輸入 breakthrough。`);
+      }
+      lines.push('  越級：單挑高出 ≥10 級且傷害占比 ≥30% 可跳級（ΔL=min(floor((Lm-Lp)/2×k),60)）；達當前鎖頂即停，溢出轉破境底蘊。');
+      lines.push('  查看靈氣界：realm aura｜進度：leveling｜完整玩法：guide realm／guide aura。');
       return me.tell(lines.join('\n') + '\n');
     },
   },
@@ -55019,7 +55248,7 @@ __exports.default = [
         const n = Number(parts[1]);
         if (!Number.isFinite(n)) return me.tell('用法：leveling set 〈等級整數〉，例如 leveling set 450。\n');
         const v = L.setLevel(me, n);
-        return me.tell(`已將境界進度等級設為 L${v}（${L.getRealmInfo(v).name}，當前上限 L${L.getCurrentRealmCap(v)}）。\n`);
+        return me.tell(`已將境界進度等級設為 L${v}（${L.realmInfoFor(me, v).name}，當前上限 L${L.realmInfoFor(me, v).cap}）。\n`);
       }
       return me.tell('用法：leveling 查看境界進度；leveling set N 設定測試用等級。\n');
     },

@@ -101,9 +101,9 @@ test('v103 方案A單一等級顯示：L71→L85 後 score／hp／realm／vitals
   const scoreOut = strip(await c.cmd('score'));
   const realmOut = strip(await c.cmd('realm'));
   const hpOut = strip(await c.cmd('hp'));
-  assert.match(scoreOut, /境界：練氣中期（破境第 3 階）/);
+  assert.match(scoreOut, /境界：練氣中期・L85（鎖頂 L458）/);
   assert.match(scoreOut, /等級：85（當前境界上限 L458；輸入 realm 查看破境進度）/);
-  assert.match(realmOut, /等級：L85｜凡人修仙境界：練氣中期｜大境界：練氣～築基（L1–L458）/);
+  assert.match(realmOut, /目前境界與等級：練氣中期・L85 \/ 鎖頂 L458/);
   assert.match(hpOut, /等級 85/);
   w.d.login.sendVitals(p);
   const v = c.data.filter((d) => d.type === 'vitals').pop().obj;
@@ -139,9 +139,9 @@ test('v103 突破門檻與舊存檔：等級不足擋下、達門檻破境以 en
     assert.ok(w.d.skills.power(p) >= 464, `破境後武功同步至 L464，實際 ${w.d.skills.power(p)}`);
     assert.match(out, /突破到了「金丹」境界/);
     assert.match(out, /L458 → L464/);
-    assert.match(strip(await c.cmd('realm')), /等級：L464｜凡人修仙境界：結丹初期/);
+    assert.match(strip(await c.cmd('realm')), /目前境界與等級：結丹初期・L464 \/ 鎖頂 L665/);
     const sc = strip(await c.cmd('score'));
-    assert.match(sc, /境界：結丹初期（破境第 3 階）/);
+    assert.match(sc, /境界：結丹初期・L464（鎖頂 L665）/);
     assert.match(sc, /當前境界上限 L665/);
   } finally { w.rng.chance = orig; }
 
@@ -205,15 +205,15 @@ test('v103 純靈界：跳級後武功／HUD／vitals 同為練氣初期；setLe
   assert.equal(w.d.skills.power(p), 15, '跳級同時把靈界基本功拉到目標戰力');
   assert.equal(w.d.leveling.levelOf(p), 15);
   assert.equal(w.d.fanren.levelOf(p), 15);
-  assert.equal(w.d.fanren.stageOf(p), '練氣初期');
+  assert.equal(w.d.fanren.stageOf(p), '凡人後期');
   assert.match(strip(c.text()), /【越級成功・臨陣頓悟】你以 1 級擊敗高出 29 級的 試煉野山豬（30 級），連升 14 級（L1 → L15/);
   const sc1 = strip(await c.cmd('score'));
-  assert.match(sc1, /境界：練氣初期/);
-  assert.match(sc1, /等級：15（當前境界上限 L458/);
+  assert.match(sc1, /境界：凡人後期・L15（鎖頂 L19）/);
+  assert.match(sc1, /等級：15（當前境界上限 L19/);
   assert.match(strip(await c.cmd('hp')), /等級 15/);
-  assert.match(strip(await c.cmd('realm')), /等級：L15｜凡人修仙境界：練氣初期/);
+  assert.match(strip(await c.cmd('realm')), /目前境界與等級：凡人後期・L15 \/ 鎖頂 L19/);
   let vit = c.data.filter((d) => d.type === 'vitals').pop().obj;
-  assert.equal(vit.realm, '練氣初期');
+  assert.equal(vit.realm, '凡人後期');
   assert.equal(vit.power, 15);
 
   // 靈界預設飛昇／直接設定 L987：HUD、status、vitals 全數改為化神初期而不是武功估值。
@@ -225,7 +225,7 @@ test('v103 純靈界：跳級後武功／HUD／vitals 同為練氣初期；setLe
   const sc2 = strip(await c.cmd('score'));
   assert.match(sc2, /境界：化神初期/);
   assert.match(sc2, /等級：987（當前境界上限 L1110/);
-  assert.match(strip(await c.cmd('realm')), /等級：L987｜凡人修仙境界：化神初期/);
+  assert.match(strip(await c.cmd('realm')), /目前境界與等級：化神初期・L987 \/ 鎖頂 L1110/);
   w.d.login.sendVitals(p);
   vit = c.data.filter((d) => d.type === 'vitals').pop().obj;
   assert.equal(vit.realm, '化神初期');
