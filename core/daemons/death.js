@@ -8,6 +8,9 @@ export default {
   playerDie(p, killer) {
     const w = this.world;
     const room = p.room();
+    // 記下死亡房與區域：復生時優先在「同區安全地帶」重生，不再一律送回飛昇台。
+    p.lastDeathRoom = room?.id || null;
+    p.lastDeathZone = room?.zone || null;
     p.deaths++;
     p.unconscious = 0;
     p.busy = 0;
@@ -64,9 +67,35 @@ ${lost}
     w.d.login.save(p);
   },
 
+  // 復生點：死亡同區的安全地帶（優先 city／teleport，其次離死亡房最近者）；同區沒有安全點才退回 p.recall。
+  reviveRoom(p) {
+    const w = this.world;
+    const zone = p.lastDeathZone;
+    if (zone) {
+      const safe = [...w.rooms.values()].filter((r) => r.zone === zone && r.has?.('safe'));
+      if (safe.length) {
+        const hub = safe.filter((r) => r.has?.('city') || r.has?.('teleport'));
+        const pool = hub.length ? hub : safe;
+        const from = p.lastDeathRoom ? w.room(p.lastDeathRoom) : null;
+        if (from && Number.isFinite(from.x) && Number.isFinite(from.y)) {
+          let best = pool[0];
+          let bestDist = Infinity;
+          for (const r of pool) {
+            if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) continue;
+            const dist = Math.abs(r.x - from.x) + Math.abs(r.y - from.y);
+            if (dist < bestDist) { bestDist = dist; best = r; }
+          }
+          return best;
+        }
+        return pool[0];
+      }
+    }
+    return w.room(p.recall) || w.room('w-lingjie-tianyuan/feisheng-platform') || w.room('village/temple');
+  },
+
   revive(p) {
     const w = this.world;
-    const room = w.room(p.recall) || w.room('village/temple');
+    const room = this.reviveRoom(p);
     p.ghost = false;
     p.knockedOut = false;
     // 復活時氣血、精神、內力全滿

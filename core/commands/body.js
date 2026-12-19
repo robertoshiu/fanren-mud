@@ -10,7 +10,7 @@ export default [
     },
   },
   {
-    name: 'temper', aliases: ['淬體', '淬体', '煉體', '炼体'], free: false, usage: 'temper [藥散|妖血]', help: '在八大淬體聖地消耗凡階淬體藥散、妖血、天雷晶或靈石淬鍊肉身；體修等級獨立成長，主等級取法修與體修較高者。',
+    name: 'temper', aliases: ['淬體', '淬体', '煉體', '炼体'], free: false, usage: 'temper [藥散|妖血]', help: '在八大淬體聖地消耗凡階淬體藥散、妖血、天雷晶或靈石淬鍊肉身；體修等級獨立成長，不再覆寫主等級（主等級＝法修／主戰力等級）。',
     fn(me, arg, w) {
       w.d.body?.temper(me, arg || '');
     },

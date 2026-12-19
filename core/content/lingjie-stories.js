@@ -44,7 +44,7 @@ const STORY_MORTAL_PATH = {
       reward: { exp: 220, pot: 80, gold: 120, items: [`${B}mortal-temper-powder`] } },
     { title: '鐵血藥泉初淬', desc: '到外城鐵血藥泉第一次淬體（temper 凡階淬體藥散）。',
       goal: { type: 'enter', room: `${B}body-tempering-spring` },
-      done: '藥泉熱氣蒸騰，凡階淬體藥散化作暖流滲入筋骨。你輸入 body，看見體修由凡胎鍛骨邁向銅皮境；從此法修與體修雙軌並進，主等級取二者較高者。',
+      done: '藥泉熱氣蒸騰，凡階淬體藥散化作暖流滲入筋骨。你輸入 body，看見體修由凡胎鍛骨邁向銅皮境；從此法修與體修雙軌並進，體修獨立成長，不再覆寫主等級。',
       reward: { exp: 240, pot: 90, gold: 120 } },
     { title: '青溪深峽除妖蟒', desc: '深入青溪深峽，擊敗盤踞溪谷的藥谷妖蟒（kill 藥谷妖蟒）。',
       goal: { type: 'kill', target: `${B}medicine-valley-python`, count: 1 },

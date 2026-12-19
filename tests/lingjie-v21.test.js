@@ -132,7 +132,7 @@ test('v2.1 22 門派：id、入門門檻、師尊、領地與模擬玩家員額�
   assert.equal(p.sectList()[0].family, 'lj-taiyi');
 });
 
-test('v2.1 法體雙修：獨立八階、雙軌等級 max、三大流派與法體共鳴公式', async () => {
+test('v2.1 法體雙修：獨立八階、體修不覆寫主等級、三大流派與法體共鳴公式', async () => {
   assert.equal(BODY_STAGES.length, 8);
   assert.deepEqual(BODY_STAGES.map((s) => s.min), [1, 230, 459, 666, 987, 1111, 1369, 1688]);
   assert.equal(bodyStageIndex(1), 0);
@@ -159,7 +159,7 @@ test('v2.1 法體雙修：獨立八階、雙軌等級 max、三大流派與法�
   assert.equal(m.banfaOutputMult, 0.5);
   assert.equal(m.resonance, false);
   assert.equal(m.resonanceBonus, 1);
-  b.tiLevel = 1000; b.faLevel = 100; player.level = 1000;
+  b.tiLevel = 1000; player.level = 100; // 主等級（法修）L100、體修 L1000 → 純體修
   m = B.modifiers(player);
   assert.equal(m.school, 'pure_ti');
   assert.equal(m.sealImmune, true);
@@ -185,15 +185,18 @@ test('v2.1 法體雙修：獨立八階、雙軌等級 max、三大流派與法�
   assert.equal(m.school, 'dual');
   assert.equal(m.resonance, false);
   assert.equal(m.resonanceBonus, 1);
-  // 主等級 = max(fa,ti)，體修可拉高主等級而不改法修軌。
-  b.faLevel = 30; b.tiLevel = 320;
-  player.level = 320;
-  assert.equal(B.syncMain(player), 320);
-  assert.equal(player.level, 320);
-  assert.equal(b.faLevel, 30);
-  b.faLevel = 400; b.tiLevel = 320;
-  assert.equal(B.syncMain(player), 400);
-  assert.equal(player.level, 400);
+  // 主等級只由法修／主戰力推進；體修再高也不覆寫 p.level（舊制 max(fa,ti) 已廢除）。
+  player.level = 120; b.tiLevel = 100;
+  assert.equal(B.syncMain(player), 120, '主等級仍是 L120');
+  assert.equal(player.level, 120, '體修不覆寫主等級 p.level');
+  assert.equal(b.faLevel, 120, 'faLevel 只是主等級的鏡像');
+  assert.equal(B.faLevel(player), 120);
+  assert.ok(Math.abs(B.ratio(player) - 100 / 120) < 1e-12, '比例＝min(主等級, 體修)/max(主等級, 體修)');
+  assert.equal(B.school(player).id, 'dual');
+  player.level = 1400;
+  assert.equal(B.syncMain(player), 1400);
+  assert.equal(b.faLevel, 1400, '主等級推進後 faLevel 鏡像跟上');
+  assert.equal(player.level, 1400);
 });
 
 test('v2.1 開局生存：本土凡人配齊靈米餅、滿水葫蘆、衣甲桃木劍、辟穀丹與淬體材料；可實際吃喝', async () => {
@@ -221,7 +224,7 @@ test('v2.1 開局生存：本土凡人配齊靈米餅、滿水葫蘆、衣甲桃
   assert.ok(p.food > 0 && p.water > 0);
 });
 
-test('v2.1 淬體、辟穀與飢渴：L230 減半、L459 自動辟穀、辟穀丹生效；主等級由體修拉高', async () => {
+test('v2.1 淬體、辟穀與飢渴：L230 減半、L459 自動辟穀、辟穀丹生效；體修獨立不覆寫主等級', async () => {
   const w = pureWorld();
   const c = await newChar(w, 'vtemp', '淬體士', '20 20 20 20', '3');
   const p = c.player;
@@ -238,7 +241,7 @@ test('v2.1 淬體、辟穀與飢渴：L230 減半、L459 自動辟穀、辟穀�
   assert.match(out, /凡階淬體藥散/);
   assert.ok(p.fanren.body.tiLevel > 1);
   assert.equal(p.fanren.body.faLevel, 1);
-  assert.equal(p.level, p.fanren.body.tiLevel, '體修等級高於法修時主等級等於體修');
+  assert.equal(p.level, 1, '體修等級再高也不覆寫主等級 p.level');
   assert.equal(w.d.body.modifiers(p).school, 'pure_ti');
   // 材料減少一份
   assert.equal(p.inv.filter((i) => i.name === '凡階淬體藥散').length, 1);

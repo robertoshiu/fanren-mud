@@ -181,7 +181,9 @@ test('死亡、虛數迴廊、復活：不扣東西反而補償', async () => {
   assert.equal(p.room().id, 'ghost/gate');
   await c.cmd('out');
   assert.equal(p.ghost, false);
-  assert.equal(p.room().id, 'village/temple');
+  assert.equal(p.room().zone, 'village', '死亡同區復生');
+  assert.equal(p.room().has('safe'), true, '復生點必須是安全地帶');
+  assert.equal(p.room().id, 'village/clinic', '同區安全地帶復生，不再一律回 p.recall');
   assert.equal(p.hp, p.maxHp, '復活時氣血全滿');
   p.exp = 10000;
   w.d.combat.die(p, null);

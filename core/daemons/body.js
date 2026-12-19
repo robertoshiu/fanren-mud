@@ -116,7 +116,18 @@ const bodyDaemon = {
     return b;
   },
 
-  // 法修升級（leveling／fanren.setLevel）時同步；體修自己提升不呼叫。
+  // 主等級（法修／主戰力）唯一權威：leveling.levelOf（打怪、越級跳級、破境推進）。
+  // 沒有 leveling 的舊測試／假玩家才退回 p.level，再退回 ensure 的記錄值。
+  mainLevel(p) {
+    const b = this.ensure(p);
+    const L = Number(this.world?.d?.leveling?.levelOf?.(p));
+    if (Number.isFinite(L) && L > 0) return clampFaLevel(Math.round(L));
+    const own = Number(p?.level);
+    if (Number.isFinite(own) && own > 0) return clampFaLevel(Math.round(own));
+    return b?.faLevel || 1;
+  },
+
+  // 法修升級（leveling／fanren.setLevel）時記錄鏡像；體修自己提升不呼叫。
   recordFaLevel(p, n) {
     const b = this.ensure(p);
     if (!b) return null;
@@ -124,32 +135,35 @@ const bodyDaemon = {
     return this.syncMain(p);
   },
 
-  faLevel(p) { return this.ensure(p)?.faLevel || 1; },
+  // 法修等級＝主等級：體修 tiLevel 是獨立鍛鍊線，不再拉高或改寫主等級。
+  faLevel(p) { return this.mainLevel(p); },
   tiLevel(p) { return this.ensure(p)?.tiLevel || 1; },
 
+  // 只同步鏡像欄位（法修記錄、靈界主等級），絕不覆寫 p.level。
   syncMain(p) {
     const b = this.ensure(p);
     if (!b) return 1;
-    const main = Math.max(b.faLevel, b.tiLevel);
-    if (Number(p.level) !== main) {
-      try { this.world?.d?.leveling?._setLevel?.(p, main, { fromBody: true }); } catch { p.level = main; }
-    }
+    const main = this.mainLevel(p);
+    if (b.faLevel !== main) b.faLevel = main;
     if (p.fanren?.lingjie?.active) p.fanren.level = main;
     return main;
   },
 
+  // 雙修比例＝min(主等級, 體修) / max(主等級, 體修)。
   ratio(p) {
     const b = this.ensure(p);
     if (!b) return 1;
-    const lo = Math.min(b.faLevel, b.tiLevel), hi = Math.max(b.faLevel, b.tiLevel);
+    const fa = this.faLevel(p);
+    const lo = Math.min(fa, b.tiLevel), hi = Math.max(fa, b.tiLevel);
     return hi > 0 ? lo / hi : 0;
   },
 
   school(p) {
     const b = this.ensure(p);
     if (!b) return BODY_SCHOOLS.dual;
-    if (b.tiLevel / Math.max(1, b.faLevel) < 0.5) return BODY_SCHOOLS.pure_fa;
-    if (b.faLevel / Math.max(1, b.tiLevel) < 0.5) return BODY_SCHOOLS.pure_ti;
+    const fa = this.faLevel(p);
+    if (b.tiLevel / Math.max(1, fa) < 0.5) return BODY_SCHOOLS.pure_fa;
+    if (fa / Math.max(1, b.tiLevel) < 0.5) return BODY_SCHOOLS.pure_ti;
     return BODY_SCHOOLS.dual;
   },
 
@@ -179,7 +193,8 @@ const bodyDaemon = {
     const school = this.school(p).id;
     const ratio = this.ratio(p);
     const resonanceBonus = this.resonanceBonus(p);
-    const majorLevel = Math.max(b.faLevel, b.tiLevel);
+    // 辟穀／飢渴門檻看「主等級或體修任一達標」，體修境界本身也各自帶被動。
+    const majorLevel = Math.max(this.faLevel(p), b.tiLevel);
     const autoBigu = !!b.bigu || !!stage.bigu || majorLevel >= 459;
     const hungerMult = autoBigu ? 0 : (majorLevel >= 230 ? 0.5 : (stage.hungerMult ?? 1));
     return {
@@ -213,7 +228,7 @@ const bodyDaemon = {
   outgoingMultiplier(a, t, cat = '') {
     if (!a?.isPlayer) return 1;
     const m = this.modifiers(a);
-    let out = cat === 'spells' ? m.spellDamageMult : (cat === 'unarmed' || cat === 'sword' || cat === 'blade' ? m.weaponDamageMult : 1);
+    let out = cat === 'spells' ? m.spellDamageMult : (['unarmed', 'sword', 'blade', 'whip', 'staff'].includes(cat) ? m.weaponDamageMult : 1);
     if (t?.banfa || a.banfaField || this.world?.d?.combat?.banfaActive?.(a, t)) out *= m.banfaOutputMult;
     return out;
   },
@@ -317,7 +332,7 @@ const bodyDaemon = {
     }
     const main = this.syncMain(p);
     const after = this.stage(p);
-    const msg = `你在${site?.name || room.name}以${materialUsed}淬體：體修 L${before} → L${b.tiLevel}（+${gain}）${lingchao > 1 ? '（靈潮加成 +30%）' : ''}，境界【${after.name}】，主等級 L${main}。${fabaoNote}`;
+    const msg = `你在${site?.name || room.name}以${materialUsed}淬體：體修 L${before} → L${b.tiLevel}（+${gain}）${lingchao > 1 ? '（靈潮加成 +30%）' : ''}，境界【${after.name}】，主等級 L${main} 不變（體修獨立鍛鍊，不再覆寫主等級）。${fabaoNote}`;
     p.tell?.(`{HIG}${msg}{NOR}\n`);
     w.d.login?.sendVitals?.(p);
     return { ok: true, gain, from: before, to: b.tiLevel, tiLevel: b.tiLevel, mainLevel: main, stage: after.name, material: materialUsed, msg };
@@ -344,7 +359,7 @@ const bodyDaemon = {
     const idx = bodyStageIndex(b.tiLevel);
     const progressText = idx >= BODY_STAGES.length - 1 ? '已達靈界體修最高階' : `下一階：${BODY_STAGES[idx + 1].name}（L${BODY_STAGES[idx + 1].min}）`;
     let o = `{HIY}◎ 法體雙修・體修八階 ◎{NOR}\n`;
-    o += `  主等級 L${Math.max(b.faLevel, b.tiLevel)}＝max(法修 L${b.faLevel}，體修 L${b.tiLevel})\n`;
+    o += `  主等級 L${this.faLevel(p)}（法修軌，僅由打怪／越級跳級／破境推進）｜體修 L${b.tiLevel}（獨立鍛鍊，不覆寫主等級）\n`;
     o += `  體修境界：{HIG}${stage.label}{NOR}（第 ${idx + 1}/${BODY_STAGES.length} 階）｜${progressText}\n`;
     o += `  被動：${stage.passive}\n`;
     o += `  流派：{HIY}${m.school ? BODY_SCHOOLS[m.school].name : ''}{NOR}（比例 ${(m.ratio * 100).toFixed(0)}%）｜法體共鳴 ${m.resonance ? `已觸發 ×${m.resonanceBonus.toFixed(3)}（+${Math.round((m.resonanceBonus - 1) * 100)}%）` : '未觸發（需雙修比例 ≥75%）'}\n`;

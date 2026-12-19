@@ -8,7 +8,7 @@ import {
   applyLingjieStories, LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META,
 } from './lingjie-stories.js';
 import { augmentLingjieWorldV21 } from './lingjie-v21-world.js';
-import { LINGJIE_NPC_ARTS } from './lingjie-arts.js';
+import { LINGJIE_NPC_ARTS, LINGJIE_ARTS } from './lingjie-arts.js';
 
 export const LINGJIE_ZONE_IDS = Object.freeze(LINGJIE_BLOCKS.map((b) => b.zone));
 export const LINGJIE_ROOM_COUNT = 168;
@@ -317,7 +317,17 @@ const npcAdd = (zone, key, def) => {
   const drops = def.drops || [{ item: 'common/salve', chance: 0.4 }, { item: 'common/neili-pill', chance: 0.2 }];
   let master = null;
   if (def.masterFamily) {
-    const teaches = { [def.force]: level, ...Object.fromEntries(assignedArts.map((a) => [a, level])) };
+    // 師尊除本派內功與特殊武學外，也傳通用基本功與每門特殊武學對應的 cats（含基本法術 spells），
+    // 否則弟子學了特殊招式卻沒有對應的基本功夫可練。
+    const baseCats = [...new Set([
+      'force', 'dodge', 'parry', cat,
+      ...assignedArts.flatMap((a) => LINGJIE_ARTS[a]?.cats || []),
+    ])];
+    const teaches = {
+      ...Object.fromEntries(baseCats.map((c) => [c, level])),
+      [def.force]: level,
+      ...Object.fromEntries(assignedArts.map((a) => [a, level])),
+    };
     master = { family: def.masterFamily, rank: 1, public: false, teaches };
     for (const [sid, val] of Object.entries(teaches)) skills[sid] = val;
   }

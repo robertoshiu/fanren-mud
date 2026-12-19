@@ -4,7 +4,7 @@ import {
   LINGJIE_BLOCKS, LINGJIE_SECTS, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_WORLD_NAME,
 } from './lingjie-sects.js';
 import { applyLingjieV22Geography } from './lingjie-v22-geo.js';
-import { LINGJIE_NPC_ARTS } from './lingjie-arts.js';
+import { LINGJIE_NPC_ARTS, LINGJIE_ARTS } from './lingjie-arts.js';
 
 const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
 const item = (name, desc, extra = {}) => ({
@@ -382,11 +382,20 @@ function abilitySet(name, level) {
   ];
 }
 
-function makeMaster(def, arts = def.arts || []) {
+function makeMaster(def, arts = def.arts || [], cat = def.cat || 'spells') {
   const level = Math.max(def.level || 700, 1);
+  // 師尊也要傳通用基本功與每門特殊武學對應的 cats（含基本法術 spells），弟子才練得起特殊招式。
+  const baseCats = [...new Set([
+    'force', 'dodge', 'parry', cat,
+    ...arts.flatMap((a) => LINGJIE_ARTS[a]?.cats || []),
+  ])];
   return {
     family: def.masterFamily, rank: 1, public: false,
-    teaches: { [def.force]: level, ...Object.fromEntries(arts.map((a) => [a, level])) },
+    teaches: {
+      ...Object.fromEntries(baseCats.map((c) => [c, level])),
+      [def.force]: level,
+      ...Object.fromEntries(arts.map((a) => [a, level])),
+    },
   };
 }
 
@@ -403,7 +412,7 @@ function buildNpc(zone, key, def, isMob) {
   }
   const flags = [...new Set(def.flags || [])];
   if (!flags.includes('nokill') && !flags.includes('sect-master') && !flags.includes('shopkeeper')) flags.push('spar');
-  const master = def.masterFamily ? makeMaster(def, assignedArts) : null;
+  const master = def.masterFamily ? makeMaster(def, assignedArts, cat) : null;
   if (master) for (const k of Object.keys(master.teaches)) skills[k] = level;
   const title = isAnimal ? '靈界妖獸' : master ? `${def.name}・師尊` : def.flags?.includes('shopkeeper') ? '靈界商販' : '靈界修士';
   const proto = {
@@ -530,7 +539,8 @@ export function augmentLingjieWorldV21(zones) {
     const outerArts = LINGJIE_NPC_ARTS['w-lingjie-mortal/outer-instructor'];
     outer.force = 'lj-tianyuan-outer-force';
     outer.skills = { ...(outer.skills || {}), 'lj-tianyuan-outer-force': outer.level, ...Object.fromEntries(outerArts.map((a) => [a, outer.level])) };
-    outer.master = { family: 'lj-tianyuan-outer', rank: 1, public: false, teaches: { 'lj-tianyuan-outer-force': outer.level, ...Object.fromEntries(outerArts.map((a) => [a, outer.level])) } };
+    const outerBase = [...new Set(['force', 'dodge', 'parry', 'sword', ...outerArts.flatMap((a) => LINGJIE_ARTS[a]?.cats || [])])];
+    outer.master = { family: 'lj-tianyuan-outer', rank: 1, public: false, teaches: { ...Object.fromEntries(outerBase.map((c) => [c, outer.level])), 'lj-tianyuan-outer-force': outer.level, ...Object.fromEntries(outerArts.map((a) => [a, outer.level])) } };
     outer.enable = { ...(outer.enable || {}), force: 'lj-tianyuan-outer-force', sword: outerArts[0] };
     outer.master.branch = undefined;
     outer.flags = [...new Set([...(outer.flags || []), 'sect-master'])];

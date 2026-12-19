@@ -26,6 +26,7 @@ import { FAMILIES } from '../realms.js';
 import { Player } from '../entity.js';
 import { LANDMARKS, AREAS } from '../content/atlas.js';
 import { installLingjieArts, installLingjieArtItems } from '../content/lingjie-arts.js';
+import { installLingjieLoot } from '../content/lingjie-gear.js';
 import {
   resolveRootEntry, resolveUnitEntry, resolveWheelEntry, resolveActivePet, resolveSeaPet,
   ROOTS, NATAL, BOTTLE_CAP, LEGACY_MARKS, LEGACY_PASSIVE,
@@ -325,6 +326,8 @@ const lingjieDaemon = {
       mounted.push(zone);
     }
     for (const zone of mounted) w.resetZone(w.zones.get(zone.id));
+    // 靈界分級裝備掉落：註冊靈界法器／防具／飾品原型，並依靈界境界帶分配給靈界可擊殺怪與首領。
+    try { installLingjieLoot(w); } catch (e) { w.log?.('靈界掉落注入失敗', e?.stack || e); }
     // v2.1：雷鳴三房由風元天淵板塊移隸雷鳴板塊，舊存檔 savedLocation／舊指令以別名解析到新板塊。
     if (!w.roomAliases) w.roomAliases = new Map();
     for (const local of ['leiming-continent', 'wash-spirit-pool', 'guanghan-ruin']) {
@@ -514,6 +517,8 @@ const lingjieDaemon = {
     } else {
       // 匯入會在 Session 收到玉簡後呼叫 importJade；此處只做最小待匯入初始化。
       p.gold = Math.max(Number(p.gold) || 0, 1000);
+      // 待匯入狀態的主等級基準 L1（從前由 body.syncMain 順手寫入；體修已不覆寫主等級，改在此明設）。
+      p.level = 1;
       p.startRoom = START_ASCENDED;
       p.recall = START_ASCENDED;
       f.lingjie.active = false;
@@ -1554,7 +1559,7 @@ const lingjieDaemon = {
     const lines = [
       '╔══════════ 《凡人修仙傳・靈界篇》fanren-mud 續作狀態 ══════════╗',
       `  出身：${o?.name || s.origin}｜位面：${PLANES.lingjie.name}（${PLANES.lingjie.currency}／${PLANES.lingjie.powerUnit}）｜所在：${p.room?.()?.name || '—'}`,
-      `  主等級：L${L}＝max(法修 L${bodyMods ? (p.fanren?.body?.faLevel || 1) : L}, 體修 L${bodyMods ? (p.fanren?.body?.tiLevel || 1) : 1})｜法修境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${LINGJIE_LEVEL_CAP}（仙界 L2027–L4599 預留）`,
+      `  主等級：L${L}（法修／主戰力軌，體修不覆寫）｜體修：L${bodyMods ? (p.fanren?.body?.tiLevel || 1) : 1}（獨立鍛鍊）｜法修境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${LINGJIE_LEVEL_CAP}（仙界 L2027–L4599 預留）`,
       `  法體雙修：${bodyStage?.label || '銅皮境'}｜${bodyMods?.school === 'pure_fa' ? '純法修' : bodyMods?.school === 'pure_ti' ? '純體修' : '法體雙修'}（比例 ${Math.round((bodyMods?.ratio || 0) * 100)}%）｜共鳴 ×${(bodyMods?.resonanceBonus || 1).toFixed(2)}｜辟穀：${bodyMods?.autoBigu ? '已辟穀' : '一般'}｜輸入 body／temper／stance`,
       `  靈根：${rp.primary ? `${rp.primary.name}（${rp.primary.rate} 倍・純度 ${rp.purity}%）` : '尚未覺醒'}｜副異靈根：${rp.secondary ? rp.secondary.name : '未覺醒'}｜有效吸納：${rp.effectiveRate}x${rp.lateBloom ? '（大乘後期反超）' : ''}`,
       `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈石：${p.gold}`,

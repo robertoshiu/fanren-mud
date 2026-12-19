@@ -23558,7 +23558,7 @@ const STORY_MORTAL_PATH = {
       reward: { exp: 220, pot: 80, gold: 120, items: [`${B}mortal-temper-powder`] } },
     { title: '鐵血藥泉初淬', desc: '到外城鐵血藥泉第一次淬體（temper 凡階淬體藥散）。',
       goal: { type: 'enter', room: `${B}body-tempering-spring` },
-      done: '藥泉熱氣蒸騰，凡階淬體藥散化作暖流滲入筋骨。你輸入 body，看見體修由凡胎鍛骨邁向銅皮境；從此法修與體修雙軌並進，主等級取二者較高者。',
+      done: '藥泉熱氣蒸騰，凡階淬體藥散化作暖流滲入筋骨。你輸入 body，看見體修由凡胎鍛骨邁向銅皮境；從此法修與體修雙軌並進，體修獨立成長，不再覆寫主等級。',
       reward: { exp: 240, pot: 90, gold: 120 } },
     { title: '青溪深峽除妖蟒', desc: '深入青溪深峽，擊敗盤踞溪谷的藥谷妖蟒（kill 藥谷妖蟒）。',
       goal: { type: 'kill', target: `${B}medicine-valley-python`, count: 1 },
@@ -23935,6 +23935,7 @@ const { FAMILIES } = __require("core/realms.js");
 const { Player } = __require("core/entity.js");
 const { LANDMARKS, AREAS } = __require("core/content/atlas.js");
 const { installLingjieArts, installLingjieArtItems } = __require("core/content/lingjie-arts.js");
+const { installLingjieLoot } = __require("core/content/lingjie-gear.js");
 const { resolveRootEntry, resolveUnitEntry, resolveWheelEntry, resolveActivePet, resolveSeaPet, ROOTS, NATAL, BOTTLE_CAP, LEGACY_MARKS, LEGACY_PASSIVE } = __require("core/daemons/fanren.js");
 
 const START_ASCENDED = 'w-lingjie-tianyuan/feisheng-platform';
@@ -24231,6 +24232,8 @@ const lingjieDaemon = {
       mounted.push(zone);
     }
     for (const zone of mounted) w.resetZone(w.zones.get(zone.id));
+    // 靈界分級裝備掉落：註冊靈界法器／防具／飾品原型，並依靈界境界帶分配給靈界可擊殺怪與首領。
+    try { installLingjieLoot(w); } catch (e) { w.log?.('靈界掉落注入失敗', e?.stack || e); }
     // v2.1：雷鳴三房由風元天淵板塊移隸雷鳴板塊，舊存檔 savedLocation／舊指令以別名解析到新板塊。
     if (!w.roomAliases) w.roomAliases = new Map();
     for (const local of ['leiming-continent', 'wash-spirit-pool', 'guanghan-ruin']) {
@@ -24420,6 +24423,8 @@ const lingjieDaemon = {
     } else {
       // 匯入會在 Session 收到玉簡後呼叫 importJade；此處只做最小待匯入初始化。
       p.gold = Math.max(Number(p.gold) || 0, 1000);
+      // 待匯入狀態的主等級基準 L1（從前由 body.syncMain 順手寫入；體修已不覆寫主等級，改在此明設）。
+      p.level = 1;
       p.startRoom = START_ASCENDED;
       p.recall = START_ASCENDED;
       f.lingjie.active = false;
@@ -25460,7 +25465,7 @@ const lingjieDaemon = {
     const lines = [
       '╔══════════ 《凡人修仙傳・靈界篇》fanren-mud 續作狀態 ══════════╗',
       `  出身：${o?.name || s.origin}｜位面：${PLANES.lingjie.name}（${PLANES.lingjie.currency}／${PLANES.lingjie.powerUnit}）｜所在：${p.room?.()?.name || '—'}`,
-      `  主等級：L${L}＝max(法修 L${bodyMods ? (p.fanren?.body?.faLevel || 1) : L}, 體修 L${bodyMods ? (p.fanren?.body?.tiLevel || 1) : 1})｜法修境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${LINGJIE_LEVEL_CAP}（仙界 L2027–L4599 預留）`,
+      `  主等級：L${L}（法修／主戰力軌，體修不覆寫）｜體修：L${bodyMods ? (p.fanren?.body?.tiLevel || 1) : 1}（獨立鍛鍊）｜法修境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${LINGJIE_LEVEL_CAP}（仙界 L2027–L4599 預留）`,
       `  法體雙修：${bodyStage?.label || '銅皮境'}｜${bodyMods?.school === 'pure_fa' ? '純法修' : bodyMods?.school === 'pure_ti' ? '純體修' : '法體雙修'}（比例 ${Math.round((bodyMods?.ratio || 0) * 100)}%）｜共鳴 ×${(bodyMods?.resonanceBonus || 1).toFixed(2)}｜辟穀：${bodyMods?.autoBigu ? '已辟穀' : '一般'}｜輸入 body／temper／stance`,
       `  靈根：${rp.primary ? `${rp.primary.name}（${rp.primary.rate} 倍・純度 ${rp.purity}%）` : '尚未覺醒'}｜副異靈根：${rp.secondary ? rp.secondary.name : '未覺醒'}｜有效吸納：${rp.effectiveRate}x${rp.lateBloom ? '（大乘後期反超）' : ''}`,
       `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈石：${p.gold}`,
@@ -25531,7 +25536,7 @@ const { LINGJIE_BLOCKS, LINGJIE_WORLD, LINGJIE_WORLD_NAME, LINGJIE_SECTS, LINGJI
 const { JINGZHE_BLOOD_ITEMS, GENERIC_TRUE_BLOOD } = __require("core/content/lingjie-forms.js");
 const { applyLingjieStories, LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META } = __require("core/content/lingjie-stories.js");
 const { augmentLingjieWorldV21 } = __require("core/content/lingjie-v21-world.js");
-const { LINGJIE_NPC_ARTS } = __require("core/content/lingjie-arts.js");
+const { LINGJIE_NPC_ARTS, LINGJIE_ARTS } = __require("core/content/lingjie-arts.js");
 
 const LINGJIE_ZONE_IDS = Object.freeze(LINGJIE_BLOCKS.map((b) => b.zone));
 const LINGJIE_ROOM_COUNT = 168;
@@ -25840,7 +25845,17 @@ const npcAdd = (zone, key, def) => {
   const drops = def.drops || [{ item: 'common/salve', chance: 0.4 }, { item: 'common/neili-pill', chance: 0.2 }];
   let master = null;
   if (def.masterFamily) {
-    const teaches = { [def.force]: level, ...Object.fromEntries(assignedArts.map((a) => [a, level])) };
+    // 師尊除本派內功與特殊武學外，也傳通用基本功與每門特殊武學對應的 cats（含基本法術 spells），
+    // 否則弟子學了特殊招式卻沒有對應的基本功夫可練。
+    const baseCats = [...new Set([
+      'force', 'dodge', 'parry', cat,
+      ...assignedArts.flatMap((a) => LINGJIE_ARTS[a]?.cats || []),
+    ])];
+    const teaches = {
+      ...Object.fromEntries(baseCats.map((c) => [c, level])),
+      [def.force]: level,
+      ...Object.fromEntries(assignedArts.map((a) => [a, level])),
+    };
     master = { family: def.masterFamily, rank: 1, public: false, teaches };
     for (const [sid, val] of Object.entries(teaches)) skills[sid] = val;
   }
@@ -26403,7 +26418,7 @@ __defs["core/content/lingjie-v21-world.js"] = function (__exports, __require) {
 // 舊房 ID 全部沿用；原屬天淵的雷鳴渡口、洗靈池、廣寒殘門三個舊座標改隸雷鳴板塊，舊位置由 world 別名相容。
 const { LINGJIE_BLOCKS, LINGJIE_SECTS, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_WORLD_NAME } = __require("core/content/lingjie-sects.js");
 const { applyLingjieV22Geography } = __require("core/content/lingjie-v22-geo.js");
-const { LINGJIE_NPC_ARTS } = __require("core/content/lingjie-arts.js");
+const { LINGJIE_NPC_ARTS, LINGJIE_ARTS } = __require("core/content/lingjie-arts.js");
 
 const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
 const item = (name, desc, extra = {}) => ({
@@ -26781,11 +26796,20 @@ function abilitySet(name, level) {
   ];
 }
 
-function makeMaster(def, arts = def.arts || []) {
+function makeMaster(def, arts = def.arts || [], cat = def.cat || 'spells') {
   const level = Math.max(def.level || 700, 1);
+  // 師尊也要傳通用基本功與每門特殊武學對應的 cats（含基本法術 spells），弟子才練得起特殊招式。
+  const baseCats = [...new Set([
+    'force', 'dodge', 'parry', cat,
+    ...arts.flatMap((a) => LINGJIE_ARTS[a]?.cats || []),
+  ])];
   return {
     family: def.masterFamily, rank: 1, public: false,
-    teaches: { [def.force]: level, ...Object.fromEntries(arts.map((a) => [a, level])) },
+    teaches: {
+      ...Object.fromEntries(baseCats.map((c) => [c, level])),
+      [def.force]: level,
+      ...Object.fromEntries(arts.map((a) => [a, level])),
+    },
   };
 }
 
@@ -26802,7 +26826,7 @@ function buildNpc(zone, key, def, isMob) {
   }
   const flags = [...new Set(def.flags || [])];
   if (!flags.includes('nokill') && !flags.includes('sect-master') && !flags.includes('shopkeeper')) flags.push('spar');
-  const master = def.masterFamily ? makeMaster(def, assignedArts) : null;
+  const master = def.masterFamily ? makeMaster(def, assignedArts, cat) : null;
   if (master) for (const k of Object.keys(master.teaches)) skills[k] = level;
   const title = isAnimal ? '靈界妖獸' : master ? `${def.name}・師尊` : def.flags?.includes('shopkeeper') ? '靈界商販' : '靈界修士';
   const proto = {
@@ -26929,7 +26953,8 @@ function augmentLingjieWorldV21(zones) {
     const outerArts = LINGJIE_NPC_ARTS['w-lingjie-mortal/outer-instructor'];
     outer.force = 'lj-tianyuan-outer-force';
     outer.skills = { ...(outer.skills || {}), 'lj-tianyuan-outer-force': outer.level, ...Object.fromEntries(outerArts.map((a) => [a, outer.level])) };
-    outer.master = { family: 'lj-tianyuan-outer', rank: 1, public: false, teaches: { 'lj-tianyuan-outer-force': outer.level, ...Object.fromEntries(outerArts.map((a) => [a, outer.level])) } };
+    const outerBase = [...new Set(['force', 'dodge', 'parry', 'sword', ...outerArts.flatMap((a) => LINGJIE_ARTS[a]?.cats || [])])];
+    outer.master = { family: 'lj-tianyuan-outer', rank: 1, public: false, teaches: { ...Object.fromEntries(outerBase.map((c) => [c, outer.level])), 'lj-tianyuan-outer-force': outer.level, ...Object.fromEntries(outerArts.map((a) => [a, outer.level])) } };
     outer.enable = { ...(outer.enable || {}), force: 'lj-tianyuan-outer-force', sword: outerArts[0] };
     outer.master.branch = undefined;
     outer.flags = [...new Set([...(outer.flags || []), 'sect-master'])];
@@ -29070,6 +29095,167 @@ Object.defineProperty(__exports, "PLANET_OF_ZONE", { enumerable: true, get: () =
 Object.defineProperty(__exports, "PLANET_NAMES", { enumerable: true, get: () => PLANET_NAMES });
 Object.defineProperty(__exports, "PORT_OF_PLANET", { enumerable: true, get: () => PORT_OF_PLANET });
 Object.defineProperty(__exports, "WORLD_LANDMARKS", { enumerable: true, get: () => WORLD_LANDMARKS });
+};
+__defs["core/content/lingjie-gear.js"] = function (__exports, __require) {
+// 靈界分級裝備：依靈界七大境界帶（凡人～築基、結丹、元嬰、化神、煉虛、合體、大乘）
+// 產生法器（六類攻擊武功各一）、防具（法袍／玉冠／法靴）與飾品（玉帶）。
+// 由 installLingjieLoot(world) 注入靈界可擊殺怪的 drops，讓打怪同樣會掉符合等級的裝備。
+// 刻意不沿用 level-loot.js（那套依賴人界 SECT_GEAR），純靈界單機版沒有那些人界裝備原型。
+
+const LINGJIE_GEAR_BANDS = Object.freeze([
+  { key: 'lianqi_zhuji', name: '築基', min: 1, cap: 458 },
+  { key: 'jiedan', name: '結丹', min: 459, cap: 665 },
+  { key: 'yuanying', name: '元嬰', min: 666, cap: 986 },
+  { key: 'huashen', name: '化神', min: 987, cap: 1110 },
+  { key: 'lianxu', name: '煉虛', min: 1111, cap: 1368 },
+  { key: 'heti', name: '合體', min: 1369, cap: 1687 },
+  { key: 'daxing', name: '大乘', min: 1688, cap: 2026 },
+]);
+
+function lingjieGearBand(level) {
+  const L = Math.max(1, Math.round(Number(level) || 1));
+  return LINGJIE_GEAR_BANDS.find((b) => L <= b.cap) || LINGJIE_GEAR_BANDS[LINGJIE_GEAR_BANDS.length - 1];
+}
+
+const LINGJIE_GEAR_ZONE = 'w-lingjie-gear';
+
+// 法器（weapon.skill 必須是基本武功 id；純靈界技能表都保留 basic 技能）。
+const WEAPON_TYPES = Object.freeze([
+  { key: 'sword', label: '靈紋法劍', unit: '把' },
+  { key: 'blade', label: '玄鐵魔刀', unit: '把' },
+  { key: 'unarmed', label: '靈霧拳套', unit: '副' },
+  { key: 'spells', label: '聚靈法杖', unit: '支' },
+  { key: 'whip', label: '縛靈長鞭', unit: '條' },
+  { key: 'staff', label: '鎮岳靈棍', unit: '根' },
+]);
+// 防具與飾品：護甲值換算比例對齊既有人界化神套裝（ac 28 ≈ L987 法袍）。
+const ARMOR_TYPES = Object.freeze([
+  { key: 'robe', label: '靈紋法袍', unit: '件', slot: 'body', ratio: 0.028 },
+  { key: 'crown', label: '聚靈玉冠', unit: '頂', slot: 'head', ratio: 0.009 },
+  { key: 'boots', label: '踏雲法靴', unit: '雙', slot: 'feet', ratio: 0.008 },
+  { key: 'belt', label: '納靈玉帶', unit: '條', slot: 'accessory', ratio: 0.007 },
+]);
+
+const BAND_VALUE = Object.freeze({
+  lianqi_zhuji: 1500, jiedan: 5000, yuanying: 12000, huashen: 22000, lianxu: 40000, heti: 70000, daxing: 120000,
+});
+
+const LINGJIE_GEAR = Object.freeze((() => {
+  const out = {};
+  for (const band of LINGJIE_GEAR_BANDS) {
+    const damage = Math.max(8, Math.round(band.cap * 0.14));
+    const value = BAND_VALUE[band.key] || 1500;
+    for (const w of WEAPON_TYPES) {
+      const key = `lj-gear-${band.key}-${w.key}`;
+      out[key] = {
+        id: `${LINGJIE_GEAR_ZONE}/${key}`, name: `${band.name}${w.label}`, ids: [`${band.name}${w.label}`, `lj ${band.key} ${w.key}`],
+        unit: w.unit, type: 'weapon', weight: 3, value, dropLevel: band.cap,
+        weapon: { skill: w.key, damage },
+        desc: `靈界${band.name}境界修士慣用的法器「${band.name}${w.label}」，靈氣內蘊、鋒芒自生。`,
+      };
+    }
+    for (const a of ARMOR_TYPES) {
+      const key = `lj-gear-${band.key}-${a.key}`;
+      out[key] = {
+        id: `${LINGJIE_GEAR_ZONE}/${key}`, name: `${band.name}${a.label}`, ids: [`${band.name}${a.label}`, `lj ${band.key} ${a.key}`],
+        unit: a.unit, type: 'armor', weight: 2, value: Math.round(value * 0.8), dropLevel: band.cap,
+        armor: { slot: a.slot, ac: Math.max(2, Math.round(band.cap * a.ratio)) },
+        desc: `靈界${band.name}境界修士慣用的護身之物「${band.name}${a.label}」，以靈蠶銀絲與靈礦織就。`,
+      };
+    }
+  }
+  return out;
+})());
+
+const LINGJIE_GEAR_CHANCE = 0.16;
+const LINGJIE_BOSS_GEAR_CHANCE = 0.3;
+
+const isBossProto = (p) => (p.flags || []).some((f) => f === 'boss' || f === 'leader' || f === 'elite');
+
+// 靈界分級掉落注入（shared 與純靈界單機版共用）：
+// 1) 先把 LINGJIE_GEAR 的裝備原型放進 world.protos；
+// 2) 靈界（w-lingjie-*）可擊殺怪依自身等級的靈界境界帶輪替分到法器／防具／飾品；
+// 3) 該帶若沒有可擊殺怪，裝備改由最近有怪的帶承接，確保每件裝備至少有一個來源；
+// 4) 首領（boss／leader／elite）額外取得同帶全套的較高機率來源。
+function installLingjieLoot(world) {
+  if (!world?.protos) return { killables: 0, items: 0, sources: 0 };
+  const gearDefs = Object.values(LINGJIE_GEAR);
+  if (world._lingjieLootInstalled) return { killables: 0, items: gearDefs.length, sources: 0 };
+  world._lingjieLootInstalled = true;
+  for (const def of gearDefs) {
+    if (!world.protos.has(def.id)) world.protos.set(def.id, { ...def, kind: 'item', zone: LINGJIE_GEAR_ZONE });
+  }
+
+  const killables = [];
+  for (const p of world.protos.values()) {
+    if (p.kind !== 'npc' || p._lingjieLoot) continue;
+    if (!(typeof p.zone === 'string' && p.zone.startsWith('w-lingjie'))) continue;
+    // 與 level-loot.isKillable 同一規則：有 master、等級 > 50 或非 nokill 才算可擊殺。
+    if (!(p.master || (p.level || 0) > 50 || !(p.flags || []).includes('nokill'))) continue;
+    killables.push(p);
+  }
+  if (!killables.length) return { killables: 0, items: gearDefs.length, sources: 0 };
+
+  const bandKeys = LINGJIE_GEAR_BANDS.map((b) => b.key);
+  const itemsByBand = new Map(bandKeys.map((k) => [k, []]));
+  for (const def of gearDefs) itemsByBand.get(lingjieGearBand(def.dropLevel).key).push(def.id);
+  const npcsByBand = new Map(bandKeys.map((k) => [k, []]));
+  for (const p of killables) npcsByBand.get(lingjieGearBand(p.level || 1).key).push(p);
+  for (const list of npcsByBand.values()) list.sort((a, b) => String(a.id || '').localeCompare(String(b.id || '')));
+
+  // 沒有可擊殺怪的帶：裝備往最近有怪的帶借，避免裝備永遠沒人掉。
+  const nearestBandWithNpc = (key) => {
+    const idx = bandKeys.indexOf(key);
+    return bandKeys.filter((k) => npcsByBand.get(k).length)
+      .sort((a, b) => Math.abs(bandKeys.indexOf(a) - idx) - Math.abs(bandKeys.indexOf(b) - idx))[0] || null;
+  };
+  for (const key of bandKeys) {
+    if (npcsByBand.get(key).length || !itemsByBand.get(key).length) continue;
+    const target = nearestBandWithNpc(key);
+    if (!target) continue;
+    itemsByBand.get(target).push(...itemsByBand.get(key));
+    itemsByBand.set(key, []);
+  }
+
+  // 既有 drops 參照（含原本就帶區前綴的），避免重複追加。
+  const have = new Map(killables.map((p) => [p, new Set((p.drops || []).map((d) => {
+    const ref = String(d?.item ?? '');
+    return ref.includes('/') ? ref : `${p.zone}/${ref}`;
+  }))]));
+  let sources = 0;
+  const addDrop = (p, itemId, chance) => {
+    const set = have.get(p);
+    if (!set || !p || set.has(itemId)) return;
+    set.add(itemId);
+    if (!Array.isArray(p.drops)) p.drops = [];
+    p.drops.push({ item: itemId, chance });
+    sources++;
+  };
+  const distribute = (npcs, items, chance) => {
+    if (!npcs.length || !items.length) return;
+    const n = Math.max(npcs.length, items.length);
+    for (let i = 0; i < n; i++) addDrop(npcs[i % npcs.length], items[i % items.length], chance);
+  };
+
+  for (const key of bandKeys) {
+    const npcs = npcsByBand.get(key);
+    const items = itemsByBand.get(key);
+    distribute(npcs, items, LINGJIE_GEAR_CHANCE);
+    distribute(npcs.filter(isBossProto), items, LINGJIE_BOSS_GEAR_CHANCE);
+  }
+  for (const p of killables) p._lingjieLoot = true;
+  return { killables: killables.length, items: gearDefs.length, sources };
+}
+
+__exports.default = LINGJIE_GEAR;
+
+Object.defineProperty(__exports, "LINGJIE_GEAR_BANDS", { enumerable: true, get: () => LINGJIE_GEAR_BANDS });
+Object.defineProperty(__exports, "lingjieGearBand", { enumerable: true, get: () => lingjieGearBand });
+Object.defineProperty(__exports, "LINGJIE_GEAR_ZONE", { enumerable: true, get: () => LINGJIE_GEAR_ZONE });
+Object.defineProperty(__exports, "LINGJIE_GEAR", { enumerable: true, get: () => LINGJIE_GEAR });
+Object.defineProperty(__exports, "LINGJIE_GEAR_CHANCE", { enumerable: true, get: () => LINGJIE_GEAR_CHANCE });
+Object.defineProperty(__exports, "LINGJIE_BOSS_GEAR_CHANCE", { enumerable: true, get: () => LINGJIE_BOSS_GEAR_CHANCE });
+Object.defineProperty(__exports, "installLingjieLoot", { enumerable: true, get: () => installLingjieLoot });
 };
 __defs["core/daemons/fanren.js"] = function (__exports, __require) {
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
@@ -33407,6 +33593,9 @@ __exports.default = {
   playerDie(p, killer) {
     const w = this.world;
     const room = p.room();
+    // 記下死亡房與區域：復生時優先在「同區安全地帶」重生，不再一律送回飛昇台。
+    p.lastDeathRoom = room?.id || null;
+    p.lastDeathZone = room?.zone || null;
     p.deaths++;
     p.unconscious = 0;
     p.busy = 0;
@@ -33463,9 +33652,35 @@ ${lost}
     w.d.login.save(p);
   },
 
+  // 復生點：死亡同區的安全地帶（優先 city／teleport，其次離死亡房最近者）；同區沒有安全點才退回 p.recall。
+  reviveRoom(p) {
+    const w = this.world;
+    const zone = p.lastDeathZone;
+    if (zone) {
+      const safe = [...w.rooms.values()].filter((r) => r.zone === zone && r.has?.('safe'));
+      if (safe.length) {
+        const hub = safe.filter((r) => r.has?.('city') || r.has?.('teleport'));
+        const pool = hub.length ? hub : safe;
+        const from = p.lastDeathRoom ? w.room(p.lastDeathRoom) : null;
+        if (from && Number.isFinite(from.x) && Number.isFinite(from.y)) {
+          let best = pool[0];
+          let bestDist = Infinity;
+          for (const r of pool) {
+            if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) continue;
+            const dist = Math.abs(r.x - from.x) + Math.abs(r.y - from.y);
+            if (dist < bestDist) { bestDist = dist; best = r; }
+          }
+          return best;
+        }
+        return pool[0];
+      }
+    }
+    return w.room(p.recall) || w.room('w-lingjie-tianyuan/feisheng-platform') || w.room('village/temple');
+  },
+
   revive(p) {
     const w = this.world;
-    const room = w.room(p.recall) || w.room('village/temple');
+    const room = this.reviveRoom(p);
     p.ghost = false;
     p.knockedOut = false;
     // 復活時氣血、精神、內力全滿
@@ -40950,7 +41165,18 @@ const bodyDaemon = {
     return b;
   },
 
-  // 法修升級（leveling／fanren.setLevel）時同步；體修自己提升不呼叫。
+  // 主等級（法修／主戰力）唯一權威：leveling.levelOf（打怪、越級跳級、破境推進）。
+  // 沒有 leveling 的舊測試／假玩家才退回 p.level，再退回 ensure 的記錄值。
+  mainLevel(p) {
+    const b = this.ensure(p);
+    const L = Number(this.world?.d?.leveling?.levelOf?.(p));
+    if (Number.isFinite(L) && L > 0) return clampFaLevel(Math.round(L));
+    const own = Number(p?.level);
+    if (Number.isFinite(own) && own > 0) return clampFaLevel(Math.round(own));
+    return b?.faLevel || 1;
+  },
+
+  // 法修升級（leveling／fanren.setLevel）時記錄鏡像；體修自己提升不呼叫。
   recordFaLevel(p, n) {
     const b = this.ensure(p);
     if (!b) return null;
@@ -40958,32 +41184,35 @@ const bodyDaemon = {
     return this.syncMain(p);
   },
 
-  faLevel(p) { return this.ensure(p)?.faLevel || 1; },
+  // 法修等級＝主等級：體修 tiLevel 是獨立鍛鍊線，不再拉高或改寫主等級。
+  faLevel(p) { return this.mainLevel(p); },
   tiLevel(p) { return this.ensure(p)?.tiLevel || 1; },
 
+  // 只同步鏡像欄位（法修記錄、靈界主等級），絕不覆寫 p.level。
   syncMain(p) {
     const b = this.ensure(p);
     if (!b) return 1;
-    const main = Math.max(b.faLevel, b.tiLevel);
-    if (Number(p.level) !== main) {
-      try { this.world?.d?.leveling?._setLevel?.(p, main, { fromBody: true }); } catch { p.level = main; }
-    }
+    const main = this.mainLevel(p);
+    if (b.faLevel !== main) b.faLevel = main;
     if (p.fanren?.lingjie?.active) p.fanren.level = main;
     return main;
   },
 
+  // 雙修比例＝min(主等級, 體修) / max(主等級, 體修)。
   ratio(p) {
     const b = this.ensure(p);
     if (!b) return 1;
-    const lo = Math.min(b.faLevel, b.tiLevel), hi = Math.max(b.faLevel, b.tiLevel);
+    const fa = this.faLevel(p);
+    const lo = Math.min(fa, b.tiLevel), hi = Math.max(fa, b.tiLevel);
     return hi > 0 ? lo / hi : 0;
   },
 
   school(p) {
     const b = this.ensure(p);
     if (!b) return BODY_SCHOOLS.dual;
-    if (b.tiLevel / Math.max(1, b.faLevel) < 0.5) return BODY_SCHOOLS.pure_fa;
-    if (b.faLevel / Math.max(1, b.tiLevel) < 0.5) return BODY_SCHOOLS.pure_ti;
+    const fa = this.faLevel(p);
+    if (b.tiLevel / Math.max(1, fa) < 0.5) return BODY_SCHOOLS.pure_fa;
+    if (fa / Math.max(1, b.tiLevel) < 0.5) return BODY_SCHOOLS.pure_ti;
     return BODY_SCHOOLS.dual;
   },
 
@@ -41013,7 +41242,8 @@ const bodyDaemon = {
     const school = this.school(p).id;
     const ratio = this.ratio(p);
     const resonanceBonus = this.resonanceBonus(p);
-    const majorLevel = Math.max(b.faLevel, b.tiLevel);
+    // 辟穀／飢渴門檻看「主等級或體修任一達標」，體修境界本身也各自帶被動。
+    const majorLevel = Math.max(this.faLevel(p), b.tiLevel);
     const autoBigu = !!b.bigu || !!stage.bigu || majorLevel >= 459;
     const hungerMult = autoBigu ? 0 : (majorLevel >= 230 ? 0.5 : (stage.hungerMult ?? 1));
     return {
@@ -41047,7 +41277,7 @@ const bodyDaemon = {
   outgoingMultiplier(a, t, cat = '') {
     if (!a?.isPlayer) return 1;
     const m = this.modifiers(a);
-    let out = cat === 'spells' ? m.spellDamageMult : (cat === 'unarmed' || cat === 'sword' || cat === 'blade' ? m.weaponDamageMult : 1);
+    let out = cat === 'spells' ? m.spellDamageMult : (['unarmed', 'sword', 'blade', 'whip', 'staff'].includes(cat) ? m.weaponDamageMult : 1);
     if (t?.banfa || a.banfaField || this.world?.d?.combat?.banfaActive?.(a, t)) out *= m.banfaOutputMult;
     return out;
   },
@@ -41151,7 +41381,7 @@ const bodyDaemon = {
     }
     const main = this.syncMain(p);
     const after = this.stage(p);
-    const msg = `你在${site?.name || room.name}以${materialUsed}淬體：體修 L${before} → L${b.tiLevel}（+${gain}）${lingchao > 1 ? '（靈潮加成 +30%）' : ''}，境界【${after.name}】，主等級 L${main}。${fabaoNote}`;
+    const msg = `你在${site?.name || room.name}以${materialUsed}淬體：體修 L${before} → L${b.tiLevel}（+${gain}）${lingchao > 1 ? '（靈潮加成 +30%）' : ''}，境界【${after.name}】，主等級 L${main} 不變（體修獨立鍛鍊，不再覆寫主等級）。${fabaoNote}`;
     p.tell?.(`{HIG}${msg}{NOR}\n`);
     w.d.login?.sendVitals?.(p);
     return { ok: true, gain, from: before, to: b.tiLevel, tiLevel: b.tiLevel, mainLevel: main, stage: after.name, material: materialUsed, msg };
@@ -41178,7 +41408,7 @@ const bodyDaemon = {
     const idx = bodyStageIndex(b.tiLevel);
     const progressText = idx >= BODY_STAGES.length - 1 ? '已達靈界體修最高階' : `下一階：${BODY_STAGES[idx + 1].name}（L${BODY_STAGES[idx + 1].min}）`;
     let o = `{HIY}◎ 法體雙修・體修八階 ◎{NOR}\n`;
-    o += `  主等級 L${Math.max(b.faLevel, b.tiLevel)}＝max(法修 L${b.faLevel}，體修 L${b.tiLevel})\n`;
+    o += `  主等級 L${this.faLevel(p)}（法修軌，僅由打怪／越級跳級／破境推進）｜體修 L${b.tiLevel}（獨立鍛鍊，不覆寫主等級）\n`;
     o += `  體修境界：{HIG}${stage.label}{NOR}（第 ${idx + 1}/${BODY_STAGES.length} 階）｜${progressText}\n`;
     o += `  被動：${stage.passive}\n`;
     o += `  流派：{HIY}${m.school ? BODY_SCHOOLS[m.school].name : ''}{NOR}（比例 ${(m.ratio * 100).toFixed(0)}%）｜法體共鳴 ${m.resonance ? `已觸發 ×${m.resonanceBonus.toFixed(3)}（+${Math.round((m.resonanceBonus - 1) * 100)}%）` : '未觸發（需雙修比例 ≥75%）'}\n`;
@@ -54066,7 +54296,7 @@ __exports.default = [
     },
   },
   {
-    name: 'temper', aliases: ['淬體', '淬体', '煉體', '炼体'], free: false, usage: 'temper [藥散|妖血]', help: '在八大淬體聖地消耗凡階淬體藥散、妖血、天雷晶或靈石淬鍊肉身；體修等級獨立成長，主等級取法修與體修較高者。',
+    name: 'temper', aliases: ['淬體', '淬体', '煉體', '炼体'], free: false, usage: 'temper [藥散|妖血]', help: '在八大淬體聖地消耗凡階淬體藥散、妖血、天雷晶或靈石淬鍊肉身；體修等級獨立成長，不再覆寫主等級（主等級＝法修／主戰力等級）。',
     fn(me, arg, w) {
       w.d.body?.temper(me, arg || '');
     },
