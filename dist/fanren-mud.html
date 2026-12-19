@@ -1618,12 +1618,16 @@ class Living extends Obj {
     return 1 + (REALMS[this.realm || 0]?.attrBonus || 0);
   }
 
-  // 有效屬性：玩家依境界加成（四捨五入），NPC 維持基礎值；attrs 本身永遠是基礎值（存檔相容）
+  // 有效屬性：玩家依境界加成＋主等級酌量成長（不寫回 attrs 基礎值，舊存檔重登自動套用）；NPC 維持基礎值。
+  // 主等級啟用時：膂力／悟性／根骨／身法每 25 級 +1，福緣每 50 級 +1；p.level === null 的舊角色／舊測試不加。
   attr(k) {
     const base = this.attrs?.[k] ?? 20;
     if (!this.isPlayer) return base;
+    const L = Number.isFinite(this.level) && this.level > 1 ? Math.round(this.level) : 1;
+    const step = k === 'luck' ? 50 : 25;
+    const levelBonus = L > 1 ? Math.floor((L - 1) / step) : 0;
     const bonus = REALMS[this.realm || 0]?.attrBonus || 0;
-    return Math.round(base * (1 + bonus));
+    return Math.round((base + levelBonus) * (1 + bonus));
   }
 
   // 全部有效屬性（顯示、舊識評分共用）
@@ -1668,7 +1672,9 @@ class Living extends Obj {
       // 這樣練氣／築基／金丹／元嬰／化神剛好是 +20%／+30%／+50%／+70%／+90%。
       const S = this.world.d.skills;
       const baseForce = S?.baseEff ? S.baseEff(this, 'force') : Math.floor((this.skills.force || 0) / 2);
-      v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0)) * this.realmFactor;
+      // v106：主等級啟用後每級氣血 +8（對齊 NPC）；p.level === null 的舊角色／舊測試公式不變。
+      const levelHp = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 8 : 0;
+      v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + levelHp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0)) * this.realmFactor;
     } else {
       v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
     }
@@ -1679,7 +1685,11 @@ class Living extends Obj {
   }
 
   get maxJing() {
-    if (this.isPlayer) return Math.round((50 + (this.attrs.int ?? 20) * 3 + this.bonusJing) * this.realmFactor);
+    if (this.isPlayer) {
+      // v106：主等級啟用後每級精神 +3（對齊 NPC）；p.level === null 的舊角色／舊測試公式不變。
+      const levelJing = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 3 : 0;
+      return Math.round((50 + (this.attrs.int ?? 20) * 3 + levelJing + this.bonusJing) * this.realmFactor);
+    }
     return 50 + this.attr('int') * 3 + REALMS[this.realm].jing + this.bonusJing;
   }
 
@@ -2096,7 +2106,7 @@ class Player extends Living {
       legacySpirit: this.legacySpirit, legacySpiritActive: this.legacySpiritActive, legacySpiritCooldown: this.legacySpiritCooldown,
       legacySpiritStarter: this.legacySpiritStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
       storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
-      aliases: this.aliases, settings: this.settings, blocked: this.blocked, lostTo: this.lostTo,
+      aliases: this.aliases, settings: this.settings, blocked: this.blocked,
       location: this.legacyArmor?.room || room?.id || this.recall,
       inventory: this.inv.filter((o) => o instanceof Item && !o.has('nosave')).map((o) => o.toJSON()),
     };
@@ -2105,7 +2115,7 @@ class Player extends Living {
   static fromJSON(world, data) {
     const p = new Player(world, data);
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
-      'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted', 'lostTo'];
+      'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted'];
     for (const k of copy) if (data[k] !== undefined) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
     for (const it of data.inventory || []) {
@@ -32317,9 +32327,37 @@ __exports.default = {
     return S.power(t) - S.power(me) >= 20 || this.winChance(me, t) < 0.3;
   },
 
+  // v106：任務／事件對手（劇情、師門、懸賞、緝捕、試煉、押鏢、爬塔、事件臨時怪）不吃「不可挑戰」與再戰鎖定，
+  // 免得打輸一次就卡關。
+  isQuestOrEventTarget(p, t) {
+    if (!p?.isPlayer || !t?.protoId) return false;
+    const pid = t.protoId;
+    // 1. 劇情線（kill / duel / survive / subdue）
+    const story = this.world.d.story;
+    for (const [id, st] of Object.entries(p.quests?.lines || {})) {
+      const line = story?.lines?.get(id);
+      const step = line?.steps?.[st?.step];
+      if (step?.goal?.target === pid) return true;
+    }
+    // 2. 師門任務（含多師門與舊單一欄位；舊存檔 quests 未正規化時 getter 可能拋錯，整段包 try）
+    try {
+      if (p.quests?.sect?.target === pid) return true;
+    } catch { /* 舊存檔 quests 未正規化 */ }
+    for (const q of Object.values(p.quests?.sects || {})) {
+      if (q?.target === pid) return true;
+    }
+    // 3. 懸賞與緝捕
+    if (p.quests?.bounty?.target === pid) return true;
+    if (p.track?.target === pid) return true;
+    // 4. 試煉／押鏢／爬塔／事件臨時生成怪
+    if (t.isTrial || t.trialFor || t.eventTarget || t.escortAmbush || t.towerMob || t.proto?.questTarget) return true;
+    return false;
+  },
+
   // 玩家現在能不能挑戰這個 NPC；不能的話回傳原因
   challengeBlock(p, t) {
     if (!p?.isPlayer || !(t instanceof Npc) || !t.protoId || this.isProtected(t)) return null;
+    if (this.isQuestOrEventTarget(p, t)) return null;
     const until = p.rematch?.[t.protoId] || 0;
     if (until > this.world.pulses) return { kind: 'rematch', rounds: Math.ceil((until - this.world.pulses) / 8) };
     if (p.lostTo?.[t.protoId] && this.tooStrong(p, t)) return { kind: 'strong' };
@@ -33616,7 +33654,8 @@ __exports.default = {
     let lost = `{HIG}靈界的守護化解了這次死劫，你從敗戰中有所領悟：得到 ${e} 點經驗${potGain ? `、${potGain} 點潛能` : ''}${raised.length ? `，${raised.join('、')}各進步了一級` : ''}。{NOR}`;
     // 再戰限制：敗給哪個對手，一段時間內不能再挑戰他，他也不會主動找你
     const C = w.d.combat;
-    const foe = killer && !killer.isPlayer && !killer.islegacyCompanion && killer.protoId ? killer : null;
+    // 任務／事件對手（劇情、師門、懸賞、試煉、押鏢等）不吃再戰鎖定與「不可挑戰」，打輸不必等冷卻才能重來。
+    const foe = killer && !killer.isPlayer && !killer.islegacyCompanion && killer.protoId && !C.isQuestOrEventTarget?.(p, killer) ? killer : null;
     if (foe) {
       p.rematch ||= {};
       p.rematch[foe.protoId] = w.pulses + C.REMATCH_ROUNDS * 8;
@@ -34104,6 +34143,9 @@ __exports.default = {
     p.jing = Math.min(p.jing, p.maxJing);
     p.neili = Math.min(p.neili, p.maxNeili);
     p.lastLogin = Date.now();
+    // v106：敗戰鎖定（lostTo／rematch）不跨登入，舊存檔重登即刻解鎖。
+    p.lostTo = {};
+    p.rematch = {};
     if (isNew) {
       if (p.origin === 'fanren-import') {
         p.tell('\n{HIC}靈界飛昇台雲海翻湧，空間波動漸息——你自人界飛昇而來。{NOR}\n');
@@ -34145,6 +34187,8 @@ __exports.default = {
       const power = Number(w.d.skills?.power?.(p));
       if (Number.isFinite(power) && Number(p.level) > power) w.d.leveling.syncSkillsToPower(p, p.level);
     }
+    // v106：既有存檔登入即套用主等級的氣血／精神成長與丹田基礎上限。
+    if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.syncVitalsToLevel?.(p, p.level);
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
@@ -34157,6 +34201,9 @@ __exports.default = {
     const w = this.world;
     session.attach(p);
     p.tell('\n{HIG}你重新連線，回到了自己的身體裡。{NOR}\n');
+    // v106：重連同樣清空敗戰鎖定，不讓「不可挑戰」跨連線殘留。
+    p.lostTo = {};
+    p.rematch = {};
     p.room()?.broadcast(`${p.name}重新連線回來了。\n`, p);
     w.d.move.look(p);
     this.sendVitals(p);
@@ -40764,13 +40811,36 @@ __exports.default = {
     return [...raised];
   },
 
+  // v106：主等級推進後同步拉高丹田基礎上限與氣血／精神／內力差額。
+  // maxNeiliBase 保底 level × 10（對齊 NPC 的丹田基準），仍留空間給打坐把內力練到 forceCap 以上。
+  syncVitalsToLevel(p, level, prevMax = null) {
+    if (!p?.isPlayer) return;
+    const L = Math.max(1, Math.round(Number(level) || 1));
+    const neiliFloor = L * 10;
+    if ((p.maxNeiliBase || 0) < neiliFloor) p.maxNeiliBase = neiliFloor;
+    const afterHp = p.maxHp;
+    const afterJing = p.maxJing;
+    const afterNeili = p.maxNeili;
+    if (prevMax) {
+      if (afterHp > prevMax.hp) p.hp = Math.min(afterHp, p.hp + (afterHp - prevMax.hp));
+      if (afterJing > prevMax.jing) p.jing = Math.min(afterJing, p.jing + (afterJing - prevMax.jing));
+      if (afterNeili > prevMax.neili) p.neili = Math.min(afterNeili, p.neili + (afterNeili - prevMax.neili));
+    } else {
+      p.hp = Math.min(afterHp, Math.max(p.hp, afterHp));
+      p.jing = Math.min(afterJing, Math.max(p.jing, afterJing));
+      p.neili = Math.min(afterNeili, Math.max(p.neili, afterNeili));
+    }
+  },
+
   _setLevel(p, level, opts = {}) {
+    const prevMax = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
     p.level = Math.max(1, Math.round(Number(level) || 1));
     this.syncExpToLevel(p, p.level);
     this.syncSkillsToPower(p, p.level);
     if (!opts.fromBody) {
       try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch { /* 選配 */ }
     }
+    this.syncVitalsToLevel(p, p.level, prevMax);
     return p.level;
   },
 
@@ -40898,11 +40968,13 @@ __exports.default = {
       return { ...resultBase, leaped: false, rawJump, target: curLevel, capped: false, overflow: 0, reason: 'already_higher' };
     }
     const addedExp = this.syncExpToLevel(p, targetRaw);
+    const prevMaxVitals = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
     p.level = targetRaw;
     this.syncSkillsToPower(p, targetRaw);
     const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
     const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
     p.level = finalLevel;
+    this.syncVitalsToLevel(p, finalLevel, prevMaxVitals);
     const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
     this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
@@ -42390,7 +42462,7 @@ const { fanrenStageOf } = __require("core/fanren-realms.js");
 const { bar, pad, fmtNum } = __require("core/text.js");
 const { WIZ_NAMES } = __require("core/daemons/rank.js");
 
-const GIFTS = [['str', '膂力'], ['int', '悟性'], ['con', '根骨'], ['dex', '身法']];
+const GIFTS = [['str', '膂力'], ['int', '悟性'], ['con', '根骨'], ['dex', '身法'], ['luck', '福緣']];
 // 純靈界 help <指令>：共享指令檔的舊世界說明不帶進純靈界。
 const PURE_CMD_HELP = {
   rest: '在客棧、茶寮或傳送樞紐休息：氣血、精神、內力回滿並吃飽喝足；境界低時免費，其餘支付靈石。輸入 supply 查最近休息處。',

@@ -31,7 +31,8 @@ export default {
     let lost = `{HIG}星團的守護化解了這次死劫，你從敗戰中有所領悟：得到 ${e} 點經驗${potGain ? `、${potGain} 點潛能` : ''}${raised.length ? `，${raised.join('、')}各進步了一級` : ''}。{NOR}`;
     // 再戰限制：敗給哪個對手，一段時間內不能再挑戰他，他也不會主動找你
     const C = w.d.combat;
-    const foe = killer && !killer.isPlayer && !killer.isFatima && killer.protoId ? killer : null;
+    // 任務／事件對手（劇情、師門、懸賞、試煉、押鏢等）不吃再戰鎖定與「不可挑戰」，打輸不必等冷卻才能重來。
+    const foe = killer && !killer.isPlayer && !killer.isFatima && killer.protoId && !C.isQuestOrEventTarget?.(p, killer) ? killer : null;
     if (foe) {
       p.rematch ||= {};
       p.rematch[foe.protoId] = w.pulses + C.REMATCH_ROUNDS * 8;

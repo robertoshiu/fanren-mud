@@ -310,13 +310,36 @@ export default {
     return [...raised];
   },
 
+  // v106：主等級推進後同步拉高丹田基礎上限與氣血／精神／內力差額。
+  // maxNeiliBase 保底 level × 10（對齊 NPC 的丹田基準），仍留空間給打坐把內力練到 forceCap 以上。
+  syncVitalsToLevel(p, level, prevMax = null) {
+    if (!p?.isPlayer) return;
+    const L = Math.max(1, Math.round(Number(level) || 1));
+    const neiliFloor = L * 10;
+    if ((p.maxNeiliBase || 0) < neiliFloor) p.maxNeiliBase = neiliFloor;
+    const afterHp = p.maxHp;
+    const afterJing = p.maxJing;
+    const afterNeili = p.maxNeili;
+    if (prevMax) {
+      if (afterHp > prevMax.hp) p.hp = Math.min(afterHp, p.hp + (afterHp - prevMax.hp));
+      if (afterJing > prevMax.jing) p.jing = Math.min(afterJing, p.jing + (afterJing - prevMax.jing));
+      if (afterNeili > prevMax.neili) p.neili = Math.min(afterNeili, p.neili + (afterNeili - prevMax.neili));
+    } else {
+      p.hp = Math.min(afterHp, Math.max(p.hp, afterHp));
+      p.jing = Math.min(afterJing, Math.max(p.jing, afterJing));
+      p.neili = Math.min(afterNeili, Math.max(p.neili, afterNeili));
+    }
+  },
+
   _setLevel(p, level, opts = {}) {
+    const prevMax = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
     p.level = Math.max(1, Math.round(Number(level) || 1));
     this.syncExpToLevel(p, p.level);
     this.syncSkillsToPower(p, p.level);
     if (!opts.fromBody) {
       try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch { /* 選配 */ }
     }
+    this.syncVitalsToLevel(p, p.level, prevMax);
     return p.level;
   },
 
@@ -444,11 +467,13 @@ export default {
       return { ...resultBase, leaped: false, rawJump, target: curLevel, capped: false, overflow: 0, reason: 'already_higher' };
     }
     const addedExp = this.syncExpToLevel(p, targetRaw);
+    const prevMaxVitals = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
     p.level = targetRaw;
     this.syncSkillsToPower(p, targetRaw);
     const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
     const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
     p.level = finalLevel;
+    this.syncVitalsToLevel(p, finalLevel, prevMaxVitals);
     const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
     this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);

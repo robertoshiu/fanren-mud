@@ -308,9 +308,37 @@ export default {
     return S.power(t) - S.power(me) >= 20 || this.winChance(me, t) < 0.3;
   },
 
+  // v106：任務／事件對手（劇情、師門、懸賞、緝捕、試煉、押鏢、爬塔、事件臨時怪）不吃「不可挑戰」與再戰鎖定，
+  // 免得打輸一次就卡關。
+  isQuestOrEventTarget(p, t) {
+    if (!p?.isPlayer || !t?.protoId) return false;
+    const pid = t.protoId;
+    // 1. 劇情線（kill / duel / survive / subdue）
+    const story = this.world.d.story;
+    for (const [id, st] of Object.entries(p.quests?.lines || {})) {
+      const line = story?.lines?.get(id);
+      const step = line?.steps?.[st?.step];
+      if (step?.goal?.target === pid) return true;
+    }
+    // 2. 師門任務（含多師門與舊單一欄位；舊存檔 quests 未正規化時 getter 可能拋錯，整段包 try）
+    try {
+      if (p.quests?.sect?.target === pid) return true;
+    } catch { /* 舊存檔 quests 未正規化 */ }
+    for (const q of Object.values(p.quests?.sects || {})) {
+      if (q?.target === pid) return true;
+    }
+    // 3. 懸賞與緝捕
+    if (p.quests?.bounty?.target === pid) return true;
+    if (p.track?.target === pid) return true;
+    // 4. 試煉／押鏢／爬塔／事件臨時生成怪
+    if (t.isTrial || t.trialFor || t.eventTarget || t.escortAmbush || t.towerMob || t.proto?.questTarget) return true;
+    return false;
+  },
+
   // 玩家現在能不能挑戰這個 NPC；不能的話回傳原因
   challengeBlock(p, t) {
     if (!p?.isPlayer || !(t instanceof Npc) || !t.protoId || this.isProtected(t)) return null;
+    if (this.isQuestOrEventTarget(p, t)) return null;
     const until = p.rematch?.[t.protoId] || 0;
     if (until > this.world.pulses) return { kind: 'rematch', rounds: Math.ceil((until - this.world.pulses) / 8) };
     if (p.lostTo?.[t.protoId] && this.tooStrong(p, t)) return { kind: 'strong' };

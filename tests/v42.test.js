@@ -153,21 +153,25 @@ test('突破境界：有效屬性、氣血與基本功夫立即提升，attrs �
   w.rng.chance = orig;
   assert.equal(p.realm, 1, t);
   assert.match(t, /突破到了「練氣」境界/);
-  // 基礎值保留；有效值依新境界即時計算
+  // 基礎值保留；有效值依新境界＋主等級成長（每 25 級四維 +1、每 50 級福緣 +1）即時計算
   assert.deepEqual(p.attrs, base, 'attrs 仍存基礎值');
-  assert.equal(p.attr('str'), 24);
-  assert.equal(p.attr('int'), 24);
-  assert.equal(p.attr('con'), 24);
-  assert.equal(p.attr('dex'), 24);
-  assert.equal(p.attr('luck'), 24);
+  const L = Number.isFinite(p.level) ? Math.round(p.level) : 1;
+  const lvAttr = L > 1 ? Math.floor((L - 1) / 25) : 0;
+  const lvLuck = L > 1 ? Math.floor((L - 1) / 50) : 0;
+  const levelHp = L > 1 ? (L - 1) * 8 : 0;
+  const levelJing = L > 1 ? (L - 1) * 3 : 0;
+  for (const k of ['str', 'int', 'con', 'dex']) assert.equal(p.attr(k), Math.round((20 + lvAttr) * 1.2), `${k} 練氣有效值`);
+  assert.equal(p.attr('luck'), Math.round((20 + lvLuck) * 1.2), '福緣練氣有效值');
   // 氣血、精神、基本功夫、等級、上限全部立即提升
   assert.ok(p.maxHp > hp0, `氣血 ${hp0} → ${p.maxHp}`);
-  assert.equal(p.maxHp, Math.round((60 + 20 * 5 + w.d.skills.baseEff(p, 'force') * 3 + p.bonusHp + (w.d.items.bonus(p, 'hp') || 0)) * 1.2));
+  assert.equal(p.maxHp, Math.round((60 + 20 * 5 + w.d.skills.baseEff(p, 'force') * 3 + levelHp + p.bonusHp + (w.d.items.bonus(p, 'hp') || 0)) * 1.2));
   assert.ok(p.maxJing > jing0, `精神 ${jing0} → ${p.maxJing}`);
   assert.ok(p.maxNeili > neili0, `內力 ${neili0} → ${p.maxNeili}`);
-  assert.equal(p.maxNeiliBase, 100, '內力基礎上限不變（100）');
-  assert.equal(p.maxNeili, 120, '練氣境界內力上限 +20%');
-  assert.equal(p.maxJing, Math.round(110 * 1.2));
+  // 丹田基礎上限：主等級啟動後保底 L×10，仍不低於原本打坐存下的基礎值。
+  const baseNeili = Math.max(100, L * 10);
+  assert.equal(p.maxNeiliBase, baseNeili, '內力基礎上限＝max(100, 主等級×10)');
+  assert.equal(p.maxNeili, Math.round(baseNeili * 1.2), '練氣境界內力上限 +20%');
+  assert.equal(p.maxJing, Math.round((110 + levelJing) * 1.2));
   assert.equal(p.maxFood, 360);
   assert.equal(p.maxWater, 360);
   assert.equal(w.d.skills.eff(p, 'sword'), 95, '基本劍法 100 → floor(100×1.1/2) = 55，再加特殊劍法 40');
@@ -185,11 +189,11 @@ test('突破境界：有效屬性、氣血與基本功夫立即提升，attrs �
   const back = Player.fromJSON(w, data);
   assert.equal(back.realm, 1);
   assert.deepEqual(back.attrs, base, '讀檔後 attrs 仍是基礎值');
-  assert.equal(back.attr('str'), 24, '讀檔後有效屬性只加成一次');
+  assert.equal(back.attr('str'), p.attr('str'), '讀檔後有效屬性只加成一次');
   assert.equal(back.maxHp, p.maxHp);
   assert.equal(back.maxJing, p.maxJing);
-  assert.equal(back.maxNeiliBase, 100);
-  assert.equal(back.maxNeili, 120);
+  assert.equal(back.maxNeiliBase, baseNeili);
+  assert.equal(back.maxNeili, p.maxNeili);
   assert.equal(back.maxFood, 360);
   assert.equal(back.maxWater, 360);
   assert.equal(w.d.skills.eff(back, 'sword'), 95);
@@ -197,7 +201,7 @@ test('突破境界：有效屬性、氣血與基本功夫立即提升，attrs �
   // 再存再讀也不會把加成疊進基礎值
   const back2 = Player.fromJSON(w, JSON.parse(JSON.stringify(back.toJSON())));
   assert.deepEqual(back2.attrs, base);
-  assert.equal(back2.attr('str'), 24);
+  assert.equal(back2.attr('str'), p.attr('str'));
   assert.equal(back2.maxHp, p.maxHp);
 });
 

@@ -195,12 +195,16 @@ export class Living extends Obj {
     return 1 + (REALMS[this.realm || 0]?.attrBonus || 0);
   }
 
-  // 有效屬性：玩家依境界加成（四捨五入），NPC 維持基礎值；attrs 本身永遠是基礎值（存檔相容）
+  // 有效屬性：玩家依境界加成＋主等級酌量成長（不寫回 attrs 基礎值，舊存檔重登自動套用）；NPC 維持基礎值。
+  // 主等級啟用時：膂力／悟性／根骨／身法每 25 級 +1，福緣每 50 級 +1；p.level === null 的舊角色／舊測試不加。
   attr(k) {
     const base = this.attrs?.[k] ?? 20;
     if (!this.isPlayer) return base;
+    const L = Number.isFinite(this.level) && this.level > 1 ? Math.round(this.level) : 1;
+    const step = k === 'luck' ? 50 : 25;
+    const levelBonus = L > 1 ? Math.floor((L - 1) / step) : 0;
     const bonus = REALMS[this.realm || 0]?.attrBonus || 0;
-    return Math.round(base * (1 + bonus));
+    return Math.round((base + levelBonus) * (1 + bonus));
   }
 
   // 全部有效屬性（顯示、法提瑪評分共用）
@@ -245,7 +249,9 @@ export class Living extends Obj {
       // 這樣練氣／築基／金丹／元嬰／化神剛好是 +20%／+30%／+50%／+70%／+90%。
       const S = this.world.d.skills;
       const baseForce = S?.baseEff ? S.baseEff(this, 'force') : Math.floor((this.skills.force || 0) / 2);
-      v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0)) * this.realmFactor;
+      // v106：主等級啟用後每級氣血 +8（對齊 NPC）；p.level === null 的舊角色／舊測試公式不變。
+      const levelHp = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 8 : 0;
+      v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + levelHp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0)) * this.realmFactor;
     } else {
       v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
     }
@@ -256,7 +262,11 @@ export class Living extends Obj {
   }
 
   get maxJing() {
-    if (this.isPlayer) return Math.round((50 + (this.attrs.int ?? 20) * 3 + this.bonusJing) * this.realmFactor);
+    if (this.isPlayer) {
+      // v106：主等級啟用後每級精神 +3（對齊 NPC）；p.level === null 的舊角色／舊測試公式不變。
+      const levelJing = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 3 : 0;
+      return Math.round((50 + (this.attrs.int ?? 20) * 3 + levelJing + this.bonusJing) * this.realmFactor);
+    }
     return 50 + this.attr('int') * 3 + REALMS[this.realm].jing + this.bonusJing;
   }
 
@@ -673,7 +683,7 @@ export class Player extends Living {
       shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
       shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
       storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
-      aliases: this.aliases, settings: this.settings, blocked: this.blocked, lostTo: this.lostTo,
+      aliases: this.aliases, settings: this.settings, blocked: this.blocked,
       location: this.mech?.room || room?.id || this.recall,
       inventory: this.inv.filter((o) => o instanceof Item && !o.has('nosave')).map((o) => o.toJSON()),
     };
@@ -682,7 +692,7 @@ export class Player extends Living {
   static fromJSON(world, data) {
     const p = new Player(world, data);
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
-      'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted', 'lostTo'];
+      'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted'];
     for (const k of copy) if (data[k] !== undefined) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
     for (const it of data.inventory || []) {

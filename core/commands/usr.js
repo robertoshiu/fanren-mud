@@ -6,7 +6,7 @@ import { fanrenStageOf } from '../fanren-realms.js';
 import { bar, pad, fmtNum } from '../text.js';
 import { WIZ_NAMES } from '../daemons/rank.js';
 
-const GIFTS = [['str', '膂力'], ['int', '悟性'], ['con', '根骨'], ['dex', '身法']];
+const GIFTS = [['str', '膂力'], ['int', '悟性'], ['con', '根骨'], ['dex', '身法'], ['luck', '福緣']];
 // 純靈界 help <指令>：共享指令檔的舊世界說明不帶進純靈界。
 const PURE_CMD_HELP = {
   rest: '在客棧、茶寮或傳送樞紐休息：氣血、精神、內力回滿並吃飽喝足；境界低時免費，其餘支付靈石。輸入 supply 查最近休息處。',

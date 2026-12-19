@@ -64,6 +64,9 @@ export default {
     p.jing = Math.min(p.jing, p.maxJing);
     p.neili = Math.min(p.neili, p.maxNeili);
     p.lastLogin = Date.now();
+    // v106：敗戰鎖定（lostTo／rematch）不跨登入，舊存檔重登即刻解鎖。
+    p.lostTo = {};
+    p.rematch = {};
     if (isNew) {
       if (p.origin === 'fanren-import') {
         p.tell('\n{HIC}靈界飛昇台雲海翻湧，空間波動漸息——你自人界飛昇而來。{NOR}\n');
@@ -105,6 +108,8 @@ export default {
       const power = Number(w.d.skills?.power?.(p));
       if (Number.isFinite(power) && Number(p.level) > power) w.d.leveling.syncSkillsToPower(p, p.level);
     }
+    // v106：既有存檔登入即套用主等級的氣血／精神成長與丹田基礎上限。
+    if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.syncVitalsToLevel?.(p, p.level);
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
@@ -117,6 +122,9 @@ export default {
     const w = this.world;
     session.attach(p);
     p.tell('\n{HIG}你重新連線，回到了自己的身體裡。{NOR}\n');
+    // v106：重連同樣清空敗戰鎖定，不讓「不可挑戰」跨連線殘留。
+    p.lostTo = {};
+    p.rematch = {};
     p.room()?.broadcast(`${p.name}重新連線回來了。\n`, p);
     w.d.move.look(p);
     this.sendVitals(p);

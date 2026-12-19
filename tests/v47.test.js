@@ -71,10 +71,19 @@ test('突破境界：五維與五條氣血／精神／內力／食物／飲水�
   w.rng.chance = orig;
   assert.equal(p.realm, 1, out);
   assert.match(out, /突破到了「練氣」境界/);
-  for (const k of ['str', 'int', 'con', 'dex', 'luck']) assert.equal(p.attr(k), 24, k);
-  assert.equal(p.maxHp, Math.round(before.hp * 1.2));
-  assert.equal(p.maxJing, Math.round(before.jing * 1.2));
-  assert.equal(p.maxNeili, Math.round(before.neili * 1.2));
+  // 境界加成＋主等級成長（每 25 級四維 +1、每 50 級福緣 +1、每級氣血 +8／精神 +3）。
+  const L = Number.isFinite(p.level) ? Math.round(p.level) : 1;
+  const lvAttr = L > 1 ? Math.floor((L - 1) / 25) : 0;
+  const lvLuck = L > 1 ? Math.floor((L - 1) / 50) : 0;
+  const levelHp = L > 1 ? (L - 1) * 8 : 0;
+  const levelJing = L > 1 ? (L - 1) * 3 : 0;
+  for (const k of ['str', 'int', 'con', 'dex']) assert.equal(p.attr(k), Math.round((20 + lvAttr) * 1.2), k);
+  assert.equal(p.attr('luck'), Math.round((20 + lvLuck) * 1.2), 'luck');
+  assert.equal(p.maxHp, Math.round((before.hp + levelHp) * 1.2));
+  assert.equal(p.maxJing, Math.round((before.jing + levelJing) * 1.2));
+  // 丹田基礎上限保底 L×10，內力上限再乘練氣 +20%。
+  const baseNeili = Math.max(100, L * 10);
+  assert.equal(p.maxNeili, Math.round(baseNeili * 1.2));
   assert.equal(p.maxFood, Math.round(before.food * 1.2));
   assert.equal(p.maxWater, Math.round(before.water * 1.2));
   // 突破成功後氣血、精神、內力全滿，食物與飲水也補滿到新上限。
@@ -86,18 +95,18 @@ test('突破境界：五維與五條氣血／精神／內力／食物／飲水�
   // 存檔：maxNeili 存基礎值（100），不是加成後的 120；讀檔只加一次。
   await w.d.login.save(p);
   const data = await w.storage.loadPlayer(p.id);
-  assert.equal(data.maxNeili, 100, '存檔的 maxNeili 是基礎丹田上限');
+  assert.equal(data.maxNeili, baseNeili, '存檔的 maxNeili 是基礎丹田上限');
   assert.deepEqual(data.attrs, BASE, '存檔 attrs 是基礎值');
   const back = Player.fromJSON(w, data);
   assert.equal(back.realm, 1);
-  assert.equal(back.maxNeili, 120);
-  assert.equal(back.maxNeiliBase, 100);
+  assert.equal(back.maxNeili, Math.round(baseNeili * 1.2));
+  assert.equal(back.maxNeiliBase, baseNeili);
   assert.equal(back.maxHp, p.maxHp);
   assert.equal(back.maxJing, p.maxJing);
   assert.equal(back.maxFood, p.maxFood);
   assert.equal(back.maxWater, p.maxWater);
   const back2 = Player.fromJSON(w, JSON.parse(JSON.stringify(back.toJSON())));
-  assert.equal(back2.maxNeili, 120, '再存再讀仍只加一次');
+  assert.equal(back2.maxNeili, Math.round(baseNeili * 1.2), '再存再讀仍只加一次');
   assert.equal(back2.maxHp, p.maxHp);
   assert.equal(back2.maxFood, p.maxFood);
 });
