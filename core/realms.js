@@ -42,7 +42,7 @@ export const REALMS = [
   { id: 'huashen', name: '化神', exp: 1000000, neili: 2400, hp: 1200, jing: 500, mult: 1.45, attrBonus: 0.9, basicBonus: 0.45, item: 'huashen', trial: 'common/star-tribulation', minLevel: 986, entryLevel: 987 },
   // 459 級重構：化神之上再開三階（煉虛／合體／大乘），原始 exp 曲線 cbrt(exp*10+1000) 的
   // 參考頂點 L459 約為 exp 9,670,257；境界倍率仍作用在技能上限與有效屬性上。
-  // 突破材料與天劫沿用既有「彗星核晶」與「星劫」，避免在這一階新增不可取得的物品或怪物。
+  // v109：人界沿用既有「彗星核晶／化神丹」，靈界另備各階突破丹（煉虛丹／合體丹／渡劫丹）皆可滿足，見 lingjie-breakthrough.js。
   { id: 'lianxu', name: '煉虛', exp: 2500000, neili: 4800, hp: 2400, jing: 1000, mult: 1.55, attrBonus: 1.1, basicBonus: 0.55, item: 'huashen', trial: 'common/star-tribulation', minLevel: 1110, entryLevel: 1111 },
   { id: 'heti', name: '合體', exp: 5000000, neili: 9600, hp: 4800, jing: 2000, mult: 1.65, attrBonus: 1.3, basicBonus: 0.65, item: 'huashen', trial: 'common/star-tribulation', minLevel: 1368, entryLevel: 1369 },
   { id: 'daxing', name: '大乘', exp: 9000000, neili: 19200, hp: 9600, jing: 4000, mult: 1.8, attrBonus: 1.6, basicBonus: 0.8, item: 'huashen', trial: 'common/star-tribulation', minLevel: 1687, entryLevel: 1688 },

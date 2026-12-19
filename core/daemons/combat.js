@@ -284,7 +284,7 @@ export default {
     if (a.isPlayer && t.isPlayer && mode !== 'fight') {
       const war = room.has('war');
       if (!war && room.has('city')) return '城裡禁止私鬥，衛兵會找上門的。想切磋請用 fight。';
-      if (!war && (a.exp < 1000 || t.exp < 1000)) return '新手受到星團法保護，不能殺害或被殺害（經驗 1000 以下）。';
+      if (!war && (a.exp < 1000 || t.exp < 1000)) return '新手受到修行界鐵律保護，不能殺害或被殺害（經驗 1000 以下）。';
     }
     const block = this.challengeBlock(a, t);
     if (block) return this.blockText(a, t, block);
@@ -1059,7 +1059,7 @@ export default {
     }
     if (corpse.gold) {
       p.gold += corpse.gold;
-      got.push(`${corpse.gold} 枚星團幣`);
+      got.push(`${corpse.gold} 枚靈石`);
       corpse.gold = 0;
     }
     p.tell(`{CYN}你從${corpse.name}上${auto ? '順手' : ''}拿走了：${got.join('、')}。{NOR}\n`);

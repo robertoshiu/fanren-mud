@@ -140,7 +140,7 @@ export const V21_ROOM_SPECS = {
     ['lingzu-teleport-array', '靈境傳送陣', 'safe,outdoor,teleport', 'lingzu-array-keeper'],
   ],
   'w-lingjie-wilds': [
-    ['wilds-market-camp', '蠻荒集市營地', 'safe,outdoor,inn,shop', 'wilds-market-host'],
+    ['wilds-market-camp', '蠻荒集市營地', 'safe,outdoor,inn,shop,teleport', 'wilds-market-host'],
     ['miasma-swamp-outer', '蠻荒毒沼外圍', 'outdoor', 'miasma-swamp-toad'],
     ['miasma-swamp-deep', '蠻荒毒沼深處', 'outdoor', 'miasma-crocodile'],
     ['tianlang-plains-south', '天狼古原南', 'outdoor', 'tianlang-wolf-rider'],
@@ -154,7 +154,7 @@ export const V21_ROOM_SPECS = {
     ['shenshi-sanctum', '神識秘境', 'safe,outdoor,sect-hall', 'huanyue-laozu,shenshi-guard'],
   ],
   'w-lingjie-mojie': [
-    ['allied-supply-camp', '聯軍補給營', 'safe,outdoor,inn,shop', 'allied-supply-officer'],
+    ['allied-supply-camp', '聯軍補給營', 'safe,outdoor,inn,shop,teleport', 'allied-supply-officer'],
     ['realm-barrier', '兩界空間壁壘', 'safe,outdoor', 'barrier-guardian'],
     ['demon-gold-outer', '魔金山脈外', 'outdoor', 'demon-gold-vanguard'],
     ['demon-gold-deep', '魔金山脈深處', 'outdoor', 'demon-gold-general,ancient-demon-commander'],
@@ -195,9 +195,17 @@ export const V21_TIANYUAN_ITEMS = {
   'wuguang-token': item('五光聖族孔雀翎', '五光聖族五行信物。', { aliases: ['五光聖族孔雀翎'], unit: '根', value: 8800 }),
   'shengdao-token': item('聖島三皇令', '人族聖島長老會令牌。', { aliases: ['聖島三皇令'], unit: '面', value: 18000 }),
   'tianyun-token': item('天雲晶族令', '天雲十三族晶族殿晶令。', { aliases: ['天雲晶族令'], unit: '枚', value: 18000 }),
-  'thunder-crystal': item('天雷晶', '千雷谷雷淬凝成的天雷晶，可淬體亦可煉雷系法寶。', { aliases: ['天雷晶'], unit: '枚', value: 12000, temperTier: 2, temperValue: 45 }),
-  'xuehai-spirit-crystal': item('血海靈晶', '血海靈脈凝結的血海靈晶，血天大陸各族的爭奪之物。', { aliases: ['血海靈晶'], unit: '枚', value: 28000, temperTier: 3, temperValue: 75 }),
 };
+
+// v109：天雷晶（雷鳴）與血海靈晶（血天）各自只保留單一原型，不再跨區複製同名物品。
+const V21_ZONE_MATERIAL_ITEMS = Object.freeze({
+  'w-lingjie-leiming': {
+    'thunder-crystal': item('天雷晶', '千雷谷雷淬凝成的天雷晶，可淬體亦可煉雷系法寶。', { aliases: ['天雷晶'], unit: '枚', value: 12000, temperTier: 2, temperValue: 45 }),
+  },
+  'w-lingjie-xuetian': {
+    'xuehai-spirit-crystal': item('血海靈晶', '血海靈脈凝結的血海靈晶，血天大陸各族的爭奪之物。', { aliases: ['血海靈晶'], unit: '枚', value: 28000, temperTier: 3, temperValue: 75 }),
+  },
+});
 
 // ---------- 新 NPC 資料 ----------
 // 格式：[key, 名稱, 等級, 標籤, 預設生物(bool), 性別, 額外]
@@ -360,7 +368,7 @@ const SERVICE_TABLE = {
 
 const RARE_DROPS = ['common/beast-hide', 'w-lingjie-tianyuan/lingjie-lingcao'];
 const LOW_DROPS = ['w-lingjie-mortal/low-demon-blood', 'w-lingjie-mortal/mortal-temper-powder'];
-const MID_DROPS = ['w-lingjie-mortal/mid-demon-blood', 'w-lingjie-tianyuan/thunder-crystal'];
+const MID_DROPS = ['w-lingjie-mortal/mid-demon-blood', 'w-lingjie-leiming/thunder-crystal'];
 const HIGH_DROPS = ['w-lingjie-mortal/high-demon-blood', 'w-lingjie-xuetian/xuehai-spirit-crystal'];
 const TOP_DROPS = ['w-lingjie-mortal/supreme-demon-blood', 'w-lingjie-mojie/niepan-mojing'];
 
@@ -604,11 +612,11 @@ export function augmentLingjieWorldV21(zones) {
   const mortal = byId.get('w-lingjie-mortal');
   Object.assign(mortal.items, V21_MORTAL_ITEMS);
   Object.assign(byId.get('w-lingjie-tianyuan').items, V21_TIANYUAN_ITEMS);
-  // 新 zone 若空，給少量對應材料，讓店主販售與掉落可解析。
+  // v109：天雷晶歸雷鳴、血海靈晶歸血天（各自單一原型，不再跨區複製同名物品）。
   const xuetian = byId.get('w-lingjie-xuetian');
-  if (!xuetian.items['xuehai-spirit-crystal']) xuetian.items['xuehai-spirit-crystal'] = V21_TIANYUAN_ITEMS['xuehai-spirit-crystal'];
+  Object.assign(xuetian.items, V21_ZONE_MATERIAL_ITEMS['w-lingjie-xuetian']);
   const leiming = byId.get('w-lingjie-leiming');
-  if (!leiming.items['thunder-crystal']) leiming.items['thunder-crystal'] = V21_TIANYUAN_ITEMS['thunder-crystal'];
+  Object.assign(leiming.items, V21_ZONE_MATERIAL_ITEMS['w-lingjie-leiming']);
   // 其他新 zone 的 items 可為空（掉落引用他區完整 id）；但店主本地 key 僅 mortal/tianyuan。其他 SERVICE 尚無本地 key shop。
   // 新區商人 shop 使用 common 完整 id 或 tianyuan 完整？SERVICE paths without '/' currently zone-local; for new zones that would be invalid. 修補成完整 tianyuan path。
   for (const z of zones) {

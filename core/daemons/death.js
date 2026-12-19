@@ -28,7 +28,7 @@ export default {
         raised.push(w.d.skills.name(s));
       }
     }
-    let lost = `{HIG}星團的守護化解了這次死劫，你從敗戰中有所領悟：得到 ${e} 點經驗${potGain ? `、${potGain} 點潛能` : ''}${raised.length ? `，${raised.join('、')}各進步了一級` : ''}。{NOR}`;
+    let lost = `{HIG}天地靈氣護住了你的神魂，你從敗戰中有所領悟：得到 ${e} 點經驗${potGain ? `、${potGain} 點潛能` : ''}${raised.length ? `，${raised.join('、')}各進步了一級` : ''}。{NOR}`;
     // 再戰限制：敗給哪個對手，一段時間內不能再挑戰他，他也不會主動找你
     const C = w.d.combat;
     // 任務／事件對手（劇情、師門、懸賞、試煉、押鏢等）不吃再戰鎖定與「不可挑戰」，打輸不必等冷卻才能重來。
@@ -45,12 +45,12 @@ export default {
     w.d.channel?.rumor(`聽說${p.name}被${kname}殺死了。`);
     if (killer?.isPlayer && room && !room.has('war')) {
       killer.wanted += 1000 + Math.floor(p.exp / 100);
-      killer.tell('{HIR}你在非戰區殺害了他人，違反星團法！你已被通緝，各地衛兵見到你就會出手。{NOR}\n');
-      w.d.channel?.system(`{HIR}【星團法】${killer.name}殺害${p.name}，懸賞 ${killer.wanted} 星團幣通緝中！{NOR}`);
+      killer.tell('{HIR}你在非戰區殺害了他人，觸犯修行界鐵律！你已被通緝，各地衛兵見到你就會出手。{NOR}\n');
+      w.d.channel?.system(`{HIR}【修行界通緝】${killer.name}殺害${p.name}，懸賞 ${killer.wanted} 靈石通緝中！{NOR}`);
     }
     if (killer?.isPlayer && p.wanted > 0) {
       killer.gold += p.wanted;
-      killer.tell(`{HIY}你取得了${p.name}的通緝賞金 ${p.wanted} 星團幣。{NOR}\n`);
+      killer.tell(`{HIY}你取得了${p.name}的通緝賞金 ${p.wanted} 靈石。{NOR}\n`);
       p.wanted = 0;
     }
     w.d.combat.stopAll(p);
@@ -59,7 +59,7 @@ export default {
     p.hp = 1;
     p.tell(`
 {HIB}你的意識被抽離身體，墜入一片由流動數字構成的灰藍色空間。{NOR}
-這裡是「虛數迴廊」——古代超帝國留在星團底層的資料之海，亡者的意識會在此短暫停留。
+這裡是「虛數迴廊」——上古留在天地底層的資料之海，亡者的意識會在此短暫停留。
 ${lost}
 {HIY}沿著迴廊走到「復生之門」，就能回到人間。{NOR}
 `);

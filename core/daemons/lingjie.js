@@ -27,6 +27,7 @@ import { Player } from '../entity.js';
 import { LANDMARKS, AREAS } from '../content/atlas.js';
 import { installLingjieArts, installLingjieArtItems } from '../content/lingjie-arts.js';
 import { installLingjieLoot } from '../content/lingjie-gear.js';
+import { installLingjieBreakthrough } from '../content/lingjie-breakthrough.js';
 import {
   resolveRootEntry, resolveUnitEntry, resolveWheelEntry, resolveActivePet, resolveSeaPet,
   ROOTS, NATAL, BOTTLE_CAP, LEGACY_MARKS, LEGACY_PASSIVE,
@@ -328,6 +329,8 @@ const lingjieDaemon = {
     for (const zone of mounted) w.resetZone(w.zones.get(zone.id));
     // 靈界分級裝備掉落：註冊靈界法器／防具／飾品原型，並依靈界境界帶分配給靈界可擊殺怪與首領。
     try { installLingjieLoot(w); } catch (e) { w.log?.('靈界掉落注入失敗', e?.stack || e); }
+    // v109：七階突破丹原型、坊市販售與同帶首領掉落（否則純靈界突破流程缺材料卡死）。
+    try { installLingjieBreakthrough(w); } catch (e) { w.log?.('突破丹注入失敗', e?.stack || e); }
     // v2.1：雷鳴三房由風元天淵板塊移隸雷鳴板塊，舊存檔 savedLocation／舊指令以別名解析到新板塊。
     if (!w.roomAliases) w.roomAliases = new Map();
     for (const local of ['leiming-continent', 'wash-spirit-pool', 'guanghan-ruin']) {

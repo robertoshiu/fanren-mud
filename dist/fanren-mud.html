@@ -2182,7 +2182,7 @@ const REALMS = [
   { id: 'huashen', name: '化神', exp: 1000000, neili: 2400, hp: 1200, jing: 500, mult: 1.45, attrBonus: 0.9, basicBonus: 0.45, item: 'huashen', trial: 'common/star-tribulation', minLevel: 986, entryLevel: 987 },
   // 459 級重構：化神之上再開三階（煉虛／合體／大乘），原始 exp 曲線 cbrt(exp*10+1000) 的
   // 參考頂點 L459 約為 exp 9,670,257；境界倍率仍作用在技能上限與有效屬性上。
-  // 突破材料與天劫沿用既有「靈潮核晶」與「星劫」，避免在這一階新增不可取得的物品或怪物。
+  // v109：人界沿用既有「靈潮核晶／化神丹」，靈界另備各階突破丹（煉虛丹／合體丹／渡劫丹）皆可滿足，見 lingjie-breakthrough.js。
   { id: 'lianxu', name: '煉虛', exp: 2500000, neili: 4800, hp: 2400, jing: 1000, mult: 1.55, attrBonus: 1.1, basicBonus: 0.55, item: 'huashen', trial: 'common/star-tribulation', minLevel: 1110, entryLevel: 1111 },
   { id: 'heti', name: '合體', exp: 5000000, neili: 9600, hp: 4800, jing: 2000, mult: 1.65, attrBonus: 1.3, basicBonus: 0.65, item: 'huashen', trial: 'common/star-tribulation', minLevel: 1368, entryLevel: 1369 },
   { id: 'daxing', name: '大乘', exp: 9000000, neili: 19200, hp: 9600, jing: 4000, mult: 1.8, attrBonus: 1.6, basicBonus: 0.8, item: 'huashen', trial: 'common/star-tribulation', minLevel: 1687, entryLevel: 1688 },
@@ -21718,12 +21718,12 @@ const LINGJIE_WORLD = Object.freeze({
 // 22 可加入門派各一門內功；另保留寶花、元魘兩門分支內功供涅槃聖祖宮三殿師尊傳授（不增加可拜師門派數）。
 const FORCE_SPECS = [
   ['lj-tianyuan-outer-force', '天淵外門引氣訣', 'lj-tianyuan-outer', 12, '天淵外門由凡入修的引氣根基，法體兼修第一課。'],
-  ['lj-taiyi-force', '太一純陽訣', 'lj-taiyi', 15, '太一門純陽金火劍氣心法，新手最穩健的正道法體入門。'],
-  ['lj-xiaoji-force', '寒髓玄冰訣', 'lj-xiaoji', 15, '小極宮寒髓玄冰心法，以極寒護體與水冰法術控場。'],
+  ['lj-taiyi-force', '太一純陽心法', 'lj-taiyi', 15, '太一門純陽金火劍氣心法，新手最穩健的正道法體入門。'],
+  ['lj-xiaoji-force', '寒髓玄冰真經', 'lj-xiaoji', 15, '小極宮寒髓玄冰心法，以極寒護體與水冰法術控場。'],
   ['lj-dayan-force', '大衍神識訣', 'lj-dayan', 15, '大衍神宗神識推演與千竹傀儡煉製心法。'],
   ['lj-tianmo-force', '天魔煉體訣', 'lj-tianmo', 15, '天魔宗煞氣鍛骨入門，為梵聖真魔功打下魔道體修根基。'],
   ['lj-wanyaogu-force', '萬妖血脈訣', 'lj-wanyaogu', 14, '萬妖谷妖血淬體與妖族法術入門心法。'],
-  ['lj-hualingge-force', '化靈五行訣', 'lj-hualingge', 15, '靈族化靈閣五行吐納與低階靈修純法入門。'],
+  ['lj-hualingge-force', '化靈五行心法', 'lj-hualingge', 15, '靈族化靈閣五行吐納與低階靈修純法入門。'],
   ['lj-qingming-force', '青冥巡天訣', 'lj-qingmingwei', 16, '青冥衛巡守天淵城、以雷風靈氣淬鍊神識的入門內功。'],
   ['lj-qianji-force', '百造千機訣', 'lj-baizao', 15, '百造山千機閣以神識御器、溫養傀儡的匠道內功。'],
   ['lj-juyuan-force', '慶猿山嶽戰體訣', 'lj-juyuan', 18, '巨猿慶猿聖族以肉身體魄承載天地之力的戰體功法。'],
@@ -21759,13 +21759,13 @@ const SECT_SPECS = [
     simLevels: [15, 440], manual: lingjieManualId(LINGJIE_SECT_ARTS['lj-tianyuan-outer'][0]), weapon: 'common/steel-sword' },
   { id: 'lj-taiyi', name: '靈界・太一門（大晉正脈）', block: 'block0', force: 'lj-taiyi-force', minLevel: 1,
     home: 'w-lingjie-mortal/taiyi-sun-hall', cat: 'sword', master: 'taiyi-elder', masterName: '太一純陽長老',
-    roots: ['金', '火', '不限'], style: '純陽法體雙修', feature: '大晉正道第一宗流傳靈界的外城分脈，修《太一純陽訣》，火金劍氣兼修純陽金身。',
+    roots: ['金', '火', '不限'], style: '純陽法體雙修', feature: '大晉正道第一宗流傳靈界的外城分脈，修《太一純陽心法》，火金劍氣兼修純陽金身。',
     ranks: ranks('純陽童子', '外壇弟子', '純陽弟子', '純陽真傳', '純陽長老', '太一門主'),
     arts: [...LINGJIE_SECT_ARTS['lj-taiyi']], sims: [['李純陽', 'm'], ['火工道人', 'm'], ['白芷', 'f'], ['石中火', 'm'], ['清風道童', 'm']],
     simLevels: [20, 620], manual: lingjieManualId(LINGJIE_SECT_ARTS['lj-taiyi'][0]), weapon: 'common/steel-sword' },
   { id: 'lj-xiaoji', name: '靈界・小極宮（大晉冰脈）', block: 'block0', force: 'lj-xiaoji-force', minLevel: 1,
     home: 'w-lingjie-mortal/xiaoji-ice-palace', cat: 'spells', master: 'xiaoji-master', masterName: '寒髓宮主',
-    roots: ['水', '冰', '不限'], style: '寒冰純法修', feature: '大晉北極冰宮之靈界分脈，修《寒髓玄冰訣》，水冰法術控場與極寒護體，後期與冰鳳支線相連。',
+    roots: ['水', '冰', '不限'], style: '寒冰純法修', feature: '大晉北極冰宮之靈界分脈，修《寒髓玄冰真經》，水冰法術控場與極寒護體，後期與冰鳳支線相連。',
     ranks: ranks('寒髓童子', '冰宮外徒', '冰宮弟子', '寒髓真傳', '冰宮長老', '小極宮主'),
     arts: [...LINGJIE_SECT_ARTS['lj-xiaoji']], sims: [['寒梅', 'f'], ['冰靈兒', 'f'], ['雪師兄', 'm'], ['霜兒', 'f'], ['玄冰子', 'm']],
     simLevels: [20, 620], manual: lingjieManualId(LINGJIE_SECT_ARTS['lj-xiaoji'][0]), weapon: 'common/wand' },
@@ -22017,8 +22017,8 @@ const LINGJIE_INHERITED_ARTS = Object.freeze({
 // 名稱與招式沿用本脈傳承，family/owner 一律改綁靈界專屬門派；青元三術只歸青元宮。
 const INHERITED_SOURCE = {
   'qingyuan-jianjue': { name: '青元劍訣', cat: 'sword', moves: ['青元劍氣', '青元劍潮'], desc: '青元宮（韓立一脈）鎮派劍訣，以青元靈氣馭劍，劍光如青虹貫日。' },
-  'bixie-shenlei': { name: '辟邪神雷', cat: 'spells', moves: ['辟邪神雷', '九天神雷'], desc: '傳聞可斬妖除魔的至陽神雷，雷光過處妖邪盡滅；靈界只由青元宮一脈繼承。' },
-  'dageng-jianzhen': { name: '大庚劍陣', cat: 'sword', moves: ['大庚劍陣', '萬劍誅魔'], desc: '青元宮以庚金劍氣布成的殺陣，萬劍齊發、無堅不摧；不再配給古劍門外的其他勢力。' },
+  'bixie-shenlei': { name: '辟邪神雷', cat: 'spells', moves: ['辟邪雷動', '九天神雷'], desc: '傳聞可斬妖除魔的至陽神雷，雷光過處妖邪盡滅；靈界只由青元宮一脈繼承。' },
+  'dageng-jianzhen': { name: '大庚劍陣', cat: 'sword', moves: ['大庚劍網', '萬劍誅魔'], desc: '青元宮以庚金劍氣布成的殺陣，萬劍齊發、無堅不摧；不再配給古劍門外的其他勢力。' },
   'taiyi-chunyang': { name: '太一純陽訣', cat: 'unarmed', moves: ['純陽貫日', '太一焚天'], desc: '靈界太一門至陽神功，掌力如烈日當空，邪祟辟易。' },
   'hansui-xuanbing': { name: '寒髓玄冰訣', cat: 'sword', moves: ['玄冰封天', '寒髓貫脈'], desc: '靈界小極宮極寒劍訣，劍鋒未至，寒氣已凍徹骨髓。' },
   'dayan-jue': { name: '大衍決', cat: 'spells', moves: ['大衍天機', '千竹傀儡陣'], desc: '靈界大衍神宗推演天機的奇功，算盡對手出手，傀儡如林。' },
@@ -22152,8 +22152,8 @@ function buildArt(id, name, cat, owner, m1, m2, desc, extra = {}) {
     actions: actionsFor(artName, moves[0], moves[1] || moves[0], artCat),
     parryMsgs: [`$n身前靈光一閃，以「${artName}」的護體真氣化去這一擊。`],
     performs: {
-      p1: { name: moves[0], kind: 'damage', mult: 2.7, cost: 65, minLevel: 60, msg: `{HIY}$N催動「${artName}」，絕招「${moves[0]}」破空而出，凌厲勁力直取$n的$l！{NOR}` },
-      p2: { name: moves[1], kind: 'aoe', mult: 1.85, cost: 95, minLevel: 80, msg: `{HIY}$N周身靈光大盛，「${artName}」的絕招「${moves[1]}」如狂潮般捲向四周，$n被逼得連退數步！{NOR}` },
+      [`${id}-1`]: { name: moves[0], kind: 'damage', mult: 2.7, cost: 65, minLevel: 60, msg: `{HIY}$N催動「${artName}」，絕招「${moves[0]}」破空而出，凌厲勁力直取$n的$l！{NOR}` },
+      [`${id}-2`]: { name: moves[1], kind: 'aoe', mult: 1.85, cost: 95, minLevel: 80, msg: `{HIY}$N周身靈光大盛，「${artName}」的絕招「${moves[1]}」如狂潮般捲向四周，$n被逼得連退數步！{NOR}` },
     },
     ...extra,
   };
@@ -22168,7 +22168,7 @@ const INHERITED_DEFS = Object.fromEntries(Object.entries(LINGJIE_INHERITED_ARTS)
 // 或本傳天星宮飛昇繼承時，經由機緣由 canLearnYuanci()／study 玉簡開啟。
 const LINGJIE_OPPORTUNITY_ARTS = Object.freeze({
   'yuanci-shenguang': {
-    ...buildArt('yuanci-shenguang', '元磁神光', 'spells', 'special:yuanci', '元磁神光', '星辰磁爆',
+    ...buildArt('yuanci-shenguang', '元磁神光', 'spells', 'special:yuanci', '元磁鎮壓', '星辰磁爆',
       '天星宮借星辰元磁之力，神光一照，百器失靈；靈界只以五行靈根或元磁神山機緣開啟，不屬常規門派。')[1],
     family: 'special:yuanci',
     owner: 'special:yuanci',
@@ -22291,7 +22291,7 @@ const LINGJIE_ART_MANUALS = Object.freeze(Object.fromEntries(
   Object.entries(LINGJIE_NEW_ARTS).map(([id, def]) => {
     const itemId = `w-lingjie-art/${id}-manual`;
     return [itemId, {
-      id: itemId, name: `《${def.name}》秘笈`, ids: [`${id} manual`, `${id}-manual`, `${def.name}秘笈`, `《${def.name}》秘笈`, def.name],
+      id: itemId, name: `《${def.name}》秘笈`, ids: [`${id} manual`, `${id}-manual`, `${def.name}秘笈`, `《${def.name}》秘笈`],
       unit: '冊', type: 'book', book: { skill: id, max: 150 }, value: 26000, weight: 1,
       desc: `記載靈界專屬武學「${def.name}」的秘笈，只對應${def.owner}一脈；study 可修習${def.name}。`,
       kind: 'item', zone: 'w-lingjie-art',
@@ -22328,7 +22328,7 @@ function lingjieManualItems() {
     const key = `w-fanren-human/${id}-manual`;
     const name = `《${src.name}》秘笈`;
     return [key, {
-      id: key, name, ids: [`${id} manual`, `${id}-manual`, `${src.name}秘笈`, name, src.name],
+      id: key, name, ids: [`${id} manual`, `${id}-manual`, `${src.name}秘笈`, name],
       unit: '冊', type: 'book', book: { skill: id, max: 150 }, value: 22000, weight: 1,
       desc: `記載「${src.name}」修練法門的本脈秘笈；靈界只由${LINGJIE_INHERITED_ARTS[id].label}傳承，不外傳其他門派。`,
       kind: 'item', zone: 'w-fanren-human',
@@ -23946,6 +23946,7 @@ const { Player } = __require("core/entity.js");
 const { LANDMARKS, AREAS } = __require("core/content/atlas.js");
 const { installLingjieArts, installLingjieArtItems } = __require("core/content/lingjie-arts.js");
 const { installLingjieLoot } = __require("core/content/lingjie-gear.js");
+const { installLingjieBreakthrough } = __require("core/content/lingjie-breakthrough.js");
 const { resolveRootEntry, resolveUnitEntry, resolveWheelEntry, resolveActivePet, resolveSeaPet, ROOTS, NATAL, BOTTLE_CAP, LEGACY_MARKS, LEGACY_PASSIVE } = __require("core/daemons/fanren.js");
 
 const START_ASCENDED = 'w-lingjie-tianyuan/feisheng-platform';
@@ -24244,6 +24245,8 @@ const lingjieDaemon = {
     for (const zone of mounted) w.resetZone(w.zones.get(zone.id));
     // 靈界分級裝備掉落：註冊靈界法器／防具／飾品原型，並依靈界境界帶分配給靈界可擊殺怪與首領。
     try { installLingjieLoot(w); } catch (e) { w.log?.('靈界掉落注入失敗', e?.stack || e); }
+    // v109：七階突破丹原型、坊市販售與同帶首領掉落（否則純靈界突破流程缺材料卡死）。
+    try { installLingjieBreakthrough(w); } catch (e) { w.log?.('突破丹注入失敗', e?.stack || e); }
     // v2.1：雷鳴三房由風元天淵板塊移隸雷鳴板塊，舊存檔 savedLocation／舊指令以別名解析到新板塊。
     if (!w.roomAliases) w.roomAliases = new Map();
     for (const local of ['leiming-continent', 'wash-spirit-pool', 'guanghan-ruin']) {
@@ -26564,7 +26567,7 @@ const V21_ROOM_SPECS = {
     ['lingzu-teleport-array', '靈境傳送陣', 'safe,outdoor,teleport', 'lingzu-array-keeper'],
   ],
   'w-lingjie-wilds': [
-    ['wilds-market-camp', '蠻荒集市營地', 'safe,outdoor,inn,shop', 'wilds-market-host'],
+    ['wilds-market-camp', '蠻荒集市營地', 'safe,outdoor,inn,shop,teleport', 'wilds-market-host'],
     ['miasma-swamp-outer', '蠻荒毒沼外圍', 'outdoor', 'miasma-swamp-toad'],
     ['miasma-swamp-deep', '蠻荒毒沼深處', 'outdoor', 'miasma-crocodile'],
     ['tianlang-plains-south', '天狼古原南', 'outdoor', 'tianlang-wolf-rider'],
@@ -26578,7 +26581,7 @@ const V21_ROOM_SPECS = {
     ['shenshi-sanctum', '神識秘境', 'safe,outdoor,sect-hall', 'huanyue-laozu,shenshi-guard'],
   ],
   'w-lingjie-mojie': [
-    ['allied-supply-camp', '聯軍補給營', 'safe,outdoor,inn,shop', 'allied-supply-officer'],
+    ['allied-supply-camp', '聯軍補給營', 'safe,outdoor,inn,shop,teleport', 'allied-supply-officer'],
     ['realm-barrier', '兩界空間壁壘', 'safe,outdoor', 'barrier-guardian'],
     ['demon-gold-outer', '魔金山脈外', 'outdoor', 'demon-gold-vanguard'],
     ['demon-gold-deep', '魔金山脈深處', 'outdoor', 'demon-gold-general,ancient-demon-commander'],
@@ -26619,9 +26622,17 @@ const V21_TIANYUAN_ITEMS = {
   'wuguang-token': item('五光聖族孔雀翎', '五光聖族五行信物。', { aliases: ['五光聖族孔雀翎'], unit: '根', value: 8800 }),
   'shengdao-token': item('聖島三皇令', '人族聖島長老會令牌。', { aliases: ['聖島三皇令'], unit: '面', value: 18000 }),
   'tianyun-token': item('天雲晶族令', '天雲十三族晶族殿晶令。', { aliases: ['天雲晶族令'], unit: '枚', value: 18000 }),
-  'thunder-crystal': item('天雷晶', '千雷谷雷淬凝成的天雷晶，可淬體亦可煉雷系法寶。', { aliases: ['天雷晶'], unit: '枚', value: 12000, temperTier: 2, temperValue: 45 }),
-  'xuehai-spirit-crystal': item('血海靈晶', '血海靈脈凝結的血海靈晶，血天大陸各族的爭奪之物。', { aliases: ['血海靈晶'], unit: '枚', value: 28000, temperTier: 3, temperValue: 75 }),
 };
+
+// v109：天雷晶（雷鳴）與血海靈晶（血天）各自只保留單一原型，不再跨區複製同名物品。
+const V21_ZONE_MATERIAL_ITEMS = Object.freeze({
+  'w-lingjie-leiming': {
+    'thunder-crystal': item('天雷晶', '千雷谷雷淬凝成的天雷晶，可淬體亦可煉雷系法寶。', { aliases: ['天雷晶'], unit: '枚', value: 12000, temperTier: 2, temperValue: 45 }),
+  },
+  'w-lingjie-xuetian': {
+    'xuehai-spirit-crystal': item('血海靈晶', '血海靈脈凝結的血海靈晶，血天大陸各族的爭奪之物。', { aliases: ['血海靈晶'], unit: '枚', value: 28000, temperTier: 3, temperValue: 75 }),
+  },
+});
 
 // ---------- 新 NPC 資料 ----------
 // 格式：[key, 名稱, 等級, 標籤, 預設生物(bool), 性別, 額外]
@@ -26784,7 +26795,7 @@ const SERVICE_TABLE = {
 
 const RARE_DROPS = ['common/beast-hide', 'w-lingjie-tianyuan/lingjie-lingcao'];
 const LOW_DROPS = ['w-lingjie-mortal/low-demon-blood', 'w-lingjie-mortal/mortal-temper-powder'];
-const MID_DROPS = ['w-lingjie-mortal/mid-demon-blood', 'w-lingjie-tianyuan/thunder-crystal'];
+const MID_DROPS = ['w-lingjie-mortal/mid-demon-blood', 'w-lingjie-leiming/thunder-crystal'];
 const HIGH_DROPS = ['w-lingjie-mortal/high-demon-blood', 'w-lingjie-xuetian/xuehai-spirit-crystal'];
 const TOP_DROPS = ['w-lingjie-mortal/supreme-demon-blood', 'w-lingjie-mojie/niepan-mojing'];
 
@@ -27028,11 +27039,11 @@ function augmentLingjieWorldV21(zones) {
   const mortal = byId.get('w-lingjie-mortal');
   Object.assign(mortal.items, V21_MORTAL_ITEMS);
   Object.assign(byId.get('w-lingjie-tianyuan').items, V21_TIANYUAN_ITEMS);
-  // 新 zone 若空，給少量對應材料，讓店主販售與掉落可解析。
+  // v109：天雷晶歸雷鳴、血海靈晶歸血天（各自單一原型，不再跨區複製同名物品）。
   const xuetian = byId.get('w-lingjie-xuetian');
-  if (!xuetian.items['xuehai-spirit-crystal']) xuetian.items['xuehai-spirit-crystal'] = V21_TIANYUAN_ITEMS['xuehai-spirit-crystal'];
+  Object.assign(xuetian.items, V21_ZONE_MATERIAL_ITEMS['w-lingjie-xuetian']);
   const leiming = byId.get('w-lingjie-leiming');
-  if (!leiming.items['thunder-crystal']) leiming.items['thunder-crystal'] = V21_TIANYUAN_ITEMS['thunder-crystal'];
+  Object.assign(leiming.items, V21_ZONE_MATERIAL_ITEMS['w-lingjie-leiming']);
   // 其他新 zone 的 items 可為空（掉落引用他區完整 id）；但店主本地 key 僅 mortal/tianyuan。其他 SERVICE 尚無本地 key shop。
   // 新區商人 shop 使用 common 完整 id 或 tianyuan 完整？SERVICE paths without '/' currently zone-local; for new zones that would be invalid. 修補成完整 tianyuan path。
   for (const z of zones) {
@@ -29266,6 +29277,120 @@ Object.defineProperty(__exports, "LINGJIE_GEAR", { enumerable: true, get: () => 
 Object.defineProperty(__exports, "LINGJIE_GEAR_CHANCE", { enumerable: true, get: () => LINGJIE_GEAR_CHANCE });
 Object.defineProperty(__exports, "LINGJIE_BOSS_GEAR_CHANCE", { enumerable: true, get: () => LINGJIE_BOSS_GEAR_CHANCE });
 Object.defineProperty(__exports, "installLingjieLoot", { enumerable: true, get: () => installLingjieLoot });
+};
+__defs["core/content/lingjie-breakthrough.js"] = function (__exports, __require) {
+// 靈界突破丹（七階）：純靈界沒有人界 zone 的 zhuji-dan／jiangchen-dan／huashen-dan，
+// 突破流程會因缺材料而完全卡死。本檔補齊各境界突破丹原型、坊市販售與同帶首領／菁英掉落，
+// 並由 cultivate.js 在缺少天劫怪原型時依目標境界動態生成天劫化身。
+const { lingjieGearBand } = __require("core/content/lingjie-gear.js");
+
+const REALM_NAMES = Object.freeze({
+  zhuji: '築基', jindan: '金丹', yuanying: '元嬰', huashen: '化神', lianxu: '煉虛', heti: '合體', daxing: '大乘',
+});
+
+// existing: true 表示原型已存在（凝金丹 common/jindan-pill 自帶 pill.realm = jindan），只需補供給。
+const LINGJIE_BREAKTHROUGH_PILLS = Object.freeze({
+  zhuji: { id: 'common/zhuji-dan', name: '築基丹', value: 8000 },
+  jindan: { id: 'common/jindan-pill', name: '凝金丹', existing: true },
+  yuanying: { id: 'common/yuanying-dan', name: '降塵丹', value: 40000 },
+  huashen: { id: 'common/huashen-dan', name: '化神丹', value: 150000 },
+  lianxu: { id: 'common/lianxu-dan', name: '煉虛丹', value: 400000 },
+  heti: { id: 'common/heti-dan', name: '合體丹', value: 900000 },
+  daxing: { id: 'common/dujie-dan', name: '渡劫丹', value: 2000000 },
+});
+
+// 各境界突破丹的販售掌櫃（同一丹至少兩處買得到，避免單點缺失）。
+const VENDORS = Object.freeze({
+  'w-lingjie-mortal/border-innkeeper': ['zhuji'],
+  'w-lingjie-mortal/rogue-merchant': ['zhuji'],
+  'w-lingjie-lingzu/lingzu-merchant': ['zhuji'],
+  'w-lingjie-tianyuan/tianling-merchant': ['jindan'],
+  'w-lingjie-leiming/leiming-ferryman': ['jindan'],
+  'w-lingjie-tianyuan/baizao-forge-master': ['jindan'],
+  'w-lingjie-fengyuan-clans/feiling-merchant': ['yuanying'],
+  'w-lingjie-xuetian/xuetian-innkeeper': ['yuanying'],
+  'w-lingjie-fengyuan-clans/yingzu-black-merchant': ['yuanying', 'huashen'],
+  'w-lingjie-xuetian/tianyun-merchant': ['huashen'],
+  'w-lingjie-fengyuan-clans/myriad-auction-host': ['huashen'],
+  'w-lingjie-wilds/wilds-market-host': ['lianxu'],
+  'w-lingjie-mojie/allied-supply-officer': ['lianxu', 'heti', 'daxing'],
+});
+
+// 靈界境界帶（對齊 lingjie-gear.js 的七帶）→ 該帶怪物掉落的突破丹。
+const BAND_PILL = Object.freeze({
+  lianqi_zhuji: 'zhuji', jiedan: 'jindan', yuanying: 'yuanying', huashen: 'huashen',
+  lianxu: 'lianxu', heti: 'heti', daxing: 'daxing',
+});
+
+const LINGJIE_PILL_DROP_CHANCE = 0.3;
+
+function installLingjieBreakthrough(world) {
+  if (!world?.protos) return { pills: 0, sold: 0, drops: 0 };
+  const w = world;
+  let pills = 0;
+  for (const [realm, def] of Object.entries(LINGJIE_BREAKTHROUGH_PILLS)) {
+    if (def.existing || w.protos.has(def.id)) continue;
+    w.protos.set(def.id, {
+      id: def.id, kind: 'item', zone: 'common', name: def.name,
+      ids: [def.name, def.id.split('/').pop()], unit: '顆', type: 'pill',
+      value: def.value, weight: 1, pill: { effect: 'realm', realm },
+      desc: `凝聚天地靈氣的${def.name}，可助修士衝擊「${REALM_NAMES[realm] || realm}」境界；突破時服用。`,
+    });
+    pills++;
+  }
+
+  let sold = 0;
+  for (const [npcId, realms] of Object.entries(VENDORS)) {
+    const npc = w.protos.get(npcId);
+    if (!npc?.shop?.sells) continue;
+    for (const realm of realms) {
+      const def = LINGJIE_BREAKTHROUGH_PILLS[realm];
+      if (!def || npc.shop.sells.includes(def.id)) continue;
+      npc.shop.sells.push(def.id);
+      sold++;
+    }
+  }
+
+  // 掉落：各靈界境界帶的首領／菁英掉同帶突破丹；該帶沒有首領時往同帶最強可擊殺怪補來源。
+  let drops = 0;
+  const realmDropped = new Set();
+  const candidates = [];
+  for (const p of w.protos.values()) {
+    if (p.kind !== 'npc' || !String(p.zone || '').startsWith('w-lingjie')) continue;
+    if (!(p.master || (p.level || 0) > 50 || !(p.flags || []).includes('nokill'))) continue;
+    candidates.push(p);
+  }
+  const addDrop = (npc, itemId) => {
+    if (!Array.isArray(npc.drops)) npc.drops = [];
+    if (npc.drops.some((d) => String(d.item) === itemId)) return false;
+    npc.drops.push({ item: itemId, chance: LINGJIE_PILL_DROP_CHANCE });
+    drops++;
+    realmDropped.add(itemId);
+    return true;
+  };
+  for (const p of candidates) {
+    const flags = p.flags || [];
+    if (!flags.some((f) => f === 'boss' || f === 'leader' || f === 'elite')) continue;
+    if (p.master) continue;
+    const realm = BAND_PILL[lingjieGearBand(p.level || 1).key];
+    const def = realm && LINGJIE_BREAKTHROUGH_PILLS[realm];
+    if (def) addDrop(p, def.id);
+  }
+  for (const [band, realm] of Object.entries(BAND_PILL)) {
+    const def = LINGJIE_BREAKTHROUGH_PILLS[realm];
+    if (!def || realmDropped.has(def.id)) continue;
+    const inBand = candidates.filter((p) => !p.master && lingjieGearBand(p.level || 1).key === band)
+      .sort((a, b) => (b.level || 0) - (a.level || 0));
+    if (inBand[0]) addDrop(inBand[0], def.id);
+  }
+  return { pills, sold, drops };
+}
+
+__exports.default = LINGJIE_BREAKTHROUGH_PILLS;
+
+Object.defineProperty(__exports, "LINGJIE_BREAKTHROUGH_PILLS", { enumerable: true, get: () => LINGJIE_BREAKTHROUGH_PILLS });
+Object.defineProperty(__exports, "LINGJIE_PILL_DROP_CHANCE", { enumerable: true, get: () => LINGJIE_PILL_DROP_CHANCE });
+Object.defineProperty(__exports, "installLingjieBreakthrough", { enumerable: true, get: () => installLingjieBreakthrough });
 };
 __defs["core/daemons/fanren.js"] = function (__exports, __require) {
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
@@ -32303,7 +32428,7 @@ __exports.default = {
     if (a.isPlayer && t.isPlayer && mode !== 'fight') {
       const war = room.has('war');
       if (!war && room.has('city')) return '城裡禁止私鬥，衛兵會找上門的。想切磋請用 fight。';
-      if (!war && (a.exp < 1000 || t.exp < 1000)) return '新手受到青冥衛保護，不能殺害或被殺害（經驗 1000 以下）。';
+      if (!war && (a.exp < 1000 || t.exp < 1000)) return '新手受到修行界鐵律保護，不能殺害或被殺害（經驗 1000 以下）。';
     }
     const block = this.challengeBlock(a, t);
     if (block) return this.blockText(a, t, block);
@@ -33488,7 +33613,7 @@ __exports.default = {
     if (this.canTryAggro(npc) || npc.has('guard')) {
       const victim = this.pickVictim(npc, room);
       if (victim) {
-        if (npc.has('guard')) npc.say(`通緝犯${victim.name}！奉青冥衛之名，就地正法！`);
+        if (npc.has('guard')) npc.say(`通緝犯${victim.name}！奉修行界鐵律之名，就地正法！`);
         else room.broadcast(`${npc.name}發現了${victim.name}，猛地撲了上去！\n`, npc);
         w.d.combat.startFight(npc, victim, 'kill');
         return;
@@ -33690,7 +33815,7 @@ __exports.default = {
         raised.push(w.d.skills.name(s));
       }
     }
-    let lost = `{HIG}靈界的守護化解了這次死劫，你從敗戰中有所領悟：得到 ${e} 點經驗${potGain ? `、${potGain} 點潛能` : ''}${raised.length ? `，${raised.join('、')}各進步了一級` : ''}。{NOR}`;
+    let lost = `{HIG}天地靈氣護住了你的神魂，你從敗戰中有所領悟：得到 ${e} 點經驗${potGain ? `、${potGain} 點潛能` : ''}${raised.length ? `，${raised.join('、')}各進步了一級` : ''}。{NOR}`;
     // 再戰限制：敗給哪個對手，一段時間內不能再挑戰他，他也不會主動找你
     const C = w.d.combat;
     // 任務／事件對手（劇情、師門、懸賞、試煉、押鏢等）不吃再戰鎖定與「不可挑戰」，打輸不必等冷卻才能重來。
@@ -33707,8 +33832,8 @@ __exports.default = {
     w.d.channel?.rumor(`聽說${p.name}被${kname}殺死了。`);
     if (killer?.isPlayer && room && !room.has('war')) {
       killer.wanted += 1000 + Math.floor(p.exp / 100);
-      killer.tell('{HIR}你在非戰區殺害了他人，違反青冥衛！你已被通緝，各地衛兵見到你就會出手。{NOR}\n');
-      w.d.channel?.system(`{HIR}【青冥衛】${killer.name}殺害${p.name}，懸賞 ${killer.wanted} 靈石通緝中！{NOR}`);
+      killer.tell('{HIR}你在非戰區殺害了他人，觸犯修行界鐵律！你已被通緝，各地衛兵見到你就會出手。{NOR}\n');
+      w.d.channel?.system(`{HIR}【修行界通緝】${killer.name}殺害${p.name}，懸賞 ${killer.wanted} 靈石通緝中！{NOR}`);
     }
     if (killer?.isPlayer && p.wanted > 0) {
       killer.gold += p.wanted;
@@ -33721,7 +33846,7 @@ __exports.default = {
     p.hp = 1;
     p.tell(`
 {HIB}你的意識被抽離身體，墜入一片由流動數字構成的灰藍色空間。{NOR}
-這裡是「虛數迴廊」——古代超帝國留在靈界底層的資料之海，亡者的意識會在此短暫停留。
+這裡是「虛數迴廊」——上古留在天地底層的資料之海，亡者的意識會在此短暫停留。
 ${lost}
 {HIY}沿著迴廊走到「復生之門」，就能回到人間。{NOR}
 `);
@@ -34950,9 +35075,9 @@ __exports.default = {
     if (me.isFighting()) return me.tell('戰鬥中無法突破！\n');
     const ALT_PILLS = {
       zhuji: ['zhuji-dan', '築基丹'],
-      jindan: ['jiejin-dan', '結金丹', 'zhuji-dan'],
+      jindan: ['jiejin-dan', '結金丹', 'zhuji-dan', '凝金丹', 'jindan-pill'],
       yuanying: ['jiangchen-dan', '降塵丹', 'yuanying-fruit'],
-      huashen: ['huashen-dan', 'butian-dan', '化神丹', '補天丹'],
+      huashen: ['huashen-dan', 'butian-dan', '化神丹', '補天丹', 'lianxu-dan', '煉虛丹', 'heti-dan', '合體丹', 'dujie-dan', '渡劫丹'],
     };
     const hasRealmPill = (o, key) => {
       if (o.pill?.effect === 'realm' && o.pill.realm === key) return true;
@@ -34975,7 +35100,8 @@ __exports.default = {
     if (next.trial && me.trialPassed !== next.id) {
       const room = me.room();
       if (room.has('city') || room.has('safe')) return me.tell('天劫將至！在城裡渡劫會殃及無辜，請到荒郊野外再突破。\n');
-      if (!w.protos.has(next.trial)) return me.tell('天象混沌，天劫遲遲不來。\n');
+      // v109：純靈界沒有人界的天劫怪原型——依目標境界動態生成對應天劫化身（雷劫／心魔／星劫）。
+      if (!w.protos.has(next.trial)) w.protos.set(next.trial, this.trialProtoFor(next, me));
       const trial = w.clone(next.trial);
       trial.trialFor = me;
       trial.moveTo(room);
@@ -35017,6 +35143,34 @@ __exports.default = {
     w.d.login.sendVitals(me);
   },
 
+  // 天劫化身原型（純靈界動態生成用）：等級對齊目標境界的關隘門檻，擊敗後才能突破。
+  trialProtoFor(next, me) {
+    const w = this.world;
+    const id = next.trial;
+    const L = Math.max(20, Math.round(Number(next.entryLevel || next.minLevel || me?.level || 100)));
+    const label = ({ 'common/thunder-spirit': '天劫雷靈', 'common/heart-demon': '心魔', 'common/star-tribulation': '星劫化身' })[id]
+      || `${next.name}天劫化身`;
+    const weapon = w.protos.has('common/steel-sword') ? 'common/steel-sword' : null;
+    const cat = weapon ? 'sword' : 'unarmed';
+    return {
+      id, kind: 'npc', zone: 'common', name: label, title: `${next.name}天劫`,
+      desc: `修士衝擊${next.name}關隘時，天地靈氣與心念凝成的天劫化身「${label}」；擊敗它才能渡過此劫。`,
+      gender: 'none', level: L, flags: ['boss', 'trial'],
+      skills: { force: L, [cat]: L, dodge: L, parry: L, literate: Math.min(L, 150) },
+      ...(weapon ? { weapon } : {}), wear: [],
+      abilities: [
+        { name: `${label}・劫雷`, kind: 'damage', mult: 1.8, chance: 0.16, msg: `$N周身劫雲翻湧，一記「${label}・劫雷」直劈$n的$l！` },
+        { name: `${label}・天威`, kind: 'aoe', mult: 1.2, chance: 0.08, msg: `$N靈壓如山傾落，「${label}・天威」向四周碾壓而去！` },
+      ],
+      attackMsgs: [
+        `$N周身劫雲翻湧，一擊轟向$n的$l！`,
+        `$N靈壓如山，重重壓向$n的$l！`,
+      ],
+      drops: [],
+      ask: { '天劫|渡劫|突破': `擊敗${label}後，趁天地靈氣未散再輸入 breakthrough 便可衝擊${next.name}。` },
+    };
+  },
+
   // 天劫 NPC 被打倒時呼叫
   onTrialKilled(p, npc) {
     const next = this.nextRealmFor(p).next;
@@ -35026,8 +35180,9 @@ __exports.default = {
     return true;
   },
 };
-
-const ITEM_NAMES = { zhuji: '築基丹', jindan: '凝金丹', yuanying: '元嬰果', huashen: '靈潮核晶' };
+const ITEM_NAMES = {
+  zhuji: '築基丹', jindan: '凝金丹', yuanying: '降塵丹', huashen: '化神丹／煉虛丹／合體丹／渡劫丹',
+};
 
 Object.defineProperty(__exports, "ITEM_NAMES", { enumerable: true, get: () => ITEM_NAMES });
 };
@@ -36312,7 +36467,7 @@ __exports.default = {
     if (this.planet(me.room().id) !== this.planet(me.recall)) return me.tell(this.planet(me.room().id).startsWith('world:') ? '外域的時空和靈界不同，星符在這裡不管用。回到入口用 portal home 吧。\n' : '你的復活點在另一顆行星上，得搭星港航線回去。\n');
     const wait = Math.ceil(((me.lastRecall ?? -Infinity) + RECALL_COOLDOWN * 4 - w.pulses) / 4);
     if (wait > 0) return me.tell(`回城的星符還在冷卻，還要 ${Math.ceil(wait / 60)} 分鐘。\n`);
-    const room = w.room(me.recall) || w.room('village/temple');
+    const room = w.room(me.recall) || w.room('w-lingjie-tianyuan/feisheng-platform') || w.room('village/temple');
     me.lastRecall = w.pulses;
     me.travelling = null;
     me.tell('{HIC}你捏碎一枚星符，周圍的景物化作流光……{NOR}\n');
@@ -36333,7 +36488,7 @@ __exports.default = {
       if (!room.has('portal')) return me.tell('這裡感覺不到傳送陣的波動，得回到你來時的入口。\n');
       if (arg && arg !== 'home' && arg !== '回去') return me.tell('在外域只能 portal home 回到傳送樞紐。\n');
       me.travelling = null;
-      return w.d.move.teleport(me, w.room('gate/hall'), `${me.name}踏入光門，身影漸漸淡去。\n`, `傳送陣泛起漣漪，${me.name}從光中走了出來。\n`);
+      return w.d.move.teleport(me, w.room('gate/hall') || w.room('w-lingjie-tianyuan/feisheng-platform'), `${me.name}踏入光門，身影漸漸淡去。\n`, `傳送陣泛起漣漪，${me.name}從光中走了出來。\n`);
     }
     if (room.id !== 'gate/hall') return me.tell('只有在傳送樞紐（天淵城中央廣場往下）才能開啟通往外域的門。\n');
     if (!arg) {
@@ -36365,7 +36520,8 @@ __exports.default = {
     if (me.gold < r.cost) return me.tell(`船票要 ${r.cost} 靈石，你的錢不夠。\n`);
     me.gold -= r.cost;
     me.travelling = null;
-    const cabin = w.room('starport/cabin');
+    const cabin = w.room('starport/cabin') || w.room('w-lingjie-tianyuan/feisheng-platform');
+    if (!cabin) return me.tell('星港關閉中，暫時沒有航班。\n');
     me.busy = 6;
     w.d.move.teleport(me, cabin, `${me.name}出示船票，登上了星際航船。\n`, null);
     me.tell(`{HIC}你付了 ${r.cost} 靈石。航船緩緩升空，窗外的大地越來越小……{NOR}\n`);
@@ -40803,18 +40959,26 @@ __exports.default = {
       return pick;
     };
 
-    // 階段 0：清單內所有已學基本功（含拳腳／刀法／讀書識字／傀儡駕駛等），先從最低等分攤有限配額
-    const allBasicSet = new Set(cats);
+    // 階段 0（雨露均霑）：所有已學的基本功＋所有已學的特殊功，從最低等開始平均分攤配額（上限 goal）
+    const allSkillsSet = new Set(cats);
     for (const sk of Object.keys(p.skills)) {
-      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)?.type === 'basic') allBasicSet.add(sk);
+      if ((p.skills[sk] || 0) > 0 && S.def?.(sk)) allSkillsSet.add(sk);
     }
-    const allBasicPool = [...allBasicSet].map((sk) => ({ skill: sk, isSpecial: false }));
-    const basicQuota = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
-    for (let i = 0; i < basicQuota && S.power(p) < goal; i++) {
-      const pick = pickLowest(allBasicPool, goal);
+    const allPool = [...allSkillsSet].map((sk) => ({
+      skill: sk,
+      isSpecial: S.def?.(sk)?.type !== 'basic',
+    }));
+    const jump = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
+    // 讓每門已學技能平均能分到點數，但總量受 jump 與技能數控制，不會一次灌爆
+    const spreadQuota = Math.max(jump, Math.min(allPool.length * jump, jump * 4));
+    for (let i = 0; i < spreadQuota; i++) {
+      const pick = pickLowest(allPool, goal);
       if (!pick) break;
       p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
       raised.add(pick.skill);
+      if (pick.isSpecial) {
+        for (const c of S.enabledAs?.(p, pick.skill) || []) S.syncPrimary?.(p, c);
+      }
     }
 
     // 核心四類：只包含真正決定 skills.power 的基本功＋每類已激發的主力特殊功（最多 4 門）
@@ -40831,16 +40995,13 @@ __exports.default = {
       }
     }
 
-    // 階段 1–3：基本功(<goal) → 已激發主力特殊功(<goal) → 放開至 cap
+    // 階段 1（保底戰力）：若雨露均霑後 S.power(p) 仍未達 goal，再補核心四類（基本功與已激發主力特殊功）到 goal，必要時才放開到 cap
+    const corePool = [...coreBasicPool, ...coreSpecialPool];
     let guard = 0;
-    const maxSteps = Math.max(2000, (coreBasicPool.length + coreSpecialPool.length) * (cap + 1));
+    const maxSteps = Math.max(2000, corePool.length * (cap + 1));
     while (S.power(p) < goal && guard++ < maxSteps) {
-      const pick = pickLowest(coreBasicPool, goal)
-        || pickLowest(coreSpecialPool, goal)
-        || pickLowest(coreBasicPool, cap)
-        || pickLowest(coreSpecialPool, cap);
+      const pick = pickLowest(corePool, goal) || pickLowest(corePool, cap);
       if (!pick) break;
-
       p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
       raised.add(pick.skill);
       if (pick.isSpecial) {
@@ -43221,7 +43382,7 @@ __exports.default = [
       const left = S.cooldownLeft(me, pf);
       if (left) return me.tell(`${pf.name}才剛用過，還要 ${left} 秒才能再施展。\n`);
       if (!S.attackCats(me).includes(pf.cat)) {
-        const need = { sword: '手持劍類兵器', unarmed: '空出雙手', spells: '空手或手持魔導杖，並激發魔導' };
+        const need = { sword: '手持劍類兵器', blade: '手持刀類兵器', whip: '手持鞭類兵器', staff: '手持棍杖類兵器', unarmed: '空出雙手（或裝備拳套）', spells: '空手或手持法杖／法器，並激發基本法術（spells）' };
         return me.tell(`施展${pf.name}要${need[pf.cat] || '使用適合的兵器'}。\n`);
       }
       let t = rest.length ? findLiving(me, rest.join(' ')) : me.targets[0];

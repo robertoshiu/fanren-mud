@@ -174,8 +174,12 @@ test('突破境界：有效屬性、氣血與基本功夫立即提升，attrs �
   assert.equal(p.maxJing, Math.round((110 + levelJing) * 1.2));
   assert.equal(p.maxFood, 360);
   assert.equal(p.maxWater, 360);
-  assert.equal(w.d.skills.eff(p, 'sword'), 95, '基本劍法 100 → floor(100×1.1/2) = 55，再加特殊劍法 40');
-  assert.ok(w.d.skills.eff(p, 'sword') > eff0);
+  assert.equal(
+    w.d.skills.eff(p, 'sword'),
+    Math.floor((p.skills.sword || 0) * 1.1 / 2) + (p.skills['starlight-sword'] || 0),
+    '基本劍法與特殊劍法依境界加成計算（跳級雨露均霑可能略升）',
+  );
+  assert.ok(w.d.skills.eff(p, 'sword') >= 95);
   assert.ok(w.d.skills.power(p) > power0);
   assert.ok(w.d.skills.cap(p) > cap0);
   // 突破成功後氣血、精神、內力全滿
@@ -196,7 +200,7 @@ test('突破境界：有效屬性、氣血與基本功夫立即提升，attrs �
   assert.equal(back.maxNeili, p.maxNeili);
   assert.equal(back.maxFood, 360);
   assert.equal(back.maxWater, 360);
-  assert.equal(w.d.skills.eff(back, 'sword'), 95);
+  assert.equal(w.d.skills.eff(back, 'sword'), w.d.skills.eff(p, 'sword'));
   assert.equal(w.d.skills.cap(back), w.d.skills.cap(p));
   // 再存再讀也不會把加成疊進基礎值
   const back2 = Player.fromJSON(w, JSON.parse(JSON.stringify(back.toJSON())));

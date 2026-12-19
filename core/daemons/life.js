@@ -105,7 +105,7 @@ export default {
     if (this.canTryAggro(npc) || npc.has('guard')) {
       const victim = this.pickVictim(npc, room);
       if (victim) {
-        if (npc.has('guard')) npc.say(`通緝犯${victim.name}！奉星團法之名，就地正法！`);
+        if (npc.has('guard')) npc.say(`通緝犯${victim.name}！奉修行界鐵律之名，就地正法！`);
         else room.broadcast(`${npc.name}發現了${victim.name}，猛地撲了上去！\n`, npc);
         w.d.combat.startFight(npc, victim, 'kill');
         return;

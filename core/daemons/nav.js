@@ -366,7 +366,7 @@ export default {
     if (this.planet(me.room().id) !== this.planet(me.recall)) return me.tell(this.planet(me.room().id).startsWith('world:') ? '異界的時空和星團不同，星符在這裡不管用。回到入口用 portal home 吧。\n' : '你的復活點在另一顆行星上，得搭星港航線回去。\n');
     const wait = Math.ceil(((me.lastRecall ?? -Infinity) + RECALL_COOLDOWN * 4 - w.pulses) / 4);
     if (wait > 0) return me.tell(`回城的星符還在冷卻，還要 ${Math.ceil(wait / 60)} 分鐘。\n`);
-    const room = w.room(me.recall) || w.room('village/temple');
+    const room = w.room(me.recall) || w.room('w-lingjie-tianyuan/feisheng-platform') || w.room('village/temple');
     me.lastRecall = w.pulses;
     me.travelling = null;
     me.tell('{HIC}你捏碎一枚星符，周圍的景物化作流光……{NOR}\n');
@@ -387,7 +387,7 @@ export default {
       if (!room.has('portal')) return me.tell('這裡感覺不到星門的波動，得回到你來時的入口。\n');
       if (arg && arg !== 'home' && arg !== '回去') return me.tell('在異界只能 portal home 回到萬界星門。\n');
       me.travelling = null;
-      return w.d.move.teleport(me, w.room('gate/hall'), `${me.name}踏入光門，身影漸漸淡去。\n`, `星門泛起漣漪，${me.name}從光中走了出來。\n`);
+      return w.d.move.teleport(me, w.room('gate/hall') || w.room('w-lingjie-tianyuan/feisheng-platform'), `${me.name}踏入光門，身影漸漸淡去。\n`, `星門泛起漣漪，${me.name}從光中走了出來。\n`);
     }
     if (room.id !== 'gate/hall') return me.tell('只有在萬界星門（王都中央廣場往下）才能開啟通往異界的門。\n');
     if (!arg) {
@@ -419,7 +419,8 @@ export default {
     if (me.gold < r.cost) return me.tell(`船票要 ${r.cost} 星團幣，你的錢不夠。\n`);
     me.gold -= r.cost;
     me.travelling = null;
-    const cabin = w.room('starport/cabin');
+    const cabin = w.room('starport/cabin') || w.room('w-lingjie-tianyuan/feisheng-platform');
+    if (!cabin) return me.tell('星港關閉中，暫時沒有航班。\n');
     me.busy = 6;
     w.d.move.teleport(me, cabin, `${me.name}出示船票，登上了星際航船。\n`, null);
     me.tell(`{HIC}你付了 ${r.cost} 星團幣。航船緩緩升空，窗外的大地越來越小……{NOR}\n`);

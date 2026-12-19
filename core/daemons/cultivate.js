@@ -180,9 +180,9 @@ export default {
     if (me.isFighting()) return me.tell('戰鬥中無法突破！\n');
     const ALT_PILLS = {
       zhuji: ['zhuji-dan', '築基丹'],
-      jindan: ['jiejin-dan', '結金丹', 'zhuji-dan'],
+      jindan: ['jiejin-dan', '結金丹', 'zhuji-dan', '凝金丹', 'jindan-pill'],
       yuanying: ['jiangchen-dan', '降塵丹', 'yuanying-fruit'],
-      huashen: ['huashen-dan', 'butian-dan', '化神丹', '補天丹'],
+      huashen: ['huashen-dan', 'butian-dan', '化神丹', '補天丹', 'lianxu-dan', '煉虛丹', 'heti-dan', '合體丹', 'dujie-dan', '渡劫丹'],
     };
     const hasRealmPill = (o, key) => {
       if (o.pill?.effect === 'realm' && o.pill.realm === key) return true;
@@ -205,7 +205,8 @@ export default {
     if (next.trial && me.trialPassed !== next.id) {
       const room = me.room();
       if (room.has('city') || room.has('safe')) return me.tell('天劫將至！在城裡渡劫會殃及無辜，請到荒郊野外再突破。\n');
-      if (!w.protos.has(next.trial)) return me.tell('天象混沌，天劫遲遲不來。\n');
+      // v109：純靈界沒有人界的天劫怪原型——依目標境界動態生成對應天劫化身（雷劫／心魔／星劫）。
+      if (!w.protos.has(next.trial)) w.protos.set(next.trial, this.trialProtoFor(next, me));
       const trial = w.clone(next.trial);
       trial.trialFor = me;
       trial.moveTo(room);
@@ -247,6 +248,34 @@ export default {
     w.d.login.sendVitals(me);
   },
 
+  // 天劫化身原型（純靈界動態生成用）：等級對齊目標境界的關隘門檻，擊敗後才能突破。
+  trialProtoFor(next, me) {
+    const w = this.world;
+    const id = next.trial;
+    const L = Math.max(20, Math.round(Number(next.entryLevel || next.minLevel || me?.level || 100)));
+    const label = ({ 'common/thunder-spirit': '天劫雷靈', 'common/heart-demon': '心魔', 'common/star-tribulation': '星劫化身' })[id]
+      || `${next.name}天劫化身`;
+    const weapon = w.protos.has('common/steel-sword') ? 'common/steel-sword' : null;
+    const cat = weapon ? 'sword' : 'unarmed';
+    return {
+      id, kind: 'npc', zone: 'common', name: label, title: `${next.name}天劫`,
+      desc: `修士衝擊${next.name}關隘時，天地靈氣與心念凝成的天劫化身「${label}」；擊敗它才能渡過此劫。`,
+      gender: 'none', level: L, flags: ['boss', 'trial'],
+      skills: { force: L, [cat]: L, dodge: L, parry: L, literate: Math.min(L, 150) },
+      ...(weapon ? { weapon } : {}), wear: [],
+      abilities: [
+        { name: `${label}・劫雷`, kind: 'damage', mult: 1.8, chance: 0.16, msg: `$N周身劫雲翻湧，一記「${label}・劫雷」直劈$n的$l！` },
+        { name: `${label}・天威`, kind: 'aoe', mult: 1.2, chance: 0.08, msg: `$N靈壓如山傾落，「${label}・天威」向四周碾壓而去！` },
+      ],
+      attackMsgs: [
+        `$N周身劫雲翻湧，一擊轟向$n的$l！`,
+        `$N靈壓如山，重重壓向$n的$l！`,
+      ],
+      drops: [],
+      ask: { '天劫|渡劫|突破': `擊敗${label}後，趁天地靈氣未散再輸入 breakthrough 便可衝擊${next.name}。` },
+    };
+  },
+
   // 天劫 NPC 被打倒時呼叫
   onTrialKilled(p, npc) {
     const next = this.nextRealmFor(p).next;
@@ -256,5 +285,6 @@ export default {
     return true;
   },
 };
-
-export const ITEM_NAMES = { zhuji: '築基丹', jindan: '凝金丹', yuanying: '元嬰果', huashen: '彗星核晶' };
+export const ITEM_NAMES = {
+  zhuji: '築基丹', jindan: '凝金丹', yuanying: '降塵丹', huashen: '化神丹／煉虛丹／合體丹／渡劫丹',
+};

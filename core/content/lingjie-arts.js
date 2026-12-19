@@ -18,8 +18,8 @@ export const LINGJIE_INHERITED_ARTS = Object.freeze({
 // 名稱與招式沿用本脈傳承，family/owner 一律改綁靈界專屬門派；青元三術只歸青元宮。
 const INHERITED_SOURCE = {
   'qingyuan-jianjue': { name: '青元劍訣', cat: 'sword', moves: ['青元劍氣', '青元劍潮'], desc: '青元宮（韓立一脈）鎮派劍訣，以青元靈氣馭劍，劍光如青虹貫日。' },
-  'bixie-shenlei': { name: '辟邪神雷', cat: 'spells', moves: ['辟邪神雷', '九天神雷'], desc: '傳聞可斬妖除魔的至陽神雷，雷光過處妖邪盡滅；靈界只由青元宮一脈繼承。' },
-  'dageng-jianzhen': { name: '大庚劍陣', cat: 'sword', moves: ['大庚劍陣', '萬劍誅魔'], desc: '青元宮以庚金劍氣布成的殺陣，萬劍齊發、無堅不摧；不再配給古劍門外的其他勢力。' },
+  'bixie-shenlei': { name: '辟邪神雷', cat: 'spells', moves: ['辟邪雷動', '九天神雷'], desc: '傳聞可斬妖除魔的至陽神雷，雷光過處妖邪盡滅；靈界只由青元宮一脈繼承。' },
+  'dageng-jianzhen': { name: '大庚劍陣', cat: 'sword', moves: ['大庚劍網', '萬劍誅魔'], desc: '青元宮以庚金劍氣布成的殺陣，萬劍齊發、無堅不摧；不再配給古劍門外的其他勢力。' },
   'taiyi-chunyang': { name: '太一純陽訣', cat: 'unarmed', moves: ['純陽貫日', '太一焚天'], desc: '靈界太一門至陽神功，掌力如烈日當空，邪祟辟易。' },
   'hansui-xuanbing': { name: '寒髓玄冰訣', cat: 'sword', moves: ['玄冰封天', '寒髓貫脈'], desc: '靈界小極宮極寒劍訣，劍鋒未至，寒氣已凍徹骨髓。' },
   'dayan-jue': { name: '大衍決', cat: 'spells', moves: ['大衍天機', '千竹傀儡陣'], desc: '靈界大衍神宗推演天機的奇功，算盡對手出手，傀儡如林。' },
@@ -153,8 +153,8 @@ function buildArt(id, name, cat, owner, m1, m2, desc, extra = {}) {
     actions: actionsFor(artName, moves[0], moves[1] || moves[0], artCat),
     parryMsgs: [`$n身前靈光一閃，以「${artName}」的護體真氣化去這一擊。`],
     performs: {
-      p1: { name: moves[0], kind: 'damage', mult: 2.7, cost: 65, minLevel: 60, msg: `{HIY}$N催動「${artName}」，絕招「${moves[0]}」破空而出，凌厲勁力直取$n的$l！{NOR}` },
-      p2: { name: moves[1], kind: 'aoe', mult: 1.85, cost: 95, minLevel: 80, msg: `{HIY}$N周身靈光大盛，「${artName}」的絕招「${moves[1]}」如狂潮般捲向四周，$n被逼得連退數步！{NOR}` },
+      [`${id}-1`]: { name: moves[0], kind: 'damage', mult: 2.7, cost: 65, minLevel: 60, msg: `{HIY}$N催動「${artName}」，絕招「${moves[0]}」破空而出，凌厲勁力直取$n的$l！{NOR}` },
+      [`${id}-2`]: { name: moves[1], kind: 'aoe', mult: 1.85, cost: 95, minLevel: 80, msg: `{HIY}$N周身靈光大盛，「${artName}」的絕招「${moves[1]}」如狂潮般捲向四周，$n被逼得連退數步！{NOR}` },
     },
     ...extra,
   };
@@ -169,7 +169,7 @@ const INHERITED_DEFS = Object.fromEntries(Object.entries(LINGJIE_INHERITED_ARTS)
 // 或本傳天星宮飛昇繼承時，經由機緣由 canLearnYuanci()／study 玉簡開啟。
 export const LINGJIE_OPPORTUNITY_ARTS = Object.freeze({
   'yuanci-shenguang': {
-    ...buildArt('yuanci-shenguang', '元磁神光', 'spells', 'special:yuanci', '元磁神光', '星辰磁爆',
+    ...buildArt('yuanci-shenguang', '元磁神光', 'spells', 'special:yuanci', '元磁鎮壓', '星辰磁爆',
       '天星宮借星辰元磁之力，神光一照，百器失靈；靈界只以五行靈根或元磁神山機緣開啟，不屬常規門派。')[1],
     family: 'special:yuanci',
     owner: 'special:yuanci',
@@ -292,7 +292,7 @@ export const LINGJIE_ART_MANUALS = Object.freeze(Object.fromEntries(
   Object.entries(LINGJIE_NEW_ARTS).map(([id, def]) => {
     const itemId = `w-lingjie-art/${id}-manual`;
     return [itemId, {
-      id: itemId, name: `《${def.name}》秘笈`, ids: [`${id} manual`, `${id}-manual`, `${def.name}秘笈`, `《${def.name}》秘笈`, def.name],
+      id: itemId, name: `《${def.name}》秘笈`, ids: [`${id} manual`, `${id}-manual`, `${def.name}秘笈`, `《${def.name}》秘笈`],
       unit: '冊', type: 'book', book: { skill: id, max: 150 }, value: 26000, weight: 1,
       desc: `記載靈界專屬武學「${def.name}」的秘笈，只對應${def.owner}一脈；study 可修習${def.name}。`,
       kind: 'item', zone: 'w-lingjie-art',
@@ -329,7 +329,7 @@ export function lingjieManualItems() {
     const key = `w-fanren-human/${id}-manual`;
     const name = `《${src.name}》秘笈`;
     return [key, {
-      id: key, name, ids: [`${id} manual`, `${id}-manual`, `${src.name}秘笈`, name, src.name],
+      id: key, name, ids: [`${id} manual`, `${id}-manual`, `${src.name}秘笈`, name],
       unit: '冊', type: 'book', book: { skill: id, max: 150 }, value: 22000, weight: 1,
       desc: `記載「${src.name}」修練法門的本脈秘笈；靈界只由${LINGJIE_INHERITED_ARTS[id].label}傳承，不外傳其他門派。`,
       kind: 'item', zone: 'w-fanren-human',
