@@ -197,7 +197,7 @@ test('22 可加入門派×99 位全等級模擬玩家：員額／代表姓名／
   assert.equal(Object.keys(LINGJIE_SECT_FAMILIES).length, 22);
   assert.equal(LINGJIE_SECT_MASTERS.length, 22);
   assert.equal(Object.keys(LINGJIE_SECT_FORCES).length, 24, '22 派內功＋寶花、元魘兩支傳承');
-  for (const name of ['柳水兒', '白果兒', '金悅', '黑鄂', '幻月散人']) assert.ok(LINGJIE_SIM_MEMBERS.some((m) => m.name === name), `保留舊靈界模擬玩家 ${name}`);
+  for (const name of ['柳水兒', '白果兒', '白鳳', '黑鄂', '幻月散人']) assert.ok(LINGJIE_SIM_MEMBERS.some((m) => m.name === name), `保留舊靈界模擬玩家 ${name}`);
   assert.ok(LINGJIE_SECTS.slice(0, 7).every((s) => s.minLevel === 1), 'L1 可選七大門派');
   assert.deepEqual(LINGJIE_SECTS.slice(0, 7).map((s) => s.name), ['天淵外門', '靈界・太一門（大晉正脈）', '靈界・小極宮（大晉冰脈）', '靈界・大衍神宗（大晉神識）', '靈界・天魔宗（大晉魔脈）', '萬妖谷', '靈族・化靈閣']);
   assert.equal(IMMORTAL_SECT_SPECS.length, 9);

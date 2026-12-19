@@ -1711,12 +1711,16 @@ class Living extends Obj {
   }
 
   weapon() {
-    return this.equip.weapon || this.equip.offhand || null;
+    return this.equip.weapon || this.weapons()[0] || null;
   }
 
-  // 雙手兵器：右手（weapon）＋左手（offhand），傷害與詞綴直接疊加
+  // v110 六類兵器同時裝備：依裝備槽插入順序（舊右手 weapon／左手 offhand 相容，新制 weapon_<cat> 依類別各佔一槽）。
   weapons() {
-    return [this.equip.weapon, this.equip.offhand].filter((x) => x?.weapon);
+    const out = [];
+    for (const it of Object.values(this.equip)) {
+      if (it?.weapon && !out.includes(it)) out.push(it);
+    }
+    return out;
   }
 
   // 戰鬥敘述裡的 $w：雙持時寫成「鐵劍與精鋼刀」
@@ -21821,13 +21825,13 @@ const SECT_SPECS = [
     home: 'w-lingjie-tianyuan/tianling-palace', cat: 'spells', master: 'tianling-master', masterName: '冰鳳聖主・敖嘯',
     roots: ['不限'], style: '化形法體雙修', feature: '妖族天靈城最高聖殿，由敖嘯老祖與冰鳳共同鎮守，傳妖聖化形法體雙修之道，與萬妖谷、天狼古原相連。',
     ranks: ranks('妖城侍者', '天靈妖衛', '天靈妖將', '天靈聖使', '天靈聖長老', '天靈聖主'),
-    arts: [...LINGJIE_SECT_ARTS['lj-tianling']], sims: [['冰羽侍兒', 'f'], ['狼族少主', 'm'], ['銀月', 'f'], ['天狼侍', 'm']],
+  arts: [...LINGJIE_SECT_ARTS['lj-tianling']], sims: [['冰羽侍兒', 'f'], ['狼族少主', 'm'], ['霜月妖女', 'f'], ['天狼侍', 'm']],
     simLevels: [680, 1850], manual: lingjieManualId(LINGJIE_SECT_ARTS['lj-tianling'][0]), weapon: 'common/wand' },
   { id: 'lj-tianpeng', name: '天鵬聖族', block: 'block2', force: 'lj-tianpeng-force', minLevel: 666,
     home: 'w-lingjie-fengyuan-clans/tianpeng-hall', cat: 'sword', master: 'yuemiao', masterName: '岳冕',
     roots: ['風', '雷'], style: '風雷遁速劍體', feature: '天鵬聖族承鯤鵬扶搖血脈與雷鵬風雷極速，居風元異族疆域天鵬聖殿，先手、遁速與風雷爆發冠絕飛靈諸族。',
     ranks: ranks('天鵬羽民', '天鵬獵手', '天鵬風衛', '天鵬雷衛', '天鵬聖使', '天鵬聖王'),
-    arts: [...LINGJIE_SECT_ARTS['lj-tianpeng']], sims: [['金悅', 'f'], ['白鳳', 'f'], ['魚店主', 'm'], ['青龍上人', 'm']],
+  arts: [...LINGJIE_SECT_ARTS['lj-tianpeng']], sims: [['金羽鵬使', 'f'], ['白鳳', 'f'], ['魚店主', 'm'], ['青羽鵬將', 'm']],
     simLevels: [680, 1910], manual: lingjieManualId(LINGJIE_SECT_ARTS['lj-tianpeng'][0]), weapon: 'common/steel-sword' },
   { id: 'lj-wuguang', name: '五光聖族', block: 'block2', force: 'lj-wuguang-force', minLevel: 666,
     home: 'w-lingjie-fengyuan-clans/wuguang-altar', cat: 'spells', master: 'wuguang-master', masterName: '五光大長老',
@@ -21881,7 +21885,7 @@ const SECT_SPECS = [
     home: 'w-lingjie-mojie/nirvana-palace', cat: 'spells', master: 'niepan-shizu', masterName: '涅槃始祖',
     roots: ['暗', '火', '木', '不限'], style: '魔體雙修／玄天', feature: '魔界聖域最高魔殿，涅槃始祖親授梵聖真魔功；門下寶花、元魘二支可習玄天寶花仙藤訣與三首魔典。',
     ranks: ranks('涅槃宮魔徒', '涅槃宮魔衛', '涅槃宮魔將', '涅槃宮魔君', '涅槃宮護法', '涅槃宮聖子'),
-    arts: [...LINGJIE_SECT_ARTS['lj-niepan']], sims: [['黑鄂', 'm'], ['碧影', 'f'], ['赤煞', 'm'], ['玄冥子', 'm']],
+  arts: [...LINGJIE_SECT_ARTS['lj-niepan']], sims: [['黑鄂', 'm'], ['碧焰魔使', 'f'], ['赤煞', 'm'], ['玄冥子', 'm']],
     simLevels: [1520, 1970], manual: lingjieManualId(LINGJIE_SECT_ARTS['lj-niepan'][0]), weapon: 'common/wand' },
 ];
 
@@ -22106,6 +22110,27 @@ const ART_SPECS = [
   ['mogu-sheling-guang', '魔光攝靈光', 'spells', 'w-lingjie-mojie/moguang', '攝靈魔光', '魔光幻滅', '魔光魔將以魔光攝取靈力與神魂的絕學，光華過處生機漸熄。'],
   ['huoxuzi-liuhuo-jue', '火須子流火訣', 'spells', 'w-lingjie-mojie/huoxuzi', '流火焚天', '火須飛焰', '火須子以赤紅鬚髮化火、操縱流火焚敵的專屬魔功。'],
   ['maliang-xueji-dao', '馬良血祭魔刀', 'spells', 'w-lingjie-mojie/maliang', '血祭魔刀', '血海祭天', '真仙馬良的血祭魔刀之術，以生靈血氣催動刀光，獰惡而霸道。'],
+  // ── v110 原著擴充：刀法 4、鞭法 4、棍杖 4、遁術 6、體修御寶與法術各 1 ──
+  ['qixing-yueren-dao', '七星月刃刀', 'blade', 'w-lingjie-wilds/yinyue', '月華斬', '七星連珠', '銀月以七星月刃悟出的刀法，刀光如月華瀉地，七道寒芒連綿追魂、破甲凌厲。'],
+  ['qinglong-liekong-dao', '青龍裂空刀', 'blade', 'w-lingjie-tianyuan/qinglong-shangren', '青龍裂空斬', '龍吟斷岳', '青龍上人征伐魔劫的成名刀法，刀勢如青龍騰空，一刀斬出便有龍吟裂空之威。'],
+  ['xuesha-duanhun-dao', '血煞斷魂刀', 'blade', 'lj-xuegumen', '血刀斷魂', '血海修羅斬', '血骨門以血煞真元催動的刀法，刀鋒染煞、直斷神魂，愈戰愈狂。'],
+  ['tianmo-zhanpo-dao', '天魔斬魄刀', 'blade', 'w-lingjie-mojie/huqinglei', '斬魄一刀', '天魔刀獄', '呼慶雷以魔界煞氣煉成的重刀絕學，一刀斬落如天魔開獄，專破護體靈光。'],
+  ['xuantian-xianteng-bian', '玄天仙藤鞭', 'whip', 'w-lingjie-mojie/baohua-shizu', '仙藤纏靈', '藤海困仙', '寶花始祖以玄天仙藤化身為鞭的鞭法，藤影千重纏敵鎖脈，並帶劇毒靈傷。'],
+  ['huanyin-tianmo-bian', '幻音天魔鞭', 'whip', 'w-lingjie-mojie/ziling', '幻音亂神', '天魔魅影鞭', '紫靈融天魔幻音於鞭法的魔功，鞭梢帶幻音擾亂神識，破防於無形。'],
+  ['bingpo-hansu-bian', '冰魄寒絲鞭', 'whip', 'w-lingjie-wilds/bingpo-xianzi', '寒絲縛魂', '冰魄封天', '冰魄仙子以寒晶抽絲成鞭的鞭法，鞭影過處寒霧封天、經脈俱凝。'],
+  ['jiaochi-leilong-bian', '角蚩雷龍鞭', 'whip', 'w-lingjie-fengyuan-clans/biying', '雷龍掃海', '角蚩潮湧', '角蚩族以海雷之力揮出的鞭法，鞭勢如雷龍掀海，專掃成群邪修。'],
+  ['leiluo-zhenyue-gun', '雷羅鎮岳棍', 'staff', 'w-lingjie-leiming/leiluo', '雷岳壓頂', '鎮天雷掃', '雷羅老祖法體雙修的重棍絕學，一棍落下雷雲鎮岳、破甲暈敵。'],
+  ['zhenhai-xuantie-gun', '鎮海玄鐵棍', 'staff', 'w-lingjie-fengyuan-clans/biying', '玄鐵鎮濤', '海立如山', '角蚩海族以玄鐵重棍鎮海的棍法，守多於攻而厚不可破，久戰反擊愈猛。'],
+  ['juyuan-qingtian-gun', '巨猿擎天棍', 'staff', 'w-lingjie-wilds/shanyue-juyuan', '擎天掃擊', '巨猿崩岳', '巨猿一族以純力運使的擎天棍法，一棍橫掃如山傾嶽，不走靈巧只求碾壓。'],
+  ['niepan-xiangmo-chu', '涅槃降魔杵', 'staff', 'w-lingjie-mojie/niepan-shizu', '降魔一杵', '梵音鎮魔', '涅槃始祖以梵聖魔功催動的降魔杵法，杵影帶梵音鎮壓魔念，愈傷愈強。'],
+  ['leidun-fenglei-chi', '雷遁・風雷翅', 'dodge', 'w-lingjie-wilds/yuemiao', '風雷流遁', '雷翅瞬閃', '天鵬聖族借風雷翅施展的雷遁之術，身形化作電光，閃避之下仍能反手追擊。'],
+  ['luoyan-bu', '羅煙步', 'dodge', 'lj-tianyuan-outer', '羅煙幻步', '虛天殘影', '天淵外門入門遁術，步法輕靈如羅煙，留下虛影令敵錯判虛實。'],
+  ['tianlang-yueying-dun', '天狼月影遁', 'dodge', 'w-lingjie-wilds/yinyue', '月影遁形', '天狼奔月', '銀月借月華與天狼血脈所修的遁術，月影之下身形無定，閃避後反噬敵手。'],
+  ['tianmo-xueying-dun', '天魔血影遁', 'dodge', 'lj-xuegumen', '血影遁走', '天魔幻殺', '血骨門燃血所化的遁術，傷重時血影更快更詭，頃刻遁走或反手偷襲。'],
+  ['wuxing-lingdun', '五行靈遁', 'dodge', 'lj-hualingge', '五行化遁', '靈源避法', '化靈閣以五行本源化入身法的遁術，遁走之際減免法術傷害。'],
+  ['kongjian-shunyi-shu', '空間瞬移術', 'dodge', 'w-lingjie-mojie/qingyuanzi', '瞬移千里', '空間折轉', '青元子以大乘修為參悟的空間遁術，一步跨出已越千里，閃避與逼近皆在一念之間。'],
+  ['baimai-lianbao-jue', '百脈煉寶訣', 'unarmed', 'w-lingjie-wilds/chelaoyao', '百脈御寶', '經脈溫寶', '車老妖晚年參悟的體修御寶法門，以周身經脈同時溫養多件法寶，御使愈多威能愈盛（副兵器折算由 25% 提升至 35%，總上限 2.4 倍）。'],
+  ['sunv-lunhui-jue', '素女輪迴訣', 'spells', 'w-lingjie-mojie/nangong-wan', '輪迴一指', '素女回春', '南宮婉自悟的輪迴法訣，一指輪轉生死、滌蕩負面狀態，並以輪迴靈氣回補內力。'],
 ];
 
 const LEGACY_IDS = new Set(Object.keys(LINGJIE_INHERITED_ARTS));
@@ -22185,17 +22210,17 @@ const LINGJIE_ARTS = Object.freeze({ ...INHERITED_DEFS, ...LINGJIE_OPPORTUNITY_A
 
 // 22 個可拜師門派的武功表：只放本派藝術，模擬玩家與師尊皆由此取用。
 const LINGJIE_SECT_ARTS = Object.freeze({
-  'lj-tianyuan-outer': Object.freeze(['tianyuan-yinqi-jian']),
+  'lj-tianyuan-outer': Object.freeze(['tianyuan-yinqi-jian', 'luoyan-bu']),
   'lj-taiyi': Object.freeze(['taiyi-chunyang-jian', 'taiyi-chunyang']),
   'lj-xiaoji': Object.freeze(['xiaoji-bingfeng-jue', 'hansui-xuanbing']),
   'lj-dayan': Object.freeze(['qianzhu-kuilei-shu', 'dayan-jue']),
   'lj-tianmo': Object.freeze(['tianmo-shanti-jue', 'fansheng-zhenmo']),
   'lj-wanyaogu': Object.freeze(['wanyao-shouwang-bian', 'wanyao-xuemai-shu']),
-  'lj-hualingge': Object.freeze(['hualing-wuxing-jue', 'hualing-muling-shu']),
+  'lj-hualingge': Object.freeze(['hualing-wuxing-jue', 'hualing-muling-shu', 'wuxing-lingdun']),
   'lj-qingmingwei': Object.freeze(['qingming-zhanmo-jian', 'qingming-zhanzhen', 'xuantian-pojin-shi']),
   'lj-baizao': Object.freeze(['qianji-zaowu-jue', 'baizao-feiren-shu']),
   'lj-juyuan': Object.freeze(['shanyue-juyuan-quan', 'bengshan-suiyue-ji', 'jingang-bumie-ti']),
-  'lj-xuegumen': Object.freeze(['xuegu-shihun-zhua', 'xuesha-lianti']),
+  'lj-xuegumen': Object.freeze(['xuegu-shihun-zhua', 'xuesha-lianti', 'xuesha-duanhun-dao', 'tianmo-xueying-dun']),
   'lj-tianling': Object.freeze(['tianling-huaxing-jue', 'yaosheng-lingyu']),
   'lj-tianpeng': Object.freeze(['fenglei-yuren', 'tianpeng-liekong-zhua', 'kunpeng-fenglei-dun']),
   'lj-wuguang': Object.freeze(['wuse-kongque-shenguang', 'wuguang-pofa-yin']),
@@ -22239,17 +22264,17 @@ const LINGJIE_NPC_ARTS = Object.freeze({
   'w-lingjie-lingzu/lingmu-elder': Object.freeze(sect('lj-hualingge')),
   'w-lingjie-wilds/bahuang-trial-guard': Object.freeze(['bahuang-zhenling-shou']),
   'w-lingjie-wilds/baize': Object.freeze(sect('lj-zhenling')),
-  'w-lingjie-wilds/yuemiao': Object.freeze(sect('lj-tianpeng')),
+  'w-lingjie-wilds/yuemiao': Object.freeze([...sect('lj-tianpeng'), 'leidun-fenglei-chi']),
   'w-lingjie-wilds/moyu': Object.freeze(['moyu-xuanming-jue']),
-  'w-lingjie-wilds/shanyue-juyuan': Object.freeze(sect('lj-juyuan')),
+  'w-lingjie-wilds/shanyue-juyuan': Object.freeze([...sect('lj-juyuan'), 'juyuan-qingtian-gun']),
   'w-lingjie-wilds/liuqi': Object.freeze(['liuqi-wanmu-jue']),
   'w-lingjie-wilds/luohou': Object.freeze(['luohou-tunmo-jue']),
   'w-lingjie-wilds/zhuya': Object.freeze(['zhuyan-chiyan-jue']),
   'w-lingjie-wilds/taowu': Object.freeze(['taowu-xiongsha-zhua']),
   'w-lingjie-wilds/camp-commander': Object.freeze(['lianjun-zhenmo-jian']),
   'w-lingjie-wilds/huanyue-laozu': Object.freeze(sect('lj-shenshi')),
-  'w-lingjie-mojie/niepan-shizu': Object.freeze(['fansheng-niepan-bian']),
-  'w-lingjie-mojie/baohua-shizu': Object.freeze(['baohua-xuantian-xianteng', 'baohua-baihua-mojie']),
+  'w-lingjie-mojie/niepan-shizu': Object.freeze(['fansheng-niepan-bian', 'niepan-xiangmo-chu']),
+  'w-lingjie-mojie/baohua-shizu': Object.freeze(['baohua-xuantian-xianteng', 'baohua-baihua-mojie', 'xuantian-xianteng-bian']),
   'w-lingjie-mojie/yuanyan-shizu': Object.freeze(['yuanyan-yongye-huanjie', 'yuanyan-sanshou-mojiao']),
   'w-lingjie-mojie/moyu-guard': Object.freeze(['moyu-ansha-jue']),
   'w-lingjie-mojie/mo-jianli': Object.freeze(sect('lj-qingyuan')),
@@ -22258,6 +22283,18 @@ const LINGJIE_NPC_ARTS = Object.freeze({
   'w-lingjie-mojie/moguang': Object.freeze(['mogu-sheling-guang']),
   'w-lingjie-mojie/huoxuzi': Object.freeze(['huoxuzi-liuhuo-jue']),
   'w-lingjie-mojie/maliang': Object.freeze(['maliang-xueji-dao']),
+  // v110 原著核心十四人：專屬藝術歸屬（青元子兼青元宮三位一體）。
+  'w-lingjie-mojie/qingyuanzi': Object.freeze([...sect('lj-qingyuan'), 'kongjian-shunyi-shu']),
+  'w-lingjie-wilds/yinyue': Object.freeze(['qixing-yueren-dao', 'tianlang-yueying-dun']),
+  'w-lingjie-mojie/ziling': Object.freeze(['huanyin-tianmo-bian']),
+  'w-lingjie-wilds/bingpo-xianzi': Object.freeze(['bingpo-hansu-bian']),
+  'w-lingjie-tianyuan/qinglong-shangren': Object.freeze(['qinglong-liekong-dao']),
+  'w-lingjie-leiming/leiluo': Object.freeze(['leiluo-zhenyue-gun']),
+  'w-lingjie-fengyuan-clans/jinyue': Object.freeze(['leidun-fenglei-chi']),
+  'w-lingjie-fengyuan-clans/biying': Object.freeze(['jiaochi-leilong-bian', 'zhenhai-xuantie-gun']),
+  'w-lingjie-mojie/huqinglei': Object.freeze(['tianmo-zhanpo-dao']),
+  'w-lingjie-mojie/nangong-wan': Object.freeze(['sunv-lunhui-jue']),
+  'w-lingjie-wilds/chelaoyao': Object.freeze(['baimai-lianbao-jue']),
 });
 
 // 每個藝術的合法擁有者：常規藝術恰好一位；真靈王盟的羅睺吞魔訣明文同屬王盟與羅睺。
@@ -23947,6 +23984,7 @@ const { LANDMARKS, AREAS } = __require("core/content/atlas.js");
 const { installLingjieArts, installLingjieArtItems } = __require("core/content/lingjie-arts.js");
 const { installLingjieLoot } = __require("core/content/lingjie-gear.js");
 const { installLingjieBreakthrough } = __require("core/content/lingjie-breakthrough.js");
+const { installLingjieTreasures } = __require("core/content/lingjie-treasures.js");
 const { resolveRootEntry, resolveUnitEntry, resolveWheelEntry, resolveActivePet, resolveSeaPet, ROOTS, NATAL, BOTTLE_CAP, LEGACY_MARKS, LEGACY_PASSIVE } = __require("core/daemons/fanren.js");
 
 const START_ASCENDED = 'w-lingjie-tianyuan/feisheng-platform';
@@ -24235,6 +24273,9 @@ const lingjieDaemon = {
     if (skillsObj) installLingjieArts(skillsObj);
     installLingjieArtItems(w);
     Object.assign(FAMILIES, LINGJIE_SECT_FAMILIES);
+    // v110：通天靈寶原型須先於 resetZone（NPC 出生即會裝備 weapon 原型）註冊；
+    // 掛載後再呼叫一次以補上首領掉落來源。
+    try { installLingjieTreasures(w); } catch (e) { w.log?.('通天靈寶注入失敗', e?.stack || e); }
     const mounted = [];
     for (const zone of LINGJIE_ZONES) {
       if (w.zones.has(zone.id)) continue;
@@ -24247,6 +24288,8 @@ const lingjieDaemon = {
     try { installLingjieLoot(w); } catch (e) { w.log?.('靈界掉落注入失敗', e?.stack || e); }
     // v109：七階突破丹原型、坊市販售與同帶首領掉落（否則純靈界突破流程缺材料卡死）。
     try { installLingjieBreakthrough(w); } catch (e) { w.log?.('突破丹注入失敗', e?.stack || e); }
+    // v110：21 件原著通天靈寶／玄天之寶可裝備原型，並把玄天斬靈劍升格為終局神兵（含首領掉落來源）。
+    try { installLingjieTreasures(w); } catch (e) { w.log?.('通天靈寶注入失敗', e?.stack || e); }
     // v2.1：雷鳴三房由風元天淵板塊移隸雷鳴板塊，舊存檔 savedLocation／舊指令以別名解析到新板塊。
     if (!w.roomAliases) w.roomAliases = new Map();
     for (const local of ['leiming-continent', 'wash-spirit-pool', 'guanghan-ruin']) {
@@ -25549,6 +25592,7 @@ const { LINGJIE_BLOCKS, LINGJIE_WORLD, LINGJIE_WORLD_NAME, LINGJIE_SECTS, LINGJI
 const { JINGZHE_BLOOD_ITEMS, GENERIC_TRUE_BLOOD } = __require("core/content/lingjie-forms.js");
 const { applyLingjieStories, LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META } = __require("core/content/lingjie-stories.js");
 const { augmentLingjieWorldV21 } = __require("core/content/lingjie-v21-world.js");
+const { augmentLingjieLegends } = __require("core/content/lingjie-legends.js");
 const { LINGJIE_NPC_ARTS, LINGJIE_ARTS } = __require("core/content/lingjie-arts.js");
 
 const LINGJIE_ZONE_IDS = Object.freeze(LINGJIE_BLOCKS.map((b) => b.zone));
@@ -26403,9 +26447,11 @@ for (const zone of zones) {
 }
 // v2.1：補上 136 房到 168 房、22 派師尊、全年齡怪物與 99 位模擬玩家必要物品；重建全區路網。
 const v21 = augmentLingjieWorldV21(zones);
+// v110：14 位原著核心人物（青元子、銀月、紫靈、冰魄仙子等）掛進既有 168 房的既有房間。
+const legends = augmentLingjieLegends(new Map(zones.map((z) => [z.id, z])));
 for (const zone of zones) applyLingjieStories(zone);
 
-const LINGJIE_NPC_PROTOS = Object.freeze({ ...npcSpecs, ...v21.npcs });
+const LINGJIE_NPC_PROTOS = Object.freeze({ ...npcSpecs, ...v21.npcs, ...legends.npcs });
 const LINGJIE_ITEM_IDS = Object.freeze({
   tianyuan: Object.keys(TIANYUAN_ITEMS).map((k) => `${T}${k}`),
   wilds: Object.keys(WILDS_ITEMS).map((k) => `${W}${k}`),
@@ -27357,6 +27403,381 @@ Object.defineProperty(__exports, "LINGJIE_OVERVIEW_LABELS", { enumerable: true, 
 Object.defineProperty(__exports, "directionBetween", { enumerable: true, get: () => directionBetween });
 Object.defineProperty(__exports, "applyLingjieV22Geography", { enumerable: true, get: () => applyLingjieV22Geography });
 Object.defineProperty(__exports, "LINGJIE_REVERSE_DIR", { enumerable: true, get: () => REVERSE_DIR });
+};
+__defs["core/content/lingjie-legends.js"] = function (__exports, __require) {
+// v110 原著核心人物擴充：14 位《凡人修仙傳・靈界篇》角色（青元子、銀月、紫靈、冰魄仙子、青龍上人、
+// 雷羅、金悅大長老、碧影、六極聖祖真身、呼慶雷、螟蟲之母、南宮婉、車老妖、七妙真人）。
+// 由 lingjie-world.js 在 v2.1 板塊擴充之後掛進既有房（不新增房，維持 168 房拓樸），
+// 每位角色的專屬武學配置於 lingjie-arts.js 的 LINGJIE_NPC_ARTS。
+const { LINGJIE_ARTS, LINGJIE_NPC_ARTS } = __require("core/content/lingjie-arts.js");
+
+const ABILITY_SET = (name, level) => {
+  const boost = level >= 1688 ? 1.18 : 1;
+  return [
+    { name: `${name}・本命神通`, kind: 'damage', mult: 2.5 * boost, chance: 0.2, charge: level >= 987, warn: `{HIR}${name}周身靈光大盛，正在蓄積本命神通！{NOR}`, msg: `$N催動本命靈光，一記「${name}・本命神通」直取$n的$l！` },
+    { name: `${name}・靈域鎮壓`, kind: 'aoe', mult: 1.7 * boost, chance: 0.14, msg: `$N展開靈域，「${name}・靈域鎮壓」向四周橫掃，$n被靈壓逼得連退數步！` },
+    { name: `${name}・回元秘術`, kind: 'heal', amount: 0.14, chance: 0.1, below: 0.55, msg: `$N掐訣運轉回元秘術，周身靈力倒卷，傷勢以肉眼可見的速度恢復。` },
+  ];
+};
+
+// 每位角色：zone／room／key（本地 key）＋NPC 資料。room 皆為既有 168 房之一。
+const LINGJIE_LEGENDS = Object.freeze([
+  {
+    zone: 'w-lingjie-mojie', room: 'qingyuan-palace', key: 'qingyuanzi',
+    name: '青元子', title: '青元宮開派祖師・大乘劍修', level: 1970, gender: 'male',
+    flags: ['spar', 'main', 'leader', 'sect-master'], masterFamily: 'lj-qingyuan', force: 'lj-qingyuan-force', cat: 'sword',
+    weapon: 'w-lingjie-treasure/qingyuan-gujian',
+    desc: '青元子一身青袍立於青元殿階前，面容清癯如古松，眼神卻清亮得能照見劍心。他親手開創青元劍訣、大庚劍陣與辟邪神雷三術，歷劫數萬年終入大乘；一身劍意收於袖中，更是深不可測。',
+    asks: {
+      '青元劍訣|傳授|指點': '青元劍訣重在劍心不亂；大庚劍陣以庚金劍氣成網，辟邪神雷則專破邪魔。三者相濟，方為青元宮一脈正宗。',
+      '空間|瞬移': '遁術一途，到了大乘便不再是躲避，而是掌握虛空間隙；我的空間瞬移術，可傳給入我青元宮的後輩。',
+      '韓立|青元宮': '韓立那小子已於青元宮成道，你若肯下苦功，青元宮亦不缺你一份傳承。',
+    },
+    drops: [
+      { item: 'w-lingjie-tianyuan/xuantian-zhanling-jian', chance: 0.5 },
+      { item: 'w-lingjie-gear/lj-gear-daxing-spells', chance: 0.9 },
+      { item: 'w-lingjie-mojie/niepan-mojing', chance: 0.4 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-wilds', room: 'tianlang-plains-north', key: 'yinyue',
+    name: '銀月', title: '天狼古原妖族盟主・雪玲', level: 1680, gender: 'female',
+    aliases: ['雪玲', '銀月雪玲'],
+    flags: ['spar', 'main'], cat: 'blade', weapon: 'w-lingjie-treasure/qixing-yueren',
+    desc: '銀月一襲銀白裘袍佇立天狼古原北端，月光般的長髮隨風輕揚，金瞳中含著妖族的野性與修行者的沉靜。她曾是韓立身側的妖界故人，如今鎮守古原，月刃一晃便是一道銀虹。',
+    asks: {
+      '銀月|雪玲|天狼': '天狼古原的妖狼只認強者；月影之下，我的刀不會留情。想與我切磋，儘管出手。',
+      '七星月刃|天狼月影遁': '七星月刃與天狼月影遁，前者主攻、後者主遁，乃銀月一脈的不傳之學；欲學者可尋《七星月刃刀》與《天狼月影遁》秘笈。',
+      '韓立|故人': '故人已成青元宮道主，我也不能落後；修行一途，慢一步便要落後十年。',
+    },
+    abilities: [
+      { name: '七星月刃・月華斬', kind: 'damage', mult: 2.9, chance: 0.2, charge: true, warn: '{HIW}月華凝於刃脊，銀月正在催動「七星月刃・月華斬」！{NOR}', msg: '$N手中七星月刃一轉，七道寒芒如月華瀉地，直取$n的$l！' },
+      { name: '天狼月影遁・反噬', kind: 'aoe', mult: 1.8, chance: 0.14, msg: '$N身影一晃化成月影，「天狼月影遁・反噬」自月光中反手掠向四周！' },
+      { name: '天狼血息', kind: 'heal', amount: 0.14, chance: 0.1, below: 0.55, msg: '$N運起天狼血息，傷口以肉眼可見的速度癒合。' },
+    ],
+    drops: [
+      { item: 'w-lingjie-gear/lj-gear-heti-blade', chance: 0.9 },
+      { item: 'w-lingjie-art/qixing-yueren-dao-manual', chance: 0.2 },
+      { item: 'w-lingjie-art/tianlang-yueying-dun-manual', chance: 0.2 },
+      { item: 'w-lingjie-wilds/zhenling-xuetu', chance: 0.3 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-mojie', room: 'baohua-flower-sea', key: 'ziling',
+    name: '紫靈', title: '魔劫前線天魔聖女・汪凝', level: 1620, gender: 'female',
+    aliases: ['汪凝'],
+    flags: ['spar', 'main'], cat: 'whip', weapon: 'w-lingjie-treasure/xuantian-xianteng-bian',
+    desc: '紫靈立在寶花花海邊緣，紫色魔衣繡著花影，眉目妖豔之間藏著一抹說不清的溫柔與殺意。她出身魔界旁支，卻與人族修士有舊情，手中長鞭一抖，花雨與魔音齊落。',
+    asks: {
+      '紫靈|汪凝|天魔': '天魔並非只有殺戮；幻音入耳，心志不固者便已落敗。',
+      '幻音天魔鞭': '鞭法重在幻與速；《幻音天魔鞭》的幻音天魔，是從魔界音律中悟出來的。',
+      '寶花|魔界|前線': '寶花始祖與元魘始祖之下，魔界各支並不相同；我這一支，只認自己的道。',
+    },
+    abilities: [
+      { name: '幻音天魔鞭・亂神', kind: 'damage', mult: 2.7, chance: 0.2, charge: true, warn: '{HIM}紫靈手中長鞭嗡鳴，幻音正自四面八方湧來！{NOR}', msg: '$N長鞭一抖，一道「幻音天魔鞭・亂神」帶著勾魂魔音抽向$n的$l！' },
+      { name: '天魔魅影', kind: 'busy', rounds: 1, chance: 0.12, msg: '$N身形化作魅影，「天魔魅影」在$n識海中一震，令其愣立當場！' },
+      { name: '天魔回氣', kind: 'heal', amount: 0.12, chance: 0.1, below: 0.5, msg: '$N深吸一口魔氣，傷勢在魔光中緩緩平復。' },
+    ],
+    drops: [
+      { item: 'w-lingjie-gear/lj-gear-heti-whip', chance: 0.9 },
+      { item: 'w-lingjie-art/huanyin-tianmo-bian-manual', chance: 0.2 },
+      { item: 'w-lingjie-mojie/niepan-mojing', chance: 0.3 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-wilds', room: 'xuanwu-ice-abyss', key: 'bingpo-xianzi',
+    name: '冰魄仙子', title: '小極宮冰魄一脈師尊・合體修士', level: 1380, gender: 'female',
+    flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-xiaoji', force: 'lj-xiaoji-force', cat: 'whip',
+    weapon: 'w-lingjie-treasure/bingpo-hanjing-suo',
+    desc: '冰魄仙子素白衣袂立於玄武冰淵之上，眉睫似凝了一層薄霜，聲音清冷如碎瓊。她以寒晶抽絲成鞭，鞭影過處冰霧瀰漫，連靈力都結成霜華。',
+    asks: {
+      '冰魄|小極宮|寒冰': '小極宮的寒髓玄冰訣劍走極寒；我自冰魄一脈另悟鞭法，寒絲所至，經脈俱凝。',
+      '冰魄寒絲鞭': '若欲修我冰魄寒絲鞭，先習冰魄仙子親注的《冰魄寒絲鞭》秘笈，再以寒髓靈氣溫養即可。',
+      '冰原|雪峰': '冰原上的冰魂雪魄最懂飢餓；前來求教者，先在寒風中站穩再說。',
+    },
+    drops: [
+      { item: 'w-lingjie-gear/lj-gear-heti-whip', chance: 0.85 },
+      { item: 'common/lingxi-crystal', chance: 0.5 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-tianyuan', room: 'shengdao-hall', key: 'qinglong-shangren',
+    name: '青龍上人', title: '人族大乘老祖・青龍戰刀之主', level: 1950, gender: 'male',
+    flags: ['spar', 'main', 'leader'], cat: 'blade', weapon: 'w-lingjie-treasure/qinglong-zhantao',
+    desc: '青龍上人魁偉如山，一身青鱗戰甲上的龍紋隨呼吸微微游動。他的青龍戰刀寬厚如門板，刀鋒斜指地面，殿中靈氣都被那股刀意逼得四散。',
+    asks: {
+      '青龍|戰刀|刀法': '刀為百兵之膽，我這柄青龍戰刀跟了我三千年；一記青龍裂空斬，斬過的魔將不計其數。',
+      '人族|聖島|大乘': '人族在靈界站穩腳跟，靠的從不是仁善，而是刀口上爭來的十萬年。',
+      '魔劫|決戰': '魔劫當前，百族同舟；你要敢與我並肩，便去前線走一遭。',
+    },
+    abilities: [
+      { name: '青龍斬岳・裂空', kind: 'damage', mult: 3.1, chance: 0.2, charge: true, warn: '{HIR}青龍戰刀龍吟大作，青龍上人正在蓄積「青龍斬岳・裂空」！{NOR}', msg: '$N雙手握刀，「青龍斬岳・裂空」自下而上劈出，一道青色刀罡直裂長空，斬向$n的$l！' },
+      { name: '龍吟鎮魔', kind: 'aoe', mult: 1.9, chance: 0.14, msg: '$N橫刀一掃，「龍吟鎮魔」下龍影盤旋，將四周$n全數掃退！' },
+      { name: '戰體回元', kind: 'heal', amount: 0.14, chance: 0.1, below: 0.55, msg: '$N周身龍鱗靈光流轉，傷勢在龍息中迅速癒合。' },
+    ],
+    drops: [
+      { item: 'w-lingjie-gear/lj-gear-daxing-blade', chance: 0.9 },
+      { item: 'w-lingjie-art/qinglong-liekong-dao-manual', chance: 0.25 },
+      { item: 'w-lingjie-tianyuan/zhenling-token', chance: 0.3 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-leiming', room: 'tianlei-temple', key: 'leiluo',
+    name: '雷羅', title: '雷鳴大陸人族體修老祖・法體雙修', level: 1960, gender: 'male',
+    flags: ['spar', 'main', 'leader', 'sect-master'], masterFamily: 'lj-tianlei', force: 'lj-tianlei-force', cat: 'staff',
+    weapon: 'w-lingjie-treasure/leiluo-zhentian-gun',
+    desc: '雷羅身形如鐵塔，裸露的肩背遍布雷擊般的銀藍紋路，手中雷羅鎮天棍一頓地面，整座天雷正殿都嗡嗡作響。他以體修入道，兼修雷法，一棍落下雷霆與氣力同至。',
+    asks: {
+      '雷羅|體修|法體': '體修不是蠻力，法體雙修方能將經脈練成雷道；棍為體修重器，尋常法器可沒這等份量。',
+      '雷羅鎮岳棍': '我的雷羅鎮岳棍，一棍落岳、二棍鎮天；有緣者持《雷羅鎮岳棍》秘笈修習即可入門。',
+      '雷鳴|天雷宗': '天雷宗鎮守雷鳴大陸萬年，雷修與體修的根基要從淬體開始；你有膽量，我便收了。',
+    },
+    abilities: [
+      { name: '雷羅鎮岳・壓頂', kind: 'damage', mult: 3.2, chance: 0.2, charge: true, warn: '{HIR}雷羅鎮天棍雷光暴閃，雷羅正在蓄積「雷羅鎮岳・壓頂」！{NOR}', msg: '$N雙手將鎮天棍高高掄起，「雷羅鎮岳・壓頂」帶著萬鈞雷威當頭砸向$n的$l！' },
+      { name: '鎮天雷掃', kind: 'aoe', mult: 2.0, chance: 0.14, msg: '$N橫棍一掃，「鎮天雷掃」掀起一圈雷暴，將四周$n盡數震退！' },
+      { name: '雷體再生', kind: 'heal', amount: 0.15, chance: 0.1, below: 0.6, msg: '$N周身雷紋一亮，破損的血肉在雷光中迅速重生。' },
+    ],
+    drops: [
+      { item: 'w-lingjie-gear/lj-gear-daxing-staff', chance: 0.9 },
+      { item: 'w-lingjie-leiming/thunder-crystal', chance: 0.6 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-fengyuan-clans', room: 'tianpeng-hall', key: 'jinyue',
+    name: '金悅大長老', title: '天鵬聖族大長老・風雷遁術宗師', level: 1650, gender: 'male',
+    flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-tianpeng', force: 'lj-tianpeng-force', cat: 'unarmed',
+    weapon: 'w-lingjie-treasure/zhenlei-gu',
+    desc: '金悅大長老年紀已極老，背後的風雷羽翅卻仍燦爛如新。他拄杖立於天鵬聖殿前，說話慢悠悠，講到風雷遁術時眼中金光一閃，像是又回到昔年追電逐風的年代。',
+    asks: {
+      '金悅|天鵬|風雷遁': '天鵬一族以速度立族；雷遁・風雷翅便是把速度練成殺法的法門。',
+      '拜師|天鵬聖殿': '入我天鵬聖殿，風雷羽刃、天鵬裂空爪與雷遁・風雷翅，都可逐一傳你。',
+      '角蚩|海域': '角蚩一族與我天鵬向來互有摩擦，但面對魔劫，誰也顧不上舊怨了。',
+    },
+    drops: [
+      { item: 'w-lingjie-gear/lj-gear-heti-unarmed', chance: 0.9 },
+      { item: 'w-lingjie-wilds/leipeng-zhenyu', chance: 0.4 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-fengyuan-clans', room: 'jiaochi-coral-hall', key: 'biying',
+    name: '碧影', title: '角蚩海尊・合體後期頭目', level: 1520, gender: 'male',
+    flags: ['spar', 'main', 'leader'], cat: 'whip', weapon: 'w-lingjie-treasure/wanling-fulong-bian',
+    desc: '碧影一身墨綠鱗甲如深海礁石，周身纏著鹹腥的水霧，眉骨高聳、瞳孔細長。他原是角蚩海族旁支修士，靠一卷雷修功法起家，如今一手雷龍鞭、一手玄鐵棍，海尊之名不虛。',
+    asks: {
+      '碧影|角蚩|海尊': '角蚩海族以水雷二法見長；我這條雷龍鞭，抽過的妖獸不比你吃過的飯少。',
+      '鎮海玄鐵棍|雷龍鞭': '鞭可攻可纏，棍可守可鎮；一攻一守，這才是海尊的成名路數。',
+      '海王|珊瑚殿': '海王殿下自有規矩；你能入殿，說明海族願與人族共抗魔劫。',
+    },
+    abilities: [
+      { name: '雷龍掃海・角蚩潮湧', kind: 'aoe', mult: 1.9, chance: 0.18, msg: '$N手中長鞭雷光一閃，「雷龍掃海・角蚩潮湧」捲起一道海雷，$n被逼得連退數步！' },
+      { name: '玄鐵鎮濤', kind: 'damage', mult: 2.6, chance: 0.18, msg: '$N橫過玄鐵重棍，「玄鐵鎮濤」當頭砸向$n的$l！' },
+      { name: '海息回元', kind: 'heal', amount: 0.13, chance: 0.1, below: 0.5, msg: '$N周身水霧倒捲，傷勢隨海息漸漸平復。' },
+    ],
+    drops: [
+      { item: 'w-lingjie-gear/lj-gear-heti-whip', chance: 0.85 },
+      { item: 'w-lingjie-art/jiaochi-leilong-bian-manual', chance: 0.2 },
+      { item: 'w-lingjie-art/zhenhai-xuantie-gun-manual', chance: 0.2 },
+      { item: 'w-lingjie-gear/lj-gear-heti-boots', chance: 0.85 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-mojie', room: 'six-extremes-altar', key: 'liuji-shengzu',
+    name: '六極聖祖', title: '六極聖祖真身・魔界大乘', level: 2005, gender: 'male',
+    aliases: ['六極聖祖真身'],
+    flags: ['boss', 'spar', 'main'], cat: 'unarmed', weapon: 'w-lingjie-treasure/wanling-fulong-bian',
+    desc: '六極聖祖真身自六極魔壇的魔光中走出，六臂各結魔印，每一隻手掌上都浮著一團深紫近黑的魔焰。魔界六極之力的本尊，連呼吸都帶著崩壞的味道。',
+    asks: {
+      '六極|聖祖|魔界': '六極者，六合之極也；魔界六脈魔祖皆我分身，如今真身既出，你該明白自己站在何處。',
+      '魔劫|血祭|馬良': '馬良那廝借血祭重開仙門，魔界亦不過是他血海裡的一汪；螳螂捕蟬，黃雀在後。',
+      '真身|分身': '壇上魔影只是我散出的一縷魔念；真身現世，靈界眾生便該知道何謂六極。',
+    },
+    abilities: [
+      { name: '六極魔域・萬魔朝宗', kind: 'aoe', mult: 2.5, chance: 0.22, charge: true, warn: '{HIR}六極魔壇魔氣倒灌，六極聖祖真身正在張開「六極魔域・萬魔朝宗」！{NOR}', msg: '$N六臂同結魔印，「六極魔域・萬魔朝宗」將漫天魔焰壓向四周$n！' },
+      { name: '聖祖真身・魔祖降世', kind: 'damage', mult: 3.4, chance: 0.2, msg: '$N一聲低吟，「聖祖真身・魔祖降世」凝成一道漆黑魔掌直拍$n的$l！' },
+      { name: '六極魔息', kind: 'heal', amount: 0.16, chance: 0.14, below: 0.5, msg: '$N周身魔光一轉，「六極魔息」自壇中魔脈倒灌其體，傷勢迅速癒合！' },
+    ],
+    drops: [
+      { item: 'w-lingjie-mojie/niepan-mojing', chance: 0.8 },
+      { item: 'w-lingjie-gear/lj-gear-daxing-unarmed', chance: 0.95 },
+      { item: 'w-lingjie-treasure/xuantian-ruyi-ren', chance: 0.2 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-mojie', room: 'blood-light-sea', key: 'huqinglei',
+    name: '呼慶雷', title: '魔尊・魔界煉體大乘', level: 2012, gender: 'male',
+    flags: ['boss', 'spar', 'main'], cat: 'blade', weapon: 'w-lingjie-treasure/xueyu-xiuluo-dao',
+    desc: '呼慶雷一身暗紅魔甲早已被血海浸透，肌骨如鐵、筋絡似蟒，手掌一握便有空氣被捏爆的聲響。他以肉身橫行魔界，一柄修羅魔刀更是從血海之中生生殺出來的。',
+    asks: {
+      '呼慶雷|魔尊|煉體': '煉體到了大乘，肉身便是法寶；刀不過是手腳的延伸，你敢走近一丈，就是我出刀的時候。',
+      '天魔斬魄刀': '斬魄一刀，不在刀鋒而在刀意；魔獄一開，你護體靈光便是紙糊的。',
+      '魔界|終局': '血海盡頭便是我的地界；能一路殺到這裡，你有資格死在我的刀下。',
+    },
+    abilities: [
+      { name: '天魔斬魄刀・刀獄', kind: 'damage', mult: 3.3, chance: 0.2, charge: true, warn: '{HIR}血海翻湧，呼慶雷手中修羅魔刀刀身血紋暴亮！{NOR}', msg: '$N修羅魔刀斜劈而下，「天魔斬魄刀・刀獄」凝出血色刀獄，直取$n的$l！' },
+      { name: '魔尊霸體・震岳', kind: 'busy', rounds: 1, chance: 0.14, msg: '$N一步踏落，「魔尊霸體・震岳」震得$n氣血翻亂，一時動彈不得！' },
+      { name: '魔血續體', kind: 'heal', amount: 0.16, chance: 0.12, below: 0.55, msg: '$N張口一吸，血海魔氣倒灌入體，「魔血續體」令傷勢瞬間大片癒合！' },
+    ],
+    drops: [
+      { item: 'w-lingjie-mojie/maliang-zhenxue', chance: 0.4 },
+      { item: 'w-lingjie-art/tianmo-zhanpo-dao-manual', chance: 0.25 },
+      { item: 'w-lingjie-gear/lj-gear-daxing-blade', chance: 0.95 },
+      { item: 'w-lingjie-treasure/potian-chui', chance: 0.2 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-wilds', room: 'miasma-swamp-deep', key: 'mingchong-zhimu',
+    name: '螟蟲之母', title: '蠻荒終極天劫・蟲潮之源', level: 2022, gender: 'female',
+    aliases: ['螟母'],
+    flags: ['boss', 'main'], cat: 'spells',
+    desc: '螟蟲之母盤踞在毒沼最深處，龐大的蟲軀如一座蠕動的黑山，成千上萬的螟蟲自其體表湧出又鑽回，空氣裡盡是振翅的嗡鳴。牠是靈界最大的浩劫之一，也是靈界頂級玄天靈寶的孕育之地。',
+    asks: {
+      '螟蟲|蟲潮|天劫': '……（無盡的嗡鳴聲中，蟲母似在回應你的注視，毒霧翻湧。）',
+      '玄天|靈寶|終局': '蟲母體內孕著靈界最珍貴的玄天靈寶素材；古往今來，能從牠身上取走寶物的人並不多。',
+      '蠻荒|毒沼|終局': '蠻荒毒沼深處便是其巢穴；大乘修士也不願輕易招惹這片蟲海。',
+    },
+    abilities: [
+      { name: '螟蟲之母・蟲海噬靈', kind: 'aoe', mult: 2.6, chance: 0.24, charge: true, warn: '{HIR}毒沼嗡鳴大作，螟蟲之母周圍湧起無邊蟲海！{NOR}', msg: '$N蟲軀一顫，「螟蟲之母・蟲海噬靈」驅動蟲潮鋪天蓋地湧向四周$n！' },
+      { name: '母巢毒刺・噬魂', kind: 'damage', mult: 3.3, chance: 0.2, msg: '$N蟲軀前端一節毒刺暴射而出，「母巢毒刺・噬魂」直取$n的$l！' },
+      { name: '母巢再生', kind: 'heal', amount: 0.18, chance: 0.16, below: 0.6, msg: '$N體表蟲群蜂擁，破損的血肉「母巢再生」瞬間補齊！' },
+    ],
+    drops: [
+      { item: 'w-lingjie-treasure/xuantian-hulu', chance: 0.35 },
+      { item: 'w-lingjie-treasure/baling-chi', chance: 0.3 },
+      { item: 'w-lingjie-treasure/yuanhe-wuji-shan', chance: 0.2 },
+      { item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.8 },
+      { item: 'w-lingjie-gear/lj-gear-daxing-spells', chance: 0.95 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-mojie', room: 'qingyuan-palace', key: 'nangong-wan',
+    name: '南宮婉', title: '青元宮道侶・素女輪迴訣傳人', level: 1660, gender: 'female',
+    flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-qingyuan', force: 'lj-qingyuan-force', cat: 'spells',
+    weapon: 'w-lingjie-treasure/zhuque-huan',
+    desc: '南宮婉素裙如雪，眉眼溫婉卻自有一股威儀，腕上朱雀環火光流轉，映得她面容明滅不定。她隨韓立一路自人界走到靈界，修為已至合體後期。',
+    asks: {
+      '南宮婉|道侶|素女': '《素女輪迴訣》是我在靈界所悟；輪迴靈氣既可傷敵，也能滌蕩負面狀態、回補己身靈力。',
+      '朱雀環|本命靈寶': '朱雀環是我本命溫養的法寶；控火連擊之際，也要記得自身經脈承受得住。',
+      '韓立|青元宮': '他忙著理青元宮的事，倒把拜師教導的活交給我了；你要入門，我亦收得。',
+    },
+    drops: [
+      { item: 'w-lingjie-gear/lj-gear-heti-spells', chance: 0.9 },
+      { item: 'w-lingjie-gear/lj-gear-heti-robe', chance: 0.85 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-wilds', room: 'wilds-market-camp', key: 'chelaoyao',
+    name: '車老妖', title: '煉器大能・百脈煉寶訣創法者', level: 1880, gender: 'male',
+    flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-baizao', force: 'lj-qianji-force', cat: 'unarmed',
+    weapon: 'w-lingjie-treasure/yuanhe-wuji-shan',
+    desc: '車老妖一身油膩工匠袍，腰間掛滿大小不一的煉器匣子，手指粗短卻佈滿精細傷痕。他一輩子煉出的寶物不計其數，其中元合五極山與百脈煉寶訣最為人稱道。',
+    asks: {
+      '車老妖|煉器|百脈': '煉器之人，最懂寶物也有脾氣；《百脈煉寶訣》便是我以周身經脈同時溫養多件法寶的法門。',
+      '元合五極山|通天靈寶': '元合五極山是我畢生心血；五極元磁護體反震，戴上它便知道何謂防禦通天重寶。',
+      '百造山|千機閣': '百造山裡頭的機關傀儡，十件有九件經我手；想學煉器，先學會耐得住性子。',
+    },
+    drops: [
+      { item: 'w-lingjie-gear/lj-gear-daxing-robe', chance: 0.9 },
+      { item: 'w-lingjie-treasure/jingang-quan-huan', chance: 0.2 },
+    ],
+  },
+  {
+    zone: 'w-lingjie-tianyuan', room: 'tianyuan-elder-hall', key: 'qimiao-zhenren',
+    name: '七妙真人', title: '人族大乘高人・通天靈寶守護者', level: 1985, gender: 'male',
+    flags: ['spar', 'main', 'leader'], cat: 'spells',
+    weapon: 'w-lingjie-treasure/jinlei-zhuzhang',
+    desc: '七妙真人面容尋常，一身灰舊道袍洗得泛白，唯有一雙眼睛通透得不像凡人。他守護靈界通天靈寶的傳承多年，據說當年曾以一人之力擋住魔界一支大軍。',
+    asks: {
+      '七妙|通天靈寶|玄天': '靈界的通天靈寶各有緣法，強求不得；能得其一，已是天大機緣。',
+      '大乘|終局|魔劫': '大乘不是終點，只是又能多看這方天地幾眼；魔劫當頭，多看幾眼之前先殺幾個魔頭。',
+      '廣寒|真靈|魔界': '廣寒界與靈界的通道早已殘破，真靈血脈、通天靈寶與魔劫，是這一代修士各自要面對的關。',
+    },
+    drops: [
+      { item: 'w-lingjie-gear/lj-gear-daxing-spells', chance: 0.9 },
+      { item: 'w-lingjie-treasure/zhenlei-gu', chance: 0.15 },
+    ],
+  },
+]);
+
+function buildLegend(zone, def) {
+  const fullId = `${zone.id}/${def.key}`;
+  const arts = LINGJIE_NPC_ARTS[fullId] || [];
+  const level = def.level;
+  const cat = def.cat || 'spells';
+  const skills = { force: level, [cat]: level, dodge: level, parry: level, literate: Math.min(level, 150) };
+  for (const art of arts) skills[art] = level;
+  const enable = {};
+  if (def.force) enable.force = def.force;
+  if (arts[0]) enable[cat] = arts[0];
+  let master = null;
+  if (def.masterFamily) {
+    const baseCats = [...new Set([
+      'force', 'dodge', 'parry', cat,
+      ...arts.flatMap((a) => LINGJIE_ARTS[a]?.cats || []),
+    ])];
+    const teaches = {
+      ...Object.fromEntries(baseCats.map((c) => [c, level])),
+      ...(def.force ? { [def.force]: level } : {}),
+      ...Object.fromEntries(arts.map((a) => [a, level])),
+    };
+    master = { family: def.masterFamily, rank: 1, public: false, teaches };
+    for (const [k, v] of Object.entries(teaches)) skills[k] = v;
+  }
+  const flags = [...new Set(def.flags || [])];
+  if (def.masterFamily && !flags.includes('spar')) flags.push('spar');
+  return {
+    name: def.name, title: def.title, ids: [def.name, def.key, ...(def.aliases || [])],
+    gender: def.gender || 'male', level, desc: def.desc, kind: 'npc', zone: zone.id,
+    flags, skills, enable,
+    ...(master ? { master } : {}),
+    weapon: def.weapon || 'common/steel-sword',
+    wear: [],
+    abilities: def.abilities || ABILITY_SET(def.name, level),
+    attackMsgs: [
+      `$N抬手凝出一道靈光，直取$n的$l！`,
+      `$N周身法力一蕩，威力駭人地轟向$n的$l！`,
+      `$N腳踏靈紋，身形如電，一擊拍向$n的$l！`,
+    ],
+    drops: def.drops || [{ item: 'common/salve', chance: 0.4 }],
+    ask: {
+      '來歷|身分|身份|是誰': `${def.name}：${def.title}。`,
+      '靈界|局勢|局勢如何': `${def.name}說起靈界近況：魔界聖域蠢蠢欲動，人族、妖族與靈族勉強結盟，真仙血祭的陰影正悄悄逼近。`,
+      '修煉|指點|突破': `${def.name}沉吟道：「靈界修行首重根基；越級斬殺強敵可頓悟跳級，但大境界自有鎖頂，切勿貪功冒進。」`,
+      ...(def.asks || {}),
+    },
+    _lingjie: true,
+    _v110Legend: true,
+  };
+}
+
+/**
+ * 把 14 位 v110 原著角色掛進 v2.1 既有 168 房的既有房間（不新增房）。
+ * @param {Map<string, object>} byId zone.id → zone
+ * @returns {{ npcs: Record<string, object>, ids: string[] }}
+ */
+function augmentLingjieLegends(byId) {
+  const npcs = {};
+  const ids = [];
+  for (const def of LINGJIE_LEGENDS) {
+    const zone = byId.get(def.zone);
+    if (!zone) continue;
+    const room = zone.rooms[def.room];
+    if (!room) throw new Error(`lingjie-legends: 找不到房間 ${def.zone}/${def.room}`);
+    const proto = buildLegend(zone, def);
+    zone.npcs[def.key] = proto;
+    if (!room.spawns.some((s) => s.npc === def.key)) room.spawns.push({ npc: def.key, max: 1 });
+    npcs[`${zone.id}/${def.key}`] = proto;
+    ids.push(`${zone.id}/${def.key}`);
+  }
+  return { npcs, ids };
+}
+
+const LINGJIE_LEGEND_NPC_IDS = Object.freeze(LINGJIE_LEGENDS.map((d) => `${d.zone}/${d.key}`));
+
+__exports.default = LINGJIE_LEGENDS;
+
+Object.defineProperty(__exports, "LINGJIE_LEGENDS", { enumerable: true, get: () => LINGJIE_LEGENDS });
+Object.defineProperty(__exports, "augmentLingjieLegends", { enumerable: true, get: () => augmentLingjieLegends });
+Object.defineProperty(__exports, "LINGJIE_LEGEND_NPC_IDS", { enumerable: true, get: () => LINGJIE_LEGEND_NPC_IDS });
 };
 __defs["core/content/atlas.js"] = function (__exports, __require) {
 // 地標、區域等級表、星港航線、行星劃分（travel、areas、fly 指令用）。
@@ -29391,6 +29812,115 @@ __exports.default = LINGJIE_BREAKTHROUGH_PILLS;
 Object.defineProperty(__exports, "LINGJIE_BREAKTHROUGH_PILLS", { enumerable: true, get: () => LINGJIE_BREAKTHROUGH_PILLS });
 Object.defineProperty(__exports, "LINGJIE_PILL_DROP_CHANCE", { enumerable: true, get: () => LINGJIE_PILL_DROP_CHANCE });
 Object.defineProperty(__exports, "installLingjieBreakthrough", { enumerable: true, get: () => installLingjieBreakthrough });
+};
+__defs["core/content/lingjie-treasures.js"] = function (__exports, __require) {
+// v110 原著通天靈寶／玄天之寶與名器（21 件可裝備）：補齊刀、鞭、棍、遁術等流派缺口與終局追求。
+// 由 lingjie.install() 安裝原型，並分配給各境界帶首領／菁英掉落（每件至少一個來源）。
+const { lingjieGearBand } = __require("core/content/lingjie-gear.js");
+
+const TREASURE_ZONE = 'w-lingjie-treasure';
+
+const weapon = (key, name, skill, damage, dropLevel, desc, extra = {}) => ({
+  id: `${TREASURE_ZONE}/${key}`, kind: 'item', zone: TREASURE_ZONE,
+  name, ids: [name, key], unit: '件', type: 'weapon', weight: 3,
+  value: Math.round(damage * 900), dropLevel,
+  weapon: { skill, damage },
+  desc,
+  ...extra,
+});
+const accessory = (key, name, slot, ac, dropLevel, desc, extra = {}) => ({
+  id: `${TREASURE_ZONE}/${key}`, kind: 'item', zone: TREASURE_ZONE,
+  name, ids: [name, key], unit: slot === 'accessory' ? '條' : '件', type: 'armor', weight: 2,
+  value: Math.round(ac * 3000), dropLevel,
+  armor: { slot, ac },
+  desc,
+  ...extra,
+});
+
+const LINGJIE_TREASURES = Object.freeze({
+  // ── 劍類 ──
+  'qingzhu-fengyun-sword': weapon('qingzhu-fengyun-sword', '青竹蜂雲劍', 'sword', 420, 1500, '韓立本命飛劍：七十二口青竹蜂雲劍成套，青濛濛劍光如蜂群破空，可溫養為通天靈寶。'),
+  'qingyuan-gujian': weapon('qingyuan-gujian', '青元古劍', 'sword', 480, 1700, '青元宮歷代劍修溫養的古劍，劍身映青元靈紋，與《青元劍訣》相合。'),
+  // ── 刀類 ──
+  'qixing-yueren': weapon('qixing-yueren', '七星月刃', 'blade', 460, 1660, '銀月（雪玲）所使月刃，刃脊嵌七星寒光，夜下斬出如月華瀉地。'),
+  'qinglong-zhantao': weapon('qinglong-zhantao', '青龍戰刀', 'blade', 520, 1950, '青龍上人征伐魔劫的厚重戰刀，刀身盤龍紋隱動，刀氣如龍吟。'),
+  'xueyu-xiuluo-dao': weapon('xueyu-xiuluo-dao', '血獄修羅刀', 'blade', 560, 1880, '魔界血獄深處祭煉的修羅魔刀，煞氣凝而不散，嗜血而狂。'),
+  'xuantian-ruyi-ren': weapon('xuantian-ruyi-ren', '玄天如意刃', 'blade', 620, 2005, '玄天之寶，刃隨心轉、可長可短，斬山斷岳只在一念。'),
+  // ── 鞭／索類 ──
+  'xuantian-xianteng-bian': weapon('xuantian-xianteng-bian', '玄天仙藤鞭', 'whip', 430, 1600, '寶花聖域玄天仙藤所煉靈鞭，藤影千重，纏敵鎖脈並帶劇毒靈傷。'),
+  'bingpo-hanjing-suo': weapon('bingpo-hanjing-suo', '冰魄寒晶索', 'whip', 450, 1400, '冰魄仙子以寒晶抽絲而成的靈索，揮動間冰霧封天、寒氣徹骨。'),
+  'wanling-fulong-bian': weapon('wanling-fulong-bian', '萬靈縛龍鞭', 'whip', 470, 1520, '角蚩與蠻荒聖族共鑄的縛龍長鞭，靈紋如鱗，專克海族與真靈。'),
+  // ── 棍／杖類 ──
+  'pingtian-chi': weapon('pingtian-chi', '平天尺', 'staff', 500, 1950, '人族經典通天靈寶「平天尺」，一尺壓落，天地靈壓盡伏，兼能護身破法。'),
+  'leiluo-zhentian-gun': weapon('leiluo-zhentian-gun', '雷羅鎮天棍', 'staff', 540, 1960, '雷羅老祖的沉重雷棍，法體雙修方能發揮：一棍落下雷雲鎮天、破甲暈敵。'),
+  'jinlei-zhuzhang': weapon('jinlei-zhuzhang', '金雷竹杖', 'staff', 410, 1300, '金雷竹與雷擊木煉成的靈杖，引雷療傷、鎮壓邪祟。'),
+  'potian-chui': weapon('potian-chui', '破天錘', 'staff', 600, 1900, '體修重器，錘頭蘊雷山精金，一擊震地、高機率破甲暈眩。'),
+  'baling-chi': weapon('baling-chi', '八靈尺', 'staff', 520, 1880, '人族通天靈寶，八靈符紋流轉可壓制對手閃避與靈氣。'),
+  // ── 拳套／法器類 ──
+  'zhuque-huan': weapon('zhuque-huan', '朱雀環', 'unarmed', 400, 1660, '南宮婉本命靈寶，環身朱雀真火流轉，近身連擊並灼燒經脈。'),
+  'jingang-quan-huan': weapon('jingang-quan-huan', '金罡拳環', 'unarmed', 580, 2005, '體修終局拳套，金罡真氣凝於雙拳，拳風所及破禁裂甲。'),
+  'qiyan-shan': weapon('qiyan-shan', '七焰扇', 'spells', 430, 1880, '百造山名器法扇，一扇七焰翻湧，火系爆發驚人。'),
+  'zhenlei-gu': weapon('zhenlei-gu', '震天雷鼓', 'spells', 450, 1850, '雷鳴大陸通天靈寶，擂鼓引九天神雷，震懾敵魂。'),
+  'xuantian-hulu': weapon('xuantian-hulu', '玄天葫蘆', 'spells', 380, 1950, '玄天之物，能吸納天地靈氣反哺主人；御使時回補內力並增幅法傷。'),
+  // ── 飾品類 ──
+  'yuanhe-wuji-shan': accessory('yuanhe-wuji-shan', '元合五極山', 'accessory', 85, 2005, '車老妖畢生煉製的防禦通天重寶，五極元磁護體反震外敵。'),
+  'heifeng-qi': accessory('heifeng-qi', '黑鳳旗', 'accessory', 70, 1700, '妖族通天靈寶，黑鳳魔焰護主減傷，並反擊近身之敵。'),
+  'xutian-ding-qianlan': accessory('xutian-ding-qianlan', '虛天鼎（乾藍進階態）', 'accessory', 95, 2005, '韓立招牌重寶進階態，虛天鼎護身加甲並附乾藍冰焰反傷，抵禦魔氣侵蝕。'),
+});
+
+const LINGJIE_TREASURE_DROP_CHANCE = 0.12;
+
+// 安裝：註冊 21 件原型＋「玄天斬靈劍」升格為可裝備終局玄天之寶＋各帶首領／菁英掉落來源。
+function installLingjieTreasures(world) {
+  if (!world?.protos) return { items: 0, sources: 0 };
+  const w = world;
+  let items = 0;
+  for (const def of Object.values(LINGJIE_TREASURES)) {
+    if (!w.protos.has(def.id)) {
+      w.protos.set(def.id, def);
+      items++;
+    }
+  }
+  // 既有玄天斬靈劍由 misc 升格為可裝備劍類玄天之寶（原本是 misc 雜物）。
+  const xuantian = w.protos.get('w-lingjie-tianyuan/xuantian-zhanling-jian');
+  if (xuantian && !xuantian.weapon) {
+    xuantian.type = 'weapon';
+    xuantian.weapon = { skill: 'sword', damage: 700 };
+    xuantian.dropLevel = 2026;
+    xuantian.unit = '柄';
+    xuantian.ids = [...new Set([...(xuantian.ids || []), '玄天斬靈劍', 'xuantian-zhanling-jian'])];
+    xuantian.desc = `${xuantian.desc || '玄天靈寶'}（終局可裝備神兵：劍氣破防、斬斷靈體）。`;
+  }
+
+  // 掉落來源：依 dropLevel 帶分給該帶首領／菁英（每件至少一個來源）。
+  const bosses = [...w.protos.values()].filter((p) => p.kind === 'npc' && String(p.zone || '').startsWith('w-lingjie')
+    && !p.master && (p.flags || []).some((f) => f === 'boss' || f === 'leader' || f === 'elite'))
+    .sort((a, b) => (a.level || 0) - (b.level || 0));
+  let sources = 0;
+  const add = (npc, id) => {
+    if (!npc) return false;
+    const list = Array.isArray(npc.drops) ? npc.drops : [];
+    if (list.some((d) => String(d.item) === id)) return false;
+    npc.drops = [...list, { item: id, chance: LINGJIE_TREASURE_DROP_CHANCE }];
+    sources++;
+    return true;
+  };
+  const all = [...Object.values(LINGJIE_TREASURES).map((d) => ({ id: d.id, dropLevel: d.dropLevel })),
+    ...(xuantian ? [{ id: xuantian.id, dropLevel: 2026 }] : [])];
+  all.forEach((t, idx) => {
+    const band = lingjieGearBand(t.dropLevel).key;
+    const inBand = bosses.filter((p) => lingjieGearBand(p.level || 1).key === band);
+    const pool = inBand.length ? inBand : bosses;
+    if (pool.length) add(pool[idx % pool.length], t.id);
+  });
+  return { items, sources };
+}
+
+__exports.default = LINGJIE_TREASURES;
+
+Object.defineProperty(__exports, "LINGJIE_TREASURES", { enumerable: true, get: () => LINGJIE_TREASURES });
+Object.defineProperty(__exports, "LINGJIE_TREASURE_DROP_CHANCE", { enumerable: true, get: () => LINGJIE_TREASURE_DROP_CHANCE });
+Object.defineProperty(__exports, "installLingjieTreasures", { enumerable: true, get: () => installLingjieTreasures });
 };
 __defs["core/daemons/fanren.js"] = function (__exports, __require) {
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
@@ -32830,15 +33360,16 @@ __exports.default = {
     return ap;
   },
 
-  // 雙手兵器：這一擊用哪一隻手。指定了類別（絕招）就用拿著那類兵器的手；否則右手、左手輪流。
-  // 回傳那一隻手的兵器（空手回傳 null）
+  // 多兵器（六類御寶槽）：指定類別（絕招）就用那類兵器；否則依御使順序輪流出招。
+  // 回傳這一擊用的兵器（空手回傳 null）
   pickHand(a, opts = {}) {
     const ws = a.weapons?.() || [];
-    if (ws.length < 2) return ws[0] || null;
+    if (!ws.length) return null;
+    if (ws.length === 1) return ws[0];
     if (opts.cat) return ws.find((x) => x.weapon.skill === opts.cat) || ws[0];
-    const hand = a.nextOffhand ? ws[1] : ws[0];
-    a.nextOffhand = !a.nextOffhand;
-    return hand;
+    const i = a._nextWeaponIdx || 0;
+    a._nextWeaponIdx = (i + 1) % ws.length;
+    return ws[i % ws.length];
   },
 
   // 單次攻擊；opts.mult 傷害倍率、opts.tpl 自訂敘述、opts.noDefense 不能閃避招架、opts.skill 這一招用哪一門特殊功、opts.cat 指定類別
@@ -32963,11 +33494,21 @@ __exports.default = {
   },
 
   baseDamage(a, cat, bare = false) {
-    // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍
-    // 雙手都拿兵器時，兩把的傷害直接相加（詞綴本來就是全身裝備加總）
+    // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍。
+    // v110 多兵器：主兵器 100%，其餘每把折算 25%（學《百脈煉寶訣》後 35%）；總倍率上限 2.0（煉寶訣 2.4）。
     const I = this.world.d.items;
     const wps = bare ? [] : a.weapons();
-    const weaponDmg = wps.reduce((s, wp) => s + (I ? I.weaponDamage(wp) : wp.weapon.damage), 0) * (a.isPlayer ? 1 : 0.5);
+    let weaponDmg = 0;
+    if (wps.length) {
+      const dmgOf = (wp) => (I ? I.weaponDamage(wp) : wp.weapon.damage);
+      const hasLianbao = (a.skills?.['baimai-lianbao-jue'] || 0) > 0;
+      const spareRatio = hasLianbao ? 0.35 : 0.25;
+      const capMul = hasLianbao ? 2.4 : 2.0;
+      const main = dmgOf(wps[0]);
+      const extras = wps.slice(1).reduce((s, wp) => s + dmgOf(wp), 0);
+      const weighted = Math.min(main * capMul, main + extras * spareRatio);
+      weaponDmg = weighted * (a.isPlayer ? 1 : 0.5);
+    }
     let raw = weaponDmg + (cat === 'spells' ? attrOf(a, 'int') : attrOf(a, 'str')) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
     if (a.isPlayer) raw *= this.world.d.jobtree?.damageMult?.(a, cat) || 1;
     return raw * (a.enraged || 1);
@@ -34234,7 +34775,12 @@ __exports.default = {
   },
 };
 
-const SLOT_NAMES = { weapon: '右手', offhand: '左手', head: '頭上', body: '身上', hands: '手上', feet: '腳上', accessory: '飾品一', accessory2: '飾品二' };
+const SLOT_NAMES = {
+  weapon: '右手', offhand: '左手',
+  weapon_sword: '御劍', weapon_blade: '佩刀', weapon_whip: '靈鞭',
+  weapon_staff: '靈棍', weapon_spells: '法器', weapon_unarmed: '拳套',
+  head: '頭上', body: '身上', hands: '手上', feet: '腳上', accessory: '飾品一', accessory2: '飾品二',
+};
 
 
 Object.defineProperty(__exports, "SLOT_NAMES", { enumerable: true, get: () => SLOT_NAMES });
@@ -42471,9 +43017,10 @@ __exports.default = [
     },
   },
   {
-    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把：雙劍、雙刀、一劍一刀都行；鞭、槍只能一手拿（另一手可以配劍或刀）。兩把的傷害與詞綴效果直接疊加；出招時左右手輪流，各用自己兵器的武功（劍用劍法、刀用刀法），兩邊的絕招都能施展。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
+    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。六類兵器（劍、刀、鞭、棍、法器、拳套）各有一御寶槽，可同時裝備：不指定左右手時自動放進對應類別的槽位，同類再換即替換該類舊兵器。舊式指定右手／左手仍保留 weapon／offhand 槽。已裝備的類別都解鎖對應絕招，傷害主兵器 100%＋其餘御寶折算加成（上限 2 倍）。強力兵器需要一定修真境界才駕馭得了。',
     fn(me, arg, w) {
       const HANDS = { right: 'weapon', 右手: 'weapon', main: 'weapon', left: 'offhand', 左手: 'offhand', off: 'offhand', offhand: 'offhand' };
+      const SLOT_NAMES = { weapon_sword: '御劍', weapon_blade: '佩刀', weapon_whip: '靈鞭', weapon_staff: '靈棍', weapon_spells: '法器', weapon_unarmed: '拳套' };
       let word = arg;
       let hand = null;
       const m = String(arg).match(/^(.+?)\s+(right|left|main|off|offhand|右手|左手)$/i);
@@ -42484,18 +43031,11 @@ __exports.default = [
       const it = findIn(me.inv, word, (o) => o instanceof Item && !o.equipped) || findIn(me.inv, word, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (!it.weapon) return me.tell(`${it.name}不是武器。\n`);
-      if (it.equipped) return me.tell(`你已經用${it.equipped === 'offhand' ? '左手' : '右手'}拿著${it.name}了。\n`);
+      if (it.equipped) return me.tell(`你已經裝備著${it.name}了。\n`);
       const why = w.d.items?.canEquip(me, it);
       if (why) return me.tell(why + '\n');
-      // 沒指定：右手空著拿右手，否則左手空著拿左手，兩手都有就換掉右手
-      const slot = hand || (!me.equip.weapon ? 'weapon' : !me.equip.offhand ? 'offhand' : 'weapon');
-      // 雙持限制：劍、刀可以兩手都拿（雙劍、雙刀、一劍一刀）；鞭、槍（以及其他兵器）只能一手拿，另一手只能配劍或刀
-      const DUAL = ['sword', 'blade'];
-      const other = me.equip[slot === 'weapon' ? 'offhand' : 'weapon'];
-      if (other?.weapon && !DUAL.includes(it.weapon.skill) && !DUAL.includes(other.weapon.skill)) {
-        const label = (x) => `${x.name}（${w.d.skills.name(x.weapon.skill)}）`;
-        return me.tell(`${label(it)}和${label(other)}不能雙手各拿一把：鞭、槍這類兵器只能一手拿，另一手只能配劍或刀。先卸下${other.name}（remove）。\n`);
-      }
+      // v110：不指定左右手時依兵器類別分槽（劍→weapon_sword、刀→weapon_blade…），六類可同時御使。
+      const slot = hand || `weapon_${it.weapon.skill}`;
       const old = me.equip[slot];
       if (old) {
         old.equipped = null;
@@ -42503,13 +43043,13 @@ __exports.default = [
       }
       me.equip[slot] = it;
       it.equipped = slot;
-      const h = slot === 'offhand' ? '左手' : '右手';
-      me.act(`${me.name}${h}握住了${it.short()}。\n`, `你${h}握住了${it.short()}。\n`);
-      if (me.weapons().length === 2) {
+      const slotName = SLOT_NAMES[slot] || (slot === 'offhand' ? '左手' : slot === 'weapon' ? '右手' : '兵器');
+      me.act(`${me.name}御起了${it.short()}（${slotName}）。\n`, `你御起了${it.short()}（${slotName}）。\n`);
+      const ws = me.weapons();
+      if (ws.length >= 2) {
         const S = w.d.skills;
-        const [r, l] = me.weapons();
-        const art = (it) => S.list(me, it.weapon.skill).map((x) => S.name(x)).join('、') || S.name(it.weapon.skill);
-        me.tell(`{HIC}你雙手各持一把兵器，傷害與詞綴效果疊加。出招時左右手輪流：右手${r.name}使${art(r)}、左手${l.name}使${art(l)}；兩邊的絕招都能施展。{NOR}\n`);
+        const cats = [...new Set(ws.map((x) => x.weapon.skill))];
+        me.tell(`{HIC}你同時御使 ${ws.length} 把兵器（${cats.map((c) => S.name(c)).join('、')}），絕招類別全部解鎖；傷害以主兵器 100%＋其餘御寶折算（上限 2 倍）計算。{NOR}\n`);
       }
     },
   },
@@ -55643,8 +56183,8 @@ __require("web/local-fanren.js");
   const QUALITY = { common: '普通', fine: '精良', rare: '稀有', legend: '傳說' };
   const qual = (q) => (QUALITY[q] ? q : 'common');
   const qualSr = (q) => (qual(q) !== 'common' ? h('span', { class: 'sr-only' }, `（${QUALITY[q]}）`) : null);
-  const SLOT_ORDER = ['weapon', 'offhand', 'head', 'body', 'hands', 'feet', 'accessory', 'accessory2'];
-  const SLOT_NAMES = { weapon: '右手', offhand: '左手', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品一', accessory2: '飾品二' };
+  const SLOT_ORDER = ['weapon', 'offhand', 'weapon_sword', 'weapon_blade', 'weapon_whip', 'weapon_staff', 'weapon_spells', 'weapon_unarmed', 'head', 'body', 'hands', 'feet', 'accessory', 'accessory2'];
+  const SLOT_NAMES = { weapon: '右手', offhand: '左手', weapon_sword: '御劍', weapon_blade: '佩刀', weapon_whip: '靈鞭', weapon_staff: '靈棍', weapon_spells: '法器', weapon_unarmed: '拳套', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品一', accessory2: '飾品二' };
   const TYPE_NAMES = { weapon: '兵器', armor: '防具', food: '食物', drink: '飲品', book: '書籍', pill: '丹藥', misc: '雜物', corpse: '屍體' };
 
   // 背包分類頁籤

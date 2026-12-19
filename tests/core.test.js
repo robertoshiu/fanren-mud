@@ -152,7 +152,7 @@ test('主線第 2 步：擊倒晶化野獸', async () => {
   const sw = w.clone('common/iron-sword');
   sw.moveTo(p);
   await c.cmd('wield sword');
-  assert.equal(p.equip.weapon, sw);
+  assert.equal(p.equip.weapon_sword, sw, '新制依類別進御劍槽');
   goto(w, p, 'village/crash-site');
   const beast = p.room().livings().find((l) => l.protoId === 'village/crystal-beast');
   assert.ok(beast, '墜落地點沒有晶化野獸');

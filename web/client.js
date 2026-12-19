@@ -760,8 +760,8 @@
   const QUALITY = { common: '普通', fine: '精良', rare: '稀有', legend: '傳說' };
   const qual = (q) => (QUALITY[q] ? q : 'common');
   const qualSr = (q) => (qual(q) !== 'common' ? h('span', { class: 'sr-only' }, `（${QUALITY[q]}）`) : null);
-  const SLOT_ORDER = ['weapon', 'offhand', 'head', 'body', 'hands', 'feet', 'accessory', 'accessory2'];
-  const SLOT_NAMES = { weapon: '右手', offhand: '左手', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品一', accessory2: '飾品二' };
+  const SLOT_ORDER = ['weapon', 'offhand', 'weapon_sword', 'weapon_blade', 'weapon_whip', 'weapon_staff', 'weapon_spells', 'weapon_unarmed', 'head', 'body', 'hands', 'feet', 'accessory', 'accessory2'];
+  const SLOT_NAMES = { weapon: '右手', offhand: '左手', weapon_sword: '御劍', weapon_blade: '佩刀', weapon_whip: '靈鞭', weapon_staff: '靈棍', weapon_spells: '法器', weapon_unarmed: '拳套', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品一', accessory2: '飾品二' };
   const TYPE_NAMES = { weapon: '兵器', armor: '防具', food: '食物', drink: '飲品', book: '書籍', pill: '丹藥', misc: '雜物', corpse: '屍體' };
 
   // 背包分類頁籤

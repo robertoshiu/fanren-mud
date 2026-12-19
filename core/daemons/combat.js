@@ -686,15 +686,16 @@ export default {
     return ap;
   },
 
-  // 雙手兵器：這一擊用哪一隻手。指定了類別（絕招）就用拿著那類兵器的手；否則右手、左手輪流。
-  // 回傳那一隻手的兵器（空手回傳 null）
+  // 多兵器（六類御寶槽）：指定類別（絕招）就用那類兵器；否則依御使順序輪流出招。
+  // 回傳這一擊用的兵器（空手回傳 null）
   pickHand(a, opts = {}) {
     const ws = a.weapons?.() || [];
-    if (ws.length < 2) return ws[0] || null;
+    if (!ws.length) return null;
+    if (ws.length === 1) return ws[0];
     if (opts.cat) return ws.find((x) => x.weapon.skill === opts.cat) || ws[0];
-    const hand = a.nextOffhand ? ws[1] : ws[0];
-    a.nextOffhand = !a.nextOffhand;
-    return hand;
+    const i = a._nextWeaponIdx || 0;
+    a._nextWeaponIdx = (i + 1) % ws.length;
+    return ws[i % ws.length];
   },
 
   // 單次攻擊；opts.mult 傷害倍率、opts.tpl 自訂敘述、opts.noDefense 不能閃避招架、opts.skill 這一招用哪一門特殊功、opts.cat 指定類別
@@ -819,11 +820,21 @@ export default {
   },
 
   baseDamage(a, cat, bare = false) {
-    // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍
-    // 雙手都拿兵器時，兩把的傷害直接相加（詞綴本來就是全身裝備加總）
+    // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍。
+    // v110 多兵器：主兵器 100%，其餘每把折算 25%（學《百脈煉寶訣》後 35%）；總倍率上限 2.0（煉寶訣 2.4）。
     const I = this.world.d.items;
     const wps = bare ? [] : a.weapons();
-    const weaponDmg = wps.reduce((s, wp) => s + (I ? I.weaponDamage(wp) : wp.weapon.damage), 0) * (a.isPlayer ? 1 : 0.5);
+    let weaponDmg = 0;
+    if (wps.length) {
+      const dmgOf = (wp) => (I ? I.weaponDamage(wp) : wp.weapon.damage);
+      const hasLianbao = (a.skills?.['baimai-lianbao-jue'] || 0) > 0;
+      const spareRatio = hasLianbao ? 0.35 : 0.25;
+      const capMul = hasLianbao ? 2.4 : 2.0;
+      const main = dmgOf(wps[0]);
+      const extras = wps.slice(1).reduce((s, wp) => s + dmgOf(wp), 0);
+      const weighted = Math.min(main * capMul, main + extras * spareRatio);
+      weaponDmg = weighted * (a.isPlayer ? 1 : 0.5);
+    }
     let raw = weaponDmg + (cat === 'spells' ? attrOf(a, 'int') : attrOf(a, 'str')) / 2 + this.world.d.skills.eff(a, cat) / 3 + (a.dmgBonus || 0);
     if (a.isPlayer) raw *= this.world.d.jobtree?.damageMult?.(a, cat) || 1;
     return raw * (a.enraged || 1);

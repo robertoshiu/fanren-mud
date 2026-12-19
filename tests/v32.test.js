@@ -53,44 +53,33 @@ test('學功夫的技能點是原本的三倍：learn、practice、study', async
   assert.equal(three, one * 3, `study ${one} → ${three}`);
 });
 
-test('雙手兵器：雙劍、雙刀、一劍一刀都可以；鞭、槍只能一手拿（可以配劍或刀，不能雙鞭、雙槍、鞭配槍）', async () => {
+test('六類兵器可同時御使：劍刀鞭槍各佔一槽，同類再換只替換該槽；指定左右手仍走舊槽', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w);
   const give = (id) => { const it = w.clone(id); it.moveTo(p); return it; };
   const reset = async () => { await c.cmd('remove all'); };
-  // 雙劍
-  give('common/steel-sword'); give('common/iron-sword');
-  await c.cmd('wield 精鋼劍'); await c.cmd('wield 鐵劍');
-  assert.equal(p.weapons().length, 2, '雙劍');
-  await reset();
-  // 雙刀
-  give('common/steel-saber'); give('common/iron-blade');
-  await c.cmd('wield 精鋼刀'); await c.cmd('wield 鐵刀');
-  assert.equal(p.weapons().length, 2, '雙刀');
-  await reset();
-  // 一劍一刀
-  await c.cmd('wield 精鋼劍'); await c.cmd('wield 精鋼刀');
-  assert.equal(p.weapons().length, 2, '一劍一刀');
-  await reset();
-  // 鞭配劍可以
-  give('common/leather-whip');
-  await c.cmd('wield 牛皮鞭'); await c.cmd('wield 精鋼劍');
-  assert.equal(p.weapons().length, 2, '鞭配劍');
-  await reset();
-  // 雙鞭不行
-  give('common/leather-whip');
+  give('common/steel-sword'); give('common/steel-saber'); give('common/leather-whip'); give('common/steel-spear');
+  await c.cmd('wield 精鋼劍');
+  await c.cmd('wield 精鋼刀');
   await c.cmd('wield 牛皮鞭');
-  const two = strip(await c.cmd('wield 牛皮鞭'));
-  assert.match(two, /不能雙手各拿一把/);
-  assert.equal(p.weapons().length, 1);
-  // 鞭配槍不行（指定左手也一樣）
-  give('common/steel-spear');
-  assert.match(strip(await c.cmd('wield 鋼槍 左手')), /鞭、槍這類兵器只能一手拿/);
-  assert.equal(p.weapons().length, 1);
-  // 換掉同一隻手不受限制：右手的鞭換成槍
-  await c.cmd('wield 鋼槍 右手');
-  assert.equal(p.equip.weapon?.name, '鋼槍');
-  assert.equal(p.weapons().length, 1);
+  await c.cmd('wield 鋼槍');
+  assert.equal(p.weapons().length, 4, '劍、刀、鞭、槍四類並存');
+  assert.ok(p.equip.weapon_sword && p.equip.weapon_blade && p.equip.weapon_whip && p.equip.weapon_staff);
+  const cats = [...w.d.skills.attackCats(p)].sort();
+  for (const cat of ['blade', 'staff', 'sword', 'whip', 'unarmed']) assert.ok(cats.includes(cat), `已解鎖 ${cat}`);
+  // 同類再裝 → 只替換該類舊兵器
+  const s2 = w.clone('common/iron-sword'); s2.moveTo(p);
+  await c.cmd('wield 鐵劍');
+  assert.equal(p.equip.weapon_sword, s2);
+  assert.equal(p.weapons().length, 4, '同類替換不影響其他類');
+  await reset();
+  assert.equal(p.weapons().length, 0);
+  // 指定左右手仍走舊 weapon／offhand 槽
+  await c.cmd('wield 精鋼劍');
+  await c.cmd('wield 精鋼刀 左手');
+  assert.equal(p.equip.weapon_sword?.name, '精鋼劍');
+  assert.equal(p.equip.offhand?.name, '精鋼刀');
+  assert.equal(p.weapons().length, 2);
 });
 
 test('戰鬥中自然提升的技能點是原本的五倍（打中、閃開、架開）', async () => {

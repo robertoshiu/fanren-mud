@@ -112,7 +112,7 @@ test('拿著兵器也能施展拳腳的絕招（空手打，不算兵器傷害�
   assert.ok(w.d.combat.baseDamage(p, 'unarmed', true) < w.d.combat.baseDamage(p, 'unarmed'), '空手打不算兵器傷害');
 });
 
-test('背包資料：左手的兵器回報 offhand，網頁版用來分頁與標示左右手', async () => {
+test('背包資料：各類兵器回報對應御寶槽（劍 weapon_sword、刀 weapon_blade），網頁版用來分頁與標示', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w);
   w.clone('common/steel-sword').moveTo(p);
@@ -120,8 +120,8 @@ test('背包資料：左手的兵器回報 offhand，網頁版用來分頁與標
   await c.cmd('wield 精鋼劍');
   await c.cmd('wield 精鋼刀');
   const inv = w.d.ui.inv(p);
-  assert.equal(inv.items.find((x) => x.name === '精鋼劍').slot, 'weapon');
-  assert.equal(inv.items.find((x) => x.name === '精鋼刀').slot, 'offhand');
+  assert.equal(inv.items.find((x) => x.name === '精鋼劍').slot, 'weapon_sword');
+  assert.equal(inv.items.find((x) => x.name === '精鋼刀').slot, 'weapon_blade');
   assert.ok(inv.items.every((x) => x.type), '每樣東西都有種類（分頁用）');
 });
 

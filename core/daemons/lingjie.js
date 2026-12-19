@@ -28,6 +28,7 @@ import { LANDMARKS, AREAS } from '../content/atlas.js';
 import { installLingjieArts, installLingjieArtItems } from '../content/lingjie-arts.js';
 import { installLingjieLoot } from '../content/lingjie-gear.js';
 import { installLingjieBreakthrough } from '../content/lingjie-breakthrough.js';
+import { installLingjieTreasures } from '../content/lingjie-treasures.js';
 import {
   resolveRootEntry, resolveUnitEntry, resolveWheelEntry, resolveActivePet, resolveSeaPet,
   ROOTS, NATAL, BOTTLE_CAP, LEGACY_MARKS, LEGACY_PASSIVE,
@@ -319,6 +320,9 @@ const lingjieDaemon = {
     if (skillsObj) installLingjieArts(skillsObj);
     installLingjieArtItems(w);
     Object.assign(FAMILIES, LINGJIE_SECT_FAMILIES);
+    // v110：通天靈寶原型須先於 resetZone（NPC 出生即會裝備 weapon 原型）註冊；
+    // 掛載後再呼叫一次以補上首領掉落來源。
+    try { installLingjieTreasures(w); } catch (e) { w.log?.('通天靈寶注入失敗', e?.stack || e); }
     const mounted = [];
     for (const zone of LINGJIE_ZONES) {
       if (w.zones.has(zone.id)) continue;
@@ -331,6 +335,8 @@ const lingjieDaemon = {
     try { installLingjieLoot(w); } catch (e) { w.log?.('靈界掉落注入失敗', e?.stack || e); }
     // v109：七階突破丹原型、坊市販售與同帶首領掉落（否則純靈界突破流程缺材料卡死）。
     try { installLingjieBreakthrough(w); } catch (e) { w.log?.('突破丹注入失敗', e?.stack || e); }
+    // v110：21 件原著通天靈寶／玄天之寶可裝備原型，並把玄天斬靈劍升格為終局神兵（含首領掉落來源）。
+    try { installLingjieTreasures(w); } catch (e) { w.log?.('通天靈寶注入失敗', e?.stack || e); }
     // v2.1：雷鳴三房由風元天淵板塊移隸雷鳴板塊，舊存檔 savedLocation／舊指令以別名解析到新板塊。
     if (!w.roomAliases) w.roomAliases = new Map();
     for (const local of ['leiming-continent', 'wash-spirit-pool', 'guanghan-ruin']) {

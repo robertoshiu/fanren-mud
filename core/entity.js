@@ -288,12 +288,16 @@ export class Living extends Obj {
   }
 
   weapon() {
-    return this.equip.weapon || this.equip.offhand || null;
+    return this.equip.weapon || this.weapons()[0] || null;
   }
 
-  // 雙手兵器：右手（weapon）＋左手（offhand），傷害與詞綴直接疊加
+  // v110 六類兵器同時裝備：依裝備槽插入順序（舊右手 weapon／左手 offhand 相容，新制 weapon_<cat> 依類別各佔一槽）。
   weapons() {
-    return [this.equip.weapon, this.equip.offhand].filter((x) => x?.weapon);
+    const out = [];
+    for (const it of Object.values(this.equip)) {
+      if (it?.weapon && !out.includes(it)) out.push(it);
+    }
+    return out;
   }
 
   // 戰鬥敘述裡的 $w：雙持時寫成「鐵劍與精鋼刀」

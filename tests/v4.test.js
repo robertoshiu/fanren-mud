@@ -46,7 +46,7 @@ test('裝備需求：強力兵器要有足夠境界，NPC 不受限制', async (
   assert.match(await c.cmd(`look @${sword.uid}`), /需要.+境界才能使用/);
   p.realm = need;
   await c.cmd(`wield @${sword.uid}`);
-  assert.equal(sword.equipped, 'weapon');
+  assert.equal(sword.equipped, `weapon_${sword.weapon.skill}`);
   // 便宜的兵器沒有需求
   assert.equal(I.reqRealm(w.clone('common/iron-sword')), 0);
 });

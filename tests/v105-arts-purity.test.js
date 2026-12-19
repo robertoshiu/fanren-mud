@@ -25,7 +25,7 @@ const forbiddenOnLingjie = [
 
 test('v105 獨立武功表：每個門派／分支有原作專屬藝術，跨族禁止共用', () => {
   assert.ok(Object.keys(LINGJIE_NEW_ARTS).length >= 55, '靈界自有新武功表');
-  assert.equal(Object.keys(LINGJIE_ARTS).length, 68, '68 門靈界可用藝術（含七門本脈繼承、元磁機緣與新藝術）');
+  assert.equal(Object.keys(LINGJIE_ARTS).length, 88, '88 門靈界可用藝術（含七門本脈繼承、元磁機緣、v110 新增 20 門刀鞭棍遁與御寶武學）');
   assert.ok(Object.isFrozen(LINGJIE_SECT_ARTS));
   assert.equal(Object.keys(LINGJIE_SECT_ARTS).length, LINGJIE_SECTS.length, '22 派每派都有 arts 指派');
   // 指定門派的原作專屬招式名（使用者對照表）。
@@ -152,7 +152,7 @@ test('v105 純靈界執行期：師尊、NPC、99 位模擬玩家皆不混用他
       }
     }
   }
-  assert.equal(npcCount, 217);
+  assert.equal(npcCount, 231);
   assert.equal(simCount, 99);
   assert.ok(masterCount >= 22, `至少有 22 位師尊；實得 ${masterCount}`);
   // 白澤／羅睺改用真靈血脈、白澤天機印與羅睺吞魔訣；涅槃／寶花／元魘各自專屬。
@@ -161,7 +161,7 @@ test('v105 純靈界執行期：師尊、NPC、99 位模擬玩家皆不混用他
   assert.ok(artsOf('w-lingjie-wilds/baize').includes('真靈血脈秘術'));
   assert.ok(artsOf('w-lingjie-wilds/baize').includes('羅睺吞魔訣'));
   assert.deepEqual(artsOf('w-lingjie-wilds/luohou'), ['羅睺吞魔訣']);
-  assert.deepEqual(artsOf('w-lingjie-mojie/niepan-shizu'), ['梵聖涅槃三變']);
+  assert.deepEqual(artsOf('w-lingjie-mojie/niepan-shizu'), ['梵聖涅槃三變', '涅槃降魔杵']);
   assert.ok(artsOf('w-lingjie-mojie/baohua-shizu').includes('玄天仙藤'));
   assert.ok(artsOf('w-lingjie-mojie/baohua-shizu').includes('百花魔界'));
   assert.ok(artsOf('w-lingjie-mojie/yuanyan-shizu').includes('永夜幻界'));
@@ -403,7 +403,11 @@ test('v105 成品 dist：獨立靈界藝術入包、人界整份武功表不嵌�
   for (const marker of ['core/content/lingjie-arts.js', 'core/content/wuzi-tome.js']) assert.ok(dist.includes(marker), `dist 包含 ${marker}`);
   assert.equal(dist.includes('core/content/fanren-arts.js'), false, '純靈界不再打包整份人界 fanren-arts.js');
   for (const label of ['青冥斬魔劍', '青冥戰陣', '玄天破禁矢', '九天紫霄雷法', '天雷淬體訣', '雷霆萬鈞', '鯤鵬風雷遁', '天鵬裂空爪', '風雷羽刃', '山嶽巨猿拳', '崩山碎岳擊', '金剛不滅體', '五色孔雀神光', '五光破法印', '五行本源靈訣', '化靈天幕', '玄天靈光', '真靈血脈秘術', '白澤天機印', '羅睺吞魔訣', '幻月迷神術', '太虛神識斬', '滅魂神針', '血骨噬魂爪', '血煞煉體', '玄晶神光陣', '晶源盾', '梵聖涅槃三變', '玄天仙藤', '百花魔界', '永夜幻界', '三首魔蛟', '五魔合擊', '五子魔匣', '五子魔幡', '《五子同心魔》煉魔圖譜']) assert.ok(dist.includes(label), `dist 應包含 ${label}`);
-  for (const old of ['wuxing-wanfa', 'yuling-qushou', 'lingchong-peiyu', 'xueling-dafa', 'yinlv-shenshi', 'moyan-zhenhuo', 'huayi-shengong', 'liuji-zhenmo', 'baimai-lianbao', 'hongfen-kulou', 'wanjian-guiyi', 'sunv-lunhui', '五魔爪', '五魔噬天']) assert.equal(dist.includes(old), false, `dist 不應再含他派舊藝術 ${old}`);
+  for (const old of ['wuxing-wanfa', 'yuling-qushou', 'lingchong-peiyu', 'xueling-dafa', 'yinlv-shenshi', 'moyan-zhenhuo', 'huayi-shengong', 'liuji-zhenmo', 'hongfen-kulou', 'wanjian-guiyi', '五魔爪', '五魔噬天']) assert.equal(dist.includes(old), false, `dist 不應再含他派舊藝術 ${old}`);
+  // 舊人界百脈煉寶訣／素女輪迴訣已移除；靈界新武學 id 為 -jue 後綴，不得誤判。
+  assert.equal(/baimai-lianbao(?!-jue)/.test(dist), false, 'dist 不得含舊人界 baimai-lianbao');
+  assert.equal(/sunv-lunhui(?!-jue)/.test(dist), false, 'dist 不得含舊人界 sunv-lunhui');
+  for (const fresh of ['qixing-yueren-dao', 'qinglong-liekong-dao', 'xuesha-duanhun-dao', 'tianmo-zhanpo-dao', 'xuantian-xianteng-bian', 'huanyin-tianmo-bian', 'bingpo-hansu-bian', 'jiaochi-leilong-bian', 'leiluo-zhenyue-gun', 'zhenhai-xuantie-gun', 'juyuan-qingtian-gun', 'niepan-xiangmo-chu', 'leidun-fenglei-chi', 'luoyan-bu', 'tianlang-yueying-dun', 'tianmo-xueying-dun', 'wuxing-lingdun', 'kongjian-shunyi-shu', 'baimai-lianbao-jue', 'sunv-lunhui-jue']) assert.ok(dist.includes(fresh), `dist 應包含 v110 新藝術 ${fresh}`);
   assert.equal(dist.includes('五子同心魔法術'), false);
   // 成品仍需保留五子實體與圖譜，但不得有把五子當技能的 book.skill 定義。
   assert.equal(dist.includes('"book":{"skill":"wuzi-tongxinmo"'), false);

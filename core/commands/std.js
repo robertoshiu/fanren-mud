@@ -177,9 +177,10 @@ export default [
     },
   },
   {
-    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。雙手可以各拿一把：雙劍、雙刀、一劍一刀都行；鞭、槍只能一手拿（另一手可以配劍或刀）。兩把的傷害與詞綴效果直接疊加；出招時左右手輪流，各用自己兵器的武功（劍用劍法、刀用刀法），兩邊的絕招都能施展。沒指定手時先拿右手，右手有了就拿左手，兩手都有時換掉右手。強力的兵器需要一定的修真境界才駕馭得了。',
+    name: 'wield', aliases: ['裝備', '持'], usage: 'wield 〈武器〉 [右手|左手]', help: '拿起武器。六類兵器（劍、刀、鞭、棍、法器、拳套）各有一御寶槽，可同時裝備：不指定左右手時自動放進對應類別的槽位，同類再換即替換該類舊兵器。舊式指定右手／左手仍保留 weapon／offhand 槽。已裝備的類別都解鎖對應絕招，傷害主兵器 100%＋其餘御寶折算加成（上限 2 倍）。強力兵器需要一定修真境界才駕馭得了。',
     fn(me, arg, w) {
       const HANDS = { right: 'weapon', 右手: 'weapon', main: 'weapon', left: 'offhand', 左手: 'offhand', off: 'offhand', offhand: 'offhand' };
+      const SLOT_NAMES = { weapon_sword: '御劍', weapon_blade: '佩刀', weapon_whip: '靈鞭', weapon_staff: '靈棍', weapon_spells: '法器', weapon_unarmed: '拳套' };
       let word = arg;
       let hand = null;
       const m = String(arg).match(/^(.+?)\s+(right|left|main|off|offhand|右手|左手)$/i);
@@ -190,18 +191,11 @@ export default [
       const it = findIn(me.inv, word, (o) => o instanceof Item && !o.equipped) || findIn(me.inv, word, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       if (!it.weapon) return me.tell(`${it.name}不是武器。\n`);
-      if (it.equipped) return me.tell(`你已經用${it.equipped === 'offhand' ? '左手' : '右手'}拿著${it.name}了。\n`);
+      if (it.equipped) return me.tell(`你已經裝備著${it.name}了。\n`);
       const why = w.d.items?.canEquip(me, it);
       if (why) return me.tell(why + '\n');
-      // 沒指定：右手空著拿右手，否則左手空著拿左手，兩手都有就換掉右手
-      const slot = hand || (!me.equip.weapon ? 'weapon' : !me.equip.offhand ? 'offhand' : 'weapon');
-      // 雙持限制：劍、刀可以兩手都拿（雙劍、雙刀、一劍一刀）；鞭、槍（以及其他兵器）只能一手拿，另一手只能配劍或刀
-      const DUAL = ['sword', 'blade'];
-      const other = me.equip[slot === 'weapon' ? 'offhand' : 'weapon'];
-      if (other?.weapon && !DUAL.includes(it.weapon.skill) && !DUAL.includes(other.weapon.skill)) {
-        const label = (x) => `${x.name}（${w.d.skills.name(x.weapon.skill)}）`;
-        return me.tell(`${label(it)}和${label(other)}不能雙手各拿一把：鞭、槍這類兵器只能一手拿，另一手只能配劍或刀。先卸下${other.name}（remove）。\n`);
-      }
+      // v110：不指定左右手時依兵器類別分槽（劍→weapon_sword、刀→weapon_blade…），六類可同時御使。
+      const slot = hand || `weapon_${it.weapon.skill}`;
       const old = me.equip[slot];
       if (old) {
         old.equipped = null;
@@ -209,13 +203,13 @@ export default [
       }
       me.equip[slot] = it;
       it.equipped = slot;
-      const h = slot === 'offhand' ? '左手' : '右手';
-      me.act(`${me.name}${h}握住了${it.short()}。\n`, `你${h}握住了${it.short()}。\n`);
-      if (me.weapons().length === 2) {
+      const slotName = SLOT_NAMES[slot] || (slot === 'offhand' ? '左手' : slot === 'weapon' ? '右手' : '兵器');
+      me.act(`${me.name}御起了${it.short()}（${slotName}）。\n`, `你御起了${it.short()}（${slotName}）。\n`);
+      const ws = me.weapons();
+      if (ws.length >= 2) {
         const S = w.d.skills;
-        const [r, l] = me.weapons();
-        const art = (it) => S.list(me, it.weapon.skill).map((x) => S.name(x)).join('、') || S.name(it.weapon.skill);
-        me.tell(`{HIC}你雙手各持一把兵器，傷害與詞綴效果疊加。出招時左右手輪流：右手${r.name}使${art(r)}、左手${l.name}使${art(l)}；兩邊的絕招都能施展。{NOR}\n`);
+        const cats = [...new Set(ws.map((x) => x.weapon.skill))];
+        me.tell(`{HIC}你同時御使 ${ws.length} 把兵器（${cats.map((c) => S.name(c)).join('、')}），絕招類別全部解鎖；傷害以主兵器 100%＋其餘御寶折算（上限 2 倍）計算。{NOR}\n`);
       }
     },
   },

@@ -13,29 +13,42 @@ async function hero(w) {
   return { c, p };
 }
 
-test('雙手兵器：先右手後左手，可以兩把劍、也可以一劍一刀；也能指定哪一手', async () => {
+test('六類兵器槽：不指定左右手依類別分槽，同類替換、跨類並存；指定左右手仍相容', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w);
   const s1 = w.clone('common/steel-sword');
   const s2 = w.clone('common/iron-sword');
   const bl = w.clone('common/steel-saber');
   for (const it of [s1, s2, bl]) it.moveTo(p);
-  assert.match(strip(await c.cmd('wield 精鋼劍')), /你右手握住了精鋼劍/);
+  assert.match(strip(await c.cmd('wield 精鋼劍')), /你御起了精鋼劍.*（御劍）/);
+  assert.equal(p.equip.weapon_sword, s1, '劍進御劍槽');
+  assert.equal(p.equip.weapon, undefined, '新制不再佔舊右手槽');
+  // 同類再裝 → 替換該類舊兵器
   const out = strip(await c.cmd('wield 鐵劍'));
-  assert.match(out, /你左手握住了鐵劍/);
-  assert.match(out, /雙手各持一把兵器.*右手精鋼劍使基本劍法、左手鐵劍使基本劍法/);
-  assert.equal(p.equip.weapon, s1);
-  assert.equal(p.equip.offhand, s2);
-  // 指定左手：換掉左手的鐵劍，改拿刀
-  assert.match(strip(await c.cmd('wield 精鋼刀 左手')), /你放下了鐵劍[\s\S]*你左手握住了精鋼刀/);
+  assert.match(out, /你放下了精鋼劍/);
+  assert.match(out, /你御起了鐵劍.*（御劍）/);
+  assert.equal(p.equip.weapon_sword, s2);
+  assert.equal(p.weapons().length, 1);
+  assert.ok(!s1.equipped);
+  // 不同類別並存
+  const two = strip(await c.cmd('wield 精鋼刀'));
+  assert.match(two, /你御起了精鋼刀.*（佩刀）/);
+  assert.match(two, /同時御使 2 把兵器/);
+  assert.equal(p.equip.weapon_sword, s2);
+  assert.equal(p.equip.weapon_blade, bl);
+  assert.equal(p.weapons().length, 2);
+  assert.match(strip(await c.cmd('i')), /鐵劍.*（御劍）[\s\S]*精鋼刀.*（佩刀）|精鋼刀.*（佩刀）[\s\S]*鐵劍.*（御劍）/);
+  // 舊制指定左右手仍可用
+  await c.cmd('remove 精鋼刀');
+  await c.cmd('wield 精鋼刀 左手');
   assert.equal(p.equip.offhand, bl);
-  assert.ok(!s2.equipped);
-  assert.match(strip(await c.cmd('i')), /精鋼劍.*（右手）[\s\S]*精鋼刀.*（左手）|精鋼刀.*（左手）[\s\S]*精鋼劍.*（右手）/);
-  // 出招看右手：劍法
+  assert.equal(p.equip.weapon_blade, undefined);
+  assert.equal(p.weapons().length, 2);
+  // 第一把為主兵器，attackCat 看主兵器
   assert.equal(w.d.skills.attackCat(p), 'sword');
 });
 
-test('雙手兵器：兩把的傷害直接相加，詞綴效果也疊加', async () => {
+test('六類兵器：主兵器 100%＋其餘御寶每把折算 25%，詞綴仍全部疊加', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w);
   const I = w.d.items;
@@ -50,11 +63,11 @@ test('雙手兵器：兩把的傷害直接相加，詞綴效果也疊加', async
   const one = C.baseDamage(p, 'sword');
   await c.cmd('wield 精鋼刀');
   const two = C.baseDamage(p, 'sword');
-  assert.ok(Math.abs(two - one - I.weaponDamage(b)) < 1e-9, `多出左手兵器的傷害 ${one} → ${two}`);
+  assert.ok(Math.abs(two - one - I.weaponDamage(b) * 0.25) < 1e-9, `副兵器折算 25% 傷害 ${one} → ${two}`);
   assert.equal(I.bonus(p, 'crit'), 12, '暴擊疊加');
   assert.equal(I.bonus(p, 'leech'), 3);
   assert.equal(I.bonus(p, 'pierce'), 20);
-  // 戰鬥敘述寫出兩把兵器（兵器色）
+  // 戰鬥敘述輪流寫出兩把兵器（兵器色）
   goto(w, p, 'village/woods');
   for (const o of p.room().livings()) if (o !== p) w.removeLiving(o);
   const foe = w.clone('village/wild-boar');
@@ -68,7 +81,7 @@ test('雙手兵器：兩把的傷害直接相加，詞綴效果也疊加', async
   assert.ok(!lines.some((s) => s.includes('精鋼劍') && s.includes('精鋼刀')), '刀劍不會出現在同一條敘述');
 });
 
-test('雙手兵器：左右手輪流，劍那一擊用劍法的招式、刀那一擊用刀法的招式；兩邊的絕招都能施展', async () => {
+test('多兵器：依御使順序輪流出招，各用自己兵器的武功；各類絕招都能施展', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w);
   const C = w.d.combat;
@@ -79,7 +92,7 @@ test('雙手兵器：左右手輪流，劍那一擊用劍法的招式、刀那�
   await c.cmd('enable blade taiyi-blade');
   await c.cmd('wield 精鋼劍');
   const msg = strip(await c.cmd('wield 精鋼刀'));
-  assert.match(msg, /右手精鋼劍使星光劍法、左手精鋼刀使太一斬月刀/);
+  assert.match(msg, /同時御使 2 把兵器/);
   goto(w, p, 'village/woods');
   for (const o of p.room().livings()) if (o !== p) w.removeLiving(o);
   const foe = w.clone('village/wild-boar');
@@ -99,8 +112,8 @@ test('雙手兵器：左右手輪流，劍那一擊用劍法的招式、刀那�
     if (line.includes('精鋼劍')) { assert.match(line, STAR, `劍用劍法：${line}`); seq.push('劍'); }
     else if (line.includes('精鋼刀')) { assert.match(line, MOON, `刀用刀法：${line}`); seq.push('刀'); }
   }
-  assert.equal(seq.join(''), '劍刀劍刀劍刀劍刀劍刀劍刀', '左右手輪流');
-  // 絕招：劍法、刀法兩邊的都列得出來，施展時用對應那隻手
+  assert.equal(seq.join(''), '劍刀劍刀劍刀劍刀劍刀劍刀', '依御使順序輪流');
+  // 絕招：劍法、刀法兩邊的都列得出來，施展時用對應兵器
   const list = w.d.skills.performStatus(p).map((x) => x.key);
   assert.ok(list.includes('sword.duanxing') && list.includes('blade.zhanyue'), list.join(','));
   p.neili = 9999;
@@ -112,7 +125,7 @@ test('雙手兵器：左右手輪流，劍那一擊用劍法的招式、刀那�
   assert.ok(!out.includes('精鋼劍'), '刀法絕招不會寫成劍');
 });
 
-test('雙手兵器：卸下右手的，左手的換到右手；存檔再讀回來，左手的還在', async () => {
+test('多兵器：卸下單把不影響其他兵器；存檔再讀各槽都在', async () => {
   const w = makeWorld();
   const { c, p } = await hero(w);
   const a = w.clone('common/steel-sword');
@@ -122,16 +135,16 @@ test('雙手兵器：卸下右手的，左手的換到右手；存檔再讀回�
   await c.cmd('wield 精鋼劍');
   await c.cmd('wield 精鋼刀');
   const data = JSON.parse(JSON.stringify(p.toJSON()));
-  assert.ok(data.inventory.some((x) => x.eq === 'offhand'), '存檔記住左手');
+  assert.ok(data.inventory.some((x) => x.eq === 'weapon_blade'), '存檔記住佩刀槽');
   const back = Player.fromJSON(w, data);
-  assert.equal(back.equip.weapon?.name, '精鋼劍', '讀回來右手');
-  assert.equal(back.equip.offhand?.name, '精鋼刀', '讀回來左手');
+  assert.equal(back.equip.weapon_sword?.name, '精鋼劍', '讀回御劍');
+  assert.equal(back.equip.weapon_blade?.name, '精鋼刀', '讀回佩刀');
   assert.equal(back.weapons().length, 2);
-  assert.match(strip(await c.cmd('remove 精鋼劍')), /把精鋼刀換到了右手/);
-  assert.equal(p.equip.weapon, b);
-  assert.equal(p.equip.offhand, undefined);
+  assert.match(strip(await c.cmd('remove 精鋼劍')), /卸下了精鋼劍/);
+  assert.equal(p.equip.weapon_sword, undefined);
+  assert.equal(p.equip.weapon_blade, b);
   assert.equal(p.weaponLabel(), '精鋼刀');
-  assert.equal(w.d.skills.attackCat(p), 'blade', '出招改看刀法');
+  assert.equal(w.d.skills.attackCat(p), 'blade', '主兵器改看刀法');
 });
 
 test('模擬玩家在整個世界走動（不只練功路線），不在清靜之地、城裡不動手、不打有名有姓的人物', async () => {

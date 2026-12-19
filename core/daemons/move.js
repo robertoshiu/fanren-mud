@@ -331,5 +331,10 @@ export default {
   },
 };
 
-export const SLOT_NAMES = { weapon: '右手', offhand: '左手', head: '頭上', body: '身上', hands: '手上', feet: '腳上', accessory: '飾品一', accessory2: '飾品二' };
+export const SLOT_NAMES = {
+  weapon: '右手', offhand: '左手',
+  weapon_sword: '御劍', weapon_blade: '佩刀', weapon_whip: '靈鞭',
+  weapon_staff: '靈棍', weapon_spells: '法器', weapon_unarmed: '拳套',
+  head: '頭上', body: '身上', hands: '手上', feet: '腳上', accessory: '飾品一', accessory2: '飾品二',
+};
 export { Npc };

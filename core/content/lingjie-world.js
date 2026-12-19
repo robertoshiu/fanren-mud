@@ -8,6 +8,7 @@ import {
   applyLingjieStories, LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META,
 } from './lingjie-stories.js';
 import { augmentLingjieWorldV21 } from './lingjie-v21-world.js';
+import { augmentLingjieLegends } from './lingjie-legends.js';
 import { LINGJIE_NPC_ARTS, LINGJIE_ARTS } from './lingjie-arts.js';
 
 export const LINGJIE_ZONE_IDS = Object.freeze(LINGJIE_BLOCKS.map((b) => b.zone));
@@ -862,9 +863,11 @@ for (const zone of zones) {
 }
 // v2.1：補上 136 房到 168 房、22 派師尊、全年齡怪物與 99 位模擬玩家必要物品；重建全區路網。
 const v21 = augmentLingjieWorldV21(zones);
+// v110：14 位原著核心人物（青元子、銀月、紫靈、冰魄仙子等）掛進既有 168 房的既有房間。
+const legends = augmentLingjieLegends(new Map(zones.map((z) => [z.id, z])));
 for (const zone of zones) applyLingjieStories(zone);
 
-export const LINGJIE_NPC_PROTOS = Object.freeze({ ...npcSpecs, ...v21.npcs });
+export const LINGJIE_NPC_PROTOS = Object.freeze({ ...npcSpecs, ...v21.npcs, ...legends.npcs });
 export const LINGJIE_ITEM_IDS = Object.freeze({
   tianyuan: Object.keys(TIANYUAN_ITEMS).map((k) => `${T}${k}`),
   wilds: Object.keys(WILDS_ITEMS).map((k) => `${W}${k}`),
