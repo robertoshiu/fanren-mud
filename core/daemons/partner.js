@@ -1,5 +1,3 @@
-// v116 女修雙修系統：《顛鳳培元功》四重功力反哺（10%→35%）、3 人隨行、後備 30% 被動、
-// 替換輪換與雙修夥伴（15 位非掌門女角）。資料存 p.partner。
 import { RENJIE_WOMEN, RENJIE_WOMAN_BY_ID } from '../content/renjie-sects.js';
 
 export const DIANFENG_TIERS = Object.freeze([
@@ -22,7 +20,6 @@ export function resolvePartnerWoman(ref) {
   const low = raw.toLowerCase();
   const hit = RENJIE_WOMEN.find((w) => w.id === low || w.name === raw || baseName(w.name) === baseName(raw));
   if (hit) return hit;
-  // 依名稱前二字（如「南宮」）也比對，方便指令輸入。
   return RENJIE_WOMEN.find((w) => baseName(w.name).includes(baseName(raw))) || null;
 }
 
@@ -39,7 +36,6 @@ export default {
     if (!s.roster || typeof s.roster !== 'object' || Array.isArray(s.roster)) s.roster = {};
     if (!Array.isArray(s.active)) s.active = [];
     if (!Array.isArray(s.bench)) s.bench = [];
-    // 清理不存在的女角
     for (const id of Object.keys(s.roster)) if (!RENJIE_WOMAN_BY_ID[id]) delete s.roster[id];
     s.active = [...new Set(s.active.filter((id) => s.roster[id]))].slice(0, PARTNER_ACTIVE_LIMIT);
     s.bench = [...new Set(s.bench.filter((id) => s.roster[id] && !s.active.includes(id)))];
@@ -85,12 +81,10 @@ export default {
       const w = RENJIE_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w || !rec) continue;
-      // 女修等級隨主角戰鬥經驗同步成長（基礎為其原著初始等級）。
       rec.level = Math.min(1110, Math.max(w.level, L));
     }
   },
 
-  // 收錄雙修女角：dualcult <女角>；需已修《顛鳳》且達第一重（L230）。
   dualcult(p, ref = '') {
     const s = this.ensure(p);
     if (!s) return '只有修士本人能收錄雙修夥伴。\n';
@@ -162,7 +156,6 @@ export default {
       const w = RENJIE_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w || !rec) continue;
-      // 第二重起，特殊體質女修（南宮婉 1.3／紫靈／樂上師 1.25／梅凝 1.4 等）反哺效率額外乘算。
       const mul = tier >= 2 ? (Number(w.mul) || 1) : 1;
       activePct += info.pct * 100 * mul;
     }
@@ -217,7 +210,7 @@ export default {
       `  隨行雙修位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）：${s.active.map((id) => baseName(RENJIE_WOMAN_BY_ID[id]?.name || id)).join('、') || '（空）'}｜總反哺 ${b.activePct}%`,
       `  後備靈寵欄（${s.bench.length}）：${s.bench.map((id) => baseName(RENJIE_WOMAN_BY_ID[id]?.name || id)).join('、') || '（空）'}｜背景被動 30% 合計 ${b.benchPct}%${b.tier >= 4 ? '（道侶圓滿後備光環 ×1.30）' : ''}`,
       `  合計功力加乘：+${b.totalPct}%（攻擊／法力上限同步增幅；戰鬥攻防已套用）`,
-      `  可收錄女角（15 位全非掌門）：${RENJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
+      `  可收錄女角（17 位全非掌門）：${RENJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       '  指令：partner learn｜dualcult <女角／id>｜partner active <女角>｜partner bench <女角>｜partner status。',
     ];
     return lines.join('\n') + '\n';

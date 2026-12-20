@@ -1,8 +1,7 @@
-// v116 人界篇 24 大門派／勢力（現任掌門＋副門主／二把手）、15 位可雙修女角（全數非掌門）。
 export const RENJIE_ZONE_META = Object.freeze([
   { zone: 'w-renjie-jingzhou', no: 1, name: '越國・鏡州七玄門與嘉元城', levels: 'L1–L120', rooms: 12, desc: '凡人開局起點：七玄門外院、神手谷得曲魂、嘉元城墨府、太南小會。' },
   { zone: 'w-renjie-yueguo', no: 2, name: '越國・天南七派、血色禁地與付家', levels: 'L80–L580', rooms: 24, desc: '黃楓谷、掩月宗、靈獸山、落雲宗與血色禁地十房副本；付家莊園。' },
-  { zone: 'w-renjie-tiannan', no: 3, name: '天南魔道六宗與正道盟', levels: 'L230–L950', rooms: 22, desc: '正道盟各宗與魔道六宗；合歡宗《顛鳳培元功》秘殿。' },
+  { zone: 'w-renjie-tiannan', no: 3, name: '天南魔道六宗與正道盟', levels: 'L230–L950', rooms: 25, desc: '正道盟各宗、百巧院與魔道六宗；合歡宗《顛鳳培元功》秘殿。' },
   { zone: 'w-renjie-mulan', no: 4, name: '慕蘭草原與慕蘭大戰戰場', levels: 'L666–L986', rooms: 16, desc: '邊境要塞、聖禽祭壇三神師、樂上師聖女帳與隱藏田鍾神師秘窟。' },
   { zone: 'w-renjie-neixinghai', no: 5, name: '亂星海・天星城與內星海', levels: 'L400–L940', rooms: 22, desc: '天星城垂直聖山九房與內星海諸島；逆星盟與星宮大戰海域。' },
   { zone: 'w-renjie-waixinghai', no: 6, name: '亂星海・外星海與虛天殿秘境', levels: 'L459–L920', rooms: 16, desc: '極陰島、玄骨囚牢、裂風妖島、金蛟王秘窟；虛天殿立體秘境八房。' },
@@ -11,7 +10,6 @@ export const RENJIE_ZONE_META = Object.freeze([
   { zone: 'w-renjie-kunwu', no: 9, name: '大晉・昆吾山秘境與跨界空間節點', levels: 'L850–L1110', rooms: 18, desc: '昆吾山五層秘境十四房、鎮魔塔、空間節點暴風眼與飛昇靈界裂隙。' },
 ]);
 
-// [id, 門派, 掌門(等級), 副門主/二把手(等級), 區域, 絕學]
 export const RENJIE_SECTS = Object.freeze([
   ['rj-huangfeng', '黃楓谷', '李化元 L520', '太上長老 令狐老祖 L860；結丹師叔 紅拂 L540、雷萬鶴 L530', '越國・天南七派', ['青元劍訣', '鐵精飛劍']],
   ['rj-yanyue', '掩月宗', '掩月大長老 L890', '二把手 穹老怪 L870；核心長老 南宮婉 L860（可雙修）', '越國・天南七派', ['素女輪迴功', '朱雀環法陣']],
@@ -25,6 +23,7 @@ export const RENJIE_SECTS = Object.freeze([
   ['rj-yuling', '御靈宗', '東門圖 L750', '大長老 至木長老 L720；聖女 柳眉 L690（可雙修）', '天南・魔道六宗', ['御靈陰魔功', '千蟲萬獸訣']],
   ['rj-taiyi-mortal', '太一門', '至陽上人 L920', '副門主 天陽子 L820；執法長老 赤陽上人 L760', '天南・正道盟', ['大庚劍陣', '至陽乾坤火']],
   ['rj-tiandao', '天道盟（萬法門）', '萬法長老 L720', '副盟主 天晶真人 L700；監察使 玄法長老 L650', '天南・正道盟', ['萬法歸一訣', '正道破魔陣']],
+  ['rj-baishou', '百巧院', '烈火老怪 L780', '副門主 明馨仙子 L620（可雙修）；煉器長老 百巧匠師 L560', '天南・正道盟', ['百巧流火陣', '古寶重鑄術']],
   ['rj-tianxing', '天星宮', '天星雙聖 L930', '大長老 金魁／星宮左右護法 L790；少主 凌玉靈 L760（可雙修）', '亂星海・天星城', ['元磁神光', '天星元磁劍']],
   ['rj-nixing', '逆星盟（六道魔門）', '六道極聖 L940', '副盟主 萬三姑 L880、蠻鬍子 L850', '亂星海・逆星總壇', ['六道極魔功', '天魔解體大法']],
   ['rj-miaoyin', '妙音門', '范靜梅 L580（代理門主）', '右使 卓如婷 L560；前任少主／客卿 紫靈 L840（可雙修，非門主）', '亂星海・魁星／天星', ['妙音天魅訣', '紫電凝音劍']],
@@ -39,7 +38,6 @@ export const RENJIE_SECTS = Object.freeze([
   ['rj-fujia', '越國付家', '付家老祖 L580', '家主 付宏 L420', '越國・元武邊境', ['付家秘法', '血祭之術']],
 ].map(([id, name, leader, deputy, region, arts]) => Object.freeze({ id, name, leader, deputy, region, arts })));
 
-// 15 位可雙修女角（全數非掌門；包涵慕蘭聖女樂上師）
 export const RENJIE_WOMEN = Object.freeze([
   { id: 'nangong-wan', name: '南宮婉', title: '掩月宗核心長老', level: 860, room: 'w-renjie-yueguo/yanyue-nangong-hall', skill: '素女輪迴劍', passive: '境界突破抗心魔 +20%，每日自動回復靈力 15%', mul: 1.3, special: true, body: '輪迴素女體', dualBonus: '高階法攻＋破魔；與《素女輪迴功》共鳴反哺 ×1.3' },
   { id: 'ziling', name: '紫靈（汪凝）', title: '妙音門前任少主／客卿', level: 840, room: 'w-renjie-neixinghai/miaoyin-ziling-pavilion', skill: '天魅幻音殺', passive: '坊市／拍賣行購物折扣 -15%，戰利品靈石 +15%', mul: 1.25, special: true, body: '天魅體質', dualBonus: '群體魅惑減防；《顛鳳》暴傷與反哺 ×1.25' },
@@ -56,6 +54,8 @@ export const RENJIE_WOMEN = Object.freeze([
   { id: 'baiguoer', name: '白果兒', title: '大晉散修', level: 560, room: 'w-renjie-beiji/baiguoer-hermit-valley', skill: '靈果生機術', passive: '秘境寶箱／掉落稀有度提升 +12%', mul: 1.15, body: '冰髓寒魄體', dualBonus: '清除劇毒＋持續回血；可感應昊陰之石' },
   { id: 'liumei', name: '柳眉', title: '御靈宗聖女', level: 690, room: 'w-renjie-beiji/liumei-demon-pond', skill: '陰魔無相斬', passive: '魔功／煉體功法修煉速度 +18%', mul: 1.2, body: '陰魔體', dualBonus: '無視護盾暗系高傷；陰魔體使魔功反哺 +20%' },
   { id: 'hanyunzhi', name: '菡雲芝', title: '靈獸山／御靈宗女修', level: 420, room: 'w-renjie-jingzhou/tainan-council-market', skill: '靈獸協擊笛', passive: '靈寵餵養經驗與忠誠度獲取 +25%', mul: 1.1, body: '靈獸契體', dualBonus: '強化場上曲魂與靈寵攻防 +18%' },
+  { id: 'bingfeng', name: '冰鳳', title: '極北冰海十級化形真靈', level: 960, room: 'w-renjie-beiji/xiaoji-frost-pool', skill: '萬載玄冰鳳域', passive: '全隊冰系抗性 +30%；探索極寒、空間節點與苦靈島地圖免受寒毒與空間亂流持續掉血', mul: 1.35, special: true, body: '寒冰真靈體', dualBonus: '大範圍極冰法傷＋降敵攻速 25%；與乾藍冰焰／太陰真火共鳴，《驚蟄十二變》天鳳變傷害 +25%' },
+  { id: 'mingxin', name: '明馨仙子', title: '百巧院女修長老', level: 620, room: 'w-renjie-tiannan/baishou-forge-pavilion', skill: '百巧流火陣', passive: '後備欄：法寶與靈寵裝備鍛造／重鑄成功率 +25%，材料消耗 -15%', mul: 1.2, special: true, body: '百巧火靈體', dualBonus: '火系法器陣列連射並附加破甲 15%；雙修時提升主角法寶溫養速度 +20%' },
 ]);
 
 export const RENJIE_WOMAN_BY_ID = Object.freeze(Object.fromEntries(RENJIE_WOMEN.map((w) => [w.id, w])));

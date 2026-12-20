@@ -2206,7 +2206,7 @@ __defs["core/realms.js"] = function (__exports, __require) {
 // 由這裡合併進 FAMILIES／SCHOOLS，讓所有 daemon 看到的都是同一份 53 派資料。
 
 const { SECT_FAMILIES, SECT_SCHOOLS } = __require("core/content/sects.js");
-const { FANREN_REALMS, FANREN_LADDER, FANREN_LEVEL_CAP, UNIFIED_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, ABSOLUTE_LEVEL_CAP, MAX_LEVEL_CAP, ACTIVE_LEVEL_CAP, LINGJIE_REALMS, LINGJIE_REALMS_CONTINUATION, LINGJIE_REALM_STAGES, IMMORTAL_REALMS, ALL_REALMS, REALM_LADDER, PLANES, IMMORTAL_SECTS, XIANJIE_SPECIAL_NODES, activeLevelCap, isImmortalLevel, isImmortalRealm, fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap, lingjieRealmOf, lingjieStageOf, immortalRealmOf, UNIFIED_REALM_STAGES, IMMORTAL_REALM_STAGES, ALL_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel } = __require("core/fanren-realms.js");
+const { FANREN_REALMS, FANREN_LADDER, FANREN_LEVEL_CAP, UNIFIED_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, ABSOLUTE_LEVEL_CAP, MAX_LEVEL_CAP, ACTIVE_LEVEL_CAP, LINGJIE_REALMS, LINGJIE_REALMS_CONTINUATION, LINGJIE_REALM_STAGES, IMMORTAL_REALMS, ALL_REALMS, REALM_LADDER, PLANES, IMMORTAL_SECTS, XIANJIE_SPECIAL_NODES, activeLevelCap, isImmortalLevel, isImmortalRealm, fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap, lingjieRealmOf, lingjieStageOf, immortalRealmOf, UNIFIED_REALM_STAGES, IMMORTAL_REALM_STAGES, ALL_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel, PLANE_LEVEL_CAPS, PLANE_SUPPRESSION_LABELS, normalizePlane, planeOfRoom, trueLevelOfPlayer, effectiveLevelForPlane, playerCurrentPlane, planeSuppressionFor, planeSuppressionTag } = __require("core/fanren-realms.js");
 const { FANREN_SECT_FAMILIES } = __require("core/content/fanren-sect-families.js");
 
 // 門派規模較大的三個世界：每個世界可多拜一個師門（最多同時兩位師父）；其他區域仍只收一位。
@@ -2406,6 +2406,15 @@ Object.defineProperty(__exports, "MORTAL_REALM", { enumerable: true, get: () => 
 Object.defineProperty(__exports, "realmIndexOfLevel", { enumerable: true, get: () => realmIndexOfLevel });
 Object.defineProperty(__exports, "realmStageByIndex", { enumerable: true, get: () => realmStageByIndex });
 Object.defineProperty(__exports, "realmStageOfLevel", { enumerable: true, get: () => realmStageOfLevel });
+Object.defineProperty(__exports, "PLANE_LEVEL_CAPS", { enumerable: true, get: () => PLANE_LEVEL_CAPS });
+Object.defineProperty(__exports, "PLANE_SUPPRESSION_LABELS", { enumerable: true, get: () => PLANE_SUPPRESSION_LABELS });
+Object.defineProperty(__exports, "normalizePlane", { enumerable: true, get: () => normalizePlane });
+Object.defineProperty(__exports, "planeOfRoom", { enumerable: true, get: () => planeOfRoom });
+Object.defineProperty(__exports, "trueLevelOfPlayer", { enumerable: true, get: () => trueLevelOfPlayer });
+Object.defineProperty(__exports, "effectiveLevelForPlane", { enumerable: true, get: () => effectiveLevelForPlane });
+Object.defineProperty(__exports, "playerCurrentPlane", { enumerable: true, get: () => playerCurrentPlane });
+Object.defineProperty(__exports, "planeSuppressionFor", { enumerable: true, get: () => planeSuppressionFor });
+Object.defineProperty(__exports, "planeSuppressionTag", { enumerable: true, get: () => planeSuppressionTag });
 };
 __defs["core/content/sects.js"] = function (__exports, __require) {
 // 新增的外域師門內容：53 個可拜師師門＝靈界 4 派＋原有外域 9 派＋這裡的 40 派。
@@ -21508,6 +21517,9 @@ const immortalRealmOf = (level) => {
 
 // 同階相對等級差 clamp(diff, -45, +45)；跨大境界另乘大境界壓制係數。
 function fanrenLevelGap(aLevel, bLevel) {
+  // v117 位面壓制：若傳入玩家／實體，先依所在位面換算有效等級（人界 L1110／靈界 L2026）。
+  if (aLevel && typeof aLevel === 'object') aLevel = effectiveLevelForPlane(aLevel, playerCurrentPlane(aLevel));
+  if (bLevel && typeof bLevel === 'object') bLevel = effectiveLevelForPlane(bLevel, playerCurrentPlane(bLevel));
   const gap = fanrenRealmGap(aLevel, bLevel);
   // 靈界／仙界前向公式：相對等級差 clamp ±50；本傳 L1–L1110 維持舊 ±45。
   const lim = Math.max(Number(aLevel) || 1, Number(bLevel) || 1) >= 1111 ? 50 : 45;
@@ -21516,6 +21528,82 @@ function fanrenLevelGap(aLevel, bLevel) {
   const higher = gap > 0 ? fanrenRealmOf(aLevel) : fanrenRealmOf(bLevel);
   const base = higher.suppress || 1.2;
   return gap > 0 ? raw + 45 * (base - 1) * 4 : raw - 45 * (base - 1) * 4;
+}
+
+// ── v117 三界逆向回溯與位面功力壓制（靈界⇄人界／仙界⇄靈界） ──────────────
+const PLANE_LEVEL_CAPS = Object.freeze({
+  renjie: FANREN_LEVEL_CAP,
+  lingjie: LINGJIE_LEVEL_CAP,
+  xianjie: IMMORTAL_LEVEL_CAP,
+});
+const PLANE_SUPPRESSION_LABELS = Object.freeze({
+  renjie: '化神巔峰 L1110',
+  lingjie: '大乘巔峰 L2026',
+  xianjie: '道祖巔峰 L4599',
+});
+
+function normalizePlane(target) {
+  const raw = String(target || '').trim().toLowerCase();
+  if (!raw) return null;
+  if (/^(renjie|ren|human|凡界|人界|人界篇)$/.test(raw)) return 'renjie';
+  if (/^(lingjie|ling|spirit|靈界|灵界|靈界篇)$/.test(raw)) return 'lingjie';
+  if (/^(xianjie|xian|immortal|仙界|仙界篇)$/.test(raw)) return 'xianjie';
+  return null;
+}
+
+function planeOfRoom(roomOrZone) {
+  const id = typeof roomOrZone === 'string'
+    ? roomOrZone
+    : (roomOrZone?.zone || roomOrZone?.id || '');
+  const s = String(id || '');
+  if (s.startsWith('w-xianjie')) return 'xianjie';
+  if (s.startsWith('w-lingjie')) return 'lingjie';
+  if (s.startsWith('w-renjie') || s.startsWith('w-fanren-human')) return 'renjie';
+  return null;
+}
+
+// 真實等級（玩家以 leveling.levelOf 為準；NPC／proto 用 level）
+function trueLevelOfPlayer(player) {
+  if (typeof player === 'number') return Math.max(1, Math.round(Number(player) || 1));
+  const viaLeveling = Number(player?.world?.d?.leveling?.levelOf?.(player));
+  if (Number.isFinite(viaLeveling) && viaLeveling > 0) return Math.round(viaLeveling);
+  const lv = Number(player?.level);
+  return Number.isFinite(lv) && lv > 0 ? Math.round(lv) : 1;
+}
+
+// 指定目標位面時的有效等級：人界封頂化神巔峰 L1110、靈界封頂大乘巔峰 L2026、仙界 L4599。
+function effectiveLevelForPlane(player, targetPlane = 'renjie') {
+  const real = trueLevelOfPlayer(player);
+  const plane = normalizePlane(targetPlane) || targetPlane;
+  const cap = PLANE_LEVEL_CAPS[plane] || IMMORTAL_LEVEL_CAP;
+  return Math.max(1, Math.min(cap, real));
+}
+
+// 玩家當前所在位面（以所在房間 zone 為準；不在已知位面房時以真實等級推斷）。
+function playerCurrentPlane(player) {
+  const room = typeof player?.room === 'function' ? player.room() : null;
+  const p = planeOfRoom(room?.zone || room?.id || '');
+  if (p) return p;
+  const L = trueLevelOfPlayer(player);
+  return L >= 2027 ? 'xianjie' : L > FANREN_LEVEL_CAP ? 'lingjie' : 'renjie';
+}
+
+function planeSuppressionFor(player, targetPlaneOrRoom = null) {
+  const realLevel = trueLevelOfPlayer(player);
+  let plane = normalizePlane(targetPlaneOrRoom) || planeOfRoom(targetPlaneOrRoom);
+  if (!plane) plane = playerCurrentPlane(player);
+  const effectiveLevel = effectiveLevelForPlane(player, plane);
+  const cap = PLANE_LEVEL_CAPS[plane] || IMMORTAL_LEVEL_CAP;
+  const suppressed = realLevel > effectiveLevel;
+  const label = PLANE_SUPPRESSION_LABELS[plane] || `L${cap}`;
+  return {
+    plane, realLevel, effectiveLevel, cap, suppressed, label,
+    tag: suppressed ? `【位面壓制：${label}】` : '',
+  };
+}
+
+function planeSuppressionTag(player, targetPlaneOrRoom = null) {
+  return planeSuppressionFor(player, targetPlaneOrRoom).tag;
 }
 
 Object.defineProperty(__exports, "FANREN_LEVEL_CAP", { enumerable: true, get: () => FANREN_LEVEL_CAP });
@@ -21556,6 +21644,15 @@ Object.defineProperty(__exports, "lingjieRealmOf", { enumerable: true, get: () =
 Object.defineProperty(__exports, "lingjieStageOf", { enumerable: true, get: () => lingjieStageOf });
 Object.defineProperty(__exports, "immortalRealmOf", { enumerable: true, get: () => immortalRealmOf });
 Object.defineProperty(__exports, "fanrenLevelGap", { enumerable: true, get: () => fanrenLevelGap });
+Object.defineProperty(__exports, "PLANE_LEVEL_CAPS", { enumerable: true, get: () => PLANE_LEVEL_CAPS });
+Object.defineProperty(__exports, "PLANE_SUPPRESSION_LABELS", { enumerable: true, get: () => PLANE_SUPPRESSION_LABELS });
+Object.defineProperty(__exports, "normalizePlane", { enumerable: true, get: () => normalizePlane });
+Object.defineProperty(__exports, "planeOfRoom", { enumerable: true, get: () => planeOfRoom });
+Object.defineProperty(__exports, "trueLevelOfPlayer", { enumerable: true, get: () => trueLevelOfPlayer });
+Object.defineProperty(__exports, "effectiveLevelForPlane", { enumerable: true, get: () => effectiveLevelForPlane });
+Object.defineProperty(__exports, "playerCurrentPlane", { enumerable: true, get: () => playerCurrentPlane });
+Object.defineProperty(__exports, "planeSuppressionFor", { enumerable: true, get: () => planeSuppressionFor });
+Object.defineProperty(__exports, "planeSuppressionTag", { enumerable: true, get: () => planeSuppressionTag });
 };
 __defs["core/text.js"] = function (__exports, __require) {
 // 文字工具：色碼標記、中文寬度、方向名稱、數字轉中文。核心只產生 {HIR} 這類標記，由外殼轉成 ANSI 或 HTML。
@@ -24116,7 +24213,7 @@ __defs["core/daemons/lingjie.js"] = function (__exports, __require) {
 // 第二本命槽／四寶連攜、洗靈池、梵聖涅槃三變、靈界 12 勢力與 45 模擬玩家延遲載入。
 // 設計原則：所有新功能都由 fanren.lingjie.active 或 Lingjie 專屬房間觸發，舊人界測試與存檔不受影響。
 
-const { fanrenRealmOf, fanrenStageOf, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, activeLevelCap, IMMORTAL_REALMS, LINGJIE_REALMS, LINGJIE_REALM_STAGES, PLANES } = __require("core/fanren-realms.js");
+const { fanrenRealmOf, fanrenStageOf, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, activeLevelCap, IMMORTAL_REALMS, LINGJIE_REALMS, LINGJIE_REALM_STAGES, PLANES, normalizePlane, planeSuppressionFor, planeSuppressionTag, effectiveLevelForPlane } = __require("core/fanren-realms.js");
 const { JINGZHE_FORMS, JINGZHE_FORM_BY_ID, JINGZHE_BLOOD_ITEMS, JINGZHE_ALTERNATES, resolveJingzheForm, resolveJingzheAlternate, GENERIC_TRUE_BLOOD, WASH_SPIRIT_POOL, FANSHENG_NIRVANA, LINGJIE_UNITS, LINGJIE_SEA_PETS, LINGJIE_ACTIVE_PETS, LINGJIE_EXTRA_WHEEL, IMMORTAL_RESERVED } = __require("core/content/lingjie-forms.js");
 const { LINGJIE_ZONE_IDS, LINGJIE_BLOCKS, LINGJIE_WORLD, LINGJIE_WORLD_NAME, LINGJIE_SECTS, LINGJIE_SECT_FAMILIES, LINGJIE_SECT_FORCES, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_SIM_PLAYERS_COUNT, LINGJIE_SIM_PLAYERS, LINGJIE_SIM_MEMBERS, IMMORTAL_SECT_SPECS, RESERVED_IMMORTAL_PLAYER_COUNT, TOTAL_FACTIONS } = __require("core/content/lingjie-sects.js");
 const { LINGJIE_ZONES, LINGJIE_ITEM_IDS, LINGJIE_NPC_PROTOS, LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META } = __require("core/content/lingjie-world.js");
@@ -25870,7 +25967,7 @@ const lingjieDaemon = {
     const lines = [
       '╔══════════ 《凡人修仙傳・靈界篇》fanren-mud 續作狀態 ══════════╗',
       `  出身：${o?.name || s.origin}｜位面：${PLANES.lingjie.name}（${PLANES.lingjie.currency}／${PLANES.lingjie.powerUnit}）｜所在：${p.room?.()?.name || '—'}`,
-      `  主等級：L${L}（法修／主戰力軌，體修不覆寫）｜體修：L${bodyMods ? (p.fanren?.body?.tiLevel || 1) : 1}（獨立鍛鍊）｜法修境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${IMMORTAL_LEVEL_CAP}（靈界 L2026→仙界 L4599）`,
+      `  主等級：L${L}（法修／主戰力軌，體修不覆寫）｜體修：L${bodyMods ? (p.fanren?.body?.tiLevel || 1) : 1}（獨立鍛鍊）｜法修境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${IMMORTAL_LEVEL_CAP}（靈界 L2026→仙界 L4599）${planeSuppressionFor(p).tag ? `｜{HIY}${planeSuppressionFor(p).tag}{NOR}（實戰有效 L${planeSuppressionFor(p).effectiveLevel}）` : ''}`,
       `  法體雙修：${bodyStage?.label || '銅皮境'}｜${bodyMods?.school === 'pure_fa' ? '純法修' : bodyMods?.school === 'pure_ti' ? '純體修' : '法體雙修'}（比例 ${Math.round((bodyMods?.ratio || 0) * 100)}%）｜共鳴 ×${(bodyMods?.resonanceBonus || 1).toFixed(2)}｜辟穀：${bodyMods?.autoBigu ? '已辟穀' : '一般'}｜輸入 body／temper／stance`,
       `  靈根：${rp.primary ? `${rp.primary.name}（${rp.primary.rate} 倍・純度 ${rp.purity}%）` : '尚未覺醒'}｜副異靈根：${rp.secondary ? rp.secondary.name : '未覺醒'}｜有效吸納：${rp.effectiveRate}x${rp.lateBloom ? '（大乘後期反超）' : ''}`,
       `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈石：${p.gold}`,
@@ -25902,6 +25999,43 @@ const lingjieDaemon = {
     try { return installRenjieWorld(w); } catch (e) { w.log?.('人界篇世界掛載失敗', e?.stack || e); return { rooms: 0, portals: 0, zones: 0, error: String(e?.message || e) }; }
   },
   isRenjieInstalled() { return !!this.world?.renjieInstalled; },
+  // ── v117 三界逆向回溯：travel plane <renjie|lingjie|xianjie> ──────────────
+  travelPlane(p, ref = '') {
+    const target = normalizePlane(ref);
+    if (!target) return '用法：travel plane <renjie|lingjie|xianjie>（人界／靈界／仙界）。';
+    if (!p?.isPlayer) return '只有修士本人能跨界往返。';
+    if (p.isFighting()) return '戰鬥中無法跨界；請先脫離戰鬥。';
+    const w = this.world;
+    const L = Number(w?.d?.leveling?.levelOf?.(p) || p.level || 1);
+    const s = this.ensureState(p);
+    let dest = null;
+    let via = '';
+    if (target === 'renjie') {
+      if (!(s?.active || L > 1110)) return '尚未飛昇靈界，無法由高位面回溯人界。';
+      if (!w.renjieInstalled) this.installRenjie();
+      dest = w.room('w-renjie-kunwu/space-node-storm-eye') || w.room('w-renjie-jingzhou/tainan-gate');
+      via = '昆吾山空間節點';
+    } else if (target === 'lingjie') {
+      if (L <= 1110 && !s?.active && !w.lingjieInstalled) return '尚未解鎖靈界（須達煉虛 L1111+ 或完成飛昇）。';
+      if (!w.lingjieInstalled && typeof this.install === 'function') {
+        try { this.install(); } catch { /* 非純靈界共用世界可能無需掛載 */ }
+      }
+      dest = w.room('w-lingjie-tianyuan/feisheng-platform') || w.room('w-lingjie-mojie/feisheng-immortal-dais') || w.room('w-lingjie-tianyuan/feisheng-platform');
+      via = '靈界飛昇台';
+    } else if (target === 'xianjie') {
+      if (!(w.xianjieInstalled || L >= 2027 || p.fanren?.xianjie)) return '尚未飛昇仙界（須突破真仙或完成仙界飛昇）。';
+      if (!w.xianjieInstalled) this.installXianjie();
+      dest = w.room('w-xianjie-linghuan/linghuan-dais') || w.room('w-xianjie-linghuan/luopo-valley');
+      via = '仙界接引台';
+    }
+    if (!dest) return `目標位面「${target}」尚未掛載，無法前往。`;
+    w.d.move.teleport(p, dest);
+    const ps = planeSuppressionFor(p, target);
+    const sup = ps.tag
+      ? `｜{HIY}${ps.tag}{NOR}真實等級 L${ps.realLevel} 暫壓為實戰有效 L${ps.effectiveLevel}`
+      : `｜真實等級 L${ps.realLevel}（在此位面無額外壓制）`;
+    return `已循${via}跨界抵達【${dest.name}】（${({ renjie: '人界', lingjie: '靈界', xianjie: '仙界' })[target]}）${sup}。`;
+  },
   renjieText(p) {
     const w = this.world;
     const R = w.d?.renjie;
@@ -25913,7 +26047,7 @@ const lingjieDaemon = {
     const fl = FL?.stageOf?.(p) || 0;
     return [
       '══════ 人界篇（L1–L1110 化神圓滿→跨界靈界）══════',
-      `  九大區域（${RENJIE_ROOM_COUNT} 房・24 門派・15 位雙修女角）：${w.renjieInstalled ? `已掛載（${w.renjieRoomCount || RENJIE_ROOM_COUNT} 房、${w.renjiePortalCount || 0} 座傳送陣）` : '未掛載（輸入 lingjie renjie install）'}`,
+      `  九大區域（${RENJIE_ROOM_COUNT} 房・25 門派・17 位雙修女角）：${w.renjieInstalled ? `已掛載（${w.renjieRoomCount || RENJIE_ROOM_COUNT} 房、${w.renjiePortalCount || 0} 座傳送陣）` : '未掛載（輸入 lingjie renjie install）'}`,
       `  曲魂（開局跟班）：第 ${q?.stage || 1}/4 階【${q?.name || '曲魂'}・${q?.form || '凡軀鐵屍'}】（quhun｜quhun upgrade｜quhun deploy）`,
       `  女修雙修《顛鳳培元功》：${b?.learned ? `第 ${b.tier} 重（反哺 +${b.totalPct}%）` : '未修成（partner learn）'}｜隨行 ${b?.active || 0}/3｜後備 ${b?.bench || 0}`,
       `  人界靈寵（5 大）：已收服 ${pets?.count || 0}/5（pet 人界靈寵｜pet tame <靈寵>）`,
@@ -31199,7 +31333,7 @@ __defs["core/daemons/fanren.js"] = function (__exports, __require) {
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
-const { fanrenRealmOf, fanrenStageOf } = __require("core/fanren-realms.js");
+const { fanrenRealmOf, fanrenStageOf, planeSuppressionFor } = __require("core/fanren-realms.js");
 const { AURAS, AURA_RULES, auraForZone } = __require("core/content/aura.js");
 const { LINGJIE_ACTIVE_PETS, LINGJIE_SEA_PETS, LINGJIE_UNITS, LINGJIE_EXTRA_WHEEL } = __require("core/content/lingjie-forms.js");
 const { WUZI_PUPPET_TOME } = __require("core/content/wuzi-tome.js");
@@ -32861,7 +32995,7 @@ const fanrenDaemon = {
     const lines = [
       '═══ 《凡人修仙傳・人界篇》修仙狀態 ═══',
       `  所在界域：${AURAS[this.auraOf(p)]?.name || this.auraOf(p)}（aura=${this.auraOf(p)}）｜修仙系統：${this.canUseSystems(p) ? '開啟' : '關閉（純武道）'}`,
-      `  等級：${L}｜境界：${fanrenStageOf(L)}（${realm.name}・${realm.id}）｜靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${this.purityOf(p)}%）` : '尚未測靈根'}`,
+      `  等級：${L}｜境界：${fanrenStageOf(L)}（${realm.name}・${realm.id}）｜靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${this.purityOf(p)}%）` : '尚未測靈根'}${planeSuppressionFor(p).tag ? `｜{HIY}${planeSuppressionFor(p).tag}{NOR}（實戰有效 L${planeSuppressionFor(p).effectiveLevel}）` : ''}`,
       `  武道真元抗性：${this.martialResistance(p)}（丹武中轉 15% 折算）｜混元減傷：${(this.hybridDamageReduction(p) * 100).toFixed(1)}%`,
       `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈草：未催熟 ${this.countItem(p, 'lingcao')}｜百年 ${this.countItem(p, 'lingcao-100')}｜千年 ${this.countItem(p, 'lingcao-1000')}`,
       '  化身槽：' + f.slots.map((s, i) => `第${i + 1}槽 ${s ? `${s.name} ${s.hp}/${s.maxHp}` : '空'}`).join('｜'),
@@ -34364,15 +34498,12 @@ Object.defineProperty(__exports, "XIANJIE_ITEMS_BY_ID", { enumerable: true, get:
 Object.defineProperty(__exports, "installXianjieItems", { enumerable: true, get: () => installXianjieItems });
 };
 __defs["core/content/renjie-world.js"] = function (__exports, __require) {
-// v116 人界篇九大區域 168 房 2D 羅盤拓撲＋24 門派（掌門＋副門主）＋15 位雙修女角＋靈寵/靈焰素材 Boss。
-// 延遲掛載（lingjie renjie install），不改變初始靈界 193 房與既有測試計數。
 const { RENJIE_ZONE_META, RENJIE_SECTS, RENJIE_WOMEN } = __require("core/content/renjie-sects.js");
 const { RENJIE_ITEMS, installRenjieItems } = __require("core/content/renjie-items.js");
 
 const RENJIE_ZONE_IDS = Object.freeze(RENJIE_ZONE_META.map((r) => r.zone));
 const RENJIE_ROOM_COUNT = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 168
 
-// 每區房間（id, 名稱）；數量必須與 RENJIE_ZONE_META.rooms 一致。
 const ROOM_SPECS = Object.freeze({
   'w-renjie-jingzhou': [
     ['qixuan-outer-court', '七玄門外院'], ['luori-cliff', '落日峰試煉崖'], ['shenshou-garden', '神手谷藥園'],
@@ -34398,6 +34529,7 @@ const ROOM_SPECS = Object.freeze({
     ['hehuan-red-dust-court', '合歡紅塵院'], ['guiling-main-hall', '鬼靈門百鬼殿'], ['moyan-fire-cave', '魔焰門修羅火窟'],
     ['yuling-main-hall', '御靈宗萬獸殿'], ['yuling-insect-valley', '千蟲谷'], ['tiannan-market', '天南坊市'],
     ['liudao-altar', '六道盟壇'], ['xuanyin-array', '玄陰陣台'], ['wangchan-chamber', '王蟬密室'], ['moyan-dark-cell', '魔焰地牢'],
+    ['baishou-gate', '百巧院山門'], ['baishou-forge-pavilion', '百巧煉器閣'], ['liehuo-danqi-hall', '烈火丹器殿'],
   ],
   'w-renjie-mulan': [
     ['mulan-border-fort', '邊境要塞'], ['shengqin-altar', '聖禽祭壇'], ['le-shangshi-tent', '樂上師聖女帳'],
@@ -34459,7 +34591,6 @@ const GRID = Object.freeze({
   'w-renjie-dajin': [8, -16, 6], 'w-renjie-beiji': [0, -16, 4], 'w-renjie-kunwu': [24, -8, 6],
 });
 
-// 跨域傳送陣（雙向）
 const PORTAL_LINKS = Object.freeze([
   ['w-renjie-jingzhou/tainan-gate', 'w-renjie-yueguo/huangfeng-gate'],
   ['w-renjie-yueguo/fujia-manor-gate', 'w-renjie-tiannan/tiannan-market'],
@@ -34472,7 +34603,6 @@ const PORTAL_LINKS = Object.freeze([
   ['w-renjie-beiji/xiaoji-palace-gate', 'w-renjie-kunwu/kunwu-entrance'],
 ]);
 
-// 垂直層（up/down）：副本、塔與谷底。
 const EXTRA_EXITS = Object.freeze([
   ['w-renjie-yueguo', 'xuese-qiaoqian-glade', 'xuese-underground-river', 'down'],
   ['w-renjie-beiji', 'zhuimo-lingzhu-tree', 'zhuimo-abyss-mine', 'down'],
@@ -34548,6 +34678,7 @@ const SECT_HOME = Object.freeze({
   'rj-yuling': ['w-renjie-tiannan', 'yuling-main-hall'],
   'rj-taiyi-mortal': ['w-renjie-tiannan', 'taiyi-main-hall'],
   'rj-tiandao': ['w-renjie-tiannan', 'tiandao-main-hall'],
+  'rj-baishou': ['w-renjie-tiannan', 'liehuo-danqi-hall'],
   'rj-tianxing': ['w-renjie-neixinghai', 'tianxing-star-palace'],
   'rj-nixing': ['w-renjie-neixinghai', 'nixing-altar'],
   'rj-miaoyin': ['w-renjie-neixinghai', 'miaoyin-main-hall'],
@@ -34652,7 +34783,6 @@ function addNpc(zoneId, rid, key, name, level, opts = {}) {
   return true;
 }
 
-// 24 門派：掌門＋副門主／二把手（女角一律排除，避免師門空巢）。
 let sectNpcNo = 0;
 for (const sect of RENJIE_SECTS) {
   const home = SECT_HOME[sect.id] || [RENJIE_ZONE_META[0].zone, ROOM_SPECS[RENJIE_ZONE_META[0].zone][0][0]];
@@ -34676,7 +34806,6 @@ for (const sect of RENJIE_SECTS) {
   }
 }
 
-// 15 位可雙修女角（全數非掌門）
 for (const w of RENJIE_WOMEN) {
   const [zoneId, rid] = String(w.room || '').split('/');
   const ok = addNpc(zoneId, rid, `woman-${w.id}`, womanBase(w.name), w.level, {
@@ -34689,10 +34818,8 @@ for (const w of RENJIE_WOMEN) {
   if (!ok) throw new Error(`renjie-world: 女角 ${w.name} 未掛入房間 ${w.room}`);
 }
 
-// 經典 Boss 與關鍵角色
 for (const x of EXTRA_NPCS) addNpc(x.zone, x.room, x.key, x.name, x.level, x);
 
-// 萬寶樓掌櫃：全部 renjie 奇物、秘笈與素材皆可購得（保底來源）
 {
   const zone = zoneDefs.find((z) => z.id === RENJIE_SHOP.zone);
   const [key, def] = makeNpc(RENJIE_SHOP.zone, RENJIE_SHOP.key, RENJIE_SHOP.name, RENJIE_SHOP.level, {
@@ -34707,7 +34834,6 @@ for (const x of EXTRA_NPCS) addNpc(x.zone, x.room, x.key, x.name, x.level, x);
   zone.rooms[RENJIE_SHOP.room].spawns.push({ npc: key, max: 1 });
 }
 
-// 垂直層 up/down 出口（不與 NSEW 衝突時才加）
 for (const [zoneId, from, to, dir] of EXTRA_EXITS) {
   const zone = zoneDefs.find((z) => z.id === zoneId);
   const a = zone?.rooms[from], b = zone?.rooms[to];
@@ -34772,11 +34898,10 @@ Object.defineProperty(__exports, "RENJIE_GEOGRAPHY", { enumerable: true, get: ()
 Object.defineProperty(__exports, "installRenjieWorld", { enumerable: true, get: () => installRenjieWorld });
 };
 __defs["core/content/renjie-sects.js"] = function (__exports, __require) {
-// v116 人界篇 24 大門派／勢力（現任掌門＋副門主／二把手）、15 位可雙修女角（全數非掌門）。
 const RENJIE_ZONE_META = Object.freeze([
   { zone: 'w-renjie-jingzhou', no: 1, name: '越國・鏡州七玄門與嘉元城', levels: 'L1–L120', rooms: 12, desc: '凡人開局起點：七玄門外院、神手谷得曲魂、嘉元城墨府、太南小會。' },
   { zone: 'w-renjie-yueguo', no: 2, name: '越國・天南七派、血色禁地與付家', levels: 'L80–L580', rooms: 24, desc: '黃楓谷、掩月宗、靈獸山、落雲宗與血色禁地十房副本；付家莊園。' },
-  { zone: 'w-renjie-tiannan', no: 3, name: '天南魔道六宗與正道盟', levels: 'L230–L950', rooms: 22, desc: '正道盟各宗與魔道六宗；合歡宗《顛鳳培元功》秘殿。' },
+  { zone: 'w-renjie-tiannan', no: 3, name: '天南魔道六宗與正道盟', levels: 'L230–L950', rooms: 25, desc: '正道盟各宗、百巧院與魔道六宗；合歡宗《顛鳳培元功》秘殿。' },
   { zone: 'w-renjie-mulan', no: 4, name: '慕蘭草原與慕蘭大戰戰場', levels: 'L666–L986', rooms: 16, desc: '邊境要塞、聖禽祭壇三神師、樂上師聖女帳與隱藏田鍾神師秘窟。' },
   { zone: 'w-renjie-neixinghai', no: 5, name: '亂星海・天星城與內星海', levels: 'L400–L940', rooms: 22, desc: '天星城垂直聖山九房與內星海諸島；逆星盟與星宮大戰海域。' },
   { zone: 'w-renjie-waixinghai', no: 6, name: '亂星海・外星海與虛天殿秘境', levels: 'L459–L920', rooms: 16, desc: '極陰島、玄骨囚牢、裂風妖島、金蛟王秘窟；虛天殿立體秘境八房。' },
@@ -34785,7 +34910,6 @@ const RENJIE_ZONE_META = Object.freeze([
   { zone: 'w-renjie-kunwu', no: 9, name: '大晉・昆吾山秘境與跨界空間節點', levels: 'L850–L1110', rooms: 18, desc: '昆吾山五層秘境十四房、鎮魔塔、空間節點暴風眼與飛昇靈界裂隙。' },
 ]);
 
-// [id, 門派, 掌門(等級), 副門主/二把手(等級), 區域, 絕學]
 const RENJIE_SECTS = Object.freeze([
   ['rj-huangfeng', '黃楓谷', '李化元 L520', '太上長老 令狐老祖 L860；結丹師叔 紅拂 L540、雷萬鶴 L530', '越國・天南七派', ['青元劍訣', '鐵精飛劍']],
   ['rj-yanyue', '掩月宗', '掩月大長老 L890', '二把手 穹老怪 L870；核心長老 南宮婉 L860（可雙修）', '越國・天南七派', ['素女輪迴功', '朱雀環法陣']],
@@ -34799,6 +34923,7 @@ const RENJIE_SECTS = Object.freeze([
   ['rj-yuling', '御靈宗', '東門圖 L750', '大長老 至木長老 L720；聖女 柳眉 L690（可雙修）', '天南・魔道六宗', ['御靈陰魔功', '千蟲萬獸訣']],
   ['rj-taiyi-mortal', '太一門', '至陽上人 L920', '副門主 天陽子 L820；執法長老 赤陽上人 L760', '天南・正道盟', ['大庚劍陣', '至陽乾坤火']],
   ['rj-tiandao', '天道盟（萬法門）', '萬法長老 L720', '副盟主 天晶真人 L700；監察使 玄法長老 L650', '天南・正道盟', ['萬法歸一訣', '正道破魔陣']],
+  ['rj-baishou', '百巧院', '烈火老怪 L780', '副門主 明馨仙子 L620（可雙修）；煉器長老 百巧匠師 L560', '天南・正道盟', ['百巧流火陣', '古寶重鑄術']],
   ['rj-tianxing', '天星宮', '天星雙聖 L930', '大長老 金魁／星宮左右護法 L790；少主 凌玉靈 L760（可雙修）', '亂星海・天星城', ['元磁神光', '天星元磁劍']],
   ['rj-nixing', '逆星盟（六道魔門）', '六道極聖 L940', '副盟主 萬三姑 L880、蠻鬍子 L850', '亂星海・逆星總壇', ['六道極魔功', '天魔解體大法']],
   ['rj-miaoyin', '妙音門', '范靜梅 L580（代理門主）', '右使 卓如婷 L560；前任少主／客卿 紫靈 L840（可雙修，非門主）', '亂星海・魁星／天星', ['妙音天魅訣', '紫電凝音劍']],
@@ -34813,7 +34938,6 @@ const RENJIE_SECTS = Object.freeze([
   ['rj-fujia', '越國付家', '付家老祖 L580', '家主 付宏 L420', '越國・元武邊境', ['付家秘法', '血祭之術']],
 ].map(([id, name, leader, deputy, region, arts]) => Object.freeze({ id, name, leader, deputy, region, arts })));
 
-// 15 位可雙修女角（全數非掌門；包涵慕蘭聖女樂上師）
 const RENJIE_WOMEN = Object.freeze([
   { id: 'nangong-wan', name: '南宮婉', title: '掩月宗核心長老', level: 860, room: 'w-renjie-yueguo/yanyue-nangong-hall', skill: '素女輪迴劍', passive: '境界突破抗心魔 +20%，每日自動回復靈力 15%', mul: 1.3, special: true, body: '輪迴素女體', dualBonus: '高階法攻＋破魔；與《素女輪迴功》共鳴反哺 ×1.3' },
   { id: 'ziling', name: '紫靈（汪凝）', title: '妙音門前任少主／客卿', level: 840, room: 'w-renjie-neixinghai/miaoyin-ziling-pavilion', skill: '天魅幻音殺', passive: '坊市／拍賣行購物折扣 -15%，戰利品靈石 +15%', mul: 1.25, special: true, body: '天魅體質', dualBonus: '群體魅惑減防；《顛鳳》暴傷與反哺 ×1.25' },
@@ -34830,6 +34954,8 @@ const RENJIE_WOMEN = Object.freeze([
   { id: 'baiguoer', name: '白果兒', title: '大晉散修', level: 560, room: 'w-renjie-beiji/baiguoer-hermit-valley', skill: '靈果生機術', passive: '秘境寶箱／掉落稀有度提升 +12%', mul: 1.15, body: '冰髓寒魄體', dualBonus: '清除劇毒＋持續回血；可感應昊陰之石' },
   { id: 'liumei', name: '柳眉', title: '御靈宗聖女', level: 690, room: 'w-renjie-beiji/liumei-demon-pond', skill: '陰魔無相斬', passive: '魔功／煉體功法修煉速度 +18%', mul: 1.2, body: '陰魔體', dualBonus: '無視護盾暗系高傷；陰魔體使魔功反哺 +20%' },
   { id: 'hanyunzhi', name: '菡雲芝', title: '靈獸山／御靈宗女修', level: 420, room: 'w-renjie-jingzhou/tainan-council-market', skill: '靈獸協擊笛', passive: '靈寵餵養經驗與忠誠度獲取 +25%', mul: 1.1, body: '靈獸契體', dualBonus: '強化場上曲魂與靈寵攻防 +18%' },
+  { id: 'bingfeng', name: '冰鳳', title: '極北冰海十級化形真靈', level: 960, room: 'w-renjie-beiji/xiaoji-frost-pool', skill: '萬載玄冰鳳域', passive: '全隊冰系抗性 +30%；探索極寒、空間節點與苦靈島地圖免受寒毒與空間亂流持續掉血', mul: 1.35, special: true, body: '寒冰真靈體', dualBonus: '大範圍極冰法傷＋降敵攻速 25%；與乾藍冰焰／太陰真火共鳴，《驚蟄十二變》天鳳變傷害 +25%' },
+  { id: 'mingxin', name: '明馨仙子', title: '百巧院女修長老', level: 620, room: 'w-renjie-tiannan/baishou-forge-pavilion', skill: '百巧流火陣', passive: '後備欄：法寶與靈寵裝備鍛造／重鑄成功率 +25%，材料消耗 -15%', mul: 1.2, special: true, body: '百巧火靈體', dualBonus: '火系法器陣列連射並附加破甲 15%；雙修時提升主角法寶溫養速度 +20%' },
 ]);
 
 const RENJIE_WOMAN_BY_ID = Object.freeze(Object.fromEntries(RENJIE_WOMEN.map((w) => [w.id, w])));
@@ -34845,7 +34971,6 @@ Object.defineProperty(__exports, "RENJIE_SECT_BY_ID", { enumerable: true, get: (
 Object.defineProperty(__exports, "RENJIE_REGION_ROOM_TOTAL", { enumerable: true, get: () => RENJIE_REGION_ROOM_TOTAL });
 };
 __defs["core/content/renjie-items.js"] = function (__exports, __require) {
-// v116 人界篇 30 項經典奇物／秘笈＋五色寒焰・五行補靈根・元合五極山・噬靈天火素材（namespace: renjie/*）。
 const mk = (key, name, desc, extra = {}) => ({
   id: `renjie/${key}`, key, name, desc, kind: 'item', zone: 'renjie',
   type: extra.type || 'misc', unit: extra.unit || '件', weight: extra.weight ?? 1,
@@ -34860,7 +34985,6 @@ const manual = (key, name, skill, desc, extra = {}) => mk(key, name, desc, {
 const pill = (key, name, desc, extra = {}) => mk(key, name, desc, { type: 'pill', unit: '顆', value: extra.value || 200000, ...extra });
 
 const RENJIE_ITEMS = Object.freeze([
-  // 人界原著 30 項經典
   manual('dianfeng-peiyuan-gong-yujian', '《顛鳳培元功》玉簡', 'dianfeng-peiyuan-gong', '雙修總綱（L230+）：合歡宗秘傳陰陽互濟心法，將隨行女修功力按 10%→35% 實時反哺主角，並解鎖顛鳳合擊技。', { value: 30000000, aliases: ['顛鳳培元功', 'dianfeng-peiyuan-gong'] }),
   mk('xutian-ding', '虛天鼎', '通天靈寶（L600）：人界攻防第一至寶，可噴吐乾藍冰焰、鎮壓古魔分魂。', { tier: 'immortal', treasure: true, value: 60000000 }),
   mk('qianlan-bingyan', '乾藍冰焰火種', '至陰至寒本源火種（虛天殿）：可直接煉化元嬰神魂，凍結敵方靈力回復；五色寒焰第一焰。', { flameKey: 'qianlan', coldFlame: true, value: 18000000 }),
@@ -34892,7 +35016,6 @@ const RENJIE_ITEMS = Object.freeze([
   mk('canjian-dafan', '大衍決殘頁', '大衍神君手書殘頁。', { value: 1800000 }),
   mk('xueyu-lingsi', '血玉寒絲', '血玉蜘蛛所吐寒絲，破禁定身 Boss 之用。', { value: 1600000 }),
 
-  // 五色寒焰（五種極寒之焰）
   mk('fengli-bingyan', '風離冰焰', '青白寒焰：結合罡風與寒氣，附帶風刃裂甲穿透；得自小極宮白夢馨（L810）。', { flameKey: 'fengli', coldFlame: true, value: 18000000 }),
   mk('heishui-bingyan', '黑水冰焰', '墨黑寒焰：陰寒腐蝕、沉重黏滯，大幅降低敵方遁速；得自小極宮歐陽長老（L805）。', { flameKey: 'heishui', coldFlame: true, value: 18000000 }),
   mk('xuanyu-hanyan', '玄玉寒焰', '玉白寒焰：瞬間冰封法寶靈光並硬化目標護盾脆化破防；得自龍夫人（L795）與虛靈殿萬年玄玉。', { flameKey: 'xuanyu', coldFlame: true, value: 18000000 }),
@@ -34901,14 +35024,12 @@ const RENJIE_ITEMS = Object.freeze([
   mk('ganlan-ding', '乾藍鼎', '小極宮仿製乾藍鼎，反殺寒驪上人所得。', { value: 22000000 }),
   mk('miejianzhu', '滅仙珠', '人界頂級威懾奇寶：反殺摩鳩所得，可震懾化神老怪。', { tier: 'fantian', treasure: true, value: 42000000 }),
 
-  // 五行補靈根奇物
   pill('jinjiaowang-dan', '金蛟王妖丹', '十級化形妖王金蛟王（L910）妖丹；consume 補金靈根，金系飛劍傷害 +10%。', { rootKey: 'jin', value: 26000000 }),
   mk('qingmu-heart', '萬年青木精魂', '血色禁地深處古樹／昆吾山古藥園木妖所得；consume 補木靈根，氣血回復與靈藥催熟 +10%。', { rootKey: 'mu', value: 12000000 }),
   pill('xuanbing-bead', '玄冰寒髓珠', '大晉北極冰原・小極宮虛天寒潭底；consume 補水靈根，極寒／水系抗性 +12%。', { rootKey: 'shui', value: 15000000 }),
   pill('huojiao-dan', '九級火蛟妖丹', '外星海赤炎火山島火蛟王妖丹／赤炎靈核；consume 補火靈根，火系法術與噬靈天火親和 +12%。', { rootKey: 'huo', value: 15000000 }),
   mk('xuanhuang-milk', '玄黃地心乳', '大晉墜魔谷深層岩脈／天南地淵古礦；consume 補土靈根，肉身防禦與重力抗性 +12%。', { rootKey: 'tu', value: 14000000 }),
 
-  // 元合五極山材料＋玄天煉器術
   mk('yuanci-tu', '元磁土', '元磁極山煉材。', { value: 10000000 }),
   mk('yinke-wen', '銀蝌文', '元磁極山煉材（天淵城外古修遺物）。', { value: 10000000 }),
   mk('taiyi-qingguang', '太乙青光', '靈界天淵城外太乙青山秘脈天然太乙青光；太乙青光極山主材。', { value: 18000000 }),
@@ -34918,7 +35039,6 @@ const RENJIE_ITEMS = Object.freeze([
   mk('yinyang-dawuxing-zhenguang', '陰陽大五行真光', '萬法之母陰陽大五行真光；陰陽大五行極山主材。', { value: 24000000 }),
   manual('xuantian-lianqishu', '《玄天煉器術》', 'xuantian-lianqishu', '魔金山脈魔猿血床金闕玉書外頁：記載元合五極山五山合一煉製法。', { value: 36000000 }),
 
-  // 噬靈天火火焰素材
   mk('taiyin-zhenhuo', '太陰真火', '三大真靈之火之一（昆吾山）：太陰凍魂降低敵方全攻 20%。', { flameKey: 'taiyin', value: 26000000 }),
   mk('taiyang-jinghuo', '太陽精火', '至陽真靈之火（大晉／靈界極陽古地）：極致爆發焚毀魔氣領域與再生護盾。', { flameKey: 'taiyang', value: 30000000 }),
   mk('lingzu-shiyan', '靈族噬炎', '靈族聖地所藏噬炎火種；噬靈天火最終吞噬素材。', { value: 32000000 }),
@@ -35747,7 +35867,8 @@ __defs["core/daemons/combat.js"] = function (__exports, __require) {
 
 const { Npc, Player, Item } = __require("core/entity.js");
 const { fill, pronoun, span, markMoves, resolveSpans, WEAPON_COLOR } = __require("core/text.js");
-const { FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, fanrenRealmOf, fanrenStageOf, fanrenRealmGap, fanrenLevelGap } = __require("core/fanren-realms.js");
+const { FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, fanrenRealmOf, fanrenStageOf, fanrenRealmGap, fanrenLevelGap, effectiveLevelForPlane, planeOfRoom, planeSuppressionFor } = __require("core/fanren-realms.js");
+const { AWE_SHOCK_TYPE, AWE_SHOCK_ROUNDS, WUXING_FLAME_AWE, YUANCI_AWE_TEXT, SHILING_AWE_TEXT, fillAweText } = __require("core/content/awe-shock.js");
 
 // 閃避與招架判定的權重（0.5 讓命中率約五到六成，戰鬥節奏較快）
 const DEFENSE = 0.5;
@@ -35802,6 +35923,17 @@ function _levelOf(x) {
   const power = Number(x?.world?.d?.skills?.power?.(x));
   return Number.isFinite(power) ? Math.max(1, Math.round(power)) : 1;
 }
+// v117 位面壓制：依所在房間位面換算有效等級（人界 L1110／靈界 L2026／仙界 L4599）。
+function _planeOfEntity(x) {
+  if (!x || typeof x !== 'object') return null;
+  const room = typeof x.room === 'function' ? x.room() : null;
+  return planeOfRoom(room?.zone || room?.id || '');
+}
+function _effectiveLevelOf(x) {
+  const base = _levelOf(x);
+  const plane = _planeOfEntity(x);
+  return plane ? effectiveLevelForPlane({ level: base }, plane) : base;
+}
 
 // 對外公開：目前等級在凡修三境的那一境、哪個小階段。
 function levelInfo(level) {
@@ -35823,8 +35955,8 @@ function levelInfo(level) {
 
 // 未經大境界修正的原始等級差（clamp ±45）；供 UI／測試對照。
 function rawLevelGap(aLevel, bLevel) {
-  const a = _levelOf(aLevel);
-  const b = _levelOf(bLevel);
+  const a = _effectiveLevelOf(aLevel);
+  const b = _effectiveLevelOf(bLevel);
   const lim = Math.max(a, b) >= 1111 ? LINGJIE_LEVEL_DIFF_CLAMP : LEVEL_DIFF_CLAMP;
   return Math.max(-lim, Math.min(lim, Math.round(a - b)));
 }
@@ -35832,14 +35964,14 @@ function rawLevelGap(aLevel, bLevel) {
 // 完整等級差：同大境界為 clamp 後的 ±45；跨大境界由 fanrenLevelGap 再加權重，
 // 讓「差 500 級」仍被限制在有限範圍（約 ±174.6），而不是無限放大。
 function levelGap(aLevel, bLevel) {
-  return fanrenLevelGap(_levelOf(aLevel), _levelOf(bLevel));
+  return fanrenLevelGap(_effectiveLevelOf(aLevel), _effectiveLevelOf(bLevel));
 }
 
 // 大境界壓制係數：高境界打低境界 >1（元嬰 1.42、化神 1.72；跨兩境平方），
 // 低打高為倒數。L1–458 的 legacy 境界不參與此倍率，維持既有戰鬥手感。
 function realmSuppression(aLevel, bLevel) {
-  const a = _levelOf(aLevel);
-  const b = _levelOf(bLevel);
+  const a = _effectiveLevelOf(aLevel);
+  const b = _effectiveLevelOf(bLevel);
   const gap = fanrenRealmGap(a, b);
   if (!gap) return 1;
   const higherLevel = gap > 0 ? a : b;
@@ -35853,8 +35985,8 @@ function realmSuppression(aLevel, bLevel) {
 // 最終傷害係數：同階等級差（±35%）× 大境界壓制，整體夾在 0.25–2.2。
 // 對 L1–458 雙方（既有江湖／新地圖前期）一律回 1，不擾動舊有戰鬥公式與測試。
 function levelFactor(a, b) {
-  const aLevel = _levelOf(a);
-  const bLevel = _levelOf(b);
+  const aLevel = _effectiveLevelOf(a);
+  const bLevel = _effectiveLevelOf(b);
   if (Math.max(aLevel, bLevel) < 459) return 1;
   const lim = Math.max(aLevel, bLevel) >= 1111 ? LINGJIE_LEVEL_DIFF_CLAMP : LEVEL_DIFF_CLAMP;
   const rawGap = Math.max(-lim, Math.min(lim, Math.round(aLevel - bLevel)));
@@ -36127,6 +36259,8 @@ __exports.default = {
     this.world.d.formation?.onCombatEnd?.([a, t]);
     if (a.spar?.player === t) this.endSpar(a);
     else if (t.spar?.player === a) this.endSpar(t);
+    this._clearAweShock(a);
+    this._clearAweShock(t);
   },
 
   // ---------- 切磋練功：和標了 spar 的正義人物過招 ----------
@@ -36286,6 +36420,25 @@ __exports.default = {
       return;
     }
     if (a.busy > 0 || a.unconscious > 0) return;
+    // v117 震撼失神（awe_shock）：心神劇震、驚呆失神；無視一般物理掙脫。每回合消耗 1 回，期滿回神。
+    if (a.fiveElementSeal?.rounds > 0) {
+      a.fiveElementSeal.rounds--;
+      if (a.fiveElementSeal.rounds <= 0) delete a.fiveElementSeal;
+    }
+    if (a.aweShock?.type === AWE_SHOCK_TYPE && a.aweShock.rounds > 0) {
+      const sh = a.aweShock;
+      sh.rounds--;
+      if (sh.rounds <= 0) {
+        const lab = sh.label || '震撼失神';
+        delete a.aweShock;
+        if (a.stunType === AWE_SHOCK_TYPE) delete a.stunType;
+        if (a.isPlayer) a.tell(`{HIY}你從【${lab}】的震撼失神中回過神來，重新掌握了身體！{NOR}\n`);
+        else if (a.room?.()) this.msg(a.room(), `{HIC}$n從【${lab}】的震撼失神中回過神來。{NOR}`, a, a);
+      } else if (a.isPlayer) {
+        a.tell(`{HIY}你仍陷於【${sh.label || '震撼失神'}】的震撼失神中（剩 ${sh.rounds} 回合），動彈不得！{NOR}\n`);
+      }
+      return;
+    }
     // 拚命的戰鬥裡，有人昏倒就先補上致命的一擊，免得他醒來又爬起來
     let t = a.targets.find((x) => x.unconscious > 0 && this.lethal(a, x)) || a.targets.find((x) => x.unconscious <= 0) || a.targets[0];
     if (t.unconscious > 0) {
@@ -36324,6 +36477,7 @@ __exports.default = {
     if (r.msg) this.msg(a.room(), r.msg, a, t);
     if (r.skip || !(r.dmg > 0)) return false;
     this.receiveDamage(t, r.dmg, a, { cat: 'unarmed', source: 'deployed-entity', entity: 'wuzi-tongxinmo' });
+    if (a.wuziUpgraded && !t.dead && t.unconscious <= 0) this.triggerWuxingAwe(a, t);
     return true;
   },
 
@@ -36568,11 +36722,94 @@ __exports.default = {
     if (a.isPlayer && rng.chance(0.25)) this.combatGain(a, cat, sp, (1 + rng.int(3)) * S.COMBAT_MULT);
     w.d.cultivate?.absorb(a, t);
     this.receiveDamage(t, dmg, a, { crit, cat });
+    if (a.isPlayer && t && !t.dead && t.env) this.maybeAweShockOnAttack(a, t, opts);
     if (a.isPlayer) w.d.jobtree?.onDealDamage?.(a, t, dmg);
     if (a.isPlayer) w.d.enchant?.onHit?.(a, t, dmg, { crit, cat });
     return { result, dmg };
   },
 
+  // ---------- v117 震撼失神（awe_shock）控場 ----------
+  isAweShocked(t) {
+    return !!(t?.aweShock && t.aweShock.type === AWE_SHOCK_TYPE && t.aweShock.rounds > 0);
+  },
+  aweShockRemaining(t) {
+    return this.isAweShocked(t) ? t.aweShock.rounds : 0;
+  },
+  _clearAweShock(t) {
+    if (!t) return;
+    if (t.aweShock) delete t.aweShock;
+    if (t.stunType === AWE_SHOCK_TYPE) delete t.stunType;
+    if (t.fiveElementSeal) delete t.fiveElementSeal;
+  },
+  applyAweShock(t, a, kind = 'wuxing', opts = {}) {
+    if (!t || t.dead || t.unconscious > 0) return false;
+    if (this.isAweShocked(t)) return false;
+    const rounds = Number(opts.rounds) || AWE_SHOCK_ROUNDS[kind] || 2;
+    const label = opts.label || ({ wuxing: '五色寒焰', yuanci: '元磁神光', shiling: '噬靈天火' })[kind] || '震撼失神';
+    t.aweShock = {
+      type: AWE_SHOCK_TYPE, stunType: AWE_SHOCK_TYPE, kind, rounds, label,
+      source: a?.id || null, at: this.world?.pulses || 0,
+    };
+    t.stunType = AWE_SHOCK_TYPE;
+    if (kind === 'yuanci') {
+      t.fiveElementSeal = { type: 'five_element_seal', rounds, at: this.world?.pulses || 0 };
+    }
+    return true;
+  },
+  _aweMsg(a, t, text) {
+    const room = a?.room?.() || t?.room?.();
+    if (!room) return;
+    this.msg(room, text, a, t, {}, { minor: false });
+  },
+  _qualifiesWuxingAwe(t) {
+    if (!t || t.dead) return false;
+    const lvl = _effectiveLevelOf(t);
+    const flags = t.flags instanceof Set ? [...t.flags] : (Array.isArray(t.flags) ? t.flags : (t.proto?.flags || []));
+    const demon = flags.some((f) => ['demon', 'mo', 'moyu', 'mohua', 'yidu'].includes(f))
+      || /魔修|魔道|魔門|魔门|魔族|魔君|魔祖|魔帝|元剎|元刹|古魔|魔魂|聖祖|圣祖|demon/i.test(`${t.name || ''} ${t.title || ''} ${t.protoId || ''}`);
+    return demon || lvl <= 986;
+  },
+  triggerWuxingAwe(a, t) {
+    if (!a || !t || t.dead || t.unconscious > 0) return false;
+    if (!this._qualifiesWuxingAwe(t)) return false;
+    const pick = this.world?.rng?.pick ? this.world.rng.pick(WUXING_FLAME_AWE) : WUXING_FLAME_AWE[0];
+    if (!this.applyAweShock(t, a, 'wuxing', { rounds: 2, label: pick.name })) return false;
+    this._aweMsg(a, t, `{HIM}【五色寒焰・${pick.name}】{NOR}${fillAweText(pick.text, t.name)}`);
+    return true;
+  },
+  triggerYuanciAwe(a, t) {
+    if (!a || !t || t.dead) return false;
+    if (!this.applyAweShock(t, a, 'yuanci', { rounds: 3, label: '元磁神光' })) return false;
+    this._aweMsg(a, t, fillAweText(YUANCI_AWE_TEXT, t.name));
+    return true;
+  },
+  triggerShilingAwe(a, t) {
+    if (!a || !t || t.dead) return false;
+    const w = this.world;
+    if (t.flameAweUntil && (w?.pulses || 0) < t.flameAweUntil) return false;
+    if (!this.applyAweShock(t, a, 'shiling', { rounds: 3, label: '噬靈天火' })) return false;
+    t.flameAweUntil = (w?.pulses || 0) + 32;
+    if (a.isPlayer && Number.isFinite(a.maxNeili)) {
+      const before = Number(a.neili) || 0;
+      const gain = Math.max(1, Math.round(a.maxNeili * 0.1));
+      a.neili = Math.min(a.maxNeili, before + gain);
+      if (a.neili > before && typeof a.tell === 'function') {
+        a.tell(`{HIG}噬靈天火吞噬${t.name}的法寶靈力與魔氣，為你回復 ${a.neili - before} 點內力！{NOR}\n`);
+      }
+    }
+    this._aweMsg(a, t, fillAweText(SHILING_AWE_TEXT, t.name));
+    return true;
+  },
+  maybeAweShockOnAttack(a, t, opts = {}) {
+    if (!a?.isPlayer || !t || t.dead || t.unconscious > 0) return false;
+    const sp = String(opts.skill || '');
+    const name = String(opts.special || '');
+    if (sp === 'yuanci-shenguang' || /元磁神光|元磁鎮壓|元磁镇压|星辰磁爆/.test(name)) return this.triggerYuanciAwe(a, t);
+    let stage = 0;
+    try { stage = Number(this.world?.d?.flame?.stageOf?.(a)) || 0; } catch { stage = 0; }
+    if (stage >= 5) return this.triggerShilingAwe(a, t);
+    return false;
+  },
   baseDamage(a, cat, bare = false) {
     // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍。
     // v110 多兵器：主兵器 100%，其餘每把折算 25%（學《百脈煉寶訣》後 35%）；總倍率上限 2.0（煉寶訣 2.4）。
@@ -36726,12 +36963,14 @@ __exports.default = {
     const room = t.room();
     t.unconscious = 4;
     t.busy = 0;
+    this._clearAweShock(t);
     if (room) this.msg(room, '{HIR}$n眼前一黑，腳下一個踉蹌，昏倒在地。{NOR}', a || t, t);
     for (const x of [...t.targets]) if (!this.lethal(x, t)) this.stopFight(x, t);
     if (t.isPlayer) t.tell('{HIR}你眼前一黑，什麼都不知道了……{NOR}\n');
   },
 
   wake(t) {
+    this._clearAweShock(t);
     t.unconscious = 0;
     t.hp = Math.max(t.hp, Math.ceil(t.maxHp * 0.1));
     t.room()?.broadcast(`${t.name}慢慢睜開眼睛，清醒了過來。\n`, t);
@@ -37079,6 +37318,12 @@ __exports.default = {
       gapMult = Number(w.d.leveling.smallGapMultiplier?.(pLvl, npc)) || 1;
       if (gapMult > 1) exp = Math.round(exp * gapMult);
     }
+    // v117 位面壓制：下界目標不額外發放跨階溢出經驗（任務、掉落、擊殺與靈寵成長仍照常）。
+    let planeSuppressed = false;
+    try {
+      const ps = planeSuppressionFor(p);
+      if (ps?.suppressed) { planeSuppressed = true; exp = 0; }
+    } catch { /* 選配 */ }
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
@@ -37092,7 +37337,7 @@ __exports.default = {
       p.kills++;
       p.fame += Math.max(0, Math.floor(L / 10));
     }
-    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${!opts?.playerLevel && gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}{NOR}\n`);
+    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${!opts?.playerLevel && gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}${planeSuppressed ? '（位面壓制：不發放跨階下界經驗）' : ''}{NOR}\n`);
     w.d.legacyCompanion?.onKill(p, npc);
   },
 
@@ -37143,6 +37388,61 @@ Object.defineProperty(__exports, "levelFactor", { enumerable: true, get: () => l
 Object.defineProperty(__exports, "damageFactor", { enumerable: true, get: () => damageFactor });
 Object.defineProperty(__exports, "bixieMultiplier", { enumerable: true, get: () => bixieMultiplier });
 Object.defineProperty(__exports, "hybridDamageReduction", { enumerable: true, get: () => hybridDamageReduction });
+};
+__defs["core/content/awe-shock.js"] = function (__exports, __require) {
+const AWE_SHOCK_TYPE = 'awe_shock';
+const AWE_SHOCK_ROUNDS = Object.freeze({
+  wuxing: 2,
+  yuanci: 3,
+  shiling: 3,
+});
+
+const WUXING_FLAME_AWE = Object.freeze([
+  {
+    key: 'qianlan',
+    name: '乾藍冰焰',
+    text: '五魔齊嘯，口中猛然噴出一團幽藍深邃的『乾藍冰焰』，虛空瞬間凝出萬道藍冰霜花！{target} 眼見連元嬰都能煉化的傳說異火近在咫尺，頓時駭得魂飛魄散、僵立原地，整整 2 回合竟驚呆得忘了催動法力！',
+  },
+  {
+    key: 'fengli',
+    name: '風離冰焰',
+    text: '五子同心魔身形化影，捲起青白交織的『風離冰焰』化作寒風龍捲席捲全場！{target} 被那股足以撕裂靈域的極寒罡風震懾得心神失守，呆愣當場 2 回合毫無反應！',
+  },
+  {
+    key: 'heishui',
+    name: '黑水冰焰',
+    text: '漆黑如墨的『黑水冰焰』自五魔口中奔湧而出，所過之處連靈氣都被凍結沉墜！{target} 望著如淵獄傾瀉般的墨黑奇焰，瞳孔驟縮、手腳發軟，驚駭呆滯足足 2 回合！',
+  },
+  {
+    key: 'xuanyu',
+    name: '玄玉寒焰',
+    text: '五魔聯手結陣，激射出晶瑩奪目的『玄玉寒焰』，漫天玉白寒芒將方圓百丈化為萬載玄冰琉璃界！{target} 被這等驚世駭俗的極寒神通震得目瞪口呆，2 回合內完全喪失反擊念頭！',
+  },
+  {
+    key: 'yinsha',
+    name: '陰煞寒焰',
+    text: '伴隨五聲淒厲魔嘯，碧灰森冷的『陰煞寒焰』驟然吞沒天穹，陰寒魔威直逼神魂本源！{target} 臉色劇變、神識瞬間一片空白，竟被這股鬼神難測的寒焰嚇傻在原地整整 2 回合！',
+  },
+]);
+
+const YUANCI_AWE_TEXT = Object.freeze(
+  '你雙手掐訣催動元磁神山，一道五色交融、瞬息化為深邃灰芒的宏大『元磁神光』橫掃天際！天地五行頓時倒轉失序，{target} 祭出的法寶靈光霎時黯淡墜落，整個人如遭雷擊般呆立當場，滿臉不可置信地望著那道鎮壓五行的灰芒，竟被這股通天徹地的宏大威勢震得徹底失神，整整 3 回合毫無還手之力！',
+);
+
+const SHILING_AWE_TEXT = Object.freeze(
+  '你神念一動，太陰、太陽與紫羅三焰轟然合流，混沌級萬火之王『噬靈天火』化作一隻遮天蔽日的五色火鳳仰天長鳴！焚天煮海、吞噬萬靈的滅世火威瞬間籠罩乾坤，{target} 只覺神識劇震、體內靈力狂瀉，被這股根本不屬於此界的無上天火徹底嚇傻，雙目呆滯僵立原地足足 3 回合動彈不得！',
+);
+
+function fillAweText(tpl, targetName) {
+  return String(tpl || '').replace(/\{target\}/g, targetName || '對手');
+}
+
+Object.defineProperty(__exports, "AWE_SHOCK_TYPE", { enumerable: true, get: () => AWE_SHOCK_TYPE });
+Object.defineProperty(__exports, "AWE_SHOCK_ROUNDS", { enumerable: true, get: () => AWE_SHOCK_ROUNDS });
+Object.defineProperty(__exports, "WUXING_FLAME_AWE", { enumerable: true, get: () => WUXING_FLAME_AWE });
+Object.defineProperty(__exports, "YUANCI_AWE_TEXT", { enumerable: true, get: () => YUANCI_AWE_TEXT });
+Object.defineProperty(__exports, "SHILING_AWE_TEXT", { enumerable: true, get: () => SHILING_AWE_TEXT });
+Object.defineProperty(__exports, "fillAweText", { enumerable: true, get: () => fillAweText });
 };
 __defs["core/daemons/life.js"] = function (__exports, __require) {
 // CHAR_D：heart_beat（戰鬥回合、恢復、忙碌、昏迷、buff）、NPC 行為（主動攻擊、閒聊、遊走、衛兵執法）、每分鐘飢渴。
@@ -44867,7 +45167,7 @@ __defs["core/daemons/leveling.js"] = function (__exports, __require) {
 // 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
 // 所有玩家都參與等級進度；p.level 未明設（舊存檔 null）時以技能上限估算，首次跳級再落地並同步補足經驗。
 const { REALMS, UNIFIED_REALM_STAGES, realmIndexOfLevel, realmStageByIndex } = __require("core/realms.js");
-
+const { planeSuppressionFor } = __require("core/fanren-realms.js");
 const REALM_CAPS = Object.freeze([
   { key: 'lianqi_zhuji', name: '練氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
   { key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期' },
@@ -45277,6 +45577,17 @@ __exports.default = {
       damageShare = opts.share ?? 1;
     }
     this.ensure(p);
+    // v117 位面壓制：壓制期間下界擊殺不發放跨階經驗、不觸發越級跳級（任務／掉落／靈寵成長仍照常）。
+    try {
+      const ps = planeSuppressionFor(p);
+      if (ps?.suppressed) {
+        return {
+          leaped: false, rawJump: 0, regularExp: 0, multiplier: 1, target: this.levelOf(p),
+          capped: false, overflow: 0, realmKey: this.realmInfoFor(p, this.levelOf(p)).key,
+          reason: 'plane_suppressed', planeSuppressed: true, plane: ps.plane, effectiveLevel: ps.effectiveLevel,
+        };
+      }
+    } catch { /* 選配 */ }
     try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
     const playerLevel = Number.isFinite(Number(opts.playerLevel))
       ? Math.max(1, Math.round(Number(opts.playerLevel)))
@@ -46493,8 +46804,6 @@ __exports.default = {
 Object.defineProperty(__exports, "SECT_CONTRIB_COSTS", { enumerable: true, get: () => SECT_CONTRIB_COSTS });
 };
 __defs["core/daemons/partner.js"] = function (__exports, __require) {
-// v116 女修雙修系統：《顛鳳培元功》四重功力反哺（10%→35%）、3 人隨行、後備 30% 被動、
-// 替換輪換與雙修夥伴（15 位非掌門女角）。資料存 p.partner。
 const { RENJIE_WOMEN, RENJIE_WOMAN_BY_ID } = __require("core/content/renjie-sects.js");
 
 const DIANFENG_TIERS = Object.freeze([
@@ -46517,7 +46826,6 @@ function resolvePartnerWoman(ref) {
   const low = raw.toLowerCase();
   const hit = RENJIE_WOMEN.find((w) => w.id === low || w.name === raw || baseName(w.name) === baseName(raw));
   if (hit) return hit;
-  // 依名稱前二字（如「南宮」）也比對，方便指令輸入。
   return RENJIE_WOMEN.find((w) => baseName(w.name).includes(baseName(raw))) || null;
 }
 
@@ -46534,7 +46842,6 @@ __exports.default = {
     if (!s.roster || typeof s.roster !== 'object' || Array.isArray(s.roster)) s.roster = {};
     if (!Array.isArray(s.active)) s.active = [];
     if (!Array.isArray(s.bench)) s.bench = [];
-    // 清理不存在的女角
     for (const id of Object.keys(s.roster)) if (!RENJIE_WOMAN_BY_ID[id]) delete s.roster[id];
     s.active = [...new Set(s.active.filter((id) => s.roster[id]))].slice(0, PARTNER_ACTIVE_LIMIT);
     s.bench = [...new Set(s.bench.filter((id) => s.roster[id] && !s.active.includes(id)))];
@@ -46580,12 +46887,10 @@ __exports.default = {
       const w = RENJIE_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w || !rec) continue;
-      // 女修等級隨主角戰鬥經驗同步成長（基礎為其原著初始等級）。
       rec.level = Math.min(1110, Math.max(w.level, L));
     }
   },
 
-  // 收錄雙修女角：dualcult <女角>；需已修《顛鳳》且達第一重（L230）。
   dualcult(p, ref = '') {
     const s = this.ensure(p);
     if (!s) return '只有修士本人能收錄雙修夥伴。\n';
@@ -46657,7 +46962,6 @@ __exports.default = {
       const w = RENJIE_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w || !rec) continue;
-      // 第二重起，特殊體質女修（南宮婉 1.3／紫靈／樂上師 1.25／梅凝 1.4 等）反哺效率額外乘算。
       const mul = tier >= 2 ? (Number(w.mul) || 1) : 1;
       activePct += info.pct * 100 * mul;
     }
@@ -46712,7 +47016,7 @@ __exports.default = {
       `  隨行雙修位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）：${s.active.map((id) => baseName(RENJIE_WOMAN_BY_ID[id]?.name || id)).join('、') || '（空）'}｜總反哺 ${b.activePct}%`,
       `  後備靈寵欄（${s.bench.length}）：${s.bench.map((id) => baseName(RENJIE_WOMAN_BY_ID[id]?.name || id)).join('、') || '（空）'}｜背景被動 30% 合計 ${b.benchPct}%${b.tier >= 4 ? '（道侶圓滿後備光環 ×1.30）' : ''}`,
       `  合計功力加乘：+${b.totalPct}%（攻擊／法力上限同步增幅；戰鬥攻防已套用）`,
-      `  可收錄女角（15 位全非掌門）：${RENJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
+      `  可收錄女角（17 位全非掌門）：${RENJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       '  指令：partner learn｜dualcult <女角／id>｜partner active <女角>｜partner bench <女角>｜partner status。',
     ];
     return lines.join('\n') + '\n';
@@ -46744,8 +47048,6 @@ Object.defineProperty(__exports, "DIANFENG_MANUAL", { enumerable: true, get: () 
 Object.defineProperty(__exports, "resolvePartnerWoman", { enumerable: true, get: () => resolvePartnerWoman });
 };
 __defs["core/daemons/flame.js"] = function (__exports, __require) {
-// v116 五色寒焰／元磁神光／五行補靈根／元合五極山／噬靈天火五階進化。
-// 狀態存於 p.coldFlames、p.wuziUpgraded、p.fiveRoots、p.fiveMountains、p.yuanheWujishan、p.flames。
 const COLD_FLAMES = Object.freeze([
   { key: 'qianlan', id: 'renjie/qianlan-bingyan', name: '乾藍冰焰', aliases: ['乾藍冰焰', '干蓝冰焰', 'qianlan', 'qianlan-bingyan'], where: '虛天殿拉鼎台／寒驪上人' },
   { key: 'fengli', id: 'renjie/fengli-bingyan', name: '風離冰焰', aliases: ['風離冰焰', '风离冰焰', 'fengli', 'fengli-bingyan'], where: '小極宮白夢馨（L810）' },
@@ -46820,7 +47122,6 @@ __exports.default = {
     for (const k of ['qianlan', 'puluo', 'taiyin', 'taiyang', 'shiling']) if (typeof fl.has[k] !== 'boolean') fl.has[k] = false;
     fl.stage = Math.max(0, Math.min(5, Math.floor(Number(fl.stage) || 0)));
     fl.taiyinBoosted = !!fl.taiyinBoosted;
-    // 收集五焰後同步乾藍印記
     if (p.coldFlames.includes('qianlan') && fl.stage === 0) { fl.has.qianlan = true; fl.stage = 1; }
     return p;
   },
@@ -46915,7 +47216,6 @@ __exports.default = {
     this.ensure(p);
     const raw = String(arg || '').trim();
     const low = raw.toLowerCase();
-    // Stage 5：三火合一＋靈族噬炎 → 噬靈天火
     if (!raw || /^(shiling|噬靈天火|噬灵天火|三火合一|all)$/i.test(raw)) {
       if (p.flames.has.shiling) return { ok: true, already: true, text: '噬靈天火（第 5 階）已成形，可 flame infuse <兵器> 附魔。' };
       if (!(p.flames.has.puluo && p.flames.has.taiyin && p.flames.has.taiyang)) {
@@ -46927,7 +47227,6 @@ __exports.default = {
       p.flames.stage = 5;
       return { ok: true, stage: 5, text: '【噬靈天火】誕生（第 5 階）！太陰火鳥吞噬紫羅極火、太陽精火與靈族噬炎，化形五色火鳥自主協戰；可吞噬敵方法寶靈力與魔氣。' };
     }
-    // Stage 2：乾藍冰焰＋六翼霜蚣寒氣 → 紫羅極火
     if (/^(qianlan|乾藍|干蓝|qianlan-bingyan|shuangwugong|六翼霜蚣|紫羅極火|紫罗极火|puluo)$/i.test(raw) || (raw.includes('乾藍') || raw.includes('qianlan'))) {
       if (p.flames.has.puluo) return { ok: true, already: true, text: '紫羅極火已在火焰體系中（第 2 階）。' };
       if (!p.coldFlames.includes('qianlan')) return { ok: false, error: '尚未收取【乾藍冰焰】本源火種（flame absorb qianlan）。' };
@@ -47063,7 +47362,6 @@ __exports.default = {
     return `用法：flame｜flame absorb <寒焰／太陰真火／太陽精火／萬年玄玉>｜flame fuse qianlan shuangwugong｜flame fuse｜flame infuse <兵器>。\n`;
   },
 
-  // 傳回 null 表示非火焰類 refine 指令（交由 refine blood 等既有邏輯）。
   refine(p, arg = '') {
     const raw = String(arg || '').trim();
     if (/^(puppet|傀儡)\b/i.test(raw)) {
@@ -47140,8 +47438,6 @@ Object.defineProperty(__exports, "FIVE_MOUNTAINS", { enumerable: true, get: () =
 Object.defineProperty(__exports, "FIRE_STAGES", { enumerable: true, get: () => FIRE_STAGES });
 };
 __defs["core/daemons/renjie.js"] = function (__exports, __require) {
-// v116 人界篇：開局曲魂四階強化鏈（凡軀鐵屍→血煉曲魂→玄骨煞妖→血煞魔屍）與
-// 人界五靈寵（血玉蜘蛛・六翼霜蚣・噬金蟲・啼魂・銀月）。
 const QUHUN_STAGES = Object.freeze([
   { stage: 1, name: '曲魂', form: '凡軀鐵屍', minLevel: 1, maxHp: 800, skills: ['七玄鐵拳'], desc: '墨居仁煉屍；無視低階毒霧與疼痛，主動替主角承擔 30% 近戰傷害。' },
   { stage: 2, name: '血煉曲魂', form: '血煉築基', minLevel: 250, maxHp: 2600, skills: ['血煞重擊'], desc: '以血凝五行丹與築基妖丹祭煉；可雙線分神控寶，解鎖【血煞重擊】。' },
@@ -47185,7 +47481,6 @@ __exports.default = {
     return Number.isFinite(L) ? L : 1;
   },
 
-  // ---------- 曲魂四階 ----------
   quhunInfo(p) {
     this.ensure(p);
     const s = QUHUN_STAGES.find((x) => x.stage === p.quhun.stage) || QUHUN_STAGES[0];
@@ -47269,7 +47564,6 @@ __exports.default = {
     return '用法：quhun（狀態）｜quhun upgrade｜quhun deploy｜quhun recall。\n';
   },
 
-  // 近戰承傷：開局曲魂主動替主角承擔 30% 近戰傷害（扣實體 HP）。
   quhunAbsorb(p, dmg) {
     const q = this._quhunSlot(p);
     if (!q || (q.slot.hp || 0) <= 0) return 0;
@@ -47280,7 +47574,6 @@ __exports.default = {
     return want;
   },
 
-  // ---------- 人界五靈寵 ----------
   ensurePets(p) {
     this.ensure(p);
     const w = this.world;
@@ -47386,7 +47679,6 @@ __exports.default = {
     if (!w?.renjieInstalled) return 1;
     const b = this.humanPetBonus(t);
     if (!b.count) return 1;
-    // 血玉蜘蛛寒絲破禁、六翼霜蚣凍結：面對鬼道／妖獸攻勢略減傷。
     if ((b.xueyu || b.shuangwugong) && this.isGhostTarget(a)) return 0.92;
     return 1;
   },
@@ -59259,8 +59551,15 @@ const { findIn, findLiving } = __require("core/parser.js");
 
 __exports.default = [
   {
-    name: 'travel', aliases: ['tr', '前往'], usage: 'travel [地標|房間名|quest]', help: '自動走到某個地方（每秒一步，戰鬥或被擋住就停下）。不加參數會列出地標；travel quest 前往目前任務的地點。',
+    name: 'travel', aliases: ['tr', '前往'], usage: 'travel [地標|房間名|quest|plane <renjie|lingjie|xianjie>]', help: '自動走到某個地方（每秒一步，戰鬥或被擋住就停下）。不加參數會列出地標；travel quest 前往目前任務的地點；travel plane <人界／靈界／仙界> 跨界往返（需已解鎖對應飛昇里程碑，返回低階位面時功力受位面壓制）。',
     fn(me, arg, w) {
+      const raw = String(arg || '').trim();
+      const m = raw.match(/^(?:plane|位面|跨界)\s+(.+)$/i);
+      if (m) {
+        const out = w.d.lingjie?.travelPlane?.(me, m[1].trim());
+        if (out === undefined) return me.tell('位面系統尚未開啟。\n');
+        return me.tell(String(out).endsWith('\n') ? out : `${out}\n`);
+      }
       w.d.nav.travel(me, arg);
     },
   },

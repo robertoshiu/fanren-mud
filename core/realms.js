@@ -11,6 +11,8 @@ import {
   fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap,
   lingjieRealmOf, lingjieStageOf, immortalRealmOf,
   UNIFIED_REALM_STAGES, IMMORTAL_REALM_STAGES, ALL_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel,
+  PLANE_LEVEL_CAPS, PLANE_SUPPRESSION_LABELS, normalizePlane, planeOfRoom, trueLevelOfPlayer,
+  effectiveLevelForPlane, playerCurrentPlane, planeSuppressionFor, planeSuppressionTag,
 } from './fanren-realms.js';
 import { FANREN_SECT_FAMILIES } from './content/fanren-sect-families.js';
 
@@ -170,4 +172,6 @@ export {
   fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap,
   lingjieRealmOf, lingjieStageOf, immortalRealmOf,
   UNIFIED_REALM_STAGES, IMMORTAL_REALM_STAGES, ALL_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel,
+  PLANE_LEVEL_CAPS, PLANE_SUPPRESSION_LABELS, normalizePlane, planeOfRoom, trueLevelOfPlayer,
+  effectiveLevelForPlane, playerCurrentPlane, planeSuppressionFor, planeSuppressionTag,
 };

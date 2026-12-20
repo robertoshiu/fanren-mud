@@ -5,6 +5,7 @@
 import {
   fanrenRealmOf, fanrenStageOf, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, activeLevelCap,
   IMMORTAL_REALMS, LINGJIE_REALMS, LINGJIE_REALM_STAGES, PLANES,
+  normalizePlane, planeSuppressionFor, planeSuppressionTag, effectiveLevelForPlane,
 } from '../fanren-realms.js';
 import {
   JINGZHE_FORMS, JINGZHE_FORM_BY_ID, JINGZHE_BLOOD_ITEMS, JINGZHE_ALTERNATES,
@@ -1775,7 +1776,7 @@ const lingjieDaemon = {
     const lines = [
       '╔══════════ 《凡人修仙傳・靈界篇》fanren-mud 續作狀態 ══════════╗',
       `  出身：${o?.name || s.origin}｜位面：${PLANES.lingjie.name}（${PLANES.lingjie.currency}／${PLANES.lingjie.powerUnit}）｜所在：${p.room?.()?.name || '—'}`,
-      `  主等級：L${L}（法修／主戰力軌，體修不覆寫）｜體修：L${bodyMods ? (p.fanren?.body?.tiLevel || 1) : 1}（獨立鍛鍊）｜法修境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${IMMORTAL_LEVEL_CAP}（靈界 L2026→仙界 L4599）`,
+      `  主等級：L${L}（法修／主戰力軌，體修不覆寫）｜體修：L${bodyMods ? (p.fanren?.body?.tiLevel || 1) : 1}（獨立鍛鍊）｜法修境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${IMMORTAL_LEVEL_CAP}（靈界 L2026→仙界 L4599）${planeSuppressionFor(p).tag ? `｜{HIY}${planeSuppressionFor(p).tag}{NOR}（實戰有效 L${planeSuppressionFor(p).effectiveLevel}）` : ''}`,
       `  法體雙修：${bodyStage?.label || '銅皮境'}｜${bodyMods?.school === 'pure_fa' ? '純法修' : bodyMods?.school === 'pure_ti' ? '純體修' : '法體雙修'}（比例 ${Math.round((bodyMods?.ratio || 0) * 100)}%）｜共鳴 ×${(bodyMods?.resonanceBonus || 1).toFixed(2)}｜辟穀：${bodyMods?.autoBigu ? '已辟穀' : '一般'}｜輸入 body／temper／stance`,
       `  靈根：${rp.primary ? `${rp.primary.name}（${rp.primary.rate} 倍・純度 ${rp.purity}%）` : '尚未覺醒'}｜副異靈根：${rp.secondary ? rp.secondary.name : '未覺醒'}｜有效吸納：${rp.effectiveRate}x${rp.lateBloom ? '（大乘後期反超）' : ''}`,
       `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈石：${p.gold}`,
@@ -1807,6 +1808,43 @@ const lingjieDaemon = {
     try { return installRenjieWorld(w); } catch (e) { w.log?.('人界篇世界掛載失敗', e?.stack || e); return { rooms: 0, portals: 0, zones: 0, error: String(e?.message || e) }; }
   },
   isRenjieInstalled() { return !!this.world?.renjieInstalled; },
+  // ── v117 三界逆向回溯：travel plane <renjie|lingjie|xianjie> ──────────────
+  travelPlane(p, ref = '') {
+    const target = normalizePlane(ref);
+    if (!target) return '用法：travel plane <renjie|lingjie|xianjie>（人界／靈界／仙界）。';
+    if (!p?.isPlayer) return '只有修士本人能跨界往返。';
+    if (p.isFighting()) return '戰鬥中無法跨界；請先脫離戰鬥。';
+    const w = this.world;
+    const L = Number(w?.d?.leveling?.levelOf?.(p) || p.level || 1);
+    const s = this.ensureState(p);
+    let dest = null;
+    let via = '';
+    if (target === 'renjie') {
+      if (!(s?.active || L > 1110)) return '尚未飛昇靈界，無法由高位面回溯人界。';
+      if (!w.renjieInstalled) this.installRenjie();
+      dest = w.room('w-renjie-kunwu/space-node-storm-eye') || w.room('w-renjie-jingzhou/tainan-gate');
+      via = '昆吾山空間節點';
+    } else if (target === 'lingjie') {
+      if (L <= 1110 && !s?.active && !w.lingjieInstalled) return '尚未解鎖靈界（須達煉虛 L1111+ 或完成飛昇）。';
+      if (!w.lingjieInstalled && typeof this.install === 'function') {
+        try { this.install(); } catch { /* 非純靈界共用世界可能無需掛載 */ }
+      }
+      dest = w.room('w-lingjie-tianyuan/feisheng-platform') || w.room('w-lingjie-mojie/feisheng-immortal-dais') || w.room('w-lingjie-tianyuan/feisheng-platform');
+      via = '靈界飛昇台';
+    } else if (target === 'xianjie') {
+      if (!(w.xianjieInstalled || L >= 2027 || p.fanren?.xianjie)) return '尚未飛昇仙界（須突破真仙或完成仙界飛昇）。';
+      if (!w.xianjieInstalled) this.installXianjie();
+      dest = w.room('w-xianjie-linghuan/linghuan-dais') || w.room('w-xianjie-linghuan/luopo-valley');
+      via = '仙界接引台';
+    }
+    if (!dest) return `目標位面「${target}」尚未掛載，無法前往。`;
+    w.d.move.teleport(p, dest);
+    const ps = planeSuppressionFor(p, target);
+    const sup = ps.tag
+      ? `｜{HIY}${ps.tag}{NOR}真實等級 L${ps.realLevel} 暫壓為實戰有效 L${ps.effectiveLevel}`
+      : `｜真實等級 L${ps.realLevel}（在此位面無額外壓制）`;
+    return `已循${via}跨界抵達【${dest.name}】（${({ renjie: '人界', lingjie: '靈界', xianjie: '仙界' })[target]}）${sup}。`;
+  },
   renjieText(p) {
     const w = this.world;
     const R = w.d?.renjie;
@@ -1818,7 +1856,7 @@ const lingjieDaemon = {
     const fl = FL?.stageOf?.(p) || 0;
     return [
       '══════ 人界篇（L1–L1110 化神圓滿→跨界靈界）══════',
-      `  九大區域（${RENJIE_ROOM_COUNT} 房・24 門派・15 位雙修女角）：${w.renjieInstalled ? `已掛載（${w.renjieRoomCount || RENJIE_ROOM_COUNT} 房、${w.renjiePortalCount || 0} 座傳送陣）` : '未掛載（輸入 lingjie renjie install）'}`,
+      `  九大區域（${RENJIE_ROOM_COUNT} 房・25 門派・17 位雙修女角）：${w.renjieInstalled ? `已掛載（${w.renjieRoomCount || RENJIE_ROOM_COUNT} 房、${w.renjiePortalCount || 0} 座傳送陣）` : '未掛載（輸入 lingjie renjie install）'}`,
       `  曲魂（開局跟班）：第 ${q?.stage || 1}/4 階【${q?.name || '曲魂'}・${q?.form || '凡軀鐵屍'}】（quhun｜quhun upgrade｜quhun deploy）`,
       `  女修雙修《顛鳳培元功》：${b?.learned ? `第 ${b.tier} 重（反哺 +${b.totalPct}%）` : '未修成（partner learn）'}｜隨行 ${b?.active || 0}/3｜後備 ${b?.bench || 0}`,
       `  人界靈寵（5 大）：已收服 ${pets?.count || 0}/5（pet 人界靈寵｜pet tame <靈寵>）`,

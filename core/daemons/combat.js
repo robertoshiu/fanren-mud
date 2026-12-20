@@ -5,7 +5,12 @@ import { fill, pronoun, span, markMoves, resolveSpans, WEAPON_COLOR } from '../t
 import {
   FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP,
   fanrenRealmOf, fanrenStageOf, fanrenRealmGap, fanrenLevelGap,
+  effectiveLevelForPlane, planeOfRoom, planeSuppressionFor,
 } from '../fanren-realms.js';
+import {
+  AWE_SHOCK_TYPE, AWE_SHOCK_ROUNDS, WUXING_FLAME_AWE,
+  YUANCI_AWE_TEXT, SHILING_AWE_TEXT, fillAweText,
+} from '../content/awe-shock.js';
 
 // 閃避與招架判定的權重（0.5 讓命中率約五到六成，戰鬥節奏較快）
 const DEFENSE = 0.5;
@@ -60,6 +65,17 @@ function _levelOf(x) {
   const power = Number(x?.world?.d?.skills?.power?.(x));
   return Number.isFinite(power) ? Math.max(1, Math.round(power)) : 1;
 }
+// v117 位面壓制：依所在房間位面換算有效等級（人界 L1110／靈界 L2026／仙界 L4599）。
+function _planeOfEntity(x) {
+  if (!x || typeof x !== 'object') return null;
+  const room = typeof x.room === 'function' ? x.room() : null;
+  return planeOfRoom(room?.zone || room?.id || '');
+}
+function _effectiveLevelOf(x) {
+  const base = _levelOf(x);
+  const plane = _planeOfEntity(x);
+  return plane ? effectiveLevelForPlane({ level: base }, plane) : base;
+}
 
 // 對外公開：目前等級在凡修三境的那一境、哪個小階段。
 export function levelInfo(level) {
@@ -81,8 +97,8 @@ export function levelInfo(level) {
 
 // 未經大境界修正的原始等級差（clamp ±45）；供 UI／測試對照。
 export function rawLevelGap(aLevel, bLevel) {
-  const a = _levelOf(aLevel);
-  const b = _levelOf(bLevel);
+  const a = _effectiveLevelOf(aLevel);
+  const b = _effectiveLevelOf(bLevel);
   const lim = Math.max(a, b) >= 1111 ? LINGJIE_LEVEL_DIFF_CLAMP : LEVEL_DIFF_CLAMP;
   return Math.max(-lim, Math.min(lim, Math.round(a - b)));
 }
@@ -90,14 +106,14 @@ export function rawLevelGap(aLevel, bLevel) {
 // 完整等級差：同大境界為 clamp 後的 ±45；跨大境界由 fanrenLevelGap 再加權重，
 // 讓「差 500 級」仍被限制在有限範圍（約 ±174.6），而不是無限放大。
 export function levelGap(aLevel, bLevel) {
-  return fanrenLevelGap(_levelOf(aLevel), _levelOf(bLevel));
+  return fanrenLevelGap(_effectiveLevelOf(aLevel), _effectiveLevelOf(bLevel));
 }
 
 // 大境界壓制係數：高境界打低境界 >1（元嬰 1.42、化神 1.72；跨兩境平方），
 // 低打高為倒數。L1–458 的 legacy 境界不參與此倍率，維持既有戰鬥手感。
 export function realmSuppression(aLevel, bLevel) {
-  const a = _levelOf(aLevel);
-  const b = _levelOf(bLevel);
+  const a = _effectiveLevelOf(aLevel);
+  const b = _effectiveLevelOf(bLevel);
   const gap = fanrenRealmGap(a, b);
   if (!gap) return 1;
   const higherLevel = gap > 0 ? a : b;
@@ -111,8 +127,8 @@ export function realmSuppression(aLevel, bLevel) {
 // 最終傷害係數：同階等級差（±35%）× 大境界壓制，整體夾在 0.25–2.2。
 // 對 L1–458 雙方（既有江湖／新地圖前期）一律回 1，不擾動舊有戰鬥公式與測試。
 export function levelFactor(a, b) {
-  const aLevel = _levelOf(a);
-  const bLevel = _levelOf(b);
+  const aLevel = _effectiveLevelOf(a);
+  const bLevel = _effectiveLevelOf(b);
   if (Math.max(aLevel, bLevel) < 459) return 1;
   const lim = Math.max(aLevel, bLevel) >= 1111 ? LINGJIE_LEVEL_DIFF_CLAMP : LEVEL_DIFF_CLAMP;
   const rawGap = Math.max(-lim, Math.min(lim, Math.round(aLevel - bLevel)));
@@ -385,6 +401,8 @@ export default {
     this.world.d.formation?.onCombatEnd?.([a, t]);
     if (a.spar?.player === t) this.endSpar(a);
     else if (t.spar?.player === a) this.endSpar(t);
+    this._clearAweShock(a);
+    this._clearAweShock(t);
   },
 
   // ---------- 切磋練功：和標了 spar 的正義人物過招 ----------
@@ -544,6 +562,25 @@ export default {
       return;
     }
     if (a.busy > 0 || a.unconscious > 0) return;
+    // v117 震撼失神（awe_shock）：心神劇震、驚呆失神；無視一般物理掙脫。每回合消耗 1 回，期滿回神。
+    if (a.fiveElementSeal?.rounds > 0) {
+      a.fiveElementSeal.rounds--;
+      if (a.fiveElementSeal.rounds <= 0) delete a.fiveElementSeal;
+    }
+    if (a.aweShock?.type === AWE_SHOCK_TYPE && a.aweShock.rounds > 0) {
+      const sh = a.aweShock;
+      sh.rounds--;
+      if (sh.rounds <= 0) {
+        const lab = sh.label || '震撼失神';
+        delete a.aweShock;
+        if (a.stunType === AWE_SHOCK_TYPE) delete a.stunType;
+        if (a.isPlayer) a.tell(`{HIY}你從【${lab}】的震撼失神中回過神來，重新掌握了身體！{NOR}\n`);
+        else if (a.room?.()) this.msg(a.room(), `{HIC}$n從【${lab}】的震撼失神中回過神來。{NOR}`, a, a);
+      } else if (a.isPlayer) {
+        a.tell(`{HIY}你仍陷於【${sh.label || '震撼失神'}】的震撼失神中（剩 ${sh.rounds} 回合），動彈不得！{NOR}\n`);
+      }
+      return;
+    }
     // 拚命的戰鬥裡，有人昏倒就先補上致命的一擊，免得他醒來又爬起來
     let t = a.targets.find((x) => x.unconscious > 0 && this.lethal(a, x)) || a.targets.find((x) => x.unconscious <= 0) || a.targets[0];
     if (t.unconscious > 0) {
@@ -582,6 +619,7 @@ export default {
     if (r.msg) this.msg(a.room(), r.msg, a, t);
     if (r.skip || !(r.dmg > 0)) return false;
     this.receiveDamage(t, r.dmg, a, { cat: 'unarmed', source: 'deployed-entity', entity: 'wuzi-tongxinmo' });
+    if (a.wuziUpgraded && !t.dead && t.unconscious <= 0) this.triggerWuxingAwe(a, t);
     return true;
   },
 
@@ -826,11 +864,94 @@ export default {
     if (a.isPlayer && rng.chance(0.25)) this.combatGain(a, cat, sp, (1 + rng.int(3)) * S.COMBAT_MULT);
     w.d.cultivate?.absorb(a, t);
     this.receiveDamage(t, dmg, a, { crit, cat });
+    if (a.isPlayer && t && !t.dead && t.env) this.maybeAweShockOnAttack(a, t, opts);
     if (a.isPlayer) w.d.jobtree?.onDealDamage?.(a, t, dmg);
     if (a.isPlayer) w.d.enchant?.onHit?.(a, t, dmg, { crit, cat });
     return { result, dmg };
   },
 
+  // ---------- v117 震撼失神（awe_shock）控場 ----------
+  isAweShocked(t) {
+    return !!(t?.aweShock && t.aweShock.type === AWE_SHOCK_TYPE && t.aweShock.rounds > 0);
+  },
+  aweShockRemaining(t) {
+    return this.isAweShocked(t) ? t.aweShock.rounds : 0;
+  },
+  _clearAweShock(t) {
+    if (!t) return;
+    if (t.aweShock) delete t.aweShock;
+    if (t.stunType === AWE_SHOCK_TYPE) delete t.stunType;
+    if (t.fiveElementSeal) delete t.fiveElementSeal;
+  },
+  applyAweShock(t, a, kind = 'wuxing', opts = {}) {
+    if (!t || t.dead || t.unconscious > 0) return false;
+    if (this.isAweShocked(t)) return false;
+    const rounds = Number(opts.rounds) || AWE_SHOCK_ROUNDS[kind] || 2;
+    const label = opts.label || ({ wuxing: '五色寒焰', yuanci: '元磁神光', shiling: '噬靈天火' })[kind] || '震撼失神';
+    t.aweShock = {
+      type: AWE_SHOCK_TYPE, stunType: AWE_SHOCK_TYPE, kind, rounds, label,
+      source: a?.id || null, at: this.world?.pulses || 0,
+    };
+    t.stunType = AWE_SHOCK_TYPE;
+    if (kind === 'yuanci') {
+      t.fiveElementSeal = { type: 'five_element_seal', rounds, at: this.world?.pulses || 0 };
+    }
+    return true;
+  },
+  _aweMsg(a, t, text) {
+    const room = a?.room?.() || t?.room?.();
+    if (!room) return;
+    this.msg(room, text, a, t, {}, { minor: false });
+  },
+  _qualifiesWuxingAwe(t) {
+    if (!t || t.dead) return false;
+    const lvl = _effectiveLevelOf(t);
+    const flags = t.flags instanceof Set ? [...t.flags] : (Array.isArray(t.flags) ? t.flags : (t.proto?.flags || []));
+    const demon = flags.some((f) => ['demon', 'mo', 'moyu', 'mohua', 'yidu'].includes(f))
+      || /魔修|魔道|魔門|魔门|魔族|魔君|魔祖|魔帝|元剎|元刹|古魔|魔魂|聖祖|圣祖|demon/i.test(`${t.name || ''} ${t.title || ''} ${t.protoId || ''}`);
+    return demon || lvl <= 986;
+  },
+  triggerWuxingAwe(a, t) {
+    if (!a || !t || t.dead || t.unconscious > 0) return false;
+    if (!this._qualifiesWuxingAwe(t)) return false;
+    const pick = this.world?.rng?.pick ? this.world.rng.pick(WUXING_FLAME_AWE) : WUXING_FLAME_AWE[0];
+    if (!this.applyAweShock(t, a, 'wuxing', { rounds: 2, label: pick.name })) return false;
+    this._aweMsg(a, t, `{HIM}【五色寒焰・${pick.name}】{NOR}${fillAweText(pick.text, t.name)}`);
+    return true;
+  },
+  triggerYuanciAwe(a, t) {
+    if (!a || !t || t.dead) return false;
+    if (!this.applyAweShock(t, a, 'yuanci', { rounds: 3, label: '元磁神光' })) return false;
+    this._aweMsg(a, t, fillAweText(YUANCI_AWE_TEXT, t.name));
+    return true;
+  },
+  triggerShilingAwe(a, t) {
+    if (!a || !t || t.dead) return false;
+    const w = this.world;
+    if (t.flameAweUntil && (w?.pulses || 0) < t.flameAweUntil) return false;
+    if (!this.applyAweShock(t, a, 'shiling', { rounds: 3, label: '噬靈天火' })) return false;
+    t.flameAweUntil = (w?.pulses || 0) + 32;
+    if (a.isPlayer && Number.isFinite(a.maxNeili)) {
+      const before = Number(a.neili) || 0;
+      const gain = Math.max(1, Math.round(a.maxNeili * 0.1));
+      a.neili = Math.min(a.maxNeili, before + gain);
+      if (a.neili > before && typeof a.tell === 'function') {
+        a.tell(`{HIG}噬靈天火吞噬${t.name}的法寶靈力與魔氣，為你回復 ${a.neili - before} 點內力！{NOR}\n`);
+      }
+    }
+    this._aweMsg(a, t, fillAweText(SHILING_AWE_TEXT, t.name));
+    return true;
+  },
+  maybeAweShockOnAttack(a, t, opts = {}) {
+    if (!a?.isPlayer || !t || t.dead || t.unconscious > 0) return false;
+    const sp = String(opts.skill || '');
+    const name = String(opts.special || '');
+    if (sp === 'yuanci-shenguang' || /元磁神光|元磁鎮壓|元磁镇压|星辰磁爆/.test(name)) return this.triggerYuanciAwe(a, t);
+    let stage = 0;
+    try { stage = Number(this.world?.d?.flame?.stageOf?.(a)) || 0; } catch { stage = 0; }
+    if (stage >= 5) return this.triggerShilingAwe(a, t);
+    return false;
+  },
   baseDamage(a, cat, bare = false) {
     // 怪物的強度已經由等級決定，武器只算一半，免得帶把好兵器的首領傷害翻倍。
     // v110 多兵器：主兵器 100%，其餘每把折算 25%（學《百脈煉寶訣》後 35%）；總倍率上限 2.0（煉寶訣 2.4）。
@@ -984,12 +1105,14 @@ export default {
     const room = t.room();
     t.unconscious = 4;
     t.busy = 0;
+    this._clearAweShock(t);
     if (room) this.msg(room, '{HIR}$n眼前一黑，腳下一個踉蹌，昏倒在地。{NOR}', a || t, t);
     for (const x of [...t.targets]) if (!this.lethal(x, t)) this.stopFight(x, t);
     if (t.isPlayer) t.tell('{HIR}你眼前一黑，什麼都不知道了……{NOR}\n');
   },
 
   wake(t) {
+    this._clearAweShock(t);
     t.unconscious = 0;
     t.hp = Math.max(t.hp, Math.ceil(t.maxHp * 0.1));
     t.room()?.broadcast(`${t.name}慢慢睜開眼睛，清醒了過來。\n`, t);
@@ -1337,6 +1460,12 @@ export default {
       gapMult = Number(w.d.leveling.smallGapMultiplier?.(pLvl, npc)) || 1;
       if (gapMult > 1) exp = Math.round(exp * gapMult);
     }
+    // v117 位面壓制：下界目標不額外發放跨階溢出經驗（任務、掉落、擊殺與靈寵成長仍照常）。
+    let planeSuppressed = false;
+    try {
+      const ps = planeSuppressionFor(p);
+      if (ps?.suppressed) { planeSuppressed = true; exp = 0; }
+    } catch { /* 選配 */ }
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
@@ -1350,7 +1479,7 @@ export default {
       p.kills++;
       p.fame += Math.max(0, Math.floor(L / 10));
     }
-    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${!opts?.playerLevel && gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}{NOR}\n`);
+    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${!opts?.playerLevel && gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}${planeSuppressed ? '（位面壓制：不發放跨階下界經驗）' : ''}{NOR}\n`);
     w.d.fatima?.onKill(p, npc);
   },
 

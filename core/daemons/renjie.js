@@ -1,5 +1,3 @@
-// v116 人界篇：開局曲魂四階強化鏈（凡軀鐵屍→血煉曲魂→玄骨煞妖→血煞魔屍）與
-// 人界五靈寵（血玉蜘蛛・六翼霜蚣・噬金蟲・啼魂・銀月）。
 export const QUHUN_STAGES = Object.freeze([
   { stage: 1, name: '曲魂', form: '凡軀鐵屍', minLevel: 1, maxHp: 800, skills: ['七玄鐵拳'], desc: '墨居仁煉屍；無視低階毒霧與疼痛，主動替主角承擔 30% 近戰傷害。' },
   { stage: 2, name: '血煉曲魂', form: '血煉築基', minLevel: 250, maxHp: 2600, skills: ['血煞重擊'], desc: '以血凝五行丹與築基妖丹祭煉；可雙線分神控寶，解鎖【血煞重擊】。' },
@@ -43,7 +41,6 @@ export default {
     return Number.isFinite(L) ? L : 1;
   },
 
-  // ---------- 曲魂四階 ----------
   quhunInfo(p) {
     this.ensure(p);
     const s = QUHUN_STAGES.find((x) => x.stage === p.quhun.stage) || QUHUN_STAGES[0];
@@ -127,7 +124,6 @@ export default {
     return '用法：quhun（狀態）｜quhun upgrade｜quhun deploy｜quhun recall。\n';
   },
 
-  // 近戰承傷：開局曲魂主動替主角承擔 30% 近戰傷害（扣實體 HP）。
   quhunAbsorb(p, dmg) {
     const q = this._quhunSlot(p);
     if (!q || (q.slot.hp || 0) <= 0) return 0;
@@ -138,7 +134,6 @@ export default {
     return want;
   },
 
-  // ---------- 人界五靈寵 ----------
   ensurePets(p) {
     this.ensure(p);
     const w = this.world;
@@ -244,7 +239,6 @@ export default {
     if (!w?.renjieInstalled) return 1;
     const b = this.humanPetBonus(t);
     if (!b.count) return 1;
-    // 血玉蜘蛛寒絲破禁、六翼霜蚣凍結：面對鬼道／妖獸攻勢略減傷。
     if ((b.xueyu || b.shuangwugong) && this.isGhostTarget(a)) return 0.92;
     return 1;
   },

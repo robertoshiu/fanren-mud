@@ -5,8 +5,15 @@ import { findIn, findLiving } from '../parser.js';
 
 export default [
   {
-    name: 'travel', aliases: ['tr', '前往'], usage: 'travel [地標|房間名|quest]', help: '自動走到某個地方（每秒一步，戰鬥或被擋住就停下）。不加參數會列出地標；travel quest 前往目前任務的地點。',
+    name: 'travel', aliases: ['tr', '前往'], usage: 'travel [地標|房間名|quest|plane <renjie|lingjie|xianjie>]', help: '自動走到某個地方（每秒一步，戰鬥或被擋住就停下）。不加參數會列出地標；travel quest 前往目前任務的地點；travel plane <人界／靈界／仙界> 跨界往返（需已解鎖對應飛昇里程碑，返回低階位面時功力受位面壓制）。',
     fn(me, arg, w) {
+      const raw = String(arg || '').trim();
+      const m = raw.match(/^(?:plane|位面|跨界)\s+(.+)$/i);
+      if (m) {
+        const out = w.d.lingjie?.travelPlane?.(me, m[1].trim());
+        if (out === undefined) return me.tell('位面系統尚未開啟。\n');
+        return me.tell(String(out).endsWith('\n') ? out : `${out}\n`);
+      }
       w.d.nav.travel(me, arg);
     },
   },

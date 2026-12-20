@@ -1,7 +1,7 @@
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
-import { fanrenRealmOf, fanrenStageOf } from '../fanren-realms.js';
+import { fanrenRealmOf, fanrenStageOf, planeSuppressionFor } from '../fanren-realms.js';
 import { AURAS, AURA_RULES, auraForZone } from '../content/aura.js';
 import { LINGJIE_ACTIVE_PETS, LINGJIE_SEA_PETS, LINGJIE_UNITS, LINGJIE_EXTRA_WHEEL } from '../content/lingjie-forms.js';
 import { WUZI_PUPPET_TOME } from '../content/wuzi-tome.js';
@@ -1663,7 +1663,7 @@ const fanrenDaemon = {
     const lines = [
       '═══ 《凡人修仙傳・人界篇》修仙狀態 ═══',
       `  所在界域：${AURAS[this.auraOf(p)]?.name || this.auraOf(p)}（aura=${this.auraOf(p)}）｜修仙系統：${this.canUseSystems(p) ? '開啟' : '關閉（純武俠）'}`,
-      `  等級：${L}｜境界：${fanrenStageOf(L)}（${realm.name}・${realm.id}）｜靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${this.purityOf(p)}%）` : '尚未測靈根'}`,
+      `  等級：${L}｜境界：${fanrenStageOf(L)}（${realm.name}・${realm.id}）｜靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${this.purityOf(p)}%）` : '尚未測靈根'}${planeSuppressionFor(p).tag ? `｜{HIY}${planeSuppressionFor(p).tag}{NOR}（實戰有效 L${planeSuppressionFor(p).effectiveLevel}）` : ''}`,
       `  武道真元抗性：${this.martialResistance(p)}（丹武中轉 15% 折算）｜混元減傷：${(this.hybridDamageReduction(p) * 100).toFixed(1)}%`,
       `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈草：未催熟 ${this.countItem(p, 'lingcao')}｜百年 ${this.countItem(p, 'lingcao-100')}｜千年 ${this.countItem(p, 'lingcao-1000')}`,
       '  化身槽：' + f.slots.map((s, i) => `第${i + 1}槽 ${s ? `${s.name} ${s.hp}/${s.maxHp}` : '空'}`).join('｜'),

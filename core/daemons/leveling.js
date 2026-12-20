@@ -1,7 +1,7 @@
 // 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
 // 所有玩家都參與等級進度；p.level 未明設（舊存檔 null）時以技能上限估算，首次跳級再落地並同步補足經驗。
 import { REALMS, UNIFIED_REALM_STAGES, realmIndexOfLevel, realmStageByIndex } from '../realms.js';
-
+import { planeSuppressionFor } from '../fanren-realms.js';
 export const REALM_CAPS = Object.freeze([
   { key: 'lianqi_zhuji', name: '練氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
   { key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期' },
@@ -411,6 +411,17 @@ export default {
       damageShare = opts.share ?? 1;
     }
     this.ensure(p);
+    // v117 位面壓制：壓制期間下界擊殺不發放跨階經驗、不觸發越級跳級（任務／掉落／靈寵成長仍照常）。
+    try {
+      const ps = planeSuppressionFor(p);
+      if (ps?.suppressed) {
+        return {
+          leaped: false, rawJump: 0, regularExp: 0, multiplier: 1, target: this.levelOf(p),
+          capped: false, overflow: 0, realmKey: this.realmInfoFor(p, this.levelOf(p)).key,
+          reason: 'plane_suppressed', planeSuppressed: true, plane: ps.plane, effectiveLevel: ps.effectiveLevel,
+        };
+      }
+    } catch { /* 選配 */ }
     try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
     const playerLevel = Number.isFinite(Number(opts.playerLevel))
       ? Math.max(1, Math.round(Number(opts.playerLevel)))

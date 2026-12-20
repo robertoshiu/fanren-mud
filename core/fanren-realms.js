@@ -227,6 +227,9 @@ export const immortalRealmOf = (level) => {
 
 // 同階相對等級差 clamp(diff, -45, +45)；跨大境界另乘大境界壓制係數。
 export function fanrenLevelGap(aLevel, bLevel) {
+  // v117 位面壓制：若傳入玩家／實體，先依所在位面換算有效等級（人界 L1110／靈界 L2026）。
+  if (aLevel && typeof aLevel === 'object') aLevel = effectiveLevelForPlane(aLevel, playerCurrentPlane(aLevel));
+  if (bLevel && typeof bLevel === 'object') bLevel = effectiveLevelForPlane(bLevel, playerCurrentPlane(bLevel));
   const gap = fanrenRealmGap(aLevel, bLevel);
   // 靈界／仙界前向公式：相對等級差 clamp ±50；本傳 L1–L1110 維持舊 ±45。
   const lim = Math.max(Number(aLevel) || 1, Number(bLevel) || 1) >= 1111 ? 50 : 45;
@@ -235,4 +238,80 @@ export function fanrenLevelGap(aLevel, bLevel) {
   const higher = gap > 0 ? fanrenRealmOf(aLevel) : fanrenRealmOf(bLevel);
   const base = higher.suppress || 1.2;
   return gap > 0 ? raw + 45 * (base - 1) * 4 : raw - 45 * (base - 1) * 4;
+}
+
+// ── v117 三界逆向回溯與位面功力壓制（靈界⇄人界／仙界⇄靈界） ──────────────
+export const PLANE_LEVEL_CAPS = Object.freeze({
+  renjie: FANREN_LEVEL_CAP,
+  lingjie: LINGJIE_LEVEL_CAP,
+  xianjie: IMMORTAL_LEVEL_CAP,
+});
+export const PLANE_SUPPRESSION_LABELS = Object.freeze({
+  renjie: '化神巔峰 L1110',
+  lingjie: '大乘巔峰 L2026',
+  xianjie: '道祖巔峰 L4599',
+});
+
+export function normalizePlane(target) {
+  const raw = String(target || '').trim().toLowerCase();
+  if (!raw) return null;
+  if (/^(renjie|ren|human|凡界|人界|人界篇)$/.test(raw)) return 'renjie';
+  if (/^(lingjie|ling|spirit|靈界|灵界|靈界篇)$/.test(raw)) return 'lingjie';
+  if (/^(xianjie|xian|immortal|仙界|仙界篇)$/.test(raw)) return 'xianjie';
+  return null;
+}
+
+export function planeOfRoom(roomOrZone) {
+  const id = typeof roomOrZone === 'string'
+    ? roomOrZone
+    : (roomOrZone?.zone || roomOrZone?.id || '');
+  const s = String(id || '');
+  if (s.startsWith('w-xianjie')) return 'xianjie';
+  if (s.startsWith('w-lingjie')) return 'lingjie';
+  if (s.startsWith('w-renjie') || s.startsWith('w-fanren-human')) return 'renjie';
+  return null;
+}
+
+// 真實等級（玩家以 leveling.levelOf 為準；NPC／proto 用 level）
+export function trueLevelOfPlayer(player) {
+  if (typeof player === 'number') return Math.max(1, Math.round(Number(player) || 1));
+  const viaLeveling = Number(player?.world?.d?.leveling?.levelOf?.(player));
+  if (Number.isFinite(viaLeveling) && viaLeveling > 0) return Math.round(viaLeveling);
+  const lv = Number(player?.level);
+  return Number.isFinite(lv) && lv > 0 ? Math.round(lv) : 1;
+}
+
+// 指定目標位面時的有效等級：人界封頂化神巔峰 L1110、靈界封頂大乘巔峰 L2026、仙界 L4599。
+export function effectiveLevelForPlane(player, targetPlane = 'renjie') {
+  const real = trueLevelOfPlayer(player);
+  const plane = normalizePlane(targetPlane) || targetPlane;
+  const cap = PLANE_LEVEL_CAPS[plane] || IMMORTAL_LEVEL_CAP;
+  return Math.max(1, Math.min(cap, real));
+}
+
+// 玩家當前所在位面（以所在房間 zone 為準；不在已知位面房時以真實等級推斷）。
+export function playerCurrentPlane(player) {
+  const room = typeof player?.room === 'function' ? player.room() : null;
+  const p = planeOfRoom(room?.zone || room?.id || '');
+  if (p) return p;
+  const L = trueLevelOfPlayer(player);
+  return L >= 2027 ? 'xianjie' : L > FANREN_LEVEL_CAP ? 'lingjie' : 'renjie';
+}
+
+export function planeSuppressionFor(player, targetPlaneOrRoom = null) {
+  const realLevel = trueLevelOfPlayer(player);
+  let plane = normalizePlane(targetPlaneOrRoom) || planeOfRoom(targetPlaneOrRoom);
+  if (!plane) plane = playerCurrentPlane(player);
+  const effectiveLevel = effectiveLevelForPlane(player, plane);
+  const cap = PLANE_LEVEL_CAPS[plane] || IMMORTAL_LEVEL_CAP;
+  const suppressed = realLevel > effectiveLevel;
+  const label = PLANE_SUPPRESSION_LABELS[plane] || `L${cap}`;
+  return {
+    plane, realLevel, effectiveLevel, cap, suppressed, label,
+    tag: suppressed ? `【位面壓制：${label}】` : '',
+  };
+}
+
+export function planeSuppressionTag(player, targetPlaneOrRoom = null) {
+  return planeSuppressionFor(player, targetPlaneOrRoom).tag;
 }

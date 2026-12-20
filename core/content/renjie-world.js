@@ -1,12 +1,9 @@
-// v116 人界篇九大區域 168 房 2D 羅盤拓撲＋24 門派（掌門＋副門主）＋15 位雙修女角＋靈寵/靈焰素材 Boss。
-// 延遲掛載（lingjie renjie install），不改變初始靈界 193 房與既有測試計數。
 import { RENJIE_ZONE_META, RENJIE_SECTS, RENJIE_WOMEN } from './renjie-sects.js';
 import { RENJIE_ITEMS, installRenjieItems } from './renjie-items.js';
 
 export const RENJIE_ZONE_IDS = Object.freeze(RENJIE_ZONE_META.map((r) => r.zone));
 export const RENJIE_ROOM_COUNT = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 168
 
-// 每區房間（id, 名稱）；數量必須與 RENJIE_ZONE_META.rooms 一致。
 const ROOM_SPECS = Object.freeze({
   'w-renjie-jingzhou': [
     ['qixuan-outer-court', '七玄門外院'], ['luori-cliff', '落日峰試煉崖'], ['shenshou-garden', '神手谷藥園'],
@@ -32,6 +29,7 @@ const ROOM_SPECS = Object.freeze({
     ['hehuan-red-dust-court', '合歡紅塵院'], ['guiling-main-hall', '鬼靈門百鬼殿'], ['moyan-fire-cave', '魔焰門修羅火窟'],
     ['yuling-main-hall', '御靈宗萬獸殿'], ['yuling-insect-valley', '千蟲谷'], ['tiannan-market', '天南坊市'],
     ['liudao-altar', '六道盟壇'], ['xuanyin-array', '玄陰陣台'], ['wangchan-chamber', '王蟬密室'], ['moyan-dark-cell', '魔焰地牢'],
+    ['baishou-gate', '百巧院山門'], ['baishou-forge-pavilion', '百巧煉器閣'], ['liehuo-danqi-hall', '烈火丹器殿'],
   ],
   'w-renjie-mulan': [
     ['mulan-border-fort', '邊境要塞'], ['shengqin-altar', '聖禽祭壇'], ['le-shangshi-tent', '樂上師聖女帳'],
@@ -93,7 +91,6 @@ const GRID = Object.freeze({
   'w-renjie-dajin': [8, -16, 6], 'w-renjie-beiji': [0, -16, 4], 'w-renjie-kunwu': [24, -8, 6],
 });
 
-// 跨域傳送陣（雙向）
 const PORTAL_LINKS = Object.freeze([
   ['w-renjie-jingzhou/tainan-gate', 'w-renjie-yueguo/huangfeng-gate'],
   ['w-renjie-yueguo/fujia-manor-gate', 'w-renjie-tiannan/tiannan-market'],
@@ -106,7 +103,6 @@ const PORTAL_LINKS = Object.freeze([
   ['w-renjie-beiji/xiaoji-palace-gate', 'w-renjie-kunwu/kunwu-entrance'],
 ]);
 
-// 垂直層（up/down）：副本、塔與谷底。
 const EXTRA_EXITS = Object.freeze([
   ['w-renjie-yueguo', 'xuese-qiaoqian-glade', 'xuese-underground-river', 'down'],
   ['w-renjie-beiji', 'zhuimo-lingzhu-tree', 'zhuimo-abyss-mine', 'down'],
@@ -182,6 +178,7 @@ const SECT_HOME = Object.freeze({
   'rj-yuling': ['w-renjie-tiannan', 'yuling-main-hall'],
   'rj-taiyi-mortal': ['w-renjie-tiannan', 'taiyi-main-hall'],
   'rj-tiandao': ['w-renjie-tiannan', 'tiandao-main-hall'],
+  'rj-baishou': ['w-renjie-tiannan', 'liehuo-danqi-hall'],
   'rj-tianxing': ['w-renjie-neixinghai', 'tianxing-star-palace'],
   'rj-nixing': ['w-renjie-neixinghai', 'nixing-altar'],
   'rj-miaoyin': ['w-renjie-neixinghai', 'miaoyin-main-hall'],
@@ -286,7 +283,6 @@ function addNpc(zoneId, rid, key, name, level, opts = {}) {
   return true;
 }
 
-// 24 門派：掌門＋副門主／二把手（女角一律排除，避免師門空巢）。
 let sectNpcNo = 0;
 for (const sect of RENJIE_SECTS) {
   const home = SECT_HOME[sect.id] || [RENJIE_ZONE_META[0].zone, ROOM_SPECS[RENJIE_ZONE_META[0].zone][0][0]];
@@ -310,7 +306,6 @@ for (const sect of RENJIE_SECTS) {
   }
 }
 
-// 15 位可雙修女角（全數非掌門）
 for (const w of RENJIE_WOMEN) {
   const [zoneId, rid] = String(w.room || '').split('/');
   const ok = addNpc(zoneId, rid, `woman-${w.id}`, womanBase(w.name), w.level, {
@@ -323,10 +318,8 @@ for (const w of RENJIE_WOMEN) {
   if (!ok) throw new Error(`renjie-world: 女角 ${w.name} 未掛入房間 ${w.room}`);
 }
 
-// 經典 Boss 與關鍵角色
 for (const x of EXTRA_NPCS) addNpc(x.zone, x.room, x.key, x.name, x.level, x);
 
-// 萬寶樓掌櫃：全部 renjie 奇物、秘笈與素材皆可購得（保底來源）
 {
   const zone = zoneDefs.find((z) => z.id === RENJIE_SHOP.zone);
   const [key, def] = makeNpc(RENJIE_SHOP.zone, RENJIE_SHOP.key, RENJIE_SHOP.name, RENJIE_SHOP.level, {
@@ -341,7 +334,6 @@ for (const x of EXTRA_NPCS) addNpc(x.zone, x.room, x.key, x.name, x.level, x);
   zone.rooms[RENJIE_SHOP.room].spawns.push({ npc: key, max: 1 });
 }
 
-// 垂直層 up/down 出口（不與 NSEW 衝突時才加）
 for (const [zoneId, from, to, dir] of EXTRA_EXITS) {
   const zone = zoneDefs.find((z) => z.id === zoneId);
   const a = zone?.rooms[from], b = zone?.rooms[to];

@@ -12,24 +12,24 @@ const pureWorld = (seed = 116) => makeWorld({ pureLingjie: true, seed });
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const baseName = (n) => String(n || '').replace(/（.*?）/g, '').replace(/\(.*?\)/g, '').trim();
 
-test('v116 人界篇世界：九大區域 168 房 2D 拓撲、24 門派雙層、15 位非掌門女角、validate 0', async () => {
+test('v116 人界篇世界：九大區域 171 房 2D 拓撲、25 門派雙層、17 位非掌門女角、validate 0', async () => {
   const w = pureWorld();
   const c = await newChar(w, 'vrenjworld', '人界測試', '20 20 20 20', '3');
   const p = c.player;
   c.s.rateLimited = () => false;
   assert.equal(w.rooms.size, 193, '掛載前維持純靈界 193 房');
-  assert.equal(RENJIE_ROOM_COUNT, 168);
+  assert.equal(RENJIE_ROOM_COUNT, 171);
   assert.equal(RENJIE_ZONES_COUNT_FOR_TEST(), 9);
-  assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [12, 24, 22, 16, 22, 16, 22, 16, 18]);
-  assert.equal(RENJIE_SECTS.length, 24);
-  assert.equal(RENJIE_WOMEN.length, 15);
+  assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [12, 24, 25, 16, 22, 16, 22, 16, 18]);
+  assert.equal(RENJIE_SECTS.length, 25);
+  assert.equal(RENJIE_WOMEN.length, 17);
   assert.equal(RENJIE_ITEMS.length, 53);
 
   let out = strip(await c.cmd('lingjie renjie install'));
-  assert.match(out, /人界篇九大區域已掛載：168 房/);
+  assert.match(out, /人界篇九大區域已掛載：171 房/);
   assert.equal(w.renjieInstalled, true);
-  assert.equal(w.renjieRoomCount, 168);
-  assert.equal(w.rooms.size, 361);
+  assert.equal(w.renjieRoomCount, 171);
+  assert.equal(w.rooms.size, 364);
   assert.deepEqual(w.validate(), []);
   for (const zoneId of RENJIE_ZONE_IDS) {
     const z = w.zones.get(zoneId);
@@ -47,7 +47,7 @@ test('v116 人界篇世界：九大區域 168 房 2D 拓撲、24 門派雙層、
   assert.equal(w.renjiePortalCount, 16);
   assert.ok(w.room('w-renjie-jingzhou/tainan-gate').portals.some((x) => x.to === 'w-renjie-yueguo/huangfeng-gate'));
 
-  // 24 門派掌門＋副手：女角全數不任掌門（防空巢）
+  // 25 門派掌門＋副手：女角全數不任掌門（防空巢）
   for (const s of RENJIE_SECTS) {
     for (const wm of RENJIE_WOMEN) {
       assert.ok(!s.leader.includes(baseName(wm.name)), `${s.name} 掌門不可是 ${wm.name}`);
@@ -60,7 +60,7 @@ test('v116 人界篇世界：九大區域 168 房 2D 拓撲、24 門派雙層、
     assert.ok(hit, `女角 ${wm.name} NPC`);
     assert.ok(!/\掌門$/.test(hit.title || ''), `${wm.name} 非掌門`);
   }
-  // 24 門派掌門／副手駐點存在（角色數大於 24 + 15）
+  // 25 門派掌門／副手駐點存在（角色數大於 25 + 17）
   const sectNpcs = npcs.filter((n) => /掌門|副手/.test(n.title || ''));
   assert.ok(sectNpcs.length >= 48, `門派兩層角色 ${sectNpcs.length}`);
   assert.ok(RENJIE_NPC_IDS.length >= 60);
@@ -73,7 +73,7 @@ test('v116 人界篇世界：九大區域 168 房 2D 拓撲、24 門派雙層、
     assert.ok(w.protos.has(it.id), `道具 ${it.id} 已安裝`);
   }
   out = strip(await c.cmd('lingjie renjie'));
-  assert.match(out, /24 門派・15 位雙修女角/);
+  assert.match(out, /25 門派・17 位雙修女角/);
   assert.match(out, /曲魂（開局跟班）：第 1\/4 階/);
   assert.equal(p.level, 1);
 });
@@ -145,7 +145,7 @@ test('v116 雙修《顛鳳培元功》：四重反哺、3 人隨行、後備 30%
   out = strip(await c.cmd('partner status'));
   assert.match(out, /女修雙修系統・《顛鳳培元功》/);
   assert.match(out, /後備靈寵欄（2）/);
-  assert.match(out, /可收錄女角（15 位全非掌門）/);
+  assert.match(out, /可收錄女角（17 位全非掌門）/);
   // 等價方法：dualcult() 尚未修成時拒絕
   const p2 = await newChar(w, 'vpartnerrn', '未修測試', '20 20 20 20', '3');
   assert.match(PF.dualcult(p2.player, 'ziling'), /尚未修成《顛鳳培元功》/);

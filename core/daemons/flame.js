@@ -1,5 +1,3 @@
-// v116 五色寒焰／元磁神光／五行補靈根／元合五極山／噬靈天火五階進化。
-// 狀態存於 p.coldFlames、p.wuziUpgraded、p.fiveRoots、p.fiveMountains、p.yuanheWujishan、p.flames。
 export const COLD_FLAMES = Object.freeze([
   { key: 'qianlan', id: 'renjie/qianlan-bingyan', name: '乾藍冰焰', aliases: ['乾藍冰焰', '干蓝冰焰', 'qianlan', 'qianlan-bingyan'], where: '虛天殿拉鼎台／寒驪上人' },
   { key: 'fengli', id: 'renjie/fengli-bingyan', name: '風離冰焰', aliases: ['風離冰焰', '风离冰焰', 'fengli', 'fengli-bingyan'], where: '小極宮白夢馨（L810）' },
@@ -74,7 +72,6 @@ export default {
     for (const k of ['qianlan', 'puluo', 'taiyin', 'taiyang', 'shiling']) if (typeof fl.has[k] !== 'boolean') fl.has[k] = false;
     fl.stage = Math.max(0, Math.min(5, Math.floor(Number(fl.stage) || 0)));
     fl.taiyinBoosted = !!fl.taiyinBoosted;
-    // 收集五焰後同步乾藍印記
     if (p.coldFlames.includes('qianlan') && fl.stage === 0) { fl.has.qianlan = true; fl.stage = 1; }
     return p;
   },
@@ -169,7 +166,6 @@ export default {
     this.ensure(p);
     const raw = String(arg || '').trim();
     const low = raw.toLowerCase();
-    // Stage 5：三火合一＋靈族噬炎 → 噬靈天火
     if (!raw || /^(shiling|噬靈天火|噬灵天火|三火合一|all)$/i.test(raw)) {
       if (p.flames.has.shiling) return { ok: true, already: true, text: '噬靈天火（第 5 階）已成形，可 flame infuse <兵器> 附魔。' };
       if (!(p.flames.has.puluo && p.flames.has.taiyin && p.flames.has.taiyang)) {
@@ -181,7 +177,6 @@ export default {
       p.flames.stage = 5;
       return { ok: true, stage: 5, text: '【噬靈天火】誕生（第 5 階）！太陰火鳥吞噬紫羅極火、太陽精火與靈族噬炎，化形五色火鳥自主協戰；可吞噬敵方法寶靈力與魔氣。' };
     }
-    // Stage 2：乾藍冰焰＋六翼霜蚣寒氣 → 紫羅極火
     if (/^(qianlan|乾藍|干蓝|qianlan-bingyan|shuangwugong|六翼霜蚣|紫羅極火|紫罗极火|puluo)$/i.test(raw) || (raw.includes('乾藍') || raw.includes('qianlan'))) {
       if (p.flames.has.puluo) return { ok: true, already: true, text: '紫羅極火已在火焰體系中（第 2 階）。' };
       if (!p.coldFlames.includes('qianlan')) return { ok: false, error: '尚未收取【乾藍冰焰】本源火種（flame absorb qianlan）。' };
@@ -317,7 +312,6 @@ export default {
     return `用法：flame｜flame absorb <寒焰／太陰真火／太陽精火／萬年玄玉>｜flame fuse qianlan shuangwugong｜flame fuse｜flame infuse <兵器>。\n`;
   },
 
-  // 傳回 null 表示非火焰類 refine 指令（交由 refine blood 等既有邏輯）。
   refine(p, arg = '') {
     const raw = String(arg || '').trim();
     if (/^(puppet|傀儡)\b/i.test(raw)) {
