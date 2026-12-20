@@ -448,6 +448,14 @@ export default [
       if (manualId) catalog.push({ key: 'manual', label: '本派秘笈', names: ['manual', 'book', '秘笈', '書', '書冊'], item: manualId, cost: SECT_CONTRIB.manual, name: SECT_ITEMS[manualId]?.name || w.protos.get(manualId)?.name || manualId });
       if (tokenId) catalog.push({ key: 'token', label: '本派信物', names: ['token', '信物', '令牌', '令'], item: tokenId, cost: SECT_CONTRIB.token, name: SECT_ITEMS[tokenId]?.name || w.protos.get(tokenId)?.name || tokenId });
       catalog.push({ key: 'comet', label: crystalLabel, names: pureMat ? ['lingxi', 'crystal', '靈汐晶', '靈晶', '碎晶'] : ['comet', 'crystal', '彗星碎晶', '碎晶', '星晶'], item: cometId, cost: SECT_CONTRIB.comet, name: w.protos.get(cometId)?.name || crystalLabel });
+      if (pureMat) {
+        const temperId = 'w-lingjie-tianyuan/fabao-temper-stone';
+        if (w.protos.has(temperId)) catalog.push({ key: 'temper', label: '溫養靈材', names: ['temper', 'stone', '溫養石', '溫養', '玄陽溫養石'], item: temperId, cost: 10, name: w.protos.get(temperId)?.name || '玄陽溫養石' });
+        const coreId = (Number(fam?.minLevel) || 1) >= 459 || family === 'lj-baizao'
+          ? 'w-lingjie-tianyuan/yingang-lingxin'
+          : 'w-lingjie-mortal/wood-puppet-core';
+        if (w.protos.has(coreId)) catalog.push({ key: 'puppet', label: '傀儡核心', names: ['puppet', 'core', '傀儡', '靈心', '核心', '銀罡', '木傀'], item: coreId, cost: 15, name: w.protos.get(coreId)?.name || coreId });
+      }
       if (!me.titles?.includes(title)) catalog.push({ key: 'title', label: '專屬稱號', names: ['title', '稱號', '薪火', '傳人'], item: null, cost: SECT_CONTRIB.title, name: title });
 
       const word = words.slice(1).join(' ').trim();
@@ -467,8 +475,13 @@ export default [
         me.title = title;
         me.tell(`{HIG}你以 ${entry.cost} 點師門貢獻換得${fam?.name || family}專屬稱號「${title}」。{NOR}\n`);
       } else {
-        if (entry.item && w.protos.has(entry.item)) w.clone(entry.item).moveTo(me);
+        let got = null;
+        if (entry.item && w.protos.has(entry.item)) {
+          got = w.clone(entry.item);
+          got.moveTo(me);
+        }
         me.tell(`{HIG}你以 ${entry.cost} 點師門貢獻兌換了${entry.name}，剩下的貢獻為 ${me.sectForFamily(family)?.contrib || 0} 點。{NOR}\n`);
+        if (got) w.d.fanren?.hintItemAcquired?.(me, got);
       }
     },
   },

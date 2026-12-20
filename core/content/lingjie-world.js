@@ -39,7 +39,9 @@ const TIANYUAN_ITEMS = {
   'huashen-boots': armor('化神過渡雲靴', 'feet', 8, '踏雲而行的過渡法靴，鞋底繡著縮地靈紋。', { aliases: ['化神雲靴', 'huashen boots'], value: 9000 }),
   'huashen-belt': armor('化神過渡靈帶', 'accessory', 7, '束住化神靈壓的過渡玉帶，貼身佩帶可穩固真元。', { aliases: ['化神靈帶', 'huashen belt'], value: 10000 }),
   'huashen-sword': weapon('基礎本命飛劍', 'sword', 140, '靈界飛昇台配發的標準本命飛劍，劍身以青靈鐵淬成，可溫養為本命法寶。', { aliases: ['基礎飛劍', 'huashen sword'], value: 16000 }),
-  'yingang-lingxin': misc('銀罡傀儡靈心', '標準銀罡傀儡的操控靈心；煉化後與化身傀儡槽共鳴，一具只佔一槽。', { aliases: ['銀罡傀儡', '銀罡靈心', 'yingang core'], value: 24000, unit: '枚' }),
+  'yingang-lingxin': misc('銀罡傀儡靈心', '標準銀罡傀儡的操控靈心；煉化後與化身傀儡槽共鳴，一具只佔一槽。可輸入 deploy 部署傀儡協戰。', { aliases: ['銀罡傀儡', '銀罡靈心', 'yingang core'], value: 24000, unit: '枚', puppetCore: 'yinguang-kuilei' }),
+  'jingang-lingxin': misc('金甲傀儡靈心', '以玄金與靈核凝成的金甲傀儡靈心，可驅動化身傀儡槽位或於百造閣換煉高階傀儡。', { aliases: ['金甲傀儡', '金甲靈心', 'jingang core'], value: 14000, unit: '枚', puppetCore: 'dayan-gukui' }),
+  'fabao-temper-stone': misc('玄陽溫養石', '蘊含精純玄陽火氣的溫養靈石，可用於溫養本命法寶（fabao temper）。', { aliases: ['溫養石', '玄陽石', 'temper stone'], value: 4500, unit: '塊', fabaoTemper: true }),
   'xuantian-zhanling-jian': misc('玄天斬靈劍', '玄天靈寶級斬靈仙劍，可列入六格神識御寶輪盤；大乘期能與其餘法寶四寶齊出。', { aliases: ['玄天斬靈劍', '斬靈劍', '玄天斩灵剑'], value: 900000, weight: 8, tier: 'immortal', treasure: true, laws: [] }),
 
   // 12 派信物
@@ -83,6 +85,8 @@ const MOJIE_ITEMS = {
   'xuanti-heibi': weapon('玄天黑匕', 'blade', 1680, '元魘始祖以玄天黑鐵煉成的魔匕，匕身吞噬光線，是三首魔蛟的獠牙所化。', { aliases: ['玄天黑匕', '黑匕'], value: 360000, weight: 3, tier: 'spirit' }),
   'maliang-xueji-dao': weapon('血祭魔刀', 'blade', 3200, '血祭魔王馬良的真仙魔刀，刀身血紋如活物般游動，吸納靈界血祭之力。', { aliases: ['血祭魔刀', '馬良魔刀'], value: 999000, weight: 6, tier: 'immortal' }),
   'maliang-zhenxue': misc('真仙魔血', '血祭魔王馬良遺落的真仙魔血；蘊含真仙級血祭法則，為仙界資料片預留的煉器材料。', { aliases: ['魔王真血'], value: 1200000, unit: '滴', tier: 'immortal', laws: [] }),
+  'xuantian-canpian': misc('玄天殘片', '玄天之寶碎裂後遺留的法則殘片，可用於溫養本命法寶與煉製終局靈寶（fabao temper／fabao equip）。', { aliases: ['玄天残片', 'xuantian remnant'], value: 180000, unit: '片', tier: 'immortal', fabaoTemper: true, laws: [] }),
+  'xiedaoren-core': misc('蟹道人傀儡核心', '蘊含偽仙雷道法則的蟹道人傀儡核心，大乘期（L1940+）可部署蟹道人出戰（deploy 1 蟹道人）。', { aliases: ['蟹道人核心', '偽仙核心', 'xiedaoren core'], value: 320000, unit: '枚', tier: 'immortal', puppetCore: 'xiedaoren', laws: [] }),
   'niepan-mojing': misc('涅槃魔晶', '涅槃始祖殿的魔晶，蘊含梵聖真魔功涅槃三變的玄機。', { unit: '枚', value: 260000 }),
   'baohua-xianye': misc('寶花仙液', '玄天仙藤凝聚的仙液，可抵禦血祭侵蝕。', { unit: '滴', value: 220000 }),
 };
@@ -135,16 +139,16 @@ const ROOM_SPECS = [
     ['safe', 'outdoor', 'spirit_rich', 'lingjie-entry', 'recall'], ['feisheng-guide'],
     [['飛昇台|空間波動', '陣台邊緣還殘留著跨界而來的細碎空間裂紋，靈氣修復之下正緩緩癒合。'], ['天淵城|雲海', '極目遠眺，天淵城坐落於雷鳴大陸中央，城牆上空有遁光往來如織。']]],
   ['w-lingjie-tianyuan', 'tianyuan-outer-market', '天淵城・外城坊市', 6, -1,
-    '天淵城外城坊市沿著主街鋪開，靈寶樓、丹藥閣、傀儡鋪與拍賣會旗幡招展。街上修士往來不絕，煉虛、合體氣息偶爾從高樓間掠過；外城拍賣會每月開啟，拍賣同階靈寶、真靈材料與飛昇靈丹，是初入靈界者置辦家當的首選。',
-    ['safe', 'city', 'spirit_rich'], ['auction-master', 'long-jia-laozu'],
-    [['拍賣會|同階靈寶', '拍賣會高台靈光罩頂，臺上陳列著同階靈寶與真靈材料；主持者說本傳限定的異寶，在靈界也能用同階靈寶替代。'], ['坊市|百造閣', '主街兩側攤位林立，符籙、丹藥、傀儡零件應有盡有，街尾可望見百造閣的飛簷。']]],
+    '天淵城外城坊市沿著主街鋪開，靈寶樓、丹藥閣、傀儡鋪與拍賣會旗幡招展。街上修士往來不絕，煉虛、合體氣息偶爾從高樓間掠過；外城拍賣會每月開啟，拍賣同階靈寶、真靈材料與飛昇靈丹，也可收購功法秘笈（sell）換取靈石。',
+    ['safe', 'city', 'spirit_rich', 'shop', 'pawn'], ['auction-master', 'long-jia-laozu'],
+    [['拍賣會|同階靈寶', '拍賣會高台靈光罩頂，臺上陳列著同階靈寶與真靈材料；輸入 list 查看貨單、buy 購買、sell 出售（秘笈六成價）。'], ['坊市|百造閣', '主街兩側攤位林立，符籙、丹藥、傀儡零件應有盡有，街尾可望見百造閣的飛簷。']]],
   ['w-lingjie-tianyuan', 'qingming-hall', '天淵城・青冥衛任務殿', 5, -1,
     '青冥衛任務殿坐落於天淵城內城東側，殿前懸著「青冥衛」三字巨匾，兩列巡衛按劍而立。殿內任務玉壁靈光流轉，列著地淵巡查、雷鳴大陸採藥、外城護送等委託；統領金青常在此調度青冥衛，也是初入靈界者拜入青冥衛的師門所在。',
     ['safe', 'city', 'spirit_rich', 'sect-hall'], ['jin-qing', 'qingming-aide'],
     [['任務玉壁|青冥衛', '任務玉壁以玉簡拼成，每一枚玉簡代表一件委託；地淵巡查完成後可回殿向金青統領覆命。'], ['地淵入口|巡邏', '殿角沙盤標示著地淵妖巢入口，沙盤邊緣不斷有煞氣黑點閃爍，提醒巡衛不可深入。']]],
   ['w-lingjie-tianyuan', 'baizao-pavilion', '天淵城・百造閣', 4, -1,
-    '百造閣坐落於天淵城西北，九層靈木樓閣中擺滿傀儡、法寶、陣盤與圖紙，機關齒輪轉動聲不絕於耳。千機老祖坐鎮閣中，為修士溫養本命法寶、校準三槽傀儡；閣內爐火與靈光交織，熱浪之中滿是匠道氣息。',
-    ['safe', 'city', 'spirit_rich', 'sect-hall'], ['qianji-laozu'],
+    '百造閣坐落於天淵城西北，九層靈木樓閣中擺滿傀儡、法寶、陣盤與圖紙，機關齒輪轉動聲不絕於耳。千機老祖坐鎮閣中，為修士溫養本命法寶、校準三槽傀儡；閣內管事同時供應入門傀儡核心與溫養靈材（list／buy／sell）。',
+    ['safe', 'city', 'spirit_rich', 'sect-hall', 'shop', 'pawn'], ['qianji-laozu', 'baizao-steward'],
     [['傀儡架|三槽傀儡', '靠牆一整排傀儡架，每具傀儡都有獨立靈心槽；夥計說化身傀儡依武道三槽各占實體，同一單位不可重複。'], ['法寶爐|神識御寶', '閣心法寶爐以靈火溫養法寶胚，一旁懸著標語「神識御寶，六格為輪，大乘四寶可齊出」。']]],
   ['w-lingjie-tianyuan', 'diyuan-lair', '地淵妖巢', 3, -1,
     '天淵城深入地底的地淵妖巢，入口被青冥衛以雷符鎮封，巢中甬道如蛛網般蔓延，石壁滲著漆黑妖氣。地淵妖王盤踞深處，以妖氣孕育妖兵；青冥衛初階任務便是入巢巡查、斬殺妖物，為天淵城清除地底隱患。',
@@ -406,7 +410,14 @@ npcAdd('w-lingjie-mortal', 'lingkuang-shikui', {
   name: '靈礦石傀', title: '低階靈礦異變石傀', level: 560, gender: 'none', flags: ['boss', 'animal', 'spar'],
   desc: '一具由靈礦石與廢棄陣盤拼成的石傀，胸腔中靈石核脈一明一暗，粗壯石臂上佈滿靈晶尖刺。',
   cat: 'unarmed', weapon: 'common/knuckles',
-  abilities: ABILITY_SET('靈礦石傀', 560), drops: [{ item: 'common/lingxi-crystal', chance: 0.25 }, { item: 'w-lingjie-tianyuan/lingjie-lingcao', chance: 0.5 }],
+  abilities: ABILITY_SET('靈礦石傀', 560), drops: [
+    { item: 'common/lingxi-crystal', chance: 0.25 },
+    { item: 'w-lingjie-tianyuan/lingjie-lingcao', chance: 0.4 },
+    { item: 'w-lingjie-mortal/xuantie-jing', chance: 0.55 },
+    { item: 'w-lingjie-mortal/iron-puppet-core', chance: 0.45 },
+    { item: 'w-lingjie-mortal/wood-puppet-core', chance: 0.35 },
+    { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.3 },
+  ],
   asks: { '石傀|來歷': '石傀本是礦洞廢棄的採礦傀儡，吸納靈礦脈精氣後生出靈智，如今見人便砸。' },
 });
 npcAdd('w-lingjie-mortal', 'spirit-wolf', {
@@ -420,14 +431,26 @@ npcAdd('w-lingjie-mortal', 'spirit-boar', {
   name: '靈甲野豬', title: '靈獸外圍林妖獸', level: 660, gender: 'none', flags: ['animal', 'spar'],
   desc: '一頭小牛犢般大的黑色野豬，背部鬃毛硬如靈鐵甲片，兩根獠牙泛著寒光，喘氣噴出淡淡靈霧。',
   cat: 'unarmed', weapon: 'common/knuckles', abilities: ABILITY_SET('靈甲野豬', 660),
-  drops: [{ item: 'common/beast-hide', chance: 0.4 }, { item: 'w-lingjie-tianyuan/lingjie-lingcao', chance: 0.35 }],
+  drops: [
+    { item: 'common/beast-hide', chance: 0.4 },
+    { item: 'w-lingjie-tianyuan/lingjie-lingcao', chance: 0.3 },
+    { item: 'w-lingjie-mortal/xuantie-jing', chance: 0.35 },
+    { item: 'w-lingjie-tianyuan/jingang-lingxin', chance: 0.2 },
+    { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.25 },
+  ],
   asks: { '靈獸|野豬': '靈甲野豬皮糙肉厚，普通刀劍難傷，須尋其頸下軟處下手。' },
 });
 npcAdd('w-lingjie-mortal', 'tower-guardian', {
   name: '聚靈塔守關者', title: '聚靈試煉塔九層守關傀儡', level: 920, gender: 'none', flags: ['boss', 'spar', 'elite'],
   desc: '聚靈試煉塔頂的銀甲傀儡，九層聚靈陣將靈氣灌入其體，眼中靈光如實質般流轉，每一擊都帶著濃縮靈壓。',
   cat: 'spells', weapon: 'common/wand', abilities: ABILITY_SET('聚靈塔守關者', 920),
-  drops: [{ item: 'common/lingxi-crystal', chance: 0.4 }, { item: 'w-lingjie-tianyuan/huashen-crown', chance: 0.3 }],
+  drops: [
+    { item: 'common/lingxi-crystal', chance: 0.4 },
+    { item: 'w-lingjie-tianyuan/huashen-crown', chance: 0.3 },
+    { item: 'w-lingjie-tianyuan/yingang-lingxin', chance: 0.55 },
+    { item: 'w-lingjie-tianyuan/jingang-lingxin', chance: 0.4 },
+    { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.45 },
+  ],
   asks: { '試煉|聚靈塔': '登頂者需擊敗守關傀儡，證明根基足以承受天淵城化神雷劫。' },
 });
 npcAdd('w-lingjie-mortal', 'teleport-steward', {
@@ -451,11 +474,55 @@ npcAdd('w-lingjie-tianyuan', 'feisheng-guide', {
   drops: [{ item: 'w-lingjie-tianyuan/tianyuan-auction-invite', chance: 0.4 }],
 });
 npcAdd('w-lingjie-tianyuan', 'auction-master', {
-  name: '天淵拍賣會主事', title: '天淵城外城拍賣會主事', level: 1240, gender: 'male', flags: ['nokill', 'guide'],
-  desc: '拍賣會主事面帶和氣生財的笑容，手持一柄紫金拍賣槌，對靈界各類靈寶行情如數家珍。',
+  name: '天淵拍賣會主事', title: '天淵城外城拍賣會主事', level: 1240, gender: 'male', flags: ['nokill', 'guide', 'shopkeeper', 'pawn', 'bookshop'],
+  desc: '拍賣會主事面帶和氣生財的笑容，手持一柄紫金拍賣槌，對靈界各類靈寶行情如數家珍。此處可 list／buy 購得同階靈寶與銀罡傀儡靈心，亦可 sell 典當雜物與功法秘笈（秘笈六成價）。',
   cat: 'spells', abilities: ABILITY_SET('天淵拍賣會主事', 1240),
-  asks: { '拍賣|同階靈寶': '本傳限定異寶在靈界也可用同階靈寶替代：化神過渡套裝、本命飛劍與銀罡傀儡，這裡都競拍得到。', '虛天鼎|風雷翅|元磁|乾藍': '虛天鼎、風雷翅、元磁神山、乾藍冰焰等奇寶在拍賣會皆有同階靈寶可替代，不必執著舊物。', '真靈精血|血池': '蠻荒真靈血池出真龍、真鳳精血；雷鵬古巢有雷鵬真血。價格不菲，但值得。' },
+  extra: {
+    shop: {
+      sells: [
+        'w-lingjie-tianyuan/huashen-robe',
+        'w-lingjie-tianyuan/huashen-crown',
+        'w-lingjie-tianyuan/huashen-boots',
+        'w-lingjie-tianyuan/huashen-belt',
+        'w-lingjie-tianyuan/huashen-sword',
+        'w-lingjie-tianyuan/yingang-lingxin',
+        'w-lingjie-tianyuan/jingang-lingxin',
+        'w-lingjie-tianyuan/fabao-temper-stone',
+        'common/lingxi-crystal',
+        'common/neili-pill',
+      ],
+    },
+  },
+  asks: {
+    '拍賣|同階靈寶': '本傳限定異寶在靈界也可用同階靈寶替代：化神過渡套裝、基礎本命飛劍、金甲／銀罡傀儡靈心與玄陽溫養石皆可在此 list／buy 購得。',
+    '賣|收購|秘笈|典當': '非任務綁定的物品都能在這裡 sell 換靈石；多餘的功法秘笈一律六成價收購！',
+    '虛天鼎|風雷翅|元磁|乾藍': '虛天鼎、風雷翅、元磁神山、乾藍冰焰等奇寶在拍賣會皆有同階靈寶可替代，不必執著舊物。',
+    '真靈精血|血池': '蠻荒真靈血池出真龍、真鳳精血；雷鵬古巢有雷鵬真血。價格不菲，但值得。',
+  },
   drops: [{ item: 'w-lingjie-tianyuan/tianyuan-auction-invite', chance: 0.5 }, { item: 'w-lingjie-tianyuan/lingjie-lingcao', chance: 0.4 }],
+});
+npcAdd('w-lingjie-tianyuan', 'baizao-steward', {
+  name: '千機閣管事', title: '百造山千機閣兌換管事', level: 1080, gender: 'male', flags: ['nokill', 'guide', 'shopkeeper', 'pawn'],
+  desc: '千機閣管事精明幹練，案頭擺滿各階傀儡核心、溫養靈材與煉器圖紙。輸入 list／buy 可購置入門傀儡核心與玄陽溫養石，亦可 sell 變賣多餘戰利品。',
+  cat: 'spells', abilities: ABILITY_SET('千機閣管事', 1080),
+  extra: {
+    shop: {
+      sells: [
+        'w-lingjie-mortal/lingmu-jing',
+        'w-lingjie-mortal/xuantie-jing',
+        'w-lingjie-mortal/wood-puppet-core',
+        'w-lingjie-mortal/iron-puppet-core',
+        'w-lingjie-tianyuan/fabao-temper-stone',
+        'w-lingjie-tianyuan/jingang-lingxin',
+        'w-lingjie-tianyuan/yingang-lingxin',
+        'common/lingxi-crystal',
+      ],
+    },
+  },
+  asks: {
+    '傀儡|核心|部署': '購得機關木傀、鐵甲、金甲或銀罡靈心後，輸入 deploy 1 <傀儡名>（或 deploy list）即可部署協戰。',
+    '溫養|法寶': '取得玄陽溫養石或玄天殘片後，可輸入 fabao temper 溫養本命法寶；貢獻充足也能在千機老祖處 contribute exchange 兌換。',
+  },
 });
 npcAdd('w-lingjie-tianyuan', 'qingming-aide', {
   name: '青冥衛執事', title: '青冥衛任務殿執事', level: 1120, gender: 'female', flags: ['spar', 'guide'],
@@ -468,14 +535,24 @@ npcAdd('w-lingjie-tianyuan', 'diyuan-yaojiang', {
   name: '地淵妖將', title: '地淵妖巢妖將', level: 1040, gender: 'none', flags: ['elite', 'spar'],
   desc: '身披骨甲的地淵妖將，頭生雙角、口吐黑霧，手中骨叉凝著深淵妖氣，率妖兵巡守妖巢中層。',
   cat: 'blade', weapon: 'common/steel-sword', abilities: ABILITY_SET('地淵妖將', 1040),
-  drops: [{ item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 0.3 }, { item: 'common/lingxi-crystal', chance: 0.2 }],
+  drops: [
+    { item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 0.3 },
+    { item: 'common/lingxi-crystal', chance: 0.2 },
+    { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.3 },
+  ],
   asks: { '妖族|地淵': '地淵妖將只是妖王座前小將，真正可怕的是深處的地淵妖王。' },
 });
 npcAdd('w-lingjie-tianyuan', 'diyuan-yaowang', {
   name: '地淵妖王', title: '地淵妖巢之主', level: 1180, gender: 'none', flags: ['boss', 'spar', 'main'],
   desc: '地淵妖王高逾三丈，通體覆著漆黑妖鱗，背生骨翼，雙目如兩輪血月。牠盤踞地淵最深處，以妖氣煉化修士精血，是青冥衛初階試煉的最大障礙。',
   cat: 'unarmed', weapon: 'common/knuckles', abilities: ABILITY_SET('地淵妖王', 1180),
-  drops: [{ item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.5 }, { item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 1 }],
+  drops: [
+    { item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.5 },
+    { item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 1 },
+    { item: 'w-lingjie-tianyuan/yingang-lingxin', chance: 0.6 },
+    { item: 'w-lingjie-tianyuan/jingang-lingxin', chance: 0.45 },
+    { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.5 },
+  ],
   asks: { '地淵|妖王': '地淵妖王盤踞妖巢深處，青冥衛試煉便以斬殺牠為合格。', '妖丹|材料': '牠的妖丹蘊含深淵靈氣，可煉丹亦可作傀儡靈心輔材。' },
 });
 npcAdd('w-lingjie-tianyuan', 'long-jia-laozu', {
@@ -490,7 +567,12 @@ npcAdd('w-lingjie-tianyuan', 'guanghan-canling', {
   name: '廣寒殘靈', title: '廣寒界殘門守護殘靈', level: 1340, gender: 'none', flags: ['boss', 'spar', 'main'],
   desc: '一縷由廣寒界殘陣凝聚的月白殘靈，形貌似人似孔雀，周身五色月華流轉，守著殘門最深處的五光族傳承。',
   cat: 'spells', weapon: 'common/wand', abilities: ABILITY_SET('廣寒殘靈', 1340),
-  drops: [{ item: 'w-lingjie-wilds/wuse-kongque-xue', chance: 1 }, { item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.4 }],
+  drops: [
+    { item: 'w-lingjie-wilds/wuse-kongque-xue', chance: 1 },
+    { item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.4 },
+    { item: 'w-lingjie-mojie/xuantian-canpian', chance: 0.45 },
+    { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.5 },
+  ],
   asks: { '五光族|孔雀': '五光族曾在此供奉五色孔雀真靈；殘靈守護的正是孔雀真血與元磁神光的源頭。', '廣寒界|殘門': '廣寒界早已崩滅，只餘這道月華殘門；能過殘靈一關，便算得五光族半個傳人。' },
 });
 
@@ -617,6 +699,8 @@ npcAdd('w-lingjie-wilds', 'leipeng', {
     { item: 'w-lingjie-wilds/leipeng-zhenxue', chance: 1 },
     { item: 'w-lingjie-wilds/leipeng-zhenyu', chance: 0.8 },
     { item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.4 },
+    { item: 'w-lingjie-mojie/xuantian-canpian', chance: 0.6 },
+    { item: 'w-lingjie-mojie/xiedaoren-core', chance: 0.35 },
   ],
   asks: { '雷鵬|古巢': '雷鵬振翅則九霄雷動；擊敗牠可獲雷鵬真血與雷道極品真羽。', '辟邪神雷|雷鵬法相': '雷鵬法相與辟邪神雷共鳴，雷法威力再增二成五；金翅一展，閃避與先手傲視靈界。' },
 });
@@ -765,7 +849,7 @@ npcAdd('w-lingjie-mojie', 'xiedaoren', {
     '傀儡|三槽|銀罡': '傀儡之道貴精不貴多；三槽各自獨立，不可重複同一單位，五子同心魔亦只佔一槽。',
     '雷|辟邪神雷': '雷道至剛，辟邪神雷更是魔道與血祭之物的天然剋星。',
   },
-  drops: [{ item: 'common/lingxi-crystal', chance: 0.5 }],
+  drops: [{ item: 'common/lingxi-crystal', chance: 0.5 }, { item: 'w-lingjie-mojie/xiedaoren-core', chance: 0.8 }],
 });
 npcAdd('w-lingjie-mojie', 'moguang', {
   name: '魔光', title: '天外魔君・神識海終極寄宿', level: 1850, gender: 'male',
@@ -825,6 +909,9 @@ npcAdd('w-lingjie-mojie', 'maliang', {
     { item: 'w-lingjie-mojie/maliang-zhenxue', chance: 1 },
     { item: 'w-lingjie-mojie/maliang-xueji-dao', chance: 0.8 },
     { item: 'w-lingjie-wilds/zhenling-jingxue', chance: 0.6 },
+    { item: 'w-lingjie-mojie/xuantian-canpian', chance: 1 },
+    { item: 'w-lingjie-mojie/xiedaoren-core', chance: 0.6 },
+    { item: 'w-lingjie-tianyuan/xuantian-zhanling-jian', chance: 0.5 },
   ],
   asks: {
     '血祭|馬良|由來': '本座自仙界而下，借血祭重開仙門；靈界眾生能成為本座登仙基石，是他們的榮幸。',

@@ -292,8 +292,8 @@
 
   // 戰鬥中：顯示敵人血條，快捷列換成戰鬥指令與可用的絕招。
   // 門派絕招太多時，依「招式類別」分頁：戰鬥快捷列與武功面板都用同一組類別頁籤。
-  const PERF_CAT_ORDER = ['sword', 'blade', 'whip', 'staff', 'spells', 'unarmed', 'force', 'dodge', 'parry'];
-  const PERF_CAT_NAMES = { sword: '劍法', blade: '刀法', whip: '鞭法', staff: '杖法', spells: '魔導', unarmed: '拳腳', force: '內功', dodge: '輕功', parry: '招架', pilot: '駕駛', literate: '讀書' };
+  const PERF_CAT_ORDER = ['sword', 'blade', 'whip', 'staff', 'spells', 'unarmed', 'body', 'fabao', 'puppet', 'force', 'dodge', 'parry'];
+  const PERF_CAT_NAMES = { sword: '劍法', blade: '刀法', whip: '鞭法', staff: '杖法', spells: '術法', unarmed: '拳腳', body: '體修', fabao: '法寶', puppet: '傀儡', force: '內功', dodge: '輕功', parry: '招架', pilot: '駕駛', literate: '讀書' };
   const perfCatLabel = (c) => PERF_CAT_NAMES[c] || String(c);
   const perfCatOf = (p) => p?.cat || String(p?.key || '').split('.')[0] || 'other';
   const perfCategories = (performs) => {
@@ -308,24 +308,53 @@
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
   };
+  const sortPerformsReadyFirst = (list) => [...list].sort((a, b) => {
+    const wa = Number(a.wait) || 0;
+    const wb = Number(b.wait) || 0;
+    const ra = wa > 0 ? 2 : a.ok === false ? 1 : 0;
+    const rb = wb > 0 ? 2 : b.ok === false ? 1 : 0;
+    if (ra !== rb) return ra - rb;
+    if (wa !== wb) return wa - wb;
+    return String(a.name || '').localeCompare(String(b.name || ''));
+  });
   let lastPerforms = '';
   let lastPerformData = [];
   let performCat = '';
   let skillPerfCat = '';
+  let performCollapsed = false;
+
+  function syncPerformToggle() {
+    const box = $('#combat-chips');
+    const btn = $('#perform-toggle');
+    if (box) box.classList.toggle('collapsed', performCollapsed);
+    if (btn) {
+      btn.setAttribute('aria-expanded', String(!performCollapsed));
+      btn.textContent = performCollapsed ? '展開' : '收合';
+    }
+  }
 
   function renderCombatPerforms() {
     const performs = lastPerformData;
     const cats = perfCategories(performs);
     if (!cats.includes(performCat)) performCat = cats[0] || '';
-    const key = `${performCat}|${JSON.stringify(performs)}`;
+    const key = `${performCat}|${performCollapsed}|${JSON.stringify(performs)}`;
     if (key === lastPerforms) return;
     lastPerforms = key;
     $('#perform-tabs').innerHTML = cats.map((c) => {
       const n = performs.filter((p) => perfCatOf(p) === c).length;
       return `<button type="button" role="tab" aria-selected="${c === performCat}" data-pcat="${esc(c)}" class="${c === performCat ? 'on' : ''}">${esc(perfCatLabel(c))} <span class="cnt">${n}</span></button>`;
     }).join('');
-    $('#perform-chips').innerHTML = performs.filter((p) => perfCatOf(p) === performCat).map((p) =>
-      `<button type="button" data-pf="${esc(p.key)}" class="${p.wait || !p.ok ? 'cd' : ''}">${esc(p.name)}${p.wait ? ` ${p.wait}s` : ''}</button>`).join('');
+    const shown = sortPerformsReadyFirst(performs.filter((p) => perfCatOf(p) === performCat));
+    $('#perform-chips').innerHTML = shown.map((p) => {
+      const wait = Number(p.wait) || 0;
+      const rounds = wait > 0 ? Math.max(1, Math.ceil(wait / 2)) : 0;
+      const cd = wait > 0 || p.ok === false;
+      const tip = wait > 0 ? `冷卻中：約 ${rounds} 回合（${wait} 秒）` : p.ok === false ? '條件不足（內力不足）' : `耗內力 ${p.cost ?? 0}`;
+      return `<button type="button" data-pf="${esc(p.key)}" title="${esc(tip)}" class="${cd ? 'cd' : 'ready'}">${esc(p.name)}${wait > 0 ? ` (${rounds}回)` : ''}</button>`;
+    }).join('');
+    const toggle = $('#perform-toggle');
+    if (toggle) toggle.hidden = !shown.length;
+    syncPerformToggle();
   }
 
   function onFoe(d) {
@@ -358,8 +387,13 @@
     const b = e.target.closest('button[data-pcat]');
     if (!b) return;
     performCat = b.dataset.pcat;
+    performCollapsed = false;
     lastPerforms = '';
     renderCombatPerforms();
+  });
+  $('#perform-toggle')?.addEventListener('click', () => {
+    performCollapsed = !performCollapsed;
+    syncPerformToggle();
   });
   $('#perform-chips').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-pf]');

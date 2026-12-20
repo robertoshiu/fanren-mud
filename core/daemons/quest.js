@@ -6,26 +6,231 @@ const match = (topic, keys) => keys.split('|').some((k) => k === topic || k.toLo
 const ERRAND_CHANCE = 0.3;
 const CONTACT_GAP = 25;
 
-// 純靈界獨立單機版（無舊星團／人界 NPC）專用的靈界師門差事。
-// 只在 world.pureLingjie 時使用；共用世界仍用原版 SECT_TARGETS／SECT_ERRANDS，行為不變。
+// 純靈界獨立單機版（無舊星團／人界 NPC）專用的靈界師門差事與擊殺池。
+// 依門派／所屬大陸／種族拆分專屬任務池，並以兩層去重排除其他門派進行中與剛完成的目標。
+const LINGJIE_SECT_GROUPS = Object.freeze({
+  'lj-tianyuan-outer': 'human-outer',
+  'lj-taiyi': 'human-outer',
+  'lj-xiaoji': 'human-outer',
+  'lj-dayan': 'human-outer',
+  'lj-tianmo': 'human-outer',
+  'lj-wanyaogu': 'demon',
+  'lj-tianling': 'demon',
+  'lj-hualingge': 'spirit',
+  'lj-linghuang': 'spirit',
+  'lj-qingmingwei': 'tianyuan',
+  'lj-baizao': 'tianyuan',
+  'lj-shengdao': 'tianyuan',
+  'lj-juyuan': 'clans',
+  'lj-tianpeng': 'clans',
+  'lj-wuguang': 'clans',
+  'lj-tianlei': 'leiming',
+  'lj-xuegumen': 'xuetian',
+  'lj-tianyun': 'xuetian',
+  'lj-zhenling': 'wilds',
+  'lj-shenshi': 'wilds',
+  'lj-qingyuan': 'mojie',
+  'lj-niepan': 'mojie',
+});
+
 const PURE_LINGJIE_ERRANDS = [
-  { id: 'lj-collect-lingcao', kind: 'collect', min: 0, max: 9999,
-    item: 'w-lingjie-tianyuan/lingjie-lingcao', name: '靈界靈草', unit: '株', count: 3,
+  // 人族外城四宗
+  { id: 'lj-collect-lingcao', kind: 'collect', min: 0, max: 700,
+    groups: ['human-outer', 'tianyuan'],
+    item: 'w-lingjie-tianyuan/lingjie-lingcao', name: '天淵靈草', unit: '株', count: 3,
     hintRoom: 'w-lingjie-mortal/spirit-herb-fields',
     text: '近來靈田靈鼠糟蹋藥圃，你去取三株靈草回來，本門自有煉丹用途。' },
-  { id: 'lj-collect-beast-hide', kind: 'collect', min: 0, max: 9999,
+  { id: 'lj-collect-temper-powder', kind: 'collect', min: 0, max: 460,
+    groups: ['human-outer'], families: ['lj-tianmo', 'lj-tianyuan-outer', 'lj-taiyi'],
+    item: 'w-lingjie-mortal/mortal-temper-powder', name: '凡階淬體藥散', unit: '包', count: 2,
+    hintRoom: 'w-lingjie-mortal/outer-rogue-market',
+    text: '外門新進弟子正要打磨根基，你替本門帶回兩包凡階淬體藥散。' },
+  { id: 'lj-collect-lingmu-jing', kind: 'collect', min: 0, max: 665,
+    groups: ['human-outer', 'tianyuan', 'spirit'],
+    item: 'w-lingjie-mortal/lingmu-jing', name: '靈木精', unit: '份', count: 2,
+    hintRoom: 'w-lingjie-mortal/qingxi-herb-valley',
+    text: '本門煉製機關木傀與溫養法器正缺靈木精，你去青溪採藥谷一帶尋兩份回來。' },
+  { id: 'lj-collect-xuantie-jing', kind: 'collect', min: 100, max: 986,
+    groups: ['human-outer', 'tianyuan', 'clans'],
+    item: 'w-lingjie-mortal/xuantie-jing', name: '玄鐵晶', unit: '枚', count: 2,
+    hintRoom: 'w-lingjie-mortal/low-spirit-mine',
+    text: '千機傀儡與飛劍溫養少不了玄鐵晶，你去低階靈礦洞帶回兩枚。' },
+  // 妖族
+  { id: 'lj-collect-beast-hide', kind: 'collect', min: 0, max: 700,
+    groups: ['demon', 'human-outer', 'clans'],
     item: 'common/beast-hide', name: '獸皮', unit: '張', count: 3,
     hintRoom: 'w-lingjie-mortal/spirit-beast-woods',
-    text: '本門要縫製護具，缺三張妖獸皮。你去靈獸林地獵來，算你一件功勞。' },
+    text: '要縫製護具與戰旗，缺三張妖獸皮。你去靈獸林地獵來，算你一件功勞。' },
+  { id: 'lj-collect-low-blood', kind: 'collect', min: 0, max: 460,
+    groups: ['demon', 'xuetian'],
+    item: 'w-lingjie-mortal/low-demon-blood', name: '低階妖血', unit: '瓶', count: 2,
+    hintRoom: 'w-lingjie-tianyuan/wanyao-valley-outer',
+    text: '妖血淬體池即將開池，本門需兩瓶低階妖血作藥引，去萬妖谷外谷取來。' },
+  { id: 'lj-collect-mid-blood', kind: 'collect', min: 300, max: 1100,
+    groups: ['demon', 'xuetian', 'clans'],
+    item: 'w-lingjie-mortal/mid-demon-blood', name: '中階妖血', unit: '瓶', count: 2,
+    hintRoom: 'w-lingjie-mortal/spirit-beast-deep',
+    text: '內門弟子衝擊淬體瓶頸，你替本門帶回兩瓶中階妖血。' },
+  // 靈族／天淵／百造
+  { id: 'lj-collect-lingxi', kind: 'collect', min: 250, max: 2026,
+    groups: ['spirit', 'tianyuan', 'leiming', 'clans', 'mojie'],
+    item: 'common/lingxi-crystal', name: '靈汐晶', unit: '塊', count: 2,
+    hintRoom: 'w-lingjie-mortal/low-spirit-mine-deep',
+    text: '大陣運轉與法寶溫養正缺靈汐晶，你去靈礦深處或各族坊市尋兩塊回來。' },
+  { id: 'lj-collect-diyuan-yaodan', kind: 'collect', min: 900, max: 1500,
+    groups: ['tianyuan', 'mojie'],
+    item: 'w-lingjie-tianyuan/diyuan-yaodan', name: '地淵妖丹', unit: '枚', count: 1,
+    hintRoom: 'w-lingjie-tianyuan/diyuan-lair',
+    text: '青冥衛與百造閣皆需地淵妖丹鎮壓陰煞與煉製靈心，你入地淵妖巢取一枚回來。' },
+  // 雷鳴
+  { id: 'lj-collect-thunder-crystal', kind: 'collect', min: 650, max: 2026,
+    groups: ['leiming', 'tianyuan', 'clans'],
+    item: 'w-lingjie-leiming/thunder-crystal', name: '天雷晶', unit: '枚', count: 1,
+    hintRoom: 'w-lingjie-leiming/thousand-thunder-outer',
+    text: '雷陣將啟，去千雷谷收集一枚天雷晶回來淬鍊法印。' },
+  // 血天
+  { id: 'lj-collect-xuehai-crystal', kind: 'collect', min: 900, max: 2026,
+    groups: ['xuetian'],
+    item: 'w-lingjie-xuetian/xuehai-spirit-crystal', name: '血海靈晶', unit: '枚', count: 1,
+    hintRoom: 'w-lingjie-xuetian/blood-sea-spirit-vein',
+    text: '本門布設晶陣與煉血急需血海靈晶，去血海靈脈取一枚回來。' },
+  // 高階／蠻荒／魔劫
+  { id: 'lj-collect-high-blood', kind: 'collect', min: 987, max: 1750,
+    groups: ['wilds', 'demon', 'xuetian', 'clans'],
+    item: 'w-lingjie-mortal/high-demon-blood', name: '高階妖血', unit: '瓶', count: 2,
+    hintRoom: 'w-lingjie-wilds/miasma-swamp-outer',
+    text: '聖軀淬煉正缺高階妖血，去蠻荒一帶取兩瓶回來。' },
+  { id: 'lj-collect-supreme-blood', kind: 'collect', min: 1500, max: 2026,
+    groups: ['wilds', 'mojie', 'spirit'],
+    item: 'w-lingjie-mortal/supreme-demon-blood', name: '頂階妖血', unit: '瓶', count: 1,
+    hintRoom: 'w-lingjie-wilds/wilds-market-camp',
+    text: '大戰在即，本門需要一瓶頂階妖血穩固真靈法相與不滅法體。' },
+  { id: 'lj-collect-niepan-mojing', kind: 'collect', min: 1500, max: 2026,
+    groups: ['mojie'],
+    item: 'w-lingjie-mojie/niepan-mojing', name: '涅槃魔晶', unit: '枚', count: 1,
+    hintRoom: 'w-lingjie-mojie/nirvana-palace',
+    text: '前線戰陣耗損劇烈，替本門帶回一枚涅槃魔晶。' },
 ];
+
 const PURE_LINGJIE_SECT_TARGETS = [
-  { target: 'w-lingjie-mortal/lingtian-shushu', name: '靈田靈鼠', min: 0, max: 420, unit: '隻' },
-  { target: 'w-lingjie-mortal/lingkuang-shikui', name: '靈礦石傀', min: 300, max: 580, unit: '具', verb: '清剿' },
-  { target: 'w-lingjie-mortal/spirit-wolf', name: '靈紋妖狼', min: 500, max: 700, unit: '頭', verb: '獵殺' },
-  { target: 'w-lingjie-mortal/spirit-boar', name: '靈甲野豬', min: 580, max: 900, unit: '頭', verb: '獵殺' },
-  { target: 'w-lingjie-tianyuan/diyuan-yaojiang', name: '地淵妖將', min: 900, max: 1368, unit: '名', verb: '清剿' },
-  { target: 'w-lingjie-tianyuan/guanghan-canling', name: '廣寒殘靈', min: 1368, max: 1687, unit: '道', verb: '驅除' },
-  { target: 'w-lingjie-wilds/leipeng', name: '雷鵬', min: 1688, max: 2026, unit: '隻', verb: '討伐' },
+  // ── 人族外城四宗分脈（依宗門特色區分） ──
+  { target: 'w-lingjie-mortal/grain-sparrow', name: '偷穀山雀', min: 0, max: 40, unit: '隻', verb: '驅逐', groups: ['human-outer'], families: ['lj-tianyuan-outer'] },
+  { target: 'w-lingjie-mortal/young-spirit-rat', name: '幼年靈鼠', min: 0, max: 55, unit: '隻', verb: '驅趕', groups: ['human-outer'], families: ['lj-tianyuan-outer', 'lj-taiyi'] },
+  { target: 'w-lingjie-mortal/bamboo-green-snake', name: '竹林青蛇', min: 8, max: 80, unit: '條', verb: '清剿', groups: ['human-outer'], families: ['lj-taiyi', 'lj-xiaoji'] },
+  { target: 'w-lingjie-mortal/grass-thief-dog', name: '偷草野犬', min: 10, max: 90, unit: '隻', verb: '驅趕', groups: ['human-outer'], families: ['lj-tianyuan-outer', 'lj-dayan'] },
+  { target: 'w-lingjie-mortal/wild-boar', name: '野山豬', min: 18, max: 120, unit: '頭', verb: '獵殺', groups: ['human-outer'], families: ['lj-tianmo', 'lj-tianyuan-outer'] },
+  { target: 'w-lingjie-mortal/lingtian-shushu', name: '靈田靈鼠', min: 20, max: 160, unit: '隻', verb: '驅除', groups: ['human-outer'], families: ['lj-tianyuan-outer'] },
+  { target: 'w-lingjie-mortal/bandit-chief', name: '流竄山匪頭目', min: 35, max: 180, unit: '名', verb: '緝殺', groups: ['human-outer'], families: ['lj-tianyuan-outer', 'lj-taiyi'] },
+  { target: 'w-lingjie-mortal/qing-pattern-viper', name: '青紋毒蛇', min: 50, max: 220, unit: '條', verb: '清剿', groups: ['human-outer'], families: ['lj-taiyi', 'lj-xiaoji'] },
+  { target: 'w-lingjie-mortal/spring-water-sprite', name: '靈泉水精', min: 65, max: 250, unit: '隻', verb: '鎮伏', groups: ['human-outer'], families: ['lj-xiaoji', 'lj-taiyi'] },
+  { target: 'w-lingjie-mortal/redtail-fox', name: '赤尾妖狐', min: 80, max: 280, unit: '隻', verb: '獵殺', groups: ['human-outer'], families: ['lj-taiyi', 'lj-tianmo'] },
+  { target: 'w-lingjie-mortal/frost-ice-spirit', name: '寒髓冰靈', min: 90, max: 320, unit: '道', verb: '鎮壓', groups: ['human-outer'], families: ['lj-xiaoji'] },
+  { target: 'w-lingjie-mortal/bamboo-construct-puppet', name: '千竹機關傀', min: 95, max: 340, unit: '具', verb: '拆解', groups: ['human-outer'], families: ['lj-dayan'] },
+  { target: 'w-lingjie-mortal/runaway-puppet', name: '失控藥傀', min: 110, max: 360, unit: '具', verb: '鎮伏', groups: ['human-outer'], families: ['lj-dayan', 'lj-tianyuan-outer'] },
+  { target: 'w-lingjie-mortal/black-ash-demon', name: '黑煞魔卒', min: 120, max: 380, unit: '名', verb: '肅清', groups: ['human-outer'], families: ['lj-tianmo'] },
+  { target: 'w-lingjie-mortal/road-bandit-cultivator', name: '劫道散修', min: 140, max: 420, unit: '名', verb: '擒殺', groups: ['human-outer'], families: ['lj-taiyi', 'lj-tianyuan-outer'] },
+  { target: 'w-lingjie-mortal/medicine-valley-python', name: '藥谷妖蟒', min: 170, max: 460, count: 1, unit: '條', verb: '討伐', groups: ['human-outer'], families: ['lj-taiyi', 'lj-xiaoji', 'lj-tianmo', 'lj-tianyuan-outer'] },
+  { target: 'w-lingjie-mortal/bronze-wood-trial-puppet', name: '銅木試煉傀', min: 200, max: 520, unit: '具', verb: '拆解', groups: ['human-outer', 'tianyuan'], families: ['lj-dayan', 'lj-baizao', 'lj-tianyuan-outer'] },
+  { target: 'w-lingjie-mortal/stone-borer', name: '噬石蟲', min: 220, max: 520, unit: '隻', verb: '清剿', groups: ['human-outer'] },
+  { target: 'w-lingjie-mortal/mine-stone-lizard', name: '礦道石蜥', min: 260, max: 560, unit: '隻', verb: '清剿', groups: ['human-outer'] },
+  { target: 'w-lingjie-mortal/mine-rat-king', name: '靈礦鼠王', min: 290, max: 600, unit: '隻', verb: '擒殺', groups: ['human-outer'] },
+  { target: 'w-lingjie-mortal/corrupted-mine-golem', name: '腐化礦傀', min: 340, max: 660, unit: '具', verb: '摧毀', groups: ['human-outer', 'tianyuan'] },
+  { target: 'w-lingjie-mortal/qing-fur-wolf', name: '青毛靈狼', min: 400, max: 700, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
+  { target: 'w-lingjie-mortal/striped-spirit-leopard', name: '斑紋靈豹', min: 440, max: 760, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
+  { target: 'w-lingjie-mortal/lingkuang-shikui', name: '靈礦石傀', min: 450, max: 780, count: 1, unit: '具', verb: '清剿', groups: ['human-outer', 'tianyuan'] },
+  { target: 'w-lingjie-mortal/iron-back-bear', name: '鐵背妖熊', min: 520, max: 860, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
+  { target: 'w-lingjie-mortal/spirit-wolf', name: '靈紋妖狼', min: 500, max: 860, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
+  { target: 'w-lingjie-mortal/spirit-boar', name: '靈甲野豬', min: 540, max: 920, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
+  { target: 'w-lingjie-mortal/tower-guardian', name: '聚靈塔守關者', min: 800, max: 1120, count: 1, unit: '尊', verb: '挑戰', groups: ['human-outer', 'tianyuan'] },
+
+  // ── 妖族（萬妖谷／天靈城・妖族聖殿） ──
+  { target: 'w-lingjie-tianyuan/wanyao-outer-imp', name: '外谷小妖', min: 0, max: 200, unit: '隻', verb: '管教', groups: ['demon'] },
+  { target: 'w-lingjie-mortal/redtail-fox', name: '赤尾妖狐', min: 70, max: 260, unit: '隻', verb: '試煉', groups: ['demon'] },
+  { target: 'w-lingjie-mortal/qing-pattern-viper', name: '青紋毒蛇', min: 45, max: 200, unit: '條', verb: '獵取', groups: ['demon'] },
+  { target: 'w-lingjie-mortal/medicine-valley-python', name: '藥谷妖蟒', min: 160, max: 460, count: 1, unit: '條', verb: '降服', groups: ['demon'] },
+  { target: 'w-lingjie-tianyuan/diyuan-bat', name: '地淵陰蝠', min: 650, max: 1050, unit: '隻', verb: '驅散', groups: ['demon', 'tianyuan'] },
+  { target: 'w-lingjie-tianyuan/diyuan-bone-demon', name: '地淵骨魔', min: 880, max: 1320, unit: '具', verb: '碾碎', groups: ['demon', 'tianyuan'] },
+  { target: 'w-lingjie-tianyuan/minghe-beast', name: '冥河陰獸', min: 1150, max: 1600, count: 1, unit: '頭', verb: '討伐', groups: ['demon', 'tianyuan'] },
+  { target: 'w-lingjie-tianyuan/ice-phoenix-echo', name: '冰鳳靈影', min: 1300, max: 1900, count: 1, unit: '道', verb: '參悟', groups: ['demon'] },
+
+  // ── 靈族（化靈閣／靈皇聖殿） ──
+  { target: 'w-lingjie-lingzu/wood-spirit-butterfly', name: '青木靈蝶', min: 0, max: 180, unit: '隻', verb: '採靈', groups: ['spirit'] },
+  { target: 'w-lingjie-lingzu/fire-spirit-sparrow', name: '赤炎靈雀', min: 90, max: 320, unit: '隻', verb: '鎮伏', groups: ['spirit'] },
+  { target: 'w-lingjie-lingzu/earth-spirit-turtle', name: '厚土靈龜', min: 180, max: 480, unit: '頭', verb: '試煉', groups: ['spirit'] },
+  { target: 'w-lingjie-lingzu/metal-spirit-tiger', name: '庚金靈虎', min: 300, max: 660, unit: '頭', verb: '制伏', groups: ['spirit'] },
+  { target: 'w-lingjie-lingzu/five-element-wood-spirit', name: '五行木靈', min: 450, max: 900, unit: '具', verb: '平定', groups: ['spirit'] },
+  { target: 'w-lingjie-lingzu/spirit-stone-guardian', name: '靈石母礦守衛', min: 760, max: 1200, unit: '具', verb: '校驗', groups: ['spirit'] },
+  { target: 'w-lingjie-lingzu/lingwei-warrior', name: '靈衛校場精銳', min: 980, max: 1450, unit: '名', verb: '切磋', groups: ['spirit'] },
+  { target: 'w-lingjie-lingzu/five-elements-trial-spirit', name: '五行試煉靈', min: 1150, max: 1700, count: 1, unit: '尊', verb: '平定', groups: ['spirit'] },
+  { target: 'w-lingjie-lingzu/xuantian-altar-keeper', name: '玄天祭壇守衛', min: 1550, max: 2026, count: 1, unit: '尊', verb: '討伐', groups: ['spirit'] },
+
+  // ── 天淵城（青冥衛／百造山／人族聖島） ──
+  { target: 'w-lingjie-tianyuan/trial-copper-puppet', name: '試煉銅傀', min: 450, max: 920, unit: '具', verb: '拆解', groups: ['tianyuan'], families: ['lj-baizao', 'lj-qingmingwei'] },
+  { target: 'w-lingjie-tianyuan/trial-silver-puppet', name: '試煉銀傀', min: 650, max: 1050, unit: '具', verb: '拆解', groups: ['tianyuan'], families: ['lj-baizao', 'lj-qingmingwei'] },
+  { target: 'w-lingjie-tianyuan/trial-gold-puppet', name: '試煉金傀', min: 760, max: 1150, unit: '具', verb: '試招', groups: ['tianyuan'], families: ['lj-baizao', 'lj-qingmingwei'] },
+  { target: 'w-lingjie-tianyuan/diyuan-yaojiang', name: '地淵妖將', min: 900, max: 1368, unit: '名', verb: '清剿', groups: ['tianyuan'] },
+  { target: 'w-lingjie-tianyuan/diyuan-deep-fiend', name: '地淵魔將', min: 980, max: 1450, unit: '名', verb: '肅清', groups: ['tianyuan'] },
+  { target: 'w-lingjie-tianyuan/diyuan-yaowang', name: '地淵妖王', min: 1050, max: 1560, count: 1, unit: '頭', verb: '討伐', groups: ['tianyuan'] },
+
+  // ── 風元異族（巨猿／天鵬／五光） ──
+  { target: 'w-lingjie-fengyuan-clans/tianpeng-forest-hawk', name: '天鵬林羽妖', min: 450, max: 980, unit: '隻', verb: '驅逐', groups: ['clans'] },
+  { target: 'w-lingjie-fengyuan-clans/muzu-wood-spirit', name: '青瀑木靈', min: 650, max: 1120, unit: '隻', verb: '制伏', groups: ['clans'] },
+  { target: 'w-lingjie-fengyuan-clans/juyuan-stone-guard', name: '巨猿石衛', min: 800, max: 1280, unit: '尊', verb: '切磋', groups: ['clans'] },
+  { target: 'w-lingjie-fengyuan-clans/feiling-array-keeper', name: '飛靈傳送陣守衛', min: 880, max: 1360, unit: '名', verb: '切磋', groups: ['clans'] },
+  { target: 'w-lingjie-fengyuan-clans/yingzu-shadow-assassin', name: '影族暗影刺客', min: 960, max: 1450, unit: '名', verb: '清剿', groups: ['clans'] },
+  { target: 'w-lingjie-fengyuan-clans/jiaochi-sea-guard', name: '角蚩海衛', min: 1080, max: 1580, unit: '名', verb: '驅逐', groups: ['clans'] },
+  { target: 'w-lingjie-fengyuan-clans/yecha-ghost-general', name: '夜叉鬼將', min: 1200, max: 1700, count: 1, unit: '名', verb: '討伐', groups: ['clans'] },
+  { target: 'w-lingjie-fengyuan-clans/muzu-ancient-ent', name: '聖樹古木妖', min: 1300, max: 1850, count: 1, unit: '尊', verb: '討伐', groups: ['clans'] },
+  { target: 'w-lingjie-fengyuan-clans/jiaochi-sea-king', name: '海王蛟將', min: 1350, max: 2026, count: 1, unit: '名', verb: '討伐', groups: ['clans'] },
+
+  // ── 雷鳴大陸（天雷宗） ──
+  { target: 'w-lingjie-leiming/thunderstorm-wraith', name: '雷暴遊魂', min: 600, max: 1050, unit: '道', verb: '驅散', groups: ['leiming'] },
+  { target: 'w-lingjie-leiming/thunder-lion-cub', name: '雷暴幼獅', min: 700, max: 1120, unit: '頭', verb: '制伏', groups: ['leiming'] },
+  { target: 'w-lingjie-leiming/thunder-plains-eagle', name: '雷原雷鷹', min: 780, max: 1200, unit: '隻', verb: '獵殺', groups: ['leiming'] },
+  { target: 'w-lingjie-leiming/guanghan-herb-spirit', name: '月華藥靈', min: 800, max: 1240, unit: '株', verb: '採伏', groups: ['leiming'] },
+  { target: 'w-lingjie-leiming/thunder-python', name: '千雷蟒', min: 850, max: 1300, unit: '條', verb: '討伐', groups: ['leiming'] },
+  { target: 'w-lingjie-leiming/jiaochi-Outpost-warrior', name: '角蚩雷衛', min: 920, max: 1400, unit: '名', verb: '清剿', groups: ['leiming'] },
+  { target: 'w-lingjie-leiming/ancient-battlefield-remnant', name: '古戰場殘魂', min: 1050, max: 1550, unit: '道', verb: '超渡', groups: ['leiming'] },
+  { target: 'w-lingjie-leiming/thousand-thunder-spirit', name: '千雷谷雷靈', min: 1080, max: 1620, count: 1, unit: '尊', verb: '鎮伏', groups: ['leiming'] },
+  { target: 'w-lingjie-leiming/guanghan-gold-puppet', name: '廣寒金傀', min: 1150, max: 1700, count: 1, unit: '具', verb: '破除', groups: ['leiming'] },
+  { target: 'w-lingjie-leiming/guanghan-canling', name: '廣寒殘靈', min: 1200, max: 1850, count: 1, unit: '道', verb: '驅除', groups: ['leiming', 'tianyuan'] },
+
+  // ── 血天大陸（血骨門／天雲晶族） ──
+  { target: 'w-lingjie-xuetian/xuegu-outer-disciple', name: '血骨外門徒', min: 450, max: 900, unit: '名', verb: '切磋', groups: ['xuetian'] },
+  { target: 'w-lingjie-xuetian/blood-bat', name: '血翼蝠', min: 680, max: 1120, unit: '隻', verb: '獵殺', groups: ['xuetian'] },
+  { target: 'w-lingjie-xuetian/blood-sand-scorpion', name: '血沙魔蠍', min: 950, max: 1400, unit: '隻', verb: '清剿', groups: ['xuetian'] },
+  { target: 'w-lingjie-xuetian/blood-sand-ghoul', name: '血沙屍傀', min: 1020, max: 1480, unit: '具', verb: '毀滅', groups: ['xuetian'] },
+  { target: 'w-lingjie-xuetian/xuetian-ancient-soul', name: '血天古魂', min: 1150, max: 1620, unit: '道', verb: '鎮壓', groups: ['xuetian'] },
+  { target: 'w-lingjie-xuetian/chirong-fire-guard', name: '赤融火衛', min: 1260, max: 1720, unit: '名', verb: '清剿', groups: ['xuetian'] },
+  { target: 'w-lingjie-xuetian/chirong-volcano-spirit', name: '赤融火靈', min: 1340, max: 1800, count: 1, unit: '尊', verb: '鎮伏', groups: ['xuetian'] },
+  { target: 'w-lingjie-xuetian/blood-abyss-fiend', name: '血煞魔影', min: 1360, max: 1850, count: 1, unit: '道', verb: '斬滅', groups: ['xuetian'] },
+  { target: 'w-lingjie-xuetian/blood-sea-rakshasa', name: '血海羅剎', min: 1380, max: 1900, unit: '名', verb: '清剿', groups: ['xuetian'] },
+  { target: 'w-lingjie-xuetian/blood-sea-demon-lord', name: '血海妖尊', min: 1520, max: 2026, count: 1, unit: '尊', verb: '討伐', groups: ['xuetian'] },
+  { target: 'w-lingjie-xuetian/blood-altar-vanguard', name: '血祭先鋒', min: 1600, max: 2026, count: 1, unit: '名', verb: '斬殺', groups: ['xuetian', 'mojie'] },
+
+  // ── 蠻荒界域（真靈王盟／天外神識秘宗） ──
+  { target: 'w-lingjie-wilds/bahuang-stone-golem', name: '八荒山道石衛', min: 1100, max: 1650, unit: '具', verb: '摧毀', groups: ['wilds'] },
+  { target: 'w-lingjie-wilds/miasma-swamp-toad', name: '蠻荒毒蟾', min: 1200, max: 1720, unit: '隻', verb: '清剿', groups: ['wilds'] },
+  { target: 'w-lingjie-wilds/miasma-crocodile', name: '蠻荒毒鱷', min: 1250, max: 1750, unit: '頭', verb: '獵殺', groups: ['wilds'] },
+  { target: 'w-lingjie-wilds/shenshi-illusion', name: '神識幻影', min: 1350, max: 1850, unit: '道', verb: '識破', groups: ['wilds'], families: ['lj-shenshi', 'lj-zhenling'] },
+  { target: 'w-lingjie-wilds/tianlang-wolf-rider', name: '天狼古原狼騎', min: 1380, max: 1880, unit: '名', verb: '擊退', groups: ['wilds'] },
+  { target: 'w-lingjie-wilds/leipeng-golden-wing-guard', name: '金翅風衛', min: 1400, max: 1900, unit: '名', verb: '挑戰', groups: ['wilds'] },
+  { target: 'w-lingjie-wilds/leipeng', name: '雷鵬', min: 1450, max: 2026, count: 1, unit: '隻', verb: '討伐', groups: ['wilds'] },
+  { target: 'w-lingjie-wilds/shenlong-illusion', name: '蜃龍幻影', min: 1500, max: 2026, count: 1, unit: '道', verb: '破除', groups: ['wilds'] },
+  { target: 'w-lingjie-wilds/tianlang-ancient-wolf', name: '天狼古原狼王', min: 1520, max: 2026, count: 1, unit: '頭', verb: '討伐', groups: ['wilds'] },
+  { target: 'w-lingjie-wilds/xuanwu-ice-guardian', name: '玄武冰淵守衛', min: 1560, max: 2026, count: 1, unit: '尊', verb: '制伏', groups: ['wilds'] },
+  { target: 'w-lingjie-wilds/shenshi-guard', name: '神識秘境守衛', min: 1650, max: 2026, count: 1, unit: '尊', verb: '挑戰', groups: ['wilds'], families: ['lj-shenshi'] },
+
+  // ── 魔界聖域與青元宮 ──
+  { target: 'w-lingjie-mojie/sha-qi-wraith', name: '洗煞池煞魂', min: 1369, max: 1950, unit: '道', verb: '肅清', groups: ['mojie'] },
+  { target: 'w-lingjie-mojie/demon-gold-vanguard', name: '魔金山脈先鋒', min: 1369, max: 1980, unit: '名', verb: '清剿', groups: ['mojie'] },
+  { target: 'w-lingjie-mojie/demon-gold-general', name: '魔金戰將', min: 1550, max: 2026, unit: '名', verb: '斬殺', groups: ['mojie'] },
+  { target: 'w-lingjie-mojie/baohua-flower-spirit', name: '寶花花靈', min: 1600, max: 2026, unit: '隻', verb: '鎮伏', groups: ['mojie'] },
+  { target: 'w-lingjie-mojie/ancient-demon-commander', name: '古魔統領', min: 1650, max: 2026, count: 1, unit: '名', verb: '討伐', groups: ['mojie'] },
+  { target: 'w-lingjie-mojie/yuanyan-night-guard', name: '永夜魔衛', min: 1700, max: 2026, unit: '名', verb: '清剿', groups: ['mojie'] },
+  { target: 'w-lingjie-mojie/sha-pool-guardian', name: '洗煞池魔衛', min: 1750, max: 2026, count: 1, unit: '尊', verb: '討伐', groups: ['mojie'] },
+  { target: 'w-lingjie-mojie/six-extremes-shadow', name: '六極魔影', min: 1800, max: 2026, count: 1, unit: '道', verb: '斬滅', groups: ['mojie'] },
+  { target: 'w-lingjie-mojie/blood-light-sage', name: '血光聖祖', min: 1850, max: 2026, count: 1, unit: '尊', verb: '討伐', groups: ['mojie'] },
 ];
 // 純靈界專屬懸賞：全部目標皆為靈界八板塊真實妖獸／邪修，依等級分段；無 MH、無舊 FSS 星門／彗星／王都。
 const PURE_LINGJIE_BOUNTIES = [
@@ -509,6 +714,7 @@ export default {
       }
     }
     if (it?.quality && it.quality !== 'common') w.d.guide?.hint(p, 'gear');
+    w.d.fanren?.hintItemAcquired?.(p, it);
     if (w.d.items && w.d.items.carried(p) > w.d.items.maxWeight(p) * 0.85) w.d.guide?.hint(p, 'heavy');
     this.checkMain(p);
   },
@@ -574,11 +780,76 @@ export default {
     return pool.length ? w.rng.pick(pool) : null;
   },
 
+  sectGroupOf(family) {
+    return LINGJIE_SECT_GROUPS[family] || null;
+  },
+
+  matchesSectPool(entry, family) {
+    if (!entry) return false;
+    const hasFam = Array.isArray(entry.families) && entry.families.length > 0;
+    const hasGrp = Array.isArray(entry.groups) && entry.groups.length > 0;
+    if (!hasFam && !hasGrp) return true;
+    if (hasFam && entry.families.includes(family)) return true;
+    const group = this.sectGroupOf(family);
+    if (hasGrp && group && entry.groups.includes(group)) return true;
+    return false;
+  },
+
+  // 兩層去重：先排除「其他門派進行中」的同目標，再避開剛完成的 lastCompletedSectTask（與該門上一輪）。
+  activeOtherSectKeys(p, family) {
+    const keys = new Set();
+    for (const s of this.sectQuestList(p)) {
+      if (!s || s.family === family) continue;
+      if (s.target) keys.add(s.target);
+      if (s.item) keys.add(s.item);
+      if (s.id) keys.add(s.id);
+    }
+    return keys;
+  },
+
+  recentSectKeys(p, family) {
+    const keys = new Set();
+    const push = (rec) => {
+      if (!rec) return;
+      if (typeof rec === 'string') { keys.add(rec); return; }
+      if (rec.key) keys.add(rec.key);
+      if (rec.target) keys.add(rec.target);
+      if (rec.item) keys.add(rec.item);
+      if (rec.id) keys.add(rec.id);
+    };
+    push(p?.quests?.lastCompletedSectTask);
+    push(p?.quests?.lastCompletedBySect?.[family]);
+    return keys;
+  },
+
+  filterDedup(list, p, family, keyFn, allowFallback = true) {
+    if (!list.length) return [];
+    const active = this.activeOtherSectKeys(p, family);
+    const recent = this.recentSectKeys(p, family);
+    const isHit = (item, set) => {
+      const k = keyFn(item);
+      if (Array.isArray(k)) return k.some((x) => x && set.has(x));
+      return !!(k && set.has(k));
+    };
+    const best = list.filter((x) => !isHit(x, active) && !isHit(x, recent));
+    if (best.length) return best;
+    const noActive = list.filter((x) => !isHit(x, active));
+    if (noActive.length) return noActive;
+    return allowFallback ? list : [];
+  },
+
   errandPool(p, family, power, giverId) {
     const w = this.world;
     if (w.pureLingjie) {
-      return PURE_LINGJIE_ERRANDS.filter((e) => power >= e.min && power <= e.max
+      const valid = PURE_LINGJIE_ERRANDS.filter((e) => power >= e.min && power <= e.max
         && w.protos.has(e.item) && (!e.hintRoom || w.room(e.hintRoom)));
+      const scoped = valid.filter((e) => {
+        if (Array.isArray(e.families) && e.families.includes(family)) return true;
+        const g = this.sectGroupOf(family);
+        if (Array.isArray(e.groups) && g && e.groups.includes(g)) return true;
+        return !e.families && !e.groups;
+      });
+      return scoped.length ? scoped : valid;
     }
     const out = [];
     for (const e of this.world.legacyQuestData?.SECT_ERRANDS || []) {
@@ -640,6 +911,12 @@ export default {
     const now = p.sectForFamily(family);
     if (!now || !p.addSectContrib(family, contrib)) p.contrib += contrib;
     p.fame += 2;
+    if (p.quests) {
+      const doneRec = { family, kind, key: s.id || s.target || s.item, target: s.target || null, item: s.item || null, id: s.id || null };
+      p.quests.lastCompletedSectTask = doneRec;
+      if (!p.quests.lastCompletedBySect || typeof p.quests.lastCompletedBySect !== 'object') p.quests.lastCompletedBySect = {};
+      p.quests.lastCompletedBySect[family] = { ...doneRec };
+    }
     this.removeSectQuest(p, family);
     npc.say('做得好！這是你應得的。');
     const what = kind === 'collect' ? `繳交 ${s.count} ${s.unit || '份'}${s.name}`
@@ -678,7 +955,8 @@ export default {
     }
     const power = w.d.skills.power(p);
     const rank = w.pureLingjie ? (Number.isFinite(Number(p.level)) ? Number(p.level) : (w.d.leveling?.levelOf?.(p) || power)) : power;
-    const errands = this.errandPool(p, family, w.pureLingjie ? rank : power, npc.protoId);
+    const rawErrands = this.errandPool(p, family, w.pureLingjie ? rank : power, npc.protoId);
+    const errands = this.filterDedup(rawErrands, p, family, (e) => [e.id, e.item, e.contact], false);
     if (errands.length && w.rng.chance(ERRAND_CHANCE)) return this.startSectErrand(p, npc, family, w.rng.pick(errands));
     // 擊殺型：排除玩家自己門派的師父（含 rank 2），免得被派去殺自己師父／同門長輩。
     const ownFamilies = this.ownSectFamilies(p);
@@ -686,7 +964,34 @@ export default {
       const proto = w.protos.get(t.target);
       return proto && !(proto.master && ownFamilies.has(proto.master.family));
     });
-    const pool = all.filter((t) => rank >= t.min && rank <= t.max);
+    let pool = [];
+    if (w.pureLingjie) {
+      const exactFamily = all.filter((t) => Array.isArray(t.families) && t.families.includes(family) && rank >= t.min && rank <= t.max);
+      const groupMatch = all.filter((t) => this.matchesSectPool(t, family) && rank >= t.min && rank <= t.max);
+      if (exactFamily.length) {
+        const freshExact = this.filterDedup(exactFamily, p, family, (t) => t.target, false);
+        pool = freshExact.length ? freshExact : (this.filterDedup(groupMatch, p, family, (t) => t.target, false));
+      }
+      if (!pool.length && groupMatch.length) {
+        pool = this.filterDedup(groupMatch, p, family, (t) => t.target, false);
+      }
+      if (!pool.length) {
+        const groupAll = all.filter((t) => this.matchesSectPool(t, family));
+        const belowGroup = groupAll.filter((t) => t.min <= rank).sort((a, b) => b.min - a.min).slice(0, 4);
+        if (belowGroup.length) pool = this.filterDedup(belowGroup, p, family, (t) => t.target, false);
+      }
+      if (!pool.length) {
+        const band = all.filter((t) => rank >= t.min && rank <= t.max);
+        pool = this.filterDedup(band, p, family, (t) => t.target, true);
+      }
+      if (!pool.length) {
+        const fallback = all.filter((t) => t.min <= rank).sort((a, b) => b.min - a.min).slice(0, 4);
+        pool = this.filterDedup(fallback.length ? fallback : all, p, family, (t) => t.target, true);
+      }
+    } else {
+      const band = all.filter((t) => rank >= t.min && rank <= t.max);
+      pool = this.filterDedup(band, p, family, (t) => t.target, true);
+    }
     // pool 空時取 min<=power 中 min 最大者（不再固定退回 village/wild-boar）。
     const pick = pool.length ? w.rng.pick(pool) : (all.filter((t) => t.min <= rank).sort((a, b) => b.min - a.min)[0] || all[0]);
     if (!pick) return npc.say('最近天下太平，沒什麼事要你辦。');

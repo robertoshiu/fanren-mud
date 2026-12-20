@@ -41,7 +41,7 @@ export const V21_ROOM_SPECS = {
     ['tianyuan-zuixian-inn', '醉仙茶樓', 'safe,city,inn,shop', 'zuixian-innkeeper'],
     ['qingming-barracks', '青冥巡衛營', 'safe,city,temper', 'qingming-drill-captain'],
     ['tianyuan-elder-hall', '長老會大殿', 'safe,city,sect-hall', 'elder-hall-elder'],
-    ['baizao-forge', '百造山傀儡爐', 'safe,city', 'baizao-forge-master'],
+    ['baizao-forge', '百造山傀儡爐', 'safe,city,shop,pawn', 'baizao-forge-master'],
     ['tianyuan-teleport-hall', '天淵跨大陸傳送大殿', 'safe,city,teleport', 'teleport-hall-elder'],
     ['shengdao-pier', '聖島渡口', 'safe,outdoor,water', 'shengdao-ferryman'],
     ['shengdao-square', '聖島玉階', 'safe,outdoor', 'shengdao-disciple'],
@@ -51,7 +51,7 @@ export const V21_ROOM_SPECS = {
     ['tianling-border', '人妖界碑', 'safe,outdoor', 'tianling-border-guard'],
     ['wanyao-valley-outer', '萬妖谷外谷', 'outdoor', 'wanyao-outer-imp'],
     ['wanyao-valley', '萬妖谷總壇', 'safe,sect-hall', 'yinlang-yaoshuai'],
-    ['tianling-market', '天靈妖市', 'safe,city,shop,inn', 'tianling-merchant'],
+    ['tianling-market', '天靈妖市', 'safe,city,shop,pawn,inn', 'tianling-merchant'],
     ['tianling-palace', '天靈聖殿', 'safe,sect-hall', 'tianling-master'],
     ['yaoxue-pool', '妖血淬體潭', 'safe,outdoor,temper', 'yaoxue-pool-guardian'],
     ['ice-phoenix-peak', '冰鳳雪峰', 'outdoor,water', 'ice-phoenix-echo'],
@@ -63,7 +63,7 @@ export const V21_ROOM_SPECS = {
   ],
   'w-lingjie-fengyuan-clans': [
     ['feiling-border-gate', '飛靈邊境關', 'safe,outdoor', 'feiling-gate-guard'],
-    ['feiling-sacred-city', '飛靈聖城坊市', 'safe,city,inn,shop', 'feiling-merchant'],
+    ['feiling-sacred-city', '飛靈聖城坊市', 'safe,city,inn,shop,pawn', 'feiling-merchant'],
     ['feiling-training-ground', '飛靈演武場', 'safe,outdoor', 'feiling-drill-instructor'],
     ['tianpeng-outer-forest', '天鵬外林', 'outdoor', 'tianpeng-forest-hawk'],
     ['tianpeng-hall', '天鵬聖殿', 'safe,sect-hall', 'tianpeng-guard'],
@@ -75,11 +75,11 @@ export const V21_ROOM_SPECS = {
     ['muzu-sacred-grove', '木族聖樹林', 'outdoor', 'muzu-ancient-ent'],
     ['muzu-tree-hall', '萬木靈樹殿', 'safe,sect-hall', 'muzu-tree-elder'],
     ['yingzu-dark-valley', '影族幽暗谷', 'outdoor', 'yingzu-shadow-assassin'],
-    ['yingzu-dark-market', '影族暗市', 'safe,city,inn,shop', 'yingzu-black-merchant'],
+    ['yingzu-dark-market', '影族暗市', 'safe,city,inn,shop,pawn', 'yingzu-black-merchant'],
     ['yecha-abyss', '夜叉鬼淵', 'outdoor,boss-room', 'yecha-ghost-general'],
     ['jiaochi-seashore', '角蚩海濱', 'safe,outdoor,water', 'jiaochi-sea-guard'],
     ['jiaochi-coral-hall', '海王珊瑚殿', 'safe,sect-hall', 'jiaochi-sea-king'],
-    ['ten-thousand-auction', '萬族拍賣會', 'safe,city,shop', 'myriad-auction-host'],
+    ['ten-thousand-auction', '萬族拍賣會', 'safe,city,shop,pawn', 'myriad-auction-host'],
     ['ten-thousand-council', '萬族議事壇', 'safe,sect-hall', 'myriad-council-elder'],
     ['feiling-teleport-array', '飛靈傳送陣', 'safe,outdoor,teleport', 'feiling-array-keeper'],
   ],
@@ -109,7 +109,7 @@ export const V21_ROOM_SPECS = {
     ['xuegu-main-hall', '血骨總壇', 'safe,sect-hall', 'xuegu-master'],
     ['blood-sha-temper-abyss', '血煞煉體淵', 'outdoor,temper', 'blood-abyss-fiend'],
     ['tianyun-border-gate', '天雲邊境關', 'safe,outdoor', 'tianyun-border-guard'],
-    ['tianyun-sacred-market', '天雲聖城坊市', 'safe,city,inn,shop', 'tianyun-merchant'],
+    ['tianyun-sacred-market', '天雲聖城坊市', 'safe,city,inn,shop,pawn', 'tianyun-merchant'],
     ['tianyun-trial-ground', '天雲試煉場', 'safe,outdoor', 'tianyun-trial-instructor'],
     ['crystal-outer-hall', '晶族外殿', 'safe,outdoor', 'crystal-guard'],
     ['tianyun-crystal-palace', '晶族聖殿', 'safe,sect-hall', 'tianyun-priest'],
@@ -126,7 +126,7 @@ export const V21_ROOM_SPECS = {
     ['lingjing-green-gate', '靈境青門', 'safe,outdoor', 'lingjing-gate-guard'],
     ['five-elements-spring-south', '五行靈泉谷南', 'outdoor,water', 'wood-spirit-butterfly,fire-spirit-sparrow'],
     ['five-elements-spring-north', '五行靈泉谷北', 'outdoor,water', 'earth-spirit-turtle,metal-spirit-tiger'],
-    ['lingzu-outer-market', '靈族外城坊市', 'safe,city,inn,shop', 'lingzu-merchant'],
+    ['lingzu-outer-market', '靈族外城坊市', 'safe,city,inn,shop,pawn', 'lingzu-merchant'],
     ['hualingge-courtyard', '化靈閣前庭', 'safe,outdoor,sect-hall', 'hualing-page'],
     ['hualingge', '化靈閣', 'safe,sect-hall', 'lingmu-elder'],
     ['hualing-pool', '化靈池', 'safe,outdoor,temper,water', 'hualing-pool-spirit'],
@@ -140,7 +140,7 @@ export const V21_ROOM_SPECS = {
     ['lingzu-teleport-array', '靈境傳送陣', 'safe,outdoor,teleport', 'lingzu-array-keeper'],
   ],
   'w-lingjie-wilds': [
-    ['wilds-market-camp', '蠻荒集市營地', 'safe,outdoor,inn,shop,teleport', 'wilds-market-host'],
+    ['wilds-market-camp', '蠻荒集市營地', 'safe,outdoor,inn,shop,pawn,teleport', 'wilds-market-host'],
     ['miasma-swamp-outer', '蠻荒毒沼外圍', 'outdoor', 'miasma-swamp-toad'],
     ['miasma-swamp-deep', '蠻荒毒沼深處', 'outdoor', 'miasma-crocodile'],
     ['tianlang-plains-south', '天狼古原南', 'outdoor', 'tianlang-wolf-rider'],
@@ -154,7 +154,7 @@ export const V21_ROOM_SPECS = {
     ['shenshi-sanctum', '神識秘境', 'safe,outdoor,sect-hall', 'huanyue-laozu,shenshi-guard'],
   ],
   'w-lingjie-mojie': [
-    ['allied-supply-camp', '聯軍補給營', 'safe,outdoor,inn,shop,teleport', 'allied-supply-officer'],
+    ['allied-supply-camp', '聯軍補給營', 'safe,outdoor,inn,shop,pawn,teleport', 'allied-supply-officer'],
     ['realm-barrier', '兩界空間壁壘', 'safe,outdoor', 'barrier-guardian'],
     ['demon-gold-outer', '魔金山脈外', 'outdoor', 'demon-gold-vanguard'],
     ['demon-gold-deep', '魔金山脈深處', 'outdoor', 'demon-gold-general,ancient-demon-commander'],
@@ -180,6 +180,10 @@ export const V21_MORTAL_ITEMS = {
   'mid-demon-blood': item('中階妖血', 'L230–L986 大妖精血，藥性濃烈，適合中階淬體。', { aliases: ['中階妖血', 'mid demon blood'], unit: '瓶', type: 'misc', temperTier: 2, temperValue: 60, value: 1800, weight: 1 }),
   'high-demon-blood': item('高階妖血', 'L987–L1687 高階妖獸真血，可淬煉聖軀。', { aliases: ['高階妖血', 'high demon blood'], unit: '瓶', type: 'misc', temperTier: 3, temperValue: 120, value: 9000, weight: 1 }),
   'supreme-demon-blood': item('頂階妖血', 'L1688 以上真靈級妖血，可於洗煞池淬出不滅體魄。', { aliases: ['頂階妖血', 'supreme demon blood'], unit: '瓶', type: 'misc', temperTier: 4, temperValue: 220, value: 36000, weight: 1 }),
+  'lingmu-jing': item('靈木精', '百年靈木凝聚的木系精粹，可用於煉製機關木傀與溫養法寶（fabao temper）。', { aliases: ['靈木精', 'lingmu jing', 'wood essence'], unit: '份', type: 'misc', temperTier: 0, temperValue: 18, fabaoTemper: true, value: 260, weight: 1 }),
+  'xuantie-jing': item('玄鐵晶', '低階靈礦深處伴生的玄鐵結晶，可用於溫養本命飛劍與鍛造鐵甲傀儡（fabao temper）。', { aliases: ['玄鐵晶', 'xuantie crystal', 'iron crystal'], unit: '枚', type: 'misc', temperTier: 1, temperValue: 24, fabaoTemper: true, value: 480, weight: 2 }),
+  'wood-puppet-core': item('機關木傀核心', '入門級機關木傀的靈木核心；持有後可輸入 deploy 部署傀儡協戰（或於百造閣換煉）。', { aliases: ['機關木傀', '木傀核心', 'wood puppet core'], unit: '枚', type: 'misc', puppetCore: 'dayan-gukui', value: 1800, weight: 1 }),
+  'iron-puppet-core': item('鐵甲傀儡核心', '築基期鐵甲傀儡的精鐵靈核；持有後可輸入 deploy 部署傀儡協戰。', { aliases: ['鐵甲傀儡', '鐵甲核心', 'iron puppet core'], unit: '枚', type: 'misc', puppetCore: 'dayan-gukui', value: 3600, weight: 2 }),
 };
 
 export const V21_TIANYUAN_ITEMS = {
@@ -282,7 +286,7 @@ const SERVICE_TABLE = {
   'w-lingjie-mortal': [
     ['border-innkeeper', '邊陲客棧掌櫃', 8, 'nokill,shopkeeper', 'male', '笑眯眯的客棧掌櫃把靈米餅與靈泉葫蘆擺滿櫃檯，見你是初來乍到的凡人，還多送了一壺靈泉。', { shop: ['lingmi-cake', 'lingquan-gourd', 'rough-linen-robe', 'peach-wood-sword', 'mortal-temper-powder', 'bigu-pill'] }],
     ['militia-instructor', '民團練武教頭', 40, 'nokill,guide', 'male', '民團教頭赤膊站在練武場中央，手把手教鎮上年輕人握劍蹲馬步。', {}],
-    ['rogue-merchant', '散修坊市掌櫃', 60, 'nokill,shopkeeper', 'male', '散修坊市掌櫃見多識廣，專賣初入仙途所需。', { shop: ['lingmi-cake', 'lingquan-gourd', 'rough-linen-robe', 'peach-wood-sword', 'mortal-temper-powder', 'low-demon-blood', 'bigu-pill'] }],
+    ['rogue-merchant', '散修坊市掌櫃', 60, 'nokill,shopkeeper,pawn,bookshop', 'male', '散修坊市掌櫃見多識廣，專賣初入仙途所需，也收購各類戰利品與功法秘笈（秘笈六成價）。', { shop: ['lingmi-cake', 'lingquan-gourd', 'rough-linen-robe', 'peach-wood-sword', 'mortal-temper-powder', 'low-demon-blood', 'bigu-pill', 'lingmu-jing', 'xuantie-jing', 'wood-puppet-core', 'iron-puppet-core'] }],
     ['teahouse-keeper', '散修茶寮掌櫃', 35, 'nokill,shopkeeper', 'female', '茶寮掌櫃煮得一手靈茶，往來散修都愛在此歇腳。', { shop: ['lingmi-cake', 'lingquan-gourd', 'common/salve'] }],
     ['blood-spring-guardian', '鐵血藥泉看守', 300, 'nokill,guide', 'male', '看守藥泉的外門老弟子，熟悉淬體之法。', {}],
     ['dorm-keeper', '外門弟子寮管事', 120, 'nokill,guide', 'male', '外門弟子寮管事替新入門弟子安排床鋪與補給。', {}],
@@ -297,7 +301,7 @@ const SERVICE_TABLE = {
     ['zuixian-innkeeper', '醉仙茶樓掌櫃', 400, 'nokill,shopkeeper', 'female', '醉仙茶樓掌櫃笑意盈盈，靈茶、靈酒與客房俱全。', { shop: ['lingmi-cake', 'lingquan-gourd', 'common/salve', 'common/neili-pill'] }],
     ['qingming-drill-captain', '青冥衛巡邏隊長', 1100, 'spar,guide', 'male', '青冥衛隊長在營中操練巡衛。', {}],
     ['elder-hall-elder', '長老會執事', 1250, 'nokill,guide', 'male', '長老會執事整理天淵城防務文書。', {}],
-    ['baizao-forge-master', '百造傀儡爐匠師', 1080, 'nokill,shopkeeper', 'male', '百造山匠師守著傀儡爐，也兼售淬體與補給。', { shop: ['common/salve', 'common/neili-pill', 'common/wand'] }],
+    ['baizao-forge-master', '百造傀儡爐匠師', 1080, 'nokill,shopkeeper,pawn', 'male', '百造山匠師守著傀儡爐，售賣各階傀儡核心與法寶溫養靈材，也收購戰利品。', { shop: ['lingmu-jing', 'xuantie-jing', 'wood-puppet-core', 'iron-puppet-core', 'w-lingjie-tianyuan/fabao-temper-stone', 'w-lingjie-tianyuan/jingang-lingxin', 'w-lingjie-tianyuan/yingang-lingxin', 'common/lingxi-crystal', 'common/salve', 'common/neili-pill'] }],
     ['teleport-hall-elder', '傳送大殿執事', 1220, 'nokill,guide', 'male', '執事掌握跨大陸傳送陣。', {}],
     ['shengdao-ferryman', '聖島渡口艄公', 500, 'nokill,guide', 'male', '艄公擺渡接送前往聖島的修士。', {}],
     ['shengdao-disciple', '聖島玉階迎客弟子', 900, 'nokill,guide', 'male', '聖島弟子立於玉階迎客。', {}],
@@ -306,7 +310,7 @@ const SERVICE_TABLE = {
     ['qingyuan-reception-elder', '青元宮知客長老', 1500, 'nokill,guide', 'male', '青元宮知客長老指點前來拜訪的修士。', {}],
     ['tianling-border-guard', '人妖界碑守衛', 650, 'spar,guide', 'male', '人妖兩族共同派出的界碑守衛。', {}],
     ['yinlang-yaoshuai', '銀狼妖帥', 690, 'sect-master,spar', 'male', '萬妖谷谷主銀狼妖帥，收人族與妖族弟子，主修妖血淬體。', { masterFamily: 'lj-wanyaogu', force: 'lj-wanyaogu-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/yinlang-yaoshuai']], weapon: 'common/knuckles' }],
-    ['tianling-merchant', '天靈妖市掌櫃', 520, 'nokill,shopkeeper', 'female', '妖市掌櫃售賣妖血與補給。', { shop: ['lingmi-cake', 'lingquan-gourd', 'low-demon-blood', 'mid-demon-blood', 'common/salve'] }],
+    ['tianling-merchant', '天靈妖市掌櫃', 520, 'nokill,shopkeeper,pawn,bookshop', 'female', '妖市掌櫃售賣妖血與補給，也收購各族戰利品與功法秘笈（秘笈六成價）。', { shop: ['lingmi-cake', 'lingquan-gourd', 'low-demon-blood', 'mid-demon-blood', 'common/salve', 'lingmu-jing', 'xuantie-jing'] }],
     ['tianling-master', '冰鳳聖主・敖嘯', 1850, 'sect-master,spar,main', 'female', '天靈城妖族聖殿之主，人稱冰鳳聖主，與敖嘯老祖共掌天靈聖殿，化形法體雙修。', { masterFamily: 'lj-tianling', force: 'lj-tianling-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/tianling-master']] }],
     ['yaoxue-pool-guardian', '妖血淬體潭守衛', 880, 'nokill,guide', 'male', '妖血淬體潭守衛熟知妖血淬體之法。', {}],
     ['diyuan-camp-captain', '地淵營地統領', 980, 'spar,guide', 'male', '地淵入口營地統領，負責分派巡邏。', {}],
@@ -314,15 +318,15 @@ const SERVICE_TABLE = {
   ],
   'w-lingjie-fengyuan-clans': [
     ['feiling-gate-guard', '飛靈邊境關衛', 880, 'spar,guide', 'male', '飛靈族關衛。', {}],
-    ['feiling-merchant', '飛靈聖城掌櫃', 760, 'nokill,shopkeeper', 'male', '飛靈聖城坊市掌櫃。', { shop: ['lingmi-cake', 'lingquan-gourd', 'mid-demon-blood', 'common/salve'] }],
+    ['feiling-merchant', '飛靈聖城掌櫃', 760, 'nokill,shopkeeper,pawn', 'male', '飛靈聖城坊市掌櫃，兼收各族雜物與秘笈。', { shop: ['lingmi-cake', 'lingquan-gourd', 'mid-demon-blood', 'common/salve'] }],
     ['feiling-drill-instructor', '飛靈演武教習', 920, 'spar,guide', 'male', '飛靈族演武教習。', {}],
     ['tianpeng-guard', '天鵬聖殿羽衛', 1300, 'spar,guide', 'male', '天鵬聖殿羽衛。', {}],
     ['wuguang-page', '五光長廊靈童', 420, 'nokill,guide', 'male', '五光靈童指引前往靈台之路。', {}],
     ['wuguang-master', '五光大長老', 1450, 'sect-master,spar', 'male', '五光聖族大長老，修五行破法與五色神光。', { masterFamily: 'lj-wuguang', force: 'lj-wuguang-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-fengyuan-clans/wuguang-master']] }],
     ['juyuan-trial-elder', '巨猿演武崖試煉長老', 1200, 'spar,guide', 'male', '巨猿族派駐演武崖的試煉長老。', {}],
     ['muzu-tree-elder', '萬木靈樹殿長老', 1120, 'nokill,guide', 'male', '木族聖樹林長老。', {}],
-    ['yingzu-black-merchant', '影族暗市掌櫃', 900, 'nokill,shopkeeper', 'male', '影族暗市掌櫃，貨物多不可問來歷。', { shop: ['common/salve', 'common/neili-pill', 'mid-demon-blood', 'high-demon-blood'] }],
-    ['myriad-auction-host', '萬族拍賣會主事', 1500, 'nokill,shopkeeper', 'female', '萬族拍賣會主事，主持各族珍寶競拍。', { shop: ['common/salve', 'common/neili-pill', 'high-demon-blood', 'bigu-pill'] }],
+    ['yingzu-black-merchant', '影族暗市掌櫃', 900, 'nokill,shopkeeper,pawn', 'male', '影族暗市掌櫃，貨物多不可問來歷，也照收戰利品與秘笈。', { shop: ['common/salve', 'common/neili-pill', 'mid-demon-blood', 'high-demon-blood'] }],
+    ['myriad-auction-host', '萬族拍賣會主事', 1500, 'nokill,shopkeeper,pawn,bookshop', 'female', '萬族拍賣會主事，主持各族珍寶競拍，亦售靈心與溫養石、收購秘笈（六成價）。', { shop: ['common/salve', 'common/neili-pill', 'high-demon-blood', 'bigu-pill', 'w-lingjie-tianyuan/fabao-temper-stone', 'w-lingjie-tianyuan/jingang-lingxin', 'w-lingjie-tianyuan/yingang-lingxin', 'w-lingjie-mojie/xuantian-canpian'] }],
     ['myriad-council-elder', '萬族議事壇長老', 1600, 'nokill,guide', 'male', '萬族議事壇長老。', {}],
   ],
   'w-lingjie-leiming': [
@@ -339,7 +343,7 @@ const SERVICE_TABLE = {
     ['xuegu-blood-elder', '血骨煉血堂長老', 1280, 'spar,guide', 'male', '血骨煉血堂長老。', {}],
     ['xuegu-master', '血骨門主', 1650, 'sect-master,spar,main', 'male', '血骨門門主，以血煞妖血煉體，氣血深不可測。', { masterFamily: 'lj-xuegumen', force: 'lj-xuegumen-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-xuetian/xuegu-master']], weapon: 'common/iron-blade' }],
     ['tianyun-border-guard', '天雲邊境關守衛', 850, 'spar,guide', 'male', '天雲邊境關守衛。', {}],
-    ['tianyun-merchant', '天雲聖城坊市掌櫃', 900, 'nokill,shopkeeper', 'female', '天雲聖城掌櫃。', { shop: ['lingmi-cake', 'lingquan-gourd', 'high-demon-blood', 'common/salve', 'common/neili-pill'] }],
+    ['tianyun-merchant', '天雲聖城坊市掌櫃', 900, 'nokill,shopkeeper,pawn', 'female', '天雲聖城掌櫃，兼營各族典當收購。', { shop: ['lingmi-cake', 'lingquan-gourd', 'high-demon-blood', 'common/salve', 'common/neili-pill'] }],
     ['tianyun-trial-instructor', '天雲試煉場教習', 1100, 'spar,guide', 'male', '天雲試煉場教習。', {}],
     ['crystal-guard', '晶族外殿護衛', 1300, 'spar,guide', 'male', '晶族外殿護衛。', {}],
     ['tianyun-priest', '晶族大祭司', 1720, 'sect-master,spar', 'female', '天雲十三族晶族大祭司，擅晶石陣法與神識共鳴。', { masterFamily: 'lj-tianyun', force: 'lj-tianyun-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-xuetian/tianyun-priest']] }],
@@ -347,7 +351,7 @@ const SERVICE_TABLE = {
   ],
   'w-lingjie-lingzu': [
     ['lingjing-gate-guard', '靈境青門守衛', 160, 'spar,guide', 'male', '靈境青門守衛。', {}],
-    ['lingzu-merchant', '靈族外城坊市掌櫃', 140, 'nokill,shopkeeper', 'female', '靈族外城掌櫃，售賣低階靈修所需。', { shop: ['lingmi-cake', 'lingquan-gourd', 'rough-linen-robe', 'mortal-temper-powder', 'low-demon-blood', 'bigu-pill'] }],
+    ['lingzu-merchant', '靈族外城坊市掌櫃', 140, 'nokill,shopkeeper,pawn,bookshop', 'female', '靈族外城掌櫃，售賣低階靈修所需，亦收購雜物與秘笈（秘笈六成價）。', { shop: ['lingmi-cake', 'lingquan-gourd', 'rough-linen-robe', 'mortal-temper-powder', 'low-demon-blood', 'bigu-pill', 'lingmu-jing', 'wood-puppet-core'] }],
     ['hualing-page', '化靈閣接引童子', 160, 'nokill,guide', 'male', '化靈閣前庭接引童子。', {}],
     ['lingmu-elder', '靈木長老', 700, 'sect-master,spar', 'male', '靈族化靈閣閣主，靈木得道，傳五行純法入門。', { masterFamily: 'lj-hualingge', force: 'lj-hualingge-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-lingzu/lingmu-elder']] }],
     ['hualing-pool-spirit', '化靈池靈侍', 520, 'nokill,guide', 'female', '化靈池靈侍，司職法修純度洗鍊。', {}],
@@ -357,11 +361,11 @@ const SERVICE_TABLE = {
     ['lingzu-array-keeper', '靈境傳送陣守衛', 950, 'nokill,guide', 'male', '看守靈境傳送陣的靈族衛士。', {}],
   ],
   'w-lingjie-wilds': [
-    ['wilds-market-host', '蠻荒集市掌櫃', 1000, 'nokill,shopkeeper', 'male', '蠻荒集市掌櫃售賣各族特產與高階妖血。', { shop: ['lingmi-cake', 'lingquan-gourd', 'high-demon-blood', 'supreme-demon-blood', 'common/salve'] }],
+    ['wilds-market-host', '蠻荒集市掌櫃', 1000, 'nokill,shopkeeper,pawn', 'male', '蠻荒集市掌櫃售賣各族特產與高階妖血，亦收購戰利品與秘笈。', { shop: ['lingmi-cake', 'lingquan-gourd', 'high-demon-blood', 'supreme-demon-blood', 'common/salve', 'w-lingjie-tianyuan/fabao-temper-stone'] }],
     ['bahuang-pilgrim-guide', '八荒山腳引路人', 800, 'nokill,guide', 'male', '八荒山腳引路人。', {}],
   ],
   'w-lingjie-mojie': [
-    ['allied-supply-officer', '聯軍補給官', 1600, 'nokill,shopkeeper', 'male', '各族聯軍補給官，售賣頂階妖血與丹藥。', { shop: ['lingmi-cake', 'lingquan-gourd', 'supreme-demon-blood', 'common/salve', 'common/neili-pill', 'bigu-pill'] }],
+    ['allied-supply-officer', '聯軍補給官', 1600, 'nokill,shopkeeper,pawn', 'male', '各族聯軍補給官，售賣頂階妖血與丹藥，也收購多餘靈物與秘笈。', { shop: ['lingmi-cake', 'lingquan-gourd', 'supreme-demon-blood', 'common/salve', 'common/neili-pill', 'bigu-pill', 'w-lingjie-tianyuan/fabao-temper-stone', 'w-lingjie-mojie/xuantian-canpian'] }],
     ['nirvana-front-attendant', '涅槃前殿侍者', 1750, 'nokill,guide', 'male', '涅槃聖祖宮前殿侍者。', {}],
   ],
 };
@@ -372,13 +376,38 @@ const MID_DROPS = ['w-lingjie-mortal/mid-demon-blood', 'w-lingjie-leiming/thunde
 const HIGH_DROPS = ['w-lingjie-mortal/high-demon-blood', 'w-lingjie-xuetian/xuehai-spirit-crystal'];
 const TOP_DROPS = ['w-lingjie-mortal/supreme-demon-blood', 'w-lingjie-mojie/niepan-mojing'];
 
-function dropList(level) {
+const SPECIAL_MOB_DROPS = Object.freeze({
+  // 練氣～築基：機關木傀／鐵甲傀核心、靈木精、玄鐵晶
+  'w-lingjie-mortal/bamboo-construct-puppet': [{ item: 'w-lingjie-mortal/wood-puppet-core', chance: 0.4 }, { item: 'w-lingjie-mortal/lingmu-jing', chance: 0.5 }],
+  'w-lingjie-mortal/runaway-puppet': [{ item: 'w-lingjie-mortal/wood-puppet-core', chance: 0.45 }, { item: 'w-lingjie-mortal/lingmu-jing', chance: 0.45 }],
+  'w-lingjie-mortal/medicine-valley-python': [{ item: 'w-lingjie-mortal/lingmu-jing', chance: 0.6 }, { item: 'w-lingjie-mortal/wood-puppet-core', chance: 0.5 }, { item: 'w-lingjie-mortal/iron-puppet-core', chance: 0.35 }],
+  'w-lingjie-mortal/bronze-wood-trial-puppet': [{ item: 'w-lingjie-mortal/iron-puppet-core', chance: 0.45 }, { item: 'w-lingjie-mortal/xuantie-jing', chance: 0.5 }],
+  'w-lingjie-mortal/corrupted-mine-golem': [{ item: 'w-lingjie-mortal/iron-puppet-core', chance: 0.5 }, { item: 'w-lingjie-mortal/xuantie-jing', chance: 0.55 }],
+  'w-lingjie-mortal/mine-rat-king': [{ item: 'w-lingjie-mortal/xuantie-jing', chance: 0.45 }],
+  // 結丹～元嬰：金甲／銀罡靈心與玄陽溫養石
+  'w-lingjie-tianyuan/trial-copper-puppet': [{ item: 'w-lingjie-mortal/iron-puppet-core', chance: 0.45 }, { item: 'w-lingjie-mortal/xuantie-jing', chance: 0.5 }],
+  'w-lingjie-tianyuan/trial-silver-puppet': [{ item: 'w-lingjie-tianyuan/yingang-lingxin', chance: 0.4 }, { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.45 }],
+  'w-lingjie-tianyuan/trial-gold-puppet': [{ item: 'w-lingjie-tianyuan/jingang-lingxin', chance: 0.5 }, { item: 'w-lingjie-tianyuan/yingang-lingxin', chance: 0.45 }, { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.5 }],
+  'w-lingjie-tianyuan/diyuan-bone-demon': [{ item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.3 }],
+  'w-lingjie-tianyuan/diyuan-deep-fiend': [{ item: 'w-lingjie-tianyuan/yingang-lingxin', chance: 0.35 }, { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.4 }],
+  'w-lingjie-tianyuan/minghe-beast': [{ item: 'w-lingjie-tianyuan/yingang-lingxin', chance: 0.5 }, { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.55 }],
+  'w-lingjie-leiming/guanghan-gold-puppet': [{ item: 'w-lingjie-tianyuan/jingang-lingxin', chance: 0.5 }, { item: 'w-lingjie-mojie/xuantian-canpian', chance: 0.35 }],
+  // 合體～大乘：玄天殘片與蟹道人核心
+  'w-lingjie-mojie/ancient-demon-commander': [{ item: 'w-lingjie-mojie/xuantian-canpian', chance: 0.4 }],
+  'w-lingjie-mojie/sha-pool-guardian': [{ item: 'w-lingjie-mojie/xuantian-canpian', chance: 0.45 }, { item: 'w-lingjie-mojie/xiedaoren-core', chance: 0.25 }],
+  'w-lingjie-mojie/six-extremes-shadow': [{ item: 'w-lingjie-mojie/xuantian-canpian', chance: 0.5 }],
+  'w-lingjie-mojie/blood-light-sage': [{ item: 'w-lingjie-mojie/xuantian-canpian', chance: 0.55 }, { item: 'w-lingjie-mojie/xiedaoren-core', chance: 0.3 }],
+});
+
+function dropList(level, fullId = '') {
   const tier = level < 230 ? LOW_DROPS : level < 987 ? MID_DROPS : level < 1688 ? HIGH_DROPS : TOP_DROPS;
-  return [
+  const base = [
     { item: tier[0], chance: level >= 1000 ? 0.25 : 0.45 },
     { item: tier[1] || RARE_DROPS[1], chance: 0.22 },
     { item: 'common/beast-hide', chance: 0.25 },
   ];
+  const extra = SPECIAL_MOB_DROPS[fullId] || [];
+  return extra.length ? [...extra, ...base] : base;
 }
 
 function abilitySet(name, level) {
@@ -436,7 +465,7 @@ function buildNpc(zone, key, def, isMob) {
       ? [`$N張口撲向$n的$l！`, `$N化作一道殘影，利爪直取$n的$l！`]
       : [`$N抬手凝出靈光，直取$n的$l！`, `$N周身法力一盪，威力駭人地轟向$n的$l！`],
     drops: isAnimal || flags.includes('elite') || flags.includes('boss') || flags.includes('spar')
-      ? dropList(level) : [{ item: 'common/salve', chance: 0.3 }],
+      ? dropList(level, id) : [{ item: 'common/salve', chance: 0.3 }],
     ask: {
       '來歷|身分|身份': `${def.name}：${title}。`,
       '拜師|入門': master ? `想入我${LINGJIE_SECTS.find((s) => s.id === def.masterFamily)?.name || '門派'}？入門後必傾囊相授，切記法體雙修、根基為先。` : '我並非師門長輩；請向各派師尊拜師。',

@@ -1601,6 +1601,35 @@ const fanrenDaemon = {
     return `已將【${entry.name}】入駐第二本命槽（本命槽 2/2）；玄天斬靈劍與六格法寶輪盤、驚蟄十二變共鳴。\n`;
   },
 
+  // 道具驅動提示：玩家撿到、買到或兌換傀儡核心、法寶輪盤／靈寶或溫養靈材時主動提示指令。
+  hintItemAcquired(p, it) {
+    if (!p?.tell || !it) return null;
+    const pid = String(it.protoId || it.id || '');
+    const key = shortKey(pid);
+    const proto = it.proto || this.world?.protos?.get(pid) || {};
+    const name = it.name || proto.name || key;
+    const puppetUnit = it.puppetCore || proto.puppetCore || (key === 'yingang-lingxin' ? 'yinguang-kuilei' : key === 'xiedaoren-core' ? 'xiedaoren' : (key === 'wood-puppet-core' || key === 'iron-puppet-core' || key === 'jingang-lingxin') ? 'dayan-gukui' : null);
+    if (puppetUnit || it.puppetTome || proto.puppetTome) {
+      const unitName = resolveUnitEntry(puppetUnit)?.name || '傀儡';
+      const cmd = (it.puppetTome || proto.puppetTome) ? 'deploy 2 五子同心魔' : `deploy 1 ${unitName}`;
+      const msg = `{HIC}【提示】獲得「${name}」：可輸入 {HIY}${cmd}{HIC}（或 deploy list）部署傀儡協戰！{NOR}\n`;
+      p.tell(msg);
+      return 'deploy';
+    }
+    const isWheel = [...WHEEL, ...LINGJIE_EXTRA_WHEEL].some((e) => [e.item, ...(e.extraItems || [])].filter(Boolean).map(shortKey).includes(key));
+    if (isWheel || it.treasure || proto.treasure || pid.startsWith('w-lingjie-treasure/')) {
+      const msg = `{HIC}【提示】獲得「${name}」：可輸入 {HIY}fabao equip ${name}{HIC}（或 fabao list）祭入法寶輪盤，亦可 wield ${name} 裝備！{NOR}\n`;
+      p.tell(msg);
+      return 'fabao-equip';
+    }
+    if (it.fabaoTemper || proto.fabaoTemper || ['fabao-temper-stone', 'xuantian-canpian', 'lingmu-jing', 'xuantie-jing'].includes(key)) {
+      const msg = `{HIC}【提示】獲得「${name}」：可輸入 {HIY}fabao temper{HIC} 溫養本命法寶（或於百造閣／坊市交易）！{NOR}\n`;
+      p.tell(msg);
+      return 'fabao-temper';
+    }
+    return null;
+  },
+
   // ---------- 綜合狀態 ----------
   status(p) {
     const f = this.ensure(p);

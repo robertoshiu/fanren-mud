@@ -46,14 +46,20 @@
     </div>
     <div id="out" class="out" aria-live="polite" role="log"></div>
     <nav class="chips combat" id="combat-chips" aria-label="戰鬥指令" hidden>
-      <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side" aria-label="面板">☰</button>
-      <button type="button" data-cmd="flee" class="warn">逃跑</button>
-      <button type="button" data-cmd="defend">防禦</button>
-      <button type="button" data-cmd="exert recover">運功療傷</button>
-      <span id="perform-tabs" class="perform-tabs" role="tablist" aria-label="招式類別"></span>
-      <span id="perform-chips" class="perform-chips"></span>
-      <button type="button" data-cmd="eat salve">金創藥</button>
-      <button type="button" data-cmd="hp">氣血</button>
+      <div class="combat-top">
+        <div class="combat-fixed">
+          <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side" aria-label="面板">☰</button>
+          <button type="button" data-cmd="flee" class="warn">逃跑</button>
+          <button type="button" data-cmd="defend">防禦</button>
+          <button type="button" data-cmd="eat salve">吃藥</button>
+          <button type="button" data-cmd="stance">切架勢</button>
+          <button type="button" data-cmd="exert recover">運功療傷</button>
+          <button type="button" data-cmd="hp">氣血</button>
+        </div>
+        <div id="perform-tabs" class="perform-tabs" role="tablist" aria-label="招式類別"></div>
+        <button type="button" id="perform-toggle" class="perform-toggle" aria-expanded="true" aria-controls="perform-chips" title="展開或收合招式區">收合</button>
+      </div>
+      <div id="perform-chips" class="perform-chips" aria-label="戰鬥招式"></div>
     </nav>
     <nav class="chips" id="chips" aria-label="快捷指令">
       <button type="button" data-cmd="guide lingjie">靈界總覽</button><button type="button" data-cmd="guide sects">二十二勢力</button><button type="button" data-cmd="guide jingzhe">驚蟄十二變</button><button type="button" data-cmd="guide wash">洗靈池</button><button type="button" data-cmd="guide maliang">馬良戰前</button>

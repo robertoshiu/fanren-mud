@@ -12,6 +12,10 @@ function shopkeeper(me) {
   return me.room().livings().find((l) => l instanceof Npc && l.shop && l.unconscious <= 0) || null;
 }
 
+function sellRatio(w, it) {
+  return w?.pureLingjie && (it?.type === 'book' || it?.book) ? 0.6 : 0.4;
+}
+
 export default [
   {
     name: 'quest', aliases: ['任務'], free: true, usage: 'quest [cancel <門派名>]', help: '查看任務日誌；quest cancel 放棄師門任務（同時身負多門時用 quest cancel <門派名> 指定）。',
@@ -55,13 +59,18 @@ export default [
       const I = w.d.items;
       if (I && I.carried(me) + (p.weight ?? 1) * n > I.maxWeight(me)) return s.say(`你身上已經太重了，帶不走${n > 1 ? `${n} 份` : ''}${p.name}。`);
       me.gold -= price;
-      for (let i = 0; i < n; i++) w.clone(id).moveTo(me);
+      let bought = null;
+      for (let i = 0; i < n; i++) {
+        bought = w.clone(id);
+        bought.moveTo(me);
+      }
       me.tell(`你花了 ${price} ${cur}，向${s.name}買下${n > 1 ? `${n}${p.unit || '個'}` : ''}${p.name}。\n`);
       me.room().broadcast(`${me.name}向${s.name}買了些東西。\n`, me);
+      if (bought) w.d.fanren?.hintItemAcquired?.(me, bought);
     },
   },
   {
-    name: 'sell', aliases: ['賣', 'pawn'], usage: 'sell 〈物品〉 [數量|all]', help: '把東西賣掉（四成價）：當鋪什麼都收，武器鋪收武器、防具鋪收防具，其他商店也收自己有在賣的同類東西。一次賣多個：sell 獸皮 5、sell 獸皮 all（或 sell all 獸皮）。穿戴中的、劇情物品不會被賣掉。',
+    name: 'sell', aliases: ['賣', 'pawn'], usage: 'sell 〈物品〉 [數量|all]', help: '把東西賣掉（一般四成價，靈界功法／秘笈六成價）：當鋪／坊市收購掌櫃什麼都收，藏經書商專收秘笈，其他商店收自己有在賣的同類東西。一次賣多個：sell 獸皮 5、sell 獸皮 all（或 sell all 獸皮）。穿戴中的、劇情物品不會被賣掉。',
     fn(me, arg, w) {
       const S = w.d.service;
       let word = arg.trim();
@@ -71,21 +80,22 @@ export default [
       else if ((m = word.match(/^(.+?)\s+(all|全部|\d+)$/i))) [word, want] = [m[1], /^\d+$/.test(m[2]) ? Math.max(1, Number(m[2])) : Infinity];
       // 同名的東西優先賣沒穿戴的那一件
       const it = findIn(me.inv, word, (o) => o instanceof Item && !o.equipped) || findIn(me.inv, word, (o) => o instanceof Item);
-      const anyShop = npcWith(me, 'pawn') || shopkeeper(me);
-      if (!anyShop) return me.tell('這裡沒有收東西的地方，得去當鋪或商店。\n');
+      const anyShop = npcWith(me, 'pawn') || npcWith(me, 'bookshop') || shopkeeper(me);
+      if (!anyShop) return me.tell('這裡沒有收東西的地方，得去當鋪、坊市收購掌櫃或商店。\n');
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       const s = S.buyerFor(me, it);
-      if (!s) return anyShop.say(`${it.name}我這裡不收，拿去當鋪或專門的店問問吧。`);
+      if (!s) return anyShop.say(`${it.name}我這裡不收，拿去當鋪、坊市或專門的店問問吧。`);
       if (it.has('quest')) return s.say('這東西看起來很重要，我可不敢收。');
       if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
-      const unit = Math.floor(it.value * 0.4);
+      const ratio = sellRatio(w, it);
+      const unit = Math.floor(it.value * ratio);
       if (unit <= 0) return s.say('這東西不值錢，我不收。');
       // 一般品質、沒強化的同一種東西才算「相同物品」；精良以上或強化過的一次只賣一件
       const plain = (o) => !(o.quality && o.quality !== 'common') && !o.plus;
       const batch = plain(it) && want > 1
         ? me.inv.filter((o) => o instanceof Item && o.protoId === it.protoId && !o.equipped && !o.has('quest') && plain(o)).slice(0, want)
         : [it];
-      const total = batch.reduce((a, o) => a + Math.floor(o.value * 0.4), 0);
+      const total = batch.reduce((a, o) => a + Math.floor(o.value * sellRatio(w, o)), 0);
       for (const o of batch) o.moveTo(null);
       me.gold += total;
       const n = batch.length;
@@ -94,15 +104,15 @@ export default [
     },
   },
   {
-    name: 'value', aliases: ['估價'], free: true, usage: 'value 〈物品〉', help: '請當鋪或商店估價。',
+    name: 'value', aliases: ['估價'], free: true, usage: 'value 〈物品〉', help: '請當鋪、坊市收購掌櫃或商店估價。',
     fn(me, arg, w) {
       const it = findIn(me.inv, arg, (o) => o instanceof Item);
-      const anyShop = npcWith(me, 'pawn') || shopkeeper(me);
+      const anyShop = npcWith(me, 'pawn') || npcWith(me, 'bookshop') || shopkeeper(me);
       if (!anyShop) return me.tell('這裡沒有人幫你估價。\n');
       if (!it) return me.tell('你身上沒有這樣東西。\n');
       const s = w.d.service.buyerFor(me, it);
       if (!s) return anyShop.say(`${it.name}我這裡不收。`);
-      s.say(it.has('quest') ? '這東西我不收。' : `${it.name}嘛……我出 ${Math.floor(it.value * 0.4)} ${w.pureLingjie ? '靈石' : '星團幣'}。`);
+      s.say(it.has('quest') ? '這東西我不收。' : `${it.name}嘛……我出 ${Math.floor(it.value * sellRatio(w, it))} ${w.pureLingjie ? '靈石' : '星團幣'}。`);
     },
   },
   {
