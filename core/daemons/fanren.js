@@ -1146,8 +1146,9 @@ const fanrenDaemon = {
     if (!unitStr) return `請指定要放入第 ${slot} 槽的傀儡；可選：${this.unitChoices(p).map((u) => u.name).join('、')}。\n${this.deployText(p)}`;
     const u = resolveUnitEntry(unitStr);
     if (!u) return `沒有「${unitStr}」這種傀儡；可部署：${this.unitChoices(p).map((x) => `${x.name}（${x.id}）`).join('、')}。\n`;
-    if (u.minLevel && this.levelOf(p) < u.minLevel) {
-      return `【境界不足】「${u.name}」須達 L${u.minLevel} 方能煉製部署（目前 L${this.levelOf(p)}）${u.id === 'xiedaoren' ? '；蟹道人為偽仙傀儡王牌，L1940 解鎖。' : '。'}\n`;
+    const sagaUnlock = u.id === 'xiedaoren' && (Number(this.world?.d?.lingjie?.sagaXiedaoStage?.(p)) || 0) >= 4;
+    if (u.minLevel && this.levelOf(p) < u.minLevel && !sagaUnlock) {
+      return `【境界不足】「${u.name}」須達 L${u.minLevel} 方能煉製部署（目前 L${this.levelOf(p)}）${u.id === 'xiedaoren' ? '；蟹道人為偽仙傀儡王牌，L1940 解鎖（五階覺醒至第四階可提前部署）。' : '。'}\n`;
     }
     const idx = slot - 1;
     const existing = f.slots[idx];

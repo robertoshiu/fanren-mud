@@ -227,7 +227,8 @@ export class Living extends Obj {
   get maxNeili() {
     if (!this.isPlayer) return this.maxNeiliBase;
     const job = this.world.d?.jobtree?.maxNeiliMult?.(this) || 1;
-    return Math.round(this.maxNeiliBase * this.realmFactor * job);
+    const saga = Number(this.world.d?.lingjie?.sagaNeiliMult?.(this)) || 1;
+    return Math.round(this.maxNeiliBase * this.realmFactor * job * saga);
   }
 
   set maxNeili(v) {
@@ -257,6 +258,7 @@ export class Living extends Obj {
     }
     if (this.isPlayer) v *= this.world.d?.jobtree?.maxHpMult?.(this) || 1;
     if (this.isPlayer) v *= this.world.d?.body?.maxHpMult?.(this) || 1;
+    if (this.isPlayer) v *= Number(this.world.d?.lingjie?.sagaHpMult?.(this)) || 1;
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return Math.max(1, Math.round(v));
   }
@@ -265,7 +267,8 @@ export class Living extends Obj {
     if (this.isPlayer) {
       // v106：主等級啟用後每級精神 +3（對齊 NPC）；p.level === null 的舊角色／舊測試公式不變。
       const levelJing = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 3 : 0;
-      return Math.round((50 + (this.attrs.int ?? 20) * 3 + levelJing + this.bonusJing) * this.realmFactor);
+      const saga = Number(this.world.d?.lingjie?.sagaJingMult?.(this)) || 1;
+      return Math.round((50 + (this.attrs.int ?? 20) * 3 + levelJing + this.bonusJing) * this.realmFactor * saga);
     }
     return 50 + this.attr('int') * 3 + REALMS[this.realm].jing + this.bonusJing;
   }

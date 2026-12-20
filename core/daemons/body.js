@@ -172,7 +172,9 @@ const bodyDaemon = {
   },
 
   resonanceBonus(p) {
-    return this.resonanceActive(p) ? 1 + 0.25 * this.ratio(p) : 1;
+    if (!this.resonanceActive(p)) return 1;
+    const saga = Number(this.world?.d?.lingjie?.sagaResonanceCapBonus?.(p)) || 0;
+    return 1 + 0.25 * this.ratio(p) + saga;
   },
 
   stage(p) { return bodyStageAt(this.tiLevel(p)); },
@@ -230,6 +232,7 @@ const bodyDaemon = {
     const m = this.modifiers(a);
     let out = cat === 'spells' ? m.spellDamageMult : (['unarmed', 'sword', 'blade', 'whip', 'staff'].includes(cat) ? m.weaponDamageMult : 1);
     if (t?.banfa || a.banfaField || this.world?.d?.combat?.banfaActive?.(a, t)) out *= m.banfaOutputMult;
+    out *= Number(this.world?.d?.lingjie?.sagaOutgoingMultiplier?.(a, t, cat)) || 1;
     return out;
   },
 
@@ -240,6 +243,7 @@ const bodyDaemon = {
     if (m.school === 'pure_ti') out *= 0.75;
     // 法體共鳴：防禦底蘊小幅提升（不是直接疊乘 maxHp，避免數值爆炸）。
     if (m.resonance) out *= 1 - (m.resonanceBonus - 1) * 0.4;
+    out *= Number(this.world?.d?.lingjie?.sagaIncomingMultiplier?.(t, a, opts)) || 1;
     return out;
   },
 
@@ -322,6 +326,7 @@ const bodyDaemon = {
     const before = b.tiLevel;
     b.tiLevel = clampTiLevel(b.tiLevel + gain);
     b.temperCount++;
+    try { this.world?.d?.lingjie?.noteSagaTemper?.(p, room); } catch { /* 劇情同步失敗不影響淬體 */ }
     b.temperPoints = (b.temperPoints || 0) + gain;
     // L987+ 共鳴的被動百脈煉寶：同步溫養本命法寶。
     let fabaoNote = '';

@@ -37,7 +37,7 @@ ${originLines}
   大境界鎖頂依序 L1110／L1368／L1687／L2026；越級公式 ΔL = min(floor((Lm−Lp)/2×k),60)，傷害佔比 k≥30%。
   仙界預留：L2027–L2344 真仙／L2345–L2788 金仙／L2789–L3455 太乙／L3456–L4320 大羅／L4321–L4599 道祖（active=false，全宇宙終極上限 L4599）。
 
-【靈界 168 房・八大板塊 2D／垂直地理（aura: spirit_rich）】
+【靈界 193 房・八大板塊 2D／垂直地理（aura: spirit_rich）】
 ${LINGJIE_BLOCKS.map((b) => `  ${b.index === 0 ? '板塊零' : `板塊${'一二三四五六七八'[b.index - 1]}`}・${b.name}（${b.levels}）：${b.desc}`).join('\n')}
   凡人小鎮 (0,6) 為十字中心：西客棧、南靈泉溪畔、東靈氣藥田、北世家測靈廳；四宗分居四方山嶺，外城軸線北上傳送廣場入天淵。
   天淵城十字核心、東海聖島、西境天靈城各自成域；地淵由南門西側 gate 往下（down／up 垂直負 z 一至七層與冥河）。雷鳴在東、血天西南、靈族東北、蠻荒極北、魔界另域最北。跨大陸只走 portal 傳送陣；小地圖可切換「靈界總覽圖」。
@@ -62,7 +62,7 @@ ${storyLines}
 ${immortalLines}
   仙界軟換代預留：仙靈力／仙元石、經驗吸收率 ×10、靈根 laws: []（時間／空間／輪迴法則）、法寶 tier:'immortal'（仙器）、3 槽預留仙傀與三尸化身掛點。資料驅動 REALMS／PLANES，開啟仙界只切設定不改 combat.js。
 
-【導引】guide sects 二十二勢力｜guide map 2D 地理與傳送陣｜guide reset 保留帳號重置｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜blood／transform／wash／lingjie status｜body／temper／stance 法體雙修。`,
+【導引】guide sects 二十二勢力｜guide map 2D 地理與傳送陣｜guide reset 保留帳號重置｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜guide saga 原著經典劇情｜blood／transform／wash／lingjie status／lingjie saga｜body／temper／stance 法體雙修。`,
 
   sects: `{HIY}◎ 《凡人修仙傳・靈界篇》v2.2 22 大拜師勢力・99 位全等級模擬玩家 ◎{NOR}
 22 門分據八大板塊：L1 凡人可選七大門派（天淵外門／太一門／小極宮／大衍神宗／天魔宗／萬妖谷／化靈閣）；結丹起青冥衛、百造、巨猿、血骨門，元嬰起天靈、天鵬、五光、天雷，化神起聖島、靈皇、晶族，煉虛起真靈王盟、神識秘宗，合體起青元宮與涅槃聖祖宮（含寶花／元魘支線）。99 位模擬玩家覆蓋 L15–L2010，與全庫角色零重名。
@@ -138,6 +138,13 @@ ${immortalLines}
   reset confirm ascended [zhen|wind|thunder|ice|dark|tian]　重置為預設飛昇 L987（預設真靈根 zhen），配發化神過渡套裝、基礎本命飛劍、銀罡傀儡、靈米餅與靈泉葫蘆。
   reset confirm import　清空進度並保留帳號，進入待匯入狀態；接著貼 ascend import <飛昇玉簡JSON>（或 lingjie import <…>），HMAC 驗證通過才落地。
   reset cancel 可取消（確認階段之前）。網頁單機版上方「重置角色回起點」按鈕＝同一流程，附「先下載備份 JSON」與出身選單，直接覆寫同一 fanren-mud:p:<id>；伺服器版寫回同一 data/players/<id>.json。`,
+
+  saga: `{HIY}◎ 原著經典劇情脈絡（佛門舍利×明王訣×梵聖真魔功、驚蟄十二訣獎勵、蟹道人五階覺醒、廣寒界、冥河之地、苦靈島大戰、單挑始祖）◎{NOR}
+【四階佛門舍利×明王訣】L459+ 持《明王訣》殘頁自動築體（佛門築體・明王初成：氣血 +12%、對魔煞傷害減免 10%）→ L987+ 持佛門金剛舍利入駐神識海（佛道印記、不佔靈獸位，梵聖真魔功不走火入魔，突破失敗免走火入魔）→ L1369+ 於魔界洗煞池淬體（金銀雙相・梵聖小成）→ L1688+ 向涅槃始祖補全梵聖真魔功三頭六臂・涅槃三變（涅槃三變・舍利共鳴）。
+【驚蟄十二訣高階獎勵】修成 4 變解鎖雙相切換；8 變解鎖真靈威壓（全隊真靈光環增傷 +8%）；12 變解鎖十二真靈合一（法體共鳴上限 +15%）。天鵬聖羽可替代游天鯤鵬真血、五色孔雀真羽可替代五色孔雀真血。
+【蟹道人五階覺醒】① 廣寒古傀儡殿擊敗仙傀得沉睡的黃金蟹傀儡 → ② L1250+ 千雷谷核心以 10 天雷晶蓄電 → ③ L1450+ 青竹蜂雲劍溫養 ≥5 且持冥河神乳引脈 → ④ L1688+ 於洗煞池或大乘天劫喚醒（可提前 deploy 出戰）→ ⑤ L1951+ 終局並肩。
+【原著名場新域】越隆聖殿／天鵬試煉台／金悅閣、雷鳴坊市魚氏奇物閣／古佛金剛遺蹟／廣寒界空間祭壇／廣寒古原／古傀儡殿／廣寒宮主殿、冥河岸畔／渡口／神乳潭／古修遺塚、苦靈島礁岸／血霧魔林／斬靈劍谷／玄天劍壇／寒冰密洞、白澤天機亭／天狼古原／慶猿巨嶺／羅睺吞魔淵、六極魔天壇／血光聖海台／聖界始祖決戰台。
+【指令】lingjie saga 查看經典劇情進度；lingjie saga minghe 飲用冥河神乳（神識與內力上限永久 +15%）。`,
 };
 
 // 兼容 help／guide 的主題別名（不影響舊人界 xiuxian 主題）。
@@ -149,6 +156,7 @@ export const LINGJIE_TOPIC_ALIASES = {
   '馬良': 'maliang', '马良': 'maliang', '血祭': 'maliang', '風元血祭': 'maliang', '战前整备': 'maliang',
   '出身': 'lingjie_origins', '開局': 'lingjie_origins', '开局': 'lingjie_origins', '三種出身': 'lingjie_origins',
   '地圖': 'map', '地图': 'map', '地理': 'map', '板塊': 'map', '板块': 'map', '傳送陣': 'map', '传送阵': 'map', 'map': 'map',
+  '原著': 'saga', '原著劇情': 'saga', '原著剧情': 'saga', 'saga': 'saga', '劇情': 'saga', '剧情': 'saga', '佛門': 'saga', '佛门': 'saga', '蟹道人': 'saga', '廣寒界': 'saga', '冥河': 'saga', '苦靈島': 'saga',
   '重置': 'reset', '重來': 'reset', '重修': 'reset', '角色重置': 'reset', '重置帳號': 'reset', 'reset': 'reset',
 };
 

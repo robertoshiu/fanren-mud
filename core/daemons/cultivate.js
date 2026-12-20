@@ -405,10 +405,15 @@ export default {
       w.d.login.save(me);
     } else {
       me.neili = 0;
-      me.deviation = 600;
-      me.hp = Math.min(me.hp, me.maxHp);
-      me.tell('{HIR}真氣在經脈中亂竄，你「哇」地噴出一口鮮血——突破失敗，走火入魔了！（十分鐘內氣血上限降低兩成）{NOR}\n');
-      me.room()?.broadcast(`${me.name}突然臉色慘白，噴出一口鮮血。\n`, me);
+      if (w.d?.lingjie?.sagaDeviationBlock?.(me)) {
+        me.tell('{HIY}真氣在經脈中暴走，卻被識海中的金剛舍利佛光一蕩而散——此次突破未成，並未走火入魔。{NOR}\n');
+        me.room()?.broadcast(`${me.name}面色數變，最終緩緩吐出一口濁氣。\n`, me);
+      } else {
+        me.deviation = 600;
+        me.hp = Math.min(me.hp, me.maxHp);
+        me.tell('{HIR}真氣在經脈中亂竄，你「哇」地噴出一口鮮血——突破失敗，走火入魔了！（十分鐘內氣血上限降低兩成）{NOR}\n');
+        me.room()?.broadcast(`${me.name}突然臉色慘白，噴出一口鮮血。\n`, me);
+      }
     }
     w.d.login.sendVitals(me);
   },

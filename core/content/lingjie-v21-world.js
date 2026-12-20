@@ -4,6 +4,7 @@ import {
   LINGJIE_BLOCKS, LINGJIE_SECTS, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_WORLD_NAME,
 } from './lingjie-sects.js';
 import { applyLingjieV22Geography } from './lingjie-v22-geo.js';
+import { augmentLingjieOriginalSaga } from './lingjie-original-saga.js';
 import { LINGJIE_NPC_ARTS, LINGJIE_ARTS } from './lingjie-arts.js';
 
 const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
@@ -661,6 +662,8 @@ export function augmentLingjieWorldV21(zones) {
     }
   }
 
+  // v113：原著經典劇情增補（越隆、金悅仙子、白璧、雷蘭、魚店主、廣寒界、冥河之地、苦靈島、單挑始祖）注入新房＋角色＋道具。
+  augmentLingjieOriginalSaga(byId);
   // 4) v2.2：廢除橫向直線蛇行。改由八大板塊各別載入顯式 (x,y,z) 座標、方向出口與跨大陸傳送陣。
   const geo = applyLingjieV22Geography(byId);
   return { npcs, roomCount: geo.roomCount, portalCount: geo.portalCount };

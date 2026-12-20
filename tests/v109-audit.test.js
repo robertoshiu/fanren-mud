@@ -82,7 +82,7 @@ test('v109 蠻荒／魔劫有傳送陣據點，nav 舊房號不再回 null', asy
       queue.push(nr.id);
     }
   }
-  assert.equal(seen.size, 168, `飛昇台可連通全 168 房（實得 ${seen.size}）`);
+  assert.equal(seen.size, 193, `飛昇台可連通全 193 房（實得 ${seen.size}）`);
   // nav.recall：p.recall 房間不存在時退回飛昇台而不是 null。
   const c = await newChar(w, 'vnavaudit', '導航測試', '20 20 20 20', '3');
   const p = c.player;

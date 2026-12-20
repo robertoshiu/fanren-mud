@@ -12,11 +12,11 @@ const DIST = new URL('../dist/', import.meta.url);
 test('純靈界世界 v2.1：8 大板塊 168 房／22 門派／99 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
   const w = createWorld({ storage: null });
   assert.equal(w.pureLingjie, true);
-  assert.equal(w.rooms.size, 168);
+  assert.equal(w.rooms.size, 193);
   assert.equal(w.zones.size, 8);
   assert.deepEqual([...w.zones.keys()], ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie']);
-  assert.equal(w.lingjieRoomCount, 168);
-  assert.deepEqual([...w.zones.values()].map((z) => z.rooms.length), [28, 28, 20, 18, 20, 16, 20, 18]);
+  assert.equal(w.lingjieRoomCount, 193);
+  assert.deepEqual([...w.zones.values()].map((z) => z.rooms.length), [28, 32, 23, 24, 25, 16, 24, 21]);
   assert.equal(w.d.sim.all().length, 99);
   assert.equal(w.d.sim.sects().length, 22);
   for (const room of ['w-lingjie-mortal/border-town', 'w-lingjie-mortal/taiyi-sun-hall', 'w-lingjie-leiming/tianlei-temple', 'w-lingjie-wilds/shenshi-sanctum', 'w-lingjie-mojie/sha-temper-pool']) assert.ok(w.room(room), `v2.1 room ${room}`);

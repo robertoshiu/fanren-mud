@@ -252,6 +252,8 @@ const lingjieDaemon = {
     if (!Array.isArray(s.legacyMarks)) s.legacyMarks = [];
     if (!Array.isArray(s.laws)) s.laws = [];
     if (!Array.isArray(s.spiritLaws)) s.spiritLaws = [];
+    if (!s.saga || typeof s.saga !== 'object' || Array.isArray(s.saga)) s.saga = this.sagaDefault();
+    else for (const [k, v] of Object.entries(this.sagaDefault())) if (s.saga[k] === undefined) s.saga[k] = (v && typeof v === 'object') ? {} : v;
     if (s.activeForm && !resolveJingzheForm(s.activeForm)) s.activeForm = null;
     if (s.activeAlternate && !resolveJingzheAlternate(s.activeAlternate)) s.activeAlternate = null;
     if (s.active) p.realmMode = 'lingjie';
@@ -263,7 +265,11 @@ const lingjieDaemon = {
     const F = this.world?.d?.fanren;
     if (!F) return null;
     const f = F.ensure(p);
-    return f?.lingjie || null;
+    const s = f?.lingjie || null;
+    if (s?.active) {
+      try { this.syncSaga(p, s); } catch { /* 劇情同步失敗不影響主流程 */ }
+    }
+    return s;
   },
 
   isSequelOrigin(origin) {
@@ -396,6 +402,7 @@ const lingjieDaemon = {
       secondaryRoot: null, nirvana: 0, nirvanaThree: false, fanshengNirvana: null,
       legacyPassive: null, legacyMarks: [], keptTitle: null, laws: [], spiritLaws: [],
       inherited: null, maliangSlain: false, leipengSlain: false,
+      saga: this.sagaDefault(),
     };
     f.slots = [null, null, null];
     f.avatarMode = '攻伐';
@@ -1032,6 +1039,21 @@ const lingjieDaemon = {
     const id = victim.protoId || victim.id || '';
     if (id === MALIANG_ID) { s.maliangSlain = true; s.maliangSlainAt = this.world.pulses || 0; }
     if (id === LEIPENG_ID) { s.leipengSlain = true; }
+    const sg = this._sagaEnsure(killer);
+    if (sg) {
+      const vid = String(victim.protoId || victim.id || '');
+      const nm = String(victim.name || '');
+      const k = sg.kills || (sg.kills = {});
+      const bump = (key) => { k[key] = (Number(k[key]) || 0) + 1; };
+      if (/heifeng-yaowang/.test(vid) || nm === '黑鳳妖王') bump('heifeng');
+      if (/liuji-fenshen/.test(vid) || nm === '六極分身') bump('liujiFenshen');
+      if (/liuji-shizu/.test(vid) || nm === '六極始祖') bump('liujiShizu');
+      if (/blood-light-sage/.test(vid) || nm === '血光聖祖') bump('xueguang');
+      if (/yuanyan-shizu/.test(vid) || nm === '元魘始祖') bump('yuanyan');
+      if (/niepan-shizu/.test(vid) || nm === '涅槃始祖') bump('niepan');
+      if (/minghe-qinglong/.test(vid) || nm === '冥河青龍') bump('mingheQinglong');
+      try { this.syncSaga(killer, s); } catch { /* 劇情同步失敗不影響擊殺 */ }
+    }
     this.syncBloods(killer);
   },
 
@@ -1164,7 +1186,9 @@ const lingjieDaemon = {
     const newly = [];
     for (const form of JINGZHE_FORMS) {
       if (s.bloods[form.id]) continue;
-      if (inv.includes(form.bloodItem)) {
+      if (inv.includes(form.bloodItem)
+        || (form.id === 'kumpeng' && inv.includes('tianpeng-feather'))
+        || (form.id === 'wuse' && inv.includes('wuse-peacock-feather'))) {
         s.bloods[form.id] = { at: this.world.pulses || 0, source: form.source, fromInventory: true };
         newly.push(form.id);
       }
@@ -1348,6 +1372,215 @@ const lingjieDaemon = {
     return '【驚蟄十二變・十二真靈】\n' + JINGZHE_FORMS.map((f) => `  ${String(f.no).padStart(2, ' ')}. ${f.name}（${f.tier}，L${f.minLevel}+）｜${f.source}｜${f.passive}`).join('\n') + '\n';
   },
 
+  // ── v113 原著經典劇情：佛門舍利／明王訣、驚蟄十二訣高階獎勵、蟹道人五階覺醒 ──
+  sagaState(p) { return p?.fanren?.lingjie?.saga || null; },
+  sagaDefault() { return { buddha: 0, relic: false, shaTempered: false, xiedao: 0, mingheDrunk: false, formDualSwitch: false, formAura: false, formUnity: false, kills: {} }; },
+  _sagaEnsure(p) {
+    const s = p?.fanren?.lingjie;
+    if (!s) return null;
+    if (!s.saga || typeof s.saga !== 'object' || Array.isArray(s.saga)) s.saga = this.sagaDefault();
+    for (const [k, v] of Object.entries(this.sagaDefault())) if (s.saga[k] === undefined) s.saga[k] = (v && typeof v === 'object') ? {} : v;
+    return s.saga;
+  },
+  _sagaInvHas(p, key) {
+    return (p?.inv || []).some((it) => String(it.protoId || '').split('/').pop() === key || (it.ids || []).includes(key));
+  },
+  _sagaConsume(p, key, n = 1) {
+    let need = n;
+    for (const it of [...(p?.inv || [])]) {
+      if (need <= 0) break;
+      const bare = String(it.protoId || '').split('/').pop();
+      if (bare !== key && !(it.ids || []).includes(key)) continue;
+      it.moveTo?.(null); need--;
+    }
+    return need === 0;
+  },
+  formCount(p) {
+    const s = p?.fanren?.lingjie;
+    if (!s) return 0;
+    let n = 0;
+    for (const f of JINGZHE_FORMS) {
+      if (s.bloods?.[f.id]) { n++; continue; }
+      if (this._sagaInvHas(p, f.bloodItem)
+        || (f.id === 'kumpeng' && this._sagaInvHas(p, 'tianpeng-feather'))
+        || (f.id === 'wuse' && this._sagaInvHas(p, 'wuse-peacock-feather'))) n++;
+    }
+    return n;
+  },
+  sagaBuddhaStage(p) { return Number(this.sagaState(p)?.buddha) || 0; },
+  sagaXiedaoStage(p) { return Number(this.sagaState(p)?.xiedao) || 0; },
+  sagaHpMult(p) { return this.sagaBuddhaStage(p) >= 1 ? 1.12 : 1; },
+  sagaNeiliMult(p) { return this.sagaState(p)?.mingheDrunk ? 1.15 : 1; },
+  sagaJingMult(p) { return this.sagaState(p)?.mingheDrunk ? 1.15 : 1; },
+  sagaResonanceCapBonus(p) { return this.formCount(p) >= 12 ? 0.15 : 0; },
+  sagaDeviationBlock(p) { return !!this.sagaState(p)?.relic; },
+  _sagaDemon(t) {
+    if (!t) return false;
+    const id = String(t.protoId || t.id || '');
+    const nm = String(t.name || '');
+    return /w-lingjie-mojie\//.test(id) || /馬良|血光|六極|元魘|涅槃|寶花|魔|血祭|煞/.test(nm) || (t.flags || []).some((f) => f === 'demon' || f === 'mo');
+  },
+  _sagaFounder(t) {
+    if (!t) return false;
+    const id = String(t.protoId || t.id || '');
+    const nm = String(t.name || '');
+    return /maliang|liuji|blood-light|xueguang|yuanyan|niepan|baohua/.test(id) || /馬良|六極|血光聖祖|元魘始祖|涅槃始祖|寶花始祖/.test(nm);
+  },
+  sagaOutgoingMultiplier(a, t, cat = '') {
+    const sg = a?.fanren?.lingjie?.saga;
+    if (!sg) return 1;
+    let m = 1;
+    const st = Number(sg.buddha) || 0;
+    if (st >= 3) m *= 1.35;
+    if (st >= 4 && this._sagaFounder(t)) m *= 1.25;
+    if (this.formCount(a) >= 8) m *= 1.08;
+    const xd = Number(sg.xiedao) || 0;
+    if (xd >= 5 && this._sagaFounder(t)) m *= 1.15;
+    if (xd >= 4 && this._sagaDemon(t)) m *= 1.1;
+    return m;
+  },
+  sagaIncomingMultiplier(t, a, opts = {}) {
+    const sg = t?.fanren?.lingjie?.saga;
+    if (!sg) return 1;
+    let m = 1;
+    const st = Number(sg.buddha) || 0;
+    if (st >= 1 && this._sagaDemon(a)) m *= 0.9;
+    if (st >= 2 && this._sagaDemon(a)) m *= 0.95;
+    if (this.formCount(t) >= 8) m *= 0.92;
+    return m;
+  },
+  noteSagaTemper(p, room) {
+    const s = p?.fanren?.lingjie;
+    if (!s?.active) return false;
+    const rid = String(room?.id || '');
+    if (!rid.endsWith('/sha-temper-pool')) return false;
+    const sg = this._sagaEnsure(p);
+    if (!sg) return false;
+    sg.shaTempered = true;
+    this.syncSaga(p, s);
+    return (Number(sg.buddha) || 0) >= 3;
+  },
+  syncSaga(p, s = null) {
+    if (!p?.isPlayer) return null;
+    const st = s || p.fanren?.lingjie;
+    if (!st?.active) return null;
+    const w = this.world;
+    const F = w?.d?.fanren;
+    const sg = this._sagaEnsure(p);
+    if (!sg) return null;
+    const L = F?.levelOf?.(p) || Number(p.level) || 1;
+    const roomId = String(p.room?.()?.id || '');
+    const notes = [];
+    const has = (k) => this._sagaInvHas(p, k);
+    if ((Number(sg.buddha) || 0) < 1 && L >= 459 && has('mingwang-page')) {
+      this._sagaConsume(p, 'mingwang-page', 1);
+      sg.buddha = 1;
+      notes.push('【佛門築體・明王初成】《明王訣》殘頁化入周身經脈：氣血上限 +12%、對魔氣煞氣傷害減免 +10%。');
+    }
+    if (!sg.relic && L >= 987 && has('vajra-relic')) {
+      this._sagaConsume(p, 'vajra-relic', 1);
+      sg.relic = true; sg.buddha = Math.max(Number(sg.buddha) || 0, 2);
+      notes.push('【凝煉金剛舍利】佛門金剛舍利入駐神識海（獨立佛道印記，不佔靈獸位）：免疫魔念侵蝕，修習《梵聖真魔功》不走火入魔。');
+    }
+    if ((Number(sg.buddha) || 0) < 2 && sg.relic) sg.buddha = 2;
+    if ((Number(sg.buddha) || 0) < 3 && L >= 1369 && sg.relic && sg.shaTempered) {
+      sg.buddha = 3;
+      notes.push('【金銀雙相・梵聖小成】金剛舍利與洗煞池淬體共鳴：物理與魔元雙增傷 +35%，渡劫雷擊自動抵擋一次。');
+    }
+    if ((Number(sg.buddha) || 0) < 4 && L >= 1688 && sg.relic && st.nirvanaThree) {
+      sg.buddha = 4;
+      notes.push('【涅槃三變・三頭六臂】舍利共鳴徹底補全：對魔界始祖與真仙馬良額外破魔真傷 +25%。');
+    }
+    let xd = Number(sg.xiedao) || 0;
+    if (xd < 1 && L >= 1111 && has('xiedao-dormant')) {
+      xd = 1; sg.xiedao = 1;
+      notes.push('【蟹道人覺醒・一・廣寒拾骸】取得沉睡的黃金蟹傀儡（破損仙傀，尚未可出戰）。');
+    }
+    if (xd === 1 && L >= 1250 && roomId.endsWith('/thousand-thunder-core') && this._sagaConsume(p, 'thunder-crystal', 10)) {
+      xd = 2; sg.xiedao = 2;
+      notes.push('【蟹道人覺醒・二・雷鳴蓄電】十顆天雷晶引九天紫霄神雷灌注，傀儡外殼亮起金色仙紋（進度 30%）。');
+    }
+    if (xd === 2 && L >= 1450 && (Number(p.fanren?.fabao?.natal?.temper) || 0) >= 5 && this._sagaConsume(p, 'minghe-shenru', 1)) {
+      xd = 3; sg.xiedao = 3;
+      notes.push('【蟹道人覺醒・三・金雷引脈】青竹蜂雲劍引辟邪神雷＋冥河神乳溫養核心仙陣，蟹道人首次睜眼（進度 60%）。');
+    }
+    if (xd === 3 && L >= 1688 && (roomId.endsWith('/sha-temper-pool') || sg.shaTempered || p.trialPassed === 'daxing' || st.trialPassed === 'daxing')) {
+      xd = 4; sg.xiedao = 4;
+      try { if (!this._sagaInvHas(p, 'xiedaoren-core')) F?.grantItem?.(p, 'w-lingjie-mojie/xiedaoren-core', 1); } catch { /* 選配 */ }
+      notes.push('【蟹道人覺醒・四・魔劫喚醒】偽仙傀儡・蟹道人正式甦醒，可於 deploy 槽部署（免疫禁法、金色仙雷破盾）。');
+    }
+    if (xd === 4 && L >= 1951 && (st.maliangSlain || roomId.endsWith('/fengyuan-blood-altar') || roomId.endsWith('/mojie-ancestor-summit'))) {
+      xd = 5; sg.xiedao = 5;
+      notes.push('【蟹道人覺醒・五・終局並肩】風元血祭終戰中，蟹道人可硬抗真仙馬良一記神通，為你開破境輸出窗口。');
+    }
+    let fc = 0;
+    for (const f of JINGZHE_FORMS) {
+      if (st.bloods?.[f.id] || this._sagaInvHas(p, f.bloodItem)) { fc++; continue; }
+      if (f.id === 'kumpeng' && this._sagaInvHas(p, 'tianpeng-feather')) { fc++; continue; }
+      if (f.id === 'wuse' && this._sagaInvHas(p, 'wuse-peacock-feather')) { fc++; continue; }
+    }
+    if (fc >= 4 && !sg.formDualSwitch) { sg.formDualSwitch = true; notes.push('《驚蟄十二訣》修成四變：解鎖「雙相切換」——戰中可無冷卻切換真靈法相。'); }
+    if (fc >= 8 && !sg.formAura) { sg.formAura = true; notes.push('《驚蟄十二訣》修成八變：解鎖「真靈威壓」——全隊真靈光環，增傷 +8%、減傷 8%。'); }
+    if (fc >= 12 && !sg.formUnity) { sg.formUnity = true; notes.push('《驚蟄十二訣》修成十二變：解鎖「十二真靈合一」——法體共鳴上限 +15%。'); }
+    if (notes.length) {
+      for (const n of notes) { try { p.tell?.('{HIY}' + n + '{NOR}\n'); } catch { /* 無訊息通道 */ } }
+    }
+    return sg;
+  },
+  drinkMinghe(p) {
+    const st = this.ensureState(p);
+    if (!st?.active) return '你尚未踏入靈界篇，無法飲用冥河神乳。\n';
+    this.syncSaga(p, st);
+    const sg = this._sagaEnsure(p);
+    if (sg.mingheDrunk) return '你已飲過冥河神乳，藥力早已化入經脈。\n';
+    if (!this._sagaConsume(p, 'minghe-shenru', 1)) return '你沒有冥河神乳；可至冥河神乳潭擊敗冥河青龍取得。\n';
+    sg.mingheDrunk = true;
+    try { this.world.d.login?.sendVitals?.(p); } catch { /* 選配 */ }
+    return '{HIM}你飲下冥河神乳，一股清涼直沖識海與丹田：神識與內力上限永久 +15%。{NOR}\n';
+  },
+  sagaText(p) {
+    const st = this.ensureState(p);
+    if (!st?.active) return '你尚未踏入靈界篇；原著經典劇情脈絡須於靈界開啟。\n';
+    this.syncSaga(p, st);
+    const sg = this._sagaEnsure(p);
+    const F = this.world.d.fanren;
+    const L = F.levelOf(p);
+    const fc = this.formCount(p);
+    const buddhaDesc = [
+      '尚未入門（L459+ 持《明王訣》殘頁自動築體）',
+      '佛門築體・明王初成（氣血 +12%、魔煞減傷 10%）',
+      '凝煉金剛舍利（神識海佛道印記、梵聖不走火入魔）',
+      '金銀雙相・梵聖小成（物理與魔元雙傷 +35%、渡劫雷擊免一次）',
+      '三頭六臂・涅槃三變（舍利共鳴，對始祖與馬良破魔 +25%）',
+    ][Math.min(4, Number(sg.buddha) || 0)];
+    const xdDesc = [
+      '尚未開始（L1111+ 至廣寒古傀儡殿取得沉睡的黃金蟹傀儡）',
+      '一・廣寒拾骸：已得破損仙傀（L1250+ 至千雷谷核心蓄電）',
+      '二・雷鳴蓄電 30%：已灌注天雷晶（L1450+ 以青竹蜂雲劍＋冥河神乳引脈）',
+      '三・金雷引脈 60%：核心仙陣已溫養（L1688+ 於洗煞池或大乘天劫喚醒）',
+      '四・魔劫喚醒：蟹道人可 deploy 出戰（免疫禁法、金色仙雷破盾）',
+      '五・終局並肩：可硬抗馬良一記神通，開破境輸出窗口',
+    ][Math.min(5, Number(sg.xiedao) || 0)];
+    const k = sg.kills || {};
+    const ch1 = (Number(sg.xiedao) || 0) >= 1 ? '進行中／已踏足' : '未開始';
+    const ch2 = (sg.relic || sg.mingheDrunk) ? '進行中／已取得關鍵物' : '未開始';
+    const ch3 = (k.heifeng && k.liujiFenshen) ? '已破關（可登玄天劍壇）' : (k.heifeng || k.liujiFenshen ? '進行中' : '未開始');
+    const ch4 = (k.liujiShizu && k.xueguang) ? '已連戰魔界二祖' : ((k.liujiShizu || k.xueguang) ? '進行中' : '未開始');
+    return [
+      '══════ 《凡人修仙傳・靈界篇》原著經典劇情脈絡 ══════',
+      `  佛門舍利 × 明王訣 × 梵聖真魔功：第 ${Math.min(4, Number(sg.buddha) || 0)}/4 階｜${buddhaDesc}`,
+      `  驚蟄十二訣：已修 ${fc}/12 變｜${sg.formDualSwitch ? '雙相切換✔' : '雙相切換（4 變）'}｜${sg.formAura ? '真靈威壓✔' : '真靈威壓（8 變）'}｜${sg.formUnity ? '十二真靈合一✔（法體共鳴上限 +15%）' : '十二真靈合一（12 變）'}`,
+      `  蟹道人覺醒：第 ${Math.min(5, Number(sg.xiedao) || 0)}/5 階段｜${xdDesc}`,
+      `  冥河神乳：${sg.mingheDrunk ? '已飲用（神識／內力上限 +15%）' : '未飲用（取得後輸入 lingjie saga minghe 服用）'}｜洗煞池淬體：${sg.shaTempered ? '已完成' : '未完成'}`,
+      `  目前等級 L${L}｜玄天斬靈劍：${this._sagaInvHas(p, 'xuantian-zhanling-jian') ? '已持有' : '未持有（苦靈島玄天劍壇）'}`,
+      '  四大原著章節：',
+      `    ① 廣寒界探秘與蟹道人初獲（L1111–L1368）：${ch1}`,
+      `    ② 冥河之地・神乳洗元神（L1200–L1368）：${ch2}`,
+      `    ③ 苦靈島大戰・奪玄天斬靈劍（L1450–L1650）：${ch3}`,
+      `    ④ 單挑始祖・魔界聖域大戰（L1750–L1965）：${ch4}`,
+      '  指令：lingjie saga｜lingjie saga minghe（飲用冥河神乳）｜blood list｜transform <真靈>｜ask 古僧殘魂 about 明王訣／舍利。',
+    ].join('\n') + '\n';
+  },
   // ── 戰鬥與法體加成匯總（含驚蟄、梵聖涅槃三變、下界武道真意、丹武印記）────
   combatModifiers(p) {
     const s = this.ensureState(p);
@@ -1566,9 +1799,13 @@ const lingjieDaemon = {
     if (/^(nirvana|fansheng|涅槃|梵聖|梵圣)$/.test(sub)) return this.nirvanaText(p);
     if (/^(yuanci|元磁|元磁神光)$/.test(sub)) return (rest ? this.learnYuanci(p) : this.yuanciText(p));
     if (/^(forms|十二變|十二变|jingzhe|驚蟄|惊蛰)$/.test(sub)) return this.formsText();
+    if (/^(saga|原著|剧情|劇情)$/.test(sub)) {
+      if (/^(minghe|神乳|冥河神乳|飲用|饮用)/i.test(rest)) return p.tell(this.drinkMinghe(p));
+      return p.tell(this.sagaText(p));
+    }
     if (/^(sects|勢力|势力|門派|门派)$/.test(sub)) return this.world.d.guide.topic(p, 'sects');
-    if (/^(help|guide|說明|说明)$/.test(sub)) return '用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜lingjie blood｜lingjie transform <真靈>｜lingjie wash。完整引導：guide sects／guide jingzhe／guide wash／guide maliang。\n';
-    return `不認識的靈界指令「${parts[0]}」。用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜blood list｜transform <真靈>｜wash。\n`;
+    if (/^(help|guide|說明|说明)$/.test(sub)) return '用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜lingjie blood｜lingjie transform <真靈>｜lingjie wash｜lingjie saga [minghe]。完整引導：guide sects／guide jingzhe／guide wash／guide maliang。\n';
+    return `不認識的靈界指令「${parts[0]}」。用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜blood list｜transform <真靈>｜wash｜lingjie saga。\n`;
   },
 };
 
