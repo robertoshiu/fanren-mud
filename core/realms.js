@@ -7,10 +7,10 @@ import {
   FANREN_REALMS, FANREN_LADDER, FANREN_LEVEL_CAP, UNIFIED_LEVEL_CAP,
   LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, ABSOLUTE_LEVEL_CAP, MAX_LEVEL_CAP, ACTIVE_LEVEL_CAP,
   LINGJIE_REALMS, LINGJIE_REALMS_CONTINUATION, LINGJIE_REALM_STAGES, IMMORTAL_REALMS,
-  ALL_REALMS, REALM_LADDER, PLANES, IMMORTAL_SECTS, activeLevelCap, isImmortalLevel, isImmortalRealm,
+  ALL_REALMS, REALM_LADDER, PLANES, IMMORTAL_SECTS, XIANJIE_SPECIAL_NODES, activeLevelCap, isImmortalLevel, isImmortalRealm,
   fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap,
   lingjieRealmOf, lingjieStageOf, immortalRealmOf,
-  UNIFIED_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel,
+  UNIFIED_REALM_STAGES, IMMORTAL_REALM_STAGES, ALL_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel,
 } from './fanren-realms.js';
 import { FANREN_SECT_FAMILIES } from './content/fanren-sect-families.js';
 
@@ -169,5 +169,5 @@ export {
   ALL_REALMS, REALM_LADDER, PLANES, IMMORTAL_SECTS, activeLevelCap, isImmortalLevel, isImmortalRealm,
   fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap,
   lingjieRealmOf, lingjieStageOf, immortalRealmOf,
-  UNIFIED_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel,
+  UNIFIED_REALM_STAGES, IMMORTAL_REALM_STAGES, ALL_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel,
 };

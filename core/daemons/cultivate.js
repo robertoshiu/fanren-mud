@@ -1,6 +1,6 @@
 // 修練：打坐、吐納、運功療傷、丹藥、修真境界突破與天劫。
 
-import { REALMS, fanrenStageOf, realmIndexOfLevel, UNIFIED_REALM_STAGES } from '../realms.js';
+import { REALMS, fanrenStageOf, realmIndexOfLevel, UNIFIED_REALM_STAGES, ALL_REALM_STAGES } from '../realms.js';
 
 // v111 統一 9 階破境條件表：依目標境界索引（1..8）列出突破丹與天劫／靈氣／真靈精血需求。
 export const UNIFIED_TRIALS = Object.freeze({ 3: '小雷劫', 4: '心魔試煉', 5: '化神天劫', 8: '大乘天劫' });
@@ -11,6 +11,7 @@ export const UNIFIED_PILLS = Object.freeze({
   5: { key: 'huashen', label: '化神丹／補天丹', alt: ['huashen-dan', 'butian-dan', '化神丹', '補天丹'] },
   6: { key: 'lianxu', label: '煉虛丹', alt: ['lianxu-dan', '煉虛丹'] },
   7: { key: 'heti', label: '合體丹或真靈精血', alt: ['heti-dan', '合體丹'] },
+  11: { key: 'taiyi', label: '太乙玉仙丹', alt: ['taiyi-yuxian-dan', '太乙玉仙丹'] },
 });
 export default {
   init(world) {
@@ -236,18 +237,23 @@ export default {
     const cap = stage?.cap ?? lv;
     const gap = Math.max(0, cap - lv);
     const base = { mode: 'unified', level: lv, stage, stageIndex: idx, cap, gap, atCap: gap === 0, ready: false, missing: [], checks: [] };
-    if (idx >= UNIFIED_REALM_STAGES.length - 1) {
-      return { ...base, top: true, next: null, nextIndex: null, missing: ['已立於靈界大乘巔峰（L2026）；真仙至道祖（L2027–L4599）待仙界資料片開啟'] };
+    if (idx >= ALL_REALM_STAGES.length - 1) {
+      return { ...base, top: true, next: null, nextIndex: null, missing: ['已立於仙界道祖圓滿（L4599）；超脫大道台為本作終局'] };
     }
     const nextIdx = idx + 1;
+    const nextStageDef = ALL_REALM_STAGES[nextIdx] || null;
     const nextStage = Lw?.realmInfoFor?.(me, cap + 1) || null;
     const nextDef = REALMS[nextIdx] || {};
-    const trialLabel = UNIFIED_TRIALS[nextIdx] || '';
-    const trial = trialLabel ? (nextDef.trial || null) : null;
+    const immortalNext = nextIdx >= 9;
+    const trialLabel = immortalNext ? (nextStageDef?.trialLabel || '') : (UNIFIED_TRIALS[nextIdx] || '');
+    const trial = trialLabel ? (immortalNext ? (nextStageDef?.trial || null) : (nextDef.trial || null)) : null;
     const next = {
-      index: nextIdx, id: nextDef.id || nextStage?.key || '', key: nextStage?.key || '', name: nextStage?.name || nextDef.name || '',
-      entryLevel: nextDef.entryLevel || nextStage?.min || cap + 1, minLevel: nextDef.minLevel, cap: nextStage?.cap || cap,
-      trial, trialLabel,
+      index: nextIdx,
+      id: immortalNext ? (nextStageDef?.id || '') : (nextDef.id || nextStage?.key || ''),
+      key: immortalNext ? (nextStageDef?.key || '') : (nextStage?.key || ''),
+      name: immortalNext ? (nextStage?.name || nextStageDef?.name || '') : (nextStage?.name || nextDef.name || ''),
+      entryLevel: nextStageDef?.min || nextDef.entryLevel || nextStage?.min || cap + 1, minLevel: nextDef.minLevel, cap: nextStage?.cap || cap,
+      trial, trialLabel, immortal: immortalNext,
     };
     const checks = [];
     checks.push({ key: 'level', ok: gap === 0, text: gap === 0 ? `已達 L${cap}（${stage?.name || ''}圓滿）` : `等級需達 L${cap}（目前 L${lv}，還差 ${gap} 級）` });
@@ -260,6 +266,22 @@ export default {
     }
     if (nextIdx === 6) checks.push({ key: 'spirit', ok: this._isSpiritRich(me), text: '需於靈氣充盈（spirit_rich）之地悟道' });
     if (next.trial) checks.push({ key: 'trial', ok: me?.trialPassed === next.id, text: `需渡過${trialLabel}（擊敗天劫化身後再輸入 breakthrough）` });
+    if (nextIdx >= 9) {
+      const LJ = w.d.lingjie;
+      const xs = LJ?.syncXianjie?.(me) || LJ?.xianState?.(me) || {};
+      if (nextIdx === 9) checks.push({ key: 'xianqiao', ok: Number(xs.xianqiao) >= 36, text: `仙竅需開啟 ≥36 處（目前 ${xs.xianqiao || 0}）——渡飛昇雷劫入仙界` });
+      if (nextIdx === 10) {
+        checks.push({ key: 'silk', ok: Number(xs.silk) >= 10, text: `法則晶絲需 ≥10 根（目前 ${xs.silk || 0}）——真仙境界累積` });
+        checks.push({ key: 'law', ok: !!LJ?.xianLawMastered?.(me), text: '需修成任一至尊法則本源（lingjie xianjie law 時間／空間／輪迴）' });
+      }
+      if (nextIdx === 11) checks.push({ key: 'pill', ok: !!this._findPill(me, { key: 'taiyi', alt: ['taiyi-yuxian-dan', '太乙玉仙丹'] }), text: '需太乙玉仙丹（金源仙域／九元觀）並渡三衰劫' });
+      if (nextIdx === 12) checks.push({ key: 'xuankong', ok: Number(xs.xuankong) >= 360, text: `玄竅需開闢 ≥360 處（目前 ${xs.xuankong || 0}）——大羅法則靈域` });
+      if (nextIdx === 13) {
+        const ss = xs.shanshi || {};
+        checks.push({ key: 'shanshi', ok: !!(ss.good && ss.evil && ss.self), text: '需斬盡善屍、惡屍、自我屍（三屍問道台：lingjie xianjie corpse 善／惡／自我）' });
+        checks.push({ key: 'sanfa', ok: !!xs.sanfa, text: '需「時・空・輪」三法合一（lingjie xianjie merge）' });
+      }
+    }
     checks.push({ key: 'hp', ok: (Number(me?.hp) || 0) >= (Number(me?.maxHp) || 0) * 0.8, text: '氣血需在八成以上' });
     const missing = checks.filter((c) => !c.ok).map((c) => c.text);
     return { ...base, next, nextIndex: nextIdx, checks, missing, ready: missing.length === 0 };
@@ -272,7 +294,7 @@ export default {
     if (me.isFighting()) return say('戰鬥中無法突破！');
     const st = this.breakthroughStatus(me);
     if (st.top || !st.next) {
-      return say('你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。');
+      return say(`你已立於仙界道祖圓滿（L4599）！超脫大道台已在眼前，時間・空間・輪迴三法合一者，可登臨超脫大道。`);
     }
     const next = st.next;
     if (!st.atCap) {
@@ -319,6 +341,13 @@ export default {
       Lw._setLevel(me, nextEntry);
       me.realm = st.nextIndex;
       if (me.fanren?.lingjie?.active) me.fanren.level = me.level;
+      if (me.fanren?.lingjie?.active && st.nextIndex >= 9) {
+        try {
+          w.d.lingjie?.installXianjie?.();
+          const xs = w.d.lingjie?.syncXianjie?.(me);
+          if (xs && st.nextIndex === 9) { xs.trueImmortal = true; xs.xianyuanShi = Math.max(Number(xs.xianyuanShi) || 0, 1000); }
+        } catch { /* 仙界掛載失敗不影響突破 */ }
+      }
       Lw.syncExpToLevel(me, me.level);
       me.breakthroughBonus = 0;
       me.trialPassed = null;
@@ -423,7 +452,7 @@ export default {
     const w = this.world;
     const id = next.trial;
     const L = Math.max(20, Math.round(Number(next.entryLevel || next.minLevel || me?.level || 100)));
-    const label = ({ 'common/thunder-spirit': '天劫雷靈', 'common/heart-demon': '心魔', 'common/star-tribulation': '星劫化身' })[id]
+    const label = ({ 'common/thunder-spirit': '天劫雷靈', 'common/heart-demon': '心魔', 'common/star-tribulation': '星劫化身', 'xian/feisheng-leijie': '飛昇雷劫' })[id]
       || `${next.name}天劫化身`;
     const weapon = w.protos.has('common/steel-sword') ? 'common/steel-sword' : null;
     const cat = weapon ? 'sword' : 'unarmed';

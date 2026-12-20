@@ -1028,7 +1028,7 @@ __defs["core/world.js"] = function (__exports, __require) {
 const { Room, Item, Npc, Living, Player } = __require("core/entity.js");
 const { makeRng } = __require("core/rng.js");
 const { FAMILIES } = __require("core/realms.js");
-const { FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP } = __require("core/fanren-realms.js");
+const { FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP } = __require("core/fanren-realms.js");
 const { LINGJIE_SIM_PLAYER_COUNT } = __require("core/content/lingjie-sects.js");
 
 const PULSE_MS = 250;
@@ -1192,10 +1192,11 @@ class World {
       if (p.kind === 'item' && p.weapon && !skills[p.weapon.skill]) problems.push(`${p.id} 武器技能 ${p.weapon.skill} 不存在`);
     }
     // v94：所有具等級的 proto（NPC／模擬玩家）必須是有限數字。
-    // 舊世界／人界 NPC 上限 1110；靈界續作 zone 的 NPC 才開放到 L2026。
+    // 舊世界／人界 NPC 上限 1110；靈界續作 zone 的 NPC 開放到 L2026；仙界 zone／_xianjie 開放到 L4599。
     for (const p of this.protos.values()) {
       if (p.kind !== 'npc' && p.level === undefined) continue;
-      const cap = p._lingjie || (typeof p.zone === 'string' && p.zone.startsWith('w-lingjie')) ? LINGJIE_LEVEL_CAP : FANREN_LEVEL_CAP;
+      const xian = p._xianjie || (typeof p.zone === 'string' && p.zone.startsWith('w-xianjie'));
+      const cap = xian ? IMMORTAL_LEVEL_CAP : p._lingjie || (typeof p.zone === 'string' && p.zone.startsWith('w-lingjie')) ? LINGJIE_LEVEL_CAP : FANREN_LEVEL_CAP;
       if (!Number.isFinite(p.level)) problems.push(`${p.id} 等級不是有限數字：${p.level}`);
       else if (p.level > cap) problems.push(`${p.id} 等級 ${p.level} 超過上限 ${cap}`);
     }
@@ -1459,9 +1460,16 @@ Object.defineProperty(__exports, "Room", { enumerable: true, get: () => Room });
 __defs["core/entity.js"] = function (__exports, __require) {
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
-const { FAMILIES, REALMS, sectLimit } = __require("core/realms.js");
+const { FAMILIES, REALMS, IMMORTAL_REALMS, sectLimit } = __require("core/realms.js");
 const { capitalize, isAscii, pronoun } = __require("core/text.js");
 
+
+// 仙界五階（p.realm 9–13）境界屬性：沿用 mult，屬性加成 = mult − 1（與靈界表慣例一致）。
+const immortalRealmStat = (realm) => {
+  const r = IMMORTAL_REALMS[(Number(realm) || 0) - 9];
+  return r ? { id: r.id, name: r.name, mult: r.mult, attrBonus: Math.max(0, r.mult - 1), basicBonus: Math.max(0, r.mult - 1) } : null;
+};
+const realmStatOf = (realm) => REALMS[realm || 0] || immortalRealmStat(realm) || null;
 let nextUid = 1;
 
 class Obj {
@@ -1651,7 +1659,7 @@ class Living extends Obj {
   // 所有屬性（五維＋氣血、精神、內力、食物、飲水）都乘這個倍率；NPC 維持 1（只依等級）。
   get realmFactor() {
     if (!this.isPlayer) return 1;
-    return 1 + (REALMS[this.realm || 0]?.attrBonus || 0);
+    return 1 + (realmStatOf(this.realm)?.attrBonus || 0);
   }
 
   // 有效屬性：玩家依境界加成＋主等級酌量成長（不寫回 attrs 基礎值，舊存檔重登自動套用）；NPC 維持基礎值。
@@ -1662,7 +1670,7 @@ class Living extends Obj {
     const L = Number.isFinite(this.level) && this.level > 1 ? Math.round(this.level) : 1;
     const step = k === 'luck' ? 50 : 25;
     const levelBonus = L > 1 ? Math.floor((L - 1) / step) : 0;
-    const bonus = REALMS[this.realm || 0]?.attrBonus || 0;
+    const bonus = realmStatOf(this.realm)?.attrBonus || 0;
     return Math.round((base + levelBonus) * (1 + bonus));
   }
 
@@ -2193,7 +2201,7 @@ __defs["core/realms.js"] = function (__exports, __require) {
 // 由這裡合併進 FAMILIES／SCHOOLS，讓所有 daemon 看到的都是同一份 53 派資料。
 
 const { SECT_FAMILIES, SECT_SCHOOLS } = __require("core/content/sects.js");
-const { FANREN_REALMS, FANREN_LADDER, FANREN_LEVEL_CAP, UNIFIED_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, ABSOLUTE_LEVEL_CAP, MAX_LEVEL_CAP, ACTIVE_LEVEL_CAP, LINGJIE_REALMS, LINGJIE_REALMS_CONTINUATION, LINGJIE_REALM_STAGES, IMMORTAL_REALMS, ALL_REALMS, REALM_LADDER, PLANES, IMMORTAL_SECTS, activeLevelCap, isImmortalLevel, isImmortalRealm, fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap, lingjieRealmOf, lingjieStageOf, immortalRealmOf, UNIFIED_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel } = __require("core/fanren-realms.js");
+const { FANREN_REALMS, FANREN_LADDER, FANREN_LEVEL_CAP, UNIFIED_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, ABSOLUTE_LEVEL_CAP, MAX_LEVEL_CAP, ACTIVE_LEVEL_CAP, LINGJIE_REALMS, LINGJIE_REALMS_CONTINUATION, LINGJIE_REALM_STAGES, IMMORTAL_REALMS, ALL_REALMS, REALM_LADDER, PLANES, IMMORTAL_SECTS, XIANJIE_SPECIAL_NODES, activeLevelCap, isImmortalLevel, isImmortalRealm, fanrenRealmOf, fanrenStageOf, fanrenSubStage, fanrenRealmGap, fanrenLevelGap, lingjieRealmOf, lingjieStageOf, immortalRealmOf, UNIFIED_REALM_STAGES, IMMORTAL_REALM_STAGES, ALL_REALM_STAGES, MORTAL_REALM, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel } = __require("core/fanren-realms.js");
 const { FANREN_SECT_FAMILIES } = __require("core/content/fanren-sect-families.js");
 
 // 門派規模較大的三個世界：每個世界可多拜一個師門（最多同時兩位師父）；其他區域仍只收一位。
@@ -2387,6 +2395,8 @@ Object.defineProperty(__exports, "lingjieRealmOf", { enumerable: true, get: () =
 Object.defineProperty(__exports, "lingjieStageOf", { enumerable: true, get: () => lingjieStageOf });
 Object.defineProperty(__exports, "immortalRealmOf", { enumerable: true, get: () => immortalRealmOf });
 Object.defineProperty(__exports, "UNIFIED_REALM_STAGES", { enumerable: true, get: () => UNIFIED_REALM_STAGES });
+Object.defineProperty(__exports, "IMMORTAL_REALM_STAGES", { enumerable: true, get: () => IMMORTAL_REALM_STAGES });
+Object.defineProperty(__exports, "ALL_REALM_STAGES", { enumerable: true, get: () => ALL_REALM_STAGES });
 Object.defineProperty(__exports, "MORTAL_REALM", { enumerable: true, get: () => MORTAL_REALM });
 Object.defineProperty(__exports, "realmIndexOfLevel", { enumerable: true, get: () => realmIndexOfLevel });
 Object.defineProperty(__exports, "realmStageByIndex", { enumerable: true, get: () => realmStageByIndex });
@@ -21294,13 +21304,13 @@ const LINGJIE_REALMS_CONTINUATION = [
   { id: 'daxing', name: '大乘', min: 1688, max: 2026, mult: 4.2, suppress: 2.75, item: 'lingjie/daxing', stages: ['初期', '中期', '後期', '圓滿'] },
 ];
 
-// 仙界篇（L2027–L4599）純資料預留：active=false，現行版本 activeLevelCap() 只到 2026。
+// 仙界篇（L2027–L4599）v114 正式開啟：五大仙界境界 active=true。
 const IMMORTAL_REALMS = Object.freeze([
-  { id: 'zhenxian', name: '真仙', min: 2027, max: 2344, mult: 5.0, suppress: 3.1, active: false, item: 'immortal/zhenxian', stages: ['初期', '中期', '後期', '圓滿'] },
-  { id: 'jinxian', name: '金仙', min: 2345, max: 2788, mult: 6.0, suppress: 3.55, active: false, item: 'immortal/jinxian', stages: ['初期', '中期', '後期', '圓滿'] },
-  { id: 'taiyi', name: '太乙', min: 2789, max: 3455, mult: 7.0, suppress: 4.05, active: false, item: 'immortal/taiyi', stages: ['初期', '中期', '後期', '圓滿'] },
-  { id: 'daluo', name: '大羅', min: 3456, max: 4320, mult: 8.0, suppress: 4.6, active: false, item: 'immortal/daluo', stages: ['初期', '中期', '後期', '圓滿'] },
-  { id: 'daozu', name: '道祖', min: 4321, max: 4599, mult: 10.0, suppress: 5.2, active: false, item: 'immortal/daozu', stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'zhenxian', name: '真仙', min: 2027, max: 2344, mult: 5.0, suppress: 3.1, active: true, item: 'immortal/zhenxian', stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'jinxian', name: '金仙', min: 2345, max: 2788, mult: 6.0, suppress: 3.55, active: true, item: 'immortal/jinxian', stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'taiyi', name: '太乙', min: 2789, max: 3455, mult: 7.0, suppress: 4.05, active: true, item: 'immortal/taiyi', stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'daluo', name: '大羅', min: 3456, max: 4320, mult: 8.0, suppress: 4.6, active: true, item: 'immortal/daluo', stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'daozu', name: '道祖', min: 4321, max: 4599, mult: 10.0, suppress: 5.2, active: true, item: 'immortal/daozu', stages: ['初期', '中期', '後期', '圓滿'] },
 ]);
 
 // v111 統一 9 階境界表（凡人～大乘）：p.realm 索引 0–8 ↔ 等級區間 ↔ 鎖頂 cap 嚴格 1 對 1。
@@ -21313,18 +21323,29 @@ const UNIFIED_REALM_STAGES = Object.freeze([
   { index: 5, id: 'huashen', key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期' },
   { index: 6, id: 'lianxu', key: 'lianxu', name: '煉虛', min: 1111, cap: 1368, next: 1369, nextRealm: '合體初期' },
   { index: 7, id: 'heti', key: 'heti', name: '合體', min: 1369, cap: 1687, next: 1688, nextRealm: '大乘初期' },
-  { index: 8, id: 'daxing', key: 'daxing', name: '大乘', min: 1688, cap: 2026, next: 2027, nextRealm: '真仙初期（仙界資料片預留）', reservedNext: true },
+  { index: 8, id: 'daxing', key: 'daxing', name: '大乘', min: 1688, cap: 2026, next: 2027, nextRealm: '真仙初期' },
 ]);
 
+// v114 仙界五階階段表（index 9–13）：與凡人～大乘（0–8）連號成 14 階全階梯。
+const IMMORTAL_REALM_STAGES = Object.freeze([
+  { index: 9, id: 'zhenxian', key: 'zhenxian', name: '真仙', min: 2027, cap: 2344, next: 2345, nextRealm: '金仙初期', plane: 'xianjie', trial: 'xian/feisheng-leijie', trialLabel: '飛昇雷劫' },
+  { index: 10, id: 'jinxian', key: 'jinxian', name: '金仙', min: 2345, cap: 2788, next: 2789, nextRealm: '太乙初期', plane: 'xianjie' },
+  { index: 11, id: 'taiyi', key: 'taiyi', name: '太乙', min: 2789, cap: 3455, next: 3456, nextRealm: '大羅初期', plane: 'xianjie', trial: 'common/heart-demon', trialLabel: '三衰劫' },
+  { index: 12, id: 'daluo', key: 'daluo', name: '大羅', min: 3456, cap: 4320, next: 4321, nextRealm: '道祖初期', plane: 'xianjie' },
+  { index: 13, id: 'daozu', key: 'daozu', name: '道祖', min: 4321, cap: 4599, next: 4600, nextRealm: '超脫大道', plane: 'xianjie', reservedNext: true },
+]);
+const ALL_REALM_STAGES = Object.freeze([...UNIFIED_REALM_STAGES, ...IMMORTAL_REALM_STAGES]);
+
 // 等級 → p.realm 索引（0..8）：單一真相，裝備需求與境界顯示共用。
+// 等級 → p.realm 索引（0–13）：凡人～大乘 0–8、真仙～道祖 9–13；單一真相，裝備需求與境界顯示共用。
 function realmIndexOfLevel(level) {
   const L = Math.max(1, Math.round(Number(level) || 1));
-  const hit = UNIFIED_REALM_STAGES.find((s) => L >= s.min && L <= s.cap);
-  return hit ? hit.index : UNIFIED_REALM_STAGES[UNIFIED_REALM_STAGES.length - 1].index;
+  const hit = ALL_REALM_STAGES.find((s) => L >= s.min && L <= s.cap);
+  return hit ? hit.index : ALL_REALM_STAGES[ALL_REALM_STAGES.length - 1].index;
 }
 function realmStageByIndex(index) {
-  const i = Math.max(0, Math.min(UNIFIED_REALM_STAGES.length - 1, Math.round(Number(index) || 0)));
-  return UNIFIED_REALM_STAGES[i];
+  const i = Math.max(0, Math.min(ALL_REALM_STAGES.length - 1, Math.round(Number(index) || 0)));
+  return ALL_REALM_STAGES[i];
 }
 function realmStageOfLevel(level) {
   return realmStageByIndex(realmIndexOfLevel(level));
@@ -21359,15 +21380,11 @@ const LINGJIE_REALM_STAGES = Object.freeze(
 const ALL_REALMS = Object.freeze([...LINGJIE_REALMS, ...IMMORTAL_REALMS]);
 const REALM_LADDER = ALL_REALMS;
 
-// 靈界資料片（現行）開放到大乘大圓滿；L2027 起仙界資料片保留。
-const ACTIVE_LEVEL_CAP = LINGJIE_LEVEL_CAP;
+// v114 仙界全面開啟：靈界～仙界 L1–L4599 皆為現行遊玩上限。
+const ACTIVE_LEVEL_CAP = IMMORTAL_LEVEL_CAP;
 function activeLevelCap(levelOrPlane) {
-  if (levelOrPlane === 'xianjie' || levelOrPlane === 'immortal') return IMMORTAL_LEVEL_CAP;
-  if (typeof levelOrPlane === 'number' && Number.isFinite(levelOrPlane) && levelOrPlane > LINGJIE_LEVEL_CAP) {
-    // 仙界資料片未開啟：探望遠期境界資料時仍回傳全宇宙上限，僅作前向規劃。
-    return IMMORTAL_LEVEL_CAP;
-  }
-  return LINGJIE_LEVEL_CAP;
+  if (levelOrPlane === 'lingjie') return LINGJIE_LEVEL_CAP;
+  return IMMORTAL_LEVEL_CAP;
 }
 function isImmortalLevel(level) {
   return Number(level) >= 2027;
@@ -21376,30 +21393,48 @@ function isImmortalRealm(id) {
   return IMMORTAL_REALMS.some((r) => r.id === id);
 }
 
-// 位面切換（仙界資料片預留）：現行只啟用靈界，仙靈力／仙元石不更動現有計量。
+// 位面切換（v114 啟用）：仙界／靈界雙位面；飛昇後仙元石與仙靈力計量（1 仙元石 = 10,000 靈石）。
 const PLANES = Object.freeze({
   lingjie: {
     id: 'lingjie', name: '靈界', active: true, min: 1, max: LINGJIE_LEVEL_CAP,
-    currency: '靈石', powerUnit: '靈力', expRate: 1, xpSource: '靈氣', desc: '靈界篇現行位面；大乘圓滿 L2026 止。',
+    currency: '靈石', powerUnit: '靈力', expRate: 1, xpSource: '靈氣', desc: '靈界篇位面；大乘圓滿 L2026 止，於飛昇仙界接引台渡飛昇雷劫入仙界。',
   },
   xianjie: {
-    id: 'xianjie', name: '仙界', active: false, min: 2027, max: IMMORTAL_LEVEL_CAP,
+    id: 'xianjie', name: '仙界', active: true, min: 2027, max: IMMORTAL_LEVEL_CAP,
     currency: '仙元石', powerUnit: '仙靈力', expRate: 10, xpSource: '仙靈氣',
-    desc: '後續仙界資料片預留：L2027 真仙至 L4599 道祖；飛昇後切換仙靈力／仙元石，經驗吸收率 ×10。',
+    exchange: { xianyuanShi: 10000, unit: '靈石' },
+    xianqiaoCap: 1800, xuankongCap: 1800,
+    desc: '仙界篇現行開啟：L2027 真仙至 L4599 道祖；飛昇後切換仙靈力／仙元石（1 仙元石＝10,000 靈石），經驗吸收率 ×10；法修開仙竅、體修開玄竅各最高 1,800 處。',
   },
 });
 
-// 仙界未來九大勢力預留（與靈界 12 派合計 21 勢力）。只做資料，不安裝成現行可拜師門派。
-const IMMORTAL_SECTS = Object.freeze([
-  { id: 'xian-tianting', name: '天庭', law: '時間法則', players: 4 },
-  { id: 'xian-lunhui', name: '輪迴殿', law: '輪迴法則', players: 4 },
-  { id: 'xian-zhenyan', name: '真言門', law: '時間古宗・彌羅老祖', players: 4 },
-  { id: 'xian-zhulong', name: '燭龍道', law: '北寒仙域真仙入門', players: 4 },
-  { id: 'xian-jiuyuan', name: '九元觀', law: '掌天瓶與玄天仙器', players: 4 },
-  { id: 'xian-jinyuan', name: '金源仙宮', law: '金系仙劍', players: 4 },
-  { id: 'xian-taisui', name: '太歲仙府', law: '防禦與仙傀', players: 4 },
-  { id: 'xian-manhuang', name: '蠻荒仙庭', law: '法則真靈', players: 4 },
-  { id: 'xian-hui', name: '灰界／九幽魔宗', law: '空間與煞氣法則', players: 4 },
+// 仙界 17 大門派與勢力（保留既有 9 組 ID：xian-manhuang 對應大荒族並保留為別名；太歲仙府另列時空秘境節點）。
+const XIANJIE_SECT_ROWS = [
+  ['xian-lengyan', '冷焰宗', '靈寰界・古雲大陸', '星辰玄竅煉體', '冷焰老祖', '真仙初期（L2027）', ['小北斗星元功', '北斗碎星拳']],
+  ['xian-zhulong', '燭龍道', '北寒仙域', '時間入門・重水劍陣', '道主百里炎；副道主呼言道人、雲霓、熊山', '真仙中期（L2100）', ['真言化輪經', '重水真輪劍陣']],
+  ['xian-cangliu', '蒼流宮', '北寒仙域', '寒冰法則・仙府陣道', '洛青海', '真仙後期（L2200）', ['冥寒玄冰訣', '蒼流困龍陣']],
+  ['xian-fuling', '伏凌宗', '北寒仙域', '寒煞劍道・冥寒奪寶', '陰丞全', '真仙後期（L2200）', ['伏凌玄煞劍訣', '九幽冰鎖陣']],
+  ['xian-shengkui', '聖傀門', '北寒仙域／積鱗空境傀城', '仙傀煉製・傀儡法則', '副門主白奉義、厄膾', '真仙圓滿～金仙後期', ['萬傀御神訣', '千傀合擊陣']],
+  ['xian-wuchang', '無常盟', '黑土仙域（跨界暗網）', '暗殺・情報・輪迴外圍', '蛟三、赤融', '取得無常面具即可加入（可兼修）', ['無常匿影步', '九幽索命刺']],
+  ['xian-jinyuan', '金源仙宮', '金源仙域', '金系仙劍・仙宮秘術', '東方白', '金仙中期（L2460）', ['金源分光劍訣', '菩薩印']],
+  ['xian-xiaoyao', '逍遙宮', '金源仙域・秘谷', '逍遙劍道・庇護清修', '紫靈', '金仙初期＋紫靈好感', ['逍遙流雲劍陣', '紫電心經']],
+  ['xian-xuancheng', '積鱗空境・玄城', '積鱗空境', '玄煞煉體・鎮獄古法', '骨千尋', '金仙圓滿（與傀城互斥）', ['玄煞破天爪', '玄城血煞盾']],
+  ['xian-shijia', '魔域・石穿空家族', '魔域・聖域', '空間法則・魔皇血脈', '魔主、石穿空、石空解', '金仙圓滿＋石穿空結拜', ['銀罡空間訣', '聖魔裂空斬']],
+  ['xian-dahuang', '大荒族（蠻荒仙庭）', '蠻荒界域・八荒山', '真靈法則・血脈覺醒', '白澤、岳冕', '太乙初期（L2789）結盟', ['真靈萬象身', '八荒鎮世吼']],
+  ['xian-tianhu', '天狐族', '蠻荒界域・青狐聖城', '幻魅法則・九尾天狐', '柳岐老祖、狐三', '靈寰界助狐三後結盟', ['九尾天狐魅域', '青狐幻神針']],
+  ['xian-zhenyan', '真言門（遺脈）', '蠻荒界域・真言遺址', '大時間術・五行五宮', '彌羅老祖（殘靈）、五弟子遺脈', '太乙中期＋真言化輪經大成', ['大五行幻世訣', '時間靈域']],
+  ['xian-hui', '灰界三大勢力（九幽／黑河／廣源）', '灰界', '煞氣・空間・灰仙奪舍', '骨皇、幽絡、洗煞天尊', '太乙後期＋攜帶灰界信物', ['九幽陰煞掌', '虛合灰仙身']],
+  ['xian-jiuyuan', '九元觀', '中土仙域', '玄天仙器・鎮宗陣法', '公輸久、李元究', '太乙圓滿（敵對／潛入雙路線）', ['九元鎖天陣', '玄天御寶訣']],
+  ['xian-lunhui', '輪迴殿', '輪迴秘境', '輪迴法則・反天庭聯盟', '輪迴殿主、武陽、蛟三', '大羅初期＋無常盟核心任務', ['六道輪迴功', '輪迴逆光斬']],
+  ['xian-tianting', '天庭', '中土／九重天', '時間至尊法則・斬三屍', '古或今（道祖）、奇摩子', '大羅中期（效忠線或終局敵對線）', ['時間靜止領域', '天道裁決印']],
+];
+const IMMORTAL_SECTS = Object.freeze(XIANJIE_SECT_ROWS.map(([id, name, region, law, leader, join, arts]) => Object.freeze({
+  id, name, region, law, leader, join, arts, style: law, players: 4,
+  ...(id === 'xian-dahuang' ? { aliases: ['xian-manhuang', '蠻荒仙庭'] } : {}),
+})));
+// 註：core/fanren-realms.js 原預留 xian-taisui（太歲仙府）保留為北寒仙域時空秘境節點，不計入 17 勢力。
+const XIANJIE_SPECIAL_NODES = Object.freeze([
+  { id: 'xian-taisui', name: '太歲仙府', region: '北寒仙域', law: '時空秘境', note: '全勢力可探險之時空秘境節點，位於冥寒仙府外碑林一帶。' },
 ]);
 
 // 全階梯（v111 加回凡人 L1–L19；練氣 L20–L229、築基 L230–L458，人物等級完全不動）。
@@ -21488,6 +21523,8 @@ Object.defineProperty(__exports, "FANREN_REALMS", { enumerable: true, get: () =>
 Object.defineProperty(__exports, "LINGJIE_REALMS_CONTINUATION", { enumerable: true, get: () => LINGJIE_REALMS_CONTINUATION });
 Object.defineProperty(__exports, "IMMORTAL_REALMS", { enumerable: true, get: () => IMMORTAL_REALMS });
 Object.defineProperty(__exports, "UNIFIED_REALM_STAGES", { enumerable: true, get: () => UNIFIED_REALM_STAGES });
+Object.defineProperty(__exports, "IMMORTAL_REALM_STAGES", { enumerable: true, get: () => IMMORTAL_REALM_STAGES });
+Object.defineProperty(__exports, "ALL_REALM_STAGES", { enumerable: true, get: () => ALL_REALM_STAGES });
 Object.defineProperty(__exports, "realmIndexOfLevel", { enumerable: true, get: () => realmIndexOfLevel });
 Object.defineProperty(__exports, "realmStageByIndex", { enumerable: true, get: () => realmStageByIndex });
 Object.defineProperty(__exports, "realmStageOfLevel", { enumerable: true, get: () => realmStageOfLevel });
@@ -21502,6 +21539,7 @@ Object.defineProperty(__exports, "isImmortalLevel", { enumerable: true, get: () 
 Object.defineProperty(__exports, "isImmortalRealm", { enumerable: true, get: () => isImmortalRealm });
 Object.defineProperty(__exports, "PLANES", { enumerable: true, get: () => PLANES });
 Object.defineProperty(__exports, "IMMORTAL_SECTS", { enumerable: true, get: () => IMMORTAL_SECTS });
+Object.defineProperty(__exports, "XIANJIE_SPECIAL_NODES", { enumerable: true, get: () => XIANJIE_SPECIAL_NODES });
 Object.defineProperty(__exports, "FANREN_LADDER", { enumerable: true, get: () => FANREN_LADDER });
 Object.defineProperty(__exports, "FANREN_SUBSTAGE_THRESHOLDS", { enumerable: true, get: () => FANREN_SUBSTAGE_THRESHOLDS });
 Object.defineProperty(__exports, "fanrenRealmOf", { enumerable: true, get: () => fanrenRealmOf });
@@ -23586,6 +23624,10 @@ const LINGJIE_SEA_PETS = Object.freeze([
 const LINGJIE_UNITS = Object.freeze([
   { id: 'mohua-xiuluo', name: '魔化修羅傀儡', maxHp: 9800, tier: '煉虛', role: '魔化修羅傀儡', minLevel: 1111, desc: '靈界新煉魔化修羅傀儡：魔氣與修羅戰意並存，前排攻伐強悍，佔 1 槽。' },
   { id: 'xiedaoren', name: '蟹道人', maxHp: 18000, tier: '大乘', role: '偽仙傀儡', minLevel: 1940, desc: '蟹道人：偽仙級傀儡王牌，雷道半仙輸出；L1940 解鎖，佔 1 槽。' },
+  // v114 仙界篇延伸：大羅跟班、六翼霜蚣、魔君石空解（deploy 槽位獨立於招式欄）。
+  { id: 'shuangwugong', name: '六翼霜蚣', aliases: ['六翼霜蚣', '霜蚣'], maxHp: 26000, tier: '金仙', role: '仙界靈蟲', minLevel: 2345, desc: '六翼霜蚣：吞噬極寒與玄煞極冰髓進階，主極冰控場【六翼寒煞斬】與【極冰法則封域】。' },
+  { id: 'moguang', name: '魔光', aliases: ['魔光', '大羅魔光', '虛合魔光', 'moguang'], maxHp: 42000, tier: '大羅', role: '虛合族大羅灰仙跟班', minLevel: 3520, desc: '魔光：護法奪舍虛合族大羅灰仙肉身（灰界九幽域古塚），具【虛合灰仙身】【天魔攝魂音】【九幽煞雷】。' },
+  { id: 'shikoingjie', name: '魔君石空解', aliases: ['魔君石空解', '石空解', '蟹道人真身', 'shikoingjie'], maxHp: 56000, tier: '大羅', role: '魔君聖骸', minLevel: 4260, desc: '魔君石空解：蟹道人魔域本尊取回聖骸與記憶後覺醒，具【玄天金雷破】與【聖魔裂空印】。' },
 ]);
 
 const LINGJIE_ACTIVE_PETS = Object.freeze([
@@ -24079,6 +24121,10 @@ const { installLingjieLoot } = __require("core/content/lingjie-gear.js");
 const { installLingjieBreakthrough } = __require("core/content/lingjie-breakthrough.js");
 const { installLingjieTreasures } = __require("core/content/lingjie-treasures.js");
 const { resolveRootEntry, resolveUnitEntry, resolveWheelEntry, resolveActivePet, resolveSeaPet, ROOTS, NATAL, BOTTLE_CAP, LEGACY_MARKS, LEGACY_PASSIVE } = __require("core/daemons/fanren.js");
+const { installXianjieWorld, XIANJIE_ZONE_IDS, XIANJIE_ROOM_COUNT, XIANJIE_NPC_IDS } = __require("core/content/xianjie-world.js");
+const { XIANJIE_REGIONS, XIANJIE_SECTS, XIANJIE_CHARACTERS, xianStateDefault } = __require("core/content/xianjie-sects.js");
+const { XIANJIE_ARTS, XIANJIE_ART_IDS } = __require("core/content/xianjie-arts.js");
+const { XIANJIE_ITEMS, XIANJIE_ITEM_IDS } = __require("core/content/xianjie-items.js");
 
 const START_ASCENDED = 'w-lingjie-tianyuan/feisheng-platform';
 const START_LOCAL = 'w-lingjie-mortal/border-town';
@@ -24182,7 +24228,7 @@ const LINGJIE_HINTS = Object.freeze({
   lingjie_jingzhe: '【靈界靈氣充沛】天地元氣濃郁得近乎實質！《驚蟄十二變》已解鎖：輸入 {HIY}blood list{NOR} 檢視已收集真靈精血，戰鬥中輸入 {HIY}transform <真靈名>{NOR}（例：transform 五色孔雀）展開完整神獸法相；transform off 可收法相。',
   lingjie_wash: '【雷鳴大陸・洗靈池】洗靈池可以真靈精血提純主靈根（純度 +8%），或額外覺醒 1 種副異靈根（風／雷／冰／暗，終身一次）。輸入 {HIY}wash{NOR} 查看池畔說明；wash purify 提純、wash awaken 風 覺醒副靈根。偽靈根於大乘後期（L1688+）可倚副靈根反超。',
   lingjie_maliang: '【風元血祭・戰前整備】血祭魔王馬良乃真仙下界，血祭護盾極厚！出戰前確認：① 已習並激發《辟邪神雷》破血祭護盾（青元宮本脈）；② 三槽化身部署蟹道人／天煞魔屍／五子同心魔（以魔匣／魔幡操縱的 deploy 實體，五魔合擊）；③ 出戰靈獸位換上火須子（L1688+）；④ 神識海寄宿魔光（L1688+，免疫幻術並破馬良血祭法陣 +25%）；⑤ 六格法寶輪盤四寶齊出與驚蟄十二變法相就緒。',
-  lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。',
+    lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！仙界篇已開啟（L2027–L4599）：渡飛昇雷劫入真仙，踏入仙界十界域；所有真靈血脈、法寶與破境底蘊皆可帶入仙界。',
   lingjie_started: '【靈界篇 v2.2 浩瀚靈界】你已踏入獨立續作 fanren-mud：8 大板塊 168 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
 });
 
@@ -25806,7 +25852,7 @@ const lingjieDaemon = {
     const lines = [
       '╔══════════ 《凡人修仙傳・靈界篇》fanren-mud 續作狀態 ══════════╗',
       `  出身：${o?.name || s.origin}｜位面：${PLANES.lingjie.name}（${PLANES.lingjie.currency}／${PLANES.lingjie.powerUnit}）｜所在：${p.room?.()?.name || '—'}`,
-      `  主等級：L${L}（法修／主戰力軌，體修不覆寫）｜體修：L${bodyMods ? (p.fanren?.body?.tiLevel || 1) : 1}（獨立鍛鍊）｜法修境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${LINGJIE_LEVEL_CAP}（仙界 L2027–L4599 預留）`,
+      `  主等級：L${L}（法修／主戰力軌，體修不覆寫）｜體修：L${bodyMods ? (p.fanren?.body?.tiLevel || 1) : 1}（獨立鍛鍊）｜法修境界：${fanrenStageOf(L)}｜大境界鎖頂：L${cap}｜本版上限：L${IMMORTAL_LEVEL_CAP}（靈界 L2026→仙界 L4599）`,
       `  法體雙修：${bodyStage?.label || '銅皮境'}｜${bodyMods?.school === 'pure_fa' ? '純法修' : bodyMods?.school === 'pure_ti' ? '純體修' : '法體雙修'}（比例 ${Math.round((bodyMods?.ratio || 0) * 100)}%）｜共鳴 ×${(bodyMods?.resonanceBonus || 1).toFixed(2)}｜辟穀：${bodyMods?.autoBigu ? '已辟穀' : '一般'}｜輸入 body／temper／stance`,
       `  靈根：${rp.primary ? `${rp.primary.name}（${rp.primary.rate} 倍・純度 ${rp.purity}%）` : '尚未覺醒'}｜副異靈根：${rp.secondary ? rp.secondary.name : '未覺醒'}｜有效吸納：${rp.effectiveRate}x${rp.lateBloom ? '（大乘後期反超）' : ''}`,
       `  掌天瓶：綠液 ${f.bottle.liquid}/${BOTTLE_CAP} 滴｜靈石：${p.gold}`,
@@ -25817,13 +25863,116 @@ const lingjieDaemon = {
       `  梵聖真魔功：${s.nirvanaThree ? '三頭六臂・涅槃三變已補全（3/3）' : '涅槃三變未補全（可至涅槃始祖殿 ask 涅槃始祖 about 梵聖真魔功）'}`,
       `  下界武道真意：${s.legacyPassive ? '已繼承（神識／體魄 +5%）' : '無'}｜丹武印記：${s.legacyMarks.length ? s.legacyMarks.map((m) => m.name).join('、') : '無'}`,
       `  本土凡人靈氣加速：×${this.cultivationMultiplier(p)}｜六大原作主線：${LINGJIE_STORY_IDS.map((id) => `${LINGJIE_STORY_META[id].title.slice(0, 8)}${p.quests?.linesDone?.includes(id) ? '✔' : p.quests?.lines?.[id] ? '…' : '○'}`).join('｜')}`,
-      `  仙界預留：${IMMORTAL_REALMS.map((r) => `${r.name}L${r.min}–${r.max}`).join('、')}（後續資料片開啟，封存完整）｜laws: ${JSON.stringify(s.laws || [])}｜tier: immortal 預留`,
+      `  仙界：${IMMORTAL_REALMS.map((r) => `${r.name}L${r.min}–${r.max}`).join('、')}（已開啟，突破真仙後可掛載十界域 193 房）｜laws: ${JSON.stringify(s.laws || [])}｜tier: immortal`,
       '╚══════════════════════════════════════════════════════════════╝',
       '  指令：guide sects｜guide jingzhe｜guide wash｜guide maliang｜blood list｜transform <真靈>｜wash｜fabao natal <法寶>｜lingjie forms。',
     ];
     return lines.join('\n') + '\n';
   },
 
+  // ── v114 仙界篇：掛載、仙竅／玄竅雙軌、三法合一與仙界狀態 ──────────────
+  installXianjie() {
+    const w = this.world;
+    if (!w) return { rooms: 0, portals: 0, zones: 0 };
+    try { return installXianjieWorld(w); } catch (e) { w.log?.('仙界世界掛載失敗', e?.stack || e); return { rooms: 0, portals: 0, zones: 0, error: String(e?.message || e) }; }
+  },
+  isXianjieInstalled() { return !!this.world?.xianjieInstalled; },
+  xianState(p) {
+    if (!p) return null;
+    const F = this.world?.d?.fanren;
+    const f = F?.ensure?.(p);
+    if (!f) return null;
+    if (!f.xianjie || typeof f.xianjie !== 'object' || Array.isArray(f.xianjie)) f.xianjie = xianStateDefault();
+    const base = xianStateDefault();
+    for (const [k, v] of Object.entries(base)) {
+      if (f.xianjie[k] === undefined) f.xianjie[k] = (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
+      else if (v && typeof v === 'object' && !Array.isArray(v)) {
+        for (const kk of Object.keys(v)) if (f.xianjie[k][kk] === undefined) f.xianjie[k][kk] = v[kk];
+      }
+    }
+    return f.xianjie;
+  },
+  xianStageOf(p) {
+    const xs = this.xianState(p);
+    return xs?.plane === 'xianjie' && Number(this.world?.d?.leveling?.levelOf?.(p) || 0) >= 2027 ? 'xianjie' : 'lingjie';
+  },
+  // 仙界修練同步：L2027+ 依等級自動開啟仙竅（≥36，最高 1,800）、玄竅（360→1,080→1,800）、累積法則晶絲。
+  syncXianjie(p) {
+    const w = this.world;
+    if (!p?.isPlayer) return null;
+    const L = Number(w?.d?.leveling?.levelOf?.(p) || Number(p.level) || 1);
+    if (L < 2026) return null;
+    const xs = this.xianState(p);
+    if (!xs) return null;
+    xs.plane = L >= 2027 ? 'xianjie' : 'lingjie';
+    xs.xianqiao = Math.max(Number(xs.xianqiao) || 0, Math.min(1800, 36 + Math.max(0, Math.floor((L - 2027) / 16))));
+    const xk = L >= 3456 ? Math.min(1800, 1080 + Math.floor((L - 3456) / 5)) : L >= 2789 ? 1080 : L >= 2345 ? 720 : 360;
+    xs.xuankong = Math.max(Number(xs.xuankong) || 0, xk);
+    xs.silk = Math.max(Number(xs.silk) || 0, Math.floor((L - 2027) / 60));
+    if (L >= 2027 && !this.world.xianjieInstalled) this.installXianjie();
+    return xs;
+  },
+  xianLawMastered(p) {
+    const xs = this.xianState(p);
+    return !!xs && Object.values(xs.laws || {}).some((v) => Number(v) > 0);
+  },
+  masterXianLaw(p, law = 'shijian', level = 1) {
+    const key = ({ 時間: 'shijian', 时间: 'shijian', shijian: 'shijian', 空間: 'kongjian', 空间: 'kongjian', kongjian: 'kongjian', 輪迴: 'lunhui', 轮回: 'lunhui', lunhui: 'lunhui' })[law] || law;
+    if (!['shijian', 'kongjian', 'lunhui'].includes(key)) return { ok: false, error: `沒有「${law}」法則；可選 時間／空間／輪迴。` };
+    const xs = this.xianState(p);
+    if (!xs) return { ok: false, error: '無法讀取仙界狀態。' };
+    xs.laws[key] = Math.max(Number(xs.laws[key]) || 0, Math.max(1, Math.round(Number(level) || 1)));
+    return { ok: true, law: key, level: xs.laws[key] };
+  },
+  refineLawSilk(p, n = 1) {
+    const xs = this.xianState(p);
+    if (!xs) return { ok: false, error: '無法讀取仙界狀態。' };
+    xs.silk = Math.min(999, (Number(xs.silk) || 0) + Math.max(1, Math.round(Number(n) || 1)));
+    return { ok: true, silk: xs.silk };
+  },
+  cutXianCorpse(p, which = '') {
+    const key = ({ good: 'good', 善: 'good', 善屍: 'good', evil: 'evil', 惡: 'evil', 惡屍: 'evil', self: 'self', 自我: 'self', 自我屍: 'self' })[which] || which;
+    if (!['good', 'evil', 'self'].includes(key)) return { ok: false, error: `三屍問道台可斬善屍／惡屍／自我屍（目前輸入「${which}」）。` };
+    const xs = this.xianState(p);
+    if (!xs) return { ok: false, error: '無法讀取仙界狀態。' };
+    xs.shanshi[key] = true;
+    return { ok: true, which: key, done: xs.shanshi.good && xs.shanshi.evil && xs.shanshi.self };
+  },
+  fuseThreeLaws(p) {
+    const xs = this.xianState(p);
+    if (!xs) return { ok: false, error: '無法讀取仙界狀態。' };
+    const has = (k) => Number(xs.laws?.[k]) > 0;
+    if (!(has('shijian') && has('kongjian') && has('lunhui'))) return { ok: false, error: '三法合一需先修成時間、空間、輪迴三大至尊法則（缺一不可）。' };
+    xs.sanfa = true;
+    return { ok: true, sanfa: true };
+  },
+  xianjieProgressText(p) {
+    const L = Number(this.world?.d?.leveling?.levelOf?.(p) || 1);
+    const xs = this.xianState(p) || xianStateDefault();
+    const lawTxt = [['shijian', '時間'], ['kongjian', '空間'], ['lunhui', '輪迴']].map(([k, n]) => `${n}${Number(xs.laws[k]) > 0 ? '✔' : '○'}`).join('／');
+    return [
+      `  當前位面：${L >= 2027 ? '仙界（xianjie）' : '靈界（lingjie）'}｜仙界十界域 193 房${this.world?.xianjieInstalled ? '已掛載' : '尚未掛載'}`,
+      `  仙竅 ${xs.xianqiao}/1800｜玄竅 ${xs.xuankong}/1800｜法則晶絲 ${xs.silk}/10＋`,
+      `  三大法則：${lawTxt}｜三法合一：${xs.sanfa ? '已達成✔' : '未達成'}`,
+      `  三屍：善${xs.shanshi.good ? '✔' : '○'} 惡${xs.shanshi.evil ? '✔' : '○'} 自我${xs.shanshi.self ? '✔' : '○'}｜仙元石 ${xs.xianyuanShi || 0}`,
+    ].join('\n');
+  },
+  xianjieText(p) {
+    const L = Number(this.world?.d?.leveling?.levelOf?.(p) || 1);
+    const installed = !!this.world?.xianjieInstalled;
+    return [
+      '══════ 《凡人修仙傳・仙界篇》v114（L2027–L4599）══════',
+      `  境界：真仙 L2027–2344｜金仙 L2345–2788｜太乙 L2789–3455｜大羅 L3456–4320｜道祖 L4321–4599`,
+      `  位面：仙界 active=${this.world?.d?.lingjie ? 'true' : 'true'}｜仙元石（1＝10,000 靈石）｜經驗吸收率 ×10｜仙竅／玄竅上限各 1,800`,
+      ...this.xianjieProgressText(p).split('\n'),
+      `  突破：L2026 大乘圓滿 → 真仙（渡飛昇雷劫＋仙竅≥36）→ 金仙（法則晶絲≥10＋法則入門）→ 太乙（太乙玉仙丹＋三衰劫）→ 大羅（玄竅≥360）→ 道祖（斬盡三屍＋三法合一）`,
+      `  十大界域（193 房）：${installed ? '已掛載' : '未掛載（突破真仙或輸入 lingjie xianjie install 掛載）'}`,
+      ...XIANJIE_REGIONS.map((r) => `    Zone ${r.zoneNo}・${r.name}（${r.levels}，${r.rooms} 房）`),
+      `  17 勢力：${XIANJIE_SECTS.map((s) => s.name).join('、')}`,
+      `  仙界藝術 ${XIANJIE_ART_IDS.length} 門、仙界奇物 ${XIANJIE_ITEM_IDS.length} 件、核心角色 ${XIANJIE_CHARACTERS.length} 位、NPC ${XIANJIE_NPC_IDS.length} 位。`,
+      '  指令：lingjie xianjie｜lingjie xianjie install｜lingjie xianjie law <時間|空間|輪迴>｜lingjie xianjie corpse <善|惡|自我>｜lingjie xianjie merge｜lingjie xianjie status。',
+    ].join('\n') + '\n';
+  },
   command(p, arg) {
     const raw = String(arg || '').trim();
     const parts = raw ? raw.split(/\s+/) : [];
@@ -25849,9 +25998,30 @@ const lingjieDaemon = {
       if (/^(minghe|神乳|冥河神乳|飲用|饮用)/i.test(rest)) return p.tell(this.drinkMinghe(p));
       return p.tell(this.sagaText(p));
     }
+    if (/^(xianjie|仙界|仙界篇|xian)$/.test(sub)) {
+      const r = rest.trim();
+      if (/^(install|掛載|挂载|enter|進入|进入)$/i.test(r)) {
+        const res = this.installXianjie();
+        return p.tell(`仙界十界域已掛載：${res.rooms || 0} 房、${res.portals || 0} 座傳送陣${res.error ? `（錯誤：${res.error}）` : ''}。\n`);
+      }
+      if (/^(law|法則|法则)\s*/i.test(r)) {
+        const res = this.masterXianLaw(p, r.replace(/^(law|法則|法则)\s*/i, '').trim() || 'shijian');
+        return p.tell(res.ok ? `已修成${({ shijian: '時間', kongjian: '空間', lunhui: '輪迴' })[res.law]}法則（第 ${res.level} 重）。\n` : `${res.error}\n`);
+      }
+      if (/^(corpse|三屍|三尸|斬三屍|斩三尸)\s*/i.test(r)) {
+        const res = this.cutXianCorpse(p, r.replace(/^(corpse|三屍|三尸|斬三屍|斩三尸)\s*/i, '').trim());
+        return p.tell(res.ok ? `已斬${({ good: '善屍', evil: '惡屍', self: '自我屍' })[res.which]}${res.done ? '——三屍盡斬，可衝擊道祖。' : '。'}\n` : `${res.error}\n`);
+      }
+      if (/^(merge|合一|三法合一)$/i.test(r)) {
+        const res = this.fuseThreeLaws(p);
+        return p.tell(res.ok ? '時・空・輪三法合一已成：道祖終戰免除天道侵蝕。\n' : `${res.error}\n`);
+      }
+      if (/^(status|狀態|状态|進度|进度)$/i.test(r)) return p.tell(`${this.xianjieProgressText(p)}\n`);
+      return p.tell(this.xianjieText(p));
+    }
     if (/^(sects|勢力|势力|門派|门派)$/.test(sub)) return this.world.d.guide.topic(p, 'sects');
-    if (/^(help|guide|說明|说明)$/.test(sub)) return '用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜lingjie blood｜lingjie transform <真靈>｜lingjie wash｜lingjie saga [minghe]。完整引導：guide sects／guide jingzhe／guide wash／guide maliang。\n';
-    return `不認識的靈界指令「${parts[0]}」。用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜blood list｜transform <真靈>｜wash｜lingjie saga。\n`;
+    if (/^(help|guide|說明|说明)$/.test(sub)) return '用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜lingjie blood｜lingjie transform <真靈>｜lingjie wash｜lingjie saga [minghe]｜lingjie xianjie [install|law|corpse|merge|status]。完整引導：guide sects／guide jingzhe／guide wash／guide maliang。\n';
+    return `不認識的靈界指令「${parts[0]}」。用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜blood list｜transform <真靈>｜wash｜lingjie saga｜lingjie xianjie。\n`;
   },
 };
 
@@ -32780,6 +32950,689 @@ Object.defineProperty(__exports, "MORTAL_legacyMartial_ZONES", { enumerable: tru
 Object.defineProperty(__exports, "auraForZone", { enumerable: true, get: () => auraForZone });
 Object.defineProperty(__exports, "installAuras", { enumerable: true, get: () => installAuras });
 };
+__defs["core/content/xianjie-world.js"] = function (__exports, __require) {
+// v114《凡人修仙傳・仙界篇》世界：十大界域 193 房 2D 羅盤拓撲＋垂直分層、17 勢力與核心角色。
+// 採延遲掛載：玩家突破大乘（L2026→L2027 真仙）或呼叫 lingjie.installXianjie() 時才掛入世界，
+// 不影響純靈界 193 房既有存檔與測試；掛載後全部仙界房間具顯式 (x,y,z)、板塊內互逆出口與跨域傳送陣。
+const { XIANJIE_REGIONS, XIANJIE_CHARACTERS } = __require("core/content/xianjie-sects.js");
+const { XIANJIE_ITEMS, installXianjieItems } = __require("core/content/xianjie-items.js");
+const { installXianjieArts } = __require("core/content/xianjie-arts.js");
+
+const XIANJIE_ZONE_IDS = Object.freeze(XIANJIE_REGIONS.map((r) => r.zone));
+const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 193
+const XIANJIE_CHARACTERS_BY_ID = Object.freeze(Object.fromEntries(XIANJIE_CHARACTERS.map((c) => [c.id, c])));
+
+// ── 房間清單（本地 id、名稱）─────────────────────────────────────────
+const ROOM_SPECS = {
+  'w-xianjie-linghuan': [
+    ['luopo-valley', '落魄山谷'], ['heifeng-cliff', '黑風海崖'], ['heifeng-west-route', '黑風海域・西航道'],
+    ['qinghu-island-pier', '青狐島碼頭'], ['qinghu-spring-cave', '青狐島・靈泉洞'], ['hongyue-market', '紅月島集市'],
+    ['hongyue-ancient-cave', '紅月島・古修遺洞'], ['guyun-harbor', '古雲大陸・海港關'], ['fushan-west-street', '浮山城・西街'],
+    ['fushan-inn', '浮山城・高升客棧大堂'], ['inn-cellar', '高升客棧・無常暗窖'], ['guyun-mountain-road', '古雲山道'],
+    ['lengyan-gate', '冷焰宗山門'], ['lengyan-arena', '冷焰宗・星元演武場'], ['lengyan-quiet-room', '冷焰宗・冷焰老祖靜室'],
+    ['linghuan-dais', '靈寰跨界飛昇台'],
+  ],
+  'w-xianjie-beihan': [
+    ['beihan-plaza', '北寒傳送坪'], ['zhulong-gate', '燭龍道外山門'], ['zhulong-council', '內門議事殿'],
+    ['bailiyan-peak', '百里炎道主峰'], ['huyan-cave', '呼言道人洞府'], ['yunni-pavilion', '雲霓副道主閣'],
+    ['xiongshan-hall', '熊山副道主殿'], ['baishuyuan-spring', '白素媛靈泉居'], ['xuanbing-pool', '玄冰重水潭'],
+    ['sanshiliu-sword-terrace', '三十六劍淬劍台'], ['zhulong-library', '燭龍藏經閣'], ['blood-sacrifice-altar', '監察使血祀祭壇'],
+    ['beihan-snowfield', '北寒雪原'], ['beihan-palace-outer', '北寒仙宮外城'], ['bingpo-market', '冰魄坊市'],
+    ['cangliu-front-hall', '蒼流宮前殿'], ['cangliu-coldmarrow-hall', '蒼流寒髓殿'], ['fuling-gate', '伏凌宗山門'],
+    ['fuling-sword-square', '伏凌玄煞劍坪'], ['shengkui-beihan-post', '聖傀門北寒駐地'], ['taisui-stele-forest', '太歲仙府外碑林'],
+    ['minghan-ice-lake-gate', '冥寒冰湖入口'], ['minghan-outer-hall', '冥寒仙府外殿'], ['coldmarrow-corridor', '寒髓冰廊'],
+    ['spacetime-lunhui-hall', '時空輪迴殿'], ['lightyin-silk-room', '光陰晶絲室'], ['wusheng-main-hall', '無生道人本殿'],
+    ['taiyi-seal-cave', '太乙灰仙封印窟'], ['fuling-ambush-passage', '伏凌截殺暗道'], ['years-lamp-terrace', '歲月神燈台'],
+  ],
+  'w-xianjie-heitu': [
+    ['heitu-wilds', '黑土荒原'], ['heifeng-south-gate', '黑風城南門'], ['heifeng-square', '黑風城廣場'],
+    ['wanbao-tower', '萬寶仙樓'], ['baizao-foothill', '百造山山麓'], ['baizao-forge-valley', '百造山煉器谷'],
+    ['heifeng-dark-alley', '黑風暗巷'], ['wuchang-store-front', '無常盟秘店前廳'], ['wuchang-bounty-wall', '無常任務懸賞壁'],
+    ['chirong-intel-pavilion', '赤融情報暗閣'], ['jiaosan-secret-room', '蛟三密會靜室'], ['tianting-wanted-steles', '天庭通緝碑林'],
+    ['ancient-portal-ruins', '古傳送陣遺址'], ['space-turbulence-ferry', '空間亂流渡口'],
+  ],
+  'w-xianjie-jinyuan': [
+    ['jinyuan-city', '金源仙城'], ['jinyuan-mountain-road', '金源山道'], ['jinyuan-south-gate', '金源仙宮南門'],
+    ['golden-sword-square', '金劍廣場'], ['pusayan-banquet-hall', '菩薩宴大殿'], ['dongfangbai-hall', '東方白仙尊殿'],
+    ['chimeng-secret-hall', '赤夢秘殿'], ['palace-treasure-pavilion', '仙宮藏寶閣'],
+    ['xiaojinyuan-light-gate', '小金源入口光門'], ['ten-thousand-herb-valley', '萬年仙藥谷'], ['xingyue-cold-pool', '星月寒潭'],
+    ['ancient-lunhui-stele', '古輪迴殘碑'], ['nangongwan-memory-pavilion', '南宮婉記憶甦醒亭'], ['xiaojinyuan-core-vein', '小金源核心靈脈'],
+    ['qingyun-valley-mouth', '青雲秘谷口'], ['xiaoyao-gate', '逍遙宮山門'], ['cloud-sword-square', '流雲劍陣坪'],
+    ['xiaoyao-inner-hall', '逍遙內殿'], ['purple-thunder-terrace', '紫電修煉台'], ['jinyuan-market-west', '金源坊市西街'],
+    ['shengkui-jinyuan-branch', '聖傀門金源分舵'], ['puppet-material-auction', '傀儡材料拍賣行'],
+  ],
+  'w-xianjie-moyu': [
+    ['moyu-space-rift', '魔域空間裂隙'], ['holy-obsidian-city', '聖域黑曜城'], ['thirteen-clans-avenue', '十三皇族大道'],
+    ['shijia-ancestral-court', '石家祖庭前院'], ['shichuankong-arena', '石穿空演武閣'], ['shijia-space-hall', '石家空間秘殿'],
+    ['holy-demon-palace-corridor', '聖魔皇宮外廊'], ['shikongjie-altar', '三皇子石空解聖骸祭壇'],
+    ['jilin-border', '積鱗空境邊關'], ['xuancheng-iron-gate', '玄城黑鐵門'], ['xuansha-square', '玄煞廣場'],
+    ['xuancheng-arena', '玄城鬥戰場'], ['xuancheng-lord-manor', '玄城城主府'], ['xuansha-temper-pool', '玄煞鍛體池'],
+    ['xuancheng-scout-tower', '玄城斥候哨塔'],
+    ['kuicheng-bronze-gate', '傀城青銅門'], ['thousand-puppet-workshop-street', '千傀工坊街'], ['shengkui-kuicheng-altar', '聖傀門傀城分壇'],
+    ['immortal-puppet-core-forge', '仙傀核心煉造窟'], ['kuicheng-lord-hall', '傀城城主殿'], ['ten-thousand-puppet-array-terrace', '萬傀演陣台'],
+    ['twin-city-buffer-valley', '雙城交界緩衝谷'],
+    ['daxu-rift-entrance', '大墟入口裂谷'], ['xuansha-crystal-vein', '玄煞晶脈深窟'], ['tiansha-stele-forest', '天煞鎮獄碑林'],
+    ['ancient-demon-remains-altar', '上古魔尊遺蛻祭壇'],
+  ],
+  'w-xianjie-manhuang': [
+    ['manhuang-blood-plain', '蠻荒血原'], ['bahuang-foothill', '八荒山麓'], ['true-spirit-totem-road', '真靈圖騰道'],
+    ['dahuang-ancestral-square', '大荒族祖庭廣場'], ['baize-holy-hall', '白澤聖殿'], ['yuemiao-goldenpeng-terrace', '岳冕金鵬台'],
+    ['wanling-blood-pool', '萬靈血池'],
+    ['zhenyan-ruin-gate', '真言廢墟山門'], ['broken-time-corridor', '殘破時間長廊'], ['dongyi-palace-ruin', '東乙宮遺址'],
+    ['dongyi-spirit-wood-forest', '東乙神木林'], ['liuhuo-ruin-hall', '流火殘殿'], ['huanchen-earth-hall', '幻塵土殿'],
+    ['jinyuan-revenge-stele', '金元復仇古碑'], ['shuiyan-palace-spring-pool', '水衍宮・光陰之水潭'], ['zhenyan-treasure-wheel-ruin', '真言寶輪殘殿'],
+    ['miluo-time-temple', '彌羅老祖時間神殿'],
+    ['qinghu-south-gate', '青狐聖城南門'], ['nine-tail-spring-market', '九尾靈泉坊'], ['husan-courtyard', '狐三別院'],
+    ['tianhu-ancestral-forbidden-forest', '天狐祖地禁林'], ['liuqi-illusion-palace', '柳岐老祖幻月殿'],
+    ['manhuang-frontline', '蠻荒前線防線'], ['tianting-blood-sacrifice-node', '天庭血祀破陣點'], ['true-spirit-alliance-terrace', '真靈王聯軍高台'],
+    ['manhuang-war-core', '蠻荒大戰核心戰場'],
+  ],
+  'w-xianjie-huijie': [
+    ['huijie-yinyang-rift', '灰界陰陽裂隙'], ['gray-mist-wilds', '灰霧荒野'], ['xisha-outer-ring', '洗煞池外圍'],
+    ['xisha-source-spring', '洗煞池本源泉眼'],
+    ['jiuyou-demon-city', '九幽魔城'], ['jiuyou-palace-front', '九幽魔宮前殿'], ['guhuang-bone-throne', '骨皇白骨座'],
+    ['xuhe-gray-immortal-tomb', '虛合族大羅灰仙古塚'], ['youluo-secret-hall', '幽絡秘殿'],
+    ['heihe-ferry', '黑河渡口'], ['heihe-tianzun-hall', '黑河天尊殿'], ['yinsha-drill-ground', '陰煞練兵場'], ['tian-gui-camp', '天鬼暗營'],
+    ['guangyuan-gate', '廣源齋大門'], ['qizhen-appraisal-tower', '奇珍鑑定樓'], ['gray-intel-vault', '灰界情報庫'],
+    ['three-force-pact-room', '三勢力盟約密室'], ['anti-tianting-conspiracy-hall', '灰界—輪迴殿反天庭密謀暗廳'],
+  ],
+  'w-xianjie-zhongtu': [
+    ['zhongtu-teleport-city', '中土傳送巨城'], ['xianyu-avenue', '仙域大道'], ['jiancha-envoy-office', '監察仙使署'],
+    ['tianting-reception-terrace', '天庭接引台'], ['nantianmen-outer-steps', '南天門外階'], ['nantianmen-guard-pass', '南天門守衛關'],
+    ['jiuyuan-gate', '九元觀山門'], ['zhenzong-array-eye', '九元鎮宗大陣陣眼'], ['waiguan-lecture-square', '外觀演道坪'],
+    ['gongshujiu-hall', '太乙副觀主殿'], ['liyuanjiu-hall', '李元究玄殿'], ['zhangtianping-forbidden-hall', '掌天瓶禁制偏殿'],
+    ['xuantian-gourd-vault', '玄天葫蘆秘庫'], ['miaofa-quiet-room', '妙法仙尊靜室'], ['jiuyuan-star-terrace', '九元觀星台'],
+    ['backmountain-escape-passage', '後山破陣逃亡密道'],
+  ],
+  'w-xianjie-lunhui': [
+    ['lunhui-passage', '輪迴空間暗道'], ['wuchang-return-hall', '無常歸宗殿'], ['jiaosan-council-hall', '蛟三聖女議事廳'],
+    ['wuyang-vice-hall', '武陽副殿主殿'], ['six-path-wheel-hall', '六道輪迴盤大殿'], ['heavenly-lunhui-pool', '天道輪迴池'],
+    ['asura-war-hall', '阿修羅戰堂'], ['lunhui-law-steles', '輪迴法則碑林'], ['past-life-hanli-room', '前世韓立時間密室'],
+    ['zhangtianping-awaken-altar', '掌天瓶靈覺醒壇'], ['anti-tianting-point-terrace', '反天庭聯盟點將台'],
+    ['huijie-manhuang-camp', '灰界—蠻荒聯軍營地'], ['cross-tianting-raid-portal', '跨天庭突襲傳送陣'],
+  ],
+  'w-xianjie-tianting': [
+    ['lingxiao-step-1', '凌霄天階・第一重'], ['lingxiao-step-2', '凌霄天階・第二重'], ['xianyu-no-law-corridor', '天庭仙獄・禁法長廊'],
+    ['xianyu-stargod-hall', '仙獄星官殿'], ['nine-heaven-gangfeng-gate', '九天罡風闕'], ['tianting-daobing-arena', '天庭道兵演武場'],
+    ['good-corpse-terrace', '善屍問道台'], ['evil-corpse-terrace', '惡屍問道台'], ['self-corpse-terrace', '自我屍問道台'],
+    ['time-source-sea', '時間本源海'], ['tianting-supreme-hall', '天庭至尊大殿'], ['transcendence-terrace', '超脫大道台'],
+  ],
+};
+
+// 每板塊的 2D 網格配置 [x0, y0, width]：以 row-major 格點排布，鄰接僅上下左右，方向不重複。
+const GRID = {
+  'w-xianjie-linghuan': [-8, 4, 8], 'w-xianjie-beihan': [-8, 12, 10], 'w-xianjie-heitu': [-8, -8, 7],
+  'w-xianjie-jinyuan': [4, 12, 11], 'w-xianjie-moyu': [16, 4, 13], 'w-xianjie-manhuang': [16, 24, 13],
+  'w-xianjie-huijie': [-24, 2, 9], 'w-xianjie-zhongtu': [4, -4, 8], 'w-xianjie-lunhui': [-24, -12, 7],
+  'w-xianjie-tianting': [30, -2, 6],
+};
+
+const PORTAL_LINKS = [
+  ['w-xianjie-linghuan/linghuan-dais', 'w-xianjie-beihan/beihan-plaza'],
+  ['w-xianjie-beihan/beihan-plaza', 'w-xianjie-heitu/heitu-wilds'],
+  ['w-xianjie-heitu/heitu-wilds', 'w-xianjie-jinyuan/jinyuan-city'],
+  ['w-xianjie-jinyuan/jinyuan-city', 'w-xianjie-moyu/moyu-space-rift'],
+  ['w-xianjie-moyu/moyu-space-rift', 'w-xianjie-manhuang/manhuang-blood-plain'],
+  ['w-xianjie-manhuang/manhuang-blood-plain', 'w-xianjie-huijie/huijie-yinyang-rift'],
+  ['w-xianjie-huijie/huijie-yinyang-rift', 'w-xianjie-zhongtu/zhongtu-teleport-city'],
+  ['w-xianjie-zhongtu/zhongtu-teleport-city', 'w-xianjie-lunhui/lunhui-passage'],
+  ['w-xianjie-lunhui/lunhui-passage', 'w-xianjie-tianting/lingxiao-step-1'],
+];
+
+// 核心角色出沒房（zone 本地房 id）。境界對齊 xianjie-sects.js XIANJIE_CHARACTERS。
+const CHAR_ROOMS = {
+  'w-xianjie-linghuan': [['husan', 'qinghu-island-pier'], ['lengyan-laozu', 'lengyan-quiet-room']],
+  'w-xianjie-beihan': [
+    ['bailiyan', 'bailiyan-peak'], ['huyan', 'huyan-cave'], ['yunni', 'yunni-pavilion'], ['xiongshan', 'xiongshan-hall'],
+    ['baishuyuan', 'baishuyuan-spring'], ['baifengyi', 'shengkui-beihan-post'], ['luoqinghai', 'cangliu-coldmarrow-hall'],
+    ['wushengdaoren', 'wusheng-main-hall'], ['luyuqing', 'beihan-palace-outer'], ['moyugray', 'taiyi-seal-cave'], ['yinchengquan', 'fuling-sword-square'],
+  ],
+  'w-xianjie-heitu': [['jiaosan', 'jiaosan-secret-room'], ['chirong', 'chirong-intel-pavilion']],
+  'w-xianjie-jinyuan': [['dongfangbai', 'dongfangbai-hall'], ['ziling', 'xiaoyao-inner-hall']],
+  'w-xianjie-moyu': [
+    ['shichuankong', 'shichuankong-arena'], ['shikongjie', 'shikongjie-altar'], ['guqianxun', 'xuancheng-lord-manor'], ['ekuai', 'kuicheng-lord-hall'],
+  ],
+  'w-xianjie-manhuang': [
+    ['baize', 'baize-holy-hall'], ['yuemiao', 'yuemiao-goldenpeng-terrace'], ['liuqi', 'liuqi-illusion-palace'],
+    ['muyan', 'dongyi-palace-ruin'], ['jinyuanzi', 'jinyuan-revenge-stele'], ['heze', 'shuiyan-palace-spring-pool'], ['miluo', 'miluo-time-temple'],
+  ],
+  'w-xianjie-huijie': [
+    ['moguagn', 'xuhe-gray-immortal-tomb'], ['guohuang', 'guhuang-bone-throne'], ['youluo', 'youluo-secret-hall'], ['xishatianzun', 'xisha-source-spring'],
+  ],
+  'w-xianjie-zhongtu': [['gongshujiu', 'gongshujiu-hall'], ['liyuanjiu', 'liyuanjiu-hall']],
+  'w-xianjie-lunhui': [['lunhui-dianzhu', 'past-life-hanli-room'], ['wuyang', 'wuyang-vice-hall']],
+  'w-xianjie-tianting': [['guhuojin', 'tianting-supreme-hall'], ['qimozi', 'xianyu-stargod-hall']],
+};
+const CHAR_LEVEL = {
+  husan: 3050, 'lengyan-laozu': 2520, bailiyan: 2788, huyan: 2680, yunni: 2560, xiongshan: 2650, baishuyuan: 2240,
+  baifengyi: 2710, luoqinghai: 2880, wushengdaoren: 3400, luyuqing: 2520, moyugray: 3120, yinchengquan: 2920,
+  jiaosan: 3920, chirong: 3100, dongfangbai: 3620, ziling: 2860, shichuankong: 3580, shikongjie: 4260,
+  guqianxun: 3410, ekuai: 3440, baize: 4380, yuemiao: 4200, liuqi: 4080, muyan: 4000, jinyuanzi: 4000, heze: 4050,
+  miluo: 4400, moguagn: 3520, guohuang: 3700, youluo: 3650, xishatianzun: 3680, gongshujiu: 3280, liyuanjiu: 3220,
+  'lunhui-dianzhu': 4480, wuyang: 3980, guhuojin: 4599, qimozi: 4150,
+};
+const CHAR_DROPS = {
+  'lengyan-laozu': ['xian/xiaobeidou-yugjian'],
+  huyan: ['xian/zhenyan-hualun-yugjian', 'xian/zhongshui-zhenlun'],
+  wushengdaoren: ['xian/wusheng-minghan-ling', 'xian/suiyue-shendeng'],
+  baifengyi: ['xian/wankui-xianhe'],
+  muyan: ['xian/dongyi-kurong-yugjian', 'xian/dongyi-shenmu-zhang'],
+  jinyuanzi: ['xian/huanchen-baodian-yugjian'],
+  heze: ['xian/shuiyan-sishi-yugjian', 'xian/xuantian-gourd'],
+  miluo: ['xian/daxing-wuxing-yujian'],
+  guqianxun: ['xian/zhenyu-xuansha-bei'],
+  ekuai: ['xian/xuansha-jibing-sui'],
+  shichuankong: ['xian/yingang-kongjian-yugjian', 'xian/yingang-liekong-ren'],
+  shikongjie: ['xian/shikongjie-zhanji'],
+  liuqi: ['xian/jiuwei-huanyue-jing'],
+  jiaosan: ['xian/wuchang-mask'],
+  xishatianzun: ['xian/xisha-qingling-ye'],
+  gongshujiu: ['xian/xuantian-gourd', 'xian/jiuyuan-suotian-zhentu', 'xian/taiyi-yuxian-dan'],
+  dongfangbai: ['xian/jinyuan-fenguang-jian'],
+  ziling: ['xian/liuyun-zidian-jian'],
+  moguagn: ['xian/xuhe-gray-body'],
+  'lunhui-dianzhu': ['xian/liudao-lunhui-yugjian', 'xian/liudao-lunhui-pan', 'xian/zhanshanshi-xiang'],
+  qimozi: ['xian/duanshi-liuhuo-yugjian'],
+  guhuojin: ['xian/zhangtianping-unsealed'],
+  baize: ['xian/daxing-wuxing-yujian'],
+};
+// 無常盟秘店掌柜：全部 32 件仙界奇物皆可於此購得（保底取得來源，可典當／販賣）。
+const XIAN_SHOPKEEPER = { zone: 'w-xianjie-heitu', room: 'wuchang-store-front', id: 'wuchang-steward', name: '無常盟掌櫃', level: 2600 };
+
+function gridLayout(ids, [x0, y0, w]) {
+  const coords = {};
+  ids.forEach((id, i) => { coords[id] = [x0 + (i % w), y0 - Math.floor(i / w)]; });
+  const edges = [];
+  ids.forEach((id, i) => {
+    if (i === 0) return;
+    const col = i % w;
+    edges.push([col > 0 ? ids[i - 1] : ids[i - w], id]);
+  });
+  return { coords, edges };
+}
+
+const DIRS = [
+  [0, -1, 'north'], [0, 1, 'south'], [-1, 0, 'west'], [1, 0, 'east'],
+];
+function dirBetween(a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  for (const [ddx, ddy, name] of DIRS) if (ddx === dx && ddy === dy) return name;
+  return null;
+}
+const REV = { north: 'south', south: 'north', east: 'west', west: 'east' };
+
+function flagsFor(rid, name) {
+  const safe = /城|客棧|坊市|集市|店|樓|殿|宮|堂|廳|閣|居|院|密室|暗閣|靜室|哨塔|關$|台$|廣場|大道|坊|營|村/.test(name);
+  const flags = ['spirit_rich', 'xianjie'];
+  if (safe) flags.push('safe', 'city');
+  else flags.push('outdoor');
+  if (/客棧|靈泉坊|大廳/.test(name)) flags.push('inn');
+  if (/坊市|集市|店|樓|拍賣行/.test(name)) flags.push('shop');
+  if (/秘境|裂隙|密道|暗道|古塚|封印窟|裂谷|晶脈|深窟|碑林|遺址|廢墟/.test(name)) flags.push('boss-room');
+  return flags;
+}
+
+function makeNpc(zone, key, name, level, opts = {}) {
+  const cat = opts.cat || 'spells';
+  const skills = { force: level, [cat]: level, dodge: level, parry: level, literate: Math.min(level, 150) };
+  const desc = opts.desc || `${name}——仙界${opts.title || '修士'}，周身仙靈力深沉如海。`;
+  const drops = (opts.drops || []).map((id) => ({ item: id, chance: 0.55 }));
+  const npc = {
+    name, title: opts.title || `仙界${name}`, ids: [name, key, ...(opts.aliases || [])], gender: opts.gender || 'male',
+    level, desc, kind: 'npc', zone, flags: [...new Set(['spar', ...(opts.flags || [])])],
+    skills, enable: {}, weapon: opts.weapon || 'common/wand', wear: [], abilities: [],
+    attackMsgs: [`$N周身仙光流轉，一擊轟向$n的$l！`, `$N掐訣催動仙靈力，光芒直取$n的$l！`],
+    drops, ask: opts.ask || { 來歷: `${name}：${opts.title || '仙界修士'}。`, 仙界: '仙界自靈寰界飛昇，十大界域各據一方；天庭以時間法則鎮壓萬界。' },
+    _xianjie: true, _v114: true,
+  };
+  if (opts.shop) npc.shop = { sells: opts.shop };
+  if (opts.extraMenu) npc.ask = { ...npc.ask, ...opts.extraMenu };
+  return [key, npc];
+}
+
+function buildZone(region) {
+  const zoneId = region.zone;
+  const specs = ROOM_SPECS[zoneId];
+  if (!specs || specs.length !== region.rooms) throw new Error(`xianjie-world: ${zoneId} 房間數不符（${specs?.length} ≠ ${region.rooms}）`);
+  const ids = specs.map(([id]) => id);
+  const { coords, edges } = gridLayout(ids, GRID[zoneId]);
+  const rooms = {};
+  for (const [rid, name] of specs) {
+    rooms[rid] = {
+      id: rid, name, zone: zoneId, flags: flagsFor(rid, name), aura: 'spirit_rich',
+      desc: `${region.name}・${name}——${region.desc}`,
+      details: { 地勢: `${name}位於${region.name}（${region.levels}）境內。`, 傳聞: `${region.name}仙靈氣濃郁，藏有仙器與機緣。` },
+      exits: {}, spawns: [], portals: [],
+      x: coords[rid][0], y: coords[rid][1], z: 0, floor: 0, block: zoneId, levelBand: region.levels,
+    };
+  }
+  for (const [a, b] of edges) {
+    const d = dirBetween(coords[a], coords[b]);
+    if (!d || rooms[a].exits[d] || rooms[b].exits[REV[d]]) throw new Error(`xianjie-world: ${zoneId} ${a}↔${b} 方向衝突`);
+    rooms[a].exits[d] = `${zoneId}/${b}`;
+    rooms[b].exits[REV[d]] = `${zoneId}/${a}`;
+  }
+  return { id: zoneId, name: region.name, block: zoneId, region: region.name, aura: 'spirit_rich', rooms, npcs: {}, items: {} };
+}
+
+const charDefs = new Map();
+const charRooms = new Map();
+const XIANJIE_ZONE_DEFS = Object.freeze(XIANJIE_ZONE_IDS.map((zoneId) => {
+  const region = XIANJIE_REGIONS.find((r) => r.zone === zoneId);
+  const zone = buildZone(region);
+  for (const [cid, rid] of CHAR_ROOMS[zoneId] || []) {
+    const ch = XIANJIE_CHARACTERS_BY_ID[cid];
+    if (!ch) continue;
+    const [key, def] = makeNpc(zoneId, cid, ch.name, CHAR_LEVEL[cid] || 2600, {
+      title: ch.realm, desc: `${ch.name}：${ch.realm}。${ch.note}`,
+      flags: ['boss', 'main'], drops: CHAR_DROPS[cid] || [],
+      aliases: cid === 'bailiyan' ? ['百里炎道主'] : [],
+    });
+    zone.npcs[key] = def;
+    charDefs.set(`${zoneId}/${key}`, def);
+    charRooms.set(`${zoneId}/${key}`, rid);
+    zone.rooms[rid].spawns.push({ npc: key, max: 1 });
+  }
+  // 無常盟掌櫃（全 32 件仙界奇物販售來源）
+  if (zoneId === XIAN_SHOPKEEPER.zone) {
+    const [key, def] = makeNpc(zoneId, XIAN_SHOPKEEPER.id, XIAN_SHOPKEEPER.name, XIAN_SHOPKEEPER.level, {
+      title: '無常盟秘店掌櫃', flags: ['shopkeeper', 'guide'],
+      shop: XIANJIE_ITEMS.map((x) => x.id),
+      desc: '無常盟秘店掌櫃半張臉藏在面具後，語氣不疾不徐；架上仙界奇物、秘笈與突破丹藥一應俱全。',
+      ask: { 無常盟: '無常盟總壇黑土仙域，取無常面具即可兼修；暗殺、情報與輪迴殿外圍皆經此處。', 仙界奇物: '仙界三十三奇物，本店皆有標價，亦可典當秘笈。' },
+    });
+    def.flags = [...new Set([...def.flags, 'shopkeeper'])];
+    zone.npcs[key] = def;
+    zone.rooms[XIAN_SHOPKEEPER.room].spawns.push({ npc: key, max: 1 });
+  }
+  return zone;
+}));
+
+const XIANJIE_NPC_IDS = Object.freeze(
+  XIANJIE_ZONE_DEFS.flatMap((z) => Object.keys(z.npcs).map((k) => `${z.id}/${k}`)),
+);
+
+const XIANJIE_GEOGRAPHY = Object.freeze(Object.fromEntries(
+  XIANJIE_ZONE_DEFS.map((z) => [z.id, Object.freeze({
+    name: z.name,
+    coords: Object.freeze(Object.fromEntries(Object.values(z.rooms).map((r) => [r.id, [r.x, r.y]]))),
+    edges: Object.freeze(Object.values(z.rooms).flatMap((r) => Object.entries(r.exits)
+      .filter(([, to]) => to > r.zone + '/' || true).map(([dir, to]) => [r.id, to.split('/')[1], dir]))),
+  })]),
+));
+
+/**
+ * 掛載仙界十板塊 193 房與 17 勢力/32 奇物。冪等；回傳 { rooms, portals, zones }。
+ */
+function installXianjieWorld(world) {
+  if (!world?.protos) return { rooms: 0, portals: 0, zones: 0 };
+  if (world.xianjieInstalled) return { rooms: world.xianjieRoomCount || 0, portals: world.xianjiePortalCount || 0, zones: XIANJIE_ZONE_IDS.length };
+  installXianjieArts(world.content?.skills);
+  installXianjieItems(world);
+  world.xianjieInstalled = true;
+  for (const zone of XIANJIE_ZONE_DEFS) {
+    if (!world.zones.has(zone.id)) world.mountZone(zone, { reset: false });
+  }
+  for (const zone of XIANJIE_ZONE_DEFS) {
+    const mounted = world.zones.get(zone.id);
+    if (mounted) world.resetZone(mounted);
+  }
+  // 跨域傳送陣（雙向）＋仙界房東向 portal。
+  let portals = 0;
+  for (const [from, to] of PORTAL_LINKS) {
+    const a = world.room(from), b = world.room(to);
+    if (!a || !b) continue;
+    if (!a.portals.some((p) => p.to === to)) { a.portals.push({ to, label: `傳送至${b.name}`, kind: 'teleport' }); portals++; }
+    if (!b.portals.some((p) => p.to === from)) { b.portals.push({ to: from, label: `傳送至${a.name}`, kind: 'teleport' }); portals++; }
+  }
+  world.xianjieRoomCount = XIANJIE_ZONE_DEFS.reduce((n, z) => n + Object.keys(z.rooms).length, 0);
+  world.xianjiePortalCount = portals;
+  world.xianjieZoneIds = [...XIANJIE_ZONE_IDS];
+  return { rooms: world.xianjieRoomCount, portals, zones: XIANJIE_ZONE_IDS.length };
+}
+
+__exports.default = XIANJIE_ZONE_DEFS;
+
+Object.defineProperty(__exports, "XIANJIE_ZONE_IDS", { enumerable: true, get: () => XIANJIE_ZONE_IDS });
+Object.defineProperty(__exports, "XIANJIE_ROOM_COUNT", { enumerable: true, get: () => XIANJIE_ROOM_COUNT });
+Object.defineProperty(__exports, "XIANJIE_CHARACTERS_BY_ID", { enumerable: true, get: () => XIANJIE_CHARACTERS_BY_ID });
+Object.defineProperty(__exports, "XIANJIE_ZONE_DEFS", { enumerable: true, get: () => XIANJIE_ZONE_DEFS });
+Object.defineProperty(__exports, "XIANJIE_NPC_IDS", { enumerable: true, get: () => XIANJIE_NPC_IDS });
+Object.defineProperty(__exports, "XIANJIE_GEOGRAPHY", { enumerable: true, get: () => XIANJIE_GEOGRAPHY });
+Object.defineProperty(__exports, "installXianjieWorld", { enumerable: true, get: () => installXianjieWorld });
+};
+__defs["core/content/xianjie-sects.js"] = function (__exports, __require) {
+// v114《凡人修仙傳・仙界篇》17 大門派與勢力資料＋十大界域設定＋核心角色設定。
+// 以 core/fanren-realms.js 的 IMMORTAL_SECTS（17 勢力）為單一真相，於此擴充入門條件、獨門絕學與角色。
+const { IMMORTAL_SECTS, XIANJIE_SPECIAL_NODES, IMMORTAL_REALMS } = __require("core/fanren-realms.js");
+const { XIANJIE_SECT_ART_MAP } = __require("core/content/xianjie-arts.js");
+
+const XIANJIE_SECT_COUNT = 17;
+const XIANJIE_WORLD_NAME = '凡人修仙傳・仙界篇';
+
+// 每個勢力的入門境界門檻（L）與加入條件文案。
+const XIANJIE_SECT_JOIN = Object.freeze({
+  'xian-lengyan': { minLevel: 2027, note: '真仙初期（L2027）可入' },
+  'xian-zhulong': { minLevel: 2100, note: '真仙中期（L2100）可入' },
+  'xian-cangliu': { minLevel: 2200, note: '真仙後期（L2200）可入' },
+  'xian-fuling': { minLevel: 2200, note: '真仙後期（L2200，與燭龍道競爭）' },
+  'xian-shengkui': { minLevel: 2280, note: '真仙圓滿～金仙後期可入' },
+  'xian-wuchang': { minLevel: 2027, note: '取得無常面具即可加入（可兼修）' },
+  'xian-jinyuan': { minLevel: 2460, note: '金仙中期（L2460）可入' },
+  'xian-xiaoyao': { minLevel: 2345, note: '金仙初期＋紫靈好感任務' },
+  'xian-xuancheng': { minLevel: 2700, note: '金仙圓滿（與傀城互斥選邊）' },
+  'xian-shijia': { minLevel: 2700, note: '金仙圓滿＋石穿空結拜' },
+  'xian-dahuang': { minLevel: 2789, note: '太乙初期（L2789）結盟' },
+  'xian-tianhu': { minLevel: 2060, note: '靈寰界助狐三後開放結盟' },
+  'xian-zhenyan': { minLevel: 2920, note: '太乙中期＋《真言化輪經》大成' },
+  'xian-hui': { minLevel: 3150, note: '太乙後期＋攜帶灰界信物' },
+  'xian-jiuyuan': { minLevel: 3300, note: '太乙圓滿（敵對／潛入雙路線）' },
+  'xian-lunhui': { minLevel: 3456, note: '大羅初期＋無常盟核心任務' },
+  'xian-tianting': { minLevel: 3660, note: '大羅中期（效忠線或終局敵對線）' },
+});
+
+const XIANJIE_SECTS = Object.freeze(IMMORTAL_SECTS.map((s) => Object.freeze({
+  ...s,
+  minLevel: XIANJIE_SECT_JOIN[s.id]?.minLevel ?? 2027,
+  joinNote: XIANJIE_SECT_JOIN[s.id]?.note || s.join,
+  join: XIANJIE_SECT_JOIN[s.id]?.note || s.join,
+  arts: XIANJIE_SECT_ART_MAP[s.id] || [],
+})));
+
+const XIANJIE_SPECIAL = XIANJIE_SPECIAL_NODES;
+
+// 十大界域（Zone 1–10）設定與房間配額（合計 193 房）。
+const XIANJIE_REGIONS = Object.freeze([
+  { zone: 'w-xianjie-linghuan', zoneNo: 1, name: '靈寰界', levels: 'L2027–L2150', rooms: 16, desc: '真仙飛昇失憶起點：落魄山谷西起，東行出海經青狐島、紅月島抵古雲大陸冷焰宗。' },
+  { zone: 'w-xianjie-beihan', zoneNo: 2, name: '北寒仙域・四大宗門與冥寒仙府', levels: 'L2100–L2600', rooms: 30, desc: '燭龍道、蒼流宮、伏凌宗、聖傀門北寒四宗鼎立；東支冥寒仙府八房立體副本。' },
+  { zone: 'w-xianjie-heitu', zoneNo: 3, name: '黑土仙域・無常盟暗網', levels: 'L2280–L2680', rooms: 14, desc: '黑風城、百造山與無常盟秘店暗網，蛟三線與面具情報系統。' },
+  { zone: 'w-xianjie-jinyuan', zoneNo: 4, name: '金源仙域・金源仙宮與逍遙宮', levels: 'L2460–L2950', rooms: 22, desc: '金源仙宮金系仙劍、小金源仙域秘境與逍遙宮紫靈重逢線。' },
+  { zone: 'w-xianjie-moyu', zoneNo: 5, name: '魔域與積鱗空境', levels: 'L2650–L3455', rooms: 26, desc: '石家空間法則、玄城／傀城雙城互斥與大墟秘境四層地底副本。' },
+  { zone: 'w-xianjie-manhuang', zoneNo: 6, name: '蠻荒界域・大荒族與真言門五宮', levels: 'L2789–L3660', rooms: 26, desc: '八荒山大荒族、天狐族青狐聖城、真言門五宮遺址十房與蠻荒大戰古戰場。' },
+  { zone: 'w-xianjie-huijie', zoneNo: 7, name: '灰界・三大勢力與洗煞池', levels: 'L3150–L3900', rooms: 18, desc: '九幽域、黑河域、廣源齋與洗煞池；魔光奪舍虛合族大羅灰仙肉身。' },
+  { zone: 'w-xianjie-zhongtu', zoneNo: 8, name: '中土仙域・九元觀與天庭外圍', levels: 'L3330–L4130', rooms: 16, desc: '中土仙城、南天門外階與九元觀十房，公輸久與掌天瓶爭奪。' },
+  { zone: 'w-xianjie-lunhui', zoneNo: 9, name: '輪迴殿', levels: 'L3660–L4320', rooms: 13, desc: '前世韓立與輪迴殿主因果、武陽副殿主同門暗號與反天庭聯盟。' },
+  { zone: 'w-xianjie-tianting', zoneNo: 10, name: '天庭至尊殿與仙獄', levels: 'L4130–L4599', rooms: 12, desc: '凌霄天階、天庭仙獄星官殿（奇摩子）與三屍問道台、天庭至尊大殿。' },
+]);
+
+const XIANJIE_ROOM_TOTAL = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0);
+
+// 核心角色設定（名單、境界、出沒地與機制；對應 xianjie-world.js 的 NPC 生成）。
+const XIANJIE_CHARACTERS = Object.freeze([
+  { id: 'bailiyan', name: '百里炎', realm: '大羅初期（真身 L3600／前期偽裝金仙大圓滿 L2788）', room: 'w-xianjie-beihan/bailiyan-peak', trueLevel: 3600, maskLevel: 2788, note: '燭龍道道主，城府極深；前期以金仙圓滿示人，宗門遭天庭清剿前顯露大羅真身。' },
+  { id: 'huyan', name: '呼言道人', realm: '金仙後期 L2680', room: 'w-xianjie-beihan/huyan-cave', note: '燭龍道金仙副道主，傳《真言化輪經》並引導重水真輪大成。' },
+  { id: 'yunni', name: '雲霓', realm: '金仙中期 L2560', room: 'w-xianjie-beihan/yunni-pavilion', note: '燭龍道副道主，掌內門煉丹考核。' },
+  { id: 'xiongshan', name: '熊山', realm: '金仙後期 L2650', room: 'w-xianjie-beihan/xiongshan-hall', note: '燭龍道副道主，掌宗門暗線。' },
+  { id: 'baishuyuan', name: '白素媛', realm: '真仙後期 L2240', room: 'w-xianjie-beihan/baishuyuan-spring', note: '白奉義之後人，串聯燭龍道與聖傀門互助支線。' },
+  { id: 'baifengyi', name: '白奉義', realm: '金仙後期 L2710', room: 'w-xianjie-beihan/shengkui-beihan-post', note: '聖傀門金仙副門主，精於仙傀煉製，蟹道人傀儡身溯源線索。' },
+  { id: 'luoqinghai', name: '洛青海', realm: '太乙初期 L2880', room: 'w-xianjie-beihan/cangliu-coldmarrow-hall', note: '蒼流宮核心大長老，主導北寒四宗聯合探索冥寒仙府。' },
+  { id: 'wushengdaoren', name: '無生道人（陸雲）', realm: '太乙圓滿殘念 L3400', room: 'w-xianjie-beihan/wusheng-main-hall', note: '冥寒仙君本尊；通過試煉得無生冥寒令與《大五行幻世訣》殘頁。' },
+  { id: 'luyuqing', name: '陸雨晴', realm: '金仙中期 L2520', room: 'w-xianjie-beihan/beihan-palace-outer', note: '無生道人後人，持有冥寒仙府開啟線索。' },
+  { id: 'moyugray', name: '太乙灰仙墨雨', realm: '太乙中期 L3120', room: 'w-xianjie-beihan/taiyi-seal-cave', note: '潛伏冥寒仙府深處的灰界強者，擅陰煞與空間侵蝕。' },
+  { id: 'yinchengquan', name: '陰丞全', realm: '太乙初期 L2920', room: 'w-xianjie-beihan/fuling-sword-square', note: '伏凌宗太乙境強者，冥寒仙府內外截殺奪寶宿敵。' },
+  { id: 'dongfangbai', name: '東方白', realm: '大羅初期 L3620', room: 'w-xianjie-jinyuan/dongfangbai-hall', note: '金源仙宮主，主持菩薩宴並開放小金源仙域資格。' },
+  { id: 'ziling', name: '紫靈', realm: '太乙初期 L2860', room: 'w-xianjie-jinyuan/xiaoyao-inner-hall', note: '逍遙宮核心宮主，靈界故人重逢線。' },
+  { id: 'shichuankong', name: '石穿空', realm: '大羅初期 L3580', room: 'w-xianjie-moyu/shichuankong-arena', note: '聖域十三皇子，精修空間法則，結拜共闖積鱗空境。' },
+  { id: 'shikongjie', name: '魔君石空解', realm: '大羅圓滿 L4260', room: 'w-xianjie-moyu/shikongjie-altar', note: '靈界蟹道人之魔域本尊，取回聖骸與記憶後覺醒。' },
+  { id: 'guqianxun', name: '骨千尋', realm: '太乙圓滿 L3410', room: 'w-xianjie-moyu/xuancheng-lord-manor', note: '玄城城主，與傀城互斥聲望。' },
+  { id: 'ekuai', name: '厄膾', realm: '太乙圓滿 L3440', room: 'w-xianjie-moyu/kuicheng-lord-hall', note: '傀城城主、聖傀門巨頭，與玄城互斥。' },
+  { id: 'baize', name: '白澤', realm: '道祖 L4380', room: 'w-xianjie-manhuang/baize-holy-hall', note: '蠻荒真靈王領袖，主持蠻荒大戰防線。' },
+  { id: 'yuemiao', name: '岳冕', realm: '大羅圓滿 L4200', room: 'w-xianjie-manhuang/yuemiao-goldenpeng-terrace', note: '真靈王之一，大荒族聯軍核心。' },
+  { id: 'liuqi', name: '柳岐老祖', realm: '大羅後期 L4080', room: 'w-xianjie-manhuang/liuqi-illusion-palace', note: '天狐族老祖，蠻荒大戰代表天狐族出戰。' },
+  { id: 'husan', name: '狐三', realm: '太乙中期 L3050', room: 'w-xianjie-linghuan/qinghu-island-pier', note: '靈寰界初遇引路、天狐族聖城要角。' },
+  { id: 'muyan', name: '木延', realm: '大羅殘念 L4000', room: 'w-xianjie-manhuang/dongyi-palace-ruin', note: '真言門大弟子，鎮守東乙宮，《東乙枯榮經》。' },
+  { id: 'jinyuanzi', name: '金元子', realm: '大羅殘念 L4000', room: 'w-xianjie-manhuang/jinyuan-revenge-stele', note: '四弟子，《幻塵寶典》金行；孤身復仇古或今而隕落。' },
+  { id: 'heze', name: '禾澤', realm: '大羅殘念 L4050', room: 'w-xianjie-manhuang/shuiyan-palace-spring-pool', note: '五弟子，《水衍四時訣》；以掌天瓶時間氣息喚醒。' },
+  { id: 'miluo', name: '彌羅老祖', realm: '道祖殘念 L4400', room: 'w-xianjie-manhuang/miluo-time-temple', note: '真言門祖師；驗證五經合一，授完整真言寶輪・五行時間靈域。' },
+  { id: 'moguagn', name: '魔光', realm: '大羅初期 L3520（可同步淬鍊至 L4180）', room: 'w-xianjie-huijie/xuhe-gray-immortal-tomb', note: '天外魔君奪舍虛合族大羅灰仙肉身，解鎖 deploy moguang。' },
+  { id: 'guohuang', name: '骨皇', realm: '大羅後期 L3700', room: 'w-xianjie-huijie/guhuang-bone-throne', note: '九幽域之主，統御灰界九幽魔宮。' },
+  { id: 'youluo', name: '幽絡', realm: '大羅中期 L3650', room: 'w-xianjie-huijie/youluo-secret-hall', note: '九幽域秘殿主人。' },
+  { id: 'xishatianzun', name: '洗煞天尊', realm: '大羅中期 L3680', room: 'w-xianjie-huijie/xisha-source-spring', note: '守護洗煞池泉眼的灰界尊者。' },
+  { id: 'gongshujiu', name: '公輸久', realm: '太乙後期 L3280', room: 'w-xianjie-zhongtu/gongshujiu-hall', note: '九元觀太乙副觀主，窺伺掌天瓶與玄天葫蘆。' },
+  { id: 'liyuanjiu', name: '李元究', realm: '太乙後期 L3220', room: 'w-xianjie-zhongtu/liyuanjiu-hall', note: '九元觀高層，與公輸久共掌鎮宗大陣。' },
+  { id: 'lunhui-dianzhu', name: '輪迴殿主（前世韓立）', realm: '道祖初期 L4480', room: 'w-xianjie-lunhui/past-life-hanli-room', note: '揭示掌天瓶與前世時間倒流因果，傳《六道輪迴功》。' },
+  { id: 'wuyang', name: '武陽', realm: '大羅中期 L3980', room: 'w-xianjie-lunhui/wuyang-vice-hall', note: '真言門三弟子、輪迴殿副殿主，同門暗號相認。' },
+  { id: 'jiaosan', name: '蛟三', realm: '大羅中期 L3920', room: 'w-xianjie-heitu/jiaosan-secret-room', note: '輪迴殿聖女、無常盟要角，貫穿全篇引路人。' },
+  { id: 'chirong', name: '赤融', realm: '太乙後期 L3100', room: 'w-xianjie-heitu/chirong-intel-pavilion', note: '無常盟情報暗閣首腦。' },
+  { id: 'guhuojin', name: '時間道祖古或今', realm: '道祖圓滿 L4599', room: 'w-xianjie-tianting/tianting-supreme-hall', note: '終局 Boss：三階段（時間靜止領域→天道同化→三法對撞）。' },
+  { id: 'qimozi', name: '奇摩子', realm: '大羅後期 L4150', room: 'w-xianjie-tianting/xianyu-stargod-hall', note: '真言門叛徒二弟子，天庭仙獄星官；20% 血量觸發吸乾時間法則斬殺。' },
+  { id: 'lengyan-laozu', name: '冷焰老祖', realm: '金仙中期 L2520', room: 'w-xianjie-linghuan/lengyan-quiet-room', note: '冷焰宗宗主，傳《小北斗星元功》開啟玄竅。' },
+]);
+
+// 仙竅／玄竅／三法合一狀態初始化。
+function xianStateDefault() {
+  return {
+    plane: 'xianjie', xianqiao: 0, xuankong: 0, silk: 0, laws: { shijian: 0, kongjian: 0, lunhui: 0 },
+    fiveJing: { mu: false, huo: false, tu: false, jin: false, shui: false },
+    shanshi: { good: false, evil: false, self: false }, sanfa: false, daxingWuxing: false,
+    xianyuanShi: 0, trueImmortal: false,
+  };
+}
+
+const XIANJIE_REALM_NAMES = Object.freeze(IMMORTAL_REALMS.map((r) => r.name));
+
+__exports.default = XIANJIE_SECTS;
+
+Object.defineProperty(__exports, "XIANJIE_SECT_COUNT", { enumerable: true, get: () => XIANJIE_SECT_COUNT });
+Object.defineProperty(__exports, "XIANJIE_WORLD_NAME", { enumerable: true, get: () => XIANJIE_WORLD_NAME });
+Object.defineProperty(__exports, "XIANJIE_SECT_JOIN", { enumerable: true, get: () => XIANJIE_SECT_JOIN });
+Object.defineProperty(__exports, "XIANJIE_SECTS", { enumerable: true, get: () => XIANJIE_SECTS });
+Object.defineProperty(__exports, "XIANJIE_SPECIAL", { enumerable: true, get: () => XIANJIE_SPECIAL });
+Object.defineProperty(__exports, "XIANJIE_REGIONS", { enumerable: true, get: () => XIANJIE_REGIONS });
+Object.defineProperty(__exports, "XIANJIE_ROOM_TOTAL", { enumerable: true, get: () => XIANJIE_ROOM_TOTAL });
+Object.defineProperty(__exports, "XIANJIE_CHARACTERS", { enumerable: true, get: () => XIANJIE_CHARACTERS });
+Object.defineProperty(__exports, "xianStateDefault", { enumerable: true, get: () => xianStateDefault });
+Object.defineProperty(__exports, "XIANJIE_REALM_NAMES", { enumerable: true, get: () => XIANJIE_REALM_NAMES });
+};
+__defs["core/content/xianjie-arts.js"] = function (__exports, __require) {
+// v114《凡人修仙傳・仙界篇》功法總表：17 勢力獨門絕學＋真言五宮五行時間經＋仙界體修玄竅線。
+// 嚴格隔離：每門藝術 id 唯一、歸屬單一仙界勢力，互不共享；不覆寫靈界／人界既有技能。
+// 安裝方式：lingjie.installXianjie() 於掛載仙界板塊前呼叫 installXianjieArts(world.content.skills)。
+
+// [id, 名稱, 類型, 所屬勢力, 招式1, 招式2, 描述]
+const FORCE_SPECS = [
+  ['xiaobeidou-xingyuan-gong', '小北斗星元功', 'xian-lengyan', '北斗星元', '玄竅初開', '冷焰宗鎮派煉體玄功，引北斗星力開啟玄竅，夜間與星穹地圖修煉速度 +40%。'],
+  ['zhenyan-hualun-jing', '真言化輪經', 'xian-zhulong', '化輪真言', '時間緩流', '燭龍道時間法則入門心法，以真言凝化時間法輪；修成可淬重水真輪、觸發光陰遲滯。'],
+  ['minghan-xuanbing-jue', '冥寒玄冰訣', 'xian-cangliu', '冥寒封天', '玄冰鎖脈', '蒼流宮寒冰法則心法，引冥寒之氣凍結法則與經脈。'],
+  ['fuling-xuansha-jianjue', '伏凌玄煞劍訣', 'xian-fuling', '玄煞劍氣', '冰鎖九幽', '伏凌宗寒煞劍道，劍氣中蘊玄煞與九幽寒鎖。'],
+  ['wankui-yushen-jue', '萬傀御神訣', 'xian-shengkui', '萬傀聽令', '御神傀陣', '聖傀門仙傀煉製與神識馭傀心法，可驅千傀合擊。'],
+  ['wuchang-niying-bu', '無常匿影步', 'xian-wuchang', '匿影無蹤', '無常索命', '無常盟暗殺身法，隱去氣息與真實姓名，天庭通緝難尋。'],
+  ['jinyuan-fenguang-jianjue', '金源分光劍訣', 'xian-jinyuan', '分光劍氣', '金源三疊', '金源仙宮金系仙劍心法，一劍三分、專破傀儡甲冑。'],
+  ['xiaoyao-liuyun-jianzhen', '逍遙流雲劍陣', 'xian-xiaoyao', '流雲劍陣', '紫電連環', '逍遙宮劍陣心法，劍勢如雲霞流轉，閃避 +18%。'],
+  ['xuansha-potian-zhua', '玄煞破天爪', 'xian-xuancheng', '玄煞破天', '血煞護盾', '玄城體修古法，以玄煞淬爪開玄竅。'],
+  ['yingang-kongjian-jue', '銀罡空間訣', 'xian-shijia', '銀罡裂空', '聖魔空間斬', '石家空間法則秘傳，裂空切界、封鎖傳送。'],
+  ['zhenling-wanxiang-shen', '真靈萬象身', 'xian-dahuang', '萬象真靈', '八荒鎮世吼', '大荒族真靈血脈覺醒之法，肉身化真靈萬象。'],
+  ['jiuwei-tianhu-meiyu', '九尾天狐魅域', 'xian-tianhu', '天狐魅域', '幻月迷魂', '天狐族幻魅法則，九尾展開成魅域惑敵神魂。'],
+  ['daxing-wuxing-huanshi-jue', '大五行幻世訣', 'xian-zhenyan', '五行時間', '真言寶輪', '真言門終極心法：合木火土金水五部時間真經，展開大羅級五行時間靈域。'],
+  ['jiuyou-yinsha-zhang', '九幽陰煞掌', 'xian-hui', '九幽陰煞', '陰煞噬魂', '灰界九幽域煞氣掌法，可傷神魂與肉身。'],
+  ['jiuyuan-suotian-zhen', '九元鎖天陣', 'xian-jiuyuan', '鎖天困陣', '陣眼崩解', '九元觀鎮宗陣法，困鎖對手行動與空間傳送。'],
+  ['liudao-lunhui-gong', '六道輪迴功', 'xian-lunhui', '六道輪轉', '輪迴重塑', '輪迴殿主秘傳輪迴法則心法，死劫可重塑回生。'],
+  ['shijian-jingzhi-lingyu', '時間靜止領域', 'xian-tianting', '時間靜止', '靜止領域', '天庭時間至尊法則，展開靜止領域與天道裁決印。'],
+  // 真言門五弟子時間真經（獨立心法，由各宮傳承）
+  ['dongyi-kurong-jing', '東乙枯榮經', 'xian-zhenyan', '枯榮木陣', '東乙神木', '真言門大弟子木延所修木行時間真經，主生機掠奪與枯榮減益。'],
+  ['duanshi-liuhuo-ji', '斷時流火集', 'xian-zhenyan', '斷時流火', '光陰燃爆', '二弟子奇摩子所修火行時間真經，燃燒光陰造成高爆發真傷。'],
+  ['huanchen-baodian', '幻塵寶典', 'xian-zhenyan', '幻塵土金', '金行破甲', '三弟子武陽（土）／四弟子金元子（金）所修土金雙行時間真經。'],
+  ['shuiyan-sishi-jue', '水衍四時訣', 'xian-zhenyan', '水衍四時', '光陰之水', '五弟子禾澤所修水行時間真經，光陰之水延緩敵方回合。'],
+  ['tiansha-zhenyugong', '天煞鎮獄功', 'xian-xuancheng', '鎮獄玄煞', '玄煞晶脈', '大墟秘境碑林所藏仙界頂級煉體訣，吞噬煞氣開啟玄竅。'],
+];
+
+// [id, 名稱, 類別, 所屬勢力, 招式1, 招式2, 描述]
+const ART_SPECS = [
+  ['beidou-suixing-quan', '北斗碎星拳', 'unarmed', 'xian-lengyan', '北斗碎星', '星元爆拳', '小北斗星元功配套體術，拳出如北斗墜落、碎星裂石。'],
+  ['zhongshui-zhenlun-jianzhen', '重水真輪劍陣', 'sword', 'xian-zhulong', '重水劍輪', '三十六劍絞殺', '以 36 柄青竹蜂雲劍融合元合五極山與玄冰重水煉成的真輪劍陣，攻防一體、附帶 30% 時間遲滯。'],
+  ['cangliu-kunlong-zhen', '蒼流困龍陣', 'spells', 'xian-cangliu', '寒流困龍', '冰牢鎖脈', '蒼流宮寒冰陣法，以冰流困鎖強敵。'],
+  ['jiuyou-bingsuo-zhen', '九幽冰鎖陣', 'spells', 'xian-fuling', '九幽寒鎖', '冰劍穿心', '伏凌宗九幽冰鎖陣，寒煞入骨。'],
+  ['qiankui-heji-zhen', '千傀合擊陣', 'spells', 'xian-shengkui', '千傀齊出', '傀陣絞殺', '聖傀門群傀合擊戰陣，傀愈多勢愈盛。'],
+  ['jiuyou-suoming-ci', '九幽索命刺', 'sword', 'xian-wuchang', '九幽索命', '匿影追魂', '無常盟暗殺劍刺，專尋要害。'],
+  ['pusa-yin', '菩薩印', 'spells', 'xian-jinyuan', '菩薩鎮壓', '分光劍印', '金源仙宮金系法印，鎮壓敵方法則。'],
+  ['zidian-xinjing', '紫電心經', 'spells', 'xian-xiaoyao', '紫電橫空', '流雲電網', '逍遙宮紫電心經，雷電與劍陣相生。'],
+  ['xuancheng-xuesha-dun', '玄城血煞盾', 'spells', 'xian-xuancheng', '血煞凝盾', '玄城鐵壁', '玄城體修血煞護盾，硬抗重擊。'],
+  ['shengmo-liekong-zhan', '聖魔裂空斬', 'blade', 'xian-shijia', '裂空一斬', '聖魔分界', '石家空間魔功斬擊，無視防禦切開空間結界。'],
+  ['bahuang-zhenshi-hou', '八荒鎮世吼', 'spells', 'xian-dahuang', '八荒震吼', '真靈鎮世', '大荒族真靈吼聲震懾群敵。'],
+  ['qinghu-huanshen-zhen', '青狐幻神針', 'spells', 'xian-tianhu', '幻神針影', '九尾迷魂', '天狐族幻術神針，亂敵神識。'],
+  ['zhenyan-baolun-wuxing-lingyu', '真言寶輪・五行時間靈域', 'spells', 'xian-zhenyan', '五行時間輪', '寶輪鎮域', '五經合一後展開的大羅級時間靈域，五行時間盡歸己掌。'],
+  ['xuhe-huixian-shen', '虛合灰仙身', 'unarmed', 'xian-hui', '虛合真仙', '虛合真身', '魔光奪舍虛合族大羅灰仙肉身所成戰體，免疫部分神魂侵蝕。'],
+  ['xuantian-yubao-jue', '玄天御寶訣', 'spells', 'xian-jiuyuan', '御寶鎖天', '玄天寶輪', '九元觀玄天仙器御使之法。'],
+  ['lunhui-niguang-zhan', '輪迴逆光斬', 'sword', 'xian-lunhui', '逆光一斬', '輪迴斷業', '輪迴殿逆光之劍，斬斷因果。'],
+  ['tiandao-caijue-yin', '天道裁決印', 'spells', 'xian-tianting', '天道裁決', '時間鎮壓', '天庭時間至尊裁決印法。'],
+  ['liuyi-hansha-zhan', '六翼寒煞斬', 'spells', 'xian-shengkui', '六翼寒煞', '極冰封域', '六翼霜蚣進階神通：六翼齊振、寒煞封域。'],
+  ['xuantian-jinlei-po', '玄天金雷破', 'spells', 'xian-shengkui', '金雷破盾', '仙雷貫日', '魔君石空解專屬破局大招：金色仙雷破一切護罩。'],
+  ['shengmo-liekong-yin', '聖魔裂空印', 'spells', 'xian-shengkui', '裂空封印', '聖魔鎮空', '魔君石空解專屬封空印法。'],
+];
+
+function actionsFor(name, m1, m2, cat) {
+  const weapon = ['sword', 'blade'].includes(cat);
+  return [
+    `$N靈光一凝，使出「${name}」的「${m1}」，直取$n的$l。`,
+    `$N身形一動，「${name}」的「${m2}」後發先至，重重落向$n的$l。`,
+    `$N低喝一聲，「${name}」的「${m2}」之勢鋪天蓋地，罩向$n的$l。`,
+  ];
+}
+
+function buildArt(id, name, cat, owner, m1, m2, desc, kind = 'art') {
+  const def = {
+    id, name,
+    type: 'special',
+    cats: kind === 'force' ? ['force'] : [cat, 'parry'],
+    family: owner,
+    owner,
+    xianjieArt: true,
+    lingjieArt: true,
+    xianjieOwner: owner,
+    breakthrough: 18,
+    dazuo: kind === 'force' ? 1.4 : 1.3,
+    desc,
+    actions: actionsFor(name, m1, m2, cat),
+    parryMsgs: [`$n周身仙靈光一閃，以「${name}」的護體真氣化去這一擊。`],
+    performs: {
+      [`${id}-1`]: { name: m1, kind: 'damage', mult: kind === 'force' ? 2.2 : 3.0, cost: 80, minLevel: 2100, msg: `{HIY}$N催動「${name}」，絕招「${m1}」破空而出，仙靈之力直取$n的$l！{NOR}` },
+      [`${id}-2`]: { name: m2, kind: 'aoe', mult: 2.1, cost: 120, minLevel: 2300, msg: `{HIY}$N周身仙光大盛，「${name}」的絕招「${m2}」如狂潮般捲向四周，$n被逼得連退數步！{NOR}` },
+    },
+  };
+  return [id, def];
+}
+
+const XIANJIE_SECT_FORCES = Object.freeze(Object.fromEntries(
+  FORCE_SPECS.map(([id, name, owner, m1, m2, desc]) => buildArt(id, name, 'force', owner, m1, m2, desc, 'force')),
+));
+
+const XIANJIE_ARTS = Object.freeze({
+  ...XIANJIE_SECT_FORCES,
+  ...Object.fromEntries(ART_SPECS.map(([id, name, cat, owner, m1, m2, desc]) => buildArt(id, name, cat, owner, m1, m2, desc))),
+});
+
+const XIANJIE_ART_IDS = Object.freeze(Object.keys(XIANJIE_ARTS));
+const XIANJIE_SECT_ART_MAP = Object.freeze(XIANJIE_ART_IDS.reduce((m, id) => {
+  const owner = XIANJIE_ARTS[id].owner;
+  (m[owner] ||= []).push(id);
+  return m;
+}, {}));
+
+function installXianjieArts(skillsObj) {
+  if (!skillsObj || typeof skillsObj !== 'object') return;
+  for (const [id, def] of Object.entries(XIANJIE_ARTS)) if (!skillsObj[id]) skillsObj[id] = def;
+}
+
+function xianjieFamilyForArt(artId) {
+  return XIANJIE_ARTS[artId]?.owner || null;
+}
+
+__exports.default = XIANJIE_ARTS;
+
+Object.defineProperty(__exports, "XIANJIE_SECT_FORCES", { enumerable: true, get: () => XIANJIE_SECT_FORCES });
+Object.defineProperty(__exports, "XIANJIE_ARTS", { enumerable: true, get: () => XIANJIE_ARTS });
+Object.defineProperty(__exports, "XIANJIE_ART_IDS", { enumerable: true, get: () => XIANJIE_ART_IDS });
+Object.defineProperty(__exports, "XIANJIE_SECT_ART_MAP", { enumerable: true, get: () => XIANJIE_SECT_ART_MAP });
+Object.defineProperty(__exports, "installXianjieArts", { enumerable: true, get: () => installXianjieArts });
+Object.defineProperty(__exports, "xianjieFamilyForArt", { enumerable: true, get: () => xianjieFamilyForArt });
+};
+__defs["core/content/xianjie-items.js"] = function (__exports, __require) {
+// v114《凡人修仙傳・仙界篇》新增仙器、玄天之寶、法寶、秘笈與奇物總表（32 項）。
+// 全部使用 xian/ 命名空間原型 id，於 installXianjieItems 註冊至 world.protos；皆可於坊市典當／販賣並有取得來源。
+const XIANJIE_ITEM_COUNT = 32;
+
+const misc = (key, name, desc, extra = {}) => ({
+  id: `xian/${key}`, key, name, desc, type: extra.type || 'misc',
+  unit: extra.unit || '件', value: extra.value || 120000, weight: extra.weight ?? 1,
+  ids: [name, key, ...(extra.aliases || [])], ...extra,
+});
+const weapon = (key, name, skill, damage, desc, extra = {}) => misc(key, name, desc, {
+  type: 'weapon', unit: '柄', value: extra.value || 900000, weight: 4, weightClass: 'immortal',
+  weapon: { skill, damage }, ...extra,
+});
+const armor = (key, name, slot, ac, desc, extra = {}) => misc(key, name, desc, {
+  type: 'armor', unit: '件', value: extra.value || 500000, weight: 2,
+  armor: { slot, ac }, ...extra,
+});
+const manual = (key, name, skill, desc, extra = {}) => misc(key, name, desc, {
+  type: 'book', unit: '冊', value: extra.value || 600000, weight: 1,
+  book: { skill, max: 4500 }, ...extra,
+});
+
+const XIANJIE_ITEMS = Object.freeze([
+  // 至尊仙器／本命劍陣／玄天之寶
+  misc('zhangtianping-unsealed', '掌天瓶（仙界解封態）', '至尊玄天之寶；仙界解封後可催熟萬年仙藥、凝聚時間晶絲、喚醒禾澤並開啟時間本源護盾。', { tier: 'immortal', treasure: true, value: 90000000, aliases: ['掌天瓶', 'zhangtianping'] }),
+  misc('zhongshui-zhenlun', '重水真輪（36 柄青竹蜂雲劍）', '仙品本命劍陣：36 柄青竹蜂雲劍融合元合五極山與玄冰重水煉成，攻防一體，附帶 30% 時間遲滯與雷屬破魔。', { tier: 'immortal', treasure: true, value: 60000000, aliases: ['重水真輪', '重水真轮'], bladeArray: { skill: 'sword', extraMult: 0.3, slow: 0.3 } }),
+  misc('xuantian-gourd', '玄天葫蘆', '混沌仙器：可吸收敵方單體法則攻擊並於下回合雙倍反彈。', { tier: 'immortal', treasure: true, value: 80000000, aliases: ['玄天葫芦'] }),
+  // 時間／空間／輪迴仙器
+  weapon('dongyi-shenmu-zhang', '東乙神木杖', 'staff', 920, '大羅仙器：時間靈域範圍 +50%，延長時間靜止 1 回合。', { tier: 'immortal', value: 40000000, aliases: ['東乙神木杖', '东乙神木杖'], immortalAffix: { lingyuRange: 0.5, timeStopPlus: 1 } }),
+  misc('suiyue-shendeng', '歲月神燈', '太乙仙器：燃燒仙元石可使自身技能冷卻縮減 40%。', { tier: 'immortal', treasure: true, value: 30000000, aliases: ['岁月神灯'] }),
+  weapon('yingang-liekong-ren', '銀罡裂空刃', 'blade', 760, '太乙仙器：無視防禦切開空間結界與傳送封鎖。', { tier: 'immortal', value: 28000000, aliases: ['銀罡裂空刃', '银罡裂空刃'], immortalAffix: { pierceSpace: 1 } }),
+  misc('liudao-lunhui-pan', '六道輪迴盤（分盤）', '大羅仙器：抵擋一次致死傷害並觸發「輪迴重塑」回復 50% 氣血。', { tier: 'immortal', treasure: true, value: 55000000, aliases: ['六道輪迴盤', '六道轮回盘'], immortalAffix: { cheatDeath: 1, healOnDeath: 0.5 } }),
+  // 金源／逍遙／魔君聖器
+  weapon('jinyuan-fenguang-jian', '金源分光劍', 'sword', 820, '太乙仙器：連擊 3 次金系法則劍氣，對傀儡與甲冑額外 +25% 傷害。', { tier: 'immortal', value: 32000000, aliases: ['金源分光劍', '金源分光剑'], immortalAffix: { tripleStrike: 3, puppetBane: 0.25 } }),
+  weapon('liuyun-zidian-jian', '流雲紫電劍', 'sword', 700, '金仙上品：與逍遙劍陣連動，閃避率 +18%。', { tier: 'immortal', value: 14000000, aliases: ['流雲紫電劍', '流云紫电剑'], immortalAffix: { dodge: 0.18 } }),
+  weapon('shikongjie-zhanji', '石空解聖魔戰戟', 'staff', 1100, '大羅上品：魔君石空解專屬配兵，亦可供大羅體修裝備。', { tier: 'immortal', value: 45000000, aliases: ['石空解聖魔戰戟', '聖魔戰戟'], immortalAffix: { bossBane: 0.2 } }),
+  // 玄煞／傀儡／天狐／陣道／仙府／時空奇物
+  misc('zhenyu-xuansha-bei', '鎮獄玄煞碑（縮影）', '太乙上品：配合《天煞鎮獄功》使玄竅防禦翻倍。', { tier: 'immortal', value: 22000000, aliases: ['鎮獄玄煞碑', '镇狱玄煞碑'] }),
+  misc('wankui-xianhe', '萬傀仙核', '太乙奇物：提升所有 deploy 傀儡／靈蟲／跟班全屬性 +20%。', { tier: 'immortal', value: 26000000, aliases: ['萬傀仙核', '万傀仙核'], puppetBoost: 0.2 }),
+  misc('jiuwei-huanyue-jing', '九尾幻月鏡', '大羅下品：群體幻術干擾，使敵方 2 回合命中率下降 30%。', { tier: 'immortal', value: 24000000, aliases: ['九尾幻月鏡', '九尾幻月镜'] }),
+  misc('jiuyuan-suotian-zhentu', '九元鎖天陣圖', '太乙上品：佈置困陣封鎖目標逃跑與空間傳送。', { tier: 'immortal', value: 23000000, aliases: ['九元鎖天陣圖', '九元锁天阵图'] }),
+  misc('wusheng-minghan-ling', '無生冥寒令', '金仙信物：開啟冥寒核心秘庫與陸雨晴專屬劇情，抗極寒威壓 +40%。', { tier: 'immortal', unit: '面', value: 12000000, aliases: ['無生冥寒令', '无生冥寒令'] }),
+  misc('guangyin-zhishui', '光陰之水（一瓶）', '大羅奇物：修復神魂暗傷或一次性加速法寶溫養 1,000 年。', { tier: 'immortal', unit: '瓶', value: 18000000, aliases: ['光陰之水', '光阴之水'] }),
+  armor('wuchang-mask', '無常盟青銅／白玉面具', 'accessory', 40, '特殊裝備（全階）：進出無常盟秘店必備，隱藏真實姓名與天庭通緝值。', { tier: 'immortal', unit: '面', value: 8000000, aliases: ['無常面具', '無常盟面具', '無常盟青銅面具', '無常盟白玉面具'] }),
+  misc('xuhe-gray-body', '虛合族大羅灰仙肉身', '劇情奇物：解鎖並強化 deploy moguang 大羅跟班的唯一核心道具。', { tier: 'immortal', value: 38000000, aliases: ['虛合族大羅灰仙肉身', '虛合肉身'], followerCore: 'moguang' }),
+  misc('xuansha-jibing-sui', '玄煞極冰髓', '養成素材：餵養六翼霜蚣突破太乙／大羅門檻。', { tier: 'immortal', unit: '滴', value: 15000000, aliases: ['玄煞極冰髓'], insectFeed: 'shuangwugong' }),
+  // 秘笈（可研讀、可販賣）
+  manual('xiaobeidou-yugjian', '《小北斗星元功》玉簡', 'xiaobeidou-xingyuan-gong', '真仙體術玉簡：開啟仙界玄竅煉體系統；多餘副本可於坊市／當鋪販賣。', { value: 8000000, manualTier: '真仙' }),
+  manual('zhenyan-hualun-yugjian', '《真言化輪經》玉簡', 'zhenyan-hualun-jing', '時間法則入門與重水真輪前置功法。', { value: 12000000, manualTier: '真仙～金仙' }),
+  manual('dongyi-kurong-yugjian', '《東乙枯榮經》玉簡', 'dongyi-kurong-jing', '《大五行幻世訣》木行核心，附帶生機掠奪與枯榮減益。', { value: 26000000, manualTier: '太乙' }),
+  manual('duanshi-liuhuo-yugjian', '《斷時流火集》玉簡', 'duanshi-liuhuo-ji', '《大五行幻世訣》火行核心，燃燒光陰造成高爆發真傷。', { value: 32000000, manualTier: '大羅' }),
+  manual('huanchen-baodian-yugjian', '《幻塵寶典》雙卷', 'huanchen-baodian', '《大五行幻世訣》土／金雙行核心，強化時間護盾與破甲。', { value: 28000000, manualTier: '太乙～大羅' }),
+  manual('shuiyan-sishi-yugjian', '《水衍四時訣》玉簡', 'shuiyan-sishi-jue', '《大五行幻世訣》水行核心，以光陰之水延緩敵方回合。', { value: 32000000, manualTier: '大羅' }),
+  manual('daxing-wuxing-yujian', '《大五行幻世訣》合卷', 'daxing-wuxing-huanshi-jue', '集齊五弟子真經後於彌羅神殿合成；時間法則主修終極心法，開啟完整「五行時間靈域」。', { value: 60000000, manualTier: '大羅圓滿' }),
+  manual('tiansha-zhenyugong-taben', '《天煞鎮獄功》拓本', 'tiansha-zhenyugong', '吸收煞氣大開玄竅之仙界頂級煉體訣。', { value: 18000000, manualTier: '太乙' }),
+  manual('yingang-kongjian-yugjian', '《銀罡空間訣》玉簡', 'yingang-kongjian-jue', '空間法則主修心法，三法合一必備。', { value: 22000000, manualTier: '太乙' }),
+  manual('liudao-lunhui-yugjian', '《六道輪迴功》玉簡', 'liudao-lunhui-gong', '輪迴法則主修心法，三法合一必備。', { value: 36000000, manualTier: '大羅' }),
+  // 突破丹藥與終局奇物
+  misc('taiyi-yuxian-dan', '太乙玉仙丹', '太乙突破丹：渡三衰劫時服用可降低三衰劫傷害 40%（突破太乙必需）。', { type: 'pill', unit: '顆', value: 20000000, pill: { effect: 'realm', realm: 'taiyi', alt: ['太乙玉仙丹', 'taiyi-yuxian-dan'], reduceTrialDamage: 0.4 }, consume: true }),
+  misc('xisha-qingling-ye', '洗煞清靈液', '大羅突破奇物：沖開 360 處玄竅與大羅瓶頸，提升法則親和。', { tier: 'immortal', unit: '瓶', value: 24000000, aliases: ['洗煞清靈液'] }),
+  misc('zhanshanshi-xiang', '斬三屍問道香', '道祖突破奇物：於三屍問道台依序斬出善、惡、自我三屍必備引物。', { tier: 'immortal', unit: '支', value: 48000000, aliases: ['斬三屍問道香'] }),
+]);
+
+const XIANJIE_ITEM_IDS = Object.freeze(XIANJIE_ITEMS.map((x) => x.id));
+const XIANJIE_ITEMS_BY_ID = Object.freeze(Object.fromEntries(XIANJIE_ITEMS.map((x) => [x.id, x])));
+
+function installXianjieItems(world) {
+  if (!world?.protos) return 0;
+  let n = 0;
+  for (const def of XIANJIE_ITEMS) {
+    if (world.protos.has(def.id)) continue;
+    world.protos.set(def.id, { ...def, kind: 'item', zone: 'xian' });
+    if (world.content?.items && !world.content.items[def.id]) world.content.items[def.id] = { ...def };
+    n++;
+  }
+  return n;
+}
+
+__exports.default = XIANJIE_ITEMS;
+
+Object.defineProperty(__exports, "XIANJIE_ITEM_COUNT", { enumerable: true, get: () => XIANJIE_ITEM_COUNT });
+Object.defineProperty(__exports, "XIANJIE_ITEMS", { enumerable: true, get: () => XIANJIE_ITEMS });
+Object.defineProperty(__exports, "XIANJIE_ITEM_IDS", { enumerable: true, get: () => XIANJIE_ITEM_IDS });
+Object.defineProperty(__exports, "XIANJIE_ITEMS_BY_ID", { enumerable: true, get: () => XIANJIE_ITEMS_BY_ID });
+Object.defineProperty(__exports, "installXianjieItems", { enumerable: true, get: () => installXianjieItems });
+};
 __defs["core/content/lingjie-pure-items.js"] = function (__exports, __require) {
 // 自動抽出的純靈界必要通用物品原型（v2.5 精簡）：只含靈界 NPC／模擬玩家配裝、掉落、商店與師門差事實際引用的 ids。
 // 不包含舊地圖、舊 NPC、他派舊秘笈或舊劇情；由核心引擎載入純靈界世界時注入，五子煉魔圖譜另以非技能圖譜存在。
@@ -33210,9 +34063,23 @@ Object.defineProperty(__exports, "PURE_LINGJIE_ITEMS", { enumerable: true, get: 
 __defs["core/daemons/skills.js"] = function (__exports, __require) {
 // SKILL_D：有效等級、技能上限、升級、攻擊技能選擇、招式敘述。
 
-const { REALMS, FAMILIES, SCHOOLS } = __require("core/realms.js");
+const { REALMS, FAMILIES, SCHOOLS, IMMORTAL_REALMS } = __require("core/realms.js");
 const { BODY_PARTS, DEFAULT_DODGE, DEFAULT_PARRY_HAND, DEFAULT_PARRY_WEAPON } = __require("core/content/skills.js");
 
+
+const realmMulOf = (l) => {
+  const idx = Number(l?.realm) || 0;
+  const base = REALMS[idx];
+  if (base) return base.mult || 1;
+  const ir = IMMORTAL_REALMS[idx - 9];
+  return ir ? ir.mult : 1;
+};
+const basicBonusOf = (l) => {
+  const idx = Number(l?.realm) || 0;
+  const base = REALMS[idx];
+  if (base) return base.basicBonus || 0;
+  return realmMulOf(l) - 1;
+};
 __exports.default = {
   init(world) {
     this.world = world;
@@ -33236,7 +34103,7 @@ __exports.default = {
   basicEff(l, cat) {
     if (!l.isPlayer && l.level) return Math.round(l.level * 0.75);
     const base = l.skills[cat] || 0;
-    const bonus = l.isPlayer ? (REALMS[l.realm || 0]?.basicBonus || 0) : 0;
+    const bonus = l.isPlayer ? basicBonusOf(l) : 0;
     return Math.floor((base * (1 + bonus)) / 2);
   },
 
@@ -33313,7 +34180,7 @@ __exports.default = {
   cap(l) {
     const int = (typeof l.attr === 'function' ? l.attr('int') : l.attrs?.int) || 20;
     const wx = 1 + (int - 20) * 0.01;
-    return Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * (REALMS[l.realm || 0] || REALMS[0]).mult);
+    return Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * realmMulOf(l));
   },
 
   // 從 lv 級升到 lv+1 級要多少技能點：線性的平緩曲線（舊版是 (lv+1)²，高等級時太陡）
@@ -36336,7 +37203,7 @@ Object.defineProperty(__exports, "SHICHEN", { enumerable: true, get: () => SHICH
 __defs["core/daemons/cultivate.js"] = function (__exports, __require) {
 // 修練：打坐、吐納、運功療傷、丹藥、修真境界突破與天劫。
 
-const { REALMS, fanrenStageOf, realmIndexOfLevel, UNIFIED_REALM_STAGES } = __require("core/realms.js");
+const { REALMS, fanrenStageOf, realmIndexOfLevel, UNIFIED_REALM_STAGES, ALL_REALM_STAGES } = __require("core/realms.js");
 
 // v111 統一 9 階破境條件表：依目標境界索引（1..8）列出突破丹與天劫／靈氣／真靈精血需求。
 const UNIFIED_TRIALS = Object.freeze({ 3: '小雷劫', 4: '心魔試煉', 5: '化神天劫', 8: '大乘天劫' });
@@ -36347,6 +37214,7 @@ const UNIFIED_PILLS = Object.freeze({
   5: { key: 'huashen', label: '化神丹／補天丹', alt: ['huashen-dan', 'butian-dan', '化神丹', '補天丹'] },
   6: { key: 'lianxu', label: '煉虛丹', alt: ['lianxu-dan', '煉虛丹'] },
   7: { key: 'heti', label: '合體丹或真靈精血', alt: ['heti-dan', '合體丹'] },
+  11: { key: 'taiyi', label: '太乙玉仙丹', alt: ['taiyi-yuxian-dan', '太乙玉仙丹'] },
 });
 __exports.default = {
   init(world) {
@@ -36572,18 +37440,23 @@ __exports.default = {
     const cap = stage?.cap ?? lv;
     const gap = Math.max(0, cap - lv);
     const base = { mode: 'unified', level: lv, stage, stageIndex: idx, cap, gap, atCap: gap === 0, ready: false, missing: [], checks: [] };
-    if (idx >= UNIFIED_REALM_STAGES.length - 1) {
-      return { ...base, top: true, next: null, nextIndex: null, missing: ['已立於靈界大乘巔峰（L2026）；真仙至道祖（L2027–L4599）待仙界資料片開啟'] };
+    if (idx >= ALL_REALM_STAGES.length - 1) {
+      return { ...base, top: true, next: null, nextIndex: null, missing: ['已立於仙界道祖圓滿（L4599）；超脫大道台為本作終局'] };
     }
     const nextIdx = idx + 1;
+    const nextStageDef = ALL_REALM_STAGES[nextIdx] || null;
     const nextStage = Lw?.realmInfoFor?.(me, cap + 1) || null;
     const nextDef = REALMS[nextIdx] || {};
-    const trialLabel = UNIFIED_TRIALS[nextIdx] || '';
-    const trial = trialLabel ? (nextDef.trial || null) : null;
+    const immortalNext = nextIdx >= 9;
+    const trialLabel = immortalNext ? (nextStageDef?.trialLabel || '') : (UNIFIED_TRIALS[nextIdx] || '');
+    const trial = trialLabel ? (immortalNext ? (nextStageDef?.trial || null) : (nextDef.trial || null)) : null;
     const next = {
-      index: nextIdx, id: nextDef.id || nextStage?.key || '', key: nextStage?.key || '', name: nextStage?.name || nextDef.name || '',
-      entryLevel: nextDef.entryLevel || nextStage?.min || cap + 1, minLevel: nextDef.minLevel, cap: nextStage?.cap || cap,
-      trial, trialLabel,
+      index: nextIdx,
+      id: immortalNext ? (nextStageDef?.id || '') : (nextDef.id || nextStage?.key || ''),
+      key: immortalNext ? (nextStageDef?.key || '') : (nextStage?.key || ''),
+      name: immortalNext ? (nextStage?.name || nextStageDef?.name || '') : (nextStage?.name || nextDef.name || ''),
+      entryLevel: nextStageDef?.min || nextDef.entryLevel || nextStage?.min || cap + 1, minLevel: nextDef.minLevel, cap: nextStage?.cap || cap,
+      trial, trialLabel, immortal: immortalNext,
     };
     const checks = [];
     checks.push({ key: 'level', ok: gap === 0, text: gap === 0 ? `已達 L${cap}（${stage?.name || ''}圓滿）` : `等級需達 L${cap}（目前 L${lv}，還差 ${gap} 級）` });
@@ -36596,6 +37469,22 @@ __exports.default = {
     }
     if (nextIdx === 6) checks.push({ key: 'spirit', ok: this._isSpiritRich(me), text: '需於靈氣充盈（spirit_rich）之地悟道' });
     if (next.trial) checks.push({ key: 'trial', ok: me?.trialPassed === next.id, text: `需渡過${trialLabel}（擊敗天劫化身後再輸入 breakthrough）` });
+    if (nextIdx >= 9) {
+      const LJ = w.d.lingjie;
+      const xs = LJ?.syncXianjie?.(me) || LJ?.xianState?.(me) || {};
+      if (nextIdx === 9) checks.push({ key: 'xianqiao', ok: Number(xs.xianqiao) >= 36, text: `仙竅需開啟 ≥36 處（目前 ${xs.xianqiao || 0}）——渡飛昇雷劫入仙界` });
+      if (nextIdx === 10) {
+        checks.push({ key: 'silk', ok: Number(xs.silk) >= 10, text: `法則晶絲需 ≥10 根（目前 ${xs.silk || 0}）——真仙境界累積` });
+        checks.push({ key: 'law', ok: !!LJ?.xianLawMastered?.(me), text: '需修成任一至尊法則本源（lingjie xianjie law 時間／空間／輪迴）' });
+      }
+      if (nextIdx === 11) checks.push({ key: 'pill', ok: !!this._findPill(me, { key: 'taiyi', alt: ['taiyi-yuxian-dan', '太乙玉仙丹'] }), text: '需太乙玉仙丹（金源仙域／九元觀）並渡三衰劫' });
+      if (nextIdx === 12) checks.push({ key: 'xuankong', ok: Number(xs.xuankong) >= 360, text: `玄竅需開闢 ≥360 處（目前 ${xs.xuankong || 0}）——大羅法則靈域` });
+      if (nextIdx === 13) {
+        const ss = xs.shanshi || {};
+        checks.push({ key: 'shanshi', ok: !!(ss.good && ss.evil && ss.self), text: '需斬盡善屍、惡屍、自我屍（三屍問道台：lingjie xianjie corpse 善／惡／自我）' });
+        checks.push({ key: 'sanfa', ok: !!xs.sanfa, text: '需「時・空・輪」三法合一（lingjie xianjie merge）' });
+      }
+    }
     checks.push({ key: 'hp', ok: (Number(me?.hp) || 0) >= (Number(me?.maxHp) || 0) * 0.8, text: '氣血需在八成以上' });
     const missing = checks.filter((c) => !c.ok).map((c) => c.text);
     return { ...base, next, nextIndex: nextIdx, checks, missing, ready: missing.length === 0 };
@@ -36608,7 +37497,7 @@ __exports.default = {
     if (me.isFighting()) return say('戰鬥中無法突破！');
     const st = this.breakthroughStatus(me);
     if (st.top || !st.next) {
-      return say('你已立於靈界大乘巔峰（L2026）！真仙至道祖仙界通道（L2027–L4599）將於後續資料片開啟，目前所有真靈血脈、法寶與破境底蘊均已完整封存備用。');
+      return say(`你已立於仙界道祖圓滿（L4599）！超脫大道台已在眼前，時間・空間・輪迴三法合一者，可登臨超脫大道。`);
     }
     const next = st.next;
     if (!st.atCap) {
@@ -36655,6 +37544,13 @@ __exports.default = {
       Lw._setLevel(me, nextEntry);
       me.realm = st.nextIndex;
       if (me.fanren?.lingjie?.active) me.fanren.level = me.level;
+      if (me.fanren?.lingjie?.active && st.nextIndex >= 9) {
+        try {
+          w.d.lingjie?.installXianjie?.();
+          const xs = w.d.lingjie?.syncXianjie?.(me);
+          if (xs && st.nextIndex === 9) { xs.trueImmortal = true; xs.xianyuanShi = Math.max(Number(xs.xianyuanShi) || 0, 1000); }
+        } catch { /* 仙界掛載失敗不影響突破 */ }
+      }
       Lw.syncExpToLevel(me, me.level);
       me.breakthroughBonus = 0;
       me.trialPassed = null;
@@ -36759,7 +37655,7 @@ __exports.default = {
     const w = this.world;
     const id = next.trial;
     const L = Math.max(20, Math.round(Number(next.entryLevel || next.minLevel || me?.level || 100)));
-    const label = ({ 'common/thunder-spirit': '天劫雷靈', 'common/heart-demon': '心魔', 'common/star-tribulation': '星劫化身' })[id]
+    const label = ({ 'common/thunder-spirit': '天劫雷靈', 'common/heart-demon': '心魔', 'common/star-tribulation': '星劫化身', 'xian/feisheng-leijie': '飛昇雷劫' })[id]
       || `${next.name}天劫化身`;
     const weapon = w.protos.has('common/steel-sword') ? 'common/steel-sword' : null;
     const cat = weapon ? 'sword' : 'unarmed';
@@ -42647,13 +43543,13 @@ const LINGJIE_REALM_CAPS = Object.freeze(UNIFIED_REALM_STAGES.map((s) => Object.
   ...(s.reservedNext ? { reservedNext: true } : {}),
 })));
 const LINGJIE_ACTIVE_CAPS = LINGJIE_REALM_CAPS;
-// 仙界五階（L2027–L4599）前向資料；active=false，本版不能遊玩突破。
+// 仙界五階（L2027–L4599）v114 正式開啟：active=true，index 9–13。
 const IMMORTAL_REALM_CAPS = Object.freeze([
-  { key: 'zhenxian', name: '真仙', min: 2027, cap: 2344, next: 2345, nextRealm: '金仙初期', plane: 'xianjie', active: false },
-  { key: 'jinxian', name: '金仙', min: 2345, cap: 2788, next: 2789, nextRealm: '太乙初期', plane: 'xianjie', active: false },
-  { key: 'taiyi', name: '太乙', min: 2789, cap: 3455, next: 3456, nextRealm: '大羅初期', plane: 'xianjie', active: false },
-  { key: 'daluo', name: '大羅', min: 3456, cap: 4320, next: 4321, nextRealm: '道祖初期', plane: 'xianjie', active: false },
-  { key: 'daozu', name: '道祖', min: 4321, cap: 4599, next: 4600, nextRealm: '全宇宙終極上限', plane: 'xianjie', active: false },
+  { key: 'zhenxian', name: '真仙', min: 2027, cap: 2344, next: 2345, nextRealm: '金仙初期', plane: 'xianjie', active: true, index: 9 },
+  { key: 'jinxian', name: '金仙', min: 2345, cap: 2788, next: 2789, nextRealm: '太乙初期', plane: 'xianjie', active: true, index: 10 },
+  { key: 'taiyi', name: '太乙', min: 2789, cap: 3455, next: 3456, nextRealm: '大羅初期', plane: 'xianjie', active: true, index: 11 },
+  { key: 'daluo', name: '大羅', min: 3456, cap: 4320, next: 4321, nextRealm: '道祖初期', plane: 'xianjie', active: true, index: 12 },
+  { key: 'daozu', name: '道祖', min: 4321, cap: 4599, next: 4600, nextRealm: '超脫大道', plane: 'xianjie', active: true, index: 13 },
 ]);
 const REALM_CAPS_FULL = Object.freeze([...LINGJIE_REALM_CAPS, ...IMMORTAL_REALM_CAPS]);
 

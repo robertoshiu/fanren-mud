@@ -166,12 +166,13 @@ test('v111 高階破境：煉虛需靈氣與煉虛丹、合體需真靈精血或
   assert.match(out, /突破到了「大乘」境界/);
   assert.equal(p.realm, 8);
   assert.equal(p.level, 1688);
-  // 大乘 L2026 巔峰：仙界通道預留。
+  // 大乘 L2026 巔峰：仙界篇已開啟，突破真仙需渡飛昇雷劫並開啟仙竅 ≥36。
   w.d.leveling.setLevel(p, 2026);
   p.hp = p.maxHp;
   out = strip(await c.cmd('breakthrough'));
-  assert.match(out, /你已立於靈界大乘巔峰（L2026）/);
-  assert.match(out, /L2027–L4599/);
+  assert.match(out, /真仙/);
+  assert.match(out, /飛昇雷劫/);
+  assert.match(out, /擊敗它才能突破/);
   assert.equal(p.realm, 8);
 });
 

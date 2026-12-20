@@ -3,7 +3,7 @@
 import { Room, Item, Npc, Living, Player } from './entity.js';
 import { makeRng } from './rng.js';
 import { FAMILIES } from './realms.js';
-import { FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP } from './fanren-realms.js';
+import { FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP } from './fanren-realms.js';
 import { LINGJIE_SIM_PLAYER_COUNT } from './content/lingjie-sects.js';
 
 export const PULSE_MS = 250;
@@ -167,10 +167,11 @@ export class World {
       if (p.kind === 'item' && p.weapon && !skills[p.weapon.skill]) problems.push(`${p.id} 武器技能 ${p.weapon.skill} 不存在`);
     }
     // v94：所有具等級的 proto（NPC／模擬玩家）必須是有限數字。
-    // 舊世界／人界 NPC 上限 1110；靈界續作 zone 的 NPC 才開放到 L2026。
+    // 舊世界／人界 NPC 上限 1110；靈界續作 zone 的 NPC 開放到 L2026；仙界 zone／_xianjie 開放到 L4599。
     for (const p of this.protos.values()) {
       if (p.kind !== 'npc' && p.level === undefined) continue;
-      const cap = p._lingjie || (typeof p.zone === 'string' && p.zone.startsWith('w-lingjie')) ? LINGJIE_LEVEL_CAP : FANREN_LEVEL_CAP;
+      const xian = p._xianjie || (typeof p.zone === 'string' && p.zone.startsWith('w-xianjie'));
+      const cap = xian ? IMMORTAL_LEVEL_CAP : p._lingjie || (typeof p.zone === 'string' && p.zone.startsWith('w-lingjie')) ? LINGJIE_LEVEL_CAP : FANREN_LEVEL_CAP;
       if (!Number.isFinite(p.level)) problems.push(`${p.id} 等級不是有限數字：${p.level}`);
       else if (p.level > cap) problems.push(`${p.id} 等級 ${p.level} 超過上限 ${cap}`);
     }

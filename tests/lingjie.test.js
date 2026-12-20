@@ -44,7 +44,7 @@ test('靈界／仙界境界階梯：L1–L2026 現行、L2027–L4599 預留，7
   assert.equal(FANREN_LEVEL_CAP, 1110, '舊人界常數保持相容');
   assert.equal(LINGJIE_LEVEL_CAP, 2026);
   assert.equal(IMMORTAL_LEVEL_CAP, 4599);
-  assert.equal(ACTIVE_LEVEL_CAP, 2026);
+  assert.equal(ACTIVE_LEVEL_CAP, 4599);
   assert.equal(activeLevelCap('lingjie'), 2026);
   assert.equal(activeLevelCap('xianjie'), 4599);
   assert.deepEqual(LINGJIE_REALM_STAGES.map((r) => [r.name, r.min, r.max]), [
@@ -55,8 +55,8 @@ test('靈界／仙界境界階梯：L1–L2026 現行、L2027–L4599 預留，7
     ['煉虛', 1111, 1368], ['合體', 1369, 1687], ['大乘', 1688, 2026],
   ]);
   assert.deepEqual(IMMORTAL_REALMS.map((r) => [r.name, r.min, r.max, r.active]), [
-    ['真仙', 2027, 2344, false], ['金仙', 2345, 2788, false], ['太乙', 2789, 3455, false],
-    ['大羅', 3456, 4320, false], ['道祖', 4321, 4599, false],
+    ['真仙', 2027, 2344, true], ['金仙', 2345, 2788, true], ['太乙', 2789, 3455, true],
+    ['大羅', 3456, 4320, true], ['道祖', 4321, 4599, true],
   ]);
   assert.equal(ALL_REALMS.length, 14);
   for (const [L, stage] of [[1, '凡人初期'], [19, '凡人圓滿'], [20, '練氣初期'], [216, '練氣圓滿'], [230, '築基初期'],
@@ -69,7 +69,7 @@ test('靈界／仙界境界階梯：L1–L2026 現行、L2027–L4599 預留，7
   assert.equal(immortalRealmOf(2500).name, '金仙');
   assert.equal(fanrenRealmOf(4600).id, 'daozu', '境界查詢夾在全宇宙上限');
   assert.equal(PLANES.lingjie.active, true);
-  assert.equal(PLANES.xianjie.active, false);
+  assert.equal(PLANES.xianjie.active, true);
   assert.equal(PLANES.xianjie.expRate, 10);
   assert.equal(PLANES.xianjie.currency, '仙元石');
   assert.equal(PLANES.xianjie.powerUnit, '仙靈力');
@@ -798,20 +798,20 @@ test('guide／help：12 勢力、驚蟄、洗靈池、馬良整備、首次提�
     assert.ok(altar.includes(k), `祭壇前自動顯示 ${k}`);
   }
   assert.ok(p.hintsSeen.includes('lingjie_maliang'));
-  // L2026 抵達接引台：精確防呆文案、仙界通道尚未開啟；再次進入仍顯示。
+  // L2026 抵達接引台：仙界篇已開啟提示；再次進入仍顯示。
   w.d.fanren.setLevel(p, 2026);
   goto(w, p, START_IMMORTAL_DAIS);
   let dais = strip(c.text());
-  for (const k of ['你已立於靈界大乘巔峰（L2026）', 'L2027–L4599', '後續資料片開啟', '所有真靈血脈、法寶與破境底蘊均已完整封存備用']) {
-    assert.ok(dais.includes(k), `接引台防呆含 ${k}`);
+  for (const k of ['你已立於靈界大乘巔峰（L2026）', 'L2027–L4599', '仙界篇已開啟', '帶入仙界']) {
+    assert.ok(dais.includes(k), `接引台提示含 ${k}`);
   }
   assert.ok(p.hintsSeen.includes('lingjie_feisheng'));
   c.clear();
   goto(w, p, 'w-lingjie-mojie/qingyuan-palace');
   goto(w, p, START_IMMORTAL_DAIS);
   assert.ok(strip(c.text()).includes('你已立於靈界大乘巔峰（L2026）'), '接引台提示不只是一次性，再訪仍提示');
-  // 終局狀態不會偷開仙界。
-  assert.match(strip(await c.cmd('breakthrough')), /L2026|仙界|後續資料片/);
+  // 仙界已開啟：L2026 突破顯示真仙條件（飛昇雷劫＋仙竅≥36），等級不變。
+  assert.match(strip(await c.cmd('breakthrough')), /真仙|飛昇雷劫|仙竅/);
   assert.equal(p.level, 2026);
   assert.equal(activeLevelCap('lingjie'), 2026);
 });

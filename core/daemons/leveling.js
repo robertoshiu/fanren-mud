@@ -21,13 +21,13 @@ export const LINGJIE_REALM_CAPS = Object.freeze(UNIFIED_REALM_STAGES.map((s) => 
   ...(s.reservedNext ? { reservedNext: true } : {}),
 })));
 export const LINGJIE_ACTIVE_CAPS = LINGJIE_REALM_CAPS;
-// 仙界五階（L2027–L4599）前向資料；active=false，本版不能遊玩突破。
+// 仙界五階（L2027–L4599）v114 正式開啟：active=true，index 9–13。
 export const IMMORTAL_REALM_CAPS = Object.freeze([
-  { key: 'zhenxian', name: '真仙', min: 2027, cap: 2344, next: 2345, nextRealm: '金仙初期', plane: 'xianjie', active: false },
-  { key: 'jinxian', name: '金仙', min: 2345, cap: 2788, next: 2789, nextRealm: '太乙初期', plane: 'xianjie', active: false },
-  { key: 'taiyi', name: '太乙', min: 2789, cap: 3455, next: 3456, nextRealm: '大羅初期', plane: 'xianjie', active: false },
-  { key: 'daluo', name: '大羅', min: 3456, cap: 4320, next: 4321, nextRealm: '道祖初期', plane: 'xianjie', active: false },
-  { key: 'daozu', name: '道祖', min: 4321, cap: 4599, next: 4600, nextRealm: '全宇宙終極上限', plane: 'xianjie', active: false },
+  { key: 'zhenxian', name: '真仙', min: 2027, cap: 2344, next: 2345, nextRealm: '金仙初期', plane: 'xianjie', active: true, index: 9 },
+  { key: 'jinxian', name: '金仙', min: 2345, cap: 2788, next: 2789, nextRealm: '太乙初期', plane: 'xianjie', active: true, index: 10 },
+  { key: 'taiyi', name: '太乙', min: 2789, cap: 3455, next: 3456, nextRealm: '大羅初期', plane: 'xianjie', active: true, index: 11 },
+  { key: 'daluo', name: '大羅', min: 3456, cap: 4320, next: 4321, nextRealm: '道祖初期', plane: 'xianjie', active: true, index: 12 },
+  { key: 'daozu', name: '道祖', min: 4321, cap: 4599, next: 4600, nextRealm: '超脫大道', plane: 'xianjie', active: true, index: 13 },
 ]);
 export const REALM_CAPS_FULL = Object.freeze([...LINGJIE_REALM_CAPS, ...IMMORTAL_REALM_CAPS]);
 

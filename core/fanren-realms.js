@@ -28,13 +28,13 @@ export const LINGJIE_REALMS_CONTINUATION = [
   { id: 'daxing', name: '大乘', min: 1688, max: 2026, mult: 4.2, suppress: 2.75, item: 'lingjie/daxing', stages: ['初期', '中期', '後期', '圓滿'] },
 ];
 
-// 仙界篇（L2027–L4599）純資料預留：active=false，現行版本 activeLevelCap() 只到 2026。
+// 仙界篇（L2027–L4599）v114 正式開啟：五大仙界境界 active=true。
 export const IMMORTAL_REALMS = Object.freeze([
-  { id: 'zhenxian', name: '真仙', min: 2027, max: 2344, mult: 5.0, suppress: 3.1, active: false, item: 'immortal/zhenxian', stages: ['初期', '中期', '後期', '圓滿'] },
-  { id: 'jinxian', name: '金仙', min: 2345, max: 2788, mult: 6.0, suppress: 3.55, active: false, item: 'immortal/jinxian', stages: ['初期', '中期', '後期', '圓滿'] },
-  { id: 'taiyi', name: '太乙', min: 2789, max: 3455, mult: 7.0, suppress: 4.05, active: false, item: 'immortal/taiyi', stages: ['初期', '中期', '後期', '圓滿'] },
-  { id: 'daluo', name: '大羅', min: 3456, max: 4320, mult: 8.0, suppress: 4.6, active: false, item: 'immortal/daluo', stages: ['初期', '中期', '後期', '圓滿'] },
-  { id: 'daozu', name: '道祖', min: 4321, max: 4599, mult: 10.0, suppress: 5.2, active: false, item: 'immortal/daozu', stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'zhenxian', name: '真仙', min: 2027, max: 2344, mult: 5.0, suppress: 3.1, active: true, item: 'immortal/zhenxian', stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'jinxian', name: '金仙', min: 2345, max: 2788, mult: 6.0, suppress: 3.55, active: true, item: 'immortal/jinxian', stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'taiyi', name: '太乙', min: 2789, max: 3455, mult: 7.0, suppress: 4.05, active: true, item: 'immortal/taiyi', stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'daluo', name: '大羅', min: 3456, max: 4320, mult: 8.0, suppress: 4.6, active: true, item: 'immortal/daluo', stages: ['初期', '中期', '後期', '圓滿'] },
+  { id: 'daozu', name: '道祖', min: 4321, max: 4599, mult: 10.0, suppress: 5.2, active: true, item: 'immortal/daozu', stages: ['初期', '中期', '後期', '圓滿'] },
 ]);
 
 // v111 統一 9 階境界表（凡人～大乘）：p.realm 索引 0–8 ↔ 等級區間 ↔ 鎖頂 cap 嚴格 1 對 1。
@@ -47,18 +47,29 @@ export const UNIFIED_REALM_STAGES = Object.freeze([
   { index: 5, id: 'huashen', key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期' },
   { index: 6, id: 'lianxu', key: 'lianxu', name: '煉虛', min: 1111, cap: 1368, next: 1369, nextRealm: '合體初期' },
   { index: 7, id: 'heti', key: 'heti', name: '合體', min: 1369, cap: 1687, next: 1688, nextRealm: '大乘初期' },
-  { index: 8, id: 'daxing', key: 'daxing', name: '大乘', min: 1688, cap: 2026, next: 2027, nextRealm: '真仙初期（仙界資料片預留）', reservedNext: true },
+  { index: 8, id: 'daxing', key: 'daxing', name: '大乘', min: 1688, cap: 2026, next: 2027, nextRealm: '真仙初期' },
 ]);
 
+// v114 仙界五階階段表（index 9–13）：與凡人～大乘（0–8）連號成 14 階全階梯。
+export const IMMORTAL_REALM_STAGES = Object.freeze([
+  { index: 9, id: 'zhenxian', key: 'zhenxian', name: '真仙', min: 2027, cap: 2344, next: 2345, nextRealm: '金仙初期', plane: 'xianjie', trial: 'xian/feisheng-leijie', trialLabel: '飛昇雷劫' },
+  { index: 10, id: 'jinxian', key: 'jinxian', name: '金仙', min: 2345, cap: 2788, next: 2789, nextRealm: '太乙初期', plane: 'xianjie' },
+  { index: 11, id: 'taiyi', key: 'taiyi', name: '太乙', min: 2789, cap: 3455, next: 3456, nextRealm: '大羅初期', plane: 'xianjie', trial: 'common/heart-demon', trialLabel: '三衰劫' },
+  { index: 12, id: 'daluo', key: 'daluo', name: '大羅', min: 3456, cap: 4320, next: 4321, nextRealm: '道祖初期', plane: 'xianjie' },
+  { index: 13, id: 'daozu', key: 'daozu', name: '道祖', min: 4321, cap: 4599, next: 4600, nextRealm: '超脫大道', plane: 'xianjie', reservedNext: true },
+]);
+export const ALL_REALM_STAGES = Object.freeze([...UNIFIED_REALM_STAGES, ...IMMORTAL_REALM_STAGES]);
+
 // 等級 → p.realm 索引（0..8）：單一真相，裝備需求與境界顯示共用。
+// 等級 → p.realm 索引（0–13）：凡人～大乘 0–8、真仙～道祖 9–13；單一真相，裝備需求與境界顯示共用。
 export function realmIndexOfLevel(level) {
   const L = Math.max(1, Math.round(Number(level) || 1));
-  const hit = UNIFIED_REALM_STAGES.find((s) => L >= s.min && L <= s.cap);
-  return hit ? hit.index : UNIFIED_REALM_STAGES[UNIFIED_REALM_STAGES.length - 1].index;
+  const hit = ALL_REALM_STAGES.find((s) => L >= s.min && L <= s.cap);
+  return hit ? hit.index : ALL_REALM_STAGES[ALL_REALM_STAGES.length - 1].index;
 }
 export function realmStageByIndex(index) {
-  const i = Math.max(0, Math.min(UNIFIED_REALM_STAGES.length - 1, Math.round(Number(index) || 0)));
-  return UNIFIED_REALM_STAGES[i];
+  const i = Math.max(0, Math.min(ALL_REALM_STAGES.length - 1, Math.round(Number(index) || 0)));
+  return ALL_REALM_STAGES[i];
 }
 export function realmStageOfLevel(level) {
   return realmStageByIndex(realmIndexOfLevel(level));
@@ -93,15 +104,11 @@ export const LINGJIE_REALM_STAGES = Object.freeze(
 export const ALL_REALMS = Object.freeze([...LINGJIE_REALMS, ...IMMORTAL_REALMS]);
 export const REALM_LADDER = ALL_REALMS;
 
-// 靈界資料片（現行）開放到大乘大圓滿；L2027 起仙界資料片保留。
-export const ACTIVE_LEVEL_CAP = LINGJIE_LEVEL_CAP;
+// v114 仙界全面開啟：靈界～仙界 L1–L4599 皆為現行遊玩上限。
+export const ACTIVE_LEVEL_CAP = IMMORTAL_LEVEL_CAP;
 export function activeLevelCap(levelOrPlane) {
-  if (levelOrPlane === 'xianjie' || levelOrPlane === 'immortal') return IMMORTAL_LEVEL_CAP;
-  if (typeof levelOrPlane === 'number' && Number.isFinite(levelOrPlane) && levelOrPlane > LINGJIE_LEVEL_CAP) {
-    // 仙界資料片未開啟：探望遠期境界資料時仍回傳全宇宙上限，僅作前向規劃。
-    return IMMORTAL_LEVEL_CAP;
-  }
-  return LINGJIE_LEVEL_CAP;
+  if (levelOrPlane === 'lingjie') return LINGJIE_LEVEL_CAP;
+  return IMMORTAL_LEVEL_CAP;
 }
 export function isImmortalLevel(level) {
   return Number(level) >= 2027;
@@ -110,30 +117,48 @@ export function isImmortalRealm(id) {
   return IMMORTAL_REALMS.some((r) => r.id === id);
 }
 
-// 位面切換（仙界資料片預留）：現行只啟用靈界，仙靈力／仙元石不更動現有計量。
+// 位面切換（v114 啟用）：仙界／靈界雙位面；飛昇後仙元石與仙靈力計量（1 仙元石 = 10,000 靈石）。
 export const PLANES = Object.freeze({
   lingjie: {
     id: 'lingjie', name: '靈界', active: true, min: 1, max: LINGJIE_LEVEL_CAP,
-    currency: '靈石', powerUnit: '靈力', expRate: 1, xpSource: '靈氣', desc: '靈界篇現行位面；大乘圓滿 L2026 止。',
+    currency: '靈石', powerUnit: '靈力', expRate: 1, xpSource: '靈氣', desc: '靈界篇位面；大乘圓滿 L2026 止，於飛昇仙界接引台渡飛昇雷劫入仙界。',
   },
   xianjie: {
-    id: 'xianjie', name: '仙界', active: false, min: 2027, max: IMMORTAL_LEVEL_CAP,
+    id: 'xianjie', name: '仙界', active: true, min: 2027, max: IMMORTAL_LEVEL_CAP,
     currency: '仙元石', powerUnit: '仙靈力', expRate: 10, xpSource: '仙靈氣',
-    desc: '後續仙界資料片預留：L2027 真仙至 L4599 道祖；飛昇後切換仙靈力／仙元石，經驗吸收率 ×10。',
+    exchange: { xianyuanShi: 10000, unit: '靈石' },
+    xianqiaoCap: 1800, xuankongCap: 1800,
+    desc: '仙界篇現行開啟：L2027 真仙至 L4599 道祖；飛昇後切換仙靈力／仙元石（1 仙元石＝10,000 靈石），經驗吸收率 ×10；法修開仙竅、體修開玄竅各最高 1,800 處。',
   },
 });
 
-// 仙界未來九大勢力預留（與靈界 12 派合計 21 勢力）。只做資料，不安裝成現行可拜師門派。
-export const IMMORTAL_SECTS = Object.freeze([
-  { id: 'xian-tianting', name: '天庭', law: '時間法則', players: 4 },
-  { id: 'xian-lunhui', name: '輪迴殿', law: '輪迴法則', players: 4 },
-  { id: 'xian-zhenyan', name: '真言門', law: '時間古宗・彌羅老祖', players: 4 },
-  { id: 'xian-zhulong', name: '燭龍道', law: '北寒仙域真仙入門', players: 4 },
-  { id: 'xian-jiuyuan', name: '九元觀', law: '掌天瓶與玄天仙器', players: 4 },
-  { id: 'xian-jinyuan', name: '金源仙宮', law: '金系仙劍', players: 4 },
-  { id: 'xian-taisui', name: '太歲仙府', law: '防禦與仙傀', players: 4 },
-  { id: 'xian-manhuang', name: '蠻荒仙庭', law: '法則真靈', players: 4 },
-  { id: 'xian-hui', name: '灰界／九幽魔宗', law: '空間與煞氣法則', players: 4 },
+// 仙界 17 大門派與勢力（保留既有 9 組 ID：xian-manhuang 對應大荒族並保留為別名；太歲仙府另列時空秘境節點）。
+const XIANJIE_SECT_ROWS = [
+  ['xian-lengyan', '冷焰宗', '靈寰界・古雲大陸', '星辰玄竅煉體', '冷焰老祖', '真仙初期（L2027）', ['小北斗星元功', '北斗碎星拳']],
+  ['xian-zhulong', '燭龍道', '北寒仙域', '時間入門・重水劍陣', '道主百里炎；副道主呼言道人、雲霓、熊山', '真仙中期（L2100）', ['真言化輪經', '重水真輪劍陣']],
+  ['xian-cangliu', '蒼流宮', '北寒仙域', '寒冰法則・仙府陣道', '洛青海', '真仙後期（L2200）', ['冥寒玄冰訣', '蒼流困龍陣']],
+  ['xian-fuling', '伏凌宗', '北寒仙域', '寒煞劍道・冥寒奪寶', '陰丞全', '真仙後期（L2200）', ['伏凌玄煞劍訣', '九幽冰鎖陣']],
+  ['xian-shengkui', '聖傀門', '北寒仙域／積鱗空境傀城', '仙傀煉製・傀儡法則', '副門主白奉義、厄膾', '真仙圓滿～金仙後期', ['萬傀御神訣', '千傀合擊陣']],
+  ['xian-wuchang', '無常盟', '黑土仙域（跨界暗網）', '暗殺・情報・輪迴外圍', '蛟三、赤融', '取得無常面具即可加入（可兼修）', ['無常匿影步', '九幽索命刺']],
+  ['xian-jinyuan', '金源仙宮', '金源仙域', '金系仙劍・仙宮秘術', '東方白', '金仙中期（L2460）', ['金源分光劍訣', '菩薩印']],
+  ['xian-xiaoyao', '逍遙宮', '金源仙域・秘谷', '逍遙劍道・庇護清修', '紫靈', '金仙初期＋紫靈好感', ['逍遙流雲劍陣', '紫電心經']],
+  ['xian-xuancheng', '積鱗空境・玄城', '積鱗空境', '玄煞煉體・鎮獄古法', '骨千尋', '金仙圓滿（與傀城互斥）', ['玄煞破天爪', '玄城血煞盾']],
+  ['xian-shijia', '魔域・石穿空家族', '魔域・聖域', '空間法則・魔皇血脈', '魔主、石穿空、石空解', '金仙圓滿＋石穿空結拜', ['銀罡空間訣', '聖魔裂空斬']],
+  ['xian-dahuang', '大荒族（蠻荒仙庭）', '蠻荒界域・八荒山', '真靈法則・血脈覺醒', '白澤、岳冕', '太乙初期（L2789）結盟', ['真靈萬象身', '八荒鎮世吼']],
+  ['xian-tianhu', '天狐族', '蠻荒界域・青狐聖城', '幻魅法則・九尾天狐', '柳岐老祖、狐三', '靈寰界助狐三後結盟', ['九尾天狐魅域', '青狐幻神針']],
+  ['xian-zhenyan', '真言門（遺脈）', '蠻荒界域・真言遺址', '大時間術・五行五宮', '彌羅老祖（殘靈）、五弟子遺脈', '太乙中期＋真言化輪經大成', ['大五行幻世訣', '時間靈域']],
+  ['xian-hui', '灰界三大勢力（九幽／黑河／廣源）', '灰界', '煞氣・空間・灰仙奪舍', '骨皇、幽絡、洗煞天尊', '太乙後期＋攜帶灰界信物', ['九幽陰煞掌', '虛合灰仙身']],
+  ['xian-jiuyuan', '九元觀', '中土仙域', '玄天仙器・鎮宗陣法', '公輸久、李元究', '太乙圓滿（敵對／潛入雙路線）', ['九元鎖天陣', '玄天御寶訣']],
+  ['xian-lunhui', '輪迴殿', '輪迴秘境', '輪迴法則・反天庭聯盟', '輪迴殿主、武陽、蛟三', '大羅初期＋無常盟核心任務', ['六道輪迴功', '輪迴逆光斬']],
+  ['xian-tianting', '天庭', '中土／九重天', '時間至尊法則・斬三屍', '古或今（道祖）、奇摩子', '大羅中期（效忠線或終局敵對線）', ['時間靜止領域', '天道裁決印']],
+];
+export const IMMORTAL_SECTS = Object.freeze(XIANJIE_SECT_ROWS.map(([id, name, region, law, leader, join, arts]) => Object.freeze({
+  id, name, region, law, leader, join, arts, style: law, players: 4,
+  ...(id === 'xian-dahuang' ? { aliases: ['xian-manhuang', '蠻荒仙庭'] } : {}),
+})));
+// 註：core/fanren-realms.js 原預留 xian-taisui（太歲仙府）保留為北寒仙域時空秘境節點，不計入 17 勢力。
+export const XIANJIE_SPECIAL_NODES = Object.freeze([
+  { id: 'xian-taisui', name: '太歲仙府', region: '北寒仙域', law: '時空秘境', note: '全勢力可探險之時空秘境節點，位於冥寒仙府外碑林一帶。' },
 ]);
 
 // 全階梯（v111 加回凡人 L1–L19；練氣 L20–L229、築基 L230–L458，人物等級完全不動）。

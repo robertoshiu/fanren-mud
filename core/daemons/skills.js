@@ -1,8 +1,22 @@
 // SKILL_D：有效等級、技能上限、升級、攻擊技能選擇、招式敘述。
 
-import { REALMS, FAMILIES, SCHOOLS } from '../realms.js';
+import { REALMS, FAMILIES, SCHOOLS, IMMORTAL_REALMS } from '../realms.js';
 import { BODY_PARTS, DEFAULT_DODGE, DEFAULT_PARRY_HAND, DEFAULT_PARRY_WEAPON } from '../content/skills.js';
 
+
+const realmMulOf = (l) => {
+  const idx = Number(l?.realm) || 0;
+  const base = REALMS[idx];
+  if (base) return base.mult || 1;
+  const ir = IMMORTAL_REALMS[idx - 9];
+  return ir ? ir.mult : 1;
+};
+const basicBonusOf = (l) => {
+  const idx = Number(l?.realm) || 0;
+  const base = REALMS[idx];
+  if (base) return base.basicBonus || 0;
+  return realmMulOf(l) - 1;
+};
 export default {
   init(world) {
     this.world = world;
@@ -26,7 +40,7 @@ export default {
   basicEff(l, cat) {
     if (!l.isPlayer && l.level) return Math.round(l.level * 0.75);
     const base = l.skills[cat] || 0;
-    const bonus = l.isPlayer ? (REALMS[l.realm || 0]?.basicBonus || 0) : 0;
+    const bonus = l.isPlayer ? basicBonusOf(l) : 0;
     return Math.floor((base * (1 + bonus)) / 2);
   },
 
@@ -103,7 +117,7 @@ export default {
   cap(l) {
     const int = (typeof l.attr === 'function' ? l.attr('int') : l.attrs?.int) || 20;
     const wx = 1 + (int - 20) * 0.01;
-    return Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * (REALMS[l.realm || 0] || REALMS[0]).mult);
+    return Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * realmMulOf(l));
   },
 
   // 從 lv 級升到 lv+1 級要多少技能點：線性的平緩曲線（舊版是 (lv+1)²，高等級時太陡）

@@ -1,8 +1,15 @@
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
-import { FAMILIES, REALMS, sectLimit } from './realms.js';
+import { FAMILIES, REALMS, IMMORTAL_REALMS, sectLimit } from './realms.js';
 import { capitalize, isAscii, pronoun } from './text.js';
 
+
+// 仙界五階（p.realm 9–13）境界屬性：沿用 mult，屬性加成 = mult − 1（與靈界表慣例一致）。
+const immortalRealmStat = (realm) => {
+  const r = IMMORTAL_REALMS[(Number(realm) || 0) - 9];
+  return r ? { id: r.id, name: r.name, mult: r.mult, attrBonus: Math.max(0, r.mult - 1), basicBonus: Math.max(0, r.mult - 1) } : null;
+};
+const realmStatOf = (realm) => REALMS[realm || 0] || immortalRealmStat(realm) || null;
 let nextUid = 1;
 
 export class Obj {
@@ -192,7 +199,7 @@ export class Living extends Obj {
   // 所有屬性（五維＋氣血、精神、內力、食物、飲水）都乘這個倍率；NPC 維持 1（只依等級）。
   get realmFactor() {
     if (!this.isPlayer) return 1;
-    return 1 + (REALMS[this.realm || 0]?.attrBonus || 0);
+    return 1 + (realmStatOf(this.realm)?.attrBonus || 0);
   }
 
   // 有效屬性：玩家依境界加成＋主等級酌量成長（不寫回 attrs 基礎值，舊存檔重登自動套用）；NPC 維持基礎值。
@@ -203,7 +210,7 @@ export class Living extends Obj {
     const L = Number.isFinite(this.level) && this.level > 1 ? Math.round(this.level) : 1;
     const step = k === 'luck' ? 50 : 25;
     const levelBonus = L > 1 ? Math.floor((L - 1) / step) : 0;
-    const bonus = REALMS[this.realm || 0]?.attrBonus || 0;
+    const bonus = realmStatOf(this.realm)?.attrBonus || 0;
     return Math.round((base + levelBonus) * (1 + bonus));
   }
 

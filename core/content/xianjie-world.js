@@ -1,0 +1,341 @@
+// v114《凡人修仙傳・仙界篇》世界：十大界域 193 房 2D 羅盤拓撲＋垂直分層、17 勢力與核心角色。
+// 採延遲掛載：玩家突破大乘（L2026→L2027 真仙）或呼叫 lingjie.installXianjie() 時才掛入世界，
+// 不影響純靈界 193 房既有存檔與測試；掛載後全部仙界房間具顯式 (x,y,z)、板塊內互逆出口與跨域傳送陣。
+import { XIANJIE_REGIONS, XIANJIE_CHARACTERS } from './xianjie-sects.js';
+import { XIANJIE_ITEMS, installXianjieItems } from './xianjie-items.js';
+import { installXianjieArts } from './xianjie-arts.js';
+
+export const XIANJIE_ZONE_IDS = Object.freeze(XIANJIE_REGIONS.map((r) => r.zone));
+export const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 193
+export const XIANJIE_CHARACTERS_BY_ID = Object.freeze(Object.fromEntries(XIANJIE_CHARACTERS.map((c) => [c.id, c])));
+
+// ── 房間清單（本地 id、名稱）─────────────────────────────────────────
+const ROOM_SPECS = {
+  'w-xianjie-linghuan': [
+    ['luopo-valley', '落魄山谷'], ['heifeng-cliff', '黑風海崖'], ['heifeng-west-route', '黑風海域・西航道'],
+    ['qinghu-island-pier', '青狐島碼頭'], ['qinghu-spring-cave', '青狐島・靈泉洞'], ['hongyue-market', '紅月島集市'],
+    ['hongyue-ancient-cave', '紅月島・古修遺洞'], ['guyun-harbor', '古雲大陸・海港關'], ['fushan-west-street', '浮山城・西街'],
+    ['fushan-inn', '浮山城・高升客棧大堂'], ['inn-cellar', '高升客棧・無常暗窖'], ['guyun-mountain-road', '古雲山道'],
+    ['lengyan-gate', '冷焰宗山門'], ['lengyan-arena', '冷焰宗・星元演武場'], ['lengyan-quiet-room', '冷焰宗・冷焰老祖靜室'],
+    ['linghuan-dais', '靈寰跨界飛昇台'],
+  ],
+  'w-xianjie-beihan': [
+    ['beihan-plaza', '北寒傳送坪'], ['zhulong-gate', '燭龍道外山門'], ['zhulong-council', '內門議事殿'],
+    ['bailiyan-peak', '百里炎道主峰'], ['huyan-cave', '呼言道人洞府'], ['yunni-pavilion', '雲霓副道主閣'],
+    ['xiongshan-hall', '熊山副道主殿'], ['baishuyuan-spring', '白素媛靈泉居'], ['xuanbing-pool', '玄冰重水潭'],
+    ['sanshiliu-sword-terrace', '三十六劍淬劍台'], ['zhulong-library', '燭龍藏經閣'], ['blood-sacrifice-altar', '監察使血祀祭壇'],
+    ['beihan-snowfield', '北寒雪原'], ['beihan-palace-outer', '北寒仙宮外城'], ['bingpo-market', '冰魄坊市'],
+    ['cangliu-front-hall', '蒼流宮前殿'], ['cangliu-coldmarrow-hall', '蒼流寒髓殿'], ['fuling-gate', '伏凌宗山門'],
+    ['fuling-sword-square', '伏凌玄煞劍坪'], ['shengkui-beihan-post', '聖傀門北寒駐地'], ['taisui-stele-forest', '太歲仙府外碑林'],
+    ['minghan-ice-lake-gate', '冥寒冰湖入口'], ['minghan-outer-hall', '冥寒仙府外殿'], ['coldmarrow-corridor', '寒髓冰廊'],
+    ['spacetime-lunhui-hall', '時空輪迴殿'], ['lightyin-silk-room', '光陰晶絲室'], ['wusheng-main-hall', '無生道人本殿'],
+    ['taiyi-seal-cave', '太乙灰仙封印窟'], ['fuling-ambush-passage', '伏凌截殺暗道'], ['years-lamp-terrace', '歲月神燈台'],
+  ],
+  'w-xianjie-heitu': [
+    ['heitu-wilds', '黑土荒原'], ['heifeng-south-gate', '黑風城南門'], ['heifeng-square', '黑風城廣場'],
+    ['wanbao-tower', '萬寶仙樓'], ['baizao-foothill', '百造山山麓'], ['baizao-forge-valley', '百造山煉器谷'],
+    ['heifeng-dark-alley', '黑風暗巷'], ['wuchang-store-front', '無常盟秘店前廳'], ['wuchang-bounty-wall', '無常任務懸賞壁'],
+    ['chirong-intel-pavilion', '赤融情報暗閣'], ['jiaosan-secret-room', '蛟三密會靜室'], ['tianting-wanted-steles', '天庭通緝碑林'],
+    ['ancient-portal-ruins', '古傳送陣遺址'], ['space-turbulence-ferry', '空間亂流渡口'],
+  ],
+  'w-xianjie-jinyuan': [
+    ['jinyuan-city', '金源仙城'], ['jinyuan-mountain-road', '金源山道'], ['jinyuan-south-gate', '金源仙宮南門'],
+    ['golden-sword-square', '金劍廣場'], ['pusayan-banquet-hall', '菩薩宴大殿'], ['dongfangbai-hall', '東方白仙尊殿'],
+    ['chimeng-secret-hall', '赤夢秘殿'], ['palace-treasure-pavilion', '仙宮藏寶閣'],
+    ['xiaojinyuan-light-gate', '小金源入口光門'], ['ten-thousand-herb-valley', '萬年仙藥谷'], ['xingyue-cold-pool', '星月寒潭'],
+    ['ancient-lunhui-stele', '古輪迴殘碑'], ['nangongwan-memory-pavilion', '南宮婉記憶甦醒亭'], ['xiaojinyuan-core-vein', '小金源核心靈脈'],
+    ['qingyun-valley-mouth', '青雲秘谷口'], ['xiaoyao-gate', '逍遙宮山門'], ['cloud-sword-square', '流雲劍陣坪'],
+    ['xiaoyao-inner-hall', '逍遙內殿'], ['purple-thunder-terrace', '紫電修煉台'], ['jinyuan-market-west', '金源坊市西街'],
+    ['shengkui-jinyuan-branch', '聖傀門金源分舵'], ['puppet-material-auction', '傀儡材料拍賣行'],
+  ],
+  'w-xianjie-moyu': [
+    ['moyu-space-rift', '魔域空間裂隙'], ['holy-obsidian-city', '聖域黑曜城'], ['thirteen-clans-avenue', '十三皇族大道'],
+    ['shijia-ancestral-court', '石家祖庭前院'], ['shichuankong-arena', '石穿空演武閣'], ['shijia-space-hall', '石家空間秘殿'],
+    ['holy-demon-palace-corridor', '聖魔皇宮外廊'], ['shikongjie-altar', '三皇子石空解聖骸祭壇'],
+    ['jilin-border', '積鱗空境邊關'], ['xuancheng-iron-gate', '玄城黑鐵門'], ['xuansha-square', '玄煞廣場'],
+    ['xuancheng-arena', '玄城鬥戰場'], ['xuancheng-lord-manor', '玄城城主府'], ['xuansha-temper-pool', '玄煞鍛體池'],
+    ['xuancheng-scout-tower', '玄城斥候哨塔'],
+    ['kuicheng-bronze-gate', '傀城青銅門'], ['thousand-puppet-workshop-street', '千傀工坊街'], ['shengkui-kuicheng-altar', '聖傀門傀城分壇'],
+    ['immortal-puppet-core-forge', '仙傀核心煉造窟'], ['kuicheng-lord-hall', '傀城城主殿'], ['ten-thousand-puppet-array-terrace', '萬傀演陣台'],
+    ['twin-city-buffer-valley', '雙城交界緩衝谷'],
+    ['daxu-rift-entrance', '大墟入口裂谷'], ['xuansha-crystal-vein', '玄煞晶脈深窟'], ['tiansha-stele-forest', '天煞鎮獄碑林'],
+    ['ancient-demon-remains-altar', '上古魔尊遺蛻祭壇'],
+  ],
+  'w-xianjie-manhuang': [
+    ['manhuang-blood-plain', '蠻荒血原'], ['bahuang-foothill', '八荒山麓'], ['true-spirit-totem-road', '真靈圖騰道'],
+    ['dahuang-ancestral-square', '大荒族祖庭廣場'], ['baize-holy-hall', '白澤聖殿'], ['yuemiao-goldenpeng-terrace', '岳冕金鵬台'],
+    ['wanling-blood-pool', '萬靈血池'],
+    ['zhenyan-ruin-gate', '真言廢墟山門'], ['broken-time-corridor', '殘破時間長廊'], ['dongyi-palace-ruin', '東乙宮遺址'],
+    ['dongyi-spirit-wood-forest', '東乙神木林'], ['liuhuo-ruin-hall', '流火殘殿'], ['huanchen-earth-hall', '幻塵土殿'],
+    ['jinyuan-revenge-stele', '金元復仇古碑'], ['shuiyan-palace-spring-pool', '水衍宮・光陰之水潭'], ['zhenyan-treasure-wheel-ruin', '真言寶輪殘殿'],
+    ['miluo-time-temple', '彌羅老祖時間神殿'],
+    ['qinghu-south-gate', '青狐聖城南門'], ['nine-tail-spring-market', '九尾靈泉坊'], ['husan-courtyard', '狐三別院'],
+    ['tianhu-ancestral-forbidden-forest', '天狐祖地禁林'], ['liuqi-illusion-palace', '柳岐老祖幻月殿'],
+    ['manhuang-frontline', '蠻荒前線防線'], ['tianting-blood-sacrifice-node', '天庭血祀破陣點'], ['true-spirit-alliance-terrace', '真靈王聯軍高台'],
+    ['manhuang-war-core', '蠻荒大戰核心戰場'],
+  ],
+  'w-xianjie-huijie': [
+    ['huijie-yinyang-rift', '灰界陰陽裂隙'], ['gray-mist-wilds', '灰霧荒野'], ['xisha-outer-ring', '洗煞池外圍'],
+    ['xisha-source-spring', '洗煞池本源泉眼'],
+    ['jiuyou-demon-city', '九幽魔城'], ['jiuyou-palace-front', '九幽魔宮前殿'], ['guhuang-bone-throne', '骨皇白骨座'],
+    ['xuhe-gray-immortal-tomb', '虛合族大羅灰仙古塚'], ['youluo-secret-hall', '幽絡秘殿'],
+    ['heihe-ferry', '黑河渡口'], ['heihe-tianzun-hall', '黑河天尊殿'], ['yinsha-drill-ground', '陰煞練兵場'], ['tian-gui-camp', '天鬼暗營'],
+    ['guangyuan-gate', '廣源齋大門'], ['qizhen-appraisal-tower', '奇珍鑑定樓'], ['gray-intel-vault', '灰界情報庫'],
+    ['three-force-pact-room', '三勢力盟約密室'], ['anti-tianting-conspiracy-hall', '灰界—輪迴殿反天庭密謀暗廳'],
+  ],
+  'w-xianjie-zhongtu': [
+    ['zhongtu-teleport-city', '中土傳送巨城'], ['xianyu-avenue', '仙域大道'], ['jiancha-envoy-office', '監察仙使署'],
+    ['tianting-reception-terrace', '天庭接引台'], ['nantianmen-outer-steps', '南天門外階'], ['nantianmen-guard-pass', '南天門守衛關'],
+    ['jiuyuan-gate', '九元觀山門'], ['zhenzong-array-eye', '九元鎮宗大陣陣眼'], ['waiguan-lecture-square', '外觀演道坪'],
+    ['gongshujiu-hall', '太乙副觀主殿'], ['liyuanjiu-hall', '李元究玄殿'], ['zhangtianping-forbidden-hall', '掌天瓶禁制偏殿'],
+    ['xuantian-gourd-vault', '玄天葫蘆秘庫'], ['miaofa-quiet-room', '妙法仙尊靜室'], ['jiuyuan-star-terrace', '九元觀星台'],
+    ['backmountain-escape-passage', '後山破陣逃亡密道'],
+  ],
+  'w-xianjie-lunhui': [
+    ['lunhui-passage', '輪迴空間暗道'], ['wuchang-return-hall', '無常歸宗殿'], ['jiaosan-council-hall', '蛟三聖女議事廳'],
+    ['wuyang-vice-hall', '武陽副殿主殿'], ['six-path-wheel-hall', '六道輪迴盤大殿'], ['heavenly-lunhui-pool', '天道輪迴池'],
+    ['asura-war-hall', '阿修羅戰堂'], ['lunhui-law-steles', '輪迴法則碑林'], ['past-life-hanli-room', '前世韓立時間密室'],
+    ['zhangtianping-awaken-altar', '掌天瓶靈覺醒壇'], ['anti-tianting-point-terrace', '反天庭聯盟點將台'],
+    ['huijie-manhuang-camp', '灰界—蠻荒聯軍營地'], ['cross-tianting-raid-portal', '跨天庭突襲傳送陣'],
+  ],
+  'w-xianjie-tianting': [
+    ['lingxiao-step-1', '凌霄天階・第一重'], ['lingxiao-step-2', '凌霄天階・第二重'], ['xianyu-no-law-corridor', '天庭仙獄・禁法長廊'],
+    ['xianyu-stargod-hall', '仙獄星官殿'], ['nine-heaven-gangfeng-gate', '九天罡風闕'], ['tianting-daobing-arena', '天庭道兵演武場'],
+    ['good-corpse-terrace', '善屍問道台'], ['evil-corpse-terrace', '惡屍問道台'], ['self-corpse-terrace', '自我屍問道台'],
+    ['time-source-sea', '時間本源海'], ['tianting-supreme-hall', '天庭至尊大殿'], ['transcendence-terrace', '超脫大道台'],
+  ],
+};
+
+// 每板塊的 2D 網格配置 [x0, y0, width]：以 row-major 格點排布，鄰接僅上下左右，方向不重複。
+const GRID = {
+  'w-xianjie-linghuan': [-8, 4, 8], 'w-xianjie-beihan': [-8, 12, 10], 'w-xianjie-heitu': [-8, -8, 7],
+  'w-xianjie-jinyuan': [4, 12, 11], 'w-xianjie-moyu': [16, 4, 13], 'w-xianjie-manhuang': [16, 24, 13],
+  'w-xianjie-huijie': [-24, 2, 9], 'w-xianjie-zhongtu': [4, -4, 8], 'w-xianjie-lunhui': [-24, -12, 7],
+  'w-xianjie-tianting': [30, -2, 6],
+};
+
+const PORTAL_LINKS = [
+  ['w-xianjie-linghuan/linghuan-dais', 'w-xianjie-beihan/beihan-plaza'],
+  ['w-xianjie-beihan/beihan-plaza', 'w-xianjie-heitu/heitu-wilds'],
+  ['w-xianjie-heitu/heitu-wilds', 'w-xianjie-jinyuan/jinyuan-city'],
+  ['w-xianjie-jinyuan/jinyuan-city', 'w-xianjie-moyu/moyu-space-rift'],
+  ['w-xianjie-moyu/moyu-space-rift', 'w-xianjie-manhuang/manhuang-blood-plain'],
+  ['w-xianjie-manhuang/manhuang-blood-plain', 'w-xianjie-huijie/huijie-yinyang-rift'],
+  ['w-xianjie-huijie/huijie-yinyang-rift', 'w-xianjie-zhongtu/zhongtu-teleport-city'],
+  ['w-xianjie-zhongtu/zhongtu-teleport-city', 'w-xianjie-lunhui/lunhui-passage'],
+  ['w-xianjie-lunhui/lunhui-passage', 'w-xianjie-tianting/lingxiao-step-1'],
+];
+
+// 核心角色出沒房（zone 本地房 id）。境界對齊 xianjie-sects.js XIANJIE_CHARACTERS。
+const CHAR_ROOMS = {
+  'w-xianjie-linghuan': [['husan', 'qinghu-island-pier'], ['lengyan-laozu', 'lengyan-quiet-room']],
+  'w-xianjie-beihan': [
+    ['bailiyan', 'bailiyan-peak'], ['huyan', 'huyan-cave'], ['yunni', 'yunni-pavilion'], ['xiongshan', 'xiongshan-hall'],
+    ['baishuyuan', 'baishuyuan-spring'], ['baifengyi', 'shengkui-beihan-post'], ['luoqinghai', 'cangliu-coldmarrow-hall'],
+    ['wushengdaoren', 'wusheng-main-hall'], ['luyuqing', 'beihan-palace-outer'], ['moyugray', 'taiyi-seal-cave'], ['yinchengquan', 'fuling-sword-square'],
+  ],
+  'w-xianjie-heitu': [['jiaosan', 'jiaosan-secret-room'], ['chirong', 'chirong-intel-pavilion']],
+  'w-xianjie-jinyuan': [['dongfangbai', 'dongfangbai-hall'], ['ziling', 'xiaoyao-inner-hall']],
+  'w-xianjie-moyu': [
+    ['shichuankong', 'shichuankong-arena'], ['shikongjie', 'shikongjie-altar'], ['guqianxun', 'xuancheng-lord-manor'], ['ekuai', 'kuicheng-lord-hall'],
+  ],
+  'w-xianjie-manhuang': [
+    ['baize', 'baize-holy-hall'], ['yuemiao', 'yuemiao-goldenpeng-terrace'], ['liuqi', 'liuqi-illusion-palace'],
+    ['muyan', 'dongyi-palace-ruin'], ['jinyuanzi', 'jinyuan-revenge-stele'], ['heze', 'shuiyan-palace-spring-pool'], ['miluo', 'miluo-time-temple'],
+  ],
+  'w-xianjie-huijie': [
+    ['moguagn', 'xuhe-gray-immortal-tomb'], ['guohuang', 'guhuang-bone-throne'], ['youluo', 'youluo-secret-hall'], ['xishatianzun', 'xisha-source-spring'],
+  ],
+  'w-xianjie-zhongtu': [['gongshujiu', 'gongshujiu-hall'], ['liyuanjiu', 'liyuanjiu-hall']],
+  'w-xianjie-lunhui': [['lunhui-dianzhu', 'past-life-hanli-room'], ['wuyang', 'wuyang-vice-hall']],
+  'w-xianjie-tianting': [['guhuojin', 'tianting-supreme-hall'], ['qimozi', 'xianyu-stargod-hall']],
+};
+const CHAR_LEVEL = {
+  husan: 3050, 'lengyan-laozu': 2520, bailiyan: 2788, huyan: 2680, yunni: 2560, xiongshan: 2650, baishuyuan: 2240,
+  baifengyi: 2710, luoqinghai: 2880, wushengdaoren: 3400, luyuqing: 2520, moyugray: 3120, yinchengquan: 2920,
+  jiaosan: 3920, chirong: 3100, dongfangbai: 3620, ziling: 2860, shichuankong: 3580, shikongjie: 4260,
+  guqianxun: 3410, ekuai: 3440, baize: 4380, yuemiao: 4200, liuqi: 4080, muyan: 4000, jinyuanzi: 4000, heze: 4050,
+  miluo: 4400, moguagn: 3520, guohuang: 3700, youluo: 3650, xishatianzun: 3680, gongshujiu: 3280, liyuanjiu: 3220,
+  'lunhui-dianzhu': 4480, wuyang: 3980, guhuojin: 4599, qimozi: 4150,
+};
+const CHAR_DROPS = {
+  'lengyan-laozu': ['xian/xiaobeidou-yugjian'],
+  huyan: ['xian/zhenyan-hualun-yugjian', 'xian/zhongshui-zhenlun'],
+  wushengdaoren: ['xian/wusheng-minghan-ling', 'xian/suiyue-shendeng'],
+  baifengyi: ['xian/wankui-xianhe'],
+  muyan: ['xian/dongyi-kurong-yugjian', 'xian/dongyi-shenmu-zhang'],
+  jinyuanzi: ['xian/huanchen-baodian-yugjian'],
+  heze: ['xian/shuiyan-sishi-yugjian', 'xian/xuantian-gourd'],
+  miluo: ['xian/daxing-wuxing-yujian'],
+  guqianxun: ['xian/zhenyu-xuansha-bei'],
+  ekuai: ['xian/xuansha-jibing-sui'],
+  shichuankong: ['xian/yingang-kongjian-yugjian', 'xian/yingang-liekong-ren'],
+  shikongjie: ['xian/shikongjie-zhanji'],
+  liuqi: ['xian/jiuwei-huanyue-jing'],
+  jiaosan: ['xian/wuchang-mask'],
+  xishatianzun: ['xian/xisha-qingling-ye'],
+  gongshujiu: ['xian/xuantian-gourd', 'xian/jiuyuan-suotian-zhentu', 'xian/taiyi-yuxian-dan'],
+  dongfangbai: ['xian/jinyuan-fenguang-jian'],
+  ziling: ['xian/liuyun-zidian-jian'],
+  moguagn: ['xian/xuhe-gray-body'],
+  'lunhui-dianzhu': ['xian/liudao-lunhui-yugjian', 'xian/liudao-lunhui-pan', 'xian/zhanshanshi-xiang'],
+  qimozi: ['xian/duanshi-liuhuo-yugjian'],
+  guhuojin: ['xian/zhangtianping-unsealed'],
+  baize: ['xian/daxing-wuxing-yujian'],
+};
+// 無常盟秘店掌柜：全部 32 件仙界奇物皆可於此購得（保底取得來源，可典當／販賣）。
+const XIAN_SHOPKEEPER = { zone: 'w-xianjie-heitu', room: 'wuchang-store-front', id: 'wuchang-steward', name: '無常盟掌櫃', level: 2600 };
+
+function gridLayout(ids, [x0, y0, w]) {
+  const coords = {};
+  ids.forEach((id, i) => { coords[id] = [x0 + (i % w), y0 - Math.floor(i / w)]; });
+  const edges = [];
+  ids.forEach((id, i) => {
+    if (i === 0) return;
+    const col = i % w;
+    edges.push([col > 0 ? ids[i - 1] : ids[i - w], id]);
+  });
+  return { coords, edges };
+}
+
+const DIRS = [
+  [0, -1, 'north'], [0, 1, 'south'], [-1, 0, 'west'], [1, 0, 'east'],
+];
+function dirBetween(a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  for (const [ddx, ddy, name] of DIRS) if (ddx === dx && ddy === dy) return name;
+  return null;
+}
+const REV = { north: 'south', south: 'north', east: 'west', west: 'east' };
+
+function flagsFor(rid, name) {
+  const safe = /城|客棧|坊市|集市|店|樓|殿|宮|堂|廳|閣|居|院|密室|暗閣|靜室|哨塔|關$|台$|廣場|大道|坊|營|村/.test(name);
+  const flags = ['spirit_rich', 'xianjie'];
+  if (safe) flags.push('safe', 'city');
+  else flags.push('outdoor');
+  if (/客棧|靈泉坊|大廳/.test(name)) flags.push('inn');
+  if (/坊市|集市|店|樓|拍賣行/.test(name)) flags.push('shop');
+  if (/秘境|裂隙|密道|暗道|古塚|封印窟|裂谷|晶脈|深窟|碑林|遺址|廢墟/.test(name)) flags.push('boss-room');
+  return flags;
+}
+
+function makeNpc(zone, key, name, level, opts = {}) {
+  const cat = opts.cat || 'spells';
+  const skills = { force: level, [cat]: level, dodge: level, parry: level, literate: Math.min(level, 150) };
+  const desc = opts.desc || `${name}——仙界${opts.title || '修士'}，周身仙靈力深沉如海。`;
+  const drops = (opts.drops || []).map((id) => ({ item: id, chance: 0.55 }));
+  const npc = {
+    name, title: opts.title || `仙界${name}`, ids: [name, key, ...(opts.aliases || [])], gender: opts.gender || 'male',
+    level, desc, kind: 'npc', zone, flags: [...new Set(['spar', ...(opts.flags || [])])],
+    skills, enable: {}, weapon: opts.weapon || 'common/wand', wear: [], abilities: [],
+    attackMsgs: [`$N周身仙光流轉，一擊轟向$n的$l！`, `$N掐訣催動仙靈力，光芒直取$n的$l！`],
+    drops, ask: opts.ask || { 來歷: `${name}：${opts.title || '仙界修士'}。`, 仙界: '仙界自靈寰界飛昇，十大界域各據一方；天庭以時間法則鎮壓萬界。' },
+    _xianjie: true, _v114: true,
+  };
+  if (opts.shop) npc.shop = { sells: opts.shop };
+  if (opts.extraMenu) npc.ask = { ...npc.ask, ...opts.extraMenu };
+  return [key, npc];
+}
+
+function buildZone(region) {
+  const zoneId = region.zone;
+  const specs = ROOM_SPECS[zoneId];
+  if (!specs || specs.length !== region.rooms) throw new Error(`xianjie-world: ${zoneId} 房間數不符（${specs?.length} ≠ ${region.rooms}）`);
+  const ids = specs.map(([id]) => id);
+  const { coords, edges } = gridLayout(ids, GRID[zoneId]);
+  const rooms = {};
+  for (const [rid, name] of specs) {
+    rooms[rid] = {
+      id: rid, name, zone: zoneId, flags: flagsFor(rid, name), aura: 'spirit_rich',
+      desc: `${region.name}・${name}——${region.desc}`,
+      details: { 地勢: `${name}位於${region.name}（${region.levels}）境內。`, 傳聞: `${region.name}仙靈氣濃郁，藏有仙器與機緣。` },
+      exits: {}, spawns: [], portals: [],
+      x: coords[rid][0], y: coords[rid][1], z: 0, floor: 0, block: zoneId, levelBand: region.levels,
+    };
+  }
+  for (const [a, b] of edges) {
+    const d = dirBetween(coords[a], coords[b]);
+    if (!d || rooms[a].exits[d] || rooms[b].exits[REV[d]]) throw new Error(`xianjie-world: ${zoneId} ${a}↔${b} 方向衝突`);
+    rooms[a].exits[d] = `${zoneId}/${b}`;
+    rooms[b].exits[REV[d]] = `${zoneId}/${a}`;
+  }
+  return { id: zoneId, name: region.name, block: zoneId, region: region.name, aura: 'spirit_rich', rooms, npcs: {}, items: {} };
+}
+
+const charDefs = new Map();
+const charRooms = new Map();
+export const XIANJIE_ZONE_DEFS = Object.freeze(XIANJIE_ZONE_IDS.map((zoneId) => {
+  const region = XIANJIE_REGIONS.find((r) => r.zone === zoneId);
+  const zone = buildZone(region);
+  for (const [cid, rid] of CHAR_ROOMS[zoneId] || []) {
+    const ch = XIANJIE_CHARACTERS_BY_ID[cid];
+    if (!ch) continue;
+    const [key, def] = makeNpc(zoneId, cid, ch.name, CHAR_LEVEL[cid] || 2600, {
+      title: ch.realm, desc: `${ch.name}：${ch.realm}。${ch.note}`,
+      flags: ['boss', 'main'], drops: CHAR_DROPS[cid] || [],
+      aliases: cid === 'bailiyan' ? ['百里炎道主'] : [],
+    });
+    zone.npcs[key] = def;
+    charDefs.set(`${zoneId}/${key}`, def);
+    charRooms.set(`${zoneId}/${key}`, rid);
+    zone.rooms[rid].spawns.push({ npc: key, max: 1 });
+  }
+  // 無常盟掌櫃（全 32 件仙界奇物販售來源）
+  if (zoneId === XIAN_SHOPKEEPER.zone) {
+    const [key, def] = makeNpc(zoneId, XIAN_SHOPKEEPER.id, XIAN_SHOPKEEPER.name, XIAN_SHOPKEEPER.level, {
+      title: '無常盟秘店掌櫃', flags: ['shopkeeper', 'guide'],
+      shop: XIANJIE_ITEMS.map((x) => x.id),
+      desc: '無常盟秘店掌櫃半張臉藏在面具後，語氣不疾不徐；架上仙界奇物、秘笈與突破丹藥一應俱全。',
+      ask: { 無常盟: '無常盟總壇黑土仙域，取無常面具即可兼修；暗殺、情報與輪迴殿外圍皆經此處。', 仙界奇物: '仙界三十三奇物，本店皆有標價，亦可典當秘笈。' },
+    });
+    def.flags = [...new Set([...def.flags, 'shopkeeper'])];
+    zone.npcs[key] = def;
+    zone.rooms[XIAN_SHOPKEEPER.room].spawns.push({ npc: key, max: 1 });
+  }
+  return zone;
+}));
+
+export const XIANJIE_NPC_IDS = Object.freeze(
+  XIANJIE_ZONE_DEFS.flatMap((z) => Object.keys(z.npcs).map((k) => `${z.id}/${k}`)),
+);
+
+export const XIANJIE_GEOGRAPHY = Object.freeze(Object.fromEntries(
+  XIANJIE_ZONE_DEFS.map((z) => [z.id, Object.freeze({
+    name: z.name,
+    coords: Object.freeze(Object.fromEntries(Object.values(z.rooms).map((r) => [r.id, [r.x, r.y]]))),
+    edges: Object.freeze(Object.values(z.rooms).flatMap((r) => Object.entries(r.exits)
+      .filter(([, to]) => to > r.zone + '/' || true).map(([dir, to]) => [r.id, to.split('/')[1], dir]))),
+  })]),
+));
+
+/**
+ * 掛載仙界十板塊 193 房與 17 勢力/32 奇物。冪等；回傳 { rooms, portals, zones }。
+ */
+export function installXianjieWorld(world) {
+  if (!world?.protos) return { rooms: 0, portals: 0, zones: 0 };
+  if (world.xianjieInstalled) return { rooms: world.xianjieRoomCount || 0, portals: world.xianjiePortalCount || 0, zones: XIANJIE_ZONE_IDS.length };
+  installXianjieArts(world.content?.skills);
+  installXianjieItems(world);
+  world.xianjieInstalled = true;
+  for (const zone of XIANJIE_ZONE_DEFS) {
+    if (!world.zones.has(zone.id)) world.mountZone(zone, { reset: false });
+  }
+  for (const zone of XIANJIE_ZONE_DEFS) {
+    const mounted = world.zones.get(zone.id);
+    if (mounted) world.resetZone(mounted);
+  }
+  // 跨域傳送陣（雙向）＋仙界房東向 portal。
+  let portals = 0;
+  for (const [from, to] of PORTAL_LINKS) {
+    const a = world.room(from), b = world.room(to);
+    if (!a || !b) continue;
+    if (!a.portals.some((p) => p.to === to)) { a.portals.push({ to, label: `傳送至${b.name}`, kind: 'teleport' }); portals++; }
+    if (!b.portals.some((p) => p.to === from)) { b.portals.push({ to: from, label: `傳送至${a.name}`, kind: 'teleport' }); portals++; }
+  }
+  world.xianjieRoomCount = XIANJIE_ZONE_DEFS.reduce((n, z) => n + Object.keys(z.rooms).length, 0);
+  world.xianjiePortalCount = portals;
+  world.xianjieZoneIds = [...XIANJIE_ZONE_IDS];
+  return { rooms: world.xianjieRoomCount, portals, zones: XIANJIE_ZONE_IDS.length };
+}
+
+export default XIANJIE_ZONE_DEFS;
