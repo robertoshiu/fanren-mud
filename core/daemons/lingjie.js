@@ -1043,6 +1043,7 @@ const lingjieDaemon = {
     const id = victim.protoId || victim.id || '';
     if (id === MALIANG_ID) { s.maliangSlain = true; s.maliangSlainAt = this.world.pulses || 0; }
     if (id === LEIPENG_ID) { s.leipengSlain = true; }
+    try { this.jingzheGuideOnKill(killer, victim); } catch { /* 引導鉤子失敗不影響擊殺 */ }
     const sg = this._sagaEnsure(killer);
     if (sg) {
       const vid = String(victim.protoId || victim.id || '');
@@ -1065,6 +1066,7 @@ const lingjieDaemon = {
   onAsk(p, npc, topic) {
     if (!p || !npc) return false;
     const id = typeof npc === 'string' ? npc : (npc.protoId || npc.id || '');
+    try { this.jingzheGuideOnAsk(p, npc, topic); } catch { /* 引導鉤子失敗不影響對話 */ }
     if (id !== 'w-lingjie-mojie/niepan-shizu') return false;
     if (!/梵聖真魔功|涅槃三變|三頭六臂|涅槃三变|三头六臂/.test(String(topic || ''))) return false;
     // 進行中的主線 ask 步驟也要能完成：先靜默學會，再讓 story 處理推進。
@@ -1342,6 +1344,12 @@ const lingjieDaemon = {
     const raw = String(choice ?? '').trim();
     if (!s?.active) return '你尚未踏入靈界篇；驚蟄十二變的完整法相須在靈界開啟。\n';
     if (!raw || /^(status|狀態|状态|list|show|查看)$/i.test(raw)) return this.transformStatusText(p);
+    if (/^(switch|切換|切换)/i.test(raw)) {
+      if (!this.sagaState(p)?.formDualSwitch) return '【尚未解鎖】修成《驚蟄十二變》四變（4/12）後可戰中無冷卻切換法相（transform switch <真靈>）。\n';
+      const target = raw.replace(/^(switch|切換|切换)\s*/i, '').trim();
+      if (!target) return `用法：transform switch <真靈>（目前法相：${s.activeForm ? (resolveJingzheForm(s.activeForm)?.name || s.activeForm) : '未展開'}）。\n`;
+      return this.transform(p, target);
+    }
     if (/^(off|none|clear|revert|收起|解除|收法相|取消|復原|复原)$/i.test(raw)) {
       if (!s.activeForm) return '目前並未展開任何真靈法相。\n';
       const nm = resolveJingzheForm(s.activeForm)?.name || s.activeForm;
@@ -1372,8 +1380,10 @@ const lingjieDaemon = {
     ].join('\n') + '\n';
   },
 
-  formsText() {
-    return '【驚蟄十二變・十二真靈】\n' + JINGZHE_FORMS.map((f) => `  ${String(f.no).padStart(2, ' ')}. ${f.name}（${f.tier}，L${f.minLevel}+）｜${f.source}｜${f.passive}`).join('\n') + '\n';
+  formsText(p = null) {
+    const base = '【驚蟄十二變・十二真靈】\n' + JINGZHE_FORMS.map((f) => `  ${String(f.no).padStart(2, ' ')}. ${f.name}（${f.tier}，L${f.minLevel}+）｜${f.source}｜${f.passive}`).join('\n') + '\n';
+    if (p && this.ensureState(p)?.active) return base + '\n' + this.jingzheGuideText(p);
+    return base;
   },
 
   // ── v113 原著經典劇情：佛門舍利／明王訣、驚蟄十二訣高階獎勵、蟹道人五階覺醒 ──
@@ -1822,6 +1832,7 @@ const lingjieDaemon = {
     xs.xuankong = Math.max(Number(xs.xuankong) || 0, xk);
     xs.silk = Math.max(Number(xs.silk) || 0, Math.floor((L - 2027) / 60));
     if (L >= 2027 && !this.world.xianjieInstalled) this.installXianjie();
+    this.syncAscension(p);
     return xs;
   },
   xianLawMastered(p) {
@@ -1885,6 +1896,198 @@ const lingjieDaemon = {
       '  指令：lingjie xianjie｜lingjie xianjie install｜lingjie xianjie law <時間|空間|輪迴>｜lingjie xianjie corpse <善|惡|自我>｜lingjie xianjie merge｜lingjie xianjie status。',
     ].join('\n') + '\n';
   },
+  // ── v115 驚蟄十二變完整引導任務鏈（金悅→天鵬試煉→越隆總綱→四階段→仙界真靈萬象昇華）──
+  jingzheGuide(p) {
+    const s = this.ensureState(p);
+    if (!s) return null;
+    if (!s.jingzheGuide || typeof s.jingzheGuide !== 'object' || Array.isArray(s.jingzheGuide)) s.jingzheGuide = {};
+    const g = s.jingzheGuide;
+    if (!Number.isFinite(Number(g.step))) g.step = 0;
+    if (typeof g.charter !== 'boolean') g.charter = false;
+    if (!Number.isFinite(Number(g.stage))) g.stage = 0;
+    if (!Array.isArray(g.refined)) g.refined = [];
+    const fc = this.formCount(p);
+    const stage = fc >= 12 ? 4 : fc >= 9 ? 3 : fc >= 6 ? 2 : fc >= 3 ? 1 : 0;
+    if (stage > Number(g.stage)) g.stage = stage;
+    return g;
+  },
+  jingzheGuideOnAsk(p, npc, topic) {
+    if (!p?.isPlayer) return;
+    const id = typeof npc === 'string' ? npc : (npc?.protoId || npc?.id || '');
+    const tp = String(topic || '');
+    if (!/驚蟄|惊蛰|十二變|十二变|真靈|真灵|總綱|总纲|天鵬試煉|天鹏试炼/.test(tp)) return;
+    const g = this.jingzheGuide(p);
+    if (!g) return;
+    let note = '';
+    if (/jinyue-xianzi/.test(id)) {
+      if (g.step < 1) { g.step = 1; note = '【驚蟄引導 Step 01】初聞真靈變：人族亦可藉真靈精血修習飛靈秘術。下一步：前往天鵬試煉台，向白璧討教（或完成試煉）並向雷蘭請益。'; }
+    } else if (/leilan/.test(id)) {
+      if (g.step < 2) { g.step = 2; note = '【驚蟄引導 Step 02】天鵬試煉考驗：天鵬雙聖已認可你的肉身承受力。下一步：持天鵬試煉憑證至飛靈聖城越隆大殿，ask 越隆老祖 about 驚蟄十二變總綱。'; }
+    } else if (/yuelong-laozu/.test(id)) {
+      if (g.step < 2) g.step = 2;
+      if (!g.charter) { g.charter = true; note = '【驚蟄引導 Step 03】越隆授總綱：獲傳《驚蟄十二訣》總綱！解鎖 refine blood <真血>（靈脈密室煉化）與 transform <法相>；可開始四階段十二真靈血脈試煉。'; }
+    } else if (/baize/.test(id)) {
+      if (g.charter && g.stage < 2) note = '【驚蟄引導・第二階】蠻荒三尊試煉：雷鵬古巢／苦靈島冰鳳／蠻荒真靈血池，修成六變或以上可續行。';
+    } else if (/yuelong-laozu|baize/.test(id) && g.charter && g.stage >= 4) {
+      note = '【驚蟄引導・仙界延續】真靈仙血重鑄：已修成十二變，可於蠻荒大荒族祖庭以萬靈血池洗鍊為仙界《真靈萬象身》。';
+    }
+    if (note) { try { p.tell?.(`{HIY}${note}{NOR}\n`); } catch { /* 無訊息通道 */ } }
+  },
+  jingzheGuideOnKill(p, victim) {
+    const id = String(victim?.protoId || victim?.id || '');
+    const nm = String(victim?.name || '');
+    if (!/baibi/.test(id) && nm !== '白璧') return;
+    const g = this.jingzheGuide(p);
+    if (!g) return;
+    if (g.step < 2) {
+      g.step = 2;
+      try { p.tell?.('{HIY}【驚蟄引導 Step 02】天鵬試煉過關：白璧敗退，肉身承受力已證；下一步前往越隆大殿 ask 越隆老祖 about 驚蟄十二變總綱。{NOR}\n'); } catch { /* 無訊息通道 */ }
+    }
+  },
+  jingzheGuideText(p) {
+    const g = this.jingzheGuide(p);
+    if (!g) return '你尚未踏入靈界篇。\n';
+    const s = this.pets;
+    const fc = this.formCount(p);
+    const steps = [
+      `Step 01 初聞真靈變（金悅仙子・金悅閣）：${g.step >= 1 ? '✔' : '○'}`,
+      `Step 02 天鵬試煉考驗（白璧／雷蘭・天鵬試煉台）：${g.step >= 2 ? '✔' : '○'}`,
+      `Step 03 越隆授總綱（越隆老祖・越隆聖殿）：${g.charter ? '✔ 已得《驚蟄十二訣》總綱' : '○'}`,
+    ];
+    const stageNames = ['第一階・飛靈啟變（山嶽巨猿／游天鯤鵬／五色孔雀，3 變）', '第二階・神禽雷鳳（金翅雷鵬／真鳳／真龍，6 變）', '第三階・古獸鎮域（墨麒麟／上古玄武／蜃龍，9 變）', '第四階・八荒圓滿（青鸞／上古騰蛇／羅睺，12 變）'];
+    const stageLines = stageNames.map((n, i) => `  ${n}：${g.stage >= i + 1 ? '✔' : '○'}`);
+    const ascended = p.fanren?.xianjie && Number(this.world?.d?.leveling?.levelOf?.(p) || 1) >= 2789;
+    return [
+      '══════ 《驚蟄十二變》完整引導任務鏈 ══════',
+      ...steps.map((x) => `  ${x}`),
+      '  四階段・十二真靈血脈（於 aura: spirit_rich 靈脈密室 refine blood <真血>）：',
+      ...stageLines,
+      `  目前進度：已修 ${fc}/12 變｜${g.charter ? 'refine blood 已解鎖' : '尚未取得總綱（refine blood 未解鎖）'}｜4 變：${fc >= 4 ? '✔' : '○'} 雙相切換｜8 變：${fc >= 8 ? '✔' : '○'} 真靈威壓｜12 變：${fc >= 12 ? '✔' : '○'} 十二真靈合一`,
+      `  仙界延續（L2789+ 大荒族祖庭）：${ascended ? '可觸發【真靈仙血重鑄】→ 仙界《真靈萬象身》' : '尚未抵達仙界（目前未達 L2789）'}`,
+      '  指令：blood list｜refine blood <真血>｜transform <真靈>｜transform switch <真靈>｜lingjie jingzhe。',
+    ].join('\n') + '\n';
+  },
+  refineBlood(p, itemRef = '') {
+    const F = this.world?.d?.fanren;
+    const s = this.ensureState(p);
+    if (!s?.active) return '你尚未踏入靈界篇；驚蟄十二變的完整法相須在靈界開啟。\n';
+    const raw = String(itemRef || '').trim();
+    const g = this.jingzheGuide(p);
+    if (!raw || /^(status|狀態|状态|list|查看)$/i.test(raw)) return this.jingzheGuideText(p);
+    if (!g.charter) return '【未得總綱】《驚蟄十二訣》總綱須先完成引導：金悅仙子 ask 驚蟄十二變 → 天鵬試煉台勝白璧／問雷蘭 → 越隆大殿 ask 越隆老祖 about 驚蟄十二變，方可 refine blood <真血>。\n';
+    if (!F.canJingzheTransform(p)) return '【靈氣不足】煉化真靈精血須於 aura: spirit_rich 靈脈密室（耗時 1 回合淬體）。\n';
+    const alt = resolveJingzheAlternate(raw);
+    const form = alt ? JINGZHE_FORM_BY_ID[alt.formId] : resolveJingzheForm(raw);
+    if (!form) return `沒有「${raw}」這種真靈精血；可選：${JINGZHE_FORMS.map((f) => f.name).join('、')}。\n`;
+    const bloodKey = alt ? alt.bloodItem : form.bloodItem;
+    const already = alt ? !!s.alternates[alt.id] : !!s.bloods[form.id];
+    if (already) {
+      return `【${alt ? alt.name : form.name}】真血早已煉化（${this.bloodCount(p)}/12），無須重複淬鍊。\n${this.jingzheGuideText(p)}`;
+    }
+    if (Number(F.levelOf(p)) < form.minLevel) return `【境界不足】煉化「${alt ? alt.name : form.name}」真血須達 L${form.minLevel}（目前 L${F.levelOf(p)}）。\n`;
+    const inv = p.inv || [];
+    const match = inv.find((it) => SHORT(it.protoId) === bloodKey
+      || (form.id === 'kumpeng' && SHORT(it.protoId) === 'tianpeng-feather')
+      || (form.id === 'wuse' && SHORT(it.protoId) === 'wuse-peacock-feather'));
+    if (!match) return `你身上沒有「${alt ? alt.bloodName : form.bloodName}」；來源：${form.source}（${this.world.room(form.sourceRoom)?.name || form.sourceRoom}）。\n`;
+    match.moveTo?.(null);
+    if (alt) s.alternates[alt.id] = { at: this.world.pulses || 0, formId: alt.formId, source: 'refine' };
+    else s.bloods[form.id] = { at: this.world.pulses || 0, source: form.source, fromRefine: true };
+    if (!g.refined.includes(bloodKey)) g.refined.push(bloodKey);
+    this.syncSaga(p, s);
+    const g2 = this.jingzheGuide(p);
+    const fc = this.formCount(p);
+    return [
+      `{HIY}【驚蟄十二變・煉化${alt ? alt.name : form.name}】你於靈脈密室以靈氣淬鍊精血一回合，真靈法相共鳴成形（${fc}/12）。{NOR}`,
+      `  已解鎖：${form.passive}`,
+      `  引導進度：第 ${g2.stage}/4 階${g2.stage >= 2 ? '（4 變・雙相切換已解鎖）' : ''}${g2.stage >= 3 ? '（8 變・真靈威壓已解鎖）' : ''}${g2.stage >= 4 ? '（12 變・十二真靈合一已解鎖）' : ''}`,
+    ].join('\n') + '\n';
+  },
+  // ── v115 靈界飛昇仙界完整導引（check／start／exchange＋五階段狀態機）──
+  ascensionState(p) {
+    const g = this.jingzheGuide(p);
+    if (!g) return null;
+    if (!g.ascension || typeof g.ascension !== 'object' || Array.isArray(g.ascension)) g.ascension = null;
+    return g.ascension;
+  },
+  ascendCheckText(p) {
+    const F = this.world.d.fanren;
+    const L = F.levelOf(p);
+    const s = this.ensureState(p);
+    const fc = this.formCount(p);
+    const doneMain = !!(p.quests?.linesDone?.includes('w-lingjie-fengyuan') || s?.maliangSlain || s?.saga?.kills?.liujiShizu);
+    const ad = this.ascensionState(p);
+    const lines = [
+      '══════ 靈界飛昇仙界・前置檢核（L2026 → L2027）══════',
+      `  ① 修為境界：${L >= 2026 ? '✔' : '○'} 達靈界大乘圓滿 L2026（目前 L${L}）${L < 2026 ? '——前往魔界單挑始祖或風元血祭終戰累積大乘修為' : ''}`,
+      `  ② 主線進度：${doneMain ? '✔' : '○'} 完成靈界終章「風元血祭・斬真仙馬良」${doneMain ? '' : '——請回防風元大陸血祭祭壇'}`,
+      `  ③ 防劫籌備（選配）：${s?.saga?.relic || fc >= 8 ? '✔' : '○'} 佛門金剛舍利或驚蟄十二變 ≥8 變可降雷劫傷害（驚蟄 ${fc}/12；舍利 ${s?.saga?.relic ? '有' : '無'}）`,
+      `  ④ 靈寵與傀儡收納：✔ 所有出戰靈寵（${this.world.d.pet ? Object.keys(p.pets || {}).length : 0} 位靈寵名冊）與蟹道人自動收入靈獸環／儲物戒同行，將隨同飛昇並開啟仙界化形進階線`,
+      '  ⑤ 仙界篇開局：渡飛昇雷劫入真仙（L2027）→ 高升截殺・空間風暴 → 靈寰界落魄山谷甦醒（記憶封塵／仙竅受損）→ 冷焰宗玄竅重塑 → 靈寰跨界飛昇台入北寒仙域。',
+      ad ? `  目前飛昇進度：第 ${ad.stage}/5 階段｜記憶封塵：${ad.memorySealed ? '是' : '已解'}｜仙竅受損：${ad.meridianDamaged ? '是' : '已癒'}` : '  目前飛昇進度：尚未開始（輸入 ascend start 於飛昇接引台啟動飛昇雷劫）',
+      '  指令：ascend start（於仙界接引台啟動飛昇雷劫）｜ascend exchange <n>（10,000 靈石 → n 仙元石）｜ascend check。',
+    ];
+    return lines.join('\n') + '\n';
+  },
+  startAscension(p) {
+    const F = this.world.d.fanren;
+    const L = F.levelOf(p);
+    const s = this.ensureState(p);
+    if (!s?.active) return '你尚未踏入靈界篇。\n';
+    const doneMain = !!(p.quests?.linesDone?.includes('w-lingjie-fengyuan') || s?.maliangSlain || s?.saga?.kills?.liujiShizu);
+    const missing = [];
+    if (L < 2026) missing.push(`修為未達大乘圓滿 L2026（目前 L${L}）`);
+    if (!doneMain) missing.push('尚未完成「風元血祭・斬真仙馬良」');
+    if (missing.length) return `【飛昇未備】${missing.join('；')}。輸入 ascend check 查看完整檢核。\n`;
+    const roomId = String(p.room?.()?.id || '');
+    if (!roomId.endsWith('/feisheng-immortal-dais')) return `【地點不符】飛昇雷劫須於靈界「飛昇仙界接引台」（${START_IMMORTAL_DAIS}）啟動；請先前往接引台。\n`;
+    return this.world.d.cultivate.breakthrough(p);
+  },
+  beginAscensionStage3(p) {
+    const g = this.jingzheGuide(p);
+    if (!g) return null;
+    g.ascension = { stage: 3, wave: 3, memorySealed: true, meridianDamaged: true, startedAt: this.world.pulses || 0 };
+    const dest = this.world.room('w-xianjie-linghuan/luopo-valley');
+    if (dest && p?.moveTo) { try { p.moveTo(dest); } catch { /* 傳送失敗保留原地 */ } }
+    try {
+      p?.tell?.('{HIM}【飛昇通道・高升截殺與空間風暴】飛昇雷劫剛散，仙使「高升」自通道現身阻截；掌天瓶護主爆開空間裂縫，你被捲入下界靈寰界——記憶封塵、仙竅受損……{NOR}\n');
+      p?.tell?.('{HIY}【靈寰界・落魄山谷甦醒】你在落魄山谷醒來（L2027 真仙初期，仙界位面）。往東出海經青狐島（狐三初遇）→ 紅月島 → 古雲大陸浮山城；至冷焰宗修習《小北斗星元功》重塑玄竅，再赴高升客棧解開記憶封塵。{NOR}\n');
+    } catch { /* 無訊息通道 */ }
+    return g.ascension;
+  },
+  syncAscension(p) {
+    const ad = this.ascensionState(p);
+    if (!ad || !p?.isPlayer) return ad;
+    const L = Number(this.world?.d?.leveling?.levelOf?.(p) || 0);
+    const rid = String(p.room?.()?.id || '');
+    if (ad.stage === 3) {
+      const hasSkill = Number(p.skills?.['xiaobeidou-xingyuan-gong']) > 0;
+      if (L >= 2050 || hasSkill) {
+        ad.stage = 4; ad.meridianDamaged = false;
+        try { p.tell?.('{HIY}【玄竅重塑】修習《小北斗星元功》引北斗星力入體，受損仙竅徹底修復並開啟仙界玄竅！{NOR}\n'); } catch { /* 選配 */ }
+      }
+    }
+    if (ad.stage === 4 && (rid.endsWith('/fushan-inn') || rid.endsWith('/inn-cellar'))) {
+      ad.memorySealed = false;
+      try { p.tell?.('{HIY}【記憶封塵解除】高升客棧陰謀被破，於地下暗窖接觸無常盟，封塵記憶盡復！往靈寰跨界飛昇台可正式踏入北寒仙域。{NOR}\n'); } catch { /* 選配 */ }
+    }
+    if (ad.stage >= 4 && rid.endsWith('/linghuan-dais') && L >= 2150) {
+      ad.stage = 5;
+      try { p.tell?.('{HIY}【正式踏入北寒仙域】靈寰跨界飛昇台啟動，傳送至北寒傳送坪；北寒四大宗門（燭龍道、蒼流宮、伏凌宗、聖傀門）與冥寒仙府主線開啟。{NOR}\n'); } catch { /* 選配 */ }
+    }
+    return ad;
+  },
+  exchangeXianyuan(p, arg = '') {
+    const raw = String(arg || '').trim();
+    const n = Math.max(1, Math.floor(Number(raw) || 1));
+    const cost = n * 10000;
+    const gold = Number(p?.gold) || 0;
+    if (gold < cost) return `【仙元石兌換】10,000 靈石 = 1 仙元石；兌換 ${n} 枚需 ${cost} 靈石（目前 ${gold}）。\n`;
+    p.gold = gold - cost;
+    const xs = this.xianState(p);
+    if (xs) xs.xianyuanShi = (Number(xs.xianyuanShi) || 0) + n;
+    return `已以 ${cost} 靈石兌換 ${n} 仙元石（目前仙元石：${xs?.xianyuanShi ?? n}；1 仙元石 = 10,000 靈石）。\n`;
+  },
   command(p, arg) {
     const raw = String(arg || '').trim();
     const parts = raw ? raw.split(/\s+/) : [];
@@ -1905,7 +2108,7 @@ const lingjieDaemon = {
     if (/^(wash|洗靈|洗灵|洗靈池|洗灵池)$/.test(sub)) return this.wash(p, rest);
     if (/^(nirvana|fansheng|涅槃|梵聖|梵圣)$/.test(sub)) return this.nirvanaText(p);
     if (/^(yuanci|元磁|元磁神光)$/.test(sub)) return (rest ? this.learnYuanci(p) : this.yuanciText(p));
-    if (/^(forms|十二變|十二变|jingzhe|驚蟄|惊蛰)$/.test(sub)) return this.formsText();
+    if (/^(forms|十二變|十二变|jingzhe|驚蟄|惊蛰)$/.test(sub)) return p.tell(this.formsText(p));
     if (/^(saga|原著|剧情|劇情)$/.test(sub)) {
       if (/^(minghe|神乳|冥河神乳|飲用|饮用)/i.test(rest)) return p.tell(this.drinkMinghe(p));
       return p.tell(this.sagaText(p));

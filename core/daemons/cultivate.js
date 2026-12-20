@@ -308,7 +308,8 @@ export default {
     const trialCheck = st.checks.find((c) => c.key === 'trial');
     if (trialCheck && !trialCheck.ok) {
       const room = me.room();
-      if (room?.has?.('city') || room?.has?.('safe')) return say('天劫將至！在城裡渡劫會殃及無辜，請到荒郊野外再突破。');
+      const ascDais = st.nextIndex === 9 && String(room?.id || '').endsWith('/feisheng-immortal-dais');
+      if (!ascDais && (room?.has?.('city') || room?.has?.('safe'))) return say('天劫將至！在城裡渡劫會殃及無辜，請到荒郊野外再突破。');
       if (!next.trial) return say(`你需要先完成「${next.trialLabel}」試煉。`);
       if (!w.protos.has(next.trial)) w.protos.set(next.trial, this.trialProtoFor({ ...REALMS[st.nextIndex], trial: next.trial, entryLevel: next.entryLevel, minLevel: next.minLevel, name: next.name }, me));
       const trial = w.clone(next.trial);
@@ -345,7 +346,7 @@ export default {
         try {
           w.d.lingjie?.installXianjie?.();
           const xs = w.d.lingjie?.syncXianjie?.(me);
-          if (xs && st.nextIndex === 9) { xs.trueImmortal = true; xs.xianyuanShi = Math.max(Number(xs.xianyuanShi) || 0, 1000); }
+          if (xs && st.nextIndex === 9) { xs.trueImmortal = true; xs.xianyuanShi = Math.max(Number(xs.xianyuanShi) || 0, 1000); w.d.lingjie?.beginAscensionStage3?.(me); }
         } catch { /* 仙界掛載失敗不影響突破 */ }
       }
       Lw.syncExpToLevel(me, me.level);

@@ -60,4 +60,16 @@ export default [
       return me.tell(L.nirvanaText(me));
     },
   },
+  {
+    name: 'refine', aliases: ['煉化', '炼化', '真血煉化'], free: true,
+    usage: 'refine blood <真靈名> | refine',
+    help: '《驚蟄十二變》血脈煉化（v115 引導鏈）：完成金悅仙子→天鵬試煉白璧／雷蘭→越隆老祖總綱三步後解鎖；於 aura: spirit_rich 靈脈密室輸入 refine blood <真血／真羽>，耗時 1 回合淬體煉化精血、解鎖對應真靈法相（4 變雙相切換、8 變真靈威壓、12 變十二真靈合一）。refine 或 refine blood 查看引導進度。',
+    fn(me, arg, w) {
+      const L = w.d.lingjie;
+      if (!L) return me.tell('靈界篇續作尚未開啟。\n');
+      const raw = String(arg || '').trim();
+      const m = raw.match(/^(?:blood|血|真血|真血煉化)?\s*(.*)$/i);
+      return me.tell(L.refineBlood(me, m ? m[1].trim() : raw));
+    },
+  },
 ];

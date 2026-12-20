@@ -807,6 +807,11 @@ export default {
       const bodyMult = w.d.body?.outgoingMultiplier?.(a, t, cat) || 1;
       if (bodyMult !== 1) dmg = Math.max(1, Math.round(dmg * bodyMult));
     } catch { /* 法體模組選配 */ }
+    // v115 主戰靈寵：靈寵與 4 格專屬裝備的攻擊／法術大招加成（無主戰靈寵為 1）。
+    try {
+      const petMult = w.d.pet?.outgoingMultiplier?.(a, t, cat) || 1;
+      if (petMult !== 1) dmg = Math.max(1, Math.round(dmg * petMult));
+    } catch { /* 靈寵模組選配 */ }
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
@@ -876,6 +881,10 @@ export default {
         const bodyTaken = t.world?.d?.body?.incomingMultiplier?.(t, a, opts) || 1;
         if (Number.isFinite(bodyTaken) && bodyTaken > 0 && bodyTaken !== 1) dmg = Math.max(1, Math.round(dmg * bodyTaken));
       } catch { /* 法體模組選配 */ }
+      try {
+        const petTaken = t.world?.d?.pet?.incomingMultiplier?.(t, a, opts) || 1;
+        if (Number.isFinite(petTaken) && petTaken > 0 && petTaken !== 1) dmg = Math.max(1, Math.round(dmg * petTaken));
+      } catch { /* 靈寵模組選配 */ }
     }
     // 法提瑪共鳴代償防禦：玩家在 MH 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
     // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。

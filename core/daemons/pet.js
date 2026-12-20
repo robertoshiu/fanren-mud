@@ -1,0 +1,348 @@
+// v115 靈寵系統（pet daemon）：4 大原著靈寵跨界化形進化、4 格專屬裝備、餵養與化形台詞。
+// 資料存於 p.pets（id → 靈寵狀態）與 p.petActive；與 deploy 傀儡／跟班槽位並行（可同時 1 主戰靈寵＋1 deploy 跟班）。
+import { installPetItems, PET_ITEMS, PET_GEAR_SLOTS, PET_SLOT_NAMES, PET_EVOLVE_KEYS } from '../content/pet-items.js';
+
+export const PET_SPECIES = Object.freeze({
+  jingyan: {
+    key: 'jingyan', id: 'pet_jingyan', name: '精炎火鳥', evolvedName: '精炎童子',
+    aliases: ['精炎火鳥', '精炎火鸟', '精炎童子', 'pet_jingyan', 'jingyan', '火鳥', '火鸟'],
+    tameLevel: 666, evolveLevel: 2345, tameFrom: '靈界・七焰扇火靈融合',
+    evolveWhere: '仙界金源仙域・小金源仙域靈脈或北寒百造山火脈',
+    evolveMaterials: PET_EVOLVE_KEYS.jingyan,
+    skills: ['七焰焚天陣', '太陽真火護體'],
+    evolvedQuote: '精炎童子甩了甩赤髮，笑道：「主人，我化形了！火系法寶拿來，我替你燒穿他們！」',
+    desc: '火系法術砲台＋破冰解控；仙界化形後解鎖【七焰焚天陣】與【太陽真火護體】，可裝備仙界火系法寶。',
+  },
+  shijin: {
+    key: 'shijin', id: 'pet_shijin', name: '噬金蟲王', evolvedName: '金童',
+    aliases: ['噬金蟲王', '噬金虫王', '噬金蟲王完全體', '金童', 'pet_shijin', 'shijin'],
+    tameLevel: 1369, evolveLevel: 2789, tameFrom: '靈界・萬蟲互噬成王',
+    evolveWhere: '魔域／積鱗空境吞噬太乙金精與魔寶殘片',
+    evolveMaterials: PET_EVOLVE_KEYS.shijin,
+    skills: ['吞天噬法'],
+    evolvedQuote: '金童打了個飽嗝，金色蟲翼一振：「主人，護盾和法則領域，都歸我吞了。」',
+    desc: '萬物吞噬＋破盾真傷；仙界化形後解鎖【吞天噬法】（吞噬敵方護盾或法則領域並回血）。',
+  },
+  tihun: {
+    key: 'tihun', id: 'pet_tihun', name: '啼魂獸', evolvedName: '刑獸啼魂',
+    aliases: ['啼魂獸', '啼魂兽', '啼魂獸完全體', '啼魂', '刑獸啼魂', 'pet_tihun', 'tihun'],
+    tameLevel: 1369, evolveLevel: 2789, tameFrom: '靈界・啼魂獸完全體',
+    evolveWhere: '冥寒仙府或灰界・洗煞池吞噬高階陰魂與灰界煞氣',
+    evolveMaterials: PET_EVOLVE_KEYS.tihun,
+    skills: ['刑獸噬魂吼'],
+    evolvedQuote: '刑獸啼魂喉間發出低沉咆哮：「魔修、灰仙、三屍——皆是我口中之食。」',
+    desc: '神魂專殺＋灰界克星；仙界化形後解鎖【刑獸噬魂吼】（對魔修、灰仙、道祖三屍造成 1.4x 神魂真傷）。',
+  },
+  shuangwugong: {
+    key: 'shuangwugong', id: 'pet_shuangwugong', name: '六翼霜蚣', evolvedName: '冰魄六翼蚣',
+    aliases: ['六翼霜蚣', '六翼霜蜈', '冰魄六翼蚣', 'pet_shuangwugong', 'shuangwugong', '霜蚣'],
+    tameLevel: 2345, evolveLevel: 2345, tameFrom: '靈界・上古靈蟲榜前十',
+    evolveWhere: '冥寒仙府・寒髓冰廊吞噬冥寒玄冰，再於大墟秘境 L2 玄煞晶脈吞噬玄煞極冰髓',
+    evolveMaterials: PET_EVOLVE_KEYS.shuangwugong,
+    skills: ['六翼寒煞斬', '極冰法則封域'],
+    evolvedQuote: '冰魄六翼蚣六翼齊展，寒霧凝成霜華：「凍結你的仙靈力，看你还怎麼回氣。」',
+    desc: '極致冰凍控場＋減速；仙界化形後解鎖【六翼寒煞斬】與【極冰法則封域】（凍結敵方仙靈力回復）。',
+  },
+});
+
+export const PET_SPECIES_LIST = Object.freeze(Object.values(PET_SPECIES));
+export const PET_KEYS = Object.freeze(PET_SPECIES_LIST.map((s) => s.key));
+
+function stripKey(id) {
+  const s = String(id || '').trim();
+  return s.includes('/') ? s.split('/').pop() : s;
+}
+
+export function resolvePetSpecies(ref) {
+  const raw = String(ref || '').trim();
+  if (!raw) return null;
+  const low = raw.toLowerCase();
+  for (const s of PET_SPECIES_LIST) {
+    if (s.key === low || s.id === low || s.name === raw || s.evolvedName === raw) return s;
+    if (s.aliases.some((a) => a.toLowerCase() === low)) return s;
+  }
+  return null;
+}
+
+export function resolvePetItemProto(ref) {
+  const raw = String(ref || '').trim();
+  if (!raw) return null;
+  const low = raw.toLowerCase();
+  return PET_ITEMS.find((x) => x.id === raw || x.key === low || x.name === raw || (x.ids || []).some((i) => String(i).toLowerCase() === low)) || null;
+}
+
+export default {
+  init(world) {
+    this.world = world;
+    installPetItems(world);
+  },
+
+  ensure(p) {
+    if (!p?.isPlayer) return null;
+    if (!p.pets || typeof p.pets !== 'object' || Array.isArray(p.pets)) p.pets = {};
+    if (p.petActive === undefined) p.petActive = null;
+    if (this.world?.protos && !this.world.protos.has('pet/qiyan-huoyu-shan')) installPetItems(this.world);
+    const L = Number(this.world?.d?.leveling?.levelOf?.(p) || p.level || 1);
+    for (const s of PET_SPECIES_LIST) {
+      if (!p.pets[s.id] && L >= s.tameLevel) this._create(p, s);
+    }
+    return p.pets;
+  },
+
+  _create(p, species) {
+    if (!p.pets || typeof p.pets !== 'object' || Array.isArray(p.pets)) p.pets = {};
+    if (p.pets[species.id]) return p.pets[species.id];
+    p.pets[species.id] = {
+      id: species.id, key: species.key, name: species.name, stage: 'lingjie',
+      level: 1, bond: 0, feedProgress: 0, feedCount: 0, evolutions: 0,
+      slots: Object.fromEntries(PET_GEAR_SLOTS.map((s) => [s, null])),
+      materials: {}, skills: [], evolvedAt: null,
+    };
+    return p.pets[species.id];
+  },
+
+  tame(p, ref) {
+    this.ensure(p);
+    const s = resolvePetSpecies(ref);
+    if (!s) return `沒有「${ref}」這種靈寵；可選：${PET_SPECIES_LIST.map((x) => x.name).join('、')}。`;
+    if (p.pets[s.id]) return `${s.name} 已在你的靈寵名冊中。`;
+    this._create(p, s);
+    return `已收服【${s.name}】（${s.tameFrom}）。輸入 pet status ${s.key} 查看 4 格專屬裝備與化形進度。`;
+  },
+
+  _get(p, ref) {
+    this.ensure(p);
+    const s = resolvePetSpecies(ref);
+    if (!s) return { error: `沒有「${ref}」這種靈寵；可選：${PET_SPECIES_LIST.map((x) => x.name).join('、')}。` };
+    const pet = p.pets[s.id];
+    if (!pet) return { error: `尚未收服【${s.name}】${s.tameLevel ? `（L${s.tameLevel}+ 可收服）` : ''}。` };
+    return { species: s, pet };
+  },
+
+  slotKey(ref) {
+    const raw = String(ref || '').trim();
+    if (!raw) return null;
+    if (PET_GEAR_SLOTS.includes(raw)) return raw;
+    return PET_SLOT_NAMES[raw] && PET_GEAR_SLOTS.includes(PET_SLOT_NAMES[raw]) ? PET_SLOT_NAMES[raw] : PET_SLOT_NAMES[raw] || null;
+  },
+
+  statusLine(s, pet, activeId) {
+    const slots = PET_GEAR_SLOTS.map((slot) => `${slot}=${pet.slots[slot]?.name || '空'}`).join('、');
+    const nm = pet.stage === 'xianjie' ? s.evolvedName : s.name;
+    return [
+      `  ${activeId === s.id ? '★' : '・'}【${nm}】${pet.stage === 'xianjie' ? '（仙界化形）' : '（靈界形態）'} L${pet.level}｜好感 ${pet.bond}｜餵養進度 ${Math.min(100, pet.feedProgress)}%｜${slots}`,
+      `      定位：${s.desc}`,
+    ].join('\n');
+  },
+
+  statusText(p) {
+    this.ensure(p);
+    const lines = [
+      '══════ 靈寵名冊（4 大原著靈寵・跨界化形進化）══════',
+      `  主戰靈寵：${p.petActive ? (Object.values(p.pets).find((x) => x.id === p.petActive)?.name || '無') : '（未指定）'}｜可與 deploy 傀儡／跟班同時上場。`,
+      '  4 格專屬裝備：pet_weapon（靈寶／爪刃）、pet_armor（護體靈甲）、pet_core（內丹／妖核）、pet_charm（契約靈環）',
+    ];
+    for (const s of PET_SPECIES_LIST) {
+      const pet = p.pets[s.id];
+      if (!pet) lines.push(`  ・【${s.name}】尚未收服（L${s.tameLevel}+ ${s.tameFrom}）`);
+      else lines.push(this.statusLine(s, pet, p.petActive));
+    }
+    lines.push('  指令：pet active <靈寵>｜pet rest｜pet equip <靈寵> <裝備>｜pet unequip <靈寵> <槽>｜pet feed <靈寵> <素材>｜pet evolve <靈寵>｜pet status <靈寵>。');
+    return lines.join('\n') + '\n';
+  },
+
+  infoText(p, ref) {
+    const g = this._get(p, ref);
+    if (g.error) return g.error + '\n';
+    const { species: s, pet } = g;
+    const mat = s.evolveMaterials.map((id) => `${resolvePetItemProto(id)?.name || id}${pet.materials[id] ? '✔' : '○'}`).join('、');
+    const L = Number(this.world?.d?.leveling?.levelOf?.(p) || 1);
+    const ready = pet.stage === 'lingjie' && pet.feedProgress >= 100 && L >= s.evolveLevel && s.evolveMaterials.every((id) => pet.materials[id]);
+    return [
+      `【${pet.stage === 'xianjie' ? s.evolvedName : s.name}】`,
+      `  階段：${pet.stage === 'xianjie' ? '仙界化形' : '靈界形態'}｜等級 L${pet.level}｜好感 ${pet.bond}｜餵養進度 ${Math.min(100, pet.feedProgress)}%（已餵 ${pet.feedCount} 次）`,
+      `  跨界化形：${s.name} → ${s.evolvedName}（需 L${s.evolveLevel}＋餵養 100%＋素材：${mat}）｜地點：${s.evolveWhere}`,
+      `  專屬大招：${s.skills.join('、')}｜${s.desc}`,
+      `  4 格裝備：${PET_GEAR_SLOTS.map((slot) => `${PET_SLOT_NAMES[slot]}=${pet.slots[slot]?.name || '空'}`).join('｜')}`,
+      ready ? '  化形條件已達成！輸入 pet evolve ' + s.key + ' 化形。' : `  化形條件未齊：${!L ? '' : L < s.evolveLevel ? `等級不足 L${s.evolveLevel}；` : ''}${pet.feedProgress < 100 ? '餵養進度未滿；' : ''}${s.evolveMaterials.every((id) => pet.materials[id]) ? '' : '尚缺化形素材；'}`,
+    ].join('\n') + '\n';
+  },
+
+  setActive(p, ref) {
+    const g = this._get(p, ref);
+    if (g.error) return g.error;
+    if (p.petActive === g.pet.id) return `【${g.pet.name}】已為主戰靈寵。`;
+    p.petActive = g.pet.id;
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 選配 */ }
+    return `主戰靈寵已設為【${g.pet.name}】（${g.pet.stage === 'xianjie' ? g.species.evolvedName : g.species.name}）；與 deploy 傀儡／跟班可同時出戰。\n`;
+  },
+
+  rest(p) {
+    if (!p?.petActive) return '目前沒有主戰靈寵出戰。\n';
+    const nm = Object.values(p.pets || {}).find((x) => x.id === p.petActive)?.name || '靈寵';
+    p.petActive = null;
+    return `已收回主戰靈寵【${nm}】。\n`;
+  },
+
+  _findInvItem(p, ref) {
+    const raw = String(ref || '').trim();
+    if (!raw) return null;
+    const low = raw.toLowerCase();
+    const proto = resolvePetItemProto(raw);
+    const pkey = proto ? proto.key : null;
+    return (p.inv || []).find((it) => {
+      const bare = String(it.protoId || '').split('/').pop();
+      if (proto && (it.protoId === proto.id || bare === proto.key)) return true;
+      if (pkey && bare === pkey) return true;
+      if (it.name === raw) return true;
+      if ((it.ids || []).some((i) => String(i).toLowerCase() === low)) return true;
+      return false;
+    }) || null;
+  },
+
+  equip(p, petRef, itemRef) {
+    const g = this._get(p, petRef);
+    if (g.error) return g.error;
+    const { species: s, pet } = g;
+    const proto = resolvePetItemProto(itemRef);
+    const it = this._findInvItem(p, itemRef);
+    if (!proto && !it) return `你沒有「${itemRef}」這件靈寵裝備；仙界與靈界靈寵裝備可於 pet status 查看需求。`;
+    if (proto?.type !== 'petgear') return `「${proto?.name || itemRef}」不是靈寵專屬裝備（僅 pet_weapon／pet_armor／pet_core／pet_charm 4 格）。`;
+    if (proto.petGearFor !== pet.key) return `【裝備不符】「${proto.name}」是${PET_SPECIES[proto.petGearFor]?.name || ''}專屬裝備，不能給${s.name}穿戴。`;
+    if (proto.petStage === 'xianjie' && pet.stage !== 'xianjie') return `【尚未化形】「${proto.name}」為仙界化形裝備，須先將${s.name}化形為${s.evolvedName}（pet evolve ${s.key}）。`;
+    const slot = proto.petEquipSlot;
+    if (!PET_GEAR_SLOTS.includes(slot)) return `「${proto.name}」沒有有效的靈寵裝備槽。`;
+    if (pet.slots[slot]) {
+      const old = PET_ITEMS.find((x) => x.id === pet.slots[slot].protoId);
+      if (old) this.world?.d?.fanren?.grantItem?.(p, old.id, 1);
+    }
+    if (it) it.moveTo?.(null);
+    pet.slots[slot] = { protoId: proto.id, name: proto.name, stats: proto.petStats || {} };
+    return `已為【${pet.stage === 'xianjie' ? s.evolvedName : s.name}】穿戴「${proto.name}」→ ${PET_SLOT_NAMES[slot]}。\n`;
+  },
+
+  unequip(p, petRef, slotRef) {
+    const g = this._get(p, petRef);
+    if (g.error) return g.error;
+    const { pet } = g;
+    const slot = this.slotKey(slotRef);
+    if (!slot || !PET_GEAR_SLOTS.includes(slot)) return `用法：pet unequip <靈寵> <pet_weapon|pet_armor|pet_core|pet_charm>。`;
+    const cur = pet.slots[slot];
+    if (!cur) return `該槽位（${PET_SLOT_NAMES[slot]}）目前是空的。\n`;
+    pet.slots[slot] = null;
+    try { this.world?.d?.fanren?.grantItem?.(p, cur.protoId, 1); } catch { /* 選配 */ }
+    return `已卸下「${cur.name}」回背包。\n`;
+  },
+
+  feed(p, petRef, itemRef) {
+    const g = this._get(p, petRef);
+    if (g.error) return g.error;
+    const { species: s, pet } = g;
+    if (pet.stage === 'xianjie') return `【${s.evolvedName}】已完成仙界化形，仍可餵食提升好感（目前好感 ${pet.bond}）。` + (itemRef ? '' : '');
+    const it = this._findInvItem(p, itemRef);
+    if (!it) return `你沒有「${itemRef}」可餵食；可餵食靈藥、妖丹、礦石或化形素材（${s.evolveMaterials.map((id) => resolvePetItemProto(id)?.name).join('、')}）。`;
+    const proto = resolvePetItemProto(it.protoId) || resolvePetItemProto(it.name) || PET_ITEMS.find((x) => x.id === it.protoId || x.key === stripKey(it.protoId));
+    const gain = Number(proto?.petFeedValue) || 10;
+    it.moveTo?.(null);
+    pet.feedCount += 1;
+    pet.bond += 1;
+    pet.feedProgress = Math.min(100, (Number(pet.feedProgress) || 0) + gain);
+    pet.level = Math.min(9999, (Number(pet.level) || 1) + (gain >= 50 ? 1 : 0));
+    if (proto && s.evolveMaterials.includes(proto.id)) pet.materials[proto.id] = true;
+    const ready = pet.feedProgress >= 100 && s.evolveMaterials.every((id) => pet.materials[id]);
+    return `【${s.name}】吃下「${it.name}」：餵養進度 ${pet.feedProgress}%${proto && s.evolveMaterials.includes(proto.id) ? '（化形素材已記錄✔）' : ''}，等級 L${pet.level}，好感 ${pet.bond}。${ready ? `素材齊備！可於 L${s.evolveLevel}+ 輸入 pet evolve ${s.key} 化形為${s.evolvedName}。` : ''}\n`;
+  },
+
+  evolve(p, petRef) {
+    const g = this._get(p, petRef);
+    if (g.error) return g.error;
+    const { species: s, pet } = g;
+    if (pet.stage === 'xianjie') return `【${s.evolvedName}】已完成仙界化形。\n`;
+    const L = Number(this.world?.d?.leveling?.levelOf?.(p) || 1);
+    const missing = [];
+    if (L < s.evolveLevel) missing.push(`等級需達 L${s.evolveLevel}（目前 L${L}）`);
+    if (pet.feedProgress < 100) missing.push(`餵養進度需 100%（目前 ${pet.feedProgress}%）`);
+    const mats = [];
+    for (const id of s.evolveMaterials) {
+      if (pet.materials[id]) continue;
+      const it = this._findInvItem(p, id);
+      if (it) { it.moveTo?.(null); pet.materials[id] = true; mats.push(resolvePetItemProto(id)?.name || id); }
+      else missing.push(`缺少化形素材【${resolvePetItemProto(id)?.name || id}】`);
+    }
+    if (missing.length) return `【化形未成】${missing.join('；')}。\n`;
+    pet.stage = 'xianjie';
+    pet.name = s.evolvedName;
+    pet.evolutions += 1;
+    pet.evolvedAt = this.world?.pulses || 0;
+    pet.bond += 10;
+    pet.level = Math.max(1, (Number(pet.level) || 1) + 2);
+    pet.skills = [...new Set([...(pet.skills || []), ...s.skills])];
+    return [
+      `{HIY}【仙界化形・${s.name} → ${s.evolvedName}】${mats.length ? `耗用素材：${mats.join('、')}；` : ''}化形完成！{NOR}`,
+      `  ${s.evolvedQuote}`,
+      `  解鎖專屬大招：${s.skills.join('、')}；可穿戴仙界化形裝備；4 格裝備欄沿用。`,
+    ].join('\n') + '\n';
+  },
+
+  // 主僕共鳴與靈寵裝備加成（戰鬥傷害用）
+  bonus(p) {
+    if (!p?.isPlayer || !p.petActive) return null;
+    const pet = Object.values(p.pets || {}).find((x) => x.id === p.petActive);
+    if (!pet) return null;
+    const out = { atkPct: 0.15, hpPct: 0.15, skillPct: 0, resistPct: 0, pierce: 0, sync: 0, skills: pet.skills || [], stage: pet.stage, name: pet.name };
+    for (const slot of PET_GEAR_SLOTS) {
+      const st = pet.slots?.[slot]?.stats || {};
+      for (const k of ['atkPct', 'hpPct', 'skillPct', 'resistPct', 'pierce', 'sync']) if (st[k]) out[k] += Number(st[k]) || 0;
+    }
+    return out;
+  },
+
+  outgoingMultiplier(a, t, cat) {
+    if (!a?.isPlayer) return 1;
+    const b = this.bonus(a);
+    if (!b) return 1;
+    const isSpell = cat === 'spells';
+    return 1 + (isSpell ? b.skillPct : b.atkPct);
+  },
+
+  incomingMultiplier(t, a, opts = {}) {
+    if (!t?.isPlayer) return 1;
+    const b = this.bonus(t);
+    if (!b) return 1;
+    return Math.max(0.6, 1 - Math.min(0.45, (Number(b.resistPct) || 0) + Math.min(0.1, Number(b.hpPct) * 0.05)));
+  },
+
+  command(p, arg) {
+    const raw = String(arg || '').trim();
+    const parts = raw ? raw.split(/\s+/) : [];
+    const head = (parts[0] || '').toLowerCase();
+    const rest = raw.slice(parts[0]?.length || 0).trim();
+    if (!raw || /^(status|狀態|状态|list|列表|show|查看|寵物|寵獸|灵宠)$/.test(head)) {
+      if (rest && !/^(all|全部)$/.test(rest)) return this.infoText(p, rest);
+      return this.statusText(p);
+    }
+    if (/^(active|出戰|出战|summon|召喚|召唤)$/.test(head)) {
+      const ref = rest || parts.slice(1).join(' ');
+      return this.setActive(p, ref);
+    }
+    if (/^(rest|休息|收回|收回靈寵)$/.test(head)) return this.rest(p);
+    if (/^(tame|收服)$/.test(head)) return this.tame(p, rest);
+    if (/^(equip|裝備|装备|穿戴)$/.test(head)) {
+      const m = rest.match(/^(.+?)\s+(.+)$/);
+      if (!m) return '用法：pet equip <靈寵> <裝備名稱>。\n';
+      return this.equip(p, m[1], m[2]);
+    }
+    if (/^(unequip|卸下|解除裝備)$/.test(head)) {
+      const m = rest.match(/^(.+?)\s+(.+)$/);
+      if (!m) return '用法：pet unequip <靈寵> <pet_weapon|pet_armor|pet_core|pet_charm>。\n';
+      return this.unequip(p, m[1], m[2]);
+    }
+    if (/^(feed|餵養|喂养|喂)$/.test(head)) {
+      const m = rest.match(/^(.+?)\s+(.+)$/);
+      if (!m) return '用法：pet feed <靈寵> <素材>。\n';
+      return this.feed(p, m[1], m[2]);
+    }
+    if (/^(evolve|化形|進化|进化)$/.test(head)) return this.evolve(p, rest);
+    return this.statusText(p);
+  },
+};

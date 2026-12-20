@@ -5,6 +5,7 @@ import { fanrenRealmOf, fanrenStageOf } from '../fanren-realms.js';
 import { AURAS, AURA_RULES, auraForZone } from '../content/aura.js';
 import { LINGJIE_ACTIVE_PETS, LINGJIE_SEA_PETS, LINGJIE_UNITS, LINGJIE_EXTRA_WHEEL } from '../content/lingjie-forms.js';
 import { WUZI_PUPPET_TOME } from '../content/wuzi-tome.js';
+import { resolvePetSpecies } from './pet.js';
 
 export const FANREN_ZONE = 'w-fanren-human';
 export const TAINAN_ROOM = `${FANREN_ZONE}/tainan-market`;
@@ -1365,6 +1366,18 @@ const fanrenDaemon = {
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const f = this.ensure(p);
     const raw = String(arg || '').trim();
+    const PD = this.world?.d?.pet;
+    if (PD) {
+      if (!raw) return PD.statusText(p);
+      const p0 = raw.split(/\s+/);
+      const head0 = (p0[0] || '').toLowerCase();
+      const rest0 = raw.slice(p0[0]?.length || 0).trim();
+      if (/^(status|狀態|状态|list|列表|equip|裝備|装备|穿戴|unequip|卸下|解除裝備|feed|餵養|喂养|喂|evolve|化形|進化|进化|tame|收服|rest|休息|收回靈寵)$/.test(head0)) {
+        return PD.command(p, raw);
+      }
+      if (/^(active|出戰|出战|summon|召喚|召唤)$/.test(head0) && resolvePetSpecies(rest0)) return PD.command(p, `active ${rest0}`);
+      if (resolvePetSpecies(raw)) return PD.command(p, `active ${raw}`);
+    }
     if (!raw || /^(status|狀態|状态|list|列表|show|pets)$/i.test(raw)) return this.petsText(p);
     const parts = raw.split(/\s+/);
     const head = parts[0];
@@ -1816,7 +1829,12 @@ const fanrenDaemon = {
     const rest = raw.slice(sub.length).trim();
     // 《靈界篇》續作入口：在本傳 ascend 指令下直接承接匯入、預設飛昇與本土凡人三種出身。
     const LJ = this.world?.d?.lingjie;
-    if (LJ?.isActive?.(p)) return LJ.statusText(p);
+    if (LJ?.isActive?.(p)) {
+      if (/^(check|檢查|检查|資格|资格)$/i.test(sub)) return LJ.ascendCheckText(p);
+      if (/^(start|飛昇|飞升|渡劫|飛昇雷劫)$/i.test(sub)) return LJ.startAscension(p);
+      if (/^(exchange|兌換|兑换)$/i.test(sub)) return LJ.exchangeXianyuan(p, rest);
+      return LJ.statusText(p);
+    }
     if (LJ) {
       if (/^(import|匯入|导入|匯入玉簡|匯入玉简|讀取玉簡)$/i.test(sub)) {
         if (LJ.isActive(p)) return '你已在靈界篇續作之中，無須重複匯入飛昇玉簡。\n';
