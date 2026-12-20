@@ -152,7 +152,7 @@ test('v105 純靈界執行期：師尊、NPC、99 位模擬玩家皆不混用他
       }
     }
   }
-  assert.equal(npcCount, 231);
+  assert.equal(npcCount, 232); // v112 新增百造閣兌換管事 w-lingjie-tianyuan/baizao-steward (+1)
   assert.equal(simCount, 99);
   assert.ok(masterCount >= 22, `至少有 22 位師尊；實得 ${masterCount}`);
   // 白澤／羅睺改用真靈血脈、白澤天機印與羅睺吞魔訣；涅槃／寶花／元魘各自專屬。
