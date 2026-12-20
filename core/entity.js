@@ -235,7 +235,8 @@ export class Living extends Obj {
     if (!this.isPlayer) return this.maxNeiliBase;
     const job = this.world.d?.jobtree?.maxNeiliMult?.(this) || 1;
     const saga = Number(this.world.d?.lingjie?.sagaNeiliMult?.(this)) || 1;
-    return Math.round(this.maxNeiliBase * this.realmFactor * job * saga);
+    const partnerMult = Number(this.world.d?.partner?.maxNeiliMult?.(this)) || 1;
+    return Math.round(this.maxNeiliBase * this.realmFactor * job * saga * partnerMult);
   }
 
   set maxNeili(v) {

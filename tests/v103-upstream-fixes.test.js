@@ -21,7 +21,7 @@ const killMob = (w, c, level, name = '艾德蒙') => {
   return strip(c.text());
 };
 
-test('v103 越級跳級快照：p.level=null、武功 cap 超前 105 但實戰 71，擊敗 L100 應 L71→L85 並同步 power 85', async () => {
+test('v103 越級跳級快照：p.level=null、武功 cap 超前 105 但實戰 71，擊敗 L100 應 L71→L79 並同步 power 79', async () => {
   const w = makeWorld();
   const c = await newChar(w, 'jumpsnap', '快照修士');
   const p = c.player, L = w.d.leveling;
@@ -31,15 +31,15 @@ test('v103 越級跳級快照：p.level=null、武功 cap 超前 105 但實戰 7
   assert.equal(w.d.skills.power(p), 71, '起始實戰戰力 71');
   assert.ok(w.d.skills.cap(p) >= 105, '經驗超前讓技能上限 105');
   const out = killMob(w, c, 100, '艾德蒙');
-  assert.equal(p.level, 85, '以戰前實戰 71 起算：diff29→+14→L85，不被 cap105 卡住');
-  assert.equal(w.d.skills.power(p), 85, '跳級後已學基本功與已激發特殊功同步拉至 85');
-  assert.ok(w.d.skills.cap(p) >= 85);
+  assert.equal(p.level, 79, '以戰前實戰 71 起算：diff29→floor(8.7)=+8→L79，不被 cap105 卡住');
+  assert.equal(w.d.skills.power(p), 79, '跳級後已學基本功與已激發特殊功同步拉至 79');
+  assert.ok(w.d.skills.cap(p) >= 79);
   assert.ok(Object.values(p.skills).some((v) => v > 66), '基本功或已激發特殊功實際提升');
-  assert.ok(p.exp >= L.expForCap(p, 85), 'exp 補至 L85 技能上限下限');
-  assert.match(out, /【越級成功・臨陣頓悟】你以 71 級擊敗高出 29 級的 艾德蒙（100 級），連升 14 級（L71 → L85/);
+  assert.ok(p.exp >= L.expForCap(p, 79), 'exp 補至 L79 技能上限下限');
+  assert.match(out, /【越級成功・臨陣頓悟】你以 71 級擊敗高出 29 級的 艾德蒙（100 級），連升 8 級（L71 → L79/);
 });
 
-test('v103 越級跳級快照：戰前 L71 打 L120 得 +24→L95，不被本場 reward 新經驗灌水；同目標重複有明確提示', async () => {
+test('v103 越級跳級快照：戰前 L71 打 L120 得 +14→L85，不被本場 reward 新經驗灌水；同目標重複有明確提示', async () => {
   const w = makeWorld();
   const c = await newChar(w, 'jumpwave', '頓悟修士');
   const p = c.player, L = w.d.leveling;
@@ -48,10 +48,10 @@ test('v103 越級跳級快照：戰前 L71 打 L120 得 +24→L95，不被本場
   p.exp = L.expForCap(p, 71);
   assert.equal(w.d.skills.power(p), 71);
   const out1 = killMob(w, c, 120, '艾德蒙');
-  assert.equal(p.level, 95, '71 打 120：floor((120-71)/2)=24 → L95');
-  assert.equal(w.d.skills.power(p), 95, '跳級與武功戰力一致');
-  assert.equal(L.levelOf(p), 95);
-  assert.match(out1, /L71 → L95/);
+  assert.equal(p.level, 85, '71 打 120：floor(49×0.30)=14 → L85');
+  assert.equal(w.d.skills.power(p), 85, '跳級與武功戰力一致');
+  assert.equal(L.levelOf(p), 85);
+  assert.match(out1, /L71 → L85/);
   const saved = p.level;
   const out2 = killMob(w, c, 120, '艾德蒙');
   assert.equal(p.level, saved, '同一大境界同一 protoId 不再重複跳級');
@@ -84,7 +84,7 @@ test('v103 單一小幅越級提示：1–2 級告知未達門檻、3–9 級顯
   assert.match(strip(msgs.at(-1)), /未觸發越級頓悟.*29%.*30%/);
 });
 
-test('v103 方案A單一等級顯示：L71→L85 後 score／hp／realm／vitals 同口徑為練氣中期 L85，fanren.levelOf 不被 exp 拉高', async () => {
+test('v103 方案A單一等級顯示：L71→L79 後 score／hp／realm／vitals 同口徑為練氣中期 L79，fanren.levelOf 不被 exp 拉高', async () => {
   const w = makeWorld();
   const c = await newChar(w, 'hudplan', '單一口徑');
   const p = c.player, L = w.d.leveling;
@@ -94,21 +94,21 @@ test('v103 方案A單一等級顯示：L71→L85 後 score／hp／realm／vitals
   p.exp = L.expForCap(p, 547);
   assert.equal(w.d.skills.power(p), 71);
   killMob(w, c, 100, '艾德蒙');
-  assert.equal(p.level, 85);
-  assert.equal(w.d.skills.power(p), 85);
-  assert.equal(w.d.fanren.levelOf(p), 85, '不再被高額 exp 錯拉成築基');
+  assert.equal(p.level, 79);
+  assert.equal(w.d.skills.power(p), 79);
+  assert.equal(w.d.fanren.levelOf(p), 79, '不再被高額 exp 錯拉成築基');
   assert.equal(w.d.fanren.stageOf(p), '練氣中期');
   const scoreOut = strip(await c.cmd('score'));
   const realmOut = strip(await c.cmd('realm'));
   const hpOut = strip(await c.cmd('hp'));
-  assert.match(scoreOut, /境界：練氣中期・L85（鎖頂 L458）/);
-  assert.match(scoreOut, /等級：85（當前境界上限 L458；輸入 realm 查看破境進度）/);
-  assert.match(realmOut, /目前境界與等級：練氣中期・L85 \/ 鎖頂 L458/);
-  assert.match(hpOut, /等級 85/);
+  assert.match(scoreOut, /境界：練氣中期・L79（鎖頂 L458）/);
+  assert.match(scoreOut, /等級：79（當前境界上限 L458；輸入 realm 查看破境進度）/);
+  assert.match(realmOut, /目前境界與等級：練氣中期・L79 \/ 鎖頂 L458/);
+  assert.match(hpOut, /等級 79/);
   w.d.login.sendVitals(p);
   const v = c.data.filter((d) => d.type === 'vitals').pop().obj;
   assert.equal(v.realm, '練氣中期');
-  assert.equal(v.power, 85);
+  assert.equal(v.power, 79);
 });
 
 test('v103 突破門檻與舊存檔：等級不足擋下、達門檻破境以 entryLevel 起跳並同步武功；舊存檔登入補武功、無落地等級不跳級', async () => {
@@ -201,20 +201,20 @@ test('v103 純靈界：跳級後武功／HUD／vitals 同為練氣初期；setLe
   boss.name = '試煉野山豬'; boss.level = 30; boss.moveTo(p.room()); boss.hp = 1;
   c.clear();
   w.d.combat.die(boss, p);
-  assert.equal(p.level, 15, 'L1 打 L30：diff29→+14→L15');
-  assert.equal(w.d.skills.power(p), 15, '跳級同時把靈界基本功拉到目標戰力');
-  assert.equal(w.d.leveling.levelOf(p), 15);
-  assert.equal(w.d.fanren.levelOf(p), 15);
-  assert.equal(w.d.fanren.stageOf(p), '凡人後期');
-  assert.match(strip(c.text()), /【越級成功・臨陣頓悟】你以 1 級擊敗高出 29 級的 試煉野山豬（30 級），連升 14 級（L1 → L15/);
+  assert.equal(p.level, 9, 'L1 打 L30：diff29→floor(8.7)=+8→L9');
+  assert.equal(w.d.skills.power(p), 9, '跳級同時把靈界基本功拉到目標戰力');
+  assert.equal(w.d.leveling.levelOf(p), 9);
+  assert.equal(w.d.fanren.levelOf(p), 9);
+  assert.equal(w.d.fanren.stageOf(p), '凡人中期');
+  assert.match(strip(c.text()), /【越級成功・臨陣頓悟】你以 1 級擊敗高出 29 級的 試煉野山豬（30 級），連升 8 級（L1 → L9/);
   const sc1 = strip(await c.cmd('score'));
-  assert.match(sc1, /境界：凡人後期・L15（鎖頂 L19）/);
-  assert.match(sc1, /等級：15（當前境界上限 L19/);
-  assert.match(strip(await c.cmd('hp')), /等級 15/);
-  assert.match(strip(await c.cmd('realm')), /目前境界與等級：凡人後期・L15 \/ 鎖頂 L19/);
+  assert.match(sc1, /境界：凡人中期・L9（鎖頂 L19）/);
+  assert.match(sc1, /等級：9（當前境界上限 L19/);
+  assert.match(strip(await c.cmd('hp')), /等級 9/);
+  assert.match(strip(await c.cmd('realm')), /目前境界與等級：凡人中期・L9 \/ 鎖頂 L19/);
   let vit = c.data.filter((d) => d.type === 'vitals').pop().obj;
-  assert.equal(vit.realm, '凡人後期');
-  assert.equal(vit.power, 15);
+  assert.equal(vit.realm, '凡人中期');
+  assert.equal(vit.power, 9);
 
   // 靈界預設飛昇／直接設定 L987：HUD、status、vitals 全數改為化神初期而不是武功估值。
   w.d.fanren.setLevel(p, 987);

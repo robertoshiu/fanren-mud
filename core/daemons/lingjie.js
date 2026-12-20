@@ -37,6 +37,7 @@ import { installXianjieWorld, XIANJIE_ZONE_IDS, XIANJIE_ROOM_COUNT, XIANJIE_NPC_
 import { XIANJIE_REGIONS, XIANJIE_SECTS, XIANJIE_CHARACTERS, xianStateDefault } from '../content/xianjie-sects.js';
 import { XIANJIE_ARTS, XIANJIE_ART_IDS } from '../content/xianjie-arts.js';
 import { XIANJIE_ITEMS, XIANJIE_ITEM_IDS } from '../content/xianjie-items.js';
+import { installRenjieWorld, RENJIE_ROOM_COUNT } from '../content/renjie-world.js';
 
 export const START_ASCENDED = 'w-lingjie-tianyuan/feisheng-platform';
 export const START_LOCAL = 'w-lingjie-mortal/border-town';
@@ -1799,6 +1800,33 @@ const lingjieDaemon = {
     try { return installXianjieWorld(w); } catch (e) { w.log?.('仙界世界掛載失敗', e?.stack || e); return { rooms: 0, portals: 0, zones: 0, error: String(e?.message || e) }; }
   },
   isXianjieInstalled() { return !!this.world?.xianjieInstalled; },
+  // ── v116 人界篇（24 門派／168 房／曲魂／雙修／五色寒焰） ──────────────
+  installRenjie() {
+    const w = this.world;
+    if (!w) return { rooms: 0, portals: 0, zones: 0 };
+    try { return installRenjieWorld(w); } catch (e) { w.log?.('人界篇世界掛載失敗', e?.stack || e); return { rooms: 0, portals: 0, zones: 0, error: String(e?.message || e) }; }
+  },
+  isRenjieInstalled() { return !!this.world?.renjieInstalled; },
+  renjieText(p) {
+    const w = this.world;
+    const R = w.d?.renjie;
+    const PF = w.d?.partner;
+    const FL = w.d?.flame;
+    const q = R?.quhunInfo?.(p);
+    const b = PF?.bonus?.(p);
+    const pets = R?.humanPetBonus?.(p);
+    const fl = FL?.stageOf?.(p) || 0;
+    return [
+      '══════ 人界篇（L1–L1110 化神圓滿→跨界靈界）══════',
+      `  九大區域（${RENJIE_ROOM_COUNT} 房・24 門派・15 位雙修女角）：${w.renjieInstalled ? `已掛載（${w.renjieRoomCount || RENJIE_ROOM_COUNT} 房、${w.renjiePortalCount || 0} 座傳送陣）` : '未掛載（輸入 lingjie renjie install）'}`,
+      `  曲魂（開局跟班）：第 ${q?.stage || 1}/4 階【${q?.name || '曲魂'}・${q?.form || '凡軀鐵屍'}】（quhun｜quhun upgrade｜quhun deploy）`,
+      `  女修雙修《顛鳳培元功》：${b?.learned ? `第 ${b.tier} 重（反哺 +${b.totalPct}%）` : '未修成（partner learn）'}｜隨行 ${b?.active || 0}/3｜後備 ${b?.bench || 0}`,
+      `  人界靈寵（5 大）：已收服 ${pets?.count || 0}/5（pet 人界靈寵｜pet tame <靈寵>）`,
+      `  五色寒焰：${(p?.coldFlames || []).length}/5｜五子同心魔：${p?.wuziUpgraded ? '五色寒焰・五子同心魔' : '未升級'}｜噬靈天火：第 ${fl}/5 階`,
+      `  五行靈根：${FL?.rootsText ? FL.rootsText(p).split('\n').slice(1, -2).join('；') : '（flame 檢核）'}`,
+      '  指令：partner／dualcult <女角>／flame／consume <補根奇物>／refine puppet wuzi wuse-hanyan／refine fabao <極山|yuanhe-wujishan>／quhun。',
+    ].join('\n') + '\n';
+  },
   xianState(p) {
     if (!p) return null;
     const F = this.world?.d?.fanren;
@@ -2133,6 +2161,14 @@ const lingjieDaemon = {
       }
       if (/^(status|狀態|状态|進度|进度)$/i.test(r)) return p.tell(`${this.xianjieProgressText(p)}\n`);
       return p.tell(this.xianjieText(p));
+    }
+    if (/^(renjie|人界|人界篇)$/.test(sub)) {
+      const r = rest.trim();
+      if (/^(install|掛載|挂载|enter|進入|进入)$/i.test(r)) {
+        const res = this.installRenjie();
+        return p.tell(`人界篇九大區域已掛載：${res.rooms || 0} 房、${res.portals || 0} 座傳送陣${res.error ? `（錯誤：${res.error}）` : ''}。\n`);
+      }
+      return p.tell(this.renjieText(p));
     }
     if (/^(sects|勢力|势力|門派|门派)$/.test(sub)) return this.world.d.guide.topic(p, 'sects');
     if (/^(help|guide|說明|说明)$/.test(sub)) return '用法：lingjie（狀態）｜lingjie start new [root]｜lingjie start local [root]｜lingjie import <玉簡JSON>｜lingjie blood｜lingjie transform <真靈>｜lingjie wash｜lingjie saga [minghe]｜lingjie xianjie [install|law|corpse|merge|status]。完整引導：guide sects／guide jingzhe／guide wash／guide maliang。\n';

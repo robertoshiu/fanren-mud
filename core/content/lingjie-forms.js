@@ -228,6 +228,8 @@ export const LINGJIE_UNITS = Object.freeze([
   { id: 'shuangwugong', name: '六翼霜蚣', aliases: ['六翼霜蚣', '霜蚣'], maxHp: 26000, tier: '金仙', role: '仙界靈蟲', minLevel: 2345, desc: '六翼霜蚣：吞噬極寒與玄煞極冰髓進階，主極冰控場【六翼寒煞斬】與【極冰法則封域】。' },
   { id: 'moguang', name: '魔光', aliases: ['魔光', '大羅魔光', '虛合魔光', 'moguang'], maxHp: 42000, tier: '大羅', role: '虛合族大羅灰仙跟班', minLevel: 3520, desc: '魔光：護法奪舍虛合族大羅灰仙肉身（灰界九幽域古塚），具【虛合灰仙身】【天魔攝魂音】【九幽煞雷】。' },
   { id: 'shikoingjie', name: '魔君石空解', aliases: ['魔君石空解', '石空解', '蟹道人真身', 'shikoingjie'], maxHp: 56000, tier: '大羅', role: '魔君聖骸', minLevel: 4260, desc: '魔君石空解：蟹道人魔域本尊取回聖骸與記憶後覺醒，具【玄天金雷破】與【聖魔裂空印】。' },
+  // v116 人界篇開局跟班：曲魂（四階進化，實際 HP／技能由 renjie daemon 依階段覆寫）。
+  { id: 'quhun', name: '曲魂', aliases: ['曲魂', '凡軀鐵屍', '血煉曲魂', '玄骨煞妖', '玄骨煞妖曲魂', '血煞魔屍', '血煞魔屍曲魂', 'quhun'], maxHp: 800, tier: '人界', role: '煉屍跟班', minLevel: 1, desc: '曲魂：人界開局煉屍跟班，隨玄骨上人劇情四階進化（凡軀鐵屍→血煉曲魂→玄骨煞妖→血煞魔屍），主動承擔 30% 近戰傷害。' },
 ]);
 
 export const LINGJIE_ACTIVE_PETS = Object.freeze([

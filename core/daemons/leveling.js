@@ -470,7 +470,8 @@ export default {
       this._tell(p, `【已領取越級頓悟】你已在「${realmInfo.name}」擊敗過 ${enemy?.name || enemyId}，同一對手每個大境界只觸發一次越級跳級（越級頓悟已認領）；本次僅結算常規戰鬥經驗。`);
       return { ...resultBase, reason: 'already_claimed', alreadyClaimed: true };
     }
-    const rawJump = Math.min(Math.floor((diff / 2) * share), MAX_LEAPFROG);
+    // v116 3 成收斂：越級跳級幅度 = floor((目標等級 - 玩家等級) × 0.30)（不再乘傷害占比；占比僅作門檻）。
+    const rawJump = Math.min(Math.floor(diff * 0.30), MAX_LEAPFROG);
     if (rawJump <= 0) return { ...resultBase, rawJump };
 
     const cap = realmInfo.cap;
@@ -616,7 +617,7 @@ export default {
         o += `    ${name}：${list.join('、')}\n`;
       }
     } else o += '  已認領越級跳級：尚無\n';
-    o += '  越級規則：越級差 ≥10、傷害占比 ≥30%、單次最多 +60 級；達當前鎖頂即停，溢出轉破境底蘊。\n';
+    o += '  越級規則：越級差 ≥10、傷害占比 ≥30%、跳級幅度為等級差距 3 成（無條件捨去，單次最多 +60 級）；達當前鎖頂即停，溢出轉破境底蘊。\n';
     o += '  （破境條件與執行請輸入 realm／breakthrough；本指令只管經驗進度與越級名單）\n';
     return o;
   },

@@ -105,7 +105,7 @@ test('越級鎖頂表：現行 458→2026、仙界五階預留、±50 前向 cla
     const f = levelFactor(a, b);
     assert.ok(Number.isFinite(f) && f >= 0.25 && f <= 2.2, `${a}→${b} 傷害係數有限且夾在 0.25–2.2`);
   }
-  // 動態玩家：靈界玩家 L2021 斬 L2100，原跳 39 級但鎖頂 2026，溢出 +35 破境契機（上限 35）。
+  // 動態玩家：靈界玩家 L2021 斬 L2100（差 79）；3 成收斂 +23，鎖頂 2026，溢出 +35 破境契機（上限 35）。
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
@@ -114,7 +114,7 @@ test('越級鎖頂表：現行 458→2026、仙界五階預留、±50 前向 cla
   w.d.leveling.setLevel(p, 2021);
   const r = w.d.leveling.onEnemyDefeated(p, { name: '真仙餘波', protoId: 'test/high', level: 2100 }, 1);
   assert.equal(r.leaped, true);
-  assert.equal(r.rawJump, 39);
+  assert.equal(r.rawJump, 23);
   assert.equal(r.target, 2026);
   assert.equal(p.level, 2026);
   assert.equal(p.breakthroughBonus, 35);
@@ -123,7 +123,7 @@ test('越級鎖頂表：現行 458→2026、仙界五階預留、±50 前向 cla
   const c2 = await newChar(w2);
   w2.d.leveling.setLevel(c2.player, 2021);
   w2.d.leveling.onEnemyDefeated(c2.player, { name: '強敵', protoId: 'test/old', level: 2100 }, 1);
-  assert.equal(c2.player.level, 2060, '未踏入靈界篇的舊進度不被新上限截斷');
+  assert.equal(c2.player.level, 2044, '未踏入靈界篇的舊進度不被新上限截斷（L2021 打 L2100 差 79 → +23）');
 });
 
 test('靈界拓樸 v2.2：8 大板塊 168 房、全 aura spirit_rich、各板塊內互逆相連＋傳送陣跨域', () => {

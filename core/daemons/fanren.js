@@ -330,7 +330,7 @@ export function resolveUnitEntry(choice) {
   const id = UNIT_ALIASES[raw] || UNIT_ALIASES[raw.toLowerCase()];
   if (id) return UNITS.find((u) => u.id === id) || null;
   const low = raw.toLowerCase();
-  return LINGJIE_UNITS.find((u) => u.id === low || u.name === raw) || null;
+  return LINGJIE_UNITS.find((u) => u.id === low || u.name === raw || (u.aliases || []).some((a) => a === raw || String(a).toLowerCase() === low)) || null;
 }
 
 export function resolveWheelEntry(choice) {
@@ -491,9 +491,10 @@ const fanrenDaemon = {
       if (!s || typeof s !== 'object') return null;
       const u = resolveUnitEntry(s.unit || s.id || s.name);
       if (!u) return null;
-      const maxHp = Math.max(1, Math.floor(asNumber(s.maxHp, u.maxHp)));
+      const qh = u.id === 'quhun' ? this.world?.d?.renjie?.quhunInfo?.(p) : null;
+      const maxHp = Math.max(1, Math.floor(asNumber(s.maxHp, qh?.maxHp || u.maxHp)));
       const hp = Math.max(0, Math.min(maxHp, Math.floor(asNumber(s.hp, maxHp))));
-      return { unit: u.id, id: u.id, name: u.name, hp, maxHp };
+      return { unit: u.id, id: u.id, name: qh?.name || u.name, hp, maxHp };
     });
     f.avatarMode = f.avatarMode === '替劫' ? '替劫' : '攻伐';
     if (!f.pets || typeof f.pets !== 'object') f.pets = { active: null, sea: [] };
@@ -1106,13 +1107,15 @@ const fanrenDaemon = {
     if (ctrl.mofan) base = Math.round(base * 1.05);
     if (ctrl.tome) base = Math.round(base * 1.05);
     if (mode === '替劫') base = Math.round(base * 0.7);
+    const wuziFlameMult = Number(this.world?.d?.flame?.wuziMult?.(p)) || 1;
+    if (wuziFlameMult !== 1) base = Math.round(base * wuziFlameMult);
     const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
     const dmg = Math.max(1, Math.round(mitigated));
     const modeText = mode === '替劫' ? '替劫・護主反擊' : '攻伐';
     const itemText = ctrl.held.length ? `（${ctrl.held.join('／')}）` : '';
     return {
       dmg, mode, index, slot,
-      msg: `{HIM}【五魔合擊】{NOR}第 ${index + 1} 槽的「五子同心魔」自行踏出魔光${itemText}，五魔同心、五爪合一，以【${modeText}】之勢猛撲「${target.name}」！`,
+      msg: `{HIM}【${wuziFlameMult > 1 ? '五色寒焰魔陣' : '五魔合擊'}】{NOR}第 ${index + 1} 槽的「${wuziFlameMult > 1 ? '五色寒焰・五子同心魔' : '五子同心魔'}」自行踏出魔光${itemText}，五魔同心、五爪合一，以【${modeText}】之勢猛撲「${target.name}」！${wuziFlameMult > 1 ? '五色寒焰交織成陣，凍結 1 回合並無視 35% 護盾！' : ''}`,
     };
   },
 
@@ -1147,6 +1150,7 @@ const fanrenDaemon = {
     if (!unitStr) return `請指定要放入第 ${slot} 槽的傀儡；可選：${this.unitChoices(p).map((u) => u.name).join('、')}。\n${this.deployText(p)}`;
     const u = resolveUnitEntry(unitStr);
     if (!u) return `沒有「${unitStr}」這種傀儡；可部署：${this.unitChoices(p).map((x) => `${x.name}（${x.id}）`).join('、')}。\n`;
+    const qh = u.id === 'quhun' ? this.world?.d?.renjie?.quhunInfo?.(p) : null;
     const sagaUnlock = u.id === 'xiedaoren' && (Number(this.world?.d?.lingjie?.sagaXiedaoStage?.(p)) || 0) >= 4;
     if (u.minLevel && this.levelOf(p) < u.minLevel && !sagaUnlock) {
       return `【境界不足】「${u.name}」須達 L${u.minLevel} 方能煉製部署（目前 L${this.levelOf(p)}）${u.id === 'xiedaoren' ? '；蟹道人為偽仙傀儡王牌，L1940 解鎖（五階覺醒至第四階可提前部署）。' : '。'}\n`;
@@ -1157,12 +1161,14 @@ const fanrenDaemon = {
     if (other >= 0) return `【槽位衝突】槽位 ${other + 1} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
     if (existing && existing.unit === u.id) return `【槽位衝突】槽位 ${slot} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
     const ctrl = u.id === 'wuzi-tongxinmo' ? this.wuziControl(p) : null;
+    const unitName = qh?.name || u.name;
+    const unitMaxHp = qh?.maxHp || u.maxHp;
     f.slots[idx] = {
-      unit: u.id, id: u.id, name: u.name, hp: u.maxHp, maxHp: u.maxHp,
+      unit: u.id, id: u.id, name: unitName, hp: unitMaxHp, maxHp: unitMaxHp,
       ...(u.id === 'wuzi-tongxinmo' ? { kind: 'deployed-entity', control: ctrl.held, mode: f.avatarMode || '攻伐' } : {}),
     };
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch { /* 提示為選配 */ }
-    return `第 ${slot} 槽部署【${u.name}】：獨立 HP ${u.maxHp}/${u.maxHp}${existing ? `（替換下原先的${existing.name}）` : ''}。${u.name === '五子同心魔' ? `五子同心魔為操縱類實體，只佔一槽；${ctrl.any ? `已以${ctrl.held.join('／')}祭煉。` : '尚未持有魔匣／魔幡或煉魔圖譜，以既有魂契暫行 deploy；尋得《五子同心魔》煉魔圖譜、魔匣或魔幡可完成祭煉加成。'}實體將在回合中自行施展五魔合擊，不屬於角色技能。` : ''}\n`;
+    return `第 ${slot} 槽部署【${unitName}】：獨立 HP ${unitMaxHp}/${unitMaxHp}${existing ? `（替換下原先的${existing.name}）` : ''}。${u.name === '五子同心魔' ? `五子同心魔為操縱類實體，只佔一槽；${ctrl.any ? `已以${ctrl.held.join('／')}祭煉。` : '尚未持有魔匣／魔幡或煉魔圖譜，以既有魂契暫行 deploy；尋得《五子同心魔》煉魔圖譜、魔匣或魔幡可完成祭煉加成。'}實體將在回合中自行施展五魔合擊，不屬於角色技能。` : u.id === 'quhun' ? `曲魂為人界開局常駐跟班，可 quhun upgrade 依玄骨上人劇情四階進化。` : ''}\n`;
   },
 
   avatarText(p) {
@@ -1366,6 +1372,8 @@ const fanrenDaemon = {
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const f = this.ensure(p);
     const raw = String(arg || '').trim();
+    const rjPet = this.world?.d?.renjie?.petCommand?.(p, raw);
+    if (rjPet) return rjPet;
     const PD = this.world?.d?.pet;
     if (PD) {
       if (!raw) return PD.statusText(p);

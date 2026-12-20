@@ -74,7 +74,7 @@ test('小幅越級倍率：3→1.5、6→2.0、9→2.5、10→1、2→1', () => 
   assert.equal(L.smallGapMultiplier({ level: 100 }, { level: 106 }), 2.0);
 });
 
-test('越級跳級：diff 20、share 1 → +10 級（100→110）；經驗同步補到 L110 門檻且回傳完整', () => {
+test('越級跳級：diff 20、share 1 → floor(20×0.30)=+6 級（100→106）；經驗同步補到 L106 門檻且回傳完整', () => {
   const w = makeWorld();
   const real = { isPlayer: true, world: w, id: 'lv-test', skills: {}, exp: 0, level: 100, tell() {} };
   const L = w.d.leveling;
@@ -82,29 +82,29 @@ test('越級跳級：diff 20、share 1 → +10 級（100→110）；經驗同步
   const enemy = { name: '強敵', protoId: 'lv-test-enemy', level: 120 };
   const res = L.onEnemyDefeated(real, enemy, 1);
   assert.equal(res.leaped, true);
-  assert.equal(res.rawJump, 10);
-  assert.equal(res.target, 110);
+  assert.equal(res.rawJump, 6);
+  assert.equal(res.target, 106);
   assert.equal(res.capped, false);
   assert.equal(res.overflow, 0);
   assert.equal(res.realmKey, 'lianqi_zhuji');
-  assert.equal(real.level, 110);
+  assert.equal(real.level, 106);
   assert.ok(res.regularExp > 0, '非 combat 來源會加常規經驗');
-  assert.equal(real.exp, Math.max(res.regularExp, expForCap(110, real)), '跳級後 exp 補齊到新等級技能上限下限');
-  assert.ok(real.exp >= expForCap(110, real));
-  assert.equal(res.expFloor, expForCap(110, real));
+  assert.equal(real.exp, Math.max(res.regularExp, expForCap(106, real)), '跳級後 exp 補齊到新等級技能上限下限');
+  assert.ok(real.exp >= expForCap(106, real));
+  assert.equal(res.expFloor, expForCap(106, real));
   assert.deepEqual(real.leapfrogClaimed.lianqi_zhuji, ['lv-test-enemy']);
   assert.equal(res.multiplier, 1);
 });
 
-test('傷害占比：0.5 → +5；0.29 不跳；diff 9 不跳；diff 10 邊界可跳；單次上限 60', () => {
+test('傷害占比：0.5 → +6（同 diff 20）；0.29 不跳；diff 9 不跳；diff 10 邊界可跳；單次上限 60', () => {
   const w = makeWorld();
   const L = w.d.leveling;
   const mk = (level) => ({ isPlayer: true, world: w, id: `share-${level}`, skills: {}, exp: 0, level, tell() {} });
   let p = mk(200);
   let r = L.onEnemyDefeated(p, { name: '甲', protoId: 'a', level: 220 }, 0.5);
   assert.equal(r.leaped, true);
-  assert.equal(r.rawJump, 5);
-  assert.equal(p.level, 205);
+  assert.equal(r.rawJump, 6);
+  assert.equal(p.level, 206);
 
   p = mk(200);
   r = L.onEnemyDefeated(p, { name: '乙', protoId: 'b', level: 220 }, 0.29);
@@ -120,8 +120,8 @@ test('傷害占比：0.5 → +5；0.29 不跳；diff 9 不跳；diff 10 邊界�
   p = mk(200);
   r = L.onEnemyDefeated(p, { name: '丁', protoId: 'd', level: 210 }, 1);
   assert.equal(r.leaped, true);
-  assert.equal(r.rawJump, 5);
-  assert.equal(p.level, 205);
+  assert.equal(r.rawJump, 3);
+  assert.equal(p.level, 203);
 
   p = mk(100);
   r = L.onEnemyDefeated(p, { name: '巨獸', protoId: 'big', level: 500 }, 1);
@@ -137,14 +137,14 @@ test('同敵人同一境界只跳一次；不同敵人可再跳；換境界後�
   const e = { name: '老對手', protoId: 'same-enemy', level: 120 };
   const r1 = L.onEnemyDefeated(p, e, 1);
   assert.equal(r1.leaped, true);
-  assert.equal(p.level, 110);
+  assert.equal(p.level, 106);
   const r2 = L.onEnemyDefeated(p, e, 1);
   assert.equal(r2.leaped, false);
-  assert.equal(p.level, 110);
+  assert.equal(p.level, 106);
   assert.deepEqual(p.leapfrogClaimed.lianqi_zhuji, ['same-enemy']);
   const r3 = L.onEnemyDefeated(p, { name: '新對手', protoId: 'other-enemy', level: 130 }, 1);
   assert.equal(r3.leaped, true);
-  assert.equal(p.level, 120);
+  assert.equal(p.level, 113, '106 打 130 差 24 → floor(7.2)=+7');
   // 換境界：同一 protoId 可在新境界再跳一次
   p.level = 459;
   const r4 = L.onEnemyDefeated(p, { name: '老對手', protoId: 'same-enemy', level: 500 }, 1);
@@ -157,7 +157,7 @@ test('大境界瓶頸鎖頂：L450→458、L650→665、L980→986；溢出轉�
   const w = makeWorld();
   const L = w.d.leveling;
   const mk = (level) => ({ isPlayer: true, world: w, id: `cap-${level}`, skills: {}, exp: 0, level, tell() {} });
-  for (const [start, enemyLevel, cap, overflow] of [[450, 520, 458, 27], [650, 900, 665, 45], [980, 1100, 986, 54]]) {
+  for (const [start, enemyLevel, cap, overflow] of [[450, 520, 458, 13], [650, 900, 665, 45], [980, 1100, 986, 30]]) {
     const p = mk(start);
     const r = L.onEnemyDefeated(p, { name: '高階強敵', protoId: `cap-e-${start}`, level: enemyLevel }, 1);
     assert.equal(r.leaped, true);
@@ -305,7 +305,7 @@ test('玩家持久化：level／leapfrogClaimed／breakthroughBonus 存讀；舊
   assert.equal(fresh.breakthroughBonus, 0);
 });
 
-test('combat 真實擊殺：p.level=100 殺 120 級 NPC → 觸發跳級（110）且經驗倍率生效', async () => {
+test('combat 真實擊殺：p.level=100 殺 120 級 NPC → 觸發跳級（106）且經驗倍率生效', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
@@ -316,12 +316,12 @@ test('combat 真實擊殺：p.level=100 殺 120 級 NPC → 觸發跳級（110�
   npc.moveTo(p.room());
   npc.hp = 1;
   w.d.combat.die(npc, p);
-  assert.equal(p.level, 110, '真實擊殺走 die → onEnemyDefeated');
+  assert.equal(p.level, 106, '真實擊殺走 die → onEnemyDefeated');
   assert.ok(p.leapfrogClaimed.lianqi_zhuji.includes(npc.protoId));
   assert.ok(p.exp > 0, 'combat.reward 已加 exp');
 });
 
-test('combat 傷害占比：玩家 100／其他 100 → 50% 傷害占比 → +5 級；低於 30% 不跳', async () => {
+test('combat 傷害占比：玩家 100／其他 100 → 50% 傷害占比達門檻 → diff 20 跳 3 成 +6 級；低於 30% 不跳', async () => {
   const w = makeWorld();
   const c = await newChar(w);
   const p = c.player;
@@ -341,7 +341,7 @@ test('combat 傷害占比：玩家 100／其他 100 → 50% 傷害占比 → +5 
   assert.equal(npc.damageTotal, 200);
   npc.hp = 1;
   w.d.combat.die(npc, p);
-  assert.equal(p.level, 105, '50% 傷害占比 → floor(10 × 0.5) = +5 級');
+  assert.equal(p.level, 106, '50% 傷害占比達門檻 → floor(20 × 0.30) = +6 級');
 });
 
 test('combat 傷害占比：玩家 100、其他 300 → 25% < 30%，即使最後一擊也不跳', async () => {

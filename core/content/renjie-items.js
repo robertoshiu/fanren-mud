@@ -1,0 +1,95 @@
+// v116 人界篇 30 項經典奇物／秘笈＋五色寒焰・五行補靈根・元合五極山・噬靈天火素材（namespace: renjie/*）。
+const mk = (key, name, desc, extra = {}) => ({
+  id: `renjie/${key}`, key, name, desc, kind: 'item', zone: 'renjie',
+  type: extra.type || 'misc', unit: extra.unit || '件', weight: extra.weight ?? 1,
+  value: extra.value || 800000, ids: [name, key, ...(extra.aliases || [])], ...extra,
+});
+const weapon = (key, name, skill, damage, desc, extra = {}) => mk(key, name, desc, {
+  type: 'weapon', unit: '柄', weight: 4, value: extra.value || 1200000, weapon: { skill, damage }, ...extra,
+});
+const manual = (key, name, skill, desc, extra = {}) => mk(key, name, desc, {
+  type: 'book', unit: '冊', value: extra.value || 400000, book: { skill, max: 1110 }, ...extra,
+});
+const pill = (key, name, desc, extra = {}) => mk(key, name, desc, { type: 'pill', unit: '顆', value: extra.value || 200000, ...extra });
+
+export const RENJIE_ITEMS = Object.freeze([
+  // 人界原著 30 項經典
+  manual('dianfeng-peiyuan-gong-yujian', '《顛鳳培元功》玉簡', 'dianfeng-peiyuan-gong', '雙修總綱（L230+）：合歡宗秘傳陰陽互濟心法，將隨行女修功力按 10%→35% 實時反哺主角，並解鎖顛鳳合擊技。', { value: 30000000, aliases: ['顛鳳培元功', 'dianfeng-peiyuan-gong'] }),
+  mk('xutian-ding', '虛天鼎', '通天靈寶（L600）：人界攻防第一至寶，可噴吐乾藍冰焰、鎮壓古魔分魂。', { tier: 'immortal', treasure: true, value: 60000000 }),
+  mk('qianlan-bingyan', '乾藍冰焰火種', '至陰至寒本源火種（虛天殿）：可直接煉化元嬰神魂，凍結敵方靈力回復；五色寒焰第一焰。', { flameKey: 'qianlan', coldFlame: true, value: 18000000 }),
+  mk('qingzhu-fengyun-jian', '青竹蜂雲劍（72 口）', '本命飛劍（L459+）：附帶辟邪神雷，對魔道、陰魂與元剎分魂傷害 +40%。', { tier: 'immortal', treasure: true, value: 36000000 }),
+  mk('fenglei-chi', '風雷翅', '人界第一遁寶（L680）：閃避率 +25%、必定先手，可撕裂空間裂縫脫戰。', { tier: 'fantian', treasure: true, value: 30000000 }),
+  mk('baling-chi', '八靈尺', '昆吾靈寶（L880）：召喚八靈幻影鎮壓目標，破除元剎分魂魔罩的關鍵。', { tier: 'fantian', treasure: true, value: 28000000 }),
+  mk('zhangtian-ping', '掌天瓶', '神秘至寶：每日凝聚綠液催熟百年／千年靈藥，內蘊時間本源。', { tier: 'immortal', treasure: true, value: 90000000 }),
+  mk('xuanyin-lianji-juan', '玄陰煉屍秘卷', '亂星海玄骨上人煉屍秘法：搭配煞妖丹可將曲魂強化為玄骨煞妖曲魂。', { value: 16000000 }),
+  mk('shayao-dan', '煞妖丹', '玄骨上人以古魔煞氣煉成的妖丹，曲魂強化第三階必備。', { value: 12000000, unit: '顆' }),
+  mk('wuzi-tongxin-mo', '五子同心魔', '操控類魔寶（自大晉陰羅宗乾老魔奪得）：五魔合擊、破神識；集五色寒焰可升級五色寒焰魔陣。', { value: 45000000 }),
+  mk('yuanci-shenshan', '元磁神山', '星宮古寶（L850）：五行法術減傷 +30%、阻斷雷電、克制影族與五行法寶；元合五極山第一山基底。', { treasure: true, value: 40000000 }),
+  mk('shengqin-yufu', '慕蘭聖禽玉符', '慕蘭聖女樂上師劇情獎勵：強化與樂上師雙修反哺，對法士／妖族法抗 +18%。', { value: 12000000, unit: '面' }),
+  mk('jinfuzi-mu-ren', '金蚨子母刃', '古寶（築基～元嬰過渡）：子母雙刃環繞偷襲。', { value: 3600000 }),
+  mk('zhuque-huan', '朱雀環', '古寶：離火焚魔、掩月宗法陣核心器物。', { value: 4200000 }),
+  mk('xuanyin-jushou-fan', '玄陰聚獸幡', '魔道古寶：聚獸成軍，群戰增幅。', { value: 5200000 }),
+  mk('liudao-moyin', '六道魔印', '逆星盟六道極聖魔寶：封印與鎮壓。', { value: 9000000 }),
+  mk('xueyu-zhizhu-luan', '血玉蜘蛛卵', '靈寵契約道具（亂星海拍賣）：孵化血玉蜘蛛（雙蛛），虛天殿拉取虛天鼎必備。', { petEgg: 'xueyu-zhizhu', value: 8000000 }),
+  mk('liuyi-shuangwugong-luan', '六翼霜蚣卵', '靈寵契約道具（北極冰原／小極宮）：孵化六翼霜蚣，絕世極冰靈蟲。', { petEgg: 'shuangwugong', value: 12000000 }),
+  manual('qingyuan-jianjue-yujian', '《青元劍訣》玉簡', 'qingyuan-jianjue', '黃楓谷《青元劍訣》基礎三轉重元劍法。', {}),
+  manual('dayan-jue-yujian', '《大衍決》玉簡', 'dayan-jue', '大衍神君神識分神與傀儡操控秘術。', {}),
+  manual('sunv-lunhui-gong-yujian', '《素女輪迴功》玉簡', 'sunv-lunhui-gong', '掩月宗南宮婉雙修共鳴心法（與《顛鳳》共鳴功力反哺 ×1.3）。', {}),
+  manual('xuanyin-jing-yujian', '《玄陰經》玉簡', 'xuanyin-jing', '玄骨上人煉屍秘典。', {}),
+  manual('tuotian-mogong-yujian', '《托天魔功》玉簡', 'tuotian-mogong', '托天魔功體修殘篇，煉體遁術根基。', {}),
+  pill('zhuji-dan', '築基丹', '以血色禁地靈藥煉成的築基丹（破境丹藥）。', {}),
+  mk('mojiao-neidan', '墨蛟內丹', '血色禁地墨蛟內丹，築基丹主材。', { value: 5000000 }),
+  mk('xuanyin-guihuo', '玄陰鬼火', '玄骨上人本命鬼火，強化曲魂第三階素材。', { value: 6000000 }),
+  mk('taiyang-jinghuo-fragment', '太陽精火（一縷）', '精炎火鳥仙界化形素材之一（可與人界太陽精火本源呼應）。', { value: 20000000 }),
+  mk('canjian-qingyuan', '青元劍訣殘頁', '黃楓谷舊藏劍訣殘頁。', { value: 1200000 }),
+  mk('canjian-dafan', '大衍決殘頁', '大衍神君手書殘頁。', { value: 1800000 }),
+  mk('xueyu-lingsi', '血玉寒絲', '血玉蜘蛛所吐寒絲，破禁定身 Boss 之用。', { value: 1600000 }),
+
+  // 五色寒焰（五種極寒之焰）
+  mk('fengli-bingyan', '風離冰焰', '青白寒焰：結合罡風與寒氣，附帶風刃裂甲穿透；得自小極宮白夢馨（L810）。', { flameKey: 'fengli', coldFlame: true, value: 18000000 }),
+  mk('heishui-bingyan', '黑水冰焰', '墨黑寒焰：陰寒腐蝕、沉重黏滯，大幅降低敵方遁速；得自小極宮歐陽長老（L805）。', { flameKey: 'heishui', coldFlame: true, value: 18000000 }),
+  mk('xuanyu-hanyan', '玄玉寒焰', '玉白寒焰：瞬間冰封法寶靈光並硬化目標護盾脆化破防；得自龍夫人（L795）與虛靈殿萬年玄玉。', { flameKey: 'xuanyu', coldFlame: true, value: 18000000 }),
+  mk('yinsha-hanyan', '陰煞寒焰', '碧灰寒焰：專蝕神識與護體魔氣，與五子魔陰氣天然共鳴；得自散修大能摩鳩（L820）。', { flameKey: 'yinsha', coldFlame: true, value: 18000000 }),
+  mk('wannian-xuanyu', '萬年玄玉', '虛靈殿萬年玄玉，吸收其寒氣可壯大太陰真火。', { value: 22000000 }),
+  mk('ganlan-ding', '乾藍鼎', '小極宮仿製乾藍鼎，反殺寒驪上人所得。', { value: 22000000 }),
+  mk('miejianzhu', '滅仙珠', '人界頂級威懾奇寶：反殺摩鳩所得，可震懾化神老怪。', { tier: 'fantian', treasure: true, value: 42000000 }),
+
+  // 五行補靈根奇物
+  pill('jinjiaowang-dan', '金蛟王妖丹', '十級化形妖王金蛟王（L910）妖丹；consume 補金靈根，金系飛劍傷害 +10%。', { rootKey: 'jin', value: 26000000 }),
+  mk('qingmu-heart', '萬年青木精魂', '血色禁地深處古樹／昆吾山古藥園木妖所得；consume 補木靈根，氣血回復與靈藥催熟 +10%。', { rootKey: 'mu', value: 12000000 }),
+  pill('xuanbing-bead', '玄冰寒髓珠', '大晉北極冰原・小極宮虛天寒潭底；consume 補水靈根，極寒／水系抗性 +12%。', { rootKey: 'shui', value: 15000000 }),
+  pill('huojiao-dan', '九級火蛟妖丹', '外星海赤炎火山島火蛟王妖丹／赤炎靈核；consume 補火靈根，火系法術與噬靈天火親和 +12%。', { rootKey: 'huo', value: 15000000 }),
+  mk('xuanhuang-milk', '玄黃地心乳', '大晉墜魔谷深層岩脈／天南地淵古礦；consume 補土靈根，肉身防禦與重力抗性 +12%。', { rootKey: 'tu', value: 14000000 }),
+
+  // 元合五極山材料＋玄天煉器術
+  mk('yuanci-tu', '元磁土', '元磁極山煉材。', { value: 10000000 }),
+  mk('yinke-wen', '銀蝌文', '元磁極山煉材（天淵城外古修遺物）。', { value: 10000000 }),
+  mk('taiyi-qingguang', '太乙青光', '靈界天淵城外太乙青山秘脈天然太乙青光；太乙青光極山主材。', { value: 18000000 }),
+  mk('beiji-yuanjing', '北極元晶', '墜魔谷地底暗藏、蘊含北極元光；北極元光極山主材。', { value: 18000000 }),
+  mk('haoyin-zhishi', '昊陰之石', '深埋萬丈冰川之下，唯冰髓寒魄之體（白果兒）可感應尋得；昊陰寒魄極山主材。', { value: 18000000 }),
+  mk('ciguang-shou-mohe', '磁光獸魔核', '頂級妖獸磁光獸魔核；陰陽大五行極山主材。', { value: 20000000 }),
+  mk('yinyang-dawuxing-zhenguang', '陰陽大五行真光', '萬法之母陰陽大五行真光；陰陽大五行極山主材。', { value: 24000000 }),
+  manual('xuantian-lianqishu', '《玄天煉器術》', 'xuantian-lianqishu', '魔金山脈魔猿血床金闕玉書外頁：記載元合五極山五山合一煉製法。', { value: 36000000 }),
+
+  // 噬靈天火火焰素材
+  mk('taiyin-zhenhuo', '太陰真火', '三大真靈之火之一（昆吾山）：太陰凍魂降低敵方全攻 20%。', { flameKey: 'taiyin', value: 26000000 }),
+  mk('taiyang-jinghuo', '太陽精火', '至陽真靈之火（大晉／靈界極陽古地）：極致爆發焚毀魔氣領域與再生護盾。', { flameKey: 'taiyang', value: 30000000 }),
+  mk('lingzu-shiyan', '靈族噬炎', '靈族聖地所藏噬炎火種；噬靈天火最終吞噬素材。', { value: 32000000 }),
+]);
+
+export const RENJIE_ITEM_IDS = Object.freeze(RENJIE_ITEMS.map((x) => x.id));
+export const RENJIE_ITEMS_BY_ID = Object.freeze(Object.fromEntries(RENJIE_ITEMS.map((x) => [x.id, x])));
+
+export function installRenjieItems(world) {
+  if (!world?.protos) return 0;
+  let n = 0;
+  for (const def of RENJIE_ITEMS) {
+    if (world.protos.has(def.id)) continue;
+    world.protos.set(def.id, { ...def });
+    if (world.content?.items && !world.content.items[def.id]) world.content.items[def.id] = { ...def };
+    n++;
+  }
+  return n;
+}
+
+export default RENJIE_ITEMS;

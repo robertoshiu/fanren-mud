@@ -62,14 +62,69 @@ export default [
   },
   {
     name: 'refine', aliases: ['煉化', '炼化', '真血煉化'], free: true,
-    usage: 'refine blood <真靈名> | refine',
-    help: '《驚蟄十二變》血脈煉化（v115 引導鏈）：完成金悅仙子→天鵬試煉白璧／雷蘭→越隆老祖總綱三步後解鎖；於 aura: spirit_rich 靈脈密室輸入 refine blood <真血／真羽>，耗時 1 回合淬體煉化精血、解鎖對應真靈法相（4 變雙相切換、8 變真靈威壓、12 變十二真靈合一）。refine 或 refine blood 查看引導進度。',
+    usage: 'refine blood <真靈名> | refine puppet wuzi wuse-hanyan | refine fabao <極山|yuanhe-wujishan>',
+    help: '《驚蟄十二變》血脈煉化（v115 引導鏈）：完成金悅仙子→天鵬試煉白璧／雷蘭→越隆老祖總綱三步後解鎖；於 aura: spirit_rich 靈脈密室輸入 refine blood <真血／真羽> 淬體煉化精血、解鎖真靈法相。v116 擴充：refine puppet wuzi wuse-hanyan（集齊五色寒焰升級五色寒焰・五子同心魔）；refine fabao <五座極山> 煉製極山、refine fabao yuanhe-wujishan 五山合一（元合五極山）。',
     fn(me, arg, w) {
       const L = w.d.lingjie;
       if (!L) return me.tell('靈界篇續作尚未開啟。\n');
       const raw = String(arg || '').trim();
+      const FL = w.d.flame;
+      if (FL && /^(puppet|傀儡|fabao|法寶|法宝)(\s|$)/i.test(raw)) {
+        const out = FL.refine(me, raw);
+        if (out !== null) return me.tell(out);
+      }
       const m = raw.match(/^(?:blood|血|真血|真血煉化)?\s*(.*)$/i);
       return me.tell(L.refineBlood(me, m ? m[1].trim() : raw));
+    },
+  },
+  {
+    name: 'partner', aliases: ['雙修', '双修', '道侶', '道侣', '女修'], free: true,
+    usage: 'partner [status|learn|active <女角>|bench <女角>] | dualcult <女角>',
+    help: '《顛鳳培元功》女修雙修系統：partner learn 修成心法（消耗玉簡、L230+）；dualcult <女角> 收錄 15 位非掌門女角；partner active <女角> 最多 3 人隨行出戰；partner bench <女角> 轉入後備欄提供 30% 背景被動。四重反哺 10%→18%→25%→35%（L230/459/666/987），特殊體質（南宮婉、紫靈、樂上師、梅凝等）×1.25–1.4。',
+    fn(me, arg, w) {
+      const P = w.d.partner;
+      if (!P) return me.tell('雙修系統尚未開啟。\n');
+      return me.tell(P.command(me, arg));
+    },
+  },
+  {
+    name: 'dualcult', aliases: ['收錄女修', '收录女修'], free: true,
+    usage: 'dualcult <女角名／id>',
+    help: '與女角雙修結侶並收錄至名冊（需已 partner learn 且達 L230；於女角所在房或等級達其初始等級）。超過 3 人自動轉入後備欄。',
+    fn(me, arg, w) {
+      const P = w.d.partner;
+      if (!P) return me.tell('雙修系統尚未開啟。\n');
+      return me.tell(P.dualcult(me, arg));
+    },
+  },
+  {
+    name: 'flame', aliases: ['火焰', '五色寒焰', '五色寒焰魔陣', '噬靈天火', '噬灵天火'], free: true,
+    usage: 'flame [status|absorb <寒焰／火焰素材>|fuse [qianlan shuangwugong]|infuse <兵器>]',
+    help: '五色寒焰（乾藍／風離／黑水／玄玉／陰煞）全收集→refine puppet wuzi wuse-hanyan 升級五子同心魔；大火焰五階：乾藍冰焰→紫羅極火（flame fuse qianlan shuangwugong）→太陰真火→太陽精火→噬靈天火（flame fuse 三火合一＋靈族噬炎）。',
+    fn(me, arg, w) {
+      const FL = w.d.flame;
+      if (!FL) return me.tell('火焰系統尚未開啟。\n');
+      return me.tell(FL.command(me, arg));
+    },
+  },
+  {
+    name: 'consume', aliases: ['服用補根', '補靈根', '补灵根'], free: true,
+    usage: 'consume <補根奇物> | consume check',
+    help: '五行補靈根：金蛟王妖丹補金、萬年青木精魂補木、玄冰寒髓珠補水、九級火蛟妖丹補火、玄黃地心乳補土；也可輸入 consume check 檢核五行靈根缺口。',
+    fn(me, arg, w) {
+      const FL = w.d.flame;
+      if (!FL) return me.tell('五行補根系統尚未開啟。\n');
+      return me.tell(FL.consume(me, arg));
+    },
+  },
+  {
+    name: 'quhun', aliases: ['曲魂'], free: true,
+    usage: 'quhun [status|upgrade|deploy|recall]',
+    help: '人界開局跟班曲魂：玄骨上人強化進化鏈（凡軀鐵屍→血煉曲魂→玄骨煞妖曲魂→血煞魔屍曲魂），主動承擔 30% 近戰傷害；也可 deploy <1-3> 曲魂。',
+    fn(me, arg, w) {
+      const R = w.d.renjie;
+      if (!R) return me.tell('曲魂系統尚未開啟。\n');
+      return me.tell(R.quhun(me, arg));
     },
   },
 ];

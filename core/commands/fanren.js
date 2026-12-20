@@ -36,7 +36,7 @@ export default [
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
       const raw = String(arg || '').trim();
-      if (!raw || /^(show|status|查看|狀態|状态)$/i.test(raw)) return me.tell(F.rootText(me));
+      if (/^(check|檢查|检查)$/i.test(raw)) return me.tell(w.d.flame?.rootsText?.(me) || F.rootText(me));
       if (/^(list|列表|全部|品類|品类|roots)$/i.test(raw)) return me.tell(F.rootsText());
       const m = raw.match(/^(?:test|測|测|測試|测试)(?:\s+|$)(.*)$/i);
       if (m) return me.tell(F.testRoot(me, m[1]?.trim() || undefined));

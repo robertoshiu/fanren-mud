@@ -812,6 +812,13 @@ export default {
       const petMult = w.d.pet?.outgoingMultiplier?.(a, t, cat) || 1;
       if (petMult !== 1) dmg = Math.max(1, Math.round(dmg * petMult));
     } catch { /* 靈寵模組選配 */ }
+    // v116 女修雙修反哺／人界跟班靈寵／噬靈天火（未啟用時皆為 1）。
+    for (const key of ['partner', 'renjie', 'flame']) {
+      try {
+        const m = w.d[key]?.outgoingMultiplier?.(a, t, cat) || 1;
+        if (Number.isFinite(m) && m > 0 && m !== 1) dmg = Math.max(1, Math.round(dmg * m));
+      } catch { /* v116 選配 */ }
+    }
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
@@ -885,6 +892,12 @@ export default {
         const petTaken = t.world?.d?.pet?.incomingMultiplier?.(t, a, opts) || 1;
         if (Number.isFinite(petTaken) && petTaken > 0 && petTaken !== 1) dmg = Math.max(1, Math.round(dmg * petTaken));
       } catch { /* 靈寵模組選配 */ }
+      for (const key of ['flame', 'partner', 'renjie']) {
+        try {
+          const m = t.world?.d?.[key]?.incomingMultiplier?.(t, a, opts) || 1;
+          if (Number.isFinite(m) && m > 0 && m !== 1) dmg = Math.max(1, Math.round(dmg * m));
+        } catch { /* v116 選配 */ }
+      }
     }
     // 法提瑪共鳴代償防禦：玩家在 MH 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
     // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。
@@ -903,6 +916,14 @@ export default {
         dmg = Math.max(1, dmg - absorbed);
         this.msg(t.room(), `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a, t);
       }
+    // v116 曲魂：出戰時主動替主角承擔 30% 近戰傷害（扣曲魂實體 HP）。
+    if (t.isPlayer) {
+      const qhAbsorbed = this.world.d.renjie?.quhunAbsorb?.(t, dmg) || 0;
+      if (qhAbsorbed > 0) {
+        dmg = Math.max(1, dmg - qhAbsorbed);
+        this.msg(t.room(), `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a, t);
+      }
+    }
     }
     // v99：記錄 NPC 受到的傷害占比（供越級跳級判定：需玩家傷害占比 ≥30%；友方模擬玩家計入其盟主）。
     if (t instanceof Npc) {

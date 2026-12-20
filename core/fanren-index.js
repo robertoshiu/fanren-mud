@@ -33,6 +33,9 @@ import lingjie from './daemons/lingjie.js';
 import body from './daemons/body.js';
 import sect from './daemons/sect.js';
 import pet from './daemons/pet.js';
+import partner from './daemons/partner.js';
+import flame from './daemons/flame.js';
+import renjie from './daemons/renjie.js';
 import std from './commands/std.js';
 import usr from './commands/usr.js';
 import skillCmds from './commands/skill.js';
@@ -66,7 +69,7 @@ export function createWorld(opts = {}) {
   w.state.lingchao ??= null;
   if (w.config.lingchaoEveryMin == null) w.config.lingchaoEveryMin = 60;
   if (w.config.lingchaoLastMin == null) w.config.lingchaoLastMin = 10;
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds];
   for (const list of commandLists) {
