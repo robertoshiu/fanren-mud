@@ -164,11 +164,16 @@
   </aside>
 </main>
 <div class="pop" id="pop" role="menu" hidden></div>
+<div class="save-continue-banner" id="save-continue-banner" hidden>
+  <button type="button" id="save-continue-btn" class="primary">續行仙途</button>
+  <span id="save-continue-info">偵測到既有存檔：保留道號與位面進度，一鍵續行。</span>
+</div>
 <dialog class="reset-dialog" id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-desc">
   <form method="dialog" id="reset-form">
     <h2 id="reset-title">重置角色回起點</h2>
     <p id="reset-desc">將保留你的帳號與角色名稱，僅將等級、靈根、門派、裝備與任務回復初始起點。</p>
     <p class="reset-account-line">保留帳號：<strong id="reset-account-info">—</strong></p>
+  <p class="reset-atlas-note" id="reset-atlas-note">凡人修仙・三界星圖：上〈仙界〉15 板塊 336 房（L2027 真仙直通）／中〈靈界〉8 板塊 205 房（L1–L2026）／下〈人界〉9 板塊 168 房 2D 羅盤（L1 七玄門）。重置只換界重開，保留帳號、密碼與歷史成就。</p>
     <label class="reset-field">重置後的出身
       <select id="reset-origin" name="origin">
         <option value="original">沿用目前出身</option>

@@ -1,13 +1,13 @@
 export const RENJIE_ZONE_META = Object.freeze([
-  { zone: 'w-renjie-jingzhou', no: 1, name: '越國・鏡州七玄門與嘉元城', levels: 'L1–L120', rooms: 12, desc: '凡人開局起點：七玄門外院、神手谷得曲魂、嘉元城墨府、太南小會。' },
-  { zone: 'w-renjie-yueguo', no: 2, name: '越國・天南七派、血色禁地與付家', levels: 'L80–L580', rooms: 24, desc: '黃楓谷、掩月宗、靈獸山、落雲宗與血色禁地十房副本；付家莊園。' },
-  { zone: 'w-renjie-tiannan', no: 3, name: '天南魔道六宗與正道盟', levels: 'L230–L950', rooms: 25, desc: '正道盟各宗、百巧院與魔道六宗；合歡宗《顛鳳培元功》秘殿。' },
-  { zone: 'w-renjie-mulan', no: 4, name: '慕蘭草原與慕蘭大戰戰場', levels: 'L666–L986', rooms: 16, desc: '邊境要塞、聖禽祭壇三神師、樂上師聖女帳與隱藏田鍾神師秘窟。' },
-  { zone: 'w-renjie-neixinghai', no: 5, name: '亂星海・天星城與內星海', levels: 'L400–L940', rooms: 22, desc: '天星城垂直聖山九房與內星海諸島；逆星盟與星宮大戰海域。' },
-  { zone: 'w-renjie-waixinghai', no: 6, name: '亂星海・外星海與虛天殿秘境', levels: 'L459–L920', rooms: 16, desc: '極陰島、玄骨囚牢、裂風妖島、金蛟王秘窟；虛天殿立體秘境八房。' },
-  { zone: 'w-renjie-dajin', no: 7, name: '大晉・正魔兩道與千竹教', levels: 'L666–L1050', rooms: 22, desc: '大晉皇都、千竹山大衍神君殘魂、陰羅宗、天魔宗、墜魔谷外圍。' },
-  { zone: 'w-renjie-beiji', no: 8, name: '大晉・北極冰原小極宮與墜魔谷', levels: 'L750–L1060', rooms: 16, desc: '小極宮寒驪台、虛靈殿五焰戰場；墜魔谷靈燭果與柳眉魔變點。' },
-  { zone: 'w-renjie-kunwu', no: 9, name: '大晉・昆吾山秘境與跨界空間節點', levels: 'L850–L1110', rooms: 18, desc: '昆吾山五層秘境十四房、鎮魔塔、空間節點暴風眼與飛昇靈界裂隙。' },
+  { zone: 'w-renjie-jingzhou', no: 1, name: '天南・越國與溪國', levels: 'L1–L120', rooms: 26, center: [1, 0, 0], desc: '凡人開局起點：越國七玄門外院、神手谷、嘉元城墨府、太南小會與溪國邊城（2D 羅盤 +X,+Y 真實地理）。' },
+  { zone: 'w-renjie-yueguo', no: 2, name: '天南・雲夢與魔道六宗', levels: 'L80–L580', rooms: 18, center: [1, -1, 0], desc: '越國七派、血色禁地、付家莊園與天南魔道勢力交會（2D 羅盤 +X,-Y）。' },
+  { zone: 'w-renjie-tiannan', no: 3, name: '墜魔谷禁地', levels: 'L230–L950', rooms: 16, center: [-1, 0, 0], desc: '正道盟、百巧院、合歡宗與墜魔谷外圍禁地（2D 羅盤 -X 西側）。' },
+  { zone: 'w-renjie-mulan', no: 4, name: '慕蘭＆突兀大草原', levels: 'L666–L986', rooms: 18, center: [-2, 1, 0], desc: '邊境要塞、聖禽祭壇三神師、樂上師聖女帳、突兀草原與隱藏田鍾神師秘窟（2D 羅盤西北）。' },
+  { zone: 'w-renjie-dajin', no: 5, name: '大晉皇朝', levels: 'L666–L1050', rooms: 26, center: [0, 2, 0], desc: '大晉皇都、大衍神君殘魂、千竹山、陰羅宗、天魔宗與昆吾山前殿（2D 羅盤中北核心）。' },
+  { zone: 'w-renjie-beiji', no: 6, name: '極北冰原・小極宮', levels: 'L750–L1110', rooms: 16, center: [0, 4, 0], desc: '小極宮寒驪台、虛靈殿五焰戰場、柳眉魔變點與北極元晶冰脈（2D 羅盤最北）。' },
+  { zone: 'w-renjie-kunwu', no: 7, name: '無邊海與陰冥之地', levels: 'L850–L1110', rooms: 16, center: [2, -2, 0], desc: '無邊海航路、陰冥之地與昆吾山五層秘境、鎮魔塔、空間節點暴風眼與飛昇裂隙（2D 羅盤東南）。' },
+  { zone: 'w-renjie-neixinghai', no: 8, name: '亂星海・內星海', levels: 'L400–L940', rooms: 18, center: [3, -3, 0], desc: '天星城垂直聖山諸房、魁星島、妙音門、逆星盟與星宮大戰海域（2D 羅盤極東南）。' },
+  { zone: 'w-renjie-waixinghai', no: 9, name: '亂星海・外星海', levels: 'L459–L920', rooms: 14, center: [4, -4, 0], desc: '極陰島、玄骨囚牢、裂風妖島、金蛟王秘窟與虛天殿立體秘境（2D 羅盤最東南外海）。' },
 ]);
 
 export const RENJIE_SECTS = Object.freeze([

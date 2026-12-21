@@ -10,25 +10,26 @@ const ROOM_SPECS = Object.freeze({
     ['shenshou-chamber', '神手谷密室'], ['caixia-path', '彩霞山道'], ['jiayuan-south-street', '嘉元城南街'],
     ['mo-mansion', '墨府大宅'], ['tainan-gate', '太南谷口'], ['tainan-council-market', '太南小會坊市'],
     ['wanbao-tower', '萬寶樓'], ['yanjia-outer-post', '燕家堡外圍'], ['yueguo-post', '越國傳送驛站'],
+    ['xi-country-gate', '溪國邊城門'], ['xi-country-street', '溪國長街'], ['xi-country-clan-hall', '溪國世家祠'],
+    ['xi-country-market', '溪國坊市'], ['xi-country-ferry', '溪國古渡'], ['xi-country-bamboo-forest', '溪國竹林'],
+    ['yue-country-old-road', '越國古道'], ['yue-country-fort', '越國關隘'], ['yue-country-village', '越國山村'],
+    ['yue-country-herb-field', '越國藥田'], ['yue-country-sword-school', '越國劍館'], ['yue-country-spirit-vein', '越國靈脈'],
+    ['yue-country-ancestral-tower', '越國祖塔'], ['yue-country-hidden-cave', '越國隱窟'],
   ],
   'w-renjie-yueguo': [
     ['huangfeng-gate', '黃楓谷山門'], ['yuelu-hall', '岳麓殿'], ['hongfu-cave', '紅拂洞府'],
     ['linghu-cliff', '令狐老祖崖'], ['huangfeng-herb-garden', '黃楓谷藥園'], ['huangfeng-sword-pavilion', '黃楓谷劍閣'],
     ['yanyue-main-hall', '掩月宗主殿'], ['yanyue-nangong-hall', '南宮婉靜居'], ['yanyue-qiongguai-tower', '穹老怪塔'],
     ['lingshou-main-hall', '靈獸山主殿'], ['xinruyin-cottage', '辛如音舊居'], ['fujia-manor-gate', '付家莊園正門'],
-    ['xuese-entrance', '血色禁地入口'], ['xuese-qiaoqian-glade', '血色禁地遇險林'], ['xuese-mojiao-pool', '墨蛟寒潭'],
-    ['xuese-herb-valley', '血色禁地靈藥谷'], ['xuese-ancient-tree', '血色古樹'], ['xuese-mist-corridor', '血色霧廊'],
-    ['xuese-stone-array', '血色石陣'], ['xuese-underground-river', '血色地河'], ['xuese-core-altar', '血色核心祭壇'],
+    ['xuese-entrance', '血色禁地入口'], ['xuese-qiaoqian-glade', '血色禁地遇險林'], ['xuese-underground-river', '血色地河'],
     ['fujia-ancestral-hall', '付家祖祠'], ['lingshou-beast-yard', '靈獸山百獸園'], ['yanyue-array-court', '掩月宗朱雀陣庭'],
   ],
   'w-renjie-tiannan': [
     ['luoyun-main-hall', '落雲宗大殿'], ['luoyun-mupeiling-spring', '慕沛靈別院'], ['luoyun-bailing-peak', '百靈峰'],
     ['gujian-main-hall', '古劍門劍閣'], ['huayi-main-hall', '化意門大殿'], ['tiandao-main-hall', '天道盟萬法殿'],
-    ['taiyi-main-hall', '太一門正陽殿'], ['jiu-guo-post', '九國盟傳驛'], ['luoyun-herb-pavilion', '落雲宗百草閣'],
-    ['taiyi-fire-altar', '至陽祭火台'], ['tiandao-array-hall', '萬法陣堂'], ['hehuan-secret-hall', '合歡宗顛鳳秘殿'],
-    ['hehuan-red-dust-court', '合歡紅塵院'], ['guiling-main-hall', '鬼靈門百鬼殿'], ['moyan-fire-cave', '魔焰門修羅火窟'],
-    ['yuling-main-hall', '御靈宗萬獸殿'], ['yuling-insect-valley', '千蟲谷'], ['tiannan-market', '天南坊市'],
-    ['liudao-altar', '六道盟壇'], ['xuanyin-array', '玄陰陣台'], ['wangchan-chamber', '王蟬密室'], ['moyan-dark-cell', '魔焰地牢'],
+    ['taiyi-main-hall', '太一門正陽殿'], ['jiu-guo-post', '九國盟傳驛'],
+    ['hehuan-secret-hall', '合歡宗顛鳳秘殿'], ['guiling-main-hall', '鬼靈門百鬼殿'], ['moyan-fire-cave', '魔焰門修羅火窟'],
+    ['yuling-main-hall', '御靈宗萬獸殿'], ['tiannan-market', '天南坊市'],
     ['baishou-gate', '百巧院山門'], ['baishou-forge-pavilion', '百巧煉器閣'], ['liehuo-danqi-hall', '烈火丹器殿'],
   ],
   'w-renjie-mulan': [
@@ -37,16 +38,15 @@ const ROOM_SPECS = Object.freeze({
     ['mulan-secret-cave', '草原秘窟'], ['tianzhong-secret-chamber', '田鍾神師秘窟'], ['mulan-grass-sea', '慕蘭草原'],
     ['dayan-puppet-workshop', '大衍傀儡工坊'], ['mulan-battle-line-1', '慕蘭大戰西線'], ['mulan-battle-line-2', '慕蘭大戰中線'],
     ['mulan-battle-line-3', '慕蘭大戰東線'], ['meining-camp', '梅凝營帳'], ['songyu-scout-post', '宋玉斥候哨'],
-    ['mulan-holy-pool', '聖禽血池'],
+    ['mulan-holy-pool', '聖禽血池'], ['tutu-prairie-camp', '突兀草原行帳'], ['mulan-outer-altar', '慕蘭外壇'],
   ],
   'w-renjie-neixinghai': [
     ['tianxing-city-gate', '天星城門'], ['tianxing-holy-mountain', '天星聖山'], ['tianxing-sacred-vault', '聖山秘庫'],
     ['tianxing-lingyuling-hall', '凌玉靈別苑'], ['tianxing-star-palace', '天星宮主殿'], ['tianxing-left-guard-hall', '左護法堂'],
-    ['tianxing-right-guard-hall', '右護法堂'], ['tianxing-auction-house', '天星拍賣行'], ['tianxing-market', '天星坊市'],
+    ['tianxing-right-guard-hall', '右護法堂'], ['tianxing-market', '天星坊市'],
     ['miaoyin-main-hall', '妙音門主殿'], ['miaoyin-ziling-pavilion', '紫靈琴閣'], ['miaoyin-wensiyue-room', '文思月靜室'],
     ['kuixing-island', '魁星島'], ['kuixing-yuanyao-cave', '元瑤洞府'], ['biling-island', '碧靈島'],
-    ['biling-yanli-pavilion', '妍麗水榭'], ['nixing-altar', '逆星盟總壇'], ['nixing-sixdao-hall', '六道殿'],
-    ['xinggong-battle-sea', '星宮大戰海域'], ['neixing-whirlpool', '內星海漩渦'], ['jianjiao-island', '劍蛟島'],
+    ['biling-yanli-pavilion', '妍麗水榭'], ['nixing-altar', '逆星盟總壇'], ['xinggong-battle-sea', '星宮大戰海域'],
     ['xinggong-teleport-array', '星宮傳送陣'],
   ],
   'w-renjie-waixinghai': [
@@ -54,8 +54,7 @@ const ROOM_SPECS = Object.freeze({
     ['wanfa-island', '萬法島'], ['qingyang-gate', '青陽門'], ['liefeng-island', '裂風妖島'],
     ['fengxi-den', '風希洞府'], ['jinjiao-cave', '金蛟王秘窟'], ['huojiao-volcano', '赤炎火山島'],
     ['xutian-entrance', '虛天殿入口'], ['xutian-ice-fire-road', '冰火道'], ['xutian-ghost-mist-corridor', '鬼霧迷廊'],
-    ['xutian-pull-dais', '拉鼎高台'], ['xutian-inner-hall', '虛天內殿'], ['xutian-treasure-vault', '虛天寶庫'],
-    ['xutian-soul-altar', '虛天魂壇'],
+    ['xutian-pull-dais', '拉鼎高台'], ['xutian-inner-hall', '虛天內殿'],
   ],
   'w-renjie-dajin': [
     ['dajin-capital', '大晉皇都'], ['dajin-teahouse', '向之禮茶肆'], ['qianzhu-mountain', '千竹山'],
@@ -65,7 +64,8 @@ const ROOM_SPECS = Object.freeze({
     ['dajin-market', '大晉坊市'], ['dajin-arena', '大晉鬥法台'], ['qianzhu-bamboo-sea', '千竹竹海'],
     ['yinluo-underground-gate', '陰羅地宮門'], ['tianmo-demon-domain', '化神魔域'], ['dajin-sword-hall', '大晉劍閣'],
     ['dajin-black-market', '大晉黑市'], ['dajin-talisman-street', '符籙街'], ['dajin-pill-pavilion', '丹藥閣'],
-    ['jinjiao-king-palace', '金蛟王海底行宮'],
+    ['jinjiao-king-palace', '金蛟王海底行宮'], ['dajin-imperial-palace', '大晉皇宮'], ['dajin-zhenguo-tower', '大晉鎮國塔'],
+    ['kunwu-foot-hall', '昆吾山前殿'], ['dajin-south-border', '大晉南疆邊關'],
   ],
   'w-renjie-beiji': [
     ['xiaoji-palace-gate', '小極宮宮門'], ['xiaoji-hanli-dais', '寒驪台'], ['xiaoji-xuling-hall', '虛靈殿'],
@@ -79,16 +79,17 @@ const ROOM_SPECS = Object.freeze({
     ['kunwu-entrance', '昆吾山入口'], ['kunwu-silverwing-stone-forest', '銀翅夜叉石林'], ['kunwu-zhuling-hall', '鑄靈堂'],
     ['kunwu-zhenmo-tower-1', '鎮魔塔一層'], ['kunwu-zhenmo-tower-2', '鎮魔塔二層'], ['kunwu-zhenmo-tower-3', '鎮魔塔三層'],
     ['kunwu-zhenmo-altar', '鎮魔塔底祭壇'], ['kunwu-spirit-garden', '古藥園'], ['kunwu-fire-cave', '昆吾火窟'],
-    ['kunwu-array-corridor', '昆吾陣廊'], ['kunwu-ancient-bridge', '昆吾古橋'], ['kunwu-stone-stele', '昆吾石碑林'],
-    ['kunwu-underground-palace', '昆吾地宮'], ['kunwu-sword-tomb', '昆吾劍塚'], ['farewell-dais', '向之禮送別台'],
+    ['kunwu-ancient-bridge', '昆吾古橋'], ['kunwu-underground-palace', '昆吾地宮'], ['kunwu-sword-tomb', '昆吾劍塚'],
     ['space-node-storm-eye', '空間節點暴風眼'], ['ascension-rift', '飛昇靈界裂隙'], ['qixuan-bridge', '跨界虹橋'],
+    ['kunwu-array-gate', '昆吾陣門'],
   ],
 });
 
+// 各板塊 2D 羅盤網格寬度；實際 (x0, y0) 由 RENJIE_ZONE_META.center 換算，杜絕單軸橫向排布。
 const GRID = Object.freeze({
-  'w-renjie-jingzhou': [0, 0, 4], 'w-renjie-yueguo': [8, 0, 6], 'w-renjie-tiannan': [16, 0, 6],
-  'w-renjie-mulan': [0, -8, 4], 'w-renjie-neixinghai': [8, -8, 6], 'w-renjie-waixinghai': [24, 0, 4],
-  'w-renjie-dajin': [8, -16, 6], 'w-renjie-beiji': [0, -16, 4], 'w-renjie-kunwu': [24, -8, 6],
+  'w-renjie-jingzhou': 5, 'w-renjie-yueguo': 5, 'w-renjie-tiannan': 4,
+  'w-renjie-mulan': 5, 'w-renjie-neixinghai': 5, 'w-renjie-waixinghai': 4,
+  'w-renjie-dajin': 5, 'w-renjie-beiji': 4, 'w-renjie-kunwu': 4,
 });
 
 const PORTAL_LINKS = Object.freeze([
@@ -122,7 +123,9 @@ function dirBetween(a, b) {
   return null;
 }
 
-function gridLayout(ids, [x0, y0, w]) {
+function gridLayout(ids, w, [cx, cy] = [0, 0]) {
+  const rows = Math.max(1, Math.ceil(ids.length / w));
+  const x0 = cx - Math.floor(w / 2), y0 = cy + Math.floor(rows / 2);
   const coords = {};
   ids.forEach((id, i) => { coords[id] = [x0 + (i % w), y0 - Math.floor(i / w)]; });
   const edges = [];
@@ -130,6 +133,11 @@ function gridLayout(ids, [x0, y0, w]) {
     if (i === 0) return;
     const col = i % w;
     edges.push([col > 0 ? ids[i - 1] : ids[i - w], id]);
+  });
+  // v122 十字街區：補上縱向（北）鄰接，板塊成為真正的 2D 羅盤網格而非單行走廊。
+  ids.forEach((id, i) => {
+    if (i < w || i % w === 0) return;
+    edges.push([ids[i - w], id]);
   });
   return { coords, edges };
 }
@@ -245,7 +253,8 @@ function buildZone(region) {
   const specs = ROOM_SPECS[zoneId];
   if (!specs || specs.length !== region.rooms) throw new Error(`renjie-world: ${zoneId} 房間數不符（${specs?.length} ≠ ${region.rooms}）`);
   const ids = specs.map(([id]) => id);
-  const { coords, edges } = gridLayout(ids, GRID[zoneId]);
+  const center = region.center || [0, 0, 0];
+  const { coords, edges } = gridLayout(ids, GRID[zoneId], center);
   const rooms = {};
   for (const [rid, name] of specs) {
     rooms[rid] = {
@@ -253,7 +262,7 @@ function buildZone(region) {
       desc: `${region.name}・${name}——${region.desc}`,
       details: { 地勢: `${name}位於${region.name}（${region.levels}）境內。`, 傳聞: `${region.name}藏有人界奇物、秘笈與靈寵機緣。` },
       exits: {}, spawns: [], portals: [],
-      x: coords[rid][0], y: coords[rid][1], z: 0, floor: 0, block: zoneId, levelBand: region.levels,
+      x: coords[rid][0], y: coords[rid][1], z: center[2] || 0, floor: center[2] || 0, block: zoneId, levelBand: region.levels,
     };
   }
   for (const [a, b] of edges) {
@@ -340,6 +349,8 @@ for (const [zoneId, from, to, dir] of EXTRA_EXITS) {
   if (!a || !b) continue;
   if (a.exits[dir] || b.exits[REV[dir]]) continue;
   a.exits[dir] = `${zoneId}/${to}`;
+    if (dir === 'down') b.z = (a.z || 0) - 1;
+    else if (dir === 'up') b.z = (a.z || 0) + 1;
   b.exits[REV[dir]] = `${zoneId}/${from}`;
 }
 

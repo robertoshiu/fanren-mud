@@ -72,6 +72,7 @@ import renjie from './daemons/renjie.js';
 import wuchang from './daemons/wuchang.js';
 import xianstory from './daemons/xianstory.js';
 import wuchangauction from './daemons/wuchang-auction.js';
+import worldmap from './daemons/world-map.js';
 import sectCmds from './commands/sect.js';
 import { LINGJIE_HELP_TOPICS } from './content/lingjie-help.js';
 import { LINGJIE_SECTS, LINGJIE_SIM_SECTS } from './content/lingjie-sects.js';
@@ -120,7 +121,7 @@ export function createWorld(opts = {}) {
   w.legacyExtraFamilyDesc = EXTRA_FAMILY_DESC;
   w.legacyMainQuests = MAIN;
   w.legacySimSects = SIM_SECTS;
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, lingjie, body, sect, partner, flame, renjie, wuchang, xianstory, wuchangauction };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, lingjie, body, sect, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds]) w.registerCommands(list);
   // 每個世界使用自己的 content 外殼與 zones 陣列：靈界篇延遲掛載只改這個世界，

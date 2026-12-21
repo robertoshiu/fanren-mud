@@ -61,8 +61,8 @@ test('v121 無常盟六大拍賣會與 T1–T6 全品項清冊：81 品、四大
   // 世界掛載：81 品中有 75 品新增原型（6 品沿用既有仙界奇物）、6 階截胡劫修入場、世界驗證乾淨
   const w = pureWorld();
   const res = installXianjieWorld(w);
-  assert.equal(res.rooms, 214);
-  assert.equal(XIANJIE_ROOM_COUNT, 214);
+  assert.equal(res.rooms, 336);
+  assert.equal(XIANJIE_ROOM_COUNT, 336);
   assert.deepEqual(w.validate(), []);
   assert.equal(WUCHANG_FOE_KEYS.length, 6);
   const foeLevels = { 'w-xianjie-linghuan/wc-jiexiu-t1': 2200, 'w-xianjie-beihan/wc-jiexiu-t2': 2340, 'w-xianjie-jinyuan/wc-jiexiu-t3': 2780, 'w-xianjie-zhongtu/wc-jiexiu-t4': 3450, 'w-xianjie-huijie/wc-jiexiu-t5': 4300, 'w-xianjie-tianting/wc-jiexiu-t6': 4590 };
@@ -83,8 +83,8 @@ test('v121 無常盟六大拍賣會與 T1–T6 全品項清冊：81 品、四大
   assert.equal(STORY_ITEMS.length, 5);
   assert.equal(PET_ITEMS.length, 39);
   // 原著 NPC 利奇馬回歸，模擬玩家已改名避開
-  assert.equal(w.protos.get('w-xianjie-beihan/liqima').name, '利奇馬');
-  assert.equal(w.protos.get('w-xianjie-beihan/liqima').aliases.includes('厲奇馬'), true);
+  assert.equal(w.protos.get('w-xianjie-taisui/liqima').name, '利奇馬');
+  assert.equal(w.protos.get('w-xianjie-taisui/liqima').aliases.includes('厲奇馬'), true);
   const simNames = (w.d.sim?.all?.() || []).map((s) => s.name);
   assert.equal(simNames.includes('利奇馬'), false, '模擬玩家不得再叫利奇馬');
   assert.ok(Object.keys(WUCHANG_NPCS).length >= 5);

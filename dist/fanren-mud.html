@@ -619,11 +619,16 @@ body.sr .map-hint { display: none; }
   </aside>
 </main>
 <div class="pop" id="pop" role="menu" hidden></div>
+<div class="save-continue-banner" id="save-continue-banner" hidden>
+  <button type="button" id="save-continue-btn" class="primary">續行仙途</button>
+  <span id="save-continue-info">偵測到既有存檔：保留道號與位面進度，一鍵續行。</span>
+</div>
 <dialog class="reset-dialog" id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-desc">
   <form method="dialog" id="reset-form">
     <h2 id="reset-title">重置角色回起點</h2>
     <p id="reset-desc">將保留你的帳號與角色名稱，僅將等級、靈根、門派、裝備與任務回復初始起點。</p>
     <p class="reset-account-line">保留帳號：<strong id="reset-account-info">—</strong></p>
+  <p class="reset-atlas-note" id="reset-atlas-note">凡人修仙・三界星圖：上〈仙界〉15 板塊 336 房（L2027 真仙直通）／中〈靈界〉8 板塊 205 房（L1–L2026）／下〈人界〉9 板塊 168 房 2D 羅盤（L1 七玄門）。重置只換界重開，保留帳號、密碼與歷史成就。</p>
     <label class="reset-field">重置後的出身
       <select id="reset-origin" name="origin">
         <option value="original">沿用目前出身</option>
@@ -964,6 +969,7 @@ const renjie = __require("core/daemons/renjie.js").default;
 const wuchang = __require("core/daemons/wuchang.js").default;
 const xianstory = __require("core/daemons/xianstory.js").default;
 const wuchangauction = __require("core/daemons/wuchang-auction.js").default;
+const worldmap = __require("core/daemons/world-map.js").default;
 const std = __require("core/commands/std.js").default;
 const usr = __require("core/commands/usr.js").default;
 const skillCmds = __require("core/commands/skill.js").default;
@@ -997,7 +1003,7 @@ function createWorld(opts = {}) {
   w.state.lingchao ??= null;
   if (w.config.lingchaoEveryMin == null) w.config.lingchaoEveryMin = 60;
   if (w.config.lingchaoLastMin == null) w.config.lingchaoLastMin = 10;
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds];
   for (const list of commandLists) {
@@ -22899,7 +22905,7 @@ class Session {
               const tier = k === 'renjie' ? '【人界】' : k === 'xian' ? '【仙界】' : '【靈界】';
               return `  ${i + 1}) {HIY}${tier}${o.name}{NOR}｜${o.level}｜起點：${w.room(o.start)?.name || o.start}\n     ${o.assets}`;
             }).filter(Boolean).join('\n');
-            return this.ask(`\n{HIY}── 《凡人修仙傳・靈界篇》fanren-mud 三界開局（人界／靈界／仙界）──{NOR}\n${list}\n  {CYN}（1 人界開局 L1；2 靈界化神飛昇 L987（可加靈根：2 wind、2 thunder、2 ice、2 dark、2 tian、2 zhen）；3 靈界本土凡人 L1；4 仙界開局 L2027 真仙直通。本傳飛昇玉簡匯入請輸入 import <玉簡JSON>。）{NOR}\n\n請輸入 1–4：`);
+            return this.ask('{HIC}凡人修仙・三界星圖{NOR}（上：仙界 15 板塊 336 房／中：靈界 8 板塊 205 房／下：人界 9 板塊 168 房 2D 羅盤；map atlas 看三界疆域）\n' + `\n{HIY}── 《凡人修仙傳・靈界篇》fanren-mud 三界開局（人界／靈界／仙界）──{NOR}\n${list}\n  {CYN}（1 人界開局 L1；2 靈界化神飛昇 L987（可加靈根：2 wind、2 thunder、2 ice、2 dark、2 tian、2 zhen）；3 靈界本土凡人 L1；4 仙界開局 L2027 真仙直通。本傳飛昇玉簡匯入請輸入 import <玉簡JSON>。）{NOR}\n\n請輸入 1–4：`);
           }
           const list = Object.entries(ORIGINS).map(([, o], i) => `  ${i + 1}) {HIY}${o.name}{NOR}：${o.desc}`).join('\n');
           const lingjie = w.d.lingjie?.LINGJIE_ORIGINS;
@@ -24375,7 +24381,7 @@ const LINGJIE_HINTS = Object.freeze({
   lingjie_jingzhe: '【靈界靈氣充沛】天地元氣濃郁得近乎實質！《驚蟄十二變》已解鎖：輸入 {HIY}blood list{NOR} 檢視已收集真靈精血，戰鬥中輸入 {HIY}transform <真靈名>{NOR}（例：transform 五色孔雀）展開完整神獸法相；transform off 可收法相。',
   lingjie_wash: '【雷鳴大陸・洗靈池】洗靈池可以真靈精血提純主靈根（純度 +8%），或額外覺醒 1 種副異靈根（風／雷／冰／暗，終身一次）。輸入 {HIY}wash{NOR} 查看池畔說明；wash purify 提純、wash awaken 風 覺醒副靈根。偽靈根於大乘後期（L1688+）可倚副靈根反超。',
   lingjie_maliang: '【風元血祭・戰前整備】血祭魔王馬良乃真仙下界，血祭護盾極厚！出戰前確認：① 已習並激發《辟邪神雷》破血祭護盾（青元宮本脈）；② 三槽化身部署蟹道人／天煞魔屍／五子同心魔（以魔匣／魔幡操縱的 deploy 實體，五魔合擊）；③ 出戰靈獸位換上火須子（L1688+）；④ 神識海寄宿魔光（L1688+，免疫幻術並破馬良血祭法陣 +25%）；⑤ 六格法寶輪盤四寶齊出與驚蟄十二變法相就緒。',
-    lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！仙界篇已開啟（L2027–L4599）：渡飛昇雷劫入真仙，踏入仙界十界域；所有真靈血脈、法寶與破境底蘊皆可帶入仙界。',
+    lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！仙界篇已開啟（L2027–L4599）：渡飛昇雷劫入真仙，踏入仙界十五大板塊；所有真靈血脈、法寶與破境底蘊皆可帶入仙界。',
   lingjie_started: '【靈界篇 v2.2 浩瀚靈界】你已踏入獨立續作 fanren-mud：8 大板塊 168 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
 });
 
@@ -26357,7 +26363,7 @@ const lingjieDaemon = {
       `  梵聖真魔功：${s.nirvanaThree ? '三頭六臂・涅槃三變已補全（3/3）' : '涅槃三變未補全（可至涅槃始祖殿 ask 涅槃始祖 about 梵聖真魔功）'}`,
       `  下界武道真意：${s.legacyPassive ? '已繼承（神識／體魄 +5%）' : '無'}｜丹武印記：${s.legacyMarks.length ? s.legacyMarks.map((m) => m.name).join('、') : '無'}`,
       `  本土凡人靈氣加速：×${this.cultivationMultiplier(p)}｜六大原作主線：${LINGJIE_STORY_IDS.map((id) => `${LINGJIE_STORY_META[id].title.slice(0, 8)}${p.quests?.linesDone?.includes(id) ? '✔' : p.quests?.lines?.[id] ? '…' : '○'}`).join('｜')}`,
-      `  仙界：${IMMORTAL_REALMS.map((r) => `${r.name}L${r.min}–${r.max}`).join('、')}（已開啟，突破真仙後可掛載十界域 193 房）｜laws: ${JSON.stringify(s.laws || [])}｜tier: immortal`,
+      `  仙界：${IMMORTAL_REALMS.map((r) => `${r.name}L${r.min}–${r.max}`).join('、')}（已開啟，突破真仙後可掛載十五大仙界板塊 336 房）｜laws: ${JSON.stringify(s.laws || [])}｜tier: immortal`,
       '╚══════════════════════════════════════════════════════════════╝',
       '  指令：guide sects｜guide jingzhe｜guide wash｜guide maliang｜blood list｜transform <真靈>｜wash｜fabao natal <法寶>｜lingjie forms。',
     ];
@@ -26645,7 +26651,7 @@ const lingjieDaemon = {
     const sts = xs.story || {};
     const sc = (pre) => Object.keys(sts.events || {}).filter((k) => k.startsWith(pre)).length;
     return [
-      `  當前位面：${L >= 2027 ? '仙界（xianjie）' : '靈界（lingjie）'}｜仙界十界域 214 房（含冥寒仙府 8 房、修羅城 6 房、太歲仙府 6 房、金源仙宮廢墟）${this.world?.xianjieInstalled ? '已掛載' : '尚未掛載'}`,
+      `  當前位面：${L >= 2027 ? '仙界（xianjie）' : '靈界（lingjie）'}｜仙界十五大板塊 336 房（含冥寒仙府、修羅城、太歲仙府、金源仙宮廢墟、積鱗空境、北冥虛空星海）${this.world?.xianjieInstalled ? '已掛載' : '尚未掛載'}`,
       `  仙竅 ${xs.xianqiao}/1800｜玄竅 ${xs.xuankong}/1800（大周天星元功：${xs.xingyuan ? '已修成・上限 720+' : '未修成'}）｜法則晶絲 ${xs.silk}/10＋`,
       `  冥寒仙府九大事件：${Object.keys(xs.minghan?.events || {}).length}/9 完成｜仙界三大劇情：修羅城 ${sc('x')}/4｜金源仙宮 ${sc('j')}/5（${sts.jinyuan?.state === 'ruins' ? 'jinyuan_ruins' : 'jinyuan_intact'}）｜太歲仙府 ${sc('t')}/4（lingjie xianjie story）｜仙元石 ${xs.xianyuanShi || 0}`,
       `  三法合一：${xs.sanfa ? '已達成✔' : '未達成'}`,
@@ -26660,7 +26666,7 @@ const lingjieDaemon = {
       `  位面：仙界 active=${this.world?.d?.lingjie ? 'true' : 'true'}｜仙元石（1＝10,000 靈石）｜經驗吸收率 ×10｜仙竅／玄竅上限各 1,800`,
       ...this.xianjieProgressText(p).split('\n'),
       `  突破：L2026 大乘圓滿 → 真仙（渡飛昇雷劫＋仙竅≥36）→ 金仙（法則晶絲≥10＋法則入門）→ 太乙（太乙玉仙丹＋三衰劫）→ 大羅（玄竅≥360）→ 道祖（斬盡三屍＋三法合一）`,
-      `  十大界域（214 房，含 v119 冥寒仙府 8 房＋v120 修羅城 6 房／太歲仙府 6 房／金源廢墟）：${installed ? '已掛載' : '未掛載（突破真仙或輸入 lingjie xianjie install 掛載）'}`,
+      `  十五大仙界板塊（336 房，含 v119 冥寒仙府＋v120 修羅城／太歲仙府／金源廢墟＋v122 黑山・積鱗・北冥等新板塊）：${installed ? '已掛載' : '未掛載（突破真仙或輸入 lingjie xianjie install 掛載）'}`,
       ...XIANJIE_REGIONS.map((r) => `    Zone ${r.zoneNo}・${r.name}（${r.levels}，${r.rooms} 房）`),
       `  17 勢力：${XIANJIE_SECTS.map((s) => s.name).join('、')}`,
       `  仙界藝術 ${XIANJIE_ART_IDS.length + 1} 門（含《大周天星元功》）、仙界奇物 ${XIANJIE_ITEM_IDS.length + 15} 件、核心角色 ${XIANJIE_CHARACTERS.length} 位、NPC ${XIANJIE_NPC_IDS.length} 位。`,
@@ -26889,7 +26895,7 @@ const lingjieDaemon = {
       const r = rest.trim();
       if (/^(install|掛載|挂载|enter|進入|进入)$/i.test(r)) {
         const res = this.installXianjie();
-        return p.tell(`仙界十界域已掛載：${res.rooms || 0} 房、${res.portals || 0} 座傳送陣${res.error ? `（錯誤：${res.error}）` : ''}。\n`);
+        return p.tell(`仙界十五大板塊已掛載：${res.rooms || 0} 房、${res.portals || 0} 座傳送陣${res.error ? `（錯誤：${res.error}）` : ''}。\n`);
       }
       if (/^(law|法則|法则)\s*/i.test(r)) {
         const res = this.masterXianLaw(p, r.replace(/^(law|法則|法则)\s*/i, '').trim() || 'shijian');
@@ -34939,7 +34945,7 @@ Object.defineProperty(__exports, "installPetItems", { enumerable: true, get: () 
 Object.defineProperty(__exports, "PET_EVOLVE_KEYS", { enumerable: true, get: () => PET_EVOLVE_KEYS });
 };
 __defs["core/content/xianjie-world.js"] = function (__exports, __require) {
-// v114《凡人修仙傳・仙界篇》世界：十大界域 214 房 2D 羅盤拓撲＋垂直分層、17 勢力與核心角色。
+// v122《凡人修仙傳・仙界篇》世界：十五大仙界板塊 336 房 2D 羅盤拓撲＋垂直分層（中土為心、六環繞仙域、五外域秘境、天庭終局）。
 // 採延遲掛載：玩家突破大乘（L2026→L2027 真仙）或呼叫 lingjie.installXianjie() 時才掛入世界，
 // 不影響靈界 205 房既有存檔與測試；掛載後全部仙界房間具顯式 (x,y,z)、板塊內互逆出口與跨域傳送陣。
 const { XIANJIE_REGIONS, XIANJIE_CHARACTERS } = __require("core/content/xianjie-sects.js");
@@ -34950,7 +34956,7 @@ const { STORY_ROOM_DEFS, STORY_NPCS, STORY_ROOM_SPAWNS, STORY_EXTRA_SPAWNS, STOR
 const { WUCHANG_NPCS, WUCHANG_EXTRA_SPAWNS, installWuchangCatalogItems } = __require("core/content/wuchang-catalog.js");
 
 const XIANJIE_ZONE_IDS = Object.freeze(XIANJIE_REGIONS.map((r) => r.zone));
-const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 214（193＋v119 冥寒 8＋v120 修羅城 6／太歲仙府 6／金源廢墟 1）
+const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 336（十五大仙界板塊）
 const XIANJIE_CHARACTERS_BY_ID = Object.freeze(Object.fromEntries(XIANJIE_CHARACTERS.map((c) => [c.id, c])));
 
 // ── 房間清單（本地 id、名稱）─────────────────────────────────────────
@@ -34961,7 +34967,7 @@ const ROOM_SPECS = {
     ['hongyue-ancient-cave', '紅月島・古修遺洞'], ['guyun-harbor', '古雲大陸・海港關'], ['fushan-west-street', '浮山城・西街'],
     ['fushan-inn', '浮山城・高升客棧大堂'], ['inn-cellar', '高升客棧・無常暗窖'], ['guyun-mountain-road', '古雲山道'],
     ['lengyan-gate', '冷焰宗山門'], ['lengyan-arena', '冷焰宗・星元演武場'], ['lengyan-quiet-room', '冷焰宗・冷焰老祖靜室'],
-    ['linghuan-dais', '靈寰跨界飛昇台'],
+    ['linghuan-dais', '靈寰跨界飛昇台'], ['guyun-plain-market', '古雲平原坊市'],
   ],
   'w-xianjie-beihan': [
     ['beihan-plaza', '北寒傳送坪'], ['zhulong-gate', '燭龍道外山門'], ['zhulong-council', '內門議事殿'],
@@ -34970,17 +34976,30 @@ const ROOM_SPECS = {
     ['sanshiliu-sword-terrace', '三十六劍淬劍台'], ['zhulong-library', '燭龍藏經閣'], ['blood-sacrifice-altar', '監察使血祀祭壇'],
     ['beihan-snowfield', '北寒雪原'], ['beihan-palace-outer', '北寒仙宮外城'], ['bingpo-market', '冰魄坊市'],
     ['cangliu-front-hall', '蒼流宮前殿'], ['cangliu-coldmarrow-hall', '蒼流寒髓殿'], ['fuling-gate', '伏凌宗山門'],
-    ['fuling-sword-square', '伏凌玄煞劍坪'], ['shengkui-beihan-post', '聖傀門北寒駐地'], ['taisui-stele-forest', '太歲仙府外碑林'],
+    ['fuling-sword-square', '伏凌玄煞劍坪'], ['shengkui-beihan-post', '聖傀門北寒駐地'],
     ['minghan-ice-lake-gate', '冥寒冰湖入口'], ['minghan-outer-hall', '冥寒仙府外殿'], ['coldmarrow-corridor', '寒髓冰廊'],
     ['spacetime-lunhui-hall', '時空輪迴殿'], ['lightyin-silk-room', '光陰晶絲室'], ['wusheng-main-hall', '無生道人本殿'],
     ['taiyi-seal-cave', '太乙灰仙封印窟'], ['fuling-ambush-passage', '伏凌截殺暗道'], ['years-lamp-terrace', '歲月神燈台'],
+    ['beihan-ice-sea-ferry', '北寒冰海渡口'], ['zhulong-backmountain-spring', '燭龍後山靈泉'],
   ],
-  'w-xianjie-heitu': [
-    ['heitu-wilds', '黑土荒原'], ['heifeng-south-gate', '黑風城南門'], ['heifeng-square', '黑風城廣場'],
-    ['wanbao-tower', '萬寶仙樓'], ['baizao-foothill', '百造山山麓'], ['baizao-forge-valley', '百造山煉器谷'],
-    ['heifeng-dark-alley', '黑風暗巷'], ['wuchang-store-front', '無常盟秘店前廳'], ['wuchang-bounty-wall', '無常任務懸賞壁'],
-    ['chirong-intel-pavilion', '赤融情報暗閣'], ['jiaosan-secret-room', '蛟三密會靜室'], ['tianting-wanted-steles', '天庭通緝碑林'],
-    ['ancient-portal-ruins', '古傳送陣遺址'], ['space-turbulence-ferry', '空間亂流渡口'],
+  'w-xianjie-minghan': [
+    ['minghan-xianfu-gate', '冥寒仙府正門'], ['minghan-rime-icefield', '冥寒歲月冰原'], ['minghan-jade-step', '冥寒玉階'],
+    ['minghan-sword-hall', '冥寒劍閣'], ['minghan-pill-pavilion', '冥寒丹閣'], ['minghan-demon-sealed-cave', '冥寒鎮魔窟'],
+    ['minghan-ice-crystal-forest', '冥寒冰晶林'], ['minghan-moon-pool', '冥寒映月潭'], ['minghan-great-hall', '冥寒仙君大殿'],
+    ['minghan-soul-lantern-corridor', '冥寒魂燈長廊'], ['minghan-time-array', '冥寒歲月大陣'], ['minghan-frozen-river', '冥寒凍河'],
+    ['minghan-six-wings-ridge', '冥寒六翼嶺'], ['minghan-golden-toad-cave', '冥寒金蟾洞'], ['minghan-ice-coffin-chamber', '冥寒冰棺室'],
+    ['minghan-snow-lotus-garden', '冥寒雪蓮園'], ['minghan-abyss-top', '冥寒深淵上層'], ['minghan-abyss-mid', '冥寒深淵中層'],
+    ['minghan-abyss-low', '冥寒深淵下層'], ['minghan-giant-rat-remains', '冥寒巨鼠遺骸窟'], ['minghan-gray-immortal-tomb', '冥寒太乙灰仙塚'],
+    ['minghan-deep-core', '冥寒深淵核心'],
+  ],
+  'w-xianjie-heishan': [
+    ['jukun-city', '聚琨城'], ['jukun-yukun-tower', '玉昆樓'], ['huoye-gate', '火葉宗山門'], ['huoye-furnace-hall', '火葉宗丹爐殿'],
+    ['fuyun-mountain-road', '浮雲山脈'], ['xianyun-hill', '閒雲山'], ['yuyun-hall', '虞子期別院'], ['shuiyan-palace-ruin', '水衍宮遺址'],
+    ['shuiyan-timetemple', '水衍宮時光殿'], ['heishan-city', '黑山城'], ['heishan-market', '黑山坊市'], ['heishan-array-hall', '黑山陣堂'],
+    ['heishan-pill-hall', '黑山丹殿'], ['heishan-sword-pavilion', '黑山劍閣'], ['heishan-ancient-portal', '黑山古傳送陣'],
+    ['heishan-vein-cave', '黑山靈脈洞'], ['jukun-arena', '聚琨鬥法台'], ['jukun-auction-plaza', '聚琨拍賣廣場'],
+    ['heishan-secret-vault', '黑山秘庫'], ['heishan-ice-pool', '黑山寒潭'], ['heishan-spring-valley', '黑山溫泉谷'],
+    ['heishan-observatory', '黑山觀星樓'], ['heishan-ancestral-hall', '黑山祖師殿'], ['shuiyan-palace-spring-pool', '水衍宮光陰之水潭'],
   ],
   'w-xianjie-jinyuan': [
     ['jinyuan-city', '金源仙城'], ['jinyuan-mountain-road', '金源山道'], ['jinyuan-south-gate', '金源仙宮南門'],
@@ -34990,20 +35009,13 @@ const ROOM_SPECS = {
     ['ancient-lunhui-stele', '古輪迴殘碑'], ['nangongwan-memory-pavilion', '南宮婉記憶甦醒亭'], ['xiaojinyuan-core-vein', '小金源核心靈脈'],
     ['qingyun-valley-mouth', '青雲秘谷口'], ['xiaoyao-gate', '逍遙宮山門'], ['cloud-sword-square', '流雲劍陣坪'],
     ['xiaoyao-inner-hall', '逍遙內殿'], ['purple-thunder-terrace', '紫電修煉台'], ['jinyuan-market-west', '金源坊市西街'],
-    ['shengkui-jinyuan-branch', '聖傀門金源分舵'], ['puppet-material-auction', '傀儡材料拍賣行'],
+    ['shengkui-jinyuan-branch', '聖傀門金源分舵'], ['puppet-material-auction', '傀儡材料拍賣行'], ['liujin-city', '鎏金城'],
   ],
-  'w-xianjie-moyu': [
-    ['moyu-space-rift', '魔域空間裂隙'], ['holy-obsidian-city', '聖域黑曜城'], ['thirteen-clans-avenue', '十三皇族大道'],
-    ['shijia-ancestral-court', '石家祖庭前院'], ['shichuankong-arena', '石穿空演武閣'], ['shijia-space-hall', '石家空間秘殿'],
-    ['holy-demon-palace-corridor', '聖魔皇宮外廊'], ['shikongjie-altar', '三皇子石空解聖骸祭壇'],
-    ['jilin-border', '積鱗空境邊關'], ['xuancheng-iron-gate', '玄城黑鐵門'], ['xuansha-square', '玄煞廣場'],
-    ['xuancheng-arena', '玄城鬥戰場'], ['xuancheng-lord-manor', '玄城城主府'], ['xuansha-temper-pool', '玄煞鍛體池'],
-    ['xuancheng-scout-tower', '玄城斥候哨塔'],
-    ['kuicheng-bronze-gate', '傀城青銅門'], ['thousand-puppet-workshop-street', '千傀工坊街'], ['shengkui-kuicheng-altar', '聖傀門傀城分壇'],
-    ['immortal-puppet-core-forge', '仙傀核心煉造窟'], ['kuicheng-lord-hall', '傀城城主殿'], ['ten-thousand-puppet-array-terrace', '萬傀演陣台'],
-    ['twin-city-buffer-valley', '雙城交界緩衝谷'],
-    ['daxu-rift-entrance', '大墟入口裂谷'], ['xuansha-crystal-vein', '玄煞晶脈深窟'], ['tiansha-stele-forest', '天煞鎮獄碑林'],
-    ['ancient-demon-remains-altar', '上古魔尊遺蛻祭壇'],
+  'w-xianjie-taisui': [
+    ['taisui-outer-square', '太歲府外廣場'], ['taisui-bronze-street', '太歲青銅街'], ['taisui-puppet-hall', '太歲仙傀殿'],
+    ['taisui-herb-garden', '太歲靈藥園'], ['taisui-fire-pool', '太歲地火池'], ['taisui-worm-nest', '火歲蟲巢'],
+    ['taisui-ancient-temple-1', '十八層古廟一層'], ['taisui-ancient-temple-6', '十八層古廟六層'], ['taisui-ancient-temple-12', '十八層古廟十二層'],
+    ['taisui-ancient-temple-18', '十八層古廟十八層'], ['taisui-amaranth-spring', '不老泉'], ['taisui-outer-market', '太歲坊市'],
   ],
   'w-xianjie-manhuang': [
     ['manhuang-blood-plain', '蠻荒血原'], ['bahuang-foothill', '八荒山麓'], ['true-spirit-totem-road', '真靈圖騰道'],
@@ -35011,12 +35023,56 @@ const ROOM_SPECS = {
     ['wanling-blood-pool', '萬靈血池'],
     ['zhenyan-ruin-gate', '真言廢墟山門'], ['broken-time-corridor', '殘破時間長廊'], ['dongyi-palace-ruin', '東乙宮遺址'],
     ['dongyi-spirit-wood-forest', '東乙神木林'], ['liuhuo-ruin-hall', '流火殘殿'], ['huanchen-earth-hall', '幻塵土殿'],
-    ['jinyuan-revenge-stele', '金元復仇古碑'], ['shuiyan-palace-spring-pool', '水衍宮・光陰之水潭'], ['zhenyan-treasure-wheel-ruin', '真言寶輪殘殿'],
+    ['jinyuan-revenge-stele', '金元復仇古碑'], ['zhenyan-treasure-wheel-ruin', '真言寶輪殘殿'],
     ['miluo-time-temple', '彌羅老祖時間神殿'],
     ['qinghu-south-gate', '青狐聖城南門'], ['nine-tail-spring-market', '九尾靈泉坊'], ['husan-courtyard', '狐三別院'],
     ['tianhu-ancestral-forbidden-forest', '天狐祖地禁林'], ['liuqi-illusion-palace', '柳岐老祖幻月殿'],
     ['manhuang-frontline', '蠻荒前線防線'], ['tianting-blood-sacrifice-node', '天庭血祀破陣點'], ['true-spirit-alliance-terrace', '真靈王聯軍高台'],
     ['manhuang-war-core', '蠻荒大戰核心戰場'],
+  ],
+  'w-xianjie-heitu': [
+    ['heitu-wilds', '黑土荒原'], ['heifeng-south-gate', '黑風城南門'], ['heifeng-square', '黑風城廣場'],
+    ['wanbao-tower', '萬寶仙樓'], ['baizao-foothill', '百造山山麓'], ['baizao-forge-valley', '百造山煉器谷'],
+    ['heifeng-dark-alley', '黑風暗巷'], ['wuchang-store-front', '無常盟秘店前廳'], ['wuchang-bounty-wall', '無常任務懸賞壁'],
+    ['chirong-intel-pavilion', '赤融情報暗閣'], ['jiaosan-secret-room', '蛟三密會靜室'], ['tianting-wanted-steles', '天庭通緝碑林'],
+    ['ancient-portal-ruins', '古傳送陣遺址'], ['space-turbulence-ferry', '空間亂流渡口'],
+    ['guyun-city-gate', '古雲城門'], ['guyun-cross-market', '古雲城坊市'], ['guyun-clan-street', '古雲世家街'],
+    ['heitu-secret-vault', '黑土秘庫'], ['heitu-soul-sand', '黑土魂砂谷'], ['guyun-sword-school', '古雲劍塾'],
+    ['heitu-teleport-plaza', '黑土傳送廣場'],
+  ],
+  'w-xianjie-zhongtu': [
+    ['zhongtu-teleport-city', '中土傳送巨城'], ['xianyu-avenue', '仙域大道'], ['jiancha-envoy-office', '監察仙使署'],
+    ['tianting-reception-terrace', '天庭接引台'], ['nantianmen-outer-steps', '南天門外階'], ['nantianmen-guard-pass', '南天門守衛關'],
+    ['jiuyuan-gate', '九元觀山門'], ['zhenzong-array-eye', '九元鎮宗大陣陣眼'], ['waiguan-lecture-square', '外觀演道坪'],
+    ['gongshujiu-hall', '太乙副觀主殿'], ['liyuanjiu-hall', '李元究玄殿'], ['zhangtianping-forbidden-hall', '掌天瓶禁制偏殿'],
+    ['xuantian-gourd-vault', '玄天葫蘆秘庫'], ['miaofa-quiet-room', '妙法仙尊靜室'], ['jiuyuan-star-terrace', '九元觀星台'],
+    ['backmountain-escape-passage', '後山破陣逃亡密道'],
+    ['tianting-lingxiao-outer-hall', '天庭凌霄外殿'], ['jiuyuan-city', '九元城'], ['wuchang-sky-headquarters', '無常盟天字號總部'],
+    ['zhongtu-golden-market', '中土金仙坊市'], ['jiuyuan-outer-array', '九元觀外陣'], ['zhongtu-crane-pavilion', '中土仙鶴閣'],
+    ['zhongtu-demon-subdue-hall', '中土鎮魔堂'], ['zhongtu-star-observatory', '中土觀星台'], ['zhongtu-cloud-inn', '中土雲來客棧'],
+    ['zhongtu-immortal-stage', '中土升仙台'], ['zhongtu-law-school', '中土法則書院'], ['zhongtu-treasure-auction', '中土珍寶拍賣行'],
+    ['zhongtu-north-gate', '中土北天門'], ['zhongtu-south-gate', '中土南天門'], ['zhongtu-west-market', '中土西市'],
+    ['zhongtu-ancestral-shrine', '中土仙祖祠'],
+  ],
+  'w-xianjie-moyu': [
+    ['moyu-space-rift', '魔域空間裂隙'], ['holy-obsidian-city', '聖域黑曜城'], ['thirteen-clans-avenue', '十三皇族大道'],
+    ['shijia-ancestral-court', '石家祖庭前院'], ['shichuankong-arena', '石穿空演武閣'], ['shijia-space-hall', '石家空間秘殿'],
+    ['holy-demon-palace-corridor', '聖魔皇宮外廊'], ['shikongjie-altar', '三皇子石空解聖骸祭壇'],
+    ['xuancheng-iron-gate', '玄城黑鐵門'], ['xuansha-square', '玄煞廣場'],
+    ['xuancheng-arena', '玄城鬥戰場'], ['xuancheng-lord-manor', '玄城城主府'], ['xuansha-temper-pool', '玄煞鍛體池'],
+    ['xuancheng-scout-tower', '玄城斥候哨塔'],
+    ['kuicheng-bronze-gate', '傀城青銅門'], ['thousand-puppet-workshop-street', '千傀工坊街'], ['shengkui-kuicheng-altar', '聖傀門傀城分壇'],
+    ['immortal-puppet-core-forge', '仙傀核心煉造窟'], ['kuicheng-lord-hall', '傀城城主殿'], ['ten-thousand-puppet-array-terrace', '萬傀演陣台'],
+    ['twin-city-buffer-valley', '雙城交界緩衝谷'], ['ancient-demon-remains-altar', '上古魔尊遺蛻祭壇'],
+  ],
+  'w-xianjie-jilin': [
+    ['jilin-gate', '積鱗空門'], ['jilin-border', '積鱗空境邊關'], ['jilin-smoke-sea', '積鱗黑霧海'], ['jilin-bone-wasteland', '積鱗骨原'],
+    ['jilin-ancient-battlefield', '積鱗古戰場'], ['jilin-kuicheng-outer', '傀城外垣'], ['jilin-xuancheng-outer', '玄城外垣'],
+    ['jilin-jade-pool', '積鱗玉池'], ['jilin-thunder-ridge', '積鱗雷嶺'], ['jilin-star-ship-dock', '星隼飛舟碼頭'],
+    ['jilin-mineral-valley', '積鱗礦谷'], ['jilin-ice-field', '積鱗冰原'], ['daxu-rift-entrance', '大墟入口裂谷'],
+    ['xuansha-crystal-vein', '玄煞晶脈深窟'], ['tiansha-stele-forest', '天煞鎮獄碑林'], ['jilin-crack-hall', '積鱗裂隙殿'],
+    ['jilin-demon-suppress-tower', '積鱗鎮魔塔'], ['jilin-spirit-spring', '積鱗靈泉'], ['jilin-cloud-bridge', '積鱗雲橋'],
+    ['jilin-ancient-cave', '積鱗古洞'],
   ],
   'w-xianjie-huijie': [
     ['huijie-yinyang-rift', '灰界陰陽裂隙'], ['gray-mist-wilds', '灰霧荒野'], ['xisha-outer-ring', '洗煞池外圍'],
@@ -35027,26 +35083,29 @@ const ROOM_SPECS = {
     ['guangyuan-gate', '廣源齋大門'], ['qizhen-appraisal-tower', '奇珍鑑定樓'], ['gray-intel-vault', '灰界情報庫'],
     ['three-force-pact-room', '三勢力盟約密室'], ['anti-tianting-conspiracy-hall', '灰界—輪迴殿反天庭密謀暗廳'],
   ],
-  'w-xianjie-zhongtu': [
-    ['zhongtu-teleport-city', '中土傳送巨城'], ['xianyu-avenue', '仙域大道'], ['jiancha-envoy-office', '監察仙使署'],
-    ['tianting-reception-terrace', '天庭接引台'], ['nantianmen-outer-steps', '南天門外階'], ['nantianmen-guard-pass', '南天門守衛關'],
-    ['jiuyuan-gate', '九元觀山門'], ['zhenzong-array-eye', '九元鎮宗大陣陣眼'], ['waiguan-lecture-square', '外觀演道坪'],
-    ['gongshujiu-hall', '太乙副觀主殿'], ['liyuanjiu-hall', '李元究玄殿'], ['zhangtianping-forbidden-hall', '掌天瓶禁制偏殿'],
-    ['xuantian-gourd-vault', '玄天葫蘆秘庫'], ['miaofa-quiet-room', '妙法仙尊靜室'], ['jiuyuan-star-terrace', '九元觀星台'],
-    ['backmountain-escape-passage', '後山破陣逃亡密道'],
-  ],
   'w-xianjie-lunhui': [
     ['lunhui-passage', '輪迴空間暗道'], ['wuchang-return-hall', '無常歸宗殿'], ['jiaosan-council-hall', '蛟三聖女議事廳'],
     ['wuyang-vice-hall', '武陽副殿主殿'], ['six-path-wheel-hall', '六道輪迴盤大殿'], ['heavenly-lunhui-pool', '天道輪迴池'],
     ['asura-war-hall', '阿修羅戰堂'], ['lunhui-law-steles', '輪迴法則碑林'], ['past-life-hanli-room', '前世韓立時間密室'],
     ['zhangtianping-awaken-altar', '掌天瓶靈覺醒壇'], ['anti-tianting-point-terrace', '反天庭聯盟點將台'],
     ['huijie-manhuang-camp', '灰界—蠻荒聯軍營地'], ['cross-tianting-raid-portal', '跨天庭突襲傳送陣'],
+    ['lunhui-rebirth-bridge', '輪迴往生橋'], ['lunhui-judgement-hall', '輪迴判官殿'], ['lunhui-soul-garden', '輪迴魂園'],
+  ],
+  'w-xianjie-beiming': [
+    ['beiming-void-port', '北冥虛空渡口'], ['beiming-star-channel', '北冥星辰航道'], ['beiming-void-sea', '北冥無盡虛空海'],
+    ['beiming-void-array', '跨界虛空陣'], ['beiming-backflow-altar', '逆向回溯台'], ['beiming-lingjie-node', '返靈界空間節點'],
+    ['beiming-renjie-node', '返人界空間節點'], ['beiming-void-lighthouse', '虛空燈塔'], ['beiming-demon-hunt-ground', '域外天魔獵場'],
+    ['beiming-void-whale-island', '虛空鯨島'], ['beiming-star-sand-beach', '星辰砂灘'], ['beiming-cold-moon-bay', '寒月灣'],
+    ['beiming-void-storm-eye', '虛空暴風眼'], ['beiming-ancient-shipwreck', '古星舟殘骸'], ['beiming-void-gate', '北冥界門'],
+    ['beiming-return-portal', '北冥歸途陣'],
   ],
   'w-xianjie-tianting': [
     ['lingxiao-step-1', '凌霄天階・第一重'], ['lingxiao-step-2', '凌霄天階・第二重'], ['xianyu-no-law-corridor', '天庭仙獄・禁法長廊'],
     ['xianyu-stargod-hall', '仙獄星官殿'], ['nine-heaven-gangfeng-gate', '九天罡風闕'], ['tianting-daobing-arena', '天庭道兵演武場'],
     ['good-corpse-terrace', '善屍問道台'], ['evil-corpse-terrace', '惡屍問道台'], ['self-corpse-terrace', '自我屍問道台'],
     ['time-source-sea', '時間本源海'], ['tianting-supreme-hall', '天庭至尊大殿'], ['transcendence-terrace', '超脫大道台'],
+    ['tianting-thirtythird-heaven', '天庭三十三重天'], ['tianting-thirtysixth-heaven', '天庭三十六重天'],
+    ['tianting-time-crystal-wall', '天庭時間晶壁殿'], ['tianting-daoist-array', '天庭道祖大陣'],
   ],
 };
 
@@ -35056,6 +35115,8 @@ const GRID = {
   'w-xianjie-jinyuan': [4, 12, 11], 'w-xianjie-moyu': [16, 4, 13], 'w-xianjie-manhuang': [16, 24, 13],
   'w-xianjie-huijie': [-24, 2, 9], 'w-xianjie-zhongtu': [4, -4, 8], 'w-xianjie-lunhui': [-24, -12, 7],
   'w-xianjie-tianting': [30, -2, 6],
+  'w-xianjie-minghan': [-40, 12, 6], 'w-xianjie-heishan': [-40, 8, 6], 'w-xianjie-taisui': [40, 16, 6],
+  'w-xianjie-jilin': [40, -12, 5], 'w-xianjie-beiming': [-16, -24, 4],
 };
 
 const PORTAL_LINKS = [
@@ -35068,6 +35129,11 @@ const PORTAL_LINKS = [
   ['w-xianjie-huijie/huijie-yinyang-rift', 'w-xianjie-zhongtu/zhongtu-teleport-city'],
   ['w-xianjie-zhongtu/zhongtu-teleport-city', 'w-xianjie-lunhui/lunhui-passage'],
   ['w-xianjie-lunhui/lunhui-passage', 'w-xianjie-tianting/lingxiao-step-1'],
+  ['w-xianjie-beihan/beihan-plaza', 'w-xianjie-minghan/minghan-xianfu-gate'],
+  ['w-xianjie-zhongtu/zhongtu-teleport-city', 'w-xianjie-heishan/jukun-city'],
+  ['w-xianjie-jinyuan/jinyuan-city', 'w-xianjie-taisui/taisui-outer-square'],
+  ['w-xianjie-moyu/moyu-space-rift', 'w-xianjie-jilin/jilin-gate'],
+  ['w-xianjie-heitu/heitu-wilds', 'w-xianjie-beiming/beiming-void-port'],
 ];
 
 // 核心角色出沒房（zone 本地房 id）。境界對齊 xianjie-sects.js XIANJIE_CHARACTERS。
@@ -35085,8 +35151,9 @@ const CHAR_ROOMS = {
   ],
   'w-xianjie-manhuang': [
     ['baize', 'baize-holy-hall'], ['yuemiao', 'yuemiao-goldenpeng-terrace'], ['liuqi', 'liuqi-illusion-palace'],
-    ['muyan', 'dongyi-palace-ruin'], ['jinyuanzi', 'jinyuan-revenge-stele'], ['heze', 'shuiyan-palace-spring-pool'], ['miluo', 'miluo-time-temple'],
+    ['muyan', 'dongyi-palace-ruin'], ['jinyuanzi', 'jinyuan-revenge-stele'], ['miluo', 'miluo-time-temple'],
   ],
+  'w-xianjie-heishan': [['heze', 'shuiyan-palace-spring-pool']],
   'w-xianjie-huijie': [
     ['moguagn', 'xuhe-gray-immortal-tomb'], ['guohuang', 'guhuang-bone-throne'], ['youluo', 'youluo-secret-hall'], ['xishatianzun', 'xisha-source-spring'],
   ],
@@ -35138,6 +35205,11 @@ function gridLayout(ids, [x0, y0, w]) {
     if (i === 0) return;
     const col = i % w;
     edges.push([col > 0 ? ids[i - 1] : ids[i - w], id]);
+  });
+  // v122 十字街區：補上縱向（北）鄰接，板塊成為真正的 2D 網格而非單行走廊。
+  ids.forEach((id, i) => {
+    if (i < w || i % w === 0) return;
+    edges.push([ids[i - w], id]);
   });
   return { coords, edges };
 }
@@ -35390,18 +35462,23 @@ const XIANJIE_SECTS = Object.freeze(IMMORTAL_SECTS.map((s) => Object.freeze({
 
 const XIANJIE_SPECIAL = XIANJIE_SPECIAL_NODES;
 
-// 十大界域（Zone 1–10）設定與房間配額（合計 214 房＝v114 193＋v119 冥寒 8＋v120 修羅城 6／太歲仙府 6／金源廢墟 1）。
+// 十五大仙界板塊（中土為心、六環繞仙域、五外域／秘境、天庭終局；合計 336 房）。
 const XIANJIE_REGIONS = Object.freeze([
-  { zone: 'w-xianjie-linghuan', zoneNo: 1, name: '靈寰界', levels: 'L2027–L2150', rooms: 17, desc: '真仙飛昇失憶起點：落魄山谷西起，東行出海經青狐島、紅月島（公輸鴻堡）抵古雲大陸冷焰宗。' },
-  { zone: 'w-xianjie-beihan', zoneNo: 2, name: '北寒仙域・四大宗門與冥寒仙府', levels: 'L2100–L2600', rooms: 41, desc: '燭龍道、蒼流宮、伏凌宗、聖傀門北寒四宗鼎立；東支冥寒仙府八房立體副本，並含冰極島丹閣、聖傀門外圍群島與冥寒深淵上／底層（v119），以及太歲仙府六房立體秘境（v120）。' },
-  { zone: 'w-xianjie-heitu', zoneNo: 3, name: '黑土仙域・無常盟暗網', levels: 'L2280–L2680', rooms: 15, desc: '黑風城、百造山與無常盟秘店暗網，蛟三線與面具情報系統；面具經紀暗廊供各級代號匿影交易。' },
-  { zone: 'w-xianjie-jinyuan', zoneNo: 4, name: '金源仙域・金源仙宮與逍遙宮', levels: 'L2460–L2950', rooms: 23, desc: '金源仙宮金系仙劍、小金源仙域秘境與逍遙宮紫靈重逢線；v120 新增金源仙宮廢墟（滅門後場景切換）。' },
-  { zone: 'w-xianjie-moyu', zoneNo: 5, name: '魔域與積鱗空境', levels: 'L2650–L3455', rooms: 26, desc: '石家空間法則、玄城／傀城雙城互斥與大墟秘境四層地底副本。' },
-  { zone: 'w-xianjie-manhuang', zoneNo: 6, name: '蠻荒界域・大荒族與真言門五宮', levels: 'L2789–L3660', rooms: 27, desc: '八荒山大荒族、天狐族青狐聖城、真言門五宮遺址十房與蠻荒大戰古戰場；v119 新增冥寒外域天庭追兵戰場。' },
-  { zone: 'w-xianjie-huijie', zoneNo: 7, name: '灰界・三大勢力與洗煞池', levels: 'L3150–L3900', rooms: 24, desc: '九幽域、黑河域、廣源齋與洗煞池；魔光奪舍虛合族大羅灰仙肉身；v120 新增修羅城六房（灰界與魔域交界副板塊）。' },
-  { zone: 'w-xianjie-zhongtu', zoneNo: 8, name: '中土仙域・九元觀與天庭外圍', levels: 'L3330–L4130', rooms: 16, desc: '中土仙城、南天門外階與九元觀十房，公輸久與掌天瓶爭奪。' },
-  { zone: 'w-xianjie-lunhui', zoneNo: 9, name: '輪迴殿', levels: 'L3660–L4320', rooms: 13, desc: '前世韓立與輪迴殿主因果、武陽副殿主同門暗號與反天庭聯盟。' },
-  { zone: 'w-xianjie-tianting', zoneNo: 10, name: '天庭至尊殿與仙獄', levels: 'L4130–L4599', rooms: 12, desc: '凌霄天階、天庭仙獄星官殿（奇摩子）與三屍問道台、天庭至尊大殿。' },
+  { zone: 'w-xianjie-zhongtu', zoneNo: 1, name: '中土仙域・核心樞紐', levels: 'L3330–L4130', rooms: 32, coords: [0, 0, 0], desc: '天庭凌霄外殿、九元城（百域天材拍賣會）、九元觀（公輸久・李元究）、無常盟天字號秘市總部。' },
+  { zone: 'w-xianjie-beihan', zoneNo: 2, name: '北寒仙域', levels: 'L2100–L2600', rooms: 36, coords: [0, 3, 0], desc: '燭龍道（百里炎・呼言）、蒼流宮、伏凌宗、聖傀門、北寒仙宮、黑風海域、紅月島與冰極島。' },
+  { zone: 'w-xianjie-minghan', zoneNo: 3, name: '冥寒仙府與深淵底層', levels: 'L2500–L3450', rooms: 22, coords: [0, 3, -2], desc: '冥寒仙君大羅洞府、歲月幻陣、熱火仙尊與景陽上人探索區、深淵底部（金童吞巨鼠尾骨、魔光煉太乙灰仙、青狐大羅）。' },
+  { zone: 'w-xianjie-heishan', zoneNo: 4, name: '黑山仙域', levels: 'L2345–L3000', rooms: 24, coords: [-2, 2, 0], desc: '聚琨城（玉昆樓慶典拍賣會）、火葉宗、浮雲山脈、閒雲山（虞子期）、水衍宮遺跡（光陰之水）。' },
+  { zone: 'w-xianjie-jinyuan', zoneNo: 5, name: '大金源仙域', levels: 'L2460–L2950', rooms: 24, coords: [2, 2, 0], desc: '鎏金城（萬寶節拍賣大會）、金源仙宮（東方白）、青狐城、梳流宗與逍遙宮；金源仙宮廢墟。' },
+  { zone: 'w-xianjie-taisui', zoneNo: 6, name: '太歲府與十八層古廟', levels: 'L2950–L3450', rooms: 18, coords: [3, 2, -1], desc: '青絲坳不老泉、五彩火池、火歲蟲巢、十八層古廟（烏巢鬼王・奇摩子・曲鱗・雷玉策）與太歲核心寶庫。' },
+  { zone: 'w-xianjie-manhuang', zoneNo: 7, name: '蠻荒界域', levels: 'L2789–L3660', rooms: 26, coords: [-2, -2, 0], desc: '八荒山、天狐族聖地（柳岐・狐三）、大荒族、真言門古遺跡與蠻荒萬靈戰場。' },
+  { zone: 'w-xianjie-heitu', zoneNo: 8, name: '古雲大陸與黑土仙域', levels: 'L2280–L2680', rooms: 22, coords: [3, 0, 0], desc: '落魄驚風、古雲大城、黑土無常盟暗樁、面具經紀暗廊、跨仙域商盟傳送廣場。' },
+  { zone: 'w-xianjie-linghuan', zoneNo: 9, name: '靈寰界與飛昇殘域', levels: 'L2027–L2150', rooms: 18, coords: [-3, 0, 0], desc: '仙界開局起點落魄山谷、明遠城余府、冷焰宗、境元觀聚星台、飛昇偷渡裂隙。' },
+  { zone: 'w-xianjie-moyu', zoneNo: 10, name: '聖界／魔域', levels: 'L2650–L3455', rooms: 22, coords: [-4, -3, -1], desc: '黑鼬城、廣源齋、墨海域、夜陽城、魔主聖殿（石穿空家族・石空解）與聖域皇宮。' },
+  { zone: 'w-xianjie-jilin', zoneNo: 11, name: '積鱗空境', levels: 'L2700–L3455', rooms: 20, coords: [-4, -4, -2], desc: '玄城（五城會武・骨千尋）、傀城、黑霧深淵（星隼飛舟）、大墟地下祭壇與玄煞晶脈。' },
+  { zone: 'w-xianjie-huijie', zoneNo: 12, name: '灰界與修羅城', levels: 'L3150–L3900', rooms: 24, coords: [-4, 3, -1], desc: '灰界三大勢力、修羅城百藏區、九幽牢、洗魂區、青金雷池與馮清水＆陰丞全雙道祖阻擊線。' },
+  { zone: 'w-xianjie-lunhui', zoneNo: 13, name: '輪迴殿總域', levels: 'L3660–L4320', rooms: 16, coords: [0, -3, -1], desc: '六道輪迴池、輪迴殿主（前世韓立）、甘九真／赤夢／妙法仙尊密殿、彌羅老祖時間法則傳承壇。' },
+  { zone: 'w-xianjie-beiming', zoneNo: 14, name: '北冥與無盡虛空星海', levels: 'L2027–L4599', rooms: 16, coords: [4, -1, 0], desc: '跨界星辰航道、逆向回溯靈界與人界空間節點、域外天魔獵場。' },
+  { zone: 'w-xianjie-tianting', zoneNo: 15, name: '天庭三十六重天', levels: 'L4130–L4599', rooms: 16, coords: [0, 0, 3], desc: '凌霄主殿、時間晶壁殿、天庭諸道祖鎮守關卡與終局戰場（時間道祖古或今・三法合一）。' },
 ]);
 
 const XIANJIE_ROOM_TOTAL = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0);
@@ -35431,7 +35508,7 @@ const XIANJIE_CHARACTERS = Object.freeze([
   { id: 'husan', name: '狐三', realm: '太乙中期 L3050', room: 'w-xianjie-linghuan/qinghu-island-pier', note: '靈寰界初遇引路、天狐族聖城要角。' },
   { id: 'muyan', name: '木延', realm: '大羅殘念 L4000', room: 'w-xianjie-manhuang/dongyi-palace-ruin', note: '真言門大弟子，鎮守東乙宮，《東乙枯榮經》。' },
   { id: 'jinyuanzi', name: '金元子', realm: '大羅殘念 L4000', room: 'w-xianjie-manhuang/jinyuan-revenge-stele', note: '四弟子，《幻塵寶典》金行；孤身復仇古或今而隕落。' },
-  { id: 'heze', name: '禾澤', realm: '大羅殘念 L4050', room: 'w-xianjie-manhuang/shuiyan-palace-spring-pool', note: '五弟子，《水衍四時訣》；以掌天瓶時間氣息喚醒。' },
+  { id: 'heze', name: '禾澤', realm: '大羅殘念 L4050', room: 'w-xianjie-heishan/shuiyan-palace-spring-pool', note: '五弟子，《水衍四時訣》；以掌天瓶時間氣息喚醒。' },
   { id: 'miluo', name: '彌羅老祖', realm: '道祖殘念 L4400', room: 'w-xianjie-manhuang/miluo-time-temple', note: '真言門祖師；驗證五經合一，授完整真言寶輪・五行時間靈域。' },
   { id: 'moguagn', name: '魔光', realm: '大羅初期 L3520（可同步淬鍊至 L4180）', room: 'w-xianjie-huijie/xuhe-gray-immortal-tomb', note: '天外魔君奪舍虛合族大羅灰仙肉身，解鎖 deploy moguang。' },
   { id: 'guohuang', name: '骨皇', realm: '道祖初期 L4420', room: 'w-xianjie-huijie/guhuang-bone-throne', note: '灰界九幽域之主、道祖骨皇，主導灰界與輪迴殿反天庭密謀，亦可於終局前切磋論道。' },
@@ -36129,41 +36206,41 @@ const STORY_ROOM_DEFS = Object.freeze({
       details: { 地勢: '裂隙台在修羅城東端，無路可退，唯血滴侯密鑰可開。', 傳聞: 'Step 03–04：撐過雙道祖五回合絕境壓迫，魔主虛影強行撕裂空間裂隙將一行傳送至魔域聖域。' },
     },
   ],
-  // Zone 2 北寒：太歲仙府（6 房立體秘境，北寒／金源跨界空間）
-  'w-xianjie-beihan': [
+  // Zone 6 太歲府與十八層古廟：太歲仙府（6 房垂直立體秘境，緊接太歲府外圍坊市東側）
+  'w-xianjie-taisui': [
     {
       id: 'taisui-bronze-gate', name: '太歲仙府・太歲青銅巨門', flags: ['outdoor', 'boss-room'],
-      coords: [-9, 10, 0], edges: [['taisui-stele-forest', 'taisui-bronze-gate'], ['taisui-bronze-gate', 'wankui-corridor']],
-      desc: '太歲府外碑林以西，一座佈滿青銅銹紋的巨門自山壁顯現，門上太歲星君銘文流轉黯淡仙光；入府之路唯此一門，門後便是萬傀長廊。',
-      details: { 地勢: '青銅巨門與太歲仙府外碑林相接，入門即逐級深入地底。', 傳聞: '太歲仙府（v120，L2950–L3450）：群雄奪寶與核心 Boss 戰的起點。' },
+      coords: [46, 16, 0], edges: [['taisui-worm-nest', 'taisui-bronze-gate'], ['taisui-bronze-gate', 'wankui-corridor']],
+      desc: '太歲府圍牆東側，一座佈滿青銅銹紋的巨門自山壁顯現，門上太歲星君銘文流轉黯淡仙光；入府之路唯此一門，門後便是萬傀長廊。',
+      details: { 地勢: '青銅巨門緊鄰太歲坊市東端，入門即逐級深入地底。', 傳聞: '太歲仙府（v120，L2950–L3450）：群雄奪寶與核心 Boss 戰的起點。' },
     },
     {
       id: 'wankui-corridor', name: '太歲仙府・萬傀長廊', flags: ['outdoor', 'boss-room'],
-      coords: [-9, 10, -1], edges: [['wankui-corridor', 'baigu-xuandian']],
+      coords: [46, 16, -1], edges: [['wankui-corridor', 'baigu-xuandian']],
       desc: '萬傀長廊兩壁嵌滿半朽仙傀，傀眼中的仙光忽明忽暗；長廊深處傳來白骨摩擦之聲，似有骨道大能於前方玄殿設陣以待。',
       details: { 地勢: '位於青銅巨門正下方，往下可入白骨玄殿。', 傳聞: '萬傀長廊殘存的仙傀核心可為傀儡材料，但須先過照骨真人一關。' },
     },
     {
       id: 'baigu-xuandian', name: '太歲仙府・白骨玄殿', flags: ['outdoor', 'boss-room'],
-      coords: [-9, 10, -2], edges: [['baigu-xuandian', 'youmu-garden']],
+      coords: [46, 16, -2], edges: [['baigu-xuandian', 'youmu-garden']],
       desc: '白骨玄殿以萬具仙骨疊成，殿心白骨法相高逾十丈；骨道邪修巨頭照骨真人手持白骨幡與照骨鏡，於此設下入府首關。',
       details: { 地勢: '位於萬傀長廊下方，再往下便是幽木禁園。', 傳聞: 'Event t1：破照骨真人白骨法相，奪取【照骨魔鏡碎片】。' },
     },
     {
       id: 'youmu-garden', name: '太歲仙府・幽木禁園', flags: ['outdoor', 'boss-room'],
-      coords: [-9, 10, -3], edges: [['youmu-garden', 'shijin-moku']],
+      coords: [46, 16, -3], edges: [['youmu-garden', 'shijin-moku']],
       desc: '幽木禁園古木參天卻無半點生機，枝幹間九幽陰煞繚繞；九幽族大羅強者陰栝、得力幹將陰墟與大羅級鬼木三強聯手於此攔截來者。',
       details: { 地勢: '禁園位於白骨玄殿正下方，古木根系直通噬金魔窟。', 傳聞: 'Event t2：召喚精炎童子與噬靈天火，對鬼木觸發 1.5x 火克木特攻；雷玉策與利奇馬側翼策應破陣。' },
     },
     {
       id: 'shijin-moku', name: '太歲仙府・噬金魔窟', flags: ['outdoor', 'boss-room'],
-      coords: [-9, 10, -4], edges: [['shijin-moku', 'taisui-core-vault']],
+      coords: [46, 16, -4], edges: [['shijin-moku', 'taisui-core-vault']],
       desc: '噬金魔窟四壁盡是噬金齒痕，連仙金都被啃得坑坑窪窪；同為噬金蟲進化的高階強敵噬金仙曲鱗盤踞其中，金氣與本源之力令窟中靈壓如獄。',
       details: { 地勢: '魔窟位於幽木禁園下方，最深處通向太歲核心寶庫。', 傳聞: 'Event t3：派金童（噬金蟲王）正面對決曲鱗，擊殺後吞噬其本源，一舉躍升大羅級噬金仙。' },
     },
     {
       id: 'taisui-core-vault', name: '太歲仙府・太歲核心寶庫', flags: ['outdoor', 'boss-room'],
-      coords: [-9, 10, -5], edges: [],
+      coords: [46, 16, -5], edges: [],
       desc: '太歲核心寶庫位於仙府最底層，核心處一團青金仙光流轉如心臟搏動；寶庫台上供奉上古防禦仙甲太歲玄冥甲與仙傀統御核心。',
       details: { 地勢: '寶庫位於噬金魔窟正下方，無路可退，唯有原路返回。', 傳聞: 'Event t4：取得【太歲玄冥甲】與【仙傀統御核心】，收穫太歲仙府最終寶藏。' },
     },
@@ -36172,9 +36249,9 @@ const STORY_ROOM_DEFS = Object.freeze({
   'w-xianjie-jinyuan': [
     {
       id: 'jinyuan-palace-ruins', name: '金源仙宮廢墟', flags: ['outdoor', 'boss-room'],
-      coords: [8, 13, 0], edges: [['pusayan-banquet-hall', 'jinyuan-palace-ruins']],
+      coords: [12, 10, 0], edges: [['jinyuan-market-west', 'jinyuan-palace-ruins']],
       desc: '金源仙宮覆滅後的廢墟，斷壁間仍殘留金系仙劍之氣與未熄的餘火；昔日菩薩宴大殿只剩焦柱，廢墟中偶可拾得遺留的仙劍殘鋒。',
-      details: { 地勢: '位於菩薩宴大殿南側，滅門後由金源仙宮南門一路延伸至此。', 傳聞: 'Event j4：滅門餘波——可拾取遺留仙劍，赤夢誓言復仇正式加入雙修。' },
+      details: { 地勢: '位於金源坊市西街南側，滅門後由金源仙宮南門一路延伸至此。', 傳聞: 'Event j4：滅門餘波——可拾取遺留仙劍，赤夢誓言復仇正式加入雙修。' },
     },
   ],
 });
@@ -36263,44 +36340,44 @@ const STORY_NPCS = Object.freeze({
       asks: { 修羅城: '馮清水與陰丞全兩位道祖親至，本座虛影只能擋一擊；傳送門一開，立刻退往魔域聖域。' },
     }),
   ]),
-  'w-xianjie-beihan': Object.freeze([
-    Q('w-xianjie-beihan', 'zhaogu-zhenren', {
+  'w-xianjie-taisui': Object.freeze([
+    Q('w-xianjie-taisui', 'zhaogu-zhenren', {
       name: '照骨真人', title: '太歲府・骨道邪修巨頭（大羅初期）', level: 3560, flags: ['boss', 'main'],
       aliases: ['照骨真人'],
       desc: '照骨真人周身白骨法相森然，手持白骨幡與照骨鏡；他是太歲府首關硬仗 Boss，骨道邪功可懾魂蝕骨。',
       drops: ['xian/zhaogu-mojing-suipian'],
     }),
-    Q('w-xianjie-beihan', 'yingu', {
+    Q('w-xianjie-taisui', 'yingu', {
       name: '陰栝', title: '灰界九幽族大羅強者（大羅中期）', level: 3880, flags: ['boss', 'main'],
       aliases: ['陰栝', '阴栝'],
       desc: '陰栝周身九幽陰煞凝成黑霧，擅長九幽陰煞空間封鎖；他是太歲府與灰界核心強敵，與陰墟、鬼木三強聯手攔截來者。',
       drops: ['xian/langxian-yunshi'],
     }),
-    Q('w-xianjie-beihan', 'guimu', {
+    Q('w-xianjie-taisui', 'guimu', {
       name: '鬼木', title: '太歲府・大羅級鬼木（大羅初期）', level: 3680, flags: ['boss', 'main'],
       aliases: ['鬼木'],
       desc: '鬼木為大羅級木／鬼雙系強敵，再生能力極強，尋常仙火難傷分毫；唯精炎童子與噬靈天火可令其真元灼燒難癒。',
       drops: ['xian/langxian-yunshi'],
     }),
-    Q('w-xianjie-beihan', 'yinxu', {
+    Q('w-xianjie-taisui', 'yinxu', {
       name: '陰墟', title: '灰界九幽族・陰栝麾下幹將（太乙圓滿）', level: 3420, flags: ['boss'],
       aliases: ['陰墟', '阴墟'],
       desc: '陰墟擅陰煞偷襲與合擊陣法，是陰栝麾下得力幹將；與鬼木、陰栝合擊時陣勢層層相扣。',
       drops: ['xian/langxian-yunshi'],
     }),
-    Q('w-xianjie-beihan', 'qulin', {
+    Q('w-xianjie-taisui', 'qulin', {
       name: '曲鱗', title: '太歲府・噬金仙（太乙圓滿）', level: 3450, flags: ['boss', 'main'],
       aliases: ['曲鱗', '曲鳞', '噬金仙曲鱗'],
       desc: '曲鱗與金童同源的噬金仙，一身金氣鋒銳無匹；擊殺後由金童吞噬其本源，可令金童一舉躍升大羅級噬金仙。',
       drops: ['xian/langxian-yunshi'],
     }),
-    Q('w-xianjie-beihan', 'leiyuce', {
+    Q('w-xianjie-taisui', 'leiyuce', {
       name: '雷玉策', title: '通天劍派・仙界天驕（大羅初期）', level: 3600, flags: ['guide'],
       aliases: ['雷玉策'],
       desc: '雷玉策身負通天劍派雷系劍意，亦敵亦友；金源滅門與太歲府劇本中可與玩家短暫聯手抗敵。',
       asks: { 太歲府: '幽木禁園裡那株鬼木最懼精炎童子與噬靈天火；我與利奇馬替你側翼策應。' },
     }),
-    Q('w-xianjie-beihan', 'liqima', {
+    Q('w-xianjie-taisui', 'liqima', {
       name: '利奇馬', title: '通天劍派・仙界天驕（太乙後期）', level: 3280, flags: ['guide'],
       aliases: ['利奇馬', '利奇马', '厲奇馬'],
       desc: '利奇馬劍走輕靈，與雷玉策並稱通天劍派雙驕；金源仙宮菩薩宴上初識，太歲府中再度聯手破陣。',
@@ -36394,10 +36471,10 @@ const STORY_EVENTS = Object.freeze([
   { id: 'j4', group: 'jinyuan', no: 4, name: '滅門餘波與雙修開啟（金源仙宮廢墟）', levels: 'L2780+', room: 'w-xianjie-jinyuan/jinyuan-palace-ruins', minLevel: 2780, kills: [], requires: ['j3'], rewardItems: ['xian/jinyuan-can-jian'], rewardXianyuan: 200, jinyuanState: 'ruins', desc: '金源仙宮正式覆滅，場景切換為金源仙宮廢墟可拾取遺留仙劍；赤夢誓言復仇並正式加入女修雙修系統（requireFlag j3 已解鎖）。' },
   { id: 'j5', group: 'jinyuan', no: 5, name: '中土九元觀化解對立・妙法仙尊', levels: 'L3300+', room: 'w-xianjie-zhongtu/miaofa-quiet-room', minLevel: 3300, kills: [], requires: ['j4'], rewardXianyuan: 320, partner: 'miaofa-xianzun', desc: '於中土九元觀／秘境危機中與妙法仙尊化解對立，結下道侶因果，解鎖妙法仙尊雙修線。' },
   // 太歲仙府
-  { id: 't1', group: 'taisui', no: 1, name: '白骨玄殿・照骨真人', levels: 'L2950+', room: 'w-xianjie-beihan/baigu-xuandian', minLevel: 2950, kills: ['zhaogu-zhenren'], rewardItems: ['xian/zhaogu-mojing-suipian'], rewardXianyuan: 260, desc: '入太歲府首戰骨道大能照骨真人，破其白骨法相並奪取照骨魔鏡碎片。' },
-  { id: 't2', group: 'taisui', no: 2, name: '幽木禁園・鬼木×陰栝×陰墟', levels: 'L3420+', room: 'w-xianjie-beihan/youmu-garden', minLevel: 3420, kills: ['guimu', 'yingu', 'yinxu'], requires: ['t1'], rewardXianyuan: 400, desc: '遭遇九幽族大羅陰栝、陰墟與大羅級鬼木三強聯手；召喚精炎童子與噬靈天火對鬼木觸發 1.5x 火克木特攻，雷玉策與利奇馬側翼策應破陣。' },
-  { id: 't3', group: 'taisui', no: 3, name: '噬金魔窟・金童吞噬曲鱗本源', levels: 'L3450+', room: 'w-xianjie-beihan/shijin-moku', minLevel: 3450, kills: ['qulin'], requires: ['t2'], pet: 'shijin', rewardXianyuan: 500, desc: '派金童（噬金蟲王）正面對決噬金仙曲鱗，以時間靈域與元磁神光牽制；擊殺後吞噬曲鱗本源，金童突破瓶頸晉階大羅級噬金仙。' },
-  { id: 't4', group: 'taisui', no: 4, name: '太歲核心寶庫', levels: 'L3450+', room: 'w-xianjie-beihan/taisui-core-vault', minLevel: 3450, kills: [], requires: ['t3'], rewardItems: ['xian/taisui-xuanming-jia', 'xian/xiankui-tongyu-hexin'], rewardXianyuan: 450, desc: '集齊三關戰果開啟太歲寶庫，取得上古防禦仙甲【太歲玄冥甲】與【仙傀統御核心】。' },
+  { id: 't1', group: 'taisui', no: 1, name: '白骨玄殿・照骨真人', levels: 'L2950+', room: 'w-xianjie-taisui/baigu-xuandian', minLevel: 2950, kills: ['zhaogu-zhenren'], rewardItems: ['xian/zhaogu-mojing-suipian'], rewardXianyuan: 260, desc: '入太歲府首戰骨道大能照骨真人，破其白骨法相並奪取照骨魔鏡碎片。' },
+  { id: 't2', group: 'taisui', no: 2, name: '幽木禁園・鬼木×陰栝×陰墟', levels: 'L3420+', room: 'w-xianjie-taisui/youmu-garden', minLevel: 3420, kills: ['guimu', 'yingu', 'yinxu'], requires: ['t1'], rewardXianyuan: 400, desc: '遭遇九幽族大羅陰栝、陰墟與大羅級鬼木三強聯手；召喚精炎童子與噬靈天火對鬼木觸發 1.5x 火克木特攻，雷玉策與利奇馬側翼策應破陣。' },
+  { id: 't3', group: 'taisui', no: 3, name: '噬金魔窟・金童吞噬曲鱗本源', levels: 'L3450+', room: 'w-xianjie-taisui/shijin-moku', minLevel: 3450, kills: ['qulin'], requires: ['t2'], pet: 'shijin', rewardXianyuan: 500, desc: '派金童（噬金蟲王）正面對決噬金仙曲鱗，以時間靈域與元磁神光牽制；擊殺後吞噬曲鱗本源，金童突破瓶頸晉階大羅級噬金仙。' },
+  { id: 't4', group: 'taisui', no: 4, name: '太歲核心寶庫', levels: 'L3450+', room: 'w-xianjie-taisui/taisui-core-vault', minLevel: 3450, kills: [], requires: ['t3'], rewardItems: ['xian/taisui-xuanming-jia', 'xian/xiankui-tongyu-hexin'], rewardXianyuan: 450, desc: '集齊三關戰果開啟太歲寶庫，取得上古防禦仙甲【太歲玄冥甲】與【仙傀統御核心】。' },
 ]);
 
 const STORY_EVENT_BY_ID = Object.freeze(Object.fromEntries(STORY_EVENTS.map((e) => [e.id, e])));
@@ -36692,25 +36769,26 @@ const ROOM_SPECS = Object.freeze({
     ['shenshou-chamber', '神手谷密室'], ['caixia-path', '彩霞山道'], ['jiayuan-south-street', '嘉元城南街'],
     ['mo-mansion', '墨府大宅'], ['tainan-gate', '太南谷口'], ['tainan-council-market', '太南小會坊市'],
     ['wanbao-tower', '萬寶樓'], ['yanjia-outer-post', '燕家堡外圍'], ['yueguo-post', '越國傳送驛站'],
+    ['xi-country-gate', '溪國邊城門'], ['xi-country-street', '溪國長街'], ['xi-country-clan-hall', '溪國世家祠'],
+    ['xi-country-market', '溪國坊市'], ['xi-country-ferry', '溪國古渡'], ['xi-country-bamboo-forest', '溪國竹林'],
+    ['yue-country-old-road', '越國古道'], ['yue-country-fort', '越國關隘'], ['yue-country-village', '越國山村'],
+    ['yue-country-herb-field', '越國藥田'], ['yue-country-sword-school', '越國劍館'], ['yue-country-spirit-vein', '越國靈脈'],
+    ['yue-country-ancestral-tower', '越國祖塔'], ['yue-country-hidden-cave', '越國隱窟'],
   ],
   'w-renjie-yueguo': [
     ['huangfeng-gate', '黃楓谷山門'], ['yuelu-hall', '岳麓殿'], ['hongfu-cave', '紅拂洞府'],
     ['linghu-cliff', '令狐老祖崖'], ['huangfeng-herb-garden', '黃楓谷藥園'], ['huangfeng-sword-pavilion', '黃楓谷劍閣'],
     ['yanyue-main-hall', '掩月宗主殿'], ['yanyue-nangong-hall', '南宮婉靜居'], ['yanyue-qiongguai-tower', '穹老怪塔'],
     ['lingshou-main-hall', '靈獸山主殿'], ['xinruyin-cottage', '辛如音舊居'], ['fujia-manor-gate', '付家莊園正門'],
-    ['xuese-entrance', '血色禁地入口'], ['xuese-qiaoqian-glade', '血色禁地遇險林'], ['xuese-mojiao-pool', '墨蛟寒潭'],
-    ['xuese-herb-valley', '血色禁地靈藥谷'], ['xuese-ancient-tree', '血色古樹'], ['xuese-mist-corridor', '血色霧廊'],
-    ['xuese-stone-array', '血色石陣'], ['xuese-underground-river', '血色地河'], ['xuese-core-altar', '血色核心祭壇'],
+    ['xuese-entrance', '血色禁地入口'], ['xuese-qiaoqian-glade', '血色禁地遇險林'], ['xuese-underground-river', '血色地河'],
     ['fujia-ancestral-hall', '付家祖祠'], ['lingshou-beast-yard', '靈獸山百獸園'], ['yanyue-array-court', '掩月宗朱雀陣庭'],
   ],
   'w-renjie-tiannan': [
     ['luoyun-main-hall', '落雲宗大殿'], ['luoyun-mupeiling-spring', '慕沛靈別院'], ['luoyun-bailing-peak', '百靈峰'],
     ['gujian-main-hall', '古劍門劍閣'], ['huayi-main-hall', '化意門大殿'], ['tiandao-main-hall', '天道盟萬法殿'],
-    ['taiyi-main-hall', '太一門正陽殿'], ['jiu-guo-post', '九國盟傳驛'], ['luoyun-herb-pavilion', '落雲宗百草閣'],
-    ['taiyi-fire-altar', '至陽祭火台'], ['tiandao-array-hall', '萬法陣堂'], ['hehuan-secret-hall', '合歡宗顛鳳秘殿'],
-    ['hehuan-red-dust-court', '合歡紅塵院'], ['guiling-main-hall', '鬼靈門百鬼殿'], ['moyan-fire-cave', '魔焰門修羅火窟'],
-    ['yuling-main-hall', '御靈宗萬獸殿'], ['yuling-insect-valley', '千蟲谷'], ['tiannan-market', '天南坊市'],
-    ['liudao-altar', '六道盟壇'], ['xuanyin-array', '玄陰陣台'], ['wangchan-chamber', '王蟬密室'], ['moyan-dark-cell', '魔焰地牢'],
+    ['taiyi-main-hall', '太一門正陽殿'], ['jiu-guo-post', '九國盟傳驛'],
+    ['hehuan-secret-hall', '合歡宗顛鳳秘殿'], ['guiling-main-hall', '鬼靈門百鬼殿'], ['moyan-fire-cave', '魔焰門修羅火窟'],
+    ['yuling-main-hall', '御靈宗萬獸殿'], ['tiannan-market', '天南坊市'],
     ['baishou-gate', '百巧院山門'], ['baishou-forge-pavilion', '百巧煉器閣'], ['liehuo-danqi-hall', '烈火丹器殿'],
   ],
   'w-renjie-mulan': [
@@ -36719,16 +36797,15 @@ const ROOM_SPECS = Object.freeze({
     ['mulan-secret-cave', '草原秘窟'], ['tianzhong-secret-chamber', '田鍾神師秘窟'], ['mulan-grass-sea', '慕蘭草原'],
     ['dayan-puppet-workshop', '大衍傀儡工坊'], ['mulan-battle-line-1', '慕蘭大戰西線'], ['mulan-battle-line-2', '慕蘭大戰中線'],
     ['mulan-battle-line-3', '慕蘭大戰東線'], ['meining-camp', '梅凝營帳'], ['songyu-scout-post', '宋玉斥候哨'],
-    ['mulan-holy-pool', '聖禽血池'],
+    ['mulan-holy-pool', '聖禽血池'], ['tutu-prairie-camp', '突兀草原行帳'], ['mulan-outer-altar', '慕蘭外壇'],
   ],
   'w-renjie-neixinghai': [
     ['tianxing-city-gate', '天星城門'], ['tianxing-holy-mountain', '天星聖山'], ['tianxing-sacred-vault', '聖山秘庫'],
     ['tianxing-lingyuling-hall', '凌玉靈別苑'], ['tianxing-star-palace', '天星宮主殿'], ['tianxing-left-guard-hall', '左護法堂'],
-    ['tianxing-right-guard-hall', '右護法堂'], ['tianxing-auction-house', '天星拍賣行'], ['tianxing-market', '天星坊市'],
+    ['tianxing-right-guard-hall', '右護法堂'], ['tianxing-market', '天星坊市'],
     ['miaoyin-main-hall', '妙音門主殿'], ['miaoyin-ziling-pavilion', '紫靈琴閣'], ['miaoyin-wensiyue-room', '文思月靜室'],
     ['kuixing-island', '魁星島'], ['kuixing-yuanyao-cave', '元瑤洞府'], ['biling-island', '碧靈島'],
-    ['biling-yanli-pavilion', '妍麗水榭'], ['nixing-altar', '逆星盟總壇'], ['nixing-sixdao-hall', '六道殿'],
-    ['xinggong-battle-sea', '星宮大戰海域'], ['neixing-whirlpool', '內星海漩渦'], ['jianjiao-island', '劍蛟島'],
+    ['biling-yanli-pavilion', '妍麗水榭'], ['nixing-altar', '逆星盟總壇'], ['xinggong-battle-sea', '星宮大戰海域'],
     ['xinggong-teleport-array', '星宮傳送陣'],
   ],
   'w-renjie-waixinghai': [
@@ -36736,8 +36813,7 @@ const ROOM_SPECS = Object.freeze({
     ['wanfa-island', '萬法島'], ['qingyang-gate', '青陽門'], ['liefeng-island', '裂風妖島'],
     ['fengxi-den', '風希洞府'], ['jinjiao-cave', '金蛟王秘窟'], ['huojiao-volcano', '赤炎火山島'],
     ['xutian-entrance', '虛天殿入口'], ['xutian-ice-fire-road', '冰火道'], ['xutian-ghost-mist-corridor', '鬼霧迷廊'],
-    ['xutian-pull-dais', '拉鼎高台'], ['xutian-inner-hall', '虛天內殿'], ['xutian-treasure-vault', '虛天寶庫'],
-    ['xutian-soul-altar', '虛天魂壇'],
+    ['xutian-pull-dais', '拉鼎高台'], ['xutian-inner-hall', '虛天內殿'],
   ],
   'w-renjie-dajin': [
     ['dajin-capital', '大晉皇都'], ['dajin-teahouse', '向之禮茶肆'], ['qianzhu-mountain', '千竹山'],
@@ -36747,7 +36823,8 @@ const ROOM_SPECS = Object.freeze({
     ['dajin-market', '大晉坊市'], ['dajin-arena', '大晉鬥法台'], ['qianzhu-bamboo-sea', '千竹竹海'],
     ['yinluo-underground-gate', '陰羅地宮門'], ['tianmo-demon-domain', '化神魔域'], ['dajin-sword-hall', '大晉劍閣'],
     ['dajin-black-market', '大晉黑市'], ['dajin-talisman-street', '符籙街'], ['dajin-pill-pavilion', '丹藥閣'],
-    ['jinjiao-king-palace', '金蛟王海底行宮'],
+    ['jinjiao-king-palace', '金蛟王海底行宮'], ['dajin-imperial-palace', '大晉皇宮'], ['dajin-zhenguo-tower', '大晉鎮國塔'],
+    ['kunwu-foot-hall', '昆吾山前殿'], ['dajin-south-border', '大晉南疆邊關'],
   ],
   'w-renjie-beiji': [
     ['xiaoji-palace-gate', '小極宮宮門'], ['xiaoji-hanli-dais', '寒驪台'], ['xiaoji-xuling-hall', '虛靈殿'],
@@ -36761,16 +36838,17 @@ const ROOM_SPECS = Object.freeze({
     ['kunwu-entrance', '昆吾山入口'], ['kunwu-silverwing-stone-forest', '銀翅夜叉石林'], ['kunwu-zhuling-hall', '鑄靈堂'],
     ['kunwu-zhenmo-tower-1', '鎮魔塔一層'], ['kunwu-zhenmo-tower-2', '鎮魔塔二層'], ['kunwu-zhenmo-tower-3', '鎮魔塔三層'],
     ['kunwu-zhenmo-altar', '鎮魔塔底祭壇'], ['kunwu-spirit-garden', '古藥園'], ['kunwu-fire-cave', '昆吾火窟'],
-    ['kunwu-array-corridor', '昆吾陣廊'], ['kunwu-ancient-bridge', '昆吾古橋'], ['kunwu-stone-stele', '昆吾石碑林'],
-    ['kunwu-underground-palace', '昆吾地宮'], ['kunwu-sword-tomb', '昆吾劍塚'], ['farewell-dais', '向之禮送別台'],
+    ['kunwu-ancient-bridge', '昆吾古橋'], ['kunwu-underground-palace', '昆吾地宮'], ['kunwu-sword-tomb', '昆吾劍塚'],
     ['space-node-storm-eye', '空間節點暴風眼'], ['ascension-rift', '飛昇靈界裂隙'], ['qixuan-bridge', '跨界虹橋'],
+    ['kunwu-array-gate', '昆吾陣門'],
   ],
 });
 
+// 各板塊 2D 羅盤網格寬度；實際 (x0, y0) 由 RENJIE_ZONE_META.center 換算，杜絕單軸橫向排布。
 const GRID = Object.freeze({
-  'w-renjie-jingzhou': [0, 0, 4], 'w-renjie-yueguo': [8, 0, 6], 'w-renjie-tiannan': [16, 0, 6],
-  'w-renjie-mulan': [0, -8, 4], 'w-renjie-neixinghai': [8, -8, 6], 'w-renjie-waixinghai': [24, 0, 4],
-  'w-renjie-dajin': [8, -16, 6], 'w-renjie-beiji': [0, -16, 4], 'w-renjie-kunwu': [24, -8, 6],
+  'w-renjie-jingzhou': 5, 'w-renjie-yueguo': 5, 'w-renjie-tiannan': 4,
+  'w-renjie-mulan': 5, 'w-renjie-neixinghai': 5, 'w-renjie-waixinghai': 4,
+  'w-renjie-dajin': 5, 'w-renjie-beiji': 4, 'w-renjie-kunwu': 4,
 });
 
 const PORTAL_LINKS = Object.freeze([
@@ -36804,7 +36882,9 @@ function dirBetween(a, b) {
   return null;
 }
 
-function gridLayout(ids, [x0, y0, w]) {
+function gridLayout(ids, w, [cx, cy] = [0, 0]) {
+  const rows = Math.max(1, Math.ceil(ids.length / w));
+  const x0 = cx - Math.floor(w / 2), y0 = cy + Math.floor(rows / 2);
   const coords = {};
   ids.forEach((id, i) => { coords[id] = [x0 + (i % w), y0 - Math.floor(i / w)]; });
   const edges = [];
@@ -36812,6 +36892,11 @@ function gridLayout(ids, [x0, y0, w]) {
     if (i === 0) return;
     const col = i % w;
     edges.push([col > 0 ? ids[i - 1] : ids[i - w], id]);
+  });
+  // v122 十字街區：補上縱向（北）鄰接，板塊成為真正的 2D 羅盤網格而非單行走廊。
+  ids.forEach((id, i) => {
+    if (i < w || i % w === 0) return;
+    edges.push([ids[i - w], id]);
   });
   return { coords, edges };
 }
@@ -36927,7 +37012,8 @@ function buildZone(region) {
   const specs = ROOM_SPECS[zoneId];
   if (!specs || specs.length !== region.rooms) throw new Error(`renjie-world: ${zoneId} 房間數不符（${specs?.length} ≠ ${region.rooms}）`);
   const ids = specs.map(([id]) => id);
-  const { coords, edges } = gridLayout(ids, GRID[zoneId]);
+  const center = region.center || [0, 0, 0];
+  const { coords, edges } = gridLayout(ids, GRID[zoneId], center);
   const rooms = {};
   for (const [rid, name] of specs) {
     rooms[rid] = {
@@ -36935,7 +37021,7 @@ function buildZone(region) {
       desc: `${region.name}・${name}——${region.desc}`,
       details: { 地勢: `${name}位於${region.name}（${region.levels}）境內。`, 傳聞: `${region.name}藏有人界奇物、秘笈與靈寵機緣。` },
       exits: {}, spawns: [], portals: [],
-      x: coords[rid][0], y: coords[rid][1], z: 0, floor: 0, block: zoneId, levelBand: region.levels,
+      x: coords[rid][0], y: coords[rid][1], z: center[2] || 0, floor: center[2] || 0, block: zoneId, levelBand: region.levels,
     };
   }
   for (const [a, b] of edges) {
@@ -37022,6 +37108,8 @@ for (const [zoneId, from, to, dir] of EXTRA_EXITS) {
   if (!a || !b) continue;
   if (a.exits[dir] || b.exits[REV[dir]]) continue;
   a.exits[dir] = `${zoneId}/${to}`;
+    if (dir === 'down') b.z = (a.z || 0) - 1;
+    else if (dir === 'up') b.z = (a.z || 0) + 1;
   b.exits[REV[dir]] = `${zoneId}/${from}`;
 }
 
@@ -37081,15 +37169,15 @@ Object.defineProperty(__exports, "installRenjieWorld", { enumerable: true, get: 
 };
 __defs["core/content/renjie-sects.js"] = function (__exports, __require) {
 const RENJIE_ZONE_META = Object.freeze([
-  { zone: 'w-renjie-jingzhou', no: 1, name: '越國・鏡州七玄門與嘉元城', levels: 'L1–L120', rooms: 12, desc: '凡人開局起點：七玄門外院、神手谷得曲魂、嘉元城墨府、太南小會。' },
-  { zone: 'w-renjie-yueguo', no: 2, name: '越國・天南七派、血色禁地與付家', levels: 'L80–L580', rooms: 24, desc: '黃楓谷、掩月宗、靈獸山、落雲宗與血色禁地十房副本；付家莊園。' },
-  { zone: 'w-renjie-tiannan', no: 3, name: '天南魔道六宗與正道盟', levels: 'L230–L950', rooms: 25, desc: '正道盟各宗、百巧院與魔道六宗；合歡宗《顛鳳培元功》秘殿。' },
-  { zone: 'w-renjie-mulan', no: 4, name: '慕蘭草原與慕蘭大戰戰場', levels: 'L666–L986', rooms: 16, desc: '邊境要塞、聖禽祭壇三神師、樂上師聖女帳與隱藏田鍾神師秘窟。' },
-  { zone: 'w-renjie-neixinghai', no: 5, name: '亂星海・天星城與內星海', levels: 'L400–L940', rooms: 22, desc: '天星城垂直聖山九房與內星海諸島；逆星盟與星宮大戰海域。' },
-  { zone: 'w-renjie-waixinghai', no: 6, name: '亂星海・外星海與虛天殿秘境', levels: 'L459–L920', rooms: 16, desc: '極陰島、玄骨囚牢、裂風妖島、金蛟王秘窟；虛天殿立體秘境八房。' },
-  { zone: 'w-renjie-dajin', no: 7, name: '大晉・正魔兩道與千竹教', levels: 'L666–L1050', rooms: 22, desc: '大晉皇都、千竹山大衍神君殘魂、陰羅宗、天魔宗、墜魔谷外圍。' },
-  { zone: 'w-renjie-beiji', no: 8, name: '大晉・北極冰原小極宮與墜魔谷', levels: 'L750–L1060', rooms: 16, desc: '小極宮寒驪台、虛靈殿五焰戰場；墜魔谷靈燭果與柳眉魔變點。' },
-  { zone: 'w-renjie-kunwu', no: 9, name: '大晉・昆吾山秘境與跨界空間節點', levels: 'L850–L1110', rooms: 18, desc: '昆吾山五層秘境十四房、鎮魔塔、空間節點暴風眼與飛昇靈界裂隙。' },
+  { zone: 'w-renjie-jingzhou', no: 1, name: '天南・越國與溪國', levels: 'L1–L120', rooms: 26, center: [1, 0, 0], desc: '凡人開局起點：越國七玄門外院、神手谷、嘉元城墨府、太南小會與溪國邊城（2D 羅盤 +X,+Y 真實地理）。' },
+  { zone: 'w-renjie-yueguo', no: 2, name: '天南・雲夢與魔道六宗', levels: 'L80–L580', rooms: 18, center: [1, -1, 0], desc: '越國七派、血色禁地、付家莊園與天南魔道勢力交會（2D 羅盤 +X,-Y）。' },
+  { zone: 'w-renjie-tiannan', no: 3, name: '墜魔谷禁地', levels: 'L230–L950', rooms: 16, center: [-1, 0, 0], desc: '正道盟、百巧院、合歡宗與墜魔谷外圍禁地（2D 羅盤 -X 西側）。' },
+  { zone: 'w-renjie-mulan', no: 4, name: '慕蘭＆突兀大草原', levels: 'L666–L986', rooms: 18, center: [-2, 1, 0], desc: '邊境要塞、聖禽祭壇三神師、樂上師聖女帳、突兀草原與隱藏田鍾神師秘窟（2D 羅盤西北）。' },
+  { zone: 'w-renjie-dajin', no: 5, name: '大晉皇朝', levels: 'L666–L1050', rooms: 26, center: [0, 2, 0], desc: '大晉皇都、大衍神君殘魂、千竹山、陰羅宗、天魔宗與昆吾山前殿（2D 羅盤中北核心）。' },
+  { zone: 'w-renjie-beiji', no: 6, name: '極北冰原・小極宮', levels: 'L750–L1110', rooms: 16, center: [0, 4, 0], desc: '小極宮寒驪台、虛靈殿五焰戰場、柳眉魔變點與北極元晶冰脈（2D 羅盤最北）。' },
+  { zone: 'w-renjie-kunwu', no: 7, name: '無邊海與陰冥之地', levels: 'L850–L1110', rooms: 16, center: [2, -2, 0], desc: '無邊海航路、陰冥之地與昆吾山五層秘境、鎮魔塔、空間節點暴風眼與飛昇裂隙（2D 羅盤東南）。' },
+  { zone: 'w-renjie-neixinghai', no: 8, name: '亂星海・內星海', levels: 'L400–L940', rooms: 18, center: [3, -3, 0], desc: '天星城垂直聖山諸房、魁星島、妙音門、逆星盟與星宮大戰海域（2D 羅盤極東南）。' },
+  { zone: 'w-renjie-waixinghai', no: 9, name: '亂星海・外星海', levels: 'L459–L920', rooms: 14, center: [4, -4, 0], desc: '極陰島、玄骨囚牢、裂風妖島、金蛟王秘窟與虛天殿立體秘境（2D 羅盤最東南外海）。' },
 ]);
 
 const RENJIE_SECTS = Object.freeze([
@@ -50304,7 +50392,7 @@ __exports.default = {
   },
 
   _killName(key) {
-    for (const z of ['w-xianjie-huijie', 'w-xianjie-beihan', 'w-xianjie-jinyuan', 'w-xianjie-moyu', 'w-xianjie-zhongtu']) {
+    for (const z of ['w-xianjie-huijie', 'w-xianjie-taisui', 'w-xianjie-beihan', 'w-xianjie-jinyuan', 'w-xianjie-moyu', 'w-xianjie-zhongtu']) {
       const pr = this.world.protos.get(`${z}/${key}`);
       if (pr) return pr.name;
     }
@@ -51220,6 +51308,260 @@ __exports.default = {
 
 
 };
+__defs["core/daemons/world-map.js"] = function (__exports, __require) {
+// v122 三界星圖 daemon：人界／靈界／仙界三界疆域總覽、板塊座標圖與座標拓撲檢核。
+// 檢核（audit）：座標有限整數、出口／傳送陣目標存在且雙向對稱、無孤立房、板塊內無單軸走廊超過 5 房、無重複座標。
+// 指令入口：map atlas｜map renjie|lingjie|xianjie｜map zone｜map check｜map world｜atlas。
+const { RENJIE_ZONE_META } = __require("core/content/renjie-sects.js");
+const { LINGJIE_BLOCKS, LINGJIE_ROOM_QUOTA } = __require("core/content/lingjie-sects.js");
+const { XIANJIE_REGIONS } = __require("core/content/xianjie-sects.js");
+
+const REV = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' };
+const DIR_NAMES = { north: '北', south: '南', east: '東', west: '西', up: '上', down: '下', enter: '內', out: '外' };
+const REALM_ORDER = ['renjie', 'lingjie', 'xianjie'];
+const REALMS = Object.freeze({
+  renjie: {
+    key: 'renjie', label: '人界篇（下界）', prefix: 'w-renjie-', scale: 'L1–L1110', size: '基礎凡人界（1.0×）',
+    view: '極北小極宮 → 中北大晉 → 西側慕蘭 → 東南天南 → 遠東無邊海 → 極東南亂星海',
+    zones: () => RENJIE_ZONE_META, coord: (m) => m.center, quota: (m) => m.rooms,
+  },
+  lingjie: {
+    key: 'lingjie', label: '靈界篇（中界）', prefix: 'w-lingjie-', scale: 'L1–L2026', size: '廣袤百族靈界（1.1×）',
+    view: '風元天淵城為心，北雷鳴、南蠻荒、東木族、下層地淵六層、跨界廣寒／冥河／魔界',
+    zones: () => LINGJIE_BLOCKS, coord: () => null, quota: (m, w) => w?.zones?.get(m.zone)?.rooms.length || LINGJIE_ROOM_QUOTA[m.zone] || 0,
+  },
+  xianjie: {
+    key: 'xianjie', label: '仙界篇（至高大界）', prefix: 'w-xianjie-', scale: 'L2027–L4599', size: '真仙至高大界（1.87× 靈界）',
+    view: '中土仙域為核心，北寒・黑山・大金源・古荒・蠻荒・靈寰環繞四方，外掛冥寒仙府・太歲府・修羅城・積鱗空境・輪迴殿・北冥虛空・天庭三十六重天',
+    zones: () => XIANJIE_REGIONS, coord: (m) => m.coords, quota: (m) => m.rooms,
+  },
+});
+
+// 單軸走廊鏈：沿同一軸向（東／西 或 南／北）連續相接、且本身無垂直岔路的房間數。
+function corridorRun(room, dir, world, axisOk) {
+  const axis = dir === 'east' || dir === 'west' ? 'x' : 'y';
+  const isAxis = (r) => axisOk(r, axis);
+  if (!isAxis(room)) return 0;
+  let n = 1;
+  let cur = room;
+  const seen = new Set([room.id]);
+  while (cur.exits?.[dir]) {
+    const nx = world.rooms.get(cur.exits[dir]);
+    if (!nx || !isAxis(nx) || seen.has(nx.id) || nx.zone !== room.zone) break;
+    seen.add(nx.id);
+    n++;
+    cur = nx;
+  }
+  return n;
+}
+
+function axisOk(room, axis) {
+  const dirs = Object.keys(room.exits || {});
+  if (!dirs.length) return false;
+  return axis === 'x' ? dirs.every((d) => d === 'east' || d === 'west') : dirs.every((d) => d === 'north' || d === 'south');
+}
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+  },
+
+  realmOfZone(zoneId) {
+    for (const k of REALM_ORDER) if (String(zoneId || '').startsWith(REALMS[k].prefix)) return k;
+    return null;
+  },
+
+  realmRooms(realmKey) {
+    const w = this.world;
+    const pre = REALMS[realmKey]?.prefix;
+    if (!w || !pre) return [];
+    return [...w.rooms.values()].filter((r) => String(r.zone || '').startsWith(pre));
+  },
+
+  // 座標拓撲檢核：回傳 { ok, errors, zones, rooms, portals, maxCorridor, realms }。
+  audit(realm = 'all') {
+    const w = this.world;
+    const keys = realm === 'all' || !realm ? [...REALM_ORDER] : [realm];
+    if (keys.some((k) => !REALMS[k])) {
+      return { ok: false, errors: [`未知位面：${realm}（可用：renjie／lingjie／xianjie／all）`], zones: 0, rooms: 0, portals: 0, maxCorridor: 0, realms: {} };
+    }
+    const errors = [];
+    const summary = {};
+    let totalRooms = 0;
+    let totalZones = 0;
+    let totalPortals = 0;
+    let maxCorridor = 0;
+    for (const key of keys) {
+      const rooms = this.realmRooms(key);
+      const zones = new Map();
+      const incoming = new Map();
+      const coords = new Map();
+      let portals = 0;
+      let corridor = 0;
+      for (const room of rooms) {
+        if (!zones.has(room.zone)) zones.set(room.zone, []);
+        zones.get(room.zone).push(room);
+        if (!Number.isFinite(room.x) || !Number.isFinite(room.y) || !Number.isFinite(room.z)) {
+          errors.push(`缺少座標：${room.id}`);
+          continue;
+        }
+        const ck = `${room.zone}|${Math.round(room.x)},${Math.round(room.y)},${Math.round(room.z)}`;
+        if (!coords.has(ck)) coords.set(ck, []);
+        coords.get(ck).push(room.id);
+        for (const [dir, to] of Object.entries(room.exits || {})) {
+          const t = w.rooms.get(to);
+          if (!t) { errors.push(`出口指向不存在房間：${room.id} ${dir}→${to}`); continue; }
+          incoming.set(to, (incoming.get(to) || 0) + 1);
+          const back = REV[dir];
+          if (back && t.exits?.[back] !== room.id) errors.push(`出口不對稱：${room.id} ${dir}→${to}（對方無 ${back} 回 ${room.id}）`);
+        }
+        for (const p of room.portals || []) {
+          portals++;
+          const t = w.rooms.get(p?.to);
+          if (!t) { errors.push(`傳送陣指向不存在房間：${room.id}→${p?.to}`); continue; }
+          incoming.set(t.id, (incoming.get(t.id) || 0) + 1);
+          if (!(t.portals || []).some((q) => q.to === room.id)) errors.push(`傳送陣不對稱：${room.id}↔${t.id}`);
+        }
+      }
+      for (const [ck, list] of coords) {
+        if (list.length > 1) errors.push(`座標重複：${ck}（${list.length} 房：${list.join('、')}）`);
+      }
+      for (const room of rooms) {
+        const hasExit = Object.keys(room.exits || {}).length > 0;
+        const hasPortal = (room.portals || []).length > 0;
+        if (!hasExit && !hasPortal && !(incoming.get(room.id) > 0)) errors.push(`孤立房間：${room.id}`);
+      }
+      for (const [zoneId, zr] of zones) {
+        for (const room of zr) {
+          for (const dir of ['east', 'south']) {
+            const n = corridorRun(room, dir, w, axisOk);
+            if (n > corridor) corridor = n;
+            if (n > 5) errors.push(`單軸連續 ${n} 房（超過 5）：${zoneId}・${room.name}（${room.id}）沿 ${DIR_NAMES[dir]} 走廊`);
+          }
+        }
+      }
+      const zoneCount = zones.size;
+      totalRooms += rooms.length;
+      totalZones += zoneCount;
+      totalPortals += portals;
+      if (corridor > maxCorridor) maxCorridor = corridor;
+      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor };
+    }
+    return { ok: errors.length === 0, errors, zones: totalZones, rooms: totalRooms, portals: totalPortals, maxCorridor, realms: summary };
+  },
+
+  atlasText() {
+    const w = this.world;
+    const lines = ['══════ 《凡人修仙・三界星圖》v122 三界疆域總覽 ══════'];
+    for (const key of REALM_ORDER) {
+      const R = REALMS[key];
+      const meta = R.zones();
+      const quota = meta.reduce((n, m) => n + Number(R.quota(m, w) || 0), 0);
+      const mounted = this.realmRooms(key).length;
+      lines.push(`${R.label}｜${meta.length} 大板塊／${quota} 房（實際掛載 ${mounted} 房）｜${R.scale}｜${R.size}`);
+      lines.push(`  格局：${R.view}`);
+      for (const m of meta) {
+        const c = R.coord(m);
+        const coordTxt = c ? `｜中心 (${c[0]},${c[1] !== undefined ? c[1] : 0},${c[2] !== undefined ? c[2] : 0})` : '';
+        lines.push(`  Zone ${m.zoneNo ?? m.no ?? m.index + 1}・${m.name}（${m.levels}，${R.quota(m, w)} 房${coordTxt}）`);
+      }
+    }
+    lines.push('  指令：map atlas｜map renjie｜map lingjie｜map xianjie｜map zone｜map check。');
+    return lines.join('\n') + '\n';
+  },
+
+  realmText(key) {
+    const R = REALMS[key];
+    if (!R) return `未知位面：${key}（可用：renjie／lingjie／xianjie）。\n`;
+    const w = this.world;
+    const meta = R.zones();
+    const anyMounted = meta.some((m) => w?.zones?.has(m.zone));
+    const lines = [`══════ 三界星圖・${R.label}（${R.scale}）══════`];
+    lines.push(`  ${meta.length} 大板塊／${meta.reduce((n, m) => n + Number(R.quota(m, w) || 0), 0)} 房｜${R.size}${anyMounted ? '' : '｜（尚未掛載此界）'}`);
+    for (const m of meta) {
+      const z = w?.zones?.get(m.zone);
+      const c = R.coord(m);
+      const coordTxt = c ? `中心 (${c[0]},${c[1] !== undefined ? c[1] : 0},${c[2] !== undefined ? c[2] : 0})` : '2D 板塊拓撲';
+      const actual = z ? `／實際 ${z.rooms.length} 房` : '';
+      lines.push(`  Zone ${m.zoneNo ?? m.no ?? m.index + 1}・${m.name}（${m.levels}，${R.quota(m, w)} 房${actual}）｜${coordTxt}`);
+      if (m.desc) lines.push(`      ${m.desc}`);
+    }
+    lines.push('  指令：map zone（當前板塊座標圖）｜map atlas｜map check。');
+    return lines.join('\n') + '\n';
+  },
+
+  zoneText(p) {
+    const room = p?.room?.();
+    const w = this.world;
+    if (!room) return '你不在任何房間中。\n';
+    const zr = this.realmRooms(this.realmOfZone(room.zone));
+    const list = zr.filter((r) => r.zone === room.zone && Number.isFinite(r.x) && Number.isFinite(r.y));
+    if (!list.length) return `${w.zones.get(room.zone)?.name || room.zone} 沒有座標資料。\n`;
+    const xs = list.map((r) => Math.round(r.x));
+    const ys = list.map((r) => Math.round(r.y));
+    const minX = Math.min(...xs); const maxX = Math.max(...xs);
+    const minY = Math.min(...ys); const maxY = Math.max(...ys);
+    const layers = [...new Set(list.map((r) => Math.round(r.z || 0)))].sort((a, b) => b - a);
+    const CELL = 8;
+    const pad = (s, n) => {
+      const s2 = String(s);
+      const wdt = [...s2].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);
+      if (wdt >= n) return s2;
+      return s2 + ' '.repeat(n - wdt);
+    };
+    const lines = [`{HIC}${w.zones.get(room.zone)?.name || room.zone}・板塊座標圖{NOR}（${minX}..${maxX}, ${minY}..${maxY}，共 ${list.length} 房）`];
+    for (const z of layers) {
+      const lr = list.filter((r) => Math.round(r.z || 0) === z);
+      lines.push(`  Z=${z}${z === Math.round(room.z || 0) ? '（當前層）' : ''}${z < 0 ? ' ▼地下' : z > 0 ? ' ▲上層' : ''}`);
+      for (let y = maxY; y >= minY; y--) {
+        let row = `    y=${String(y).padStart(3)} `;
+        for (let x = minX; x <= maxX; x++) {
+          const r = lr.find((q) => Math.round(q.x) === x && Math.round(q.y) === y);
+          if (!r) { row += ' '.repeat(CELL); continue; }
+          const mark = r.id === room.id ? '★' : '';
+          const vert = r.exits?.up ? '▲' : r.exits?.down ? '▼' : '';
+          row += pad(`[${mark}${r.name.slice(0, 2)}${vert}]`, CELL);
+        }
+        if (row.trim()) lines.push(row.trimEnd());
+      }
+    }
+    const exits = Object.entries(room.exits || {}).map(([d, to]) => `${DIR_NAMES[d] || d}→${w.room(to)?.name || to}`);
+    const portals = (room.portals || []).map((q) => `傳送→${w.room(q.to)?.name || q.to}`);
+    lines.push(`  當前：${room.name}（x=${room.x}, y=${room.y}, z=${room.z}）｜${[...exits, ...portals].join('、') || '無出口'}`);
+    lines.push('  （★當前房；▲有上層出口 ▼有下層出口）');
+    return lines.join('\n') + '\n';
+  },
+
+  checkText() {
+    const r = this.audit('all');
+    const parts = REALM_ORDER.map((k) => `${REALMS[k].label.split('（')[0]} ${r.realms?.[k]?.rooms ?? 0} 房／${r.realms?.[k]?.zones ?? 0} 板塊`);
+    if (r.ok) {
+      return `{HIG}【三界星圖座標檢核】通過{NOR}：${parts.join('、')}（共 ${r.rooms} 房、${r.portals} 座傳送陣）；出口與傳送陣全雙向對稱、無孤立房、無重複座標、最長單軸走廊 ${r.maxCorridor} 房（≤5）。\n`;
+    }
+    const head = `{HIR}【三界星圖座標檢核】未通過{NOR}：${parts.join('、')}（共 ${r.rooms} 房）；最長單軸走廊 ${r.maxCorridor} 房；問題 ${r.errors.length} 項：\n`;
+    return head + r.errors.slice(0, 20).map((e) => `  ✖ ${e}`).join('\n') + (r.errors.length > 20 ? `\n  ……其餘 ${r.errors.length - 20} 項` : '') + '\n';
+  },
+
+  command(me, arg) {
+    const w = this.world;
+    const raw = String(arg || '').trim();
+    const low = raw.toLowerCase();
+    const here = me?.room?.();
+    const real舊靈械ere = this.realmOfZone(here?.zone);
+    if (!raw) return me.tell(this.atlasText());
+    if (/^(atlas|星圖|三界|三界星圖|總覽)$/.test(low)) return me.tell(this.atlasText());
+    if (/^(check|audit|檢核|验证|驗證)$/.test(low)) return me.tell(this.checkText());
+    if (/^(zone|here|板塊|板块|當前|now)$/.test(low)) return me.tell(this.zoneText(me));
+    if (/^(world|界|當前界)$/.test(low)) return me.tell(this.realmText(real舊靈械ere || 'lingjie'));
+    if (/^(renjie|人界|人界篇)$/.test(low)) return me.tell(this.realmText('renjie'));
+    if (/^(lingjie|靈界|灵界|靈界篇)$/.test(low)) return me.tell(this.realmText('lingjie'));
+    if (/^(xianjie|仙界|仙界篇)$/.test(low)) return me.tell(this.realmText('xianjie'));
+    return me.tell(`三界星圖指令：map atlas（三界總覽）｜map renjie／lingjie／xianjie（各界全圖）｜map zone（當前板塊座標圖）｜map check（座標拓撲檢核）｜map world（當前位面）。\n`);
+  },
+};
+
+
+};
 __defs["core/commands/std.js"] = function (__exports, __require) {
 // 標準指令：觀察、移動、物品、裝備、飲食、跟隨。
 
@@ -51278,9 +51620,19 @@ __exports.default = [
     },
   },
   {
-    name: 'map', aliases: ['地圖'], free: true, help: '顯示附近的小地圖。',
+    name: 'map', aliases: ['地圖'], free: true, usage: 'map [atlas|renjie|lingjie|xianjie|zone|world|check]',
+    help: '顯示附近的小地圖；map atlas 三界星圖總覽、map renjie／lingjie／xianjie 各界全圖、map zone 當前板塊座標圖、map check 座標拓撲檢核。',
     fn(me, arg, w) {
+      if (arg && w.d.worldmap) return w.d.worldmap.command(me, arg);
       w.d.move.map(me);
+    },
+  },
+  {
+    name: 'atlas', aliases: ['星圖', '三界星圖'], free: true, usage: 'atlas [renjie|lingjie|xianjie|zone|check]',
+    help: '《凡人修仙・三界星圖》：三界疆域總覽、各界全圖與座標拓撲檢核。',
+    fn(me, arg, w) {
+      if (w.d.worldmap) return w.d.worldmap.command(me, arg || 'atlas');
+      me.tell('三界星圖尚未掛載。\n');
     },
   },
   {

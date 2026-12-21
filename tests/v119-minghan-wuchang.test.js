@@ -26,10 +26,10 @@ const kill = (w, p, zone, key, name, level) => w.d.lingjie.onKill(p, { protoId: 
 test('v119 仙界冥寒仙府現世：8 新房（共 201 房）、21 新 NPC 與 10 件仙界奇物皆有來源且世界驗證乾淨', () => {
   const w = pureWorld();
   const res = installXianjieWorld(w);
-  assert.equal(XIANJIE_ROOM_COUNT, 214);
-  assert.equal(res.rooms, 214);
-  assert.equal(w.xianjieRoomCount, 214);
-  assert.equal(w.rooms.size, 419, '靈界 205＋仙界 214');
+  assert.equal(XIANJIE_ROOM_COUNT, 336);
+  assert.equal(res.rooms, 336);
+  assert.equal(w.xianjieRoomCount, 336);
+  assert.equal(w.rooms.size, 541, '靈界 205＋仙界 336');
   assert.deepEqual(w.validate(), []);
   const newRooms = [
     'w-xianjie-linghuan/hongyue-gongshuhong-fort',

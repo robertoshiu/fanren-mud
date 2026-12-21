@@ -26,23 +26,23 @@ const kill = (w, p, zone, key, name, level) => w.d.lingjie.onKill(p, { protoId: 
 const NEW_ROOMS = [
   'w-xianjie-huijie/xiuluo-outer-gate', 'w-xianjie-huijie/xuedi-market', 'w-xianjie-huijie/huajing-illusion-tower',
   'w-xianjie-huijie/xiuluo-arena', 'w-xianjie-huijie/shengyu-secret-courtyard', 'w-xianjie-huijie/xiuluo-space-rift-altar',
-  'w-xianjie-beihan/taisui-bronze-gate', 'w-xianjie-beihan/wankui-corridor', 'w-xianjie-beihan/baigu-xuandian',
-  'w-xianjie-beihan/youmu-garden', 'w-xianjie-beihan/shijin-moku', 'w-xianjie-beihan/taisui-core-vault',
+  'w-xianjie-taisui/taisui-bronze-gate', 'w-xianjie-taisui/wankui-corridor', 'w-xianjie-taisui/baigu-xuandian',
+  'w-xianjie-taisui/youmu-garden', 'w-xianjie-taisui/shijin-moku', 'w-xianjie-taisui/taisui-core-vault',
   'w-xianjie-jinyuan/jinyuan-palace-ruins',
 ];
 
-test('v120 仙界三大劇情新房：修羅城 6＋太歲仙府 6＋金源仙宮廢墟 1（共 214 房）、15 新 NPC、5 奇物、世界驗證乾淨', () => {
+test('v120 仙界三大劇情新房：修羅城 6＋太歲仙府 6＋金源仙宮廢墟 1（共 336 房）、15 新 NPC、5 奇物、世界驗證乾淨', () => {
   const w = pureWorld();
   const res = installXianjieWorld(w);
-  assert.equal(XIANJIE_ROOM_COUNT, 214);
-  assert.equal(XIANJIE_ROOM_TOTAL, 214);
-  assert.equal(res.rooms, 214);
-  assert.equal(w.xianjieRoomCount, 214);
-  assert.equal(w.rooms.size, 419, '靈界 205＋仙界 214');
+  assert.equal(XIANJIE_ROOM_COUNT, 336);
+  assert.equal(XIANJIE_ROOM_TOTAL, 336);
+  assert.equal(res.rooms, 336);
+  assert.equal(w.xianjieRoomCount, 336);
+  assert.equal(w.rooms.size, 541, '靈界 205＋仙界 336');
   assert.deepEqual(w.validate(), []);
   assert.equal(Object.keys(STORY_ROOM_DEFS).length, 3);
   assert.equal(STORY_ROOM_DEFS['w-xianjie-huijie'].length, 6);
-  assert.equal(STORY_ROOM_DEFS['w-xianjie-beihan'].length, 6);
+  assert.equal(STORY_ROOM_DEFS['w-xianjie-taisui'].length, 6);
   assert.equal(STORY_ROOM_DEFS['w-xianjie-jinyuan'].length, 1);
   assert.equal(NEW_ROOMS.length, 13);
   for (const id of NEW_ROOMS) {
@@ -64,29 +64,31 @@ test('v120 仙界三大劇情新房：修羅城 6＋太歲仙府 6＋金源仙�
   assert.equal(w.room('w-xianjie-huijie/huajing-illusion-tower').exits.east, 'w-xianjie-huijie/xiuluo-arena');
   assert.equal(w.room('w-xianjie-huijie/xiuluo-arena').exits.east, 'w-xianjie-huijie/shengyu-secret-courtyard');
   assert.equal(w.room('w-xianjie-huijie/shengyu-secret-courtyard').exits.east, 'w-xianjie-huijie/xiuluo-space-rift-altar');
-  assert.equal(w.room('w-xianjie-beihan/taisui-stele-forest').exits.west, 'w-xianjie-beihan/taisui-bronze-gate');
-  assert.equal(w.room('w-xianjie-beihan/taisui-bronze-gate').exits.down, 'w-xianjie-beihan/wankui-corridor');
-  assert.equal(w.room('w-xianjie-beihan/wankui-corridor').exits.down, 'w-xianjie-beihan/baigu-xuandian');
-  assert.equal(w.room('w-xianjie-beihan/baigu-xuandian').exits.down, 'w-xianjie-beihan/youmu-garden');
-  assert.equal(w.room('w-xianjie-beihan/youmu-garden').exits.down, 'w-xianjie-beihan/shijin-moku');
-  assert.equal(w.room('w-xianjie-beihan/shijin-moku').exits.down, 'w-xianjie-beihan/taisui-core-vault');
-  assert.equal(w.room('w-xianjie-beihan/taisui-core-vault').exits.up, 'w-xianjie-beihan/shijin-moku');
-  assert.equal(w.room('w-xianjie-jinyuan/pusayan-banquet-hall').exits.south, 'w-xianjie-jinyuan/jinyuan-palace-ruins');
+  assert.equal(w.room('w-xianjie-taisui/taisui-worm-nest').exits.east, 'w-xianjie-taisui/taisui-bronze-gate');
+  assert.equal(w.room('w-xianjie-taisui/taisui-bronze-gate').exits.west, 'w-xianjie-taisui/taisui-worm-nest');
+  assert.equal(w.room('w-xianjie-taisui/taisui-bronze-gate').exits.down, 'w-xianjie-taisui/wankui-corridor');
+  assert.equal(w.room('w-xianjie-taisui/wankui-corridor').exits.down, 'w-xianjie-taisui/baigu-xuandian');
+  assert.equal(w.room('w-xianjie-taisui/baigu-xuandian').exits.down, 'w-xianjie-taisui/youmu-garden');
+  assert.equal(w.room('w-xianjie-taisui/youmu-garden').exits.down, 'w-xianjie-taisui/shijin-moku');
+  assert.equal(w.room('w-xianjie-taisui/shijin-moku').exits.down, 'w-xianjie-taisui/taisui-core-vault');
+  assert.equal(w.room('w-xianjie-taisui/taisui-core-vault').exits.up, 'w-xianjie-taisui/shijin-moku');
+  assert.equal(w.room('w-xianjie-jinyuan/jinyuan-market-west').exits.north, 'w-xianjie-jinyuan/jinyuan-palace-ruins');
+  assert.equal(w.room('w-xianjie-jinyuan/jinyuan-palace-ruins').exits.south, 'w-xianjie-jinyuan/jinyuan-market-west');
   // 15 位 v120 新 NPC（含妙法仙尊、赤夢）與要角境界
   const storyNpcNames = [...w.protos.values()].filter((p) => p._v120).map((p) => p.name);
   assert.equal(storyNpcNames.length, 15);
   const levels = {
     'w-xianjie-huijie/fengqingshui': 4460, 'w-xianjie-huijie/yinchengquan-daozu': 4440, 'w-xianjie-huijie/huajing': 3240,
     'w-xianjie-huijie/xuedihou': 3120, 'w-xianjie-huijie/shijingyan': 3540, 'w-xianjie-moyu/mozhu': 4510,
-    'w-xianjie-beihan/zhaogu-zhenren': 3560, 'w-xianjie-beihan/yingu': 3880, 'w-xianjie-beihan/guimu': 3680,
-    'w-xianjie-beihan/yinxu': 3420, 'w-xianjie-beihan/qulin': 3450, 'w-xianjie-beihan/leiyuce': 3600,
-    'w-xianjie-beihan/liqima': 3280, 'w-xianjie-zhongtu/miaofa-xianzun': 3880, 'w-xianjie-jinyuan/chimeng': 3120,
+    'w-xianjie-taisui/zhaogu-zhenren': 3560, 'w-xianjie-taisui/yingu': 3880, 'w-xianjie-taisui/guimu': 3680,
+    'w-xianjie-taisui/yinxu': 3420, 'w-xianjie-taisui/qulin': 3450, 'w-xianjie-taisui/leiyuce': 3600,
+    'w-xianjie-taisui/liqima': 3280, 'w-xianjie-zhongtu/miaofa-xianzun': 3880, 'w-xianjie-jinyuan/chimeng': 3120,
   };
   for (const [id, lv] of Object.entries(levels)) {
     assert.ok(w.protos.has(id), `NPC ${id}`);
     assert.equal(w.protos.get(id).level, lv, `${id} 等級`);
   }
-  assert.equal(w.protos.get('w-xianjie-beihan/liqima').name, '利奇馬', 'NPC 利奇馬忠於原著');
+  assert.equal(w.protos.get('w-xianjie-taisui/liqima').name, '利奇馬', 'NPC 利奇馬忠於原著');
   assert.ok(w.protos.has('w-xianjie-huijie/guohuang'), '骨皇（既有灰界要角）存在');
   // 既有仙界 32 奇物、冥寒 10 件與靈寵裝備 39 件不被覆寫；v120 新增 5 件皆有來源
   assert.equal(XIANJIE_ITEMS.length, 32);
@@ -273,24 +275,24 @@ test('v120 太歲仙府：照骨真人→鬼木×陰栝×陰墟（精炎童子 1
   assert.equal(PET.counterMultiplier(p, { name: '陰栝' }, 'spells'), 1);
   // t1 白骨玄殿・照骨真人
   Lw.setLevel(p, 2950);
-  goto(w, p, 'w-xianjie-beihan/baigu-xuandian');
+  goto(w, p, 'w-xianjie-taisui/baigu-xuandian');
   let out = strip(await c.cmd('lingjie xianjie story event t1'));
   assert.match(out, /未達成.*照骨真人/);
-  kill(w, p, 'w-xianjie-beihan', 'zhaogu-zhenren', '照骨真人', 3560);
+  kill(w, p, 'w-xianjie-taisui', 'zhaogu-zhenren', '照骨真人', 3560);
   assert.equal(p.fanren.xianjie.story.events.t1, true);
   assert.ok(LJ._hasXianItem(p, 'zhaogu-mojing-suipian'));
   // t2 幽木禁園・鬼木×陰栝×陰墟（L3420+，三強聯手）
   Lw.setLevel(p, 3420);
-  goto(w, p, 'w-xianjie-beihan/youmu-garden');
-  kill(w, p, 'w-xianjie-beihan', 'guimu', '鬼木', 3680);
-  kill(w, p, 'w-xianjie-beihan', 'yingu', '陰栝', 3880);
+  goto(w, p, 'w-xianjie-taisui/youmu-garden');
+  kill(w, p, 'w-xianjie-taisui', 'guimu', '鬼木', 3680);
+  kill(w, p, 'w-xianjie-taisui', 'yingu', '陰栝', 3880);
   assert.equal(p.fanren.xianjie.story.events.t2, undefined);
-  kill(w, p, 'w-xianjie-beihan', 'yinxu', '陰墟', 3420);
+  kill(w, p, 'w-xianjie-taisui', 'yinxu', '陰墟', 3420);
   assert.equal(p.fanren.xianjie.story.events.t2, true);
   // t3 噬金魔窟・金童吞噬曲鱗本源（L3450+；需金童已化形）
   Lw.setLevel(p, 3450);
-  goto(w, p, 'w-xianjie-beihan/shijin-moku');
-  kill(w, p, 'w-xianjie-beihan', 'qulin', '曲鱗', 3450);
+  goto(w, p, 'w-xianjie-taisui/shijin-moku');
+  kill(w, p, 'w-xianjie-taisui', 'qulin', '曲鱗', 3450);
   assert.equal(p.fanren.xianjie.story.events.t3, undefined, '金童未化形前不可完成 t3');
   out = strip(await c.cmd('lingjie xianjie story event t3'));
   assert.match(out, /未達成.*化形/);
@@ -306,7 +308,7 @@ test('v120 太歲仙府：照骨真人→鬼木×陰栝×陰墟（精炎童子 1
   out = strip(await c.cmd('pet status 噬金蟲王'));
   assert.match(out, /大羅級噬金仙/);
   // t4 太歲核心寶庫：太歲玄冥甲＋仙傀統御核心
-  goto(w, p, 'w-xianjie-beihan/taisui-core-vault');
+  goto(w, p, 'w-xianjie-taisui/taisui-core-vault');
   out = strip(await c.cmd('lingjie xianjie story event t4'));
   assert.match(out, /太歲仙府 4 完成/);
   assert.equal(p.fanren.xianjie.story.events.t4, true);
@@ -319,6 +321,6 @@ test('v120 太歲仙府：照骨真人→鬼木×陰栝×陰墟（精炎童子 1
   assert.match(out, /太歲寶庫 ✔/);
   assert.match(out, /✔ 太歲仙府 4/);
   out = strip(await c.cmd('lingjie xianjie'));
-  assert.match(out, /仙界十界域 214 房/);
+  assert.match(out, /仙界十五大板塊 336 房/);
   assert.match(out, /仙界三大劇情：修羅城 0\/4｜金源仙宮 0\/5（jinyuan_intact）｜太歲仙府 4\/4/);
 });

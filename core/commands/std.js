@@ -55,9 +55,19 @@ export default [
     },
   },
   {
-    name: 'map', aliases: ['地圖'], free: true, help: '顯示附近的小地圖。',
+    name: 'map', aliases: ['地圖'], free: true, usage: 'map [atlas|renjie|lingjie|xianjie|zone|world|check]',
+    help: '顯示附近的小地圖；map atlas 三界星圖總覽、map renjie／lingjie／xianjie 各界全圖、map zone 當前板塊座標圖、map check 座標拓撲檢核。',
     fn(me, arg, w) {
+      if (arg && w.d.worldmap) return w.d.worldmap.command(me, arg);
       w.d.move.map(me);
+    },
+  },
+  {
+    name: 'atlas', aliases: ['星圖', '三界星圖'], free: true, usage: 'atlas [renjie|lingjie|xianjie|zone|check]',
+    help: '《凡人修仙・三界星圖》：三界疆域總覽、各界全圖與座標拓撲檢核。',
+    fn(me, arg, w) {
+      if (w.d.worldmap) return w.d.worldmap.command(me, arg || 'atlas');
+      me.tell('三界星圖尚未掛載。\n');
     },
   },
   {

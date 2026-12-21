@@ -12,24 +12,24 @@ const pureWorld = (seed = 116) => makeWorld({ pureLingjie: true, seed });
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const baseName = (n) => String(n || '').replace(/（.*?）/g, '').replace(/\(.*?\)/g, '').trim();
 
-test('v116 人界篇世界：九大區域 171 房 2D 拓撲、25 門派雙層、17 位非掌門女角、validate 0', async () => {
+test('v116 人界篇世界：九大區域 168 房 2D 拓撲、25 門派雙層、17 位非掌門女角、validate 0', async () => {
   const w = pureWorld();
   const c = await newChar(w, 'vrenjworld', '人界測試', '20 20 20 20', '3');
   const p = c.player;
   c.s.rateLimited = () => false;
 assert.equal(w.rooms.size, 205, '掛載前維持純靈界 205 房');
-  assert.equal(RENJIE_ROOM_COUNT, 171);
+  assert.equal(RENJIE_ROOM_COUNT, 168);
   assert.equal(RENJIE_ZONES_COUNT_FOR_TEST(), 9);
-  assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [12, 24, 25, 16, 22, 16, 22, 16, 18]);
+  assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [26, 18, 16, 18, 26, 16, 16, 18, 14]);
   assert.equal(RENJIE_SECTS.length, 25);
   assert.equal(RENJIE_WOMEN.length, 17);
   assert.equal(RENJIE_ITEMS.length, 53);
 
   let out = strip(await c.cmd('lingjie renjie install'));
-  assert.match(out, /人界篇九大區域已掛載：171 房/);
+  assert.match(out, /人界篇九大區域已掛載：168 房/);
   assert.equal(w.renjieInstalled, true);
-  assert.equal(w.renjieRoomCount, 171);
-  assert.equal(w.rooms.size, 376);
+  assert.equal(w.renjieRoomCount, 168);
+  assert.equal(w.rooms.size, 373);
   assert.deepEqual(w.validate(), []);
   for (const zoneId of RENJIE_ZONE_IDS) {
     const z = w.zones.get(zoneId);

@@ -93,7 +93,7 @@ export default {
   },
 
   _killName(key) {
-    for (const z of ['w-xianjie-huijie', 'w-xianjie-beihan', 'w-xianjie-jinyuan', 'w-xianjie-moyu', 'w-xianjie-zhongtu']) {
+    for (const z of ['w-xianjie-huijie', 'w-xianjie-taisui', 'w-xianjie-beihan', 'w-xianjie-jinyuan', 'w-xianjie-moyu', 'w-xianjie-zhongtu']) {
       const pr = this.world.protos.get(`${z}/${key}`);
       if (pr) return pr.name;
     }
