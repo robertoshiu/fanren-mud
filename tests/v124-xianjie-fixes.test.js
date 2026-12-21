@@ -35,7 +35,7 @@ test('v124 仙界新舊板塊去重搬遷：舊 full id 經 roomAliases 解析�
   const res = installXianjieWorld(w);
   assert.equal(res.rooms, 369);
   assert.equal(XIANJIE_ROOM_COUNT, 369);
-  assert.equal(w.rooms.size, 825, '靈界 234＋人界 168＋仙界 369');
+  assert.equal(w.rooms.size, 856, '靈界 234＋人界 168＋仙界 369');
   // 舊 full id 仍可解析至新板塊的正式房
   for (const [oldId, newId] of Object.entries(MOVED)) {
     const r = w.room(oldId);

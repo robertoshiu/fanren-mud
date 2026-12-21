@@ -150,7 +150,7 @@ export const LINGJIE_HINTS = Object.freeze({
   lingjie_wash: '【雷鳴大陸・洗靈池】洗靈池可以真靈精血提純主靈根（純度 +8%），或額外覺醒 1 種副異靈根（風／雷／冰／暗，終身一次）。輸入 {HIY}wash{NOR} 查看池畔說明；wash purify 提純、wash awaken 風 覺醒副靈根。偽靈根於大乘後期（L1688+）可倚副靈根反超。',
   lingjie_maliang: '【風元血祭・戰前整備】血祭魔王馬良乃真仙下界，血祭護盾極厚！出戰前確認：① 已習並激發《辟邪神雷》破血祭護盾（青元宮本脈）；② 三槽化身部署蟹道人／天煞魔屍／五子同心魔（以魔匣／魔幡操縱的 deploy 實體，五魔合擊）；③ 出戰靈獸位換上火須子（L1688+）；④ 神識海寄宿魔光（L1688+，免疫幻術並破馬良血祭法陣 +25%）；⑤ 六格法寶輪盤四寶齊出與驚蟄十二變法相就緒。',
     lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！仙界篇已開啟（L2027–L4599）：渡飛昇雷劫入真仙，踏入仙界十六大板塊；所有真靈血脈、法寶與破境底蘊皆可帶入仙界。',
-  lingjie_started: '【靈界篇 v1.26 浩瀚靈界】你已踏入獨立續作 fanren-mud：12 大板塊 266 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
+  lingjie_started: '【靈界篇 v1.26 浩瀚靈界】你已踏入獨立續作 fanren-mud：12 大板塊 287 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
 });
 
 export const MALIANG_CHECKLIST = Object.freeze([

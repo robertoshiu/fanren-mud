@@ -4,8 +4,15 @@ import { RENJIE_ARTS, RENJIE_SECT_ARTS, installRenjieArts, renjieEnableForArts }
 import { FAMILIES } from '../realms.js';
 
 export const RENJIE_ZONE_IDS = Object.freeze(RENJIE_ZONE_META.map((r) => r.zone));
-export const RENJIE_ROOM_COUNT = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 190
+export const RENJIE_ROOM_COUNT = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 200（v127）
 
+// v127 人界擴容（11 板塊／200 房）：依規格對照表新增 10 房——
+// - w-renjie-tiannan 18→20：落雲宗百草丹閣（luoyun-pill-pavilion）、古劍門試劍崖（gujian-sword-ridge）。
+// - w-renjie-beiji 12→16：小極宮玄冰塔（xiaoji-hanli-spire）、冰閣靈乳泉（xiaoji-jade-spring）、
+//   極光寒冰川（beiji-aurora-glacier）、虛天封禁台（xutian-seal-altar）。
+// - w-renjie-wubianhai 10→14：迷霧礁石燈塔（wubian-reef-beacon）、暴風眼旋渦深淵（wubian-whirlpool-abyss）、
+//   陰冥鬼渡口（yinming-ghost-dock）、陰冥聚魂塚（yinming-soul-tomb）。
+// 其餘 8 板塊配額不變（26/18/14/16/18/26/18/14）；新房採顯式座標接鄰既有房，不重排原 grid 座標與走廊。
 // v126 板塊歸位（11 板塊／190 房）：
 // - 新增 w-renjie-zhuimo「墜魔谷禁地」14 房：墜魔谷 7 房自 w-renjie-tiannan 遷入（原始舊路徑 w-renjie-beiji 一併別名指向 zhuimo），
 //   擴充靈眼之泉、空間裂縫、古魔封印壇、古市、枯骨妖林、血煞泥沼、鎮魔石碑。
@@ -107,6 +114,27 @@ const ROOM_SPECS = Object.freeze({
   ],
 });
 
+// v127 人界擴容 10 房：顯式座標＋接鄰既有房（link＝既有房 id；方向由座標差自動推得，兩端互逆）。
+// 座標取自規格對照表，恰好落在原 grid 外緣鄰格，不與既有座標重複，也不移動任何舊房。
+const ROOM_ADDITIONS = Object.freeze({
+  'w-renjie-tiannan': [
+    { id: 'luoyun-pill-pavilion', name: '落雲宗百草丹閣', x: -4, y: 2, link: 'luoyun-main-hall' },
+    { id: 'gujian-sword-ridge', name: '古劍門試劍崖', x: 1, y: 1, link: 'gujian-main-hall' },
+  ],
+  'w-renjie-beiji': [
+    { id: 'xiaoji-hanli-spire', name: '小極宮玄冰塔', x: -3, y: 6, link: 'xiaoji-palace-gate' },
+    { id: 'xiaoji-jade-spring', name: '冰閣靈乳泉', x: 2, y: 6, link: 'xiaoji-ice-pavilion' },
+    { id: 'beiji-aurora-glacier', name: '極光寒冰川', x: 2, y: 5, link: 'xiaoji-beiji-icefield' },
+    { id: 'xutian-seal-altar', name: '虛天封禁台', x: -1, y: 3, link: 'xutian-outpost' },
+  ],
+  'w-renjie-wubianhai': [
+    { id: 'wubian-reef-beacon', name: '迷霧礁石燈塔', x: 0, y: 3, link: 'wubian-mist-channel' },
+    { id: 'wubian-whirlpool-abyss', name: '暴風眼旋渦深淵', x: 5, y: 3, link: 'wubian-storm-eye-array' },
+    { id: 'yinming-ghost-dock', name: '陰冥鬼渡口', x: 5, y: 2, link: 'yinming-ferry' },
+    { id: 'yinming-soul-tomb', name: '陰冥聚魂塚', x: 2, y: 1, link: 'yinming-altar' },
+  ],
+});
+
 // 各板塊 2D 羅盤網格寬度；實際 (x0, y0) 由 RENJIE_ZONE_META.center 換算，杜絕單軸橫向排布。
 const GRID = Object.freeze({
   'w-renjie-jingzhou': 5, 'w-renjie-yueguo': 5, 'w-renjie-tiannan': 4,
@@ -116,7 +144,7 @@ const GRID = Object.freeze({
 });
 
 // v126 P0 跨區傳送陣：15 對古傳送陣（30 座，雙向對稱）串起 11 板塊；新增墜魔谷（zhuimo）與無邊海／陰冥之地（wubianhai），
-// 讓自 w-renjie-jingzhou/qixuan-outer-court 經 exits＋portals 可覆蓋 190/190 房。
+// 讓自 w-renjie-jingzhou/qixuan-outer-court 經 exits＋portals 可覆蓋 200/200 房（v127；原 190）。
 const PORTAL_LINKS = Object.freeze([
   // 天南內部
   ['w-renjie-jingzhou/tainan-gate', 'w-renjie-yueguo/huangfeng-gate'],
@@ -351,6 +379,28 @@ const EXTRA_NPCS = Object.freeze([
   { zone: 'w-renjie-kunwu', room: 'kunwu-zhenmo-altar', key: 'yuancha-fenhun', name: '元剎聖祖分魂', level: 1080, title: '昆吾山鎮魔塔底最終 Boss', drops: ['renjie/baling-chi', 'renjie/qianlan-bingyan'], flags: ['boss'] },
 ]);
 
+// v127：原 14 間空房（10 間從無駐點＋4 間因掌門／副手重名佔位而缺生怪）補齊駐點 NPC。
+// 全為新名（不與既有 NPC／64 派模擬玩家名稱重複或互含），具備合理等級、中文 desc、drops、技能與 abilities。
+const V127_NPCS = Object.freeze([
+  // 荊州／越國 5 房
+  { zone: 'w-renjie-jingzhou', room: 'shenshou-chamber', key: 'v127-shenshou-herb-boy', name: '神手谷藥童', level: 36, title: '神手谷藥童', flags: ['guide'], drops: ['renjie/liaoshang-dan', 'renjie/huangzhi-fulu'], desc: '神手谷密室中看守藥爐的藥童，腰繫藥囊、手執蒲扇，熟知墨居仁留下的藥理與丹方，見外人闖入密室便高聲喝問。' },
+  { zone: 'w-renjie-jingzhou', room: 'yueguo-post', key: 'v127-yueguo-post-runner', name: '越國驛卒', level: 48, title: '越國傳送驛站驛卒', drops: ['renjie/huangzhi-fulu', 'common/neili-pill'], desc: '越國傳送驛站的驛卒，一身舊皂衣、腰懸傳驛木牌，奔走七派信令；盤查往來修士身分，動起手來拳腳也頗扎實。' },
+  { zone: 'w-renjie-yueguo', room: 'hongfu-cave', key: 'v127-hongfu-maid', name: '紅拂門下侍女', level: 300, gender: 'female', title: '黃楓谷紅拂門下侍女', drops: ['renjie/canjian-qingyuan', 'renjie/huiling-dan'], desc: '侍奉紅拂女修的門下侍女，素衣執劍、神色沉靜，替主人看守洞府藥材與劍訣殘頁，奉令考校來客時出手毫不留情。' },
+  { zone: 'w-renjie-yueguo', room: 'linghu-cliff', key: 'v127-linghu-sword-attendant', name: '令狐護法劍侍', level: 480, title: '令狐老祖崖護法劍侍', drops: ['renjie/canjian-qingyuan', 'renjie/qingfeng-sword'], desc: '追隨令狐老祖隱於崖上的護法劍侍，青衫負劍、劍意凝而不發，對擅登老祖崖者先出劍後問話，一劍快過一劍。' },
+  { zone: 'w-renjie-yueguo', room: 'yanyue-qiongguai-tower', key: 'v127-yanyue-tower-patrol', name: '掩月宗巡樓女修', level: 440, gender: 'female', title: '掩月宗穹老怪塔巡樓女修', drops: ['renjie/huiling-dan', 'renjie/juling-san'], desc: '在穹老怪塔上巡樓值守的掩月宗女修，月白宮裝、袖藏素女迴環劍光，逐層巡查塔中禁制，遇闖塔者立即鳴鈴示警並出手攔阻。' },
+  // 天南／慕蘭 6 房
+  { zone: 'w-renjie-tiannan', room: 'jiu-guo-post', key: 'v127-jiuguo-post-clerk', name: '九國盟傳訊執事', level: 360, title: '九國盟傳驛傳訊執事', flags: ['guide'], drops: ['renjie/huangzhi-fulu', 'renjie/lingshi-pouch'], desc: '駐守九國盟傳驛的傳訊執事，手捧九國往來信簡與傳送陣符令，替各派修士傳遞訊息與商路行情，也兼查驗可疑過客。' },
+  { zone: 'w-renjie-tiannan', room: 'baishou-gate', key: 'v127-baishou-beast-tamer', name: '百獸山馴獸弟子', level: 380, title: '百巧院山門前百獸山馴獸弟子', drops: ['common/beast-hide', 'renjie/lingmi-bing'], desc: '自百獸山遊歷至百巧院山門的馴獸弟子，腰間繫著靈獸鈴與獸糧袋，身邊靈獸雖未放出卻低吼不止，對挑釁者從不客氣。' },
+  { zone: 'w-renjie-mulan', room: 'zhu-shenshi-camp', key: 'v127-zhu-shenshi-guard', name: '祝姓神師親衛', level: 780, title: '祝神師大帳親衛', drops: ['renjie/peiyuan-dan', 'renjie/hanbing-jian'], desc: '祝神師大帳前的親衛法士，身披獸皮鐵甲、手持長矛，恪守草原部族規矩；凡未經通報擅近大帳者一律格殺勿論。' },
+  { zone: 'w-renjie-mulan', room: 'bi-shenshi-camp', key: 'v127-bi-shenshi-mage', name: '畢姓神師法士', level: 760, title: '畢神師大帳法士', drops: ['renjie/juling-san', 'renjie/huangzhi-fulu'], desc: '畢神師麾下法士，粗布法袍上繡著草原靈紋，雙手掐訣便引動風沙靈氣；奉命看守大帳物資，對外來修士滿懷戒心。' },
+  { zone: 'w-renjie-mulan', room: 'tianzhong-secret-chamber', key: 'v127-tianzhong-guard-puppet', name: '天仲密室護法傀儡', level: 830, title: '田鍾神師秘窟密室護法傀儡', monster: true, kind: 'beast', drops: ['renjie/zhuji-dan'], desc: '藏於田鍾神師秘窟深處的密室護法傀儡，以草原古木與獸骨煉成，胸前嵌著古陣符紋，聞生人氣息便自暗處暴起撲擊。' },
+  { zone: 'w-renjie-mulan', room: 'tutu-prairie-camp', key: 'v127-tutu-scout-mage', name: '突兀族斥候法士', level: 700, title: '突兀草原行帳斥候法士', drops: ['renjie/lingmi-bing', 'renjie/huiling-dan'], desc: '突兀族派駐草原行帳的斥候法士，臉塗草汁偽裝、背負短弓與獸皮囊，擅長借風沙隱身偵察，發現異動便鳴哨示警。' },
+  // 大晉／星海 3 房
+  { zone: 'w-renjie-dajin', room: 'qianzhu-mountain', key: 'v127-qianzhu-puppet-master', name: '千竹教背劍傀儡使', level: 860, title: '千竹山千竹教背劍傀儡使', drops: ['renjie/canjian-dafan'], desc: '千竹山上背負木劍傀儡的千竹教弟子，背後傀儡以靈竹關節驅動，隨其手訣踏步出劍；他奉教主之命鎮守山道，不許外人擅登千竹山。' },
+  { zone: 'w-renjie-neixinghai', room: 'xinggong-teleport-array', key: 'v127-xinggong-array-deacon', name: '星宮傳送陣執事', level: 700, title: '天星宮傳送陣執事', drops: ['renjie/lingshi-pouch', 'renjie/huiling-dan'], desc: '看守天星宮傳送陣的執事，手握星紋令符、按陣紋開合傳送靈光，替宮中弟子校正落點；未持令符靠近陣眼者會被靈光反震彈開。' },
+  { zone: 'w-renjie-waixinghai', room: 'fengxi-den', key: 'v127-fengxi-den-cub', name: '裂風獸幼妖', level: 840, title: '風希洞府前哨裂風獸幼妖', monster: true, kind: 'beast', drops: ['renjie/zhuji-dan', 'common/beast-hide'], desc: '伏在風希洞府前哨的裂風獸幼妖，形似瘦豹卻生著薄翼，爪鋒帶裂風之銳，動作迅疾無聲，是洞府外最警覺的看門妖獸。' },
+]);
+
 const RENJIE_SHOP = Object.freeze({ zone: 'w-renjie-jingzhou', room: 'wanbao-tower', key: 'wanbao-steward', name: '萬寶樓掌櫃', level: 80 });
 
 // v126 人界坊市補齊：11 板塊各設 1 家商店（駐坊市／碼頭／要塞／宮門／古市房），連同荊州萬寶樓共 11 板塊各 ≥1 家商店。
@@ -572,6 +622,18 @@ const WILDLIFE = Object.freeze([
   { zone: 'w-renjie-wubianhai', room: 'yinming-ferry', key: 'yinming-ferry-boatman', name: '陰冥渡船擺渡人', level: 890, title: '陰冥渡船擺渡人', kind: 'human', desc: '撐著烏篷船的陰冥擺渡人，斗笠壓得很低，只露出一截青灰下巴；船資是靈石，也是陽壽。' },
   { zone: 'w-renjie-wubianhai', room: 'yinming-altar', key: 'yinming-altar-soul-guard', name: '陰冥祭台魂衛', level: 900, title: '陰冥祭台魂衛', kind: 'beast', desc: '守護陰冥祭台的古魂衛，手持殘破魂幡，幡動間陰氣凝成鎖鏈缠向來者。' },
   { zone: 'w-renjie-wubianhai', room: 'yinming-bone-waste', key: 'yinming-bone-ossuary', name: '陰冥骨原骨妖', level: 910, title: '陰冥骨原骨妖', kind: 'beast', desc: '陰冥骨原無盡枯骨中爬起的骨妖，骨架拼湊如獸，眼眶中兩點魂火死死盯著生人。' },
+
+  // ── v127 人界擴容 10 房常規怪（天南 2／極北 4／無邊海 4）L620–L895 ──────────
+  { zone: 'w-renjie-tiannan', room: 'luoyun-pill-pavilion', key: 'luoyun-pill-guard-puppet', name: '千年靈草守護傀儡', level: 620, title: '落雲宗百草丹閣千年靈草守護傀儡', kind: 'beast', desc: '鎮守落雲宗百草丹閣靈草圃的千年古傀，木石為骨、靈草根鬚為筋，爐火餘威未散，凡伸手採藥者必遭其藤刃招呼。' },
+  { zone: 'w-renjie-tiannan', room: 'gujian-sword-ridge', key: 'gujian-trial-disciple', name: '古劍門劍修弟子', level: 680, title: '古劍門試劍崖劍修弟子', kind: 'human', desc: '古劍門試劍崖上試劍的內門弟子，青衫負劍、鋒芒內斂，見外來修士登崖便拔劍相邀切磋，一出手便是古劍九霄劍意。' },
+  { zone: 'w-renjie-beiji', room: 'xiaoji-hanli-spire', key: 'hanli-spire-ice-puppet', name: '寒冰傀儡', level: 800, title: '小極宮玄冰塔寒冰傀儡', kind: 'beast', desc: '小極宮玄冰塔中盤踞的寒冰傀儡，通體由千年玄冰凝成，關節間冰棱流轉，踏步便有霜環擴散，靠近塔心者立被冰刃穿身。' },
+  { zone: 'w-renjie-beiji', room: 'xiaoji-jade-spring', key: 'jade-spring-frost-butterfly', name: '冰霜靈蝶', level: 765, title: '冰閣靈乳泉冰霜靈蝶', kind: 'beast', desc: '繞著冰閣靈乳泉泉眼翩飛的冰霜靈蝶，翼粉如霜雪，振翅落下點點寒露；受驚時群起撲面，寒毒入體經脈凝滯。' },
+  { zone: 'w-renjie-beiji', room: 'beiji-aurora-glacier', key: 'aurora-glacier-snow-ape', name: '極北雪猿', level: 790, title: '極光寒冰川極北雪猿', kind: 'beast', desc: '盤踞極光寒冰川的雪白巨猿，毛皮厚密如裘，拳掌砸落冰川崩裂；極光流轉之夜雙目映出寒芒，嚎聲可傳數十里。' },
+  { zone: 'w-renjie-beiji', room: 'xutian-seal-altar', key: 'xutian-seal-residual-spirit', name: '虛天封禁殘靈', level: 830, title: '虛天封禁台禁制殘靈', kind: 'beast', desc: '虛天封禁台古禁制崩散後遺留的殘靈，形貌如破碎符文聚合，靠近封禁台者神魂便被靈光牽引，禁制餘威護體難以擊散。' },
+  { zone: 'w-renjie-wubianhai', room: 'wubian-reef-beacon', key: 'reef-beacon-mist-crab', name: '海霧妖蟹', level: 835, title: '迷霧礁石燈塔海霧妖蟹', kind: 'beast', desc: '攀附迷霧礁石燈塔基座的巨螯妖蟹，甲殼覆滿鹽晶與海霧，雙螯如鐵閘開合，引航燈火一暗便成群爬出礁縫。' },
+  { zone: 'w-renjie-wubianhai', room: 'wubian-whirlpool-abyss', key: 'whirlpool-abyss-thunder-eel', name: '深海雷電鰻', level: 865, title: '暴風眼旋渦深淵深海雷電鰻', kind: 'beast', desc: '潛游暴風眼旋渦深淵的巨鰻，背脊電紋隨著旋流明滅，探出水面噴吐雷弧，旋渦水柱被電光劈得轟鳴作響。' },
+  { zone: 'w-renjie-wubianhai', room: 'yinming-ghost-dock', key: 'yinming-dock-ghost-soldier', name: '陰冥渡口鬼卒', level: 885, title: '陰冥鬼渡口鬼卒', kind: 'human', desc: '把守陰冥鬼渡口的陰兵鬼卒，甲胄殘破、面目青灰，手持鏽蝕長戟盤查渡客，無引魂帖者一律攔下索取陽壽過渡資。' },
+  { zone: 'w-renjie-wubianhai', room: 'yinming-soul-tomb', key: 'soul-tomb-fiend-corpse', name: '陰冥煞屍', level: 895, title: '陰冥聚魂塚陰冥煞屍', kind: 'beast', desc: '自陰冥聚魂塚魂土中爬出的煞屍，周身纏繞聚而不散的陰魂，指爪烏黑帶煞，屍氣過處草木枯敗，修士靈力亦被抽蝕。' },
 ]);
 
 export const RENJIE_WILDLIFE_NAMES = Object.freeze(WILDLIFE.map((x) => x.name));
@@ -674,11 +736,20 @@ function makeNpc(zone, key, name, level, opts = {}) {
 
 function buildZone(region) {
   const zoneId = region.zone;
-  const specs = ROOM_SPECS[zoneId];
-  if (!specs || specs.length !== region.rooms) throw new Error(`renjie-world: ${zoneId} 房間數不符（${specs?.length} ≠ ${region.rooms}）`);
-  const ids = specs.map(([id]) => id);
+  const baseSpecs = ROOM_SPECS[zoneId] || [];
+  const adds = ROOM_ADDITIONS[zoneId] || [];
+  const specs = [...baseSpecs, ...adds.map((a) => [a.id, a.name])];
+  if (!baseSpecs.length || specs.length !== region.rooms) throw new Error(`renjie-world: ${zoneId} 房間數不符（${specs.length} ≠ ${region.rooms}）`);
+  const ids = baseSpecs.map(([id]) => id);
   const center = region.center || [0, 0, 0];
   const { coords, edges } = gridLayout(ids, GRID[zoneId], center);
+  // v127：10 間新房以顯式座標接鄰既有房（單一出口邊，方向由座標差推得），原 grid 座標完全不動。
+  for (const a of adds) {
+    if (coords[a.id]) throw new Error(`renjie-world: ${zoneId} 新房 ${a.id} 與既有房重名`);
+    if (!ids.includes(a.link)) throw new Error(`renjie-world: ${zoneId} 新房 ${a.id} 接鄰房 ${a.link} 不存在`);
+    coords[a.id] = [a.x, a.y];
+    edges.push([a.id, a.link]);
+  }
   const rooms = {};
   for (const [rid, name] of specs) {
     rooms[rid] = {
@@ -766,6 +837,15 @@ for (const w of RENJIE_WOMEN) {
 
 for (const x of EXTRA_NPCS) addNpc(x.zone, x.room, x.key, x.name, x.level, x);
 
+// v127：14 間原空房補駐點 NPC（與 10 間新房常規怪一併讓 200/200 房皆有生怪）。
+for (const x of V127_NPCS) {
+  const ok = addNpc(x.zone, x.room, x.key, x.name, x.level, {
+    ...x, v124: true,
+    ...(x.monster ? { monster: true, kind: x.kind || 'beast', cat: 'unarmed' } : {}),
+  });
+  if (!ok) throw new Error(`renjie-world: v127 NPC ${x.name} 未掛入 ${x.zone}/${x.room}`);
+}
+
 {
   const zone = zoneDefs.find((z) => z.id === RENJIE_SHOP.zone);
   const [key, def] = makeNpc(RENJIE_SHOP.zone, RENJIE_SHOP.key, RENJIE_SHOP.name, RENJIE_SHOP.level, {
@@ -826,7 +906,7 @@ export const RENJIE_GEOGRAPHY = Object.freeze(Object.fromEntries(
 ));
 
 /**
- * 掛載人界篇 11 板塊 190 房、25 門派、17 女角、全部 renjie 奇物與常規怪。冪等。
+ * 掛載人界篇 11 板塊 200 房（v127 擴容）、25 門派、17 女角、全部 renjie 奇物與常規怪。冪等。
  */
 export function installRenjieWorld(world) {
   if (!world?.protos) return { rooms: 0, portals: 0, zones: 0 };

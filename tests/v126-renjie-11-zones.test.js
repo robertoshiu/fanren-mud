@@ -1,4 +1,4 @@
-// v126 人界板塊同步：11 板塊／190 房（新增 w-renjie-zhuimo、w-renjie-wubianhai；天南雲夢／越國七派／極北／昆吾正名）。
+// v126 人界板塊同步：11 板塊／200 房（v127 擴容：天南 20、極北 16、無邊海 14；新增 w-renjie-zhuimo、w-renjie-wubianhai；天南雲夢／越國七派／極北／昆吾正名）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld } from './helpers.js';
@@ -12,11 +12,11 @@ import {
 const EXPECT = [
   ['w-renjie-jingzhou', '天南・越國與溪國', 26, [1, 0, 0]],
   ['w-renjie-yueguo', '越國七派與血色禁地', 18, [1, -1, 0]],
-  ['w-renjie-tiannan', '天南・雲夢三派與魔道六宗', 18, [-1, 0, 0]],
+  ['w-renjie-tiannan', '天南・雲夢三派與魔道六宗', 20, [-1, 0, 0]],
   ['w-renjie-zhuimo', '墜魔谷禁地', 14, [-2, -2, 0]],
-  ['w-renjie-beiji', '極北冰原・小極宮', 12, [0, 4, 0]],
+  ['w-renjie-beiji', '極北冰原・小極宮', 16, [0, 4, 0]],
   ['w-renjie-kunwu', '大晉・昆吾山與空間節點', 16, [2, -2, 0]],
-  ['w-renjie-wubianhai', '無邊海與陰冥之地', 10, [3, 1, 0]],
+  ['w-renjie-wubianhai', '無邊海與陰冥之地', 14, [3, 1, 0]],
   ['w-renjie-mulan', '慕蘭＆突兀大草原', 18, [-2, 1, 0]],
   ['w-renjie-dajin', '大晉皇朝', 26, [0, 2, 0]],
   ['w-renjie-neixinghai', '亂星海・內星海', 18, [3, -3, 0]],
@@ -24,29 +24,29 @@ const EXPECT = [
 ];
 const pureWorld = (seed = 126) => makeWorld({ pureLingjie: true, seed });
 
-test('v126 人界 11 板塊配額表：26-18-18-14-12-16-10-18-26-18-14＝190，名稱／中心／zone id 對齊', () => {
+test('v126 人界 11 板塊配額表：26-18-20-14-16-16-14-18-26-18-14＝200，名稱／中心／zone id 對齊', () => {
   assert.deepEqual(EXPECT.map(([z]) => z), [...RENJIE_ZONE_IDS]);
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.zone), EXPECT.map(([z]) => z));
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.name), EXPECT.map(([, n]) => n));
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), EXPECT.map(([, , q]) => q));
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.center), EXPECT.map(([, , , c]) => c));
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.no), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-  assert.equal(RENJIE_ROOM_COUNT, 190);
-  assert.equal(RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0), 190);
+  assert.equal(RENJIE_ROOM_COUNT, 200);
+  assert.equal(RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0), 200);
   assert.equal(RENJIE_ZONE_DEFS.length, 11);
-  assert.equal(RENJIE_ZONE_DEFS.reduce((n, z) => n + Object.keys(z.rooms).length, 0), 190);
+  assert.equal(RENJIE_ZONE_DEFS.reduce((n, z) => n + Object.keys(z.rooms).length, 0), 200);
   assert.equal(RENJIE_SECTS.length, 25);
   assert.equal(RENJIE_WOMEN.length, 17);
   const w = pureWorld();
   const res = installRenjieWorld(w);
-  assert.equal(res.rooms, 190);
+  assert.equal(res.rooms, 200);
   assert.equal(res.zones, 11);
-  assert.equal(w.renjieRoomCount, 190);
+  assert.equal(w.renjieRoomCount, 200);
   assert.equal(w.renjiePortalCount, 30, '15 對古傳送陣＝30 座');
   assert.deepEqual(w.validate(), []);
 });
 
-test('v126 板塊歸位與擴充：zhuimo 14（7 搬入＋7 新）、tiannan 18（7 回歸＋雲夢 2 新）、beiji 12、wubianhai 10、kunwu 16', () => {
+test('v126 板塊歸位與擴充：zhuimo 14（7 搬入＋7 新）、tiannan 20（7 回歸＋雲夢 2 新＋v127 2）、beiji 16（v127 4 新）、wubianhai 14（v127 4 新）、kunwu 16', () => {
   const w = pureWorld();
   installRenjieWorld(w);
   const z = (id) => w.zones.get(id);
@@ -102,12 +102,12 @@ test('v126 板塊歸位與擴充：zhuimo 14（7 搬入＋7 新）、tiannan 18�
   }
 });
 
-test('v126 可達性與拓撲：自七玄門外院經 exits＋portals 覆蓋 190/190、板塊內互逆、板塊間僅傳送陣、audit 無錯', () => {
+test('v126 可達性與拓撲：自七玄門外院經 exits＋portals 覆蓋 200/200、板塊內互逆、板塊間僅傳送陣、audit 無錯', () => {
   const w = pureWorld();
   installRenjieWorld(w);
   const rooms = [...w.rooms.values()].filter((r) => String(r.zone || '').startsWith('w-renjie-'));
-  assert.equal(rooms.length, 190);
-  assert.ok(rooms.every((r) => r.aura === 'mortal_thin' && r.has('mortal_thin') && !r.has('spirit_rich')), '人界 190 房 mortal_thin');
+  assert.equal(rooms.length, 200);
+  assert.ok(rooms.every((r) => r.aura === 'mortal_thin' && r.has('mortal_thin') && !r.has('spirit_rich')), '人界 200 房 mortal_thin');
   for (const r of rooms) {
     assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.z), `${r.id} 有限座標`);
     for (const [dir, to] of Object.entries(r.exits)) {
@@ -129,7 +129,7 @@ test('v126 可達性與拓撲：自七玄門外院經 exits＋portals 覆蓋 190
       if (to && !seen.has(to) && w.rooms.has(to)) { seen.add(to); q.push(to); }
     }
   }
-  assert.equal(rooms.filter((r) => seen.has(r.id)).length, 190, 'exits＋portals 可達 190/190');
+  assert.equal(rooms.filter((r) => seen.has(r.id)).length, 200, 'exits＋portals 可達 200/200');
   for (const zoneId of RENJIE_ZONE_IDS) assert.ok(w.zones.get(zoneId).rooms.some((r) => seen.has(r.id)), `${zoneId} 可達`);
 
   // 每板塊內 exits 單一連通
@@ -156,12 +156,12 @@ test('v126 可達性與拓撲：自七玄門外院經 exits＋portals 覆蓋 190
 
   const audit = w.d.worldmap.audit('renjie');
   assert.deepEqual(audit.errors, [], 'worldmap.audit(renjie) 無錯');
-  assert.equal(audit.realms.renjie.reachable, 190);
-  assert.equal(audit.realms.renjie.rooms, 190);
+  assert.equal(audit.realms.renjie.reachable, 200);
+  assert.equal(audit.realms.renjie.rooms, 200);
   assert.equal(audit.realms.renjie.zones, 11);
   assert.equal(audit.realms.renjie.portals, 30);
   assert.ok(audit.maxCorridor <= 5, `最長單軸走廊 ${audit.maxCorridor} ≤ 5`);
-  assert.ok(RENJIE_WILDLIFE_NAMES.length >= 124, `常規怪清單 ${RENJIE_WILDLIFE_NAMES.length} 隻`);
+  assert.ok(RENJIE_WILDLIFE_NAMES.length >= 134, `常規怪清單 ${RENJIE_WILDLIFE_NAMES.length} 隻`);
 });
 
 test('v126 商店／主線／師門跟隨搬遷：11 板塊各 1 家商店、六章 canonical id、25 派 home 與 17 女角房存在', () => {

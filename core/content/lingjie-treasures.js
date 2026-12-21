@@ -77,8 +77,9 @@ export function installLingjieTreasures(world) {
   }
 
   // 掉落來源：依 dropLevel 帶分給該帶首領／菁英（每件至少一個來源）。
+  // v127：v127 擴容新增的首領／菁英不列入通天靈寶分配池，維持既有首領的掉落對應不變。
   const bosses = [...w.protos.values()].filter((p) => p.kind === 'npc' && String(p.zone || '').startsWith('w-lingjie')
-    && !p.master && (p.flags || []).some((f) => f === 'boss' || f === 'leader' || f === 'elite'))
+    && !p.master && !p._v127 && (p.flags || []).some((f) => f === 'boss' || f === 'leader' || f === 'elite'))
     .sort((a, b) => (a.level || 0) - (b.level || 0));
   let sources = 0;
   const add = (npc, id) => {

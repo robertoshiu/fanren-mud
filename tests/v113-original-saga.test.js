@@ -8,15 +8,15 @@ import { JINGZHE_FORMS } from '../core/content/lingjie-forms.js';
 const pureWorld = (seed = 42) => makeWorld({ pureLingjie: true, seed });
 const mk = (w, id = 'vsaga') => newChar(w, id, '劇情修士', '20 20 20 20', '3');
 
-test('v113 原著經典劇情：25 房（共 266 房）、10 新角色、15 件新道具皆有來源且世界驗證乾淨', () => {
-assert.equal(LINGJIE_ROOM_COUNT, 266);
+test('v113 原著經典劇情：25 房（共 287 房）、10 新角色、15 件新道具皆有來源且世界驗證乾淨', () => {
+assert.equal(LINGJIE_ROOM_COUNT, 287);
   assert.equal(SAGA_ROOM_IDS.length, 25);
   assert.equal(SAGA_NPC_IDS.length, 10);
   assert.equal(SAGA_ITEM_IDS.length, 15);
   const w = pureWorld();
-assert.equal(w.rooms.size, 266 + 190 + 369, '三界預載');
-assert.equal(w.lingjieRoomCount, 266);
-const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 24, 'w-lingjie-feiling': 18, 'w-lingjie-fengyuan-clans': 18, 'w-lingjie-diyuan': 18, 'w-lingjie-leiming': 22, 'w-lingjie-xuetian': 26, 'w-lingjie-lingzu': 22, 'w-lingjie-wilds': 26, 'w-lingjie-guanghan': 16, 'w-lingjie-minghe': 18, 'w-lingjie-mojie': 28 };
+assert.equal(w.rooms.size, 287 + w.renjieRoomCount + w.xianjieRoomCount, '三界預載');
+assert.equal(w.lingjieRoomCount, 287);
+const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 26, 'w-lingjie-feiling': 22, 'w-lingjie-fengyuan-clans': 22, 'w-lingjie-diyuan': 22, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 26, 'w-lingjie-lingzu': 24, 'w-lingjie-wilds': 26, 'w-lingjie-guanghan': 18, 'w-lingjie-minghe': 19, 'w-lingjie-mojie': 28 };
   assert.deepEqual(Object.fromEntries([...w.zones].filter(([id]) => id.startsWith('w-lingjie-')).map(([id, z]) => [id, z.rooms.length])), quotas);
   for (const id of SAGA_ROOM_IDS) {
     const r = w.room(id);

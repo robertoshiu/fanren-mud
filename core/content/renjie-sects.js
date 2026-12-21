@@ -1,11 +1,11 @@
 export const RENJIE_ZONE_META = Object.freeze([
   { zone: 'w-renjie-jingzhou', no: 1, name: '天南・越國與溪國', levels: 'L1–L120', rooms: 26, center: [1, 0, 0], desc: '凡人開局起點：越國七玄門外院、神手谷、嘉元城墨府、太南小會坊市與溪國邊城（2D 羅盤 +X,+Y 真實地理）。' },
   { zone: 'w-renjie-yueguo', no: 2, name: '越國七派與血色禁地', levels: 'L80–L580', rooms: 18, center: [1, -1, 0], desc: '越國七派（黃楓谷、掩月宗、靈獸山）、血色禁地入口／遇險林／地河、付家莊園與元武邊境（2D 羅盤 +X,-Y）。' },
-  { zone: 'w-renjie-tiannan', no: 3, name: '天南・雲夢三派與魔道六宗', levels: 'L230–L950', rooms: 18, center: [-1, 0, 0], desc: '天南雲夢三派落雲宗、魔道六宗（合歡宗、鬼靈門、魔焰門、御靈宗）、正道盟諸派（古劍門、化意門、天道盟、太一門、百巧院）、九國盟天南坊市與雲夢坊市／雲夢澤（2D 羅盤 -X 西側）。' },
+  { zone: 'w-renjie-tiannan', no: 3, name: '天南・雲夢三派與魔道六宗', levels: 'L230–L950', rooms: 20, center: [-1, 0, 0], desc: '天南雲夢三派落雲宗（含百草丹閣）、魔道六宗（合歡宗、鬼靈門、魔焰門、御靈宗）、正道盟諸派（古劍門含試劍崖、化意門、天道盟、太一門、百巧院）、九國盟天南坊市與雲夢坊市／雲夢澤（2D 羅盤 -X 西側）。' },
   { zone: 'w-renjie-zhuimo', no: 4, name: '墜魔谷禁地', levels: 'L230–L950', rooms: 14, center: [-2, -2, 0], desc: '墜魔谷外圍禁地：谷口、靈燭果古樹、柳眉魔變池、北極元晶冰脈、磁光獸脈、昊陰冰川、深礦，以及靈眼之泉、空間裂縫、古魔封印壇、古市、枯骨妖林、血煞泥沼、鎮魔石碑（2D 羅盤西南）。' },
-  { zone: 'w-renjie-beiji', no: 5, name: '極北冰原・小極宮', levels: 'L750–L1110', rooms: 12, center: [0, 4, 0], desc: '小極宮寒驪台、虛靈殿五焰戰場、六翼霜蚣冰穴、白瑤怡別院、白果兒隱居谷，以及極北妖獸原、冰海寒壇、虛天殿前哨（2D 羅盤最北）。' },
+  { zone: 'w-renjie-beiji', no: 5, name: '極北冰原・小極宮', levels: 'L750–L1110', rooms: 16, center: [0, 4, 0], desc: '小極宮寒驪台、玄冰塔、虛靈殿五焰戰場、冰閣與靈乳泉、六翼霜蚣冰穴、白瑤怡別院、白果兒隱居谷，以及極北妖獸原、極光寒冰川、冰海寒壇、虛天封禁台與虛天殿前哨（2D 羅盤最北）。' },
   { zone: 'w-renjie-kunwu', no: 6, name: '大晉・昆吾山與空間節點', levels: 'L850–L1110', rooms: 16, center: [2, -2, 0], desc: '昆吾山古藥園、鑄靈堂、地宮、鎮魔塔五層、無邊海渡口與陰冥之地入口／魂河，以及空間節點暴風眼與飛昇裂隙（2D 羅盤東南）。' },
-  { zone: 'w-renjie-wubianhai', no: 7, name: '無邊海與陰冥之地', levels: 'L830–L1000', rooms: 10, center: [3, 1, 0], desc: '無邊海迷霧航道、渡船碼頭、孤島、潮穴與暴風眼古傳送陣；陰冥獸谷、鬼霧裂口、陰冥渡船、陰冥祭台與陰冥骨原（2D 羅盤東北跨海動線）。' },
+  { zone: 'w-renjie-wubianhai', no: 7, name: '無邊海與陰冥之地', levels: 'L830–L1000', rooms: 14, center: [3, 1, 0], desc: '無邊海迷霧航道、礁石燈塔、渡船碼頭、孤島、潮穴與暴風眼古傳送陣／旋渦深淵；陰冥獸谷、鬼霧裂口、陰冥渡船與鬼渡口、陰冥祭台、聚魂塚與陰冥骨原（2D 羅盤東北跨海動線）。' },
   { zone: 'w-renjie-mulan', no: 8, name: '慕蘭＆突兀大草原', levels: 'L666–L986', rooms: 18, center: [-2, 1, 0], desc: '邊境要塞、聖禽祭壇三神師、樂上師聖女帳、突兀草原與隱藏田鍾神師秘窟（2D 羅盤西北）。' },
   { zone: 'w-renjie-dajin', no: 9, name: '大晉皇朝', levels: 'L666–L1050', rooms: 26, center: [0, 2, 0], desc: '大晉皇都、大衍神君殘魂、千竹山、陰羅宗、天魔宗與昆吾山前殿（2D 羅盤中北核心）。' },
   { zone: 'w-renjie-neixinghai', no: 10, name: '亂星海・內星海', levels: 'L400–L940', rooms: 18, center: [3, -3, 0], desc: '天星城垂直聖山諸房、魁星島、妙音門、逆星盟與星宮大戰海域（2D 羅盤極東南）。' },
@@ -62,5 +62,5 @@ export const RENJIE_WOMEN = Object.freeze([
 
 export const RENJIE_WOMAN_BY_ID = Object.freeze(Object.fromEntries(RENJIE_WOMEN.map((w) => [w.id, w])));
 export const RENJIE_SECT_BY_ID = Object.freeze(Object.fromEntries(RENJIE_SECTS.map((s) => [s.id, s])));
-export const RENJIE_REGION_ROOM_TOTAL = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 190
+export const RENJIE_REGION_ROOM_TOTAL = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 200（v127：190＋天南 2／極北 4／無邊海 4）
 export default RENJIE_SECTS;

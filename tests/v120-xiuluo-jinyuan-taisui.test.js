@@ -38,7 +38,7 @@ test('v120 仙界三大劇情新房：修羅城 6＋太歲仙府 6＋金源仙�
   assert.equal(XIANJIE_ROOM_TOTAL, 369);
   assert.equal(res.rooms, 369);
   assert.equal(w.xianjieRoomCount, 369);
-  assert.equal(w.rooms.size, 266 + 190 + 369, '靈界 266＋人界 190＋仙界 369');
+  assert.equal(w.rooms.size, 287 + w.renjieRoomCount + w.xianjieRoomCount, '靈界 287＋人界＋仙界 369');
   assert.deepEqual(w.validate(), []);
   assert.equal(Object.keys(STORY_ROOM_DEFS).length, 3);
   assert.equal(STORY_ROOM_DEFS['w-xianjie-huijie'].length, 6);

@@ -18,21 +18,21 @@ async function relogin(json, opts = {}) {
   return { w, p, c };
 }
 
-test('v124 開機即掛載三界：靈界 266＋人界 190＋仙界 369＝825 房、39 板塊，audit 回傳各界 reachable', () => {
+test('v124 開機即掛載三界：靈界 287＋人界 200＋仙界 369＝856 房、39 板塊，audit 回傳各界 reachable', () => {
   const w = pureWorld();
-  assert.equal(w.rooms.size, 825);
+  assert.equal(w.rooms.size, 856);
   assert.equal(w.zones.size, 39);
-  assert.equal(w.lingjieRoomCount, 266);
-  assert.equal(w.renjieRoomCount, 190);
+  assert.equal(w.lingjieRoomCount, 287);
+  assert.equal(w.renjieRoomCount, 200);
   assert.equal(w.xianjieRoomCount, 369);
   for (const id of [
     'w-lingjie-tianyuan/feisheng-platform', 'w-lingjie-mortal/border-town',
     'w-renjie-jingzhou/qixuan-outer-court', 'w-xianjie-linghuan/luopo-valley',
   ]) assert.ok(w.room(id), `開機即可查房間 ${id}`);
   const a = w.d.worldmap.audit('all');
-  assert.equal(a.realms.lingjie.reachable, 266, '靈界自 border-town 可達 266 房');
+  assert.equal(a.realms.lingjie.reachable, 287, '靈界自 border-town 可達 287 房');
   assert.equal(a.realms.xianjie.reachable, 369, '仙界自 luopo-valley 可達 369 房');
-  assert.equal(a.realms.renjie.reachable, 190, `人界可達 ${a.realms.renjie.reachable}/190`);
+  assert.equal(a.realms.renjie.reachable, 200, `人界可達 ${a.realms.renjie.reachable}/200`);
   assert.equal(a.realms.renjie.start, 'w-renjie-jingzhou/qixuan-outer-court');
   assert.equal(a.realms.lingjie.start, 'w-lingjie-mortal/border-town');
   assert.equal(a.realms.xianjie.start, 'w-xianjie-linghuan/luopo-valley');
@@ -200,7 +200,7 @@ test('v124 worldmap.audit 抓到不可達房間並回傳每界 reachable', () =>
   const w = pureWorld();
   const ok = w.d.worldmap.audit('all');
   assert.equal(ok.realms.xianjie.reachable, 369);
-  assert.equal(ok.realms.lingjie.reachable, 266);
+  assert.equal(ok.realms.lingjie.reachable, 287);
   // 人工孤立一間仙界房：移除所有指向它的 exits／portals（模擬跨板塊斷鏈）
   const target = 'w-xianjie-taisui/taisui-core-vault';
   const r = w.room(target);

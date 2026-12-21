@@ -8,6 +8,7 @@ import { augmentLingjieOriginalSaga } from './lingjie-original-saga.js';
 import { augmentLingjieAbyss } from './lingjie-abyss.js';
 import { LINGJIE_NPC_ARTS, LINGJIE_ARTS } from './lingjie-arts.js';
 import { applyLingjieV126Reblock, buildLingjieV126RoomMoves, LINGJIE_V126_NEW_ROOM_IDS } from './lingjie-v126-reblock.js';
+import { applyLingjieV127Expand, V127_PINS } from './lingjie-v127-expand.js';
 
 const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
 const item = (name, desc, extra = {}) => ({
@@ -863,7 +864,10 @@ export function augmentLingjieWorldV21(zones) {
   reblockLingjieZones(byId, zones);
   // v126：12 大板塊／266 房正名與擴容（飛靈／地淵獨立、魔界邊境併入魔界、補 33 房）。
   applyLingjieV126Reblock(byId, zones);
+  // v127：12 大板塊／287 房擴容（天淵 2＋飛靈 4＋角蚩雲城 4＋地淵 4＋雷鳴 2＋靈族 2＋廣寒 2＋冥河 1）。
+  applyLingjieV127Expand(byId);
   // 4) v2.2：廢除橫向直線蛇行。改由八大板塊各別載入顯式 (x,y,z) 座標、方向出口與跨大陸傳送陣。
-  const geo = applyLingjieV22Geography(byId);
+  //    v127 新房以 V127_PINS 顯式座標接上既有房，既有 266 房座標維持不變。
+  const geo = applyLingjieV22Geography(byId, V127_PINS);
   return { npcs, roomCount: geo.roomCount, portalCount: geo.portalCount };
 }

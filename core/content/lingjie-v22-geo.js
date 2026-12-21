@@ -1,4 +1,4 @@
-// 凡人修仙傳・靈界篇 v1.26：12 大板塊（266 房）的 2D／垂直地理、互逆出口與跨板塊傳送陣。
+// 凡人修仙傳・靈界篇 v1.27：12 大板塊（287 房）的 2D／垂直地理、互逆出口與跨板塊傳送陣。
 // 座標慣例：x 向東為正、向西為負；y 向南為正、向北為負；z 為垂直高度（正為上層、負為地淵），地表為 0。
 // 所有 room id 均為 zone 內本地 id。板塊中心座標取自 LINGJIE_BLOCKS.center。
 // 本檔不依賴世界是否已載入；applyLingjieV22Geography 在所有房間（含原著名場、地淵七層與魔界聖域）建立完成後，
@@ -15,13 +15,13 @@ export const LINGJIE_FLOOR_NAMES = Object.freeze({
 
 // 地淵七層每房所屬樓層（1–7）；未列者依房序補到最後一層。
 export const LINGJIE_DIYUAN_LAYERS = Object.freeze({
-  'diyuan-gate': 1, 'diyuan-layer-1': 1,
+  'diyuan-gate': 1, 'diyuan-layer-1': 1, 'diyuan-guard-outpost': 1,
   'diyuan-second-layer': 2, 'diyuan-wind-rift': 2, 'diyuan-bone-marsh': 2,
-  'diyuan-qingmu-hall': 3, 'diyuan-lair': 3, 'diyuan-thunder-wood': 3,
+  'diyuan-qingmu-hall': 3, 'diyuan-lair': 3, 'diyuan-thunder-wood': 3, 'diyuan-green-vine-cave': 3,
   'diyuan-layer-4': 4, 'diyuan-yinling-hall': 4, 'diyuan-demon-stone-forest': 4,
   'diyuan-zixue-cavern': 5, 'diyuan-yaowang-side-hall': 5, 'diyuan-puppet-grave': 5,
-  'diyuan-yinjia-pool': 6, 'diyuan-sixth-gate': 6,
-  'diyuan-minghe-dark-mouth': 7, 'diyuan-nether-ferry': 7,
+  'diyuan-yinjia-pool': 6, 'diyuan-sixth-gate': 6, 'diyuan-yinjia-altar': 6,
+  'diyuan-minghe-dark-mouth': 7, 'diyuan-nether-ferry': 7, 'diyuan-minghe-abyss': 7,
 });
 
 // 每個板塊的 2D 羅盤網格寬度（杜絕單軸長廊，讓板塊內每房都有水平＋垂直十字路口）。
@@ -157,9 +157,11 @@ function clearLayout(layout) {
 }
 
 /**
- * 套用 v1.26 的 12 板塊 2D／垂直地理。回傳 roomCount（12 板塊合計 266）與 portalCount。
+/**
+ * 套用 v1.27 的 12 板塊 2D／垂直地理。回傳 roomCount（12 板塊合計 287）與 portalCount。
+ * pins：v127 擴容新房的固定座標與相鄰既有房（不參與板塊網格排列，故既有 266 房座標不變）。
  */
-export function applyLingjieV22Geography(byId) {
+export function applyLingjieV22Geography(byId, pins = {}) {
   let roomCount = 0, portalCount = 0;
   for (const block of LINGJIE_BLOCKS) {
     const zone = byId.get(block.zone);
@@ -168,12 +170,20 @@ export function applyLingjieV22Geography(byId) {
     layout.name = block.name;
     clearLayout(layout);
     const ids = Object.keys(zone.rooms || {});
+    const pinMap = pins?.[block.zone] || {};
+    const gridIds = ids.filter((rid) => !pinMap[rid]);
     const center = block.center || [0, 0, 0];
     const built = block.zone === 'w-lingjie-diyuan'
-      ? layeredLayout(ids, center)
-      : gridLayout(ids, GRID_WIDTH[block.zone], center);
+      ? layeredLayout(gridIds, center)
+      : gridLayout(gridIds, GRID_WIDTH[block.zone], center);
     Object.assign(layout.coords, built.coords);
     layout.edges.push(...built.edges);
+    // v127 擴容新房：寫入固定座標並接上對照表指定的既有房。
+    for (const [rid, pin] of Object.entries(pinMap)) {
+      if (!zone.rooms[rid]) continue;
+      layout.coords[rid] = [...pin.coords];
+      if (pin.link) layout.edges.push([pin.link, rid]);
+    }
     // 初始化每房座標與空出口／傳送陣。
     for (const rid of ids) {
       const room = zone.rooms[rid];

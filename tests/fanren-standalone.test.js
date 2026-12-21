@@ -9,18 +9,18 @@ import { makeWorld, makeClient, goto } from './helpers.js';
 const ROOT = new URL('../', import.meta.url);
 const DIST = new URL('../dist/', import.meta.url);
 
-test('純靈界世界 v2.2：三界 12／11／16 板塊（266＋190＋369＝825 房）／64 門派／218 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
+test('純靈界世界 v2.2：三界 12／11／16 板塊（287＋200＋369＝856 房）／64 門派／234 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
   const w = createWorld({ storage: null });
   assert.equal(w.pureLingjie, true);
   // v124：純靈界世界開機即掛載三界（靈界 234＋人界 168＋仙界 369＝771 房、36 板塊）；靈界本身仍為 11 板塊 234 房。
-  assert.equal(w.rooms.size, 825);
+  assert.equal(w.rooms.size, 856);
   assert.equal(w.zones.size, 39);
-  assert.equal(w.lingjieRoomCount, 266);
-  assert.equal(w.renjieRoomCount, 190);
+  assert.equal(w.lingjieRoomCount, 287);
+  assert.equal(w.renjieRoomCount, 200);
   assert.equal(w.xianjieRoomCount, 369);
   assert.deepEqual([...w.zones.keys()].filter((z) => z.startsWith('w-lingjie-')), ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-feiling', 'w-lingjie-fengyuan-clans', 'w-lingjie-diyuan', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie']);
-  assert.deepEqual([...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-')).map((z) => z.rooms.length), [30, 24, 18, 18, 18, 22, 26, 22, 26, 16, 18, 28]);
-  assert.equal(w.d.sim.all().length, 218);
+  assert.deepEqual([...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-')).map((z) => z.rooms.length), [30, 26, 22, 22, 22, 24, 26, 24, 26, 18, 19, 28]);
+  assert.equal(w.d.sim.all().length, 234);
   assert.equal(w.d.sim.sects().length, 64);
   for (const room of ['w-lingjie-mortal/border-town', 'w-lingjie-mortal/taiyi-sun-hall', 'w-lingjie-leiming/tianlei-temple', 'w-lingjie-wilds/shenshi-sanctum', 'w-lingjie-mojie/sha-temper-pool']) assert.ok(w.room(room), `v2.1 room ${room}`);
   // 舊座標別名：雷鳴大陸移隸雷鳴板塊、洗靈池移隸魔界邊境板塊、廣寒界遺跡移隸廣寒界板塊，舊 tianyuan id 仍可解析（舊存檔 savedLocation 相容）。
@@ -89,7 +89,7 @@ test('純靈界創角：三界開局（人界／靈界／仙界，1–4），不
     assert.doesNotMatch(text, /星團|究加太陽|格利斯|德爾塔/);
   }
   assert.match(await c.cmd('look'), /靈石|靈界/);
-  assert.equal(w.d.sim.all().length, 218);
+  assert.equal(w.d.sim.all().length, 234);
 });
 
 test('獨立單機 JS：VM 沙盒只用 FANREN_LOCAL／fanren-mud: 建角存檔，不碰 FSS_LOCAL', async () => {

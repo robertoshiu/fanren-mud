@@ -1,7 +1,8 @@
-// v126《凡人修仙傳》三界模擬玩家總表：人界 25 派 82 位、靈界 22 派 78 位、仙界 17 派 58 位，
-// 合計 64 門派、218 位；每派嚴格 2–5 人（靈界天淵外門由 6 收斂為 5）。
+// v126《凡人修仙傳》三界模擬玩家總表：人界 25 派 88 位、靈界 22 派 84 位、仙界 17 派 62 位，
+// 合計 64 門派、234 位（v127 三界各補 6／6／4 位）；每派嚴格 2–5 人（靈界天淵外門由 6 收斂為 5）。
 // 每位模擬玩家都落在所屬位面的本宗門所在板塊（zone）內：本宗門＋同板塊坊市／練功區，
 // 不跨位面、不進安全房（客棧／傳送殿／新手出生房等皆為 safe，sim.region 會排除）。
+// v127 新增成員另可宣告出沒板塊 zone 與建議落腳房（home／roomName）；該板塊尚未掛載時 fallback 同界主城。
 // 本檔只提供資料與組裝（不掛世界）；sim.js 依世界已掛載位面（靈界／人界／仙界）過濾後安裝原型。
 import { RENJIE_SECT_ARTS, RENJIE_ARTS } from './renjie-arts.js';
 import { LINGJIE_SECT_ARTS, LINGJIE_ARTS, lingjieManualId } from './lingjie-arts.js';
@@ -43,10 +44,12 @@ export const SANJIE_WEAPON = Object.freeze({
 
 const WORLD_NAME = { renjie: '凡人修仙傳・人界篇', lingjie: '凡人修仙傳・靈界篇', xianjie: '凡人修仙傳・仙界篇' };
 
-// [id, 門派名, 主城房（zone 由房 id 前綴推得）, 出手類別, [[姓名, 性別, 等級], …]]
-// 人界 25 派 82 位（L5–L1050）：5 人 4 派＝20、4 人 5 派＝20、3 人 10 派＝30、2 人 6 派＝12。
+// [id, 門派名, 主城房（zone 由房 id 前綴推得）, 出手類別, [[姓名, 性別, 等級, 新增選項?], …]]
+// 成員一律按等級由低到高輸出。v127 補入的成員以第 4 欄 opts 標記 key（m<新總人數>）、rankIndex、出沒板塊 zone
+// 與建議落腳房 home／roomName；原成員沿用舊 rankIndex（原 2 人派補 rankIndex 2、原 3 人派補 1 或 3、原 4 人派補 2）。
+// 人界 25 派 88 位（L5–L1050）：5 人 6 派＝30、4 人 4 派＝16、3 人 12 派＝36、2 人 3 派＝6。
 const RENJIE_SPECS = [
-  // ── 5 人（4 派）──
+  // ── 5 人（6 派）──
   ['rj-huangfeng', '黃楓谷', 'w-renjie-yueguo/yuelu-hall', 'sword', [
     ['葉青楓', 'm', 20], ['韓松雲', 'm', 180], ['柳清漪', 'f', 420], ['秦望崖', 'm', 620], ['楚雲霄', 'm', 820],
   ]],
@@ -59,26 +62,29 @@ const RENJIE_SPECS = [
   ['rj-dajin-tianmo', '大晉天魔宗', 'w-renjie-dajin/tianmo-main-hall', 'unarmed', [
     ['呼延夜', 'm', 300], ['厲九幽', 'm', 520], ['墨玄煞', 'm', 720], ['陰無極', 'm', 900], ['血無涯', 'm', 1050],
   ]],
-  // ── 4 人（5 派）──
   ['rj-yanyue', '掩月宗', 'w-renjie-yueguo/yanyue-main-hall', 'spells', [
     ['雲清月', 'f', 60], ['蘇挽月', 'f', 320], ['楚含煙', 'f', 600], ['溫如玉', 'f', 850],
+    ['霓裳仙子', 'f', 480, { key: 'm5', rankIndex: 2, zone: 'w-renjie-yueguo', home: 'w-renjie-yueguo/yanyue-qiongguai-tower' }],
   ]],
+  ['rj-xiaoji', '小極宮', 'w-renjie-beiji/xiaoji-hanli-dais', 'spells', [
+    ['凌霜華', 'f', 180], ['寒江月', 'f', 450], ['白冰璃', 'f', 700], ['雪凝霜', 'f', 960],
+    ['寒璃仙子', 'f', 580, { key: 'm5', rankIndex: 2, zone: 'w-renjie-beiji', home: 'w-renjie-beiji/xiaoji-hanli-spire' }],
+  ]],
+  // ── 4 人（4 派）──
   ['rj-nixing', '逆星盟', 'w-renjie-neixinghai/nixing-altar', 'unarmed', [
     ['厲逆天', 'm', 200], ['陰九宸', 'm', 480], ['墨天煞', 'm', 720], ['夜無歸', 'm', 950],
   ]],
   ['rj-mulan', '慕蘭法士部族', 'w-renjie-mulan/zhong-shenshi-camp', 'blade', [
     ['仲孫烈', 'm', 220], ['祝青鷹', 'm', 500], ['畢寒鴉', 'm', 720], ['樂靈溪', 'f', 990],
   ]],
-  ['rj-xiaoji', '小極宮', 'w-renjie-beiji/xiaoji-hanli-dais', 'spells', [
-    ['凌霜華', 'f', 180], ['寒江月', 'f', 450], ['白冰璃', 'f', 700], ['雪凝霜', 'f', 960],
-  ]],
   ['rj-yinluo', '陰羅宗', 'w-renjie-dajin/yinluo-main-hall', 'unarmed', [
     ['陰九冥', 'm', 160], ['鬼莫愁', 'm', 420], ['幽羅剎', 'f', 680], ['玄屍子', 'm', 920],
   ]],
-  // ── 3 人（10 派）──
   ['rj-lingshou', '靈獸山', 'w-renjie-yueguo/lingshou-main-hall', 'spells', [
     ['萬青山', 'm', 40], ['熊羆', 'm', 240], ['鹿青崖', 'm', 500],
+    ['御靈子', 'm', 140, { key: 'm4', rankIndex: 1, zone: 'w-renjie-yueguo', home: 'w-renjie-yueguo/lingshou-gate' }],
   ]],
+  // ── 3 人（12 派）──
   ['rj-gujian', '古劍門', 'w-renjie-tiannan/gujian-main-hall', 'sword', [
     ['劍無痕', 'm', 70], ['古松風', 'm', 350], ['秦劍霜', 'f', 680],
   ]],
@@ -106,18 +112,22 @@ const RENJIE_SPECS = [
   ['rj-dayan', '大衍宗', 'w-renjie-dajin/dayan-remnant-hall', 'spells', [
     ['大衍子', 'm', 140], ['機關客', 'm', 500], ['神識童兒', 'm', 860],
   ]],
-  // ── 2 人（6 派）──
   ['rj-qixuan', '七玄門', 'w-renjie-jingzhou/qixuan-outer-court', 'unarmed', [
     ['墨青玄', 'm', 5], ['石鐵牛', 'm', 60],
-  ]],
-  ['rj-huayi', '化意門', 'w-renjie-tiannan/huayi-main-hall', 'unarmed', [
-    ['化意子', 'm', 300], ['墨毒娘', 'f', 860],
+    ['張鐵柱', 'm', 32, { key: 'm3', rankIndex: 2, zone: 'w-renjie-jingzhou', home: 'w-renjie-jingzhou/qixuan-outer-court' }],
   ]],
   ['rj-miaoyin', '妙音門', 'w-renjie-neixinghai/miaoyin-main-hall', 'spells', [
     ['妙音姬', 'f', 200], ['水雲箏', 'f', 720],
+    // 名冊原題「范靜梅」，與人界妙音門代理門主 NPC 撞名，依不撞名規則改「范靜蘭」。
+    ['范靜蘭', 'f', 460, { key: 'm3', rankIndex: 2, zone: 'w-renjie-neixinghai', home: 'w-renjie-neixinghai/miaoyin-pavilion' }],
   ]],
   ['rj-jiyin', '極陰島', 'w-renjie-waixinghai/jiyin-island', 'spells', [
     ['陰煞童', 'm', 180], ['骨娘子', 'f', 760],
+    ['烏煞子', 'm', 480, { key: 'm3', rankIndex: 2, zone: 'w-renjie-waixinghai', home: 'w-renjie-waixinghai/jiyin-island' }],
+  ]],
+  // ── 2 人（3 派）──
+  ['rj-huayi', '化意門', 'w-renjie-tiannan/huayi-main-hall', 'unarmed', [
+    ['化意子', 'm', 300], ['墨毒娘', 'f', 860],
   ]],
   ['rj-liefeng', '裂風妖島', 'w-renjie-waixinghai/liefeng-island', 'spells', [
     ['風雷客', 'm', 220], ['毒蛟娘', 'f', 840],
@@ -127,10 +137,10 @@ const RENJIE_SPECS = [
   ]],
 ];
 
-// 靈界 22 派 78 位（L8–L2015）：5 人 5 派＝25、4 人 5 派＝20、3 人 9 派＝27、2 人 3 派＝6。
+// 靈界 22 派 84 位（L8–L2015）：5 人 7 派＝35、4 人 5 派＝20、3 人 9 派＝27、2 人 1 派＝2。
 // 天淵外門原 6 人收斂為 5；成員名稱沿用 v2.1 靈界模擬玩家（不撞既有 NPC）。
 const LINGJIE_SPECS = [
-  // ── 5 人（5 派）──
+  // ── 5 人（7 派）──
   ['lj-tianyuan-outer', '天淵外門', 'w-lingjie-mortal/tianyuan-outer-yard', 'sword', [
     ['趙鐵山', 'm', 8], ['周青', 'm', 90], ['林小山', 'm', 220], ['陳阿牛', 'm', 340], ['孫翠兒', 'f', 440],
   ]],
@@ -146,21 +156,31 @@ const LINGJIE_SPECS = [
   ['lj-niepan', '涅槃聖祖宮', 'w-lingjie-mojie/nirvana-palace', 'spells', [
     ['黑鄂', 'm', 1520], ['碧焰魔使', 'f', 1650], ['赤煞', 'm', 1800], ['玄冥子', 'm', 1970], ['涅槃魔童', 'm', 2015],
   ]],
-  // ── 4 人（5 派）──
   ['lj-baizao', '百造山／千機閣', 'w-lingjie-tianyuan/baizao-pavilion', 'spells', [
     ['千機子', 'm', 500], ['玄青子', 'm', 640], ['公孫杏', 'f', 800], ['魯百巧', 'm', 986],
+    ['墨衡匠師', 'm', 720, { key: 'm5', rankIndex: 2, zone: 'w-lingjie-tianyuan', home: 'w-lingjie-tianyuan/tianyuan-teleport-hall' }],
   ]],
+  ['lj-tianyun', '天雲十三族・晶族殿', 'w-lingjie-xuetian/tianyun-crystal-palace', 'spells', [
+    ['晶族祭司', 'm', 1000], ['赤炎少主', 'm', 1100], ['元磁子', 'm', 1250], ['晶瑩', 'f', 1340],
+    ['晶曜祭師', 'm', 1180, { key: 'm5', rankIndex: 2, zone: 'w-lingjie-fengyuan-clans', home: 'w-lingjie-fengyuan-clans/ten-thousand-scroll-hall' }],
+  ]],
+  // ── 4 人（5 派）──
   ['lj-hualingge', '靈族・化靈閣', 'w-lingjie-lingzu/hualingge', 'spells', [
     ['青蘿', 'f', 460], ['木靈兒', 'f', 520], ['石敢當', 'm', 600], ['水月', 'f', 660],
   ]],
   ['lj-tianling', '天靈城・妖族聖殿', 'w-lingjie-tianyuan/tianling-palace', 'spells', [
     ['冰羽侍兒', 'f', 700], ['狼族少主', 'm', 986], ['霜月妖女', 'f', 1400], ['天狼侍', 'm', 1600],
   ]],
-  ['lj-tianyun', '天雲十三族・晶族殿', 'w-lingjie-xuetian/tianyun-crystal-palace', 'spells', [
-    ['晶族祭司', 'm', 1000], ['赤炎少主', 'm', 1100], ['元磁子', 'm', 1250], ['晶瑩', 'f', 1340],
-  ]],
   ['lj-zhenling', '八荒山・真靈王盟', 'w-lingjie-wilds/bahuang-zhenling-palace', 'spells', [
     ['鐵騎馬', 'm', 1150], ['小白', 'f', 1220], ['柳自在', 'm', 1300], ['車騎恭', 'm', 1368],
+  ]],
+  ['lj-tianlei', '雷鳴・天雷宗', 'w-lingjie-leiming/tianlei-temple', 'spells', [
+    ['林銀屏', 'f', 800], ['金越禪師', 'm', 1368], ['葉穎', 'f', 1500],
+    ['雷冥子', 'm', 1420, { key: 'm4', rankIndex: 3, zone: 'w-lingjie-leiming', home: 'w-lingjie-leiming/thousand-thunder-forge' }],
+  ]],
+  ['lj-linghuang', '靈皇聖殿', 'w-lingjie-lingzu/linghuang-temple', 'spells', [
+    ['木青', 'm', 1020], ['彩流罌', 'f', 1300], ['金靈子', 'm', 2015],
+    ['玄木大祭', 'm', 1650, { key: 'm4', rankIndex: 3, zone: 'w-lingjie-lingzu', home: 'w-lingjie-lingzu/xuantian-star-terrace' }],
   ]],
   // ── 3 人（9 派）──
   ['lj-taiyi', '靈界・太一門', 'w-lingjie-mortal/taiyi-sun-hall', 'sword', [
@@ -184,27 +204,23 @@ const LINGJIE_SPECS = [
   ['lj-wuguang', '五光聖族', 'w-lingjie-feiling/wuguang-altar', 'spells', [
     ['五光童子', 'm', 750], ['孔雀明', 'm', 1400], ['青霞', 'f', 1520],
   ]],
-  ['lj-tianlei', '雷鳴・天雷宗', 'w-lingjie-leiming/tianlei-temple', 'spells', [
-    ['林銀屏', 'f', 800], ['金越禪師', 'm', 1368], ['葉穎', 'f', 1500],
+  ['lj-qingyuan', '青元宮', 'w-lingjie-tianyuan/qingyuan-palace', 'sword', [
+    ['海大少', 'm', 1380], ['田飛兒', 'f', 2000],
+    ['齊凌子', 'm', 1680, { key: 'm3', rankIndex: 2, zone: 'w-lingjie-tianyuan', home: 'w-lingjie-tianyuan/qingyuan-sword-terrace' }],
   ]],
-  ['lj-linghuang', '靈皇聖殿', 'w-lingjie-lingzu/linghuang-temple', 'spells', [
-    ['木青', 'm', 1020], ['彩流罌', 'f', 1300], ['金靈子', 'm', 2015],
-  ]],
-  // ── 2 人（3 派）──
   ['lj-shengdao', '人族聖島・長老會', 'w-lingjie-tianyuan/shengdao-hall', 'sword', [
     ['聖島執事', 'm', 1000], ['玉衡道人', 'm', 1300],
+    ['天樞散人', 'm', 1150, { key: 'm3', rankIndex: 2, zone: 'w-lingjie-tianyuan', home: 'w-lingjie-tianyuan/shengdao-pier' }],
   ]],
+  // ── 2 人（1 派）──
   ['lj-shenshi', '天外神識秘宗', 'w-lingjie-wilds/shenshi-sanctum', 'spells', [
     ['心魔子', 'm', 1150], ['幻月散人', 'm', 1368],
   ]],
-  ['lj-qingyuan', '青元宮', 'w-lingjie-tianyuan/qingyuan-palace', 'sword', [
-    ['海大少', 'm', 1380], ['田飛兒', 'f', 2000],
-  ]],
 ];
 
-// 仙界 17 派 58 位（L2050–L4480）：5 人 4 派＝20、4 人 4 派＝16、3 人 4 派＝12、2 人 5 派＝10。
+// 仙界 17 派 62 位（L2050–L4480）：5 人 5 派＝25、4 人 6 派＝24、3 人 1 派＝3、2 人 5 派＝10。
 const XIANJIE_SPECS = [
-  // ── 5 人（4 派）──
+  // ── 5 人（5 派）──
   ['xian-tianting', '天庭', 'w-xianjie-tianting/lingxiao-step-1', 'spells', [
     ['金闕仙官', 'm', 3660], ['凌霄神將', 'm', 3880], ['紫微仙使', 'f', 4050], ['司天元君', 'f', 4260], ['御雷仙君', 'm', 4480],
   ]],
@@ -217,10 +233,11 @@ const XIANJIE_SPECS = [
   ['xian-jinyuan', '金源仙宮', 'w-xianjie-jinyuan/jinyuan-south-gate', 'sword', [
     ['分光劍使', 'm', 2460], ['金闕劍童', 'm', 2800], ['銳金仙官', 'm', 3200], ['鎏金道人', 'm', 3700], ['赤金劍姬', 'f', 4200],
   ]],
-  // ── 4 人（4 派）──
   ['xian-wuchang', '無常盟', 'w-xianjie-heitu/wuchang-store-front', 'blade', [
     ['面具行者', 'm', 2050], ['匿影使者', 'f', 2500], ['無常客', 'm', 3100], ['追魂仙童', 'm', 3700],
+    ['玄面執事', 'm', 2800, { key: 'm5', rankIndex: 2, zone: 'w-xianjie-heifeng', roomName: '黑風海域無常分舵' }],
   ]],
+  // ── 4 人（6 派）──
   ['xian-hui', '灰界三大勢力', 'w-xianjie-huijie/huijie-yinyang-rift', 'spells', [
     ['九幽使者', 'm', 3150], ['陰煞道人', 'm', 3400], ['灰界行者', 'm', 3800], ['修羅鬼姬', 'f', 4100],
   ]],
@@ -230,16 +247,19 @@ const XIANJIE_SPECS = [
   ['xian-jiuyuan', '九元觀', 'w-xianjie-zhongtu/jiuyuan-gate', 'spells', [
     ['鎖天陣師', 'm', 3300], ['玄天寶使', 'm', 3600], ['九元道人', 'm', 4000], ['御寶仙童', 'm', 4400],
   ]],
-  // ── 3 人（4 派）──
   ['xian-cangliu', '蒼流宮', 'w-xianjie-beihan/cangliu-front-hall', 'spells', [
     ['冥寒劍使', 'm', 2200], ['玄冰道人', 'm', 2600], ['蒼流仙子', 'f', 3100],
+    ['寒淵劍使', 'm', 2850, { key: 'm4', rankIndex: 3, zone: 'w-xianjie-beihan', roomName: '蒼流宮主殿' }],
   ]],
   ['xian-fuling', '伏凌宗', 'w-xianjie-beihan/fuling-gate', 'sword', [
     ['玄煞劍客', 'm', 2200], ['九幽劍使', 'm', 2700], ['伏凌道人', 'm', 3200],
+    ['凌霄魔劍', 'm', 2950, { key: 'm4', rankIndex: 3, zone: 'w-xianjie-beihan', roomName: '伏凌宗劍峰' }],
   ]],
   ['xian-shengkui', '聖傀門', 'w-xianjie-beihan/shengkui-beihan-post', 'spells', [
     ['千傀使者', 'm', 2280], ['傀儡師', 'm', 2800], ['御神童子', 'm', 3300],
+    ['金甲傀將', 'm', 3050, { key: 'm4', rankIndex: 3, zone: 'w-xianjie-beihan', roomName: '聖傀門傀儡殿' }],
   ]],
+  // ── 3 人（1 派）──
   ['xian-shijia', '魔域石家', 'w-xianjie-moyu/shijia-ancestral-court', 'blade', [
     ['裂空刀客', 'm', 2700], ['銀罡衛士', 'm', 3200], ['聖魔石童', 'm', 4100],
   ]],
@@ -297,19 +317,27 @@ function buildSect(realm, [id, name, home, cat, memberRows], index) {
     ...Object.fromEntries(mainArts.map((a) => [a, 10])),
   };
   const zone = String(home).split('/')[0] || SANJIE_ZONE_FALLBACKS[realm][0];
-  const members = memberRows.map(([mName, g, level], i) => {
-    const n = memberRows.length;
-    const rankIdx = n > 1 ? Math.round((i * (ladder.length - 1)) / (n - 1)) : 0;
+  const baseEng = id.replace(/^[a-z]+-/, '').replace(/-/g, '');
+  // v127：原成員沿用舊 n 人公式的 rankIndex；新增成員（第 4 欄 opts）用名冊指定 rankIndex 與 key。
+  const origCount = memberRows.filter((r) => !r[3]).length;
+  const members = memberRows.map(([mName, g, level, o = {}], i) => {
+    const rankIdx = Number.isInteger(o.rankIndex)
+      ? o.rankIndex
+      : (origCount > 1 ? Math.round((i * (ladder.length - 1)) / (origCount - 1)) : 0);
+    const key = o.key || `m${i + 1}`;
     return {
-      key: `m${i + 1}`,
+      key,
       name: mName,
-      eng: `${id.replace(/^[a-z]+-/, '').replace(/-/g, '')}${i + 1}`,
+      eng: `${baseEng}${key.replace(/^m/, '')}`,
       gender: g === 'f' ? 'female' : 'male',
       level,
       rank: ladder[rankIdx],
       rankIndex: rankIdx,
+      zone: o.zone || zone,
+      ...(o.home ? { home: o.home } : {}),
+      ...(o.roomName ? { roomName: o.roomName } : {}),
     };
-  });
+  }).sort((a, b) => a.level - b.level);
   const levels = [Math.min(...members.map((m) => m.level)), Math.max(...members.map((m) => m.level))];
   const bonusDrops = realm === 'lingjie'
     ? [{ item: `w-lingjie-tianyuan/${id.replace(/^lj-/, '')}-token`, chance: 0.15 }]
@@ -336,7 +364,7 @@ export const SANJIE_XIANJIE_SIM_SECTS = Object.freeze(xianjieSects);
 export const SANJIE_SIM_SECTS = Object.freeze([...renjieSects, ...lingjieSects, ...xianjieSects]);
 export const SANJIE_SIM_BY_ID = Object.freeze(Object.fromEntries(SANJIE_SIM_SECTS.map((s) => [s.id, s])));
 export const SANJIE_SIM_MEMBERS = Object.freeze(SANJIE_SIM_SECTS.flatMap((s) => s.members.map((m) => Object.freeze({
-  ...m, sect: s.id, sectName: s.name, realm: s.realm, zone: s.zone, home: s.home,
+  ...m, sect: s.id, sectName: s.name, realm: s.realm, zone: m.zone || s.zone, home: m.home || s.home,
 }))));
 
 export const SANJIE_SIM_COUNTS = Object.freeze({
@@ -345,7 +373,7 @@ export const SANJIE_SIM_COUNTS = Object.freeze({
   xianjie: Object.freeze({ sects: xianjieSects.length, members: xianjieSects.reduce((n, s) => n + s.memberCount, 0) }),
 });
 export const SANJIE_SIM_SECT_COUNT = SANJIE_SIM_SECTS.length; // 64
-export const SANJIE_SIM_PLAYER_COUNT = SANJIE_SIM_MEMBERS.length; // 218
+export const SANJIE_SIM_PLAYER_COUNT = SANJIE_SIM_MEMBERS.length; // 234
 export const SANJIE_SIM_MAX_PER_SECT = Math.max(...SANJIE_SIM_SECTS.map((s) => s.memberCount)); // 5
 export const SANJIE_SIM_MIN_PER_SECT = Math.min(...SANJIE_SIM_SECTS.map((s) => s.memberCount)); // 2
 

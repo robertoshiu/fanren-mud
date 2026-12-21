@@ -12,7 +12,7 @@ import { augmentLingjieLegends } from './lingjie-legends.js';
 import { LINGJIE_NPC_ARTS, LINGJIE_ARTS } from './lingjie-arts.js';
 
 export const LINGJIE_ZONE_IDS = Object.freeze(LINGJIE_BLOCKS.map((b) => b.zone));
-export const LINGJIE_ROOM_COUNT = 266;
+export const LINGJIE_ROOM_COUNT = 287;
 export const LINGJIE_ZONES = [];
 
 const T = 'w-lingjie-tianyuan/';

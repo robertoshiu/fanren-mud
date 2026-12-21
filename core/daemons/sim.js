@@ -9,7 +9,7 @@ import { Npc } from '../entity.js';
 import { makeRng } from '../rng.js';
 import { pad } from '../text.js';
 import { REALMS } from '../realms.js';
-// v126：三界（人界 25 派 82 位＋靈界 22 派 78 位＋仙界 17 派 58 位）模擬玩家總表，於純三界世界啟用。
+// v126/v127：三界（人界 25 派 88 位＋靈界 22 派 84 位＋仙界 17 派 62 位）模擬玩家總表，於純三界世界啟用。
 import { SANJIE_SIM_SECTS, SANJIE_ZONE_FALLBACKS, SANJIE_SIM_PLAYER_COUNT } from '../content/sanjie-sim.js';
 // 舊星團／人界模擬玩家內容由共用入口 core/index.js 注入 world.legacySimSects；
 // 純靈界入口不載入該檔，只使用 lingjie.install 掛上的 99 位靈界模擬玩家。
@@ -17,7 +17,7 @@ import { SANJIE_SIM_SECTS, SANJIE_ZONE_FALLBACKS, SANJIE_SIM_PLAYER_COUNT } from
 export default {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
   // v2.1：舊星團／人界共享世界沿用 22 個靈界師門 99 位模擬玩家，故每團上限放寬到 6；
-  // v126 三界 64 派嚴格 2–5 人（最多 5），總數 218。
+  // v126 三界 64 派嚴格 2–5 人（最多 5），總數 234（v127）。
   MAX_PER_SECT: 6,
   MAX_ALLIES: 4,
   ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上（含 5 級，和隔壁房間的危險警示同一個門檻）
@@ -56,7 +56,7 @@ export default {
     return extra.length ? [...legacy, ...extra] : legacy;
   },
 
-  // v126：三界模擬玩家（64 派 218 位）只在三界世界（純靈界單機預載三界）或明確啟用時取代舊模擬玩家表。
+  // v126：三界模擬玩家（64 派 234 位）只在三界世界（純靈界單機預載三界）或明確啟用時取代舊模擬玩家表。
   sanjieActive() {
     return !!(this.world && (this.world.pureLingjie || this.world.sanjieSim));
   },
@@ -97,6 +97,11 @@ export default {
         const any = [...w.zones.keys()].find((z) => z.startsWith(`w-${realm}-`) && hasRooms(z));
         if (any) out = [any];
       }
+    }
+    // v127：成員宣告的出沒板塊（如無常盟分舵在黑風海域、晶曜祭師在角蚩雲城）已掛載時納入活動範圍；
+    // 尚未掛載（或全為清靜房）時仍 fallback 本派主城，不跨位面。
+    for (const z of new Set((sect.members || []).map((m) => m.zone))) {
+      if (z && z !== sect.zone && !out.includes(z) && hasRooms(z)) out.push(z);
     }
     if (out.length && !out.some(hasActive)) {
       const alt = [...(sect.fallbackZones || [])].find(hasActive);
@@ -142,9 +147,8 @@ export default {
   // 生成缺的模擬玩家（每個門派補到最多 2 名；剛死的要等冷卻）
   spawnAll() {
     for (const s of this.sects()) {
-      // 在門派的大本營（zone）出生，之後才慢慢走遍整個活動範圍
-      const rooms = this.spawnRooms(s);
-      if (!rooms.length) continue;
+      // 在門派的大本營（zone）出生，之後才慢慢走遍整個活動範圍；
+      // v127：宣告了出沒板塊 zone 的成員優先落在該板塊（未掛載時 fallback 本派主城）。
       let n = 0;
       for (const m of s.members) {
         const id = `sim/${s.id}-${m.key}`;
@@ -152,6 +156,8 @@ export default {
         if (this.alive(id)) { n++; continue; }
         if ((this.respawnAt.get(id) || 0) > this.world.pulses) continue;
         if (!this.world.protos.has(id)) continue;
+        const rooms = this.spawnRooms(s, m);
+        if (!rooms.length) continue;
         this.spawn(s, id, rooms);
         n++;
       }
@@ -159,8 +165,13 @@ export default {
   },
 
   // v126：生成候選房＝本派主城板塊內非清靜房；主城 zone 尚未建立／全為安全房時往同 realm fallback。
-  spawnRooms(sect) {
+  // v127：成員可宣告自己的出沒板塊（member.zone），該板塊有房時優先，否則 fallback 本派主城（同界）。
+  spawnRooms(sect, member = null) {
     const all = this.region(sect);
+    if (member?.zone && member.zone !== sect.zone) {
+      const mz = all.filter((r) => r.zone === member.zone);
+      if (mz.length) return mz;
+    }
     const home = all.filter((r) => r.zone === sect.zone);
     if (home.length) return home;
     if (all.length) return all;
@@ -171,7 +182,7 @@ export default {
     return [];
   },
 
-  // ---------- v126：三界模擬玩家（64 派 218 位）同步 ----------
+  // ---------- v126/v127：三界模擬玩家（64 派 234 位）同步 ----------
   sanjieRealms() {
     const w = this.world;
     return ['renjie', 'lingjie', 'xianjie'].filter((r) => (r === 'renjie' ? w.renjieInstalled : r === 'lingjie' ? w.lingjieInstalled : w.xianjieInstalled));

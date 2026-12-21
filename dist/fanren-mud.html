@@ -2254,7 +2254,7 @@ class World {
     }
     // v94：222 位模擬玩家啟動防重名（不改世界狀態；只讀目前存活且在場的模擬玩家）。
     const sims = this.d.sim?.all?.() || [];
-    // v126：三界（靈界 12＋人界 11＋仙界 16）模式改以 64 門派 218 位模擬玩家為準。
+    // v126/v127：三界（靈界 12＋人界 11＋仙界 16）模式改以 64 門派 234 位模擬玩家為準。
     const sanjieSims = !!this.d.sim?.sanjieActive?.();
     const expectedSims = sanjieSims ? SANJIE_SIM_PLAYER_COUNT : (pure ? LINGJIE_SIM_PLAYER_COUNT : this.lingjieInstalled ? EXPECTED_SIM_PLAYERS + LINGJIE_SIM_PLAYER_COUNT : EXPECTED_SIM_PLAYERS);
     if (sims.length !== expectedSims) {
@@ -22964,10 +22964,10 @@ const LINGJIE_ZONE_IDS = Object.freeze([
 ]);
 
 const LINGJIE_ROOM_QUOTA = Object.freeze({
-  'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 24, 'w-lingjie-feiling': 18,
-  'w-lingjie-fengyuan-clans': 18, 'w-lingjie-diyuan': 18, 'w-lingjie-leiming': 22,
-  'w-lingjie-xuetian': 26, 'w-lingjie-lingzu': 22, 'w-lingjie-wilds': 26,
-  'w-lingjie-guanghan': 16, 'w-lingjie-minghe': 18, 'w-lingjie-mojie': 28,
+  'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 26, 'w-lingjie-feiling': 22,
+  'w-lingjie-fengyuan-clans': 22, 'w-lingjie-diyuan': 22, 'w-lingjie-leiming': 24,
+  'w-lingjie-xuetian': 26, 'w-lingjie-lingzu': 24, 'w-lingjie-wilds': 26,
+  'w-lingjie-guanghan': 18, 'w-lingjie-minghe': 19, 'w-lingjie-mojie': 28,
 });
 
 const LINGJIE_BLOCKS = Object.freeze([
@@ -23762,10 +23762,11 @@ __exports.default = WUZI_PUPPET_TOME;
 Object.defineProperty(__exports, "WUZI_PUPPET_TOME", { enumerable: true, get: () => WUZI_PUPPET_TOME });
 };
 __defs["core/content/sanjie-sim.js"] = function (__exports, __require) {
-// v126《凡人修仙傳》三界模擬玩家總表：人界 25 派 82 位、靈界 22 派 78 位、仙界 17 派 58 位，
-// 合計 64 門派、218 位；每派嚴格 2–5 人（靈界天淵外門由 6 收斂為 5）。
+// v126《凡人修仙傳》三界模擬玩家總表：人界 25 派 88 位、靈界 22 派 84 位、仙界 17 派 62 位，
+// 合計 64 門派、234 位（v127 三界各補 6／6／4 位）；每派嚴格 2–5 人（靈界天淵外門由 6 收斂為 5）。
 // 每位模擬玩家都落在所屬位面的本宗門所在板塊（zone）內：本宗門＋同板塊坊市／練功區，
 // 不跨位面、不進安全房（客棧／傳送殿／新手出生房等皆為 safe，sim.region 會排除）。
+// v127 新增成員另可宣告出沒板塊 zone 與建議落腳房（home／roomName）；該板塊尚未掛載時 fallback 同界主城。
 // 本檔只提供資料與組裝（不掛世界）；sim.js 依世界已掛載位面（靈界／人界／仙界）過濾後安裝原型。
 const { RENJIE_SECT_ARTS, RENJIE_ARTS } = __require("core/content/renjie-arts.js");
 const { LINGJIE_SECT_ARTS, LINGJIE_ARTS, lingjieManualId } = __require("core/content/lingjie-arts.js");
@@ -23807,10 +23808,12 @@ const SANJIE_WEAPON = Object.freeze({
 
 const WORLD_NAME = { renjie: '凡人修仙傳・人界篇', lingjie: '凡人修仙傳・靈界篇', xianjie: '凡人修仙傳・仙界篇' };
 
-// [id, 門派名, 主城房（zone 由房 id 前綴推得）, 出手類別, [[姓名, 性別, 等級], …]]
-// 人界 25 派 82 位（L5–L1050）：5 人 4 派＝20、4 人 5 派＝20、3 人 10 派＝30、2 人 6 派＝12。
+// [id, 門派名, 主城房（zone 由房 id 前綴推得）, 出手類別, [[姓名, 性別, 等級, 新增選項?], …]]
+// 成員一律按等級由低到高輸出。v127 補入的成員以第 4 欄 opts 標記 key（m<新總人數>）、rankIndex、出沒板塊 zone
+// 與建議落腳房 home／roomName；原成員沿用舊 rankIndex（原 2 人派補 rankIndex 2、原 3 人派補 1 或 3、原 4 人派補 2）。
+// 人界 25 派 88 位（L5–L1050）：5 人 6 派＝30、4 人 4 派＝16、3 人 12 派＝36、2 人 3 派＝6。
 const RENJIE_SPECS = [
-  // ── 5 人（4 派）──
+  // ── 5 人（6 派）──
   ['rj-huangfeng', '黃楓谷', 'w-renjie-yueguo/yuelu-hall', 'sword', [
     ['葉青楓', 'm', 20], ['韓松雲', 'm', 180], ['柳清漪', 'f', 420], ['秦望崖', 'm', 620], ['楚雲霄', 'm', 820],
   ]],
@@ -23823,26 +23826,29 @@ const RENJIE_SPECS = [
   ['rj-dajin-tianmo', '大晉天魔宗', 'w-renjie-dajin/tianmo-main-hall', 'unarmed', [
     ['呼延夜', 'm', 300], ['厲九幽', 'm', 520], ['墨玄煞', 'm', 720], ['陰無極', 'm', 900], ['血無涯', 'm', 1050],
   ]],
-  // ── 4 人（5 派）──
   ['rj-yanyue', '掩月宗', 'w-renjie-yueguo/yanyue-main-hall', 'spells', [
     ['雲清月', 'f', 60], ['蘇挽月', 'f', 320], ['楚含煙', 'f', 600], ['溫如玉', 'f', 850],
+    ['霓裳仙子', 'f', 480, { key: 'm5', rankIndex: 2, zone: 'w-renjie-yueguo', home: 'w-renjie-yueguo/yanyue-qiongguai-tower' }],
   ]],
+  ['rj-xiaoji', '小極宮', 'w-renjie-beiji/xiaoji-hanli-dais', 'spells', [
+    ['凌霜華', 'f', 180], ['寒江月', 'f', 450], ['白冰璃', 'f', 700], ['雪凝霜', 'f', 960],
+    ['寒璃仙子', 'f', 580, { key: 'm5', rankIndex: 2, zone: 'w-renjie-beiji', home: 'w-renjie-beiji/xiaoji-hanli-spire' }],
+  ]],
+  // ── 4 人（4 派）──
   ['rj-nixing', '逆星盟', 'w-renjie-neixinghai/nixing-altar', 'unarmed', [
     ['厲逆天', 'm', 200], ['陰九宸', 'm', 480], ['墨天煞', 'm', 720], ['夜無歸', 'm', 950],
   ]],
   ['rj-mulan', '慕蘭法士部族', 'w-renjie-mulan/zhong-shenshi-camp', 'blade', [
     ['仲孫烈', 'm', 220], ['祝青鷹', 'm', 500], ['畢寒鴉', 'm', 720], ['樂靈溪', 'f', 990],
   ]],
-  ['rj-xiaoji', '小極宮', 'w-renjie-beiji/xiaoji-hanli-dais', 'spells', [
-    ['凌霜華', 'f', 180], ['寒江月', 'f', 450], ['白冰璃', 'f', 700], ['雪凝霜', 'f', 960],
-  ]],
   ['rj-yinluo', '陰羅宗', 'w-renjie-dajin/yinluo-main-hall', 'unarmed', [
     ['陰九冥', 'm', 160], ['鬼莫愁', 'm', 420], ['幽羅剎', 'f', 680], ['玄屍子', 'm', 920],
   ]],
-  // ── 3 人（10 派）──
   ['rj-lingshou', '靈獸山', 'w-renjie-yueguo/lingshou-main-hall', 'spells', [
     ['萬青山', 'm', 40], ['熊羆', 'm', 240], ['鹿青崖', 'm', 500],
+    ['御靈子', 'm', 140, { key: 'm4', rankIndex: 1, zone: 'w-renjie-yueguo', home: 'w-renjie-yueguo/lingshou-gate' }],
   ]],
+  // ── 3 人（12 派）──
   ['rj-gujian', '古劍門', 'w-renjie-tiannan/gujian-main-hall', 'sword', [
     ['劍無痕', 'm', 70], ['古松風', 'm', 350], ['秦劍霜', 'f', 680],
   ]],
@@ -23870,18 +23876,22 @@ const RENJIE_SPECS = [
   ['rj-dayan', '大衍宗', 'w-renjie-dajin/dayan-remnant-hall', 'spells', [
     ['大衍子', 'm', 140], ['機關客', 'm', 500], ['神識童兒', 'm', 860],
   ]],
-  // ── 2 人（6 派）──
   ['rj-qixuan', '七玄門', 'w-renjie-jingzhou/qixuan-outer-court', 'unarmed', [
     ['墨青玄', 'm', 5], ['石鐵牛', 'm', 60],
-  ]],
-  ['rj-huayi', '化意門', 'w-renjie-tiannan/huayi-main-hall', 'unarmed', [
-    ['化意子', 'm', 300], ['墨毒娘', 'f', 860],
+    ['張鐵柱', 'm', 32, { key: 'm3', rankIndex: 2, zone: 'w-renjie-jingzhou', home: 'w-renjie-jingzhou/qixuan-outer-court' }],
   ]],
   ['rj-miaoyin', '妙音門', 'w-renjie-neixinghai/miaoyin-main-hall', 'spells', [
     ['妙音姬', 'f', 200], ['水雲箏', 'f', 720],
+    // 名冊原題「范靜梅」，與人界妙音門代理門主 NPC 撞名，依不撞名規則改「范靜蘭」。
+    ['范靜蘭', 'f', 460, { key: 'm3', rankIndex: 2, zone: 'w-renjie-neixinghai', home: 'w-renjie-neixinghai/miaoyin-pavilion' }],
   ]],
   ['rj-jiyin', '極陰島', 'w-renjie-waixinghai/jiyin-island', 'spells', [
     ['陰煞童', 'm', 180], ['骨娘子', 'f', 760],
+    ['烏煞子', 'm', 480, { key: 'm3', rankIndex: 2, zone: 'w-renjie-waixinghai', home: 'w-renjie-waixinghai/jiyin-island' }],
+  ]],
+  // ── 2 人（3 派）──
+  ['rj-huayi', '化意門', 'w-renjie-tiannan/huayi-main-hall', 'unarmed', [
+    ['化意子', 'm', 300], ['墨毒娘', 'f', 860],
   ]],
   ['rj-liefeng', '裂風妖島', 'w-renjie-waixinghai/liefeng-island', 'spells', [
     ['風雷客', 'm', 220], ['毒蛟娘', 'f', 840],
@@ -23891,10 +23901,10 @@ const RENJIE_SPECS = [
   ]],
 ];
 
-// 靈界 22 派 78 位（L8–L2015）：5 人 5 派＝25、4 人 5 派＝20、3 人 9 派＝27、2 人 3 派＝6。
+// 靈界 22 派 84 位（L8–L2015）：5 人 7 派＝35、4 人 5 派＝20、3 人 9 派＝27、2 人 1 派＝2。
 // 天淵外門原 6 人收斂為 5；成員名稱沿用 v2.1 靈界模擬玩家（不撞既有 NPC）。
 const LINGJIE_SPECS = [
-  // ── 5 人（5 派）──
+  // ── 5 人（7 派）──
   ['lj-tianyuan-outer', '天淵外門', 'w-lingjie-mortal/tianyuan-outer-yard', 'sword', [
     ['趙鐵山', 'm', 8], ['周青', 'm', 90], ['林小山', 'm', 220], ['陳阿牛', 'm', 340], ['孫翠兒', 'f', 440],
   ]],
@@ -23910,21 +23920,31 @@ const LINGJIE_SPECS = [
   ['lj-niepan', '涅槃聖祖宮', 'w-lingjie-mojie/nirvana-palace', 'spells', [
     ['黑鄂', 'm', 1520], ['碧焰魔使', 'f', 1650], ['赤煞', 'm', 1800], ['玄冥子', 'm', 1970], ['涅槃魔童', 'm', 2015],
   ]],
-  // ── 4 人（5 派）──
   ['lj-baizao', '百造山／千機閣', 'w-lingjie-tianyuan/baizao-pavilion', 'spells', [
     ['千機子', 'm', 500], ['玄青子', 'm', 640], ['公孫杏', 'f', 800], ['魯百巧', 'm', 986],
+    ['墨衡匠師', 'm', 720, { key: 'm5', rankIndex: 2, zone: 'w-lingjie-tianyuan', home: 'w-lingjie-tianyuan/tianyuan-teleport-hall' }],
   ]],
+  ['lj-tianyun', '天雲十三族・晶族殿', 'w-lingjie-xuetian/tianyun-crystal-palace', 'spells', [
+    ['晶族祭司', 'm', 1000], ['赤炎少主', 'm', 1100], ['元磁子', 'm', 1250], ['晶瑩', 'f', 1340],
+    ['晶曜祭師', 'm', 1180, { key: 'm5', rankIndex: 2, zone: 'w-lingjie-fengyuan-clans', home: 'w-lingjie-fengyuan-clans/ten-thousand-scroll-hall' }],
+  ]],
+  // ── 4 人（5 派）──
   ['lj-hualingge', '靈族・化靈閣', 'w-lingjie-lingzu/hualingge', 'spells', [
     ['青蘿', 'f', 460], ['木靈兒', 'f', 520], ['石敢當', 'm', 600], ['水月', 'f', 660],
   ]],
   ['lj-tianling', '天靈城・妖族聖殿', 'w-lingjie-tianyuan/tianling-palace', 'spells', [
     ['冰羽侍兒', 'f', 700], ['狼族少主', 'm', 986], ['霜月妖女', 'f', 1400], ['天狼侍', 'm', 1600],
   ]],
-  ['lj-tianyun', '天雲十三族・晶族殿', 'w-lingjie-xuetian/tianyun-crystal-palace', 'spells', [
-    ['晶族祭司', 'm', 1000], ['赤炎少主', 'm', 1100], ['元磁子', 'm', 1250], ['晶瑩', 'f', 1340],
-  ]],
   ['lj-zhenling', '八荒山・真靈王盟', 'w-lingjie-wilds/bahuang-zhenling-palace', 'spells', [
     ['鐵騎馬', 'm', 1150], ['小白', 'f', 1220], ['柳自在', 'm', 1300], ['車騎恭', 'm', 1368],
+  ]],
+  ['lj-tianlei', '雷鳴・天雷宗', 'w-lingjie-leiming/tianlei-temple', 'spells', [
+    ['林銀屏', 'f', 800], ['金越禪師', 'm', 1368], ['葉穎', 'f', 1500],
+    ['雷冥子', 'm', 1420, { key: 'm4', rankIndex: 3, zone: 'w-lingjie-leiming', home: 'w-lingjie-leiming/thousand-thunder-forge' }],
+  ]],
+  ['lj-linghuang', '靈皇聖殿', 'w-lingjie-lingzu/linghuang-temple', 'spells', [
+    ['木青', 'm', 1020], ['彩流罌', 'f', 1300], ['金靈子', 'm', 2015],
+    ['玄木大祭', 'm', 1650, { key: 'm4', rankIndex: 3, zone: 'w-lingjie-lingzu', home: 'w-lingjie-lingzu/xuantian-star-terrace' }],
   ]],
   // ── 3 人（9 派）──
   ['lj-taiyi', '靈界・太一門', 'w-lingjie-mortal/taiyi-sun-hall', 'sword', [
@@ -23948,27 +23968,23 @@ const LINGJIE_SPECS = [
   ['lj-wuguang', '五光聖族', 'w-lingjie-feiling/wuguang-altar', 'spells', [
     ['五光童子', 'm', 750], ['孔雀明', 'm', 1400], ['青霞', 'f', 1520],
   ]],
-  ['lj-tianlei', '雷鳴・天雷宗', 'w-lingjie-leiming/tianlei-temple', 'spells', [
-    ['林銀屏', 'f', 800], ['金越禪師', 'm', 1368], ['葉穎', 'f', 1500],
+  ['lj-qingyuan', '青元宮', 'w-lingjie-tianyuan/qingyuan-palace', 'sword', [
+    ['海大少', 'm', 1380], ['田飛兒', 'f', 2000],
+    ['齊凌子', 'm', 1680, { key: 'm3', rankIndex: 2, zone: 'w-lingjie-tianyuan', home: 'w-lingjie-tianyuan/qingyuan-sword-terrace' }],
   ]],
-  ['lj-linghuang', '靈皇聖殿', 'w-lingjie-lingzu/linghuang-temple', 'spells', [
-    ['木青', 'm', 1020], ['彩流罌', 'f', 1300], ['金靈子', 'm', 2015],
-  ]],
-  // ── 2 人（3 派）──
   ['lj-shengdao', '人族聖島・長老會', 'w-lingjie-tianyuan/shengdao-hall', 'sword', [
     ['聖島執事', 'm', 1000], ['玉衡道人', 'm', 1300],
+    ['天樞散人', 'm', 1150, { key: 'm3', rankIndex: 2, zone: 'w-lingjie-tianyuan', home: 'w-lingjie-tianyuan/shengdao-pier' }],
   ]],
+  // ── 2 人（1 派）──
   ['lj-shenshi', '天外神識秘宗', 'w-lingjie-wilds/shenshi-sanctum', 'spells', [
     ['心魔子', 'm', 1150], ['幻月散人', 'm', 1368],
   ]],
-  ['lj-qingyuan', '青元宮', 'w-lingjie-tianyuan/qingyuan-palace', 'sword', [
-    ['海大少', 'm', 1380], ['田飛兒', 'f', 2000],
-  ]],
 ];
 
-// 仙界 17 派 58 位（L2050–L4480）：5 人 4 派＝20、4 人 4 派＝16、3 人 4 派＝12、2 人 5 派＝10。
+// 仙界 17 派 62 位（L2050–L4480）：5 人 5 派＝25、4 人 6 派＝24、3 人 1 派＝3、2 人 5 派＝10。
 const XIANJIE_SPECS = [
-  // ── 5 人（4 派）──
+  // ── 5 人（5 派）──
   ['xian-tianting', '天庭', 'w-xianjie-tianting/lingxiao-step-1', 'spells', [
     ['金闕仙官', 'm', 3660], ['凌霄神將', 'm', 3880], ['紫微仙使', 'f', 4050], ['司天元君', 'f', 4260], ['御雷仙君', 'm', 4480],
   ]],
@@ -23981,10 +23997,11 @@ const XIANJIE_SPECS = [
   ['xian-jinyuan', '金源仙宮', 'w-xianjie-jinyuan/jinyuan-south-gate', 'sword', [
     ['分光劍使', 'm', 2460], ['金闕劍童', 'm', 2800], ['銳金仙官', 'm', 3200], ['鎏金道人', 'm', 3700], ['赤金劍姬', 'f', 4200],
   ]],
-  // ── 4 人（4 派）──
   ['xian-wuchang', '無常盟', 'w-xianjie-heitu/wuchang-store-front', 'blade', [
     ['面具行者', 'm', 2050], ['匿影使者', 'f', 2500], ['無常客', 'm', 3100], ['追魂仙童', 'm', 3700],
+    ['玄面執事', 'm', 2800, { key: 'm5', rankIndex: 2, zone: 'w-xianjie-heifeng', roomName: '黑風海域無常分舵' }],
   ]],
+  // ── 4 人（6 派）──
   ['xian-hui', '灰界三大勢力', 'w-xianjie-huijie/huijie-yinyang-rift', 'spells', [
     ['九幽使者', 'm', 3150], ['陰煞道人', 'm', 3400], ['灰界行者', 'm', 3800], ['修羅鬼姬', 'f', 4100],
   ]],
@@ -23994,16 +24011,19 @@ const XIANJIE_SPECS = [
   ['xian-jiuyuan', '九元觀', 'w-xianjie-zhongtu/jiuyuan-gate', 'spells', [
     ['鎖天陣師', 'm', 3300], ['玄天寶使', 'm', 3600], ['九元道人', 'm', 4000], ['御寶仙童', 'm', 4400],
   ]],
-  // ── 3 人（4 派）──
   ['xian-cangliu', '蒼流宮', 'w-xianjie-beihan/cangliu-front-hall', 'spells', [
     ['冥寒劍使', 'm', 2200], ['玄冰道人', 'm', 2600], ['蒼流仙子', 'f', 3100],
+    ['寒淵劍使', 'm', 2850, { key: 'm4', rankIndex: 3, zone: 'w-xianjie-beihan', roomName: '蒼流宮主殿' }],
   ]],
   ['xian-fuling', '伏凌宗', 'w-xianjie-beihan/fuling-gate', 'sword', [
     ['玄煞劍客', 'm', 2200], ['九幽劍使', 'm', 2700], ['伏凌道人', 'm', 3200],
+    ['凌霄魔劍', 'm', 2950, { key: 'm4', rankIndex: 3, zone: 'w-xianjie-beihan', roomName: '伏凌宗劍峰' }],
   ]],
   ['xian-shengkui', '聖傀門', 'w-xianjie-beihan/shengkui-beihan-post', 'spells', [
     ['千傀使者', 'm', 2280], ['傀儡師', 'm', 2800], ['御神童子', 'm', 3300],
+    ['金甲傀將', 'm', 3050, { key: 'm4', rankIndex: 3, zone: 'w-xianjie-beihan', roomName: '聖傀門傀儡殿' }],
   ]],
+  // ── 3 人（1 派）──
   ['xian-shijia', '魔域石家', 'w-xianjie-moyu/shijia-ancestral-court', 'blade', [
     ['裂空刀客', 'm', 2700], ['銀罡衛士', 'm', 3200], ['聖魔石童', 'm', 4100],
   ]],
@@ -24061,19 +24081,27 @@ function buildSect(realm, [id, name, home, cat, memberRows], index) {
     ...Object.fromEntries(mainArts.map((a) => [a, 10])),
   };
   const zone = String(home).split('/')[0] || SANJIE_ZONE_FALLBACKS[realm][0];
-  const members = memberRows.map(([mName, g, level], i) => {
-    const n = memberRows.length;
-    const rankIdx = n > 1 ? Math.round((i * (ladder.length - 1)) / (n - 1)) : 0;
+  const baseEng = id.replace(/^[a-z]+-/, '').replace(/-/g, '');
+  // v127：原成員沿用舊 n 人公式的 rankIndex；新增成員（第 4 欄 opts）用名冊指定 rankIndex 與 key。
+  const origCount = memberRows.filter((r) => !r[3]).length;
+  const members = memberRows.map(([mName, g, level, o = {}], i) => {
+    const rankIdx = Number.isInteger(o.rankIndex)
+      ? o.rankIndex
+      : (origCount > 1 ? Math.round((i * (ladder.length - 1)) / (origCount - 1)) : 0);
+    const key = o.key || `m${i + 1}`;
     return {
-      key: `m${i + 1}`,
+      key,
       name: mName,
-      eng: `${id.replace(/^[a-z]+-/, '').replace(/-/g, '')}${i + 1}`,
+      eng: `${baseEng}${key.replace(/^m/, '')}`,
       gender: g === 'f' ? 'female' : 'male',
       level,
       rank: ladder[rankIdx],
       rankIndex: rankIdx,
+      zone: o.zone || zone,
+      ...(o.home ? { home: o.home } : {}),
+      ...(o.roomName ? { roomName: o.roomName } : {}),
     };
-  });
+  }).sort((a, b) => a.level - b.level);
   const levels = [Math.min(...members.map((m) => m.level)), Math.max(...members.map((m) => m.level))];
   const bonusDrops = realm === 'lingjie'
     ? [{ item: `w-lingjie-tianyuan/${id.replace(/^lj-/, '')}-token`, chance: 0.15 }]
@@ -24100,7 +24128,7 @@ const SANJIE_XIANJIE_SIM_SECTS = Object.freeze(xianjieSects);
 const SANJIE_SIM_SECTS = Object.freeze([...renjieSects, ...lingjieSects, ...xianjieSects]);
 const SANJIE_SIM_BY_ID = Object.freeze(Object.fromEntries(SANJIE_SIM_SECTS.map((s) => [s.id, s])));
 const SANJIE_SIM_MEMBERS = Object.freeze(SANJIE_SIM_SECTS.flatMap((s) => s.members.map((m) => Object.freeze({
-  ...m, sect: s.id, sectName: s.name, realm: s.realm, zone: s.zone, home: s.home,
+  ...m, sect: s.id, sectName: s.name, realm: s.realm, zone: m.zone || s.zone, home: m.home || s.home,
 }))));
 
 const SANJIE_SIM_COUNTS = Object.freeze({
@@ -24109,7 +24137,7 @@ const SANJIE_SIM_COUNTS = Object.freeze({
   xianjie: Object.freeze({ sects: xianjieSects.length, members: xianjieSects.reduce((n, s) => n + s.memberCount, 0) }),
 });
 const SANJIE_SIM_SECT_COUNT = SANJIE_SIM_SECTS.length; // 64
-const SANJIE_SIM_PLAYER_COUNT = SANJIE_SIM_MEMBERS.length; // 218
+const SANJIE_SIM_PLAYER_COUNT = SANJIE_SIM_MEMBERS.length; // 234
 const SANJIE_SIM_MAX_PER_SECT = Math.max(...SANJIE_SIM_SECTS.map((s) => s.memberCount)); // 5
 const SANJIE_SIM_MIN_PER_SECT = Math.min(...SANJIE_SIM_SECTS.map((s) => s.memberCount)); // 2
 
@@ -25078,7 +25106,7 @@ ${originLines}
   大境界鎖頂依序 L1110／L1368／L1687／L2026；越級公式 ΔL = min(floor((Lm−Lp)/2×k),60)，傷害佔比 k≥30%。
   仙界預留：L2027–L2344 真仙／L2345–L2788 金仙／L2789–L3455 太乙／L3456–L4320 大羅／L4321–L4599 道祖（active=false，全宇宙終極上限 L4599）。
 
-【靈界 266 房・十二大板塊 2D／垂直地理（aura: spirit_rich）】
+【靈界 287 房・十二大板塊 2D／垂直地理（aura: spirit_rich）】
 ${LINGJIE_BLOCKS.map((b) => `  ${b.index === 0 ? '板塊零' : `板塊${['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一'][b.index - 1]}`}・${b.name}（${b.levels}，中心 (${b.center.join(',')})）：${b.desc}`).join('\n')}
   風元大陸 (0,0,0) 為人族邊陲與四宗外門；天淵城 (+4,+1,0)、飛靈聖城 (+8,+1,0)、角蚩雲城 (-4,+1,0)、地淵深層七層 (0,0,-4)、雷鳴大陸 (0,+3,0)、血天大陸 (0,+6,0)、靈族聖境 (+4,-2,0)、蠻荒世界 (0,-4,0)；外掛廣寒界 (-3,+2,+1)、冥河苦靈島 (-3,-2,0)、魔界聖域前線 (-2,-5,-1)。
   板塊內以 2D 羅盤網格（地淵深層為七層立體垂直網格）互逆相連；跨板塊只走 portal 傳送陣；小地圖可切換「靈界總覽圖」。
@@ -26056,7 +26084,7 @@ const LINGJIE_HINTS = Object.freeze({
   lingjie_wash: '【雷鳴大陸・洗靈池】洗靈池可以真靈精血提純主靈根（純度 +8%），或額外覺醒 1 種副異靈根（風／雷／冰／暗，終身一次）。輸入 {HIY}wash{NOR} 查看池畔說明；wash purify 提純、wash awaken 風 覺醒副靈根。偽靈根於大乘後期（L1688+）可倚副靈根反超。',
   lingjie_maliang: '【風元血祭・戰前整備】血祭魔王馬良乃真仙下界，血祭護盾極厚！出戰前確認：① 已習並激發《辟邪神雷》破血祭護盾（青元宮本脈）；② 三槽化身部署蟹道人／天煞魔屍／五子同心魔（以魔匣／魔幡操縱的 deploy 實體，五魔合擊）；③ 出戰靈獸位換上火須子（L1688+）；④ 神識海寄宿魔光（L1688+，免疫幻術並破馬良血祭法陣 +25%）；⑤ 六格法寶輪盤四寶齊出與驚蟄十二變法相就緒。',
     lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！仙界篇已開啟（L2027–L4599）：渡飛昇雷劫入真仙，踏入仙界十六大板塊；所有真靈血脈、法寶與破境底蘊皆可帶入仙界。',
-  lingjie_started: '【靈界篇 v1.26 浩瀚靈界】你已踏入獨立續作 fanren-mud：12 大板塊 266 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
+  lingjie_started: '【靈界篇 v1.26 浩瀚靈界】你已踏入獨立續作 fanren-mud：12 大板塊 287 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
 });
 
 const MALIANG_CHECKLIST = Object.freeze([
@@ -28672,7 +28700,7 @@ const { augmentLingjieLegends } = __require("core/content/lingjie-legends.js");
 const { LINGJIE_NPC_ARTS, LINGJIE_ARTS } = __require("core/content/lingjie-arts.js");
 
 const LINGJIE_ZONE_IDS = Object.freeze(LINGJIE_BLOCKS.map((b) => b.zone));
-const LINGJIE_ROOM_COUNT = 266;
+const LINGJIE_ROOM_COUNT = 287;
 const LINGJIE_ZONES = [];
 
 const T = 'w-lingjie-tianyuan/';
@@ -29679,6 +29707,7 @@ const { augmentLingjieOriginalSaga } = __require("core/content/lingjie-original-
 const { augmentLingjieAbyss } = __require("core/content/lingjie-abyss.js");
 const { LINGJIE_NPC_ARTS, LINGJIE_ARTS } = __require("core/content/lingjie-arts.js");
 const { applyLingjieV126Reblock, buildLingjieV126RoomMoves, LINGJIE_V126_NEW_ROOM_IDS } = __require("core/content/lingjie-v126-reblock.js");
+const { applyLingjieV127Expand, V127_PINS } = __require("core/content/lingjie-v127-expand.js");
 
 const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
 const item = (name, desc, extra = {}) => ({
@@ -30534,8 +30563,11 @@ function augmentLingjieWorldV21(zones) {
   reblockLingjieZones(byId, zones);
   // v126：12 大板塊／266 房正名與擴容（飛靈／地淵獨立、魔界邊境併入魔界、補 33 房）。
   applyLingjieV126Reblock(byId, zones);
+  // v127：12 大板塊／287 房擴容（天淵 2＋飛靈 4＋角蚩雲城 4＋地淵 4＋雷鳴 2＋靈族 2＋廣寒 2＋冥河 1）。
+  applyLingjieV127Expand(byId);
   // 4) v2.2：廢除橫向直線蛇行。改由八大板塊各別載入顯式 (x,y,z) 座標、方向出口與跨大陸傳送陣。
-  const geo = applyLingjieV22Geography(byId);
+  //    v127 新房以 V127_PINS 顯式座標接上既有房，既有 266 房座標維持不變。
+  const geo = applyLingjieV22Geography(byId, V127_PINS);
   return { npcs, roomCount: geo.roomCount, portalCount: geo.portalCount };
 }
 
@@ -30547,7 +30579,7 @@ Object.defineProperty(__exports, "augmentLingjieWorldV21", { enumerable: true, g
 Object.defineProperty(__exports, "LINGJIE_V126_NEW_ROOM_IDS", { enumerable: true, get: () => LINGJIE_V126_NEW_ROOM_IDS });
 };
 __defs["core/content/lingjie-v22-geo.js"] = function (__exports, __require) {
-// 凡人修仙傳・靈界篇 v1.26：12 大板塊（266 房）的 2D／垂直地理、互逆出口與跨板塊傳送陣。
+// 凡人修仙傳・靈界篇 v1.27：12 大板塊（287 房）的 2D／垂直地理、互逆出口與跨板塊傳送陣。
 // 座標慣例：x 向東為正、向西為負；y 向南為正、向北為負；z 為垂直高度（正為上層、負為地淵），地表為 0。
 // 所有 room id 均為 zone 內本地 id。板塊中心座標取自 LINGJIE_BLOCKS.center。
 // 本檔不依賴世界是否已載入；applyLingjieV22Geography 在所有房間（含原著名場、地淵七層與魔界聖域）建立完成後，
@@ -30564,13 +30596,13 @@ const LINGJIE_FLOOR_NAMES = Object.freeze({
 
 // 地淵七層每房所屬樓層（1–7）；未列者依房序補到最後一層。
 const LINGJIE_DIYUAN_LAYERS = Object.freeze({
-  'diyuan-gate': 1, 'diyuan-layer-1': 1,
+  'diyuan-gate': 1, 'diyuan-layer-1': 1, 'diyuan-guard-outpost': 1,
   'diyuan-second-layer': 2, 'diyuan-wind-rift': 2, 'diyuan-bone-marsh': 2,
-  'diyuan-qingmu-hall': 3, 'diyuan-lair': 3, 'diyuan-thunder-wood': 3,
+  'diyuan-qingmu-hall': 3, 'diyuan-lair': 3, 'diyuan-thunder-wood': 3, 'diyuan-green-vine-cave': 3,
   'diyuan-layer-4': 4, 'diyuan-yinling-hall': 4, 'diyuan-demon-stone-forest': 4,
   'diyuan-zixue-cavern': 5, 'diyuan-yaowang-side-hall': 5, 'diyuan-puppet-grave': 5,
-  'diyuan-yinjia-pool': 6, 'diyuan-sixth-gate': 6,
-  'diyuan-minghe-dark-mouth': 7, 'diyuan-nether-ferry': 7,
+  'diyuan-yinjia-pool': 6, 'diyuan-sixth-gate': 6, 'diyuan-yinjia-altar': 6,
+  'diyuan-minghe-dark-mouth': 7, 'diyuan-nether-ferry': 7, 'diyuan-minghe-abyss': 7,
 });
 
 // 每個板塊的 2D 羅盤網格寬度（杜絕單軸長廊，讓板塊內每房都有水平＋垂直十字路口）。
@@ -30706,9 +30738,11 @@ function clearLayout(layout) {
 }
 
 /**
- * 套用 v1.26 的 12 板塊 2D／垂直地理。回傳 roomCount（12 板塊合計 266）與 portalCount。
+/**
+ * 套用 v1.27 的 12 板塊 2D／垂直地理。回傳 roomCount（12 板塊合計 287）與 portalCount。
+ * pins：v127 擴容新房的固定座標與相鄰既有房（不參與板塊網格排列，故既有 266 房座標不變）。
  */
-function applyLingjieV22Geography(byId) {
+function applyLingjieV22Geography(byId, pins = {}) {
   let roomCount = 0, portalCount = 0;
   for (const block of LINGJIE_BLOCKS) {
     const zone = byId.get(block.zone);
@@ -30717,12 +30751,20 @@ function applyLingjieV22Geography(byId) {
     layout.name = block.name;
     clearLayout(layout);
     const ids = Object.keys(zone.rooms || {});
+    const pinMap = pins?.[block.zone] || {};
+    const gridIds = ids.filter((rid) => !pinMap[rid]);
     const center = block.center || [0, 0, 0];
     const built = block.zone === 'w-lingjie-diyuan'
-      ? layeredLayout(ids, center)
-      : gridLayout(ids, GRID_WIDTH[block.zone], center);
+      ? layeredLayout(gridIds, center)
+      : gridLayout(gridIds, GRID_WIDTH[block.zone], center);
     Object.assign(layout.coords, built.coords);
     layout.edges.push(...built.edges);
+    // v127 擴容新房：寫入固定座標並接上對照表指定的既有房。
+    for (const [rid, pin] of Object.entries(pinMap)) {
+      if (!zone.rooms[rid]) continue;
+      layout.coords[rid] = [...pin.coords];
+      if (pin.link) layout.edges.push([pin.link, rid]);
+    }
     // 初始化每房座標與空出口／傳送陣。
     for (const rid of ids) {
       const room = zone.rooms[rid];
@@ -31975,6 +32017,495 @@ Object.defineProperty(__exports, "V126_FINAL_ZONE", { enumerable: true, get: () 
 Object.defineProperty(__exports, "buildLingjieV126RoomMoves", { enumerable: true, get: () => buildLingjieV126RoomMoves });
 Object.defineProperty(__exports, "applyLingjieV126Reblock", { enumerable: true, get: () => applyLingjieV126Reblock });
 Object.defineProperty(__exports, "LINGJIE_V126_NEW_ROOM_IDS", { enumerable: true, get: () => LINGJIE_V126_NEW_ROOM_IDS });
+};
+__defs["core/content/lingjie-v127-expand.js"] = function (__exports, __require) {
+// v127：靈界 12 大板塊擴容（266 → 287 房，新增 21 房）。
+// 依擴容對照表每板塊補房：天淵 +2、飛靈 +4、角蚩雲城 +4、地淵七層 +4、雷鳴 +2、
+// 靈族 +2、廣寒 +2、冥河 +1；其餘板塊（風元 30／血天 26／蠻荒 26／魔界 28）不變。
+// 新房採固定座標（V127_PINS）：皆位於既有板塊網格外緣並與對照表指定既有房相鄰，
+// 因此既有 266 房座標與 exits 完全不受影響；地淵四房按一／三／六／七層落層。
+// 每房補 1–2 隻新房 NPC／妖獸（含中文名、desc、drops、abilities），皆不使用新武功。
+const { LINGJIE_BLOCKS } = __require("core/content/lingjie-sects.js");
+
+const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
+
+// 新房固定座標 [x, y, z] 與相鄰既有房（板塊內本地 id）。
+const V127_PINS = Object.freeze({
+  'w-lingjie-tianyuan': Object.freeze({
+    'tianyuan-qingming-guard': Object.freeze({ coords: Object.freeze([7, 3, 0]), link: 'tianyuan-south-gate' }),
+    'qingyuan-sword-terrace': Object.freeze({ coords: Object.freeze([7, 1, 0]), link: 'qingyuan-palace' }),
+  }),
+  'w-lingjie-feiling': Object.freeze({
+    'tianpeng-wind-cliff': Object.freeze({ coords: Object.freeze([11, 2, 0]), link: 'tianpeng-outer-forest' }),
+    'yuelong-cloud-pool': Object.freeze({ coords: Object.freeze([11, 1, 0]), link: 'yuelong-palace' }),
+    'feiling-true-spirit-altar': Object.freeze({ coords: Object.freeze([11, 0, 0]), link: 'feiling-sacred-palace' }),
+    'jinyue-star-pavilion': Object.freeze({ coords: Object.freeze([9, -1, 0]), link: 'jinyue-garden' }),
+  }),
+  'w-lingjie-fengyuan-clans': Object.freeze({
+    'yingzu-shadow-pavilion': Object.freeze({ coords: Object.freeze([-7, 2, 0]), link: 'yingzu-dark-market' }),
+    'ten-thousand-scroll-hall': Object.freeze({ coords: Object.freeze([-1, 2, 0]), link: 'ten-thousand-council' }),
+    'jiaochi-blood-altar': Object.freeze({ coords: Object.freeze([-1, 0, 0]), link: 'jiaochi-totem-hall' }),
+    'biying-spirit-barracks': Object.freeze({ coords: Object.freeze([-3, -1, 0]), link: 'biying-arena-forecourt' }),
+  }),
+  'w-lingjie-diyuan': Object.freeze({
+    'diyuan-guard-outpost': Object.freeze({ coords: Object.freeze([0, 1, -1]), link: 'diyuan-gate' }),
+    'diyuan-green-vine-cave': Object.freeze({ coords: Object.freeze([-1, 0, -3]), link: 'diyuan-lair' }),
+    'diyuan-yinjia-altar': Object.freeze({ coords: Object.freeze([0, -1, -6]), link: 'diyuan-yinjia-pool' }),
+    'diyuan-minghe-abyss': Object.freeze({ coords: Object.freeze([0, -1, -7]), link: 'diyuan-minghe-dark-mouth' }),
+  }),
+  'w-lingjie-leiming': Object.freeze({
+    'thousand-thunder-forge': Object.freeze({ coords: Object.freeze([3, 5, 0]), link: 'thousand-thunder-core' }),
+    'wash-spirit-upper-spring': Object.freeze({ coords: Object.freeze([3, 3, 0]), link: 'wash-spirit-pool' }),
+  }),
+  'w-lingjie-lingzu': Object.freeze({
+    'spirit-vein-mine': Object.freeze({ coords: Object.freeze([7, -1, 0]), link: 'spirit-stone-mother-vein' }),
+    'xuantian-star-terrace': Object.freeze({ coords: Object.freeze([7, -2, 0]), link: 'xuantian-altar' }),
+  }),
+  'w-lingjie-guanghan': Object.freeze({
+    'guanghan-ice-corridor': Object.freeze({ coords: Object.freeze([0, 3, 1]), link: 'guanghan-palace-ruins' }),
+    'guanghan-star-mirror-hall': Object.freeze({ coords: Object.freeze([0, 2, 1]), link: 'guanghan-core-palace' }),
+  }),
+  'w-lingjie-minghe': Object.freeze({
+    'kuling-ancient-sword-pool': Object.freeze({ coords: Object.freeze([0, -2, 0]), link: 'kuling-sword-valley' }),
+  }),
+});
+
+// 新房專屬掉落道具（點名於對照表者：玄鬼陰晶／廣寒殘片／古修劍意殘魂／辟邪神雷礦）。
+const V127_ITEMS = Object.freeze({
+  'w-lingjie-diyuan': Object.freeze({
+    'xuangui-yinjing': Object.freeze({
+      name: '玄鬼陰晶', desc: '陰甲玄鬼王護法以萬年陰煞凝成的玄黑晶核，入手冰寒刺骨，是煉製陰煞法寶與地淵丹藥的上品材料。',
+      type: 'misc', unit: '枚', weight: 1, value: 180000, ids: ['玄鬼陰晶', 'xuangui yinjing'],
+    }),
+  }),
+  'w-lingjie-leiming': Object.freeze({
+    'bixie-leikuang': Object.freeze({
+      name: '辟邪神雷礦', desc: '千雷煉器谷深處伴生的辟邪神雷礦脈碎塊，礦面流轉淡紫雷紋，可煉辟邪雷符與雷道法寶。',
+      type: 'misc', unit: '塊', weight: 2, value: 150000, ids: ['辟邪神雷礦', '辟邪雷礦', 'bixie thunder ore'],
+    }),
+  }),
+  'w-lingjie-guanghan': Object.freeze({
+    'guanghan-canpian': Object.freeze({
+      name: '廣寒殘片', desc: '上古星鏡殿崩落的一片星鏡殘片，片面映著不落冷月與廣寒陣紋，可作溫養法寶與煉製仙陣器胚的材料。',
+      type: 'misc', unit: '片', weight: 1, value: 240000, ids: ['廣寒殘片', 'guanghan remnant'],
+    }),
+  }),
+  'w-lingjie-minghe': Object.freeze({
+    'guxiu-jianyi-canhun': Object.freeze({
+      name: '古修劍意殘魂', desc: '苦靈古劍池底沉積的上古劍修劍意殘魂，觸之耳畔劍鳴不絕，可參悟劍意或溫養本命飛劍。',
+      type: 'misc', unit: '縷', weight: 1, value: 220000, ids: ['古修劍意殘魂', '古修劍意', 'jianyi canhun'],
+    }),
+  }),
+});
+
+const ABILITIES = (name, level) => {
+  const boost = level >= 1688 ? 1.16 : 1;
+  return [
+    { name: `${name}・本命神通`, kind: 'damage', mult: 2.4 * boost, chance: 0.2, charge: level >= 987, warn: `{HIR}${name}周身靈光大盛，正在蓄積本命神通！{NOR}`, msg: `$N催動本命靈光，一記「${name}・本命神通」直取$n的$l！` },
+    { name: `${name}・領域鎮壓`, kind: 'aoe', mult: 1.55 * boost, chance: 0.12, msg: `$N展開領域，「${name}・領域鎮壓」向四周橫掃，$n被靈壓逼得連退數步！` },
+    { name: `${name}・回元秘術`, kind: 'heal', amount: 0.14, chance: 0.1, below: 0.55, msg: `$N掐訣運轉回元秘術，周身靈力倒卷，傷勢以肉眼可見的速度恢復。` },
+  ];
+};
+
+const SALVE = { item: 'common/salve', chance: 0.4 };
+const HIDE = { item: 'common/beast-hide', chance: 0.35 };
+
+const NPC = Object.freeze({
+  'w-lingjie-tianyuan': Object.freeze([
+    Object.freeze({
+      key: 'qingming-patrol-commander', name: '青冥衛巡防統領', title: '天淵城青冥衛・巡防統領', level: 1150, gender: 'male',
+      flags: ['nokill', 'guide'], cat: 'sword',
+      desc: '青冥衛巡防統領披玄青重甲、腰懸巡防玉牌，立於營門前校閱巡防名冊；地淵巡查、雷鳴採藥與外城護送的懸賞皆由他張榜派發，初入靈界的修士多來此領取防務懸賞。',
+      drops: [{ item: 'w-lingjie-tianyuan/qingmingwei-token', chance: 0.5 }, SALVE],
+      asks: { '懸賞|防務|任務': '防務懸賞已貼上玉壁：地淵巡查、雷鳴採藥、外城護送，按件計功；先至青冥衛任務殿領牌，再來此覆命。', '青冥衛|規矩': '青冥衛守天淵城內外，凡持牌者皆須登記去向；地淵越深，越要結伴同行。' },
+    }),
+    Object.freeze({
+      key: 'qingyuan-sword-puppet', name: '青元劍傀', title: '青元宮劍氣台試煉傀儡', level: 1480,
+      flags: ['elite', 'machine'], cat: 'sword',
+      desc: '青元行宮劍氣台心插著一具青竹紋石傀，傀儡關節嵌著青元劍符；凡登台者皆須接下它的試劍三招，青元劍意流轉間，石傀出手便是一道青碧劍氣。',
+      drops: [{ item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.4 }, { item: 'w-lingjie-tianyuan/qingyuan-token', chance: 0.25 }],
+      asks: { '青元劍訣|試劍': '登台試劍者，先接我三招；劍意通達則青元符自現。', '來歷|身分': '青元宮劍氣台試煉傀儡，受青元劍訣驅動。' },
+    }),
+  ]),
+  'w-lingjie-feiling': Object.freeze([
+    Object.freeze({
+      key: 'tianpeng-wind-feather-guard', name: '天鵬族風翎衛', title: '天鵬聖族・試風崖羽衛', level: 1040, gender: 'male',
+      flags: ['elite', 'spar'], cat: 'sword', weapon: 'w-lingjie-treasure/potian-chui',
+      desc: '天鵬族風翎衛赤足立於試風崖巔，背後一對金翎隨罡風獵獵張合；他奉族命把守試風崖，凡欲借崖風試煉御風術者，都得先接他一記鵬羽勁。',
+      drops: [{ item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.25 }, HIDE],
+      asks: { '試風崖|御風': '試風崖的罡風能掀翻煉虛修士；站穩了再談御風，否則就別怪我鵬羽無情。', '天鵬族|聖山': '天鵬聖山只認風雷真傳；翎羽台與秘殿皆在聖山之上。' },
+    }),
+    Object.freeze({
+      key: 'gangfeng-spirit-eagle', name: '罡風靈雕', title: '天鵬聖山靈禽', level: 1010, flags: ['animal'], cat: 'unarmed',
+      desc: '罡風靈雕雙翼展開近丈，翎羽如刀，常乘試風崖罡風盤旋不去；牠以崖風煉羽，俯衝時帶起一陣割面風刃。',
+      drops: [HIDE, SALVE],
+    }),
+    Object.freeze({
+      key: 'yunlong-hua-xing-yaoxiu', name: '雲龍化形妖修', title: '越龍雲池・化形妖修', level: 1420, gender: 'male',
+      flags: ['boss', 'spar'], cat: 'spells',
+      desc: '越龍雲池深處盤坐著一位身披雲鱗長袍的化形妖修，額角隱現龍角，周身雲霧隨呼吸聚散；他在池中吐納雲氣多年，脾氣孤傲，非同道者靠近便以雲龍爪相向。',
+      drops: [{ item: 'w-lingjie-tianyuan/yingang-lingxin', chance: 0.35 }, { item: 'common/neili-pill', chance: 0.3 }],
+      asks: { '越龍|雲池': '此池聚的是九天雲氣，非我越龍一脈，休想染指。', '化形|妖修': '妖修化形與人族無異，只是血脈深處仍記著真靈舊名。' },
+    }),
+    Object.freeze({
+      key: 'yunwu-lingjiao', name: '雲霧靈蛟', title: '越龍雲池靈獸', level: 1330, flags: ['animal'], cat: 'unarmed',
+      desc: '雲霧靈蛟通體半透明如凝雲，游動時池面不起波紋，只留下一道淡淡霧痕；牠受化形妖修驅使，見生人便自雲霧中探出蛟首。',
+      drops: [HIDE, { item: 'common/neili-pill', chance: 0.2 }],
+    }),
+    Object.freeze({
+      key: 'zhenling-altar-warden', name: '真靈祭壇守衛', title: '飛靈真靈祭壇・守碑衛士', level: 1210, gender: 'male',
+      flags: ['elite', 'spar'], cat: 'sword',
+      desc: '飛靈真靈祭壇上立著十二面真靈碑，碑面刻著鯤鵬、孔雀、真龍等神獸真形；守衛披羽甲按刀而立，凡登壇者皆須經他許可，方能上前探查十二真靈碑。',
+      drops: [{ item: 'w-lingjie-tianyuan/zhenling-token', chance: 0.2 }, SALVE],
+      asks: { '十二真靈碑|真靈': '十二面真靈碑各自記著一種真靈血脈；碑上真形亮起，便是與你血脈有緣。', '祭壇|飛靈': '祭壇是飛靈族祭祀真靈之所，不容喧嘩；欲近碑者先報來意。' },
+    }),
+    Object.freeze({
+      key: 'jinyue-star-attendant', name: '金悅觀星侍從', title: '金悅觀星閣侍從', level: 860, gender: 'female',
+      flags: ['nokill', 'guide'], cat: 'spells',
+      desc: '金悅觀星閣的侍從身著月白靈裙，手捧星盤侍立階前；閣中供著一面照星古鏡，她替金悅大長老接待登閣觀星的修士，並指點星象陣紋。',
+      drops: [SALVE],
+      asks: { '觀星|星盤': '觀星閣的星盤對照周天星位，夜半靈氣最清時最易看清陣紋走向。', '金悅大長老|金悅仙子': '大長老與金悅仙子皆在飛靈聖城修行；觀星閣由大長老一手建起。' },
+    }),
+    Object.freeze({
+      key: 'star-array-master', name: '星辰法陣師', title: '金悅觀星閣・陣法師', level: 1290, gender: 'male',
+      flags: ['elite', 'spar'], cat: 'spells', weapon: 'common/wand',
+      desc: '星辰法陣師立於閣心星圖之下，十指牽引星芒布成小周天陣；他借星辰靈力推演陣法，見外人闖陣便起星羅困敵。',
+      drops: [{ item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.3 }, SALVE],
+      asks: { '星辰|陣法': '星圖流轉一周天，陣紋便換一重；解陣者須先看懂星位。', '觀星閣|來歷': '觀星閣以星辰法陣聞名飛靈聖城，陣師皆承金悅一脈。' },
+    }),
+  ]),
+  'w-lingjie-fengyuan-clans': Object.freeze([
+    Object.freeze({
+      key: 'yingzu-intel-broker', name: '影族情報商', title: '影族暗影樓情報商', level: 920, gender: 'male',
+      flags: ['nokill', 'guide'], cat: 'spells',
+      desc: '影族情報商一襲灰黑斗篷掩住半張臉，袖中玉簡疊得整整齊齊；暗影樓裡各族消息明碼標價，從海王外海戰船調度到萬族拍賣會風聲，他都能說出三分真相。',
+      drops: [SALVE],
+      asks: { '情報|消息': '消息有三等：街談、玉簡、親歷；價錢也分三等，你要哪一種？', '暗影樓|影族': '影族行事不落形跡，暗影樓便是影族在雲城做買賣的門面。' },
+    }),
+    Object.freeze({
+      key: 'yingzu-silent-assassin', name: '影族無聲客', title: '影族暗影樓・刺客', level: 1180, gender: 'male',
+      flags: ['elite', 'spar'], cat: 'blade', weapon: 'common/iron-blade',
+      desc: '影族無聲客靠著樓柱暗影而立，呼吸細不可聞，短刃反握於袖；他是暗影樓的刺殺好手，接下任務便如影隨形，絕不留聲息。',
+      drops: [{ item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.25 }, SALVE],
+      asks: { '刺殺|任務': '在下的刃只認委託，不認恩怨；你最好別成為委託的對象。', '影族|無聲': '影族刺客若讓你聽見腳步聲，那便是故意讓你聽見的。' },
+    }),
+    Object.freeze({
+      key: 'wanzu-scripture-elder', name: '萬族典籍長老', title: '萬族盟典籍殿・長老', level: 1520, gender: 'male',
+      flags: ['nokill', 'guide'], cat: 'spells',
+      desc: '萬族盟典籍殿中玉簡架高及殿頂，萬族典籍長老手持玉拂，正逐卷校對百族源流；殿中藏著《靈界百族考》，凡來查閱各族淵源與血脈傳承者，他皆耐心指點。',
+      drops: [SALVE, { item: 'w-lingjie-tianyuan/qingmingwei-token', chance: 0.1 }],
+      asks: { '靈界百族考|典籍': '百族考自風元人族記至蠻荒八大真靈，各族嫡脈、血祭與遷徙皆在其中。', '萬族盟|議事': '萬族盟以議事壇定盟約，以典籍殿存舊約；問事者先去議事壇。' },
+    }),
+    Object.freeze({
+      key: 'jiaochi-blood-priest', name: '角蚩血祭法師', title: '角蚩族血祭壇・法師', level: 1340, gender: 'male',
+      flags: ['elite', 'spar'], cat: 'spells', weapon: 'common/wand',
+      desc: '角蚩血祭壇以黑珊瑚與獸血築成，壇心血池暗紅翻湧；血祭法師面繪血色角紋，手持骨杖誦唸古咒，將海獸精血導入壇陣，令角蚩戰士越戰越狂。',
+      drops: [{ item: 'w-lingjie-xuetian/xuehai-spirit-crystal', chance: 0.2 }, { item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 0.3 }],
+      asks: { '血祭|角蚩': '血祭壇借海獸精血壯我角蚩戰力；外人若亂闖，便拿你來祭壇。', '海王|外海': '海王外海是角蚩根基，戰船一出百里皆驚。' },
+    }),
+    Object.freeze({
+      key: 'mohua-war-beast', name: '魔化戰獸', title: '角蚩血祭壇・魔化戰獸', level: 1370, flags: ['elite', 'animal'], cat: 'unarmed',
+      desc: '魔化戰獸本是角蚩族馴養的海獸，受血祭壇魔血灌注後鱗甲漆黑、雙瞳泛紅，性情暴烈異常；牠被鎖在血壇石柱間，見生人便猛撞而來。',
+      drops: [{ item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 0.35 }, HIDE],
+    }),
+    Object.freeze({
+      key: 'arena-drill-instructor', name: '擂台演武教頭', title: '碧影演武營・教頭', level: 1620, gender: 'male',
+      flags: ['spar', 'guide'], cat: 'unarmed',
+      desc: '碧影演武營依擂台前庭而設，營中木樁金石半嵌，處處是交手痕跡；演武教頭身形魁梧，赤手拆招間靈力沉重如鼓，負責在萬族強者之戰前篩選登台人選。',
+      drops: [{ item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.3 }, SALVE],
+      asks: { '擂台|強者之戰': '欲登碧影擂台者，先過我這關；連我都接不下，就別去招惹凶司王與佛骨王。', '演武|碧影之約': '碧影之約以武會友，頭名可得仙元護罡秘術，可不是尋常彩頭。' },
+    }),
+  ]),
+  'w-lingjie-diyuan': Object.freeze([
+    Object.freeze({
+      key: 'tianyuan-abyss-garrison', name: '天淵城駐淵衛士', title: '地淵一層・鎮魔哨塔衛士', level: 990, gender: 'male',
+      flags: ['nokill', 'guide'], cat: 'sword',
+      desc: '鎮魔哨塔矗立在地淵一層入口，塔身刻著青冥衛鎮魔雷符；駐淵衛士披青冥衛甲輪值守望，替下淵修士登記出入、補給雷符與丹藥，並指引退淵路線。',
+      drops: [{ item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.2 }, SALVE],
+      asks: { '補給|退淵': '下淵前先在哨塔登記；雷符、丹藥與回城玉符皆可在此補給，撐不住便循 up 撤回一層。', '地淵|鎮魔': '地淵有七層，越往下陰煞越重；青冥衛鎮魔鎖只在哨塔以雷符鎮封。' },
+    }),
+    Object.freeze({
+      key: 'xue-vine-demon', name: '嗜血青藤妖', title: '地淵三層・青藤妖窟妖藤', level: 1460, flags: ['animal'], cat: 'unarmed',
+      desc: '青藤妖窟中暗紅藤蔓攀滿石壁，藤節處生著細密吸盤；嗜血青藤妖以妖血澆養，聞到血氣便自壁間彈射而出，纏住來者便再不鬆開。',
+      drops: [{ item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 0.15 }, HIDE],
+    }),
+    Object.freeze({
+      key: 'diyuan-demon-soldier', name: '地淵妖兵', title: '地淵三層・妖巢巡兵', level: 1070, flags: ['elite'], cat: 'unarmed',
+      desc: '地淵妖兵披著粗糙妖骨甲，手持骨矛在妖窟中巡行；牠們受妖王號令分層駐守，行動間煞氣凝成黑霧，遇上落單修士便成群圍上。',
+      drops: [{ item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 0.2 }, { item: 'w-lingjie-mortal/low-demon-blood', chance: 0.3 }],
+    }),
+    Object.freeze({
+      key: 'yinjia-xuangui-king-guard', name: '陰甲玄鬼王護法', title: '地淵六層・玄鬼祭壇護法', level: 1640, gender: 'male',
+      flags: ['boss', 'spar'], cat: 'spells',
+      desc: '玄鬼祭壇供著一顆漆黑玄鬼珠，壇周陰煞凝成玄甲虛影；陰甲玄鬼王護法披骨甲立於壇前，手持陰晶長戟，替沉睡的玄鬼王擋下一切來者。',
+      drops: [{ item: 'w-lingjie-diyuan/xuangui-yinjing', chance: 0.6 }, { item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 0.5 }],
+      asks: { '玄鬼|祭壇': '玄鬼王尚在沉睡，祭壇不容驚擾；識相的退下，否則留下性命作祭。', '玄鬼陰晶|陰煞': '玄鬼陰晶乃萬年陰煞所凝，尋常法寶沾之靈性盡失。' },
+    }),
+    Object.freeze({
+      key: 'minghe-abyss-beast', name: '冥河深淵陰獸', title: '地淵七層・冥河深淵凶獸', level: 1720, flags: ['boss', 'animal'], cat: 'unarmed',
+      desc: '地淵七層冥河深淵終年寒霧不散，暗河自裂隙湧出；冥河深淵陰獸潛伏淵底，體覆冥水鱗甲，磨牙聲低沉如遠雷，是地淵最深處的合體期凶物。',
+      drops: [{ item: 'w-lingjie-tianyuan/diyuan-yaodan', chance: 0.5 }, { item: 'w-lingjie-tianyuan/yingang-lingxin', chance: 0.3 }],
+    }),
+  ]),
+  'w-lingjie-leiming': Object.freeze([
+    Object.freeze({
+      key: 'thunder-rune-smith', name: '雷紋煉器師', title: '千雷煉器谷・煉器匠師', level: 1220, gender: 'male',
+      flags: ['nokill', 'guide'], cat: 'spells',
+      desc: '千雷煉器谷中熔爐終年不熄，爐火借千雷谷天雷引燃，谷壁礦脈泛著淡紫辟邪雷紋；雷紋煉器師赤膊揮錘，以雷火鍛打法寶胚，見來客便指點何處可採辟邪神雷礦。',
+      drops: [{ item: 'w-lingjie-leiming/thunder-crystal', chance: 0.3 }, SALVE],
+      asks: { '煉器|雷紋': '雷火最宜煉雷道法寶；礦脈就在谷壁，辟邪神雷礦得自礦脈深處。', '辟邪神雷|礦脈': '辟邪雷礦能引神雷淬器，只是礦衛護得緊，想採就得先過牠那一關。' },
+    }),
+    Object.freeze({
+      key: 'bixie-thunder-vein-guard', name: '辟邪雷礦衛', title: '千雷煉器谷・礦脈守衛', level: 1260,
+      flags: ['elite', 'spar'], cat: 'spells',
+      desc: '辟邪神雷礦脈深嵌谷壁，紫雷在礦縫間游走成網；辟邪雷礦衛由雷礦靈氣與古陣共鳴而生，以雷弧封住礦口，不容外人妄採。',
+      drops: [{ item: 'w-lingjie-leiming/bixie-leikuang', chance: 0.5 }, { item: 'w-lingjie-leiming/thunder-crystal', chance: 0.4 }],
+      asks: { '礦脈|辟邪雷礦': '此脈孕育辟邪雷礦，非煉器有道者不得妄取。', '住手|來意': '欲採礦者先問過我手中雷弧。' },
+    }),
+    Object.freeze({
+      key: 'sacred-pool-guard-puppet', name: '聖池守衛傀儡', title: '洗靈池上泉・守池傀儡', level: 1080,
+      flags: ['elite', 'machine'], cat: 'spells',
+      desc: '洗靈池上泉以青玉欄圍成，泉水自五色靈石間湧出，清冽見底；聖池守衛傀儡立於泉眼之側，甲面刻著洗靈古篆，凡未經洗靈儀式者靠近泉眼便會被雷光格開。',
+      drops: [SALVE, { item: 'w-lingjie-leiming/thunder-crystal', chance: 0.2 }],
+      asks: { '洗靈|上泉': '上泉是洗靈池源頭，雜質尚未沉澱；真正洗靈須入洗靈池，以真靈精血為引。', '守池|傀儡': '吾奉古陣之命守護上泉，不問善惡，只辨令牌。' },
+    }),
+    Object.freeze({
+      key: 'jingling-water-element', name: '淨靈水元素', title: '洗靈池上泉・靈水之精', level: 1010, flags: ['animal'], cat: 'unarmed',
+      desc: '淨靈水元素通體如澄澈泉水凝成，懸浮在上泉泉霧之間；牠吸納洗靈池溢出的淨靈之氣而生，受驚時便化作水箭四散。',
+      drops: [SALVE, { item: 'common/neili-pill', chance: 0.2 }],
+    }),
+  ]),
+  'w-lingjie-lingzu': Object.freeze([
+    Object.freeze({
+      key: 'spirit-ore-mine-spirit', name: '靈石礦靈', title: '靈石母脈深礦・礦靈', level: 1030, flags: ['animal'], cat: 'unarmed',
+      desc: '靈石母脈深礦礦道如脈絡般分岔，石壁靈石成線延伸；靈石礦靈是礦脈靈氣孕育的靈體，形如半透晶團，遇人便噴出細碎礦砂。',
+      drops: [SALVE, { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.2 }],
+    }),
+    Object.freeze({
+      key: 'crystal-shell-rock-demon', name: '晶甲石妖', title: '靈石母脈深礦・晶甲妖', level: 1210, flags: ['elite'], cat: 'unarmed',
+      desc: '晶甲石妖以靈石母脈為軀，通體覆著稜角分明的靈晶甲殼，走動間晶面折射出細碎靈光；牠盤踞深礦脈心，凡動母脈靈石者皆被視為掠奪。',
+      drops: [{ item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.35 }, SALVE],
+      asks: { '母脈|靈石': '母脈孕萬石，取之過度則脈枯；汝等修士貪念不止。', '來歷|身分': '晶甲石妖，靈石母脈靈氣所化。' },
+    }),
+    Object.freeze({
+      key: 'lingzu-star-elder', name: '靈族祭星長老', title: '玄天祭壇觀星台・長老', level: 1680, gender: 'male',
+      flags: ['nokill', 'guide'], cat: 'spells',
+      desc: '玄天祭壇觀星台築於玄天靈樹之側，台面星紋對照周天；靈族祭星長老鬚髮如銀，手持星杖仰望天穹，替靈族記錄星位流轉與玄天祭壇的祭儀。',
+      drops: [SALVE, { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.15 }],
+      asks: { '觀星|星位': '星位每甲子移一宮，玄天祭壇的祭儀便隨星位改易；今夜星象正合祭時。', '玄天靈樹|靈族': '玄天靈樹是靈族本源；祭壇在樹側，非祭儀之日不得妄登。' },
+    }),
+  ]),
+  'w-lingjie-guanghan': Object.freeze([
+    Object.freeze({
+      key: 'guanghan-restriction-ice-puppet', name: '廣寒禁制冰傀', title: '廣寒玉冰長廊・禁制傀儡', level: 1340,
+      flags: ['elite', 'machine'], cat: 'spells',
+      desc: '廣寒玉冰長廊兩壁嵌著千年寒玉，地磚冰紋連成月華陣；廣寒禁制冰傀巡行廊間，通體冰晶凝成，凡觸動禁制者便遭冰棺封身。',
+      drops: [{ item: 'w-lingjie-guanghan/guanghan-canpian', chance: 0.2 }, { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.3 }],
+      asks: { '禁制|長廊': '長廊禁制以月華為鎖，非廣寒令者越界即冰封。', '來歷|身分': '廣寒玉冰長廊禁制冰傀。' },
+    }),
+    Object.freeze({
+      key: 'millennium-cold-jade-spirit', name: '千年寒玉精', title: '廣寒玉冰長廊・寒玉之精', level: 1390, flags: ['animal'], cat: 'unarmed',
+      desc: '千年寒玉精自長廊寒玉壁中凝形而出，形如冰雕小獸，全身透著淡青月華；牠以寒玉靈氣為食，遇敵便吐出一道千年寒氣。',
+      drops: [{ item: 'w-lingjie-guanghan/guanghan-canpian', chance: 0.3 }, HIDE],
+    }),
+    Object.freeze({
+      key: 'ancient-star-mirror-remnant', name: '上古星鏡殘靈', title: '廣寒星鏡殿・星鏡殘靈', level: 1540, gender: 'male',
+      flags: ['boss', 'spar'], cat: 'spells',
+      desc: '廣寒星鏡殿中懸著一面殘破星鏡，鏡面映出上古仙界的星穹；上古星鏡殘靈自鏡影中浮現，周身星紋流轉，守著鏡殿不讓廣寒殘片落於外人之手。',
+      drops: [{ item: 'w-lingjie-guanghan/guanghan-canpian', chance: 0.7 }, { item: 'w-lingjie-tianyuan/fabao-temper-stone', chance: 0.4 }],
+      asks: { '星鏡|廣寒殘片': '星鏡照見上古仙陣，鏡碎之後殘片散落殿中；欲取者先問過鏡中殘靈。', '廣寒界|仙界': '廣寒界原是仙界遺落的一角，月華不落，仙輝猶存。' },
+    }),
+  ]),
+  'w-lingjie-minghe': Object.freeze([
+    Object.freeze({
+      key: 'kuling-remnant-sword-spirit', name: '苦靈殘劍靈', title: '苦靈古劍池・殘劍之靈', level: 1640, gender: 'male',
+      flags: ['boss', 'spar'], cat: 'sword',
+      desc: '苦靈古劍池底沉著數百柄歷代劍修遺劍，池水映著森森劍光；苦靈殘劍靈自萬劍執念中凝形而出，右手虛握一柄殘劍，劍意蒼古凌厲，守著池底古修劍意殘魂。',
+      drops: [{ item: 'w-lingjie-minghe/guxiu-jianyi-canhun', chance: 0.7 }, { item: 'w-lingjie-xuetian/xuehai-spirit-crystal', chance: 0.25 }],
+      asks: { '古劍池|劍意': '此池沉劍數百，每一柄都留著主人的劍意；想取殘魂，先接我一劍。', '古修劍意|殘魂': '古修劍意殘魂是前輩畢生劍道所凝，非劍心通明者不能承受。' },
+    }),
+  ]),
+});
+
+// 新房：[id, 房名, 旗標, 生怪(本地 key 逗號分隔), 描述, { 細節 }]
+const ROOMS = Object.freeze({
+  'w-lingjie-tianyuan': Object.freeze([
+    Object.freeze(['tianyuan-qingming-guard', '天淵城青冥衛營', 'safe,city', 'qingming-patrol-commander',
+      '天淵城青冥衛營紮於南門大道東側，轅門前排著玄青甲巡衛與雷符拒馬；營中防務玉壁列著地淵巡查、雷鳴採藥與外城護送等懸賞，青冥衛巡防統領坐鎮點將台，凡入靈界的修士多先至此領取防務懸賞。',
+      { '地勢': '青冥衛營緊鄰天淵南門大道，南來北往的遁光皆需由此登記；營後甬道直通青冥巡衛營。', '傳聞': '營中防務玉壁的懸賞按件計功，覆命時須回青冥衛任務殿交差。' }]),
+    Object.freeze(['qingyuan-sword-terrace', '青元宮劍氣台', 'safe,outdoor,sect-hall', 'qingyuan-sword-puppet',
+      '青元行宮東側的劍氣台，三十六道青竹劍痕深嵌石台，台心插著一具青元試劍石傀；青元宮弟子常在此試演大庚劍意，青元劍傀受劍訣驅動迎戰來者，接下三招者方可領悟青元劍符。',
+      { '地勢': '劍氣台位於青元行宮之東，台面劍痕由青元宮歷代劍修留下，隱含大庚劍陣之意。', '傳聞': '青元宮劍符封印一縷辟邪雷意，登台試劍過關者可得。' }]),
+  ]),
+  'w-lingjie-feiling': Object.freeze([
+    Object.freeze(['tianpeng-wind-cliff', '天鵬試風崖', 'outdoor', 'tianpeng-wind-feather-guard,gangfeng-spirit-eagle',
+      '天鵬聖山東麓的試風崖，罡風自崖底倒捲而上，崖壁滿是鵬爪抓出的風痕；天鵬族風翎衛立於崖巔試煉御風術，罡風靈雕乘風盤旋，尋常修士未穩住身形便被罡風吹落崖下。',
+      { '地勢': '試風崖緊鄰天鵬外林，風勢自外林一路盤旋至崖頂，是試煉御風術的險地。', '傳聞': '崖頂金翎隨風嗡鳴如雷，天鵬族青年常來此比試御風之術。' }]),
+    Object.freeze(['yuelong-cloud-pool', '越龍雲池', 'safe,outdoor,water', 'yunlong-hua-xing-yaoxiu,yunwu-lingjiao',
+      '越龍雲池藏於越隆大殿東側山谷，池水如鏡終年浮著一層雲氣；雲龍化形妖修盤坐池心吐納雲霧，雲霧靈蛟在池底游弋，池畔石碑刻著越龍一脈化形參悟之法。',
+      { '地勢': '雲池位於越隆大殿以東，山谷靈氣聚而不散，最宜雲系妖修吐納。', '傳聞': '池底通往一處雲脈靈眼，越龍一脈的化形之秘便在此參悟。' }]),
+    Object.freeze(['feiling-true-spirit-altar', '飛靈真靈祭壇', 'safe,outdoor,sect-hall', 'zhenling-altar-warden',
+      '飛靈真靈祭壇上立著十二面真靈碑，碑面刻著鯤鵬、孔雀、真龍等神獸真形；真靈祭壇守衛披羽甲按刀而立，凡登壇者皆須經他許可，方能上前探查十二真靈碑的碑文與血脈共鳴。',
+      { '地勢': '祭壇位於飛靈聖城主殿之東，壇面十二碑按十二地支排列，壇心靈霧繚繞。', '傳聞': '十二真靈碑與驚蟄十二變真靈血譜遙相呼應，碑上真形亮起便知血脈有緣。' }]),
+    Object.freeze(['jinyue-star-pavilion', '金悅觀星閣', 'safe,outdoor', 'jinyue-star-attendant,star-array-master',
+      '金悅觀星閣高懸於金悅靈園以東的星崖上，閣頂開著圓形星窗，閣心一面照星古鏡映著周天星位；金悅觀星侍從與星辰法陣師於閣中記錄星象推演陣法，登閣者多來此請教星陣疑難。',
+      { '地勢': '觀星閣位於金悅靈園之東，星崖地勢高曠，夜間星輝與靈氣交映。', '傳聞': '照星古鏡能映出陣紋流轉之跡，星辰法陣師借此推演小周天陣。' }]),
+  ]),
+  'w-lingjie-fengyuan-clans': Object.freeze([
+    Object.freeze(['yingzu-shadow-pavilion', '影族暗影樓', 'safe,city', 'yingzu-intel-broker,yingzu-silent-assassin',
+      '影族暗影樓矗立於影族暗市西側，樓身以黑木與暗影玉砌成，檐角懸著吸光暗鈴，日光下仍覺樓中幽影重重；影族情報商在樓中出售各族消息，影族無聲客則隱於暗處接下刺殺委託。',
+      { '地勢': '暗影樓位於影族暗市之西，樓下暗渠四通八達，可直通雲城地下密道。', '傳聞': '入暗影樓只問價錢不問來歷；買消息者多，買命者更多。' }]),
+    Object.freeze(['ten-thousand-scroll-hall', '萬族盟典籍殿', 'safe,sect-hall', 'wanzu-scripture-elder',
+      '萬族盟典籍殿坐落於萬族議事壇東側，殿中玉簡架高及殿頂，分門別類記著靈界百族源流、血脈與盟約；萬族典籍長老手持玉拂逐卷校對，凡來查考《靈界百族考》者皆由他指點翻閱。',
+      { '地勢': '典籍殿與萬族議事壇相鄰，議定之盟約皆抄錄一份藏入殿中玉簡架。', '傳聞': '《靈界百族考》記至蠻荒八大真靈，亦載人族、靈族與妖族遷徙舊事。' }]),
+    Object.freeze(['jiaochi-blood-altar', '角蚩族血祭壇', 'outdoor,boss-room', 'jiaochi-blood-priest,mohua-war-beast',
+      '角蚩族血祭壇以黑珊瑚與獸血築成，壇心血池暗紅翻湧，壇柱刻著猙獰角紋；角蚩血祭法師面繪血紋持骨杖誦咒，將海獸精血導入壇陣，魔化戰獸則被鎖在石柱間看守祭壇。',
+      { '地勢': '血祭壇建於角蚩圖騰殿以東的海蝕洞窟，壇心血池與外海潮脈相通。', '傳聞': '血祭壇灌頂的角蚩戰士越戰越狂，但血氣反噬亦重。' }]),
+    Object.freeze(['biying-spirit-barracks', '碧影演武營', 'safe,outdoor', 'arena-drill-instructor',
+      '碧影演武營依碧影擂台前庭西側而設，營中木樁金石半嵌，處處留著交手痕跡；擂台演武教頭赤手拆招間靈力沉重如鼓，負責在萬族強者之戰前考較登台者的身手與膽識。',
+      { '地勢': '演武營與碧影擂台前庭相接，登台者須先入營登記、考較身手。', '傳聞': '萬族強者之戰以碧影之約為名，連克凶司王與佛骨王者可奪仙元護罡秘術。' }]),
+  ]),
+  'w-lingjie-diyuan': Object.freeze([
+    Object.freeze(['diyuan-guard-outpost', '地淵一層・鎮魔哨塔', 'safe,outdoor', 'tianyuan-abyss-garrison',
+      '鎮魔哨塔矗立在地淵一層入口，塔身刻著青冥衛鎮魔雷符，塔頂懸著引路靈燈；天淵城駐淵衛士披甲輪值守望，替下淵修士登記出入、補給雷符與丹藥，並指引退淵路線。',
+      { '地勢': '哨塔位於地淵入口營地之南，是下淵第一道關卡，亦是最後的退路補給點。', '傳聞': '哨塔鎮魔雷符由青冥衛親自更換，雷符一破便意味地淵有變。' }]),
+    Object.freeze(['diyuan-green-vine-cave', '地淵三層・青藤妖窟', 'outdoor', 'xue-vine-demon,diyuan-demon-soldier',
+      '地淵三層的青藤妖窟中暗紅藤蔓攀滿石壁，藤節處生著細密吸盤，妖血沿藤脈滲入石縫；嗜血青藤妖藏於壁間伺機纏人，地淵妖兵手持骨矛在窟中巡行。',
+      { '地勢': '妖窟位於地淵妖巢以西，藤蔓自三層頂壁垂落，遮住了通往深層的岔道。', '傳聞': '妖窟青藤以妖血澆養，越近窟心如血脈搏動，令人心悸。' }]),
+    Object.freeze(['diyuan-yinjia-altar', '地淵六層・玄鬼祭壇', 'outdoor,boss-room', 'yinjia-xuangui-king-guard',
+      '地淵六層的玄鬼祭壇供著一顆漆黑玄鬼珠，壇周陰煞凝成玄甲虛影，壇面刻滿鎮魂鬼紋；陰甲玄鬼王護法披骨甲立於壇前，手持陰晶長戟，替沉睡的玄鬼王擋下一切來者，壇龕中散落著玄鬼陰晶。',
+      { '地勢': '玄鬼祭壇位於陰甲玄鬼潭之北，壇後甬道直通七層冥河深淵，陰氣較六層他處更重。', '傳聞': '玄鬼陰晶乃萬年陰煞凝成，是煉陰煞法寶的上品材料，護法死守不讓外人取走。' }]),
+    Object.freeze(['diyuan-minghe-abyss', '地淵七層・冥河深淵', 'outdoor,boss-room', 'minghe-abyss-beast',
+      '地淵七層的冥河深淵終年寒霧不散，暗河自石壁裂隙湧出，水聲在淵底迴盪如雷；冥河深淵陰獸潛伏淵底，體覆冥水鱗甲，是地淵最深處的高階合體期妖物。',
+      { '地勢': '冥河深淵位於冥河暗口之北，是地淵七層最深的裂隙，暗河由此流向冥河之地。', '傳聞': '七層陰獸吸納冥河煞氣而生，尋常合體修士孤身難敵，須結伴而下。' }]),
+  ]),
+  'w-lingjie-leiming': Object.freeze([
+    Object.freeze(['thousand-thunder-forge', '千雷煉器谷', 'safe,outdoor', 'thunder-rune-smith,bixie-thunder-vein-guard',
+      '千雷煉器谷位於千雷谷核心以東，谷中熔爐終年不熄，爐火借天雷引燃，谷壁礦脈泛著淡紫辟邪雷紋；雷紋煉器師揮錘鍛打法寶胚，辟邪雷礦衛則以雷弧封住礦口，不許外人妄採辟邪神雷礦。',
+      { '地勢': '煉器谷與千雷谷核心雷脈相連，谷壁辟邪神雷礦脈在雷雨中尤為明亮。', '傳聞': '以辟邪神雷礦鍛造的法寶最易承載雷道神通，是雷修必爭之物。' }]),
+    Object.freeze(['wash-spirit-upper-spring', '洗靈池上泉', 'safe,outdoor,water', 'sacred-pool-guard-puppet,jingling-water-element',
+      '洗靈池上泉位於洗靈池源頭，以青玉欄圍成，泉水自五色靈石間湧出，清冽見底、靈霧氤氳；聖池守衛傀儡立於泉眼之側，淨靈水元素懸浮於泉霧間，吸納洗靈池溢出的淨靈之氣。',
+      { '地勢': '上泉是洗靈池源頭，泉脈自雷鳴大陸地底湧出，先經上泉再注入洗靈池。', '傳聞': '上泉之水最宜淨手滌慮，但真正洗靈須入洗靈池，以真靈精血為引。' }]),
+  ]),
+  'w-lingjie-lingzu': Object.freeze([
+    Object.freeze(['spirit-vein-mine', '靈石母脈深礦', 'outdoor', 'spirit-ore-mine-spirit,crystal-shell-rock-demon',
+      '靈石母脈深礦是靈石母礦脈向地底延伸的深層礦道，礦道如脈絡般分岔，石壁靈石成線延伸、越深越純；靈石礦靈在礦道間浮游，晶甲石妖以靈晶甲殼盤踞脈心，不許外人妄取母脈靈石。',
+      { '地勢': '深礦位於靈石母礦脈深處，礦道盤旋向下，越往脈心靈氣越濃、靈壓越重。', '傳聞': '母脈靈石是靈族煉器與布陣的根基，靈族對妄採者從不寬貸。' }]),
+    Object.freeze(['xuantian-star-terrace', '玄天祭壇觀星台', 'safe,outdoor', 'lingzu-star-elder',
+      '玄天祭壇觀星台築於玄天靈樹之側，台面星紋對照周天星斗，台角立著一座刻滿星位的玄天石圭；靈族祭星長老手持星杖仰望天穹，替靈族記錄星位流轉與玄天祭壇的祭儀。',
+      { '地勢': '觀星台位於玄天祭壇以東，地勢高曠，夜間可俯瞰靈族聖境滿天星輝。', '傳聞': '星位每甲子移一宮，玄天祭壇的祭儀便隨星位改易。' }]),
+  ]),
+  'w-lingjie-guanghan': Object.freeze([
+    Object.freeze(['guanghan-ice-corridor', '廣寒玉冰長廊', 'outdoor', 'guanghan-restriction-ice-puppet,millennium-cold-jade-spirit',
+      '廣寒玉冰長廊自廣寒宮遺址向東延伸，兩壁嵌著千年寒玉，地磚冰紋連成月華陣；廣寒禁制冰傀巡行廊間，千年寒玉精自玉壁中凝形而出，凡觸動禁制者便遭冰棺封身。',
+      { '地勢': '長廊位於廣寒宮遺址以東，是通往星鏡殿的必經之道，廊內月華靈氣凝成薄霜。', '傳聞': '長廊禁制以月華為鎖，非廣寒令者越界即冰封，千年來鮮有人能走到廊尾。' }]),
+    Object.freeze(['guanghan-star-mirror-hall', '廣寒星鏡殿', 'outdoor,boss-room', 'ancient-star-mirror-remnant',
+      '廣寒星鏡殿立於廣寒界核心古殿以東，殿中懸著一面殘破星鏡，鏡面映出上古仙界的星穹；上古星鏡殘靈自鏡影中浮現，周身星紋流轉，殿角散落著崩落的廣寒殘片。',
+      { '地勢': '星鏡殿與廣寒核心古殿相鄰，殿心星鏡碎片自成小陣，殿內寒光流轉。', '傳聞': '星鏡原是仙界古陣的樞紐，鏡碎之後殘片散落殿中，殘靈守之不去。' }]),
+  ]),
+  'w-lingjie-minghe': Object.freeze([
+    Object.freeze(['kuling-ancient-sword-pool', '苦靈古劍池', 'outdoor,boss-room', 'kuling-remnant-sword-spirit',
+      '苦靈古劍池位於苦靈島斬靈劍谷以東，池底沉著數百柄歷代劍修遺劍，池水映著森森劍光，劍意自池底滲出如寒霧；苦靈殘劍靈自萬劍執念中凝形而出，守著池底的古修劍意殘魂。',
+      { '地勢': '古劍池位於斬靈劍谷以東的凹谷，池水引自苦靈島海霧，終年不涸。', '傳聞': '池底古修劍意殘魂是前輩畢生劍道所凝，非劍心通明者不能承受。' }]),
+  ]),
+});
+
+function makeRoom(zoneId, [id, name, flagsCsv, spawnCsv, desc, details]) {
+  const block = BLOCK[zoneId];
+  const flags = ['spirit_rich', ...String(flagsCsv || '').split(',').filter(Boolean)];
+  if (flags.includes('boss-room') && !flags.includes('danger')) flags.push('danger');
+  if (flags.includes('temper')) flags.push('tempering-site');
+  return {
+    id, name, zone: zoneId, block: block?.id, region: block?.name, levelBand: block?.levels,
+    desc: desc || `${name}位於${block?.name || ''}（${block?.levels || ''}）。`,
+    flags: [...new Set(flags)], aura: 'spirit_rich', exits: {}, portals: [],
+    spawns: String(spawnCsv || '').split(',').map((s) => s.trim()).filter(Boolean).map((npc) => ({ npc, max: 1 })),
+    details: details || {
+      '地勢': `${name}靈氣與${block?.name || '靈界'}地脈相連，四周靈壓隨深淺而異。`,
+      '傳聞': `${name}是靈界${block?.levels || ''}修士歷練、交易或拜師的重要去處。`,
+    },
+  };
+}
+
+function makeNpc(zoneId, def) {
+  const level = def.level;
+  const isAnimal = (def.flags || []).includes('animal');
+  const cat = def.cat || (isAnimal ? 'unarmed' : 'spells');
+  const skills = { force: level, [cat]: level, dodge: level, parry: level, literate: Math.min(level, 150) };
+  const flags = [...new Set(def.flags || [])];
+  if (!flags.includes('nokill') && !flags.includes('shopkeeper')) flags.push('spar');
+  return {
+    name: def.name, title: def.title || `靈界${isAnimal ? '妖獸' : '修士'}`,
+    ids: [def.name, def.key], gender: def.gender || (isAnimal ? 'none' : 'male'),
+    level, desc: def.desc, kind: 'npc', zone: zoneId,
+    flags: [...new Set(flags)], skills, enable: {},
+    weapon: isAnimal ? undefined : (def.weapon || 'common/steel-sword'),
+    wear: [],
+    abilities: ABILITIES(def.name, level),
+    attackMsgs: isAnimal
+      ? [`$N張口撲向$n的$l！`, `$N化作一道殘影，利爪直取$n的$l！`]
+      : [`$N抬手凝出一道靈光，直取$n的$l！`, `$N周身法力一蕩，威力駭人地轟向$n的$l！`],
+    drops: def.drops || [SALVE],
+    ask: {
+      '來歷|身分|身份': `${def.name}：${def.title || ''}。`,
+      '靈界|局勢': `${def.name}說起靈界局勢：風元人族、飛靈天鵬、角蚩雲城、雷鳴洗靈、血天十三族、靈族木族、蠻荒八族與廣寒冥河各據一方。`,
+      ...(def.asks || {}),
+    },
+    _lingjie: true,
+    _v127: true,
+  };
+}
+
+const V127_NEW_ROOM_IDS = Object.freeze(
+  Object.entries(ROOMS).flatMap(([zone, specs]) => specs.map((s) => `${zone}/${s[0]}`)),
+);
+const V127_NEW_NPC_IDS = Object.freeze(
+  Object.entries(NPC).flatMap(([zone, list]) => list.map((d) => `${zone}/${d.key}`)),
+);
+const V127_NEW_ITEM_IDS = Object.freeze(
+  Object.entries(V127_ITEMS).flatMap(([zone, map]) => Object.keys(map).map((k) => `${zone}/${k}`)),
+);
+
+/**
+ * v127 擴容：在 v126 reblock 之後、v2.2 地理套用之前補 21 房與對應 NPC／掉落道具。
+ * 新房座標與連結由 V127_PINS 交給 applyLingjieV22Geography 顯式寫入，既有 266 房不受影響。
+ */
+function applyLingjieV127Expand(byId) {
+  const counts = { rooms: 0, npcs: 0, items: 0 };
+  for (const [zoneId, map] of Object.entries(V127_ITEMS)) {
+    const zone = byId.get(zoneId);
+    if (!zone) throw new Error(`v127 expand: missing zone ${zoneId}`);
+    for (const [key, def] of Object.entries(map)) {
+      if (!zone.items[key]) { zone.items[key] = { ...def, kind: 'item', zone: zoneId }; counts.items++; }
+    }
+  }
+  for (const [zoneId, list] of Object.entries(NPC)) {
+    const zone = byId.get(zoneId);
+    if (!zone) throw new Error(`v127 expand: missing zone ${zoneId}`);
+    for (const def of list) {
+      if (!zone.npcs[def.key]) { zone.npcs[def.key] = makeNpc(zoneId, def); counts.npcs++; }
+    }
+  }
+  for (const [zoneId, specs] of Object.entries(ROOMS)) {
+    const zone = byId.get(zoneId);
+    if (!zone) throw new Error(`v127 expand: missing zone ${zoneId}`);
+    for (const spec of specs) {
+      if (zone.rooms[spec[0]]) continue;
+      zone.rooms[spec[0]] = makeRoom(zoneId, spec);
+      counts.rooms++;
+    }
+  }
+  return counts;
+}
+
+__exports.default = V127_PINS;
+
+Object.defineProperty(__exports, "V127_PINS", { enumerable: true, get: () => V127_PINS });
+Object.defineProperty(__exports, "V127_ITEMS", { enumerable: true, get: () => V127_ITEMS });
+Object.defineProperty(__exports, "V127_NEW_ROOM_IDS", { enumerable: true, get: () => V127_NEW_ROOM_IDS });
+Object.defineProperty(__exports, "V127_NEW_NPC_IDS", { enumerable: true, get: () => V127_NEW_NPC_IDS });
+Object.defineProperty(__exports, "V127_NEW_ITEM_IDS", { enumerable: true, get: () => V127_NEW_ITEM_IDS });
+Object.defineProperty(__exports, "applyLingjieV127Expand", { enumerable: true, get: () => applyLingjieV127Expand });
 };
 __defs["core/content/lingjie-legends.js"] = function (__exports, __require) {
 // v110 原著核心人物擴充：14 位《凡人修仙傳・靈界篇》角色（青元子、銀月、紫靈、冰魄仙子、青龍上人、
@@ -34468,8 +34999,9 @@ function installLingjieTreasures(world) {
   }
 
   // 掉落來源：依 dropLevel 帶分給該帶首領／菁英（每件至少一個來源）。
+  // v127：v127 擴容新增的首領／菁英不列入通天靈寶分配池，維持既有首領的掉落對應不變。
   const bosses = [...w.protos.values()].filter((p) => p.kind === 'npc' && String(p.zone || '').startsWith('w-lingjie')
-    && !p.master && (p.flags || []).some((f) => f === 'boss' || f === 'leader' || f === 'elite'))
+    && !p.master && !p._v127 && (p.flags || []).some((f) => f === 'boss' || f === 'leader' || f === 'elite'))
     .sort((a, b) => (a.level || 0) - (b.level || 0));
   let sources = 0;
   const add = (npc, id) => {
@@ -40486,8 +41018,15 @@ const { RENJIE_ARTS, RENJIE_SECT_ARTS, installRenjieArts, renjieEnableForArts } 
 const { FAMILIES } = __require("core/realms.js");
 
 const RENJIE_ZONE_IDS = Object.freeze(RENJIE_ZONE_META.map((r) => r.zone));
-const RENJIE_ROOM_COUNT = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 190
+const RENJIE_ROOM_COUNT = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 200（v127）
 
+// v127 人界擴容（11 板塊／200 房）：依規格對照表新增 10 房——
+// - w-renjie-tiannan 18→20：落雲宗百草丹閣（luoyun-pill-pavilion）、古劍門試劍崖（gujian-sword-ridge）。
+// - w-renjie-beiji 12→16：小極宮玄冰塔（xiaoji-hanli-spire）、冰閣靈乳泉（xiaoji-jade-spring）、
+//   極光寒冰川（beiji-aurora-glacier）、虛天封禁台（xutian-seal-altar）。
+// - w-renjie-wubianhai 10→14：迷霧礁石燈塔（wubian-reef-beacon）、暴風眼旋渦深淵（wubian-whirlpool-abyss）、
+//   陰冥鬼渡口（yinming-ghost-dock）、陰冥聚魂塚（yinming-soul-tomb）。
+// 其餘 8 板塊配額不變（26/18/14/16/18/26/18/14）；新房採顯式座標接鄰既有房，不重排原 grid 座標與走廊。
 // v126 板塊歸位（11 板塊／190 房）：
 // - 新增 w-renjie-zhuimo「墜魔谷禁地」14 房：墜魔谷 7 房自 w-renjie-tiannan 遷入（原始舊路徑 w-renjie-beiji 一併別名指向 zhuimo），
 //   擴充靈眼之泉、空間裂縫、古魔封印壇、古市、枯骨妖林、血煞泥沼、鎮魔石碑。
@@ -40589,6 +41128,27 @@ const ROOM_SPECS = Object.freeze({
   ],
 });
 
+// v127 人界擴容 10 房：顯式座標＋接鄰既有房（link＝既有房 id；方向由座標差自動推得，兩端互逆）。
+// 座標取自規格對照表，恰好落在原 grid 外緣鄰格，不與既有座標重複，也不移動任何舊房。
+const ROOM_ADDITIONS = Object.freeze({
+  'w-renjie-tiannan': [
+    { id: 'luoyun-pill-pavilion', name: '落雲宗百草丹閣', x: -4, y: 2, link: 'luoyun-main-hall' },
+    { id: 'gujian-sword-ridge', name: '古劍門試劍崖', x: 1, y: 1, link: 'gujian-main-hall' },
+  ],
+  'w-renjie-beiji': [
+    { id: 'xiaoji-hanli-spire', name: '小極宮玄冰塔', x: -3, y: 6, link: 'xiaoji-palace-gate' },
+    { id: 'xiaoji-jade-spring', name: '冰閣靈乳泉', x: 2, y: 6, link: 'xiaoji-ice-pavilion' },
+    { id: 'beiji-aurora-glacier', name: '極光寒冰川', x: 2, y: 5, link: 'xiaoji-beiji-icefield' },
+    { id: 'xutian-seal-altar', name: '虛天封禁台', x: -1, y: 3, link: 'xutian-outpost' },
+  ],
+  'w-renjie-wubianhai': [
+    { id: 'wubian-reef-beacon', name: '迷霧礁石燈塔', x: 0, y: 3, link: 'wubian-mist-channel' },
+    { id: 'wubian-whirlpool-abyss', name: '暴風眼旋渦深淵', x: 5, y: 3, link: 'wubian-storm-eye-array' },
+    { id: 'yinming-ghost-dock', name: '陰冥鬼渡口', x: 5, y: 2, link: 'yinming-ferry' },
+    { id: 'yinming-soul-tomb', name: '陰冥聚魂塚', x: 2, y: 1, link: 'yinming-altar' },
+  ],
+});
+
 // 各板塊 2D 羅盤網格寬度；實際 (x0, y0) 由 RENJIE_ZONE_META.center 換算，杜絕單軸橫向排布。
 const GRID = Object.freeze({
   'w-renjie-jingzhou': 5, 'w-renjie-yueguo': 5, 'w-renjie-tiannan': 4,
@@ -40598,7 +41158,7 @@ const GRID = Object.freeze({
 });
 
 // v126 P0 跨區傳送陣：15 對古傳送陣（30 座，雙向對稱）串起 11 板塊；新增墜魔谷（zhuimo）與無邊海／陰冥之地（wubianhai），
-// 讓自 w-renjie-jingzhou/qixuan-outer-court 經 exits＋portals 可覆蓋 190/190 房。
+// 讓自 w-renjie-jingzhou/qixuan-outer-court 經 exits＋portals 可覆蓋 200/200 房（v127；原 190）。
 const PORTAL_LINKS = Object.freeze([
   // 天南內部
   ['w-renjie-jingzhou/tainan-gate', 'w-renjie-yueguo/huangfeng-gate'],
@@ -40833,6 +41393,28 @@ const EXTRA_NPCS = Object.freeze([
   { zone: 'w-renjie-kunwu', room: 'kunwu-zhenmo-altar', key: 'yuancha-fenhun', name: '元剎聖祖分魂', level: 1080, title: '昆吾山鎮魔塔底最終 Boss', drops: ['renjie/baling-chi', 'renjie/qianlan-bingyan'], flags: ['boss'] },
 ]);
 
+// v127：原 14 間空房（10 間從無駐點＋4 間因掌門／副手重名佔位而缺生怪）補齊駐點 NPC。
+// 全為新名（不與既有 NPC／64 派模擬玩家名稱重複或互含），具備合理等級、中文 desc、drops、技能與 abilities。
+const V127_NPCS = Object.freeze([
+  // 荊州／越國 5 房
+  { zone: 'w-renjie-jingzhou', room: 'shenshou-chamber', key: 'v127-shenshou-herb-boy', name: '神手谷藥童', level: 36, title: '神手谷藥童', flags: ['guide'], drops: ['renjie/liaoshang-dan', 'renjie/huangzhi-fulu'], desc: '神手谷密室中看守藥爐的藥童，腰繫藥囊、手執蒲扇，熟知墨居仁留下的藥理與丹方，見外人闖入密室便高聲喝問。' },
+  { zone: 'w-renjie-jingzhou', room: 'yueguo-post', key: 'v127-yueguo-post-runner', name: '越國驛卒', level: 48, title: '越國傳送驛站驛卒', drops: ['renjie/huangzhi-fulu', 'common/neili-pill'], desc: '越國傳送驛站的驛卒，一身舊皂衣、腰懸傳驛木牌，奔走七派信令；盤查往來修士身分，動起手來拳腳也頗扎實。' },
+  { zone: 'w-renjie-yueguo', room: 'hongfu-cave', key: 'v127-hongfu-maid', name: '紅拂門下侍女', level: 300, gender: 'female', title: '黃楓谷紅拂門下侍女', drops: ['renjie/canjian-qingyuan', 'renjie/huiling-dan'], desc: '侍奉紅拂女修的門下侍女，素衣執劍、神色沉靜，替主人看守洞府藥材與劍訣殘頁，奉令考校來客時出手毫不留情。' },
+  { zone: 'w-renjie-yueguo', room: 'linghu-cliff', key: 'v127-linghu-sword-attendant', name: '令狐護法劍侍', level: 480, title: '令狐老祖崖護法劍侍', drops: ['renjie/canjian-qingyuan', 'renjie/qingfeng-sword'], desc: '追隨令狐老祖隱於崖上的護法劍侍，青衫負劍、劍意凝而不發，對擅登老祖崖者先出劍後問話，一劍快過一劍。' },
+  { zone: 'w-renjie-yueguo', room: 'yanyue-qiongguai-tower', key: 'v127-yanyue-tower-patrol', name: '掩月宗巡樓女修', level: 440, gender: 'female', title: '掩月宗穹老怪塔巡樓女修', drops: ['renjie/huiling-dan', 'renjie/juling-san'], desc: '在穹老怪塔上巡樓值守的掩月宗女修，月白宮裝、袖藏素女迴環劍光，逐層巡查塔中禁制，遇闖塔者立即鳴鈴示警並出手攔阻。' },
+  // 天南／慕蘭 6 房
+  { zone: 'w-renjie-tiannan', room: 'jiu-guo-post', key: 'v127-jiuguo-post-clerk', name: '九國盟傳訊執事', level: 360, title: '九國盟傳驛傳訊執事', flags: ['guide'], drops: ['renjie/huangzhi-fulu', 'renjie/lingshi-pouch'], desc: '駐守九國盟傳驛的傳訊執事，手捧九國往來信簡與傳送陣符令，替各派修士傳遞訊息與商路行情，也兼查驗可疑過客。' },
+  { zone: 'w-renjie-tiannan', room: 'baishou-gate', key: 'v127-baishou-beast-tamer', name: '百獸山馴獸弟子', level: 380, title: '百巧院山門前百獸山馴獸弟子', drops: ['common/beast-hide', 'renjie/lingmi-bing'], desc: '自百獸山遊歷至百巧院山門的馴獸弟子，腰間繫著靈獸鈴與獸糧袋，身邊靈獸雖未放出卻低吼不止，對挑釁者從不客氣。' },
+  { zone: 'w-renjie-mulan', room: 'zhu-shenshi-camp', key: 'v127-zhu-shenshi-guard', name: '祝姓神師親衛', level: 780, title: '祝神師大帳親衛', drops: ['renjie/peiyuan-dan', 'renjie/hanbing-jian'], desc: '祝神師大帳前的親衛法士，身披獸皮鐵甲、手持長矛，恪守草原部族規矩；凡未經通報擅近大帳者一律格殺勿論。' },
+  { zone: 'w-renjie-mulan', room: 'bi-shenshi-camp', key: 'v127-bi-shenshi-mage', name: '畢姓神師法士', level: 760, title: '畢神師大帳法士', drops: ['renjie/juling-san', 'renjie/huangzhi-fulu'], desc: '畢神師麾下法士，粗布法袍上繡著草原靈紋，雙手掐訣便引動風沙靈氣；奉命看守大帳物資，對外來修士滿懷戒心。' },
+  { zone: 'w-renjie-mulan', room: 'tianzhong-secret-chamber', key: 'v127-tianzhong-guard-puppet', name: '天仲密室護法傀儡', level: 830, title: '田鍾神師秘窟密室護法傀儡', monster: true, kind: 'beast', drops: ['renjie/zhuji-dan'], desc: '藏於田鍾神師秘窟深處的密室護法傀儡，以草原古木與獸骨煉成，胸前嵌著古陣符紋，聞生人氣息便自暗處暴起撲擊。' },
+  { zone: 'w-renjie-mulan', room: 'tutu-prairie-camp', key: 'v127-tutu-scout-mage', name: '突兀族斥候法士', level: 700, title: '突兀草原行帳斥候法士', drops: ['renjie/lingmi-bing', 'renjie/huiling-dan'], desc: '突兀族派駐草原行帳的斥候法士，臉塗草汁偽裝、背負短弓與獸皮囊，擅長借風沙隱身偵察，發現異動便鳴哨示警。' },
+  // 大晉／星海 3 房
+  { zone: 'w-renjie-dajin', room: 'qianzhu-mountain', key: 'v127-qianzhu-puppet-master', name: '千竹教背劍傀儡使', level: 860, title: '千竹山千竹教背劍傀儡使', drops: ['renjie/canjian-dafan'], desc: '千竹山上背負木劍傀儡的千竹教弟子，背後傀儡以靈竹關節驅動，隨其手訣踏步出劍；他奉教主之命鎮守山道，不許外人擅登千竹山。' },
+  { zone: 'w-renjie-neixinghai', room: 'xinggong-teleport-array', key: 'v127-xinggong-array-deacon', name: '星宮傳送陣執事', level: 700, title: '天星宮傳送陣執事', drops: ['renjie/lingshi-pouch', 'renjie/huiling-dan'], desc: '看守天星宮傳送陣的執事，手握星紋令符、按陣紋開合傳送靈光，替宮中弟子校正落點；未持令符靠近陣眼者會被靈光反震彈開。' },
+  { zone: 'w-renjie-waixinghai', room: 'fengxi-den', key: 'v127-fengxi-den-cub', name: '裂風獸幼妖', level: 840, title: '風希洞府前哨裂風獸幼妖', monster: true, kind: 'beast', drops: ['renjie/zhuji-dan', 'common/beast-hide'], desc: '伏在風希洞府前哨的裂風獸幼妖，形似瘦豹卻生著薄翼，爪鋒帶裂風之銳，動作迅疾無聲，是洞府外最警覺的看門妖獸。' },
+]);
+
 const RENJIE_SHOP = Object.freeze({ zone: 'w-renjie-jingzhou', room: 'wanbao-tower', key: 'wanbao-steward', name: '萬寶樓掌櫃', level: 80 });
 
 // v126 人界坊市補齊：11 板塊各設 1 家商店（駐坊市／碼頭／要塞／宮門／古市房），連同荊州萬寶樓共 11 板塊各 ≥1 家商店。
@@ -41054,6 +41636,18 @@ const WILDLIFE = Object.freeze([
   { zone: 'w-renjie-wubianhai', room: 'yinming-ferry', key: 'yinming-ferry-boatman', name: '陰冥渡船擺渡人', level: 890, title: '陰冥渡船擺渡人', kind: 'human', desc: '撐著烏篷船的陰冥擺渡人，斗笠壓得很低，只露出一截青灰下巴；船資是靈石，也是陽壽。' },
   { zone: 'w-renjie-wubianhai', room: 'yinming-altar', key: 'yinming-altar-soul-guard', name: '陰冥祭台魂衛', level: 900, title: '陰冥祭台魂衛', kind: 'beast', desc: '守護陰冥祭台的古魂衛，手持殘破魂幡，幡動間陰氣凝成鎖鏈缠向來者。' },
   { zone: 'w-renjie-wubianhai', room: 'yinming-bone-waste', key: 'yinming-bone-ossuary', name: '陰冥骨原骨妖', level: 910, title: '陰冥骨原骨妖', kind: 'beast', desc: '陰冥骨原無盡枯骨中爬起的骨妖，骨架拼湊如獸，眼眶中兩點魂火死死盯著生人。' },
+
+  // ── v127 人界擴容 10 房常規怪（天南 2／極北 4／無邊海 4）L620–L895 ──────────
+  { zone: 'w-renjie-tiannan', room: 'luoyun-pill-pavilion', key: 'luoyun-pill-guard-puppet', name: '千年靈草守護傀儡', level: 620, title: '落雲宗百草丹閣千年靈草守護傀儡', kind: 'beast', desc: '鎮守落雲宗百草丹閣靈草圃的千年古傀，木石為骨、靈草根鬚為筋，爐火餘威未散，凡伸手採藥者必遭其藤刃招呼。' },
+  { zone: 'w-renjie-tiannan', room: 'gujian-sword-ridge', key: 'gujian-trial-disciple', name: '古劍門劍修弟子', level: 680, title: '古劍門試劍崖劍修弟子', kind: 'human', desc: '古劍門試劍崖上試劍的內門弟子，青衫負劍、鋒芒內斂，見外來修士登崖便拔劍相邀切磋，一出手便是古劍九霄劍意。' },
+  { zone: 'w-renjie-beiji', room: 'xiaoji-hanli-spire', key: 'hanli-spire-ice-puppet', name: '寒冰傀儡', level: 800, title: '小極宮玄冰塔寒冰傀儡', kind: 'beast', desc: '小極宮玄冰塔中盤踞的寒冰傀儡，通體由千年玄冰凝成，關節間冰棱流轉，踏步便有霜環擴散，靠近塔心者立被冰刃穿身。' },
+  { zone: 'w-renjie-beiji', room: 'xiaoji-jade-spring', key: 'jade-spring-frost-butterfly', name: '冰霜靈蝶', level: 765, title: '冰閣靈乳泉冰霜靈蝶', kind: 'beast', desc: '繞著冰閣靈乳泉泉眼翩飛的冰霜靈蝶，翼粉如霜雪，振翅落下點點寒露；受驚時群起撲面，寒毒入體經脈凝滯。' },
+  { zone: 'w-renjie-beiji', room: 'beiji-aurora-glacier', key: 'aurora-glacier-snow-ape', name: '極北雪猿', level: 790, title: '極光寒冰川極北雪猿', kind: 'beast', desc: '盤踞極光寒冰川的雪白巨猿，毛皮厚密如裘，拳掌砸落冰川崩裂；極光流轉之夜雙目映出寒芒，嚎聲可傳數十里。' },
+  { zone: 'w-renjie-beiji', room: 'xutian-seal-altar', key: 'xutian-seal-residual-spirit', name: '虛天封禁殘靈', level: 830, title: '虛天封禁台禁制殘靈', kind: 'beast', desc: '虛天封禁台古禁制崩散後遺留的殘靈，形貌如破碎符文聚合，靠近封禁台者神魂便被靈光牽引，禁制餘威護體難以擊散。' },
+  { zone: 'w-renjie-wubianhai', room: 'wubian-reef-beacon', key: 'reef-beacon-mist-crab', name: '海霧妖蟹', level: 835, title: '迷霧礁石燈塔海霧妖蟹', kind: 'beast', desc: '攀附迷霧礁石燈塔基座的巨螯妖蟹，甲殼覆滿鹽晶與海霧，雙螯如鐵閘開合，引航燈火一暗便成群爬出礁縫。' },
+  { zone: 'w-renjie-wubianhai', room: 'wubian-whirlpool-abyss', key: 'whirlpool-abyss-thunder-eel', name: '深海雷電鰻', level: 865, title: '暴風眼旋渦深淵深海雷電鰻', kind: 'beast', desc: '潛游暴風眼旋渦深淵的巨鰻，背脊電紋隨著旋流明滅，探出水面噴吐雷弧，旋渦水柱被電光劈得轟鳴作響。' },
+  { zone: 'w-renjie-wubianhai', room: 'yinming-ghost-dock', key: 'yinming-dock-ghost-soldier', name: '陰冥渡口鬼卒', level: 885, title: '陰冥鬼渡口鬼卒', kind: 'human', desc: '把守陰冥鬼渡口的陰兵鬼卒，甲胄殘破、面目青灰，手持鏽蝕長戟盤查渡客，無引魂帖者一律攔下索取陽壽過渡資。' },
+  { zone: 'w-renjie-wubianhai', room: 'yinming-soul-tomb', key: 'soul-tomb-fiend-corpse', name: '陰冥煞屍', level: 895, title: '陰冥聚魂塚陰冥煞屍', kind: 'beast', desc: '自陰冥聚魂塚魂土中爬出的煞屍，周身纏繞聚而不散的陰魂，指爪烏黑帶煞，屍氣過處草木枯敗，修士靈力亦被抽蝕。' },
 ]);
 
 const RENJIE_WILDLIFE_NAMES = Object.freeze(WILDLIFE.map((x) => x.name));
@@ -41156,11 +41750,20 @@ function makeNpc(zone, key, name, level, opts = {}) {
 
 function buildZone(region) {
   const zoneId = region.zone;
-  const specs = ROOM_SPECS[zoneId];
-  if (!specs || specs.length !== region.rooms) throw new Error(`renjie-world: ${zoneId} 房間數不符（${specs?.length} ≠ ${region.rooms}）`);
-  const ids = specs.map(([id]) => id);
+  const baseSpecs = ROOM_SPECS[zoneId] || [];
+  const adds = ROOM_ADDITIONS[zoneId] || [];
+  const specs = [...baseSpecs, ...adds.map((a) => [a.id, a.name])];
+  if (!baseSpecs.length || specs.length !== region.rooms) throw new Error(`renjie-world: ${zoneId} 房間數不符（${specs.length} ≠ ${region.rooms}）`);
+  const ids = baseSpecs.map(([id]) => id);
   const center = region.center || [0, 0, 0];
   const { coords, edges } = gridLayout(ids, GRID[zoneId], center);
+  // v127：10 間新房以顯式座標接鄰既有房（單一出口邊，方向由座標差推得），原 grid 座標完全不動。
+  for (const a of adds) {
+    if (coords[a.id]) throw new Error(`renjie-world: ${zoneId} 新房 ${a.id} 與既有房重名`);
+    if (!ids.includes(a.link)) throw new Error(`renjie-world: ${zoneId} 新房 ${a.id} 接鄰房 ${a.link} 不存在`);
+    coords[a.id] = [a.x, a.y];
+    edges.push([a.id, a.link]);
+  }
   const rooms = {};
   for (const [rid, name] of specs) {
     rooms[rid] = {
@@ -41248,6 +41851,15 @@ for (const w of RENJIE_WOMEN) {
 
 for (const x of EXTRA_NPCS) addNpc(x.zone, x.room, x.key, x.name, x.level, x);
 
+// v127：14 間原空房補駐點 NPC（與 10 間新房常規怪一併讓 200/200 房皆有生怪）。
+for (const x of V127_NPCS) {
+  const ok = addNpc(x.zone, x.room, x.key, x.name, x.level, {
+    ...x, v124: true,
+    ...(x.monster ? { monster: true, kind: x.kind || 'beast', cat: 'unarmed' } : {}),
+  });
+  if (!ok) throw new Error(`renjie-world: v127 NPC ${x.name} 未掛入 ${x.zone}/${x.room}`);
+}
+
 {
   const zone = zoneDefs.find((z) => z.id === RENJIE_SHOP.zone);
   const [key, def] = makeNpc(RENJIE_SHOP.zone, RENJIE_SHOP.key, RENJIE_SHOP.name, RENJIE_SHOP.level, {
@@ -41308,7 +41920,7 @@ const RENJIE_GEOGRAPHY = Object.freeze(Object.fromEntries(
 ));
 
 /**
- * 掛載人界篇 11 板塊 190 房、25 門派、17 女角、全部 renjie 奇物與常規怪。冪等。
+ * 掛載人界篇 11 板塊 200 房（v127 擴容）、25 門派、17 女角、全部 renjie 奇物與常規怪。冪等。
  */
 function installRenjieWorld(world) {
   if (!world?.protos) return { rooms: 0, portals: 0, zones: 0 };
@@ -41383,11 +41995,11 @@ __defs["core/content/renjie-sects.js"] = function (__exports, __require) {
 const RENJIE_ZONE_META = Object.freeze([
   { zone: 'w-renjie-jingzhou', no: 1, name: '天南・越國與溪國', levels: 'L1–L120', rooms: 26, center: [1, 0, 0], desc: '凡人開局起點：越國七玄門外院、神手谷、嘉元城墨府、太南小會坊市與溪國邊城（2D 羅盤 +X,+Y 真實地理）。' },
   { zone: 'w-renjie-yueguo', no: 2, name: '越國七派與血色禁地', levels: 'L80–L580', rooms: 18, center: [1, -1, 0], desc: '越國七派（黃楓谷、掩月宗、靈獸山）、血色禁地入口／遇險林／地河、付家莊園與元武邊境（2D 羅盤 +X,-Y）。' },
-  { zone: 'w-renjie-tiannan', no: 3, name: '天南・雲夢三派與魔道六宗', levels: 'L230–L950', rooms: 18, center: [-1, 0, 0], desc: '天南雲夢三派落雲宗、魔道六宗（合歡宗、鬼靈門、魔焰門、御靈宗）、正道盟諸派（古劍門、化意門、天道盟、太一門、百巧院）、九國盟天南坊市與雲夢坊市／雲夢澤（2D 羅盤 -X 西側）。' },
+  { zone: 'w-renjie-tiannan', no: 3, name: '天南・雲夢三派與魔道六宗', levels: 'L230–L950', rooms: 20, center: [-1, 0, 0], desc: '天南雲夢三派落雲宗（含百草丹閣）、魔道六宗（合歡宗、鬼靈門、魔焰門、御靈宗）、正道盟諸派（古劍門含試劍崖、化意門、天道盟、太一門、百巧院）、九國盟天南坊市與雲夢坊市／雲夢澤（2D 羅盤 -X 西側）。' },
   { zone: 'w-renjie-zhuimo', no: 4, name: '墜魔谷禁地', levels: 'L230–L950', rooms: 14, center: [-2, -2, 0], desc: '墜魔谷外圍禁地：谷口、靈燭果古樹、柳眉魔變池、北極元晶冰脈、磁光獸脈、昊陰冰川、深礦，以及靈眼之泉、空間裂縫、古魔封印壇、古市、枯骨妖林、血煞泥沼、鎮魔石碑（2D 羅盤西南）。' },
-  { zone: 'w-renjie-beiji', no: 5, name: '極北冰原・小極宮', levels: 'L750–L1110', rooms: 12, center: [0, 4, 0], desc: '小極宮寒驪台、虛靈殿五焰戰場、六翼霜蚣冰穴、白瑤怡別院、白果兒隱居谷，以及極北妖獸原、冰海寒壇、虛天殿前哨（2D 羅盤最北）。' },
+  { zone: 'w-renjie-beiji', no: 5, name: '極北冰原・小極宮', levels: 'L750–L1110', rooms: 16, center: [0, 4, 0], desc: '小極宮寒驪台、玄冰塔、虛靈殿五焰戰場、冰閣與靈乳泉、六翼霜蚣冰穴、白瑤怡別院、白果兒隱居谷，以及極北妖獸原、極光寒冰川、冰海寒壇、虛天封禁台與虛天殿前哨（2D 羅盤最北）。' },
   { zone: 'w-renjie-kunwu', no: 6, name: '大晉・昆吾山與空間節點', levels: 'L850–L1110', rooms: 16, center: [2, -2, 0], desc: '昆吾山古藥園、鑄靈堂、地宮、鎮魔塔五層、無邊海渡口與陰冥之地入口／魂河，以及空間節點暴風眼與飛昇裂隙（2D 羅盤東南）。' },
-  { zone: 'w-renjie-wubianhai', no: 7, name: '無邊海與陰冥之地', levels: 'L830–L1000', rooms: 10, center: [3, 1, 0], desc: '無邊海迷霧航道、渡船碼頭、孤島、潮穴與暴風眼古傳送陣；陰冥獸谷、鬼霧裂口、陰冥渡船、陰冥祭台與陰冥骨原（2D 羅盤東北跨海動線）。' },
+  { zone: 'w-renjie-wubianhai', no: 7, name: '無邊海與陰冥之地', levels: 'L830–L1000', rooms: 14, center: [3, 1, 0], desc: '無邊海迷霧航道、礁石燈塔、渡船碼頭、孤島、潮穴與暴風眼古傳送陣／旋渦深淵；陰冥獸谷、鬼霧裂口、陰冥渡船與鬼渡口、陰冥祭台、聚魂塚與陰冥骨原（2D 羅盤東北跨海動線）。' },
   { zone: 'w-renjie-mulan', no: 8, name: '慕蘭＆突兀大草原', levels: 'L666–L986', rooms: 18, center: [-2, 1, 0], desc: '邊境要塞、聖禽祭壇三神師、樂上師聖女帳、突兀草原與隱藏田鍾神師秘窟（2D 羅盤西北）。' },
   { zone: 'w-renjie-dajin', no: 9, name: '大晉皇朝', levels: 'L666–L1050', rooms: 26, center: [0, 2, 0], desc: '大晉皇都、大衍神君殘魂、千竹山、陰羅宗、天魔宗與昆吾山前殿（2D 羅盤中北核心）。' },
   { zone: 'w-renjie-neixinghai', no: 10, name: '亂星海・內星海', levels: 'L400–L940', rooms: 18, center: [3, -3, 0], desc: '天星城垂直聖山諸房、魁星島、妙音門、逆星盟與星宮大戰海域（2D 羅盤極東南）。' },
@@ -41444,7 +42056,7 @@ const RENJIE_WOMEN = Object.freeze([
 
 const RENJIE_WOMAN_BY_ID = Object.freeze(Object.fromEntries(RENJIE_WOMEN.map((w) => [w.id, w])));
 const RENJIE_SECT_BY_ID = Object.freeze(Object.fromEntries(RENJIE_SECTS.map((s) => [s.id, s])));
-const RENJIE_REGION_ROOM_TOTAL = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 190
+const RENJIE_REGION_ROOM_TOTAL = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 200（v127：190＋天南 2／極北 4／無邊海 4）
 __exports.default = RENJIE_SECTS;
 
 Object.defineProperty(__exports, "RENJIE_ZONE_META", { enumerable: true, get: () => RENJIE_ZONE_META });
@@ -52291,7 +52903,7 @@ const { Npc } = __require("core/entity.js");
 const { makeRng } = __require("core/rng.js");
 const { pad } = __require("core/text.js");
 const { REALMS } = __require("core/realms.js");
-// v126：三界（人界 25 派 82 位＋靈界 22 派 78 位＋仙界 17 派 58 位）模擬玩家總表，於純三界世界啟用。
+// v126/v127：三界（人界 25 派 88 位＋靈界 22 派 84 位＋仙界 17 派 62 位）模擬玩家總表，於純三界世界啟用。
 const { SANJIE_SIM_SECTS, SANJIE_ZONE_FALLBACKS, SANJIE_SIM_PLAYER_COUNT } = __require("core/content/sanjie-sim.js");
 // 舊靈界／人界模擬玩家內容由共用入口 core/index.js 注入 world.legacySimSects；
 // 純靈界入口不載入該檔，只使用 lingjie.install 掛上的 99 位靈界模擬玩家。
@@ -52299,7 +52911,7 @@ const { SANJIE_SIM_SECTS, SANJIE_ZONE_FALLBACKS, SANJIE_SIM_PLAYER_COUNT } = __r
 __exports.default = {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
   // v2.1：舊靈界／人界共享世界沿用 22 個靈界師門 99 位模擬玩家，故每團上限放寬到 6；
-  // v126 三界 64 派嚴格 2–5 人（最多 5），總數 218。
+  // v126 三界 64 派嚴格 2–5 人（最多 5），總數 234（v127）。
   MAX_PER_SECT: 6,
   MAX_ALLIES: 4,
   ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上（含 5 級，和隔壁房間的危險警示同一個門檻）
@@ -52338,7 +52950,7 @@ __exports.default = {
     return extra.length ? [...legacy, ...extra] : legacy;
   },
 
-  // v126：三界模擬玩家（64 派 218 位）只在三界世界（純靈界單機預載三界）或明確啟用時取代舊模擬玩家表。
+  // v126：三界模擬玩家（64 派 234 位）只在三界世界（純靈界單機預載三界）或明確啟用時取代舊模擬玩家表。
   sanjieActive() {
     return !!(this.world && (this.world.pureLingjie || this.world.sanjieSim));
   },
@@ -52379,6 +52991,11 @@ __exports.default = {
         const any = [...w.zones.keys()].find((z) => z.startsWith(`w-${realm}-`) && hasRooms(z));
         if (any) out = [any];
       }
+    }
+    // v127：成員宣告的出沒板塊（如無常盟分舵在黑風海域、晶曜祭師在角蚩雲城）已掛載時納入活動範圍；
+    // 尚未掛載（或全為清靜房）時仍 fallback 本派主城，不跨位面。
+    for (const z of new Set((sect.members || []).map((m) => m.zone))) {
+      if (z && z !== sect.zone && !out.includes(z) && hasRooms(z)) out.push(z);
     }
     if (out.length && !out.some(hasActive)) {
       const alt = [...(sect.fallbackZones || [])].find(hasActive);
@@ -52424,9 +53041,8 @@ __exports.default = {
   // 生成缺的模擬玩家（每個門派補到最多 2 名；剛死的要等冷卻）
   spawnAll() {
     for (const s of this.sects()) {
-      // 在門派的大本營（zone）出生，之後才慢慢走遍整個活動範圍
-      const rooms = this.spawnRooms(s);
-      if (!rooms.length) continue;
+      // 在門派的大本營（zone）出生，之後才慢慢走遍整個活動範圍；
+      // v127：宣告了出沒板塊 zone 的成員優先落在該板塊（未掛載時 fallback 本派主城）。
       let n = 0;
       for (const m of s.members) {
         const id = `sim/${s.id}-${m.key}`;
@@ -52434,6 +53050,8 @@ __exports.default = {
         if (this.alive(id)) { n++; continue; }
         if ((this.respawnAt.get(id) || 0) > this.world.pulses) continue;
         if (!this.world.protos.has(id)) continue;
+        const rooms = this.spawnRooms(s, m);
+        if (!rooms.length) continue;
         this.spawn(s, id, rooms);
         n++;
       }
@@ -52441,8 +53059,13 @@ __exports.default = {
   },
 
   // v126：生成候選房＝本派主城板塊內非清靜房；主城 zone 尚未建立／全為安全房時往同 realm fallback。
-  spawnRooms(sect) {
+  // v127：成員可宣告自己的出沒板塊（member.zone），該板塊有房時優先，否則 fallback 本派主城（同界）。
+  spawnRooms(sect, member = null) {
     const all = this.region(sect);
+    if (member?.zone && member.zone !== sect.zone) {
+      const mz = all.filter((r) => r.zone === member.zone);
+      if (mz.length) return mz;
+    }
     const home = all.filter((r) => r.zone === sect.zone);
     if (home.length) return home;
     if (all.length) return all;
@@ -52453,7 +53076,7 @@ __exports.default = {
     return [];
   },
 
-  // ---------- v126：三界模擬玩家（64 派 218 位）同步 ----------
+  // ---------- v126/v127：三界模擬玩家（64 派 234 位）同步 ----------
   sanjieRealms() {
     const w = this.world;
     return ['renjie', 'lingjie', 'xianjie'].filter((r) => (r === 'renjie' ? w.renjieInstalled : r === 'lingjie' ? w.lingjieInstalled : w.xianjieInstalled));
@@ -57204,21 +57827,44 @@ const DIR_NAMES = { north: '北', south: '南', east: '東', west: '西', up: '�
 const REALM_ORDER = ['renjie', 'lingjie', 'xianjie'];
 const REALMS = Object.freeze({
   renjie: {
-    key: 'renjie', label: '人界篇（下界）', prefix: 'w-renjie-', scale: 'L1–L1110', size: '基礎凡人界（1.0×）',
+    key: 'renjie', label: '人界篇（下界）', prefix: 'w-renjie-', scale: 'L1–L1110',
     view: '極北小極宮 → 中北大晉 → 西側慕蘭 → 東南天南 → 遠東無邊海 → 極東南亂星海',
     zones: () => RENJIE_ZONE_META, coord: (m) => m.center, quota: (m) => m.rooms,
   },
   lingjie: {
-    key: 'lingjie', label: '靈界篇（中界）', prefix: 'w-lingjie-', scale: 'L1–L2026', size: '廣袤百族靈界（1.58× 人界）',
+    key: 'lingjie', label: '靈界篇（中界）', prefix: 'w-lingjie-', scale: 'L1–L2026',
     view: '風元大陸為心（人族邊陲四宗外門／天淵城聖島萬妖谷），東飛靈聖城天鵬聖山、西角蚩雲城外海、下層地淵深層七層、北雷鳴洗靈池、血天十三族黃泉地火、東南靈族木族空魚、南蠻荒真靈八族，外掛廣寒界・冥河苦靈島・魔界聖域前線飛昇台',
     zones: () => LINGJIE_BLOCKS, coord: (m) => m.center || null, quota: (m, w) => w?.zones?.get(m.zone)?.rooms.length || LINGJIE_ROOM_QUOTA[m.zone] || 0,
   },
   xianjie: {
-    key: 'xianjie', label: '仙界篇（至高大界）', prefix: 'w-xianjie-', scale: 'L2027–L4599', size: '真仙至高大界（2.20× 人界・1.58× 靈界）',
+    key: 'xianjie', label: '仙界篇（至高大界）', prefix: 'w-xianjie-', scale: 'L2027–L4599',
     view: '中土仙域為核心，北寒內陸・黑風海域・黑山・大金源・古雲・蠻荒・靈寰環繞四方，外掛冥寒仙府・太歲府・修羅城・積鱗空境・輪迴殿・北冥虛空・天庭三十六重天',
     zones: () => XIANJIE_REGIONS, coord: (m) => m.coords, quota: (m) => m.rooms,
   },
 });
+
+// v127：界域規模倍數改依「實際已掛載該界房數」即時算出（沒掛載時用該界 meta 配額總和），保留 2 位小數；
+// 分母為 0 時不除（回 '—'），避免 NaN／Infinity。
+function realmRoomTotal(world, key) {
+  const R = REALMS[key];
+  if (!R) return 0;
+  let mounted = 0;
+  for (const r of world?.rooms?.values?.() || []) if (String(r.zone || '').startsWith(R.prefix)) mounted++;
+  if (mounted > 0) return mounted;
+  return R.zones().reduce((n, m) => n + Number(R.quota(m, world) || 0), 0);
+}
+function ratio2(num, den) {
+  return den > 0 && Number.isFinite(num) && Number.isFinite(den) ? (Math.round((num / den) * 100) / 100).toFixed(2) : '—';
+}
+function realmSizeText(world, key) {
+  if (key === 'renjie') return '基礎凡人界（1.0×）';
+  const ren = realmRoomTotal(world, 'renjie');
+  const ling = realmRoomTotal(world, 'lingjie');
+  const xian = realmRoomTotal(world, 'xianjie');
+  if (key === 'lingjie') return `廣袤百族靈界（${ratio2(ling, ren)}× 人界）`;
+  if (key === 'xianjie') return `真仙至高大界（${ratio2(xian, ren)}× 人界・${ratio2(xian, ling)}× 靈界）`;
+  return '';
+}
 
 // v124 可達性檢核起點：人界七玄門外院、靈界人族邊陲小鎮、仙界靈寰界落魄山谷（皆為各界定義的開局起點）。
 const REALM_STARTS = Object.freeze({
@@ -57374,7 +58020,7 @@ __exports.default = {
       const meta = R.zones();
       const quota = meta.reduce((n, m) => n + Number(R.quota(m, w) || 0), 0);
       const mounted = this.realmRooms(key).length;
-      lines.push(`${R.label}｜${meta.length} 大板塊／${quota} 房（實際掛載 ${mounted} 房）｜${R.scale}｜${R.size}`);
+      lines.push(`${R.label}｜${meta.length} 大板塊／${quota} 房（實際掛載 ${mounted} 房）｜${R.scale}｜${realmSizeText(w, key)}`);
       lines.push(`  格局：${R.view}`);
       for (const m of meta) {
         const c = R.coord(m);
@@ -57393,7 +58039,7 @@ __exports.default = {
     const meta = R.zones();
     const anyMounted = meta.some((m) => w?.zones?.has(m.zone));
     const lines = [`══════ 三界星圖・${R.label}（${R.scale}）══════`];
-    lines.push(`  ${meta.length} 大板塊／${meta.reduce((n, m) => n + Number(R.quota(m, w) || 0), 0)} 房｜${R.size}${anyMounted ? '' : '｜（尚未掛載此界）'}`);
+    lines.push(`  ${meta.length} 大板塊／${meta.reduce((n, m) => n + Number(R.quota(m, w) || 0), 0)} 房｜${realmSizeText(w, key)}${anyMounted ? '' : '｜（尚未掛載此界）'}`);
     for (const m of meta) {
       const z = w?.zones?.get(m.zone);
       const c = R.coord(m);

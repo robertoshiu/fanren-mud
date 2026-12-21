@@ -10,10 +10,10 @@ export const LINGJIE_ZONE_IDS = Object.freeze([
 ]);
 
 export const LINGJIE_ROOM_QUOTA = Object.freeze({
-  'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 24, 'w-lingjie-feiling': 18,
-  'w-lingjie-fengyuan-clans': 18, 'w-lingjie-diyuan': 18, 'w-lingjie-leiming': 22,
-  'w-lingjie-xuetian': 26, 'w-lingjie-lingzu': 22, 'w-lingjie-wilds': 26,
-  'w-lingjie-guanghan': 16, 'w-lingjie-minghe': 18, 'w-lingjie-mojie': 28,
+  'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 26, 'w-lingjie-feiling': 22,
+  'w-lingjie-fengyuan-clans': 22, 'w-lingjie-diyuan': 22, 'w-lingjie-leiming': 24,
+  'w-lingjie-xuetian': 26, 'w-lingjie-lingzu': 24, 'w-lingjie-wilds': 26,
+  'w-lingjie-guanghan': 18, 'w-lingjie-minghe': 19, 'w-lingjie-mojie': 28,
 });
 
 export const LINGJIE_BLOCKS = Object.freeze([

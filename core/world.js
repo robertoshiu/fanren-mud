@@ -178,7 +178,7 @@ export class World {
     }
     // v94：222 位模擬玩家啟動防重名（不改世界狀態；只讀目前存活且在場的模擬玩家）。
     const sims = this.d.sim?.all?.() || [];
-    // v126：三界（靈界 12＋人界 11＋仙界 16）模式改以 64 門派 218 位模擬玩家為準。
+    // v126/v127：三界（靈界 12＋人界 11＋仙界 16）模式改以 64 門派 234 位模擬玩家為準。
     const sanjieSims = !!this.d.sim?.sanjieActive?.();
     const expectedSims = sanjieSims ? SANJIE_SIM_PLAYER_COUNT : (pure ? LINGJIE_SIM_PLAYER_COUNT : this.lingjieInstalled ? EXPECTED_SIM_PLAYERS + LINGJIE_SIM_PLAYER_COUNT : EXPECTED_SIM_PLAYERS);
     if (sims.length !== expectedSims) {
