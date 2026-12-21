@@ -282,8 +282,8 @@ test('v122 登入畫面與 session：三界星圖文案、三界卡片（人界�
   const html = await fs.readFile(new URL('../web/fanren.html', import.meta.url), 'utf8');
   assert.match(html, /凡人修仙・三界星圖/);
   assert.match(html, /上〈仙界〉16 板塊 369 房/);
-  assert.match(html, /中〈靈界〉/); // web/ 靜態頁舊文案待協調者重建，本批不改 web／dist
-  assert.match(html, /下〈人界〉9 板塊 168 房 2D 羅盤/);
+  assert.match(html, /中〈靈界〉12 板塊 287 房/);
+  assert.match(html, /下〈人界〉11 板塊 200 房 2D 羅盤/);
   assert.match(html, /id="save-continue-banner"/);
   assert.match(html, /續行仙途/);
   assert.match(html, /id="reset-dialog"/);
@@ -298,7 +298,8 @@ test('v122 登入畫面與 session：三界星圖文案、三界卡片（人界�
   assert.match(menu, /凡人修仙・三界星圖/);
   assert.match(menu, /三界開局（人界／靈界／仙界）/);
   assert.match(menu, /仙界 16 板塊 369 房/);
-  assert.match(menu, /人界 9 板塊 168 房 2D 羅盤/);
+  assert.match(menu, /人界 11 板塊 200 房 2D 羅盤/);
+  assert.match(menu, /靈界 12 板塊 287 房/);
   assert.match(menu, /請輸入 1–4/);
   assert.match(await c.cmd('4 wind'), /仙界篇開局完成|L2027/);
   assert.equal(c.player.origin, 'fanren-xianjie');

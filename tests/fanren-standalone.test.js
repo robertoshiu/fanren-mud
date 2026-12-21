@@ -204,7 +204,7 @@ test('v122 三界星圖登入舞台：Canvas 2D 星穹、三界卡片、續行�
   const html = (await fs.readFile(new URL('../web/fanren.html', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
   const page = (await fs.readFile(new URL('fanren-mud.html', DIST), 'utf8')).replace(/\r\n/g, '\n');
   // 規格 2.1 必要文案與三界規模（人界／靈界／仙界）
-  for (const text of ['凡人修仙・三界星圖', '續行仙途', '9 區 168 房', '11 區 234 房', '16 區 369 房', '人界・凡人初途', '靈界・百族爭鋒', '仙界・真仙問道', '掌天瓶']) {
+  for (const text of ['凡人修仙・三界星圖', '續行仙途', '11 區 200 房', '12 區 287 房', '16 區 369 房', '人界・凡人初途', '靈界・百族爭鋒', '仙界・真仙問道', '掌天瓶']) {
     assert.ok(html.includes(text), `fanren.html 應含「${text}」`);
     assert.ok(page.includes(text), `dist 應含「${text}」`);
   }

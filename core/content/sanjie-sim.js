@@ -328,7 +328,8 @@ function buildSect(realm, [id, name, home, cat, memberRows], index) {
     return {
       key,
       name: mName,
-      eng: `${baseEng}${key.replace(/^m/, '')}`,
+      // v128：eng 需三界唯一——靈界沿用原樣，人界（rj-）／仙界（xian-）加門派前綴避免 rj-xiaoji／lj-xiaoji、rj-dayan／lj-dayan 等跨界撞名。
+      eng: `${realm === 'lingjie' ? '' : id.split('-')[0]}${baseEng}${key.replace(/^m/, '')}`,
       gender: g === 'f' ? 'female' : 'male',
       level,
       rank: ladder[rankIdx],
