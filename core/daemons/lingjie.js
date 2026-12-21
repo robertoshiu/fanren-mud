@@ -1129,6 +1129,7 @@ const lingjieDaemon = {
     try { this.abyssOnKill(killer, victim); } catch { /* v118 地淵擊殺紀錄失敗不影響戰鬥 */ }
     try { this.minghanOnKill(killer, victim); } catch { /* v119 冥寒仙府事件紀錄失敗不影響戰鬥 */ }
     try { this.world.d.wuchang?.onKill?.(killer, victim); } catch { /* v119 無常盟任務紀錄失敗不影響戰鬥 */ }
+    try { this.world.d.wuchangauction?.onKill?.(killer, victim); } catch { /* v121 換寶任務擊殺進度失敗不影響戰鬥 */ }
     try { this.world.d.xianstory?.onKill?.(killer, victim); } catch { /* v120 仙界三大劇情擊殺紀錄失敗不影響戰鬥 */ }
     const sg = this._sagaEnsure(killer);
     if (sg) {

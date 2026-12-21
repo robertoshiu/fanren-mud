@@ -129,8 +129,8 @@ export default [
   },
   {
     name: 'mask', aliases: ['wuchang', '無常盟', '无常盟', '無常盟面具', '无常盟面具'], free: true,
-    usage: 'mask [status|quest|accept <id>|trade|buy <item>|sell <item>|switch <代號>]',
-    help: '仙界無常盟面具（v119）：於仙界任意非戰鬥房神念連線無常暗網。mask 看佩戴面具（青級／紅級）、代號、盟內積分與天庭警戒值；mask quest 看青／紅級任務池；mask accept <id> 接取刺殺／護島／搜救／奪寶任務；mask trade 匿名交易（仙元石／琅銑雲石換功法玉簡、仙丹、傀儡核與情報）；mask buy／sell；mask switch 貉十一 切換多面具代號。',
+    usage: 'mask [status|quest|accept <id>|trade|buy <item>|sell <item>|switch <代號>|auction ...|barter ...]',
+    help: '仙界無常盟面具（v119＋v121）：於仙界任意非戰鬥房神念連線無常暗網。mask 看佩戴面具（青級／紅級）、代號、盟內積分與天庭警戒值；mask quest／accept 接取任務；mask trade／buy／sell 匿名交易；mask switch 貉十一 切換代號。v121 全仙域拍賣：mask auction 列出六大拍賣大會（黑風島／蜀天聖將／聚琨玉昆樓／黑鼬城／鎏金萬寶節／九元天字號秘拍）與壓軸競拍；mask auction search <關鍵字> 全品項 T1–T6 檢索；mask auction bid <lot_id> <金額> 壓軸競價（NPC 大能動態加價）；mask auction buy <物品> 現貨直購；mask auction ambush 反殺黑吃黑。主動以物易物：mask barter preview／new <A[,A2,+仙元石]> for <B> 以 A 換 B 自動配對四模式任務（同階託管／跨一階／跨二階／大跨度階梯換寶鍊），mask barter list／claim／cancel 交割或 100% 取回託管物。',
     fn(me, arg, w) {
       const W = w.d.wuchang;
       if (!W) return me.tell('無常盟面具系統尚未開啟。\n');

@@ -11,6 +11,9 @@ import {
 import {
   STORY_ROOM_DEFS, STORY_NPCS, STORY_ROOM_SPAWNS, STORY_EXTRA_SPAWNS, STORY_ITEM_IDS, installStoryItems,
 } from './xianjie-stories.js';
+import {
+  WUCHANG_NPCS, WUCHANG_EXTRA_SPAWNS, installWuchangCatalogItems,
+} from './wuchang-catalog.js';
 
 export const XIANJIE_ZONE_IDS = Object.freeze(XIANJIE_REGIONS.map((r) => r.zone));
 export const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 214（193＋v119 冥寒 8＋v120 修羅城 6／太歲仙府 6／金源廢墟 1）
@@ -337,7 +340,7 @@ export const XIANJIE_ZONE_DEFS = Object.freeze(XIANJIE_ZONE_IDS.map((zoneId) => 
     zone.rooms[XIAN_SHOPKEEPER.room].spawns.push({ npc: key, max: 1 });
   }
   // v119 冥寒仙府／無常盟／天庭追兵與 v120 三大劇情 NPC。
-  for (const [fullId, def] of [...(MINGHAN_NPCS[zoneId] || []), ...(STORY_NPCS[zoneId] || [])]) {
+  for (const [fullId, def] of [...(MINGHAN_NPCS[zoneId] || []), ...(STORY_NPCS[zoneId] || []), ...(WUCHANG_NPCS[zoneId] || [])]) {
     const key = fullId.split('/')[1];
     if (!zone.npcs[key]) {
       zone.npcs[key] = {
@@ -347,7 +350,7 @@ export const XIANJIE_ZONE_DEFS = Object.freeze(XIANJIE_ZONE_IDS.map((zoneId) => 
       };
     }
   }
-  for (const [zid, rid, key] of [...MINGHAN_EXTRA_SPAWNS, ...STORY_EXTRA_SPAWNS]) {
+  for (const [zid, rid, key] of [...MINGHAN_EXTRA_SPAWNS, ...STORY_EXTRA_SPAWNS, ...WUCHANG_EXTRA_SPAWNS]) {
     if (zid !== zoneId) continue;
     const room = zone.rooms[rid];
     if (!room || !zone.npcs[key]) continue;
@@ -380,6 +383,7 @@ export function installXianjieWorld(world) {
   installMinghanItems(world);
   installMinghanArts(world.content?.skills);
   installStoryItems(world);
+  installWuchangCatalogItems(world);
   world.xianjieInstalled = true;
   for (const zone of XIANJIE_ZONE_DEFS) {
     if (!world.zones.has(zone.id)) world.mountZone(zone, { reset: false });

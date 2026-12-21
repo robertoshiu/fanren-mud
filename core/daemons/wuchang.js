@@ -21,6 +21,12 @@ export default {
     if (!Array.isArray(s.masks)) s.masks = [];
     if (!Array.isArray(s.accepted)) s.accepted = [];
     if (!s.done || typeof s.done !== 'object') s.done = {};
+    if (!s.auction || typeof s.auction !== 'object' || Array.isArray(s.auction)) s.auction = { cycle: null, bids: {}, ambush: null, cooldowns: {} };
+    if (!s.auction.bids || typeof s.auction.bids !== 'object') s.auction.bids = {};
+    if (!s.auction.cooldowns || typeof s.auction.cooldowns !== 'object') s.auction.cooldowns = {};
+    if (!s.barter || typeof s.barter !== 'object' || Array.isArray(s.barter)) s.barter = { orders: {}, seq: 0 };
+    if (!s.barter.orders || typeof s.barter.orders !== 'object' || Array.isArray(s.barter.orders)) s.barter.orders = {};
+    if (!Number.isFinite(Number(s.barter.seq))) s.barter.seq = 0;
     if (!Number.isFinite(Number(s.points))) s.points = 0;
     if (!Number.isFinite(Number(s.alert))) s.alert = 0;
     // 初始青級面具（代號貉九）於持有無常盟面具時自動配發。
@@ -80,7 +86,7 @@ export default {
       `  佩戴面具：${mask ? `${mask.tier}級・代號【${mask.codename}】` : '尚未佩戴（須持有無常盟面具 xian/wuchang-mask）'}`,
       `  持有代號：${s.masks.length ? s.masks.map((m) => `${m.codename}(${m.tier}級)`).join('、') : '（無）'}｜盟內積分：${s.points}｜天庭警戒值：${alert}${this.partnerDiscount(p) < 1 ? '（甘九真庇護 -40%）' : ''}｜仙元石：${xs?.xianyuanShi || 0}`,
       `  進行中任務：${acc.length ? acc.map((q) => `[${q.tier}級]${q.name}（目標：${q.targetName}）`).join('；') : '（無）'}`,
-      '  指令：mask｜mask quest｜mask accept <任務id>｜mask trade｜mask buy <物品>｜mask sell <物品>｜mask switch <代號>。',
+      '  指令：mask｜mask quest｜mask accept <任務id>｜mask trade｜mask buy／sell｜mask switch <代號>｜mask auction [halls|list <hall>|search <關鍵字>|bid <lot_id> <金額>|buy <物品>|ambush]｜mask barter [preview/new <A> for <B> [+仙元石]|list|claim <orderId>|cancel <orderId>]。',
     ].join('\n') + '\n';
   },
 
@@ -218,6 +224,11 @@ export default {
     if (/^(buy|購買|购买)$/.test(head)) return this.buy(p, rest);
     if (/^(sell|拍賣|拍卖|出售)$/.test(head)) return this.sell(p, rest);
     if (/^(switch|切換|切换|代號|代号)$/.test(head)) return this.switchMask(p, rest);
+    if (/^(auction|auctions|拍賣|拍卖|拍賣會|拍卖会|barter|換寶|换宝|以物易物|search|檢索|检索|查詢|查询)(\s|$)/i.test(head)) {
+      const A = this.world?.d?.wuchangauction;
+      if (!A) return '無常盟拍賣與換寶系統尚未開啟。\n';
+      return A.command(p, raw);
+    }
     return this.statusText(p);
   },
 };

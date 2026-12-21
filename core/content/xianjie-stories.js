@@ -217,8 +217,8 @@ export const STORY_NPCS = Object.freeze({
       asks: { 太歲府: '幽木禁園裡那株鬼木最懼精炎童子與噬靈天火；我與利奇馬替你側翼策應。' },
     }),
     Q('w-xianjie-beihan', 'liqima', {
-      name: '厲奇馬', title: '通天劍派・仙界天驕（太乙後期）', level: 3280, flags: ['guide'],
-      aliases: ['利奇馬', '利奇马'],
+      name: '利奇馬', title: '通天劍派・仙界天驕（太乙後期）', level: 3280, flags: ['guide'],
+      aliases: ['利奇馬', '利奇马', '厲奇馬'],
       desc: '利奇馬劍走輕靈，與雷玉策並稱通天劍派雙驕；金源仙宮菩薩宴上初識，太歲府中再度聯手破陣。',
     }),
   ]),

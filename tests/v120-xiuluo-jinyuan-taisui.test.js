@@ -86,7 +86,7 @@ test('v120 仙界三大劇情新房：修羅城 6＋太歲仙府 6＋金源仙�
     assert.ok(w.protos.has(id), `NPC ${id}`);
     assert.equal(w.protos.get(id).level, lv, `${id} 等級`);
   }
-  assert.ok(w.protos.get('w-xianjie-beihan/liqima').aliases.includes('利奇馬'));
+  assert.equal(w.protos.get('w-xianjie-beihan/liqima').name, '利奇馬', 'NPC 利奇馬忠於原著');
   assert.ok(w.protos.has('w-xianjie-huijie/guohuang'), '骨皇（既有灰界要角）存在');
   // 既有仙界 32 奇物、冥寒 10 件與靈寵裝備 39 件不被覆寫；v120 新增 5 件皆有來源
   assert.equal(XIANJIE_ITEMS.length, 32);

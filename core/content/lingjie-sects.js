@@ -189,7 +189,7 @@ const SECT_SPECS = [
     home: 'w-lingjie-wilds/bahuang-zhenling-palace', cat: 'spells', master: 'baize', masterName: '白澤',
     roots: ['不限', '五行均衡'], style: '真靈法體雙修', feature: '八荒山八大真靈王共盟，掌《蠻荒法典》與驚蟄十二變真血試煉；最適合鑽研真靈法相者。',
     ranks: ranks('真靈盟記名', '真靈盟試煉者', '真靈盟傳承者', '真靈盟護法', '真靈盟真君', '真靈盟令主'),
-    arts: [...LINGJIE_SECT_ARTS['lj-zhenling']], sims: [['利奇馬', 'm'], ['小白', 'f'], ['柳自在', 'm'], ['車騎恭', 'm']],
+    arts: [...LINGJIE_SECT_ARTS['lj-zhenling']], sims: [['鐵騎馬', 'm'], ['小白', 'f'], ['柳自在', 'm'], ['車騎恭', 'm']],
     simLevels: [1150, 1920], manual: lingjieManualId(LINGJIE_SECT_ARTS['lj-zhenling'][0]), weapon: 'common/wand' },
   { id: 'lj-shenshi', name: '天外神識秘宗', block: 'block6', force: 'lj-shenshi-force', minLevel: 1111,
     home: 'w-lingjie-wilds/shenshi-sanctum', cat: 'spells', master: 'huanyue-laozu', masterName: '幻月老祖',
