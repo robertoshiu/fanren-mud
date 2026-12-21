@@ -26,10 +26,10 @@ const kill = (w, p, zone, key, name, level) => w.d.lingjie.onKill(p, { protoId: 
 test('v119 仙界冥寒仙府現世：8 新房（共 201 房）、21 新 NPC 與 10 件仙界奇物皆有來源且世界驗證乾淨', () => {
   const w = pureWorld();
   const res = installXianjieWorld(w);
-  assert.equal(XIANJIE_ROOM_COUNT, 201);
-  assert.equal(res.rooms, 201);
-  assert.equal(w.xianjieRoomCount, 201);
-  assert.equal(w.rooms.size, 406, '靈界 205＋仙界 201');
+  assert.equal(XIANJIE_ROOM_COUNT, 214);
+  assert.equal(res.rooms, 214);
+  assert.equal(w.xianjieRoomCount, 214);
+  assert.equal(w.rooms.size, 419, '靈界 205＋仙界 214');
   assert.deepEqual(w.validate(), []);
   const newRooms = [
     'w-xianjie-linghuan/hongyue-gongshuhong-fort',
@@ -292,8 +292,8 @@ test('v119 冥寒仙府現世九大事件鏈：Event 01–09 條件、獎勵、�
 });
 
 test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門）事件解鎖、流派技能樹與反哺', async () => {
-  assert.equal(XIANJIE_WOMEN.length, 2);
-  assert.equal(PARTNER_WOMEN.length, 25, '17 人界＋6 靈界＋2 仙界');
+  assert.equal(XIANJIE_WOMEN.length, 4, 'v119 甘九真／陸雨晴＋v120 妙法仙尊／赤夢');
+  assert.equal(PARTNER_WOMEN.length, 27, '17 人界＋6 靈界＋4 仙界');
   for (const id of ['ganjiuzhen', 'luyuqing']) {
     const wm = XIANJIE_WOMAN_BY_ID[id];
     assert.ok(wm && PARTNER_WOMAN_BY_ID[id]);
@@ -339,7 +339,7 @@ test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門
   out = strip(await c.cmd('partner style 陸雨晴'));
   assert.match(out, /冥寒冰蓮陣/);
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /仙界雙修池（2 位・L2520–L3920/);
+  assert.match(out, /仙界雙修池（4 位・L2520–L3920/);
   assert.match(out, /甘九真/);
   assert.match(out, /陸雨晴/);
   // 甘九真後備被動：天庭警戒值累積 -40%（未來 economy 以 partnerDiscount 呈現）

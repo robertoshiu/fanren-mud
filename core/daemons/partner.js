@@ -64,7 +64,7 @@ export default {
   _flagUnlocked(p, flag) {
     try {
       const xs = this.world?.d?.lingjie?.xianState?.(p);
-      return !!xs?.minghan?.events?.[flag];
+      return !!(xs?.minghan?.events?.[flag] || xs?.story?.events?.[flag]);
     } catch { return false; }
   },
 
@@ -118,7 +118,7 @@ export default {
     const w = resolvePartnerWoman(raw, p);
     if (!w) return `沒有「${raw}」這位可雙修女角；可選：${PARTNER_WOMEN.map((x) => baseName(x.name)).join('、')}。\n`;
     if (w.requireFlag && !this._flagUnlocked(p, w.requireFlag)) {
-      return `【劇情未達】${baseName(w.name)}須先完成冥寒仙府事件 ${String(w.requireFlag).toUpperCase()}（lingjie xianjie minghan）後方可收錄雙修。\n`;
+      return `【劇情未達】${baseName(w.name)}須先完成仙界劇情事件 ${String(w.requireFlag).toUpperCase()}（lingjie xianjie minghan｜lingjie xianjie story）後方可收錄雙修。\n`;
     }
     const room = p.room?.()?.id || '';
     if (room !== w.room && this.levelOf(p) < w.level) {
@@ -133,7 +133,7 @@ export default {
       id: w.id, name: baseName(w.name), baseLevel: w.level, level: Math.max(w.level, this.levelOf(p)),
       mul: w.mul, special: !!w.special, body: w.body,
       style: styleSrc.style || null, styleKey: styleSrc.styleKey || null,
-      skill: styleSrc.skill || null, pool: w.lingjie ? 'lingjie' : 'renjie', at: Date.now(),
+      skill: styleSrc.skill || null, pool: w.lingjie ? 'lingjie' : w.xianjie ? 'xianjie' : 'renjie', at: Date.now(),
     };
     if (s.active.length < PARTNER_ACTIVE_LIMIT) s.active.push(w.id);
     else s.bench.push(w.id);
@@ -251,7 +251,7 @@ export default {
       lines.push(`  ・【${baseName(w.name)}】L${w.level}×${w.mul}｜流派：${w.style}（${LINGJIE_STYLE_LABELS[w.styleKey] || w.style}）｜主動：${w.skill}｜技能樹：${(w.skillTree || []).join('／')}`);
       lines.push(`　　共存後備被動：${w.passive}`);
     }
-    lines.push('══════ 仙界雙修池・兩大流派（全非掌門，隨冥寒仙府事件解鎖）══════');
+    lines.push(`══════ 仙界雙修池・${XIANJIE_WOMEN.length} 位（全非掌門，隨冥寒仙府事件與仙界劇情解鎖）══════`);
     for (const w of XIANJIE_WOMEN) {
       lines.push(`  ・【${baseName(w.name)}】L${w.level}×${w.mul}｜流派：${w.style}（${XIANJIE_STYLE_LABELS[w.styleKey] || w.style}）｜主動：${w.skill}｜技能樹：${(w.skillTree || []).join('／')}｜解鎖：${String(w.requireFlag || '').toUpperCase()}`);
       lines.push(`　　共存後備被動：${w.passive}`);
@@ -274,7 +274,7 @@ export default {
       `  合計功力加乘：+${b.totalPct}%（攻擊／法力上限同步增幅；戰鬥攻防已套用）`,
       `  可收錄女角（17 位全非掌門）：${RENJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       `  靈界雙修池（6 位・L1350–L1820・流派：忘情訣／大乘冰魄／魔道／鬼道／修羅蛛／空魚族）：${LINGJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul}・${w.style})`).join('、')}`,
-      `  仙界雙修池（2 位・L2520–L3920・全非掌門・隨冥寒仙府事件解鎖）：${XIANJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul}・${w.style})`).join('、')}`,
+      `  仙界雙修池（${XIANJIE_WOMEN.length} 位・L${Math.min(...XIANJIE_WOMEN.map((w) => w.level))}–L${Math.max(...XIANJIE_WOMEN.map((w) => w.level))}・全非掌門・隨仙界劇情解鎖）：${XIANJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul}・${w.style})`).join('、')}`,
       '  指令：partner learn｜dualcult <女角／id>｜partner active <女角>｜partner bench <女角>｜partner styles｜partner status。',
     ];
     return lines.join('\n') + '\n';

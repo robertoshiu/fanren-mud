@@ -1129,6 +1129,7 @@ const lingjieDaemon = {
     try { this.abyssOnKill(killer, victim); } catch { /* v118 地淵擊殺紀錄失敗不影響戰鬥 */ }
     try { this.minghanOnKill(killer, victim); } catch { /* v119 冥寒仙府事件紀錄失敗不影響戰鬥 */ }
     try { this.world.d.wuchang?.onKill?.(killer, victim); } catch { /* v119 無常盟任務紀錄失敗不影響戰鬥 */ }
+    try { this.world.d.xianstory?.onKill?.(killer, victim); } catch { /* v120 仙界三大劇情擊殺紀錄失敗不影響戰鬥 */ }
     const sg = this._sagaEnsure(killer);
     if (sg) {
       const vid = String(victim.protoId || victim.id || '');
@@ -2235,6 +2236,15 @@ const lingjieDaemon = {
     const mh = f.xianjie.minghan;
     if (!mh.events || typeof mh.events !== 'object' || Array.isArray(mh.events)) mh.events = {};
     if (!mh.kills || typeof mh.kills !== 'object' || Array.isArray(mh.kills)) mh.kills = {};
+    if (!f.xianjie.story || typeof f.xianjie.story !== 'object' || Array.isArray(f.xianjie.story)) {
+      f.xianjie.story = { events: {}, kills: {}, xiuluo: { rounds: 0, survived: false, teleported: false }, jinyuan: { state: 'intact', ruins: false, chimeng: false, miaofa: false }, taisui: { jintongDaluo: false, vaultOpened: false } };
+    }
+    const st120 = f.xianjie.story;
+    if (!st120.events || typeof st120.events !== 'object' || Array.isArray(st120.events)) st120.events = {};
+    if (!st120.kills || typeof st120.kills !== 'object' || Array.isArray(st120.kills)) st120.kills = {};
+    if (!st120.xiuluo || typeof st120.xiuluo !== 'object') st120.xiuluo = { rounds: 0, survived: false, teleported: false };
+    if (!st120.jinyuan || typeof st120.jinyuan !== 'object') st120.jinyuan = { state: 'intact', ruins: false, chimeng: false, miaofa: false };
+    if (!st120.taisui || typeof st120.taisui !== 'object') st120.taisui = { jintongDaluo: false, vaultOpened: false };
     return f.xianjie;
   },
   xianStageOf(p) {
@@ -2413,10 +2423,12 @@ const lingjieDaemon = {
     const L = Number(this.world?.d?.leveling?.levelOf?.(p) || 1);
     const xs = this.xianState(p) || xianStateDefault();
     const lawTxt = [['shijian', '時間'], ['kongjian', '空間'], ['lunhui', '輪迴']].map(([k, n]) => `${n}${Number(xs.laws[k]) > 0 ? '✔' : '○'}`).join('／');
+    const sts = xs.story || {};
+    const sc = (pre) => Object.keys(sts.events || {}).filter((k) => k.startsWith(pre)).length;
     return [
-      `  當前位面：${L >= 2027 ? '仙界（xianjie）' : '靈界（lingjie）'}｜仙界十界域 201 房（含冥寒仙府 8 房）${this.world?.xianjieInstalled ? '已掛載' : '尚未掛載'}`,
+      `  當前位面：${L >= 2027 ? '仙界（xianjie）' : '靈界（lingjie）'}｜仙界十界域 214 房（含冥寒仙府 8 房、修羅城 6 房、太歲仙府 6 房、金源仙宮廢墟）${this.world?.xianjieInstalled ? '已掛載' : '尚未掛載'}`,
       `  仙竅 ${xs.xianqiao}/1800｜玄竅 ${xs.xuankong}/1800（大周天星元功：${xs.xingyuan ? '已修成・上限 720+' : '未修成'}）｜法則晶絲 ${xs.silk}/10＋`,
-      `  冥寒仙府九大事件：${Object.keys(xs.minghan?.events || {}).length}/9 完成（lingjie xianjie minghan）｜仙元石 ${xs.xianyuanShi || 0}`,
+      `  冥寒仙府九大事件：${Object.keys(xs.minghan?.events || {}).length}/9 完成｜仙界三大劇情：修羅城 ${sc('x')}/4｜金源仙宮 ${sc('j')}/5（${sts.jinyuan?.state === 'ruins' ? 'jinyuan_ruins' : 'jinyuan_intact'}）｜太歲仙府 ${sc('t')}/4（lingjie xianjie story）｜仙元石 ${xs.xianyuanShi || 0}`,
       `  三法合一：${xs.sanfa ? '已達成✔' : '未達成'}`,
     ].join('\n');
   },
@@ -2429,11 +2441,11 @@ const lingjieDaemon = {
       `  位面：仙界 active=${this.world?.d?.lingjie ? 'true' : 'true'}｜仙元石（1＝10,000 靈石）｜經驗吸收率 ×10｜仙竅／玄竅上限各 1,800`,
       ...this.xianjieProgressText(p).split('\n'),
       `  突破：L2026 大乘圓滿 → 真仙（渡飛昇雷劫＋仙竅≥36）→ 金仙（法則晶絲≥10＋法則入門）→ 太乙（太乙玉仙丹＋三衰劫）→ 大羅（玄竅≥360）→ 道祖（斬盡三屍＋三法合一）`,
-      `  十大界域（201 房，含 v119 冥寒仙府 8 房）：${installed ? '已掛載' : '未掛載（突破真仙或輸入 lingjie xianjie install 掛載）'}`,
+      `  十大界域（214 房，含 v119 冥寒仙府 8 房＋v120 修羅城 6 房／太歲仙府 6 房／金源廢墟）：${installed ? '已掛載' : '未掛載（突破真仙或輸入 lingjie xianjie install 掛載）'}`,
       ...XIANJIE_REGIONS.map((r) => `    Zone ${r.zoneNo}・${r.name}（${r.levels}，${r.rooms} 房）`),
       `  17 勢力：${XIANJIE_SECTS.map((s) => s.name).join('、')}`,
-      `  仙界藝術 ${XIANJIE_ART_IDS.length + 1} 門（含《大周天星元功》）、仙界奇物 ${XIANJIE_ITEM_IDS.length + 10} 件、核心角色 ${XIANJIE_CHARACTERS.length} 位、NPC ${XIANJIE_NPC_IDS.length} 位。`,
-      '  指令：lingjie xianjie｜lingjie xianjie install｜lingjie xianjie law <時間|空間|輪迴>｜lingjie xianjie corpse <善|惡|自我>｜lingjie xianjie merge｜lingjie xianjie minghan｜lingjie xianjie xingyuan｜mask（無常盟面具）｜lingjie xianjie status。',
+      `  仙界藝術 ${XIANJIE_ART_IDS.length + 1} 門（含《大周天星元功》）、仙界奇物 ${XIANJIE_ITEM_IDS.length + 15} 件、核心角色 ${XIANJIE_CHARACTERS.length} 位、NPC ${XIANJIE_NPC_IDS.length} 位。`,
+      '  指令：lingjie xianjie｜lingjie xianjie install｜lingjie xianjie law <時間|空間|輪迴>｜lingjie xianjie corpse <善|惡|自我>｜lingjie xianjie merge｜lingjie xianjie minghan｜lingjie xianjie xingyuan｜lingjie xianjie story（修羅城／金源仙宮／太歲仙府）｜mask（無常盟面具）｜lingjie xianjie status。',
     ].join('\n') + '\n';
   },
   // ── v115 驚蟄十二變完整引導任務鏈（金悅→天鵬試煉→越隆總綱→四階段→仙界真靈萬象昇華）──
@@ -2674,6 +2686,9 @@ const lingjieDaemon = {
       }
       if (/^(minghan|冥寒|冥寒仙府)(\s|$)/i.test(r)) {
         return p.tell(this.minghanCommand(p, r.replace(/^(minghan|冥寒|冥寒仙府)\s*/i, '').trim()));
+      }
+      if (/^(story|劇情|剧情)(\s|$)/i.test(r)) {
+        return p.tell(this.world.d.xianstory?.command?.(p, r.replace(/^(story|劇情|剧情)\s*/i, '').trim()) ?? '仙界劇情系統尚未開啟。\n');
       }
       if (/^(xingyuan|大周天|大周天星元功)$/i.test(r)) return p.tell(this.learnXingyuan(p));
       if (/^(status|狀態|状态|進度|进度)$/i.test(r)) return p.tell(`${this.xianjieProgressText(p)}\n`);

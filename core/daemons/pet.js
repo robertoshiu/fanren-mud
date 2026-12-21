@@ -150,12 +150,44 @@ export default {
     }
     return null;
   },
+  // v120 仙界靈寵戰術克制：精炎童子（火）對鬼木 1.5x 真傷；大羅級金童破盾加成。
+  counterMultiplier(a, t, cat) {
+    if (!a?.isPlayer || !t) return 1;
+    const key = `${t.name || ''}${t.title || ''}${t.protoId || ''}${t.id || ''}`;
+    const pet = (a.pets || {})[a.petActive];
+    if (!pet) return 1;
+    if (pet.key === 'jingyan' && pet.stage === 'xianjie' && /鬼木|guimu/.test(key)) return 1.5;
+    if (pet.key === 'tihun' && pet.stage === 'xianjie' && /陰煞|陰栝|陰墟|照骨|骨皇|陰鬼/.test(key)) return 1.4;
+    return 1;
+  },
+
+  // v120 金童（噬金蟲王・化形）吞噬曲鱗本源後晉階大羅級噬金仙。
+  grantDaluoShijin(p) {
+    if (!p?.isPlayer) return null;
+    this.ensure(p);
+    const s = PET_SPECIES.shijin;
+    const pet = p.pets?.[s.id];
+    if (!pet) return null;
+    if (pet.stage !== 'xianjie') return null;
+    if (!pet.daluo) {
+      pet.daluo = true;
+      pet.bond = (Number(pet.bond) || 0) + 15;
+      pet.level = Math.max(1, (Number(pet.level) || 1) + 3);
+    }
+    pet.skills = [...new Set([...(pet.skills || []), '吞天噬法'] )];
+    return pet;
+  },
+
+  isDaluoShijin(p) {
+    this.ensure(p);
+    return !!p?.pets?.[PET_SPECIES.shijin.id]?.daluo;
+  },
 
   statusLine(s, pet, activeId) {
     const slots = PET_GEAR_SLOTS.map((slot) => `${slot}=${pet.slots[slot]?.name || '空'}`).join('、');
     const nm = pet.stage === 'xianjie' ? s.evolvedName : s.name;
     return [
-      `  ${activeId === s.id ? '★' : '・'}【${nm}】${pet.stage === 'xianjie' ? (s.eventOnly ? '（化形形態）' : '（仙界化形）') : '（靈界形態）'} L${pet.level}｜好感 ${pet.bond}｜餵養進度 ${Math.min(100, pet.feedProgress)}%｜${slots}`,
+      `  ${activeId === s.id ? '★' : '・'}【${nm}${pet.daluo ? '（大羅級噬金仙）' : ''}】${pet.stage === 'xianjie' ? (s.eventOnly ? '（化形形態）' : '（仙界化形）') : '（靈界形態）'} L${pet.level}｜好感 ${pet.bond}｜餵養進度 ${Math.min(100, pet.feedProgress)}%｜${slots}`,
       `      定位：${s.desc}`,
     ].join('\n');
   },
@@ -184,7 +216,7 @@ export default {
     const L = Number(this.world?.d?.leveling?.levelOf?.(p) || 1);
     const ready = pet.stage === 'lingjie' && pet.feedProgress >= 100 && L >= s.evolveLevel && s.evolveMaterials.every((id) => pet.materials[id]);
     return [
-      `【${pet.stage === 'xianjie' ? s.evolvedName : s.name}】`,
+      `【${pet.stage === 'xianjie' ? s.evolvedName : s.name}${pet.daluo ? '（大羅級噬金仙）' : ''}】`,
       `  階段：${pet.stage === 'xianjie' ? '仙界化形' : '靈界形態'}｜等級 L${pet.level}｜好感 ${pet.bond}｜餵養進度 ${Math.min(100, pet.feedProgress)}%（已餵 ${pet.feedCount} 次）`,
       `  跨界化形：${s.name} → ${s.evolvedName}（需 L${s.evolveLevel}＋餵養 100%＋素材：${mat}）｜地點：${s.evolveWhere}`,
       `  專屬大招：${s.skills.join('、')}｜${s.desc}`,
@@ -347,7 +379,9 @@ export default {
     const b = this.bonus(a);
     if (!b) return 1;
     const isSpell = cat === 'spells';
-    return 1 + (isSpell ? b.skillPct : b.atkPct);
+    const base = 1 + (isSpell ? b.skillPct : b.atkPct);
+    const ct = Number(this.counterMultiplier(a, t, cat)) || 1;
+    return base * (ct > 0 ? ct : 1);
   },
 
   incomingMultiplier(t, a, opts = {}) {

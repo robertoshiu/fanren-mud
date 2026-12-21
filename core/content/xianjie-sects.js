@@ -37,15 +37,15 @@ export const XIANJIE_SECTS = Object.freeze(IMMORTAL_SECTS.map((s) => Object.free
 
 export const XIANJIE_SPECIAL = XIANJIE_SPECIAL_NODES;
 
-// 十大界域（Zone 1–10）設定與房間配額（合計 193 房）。
+// 十大界域（Zone 1–10）設定與房間配額（合計 214 房＝v114 193＋v119 冥寒 8＋v120 修羅城 6／太歲仙府 6／金源廢墟 1）。
 export const XIANJIE_REGIONS = Object.freeze([
   { zone: 'w-xianjie-linghuan', zoneNo: 1, name: '靈寰界', levels: 'L2027–L2150', rooms: 17, desc: '真仙飛昇失憶起點：落魄山谷西起，東行出海經青狐島、紅月島（公輸鴻堡）抵古雲大陸冷焰宗。' },
-  { zone: 'w-xianjie-beihan', zoneNo: 2, name: '北寒仙域・四大宗門與冥寒仙府', levels: 'L2100–L2600', rooms: 35, desc: '燭龍道、蒼流宮、伏凌宗、聖傀門北寒四宗鼎立；東支冥寒仙府八房立體副本，並含冰極島丹閣、聖傀門外圍群島與冥寒深淵上／底層（v119）。' },
+  { zone: 'w-xianjie-beihan', zoneNo: 2, name: '北寒仙域・四大宗門與冥寒仙府', levels: 'L2100–L2600', rooms: 41, desc: '燭龍道、蒼流宮、伏凌宗、聖傀門北寒四宗鼎立；東支冥寒仙府八房立體副本，並含冰極島丹閣、聖傀門外圍群島與冥寒深淵上／底層（v119），以及太歲仙府六房立體秘境（v120）。' },
   { zone: 'w-xianjie-heitu', zoneNo: 3, name: '黑土仙域・無常盟暗網', levels: 'L2280–L2680', rooms: 15, desc: '黑風城、百造山與無常盟秘店暗網，蛟三線與面具情報系統；面具經紀暗廊供各級代號匿影交易。' },
-  { zone: 'w-xianjie-jinyuan', zoneNo: 4, name: '金源仙域・金源仙宮與逍遙宮', levels: 'L2460–L2950', rooms: 22, desc: '金源仙宮金系仙劍、小金源仙域秘境與逍遙宮紫靈重逢線。' },
+  { zone: 'w-xianjie-jinyuan', zoneNo: 4, name: '金源仙域・金源仙宮與逍遙宮', levels: 'L2460–L2950', rooms: 23, desc: '金源仙宮金系仙劍、小金源仙域秘境與逍遙宮紫靈重逢線；v120 新增金源仙宮廢墟（滅門後場景切換）。' },
   { zone: 'w-xianjie-moyu', zoneNo: 5, name: '魔域與積鱗空境', levels: 'L2650–L3455', rooms: 26, desc: '石家空間法則、玄城／傀城雙城互斥與大墟秘境四層地底副本。' },
   { zone: 'w-xianjie-manhuang', zoneNo: 6, name: '蠻荒界域・大荒族與真言門五宮', levels: 'L2789–L3660', rooms: 27, desc: '八荒山大荒族、天狐族青狐聖城、真言門五宮遺址十房與蠻荒大戰古戰場；v119 新增冥寒外域天庭追兵戰場。' },
-  { zone: 'w-xianjie-huijie', zoneNo: 7, name: '灰界・三大勢力與洗煞池', levels: 'L3150–L3900', rooms: 18, desc: '九幽域、黑河域、廣源齋與洗煞池；魔光奪舍虛合族大羅灰仙肉身。' },
+  { zone: 'w-xianjie-huijie', zoneNo: 7, name: '灰界・三大勢力與洗煞池', levels: 'L3150–L3900', rooms: 24, desc: '九幽域、黑河域、廣源齋與洗煞池；魔光奪舍虛合族大羅灰仙肉身；v120 新增修羅城六房（灰界與魔域交界副板塊）。' },
   { zone: 'w-xianjie-zhongtu', zoneNo: 8, name: '中土仙域・九元觀與天庭外圍', levels: 'L3330–L4130', rooms: 16, desc: '中土仙城、南天門外階與九元觀十房，公輸久與掌天瓶爭奪。' },
   { zone: 'w-xianjie-lunhui', zoneNo: 9, name: '輪迴殿', levels: 'L3660–L4320', rooms: 13, desc: '前世韓立與輪迴殿主因果、武陽副殿主同門暗號與反天庭聯盟。' },
   { zone: 'w-xianjie-tianting', zoneNo: 10, name: '天庭至尊殿與仙獄', levels: 'L4130–L4599', rooms: 12, desc: '凌霄天階、天庭仙獄星官殿（奇摩子）與三屍問道台、天庭至尊大殿。' },
@@ -81,7 +81,7 @@ export const XIANJIE_CHARACTERS = Object.freeze([
   { id: 'heze', name: '禾澤', realm: '大羅殘念 L4050', room: 'w-xianjie-manhuang/shuiyan-palace-spring-pool', note: '五弟子，《水衍四時訣》；以掌天瓶時間氣息喚醒。' },
   { id: 'miluo', name: '彌羅老祖', realm: '道祖殘念 L4400', room: 'w-xianjie-manhuang/miluo-time-temple', note: '真言門祖師；驗證五經合一，授完整真言寶輪・五行時間靈域。' },
   { id: 'moguagn', name: '魔光', realm: '大羅初期 L3520（可同步淬鍊至 L4180）', room: 'w-xianjie-huijie/xuhe-gray-immortal-tomb', note: '天外魔君奪舍虛合族大羅灰仙肉身，解鎖 deploy moguang。' },
-  { id: 'guohuang', name: '骨皇', realm: '大羅後期 L3700', room: 'w-xianjie-huijie/guhuang-bone-throne', note: '九幽域之主，統御灰界九幽魔宮。' },
+  { id: 'guohuang', name: '骨皇', realm: '道祖初期 L4420', room: 'w-xianjie-huijie/guhuang-bone-throne', note: '灰界九幽域之主、道祖骨皇，主導灰界與輪迴殿反天庭密謀，亦可於終局前切磋論道。' },
   { id: 'youluo', name: '幽絡', realm: '大羅中期 L3650', room: 'w-xianjie-huijie/youluo-secret-hall', note: '九幽域秘殿主人。' },
   { id: 'xishatianzun', name: '洗煞天尊', realm: '大羅中期 L3680', room: 'w-xianjie-huijie/xisha-source-spring', note: '守護洗煞池泉眼的灰界尊者。' },
   { id: 'gongshujiu', name: '公輸久', realm: '太乙後期 L3280', room: 'w-xianjie-zhongtu/gongshujiu-hall', note: '九元觀太乙副觀主，窺伺掌天瓶與玄天葫蘆。' },

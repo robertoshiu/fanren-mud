@@ -330,9 +330,25 @@ export const XIANJIE_WOMEN = Object.freeze([
     dualBonus: '群體冰系控制＋護盾回復；與寒冰／時間法則共鳴反哺 ×1.30',
     requireFlag: 'e4', xianjie: true,
   },
+  {
+    id: 'miaofa-xianzun', name: '妙法仙尊', title: '中土九元觀女仙尊／客卿', level: 3880, mul: 1.40,
+    room: 'w-xianjie-zhongtu/miaofa-quiet-room', style: '九元觀客卿', styleKey: 'jiuyuan-keqing',
+    special: true, body: '萬法靈域體', skill: '妙法萬象陣', skillTree: ['妙法萬象陣', '顛鳳培元共鳴'],
+    passive: '主角所有主動法術與神通技能冷卻縮減 -15%，法則領悟速度 +20%',
+    dualBonus: '展開萬法靈域使全隊法傷 +25% 並驅散負面狀態；與《顛鳳培元功》共鳴反哺 ×1.40',
+    requireFlag: 'j5', xianjie: true,
+  },
+  {
+    id: 'chimeng', name: '赤夢', title: '金源仙宮滅門倖存聖女', level: 3120, mul: 1.30,
+    room: 'w-xianjie-jinyuan/chimeng-secret-hall', style: '金源仙宮聖女', styleKey: 'jinyuan-shengnyu',
+    special: true, body: '金源分光劍體', skill: '赤夢分光劍', skillTree: ['赤夢分光劍', '分光三疊斬'],
+    passive: '全體劍系本命法寶（青竹蜂雲劍／重水真輪）傷害 +20%',
+    dualBonus: '【赤夢分光劍】三段金系法則連斬＋破盾 25%；與《顛鳳培元功》共鳴反哺 ×1.30',
+    requireFlag: 'j3', xianjie: true,
+  },
 ]);
 export const XIANJIE_WOMAN_BY_ID = Object.freeze(Object.fromEntries(XIANJIE_WOMEN.map((w) => [w.id, w])));
-export const XIANJIE_STYLE_LABELS = Object.freeze({ 'lunhui-sheng': '輪迴殿聖女', 'beihan-xian': '北寒仙宮' });
+export const XIANJIE_STYLE_LABELS = Object.freeze({ 'lunhui-sheng': '輪迴殿聖女', 'beihan-xian': '北寒仙宮', 'jiuyuan-keqing': '九元觀客卿', 'jinyuan-shengnyu': '金源仙宮聖女' });
 
 // 無常盟面具任務池（青級／紅級；均可於仙界任意非戰鬥房隨時派發）。
 export const WUCHANG_QUESTS = Object.freeze([
