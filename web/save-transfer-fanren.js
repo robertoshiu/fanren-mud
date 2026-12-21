@@ -1,4 +1,4 @@
-﻿// 單機版 JSON 存檔匯出／匯入的純函式（不碰 DOM、不碰 localStorage，Node 也可測試）。
+// 單機版 JSON 存檔匯出／匯入的純函式（不碰 DOM、不碰 localStorage，Node 也可測試）。
 // 由 web/local.js 呼叫；多人的 WebSocket 版完全不會載入這個模組的寫入邏輯。
 //
 // 封裝格式：

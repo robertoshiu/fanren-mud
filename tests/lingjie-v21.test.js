@@ -10,20 +10,20 @@ import { LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META } from '../core/
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const pureWorld = (seed = 42) => makeWorld({ pureLingjie: true, seed });
 
-test('v1.27 世界：12 大板塊 287 房、原有 32 房 ID 全部可達、板塊內互逆＋傳送陣全域連通', () => {
-  assert.equal(LINGJIE_ZONES.length, 12);
-assert.equal(LINGJIE_ROOM_COUNT, 287);
-  assert.equal(LINGJIE_BLOCKS.length, 12);
-const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 26, 'w-lingjie-feiling': 22, 'w-lingjie-fengyuan-clans': 22, 'w-lingjie-diyuan': 22, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 26, 'w-lingjie-lingzu': 24, 'w-lingjie-wilds': 26, 'w-lingjie-guanghan': 18, 'w-lingjie-minghe': 19, 'w-lingjie-mojie': 28 };
+test('v1.27/v130 世界：14 大板塊 315 房、原有 32 房 ID 全部可達、板塊內互逆＋傳送陣全域連通', () => {
+  assert.equal(LINGJIE_ZONES.length, 14);
+assert.equal(LINGJIE_ROOM_COUNT, 315);
+  assert.equal(LINGJIE_BLOCKS.length, 14);
+const quotas = { 'w-lingjie-mortal': 16, 'w-lingjie-tianyuan': 24, 'w-lingjie-feiling': 22, 'w-lingjie-fengyuan-clans': 22, 'w-lingjie-diyuan': 22, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 29, 'w-lingjie-lingzu': 24, 'w-lingjie-wilds': 29, 'w-lingjie-guanghan': 18, 'w-lingjie-minghe': 19, 'w-lingjie-mojie': 28, 'w-lingjie-tianling': 18, 'w-lingjie-dajin-sects': 20 };
   assert.deepEqual(Object.fromEntries(LINGJIE_ZONES.map((z) => [z.id, Object.keys(z.rooms).length])), quotas);
-  assert.deepEqual(LINGJIE_BLOCKS.map((b) => b.levels), ['L1–L1368', 'L666–L2026', 'L666–L1920', 'L666–L1850', 'L1111–L1920', 'L459–L1720', 'L987–L2026', 'L987–L1950', 'L987–L2026', 'L1111–L2026', 'L1369–L2026', 'L1500–L2026']);
+  assert.deepEqual(LINGJIE_BLOCKS.map((b) => b.levels), ['L1–L1368', 'L666–L2026', 'L666–L1920', 'L666–L1850', 'L1111–L1920', 'L459–L1720', 'L987–L2026', 'L987–L1950', 'L987–L2026', 'L1111–L2026', 'L1369–L2026', 'L1500–L2026', 'L666–L2026', 'L1–L1368']);
   const w = pureWorld();
   const simLevels = w.d.sim.all().map((l) => l.level);
   const pyramid = (lo, hi) => simLevels.filter((L) => L >= lo && L <= hi).length;
   assert.deepEqual([pyramid(5, 458), pyramid(459, 986), pyramid(987, 1368), pyramid(1369, 2010), pyramid(2050, 4480)], [62, 71, 20, 17, 62], 'v127 三界 234 位模擬玩家等級金字塔');
   assert.equal(Math.min(...simLevels), 5);
   assert.equal(Math.max(...simLevels), 4480);
-assert.equal(w.rooms.size, 287 + w.renjieRoomCount + w.xianjieRoomCount, '三界預載');
+assert.equal(w.rooms.size, 315 + w.renjieRoomCount + w.xianjieRoomCount, '三界預載');
   assert.deepEqual([...w.zones.keys()].filter((k) => k.startsWith('w-lingjie-')), Object.keys(quotas));
   assert.equal(w.validate().length, 0, w.validate().join('\n'));
   // 舊 32 ID（其中雷鳴、洗靈、廣寒三房已移隸 w-lingjie-leiming，舊位置用 world.room 別名相容）。
@@ -70,7 +70,7 @@ assert.equal(w.rooms.size, 287 + w.renjieRoomCount + w.xianjieRoomCount, '三界
     const room = w.room(q.shift());
     for (const to of [...Object.values(room.exits), ...room.portals.map((po) => po.to)]) if (!seen.has(to)) { seen.add(to); q.push(to); }
   }
-assert.equal(seen.size, 287, '透過跨大陸傳送陣全域可達');
+assert.equal(seen.size, 315, '透過跨大陸傳送陣全域可達');
   assert.ok([...w.rooms.values()].some((r) => r.portals.length), '有跨域傳送陣');
   // 各等級帶都有怪物可練：低階到終局。
   const mobLevels = [...w.protos.values()].filter((p) => p._v21 && p.flags?.includes('animal') && !p.master && !p.flags.includes('nokill')).map((p) => p.level).sort((a, b) => a - b);
@@ -112,18 +112,18 @@ test('v2.1 22 門派：id、入門門檻、師尊、領地與模擬玩家員額�
   const c = await newChar(w, 'vbai', '測道者', '20 20 20 20', '3');
   const p = c.player;
   assert.equal(p.level, 1);
-  goto(w, p, 'w-lingjie-mortal/taiyi-sun-hall');
-  let out = strip(await c.cmd('bai 太一純陽長老'));
-  assert.match(out, /太一純陽長老|太一門/);
+  goto(w, p, 'w-lingjie-dajin-sects/taiyi-outer-gate');
+  let out = strip(await c.cmd('bai 太一純陽接引執事'));
+  assert.match(out, /太一純陽接引執事|太一門/);
   assert.ok(p.sectForFamily('lj-taiyi'), 'L1 可拜太一門');
   goto(w, p, 'w-lingjie-leiming/tianlei-temple');
   out = strip(await c.cmd('bai 雷罡尊者'));
   assert.match(out, /入門需 L666/);
   assert.equal(p.sectForFamily('lj-tianlei'), null);
   for (const [room, master, family] of [
-    ['w-lingjie-mortal/xiaoji-ice-palace', '寒髓宮主', 'lj-xiaoji'],
-    ['w-lingjie-mortal/dayan-puppet-hall', '大衍宗主', 'lj-dayan'],
-    ['w-lingjie-mortal/tianmo-altar', '天魔宗主', 'lj-tianmo'],
+    ['w-lingjie-dajin-sects/xiaoji-ice-palace', '寒髓宮主', 'lj-xiaoji'],
+    ['w-lingjie-mortal/low-spirit-mine', '大衍千竹執事', 'lj-dayan'],
+    ['w-lingjie-dajin-sects/body-tempering-spring', '天魔煉體執事', 'lj-tianmo'],
   ]) {
     goto(w, p, room);
     await c.cmd(`bai ${master}`);

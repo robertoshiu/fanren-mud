@@ -1,3 +1,5 @@
+import { RENJIE_ARTS, RENJIE_SECT_FORCE } from './renjie-arts.js';
+
 const mk = (key, name, desc, extra = {}) => ({
   id: `renjie/${key}`, key, name, desc, kind: 'item', zone: 'renjie',
   type: extra.type || 'misc', unit: extra.unit || '件', weight: extra.weight ?? 1,
@@ -10,6 +12,48 @@ const manual = (key, name, skill, desc, extra = {}) => mk(key, name, desc, {
   type: 'book', unit: '冊', value: extra.value || 400000, book: { skill, max: 1110 }, ...extra,
 });
 const pill = (key, name, desc, extra = {}) => mk(key, name, desc, { type: 'pill', unit: '顆', value: extra.value || 200000, ...extra });
+
+// v130 人界 25 派師承秘笈＋信物：每派 1 秘笈（book.skill＝本派鎮派內功）＋1 信物（misc，含「信物／令／牌／印／符」）。
+// 皆由 installRenjieItems() 註冊進 world.protos；sect 索引經師尊 drops 與 book.skill 家族歸戶讀得到。
+const RENJIE_SECT_TOKENS = [
+  ['rj-qixuan', '七玄門', '玄鐵令牌', '七玄門門主令牌，玄鐵鑄身、正面刻「七玄」二字。'],
+  ['rj-huangfeng', '黃楓谷', '青楓玉牌', '黃楓谷弟子玉牌，青楓紋樣、靈氣溫潤。'],
+  ['rj-yanyue', '掩月宗', '月華玉符', '掩月宗月華玉符，月光下隱現素女輪迴紋。'],
+  ['rj-lingshou', '靈獸山', '御獸靈牌', '靈獸山馭獸靈牌，牌面刻百獸朝山圖。'],
+  ['rj-luoyun', '落雲宗', '落雲玉印', '落雲宗掌門玉印，印鈕為層雲托劍。'],
+  ['rj-huayi', '化意門', '毒瘴令牌', '化意門毒瘴令牌，牌緣泛著幽綠毒光。'],
+  ['rj-gujian', '古劍門', '古劍令', '古劍門古劍令，令牌如一柄小劍、古意盎然。'],
+  ['rj-hehuan', '合歡宗', '合歡玉牌', '合歡宗玉牌，牌面紅粉流轉、暗藏銷魂紋。'],
+  ['rj-guiling', '鬼靈門', '百鬼陰令', '鬼靈門百鬼陰令，陰氣森森、隱聞鬼哭。'],
+  ['rj-moyan', '魔焰門', '魔焰火印', '魔焰門火印，印心一點乾藍魔焰不熄。'],
+  ['rj-yuling', '御靈宗', '萬獸令', '御靈宗萬獸令，令下百蟲萬獸聽命。'],
+  ['rj-taiyi-mortal', '太一門', '純陽令', '太一門純陽令，令牌溫熱如抱暖陽。'],
+  ['rj-tiandao', '天道盟', '正道法印', '天道盟正道法印，印文「萬法歸一、正道長存」。'],
+  ['rj-baishou', '百巧院', '天工巧令', '百巧院天工巧令，令身機括暗藏、可拆可合。'],
+  ['rj-tianxing', '天星宮', '星紋令牌', '天星宮星紋令牌，牌上星圖隨靈氣流轉。'],
+  ['rj-nixing', '逆星盟', '逆星魔印', '逆星盟逆星魔印，印面星辰倒懸、魔氣隱現。'],
+  ['rj-miaoyin', '妙音門', '妙音玉符', '妙音門妙音玉符，觸之似有琴音繞耳。'],
+  ['rj-yinluo', '陰羅宗', '陰羅屍印', '陰羅宗陰羅屍印，印鈕為小骷髏、陰寒刺骨。'],
+  ['rj-xiaoji', '小極宮', '玄冰令', '小極宮玄冰令，通體玄冰、寒氣不散。'],
+  ['rj-dayan', '大衍宗', '千機令牌', '大衍宗千機令牌，牌內藏微型傀儡機括。'],
+  ['rj-dajin-tianmo', '大晉天魔宗', '天魔血印', '天魔宗天魔血印，印心一滴魔血凝而不散。'],
+  ['rj-mulan', '慕蘭法士部族', '聖禽玉符', '慕蘭法士部族聖禽玉符，符面雕聖禽展翼。'],
+  ['rj-jiyin', '極陰島', '玄骨陰令', '極陰島玄骨陰令，骨質令牌、陰氣繚繞。'],
+  ['rj-liefeng', '裂風妖島', '裂風羽牌', '裂風妖島裂風羽牌，牌上嵌一枚妖禽翎羽。'],
+  ['rj-fujia', '越國付家', '元武血牌', '越國付家元武血牌，牌面血紋如生。'],
+];
+const SECT_ITEMS = RENJIE_SECT_TOKENS.flatMap(([sid, sname, tokenLabel, tokenDesc]) => {
+  const forceId = RENJIE_SECT_FORCE[sid];
+  const forceName = RENJIE_ARTS[forceId]?.name || '鎮派內功';
+  return [
+    manual(`${sid}-manual`, `《${forceName}》${sname}鎮派秘笈`, forceId,
+      `${sname}鎮派內功《${forceName}》全本秘笈（師門貢獻 12 點可向本派師父兌換）：記載本派內功心法與運功口訣，修習後可激發鎮派內功。`,
+      { value: 8000000, sect: sid, aliases: [forceName, `${sname}秘笈`] }),
+    mk(`${sid}-token`, `${sname}信物・${tokenLabel}`,
+      `${sname}掌門信物「${tokenLabel}」：${tokenDesc}師門貢獻 8 點可向本派師父兌換，出示信物即為本派真傳之證。`,
+      { token: sid, sect: sid, value: 3200000, aliases: [tokenLabel, `${sname}信物`] }),
+  ];
+});
 
 export const RENJIE_ITEMS = Object.freeze([
   manual('dianfeng-peiyuan-gong-yujian', '《顛鳳培元功》玉簡', 'dianfeng-peiyuan-gong', '雙修總綱（L230+）：合歡宗秘傳陰陽互濟心法，將隨行女修功力按 10%→35% 實時反哺主角，並解鎖顛鳳合擊技。', { value: 30000000, aliases: ['顛鳳培元功', 'dianfeng-peiyuan-gong'] }),
@@ -81,6 +125,7 @@ export const RENJIE_ITEMS = Object.freeze([
   mk('huangzhi-fulu', '黃紙符籙', '低階修士以靈砂朱筆畫就的黃紙符，內封一縷靈光：或引火彈、或護身擋災，擲出即散。', { value: 600, unit: '張' }),
   mk('lingmi-bing', '靈米餅', '以靈田靈米揉靈泉烙成的乾餅，入口生津、耐飢且微補氣血；慕蘭與天南行商必備乾糧。', { type: 'food', food: 60, value: 400, unit: '個' }),
   mk('lingshi-pouch', '靈石袋', '繡著聚靈紋的錦囊小袋，內貯下品靈石若干枚，是修士走訪坊市、拍賣碼頭的盤纏。', { value: 1200, unit: '袋' }),
+  ...SECT_ITEMS,
 ]);
 
 export const RENJIE_ITEM_IDS = Object.freeze(RENJIE_ITEMS.map((x) => x.id));

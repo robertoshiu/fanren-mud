@@ -31,14 +31,14 @@ const NEW_ROOMS = [
   'w-xianjie-jinyuan/jinyuan-palace-ruins',
 ];
 
-test('v120 仙界三大劇情新房：修羅城 6＋太歲仙府 6＋金源仙宮廢墟 1（共 369 房）、15 新 NPC、5 奇物、世界驗證乾淨', () => {
+test('v120 仙界三大劇情新房：修羅城 6＋太歲仙府 6＋金源仙宮廢墟 1（共 373 房）、15 新 NPC、5 奇物、世界驗證乾淨', () => {
   const w = pureWorld();
   const res = installXianjieWorld(w);
-  assert.equal(XIANJIE_ROOM_COUNT, 369);
-  assert.equal(XIANJIE_ROOM_TOTAL, 369);
-  assert.equal(res.rooms, 369);
-  assert.equal(w.xianjieRoomCount, 369);
-  assert.equal(w.rooms.size, 287 + w.renjieRoomCount + w.xianjieRoomCount, '靈界 287＋人界＋仙界 369');
+  assert.equal(XIANJIE_ROOM_COUNT, 373);
+  assert.equal(XIANJIE_ROOM_TOTAL, 373);
+  assert.equal(res.rooms, 373);
+  assert.equal(w.xianjieRoomCount, 373);
+  assert.equal(w.rooms.size, 315 + w.renjieRoomCount + w.xianjieRoomCount, '靈界 315＋人界＋仙界 373');
   assert.deepEqual(w.validate(), []);
   assert.equal(Object.keys(STORY_ROOM_DEFS).length, 3);
   assert.equal(STORY_ROOM_DEFS['w-xianjie-huijie'].length, 6);
@@ -321,6 +321,6 @@ test('v120 太歲仙府：照骨真人→鬼木×陰栝×陰墟（精炎童子 1
   assert.match(out, /太歲寶庫 ✔/);
   assert.match(out, /✔ 太歲仙府 4/);
   out = strip(await c.cmd('lingjie xianjie'));
-  assert.match(out, /仙界十六大板塊 369 房/);
+  assert.match(out, /仙界十六大板塊 373 房/);
   assert.match(out, /仙界三大劇情：修羅城 0\/4｜金源仙宮 0\/5（jinyuan_intact）｜太歲仙府 4\/4/);
 });

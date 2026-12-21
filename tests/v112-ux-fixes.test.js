@@ -17,10 +17,10 @@ test('v112 師門任務分池：人族、妖族、靈族不再共用同一池或
   try {
     w.d.leveling.setLevel(p, 120);
     const sects = [
-      ['w-lingjie-mortal/tianyuan-outer-yard', '天淵外門教習', 'lj-tianyuan-outer'],
-      ['w-lingjie-tianyuan/wanyao-valley', '銀狼妖帥', 'lj-wanyaogu'],
-      ['w-lingjie-lingzu/hualingge', '靈木長老', 'lj-hualingge'],
-      ['w-lingjie-mortal/xiaoji-ice-palace', '寒髓宮主', 'lj-xiaoji'],
+      ['w-lingjie-mortal/mortal-militia-yard', '天淵外門執事', 'lj-tianyuan-outer'],
+      ['w-lingjie-tianling/yaoxue-pool', '萬妖谷外谷執事', 'lj-wanyaogu'],
+      ['w-lingjie-lingzu/hualingge-courtyard', '化靈閣接引長老', 'lj-hualingge'],
+      ['w-lingjie-dajin-sects/xiaoji-ice-palace', '寒髓宮主', 'lj-xiaoji'],
     ];
     const assigned = {};
     for (const [room, masterName, family] of sects) {
@@ -56,9 +56,9 @@ test('v112 師門任務兩層去重：記錄 lastCompletedSectTask 並避開剛�
   w.rng.pick = (arr) => arr[0]; // 永遠挑候選池第一個，驗證確實會避開剛完成的目標
   try {
     w.d.leveling.setLevel(p, 35);
-    goto(w, p, 'w-lingjie-mortal/tianyuan-outer-yard');
-    await c.cmd('bai 天淵外門教習');
-    const master = p.room().livings().find((l) => l.name === '天淵外門教習');
+    goto(w, p, 'w-lingjie-mortal/mortal-militia-yard');
+    await c.cmd('bai 天淵外門執事');
+    const master = p.room().livings().find((l) => l.name === '天淵外門執事');
 
     Q.sectQuest(p, master);
     const first = Q.sectQuestOf(p, 'lj-tianyuan-outer');
@@ -73,9 +73,9 @@ test('v112 師門任務兩層去重：記錄 lastCompletedSectTask 並避開剛�
     assert.notEqual(second.target, first.target, `第二輪優先避開剛交完的目標（${first.target}）`);
 
     // 另一門派進行中目標也被排除
-    goto(w, p, 'w-lingjie-mortal/taiyi-sun-hall');
-    await c.cmd('bai 太一純陽長老');
-    const taiyi = p.room().livings().find((l) => l.name === '太一純陽長老');
+    goto(w, p, 'w-lingjie-dajin-sects/taiyi-outer-gate');
+    await c.cmd('bai 太一純陽接引執事');
+    const taiyi = p.room().livings().find((l) => l.name === '太一純陽接引執事');
     Q.sectQuest(p, taiyi);
     const other = Q.sectQuestOf(p, 'lj-taiyi');
     assert.ok(other?.target, '太一門接到任務');

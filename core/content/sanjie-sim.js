@@ -7,6 +7,7 @@
 import { RENJIE_SECT_ARTS, RENJIE_ARTS } from './renjie-arts.js';
 import { LINGJIE_SECT_ARTS, LINGJIE_ARTS, lingjieManualId } from './lingjie-arts.js';
 import { XIANJIE_SECT_ART_MAP, XIANJIE_ARTS } from './xianjie-arts.js';
+import { pickGearFor, gearWeaponSkill } from './sanjie-gear.js';
 
 // 每位模擬玩家的稱號階梯（依等級由低到高；每派 5 階，成員依等級比例取階，最高者必為末階）。
 export const SANJIE_RANK_LADDERS = Object.freeze({
@@ -343,13 +344,16 @@ function buildSect(realm, [id, name, home, cat, memberRows], index) {
   const bonusDrops = realm === 'lingjie'
     ? [{ item: `w-lingjie-tianyuan/${id.replace(/^lj-/, '')}-token`, chance: 0.15 }]
     : [];
+  // v130：門派代表配裝改由裝備階梯挑選（實際每位成員由 sim.js 依自身等級／主修武功再配一次）。
+  const baseGear = pickGearFor(realm, members[0]?.level || 1, gearWeaponSkill(cat));
   return Object.freeze({
     id, name, realm, plane: realm, world: WORLD_NAME[realm], sanjie: true, order: index,
     zone, zones: Object.freeze([zone]), fallbackZones: SANJIE_ZONE_FALLBACKS[realm],
     home, levels: Object.freeze(levels), force, forceArt: force, cat,
     arts: Object.freeze(allArts), mainArts: Object.freeze(mainArts),
     extra: Object.freeze(extra), enable: Object.freeze(enable), skills: Object.freeze(skills),
-    weapon: SANJIE_WEAPON[cat] || 'common/steel-sword', wear: Object.freeze(['common/robe']),
+    weapon: baseGear?.weapon || SANJIE_WEAPON[cat] || 'common/steel-sword',
+    wear: Object.freeze(baseGear?.armors ? [...baseGear.armors] : ['common/robe']),
     manual: info.manual || null, bonusDrops: Object.freeze(bonusDrops),
     ranks: ladder, members: Object.freeze(members.map((m) => Object.freeze(m))),
     memberCount: members.length,

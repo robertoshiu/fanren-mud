@@ -1427,7 +1427,17 @@ export default {
       if (w.protos.has(id) && w.rng.chance(Math.min(1, (d.chance ?? 1) * dropMult))) w.clone(id).moveTo(c);
     }
     if (!t.summoned && t.level && w.rng.chance(0.12)) {
-      const id = L < 60 ? 'common/salve' : 'common/neili-pill';
+      // v130：補藥依位面分流——人界沿用金創藥／回氣丹；靈界改靈元丹；仙界改仙元石碎塊／仙丹。
+      const tz = String(t.proto?.zone || t.room()?.zone || '');
+      const xian = tz.startsWith('w-xianjie-') || tz === 'w-xianjie' || t.proto?._xianjie === true || t.sim?.xianjie === true || t.sim?.realm === 'xianjie';
+      const ling = !xian && (tz.startsWith('w-lingjie-') || tz === 'w-lingjie' || t.proto?._lingjie === true || t.sim?.lingjie === true || t.sim?.realm === 'lingjie');
+      let pool;
+      if (xian) pool = ['xian/xianyuan-shi-sui', 'xian/xianyuan-shi-sui', 'xian/wc-pill-jinhun-dan', 'xian/wc-pill-susha-dan'];
+      else if (ling) pool = ['w-lingjie-pill/lingyuan-dan', 'w-lingjie-mortal/bigu-pill'];
+      else pool = [L < 60 ? 'common/salve' : 'common/neili-pill'];
+      const avail = pool.filter((pid) => w.protos.has(pid));
+      const fallback = L < 60 ? 'common/salve' : 'common/neili-pill';
+      const id = avail.length ? w.rng.pick(avail) : fallback;
       if (w.protos.has(id)) w.clone(id).moveTo(c);
     }
     // 異界的菁英與首領也會掉彗星碎晶（強化 +4 以上的材料），不必回星團才拿得到

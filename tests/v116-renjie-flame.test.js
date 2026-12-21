@@ -12,24 +12,24 @@ const pureWorld = (seed = 116) => makeWorld({ pureLingjie: true, seed });
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const baseName = (n) => String(n || '').replace(/（.*?）/g, '').replace(/\(.*?\)/g, '').trim();
 
-test('v116 人界篇世界：11 板塊 200 房 2D 拓撲、25 門派雙層、17 位非掌門女角、validate 0', async () => {
+test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 位非掌門女角、validate 0', async () => {
   const w = pureWorld();
   const c = await newChar(w, 'vrenjworld', '人界測試', '20 20 20 20', '3');
   const p = c.player;
   c.s.rateLimited = () => false;
   assert.ok(w.rooms.size >= 234 && w.zones.has('w-lingjie-tianyuan'), '靈界 234 房常駐（v124 開機另掛載人界／仙界）');
-  assert.equal(RENJIE_ROOM_COUNT, 200);
-  assert.equal(RENJIE_ZONES_COUNT_FOR_TEST(), 11);
-  assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [26, 18, 20, 14, 16, 16, 14, 18, 26, 18, 14]);
+  assert.equal(RENJIE_ROOM_COUNT, 246);
+  assert.equal(RENJIE_ZONES_COUNT_FOR_TEST(), 13);
+  assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [26, 26, 18, 22, 16, 14, 18, 18, 16, 26, 16, 16, 14]);
   assert.equal(RENJIE_SECTS.length, 25);
   assert.equal(RENJIE_WOMEN.length, 17);
-  assert.equal(RENJIE_ITEMS.length, 63);
+  assert.equal(RENJIE_ITEMS.length, 113);
 
   let out = strip(await c.cmd('lingjie renjie install'));
-  assert.match(out, /人界篇九大區域已掛載：200 房/);
+  assert.match(out, /人界篇九大區域已掛載：246 房/);
   assert.equal(w.renjieInstalled, true);
-  assert.equal(w.renjieRoomCount, 200);
-  assert.ok(w.rooms.size >= 402 && w.zones.has('w-renjie-jingzhou'), '人界 200 房已掛載');
+  assert.equal(w.renjieRoomCount, 246);
+  assert.ok(w.rooms.size >= 402 && w.zones.has('w-renjie-jingzhou'), '人界 246 房已掛載');
   assert.deepEqual(w.validate(), []);
   for (const zoneId of RENJIE_ZONE_IDS) {
     const z = w.zones.get(zoneId);
@@ -44,11 +44,11 @@ test('v116 人界篇世界：11 板塊 200 房 2D 拓撲、25 門派雙層、17 
   }
   assert.ok([...w.rooms.values()].some((r) => r.exits.down), '副本／塔具垂直 down 出口');
   assert.ok(w.room('w-renjie-kunwu/kunwu-zhenmo-tower-1').exits.down);
-  assert.equal(w.renjiePortalCount, 30, 'v126 十五對跨區／跨板塊傳送陣（30 座）');
+  assert.equal(w.renjiePortalCount, 38, 'v130 十九對跨區／跨板塊傳送陣（38 座）');
   assert.ok(w.room('w-renjie-jingzhou/tainan-gate').portals.some((x) => x.to === 'w-renjie-yueguo/huangfeng-gate'));
   // v127：人界 200 房全屬 mortal_thin；自起點經 exits＋portals 可覆蓋全 200 房；墜魔谷 7 房歸新板塊 w-renjie-zhuimo。
   const renRooms = [...w.rooms.values()].filter((r) => String(r.zone).startsWith('w-renjie-'));
-  assert.equal(renRooms.length, 200);
+  assert.equal(renRooms.length, 246);
   assert.ok(renRooms.every((r) => r.aura === 'mortal_thin' && r.has('mortal_thin') && !r.has('spirit_rich')), '人界 200 房 aura mortal_thin');
   for (const zid of RENJIE_ZONE_IDS) assert.equal(w.zones.get(zid).aura, 'mortal_thin', `${zid} aura mortal_thin`);
   {
@@ -60,7 +60,7 @@ test('v116 人界篇世界：11 板塊 200 房 2D 拓撲、25 門派雙層、17 
         if (to && !seenReach.has(to) && w.rooms.has(to)) { seenReach.add(to); q.push(to); }
       }
     }
-    assert.equal(renRooms.filter((r) => seenReach.has(r.id)).length, 200, 'exits＋portals 自起點可達 200/200');
+    assert.equal(renRooms.filter((r) => seenReach.has(r.id)).length, 246, 'exits＋portals 自起點可達 246/246');
   }
   for (const rid of ['zhuimo-valley-gate', 'zhuimo-lingzhu-tree', 'liumei-demon-pond', 'zhuimo-ice-vein', 'zhuimo-magnetic-vein', 'zhuimo-hao-yin-glacier', 'zhuimo-abyss-mine']) {
     assert.equal(w.room(`w-renjie-zhuimo/${rid}`)?.zone, 'w-renjie-zhuimo', `墜魔谷房 ${rid} 歸位 zhuimo`);
@@ -84,8 +84,8 @@ test('v116 人界篇世界：11 板塊 200 房 2D 拓撲、25 門派雙層、17 
     assert.ok(!/\掌門$/.test(hit.title || ''), `${wm.name} 非掌門`);
   }
   // 25 門派掌門／副手駐點存在（角色數大於 25 + 17）
-  const sectNpcs = npcs.filter((n) => /掌門|副手/.test(n.title || ''));
-  assert.ok(sectNpcs.length >= 48, `門派兩層角色 ${sectNpcs.length}`);
+  const sectNpcs = npcs.filter((n) => n.master && String(n.master.family || '').startsWith('rj-'));
+  assert.ok(sectNpcs.length >= 50, `門派兩層師尊（rank1＋rank2）${sectNpcs.length}`);
   assert.ok(RENJIE_NPC_IDS.length >= 60);
 
   // 萬寶樓掌櫃販售全部 63 件 renjie 奇物
@@ -384,3 +384,4 @@ test('v116 越級跳級 3 成收斂：floor(diff × 0.30)、瓶頸鎖頂溢出�
   assert.equal(p.level, 458);
   assert.ok(r.overflow > 0 && p.breakthroughBonus > 0, '溢出轉破境底蘊');
 });
+

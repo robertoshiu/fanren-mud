@@ -157,7 +157,7 @@ test('v125 5：試煉三傀與冰魄仙子補上 spawns，HUNT_POOL 目標可生
     'w-lingjie-tianyuan/trial-copper-puppet': 'w-lingjie-tianyuan/baizao-forge',
     'w-lingjie-tianyuan/trial-silver-puppet': 'w-lingjie-tianyuan/baizao-forge',
     'w-lingjie-tianyuan/trial-gold-puppet': 'w-lingjie-tianyuan/baizao-forge',
-    'w-lingjie-tianyuan/bingpo-xianzi': 'w-lingjie-tianyuan/ice-phoenix-peak',
+    'w-lingjie-tianyuan/bingpo-xianzi': 'w-lingjie-tianling/ice-phoenix-peak',
   };
   for (const [protoId, roomId] of Object.entries(expect)) {
     assert.ok(w.protos.get(protoId), `${protoId} 原型存在`);

@@ -6,32 +6,34 @@ import { SANJIE_SIM_SECTS, SANJIE_SIM_MEMBERS } from '../core/content/sanjie-sim
 
 const HTML = new URL('../web/fanren.html', import.meta.url);
 
-test('v128 登入頁三界卡片與文案對齊現行疆域（11 區 200 房／12 區 287 房／16 區 369 房，三界 39 區 856 房）', async () => {
+test('v128 登入頁三界卡片與文案對齊現行疆域（13 區 246 房／14 區 315 房／16 區 373 房，三界 43 區 934 房）', async () => {
   const html = await fs.readFile(HTML, 'utf8');
-  assert.match(html, /下〈人界〉11 區 200 房/);
-  assert.match(html, /中〈靈界〉12 區 287 房/);
-  assert.match(html, /上〈仙界〉16 區 369 房/);
-  assert.match(html, /三界 39 區・856 房：人界 11 區 200 房／靈界 12 區 287 房／仙界 16 區 369 房/);
-  assert.match(html, /<strong>11 區 200 房<\/strong>/);
-  assert.match(html, /<strong>12 區 287 房<\/strong>/);
-  assert.match(html, /<strong>16 區 369 房<\/strong>/);
-  assert.match(html, /三界 39 區・856 房（人界 11 區 200 房／靈界 12 區 287 房／仙界 16 區 369 房）/);
-  assert.match(html, /fanren-mud・人界 200 房／靈界 287 房／仙界 369 房/);
+  assert.match(html, /下〈人界〉13 區 246 房/);
+  assert.match(html, /中〈靈界〉14 區 315 房/);
+  assert.match(html, /上〈仙界〉16 區 373 房/);
+  assert.match(html, /三界 43 區・934 房：人界 13 區 246 房／靈界 14 區 315 房／仙界 16 區 373 房/);
+  assert.match(html, /<strong>13 區 246 房<\/strong>/);
+  assert.match(html, /<strong>14 區 315 房<\/strong>/);
+  assert.match(html, /<strong>16 區 373 房<\/strong>/);
+  assert.match(html, /三界 43 區・934 房（人界 13 區 246 房／靈界 14 區 315 房／仙界 16 區 373 房）/);
+  assert.match(html, /fanren-mud・人界 246 房／靈界 315 房／仙界 373 房/);
   // reset 對話框三界說明
-  assert.match(html, /上〈仙界〉16 板塊 369 房（L2027 真仙直通）／中〈靈界〉12 板塊 287 房（L1–L2026）／下〈人界〉11 板塊 200 房 2D 羅盤/);
+  assert.match(html, /上〈仙界〉16 板塊 373 房（L2027 真仙直通）／中〈靈界〉14 板塊 315 房（L1–L2026）／下〈人界〉13 板塊 246 房 2D 羅盤/);
   // v129：總覽按鈕 title 改通用文案（client.js 依當前位面總覽圖動態切換「切換人界／靈界／仙界總覽圖（N 大板塊）」）。
   assert.match(html, /title="切換板塊總覽圖"/);
   // 不得殘留舊數字
-  for (const stale of ['9 區 168 房', '11 區 234 房', '36 區', '771 房', '8 板塊 205 房', '9 板塊 168 房', '八板塊']) {
+  for (const stale of ['9 區 168 房', '11 區 234 房', '11 區 200 房', '12 區 287 房', '16 區 369 房', '39 區', '856 房', '369 房', '287 房', '36 區', '771 房', '8 板塊 205 房', '9 板塊 168 房', '八板塊', '12 板塊 287', '11 板塊 200']) {
     assert.equal(html.includes(stale), false, `登入頁不得再出現舊文案「${stale}」`);
   }
 });
 
 test('v128 session 三界星圖提示對齊現行疆域', async () => {
   const src = await fs.readFile(new URL('../core/session.js', import.meta.url), 'utf8');
-  assert.match(src, /上：仙界 16 板塊 369 房／中：靈界 12 板塊 287 房／下：人界 11 板塊 200 房 2D 羅盤/);
+  assert.match(src, /上：仙界 16 板塊 373 房／中：靈界 14 板塊 315 房／下：人界 13 板塊 246 房 2D 羅盤/);
   assert.equal(src.includes('靈界 8 板塊 205 房'), false);
+  assert.equal(src.includes('靈界 12 板塊 287 房'), false);
   assert.equal(src.includes('人界 9 板塊 168 房'), false);
+  assert.equal(src.includes('人界 11 板塊 200 房'), false);
 });
 
 test('v128 三界 64 門派 234 位模擬玩家 eng 全三界唯一（跨界不再重名）', () => {

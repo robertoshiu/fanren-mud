@@ -30,12 +30,12 @@ const MOVED = {
   'w-xianjie-beihan/minghan-abyss-bottom': 'w-xianjie-minghan/minghan-abyss-bottom',
 };
 
-test('v124 仙界新舊板塊去重搬遷：舊 full id 經 roomAliases 解析、各板塊房數與 XIANJIE_REGIONS 不變、總計 369 且世界驗證乾淨', () => {
+test('v124/v130 仙界新舊板塊去重搬遷：舊 full id 經 roomAliases 解析、各板塊房數與 XIANJIE_REGIONS 不變、總計 373 且世界驗證乾淨', () => {
   const w = pureWorld();
   const res = installXianjieWorld(w);
-  assert.equal(res.rooms, 369);
-  assert.equal(XIANJIE_ROOM_COUNT, 369);
-  assert.equal(w.rooms.size, 856, '靈界 234＋人界 168＋仙界 369');
+  assert.equal(res.rooms, 373);
+  assert.equal(XIANJIE_ROOM_COUNT, 373);
+  assert.equal(w.rooms.size, 934, '靈界 315＋人界 246＋仙界 373');
   // 舊 full id 仍可解析至新板塊的正式房
   for (const [oldId, newId] of Object.entries(MOVED)) {
     const r = w.room(oldId);
@@ -58,8 +58,8 @@ test('v124 仙界新舊板塊去重搬遷：舊 full id 經 roomAliases 解析�
     assert.equal(w.rooms.has(twin), false, `${twin} 已去重`);
     assert.ok(w.room(twin), `${twin} 舊 id 仍可解析`);
   }
-  // 板塊配額與實際房數完全一致（16 板塊 369 房；黑風 22／冥寒 24／靈寰 18／北寒 32 不變）
-  assert.deepEqual(XIANJIE_REGIONS.map((r) => r.rooms), [34, 32, 22, 24, 24, 26, 20, 28, 22, 18, 23, 20, 26, 16, 16, 18]);
+  // 板塊配額與實際房數完全一致（16 板塊 373 房；黑風 22／冥寒 24／靈寰 18／北寒 36 不變）
+  assert.deepEqual(XIANJIE_REGIONS.map((r) => r.rooms), [34, 36, 22, 24, 24, 26, 20, 28, 22, 18, 23, 20, 26, 16, 16, 18]);
   let total = 0;
   for (const r of XIANJIE_REGIONS) {
     const z = w.zones.get(r.zone);
@@ -67,7 +67,7 @@ test('v124 仙界新舊板塊去重搬遷：舊 full id 經 roomAliases 解析�
     assert.equal(z.rooms.length, r.rooms, `${r.name} 房數`);
     total += z.rooms.length;
   }
-  assert.equal(total, 369);
+  assert.equal(total, 373);
   for (const z of XIANJIE_ZONE_DEFS) assert.equal(Object.keys(z.rooms).length, XIANJIE_REGIONS.find((r) => r.zone === z.id).rooms);
   // 板塊內全通＋仙界全圖（exits+portals）全通
   for (const r of XIANJIE_REGIONS) {
@@ -81,7 +81,7 @@ test('v124 仙界新舊板塊去重搬遷：舊 full id 經 roomAliases 解析�
     const cur = w.room(qp.shift());
     for (const to of [...Object.values(cur.exits), ...cur.portals.map((p) => p.to)]) if (!seenP.has(to)) { seenP.add(to); qp.push(to); }
   }
-  assert.equal(seenP.size, 369, '仙界十六大板塊全通');
+  assert.equal(seenP.size, 373, '仙界十六大板塊全通');
   // 冥寒 Event 房清單已指向新板塊且可解析；深淵垂直鏈仍連通
   for (const ev of MINGHAN_EVENTS) assert.ok(w.room(ev.room), `Event 0${ev.no} 房 ${ev.room}`);
   assert.equal(w.room(MINGHAN_EVENTS.find((e) => e.id === 'e1').room).zone, 'w-xianjie-heifeng');
@@ -162,10 +162,10 @@ test('v124 仙界空板塊與稀疏板塊填充：黑風／冥寒／積鱗／北
   assert.ok(w.room('w-xianjie-heifeng/heifeng-cliff').spawns.some((s) => s.id === 'w-xianjie-heifeng/wc-jiexiu-t1'));
 });
 
-test('v124 仙界 42 門功法與 17 勢力接入技能／門派 daemon：skills.def 可查、功法分屬 17 勢力、17 家族入 FAMILIES／w.d.sect 且各有師尊可拜', () => {
+test('v124 仙界 56 門功法與 17 勢力接入技能／門派 daemon：skills.def 可查、功法分屬 17 勢力、17 家族入 FAMILIES／w.d.sect 且各有師尊可拜', () => {
   const w = pureWorld();
   installXianjieWorld(w);
-  assert.equal(XIANJIE_ART_IDS.length, 42, '42 門仙界功法');
+  assert.equal(XIANJIE_ART_IDS.length, 56, '56 門仙界功法（v130 十四派各補第二門非基本功武學）');
   for (const id of XIANJIE_ART_IDS) {
     const def = w.content.skills[id];
     assert.ok(def, `content.skills ${id}`);
@@ -208,11 +208,11 @@ test('v124 仙界 42 門功法與 17 勢力接入技能／門派 daemon：skills
   }
 });
 
-test('v124/v125 仙界靈氣層級：369 房與 16 板塊 zone.aura 統一為 xian_qi，保留 spirit_rich 相容旗標且修仙系統維持開啟', () => {
+test('v124/v125 仙界靈氣層級：373 房與 16 板塊 zone.aura 統一為 xian_qi，保留 spirit_rich 相容旗標且修仙系統維持開啟', () => {
   const w = pureWorld();
   installXianjieWorld(w);
   const rooms = [...w.rooms.values()].filter((r) => r.id.startsWith('w-xianjie-'));
-  assert.equal(rooms.length, 369);
+  assert.equal(rooms.length, 373);
   for (const r of rooms) {
     assert.equal(r.aura, 'xian_qi', `${r.id} aura xian_qi`);
     assert.ok(r.flags.has('xian_qi'), `${r.id} xian_qi flag`);

@@ -1,4 +1,4 @@
-﻿// v127 人界擴容：11 板塊／200 房（tiannan 20、beiji 16、wubianhai 14，其餘 8 板塊不變）＋10 間新房
+// v130 人界擴容：13 板塊／246 房（天南一拆三＋越國 26＋外星海 16）＋延續 v127 新房與駐點
 // ＋14 間原空房補駐點 NPC；純世界 200/200 房皆有生怪、worldmap.audit('renjie') 無錯、validate 乾淨。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,31 +27,33 @@ const ownValidate = (w) => w.validate().filter((p) => {
 });
 
 const EXPECT = [
-  ['w-renjie-jingzhou', '天南・越國與溪國', 26, [1, 0, 0]],
-  ['w-renjie-yueguo', '越國七派與血色禁地', 18, [1, -1, 0]],
-  ['w-renjie-tiannan', '天南・雲夢三派與魔道六宗', 20, [-1, 0, 0]],
-  ['w-renjie-zhuimo', '墜魔谷禁地', 14, [-2, -2, 0]],
-  ['w-renjie-beiji', '極北冰原・小極宮', 16, [0, 4, 0]],
-  ['w-renjie-kunwu', '大晉・昆吾山與空間節點', 16, [2, -2, 0]],
-  ['w-renjie-wubianhai', '無邊海與陰冥之地', 14, [3, 1, 0]],
-  ['w-renjie-mulan', '慕蘭＆突兀大草原', 18, [-2, 1, 0]],
-  ['w-renjie-dajin', '大晉皇朝', 26, [0, 2, 0]],
-  ['w-renjie-neixinghai', '亂星海・內星海', 18, [3, -3, 0]],
-  ['w-renjie-waixinghai', '亂星海・外星海', 14, [4, -4, 0]],
+  ['w-renjie-jingzhou', '天南・越國與溪國', 26, [-9, -17, 0]],
+  ['w-renjie-yueguo', '越國七派與血色禁地', 26, [1, -7, 0]],
+  ['w-renjie-tiannan', '天南・雲夢山與九國盟', 18, [0, 4, 0]],
+  ['w-renjie-modao', '天南・魔道六宗腹地', 22, [-8, 6, 0]],
+  ['w-renjie-zhengdao', '天南・正道盟與黃龍山', 16, [-8, -4, 0]],
+  ['w-renjie-zhuimo', '墜魔谷禁地', 14, [11, 9, 0]],
+  ['w-renjie-mulan', '慕蘭＆突兀大草原', 18, [-19, -7, 0]],
+  ['w-renjie-neixinghai', '亂星海・內星海', 18, [15, -11, 0]],
+  ['w-renjie-waixinghai', '亂星海・外星海', 16, [25, -14, 0]],
+  ['w-renjie-dajin', '大晉皇朝', 26, [-17, 14, 0]],
+  ['w-renjie-beiji', '極北冰原・小極宮', 16, [-1, 24, 0]],
+  ['w-renjie-kunwu', '大晉・昆吾山與空間節點', 16, [-17, 5, 0]],
+  ['w-renjie-wubianhai', '無邊海與陰冥之地', 14, [15, -1, 0]],
 ];
 
-// 規格對照表 10 間新房：zone／id／房名／座標 (x,y,z)／新房出口方向 ↔ 既有房 full id
+// v130 座標對照表：10 間 v127 新房在新互斥座標帶內的座標 (x,y,z)；接鄰房出口互逆由 buildZone 統一保證。
 const NEW_ROOMS = [
-  ['w-renjie-tiannan', 'luoyun-pill-pavilion', '落雲宗百草丹閣', -4, 2, 0, 'east', 'w-renjie-tiannan/luoyun-main-hall'],
-  ['w-renjie-tiannan', 'gujian-sword-ridge', '古劍門試劍崖', 1, 1, 0, 'west', 'w-renjie-tiannan/gujian-main-hall'],
-  ['w-renjie-beiji', 'xiaoji-hanli-spire', '小極宮玄冰塔', -3, 6, 0, 'east', 'w-renjie-beiji/xiaoji-palace-gate'],
-  ['w-renjie-beiji', 'xiaoji-jade-spring', '冰閣靈乳泉', 2, 6, 0, 'west', 'w-renjie-beiji/xiaoji-ice-pavilion'],
-  ['w-renjie-beiji', 'beiji-aurora-glacier', '極光寒冰川', 2, 5, 0, 'west', 'w-renjie-beiji/xiaoji-beiji-icefield'],
-  ['w-renjie-beiji', 'xutian-seal-altar', '虛天封禁台', -1, 3, 0, 'west', 'w-renjie-beiji/xutian-outpost'],
-  ['w-renjie-wubianhai', 'wubian-reef-beacon', '迷霧礁石燈塔', 0, 3, 0, 'east', 'w-renjie-wubianhai/wubian-mist-channel'],
-  ['w-renjie-wubianhai', 'wubian-whirlpool-abyss', '暴風眼旋渦深淵', 5, 3, 0, 'west', 'w-renjie-wubianhai/wubian-storm-eye-array'],
-  ['w-renjie-wubianhai', 'yinming-ghost-dock', '陰冥鬼渡口', 5, 2, 0, 'west', 'w-renjie-wubianhai/yinming-ferry'],
-  ['w-renjie-wubianhai', 'yinming-soul-tomb', '陰冥聚魂塚', 2, 1, 0, 'west', 'w-renjie-wubianhai/yinming-altar'],
+  ['w-renjie-tiannan', 'luoyun-pill-pavilion', '落雲宗百草丹閣', 1, 6, 0],
+  ['w-renjie-tiannan', 'gujian-sword-ridge', '古劍門試劍崖', 1, 2, 0],
+  ['w-renjie-beiji', 'xiaoji-hanli-spire', '小極宮玄冰塔', -4, 26, 0, 'east', 'w-renjie-beiji/xiaoji-palace-gate'],
+  ['w-renjie-beiji', 'xiaoji-jade-spring', '冰閣靈乳泉', 1, 26, 0, 'west', 'w-renjie-beiji/xiaoji-ice-pavilion'],
+  ['w-renjie-beiji', 'beiji-aurora-glacier', '極光寒冰川', 1, 25, 0, 'west', 'w-renjie-beiji/xiaoji-beiji-icefield'],
+  ['w-renjie-beiji', 'xutian-seal-altar', '虛天封禁台', -2, 23, 0, 'west', 'w-renjie-beiji/xutian-outpost'],
+  ['w-renjie-wubianhai', 'wubian-reef-beacon', '迷霧礁石燈塔', 12, 1, 0, 'east', 'w-renjie-wubianhai/wubian-mist-channel'],
+  ['w-renjie-wubianhai', 'wubian-whirlpool-abyss', '暴風眼旋渦深淵', 17, 1, 0, 'west', 'w-renjie-wubianhai/wubian-storm-eye-array'],
+  ['w-renjie-wubianhai', 'yinming-ghost-dock', '陰冥鬼渡口', 17, 0, 0, 'west', 'w-renjie-wubianhai/yinming-ferry'],
+  ['w-renjie-wubianhai', 'yinming-soul-tomb', '陰冥聚魂塚', 14, -1, 0, 'west', 'w-renjie-wubianhai/yinming-altar'],
 ];
 
 // 14 間原空房駐點 NPC 名冊（full room id 取現行 11 板塊實際房）
@@ -72,28 +74,28 @@ const ROSTER = [
   ['w-renjie-waixinghai/fengxi-den', '裂風獸幼妖'],
 ];
 
-test('v127 人界 11 板塊配額：26-18-20-14-16-16-14-18-26-18-14＝200，zone id／名稱／中心不變', () => {
+test('v127/v130 人界 13 板塊配額：26-26-18-22-16-14-18-18-16-26-16-16-14＝246，zone id／名稱／中心對齊', () => {
   assert.deepEqual(EXPECT.map(([z]) => z), [...RENJIE_ZONE_IDS]);
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.zone), EXPECT.map(([z]) => z));
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.name), EXPECT.map(([, n]) => n));
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), EXPECT.map(([, , q]) => q));
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.center), EXPECT.map(([, , , c]) => c));
-  assert.deepEqual(RENJIE_ZONE_META.map((r) => r.no), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-  assert.equal(RENJIE_ROOM_COUNT, 200);
-  assert.equal(RENJIE_REGION_ROOM_TOTAL, 200);
-  assert.equal(RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0), 200);
-  assert.equal(RENJIE_ZONE_DEFS.length, 11);
-  assert.equal(RENJIE_ZONE_DEFS.reduce((n, z) => n + Object.keys(z.rooms).length, 0), 200);
+  assert.deepEqual(RENJIE_ZONE_META.map((r) => r.no), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  assert.equal(RENJIE_ROOM_COUNT, 246);
+  assert.equal(RENJIE_REGION_ROOM_TOTAL, 246);
+  assert.equal(RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0), 246);
+  assert.equal(RENJIE_ZONE_DEFS.length, 13);
+  assert.equal(RENJIE_ZONE_DEFS.reduce((n, z) => n + Object.keys(z.rooms).length, 0), 246);
   assert.equal(RENJIE_SECTS.length, 25);
   assert.equal(RENJIE_WOMEN.length, 17);
 
   const w = pureWorld();
   const res = installRenjieWorld(w);
-  assert.equal(res.rooms, 200);
-  assert.equal(res.zones, 11);
-  assert.equal(res.portals, 30);
-  assert.equal(w.renjieRoomCount, 200);
-  assert.equal(w.renjiePortalCount, 30);
+  assert.equal(res.rooms, 246);
+  assert.equal(res.zones, 13);
+  assert.equal(res.portals, 38);
+  assert.equal(w.renjieRoomCount, 246);
+  assert.equal(w.renjiePortalCount, 38);
   assert.deepEqual(ownValidate(w), []);
 
   for (const [zone, name, quota] of EXPECT) {
@@ -108,7 +110,7 @@ test('v127 人界 11 板塊配額：26-18-20-14-16-16-14-18-26-18-14＝200，zon
   }
 });
 
-test('v127 10 間新房：zone／座標／房名對照表一致、接鄰既有房出口互逆、板塊內外拓撲不破', () => {
+test('v127/v130 10 間上次擴容新房：zone／座標／房名對照表一致、接鄰房出口互逆、板塊內外拓撲不破', () => {
   const w = pureWorld();
   installRenjieWorld(w);
   assert.equal(NEW_ROOMS.length, 10);
@@ -119,13 +121,20 @@ test('v127 10 間新房：zone／座標／房名對照表一致、接鄰既有�
     assert.equal(r.name, name, `${rid} 房名`);
     assert.deepEqual([r.x, r.y, r.z], [x, y, z], `${rid} 座標`);
     assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.z), `${rid} 有限座標`);
-    assert.deepEqual(Object.keys(r.exits), [dir], `${rid} 僅一個接鄰出口 ${dir}`);
-    assert.equal(r.exits[dir], link, `${rid}.${dir} → ${link}`);
-    const back = w.room(link);
-    assert.ok(back, `接鄰房 ${link} 存在`);
-    assert.equal(back.zone, zone);
-    assert.equal(back.exits[REV[dir]], `${zone}/${rid}`, `${link}.${REV[dir]} 互逆回 ${rid}`);
     assert.ok((r.spawns || []).length >= 1, `${rid} 有生怪`);
+    if (dir && link) {
+      assert.deepEqual(Object.keys(r.exits), [dir], `${rid} 僅一個接鄰出口 ${dir}`);
+      assert.equal(r.exits[dir], link, `${rid}.${dir} → ${link}`);
+      const back = w.room(link);
+      assert.ok(back, `接鄰房 ${link} 存在`);
+      assert.equal(back.zone, zone);
+      assert.equal(back.exits[REV[dir]], `${zone}/${rid}`, `${link}.${REV[dir]} 互逆回 ${rid}`);
+    } else {
+      assert.ok(Object.keys(r.exits).length >= 1, `${rid} 與布局相鄰房互逆相連`);
+      for (const [d2, to] of Object.entries(r.exits)) {
+        assert.equal(w.room(to)?.exits?.[REV[d2]], r.id, `${rid}.${d2} ↔ ${to} 互逆`);
+      }
+    }
   }
   // 新增 10 房後全板塊座標不重複、板塊內連通、板塊間只 portal、起點 BFS 200/200
   for (const [zone, name, quota] of EXPECT) {
@@ -150,8 +159,8 @@ test('v127 10 間新房：zone／座標／房名對照表一致、接鄰既有�
     }
   }
   const rooms = renjieRooms(w);
-  assert.equal(rooms.length, 200);
-  assert.equal(rooms.filter((r) => seen.has(r.id)).length, 200, 'exits＋portals 自起點可達 200/200');
+  assert.equal(rooms.length, 246);
+  assert.equal(rooms.filter((r) => seen.has(r.id)).length, 246, 'exits＋portals 自起點可達 246/246');
   for (const r of rooms) {
     for (const to of Object.values(r.exits || {})) assert.equal(w.room(to)?.zone, r.zone, `${r.id} 出口僅連本板塊`);
     for (const p of r.portals || []) assert.ok(String(p.to).startsWith('w-renjie-'), `${r.id} 傳送陣僅跨人界板塊`);
@@ -199,7 +208,7 @@ test('v127 純世界 200/200 房皆有生怪（空房 0）＋worldmap.audit(renj
   const w = pureWorld(1270);
   installRenjieWorld(w);
   const rooms = renjieRooms(w);
-  assert.equal(rooms.length, 200);
+  assert.equal(rooms.length, 246);
   const empty = rooms.filter((r) => !(r.spawns || []).length);
   assert.equal(empty.length, 0, `renjie 空房 ${empty.length}（應為 0）：${empty.map((r) => r.id).join('、')}`);
   for (const r of rooms) {
@@ -211,7 +220,7 @@ test('v127 純世界 200/200 房皆有生怪（空房 0）＋worldmap.audit(renj
     assert.equal(z.aura, 'mortal_thin');
   }
   // v127：新房常規怪 10 隻已入清單（v126 124＋10）
-  assert.equal(RENJIE_WILDLIFE_NAMES.length, 134);
+  assert.equal(RENJIE_WILDLIFE_NAMES.length, 163);
   for (const nm of ['千年靈草守護傀儡', '古劍門劍修弟子', '寒冰傀儡', '冰霜靈蝶', '極北雪猿', '虛天封禁殘靈', '海霧妖蟹', '深海雷電鰻', '陰冥渡口鬼卒', '陰冥煞屍']) {
     assert.ok(RENJIE_WILDLIFE_NAMES.includes(nm), `新房常規怪 ${nm}`);
   }
@@ -219,11 +228,13 @@ test('v127 純世界 200/200 房皆有生怪（空房 0）＋worldmap.audit(renj
   const audit = w.d.worldmap.audit('renjie');
   assert.deepEqual(audit.errors, [], 'worldmap.audit(renjie) 無錯');
   assert.equal(audit.ok, true);
-  assert.equal(audit.realms.renjie.rooms, 200);
-  assert.equal(audit.realms.renjie.zones, 11);
-  assert.equal(audit.realms.renjie.portals, 30);
-  assert.equal(audit.realms.renjie.reachable, 200, 'audit 可達 200/200');
+  assert.equal(audit.realms.renjie.rooms, 246);
+  assert.equal(audit.realms.renjie.zones, 13);
+  assert.equal(audit.realms.renjie.portals, 38);
+  assert.equal(audit.realms.renjie.reachable, 246, 'audit 可達 246/246');
   assert.equal(audit.realms.renjie.start, 'w-renjie-jingzhou/qixuan-outer-court');
   assert.ok(audit.maxCorridor <= 5, `最長單軸走廊 ${audit.maxCorridor} ≤ 5`);
   assert.deepEqual(ownValidate(w), []);
 });
+
+

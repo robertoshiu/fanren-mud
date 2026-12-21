@@ -37,10 +37,10 @@ export const XIANJIE_SECTS = Object.freeze(IMMORTAL_SECTS.map((s) => Object.free
 
 export const XIANJIE_SPECIAL = XIANJIE_SPECIAL_NODES;
 
-// 十六大仙界板塊（中土為心、黑風海域獨立、六環繞仙域、五異界／秘境、天庭終局；合計 369 房）。
+// 十六大仙界板塊（中土為心、黑風海域獨立、六環繞仙域、五異界／秘境、天庭終局；合計 373 房）。
 export const XIANJIE_REGIONS = Object.freeze([
   { zone: 'w-xianjie-zhongtu', zoneNo: 1, name: '中土仙域・核心樞紐', levels: 'L3330–L4130', rooms: 34, coords: [0, 0, 0], desc: '天庭凌霄外殿、九元城（百域天材拍賣會）、九元觀（公輸久・李元究）、無常盟天字號秘市總部。' },
-  { zone: 'w-xianjie-beihan', zoneNo: 2, name: '北寒仙域內陸', levels: 'L2100–L2600', rooms: 32, coords: [0, 3, 0], desc: '荒瀾大陸、燭龍道（百里炎・呼言）、蒼流宮、伏凌宗、聖傀門、北寒仙宮與蜀天聖將交換會。' },
+  { zone: 'w-xianjie-beihan', zoneNo: 2, name: '北寒仙域內陸', levels: 'L2100–L2600', rooms: 36, coords: [0, 3, 0], desc: '荒瀾大陸、燭龍道（百里炎・呼言）、蒼流宮、伏凌宗、聖傀門、北寒仙宮與蜀天聖將交換會；四宗主殿分據北寒四角，冰原通道與四宗緩衝庭隔開。' },
   { zone: 'w-xianjie-heifeng', zoneNo: 3, name: '黑風海域・群島暗市', levels: 'L2100–L2700', rooms: 22, coords: [-1, 2, 0], desc: '烏蒙島祖神殿（初得無常盟面具）、黑風島大拍賣會（重水雷珠）、紅月島（蛟三圍殺公輸鴻）、冰極島（斬平遙子抗古傑化身）與雷暴海洋（方磐・孫克）。' },
   { zone: 'w-xianjie-minghan', zoneNo: 4, name: '冥寒仙府與深淵底層', levels: 'L2500–L3450', rooms: 24, coords: [0, 3, -2], desc: '冥寒仙君大羅洞府、歲月幻陣、熱火仙尊與景陽上人探索區、深淵底部（金童吞巨鼠尾骨、魔光煉太乙灰仙、青狐大羅）。' },
   { zone: 'w-xianjie-heishan', zoneNo: 5, name: '黑山仙域', levels: 'L2345–L3000', rooms: 24, coords: [-2, 2, 0], desc: '聚琨城（玉昆樓慶典拍賣會）、火葉宗、浮雲山脈、閒雲山（虞子期）、水衍宮遺跡（光陰之水）。' },
@@ -132,9 +132,31 @@ export const XIANJIE_SECT_HOMES = Object.freeze({
   'xian-lunhui': 'w-xianjie-lunhui/lunhui-passage',
   'xian-tianting': 'w-xianjie-tianting/lingxiao-step-1',
 });
-// v125：17 勢力代表師尊（與 xianjie-world.js CHAR_MASTER 對應；w.d.sect 以師尊 NPC 的
-// master.family 反向掛入 rank1，此表供 FAMILIES.master／masterName／masterRoom 慣例查詢）。
+// v125/v130：17 勢力代表師尊（rank1 接引執事／內門長老；原正主升 rank2 見 XIANJIE_SECT_FOUNDERS）。
+// 與 xianjie-world.js CHAR_MASTER 對應；w.d.sect 以師尊 NPC 的 master.family 反向掛入 rank1，
+// 此表供 FAMILIES.master／masterName／masterRoom 慣例查詢。
 export const XIANJIE_SECT_MASTERS = Object.freeze({
+  'xian-lengyan': Object.freeze({ id: 'w-xianjie-linghuan/lengyan-jieyin-zhishi', name: '冷焰宗接引執事', room: 'w-xianjie-linghuan/lengyan-gate' }),
+  'xian-zhulong': Object.freeze({ id: 'w-xianjie-beihan/zhulong-jieyin-zhishi', name: '燭龍道接引執事', room: 'w-xianjie-beihan/zhulong-gate' }),
+  'xian-cangliu': Object.freeze({ id: 'w-xianjie-beihan/cangliu-jieyin-zhanglao', name: '蒼流宮接引長老', room: 'w-xianjie-beihan/cangliu-front-hall' }),
+  'xian-fuling': Object.freeze({ id: 'w-xianjie-beihan/fuling-jieyin-zhishi', name: '伏凌宗接引執事', room: 'w-xianjie-beihan/fuling-gate' }),
+  'xian-shengkui': Object.freeze({ id: 'w-xianjie-beihan/shengkui-neimen-zhishi', name: '聖傀門內門執事', room: 'w-xianjie-beihan/shengkui-beihan-post' }),
+  'xian-wuchang': Object.freeze({ id: 'w-xianjie-heitu/wuchang-jieyin-zhishi', name: '無常盟接引執事', room: 'w-xianjie-heitu/wuchang-bounty-wall' }),
+  'xian-jinyuan': Object.freeze({ id: 'w-xianjie-jinyuan/jinyuan-jieyin-zhanglao', name: '金源仙宮接引長老', room: 'w-xianjie-jinyuan/jinyuan-south-gate' }),
+  'xian-xiaoyao': Object.freeze({ id: 'w-xianjie-jinyuan/xiaoyao-jieyin-zhishi', name: '逍遙宮接引執事', room: 'w-xianjie-jinyuan/xiaoyao-gate' }),
+  'xian-xuancheng': Object.freeze({ id: 'w-xianjie-moyu/xuancheng-jieyin-zhishi', name: '玄城接引執事', room: 'w-xianjie-moyu/xuancheng-iron-gate' }),
+  'xian-shijia': Object.freeze({ id: 'w-xianjie-moyu/shijia-jieyin-zhishi', name: '石家接引執事', room: 'w-xianjie-moyu/shijia-ancestral-court' }),
+  'xian-dahuang': Object.freeze({ id: 'w-xianjie-manhuang/dahuang-jieyin-zhishi', name: '大荒族接引執事', room: 'w-xianjie-manhuang/dahuang-ancestral-square' }),
+  'xian-tianhu': Object.freeze({ id: 'w-xianjie-manhuang/tianhu-jieyin-zhishi', name: '天狐族接引執事', room: 'w-xianjie-manhuang/tianhu-ancestral-forbidden-forest' }),
+  'xian-zhenyan': Object.freeze({ id: 'w-xianjie-manhuang/zhenyan-jieyin-zhanglao', name: '真言門接引長老', room: 'w-xianjie-manhuang/zhenyan-ruin-gate' }),
+  'xian-hui': Object.freeze({ id: 'w-xianjie-huijie/huijie-jieyin-zhishi', name: '灰界接引執事', room: 'w-xianjie-huijie/huijie-yinyang-rift' }),
+  'xian-jiuyuan': Object.freeze({ id: 'w-xianjie-zhongtu/jiuyuan-jieyin-zhishi', name: '九元觀接引執事', room: 'w-xianjie-zhongtu/jiuyuan-gate' }),
+  'xian-lunhui': Object.freeze({ id: 'w-xianjie-lunhui/lunhui-jieyin-zhishi', name: '輪迴殿接引執事', room: 'w-xianjie-lunhui/lunhui-passage' }),
+  'xian-tianting': Object.freeze({ id: 'w-xianjie-tianting/tianting-jieyin-xianguan', name: '天庭接引仙官', room: 'w-xianjie-tianting/lingxiao-step-1' }),
+});
+
+// v130：17 派原正主（在 v130 升 rank2，傳本派內功滿階與門派絕學）。
+export const XIANJIE_SECT_FOUNDERS = Object.freeze({
   'xian-lengyan': Object.freeze({ id: 'w-xianjie-linghuan/lengyan-laozu', name: '冷焰老祖', room: 'w-xianjie-linghuan/lengyan-quiet-room' }),
   'xian-zhulong': Object.freeze({ id: 'w-xianjie-beihan/bailiyan', name: '百里炎', room: 'w-xianjie-beihan/bailiyan-peak' }),
   'xian-cangliu': Object.freeze({ id: 'w-xianjie-beihan/luoqinghai', name: '洛青海', room: 'w-xianjie-beihan/cangliu-coldmarrow-hall' }),

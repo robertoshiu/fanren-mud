@@ -201,11 +201,11 @@ test('純靈界：只列 22 派、名額 4、世界名「凡人修仙傳・靈�
   assert.match(strip(await c.cmd('sect 華山派')), /找不到/);
 
   // nav.resolve：門派名／familyId／師父名／英文 alias／proto id／世界代號與世界名。
-  assert.equal(w.d.nav.resolve(p, 'lj-taiyi'), 'w-lingjie-mortal/taiyi-sun-hall');
-  assert.equal(w.d.nav.resolve(p, '靈界・太一門（大晉正脈）'), 'w-lingjie-mortal/taiyi-sun-hall');
-  assert.equal(w.d.nav.resolve(p, '太一純陽長老'), 'w-lingjie-mortal/taiyi-sun-hall');
-  assert.equal(w.d.nav.resolve(p, 'taiyi-elder'), 'w-lingjie-mortal/taiyi-sun-hall');
-  assert.equal(w.d.nav.resolve(p, 'w-lingjie-mortal/taiyi-elder'), 'w-lingjie-mortal/taiyi-sun-hall');
+  assert.equal(w.d.nav.resolve(p, 'lj-taiyi'), 'w-lingjie-dajin-sects/taiyi-outer-gate');
+  assert.equal(w.d.nav.resolve(p, '靈界・太一門（大晉正脈）'), 'w-lingjie-dajin-sects/taiyi-outer-gate');
+  assert.equal(w.d.nav.resolve(p, '太一純陽長老'), 'w-lingjie-dajin-sects/taiyi-sun-hall');
+  assert.equal(w.d.nav.resolve(p, 'taiyi-elder'), 'w-lingjie-dajin-sects/taiyi-sun-hall');
+  assert.equal(w.d.nav.resolve(p, 'w-lingjie-mortal/taiyi-elder'), 'w-lingjie-dajin-sects/taiyi-sun-hall');
   assert.equal(w.d.nav.resolve(p, '韓立'), 'w-lingjie-tianyuan/qingyuan-palace');
   assert.equal(w.d.nav.resolve(p, '青元宮'), 'w-lingjie-tianyuan/qingyuan-palace');
   assert.equal(w.d.nav.resolve(p, '白澤'), 'w-lingjie-wilds/bahuang-zhenling-palace');
@@ -213,8 +213,8 @@ test('純靈界：只列 22 派、名額 4、世界名「凡人修仙傳・靈�
   assert.equal(w.d.nav.resolve(p, '華山派'), null);
   assert.equal(w.d.nav.resolve(p, 'lj-not-found'), null);
   // 原有房間 id 與房名解析不受影響（v2.2 portal 等尋路仍經原流程）。
-  assert.equal(w.d.nav.resolve(p, 'w-lingjie-mortal/taiyi-sun-hall'), 'w-lingjie-mortal/taiyi-sun-hall');
-  assert.equal(w.d.nav.resolve(p, '太一純陽劍殿'), 'w-lingjie-mortal/taiyi-sun-hall');
+  assert.equal(w.d.nav.resolve(p, 'w-lingjie-mortal/taiyi-sun-hall'), 'w-lingjie-dajin-sects/taiyi-sun-hall');
+  assert.equal(w.d.nav.resolve(p, '太一純陽劍殿'), 'w-lingjie-dajin-sects/taiyi-sun-hall');
 
   // 純靈界規則摘要與 UI 共用資料。
   const rules = strip(S.rulesSummary(p));
@@ -224,9 +224,9 @@ test('純靈界：只列 22 派、名額 4、世界名「凡人修仙傳・靈�
   const taiyi = S.get('lj-taiyi');
   assert.equal(taiyi.world, LINGJIE_WORLD_REGION);
   assert.equal(taiyi.limit, 4);
-  assert.equal(taiyi.primaryRoomId, 'w-lingjie-mortal/taiyi-sun-hall');
-  assert.equal(taiyi.rank1[0].name, '太一純陽長老');
-  assert.equal(taiyi.rank1[0].roomId, 'w-lingjie-mortal/taiyi-sun-hall');
+  assert.equal(taiyi.primaryRoomId, 'w-lingjie-dajin-sects/taiyi-outer-gate');
+  assert.equal(taiyi.rank1[0].name, '太一純陽接引執事');
+  assert.equal(taiyi.rank1[0].roomId, 'w-lingjie-dajin-sects/taiyi-outer-gate');
   assert.ok(taiyi.skills.some((s) => s.id === 'taiyi-chunyang'), '太一門本脈繼承武學仍列入師門詳情');
   assert.ok(taiyi.skills.some((s) => s.id === 'taiyi-chunyang-jian'), '太一門另有獨立的靈界專屬劍訣');
   assert.equal(taiyi.skills.some((s) => s.id === 'wuxing-wanfa'), false, '不再共用人界天道盟五行萬法決');

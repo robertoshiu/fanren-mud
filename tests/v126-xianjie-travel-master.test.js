@@ -36,19 +36,21 @@ test('v126 三界 64 門派 master 回填：人界 25＋靈界 22＋仙界 17 �
     assert.equal(s.masterName, proto.name, `${s.id} masterName 同步師尊名`);
     assert.equal(s.masterRoomId, s.rank1.find((m) => m.id === s.master)?.roomId || null, `${s.id} masterRoomId`);
   }
-  // 代表性師尊：人界 -leader、靈界師尊表、仙界 FAMILIES.master
+  // 代表性師尊：人界 -leader、靈界師尊表（v130 新增 rank1 執事／原師尊升 rank2）、仙界 FAMILIES.master
   assert.equal(S.get('rj-huangfeng').master, 'w-renjie-yueguo/rj-huangfeng-leader');
   assert.equal(S.get('rj-qixuan').master, 'w-renjie-jingzhou/rj-qixuan-leader');
   assert.equal(S.get('rj-fujia').master, 'w-renjie-yueguo/rj-fujia-leader');
-  assert.equal(S.get('lj-taiyi').master, 'w-lingjie-mortal/taiyi-elder');
-  assert.equal(S.get('lj-qingyuan').master, 'w-lingjie-mojie/han-li-dacheng');
-  assert.equal(S.get('lj-niepan').master, 'w-lingjie-mojie/niepan-shizu');
-  assert.equal(S.get('xian-lengyan').master, 'w-xianjie-linghuan/lengyan-laozu');
-  assert.equal(S.get('xian-zhulong').master, 'w-xianjie-beihan/bailiyan');
-  assert.equal(S.get('xian-lunhui').master, 'w-xianjie-lunhui/lunhui-dianzhu');
-  assert.equal(S.get('xian-tianting').master, 'w-xianjie-tianting/guhuojin');
-  // 既有 rank1 排序與查詢不受影響
-  assert.equal(S.get('xian-zhulong').rank1[0].id, 'w-xianjie-beihan/bailiyan');
+  assert.equal(S.get('lj-taiyi').master, 'w-lingjie-mortal/taiyi-gate-disciple');
+  assert.equal(S.get('lj-qingyuan').master, 'w-lingjie-mojie/nangong-wan');
+  assert.ok(S.get('lj-qingyuan').rank2.some((m) => m.id === 'w-lingjie-mojie/han-li-dacheng'), '青元宮 rank2 含韓立');
+  assert.equal(S.get('lj-niepan').master, 'w-lingjie-mojie/nirvana-front-attendant');
+  assert.equal(S.get('xian-lengyan').master, 'w-xianjie-linghuan/lengyan-jieyin-zhishi');
+  assert.equal(S.get('xian-zhulong').master, 'w-xianjie-beihan/zhulong-jieyin-zhishi');
+  assert.equal(S.get('xian-lunhui').master, 'w-xianjie-lunhui/lunhui-jieyin-zhishi');
+  assert.equal(S.get('xian-tianting').master, 'w-xianjie-tianting/tianting-jieyin-xianguan');
+  // 既有 rank1 排序與查詢不受影響（v130 rank1 改為新接引執事；原正主百里炎為 rank2）
+  assert.equal(S.get('xian-zhulong').rank1[0].id, 'w-xianjie-beihan/zhulong-jieyin-zhishi');
+  assert.ok(S.get('xian-zhulong').rank2.some((m) => m.id === 'w-xianjie-beihan/bailiyan'));
 });
 
 test('v126 仙界 travel quest 兩階段：L2027 新角先指前期第一章目標，完成前期後再指三大劇情與冥寒事件', async () => {

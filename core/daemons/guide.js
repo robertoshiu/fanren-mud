@@ -71,10 +71,10 @@ export const PURE_LINGJIE_FEATURES = Object.freeze([
   { id: 'lingjie-transport', name: '傳送陣與靈界尋路', min: 1, command: 'travel〈地標〉／path〈地標〉／sect', where: '各板塊傳送陣與師門', desc: '靈界各板塊以傳送陣互通；輸入 travel 或 sect 可查地標、師門與師父位置並自動導航。' },
 ]);
 
-// v129：純三界特有的人界 11 區／仙界 16 區系統總覽（依玩家所在位面切換；不混靈界 9 系統或舊星團文案）。
+// v129：純三界特有的人界 13 區／仙界 16 區系統總覽（依玩家所在位面切換；不混靈界 9 系統或舊星團文案）。
 export const PURE_RENJIE_FEATURES = Object.freeze([
   { id: 'renjie-cultivate', name: '人界修仙・靈根與掌天瓶', min: 1, command: 'linggen／bottle／alchemy', where: '太南小會測靈根壇／各靈草園', desc: '測靈根、凝聚掌天瓶綠液催熟靈草煉丹；人界靈氣稀薄（mortal_thin），完整驚蟄十二變須飛昇靈界後啟用。' },
-  { id: 'renjie-sect', name: '人界師門與師門任務', min: 1, command: 'bai〈師尊〉／ask 師父 about 任務／contribute', where: '人界 11 區 25 派駐地', desc: '人界同一世界最多拜入四門；不同師門可同時各接 1 件師門任務，累積貢獻兌換秘笈、信物、靈石與稱號。' },
+  { id: 'renjie-sect', name: '人界師門與師門任務', min: 1, command: 'bai〈師尊〉／ask 師父 about 任務／contribute', where: '人界 13 區 25 派駐地', desc: '人界同一世界最多拜入四門；不同師門可同時各接 1 件師門任務，累積貢獻兌換秘笈、信物、靈石與稱號。' },
   { id: 'renjie-story', name: '人界六章主線（L1–L1110）', min: 1, command: 'quest／stories／travel quest', where: '越國七玄門→黃楓谷→亂星海→天南魔道→慕蘭草原→大晉昆吾山', desc: '由鏡州七玄門起步，經黃楓谷血色禁地、天星城虛天殿、魔道六宗墜魔谷、慕蘭草原，至大晉昆吾山鎮魔塔與空間節點飛昇裂隙。' },
   { id: 'renjie-fabao', name: '法寶輪盤與本命法寶', min: 1, command: 'fabao／fabao equip／fabao natal', where: '任何地方，戰鬥中自動生效', desc: '法修與體修相輔相成；達結丹、元嬰、化神可同時御使更多法寶，並可溫養本命法寶。' },
   { id: 'renjie-deploy', name: '三槽化身與傀儡', min: 1, command: 'deploy／avatar mode／slots', where: '戰鬥與神識海', desc: '以神識操控傀儡與化身三槽協戰；同一單位不可重複佔槽。' },
@@ -286,7 +286,7 @@ export default {
         ? `① 人界主線下一步（${title}）：${hint}（quest 看進度；travel quest 自動帶路）`
         : `① 人界主線下一章（${title}，${chapter.levels}）：${hint}（quest 看六章總覽；travel quest 自動帶路）`);
     } else {
-      tips.push('① 人界六章主線已走完：可續探人界 11 區 25 派，或於昆吾山空間節點飛昇裂隙前往靈界。');
+      tips.push('① 人界六章主線已走完：可續探人界 13 區 25 派，或於昆吾山空間節點飛昇裂隙前往靈界。');
     }
     const spots = w.d.service?.huntSpots?.(p, 1) || [];
     const spot = spots[0];
@@ -610,7 +610,7 @@ export default {
     const wg = (S?.worlds?.() || []).find((x) => x.world === region);
     if (!wg) return `目前沒有可列出的${plane === 'renjie' ? '人界' : '仙界'}師門。\n`;
     const header = plane === 'renjie'
-      ? `{HIY}◎ 凡人修仙傳・人界篇 11 區 ${wg.sects.length} 派師門一覽（同一世界最多拜 ${wg.limit} 門）◎{NOR}`
+      ? `{HIY}◎ 凡人修仙傳・人界篇 13 區 ${wg.sects.length} 派師門一覽（同一世界最多拜 ${wg.limit} 門）◎{NOR}`
       : `{HIY}◎ 凡人修仙傳・仙界篇 16 區 ${wg.sects.length} 勢力師門一覽（同一世界最多拜 ${wg.limit} 門）◎{NOR}`;
     const lines = [header];
     for (const s of wg.sects) {
@@ -622,13 +622,13 @@ export default {
     return lines.join('\n') + '\n';
   },
 
-  // v129：guide renjie（人界 11 區／25 派／六章主線）。
+  // v129：guide renjie（人界 13 區／25 派／六章主線）。
   renjieTopic() {
     const zoneLines = RENJIE_ZONE_META.map((z) => `  ${z.no}. ${z.name}（${z.levels}，${z.rooms} 房）`).join('\n');
     const sectLines = RENJIE_SECTS.map((s) => `  ・${s.name}（${s.id}）掌門 ${s.leader}｜${s.region}`).join('\n');
     const mainLines = RENJIE_MAINLINE.map((c) => `  ${renjieChapterTitle(c)}（${c.levels}）：${c.hint || c.desc}`).join('\n');
-    return `{HIY}◎ 《凡人修仙傳・人界篇》人界 11 區 25 派・六章主線 ◎{NOR}
-【疆域】11 大板塊 ${RENJIE_REGION_ROOM_TOTAL} 房（2D 羅盤）：
+    return `{HIY}◎ 《凡人修仙傳・人界篇》人界 13 區 25 派・六章主線 ◎{NOR}
+【疆域】13 大板塊 ${RENJIE_REGION_ROOM_TOTAL} 房（2D 羅盤）：
 ${zoneLines}
 【師門】人界 25 派（同一世界最多可拜入 ${RENJIE_SECT_SLOTS} 門；靈界 ${LINGJIE_SECT_SLOTS} 門、仙界 ${XIANJIE_SECT_SLOTS} 門，三界合計最多 ${SANJIE_TOTAL_SECT_SLOTS} 門）：
 ${sectLines}

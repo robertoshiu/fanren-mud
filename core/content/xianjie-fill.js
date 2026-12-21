@@ -1043,6 +1043,10 @@ v126Steward('w-xianjie-beihan', 'zhulong-library', '燭龍藏經閣執事', '藏
 v126Disciple('w-xianjie-beihan', 'cangliu-front-hall', '蒼流宮前殿值守弟子', 2360, ['minghan-xuanbing-jue', 'cangliu-kunlong-zhen'], '蒼流宮');
 v126Disciple('w-xianjie-beihan', 'fuling-gate', '伏凌宗守山弟子', 2180, ['fuling-xuansha-jianjue', 'jiuyou-bingsuo-zhen'], '伏凌宗', 'sword');
 v126Mob('w-xianjie-beihan', 'blood-sacrifice-altar', '血祀祭壇血煞修', 2320, { cat: 'blade', arts: ['fuling-xuansha-jianjue'], tier: 'mid' });
+v126Mob('w-xianjie-beihan', 'beihan-ice-corridor-north', '北寒冰原通道冰狼', 2300, { cat: 'unarmed', tier: 'low', animal: true });
+v126Mob('w-xianjie-beihan', 'beihan-ice-corridor-east', '北寒冰原通道雪蠍', 2340, { cat: 'unarmed', tier: 'low', animal: true });
+v126Mob('w-xianjie-beihan', 'beihan-sect-buffer-court', '四宗緩衝冰庭守衛傀', 2400, { cat: 'unarmed', tier: 'mid' });
+v126Mob('w-xianjie-beihan', 'beihan-snow-pass', '北寒雪徑霜禽', 2320, { cat: 'unarmed', tier: 'low', animal: true });
 
 // ── 黑風海域群島（7 空房）─────────────────────────────────────────────────
 v126City('w-xianjie-heifeng', 'heifeng-island-dock', 'story', '黑風群島碼頭說書船夫', 2200);

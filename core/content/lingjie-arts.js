@@ -228,7 +228,7 @@ export const LINGJIE_SECT_ARTS = Object.freeze({
   'lj-zhenling': Object.freeze(['zhenling-xuemai-mishu', 'baize-tianji-yin', 'luohou-tunmo-jue']),
   'lj-shenshi': Object.freeze(['huanyue-mishen-shu', 'taixu-shenshi-zhan', 'miehun-shenzhen']),
   'lj-qingyuan': Object.freeze(['qingyuan-jianjue', 'bixie-shenlei', 'dageng-jianzhen']),
-  'lj-niepan': Object.freeze(['fansheng-niepan-bian']),
+  'lj-niepan': Object.freeze(['fansheng-niepan-bian', 'niepan-xiangmo-chu']),
 });
 
 const sect = (id) => [...LINGJIE_SECT_ARTS[id]];
@@ -284,14 +284,32 @@ export const LINGJIE_NPC_ARTS = Object.freeze({
   'w-lingjie-mojie/qingyuanzi': Object.freeze([...sect('lj-qingyuan'), 'kongjian-shunyi-shu']),
   'w-lingjie-wilds/yinyue': Object.freeze(['qixing-yueren-dao', 'tianlang-yueying-dun']),
   'w-lingjie-mojie/ziling': Object.freeze(['huanyin-tianmo-bian']),
-  'w-lingjie-wilds/bingpo-xianzi': Object.freeze(['bingpo-hansu-bian']),
+  'w-lingjie-wilds/bingpo-xianzi': Object.freeze([...sect('lj-xiaoji'), 'bingpo-hansu-bian']),
   'w-lingjie-tianyuan/qinglong-shangren': Object.freeze(['qinglong-liekong-dao']),
-  'w-lingjie-leiming/leiluo': Object.freeze(['leiluo-zhenyue-gun']),
+  'w-lingjie-leiming/leiluo': Object.freeze([...sect('lj-tianlei'), 'leiluo-zhenyue-gun']),
   'w-lingjie-fengyuan-clans/jinyue': Object.freeze(['leidun-fenglei-chi']),
   'w-lingjie-fengyuan-clans/biying': Object.freeze(['jiaochi-leilong-bian', 'zhenhai-xuantie-gun']),
   'w-lingjie-mojie/huqinglei': Object.freeze(['tianmo-zhanpo-dao']),
   'w-lingjie-mojie/nangong-wan': Object.freeze(['sunv-lunhui-jue']),
-  'w-lingjie-wilds/chelaoyao': Object.freeze(['baimai-lianbao-jue']),
+  'w-lingjie-wilds/chelaoyao': Object.freeze([...sect('lj-baizao'), 'baimai-lianbao-jue']),
+  // v130：17 派 rank1 入門執事／長老沿用既有 NPC full id，只傳基本功＋內功＋入門武學（一門藝術）。
+  'w-lingjie-mortal/militia-instructor': Object.freeze(['tianyuan-yinqi-jian']),
+  'w-lingjie-mortal/taiyi-gate-disciple': Object.freeze(['taiyi-chunyang-jian']),
+  'w-lingjie-mortal/mine-guard': Object.freeze(['qianzhu-kuilei-shu']),
+  'w-lingjie-mortal/blood-spring-guardian': Object.freeze(['tianmo-shanti-jue']),
+  'w-lingjie-tianyuan/yaoxue-pool-guardian': Object.freeze(['wanyao-shouwang-bian']),
+  'w-lingjie-lingzu/hualing-page': Object.freeze(['hualing-wuxing-jue']),
+  'w-lingjie-tianyuan/qingming-drill-captain': Object.freeze(['qingming-zhanmo-jian']),
+  'w-lingjie-fengyuan-clans/juyuan-trial-elder': Object.freeze(['shanyue-juyuan-quan']),
+  'w-lingjie-xuetian/xuegu-blood-elder': Object.freeze(['xuegu-shihun-zhua']),
+  'w-lingjie-tianyuan/tianling-border-guard': Object.freeze(['tianling-huaxing-jue']),
+  'w-lingjie-fengyuan-clans/wuguang-page': Object.freeze(['wuse-kongque-shenguang']),
+  'w-lingjie-tianyuan/shengdao-disciple': Object.freeze(['shengdao-hudao-jian']),
+  'w-lingjie-lingzu/linghuang-outer-guard': Object.freeze(['wuxing-benyuan-lingjue']),
+  'w-lingjie-xuetian/crystal-guard': Object.freeze(['xuanjing-shenguang-zhen']),
+  'w-lingjie-wilds/bahuang-pilgrim-guide': Object.freeze(['zhenling-xuemai-mishu']),
+  'w-lingjie-wilds/manhuang-guide': Object.freeze(['huanyue-mishen-shu']),
+  'w-lingjie-mojie/nirvana-front-attendant': Object.freeze(['fansheng-niepan-bian']),
 });
 
 // 每個藝術的合法擁有者：常規藝術恰好一位；真靈王盟的羅睺吞魔訣明文同屬王盟與羅睺。

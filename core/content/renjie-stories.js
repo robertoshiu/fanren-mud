@@ -42,8 +42,8 @@ export const RENJIE_MAINLINE = Object.freeze([
       'w-renjie-yueguo/xuese-underground-river',
       'w-renjie-yueguo/fujia-manor-gate',
     ]),
-    kills: Object.freeze(['w-renjie-yueguo/rj-fujia-leader']),
-    hint: '黃楓谷山門 → 岳麓殿 → 藥園 → 血色禁地入口 → 遇險林 → 血色地河 → 付家莊園正門，擊殺付家老祖（L580）。',
+    kills: Object.freeze(['w-renjie-yueguo/rj-fujia-master']),
+    hint: '黃楓谷山門 → 岳麓殿 → 藥園 → 血色禁地入口 → 遇險林 → 血色地河 → 付家莊園正門 → 付家祖祠，擊殺付家老祖（L580）。',
   }),
   Object.freeze({
     id: 'rj-xinghai-xutian',
@@ -71,19 +71,19 @@ export const RENJIE_MAINLINE = Object.freeze([
     label: '重返天南・魔道六宗與墜魔谷禁地',
     levels: 'L666–L950',
     desc: '重返天南（元嬰期）：走訪天南坊市與百巧院，入墜魔谷禁地外圍靈燭果古樹；再轉天南雲夢三派與魔道六宗（合歡宗、鬼靈門、魔焰門、御靈宗）諸殿，平定鬼靈門作亂。',
-    giver: 'w-renjie-tiannan/rj-hehuan-leader',
+    giver: 'w-renjie-modao/rj-hehuan-leader',
     rooms: Object.freeze([
-      'w-renjie-tiannan/tiannan-market',
+      'w-renjie-zhengdao/tiannan-market',
       'w-renjie-tiannan/baishou-forge-pavilion',
       'w-renjie-zhuimo/zhuimo-valley-gate',
       'w-renjie-zhuimo/zhuimo-lingzhu-tree',
-      'w-renjie-tiannan/hehuan-secret-hall',
-      'w-renjie-tiannan/guiling-main-hall',
-      'w-renjie-tiannan/moyan-fire-cave',
-      'w-renjie-tiannan/yuling-main-hall',
+      'w-renjie-modao/hehuan-secret-hall',
+      'w-renjie-modao/guiling-main-hall',
+      'w-renjie-modao/moyan-fire-cave',
+      'w-renjie-modao/yuling-main-hall',
     ]),
-    kills: Object.freeze(['w-renjie-tiannan/rj-guiling-leader']),
-    hint: '天南坊市 → 百巧煉器閣 → 墜魔谷谷口 → 靈燭果古樹 → 天南雲夢合歡宗顛鳳秘殿 → 鬼靈門百鬼殿 → 魔焰門修羅火窟 → 御靈宗萬獸殿，擊殺鬼靈門掌門王天古（L740）。',
+    kills: Object.freeze(['w-renjie-modao/rj-guiling-master']),
+    hint: '正道盟天南坊市 → 百巧煉器閣 → 墜魔谷谷口 → 靈燭果古樹 → 魔道六宗會盟台 → 合歡宗顛鳳秘殿 → 鬼靈門百鬼殿 → 幽冥鬼谷，擊殺鬼靈門掌門王天古（L740）。',
   }),
   Object.freeze({
     id: 'rj-mulan-prairie',
@@ -99,8 +99,8 @@ export const RENJIE_MAINLINE = Object.freeze([
       'w-renjie-mulan/tianzhong-secret-chamber',
       'w-renjie-mulan/mulan-holy-pool',
     ]),
-    kills: Object.freeze(['w-renjie-mulan/rj-mulan-leader']),
-    hint: '天南傳送陣 → 慕蘭邊境要塞 → 聖禽祭壇 → 仲神師大帳（擊殺仲神師 L910）→ 田鍾神師秘窟 → 聖禽血池。',
+    kills: Object.freeze(['w-renjie-mulan/rj-mulan-master']),
+    hint: '正道盟天南傳送大陣 → 慕蘭邊境要塞 → 聖禽祭壇 → 仲神師大帳（擊殺仲神師 L910）→ 田鍾神師秘窟 → 聖禽血池。',
   }),
   Object.freeze({
     id: 'rj-dajin-kunwu-ascend',
@@ -137,8 +137,8 @@ export function renjieChapterTitle(chapter) {
 
 // 人界懸賞池（僅使用 renjie 既有且 id 穩定的 NPC；不使用靈界／舊星團目標）。
 export const RENJIE_BOUNTIES = Object.freeze([
-  Object.freeze({ id: 'rj-bounty-fujia', target: 'w-renjie-yueguo/rj-fujia-leader', name: '付家老祖', count: 1, gold: 1200, exp: 24000, min: 60, max: 620, text: '付家莊園仗著血祭之術魚肉元武邊境，七派聯名懸賞付家老祖。' }),
-  Object.freeze({ id: 'rj-bounty-guiling', target: 'w-renjie-tiannan/rj-guiling-leader', name: '王天古', count: 1, gold: 2600, exp: 56000, min: 300, max: 800, text: '鬼靈門掌門王天古驅使百鬼夜行，天南與大晉商路懸賞其首級。' }),
+  Object.freeze({ id: 'rj-bounty-fujia', target: 'w-renjie-yueguo/rj-fujia-master', name: '付家老祖', count: 1, gold: 1200, exp: 24000, min: 60, max: 620, text: '付家莊園仗著血祭之術魚肉元武邊境，七派聯名懸賞付家老祖。' }),
+  Object.freeze({ id: 'rj-bounty-guiling', target: 'w-renjie-modao/rj-guiling-master', name: '王天古', count: 1, gold: 2600, exp: 56000, min: 300, max: 800, text: '鬼靈門掌門王天古驅使百鬼夜行，天南與大晉商路懸賞其首級。' }),
   Object.freeze({ id: 'rj-bounty-xuangu', target: 'w-renjie-waixinghai/xuan-gu', name: '玄骨上人', count: 1, gold: 3400, exp: 76000, min: 450, max: 860, text: '極陰島玄骨上人煉屍作亂，亂星海諸島請修士出手除害。' }),
   Object.freeze({ id: 'rj-bounty-xutian', target: 'w-renjie-waixinghai/xutian-ghost', name: '虛天殿古魔殘魂', count: 1, gold: 4200, exp: 98000, min: 500, max: 1000, text: '外星海虛天殿古魔殘魂盤踞拉鼎高台，亂星海諸島合資懸賞除魔。' }),
   Object.freeze({ id: 'rj-bounty-haoyin', target: 'w-renjie-zhuimo/haoyin-guard', name: '冰川寒魄獸', count: 1, gold: 3800, exp: 86000, min: 520, max: 1000, text: '墜魔谷昊陰冰川寒魄獸傷人無數，大晉與天南商路懸賞獵殺。' }),
@@ -146,3 +146,4 @@ export const RENJIE_BOUNTIES = Object.freeze([
 ]);
 
 export default RENJIE_MAINLINE;
+

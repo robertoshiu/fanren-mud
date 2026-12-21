@@ -289,10 +289,10 @@ test('靈界拜師開放同一世界四門名額：可拜四派、第五派拒�
   const p = c.player;
   w.d.lingjie.startAscended(p, 'wind');
   const join = [
-    ['w-lingjie-tianyuan/qingming-hall', '金青', 'lj-qingmingwei'],
-    ['w-lingjie-tianyuan/leiming-continent', '雷罡尊者', 'lj-tianlei'],
+    ['w-lingjie-tianyuan/qingming-barracks', '青冥衛巡防執事', 'lj-qingmingwei'],
+    ['w-lingjie-leiming/leiming-continent', '雷罡尊者', 'lj-tianlei'],
     ['w-lingjie-tianyuan/baizao-pavilion', '千機老祖', 'lj-baizao'],
-    ['w-lingjie-wilds/bahuang-zhenling-palace', '白澤', 'lj-zhenling'],
+    ['w-lingjie-wilds/bahuang-foothill-gate', '真靈王盟接引執事', 'lj-zhenling'],
   ];
   for (const [room, master, family] of join) {
     goto(w, p, room);

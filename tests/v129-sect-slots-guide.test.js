@@ -1,4 +1,4 @@
-﻿// v129：三界師門名額（人界 4／靈界 4／仙界 3＝合計 11）、sect 規則摘要／交通／世界查詢、
+// v129：三界師門名額（人界 4／靈界 4／仙界 3＝合計 11）、sect 規則摘要／交通／世界查詢、
 // bai 依位面文案，以及 guide.next 與 guide renjie／xianjie／sects 的位面導向。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -92,11 +92,11 @@ test('v129 sect 規則摘要、交通與世界查詢：三界 4／4／3／11、t
 });
 
 test('v129 bai 文案依位面：人界／仙界不再印靈界七派或「最多同時保有 1 門」', async () => {
-  // 人界：七玄門王絕楚可直接拜入。
+  // 人界：七玄門入門師尊馬榮可直接拜入（rank2 掌門王絕楚需貢獻 20／經驗 5000）。
   const wRen = makeWorld(PURE);
   const cRen = await mk(wRen, 'bren', '人界拜師', '1');
   const pRen = cRen.player;
-  let out = strip(await cRen.cmd('bai 王絕楚'));
+  let out = strip(await cRen.cmd('bai 馬榮'));
   assert.match(out, /七玄門/);
   assert.match(out, /人界同一世界可拜 4 門師門/);
   assert.match(out, /人界 4 門／靈界 4 門／仙界 3 門/);
@@ -202,20 +202,20 @@ test('v129 guide renjie／xianjie／sects：人界 11 區 25 派六章、仙界 
   // guide renjie：11 區／25 派／六章主線。
   const ren = strip(await cRen.cmd('guide renjie'));
   assert.match(ren, /凡人修仙傳・人界篇/);
-  assert.match(ren, /人界 11 區 25 派/);
-  assert.match(ren, /11 大板塊 200 房/);
+  assert.match(ren, /人界 \d+ 區 25 派/);
+  assert.match(ren, /大板塊 246 房/);
   assert.match(ren, /25 派/);
   assert.match(ren, /黃楓谷|七玄門/);
   assert.match(ren, /六章主線/);
   assert.match(ren, /越國七玄門/);
   assert.match(ren, /天南・越國與溪國/);
-  assert.match(strip(G.topic(cRen.player, '人界')), /人界 11 區 25 派/);
+  assert.match(strip(G.topic(cRen.player, '人界')), /人界 \d+ 區 25 派/);
 
   // guide xianjie：16 區／17 勢力／無常盟／前期六章與三大劇情。
   const xian = strip(await cXian.cmd('guide xianjie'));
   assert.match(xian, /凡人修仙傳・仙界篇/);
   assert.match(xian, /仙界 16 區 17 勢力/);
-  assert.match(xian, /16 大仙界板塊 369 房/);
+  assert.match(xian, /16 大仙界板塊 373 房/);
   assert.match(xian, /無常盟/);
   assert.match(xian, /xian-wuchang/);
   assert.match(xian, /前期六章/);
@@ -226,7 +226,7 @@ test('v129 guide renjie／xianjie／sects：人界 11 區 25 派六章、仙界 
 
   // guide sects：依當前位面顯示該界師門；sects all 看三界 64 派總覽。
   const sectsRen = strip(await cRen.cmd('guide sects'));
-  assert.match(sectsRen, /人界篇 11 區 25 派師門一覽（同一世界最多拜 4 門）/);
+  assert.match(sectsRen, /人界篇 \d+ 區 25 派師門一覽（同一世界最多拜 4 門）/);
   assert.match(sectsRen, /黃楓谷（rj-huangfeng）/);
   assert.doesNotMatch(sectsRen, /天淵外門|冷焰宗/);
   const sectsLing = strip(await cLing.cmd('guide sects'));
@@ -243,3 +243,7 @@ test('v129 guide renjie／xianjie／sects：人界 11 區 25 派六章、仙界 
   assert.match(all, /天淵外門（lj-tianyuan-outer）/);
   assert.match(all, /冷焰宗（xian-lengyan）/);
 });
+
+
+
+

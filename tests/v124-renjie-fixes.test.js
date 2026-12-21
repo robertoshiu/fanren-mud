@@ -1,4 +1,4 @@
-﻿// v124 人界板塊修復驗收：跨區傳送陣可達性、板塊歸位（墜魔谷→w-renjie-tiannan）、靈氣 mortal_thin、
+// v124 人界板塊修復驗收：跨區傳送陣可達性、板塊歸位（墜魔谷→w-renjie-tiannan）、靈氣 mortal_thin、
 // L1–L39 新手怪與空房填充、25 門派接入 sect 系統、world.validate 乾淨。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,14 +19,14 @@ const mk = async (w, id, name, origin = '1') => {
 };
 const renjieRooms = (w) => [...w.rooms.values()].filter((r) => String(r.zone || '').startsWith('w-renjie-'));
 
-test('v124 P0 人界跨區傳送陣：自七玄門外院經 exits＋portals 可達 200/200（屋內 exits 僅連本 zone、傳送陣雙向對稱）', () => {
+test('v124 P0 人界跨區傳送陣：自七玄門外院經 exits＋portals 可達 246/246（屋內 exits 僅連本 zone、傳送陣雙向對稱）', () => {
   const w = pureWorld();
   const res = installRenjieWorld(w);
-  assert.equal(res.rooms, 200);
-  assert.equal(RENJIE_ROOM_COUNT, 200);
-  assert.equal(w.renjiePortalCount, 30, '15 對傳送陣＝30 座');
+  assert.equal(res.rooms, 246);
+  assert.equal(RENJIE_ROOM_COUNT, 246);
+  assert.equal(w.renjiePortalCount, 38, 'v130 19 對傳送陣＝38 座');
   const rooms = renjieRooms(w);
-  assert.equal(rooms.length, 200);
+  assert.equal(rooms.length, 246);
 
   // 屋內 exits 只連本 zone（跨板塊一律走雙向傳送陣）
   for (const r of rooms) {
@@ -53,7 +53,7 @@ test('v124 P0 人界跨區傳送陣：自七玄門外院經 exits＋portals 可�
     }
   }
   const reachable = rooms.filter((r) => seen.has(r.id));
-  assert.equal(reachable.length, 200, `人界可達 ${reachable.length}/200`);
+  assert.equal(reachable.length, 246, `人界可達 ${reachable.length}/246`);
   for (const zoneId of RENJIE_ZONE_IDS) {
     assert.ok(w.zones.get(zoneId).rooms.some((r) => seen.has(r.id)), `${zoneId} 可自起點抵達`);
   }
@@ -77,21 +77,23 @@ test('v124 P0 人界跨區傳送陣：自七玄門外院經 exits＋portals 可�
   const audit = w.d.worldmap?.audit?.('renjie');
   if (audit) {
     assert.deepEqual(audit.errors, [], 'worldmap.audit(renjie) 無錯');
-  assert.equal(audit.realms.renjie.reachable, 200, 'worldmap 可達 200/200');
+  assert.equal(audit.realms.renjie.reachable, 246, 'worldmap 可達 246/246');
     assert.equal(audit.realms.renjie.start, start);
   }
   assert.deepEqual(w.validate(), []);
 });
 
-test('v126 板塊歸位：墜魔谷 7 房歸 w-renjie-zhuimo、11 板塊名稱／配額／中心、無邊海陰冥房、金蛟王重複房去重、舊 id 別名', () => {
+test('v126/v130 板塊歸位：墜魔谷 7 房歸 w-renjie-zhuimo、天南一拆三 13 板塊名稱／配額／中心、無邊海陰冥房、金蛟王重複房去重、舊 id 別名', () => {
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.name), [
-    '天南・越國與溪國', '越國七派與血色禁地', '天南・雲夢三派與魔道六宗', '墜魔谷禁地', '極北冰原・小極宮',
-    '大晉・昆吾山與空間節點', '無邊海與陰冥之地', '慕蘭＆突兀大草原', '大晉皇朝', '亂星海・內星海', '亂星海・外星海',
+    '天南・越國與溪國', '越國七派與血色禁地', '天南・雲夢山與九國盟', '天南・魔道六宗腹地', '天南・正道盟與黃龍山',
+    '墜魔谷禁地', '慕蘭＆突兀大草原', '亂星海・內星海', '亂星海・外星海', '大晉皇朝', '極北冰原・小極宮',
+    '大晉・昆吾山與空間節點', '無邊海與陰冥之地',
   ]);
-  assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [26, 18, 20, 14, 16, 16, 14, 18, 26, 18, 14]);
+  assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [26, 26, 18, 22, 16, 14, 18, 18, 16, 26, 16, 16, 14]);
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.center), [
-    [1, 0, 0], [1, -1, 0], [-1, 0, 0], [-2, -2, 0], [0, 4, 0],
-    [2, -2, 0], [3, 1, 0], [-2, 1, 0], [0, 2, 0], [3, -3, 0], [4, -4, 0],
+    [-9, -17, 0], [1, -7, 0], [0, 4, 0], [-8, 6, 0], [-8, -4, 0],
+    [11, 9, 0], [-19, -7, 0], [15, -11, 0], [25, -14, 0], [-17, 14, 0], [-1, 24, 0],
+    [-17, 5, 0], [15, -1, 0],
   ]);
   const w = pureWorld();
   installRenjieWorld(w);
@@ -131,14 +133,24 @@ test('v126 板塊歸位：墜魔谷 7 房歸 w-renjie-zhuimo、11 板塊名稱�
   assert.ok(!w.zones.get('w-renjie-tiannan').rooms.some((r) => /^(zhuimo-|liumei-)/.test(String(r.id).split('/').pop())), '天南板塊不再混入墜魔谷房');
   assert.equal(w.room('w-renjie-zhuimo/zhuimo-lingzhu-tree').exits.down, 'w-renjie-zhuimo/zhuimo-abyss-mine', '墜魔谷深礦垂直 down');
 
-  // 落雲宗與魔道六宗 7 房回歸 w-renjie-tiannan（天南・雲夢三派與魔道六宗 18 房）
-  for (const rid of ['luoyun-main-hall', 'luoyun-mupeiling-spring', 'luoyun-bailing-peak', 'hehuan-secret-hall', 'guiling-main-hall', 'moyan-fire-cave', 'yuling-main-hall']) {
+  // 落雲宗 3 房自 beiji 回歸 w-renjie-tiannan；魔道六宗 5 房遷入 w-renjie-modao；正道盟 2 派主殿與天南坊市遷入 w-renjie-zhengdao。
+  for (const rid of ['luoyun-main-hall', 'luoyun-mupeiling-spring', 'luoyun-bailing-peak', 'luoyun-gate', 'luoyun-pill-pavilion', 'gujian-gate', 'gujian-main-hall', 'gujian-sword-ridge', 'gujian-elder-peak', 'baishou-gate', 'baishou-forge-pavilion', 'liehuo-danqi-hall', 'baishou-puppet-yard', 'jiu-guo-post', 'yunmeng-ancient-road', 'yunmeng-market', 'yunmeng-marsh', 'yunmeng-isle']) {
     assert.equal(w.room(`w-renjie-tiannan/${rid}`)?.zone, 'w-renjie-tiannan', `${rid} 在天南雲夢板塊`);
-    assert.ok(!w.zones.get('w-renjie-beiji').rooms.some((r) => r.id === `w-renjie-beiji/${rid}`), `${rid} 不再駐極北`);
   }
-  // 正道盟諸派與百巧院留駐天南板塊
-  for (const rid of ['gujian-main-hall', 'huayi-main-hall', 'tiandao-main-hall', 'taiyi-main-hall', 'baishou-gate', 'baishou-forge-pavilion', 'liehuo-danqi-hall', 'tiannan-market']) {
-    assert.equal(w.room(`w-renjie-tiannan/${rid}`)?.zone, 'w-renjie-tiannan', `${rid} 在天南板塊`);
+  for (const rid of ['hehuan-secret-hall', 'guiling-main-hall', 'moyan-fire-cave', 'yuling-main-hall', 'huayi-main-hall', 'hehuan-gate', 'guiling-gate', 'moyan-pass', 'yuling-gate', 'huayi-gate', 'modao-alliance-altar', 'modao-dark-market']) {
+    assert.equal(w.room(`w-renjie-modao/${rid}`)?.zone, 'w-renjie-modao', `${rid} 在魔道六宗腹地板塊`);
+  }
+  for (const rid of ['hehuan-secret-hall', 'guiling-main-hall', 'moyan-fire-cave', 'yuling-main-hall', 'huayi-main-hall']) {
+    assert.equal(w.room(`w-renjie-tiannan/${rid}`)?.id, `w-renjie-modao/${rid}`, `${rid} 舊天南路徑別名指向 modao`);
+  }
+  for (const rid of ['hehuan-secret-hall', 'guiling-main-hall', 'moyan-fire-cave', 'yuling-main-hall']) {
+    assert.equal(w.room(`w-renjie-beiji/${rid}`)?.id, `w-renjie-modao/${rid}`, `${rid} 原始極北路徑別名指向 modao`);
+  }
+  for (const rid of ['taiyi-gate', 'taiyi-main-hall', 'taiyi-zhiyang-chamber', 'tiandao-gate', 'tiandao-main-hall', 'tiandao-elder-hall', 'tiannan-market', 'huanglong-trade-plaza', 'mulan-frontline-camp']) {
+    assert.equal(w.room(`w-renjie-zhengdao/${rid}`)?.zone, 'w-renjie-zhengdao', `${rid} 在正道盟板塊`);
+  }
+  for (const rid of ['taiyi-main-hall', 'tiandao-main-hall', 'tiannan-market']) {
+    assert.equal(w.room(`w-renjie-tiannan/${rid}`)?.id, `w-renjie-zhengdao/${rid}`, `${rid} 舊天南路徑別名指向 zhengdao`);
   }
 
   // 昆吾山保留無邊海渡口／陰冥之地入口／陰冥魂河；新板塊 w-renjie-wubianhai 專轄無邊海與陰冥之地 10 房
@@ -174,6 +186,7 @@ test('v126 板塊歸位：墜魔谷 7 房歸 w-renjie-zhuimo、11 板塊名稱�
   assert.equal(w.room('w-renjie-beiji/zhuimo-valley-gate')?.id, 'w-renjie-zhuimo/zhuimo-valley-gate');
   assert.equal(w.room('w-renjie-beiji/liumei-demon-pond')?.id, 'w-renjie-zhuimo/liumei-demon-pond');
   assert.equal(w.room('w-renjie-tiannan/zhuimo-valley-gate')?.id, 'w-renjie-zhuimo/zhuimo-valley-gate'); assert.equal(w.room('w-renjie-tiannan/duoyun-main-hall'), null);
+  assert.equal(w.room('w-renjie-tiannan/tiannan-market')?.id, 'w-renjie-zhengdao/tiannan-market');
 
   assert.deepEqual(w.validate(), []);
 });
@@ -182,7 +195,7 @@ test('v124 P1 靈氣屬性：人界 200 房 aura／flags 全為 mortal_thin（�
   const w = pureWorld();
   installRenjieWorld(w);
   const rooms = renjieRooms(w);
-  assert.equal(rooms.length, 200);
+  assert.equal(rooms.length, 246);
   for (const r of rooms) {
     assert.equal(r.aura, 'mortal_thin', `${r.id} aura`);
     assert.ok(r.has('mortal_thin'), `${r.id} flag mortal_thin`);
@@ -223,7 +236,7 @@ test('v124 P2 人界生態：L1–L39 常規怪 33 隻（L2 起）、空房由 1
   installRenjieWorld(w);
   const npcs = [...w.protos.values()].filter((n) => n.kind === 'npc' && String(n.zone || '').startsWith('w-renjie-'));
   assert.ok(npcs.length >= 180, `人界 NPC ${npcs.length} 位（原 ~100）`);
-  assert.equal(RENJIE_WILDLIFE_NAMES.length, 134, 'v127 常規怪清單 134 隻（v126 124＋新房 10）');
+  assert.equal(RENJIE_WILDLIFE_NAMES.length, 163, 'v130 常規怪清單 163 隻（v127 134＋新板塊／緩衝房 29）');
 
   // L1–L39 新手怪：數量、等級帶覆蓋、中文 desc／drops／attackMsgs／abilities
   const low = npcs.filter((n) => (n.level || 0) < 40);
@@ -257,8 +270,8 @@ test('v124 P2 人界生態：L1–L39 常規怪 33 隻（L2 起）、空房由 1
   // 空房歸零（v127：14 間原空房補駐點 NPC＋10 間新房常規怪；原 115/168 全空）
   const rooms = renjieRooms(w);
   const empty = rooms.filter((r) => !(r.spawns || []).length);
-  assert.equal(empty.length, 0, `全空房 ${empty.length}/200（原 115）`);
-  assert.equal(rooms.length - empty.length, 200, `有生怪房 ${rooms.length - empty.length}/200`);
+  assert.equal(empty.length, 0, `全空房 ${empty.length}/246（原 115）`);
+  assert.equal(rooms.length - empty.length, 246, `有生怪房 ${rooms.length - empty.length}/246`);
   for (const zid of RENJIE_ZONE_IDS) {
     const z = w.zones.get(zid);
     assert.ok(z.rooms.filter((r) => (r.spawns || []).length > 0).length >= Math.ceil(z.rooms.length * 0.7), `${zid} 至少 70% 房有生怪`);
@@ -298,11 +311,11 @@ test('v124 P2 門派接線：人界 25 派註冊進 FAMILIES／sect 索引，掌
   const c = await mk(w, 'vrenjisect', '拜師測試', '1');
   const p = c.player;
   assert.equal(p.room().id, 'w-renjie-jingzhou/qixuan-outer-court');
-  let out = strip(await c.cmd('bai 王絕楚'));
+  let out = strip(await c.cmd('bai 馬榮'));
   assert.ok(p.sectList().some((s) => s.family === 'rj-qixuan'), `拜入七玄門：${out.slice(0, 120)}`);
   assert.equal(w.d.sect.get('rj-qixuan').masters.some((m) => m.name === '王絕楚'), true, '王絕楚為七玄門師尊');
   p.pot = 60; p.jing = p.maxJing;
-  out = strip(await c.cmd('learn 王絕楚 force'));
+  out = strip(await c.cmd('learn 馬榮 force'));
   assert.match(out, /請教|基本內功|已經學到頭|最多只能|火候|潛能/, `向掌門學基本功：${out.slice(0, 120)}`);
   assert.ok((p.skills.force || 0) >= 1);
   out = strip(await c.cmd('sect'));
@@ -310,3 +323,4 @@ test('v124 P2 門派接線：人界 25 派註冊進 FAMILIES／sect 索引，掌
 
   assert.deepEqual(w.validate(), []);
 });
+

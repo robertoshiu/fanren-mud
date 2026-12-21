@@ -76,6 +76,7 @@ import worldmap from './daemons/world-map.js';
 import sectCmds from './commands/sect.js';
 import { LINGJIE_HELP_TOPICS } from './content/lingjie-help.js';
 import { LINGJIE_SECTS, LINGJIE_SIM_SECTS } from './content/lingjie-sects.js';
+import { attachGearHooks, ensureTieredGear } from './content/sanjie-gear.js';
 
 // 純靈界單機版（fanren-mud.html）的說明目錄：不再列舊星團／人界主題。
 function pureLingjieHelp() {
@@ -123,6 +124,7 @@ export function createWorld(opts = {}) {
   w.legacySimSects = SIM_SECTS;
   const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, lingjie, body, sect, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
+  attachGearHooks(w);
   for (const list of [std, usr, skillCmds, worldCmds, navCmds, wiz, shikigamiCmds, trackCmds, wuxiaCmds, kokCmds, treasureCmds, rankingCmds, weiluCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds]) w.registerCommands(list);
   // 每個世界使用自己的 content 外殼與 zones 陣列：靈界篇延遲掛載只改這個世界，
   // 不污染模組層共享內容，避免同進程後續 makeWorld 意外帶入 32 房。
@@ -180,6 +182,9 @@ export function createWorld(opts = {}) {
   if (pure && w.d.lingjie?.installRenjie) {
     try { w.d.lingjie.installRenjie(); } catch (e) { w.log('人界篇預載失敗', e?.stack || e); }
     try { w.d.lingjie.installXianjie(); } catch (e) { w.log('仙界篇預載失敗', e?.stack || e); }
+  }
+  if (w.lingjieInstalled || w.renjieInstalled || w.xianjieInstalled) {
+    try { ensureTieredGear(w); } catch (e) { w.log('三界裝備補階失敗', e?.stack || e); }
   }
   return w;
 }

@@ -9,10 +9,11 @@ import {
 } from './lingjie-stories.js';
 import { augmentLingjieWorldV21 } from './lingjie-v21-world.js';
 import { augmentLingjieLegends } from './lingjie-legends.js';
+import { applyLingjieV130Post } from './lingjie-v130-expand.js';
 import { LINGJIE_NPC_ARTS, LINGJIE_ARTS } from './lingjie-arts.js';
 
 export const LINGJIE_ZONE_IDS = Object.freeze(LINGJIE_BLOCKS.map((b) => b.zone));
-export const LINGJIE_ROOM_COUNT = 287;
+export const LINGJIE_ROOM_COUNT = 315;
 export const LINGJIE_ZONES = [];
 
 const T = 'w-lingjie-tianyuan/';
@@ -952,10 +953,11 @@ for (const zone of zones) {
 const v21 = augmentLingjieWorldV21(zones);
 // v110：14 位原著核心人物（青元子、銀月、紫靈、冰魄仙子等）掛進既有 168 房的既有房間。
 const legends = augmentLingjieLegends(new Map(zones.map((z) => [z.id, z])));
-// v125：任務 HUNT_POOL 的試煉三傀與冰魄仙子補上對應房間生怪（原本 tianyuan full id 未掛 spawns）。
+// v130 後置：v110 原著師尊（冰魄仙子／車老妖／雷羅等）掛入後，重算多師尊派最高階升 rank2。
+applyLingjieV130Post(new Map(zones.map((z) => [z.id, z])));
 const V125_EXTRA_SPAWNS = Object.freeze({
   'w-lingjie-tianyuan/baizao-forge': ['w-lingjie-tianyuan/trial-copper-puppet', 'w-lingjie-tianyuan/trial-silver-puppet', 'w-lingjie-tianyuan/trial-gold-puppet'],
-  'w-lingjie-tianyuan/ice-phoenix-peak': ['w-lingjie-tianyuan/bingpo-xianzi'],
+  'w-lingjie-tianling/ice-phoenix-peak': ['w-lingjie-tianyuan/bingpo-xianzi'],
 });
 // v125：10 位靈界大能／守衛改持對應靈界靈寶兵器（原皆持凡間 common/wand）。
 const V125_WEAPON_FIX = Object.freeze({

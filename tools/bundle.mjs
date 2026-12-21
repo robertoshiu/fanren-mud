@@ -33,7 +33,7 @@ function parseClause(clause) {
 export function transform(src, file, resolve) {
   const deps = [];
   const exportsList = [];
-  let code = src.replace(/^import\s+([\s\S]*?)\s+from\s+'([^']+)';?[ \t]*$/gm, (_, clause, spec) => {
+  let code = src.replace(/^\uFEFF/, '').replace(/^import\s+([\s\S]*?)\s+from\s+'([^']+)';?[ \t]*$/gm, (_, clause, spec) => {
     const target = resolve(spec);
     deps.push(target);
     const c = parseClause(clause);

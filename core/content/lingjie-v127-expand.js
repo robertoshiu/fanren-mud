@@ -11,41 +11,41 @@ const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
 // 新房固定座標 [x, y, z] 與相鄰既有房（板塊內本地 id）。
 export const V127_PINS = Object.freeze({
   'w-lingjie-tianyuan': Object.freeze({
-    'tianyuan-qingming-guard': Object.freeze({ coords: Object.freeze([7, 3, 0]), link: 'tianyuan-south-gate' }),
-    'qingyuan-sword-terrace': Object.freeze({ coords: Object.freeze([7, 1, 0]), link: 'qingyuan-palace' }),
+    'tianyuan-qingming-guard': Object.freeze({ coords: Object.freeze([-3, -16, 0]), link: 'tianyuan-south-gate' }),
+    'qingyuan-sword-terrace': Object.freeze({ coords: Object.freeze([-6, -20, 0]), link: 'qingyuan-outer-hall' }),
   }),
   'w-lingjie-feiling': Object.freeze({
-    'tianpeng-wind-cliff': Object.freeze({ coords: Object.freeze([11, 2, 0]), link: 'tianpeng-outer-forest' }),
-    'yuelong-cloud-pool': Object.freeze({ coords: Object.freeze([11, 1, 0]), link: 'yuelong-palace' }),
-    'feiling-true-spirit-altar': Object.freeze({ coords: Object.freeze([11, 0, 0]), link: 'feiling-sacred-palace' }),
-    'jinyue-star-pavilion': Object.freeze({ coords: Object.freeze([9, -1, 0]), link: 'jinyue-garden' }),
+    'tianpeng-wind-cliff': Object.freeze({ coords: Object.freeze([-15, -5, 0]), link: 'tianpeng-outer-forest' }),
+    'yuelong-cloud-pool': Object.freeze({ coords: Object.freeze([-15, -6, 0]), link: 'yuelong-palace' }),
+    'feiling-true-spirit-altar': Object.freeze({ coords: Object.freeze([-15, -7, 0]), link: 'feiling-sacred-palace' }),
+    'jinyue-star-pavilion': Object.freeze({ coords: Object.freeze([-17, -8, 0]), link: 'jinyue-garden' }),
   }),
   'w-lingjie-fengyuan-clans': Object.freeze({
-    'yingzu-shadow-pavilion': Object.freeze({ coords: Object.freeze([-7, 2, 0]), link: 'yingzu-dark-market' }),
-    'ten-thousand-scroll-hall': Object.freeze({ coords: Object.freeze([-1, 2, 0]), link: 'ten-thousand-council' }),
-    'jiaochi-blood-altar': Object.freeze({ coords: Object.freeze([-1, 0, 0]), link: 'jiaochi-totem-hall' }),
-    'biying-spirit-barracks': Object.freeze({ coords: Object.freeze([-3, -1, 0]), link: 'biying-arena-forecourt' }),
+    'yingzu-shadow-pavilion': Object.freeze({ coords: Object.freeze([-9, -5, 0]), link: 'yingzu-dark-market' }),
+    'ten-thousand-scroll-hall': Object.freeze({ coords: Object.freeze([-3, -5, 0]), link: 'ten-thousand-council' }),
+    'jiaochi-blood-altar': Object.freeze({ coords: Object.freeze([-3, -7, 0]), link: 'jiaochi-totem-hall' }),
+    'biying-spirit-barracks': Object.freeze({ coords: Object.freeze([-5, -8, 0]), link: 'biying-arena-forecourt' }),
   }),
   'w-lingjie-diyuan': Object.freeze({
-    'diyuan-guard-outpost': Object.freeze({ coords: Object.freeze([0, 1, -1]), link: 'diyuan-gate' }),
-    'diyuan-green-vine-cave': Object.freeze({ coords: Object.freeze([-1, 0, -3]), link: 'diyuan-lair' }),
-    'diyuan-yinjia-altar': Object.freeze({ coords: Object.freeze([0, -1, -6]), link: 'diyuan-yinjia-pool' }),
-    'diyuan-minghe-abyss': Object.freeze({ coords: Object.freeze([0, -1, -7]), link: 'diyuan-minghe-dark-mouth' }),
+    'diyuan-guard-outpost': Object.freeze({ coords: Object.freeze([5, 6, -1]), link: 'diyuan-gate' }),
+    'diyuan-green-vine-cave': Object.freeze({ coords: Object.freeze([5, 6, -3]), link: 'diyuan-lair' }),
+    'diyuan-yinjia-altar': Object.freeze({ coords: Object.freeze([5, 6, -6]), link: 'diyuan-yinjia-pool' }),
+    'diyuan-minghe-abyss': Object.freeze({ coords: Object.freeze([5, 6, -7]), link: 'diyuan-minghe-dark-mouth' }),
   }),
   'w-lingjie-leiming': Object.freeze({
-    'thousand-thunder-forge': Object.freeze({ coords: Object.freeze([3, 5, 0]), link: 'thousand-thunder-core' }),
-    'wash-spirit-upper-spring': Object.freeze({ coords: Object.freeze([3, 3, 0]), link: 'wash-spirit-pool' }),
+    'thousand-thunder-forge': Object.freeze({ coords: Object.freeze([9, -4, 0]), link: 'thousand-thunder-core' }),
+    'wash-spirit-upper-spring': Object.freeze({ coords: Object.freeze([9, -6, 0]), link: 'wash-spirit-pool' }),
   }),
   'w-lingjie-lingzu': Object.freeze({
-    'spirit-vein-mine': Object.freeze({ coords: Object.freeze([7, -1, 0]), link: 'spirit-stone-mother-vein' }),
-    'xuantian-star-terrace': Object.freeze({ coords: Object.freeze([7, -2, 0]), link: 'xuantian-altar' }),
+    'spirit-vein-mine': Object.freeze({ coords: Object.freeze([21, -5, 0]), link: 'spirit-stone-mother-vein' }),
+    'xuantian-star-terrace': Object.freeze({ coords: Object.freeze([21, -6, 0]), link: 'xuantian-altar' }),
   }),
   'w-lingjie-guanghan': Object.freeze({
-    'guanghan-ice-corridor': Object.freeze({ coords: Object.freeze([0, 3, 1]), link: 'guanghan-palace-ruins' }),
-    'guanghan-star-mirror-hall': Object.freeze({ coords: Object.freeze([0, 2, 1]), link: 'guanghan-core-palace' }),
+    'guanghan-ice-corridor': Object.freeze({ coords: Object.freeze([9, 19, 1]), link: 'guanghan-palace-ruins' }),
+    'guanghan-star-mirror-hall': Object.freeze({ coords: Object.freeze([9, 18, 1]), link: 'guanghan-core-palace' }),
   }),
   'w-lingjie-minghe': Object.freeze({
-    'kuling-ancient-sword-pool': Object.freeze({ coords: Object.freeze([0, -2, 0]), link: 'kuling-sword-valley' }),
+    'kuling-ancient-sword-pool': Object.freeze({ coords: Object.freeze([-3, 18, 0]), link: 'kuling-sword-valley' }),
   }),
 });
 

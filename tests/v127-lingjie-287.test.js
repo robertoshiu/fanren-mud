@@ -19,50 +19,51 @@ const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const HAN = /[\u4e00-\u9fff]/;
 
 const EXPECT_QUOTA = {
-  'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 26, 'w-lingjie-feiling': 22,
+  'w-lingjie-mortal': 16, 'w-lingjie-tianyuan': 24, 'w-lingjie-feiling': 22,
   'w-lingjie-fengyuan-clans': 22, 'w-lingjie-diyuan': 22, 'w-lingjie-leiming': 24,
-  'w-lingjie-xuetian': 26, 'w-lingjie-lingzu': 24, 'w-lingjie-wilds': 26,
+  'w-lingjie-xuetian': 29, 'w-lingjie-lingzu': 24, 'w-lingjie-wilds': 29,
   'w-lingjie-guanghan': 18, 'w-lingjie-minghe': 19, 'w-lingjie-mojie': 28,
+  'w-lingjie-tianling': 18, 'w-lingjie-dajin-sects': 20,
 };
 
-// 既有 266 房代表座標：v127 擴容不得移動任何既有房。
+// 既有房座標（v130 互斥座標帶重排後；板塊內相對拓撲不變，v127 擴容不得再移動既有房）。
 const EXISTING_ANCHORS = {
-  'w-lingjie-mortal/border-town': [-2, 2, 0],
-  'w-lingjie-tianyuan/tianyuan-south-gate': [6, 3, 0],
-  'w-lingjie-tianyuan/qingyuan-palace': [6, 1, 0],
-  'w-lingjie-feiling/tianpeng-outer-forest': [10, 2, 0],
-  'w-lingjie-feiling/yuelong-palace': [10, 1, 0],
-  'w-lingjie-feiling/feiling-sacred-palace': [10, 0, 0],
-  'w-lingjie-feiling/jinyue-garden': [8, -1, 0],
-  'w-lingjie-fengyuan-clans/yingzu-dark-market': [-6, 2, 0],
-  'w-lingjie-fengyuan-clans/ten-thousand-council': [-2, 2, 0],
-  'w-lingjie-fengyuan-clans/jiaochi-totem-hall': [-2, 0, 0],
-  'w-lingjie-fengyuan-clans/biying-arena-forecourt': [-4, -1, 0],
-  'w-lingjie-diyuan/diyuan-gate': [0, 0, -1],
-  'w-lingjie-diyuan/diyuan-lair': [0, 0, -3],
-  'w-lingjie-diyuan/diyuan-yinjia-pool': [0, 0, -6],
-  'w-lingjie-diyuan/diyuan-minghe-dark-mouth': [0, 0, -7],
-  'w-lingjie-leiming/thousand-thunder-core': [2, 5, 0],
-  'w-lingjie-leiming/wash-spirit-pool': [2, 3, 0],
-  'w-lingjie-lingzu/spirit-stone-mother-vein': [6, -1, 0],
-  'w-lingjie-lingzu/xuantian-altar': [6, -2, 0],
-  'w-lingjie-guanghan/guanghan-palace-ruins': [-1, 3, 1],
-  'w-lingjie-guanghan/guanghan-core-palace': [-1, 2, 1],
-  'w-lingjie-minghe/kuling-sword-valley': [-1, -2, 0],
+  'w-lingjie-mortal/border-town': [-20, -17, 0],
+  'w-lingjie-tianyuan/tianyuan-south-gate': [-4, -16, 0],
+  'w-lingjie-tianyuan/qingyuan-palace': [-5, -18, 0],
+  'w-lingjie-feiling/tianpeng-outer-forest': [-16, -5, 0],
+  'w-lingjie-feiling/yuelong-palace': [-16, -6, 0],
+  'w-lingjie-feiling/feiling-sacred-palace': [-16, -7, 0],
+  'w-lingjie-feiling/jinyue-garden': [-18, -8, 0],
+  'w-lingjie-fengyuan-clans/yingzu-dark-market': [-8, -5, 0],
+  'w-lingjie-fengyuan-clans/ten-thousand-council': [-4, -5, 0],
+  'w-lingjie-fengyuan-clans/jiaochi-totem-hall': [-4, -7, 0],
+  'w-lingjie-fengyuan-clans/biying-arena-forecourt': [-6, -8, 0],
+  'w-lingjie-diyuan/diyuan-gate': [6, 6, -1],
+  'w-lingjie-diyuan/diyuan-lair': [6, 6, -3],
+  'w-lingjie-diyuan/diyuan-yinjia-pool': [6, 6, -6],
+  'w-lingjie-diyuan/diyuan-minghe-dark-mouth': [6, 6, -7],
+  'w-lingjie-leiming/thousand-thunder-core': [8, -4, 0],
+  'w-lingjie-leiming/wash-spirit-pool': [8, -6, 0],
+  'w-lingjie-lingzu/spirit-stone-mother-vein': [20, -5, 0],
+  'w-lingjie-lingzu/xuantian-altar': [20, -6, 0],
+  'w-lingjie-guanghan/guanghan-palace-ruins': [8, 19, 1],
+  'w-lingjie-guanghan/guanghan-core-palace': [8, 18, 1],
+  'w-lingjie-minghe/kuling-sword-valley': [-4, 18, 0],
 };
 
-test('v127 靈界 12 板塊配額 30-26-22-22-22-24-26-24-26-18-19-28＝287：與板塊表、實裝房數全數對齊', () => {
-  assert.equal(LINGJIE_ROOM_COUNT, 287);
-  assert.equal(LINGJIE_BLOCKS.length, 12);
+test('v127/v130 靈界 14 板塊配額 16-24-22-22-22-24-29-24-29-18-19-28-18-20＝315：與板塊表、實裝房數全數對齊', () => {
+  assert.equal(LINGJIE_ROOM_COUNT, 315);
+  assert.equal(LINGJIE_BLOCKS.length, 14);
   assert.deepEqual(LINGJIE_ZONE_IDS, Object.keys(EXPECT_QUOTA));
   assert.deepEqual({ ...LINGJIE_ROOM_QUOTA }, EXPECT_QUOTA);
-  assert.equal(Object.values(LINGJIE_ROOM_QUOTA).reduce((a, b) => a + b, 0), 287);
+  assert.equal(Object.values(LINGJIE_ROOM_QUOTA).reduce((a, b) => a + b, 0), 315);
   const w = makeWorld(PURE);
   for (const [zone, quota] of Object.entries(EXPECT_QUOTA)) {
     assert.equal(w.zones.get(zone)?.rooms.length, quota, `${zone} 實裝 ${quota} 房`);
   }
-  assert.equal(w.lingjieRoomCount, 287);
-  assert.equal([...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-')).length, 12);
+  assert.equal(w.lingjieRoomCount, 315);
+  assert.equal([...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-')).length, 14);
   assert.deepEqual(w.validate(), [], '世界參照驗證乾淨');
 });
 
@@ -234,7 +235,7 @@ test('v127 座標與出口：既有 266 房位置不變、21 新房落在對照�
       if (!seen.has(to)) { seen.add(to); q.push(to); }
     }
   }
-  assert.equal(seen.size, 287, '自人族邊陲小鎮可達全靈界 287 房');
+  assert.equal(seen.size, 315, '自人族邊陲小鎮可達全靈界 315 房');
 });
 
 test('v127 地淵七層垂直與廣寒／魔界層位：22 房分佈 z=-1..-7，新房按一／三／六／七層落層', () => {
@@ -257,7 +258,7 @@ test('v127 地淵七層垂直與廣寒／魔界層位：22 房分佈 z=-1..-7，
   assert.ok(w.zones.get('w-lingjie-mojie').rooms.every((r) => r.z === -1), '魔界 28 房全 z=-1');
 });
 
-test('v127 舊搬遷別名仍可解析，world-map audit／atlas／realm／check 讀數為 287 房', () => {
+test('v127/v130 舊搬遷別名仍可解析，world-map audit／atlas／realm／check 讀數為 315 房', () => {
   const w = makeWorld(PURE);
   let n = 0;
   for (const [oldFull, targetZone] of Object.entries(LINGJIE_ROOM_MOVES)) {
@@ -281,18 +282,19 @@ test('v127 舊搬遷別名仍可解析，world-map audit／atlas／realm／check
   const a = WM.audit('lingjie');
   assert.equal(a.ok, true, `audit('lingjie')：${JSON.stringify(a.errors.slice(0, 5))}`);
   assert.deepEqual(a.errors, []);
-  assert.equal(a.realms.lingjie.rooms, 287);
-  assert.equal(a.realms.lingjie.reachable, 287);
-  assert.equal(a.realms.lingjie.zones, 12);
+  assert.equal(a.realms.lingjie.rooms, 315);
+  assert.equal(a.realms.lingjie.reachable, 315);
+  assert.equal(a.realms.lingjie.zones, 14);
+  assert.equal(a.realms.lingjie.overlaps, 0, '靈界跨區座標 0 重疊');
   assert.ok(a.maxCorridor <= 5, `最長單軸走廊 ${a.maxCorridor} ≤ 5`);
   const atlas = strip(WM.atlasText());
-  assert.match(atlas, /靈界篇（中界）｜12 大板塊／287 房（實際掛載 287 房）/);
+  assert.match(atlas, /靈界篇（中界）｜14 大板塊／315 房（實際掛載 315 房）/);
   const realm = strip(WM.realmText('lingjie'));
-  assert.match(realm, /12 大板塊／287 房/);
-  assert.match(realm, /天淵城、聖島與萬妖谷（L666–L2026，26 房／實際 26 房）/);
+  assert.match(realm, /14 大板塊／315 房/);
+  assert.match(realm, /天淵城、聖島、青元宮與百造山（L666–L2026，24 房／實際 24 房）/);
   assert.match(realm, /地淵深層（一至七層）（L1111–L1920，22 房／實際 22 房）/);
   const check = strip(WM.checkText());
-  assert.match(check, /靈界篇 287 房／12 板塊/);
+  assert.match(check, /靈界篇 315 房／14 板塊/);
   assert.match(check, /【三界星圖座標檢核】通過/);
   // 冪等：重跑擴容不再加房（房間已存在即略過）。
   const byId = new Map([...w.zones.values()].map((z) => [z.id, {

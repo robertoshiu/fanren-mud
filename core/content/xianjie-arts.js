@@ -51,6 +51,21 @@ const ART_SPECS = [
   ['liuyi-hansha-zhan', '六翼寒煞斬', 'spells', 'xian-shengkui', '六翼寒煞', '極冰封域', '六翼霜蚣進階神通：六翼齊振、寒煞封域。'],
   ['xuantian-jinlei-po', '玄天金雷破', 'spells', 'xian-shengkui', '金雷破盾', '仙雷貫日', '魔君石空解專屬破局大招：金色仙雷破一切護罩。'],
   ['shengmo-liekong-yin', '聖魔裂空印', 'spells', 'xian-shengkui', '裂空封印', '聖魔鎮空', '魔君石空解專屬封空印法。'],
+  // v130：14 派第二門非基本功武學（每派掌門／接引執事皆傳 force＋至少 2 門藝術，附絕招）
+  ['lengyan-xuanjing-zhang', '冷焰玄晶掌', 'unarmed', 'xian-lengyan', '玄晶掌勁', '冷焰封脈', '冷焰宗玄晶煉體掌法，掌力凝霜化晶。'],
+  ['zhulong-zhaoye-jian', '燭龍照夜劍', 'sword', 'xian-zhulong', '照夜劍光', '龍息斷時', '燭龍道照夜劍訣，劍光如炬、斷敵光陰。'],
+  ['minghan-xuanbing-zhang', '冥寒玄冰掌', 'unarmed', 'xian-cangliu', '玄冰掌勁', '冥寒封脈', '蒼流宮冥寒玄冰掌，掌勁凍結經脈。'],
+  ['fuling-hansha-jian', '伏凌寒煞劍', 'sword', 'xian-fuling', '寒煞劍氣', '九幽斷魂', '伏凌宗寒煞劍法，劍氣直透九幽。'],
+  ['wuchang-zhuihun-ren', '無常追魂刃', 'blade', 'xian-wuchang', '追魂一刃', '匿影斷喉', '無常盟追魂刃法，刃出無聲。'],
+  ['jinyuan-fenguang-jian', '金源分光劍', 'sword', 'xian-jinyuan', '分光劍影', '金源三疊斬', '金源仙宮分光劍，一劍化三。'],
+  ['xiaoyao-liuyun-jian', '逍遙流雲劍', 'sword', 'xian-xiaoyao', '流雲劍氣', '紫電流光', '逍遙宮流雲劍法，劍勢如雲。'],
+  ['yingang-liekong-zhang', '銀罡裂空掌', 'unarmed', 'xian-shijia', '裂空掌', '銀罡碎界', '石家銀罡裂空掌，掌裂虛空。'],
+  ['zhenling-zhenhuang-quan', '真靈鎮荒拳', 'unarmed', 'xian-dahuang', '真靈鎮荒', '八荒崩山', '大荒族真靈鎮荒拳，拳鎮八荒。'],
+  ['tianhu-huanyue-wu', '天狐幻月舞', 'spells', 'xian-tianhu', '幻月迷蹤', '九尾攝魂', '天狐族幻月舞，惑敵神魂。'],
+  ['huijie-shihun-zhi', '灰界噬魂指', 'unarmed', 'xian-hui', '噬魂指', '灰界沉淪', '灰界噬魂指，一指蝕魂。'],
+  ['jiuyuan-zhentian-yin', '九元鎮天印', 'spells', 'xian-jiuyuan', '鎖天印', '九元鎮界', '九元觀鎮天印，封鎖天穹。'],
+  ['liudao-lunzhuan-yin', '六道輪轉印', 'spells', 'xian-lunhui', '六道鎖魂', '輪迴業火', '輪迴殿六道輪轉印，業火焚魂。'],
+  ['tianting-zhenshi-lei', '天庭鎮世雷', 'spells', 'xian-tianting', '鎮世雷罰', '天道雷刑', '天庭鎮世雷法，代天行罰。'],
 ];
 
 function actionsFor(name, m1, m2, cat) {

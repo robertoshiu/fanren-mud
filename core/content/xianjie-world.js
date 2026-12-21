@@ -4,6 +4,7 @@
 // v124：新舊板塊雙胞胎去重整合（黑風海域／冥寒仙府），舊 full id 以 world.roomAliases 保留解析；
 // 補齊空板塊 NPC、常規練功怪、商店與客棧，並將 42 門仙藝術、17 勢力家族接入既有技能／門派 daemon。
 import { XIANJIE_REGIONS, XIANJIE_CHARACTERS, XIANJIE_SECT_FAMILIES } from './xianjie-sects.js';
+import { applyXianjieV130, installXianjieV130Items } from './xianjie-v130.js';
 import { FAMILIES } from '../realms.js';
 import { XIANJIE_ITEMS, installXianjieItems } from './xianjie-items.js';
 import { XIANJIE_ARTS, XIANJIE_SECT_FORCES, installXianjieArts } from './xianjie-arts.js';
@@ -20,7 +21,7 @@ import {
 } from './wuchang-catalog.js';
 
 export const XIANJIE_ZONE_IDS = Object.freeze(XIANJIE_REGIONS.map((r) => r.zone));
-export const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 369（十六大仙界板塊）
+export const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 373（十六大仙界板塊；北寒 36）
 export const XIANJIE_CHARACTERS_BY_ID = Object.freeze(Object.fromEntries(XIANJIE_CHARACTERS.map((c) => [c.id, c])));
 
 // ── 房間清單（本地 id、名稱）─────────────────────────────────────────
@@ -36,17 +37,19 @@ const ROOM_SPECS = {
     ['linghuan-dais', '靈寰跨界飛昇台'], ['guyun-plain-market', '古雲平原坊市'], ['lengyan-outer-yard', '冷焰宗外門院'],
   ],
   'w-xianjie-beihan': [
-    ['beihan-plaza', '北寒傳送坪'], ['zhulong-gate', '燭龍道外山門'], ['zhulong-council', '內門議事殿'],
+    ['zhulong-council', '內門議事殿'], ['zhulong-gate', '燭龍道外山門'], ['zhulong-outer-yard', '燭龍道外院'],
+    ['zhulong-library', '燭龍藏經閣'], ['zhulong-pill-pavilion', '燭龍道丹閣'], ['zhulong-inn', '燭龍道迎賓客棧'],
     ['bailiyan-peak', '百里炎道主峰'], ['huyan-cave', '呼言道人洞府'], ['yunni-pavilion', '雲霓副道主閣'],
-    ['xiongshan-hall', '熊山副道主殿'], ['baishuyuan-spring', '白素媛靈泉居'], ['xuanbing-pool', '玄冰重水潭'],
-    ['sanshiliu-sword-terrace', '三十六劍淬劍台'], ['zhulong-library', '燭龍藏經閣'], ['blood-sacrifice-altar', '監察使血祀祭壇'],
-    ['beihan-snowfield', '北寒雪原'], ['beihan-palace-outer', '北寒仙宮外城'], ['bingpo-market', '冰魄坊市'],
-    ['cangliu-front-hall', '蒼流宮前殿'], ['cangliu-coldmarrow-hall', '蒼流寒髓殿'], ['fuling-gate', '伏凌宗山門'],
-    ['fuling-sword-square', '伏凌玄煞劍坪'], ['shengkui-beihan-post', '聖傀門北寒駐地'], ['fuling-ambush-passage', '伏凌截殺暗道'],
-    ['zhulong-outer-yard', '燭龍道外院'], ['zhulong-pill-pavilion', '燭龍道丹閣'], ['zhulong-inn', '燭龍道迎賓客棧'],
-    ['cangliu-outer-hall', '蒼流宮外殿'], ['cangliu-ice-spring', '蒼流冰泉'], ['fuling-outer-court', '伏凌宗外庭'],
-    ['fuling-inn', '伏凌山門客棧'], ['beihan-palace-gate', '北寒仙宮宮門'], ['beihan-snow-forest', '北寒雪林'],
-    ['shutian-underground-market', '蜀天聖將地下拍賣場'], ['beihan-ice-plain', '北寒冰原'],
+    ['xiongshan-hall', '熊山副道主殿'], ['baishuyuan-spring', '白素媛靈泉居'], ['cangliu-coldmarrow-hall', '蒼流寒髓殿'],
+    ['cangliu-front-hall', '蒼流宮前殿'], ['cangliu-outer-hall', '蒼流宮外殿'], ['cangliu-ice-spring', '蒼流冰泉'],
+    ['beihan-plaza', '北寒傳送坪'], ['beihan-snowfield', '北寒雪原'], ['beihan-palace-outer', '北寒仙宮外城'],
+    ['bingpo-market', '冰魄坊市'], ['beihan-palace-gate', '北寒仙宮宮門'], ['beihan-snow-forest', '北寒雪林'],
+    ['beihan-ice-plain', '北寒冰原'], ['shutian-underground-market', '蜀天聖將地下拍賣場'], ['xuanbing-pool', '玄冰重水潭'],
+    ['fuling-sword-square', '伏凌玄煞劍坪'], ['fuling-gate', '伏凌宗山門'], ['fuling-outer-court', '伏凌宗外庭'],
+    ['fuling-inn', '伏凌山門客棧'], ['fuling-ambush-passage', '伏凌截殺暗道'], ['sanshiliu-sword-terrace', '三十六劍淬劍台'],
+    ['blood-sacrifice-altar', '監察使血祀祭壇'], ['beihan-ice-corridor-north', '北寒冰原通道・北段'],
+    ['beihan-ice-corridor-east', '北寒冰原通道・東段'], ['beihan-sect-buffer-court', '四宗緩衝冰庭'],
+    ['beihan-snow-pass', '北寒冰原雪徑'], ['shengkui-beihan-post', '聖傀門北寒駐地'],
   ],
   'w-xianjie-heifeng': [
     ['heifeng-island-dock', '黑風群島碼頭'], ['wumeng-island-road', '烏蒙島祖神山道'], ['wumeng-temple', '烏蒙島祖神殿'],
@@ -185,7 +188,7 @@ const ROOM_SPECS = {
 
 // 每板塊的 2D 網格配置 [x0, y0, width]：以 row-major 格點排布，鄰接僅上下左右，方向不重複。
 const GRID = {
-  'w-xianjie-linghuan': [-8, 4, 8], 'w-xianjie-beihan': [-8, 12, 10], 'w-xianjie-heitu': [-8, -8, 7],
+  'w-xianjie-linghuan': [-8, 4, 8], 'w-xianjie-beihan': [-8, 12, 12], 'w-xianjie-heitu': [-8, -8, 7],
   'w-xianjie-jinyuan': [4, 12, 11], 'w-xianjie-moyu': [16, 4, 13], 'w-xianjie-manhuang': [16, 24, 13],
   'w-xianjie-huijie': [-24, 2, 9], 'w-xianjie-zhongtu': [4, -4, 8], 'w-xianjie-lunhui': [-24, -12, 7],
   'w-xianjie-tianting': [30, -2, 6], 'w-xianjie-heifeng': [-40, 20, 6],
@@ -627,6 +630,8 @@ export const XIANJIE_ZONE_DEFS = Object.freeze(XIANJIE_ZONE_IDS.map((zoneId) => 
   }
   return zone;
 }));
+// v130：17 派 rank1 接引執事／內門長老、原正主升 rank2 與功法／信物掉落（Node 端掛載前一次）。
+applyXianjieV130(XIANJIE_ZONE_DEFS);
 
 export const XIANJIE_NPC_IDS = Object.freeze(
   XIANJIE_ZONE_DEFS.flatMap((z) => Object.keys(z.npcs).map((k) => `${z.id}/${k}`)),
@@ -642,7 +647,7 @@ export const XIANJIE_GEOGRAPHY = Object.freeze(Object.fromEntries(
 ));
 
 /**
- * 掛載仙界十六大板塊 369 房與 17 勢力／42 奇物。冪等；回傳 { rooms, portals, zones }。
+ * 掛載仙界十六大板塊 373 房與 17 勢力／42 奇物＋v130 師門雙階祕笈信物。冪等；回傳 { rooms, portals, zones }。
  */
 export function installXianjieWorld(world) {
   if (!world?.protos) return { rooms: 0, portals: 0, zones: 0 };
@@ -654,6 +659,7 @@ export function installXianjieWorld(world) {
   installStoryItems(world);
   installWuchangCatalogItems(world);
   installXianjieFillItems(world);
+  installXianjieV130Items(world);
   world.xianjieInstalled = true;
   for (const zone of XIANJIE_ZONE_DEFS) {
     if (!world.zones.has(zone.id)) world.mountZone(zone, { reset: false });

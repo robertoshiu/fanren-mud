@@ -1,4 +1,4 @@
-﻿// v124 任務／任務面板跨三界：人界六章主線、仙界三大劇情、靈界六章回歸，以及 ui 板塊標籤。
+// v124 任務／任務面板跨三界：人界六章主線、仙界三大劇情、靈界六章回歸，以及 ui 板塊標籤。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, newChar, goto } from './helpers.js';
@@ -12,7 +12,7 @@ import { sectFamilyPlane } from '../core/daemons/quest.js';
 const PURE = { pureLingjie: true, seed: 124 };
 const mk = (w, id, origin) => newChar(w, id, '三界測試', '20 20 20 20', origin);
 
-test('v124 ui.worldOf／questWorlds：三界 zone 前綴對應 11／11／16 板塊名稱，fallback 不再一律風元大陸', async () => {
+test('v124 ui.worldOf／questWorlds：三界 zone 前綴對應 13／11／16 板塊名稱，fallback 不再一律風元大陸', async () => {
   const w = makeWorld(PURE);
   const c = await mk(w, 'rjzone', '1');
   const p = c.player;
@@ -25,11 +25,13 @@ test('v124 ui.worldOf／questWorlds：三界 zone 前綴對應 11／11／16 板�
   for (const r of RENJIE_ZONE_META) assert.equal(ui.worldOf(r.zone), r.name, `人界 ${r.zone}`);
   for (const r of XIANJIE_REGIONS) assert.equal(ui.worldOf(r.zone), r.name, `仙界 ${r.zone}`);
   assert.equal(ui.worldOf('w-xianjie-tianting'), '天庭三十六重天');
-  assert.equal(ui.worldOf('w-lingjie-tianyuan'), '風元大陸・天淵城、聖島與萬妖谷');
+  assert.equal(ui.worldOf('w-lingjie-tianyuan'), '風元大陸・天淵城、聖島、青元宮與百造山');
+  assert.equal(ui.worldOf('w-lingjie-tianling'), '風元大陸・天靈城與萬妖谷');
+  assert.equal(ui.worldOf('w-lingjie-dajin-sects'), '靈界大晉四宗駐地');
   assert.doesNotMatch(String(ui.worldOf('w-unknown-zone')), /風元大陸/);
-  assert.equal(RENJIE_QUEST_WORLDS.length, 11);
+  assert.equal(RENJIE_QUEST_WORLDS.length, 13);
   assert.equal(XIANJIE_QUEST_WORLDS.length, 16);
-  assert.equal(LINGJIE_QUEST_WORLDS.length, 12);
+  assert.equal(LINGJIE_QUEST_WORLDS.length, 14);
   assert.deepEqual(ui.questWorlds(p), RENJIE_QUEST_WORLDS.map((x) => x.name));
   assert.deepEqual(RENJIE_QUEST_WORLDS.map((x) => x.name), RENJIE_ZONE_META.map((r) => r.name));
 
@@ -97,7 +99,7 @@ test('v124 人界主線可保存推進：入房與擊殺寫入 p.quests.renjieLi
   // 第二章：走齊房間 + 擊殺付家老祖
   const ch2 = RENJIE_MAINLINE.find((x) => x.id === 'rj-yueguo-xuese');
   for (const rid of ch2.rooms) Q.renjieRecordRoom(p, rid);
-  Q.renjieRecordKill(p, { protoId: 'w-renjie-yueguo/rj-fujia-leader' });
+  Q.renjieRecordKill(p, { protoId: 'w-renjie-yueguo/rj-fujia-master' });
   assert.ok(p.quests.renjieDone.includes('rj-yueguo-xuese'));
   assert.ok(p.quests.renjieLines['rj-xinghai-xutian'], 'v125 重排：第二章完成後接第三章亂星海・虛天殿');
   assert.equal(p.quests.renjieLines['rj-tiannan-modao'], undefined, '天南魔道六宗已排為第四章');
@@ -266,3 +268,4 @@ test('v124 quest API 分流：師門池依 rj-／lj-／xian- 前綴、懸賞池�
   assert.match(av2, /太歲仙府/);
   assert.doesNotMatch(av2, /靈界/);
 });
+

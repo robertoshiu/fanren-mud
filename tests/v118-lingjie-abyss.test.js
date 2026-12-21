@@ -23,12 +23,12 @@ const mkChar = async (w, id = 'vabyss', name = '地淵修士') => {
 
 test('v118 地淵七層與魔界聖域 12 房：座標／垂直分層／互逆出口／世界驗證乾淨', () => {
   const w = pureWorld();
-  assert.equal(LINGJIE_ROOM_COUNT, 287);
-  assert.equal(w.rooms.size, 287 + w.renjieRoomCount + w.xianjieRoomCount, '三界預載');
+  assert.equal(LINGJIE_ROOM_COUNT, 315);
+  assert.equal(w.rooms.size, 315 + w.renjieRoomCount + w.xianjieRoomCount, '三界預載');
   assert.deepEqual(w.validate(), []);
   assert.equal(ABYSS_ROOM_IDS.length, 12);
   assert.equal(Object.keys(ABYSS_ROOMS).length, 3);
-  const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 26, 'w-lingjie-feiling': 22, 'w-lingjie-fengyuan-clans': 22, 'w-lingjie-diyuan': 22, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 26, 'w-lingjie-lingzu': 24, 'w-lingjie-wilds': 26, 'w-lingjie-guanghan': 18, 'w-lingjie-minghe': 19, 'w-lingjie-mojie': 28 };
+  const quotas = { 'w-lingjie-mortal': 16, 'w-lingjie-tianyuan': 24, 'w-lingjie-feiling': 22, 'w-lingjie-fengyuan-clans': 22, 'w-lingjie-diyuan': 22, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 29, 'w-lingjie-lingzu': 24, 'w-lingjie-wilds': 29, 'w-lingjie-guanghan': 18, 'w-lingjie-minghe': 19, 'w-lingjie-mojie': 28, 'w-lingjie-tianling': 18, 'w-lingjie-dajin-sects': 20 };
   for (const [zone, n] of Object.entries(quotas)) assert.equal(w.zones.get(zone).rooms.length, n, `${zone} 房數`);
   // 地淵深層六層垂直分層（z=-1..-6）且有 up/down 出口。
   const diyuan = w.zones.get('w-lingjie-diyuan').rooms;

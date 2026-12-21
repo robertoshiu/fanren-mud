@@ -1,4 +1,4 @@
-// 凡人修仙傳・靈界篇 v1.27：12 大板塊（287 房）的 2D／垂直地理、互逆出口與跨板塊傳送陣。
+// 凡人修仙傳・靈界篇 v1.27／v130：14 大板塊（315 房）的 2D／垂直地理、互逆出口與跨板塊傳送陣。
 // 座標慣例：x 向東為正、向西為負；y 向南為正、向北為負；z 為垂直高度（正為上層、負為地淵），地表為 0。
 // 所有 room id 均為 zone 內本地 id。板塊中心座標取自 LINGJIE_BLOCKS.center。
 // 本檔不依賴世界是否已載入；applyLingjieV22Geography 在所有房間（含原著名場、地淵七層與魔界聖域）建立完成後，
@@ -28,6 +28,8 @@ export const LINGJIE_DIYUAN_LAYERS = Object.freeze({
 const GRID_WIDTH = Object.freeze({
   'w-lingjie-mortal': 6,
   'w-lingjie-tianyuan': 5,
+  'w-lingjie-tianling': 5,
+  'w-lingjie-dajin-sects': 5,
   'w-lingjie-feiling': 5,
   'w-lingjie-fengyuan-clans': 5,
   'w-lingjie-leiming': 5,
@@ -50,6 +52,8 @@ export const LINGJIE_PORTAL_HUBS = Object.freeze({
   'w-lingjie-feiling': 'feiling-teleport-array',
   'w-lingjie-fengyuan-clans': 'yuncheng-teleport-array',
   'w-lingjie-diyuan': 'diyuan-gate',
+  'w-lingjie-tianling': 'tianling-market',
+  'w-lingjie-dajin-sects': 'tianyuan-city-gate',
   'w-lingjie-leiming': 'leiming-continent',
   'w-lingjie-xuetian': 'xuetian-ancient-teleport',
   'w-lingjie-lingzu': 'lingzu-teleport-array',
@@ -75,10 +79,11 @@ HUB_LINKS.push(
 export const LINGJIE_PORTAL_LINKS = Object.freeze(HUB_LINKS.map((x) => Object.freeze(x)));
 
 export const LINGJIE_OVERVIEW_LABELS = Object.freeze({
-  'w-lingjie-mortal': '風元・人族邊陲', 'w-lingjie-tianyuan': '天淵・聖島萬妖', 'w-lingjie-feiling': '飛靈・天鵬聖山',
+  'w-lingjie-mortal': '風元・人族邊陲', 'w-lingjie-tianyuan': '天淵・聖島青元百造', 'w-lingjie-feiling': '飛靈・天鵬聖山',
   'w-lingjie-fengyuan-clans': '角蚩・雲城外海', 'w-lingjie-diyuan': '地淵深層七層', 'w-lingjie-leiming': '雷鳴・洗靈池',
   'w-lingjie-xuetian': '血天・天雲十三', 'w-lingjie-lingzu': '靈族・木族空魚', 'w-lingjie-wilds': '蠻荒真靈',
   'w-lingjie-guanghan': '廣寒界', 'w-lingjie-minghe': '冥河・苦靈島', 'w-lingjie-mojie': '魔界聖域前線',
+  'w-lingjie-tianling': '風元・天靈妖谷', 'w-lingjie-dajin-sects': '大晉四宗駐地',
 });
 
 const REVERSE_DIR = {
@@ -157,11 +162,10 @@ function clearLayout(layout) {
 }
 
 /**
-/**
- * 套用 v1.27 的 12 板塊 2D／垂直地理。回傳 roomCount（12 板塊合計 287）與 portalCount。
- * pins：v127 擴容新房的固定座標與相鄰既有房（不參與板塊網格排列，故既有 266 房座標不變）。
+ * 套用 v1.27／v130 的 14 板塊 2D／垂直地理。回傳 roomCount（14 板塊合計 315）與 portalCount。
+ * pins：v127 擴容新房的固定座標與相鄰既有房；customLayouts：v130 自訂棋盤（大晉四宗駐地）。
  */
-export function applyLingjieV22Geography(byId, pins = {}) {
+export function applyLingjieV22Geography(byId, pins = {}, customLayouts = {}) {
   let roomCount = 0, portalCount = 0;
   for (const block of LINGJIE_BLOCKS) {
     const zone = byId.get(block.zone);
@@ -170,19 +174,26 @@ export function applyLingjieV22Geography(byId, pins = {}) {
     layout.name = block.name;
     clearLayout(layout);
     const ids = Object.keys(zone.rooms || {});
-    const pinMap = pins?.[block.zone] || {};
-    const gridIds = ids.filter((rid) => !pinMap[rid]);
-    const center = block.center || [0, 0, 0];
-    const built = block.zone === 'w-lingjie-diyuan'
-      ? layeredLayout(gridIds, center)
-      : gridLayout(gridIds, GRID_WIDTH[block.zone], center);
-    Object.assign(layout.coords, built.coords);
-    layout.edges.push(...built.edges);
-    // v127 擴容新房：寫入固定座標並接上對照表指定的既有房。
-    for (const [rid, pin] of Object.entries(pinMap)) {
-      if (!zone.rooms[rid]) continue;
-      layout.coords[rid] = [...pin.coords];
-      if (pin.link) layout.edges.push([pin.link, rid]);
+    const custom = customLayouts?.[block.zone];
+    if (custom) {
+      for (const [rid, c] of Object.entries(custom.coords)) if (zone.rooms[rid]) layout.coords[rid] = [...c];
+      for (const rid of ids) if (!layout.coords[rid]) throw new Error(`v2.2 geography: custom ${block.zone}/${rid} 未宣告座標`);
+      for (const [a, b] of custom.edges || []) layout.edges.push([a, b]);
+    } else {
+      const pinMap = pins?.[block.zone] || {};
+      const gridIds = ids.filter((rid) => !pinMap[rid]);
+      const center = block.center || [0, 0, 0];
+      const built = block.zone === 'w-lingjie-diyuan'
+        ? layeredLayout(gridIds, center)
+        : gridLayout(gridIds, GRID_WIDTH[block.zone], center);
+      Object.assign(layout.coords, built.coords);
+      layout.edges.push(...built.edges);
+      // v127 擴容新房：寫入固定座標並接上對照表指定的既有房。
+      for (const [rid, pin] of Object.entries(pinMap)) {
+        if (!zone.rooms[rid]) continue;
+        layout.coords[rid] = [...pin.coords];
+        if (pin.link) layout.edges.push([pin.link, rid]);
+      }
     }
     // 初始化每房座標與空出口／傳送陣。
     for (const rid of ids) {

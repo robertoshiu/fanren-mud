@@ -292,13 +292,14 @@ const PURE_LINGJIE_BOUNTIES = [
 
 // ---------- v125 人界／仙界師門差事、擊殺池與仙界懸賞池 ----------
 // 三界分流：rj-* 人界、lj-* 靈界、xian-* 仙界；以下兩組池只於對應前綴生效。
+// v130：人界收集差事的 hintRoom 不寫死；接取時依玩家所在板塊動態指向同區商店掌櫃（見 renjieShopRoomNear）。
 const RENJIE_ERRANDS = Object.freeze([
   { id: 'rj-collect-salve', kind: 'collect', item: 'common/salve', name: '金創藥', count: 3, unit: '份', min: 0, max: 900,
-    hintRoom: 'w-renjie-jingzhou/wanbao-tower', text: '門中弟子外出歷練常缺療傷丹藥，去備三份金創藥回來。' },
+    text: '門中弟子外出歷練常缺療傷丹藥，去備三份金創藥回來。' },
   { id: 'rj-collect-neili', kind: 'collect', item: 'common/neili-pill', name: '回氣丹', count: 2, unit: '枚', min: 30, max: 1100,
-    hintRoom: 'w-renjie-jingzhou/wanbao-tower', text: '坊市丹房急需回氣丹周轉，收購兩枚回氣丹。' },
+    text: '坊市丹房急需回氣丹周轉，收購兩枚回氣丹。' },
   { id: 'rj-collect-zhuji', kind: 'collect', item: 'renjie/zhuji-dan', name: '築基丹', count: 1, unit: '枚', min: 180, max: 1200,
-    hintRoom: 'w-renjie-jingzhou/wanbao-tower', text: '門中晚輩將要築基，代為尋一枚築基丹回來。' },
+    text: '門中晚輩將要築基，代為尋一枚築基丹回來。' },
   { id: 'rj-collect-beast-hide', kind: 'collect', item: 'common/beast-hide', name: '妖獸皮', count: 3, unit: '張', min: 0, max: 1200,
     text: '煉器房缺三張妖獸皮煉製護具，獵幾頭妖獸取皮回來。' },
 ]);
@@ -1286,12 +1287,52 @@ export default {
     return allowFallback ? list : [];
   },
 
+  // v130：人界收集差事動態提示房——玩家所在板塊（w-renjie-*）的商店掌櫃房；在商店房即取該房，
+  // 否則於同板塊 exits 內 BFS 取最近商店房；不在人界板塊時退回荊州萬寶樓。靈界／仙界仍用各自靜態 hintRoom。
+  renjieShopRoomNear(p) {
+    const w = this.world;
+    const fallback = 'w-renjie-jingzhou/wanbao-tower';
+    const room = p?.room?.();
+    const zoneId = room && String(room.zone || '').startsWith('w-renjie-') ? room.zone : null;
+    const fallbackOk = !!w.room(fallback);
+    if (!zoneId) return fallbackOk ? fallback : null;
+    const z = w.zones?.get(zoneId);
+    if (!z) return fallbackOk ? fallback : null;
+    const isShop = (r) => (r?.spawns || []).some((s) => {
+      const pr = w.protos.get(s.id);
+      return pr?.kind === 'npc' && !!pr.shop;
+    });
+    if (room && isShop(room)) return room.id;
+    const startId = room?.id || null;
+    if (startId) {
+      const seen = new Set([startId]);
+      const queue = [[startId, 0]];
+      while (queue.length) {
+        const [rid, d] = queue.shift();
+        const r = w.room(rid);
+        if (!r || r.zone !== zoneId) continue;
+        if (d > 0 && isShop(r)) return r.id;
+        for (const to of Object.values(r.exits || {})) {
+          if (!to || seen.has(to)) continue;
+          const nr = w.room(to);
+          if (!nr || nr.zone !== zoneId) continue;
+          seen.add(to);
+          queue.push([to, d + 1]);
+        }
+      }
+    }
+    const any = z.rooms.find((r) => isShop(r));
+    return any?.id || (fallbackOk ? fallback : null);
+  },
+
   errandPool(p, family, power, giverId) {
     const w = this.world;
     const poolPlane = sectFamilyPlane(family) || (w.pureLingjie ? this.planeOf(p) : null);
     if (poolPlane === 'renjie') {
+      const hintRoom = this.renjieShopRoomNear(p);
       return RENJIE_ERRANDS.filter((e) => power >= e.min && power <= e.max
-        && w.protos.has(e.item) && (!e.hintRoom || w.room(e.hintRoom))).map((e) => ({ ...e }));
+        && w.protos.has(e.item) && (!e.hintRoom || w.room(e.hintRoom)))
+        .map((e) => ({ ...e, ...(e.kind === 'collect' && hintRoom ? { hintRoom } : {}) }));
     }
     if (poolPlane === 'xianjie') {
       return XIANJIE_ERRANDS.filter((e) => power >= e.min && power <= e.max && w.protos.has(e.item)).map((e) => ({ ...e }));
@@ -1341,10 +1382,12 @@ export default {
       return;
     }
     const n = Math.min(e.count, this.countItem(p, e.item));
+    const dynHint = e.kind === 'collect' && sectFamilyPlane(family) === 'renjie' ? this.renjieShopRoomNear(p) : null;
+    const hintRoom = dynHint || e.hintRoom;
     this.setSectQuest(p, {
       kind: 'collect', id: e.id, family, giver: npc.protoId,
       item: e.item, name: e.name, unit: e.unit || '份', count: e.count, n,
-      ...(e.hintRoom ? { hintRoom: e.hintRoom } : {}),
+      ...(hintRoom ? { hintRoom } : {}),
       ...(e.hintNpc ? { hintNpc: e.hintNpc } : {}),
     });
     npc.say(`${famName}有一件師門任務委託：${e.text}${n >= e.count ? '（你身上已經備齊了，拿來給我吧。）' : ''}`);

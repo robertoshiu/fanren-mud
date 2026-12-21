@@ -34,7 +34,7 @@ test('v125 仙界前期引導主線資料完整（六章 L2027–L2779、房／N
 
   const w = pureWorld();
   installXianjieWorld(w);
-  assert.equal(XIANJIE_ROOM_COUNT, 369);
+  assert.equal(XIANJIE_ROOM_COUNT, 373);
   assert.deepEqual(w.validate(), [], '世界驗證乾淨');
 
   for (const ch of XIANJIE_EARLY_MAINLINE) {
@@ -192,7 +192,7 @@ test('v125 仙界前期六章可由 xianstory 查進度並依序結算：到達�
 test('v125 積鱗空境與北冥虛空各補三處守關 Boss：L3000+、boss/main、專屬攻擊訊息與仙界掉落、已掛 spawns 且 validate 乾淨', () => {
   const w = pureWorld();
   const res = installXianjieWorld(w);
-  assert.equal(res.rooms, 369);
+  assert.equal(res.rooms, 373);
   assert.deepEqual(w.validate(), [], '世界驗證乾淨');
   const expectRooms = {
     'w-xianjie-jilin': ['jilin-ancient-cave', 'jilin-crack-hall', 'jilin-demon-suppress-tower'],
@@ -336,9 +336,16 @@ test('v125 仙界 17 門派 FAMILIES 補 master 欄位（師尊 id／名／房�
     assert.equal(entry.force?.id, fam.force, `${fid} 鎮派內功`);
   }
   const zhulong = w.d.sect.get('xian-zhulong');
-  assert.equal(zhulong.rank1[0].id, 'w-xianjie-beihan/bailiyan');
-  assert.equal(zhulong.rank1[0].name, '百里炎');
-  assert.equal(XIANJIE_SECT_FAMILIES['xian-zhulong'].master, 'w-xianjie-beihan/bailiyan');
+  assert.equal(zhulong.rank1[0].id, 'w-xianjie-beihan/zhulong-jieyin-zhishi');
+  assert.equal(zhulong.rank1[0].name, '燭龍道接引執事');
+  assert.equal(XIANJIE_SECT_FAMILIES['xian-zhulong'].master, 'w-xianjie-beihan/zhulong-jieyin-zhishi');
+  // v130：原正主百里炎升 rank2（minContrib 20／minExp 5000）。
+  const bailiyan = w.protos.get('w-xianjie-beihan/bailiyan');
+  assert.ok(bailiyan?.master, '百里炎師尊原型');
+  assert.equal(bailiyan.master.rank, 2);
+  assert.equal(bailiyan.master.minContrib, 20);
+  assert.equal(bailiyan.master.minExp, 5000);
+  assert.ok(zhulong.rank2.some((m) => m.id === 'w-xianjie-beihan/bailiyan'), '燭龍道 rank2 含百里炎');
   const xianSects = w.d.sect.all().filter((s) => s.id.startsWith('xian-'));
   assert.equal(xianSects.length, 17);
   for (const s of xianSects) assert.ok(s.rank1.length >= 1, `${s.id} w.d.sect.all() rank1 有師尊`);

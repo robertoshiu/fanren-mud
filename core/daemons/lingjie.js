@@ -57,9 +57,9 @@ export const LINGJIE_LANDMARK_SPECS = Object.freeze([
   ['靈泉溪畔', 'w-lingjie-mortal/spirit-spring-creek'], ['青竹林', 'w-lingjie-mortal/village-bamboo-grove'],
   ['世家測靈廳', 'w-lingjie-mortal/clan-root-hall'], ['天淵外門演武場', 'w-lingjie-mortal/tianyuan-outer-yard'],
   ['散修坊市', 'w-lingjie-mortal/outer-rogue-market'], ['青溪藥谷', 'w-lingjie-mortal/qingxi-herb-valley'],
-  ['太一門', 'w-lingjie-mortal/taiyi-sun-hall'], ['小極宮', 'w-lingjie-mortal/xiaoji-ice-palace'],
-  ['大衍神宗', 'w-lingjie-mortal/dayan-puppet-hall'], ['天魔宗', 'w-lingjie-mortal/tianmo-altar'],
-  ['鐵血藥泉', 'w-lingjie-mortal/body-tempering-spring'], ['外門弟子寮', 'w-lingjie-mortal/outer-dormitory'],
+  ['太一門', 'w-lingjie-dajin-sects/taiyi-sun-hall'], ['小極宮', 'w-lingjie-dajin-sects/xiaoji-ice-palace'],
+  ['大衍神宗', 'w-lingjie-dajin-sects/dayan-puppet-hall'], ['天魔宗', 'w-lingjie-dajin-sects/tianmo-altar'],
+  ['鐵血藥泉', 'w-lingjie-dajin-sects/body-tempering-spring'], ['外門弟子寮', 'w-lingjie-dajin-sects/outer-dormitory'],
   ['低階靈礦洞', 'w-lingjie-mortal/low-spirit-mine'], ['靈獸外圍林', 'w-lingjie-mortal/spirit-beast-woods'],
   ['聚靈試煉塔', 'w-lingjie-mortal/spirit-gathering-tower'], ['外城傳送廣場', 'w-lingjie-mortal/outer-teleport-square'],
   ['靈界飛昇台', 'w-lingjie-tianyuan/feisheng-platform'], ['天淵城', 'w-lingjie-tianyuan/tianyuan-outer-market'],
@@ -67,8 +67,8 @@ export const LINGJIE_LANDMARK_SPECS = Object.freeze([
   ['醉仙茶樓', 'w-lingjie-tianyuan/tianyuan-zuixian-inn'], ['天淵南門', 'w-lingjie-tianyuan/tianyuan-south-gate'],
   ['長老會', 'w-lingjie-tianyuan/tianyuan-elder-hall'], ['天淵傳送大殿', 'w-lingjie-tianyuan/tianyuan-teleport-hall'],
   ['聖島', 'w-lingjie-tianyuan/shengdao-hall'], ['青元山門', 'w-lingjie-tianyuan/qingyuan-mountain-gate'],
-  ['萬妖谷', 'w-lingjie-tianyuan/wanyao-valley'], ['天靈城', 'w-lingjie-tianyuan/tianling-market'],
-  ['天靈聖殿', 'w-lingjie-tianyuan/tianling-palace'], ['妖血淬體潭', 'w-lingjie-tianyuan/yaoxue-pool'],
+  ['萬妖谷', 'w-lingjie-tianling/wanyao-valley'], ['天靈城', 'w-lingjie-tianling/tianling-market'],
+  ['天靈聖殿', 'w-lingjie-tianling/tianling-palace'], ['妖血淬體潭', 'w-lingjie-tianling/yaoxue-pool'],
   ['地淵入口', 'w-lingjie-diyuan/diyuan-gate'], ['冥河陰潭', 'w-lingjie-minghe/minghe-bank'],
   ['青冥衛任務殿', 'w-lingjie-tianyuan/qingming-hall'], ['百造閣', 'w-lingjie-tianyuan/baizao-pavilion'],
   ['地淵妖巢', 'w-lingjie-diyuan/diyuan-lair'],
@@ -150,7 +150,7 @@ export const LINGJIE_HINTS = Object.freeze({
   lingjie_wash: '【雷鳴大陸・洗靈池】洗靈池可以真靈精血提純主靈根（純度 +8%），或額外覺醒 1 種副異靈根（風／雷／冰／暗，終身一次）。輸入 {HIY}wash{NOR} 查看池畔說明；wash purify 提純、wash awaken 風 覺醒副靈根。偽靈根於大乘後期（L1688+）可倚副靈根反超。',
   lingjie_maliang: '【風元血祭・戰前整備】血祭魔王馬良乃真仙下界，血祭護盾極厚！出戰前確認：① 已習並激發《辟邪神雷》破血祭護盾（青元宮本脈）；② 三槽化身部署蟹道人／天煞魔屍／五子同心魔（以魔匣／魔幡操縱的 deploy 實體，五魔合擊）；③ 出戰靈獸位換上火須子（L1688+）；④ 神識海寄宿魔光（L1688+，免疫幻術並破馬良血祭法陣 +25%）；⑤ 六格法寶輪盤四寶齊出與驚蟄十二變法相就緒。',
     lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！仙界篇已開啟（L2027–L4599）：渡飛昇雷劫入真仙，踏入仙界十六大板塊；所有真靈血脈、法寶與破境底蘊皆可帶入仙界。',
-  lingjie_started: '【靈界篇 v1.26 浩瀚靈界】你已踏入獨立續作 fanren-mud：12 大板塊 287 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
+  lingjie_started: '【靈界篇 v1.30 浩瀚靈界】你已踏入獨立續作 fanren-mud：14 大板塊 315 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
 });
 
 export const MALIANG_CHECKLIST = Object.freeze([
@@ -358,6 +358,15 @@ const lingjieDaemon = {
       if (srcZone && w.rooms.has(dest)) w.roomAliases.set(full, dest);
     }
     // 舊世界若已讀過 story.lines，快取只含舊區；掛載靈界後清快取，4 條主線才會被 story/quest/ui 看到。
+    // v130：被搬房的 full id 改變，但 body.js 淬體聖地以 room.protoId 對照原 full id；保留舊 id 供聖地查表。
+    for (const [oldFull, newFull] of [
+      ['w-lingjie-mortal/body-tempering-spring', 'w-lingjie-dajin-sects/body-tempering-spring'],
+      ['w-lingjie-mortal/tianmo-altar', 'w-lingjie-dajin-sects/tianmo-altar'],
+      ['w-lingjie-tianyuan/yaoxue-pool', 'w-lingjie-tianling/yaoxue-pool'],
+    ]) {
+      const r = w.rooms.get(newFull);
+      if (r) r.protoId = oldFull;
+    }
     if (w.d.story) w.d.story.cache = null;
     // 導航地標：讓 travel 靈界地名可用（不影響舊世界既有 landmarks）。
     try {
@@ -1659,7 +1668,7 @@ const lingjieDaemon = {
     if (a.qingluanBlood) return '你已取得青鸞真血並得冰鳳元陰之氣；驚蟄十二變第 10 變【青鸞變】機緣已開。\n';
     const room = p?.room?.()?.id || '';
     const L = this.world.d.fanren.levelOf(p);
-    if (room !== 'w-lingjie-tianyuan/ice-phoenix-peak') return '須重返天淵城外域的「冰鳳雪峰」（w-lingjie-tianyuan/ice-phoenix-peak）與冰鳳重逢。\n';
+    if (room !== 'w-lingjie-tianling/ice-phoenix-peak') return '須重返風元妖族的「冰鳳雪峰」（w-lingjie-tianling/ice-phoenix-peak）與冰鳳重逢。\n';
     if (L < 1580) return `【境界不足】重返天淵重逢冰鳳須合體期（L1580+），目前 L${L}。\n`;
     a.icePhoenix = true; a.qingluanBlood = true;
     this._abyssGrant(p, 'w-lingjie-wilds/qingluan-jingxue');
@@ -2145,7 +2154,7 @@ const lingjieDaemon = {
       `  梵聖真魔功：${s.nirvanaThree ? '三頭六臂・涅槃三變已補全（3/3）' : '涅槃三變未補全（可至涅槃始祖殿 ask 涅槃始祖 about 梵聖真魔功）'}`,
       `  下界武道真意：${s.legacyPassive ? '已繼承（神識／體魄 +5%）' : '無'}｜丹武印記：${s.legacyMarks.length ? s.legacyMarks.map((m) => m.name).join('、') : '無'}`,
       `  本土凡人靈氣加速：×${this.cultivationMultiplier(p)}｜六大原作主線：${LINGJIE_STORY_IDS.map((id) => `${LINGJIE_STORY_META[id].title.slice(0, 8)}${p.quests?.linesDone?.includes(id) ? '✔' : p.quests?.lines?.[id] ? '…' : '○'}`).join('｜')}`,
-      `  仙界：${IMMORTAL_REALMS.map((r) => `${r.name}L${r.min}–${r.max}`).join('、')}（已開啟，突破真仙後可掛載十六大仙界板塊 369 房）｜laws: ${JSON.stringify(s.laws || [])}｜tier: immortal`,
+      `  仙界：${IMMORTAL_REALMS.map((r) => `${r.name}L${r.min}–${r.max}`).join('、')}（已開啟，突破真仙後可掛載十六大仙界板塊 373 房）｜laws: ${JSON.stringify(s.laws || [])}｜tier: immortal`,
       '╚══════════════════════════════════════════════════════════════╝',
       '  指令：guide sects｜guide jingzhe｜guide wash｜guide maliang｜blood list｜transform <真靈>｜wash｜fabao natal <法寶>｜lingjie forms。',
     ];
@@ -2454,7 +2463,7 @@ const lingjieDaemon = {
     const sts = xs.story || {};
     const sc = (pre) => Object.keys(sts.events || {}).filter((k) => k.startsWith(pre)).length;
     return [
-      `  當前位面：${L >= 2027 ? '仙界（xianjie）' : '靈界（lingjie）'}｜仙界十六大板塊 369 房（含黑風海域、冥寒仙府、修羅城、太歲仙府、金源仙宮廢墟、積鱗空境、北冥虛空星海）${this.world?.xianjieInstalled ? '已掛載' : '尚未掛載'}`,
+      `  當前位面：${L >= 2027 ? '仙界（xianjie）' : '靈界（lingjie）'}｜仙界十六大板塊 373 房（含黑風海域、冥寒仙府、修羅城、太歲仙府、金源仙宮廢墟、積鱗空境、北冥虛空星海）${this.world?.xianjieInstalled ? '已掛載' : '尚未掛載'}`,
       `  仙竅 ${xs.xianqiao}/1800｜玄竅 ${xs.xuankong}/1800（大周天星元功：${xs.xingyuan ? '已修成・上限 720+' : '未修成'}）｜法則晶絲 ${xs.silk}/10＋`,
       `  冥寒仙府九大事件：${Object.keys(xs.minghan?.events || {}).length}/9 完成｜仙界三大劇情：修羅城 ${sc('x')}/4｜金源仙宮 ${sc('j')}/5（${sts.jinyuan?.state === 'ruins' ? 'jinyuan_ruins' : 'jinyuan_intact'}）｜太歲仙府 ${sc('t')}/4（lingjie xianjie story）｜仙元石 ${xs.xianyuanShi || 0}`,
       `  三法合一：${xs.sanfa ? '已達成✔' : '未達成'}`,
@@ -2469,10 +2478,10 @@ const lingjieDaemon = {
       `  位面：仙界 active=${this.world?.d?.lingjie ? 'true' : 'true'}｜仙元石（1＝10,000 靈石）｜經驗吸收率 ×10｜仙竅／玄竅上限各 1,800`,
       ...this.xianjieProgressText(p).split('\n'),
       `  突破：L2026 大乘圓滿 → 真仙（渡飛昇雷劫＋仙竅≥36）→ 金仙（法則晶絲≥10＋法則入門）→ 太乙（太乙玉仙丹＋三衰劫）→ 大羅（玄竅≥360）→ 道祖（斬盡三屍＋三法合一）`,
-      `  十六大仙界板塊（369 房，含 v119 冥寒仙府＋v120 修羅城／太歲仙府／金源廢墟＋v122 黑山・積鱗・北冥＋v123 黑風海域與各域擴容）：${installed ? '已掛載' : '未掛載（突破真仙或輸入 lingjie xianjie install 掛載）'}`,
+      `  十六大仙界板塊（373 房，含 v119 冥寒仙府＋v120 修羅城／太歲仙府／金源廢墟＋v122 黑山・積鱗・北冥＋v123 黑風海域＋v130 北寒冰原通道與四宗緩衝）：${installed ? '已掛載' : '未掛載（突破真仙或輸入 lingjie xianjie install 掛載）'}`,
       ...XIANJIE_REGIONS.map((r) => `    Zone ${r.zoneNo}・${r.name}（${r.levels}，${r.rooms} 房）`),
       `  17 勢力：${XIANJIE_SECTS.map((s) => s.name).join('、')}`,
-      `  仙界藝術 ${XIANJIE_ART_IDS.length + 1} 門（含《大周天星元功》）、仙界奇物 ${XIANJIE_ITEM_IDS.length + 15} 件、核心角色 ${XIANJIE_CHARACTERS.length} 位、NPC ${XIANJIE_NPC_IDS.length} 位。`,
+      `  仙界藝術 ${XIANJIE_ART_IDS.length + 1} 門（含《大周天星元功》）、仙界奇物 ${XIANJIE_ITEM_IDS.length + 49} 件（含 v130 十七派秘笈信物）、核心角色 ${XIANJIE_CHARACTERS.length} 位、NPC ${XIANJIE_NPC_IDS.length} 位。`,
       '  指令：lingjie xianjie｜lingjie xianjie install｜lingjie xianjie law <時間|空間|輪迴>｜lingjie xianjie corpse <善|惡|自我>｜lingjie xianjie merge｜lingjie xianjie minghan｜lingjie xianjie xingyuan｜lingjie xianjie story（修羅城／金源仙宮／太歲仙府）｜mask（無常盟面具）｜lingjie xianjie status。',
     ].join('\n') + '\n';
   },

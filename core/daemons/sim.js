@@ -11,6 +11,9 @@ import { pad } from '../text.js';
 import { REALMS } from '../realms.js';
 // v126/v127：三界（人界 25 派 88 位＋靈界 22 派 84 位＋仙界 17 派 62 位）模擬玩家總表，於純三界世界啟用。
 import { SANJIE_SIM_SECTS, SANJIE_ZONE_FALLBACKS, SANJIE_SIM_PLAYER_COUNT } from '../content/sanjie-sim.js';
+import {
+  installGearItems, pickGearFor, gearWeaponSkill, SANJIE_PLANE_PILLS,
+} from '../content/sanjie-gear.js';
 // 舊星團／人界模擬玩家內容由共用入口 core/index.js 注入 world.legacySimSects；
 // 純靈界入口不載入該檔，只使用 lingjie.install 掛上的 99 位靈界模擬玩家。
 
@@ -232,6 +235,8 @@ export default {
       if (!p?.sim || !String(pid).startsWith('sim/')) continue;
       if (managed.has(p.sim.sect) && !canonical.has(pid)) w.protos.delete(pid);
     }
+    const realms = [...new Set(sects.map((s) => s.realm))];
+    installGearItems(w, realms);
     let n = 0;
     for (const sect of sects) {
       const protoSkills = {};
@@ -239,24 +244,30 @@ export default {
       if (!protoSkills.force) protoSkills.force = 10;
       const protoEnable = {};
       for (const [cat, art] of Object.entries(sect.enable || {})) if (skills[art]) protoEnable[cat] = art;
-      const wear = (sect.wear || []).filter(has);
-      const drops = [
-        ...(sect.manual ? [{ item: sect.manual, chance: 0.2 }] : []),
-        ...(sect.bonusDrops || []),
-        { item: 'common/salve', chance: 0.4 },
-        { item: 'common/neili-pill', chance: 0.25 },
-        { item: 'common/dry-ration', chance: 0.3 },
-      ].filter((d) => has(d.item));
+      const plane = sect.realm;
+      const skill = gearWeaponSkill(sect.cat || 'sword');
+      const planePills = (SANJIE_PLANE_PILLS[plane] || []).filter((d) => has(d.item));
       for (const m of sect.members) {
         const id = `sim/${sect.id}-${m.key}`;
         const eng = String(m.eng || '').toLowerCase();
+        // v130：依 (位面, 等級, 主修武功) 從裝備階梯配 1 武器＋1–2 防具（人界 T1–T5／靈界既有分級池／仙界 X1–X5）。
+        const gear = pickGearFor(plane, m.level, skill);
+        const weaponId = gear?.weapon && has(gear.weapon) ? gear.weapon : (has(sect.weapon) ? sect.weapon : null);
+        const wear = (gear?.armors || []).filter(has);
+        const drops = [
+          ...(sect.manual ? [{ item: sect.manual, chance: 0.2 }] : []),
+          ...(sect.bonusDrops || []),
+          ...(weaponId ? [{ item: weaponId, chance: 0.35 }] : []),
+          ...wear.map((wid) => ({ item: wid, chance: 0.25 })),
+          ...planePills,
+        ].filter((d) => has(d.item));
         const proto = {
           name: m.name, title: `〔模擬玩家〕${sect.name}・${m.rank}`,
           ids: [eng, m.name, `${eng} sim`, 'sim', '模擬玩家'],
           desc: `一位${sect.name}${m.rank ? `的${m.rank}` : '弟子'}（${m.gender === 'female' ? '女' : '男'}），在${sect.world || ''}本宗門一帶歷練；身上帶有本派功法與補給。`,
           gender: m.gender, level: 10,
           skills: protoSkills, enable: protoEnable,
-          ...(has(sect.weapon) ? { weapon: sect.weapon } : {}),
+          ...(weaponId ? { weapon: weaponId } : {}),
           ...(wear.length ? { wear } : {}),
           attackMsgs: [
             `$N使出${sect.name}的本門招式，靈光直取$n的$l！`,

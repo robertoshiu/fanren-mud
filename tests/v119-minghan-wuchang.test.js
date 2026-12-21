@@ -23,13 +23,13 @@ const mk = async (w, id, name, origin = '4') => {
 };
 const kill = (w, p, zone, key, name, level) => w.d.lingjie.onKill(p, { protoId: `${zone}/${key}`, name, level });
 
-test('v119 仙界冥寒仙府現世：8 新房（共 201 房）、21 新 NPC 與 10 件仙界奇物皆有來源且世界驗證乾淨', () => {
+test('v119 仙界冥寒仙府現世：8 新房（共 373 房）、21 新 NPC 與 10 件仙界奇物皆有來源且世界驗證乾淨', () => {
   const w = pureWorld();
   const res = installXianjieWorld(w);
-  assert.equal(XIANJIE_ROOM_COUNT, 369);
-  assert.equal(res.rooms, 369);
-  assert.equal(w.xianjieRoomCount, 369);
-  assert.equal(w.rooms.size, 856, '靈界 234＋人界 168＋仙界 369');
+  assert.equal(XIANJIE_ROOM_COUNT, 373);
+  assert.equal(res.rooms, 373);
+  assert.equal(w.xianjieRoomCount, 373);
+  assert.equal(w.rooms.size, 934, '靈界 315＋人界 246＋仙界 373');
   assert.deepEqual(w.validate(), []);
   const newRooms = [
     'w-xianjie-heifeng/hongyue-gongshuhong-fort', // v124 由 w-xianjie-linghuan 併入黑風海域

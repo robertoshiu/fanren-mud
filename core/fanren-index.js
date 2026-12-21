@@ -42,6 +42,7 @@ import wuchangauction from './daemons/wuchang-auction.js';
 import worldmap from './daemons/world-map.js';
 import std from './commands/std.js';
 import usr from './commands/usr.js';
+import { attachGearHooks, ensureTieredGear } from './content/sanjie-gear.js';
 import skillCmds from './commands/skill.js';
 import worldCmds from './commands/world.js';
 import navCmds from './commands/nav.js';
@@ -75,6 +76,7 @@ export function createWorld(opts = {}) {
   if (w.config.lingchaoLastMin == null) w.config.lingchaoLastMin = 10;
   const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
+  attachGearHooks(w);
   const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds];
   for (const list of commandLists) {
     const safe = list.filter((c) => !PURE_BLOCKED_CMDS.has(c.name))
@@ -96,6 +98,7 @@ export function createWorld(opts = {}) {
   try { w.d.lingjie.installRenjie(); } catch (e) { w.log('人界篇開機掛載失敗', e?.stack || e); }
   try { w.d.lingjie.installXianjie(); } catch (e) { w.log('仙界篇開機掛載失敗', e?.stack || e); }
   w.prunePureLingjie();
+  try { ensureTieredGear(w); } catch (e) { w.log('三界裝備補階失敗', e?.stack || e); }
   return w;
 }
 

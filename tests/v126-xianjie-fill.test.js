@@ -12,14 +12,14 @@ import { XIANJIE_ARTS } from '../core/content/xianjie-arts.js';
 const PURE = { pureLingjie: true, seed: 42 };
 const pureWorld = () => makeWorld(PURE);
 
-test('v126 仙界 369 房全面消零：147 空房補滿、每房 spawns>=1 且實際生成、369 房 / 16 板塊不變、validate 乾淨', () => {
+test('v126/v130 仙界 373 房全面消零：147＋4 空房補滿、每房 spawns>=1 且實際生成、373 房 / 16 板塊、validate 乾淨', () => {
   const w = pureWorld();
   const res = installXianjieWorld(w);
-  assert.equal(res.rooms, 369);
-  assert.equal(XIANJIE_ROOM_COUNT, 369);
+  assert.equal(res.rooms, 373);
+  assert.equal(XIANJIE_ROOM_COUNT, 373);
   assert.equal(XIANJIE_ZONE_IDS.length, 16);
   const rooms = [...w.rooms.values()].filter((r) => String(r.id).startsWith('w-xianjie-'));
-  assert.equal(rooms.length, 369, '仙界 369 房');
+  assert.equal(rooms.length, 373, '仙界 373 房');
   assert.equal(new Set(rooms.map((r) => r.zone)).size, 16, '仙界 16 板塊');
 
   // 0 空房：每房至少一個 spawn；spawn 皆可解析並實際生成 livings（不只掛表）
@@ -35,9 +35,9 @@ test('v126 仙界 369 房全面消零：147 空房補滿、每房 spawns>=1 且�
       if (proto.kind === 'npc') assert.ok(r.livings().some((l) => l.protoId === pid), `${r.id} spawn ${pid} 可生成`);
     }
   }
-  // 各板塊房數仍為原配額（16 板塊合計 369）
+  // 各板塊房數（16 板塊合計 373）
   const quotas = {
-    'w-xianjie-zhongtu': 34, 'w-xianjie-beihan': 32, 'w-xianjie-heifeng': 22, 'w-xianjie-minghan': 24, 'w-xianjie-heishan': 24,
+    'w-xianjie-zhongtu': 34, 'w-xianjie-beihan': 36, 'w-xianjie-heifeng': 22, 'w-xianjie-minghan': 24, 'w-xianjie-heishan': 24,
     'w-xianjie-jinyuan': 26, 'w-xianjie-taisui': 20, 'w-xianjie-manhuang': 28, 'w-xianjie-heitu': 22, 'w-xianjie-linghuan': 18,
     'w-xianjie-moyu': 23, 'w-xianjie-jilin': 20, 'w-xianjie-huijie': 26, 'w-xianjie-lunhui': 16, 'w-xianjie-beiming': 16,
     'w-xianjie-tianting': 18,
@@ -47,23 +47,23 @@ test('v126 仙界 369 房全面消零：147 空房補滿、每房 spawns>=1 且�
     assert.equal(z.rooms.length, quotas[zid], `${zid} 房數不變`);
   }
   // 非仙界／非本批填充造成的驗證問題必須為 0；模擬玩家總數／等級上限由 sim.js／world.js 層校正（非本檔範圍）
-  assert.deepEqual(w.validate().filter((e) => !/^模擬玩家/.test(e)), [], '世界驗證乾淨（仙界 369 房與新填充無誤）');
+  assert.deepEqual(w.validate().filter((e) => !/^模擬玩家/.test(e)), [], '世界驗證乾淨（仙界 373 房與新填充無誤）');
 });
 
-test('v126 仙界 147 空房四類模板：仙城／宗門／荒原秘境／高階禁地精英 NPC、新物品與掉落皆存在', () => {
+test('v126/v130 仙界 151 空房四類模板：仙城／宗門／荒原秘境／高階禁地精英 NPC、新物品與掉落皆存在', () => {
   const w = pureWorld();
   installXianjieWorld(w);
 
-  // 147 筆填充 spec、每房恰一筆、分佈對應原空房數
+  // 151 筆填充 spec（v126 147＋v130 北寒新房 4）、每房恰一筆、分佈對應原空房數
   const counts = Object.fromEntries(Object.entries(XIANJIE_FILL_V126).map(([zid, list]) => [zid, list.length]));
   assert.deepEqual(counts, {
-    'w-xianjie-zhongtu': 20, 'w-xianjie-beihan': 7, 'w-xianjie-heifeng': 7, 'w-xianjie-minghan': 6,
+    'w-xianjie-zhongtu': 20, 'w-xianjie-beihan': 11, 'w-xianjie-heifeng': 7, 'w-xianjie-minghan': 6,
     'w-xianjie-heishan': 11, 'w-xianjie-jinyuan': 12, 'w-xianjie-taisui': 9, 'w-xianjie-manhuang': 13,
     'w-xianjie-heitu': 11, 'w-xianjie-linghuan': 6, 'w-xianjie-moyu': 13, 'w-xianjie-jilin': 3,
     'w-xianjie-huijie': 10, 'w-xianjie-lunhui': 8, 'w-xianjie-beiming': 3, 'w-xianjie-tianting': 8,
   });
   const specs = Object.values(XIANJIE_FILL_V126).flat();
-  assert.equal(specs.length, 147, 'v126 填充 147 房');
+  assert.equal(specs.length, 151, 'v126/v130 填充 151 房');
   const roomKeys = new Set();
   const keys = new Set();
   for (const [zid, list] of Object.entries(XIANJIE_FILL_V126)) {
@@ -86,11 +86,11 @@ test('v126 仙界 147 空房四類模板：仙城／宗門／荒原秘境／高�
   }
   assert.ok(w.protos.has('xian/xianyuan-shi-sui'), '仙元石碎塊存在');
 
-  // v126 新 NPC 147 位（仙界 zone），名稱不與既有 NPC 重複
+  // v126/v130 新 NPC 151 位（仙界 zone），名稱不與既有 NPC 重複
   const newNpcs = [...w.protos.values()].filter((p) => p.kind === 'npc' && p._v126 && String(p.zone || '').startsWith('w-xianjie-'));
-  assert.equal(newNpcs.length, 147, 'v126 仙界新 NPC 147 位');
+  assert.equal(newNpcs.length, 151, 'v126/v130 仙界新 NPC 151 位');
   const newNames = new Set(newNpcs.map((n) => n.name));
-  assert.equal(newNames.size, 147, '新 NPC 名稱不重複');
+  assert.equal(newNames.size, 151, '新 NPC 名稱不重複');
   const oldNames = new Set([...w.protos.values()].filter((p) => p.kind === 'npc' && !p._v126).map((p) => p.name));
   for (const n of newNpcs) {
     assert.equal(oldNames.has(n.name), false, `${n.name} 不與既有 NPC 重名`);

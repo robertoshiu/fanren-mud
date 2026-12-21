@@ -16,7 +16,7 @@ const REALMS = Object.freeze({
   },
   lingjie: {
     key: 'lingjie', label: '靈界篇（中界）', prefix: 'w-lingjie-', scale: 'L1–L2026',
-    view: '風元大陸為心（人族邊陲四宗外門／天淵城聖島萬妖谷），東飛靈聖城天鵬聖山、西角蚩雲城外海、下層地淵深層七層、北雷鳴洗靈池、血天十三族黃泉地火、東南靈族木族空魚、南蠻荒真靈八族，外掛廣寒界・冥河苦靈島・魔界聖域前線飛昇台',
+    view: '風元大陸為心（人族邊陲小鎮與天淵外門、大晉四宗駐地、天淵城／聖島／青元宮／百造山、天靈城與萬妖谷），東飛靈聖城天鵬聖山、西角蚩雲城外海、下層地淵深層七層、北雷鳴洗靈池、血天十三族與血原古道、東南靈族木族空魚、南蠻荒真靈八族，外掛廣寒界・冥河苦靈島・魔界聖域前線飛昇台',
     zones: () => LINGJIE_BLOCKS, coord: (m) => m.center || null, quota: (m, w) => w?.zones?.get(m.zone)?.rooms.length || LINGJIE_ROOM_QUOTA[m.zone] || 0,
   },
   xianjie: {
@@ -115,6 +115,7 @@ export default {
       const zones = new Map();
       const incoming = new Map();
       const coords = new Map();
+      const planeCoords = new Map();
       let portals = 0;
       let corridor = 0;
       for (const room of rooms) {
@@ -127,6 +128,9 @@ export default {
         const ck = `${room.zone}|${Math.round(room.x)},${Math.round(room.y)},${Math.round(room.z)}`;
         if (!coords.has(ck)) coords.set(ck, []);
         coords.get(ck).push(room.id);
+        const pk = `${Math.round(room.x)},${Math.round(room.y)},${Math.round(room.z)}`;
+        if (!planeCoords.has(pk)) planeCoords.set(pk, new Set());
+        planeCoords.get(pk).add(room.zone);
         for (const [dir, to] of Object.entries(room.exits || {})) {
           const t = w.rooms.get(to);
           if (!t) { errors.push(`出口指向不存在房間：${room.id} ${dir}→${to}`); continue; }
@@ -144,6 +148,14 @@ export default {
       }
       for (const [ck, list] of coords) {
         if (list.length > 1) errors.push(`座標重複：${ck}（${list.length} 房：${list.join('、')}）`);
+      }
+      // v130：跨板塊座標重疊檢核（同一 (x,y,z) 僅能屬於單一板塊；三界總覽圖 0 重疊）。
+      let overlaps = 0;
+      for (const [pk, zs] of planeCoords) {
+        if (zs.size > 1) {
+          overlaps++;
+          errors.push(`跨板塊座標重疊：${pk}（${[...zs].sort().join('、')}）`);
+        }
       }
       for (const room of rooms) {
         const hasExit = Object.keys(room.exits || {}).length > 0;
@@ -190,7 +202,7 @@ export default {
       totalZones += zoneCount;
       totalPortals += portals;
       if (corridor > maxCorridor) maxCorridor = corridor;
-      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor, reachable, start: reachStart };
+      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor, reachable, start: reachStart, overlaps };
     }
     return { ok: errors.length === 0, errors, zones: totalZones, rooms: totalRooms, portals: totalPortals, maxCorridor, realms: summary };
   },

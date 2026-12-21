@@ -9,6 +9,7 @@ import { augmentLingjieAbyss } from './lingjie-abyss.js';
 import { LINGJIE_NPC_ARTS, LINGJIE_ARTS } from './lingjie-arts.js';
 import { applyLingjieV126Reblock, buildLingjieV126RoomMoves, LINGJIE_V126_NEW_ROOM_IDS } from './lingjie-v126-reblock.js';
 import { applyLingjieV127Expand, V127_PINS } from './lingjie-v127-expand.js';
+import { applyLingjieV130, V130_ROOM_MOVES, V130_CUSTOM_LAYOUTS } from './lingjie-v130-expand.js';
 
 const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
 const item = (name, desc, extra = {}) => ({
@@ -573,7 +574,22 @@ const REBLOCK_TARGETS = Object.freeze({
   'w-lingjie-mojie/nirvana-front-hall': 'w-lingjie-mojie-border',
   'w-lingjie-mojie/feisheng-immortal-dais': 'w-lingjie-mojie-border',
 });
-export const LINGJIE_ROOM_MOVES = buildLingjieV126RoomMoves(REBLOCK_TARGETS);
+const V126_BASE_MOVES = buildLingjieV126RoomMoves(REBLOCK_TARGETS);
+function resolveV130Zone(full) {
+  let zone = full.split('/')[0];
+  let cur = full;
+  const seen = new Set();
+  while (V130_ROOM_MOVES[cur] && !seen.has(cur)) {
+    seen.add(cur);
+    zone = V130_ROOM_MOVES[cur];
+    cur = `${zone}/${full.split('/')[1]}`;
+  }
+  return zone;
+}
+export const LINGJIE_ROOM_MOVES = Object.freeze(Object.fromEntries([
+  ...Object.entries(V126_BASE_MOVES).map(([oldFull, targetZone]) => [oldFull, resolveV130Zone(`${targetZone}/${oldFull.split('/')[1]}`)]),
+  ...Object.entries(V130_ROOM_MOVES).map(([oldFull, targetZone]) => [oldFull, resolveV130Zone(`${targetZone}/${oldFull.split('/')[1]}`)]),
+]));
 export { LINGJIE_V126_NEW_ROOM_IDS };
 
 // 新增 29 房（把 11 大板塊補到規格房數；每房皆有生怪、詳述與兩條細節）。
@@ -866,8 +882,10 @@ export function augmentLingjieWorldV21(zones) {
   applyLingjieV126Reblock(byId, zones);
   // v127：12 大板塊／287 房擴容（天淵 2＋飛靈 4＋角蚩雲城 4＋地淵 4＋雷鳴 2＋靈族 2＋廣寒 2＋冥河 1）。
   applyLingjieV127Expand(byId);
-  // 4) v2.2：廢除橫向直線蛇行。改由八大板塊各別載入顯式 (x,y,z) 座標、方向出口與跨大陸傳送陣。
-  //    v127 新房以 V127_PINS 顯式座標接上既有房，既有 266 房座標維持不變。
-  const geo = applyLingjieV22Geography(byId, V127_PINS);
+  // v130：12 → 14 板塊／287 → 315 房（天靈城／萬妖谷、大晉四宗駐地、血原古道、真靈偏殿／祭壇）。
+  applyLingjieV130(byId, zones);
+  // 4) v2.2：廢除橫向直線蛇行。改由十四板塊各別載入顯式 (x,y,z) 座標、方向出口與跨大陸傳送陣。
+  //    v127 新房以 V127_PINS 顯式座標接上既有房；大晉四宗駐地採自訂棋盤（V130_CUSTOM_LAYOUTS）。
+  const geo = applyLingjieV22Geography(byId, V127_PINS, V130_CUSTOM_LAYOUTS);
   return { npcs, roomCount: geo.roomCount, portalCount: geo.portalCount };
 }

@@ -8,9 +8,9 @@ import { SANJIE_WORLD_REGION } from '../core/daemons/ui.js';
 const PURE = { pureLingjie: true, seed: 129 };
 const normWorld = (s) => String(s || '').replace(/^凡人修仙・/, '凡人修仙傳・');
 const REALMS = [
-  { key: 'renjie', origin: '1', prefix: 'w-renjie-', blocks: 11, rooms: 200, title: '人界總覽圖' },
-  { key: 'lingjie', origin: '3', prefix: 'w-lingjie-', blocks: 12, rooms: 287, title: '靈界總覽圖' },
-  { key: 'xianjie', origin: '4', prefix: 'w-xianjie-', blocks: 16, rooms: 369, title: '仙界總覽圖' },
+  { key: 'renjie', origin: '1', prefix: 'w-renjie-', blocks: 13, rooms: 246, title: '人界總覽圖' },
+  { key: 'lingjie', origin: '3', prefix: 'w-lingjie-', blocks: 14, rooms: 315, title: '靈界總覽圖' },
+  { key: 'xianjie', origin: '4', prefix: 'w-xianjie-', blocks: 16, rooms: 373, title: '仙界總覽圖' },
 ];
 
 test('v129 ui.sects：人界／靈界／仙界玩家 here 皆為完整大界名，且在師門世界分頁清單內', async () => {
@@ -35,7 +35,7 @@ test('v129 ui.sects：人界／靈界／仙界玩家 here 皆為完整大界名�
   }
 });
 
-test('v129 ui.map：三界 explicit-2d＋房間顯式座標＋對應板塊總覽（人 11／靈 12／仙 16）', async () => {
+test('v129 ui.map：三界 explicit-2d＋房間顯式座標＋對應板塊總覽（人 13／靈 14／仙 16）', async () => {
   const w = makeWorld(PURE);
   for (const r of REALMS) {
     const c = await newChar(w, `map${r.key}`, '地圖界面', '20 20 20 20', r.origin);
@@ -86,12 +86,12 @@ test('v129 ui 三界總覽函式：renjieOverview／xianjieOverview／lingjieOve
   for (const fn of ['renjieOverview', 'xianjieOverview', 'lingjieOverview']) {
     assert.equal(typeof ui[fn], 'function', `ui.${fn} 應存在`);
   }
-  assert.equal(ui.renjieOverview().blocks.length, 11);
-  assert.equal(ui.renjieOverview().rooms.length, 200);
+  assert.equal(ui.renjieOverview().blocks.length, 13);
+  assert.equal(ui.renjieOverview().rooms.length, 246);
   assert.equal(ui.xianjieOverview().blocks.length, 16);
-  assert.equal(ui.xianjieOverview().rooms.length, 369);
-  assert.equal(ui.lingjieOverview().blocks.length, 12);
-  assert.equal(ui.lingjieOverview().rooms.length, 287);
+  assert.equal(ui.xianjieOverview().rooms.length, 373);
+  assert.equal(ui.lingjieOverview().blocks.length, 14);
+  assert.equal(ui.lingjieOverview().rooms.length, 315);
 });
 
 test('v129 web/client.js 靜態：總覽不殘留靈界、總覽 title 動態、師門大界分頁比對、三界 explicit 地圖與快捷列切換', async () => {
@@ -147,8 +147,8 @@ test('v129 web/fanren.html 靜態：三界快捷按鈕組（data-plane＋data-cm
   assert.match(html, /id="map-overview"[^>]*title="切換板塊總覽圖"/);
   assert.equal(html.includes('切換靈界八板塊總覽圖'), false);
   assert.equal(html.includes('切換靈界十二板塊總覽圖'), false);
-  // 登入舞台三界星圖文案仍保留（11 區 200 房／12 區 287 房／16 區 369 房）
-  for (const text of ['凡人修仙・三界星圖', '11 區 200 房', '12 區 287 房', '16 區 369 房']) {
+  // 登入舞台三界星圖文案仍保留（13 區 246 房／14 區 315 房／16 區 373 房）
+  for (const text of ['凡人修仙・三界星圖', '13 區 246 房', '14 區 315 房', '16 區 373 房']) {
     assert.ok(html.includes(text), `fanren.html 應保留舞台文案「${text}」`);
   }
   // fanren-login.js 舞台腳本仍在，且不另寫硬編板塊數與現行疆域衝突
