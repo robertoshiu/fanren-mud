@@ -16,7 +16,7 @@ const ABILITY_SET = (name, level) => {
 // 每位角色：zone／room／key（本地 key）＋NPC 資料。room 皆為既有 168 房之一。
 export const LINGJIE_LEGENDS = Object.freeze([
   {
-    zone: 'w-lingjie-mojie', room: 'qingyuan-palace', key: 'qingyuanzi',
+    zone: 'w-lingjie-mojie', room: 'qingyuan-palace', spawnZone: 'w-lingjie-tianyuan', key: 'qingyuanzi',
     name: '青元子', title: '青元宮開派祖師・大乘劍修', level: 1970, gender: 'male',
     flags: ['spar', 'main', 'leader', 'sect-master'], masterFamily: 'lj-qingyuan', force: 'lj-qingyuan-force', cat: 'sword',
     weapon: 'w-lingjie-treasure/qingyuan-gujian',
@@ -136,7 +136,7 @@ export const LINGJIE_LEGENDS = Object.freeze([
     ],
   },
   {
-    zone: 'w-lingjie-fengyuan-clans', room: 'tianpeng-hall', key: 'jinyue',
+    zone: 'w-lingjie-fengyuan-clans', room: 'tianpeng-hall', spawnZone: 'w-lingjie-feiling', key: 'jinyue',
     name: '金悅大長老', title: '天鵬聖族大長老・風雷遁術宗師', level: 1650, gender: 'male',
     flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-tianpeng', force: 'lj-tianpeng-force', cat: 'unarmed',
     weapon: 'w-lingjie-treasure/zhenlei-gu',
@@ -242,7 +242,7 @@ export const LINGJIE_LEGENDS = Object.freeze([
     ],
   },
   {
-    zone: 'w-lingjie-mojie', room: 'qingyuan-palace', key: 'nangong-wan',
+    zone: 'w-lingjie-mojie', room: 'qingyuan-palace', spawnZone: 'w-lingjie-tianyuan', key: 'nangong-wan',
     name: '南宮婉', title: '青元宮道侶・素女輪迴訣傳人', level: 1660, gender: 'female',
     flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-qingyuan', force: 'lj-qingyuan-force', cat: 'spells',
     weapon: 'w-lingjie-treasure/zhuque-huan',
@@ -353,11 +353,14 @@ export function augmentLingjieLegends(byId) {
   for (const def of LINGJIE_LEGENDS) {
     const zone = byId.get(def.zone);
     if (!zone) continue;
-    const room = zone.rooms[def.room];
+    // v126：原著名場房間可能已遷往新板塊（如青元行宮／天鵬聖殿）；以 spawnZone 指出最終駐地房間，NPC 原型 full id 不變。
+    const spawnZone = byId.get(def.spawnZone || def.zone) || zone;
+    const room = spawnZone.rooms[def.room] || zone.rooms[def.room];
     if (!room) throw new Error(`lingjie-legends: 找不到房間 ${def.zone}/${def.room}`);
     const proto = buildLegend(zone, def);
     zone.npcs[def.key] = proto;
-    if (!room.spawns.some((s) => s.npc === def.key)) room.spawns.push({ npc: def.key, max: 1 });
+    const spawnNpc = spawnZone.id === zone.id ? def.key : `${zone.id}/${def.key}`;
+    if (!room.spawns.some((s) => s.npc === def.key || s.npc === spawnNpc)) room.spawns.push({ npc: spawnNpc, max: 1 });
     npcs[`${zone.id}/${def.key}`] = proto;
     ids.push(`${zone.id}/${def.key}`);
   }

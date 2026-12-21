@@ -96,7 +96,7 @@ test('v105 獨立武功表：每個門派／分支有原作專屬藝術，跨族
   assert.equal(LINGJIE_NPC_ARTS['w-lingjie-wilds/zhuya'].includes('taiyi-chunyang'), false);
 });
 
-test('v105 純靈界執行期：師尊、NPC、99 位模擬玩家皆不混用他家藝術，無五子技能', async () => {
+test('v105 純靈界執行期：師尊、NPC、78 位靈界模擬玩家皆不混用他家藝術，無五子技能', async () => {
   const w = makeWorld({ pureLingjie: true });
   assert.deepEqual(w.validate(), []);
   const S = w.d.skills;
@@ -142,6 +142,7 @@ test('v105 純靈界執行期：師尊、NPC、99 位模擬玩家皆不混用他
       for (const art of forbiddenOnLingjie) assert.equal(arts.includes(art), false, `${p.id} runtime arts 無 ${art}`);
     }
     if (p.sim) {
+      if (p.sim.realm !== 'lingjie' && !p.sim.lingjie) continue; // v126：只驗靈界 22 派 78 位（人界／仙界模擬玩家另驗）
       simCount++;
       const arts = Object.keys(p.skills || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force'));
       const allowed = new Set(LINGJIE_SECT_ARTS[p.sim.sect] || []);
@@ -153,7 +154,7 @@ test('v105 純靈界執行期：師尊、NPC、99 位模擬玩家皆不混用他
     }
   }
   assert.equal(npcCount, 272); // v113 10 名＋v118 地淵／史詩／異族 30 個新 NPC key（銀月沿用既有 wilds NPC）
-  assert.equal(simCount, 99);
+  assert.equal(simCount, 78);
   assert.ok(masterCount >= 22, `至少有 22 位師尊；實得 ${masterCount}`);
   // 白澤／羅睺改用真靈血脈、白澤天機印與羅睺吞魔訣；涅槃／寶花／元魘各自專屬。
   const artsOf = (id) => Object.keys(w.protos.get(id).skills || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force')).map((k) => S.def(k).name).sort();

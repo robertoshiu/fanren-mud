@@ -12,7 +12,7 @@ import { sectFamilyPlane } from '../core/daemons/quest.js';
 const PURE = { pureLingjie: true, seed: 124 };
 const mk = (w, id, origin) => newChar(w, id, '三界測試', '20 20 20 20', origin);
 
-test('v124 ui.worldOf／questWorlds：三界 zone 前綴對應 9／11／16 板塊名稱，fallback 不再一律風元大陸', async () => {
+test('v124 ui.worldOf／questWorlds：三界 zone 前綴對應 11／11／16 板塊名稱，fallback 不再一律風元大陸', async () => {
   const w = makeWorld(PURE);
   const c = await mk(w, 'rjzone', '1');
   const p = c.player;
@@ -20,15 +20,16 @@ test('v124 ui.worldOf／questWorlds：三界 zone 前綴對應 9／11／16 板�
   assert.equal(w.d.quest.planeOf(p), 'renjie');
   assert.equal(ui.planeOfPlayer(p), 'renjie');
   assert.equal(ui.worldOf('w-renjie-jingzhou'), '天南・越國與溪國');
-  assert.equal(ui.worldOf('w-renjie-kunwu'), '無邊海與陰冥之地');
+  assert.equal(ui.worldOf('w-renjie-kunwu'), '大晉・昆吾山與空間節點');
+  assert.equal(ui.worldOf('w-renjie-wubianhai'), '無邊海與陰冥之地');
   for (const r of RENJIE_ZONE_META) assert.equal(ui.worldOf(r.zone), r.name, `人界 ${r.zone}`);
   for (const r of XIANJIE_REGIONS) assert.equal(ui.worldOf(r.zone), r.name, `仙界 ${r.zone}`);
   assert.equal(ui.worldOf('w-xianjie-tianting'), '天庭三十六重天');
-  assert.equal(ui.worldOf('w-lingjie-tianyuan'), '飛靈族與天鵬聖山');
+  assert.equal(ui.worldOf('w-lingjie-tianyuan'), '風元大陸・天淵城、聖島與萬妖谷');
   assert.doesNotMatch(String(ui.worldOf('w-unknown-zone')), /風元大陸/);
-  assert.equal(RENJIE_QUEST_WORLDS.length, 9);
+  assert.equal(RENJIE_QUEST_WORLDS.length, 11);
   assert.equal(XIANJIE_QUEST_WORLDS.length, 16);
-  assert.equal(LINGJIE_QUEST_WORLDS.length, 11);
+  assert.equal(LINGJIE_QUEST_WORLDS.length, 12);
   assert.deepEqual(ui.questWorlds(p), RENJIE_QUEST_WORLDS.map((x) => x.name));
   assert.deepEqual(RENJIE_QUEST_WORLDS.map((x) => x.name), RENJIE_ZONE_META.map((r) => r.name));
 
@@ -144,7 +145,7 @@ test('v124 仙界玩家：quest 日誌與面板顯示修羅城／金源仙宮／
   assert.equal(uiQ.worlds.length, 16);
   assert.equal(uiQ.here, '靈寰界與飛昇殘域');
   const mains = uiQ.entries.filter((e) => e.kind === 'main');
-  assert.equal(mains.length, 9, '仙界前期六章＋三大劇情高潮共 9 章');
+  assert.equal(mains.length, 10, '仙界前期六章＋三大劇情高潮＋冥寒仙府現世共 10 章');
   const earlyMains = mains.filter((e) => /仙界前期主線/.test(e.title));
   assert.equal(earlyMains.length, 6);
   assert.match(earlyMains[0].title, /^仙界前期主線・第1章：靈寰界復甦・落魄山谷/);
@@ -162,6 +163,12 @@ test('v124 仙界玩家：quest 日誌與面板顯示修羅城／金源仙宮／
   assert.equal(jinyuan.events.find((e) => e.id === 'j1').done, true);
   const taisui = mains.find((e) => /^仙界主線・太歲仙府/.test(e.title));
   assert.equal(taisui.title, '仙界主線・太歲仙府（0/4）');
+  const minghanMain = mains.find((e) => /^仙界主線・冥寒仙府現世/.test(e.title));
+  assert.ok(minghanMain, '面板列出冥寒仙府現世九大事件');
+  assert.equal(minghanMain.title, '仙界主線・冥寒仙府現世（0/9）');
+  assert.equal(minghanMain.events.length, 9);
+  assert.equal(minghanMain.world, '黑風海域・群島暗市');
+  assert.match(minghanMain.desc, /下一步：Event 01/);
   assert.doesNotMatch(JSON.stringify(mains), /靈界主線|靈界六章/);
   assert.ok(uiQ.entries.some((e) => e.kind === 'sect' && /師門任務・仙界師門/.test(e.title)));
 });

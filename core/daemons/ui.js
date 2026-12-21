@@ -10,6 +10,7 @@ import { RENJIE_ZONE_META } from '../content/renjie-sects.js';
 import { XIANJIE_REGIONS } from '../content/xianjie-sects.js';
 import { RENJIE_MAINLINE, renjieChapterTitle } from '../content/renjie-stories.js';
 import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-stories.js';
+import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
 import * as XIANJIE_STORIES from '../content/xianjie-stories.js';
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
@@ -316,23 +317,28 @@ export default {
     const xs = w.d.xianstory;
     const groups = xs?.groupProgress?.(p) || null;
     const st = xs?.progress?.(p) || null;
+    const earlySnap = (() => { try { return w.d.quest?.xianjieEarlyEnsure?.(p) || null; } catch { return null; } })();
     const defaultZones = { xiuluo: 'w-xianjie-huijie', jinyuan: 'w-xianjie-jinyuan', taisui: 'w-xianjie-taisui' };
     const out = [];
-    // v125 仙界前期主線（L2027–L2779 真仙初期）：XIANJIE_EARLY_MAINLINE 六章，進度由 xianstory.earlyChapterDone／earlyStepDone 讀取。
+    // v125/v126 仙界前期主線（L2027–L2779 真仙初期）：XIANJIE_EARLY_MAINLINE 六章，
+    // 進度由 quest.xianjieEarlyEnsure（相容 xianstory.earlyChapterDone／earlyStepDone 與 quests.xianEarlyDone）讀取。
     const earlyList = Array.isArray(XIANJIE_STORIES.XIANJIE_EARLY_MAINLINE) ? XIANJIE_STORIES.XIANJIE_EARLY_MAINLINE : [];
     const earlyDoneIds = Array.isArray(p.quests?.xianEarlyDone) ? p.quests.xianEarlyDone : [];
     for (const ch of earlyList) {
       if (!ch || !ch.id) continue;
-      const doneCh = earlyDoneIds.includes(ch.id) || (xs?.earlyChapterDone ? xs.earlyChapterDone(p, ch) : false);
+      const fromSnap = earlySnap?.chapters?.find((c) => c.id === ch.id) || null;
+      const doneCh = earlyDoneIds.includes(ch.id) || !!fromSnap?.done || (xs?.earlyChapterDone ? xs.earlyChapterDone(p, ch) : false);
       const chZone = String(ch.room || '').split('/')[0] || 'w-xianjie-linghuan';
       const steps = Array.isArray(ch.steps) ? ch.steps : [];
-      const stepDone = steps.filter((_, i) => xs?.earlyStepDone?.(p, ch, i)).length;
+      const stepDone = steps.filter((_, i) => !!fromSnap?.steps?.[i]?.done || xs?.earlyStepDone?.(p, ch, i)).length;
       const stepTotal = steps.length;
+      const nextStep = !doneCh ? (fromSnap?.steps || []).find((s) => !s.done) || null : null;
+      const nextText = nextStep ? `下一步：${nextStep.desc || nextStep.hint || `步驟${nextStep.index || 1}`}` : '';
       out.push({
         done: doneCh, kind: 'main', world: this.worldOf(chZone), chapter: `第${ch.chapter || '?'}章`,
         title: `仙界前期主線・第${ch.chapter || '?'}章：${ch.label || ch.name || ch.id}（${ch.levels || 'L2027+'}）`,
         step: stepTotal ? (doneCh ? stepTotal : stepDone) : null, total: stepTotal || null,
-        desc: [ch.desc || '', ch.hint ? `指引：${ch.hint}` : '', stepTotal ? `進度：${doneCh ? stepTotal : stepDone}/${stepTotal} 步` : ''].filter(Boolean).join('　▸ '),
+        desc: [ch.desc || '', nextText ? `下一步：${nextText.replace(/^下一步：/, '')}` : '', ch.hint ? `指引：${ch.hint}` : '', stepTotal ? `進度：${doneCh ? stepTotal : stepDone}/${stepTotal} 步` : ''].filter(Boolean).join('　▸ '),
         progress: stepTotal ? `${doneCh ? stepTotal : stepDone}/${stepTotal}` : (doneCh ? '1/1' : '0/1'),
       });
     }
@@ -363,6 +369,26 @@ export default {
           desc: [g.desc, extra, nextDesc, eventText].filter(Boolean).join('　▸ '),
           progress: `${doneN}/${total}`, events,
         });
+      }
+    }
+    // v126：冥寒仙府現世九大事件（v119）排在三大劇情高潮之後，與 travel quest 第二階段順序一致。
+    const mhEventsDone = (() => {
+      if (p.fanren?.xianjie?.minghan?.events) return p.fanren.xianjie.minghan.events;
+      try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch { return {}; }
+    })();
+    if (MINGHAN_EVENTS.length) {
+      const mhTotal = MINGHAN_EVENTS.length;
+      const mhDoneN = MINGHAN_EVENTS.filter((e) => !!mhEventsDone[e.id]).length;
+      const mhNext = MINGHAN_EVENTS.find((e) => !mhEventsDone[e.id]) || null;
+      const mhWorld = this.worldOf(String(mhNext?.room || MINGHAN_EVENTS[0]?.room || '').split('/')[0]);
+      const mhTitle = `仙界主線・冥寒仙府現世（${mhDoneN}/${mhTotal}）`;
+      const mhText = MINGHAN_EVENTS.map((e) => `${mhEventsDone[e.id] ? '✔' : '○'} Event 0${e.no} ${e.name}（${e.levels}）`).join('　▸ ');
+      const mhEvents = MINGHAN_EVENTS.map((e) => ({ id: e.id, no: e.no, name: e.name, levels: e.levels, room: e.room, done: !!mhEventsDone[e.id] }));
+      if (mhDoneN >= mhTotal) {
+        out.push({ done: true, kind: 'main', world: mhWorld, chapter: '冥寒仙府現世', title: mhTitle, desc: mhText, events: mhEvents });
+      } else {
+        const mhNextDesc = mhNext ? `下一步：Event 0${mhNext.no}・${mhNext.name}（${mhNext.levels}）｜${w.room(mhNext.room)?.name || mhNext.room}` : '';
+        out.push({ kind: 'main', world: mhWorld, chapter: '冥寒仙府現世', title: mhTitle, step: mhDoneN, total: mhTotal, desc: [mhNextDesc, mhText].filter(Boolean).join('　▸ '), progress: `${mhDoneN}/${mhTotal}`, events: mhEvents });
       }
     }
     return out;

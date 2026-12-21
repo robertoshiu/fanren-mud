@@ -179,7 +179,7 @@ export const JINGZHE_BLOOD_ITEMS = Object.freeze({
 export const GENERIC_TRUE_BLOOD = Object.freeze({ item: 'zhenling-jingxue', name: '真靈精血', desc: '真靈妖獸精氣凝成的無主精血，可用於雷鳴大陸洗靈池提純靈根或覺醒副異靈根。' });
 
 export const WASH_SPIRIT_POOL = Object.freeze({
-  room: 'w-lingjie-mojie-border/wash-spirit-pool',
+  room: 'w-lingjie-leiming/wash-spirit-pool',
   name: '雷鳴大陸・洗靈池',
   purityGain: 8,
   secondaryRoots: ['wind', 'thunder', 'ice', 'dark'],

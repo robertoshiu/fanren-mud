@@ -214,8 +214,8 @@ test('v125 仙界前期主線掛勾：XIANJIE_EARLY_MAINLINE 存在時 quest 日
     const earlyMains = mains.filter((e) => /仙界前期主線/.test(e.title));
     assert.equal(earlyMains.length, 6, 'ui 面板列前期六章');
     assert.equal(earlyMains[0].world, '靈寰界與飛昇殘域');
-    // 既有三大劇情高潮仍完整列出（共 6＋3 章）。
-    assert.equal(mains.length, 9);
+    // 既有三大劇情高潮＋v126 冥寒仙府現世仍完整列出（共 6＋3＋1 章）。
+    assert.equal(mains.length, 10);
     assert.ok(mains.some((e) => /^仙界主線・修羅城/.test(e.title)));
   } else {
     assert.equal(early.length, 0, '尚未 export 時安全回空');

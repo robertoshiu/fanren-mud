@@ -872,6 +872,352 @@ export const XIANJIE_FILL_NPCS = Object.freeze({
   ],
 });
 
+// ── v126：仙界 147 間空房全面消零（四類模板：仙城街坊、宗門殿堂、荒原秘境、高階禁地）──
+// 依房間功能批次配置：仙城駐城仙衛／散仙貨郎／說書茶客／丹符小販；宗門值守執事與帶本門
+// xianjie-arts 的可切磋弟子；荒原／海域／秘境依板塊等級配置常規練功怪（掉落仙元石碎塊與
+// 煉器材料）；高階禁地／古陣／遺跡配置守陣古傀儡與道祖殘影精英（高階掉落）。
+export const XIANJIE_FILL_ITEMS = Object.freeze([
+  {
+    id: 'xian/xianyuan-shi-sui', key: 'xianyuan-shi-sui', name: '仙元石碎塊',
+    desc: '仙界通用貨幣仙元石碎裂後的殘塊，仍蘊純粹仙靈之氣；可於仙界坊市兌換、煉丹或作煉器輔材。',
+    type: 'misc', unit: '塊', value: 1200, weight: 1, tier: 'immortal',
+    ids: ['仙元石碎塊', '仙元石碎片', 'xianyuan-shi-sui'], _v126: true,
+  },
+  {
+    id: 'xian/xuanzhen-lingkuang', key: 'xuanzhen-lingkuang', name: '玄真靈礦',
+    desc: '仙界礦脈常見的煉器靈礦，蘊含玄真靈氣，可作仙器胚料與坊市交易材料。',
+    type: 'misc', unit: '塊', value: 2600, weight: 1, tier: 'immortal',
+    ids: ['玄真靈礦', '玄真灵矿', 'xuanzhen-lingkuang'], _v126: true,
+  },
+]);
+
+export function installXianjieFillItems(world) {
+  if (!world?.protos) return 0;
+  let n = 0;
+  for (const def of XIANJIE_FILL_ITEMS) {
+    if (world.protos.has(def.id)) continue;
+    const proto = { ...def, kind: 'item', zone: 'xian' };
+    world.protos.set(def.id, proto);
+    if (world.content?.items && !world.content.items[def.id]) world.content.items[def.id] = { ...proto };
+    n++;
+  }
+  return n;
+}
+
+const V126_DROP = Object.freeze({
+  low: [...new Set([...DROP_LOW, 'xian/xianyuan-shi-sui', 'xian/wc-mat-xuanzhi-jingshi'])],
+  mid: [...new Set([...DROP_MID, 'xian/xianyuan-shi-sui', 'xian/wc-mat-xuantie-xiankui-he', 'xian/wc-mat-xuanzhi-jingshi'])],
+  high: [...new Set([...DROP_HIGH, 'xian/xianyuan-shi-sui', 'xian/langxian-yunshi', 'xian/xuanzhen-lingkuang'])],
+  top: [...new Set([...DROP_TOP, 'xian/xianyuan-shi-sui', 'xian/langxian-yunshi', 'xian/xuanzhen-lingkuang', 'xian/wc-mat-zhongshui-leizhu'])],
+});
+const V126_SHOPS = Object.freeze({ low: SHOP_LOW, mid: SHOP_MID, high: SHOP_HIGH, top: SHOP_TOP });
+const V126_ZONE = Object.freeze({
+  'w-xianjie-linghuan': { label: '靈寰界', tier: 'low', art: 'xiaobeidou-xingyuan-gong', rumor: '靈寰界是真仙初期起點：落魄山谷醒來後可往冷焰宗習《小北斗星元功》，再由古雲海港搭船往黑風群島。' },
+  'w-xianjie-beihan': { label: '北寒仙域', tier: 'low', art: 'zhenyan-hualun-jing', rumor: '北寒仙域以燭龍道為首，百里炎道主峰、呼言道人洞府與蒼流宮、伏凌宗各據一方；玄冰重水潭藏重水真輪機緣。' },
+  'w-xianjie-heifeng': { label: '黑風海域', tier: 'low', art: 'wuchang-niying-bu', rumor: '黑風海域群島暗市林立：烏蒙島祖神殿可求無常盟面具，黑風島大拍賣會競拍重水雷珠，紅月島集市則多古修遺寶傳聞。' },
+  'w-xianjie-minghan': { label: '冥寒仙府', tier: 'mid', art: 'minghan-xuanbing-jue', rumor: '冥寒仙府乃冥寒仙君大羅洞府，劍閣、丹閣、歲月大陣與深淵底部皆藏玄冰機緣，北寒四宗正聯合探索。' },
+  'w-xianjie-heishan': { label: '黑山仙域', tier: 'mid', art: 'tiansha-zhenyugong', rumor: '黑山仙域有聚琨城玉昆樓拍賣會、火葉宗丹爐與水衍宮時光遺址；閒雲山虞子期別院亦在左近。' },
+  'w-xianjie-jinyuan': { label: '大金源仙域', tier: 'mid', art: 'jinyuan-fenguang-jianjue', rumor: '大金源仙域以金源仙宮為尊，菩薩宴結識東方白與赤夢；逍遙宮紫靈、九元觀妙法仙尊的線索也在這片仙域。' },
+  'w-xianjie-taisui': { label: '太歲仙府', tier: 'mid', art: 'tiansha-zhenyugong', rumor: '太歲仙府十八層古廟層層凶險，不老泉與火歲蟲巢藏玄機；核心寶庫須集齊三關戰果方可開啟。' },
+  'w-xianjie-manhuang': { label: '蠻荒界域', tier: 'high', art: 'zhenling-wanxiang-shen', rumor: '蠻荒界域八荒山真靈王盟與天狐族並立，真言門古遺跡散落殘破時間長廊與寶輪殘殿，蠻荒大戰前線殺機四伏。' },
+  'w-xianjie-heitu': { label: '古雲大陸', tier: 'mid', art: 'wuchang-niying-bu', rumor: '古雲大陸黑土仙域是無常盟總壇所在，萬寶仙樓、百造山煉器谷、古雲城坊市與傳送廣場商旅不絕。' },
+  'w-xianjie-zhongtu': { label: '中土仙域', tier: 'high', art: 'jiuyuan-suotian-zhen', rumor: '中土仙域為仙界核心：九元城百域天材拍賣會、九元觀鎖天陣、無常盟天字號總部與天庭凌霄外殿皆在境內。' },
+  'w-xianjie-moyu': { label: '聖界魔域', tier: 'mid', art: 'xuansha-potian-zhua', rumor: '聖界魔域有聖域黑曜城與十三皇族大道；玄城骨千尋、傀城厄膾互爭高下，石家空間秘殿與上古魔尊遺蛻亦藏於此。' },
+  'w-xianjie-jilin': { label: '積鱗空境', tier: 'high', art: 'xuansha-potian-zhua', rumor: '積鱗空境有五城會武與玄煞晶脈，黑霧海星隼飛舟往來玄城傀城；雲橋靈泉一帶妖獸極多。' },
+  'w-xianjie-huijie': { label: '灰界', tier: 'high', art: 'jiuyou-yinsha-zhang', rumor: '灰界九幽魔城、黑河渡口與洗魂池陰煞漫天；修羅城血滴坊市暗藏無常盟耳目，反天庭密謀在暗廳流傳。' },
+  'w-xianjie-lunhui': { label: '輪迴殿總域', tier: 'top', art: 'liudao-lunhui-gong', rumor: '輪迴殿總域有六道輪迴盤大殿、輪迴判官殿與前世韓立時間密室；三法合一與前世因果之謎盡藏其中。' },
+  'w-xianjie-beiming': { label: '北冥虛空', tier: 'top', art: 'yingang-kongjian-jue', rumor: '北冥與無盡虛空星海有跨界陣、返靈界與返人界空間節點；虛空巨獸與界外天魔徘徊於星辰航道之間。' },
+  'w-xianjie-tianting': { label: '天庭', tier: 'top', art: 'shijian-jingzhi-lingyu', rumor: '天庭三十六重天有凌霄主殿、時間晶壁殿與三屍問道台；道祖古或今鎮守終局古戰場，時間法則威壓萬界。' },
+});
+
+const v126Specs = {};
+const v126Push = (zone, spec) => {
+  if (!v126Specs[zone]) v126Specs[zone] = [];
+  v126Specs[zone].push(Object.freeze(spec));
+};
+
+// 模板 1：仙城街道／坊市／客棧／渡口
+const v126City = (zone, room, kind, name, level) => {
+  const meta = V126_ZONE[zone];
+  const key = `v126-${room}`;
+  const ask = { 來歷: `${name}：${meta.label}常駐修士。`, 區域傳聞: meta.rumor, 傳聞: meta.rumor, 仙界: meta.rumor };
+  if (kind === 'patrol') {
+    v126Push(zone, N(key, room, name, `${meta.label}巡城仙衛`, level, {
+      cat: 'sword', flags: ['mob'], drops: V126_DROP[meta.tier], art: meta.art,
+      desc: `${name}披甲巡行${meta.label}街衢坊市，仙目如電，專查形跡可疑的過客與越界修士，是維持城坊秩序的駐城仙衛。`,
+      ask: { 來歷: `${name}：${meta.label}駐城巡城仙衛。`, 仙界: meta.rumor },
+    }));
+  } else if (kind === 'peddler') {
+    v126Push(zone, N(key, room, name, `${meta.label}散仙貨郎`, level, {
+      flags: ['shopkeeper', 'guide'], shop: V126_SHOPS[meta.tier], art: meta.art,
+      desc: `${name}挑著貨擔走街串巷，仙材、玉簡、丹藥與煉器材料樣樣齊備，對${meta.label}行情與祕聞最是靈通。`,
+      ask,
+    }));
+  } else if (kind === 'story') {
+    v126Push(zone, N(key, room, name, `${meta.label}說書人／情報茶客`, level, {
+      flags: ['guide'], art: meta.art,
+      desc: `${name}在茶肆酒樓間說書論道，把${meta.label}各地的傳聞與祕辛說得活靈活現，往來修士常圍坐打聽消息。`,
+      ask,
+    }));
+  } else {
+    v126Push(zone, N(key, room, name, `${meta.label}丹符小販`, level, {
+      flags: ['shopkeeper'], shop: V126_SHOPS[meta.tier], art: meta.art,
+      desc: `${name}守著丹藥符籙小攤，培元丹、金魂丹、仙符玉簡與應急丹藥一應俱全，專做往來修士的補給生意。`,
+      ask,
+    }));
+  }
+};
+
+// 模板 2：宗門外院／殿堂／修行地
+const v126Steward = (zone, room, name, title, level, art, sectName) => {
+  const meta = V126_ZONE[zone];
+  v126Push(zone, N(`v126-${room}`, room, name, title, level, {
+    flags: ['guide'], cat: 'spells', art,
+    desc: `${name}值守${sectName}殿堂外院，替師長接待來客、指點門規與修煉事宜；${meta.label}各宗動向多經其手。`,
+    ask: { 來歷: `${name}：${sectName}${title}。`, 宗門: `${sectName}位於${meta.label}，門中功法與長老師承可向本門打聽。`, 區域傳聞: meta.rumor },
+  }));
+};
+const v126Disciple = (zone, room, name, level, arts, sectName, cat = 'spells') => {
+  const meta = V126_ZONE[zone];
+  v126Push(zone, N(`v126-${room}`, room, name, name, level, {
+    cat, flags: ['mob'], arts: Array.isArray(arts) ? arts : [arts], drops: V126_DROP[meta.tier],
+    desc: `${name}在${meta.label}${sectName}外院演武修行，專修本門仙術，見同道友訪客便抱拳切磋，仙光流轉不息。`,
+    ask: { 來歷: `${name}：${sectName}弟子。`, 宗門: `${sectName}門規嚴整；潛心修煉本門仙術，可與同門切磋印證。`, 仙界: meta.rumor },
+  }));
+};
+
+// 模板 3：荒原／海域／秘境／深淵常規練功怪
+const v126Mob = (zone, room, name, level, { cat = 'spells', arts = null, tier = null, animal = false } = {}) => {
+  const meta = V126_ZONE[zone];
+  v126Push(zone, N(`v126-${room}`, room, name, `${meta.label}${animal ? '靈獸' : '守衛'}`, level, {
+    cat: animal && cat === 'spells' ? 'unarmed' : cat,
+    flags: animal ? ['animal', 'mob'] : ['mob'],
+    drops: V126_DROP[tier || meta.tier],
+    ...(arts ? { arts: Array.isArray(arts) ? arts : [arts] } : { art: meta.art }),
+    desc: `${name}盤踞${meta.label}荒原／海域／秘境一帶，${animal ? '獸瞳森寒，嗅到生人氣息便猛然撲擊' : '周身仙靈力流轉，對闖入領地的修士毫不留情'}；擊殺可獲仙元石碎塊與煉器材料。`,
+    ask: { 來歷: `${name}：${meta.label}${animal ? '靈獸' : '守衛／劫修'}。`, 仙界: meta.rumor },
+  }));
+};
+
+// 模板 4：高階禁地／古陣／遺跡守陣古傀儡與道祖殘影精英
+const v126Elite = (zone, room, name, title, level, arts, drops, desc, cat = 'spells') => {
+  const meta = V126_ZONE[zone];
+  v126Push(zone, N(`v126-${room}`, room, name, title, level, {
+    cat, flags: ['elite', 'mob'], arts: Array.isArray(arts) ? arts : [arts], drops,
+    desc,
+    ask: { 來歷: `${name}：${title}。`, 仙界: meta.rumor },
+  }));
+};
+
+// ── 中土仙域（20 空房）─────────────────────────────────────────────────────
+v126City('w-xianjie-zhongtu', 'zhongtu-teleport-city', 'patrol', '中土傳送巨城巡城仙衛', 3380);
+v126City('w-xianjie-zhongtu', 'xianyu-avenue', 'story', '仙域大道說書仙翁', 3360);
+v126City('w-xianjie-zhongtu', 'jiancha-envoy-office', 'patrol', '監察仙使署值衛仙官', 3420);
+v126City('w-xianjie-zhongtu', 'tianting-reception-terrace', 'story', '天庭接引台情報茶客', 3400);
+v126City('w-xianjie-zhongtu', 'jiuyuan-city', 'vendor', '九元城丹符小販', 3440);
+v126City('w-xianjie-zhongtu', 'wuchang-sky-headquarters', 'peddler', '無常盟天字號散仙貨郎', 3460);
+v126City('w-xianjie-zhongtu', 'zhongtu-north-gate', 'patrol', '中土北天門巡城仙衛', 3500);
+v126City('w-xianjie-zhongtu', 'zhongtu-south-gate', 'patrol', '中土南天門巡城仙衛', 3520);
+v126Disciple('w-xianjie-zhongtu', 'jiuyuan-gate', '九元觀守山弟子', 3340, ['jiuyuan-suotian-zhen', 'xuantian-yubao-jue'], '九元觀');
+v126Steward('w-xianjie-zhongtu', 'waiguan-lecture-square', '九元觀外觀執事', '外觀演道坪執事', 3400, 'xuantian-yubao-jue', '九元觀');
+v126Disciple('w-xianjie-zhongtu', 'jiuyuan-star-terrace', '九元觀觀星弟子', 3460, ['jiuyuan-suotian-zhen', 'xuantian-yubao-jue'], '九元觀');
+v126Steward('w-xianjie-zhongtu', 'tianting-lingxiao-outer-hall', '天庭凌霄外殿執事', '凌霄外殿執事', 3600, 'shijian-jingzhi-lingyu', '天庭');
+v126Steward('w-xianjie-zhongtu', 'zhongtu-crane-pavilion', '中土仙鶴閣執事', '仙鶴閣執事', 3420, 'xiaoyao-liuyun-jianzhen', '中土仙鶴閣');
+v126Disciple('w-xianjie-zhongtu', 'zhongtu-star-observatory', '中土觀星台弟子', 3440, ['shijian-jingzhi-lingyu'], '中土觀星台');
+v126Steward('w-xianjie-zhongtu', 'zhongtu-immortal-stage', '中土升仙台接引執事', '升仙台接引執事', 3400, 'xiaoyao-liuyun-jianzhen', '中土升仙台');
+v126Steward('w-xianjie-zhongtu', 'zhongtu-ancestral-shrine', '中土仙祖祠守祠執事', '仙祖祠守祠執事', 3480, 'xuantian-yubao-jue', '中土仙祖祠');
+v126Mob('w-xianjie-zhongtu', 'backmountain-escape-passage', '後山密道伏殺劫修', 3350, { cat: 'sword', arts: ['jiuyou-suoming-ci'], tier: 'high' });
+v126Mob('w-xianjie-zhongtu', 'xuantian-gourd-vault', '玄天葫蘆秘庫守庫古傀', 3490, { cat: 'unarmed', arts: ['xuansha-potian-zhua'], tier: 'top' });
+v126Elite('w-xianjie-zhongtu', 'zhenzong-array-eye', '九元鎖天古傀儡', '九元鎮宗大陣守陣古傀儡', 3500, ['jiuyuan-suotian-zhen', 'xuantian-yubao-jue'],
+  [...V126_DROP.top, 'xian/wc-mat-hundun-faze-jinghe'],
+  '九元鎮宗大陣陣眼處的守陣古傀儡，傀身刻滿鎖天陣紋，擅以九元鎖天陣困鎖來犯者；傳聞陣眼深處鎮著九元觀歷代陣圖與混沌法則晶核。');
+v126Elite('w-xianjie-zhongtu', 'zhangtianping-forbidden-hall', '掌天瓶禁制道祖殘影', '掌天瓶禁制偏殿道祖殘影', 3650, ['shijian-jingzhi-lingyu', 'daxing-wuxing-huanshi-jue'],
+  [...V126_DROP.top, 'xian/suiyue-shendeng'],
+  '掌天瓶禁制偏殿中凝留的道祖時間殘影，周身時間流速忽快忽慢，舉手便引動時間靈域；遺留歲月神燈等大羅奇物。');
+
+// ── 北寒仙域內陸（7 空房）─────────────────────────────────────────────────
+v126City('w-xianjie-beihan', 'beihan-plaza', 'patrol', '北寒傳送坪巡城仙衛', 2160);
+v126City('w-xianjie-beihan', 'bingpo-market', 'vendor', '冰魄坊市丹符小販', 2260);
+v126Disciple('w-xianjie-beihan', 'zhulong-gate', '燭龍道守山弟子', 2120, ['zhenyan-hualun-jing', 'zhongshui-zhenlun-jianzhen'], '燭龍道', 'sword');
+v126Steward('w-xianjie-beihan', 'zhulong-library', '燭龍藏經閣執事', '藏經閣執事', 2400, 'zhenyan-hualun-jing', '燭龍道');
+v126Disciple('w-xianjie-beihan', 'cangliu-front-hall', '蒼流宮前殿值守弟子', 2360, ['minghan-xuanbing-jue', 'cangliu-kunlong-zhen'], '蒼流宮');
+v126Disciple('w-xianjie-beihan', 'fuling-gate', '伏凌宗守山弟子', 2180, ['fuling-xuansha-jianjue', 'jiuyou-bingsuo-zhen'], '伏凌宗', 'sword');
+v126Mob('w-xianjie-beihan', 'blood-sacrifice-altar', '血祀祭壇血煞修', 2320, { cat: 'blade', arts: ['fuling-xuansha-jianjue'], tier: 'mid' });
+
+// ── 黑風海域群島（7 空房）─────────────────────────────────────────────────
+v126City('w-xianjie-heifeng', 'heifeng-island-dock', 'story', '黑風群島碼頭說書船夫', 2200);
+v126City('w-xianjie-heifeng', 'wumeng-shore-shop', 'peddler', '烏蒙島海貨攤散仙貨郎', 2160);
+v126City('w-xianjie-heifeng', 'heifengdao-treasure-house', 'peddler', '黑風島珍寶庫散仙貨郎', 2300);
+v126City('w-xianjie-heifeng', 'hongyue-outer-harbor', 'patrol', '紅月島外港巡海仙衛', 2260);
+v126City('w-xianjie-heifeng', 'hongyue-market', 'vendor', '紅月島集市丹符小販', 2240);
+v126Mob('w-xianjie-heifeng', 'sunke-hideout', '孫克藏身窟劫修餘黨', 2280, { cat: 'blade', arts: ['wuchang-niying-bu'], tier: 'mid' });
+v126Mob('w-xianjie-heifeng', 'hongyue-ancient-cave', '古修遺洞守洞古傀', 2400, { cat: 'unarmed', arts: ['xuansha-potian-zhua'], tier: 'high' });
+
+// ── 冥寒仙府（6 空房）─────────────────────────────────────────────────────
+v126Steward('w-xianjie-minghan', 'minghan-great-hall', '冥寒仙君大殿守殿執事', '仙君大殿守殿執事', 2700, 'minghan-xuanbing-jue', '冥寒仙府');
+v126Disciple('w-xianjie-minghan', 'minghan-star-ice-terrace', '冥寒星冰台值守弟子', 2900, ['minghan-xuanbing-jue', 'cangliu-kunlong-zhen'], '冥寒仙府');
+v126Mob('w-xianjie-minghan', 'minghan-demon-sealed-cave', '冥寒鎮魔窟封魔煞靈', 2650, { cat: 'spells', arts: ['jiuyou-yinsha-zhang'], tier: 'mid' });
+v126Mob('w-xianjie-minghan', 'minghan-six-wings-ridge', '冥寒六翼嶺玄冰妖蟒', 2800, { cat: 'unarmed', arts: ['minghan-xuanbing-jue'], tier: 'high', animal: true });
+v126Mob('w-xianjie-minghan', 'minghan-abyss-upper', '冥寒深淵上層遺骸傀', 2920, { cat: 'unarmed', arts: ['xuhe-huixian-shen'], tier: 'high' });
+v126Elite('w-xianjie-minghan', 'minghan-time-array', '冥寒歲月大陣守陣古傀儡', '冥寒歲月大陣守陣古傀儡', 3120, ['minghan-xuanbing-jue', 'shijian-jingzhi-lingyu'],
+  [...V126_DROP.top, 'xian/wusheng-minghan-ling'],
+  '冥寒歲月大陣樞紐處的守陣古傀儡，傀身覆滿玄冰與歲月陣紋，能錯亂闖陣者光陰感知；鎮守無生冥寒令等仙府核心奇物。');
+
+// ── 黑山仙域（11 空房）────────────────────────────────────────────────────
+v126City('w-xianjie-heishan', 'jukun-yukun-tower', 'peddler', '玉昆樓散仙貨郎', 2500);
+v126City('w-xianjie-heishan', 'jukun-auction-plaza', 'story', '聚琨拍賣廣場情報茶客', 2520);
+v126Disciple('w-xianjie-heishan', 'huoye-gate', '火葉宗守山弟子', 2400, ['tiansha-zhenyugong'], '火葉宗');
+v126Steward('w-xianjie-heishan', 'yuyun-hall', '虞子期別院執事', '閒雲山別院執事', 2700, 'tiansha-zhenyugong', '虞子期別院');
+v126Steward('w-xianjie-heishan', 'heishan-pill-hall', '黑山丹殿執事', '黑山丹殿執事', 2620, 'tiansha-zhenyugong', '黑山丹殿');
+v126Disciple('w-xianjie-heishan', 'heishan-sword-pavilion', '黑山劍閣弟子', 2640, ['fuling-xuansha-jianjue'], '黑山劍閣', 'sword');
+v126Steward('w-xianjie-heishan', 'heishan-ancestral-hall', '黑山祖師殿執事', '黑山祖師殿執事', 2680, 'tiansha-zhenyugong', '黑山祖師殿');
+v126Mob('w-xianjie-heishan', 'xianyun-hill', '閒雲山靈猿妖獸', 2420, { cat: 'unarmed', tier: 'low', animal: true });
+v126Mob('w-xianjie-heishan', 'heishan-ancient-portal', '黑山古傳送陣遊魂', 2600, { cat: 'spells', arts: ['tiansha-zhenyugong'], tier: 'mid' });
+v126Mob('w-xianjie-heishan', 'heishan-secret-vault', '黑山秘庫守庫傀儡', 2820, { cat: 'unarmed', arts: ['xuansha-potian-zhua'], tier: 'high' });
+v126Elite('w-xianjie-heishan', 'shuiyan-timetemple', '水衍宮時光殿歲月殘影', '水衍宮時光殿歲月殘影', 3100, ['shuiyan-sishi-jue', 'shijian-jingzhi-lingyu'],
+  [...V126_DROP.top, 'xian/suiyue-shendeng'],
+  '水衍宮時光殿中不散的歲月殘影，借水衍四時訣牽引光陰之水，將闖殿者拖入往昔時流；遺留歲月神燈與大羅奇材。');
+
+// ── 大金源仙域（12 空房）──────────────────────────────────────────────────
+v126City('w-xianjie-jinyuan', 'golden-sword-square', 'patrol', '金劍廣場巡城仙衛', 2820);
+v126City('w-xianjie-jinyuan', 'liujin-city', 'patrol', '鎏金城巡城仙衛', 2900);
+v126City('w-xianjie-jinyuan', 'jinyuan-west-town', 'vendor', '金源西鎮丹符小販', 2800);
+v126Disciple('w-xianjie-jinyuan', 'jinyuan-south-gate', '金源仙宮守門弟子', 2820, ['jinyuan-fenguang-jianjue', 'pusa-yin'], '金源仙宮', 'sword');
+v126Steward('w-xianjie-jinyuan', 'pusayan-banquet-hall', '菩薩宴大殿執事', '菩薩宴執事', 2840, 'pusa-yin', '金源仙宮');
+v126Steward('w-xianjie-jinyuan', 'palace-treasure-pavilion', '仙宮藏寶閣執事', '藏寶閣執事', 2880, 'jinyuan-fenguang-jianjue', '金源仙宮');
+v126Steward('w-xianjie-jinyuan', 'nangongwan-memory-pavilion', '南宮婉記憶亭執事', '記憶甦醒亭執事', 2800, 'jinyuan-fenguang-jianjue', '金源仙宮');
+v126Disciple('w-xianjie-jinyuan', 'xiaoyao-gate', '逍遙宮守山弟子', 2840, ['xiaoyao-liuyun-jianzhen', 'zidian-xinjing'], '逍遙宮');
+v126Disciple('w-xianjie-jinyuan', 'cloud-sword-square', '流雲劍陣坪弟子', 2860, ['xiaoyao-liuyun-jianzhen', 'zidian-xinjing'], '逍遙宮', 'sword');
+v126Mob('w-xianjie-jinyuan', 'ancient-lunhui-stele', '古輪迴殘碑輪迴魂影', 2620, { cat: 'spells', arts: ['liudao-lunhui-gong'], tier: 'mid' });
+v126Mob('w-xianjie-jinyuan', 'xiaojinyuan-core-vein', '小金源核心靈脈靈獸', 2780, { cat: 'unarmed', tier: 'mid', animal: true });
+v126Elite('w-xianjie-jinyuan', 'jinyuan-palace-ruins', '金源仙宮廢墟遺陣殘影', '金源仙宮廢墟遺陣殘影', 2920, ['jinyuan-fenguang-jianjue', 'pusa-yin'],
+  [...V126_DROP.top, 'xian/jinyuan-can-jian'],
+  '金源仙宮覆滅後遺留的護山劍陣殘影，於斷壁焦柱間重複著最後一戰的劍光；擊破可拾得金源仙宮遺劍與高階仙材。');
+
+// ── 太歲仙府（9 空房）─────────────────────────────────────────────────────
+v126City('w-xianjie-taisui', 'taisui-outer-square', 'story', '太歲府外廣場說書人', 2960);
+v126Mob('w-xianjie-taisui', 'taisui-ancient-temple-1', '十八層古廟一層傀兵', 2970, { cat: 'unarmed', arts: ['tiansha-zhenyugong'], tier: 'mid' });
+v126Mob('w-xianjie-taisui', 'taisui-ancient-temple-6', '十八層古廟六層煞傀', 3060, { cat: 'spells', arts: ['jiuyou-yinsha-zhang'], tier: 'mid' });
+v126Mob('w-xianjie-taisui', 'taisui-ancient-temple-12', '十八層古廟十二層骨傀', 3160, { cat: 'unarmed', arts: ['tiansha-zhenyugong'], tier: 'high' });
+v126Mob('w-xianjie-taisui', 'taisui-ancient-temple-18', '十八層古廟十八層古傀', 3280, { cat: 'spells', arts: ['jiuyou-yinsha-zhang'], tier: 'high' });
+v126Mob('w-xianjie-taisui', 'taisui-amaranth-spring', '不老泉靈泉妖靈', 3000, { cat: 'spells', arts: ['shuiyan-sishi-jue'], tier: 'mid' });
+v126Mob('w-xianjie-taisui', 'taisui-worm-king-hive', '火歲蟲巢火歲蟲兵', 3080, { cat: 'unarmed', tier: 'mid', animal: true });
+v126Elite('w-xianjie-taisui', 'wankui-corridor', '太歲仙府萬傀長廊古傀儡', '萬傀長廊守廊古傀儡', 3300, ['wankui-yushen-jue', 'qiankui-heji-zhen'],
+  [...V126_DROP.top, 'xian/taisui-xuanming-jia'],
+  '太歲仙府萬傀長廊的守廊古傀儡，傀身由無數仙傀殘件拼合，能引動千傀合擊陣；鎮守太歲府深處奇物與太歲玄冥甲。');
+v126Elite('w-xianjie-taisui', 'taisui-core-vault', '太歲核心寶庫護庫古傀儡', '太歲核心寶庫護庫古傀儡', 3420, ['tiansha-zhenyugong', 'wankui-yushen-jue'],
+  [...V126_DROP.top, 'xian/zhenyu-xuansha-bei'],
+  '太歲核心寶庫前沉睡的護庫古傀儡，吸收玄煞晶脈煞氣淬成不壞傀身，靠近寶庫者格殺勿論；掉落鎮獄玄煞碑等太乙上品奇物。');
+
+// ── 蠻荒界域（13 空房）────────────────────────────────────────────────────
+v126City('w-xianjie-manhuang', 'dahuang-ancestral-square', 'patrol', '大荒祖庭巡城仙衛', 2820);
+v126Steward('w-xianjie-manhuang', 'husan-courtyard', '狐三別院執事', '狐三別院管事', 3100, 'qinghu-huanshen-zhen', '狐三別院');
+v126Steward('w-xianjie-manhuang', 'true-spirit-alliance-terrace', '真靈王聯軍傳令執事', '聯軍高台傳令執事', 3300, 'bahuang-zhenshi-hou', '真靈王聯軍');
+v126Mob('w-xianjie-manhuang', 'bahuang-foothill', '八荒山麓荒原妖狼', 2810, { cat: 'unarmed', tier: 'low', animal: true });
+v126Mob('w-xianjie-manhuang', 'true-spirit-totem-road', '真靈圖騰道真靈衛', 2920, { cat: 'unarmed', arts: ['zhenling-wanxiang-shen'], tier: 'mid' });
+v126Mob('w-xianjie-manhuang', 'wanling-blood-pool', '萬靈血池血煞妖靈', 3080, { cat: 'spells', arts: ['jiuwei-tianhu-meiyu'], tier: 'mid' });
+v126Mob('w-xianjie-manhuang', 'zhenyan-ruin-gate', '真言廢墟山門守門傀兵', 2860, { cat: 'unarmed', arts: ['daxing-wuxing-huanshi-jue'], tier: 'mid' });
+v126Mob('w-xianjie-manhuang', 'broken-time-corridor', '殘破時間長廊時光殘影', 3220, { cat: 'spells', arts: ['shijian-jingzhi-lingyu'], tier: 'high' });
+v126Mob('w-xianjie-manhuang', 'liuhuo-ruin-hall', '流火殘殿流火餘燼妖', 3120, { cat: 'spells', arts: ['duanshi-liuhuo-ji'], tier: 'high' });
+v126Mob('w-xianjie-manhuang', 'huanchen-earth-hall', '幻塵土殿幻塵土傀', 3140, { cat: 'unarmed', arts: ['huanchen-baodian'], tier: 'high' });
+v126Mob('w-xianjie-manhuang', 'tianhu-ancestral-forbidden-forest', '天狐祖地禁林九尾幻獸', 3360, { cat: 'unarmed', arts: ['jiuwei-tianhu-meiyu'], tier: 'high', animal: true });
+v126Mob('w-xianjie-manhuang', 'manhuang-war-core', '蠻荒大戰核心戰場煞兵', 3520, { cat: 'blade', arts: ['bahuang-zhenshi-hou'], tier: 'top' });
+v126Elite('w-xianjie-manhuang', 'zhenyan-treasure-wheel-ruin', '真言寶輪道祖殘影', '真言寶輪殘殿道祖殘影', 3480, ['daxing-wuxing-huanshi-jue', 'zhenyan-baolun-wuxing-lingyu'],
+  [...V126_DROP.top, 'xian/daxing-wuxing-yujian'],
+  '真言寶輪殘殿中不滅的道祖講道殘影，以五行時間靈域鎮守殘殿，威壓如真言門祖師親臨；遺留《大五行幻世訣》合卷等大羅功法。');
+
+// ── 古雲大陸與黑土仙域（11 空房）─────────────────────────────────────────
+v126City('w-xianjie-heitu', 'heifeng-south-gate', 'patrol', '古雲大陸黑風城南門巡衛', 2320);
+v126City('w-xianjie-heitu', 'wanbao-tower', 'peddler', '萬寶仙樓散仙貨郎', 2480);
+v126City('w-xianjie-heitu', 'space-turbulence-ferry', 'story', '空間亂流渡口說書渡夫', 2500);
+v126City('w-xianjie-heitu', 'guyun-city-gate', 'patrol', '古雲城門巡衛', 2360);
+v126City('w-xianjie-heitu', 'guyun-clan-street', 'story', '古雲世家街情報茶客', 2340);
+v126City('w-xianjie-heitu', 'heitu-teleport-plaza', 'patrol', '黑土傳送廣場巡衛', 2440);
+v126City('w-xianjie-heitu', 'heitu-mask-broker-gallery', 'peddler', '黑土面具經紀貨郎', 2460);
+v126Disciple('w-xianjie-heitu', 'guyun-sword-school', '古雲劍塾教習', 2420, ['fuling-xuansha-jianjue', 'xiaoyao-liuyun-jianzhen'], '古雲劍塾', 'sword');
+v126Mob('w-xianjie-heitu', 'baizao-foothill', '百造山山麓礦妖', 2380, { cat: 'unarmed', tier: 'low', animal: true });
+v126Mob('w-xianjie-heitu', 'tianting-wanted-steles', '天庭通緝碑林伏兵', 2620, { cat: 'blade', arts: ['jiuyou-suoming-ci'], tier: 'high' });
+v126Mob('w-xianjie-heitu', 'heitu-secret-vault', '黑土秘庫守庫傀儡', 2660, { cat: 'unarmed', arts: ['xuansha-potian-zhua'], tier: 'high' });
+
+// ── 靈寰界與飛昇殘域（6 空房）─────────────────────────────────────────────
+v126City('w-xianjie-linghuan', 'guyun-harbor', 'patrol', '古雲海港關巡衛', 2070);
+v126City('w-xianjie-linghuan', 'fushan-west-street', 'peddler', '浮山城西街散仙貨郎', 2050);
+v126City('w-xianjie-linghuan', 'inn-cellar', 'story', '高升客棧無常暗窖說書人', 2060);
+v126City('w-xianjie-linghuan', 'linghuan-dais', 'patrol', '靈寰飛昇台接引仙衛', 2080);
+v126Disciple('w-xianjie-linghuan', 'lengyan-gate', '冷焰宗守山弟子', 2040, ['xiaobeidou-xingyuan-gong', 'beidou-suixing-quan'], '冷焰宗', 'unarmed');
+v126Mob('w-xianjie-linghuan', 'luopo-valley', '落魄山谷野狼', 2035, { cat: 'unarmed', tier: 'low', animal: true });
+
+// ── 聖界魔域（13 空房）────────────────────────────────────────────────────
+v126City('w-xianjie-moyu', 'holy-obsidian-city', 'patrol', '聖域黑曜城巡城魔衛', 2720);
+v126City('w-xianjie-moyu', 'thirteen-clans-avenue', 'story', '十三皇族大道情報魔修', 2760);
+v126City('w-xianjie-moyu', 'xuansha-square', 'patrol', '玄煞廣場巡城衛', 2820);
+v126Steward('w-xianjie-moyu', 'shijia-ancestral-court', '石家祖庭前院執事', '石家祖庭執事', 2900, 'yingang-kongjian-jue', '石家祖庭');
+v126Disciple('w-xianjie-moyu', 'shijia-space-hall', '石家空間秘殿弟子', 2960, ['yingang-kongjian-jue', 'shengmo-liekong-zhan'], '石家', 'blade');
+v126Disciple('w-xianjie-moyu', 'xuancheng-iron-gate', '玄城守門弟子', 2850, ['xuansha-potian-zhua', 'xuancheng-xuesha-dun'], '玄城', 'unarmed');
+v126Disciple('w-xianjie-moyu', 'kuicheng-bronze-gate', '傀城守門弟子', 3020, ['qiankui-heji-zhen', 'wankui-yushen-jue'], '傀城');
+v126Steward('w-xianjie-moyu', 'immortal-puppet-core-forge', '仙傀核心煉造窟匠師', '仙傀核心煉造窟匠師', 3060, 'wankui-yushen-jue', '仙傀煉造窟');
+v126Disciple('w-xianjie-moyu', 'ten-thousand-puppet-array-terrace', '萬傀演陣台弟子', 3080, ['qiankui-heji-zhen', 'wankui-yushen-jue'], '傀城');
+v126Mob('w-xianjie-moyu', 'xuancheng-scout-tower', '玄城斥候哨兵', 2840, { cat: 'sword', arts: ['xuansha-potian-zhua'], tier: 'mid' });
+v126Mob('w-xianjie-moyu', 'twin-city-buffer-valley', '雙城交界緩衝谷劫修', 3000, { cat: 'blade', arts: ['xuansha-potian-zhua'], tier: 'high' });
+v126Mob('w-xianjie-moyu', 'moyu-space-rift', '魔域空間裂隙魔獸', 2700, { cat: 'unarmed', arts: ['xuhe-huixian-shen'], tier: 'mid', animal: true });
+v126Mob('w-xianjie-moyu', 'ancient-demon-remains-altar', '上古魔尊遺蛻魔影', 3360, { cat: 'spells', arts: ['jiuyou-yinsha-zhang'], tier: 'top' });
+
+// ── 積鱗空境（3 空房）─────────────────────────────────────────────────────
+v126Mob('w-xianjie-jilin', 'xuansha-crystal-vein', '玄煞晶脈深窟晶煞巨獸', 3180, { cat: 'unarmed', tier: 'high', animal: true });
+v126Mob('w-xianjie-jilin', 'jilin-spirit-spring', '積鱗靈泉靈泉蛟', 3220, { cat: 'unarmed', arts: ['minghan-xuanbing-jue'], tier: 'high', animal: true });
+v126Mob('w-xianjie-jilin', 'jilin-cloud-bridge', '積鱗雲橋雲橋妖禽', 3260, { cat: 'unarmed', arts: ['xuansha-potian-zhua'], tier: 'high', animal: true });
+
+// ── 灰界與修羅城（10 空房）────────────────────────────────────────────────
+v126City('w-xianjie-huijie', 'jiuyou-demon-city', 'patrol', '九幽魔城巡城魔衛', 3220);
+v126City('w-xianjie-huijie', 'heihe-ferry', 'story', '黑河渡口說書艄公', 3260);
+v126City('w-xianjie-huijie', 'xuedi-market', 'vendor', '修羅城血滴坊市丹符小販', 3320);
+v126Disciple('w-xianjie-huijie', 'jiuyou-palace-front', '九幽魔宮前殿守衛', 3300, ['jiuyou-yinsha-zhang', 'xuhe-huixian-shen'], '九幽魔宮', 'unarmed');
+v126Steward('w-xianjie-huijie', 'heihe-tianzun-hall', '黑河天尊殿執事', '黑河天尊殿執事', 3380, 'jiuyou-yinsha-zhang', '黑河天尊殿');
+v126Steward('w-xianjie-huijie', 'shengyu-secret-courtyard', '修羅城聖域密院執事', '聖域密院執事', 3450, 'jiuyou-yinsha-zhang', '修羅城聖域密院');
+v126Mob('w-xianjie-huijie', 'tian-gui-camp', '天鬼暗營天鬼兵', 3250, { cat: 'blade', arts: ['jiuyou-suoming-ci'], tier: 'mid' });
+v126Mob('w-xianjie-huijie', 'gray-intel-vault', '灰界情報庫暗衛', 3340, { cat: 'spells', arts: ['wuchang-niying-bu'], tier: 'high' });
+v126Mob('w-xianjie-huijie', 'huijie-soul-cleansing-pool', '灰界洗魂池洗魂煞靈', 3480, { cat: 'spells', arts: ['jiuyou-yinsha-zhang'], tier: 'high' });
+v126Elite('w-xianjie-huijie', 'huijie-yinyang-rift', '灰界陰陽裂隙守界古傀', '灰界陰陽裂隙守界古傀', 3380, ['jiuyou-yinsha-zhang', 'xuhe-huixian-shen'],
+  [...V126_DROP.top, 'xian/xisha-qingling-ye'],
+  '灰界陰陽裂隙深處的守界古傀，半身陰煞半身灰仙，借裂隙之力封鎖兩界通道；守護洗煞清靈液等高階奇物。');
+
+// ── 輪迴殿總域（8 空房）───────────────────────────────────────────────────
+v126Steward('w-xianjie-lunhui', 'jiaosan-council-hall', '蛟三聖女議事廳執事', '聖女議事廳執事', 3700, 'liudao-lunhui-gong', '蛟三聖女議事廳');
+v126Steward('w-xianjie-lunhui', 'anti-tianting-point-terrace', '反天庭聯盟點將台傳令執事', '點將台傳令執事', 3820, 'liudao-lunhui-gong', '反天庭聯盟');
+v126Steward('w-xianjie-lunhui', 'lunhui-judgement-hall', '輪迴判官殿執事', '輪迴判官殿執事', 3780, 'liudao-lunhui-gong', '輪迴判官殿');
+v126Mob('w-xianjie-lunhui', 'heavenly-lunhui-pool', '天道輪迴池輪迴魂影', 3760, { cat: 'spells', arts: ['liudao-lunhui-gong'], tier: 'high' });
+v126Mob('w-xianjie-lunhui', 'huijie-manhuang-camp', '灰界蠻荒聯軍營卒', 3800, { cat: 'blade', arts: ['lunhui-niguang-zhan'], tier: 'high' });
+v126Mob('w-xianjie-lunhui', 'cross-tianting-raid-portal', '跨天庭突襲傳送陣伏兵', 3980, { cat: 'sword', arts: ['lunhui-niguang-zhan'], tier: 'top' });
+v126Elite('w-xianjie-lunhui', 'six-path-wheel-hall', '六道輪迴盤大殿守輪古傀', '六道輪迴盤大殿守輪古傀儡', 3880, ['liudao-lunhui-gong', 'lunhui-niguang-zhan'],
+  [...V126_DROP.top, 'xian/liudao-lunhui-pan'],
+  '六道輪迴盤大殿的守輪古傀儡，傀身六臂各結一道輪迴印，能牽引六道業力鎮壓闖殿者；遺留六道輪迴盤分盤等大羅仙器。');
+v126Elite('w-xianjie-lunhui', 'zhangtianping-awaken-altar', '掌天瓶靈覺醒壇道祖殘影', '掌天瓶靈覺醒壇道祖殘影', 3980, ['shijian-jingzhi-lingyu', 'liudao-lunhui-gong'],
+  [...V126_DROP.top, 'xian/suiyue-shendeng'],
+  '掌天瓶靈覺醒壇上留駐的道祖時間殘影，周身瓶影沉浮、光陰倒轉，警醒來者前世今生因果；遺留歲月神燈與大羅奇物。');
+
+// ── 北冥與無盡虛空星海（3 空房）───────────────────────────────────────────
+v126Mob('w-xianjie-beiming', 'beiming-lingjie-node', '返靈界空間節點虛空獸', 3320, { cat: 'unarmed', arts: ['yingang-kongjian-jue'], tier: 'high', animal: true });
+v126Mob('w-xianjie-beiming', 'beiming-renjie-node', '返人界空間節點虛空獸', 3420, { cat: 'unarmed', arts: ['yingang-kongjian-jue'], tier: 'high', animal: true });
+v126Elite('w-xianjie-beiming', 'beiming-void-array', '跨界虛空陣守陣古傀儡', '跨界虛空陣守陣古傀儡', 3620, ['yingang-kongjian-jue', 'shengmo-liekong-zhan'],
+  [...V126_DROP.top, 'xian/shikongjie-zhanji'],
+  '跨界虛空陣中央的守陣古傀儡，傀身鑲嵌空間法則晶核，能折疊虛空封死退路；鎮守石空解聖魔戰戟等大羅上品仙器。');
+
+// ── 天庭三十六重天（8 空房）───────────────────────────────────────────────
+v126Steward('w-xianjie-tianting', 'good-corpse-terrace', '善屍問道台執事', '善屍問道台執事', 4160, 'shijian-jingzhi-lingyu', '善屍問道台');
+v126Steward('w-xianjie-tianting', 'evil-corpse-terrace', '惡屍問道台執事', '惡屍問道台執事', 4160, 'shijian-jingzhi-lingyu', '惡屍問道台');
+v126Steward('w-xianjie-tianting', 'self-corpse-terrace', '自我屍問道台執事', '自我屍問道台執事', 4160, 'tiandao-caijue-yin', '自我屍問道台');
+v126Mob('w-xianjie-tianting', 'tianting-thirtythird-heaven', '天庭三十三重天罡風衛', 4220, { cat: 'spells', arts: ['shijian-jingzhi-lingyu'], tier: 'top' });
+v126Mob('w-xianjie-tianting', 'tianting-thirtysixth-heaven', '天庭三十六重天星罡衛', 4360, { cat: 'spells', arts: ['tiandao-caijue-yin'], tier: 'top' });
+v126Mob('w-xianjie-tianting', 'tianting-dao-arena', '天庭道祖演法台道祖法影', 4400, { cat: 'spells', arts: ['shijian-jingzhi-lingyu'], tier: 'top' });
+v126Mob('w-xianjie-tianting', 'tianting-final-battlefield', '天庭終局古戰場煞兵', 4500, { cat: 'sword', arts: ['tiandao-caijue-yin'], tier: 'top' });
+v126Elite('w-xianjie-tianting', 'tianting-daoist-array', '天庭道祖大陣守陣古傀', '天庭道祖大陣守陣古傀儡', 4440, ['shijian-jingzhi-lingyu', 'tiandao-caijue-yin'],
+  [...V126_DROP.top, 'xian/zhanshanshi-xiang'],
+  '天庭道祖大陣核心的守陣古傀，傀身流轉時間與天道雙重法則，鎮壓一切妄闖天庭禁地者；守護斬三屍問道香等高階奇物。');
+
+export const XIANJIE_FILL_V126 = Object.freeze(Object.fromEntries(
+  Object.entries(v126Specs).map(([zid, list]) => [zid, Object.freeze(list)]),
+));
+
 // v125：積鱗空境／北冥虛空守關 Boss 索引（由 XIANJIE_FILL_NPCS 過濾 boss+main 規格推導，測試與 nav／quest 可查）。
 export const XIANJIE_ZONE_BOSSES = Object.freeze(Object.fromEntries(
   ['w-xianjie-jilin', 'w-xianjie-beiming'].map((zid) => [zid, Object.freeze(

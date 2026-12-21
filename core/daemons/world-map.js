@@ -15,8 +15,8 @@ const REALMS = Object.freeze({
     zones: () => RENJIE_ZONE_META, coord: (m) => m.center, quota: (m) => m.rooms,
   },
   lingjie: {
-    key: 'lingjie', label: '靈界篇（中界）', prefix: 'w-lingjie-', scale: 'L1–L2026', size: '廣袤百族靈界（1.39× 人界）',
-    view: '風元大陸為心，北雷鳴、東飛靈與木族、西角蚩與雲城、東南天雲、正南蠻荒、下層地淵深層，外掛廣寒界・冥河苦靈島・魔界邊境',
+    key: 'lingjie', label: '靈界篇（中界）', prefix: 'w-lingjie-', scale: 'L1–L2026', size: '廣袤百族靈界（1.58× 人界）',
+    view: '風元大陸為心（人族邊陲四宗外門／天淵城聖島萬妖谷），東飛靈聖城天鵬聖山、西角蚩雲城外海、下層地淵深層七層、北雷鳴洗靈池、血天十三族黃泉地火、東南靈族木族空魚、南蠻荒真靈八族，外掛廣寒界・冥河苦靈島・魔界聖域前線飛昇台',
     zones: () => LINGJIE_BLOCKS, coord: (m) => m.center || null, quota: (m, w) => w?.zones?.get(m.zone)?.rooms.length || LINGJIE_ROOM_QUOTA[m.zone] || 0,
   },
   xianjie: {

@@ -14,7 +14,7 @@ const mk = async (w, id, name, origin = '1') => {
   return c;
 };
 
-// 預期：九板塊各 1 家商店（荊州原萬寶樓＋其餘 8 板塊新增），皆駐既有坊市／碼頭／要塞／宮門房。
+// 預期：11 板塊各 1 家商店（荊州原萬寶樓＋其餘 10 板塊），皆駐坊市／碼頭／要塞／宮門／古市／渡船碼頭房。
 const SHOP_ROOMS = {
   'w-renjie-jingzhou': ['wanbao-tower', 'wanbao-steward', '萬寶樓掌櫃'],
   'w-renjie-yueguo': ['huangfeng-gate', 'yueguo-market-steward', '黃楓谷坊市掌櫃'],
@@ -23,11 +23,13 @@ const SHOP_ROOMS = {
   'w-renjie-dajin': ['dajin-market', 'dajin-market-steward', '大晉坊市掌櫃'],
   'w-renjie-beiji': ['xiaoji-palace-gate', 'beiji-ice-trader', '極北冰原行商'],
   'w-renjie-kunwu': ['wubian-sea-dock', 'wubian-dock-merchant', '無邊海渡口船商'],
+  'w-renjie-zhuimo': ['zhuimo-ancient-market', 'zhuimo-ancient-trader', '墜魔谷古市行商'],
+  'w-renjie-wubianhai': ['wubian-ferry-dock', 'wubian-ferry-trader', '無邊海渡船行商'],
   'w-renjie-neixinghai': ['tianxing-market', 'tianxing-market-steward', '天星坊市掌櫃'],
   'w-renjie-waixinghai': ['waixing-auction-dock', 'waixing-auction-steward', '外星海拍賣碼頭管事'],
 };
 
-test('v125 人界九板塊商店：每板塊 ≥1 商店 NPC（shopkeeper＋shop.sells），商品皆為已安裝 proto 且 list／buy 可用', async () => {
+test('v125 人界 11 板塊商店：每板塊 ≥1 商店 NPC（shopkeeper＋shop.sells），商品皆為已安裝 proto 且 list／buy 可用', async () => {
   const w = pureWorld();
   installRenjieWorld(w);
   assert.deepEqual(w.validate(), []);
@@ -58,8 +60,8 @@ test('v125 人界九板塊商店：每板塊 ≥1 商店 NPC（shopkeeper＋shop
     }
   }
   const zonesWithShop = new Set(shopNpcs.map((n) => n.zone));
-  assert.equal(zonesWithShop.size, 9, '九大板塊全覆蓋');
-  assert.equal(shopNpcs.length, 9, '每板塊恰 1 家商店');
+  assert.equal(zonesWithShop.size, 11, '11 大板塊全覆蓋');
+  assert.equal(shopNpcs.length, 11, '每板塊恰 1 家商店');
   // 新物品已入 RENJIE_ITEMS（萬寶樓同步販售）
   const wanbao = w.protos.get('w-renjie-jingzhou/wanbao-steward');
   assert.equal(wanbao.shop.sells.length, RENJIE_ITEMS.length);

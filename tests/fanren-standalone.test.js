@@ -9,24 +9,24 @@ import { makeWorld, makeClient, goto } from './helpers.js';
 const ROOT = new URL('../', import.meta.url);
 const DIST = new URL('../dist/', import.meta.url);
 
-test('純靈界世界 v2.2：11 大板塊 234 房／22 門派／99 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
+test('純靈界世界 v2.2：三界 12／11／16 板塊（266＋190＋369＝825 房）／64 門派／218 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
   const w = createWorld({ storage: null });
   assert.equal(w.pureLingjie, true);
   // v124：純靈界世界開機即掛載三界（靈界 234＋人界 168＋仙界 369＝771 房、36 板塊）；靈界本身仍為 11 板塊 234 房。
-  assert.equal(w.rooms.size, 771);
-  assert.equal(w.zones.size, 36);
-  assert.equal(w.lingjieRoomCount, 234);
-  assert.equal(w.renjieRoomCount, 168);
+  assert.equal(w.rooms.size, 825);
+  assert.equal(w.zones.size, 39);
+  assert.equal(w.lingjieRoomCount, 266);
+  assert.equal(w.renjieRoomCount, 190);
   assert.equal(w.xianjieRoomCount, 369);
-  assert.deepEqual([...w.zones.keys()].filter((z) => z.startsWith('w-lingjie-')), ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie', 'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie-border']);
-  assert.deepEqual([...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-')).map((z) => z.rooms.length), [30, 20, 20, 24, 24, 18, 22, 24, 16, 18, 18]);
-  assert.equal(w.d.sim.all().length, 99);
-  assert.equal(w.d.sim.sects().length, 22);
+  assert.deepEqual([...w.zones.keys()].filter((z) => z.startsWith('w-lingjie-')), ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-feiling', 'w-lingjie-fengyuan-clans', 'w-lingjie-diyuan', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie']);
+  assert.deepEqual([...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-')).map((z) => z.rooms.length), [30, 24, 18, 18, 18, 22, 26, 22, 26, 16, 18, 28]);
+  assert.equal(w.d.sim.all().length, 218);
+  assert.equal(w.d.sim.sects().length, 64);
   for (const room of ['w-lingjie-mortal/border-town', 'w-lingjie-mortal/taiyi-sun-hall', 'w-lingjie-leiming/tianlei-temple', 'w-lingjie-wilds/shenshi-sanctum', 'w-lingjie-mojie/sha-temper-pool']) assert.ok(w.room(room), `v2.1 room ${room}`);
   // 舊座標別名：雷鳴大陸移隸雷鳴板塊、洗靈池移隸魔界邊境板塊、廣寒界遺跡移隸廣寒界板塊，舊 tianyuan id 仍可解析（舊存檔 savedLocation 相容）。
   for (const [from, to] of [
     ['w-lingjie-tianyuan/leiming-continent', 'w-lingjie-leiming/leiming-continent'],
-    ['w-lingjie-tianyuan/wash-spirit-pool', 'w-lingjie-mojie-border/wash-spirit-pool'],
+    ['w-lingjie-tianyuan/wash-spirit-pool', 'w-lingjie-leiming/wash-spirit-pool'],
     ['w-lingjie-tianyuan/guanghan-ruin', 'w-lingjie-guanghan/guanghan-ruin'],
   ]) assert.equal(w.room(from)?.id, to, `舊 id ${from} 應解析到 ${to}`);
   assert.equal(w.protos.has('village/clinic'), false, '不應有星墜村舊診所');
@@ -89,7 +89,7 @@ test('純靈界創角：三界開局（人界／靈界／仙界，1–4），不
     assert.doesNotMatch(text, /星團|究加太陽|格利斯|德爾塔/);
   }
   assert.match(await c.cmd('look'), /靈石|靈界/);
-  assert.equal(w.d.sim.all().length, 99);
+  assert.equal(w.d.sim.all().length, 218);
 });
 
 test('獨立單機 JS：VM 沙盒只用 FANREN_LOCAL／fanren-mud: 建角存檔，不碰 FSS_LOCAL', async () => {
@@ -178,8 +178,8 @@ test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原�
   assert.equal(page.includes('core/content/zones/w-xiake.js'), false, '純靈界不嵌舊武俠 zone 模組');
   assert.match(page, /window\.FANREN_LOCAL\s*=/);
   assert.match(page, /fanren-mud:/);
-  // 純靈界內容已含人界 168 房＋靈界 234 房（11 板塊）＋仙界 369 房（16 板塊）＋v118–v122 全部內容與 Canvas 三界星圖登入舞台＋v124/v125 登入修復、人界商店/功法/師門差事、仙界前期主線與 Boss 填充、aura xian_qi 等，仍須顯著小於含舊內容的庫存原版（保留 25% 餘裕，實際約 0.728）。
-  assert.ok(page.length < legacy.length * 0.75, `fanren 檔應顯著小於含舊內容的庫存原版（${page.length} vs ${legacy.length}）`);
+  // 純靈界內容已含人界 168 房＋靈界 234 房（11 板塊）＋仙界 369 房（16 板塊）＋v118–v122 全部內容與 Canvas 三界星圖登入舞台＋v124/v125 登入修復、人界商店/功法/師門差事、仙界前期主線與 Boss 填充、aura xian_qi＋v126 靈界 12 板塊 266 房／人界 11 板塊 190 房／仙界 369 房 0 空房／64 派 218 模擬玩家與分片心跳，仍須顯著小於含舊內容的庫存原版（保留 23% 餘裕，實際約 0.753）。
+  assert.ok(page.length < legacy.length * 0.77, `fanren 檔應顯著小於含舊內容的庫存原版（${page.length} vs ${legacy.length}）`);
   // 原版 fss-mud.html 是 git 追蹤的庫存交付檔，必須保有舊星團，且不含任何本輪靈界資料。
   assert.match(legacy, /星團群俠錄/);
   assert.equal(legacy.includes('w-lingjie'), false, 'fss-mud.html 不應混入靈界篇');

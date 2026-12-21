@@ -7,6 +7,7 @@ import {
   FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, TOTAL_SECT_SLOTS, LINGJIE_WORLD_REGION, sectLimit,
 } from '../realms.js';
 import LODGES from '../content/lodges.js';
+import { LINGJIE_SECT_MASTERS } from '../content/lingjie-sects.js';
 
 export const SECT_CONTRIB_COSTS = Object.freeze({ rank2: 20, manual: 12, token: 8, comet: 6, title: 30 });
 
@@ -16,6 +17,25 @@ const CAT_LABEL = {
 };
 
 const isLingjieFamily = (id) => String(id || '').startsWith('lj-');
+const LINGJIE_MASTER_BY_FAMILY = Object.freeze(Object.fromEntries(
+  LINGJIE_SECT_MASTERS.map((m) => [m.family, m.masterId]),
+));
+
+// v126：三界門派與師尊 NPC 建立後，依 proto.master.family 反向歸戶，
+// 回填該派代表師尊（rank1／掌門）的 full proto id；先看 FAMILIES.master／
+// 靈界師尊表／人界 -leader，再退回 rank1 清單首位。
+function pickSectMasterId(famId, famDef, masters = [], rank1 = []) {
+  const pool = rank1.length ? rank1 : masters;
+  if (!pool.length) return null;
+  const byId = (wanted) => (wanted
+    ? pool.find((m) => m.id === wanted || String(m.id).endsWith(`/${wanted}`))
+    : null);
+  const canonical = byId(famDef?.master)
+    || byId(LINGJIE_MASTER_BY_FAMILY[famId])
+    || byId(`${famId}-leader`)
+    || pool.find((m) => String(m.id).endsWith('-leader'));
+  return canonical?.id || pool[0]?.id || null;
+}
 
 export default {
   init(world) {
@@ -256,6 +276,8 @@ export default {
 
       const forceDef = fam.force ? skills[fam.force] : null;
       const primaryRoomId = rank1[0]?.roomId || rank2[0]?.roomId || fam.home || null;
+      const masterId = pickSectMasterId(id, fam, masters, rank1);
+      const masterInfo = masters.find((m) => m.id === masterId) || null;
       const entry = {
         id,
         name: fam.name,
@@ -271,6 +293,9 @@ export default {
         primaryRoomId,
         primaryRoomName: primaryRoomId ? (w.room(primaryRoomId)?.name || primaryRoomId) : '未知',
         transport: this.transportInfo(primaryRoomId),
+        master: masterId,
+        masterName: masterInfo?.name || fam.masterName || null,
+        masterRoomId: masterInfo?.roomId || null,
         lodge,
         masters,
         rank1,

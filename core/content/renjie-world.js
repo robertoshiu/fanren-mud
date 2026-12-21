@@ -4,13 +4,16 @@ import { RENJIE_ARTS, RENJIE_SECT_ARTS, installRenjieArts, renjieEnableForArts }
 import { FAMILIES } from '../realms.js';
 
 export const RENJIE_ZONE_IDS = Object.freeze(RENJIE_ZONE_META.map((r) => r.zone));
-export const RENJIE_ROOM_COUNT = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 168
+export const RENJIE_ROOM_COUNT = RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0); // 190
 
-// v124 板塊歸位：
-// - 墜魔谷 7 房（zhuimo-* 6＋liumei-demon-pond）自 w-renjie-beiji 遷入 w-renjie-tiannan（板塊名「墜魔谷禁地」）。
-// - 落雲宗 3 房與魔道六宗 4 房自 w-renjie-tiannan 遷入 w-renjie-beiji（維持 16/16 房配額）。
-// - 太南小會坊市更名 tainan-market（測靈根壇：mortal_thin 下人界仍可測靈根）；大晉金蛟王重複房更名大晉東海渡口；
-//   昆吾山 3 間空房改作無邊海渡口／陰冥之地入口／陰冥魂河。
+// v126 板塊歸位（11 板塊／190 房）：
+// - 新增 w-renjie-zhuimo「墜魔谷禁地」14 房：墜魔谷 7 房自 w-renjie-tiannan 遷入（原始舊路徑 w-renjie-beiji 一併別名指向 zhuimo），
+//   擴充靈眼之泉、空間裂縫、古魔封印壇、古市、枯骨妖林、血煞泥沼、鎮魔石碑。
+// - w-renjie-tiannan 正名「天南・雲夢三派與魔道六宗」18 房：落雲宗 3 房與魔道六宗 4 房自 w-renjie-beiji 回歸，補雲夢坊市、雲夢澤霧沼。
+// - w-renjie-yueguo 正名「越國七派與血色禁地」18 房（黃楓谷／掩月宗／靈獸山／血色禁地／付家莊園）。
+// - w-renjie-beiji 專注「極北冰原・小極宮」12 房：補極北妖獸原、冰海寒壇、虛天殿前哨。
+// - w-renjie-kunwu 正名「大晉・昆吾山與空間節點」16 房（原樣保留，含空間節點暴風眼／飛昇裂隙）。
+// - 新增 w-renjie-wubianhai「無邊海與陰冥之地」10 房：迷霧航道、渡船碼頭、孤島、暴風眼古傳送陣、陰冥獸谷、鬼霧裂口等。
 // 所有被搬／改名房之舊 full id 均由 RENJIE_ROOM_ALIASES 保留可解析（舊存檔 savedLocation／舊指令相容）。
 const ROOM_SPECS = Object.freeze({
   'w-renjie-jingzhou': [
@@ -33,12 +36,19 @@ const ROOM_SPECS = Object.freeze({
     ['fujia-ancestral-hall', '付家祖祠'], ['lingshou-beast-yard', '靈獸山百獸園'], ['yanyue-array-court', '掩月宗朱雀陣庭'],
   ],
   'w-renjie-tiannan': [
-    ['zhuimo-valley-gate', '墜魔谷谷口'], ['zhuimo-lingzhu-tree', '靈燭果古樹'], ['liumei-demon-pond', '柳眉魔變池'],
-    ['zhuimo-ice-vein', '北極元晶冰脈'], ['zhuimo-magnetic-vein', '磁光獸脈'], ['zhuimo-hao-yin-glacier', '昊陰冰川'],
-    ['zhuimo-abyss-mine', '墜魔谷深礦'], ['gujian-main-hall', '古劍門劍閣'], ['huayi-main-hall', '化意門大殿'],
+    ['luoyun-main-hall', '落雲宗大殿'], ['luoyun-mupeiling-spring', '慕沛靈別院'], ['luoyun-bailing-peak', '百靈峰'],
+    ['hehuan-secret-hall', '合歡宗顛鳳秘殿'], ['guiling-main-hall', '鬼靈門百鬼殿'], ['moyan-fire-cave', '魔焰門修羅火窟'],
+    ['yuling-main-hall', '御靈宗萬獸殿'], ['gujian-main-hall', '古劍門劍閣'], ['huayi-main-hall', '化意門大殿'],
     ['tiandao-main-hall', '天道盟萬法殿'], ['taiyi-main-hall', '太一門正陽殿'], ['jiu-guo-post', '九國盟傳驛'],
     ['tiannan-market', '天南坊市'], ['baishou-gate', '百巧院山門'], ['baishou-forge-pavilion', '百巧煉器閣'],
-    ['liehuo-danqi-hall', '烈火丹器殿'],
+    ['liehuo-danqi-hall', '烈火丹器殿'], ['yunmeng-market', '雲夢坊市'], ['yunmeng-marsh', '雲夢澤霧沼'],
+  ],
+  'w-renjie-zhuimo': [
+    ['zhuimo-valley-gate', '墜魔谷谷口'], ['zhuimo-lingzhu-tree', '靈燭果古樹'], ['liumei-demon-pond', '柳眉魔變池'],
+    ['zhuimo-ice-vein', '北極元晶冰脈'], ['zhuimo-magnetic-vein', '磁光獸脈'], ['zhuimo-hao-yin-glacier', '昊陰冰川'],
+    ['zhuimo-abyss-mine', '墜魔谷深礦'], ['zhuimo-spirit-eye-spring', '靈眼之泉'], ['zhuimo-space-rift', '空間裂縫'],
+    ['zhuimo-ancient-demon-altar', '古魔封印壇'], ['zhuimo-ancient-market', '墜魔谷古市'], ['zhuimo-bone-forest', '枯骨妖林'],
+    ['zhuimo-blood-marsh', '血煞泥沼'], ['zhuimo-seal-stele', '鎮魔石碑'],
   ],
   'w-renjie-mulan': [
     ['mulan-border-fort', '邊境要塞'], ['shengqin-altar', '聖禽祭壇'], ['le-shangshi-tent', '樂上師聖女帳'],
@@ -79,9 +89,7 @@ const ROOM_SPECS = Object.freeze({
     ['xiaoji-palace-gate', '小極宮宮門'], ['xiaoji-hanli-dais', '寒驪台'], ['xiaoji-xuling-hall', '虛靈殿'],
     ['xiaoji-ice-pavilion', '冰閣'], ['xiaoji-frost-pool', '虛天寒潭'], ['xiaoji-sixwing-ice-cave', '六翼霜蚣冰穴'],
     ['xiaoji-baiyaoyi-hall', '白瑤怡別院'], ['xiaoji-beiji-icefield', '北極冰原'], ['baiguoer-hermit-valley', '白果兒隱居谷'],
-    ['luoyun-main-hall', '落雲宗大殿'], ['luoyun-mupeiling-spring', '慕沛靈別院'], ['luoyun-bailing-peak', '百靈峰'],
-    ['hehuan-secret-hall', '合歡宗顛鳳秘殿'], ['guiling-main-hall', '鬼靈門百鬼殿'], ['moyan-fire-cave', '魔焰門修羅火窟'],
-    ['yuling-main-hall', '御靈宗萬獸殿'],
+    ['beiji-beast-plain', '極北妖獸原'], ['beiji-ice-sea-altar', '冰海寒壇'], ['xutian-outpost', '虛天殿前哨'],
   ],
   'w-renjie-kunwu': [
     ['kunwu-entrance', '昆吾山入口'], ['kunwu-silverwing-stone-forest', '銀翅夜叉石林'], ['kunwu-zhuling-hall', '鑄靈堂'],
@@ -91,28 +99,41 @@ const ROOM_SPECS = Object.freeze({
     ['space-node-storm-eye', '空間節點暴風眼'], ['ascension-rift', '飛昇靈界裂隙'], ['qixuan-bridge', '跨界虹橋'],
     ['kunwu-array-gate', '昆吾陣門'],
   ],
+  'w-renjie-wubianhai': [
+    ['wubian-mist-channel', '無邊海迷霧航道'], ['wubian-ferry-dock', '無邊海渡船碼頭'], ['wubian-island', '無邊海孤島'],
+    ['wubian-storm-eye-array', '暴風眼古傳送陣'], ['wubian-tide-cave', '無邊海潮穴'], ['yinming-beast-valley', '陰冥獸谷'],
+    ['yinming-ghost-mist-rift', '鬼霧裂口'], ['yinming-ferry', '陰冥渡船'], ['yinming-altar', '陰冥祭台'],
+    ['yinming-bone-waste', '陰冥骨原'],
+  ],
 });
 
 // 各板塊 2D 羅盤網格寬度；實際 (x0, y0) 由 RENJIE_ZONE_META.center 換算，杜絕單軸橫向排布。
 const GRID = Object.freeze({
   'w-renjie-jingzhou': 5, 'w-renjie-yueguo': 5, 'w-renjie-tiannan': 4,
-  'w-renjie-mulan': 5, 'w-renjie-neixinghai': 5, 'w-renjie-waixinghai': 4,
-  'w-renjie-dajin': 5, 'w-renjie-beiji': 4, 'w-renjie-kunwu': 4,
+  'w-renjie-zhuimo': 4, 'w-renjie-mulan': 5, 'w-renjie-neixinghai': 5,
+  'w-renjie-waixinghai': 4, 'w-renjie-dajin': 5, 'w-renjie-beiji': 4,
+  'w-renjie-kunwu': 4, 'w-renjie-wubianhai': 4,
 });
 
-// v124 P0 跨區傳送陣：補齊天南（越國／雲夢／墜魔谷／慕蘭）↔ 亂星海／大晉／極北／昆吾 之古傳送陣，
-// 讓自 w-renjie-jingzhou/qixuan-outer-court 經 exits＋portals 可覆蓋 168/168 房（每對皆雙向）。
+// v126 P0 跨區傳送陣：15 對古傳送陣（30 座，雙向對稱）串起 11 板塊；新增墜魔谷（zhuimo）與無邊海／陰冥之地（wubianhai），
+// 讓自 w-renjie-jingzhou/qixuan-outer-court 經 exits＋portals 可覆蓋 190/190 房。
 const PORTAL_LINKS = Object.freeze([
   // 天南內部
   ['w-renjie-jingzhou/tainan-gate', 'w-renjie-yueguo/huangfeng-gate'],
   ['w-renjie-yueguo/fujia-manor-gate', 'w-renjie-tiannan/tiannan-market'],
   ['w-renjie-tiannan/tiannan-market', 'w-renjie-mulan/mulan-border-fort'],
+  // 天南 ↔ 墜魔谷禁地（直連）
+  ['w-renjie-tiannan/tiannan-market', 'w-renjie-zhuimo/zhuimo-valley-gate'],
+  // 天南 ↔ 無邊海迷霧航道（跨海動線）
+  ['w-renjie-tiannan/tiannan-market', 'w-renjie-wubianhai/wubian-mist-channel'],
   // 天南越國 ↔ 亂星海內星海（越國古傳送驛站）
   ['w-renjie-jingzhou/yueguo-post', 'w-renjie-neixinghai/tianxing-city-gate'],
   // 亂星海內星海 ↔ 外星海
   ['w-renjie-neixinghai/xinggong-teleport-array', 'w-renjie-waixinghai/waixing-auction-dock'],
   // 亂星海內星海 ↔ 大晉
   ['w-renjie-neixinghai/tianxing-city-gate', 'w-renjie-dajin/dajin-capital'],
+  // 亂星海內星海 ↔ 無邊海（暴風眼古傳送陣）
+  ['w-renjie-wubianhai/wubian-storm-eye-array', 'w-renjie-neixinghai/tianxing-city-gate'],
   // 大晉 ↔ 極北冰原・小極宮
   ['w-renjie-dajin/dajin-capital', 'w-renjie-beiji/xiaoji-palace-gate'],
   // 大晉 ↔ 昆吾山
@@ -121,11 +142,14 @@ const PORTAL_LINKS = Object.freeze([
   ['w-renjie-beiji/xiaoji-palace-gate', 'w-renjie-kunwu/kunwu-entrance'],
   // 慕蘭／突兀草原 ↔ 大晉南疆邊關
   ['w-renjie-mulan/tutu-prairie-camp', 'w-renjie-dajin/dajin-south-border'],
+  // 無邊海 ↔ 大晉東海渡口／昆吾山無邊海渡口（跨海）
+  ['w-renjie-wubianhai/wubian-mist-channel', 'w-renjie-dajin/dajin-sea-dock'],
+  ['w-renjie-wubianhai/wubian-mist-channel', 'w-renjie-kunwu/wubian-sea-dock'],
 ]);
 
 const EXTRA_EXITS = Object.freeze([
   ['w-renjie-yueguo', 'xuese-qiaoqian-glade', 'xuese-underground-river', 'down'],
-  ['w-renjie-tiannan', 'zhuimo-lingzhu-tree', 'zhuimo-abyss-mine', 'down'],
+  ['w-renjie-zhuimo', 'zhuimo-lingzhu-tree', 'zhuimo-abyss-mine', 'down'],
   ['w-renjie-kunwu', 'kunwu-zhenmo-tower-1', 'kunwu-zhenmo-tower-2', 'down'],
   ['w-renjie-kunwu', 'kunwu-zhenmo-tower-2', 'kunwu-zhenmo-tower-3', 'down'],
   ['w-renjie-kunwu', 'kunwu-zhenmo-tower-3', 'kunwu-zhenmo-altar', 'down'],
@@ -135,8 +159,10 @@ const EXTRA_EXITS = Object.freeze([
 
 // 舊 full id → 新 full id（搬房／改名）；由 installRenjieWorld 寫入 w.roomAliases。
 const ROOM_MOVES = Object.freeze([
-  ['w-renjie-beiji', 'w-renjie-tiannan', ['zhuimo-valley-gate', 'zhuimo-lingzhu-tree', 'liumei-demon-pond', 'zhuimo-ice-vein', 'zhuimo-magnetic-vein', 'zhuimo-hao-yin-glacier', 'zhuimo-abyss-mine']],
-  ['w-renjie-tiannan', 'w-renjie-beiji', ['luoyun-main-hall', 'luoyun-mupeiling-spring', 'luoyun-bailing-peak', 'hehuan-secret-hall', 'guiling-main-hall', 'moyan-fire-cave', 'yuling-main-hall']],
+  // v126：墜魔谷 7 房自 v124 暫駐的 w-renjie-tiannan 遷入新板塊 w-renjie-zhuimo（原始 w-renjie-beiji 舊路徑一併指向 zhuimo）。
+  ['w-renjie-zhuimo', ['zhuimo-valley-gate', 'zhuimo-lingzhu-tree', 'liumei-demon-pond', 'zhuimo-ice-vein', 'zhuimo-magnetic-vein', 'zhuimo-hao-yin-glacier', 'zhuimo-abyss-mine'], ['w-renjie-tiannan', 'w-renjie-beiji']],
+  // v126：落雲宗與魔道六宗 7 房自 w-renjie-beiji 回歸 w-renjie-tiannan（天南・雲夢三派與魔道六宗）。
+  ['w-renjie-tiannan', ['luoyun-main-hall', 'luoyun-mupeiling-spring', 'luoyun-bailing-peak', 'hehuan-secret-hall', 'guiling-main-hall', 'moyan-fire-cave', 'yuling-main-hall'], ['w-renjie-beiji']],
 ]);
 const ROOM_RENAMES = Object.freeze([
   ['w-renjie-jingzhou/tainan-council-market', 'w-renjie-jingzhou/tainan-market'],
@@ -146,7 +172,7 @@ const ROOM_RENAMES = Object.freeze([
   ['w-renjie-kunwu/kunwu-sword-tomb', 'w-renjie-kunwu/yinming-ghost-river'],
 ]);
 export const RENJIE_ROOM_ALIASES = Object.freeze(Object.fromEntries([
-  ...ROOM_MOVES.flatMap(([fromZone, toZone, ids]) => ids.map((rid) => [`${fromZone}/${rid}`, `${toZone}/${rid}`])),
+  ...ROOM_MOVES.flatMap(([toZone, ids, fromZones]) => ids.flatMap((rid) => fromZones.map((fz) => [`${fz}/${rid}`, `${toZone}/${rid}`]))),
   ...ROOM_RENAMES,
 ]));
 
@@ -160,11 +186,42 @@ function dirBetween(a, b) {
 }
 
 function gridLayout(ids, w, [cx, cy] = [0, 0]) {
-  const rows = Math.max(1, Math.ceil(ids.length / w));
+  const n = ids.length;
+  const rows = Math.max(1, Math.ceil(n / w));
   const x0 = cx - Math.floor(w / 2), y0 = cy + Math.floor(rows / 2);
   const coords = {};
-  ids.forEach((id, i) => { coords[id] = [x0 + (i % w), y0 - Math.floor(i / w)]; });
   const edges = [];
+  if (rows < 4 && n >= 4) {
+    // v126 小屋板塊（10–12 房）：固定 4 行、首兩行鋪滿 w 欄，確保 x/y 各展開 ≥4 且板塊內 exits 全連通。
+    const R = 4;
+    const widths = Array.from({ length: R }, () => 1);
+    let left = n - R;
+    for (let r = 0; r < R && left > 0; r++) {
+      const add = Math.min(w - 1, left);
+      widths[r] += add; left -= add;
+    }
+    const y0b = cy + Math.floor(R / 2);
+    const grid = [];
+    let i = 0;
+    for (let r = 0; r < R; r++) {
+      const row = [];
+      for (let c = 0; c < widths[r]; c++) {
+        const id = ids[i++];
+        coords[id] = [x0 + c, y0b - r];
+        row.push(id);
+      }
+      grid.push(row);
+    }
+    for (let r = 0; r < R; r++) {
+      for (let c = 1; c < grid[r].length; c++) edges.push([grid[r][c - 1], grid[r][c]]);
+    }
+    for (let r = 1; r < R; r++) {
+      const lim = Math.min(grid[r].length, grid[r - 1].length);
+      for (let c = 0; c < lim; c++) edges.push([grid[r - 1][c], grid[r][c]]);
+    }
+    return { coords, edges };
+  }
+  ids.forEach((id, i) => { coords[id] = [x0 + (i % w), y0 - Math.floor(i / w)]; });
   ids.forEach((id, i) => {
     if (i === 0) return;
     const col = i % w;
@@ -214,13 +271,13 @@ const SECT_HOME = Object.freeze({
   'rj-huangfeng': ['w-renjie-yueguo', 'yuelu-hall'],
   'rj-yanyue': ['w-renjie-yueguo', 'yanyue-main-hall'],
   'rj-lingshou': ['w-renjie-yueguo', 'lingshou-main-hall'],
-  'rj-luoyun': ['w-renjie-beiji', 'luoyun-main-hall'],
+  'rj-luoyun': ['w-renjie-tiannan', 'luoyun-main-hall'],
   'rj-huayi': ['w-renjie-tiannan', 'huayi-main-hall'],
   'rj-gujian': ['w-renjie-tiannan', 'gujian-main-hall'],
-  'rj-hehuan': ['w-renjie-beiji', 'hehuan-secret-hall'],
-  'rj-guiling': ['w-renjie-beiji', 'guiling-main-hall'],
-  'rj-moyan': ['w-renjie-beiji', 'moyan-fire-cave'],
-  'rj-yuling': ['w-renjie-beiji', 'yuling-main-hall'],
+  'rj-hehuan': ['w-renjie-tiannan', 'hehuan-secret-hall'],
+  'rj-guiling': ['w-renjie-tiannan', 'guiling-main-hall'],
+  'rj-moyan': ['w-renjie-tiannan', 'moyan-fire-cave'],
+  'rj-yuling': ['w-renjie-tiannan', 'yuling-main-hall'],
   'rj-taiyi-mortal': ['w-renjie-tiannan', 'taiyi-main-hall'],
   'rj-tiandao': ['w-renjie-tiannan', 'tiandao-main-hall'],
   'rj-baishou': ['w-renjie-tiannan', 'liehuo-danqi-hall'],
@@ -276,7 +333,7 @@ const EXTRA_NPCS = Object.freeze([
   { zone: 'w-renjie-beiji', room: 'xiaoji-xuling-hall', key: 'ouyang-zhanglao', name: '歐陽長老', level: 805, title: '小極宮元嬰長老', drops: ['renjie/heishui-bingyan'], flags: ['boss'] },
   { zone: 'w-renjie-beiji', room: 'xiaoji-xuling-hall', key: 'long-furen', name: '龍夫人', level: 795, title: '柳翠派長老', drops: ['renjie/xuanyu-hanyan', 'renjie/wannian-xuanyu'], flags: ['boss'] },
   { zone: 'w-renjie-beiji', room: 'xiaoji-xuling-hall', key: 'mojiu', name: '摩鳩', level: 820, title: '散修大能', drops: ['renjie/yinsha-hanyan', 'renjie/miejianzhu'], flags: ['boss'] },
-  { zone: 'w-renjie-tiannan', room: 'zhuimo-hao-yin-glacier', key: 'haoyin-guard', name: '冰川寒魄獸', level: 900, title: '昊陰守護妖獸', drops: ['renjie/haoyin-zhishi'], flags: ['boss', 'animal'] },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-hao-yin-glacier', key: 'haoyin-guard', name: '冰川寒魄獸', level: 900, title: '昊陰守護妖獸', drops: ['renjie/haoyin-zhishi'], flags: ['boss', 'animal'] },
   { zone: 'w-renjie-neixinghai', room: 'xinggong-battle-sea', key: 'liudao-jisheng', name: '六道極聖', level: 940, title: '逆星盟盟主', drops: ['renjie/liudao-moyin'], flags: ['boss'] },
   { zone: 'w-renjie-neixinghai', room: 'nixing-altar', key: 'wansangu', name: '萬三姑', level: 880, title: '逆星盟副盟主', flags: ['boss'] },
   { zone: 'w-renjie-waixinghai', room: 'jinjiao-cave', key: 'jinjiaowang', name: '金蛟王', level: 910, title: '十級化形妖王', drops: ['renjie/jinjiaowang-dan'], flags: ['boss', 'animal'] },
@@ -296,7 +353,7 @@ const EXTRA_NPCS = Object.freeze([
 
 const RENJIE_SHOP = Object.freeze({ zone: 'w-renjie-jingzhou', room: 'wanbao-tower', key: 'wanbao-steward', name: '萬寶樓掌櫃', level: 80 });
 
-// v125 人界坊市補齊：其餘 8 板塊各設 1 家商店（駐既有坊市／碼頭／要塞／宮門房），連同荊州萬寶樓共 9 板塊各 ≥1 家商店。
+// v126 人界坊市補齊：11 板塊各設 1 家商店（駐坊市／碼頭／要塞／宮門／古市房），連同荊州萬寶樓共 11 板塊各 ≥1 家商店。
 // 商品全用實際存在的人界／通用物品 proto：renjie/* 丹藥兵器符籙食材盤纏（見 renjie-items.js）＋ common 補給品。
 const RENJIE_SHOPS = Object.freeze([
   {
@@ -355,6 +412,20 @@ const RENJIE_SHOPS = Object.freeze([
     ask: { 拍賣碼頭: '外星海拍賣碼頭：亂星海拍賣會所在，散場後管事仍在碼頭擺攤售貨並收購戰利品。', 血玉蜘蛛: '血玉蜘蛛卵產自亂星海，孵化後吐出的血玉寒絲能破禁定身，虛天殿拉鼎必備。' },
     sells: ['renjie/lingshi-pouch', 'renjie/huiling-dan', 'renjie/juling-san', 'renjie/peiyuan-dan', 'renjie/liaoshang-dan', 'renjie/hanbing-jian', 'renjie/xueyu-lingsi', 'renjie/huangzhi-fulu', 'renjie/zhuji-dan', 'common/salve', 'common/neili-pill'],
   },
+  {
+    zone: 'w-renjie-zhuimo', room: 'zhuimo-ancient-market', key: 'zhuimo-ancient-trader', name: '墜魔谷古市行商', level: 500,
+    title: '墜魔谷古市行商', flags: ['pawn', 'guide'],
+    desc: '在墜魔谷古市擺攤的行商，攤上油布帳擋著谷中煞氣，賣療傷丹、回靈丹、培元丹、符籙與乾糧，也收谷中妖獸材料與戰利品。',
+    ask: { 墜魔谷: '墜魔谷古市：入谷獵獸修士的補給點，備足回靈丹與療傷丹再探靈眼之泉、空間裂縫與古魔封印壇。', 靈眼之泉: '靈眼之泉在古市深處，泉眼靈光晝夜不熄，常有泉靈與煞氣獸盤踞。' },
+    sells: ['renjie/huiling-dan', 'renjie/liaoshang-dan', 'renjie/peiyuan-dan', 'renjie/juling-san', 'renjie/huangzhi-fulu', 'common/salve', 'common/dry-ration'],
+  },
+  {
+    zone: 'w-renjie-wubianhai', room: 'wubian-ferry-dock', key: 'wubian-ferry-trader', name: '無邊海渡船行商', level: 840,
+    title: '無邊海渡船行商', flags: ['pawn', 'guide'],
+    desc: '駐在無邊海渡船碼頭的行商，腳邊堆著纜繩與防水油布，賣靈石袋、丹藥、符籙、寒冰劍與乾糧，也收海獸材料與陰冥奇物。',
+    ask: { 無邊海: '無邊海迷霧航道：由渡船碼頭登船可往孤島、潮穴與暴風眼古傳送陣，霧中多海獸與妖修。', 陰冥之地: '陰冥獸谷與鬼霧裂口在陰冥之地深處，陰氣侵體，備足回靈丹與療傷丹再往。' },
+    sells: ['renjie/lingshi-pouch', 'renjie/hanbing-jian', 'renjie/peiyuan-dan', 'renjie/huiling-dan', 'renjie/liaoshang-dan', 'renjie/huangzhi-fulu', 'common/salve', 'common/neili-pill'],
+  },
 ]);
 
 // v124 P2：常規怪補遺（L1–L39 新手怪＋各板塊空房常規練功怪）。
@@ -396,14 +467,14 @@ const WILDLIFE = Object.freeze([
   { zone: 'w-renjie-yueguo', room: 'xuese-underground-river', key: 'xuese-river-croc', name: '地河血鱷', level: 39, title: '血色禁地地河血鱷', kind: 'beast', desc: '潛伏在血色禁地地下暗河的巨鱷，鱗甲染血般殷紅，張口時利齒如鋸，血霧繚繞更添凶威。' },
 
   // ── 墜魔谷禁地（w-renjie-tiannan）L230–L950 ───────────────────────────
-  { zone: 'w-renjie-tiannan', room: 'zhuimo-valley-gate', key: 'zhuimo-miasma-beast', name: '谷口煞氣獸', level: 240, title: '墜魔谷谷口煞氣獸', kind: 'beast', desc: '由墜魔谷谷口瀰漫的煞氣與山岩凝成的凶獸，周身黑霧翻滾，一雙紅瞳在霧中忽明忽暗。' },
-  { zone: 'w-renjie-tiannan', room: 'zhuimo-lingzhu-tree', key: 'lingzhu-tree-demon', name: '靈燭果樹妖', level: 265, title: '靈燭果古樹樹妖', kind: 'beast', desc: '數人合抱的靈燭果古樹生出靈智，枝幹如臂，果實燭火般明滅；靠近採果者常被藤鞭抽得皮開肉綻。' },
-  { zone: 'w-renjie-tiannan', room: 'zhuimo-abyss-mine', key: 'abyss-mine-maggot', name: '深礦魔蚯', level: 285, title: '墜魔谷深礦魔蚯', kind: 'beast', desc: '在墜魔谷深礦岩脈中蠕行的巨蚯，環節泛著暗金魔光，鑽石如穿泥，猛然竄出時帶起一片碎石。' },
-  { zone: 'w-renjie-tiannan', room: 'zhuimo-ice-vein', key: 'icevein-crystal-spider', name: '元晶冰蛛', level: 780, title: '北極元晶冰脈冰蛛', kind: 'beast', desc: '結網於北極元晶冰脈的寒蛛，蛛絲如霜刃，通體半透明元晶質地，吐出的寒霧能凍僵修士經脈。' },
-  { zone: 'w-renjie-tiannan', room: 'zhuimo-magnetic-vein', key: 'magnetic-light-beast', name: '磁光獸', level: 820, title: '墜魔谷磁光獸脈異獸', kind: 'beast', desc: '在磁光獸脈中吸納元磁之力異變的妖獸，四足踏地便有磁光流轉，能牽引敵手法寶偏斜失控。' },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-valley-gate', key: 'zhuimo-miasma-beast', name: '谷口煞氣獸', level: 240, title: '墜魔谷谷口煞氣獸', kind: 'beast', desc: '由墜魔谷谷口瀰漫的煞氣與山岩凝成的凶獸，周身黑霧翻滾，一雙紅瞳在霧中忽明忽暗。' },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-lingzhu-tree', key: 'lingzhu-tree-demon', name: '靈燭果樹妖', level: 265, title: '靈燭果古樹樹妖', kind: 'beast', desc: '數人合抱的靈燭果古樹生出靈智，枝幹如臂，果實燭火般明滅；靠近採果者常被藤鞭抽得皮開肉綻。' },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-abyss-mine', key: 'abyss-mine-maggot', name: '深礦魔蚯', level: 285, title: '墜魔谷深礦魔蚯', kind: 'beast', desc: '在墜魔谷深礦岩脈中蠕行的巨蚯，環節泛著暗金魔光，鑽石如穿泥，猛然竄出時帶起一片碎石。' },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-ice-vein', key: 'icevein-crystal-spider', name: '元晶冰蛛', level: 780, title: '北極元晶冰脈冰蛛', kind: 'beast', desc: '結網於北極元晶冰脈的寒蛛，蛛絲如霜刃，通體半透明元晶質地，吐出的寒霧能凍僵修士經脈。' },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-magnetic-vein', key: 'magnetic-light-beast', name: '磁光獸', level: 820, title: '墜魔谷磁光獸脈異獸', kind: 'beast', desc: '在磁光獸脈中吸納元磁之力異變的妖獸，四足踏地便有磁光流轉，能牽引敵手法寶偏斜失控。' },
 
-  // ── 落雲宗／魔道六宗（w-renjie-beiji）L640–L830 ────────────────────────
-  { zone: 'w-renjie-beiji', room: 'luoyun-bailing-peak', key: 'bailing-peak-hawk', name: '百靈峰妖鷹', level: 640, title: '落雲宗百靈峰妖鷹', kind: 'beast', desc: '棲於落雲宗百靈峰絕壁的青色妖鷹，雙翼展開近兩丈，俯衝時羽刃如刀，獵物無處可躲。' },
+  // ── 天南雲夢三派（落雲宗）與魔道六宗（w-renjie-tiannan）L640–L830 ──────────
+  { zone: 'w-renjie-tiannan', room: 'luoyun-bailing-peak', key: 'bailing-peak-hawk', name: '百靈峰妖鷹', level: 640, title: '落雲宗百靈峰妖鷹', kind: 'beast', desc: '棲於落雲宗百靈峰絕壁的青色妖鷹，雙翼展開近兩丈，俯衝時羽刃如刀，獵物無處可躲。' },
   { zone: 'w-renjie-beiji', room: 'xiaoji-ice-pavilion', key: 'ice-pavilion-frost-spirit', name: '冰閣霜靈', level: 760, title: '小極宮冰閣霜靈', kind: 'beast', desc: '小極宮冰閣千年寒氣凝成的霜靈，形似人形冰影，所過之處欄柱結霜，抬手便是冰棱飛射。' },
   { zone: 'w-renjie-beiji', room: 'xiaoji-sixwing-ice-cave', key: 'sixwing-frost-larva', name: '霜蚣幼蟲', level: 770, title: '六翼霜蚣冰穴幼蟲', kind: 'beast', desc: '六翼霜蚣巢穴中的幼蟲，指粗細卻生著透明晶翼，成群撲咬時寒毒入骨，修士亦須以真火相抗。' },
   { zone: 'w-renjie-beiji', room: 'xiaoji-baiyaoyi-hall', key: 'baiyaoyi-attendant', name: '白瑤怡侍女', level: 720, title: '小極宮白瑤怡別院侍女', kind: 'human', desc: '別院中侍奉白瑤怡的女修，素衣執劍，性情清冷；奉令考校來客身手時出手毫不含糊。' },
@@ -479,6 +550,28 @@ const WILDLIFE = Object.freeze([
   { zone: 'w-renjie-kunwu', room: 'qixuan-bridge', key: 'rainbow-bridge-spirit', name: '虹橋靈影', level: 950, title: '跨界虹橋靈影', kind: 'beast', desc: '跨界虹橋上流轉的空間靈影，形貌模糊不定，觸碰時空間微微扭曲，將人推離橋面。' },
   { zone: 'w-renjie-kunwu', room: 'space-node-storm-eye', key: 'stormeye-space-beast', name: '暴風眼空間獸', level: 960, title: '空間節點暴風眼空間獸', kind: 'beast', desc: '生存在空間節點暴風眼裂隙中的異獸，身軀半隱半現，每一次撲擊都帶起空間波紋。' },
   { zone: 'w-renjie-kunwu', room: 'ascension-rift', key: 'rift-spirit-guard', name: '裂隙靈衛', level: 980, title: '飛昇靈界裂隙靈衛', kind: 'beast', desc: '徘徊飛昇裂隙的靈衛，受靈界洩下的一縷靈氣滋養，通體靈光湛然，專逐妄圖擅越裂隙之輩。' },
+
+  // ── v126 人界 11 板塊補遺：天南雲夢／墜魔谷禁地／極北冰原／無邊海與陰冥之地 ──
+  { zone: 'w-renjie-tiannan', room: 'yunmeng-market', key: 'yunmeng-market-rogue', name: '雲夢坊市潑修', level: 300, title: '雲夢坊市潑皮散修', kind: 'human', desc: '在雲夢坊市攤位間遊蕩的散修，見外地客便抬價訛詐，袖裡藏著一柄短劍，翻臉比翻書還快。' },
+  { zone: 'w-renjie-tiannan', room: 'yunmeng-marsh', key: 'yunmeng-marsh-toad', name: '雲夢澤毒蟾', level: 310, title: '雲夢澤霧沼毒蟾', kind: 'beast', desc: '盤踞雲夢澤霧沼的巨蟾，背生黃綠毒囊，遇人便噴出一蓬濁綠毒霧，澤中水氣盡帶腥甜。' },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-spirit-eye-spring', key: 'spirit-eye-spring-sprite', name: '靈眼泉靈', level: 330, title: '墜魔谷靈眼之泉泉靈', kind: 'beast', desc: '靈眼之泉泉水凝成的精靈，形如透明水人，泉眼靈光流轉間便有水箭激射，觸之冰寒刺骨。' },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-bone-forest', key: 'bone-forest-ghoul', name: '妖林遊屍', level: 400, title: '妖林遊屍', kind: 'human', desc: '誤入枯骨妖林而屍變的散修，步履蹣跚卻力大無窮，指爪烏黑帶煞，見活人便撲。' },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-blood-marsh', key: 'blood-marsh-bloodworm', name: '血煞沼蟒', level: 450, title: '血煞泥沼血蟒', kind: 'beast', desc: '潛伏血煞泥沼的赤鱗巨蟒，張口時血沫翻湧，蛇信吞吐間帶起腥風，纏上修士便往泥底拖。' },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-space-rift', key: 'space-rift-void-beast', name: '裂空虛獸', level: 520, title: '墜魔谷空間裂縫異獸', kind: 'beast', desc: '自空間裂縫竄出的異獸，身軀半隱於扭曲時空之中，忽而在左忽而在右，利爪過處空間泛起細碎裂紋。' },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-seal-stele', key: 'seal-stele-stone-guard', name: '鎮魔石碑衛', level: 560, title: '鎮魔石碑石衛', kind: 'beast', desc: '鎮魔石碑旁的石靈衛，碑文靈光一閃便自石中甦醒，拳腳沉重如碑石砸落，煞氣難以撼動其分毫。' },
+  { zone: 'w-renjie-zhuimo', room: 'zhuimo-ancient-demon-altar', key: 'ancient-altar-demon-puppet', name: '封印古魔傀', level: 620, title: '古魔封印壇鎮壇古傀', kind: 'beast', desc: '古魔封印壇上鎮守封印的古魔傀儡，周身魔紋暗淡却仍流轉著上古煞氣，一舉一動皆有古魔餘威。' },
+  { zone: 'w-renjie-beiji', room: 'beiji-beast-plain', key: 'beiji-plain-ice-wolf', name: '極北冰原狼王', level: 780, title: '極北妖獸原冰狼王', kind: 'beast', desc: '率領冰狼群橫行極北妖獸原的雪白狼王，額生冰晶獨角，仰天一嘯便捲起漫天風雪。' },
+  { zone: 'w-renjie-beiji', room: 'beiji-ice-sea-altar', key: 'icesea-altar-frost-spirit', name: '冰海寒壇霜魅', level: 800, title: '冰海寒壇霜魅', kind: 'beast', desc: '冰海寒壇寒氣所化的霜魅，人形冰影在海風中時聚時散，笑聲清冷，呼出的寒氣能將法寶靈光凍裂。' },
+  { zone: 'w-renjie-beiji', room: 'xutian-outpost', key: 'xutian-outpost-puppet', name: '虛天殿前哨古傀', level: 840, title: '虛天殿前哨古傀', kind: 'beast', desc: '鎮守極北虛天殿前哨的上古傀儡，甲胄上凝著萬年霜華，聞警即動，鐵拳裹著冰火殘威。' },
+  { zone: 'w-renjie-wubianhai', room: 'wubian-mist-channel', key: 'mist-channel-fog-beast', name: '迷霧航道霧獸', level: 830, title: '無邊海迷霧航道霧獸', kind: 'beast', desc: '隱身於無邊海迷霧航道濃霧中的妖獸，唯見一雙幽綠獸瞳浮動，撲面而來的水腥霧氣令人神魂昏沉。' },
+  { zone: 'w-renjie-wubianhai', room: 'wubian-island', key: 'wubian-island-hermit', name: '無邊海孤島散修', level: 840, title: '無邊海孤島避世散修', kind: 'human', desc: '避居無邊海孤島的散修，衣袍破舊却眼神銳利，常年與海獸搏殺，出手狠辣不講情面。' },
+  { zone: 'w-renjie-wubianhai', room: 'wubian-storm-eye-array', key: 'storm-array-spirit', name: '古傳送陣陣靈', level: 860, title: '暴風眼古傳送陣陣靈', kind: 'beast', desc: '暴風眼古傳送陣靈光凝聚的陣靈，隨著陣紋明滅忽隱忽現，引動空間亂流牽扯修士身形。' },
+  { zone: 'w-renjie-wubianhai', room: 'wubian-tide-cave', key: 'tide-cave-crab-demon', name: '潮穴巨蟹妖', level: 845, title: '無邊海潮穴巨蟹妖', kind: 'beast', desc: '盤踞無邊海潮穴的巨型蟹妖，雙螯開合如鐵閘，甲殼上附著層層海苔與碎貝，橫行處潮水翻湧。' },
+  { zone: 'w-renjie-wubianhai', room: 'yinming-beast-valley', key: 'yinming-valley-soul-beast', name: '陰冥獸谷噬魂獸', level: 870, title: '陰冥獸谷噬魂獸', kind: 'beast', desc: '遊蕩陰冥獸谷的噬魂妖獸，形似無毛巨犬，脊背燃著幽綠鬼火，專噬修士神魂與靈光。' },
+  { zone: 'w-renjie-wubianhai', room: 'yinming-ghost-mist-rift', key: 'ghostmist-rift-wraith', name: '鬼霧裂口怨靈', level: 880, title: '鬼霧裂口怨靈', kind: 'beast', desc: '鬼霧裂口中徘徊不散的怨靈，哭聲忽遠忽近，陰風掠過便抽走活人一絲陽氣。' },
+  { zone: 'w-renjie-wubianhai', room: 'yinming-ferry', key: 'yinming-ferry-boatman', name: '陰冥渡船擺渡人', level: 890, title: '陰冥渡船擺渡人', kind: 'human', desc: '撐著烏篷船的陰冥擺渡人，斗笠壓得很低，只露出一截青灰下巴；船資是靈石，也是陽壽。' },
+  { zone: 'w-renjie-wubianhai', room: 'yinming-altar', key: 'yinming-altar-soul-guard', name: '陰冥祭台魂衛', level: 900, title: '陰冥祭台魂衛', kind: 'beast', desc: '守護陰冥祭台的古魂衛，手持殘破魂幡，幡動間陰氣凝成鎖鏈缠向來者。' },
+  { zone: 'w-renjie-wubianhai', room: 'yinming-bone-waste', key: 'yinming-bone-ossuary', name: '陰冥骨原骨妖', level: 910, title: '陰冥骨原骨妖', kind: 'beast', desc: '陰冥骨原無盡枯骨中爬起的骨妖，骨架拼湊如獸，眼眶中兩點魂火死死盯著生人。' },
 ]);
 
 export const RENJIE_WILDLIFE_NAMES = Object.freeze(WILDLIFE.map((x) => x.name));
@@ -733,7 +826,7 @@ export const RENJIE_GEOGRAPHY = Object.freeze(Object.fromEntries(
 ));
 
 /**
- * 掛載人界篇九大區域 168 房、24 門派、17 女角、全部 renjie 奇物與 v124 常規怪。冪等。
+ * 掛載人界篇 11 板塊 190 房、25 門派、17 女角、全部 renjie 奇物與常規怪。冪等。
  */
 export function installRenjieWorld(world) {
   if (!world?.protos) return { rooms: 0, portals: 0, zones: 0 };

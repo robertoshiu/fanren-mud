@@ -10,20 +10,20 @@ import { LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META } from '../core/
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const pureWorld = (seed = 42) => makeWorld({ pureLingjie: true, seed });
 
-test('v2.3 世界：11 大板塊 234 房、原有 32 房 ID 全部可達、板塊內互逆＋傳送陣全域連通', () => {
-  assert.equal(LINGJIE_ZONES.length, 11);
-assert.equal(LINGJIE_ROOM_COUNT, 234);
-  assert.equal(LINGJIE_BLOCKS.length, 11);
-const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 20, 'w-lingjie-fengyuan-clans': 20, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 24, 'w-lingjie-lingzu': 18, 'w-lingjie-wilds': 22, 'w-lingjie-mojie': 24, 'w-lingjie-guanghan': 16, 'w-lingjie-minghe': 18, 'w-lingjie-mojie-border': 18 };
+test('v1.26 世界：12 大板塊 266 房、原有 32 房 ID 全部可達、板塊內互逆＋傳送陣全域連通', () => {
+  assert.equal(LINGJIE_ZONES.length, 12);
+assert.equal(LINGJIE_ROOM_COUNT, 266);
+  assert.equal(LINGJIE_BLOCKS.length, 12);
+const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 24, 'w-lingjie-feiling': 18, 'w-lingjie-fengyuan-clans': 18, 'w-lingjie-diyuan': 18, 'w-lingjie-leiming': 22, 'w-lingjie-xuetian': 26, 'w-lingjie-lingzu': 22, 'w-lingjie-wilds': 26, 'w-lingjie-guanghan': 16, 'w-lingjie-minghe': 18, 'w-lingjie-mojie': 28 };
   assert.deepEqual(Object.fromEntries(LINGJIE_ZONES.map((z) => [z.id, Object.keys(z.rooms).length])), quotas);
-  assert.deepEqual(LINGJIE_BLOCKS.map((b) => b.levels), ['L1–L1368', 'L666–L2026', 'L666–L1850', 'L1111–L1920', 'L459–L1720', 'L987–L1950', 'L987–L2026', 'L1111–L2026', 'L1111–L2026', 'L1369–L2026', 'L1500–L2026']);
+  assert.deepEqual(LINGJIE_BLOCKS.map((b) => b.levels), ['L1–L1368', 'L666–L2026', 'L666–L1920', 'L666–L1850', 'L1111–L1920', 'L459–L1720', 'L987–L2026', 'L987–L1950', 'L987–L2026', 'L1111–L2026', 'L1369–L2026', 'L1500–L2026']);
   const w = pureWorld();
   const simLevels = w.d.sim.all().map((l) => l.level);
   const pyramid = (lo, hi) => simLevels.filter((L) => L >= lo && L <= hi).length;
-  assert.deepEqual([pyramid(15, 458), pyramid(459, 986), pyramid(987, 1368), pyramid(1369, 2010)], [30, 28, 21, 20], '99 位模擬玩家等級金字塔');
-  assert.equal(Math.min(...simLevels), 15);
-  assert.equal(Math.max(...simLevels), 2010);
-assert.equal(w.rooms.size, 234 + 168 + 369, '三界預載');
+  assert.deepEqual([pyramid(5, 458), pyramid(459, 986), pyramid(987, 1368), pyramid(1369, 2010), pyramid(2050, 4480)], [60, 66, 18, 14, 58], 'v126 三界 218 位模擬玩家等級金字塔');
+  assert.equal(Math.min(...simLevels), 5);
+  assert.equal(Math.max(...simLevels), 4480);
+assert.equal(w.rooms.size, 266 + 190 + 369, '三界預載');
   assert.deepEqual([...w.zones.keys()].filter((k) => k.startsWith('w-lingjie-')), Object.keys(quotas));
   assert.equal(w.validate().length, 0, w.validate().join('\n'));
   // 舊 32 ID（其中雷鳴、洗靈、廣寒三房已移隸 w-lingjie-leiming，舊位置用 world.room 別名相容）。
@@ -40,7 +40,7 @@ assert.equal(w.rooms.size, 234 + 168 + 369, '三界預載');
     'w-lingjie-mortal/border-inn': ['inn', 'shop'], 'w-lingjie-mortal/spirit-spring-creek': ['water'], 'w-lingjie-mortal/body-tempering-spring': ['temper', 'water'],
     'w-lingjie-mortal/taiyi-sun-hall': ['sect-hall'], 'w-lingjie-mortal/xiaoji-ice-palace': ['sect-hall'], 'w-lingjie-mortal/dayan-puppet-hall': ['sect-hall'], 'w-lingjie-mortal/tianmo-altar': ['sect-hall', 'temper'],
     'w-lingjie-tianyuan/wanyao-valley': ['sect-hall'], 'w-lingjie-tianyuan/tianling-palace': ['sect-hall'], 'w-lingjie-tianyuan/yaoxue-pool': ['temper'],
-    'w-lingjie-fengyuan-clans/juyuan-cliff': ['sect-hall', 'temper'], 'w-lingjie-leiming/thousand-thunder-core': ['temper'], 'w-lingjie-xuetian/blood-sha-temper-abyss': ['temper'], 'w-lingjie-lingzu/hualingge': ['sect-hall'], 'w-lingjie-wilds/zhenling-blood-pool': ['temper'], 'w-lingjie-mojie/sha-temper-pool': ['temper', 'water'],
+    'w-lingjie-wilds/juyuan-cliff': ['sect-hall', 'temper'], 'w-lingjie-leiming/thousand-thunder-core': ['temper'], 'w-lingjie-xuetian/blood-sha-temper-abyss': ['temper'], 'w-lingjie-lingzu/hualingge': ['sect-hall'], 'w-lingjie-wilds/zhenling-blood-pool': ['temper'], 'w-lingjie-mojie/sha-temper-pool': ['temper', 'water'],
   };
   for (const [id, flags] of Object.entries(expectedFlags)) {
     const room = w.room(id);
@@ -70,7 +70,7 @@ assert.equal(w.rooms.size, 234 + 168 + 369, '三界預載');
     const room = w.room(q.shift());
     for (const to of [...Object.values(room.exits), ...room.portals.map((po) => po.to)]) if (!seen.has(to)) { seen.add(to); q.push(to); }
   }
-assert.equal(seen.size, 234, '透過跨大陸傳送陣全域可達');
+assert.equal(seen.size, 266, '透過跨大陸傳送陣全域可達');
   assert.ok([...w.rooms.values()].some((r) => r.portals.length), '有跨域傳送陣');
   // 各等級帶都有怪物可練：低階到終局。
   const mobLevels = [...w.protos.values()].filter((p) => p._v21 && p.flags?.includes('animal') && !p.master && !p.flags.includes('nokill')).map((p) => p.level).sort((a, b) => a - b);

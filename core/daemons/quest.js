@@ -360,6 +360,56 @@ export default {
     }
   },
 
+  // v126：仙界前期六章（L2027–L2779）統一確保與進度快照（travel quest／UI／story 共用）：
+  // 相容 xianstory.earlyMainlineProgress／quests.xianEarlyDone／quests.xianjieDone／
+  // fanren.xianjie.story.early（events/steps），並把已完成章節同步回 quests.xianEarlyDone。
+  xianjieEarlyEnsure(p) {
+    if (!p?.isPlayer) return null;
+    const w = this.world;
+    const defs = xianjieEarlyMainline();
+    if (!defs.length) return null;
+    const xs = w?.d?.xianstory;
+    try { xs?.ensure?.(p); } catch { /* 選配 */ }
+    const q = p.quests || (p.quests = {});
+    if (!Array.isArray(q.xianEarlyDone)) q.xianEarlyDone = [];
+    if (q.xianjieDone && typeof q.xianjieDone === 'object' && !Array.isArray(q.xianjieDone)) {
+      for (const [k, v] of Object.entries(q.xianjieDone)) {
+        if (v && !q.xianEarlyDone.includes(k)) q.xianEarlyDone.push(k);
+      }
+    }
+    const legacy = (id) => q.xianEarlyDone.includes(id)
+      || (Array.isArray(q.xianjieDone) ? q.xianjieDone.includes(id) : !!(q.xianjieDone && q.xianjieDone[id]));
+    const raw = p.fanren?.xianjie?.story?.early || null;
+    let pr = null;
+    try { pr = xs?.earlyMainlineProgress?.(p) || null; } catch { pr = null; }
+    const chapters = defs.map((ch) => {
+      const fromPr = pr?.chapters?.find((c) => c.id === ch.id) || null;
+      const steps = (ch.steps || []).map((step, i) => {
+        const key = `${ch.id}:${i + 1}`;
+        const done = !!(fromPr?.steps?.[i]?.done || raw?.steps?.[key]);
+        return { ...step, index: i + 1, key, done };
+      });
+      const done = !!(fromPr?.done || legacy(ch.id) || raw?.events?.[ch.id]
+        || (steps.length > 0 && steps.every((s) => s.done)));
+      return {
+        ...ch, done, steps,
+        currentStepIndex: done ? steps.length : Math.max(0, steps.findIndex((s) => !s.done)),
+      };
+    });
+    for (const ch of chapters) if (ch.done && !q.xianEarlyDone.includes(ch.id)) q.xianEarlyDone.push(ch.id);
+    const doneCount = chapters.filter((c) => c.done).length;
+    const total = chapters.length;
+    const current = chapters.find((c) => !c.done) || null;
+    const nextStep = current ? (current.steps.find((s) => !s.done) || null) : null;
+    const group = XIANJIE_STORIES.XIANJIE_EARLY_GROUP || { key: 'early', name: '仙界前期引導', levels: 'L2027–L2779' };
+    const nextHint = nextStep?.hint || current?.hint || '前期六章已全部完成，可續行 L2780+ 三大劇情高潮。';
+    return {
+      key: group.key, name: group.name, levels: group.levels,
+      total, done: doneCount, complete: doneCount >= total,
+      chapters, current, nextStep, nextHint,
+    };
+  },
+
   current(p) {
     // 第三章的自訂條件（章節／境界／宗師）與即時完成：任何讀取當前主線的地方都會先檢查一次。
     // _checkingMain 防止 complete() 內再次呼叫 current() 造成遞迴。

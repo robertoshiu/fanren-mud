@@ -7,7 +7,7 @@ import { XIANJIE_REGIONS, XIANJIE_CHARACTERS, XIANJIE_SECT_FAMILIES } from './xi
 import { FAMILIES } from '../realms.js';
 import { XIANJIE_ITEMS, installXianjieItems } from './xianjie-items.js';
 import { XIANJIE_ARTS, XIANJIE_SECT_FORCES, installXianjieArts } from './xianjie-arts.js';
-import { XIANJIE_FILL_NPCS } from './xianjie-fill.js';
+import { XIANJIE_FILL_NPCS, XIANJIE_FILL_V126, installXianjieFillItems } from './xianjie-fill.js';
 import {
   MINGHAN_ROOM_DEFS, MINGHAN_NPCS, MINGHAN_EXTRA_SPAWNS, MINGHAN_ITEM_IDS,
   installMinghanItems, installMinghanArts,
@@ -608,10 +608,14 @@ export const XIANJIE_ZONE_DEFS = Object.freeze(XIANJIE_ZONE_IDS.map((zoneId) => 
     const key = fullId.split('/')[1];
     if (!zone.npcs[key]) zone.npcs[key] = enrichNpcDef(zoneId, key, def);
   }
-  // v124 仙界板塊內容填充：常規練功怪、商店／客棧掌櫃、引路人與仙界專屬掉落。
-  for (const spec of XIANJIE_FILL_NPCS[zoneId] || []) {
+  // v124/v126 仙界板塊內容填充：常規練功怪、商店／客棧掌櫃、引路人與仙界專屬掉落；
+  // v126 追加 147 間空房四類模板 NPC（仙城／宗門／荒原秘境／高階禁地精英）。
+  const fillSpecs = [...(XIANJIE_FILL_NPCS[zoneId] || []), ...(XIANJIE_FILL_V126[zoneId] || [])];
+  for (const spec of fillSpecs) {
     if (zone.npcs[spec.key]) continue;
-    zone.npcs[spec.key] = buildFillNpc(zoneId, spec);
+    const npcDef = buildFillNpc(zoneId, spec);
+    if (String(spec.key || '').startsWith('v126-')) npcDef._v126 = true;
+    zone.npcs[spec.key] = npcDef;
     const room = spec.room && zone.rooms[spec.room];
     if (room && !room.spawns.some((s) => s.npc === spec.key)) room.spawns.push({ npc: spec.key, max: 1 });
   }
@@ -649,6 +653,7 @@ export function installXianjieWorld(world) {
   installMinghanArts(world.content?.skills);
   installStoryItems(world);
   installWuchangCatalogItems(world);
+  installXianjieFillItems(world);
   world.xianjieInstalled = true;
   for (const zone of XIANJIE_ZONE_DEFS) {
     if (!world.zones.has(zone.id)) world.mountZone(zone, { reset: false });

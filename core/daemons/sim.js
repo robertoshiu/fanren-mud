@@ -9,36 +9,102 @@ import { Npc } from '../entity.js';
 import { makeRng } from '../rng.js';
 import { pad } from '../text.js';
 import { REALMS } from '../realms.js';
+// v126：三界（人界 25 派 82 位＋靈界 22 派 78 位＋仙界 17 派 58 位）模擬玩家總表，於純三界世界啟用。
+import { SANJIE_SIM_SECTS, SANJIE_ZONE_FALLBACKS, SANJIE_SIM_PLAYER_COUNT } from '../content/sanjie-sim.js';
 // 舊星團／人界模擬玩家內容由共用入口 core/index.js 注入 world.legacySimSects；
 // 純靈界入口不載入該檔，只使用 lingjie.install 掛上的 99 位靈界模擬玩家。
 
 export default {
   RESPAWN_SEC: 540, // 陣亡後 9 分鐘才重生
-  // v2.1：22 個靈界師門合計 99 位模擬玩家（最多天淵外門 6 位），故每團上限放寬到 6。
+  // v2.1：舊星團／人界共享世界沿用 22 個靈界師門 99 位模擬玩家，故每團上限放寬到 6；
+  // v126 三界 64 派嚴格 2–5 人（最多 5），總數 218。
   MAX_PER_SECT: 6,
   MAX_ALLIES: 4,
   ALLY_GAP: 5, // 結盟討伐的目標要比玩家高 5 級以上（含 5 級，和隔壁房間的危險警示同一個門檻）
+  // v126 效能分片：三界模擬玩家依位面（人界／靈界／仙界）分片心跳。
+  // 線上玩家所在位面每 tick 優先驅動；其他位面每 5 tick 輪詢一次（相位錯開，5 tick 內必輪到、無漏）。
+  SHARD_PLANES: ['renjie', 'lingjie', 'xianjie'],
+  SHARD_PHASE: { renjie: 0, lingjie: 1, xianjie: 2 },
+  SHARD_COLD_EVERY: 5,
 
   init(world) {
     this.world = world;
     this.rng = makeRng(20261215);
     this.respawnAt = new Map(); // protoId → 可以重生的 pulse
+    this._sanjieSects = null;
+    this._sanjieSig = '';
+    this._syncing = false;
+    this._sectMap = null;
+    this._sectMapList = null;
+    this._zoneCache = { sig: '', map: new Map() };
+    this._tickPulse = null;
+    this._tick = 0;
+    this._hotTick = null;
+    this._hotPlanes = new Set();
+    this._driveCounts = { renjie: 0, lingjie: 0, xianjie: 0 };
+    this._skipCounts = { renjie: 0, lingjie: 0, xianjie: 0 };
   },
 
   sects() {
+    if (this.sanjieActive()) {
+      if (!this._syncing) this.syncSanjie();
+      return this._sanjieSects || [];
+    }
     const extra = this.world?.lingjieSimSects || [];
     if (this.world?.pureLingjie) return [...extra];
     const legacy = this.world?.legacySimSects || [];
     return extra.length ? [...legacy, ...extra] : legacy;
   },
 
+  // v126：三界模擬玩家（64 派 218 位）只在三界世界（純靈界單機預載三界）或明確啟用時取代舊模擬玩家表。
+  sanjieActive() {
+    return !!(this.world && (this.world.pureLingjie || this.world.sanjieSim));
+  },
+
   sect(id) {
-    return this.sects().find((s) => s.id === id) || null;
+    const list = this.sects();
+    if (this._sectMapList !== list) {
+      this._sectMap = new Map(list.map((s) => [s.id, s]));
+      this._sectMapList = list;
+    }
+    return this._sectMap.get(id) || null;
   },
 
   // 門派活動的區域：zones（幾個區域，例如王國本土）或 zone 一個
   zonesOf(sect) {
-    return sect.zones || [sect.zone];
+    const declared = sect.zones || [sect.zone];
+    if (!sect.sanjie) return declared;
+    return this.effectiveZones(sect);
+  },
+
+  // v126：三界門派的主城板塊若尚未建立（板塊施工／拆分中），以同一位面的既有板塊 fallback，
+  // 保留 sect.zone 宣告名稱，不跨位面、不傳送到 undefined 房。
+  effectiveZones(sect) {
+    const w = this.world;
+    const declared = sect.zones || [sect.zone];
+    const sig = `${w.zones.size}:${w.rooms.size}`;
+    if (this._zoneCache.sig !== sig) this._zoneCache = { sig, map: new Map() };
+    const cached = this._zoneCache.map.get(sect.id);
+    if (cached) return cached;
+    const hasRooms = (z) => (w.zones.get(z)?.rooms?.length || 0) > 0;
+    const hasActive = (z) => (w.zones.get(z)?.rooms || []).some((r) => !r.has('safe'));
+    const realm = sect.realm || /^w-(renjie|lingjie|xianjie)-/.exec(String(sect.zone || ''))?.[1];
+    let out = declared.filter(hasRooms);
+    if (!out.length) {
+      const tries = [...(sect.fallbackZones || []), ...(SANJIE_ZONE_FALLBACKS[realm] || [])];
+      for (const z of tries) if (hasRooms(z)) { out = [z]; break; }
+      if (!out.length && realm) {
+        const any = [...w.zones.keys()].find((z) => z.startsWith(`w-${realm}-`) && hasRooms(z));
+        if (any) out = [any];
+      }
+    }
+    if (out.length && !out.some(hasActive)) {
+      const alt = [...(sect.fallbackZones || [])].find(hasActive);
+      if (alt) out = [alt];
+    }
+    const frozen = out.length ? out : declared;
+    this._zoneCache.map.set(sect.id, frozen);
+    return frozen;
   },
 
   // 門派的活動範圍：這些區域裡所有不是清靜之地（safe）的房間，練功路線、城鎮、野外都會走到
@@ -62,6 +128,7 @@ export default {
   },
 
   all() {
+    if (this.sanjieActive() && !this._syncing) this.syncSanjie();
     return [...this.world.livings].filter((l) => l.sim && l.env && !l.dead);
   },
 
@@ -76,9 +143,7 @@ export default {
   spawnAll() {
     for (const s of this.sects()) {
       // 在門派的大本營（zone）出生，之後才慢慢走遍整個活動範圍
-      const all = this.region(s);
-      const home = all.filter((r) => r.zone === s.zone);
-      const rooms = home.length ? home : all;
+      const rooms = this.spawnRooms(s);
       if (!rooms.length) continue;
       let n = 0;
       for (const m of s.members) {
@@ -93,15 +158,131 @@ export default {
     }
   },
 
+  // v126：生成候選房＝本派主城板塊內非清靜房；主城 zone 尚未建立／全為安全房時往同 realm fallback。
+  spawnRooms(sect) {
+    const all = this.region(sect);
+    const home = all.filter((r) => r.zone === sect.zone);
+    if (home.length) return home;
+    if (all.length) return all;
+    for (const z of sect.fallbackZones || []) {
+      const rooms = (this.world.zones.get(z)?.rooms || []).filter((r) => !r.has('safe'));
+      if (rooms.length) return rooms;
+    }
+    return [];
+  },
+
+  // ---------- v126：三界模擬玩家（64 派 218 位）同步 ----------
+  sanjieRealms() {
+    const w = this.world;
+    return ['renjie', 'lingjie', 'xianjie'].filter((r) => (r === 'renjie' ? w.renjieInstalled : r === 'lingjie' ? w.lingjieInstalled : w.xianjieInstalled));
+  },
+
+  // 依世界目前已掛載的位面（靈界／人界／仙界）裁出模擬玩家表並補齊原型與場上實例。
+  // 只在位面清單或房間規模變動時重跑；之後 sects()/all() 皆為 O(1) 檢查。
+  syncSanjie() {
+    const w = this.world;
+    if (!w || this._syncing) return;
+    if (!this.sanjieActive()) return;
+    const realms = this.sanjieRealms();
+    const sig = `${realms.join(',')}|${w.zones.size}:${w.rooms.size}`;
+    if (this._sanjieSig === sig && this._sanjieSects) return;
+    this._syncing = true;
+    try {
+      this._sanjieSig = sig;
+      const active = new Set(realms);
+      this._sanjieSects = SANJIE_SIM_SECTS.filter((s) => active.has(s.realm));
+      w.sanjieSimSects = this._sanjieSects;
+      w.sanjieSimRealms = [...realms];
+      w.sanjieSimPlayerCount = SANJIE_SIM_PLAYER_COUNT;
+      this._sectMap = null;
+      this._sectMapList = null;
+      this._zoneCache = { sig: '', map: new Map() };
+      this.installSanjieProtos(this._sanjieSects);
+      // 清掉舊世代模擬玩家（含 v2.1 舊靈界 99 位與多餘成員），依三界總表重新生成。
+      for (const l of [...w.livings]) if (l.sim) w.removeLiving(l);
+      this.respawnAt.clear();
+      this.spawnAll();
+    } finally {
+      this._syncing = false;
+    }
+  },
+
+  // 安裝三界模擬玩家原型：只放進位面已載入且技能／物品原型齊備的欄位（缺項自動略過，不產生壞參照）。
+  installSanjieProtos(sects = this._sanjieSects || []) {
+    const w = this.world;
+    if (!w?.protos) return 0;
+    const skills = w.content?.skills || {};
+    const has = (ref) => !!ref && w.protos.has(w.resolveId('sim', ref));
+    const canonical = new Set();
+    for (const sect of sects) for (const m of sect.members) canonical.add(`sim/${sect.id}-${m.key}`);
+    // 只清掉本模組管轄的三界門派舊原型（其他世界／舊星團 legacy sim 不動）。
+    const managed = new Set(SANJIE_SIM_SECTS.map((s) => s.id));
+    for (const [pid, p] of [...w.protos]) {
+      if (!p?.sim || !String(pid).startsWith('sim/')) continue;
+      if (managed.has(p.sim.sect) && !canonical.has(pid)) w.protos.delete(pid);
+    }
+    let n = 0;
+    for (const sect of sects) {
+      const protoSkills = {};
+      for (const [k, v] of Object.entries(sect.skills || {})) if (skills[k]) protoSkills[k] = v;
+      if (!protoSkills.force) protoSkills.force = 10;
+      const protoEnable = {};
+      for (const [cat, art] of Object.entries(sect.enable || {})) if (skills[art]) protoEnable[cat] = art;
+      const wear = (sect.wear || []).filter(has);
+      const drops = [
+        ...(sect.manual ? [{ item: sect.manual, chance: 0.2 }] : []),
+        ...(sect.bonusDrops || []),
+        { item: 'common/salve', chance: 0.4 },
+        { item: 'common/neili-pill', chance: 0.25 },
+        { item: 'common/dry-ration', chance: 0.3 },
+      ].filter((d) => has(d.item));
+      for (const m of sect.members) {
+        const id = `sim/${sect.id}-${m.key}`;
+        const eng = String(m.eng || '').toLowerCase();
+        const proto = {
+          name: m.name, title: `〔模擬玩家〕${sect.name}・${m.rank}`,
+          ids: [eng, m.name, `${eng} sim`, 'sim', '模擬玩家'],
+          desc: `一位${sect.name}${m.rank ? `的${m.rank}` : '弟子'}（${m.gender === 'female' ? '女' : '男'}），在${sect.world || ''}本宗門一帶歷練；身上帶有本派功法與補給。`,
+          gender: m.gender, level: 10,
+          skills: protoSkills, enable: protoEnable,
+          ...(has(sect.weapon) ? { weapon: sect.weapon } : {}),
+          ...(wear.length ? { wear } : {}),
+          attackMsgs: [
+            `$N使出${sect.name}的本門招式，靈光直取$n的$l！`,
+            `$N身形一晃，一招${sect.name}絕學攻向$n的$l。`,
+            `$N運起本門內功，掌風與靈光同時掃向$n的$l！`,
+          ],
+          drops,
+          flags: sect.realm === 'lingjie' ? ['sim', 'lingjie'] : ['sim'],
+          ...(sect.realm === 'lingjie' ? { _lingjie: true } : {}),
+          ...(sect.realm === 'xianjie' ? { _xianjie: true } : {}),
+          sim: { sect: sect.id, member: m.key, realm: sect.realm, rank: m.rank },
+          id, kind: 'npc', zone: 'sim',
+        };
+        w.protos.set(id, proto);
+        n++;
+      }
+    }
+    return n;
+  },
+
   spawn(sect, id, rooms = this.region(sect)) {
+    const open = (rooms || []).filter((r) => r && !r.has('safe'));
+    if (!open.length) return null;
     const npc = this.world.clone(id);
-    const room = this.rng.pick(rooms);
-    npc.sim = { sect: sect.id, ...(String(sect.id).startsWith('lj-') ? { lingjie: true } : {}) };
+    const room = this.rng.pick(open);
+    const member = sect.members?.find((m) => `sim/${sect.id}-${m.key}` === id);
+    const realm = sect.realm || (String(sect.id).startsWith('lj-') ? 'lingjie' : String(sect.id).startsWith('xian-') ? 'xianjie' : String(sect.id).startsWith('rj-') ? 'renjie' : null);
+    npc.sim = {
+      sect: sect.id,
+      ...(String(sect.id).startsWith('lj-') ? { lingjie: true } : {}),
+      ...(realm ? { realm, plane: realm } : {}),
+      ...(member?.rank ? { rank: member.rank, rankIndex: member.rankIndex } : {}),
+    };
     npc.gold = this.rng.range(20, 80);
     npc.moveTo(room);
     // 等級：在這條路線的怪物等級範圍內隨機；不因玩家在場而壓低（放開等級限制）
     const [lo, hi] = this.regionLevels(sect);
-    const member = sect.members?.find((m) => `sim/${sect.id}-${m.key}` === id);
     const L = Number.isFinite(member?.level) ? member.level : lo + this.rng.int(hi - lo + 1);
     this.setLevel(npc, L);
     npc.hp = npc.maxHp;
@@ -143,14 +324,76 @@ export default {
     npc.hp = Math.max(1, Math.round(npc.maxHp * ratio));
   },
 
+  // ---------- v126 效能分片心跳 ----------
+  // tick 以心跳（每 8 pulse）為單位遞增；同一 heartbeat 內所有 act 共用同一個 tick 與熱點快取。
+  tick() {
+    const pulse = this.world?.pulses ?? 0;
+    if (this._tickPulse !== pulse) {
+      this._tickPulse = pulse;
+      this._tick = (this._tick || 0) + 1;
+      this._hotTick = null;
+    }
+    return this._tick || 1;
+  },
+
+  planeOf(sect) {
+    if (!sect) return null;
+    if (sect.realm) return sect.realm;
+    const m = /^w-(renjie|lingjie|xianjie)-/.exec(String(sect.zone || ''));
+    return m ? m[1] : null;
+  },
+
+  // 線上玩家（非鬼魂）所在的三界位面；每 tick 最多掃一次 players（O(玩家數)，非 O(模擬玩家數)）。
+  hotPlanes() {
+    const t = this.tick();
+    if (this._hotTick === t) return this._hotPlanes;
+    const hot = new Set();
+    for (const p of this.world?.players?.values?.() || []) {
+      if (p.ghost) continue;
+      const m = /^w-(renjie|lingjie|xianjie)-/.exec(String(p.room()?.zone || ''));
+      if (m) hot.add(m[1]);
+    }
+    this._hotPlanes = hot;
+    this._hotTick = t;
+    return hot;
+  },
+
+  // 這 tick 是否驅動這位模擬玩家：舊世界（legacy／共享靈界）照舊每 tick；三界 64 派依位面分片。
+  // 線上玩家所在位面每 tick 都驅動；其他位面每 5 tick 輪詢一次（相位錯開，確保 5 tick 內至少一次、無漏）。
+  shouldDrive(npc, sect) {
+    if (!sect?.sanjie) return true;
+    const plane = this.planeOf(sect);
+    if (!plane) return true;
+    if (this.hotPlanes().has(plane)) return true;
+    const every = this.SHARD_COLD_EVERY || 5;
+    return this.tick() % every === (this.SHARD_PHASE?.[plane] ?? 0) % every;
+  },
+
+  shardStats() {
+    return {
+      tick: this._tick || 0,
+      driven: { ...this._driveCounts },
+      skipped: { ...this._skipCounts },
+      hot: [...(this._hotPlanes || [])],
+    };
+  },
+
   // ---------- 行為（每次心跳，沒在打架時） ----------
   act(npc) {
     const room = npc.room();
     const sect = this.sect(npc.sim?.sect);
     if (!room || !sect) return;
     if (npc.ally) return this.allyAct(npc, room);
+    const plane = sect.sanjie ? this.planeOf(sect) : null;
+    if (!this.shouldDrive(npc, sect)) {
+      if (plane && plane in this._skipCounts) this._skipCounts[plane]++;
+      return;
+    }
+    if (plane && plane in this._driveCounts) this._driveCounts[plane]++;
     if (!this.inRegion(sect, room)) {
-      const back = this.rng.pick(this.region(sect));
+      const inArea = this.region(sect);
+      const pool = inArea.length ? inArea : this.spawnRooms(sect);
+      const back = pool.length ? this.rng.pick(pool) : null;
       if (back) this.world.d.move.moveLiving(npc, back, 'out', { silent: true });
       return;
     }

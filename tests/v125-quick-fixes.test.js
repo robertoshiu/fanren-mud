@@ -105,9 +105,11 @@ test('v125 3：travel quest 依位面導向人界／仙界／靈界主線，不�
     const c = await mk(w, 'xjtravel', '4');
     const out = strip(await c.cmd('travel quest'));
     assert.doesNotMatch(out, /找不到「?quest/);
-    assert.match(out, /仙界主線/);
-    assert.match(out, /修羅城/);
-    assert.match(out, /外城門/);
+    // v126：L2027 仙界新角先導向前期六章第一章目標（落魄山谷），不再直接跳修羅城外城門。
+    assert.match(out, /仙界前期引導/);
+    assert.match(out, /前期 1/);
+    assert.match(out, /落魄山谷/);
+    assert.doesNotMatch(out, /修羅城外城門/);
   }
   {
     const w = makeWorld(PURE);
@@ -124,17 +126,18 @@ test('v125 4：青元宮／洗煞池外圍重名去歧義，保留 roomAliases �
   const w = makeWorld(PURE);
   const p = { room: () => w.room('w-lingjie-mortal/border-town') };
   const byName = (n) => [...w.rooms.values()].filter((r) => r.name === n).map((r) => r.id);
-  // 人族青元宮只剩魔界聖域 canonical；天淵城舊房改名
+  // v126：重複人族青元宮已併入天淵城青元行宮（舊 mojie id 走 roomAliases）
   assert.equal(w.room('w-lingjie-tianyuan/qingyuan-palace')?.name, '天淵城・青元行宮');
-  assert.deepEqual(byName('人族青元宮'), ['w-lingjie-mojie/qingyuan-palace']);
-  assert.equal(w.d.nav.resolve(p, '人族青元宮'), 'w-lingjie-mojie/qingyuan-palace');
-  assert.equal(w.d.nav.resolve(p, '青元宮'), 'w-lingjie-mojie/qingyuan-palace');
+  assert.deepEqual(byName('人族青元宮'), []);
+  assert.equal(w.room('w-lingjie-mojie/qingyuan-palace')?.id, 'w-lingjie-tianyuan/qingyuan-palace');
+  assert.equal(w.d.nav.resolve(p, '人族青元宮'), 'w-lingjie-tianyuan/qingyuan-palace');
+  assert.equal(w.d.nav.resolve(p, '青元宮'), 'w-lingjie-tianyuan/qingyuan-palace');
   assert.equal(w.d.nav.resolve(p, '天淵城・青元行宮'), 'w-lingjie-tianyuan/qingyuan-palace');
   // 洗煞池外圍：魔界邊境房改名，仙界洗煞池外圍維持
   assert.equal(w.room('w-lingjie-mojie-border/sha-temper-outer')?.name, '魔界邊境・洗煞古池外圍');
   assert.deepEqual(byName('洗煞池外圍'), ['w-xianjie-huijie/xisha-outer-ring']);
   // 仙界／魔界邊境的洗煞池地標導航不歧義
-  assert.equal(w.d.nav.resolve(p, '洗煞池'), 'w-lingjie-mojie-border/sha-temper-pool');
+  assert.equal(w.d.nav.resolve(p, '洗煞池'), 'w-lingjie-mojie/sha-temper-pool');
   assert.equal(w.d.nav.resolve(p, '洗煞池外圍'), 'w-xianjie-huijie/xisha-outer-ring');
   // 魔界邊境深層房（floor -1）不參與 nav 名稱檢索（既有規則），但房名與 id 仍存在
   assert.ok(w.room('w-lingjie-mojie-border/sha-temper-outer'));
@@ -205,12 +208,12 @@ test('v125 7：lingjie.js 地標與 roomAliases 改用新 canonical full id，�
   }
   // 代表性地標導航不再落到舊 zone
   const p = { room: () => w.room('w-lingjie-mortal/border-town') };
-  assert.equal(w.d.nav.resolve(p, '洗煞池'), 'w-lingjie-mojie-border/sha-temper-pool');
-  assert.equal(w.d.nav.resolve(p, '魔劫前線'), 'w-lingjie-mojie-border/majie-frontline');
-  assert.equal(w.d.nav.resolve(p, '地淵入口'), 'w-lingjie-leiming/diyuan-gate');
+  assert.equal(w.d.nav.resolve(p, '洗煞池'), 'w-lingjie-mojie/sha-temper-pool');
+  assert.equal(w.d.nav.resolve(p, '魔劫前線'), 'w-lingjie-mojie/majie-frontline');
+  assert.equal(w.d.nav.resolve(p, '地淵入口'), 'w-lingjie-diyuan/diyuan-gate');
   assert.equal(w.d.nav.resolve(p, '冥河陰潭'), 'w-lingjie-minghe/minghe-bank');
   assert.equal(w.d.nav.resolve(p, '廣寒界殘門'), 'w-lingjie-guanghan/guanghan-ruin');
   assert.equal(w.d.nav.resolve(p, '木族聖樹林'), 'w-lingjie-lingzu/muzu-sacred-grove');
-  assert.equal(w.d.nav.resolve(p, '聯軍補給營'), 'w-lingjie-mojie-border/allied-supply-camp');
-  assert.equal(w.d.nav.resolve(p, '涅槃聖祖前殿'), 'w-lingjie-mojie-border/nirvana-front-hall');
+  assert.equal(w.d.nav.resolve(p, '聯軍補給營'), 'w-lingjie-mojie/allied-supply-camp');
+  assert.equal(w.d.nav.resolve(p, '涅槃聖祖前殿'), 'w-lingjie-mojie/nirvana-front-hall');
 });

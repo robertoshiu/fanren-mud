@@ -3,6 +3,7 @@
 import { LANDMARKS, AREAS, ROUTES, PLANET_OF_ZONE, PLANET_NAMES, PORT_OF_PLANET } from '../content/atlas.js';
 import { RENJIE_MAINLINE } from '../content/renjie-stories.js';
 import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-stories.js';
+import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
 import { DIR_NAMES, pad, cnum } from '../text.js';
 
 const RECALL_COOLDOWN = 600; // 秒
@@ -107,6 +108,17 @@ export default {
     return null;
   },
 
+  // 以短 key（例如 linghuan-road-bandit）找仙界 NPC proto full id（擊殺目標導航用）。
+  _protoIdByKey(key) {
+    if (!key) return null;
+    const direct = this.world.protos.get(key);
+    if (direct?.kind === 'npc') return direct.id;
+    for (const [id, pr] of this.world.protos) {
+      if (pr?.kind === 'npc' && id.endsWith(`/${key}`)) return id;
+    }
+    return null;
+  },
+
   // 怪物會掉落這個物品的房間（collect 任務導航用）
   dropRoomOf(itemId) {
     for (const p of this.world.protos.values()) {
@@ -144,12 +156,66 @@ export default {
     return null;
   },
 
+  // v126：仙界 travel quest 兩階段導航：
+  // 1) 前期六章（L2027–L2779，XIANJIE_EARLY_MAINLINE）未完成前，只導向進行中章節第一個
+  //    未達成步驟的目標房（或尚未擊殺目標所在房），不再直接跳修羅城外城門。
+  // 2) 前期六章完成後，依序銜接 v120 STORY_EVENTS（修羅城／金源／太歲）與 v119 MINGHAN_EVENTS。
+  xianjieEarlyProgress(me) {
+    try {
+      const q = this.world.d.quest;
+      if (typeof q?.xianjieEarlyEnsure === 'function') return q.xianjieEarlyEnsure(me);
+    } catch { /* 選配 */ }
+    try { return this.world.d.xianstory?.earlyMainlineProgress?.(me) || null; } catch { return null; }
+  },
+
+  xianjieKillsOf(me) {
+    const out = {};
+    const raw = me?.fanren?.xianjie?.story?.early?.kills;
+    if (raw && typeof raw === 'object') Object.assign(out, raw);
+    try {
+      const kills = this.world.d.xianstory?.ensure?.(me)?.early?.kills;
+      if (kills && typeof kills === 'object') Object.assign(out, kills);
+    } catch { /* 選配 */ }
+    return out;
+  },
+
   xianjieQuestRoom(me) {
+    const w = this.world;
+    // 第一階段：前期六章（L2027–L2779）
+    const early = this.xianjieEarlyProgress(me);
+    if (early && !early.complete) {
+      const ch = early.current || (early.chapters || []).find((c) => !c.done) || null;
+      if (ch) {
+        const step = (ch.steps || []).find((s) => !s.done) || null;
+        if (step) {
+          const kills = this.xianjieKillsOf(me);
+          for (const k of step.kills || []) {
+            if (!(Number(kills[k]) > 0)) {
+              const protoId = this._protoIdByKey(k);
+              const roomId = protoId ? this.spawnRoomOf(protoId) : null;
+              if (roomId) return roomId;
+            }
+          }
+          if (step.room && w.room(step.room)) return step.room;
+        }
+        if (ch.room && w.room(ch.room)) return ch.room;
+      }
+      const firstRoom = (early.chapters || []).map((c) => c.room).find((rid) => rid && w.room(rid));
+      if (firstRoom) return firstRoom;
+    }
+    // 第二階段：三大劇情高潮（修羅城／金源仙宮／太歲仙府）
     let st = null;
-    try { st = this.world.d.xianstory?.progress?.(me) || null; } catch { st = null; }
+    try { st = w.d.xianstory?.progress?.(me) || null; } catch { st = null; }
     const events = st?.events || {};
     const ev = STORY_EVENTS.find((e) => !events[e.id]);
-    return ev && this.world.room(ev.room) ? ev.room : null;
+    if (ev && w.room(ev.room)) return ev.room;
+    // 第二階段續：冥寒仙府九大事件（v119）
+    let mhEvents = me?.fanren?.xianjie?.minghan?.events || null;
+    if (!mhEvents) {
+      try { mhEvents = w.d.lingjie?.minghanState?.(me)?.events || null; } catch { mhEvents = null; }
+    }
+    const mev = MINGHAN_EVENTS.find((e) => !(mhEvents || {})[e.id]);
+    return mev && w.room(mev.room) ? mev.room : null;
   },
 
   questBrief(me) {
@@ -168,15 +234,40 @@ export default {
       return `{HIY}【人界主線・${chapter.chapter}】${chapter.label}（${doneCount}/${rooms.length + kills.length}）{NOR}｜${chapter.hint}\n`;
     }
     if (plane === 'xianjie') {
+      const early = this.xianjieEarlyProgress(me);
+      if (early && !early.complete) {
+        const ch = early.current || (early.chapters || []).find((c) => !c.done) || null;
+        if (ch) {
+          const step = early.nextStep || (ch.steps || []).find((s) => !s.done) || null;
+          const target = this.xianjieQuestRoom(me);
+          const targetName = target ? (this.world.room(target)?.name || target) : '';
+          const stepText = step
+            ? `下一步 前期 ${ch.chapter}・${step.id || `步驟${step.index || 1}`}：${step.desc}${targetName ? `（目標：${targetName}｜${target}）` : ''}`
+            : (ch.hint || ch.desc || '');
+          return `{HIY}【仙界前期引導・前期 ${ch.chapter}】${ch.label || ch.name}（進度 ${early.done}/${early.total} 章）{NOR}｜${stepText}\n`;
+        }
+      }
       let st = null;
       try { st = this.world.d.xianstory?.progress?.(me) || null; } catch { st = null; }
       const events = st?.events || {};
       const ev = STORY_EVENTS.find((e) => !events[e.id]);
-      if (!ev) return '{HIG}【仙界主線・三大劇情】已全部完成。{NOR}\n';
-      const g = STORY_GROUPS[ev.group];
-      const list = STORY_EVENTS.filter((e) => e.group === ev.group);
-      const doneN = list.filter((e) => events[e.id]).length;
-      return `{HIY}【仙界主線・${g?.name || ev.group}】進度 ${doneN}/${list.length}｜下一步 ${storyEventLabel(ev)}・${ev.name}（${ev.levels}）{NOR}\n`;
+      if (ev) {
+        const g = STORY_GROUPS[ev.group];
+        const list = STORY_EVENTS.filter((e) => e.group === ev.group);
+        const doneN = list.filter((e) => events[e.id]).length;
+        return `{HIY}【仙界主線・${g?.name || ev.group}】進度 ${doneN}/${list.length}｜下一步 ${storyEventLabel(ev)}・${ev.name}（${ev.levels}）{NOR}\n`;
+      }
+      let mhEvents = me?.fanren?.xianjie?.minghan?.events || null;
+      if (!mhEvents) {
+        try { mhEvents = this.world.d.lingjie?.minghanState?.(me)?.events || null; } catch { mhEvents = null; }
+      }
+      const mh = mhEvents || {};
+      const mev = MINGHAN_EVENTS.find((e) => !mh[e.id]);
+      if (mev) {
+        const doneN = MINGHAN_EVENTS.filter((e) => !!mh[e.id]).length;
+        return `{HIY}【冥寒仙府現世・Event 0${mev.no}】進度 ${doneN}/${MINGHAN_EVENTS.length}｜下一步 ${mev.name}（${mev.levels}）{NOR}\n`;
+      }
+      return '{HIG}【仙界主線・前期引導／三大劇情／冥寒九大事件】已全部完成。{NOR}\n';
     }
     if (plane === 'lingjie') {
       const story = this.world.d.story;

@@ -11,7 +11,7 @@ const B = 'w-lingjie-mortal/';
 const L = 'w-lingjie-leiming/';
 const FC = 'w-lingjie-fengyuan-clans/';
 const GB = 'w-lingjie-guanghan/';
-const MB = 'w-lingjie-mojie-border/';
+const DY = 'w-lingjie-diyuan/';
 
 // 第零章：L1 凡人入道（v2.1 新增）；接取者與所有目標皆在凡人可安全抵達的區域。
 const STORY_MORTAL_PATH = {
@@ -115,7 +115,7 @@ const STORY_TIANYUAN = {
     },
     {
       title: '深入地淵妖巢', desc: '自天淵城往地淵妖巢入口，踏入妖氣翻湧的甬道。',
-      goal: { type: 'enter', room: `${L}diyuan-lair` },
+      goal: { type: 'enter', room: `${DY}diyuan-lair` },
       done: '甬道中妖氣如墨，耳畔盡是低沉妖吼；你握緊青冥衛令牌，循著金青標出的巡邏路線一路向巢穴深處行去。',
       reward: { exp: 180000, pot: 45000, gold: 60000 },
     },
@@ -139,7 +139,7 @@ const STORY_TIANYUAN = {
     },
     {
       title: '抵達洗靈池', desc: '尋到雷鳴大陸東側靈谷中的洗靈池。',
-      goal: { type: 'enter', room: `${MB}wash-spirit-pool` },
+      goal: { type: 'enter', room: `${L}wash-spirit-pool` },
       done: '碧色池水如鏡，池底靈石五色流轉；池畔石碑上的古篆讓你明白：以真靈精血為引，可提純主靈根或覺醒一種副異靈根。洗靈池靈侍微笑著朝你點了點頭。',
       reward: { exp: 200000, pot: 55000, gold: 70000 },
     },
@@ -271,7 +271,7 @@ const STORY_MOJIE = {
     },
     {
       title: '赴魔劫前線', desc: '前往魔劫前線戰場，親眼見識靈界聯軍與魔潮的廝殺。',
-      goal: { type: 'enter', room: `${MB}majie-frontline` },
+      goal: { type: 'enter', room: `${M}majie-frontline` },
       done: '魔火燒紅了半邊天，焦黑大地上聯軍戰堡如礁石般立在黑色魔潮中；一名火袍老者立於城頭，隨手一揮便是漫天純白神火，將數里魔潮燒成灰燼——正是火須子。',
       reward: { exp: 280000, pot: 80000, gold: 100000 },
     },
@@ -376,7 +376,7 @@ const STORY_FENGYUAN = {
     },
     {
       title: '抵達飛昇仙界接引台', desc: '穿過崩解的血祭祭壇，走到靈界盡頭的飛昇仙界接引台。',
-      goal: { type: 'enter', room: `${MB}feisheng-immortal-dais` },
+      goal: { type: 'enter', room: `${M}feisheng-immortal-dais` },
       done: '血祭血雲散盡，雲海之上露出一座白玉接引台。你一步步走上台階，靈界大乘圓滿的修為在體內流轉；台前石碑刻著「L2026」，仙界之門仍閉，但門後的道路已悄然為你預留。',
       reward: { exp: 2026000, pot: 520000, gold: 1200000, title: '靈界大乘圓滿' },
     },

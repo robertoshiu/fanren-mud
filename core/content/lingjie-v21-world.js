@@ -1,12 +1,13 @@
 // v2.1 浩瀚靈界：在既有 32 房與 NPC 之上，擴充為 8 大板塊・168 房、22 門派師尊與全年齡段怪物。
 // 舊房 ID 全部沿用；原屬天淵的雷鳴渡口、洗靈池、廣寒殘門三個舊座標改隸雷鳴板塊，舊位置由 world 別名相容。
 import {
-  LINGJIE_BLOCKS, LINGJIE_SECTS, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_WORLD_NAME,
+  LINGJIE_BLOCKS, LINGJIE_SECTS, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_WORLD_NAME, LINGJIE_WORLD,
 } from './lingjie-sects.js';
 import { applyLingjieV22Geography } from './lingjie-v22-geo.js';
 import { augmentLingjieOriginalSaga } from './lingjie-original-saga.js';
 import { augmentLingjieAbyss } from './lingjie-abyss.js';
 import { LINGJIE_NPC_ARTS, LINGJIE_ARTS } from './lingjie-arts.js';
+import { applyLingjieV126Reblock, buildLingjieV126RoomMoves, LINGJIE_V126_NEW_ROOM_IDS } from './lingjie-v126-reblock.js';
 
 const BLOCK = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b]));
 const item = (name, desc, extra = {}) => ({
@@ -483,7 +484,7 @@ function buildNpc(zone, key, def, isMob) {
 }
 
 function makeRoom(zoneId, [id, name, flagsCsv, spawnCsv, desc]) {
-  const block = BLOCK[zoneId];
+  const block = BLOCK[zoneId] || { id: 'block11', name: '魔界聖域、魔劫前線與飛昇台', levels: 'L1500–L2026', desc: '' };
   const flags = ['spirit_rich', ...flagsCsv.split(',').filter(Boolean)];
   if (flags.includes('boss-room') && !flags.includes('danger')) flags.push('danger');
   if (flags.includes('temper')) flags.push('tempering-site');
@@ -571,7 +572,8 @@ const REBLOCK_TARGETS = Object.freeze({
   'w-lingjie-mojie/nirvana-front-hall': 'w-lingjie-mojie-border',
   'w-lingjie-mojie/feisheng-immortal-dais': 'w-lingjie-mojie-border',
 });
-export const LINGJIE_ROOM_MOVES = REBLOCK_TARGETS;
+export const LINGJIE_ROOM_MOVES = buildLingjieV126RoomMoves(REBLOCK_TARGETS);
+export { LINGJIE_V126_NEW_ROOM_IDS };
 
 // 新增 29 房（把 11 大板塊補到規格房數；每房皆有生怪、詳述與兩條細節）。
 // [id, 名稱, 旗標, 生怪(full id), 描述]
@@ -655,6 +657,17 @@ function reblockLingjieZones(byId, zones) {
     const zone = {
       id: block.zone, name: `${LINGJIE_WORLD_NAME}・${block.name}`, reset: 1200,
       aura: 'spirit_rich', region: '靈界', block: block.id, parentWorld: LINGJIE_WORLD,
+      rooms: {}, npcs: {}, items: {},
+    };
+    zones.push(zone);
+    byId.set(zone.id, zone);
+  }
+  // v126 臨時板塊（舊 w-lingjie-mojie-border）：先建立，待第二階段整併後移除。
+  for (const targetZoneId of new Set(Object.values(REBLOCK_TARGETS))) {
+    if (byId.has(targetZoneId)) continue;
+    const zone = {
+      id: targetZoneId, name: `${LINGJIE_WORLD_NAME}・魔界邊境・洗靈池與飛昇台`, reset: 1200,
+      aura: 'spirit_rich', region: '靈界', block: 'block11', parentWorld: LINGJIE_WORLD,
       rooms: {}, npcs: {}, items: {},
     };
     zones.push(zone);
@@ -848,6 +861,8 @@ export function augmentLingjieWorldV21(zones) {
   augmentLingjieAbyss(byId);
   // v2.3：11 大板塊／234 房重構（先建新區、搬房、補新房，再由 v2.2 地理統一寫座標與出口）。
   reblockLingjieZones(byId, zones);
+  // v126：12 大板塊／266 房正名與擴容（飛靈／地淵獨立、魔界邊境併入魔界、補 33 房）。
+  applyLingjieV126Reblock(byId, zones);
   // 4) v2.2：廢除橫向直線蛇行。改由八大板塊各別載入顯式 (x,y,z) 座標、方向出口與跨大陸傳送陣。
   const geo = applyLingjieV22Geography(byId);
   return { npcs, roomCount: geo.roomCount, portalCount: geo.portalCount };

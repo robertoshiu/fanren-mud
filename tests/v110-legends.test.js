@@ -32,9 +32,11 @@ test('v110 十四位原著角色：青元子、銀月、紫靈、冰魄仙子、
     assert.equal(proto.name, def.name);
     assert.equal(proto.level, def.level);
     assert.ok(proto.zone === def.zone, `${def.name} 位於 ${def.zone}`);
-    const room = w.rooms.get(`${def.zone}/${def.room}`);
-    assert.ok(room, `${def.name} 的房間存在 ${def.room}`);
-    assert.ok(room.spawns.some((s) => s.id === `${def.zone}/${def.key}`), `${def.name} 在 ${room.name} 有生怪點`);
+    const protoId = `${def.zone}/${def.key}`;
+    const room = w.rooms.get(`${def.zone}/${def.room}`)
+      || [...w.rooms.values()].find((rm) => (rm.spawns || []).some((sp) => sp.id === protoId || sp.npc === def.key));
+    assert.ok(room, `${def.name} 的房間存在（搬遷後以生怪點所在房為準）`);
+    assert.ok(room.spawns.some((sp) => sp.id === protoId || sp.npc === def.key), `${def.name} 在 ${room.name} 有生怪點`);
     assert.ok(proto.desc && proto.desc.length > 20, `${def.name} 有登場描述`);
     assert.ok((proto.drops || []).length >= 1, `${def.name} 有掉落`);
   }

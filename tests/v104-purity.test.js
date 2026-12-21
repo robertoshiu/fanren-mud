@@ -42,18 +42,18 @@ test('v104 入口徹底排除 fatima／mecha／nation／shikigami／wuxia／weil
   assert.equal(w.d.fatima, undefined);
 });
 
-test('v104 任務面板：純靈界十一板塊頁籤、六章主線，完全跳過舊「星團」與星墜之子 MAIN', async () => {
+test('v104 任務面板：純靈界十二板塊頁籤、六章主線，完全跳過舊「星團」與星墜之子 MAIN', async () => {
   const w = makeWorld({ pureLingjie: true });
   const c = await newChar(w, 'questpure', '面板測試', '20 20 20 20', '3');
   const p = c.player;
   const ui = w.d.ui;
   const names = LINGJIE_QUEST_WORLDS.map((x) => x.name);
-  assert.equal(names.length, 11);
-  for (const key of ['風元大陸', '飛靈族與天鵬聖山', '角蚩族', '地淵深層', '雷鳴大陸', '木族聖地', '天雲十三族', '蠻荒世界', '廣寒界', '冥河之地', '魔界邊境']) assert.ok(names.some((n) => n.includes(key)), `十一板塊含 ${key}`);
+  assert.equal(names.length, 12);
+  for (const key of ['風元大陸・人族邊陲', '天淵城、聖島與萬妖谷', '飛靈聖城與天鵬聖山', '角蚩族・雲城', '地淵深層', '雷鳴大陸與洗靈池', '血天大陸、天雲十三族', '靈族聖境', '蠻荒世界', '廣寒界', '冥河之地', '魔界聖域']) assert.ok(names.some((n) => n.includes(key)), `十二板塊含 ${key}`);
   assert.equal(names.includes('星團'), false);
   assert.deepEqual(ui.questWorlds(p), names);
   assert.doesNotMatch(ui.worldOf('w-lingjie-mortal'), /星團/);
-  assert.equal(ui.worldOf('w-lingjie-tianyuan'), '飛靈族與天鵬聖山');
+  assert.equal(ui.worldOf('w-lingjie-tianyuan'), '風元大陸・天淵城、聖島與萬妖谷');
 
   let q = ui.quest(p);
   assert.deepEqual(q.worlds, names);

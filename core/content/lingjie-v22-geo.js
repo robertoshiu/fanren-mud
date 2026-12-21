@@ -1,29 +1,42 @@
-// 凡人修仙傳・靈界篇 v2.3：11 大板塊（234 房）的 2D／垂直地理、互逆出口與跨板塊傳送陣。
+// 凡人修仙傳・靈界篇 v1.26：12 大板塊（266 房）的 2D／垂直地理、互逆出口與跨板塊傳送陣。
 // 座標慣例：x 向東為正、向西為負；y 向南為正、向北為負；z 為垂直高度（正為上層、負為地淵），地表為 0。
-// 所有 room id 均為 zone 內本地 id。板塊中心座標取自規格 v2.1 第 4.1 表（LINGJIE_BLOCKS.center）。
-// 本檔不依賴世界是否已載入；applyLingjieV22Geography 在所有房間（含 v2.1 新房、原著名場、地淵與魔界邊境）
-// 建立完成後，依各板塊實際房序展開 2D 羅盤網格（地淵深層採六層垂直立體網格），再寫入 x/y/z、exits、portals。
+// 所有 room id 均為 zone 內本地 id。板塊中心座標取自 LINGJIE_BLOCKS.center。
+// 本檔不依賴世界是否已載入；applyLingjieV22Geography 在所有房間（含原著名場、地淵七層與魔界聖域）建立完成後，
+// 依各板塊實際房序展開 2D 羅盤網格（地淵深層採七層垂直立體網格），再寫入 x/y/z、exits、portals。
 import { LINGJIE_BLOCKS } from './lingjie-sects.js';
 
-// 地淵深層六層：z = -1（地淵一層）… -6（地淵六層）。
+// 地淵深層七層：z = -1（地淵一層）… -7（地淵七層）。
 export const LINGJIE_FLOOR_NAMES = Object.freeze({
-  'w-lingjie-leiming': Object.freeze({
-    '-1': '地淵一層', '-2': '地淵二層', '-3': '地淵三層', '-4': '地淵四層', '-5': '地淵五層', '-6': '地淵六層',
+  'w-lingjie-diyuan': Object.freeze({
+    '-1': '地淵一層', '-2': '地淵二層', '-3': '地淵三層', '-4': '地淵四層',
+    '-5': '地淵五層', '-6': '地淵六層', '-7': '地淵七層',
   }),
 });
 
-// 每個板塊的 2D 羅盤網格寬度（與人界同法：杜絕單軸長廊，讓板塊內每房都有水平＋垂直十字路口）。
+// 地淵七層每房所屬樓層（1–7）；未列者依房序補到最後一層。
+export const LINGJIE_DIYUAN_LAYERS = Object.freeze({
+  'diyuan-gate': 1, 'diyuan-layer-1': 1,
+  'diyuan-second-layer': 2, 'diyuan-wind-rift': 2, 'diyuan-bone-marsh': 2,
+  'diyuan-qingmu-hall': 3, 'diyuan-lair': 3, 'diyuan-thunder-wood': 3,
+  'diyuan-layer-4': 4, 'diyuan-yinling-hall': 4, 'diyuan-demon-stone-forest': 4,
+  'diyuan-zixue-cavern': 5, 'diyuan-yaowang-side-hall': 5, 'diyuan-puppet-grave': 5,
+  'diyuan-yinjia-pool': 6, 'diyuan-sixth-gate': 6,
+  'diyuan-minghe-dark-mouth': 7, 'diyuan-nether-ferry': 7,
+});
+
+// 每個板塊的 2D 羅盤網格寬度（杜絕單軸長廊，讓板塊內每房都有水平＋垂直十字路口）。
 const GRID_WIDTH = Object.freeze({
-  'w-lingjie-mortal': 5,
+  'w-lingjie-mortal': 6,
   'w-lingjie-tianyuan': 5,
+  'w-lingjie-feiling': 5,
   'w-lingjie-fengyuan-clans': 5,
-  'w-lingjie-xuetian': 4,
-  'w-lingjie-lingzu': 3,
-  'w-lingjie-wilds': 4,
-  'w-lingjie-mojie': 4,
+  'w-lingjie-leiming': 5,
+  'w-lingjie-xuetian': 6,
+  'w-lingjie-lingzu': 5,
+  'w-lingjie-wilds': 6,
   'w-lingjie-guanghan': 4,
-  'w-lingjie-minghe': 4,
-  'w-lingjie-mojie-border': 3,
+  'w-lingjie-minghe': 5,
+  'w-lingjie-mojie': 6,
 });
 
 const GEOGRAPHY = {};
@@ -34,15 +47,16 @@ export const LINGJIE_GEOGRAPHY = GEOGRAPHY;
 export const LINGJIE_PORTAL_HUBS = Object.freeze({
   'w-lingjie-mortal': 'outer-teleport-square',
   'w-lingjie-tianyuan': 'tianyuan-teleport-hall',
-  'w-lingjie-fengyuan-clans': 'feiling-teleport-array',
+  'w-lingjie-feiling': 'feiling-teleport-array',
+  'w-lingjie-fengyuan-clans': 'yuncheng-teleport-array',
+  'w-lingjie-diyuan': 'diyuan-gate',
   'w-lingjie-leiming': 'leiming-continent',
   'w-lingjie-xuetian': 'xuetian-ancient-teleport',
   'w-lingjie-lingzu': 'lingzu-teleport-array',
   'w-lingjie-wilds': 'wilds-ancient-altar',
-  'w-lingjie-mojie': 'fengyuan-blood-altar',
   'w-lingjie-guanghan': 'guanghan-gate',
   'w-lingjie-minghe': 'minghe-bank',
-  'w-lingjie-mojie-border': 'realm-barrier',
+  'w-lingjie-mojie': 'realm-barrier',
 });
 
 const HUB_LINKS = [];
@@ -61,10 +75,10 @@ HUB_LINKS.push(
 export const LINGJIE_PORTAL_LINKS = Object.freeze(HUB_LINKS.map((x) => Object.freeze(x)));
 
 export const LINGJIE_OVERVIEW_LABELS = Object.freeze({
-  'w-lingjie-mortal': '風元・人妖核心', 'w-lingjie-tianyuan': '飛靈・天鵬聖山', 'w-lingjie-fengyuan-clans': '角蚩・雲城',
-  'w-lingjie-leiming': '地淵深層', 'w-lingjie-xuetian': '雷鳴大陸', 'w-lingjie-lingzu': '木族・空魚',
-  'w-lingjie-wilds': '天雲・黃泉', 'w-lingjie-mojie': '蠻荒世界', 'w-lingjie-guanghan': '廣寒界',
-  'w-lingjie-minghe': '冥河・苦靈島', 'w-lingjie-mojie-border': '魔界邊境',
+  'w-lingjie-mortal': '風元・人族邊陲', 'w-lingjie-tianyuan': '天淵・聖島萬妖', 'w-lingjie-feiling': '飛靈・天鵬聖山',
+  'w-lingjie-fengyuan-clans': '角蚩・雲城外海', 'w-lingjie-diyuan': '地淵深層七層', 'w-lingjie-leiming': '雷鳴・洗靈池',
+  'w-lingjie-xuetian': '血天・天雲十三', 'w-lingjie-lingzu': '靈族・木族空魚', 'w-lingjie-wilds': '蠻荒真靈',
+  'w-lingjie-guanghan': '廣寒界', 'w-lingjie-minghe': '冥河・苦靈島', 'w-lingjie-mojie': '魔界聖域前線',
 });
 
 const REVERSE_DIR = {
@@ -98,7 +112,7 @@ function gridLayout(ids, width, [cx, cy, cz = 0]) {
     const col = i % w;
     edges.push([col > 0 ? ids[i - 1] : ids[i - w], id]);
   });
-  // 補上縱向鄰接：板塊成為 2D 羅盤網格，任何房皆同時有水平與垂直出口（單軸走廊 ≤1）。
+  // 補上縱向鄰接：板塊成為 2D 羅盤網格，任何房皆同時有水平與垂直出口。
   ids.forEach((id, i) => {
     if (i < w || i % w === 0) return;
     if (i - w >= 0) edges.push([ids[i - w], id]);
@@ -106,27 +120,33 @@ function gridLayout(ids, width, [cx, cy, cz = 0]) {
   return { coords, edges };
 }
 
-// 地淵深層：六層垂直立體迷宮（每層 2×2 十字街區，層間以 up/down 相連）。
-function layeredLayout(ids, [cx, cy, cz = -2]) {
-  const perLayer = 4;
+// 地淵深層：七層垂直立體迷宮（每層 2–3 房小街區，層間以 up/down 相連）。
+function layeredLayout(ids, [cx, cy]) {
   const coords = {};
   const edges = [];
-  const layers = Math.max(1, Math.ceil(ids.length / perLayer));
-  for (let layer = 0; layer < layers; layer++) {
-    const chunk = ids.slice(layer * perLayer, layer * perLayer + perLayer);
+  const byLayer = new Map();
+  let lastLayer = 1;
+  for (const id of ids) {
+    const layer = LINGJIE_DIYUAN_LAYERS[id] || Math.min(7, Math.max(lastLayer, 1));
+    lastLayer = layer;
+    if (!byLayer.has(layer)) byLayer.set(layer, []);
+    byLayer.get(layer).push(id);
+  }
+  const layers = [...byLayer.keys()].sort((a, b) => a - b);
+  for (const layer of layers) {
+    const chunk = byLayer.get(layer);
     for (let j = 0; j < chunk.length; j++) {
       const col = j % 2, row = Math.floor(j / 2);
-      coords[chunk[j]] = [cx + col, cy + row, -1 - layer];
+      coords[chunk[j]] = [cx + col, cy + row, -layer];
     }
-    if (chunk[0] && chunk[1]) edges.push([chunk[0], chunk[1]]);
-    if (chunk[2] && chunk[3]) edges.push([chunk[2], chunk[3]]);
-    if (chunk[0] && chunk[2]) edges.push([chunk[0], chunk[2]]);
-    if (chunk[1] && chunk[2] && chunk.length === 3) edges.push([chunk[1], chunk[2]]);
-    if (chunk[1] && chunk[3]) edges.push([chunk[1], chunk[3]]);
-    if (layer + 1 < layers) {
-      const next = ids[(layer + 1) * perLayer];
-      if (chunk[0] && next) edges.push([chunk[0], next]);
+    for (let j = 0; j < chunk.length; j++) {
+      if (j % 2 === 1) edges.push([chunk[j - 1], chunk[j]]);
+      if (j >= 2) edges.push([chunk[j - 2], chunk[j]]);
     }
+  }
+  for (let i = 0; i + 1 < layers.length; i++) {
+    const here = byLayer.get(layers[i])[0], below = byLayer.get(layers[i + 1])[0];
+    if (here && below) edges.push([here, below]);
   }
   return { coords, edges };
 }
@@ -137,7 +157,7 @@ function clearLayout(layout) {
 }
 
 /**
- * 套用 v2.3 的 11 板塊 2D／垂直地理。回傳 roomCount（11 板塊合計 234）與 portalCount。
+ * 套用 v1.26 的 12 板塊 2D／垂直地理。回傳 roomCount（12 板塊合計 266）與 portalCount。
  */
 export function applyLingjieV22Geography(byId) {
   let roomCount = 0, portalCount = 0;
@@ -149,7 +169,7 @@ export function applyLingjieV22Geography(byId) {
     clearLayout(layout);
     const ids = Object.keys(zone.rooms || {});
     const center = block.center || [0, 0, 0];
-    const built = block.zone === 'w-lingjie-leiming'
+    const built = block.zone === 'w-lingjie-diyuan'
       ? layeredLayout(ids, center)
       : gridLayout(ids, GRID_WIDTH[block.zone], center);
     Object.assign(layout.coords, built.coords);

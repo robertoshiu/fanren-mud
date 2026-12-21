@@ -195,10 +195,10 @@ test('純靈界：只列 22 派、名額 4、世界名「凡人修仙傳・靈�
   assert.equal(w.d.nav.resolve(p, '太一純陽長老'), 'w-lingjie-mortal/taiyi-sun-hall');
   assert.equal(w.d.nav.resolve(p, 'taiyi-elder'), 'w-lingjie-mortal/taiyi-sun-hall');
   assert.equal(w.d.nav.resolve(p, 'w-lingjie-mortal/taiyi-elder'), 'w-lingjie-mortal/taiyi-sun-hall');
-  assert.equal(w.d.nav.resolve(p, '韓立'), 'w-lingjie-mojie/qingyuan-palace');
-  assert.equal(w.d.nav.resolve(p, '青元宮'), 'w-lingjie-mojie/qingyuan-palace');
+  assert.equal(w.d.nav.resolve(p, '韓立'), 'w-lingjie-tianyuan/qingyuan-palace');
+  assert.equal(w.d.nav.resolve(p, '青元宮'), 'w-lingjie-tianyuan/qingyuan-palace');
   assert.equal(w.d.nav.resolve(p, '白澤'), 'w-lingjie-wilds/bahuang-zhenling-palace');
-  assert.equal(w.d.nav.resolve(p, 'w-lingjie-mojie/han-li-dacheng'), 'w-lingjie-mojie/qingyuan-palace');
+  assert.equal(w.d.nav.resolve(p, 'w-lingjie-mojie/han-li-dacheng'), 'w-lingjie-tianyuan/qingyuan-palace');
   assert.equal(w.d.nav.resolve(p, '華山派'), null);
   assert.equal(w.d.nav.resolve(p, 'lj-not-found'), null);
   // 原有房間 id 與房名解析不受影響（v2.2 portal 等尋路仍經原流程）。

@@ -421,10 +421,10 @@ export const ABYSS_ITEM_IDS = Object.freeze(
 
 // 地淵四大妖王（規格：層數／駐地／等級）
 export const ABYSS_FOUR_KINGS = Object.freeze([
-  { id: 'qingmu-yaowang', name: '青木妖王', alias: '木青', title: '青木妖王', room: 'w-lingjie-leiming/diyuan-qingmu-hall', floor: '地淵三層', level: 1520, legacy: '《祭雷術》上半部＋五色孔雀真血' },
-  { id: 'liuzu-yaowang', name: '陰靈石王', alias: '六足', title: '陰靈石王（蜉蝣族）', room: 'w-lingjie-leiming/diyuan-yinling-hall', floor: '地淵四層', level: 1660, legacy: '冥河神乳方位＋破蜉蝣族上古禁制' },
-  { id: 'dixue-laoguai', name: '地血老怪', title: '紫血煉傀祖師', room: 'w-lingjie-leiming/diyuan-zixue-cavern', floor: '地淵五層', level: 1590, legacy: '紫血傀儡秘術＋魔晶傀儡陣圖紙' },
-  { id: 'lan-guipo', name: '藍鬼婆', title: '陰甲玄鬼潭主', room: 'w-lingjie-leiming/diyuan-yinjia-pool', floor: '地淵六層', level: 1610, legacy: '斬鬼婆救元瑤與妍麗' },
+  { id: 'qingmu-yaowang', name: '青木妖王', alias: '木青', title: '青木妖王', room: 'w-lingjie-diyuan/diyuan-qingmu-hall', floor: '地淵三層', level: 1520, legacy: '《祭雷術》上半部＋五色孔雀真血' },
+  { id: 'liuzu-yaowang', name: '陰靈石王', alias: '六足', title: '陰靈石王（蜉蝣族）', room: 'w-lingjie-diyuan/diyuan-yinling-hall', floor: '地淵四層', level: 1660, legacy: '冥河神乳方位＋破蜉蝣族上古禁制' },
+  { id: 'dixue-laoguai', name: '地血老怪', title: '紫血煉傀祖師', room: 'w-lingjie-diyuan/diyuan-zixue-cavern', floor: '地淵五層', level: 1590, legacy: '紫血傀儡秘術＋魔晶傀儡陣圖紙' },
+  { id: 'lan-guipo', name: '藍鬼婆', title: '陰甲玄鬼潭主', room: 'w-lingjie-diyuan/diyuan-yinjia-pool', floor: '地淵六層', level: 1610, legacy: '斬鬼婆救元瑤與妍麗' },
 ]);
 
 // 四大史詩主線
@@ -440,9 +440,9 @@ export const LINGJIE_WOMEN = Object.freeze([
   { id: 'yinyue', name: '銀月', title: '天狼族・忘情訣傳人', level: 1640, mul: 1.35, room: 'w-lingjie-wilds/bahuang-tianlang-steppe', style: '忘情訣', styleKey: 'wangqing', special: true, body: '天狼血脈', skill: '忘情天狼斬', skillTree: ['忘情天狼斬', '忘情心劫解'], passive: '破幻與抗魅惑 +35%，秘境探索觸發隱藏提示', dualBonus: '無視防禦神魂劍氣；與《顛鳳》共鳴反哺 ×1.35', lingjie: true },
   { id: 'bingpo-xianzi', name: '冰魄仙子', title: '小極宮遺脈・大乘冰魄', level: 1820, mul: 1.40, room: 'w-lingjie-tianyuan/ice-phoenix-peak', style: '大乘冰魄', styleKey: 'dacheng', special: true, body: '乾藍冰魄', skill: '天鼎冰魄域', skillTree: ['天鼎冰魄域', '乾藍冰焰'], passive: '寒焰類招式（五色寒焰／太陰真火）威力 +25%', dualBonus: '大乘級極寒領域凍結敵方 1 回合；與顛鳳及乾藍／五色寒焰共鳴 ×1.40', lingjie: true },
   { id: 'ziling', name: '紫靈（汪凝）', title: '魔道・天魔功法傳人', level: 1670, mul: 1.30, room: 'w-lingjie-mojie/baohua-palace', style: '魔道', styleKey: 'modao', special: true, body: '天魔魅體', skill: '天魔極魅印', skillTree: ['天魔極魅印', '魔元共鳴'], passive: '魔界／坊市交易折扣 -20%，戰利品掉落 +18%', dualBonus: '魔道爆發＋群體降防 25%；魔元與《顛鳳》共鳴反哺 ×1.30', lingjie: true },
-  { id: 'yuanyao', name: '元瑤', title: '地淵脫困・鬼道女修', level: 1540, mul: 1.25, room: 'w-lingjie-leiming/diyuan-yinjia-pool', style: '鬼道', styleKey: 'guidao', special: true, body: '鬼道靈體', skill: '幽冥玄鬼陣', skillTree: ['幽冥玄鬼陣', '幽冥還魂術'], passive: '冥河／地淵等陰煞地圖免疫抽藍並額外回藍 +15%', dualBonus: '駕馭鬼道陰靈高傷＋復活／大額回血；鬼道抗性 +30%', lingjie: true },
-  { id: 'ying-xianzi', name: '櫻仙子', title: '修羅蛛一族少主', level: 1460, mul: 1.20, room: 'w-lingjie-mojie/xiuluo-spider-nest', style: '修羅蛛', styleKey: 'xiuluo', special: true, body: '修羅蛛血脈', skill: '修羅蛛絲網', skillTree: ['修羅蛛絲網', '空間毒網'], passive: '對魔獸／蟲族傷害 +18%，採集毒系與空間奇材 +20%', dualBonus: '空間毒網束縛降速 30%＋持續破甲', lingjie: true },
-  { id: 'lan-yao', name: '藍藥', title: '空魚族族長之女', level: 1350, mul: 1.15, room: 'w-lingjie-mojie/kongyu-abyss', style: '空魚族', styleKey: 'kongyu', special: false, body: '空魚水靈', skill: '空魚水遁癒', skillTree: ['空魚水遁癒', '虛空水遁'], passive: '跨海域／空間傳送消耗減半，水系抗性 +25%', dualBonus: '空間水系群療＋全隊閃避 +15%', lingjie: true },
+  { id: 'yuanyao', name: '元瑤', title: '地淵脫困・鬼道女修', level: 1540, mul: 1.25, room: 'w-lingjie-diyuan/diyuan-yinjia-pool', style: '鬼道', styleKey: 'guidao', special: true, body: '鬼道靈體', skill: '幽冥玄鬼陣', skillTree: ['幽冥玄鬼陣', '幽冥還魂術'], passive: '冥河／地淵等陰煞地圖免疫抽藍並額外回藍 +15%', dualBonus: '駕馭鬼道陰靈高傷＋復活／大額回血；鬼道抗性 +30%', lingjie: true },
+  { id: 'ying-xianzi', name: '櫻仙子', title: '修羅蛛一族少主', level: 1460, mul: 1.20, room: 'w-lingjie-xuetian/xiuluo-spider-nest', style: '修羅蛛', styleKey: 'xiuluo', special: true, body: '修羅蛛血脈', skill: '修羅蛛絲網', skillTree: ['修羅蛛絲網', '空間毒網'], passive: '對魔獸／蟲族傷害 +18%，採集毒系與空間奇材 +20%', dualBonus: '空間毒網束縛降速 30%＋持續破甲', lingjie: true },
+  { id: 'lan-yao', name: '藍藥', title: '空魚族族長之女', level: 1350, mul: 1.15, room: 'w-lingjie-lingzu/kongyu-abyss', style: '空魚族', styleKey: 'kongyu', special: false, body: '空魚水靈', skill: '空魚水遁癒', skillTree: ['空魚水遁癒', '虛空水遁'], passive: '跨海域／空間傳送消耗減半，水系抗性 +25%', dualBonus: '空間水系群療＋全隊閃避 +15%', lingjie: true },
 ]);
 export const LINGJIE_WOMAN_BY_ID = Object.freeze(Object.fromEntries(LINGJIE_WOMEN.map((w) => [w.id, w])));
 export const LINGJIE_STYLE_LABELS = Object.freeze({ wangqing: '忘情劍道', dacheng: '大乘冰魄', modao: '魔道', guidao: '鬼道', xiuluo: '修羅蛛', kongyu: '空魚族' });
