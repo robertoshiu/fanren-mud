@@ -39,12 +39,12 @@ export const XIANJIE_SPECIAL = XIANJIE_SPECIAL_NODES;
 
 // 十大界域（Zone 1–10）設定與房間配額（合計 193 房）。
 export const XIANJIE_REGIONS = Object.freeze([
-  { zone: 'w-xianjie-linghuan', zoneNo: 1, name: '靈寰界', levels: 'L2027–L2150', rooms: 16, desc: '真仙飛昇失憶起點：落魄山谷西起，東行出海經青狐島、紅月島抵古雲大陸冷焰宗。' },
-  { zone: 'w-xianjie-beihan', zoneNo: 2, name: '北寒仙域・四大宗門與冥寒仙府', levels: 'L2100–L2600', rooms: 30, desc: '燭龍道、蒼流宮、伏凌宗、聖傀門北寒四宗鼎立；東支冥寒仙府八房立體副本。' },
-  { zone: 'w-xianjie-heitu', zoneNo: 3, name: '黑土仙域・無常盟暗網', levels: 'L2280–L2680', rooms: 14, desc: '黑風城、百造山與無常盟秘店暗網，蛟三線與面具情報系統。' },
+  { zone: 'w-xianjie-linghuan', zoneNo: 1, name: '靈寰界', levels: 'L2027–L2150', rooms: 17, desc: '真仙飛昇失憶起點：落魄山谷西起，東行出海經青狐島、紅月島（公輸鴻堡）抵古雲大陸冷焰宗。' },
+  { zone: 'w-xianjie-beihan', zoneNo: 2, name: '北寒仙域・四大宗門與冥寒仙府', levels: 'L2100–L2600', rooms: 35, desc: '燭龍道、蒼流宮、伏凌宗、聖傀門北寒四宗鼎立；東支冥寒仙府八房立體副本，並含冰極島丹閣、聖傀門外圍群島與冥寒深淵上／底層（v119）。' },
+  { zone: 'w-xianjie-heitu', zoneNo: 3, name: '黑土仙域・無常盟暗網', levels: 'L2280–L2680', rooms: 15, desc: '黑風城、百造山與無常盟秘店暗網，蛟三線與面具情報系統；面具經紀暗廊供各級代號匿影交易。' },
   { zone: 'w-xianjie-jinyuan', zoneNo: 4, name: '金源仙域・金源仙宮與逍遙宮', levels: 'L2460–L2950', rooms: 22, desc: '金源仙宮金系仙劍、小金源仙域秘境與逍遙宮紫靈重逢線。' },
   { zone: 'w-xianjie-moyu', zoneNo: 5, name: '魔域與積鱗空境', levels: 'L2650–L3455', rooms: 26, desc: '石家空間法則、玄城／傀城雙城互斥與大墟秘境四層地底副本。' },
-  { zone: 'w-xianjie-manhuang', zoneNo: 6, name: '蠻荒界域・大荒族與真言門五宮', levels: 'L2789–L3660', rooms: 26, desc: '八荒山大荒族、天狐族青狐聖城、真言門五宮遺址十房與蠻荒大戰古戰場。' },
+  { zone: 'w-xianjie-manhuang', zoneNo: 6, name: '蠻荒界域・大荒族與真言門五宮', levels: 'L2789–L3660', rooms: 27, desc: '八荒山大荒族、天狐族青狐聖城、真言門五宮遺址十房與蠻荒大戰古戰場；v119 新增冥寒外域天庭追兵戰場。' },
   { zone: 'w-xianjie-huijie', zoneNo: 7, name: '灰界・三大勢力與洗煞池', levels: 'L3150–L3900', rooms: 18, desc: '九幽域、黑河域、廣源齋與洗煞池；魔光奪舍虛合族大羅灰仙肉身。' },
   { zone: 'w-xianjie-zhongtu', zoneNo: 8, name: '中土仙域・九元觀與天庭外圍', levels: 'L3330–L4130', rooms: 16, desc: '中土仙城、南天門外階與九元觀十房，公輸久與掌天瓶爭奪。' },
   { zone: 'w-xianjie-lunhui', zoneNo: 9, name: '輪迴殿', levels: 'L3660–L4320', rooms: 13, desc: '前世韓立與輪迴殿主因果、武陽副殿主同門暗號與反天庭聯盟。' },

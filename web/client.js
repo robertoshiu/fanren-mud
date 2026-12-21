@@ -1874,15 +1874,25 @@
   if (window.FSS_LOCAL?.resetAccount && resetBtn && resetDlg && resetOriginSel && resetCheck && resetConfirmBtn && typeof resetDlg.showModal === 'function') {
     resetBtn.hidden = false;
     const syncResetDialog = () => {
-      if (resetRootRow) resetRootRow.hidden = resetOriginSel.value !== 'ascended';
+      if (resetRootRow) resetRootRow.hidden = !['ascended', 'xian'].includes(resetOriginSel.value);
       resetConfirmBtn.disabled = !resetCheck.checked;
       const note = $('#reset-note');
       if (note) note.textContent = resetOriginSel.value === 'import'
         ? '此選項只清空目前角色的進度，保留帳號；確認後請立刻在遊戲畫面貼上 ascend import <玉簡JSON>。可先下載備份 JSON。'
         : resetOriginSel.value === 'original'
           ? '沿用目前出身回復其起點。可先下載備份 JSON；重置只覆寫同一個角色存檔槽，不刪除帳號、密碼、角色名、其他槽位或 UI 偏好。'
-          : '可先下載備份 JSON；重置會覆寫同一個角色存檔槽，保留帳號、密碼、角色名與 UI 偏好。';
+          : resetOriginSel.value === 'xian'
+            ? '重置為仙界開局（L2027 真仙直通・靈寰界落魄山谷）：掌天瓶（仙界解封態）、基礎青竹蜂雲劍、300 仙元石與無常盟面具。'
+            : resetOriginSel.value === 'renjie'
+              ? '重置為人界開局（L1 經典三部曲・越國七玄門外院）：掌天瓶（綠液態）、乾糧水袋與跟班曲魂。'
+              : '可先下載備份 JSON；重置會覆寫同一個角色存檔槽，保留帳號、密碼、角色名與 UI 偏好。';
     };
+    for (const card of document.querySelectorAll('[data-reset-origin]')) {
+      card.addEventListener('click', () => {
+        resetOriginSel.value = card.dataset.resetOrigin;
+        resetOriginSel.dispatchEvent(new Event('change'));
+      });
+    }
     resetBtn.addEventListener('click', () => {
       const info = window.FSS_LOCAL.resetInfo?.();
       if (!info?.ok) { alert(info?.error || '請先登入角色。'); return; }

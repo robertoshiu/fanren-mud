@@ -1205,6 +1205,9 @@ const fanrenDaemon = {
     if (u.minLevel && this.levelOf(p) < u.minLevel && !sagaUnlock) {
       return `【境界不足】「${u.name}」須達 L${u.minLevel} 方能煉製部署（目前 L${this.levelOf(p)}）${u.id === 'xiedaoren' ? '；蟹道人為偽仙傀儡王牌，L1940 解鎖（五階覺醒至第四階可提前部署）。' : '。'}\n`;
     }
+    if (u.id === 'jinxian-puppet' && !this.world?.d?.lingjie?.hasJinxianPuppet?.(p)) {
+      return '【尚未取得】金仙傀儡須完成仙界冥寒仙府 Event 06（聖傀門禁地門口滅重鑾奪金仙傀儡核心）後方可部署。\n';
+    }
     const idx = slot - 1;
     const existing = f.slots[idx];
     const other = f.slots.findIndex((s, i) => i !== idx && s && (s.unit === u.id || s.name === u.name));

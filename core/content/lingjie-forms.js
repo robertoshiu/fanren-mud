@@ -224,6 +224,8 @@ export const LINGJIE_SEA_PETS = Object.freeze([
 export const LINGJIE_UNITS = Object.freeze([
   { id: 'mohua-xiuluo', name: '魔化修羅傀儡', maxHp: 9800, tier: '煉虛', role: '魔化修羅傀儡', minLevel: 1111, desc: '靈界新煉魔化修羅傀儡：魔氣與修羅戰意並存，前排攻伐強悍，佔 1 槽。' },
   { id: 'xiedaoren', name: '蟹道人', maxHp: 18000, tier: '大乘', role: '偽仙傀儡', minLevel: 1940, desc: '蟹道人：偽仙級傀儡王牌，雷道半仙輸出；L1940 解鎖，佔 1 槽。' },
+  // v119 仙界前期最強肉盾傀儡（Event 06 滅重鑾奪金仙傀儡核心解鎖）。
+  { id: 'jinxian-puppet', name: '金仙傀儡', aliases: ['金仙傀儡', 'jinxian-puppet', '金仙傀'], maxHp: 26000, tier: '金仙', role: '仙界前期最強肉盾傀儡', minLevel: 2540, desc: '金仙傀儡：Event 06 滅殺重鑾所奪，仙界篇前期最強肉盾傀儡，可銜接聖傀門白奉義升級改造（需持金仙傀儡核心或完成 Event 06）。' },
   // v114 仙界篇延伸：大羅跟班、六翼霜蚣、魔君石空解（deploy 槽位獨立於招式欄）。
   { id: 'shuangwugong', name: '六翼霜蚣', aliases: ['六翼霜蚣', '霜蚣'], maxHp: 26000, tier: '金仙', role: '仙界靈蟲', minLevel: 2345, desc: '六翼霜蚣：吞噬極寒與玄煞極冰髓進階，主極冰控場【六翼寒煞斬】與【極冰法則封域】。' },
   { id: 'moguang', name: '魔光', aliases: ['魔光', '大羅魔光', '虛合魔光', 'moguang'], maxHp: 42000, tier: '大羅', role: '虛合族大羅灰仙跟班', minLevel: 3520, desc: '魔光：護法奪舍虛合族大羅灰仙肉身（灰界九幽域古塚），具【虛合灰仙身】【天魔攝魂音】【九幽煞雷】。' },

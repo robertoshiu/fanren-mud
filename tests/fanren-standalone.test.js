@@ -35,7 +35,7 @@ assert.equal(w.lingjieRoomCount, 205);
   assert.equal(w.content.help.lingjie.includes('Fork 自'), false);
 });
 
-test('純靈界創角：只顯示三種靈界出身（1–3），不出現舊星團出身或舊主線', async () => {
+test('純靈界創角：三界開局（人界／靈界／仙界，1–4），不出現舊星團出身或舊主線', async () => {
   const w = makeWorld({ pureLingjie: true });
   const c = makeClient(w);
   const intro = c.out.join('');
@@ -50,14 +50,15 @@ test('純靈界創角：只顯示三種靈界出身（1–3），不出現舊星
   await c.cmd('1');
   await c.cmd('20 20 20 20');
   const menu = await c.cmd('y');
-  assert.match(menu, /三種靈界開局/);
-  assert.match(menu, /1\) 本傳飛昇匯入檔/);
-  assert.match(menu, /2\) 預設飛昇新檔/);
-  assert.match(menu, /3\) 靈界本土凡人檔/);
-  assert.match(menu, /請輸入 1–3/);
-  assert.doesNotMatch(menu, /[456]\)|星海孤兒|格利斯王都|星團/);
-  assert.match(await c.cmd('4'), /請輸入 1–3/);
-  assert.match(await c.cmd('0'), /請輸入 1–3/);
+  assert.match(menu, /三界開局（人界／靈界／仙界）/);
+  assert.match(menu, /1\) .*人界開局（經典三部曲）/);
+  assert.match(menu, /2\) .*預設飛昇新檔/);
+  assert.match(menu, /3\) .*靈界本土凡人檔/);
+  assert.match(menu, /4\) .*仙界開局（真仙直通）/);
+  assert.match(menu, /請輸入 1–4/);
+  assert.doesNotMatch(menu, /[567]\)|星海孤兒|格利斯王都|星團/);
+  assert.match(await c.cmd('9'), /請輸入 1–4/);
+  assert.match(await c.cmd('0'), /請輸入 1–4/);
   const out = await c.cmd('2 wind');
   assert.equal(c.player?.origin, 'fanren-ascended');
   assert.equal(c.player?.level, 987);
@@ -116,7 +117,7 @@ test('獨立單機 JS：VM 沙盒只用 FANREN_LOCAL／fanren-mud: 建角存檔�
   await send('y', 180);
   let text = out.join('');
   assert.match(text, /凡　人　修　仙　傳/);
-  assert.match(text, /三種靈界開局/);
+  assert.match(text, /三界開局（人界／靈界／仙界）/);
   assert.doesNotMatch(text, /星　團　群　俠　錄|星墜村|4\) 本傳|5\) 預設|6\) 靈界/);
   out.length = 0;
   t.send('2 wind');
@@ -170,8 +171,8 @@ test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原�
   assert.equal(page.includes('core/content/zones/w-xiake.js'), false, '純靈界不嵌舊武俠 zone 模組');
   assert.match(page, /window\.FANREN_LOCAL\s*=/);
   assert.match(page, /fanren-mud:/);
-  // 純靈界內容已含人界篇 171 房＋仙界 193 房＋v118 地淵／史詩資料，仍須顯著小於含舊內容的庫存原版（保留 38% 餘裕）。
-  assert.ok(page.length < legacy.length * 0.62, `fanren 檔應顯著小於含舊內容的庫存原版（${page.length} vs ${legacy.length}）`);
+  // 純靈界內容已含人界篇 171 房＋仙界 201 房＋v118 地淵史詩＋v119 冥寒仙府資料，仍須顯著小於含舊內容的庫存原版（保留 37% 餘裕）。
+  assert.ok(page.length < legacy.length * 0.63, `fanren 檔應顯著小於含舊內容的庫存原版（${page.length} vs ${legacy.length}）`);
   // 原版 fss-mud.html 是 git 追蹤的庫存交付檔，必須保有舊星團，且不含任何本輪靈界資料。
   assert.match(legacy, /星團群俠錄/);
   assert.equal(legacy.includes('w-lingjie'), false, 'fss-mud.html 不應混入靈界篇');

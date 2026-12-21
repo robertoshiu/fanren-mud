@@ -127,4 +127,14 @@ export default [
       return me.tell(R.quhun(me, arg));
     },
   },
+  {
+    name: 'mask', aliases: ['wuchang', '無常盟', '无常盟', '無常盟面具', '无常盟面具'], free: true,
+    usage: 'mask [status|quest|accept <id>|trade|buy <item>|sell <item>|switch <代號>]',
+    help: '仙界無常盟面具（v119）：於仙界任意非戰鬥房神念連線無常暗網。mask 看佩戴面具（青級／紅級）、代號、盟內積分與天庭警戒值；mask quest 看青／紅級任務池；mask accept <id> 接取刺殺／護島／搜救／奪寶任務；mask trade 匿名交易（仙元石／琅銑雲石換功法玉簡、仙丹、傀儡核與情報）；mask buy／sell；mask switch 貉十一 切換多面具代號。',
+    fn(me, arg, w) {
+      const W = w.d.wuchang;
+      if (!W) return me.tell('無常盟面具系統尚未開啟。\n');
+      return me.tell(W.command(me, arg));
+    },
+  },
 ];

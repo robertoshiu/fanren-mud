@@ -172,11 +172,18 @@
     <label class="reset-field">重置後的出身
       <select id="reset-origin" name="origin">
         <option value="original">沿用目前出身</option>
-        <option value="local">靈界本土凡人（L1・邊陲小鎮）</option>
-        <option value="ascended">預設飛昇新檔（L987・九大真靈根之一）</option>
+        <option value="renjie">人界開局（L1・越國七玄門外院・曲魂）</option>
+        <option value="local">靈界開局・本土凡人（L1・邊陲小鎮）</option>
+        <option value="ascended">靈界開局・化神飛昇（L987・九大真靈根之一）</option>
+        <option value="xian">仙界開局（L2027 真仙直通・落魄山谷）</option>
         <option value="import">本傳飛昇玉簡匯入（先清空，再貼上玉簡）</option>
       </select>
     </label>
+    <div class="origin-cards" id="origin-cards" role="group" aria-label="三界開局選擇">
+      <button type="button" class="origin-card" data-reset-origin="renjie">人界開局<span>L1・七玄門外院</span></button>
+      <button type="button" class="origin-card" data-reset-origin="ascended">靈界開局<span>L987 化神飛昇／L1 本土</span></button>
+      <button type="button" class="origin-card" data-reset-origin="xian">仙界開局<span>L2027 真仙直通</span></button>
+    </div>
     <label class="reset-field" id="reset-root-row" hidden>飛昇靈根
       <select id="reset-root" name="root">
         <option value="zhen">真靈根（金・五行合一）</option>

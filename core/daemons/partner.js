@@ -1,5 +1,6 @@
 import { RENJIE_WOMEN, RENJIE_WOMAN_BY_ID } from '../content/renjie-sects.js';
 import { LINGJIE_WOMEN, LINGJIE_WOMAN_BY_ID, LINGJIE_STYLE_LABELS } from '../content/lingjie-abyss.js';
+import { XIANJIE_WOMEN, XIANJIE_WOMAN_BY_ID, XIANJIE_STYLE_LABELS } from '../content/xianjie-minghan.js';
 
 export const DIANFENG_TIERS = Object.freeze([
   { tier: 1, name: '培元固本', level: 230, pct: 0.10 },
@@ -10,8 +11,8 @@ export const DIANFENG_TIERS = Object.freeze([
 export const PARTNER_ACTIVE_LIMIT = 3;
 export const PARTNER_BENCH_PASSIVE = 0.30;
 export const DIANFENG_MANUAL = 'renjie/dianfeng-peiyuan-gong-yujian';
-export const PARTNER_WOMEN = Object.freeze([...RENJIE_WOMEN, ...LINGJIE_WOMEN]);
-export const PARTNER_WOMAN_BY_ID = Object.freeze({ ...RENJIE_WOMAN_BY_ID, ...LINGJIE_WOMAN_BY_ID });
+export const PARTNER_WOMEN = Object.freeze([...RENJIE_WOMEN, ...LINGJIE_WOMEN, ...XIANJIE_WOMEN]);
+export const PARTNER_WOMAN_BY_ID = Object.freeze({ ...RENJIE_WOMAN_BY_ID, ...LINGJIE_WOMAN_BY_ID, ...XIANJIE_WOMAN_BY_ID });
 
 function baseName(name) {
   return String(name || '').replace(/（.*?）/g, '').replace(/\(.*?\)/g, '').trim();
@@ -34,7 +35,7 @@ export function resolvePartnerWoman(ref, p = null) {
   const L = levelOfWorld(p);
   const room = p.room?.()?.id || '';
   const ok = hits.filter((w) => room === w.room || L >= w.level);
-  return ok.find((w) => w.lingjie) || ok[0] || hits[0];
+  return ok.find((w) => w.lingjie || w.xianjie) || ok[0] || hits[0];
 }
 
 export default {
@@ -58,6 +59,13 @@ export default {
 
   levelOf(p) {
     return levelOfWorld(p);
+  },
+
+  _flagUnlocked(p, flag) {
+    try {
+      const xs = this.world?.d?.lingjie?.xianState?.(p);
+      return !!xs?.minghan?.events?.[flag];
+    } catch { return false; }
   },
 
   tierOf(p) {
@@ -94,7 +102,7 @@ export default {
       const w = PARTNER_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w || !rec) continue;
-      rec.level = Math.max(w.level, Math.min(w.lingjie ? 2026 : 1110, L));
+      rec.level = Math.max(w.level, Math.min(w.xianjie ? 4599 : w.lingjie ? 2026 : 1110, L));
     }
   },
 
@@ -109,6 +117,9 @@ export default {
     if (tier < 1) return `尚未達《顛鳳培元功》第一重（L230），無法開啟 dualcult。\n`;
     const w = resolvePartnerWoman(raw, p);
     if (!w) return `沒有「${raw}」這位可雙修女角；可選：${PARTNER_WOMEN.map((x) => baseName(x.name)).join('、')}。\n`;
+    if (w.requireFlag && !this._flagUnlocked(p, w.requireFlag)) {
+      return `【劇情未達】${baseName(w.name)}須先完成冥寒仙府事件 ${String(w.requireFlag).toUpperCase()}（lingjie xianjie minghan）後方可收錄雙修。\n`;
+    }
     const room = p.room?.()?.id || '';
     if (room !== w.room && this.levelOf(p) < w.level) {
       return `須至「${w.room}」與${baseName(w.name)}相見，或等級達 L${w.level} 後方能收錄（目前 L${this.levelOf(p)}）。\n`;
@@ -228,7 +239,8 @@ export default {
       || PARTNER_WOMEN.find((x) => baseName(x.name).includes(baseName(raw)));
     if (!w) return null;
     return {
-      id: w.id, name: baseName(w.name), style: w.style || null, styleLabel: LINGJIE_STYLE_LABELS[w.styleKey] || w.style || null,
+      id: w.id, name: baseName(w.name), style: w.style || null,
+      styleLabel: LINGJIE_STYLE_LABELS[w.styleKey] || XIANJIE_STYLE_LABELS[w.styleKey] || w.style || null,
       skill: w.skill || null, skillTree: w.skillTree || (w.skill ? [w.skill] : []), passive: w.passive || null, dualBonus: w.dualBonus || null,
     };
   },
@@ -237,6 +249,11 @@ export default {
     const lines = ['══════ 靈界雙修池・六大流派（全非掌門）══════'];
     for (const w of LINGJIE_WOMEN) {
       lines.push(`  ・【${baseName(w.name)}】L${w.level}×${w.mul}｜流派：${w.style}（${LINGJIE_STYLE_LABELS[w.styleKey] || w.style}）｜主動：${w.skill}｜技能樹：${(w.skillTree || []).join('／')}`);
+      lines.push(`　　共存後備被動：${w.passive}`);
+    }
+    lines.push('══════ 仙界雙修池・兩大流派（全非掌門，隨冥寒仙府事件解鎖）══════');
+    for (const w of XIANJIE_WOMEN) {
+      lines.push(`  ・【${baseName(w.name)}】L${w.level}×${w.mul}｜流派：${w.style}（${XIANJIE_STYLE_LABELS[w.styleKey] || w.style}）｜主動：${w.skill}｜技能樹：${(w.skillTree || []).join('／')}｜解鎖：${String(w.requireFlag || '').toUpperCase()}`);
       lines.push(`　　共存後備被動：${w.passive}`);
     }
     lines.push('  指令：dualcult <女角> 收錄｜partner active／bench 輪換｜partner style <女角> 查看流派技能樹。');
@@ -257,6 +274,7 @@ export default {
       `  合計功力加乘：+${b.totalPct}%（攻擊／法力上限同步增幅；戰鬥攻防已套用）`,
       `  可收錄女角（17 位全非掌門）：${RENJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       `  靈界雙修池（6 位・L1350–L1820・流派：忘情訣／大乘冰魄／魔道／鬼道／修羅蛛／空魚族）：${LINGJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul}・${w.style})`).join('、')}`,
+      `  仙界雙修池（2 位・L2520–L3920・全非掌門・隨冥寒仙府事件解鎖）：${XIANJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul}・${w.style})`).join('、')}`,
       '  指令：partner learn｜dualcult <女角／id>｜partner active <女角>｜partner bench <女角>｜partner styles｜partner status。',
     ];
     return lines.join('\n') + '\n';

@@ -178,18 +178,25 @@ export class Session {
           this.state = 'origin';
           if (w.pureLingjie) {
             const pure = w.d.lingjie?.LINGJIE_ORIGINS || {};
-            const order = ['import', 'ascended', 'local'];
+            // v119 三界開局：人界（L1）／靈界（L987 化神飛昇・L1 本土）／仙界（L2027 真仙直通）。
+            const order = ['renjie', 'ascended', 'local', 'xian'];
             const list = order.map((k, i) => {
               const o = pure[k];
               if (!o) return '';
-              return `  ${i + 1}) {HIY}${o.name}{NOR}｜${o.level}｜起點：${w.room(o.start)?.name || o.start}\n     ${o.assets}`;
+              const tier = k === 'renjie' ? '【人界】' : k === 'xian' ? '【仙界】' : '【靈界】';
+              return `  ${i + 1}) {HIY}${tier}${o.name}{NOR}｜${o.level}｜起點：${w.room(o.start)?.name || o.start}\n     ${o.assets}`;
             }).filter(Boolean).join('\n');
-            return this.ask(`\n{HIY}── 《凡人修仙傳・靈界篇》fanren-mud 三種靈界開局 ──{NOR}\n${list}\n  {CYN}（2／3 可在數字後加靈根：2 wind、3 thunder、2 ice、2 dark、2 tian、2 zhen；省略時 2 預設五行真靈根、3 於世家測靈廳再覺醒。1 會要求貼上 HMAC 飛昇玉簡 JSON。）{NOR}\n\n請輸入 1–3：`);
+            return this.ask(`\n{HIY}── 《凡人修仙傳・靈界篇》fanren-mud 三界開局（人界／靈界／仙界）──{NOR}\n${list}\n  {CYN}（1 人界開局 L1；2 靈界化神飛昇 L987（可加靈根：2 wind、2 thunder、2 ice、2 dark、2 tian、2 zhen）；3 靈界本土凡人 L1；4 仙界開局 L2027 真仙直通。本傳飛昇玉簡匯入請輸入 import <玉簡JSON>。）{NOR}\n\n請輸入 1–4：`);
           }
           const list = Object.entries(ORIGINS).map(([, o], i) => `  ${i + 1}) {HIY}${o.name}{NOR}：${o.desc}`).join('\n');
           const lingjie = w.d.lingjie?.LINGJIE_ORIGINS;
-          const sequel = lingjie ? '\n\n{HIY}── 《凡人修仙傳・靈界篇》fanren-mud 獨立續作開局（輸入 4–6）──{NOR}\n' + Object.values(lingjie).map((o) => `  ${o.menuNo}) {HIY}${o.name}{NOR}｜${o.level}｜起點：${w.room(o.start)?.name || o.start}\n     ${o.assets}`).join('\n') + '\n  {CYN}（5／6 可在數字後加靈根：5 wind、6 thunder、5 ice、5 dark、5 tian、5 zhen；省略時 5 預設五行真靈根、6 於世家測靈廳再覺醒。4 會要求貼上本傳 HMAC 飛昇玉簡 JSON。）{NOR}' : '';
-          return this.ask(`\n選擇你的出身：\n${list}${sequel}\n請輸入 1–6：`);
+          const sequel = lingjie ? '\n\n{HIY}── 《凡人修仙傳》續作三界開局（輸入 4–8）──{NOR}\n' + ['import', 'ascended', 'local', 'xian', 'renjie'].map((k, i) => {
+            const o = lingjie[k];
+            if (!o) return '';
+            const tier = k === 'renjie' ? '【人界】' : k === 'xian' ? '【仙界】' : '【靈界】';
+            return `  ${i + 4}) {HIY}${tier}${o.name}{NOR}｜${o.level}｜起點：${w.room(o.start)?.name || o.start}\n     ${o.assets}`;
+          }).filter(Boolean).join('\n') + '\n  {CYN}（5／6 可在數字後加靈根：5 wind、6 thunder、5 ice、5 dark、5 tian、5 zhen；省略時 5 預設五行真靈根、6 於世家測靈廳再覺醒。4 會要求貼上本傳 HMAC 飛昇玉簡 JSON；7 仙界開局 L2027；8 人界開局 L1。）{NOR}' : '';
+          return this.ask(`\n選擇你的出身：\n${list}${sequel}\n請輸入 1–8：`);
         }
         if (/^r/i.test(line)) {
           this.state = 'gift';
@@ -201,25 +208,29 @@ export class Session {
       case 'origin': {
         const raw = String(line || '').trim();
         if (w.pureLingjie) {
-          const pick = raw.match(/^([123])(?:\s+(.+))?$/);
-          if (!pick) return this.ask('請輸入 1–3（1 本傳飛昇匯入、2 預設飛昇新檔、3 靈界本土凡人檔；2／3 可加靈根名）：');
+          if (/^(import|匯入|汇入)(\s|$)/i.test(raw)) return this.createPendingImport();
+          const pick = raw.match(/^([1-4])(?:\s+(.+))?$/);
+          if (!pick) return this.ask('請輸入 1–4（1 人界開局 L1、2 靈界化神飛昇 L987、3 靈界本土凡人 L1、4 仙界開局 L2027；2／3／4 可加靈根名，匯入玉簡請輸入 import）。');
           const n = Number(pick[1]);
           const root = (pick[2] || '').trim();
-          if (n === 1) return this.createPendingImport();
+          if (n === 1) return this.create('fanren-renjie', { root: root || null });
           if (n === 2) return this.create('fanren-ascended', { root: root || 'zhen' });
-          return this.create('fanren-mortal', { root: root || null });
+          if (n === 3) return this.create('fanren-mortal', { root: root || null });
+          return this.create('fanren-xianjie', { root: root || 'zhen' });
         }
-        const sequel = raw.match(/^([456])(?:\s+(.+))?$/);
+        const sequel = raw.match(/^([45678])(?:\s+(.+))?$/);
         if (sequel) {
           const n = Number(sequel[1]);
           const root = (sequel[2] || '').trim();
           if (n === 4) return this.createPendingImport();
           if (n === 5) return this.create('fanren-ascended', { root: root || 'zhen' });
-          return this.create('fanren-mortal', { root: root || null });
+          if (n === 6) return this.create('fanren-mortal', { root: root || null });
+          if (n === 7) return this.create('fanren-xianjie', { root: root || 'zhen' });
+          return this.create('fanren-renjie', { root: root || null });
         }
         const keys = Object.keys(ORIGINS);
         const k = keys[Number(raw) - 1];
-        if (!k) return this.ask('請輸入 1–6：');
+        if (!k) return this.ask('請輸入 1–8：');
         return this.create(k);
       }
       case 'ascend-import': {

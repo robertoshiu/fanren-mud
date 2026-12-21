@@ -223,7 +223,7 @@ test('v118 四大史詩獎勵與奇寶實效：祭雷術、混沌二氣、豹麟
 test('v118 靈界雙修深化：銀月／冰魄仙子／藍藥／櫻仙子＋紫靈魔道／元瑤鬼道流派技能樹', async () => {
   assert.equal(RENJIE_WOMEN.length, 17);
   assert.equal(LINGJIE_WOMEN.length, 6);
-  assert.equal(PARTNER_WOMEN.length, 23);
+  assert.equal(PARTNER_WOMEN.length, 25);
   assert.ok(RENJIE_WOMEN.every((w) => !/掌門$/.test(w.title || '')), '雙修女角全非掌門');
   const expect = {
     yinyue: ['銀月', 1640, 1.35, '忘情訣', '忘情天狼斬'],

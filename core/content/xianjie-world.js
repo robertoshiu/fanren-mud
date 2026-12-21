@@ -4,9 +4,13 @@
 import { XIANJIE_REGIONS, XIANJIE_CHARACTERS } from './xianjie-sects.js';
 import { XIANJIE_ITEMS, installXianjieItems } from './xianjie-items.js';
 import { installXianjieArts } from './xianjie-arts.js';
+import {
+  MINGHAN_ROOM_DEFS, MINGHAN_NPCS, MINGHAN_EXTRA_SPAWNS, MINGHAN_ITEM_IDS,
+  installMinghanItems, installMinghanArts,
+} from './xianjie-minghan.js';
 
 export const XIANJIE_ZONE_IDS = Object.freeze(XIANJIE_REGIONS.map((r) => r.zone));
-export const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 193
+export const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 201（193＋v119 冥寒仙府 8 房）
 export const XIANJIE_CHARACTERS_BY_ID = Object.freeze(Object.fromEntries(XIANJIE_CHARACTERS.map((c) => [c.id, c])));
 
 // ── 房間清單（本地 id、名稱）─────────────────────────────────────────
@@ -202,11 +206,24 @@ const DIRS = [
   [0, -1, 'north'], [0, 1, 'south'], [-1, 0, 'west'], [1, 0, 'east'],
 ];
 function dirBetween(a, b) {
-  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = (b[2] ?? 0) - (a[2] ?? 0);
+  if (dz) return dz > 0 ? 'up' : 'down';
   for (const [ddx, ddy, name] of DIRS) if (ddx === dx && ddy === dy) return name;
   return null;
 }
-const REV = { north: 'south', south: 'north', east: 'west', west: 'east' };
+const REV = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' };
+
+// v119 冥寒仙府新房的 NPC 生怪表（房 id → 本地 NPC key）。
+const MINGHAN_ROOM_SPAWNS = Object.freeze({
+  'hongyue-gongshuhong-fort': ['gongshuhong', 'lukun', 'lumo', 'jiaoba'],
+  'bingji-island-dange': ['pingyaozi', 'gujie-huashen', 'xuehan'],
+  'shengkui-outer-isles': ['fangpan', 'sunke'],
+  'shengkui-forbidden-gate': ['chongluan'],
+  'minghan-abyss-upper': [],
+  'minghan-abyss-bottom': ['taiyi-shijinxian', 'qinghu-daluo'],
+  'heitu-mask-broker-gallery': [],
+  'minghan-outer-battlefield': ['bishe-xianzi', 'chilong', 'suliu', 'gongshutian', 'husan-ally'],
+});
 
 function flagsFor(rid, name) {
   const safe = /城|客棧|坊市|集市|店|樓|殿|宮|堂|廳|閣|居|院|密室|暗閣|靜室|哨塔|關$|台$|廣場|大道|坊|營|村/.test(name);
@@ -240,7 +257,8 @@ function makeNpc(zone, key, name, level, opts = {}) {
 function buildZone(region) {
   const zoneId = region.zone;
   const specs = ROOM_SPECS[zoneId];
-  if (!specs || specs.length !== region.rooms) throw new Error(`xianjie-world: ${zoneId} 房間數不符（${specs?.length} ≠ ${region.rooms}）`);
+  const extras = MINGHAN_ROOM_DEFS[zoneId] || [];
+  if (!specs || specs.length + extras.length !== region.rooms) throw new Error(`xianjie-world: ${zoneId} 房間數不符（${(specs?.length || 0) + extras.length} ≠ ${region.rooms}）`);
   const ids = specs.map(([id]) => id);
   const { coords, edges } = gridLayout(ids, GRID[zoneId]);
   const rooms = {};
@@ -258,6 +276,27 @@ function buildZone(region) {
     if (!d || rooms[a].exits[d] || rooms[b].exits[REV[d]]) throw new Error(`xianjie-world: ${zoneId} ${a}↔${b} 方向衝突`);
     rooms[a].exits[d] = `${zoneId}/${b}`;
     rooms[b].exits[REV[d]] = `${zoneId}/${a}`;
+  }
+  // v119 冥寒仙府新房間（含垂直深淵 z=-1／-2）。
+  for (const spec of extras) {
+    const [x, y, z = 0] = spec.coords;
+    rooms[spec.id] = {
+      id: spec.id, name: spec.name, zone: zoneId,
+      flags: [...new Set(['spirit_rich', 'xianjie', ...(spec.flags || [])])], aura: 'spirit_rich',
+      desc: spec.desc, details: spec.details || { 地勢: `${spec.name}位於${region.name}（${region.levels}）境內。`, 傳聞: `${region.name}仙靈氣濃郁，藏有仙器與機緣。` },
+      exits: {}, spawns: (MINGHAN_ROOM_SPAWNS[spec.id] || []).map((k) => ({ npc: k, max: 1 })), portals: [],
+      x, y, z, floor: z, block: zoneId, levelBand: region.levels,
+    };
+  }
+  for (const spec of extras) {
+    for (const [a, b] of spec.edges || []) {
+      const ra = rooms[a], rb = rooms[b];
+      if (!ra || !rb) throw new Error(`xianjie-world: ${zoneId} 新房 ${a}↔${b} 缺房`);
+      const d = dirBetween([ra.x, ra.y, ra.z], [rb.x, rb.y, rb.z]);
+      if (!d || ra.exits[d] || rb.exits[REV[d]]) throw new Error(`xianjie-world: ${zoneId} ${a}↔${b} 方向衝突`);
+      ra.exits[d] = `${zoneId}/${b}`;
+      rb.exits[REV[d]] = `${zoneId}/${a}`;
+    }
   }
   return { id: zoneId, name: region.name, block: zoneId, region: region.name, aura: 'spirit_rich', rooms, npcs: {}, items: {} };
 }
@@ -280,17 +319,34 @@ export const XIANJIE_ZONE_DEFS = Object.freeze(XIANJIE_ZONE_IDS.map((zoneId) => 
     charRooms.set(`${zoneId}/${key}`, rid);
     zone.rooms[rid].spawns.push({ npc: key, max: 1 });
   }
-  // 無常盟掌櫃（全 32 件仙界奇物販售來源）
+  // 無常盟掌櫃（全 32 件仙界奇物＋v119 冥寒仙府 10 件奇物販售來源）
   if (zoneId === XIAN_SHOPKEEPER.zone) {
     const [key, def] = makeNpc(zoneId, XIAN_SHOPKEEPER.id, XIAN_SHOPKEEPER.name, XIAN_SHOPKEEPER.level, {
       title: '無常盟秘店掌櫃', flags: ['shopkeeper', 'guide'],
-      shop: XIANJIE_ITEMS.map((x) => x.id),
+      shop: [...XIANJIE_ITEMS.map((x) => x.id), ...MINGHAN_ITEM_IDS],
       desc: '無常盟秘店掌櫃半張臉藏在面具後，語氣不疾不徐；架上仙界奇物、秘笈與突破丹藥一應俱全。',
       ask: { 無常盟: '無常盟總壇黑土仙域，取無常面具即可兼修；暗殺、情報與輪迴殿外圍皆經此處。', 仙界奇物: '仙界三十三奇物，本店皆有標價，亦可典當秘笈。' },
     });
     def.flags = [...new Set([...def.flags, 'shopkeeper'])];
     zone.npcs[key] = def;
     zone.rooms[XIAN_SHOPKEEPER.room].spawns.push({ npc: key, max: 1 });
+  }
+  // v119 冥寒仙府／無常盟／天庭追兵新 NPC 與既有房額外生怪。
+  for (const [fullId, def] of MINGHAN_NPCS[zoneId] || []) {
+    const key = fullId.split('/')[1];
+    if (!zone.npcs[key]) {
+      zone.npcs[key] = {
+        ...def, kind: 'npc', zone: zoneId, enable: {}, abilities: [],
+        ids: [def.name, key, ...(def.aliases || [])],
+        attackMsgs: [`$N周身仙光流轉，一擊轟向$n的$l！`, `$N掐訣催動仙靈力，光芒直取$n的$l！`],
+      };
+    }
+  }
+  for (const [zid, rid, key] of MINGHAN_EXTRA_SPAWNS) {
+    if (zid !== zoneId) continue;
+    const room = zone.rooms[rid];
+    if (!room || !zone.npcs[key]) continue;
+    if (!room.spawns.some((s) => s.npc === key)) room.spawns.push({ npc: key, max: 1 });
   }
   return zone;
 }));
@@ -316,6 +372,8 @@ export function installXianjieWorld(world) {
   if (world.xianjieInstalled) return { rooms: world.xianjieRoomCount || 0, portals: world.xianjiePortalCount || 0, zones: XIANJIE_ZONE_IDS.length };
   installXianjieArts(world.content?.skills);
   installXianjieItems(world);
+  installMinghanItems(world);
+  installMinghanArts(world.content?.skills);
   world.xianjieInstalled = true;
   for (const zone of XIANJIE_ZONE_DEFS) {
     if (!world.zones.has(zone.id)) world.mountZone(zone, { reset: false });

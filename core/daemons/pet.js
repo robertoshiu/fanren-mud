@@ -137,6 +137,20 @@ export default {
     return PET_SLOT_NAMES[raw] && PET_GEAR_SLOTS.includes(PET_SLOT_NAMES[raw]) ? PET_SLOT_NAMES[raw] : PET_SLOT_NAMES[raw] || null;
   },
 
+  // v119：靈寵裝備原型查詢（既有 39 件 PET_ITEMS＋仙界模組新增 petgear，如巨鼠尾骨）。
+  _gearProto(ref) {
+    const raw = String(ref || '').trim();
+    const base = resolvePetItemProto(raw);
+    if (base) return base;
+    if (!raw || !this.world?.protos) return null;
+    const low = raw.toLowerCase();
+    for (const proto of this.world.protos.values()) {
+      if (proto?.type !== 'petgear') continue;
+      if (proto.id === raw || proto.name === raw || proto.key === low || (proto.ids || []).some((i) => String(i).toLowerCase() === low)) return proto;
+    }
+    return null;
+  },
+
   statusLine(s, pet, activeId) {
     const slots = PET_GEAR_SLOTS.map((slot) => `${slot}=${pet.slots[slot]?.name || '空'}`).join('、');
     const nm = pet.stage === 'xianjie' ? s.evolvedName : s.name;
@@ -199,7 +213,7 @@ export default {
     const raw = String(ref || '').trim();
     if (!raw) return null;
     const low = raw.toLowerCase();
-    const proto = resolvePetItemProto(raw);
+    const proto = this._gearProto(raw);
     const pkey = proto ? proto.key : null;
     return (p.inv || []).find((it) => {
       const bare = String(it.protoId || '').split('/').pop();
@@ -215,7 +229,7 @@ export default {
     const g = this._get(p, petRef);
     if (g.error) return g.error;
     const { species: s, pet } = g;
-    const proto = resolvePetItemProto(itemRef);
+    const proto = this._gearProto(itemRef);
     const it = this._findInvItem(p, itemRef);
     if (!proto && !it) return `你沒有「${itemRef}」這件靈寵裝備；仙界與靈界靈寵裝備可於 pet status 查看需求。`;
     if (proto?.type !== 'petgear') return `「${proto?.name || itemRef}」不是靈寵專屬裝備（僅 pet_weapon／pet_armor／pet_core／pet_charm 4 格）。`;
@@ -224,7 +238,7 @@ export default {
     const slot = proto.petEquipSlot;
     if (!PET_GEAR_SLOTS.includes(slot)) return `「${proto.name}」沒有有效的靈寵裝備槽。`;
     if (pet.slots[slot]) {
-      const old = PET_ITEMS.find((x) => x.id === pet.slots[slot].protoId);
+      const old = PET_ITEMS.find((x) => x.id === pet.slots[slot].protoId) || this.world?.protos?.get?.(pet.slots[slot].protoId);
       if (old) this.world?.d?.fanren?.grantItem?.(p, old.id, 1);
     }
     if (it) it.moveTo?.(null);
