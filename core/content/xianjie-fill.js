@@ -327,6 +327,55 @@ export const XIANJIE_FILL_NPCS = Object.freeze({
       cat: 'unarmed', flags: ['animal', 'mob'], drops: DROP_HIGH,
       desc: '自大墟裂縫滲出的影獸，形如影墨，懼強光與雷法。',
     }),
+    // v125：積鱗空境三處深處守關 Boss（L3000+、boss/main、專屬攻擊訊息與仙界掉落）。
+    N('jilin-ancient-cave-boss', 'jilin-ancient-cave', '古洞玄煞傀王', '積鱗古洞・玄煞傀王（太乙初期）', 3020, {
+      flags: ['boss', 'main'], cat: 'unarmed', arts: ['xuansha-potian-zhua', 'xuancheng-xuesha-dun'],
+      drops: [
+        { item: 'xian/wc-manual-xuansha-mingling', chance: 0.5 },
+        { item: 'xian/wc-mat-xuantie-xiankui-he', chance: 0.4 },
+        { item: 'xian/wc-pill-jinhun-dan', chance: 0.3 },
+      ],
+      desc: '積鱗古洞最深處的玄煞傀王，傀身以玄煞晶脈淬成、裂紋間流轉幽黑煞光；牠守著古洞通往大墟裂谷的陣眼，一拳可裂金石，是空境首關守關 Boss。',
+      abilities: [
+        { name: '玄煞裂空掌', kind: 'damage', mult: 2.4, chance: 0.18, msg: '$N玄煞凝於掌心，一掌「玄煞裂空掌」拍向$n的$l！' },
+        { name: '晶脈傀陣', kind: 'aoe', mult: 1.5, chance: 0.1, msg: '$N引動洞中玄煞晶脈，傀陣紋路自地面蔓延灼向四周！' },
+        { name: '傀核回元', kind: 'heal', amount: 0.12, chance: 0.08, below: 0.5, msg: '$N傀核急轉，玄煞晶脈之力回補傀身裂痕。' },
+      ],
+      attackMsgs: ['$N傀眸赤光暴漲，一拳直取$n的$l！', '$N踏碎洞中玄冰，玄煞掌風橫掃$n的$l！'],
+      ask: { 古洞: '積鱗古洞陣眼通往大墟裂谷；傀王不滅，陣眼不開。' },
+    }),
+    N('jilin-crack-hall-boss', 'jilin-crack-hall', '裂隙傀尊', '積鱗裂隙殿・空間傀尊（太乙初期）', 3060, {
+      flags: ['boss', 'main'], cat: 'spells', arts: ['yingang-kongjian-jue', 'wankui-yushen-jue', 'xuhe-huixian-shen'],
+      drops: [
+        { item: 'xian/wc-manual-kongjian-faze', chance: 0.4 },
+        { item: 'xian/wc-mat-sanpin-xianzhen-pan', chance: 0.4 },
+        { item: 'xian/wc-mat-xingyue-xue', chance: 0.35 },
+      ],
+      desc: '裂隙殿中樞的空間傀尊，半身嵌在空間節點裡、周身褶皺扭曲刀光；牠以空間法則挪移裂隙殿節點，封住空境通往黑霧深淵的要道。',
+      abilities: [
+        { name: '空間褶刃', kind: 'damage', mult: 2.5, chance: 0.18, msg: '$N五指一扣，空間褶皺化作利刃割向$n的$l！' },
+        { name: '裂隙挪移', kind: 'aoe', mult: 1.6, chance: 0.09, msg: '$N身形在裂隙節點間連閃，傀影自四面八方轟向四周！' },
+        { name: '節點回補', kind: 'heal', amount: 0.11, chance: 0.08, below: 0.5, msg: '$N引空間節點之力回補傀身，裂痕瞬間癒合。' },
+      ],
+      attackMsgs: ['$N五指一扣，空間褶皺如刃割向$n的$l！', '$N身形在裂隙間忽隱忽現，一掌自虛空拍向$n的$l！'],
+      ask: { 裂隙殿: '裂隙殿節點連著黑霧深淵與星隼飛舟碼頭；傀尊不滅，節點難穩。' },
+    }),
+    N('jilin-demon-suppress-tower-boss', 'jilin-demon-suppress-tower', '鎮魔塔魔將', '積鱗鎮魔塔・守塔魔將（太乙初期）', 3100, {
+      flags: ['boss', 'main'], cat: 'blade', arts: ['tiansha-zhenyugong', 'xuancheng-xuesha-dun'],
+      drops: [
+        { item: 'xian/wc-manual-tiansha-full', chance: 0.35 },
+        { item: 'xian/tiansha-zhenyugong-taben', chance: 0.45 },
+        { item: 'xian/wc-pill-susha-dan', chance: 0.5 },
+      ],
+      desc: '積鱗鎮魔塔頂的守塔魔將，身披天煞玄甲、手持鎮獄魔刃；塔中煞氣越濃攻勢越猛，牠以《天煞鎮獄功》鎮住塔底魔煞，也鎮住一切闖塔者。',
+      abilities: [
+        { name: '天煞鎮獄斬', kind: 'damage', mult: 2.6, chance: 0.18, msg: '$N魔刃裹挾天煞之氣，一記「天煞鎮獄斬」劈向$n的$l！' },
+        { name: '鎮塔魔煞', kind: 'aoe', mult: 1.6, chance: 0.1, msg: '$N引動鎮魔塔煞氣，狂暴魔煞向四周席捲！' },
+        { name: '玄甲聚煞', kind: 'heal', amount: 0.1, chance: 0.07, below: 0.45, msg: '$N玄甲吸納塔中煞氣，傷勢稍緩。' },
+      ],
+      attackMsgs: ['$N鎮獄魔刃一翻，刃光直取$n的$l！', '$N催動「天煞鎮獄功」，天煞魔氣轟向$n的$l！'],
+      ask: { 鎮魔塔: '鎮魔塔鎮的是積鱗空境最深的魔煞；魔將一倒，塔頂煞眼便會鬆動。' },
+    }),
   ],
 
   // ── 北冥與無盡虛空星海（16 房；原 0 NPC，補虛空海獸、天魔與燈塔掌櫃）──────────
@@ -385,6 +434,55 @@ export const XIANJIE_FILL_NPCS = Object.freeze({
     N('beiming-backflow-keeper', 'beiming-backflow-altar', '逆向回溯台守台人', '北冥逆向回溯台守台人', 2120, {
       flags: ['guide'], desc: '守護逆向回溯台的老者，言談間總提時間法則與回溯代價。',
       ask: { 回溯台: '回溯台借時間法則逆流一瞬；無大羅修為者妄動，恐神魂受損。' },
+    }),
+    // v125：北冥虛空三處深處守關 Boss（L3000+、boss/main、專屬攻擊訊息與仙界掉落）。
+    N('beiming-void-gate-boss', 'beiming-void-gate', '北冥界門魔將', '北冥界門・虛空鎮守魔將（太乙初期）', 3040, {
+      flags: ['boss', 'main'], cat: 'spells', arts: ['yingang-kongjian-jue', 'xuhe-huixian-shen', 'jiuyou-yinsha-zhang'],
+      drops: [
+        { item: 'xian/wc-manual-kongjian-faze', chance: 0.35 },
+        { item: 'xian/wc-mat-hundun-faze-jinghe', chance: 0.35 },
+        { item: 'xian/langxian-yunshi', chance: 0.6 },
+      ],
+      desc: '鎮守北冥界門的域外魔將，魔軀半隱於界門裂隙、周身空間褶皺如甲；牠吞噬過無數誤入虛空星海的仙舟修士，是北冥最外層的守關關卡。',
+      abilities: [
+        { name: '界門裂空爪', kind: 'damage', mult: 2.5, chance: 0.18, msg: '$N自界門裂隙探出魔爪，一記「界門裂空爪」抓向$n的$l！' },
+        { name: '虛空魔潮', kind: 'aoe', mult: 1.6, chance: 0.1, msg: '$N嘶吼引動界門裂隙，虛空魔潮自裂縫中湧向四周！' },
+        { name: '魔息回元', kind: 'heal', amount: 0.11, chance: 0.08, below: 0.5, msg: '$N吸納界門外魔息，魔軀傷勢迅速回補。' },
+      ],
+      attackMsgs: ['$N魔爪自界門裂隙探出，直取$n的$l！', '$N周身空間褶皺如甲翻湧，一掌拍向$n的$l！'],
+      ask: { 界門: '北冥界門擋的是域外天魔；魔將一倒，界門裂隙便無人鎮守。' },
+    }),
+    N('beiming-backflow-boss', 'beiming-backflow-altar', '逆流魔神', '北冥溯流台・時間逆流魔尊（太乙初期）', 3080, {
+      flags: ['boss', 'main'], cat: 'spells', arts: ['shijian-jingzhi-lingyu', 'tiandao-caijue-yin', 'yingang-kongjian-jue'],
+      drops: [
+        { item: 'xian/wc-manual-shijian-faze', chance: 0.35 },
+        { item: 'xian/wc-pill-taiyi-wudao-dan', chance: 0.3 },
+        { item: 'xian/wc-mat-xingyue-xue', chance: 0.4 },
+      ],
+      desc: '盤踞逆向回溯台的魔尊，借台陣時間法則逆流一瞬傷敵；凡妄動回溯台者，神魂皆被其拉扯入逆流時光之中，是北冥最深處的時間系守關 Boss。',
+      abilities: [
+        { name: '逆流時光刃', kind: 'damage', mult: 2.55, chance: 0.18, msg: '$N撥動回溯台陣紋，一記「逆流時光刃」逆時斬向$n的$l！' },
+        { name: '時流逆亂', kind: 'aoe', mult: 1.7, chance: 0.09, msg: '$N引動台陣時間逆流，周遭時序錯亂撕扯四周！' },
+        { name: '回元逆補', kind: 'heal', amount: 0.12, chance: 0.07, below: 0.45, msg: '$N以回溯台時流倒轉魔軀傷勢。' },
+      ],
+      attackMsgs: ['$N撥動時流，時光刃逆斬$n的$l！', '$N周身逆流時光如輪，一掌拍向$n的$l！'],
+      ask: { 回溯台: '回溯台陣眼可逆流一瞬；此魔借陣駐形，須先破其時流護體。' },
+    }),
+    N('beiming-ancient-shipwreck-boss', 'beiming-ancient-shipwreck', '古星舟星魔', '古星舟殘骸・星海魔尊（太乙初期）', 3120, {
+      flags: ['boss', 'main'], cat: 'blade', arts: ['jiuyou-yinsha-zhang', 'lunhui-niguang-zhan'],
+      drops: [
+        { item: 'xian/wc-manual-lunhui-zonggang', chance: 0.35 },
+        { item: 'xian/wc-mat-baigu-jingguan', chance: 0.4 },
+        { item: 'xian/wc-manual-daxing-wuxing-can', chance: 0.25 },
+      ],
+      desc: '古星舟殘骸最深處的星魔，以沉沒星舟的星魂與魔念寄形；牠揮動輪迴逆光之刃守著歷代星海修士遺物，是北冥星海最沉最久的守關魔尊。',
+      abilities: [
+        { name: '星骸魔光斬', kind: 'damage', mult: 2.6, chance: 0.18, msg: '$N舉起星骸魔刃，一記「星骸魔光斬」斬向$n的$l！' },
+        { name: '輪迴逆光', kind: 'aoe', mult: 1.65, chance: 0.1, msg: '$N引星舟殘魂爆散，輪迴逆光向四周橫掃！' },
+        { name: '星魂回補', kind: 'heal', amount: 0.1, chance: 0.07, below: 0.45, msg: '$N吞噬舟中殘餘星魂，魔軀傷勢暫緩。' },
+      ],
+      attackMsgs: ['$N星骸魔刃斜劈，刃光直取$n的$l！', '$N踏碎古星舟甲板，魔掌拍向$n的$l！'],
+      ask: { 古星舟: '古星舟沉於北冥虛空久矣；星魔守著舟中遺物，也守著前代星海修士的残念。' },
     }),
   ],
 
@@ -568,9 +666,9 @@ export const XIANJIE_FILL_NPCS = Object.freeze({
       flags: ['shopkeeper'], shop: SHOP_MID,
       desc: '百造山煉器谷的匠師以地火鍛造仙器，也替修士修補兵器、出售煉器仙材。',
     }),
-    N('heifeng-square-guard', 'heifeng-square', '黑風城廣場城衛', '黑風城廣場城衛', 2340, {
+    N('heifeng-square-guard', 'heifeng-square', '古雲大陸黑風城廣場城衛', '古雲大陸黑風城廣場城衛', 2340, {
       flags: ['mob'], drops: DROP_MID,
-      desc: '黑風城廣場的城衛維持坊市秩序，見有人鬧事便上前彈壓。',
+      desc: '古雲大陸黑風城廣場的城衛維持坊市秩序，見有人鬧事便上前彈壓；此城在黑土仙域，與黑風海域群島並非同地。',
     }),
     N('heitu-wilds-beast', 'heitu-wilds', '黑土沙獸', '黑土荒原沙獸', 2300, {
       cat: 'unarmed', flags: ['animal', 'mob'], drops: DROP_LOW,
@@ -584,9 +682,9 @@ export const XIANJIE_FILL_NPCS = Object.freeze({
       cat: 'spells', flags: ['mob'], drops: DROP_MID, art: 'yingang-kongjian-jue',
       desc: '古傳送陣遺址殘存的陣靈，守護著尚未完全失效的跨界陣紋。',
     }),
-    N('heifeng-alley-thug', 'heifeng-dark-alley', '黑風暗巷打手', '黑風暗巷打手', 2360, {
+    N('heifeng-alley-thug', 'heifeng-dark-alley', '古雲大陸黑風暗巷打手', '古雲大陸黑風暗巷打手', 2360, {
       cat: 'blade', flags: ['mob'], drops: DROP_MID, art: 'wuchang-niying-bu',
-      desc: '黑風暗巷裡替人看場的打手，見面具客便換上另一副嘴臉。',
+      desc: '古雲大陸黑風城暗巷裡替人看場的打手，見面具客便換上另一副嘴臉。',
     }),
     N('wuchang-bounty-clerk', 'wuchang-bounty-wall', '無常懸賞壁執事', '無常懸賞壁執事', 2500, {
       flags: ['guide'], desc: '無常懸賞壁的執事負責登記懸賞與核發報酬，消息靈通。',
@@ -773,5 +871,14 @@ export const XIANJIE_FILL_NPCS = Object.freeze({
     }),
   ],
 });
+
+// v125：積鱗空境／北冥虛空守關 Boss 索引（由 XIANJIE_FILL_NPCS 過濾 boss+main 規格推導，測試與 nav／quest 可查）。
+export const XIANJIE_ZONE_BOSSES = Object.freeze(Object.fromEntries(
+  ['w-xianjie-jilin', 'w-xianjie-beiming'].map((zid) => [zid, Object.freeze(
+    (XIANJIE_FILL_NPCS[zid] || [])
+      .filter((s) => (s.flags || []).includes('boss') && (s.flags || []).includes('main'))
+      .map((s) => Object.freeze({ key: s.key, room: s.room, name: s.name, title: s.title, level: s.level })),
+  )]),
+));
 
 export default XIANJIE_FILL_NPCS;

@@ -1,6 +1,8 @@
 // NAV_D：尋路（path）、自動旅行（travel）、回城（recall）、區域表（areas）、星港航線（fly）。
 
 import { LANDMARKS, AREAS, ROUTES, PLANET_OF_ZONE, PLANET_NAMES, PORT_OF_PLANET } from '../content/atlas.js';
+import { RENJIE_MAINLINE } from '../content/renjie-stories.js';
+import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-stories.js';
 import { DIR_NAMES, pad, cnum } from '../text.js';
 
 const RECALL_COOLDOWN = 600; // 秒
@@ -114,7 +116,99 @@ export default {
     return null;
   },
 
+  // v125：依玩家所在房間 zone 前綴判定人界／仙界位面（靈界與共享舊世界走原 story 導航）。
+  _roomPlane(me) {
+    const zone = String(me?.room?.()?.zone || '');
+    if (zone.startsWith('w-renjie-')) return 'renjie';
+    if (zone.startsWith('w-xianjie-')) return 'xianjie';
+    if (zone.startsWith('w-lingjie-')) return 'lingjie';
+    return null;
+  },
+
+  renjieQuestRoom(me) {
+    const q = me.quests || {};
+    const done = Array.isArray(q.renjieDone) ? q.renjieDone : [];
+    const lines = q.renjieLines && typeof q.renjieLines === 'object' ? q.renjieLines : {};
+    for (const chapter of RENJIE_MAINLINE) {
+      if (done.includes(chapter.id)) continue;
+      const st = lines[chapter.id];
+      if (st) {
+        const nextRoom = (chapter.rooms || []).find((rid) => !st.rooms?.[rid]);
+        if (nextRoom && this.world.room(nextRoom)) return nextRoom;
+        const nextKill = (chapter.kills || []).find((kid) => !(Number(st.kills?.[kid]) >= 1));
+        if (nextKill) return this.spawnRoomOf(nextKill) || null;
+      }
+      const first = (chapter.rooms || []).find((rid) => this.world.room(rid));
+      if (first) return first;
+    }
+    return null;
+  },
+
+  xianjieQuestRoom(me) {
+    let st = null;
+    try { st = this.world.d.xianstory?.progress?.(me) || null; } catch { st = null; }
+    const events = st?.events || {};
+    const ev = STORY_EVENTS.find((e) => !events[e.id]);
+    return ev && this.world.room(ev.room) ? ev.room : null;
+  },
+
+  questBrief(me) {
+    const plane = this._roomPlane(me);
+    if (plane === 'renjie') {
+      const q = me.quests || {};
+      const done = Array.isArray(q.renjieDone) ? q.renjieDone : [];
+      const lines = q.renjieLines && typeof q.renjieLines === 'object' ? q.renjieLines : {};
+      const chapter = RENJIE_MAINLINE.find((c) => !done.includes(c.id));
+      if (!chapter) return '{HIG}【人界主線・六章】已全部完成。{NOR}\n';
+      const st = lines[chapter.id] || { rooms: {}, kills: {} };
+      const rooms = chapter.rooms || [];
+      const kills = chapter.kills || [];
+      const doneCount = rooms.filter((rid) => st.rooms?.[rid]).length
+        + kills.filter((kid) => Number(st.kills?.[kid]) >= 1).length;
+      return `{HIY}【人界主線・${chapter.chapter}】${chapter.label}（${doneCount}/${rooms.length + kills.length}）{NOR}｜${chapter.hint}\n`;
+    }
+    if (plane === 'xianjie') {
+      let st = null;
+      try { st = this.world.d.xianstory?.progress?.(me) || null; } catch { st = null; }
+      const events = st?.events || {};
+      const ev = STORY_EVENTS.find((e) => !events[e.id]);
+      if (!ev) return '{HIG}【仙界主線・三大劇情】已全部完成。{NOR}\n';
+      const g = STORY_GROUPS[ev.group];
+      const list = STORY_EVENTS.filter((e) => e.group === ev.group);
+      const doneN = list.filter((e) => events[e.id]).length;
+      return `{HIY}【仙界主線・${g?.name || ev.group}】進度 ${doneN}/${list.length}｜下一步 ${storyEventLabel(ev)}・${ev.name}（${ev.levels}）{NOR}\n`;
+    }
+    if (plane === 'lingjie') {
+      const story = this.world.d.story;
+      if (story?.goalRoom?.(me)) return '';
+      const lines = (story?.available?.(me, true) || []).filter(({ line }) => String(line?.giver || '').startsWith('w-lingjie-')).slice(0, 3);
+      if (!lines.length) return '';
+      return `{HIY}【靈界主線・可接劇情】{NOR}\n${lines.map(({ line }) => `  ${line.title}：${story.startHint?.(line) || ''}`).join('\n')}\n`;
+    }
+    return '';
+  },
+
+  lingjieStoryRoom(me) {
+    try {
+      const story = this.world.d.story;
+      const list = (story?.available?.(me, true) || []).filter(({ line }) => String(line?.giver || '').startsWith('w-lingjie-'));
+      for (const { line } of list) {
+        const g = line.steps?.[0]?.goal;
+        if (!g) continue;
+        if (g.type === 'ask' || g.type === 'give') return this.spawnRoomOf(g.npc) || this.spawnRoomOf(line.giver);
+        if (g.type === 'enter') return g.room || null;
+        if (g.type === 'kill' || g.type === 'duel' || g.type === 'subdue') return this.spawnRoomOf(g.target);
+        if (g.type === 'collect') return this.spawnRoomOf(g.item) || this.dropRoomOf(g.item);
+        if (g.type === 'survive') return g.room || this.spawnRoomOf(g.target);
+      }
+    } catch { /* 選配 */ }
+    return null;
+  },
+
   questRoom(me) {
+    const plane = this._roomPlane(me);
+    if (plane === 'renjie') return this.renjieQuestRoom(me);
+    if (plane === 'xianjie') return this.xianjieQuestRoom(me);
     const storyRoom = this.world.d.story?.goalRoom(me);
     const q = (this.world.legacyQuestData?.MAIN || [])[me.quests.main.step];
     if (storyRoom && (!q || this.planet(me.room().id) !== 'delta')) return storyRoom;
@@ -145,6 +239,7 @@ export default {
       return this.spawnRoomOf(s.target);
     }
     if (me.quests.bounty) return this.spawnRoomOf(me.quests.bounty.target);
+    if (plane === 'lingjie') return storyRoom || this.lingjieStoryRoom(me);
     return storyRoom;
   },
 
@@ -267,10 +362,17 @@ export default {
     if (!word) return this.listLandmarks(me);
     if (me.isFighting()) return me.tell('戰鬥中沒辦法趕路。\n');
     if (me.ghost) return me.tell('你的魂魄只能沿著迴廊往前走。\n');
+    const isQuest = /^(quest|任務)$/i.test(String(word).trim());
+    const plane = this._roomPlane(me);
+    const fanrenQuest = isQuest && (plane === 'renjie' || plane === 'xianjie' || plane === 'lingjie');
+    const qnote = fanrenQuest ? this.questBrief(me) : '';
+    if (fanrenQuest && !this.questRoom(me)) {
+      return me.tell(qnote || '目前沒有可前往的任務地點。\n');
+    }
     const r = this.plan(me, word);
     if (r.error) return me.tell(r.error + '\n');
     const room = w.room(r.target);
-    if (!r.dirs.length) return me.tell(`你已經在${room.name}了。${r.note || ''}\n`);
+    if (!r.dirs.length) return me.tell(`你已經在${room.name}了。${r.note || ''}${qnote ? `\n${qnote.trim()}` : ''}\n`);
     // 非經過危險區域不可：先提醒，一分鐘內再輸入一次才出發
     if (r.danger?.length) {
       const ack = me.travelAck;
@@ -285,7 +387,7 @@ export default {
     }
     const token = { confirmed: !!r.danger?.length };
     me.travelling = token;
-    me.tell(`{HIC}你動身前往${room.name}（${r.dirs.length} 步，輸入 stop 停下）。{NOR}${r.note ? `\n${r.note}` : ''}\n`);
+    me.tell(`{HIC}你動身前往${room.name}（${r.dirs.length} 步，輸入 stop 停下）。{NOR}${r.note ? `\n${r.note}` : ''}${qnote ? `\n${qnote.trim()}` : ''}\n`);
     let i = 0;
     const step = () => {
       if (me.travelling !== token || !me.env) return;

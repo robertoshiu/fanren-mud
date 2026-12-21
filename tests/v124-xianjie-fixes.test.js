@@ -208,7 +208,7 @@ test('v124 仙界 42 門功法與 17 勢力接入技能／門派 daemon：skills
   }
 });
 
-test('v124 仙界靈氣層級：369 房 room.aura 為仙界專屬 xian_qi，保留 spirit_rich 相容旗標；zone.aura 維持 spirit_rich 以相容 auraRules', () => {
+test('v124/v125 仙界靈氣層級：369 房與 16 板塊 zone.aura 統一為 xian_qi，保留 spirit_rich 相容旗標且修仙系統維持開啟', () => {
   const w = pureWorld();
   installXianjieWorld(w);
   const rooms = [...w.rooms.values()].filter((r) => r.id.startsWith('w-xianjie-'));
@@ -219,7 +219,7 @@ test('v124 仙界靈氣層級：369 房 room.aura 為仙界專屬 xian_qi，保�
     assert.ok(r.flags.has('spirit_rich'), `${r.id} spirit_rich 相容旗標`);
   }
   for (const r of XIANJIE_REGIONS) {
-    assert.equal(w.zones.get(r.zone).aura, 'spirit_rich', `${r.zone} zone.aura 維持 spirit_rich`);
+    assert.equal(w.zones.get(r.zone).aura, 'xian_qi', `${r.zone} zone.aura xian_qi`);
   }
   // 仙界三塊新舊 zone 之境內房間靈氣一致
   for (const zid of ['w-xianjie-heifeng', 'w-xianjie-minghan', 'w-xianjie-jilin', 'w-xianjie-beiming']) {

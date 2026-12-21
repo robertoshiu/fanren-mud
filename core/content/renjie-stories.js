@@ -5,6 +5,11 @@
 // 進度存於玩家存檔：p.quests.renjieLines = { [章節id]: { rooms: { [roomId]: true }, kills: { [npcId]: n } } }、
 // p.quests.renjieDone = [章節id]（與 p.quests.lines / p.quests.linesDone 同型，存讀檔自動保留）。
 
+// v125 主線章節順序依原著與練級曲線重排：
+// 第一章 七玄門墨居仁（L1–60）→ 第二章 黃楓谷與血色禁地（L80–580）→
+// 第三章 亂星海・天星城與虛天殿（L400–665）→ 第四章 重返天南・魔道六宗與墜魔谷禁地（L666–950）→
+// 第五章 慕蘭草原與突兀大草原（L666–986）→ 第六章 大晉・小極宮・昆吾山鎮魔塔與空間節點飛昇（L850–1110）。
+// 章節 id 仍依內容命名（rj-xinghai-xutian／rj-tiannan-modao…），舊存檔的 renjieDone／renjieLines 以 id 記錄不受順序調整影響。
 export const RENJIE_MAINLINE = Object.freeze([
   Object.freeze({
     id: 'rj-qixuan-mojuren',
@@ -41,11 +46,31 @@ export const RENJIE_MAINLINE = Object.freeze([
     hint: '黃楓谷山門 → 岳麓殿 → 藥園 → 血色禁地入口 → 遇險林 → 血色地河 → 付家莊園正門，擊殺付家老祖（L580）。',
   }),
   Object.freeze({
-    id: 'rj-tiannan-modao',
+    id: 'rj-xinghai-xutian',
     chapter: '第三章',
-    label: '天南魔道六宗・墜魔谷禁地',
-    levels: 'L230–L950',
-    desc: '走訪天南坊市與百巧院，入墜魔谷外圍靈燭果古樹，再轉極北冰原合歡宗、鬼靈門、魔焰門與御靈宗分殿，平定鬼靈門作亂。',
+    label: '亂星海・天星城與虛天殿',
+    levels: 'L400–L665',
+    desc: '自越國傳送驛站入亂星海（結丹期）：直上內星海天星城與星宮傳送陣，跨外星海拍賣碼頭闖虛天殿，於拉鼎高台擊退守殿古魔殘魂，為重返天南積累機緣。',
+    giver: 'w-renjie-neixinghai/rj-tianxing-leader',
+    rooms: Object.freeze([
+      'w-renjie-neixinghai/tianxing-city-gate',
+      'w-renjie-neixinghai/tianxing-star-palace',
+      'w-renjie-neixinghai/xinggong-battle-sea',
+      'w-renjie-neixinghai/xinggong-teleport-array',
+      'w-renjie-waixinghai/waixing-auction-dock',
+      'w-renjie-waixinghai/xutian-entrance',
+      'w-renjie-waixinghai/xutian-inner-hall',
+      'w-renjie-waixinghai/xutian-pull-dais',
+    ]),
+    kills: Object.freeze(['w-renjie-waixinghai/xutian-ghost']),
+    hint: '越國傳送驛站（yueguo-post）→ 天星城門 → 天星宮主殿 → 星宮大戰海域 → 星宮傳送陣 → 外星海拍賣碼頭 → 虛天殿入口 → 虛天內殿 → 拉鼎高台，擊殺虛天殿古魔殘魂（L860 守殿強敵）。',
+  }),
+  Object.freeze({
+    id: 'rj-tiannan-modao',
+    chapter: '第四章',
+    label: '重返天南・魔道六宗與墜魔谷禁地',
+    levels: 'L666–L950',
+    desc: '重返天南（元嬰期）：走訪天南坊市與百巧院，入墜魔谷外圍靈燭果古樹；再轉極北冰原合歡宗、鬼靈門、魔焰門與御靈宗分殿，平定鬼靈門作亂。',
     giver: 'w-renjie-beiji/rj-hehuan-leader',
     rooms: Object.freeze([
       'w-renjie-tiannan/tiannan-market',
@@ -62,7 +87,7 @@ export const RENJIE_MAINLINE = Object.freeze([
   }),
   Object.freeze({
     id: 'rj-mulan-prairie',
-    chapter: '第四章',
+    chapter: '第五章',
     label: '慕蘭草原與突兀大草原',
     levels: 'L666–L986',
     desc: '自天南邊境要塞入慕蘭草原，赴聖禽祭壇與三大神師營帳，力戰仲神師並直探聖禽血池。',
@@ -78,35 +103,17 @@ export const RENJIE_MAINLINE = Object.freeze([
     hint: '天南傳送陣 → 慕蘭邊境要塞 → 聖禽祭壇 → 仲神師大帳（擊殺仲神師 L910）→ 田鍾神師秘窟 → 聖禽血池。',
   }),
   Object.freeze({
-    id: 'rj-xinghai-xutian',
-    chapter: '第五章',
-    label: '亂星海・天星城與虛天殿',
-    levels: 'L400–L940',
-    desc: '經越國傳送陣入亂星海：直上內星海天星城與星宮傳送陣，跨外星海拍賣碼頭闖虛天殿，擊退守殿古魔殘魂。',
-    giver: 'w-renjie-neixinghai/rj-tianxing-leader',
-    rooms: Object.freeze([
-      'w-renjie-neixinghai/tianxing-city-gate',
-      'w-renjie-neixinghai/tianxing-star-palace',
-      'w-renjie-neixinghai/xinggong-battle-sea',
-      'w-renjie-neixinghai/xinggong-teleport-array',
-      'w-renjie-waixinghai/waixing-auction-dock',
-      'w-renjie-waixinghai/xutian-entrance',
-      'w-renjie-waixinghai/xutian-inner-hall',
-      'w-renjie-waixinghai/xutian-pull-dais',
-    ]),
-    kills: Object.freeze(['w-renjie-waixinghai/xutian-ghost']),
-    hint: '天星城門 → 天星宮主殿 → 星宮大戰海域 → 星宮傳送陣 → 外星海拍賣碼頭 → 虛天殿入口 → 虛天內殿 → 拉鼎高台，擊殺虛天殿古魔殘魂（L860）。',
-  }),
-  Object.freeze({
     id: 'rj-dajin-kunwu-ascend',
     chapter: '第六章',
-    label: '大晉・昆吾山鎮魔塔與空間節點飛昇',
+    label: '大晉・小極宮・昆吾山鎮魔塔與空間節點飛昇',
     levels: 'L850–L1110',
-    desc: '入大晉皇都向之禮茶肆，經千竹山至昆吾山入口，逐層登鎮魔塔、於鎮魔塔底祭壇鎮壓元剎分魂，再抵空間節點暴風眼與飛昇靈界裂隙完成人界飛昇。',
+    desc: '入大晉皇都向之禮茶肆，經千竹山轉極北小極宮寒驪台，再入昆吾山逐層登鎮魔塔、於鎮魔塔底祭壇鎮壓元剎分魂，抵空間節點暴風眼與飛昇靈界裂隙完成人界飛昇。',
     giver: 'w-renjie-dajin/xiang-zhili',
     rooms: Object.freeze([
       'w-renjie-dajin/dajin-teahouse',
       'w-renjie-dajin/qianzhu-mountain',
+      'w-renjie-beiji/xiaoji-palace-gate',
+      'w-renjie-beiji/xiaoji-hanli-dais',
       'w-renjie-kunwu/kunwu-entrance',
       'w-renjie-kunwu/kunwu-zhenmo-tower-1',
       'w-renjie-kunwu/kunwu-zhenmo-tower-2',
@@ -116,7 +123,7 @@ export const RENJIE_MAINLINE = Object.freeze([
       'w-renjie-kunwu/ascension-rift',
     ]),
     kills: Object.freeze(['w-renjie-kunwu/yuancha-fenhun']),
-    hint: '大晉向之禮茶肆 → 千竹山 → 昆吾山入口 → 鎮魔塔一至三層 → 鎮魔塔底祭壇（擊殺元剎聖祖分魂 L1080）→ 空間節點暴風眼 → 飛昇靈界裂隙。',
+    hint: '大晉向之禮茶肆 → 千竹山 → 小極宮宮門 → 寒驪台 → 昆吾山入口 → 鎮魔塔一至三層 → 鎮魔塔底祭壇（擊殺元剎聖祖分魂 L1080）→ 空間節點暴風眼 → 飛昇靈界裂隙。',
   }),
 ]);
 

@@ -952,6 +952,41 @@ for (const zone of zones) {
 const v21 = augmentLingjieWorldV21(zones);
 // v110：14 位原著核心人物（青元子、銀月、紫靈、冰魄仙子等）掛進既有 168 房的既有房間。
 const legends = augmentLingjieLegends(new Map(zones.map((z) => [z.id, z])));
+// v125：任務 HUNT_POOL 的試煉三傀與冰魄仙子補上對應房間生怪（原本 tianyuan full id 未掛 spawns）。
+const V125_EXTRA_SPAWNS = Object.freeze({
+  'w-lingjie-tianyuan/baizao-forge': ['w-lingjie-tianyuan/trial-copper-puppet', 'w-lingjie-tianyuan/trial-silver-puppet', 'w-lingjie-tianyuan/trial-gold-puppet'],
+  'w-lingjie-tianyuan/ice-phoenix-peak': ['w-lingjie-tianyuan/bingpo-xianzi'],
+});
+// v125：10 位靈界大能／守衛改持對應靈界靈寶兵器（原皆持凡間 common/wand）。
+const V125_WEAPON_FIX = Object.freeze({
+  'w-lingjie-fengyuan-clans/yuelong-laozu': 'w-lingjie-treasure/wanling-fulong-bian',
+  'w-lingjie-mojie/liuji-shizu': 'w-lingjie-treasure/xuantian-ruyi-ren',
+  'w-lingjie-xuetian/liuji-fenshen': 'w-lingjie-treasure/xueyu-xiuluo-dao',
+  'w-lingjie-xuetian/heifeng-yaowang': 'w-lingjie-treasure/zhuque-huan',
+  'w-lingjie-wilds/zhenling-blood-guard': 'w-lingjie-treasure/qinglong-zhantao',
+  'w-lingjie-leiming/guanghan-canling': 'w-lingjie-treasure/bingpo-hanjing-suo',
+  'w-lingjie-tianyuan/minghe-qinglong': 'w-lingjie-treasure/potian-chui',
+  'w-lingjie-leiming/yu-dianzhu': 'w-lingjie-treasure/jinlei-zhuzhang',
+  'w-lingjie-leiming/gujia-canhun': 'w-lingjie-treasure/jingang-quan-huan',
+  'w-lingjie-mortal/tower-guardian': 'w-lingjie-treasure/zhenlei-gu',
+});
+for (const zone of zones) {
+  for (const [roomFull, npcs] of Object.entries(V125_EXTRA_SPAWNS)) {
+    const [zid, rid] = roomFull.split('/');
+    if (zid !== zone.id) continue;
+    const room = zone.rooms?.[rid];
+    if (!room) continue;
+    for (const npcId of npcs) {
+      const has = (room.spawns || []).some((s) => String(s.npc || s.id) === npcId);
+      if (!has) room.spawns.push({ npc: npcId, max: 1 });
+    }
+  }
+  for (const [fullId, weaponId] of Object.entries(V125_WEAPON_FIX)) {
+    if (!fullId.startsWith(`${zone.id}/`)) continue;
+    const npc = zone.npcs?.[fullId.slice(zone.id.length + 1)];
+    if (npc) npc.weapon = weaponId;
+  }
+}
 for (const zone of zones) applyLingjieStories(zone);
 
 export const LINGJIE_NPC_PROTOS = Object.freeze({ ...npcSpecs, ...v21.npcs, ...legends.npcs });

@@ -735,7 +735,9 @@ const fanrenDaemon = {
 
   // 人界靈氣稀薄，不足以支撐《驚蟄十二變》完整變身；真靈古羽／精血殘片留在背包，飛昇後解鎖。
   canJingzheTransform(p) {
-    return this.auraOf(p) === 'spirit_rich';
+    // v125：仙界板塊 aura 已改 xian_qi（真仙以上靈氣更勝靈界）；僅凡人下界（mortal_thin）不可變身。
+    const a = this.auraOf(p);
+    return a === 'spirit_rich' || a === 'xian_qi';
   },
 
   // ---------- 物品小工具 ----------

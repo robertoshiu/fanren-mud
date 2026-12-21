@@ -10,6 +10,7 @@ import { RENJIE_ZONE_META } from '../content/renjie-sects.js';
 import { XIANJIE_REGIONS } from '../content/xianjie-sects.js';
 import { RENJIE_MAINLINE, renjieChapterTitle } from '../content/renjie-stories.js';
 import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-stories.js';
+import * as XIANJIE_STORIES from '../content/xianjie-stories.js';
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
 // 純靈界任務面板的十一個板塊分類（依規格 v2.1 十一大板塊；與世界觀／板塊傳送一致）。
@@ -317,6 +318,24 @@ export default {
     const st = xs?.progress?.(p) || null;
     const defaultZones = { xiuluo: 'w-xianjie-huijie', jinyuan: 'w-xianjie-jinyuan', taisui: 'w-xianjie-taisui' };
     const out = [];
+    // v125 仙界前期主線（L2027–L2779 真仙初期）：XIANJIE_EARLY_MAINLINE 六章，進度由 xianstory.earlyChapterDone／earlyStepDone 讀取。
+    const earlyList = Array.isArray(XIANJIE_STORIES.XIANJIE_EARLY_MAINLINE) ? XIANJIE_STORIES.XIANJIE_EARLY_MAINLINE : [];
+    const earlyDoneIds = Array.isArray(p.quests?.xianEarlyDone) ? p.quests.xianEarlyDone : [];
+    for (const ch of earlyList) {
+      if (!ch || !ch.id) continue;
+      const doneCh = earlyDoneIds.includes(ch.id) || (xs?.earlyChapterDone ? xs.earlyChapterDone(p, ch) : false);
+      const chZone = String(ch.room || '').split('/')[0] || 'w-xianjie-linghuan';
+      const steps = Array.isArray(ch.steps) ? ch.steps : [];
+      const stepDone = steps.filter((_, i) => xs?.earlyStepDone?.(p, ch, i)).length;
+      const stepTotal = steps.length;
+      out.push({
+        done: doneCh, kind: 'main', world: this.worldOf(chZone), chapter: `第${ch.chapter || '?'}章`,
+        title: `仙界前期主線・第${ch.chapter || '?'}章：${ch.label || ch.name || ch.id}（${ch.levels || 'L2027+'}）`,
+        step: stepTotal ? (doneCh ? stepTotal : stepDone) : null, total: stepTotal || null,
+        desc: [ch.desc || '', ch.hint ? `指引：${ch.hint}` : '', stepTotal ? `進度：${doneCh ? stepTotal : stepDone}/${stepTotal} 步` : ''].filter(Boolean).join('　▸ '),
+        progress: stepTotal ? `${doneCh ? stepTotal : stepDone}/${stepTotal}` : (doneCh ? '1/1' : '0/1'),
+      });
+    }
     for (const key of Object.keys(STORY_GROUPS)) {
       const g = STORY_GROUPS[key];
       const grp = groups?.[key];
@@ -402,8 +421,8 @@ export default {
       const planeLabel = plane === 'renjie' ? '人界' : '仙界';
       const joined = (p.sectList?.() || []).map((s) => w.d.rank?.familyName?.(s.family) || s.family).filter(Boolean);
       entries.push({
-        kind: 'sect', world: this.worldOf(p.room()?.zone), title: `師門任務・${planeLabel}尚未接線`, step: null, total: null,
-        desc: `所屬勢力：${joined.length ? joined.join('、') : `尚未拜入${planeLabel}門派`}｜${planeLabel}師門任務尚未接線，目前無進行中的師門差事。`,
+        kind: 'sect', world: this.worldOf(p.room()?.zone), title: `師門任務・${planeLabel}師門`, step: null, total: null,
+        desc: `所屬勢力：${joined.length ? joined.join('、') : `尚未拜入${planeLabel}門派`}｜${joined.length ? `向${planeLabel}師門師父 ask 任務 可接取師門差事（收集／送信／討伐），完成後回去覆命。` : `尚未拜入${planeLabel}門派，尚無師門差事。`}`,
         progress: null,
       });
     }

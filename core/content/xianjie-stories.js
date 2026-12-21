@@ -323,4 +323,136 @@ export function storyEventLabel(ev) {
   return `${STORY_GROUPS[ev.group]?.name || ev.group} ${ev.no}`;
 }
 
+// ── v125：仙界前期引導主線（真仙初期 L2027–L2779，六章）──────────────────
+// 補足 L2027–L2779 主線真空：靈寰界復甦 → 冷焰宗小北斗星元功 → 黑風海域烏蒙祖神殿／大拍賣會
+// → 北寒仙域燭龍道拜師 → 冥寒仙府初探 → 太歲府外圍前置（銜接 v120 三大高潮 L2780+）。
+// 每章含 id/chapter/label/name/levels/minLevel/room/desc/hint/steps（擊殺或到達條件）與獎勵；
+// 進度由 core/daemons/xianstory.js 的 earlyMainlineProgress(p)／earlyEvents(p) 讀取。
+export const XIANJIE_EARLY_GROUP = Object.freeze({
+  key: 'early', name: '仙界前期引導', levels: 'L2027–L2779',
+  desc: '真仙初期引導主線：靈寰界復甦→冷焰宗→黑風海域→燭龍道→冥寒仙府初探→太歲府外圍',
+});
+
+const EARLY_STEP = (id, room, minLevel, kills, desc, hint) => Object.freeze({
+  id, room, minLevel, kills: Object.freeze([...kills]), desc, hint,
+});
+
+export const XIANJIE_EARLY_MAINLINE = Object.freeze([
+  Object.freeze({
+    id: 'q1', chapter: 1, label: '靈寰界復甦・落魄山谷', name: '落魄山谷甦醒',
+    levels: 'L2027–L2060', minLevel: 2027,
+    room: 'w-xianjie-linghuan/luopo-valley',
+    npcs: Object.freeze(['w-xianjie-linghuan/linghuan-road-bandit', 'w-xianjie-linghuan/qinghu-pier-guide']),
+    desc: '真仙初期於靈寰界落魄山谷甦醒（仙界開局）；往落魄古道擊退盤踞的散修劫匪，再到青狐島碼頭打聽仙界局勢與狐三引路。',
+    hint: '落魄山谷輸入 lingjie xianjie story early check 記錄落腳，接著往東至落魄古道擊殺落魄古道散修（L2060）。',
+    steps: Object.freeze([
+      EARLY_STEP('q1-1', 'w-xianjie-linghuan/luopo-valley', 2027, [], '在落魄山谷甦醒，確認真仙初期與青竹蜂雲劍、掌天瓶狀態。',
+        'lingjie xianjie story early check（位於落魄山谷時記錄第一步）。'),
+      EARLY_STEP('q1-2', 'w-xianjie-linghuan/luopo-old-road', 2027, ['linghuan-road-bandit'], '沿落魄古道擊退專挑新飛昇真仙的散修劫匪。',
+        '往落魄古道，擊殺「落魄古道散修」即自動結算第一章。'),
+    ]),
+    rewardXianyuan: 100,
+  }),
+  Object.freeze({
+    id: 'q2', chapter: 2, label: '明遠城余府・冷焰宗小北斗星元功', name: '冷焰宗小北斗星元功',
+    levels: 'L2030–L2100', minLevel: 2030,
+    room: 'w-xianjie-linghuan/lengyan-quiet-room',
+    npcs: Object.freeze(['w-xianjie-linghuan/lengyan-laozu', 'w-xianjie-linghuan/lengyan-yard-disciple', 'w-xianjie-linghuan/lengyan-arena-disciple']),
+    desc: '明遠城余府舊址就在古雲大陸；前往冷焰宗山門，在外門院隨外門弟子習《小北斗星元功》，再入靜室拜見冷焰老祖開啟玄竅。',
+    hint: '古雲平原坊市往北至冷焰宗山門→外門院→星元演武場→冷焰老祖靜室，ask 冷焰老祖 about 小北斗星元功。',
+    steps: Object.freeze([
+      EARLY_STEP('q2-1', 'w-xianjie-linghuan/lengyan-gate', 2030, [], '抵達冷焰宗山門，向守山弟子打聽入門規矩。',
+        '由古雲平原坊市往北至冷焰宗山門（lingjie xianjie story early check 記錄）。'),
+      EARLY_STEP('q2-2', 'w-xianjie-linghuan/lengyan-quiet-room', 2030, [], '至冷焰老祖靜室拜見宗主，習《小北斗星元功》引北斗星力開啟玄竅。',
+        '冷焰宗靜室 ask 冷焰老祖 about 小北斗星元功（或 bai 冷焰老祖），再輸入 story early check。'),
+    ]),
+    rewardXianyuan: 150, rewardItems: Object.freeze(['xian/xiaobeidou-yugjian']),
+  }),
+  Object.freeze({
+    id: 'q3', chapter: 3, label: '黑風海域・烏蒙島祖神殿與黑風島大拍賣會', name: '無常盟面具與黑風群島暗市',
+    levels: 'L2100–L2340', minLevel: 2100,
+    room: 'w-xianjie-heifeng/wumeng-temple',
+    npcs: Object.freeze(['w-xianjie-heifeng/wumeng-temple-priest', 'w-xianjie-heifeng/heifengdao-auction-crier', 'w-xianjie-heifeng/gongshuhong']),
+    desc: '自靈寰界海港出海至黑風海域：烏蒙島祖神殿祭司引你初得無常盟面具（mask）；黑風島大拍賣會見識重水雷珠競拍；紅月島集市打探公輸鴻線索。',
+    hint: '黑風群島碼頭→烏蒙島祖神殿（ask 祭司 about 無常盟）→黑風島大拍賣會（mask auction）→紅月島集市。',
+    steps: Object.freeze([
+      EARLY_STEP('q3-1', 'w-xianjie-heifeng/wumeng-temple', 2100, [], '烏蒙島祖神殿祭司為你引見無常盟，初得無常盟面具（mask）。',
+        '至烏蒙島祖神殿，ask 烏蒙祖神殿祭司 about 無常盟；抵達後 story early check 記錄。'),
+      EARLY_STEP('q3-2', 'w-xianjie-heifeng/heifengdao-auction-isle', 2100, [], '赴黑風島大拍賣會，查閱重水雷珠等拍品與壓軸競拍。',
+        '至黑風島大拍賣會（mask auction list heifeng-island），抵達後 story early check 記錄。'),
+      EARLY_STEP('q3-3', 'w-xianjie-heifeng/hongyue-market', 2100, [], '轉往紅月島集市打探公輸鴻與紅月島古修遺洞消息，銜接冥寒事件 01。',
+        '至紅月島集市（往紅月島・公輸鴻堡方向），抵達後 story early check 記錄。'),
+    ]),
+    rewardXianyuan: 200,
+  }),
+  Object.freeze({
+    id: 'q4', chapter: 4, label: '北寒仙域・燭龍道拜師', name: '燭龍道拜師',
+    levels: 'L2100–L2500', minLevel: 2100,
+    room: 'w-xianjie-beihan/zhulong-gate',
+    npcs: Object.freeze(['w-xianjie-beihan/bailiyan', 'w-xianjie-beihan/huyan', 'w-xianjie-beihan/zhulong-yard-disciple']),
+    desc: '經傳送陣抵北寒仙域：燭龍道外山門→外院隨外門弟子見習→百里炎道主峰拜師；可順道向呼言道人請教《真言化輪經》與重水真輪。',
+    hint: '北寒傳送坪→燭龍道外山門→外院→百里炎道主峰（bai 百里炎）；呼言道人洞府 ask 呼言道人 about 真言化輪經。',
+    steps: Object.freeze([
+      EARLY_STEP('q4-1', 'w-xianjie-beihan/zhulong-gate', 2100, [], '抵達燭龍道外山門，通報來意。',
+        '由北寒傳送坪往燭龍道外山門，抵達後 story early check 記錄。'),
+      EARLY_STEP('q4-2', 'w-xianjie-beihan/zhulong-outer-yard', 2100, [], '入燭龍道外院隨外門弟子見習北寒仙域規矩與真言化輪經入門。',
+        '至燭龍道外院，與燭龍道外門弟子請益；到了輸入 story early check。'),
+      EARLY_STEP('q4-3', 'w-xianjie-beihan/bailiyan-peak', 2100, [], '登百里炎道主峰拜見道主，正式拜入燭龍道。',
+        '至百里炎道主峰 bai 百里炎（或 ask 百里炎 about 拜師），到了輸入 story early check。'),
+    ]),
+    rewardXianyuan: 220, rewardItems: Object.freeze(['xian/zhenyan-hualun-yugjian']),
+  }),
+  Object.freeze({
+    id: 'q5', chapter: 5, label: '冥寒仙府初探', name: '冥寒仙府初探',
+    levels: 'L2500–L2770', minLevel: 2500,
+    room: 'w-xianjie-minghan/minghan-xianfu-gate',
+    npcs: Object.freeze(['w-xianjie-minghan/minghan-gate-guard', 'w-xianjie-minghan/minghan-sword-puppet', 'w-xianjie-minghan/minghan-pill-steward']),
+    desc: '北寒四宗聯合探索冥寒仙府：由冥寒仙府正門入府，經冥寒劍閣擊破守劍傀，續探冥寒丹閣與仙君大殿（銜接 v119 九大事件）。',
+    hint: '北寒傳送陣往冥寒仙府正門→冥寒劍閣（擊殺冥寒劍閣守劍傀）→冥寒丹閣補給。',
+    steps: Object.freeze([
+      EARLY_STEP('q5-1', 'w-xianjie-minghan/minghan-xianfu-gate', 2500, [], '抵達冥寒仙府正門，面對覆滿玄冰的守門傀儡。',
+        '至冥寒仙府正門，抵達後 story early check 記錄。'),
+      EARLY_STEP('q5-2', 'w-xianjie-minghan/minghan-sword-hall', 2500, ['minghan-sword-puppet'], '闖冥寒劍閣，擊破守劍傀奪取劍閣遺劍線索。',
+        '往冥寒劍閣擊殺「冥寒劍閣守劍傀」即自動結算第五章。'),
+    ]),
+    rewardXianyuan: 260,
+  }),
+  Object.freeze({
+    id: 'q6', chapter: 6, label: '太歲府前置・外圍', name: '太歲府外圍前置',
+    levels: 'L2770–L2779', minLevel: 2770,
+    room: 'w-xianjie-taisui/taisui-outer-square',
+    npcs: Object.freeze(['w-xianjie-taisui/taisui-market-steward', 'w-xianjie-taisui/taisui-bronze-beast']),
+    desc: '真仙後期接近金仙圓滿之際，先赴太歲府外圍：太歲府外廣場與太歲坊市打探十八層古廟、不老泉與太歲仙府開啟傳聞，為 L2950+ 太歲仙府主線鋪路。',
+    hint: '經傳送陣至太歲府外廣場→太歲坊市（ask 掌櫃 about 太歲府）；L2950 後再入太歲仙府六房。',
+    steps: Object.freeze([
+      EARLY_STEP('q6-1', 'w-xianjie-taisui/taisui-outer-square', 2770, [], '抵太歲府外廣場，遠望十八層古廟與青銅街方向。',
+        '至太歲府外廣場，抵達後 story early check 記錄。'),
+      EARLY_STEP('q6-2', 'w-xianjie-taisui/taisui-outer-market', 2770, [], '至太歲坊市向掌櫃打聽太歲仙府外圍與不老泉舊事。',
+        '至太歲坊市，ask 掌櫃 about 太歲府；到了輸入 story early check 完成第六章。'),
+    ]),
+    rewardXianyuan: 300,
+  }),
+]);
+
+export const XIANJIE_EARLY_TOTAL = XIANJIE_EARLY_MAINLINE.length; // 6
+export const XIANJIE_EARLY_BY_ID = Object.freeze(Object.fromEntries(XIANJIE_EARLY_MAINLINE.map((ch) => [ch.id, ch])));
+export const XIANJIE_EARLY_BY_CHAPTER = Object.freeze(Object.fromEntries(XIANJIE_EARLY_MAINLINE.map((ch) => [ch.chapter, ch])));
+export const XIANJIE_EARLY_ROOMS = Object.freeze([...new Set(XIANJIE_EARLY_MAINLINE.flatMap((ch) => ch.steps.map((s) => s.room)))]);
+export const XIANJIE_EARLY_NPCS = Object.freeze([...new Set(XIANJIE_EARLY_MAINLINE.flatMap((ch) => ch.npcs || []))]);
+export const XIANJIE_EARLY_KILL_KEYS = Object.freeze([...new Set(XIANJIE_EARLY_MAINLINE.flatMap((ch) => ch.steps.flatMap((s) => s.kills)))]);
+
+export function earlyChapterLabel(ch) {
+  return ch ? `前期 ${ch.chapter}・${ch.label}` : '';
+}
+
+export function earlyStepConditionText(step, ch = null) {
+  if (!step) return '';
+  const parts = [];
+  const lv = step.minLevel || ch?.minLevel;
+  if (lv) parts.push(`等級 L${lv}+`);
+  for (const k of step.kills || []) parts.push(`擊殺 ${k}`);
+  parts.push(`抵達 ${step.room}`);
+  return parts.join('、');
+}
+
 export default STORY_EVENTS;

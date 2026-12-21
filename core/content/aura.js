@@ -26,6 +26,11 @@ export const AURAS = Object.freeze({
     desc: '獨立靈界續作：靈氣濃郁，修仙系統全開，《驚蟄十二變》完整變身可用；由飛昇玉簡匯入。',
     cultivation: true, battle: 'spirit', jingzhe: true, systems: true,
   },
+  xian_qi: {
+    id: 'xian_qi', name: '仙界靈氣', short: '仙界',
+    desc: '仙界十六大板塊：仙靈氣濃郁遠勝靈界，修仙系統與仙法體系全開，《驚蟄十二變》完整變身可用；仙界另有仙元石與仙術。',
+    cultivation: true, battle: 'xian', jingzhe: true, systems: true, xian: true, hybrid: true, bixie: true,
+  },
 });
 
 export const AURA_RULES = Object.freeze({
@@ -34,6 +39,7 @@ export const AURA_RULES = Object.freeze({
   pili_high_martial: { systems: true, cultivation: true, jingzhe: false, battle: 'high_martial', hybrid: true, bixie: true },
   mortal_thin: { systems: true, cultivation: true, jingzhe: false, battle: 'mortal_thin', hybrid: true, bixie: true },
   spirit_rich: { systems: true, cultivation: true, jingzhe: true, battle: 'spirit', hybrid: true, bixie: true },
+  xian_qi: { systems: true, cultivation: true, jingzhe: true, battle: 'xian', hybrid: true, bixie: true, xian: true },
 });
 
 // 明確指定；其餘傳入的 zone 一律歸 xiuzhen_hybrid（星團／王都等「合理」預設）。
@@ -49,6 +55,10 @@ const EXPLICIT_AURAS = Object.freeze({
 export function auraForZone(zoneId) {
   if (EXPLICIT_AURAS[zoneId]) return EXPLICIT_AURAS[zoneId];
   if (MORTAL_WUXIA_ZONES.includes(zoneId)) return 'mortal_wuxia';
+  const id = String(zoneId || '');
+  if (id.startsWith('w-xianjie-')) return 'xian_qi';
+  if (id.startsWith('w-renjie-')) return 'mortal_thin';
+  if (id.startsWith('w-lingjie-')) return 'spirit_rich';
   return 'xiuzhen_hybrid';
 }
 

@@ -1,7 +1,11 @@
 // v120 仙界篇三大劇情高潮 daemon：修羅城大戰、金源仙宮滅門、太歲仙府。
 // 狀態存於 p.fanren.xianjie.story（xianState 惰性補齊），與 v119 冥寒仙府 event 分開。
 // 指令入口：lingjie xianjie story [event <id>|survive <回合>|jinyuan|status]。
-import { STORY_EVENTS, STORY_EVENT_BY_ID, STORY_GROUPS, storyEventLabel } from '../content/xianjie-stories.js';
+import {
+  STORY_EVENTS, STORY_EVENT_BY_ID, STORY_GROUPS, storyEventLabel,
+  XIANJIE_EARLY_MAINLINE, XIANJIE_EARLY_BY_ID, XIANJIE_EARLY_BY_CHAPTER, XIANJIE_EARLY_GROUP,
+  XIANJIE_EARLY_TOTAL, earlyChapterLabel, earlyStepConditionText,
+} from '../content/xianjie-stories.js';
 
 function defaultStory() {
   return {
@@ -9,7 +13,12 @@ function defaultStory() {
     xiuluo: { rounds: 0, survived: false, teleported: false },
     jinyuan: { state: 'intact', ruins: false, chimeng: false, miaofa: false },
     taisui: { jintongDaluo: false, vaultOpened: false },
+    early: { events: {}, steps: {}, kills: {} },
   };
+}
+
+function defaultEarly() {
+  return { events: {}, steps: {}, kills: {} };
 }
 
 const RUINS_ROOMS = Object.freeze([
@@ -46,7 +55,132 @@ export default {
     if (!st.jinyuan || typeof st.jinyuan !== 'object') st.jinyuan = { state: 'intact', ruins: false, chimeng: false, miaofa: false };
     if (!st.jinyuan.state) st.jinyuan.state = 'intact';
     if (!st.taisui || typeof st.taisui !== 'object') st.taisui = { jintongDaluo: false, vaultOpened: false };
+    // v125：真仙初期（L2027–L2779）六章引導主線狀態（附加於 story 之下，不影響 v120 三大高潮事件）。
+    if (!st.early || typeof st.early !== 'object' || Array.isArray(st.early)) st.early = defaultEarly();
+    if (!st.early.events || typeof st.early.events !== 'object' || Array.isArray(st.early.events)) st.early.events = {};
+    if (!st.early.steps || typeof st.early.steps !== 'object' || Array.isArray(st.early.steps)) st.early.steps = {};
+    if (!st.early.kills || typeof st.early.kills !== 'object' || Array.isArray(st.early.kills)) st.early.kills = {};
     return st;
+  },
+
+  // ── v125：仙界前期引導主線（L2027–L2779）─────────────────────────────
+  earlyState(p) {
+    const st = this.ensure(p);
+    return st?.early || defaultEarly();
+  },
+
+  _earlyStepKey(ch, index) {
+    return `${ch.id}:${index + 1}`;
+  },
+
+  earlyStepDone(p, ch, index) {
+    const st = this.ensure(p);
+    return !!st?.early?.steps?.[this._earlyStepKey(ch, index)];
+  },
+
+  earlyChapterDone(p, ch) {
+    const st = this.ensure(p);
+    return !!(st?.early?.events?.[ch.id]);
+  },
+
+  earlyStepReady(p, ch, step) {
+    const st = this.ensure(p);
+    if (!st) return { ok: false, why: '仙界狀態尚未開啟' };
+    const L = this.levelOf(p);
+    const lv = Number(step.minLevel || ch.minLevel) || 0;
+    if (L < lv) return { ok: false, why: `等級需達 L${lv}（目前 L${L}）` };
+    const room = p.room?.()?.id || '';
+    if (room !== step.room) return { ok: false, why: `須至「${this.world.room(step.room)?.name || step.room}」（${step.room}）` };
+    for (const k of step.kills || []) {
+      if (!(Number(st.early.kills[k]) > 0)) return { ok: false, why: `尚未擊殺 ${this._killName(k)}` };
+    }
+    return { ok: true };
+  },
+
+  // 唯讀進度快照（供 quest／ui／nav／story 指令共用）：
+  // { key, name, levels, total, done, chapters:[{...ch, done, steps:[{...step, index, done}], currentStepIndex}], current, nextStep, nextHint }
+  earlyMainlineProgress(p) {
+    const st = this.ensure(p);
+    const early = st?.early || defaultEarly();
+    const chapters = XIANJIE_EARLY_MAINLINE.map((ch) => {
+      const done = !!early.events?.[ch.id];
+      const steps = ch.steps.map((s, i) => ({ ...s, index: i + 1, done: !!early.steps?.[this._earlyStepKey(ch, i)] }));
+      const currentStepIndex = done ? steps.length : steps.findIndex((s) => !s.done);
+      return { ...ch, done, steps, currentStepIndex };
+    });
+    const doneCount = chapters.filter((c) => c.done).length;
+    const current = chapters.find((c) => !c.done) || null;
+    const nextStep = current ? (current.steps[current.currentStepIndex] || null) : null;
+    return {
+      key: XIANJIE_EARLY_GROUP.key, name: XIANJIE_EARLY_GROUP.name, levels: XIANJIE_EARLY_GROUP.levels,
+      total: XIANJIE_EARLY_TOTAL, done: doneCount, complete: doneCount >= XIANJIE_EARLY_TOTAL,
+      chapters, current, nextStep,
+      nextHint: nextStep ? nextStep.hint : (current ? current.hint : '前期六章已全部完成，可續行 L2780+ 三大劇情高潮。'),
+    };
+  },
+
+  // 給 quest／ui 的旗標式清單（含 done 與各步 done），等同 earlyMainlineProgress(p).chapters。
+  earlyEvents(p) {
+    return this.earlyMainlineProgress(p).chapters;
+  },
+
+  earlyDoneText(doneList) {
+    if (!doneList?.length) return '';
+    return doneList.map((x) => `{HIY}【仙界前期引導・前期 ${x.chapter} 完成】${x.name}{NOR}：${x.rewardXianyuan ? `仙元石 +${x.rewardXianyuan}；` : ''}${(x.rewardItems || []).length ? `獲得${x.rewardItems.map((it) => this.world.protos.get(it)?.name || it).join('、')}；` : ''}${x.doneStepCount ? `（本章 ${x.doneStepCount} 步條件達成）` : ''}\n`).join('');
+  },
+
+  // 依序結算：每章需逐「步」達成（到房＋等級＋必要擊殺）；擊殺由 onKill 觸發，到達類步驟由 story early check／story event qN 觸發。
+  tryEarlyComplete(p, opts = {}) {
+    const st = this.ensure(p);
+    if (!st) return [];
+    const xs = this.xianState(p);
+    const done = [];
+    for (const ch of XIANJIE_EARLY_MAINLINE) {
+      if (st.early.events[ch.id]) continue;
+      let completed = true;
+      for (let i = 0; i < ch.steps.length; i++) {
+        const step = ch.steps[i];
+        if (st.early.steps[this._earlyStepKey(ch, i)]) continue;
+        const r = this.earlyStepReady(p, ch, step);
+        if (!r.ok) { completed = false; break; }
+        st.early.steps[this._earlyStepKey(ch, i)] = true;
+      }
+      if (!completed) break; // 依序推進：前一章未完成不結算後章
+      st.early.events[ch.id] = true;
+      if (ch.rewardXianyuan && xs) xs.xianyuanShi = (Number(xs.xianyuanShi) || 0) + ch.rewardXianyuan;
+      const got = [];
+      for (const it of ch.rewardItems || []) {
+        try {
+          this.world.d.fanren?.grantItem?.(p, it, 1);
+          got.push(this.world.protos.get(it)?.name || it);
+        } catch { /* 選配 */ }
+      }
+      const rec = { ...ch, doneStepCount: ch.steps.length, got };
+      done.push(rec);
+      if (!opts.silent) {
+        try { p.tell(this.earlyDoneText([rec])); } catch { /* 選配 */ }
+      }
+    }
+    return done;
+  },
+
+  earlyText(p) {
+    const pr = this.earlyMainlineProgress(p);
+    const mark = (b) => (b ? '✔' : '○');
+    const lines = [
+      `══════ 仙界前期引導主線（${XIANJIE_EARLY_GROUP.levels}，${pr.done}/${pr.total} 章）══════`,
+      `  ${XIANJIE_EARLY_GROUP.desc}`,
+      `  當前：${pr.current ? `前期 ${pr.current.chapter}・${pr.current.label}（${pr.current.levels}）` : '六章全部完成'}${pr.nextStep ? `｜下一步：${pr.nextStep.desc}` : ''}`,
+      `  指引：${pr.nextHint}`,
+    ];
+    for (const ch of pr.chapters) {
+      lines.push(`  ${mark(ch.done)} 前期 ${ch.chapter}・${ch.label}【${ch.levels}】｜${this.world.room(ch.room)?.name || ch.room}（${ch.room}）`);
+      for (const s of ch.steps) {
+        lines.push(`      ${mark(s.done)} 步驟 ${s.index}：${s.desc}（${earlyStepConditionText(s, ch)}）`);
+      }
+    }
+    lines.push('  指令：lingjie xianjie story early｜story early check（於所在房結算到達／擊殺步驟）｜story event q1–q6。');
+    return lines.join('\n') + '\n';
   },
 
   flag(p, id) {
@@ -167,6 +301,8 @@ export default {
     if (!st) return [];
     const xs = this.xianState(p);
     const done = [];
+    // v125：擊殺／到達同時嘗試推進前期六章（與三大高潮事件互不干擾）。
+    this.tryEarlyComplete(p, opts);
     for (const ev of STORY_EVENTS) {
       if (st.events[ev.id]) continue;
       const r = this.eventReady(p, ev);
@@ -218,6 +354,8 @@ export default {
     const key = String(victim.protoId || victim.id || '').split('/').pop();
     if (!key) return;
     st.kills[key] = (Number(st.kills[key]) || 0) + 1;
+    // v125：前期引導主線擊殺追蹤（與 v120 三大高潮 kills 分開）。
+    if (st.early?.kills) st.early.kills[key] = (Number(st.early.kills[key]) || 0) + 1;
     if (key === 'qulin') {
       try { this.world.d.pet?.grantDaluoShijin?.(p); } catch { /* 選配 */ }
     }
@@ -277,13 +415,18 @@ export default {
       `  金源仙宮（${STORY_GROUPS.jinyuan.levels}）：事件 ${this.groupCount(p, 'jinyuan')}/5｜場景狀態 ${st.jinyuan.state === 'ruins' ? '金源仙宮廢墟（jinyuan_ruins）' : '金源仙宮完好（jinyuan_intact）'}｜赤夢雙修 ${mark(st.jinyuan.chimeng)}｜妙法仙尊雙修 ${mark(st.jinyuan.miaofa)}`,
       `  太歲仙府（${STORY_GROUPS.taisui.levels}）：事件 ${this.groupCount(p, 'taisui')}/4｜金童大羅級噬金仙 ${mark(st.taisui.jintongDaluo)}｜太歲寶庫 ${mark(st.taisui.vaultOpened)}｜鬼木火克 1.5x（精炎童子／噬靈天火）`,
     ];
+    const ep = this.earlyMainlineProgress(p);
+    lines.push(`  仙界前期引導（${XIANJIE_EARLY_GROUP.levels}）：${ep.done}/${ep.total} 章｜${ep.current ? `當前 前期 ${ep.current.chapter}・${ep.current.label}｜下一步 ${ep.nextHint}` : '六章全部完成，可續行 L2780+ 三大劇情高潮'}`);
+    for (const ch of ep.chapters) {
+      lines.push(`  ${ch.done ? '✔' : '○'} ${earlyChapterLabel(ch)}【${ch.name}】${ch.levels}｜${this.world.room(ch.room)?.name || ch.room}（${ch.room}）`);
+    }
     for (const ev of STORY_EVENTS) {
       const done = !!st.events[ev.id];
       lines.push(`  ${done ? '✔' : '○'} ${storyEventLabel(ev)}【${ev.name}】${ev.levels}｜${this.world.room(ev.room)?.name || ev.room}（${ev.room}）`);
       lines.push(`      ${ev.desc}`);
       lines.push(`      條件：${(ev.kills || []).map((k) => `${this._killName(k)}已擊殺`).join('、') || '無擊殺要求'}${ev.requires?.length ? `、前置 ${ev.requires.join('／')}` : ''}${ev.survival ? '、撐過 5 回合絕境生存' : ''}${ev.pet ? '、需金童（已化形噬金蟲王）' : ''}`);
     }
-    lines.push('  指令：lingjie xianjie story｜story event <x1-x4|j1-j5|t1-t4>（條件達成後結算）｜story survive [回合數]（修羅城絕境生存戰）｜story jinyuan。');
+    lines.push('  指令：lingjie xianjie story｜story early（前期六章進度）｜story early check（於所在房結算到達／擊殺步驟）｜story event <q1-q6|x1-x4|j1-j5|t1-t4>（條件達成後結算）｜story survive [回合數]（修羅城絕境生存戰）｜story jinyuan。');
     return lines.join('\n') + '\n';
   },
 
@@ -293,12 +436,30 @@ export default {
     let tok = String(raw || '').trim().toLowerCase();
     if (!tok) return this.text(p);
     const parts = tok.split(/\s+/);
+    // v125：前期引導主線 q1–q6（支援 story event q1／story event 前期 1）
+    let earlyCh = XIANJIE_EARLY_BY_ID[parts[0]] || null;
+    if (!earlyCh && /^(early|前期|引導|引导|q)$/.test(parts[0]) && /^[0-9]+$/.test(parts[1] || '')) earlyCh = XIANJIE_EARLY_BY_CHAPTER[Number(parts[1])] || null;
+    if (!earlyCh && /^q[1-6]$/.test(tok)) earlyCh = XIANJIE_EARLY_BY_CHAPTER[Number(tok[1])] || null;
+    if (earlyCh) {
+      if (st.early.events[earlyCh.id]) return `${earlyChapterLabel(earlyCh)}【${earlyCh.name}】已完成。\n`;
+      const done = this.tryEarlyComplete(p, { silent: true });
+      const rec = done.find((x) => x.id === earlyCh.id);
+      if (rec) return this.earlyDoneText([rec]);
+      const pr = this.earlyMainlineProgress(p);
+      if (pr.current && pr.current.id === earlyCh.id) {
+        const step = pr.current.steps[pr.current.currentStepIndex];
+        const r = step ? this.earlyStepReady(p, earlyCh, step) : { ok: false, why: '章節步驟未完整' };
+        if (!r.ok) return `【${earlyChapterLabel(earlyCh)} 未達成】${r.why}。\n`;
+        return `【${earlyChapterLabel(earlyCh)} 條件未齊】請完成步驟 ${step.index}：${step.hint}\n`;
+      }
+      return `【${earlyChapterLabel(earlyCh)} 未達成】須先依序完成前面的前期章節（目前 ${pr.done}/${pr.total} 章）。\n`;
+    }
     if (parts.length >= 2 && /^[0-9]+$/.test(parts[1])) {
       const g = ({ xiuluo: 'x', 修羅城: 'x', xiuoluo: 'x', jinyuan: 'j', 金源: 'j', 金源仙宮: 'j', taisui: 't', 太歲府: 't', 太歲仙府: 't' })[parts[0]] || parts[0][0];
       tok = `${g}${parts[1]}`;
     }
     const ev = STORY_EVENT_BY_ID[tok] || STORY_EVENTS.find((e) => e.name === raw);
-    if (!ev) return `沒有仙界劇情事件「${raw}」；可用 x1–x4（修羅城）、j1–j5（金源仙宮）、t1–t4（太歲仙府）。\n`;
+    if (!ev) return `沒有仙界劇情事件「${raw}」；可用 q1–q6（前期引導）、x1–x4（修羅城）、j1–j5（金源仙宮）、t1–t4（太歲仙府）。\n`;
     if (st.events[ev.id]) return `${storyEventLabel(ev)}【${ev.name}】已完成。\n`;
     const r = this.eventReady(p, ev);
     if (!r.ok) return `【${storyEventLabel(ev)} 未達成】${r.why}。\n`;
@@ -315,6 +476,12 @@ export default {
     if (!raw || /^(status|狀態|状态|show|進度|进度)$/.test(head)) return this.text(p);
     if (/^(event|事件|劇情|剧情|complete)$/.test(head)) return this.eventCommand(p, rest);
     if (/^(survive|生存|絕境|绝境)$/.test(head)) return this.survive(p, Number(rest) || 1);
+    if (/^(early|前期|引導|引导|mainline|開局引導|开局引导)$/.test(head)) {
+      const st = this.ensure(p);
+      if (!st) return '仙界狀態尚未開啟。\n';
+      const done = this.tryEarlyComplete(p, { silent: true });
+      return `${this.earlyDoneText(done)}${this.earlyText(p)}`;
+    }
     if (/^(jinyuan|金源|金源仙宮|金源仙宫)$/.test(head)) {
       const st = this.ensure(p);
       if (!st) return '仙界狀態尚未開啟。\n';

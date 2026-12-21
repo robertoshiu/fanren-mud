@@ -105,9 +105,9 @@ const ROOM_SPECS = {
     ['manhuang-war-core', '蠻荒大戰核心戰場'], ['manhuang-thunder-marsh', '蠻荒雷澤'], ['manhuang-blue-whirl-pool', '蠻荒碧漩池'],
   ],
   'w-xianjie-heitu': [
-    ['heitu-wilds', '黑土荒原'], ['heifeng-south-gate', '黑風城南門'], ['heifeng-square', '黑風城廣場'],
+    ['heitu-wilds', '黑土荒原'], ['heifeng-south-gate', '古雲大陸・黑風城南門'], ['heifeng-square', '古雲大陸・黑風城廣場'],
     ['wanbao-tower', '萬寶仙樓'], ['baizao-foothill', '百造山山麓'], ['baizao-forge-valley', '百造山煉器谷'],
-    ['heifeng-dark-alley', '黑風暗巷'], ['wuchang-store-front', '無常盟秘店前廳'], ['wuchang-bounty-wall', '無常任務懸賞壁'],
+    ['heifeng-dark-alley', '古雲大陸・黑風暗巷'], ['wuchang-store-front', '無常盟秘店前廳'], ['wuchang-bounty-wall', '無常任務懸賞壁'],
     ['chirong-intel-pavilion', '赤融情報暗閣'], ['jiaosan-secret-room', '蛟三密會靜室'], ['tianting-wanted-steles', '天庭通緝碑林'],
     ['ancient-portal-ruins', '古傳送陣遺址'], ['space-turbulence-ferry', '空間亂流渡口'],
     ['guyun-city-gate', '古雲城門'], ['guyun-cross-market', '古雲城坊市'], ['guyun-clan-street', '古雲世家街'],
@@ -417,7 +417,7 @@ const STORY_SPAWNS = Object.freeze({ ...STORY_ROOM_SPAWNS });
 
 function flagsFor(rid, name) {
   const safe = /城|客棧|坊市|集市|店|樓|殿|宮|堂|廳|閣|居|院|密室|暗閣|靜室|哨塔|關$|台$|廣場|大道|坊|營|村/.test(name);
-  // v124：仙界房以 xian_qi 為專屬靈氣層級；保留 spirit_rich 旗標相容既有靈氣／cultivation 判定（zone.aura 維持 spirit_rich）。
+  // v125：仙界 zone 與房間統一 aura 為 xian_qi（AURAS／AURA_RULES 已補 xian_qi，修仙系統維持開啟）；保留 spirit_rich 旗標相容既有靈氣／cultivation 判定。
   const flags = ['spirit_rich', 'xian_qi', 'xianjie'];
   if (safe) flags.push('safe', 'city');
   else flags.push('outdoor');
@@ -563,7 +563,7 @@ function buildZone(region) {
       rb.exits[REV[d]] = `${zoneId}/${a}`;
     }
   }
-  return { id: zoneId, name: region.name, block: zoneId, region: region.name, aura: 'spirit_rich', rooms, npcs: {}, items: {} };
+  return { id: zoneId, name: region.name, block: zoneId, region: region.name, aura: 'xian_qi', rooms, npcs: {}, items: {} };
 }
 
 const charDefs = new Map();

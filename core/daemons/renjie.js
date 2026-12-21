@@ -174,20 +174,26 @@ export default {
     this.ensure(p);
     if (!this.world?.renjieInstalled) return null;
     const low = text.toLowerCase();
-    const humanName = HUMAN_PETS.some((s) => s.aliases.some((a) => a.toLowerCase() === low || text.includes(a)));
-    if (!/^(renjie|人界靈寵|人界灵宠|pets|靈寵名冊)$/i.test(text) && !humanName) return null;
+    if (/^(renjie|人界靈寵|人界灵宠|pets|靈寵名冊|灵宠名册)$/i.test(text)) return this.humanPetsText(p);
     const parts = text.split(/\s+/);
     const head = parts[0].toLowerCase();
     const rest = parts.slice(1).join(' ').trim();
-    if (!rest && (/^(renjie|人界靈寵|人界灵宠)$/i.test(head) || /^(status|狀態|状态|pets)$/i.test(head))) return this.humanPetsText(p);
-    if (/^(tame|收服|收)$/i.test(head)) return this.tamePet(p, rest);
+    // v125：只有人界靈寵子指令（tame／收服／收／status／狀態／active）或單獨輸入靈寵名才攔截；
+    // pet equip／feed／evolve／rename／unequip 等一律交回 pet.js（例如 pet equip 噬金蟲王 巨鼠尾骨）。
+    const exactPet = HUMAN_PETS.some((s) => s.aliases.some((a) => a.toLowerCase() === low) || s.key === low || s.id === low);
+    if (exactPet) return this.humanPetsText(p);
+    if (/^(tame|收服|收)$/i.test(head)) {
+      if (!rest) return this.humanPetsText(p);
+      return this._resolveHumanPet(rest) ? this.tamePet(p, rest) : null;
+    }
     if (/^(active|出戰|出战|status|狀態|状态)$/i.test(head)) {
+      if (!rest) return null;
       const s = this._resolveHumanPet(rest);
       if (!s) return null;
       if (!p.renjiePets[s.key]) return `尚未收服【${s.name}】${s.egg ? `（${s.where}；L${s.minLevel}+ 或靈寵卵）` : `（L${s.minLevel}+，${s.where}）`}。\n`;
-      return `【${s.name}】${p.renjiePets[s.key] ? '已收服' : '未收服'}：${s.bonus}。\n`;
+      return `【${s.name}】已收服：${s.bonus}。\n`;
     }
-    return this.humanPetsText(p);
+    return null;
   },
 
   humanPetsText(p) {

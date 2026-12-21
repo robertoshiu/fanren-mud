@@ -132,12 +132,41 @@ export const XIANJIE_SECT_HOMES = Object.freeze({
   'xian-lunhui': 'w-xianjie-lunhui/lunhui-passage',
   'xian-tianting': 'w-xianjie-tianting/lingxiao-step-1',
 });
+// v125：17 勢力代表師尊（與 xianjie-world.js CHAR_MASTER 對應；w.d.sect 以師尊 NPC 的
+// master.family 反向掛入 rank1，此表供 FAMILIES.master／masterName／masterRoom 慣例查詢）。
+export const XIANJIE_SECT_MASTERS = Object.freeze({
+  'xian-lengyan': Object.freeze({ id: 'w-xianjie-linghuan/lengyan-laozu', name: '冷焰老祖', room: 'w-xianjie-linghuan/lengyan-quiet-room' }),
+  'xian-zhulong': Object.freeze({ id: 'w-xianjie-beihan/bailiyan', name: '百里炎', room: 'w-xianjie-beihan/bailiyan-peak' }),
+  'xian-cangliu': Object.freeze({ id: 'w-xianjie-beihan/luoqinghai', name: '洛青海', room: 'w-xianjie-beihan/cangliu-coldmarrow-hall' }),
+  'xian-fuling': Object.freeze({ id: 'w-xianjie-beihan/yinchengquan', name: '陰丞全', room: 'w-xianjie-beihan/fuling-sword-square' }),
+  'xian-shengkui': Object.freeze({ id: 'w-xianjie-beihan/baifengyi', name: '白奉義', room: 'w-xianjie-beihan/shengkui-beihan-post' }),
+  'xian-wuchang': Object.freeze({ id: 'w-xianjie-heitu/jiaosan', name: '蛟三', room: 'w-xianjie-heitu/jiaosan-secret-room' }),
+  'xian-jinyuan': Object.freeze({ id: 'w-xianjie-jinyuan/dongfangbai', name: '東方白', room: 'w-xianjie-jinyuan/dongfangbai-hall' }),
+  'xian-xiaoyao': Object.freeze({ id: 'w-xianjie-jinyuan/ziling', name: '紫靈', room: 'w-xianjie-jinyuan/xiaoyao-inner-hall' }),
+  'xian-xuancheng': Object.freeze({ id: 'w-xianjie-moyu/guqianxun', name: '骨千尋', room: 'w-xianjie-moyu/xuancheng-lord-manor' }),
+  'xian-shijia': Object.freeze({ id: 'w-xianjie-moyu/shichuankong', name: '石穿空', room: 'w-xianjie-moyu/shichuankong-arena' }),
+  'xian-dahuang': Object.freeze({ id: 'w-xianjie-manhuang/baize', name: '白澤', room: 'w-xianjie-manhuang/baize-holy-hall' }),
+  'xian-tianhu': Object.freeze({ id: 'w-xianjie-manhuang/liuqi', name: '柳岐老祖', room: 'w-xianjie-manhuang/liuqi-illusion-palace' }),
+  'xian-zhenyan': Object.freeze({ id: 'w-xianjie-manhuang/muyan', name: '木延', room: 'w-xianjie-manhuang/dongyi-palace-ruin' }),
+  'xian-hui': Object.freeze({ id: 'w-xianjie-huijie/moguagn', name: '魔光', room: 'w-xianjie-huijie/xuhe-gray-immortal-tomb' }),
+  'xian-jiuyuan': Object.freeze({ id: 'w-xianjie-zhongtu/gongshujiu', name: '公輸久', room: 'w-xianjie-zhongtu/gongshujiu-hall' }),
+  'xian-lunhui': Object.freeze({ id: 'w-xianjie-lunhui/lunhui-dianzhu', name: '輪迴殿主（前世韓立）', room: 'w-xianjie-lunhui/past-life-hanli-room' }),
+  'xian-tianting': Object.freeze({ id: 'w-xianjie-tianting/guhuojin', name: '時間道祖古或今', room: 'w-xianjie-tianting/tianting-supreme-hall' }),
+});
+
 const XIANJIE_RANK_SUFFIX = ['記名弟子', '外門弟子', '內門弟子', '真傳弟子', '長老', '宗主'];
 export const XIANJIE_SECT_FAMILIES = Object.freeze(Object.fromEntries(XIANJIE_SECTS.map((s) => {
   const force = (s.arts || []).find((id) => XIANJIE_SECT_FORCES[id]) || (s.arts || [])[0] || null;
+  const ms = XIANJIE_SECT_MASTERS[s.id] || null;
   return [s.id, Object.freeze({
     name: s.name, world: XIANJIE_WORLD_NAME, force,
     home: XIANJIE_SECT_HOMES[s.id] || 'w-xianjie-zhongtu/zhongtu-teleport-city',
+    // v125：補上師尊慣例欄位（師尊 proto id／名／所在房），與師尊 NPC 的 master.family 反向索引一致。
+    master: ms?.id || null,
+    masterName: ms?.name || null,
+    masterRoom: ms?.room || null,
+    minLevel: s.minLevel ?? 2027,
+    plane: 'xianjie', sect: true,
     roots: ['不限'], alignment: '仙界勢力',
     feature: `${s.region || '仙界'}・${s.law || s.style || '仙道'}傳承；${s.joinNote || s.join || ''}`,
     desc: `${s.name}為《凡人修仙傳・仙界篇》十七勢力之一，宗門位於${s.region || '仙界'}；可於宗門所在板塊拜師習法。`,

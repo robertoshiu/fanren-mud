@@ -56,7 +56,7 @@ test('v124 人界玩家：quest 日誌與面板顯示人界六章、師門尚未
   assert.match(qlog, /第一章：越國七玄門/);
   assert.match(qlog, /第六章：大晉/);
   assert.match(qlog, /所屬勢力：/);
-  assert.match(qlog, /人界師門任務尚未接線/);
+  assert.match(qlog, /【師門任務】所屬勢力：尚未拜入人界門派/);
   assert.match(qlog, /指引：/);
 
   const uiQ = w.d.ui.quest(p);
@@ -69,8 +69,8 @@ test('v124 人界玩家：quest 日誌與面板顯示人界六章、師門尚未
   assert.ok(mains.every((e) => e.world && !/靈界|風元大陸/.test(e.world)));
   assert.doesNotMatch(JSON.stringify(mains), /靈界主線|靈界六章/);
   const note = uiQ.entries.find((e) => e.kind === 'sect');
-  assert.ok(note && /師門任務・人界尚未接線/.test(note.title), JSON.stringify(note));
-  assert.match(strip(note.desc), /所屬勢力：.+(?:人界師門任務尚未接線)/);
+  assert.ok(note && /師門任務・人界師門/.test(note.title), JSON.stringify(note));
+  assert.match(strip(note.desc), /所屬勢力：.+尚未拜入人界門派/);
 });
 
 test('v124 人界主線可保存推進：入房與擊殺寫入 p.quests.renjieLines／renjieDone，完成後自動接下一章', async () => {
@@ -98,7 +98,8 @@ test('v124 人界主線可保存推進：入房與擊殺寫入 p.quests.renjieLi
   for (const rid of ch2.rooms) Q.renjieRecordRoom(p, rid);
   Q.renjieRecordKill(p, { protoId: 'w-renjie-yueguo/rj-fujia-leader' });
   assert.ok(p.quests.renjieDone.includes('rj-yueguo-xuese'));
-  assert.ok(p.quests.renjieLines['rj-tiannan-modao']);
+  assert.ok(p.quests.renjieLines['rj-xinghai-xutian'], 'v125 重排：第二章完成後接第三章亂星海・虛天殿');
+  assert.equal(p.quests.renjieLines['rj-tiannan-modao'], undefined, '天南魔道六宗已排為第四章');
   const uiQ = w.d.ui.quest(p);
   assert.ok(uiQ.done.some((e) => /第一章：/.test(e.title)), '完成的第一章列入 done');
   const mains = uiQ.entries.filter((e) => e.kind === 'main');
@@ -116,7 +117,9 @@ test('v124 仙界玩家：quest 日誌與面板顯示修羅城／金源仙宮／
   assert.match(qlog, /修羅城（L3150–L3550）：事件 0\/4/);
   assert.match(qlog, /金源仙宮滅門（L2780–L3300）：事件 0\/5/);
   assert.match(qlog, /太歲仙府（L2950–L3450）：事件 0\/4/);
-  assert.match(qlog, /仙界師門任務尚未接線/);
+  assert.match(qlog, /【師門任務】所屬勢力：尚未拜入仙界門派/);
+  assert.match(qlog, /【仙界前期主線・真仙初期（L2027–L2779）】0\/6/);
+  assert.match(qlog, /第1章：靈寰界復甦・落魄山谷/);
   assert.match(qlog, /【仙界劇情・當前可推進】/);
 
   const st = w.d.xianstory.ensure(p);
@@ -141,7 +144,12 @@ test('v124 仙界玩家：quest 日誌與面板顯示修羅城／金源仙宮／
   assert.equal(uiQ.worlds.length, 16);
   assert.equal(uiQ.here, '靈寰界與飛昇殘域');
   const mains = uiQ.entries.filter((e) => e.kind === 'main');
-  assert.equal(mains.length, 3);
+  assert.equal(mains.length, 9, '仙界前期六章＋三大劇情高潮共 9 章');
+  const earlyMains = mains.filter((e) => /仙界前期主線/.test(e.title));
+  assert.equal(earlyMains.length, 6);
+  assert.match(earlyMains[0].title, /^仙界前期主線・第1章：靈寰界復甦・落魄山谷/);
+  assert.equal(earlyMains[0].world, '靈寰界與飛昇殘域');
+  assert.equal(earlyMains[0].done, false);
   const xiuluo = mains.find((e) => /修羅城/.test(e.title));
   assert.ok(xiuluo, '面板列出修羅城主線');
   assert.equal(xiuluo.title, '仙界主線・修羅城（2/4）');
@@ -149,13 +157,13 @@ test('v124 仙界玩家：quest 日誌與面板顯示修羅城／金源仙宮／
   assert.equal(xiuluo.world, '灰界與修羅城');
   assert.equal(xiuluo.events.find((e) => e.id === 'x1').done, true);
   assert.equal(xiuluo.events.find((e) => e.id === 'x3').done, false);
-  const jinyuan = mains.find((e) => /金源仙宮/.test(e.title));
+  const jinyuan = mains.find((e) => /金源仙宮/.test(e.title) && /^仙界主線・/.test(e.title));
   assert.equal(jinyuan.title, '仙界主線・金源仙宮滅門（1/5）');
   assert.equal(jinyuan.events.find((e) => e.id === 'j1').done, true);
-  const taisui = mains.find((e) => /太歲仙府/.test(e.title));
+  const taisui = mains.find((e) => /^仙界主線・太歲仙府/.test(e.title));
   assert.equal(taisui.title, '仙界主線・太歲仙府（0/4）');
   assert.doesNotMatch(JSON.stringify(mains), /靈界主線|靈界六章/);
-  assert.ok(uiQ.entries.some((e) => e.kind === 'sect' && /師門任務・仙界尚未接線/.test(e.title)));
+  assert.ok(uiQ.entries.some((e) => e.kind === 'sect' && /師門任務・仙界師門/.test(e.title)));
 });
 
 test('v124 靈界玩家回歸：quest 維持靈界主線六章與 11 板塊面板', async () => {
@@ -185,21 +193,41 @@ test('v124 quest API 分流：師門池依 rj-／lj-／xian- 前綴、懸賞池�
   assert.equal(sectFamilyPlane('lj-tianyuan-outer'), 'lingjie');
   assert.equal(sectFamilyPlane('xian-zhulong'), 'xianjie');
   assert.equal(sectFamilyPlane('huashan'), null);
-  assert.deepEqual(Q.errandPool(p, 'rj-qixuan', 40, 'npc'), []);
-  assert.deepEqual(Q.errandPool(p, 'xian-zhulong', 2200, 'npc'), []);
-  // 人界門派師父問任務：明確回尚未接線，不誤用靈界 22 派池
+  // v125：人界／仙界師門差事已接線（rj-／xian- 各自池），不再回空、也不再顯示「尚未接線」。
+  assert.ok(Q.errandPool(p, 'rj-qixuan', 40, 'npc').length > 0, '人界師門收集差事池非空');
+  assert.ok(Q.errandPool(p, 'xian-zhulong', 2200, 'npc').length > 0, '仙界師門收集差事池非空');
+  // 人界門派師父問任務：可派發師門差事（此處固定走擊殺型，關閉機率型收集差事）。
   const fakeNpc = { protoId: 'w-renjie-jingzhou/rj-qixuan-leader', master: { family: 'rj-qixuan' }, said: '', say(m) { this.said = m; } };
   const hadOwnSect = Object.prototype.hasOwnProperty.call(p, 'sectForFamily');
   const origSect = p.sectForFamily;
   p.sectForFamily = (fam) => (fam === 'rj-qixuan' ? { family: fam } : (origSect ? origSect.call(p, fam) : null));
+  const origChance = w.rng.chance;
+  w.rng.chance = () => false;
   try {
     Q.sectQuest(p, fakeNpc);
   } finally {
+    w.rng.chance = origChance;
     if (hadOwnSect) p.sectForFamily = origSect;
     else delete p.sectForFamily;
   }
-  assert.match(fakeNpc.said, /人界.*師門任務尚未接線/);
-  assert.equal(Q.sectQuestOf(p, 'rj-qixuan'), null);
+  const rjTask = Q.sectQuestOf(p, 'rj-qixuan');
+  assert.ok(rjTask && (rjTask.kind || 'kill') === 'kill', `人界師門派發擊殺差事：${JSON.stringify(rjTask)}`);
+  assert.ok(String(rjTask.target).startsWith('w-renjie-'), rjTask.target);
+  assert.match(fakeNpc.said, /師門任務委託/);
+  // 達標後回原師父覆命可結算並移除任務。
+  rjTask.n = rjTask.count;
+  const hadAfter = Object.prototype.hasOwnProperty.call(p, 'sectForFamily');
+  const origSect2 = p.sectForFamily;
+  p.sectForFamily = (fam) => (fam === 'rj-qixuan' ? { family: fam } : (origSect2 ? origSect2.call(p, fam) : null));
+  try {
+    fakeNpc.said = '';
+    Q.sectQuest(p, fakeNpc);
+  } finally {
+    if (hadAfter) p.sectForFamily = origSect2;
+    else delete p.sectForFamily;
+  }
+  assert.equal(Q.sectQuestOf(p, 'rj-qixuan'), null, '人界師門差事可完成並移除');
+  assert.match(fakeNpc.said, /做得好/);
 
   // 人界懸賞：只抽 renjie 目標，不用靈界／舊星團池
   p.level = 200;
@@ -213,16 +241,17 @@ test('v124 quest API 分流：師門池依 rj-／lj-／xian- 前綴、懸賞池�
   // availableText：人界不出現靈界六章／可接清單
   assert.equal(String(strip(Q.availableText(p))).includes('靈界'), false);
 
-  // 仙界：懸賞榜未接線、availableText 走仙界進度
+  // v125 仙界：懸賞榜已接線（XIANJIE_BOUNTIES），只抽仙界目標；availableText 仍走仙界進度。
   const w2 = makeWorld(PURE);
   const c2 = await mk(w2, 'xjapi', '4');
   const p2 = c2.player;
   p2.level = 2200;
   const fake2 = { said: '', say(m) { this.said = m; } };
   w2.d.quest.bounty(p2, fake2);
-  assert.equal(p2.quests.bounty, null);
-  assert.match(fake2.said, /仙界懸賞榜尚未接線/);
-  assert.doesNotMatch(fake2.said, /靈界/);
+  assert.ok(p2.quests.bounty, '仙界玩家可接仙界懸賞');
+  assert.ok(String(p2.quests.bounty.target).startsWith('w-xianjie-'), p2.quests.bounty.target);
+  assert.match(fake2.said, /賞金 \d+ 靈石/);
+  assert.doesNotMatch(fake2.said, /靈界|星團/);
   const av2 = strip(w2.d.quest.availableText(p2));
   assert.match(av2, /【仙界劇情・當前可推進】/);
   assert.match(av2, /修羅城/);

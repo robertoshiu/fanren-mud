@@ -23,7 +23,7 @@ test('v116 人界篇世界：九大區域 168 房 2D 拓撲、25 門派雙層、
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [26, 18, 16, 18, 26, 16, 16, 18, 14]);
   assert.equal(RENJIE_SECTS.length, 25);
   assert.equal(RENJIE_WOMEN.length, 17);
-  assert.equal(RENJIE_ITEMS.length, 53);
+  assert.equal(RENJIE_ITEMS.length, 63);
 
   let out = strip(await c.cmd('lingjie renjie install'));
   assert.match(out, /人界篇九大區域已掛載：168 房/);
@@ -87,7 +87,7 @@ test('v116 人界篇世界：九大區域 168 房 2D 拓撲、25 門派雙層、
   assert.ok(sectNpcs.length >= 48, `門派兩層角色 ${sectNpcs.length}`);
   assert.ok(RENJIE_NPC_IDS.length >= 60);
 
-  // 萬寶樓掌櫃販售全部 53 件 renjie 奇物
+  // 萬寶樓掌櫃販售全部 63 件 renjie 奇物
   const shopNpc = w.protos.get('w-renjie-jingzhou/wanbao-steward');
   assert.ok(shopNpc?.shop?.sells?.length === RENJIE_ITEMS.length);
   for (const it of RENJIE_ITEMS) {

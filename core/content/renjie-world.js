@@ -1,5 +1,6 @@
 import { RENJIE_ZONE_META, RENJIE_SECTS, RENJIE_WOMEN } from './renjie-sects.js';
 import { RENJIE_ITEMS, installRenjieItems } from './renjie-items.js';
+import { RENJIE_ARTS, RENJIE_SECT_ARTS, installRenjieArts, renjieEnableForArts } from './renjie-arts.js';
 import { FAMILIES } from '../realms.js';
 
 export const RENJIE_ZONE_IDS = Object.freeze(RENJIE_ZONE_META.map((r) => r.zone));
@@ -236,6 +237,7 @@ const SECT_HOME = Object.freeze({
   'rj-liefeng': ['w-renjie-waixinghai', 'liefeng-island'],
   'rj-fujia': ['w-renjie-yueguo', 'fujia-manor-gate'],
 });
+export const RENJIE_SECT_HOMES = SECT_HOME;
 
 // v124：把人界 25 派接入 standards sect 系統（FAMILIES 由 sect daemon／bai／師門任務共用）。
 // 師尊（掌門／副手）以 master 綁定本派 family，只傳基本功夫（純靈界世界亦存在之 skills）。
@@ -262,6 +264,8 @@ function sectCat(arts) {
 function masterFor(sect, level, cat) {
   const teaches = { force: level, dodge: level, parry: level };
   if (cat) teaches[cat] = level;
+  // v125：師尊 teachings 一併收錄本派獨立功法（NPC 技能表與 sect 查詢卡同步）。
+  for (const a of RENJIE_SECT_ARTS[sect.id] || []) if (RENJIE_ARTS[a]) teaches[a] = level;
   return { family: sect.id, rank: 1, public: false, teaches };
 }
 
@@ -291,6 +295,67 @@ const EXTRA_NPCS = Object.freeze([
 ]);
 
 const RENJIE_SHOP = Object.freeze({ zone: 'w-renjie-jingzhou', room: 'wanbao-tower', key: 'wanbao-steward', name: '萬寶樓掌櫃', level: 80 });
+
+// v125 人界坊市補齊：其餘 8 板塊各設 1 家商店（駐既有坊市／碼頭／要塞／宮門房），連同荊州萬寶樓共 9 板塊各 ≥1 家商店。
+// 商品全用實際存在的人界／通用物品 proto：renjie/* 丹藥兵器符籙食材盤纏（見 renjie-items.js）＋ common 補給品。
+const RENJIE_SHOPS = Object.freeze([
+  {
+    zone: 'w-renjie-yueguo', room: 'huangfeng-gate', key: 'yueguo-market-steward', name: '黃楓谷坊市掌櫃', level: 60,
+    title: '黃楓谷坊市掌櫃', flags: ['guide'],
+    desc: '黃楓谷山門外坊市攤的掌櫃，笑臉迎人，攤上擺著療傷丹、乾糧、符籙與新鍛青鋒劍，往來七派弟子都愛在此補給。',
+    ask: { 黃楓谷: '黃楓谷坊市：入谷弟子採買丹藥、符籙與兵器的補給攤，掌櫃熟知越國七派掌故。', 血色禁地: '禁地凶險，備足療傷丹與回靈丹再入林，切勿孤身深入血色地河。' },
+    sells: ['renjie/liaoshang-dan', 'renjie/huiling-dan', 'renjie/lingmi-bing', 'renjie/qingfeng-sword', 'renjie/huangzhi-fulu', 'common/salve', 'common/dry-ration'],
+  },
+  {
+    zone: 'w-renjie-tiannan', room: 'tiannan-market', key: 'tiannan-market-steward', name: '天南坊市掌櫃', level: 240,
+    title: '天南坊市掌櫃', flags: ['pawn', 'bookshop', 'guide'],
+    desc: '天南坊市的掌櫃，貨架上丹藥、符籙、兵器與功法殘頁一應俱全，也收購各類戰利品與秘笈。',
+    ask: { 天南坊市: '天南坊市：九國盟與正道盟商旅交會處，丹藥兵器符籙與秘笈皆有標價，亦兼典當收購。', 墜魔谷: '墜魔谷煞氣逼人，入谷前備妥回靈丹與療傷丹；深礦靈燭果附近多凶獸。' },
+    sells: ['renjie/huiling-dan', 'renjie/juling-san', 'renjie/peiyuan-dan', 'renjie/liaoshang-dan', 'renjie/qingfeng-sword', 'renjie/xuantie-dao', 'renjie/huangzhi-fulu', 'renjie/zhuji-dan', 'renjie/canjian-qingyuan', 'common/salve', 'common/neili-pill'],
+  },
+  {
+    zone: 'w-renjie-mulan', room: 'mulan-border-fort', key: 'mulan-border-trader', name: '慕蘭邊市行商', level: 680,
+    title: '慕蘭邊境行商', flags: ['pawn'],
+    desc: '往來慕蘭草原與突兀大草原的邊市行商，行囊裡靈米餅、療傷丹、培元丹與符籙齊備，也收草原獸皮與多餘戰利品。',
+    ask: { 慕蘭草原: '慕蘭草原：草原法士部族盤踞，邊市行商往來要塞與突兀草原，補給丹藥乾糧最要緊。', 聖禽祭壇: '聖禽祭壇與三神師大帳凶險異常，沒有元嬰修為莫近。' },
+    sells: ['renjie/lingmi-bing', 'renjie/liaoshang-dan', 'renjie/huiling-dan', 'renjie/peiyuan-dan', 'renjie/huangzhi-fulu', 'common/salve', 'common/dry-ration', 'common/beast-hide'],
+  },
+  {
+    zone: 'w-renjie-dajin', room: 'dajin-market', key: 'dajin-market-steward', name: '大晉坊市掌櫃', level: 670,
+    title: '大晉坊市掌櫃', flags: ['pawn', 'bookshop', 'guide'],
+    desc: '大晉皇都坊市的掌櫃，店面寬敞，青鋒劍、玄鐵刀、寒冰劍、丹藥符籙與功法殘頁琳琅滿目，也兼收秘笈與戰利品。',
+    ask: { 大晉坊市: '大晉坊市：皇都最熱鬧的修士坊市，兵器丹藥、符籙秘笈俱全，亦兼典當收購。', 昆吾山: '昆吾山鎮魔塔封印鬆動，入塔前備足培元丹與療傷丹；塔底祭壇鎮著元剎分魂。' },
+    sells: ['renjie/qingfeng-sword', 'renjie/xuantie-dao', 'renjie/hanbing-jian', 'renjie/peiyuan-dan', 'renjie/huiling-dan', 'renjie/juling-san', 'renjie/liaoshang-dan', 'renjie/huangzhi-fulu', 'renjie/zhuji-dan', 'renjie/canjian-dafan', 'common/salve', 'common/neili-pill'],
+  },
+  {
+    zone: 'w-renjie-beiji', room: 'xiaoji-palace-gate', key: 'beiji-ice-trader', name: '極北冰原行商', level: 760,
+    title: '極北冰原行商', flags: ['pawn'],
+    desc: '守在小極宮宮門外賣貨的極北行商，裹著厚厚獸裘，攤上寒冰劍、培元丹、療傷丹與禦寒道袍供往來修士購置。',
+    ask: { 小極宮: '小極宮寒驪台與虛靈殿藏著五色寒焰，宮門外行商賣丹藥兵器與道袍，入宮先備療傷丹。', 寒冰劍: '寒冰劍以極北寒鐵鑄成，劍身凝霜，出手便帶寒氣。' },
+    sells: ['renjie/hanbing-jian', 'renjie/xuantie-dao', 'renjie/peiyuan-dan', 'renjie/liaoshang-dan', 'renjie/juling-san', 'renjie/huangzhi-fulu', 'common/salve', 'common/dry-ration', 'common/robe'],
+  },
+  {
+    zone: 'w-renjie-kunwu', room: 'wubian-sea-dock', key: 'wubian-dock-merchant', name: '無邊海渡口船商', level: 860,
+    title: '無邊海渡口船商', flags: ['pawn'],
+    desc: '無邊海渡口的船商，船艙裡堆著靈石袋、培元丹、療傷丹、符籙與寒冰劍，專做渡海修士的生意。',
+    ask: { 無邊海: '無邊海渡口：往陰冥之地與昆吾山的水路都自此啟程，渡海前記得購齊丹藥與盤纏。', 陰冥之地: '陰冥之地入口往裡是陰冥魂河，陰氣極重，務必備足回靈丹與療傷丹。' },
+    sells: ['renjie/hanbing-jian', 'renjie/peiyuan-dan', 'renjie/huiling-dan', 'renjie/liaoshang-dan', 'renjie/lingshi-pouch', 'renjie/huangzhi-fulu', 'common/salve', 'common/neili-pill'],
+  },
+  {
+    zone: 'w-renjie-neixinghai', room: 'tianxing-market', key: 'tianxing-market-steward', name: '天星坊市掌櫃', level: 420,
+    title: '天星坊市掌櫃', flags: ['pawn', 'bookshop', 'guide'],
+    desc: '天星坊市的掌櫃，亂星海修士川流不息，靈石袋、丹藥、符籙、兵器與功法殘頁應有盡有，也收購海島戰利品與秘笈。',
+    ask: { 天星坊市: '天星坊市：亂星海最大坊市，靈石袋、丹藥兵器符籙與秘笈俱全，兼典當收購。', 虛天殿: '外星海虛天殿古禁重重，入殿前備好血玉蜘蛛與丹藥，拉鼎高台有古魔殘魂守殿。' },
+    sells: ['renjie/lingshi-pouch', 'renjie/qingfeng-sword', 'renjie/xuantie-dao', 'renjie/huiling-dan', 'renjie/juling-san', 'renjie/peiyuan-dan', 'renjie/liaoshang-dan', 'renjie/huangzhi-fulu', 'renjie/zhuji-dan', 'renjie/canjian-qingyuan', 'common/salve', 'common/neili-pill'],
+  },
+  {
+    zone: 'w-renjie-waixinghai', room: 'waixing-auction-dock', key: 'waixing-auction-steward', name: '外星海拍賣碼頭管事', level: 460,
+    title: '外星海拍賣碼頭管事', flags: ['pawn'],
+    desc: '外星海拍賣碼頭的管事，拍賣會散場後仍在碼頭擺攤，賣靈石袋、丹藥、符籙、寒冰劍與血玉寒絲等海島奇貨，也收購多餘戰利品。',
+    ask: { 拍賣碼頭: '外星海拍賣碼頭：亂星海拍賣會所在，散場後管事仍在碼頭擺攤售貨並收購戰利品。', 血玉蜘蛛: '血玉蜘蛛卵產自亂星海，孵化後吐出的血玉寒絲能破禁定身，虛天殿拉鼎必備。' },
+    sells: ['renjie/lingshi-pouch', 'renjie/huiling-dan', 'renjie/juling-san', 'renjie/peiyuan-dan', 'renjie/liaoshang-dan', 'renjie/hanbing-jian', 'renjie/xueyu-lingsi', 'renjie/huangzhi-fulu', 'renjie/zhuji-dan', 'common/salve', 'common/neili-pill'],
+  },
+]);
 
 // v124 P2：常規怪補遺（L1–L39 新手怪＋各板塊空房常規練功怪）。
 // kind: 'beast'（妖獸／傀儡，gender none）｜'human'（散修／賊匪，可 spar）。
@@ -476,6 +541,10 @@ function makeNpc(zone, key, name, level, opts = {}) {
   const skills = opts.skills || (monster
     ? { force: level, dodge: level, parry: level, [cat]: level }
     : { force: level, spells: level, dodge: level, parry: level, literate: Math.min(level, 150) });
+  // v125：門派掌門／副手帶本派獨立功法（RENJIE_SECT_ARTS），enable 指向本派藝術。
+  const sectArts = opts.sectFamily ? (RENJIE_SECT_ARTS[opts.sectFamily] || []).filter((a) => RENJIE_ARTS[a]) : [];
+  for (const a of sectArts) skills[a] = level;
+  const enable = sectArts.length ? renjieEnableForArts(sectArts) : {};
   const drops = defaultDropsFor(level, opts);
   const flags = [...new Set([
     'spar',
@@ -499,7 +568,7 @@ function makeNpc(zone, key, name, level, opts = {}) {
     gender: opts.gender || (monster ? (opts.kind === 'human' ? 'male' : 'none') : 'male'),
     level, kind: 'npc', zone,
     flags,
-    skills, enable: {}, wear: [], abilities, attackMsgs, drops,
+    skills, enable, wear: [], abilities, attackMsgs, drops,
     desc: defaultDesc(name, opts.title, level, opts),
     ...(opts.master ? { master: opts.master } : {}),
     ...(opts.ask ? { ask: opts.ask } : {}),
@@ -568,7 +637,7 @@ for (const sect of RENJIE_SECTS) {
     addNpc(zoneId, rid, `${sect.id}-leader`, leader.name, leader.level, {
       title: `${sect.name}掌門`,
       flags: ['boss', 'main'],
-      sect: true, arts, cat,
+      sect: true, sectFamily: sect.id, arts, cat,
       desc: `${sect.name}掌門${leader.name}（${sect.region}），修為 L${leader.level}；鎮派絕學「${arts}」，門下弟子遍及${sect.region}，威望素著。`,
       master: masterFor(sect, leader.level, cat),
       ask: { 門派: `${sect.name}（${sect.region}）：掌門 ${leader.name}，副手 ${sect.deputy}；絕學 ${arts}。` },
@@ -581,7 +650,7 @@ for (const sect of RENJIE_SECTS) {
     addNpc(zoneId, rid, `${sect.id}-deputy-${sectNpcNo}`, p.name, p.level, {
       title: `${sect.name}副手`,
       flags: ['elite', 'main'],
-      sect: true, arts, cat,
+      sect: true, sectFamily: sect.id, arts, cat,
       desc: `${sect.name}副手${p.name}（${sect.region}），L${p.level}；輔佐掌門打理門務，盡得「${arts}」真傳。`,
       master: masterFor(sect, p.level, cat),
     });
@@ -616,6 +685,15 @@ for (const x of EXTRA_NPCS) addNpc(x.zone, x.room, x.key, x.name, x.level, x);
   seenNames.add(RENJIE_SHOP.name);
   zone.npcs[key] = def;
   zone.rooms[RENJIE_SHOP.room].spawns.push({ npc: key, max: 1 });
+}
+
+// v125 其餘 8 板塊商店掛載（addNpc：登錄 zone.npcs 並掛入該房 spawns；flags 含 shopkeeper、shop.sells 指向實際物品 proto）。
+for (const s of RENJIE_SHOPS) {
+  const ok = addNpc(s.zone, s.room, s.key, s.name, s.level, {
+    title: s.title, flags: ['shopkeeper', ...(s.flags || [])],
+    shop: s.sells, desc: s.desc, ask: s.ask,
+  });
+  if (!ok) throw new Error(`renjie-world: 商店 ${s.name} 未掛入 ${s.zone}/${s.room}`);
 }
 
 // v124 P2：常規怪（L1–L39 新手怪＋空房練功怪）入駐。
@@ -661,6 +739,12 @@ export function installRenjieWorld(world) {
   if (!world?.protos) return { rooms: 0, portals: 0, zones: 0 };
   if (world.renjieInstalled) return { rooms: world.renjieRoomCount || RENJIE_ROOM_COUNT, portals: world.renjiePortalCount || 0, zones: RENJIE_ZONE_IDS.length };
   installRenjieItems(world);
+  // v125：人界 25 派獨立功法表（RENJIE_ARTS）注入世界技能表，師尊 teachings／NPC skills 才能通過 world.validate。
+  try {
+    if (!world.content) world.content = {};
+    if (!world.content.skills) world.content.skills = {};
+    installRenjieArts(world.content.skills);
+  } catch (e) { world.log?.('人界功法注入失敗', e?.stack || e); }
   world.renjieInstalled = true;
   // v124：25 門派接入標準 sect 系統（純靈界世界由 world.validate 略過非 lj- 家族；非純世界於此註冊後 home 已存在）。
   try { Object.assign(FAMILIES, RENJIE_SECT_FAMILIES); } catch { /* 選配 */ }
@@ -670,6 +754,23 @@ export function installRenjieWorld(world) {
   for (const zone of RENJIE_ZONE_DEFS) {
     const mounted = world.zones.get(zone.id);
     if (mounted) world.resetZone(mounted);
+  }
+  // v125 純靈界單機相容：純靈界世界不掛人界獨立功法（師尊僅授基本功），維持既有 166 門技能表配額。
+  if (world.pureLingjie) {
+    const rjArts = new Set(Object.keys(RENJIE_ARTS));
+    for (const zone of RENJIE_ZONE_DEFS) {
+      for (const key of Object.keys(zone.npcs || {})) {
+        const id = `${zone.id}/${key}`;
+        const proto = world.protos.get(id);
+        if (!proto || proto.kind !== 'npc') continue;
+        const skills = Object.fromEntries(Object.entries(proto.skills || {}).filter(([k]) => !rjArts.has(k)));
+        const master = proto.master
+          ? { ...proto.master, teaches: Object.fromEntries(Object.entries(proto.master.teaches || {}).filter(([k]) => !rjArts.has(k))) }
+          : undefined;
+        const enable = Object.fromEntries(Object.entries(proto.enable || {}).filter(([, v]) => !rjArts.has(v)));
+        world.protos.set(id, { ...proto, skills, enable, ...(master ? { master } : {}) });
+      }
+    }
   }
   let portals = 0;
   for (const [from, to] of PORTAL_LINKS) {

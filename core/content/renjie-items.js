@@ -69,6 +69,18 @@ export const RENJIE_ITEMS = Object.freeze([
   mk('taiyin-zhenhuo', '太陰真火', '三大真靈之火之一（昆吾山）：太陰凍魂降低敵方全攻 20%。', { flameKey: 'taiyin', value: 26000000 }),
   mk('taiyang-jinghuo', '太陽精火', '至陽真靈之火（大晉／靈界極陽古地）：極致爆發焚毀魔氣領域與再生護盾。', { flameKey: 'taiyang', value: 30000000 }),
   mk('lingzu-shiyan', '靈族噬炎', '靈族聖地所藏噬炎火種；噬靈天火最終吞噬素材。', { value: 32000000 }),
+
+  // v125 人界坊市常備貨（低中階丹藥、兵器、符籙、食材與盤纏），供九大板塊商店 NPC 販售。
+  pill('huiling-dan', '回靈丹', '人界坊市最常見的補氣丹藥：服後回復內力 120 點，低階修士閉關與趕路必備。', { pill: { effect: 'neili', amount: 120 }, value: 1500 }),
+  pill('liaoshang-dan', '療傷丹', '越國藥鋪以金創藥煉成的療傷丹：服後回復氣血 200 點。', { pill: { effect: 'hp', amount: 200 }, value: 1400 }),
+  pill('juling-san', '聚靈散', '散修常用的凝神藥散：服後回復精神 80 點，觀想參悟功法前服用最佳。', { pill: { effect: 'jing', amount: 80 }, value: 1300 }),
+  pill('peiyuan-dan', '培元丹', '天南與大晉丹藥閣鎮店丹藥：服後回復內力 260 點，築基以下修士視為珍品。', { pill: { effect: 'neili', amount: 260 }, value: 5200 }),
+  weapon('qingfeng-sword', '青鋒劍', 'sword', 18, '越國鐵匠以精鐵摻靈砂鍛成的長劍，劍身泛著淡青鋒芒，練氣期劍修人手一柄。', { value: 9000 }),
+  weapon('xuantie-dao', '玄鐵刀', 'blade', 26, '大晉坊市兵器鋪名刀：玄鐵混銅反覆鍛打，刀背厚重，劈砍時帶沉悶金鳴。', { value: 22000 }),
+  weapon('hanbing-jian', '寒冰劍', 'sword', 34, '極北冰原寒鐵所鑄，劍身常年凝著一層薄霜，出鞘便帶起森森寒氣。', { value: 60000 }),
+  mk('huangzhi-fulu', '黃紙符籙', '低階修士以靈砂朱筆畫就的黃紙符，內封一縷靈光：或引火彈、或護身擋災，擲出即散。', { value: 600, unit: '張' }),
+  mk('lingmi-bing', '靈米餅', '以靈田靈米揉靈泉烙成的乾餅，入口生津、耐飢且微補氣血；慕蘭與天南行商必備乾糧。', { type: 'food', food: 60, value: 400, unit: '個' }),
+  mk('lingshi-pouch', '靈石袋', '繡著聚靈紋的錦囊小袋，內貯下品靈石若干枚，是修士走訪坊市、拍賣碼頭的盤纏。', { value: 1200, unit: '袋' }),
 ]);
 
 export const RENJIE_ITEM_IDS = Object.freeze(RENJIE_ITEMS.map((x) => x.id));
