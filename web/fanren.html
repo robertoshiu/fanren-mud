@@ -266,8 +266,25 @@
       </div>
       <div id="perform-chips" class="perform-chips" aria-label="戰鬥招式"></div>
     </nav>
-    <nav class="chips" id="chips" aria-label="快捷指令">
-      <button type="button" data-cmd="guide lingjie">靈界總覽</button><button type="button" data-cmd="guide sects">二十二勢力</button><button type="button" data-cmd="guide jingzhe">驚蟄十二變</button><button type="button" data-cmd="guide wash">洗靈池</button><button type="button" data-cmd="guide maliang">馬良戰前</button>
+    <nav class="chips" id="chips" data-plane="lingjie" aria-label="快捷指令">
+      <!-- v129：底部快捷指令列依當前位面切換（client.js setQuickPlane 依 room.zone 前綴）；登入舞台預設顯示靈界組，入界後即切到所在位面組 -->
+      <button type="button" data-plane="renjie" data-cmd="guide renjie" hidden>人界總覽</button>
+      <button type="button" data-plane="renjie" data-cmd="quest" title="人界主線・虛天殿與南宮婉章節" hidden>南宮婉・虛天</button>
+      <button type="button" data-plane="renjie" data-cmd="fabao" title="本命法寶與法寶輪盤" hidden>本命法寶</button>
+      <button type="button" data-plane="renjie" data-cmd="flame" title="五色寒焰與靈火系統" hidden>五色寒焰</button>
+      <button type="button" data-plane="renjie" data-cmd="quhun" title="跟班曲魂進化鏈" hidden>曲魂</button>
+      <button type="button" data-plane="renjie" data-cmd="lingjie renjie" hidden>人界狀態</button>
+      <button type="button" data-plane="lingjie" data-cmd="guide lingjie">靈界總覽</button>
+      <button type="button" data-plane="lingjie" data-cmd="guide sects">二十二勢力</button>
+      <button type="button" data-plane="lingjie" data-cmd="guide jingzhe">驚蟄十二變</button>
+      <button type="button" data-plane="lingjie" data-cmd="guide wash">洗靈池</button>
+      <button type="button" data-plane="lingjie" data-cmd="guide maliang">馬良戰前</button>
+      <button type="button" data-plane="lingjie" data-cmd="blood list">真血血譜</button>
+      <button type="button" data-plane="lingjie" data-cmd="lingjie">靈界狀態</button>
+      <button type="button" data-plane="xianjie" data-cmd="guide xianjie" hidden>仙界總覽</button>
+      <button type="button" data-plane="xianjie" data-cmd="mask" title="無常盟面具與暗網任務" hidden>無常盟</button>
+      <button type="button" data-plane="xianjie" data-cmd="lingjie xianjie story" hidden>仙界劇情</button>
+      <button type="button" data-plane="xianjie" data-cmd="lingjie xianjie status" hidden>道祖境界</button>
       <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
       <button type="button" data-cmd="look">看</button>
       <button type="button" data-tab="map">地圖</button>
@@ -278,10 +295,9 @@
       <button type="button" data-cmd="hp">氣血</button>
       <button type="button" data-cmd="score">狀態</button>
       <button type="button" data-cmd="get all">撿全部</button>
-      <button type="button" data-cmd="blood list">真血血譜</button><button type="button" data-cmd="kill">打怪</button>
+      <button type="button" data-cmd="kill">打怪</button>
       <button type="button" data-cmd="travel quest">任務導航</button>
       <button type="button" data-cmd="travel">導航…</button>
-      <button type="button" data-cmd="lingjie">靈界狀態</button>
       <button type="button" data-fill="kill ">殺…</button>
       <button type="button" data-fill="say ">說…</button>
       <button type="button" data-fill="chat ">閒聊…</button>
@@ -355,7 +371,7 @@
           <button type="button" id="map-out" aria-label="縮小地圖">−</button>
           <button type="button" id="map-in" aria-label="放大地圖">＋</button>
           <button type="button" id="map-center" aria-label="回到目前位置"><span aria-hidden="true">◎</span></button>
-          <button type="button" id="map-overview" hidden aria-pressed="false" title="切換靈界十二板塊總覽圖">總覽</button>
+          <button type="button" id="map-overview" hidden aria-pressed="false" title="切換板塊總覽圖">總覽</button>
           <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
         </div>
       </div>

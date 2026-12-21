@@ -178,8 +178,8 @@ test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原�
   assert.equal(page.includes('core/content/zones/w-xiake.js'), false, '純靈界不嵌舊武俠 zone 模組');
   assert.match(page, /window\.FANREN_LOCAL\s*=/);
   assert.match(page, /fanren-mud:/);
-  // 純靈界內容已含人界 168 房＋靈界 234 房（11 板塊）＋仙界 369 房（16 板塊）＋v118–v122 全部內容與 Canvas 三界星圖登入舞台＋v124/v125 登入修復、人界商店/功法/師門差事、仙界前期主線與 Boss 填充、aura xian_qi＋v126 靈界 12 板塊 266 房／人界 11 板塊 190 房／仙界 369 房 0 空房／64 派 218 模擬玩家與分片心跳，仍須顯著小於含舊內容的庫存原版（保留 23% 餘裕，實際約 0.753）。
-  assert.ok(page.length < legacy.length * 0.77, `fanren 檔應顯著小於含舊內容的庫存原版（${page.length} vs ${legacy.length}）`);
+  // 純靈界內容已含人界 168 房＋靈界 234 房（11 板塊）＋仙界 369 房（16 板塊）＋v118–v122 全部內容與 Canvas 三界星圖登入舞台＋v124/v125 登入修復、人界商店/功法/師門差事、仙界前期主線與 Boss 填充、aura xian_qi＋v126–v128 靈界 12 板塊 287 房／人界 11 板塊 200 房／仙界 369 房 0 空房／64 派 234 模擬玩家與分片心跳／三界師門 4-4-3 名額＋位面化指南與師門面板／人界與仙界 2D 總覽圖，仍須顯著小於含舊內容的庫存原版（保留 21% 餘裕，實際約 0.771）。
+  assert.ok(page.length < legacy.length * 0.79, `fanren 檔應顯著小於含舊內容的庫存原版（${page.length} vs ${legacy.length}）`);
   // 原版 fss-mud.html 是 git 追蹤的庫存交付檔，必須保有舊星團，且不含任何本輪靈界資料。
   assert.match(legacy, /星團群俠錄/);
   assert.equal(legacy.includes('w-lingjie'), false, 'fss-mud.html 不應混入靈界篇');

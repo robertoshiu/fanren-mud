@@ -3,6 +3,15 @@
 
 import { REALMS } from '../realms.js';
 import { LINGJIE_HELP_TOPICS, LINGJIE_TOPIC_ALIASES } from '../content/lingjie-help.js';
+import { RENJIE_ZONE_META, RENJIE_SECTS, RENJIE_REGION_ROOM_TOTAL } from '../content/renjie-sects.js';
+import { RENJIE_MAINLINE, renjieChapterTitle } from '../content/renjie-stories.js';
+import { XIANJIE_SECTS, XIANJIE_REGIONS, XIANJIE_ROOM_TOTAL, XIANJIE_SECT_COUNT } from '../content/xianjie-sects.js';
+import { XIANJIE_EARLY_MAINLINE, XIANJIE_EARLY_GROUP, STORY_EVENTS, STORY_GROUPS } from '../content/xianjie-stories.js';
+import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
+import {
+  RENJIE_WORLD_REGION, RENJIE_SECT_SLOTS, LINGJIE_WORLD_REGION, LINGJIE_SECT_SLOTS,
+  XIANJIE_WORLD_REGION, XIANJIE_SECT_SLOTS, SANJIE_TOTAL_SECT_SLOTS,
+} from '../realms.js';
 
 export const HINTS = {
   firstFight: '戰鬥開始了。打不過就 flee 逃跑，對方蓄力時用 defend 防禦；學了門派武功後可以用 perform 放絕招。網頁版下方會換成戰鬥按鈕。',
@@ -60,6 +69,26 @@ export const PURE_LINGJIE_FEATURES = Object.freeze([
   { id: 'lingjie-wash', name: '雷鳴洗靈池', min: 1, command: 'wash／wash purify／wash awaken', where: '雷鳴大陸・洗靈池', desc: '以雷鳴靈泉洗鍊靈根與法體，可選擇風、雷、冰、暗等方向覺醒，強化靈根資質。' },
   { id: 'lingjie-lingchao', name: '靈潮湧動天象', min: 1, command: 'look／dazuo／temper', where: '全靈界', desc: '每 60 分鐘靈潮湧動 10 分鐘，全界靈氣暴漲，打坐與淬體效率額外提升 30%，留意天象提示。' },
   { id: 'lingjie-transport', name: '傳送陣與靈界尋路', min: 1, command: 'travel〈地標〉／path〈地標〉／sect', where: '各板塊傳送陣與師門', desc: '靈界各板塊以傳送陣互通；輸入 travel 或 sect 可查地標、師門與師父位置並自動導航。' },
+]);
+
+// v129：純三界特有的人界 11 區／仙界 16 區系統總覽（依玩家所在位面切換；不混靈界 9 系統或舊星團文案）。
+export const PURE_RENJIE_FEATURES = Object.freeze([
+  { id: 'renjie-cultivate', name: '人界修仙・靈根與掌天瓶', min: 1, command: 'linggen／bottle／alchemy', where: '太南小會測靈根壇／各靈草園', desc: '測靈根、凝聚掌天瓶綠液催熟靈草煉丹；人界靈氣稀薄（mortal_thin），完整驚蟄十二變須飛昇靈界後啟用。' },
+  { id: 'renjie-sect', name: '人界師門與師門任務', min: 1, command: 'bai〈師尊〉／ask 師父 about 任務／contribute', where: '人界 11 區 25 派駐地', desc: '人界同一世界最多拜入四門；不同師門可同時各接 1 件師門任務，累積貢獻兌換秘笈、信物、靈石與稱號。' },
+  { id: 'renjie-story', name: '人界六章主線（L1–L1110）', min: 1, command: 'quest／stories／travel quest', where: '越國七玄門→黃楓谷→亂星海→天南魔道→慕蘭草原→大晉昆吾山', desc: '由鏡州七玄門起步，經黃楓谷血色禁地、天星城虛天殿、魔道六宗墜魔谷、慕蘭草原，至大晉昆吾山鎮魔塔與空間節點飛昇裂隙。' },
+  { id: 'renjie-fabao', name: '法寶輪盤與本命法寶', min: 1, command: 'fabao／fabao equip／fabao natal', where: '任何地方，戰鬥中自動生效', desc: '法修與體修相輔相成；達結丹、元嬰、化神可同時御使更多法寶，並可溫養本命法寶。' },
+  { id: 'renjie-deploy', name: '三槽化身與傀儡', min: 1, command: 'deploy／avatar mode／slots', where: '戰鬥與神識海', desc: '以神識操控傀儡與化身三槽協戰；同一單位不可重複佔槽。' },
+  { id: 'renjie-pet', name: '靈獸與神識海', min: 1, command: 'pet／spirit bind', where: '戰鬥與神識海', desc: '出戰靈獸一位、神識海寄宿兩位殘靈，提供被動加成。' },
+  { id: 'renjie-ascend', name: '空間節點飛昇靈界', min: 850, command: 'quest／travel 飛昇裂隙', where: '昆吾山鎮魔塔底與空間節點暴風眼', desc: '完成人界六章主線、鎮壓元剎分魂後，於飛昇裂隙取得飛昇玉簡前往靈界。' },
+]);
+
+export const PURE_XIANJIE_FEATURES = Object.freeze([
+  { id: 'xianjie-realm', name: '真仙至道祖境界（L2027–L4599）', min: 2027, command: 'realm／breakthrough／realm aura', where: '仙界 16 大板塊', desc: '真仙、金仙、太乙、大羅、道祖五階；仙元石與仙器為仙界專屬資源。' },
+  { id: 'xianjie-early', name: '仙界前期引導六章（L2027–L2779）', min: 2027, command: 'lingjie xianjie／quest／travel quest', where: '靈寰界→北寒仙域→黑風海域→冥寒仙府→太歲府', desc: '自靈寰界落魄山谷甦醒起步，經冷焰宗、黑風海域、燭龍道拜師、冥寒仙府初探到太歲府外圍。' },
+  { id: 'xianjie-sect', name: '仙界師門與無常盟', min: 2027, command: 'bai〈師尊〉／mask／sect', where: '仙界 17 勢力與無常盟暗網', desc: '仙界同一世界最多拜入三門；無常盟面具可接暗網任務與情報。' },
+  { id: 'xianjie-story', name: '仙界三大劇情高潮', min: 2780, command: 'lingjie xianjie story／quest', where: '修羅城／金源仙宮／太歲仙府', desc: '修羅城潛入與雙道祖絕境、金源仙宮滅門與赤夢、太歲仙府古廟與噬金魔窟。' },
+  { id: 'xianjie-minghan', name: '冥寒仙府現世九事件', min: 2500, command: 'lingjie xianjie minghan／quest', where: '冥寒仙府與深淵底層', desc: '探索冥寒仙君洞府、歲月幻陣與深淵底部九大事件。' },
+  { id: 'xianjie-fabao', name: '仙器法寶與本命法寶', min: 2027, command: 'fabao／fabao equip', where: '仙界各宗門與秘境', desc: '仙器法寶佔 6 格輪盤，達境界可同時御使多件法寶。' },
 ]);
 
 // v83：原版復刻系統總覽（依玩家 power 解鎖；planned 者誠實標示未開放）
@@ -152,6 +181,27 @@ export default {
     p.tell(`{HIG}【提示】${HINTS[key]}{NOR}\n`);
   },
 
+
+  // v129：玩家所在位面（人界／靈界／仙界）；純三界以外回 null。
+  planeOf(p) {
+    const w = this.world;
+    const zone = String(p?.room?.()?.zone || p?.room?.()?.id || '');
+    if (zone.startsWith('w-renjie-')) return 'renjie';
+    if (zone.startsWith('w-lingjie-')) return 'lingjie';
+    if (zone.startsWith('w-xianjie-')) return 'xianjie';
+    try {
+      const pl = w?.d?.ui?.planeOfPlayer?.(p);
+      if (pl) return pl;
+    } catch { /* 選配 */ }
+    const lo = p?.fanren?.lingjie?.origin;
+    if (lo === 'renjie') return 'renjie';
+    if (lo === 'xian') return 'xianjie';
+    if (lo && ['local', 'ascended', 'import'].includes(lo)) return 'lingjie';
+    const po = String(p?.origin || '');
+    if (po === 'fanren-renjie') return 'renjie';
+    if (po === 'fanren-xianjie') return 'xianjie';
+    return w?.pureLingjie ? 'lingjie' : null;
+  },
   // next 指令（v83）：固定三項——① 主線下一步 ② 最適合等級的未解支線 ③ 下一個可解鎖／未體驗的原版復刻系統
   next(p) {
     if (this.world?.pureLingjie) return this.pureNext(p);
@@ -186,8 +236,11 @@ export default {
     return tips.slice(0, 3);
   },
 
-  // 純靈界 next：只推薦靈界六章主線、靈界練功點與靈界修練系統。
+  // 純三界 next：依玩家所在位面分流（人界六章／靈界六章／仙界前期六章→三大劇情→冥寒事件）。
   pureNext(p) {
+    const plane = this.planeOf(p);
+    if (plane === 'renjie') return this.renjieNext(p);
+    if (plane === 'xianjie') return this.xianjieNext(p);
     const w = this.world;
     const power = w.d.leveling?.levelOf?.(p) ?? w.d.skills.power(p);
     const tips = [];
@@ -212,34 +265,119 @@ export default {
     return tips.slice(0, 3);
   },
 
-  pureFeatureList(p) {
+  // 人界 next：只推人界六章主線（RENJIE_MAINLINE）、人界練功與人界系統。
+  renjieNext(p) {
+    const w = this.world;
+    const done = Array.isArray(p?.quests?.renjieDone) ? p.quests.renjieDone : [];
+    const lines = p?.quests?.renjieLines && typeof p.quests.renjieLines === 'object' ? p.quests.renjieLines : {};
+    const tips = [];
+    let chapter = null;
+    let activeLine = false;
+    for (const ch of RENJIE_MAINLINE) {
+      if (done.includes(ch.id)) continue;
+      chapter = ch;
+      activeLine = !!lines[ch.id];
+      break;
+    }
+    if (chapter) {
+      const title = renjieChapterTitle(chapter);
+      const hint = chapter.hint || chapter.desc || '';
+      tips.push(activeLine
+        ? `① 人界主線下一步（${title}）：${hint}（quest 看進度；travel quest 自動帶路）`
+        : `① 人界主線下一章（${title}，${chapter.levels}）：${hint}（quest 看六章總覽；travel quest 自動帶路）`);
+    } else {
+      tips.push('① 人界六章主線已走完：可續探人界 11 區 25 派，或於昆吾山空間節點飛昇裂隙前往靈界。');
+    }
+    const spots = w.d.service?.huntSpots?.(p, 1) || [];
+    const spot = spots[0];
+    if (spot) tips.push(`② 練功：Lv${spot.proto.level} ${spot.proto.name}（${spot.room.name}，${spot.dist} 步）；hunt 看更多附近對手，或 dazuo／temper 修練。`);
+    else tips.push('② 練功：在所在板塊打坐（dazuo）、淬體（temper）或找妖獸歷練；hunt 看附近對手。');
+    const fs = this.planeFeatureList(p, 'renjie');
+    const feat = fs.find((f) => f.unlocked && !f.seen) || fs.find((f) => f.unlocked) || fs.find((f) => !f.unlocked);
+    if (feat) tips.push(`③ 人界修練系統：${feat.name}（${feat.unlocked ? '已解鎖' : `Lv${feat.min}+ 解鎖`}）— ${feat.command}。輸入 features 看全部。`);
+    return tips.slice(0, 3);
+  },
+
+  // 仙界 next：前期六章（L2027–L2779）→三大劇情高潮（修羅城／金源仙宮／太歲仙府）→冥寒仙府現世事件。
+  xianjieNext(p) {
+    const w = this.world;
+    const tips = [];
+    let early = null;
+    try { early = w.d.quest?.xianjieEarlyEnsure?.(p) || w.d.xianstory?.earlyMainlineProgress?.(p) || null; } catch { early = null; }
+    const earlyDone = Array.isArray(p?.quests?.xianEarlyDone) ? p.quests.xianEarlyDone : [];
+    const snapshotDone = new Set((early?.chapters || []).filter((c) => c.done).map((c) => c.id));
+    const pendingEarly = XIANJIE_EARLY_MAINLINE.find((c) => !earlyDone.includes(c.id) && !snapshotDone.has(c.id)) || null;
+    const ch = early?.current || pendingEarly;
+    if (ch && !(early?.complete === true && !ch)) {
+      const hint = early?.nextStep?.hint || early?.nextHint || ch.hint || '';
+      tips.push(`① 仙界前期引導主線 第${ch.chapter}章《${ch.label || ch.name}》（${ch.levels || XIANJIE_EARLY_GROUP.levels}）：${hint}（quest 看仙界主線總覽；lingjie xianjie story early check 結算）`);
+    } else {
+      let groups = null;
+      try { groups = w.d.xianstory?.groupProgress?.(p) || null; } catch { groups = null; }
+      let ev = null;
+      for (const key of Object.keys(STORY_GROUPS)) {
+        const list = groups?.[key]?.events || STORY_EVENTS.filter((e) => e.group === key);
+        const next = list.find((e) => !e.done);
+        if (next) { ev = next; break; }
+      }
+      if (ev) {
+        const grp = STORY_GROUPS[ev.group] || { name: ev.group };
+        tips.push(`① 仙界三大劇情・${grp.name} ${ev.no}《${ev.name}》（${ev.levels}）：${ev.desc || ''}（${w.room(ev.room)?.name || ev.room}；quest 看進度）`);
+      } else {
+        const mhDone = p?.fanren?.xianjie?.minghan?.events
+          || (() => { try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch { return {}; } })();
+        const nextMh = MINGHAN_EVENTS.find((e) => !mhDone?.[e.id]);
+        if (nextMh) tips.push(`① 仙界冥寒仙府現世 Event 0${nextMh.no}《${nextMh.name}》（${nextMh.levels}）：${nextMh.desc || ''}（${w.room(nextMh.room)?.name || nextMh.room}；quest 看進度）`);
+        else tips.push('① 仙界主線已全數走完：三大劇情與冥寒仙府現世皆已完成，可探索仙界 16 區 17 勢力或挑戰天庭終局。');
+      }
+    }
+    const spots = w.d.service?.huntSpots?.(p, 1) || [];
+    const spot = spots[0];
+    if (spot) tips.push(`② 練功：Lv${spot.proto.level} ${spot.proto.name}（${spot.room.name}，${spot.dist} 步）；hunt 看更多附近對手，或 dazuo／realm 修練。`);
+    else tips.push('② 練功：在所在仙域打坐（dazuo）或挑戰附近仙域對手；hunt 看附近對手。');
+    const fs = this.planeFeatureList(p, 'xianjie');
+    const feat = fs.find((f) => f.unlocked && !f.seen) || fs.find((f) => f.unlocked) || fs.find((f) => !f.unlocked);
+    if (feat) tips.push(`③ 仙界修練系統：${feat.name}（${feat.unlocked ? '已解鎖' : `Lv${feat.min}+ 解鎖`}）— ${feat.command}。輸入 features 看全部。`);
+    return tips.slice(0, 3);
+  },
+
+  planeFeatureList(p, plane = this.planeOf(p)) {
     const power = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
     const seen = p.featuresSeen || [];
-    return PURE_LINGJIE_FEATURES.map((f) => ({
+    const base = plane === 'renjie' ? PURE_RENJIE_FEATURES
+      : plane === 'xianjie' ? PURE_XIANJIE_FEATURES : PURE_LINGJIE_FEATURES;
+    return base.map((f) => ({
       ...f, implemented: true, unlocked: power >= f.min,
       seen: seen.includes(f.id),
       status: power >= f.min ? '已解鎖' : '未解鎖',
     }));
   },
 
+  pureFeatureList(p) {
+    return this.planeFeatureList(p, this.planeOf(p));
+  },
+
   pureFeaturesText(p, arg = '') {
+    const plane = this.planeOf(p);
+    const label = plane === 'renjie' ? '人界' : plane === 'xianjie' ? '仙界' : '靈界';
+    const guideTopic = plane === 'renjie' ? 'guide renjie' : plane === 'xianjie' ? 'guide xianjie' : 'guide lingjie';
     const power = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
-    const list = this.pureFeatureList(p);
+    const list = this.planeFeatureList(p, plane);
     const q = String(arg || '').trim();
     if (q) {
       const low = q.toLowerCase();
       const f = list.find((x) => x.id === low || x.name.toLowerCase().includes(low) || x.name.includes(q));
-      if (!f) return `沒有這個靈界系統代號「${q}」。輸入 features 看靈界修練系統總覽。\n`;
+      if (!f) return `沒有這個${label}系統代號「${q}」。輸入 features 看${label}修練系統總覽。\n`;
       p.featuresSeen ||= [];
       if (!p.featuresSeen.includes(f.id)) p.featuresSeen.push(f.id);
       return `{HIC}◆ ${f.name} ◆{NOR}\n狀態：${f.unlocked ? '已解鎖' : `未解鎖（需要 Lv${f.min}，目前 Lv${power}）`}\n入口：${f.command}\n地點：${f.where}\n說明：${f.desc}\n`;
     }
-    let o = `{HIC}◎ 靈界修練系統總覽（目前 Lv${power}）◎{NOR}\n`;
+    let o = `{HIC}◎ ${label}修練系統總覽（目前 Lv${power}）◎{NOR}\n`;
     for (const f of list) {
       o += `  ${f.seen ? '✔' : '○'} {HIY}${f.name}{NOR}（${f.unlocked ? '已解鎖' : `需 Lv${f.min}`}）\n`;
       o += `      入口：${f.command}｜地點：${f.where}\n      ${f.desc}\n`;
     }
-    o += '輸入 features 〈代號〉 看詳情；next 給三個下一步；guide lingjie 看靈界總覽。\n';
+    o += `輸入 features 〈代號〉 看詳情；next 給三個下一步；${guideTopic} 看${label}總覽。\n`;
     return o;
   },
 
@@ -448,6 +586,83 @@ export default {
     if (any) return `以你目前的實力（約 ${power}），可以去異界「${any.name.replace(/^異界・/, '')}」練功（萬界星門 portal ${any.key}）。`;
     return null;
   },
+  // v129：純三界 guide sects（依所在位面顯示該界師門；all／三界 看 64 派總覽；靈界沿用 22 勢力全文）。
+  pureSectsText(p, arg = '') {
+    const w = this.world;
+    const S = w.d.sect;
+    const plane = this.planeOf(p);
+    const q = String(arg || '').trim();
+    if (/^(all|全部|三界|三界64|64|總覽|三界總覽)$/i.test(q)) {
+      const worlds = S?.worlds?.() || [];
+      const lines = ['{HIY}◎ 三界 64 派師門總覽（人界 25／靈界 22／仙界 17，合計 64 派）◎{NOR}'];
+      for (const wg of worlds) {
+        lines.push(`{HIY}▸ ${wg.world}（${wg.sects.length} 派｜同一世界可拜 ${wg.limit} 門）{NOR}`);
+        for (const s of wg.sects) {
+          const r1 = (s.rank1 || []).map((m) => m.name).join('、') || '（無）';
+          lines.push(`  ・${s.name}（${s.id}）入門：${r1}｜${s.primaryRoomName || '—'}`);
+        }
+      }
+      lines.push('guide sects〈人界／靈界／仙界〉看單界師門；sect〈世界／門派／師父名〉看詳情。');
+      return lines.join('\n') + '\n';
+    }
+    if (plane === 'lingjie') return `${LINGJIE_HELP_TOPICS.sects}\n`;
+    const region = plane === 'renjie' ? RENJIE_WORLD_REGION : XIANJIE_WORLD_REGION;
+    const wg = (S?.worlds?.() || []).find((x) => x.world === region);
+    if (!wg) return `目前沒有可列出的${plane === 'renjie' ? '人界' : '仙界'}師門。\n`;
+    const header = plane === 'renjie'
+      ? `{HIY}◎ 凡人修仙傳・人界篇 11 區 ${wg.sects.length} 派師門一覽（同一世界最多拜 ${wg.limit} 門）◎{NOR}`
+      : `{HIY}◎ 凡人修仙傳・仙界篇 16 區 ${wg.sects.length} 勢力師門一覽（同一世界最多拜 ${wg.limit} 門）◎{NOR}`;
+    const lines = [header];
+    for (const s of wg.sects) {
+      const r1 = (s.rank1 || []).map((m) => m.name).join('、') || '（無）';
+      const r2 = (s.rank2 || []).map((m) => m.name).join('、') || '（無）';
+      lines.push(`  ・${s.name}（${s.id}）入門：${r1} → 掌門：${r2}｜${s.primaryRoomName || '—'}`);
+    }
+    lines.push(`guide sects all 看三界 64 派總覽；sect〈門派或師父名〉看詳情；guide ${plane === 'renjie' ? 'renjie' : 'xianjie'} 看本界總覽。`);
+    return lines.join('\n') + '\n';
+  },
+
+  // v129：guide renjie（人界 11 區／25 派／六章主線）。
+  renjieTopic() {
+    const zoneLines = RENJIE_ZONE_META.map((z) => `  ${z.no}. ${z.name}（${z.levels}，${z.rooms} 房）`).join('\n');
+    const sectLines = RENJIE_SECTS.map((s) => `  ・${s.name}（${s.id}）掌門 ${s.leader}｜${s.region}`).join('\n');
+    const mainLines = RENJIE_MAINLINE.map((c) => `  ${renjieChapterTitle(c)}（${c.levels}）：${c.hint || c.desc}`).join('\n');
+    return `{HIY}◎ 《凡人修仙傳・人界篇》人界 11 區 25 派・六章主線 ◎{NOR}
+【疆域】11 大板塊 ${RENJIE_REGION_ROOM_TOTAL} 房（2D 羅盤）：
+${zoneLines}
+【師門】人界 25 派（同一世界最多可拜入 ${RENJIE_SECT_SLOTS} 門；靈界 ${LINGJIE_SECT_SLOTS} 門、仙界 ${XIANJIE_SECT_SLOTS} 門，三界合計最多 ${SANJIE_TOTAL_SECT_SLOTS} 門）：
+${sectLines}
+【六章主線（L1–L1110）】
+${mainLines}
+【指令】guide sects 看人界 25 派師門｜guide xianjie 看仙界｜guide lingjie 看靈界｜quest 看六章進度｜travel quest 自動帶路｜bai〈師尊〉拜師。
+`;
+  },
+
+  // v129：guide xianjie（仙界 16 區／17 派／無常盟／前期六章與三大劇情）。
+  xianjieTopic() {
+    const regionLines = XIANJIE_REGIONS.map((r) => `  ${r.zoneNo}. ${r.name}（${r.levels}，${r.rooms} 房）`).join('\n');
+    const sectLines = XIANJIE_SECTS.map((s) => `  ・${s.name}（${s.id}）${s.joinNote || `L${s.minLevel} 入門`}`).join('\n');
+    const earlyLines = XIANJIE_EARLY_MAINLINE.map((c) => `  第${c.chapter}章《${c.label || c.name}》（${c.levels}）：${c.hint || c.desc || ''}`).join('\n');
+    const storyLines = Object.values(STORY_GROUPS).map((g) => {
+      const evs = STORY_EVENTS.filter((e) => e.group === g.key);
+      return `  ・${g.name}（${g.levels}，${evs.length} 事件）：${g.desc}｜${evs.map((e) => e.name).join('、')}`;
+    }).join('\n');
+    const mhLines = MINGHAN_EVENTS.map((e) => `  Event 0${e.no}《${e.name}》（${e.levels}）`).join('\n');
+    return `{HIY}◎ 《凡人修仙傳・仙界篇》仙界 16 區 17 勢力・無常盟・前期六章與三大劇情 ◎{NOR}
+【疆域】16 大仙界板塊 ${XIANJIE_ROOM_TOTAL} 房（中土為心、六環繞仙域、五異界秘境、天庭終局）：
+${regionLines}
+【師門】仙界 ${XIANJIE_SECT_COUNT} 勢力（同一世界最多可拜 ${XIANJIE_SECT_SLOTS} 門；無常盟 xian-wuchang 可持面具兼修）：
+${sectLines}
+【前期六章（${XIANJIE_EARLY_GROUP.levels}）】
+${earlyLines}
+【三大劇情高潮】
+${storyLines}
+【冥寒仙府現世九事件】
+${mhLines}
+【指令】guide sects 看仙界 17 勢力師門｜guide renjie 看人界｜guide lingjie 看靈界｜lingjie xianjie 看仙界狀態｜quest 看主線進度。
+`;
+  },
+
   // ---------- v100：修仙主題導引、首次情境提示、aura 橫幅 ----------
   topic(p, arg) {
     const raw = String(arg || '').trim();
@@ -455,19 +670,34 @@ export default {
     const low = raw.toLowerCase();
     const w = this.world;
     const alias = { spirit: 'pet', '靈獸': 'pet', '神識海': 'spirit', '修仙': 'xiuxian', '靈根': 'linggen', '掌天瓶': 'bottle', '法寶': 'fabao', '化身': 'deploy', '境界': 'realm', '飛昇': 'ascend' };
+    if (w?.pureLingjie) {
+      // v129：純三界先處理位面專屬主題（guide renjie／xianjie 與依位面切換的 guide sects）。
+      if (/^(sects|sect|師門|師門一覽|勢力|势力)$/i.test(low) || /^(sects|師門|勢力)\s+/i.test(raw)) {
+        this.checkHints?.(p);
+        return this.pureSectsText(p, raw.replace(/^\S+\s*/, ''));
+      }
+      if (/^(renjie|人界|人界篇)$/i.test(low)) { this.checkHints?.(p); return this.renjieTopic(p); }
+      if (/^(xianjie|仙界|仙界篇)$/i.test(low)) { this.checkHints?.(p); return this.xianjieTopic(p); }
+    }
     const lkey = LINGJIE_TOPIC_ALIASES[raw] || LINGJIE_TOPIC_ALIASES[low] || (LINGJIE_HELP_TOPICS[low] ? low : null);
     if (lkey && LINGJIE_HELP_TOPICS[lkey]) {
       this.checkHints(p);
       return LINGJIE_HELP_TOPICS[lkey] + '\n';
     }
-    if (this.world?.pureLingjie) {
+    if (w?.pureLingjie) {
+      const plane = this.planeOf(p);
+      const planeLabel = plane === 'renjie' ? '人界' : plane === 'xianjie' ? '仙界' : '靈界';
       if (/^(features|功能|系統總覽|feature)$/i.test(low)) return this.pureFeaturesText(p);
       if (/^(next|下一步)$/i.test(low)) return this.pureNext(p).join('\n');
-      if (/^(realm|境界)$/i.test(low)) return `【靈界境界】\n${w.d.leveling?.statusText?.(p) || ''}\n（完整數值：realm；法體雙修：body；破境：breakthrough）\n`;
-      if (/^(aura|靈氣|灵气|權限|权限)$/i.test(low)) return '【靈界靈氣】\n靈界八板塊靈氣充盈，aura＝spirit_rich（靈界淨土）：靈根吸納、掌天瓶、法寶輪盤、傀儡、靈獸神識海與完整《驚蟄十二變》全面開啟。\n（即時狀態：realm aura；查看境界：realm；法體雙修：body）\n';
+      if (/^(realm|境界)$/i.test(low)) return `【${planeLabel}境界】\n${w.d.leveling?.statusText?.(p) || ''}\n（完整數值：realm；法體雙修：body；破境：breakthrough）\n`;
+      if (/^(aura|靈氣|灵气|權限|权限)$/i.test(low)) {
+        if (plane === 'renjie') return '【人界靈氣】\n凡人界 aura＝mortal_thin（靈氣稀薄但完整修仙）：靈根、掌天瓶、法寶輪盤與三槽化身可用；完整《驚蟄十二變》須飛昇靈界後啟用。\n（即時狀態：realm aura；查看境界：realm；法體雙修：body）\n';
+        if (plane === 'xianjie') return '【仙界靈氣】\n仙界 aura＝xian_qi（仙靈之氣）：真仙至道祖五階、仙元石、仙器與無常盟暗網全面開啟。\n（即時狀態：realm aura；查看境界：realm；主線：quest）\n';
+        return '【靈界靈氣】\n靈界八板塊靈氣充盈，aura＝spirit_rich（靈界淨土）：靈根吸納、掌天瓶、法寶輪盤、傀儡、靈獸神識海與完整《驚蟄十二變》全面開啟。\n（即時狀態：realm aura；查看境界：realm；法體雙修：body）\n';
+      }
       if (/^(deploy|化身|傀儡|操縱實體)$/i.test(low)) return '【靈界化身與操縱實體三槽】\ndeploy 看可部署清單；deploy 1|2|3 <單位> 部署、deploy recall <1|2|3|all> 收回、slots 看三槽獨立 HP；avatar mode <攻伐|替劫> 切換模式（預設攻伐）。\n可部署：天煞魔屍、大衍古傀、銀罡傀儡、蟹道人；五子同心魔是「操縱類實體」：以五子魔匣溫養、魔幡號令，持有《五子同心魔》煉魔圖譜或魔匣、魔幡即可祭煉解鎖，deploy 2 五子同心魔只佔 1 槽，於回合中由實體自行施展「五魔合擊」（不需角色技能、不靠角色武器）。攻伐模式全力出擊；替劫模式降為七成威力並以實體獨立 HP 最多代主人承受 35% 傷害。\n舊《五子同心魔》秘笈／卷軸已改為煉魔圖譜，不是技能書；角色不會習得名為五子同心魔的法術。\n（相關：deploy、slots、avatar、help deploy、guide yuanci）\n';
       if (/^(yuanci|元磁|元磁神光)$/i.test(low)) return w.d.lingjie?.yuanciText?.(p) || '【元磁神光・機緣秘術】須五行靈根、元磁神山或元磁神光玉簡，或本傳天星宮飛昇繼承；輸入 lingjie yuanci 查詢／參悟。\n';
-      p?.tell?.('{CYN}（未知主題；純靈界版可用：guide lingjie／sects／lingjie_origins／lingjie_factions／jingzhe／wash／maliang）{NOR}\n');
+      p?.tell?.('{CYN}（未知主題；三界版可用：guide renjie／xianjie／sects／lingjie／features／next／realm／aura／deploy；靈界續作另見 jingzhe／wash／maliang）{NOR}\n');
       return null;
     }
     const key = XIUXIAN_TOPICS[low] ? low : (alias[raw] || alias[low] || low);

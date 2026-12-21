@@ -4,8 +4,10 @@ import { Item, Npc, Player } from '../entity.js';
 import { findIn, findLiving } from '../parser.js';
 import { pad } from '../text.js';
 import {
-  FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit,
-  LINGJIE_WORLD_REGION, LINGJIE_SECT_SLOTS, TOTAL_SECT_SLOTS,
+  FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit, normalizeSectRegion,
+  isRenjieWorldRegion, normalizeRenjieFamilyWorlds,
+  LINGJIE_WORLD_REGION, LINGJIE_SECT_SLOTS, RENJIE_WORLD_REGION, XIANJIE_WORLD_REGION,
+  TOTAL_SECT_SLOTS,
 } from '../realms.js';
 import { NPC_ARTS } from '../content/related-arts.js';
 import { SECT_ITEMS } from '../content/sect-items.js';
@@ -486,13 +488,15 @@ export default [
     },
   },
   {
-    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域通常只能拜一位師父（星團四選一、各異界多選一）；但苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，人界與舊異界最多同時保有 13 門師門；靈界篇同一世界另開放 4 門師門名額（可同時拜入 4 個靈界勢力，合計最多 17 門）。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠、師門貢獻足的本門弟子。',
+    name: 'bai', aliases: ['apprentice', '拜師'], usage: 'bai 〈師父〉', help: '拜師入門。每個區域通常只能拜一位師父（星團四選一、各異界多選一）；但苦境武林、俠客古道、風雲城門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，人界與舊異界最多同時保有 13 門師門；三界名額依位面計：人界同一世界可拜 4 門、靈界 4 門、仙界 3 門，三界合計最多同時保有 11 門師門（舊共享世界另計：人界 13 門、含靈界 17 門）。入門師父收新人（不限經驗，叛師過的人也收），掌門只收經驗夠、師門貢獻足的本門弟子。',
     fn(me, arg, w) {
       const npc = findLiving(me, arg);
       if (!npc || !(npc instanceof Npc) || !npc.master || npc.master.public) return me.tell('這裡沒有可以拜的師父。\n');
       const m = npc.master;
+      normalizeRenjieFamilyWorlds();
       const fam = FAMILIES[m.family];
       if (!fam) return me.tell('這個門派目前無法拜入。\n');
+      // 新格式（rj-* 正規化後為新大界名；fr-* 舊凡人人界保留舊字串以相容 ensureSects）。
       const region = fam.world || '星團';
       me.ensureSects();
       const mine = me.sectsInRegion(region);
@@ -515,22 +519,34 @@ export default [
         return npc.say(`你在${region}已經拜入${curNames}了，這個世界最多可同時拜 ${limit} 個師門。想改投本門，先叛出其中一門（betray 門派名 yes）或整區（betray ${region} yes）再說吧。`);
       }
       if (m.rank === 2) return npc.say(`本座不收來歷不明的人。先拜入${fam.name}，跟著師兄們打好根基吧。`);
-      if (w.pureLingjie && fam.minLevel && (Number.isFinite(Number(me.level)) ? Number(me.level) : (w.d.leveling?.levelOf?.(me) || 1)) < fam.minLevel) {
-        return npc.say(`我${fam.name}入門需 L${fam.minLevel} 以上；你目前 L${Number.isFinite(Number(me.level)) ? me.level : (w.d.leveling?.levelOf?.(me) || 1)}，先養成根基或另擇較低的師門。L1 可選天淵外門、太一門、小極宮、大衍神宗、天魔宗、萬妖谷、化靈閣。`);
+      const curLevel = Number.isFinite(Number(me.level)) ? Number(me.level) : (w.d.leveling?.levelOf?.(me) || 1);
+      if (w.pureLingjie && fam.minLevel && curLevel < fam.minLevel) {
+        // v129：依所拜門派位面推薦該界入門派，不再一律寫死靈界七派。
+        const normRegion = normalizeSectRegion(region);
+        const entryHint = normRegion === RENJIE_WORLD_REGION
+          ? '人界 L1 開局可先拜七玄門（鏡州）、黃楓谷、掩月宗、靈獸山等入門門派'
+          : region === XIANJIE_WORLD_REGION
+            ? 'L2027 可先拜冷焰宗、無常盟、天狐族等仙界前期勢力'
+            : 'L1 可選天淵外門、太一門、小極宮、大衍神宗、天魔宗、萬妖谷、化靈閣';
+        return npc.say(`我${fam.name}入門需 L${fam.minLevel} 以上；你目前 L${curLevel}，先養成根基或另擇較低的師門。${entryHint}。`);
       }
       me.setSect(region, m.family, npc.protoId, 0);
       me.act(`${me.name}跪下來向${npc.name}恭恭敬敬地磕了四個響頭，拜入${fam.name}。\n`, `你跪下來向${npc.name}恭恭敬敬地磕了四個響頭。\n`);
       const isLingjie = region === LINGJIE_WORLD_REGION;
-      const extraText = isLingjie
-        ? (w.pureLingjie
-          ? (mine.length + 1 < limit ? `你在純靈界同一世界可拜 ${limit} 門師門（目前已拜 ${mine.length + 1}/${limit}，還可再拜 ${limit - mine.length - 1} 門）；` : `你在純靈界已拜滿 ${limit} 門師門；`)
-          : (mine.length + 1 < limit ? `你在靈界篇同一世界可拜 ${limit} 門師門（目前已拜 ${mine.length + 1}/${limit}，還可再拜 ${limit - mine.length - 1} 門）；` : `你在靈界篇已拜滿 ${limit} 門師門；`))
+      const isRenjie = isRenjieWorldRegion(region);
+      const isXianjie = region === XIANJIE_WORLD_REGION;
+      const isThreeRealm = isRenjie || isLingjie || isXianjie;
+      const planeLabel = isRenjie ? '人界' : isXianjie ? '仙界' : '靈界';
+      const extraText = isThreeRealm
+        ? (mine.length + 1 < limit
+          ? `你在${planeLabel}同一世界可拜 ${limit} 門師門（目前已拜 ${mine.length + 1}/${limit}，還可再拜 ${limit - mine.length - 1} 門）；`
+          : `你在${planeLabel}已拜滿 ${limit} 門師門；`)
         : EXTRA_SECT_WORLDS.includes(region)
           ? (mine.length + 1 < limit ? `你在${region}可拜 ${limit} 個師門，還可以再拜一位；` : `你在${region}已拜滿 ${limit} 位師門；`)
           : '每個區域一位；';
-      const totalSlots = w.pureLingjie ? limit : isLingjie ? TOTAL_SECT_SLOTS : SECT_TOTAL_SLOTS;
+      const totalSlots = w.d.sect?.totalSlots?.() ?? (isThreeRealm ? TOTAL_SECT_SLOTS : SECT_TOTAL_SLOTS);
       npc.say(w.pureLingjie
-        ? `好，從今以後你就是${fam.name}的弟子了。${extraText}純靈界單機版最多同時保有 ${limit} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`
+        ? `好，從今以後你就是${fam.name}的弟子了。${extraText}三界名額依位面計（人界 4 門／靈界 4 門／仙界 3 門），目前最多同時保有 ${totalSlots} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`
         : `好，從今以後你就是${fam.name}的弟子了。${extraText}不同區域可以同時拜師，最多同時保有 ${totalSlots} 門師門；輸入 skills ${npc.engName.toLowerCase() || '師父'} 看看我能教你什麼。`);
       w.d.channel.system(`{HIC}【江湖】${me.name}拜入了${fam.name}。{NOR}`);
       w.d.quest?.onJoin(me);
@@ -552,11 +568,12 @@ export default [
       let word = '';
       if (!all) {
         word = raw.replace(/\s*yes\s*$/i, '').trim();
-        // 先找完全符合的門派（id／名稱），再找完全符合的世界（該世界可能有多門）。
+        // 先找完全符合的門派（id／名稱），再找完全符合的世界（該世界可能有多門）；新舊人界名雙向相容。
         const byFamily = list.filter((s) => s.family === word || FAMILIES[s.family]?.name === word);
-        const byRegion = list.filter((s) => s.region === word);
+        const normWord = normalizeSectRegion(word);
+        const byRegion = list.filter((s) => s.region === word || normalizeSectRegion(s.region) === normWord);
         let matched = byFamily.length ? byFamily : byRegion;
-        if (!matched.length) matched = list.filter((s) => s.region.includes(word) || s.family.includes(word) || (FAMILIES[s.family]?.name || '').includes(word));
+        if (!matched.length) matched = list.filter((s) => normalizeSectRegion(s.region).includes(word) || s.family.includes(word) || (FAMILIES[s.family]?.name || '').includes(word));
         if (!matched.length) return me.tell(`你沒有拜入「${word}」。目前師門：${show()}。\n`);
         if (matched.length > 1 && new Set(matched.map((s) => s.region)).size > 1) {
           return me.tell(`「${word}」對應到多個師門：${matched.map((s) => `${s.region}・${FAMILIES[s.family]?.name || s.family}`).join('、')}；請用世界名指定（betray 世界名 yes）。\n`);

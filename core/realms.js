@@ -22,11 +22,23 @@ export const EXTRA_SECT_WORLDS = Object.freeze(['苦境武林', '俠客古道', 
 export const SECT_SLOTS_PER_REGION = 2;
 // 靈界篇：同一靈界世界開放四個師門名額（四派師承並修；一門仍只收一位，拜滿第五門才拒絕）。
 // 舊傳 10 個區域＋3 個加拜世界與 SECT_TOTAL_SLOTS=13 保持原值，相容既有存檔／舊測試。
+// v129 三界師門名額：人界 4 門、靈界 4 門、仙界 3 門，三界合計最多 11 門。
+export const RENJIE_WORLD_REGION = '凡人修仙傳・人界篇';
+// 舊人界大界名少「傳」字（content 資料沿用），sectLimit／findWorld／worldOf 等全部雙向相容。
+export const RENJIE_WORLD_ALIASES = Object.freeze(['凡人修仙・人界篇']);
+export const RENJIE_SECT_SLOTS = 4;
 export const LINGJIE_WORLD_REGION = '凡人修仙傳・靈界篇';
 export const LINGJIE_SECT_SLOTS = 4;
+export const XIANJIE_WORLD_REGION = '凡人修仙傳・仙界篇';
+export const XIANJIE_SECT_SLOTS = 3;
+export const SANJIE_TOTAL_SECT_SLOTS = RENJIE_SECT_SLOTS + LINGJIE_SECT_SLOTS + XIANJIE_SECT_SLOTS;
+export const isRenjieWorldRegion = (region) => region === RENJIE_WORLD_REGION || RENJIE_WORLD_ALIASES.includes(region);
+export const normalizeSectRegion = (region) => (isRenjieWorldRegion(region) ? RENJIE_WORLD_REGION : region);
 export const sectLimit = (region) => (
-  region === LINGJIE_WORLD_REGION ? LINGJIE_SECT_SLOTS
-    : EXTRA_SECT_WORLDS.includes(region) ? SECT_SLOTS_PER_REGION : 1
+  isRenjieWorldRegion(region) ? RENJIE_SECT_SLOTS
+    : region === LINGJIE_WORLD_REGION ? LINGJIE_SECT_SLOTS
+      : region === XIANJIE_WORLD_REGION ? XIANJIE_SECT_SLOTS
+        : EXTRA_SECT_WORLDS.includes(region) ? SECT_SLOTS_PER_REGION : 1
 );
 export const SECT_TOTAL_SLOTS = 10 + EXTRA_SECT_WORLDS.length;
 // 全資料片同時可保有：舊 13＋靈界 4＝17 門；舊 SECT_TOTAL_SLOTS 保留為人界／舊版總數。
@@ -51,7 +63,7 @@ export const REALMS = [
   { id: 'daxing', name: '大乘', exp: 9000000, neili: 19200, hp: 9600, jing: 4000, mult: 1.8, attrBonus: 1.6, basicBonus: 0.8, item: 'huashen', trial: 'common/star-tribulation', minLevel: 1687, entryLevel: 1688 },
 ];
 
-export const FAMILIES = {
+const RAW_FAMILIES = {
   knight: {
     name: '格利斯騎士團', world: '星團', force: 'knight-force',
     ranks: ['見習騎士', '騎士', '上級騎士', '天位騎士', '聖騎士', '劍聖候補'],
@@ -123,6 +135,34 @@ export const FAMILIES = {
   ...SECT_FAMILIES,
   ...FANREN_SECT_FAMILIES,
 };
+
+// v129：rj-* 人界 25 派（renjie-world.js 以舊大界名 Object.assign 併入時）即時正規化為 RENJIE_WORLD_REGION，
+// 讓 FAMILIES、玩家師門 region 與 sect 顯示一致；fr-* 舊凡人人界 19 派保留舊字串相容舊共享世界。
+export const FAMILIES = new Proxy(RAW_FAMILIES, {
+  set(target, prop, value) {
+    if (typeof prop === 'string' && prop.startsWith('rj-') && value && typeof value === 'object'
+      && isRenjieWorldRegion(value.world)) {
+      target[prop] = { ...value, world: RENJIE_WORLD_REGION };
+      return true;
+    }
+    target[prop] = value;
+    return true;
+  },
+});
+
+// v129：rj-* 人界 25 派在 renjie-world.js 仍以舊大界名建立；於實際掛載後統一正規化為 RENJIE_WORLD_REGION
+// （fr-* 舊凡人人界 19 派保留舊字串，相容舊共享世界與既有測試；雙向判定仍靠 isRenjieWorldRegion）。
+export function normalizeRenjieFamilyWorlds() {
+  let changed = 0;
+  for (const id of Object.keys(FAMILIES)) {
+    if (!id.startsWith('rj-')) continue;
+    const fam = FAMILIES[id];
+    if (!fam || fam.world === RENJIE_WORLD_REGION || !isRenjieWorldRegion(fam.world)) continue;
+    FAMILIES[id] = { ...fam, world: RENJIE_WORLD_REGION };
+    changed++;
+  }
+  return changed;
+}
 
 export const NO_FAMILY_RANKS = ['平民', '習武之人', '江湖好手', '一方高手', '絕世高手', '傳說強者', '煉虛真人', '合體尊者', '大乘仙人'];
 

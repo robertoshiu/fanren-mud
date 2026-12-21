@@ -32,6 +32,13 @@ export function planeOfZone(zoneId) {
   if (z.startsWith('w-xianjie-')) return 'xianjie';
   return null;
 }
+// v129：三界大界名（師門分頁／切界用）；板塊名仍由 worldOf() 供應給任務面板。
+export const SANJIE_WORLD_REGION = Object.freeze({
+  renjie: '凡人修仙傳・人界篇',
+  lingjie: '凡人修仙傳・靈界篇',
+  xianjie: '凡人修仙傳・仙界篇',
+});
+const SANJIE_OVERVIEW_TITLES = Object.freeze({ renjie: '人界總覽圖', lingjie: '靈界總覽圖', xianjie: '仙界總覽圖' });
 
 function planeOfPlayerIn(p, world = null) {
   let zone = '';
@@ -551,10 +558,13 @@ export default {
     const w = this.world;
     const S = w.d.sect;
     const plane = this.planeOfPlayer(p);
-    const here = plane === 'renjie' ? (this.worldOf(p.room()?.zone) || '人界')
-      : plane === 'xianjie' ? (this.worldOf(p.room()?.zone) || '仙界')
-      : w.pureLingjie ? (S?.worlds?.()[0]?.world || '凡人修仙傳・靈界篇')
-      : this.worldOf(p.room()?.zone);
+    const zone = String(p.room()?.zone || '');
+    // v129：here 精準對應大界名（不再拿板塊名），讓 client.js 師門分頁 tabs 能比對到當前世界；
+    // 舊共享世界（非純三界）維持世界名，避免把星團玩家誤導到靈界分頁。
+    const here = plane === 'renjie' ? SANJIE_WORLD_REGION.renjie
+      : plane === 'xianjie' ? SANJIE_WORLD_REGION.xianjie
+      : (w.pureLingjie || (plane === 'lingjie' && zone.startsWith('w-lingjie-'))) ? SANJIE_WORLD_REGION.lingjie
+      : this.worldOf(zone);
     if (!S) return { worlds: [], here, joinedCount: 0, totalSlots: SECT_TOTAL_SLOTS, sects: [] };
     const totalSlots = S.totalSlots?.() ?? SECT_TOTAL_SLOTS;
     const joinedMap = new Map((p.sectList?.() || []).map((x) => [x.family, x]));
@@ -606,13 +616,15 @@ export default {
 
   // ---------- 區域地圖 ----------
   // 以 BFS 從區域裡第一個房間攤開格子座標：x 往東、y 往南、z 往上
-  // v2.2：靈界八大板塊改用房間上顯式 (x,y,z) 與板塊局部比例，不再 BFS 自動拉成一條線。
-  lingjieOverview() {
+  // v2.2：靈界板塊改用房間上顯式 (x,y,z) 與板塊局部比例，不再 BFS 自動拉成一條線。
+  // v129：人界／靈界／仙界三界（w-renjie-／w-lingjie-／w-xianjie-）一律 explicit-2d，並各自帶所屬總覽圖。
+  overviewBlocks(kind) {
     const w = this.world;
+    const specs = kind === 'renjie' ? RENJIE_ZONE_META : kind === 'xianjie' ? XIANJIE_REGIONS : LINGJIE_BLOCKS;
     const blocks = [];
     const rooms = [];
     let index = 0;
-    for (const b of LINGJIE_BLOCKS) {
+    for (const b of specs) {
       const z = w.zones.get(b.zone);
       if (!z) continue;
       const list = z.rooms.filter((r) => Number.isFinite(Number(r.x)) && Number.isFinite(Number(r.y)));
@@ -621,11 +633,17 @@ export default {
         x0: Math.min(...list.map((r) => r.x)), x1: Math.max(...list.map((r) => r.x)),
         y0: Math.min(...list.map((r) => r.y)), y1: Math.max(...list.map((r) => r.y)),
       };
-      blocks.push({ id: z.id, index: index++, name: b.name, short: LINGJIE_OVERVIEW_LABELS[z.id] || b.name, levels: b.levels, roomCount: list.length, bounds });
+      const short = kind === 'lingjie' ? (LINGJIE_OVERVIEW_LABELS[z.id] || b.name) : b.name;
+      blocks.push({ id: z.id, index: index++, name: b.name, short, levels: b.levels, roomCount: list.length, bounds });
       for (const r of list) rooms.push({ id: r.id, zone: r.id.split('/')[0], name: r.name, x: r.x, y: r.y, z: r.z || 0 });
     }
-    return blocks.length ? { title: '靈界總覽圖', blocks, rooms } : null;
+    if (!blocks.length) return null;
+    const title = SANJIE_OVERVIEW_TITLES[kind] || '板塊總覽圖';
+    return { title, kind, blocks, rooms };
   },
+  lingjieOverview() { return this.overviewBlocks('lingjie'); },
+  renjieOverview() { return this.overviewBlocks('renjie'); },
+  xianjieOverview() { return this.overviewBlocks('xianjie'); },
 
   zoneMap(zoneId, player = null) {
     const cached = this.mapCache.get(zoneId);
@@ -639,8 +657,9 @@ export default {
     }
     const ids = [...w.rooms.values()].filter((r) => r.zone === zoneId).map((r) => r.id);
     const pos = new Map();
-    const lingjieMap = zoneId.startsWith('w-lingjie-');
-    if (lingjieMap) {
+    const mapPlane = planeOfZone(zoneId);
+    const explicitMap = !!mapPlane;
+    if (explicitMap) {
       for (const id of ids) {
         const r = w.room(id);
         if (Number.isFinite(Number(r.x)) && Number.isFinite(Number(r.y))) pos.set(id, { x: r.x, y: r.y, z: r.z || 0 });
@@ -667,7 +686,7 @@ export default {
       }
       return place(id, c.x + vx, c.y + vy, c.z);
     };
-    for (const startId of lingjieMap ? [] : ids) {
+    for (const startId of explicitMap ? [] : ids) {
       if (pos.has(startId)) continue;
       // 不相連的區塊往右擺
       const maxX = pos.size ? Math.max(...[...pos.values()].map((v) => v.x)) + 3 : 0;
@@ -688,12 +707,16 @@ export default {
         }
       }
     }
-    const blockMeta = lingjieMap ? LINGJIE_BLOCKS.find((b) => b.zone === zoneId) || null : null;
+    const blockMeta = mapPlane === 'lingjie' ? LINGJIE_BLOCKS.find((b) => b.zone === zoneId) || null
+      : mapPlane === 'renjie' ? RENJIE_ZONE_META.find((b) => b.zone === zoneId) || null
+      : mapPlane === 'xianjie' ? XIANJIE_REGIONS.find((b) => b.zone === zoneId) || null
+      : null;
     const data = {
       zone: zoneId, name: z?.name || zoneId,
-      ...(lingjieMap ? {
-        block: blockMeta?.name || null, levels: blockMeta?.levels || null, layout: 'explicit-2d', floorNames: LINGJIE_FLOOR_NAMES[zoneId] || {},
-        overview: this.lingjieOverview(),
+      ...(explicitMap ? {
+        block: blockMeta?.name || null, levels: blockMeta?.levels || null, layout: 'explicit-2d',
+        floorNames: mapPlane === 'lingjie' ? (LINGJIE_FLOOR_NAMES[zoneId] || {}) : {},
+        overview: mapPlane === 'renjie' ? this.renjieOverview() : mapPlane === 'xianjie' ? this.xianjieOverview() : this.lingjieOverview(),
       } : {}),
       rooms: ids.map((id) => {
         const r = w.room(id);
@@ -713,7 +736,7 @@ export default {
         // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
         return {
           id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
-          ...(lingjieMap ? { portals: (r.portals || []).map((po) => ({ to: po.to, name: w.room(po.to)?.name || po.to, label: po.label || '傳送' })) } : {}),
+          ...(explicitMap ? { portals: (r.portals || []).map((po) => ({ to: po.to, name: w.room(po.to)?.name || po.to, label: po.label || '傳送' })) } : {}),
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
           safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, masterNames, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };

@@ -400,9 +400,21 @@
     if (b) send(`perform ${b.dataset.pf}`);
   });
 
+  // v129：底部快捷指令列依當前位面（room.zone 前綴）切換人界／靈界／仙界按鈕組；未入界維持預設（靈界組）。
+  function setQuickPlane(zone) {
+    const chips = document.querySelector('#chips');
+    if (!chips) return;
+    const z = String(zone || '');
+    const plane = z.startsWith('w-renjie-') ? 'renjie' : z.startsWith('w-xianjie-') ? 'xianjie' : z.startsWith('w-lingjie-') ? 'lingjie' : '';
+    if (plane) chips.dataset.plane = plane;
+    const want = plane || 'lingjie';
+    chips.querySelectorAll('[data-plane]').forEach((b) => { b.hidden = b.dataset.plane !== want; });
+  }
+
   function onRoom(d) {
     $('#room-name').textContent = d.name || '—';
     $('#room-zone').textContent = d.zone || '';
+    setQuickPlane(d.zone);
     const exits = new Set(d.exits || []);
     const danger = d.danger || {};
     document.querySelectorAll('[data-dir]').forEach((b) => {
@@ -1150,19 +1162,25 @@
     const box = tabPanel('sects');
     const d = S.sects;
     if (!d) return rerender(box, [empty('尚未取得師門資料。')]);
-    if (d.here !== sectHere) {
-      sectHere = d.here;
-      sectTab = d.here ? `w:${d.here}` : 'joined';
-    }
     const sects = arr(d.sects);
     const worlds = arr(d.worlds);
     const joined = sects.filter((s) => s.joined);
+    // v129：ui.sects().here 為大界名（凡人修仙傳・人界篇／靈界篇／仙界篇）；比對世界分頁時兼容舊字串缺「傳」字（凡人修仙・人界篇）。
+    const normWorld = (s) => String(s || '').replace(/^凡人修仙(?:傳)?・/, '凡人修仙傳・');
+    const worldTab = (name) => {
+      const hit = worlds.find((w) => w.name === name || normWorld(w.name) === normWorld(name));
+      return hit ? `w:${hit.name}` : (name ? `w:${name}` : null);
+    };
     const tabs = [
       ['joined', '已拜入', joined.length],
       ['all', '全部', sects.length],
       ...worlds.map((w) => [`w:${w.name}`, w.name, w.count]),
     ];
-    if (!tabs.some(([k]) => k === sectTab)) sectTab = joined.length ? 'joined' : (worlds[0] ? `w:${worlds[0].name}` : 'all');
+    if (d.here !== sectHere) {
+      sectHere = d.here;
+      sectTab = d.here ? worldTab(d.here) : 'joined';
+    }
+    if (!tabs.some(([k]) => k === sectTab)) sectTab = joined.length ? 'joined' : (worldTab(d.here) || (worlds[0] ? `w:${worlds[0].name}` : 'all'));
 
     const q = sectFilter.trim().toLowerCase();
     const base = sectTab === 'joined' ? joined : sectTab === 'all' ? sects : sects.filter((s) => s.world === sectTab.slice(2));
@@ -1242,7 +1260,7 @@
   const DIR_VEC = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], northeast: [1, -1], northwest: [-1, -1], southeast: [1, 1], southwest: [-1, 1] };
   const DIR_CN = { north: '北', south: '南', east: '東', west: '西', northeast: '東北', northwest: '西北', southeast: '東南', southwest: '西南', up: '上', down: '下', enter: '進', out: '出' };
   const DIR_ORDER = Object.keys(DIR_CN);
-  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1', floorNames: {}, overview: false, overviewData: null };
+  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1', floorNames: {}, layout: '', overview: false, overviewData: null };
   const zOf = (r) => Number(r?.z) || 0;
   const floorName = (z) => M.floorNames?.[String(z)] || (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
   const shortName = (s) => {
@@ -1269,10 +1287,13 @@
     M.zone = zone;
     M.data = rooms.length ? d : null;
     M.floorNames = d?.floorNames || {};
-    if (d?.overview) M.overviewData = d.overview;
+    M.layout = d?.layout || '';
+    // v129：三界地圖一律帶 overview（人界 11／靈界 12／仙界 16 板塊）；切回人界／仙界或舊世界無總覽時清掉殘留的靈界總覽。
+    M.overviewData = d?.overview || null;
+    if (!M.overviewData) M.overview = false;
     M.byId = new Map(rooms.map((r) => [String(r.id), r]));
     M.pos = new Map();
-    // 同一格有好幾間房：沿對角線錯開
+    // v129：三界（explicit-2d）直接使用房間顯式 (x,y,z) 座標排版，不再 BFS 攤平；舊世界仍用 ui.js 算好的 (x,y)。
     const groups = new Map();
     for (const r of rooms) {
       const k = `${Number(r.x) || 0},${Number(r.y) || 0},${zOf(r)}`;
@@ -1457,7 +1478,7 @@
     const cur = M.byId.get(S.roomId);
     const multi = M.floors.length > 1;
     if (M.overview && M.overviewData) {
-      return `${M.overviewData.title || '靈界總覽圖'}，共 ${M.overviewData.blocks?.length || 0} 大板塊、${M.overviewData.rooms?.length || 0} 個地點。目前位於${cur?.name || '靈界'}（${d.block || d.name || ''}）。`;
+      return `${M.overviewData.title || '板塊總覽圖'}，共 ${M.overviewData.blocks?.length || 0} 大板塊、${M.overviewData.rooms?.length || 0} 個地點。目前位於${cur?.name || '目前地點'}（${d.block || d.name || ''}）。`;
     }
     let s = `${d.name || d.zone || ''}地圖，共 ${M.byId.size} 個地點${multi ? `、${M.floors.length} 層` : ''}。`;
     if (cur) {
@@ -1469,7 +1490,7 @@
     return s;
   }
 
-  // v2.2 靈界總覽圖：八個板塊按原作方位分布，圖形範圍依當前所有板塊聯集動態縮放。
+  // v2.2／v129 三界總覽圖：各板塊按原作方位分布，圖形範圍依當前所有板塊聯集動態縮放。
   function overviewSvg() {
     const ov = M.overviewData;
     const root = sv('g', { class: 'ov-map' });
@@ -1500,7 +1521,7 @@
     const zi = M.floors.indexOf(M.viewZ);
     const overviewOn = !!(d && M.overview && M.overviewData);
     $('#map-empty').hidden = !!d;
-    $('#map-name').textContent = d ? overviewOn ? M.overviewData.title || '靈界總覽圖' : d.name || d.zone || '地圖' : '地圖';
+    $('#map-name').textContent = d ? overviewOn ? M.overviewData.title || '板塊總覽圖' : d.name || d.zone || '地圖' : '地圖';
     $('#map-floor').textContent = overviewOn ? `・${M.overviewData.blocks.length} 大板塊・${M.overviewData.rooms.length} 房` : d && multi ? `・${floorName(M.viewZ)}` : '';
     $('#map-zup').hidden = !multi || overviewOn;
     $('#map-zdown').hidden = !multi || overviewOn;
@@ -1512,7 +1533,9 @@
       ovBtn.hidden = !M.overviewData;
       ovBtn.setAttribute('aria-pressed', String(overviewOn));
       ovBtn.textContent = overviewOn ? '板塊圖' : '總覽';
-      ovBtn.title = overviewOn ? '回到目前板塊的 2D／垂直地圖' : '切換靈界八板塊總覽圖';
+      const ovTitle = M.overviewData?.title || '板塊總覽圖';
+      const ovBlocks = arr(M.overviewData?.blocks).length;
+      ovBtn.title = overviewOn ? '回到目前板塊的 2D／垂直地圖' : (M.overviewData ? `切換${ovTitle}（${ovBlocks} 大板塊）` : '切換板塊總覽圖');
     }
     if (!d) {
       svg.replaceChildren();
@@ -1592,7 +1615,7 @@
     if (!M.data) return rerender(box, [empty('尚未取得地圖。')]);
     if (M.overview && M.overviewData) {
       rerender(box, [
-        h('h2', { class: 'sec-title' }, `靈界總覽（${M.overviewData.blocks.length} 大板塊）`),
+        h('h2', { class: 'sec-title' }, `${M.overviewData.title || '板塊總覽圖'}（${M.overviewData.blocks.length} 大板塊）`),
         h('ul', null, M.overviewData.blocks.map((b) => h('li', { class: b.id === M.zone ? 'cur' : null },
           h('strong', null, b.name), h('span', { class: 'tag' }, b.levels), h('span', { class: 'exits' }, `${b.roomCount} 房${b.id === M.zone ? '・你目前的板塊' : ''}`)))),
       ]);

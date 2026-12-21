@@ -19,7 +19,8 @@ test('v128 登入頁三界卡片與文案對齊現行疆域（11 區 200 房／1
   assert.match(html, /fanren-mud・人界 200 房／靈界 287 房／仙界 369 房/);
   // reset 對話框三界說明
   assert.match(html, /上〈仙界〉16 板塊 369 房（L2027 真仙直通）／中〈靈界〉12 板塊 287 房（L1–L2026）／下〈人界〉11 板塊 200 房 2D 羅盤/);
-  assert.match(html, /切換靈界十二板塊總覽圖/);
+  // v129：總覽按鈕 title 改通用文案（client.js 依當前位面總覽圖動態切換「切換人界／靈界／仙界總覽圖（N 大板塊）」）。
+  assert.match(html, /title="切換板塊總覽圖"/);
   // 不得殘留舊數字
   for (const stale of ['9 區 168 房', '11 區 234 房', '36 區', '771 房', '8 板塊 205 房', '9 板塊 168 房', '八板塊']) {
     assert.equal(html.includes(stale), false, `登入頁不得再出現舊文案「${stale}」`);

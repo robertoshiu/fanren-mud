@@ -282,7 +282,7 @@ test('v124 P2 門派接線：人界 25 派註冊進 FAMILIES／sect 索引，掌
   for (const id of ids) {
     const fam = FAMILIES[id];
     assert.ok(fam?.name, `${id} name`);
-    assert.equal(fam.world, '凡人修仙・人界篇');
+    assert.match(fam.world, /^凡人修仙(?:傳)?・人界篇$/, `${id} 人界大界名（新舊字串相容）`);
     assert.ok(w.rooms.has(fam.home), `${id} home ${fam.home} 存在`);
     assert.equal(fam.ranks.length, 6, `${id} 六階稱號`);
   }
