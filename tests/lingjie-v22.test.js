@@ -15,7 +15,7 @@ const localChar = (w, id, name = '測試修士') => newChar(w, id, name, '20 20 
 test('v2.3 地理：11 板塊 234 房顯式 (x,y,z)、板塊中心座標、地淵六層垂直與全數互逆方向', () => {
 assert.equal(LINGJIE_ROOM_COUNT, 234);
   const w = pure();
-assert.equal(w.rooms.size, 234);
+assert.equal(w.rooms.size, 234 + 168 + 369, '三界預載');
 const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 20, 'w-lingjie-fengyuan-clans': 20, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 24, 'w-lingjie-lingzu': 18, 'w-lingjie-wilds': 22, 'w-lingjie-mojie': 24, 'w-lingjie-guanghan': 16, 'w-lingjie-minghe': 18, 'w-lingjie-mojie-border': 18 };
   for (const [zoneId, layout] of Object.entries(LINGJIE_GEOGRAPHY)) {
     const z = w.zones.get(zoneId);
@@ -64,12 +64,12 @@ const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 20, 'w-lingjie-fe
     assert.equal(seen.size, z.rooms.length, `${z.id} 板塊內全通`);
   }
   let portalCount = 0;
-  for (const r of w.rooms.values()) for (const po of r.portals) {
+  for (const r of w.rooms.values()) { if (!r.zone.startsWith('w-lingjie-')) continue; for (const po of r.portals) {
     portalCount++;
     const target = w.room(po.to);
     assert.ok(target && target.zone !== r.zone, `${r.id} portal 跨域 target`);
     assert.ok(target.portals.some((back) => back.to === r.id), `${r.id} ↔ ${target.id} 傳送陣互逆`);
-  }
+  } }
   assert.equal(portalCount, LINGJIE_PORTAL_LINKS.length);
   for (const [zoneId, rid] of Object.entries(LINGJIE_PORTAL_HUBS)) assert.ok(w.room(`${zoneId}/${rid}`)?.portals.length > 0, `傳送樞紐 ${zoneId}/${rid}`);
   assert.ok(w.room('w-lingjie-tianyuan/tianyuan-teleport-hall').portals.length >= 10);

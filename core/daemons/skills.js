@@ -30,6 +30,11 @@ export default {
     return this.defs[id] || null;
   },
 
+  // v124：標準查詢別名（audit 以 w.d.skills.get(id) 檢查三界功法是否註冊）。
+  get(id) {
+    return this.def(id);
+  },
+
   name(id) {
     return this.defs[id]?.name || id;
   },

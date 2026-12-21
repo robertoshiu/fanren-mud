@@ -1,10 +1,47 @@
 // QUEST_D：主線「星墜之子」、師門任務、懸賞榜；各種事件鉤子。
 
 import { FAMILIES } from '../realms.js';
+import { RENJIE_MAINLINE, RENJIE_BOUNTIES } from '../content/renjie-stories.js';
+import { STORY_EVENTS, STORY_GROUPS, STORY_EVENT_BY_ID, storyEventLabel } from '../content/xianjie-stories.js';
 
 const match = (topic, keys) => keys.split('|').some((k) => k === topic || k.toLowerCase() === String(topic).toLowerCase());
 const ERRAND_CHANCE = 0.3;
 const CONTACT_GAP = 25;
+
+// v124 三界分區：依玩家所在房間 zone 前綴（w-renjie-／w-lingjie-／w-xianjie-）判定位面；
+// 房間尚未定位時退回 p.fanren.lingjie.origin 與 p.origin；共享舊世界（非純靈界）無法判定時回 null。
+export function planeOfZone(zoneId) {
+  const z = String(zoneId || '');
+  if (z.startsWith('w-renjie-')) return 'renjie';
+  if (z.startsWith('w-lingjie-')) return 'lingjie';
+  if (z.startsWith('w-xianjie-')) return 'xianjie';
+  return null;
+}
+
+function planeOfPlayerIn(p, world = null) {
+  let zone = '';
+  try { zone = p?.room?.()?.zone || ''; } catch { zone = ''; }
+  const zp = planeOfZone(zone);
+  if (zp) return zp;
+  const lo = p?.fanren?.lingjie?.origin;
+  if (lo === 'renjie') return 'renjie';
+  if (lo === 'xian') return 'xianjie';
+  if (lo && ['local', 'ascended', 'import'].includes(lo)) return 'lingjie';
+  const po = String(p?.origin || '');
+  if (po === 'fanren-renjie') return 'renjie';
+  if (po === 'fanren-xianjie') return 'xianjie';
+  if (/^fanren-(?:ascended|mortal|import)$/.test(po)) return 'lingjie';
+  return world?.pureLingjie ? 'lingjie' : null;
+}
+
+// 師門 family 前綴分流：rj- 人界／lj- 靈界／xian- 仙界；其他（共享舊世界門派）回 null。
+export function sectFamilyPlane(family) {
+  const f = String(family || '');
+  if (f.startsWith('rj-')) return 'renjie';
+  if (f.startsWith('lj-')) return 'lingjie';
+  if (f.startsWith('xian-')) return 'xianjie';
+  return null;
+}
 
 // 純靈界獨立單機版（無舊星團／人界 NPC）專用的靈界師門差事與擊殺池。
 // 依門派／所屬大陸／種族拆分專屬任務池，並以兩層去重排除其他門派進行中與剛完成的目標。
@@ -280,11 +317,228 @@ export default {
 
   onLogin(p, isNew) {
     if (!this.world?.pureLingjie) this.checkMain(p);
+    const plane = this.planeOf(p);
+    if (plane === 'renjie') {
+      this.renjieEnsure(p);
+      this.renjieRecordRoom(p, p.room?.()?.id);
+    }
     const q = this.world?.pureLingjie ? null : this.current(p);
     if (isNew && q) p.tell(`{HIY}【主線】${q.title}{NOR}：${q.desc}\n`);
     // 歡迎訊息順帶精簡師門摘要，每次登入都知道身負哪幾門差事與進度。
     const summary = this.sectSummary(p);
     if (summary) p.tell(`{HIY}【師門任務】身負師門：${summary}（輸入 quest 查看詳情）{NOR}\n`);
+  },
+
+  // ---------- v124 三界分區：玩家位面 ----------
+  planeOf(p) {
+    return planeOfPlayerIn(p, this.world);
+  },
+
+  // ---------- v124 人界主線（六章）進度 ----------
+  renjieState(p) {
+    const q = p?.quests;
+    if (!q || typeof q !== 'object') return null;
+    if (!q.renjieLines || typeof q.renjieLines !== 'object' || Array.isArray(q.renjieLines)) q.renjieLines = {};
+    if (!Array.isArray(q.renjieDone)) q.renjieDone = [];
+    return q;
+  },
+
+  // 保證人界玩家目前進行中的章節已建立（第一章開始自動啟動，完成後自動接下一章）。
+  renjieEnsure(p) {
+    if (this.planeOf(p) !== 'renjie') return null;
+    const q = this.renjieState(p);
+    if (!q) return null;
+    for (const chapter of RENJIE_MAINLINE) {
+      if (q.renjieDone.includes(chapter.id)) continue;
+      if (!q.renjieLines[chapter.id] || typeof q.renjieLines[chapter.id] !== 'object') {
+        q.renjieLines[chapter.id] = { rooms: {}, kills: {} };
+      }
+      const st = q.renjieLines[chapter.id];
+      if (!st.rooms || typeof st.rooms !== 'object') st.rooms = {};
+      if (!st.kills || typeof st.kills !== 'object') st.kills = {};
+      return chapter;
+    }
+    return null;
+  },
+
+  renjieChapterProgress(p, chapter) {
+    const q = this.renjieState(p);
+    const st = q?.renjieLines?.[chapter.id] || { rooms: {}, kills: {} };
+    const rooms = chapter.rooms || [];
+    const kills = chapter.kills || [];
+    const roomsDone = rooms.filter((rid) => !!st.rooms?.[rid]).length;
+    const killsDone = kills.filter((kid) => Number(st.kills?.[kid]) >= 1).length;
+    const total = rooms.length + kills.length;
+    const doneCount = roomsDone + killsDone;
+    return { st, rooms, kills, roomsDone, killsDone, total, doneCount, complete: doneCount >= total };
+  },
+
+  renjieCheckComplete(p, chapter) {
+    const q = this.renjieState(p);
+    if (!q || !chapter || q.renjieDone.includes(chapter.id)) return false;
+    const pr = this.renjieChapterProgress(p, chapter);
+    if (!pr.complete) return false;
+    delete q.renjieLines[chapter.id];
+    q.renjieDone.push(chapter.id);
+    p.tell(`{HIG}【人界主線・${chapter.chapter}】${chapter.label} 完成！{NOR}${chapter.desc}\n`);
+    const next = this.renjieEnsure(p);
+    if (next) p.tell(`{HIY}【人界主線】${next.chapter}開啟：${next.label}（${next.levels}）｜${next.hint}{NOR}\n`);
+    try { this.world.d.channel?.news?.(`${p.name}完成了人界主線「${chapter.label}」。`); } catch { /* 選配 */ }
+    return true;
+  },
+
+  renjieRecordRoom(p, roomId) {
+    if (!roomId || this.planeOf(p) !== 'renjie') return false;
+    const chapter = this.renjieEnsure(p);
+    if (!chapter) return false;
+    if (!(chapter.rooms || []).includes(roomId)) return false;
+    const q = this.renjieState(p);
+    const st = q?.renjieLines?.[chapter.id];
+    if (!st) return false;
+    if (st.rooms?.[roomId]) return false;
+    st.rooms[roomId] = true;
+    const pr = this.renjieChapterProgress(p, chapter);
+    p.tell(`{HIC}【人界主線・${chapter.chapter}】抵達「${this.world.room(roomId)?.name || roomId}」（${pr.doneCount}/${pr.total}）{NOR}\n`);
+    return this.renjieCheckComplete(p, chapter);
+  },
+
+  renjieRecordKill(p, npc) {
+    if (!npc || this.planeOf(p) !== 'renjie') return false;
+    const protoId = String(npc.protoId || npc.id || '');
+    if (!protoId) return false;
+    const chapter = this.renjieEnsure(p);
+    if (!chapter || !(chapter.kills || []).includes(protoId)) return false;
+    const q = this.renjieState(p);
+    const st = q?.renjieLines?.[chapter.id];
+    if (!st) return false;
+    if (Number(st.kills?.[protoId]) >= 1) return false;
+    st.kills[protoId] = 1;
+    const pr = this.renjieChapterProgress(p, chapter);
+    p.tell(`{HIC}【人界主線・${chapter.chapter}】已擊殺 ${this.world.protos.get(protoId)?.name || protoId}（${pr.doneCount}/${pr.total}）{NOR}\n`);
+    return this.renjieCheckComplete(p, chapter);
+  },
+
+  renjieLog(p) {
+    const w = this.world;
+    let o = '{HIY}【人界主線・六章】{NOR}\n';
+    this.renjieEnsure(p);
+    const q = this.renjieState(p);
+    if (!q) return o;
+    for (let i = 0; i < RENJIE_MAINLINE.length; i++) {
+      const chapter = RENJIE_MAINLINE[i];
+      const title = `${chapter.chapter}：${chapter.label}`;
+      if (q.renjieDone.includes(chapter.id)) {
+        o += `  {HIG}✔ ${title}（已完成）{NOR}\n`;
+        continue;
+      }
+      const st = q.renjieLines[chapter.id];
+      if (!st) {
+        const prev = RENJIE_MAINLINE[i - 1];
+        o += `  ○ ${title}（未解鎖：先完成${prev ? prev.chapter : '前一章'}）${chapter.levels ? `｜建議 ${chapter.levels}` : ''}\n`;
+        continue;
+      }
+      const pr = this.renjieChapterProgress(p, chapter);
+      o += `  {HIY}▶ ${title}（進行中 ${pr.doneCount}/${pr.total}）{NOR}\n`;
+      o += `      ${chapter.desc}\n`;
+      for (const rid of pr.rooms) {
+        const hit = !!st.rooms?.[rid];
+        o += `      ${hit ? '{HIG}✔' : '○'} 前往「${w.room(rid)?.name || rid}」（${rid}）{NOR}\n`;
+      }
+      for (const kid of pr.kills) {
+        const hit = Number(st.kills?.[kid]) >= 1;
+        o += `      ${hit ? '{HIG}✔' : '○'} 擊殺 ${w.protos.get(kid)?.name || kid}（${kid}）${Number(st.kills?.[kid]) || 0}/1{NOR}\n`;
+      }
+      if (chapter.hint) o += `      {CYN}指引：${chapter.hint}{NOR}\n`;
+    }
+    return o;
+  },
+
+  // ---------- v124 仙界主線（STORY_EVENTS／xianstory） ----------
+  xianStoryState(p) {
+    const xs = this.world.d.xianstory;
+    try { return xs?.progress?.(p) || { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; } catch { return { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; }
+  },
+
+  xianKillName(key) {
+    try {
+      const n = this.world.d.xianstory?._killName?.(key);
+      if (n) return n;
+    } catch { /* 選配 */ }
+    return this.world.protos.get(key)?.name || key;
+  },
+
+  xianEventConditionText(ev) {
+    const xs = this.world.d.xianstory;
+    if (xs?.eventConditionText) return xs.eventConditionText(ev);
+    const parts = [];
+    if (ev?.minLevel) parts.push(`等級 L${ev.minLevel}+`);
+    for (const rid of ev?.requires || []) parts.push(`先完成 ${rid}`);
+    for (const k of ev?.kills || []) parts.push(`擊殺 ${this.xianKillName(k)}`);
+    if (ev?.survival) parts.push('撐過 5 回合絕境生存');
+    if (ev?.pet) parts.push('需金童（噬金蟲王化形）');
+    return parts.length ? parts.join('、') : '抵達指定房間即可';
+  },
+
+  xianLog(p) {
+    const w = this.world;
+    const st = this.xianStoryState(p);
+    let o = '{HIM}【仙界主線・三大劇情高潮（修羅城／金源仙宮／太歲仙府）】{NOR}\n';
+    for (const gkey of Object.keys(STORY_GROUPS)) {
+      const g = STORY_GROUPS[gkey];
+      const list = STORY_EVENTS.filter((e) => e.group === gkey);
+      const doneN = list.filter((e) => !!st.events?.[e.id]).length;
+      o += `  {HIY}${g.name}（${g.levels}）：事件 ${doneN}/${list.length}{NOR}｜${g.desc}\n`;
+      if (gkey === 'xiuluo') {
+        o += `    絕境生存 ${Number(st.xiuluo?.rounds) || 0}/5 回合｜魔主跨界傳送 ${st.xiuluo?.teleported ? '✔' : '○'}\n`;
+      } else if (gkey === 'jinyuan') {
+        o += `    場景狀態：${st.jinyuan?.state === 'ruins' ? '金源仙宮廢墟（jinyuan_ruins）' : '金源仙宮完好（jinyuan_intact）'}｜赤夢 ${st.jinyuan?.chimeng ? '✔' : '○'}｜妙法仙尊 ${st.jinyuan?.miaofa ? '✔' : '○'}\n`;
+      } else if (gkey === 'taisui') {
+        o += `    金童大羅級噬金仙 ${st.taisui?.jintongDaluo ? '✔' : '○'}｜太歲寶庫 ${st.taisui?.vaultOpened ? '✔' : '○'}\n`;
+      }
+      for (const ev of list) {
+        const done = !!st.events?.[ev.id];
+        o += `    ${done ? '{HIG}✔' : '○'} ${storyEventLabel(ev)}・${ev.name}【${ev.levels}】｜${w.room(ev.room)?.name || ev.room}（${ev.room}）{NOR}\n`;
+        o += `        {CYN}條件：${this.xianEventConditionText(ev)}{NOR}\n`;
+      }
+    }
+    return o;
+  },
+
+  // v124：可接／可進行內容（依玩家位面分區）。舊共享世界的 story.availableText 沿用原路徑。
+  availableText(p) {
+    const w = this.world;
+    const plane = this.planeOf(p);
+    if (plane === null) return w.d.story?.availableText?.(p) || '';
+    if (plane === 'lingjie') return ''; // 靈界六章已於主線區塊完整呈現（與 v104 行為一致）
+    if (plane === 'renjie') {
+      const lines = (w.d.story?.available?.(p, true) || []).filter(({ line }) => String(line?.zone || '').startsWith('w-renjie-'));
+      if (!lines.length) return '';
+      let o = '{HIC}【可接的劇情・支線（人界）】{NOR}\n';
+      for (const { line, locked, gear } of lines.slice(0, 8)) {
+        o += `  ${line.title}（${w.d.story?.levelsOf?.(line) || line.levels || '?'}）：${w.d.story?.startHint?.(line) || ''}${gear?.length ? `，可得 ${gear.map((g) => g.name).join('、')}` : ''}${locked ? '（未解鎖）' : ''}\n`;
+      }
+      return o;
+    }
+    if (plane === 'xianjie') {
+      const st = this.xianStoryState(p);
+      const xs = w.d.xianstory;
+      const lines = [];
+      for (const gkey of Object.keys(STORY_GROUPS)) {
+        const g = STORY_GROUPS[gkey];
+        const list = STORY_EVENTS.filter((e) => e.group === gkey);
+        const next = list.find((e) => !st.events?.[e.id]);
+        if (!next) continue;
+        let why = '';
+        try {
+          const r = xs?.eventReady?.(p, next);
+          if (r && !r.ok) why = r.why;
+        } catch { /* 選配 */ }
+        lines.push(`  ${g.name}｜下一步 ${storyEventLabel(next)}・${next.name}（${next.levels}）｜${w.room(next.room)?.name || next.room}（${next.room}）\n      條件：${this.xianEventConditionText(next)}${why ? `\n      目前未達成：${why}` : '\n      目前條件已達成，可前往結算（lingjie xianjie story event ' + next.id + '）。'}`);
+      }
+      if (!lines.length) return '{HIG}仙界三大劇情高潮已全部完成。{NOR}\n';
+      return '{HIC}【仙界劇情・當前可推進】{NOR}\n' + lines.join('\n') + '\n';
+    }
+    return '';
   },
 
   // 取得（必要時遷移）按師門分組的任務表。
@@ -345,8 +599,14 @@ export default {
   log(p) {
     const w = this.world;
     let o = '{HIC}◎ 任務日誌 ◎{NOR}\n';
-    const q = this.world?.pureLingjie ? null : this.current(p);
-    if (w.pureLingjie) {
+    const plane = this.planeOf(p);
+    const legacy = plane === null;
+    const q = legacy ? this.current(p) : null;
+    if (plane === 'renjie') {
+      o += this.renjieLog(p);
+    } else if (plane === 'xianjie') {
+      o += this.xianLog(p);
+    } else if (w.pureLingjie || plane === 'lingjie') {
       const ids = ['w-lingjie-mortal-path', 'w-lingjie-outer-rise', 'w-lingjie-tianyuan', 'w-lingjie-xuetian-wilds', 'w-lingjie-mojie', 'w-lingjie-fengyuan'];
       const chapters = ['第零章', '第一章', '第二章', '第三章', '第四章', '第五章'];
       o += '{HIY}【靈界主線・六章】{NOR}\n';
@@ -374,7 +634,7 @@ export default {
         o += `  進度：${sp.lines}/${q.goal.count} 條異界劇情、${sp.worlds}/${q.goal.worlds || 1} 個世界\n`;
       } else if (q.goal.count > 1) o += `  進度：${this.progress(p, q)}/${q.goal.count}\n`;
       o += w.d.require.text(w.d.require.goalHints(p, q.goal));
-    } else if (!this.world?.pureLingjie) o += '{HIG}【主線】星墜之子 已完成。{NOR}\n';
+    } else if (legacy && !this.world?.pureLingjie) o += '{HIG}【主線】星墜之子 已完成。{NOR}\n';
     const sectQuests = this.sectQuestList(p);
     if (sectQuests.length) {
       o += `{HIY}【師門任務（共 ${sectQuests.length} 件）】{NOR}\n`;
@@ -391,17 +651,32 @@ export default {
           + (done ? `　{HIG}[已完成・向 ${giverName} 覆命]{NOR}\n` : `　指定覆命：${giverName}\n`)
           + w.d.require.text(w.d.require.sectHints(p, s));
       }
+    } else if (plane === 'renjie' || plane === 'xianjie') {
+      const planeLabel = plane === 'renjie' ? '人界' : '仙界';
+      const joined = (p.sectList?.() || []).map((s) => FAMILIES[s.family]?.name || s.family).filter(Boolean);
+      o += `{HIY}【師門任務】{NOR}所屬勢力：${joined.length ? joined.join('、') : `尚未拜入${planeLabel}門派`}｜${planeLabel}師門任務尚未接線，暫無師門差事。\n`;
     }
     const b = p.quests.bounty;
     if (b) o += `{HIY}【懸賞】{NOR}${b.text}（${b.n}/${b.count}）\n${b.n < b.count ? w.d.require.text(w.d.require.bountyHints(p, b)) : ''}`;
-    if (!w.pureLingjie) {
+    if (legacy) {
       o += w.d.story?.logText(p) || '';
-      o += w.d.story?.availableText(p) || '';
+      o += this.availableText(p);
+    } else if (plane === 'renjie' || plane === 'xianjie') {
+      o += this.availableText(p);
     }
-    if (p.wanted > 0) o += w.pureLingjie
-      ? `{HIR}【通緝】你被青冥衛通緝中，懸賞 ${p.wanted} 靈石。可到天淵城醉仙茶樓向掌櫃繳交罰金（ask 掌櫃 about 罰金）。{NOR}\n`
-      : `{HIR}【通緝】你被星團法通緝中，懸賞 ${p.wanted} 星團幣。可以到王都酒館繳交罰金（ask 酒館老闆 about 罰金）。{NOR}\n`;
-    if (!this.world?.pureLingjie) o += `已完成的主線：${(w.legacyQuestData?.MAIN || []).slice(0, p.quests.main.step).map((x) => x.title).join('、') || '無'}\n`;
+    if (p.wanted > 0) {
+      const cur = w.pureLingjie ? '靈石' : '星團幣';
+      if (plane === 'renjie') {
+        o += `{HIR}【通緝】你被人界七派盟約通緝中，懸賞 ${p.wanted} ${cur}。可至天南坊市或大晉坊市向掌櫃繳交罰金（ask 掌櫃 about 罰金）。{NOR}\n`;
+      } else if (plane === 'xianjie') {
+        o += `{HIR}【通緝】你被仙界天庭通緝中，懸賞 ${p.wanted} ${cur}。可至各仙域坊市向掌櫃繳交罰金（ask 掌櫃 about 罰金）。{NOR}\n`;
+      } else if (w.pureLingjie || plane === 'lingjie') {
+        o += `{HIR}【通緝】你被青冥衛通緝中，懸賞 ${p.wanted} 靈石。可到天淵城醉仙茶樓向掌櫃繳交罰金（ask 掌櫃 about 罰金）。{NOR}\n`;
+      } else {
+        o += `{HIR}【通緝】你被星團法通緝中，懸賞 ${p.wanted} 星團幣。可以到王都酒館繳交罰金（ask 酒館老闆 about 罰金）。{NOR}\n`;
+      }
+    }
+    if (legacy && !this.world?.pureLingjie) o += `已完成的主線：${(w.legacyQuestData?.MAIN || []).slice(0, p.quests.main.step).map((x) => x.title).join('、') || '無'}\n`;
     w && p.tell(o);
   },
 
@@ -621,6 +896,7 @@ export default {
     w.d.cultivate.onTrialKilled(p, npc);
     w.d.tower?.onKill(p, npc);
     w.d.story?.onKill(p, npc);
+    this.renjieRecordKill(p, npc);
     const q = this.current(p);
     if (q && (q.goal.type === 'kill' || (q.goal.type === 'mhkill' && p.mech)) && npc.protoId === q.goal.target) {
       const pr = p.quests.main.progress;
@@ -642,9 +918,12 @@ export default {
         p.gold += b.gold;
         p.exp += b.exp;
         p.fame += 5;
+        const plane = this.planeOf(p);
         if (w.pureLingjie) {
-          p.tell(`{HIY}【靈界懸賞】委託完成！賞金 ${b.gold} 靈石與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
-          w.d.channel.system(`{HIM}【靈界】${p.name}完成了青冥衛懸賞：${b.name || npc.name}${b.count > 1 ? ` ×${b.count}` : ''}，領走 ${b.gold} 靈石。{NOR}`);
+          const label = plane === 'renjie' ? '人界' : plane === 'xianjie' ? '仙界' : '靈界';
+          const board = plane === 'renjie' ? '人界盟約' : plane === 'xianjie' ? '仙界天庭' : '青冥衛';
+          p.tell(`{HIY}【${label}懸賞】委託完成！賞金 ${b.gold} 靈石與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
+          w.d.channel.system(`{HIM}【${label}】${p.name}完成了${board}懸賞：${b.name || npc.name}${b.count > 1 ? ` ×${b.count}` : ''}，領走 ${b.gold} 靈石。{NOR}`);
         } else {
           p.tell(`{HIY}【懸賞】委託完成！賞金 ${b.gold} 星團幣與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
           w.d.channel.news?.(`${p.name}完成了懸賞令：${b.name || npc.name}${b.count > 1 ? ` ×${b.count}` : ''}，領走 ${b.gold} 星團幣的賞金！`);
@@ -657,6 +936,7 @@ export default {
 
   onEnter(p, room) {
     this.world.d.story?.onEnter(p, room);
+    if (room?.id) this.renjieRecordRoom(p, room.id);
     this.checkMain(p);
     const q = this.current(p);
     if (q && q.goal.type === 'enter' && room.id === q.goal.room) this.complete(p);
@@ -840,7 +1120,9 @@ export default {
 
   errandPool(p, family, power, giverId) {
     const w = this.world;
-    if (w.pureLingjie) {
+    const poolPlane = sectFamilyPlane(family) || (w.pureLingjie ? this.planeOf(p) : null);
+    if (poolPlane === 'renjie' || poolPlane === 'xianjie') return [];
+    if (poolPlane === 'lingjie') {
       const valid = PURE_LINGJIE_ERRANDS.filter((e) => power >= e.min && power <= e.max
         && w.protos.has(e.item) && (!e.hintRoom || w.room(e.hintRoom)));
       const scoped = valid.filter((e) => {
@@ -954,18 +1236,24 @@ export default {
       return;
     }
     const power = w.d.skills.power(p);
-    const rank = w.pureLingjie ? (Number.isFinite(Number(p.level)) ? Number(p.level) : (w.d.leveling?.levelOf?.(p) || power)) : power;
-    const rawErrands = this.errandPool(p, family, w.pureLingjie ? rank : power, npc.protoId);
+    const poolPlane = sectFamilyPlane(family) || (w.pureLingjie ? this.planeOf(p) : null);
+    if (poolPlane === 'renjie' || poolPlane === 'xianjie') {
+      const label = poolPlane === 'renjie' ? '人界' : '仙界';
+      return npc.say(`本門（${FAMILIES[family]?.name || family}）在${label}的師門任務尚未接線：目前僅開放拜師與門派資料，師門差事／擊殺池待接入；可先輸入 quest 查看${label}主線。`);
+    }
+    const lingjiePool = poolPlane === 'lingjie';
+    const rank = lingjiePool ? (Number.isFinite(Number(p.level)) ? Number(p.level) : (w.d.leveling?.levelOf?.(p) || power)) : power;
+    const rawErrands = this.errandPool(p, family, lingjiePool ? rank : power, npc.protoId);
     const errands = this.filterDedup(rawErrands, p, family, (e) => [e.id, e.item, e.contact], false);
     if (errands.length && w.rng.chance(ERRAND_CHANCE)) return this.startSectErrand(p, npc, family, w.rng.pick(errands));
     // 擊殺型：排除玩家自己門派的師父（含 rank 2），免得被派去殺自己師父／同門長輩。
     const ownFamilies = this.ownSectFamilies(p);
-    const all = (w.pureLingjie ? PURE_LINGJIE_SECT_TARGETS : (w.legacyQuestData?.SECT_TARGETS || [])).filter((t) => {
+    const all = (lingjiePool ? PURE_LINGJIE_SECT_TARGETS : (w.legacyQuestData?.SECT_TARGETS || [])).filter((t) => {
       const proto = w.protos.get(t.target);
       return proto && !(proto.master && ownFamilies.has(proto.master.family));
     });
     let pool = [];
-    if (w.pureLingjie) {
+    if (lingjiePool) {
       const exactFamily = all.filter((t) => Array.isArray(t.families) && t.families.includes(family) && rank >= t.min && rank <= t.max);
       const groupMatch = all.filter((t) => this.matchesSectPool(t, family) && rank >= t.min && rank <= t.max);
       if (exactFamily.length) {
@@ -1057,22 +1345,29 @@ export default {
   bounty(p, npc) {
     const w = this.world;
     if (p.quests.bounty) return npc.say(`你手上還有一張懸賞單沒完成呢：${p.quests.bounty.text}`);
+    const plane = this.planeOf(p);
+    if (plane === 'xianjie') return npc.say('仙界懸賞榜尚未接線：可先推進仙界三大劇情（輸入 quest 查看仙界主線，或 lingjie xianjie story）。');
+    const purePool = plane === 'lingjie' || (!plane && w.pureLingjie);
+    const poolSet = plane === 'renjie'
+      ? RENJIE_BOUNTIES
+      : (purePool ? PURE_LINGJIE_BOUNTIES : (w.legacyQuestData?.BOUNTIES || []));
+    const cur = w.pureLingjie ? '靈石' : '星團幣';
     const power = w.pureLingjie ? (w.d.leveling?.levelOf?.(p) ?? w.d.skills.power(p)) : w.d.skills.power(p);
     // 懸賞目標若是玩家自己門派的師父（含 rank 2），不派他去殺自己師父／同門長輩。
     const ownFamilies = this.ownSectFamilies(p);
     // 目前進行中劇情線的目標（kill／duel／survive）一律不抽，避免懸賞與劇情互相卡住。
     const activeTargets = this.activeStoryTargets(p);
-    const all = (w.pureLingjie ? PURE_LINGJIE_BOUNTIES : (w.legacyQuestData?.BOUNTIES || [])).filter((b) => {
+    const all = poolSet.filter((b) => {
       const proto = w.protos.get(b.target);
       return proto && !activeTargets.has(b.target) && !(proto.master && ownFamilies.has(proto.master.family));
     });
     const fit = all.filter((b) => power >= (b.min ?? 0) && power <= (b.max ?? Infinity));
     // 超過所有 max 時，優先挑 min 最高的幾張，不要回頭抽低階懸賞。
-    const pool = fit.length ? fit : (power > Math.max(...all.map((b) => b.max ?? 0)) ? all.filter((b) => (b.min ?? 0) <= power).sort((a, b) => (b.min ?? 0) - (a.min ?? 0)).slice(0, 6) : all.filter((b) => (b.min ?? 0) <= power));
+    const pool = fit.length ? fit : (all.length && power > Math.max(...all.map((b) => b.max ?? 0)) ? all.filter((b) => (b.min ?? 0) <= power).sort((a, b) => (b.min ?? 0) - (a.min ?? 0)).slice(0, 6) : all.filter((b) => (b.min ?? 0) <= power));
     if (!pool.length) return npc.say('以你現在的本事，懸賞榜上的委託都太危險了。先去練練吧。');
     const b = w.rng.pick(pool);
     p.quests.bounty = { ...b, n: 0, ...(w.pureLingjie ? {} : { mh: !!w.protos.get(b.target)?.mh }) };
-    npc.say(`懸賞榜上這一張你看如何？${b.text}賞金 ${b.gold} ${w.pureLingjie ? '靈石' : '星團幣'}。`);
+    npc.say(`懸賞榜上這一張你看如何？${b.text}賞金 ${b.gold} ${cur}。`);
     p.tell(w.d.require.text(w.d.require.bountyHints(p, p.quests.bounty)));
   },
 
@@ -1085,8 +1380,8 @@ export default {
     p.gold -= fine;
     p.wanted = 0;
     npc.say('罰金收下了，通緝令我會幫你撤銷。以後安分點。');
-    this.world.d.channel.system(pure
-      ? `{HIG}【青冥衛】${p.name}繳清罰金，通緝已撤銷。{NOR}`
-      : `{HIG}【星團法】${p.name}繳清罰金，通緝已撤銷。{NOR}`);
+    const plane = this.planeOf(p);
+    const org = plane === 'renjie' ? '人界盟約' : plane === 'xianjie' ? '仙界天庭' : (pure ? '青冥衛' : '星團法');
+    this.world.d.channel.system(`{HIG}【${org}】${p.name}繳清罰金，通緝已撤銷。{NOR}`);
   },
 };

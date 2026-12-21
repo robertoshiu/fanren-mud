@@ -29,12 +29,12 @@ test('v119 仙界冥寒仙府現世：8 新房（共 201 房）、21 新 NPC 與
   assert.equal(XIANJIE_ROOM_COUNT, 369);
   assert.equal(res.rooms, 369);
   assert.equal(w.xianjieRoomCount, 369);
-  assert.equal(w.rooms.size, 603, '靈界 234＋仙界 369');
+  assert.equal(w.rooms.size, 771, '靈界 234＋人界 168＋仙界 369');
   assert.deepEqual(w.validate(), []);
   const newRooms = [
-    'w-xianjie-linghuan/hongyue-gongshuhong-fort',
-    'w-xianjie-beihan/bingji-island-dange', 'w-xianjie-beihan/shengkui-outer-isles', 'w-xianjie-beihan/shengkui-forbidden-gate',
-    'w-xianjie-beihan/minghan-abyss-upper', 'w-xianjie-beihan/minghan-abyss-bottom',
+    'w-xianjie-heifeng/hongyue-gongshuhong-fort', // v124 由 w-xianjie-linghuan 併入黑風海域
+    'w-xianjie-heifeng/bingji-island-dange', 'w-xianjie-heifeng/shengkui-outer-isles', 'w-xianjie-heifeng/shengkui-forbidden-gate',
+    'w-xianjie-minghan/minghan-abyss-upper', 'w-xianjie-minghan/minghan-abyss-bottom', // v124 由 w-xianjie-beihan 併入冥寒仙府
     'w-xianjie-heitu/heitu-mask-broker-gallery', 'w-xianjie-manhuang/minghan-outer-battlefield',
   ];
   assert.equal(newRooms.length, 8);
@@ -47,20 +47,26 @@ test('v119 仙界冥寒仙府現世：8 新房（共 201 房）、21 新 NPC 與
       assert.ok(Object.values(w.room(to).exits).includes(id), `${id} ↔ ${to} 互逆`);
     }
   }
+  // v124：舊 full id 以 roomAliases 解析至新板塊（搬遷後仍可達）
+  assert.equal(w.room('w-xianjie-linghuan/hongyue-gongshuhong-fort'), w.room('w-xianjie-heifeng/hongyue-gongshuhong-fort'), '舊紅月島公輸鴻堡 id 仍可解析');
+  assert.equal(w.room('w-xianjie-beihan/bingji-island-dange').zone, 'w-xianjie-heifeng', '舊冰極島丹閣已併入黑風海域');
+  assert.equal(w.room('w-xianjie-beihan/shengkui-outer-isles').zone, 'w-xianjie-heifeng');
+  assert.equal(w.room('w-xianjie-beihan/taiyi-seal-cave').zone, 'w-xianjie-minghan', '舊冥寒建築已併入冥寒仙府');
   // 冥寒深淵垂直 down／up
-  assert.equal(w.room('w-xianjie-beihan/taiyi-seal-cave').exits.down, 'w-xianjie-beihan/minghan-abyss-upper');
-  assert.equal(w.room('w-xianjie-beihan/minghan-abyss-upper').exits.down, 'w-xianjie-beihan/minghan-abyss-bottom');
-  assert.equal(w.room('w-xianjie-beihan/minghan-abyss-bottom').exits.up, 'w-xianjie-beihan/minghan-abyss-upper');
-  // 仙府外圍 → 禁地 → 紅月島 → 天庭戰場 連通
-  assert.equal(w.room('w-xianjie-linghuan/hongyue-gongshuhong-fort').exits.east, 'w-xianjie-linghuan/luopo-valley');
-  assert.equal(w.room('w-xianjie-beihan/shengkui-outer-isles').exits.west, 'w-xianjie-beihan/shengkui-beihan-post');
-  assert.equal(w.room('w-xianjie-beihan/shengkui-outer-isles').exits.east, 'w-xianjie-beihan/shengkui-forbidden-gate');
+  assert.equal(w.room('w-xianjie-minghan/taiyi-seal-cave').exits.down, 'w-xianjie-minghan/minghan-abyss-upper');
+  assert.equal(w.room('w-xianjie-minghan/minghan-abyss-upper').exits.down, 'w-xianjie-minghan/minghan-abyss-bottom');
+  assert.equal(w.room('w-xianjie-minghan/minghan-abyss-bottom').exits.up, 'w-xianjie-minghan/minghan-abyss-upper');
+  // 黑風海域：紅月島公輸鴻堡 ↔ 古修遺洞；聖傀外島 ↔ 冰極島丹閣、禁地門口，另有傳送陣回北寒駐地
+  assert.equal(w.room('w-xianjie-heifeng/hongyue-gongshuhong-fort').exits.south, 'w-xianjie-heifeng/hongyue-ancient-cave');
+  assert.equal(w.room('w-xianjie-heifeng/shengkui-outer-isles').exits.east, 'w-xianjie-heifeng/bingji-island-dange');
+  assert.equal(w.room('w-xianjie-heifeng/shengkui-outer-isles').exits.west, 'w-xianjie-heifeng/shengkui-forbidden-gate');
+  assert.ok(w.room('w-xianjie-beihan/shengkui-beihan-post').portals.some((p) => p.to === 'w-xianjie-heifeng/shengkui-outer-isles'), '北寒駐地有傳送陣往聖傀外島');
   // NPC 要角
   const wantNpcs = ['方磐', '孫克', '血寒', '雪鶯', '熱火仙尊', '景陽上人', '蕭晉寒', '歐陽奎山', '公輸鴻', '重鑾', '平遙子', '古傑化身', '太乙噬金仙', '青狐族大羅', '碧佘仙子', '蚩融', '蘇流', '公輸天'];
   const names = new Set([...w.protos.values()].filter((p) => p._v119).map((p) => p.name));
   for (const nm of wantNpcs) assert.ok(names.has(nm), `仙界要角 ${nm}`);
-  assert.ok(w.protos.has('w-xianjie-beihan/pingyaozi'));
-  assert.equal(w.protos.get('w-xianjie-beihan/pingyaozi').level, 2580);
+  assert.ok(w.protos.has('w-xianjie-heifeng/pingyaozi'), '平遙子已併入黑風海域');
+  assert.equal(w.protos.get('w-xianjie-heifeng/pingyaozi').level, 2580);
   assert.equal(w.protos.get('w-xianjie-beihan/xiaojinhan').level, 3440);
   // 10 件新仙界奇物＋原 32 件維持
   assert.equal(XIANJIE_ITEMS.length, 32, '既有仙界 32 奇物不變');
@@ -267,10 +273,10 @@ test('v119 冥寒仙府現世九大事件鏈：Event 01–09 條件、獎勵、�
   PET.ensure(p);
   const shijin = p.pets[PET_SPECIES.shijin.id];
   assert.ok(shijin, '金童（噬金蟲王）已收服');
-  out = strip(await c.cmd('pet equip 噬金蟲王 巨鼠尾骨'));
+  out = strip(await c.cmd('pet equip 金童 巨鼠尾骨'));
   assert.match(out, /須先將噬金蟲王化形為金童/, '未化形前不可裝備仙界化形裝備');
   shijin.stage = 'xianjie'; shijin.name = PET_SPECIES.shijin.evolvedName;
-  out = strip(await c.cmd('pet equip 噬金蟲王 巨鼠尾骨'));
+  out = strip(await c.cmd('pet equip 金童 巨鼠尾骨'));
   assert.match(out, /已為【金童】穿戴「巨鼠尾骨」/);
   assert.equal(shijin.slots.pet_weapon.protoId, 'xian/jushu-weigu');
   assert.equal(shijin.slots.pet_weapon.stats.pierce, 0.3);

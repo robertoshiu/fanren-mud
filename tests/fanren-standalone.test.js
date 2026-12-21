@@ -12,11 +12,14 @@ const DIST = new URL('../dist/', import.meta.url);
 test('純靈界世界 v2.2：11 大板塊 234 房／22 門派／99 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
   const w = createWorld({ storage: null });
   assert.equal(w.pureLingjie, true);
-  assert.equal(w.rooms.size, 234);
-  assert.equal(w.zones.size, 11);
-  assert.deepEqual([...w.zones.keys()], ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie', 'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie-border']);
+  // v124：純靈界世界開機即掛載三界（靈界 234＋人界 168＋仙界 369＝771 房、36 板塊）；靈界本身仍為 11 板塊 234 房。
+  assert.equal(w.rooms.size, 771);
+  assert.equal(w.zones.size, 36);
   assert.equal(w.lingjieRoomCount, 234);
-  assert.deepEqual([...w.zones.values()].map((z) => z.rooms.length), [30, 20, 20, 24, 24, 18, 22, 24, 16, 18, 18]);
+  assert.equal(w.renjieRoomCount, 168);
+  assert.equal(w.xianjieRoomCount, 369);
+  assert.deepEqual([...w.zones.keys()].filter((z) => z.startsWith('w-lingjie-')), ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie', 'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie-border']);
+  assert.deepEqual([...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-')).map((z) => z.rooms.length), [30, 20, 20, 24, 24, 18, 22, 24, 16, 18, 18]);
   assert.equal(w.d.sim.all().length, 99);
   assert.equal(w.d.sim.sects().length, 22);
   for (const room of ['w-lingjie-mortal/border-town', 'w-lingjie-mortal/taiyi-sun-hall', 'w-lingjie-leiming/tianlei-temple', 'w-lingjie-wilds/shenshi-sanctum', 'w-lingjie-mojie/sha-temper-pool']) assert.ok(w.room(room), `v2.1 room ${room}`);
@@ -30,7 +33,7 @@ test('純靈界世界 v2.2：11 大板塊 234 房／22 門派／99 模擬玩家�
   assert.equal(w.protos.has('w-xiuzhen/jiemai-dian'), false, '不應有舊修真界地點／NPC');
   assert.equal(w.validate().length, 0, w.validate().join('\n'));
   const skillIds = Object.keys(w.content.skills);
-  assert.equal(skillIds.length, 123, 'v2.5 純靈界只帶基本功夫＋獨立靈界藝術＋本脈繼承武學＋元磁機緣（v110 新增 20 門刀鞭棍遁與御寶武學）');
+  assert.equal(skillIds.length, 166, 'v2.5 純靈界只帶基本功夫＋獨立靈界藝術＋本脈繼承武學＋元磁機緣，v124 開機掛載人界／仙界後另含仙界藝術 43 門（123＋43）');
   for (const id of ['sword', 'force', 'qingyuan-jianjue', 'bixie-shenlei', 'fansheng-zhenmo', 'qingming-zhanmo-jian', 'yuanci-shenguang']) assert.ok(w.content.skills[id], `缺少 ${id}`);
   for (const id of ['wuzi-tongxinmo', 'wuxing-wanfa', 'yinlv-shenshi', 'xueling-dafa', 'huayi-shengong']) assert.equal(w.content.skills[id], undefined, `v2.5 純靈界不應帶入人界／他派藝術 ${id}`);
   for (const id of ['starlight-sword', 'knight-force', 'tianmo-dafa']) assert.equal(w.content.skills[id], undefined, `純靈界不應帶入 ${id}`);

@@ -208,7 +208,7 @@ export function installWuchangCatalogItems(world) {
 
 // ── v121 換寶任務目標：各品階截胡劫修（T1–T6，分佈於對應仙域，onKill 可推進換寶任務）──
 const FOE_SPECS = [
-  ['w-xianjie-linghuan', 'heifeng-cliff', 'wc-jiexiu-t1', 'T1 真仙截胡劫修', '黑風海域・真仙級截胡散修', 2200],
+  ['w-xianjie-heifeng', 'heifeng-cliff', 'wc-jiexiu-t1', 'T1 真仙截胡劫修', '黑風海域・真仙級截胡散修', 2200],
   ['w-xianjie-beihan', 'beihan-snowfield', 'wc-jiexiu-t2', 'T2 真仙圓滿截胡劫修', '北寒雪原・真仙圓滿劫修', 2340],
   ['w-xianjie-jinyuan', 'jinyuan-market-west', 'wc-jiexiu-t3', 'T3 金仙截胡劫修', '金源坊市・金仙級劫修', 2780],
   ['w-xianjie-zhongtu', 'nantianmen-outer-steps', 'wc-jiexiu-t4', 'T4 太乙截胡劫修', '南天門外階・太乙級劫修', 3450],

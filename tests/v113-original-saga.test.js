@@ -14,10 +14,10 @@ assert.equal(LINGJIE_ROOM_COUNT, 234);
   assert.equal(SAGA_NPC_IDS.length, 10);
   assert.equal(SAGA_ITEM_IDS.length, 15);
   const w = pureWorld();
-assert.equal(w.rooms.size, 234);
+assert.equal(w.rooms.size, 234 + 168 + 369, '三界預載');
 assert.equal(w.lingjieRoomCount, 234);
 const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 20, 'w-lingjie-fengyuan-clans': 20, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 24, 'w-lingjie-lingzu': 18, 'w-lingjie-wilds': 22, 'w-lingjie-mojie': 24, 'w-lingjie-guanghan': 16, 'w-lingjie-minghe': 18, 'w-lingjie-mojie-border': 18 };
-  assert.deepEqual(Object.fromEntries([...w.zones].map(([id, z]) => [id, z.rooms.length])), quotas);
+  assert.deepEqual(Object.fromEntries([...w.zones].filter(([id]) => id.startsWith('w-lingjie-')).map(([id, z]) => [id, z.rooms.length])), quotas);
   for (const id of SAGA_ROOM_IDS) {
     const r = w.room(id);
     assert.ok(r, `新房 ${id} 存在`);

@@ -23,8 +23,8 @@ const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 20, 'w-lingjie-fe
   assert.deepEqual([pyramid(15, 458), pyramid(459, 986), pyramid(987, 1368), pyramid(1369, 2010)], [30, 28, 21, 20], '99 位模擬玩家等級金字塔');
   assert.equal(Math.min(...simLevels), 15);
   assert.equal(Math.max(...simLevels), 2010);
-assert.equal(w.rooms.size, 234);
-  assert.deepEqual([...w.zones.keys()], Object.keys(quotas));
+assert.equal(w.rooms.size, 234 + 168 + 369, '三界預載');
+  assert.deepEqual([...w.zones.keys()].filter((k) => k.startsWith('w-lingjie-')), Object.keys(quotas));
   assert.equal(w.validate().length, 0, w.validate().join('\n'));
   // 舊 32 ID（其中雷鳴、洗靈、廣寒三房已移隸 w-lingjie-leiming，舊位置用 world.room 別名相容）。
   const oldIds = [
@@ -49,6 +49,7 @@ assert.equal(w.rooms.size, 234);
   }
   // v2.2：每個板塊用普通 exits BFS 各自連通且出口互逆；跨域只由 portals 連接。
   for (const z of w.zones.values()) {
+    if (!z.id.startsWith('w-lingjie-')) continue;
     const ids = z.rooms.map((r) => r.id);
     const seen = new Set([ids[0]]);
     const q = [ids[0]];

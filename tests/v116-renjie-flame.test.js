@@ -7,7 +7,7 @@ import { RENJIE_ZONE_IDS, RENJIE_ROOM_COUNT, RENJIE_NPC_IDS } from '../core/cont
 import { DIANFENG_TIERS, PARTNER_ACTIVE_LIMIT, PARTNER_BENCH_PASSIVE } from '../core/daemons/partner.js';
 import { COLD_FLAMES, FIVE_ROOTS, FIVE_MOUNTAINS, FIRE_STAGES } from '../core/daemons/flame.js';
 import { QUHUN_STAGES, HUMAN_PETS } from '../core/daemons/renjie.js';
-
+import { FAMILIES } from '../core/realms.js';
 const pureWorld = (seed = 116) => makeWorld({ pureLingjie: true, seed });
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const baseName = (n) => String(n || '').replace(/（.*?）/g, '').replace(/\(.*?\)/g, '').trim();
@@ -17,7 +17,7 @@ test('v116 人界篇世界：九大區域 168 房 2D 拓撲、25 門派雙層、
   const c = await newChar(w, 'vrenjworld', '人界測試', '20 20 20 20', '3');
   const p = c.player;
   c.s.rateLimited = () => false;
-assert.equal(w.rooms.size, 234, '掛載前維持純靈界 234 房');
+  assert.ok(w.rooms.size >= 234 && w.zones.has('w-lingjie-tianyuan'), '靈界 234 房常駐（v124 開機另掛載人界／仙界）');
   assert.equal(RENJIE_ROOM_COUNT, 168);
   assert.equal(RENJIE_ZONES_COUNT_FOR_TEST(), 9);
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [26, 18, 16, 18, 26, 16, 16, 18, 14]);
@@ -29,7 +29,7 @@ assert.equal(w.rooms.size, 234, '掛載前維持純靈界 234 房');
   assert.match(out, /人界篇九大區域已掛載：168 房/);
   assert.equal(w.renjieInstalled, true);
   assert.equal(w.renjieRoomCount, 168);
-  assert.equal(w.rooms.size, 402);
+  assert.ok(w.rooms.size >= 402 && w.zones.has('w-renjie-jingzhou'), '人界 168 房已掛載');
   assert.deepEqual(w.validate(), []);
   for (const zoneId of RENJIE_ZONE_IDS) {
     const z = w.zones.get(zoneId);
@@ -44,9 +44,31 @@ assert.equal(w.rooms.size, 234, '掛載前維持純靈界 234 房');
   }
   assert.ok([...w.rooms.values()].some((r) => r.exits.down), '副本／塔具垂直 down 出口');
   assert.ok(w.room('w-renjie-kunwu/kunwu-zhenmo-tower-1').exits.down);
-  assert.equal(w.renjiePortalCount, 16);
+  assert.equal(w.renjiePortalCount, 20, 'v124 十對跨區／跨板塊傳送陣（20 座）');
   assert.ok(w.room('w-renjie-jingzhou/tainan-gate').portals.some((x) => x.to === 'w-renjie-yueguo/huangfeng-gate'));
-
+  // v124：人界 168 房全屬 mortal_thin；自起點經 exits＋portals 可覆蓋全 168 房；墜魔谷房已歸位 w-renjie-tiannan。
+  const renRooms = [...w.rooms.values()].filter((r) => String(r.zone).startsWith('w-renjie-'));
+  assert.equal(renRooms.length, 168);
+  assert.ok(renRooms.every((r) => r.aura === 'mortal_thin' && r.has('mortal_thin') && !r.has('spirit_rich')), '人界 168 房 aura mortal_thin');
+  for (const zid of RENJIE_ZONE_IDS) assert.equal(w.zones.get(zid).aura, 'mortal_thin', `${zid} aura mortal_thin`);
+  {
+    const seenReach = new Set(['w-renjie-jingzhou/qixuan-outer-court']);
+    const q = ['w-renjie-jingzhou/qixuan-outer-court'];
+    while (q.length) {
+      const cur = w.rooms.get(q.shift());
+      for (const to of [...Object.values(cur.exits || {}), ...(cur.portals || []).map((x) => x.to)]) {
+        if (to && !seenReach.has(to) && w.rooms.has(to)) { seenReach.add(to); q.push(to); }
+      }
+    }
+    assert.equal(renRooms.filter((r) => seenReach.has(r.id)).length, 168, 'exits＋portals 自起點可達 168/168');
+  }
+  for (const rid of ['zhuimo-valley-gate', 'zhuimo-lingzhu-tree', 'liumei-demon-pond', 'zhuimo-ice-vein', 'zhuimo-magnetic-vein', 'zhuimo-hao-yin-glacier', 'zhuimo-abyss-mine']) {
+    assert.equal(w.room(`w-renjie-tiannan/${rid}`)?.zone, 'w-renjie-tiannan', `墜魔谷房 ${rid} 歸位`);
+    assert.equal(w.room(`w-renjie-beiji/${rid}`)?.id, `w-renjie-tiannan/${rid}`, `舊 id 別名 ${rid}`);
+  }
+  const lowNpcs = [...w.protos.values()].filter((n) => n.kind === 'npc' && n.zone?.startsWith('w-renjie-') && (n.level || 0) < 40);
+  assert.ok(lowNpcs.length >= 20 && Math.min(...lowNpcs.map((n) => n.level)) <= 10, `L1–L39 常規怪 ${lowNpcs.length} 隻`);
+  assert.equal(Object.keys(FAMILIES).filter((k) => k.startsWith('rj-')).length, 25, '25 門派註冊 FAMILIES');
   // 25 門派掌門＋副手：女角全數不任掌門（防空巢）
   for (const s of RENJIE_SECTS) {
     for (const wm of RENJIE_WOMEN) {

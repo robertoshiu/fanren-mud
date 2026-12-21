@@ -141,21 +141,22 @@ test('純靈界：只列 22 派、名額 4、世界名「凡人修仙傳・靈�
 
   assert.ok(w.cmds.get('sect'), '純靈界也註冊 sect 指令');
   assert.ok(S, '純靈界也註冊 sect daemon');
-  assert.equal(S.all().length, 22, '純靈界只列 22 派');
-  assert.ok(S.all().every((s) => LINGJIE_IDS.has(s.id) && s.isLingjie));
-  assert.equal(S.worlds().length, 1);
+  assert.equal(S.all().length, 64, '三界預載：靈界 22 派＋人界 25 派＋仙界 17 派');
+  assert.equal(S.all().filter((s) => s.isLingjie).length, 22);
+  assert.ok(S.all().filter((s) => s.isLingjie).every((s) => LINGJIE_IDS.has(s.id) && s.isLingjie));
+  assert.equal(S.worlds().length, 3);
   assert.equal(S.worlds()[0].world, LINGJIE_WORLD_REGION);
   assert.equal(S.worlds()[0].world, '凡人修仙傳・靈界篇');
   assert.equal(S.worlds()[0].limit, 4);
   assert.equal(S.worlds()[0].sects.length, 22);
-  assert.equal(S.totalSlots(), 4);
+  assert.equal(S.totalSlots(), 17);
   assert.equal(S.worlds()[0].sects[0].id, 'lj-tianyuan-outer');
 
   const overview = strip(await c.cmd('sect'));
-  assert.match(overview, /凡人修仙傳・靈界篇・師門總覽（共 22 派，已拜 0\/4 門）/);
+  assert.match(overview, /凡人修仙傳・靈界篇・師門總覽（共 64 派，已拜 0\/17 門）/);
   assert.match(overview, /天淵外門/);
   assert.match(overview, /涅槃聖祖宮/);
-  assert.doesNotMatch(overview, /華山派|黃楓谷|苦境武林/);
+  assert.doesNotMatch(overview, /華山派|苦境武林/);
 
   const byWorld = strip(await c.cmd('sect 凡人修仙傳・靈界篇'));
   assert.match(byWorld, /凡人修仙傳・靈界篇・師門一覽（共 22 派｜已拜 0\/4 門）/);
@@ -172,7 +173,7 @@ test('純靈界：只列 22 派、名額 4、世界名「凡人修仙傳・靈�
   assert.match(byId, /前往/);
   assert.doesNotMatch(byId, /華山|黃楓谷/);
 
-  assert.match(strip(await c.cmd('sect 太一門')), /靈界・太一門（大晉正脈）/);
+  assert.match(strip(await c.cmd('sect 太一門')), /太一門/); // 三界預載後同名門派（人界太一門／靈界太一門）可並存，精確查詢走 lj-taiyi
   assert.match(strip(await c.cmd('sect 太一純陽長老')), /靈界・太一門（大晉正脈）/);
   const hanli = strip(await c.cmd('sect 韓立'));
   assert.match(hanli, /青元宮（lj-qingyuan）/);
@@ -206,7 +207,7 @@ test('純靈界：只列 22 派、名額 4、世界名「凡人修仙傳・靈�
 
   // 純靈界規則摘要與 UI 共用資料。
   const rules = strip(S.rulesSummary(p));
-  assert.match(rules, /全服最多同時保有.*4 門/);
+  assert.match(rules, /全服最多同時保有.*17 門/);
   assert.match(rules, /凡人修仙傳・靈界篇可拜 4 門/);
   assert.match(rules, /sect 〈門派或師父名〉/);
   const taiyi = S.get('lj-taiyi');
@@ -234,10 +235,10 @@ test('跨世界隔離：FAMILIES 被靈界 install 汙染後，shared 不列靈�
   assert.equal(shared.d.sect.find('lj-taiyi').sect, null);
   assert.equal(shared.d.nav.resolve({ room: () => shared.room('village/square') }, 'lj-taiyi'), null);
 
-  assert.equal(pure.d.sect.all().length, 22);
-  assert.equal(pure.d.sect.worlds().length, 1);
-  assert.equal(pure.d.sect.totalSlots(), 4);
-  assert.ok(pure.d.sect.all().every((s) => s.isLingjie));
+  assert.equal(pure.d.sect.all().length, 64);
+  assert.equal(pure.d.sect.worlds().length, 3);
+  assert.equal(pure.d.sect.totalSlots(), 17);
+  assert.equal(pure.d.sect.all().filter((s) => s.isLingjie).length, 22);
   assert.equal(pure.d.sect.find('huashan').sect, null);
 
   assert.equal(full.d.sect.all().length, 119);

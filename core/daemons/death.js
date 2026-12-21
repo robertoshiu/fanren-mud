@@ -1,5 +1,38 @@
 // 死亡（鬼門關 → 虛數迴廊）：不扣任何東西，反而給一份補償；PK 通緝、再戰限制、復活。
 
+// ── v124 三界死亡復活：fanren 世界沒有 ghost 區，改依死亡位面送往同區／位面安全地帶 ──
+const PLANE_LABELS = { renjie: '人界', lingjie: '靈界', xianjie: '仙界' };
+function planeOfId(id) {
+  const s = String(id || '');
+  if (s.startsWith('w-renjie-')) return 'renjie';
+  if (s.startsWith('w-lingjie-')) return 'lingjie';
+  if (s.startsWith('w-xianjie-')) return 'xianjie';
+  return null;
+}
+function planeOfPlayer(p) {
+  const fromRoom = planeOfId(p?.lastDeathZone) || planeOfId(p?.lastDeathRoom)
+    || planeOfId(p?.savedLocation) || planeOfId(p?.recall) || planeOfId(p?.startRoom);
+  if (fromRoom) return fromRoom;
+  const origin = String(p?.origin || '');
+  if (origin === 'fanren-renjie') return 'renjie';
+  if (origin === 'fanren-xianjie') return 'xianjie';
+  if (['fanren-import', 'fanren-ascended', 'fanren-mortal'].includes(origin)) return 'lingjie';
+  const key = p?.fanren?.lingjie?.origin;
+  if (key === 'renjie') return 'renjie';
+  if (key === 'xian') return 'xianjie';
+  if (key) return 'lingjie';
+  const lv = Number(p?.level) || 0;
+  if (lv >= 2027 || p?.fanren?.xianjie?.plane === 'xianjie') return 'xianjie';
+  if (lv >= 987) return 'lingjie';
+  return null;
+}
+function fallbackRoomId(p, plane) {
+  if (plane === 'renjie') return 'w-renjie-jingzhou/qixuan-outer-court';
+  if (plane === 'xianjie') return 'w-xianjie-linghuan/luopo-valley';
+  if (p?.fanren?.lingjie?.origin === 'local' || p?.origin === 'fanren-mortal') return 'w-lingjie-mortal/border-town';
+  return 'w-lingjie-tianyuan/feisheng-platform';
+}
+
 export default {
   init(world) {
     this.world = world;
@@ -57,14 +90,27 @@ export default {
     w.d.fatima?.onOwnerDeath(p);
     p.ghost = true;
     p.hp = 1;
-    p.tell(`
+    const ghostRoom = w.room('ghost/entry');
+    if (ghostRoom) {
+      p.tell(`
 {HIB}你的意識被抽離身體，墜入一片由流動數字構成的灰藍色空間。{NOR}
 這裡是「虛數迴廊」——上古留在天地底層的資料之海，亡者的意識會在此短暫停留。
 ${lost}
 {HIY}沿著迴廊走到「復生之門」，就能回到人間。{NOR}
 `);
-    const ghostRoom = w.room('ghost/entry');
-    if (ghostRoom) w.d.move.teleport(p, ghostRoom, null, `一道模糊的身影從虛空中浮現，那是${p.name}的魂魄。\n`);
+      w.d.move.teleport(p, ghostRoom, null, `一道模糊的身影從虛空中浮現，那是${p.name}的魂魄。\n`);
+    } else {
+      // v124 fanren 世界沒有 ghost 區：神魂由天地靈氣牽引到死亡同區／位面的安全地帶，不再送進不存在的 ghost/entry。
+      const safe = this.reviveRoom(p);
+      const planeLabel = PLANE_LABELS[planeOfId(safe?.zone) || planeOfPlayer(p)] || null;
+      const placeTxt = safe?.name || '安全之地';
+      p.tell(`
+{HIB}你的意識被抽離身體，${planeLabel ? `${planeLabel}的` : ''}天地靈氣牽引著你的神魂，飄向【${placeTxt}】。{NOR}
+${lost}
+{HIY}在【${placeTxt}】往任一方向走動（或重新登入）即可還陽。{NOR}
+`);
+      if (safe && safe !== room) w.d.move.teleport(p, safe, null, `一道微光閃過，${p.name}的魂魄在【${placeTxt}】凝聚成形。\n`);
+    }
     w.d.login.save(p);
   },
 
@@ -91,7 +137,9 @@ ${lost}
         return pool[0];
       }
     }
-    return w.room(p.recall) || w.room('w-lingjie-tianyuan/feisheng-platform') || w.room('village/temple');
+    // v124：同區沒有安全點時依死亡／角色位面退回對應起點（人界／靈界／仙界），不再一律退回靈界飛昇台。
+    const plane = planeOfPlayer(p) || 'lingjie';
+    return w.room(p.recall) || w.room(fallbackRoomId(p, plane)) || w.room('village/temple');
   },
 
   revive(p) {

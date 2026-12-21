@@ -1,42 +1,44 @@
 // v119：仙界篇「冥寒仙府現世」、無常盟面具系統、三界開局與仙界雙修女角內容模組。
 // 房間以 zone 本地 id 定義並補充至既有仙界十界域（延遲掛載，不影響靈界／人界既有存檔）。
 export const MINGHAN_ROOM_DEFS = Object.freeze({
-  'w-xianjie-linghuan': [
+  // v124：舊紅月島／黑風房併入黑風海域（w-xianjie-heifeng），原靈寰界 5 房舊址已補新房。
+  'w-xianjie-heifeng': [
     {
       id: 'hongyue-gongshuhong-fort', name: '紅月島・公輸鴻堡', flags: ['outdoor', 'boss-room'],
-      coords: [-9, 4, 0], edges: [['hongyue-gongshuhong-fort', 'luopo-valley']],
+      coords: [-35, 17, 0], edges: [['hongyue-ancient-cave', 'hongyue-gongshuhong-fort']],
       desc: '紅月島最深處的公輸鴻堡，堡牆以血紋異石砌成，海霧中紅月倒影如血。島主公輸鴻與伏凌宗援兵踞堡而守，無常盟紅級成員蛟三正集結人手破護島大陣。',
       details: { 地勢: '公輸鴻堡孤懸紅月島東崖，三面環海，護島大陣罩住全堡。', 傳聞: 'Event 01：與蛟三、蛟八、蛟九、蛟十六合力圍殺島主公輸鴻，可奪其遺寶與紅級功勳。' },
     },
-  ],
-  'w-xianjie-beihan': [
     {
       id: 'bingji-island-dange', name: '冰極島・平遙子丹閣', flags: ['outdoor', 'boss-room'],
-      coords: [-9, 12, 0], edges: [['bingji-island-dange', 'beihan-plaza']],
+      coords: [-37, 17, 0], edges: [['heifeng-west-route', 'bingji-island-dange'], ['bingji-island-dange', 'shengkui-outer-isles']],
       desc: '北寒海域冰極島上，北寒仙宮秘點的丹閣終年寒霧繚繞；丹閣主人平遙子為仙宮頂尖地丹師，閣中丹爐未熄，異香與寒氣一同自窗縫滲出。',
-      details: { 地勢: '丹閣立於冰極島北崖，只有一條冰橋與外海相連。', 傳聞: 'Event 05：潛入冰極島滅殺平遙子奪丹爐，撤離時將遭金仙古傑化身跨空追殺。' },
+      details: { 地勢: '丹閣立於冰極島北崖，經黑風西航道與冰極島外港相連。', 傳聞: 'Event 05：潛入冰極島滅殺平遙子奪丹爐，撤離時將遭金仙古傑化身跨空追殺。' },
     },
     {
       id: 'shengkui-outer-isles', name: '聖傀門外圍群島', flags: ['outdoor', 'boss-room'],
-      coords: [2, 11, 0], edges: [['shengkui-beihan-post', 'shengkui-outer-isles']],
+      coords: [-38, 17, 0], edges: [['shengkui-outer-isles', 'shengkui-forbidden-gate']],
       desc: '聖傀門外圍群島礁石錯落，傀影與仙光在各島之間此起彼落；十方樓與伏凌宗的修士正圍攻各島，聖傀門弟子死守不退。',
       details: { 地勢: '群島環抱聖傀門禁地，是外圍最後一道屏障。', 傳聞: 'Event 02／06：合力守島、斬殺方磐與重鑾，可奪金仙傀儡與第二枚無常面具。' },
     },
     {
       id: 'shengkui-forbidden-gate', name: '聖傀門禁地門口', flags: ['outdoor', 'boss-room'],
-      coords: [3, 11, 0], edges: [['shengkui-forbidden-gate', 'shengkui-outer-isles']],
+      coords: [-39, 17, 0], edges: [],
       desc: '聖傀門禁地石門上有萬傀浮雕，白奉義與數名白家舊部守於門前；方磐師兄重鑾正率伏凌宗精銳強攻，門內隱約可見金仙傀儡煉造台。',
       details: { 地勢: '禁地門口背山面海，石門內即是聖傀門千年傀庫。', 傳聞: 'Event 06：滅殺重鑾奪取【金仙傀儡】，門後可遇冷焰老祖得《大周天星元功》半部。' },
     },
+  ],
+  // v124：舊北寒 9 房冥寒仙府建築併入冥寒仙府板塊（w-xianjie-minghan），與新 24 房去重整合。
+  'w-xianjie-minghan': [
     {
       id: 'minghan-abyss-upper', name: '冥寒深淵・上層遺骸灘', flags: ['outdoor', 'boss-room'],
-      coords: [-1, 10, -1], edges: [['taiyi-seal-cave', 'minghan-abyss-upper']],
+      coords: [-38, 9, -1], edges: [['taiyi-seal-cave', 'minghan-abyss-upper']],
       desc: '自太乙灰仙封印窟逐級而下，冥寒深淵上層是一片骸骨灘；上古巨獸與仙修的殘骸層層堆疊，深淵寒氣如刀，隱有灰色霧氣自底層翻湧而上。',
       details: { 地勢: '上層遺骸灘位於封印窟正下方，再往下便是深淵底部。', 傳聞: 'Event 08：與魔光下潛深淵底部，發現巨鼠與太乙灰仙遺骸。' },
     },
     {
       id: 'minghan-abyss-bottom', name: '冥寒深淵底部・太乙灰仙塚', flags: ['outdoor', 'boss-room'],
-      coords: [-1, 10, -2], edges: [['minghan-abyss-upper', 'minghan-abyss-bottom']],
+      coords: [-38, 9, -2], edges: [['minghan-abyss-upper', 'minghan-abyss-bottom']],
       desc: '深淵底部寒霧凝成實質，一具巨大的巨鼠遺骸與太乙灰仙屍體並陳於寒玉之上；灰仙遺威未散，太乙噬金仙的噬金之氣自暗處襲來，更有青狐族大羅強者冷眼旁觀。',
       details: { 地勢: '深淵底部四壁無路，唯上方可回上層遺骸灘。', 傳聞: 'Event 08：金童吞噬巨鼠得【巨鼠尾骨】，魔光煉化太乙灰仙屍體，三方合力擊殺太乙噬金仙。' },
     },
@@ -63,8 +65,8 @@ export const MINGHAN_EXTRA_SPAWNS = Object.freeze([
   ['w-xianjie-beihan', 'bailiyan-peak', 'xueying'],
   ['w-xianjie-beihan', 'bailiyan-peak', 'xiaojinhan'],
   ['w-xianjie-beihan', 'zhulong-council', 'ouyang-kuishan'],
-  ['w-xianjie-beihan', 'years-lamp-terrace', 'rehuo-xianzun'],
-  ['w-xianjie-beihan', 'coldmarrow-corridor', 'jingyang-shangren'],
+  ['w-xianjie-minghan', 'years-lamp-terrace', 'rehuo-xianzun'],
+  ['w-xianjie-minghan', 'coldmarrow-corridor', 'jingyang-shangren'],
 ]);
 
 const Q = (zone, key, def) => {
@@ -81,64 +83,65 @@ const Q = (zone, key, def) => {
 };
 
 export const MINGHAN_NPCS = Object.freeze({
-  'w-xianjie-linghuan': Object.freeze([
-    Q('w-xianjie-linghuan', 'gongshuhong', {
+  'w-xianjie-heifeng': Object.freeze([
+    // v124：原 red moon island 房已併入黑風海域。
+    Q('w-xianjie-heifeng', 'gongshuhong', {
       name: '公輸鴻', title: '紅月島島主・真仙圓滿', level: 2280, flags: ['boss', 'main'],
       aliases: ['公輸鴻', '公输鸿', 'hongyue-island-lord'],
       desc: '紅月島島主公輸鴻，真仙圓滿修為，府中藏盡紅月海域奇珍；他勾結伏凌宗，對無常盟的追殺早有防備。',
       drops: ['xian/gongshuhong-yibao', 'xian/langxian-yunshi'],
     }),
-    Q('w-xianjie-linghuan', 'lukun', {
+    Q('w-xianjie-heifeng', 'lukun', {
       name: '陸坤', title: '無常盟蛟九・蛟三舊部', level: 2140, flags: ['guide'],
       aliases: ['蛟九', '陸坤'],
       desc: '陸坤慵懶倚在堡外礁石上，自稱蛟九，是蛟三手下最老資格的幫手之一。',
     }),
-    Q('w-xianjie-linghuan', 'lumo', {
+    Q('w-xianjie-heifeng', 'lumo', {
       name: '陸墨', title: '無常盟蛟十六', level: 2100, flags: ['guide'],
       aliases: ['蛟十六', '陸墨'],
       desc: '陸墨沉默寡言，手中把玩著一柄無鋒短刃，江湖代號蛟十六。',
     }),
-    Q('w-xianjie-linghuan', 'jiaoba', {
+    Q('w-xianjie-heifeng', 'jiaoba', {
       name: '蛟八', title: '無常盟青級暗殺手', level: 2120, flags: ['guide'],
       desc: '蛟八身形隱在紅月影裡，是蛟三召集的刺殺好手。',
     }),
-  ]),
-  'w-xianjie-beihan': Object.freeze([
-    Q('w-xianjie-beihan', 'pingyaozi', {
+    Q('w-xianjie-heifeng', 'pingyaozi', {
       name: '平遙子', title: '冰極島・北寒仙宮頂尖地丹師', level: 2580, flags: ['boss', 'main'],
       aliases: ['平遙子', '平遥子'],
       desc: '平遙子一身丹香混著寒氣，指間丹火不熄；他為北寒仙宮煉製太乙、金仙高階丹藥，丹閣中藏盡丹方與成丹。',
       drops: ['xian/pingyaozi-danlu'],
     }),
-    Q('w-xianjie-beihan', 'gujie-huashen', {
+    Q('w-xianjie-heifeng', 'gujie-huashen', {
       name: '古傑化身', title: '金仙・北寒仙宮執法化身', level: 2720, flags: ['boss', 'main'],
       aliases: ['古傑', '古杰化身'],
       desc: '金仙古傑的化身跨空而至，周身金仙壓制如實質山嶽，一掌拍落便令冰極島寒霧凝結成牆。',
       drops: ['xian/langxian-yunshi'],
     }),
-    Q('w-xianjie-beihan', 'xuehan', {
+    Q('w-xianjie-heifeng', 'xuehan', {
       name: '血寒', title: '金仙初期・冥寒血道奪寶者', level: 2420, flags: ['boss', 'main'],
       aliases: ['血寒'],
       desc: '血寒一身血道煞氣，北寒海域中專挑冥寒仙府現世的亂局劫殺奪寶，是追蹤島主之女必除的攔路強敵。',
       drops: ['xian/langxian-yunshi'],
     }),
-    Q('w-xianjie-beihan', 'fangpan', {
+    Q('w-xianjie-heifeng', 'fangpan', {
       name: '方磐', title: '真仙圓滿／金仙初・伏凌宗宿敵', level: 2380, flags: ['boss', 'main'],
       aliases: ['方磐', '方盘'],
       desc: '方磐一身伏凌宗玄煞劍意，陰險狡詐，與師兄重鑾先後與你爆發奪寶衝突。',
       drops: ['xian/wuchang-mask-hou-shiyi'],
     }),
-    Q('w-xianjie-beihan', 'sunke', {
+    Q('w-xianjie-heifeng', 'sunke', {
       name: '孫克', title: '真仙後期・燭龍道探險隊', level: 2250, flags: ['guide'],
       desc: '孫克是燭龍道冥寒仙府探險隊的老練修士，對北寒勢力角力與外圍地形如數家珍。',
       asks: { 冥寒仙府: '仙府八房立體副本，外殿往東是寒髓冰廊；再深處有歲月神燈台與太乙灰仙封印窟。' },
     }),
-    Q('w-xianjie-beihan', 'chongluan', {
+    Q('w-xianjie-heifeng', 'chongluan', {
       name: '重鑾', title: '金仙初期・方磐師兄', level: 2620, flags: ['boss', 'main'],
       aliases: ['重鑾', '重銮'],
       desc: '重鑾踏著傀影而來，師兄弟二人皆是北寒宿敵；其腰間懸著一具流轉金光的傀儡核心。',
       drops: ['xian/jinxian-puppet-core', 'xian/dazhoutian-xingyuan-gong'],
     }),
+  ]),
+  'w-xianjie-beihan': Object.freeze([
     Q('w-xianjie-beihan', 'xueying', {
       name: '雪鶯', title: '北寒仙宮副宮主・太乙中期', level: 3080, gender: 'female', flags: ['boss'],
       aliases: ['雪鶯', '雪莺'],
@@ -157,26 +160,28 @@ export const MINGHAN_NPCS = Object.freeze({
       desc: '歐陽奎山本是燭龍道金仙，卻倒向蕭晉寒參與圍剿道主百里炎。',
       drops: ['xian/langxian-yunshi'],
     }),
-    Q('w-xianjie-beihan', 'rehuo-xianzun', {
+  ]),
+  'w-xianjie-minghan': Object.freeze([
+    Q('w-xianjie-minghan', 'rehuo-xianzun', {
       name: '熱火仙尊', title: '冥寒仙府・隱世火道大能', level: 3420, flags: ['guide', 'main'],
       aliases: ['熱火仙尊', '热火仙尊'],
       desc: '熱火仙尊性情古怪卻極有義氣，一身火道陣道修為深不可測；他於歲月神燈台與冥寒仙府深處多次提點來者。',
       asks: { 冥寒仙府: '仙府深處玄冰重水與歲月神燈並存，太乙遺產不少，陷阱亦不少。', 歲月塔: '歲月神燈台曾鎮住時光亂流，往深處走可尋太乙灰仙遺塚。' },
       drops: ['xian/langxian-yunshi'],
     }),
-    Q('w-xianjie-beihan', 'jingyang-shangren', {
+    Q('w-xianjie-minghan', 'jingyang-shangren', {
       name: '景陽上人', title: '金仙後期・仙界散修大能', level: 2660, flags: ['guide'],
       aliases: ['景陽上人', '景阳上人'],
       desc: '景陽上人博識古修秘聞，於冥寒仙府與你短暫合作破禁，言談間盡是上古仙府掌故。',
       asks: { 冥寒仙府: '冥寒仙君乃上古大羅強者，府中禁制多以玄冰與時間二道相合。' },
     }),
-    Q('w-xianjie-beihan', 'taiyi-shijinxian', {
+    Q('w-xianjie-minghan', 'taiyi-shijinxian', {
       name: '太乙噬金仙', title: '太乙後期・噬金古仙', level: 3260, flags: ['boss', 'main'],
       aliases: ['噬金仙', '太乙噬金仙'],
       desc: '太乙噬金仙自深淵寒霧中撲出，吞噬金鐵與法則護盾如食五穀；牠循巨鼠遺骸的氣味而來。',
       drops: ['xian/jushu-weigu', 'xian/taiyi-gray-remains'],
     }),
-    Q('w-xianjie-beihan', 'qinghu-daluo', {
+    Q('w-xianjie-minghan', 'qinghu-daluo', {
       name: '青狐族大羅', title: '青狐族・大羅境強者', level: 3780, flags: ['boss'],
       aliases: ['青狐族大羅'],
       desc: '深淵之底忽有青影浮現，青狐族大羅強者一現身便震懾四方，寒霧為之退散；祂只是淡淡看了一眼，便隱入虛空。',
@@ -352,11 +357,11 @@ export const XIANJIE_STYLE_LABELS = Object.freeze({ 'lunhui-sheng': '輪迴殿�
 
 // 無常盟面具任務池（青級／紅級；均可於仙界任意非戰鬥房隨時派發）。
 export const WUCHANG_QUESTS = Object.freeze([
-  { id: 'q-hongyue-island', tier: '紅', name: '紅月島圍殺公輸鴻', issuer: '蛟三（甘九真）', minLevel: 2180, target: 'gongshuhong', targetName: '公輸鴻', room: 'w-xianjie-linghuan/hongyue-gongshuhong-fort', rewardXianyuan: 420, rewardItems: ['xian/langxian-yunshi', 'xian/gongshuhong-yibao'], points: 50, desc: '集結蛟八、蛟九、蛟十六共赴紅月島，合力破除護島大陣圍殺島主公輸鴻。' },
-  { id: 'q-shengkui-defense', tier: '紅', name: '聖傀門防禦戰・奪取面具', issuer: '麟三（雲霓）', minLevel: 2260, target: 'fangpan', targetName: '方磐', room: 'w-xianjie-beihan/shengkui-outer-isles', rewardXianyuan: 360, rewardItems: ['xian/wuchang-mask-hou-shiyi'], points: 40, desc: '應麟三招募馳援聖傀門防禦大戰；於混戰中斬殺敵對無常盟修士，奪取第二枚青級面具「貉十一」。' },
-  { id: 'q-minghan-assassinate', tier: '青', name: '冥寒大陸刺殺煉丹師', issuer: '麟九（熊山）', minLevel: 2320, target: 'pingyaozi', targetName: '平遙子', room: 'w-xianjie-beihan/bingji-island-dange', rewardXianyuan: 300, rewardItems: ['xian/langxian-yunshi'], points: 30, desc: '麟九以三百仙元石＋琅銑雲石重金相邀，與麟十七共赴冥寒大陸刺殺神秘煉丹師；事後驚覺目標竟是天庭仙宮人員。' },
+  { id: 'q-hongyue-island', tier: '紅', name: '紅月島圍殺公輸鴻', issuer: '蛟三（甘九真）', minLevel: 2180, target: 'gongshuhong', targetName: '公輸鴻', room: 'w-xianjie-heifeng/hongyue-gongshuhong-fort', rewardXianyuan: 420, rewardItems: ['xian/langxian-yunshi', 'xian/gongshuhong-yibao'], points: 50, desc: '集結蛟八、蛟九、蛟十六共赴紅月島，合力破除護島大陣圍殺島主公輸鴻。' },
+  { id: 'q-shengkui-defense', tier: '紅', name: '聖傀門防禦戰・奪取面具', issuer: '麟三（雲霓）', minLevel: 2260, target: 'fangpan', targetName: '方磐', room: 'w-xianjie-heifeng/shengkui-outer-isles', rewardXianyuan: 360, rewardItems: ['xian/wuchang-mask-hou-shiyi'], points: 40, desc: '應麟三招募馳援聖傀門防禦大戰；於混戰中斬殺敵對無常盟修士，奪取第二枚青級面具「貉十一」。' },
+  { id: 'q-minghan-assassinate', tier: '青', name: '冥寒大陸刺殺煉丹師', issuer: '麟九（熊山）', minLevel: 2320, target: 'pingyaozi', targetName: '平遙子', room: 'w-xianjie-heifeng/bingji-island-dange', rewardXianyuan: 300, rewardItems: ['xian/langxian-yunshi'], points: 30, desc: '麟九以三百仙元石＋琅銑雲石重金相邀，與麟十七共赴冥寒大陸刺殺神秘煉丹師；事後驚覺目標竟是天庭仙宮人員。' },
   { id: 'q-island-search', tier: '青', name: '尋找島主之女陸雨晴', issuer: '北寒仙宮線索', minLevel: 2380, target: 'xuehan', targetName: '血寒', room: 'w-xianjie-beihan/beihan-palace-outer', rewardXianyuan: 240, rewardItems: [], points: 25, desc: '追蹤失蹤的島主之女陸雨晴，擊退沿途截殺的血寒等敵修並護送其脫險。' },
-  { id: 'q-shifang-defense', tier: '青', name: '十方樓防禦戰', issuer: '麟九（熊山）', minLevel: 2540, target: 'chongluan', targetName: '重鑾', room: 'w-xianjie-beihan/shengkui-forbidden-gate', rewardXianyuan: 280, rewardItems: ['xian/langxian-yunshi'], points: 30, desc: '合力守島滅殺十方樓與伏凌宗來敵，掩護白素媛與白家舊部。' },
+  { id: 'q-shifang-defense', tier: '青', name: '十方樓防禦戰', issuer: '麟九（熊山）', minLevel: 2540, target: 'chongluan', targetName: '重鑾', room: 'w-xianjie-heifeng/shengkui-forbidden-gate', rewardXianyuan: 280, rewardItems: ['xian/langxian-yunshi'], points: 30, desc: '合力守島滅殺十方樓與伏凌宗來敵，掩護白素媛與白家舊部。' },
   { id: 'q-tianting-hunt', tier: '紅', name: '反獵天庭追兵', issuer: '蛟三（甘九真）／狐三', minLevel: 3050, target: 'suliu', targetName: '蘇流', room: 'w-xianjie-manhuang/minghan-outer-battlefield', rewardXianyuan: 600, rewardItems: ['xian/tianting-space-coord'], points: 80, desc: '與狐三、碧佘仙子並肩迎戰天庭追兵三強，擊退後奪取天庭空間座標情報。' },
 ]);
 export const WUCHANG_TRADE = Object.freeze([
@@ -370,13 +375,13 @@ export const WUCHANG_TRADE = Object.freeze([
 
 // 冥寒仙府現世：九大指定任務事件。
 export const MINGHAN_EVENTS = Object.freeze([
-  { no: 1, id: 'e1', name: '紅月島圍殺公輸鴻', levels: 'L2180+', room: 'w-xianjie-linghuan/hongyue-gongshuhong-fort', minLevel: 2180, kills: ['gongshuhong'], rewardItems: ['xian/gongshuhong-yibao', 'xian/langxian-yunshi'], rewardXianyuan: 200, partner: 'ganjiuzhen', desc: '蛟三集結蛟八、蛟九、蛟十六與玩家共赴紅月島，合力破除護島大陣圍殺島主公輸鴻。' },
-  { no: 2, id: 'e2', name: '聖傀門防禦戰・奪取「貉十一」面具', levels: 'L2260+', room: 'w-xianjie-beihan/shengkui-outer-isles', minLevel: 2260, kills: ['fangpan'], rewardItems: ['xian/wuchang-mask-hou-shiyi'], rewardXianyuan: 120, mask: '貉十一', desc: '應麟三（雲霓）招募馳援聖傀門防禦大戰；於多方混戰中斬殺敵對修士，奪取青級面具「貉十一」。' },
-  { no: 3, id: 'e3', name: '冥寒大陸刺殺煉丹師（天庭暗線）', levels: 'L2320+', room: 'w-xianjie-beihan/bingji-island-dange', minLevel: 2320, kills: ['pingyaozi'], rewardItems: ['xian/langxian-yunshi'], rewardXianyuan: 300, desc: '麟九（熊山）以三百仙元石＋琅銑雲石重金相邀刺殺神秘煉丹師；事後驚覺目標竟是天庭仙宮人員。' },
+  { no: 1, id: 'e1', name: '紅月島圍殺公輸鴻', levels: 'L2180+', room: 'w-xianjie-heifeng/hongyue-gongshuhong-fort', minLevel: 2180, kills: ['gongshuhong'], rewardItems: ['xian/gongshuhong-yibao', 'xian/langxian-yunshi'], rewardXianyuan: 200, partner: 'ganjiuzhen', desc: '蛟三集結蛟八、蛟九、蛟十六與玩家共赴紅月島，合力破除護島大陣圍殺島主公輸鴻。' },
+  { no: 2, id: 'e2', name: '聖傀門防禦戰・奪取「貉十一」面具', levels: 'L2260+', room: 'w-xianjie-heifeng/shengkui-outer-isles', minLevel: 2260, kills: ['fangpan'], rewardItems: ['xian/wuchang-mask-hou-shiyi'], rewardXianyuan: 120, mask: '貉十一', desc: '應麟三（雲霓）招募馳援聖傀門防禦大戰；於多方混戰中斬殺敵對修士，奪取青級面具「貉十一」。' },
+  { no: 3, id: 'e3', name: '冥寒大陸刺殺煉丹師（天庭暗線）', levels: 'L2320+', room: 'w-xianjie-heifeng/bingji-island-dange', minLevel: 2320, kills: ['pingyaozi'], rewardItems: ['xian/langxian-yunshi'], rewardXianyuan: 300, desc: '麟九（熊山）以三百仙元石＋琅銑雲石重金相邀刺殺神秘煉丹師；事後驚覺目標竟是天庭仙宮人員。' },
   { no: 4, id: 'e4', name: '尋找島主之女陸雨晴', levels: 'L2380+', room: 'w-xianjie-beihan/beihan-palace-outer', minLevel: 2380, kills: ['xuehan'], rewardItems: ['xian/pingyaozi-danlu'], rewardXianyuan: 150, partner: 'luyuqing', desc: '追蹤並解救失蹤的島主之女陸雨晴，擊退沿途截殺的血寒等敵修並護送其脫險。' },
-  { no: 5, id: 'e5', name: '冰極島斬平遙子・抗金仙古傑化身', levels: 'L2460+', room: 'w-xianjie-beihan/bingji-island-dange', minLevel: 2460, kills: ['pingyaozi', 'gujie-huashen'], rewardItems: ['xian/langxian-yunshi'], rewardXianyuan: 260, desc: '潛入冰極島滅殺北寒仙宮頂尖地丹師平遙子，撤離時遭金仙古傑化身跨空追殺，苦戰取勝。' },
-  { no: 6, id: 'e6', name: '合守靈島・救白素媛・得《大周天星元功》與金仙傀儡', levels: 'L2540+', room: 'w-xianjie-beihan/shengkui-forbidden-gate', minLevel: 2540, kills: ['chongluan'], rewardItems: ['xian/dazhoutian-xingyuan-gong', 'xian/jinxian-puppet-core'], rewardXianyuan: 240, desc: '與麟九合力守島滅殺十方樓三名真仙；救下白素媛、重逢白奉義，於禁地門口遇冷焰老祖獲授《大周天星元功》半部，再滅重鑾奪金仙傀儡。' },
+  { no: 5, id: 'e5', name: '冰極島斬平遙子・抗金仙古傑化身', levels: 'L2460+', room: 'w-xianjie-heifeng/bingji-island-dange', minLevel: 2460, kills: ['pingyaozi', 'gujie-huashen'], rewardItems: ['xian/langxian-yunshi'], rewardXianyuan: 260, desc: '潛入冰極島滅殺北寒仙宮頂尖地丹師平遙子，撤離時遭金仙古傑化身跨空追殺，苦戰取勝。' },
+  { no: 6, id: 'e6', name: '合守靈島・救白素媛・得《大周天星元功》與金仙傀儡', levels: 'L2540+', room: 'w-xianjie-heifeng/shengkui-forbidden-gate', minLevel: 2540, kills: ['chongluan'], rewardItems: ['xian/dazhoutian-xingyuan-gong', 'xian/jinxian-puppet-core'], rewardXianyuan: 240, desc: '與麟九合力守島滅殺十方樓三名真仙；救下白素媛、重逢白奉義，於禁地門口遇冷焰老祖獲授《大周天星元功》半部，再滅重鑾奪金仙傀儡。' },
   { no: 7, id: 'e7', name: '蕭晉寒聯八大金仙圍剿百里炎', levels: 'L2680+', room: 'w-xianjie-beihan/bailiyan-peak', minLevel: 2680, kills: ['ouyang-kuishan'], rewardItems: ['xian/langxian-yunshi'], rewardXianyuan: 320, desc: '北寒仙宮宮主蕭晉寒聯合副宮主雪鶯與八名燭龍道金仙設局圍攻道主百里炎；百里炎爆發大羅真身反撲，玩家護送呼言道人脫身並奪宗門秘藏。' },
-  { no: 8, id: 'e8', name: '深淵底部・金童吞巨鼠・魔光煉太乙灰仙', levels: 'L2850+', room: 'w-xianjie-beihan/minghan-abyss-bottom', minLevel: 2850, kills: ['taiyi-shijinxian'], rewardItems: ['xian/jushu-weigu', 'xian/taiyi-gray-remains'], rewardXianyuan: 380, pet: 'shijin', desc: '與魔光下潛深淵底部，發現太乙灰仙屍體與上古巨鼠遺骸；金童吞噬巨鼠遺骸得巨鼠尾骨，魔光趁勢煉化太乙灰仙屍體，三方合力擊殺太乙噬金仙。' },
+  { no: 8, id: 'e8', name: '深淵底部・金童吞巨鼠・魔光煉太乙灰仙', levels: 'L2850+', room: 'w-xianjie-minghan/minghan-abyss-bottom', minLevel: 2850, kills: ['taiyi-shijinxian'], rewardItems: ['xian/jushu-weigu', 'xian/taiyi-gray-remains'], rewardXianyuan: 380, pet: 'shijin', desc: '與魔光下潛深淵底部，發現太乙灰仙屍體與上古巨鼠遺骸；金童吞噬巨鼠遺骸得巨鼠尾骨，魔光趁勢煉化太乙灰仙屍體，三方合力擊殺太乙噬金仙。' },
   { no: 9, id: 'e9', name: '助狐三與碧佘仙子力戰天庭三強', levels: 'L3050+', room: 'w-xianjie-manhuang/minghan-outer-battlefield', minLevel: 3050, kills: ['chilong', 'suliu', 'gongshutian'], rewardItems: ['xian/tianting-space-coord'], rewardXianyuan: 500, desc: '與狐三、碧佘仙子並肩作戰，正面迎戰天庭追兵三大強者蚩融、蘇流、公輸天，擊退天庭精銳並奪得天庭空間座標情報。' },
 ]);

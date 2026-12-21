@@ -65,7 +65,7 @@ test('v121 無常盟六大拍賣會與 T1–T6 全品項清冊：81 品、四大
   assert.equal(XIANJIE_ROOM_COUNT, 369);
   assert.deepEqual(w.validate(), []);
   assert.equal(WUCHANG_FOE_KEYS.length, 6);
-  const foeLevels = { 'w-xianjie-linghuan/wc-jiexiu-t1': 2200, 'w-xianjie-beihan/wc-jiexiu-t2': 2340, 'w-xianjie-jinyuan/wc-jiexiu-t3': 2780, 'w-xianjie-zhongtu/wc-jiexiu-t4': 3450, 'w-xianjie-huijie/wc-jiexiu-t5': 4300, 'w-xianjie-tianting/wc-jiexiu-t6': 4590 };
+  const foeLevels = { 'w-xianjie-heifeng/wc-jiexiu-t1': 2200, 'w-xianjie-beihan/wc-jiexiu-t2': 2340, 'w-xianjie-jinyuan/wc-jiexiu-t3': 2780, 'w-xianjie-zhongtu/wc-jiexiu-t4': 3450, 'w-xianjie-huijie/wc-jiexiu-t5': 4300, 'w-xianjie-tianting/wc-jiexiu-t6': 4590 };
   for (const [id, lv] of Object.entries(foeLevels)) {
     assert.ok(w.protos.has(id), `截胡劫修 ${id}`);
     assert.equal(w.protos.get(id)._v121, true);

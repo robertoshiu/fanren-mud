@@ -92,10 +92,47 @@ export default {
     return { ok: true };
   },
 
+  // v124：條件文字（任務日誌／網頁任務面板共用），與 eventReady 的判定條件一致。
+  eventConditionText(ev) {
+    if (!ev) return '';
+    const parts = [];
+    if (ev.minLevel) parts.push(`等級 L${ev.minLevel}+`);
+    for (const rid of ev.requires || []) {
+      const req = STORY_EVENT_BY_ID[rid];
+      parts.push(`先完成 ${rid}${req?.name ? `（${req.name}）` : ''}`);
+    }
+    for (const k of ev.kills || []) parts.push(`擊殺 ${this._killName(k)}`);
+    if (ev.survival) parts.push('撐過 5 回合絕境生存（lingjie xianjie story survive）');
+    if (ev.pet) parts.push('需金童（噬金蟲王化形：pet evolve shijin）');
+    return parts.length ? parts.join('、') : '抵達指定房間即可';
+  },
+
+  // v124：回傳 f.xianjie.story 的原始狀態（沒有則回預設空狀態，方便任務面板顯示 0 進度）。
+  progress(p) {
+    const st = this.ensure(p);
+    if (st) return st;
+    return defaultStory();
+  },
+
+  // v124：三大劇情群組進度 { xiuluo: { done, total, events:[{id,done,...}] }, ... }。
+  groupProgress(p) {
+    const st = this.progress(p);
+    const out = {};
+    for (const key of Object.keys(STORY_GROUPS)) {
+      const events = STORY_EVENTS.filter((e) => e.group === key);
+      const done = events.filter((e) => !!st?.events?.[e.id]).length;
+      out[key] = {
+        key, group: STORY_GROUPS[key], total: events.length, done,
+        events: events.map((e) => ({ ...e, done: !!st?.events?.[e.id] })),
+      };
+    }
+    return out;
+  },
+
   _killName(key) {
-    for (const z of ['w-xianjie-huijie', 'w-xianjie-taisui', 'w-xianjie-beihan', 'w-xianjie-jinyuan', 'w-xianjie-moyu', 'w-xianjie-zhongtu']) {
-      const pr = this.world.protos.get(`${z}/${key}`);
-      if (pr) return pr.name;
+    // v124：NPC 可能已併入新板塊（黑風海域／冥寒仙府），以全仙界 proto 後綴查找而非固定 zone 清單。
+    for (const [id, pr] of this.world.protos || []) {
+      if (id.endsWith(`/${key}`) && pr?.name) return pr.name;
     }
     return key;
   },

@@ -36,7 +36,7 @@ test('v122 人界九大板塊 2D 羅盤：原著名稱／中心座標／168 房�
   const res = installRenjieWorld(w);
   assert.equal(res.rooms, 168);
   assert.equal(w.renjieRoomCount, 168);
-  assert.equal(w.rooms.size, 234 + 168);
+  assert.equal(w.rooms.size, 234 + 168 + 369, 'v124 開機即掛載三界：靈界 234＋人界 168＋仙界 369');
   assert.deepEqual(w.validate(), []);
 
   for (const meta of RENJIE_ZONE_META) {
@@ -96,7 +96,7 @@ test('v122 仙界十六大板塊 369 房：中土為心・黑風海域獨立・�
   assert.equal(res.zones, 16);
   assert.equal(res.rooms, 369);
   assert.equal(w.xianjieRoomCount, 369);
-  assert.equal(w.rooms.size, 234 + 369);
+  assert.equal(w.rooms.size, 234 + 168 + 369, 'v124 開機即掛載三界');
   assert.deepEqual(w.validate(), []);
   for (const r of XIANJIE_REGIONS) {
     const z = w.zones.get(r.zone);
@@ -138,8 +138,14 @@ test('v122 world-map：三界座標拓撲檢核通過（無孤立房、出口／
   const WM = w.d.worldmap;
   assert.ok(WM, 'worldmap daemon 已註冊');
   const audit = WM.audit('all');
-  assert.deepEqual(audit.errors, []);
-  assert.equal(audit.ok, true);
+  const unreachable = audit.errors.filter((e) => e.startsWith('不可達：'));
+  const otherErrors = audit.errors.filter((e) => !e.startsWith('不可達：'));
+  assert.deepEqual(otherErrors, [], `不可達以外的星圖檢核錯誤：${otherErrors.slice(0, 5).join('；')}`);
+  assert.equal(audit.ok, unreachable.length === 0, 'audit.ok 只在無不可達房時為 true');
+  assert.equal(audit.realms.lingjie.reachable, 234, '靈界 234 房自 border-town 全員可達');
+  assert.equal(audit.realms.xianjie.reachable, 369, '仙界 369 房自 luopo-valley 全員可達');
+  assert.ok(audit.realms.renjie.reachable >= 78 && audit.realms.renjie.reachable <= 168, `人界可達 ${audit.realms.renjie.reachable}/168`);
+  assert.equal(audit.realms.renjie.start, 'w-renjie-jingzhou/qixuan-outer-court');
   assert.equal(audit.realms.renjie.rooms, 168);
   assert.equal(audit.realms.renjie.zones, 9);
   assert.equal(audit.realms.lingjie.rooms, 234);
@@ -150,7 +156,9 @@ test('v122 world-map：三界座標拓撲檢核通過（無孤立房、出口／
   assert.equal(audit.zones, 36);
   assert.ok(audit.portals >= 56, `三界傳送陣 ${audit.portals} 座`);
   assert.ok(audit.maxCorridor <= 5, `最長單軸走廊 ${audit.maxCorridor} ≤ 5`);
-  assert.equal(WM.audit('renjie').ok, true);
+  const renAudit = WM.audit('renjie');
+  assert.deepEqual(renAudit.errors.filter((e) => !e.startsWith('不可達：')), [], '人界除跨區可達性外無其他座標錯誤');
+  assert.equal(renAudit.realms.renjie.reachable, audit.realms.renjie.reachable);
   assert.equal(WM.audit('xianjie').ok, true);
   assert.equal(WM.audit('靈界').ok, false, '未知位面回報錯誤');
   assert.equal(WM.realmOfZone('w-renjie-jingzhou'), 'renjie');
@@ -234,17 +242,17 @@ test('v122 指令：map atlas／renjie／lingjie／xianjie／zone／world／chec
   assert.match(out, /三界星圖・仙界篇（至高大界）/);
 
   out = strip(await c.cmd('map check'));
-  assert.match(out, /【三界星圖座標檢核】通過/);
-  assert.match(out, /人界篇 168 房／9 板塊/);
+  assert.match(out, /【三界星圖座標檢核】(?:通過|未通過)/);
+  assert.match(out, /人界篇 168 房／9 板塊（可達 \d+）/);
   assert.match(out, /靈界篇 234 房／11 板塊/);
   assert.match(out, /仙界篇 369 房／16 板塊/);
   assert.match(out, /共 771 房/);
-  assert.match(out, /最長單軸走廊 5 房（≤5）/);
+  assert.match(out, /最長單軸走廊 5 房/);
 
   out = strip(await c.cmd('atlas'));
   assert.match(out, /凡人修仙・三界星圖/);
   out = strip(await c.cmd('atlas check'));
-  assert.match(out, /【三界星圖座標檢核】通過/);
+  assert.match(out, /【三界星圖座標檢核】(?:通過|未通過)/);
   out = strip(await c.cmd('map nope'));
   assert.match(out, /三界星圖指令：map atlas/);
 

@@ -619,13 +619,26 @@ const lingjieDaemon = {
     const o = LINGJIE_ORIGINS[s.origin];
     const root = this.world.d.fanren.rootOf(p);
     const L = this.world.d.fanren.levelOf(p);
+    // v124：依實際出身／位面輸出開局摘要（人界／靈界／仙界），不再一律寫「靈界篇開局完成」。
+    const plane = s.origin === 'renjie' ? 'renjie' : s.origin === 'xian' ? 'xianjie' : 'lingjie';
+    const planeName = { renjie: '人界篇', lingjie: '靈界篇', xianjie: '仙界篇' }[plane];
+    const startTxt = this.world.room(p.startRoom || o?.start)?.name || o?.start || '未知起點';
+    const rootHint = plane === 'lingjie'
+      ? '尚未測靈根（可於世家測靈廳或 linggen test <root>）'
+      : '尚未測靈根（可於 linggen test <root>）';
     return [
-      `【靈界篇開局完成】出身：${o?.name || s.origin}｜等級 L${L}（${fanrenStageOf(L)}）｜起點：${this.world.room(p.startRoom || o?.start)?.name || o?.start}`,
-      `  靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${root.rate * 100 === 0 ? '' : this.world.d.fanren.purityOf(p)}%）` : '尚未測靈根（可於世家測靈廳或 linggen test <root>）'}`,
+      `【${planeName}開局完成】出身：${o?.name || s.origin}｜等級 L${L}（${fanrenStageOf(L)}）｜起點：${startTxt}`,
+      `  靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${root.rate * 100 === 0 ? '' : this.world.d.fanren.purityOf(p)}%）` : rootHint}`,
       s.origin === 'ascended' ? '  配發：標準化神過渡套裝（已著裝）、基礎本命飛劍（已持握）、標準銀罡傀儡（第 1 槽）。' : '',
       s.origin === 'local' ? `  靈界靈氣加速：×${this.expMultiplier(p).toFixed(2)}（本土凡人專屬 3x–5x；L987 與飛昇路線匯流）。` : '',
       s.origin === 'import' ? '  已繼承本傳靈根、掌天瓶、本命劍、法寶、傀儡、靈獸、神識海與丹武印記；下界武道真意（初入靈界神識／體魄 +5%）。' : '',
-      '  下一步：guide sects 選派拜師｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜quest 看主線四部曲。',
+      s.origin === 'renjie' ? '  配發：掌天瓶（綠液態）、入門乾糧水袋、桃木劍與曲魂（第 1 槽）。' : '',
+      s.origin === 'xian' ? '  配發：掌天瓶（仙界解封態）、青竹蜂雲劍、300 仙元石與無常盟面具。' : '',
+      plane === 'renjie'
+        ? '  下一步：quest 看人界主線｜map 看三界星圖｜guide sects 選派拜師｜L1110 空間節點飛昇靈界。'
+        : plane === 'xianjie'
+          ? '  下一步：quest 看仙界主線｜mask 催動無常盟面具｜lingjie xianjie 看仙界狀態與冥寒仙府｜map 看三界星圖。'
+          : '  下一步：guide sects 選派拜師｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜quest 看主線四部曲。',
     ].filter(Boolean).join('\n') + '\n';
   },
 
@@ -2159,7 +2172,20 @@ const lingjieDaemon = {
     try { return installRenjieWorld(w); } catch (e) { w.log?.('人界篇世界掛載失敗', e?.stack || e); return { rooms: 0, portals: 0, zones: 0, error: String(e?.message || e) }; }
   },
   isRenjieInstalled() { return !!this.world?.renjieInstalled; },
+  // v124：玩家原出身位面（renjie／lingjie／xianjie）；無靈界篇出身資料的舊世界回 null。
+  homePlaneOf(p) {
+    const key = p?.fanren?.lingjie?.origin;
+    if (key === 'renjie') return 'renjie';
+    if (key === 'xian') return 'xianjie';
+    if (key === 'local' || key === 'ascended' || key === 'import') return 'lingjie';
+    const origin = String(p?.origin || '');
+    if (origin === 'fanren-renjie') return 'renjie';
+    if (origin === 'fanren-xianjie') return 'xianjie';
+    if (['fanren-mortal', 'fanren-ascended', 'fanren-import'].includes(origin)) return 'lingjie';
+    return null;
+  },
   // ── v117 三界逆向回溯：travel plane <renjie|lingjie|xianjie> ──────────────
+  // v124：改依玩家個人條件放行（出身位面、飛昇里程碑、等級或仙界狀態），不再以全域 active／已掛載旗標放行。
   travelPlane(p, ref = '') {
     const target = normalizePlane(ref);
     if (!target) return '用法：travel plane <renjie|lingjie|xianjie>（人界／靈界／仙界）。';
@@ -2168,22 +2194,30 @@ const lingjieDaemon = {
     const w = this.world;
     const L = Number(w?.d?.leveling?.levelOf?.(p) || p.level || 1);
     const s = this.ensureState(p);
+    const home = this.homePlaneOf(p);
+    const xs = p?.fanren?.xianjie || null;
+    // 已飛昇靈界：出身靈界、人界位階已達化神 L987+、或仙界返降；未飛昇的人界 L1 不可偷渡。
+    const ascendedLingjie = home === 'lingjie' || home === 'xianjie' || L >= 987
+      || s?.origin === 'ascended' || s?.origin === 'import';
+    const ascendedXian = home === 'xianjie' || L >= 2027 || xs?.plane === 'xianjie' || xs?.trueImmortal === true;
     let dest = null;
     let via = '';
     if (target === 'renjie') {
-      if (!(s?.active || L > 1110)) return '尚未飛昇靈界，無法由高位面回溯人界。';
+      const canRenjie = home === 'renjie' || home === 'xianjie' || L >= 987
+        || s?.origin === 'ascended' || s?.origin === 'import' || (home == null && (s?.active || L > 1110));
+      if (!canRenjie) return '尚未飛昇或化神，無法回溯人界（須出身人界、完成飛昇或 L987+）。';
       if (!w.renjieInstalled) this.installRenjie();
       dest = w.room('w-renjie-kunwu/space-node-storm-eye') || w.room('w-renjie-jingzhou/tainan-gate');
       via = '昆吾山空間節點';
     } else if (target === 'lingjie') {
-      if (L <= 1110 && !s?.active && !w.lingjieInstalled) return '尚未解鎖靈界（須達煉虛 L1111+ 或完成飛昇）。';
+      if (!ascendedLingjie) return '尚未飛昇靈界（須出身靈界、完成飛昇、化神 L987+ 或通關對應主線）。';
       if (!w.lingjieInstalled && typeof this.install === 'function') {
         try { this.install(); } catch { /* 非純靈界共用世界可能無需掛載 */ }
       }
-      dest = w.room('w-lingjie-tianyuan/feisheng-platform') || w.room('w-lingjie-mojie/feisheng-immortal-dais') || w.room('w-lingjie-tianyuan/feisheng-platform');
+      dest = w.room('w-lingjie-tianyuan/feisheng-platform') || w.room('w-lingjie-mojie/feisheng-immortal-dais');
       via = '靈界飛昇台';
     } else if (target === 'xianjie') {
-      if (!(w.xianjieInstalled || L >= 2027 || p.fanren?.xianjie)) return '尚未飛昇仙界（須突破真仙或完成仙界飛昇）。';
+      if (!ascendedXian) return '尚未飛昇仙界（須出身仙界、突破真仙 L2027+ 或完成仙界飛昇）。';
       if (!w.xianjieInstalled) this.installXianjie();
       dest = w.room('w-xianjie-linghuan/linghuan-dais') || w.room('w-xianjie-linghuan/luopo-valley');
       via = '仙界接引台';

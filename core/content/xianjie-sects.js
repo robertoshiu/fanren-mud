@@ -1,7 +1,7 @@
 // v114《凡人修仙傳・仙界篇》17 大門派與勢力資料＋十大界域設定＋核心角色設定。
 // 以 core/fanren-realms.js 的 IMMORTAL_SECTS（17 勢力）為單一真相，於此擴充入門條件、獨門絕學與角色。
 import { IMMORTAL_SECTS, XIANJIE_SPECIAL_NODES, IMMORTAL_REALMS } from '../fanren-realms.js';
-import { XIANJIE_SECT_ART_MAP } from './xianjie-arts.js';
+import { XIANJIE_SECT_ART_MAP, XIANJIE_SECT_FORCES } from './xianjie-arts.js';
 
 export const XIANJIE_SECT_COUNT = 17;
 export const XIANJIE_WORLD_NAME = '凡人修仙傳・仙界篇';
@@ -68,9 +68,9 @@ export const XIANJIE_CHARACTERS = Object.freeze([
   { id: 'baishuyuan', name: '白素媛', realm: '真仙後期 L2240', room: 'w-xianjie-beihan/baishuyuan-spring', note: '白奉義之後人，串聯燭龍道與聖傀門互助支線。' },
   { id: 'baifengyi', name: '白奉義', realm: '金仙後期 L2710', room: 'w-xianjie-beihan/shengkui-beihan-post', note: '聖傀門金仙副門主，精於仙傀煉製，蟹道人傀儡身溯源線索。' },
   { id: 'luoqinghai', name: '洛青海', realm: '太乙初期 L2880', room: 'w-xianjie-beihan/cangliu-coldmarrow-hall', note: '蒼流宮核心大長老，主導北寒四宗聯合探索冥寒仙府。' },
-  { id: 'wushengdaoren', name: '無生道人（陸雲）', realm: '太乙圓滿殘念 L3400', room: 'w-xianjie-beihan/wusheng-main-hall', note: '冥寒仙君本尊；通過試煉得無生冥寒令與《大五行幻世訣》殘頁。' },
+  { id: 'wushengdaoren', name: '無生道人（陸雲）', realm: '太乙圓滿殘念 L3400', room: 'w-xianjie-minghan/wusheng-main-hall', note: '冥寒仙君本尊；通過試煉得無生冥寒令與《大五行幻世訣》殘頁。' },
   { id: 'luyuqing', name: '陸雨晴', realm: '金仙中期 L2520', room: 'w-xianjie-beihan/beihan-palace-outer', note: '無生道人後人，持有冥寒仙府開啟線索。' },
-  { id: 'moyugray', name: '太乙灰仙墨雨', realm: '太乙中期 L3120', room: 'w-xianjie-beihan/taiyi-seal-cave', note: '潛伏冥寒仙府深處的灰界強者，擅陰煞與空間侵蝕。' },
+  { id: 'moyugray', name: '太乙灰仙墨雨', realm: '太乙中期 L3120', room: 'w-xianjie-minghan/taiyi-seal-cave', note: '潛伏冥寒仙府深處的灰界強者，擅陰煞與空間侵蝕。' },
   { id: 'yinchengquan', name: '陰丞全', realm: '太乙初期 L2920', room: 'w-xianjie-beihan/fuling-sword-square', note: '伏凌宗太乙境強者，冥寒仙府內外截殺奪寶宿敵。' },
   { id: 'dongfangbai', name: '東方白', realm: '大羅初期 L3620', room: 'w-xianjie-jinyuan/dongfangbai-hall', note: '金源仙宮主，主持菩薩宴並開放小金源仙域資格。' },
   { id: 'ziling', name: '紫靈', realm: '太乙初期 L2860', room: 'w-xianjie-jinyuan/xiaoyao-inner-hall', note: '逍遙宮核心宮主，靈界故人重逢線。' },
@@ -112,5 +112,38 @@ export function xianStateDefault() {
 }
 
 export const XIANJIE_REALM_NAMES = Object.freeze(IMMORTAL_REALMS.map((r) => r.name));
+// v124 仙界 17 勢力家族的門派註冊資料（於 installXianjieWorld 併入 FAMILIES；家門所在地皆為仙界實際房間）。
+export const XIANJIE_SECT_HOMES = Object.freeze({
+  'xian-lengyan': 'w-xianjie-linghuan/lengyan-gate',
+  'xian-zhulong': 'w-xianjie-beihan/zhulong-gate',
+  'xian-cangliu': 'w-xianjie-beihan/cangliu-front-hall',
+  'xian-fuling': 'w-xianjie-beihan/fuling-gate',
+  'xian-shengkui': 'w-xianjie-beihan/shengkui-beihan-post',
+  'xian-wuchang': 'w-xianjie-heitu/wuchang-store-front',
+  'xian-jinyuan': 'w-xianjie-jinyuan/jinyuan-south-gate',
+  'xian-xiaoyao': 'w-xianjie-jinyuan/xiaoyao-gate',
+  'xian-xuancheng': 'w-xianjie-moyu/xuancheng-iron-gate',
+  'xian-shijia': 'w-xianjie-moyu/shijia-ancestral-court',
+  'xian-dahuang': 'w-xianjie-manhuang/dahuang-ancestral-square',
+  'xian-tianhu': 'w-xianjie-manhuang/tianhu-ancestral-forbidden-forest',
+  'xian-zhenyan': 'w-xianjie-manhuang/zhenyan-ruin-gate',
+  'xian-hui': 'w-xianjie-huijie/huijie-yinyang-rift',
+  'xian-jiuyuan': 'w-xianjie-zhongtu/jiuyuan-gate',
+  'xian-lunhui': 'w-xianjie-lunhui/lunhui-passage',
+  'xian-tianting': 'w-xianjie-tianting/lingxiao-step-1',
+});
+const XIANJIE_RANK_SUFFIX = ['記名弟子', '外門弟子', '內門弟子', '真傳弟子', '長老', '宗主'];
+export const XIANJIE_SECT_FAMILIES = Object.freeze(Object.fromEntries(XIANJIE_SECTS.map((s) => {
+  const force = (s.arts || []).find((id) => XIANJIE_SECT_FORCES[id]) || (s.arts || [])[0] || null;
+  return [s.id, Object.freeze({
+    name: s.name, world: XIANJIE_WORLD_NAME, force,
+    home: XIANJIE_SECT_HOMES[s.id] || 'w-xianjie-zhongtu/zhongtu-teleport-city',
+    roots: ['不限'], alignment: '仙界勢力',
+    feature: `${s.region || '仙界'}・${s.law || s.style || '仙道'}傳承；${s.joinNote || s.join || ''}`,
+    desc: `${s.name}為《凡人修仙傳・仙界篇》十七勢力之一，宗門位於${s.region || '仙界'}；可於宗門所在板塊拜師習法。`,
+    ranks: XIANJIE_RANK_SUFFIX.map((x) => `${s.name}${x}`),
+    _xianjie: true, _v124: true,
+  })];
+})));
 
 export default XIANJIE_SECTS;

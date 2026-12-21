@@ -90,7 +90,11 @@ export function createWorld(opts = {}) {
   // 通用物品原型（鋼劍、丹藥、妖獸皮、靈界師尊秘笈等）先放進世界，再掛靈界 zone；
   // 這些是靈界 NPC／模擬玩家掉落配裝所必需，不含任何舊房間。
   for (const [id, proto] of Object.entries(PURE_LINGJIE_ITEMS)) if (!w.protos.has(id)) w.protos.set(id, { ...proto });
+  // v124 登入穩定性：開機即掛載三界（靈界 234＋人界 168＋仙界 369 房），
+  // 避免重登時 savedLocation／recall 指向尚未掛載的位面而 fallback 到靈界飛昇台。
   w.d.lingjie.install();
+  try { w.d.lingjie.installRenjie(); } catch (e) { w.log('人界篇開機掛載失敗', e?.stack || e); }
+  try { w.d.lingjie.installXianjie(); } catch (e) { w.log('仙界篇開機掛載失敗', e?.stack || e); }
   w.prunePureLingjie();
   return w;
 }

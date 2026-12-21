@@ -176,6 +176,11 @@ export function createWorld(opts = {}) {
     try { w.d.lingjie.install(); } catch (e) { w.log('靈界篇預載失敗', e?.stack || e); }
   }
   if (pure) w.prunePureLingjie();
+  // v124：純靈界世界開機即掛載人界與仙界（共用非 pure 舊世界不預載，維持 823 房）。
+  if (pure && w.d.lingjie?.installRenjie) {
+    try { w.d.lingjie.installRenjie(); } catch (e) { w.log('人界篇預載失敗', e?.stack || e); }
+    try { w.d.lingjie.installXianjie(); } catch (e) { w.log('仙界篇預載失敗', e?.stack || e); }
+  }
   return w;
 }
 

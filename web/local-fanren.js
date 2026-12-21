@@ -172,9 +172,19 @@ export function resetInfo() {
 }
 
 // 登入畫面的「續行仙途」存檔橫幅：以已 boot 的世界把房間 id 換成房名；世界尚未就緒時回空字串。
+// v124：boot 後若人界／仙界房間尚未掛載，依 id 前綴即時補掛（冪等）再查，避免人界／仙界角色顯示空白房名。
 export function roomName(id) {
   try {
-    return world?.room?.(id)?.name || '';
+    if (!world || !id) return '';
+    let room = world.room?.(id);
+    if (!room) {
+      const s = String(id);
+      if (s.startsWith('w-renjie-')) world.d.lingjie?.installRenjie?.();
+      else if (s.startsWith('w-xianjie-')) world.d.lingjie?.installXianjie?.();
+      else if (s.startsWith('w-lingjie-')) world.d.lingjie?.install?.();
+      room = world.room?.(id);
+    }
+    return room?.name || '';
   } catch {
     return '';
   }

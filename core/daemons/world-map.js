@@ -26,6 +26,13 @@ const REALMS = Object.freeze({
   },
 });
 
+// v124 可達性檢核起點：人界七玄門外院、靈界人族邊陲小鎮、仙界靈寰界落魄山谷（皆為各界定義的開局起點）。
+const REALM_STARTS = Object.freeze({
+  renjie: ['w-renjie-jingzhou/qixuan-outer-court', 'w-renjie-jingzhou/tainan-gate'],
+  lingjie: ['w-lingjie-mortal/border-town', 'w-lingjie-tianyuan/feisheng-platform'],
+  xianjie: ['w-xianjie-linghuan/luopo-valley', 'w-xianjie-zhongtu/zhongtu-teleport-city'],
+});
+
 // 單軸走廊鏈：沿同一軸向（東／西 或 南／北）連續相接、且本身無垂直岔路的房間數。
 function corridorRun(room, dir, world, axisOk) {
   const axis = dir === 'east' || dir === 'west' ? 'x' : 'y';
@@ -120,6 +127,32 @@ export default {
         const hasPortal = (room.portals || []).length > 0;
         if (!hasExit && !hasPortal && !(incoming.get(room.id) > 0)) errors.push(`孤立房間：${room.id}`);
       }
+      // v124：同位面可達性檢核——自起點經 exits＋portals 必須覆蓋本位面全部房間（抓跨板塊斷鏈）。
+      let reachable = 0;
+      let reachStart = null;
+      if (rooms.length) {
+        reachStart = (REALM_STARTS[key] || []).find((id) => w.rooms.has(id)) || null;
+        if (!reachStart) {
+          errors.push(`缺少起點：${REALMS[key].label} 無可用起點房（${(REALM_STARTS[key] || []).join('／')}）`);
+        } else {
+          const seen = new Set([reachStart]);
+          const queue = [reachStart];
+          while (queue.length) {
+            const cur = w.rooms.get(queue.shift());
+            if (!cur) continue;
+            const nexts = [...Object.values(cur.exits || {}), ...(cur.portals || []).map((q) => q?.to)];
+            for (const to of nexts) {
+              if (!to || seen.has(to) || !w.rooms.has(to)) continue;
+              seen.add(to);
+              queue.push(to);
+            }
+          }
+          for (const r of rooms) if (seen.has(r.id)) reachable++;
+          for (const r of rooms) {
+            if (!seen.has(r.id)) errors.push(`不可達：${r.id}（自 ${reachStart} 經 exits+portals 無法抵達）`);
+          }
+        }
+      }
       for (const [zoneId, zr] of zones) {
         for (const room of zr) {
           for (const dir of ['east', 'south']) {
@@ -134,7 +167,7 @@ export default {
       totalZones += zoneCount;
       totalPortals += portals;
       if (corridor > maxCorridor) maxCorridor = corridor;
-      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor };
+      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor, reachable, start: reachStart };
     }
     return { ok: errors.length === 0, errors, zones: totalZones, rooms: totalRooms, portals: totalPortals, maxCorridor, realms: summary };
   },
@@ -223,9 +256,9 @@ export default {
 
   checkText() {
     const r = this.audit('all');
-    const parts = REALM_ORDER.map((k) => `${REALMS[k].label.split('（')[0]} ${r.realms?.[k]?.rooms ?? 0} 房／${r.realms?.[k]?.zones ?? 0} 板塊`);
+    const parts = REALM_ORDER.map((k) => `${REALMS[k].label.split('（')[0]} ${r.realms?.[k]?.rooms ?? 0} 房／${r.realms?.[k]?.zones ?? 0} 板塊（可達 ${r.realms?.[k]?.reachable ?? 0}）`);
     if (r.ok) {
-      return `{HIG}【三界星圖座標檢核】通過{NOR}：${parts.join('、')}（共 ${r.rooms} 房、${r.portals} 座傳送陣）；出口與傳送陣全雙向對稱、無孤立房、無重複座標、最長單軸走廊 ${r.maxCorridor} 房（≤5）。\n`;
+      return `{HIG}【三界星圖座標檢核】通過{NOR}：${parts.join('、')}（共 ${r.rooms} 房、${r.portals} 座傳送陣）；出口與傳送陣全雙向對稱、無孤立房、無重複座標、各界自起點經 exits+portals 全員可達、最長單軸走廊 ${r.maxCorridor} 房（≤5）。\n`;
     }
     const head = `{HIR}【三界星圖座標檢核】未通過{NOR}：${parts.join('、')}（共 ${r.rooms} 房）；最長單軸走廊 ${r.maxCorridor} 房；問題 ${r.errors.length} 項：\n`;
     return head + r.errors.slice(0, 20).map((e) => `  ✖ ${e}`).join('\n') + (r.errors.length > 20 ? `\n  ……其餘 ${r.errors.length - 20} 項` : '') + '\n';
