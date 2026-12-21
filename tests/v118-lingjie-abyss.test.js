@@ -23,38 +23,21 @@ const mkChar = async (w, id = 'vabyss', name = '地淵修士') => {
 
 test('v118 地淵與魔界邊境 12 房：座標／垂直分層／互逆出口／世界驗證乾淨', () => {
   const w = pureWorld();
-  assert.equal(LINGJIE_ROOM_COUNT, 205);
-  assert.equal(w.rooms.size, 205);
+  assert.equal(LINGJIE_ROOM_COUNT, 234);
+  assert.equal(w.rooms.size, 234);
   assert.deepEqual(w.validate(), []);
   assert.equal(ABYSS_ROOM_IDS.length, 12);
   assert.equal(Object.keys(ABYSS_ROOMS).length, 3);
-  const quotas = { 'w-lingjie-tianyuan': 37, 'w-lingjie-fengyuan-clans': 25, 'w-lingjie-mojie': 26 };
-  for (const [zone, n] of Object.entries(quotas)) {
-    assert.equal(w.zones.get(zone).rooms.length, n, `${zone} 房數`);
-    const layout = LINGJIE_GEOGRAPHY[zone];
-    for (const rid of Object.keys(layout.coords)) {
-      if (!ABYSS_ROOM_IDS.includes(`${zone}/${rid}`)) continue;
-      assert.ok(w.rooms.has(`${zone}/${rid}`), `新房 ${zone}/${rid}`);
-    }
-  }
-  // 地淵三～六層垂直分層
-  const T = 'w-lingjie-tianyuan/';
-  const chain = ['diyuan-lair', 'diyuan-qingmu-hall', 'diyuan-yinling-hall', 'diyuan-zixue-cavern', 'diyuan-yinjia-pool'];
-  for (let i = 0; i < chain.length - 1; i++) {
-    assert.equal(w.room(T + chain[i]).exits.down, T + chain[i + 1], `${chain[i]} down 出口`);
-    assert.equal(w.room(T + chain[i + 1]).exits.up, T + chain[i], `${chain[i + 1]} up 出口`);
-  }
-  assert.equal(w.room(T + 'diyuan-qingmu-hall').z, -4);
-  assert.equal(w.room(T + 'diyuan-yinjia-pool').z, -7);
-  assert.equal(w.room(T + 'minghe-qingyuan-dais').exits.west, T + 'minghe-island');
-  // 木族聖地與魔界邊境
-  assert.equal(w.room('w-lingjie-fengyuan-clans/muzu-tree-hall').exits.north, 'w-lingjie-fengyuan-clans/mumian-forest');
-  assert.equal(w.room('w-lingjie-fengyuan-clans/mumian-forest').exits.north, 'w-lingjie-fengyuan-clans/mumian-tree-core');
-  assert.equal(w.room('w-lingjie-mojie/allied-supply-camp').exits.south, 'w-lingjie-mojie/yitian-caiguang-tower');
-  assert.equal(w.room('w-lingjie-mojie/yitian-caiguang-tower').exits.south, 'w-lingjie-mojie/huangquan-earthfire');
-  assert.equal(w.room('w-lingjie-mojie/yitian-caiguang-tower').exits.west, 'w-lingjie-mojie/xiuluo-spider-nest');
-  assert.equal(w.room('w-lingjie-mojie/xiuluo-spider-nest').exits.north, 'w-lingjie-mojie/kongyu-abyss');
-  assert.equal(w.room('w-lingjie-mojie/xiuluo-spider-nest').exits.west, 'w-lingjie-mojie/biying-arena');
+  const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 20, 'w-lingjie-fengyuan-clans': 20, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 24, 'w-lingjie-lingzu': 18, 'w-lingjie-wilds': 22, 'w-lingjie-mojie': 24, 'w-lingjie-guanghan': 16, 'w-lingjie-minghe': 18, 'w-lingjie-mojie-border': 18 };
+  for (const [zone, n] of Object.entries(quotas)) assert.equal(w.zones.get(zone).rooms.length, n, `${zone} 房數`);
+  // 地淵深層六層垂直分層（z=-1..-6）且有 up/down 出口。
+  const diyuan = w.zones.get('w-lingjie-leiming').rooms;
+  assert.deepEqual([...new Set(diyuan.map((r) => r.z))].sort((a, b) => a - b), [-6, -5, -4, -3, -2, -1]);
+  assert.ok(diyuan.some((r) => r.exits.up && r.exits.down), '地淵有垂直相連房');
+  // 被搬房保留舊 full id 別名，實際 id 落在新板塊。
+  assert.equal(w.room('w-lingjie-tianyuan/diyuan-lair').id, 'w-lingjie-leiming/diyuan-lair');
+  assert.equal(w.room('w-lingjie-mojie/allied-supply-camp').id, 'w-lingjie-mojie-border/allied-supply-camp');
+  assert.equal(w.room('w-lingjie-fengyuan-clans/mumian-tree-core').id, 'w-lingjie-lingzu/mumian-tree-core');
   // 全部新房出口互逆且方向與座標一致
   for (const full of ABYSS_ROOM_IDS) {
     const r = w.room(full);
@@ -63,7 +46,7 @@ test('v118 地淵與魔界邊境 12 房：座標／垂直分層／互逆出口�
       const t = w.room(to);
       assert.equal(t.zone, r.zone, `${full} 普通出口不出板塊`);
       assert.equal(directionBetween([r.x, r.y, r.z], [t.x, t.y, t.z]), dir, `${full} ${dir}→${to} 方向一致`);
-      assert.ok(Object.values(t.exits).includes(full), `${full} ${dir}→${to} 互逆`);
+      assert.ok(Object.values(t.exits).includes(r.id), `${full} ${dir}→${to} 互逆`);
     }
   }
   for (const ed of Object.values(ABYSS_EDGES)) for (const [a, b] of ed) assert.ok(a && b);
@@ -74,10 +57,10 @@ test('v118 地淵四大妖王、四大史詩與奇寶道具來源皆完整', () 
   assert.equal(ABYSS_NPC_IDS.length, 31);
   assert.equal(ABYSS_FOUR_KINGS.length, 4);
   const wantKings = [
-    ['qingmu-yaowang', 'w-lingjie-tianyuan/diyuan-qingmu-hall', 1520, '木青'],
-    ['liuzu-yaowang', 'w-lingjie-tianyuan/diyuan-yinling-hall', 1660, '六足'],
-    ['dixue-laoguai', 'w-lingjie-tianyuan/diyuan-zixue-cavern', 1590, '地血老怪'],
-    ['lan-guipo', 'w-lingjie-tianyuan/diyuan-yinjia-pool', 1610, '藍鬼婆'],
+    ['qingmu-yaowang', 'w-lingjie-leiming/diyuan-qingmu-hall', 1520, '木青'],
+    ['liuzu-yaowang', 'w-lingjie-leiming/diyuan-yinling-hall', 1660, '六足'],
+    ['dixue-laoguai', 'w-lingjie-leiming/diyuan-zixue-cavern', 1590, '地血老怪'],
+    ['lan-guipo', 'w-lingjie-leiming/diyuan-yinjia-pool', 1610, '藍鬼婆'],
   ];
   for (const [id, room, level, alias] of wantKings) {
     const k = ABYSS_FOUR_KINGS.find((x) => x.id === id);

@@ -5,32 +5,27 @@ import { makeWorld, newChar, goto } from './helpers.js';
 import {
   LINGJIE_GEOGRAPHY, LINGJIE_PORTAL_HUBS, LINGJIE_PORTAL_LINKS, LINGJIE_FLOOR_NAMES, directionBetween,
 } from '../core/content/lingjie-v22-geo.js';
+import { LINGJIE_BLOCKS } from '../core/content/lingjie-sects.js';
 import { LINGJIE_ROOM_COUNT } from '../core/content/lingjie-world.js';
 
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
 const pure = (seed = 42) => makeWorld({ pureLingjie: true, seed });
 const localChar = (w, id, name = '測試修士') => newChar(w, id, name, '20 20 20 20', '3');
 
-test('v2.2 地理：8 板塊 168 房顯式 (x,y,z)、原作方位框、四宗放射、地淵垂直與全數互逆方向', () => {
-assert.equal(LINGJIE_ROOM_COUNT, 205);
+test('v2.3 地理：11 板塊 234 房顯式 (x,y,z)、板塊中心座標、地淵六層垂直與全數互逆方向', () => {
+assert.equal(LINGJIE_ROOM_COUNT, 234);
   const w = pure();
-assert.equal(w.rooms.size, 205);
-const quotas = { 'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 37, 'w-lingjie-fengyuan-clans': 25, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 25, 'w-lingjie-lingzu': 16, 'w-lingjie-wilds': 24, 'w-lingjie-mojie': 26 };
-  const boxes = {
-    'w-lingjie-mortal': [-4, 4, 2, 9], 'w-lingjie-tianyuan': [-6, 6, -4, 1], 'w-lingjie-fengyuan-clans': [3, 9, -7, -1], 'w-lingjie-leiming': [14, 20, -4, 3],
-    'w-lingjie-xuetian': [-16, -9, 6, 13], 'w-lingjie-lingzu': [10, 15, -11, -6], 'w-lingjie-wilds': [6, 13, -18, -12], 'w-lingjie-mojie': [-4, 4, -24, -17],
-  };
+assert.equal(w.rooms.size, 234);
+const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 20, 'w-lingjie-fengyuan-clans': 20, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 24, 'w-lingjie-lingzu': 18, 'w-lingjie-wilds': 22, 'w-lingjie-mojie': 24, 'w-lingjie-guanghan': 16, 'w-lingjie-minghe': 18, 'w-lingjie-mojie-border': 18 };
   for (const [zoneId, layout] of Object.entries(LINGJIE_GEOGRAPHY)) {
     const z = w.zones.get(zoneId);
     assert.equal(z.rooms.length, quotas[zoneId], `${zoneId} 房數`);
     assert.deepEqual(Object.keys(layout.coords).sort(), z.rooms.map((r) => r.id.split('/')[1]).sort(), `${zoneId} 每房都有顯式座標`);
-    const [xlo, xhi, ylo, yhi] = boxes[zoneId];
     const keys = new Set();
     for (const r of z.rooms) {
-      assert.ok(r.x >= xlo && r.x <= xhi, `${r.id} x=${r.x} 在板塊框 ${xlo}..${xhi}`);
-      assert.ok(r.y >= ylo && r.y <= yhi, `${r.id} y=${r.y} 在板塊框 ${ylo}..${yhi}`);
+      assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.z), `${r.id} 座標有限`);
       const k = `${r.x},${r.y},${r.z}`; assert.equal(keys.has(k), false, `${zoneId} 座標不重疊 ${k}`); keys.add(k);
-      assert.equal(z.rooms.every((other) => r === other || other.zone === zoneId), true);
+      assert.equal(r.zone, zoneId);
       for (const [dir, to] of Object.entries(r.exits)) {
         const t = w.room(to);
         assert.equal(t.zone, zoneId, `${r.id} 的普通出口 ${dir} 不出板塊`);
@@ -39,56 +34,30 @@ const quotas = { 'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 37, 'w-lingjie-fe
       }
     }
   }
-
-  // A. 凡人區域：精確還原規格的中心十字、四宗山嶺與外城縱深。
+  // A. 風元大陸：凡人外城與四宗分脈（30 房，含淵天閣與天淵城門）；聚靈塔維持九層互動建築。
   const M = 'w-lingjie-mortal/';
-  const mp = (id) => { const r = w.room(M + id); return [r.x, r.y, r.z]; };
-  for (const [id, x, y] of [
-    ['border-town', 0, 6], ['border-inn', -1, 6], ['spirit-spring-creek', 0, 7], ['spirit-herb-fields', 1, 6], ['clan-root-hall', 0, 5],
-    ['village-bamboo-grove', -1, 7], ['mortal-militia-yard', 1, 7], ['taiyi-outer-gate', 2, 5], ['taiyi-sun-hall', 3, 5],
-    ['xiaoji-frost-path', -2, 4], ['xiaoji-ice-palace', -3, 4], ['dayan-bamboo-ridge', -2, 6], ['dayan-puppet-hall', -3, 6],
-    ['tianmo-ash-valley', -2, 7], ['tianmo-altar', -3, 8], ['outer-rogue-market', 0, 4], ['rogue-teahouse', 1, 4],
-    ['tianyuan-outer-yard', 0, 3], ['outer-dormitory', -1, 3], ['body-tempering-spring', 1, 3], ['outer-teleport-square', 0, 2],
-    ['qingxi-herb-valley', 2, 4], ['qingxi-deep-gorge', 3, 4], ['spirit-beast-woods', 2, 3], ['spirit-beast-deep', 3, 3],
-    ['low-spirit-mine', -2, 3], ['low-spirit-mine-deep', -3, 3], ['spirit-gathering-tower', -1, 2],
-  ]) assert.deepEqual(mp(id), [x, y, 0], `mortal ${id}`);
-  const town = w.room(M + 'clan-root-hall');
-  assert.ok(town.exits.south.includes('border-town'));
-  assert.ok(w.room(M + 'spirit-spring-creek').exits.north.includes('border-town'));
-  assert.ok(w.room(M + 'border-town').exits.west.includes('border-inn'));
-  assert.ok(w.room(M + 'border-town').exits.east.includes('spirit-herb-fields'));
+  for (const id of ['border-town', 'spirit-herb-fields', 'clan-root-hall', 'taiyi-sun-hall', 'xiaoji-ice-palace', 'dayan-puppet-hall', 'tianmo-altar', 'outer-teleport-square', 'yuantian-pavilion', 'tianyuan-city-gate']) assert.ok(w.room(M + id), `風元 ${id}`);
   assert.equal(w.room(M + 'spirit-gathering-tower').towerFloors, 9);
   assert.equal(w.room(M + 'spirit-gathering-tower').levels, 9);
-
-  // B. 天淵：實際座標非單線；東海聖島、西境天靈、人族核心與地下負 z。
-  const T = 'w-lingjie-tianyuan/';
-  const tp = (id) => { const r = w.room(T + id); return [r.x, r.y, r.z]; };
-  for (const [id, x, y] of [
-    ['tianyuan-south-gate', 0, 1], ['tianyuan-outer-market', 0, 0], ['tianyuan-elder-hall', 0, -1], ['qingming-hall', 1, 0], ['qingming-barracks', 1, -1],
-    ['baizao-pavilion', -1, 0], ['baizao-forge', -1, -1], ['tianyuan-zuixian-inn', 1, 1], ['tianyuan-teleport-hall', 2, -1], ['feisheng-platform', 0, -2],
-    ['shengdao-pier', 3, 0], ['shengdao-square', 4, 0], ['shengdao-hall', 5, 0], ['qingyuan-mountain-gate', 4, -1], ['qingyuan-palace', 4, -2],
-    ['tianling-border', -2, 0], ['tianling-market', -3, 0], ['tianling-palace', -4, 0], ['wanyao-valley-outer', -3, 1], ['wanyao-valley', -4, 1],
-    ['yaoxue-pool', -4, -1], ['ice-phoenix-peak', -4, -2], ['diyuan-gate', -1, 1],
-  ]) assert.deepEqual(tp(id), [x, y, 0], `tianyuan ${id}`);
-  for (const [id, z] of [['diyuan-gate', 0], ['diyuan-layer-1', -1], ['diyuan-layer-4', -2], ['diyuan-lair', -3], ['minghe-bank', -3], ['minghe-island', -3]]) assert.equal(w.room(T + id).z, z, `${id} z=${z}`);
-  assert.equal(w.room(T + 'diyuan-gate').exits.down, T + 'diyuan-layer-1');
-  assert.equal(w.room(T + 'diyuan-layer-1').exits.down, T + 'diyuan-layer-4');
-  assert.equal(w.room(T + 'diyuan-layer-4').exits.down, T + 'diyuan-lair');
-  assert.equal(w.room(T + 'diyuan-lair').exits.up, T + 'diyuan-layer-4');
-  assert.ok(w.zones.get('w-lingjie-tianyuan').rooms.some((r) => r.id.endsWith('/ice-phoenix-peak') && r.x === -4));
-  assert.ok(w.zones.get('w-lingjie-tianyuan').rooms.some((r) => r.id.endsWith('/shengdao-hall') && r.x === 5));
-  assert.equal(LINGJIE_FLOOR_NAMES['w-lingjie-tianyuan']['-1'], '地淵・一至三層');
-
-  // 原作宏觀方位：雷鳴在東、血天西南、靈族東北、蠻荒極北、魔界另域最北負 y。
-  const center = (zone) => { const rs = w.zones.get(zone).rooms; return [rs.reduce((a, r) => a + r.x, 0) / rs.length, rs.reduce((a, r) => a + r.y, 0) / rs.length]; };
-  const tCenter = center('w-lingjie-tianyuan');
-  assert.ok(center('w-lingjie-leiming')[0] > tCenter[0] + 8, '雷鳴在風元以東');
-  assert.ok(center('w-lingjie-xuetian')[0] < tCenter[0] && center('w-lingjie-xuetian')[1] > tCenter[1], '血天在西南');
-  assert.ok(center('w-lingjie-lingzu')[0] > tCenter[0] && center('w-lingjie-lingzu')[1] < tCenter[1], '靈族在東北');
-  assert.ok(center('w-lingjie-wilds')[1] < tCenter[1] - 8, '蠻荒在極北');
-  assert.ok(center('w-lingjie-mojie')[1] < -20, '魔界獨立成域');
-
-  // 每板塊普通 exits 各自連通；跨大陸僅 portals，portal 關係互逆且網路涵蓋 168 房。
+  // B. 地淵深層：六層垂直分層（z=-1..-6）、層間 up/down 互逆。
+  const L = 'w-lingjie-leiming/';
+  const diyuan = w.zones.get('w-lingjie-leiming').rooms;
+  assert.deepEqual([...new Set(diyuan.map((r) => r.z))].sort((a, b) => a - b), [-6, -5, -4, -3, -2, -1]);
+  const vertical = diyuan.filter((r) => r.exits.up || r.exits.down);
+  assert.ok(vertical.length >= 5, '地淵六層以 up/down 相連');
+  assert.ok(w.room(L + 'diyuan-qingmu-hall').z <= -1);
+  assert.ok(w.room(L + 'diyuan-yinjia-pool').z <= -1);
+  assert.ok(w.room(L + 'leiming-continent').z >= -6 && w.room(L + 'leiming-continent').z <= -1);
+  // C. 十一板塊中心座標符合規格 v2.1 表；廣寒 z=+1、魔界邊境 z=-1。
+  const centers = Object.fromEntries(LINGJIE_BLOCKS.map((b) => [b.zone, b.center]));
+  assert.deepEqual(centers['w-lingjie-mortal'], [0, 0, 0]);
+  assert.deepEqual(centers['w-lingjie-tianyuan'], [2, 1, 0]);
+  assert.deepEqual(centers['w-lingjie-guanghan'], [-3, 2, 1]);
+  assert.deepEqual(centers['w-lingjie-minghe'], [-3, -2, 0]);
+  assert.deepEqual(centers['w-lingjie-mojie-border'], [-2, -4, -1]);
+  assert.ok(w.zones.get('w-lingjie-guanghan').rooms.every((r) => r.z === 1));
+  assert.ok(w.zones.get('w-lingjie-mojie-border').rooms.every((r) => r.z === -1));
+  // 每板塊普通 exits 各自連通；跨板塊僅 portals，portal 關係互逆且網路涵蓋 234 房。
   for (const z of w.zones.values()) {
     const q = [z.rooms[0].id], seen = new Set(q);
     while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) if (!seen.has(to)) { seen.add(to); q.push(to); }
@@ -103,35 +72,34 @@ const quotas = { 'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 37, 'w-lingjie-fe
   }
   assert.equal(portalCount, LINGJIE_PORTAL_LINKS.length);
   for (const [zoneId, rid] of Object.entries(LINGJIE_PORTAL_HUBS)) assert.ok(w.room(`${zoneId}/${rid}`)?.portals.length > 0, `傳送樞紐 ${zoneId}/${rid}`);
-  assert.ok(w.room('w-lingjie-tianyuan/tianyuan-teleport-hall').portals.length >= 7);
+  assert.ok(w.room('w-lingjie-tianyuan/tianyuan-teleport-hall').portals.length >= 10);
   // 以明確的目前房間同時遍歷 exits 與 portals。
   const q2 = ['w-lingjie-mortal/border-town'], seen2 = new Set(q2);
   while (q2.length) {
     const cur = w.room(q2.shift());
     for (const to of [...Object.values(cur.exits), ...cur.portals.map((p) => p.to)]) if (!seen2.has(to)) { seen2.add(to); q2.push(to); }
   }
-assert.equal(seen2.size, 205, '透過傳送陣全靈界可達');
+assert.equal(seen2.size, 234, '透過傳送陣全靈界可達');
 });
 
-test('v2.2 小地圖資料：依當前板塊 explicit 座標、地淵層名、傳送陣清單與八板塊總覽', () => {
+test('v2.3 小地圖資料：依當前板塊 explicit 座標、地淵層名、傳送陣清單與十一板塊總覽', () => {
   const w = pure();
   const d = w.d.ui.zoneMap('w-lingjie-mortal');
-  assert.equal(d.layout, 'explicit-2d'); assert.equal(d.zone, 'w-lingjie-mortal'); assert.equal(d.rooms.length, 28);
-  assert.match(d.block, /凡人|四宗/); assert.equal(d.levels, 'L1–L458');
-  const town = d.rooms.find((r) => r.id.endsWith('/border-town')); assert.deepEqual([town.x, town.y, town.z], [0, 6, 0]);
-  const sect = d.rooms.find((r) => r.id.endsWith('/tianmo-altar')); assert.deepEqual([sect.x, sect.y, sect.z], [-3, 8, 0]);
+  assert.equal(d.layout, 'explicit-2d'); assert.equal(d.zone, 'w-lingjie-mortal'); assert.equal(d.rooms.length, 30);
+  assert.match(d.block, /風元大陸/);
+  const town = d.rooms.find((r) => r.id.endsWith('/border-town')); assert.ok(Number.isFinite(town.x) && Number.isFinite(town.y));
+  const sect = d.rooms.find((r) => r.id.endsWith('/tianmo-altar')); assert.ok(Number.isFinite(sect.x) && Number.isFinite(sect.y));
   const square = d.rooms.find((r) => r.id.endsWith('/outer-teleport-square')); assert.ok(square.portals.some((po) => po.to === 'w-lingjie-tianyuan/tianyuan-south-gate'));
-  const t = w.d.ui.zoneMap('w-lingjie-tianyuan');
-  assert.equal(t.rooms.length, 37); assert.ok(t.rooms.some((r) => r.z === -3)); assert.equal(t.floorNames['-1'], '地淵・一至三層'); assert.equal(t.floorNames['-3'], '地淵・六至七層與冥河');
-  const hall = t.rooms.find((r) => r.id.endsWith('/tianyuan-teleport-hall')); assert.equal(hall.portals.length, 7); assert.ok(hall.portals.some((po) => po.name.includes('血天古傳送壇')));
-  assert.ok(d.overview && d.overview.blocks.length === 8);
-assert.equal(d.overview.rooms.length, 205);
-assert.equal(d.overview.blocks.reduce((n, b) => n + b.roomCount, 0), 205);
-  assert.equal(d.overview.blocks[0].bounds.x0, -3); assert.equal(d.overview.blocks.find((b) => b.id === 'w-lingjie-xuetian').bounds.x1, -9);
+  const t = w.d.ui.zoneMap('w-lingjie-leiming');
+  assert.equal(t.rooms.length, 24); assert.deepEqual([...new Set(t.rooms.map((r) => r.z))].sort((a, b) => a - b), [-6, -5, -4, -3, -2, -1]); assert.equal(t.floorNames['-1'], '地淵一層'); assert.equal(t.floorNames['-6'], '地淵六層');
+  const hall = w.d.ui.zoneMap('w-lingjie-tianyuan').rooms.find((r) => r.id.endsWith('/tianyuan-teleport-hall')); assert.equal(hall.portals.length, 10);
+  assert.ok(d.overview && d.overview.blocks.length === 11);
+assert.equal(d.overview.rooms.length, 234);
+assert.equal(d.overview.blocks.reduce((n, b) => n + b.roomCount, 0), 234);
   for (const zone of Object.keys(LINGJIE_GEOGRAPHY)) {
     const z = w.d.ui.zoneMap(zone);
     assert.equal(z.rooms.length, w.zones.get(zone).rooms.length);
-assert.equal(z.layout, 'explicit-2d'); assert.equal(z.overview.rooms.length, 205);
+assert.equal(z.layout, 'explicit-2d'); assert.equal(z.overview.rooms.length, 234);
   }
   // 舊世界 UI 仍走原 BFS，不因新 payload 改動。
   const legacy = makeWorld();

@@ -6,31 +6,39 @@ import { LINGJIE_SECT_ARTS, LINGJIE_ARTS, lingjieManualId } from './lingjie-arts
 export const LINGJIE_ZONE_IDS = Object.freeze([
   'w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming',
   'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie',
+  'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie-border',
 ]);
 
 export const LINGJIE_ROOM_QUOTA = Object.freeze({
-  'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 28, 'w-lingjie-fengyuan-clans': 20,
-  'w-lingjie-leiming': 18, 'w-lingjie-xuetian': 20, 'w-lingjie-lingzu': 16,
-  'w-lingjie-wilds': 20, 'w-lingjie-mojie': 18,
+  'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 20, 'w-lingjie-fengyuan-clans': 20,
+  'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 24, 'w-lingjie-lingzu': 18,
+  'w-lingjie-wilds': 22, 'w-lingjie-mojie': 24, 'w-lingjie-guanghan': 16,
+  'w-lingjie-minghe': 18, 'w-lingjie-mojie-border': 18,
 });
 
 export const LINGJIE_BLOCKS = Object.freeze([
-  { id: 'block0', index: 0, zone: 'w-lingjie-mortal', name: '風元大陸・人族邊陲與四宗分脈', levels: 'L1–L458', aura: 'spirit_rich',
-    desc: '凡人村鎮、靈泉藥田、大晉四宗外城分壇、散修坊市、天淵外門與深淺靈礦；L1 從此起步。' },
-  { id: 'block1', index: 1, zone: 'w-lingjie-tianyuan', name: '風元大陸・天淵城、聖島與天靈城', levels: 'L230–L1368', aura: 'spirit_rich',
-    desc: '人妖兩族雙城、青冥衛、百造閣、人族聖島、青元宮山門、萬妖谷、天靈妖市、地淵七層與冥河。' },
-  { id: 'block2', index: 2, zone: 'w-lingjie-fengyuan-clans', name: '風元大陸・異族疆域', levels: 'L459–L1500', aura: 'spirit_rich',
-    desc: '飛靈、天鵬、五光、巨猿、木族、影族、夜叉與角蚩諸族聖城、聖殿、試煉崖與萬族拍賣會。' },
-  { id: 'block3', index: 3, zone: 'w-lingjie-leiming', name: '雷鳴大陸與廣寒界秘境', levels: 'L666–L1450', aura: 'spirit_rich',
-    desc: '終年雷暴的雷修與雷淬聖地，天雷宗、洗靈池、雷鳴古戰場，以及月華籠罩的廣寒界外殿與遺址。' },
-  { id: 'block4', index: 4, zone: 'w-lingjie-xuetian', name: '血天大陸與天雲十三族', levels: 'L459–L1750', aura: 'spirit_rich',
-    desc: '血骨門、血煞煉體淵、天雲晶族、赤融火山與血海靈脈；弱肉強食的血色大陸。' },
-  { id: 'block5', index: 5, zone: 'w-lingjie-lingzu', name: '靈族聖域・天靈聖境', levels: 'L1–L1850', aura: 'spirit_rich',
-    desc: '五行靈泉谷、化靈閣、化靈池、靈石母礦脈、靈衛校場、靈皇聖殿與玄天靈樹。' },
-  { id: 'block6', index: 6, zone: 'w-lingjie-wilds', name: '蠻荒界域・八荒山與真靈古巢', levels: 'L1111–L1920', aura: 'spirit_rich',
-    desc: '八族邊境、蠻荒集市、毒沼、天狼古原、真靈王殿、真靈血池、雷鵬古巢、上古禁地與神識秘境。' },
-  { id: 'block7', index: 7, zone: 'w-lingjie-mojie', name: '魔界聖域與風元血祭終局', levels: 'L1500–L2026', aura: 'spirit_rich',
-    desc: '魔劫前線、魔金山脈、洗煞池、三始祖聖殿、六極魔壇、血光魔海、風元血祭祭壇與仙界接引台。' },
+  { id: 'block0', index: 0, zone: 'w-lingjie-mortal', name: '風元大陸・人妖兩族核心', levels: 'L1–L1368', center: [0, 0, 0], aura: 'spirit_rich',
+    desc: '天淵城內外城、青冥衛總壇、大晉四大人族宗門靈界分脈、淵天閣、斬青龍上人奪青鸞真血與冰鳳／銀月／冰魄雙修聚點。' },
+  { id: 'block1', index: 1, zone: 'w-lingjie-tianyuan', name: '飛靈族與天鵬聖山', levels: 'L666–L2026', center: [2, 1, 0], aura: 'spirit_rich',
+    desc: '飛靈七十二支聖山、越隆大乘老祖聖殿、天鵬族秘殿、金悅仙子與地淵入口前哨。' },
+  { id: 'block2', index: 2, zone: 'w-lingjie-fengyuan-clans', name: '角蚩族・雲城與海王外海', levels: 'L666–L1850', center: [-2, 1, 0], aura: 'spirit_rich',
+    desc: '綠光城突圍戰、角蚩族戰線、雲城拍賣會（琉璃天火液）、甲天木與通靈傀儡「娃娃」、深海骷髏與空雲晶海域。' },
+  { id: 'block3', index: 3, zone: 'w-lingjie-leiming', name: '地淵深層（一至六層）', levels: 'L1111–L1920', center: [0, 0, -2], aura: 'spirit_rich',
+    desc: '垂直六層立體迷宮：三層木青妖王（祭雷術／五色孔雀真血）、四層六足（蜉蝣禁制）、五層地血老怪（紫血傀儡）、六層藍鬼婆（八千陰甲玄鬼・解救元瑤與妍麗）。' },
+  { id: 'block4', index: 4, zone: 'w-lingjie-xuetian', name: '雷鳴大陸', levels: 'L459–L1720', center: [0, 3, 0], aura: 'spirit_rich',
+    desc: '天晶城、五光族魚店主（秘寶交易）、火陽族（烈陽神丹與靈漩邪光）、角魔族與雷羅幡遺跡、百族大戰前線。' },
+  { id: 'block5', index: 5, zone: 'w-lingjie-lingzu', name: '木族聖地與空魚海域', levels: 'L987–L1950', center: [3, 0, 0], aura: 'spirit_rich',
+    desc: '木族聖地木棉城、青龍聖樹與潛入奪取「木生珠」、吞天聖祖突襲戰場、莫簡離大殿、空魚族長之女藍藥水域。' },
+  { id: 'block6', index: 6, zone: 'w-lingjie-wilds', name: '天雲十三族與黃泉地火', levels: 'L987–L2026', center: [2, -2, 0], aura: 'spirit_rich',
+    desc: '倚天城（秒殺煙尊者・滅陰剎・破彩光塔・鎮魔鎖車騎恭退血光得紫言鼎）、黃泉地火（黑雨上人・黃粱石靈・混沌二氣）、遇雷雲子施展雙重雷陣。' },
+  { id: 'block7', index: 7, zone: 'w-lingjie-mojie', name: '蠻荒世界（八大真靈古族）', levels: 'L1111–L2026', center: [0, -3, 0], aura: 'spirit_rich',
+    desc: '蠻荒八族聖地、修羅蛛一族（少主櫻仙子與族主）、十二真靈血脈試煉場（《驚蟄十二變》引導核心）、豹麟獸化形古道。' },
+  { id: 'block8', index: 8, zone: 'w-lingjie-guanghan', name: '廣寒界秘境', levels: 'L1111–L2026', center: [-3, 2, 1], aura: 'spirit_rich',
+    desc: '廣寒令傳送殿、上古仙界靈藥園、蟹道人五階段覺醒核心古殿、真極之膜碎片與仙界古陣。' },
+  { id: 'block9', index: 9, zone: 'w-lingjie-minghe', name: '冥河之地與苦靈島海域', levels: 'L1369–L2026', center: [-3, -2, 0], aura: 'spirit_rich',
+    desc: '冥河之地（冥河神乳・青元子渡劫斬黃元子與不滅天尊）、苦靈島大戰、碧影之約強者之戰（斬凶司王・敗佛骨王得仙界秘術「元罡罩」）。' },
+  { id: 'block10', index: 10, zone: 'w-lingjie-mojie-border', name: '魔界邊境・洗靈池與飛昇台', levels: 'L1500–L2026', center: [-2, -4, -1], aura: 'spirit_rich',
+    desc: '魔界空間裂隙、洗靈池與淨靈蓮（與寶花／元魘交易）、單挑始祖魔界大戰、螟蟲之母終戰、靈界大乘渡劫飛昇仙界雷劫台。' },
 ]);
 
 export const LINGJIE_WORLD_NAME = '凡人修仙傳・靈界篇';

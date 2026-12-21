@@ -8,17 +8,8 @@ import { LINGJIE_FLOOR_NAMES, LINGJIE_OVERVIEW_LABELS } from '../content/lingjie
 import { LINGJIE_BLOCKS } from '../content/lingjie-sects.js';
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
-// 純靈界任務面板的八個板塊分類（取代舊 FSS 的「星團」頁籤）；與世界觀／板塊傳送一致。
-export const LINGJIE_QUEST_WORLDS = Object.freeze([
-  { zone: 'w-lingjie-mortal', name: '風元大陸・人族邊陲' },
-  { zone: 'w-lingjie-tianyuan', name: '天淵城' },
-  { zone: 'w-lingjie-fengyuan-clans', name: '風元大陸・異族疆域' },
-  { zone: 'w-lingjie-leiming', name: '雷鳴大陸' },
-  { zone: 'w-lingjie-xuetian', name: '血天大陸' },
-  { zone: 'w-lingjie-lingzu', name: '靈族聖域' },
-  { zone: 'w-lingjie-wilds', name: '蠻荒界域' },
-  { zone: 'w-lingjie-mojie', name: '魔界聖域' },
-]);
+// 純靈界任務面板的十一個板塊分類（依規格 v2.1 十一大板塊；與世界觀／板塊傳送一致）。
+export const LINGJIE_QUEST_WORLDS = Object.freeze(LINGJIE_BLOCKS.map((b) => Object.freeze({ zone: b.zone, name: b.name })));
 const LINGJIE_QUEST_WORLD_BY_ZONE = Object.fromEntries(LINGJIE_QUEST_WORLDS.map((x) => [x.zone, x.name]));
 const LINGJIE_CHAPTERS = ['第零章', '第一章', '第二章', '第三章', '第四章', '第五章'];
 

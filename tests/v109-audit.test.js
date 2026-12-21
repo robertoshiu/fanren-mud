@@ -68,7 +68,7 @@ test('v109 蠻荒／魔劫有傳送陣據點，nav 舊房號不再回 null', asy
   const w = pureWorld();
   assert.ok(w.room('w-lingjie-wilds/wilds-market-camp').has('teleport'), '蠻荒集市營地為傳送陣據點');
   assert.ok(w.room('w-lingjie-mojie/allied-supply-camp').has('teleport'), '聯軍補給營為傳送陣據點');
-  // 八大板塊經 exits＋room.portals 可從飛昇台全部走到。
+  // 十一大板塊經 exits＋room.portals 可從飛昇台全部走到。
   const seen = new Set(['w-lingjie-tianyuan/feisheng-platform']);
   const queue = ['w-lingjie-tianyuan/feisheng-platform'];
   while (queue.length) {
@@ -82,7 +82,7 @@ test('v109 蠻荒／魔劫有傳送陣據點，nav 舊房號不再回 null', asy
       queue.push(nr.id);
     }
   }
-assert.equal(seen.size, 205, `飛昇台可連通全 205 房（實得 ${seen.size}）`);
+assert.equal(seen.size, 234, `飛昇台可連通全 234 房（實得 ${seen.size}）`);
   // nav.recall：p.recall 房間不存在時退回飛昇台而不是 null。
   const c = await newChar(w, 'vnavaudit', '導航測試', '20 20 20 20', '3');
   const p = c.player;

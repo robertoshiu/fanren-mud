@@ -16,7 +16,7 @@ import {
 } from './wuchang-catalog.js';
 
 export const XIANJIE_ZONE_IDS = Object.freeze(XIANJIE_REGIONS.map((r) => r.zone));
-export const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 336（十五大仙界板塊）
+export const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 369（十六大仙界板塊）
 export const XIANJIE_CHARACTERS_BY_ID = Object.freeze(Object.fromEntries(XIANJIE_CHARACTERS.map((c) => [c.id, c])));
 
 // ── 房間清單（本地 id、名稱）─────────────────────────────────────────
@@ -38,9 +38,18 @@ const ROOM_SPECS = {
     ['cangliu-front-hall', '蒼流宮前殿'], ['cangliu-coldmarrow-hall', '蒼流寒髓殿'], ['fuling-gate', '伏凌宗山門'],
     ['fuling-sword-square', '伏凌玄煞劍坪'], ['shengkui-beihan-post', '聖傀門北寒駐地'],
     ['minghan-ice-lake-gate', '冥寒冰湖入口'], ['minghan-outer-hall', '冥寒仙府外殿'], ['coldmarrow-corridor', '寒髓冰廊'],
-    ['spacetime-lunhui-hall', '時空輪迴殿'], ['lightyin-silk-room', '光陰晶絲室'], ['wusheng-main-hall', '無生道人本殿'],
+    ['wusheng-main-hall', '無生道人本殿'],
     ['taiyi-seal-cave', '太乙灰仙封印窟'], ['fuling-ambush-passage', '伏凌截殺暗道'], ['years-lamp-terrace', '歲月神燈台'],
-    ['beihan-ice-sea-ferry', '北寒冰海渡口'], ['zhulong-backmountain-spring', '燭龍後山靈泉'],
+  ],
+  'w-xianjie-heifeng': [
+    ['heifeng-island-dock', '黑風群島碼頭'], ['wumeng-island-road', '烏蒙島祖神山道'], ['wumeng-temple', '烏蒙島祖神殿'],
+    ['wumeng-shore-shop', '烏蒙島海貨攤'], ['heifengdao-auction-isle', '黑風島大拍賣會'], ['heifengdao-treasure-house', '黑風島珍寶庫'],
+    ['heifengdao-smuggler-alley', '黑風島走私暗巷'], ['heifengdao-inn', '黑風島避風客棧'], ['hongyue-outer-harbor', '紅月島外港'],
+    ['hongyue-lava-cave', '紅月島熔岩古洞'], ['hongyue-gongshu-fort', '紅月島公輸分堡'], ['hongyue-reef', '紅月礁林'],
+    ['bingji-isle', '冰極島'], ['bingji-purple-cave', '冰極島寒髓冰穴'], ['bingji-pingyao-pavilion', '冰極島平遙子丹亭'],
+    ['leibao-sea-route', '雷暴海洋航路'], ['leibao-thunder-reef', '雷暴海礁'], ['fangpan-post', '方磐哨站'],
+    ['sunke-hideout', '孫克藏身窟'], ['heifeng-reef-market', '黑風礁坊市'], ['mist-conch-bay', '霧螺灣'],
+    ['sea-eye-whirlpool', '海眼漩渦'],
   ],
   'w-xianjie-minghan': [
     ['minghan-xianfu-gate', '冥寒仙府正門'], ['minghan-rime-icefield', '冥寒歲月冰原'], ['minghan-jade-step', '冥寒玉階'],
@@ -50,7 +59,7 @@ const ROOM_SPECS = {
     ['minghan-six-wings-ridge', '冥寒六翼嶺'], ['minghan-golden-toad-cave', '冥寒金蟾洞'], ['minghan-ice-coffin-chamber', '冥寒冰棺室'],
     ['minghan-snow-lotus-garden', '冥寒雪蓮園'], ['minghan-abyss-top', '冥寒深淵上層'], ['minghan-abyss-mid', '冥寒深淵中層'],
     ['minghan-abyss-low', '冥寒深淵下層'], ['minghan-giant-rat-remains', '冥寒巨鼠遺骸窟'], ['minghan-gray-immortal-tomb', '冥寒太乙灰仙塚'],
-    ['minghan-deep-core', '冥寒深淵核心'],
+    ['minghan-deep-core', '冥寒深淵核心'], ['minghan-star-ice-terrace', '冥寒星冰台'], ['minghan-ancient-ice-vault', '冥寒古冰庫'],
   ],
   'w-xianjie-heishan': [
     ['jukun-city', '聚琨城'], ['jukun-yukun-tower', '玉昆樓'], ['huoye-gate', '火葉宗山門'], ['huoye-furnace-hall', '火葉宗丹爐殿'],
@@ -69,13 +78,13 @@ const ROOM_SPECS = {
     ['ancient-lunhui-stele', '古輪迴殘碑'], ['nangongwan-memory-pavilion', '南宮婉記憶甦醒亭'], ['xiaojinyuan-core-vein', '小金源核心靈脈'],
     ['qingyun-valley-mouth', '青雲秘谷口'], ['xiaoyao-gate', '逍遙宮山門'], ['cloud-sword-square', '流雲劍陣坪'],
     ['xiaoyao-inner-hall', '逍遙內殿'], ['purple-thunder-terrace', '紫電修煉台'], ['jinyuan-market-west', '金源坊市西街'],
-    ['shengkui-jinyuan-branch', '聖傀門金源分舵'], ['puppet-material-auction', '傀儡材料拍賣行'], ['liujin-city', '鎏金城'],
+    ['shengkui-jinyuan-branch', '聖傀門金源分舵'], ['puppet-material-auction', '傀儡材料拍賣行'], ['liujin-city', '鎏金城'], ['jinyuan-west-town', '金源西鎮'], ['jinyuan-sword-forge', '金源仙劍鑄坊'],
   ],
   'w-xianjie-taisui': [
     ['taisui-outer-square', '太歲府外廣場'], ['taisui-bronze-street', '太歲青銅街'], ['taisui-puppet-hall', '太歲仙傀殿'],
     ['taisui-herb-garden', '太歲靈藥園'], ['taisui-fire-pool', '太歲地火池'], ['taisui-worm-nest', '火歲蟲巢'],
     ['taisui-ancient-temple-1', '十八層古廟一層'], ['taisui-ancient-temple-6', '十八層古廟六層'], ['taisui-ancient-temple-12', '十八層古廟十二層'],
-    ['taisui-ancient-temple-18', '十八層古廟十八層'], ['taisui-amaranth-spring', '不老泉'], ['taisui-outer-market', '太歲坊市'],
+    ['taisui-ancient-temple-18', '十八層古廟十八層'], ['taisui-amaranth-spring', '不老泉'], ['taisui-outer-market', '太歲坊市'], ['taisui-jade-terrace', '太歲玉台'], ['taisui-worm-king-hive', '太歲火歲蟲王巢'],
   ],
   'w-xianjie-manhuang': [
     ['manhuang-blood-plain', '蠻荒血原'], ['bahuang-foothill', '八荒山麓'], ['true-spirit-totem-road', '真靈圖騰道'],
@@ -88,7 +97,7 @@ const ROOM_SPECS = {
     ['qinghu-south-gate', '青狐聖城南門'], ['nine-tail-spring-market', '九尾靈泉坊'], ['husan-courtyard', '狐三別院'],
     ['tianhu-ancestral-forbidden-forest', '天狐祖地禁林'], ['liuqi-illusion-palace', '柳岐老祖幻月殿'],
     ['manhuang-frontline', '蠻荒前線防線'], ['tianting-blood-sacrifice-node', '天庭血祀破陣點'], ['true-spirit-alliance-terrace', '真靈王聯軍高台'],
-    ['manhuang-war-core', '蠻荒大戰核心戰場'],
+    ['manhuang-war-core', '蠻荒大戰核心戰場'], ['manhuang-thunder-marsh', '蠻荒雷澤'], ['manhuang-blue-whirl-pool', '蠻荒碧漩池'],
   ],
   'w-xianjie-heitu': [
     ['heitu-wilds', '黑土荒原'], ['heifeng-south-gate', '黑風城南門'], ['heifeng-square', '黑風城廣場'],
@@ -112,7 +121,7 @@ const ROOM_SPECS = {
     ['zhongtu-demon-subdue-hall', '中土鎮魔堂'], ['zhongtu-star-observatory', '中土觀星台'], ['zhongtu-cloud-inn', '中土雲來客棧'],
     ['zhongtu-immortal-stage', '中土升仙台'], ['zhongtu-law-school', '中土法則書院'], ['zhongtu-treasure-auction', '中土珍寶拍賣行'],
     ['zhongtu-north-gate', '中土北天門'], ['zhongtu-south-gate', '中土南天門'], ['zhongtu-west-market', '中土西市'],
-    ['zhongtu-ancestral-shrine', '中土仙祖祠'],
+    ['zhongtu-ancestral-shrine', '中土仙祖祠'], ['zhongtu-thunder-pavilion', '中土雷音閣'], ['zhongtu-cloud-sea-terrace', '中土雲海台'],
   ],
   'w-xianjie-moyu': [
     ['moyu-space-rift', '魔域空間裂隙'], ['holy-obsidian-city', '聖域黑曜城'], ['thirteen-clans-avenue', '十三皇族大道'],
@@ -123,7 +132,7 @@ const ROOM_SPECS = {
     ['xuancheng-scout-tower', '玄城斥候哨塔'],
     ['kuicheng-bronze-gate', '傀城青銅門'], ['thousand-puppet-workshop-street', '千傀工坊街'], ['shengkui-kuicheng-altar', '聖傀門傀城分壇'],
     ['immortal-puppet-core-forge', '仙傀核心煉造窟'], ['kuicheng-lord-hall', '傀城城主殿'], ['ten-thousand-puppet-array-terrace', '萬傀演陣台'],
-    ['twin-city-buffer-valley', '雙城交界緩衝谷'], ['ancient-demon-remains-altar', '上古魔尊遺蛻祭壇'],
+    ['twin-city-buffer-valley', '雙城交界緩衝谷'], ['ancient-demon-remains-altar', '上古魔尊遺蛻祭壇'], ['moyu-demon-market', '魔域暗市'],
   ],
   'w-xianjie-jilin': [
     ['jilin-gate', '積鱗空門'], ['jilin-border', '積鱗空境邊關'], ['jilin-smoke-sea', '積鱗黑霧海'], ['jilin-bone-wasteland', '積鱗骨原'],
@@ -141,7 +150,7 @@ const ROOM_SPECS = {
     ['xuhe-gray-immortal-tomb', '虛合族大羅灰仙古塚'], ['youluo-secret-hall', '幽絡秘殿'],
     ['heihe-ferry', '黑河渡口'], ['heihe-tianzun-hall', '黑河天尊殿'], ['yinsha-drill-ground', '陰煞練兵場'], ['tian-gui-camp', '天鬼暗營'],
     ['guangyuan-gate', '廣源齋大門'], ['qizhen-appraisal-tower', '奇珍鑑定樓'], ['gray-intel-vault', '灰界情報庫'],
-    ['three-force-pact-room', '三勢力盟約密室'], ['anti-tianting-conspiracy-hall', '灰界—輪迴殿反天庭密謀暗廳'],
+    ['three-force-pact-room', '三勢力盟約密室'], ['anti-tianting-conspiracy-hall', '灰界—輪迴殿反天庭密謀暗廳'], ['huijie-soul-cleansing-pool', '灰界洗魂池'], ['huijie-black-river-wharf', '灰界黑河碼頭'],
   ],
   'w-xianjie-lunhui': [
     ['lunhui-passage', '輪迴空間暗道'], ['wuchang-return-hall', '無常歸宗殿'], ['jiaosan-council-hall', '蛟三聖女議事廳'],
@@ -165,7 +174,7 @@ const ROOM_SPECS = {
     ['good-corpse-terrace', '善屍問道台'], ['evil-corpse-terrace', '惡屍問道台'], ['self-corpse-terrace', '自我屍問道台'],
     ['time-source-sea', '時間本源海'], ['tianting-supreme-hall', '天庭至尊大殿'], ['transcendence-terrace', '超脫大道台'],
     ['tianting-thirtythird-heaven', '天庭三十三重天'], ['tianting-thirtysixth-heaven', '天庭三十六重天'],
-    ['tianting-time-crystal-wall', '天庭時間晶壁殿'], ['tianting-daoist-array', '天庭道祖大陣'],
+    ['tianting-time-crystal-wall', '天庭時間晶壁殿'], ['tianting-daoist-array', '天庭道祖大陣'], ['tianting-dao-arena', '天庭道祖演法台'], ['tianting-final-battlefield', '天庭終局古戰場'],
   ],
 };
 
@@ -174,7 +183,7 @@ const GRID = {
   'w-xianjie-linghuan': [-8, 4, 8], 'w-xianjie-beihan': [-8, 12, 10], 'w-xianjie-heitu': [-8, -8, 7],
   'w-xianjie-jinyuan': [4, 12, 11], 'w-xianjie-moyu': [16, 4, 13], 'w-xianjie-manhuang': [16, 24, 13],
   'w-xianjie-huijie': [-24, 2, 9], 'w-xianjie-zhongtu': [4, -4, 8], 'w-xianjie-lunhui': [-24, -12, 7],
-  'w-xianjie-tianting': [30, -2, 6],
+  'w-xianjie-tianting': [30, -2, 6], 'w-xianjie-heifeng': [-40, 20, 6],
   'w-xianjie-minghan': [-40, 12, 6], 'w-xianjie-heishan': [-40, 8, 6], 'w-xianjie-taisui': [40, 16, 6],
   'w-xianjie-jilin': [40, -12, 5], 'w-xianjie-beiming': [-16, -24, 4],
 };
@@ -194,6 +203,9 @@ const PORTAL_LINKS = [
   ['w-xianjie-jinyuan/jinyuan-city', 'w-xianjie-taisui/taisui-outer-square'],
   ['w-xianjie-moyu/moyu-space-rift', 'w-xianjie-jilin/jilin-gate'],
   ['w-xianjie-heitu/heitu-wilds', 'w-xianjie-beiming/beiming-void-port'],
+  ['w-xianjie-linghuan/linghuan-dais', 'w-xianjie-heifeng/heifeng-island-dock'],
+  ['w-xianjie-beihan/beihan-plaza', 'w-xianjie-heifeng/heifeng-island-dock'],
+  ['w-xianjie-heifeng/heifengdao-auction-isle', 'w-xianjie-heishan/heishan-city'],
 ];
 
 // 核心角色出沒房（zone 本地房 id）。境界對齊 xianjie-sects.js XIANJIE_CHARACTERS。
@@ -439,7 +451,7 @@ export const XIANJIE_GEOGRAPHY = Object.freeze(Object.fromEntries(
 ));
 
 /**
- * 掛載仙界十板塊 214 房與 17 勢力／42 奇物。冪等；回傳 { rooms, portals, zones }。
+ * 掛載仙界十六大板塊 369 房與 17 勢力／42 奇物。冪等；回傳 { rooms, portals, zones }。
  */
 export function installXianjieWorld(world) {
   if (!world?.protos) return { rooms: 0, portals: 0, zones: 0 };

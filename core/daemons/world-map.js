@@ -15,13 +15,13 @@ const REALMS = Object.freeze({
     zones: () => RENJIE_ZONE_META, coord: (m) => m.center, quota: (m) => m.rooms,
   },
   lingjie: {
-    key: 'lingjie', label: '靈界篇（中界）', prefix: 'w-lingjie-', scale: 'L1–L2026', size: '廣袤百族靈界（1.1×）',
-    view: '風元天淵城為心，北雷鳴、南蠻荒、東木族、下層地淵六層、跨界廣寒／冥河／魔界',
-    zones: () => LINGJIE_BLOCKS, coord: () => null, quota: (m, w) => w?.zones?.get(m.zone)?.rooms.length || LINGJIE_ROOM_QUOTA[m.zone] || 0,
+    key: 'lingjie', label: '靈界篇（中界）', prefix: 'w-lingjie-', scale: 'L1–L2026', size: '廣袤百族靈界（1.39× 人界）',
+    view: '風元大陸為心，北雷鳴、東飛靈與木族、西角蚩與雲城、東南天雲、正南蠻荒、下層地淵深層，外掛廣寒界・冥河苦靈島・魔界邊境',
+    zones: () => LINGJIE_BLOCKS, coord: (m) => m.center || null, quota: (m, w) => w?.zones?.get(m.zone)?.rooms.length || LINGJIE_ROOM_QUOTA[m.zone] || 0,
   },
   xianjie: {
-    key: 'xianjie', label: '仙界篇（至高大界）', prefix: 'w-xianjie-', scale: 'L2027–L4599', size: '真仙至高大界（1.87× 靈界）',
-    view: '中土仙域為核心，北寒・黑山・大金源・古荒・蠻荒・靈寰環繞四方，外掛冥寒仙府・太歲府・修羅城・積鱗空境・輪迴殿・北冥虛空・天庭三十六重天',
+    key: 'xianjie', label: '仙界篇（至高大界）', prefix: 'w-xianjie-', scale: 'L2027–L4599', size: '真仙至高大界（2.20× 人界・1.58× 靈界）',
+    view: '中土仙域為核心，北寒內陸・黑風海域・黑山・大金源・古雲・蠻荒・靈寰環繞四方，外掛冥寒仙府・太歲府・修羅城・積鱗空境・輪迴殿・北冥虛空・天庭三十六重天',
     zones: () => XIANJIE_REGIONS, coord: (m) => m.coords, quota: (m) => m.rooms,
   },
 });

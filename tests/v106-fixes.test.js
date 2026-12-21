@@ -74,7 +74,7 @@ test('v106 死亡後在同區安全地帶復生，不一律回飛昇台', async 
   assert.equal(p.ghost, false);
   assert.equal(p.room().zone, 'w-lingjie-mortal', '同區復生');
   assert.ok(p.room().has('safe'), '復生點必須是安全地帶');
-  assert.equal(p.room().id, 'w-lingjie-mortal/border-town', '同區最近 city／teleport 安全點');
+  assert.equal(p.room().id, 'w-lingjie-mortal/border-inn', '同區最近 city／teleport 安全點');
 
   // 飛昇檔（p.recall＝飛昇台）：在天淵非安全歷練房陣亡，不再回飛昇台，改在同區安全地帶。
   p.recall = 'w-lingjie-tianyuan/feisheng-platform';

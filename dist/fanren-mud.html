@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>凡人修仙傳・靈界篇｜fanren-mud（獨立單機版）</title>
-<meta name="claude:search" content="繁體中文純血修仙文字泥巴（MUD）遊戲《凡人修仙傳・靈界篇》fanren-mud v2.5 原味精純版：三種開局出身、八大板塊 168 房 2D 地圖、22 大拜師勢力、99 位模擬玩家、獨立靈界武功表 68 門專屬藝術與嚴格門派歸屬、法體雙修、六大原作主線、元磁神光機緣秘術、五子同心魔 deploy 操縱實體與五魔合擊、靈潮天象、體修共鳴 HUD、保留帳號的 reset 角色重置、單一等級與師門索引面板；100% 獨立純靈界。">
+<title>凡人修仙・三界星圖｜fanren-mud（獨立單機版）</title>
+<meta name="claude:search" content="凡人修仙・三界星圖 fanren-mud 獨立單機版：Canvas 2D 水墨星穹登入舞台，掌天瓶綠光飛昇軸串聯三界剪影──下〈人界〉9 區 168 房天南群峰與亂星海孤島、中〈靈界〉11 區 234 房天淵城浮空巨城與雷雲、上〈仙界〉16 區 369 房中土凌霄天庭與無常盟星盤；三界開局卡片（凡人初途／百族爭鋒／真仙問道）、續行仙途存檔橫幅一鍵接續、一鍵遊客試玩、保留帳號的原地重置角色回起點；入界後收起 Canvas 回到完整文字 MUD 終端（法體共鳴 HUD、師門、2D 地圖、靈潮天象）。">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0b0f1a">
+<meta name="theme-color" content="#04070c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="凡人修仙傳・靈界篇">
+<meta name="apple-mobile-web-app-title" content="凡人修仙・三界星圖">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%0A%20%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%2296%22%20fill%3D%22%230b0f1a%22%2F%3E%0A%20%20%3Cellipse%20cx%3D%22256%22%20cy%3D%22268%22%20rx%3D%22200%22%20ry%3D%2270%22%20fill%3D%22none%22%20stroke%3D%22%237fd1ff%22%20stroke-width%3D%2214%22%20stroke-opacity%3D%220.55%22%20transform%3D%22rotate(-18%20256%20268)%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M256%2092%20L296%20212%20L422%20212%20L320%20286%20L358%20408%20L256%20334%20L154%20408%20L192%20286%20L90%20212%20L216%20212%20Z%22%20fill%3D%22%23e6c36a%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22420%22%20cy%3D%22132%22%20r%3D%2214%22%20fill%3D%22%23ffffff%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2298%22%20cy%3D%22372%22%20r%3D%229%22%20fill%3D%22%237fd1ff%22%2F%3E%0A%3C%2Fsvg%3E" type="image/svg+xml">
 <style>
 :root {
@@ -468,13 +468,1022 @@ body.sr .map-hint { display: none; }
 .reset-check input { flex: none; margin-top: 3px; accent-color: var(--gold); }
 
 </style>
+<style>
+/* ============================================================
+   凡人修仙・三界星圖 — 登入舞台（web/fanren-login.css）
+   Design contract
+     Mission : 以玄黑墨金星穹與掌天瓶翠綠飛昇軸，承載三界開局星圖、
+               續行仙途存檔卡與新角色身分玉牌；入界後整層收起，文字 MUD 原樣可用。
+     Palette : void #04070c／ink #070d15／gold #d9b56d／gold-hi #f4e0b0
+               jade #58e3a8／jade-hi #a8ffd8；人界 #e2b072・靈界 #63d7c4・仙界 #e7d18f
+     Type    : 標題 Noto Serif TC（襯線、字距 .08em–.24em）；介面 Noto Sans TC
+     Rhythm  : 4px 基準；間距 8／12／16／24／32／48
+     Radius  : 卡片 10px・控制項 6px・標籤 999px
+     Motion  : 進場 .58s cubic-bezier(.22,1,.36,1)，三卡交錯 0／.06／.12s；
+               互動回饋 120–180ms；狀態文字 240ms；全數尊重 prefers-reduced-motion
+     Do      : 卡片可點擊亦可鍵盤巡覽；每個狀態都有文字回饋；玻璃面板維持高對比；
+               焦點框在任何底色上都清楚可見。
+     Don't   : 不以單一 transition 席捲全部屬性、不用固定 0.3s ease；不讓動畫裝飾壓過狀態；不以 overflow 裁切掩蓋排版；
+               不擋住既有 #out／#cmd 文字終端（入界即收層並釋放 inert）。
+   ============================================================ */
+
+.stage {
+  --ink-void: #04070c;
+  --ink-deep: #070d15;
+  --panel-glass: rgba(9, 14, 23, 0.86);
+  --panel-glass-2: rgba(5, 9, 14, 0.9);
+  --line-gold: rgba(214, 183, 112, 0.26);
+  --line-gold-hi: rgba(240, 210, 140, 0.72);
+  --gold: #d9b56d;
+  --gold-hi: #f4e0b0;
+  --gold-dim: #9a7f4e;
+  --jade: #58e3a8;
+  --jade-hi: #a8ffd8;
+  --jade-dim: #2c7e62;
+  --ren: #e2b072;
+  --ling: #63d7c4;
+  --xian: #e7d18f;
+  --text: #e9e2d0;
+  --text-dim: #b3aa97;
+  --text-mute: #8a8373;
+  --danger: #f08a7a;
+  --radius: 6px;
+  --radius-card: 10px;
+  --display: "Noto Serif TC", "Songti TC", "Source Han Serif TC", "PMingLiU", "MingLiU", serif;
+  --ui: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.18);
+
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--ui);
+  background: var(--ink-void);
+  opacity: 1;
+  transition: opacity 0.42s var(--ease-out), visibility 0s linear 0s;
+}
+
+.stage.is-entered {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.42s var(--ease-out), visibility 0s linear 0.42s;
+}
+
+.stage-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.stage-scroll {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(217, 181, 109, 0.4) transparent;
+}
+
+.stage-scroll::-webkit-scrollbar { width: 8px; }
+.stage-scroll::-webkit-scrollbar-thumb { background: rgba(217, 181, 109, 0.3); border-radius: 999px; }
+
+.stage-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(1280px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 20px clamp(16px, 3vw, 40px) 28px;
+  padding-top: max(20px, env(safe-area-inset-top));
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+}
+
+/* ---------- 鍵盤焦點：任何底色皆清楚 ---------- */
+.stage :is(button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(88, 227, 168, 0.18);
+}
+
+/* ---------- 通用文字 ---------- */
+.stage p { margin: 0; }
+
+.stage .field {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(214, 183, 112, 0.32);
+  border-radius: var(--radius);
+  background: rgba(4, 8, 14, 0.74);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  transition: border-color 0.14s ease-out, box-shadow 0.14s ease-out, background-color 0.14s ease-out;
+}
+
+.stage .field::placeholder { color: var(--text-mute); opacity: 1; }
+.stage .field:hover { border-color: rgba(214, 183, 112, 0.55); }
+.stage .field:focus {
+  outline: none;
+  border-color: var(--jade);
+  background: rgba(4, 12, 12, 0.86);
+  box-shadow: 0 0 0 3px rgba(88, 227, 168, 0.2);
+}
+.stage .field[aria-invalid="true"] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(240, 138, 122, 0.2);
+}
+
+/* ---------- 按鈕 ---------- */
+.stage .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(214, 183, 112, 0.32);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--ui);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s var(--ease-out), border-color 0.14s ease-out,
+    background-color 0.14s ease-out, color 0.14s ease-out, box-shadow 0.16s ease-out;
+}
+
+.stage .btn:hover:not(:disabled) { transform: translateY(-1px); }
+.stage .btn:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+.stage .btn:disabled { opacity: 0.5; cursor: progress; transform: none; }
+
+.stage .btn-gold {
+  border-color: rgba(217, 181, 109, 0.58);
+  background: linear-gradient(180deg, #3a2f1a, #241d11);
+  color: var(--gold-hi);
+}
+.stage .btn-gold:hover:not(:disabled) {
+  border-color: var(--gold-hi);
+  color: #fff6df;
+  box-shadow: 0 10px 26px -14px rgba(217, 181, 109, 0.8);
+}
+
+.stage .btn-jade {
+  border-color: rgba(88, 227, 168, 0.52);
+  background: linear-gradient(180deg, rgba(31, 84, 68, 0.88), rgba(14, 42, 36, 0.92));
+  color: var(--jade-hi);
+}
+.stage .btn-jade:hover:not(:disabled) {
+  border-color: var(--jade-hi);
+  color: #eafff5;
+  box-shadow: 0 10px 26px -14px rgba(88, 227, 168, 0.85);
+}
+
+.stage .btn-ghost { color: var(--text-dim); }
+.stage .btn-ghost:hover:not(:disabled) {
+  border-color: rgba(214, 183, 112, 0.6);
+  color: var(--gold-hi);
+}
+
+.stage .btn-sm { height: 32px; padding: 0 12px; font-size: 12.5px; letter-spacing: 0.06em; }
+
+.stage .btn-ascend {
+  min-height: 48px;
+  padding: 8px 26px;
+  border-color: rgba(244, 224, 176, 0.75);
+  border-radius: 8px;
+  background: linear-gradient(120deg, #8ff0c4 0%, #58e3a8 46%, #e8cc8c 100%);
+  color: #06140f;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  box-shadow: 0 12px 34px -14px rgba(88, 227, 168, 0.6);
+}
+.stage .btn-ascend:hover:not(:disabled) {
+  border-color: #fff6df;
+  color: #030b08;
+  box-shadow: 0 16px 38px -14px rgba(88, 227, 168, 0.85), 0 0 0 1px rgba(244, 224, 176, 0.55);
+}
+.stage .btn-ascend:disabled { color: #06140f; }
+
+/* ---------- 頂部：品牌＋帳號列 ---------- */
+.stage-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.stage-brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
+
+.stage .seal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(88, 227, 168, 0.6);
+  border-radius: 8px;
+  background: radial-gradient(circle at 32% 26%, rgba(88, 227, 168, 0.26), rgba(4, 10, 12, 0.94) 70%);
+  color: var(--jade-hi);
+  font-family: var(--display);
+  font-size: 28px;
+  line-height: 1;
+  text-shadow: 0 0 16px rgba(88, 227, 168, 0.75);
+  box-shadow: inset 0 0 0 3px rgba(4, 9, 12, 0.82), inset 0 0 0 4px rgba(88, 227, 168, 0.18),
+    0 0 28px -8px rgba(88, 227, 168, 0.55);
+}
+
+.stage-heading { min-width: 0; }
+
+.stage-kicker {
+  font-size: 11.5px;
+  letter-spacing: 0.3em;
+  color: var(--gold-dim);
+}
+
+.stage-title {
+  margin: 2px 0 4px;
+  font-family: var(--display);
+  font-size: clamp(26px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: 0.14em;
+  color: var(--gold-hi);
+  text-shadow: 0 0 28px rgba(217, 181, 109, 0.32), 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+
+.stage-sub {
+  font-size: 12.5px;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
+
+.account-bar {
+  display: grid;
+  grid-template-columns: minmax(170px, 212px) auto;
+  align-items: end;
+  gap: 6px 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-gold);
+  border-radius: var(--radius-card);
+  background: var(--panel-glass);
+  box-shadow: 0 22px 54px -38px rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(10px);
+}
+
+.acct-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.acct-field label { font-size: 12px; letter-spacing: 0.16em; color: var(--text-dim); }
+.acct-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.acct-hint { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.5; color: var(--text-mute); }
+
+/* ---------- 續行仙途存檔橫幅 ---------- */
+.continue-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(88, 227, 168, 0.34);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(10, 27, 24, 0.88), rgba(6, 12, 18, 0.9));
+  box-shadow: 0 24px 56px -36px rgba(88, 227, 168, 0.55);
+  backdrop-filter: blur(10px);
+  animation: banner-in 0.42s var(--ease-out) both;
+}
+
+.continue-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.continue-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 20px;
+  letter-spacing: 0.22em;
+  color: var(--jade-hi);
+}
+.continue-head p { font-size: 12.5px; line-height: 1.6; color: var(--text-dim); }
+
+.continue-list { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.continue-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  flex: 1 1 400px;
+  max-width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(214, 183, 112, 0.24);
+  border-radius: 8px;
+  background: rgba(5, 10, 16, 0.68);
+  transition: border-color 0.14s ease-out, background-color 0.14s ease-out, transform 0.16s var(--ease-out);
+}
+.continue-card:hover {
+  border-color: rgba(88, 227, 168, 0.55);
+  background: rgba(10, 23, 23, 0.78);
+  transform: translateY(-1px);
+}
+
+.continue-id { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; min-width: 0; }
+.continue-id strong {
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  color: var(--gold-hi);
+}
+.continue-id .code {
+  font-family: ui-monospace, "Consolas", "Courier New", monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--text-mute);
+}
+
+.continue-card .continue-go { grid-column: 2; grid-row: 1; align-self: center; }
+
+.plane {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+.plane-ren { color: var(--ren); border-color: rgba(226, 176, 114, 0.55); background: rgba(226, 176, 114, 0.12); }
+.plane-ling { color: var(--ling); border-color: rgba(99, 215, 196, 0.55); background: rgba(99, 215, 196, 0.12); }
+.plane-xian { color: var(--xian); border-color: rgba(231, 209, 143, 0.55); background: rgba(231, 209, 143, 0.12); }
+
+.continue-facts {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  margin: 0;
+}
+.continue-facts div { min-width: 0; }
+.continue-facts dt { font-size: 11px; letter-spacing: 0.16em; color: var(--text-mute); }
+.continue-facts dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 狀態列 ---------- */
+.stage-status { min-height: 24px; font-size: 13.5px; line-height: 1.6; letter-spacing: 0.04em; color: var(--text-dim); }
+.stage-status.is-on {
+  padding: 6px 12px;
+  border-left: 2px solid var(--jade);
+  border-radius: 0 6px 6px 0;
+  background: rgba(8, 20, 17, 0.66);
+  color: var(--jade-hi);
+  animation: status-in 0.24s var(--ease-out) both;
+}
+.stage-status.is-on[data-tone="gold"] {
+  border-left-color: var(--gold);
+  background: rgba(28, 22, 11, 0.66);
+  color: var(--gold-hi);
+}
+.stage-status.is-on[data-tone="error"] {
+  border-left-color: var(--danger);
+  background: rgba(46, 16, 14, 0.68);
+  color: #ffd0c6;
+}
+
+/* ---------- 三界星圖卡片 ---------- */
+.stage-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+.cards-intro { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.cards-intro h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(19px, 1.8vw, 24px);
+  letter-spacing: 0.24em;
+  color: var(--gold-hi);
+}
+.cards-intro p { font-size: 12.5px; line-height: 1.55; color: var(--text-dim); }
+.cards-intro .hint-key { color: var(--text-mute); }
+
+.realm-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.realm-card {
+  --tone: var(--ren);
+  --tone-rgb: 226, 176, 114;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid rgba(var(--tone-rgb), 0.24);
+  border-radius: var(--radius-card);
+  background: linear-gradient(170deg, rgba(14, 21, 32, 0.88), rgba(5, 9, 15, 0.92));
+  box-shadow: 0 26px 60px -42px rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  animation: card-rise 0.58s var(--ease-out) both;
+  transition: border-color 0.16s ease-out, box-shadow 0.2s ease-out,
+    transform 0.18s var(--ease-out), background-color 0.2s ease-out;
+}
+.realm-card:nth-child(1) { animation-delay: 0.04s; }
+.realm-card:nth-child(2) { animation-delay: 0.1s; }
+.realm-card:nth-child(3) { animation-delay: 0.16s; }
+
+.realm-card[data-tone="ren"] { --tone: var(--ren); --tone-rgb: 226, 176, 114; }
+.realm-card[data-tone="ling"] { --tone: var(--ling); --tone-rgb: 99, 215, 196; }
+.realm-card[data-tone="xian"] { --tone: var(--xian); --tone-rgb: 231, 209, 143; }
+
+.realm-card:hover { border-color: rgba(var(--tone-rgb), 0.58); transform: translateY(-3px); }
+.realm-card.is-active {
+  border-color: rgba(var(--tone-rgb), 0.88);
+  background: linear-gradient(170deg, rgba(17, 26, 38, 0.92), rgba(6, 11, 17, 0.94));
+  box-shadow: 0 0 0 1px rgba(var(--tone-rgb), 0.55), 0 30px 64px -38px rgba(var(--tone-rgb), 0.6);
+}
+.realm-card.is-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 68% at 50% 0%, rgba(var(--tone-rgb), 0.12), transparent 64%);
+}
+
+.stage .realm-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px 8px;
+  border: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+}
+.stage .realm-pick:hover { border-color: transparent; color: inherit; }
+
+.realm-seal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(var(--tone-rgb), 0.68);
+  border-radius: 8px;
+  background: radial-gradient(circle at 32% 26%, rgba(var(--tone-rgb), 0.3), rgba(4, 8, 14, 0.92) 72%);
+  font-family: var(--display);
+  font-size: 20px;
+  line-height: 1;
+  color: #fff8e8;
+  text-shadow: 0 0 12px rgba(var(--tone-rgb), 0.7);
+  transition: box-shadow 0.16s ease-out, transform 0.16s var(--ease-spring);
+}
+.realm-card:hover .realm-seal { box-shadow: 0 0 18px -4px rgba(var(--tone-rgb), 0.65); }
+.realm-card.is-active .realm-seal {
+  transform: scale(1.04);
+  box-shadow: inset 0 0 0 3px rgba(4, 9, 12, 0.8), 0 0 22px -4px rgba(var(--tone-rgb), 0.85);
+}
+
+.realm-tier { font-size: 11px; letter-spacing: 0.2em; color: var(--text-mute); }
+
+.realm-mark {
+  margin-left: auto;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: var(--tone);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.16s ease-out, transform 0.16s var(--ease-out);
+}
+.realm-card.is-active .realm-mark { opacity: 1; transform: none; }
+
+.realm-head { display: flex; flex-direction: column; gap: 4px; padding: 0 16px 10px; }
+.realm-kicker { font-size: 12px; letter-spacing: 0.3em; color: var(--tone); }
+.realm-head h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(19px, 1.6vw, 23px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: 0.08em;
+  color: #f7eed7;
+}
+.realm-scale { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.realm-scale strong { font-size: 14px; font-weight: 600; letter-spacing: 0.08em; color: var(--gold-hi); }
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.tag-gold {
+  color: #2a1f0c;
+  border-color: rgba(244, 224, 176, 0.85);
+  background: linear-gradient(120deg, #e8cc8c, #c79e57);
+}
+
+.realm-facts {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 8px 16px;
+  border-top: 1px solid rgba(var(--tone-rgb), 0.16);
+  border-bottom: 1px solid rgba(var(--tone-rgb), 0.16);
+  background: rgba(4, 8, 13, 0.38);
+}
+.realm-facts div {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.realm-facts dt { padding-top: 2px; font-size: 11px; letter-spacing: 0.14em; color: var(--text-mute); }
+.realm-facts dd { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text); }
+.realm-facts .fact-choice { display: flex; flex-direction: column; gap: 6px; }
+.realm-facts .opt span { min-height: 28px; padding: 3px 8px; font-size: 12px; }
+.realm-facts .realm-root select { height: 28px; font-size: 12px; }
+
+.realm-block { padding: 8px 16px 0; }
+.realm-block:last-child { padding-bottom: 12px; }
+.realm-block h4 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--text-dim);
+}
+.realm-block ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.realm-block li {
+  position: relative;
+  padding-left: 13px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.realm-block li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: rgba(var(--tone-rgb), 0.9);
+}
+.realm-block.is-highlight li { color: #d8cfb9; }
+.realm-block.is-highlight li::before { background: transparent; border: 1px solid rgba(var(--tone-rgb), 0.85); }
+
+.opt-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.opt { position: relative; display: inline-flex; }
+.opt input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.opt span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid rgba(var(--tone-rgb), 0.32);
+  border-radius: var(--radius);
+  background: rgba(6, 11, 17, 0.62);
+  color: var(--text-dim);
+  font-size: 12.5px;
+  line-height: 1.35;
+  transition: border-color 0.14s ease-out, background-color 0.14s ease-out, color 0.14s ease-out;
+}
+.opt input:hover + span { border-color: rgba(var(--tone-rgb), 0.68); color: var(--text); }
+.opt input:focus-visible + span {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(88, 227, 168, 0.18);
+}
+.opt input:checked + span {
+  border-color: rgba(var(--tone-rgb), 0.92);
+  background: rgba(var(--tone-rgb), 0.17);
+  color: #fff8e8;
+  box-shadow: inset 0 0 0 1px rgba(var(--tone-rgb), 0.35);
+}
+.opt input:checked + span::before { content: "◆"; font-size: 9px; color: var(--tone); }
+
+.realm-root { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-dim); }
+.realm-root label { letter-spacing: 0.1em; }
+.realm-root select {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid rgba(var(--tone-rgb), 0.42);
+  border-radius: var(--radius);
+  background: rgba(5, 10, 16, 0.88);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+/* ---------- 身分玉牌（新角色） ---------- */
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--line-gold);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(12, 19, 29, 0.9), rgba(5, 9, 14, 0.92));
+  box-shadow: 0 26px 60px -44px rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(10px);
+}
+.identity-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.identity-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 17px;
+  letter-spacing: 0.22em;
+  color: var(--gold-hi);
+}
+.identity-head p { font-size: 12px; line-height: 1.5; color: var(--text-dim); }
+
+.identity-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 220px) auto minmax(240px, 1fr) auto;
+  align-items: end;
+  gap: 10px 18px;
+}
+
+.field-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field-group > label,
+.field-group > .label,
+.field-group > legend {
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  color: var(--text-dim);
+}
+fieldset.field-group { margin: 0; padding: 0; border: 0; }
+
+.gift-box { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.gift-values { display: flex; flex-wrap: wrap; gap: 6px; }
+.gift-values span {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 46px;
+  padding: 4px 6px;
+  border: 1px solid rgba(214, 183, 112, 0.24);
+  border-radius: var(--radius);
+  background: rgba(4, 8, 14, 0.62);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--text-mute);
+  transition: border-color 0.14s ease-out;
+}
+.gift-values b { font-size: 15px; font-weight: 600; color: var(--gold-hi); }
+.gift-values i { font-style: normal; }
+.gift-values.is-roll span { border-color: rgba(88, 227, 168, 0.45); }
+
+.identity-cta { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
+.identity-hint { font-size: 11.5px; line-height: 1.55; color: var(--text-mute); }
+
+/* ---------- 頁尾 ---------- */
+.stage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(214, 183, 112, 0.16);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-mute);
+}
+
+/* ---------- 動效 ---------- */
+@keyframes card-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes banner-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes status-in {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ---------- 響應式 ---------- */
+@media (max-width: 1120px) {
+  .identity-row { grid-template-columns: minmax(170px, 220px) auto minmax(220px, 1fr); }
+  .identity-cta {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  .identity-cta .btn-ascend { min-width: 240px; }
+}
+
+@media (max-width: 960px) {
+  .realm-cards { grid-template-columns: 1fr; }
+  .realm-head h3 { font-size: 23px; }
+  .stage-title { letter-spacing: 0.12em; }
+  .stage-top { align-items: stretch; }
+  .account-bar { width: 100%; }
+}
+
+@media (max-width: 720px) {
+  .stage-inner { gap: 16px; padding: 16px 12px 32px; padding-top: max(16px, env(safe-area-inset-top)); }
+  .stage-brand { align-items: flex-start; gap: 12px; }
+  .stage .seal { width: 44px; height: 44px; font-size: 24px; }
+  .stage-sub { font-size: 12.5px; }
+  .account-bar { grid-template-columns: 1fr; padding: 12px; }
+  .acct-actions .btn { flex: 1 1 auto; }
+  .cards-intro p .hint-key { display: none; }
+  .realm-facts div { grid-template-columns: 62px minmax(0, 1fr); }
+  .identity-row { grid-template-columns: 1fr; gap: 12px; }
+  .identity-cta { flex-direction: column; align-items: stretch; }
+  .identity-cta .btn-ascend { width: 100%; min-width: 0; }
+  .continue-card { grid-template-columns: 1fr; flex-basis: 100%; }
+  .continue-card .continue-go { grid-column: 1; grid-row: auto; width: 100%; }
+  .continue-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- 減少動態：關閉入場、位移與脈動，只保留狀態顏色 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .stage *,
+  .stage *::before,
+  .stage *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .realm-card:hover,
+  .continue-card:hover,
+  .stage .btn:hover:not(:disabled) { transform: none; }
+}
+
+</style>
 </head>
 <body>
+
+<!-- ============================================================
+     登入舞台：凡人修仙・三界星圖（Canvas 2D 星穹 ＋ 三界卡片 ＋ 續行仙途）
+     入界後整層收起並釋放下方文字 MUD（#out／#cmd 等 client.js DOM）。
+     ============================================================ -->
+<div class="stage" id="login-stage" data-realm="renjie">
+  <canvas class="stage-canvas" id="sky-canvas" aria-hidden="true"></canvas>
+  <div class="stage-scroll" id="stage-scroll">
+    <div class="stage-inner">
+
+      <header class="stage-top">
+        <div class="stage-brand">
+          <span class="seal" aria-hidden="true">凡</span>
+          <div class="stage-heading">
+            <p class="stage-kicker">凡人修仙傳・獨立單機版</p>
+            <h1 class="stage-title">凡人修仙・三界星圖</h1>
+            <p class="stage-sub">三界 36 區・771 房：人界 9 區 168 房／靈界 11 區 234 房／仙界 16 區 369 房</p>
+          </div>
+        </div>
+        <form class="account-bar" id="login-form" novalidate autocomplete="off" aria-label="帳號列">
+          <div class="acct-field">
+            <label for="login-id">道號（3–12 位小寫英文字母）</label>
+            <input class="field" id="login-id" name="login-id" type="text" inputmode="latin" maxlength="12" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="例：hanli" aria-describedby="acct-hint">
+          </div>
+          <div class="acct-actions">
+            <button type="submit" class="btn btn-gold" id="btn-login">登入</button>
+            <button type="button" class="btn btn-jade" id="btn-register">註冊新角色</button>
+            <button type="button" class="btn btn-ghost" id="btn-guest">一鍵遊客試玩</button>
+          </div>
+          <p class="acct-hint" id="acct-hint">單機存檔只存在此瀏覽器、免密碼；既有道號按「登入」，新角色填好下方玉牌按「踏入仙途」。</p>
+        </form>
+      </header>
+
+      <section class="continue-banner" id="save-continue-banner" hidden aria-labelledby="continue-title">
+        <div class="continue-head">
+          <h2 id="continue-title">續行仙途</h2>
+          <p>偵測到本瀏覽器已有存檔，一鍵接回上次的位面、境界與隨行雙修道侶。</p>
+        </div>
+        <div class="continue-list" id="continue-list"></div>
+      </section>
+
+      <p class="stage-status" id="login-status" role="status" aria-live="polite" data-tone="info"></p>
+
+      <main class="stage-main">
+        <div class="cards-intro">
+          <h2 id="realm-cards-title">三界開局星圖</h2>
+          <p>擇一界踏入仙途：每張卡片即該界初始境界、起點、核心配置與專屬亮點；選定後在下方玉牌落印中文道號。<span class="hint-key">（← → 可切換三界）</span></p>
+        </div>
+
+        <div class="realm-cards" id="realm-cards" role="group" aria-labelledby="realm-cards-title" data-active="renjie">
+
+          <article class="realm-card is-active" data-realm="renjie" data-tone="ren">
+            <button type="button" class="realm-pick" data-pick="renjie" aria-pressed="true">
+              <span class="realm-seal" aria-hidden="true">人</span>
+              <span class="realm-tier">下界・凡塵起點</span>
+              <span class="realm-mark">◆ 已擇此界</span>
+            </button>
+            <div class="realm-head">
+              <p class="realm-kicker">凡人初途</p>
+              <h3>人界・凡人初途</h3>
+              <p class="realm-scale"><strong>9 區 168 房</strong><span class="tag tag-gold">推薦：經典完整三部曲</span></p>
+            </div>
+            <dl class="realm-facts">
+              <div><dt>初始境界</dt><dd>凡人／練氣一層（L1）</dd></div>
+              <div><dt>起點</dt><dd>天南越國・七玄門外院</dd></div>
+            </dl>
+            <div class="realm-block">
+              <h4>初始核心配置</h4>
+              <ul>
+                <li>掌天瓶（綠液態）、乾糧水袋、神手谷即得跟班曲魂、可拜入 24 宗門</li>
+              </ul>
+            </div>
+            <div class="realm-block is-highlight">
+              <h4>專屬開局體驗亮點</h4>
+              <ul>
+                <li>完整歷練血色禁地、虛天殿奪鼎、女修《顛鳳培元功》雙修、大晉昆吾山鎮元剎，一路飛昇靈界與仙界</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="realm-card" data-realm="lingjie" data-tone="ling">
+            <button type="button" class="realm-pick" data-pick="lingjie" aria-pressed="false" tabindex="-1">
+              <span class="realm-seal" aria-hidden="true">靈</span>
+              <span class="realm-tier">中界・百族爭鋒</span>
+              <span class="realm-mark">◆ 已擇此界</span>
+            </button>
+            <div class="realm-head">
+              <p class="realm-kicker">百族爭鋒</p>
+              <h3>靈界・百族爭鋒</h3>
+              <p class="realm-scale"><strong>11 區 234 房</strong><span class="tag tag-gold">推薦：法體雙修進階</span></p>
+            </div>
+            <dl class="realm-facts">
+              <div><dt>初始境界</dt>
+                <dd class="fact-choice">
+                  <span class="opt-row" role="radiogroup" aria-label="靈界初始境界">
+                    <label class="opt"><input type="radio" name="lingjie-start" value="local"><span>本土凡人 L1（3× 靈氣）</span></label>
+                    <label class="opt"><input type="radio" name="lingjie-start" value="ascended" checked><span>化神飛昇 L987</span></label>
+                  </span>
+                  <span class="realm-root" id="create-root-row">
+                    <label for="create-root">飛昇靈根</label>
+                    <select id="create-root" name="create-root">
+                      <option value="zhen" selected>五行真靈根（預設）</option>
+                      <option value="wind">風靈根</option>
+                      <option value="thunder">雷靈根</option>
+                      <option value="ice">冰靈根</option>
+                      <option value="dark">暗靈根</option>
+                      <option value="tian">天靈根</option>
+                    </select>
+                  </span>
+                </dd>
+              </div>
+              <div><dt>起點</dt><dd>風元大陸・天淵城外城</dd></div>
+            </dl>
+            <div class="realm-block">
+              <h4>初始核心配置</h4>
+              <ul>
+                <li>掌天瓶（靈液態）、辟邪神雷引子、22 宗門可選（含大晉 4 人族門派）</li>
+              </ul>
+            </div>
+            <div class="realm-block is-highlight">
+              <h4>專屬開局體驗亮點</h4>
+              <ul>
+                <li>直接體驗地淵四大妖王、《驚蟄十二變》、廣寒界蟹道人覺醒、冥河苦靈島、銀月／冰魄雙修與魔劫大戰，渡劫飛昇仙界</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="realm-card" data-realm="xianjie" data-tone="xian">
+            <button type="button" class="realm-pick" data-pick="xianjie" aria-pressed="false" tabindex="-1">
+              <span class="realm-seal" aria-hidden="true">仙</span>
+              <span class="realm-tier">上界・真仙問道</span>
+              <span class="realm-mark">◆ 已擇此界</span>
+            </button>
+            <div class="realm-head">
+              <p class="realm-kicker">真仙問道</p>
+              <h3>仙界・真仙問道</h3>
+              <p class="realm-scale"><strong>16 區 369 房</strong><span class="tag tag-gold">推薦：高階仙域直通</span></p>
+            </div>
+            <dl class="realm-facts">
+              <div><dt>初始境界</dt><dd>真仙初期（L2027）</dd></div>
+              <div><dt>起點</dt><dd>靈寰界・落魄山谷</dd></div>
+            </dl>
+            <div class="realm-block">
+              <h4>初始核心配置</h4>
+              <ul>
+                <li>掌天瓶（解封態）、青竹蜂雲劍、300 仙元石、無常盟面具線索</li>
+              </ul>
+            </div>
+            <div class="realm-block is-highlight">
+              <h4>專屬開局體驗亮點</h4>
+              <ul>
+                <li>直接體驗無常盟面具全仙域拍賣與以物易物、黑風海域與冥寒仙府、修羅城雙道祖圍殺、太歲府與大羅道祖終局；可隨時逆向回溯靈／人界（修為自動壓制）</li>
+              </ul>
+            </div>
+          </article>
+
+        </div>
+
+        <section class="identity" id="identity-panel" aria-labelledby="identity-title">
+          <div class="identity-head">
+            <h2 id="identity-title">身分玉牌・新角色</h2>
+            <p>英文道號在上方帳號列輸入；此處落印中文道號、性別與天賦，選定星圖卡片後按「踏入仙途」。</p>
+          </div>
+          <div class="identity-row">
+            <div class="field-group">
+              <label for="create-name">中文道號（2–6 漢字）</label>
+              <input class="field" id="create-name" type="text" maxlength="6" spellcheck="false" autocomplete="off" placeholder="例：韓立">
+            </div>
+            <fieldset class="field-group">
+              <legend>性別</legend>
+              <div class="opt-row" role="radiogroup" aria-label="性別">
+                <label class="opt"><input type="radio" name="create-gender" value="1" checked><span>男</span></label>
+                <label class="opt"><input type="radio" name="create-gender" value="2"><span>女</span></label>
+              </div>
+            </fieldset>
+            <div class="field-group">
+              <span class="label" id="gift-label">天賦（各 10–30，總和 80）</span>
+              <div class="gift-box">
+                <div class="gift-values" id="gift-values" aria-labelledby="gift-label" aria-live="polite">
+                  <span><i>膂力</i><b data-gift="0">20</b></span>
+                  <span><i>悟性</i><b data-gift="1">20</b></span>
+                  <span><i>根骨</i><b data-gift="2">20</b></span>
+                  <span><i>身法</i><b data-gift="3">20</b></span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="gift-reroll">重骰天賦</button>
+              </div>
+            </div>
+            <div class="identity-cta">
+              <button type="button" class="btn btn-ascend" id="btn-ascend">踏入仙途・人界（L1）</button>
+              <p class="identity-hint">入界後 Canvas 收起，回到文字終端 #out／#cmd 直接輸入指令修仙。</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="stage-foot">
+        <span>凡人修仙・三界星圖｜三界 36 區・771 房（人界 9 區 168 房／靈界 11 區 234 房／仙界 16 區 369 房）</span>
+        <span>單機存檔存於本瀏覽器 localStorage（fanren-mud:）｜入界後用遊戲內「重置角色回起點」保留帳號換界重開</span>
+      </footer>
+
+    </div>
+  </div>
+</div>
+
 <header class="bar">
   <div class="brand">
     <span class="mark" aria-hidden="true">★</span>
-    <h1>凡人修仙傳・靈界篇</h1>
-    <span class="sub">fanren-mud・靈界 L987–L2026</span>
+    <h1>凡人修仙傳・三界星圖</h1>
+    <span class="sub">fanren-mud・人界 168 房／靈界 234 房／仙界 369 房</span>
   </div>
   <div class="tools">
     <button type="button" id="font-down" aria-label="縮小字體">A−</button>
@@ -619,16 +1628,12 @@ body.sr .map-hint { display: none; }
   </aside>
 </main>
 <div class="pop" id="pop" role="menu" hidden></div>
-<div class="save-continue-banner" id="save-continue-banner" hidden>
-  <button type="button" id="save-continue-btn" class="primary">續行仙途</button>
-  <span id="save-continue-info">偵測到既有存檔：保留道號與位面進度，一鍵續行。</span>
-</div>
 <dialog class="reset-dialog" id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-desc">
   <form method="dialog" id="reset-form">
     <h2 id="reset-title">重置角色回起點</h2>
     <p id="reset-desc">將保留你的帳號與角色名稱，僅將等級、靈根、門派、裝備與任務回復初始起點。</p>
     <p class="reset-account-line">保留帳號：<strong id="reset-account-info">—</strong></p>
-  <p class="reset-atlas-note" id="reset-atlas-note">凡人修仙・三界星圖：上〈仙界〉15 板塊 336 房（L2027 真仙直通）／中〈靈界〉8 板塊 205 房（L1–L2026）／下〈人界〉9 板塊 168 房 2D 羅盤（L1 七玄門）。重置只換界重開，保留帳號、密碼與歷史成就。</p>
+  <p class="reset-atlas-note" id="reset-atlas-note">凡人修仙・三界星圖：上〈仙界〉16 板塊 369 房（L2027 真仙直通）／中〈靈界〉8 板塊 205 房（L1–L2026）／下〈人界〉9 板塊 168 房 2D 羅盤（L1 七玄門）。重置只換界重開，保留帳號、密碼與歷史成就。</p>
     <label class="reset-field">重置後的出身
       <select id="reset-origin" name="origin">
         <option value="original">沿用目前出身</option>
@@ -837,6 +1842,15 @@ function resetInfo() {
   return { ok: true, ...world.d.lingjie.resetAccountInfo(p) };
 }
 
+// 登入畫面的「續行仙途」存檔橫幅：以已 boot 的世界把房間 id 換成房名；世界尚未就緒時回空字串。
+function roomName(id) {
+  try {
+    return world?.room?.(id)?.name || '';
+  } catch {
+    return '';
+  }
+}
+
 async function resetAccount(options = {}) {
   await boot();
   const p = onlineResetPlayer();
@@ -905,6 +1919,8 @@ function connect(onMessage) {
 if (typeof window !== 'undefined') {
   window.FANREN_LOCAL = {
     connect,
+    // 登入舞台的「續行仙途」存檔橫幅：世界已 boot 時把房間 id 換成房名。
+    roomName,
     // 存檔匯出／匯入：按鈕、 console 或自動化測試都可直接呼叫。
     exportSave,
     exportSaveJson,
@@ -924,6 +1940,7 @@ Object.defineProperty(__exports, "importSave", { enumerable: true, get: () => im
 Object.defineProperty(__exports, "importSaveJson", { enumerable: true, get: () => importSaveJson });
 Object.defineProperty(__exports, "downloadSaveFile", { enumerable: true, get: () => downloadSaveFile });
 Object.defineProperty(__exports, "resetInfo", { enumerable: true, get: () => resetInfo });
+Object.defineProperty(__exports, "roomName", { enumerable: true, get: () => roomName });
 Object.defineProperty(__exports, "resetAccount", { enumerable: true, get: () => resetAccount });
 Object.defineProperty(__exports, "connect", { enumerable: true, get: () => connect });
 };
@@ -21925,31 +22942,39 @@ const { LINGJIE_SECT_ARTS, LINGJIE_ARTS, lingjieManualId } = __require("core/con
 const LINGJIE_ZONE_IDS = Object.freeze([
   'w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming',
   'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie',
+  'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie-border',
 ]);
 
 const LINGJIE_ROOM_QUOTA = Object.freeze({
-  'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 28, 'w-lingjie-fengyuan-clans': 20,
-  'w-lingjie-leiming': 18, 'w-lingjie-xuetian': 20, 'w-lingjie-lingzu': 16,
-  'w-lingjie-wilds': 20, 'w-lingjie-mojie': 18,
+  'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 20, 'w-lingjie-fengyuan-clans': 20,
+  'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 24, 'w-lingjie-lingzu': 18,
+  'w-lingjie-wilds': 22, 'w-lingjie-mojie': 24, 'w-lingjie-guanghan': 16,
+  'w-lingjie-minghe': 18, 'w-lingjie-mojie-border': 18,
 });
 
 const LINGJIE_BLOCKS = Object.freeze([
-  { id: 'block0', index: 0, zone: 'w-lingjie-mortal', name: '風元大陸・人族邊陲與四宗分脈', levels: 'L1–L458', aura: 'spirit_rich',
-    desc: '凡人村鎮、靈泉藥田、大晉四宗外城分壇、散修坊市、天淵外門與深淺靈礦；L1 從此起步。' },
-  { id: 'block1', index: 1, zone: 'w-lingjie-tianyuan', name: '風元大陸・天淵城、聖島與天靈城', levels: 'L230–L1368', aura: 'spirit_rich',
-    desc: '人妖兩族雙城、青冥衛、百造閣、人族聖島、青元宮山門、萬妖谷、天靈妖市、地淵七層與冥河。' },
-  { id: 'block2', index: 2, zone: 'w-lingjie-fengyuan-clans', name: '風元大陸・異族疆域', levels: 'L459–L1500', aura: 'spirit_rich',
-    desc: '飛靈、天鵬、五光、巨猿、木族、影族、夜叉與角蚩諸族聖城、聖殿、試煉崖與萬族拍賣會。' },
-  { id: 'block3', index: 3, zone: 'w-lingjie-leiming', name: '雷鳴大陸與廣寒界秘境', levels: 'L666–L1450', aura: 'spirit_rich',
-    desc: '終年雷暴的雷修與雷淬聖地，天雷宗、洗靈池、雷鳴古戰場，以及月華籠罩的廣寒界外殿與遺址。' },
-  { id: 'block4', index: 4, zone: 'w-lingjie-xuetian', name: '血天大陸與天雲十三族', levels: 'L459–L1750', aura: 'spirit_rich',
-    desc: '血骨門、血煞煉體淵、天雲晶族、赤融火山與血海靈脈；弱肉強食的血色大陸。' },
-  { id: 'block5', index: 5, zone: 'w-lingjie-lingzu', name: '靈族聖域・天靈聖境', levels: 'L1–L1850', aura: 'spirit_rich',
-    desc: '五行靈泉谷、化靈閣、化靈池、靈石母礦脈、靈衛校場、靈皇聖殿與玄天靈樹。' },
-  { id: 'block6', index: 6, zone: 'w-lingjie-wilds', name: '蠻荒界域・八荒山與真靈古巢', levels: 'L1111–L1920', aura: 'spirit_rich',
-    desc: '八族邊境、蠻荒集市、毒沼、天狼古原、真靈王殿、真靈血池、雷鵬古巢、上古禁地與神識秘境。' },
-  { id: 'block7', index: 7, zone: 'w-lingjie-mojie', name: '魔界聖域與風元血祭終局', levels: 'L1500–L2026', aura: 'spirit_rich',
-    desc: '魔劫前線、魔金山脈、洗煞池、三始祖聖殿、六極魔壇、血光魔海、風元血祭祭壇與仙界接引台。' },
+  { id: 'block0', index: 0, zone: 'w-lingjie-mortal', name: '風元大陸・人妖兩族核心', levels: 'L1–L1368', center: [0, 0, 0], aura: 'spirit_rich',
+    desc: '天淵城內外城、青冥衛總壇、大晉四大人族宗門靈界分脈、淵天閣、斬青龍上人奪青鸞真血與冰鳳／銀月／冰魄雙修聚點。' },
+  { id: 'block1', index: 1, zone: 'w-lingjie-tianyuan', name: '飛靈族與天鵬聖山', levels: 'L666–L2026', center: [2, 1, 0], aura: 'spirit_rich',
+    desc: '飛靈七十二支聖山、越隆大乘老祖聖殿、天鵬族秘殿、金悅仙子與地淵入口前哨。' },
+  { id: 'block2', index: 2, zone: 'w-lingjie-fengyuan-clans', name: '角蚩族・雲城與海王外海', levels: 'L666–L1850', center: [-2, 1, 0], aura: 'spirit_rich',
+    desc: '綠光城突圍戰、角蚩族戰線、雲城拍賣會（琉璃天火液）、甲天木與通靈傀儡「娃娃」、深海骷髏與空雲晶海域。' },
+  { id: 'block3', index: 3, zone: 'w-lingjie-leiming', name: '地淵深層（一至六層）', levels: 'L1111–L1920', center: [0, 0, -2], aura: 'spirit_rich',
+    desc: '垂直六層立體迷宮：三層木青妖王（祭雷術／五色孔雀真血）、四層六足（蜉蝣禁制）、五層地血老怪（紫血傀儡）、六層藍鬼婆（八千陰甲玄鬼・解救元瑤與妍麗）。' },
+  { id: 'block4', index: 4, zone: 'w-lingjie-xuetian', name: '雷鳴大陸', levels: 'L459–L1720', center: [0, 3, 0], aura: 'spirit_rich',
+    desc: '天晶城、五光族魚店主（秘寶交易）、火陽族（烈陽神丹與靈漩邪光）、角魔族與雷羅幡遺跡、百族大戰前線。' },
+  { id: 'block5', index: 5, zone: 'w-lingjie-lingzu', name: '木族聖地與空魚海域', levels: 'L987–L1950', center: [3, 0, 0], aura: 'spirit_rich',
+    desc: '木族聖地木棉城、青龍聖樹與潛入奪取「木生珠」、吞天聖祖突襲戰場、莫簡離大殿、空魚族長之女藍藥水域。' },
+  { id: 'block6', index: 6, zone: 'w-lingjie-wilds', name: '天雲十三族與黃泉地火', levels: 'L987–L2026', center: [2, -2, 0], aura: 'spirit_rich',
+    desc: '倚天城（秒殺煙尊者・滅陰剎・破彩光塔・鎮魔鎖車騎恭退血光得紫言鼎）、黃泉地火（黑雨上人・黃粱石靈・混沌二氣）、遇雷雲子施展雙重雷陣。' },
+  { id: 'block7', index: 7, zone: 'w-lingjie-mojie', name: '蠻荒世界（八大真靈古族）', levels: 'L1111–L2026', center: [0, -3, 0], aura: 'spirit_rich',
+    desc: '蠻荒八族聖地、修羅蛛一族（少主櫻仙子與族主）、十二真靈血脈試煉場（《驚蟄十二變》引導核心）、豹麟獸化形古道。' },
+  { id: 'block8', index: 8, zone: 'w-lingjie-guanghan', name: '廣寒界秘境', levels: 'L1111–L2026', center: [-3, 2, 1], aura: 'spirit_rich',
+    desc: '廣寒令傳送殿、上古仙界靈藥園、蟹道人五階段覺醒核心古殿、真極之膜碎片與仙界古陣。' },
+  { id: 'block9', index: 9, zone: 'w-lingjie-minghe', name: '冥河之地與苦靈島海域', levels: 'L1369–L2026', center: [-3, -2, 0], aura: 'spirit_rich',
+    desc: '冥河之地（冥河神乳・青元子渡劫斬黃元子與不滅天尊）、苦靈島大戰、碧影之約強者之戰（斬凶司王・敗佛骨王得仙界秘術「元罡罩」）。' },
+  { id: 'block10', index: 10, zone: 'w-lingjie-mojie-border', name: '魔界邊境・洗靈池與飛昇台', levels: 'L1500–L2026', center: [-2, -4, -1], aura: 'spirit_rich',
+    desc: '魔界空間裂隙、洗靈池與淨靈蓮（與寶花／元魘交易）、單挑始祖魔界大戰、螟蟲之母終戰、靈界大乘渡劫飛昇仙界雷劫台。' },
 ]);
 
 const LINGJIE_WORLD_NAME = '凡人修仙傳・靈界篇';
@@ -22905,7 +23930,7 @@ class Session {
               const tier = k === 'renjie' ? '【人界】' : k === 'xian' ? '【仙界】' : '【靈界】';
               return `  ${i + 1}) {HIY}${tier}${o.name}{NOR}｜${o.level}｜起點：${w.room(o.start)?.name || o.start}\n     ${o.assets}`;
             }).filter(Boolean).join('\n');
-            return this.ask('{HIC}凡人修仙・三界星圖{NOR}（上：仙界 15 板塊 336 房／中：靈界 8 板塊 205 房／下：人界 9 板塊 168 房 2D 羅盤；map atlas 看三界疆域）\n' + `\n{HIY}── 《凡人修仙傳・靈界篇》fanren-mud 三界開局（人界／靈界／仙界）──{NOR}\n${list}\n  {CYN}（1 人界開局 L1；2 靈界化神飛昇 L987（可加靈根：2 wind、2 thunder、2 ice、2 dark、2 tian、2 zhen）；3 靈界本土凡人 L1；4 仙界開局 L2027 真仙直通。本傳飛昇玉簡匯入請輸入 import <玉簡JSON>。）{NOR}\n\n請輸入 1–4：`);
+            return this.ask('{HIC}凡人修仙・三界星圖{NOR}（上：仙界 16 板塊 369 房／中：靈界 8 板塊 205 房／下：人界 9 板塊 168 房 2D 羅盤；map atlas 看三界疆域）\n' + `\n{HIY}── 《凡人修仙傳・靈界篇》fanren-mud 三界開局（人界／靈界／仙界）──{NOR}\n${list}\n  {CYN}（1 人界開局 L1；2 靈界化神飛昇 L987（可加靈根：2 wind、2 thunder、2 ice、2 dark、2 tian、2 zhen）；3 靈界本土凡人 L1；4 仙界開局 L2027 真仙直通。本傳飛昇玉簡匯入請輸入 import <玉簡JSON>。）{NOR}\n\n請輸入 1–4：`);
           }
           const list = Object.entries(ORIGINS).map(([, o], i) => `  ${i + 1}) {HIY}${o.name}{NOR}：${o.desc}`).join('\n');
           const lingjie = w.d.lingjie?.LINGJIE_ORIGINS;
@@ -23398,10 +24423,10 @@ ${originLines}
   大境界鎖頂依序 L1110／L1368／L1687／L2026；越級公式 ΔL = min(floor((Lm−Lp)/2×k),60)，傷害佔比 k≥30%。
   仙界預留：L2027–L2344 真仙／L2345–L2788 金仙／L2789–L3455 太乙／L3456–L4320 大羅／L4321–L4599 道祖（active=false，全宇宙終極上限 L4599）。
 
-【靈界 193 房・八大板塊 2D／垂直地理（aura: spirit_rich）】
-${LINGJIE_BLOCKS.map((b) => `  ${b.index === 0 ? '板塊零' : `板塊${'一二三四五六七八'[b.index - 1]}`}・${b.name}（${b.levels}）：${b.desc}`).join('\n')}
-  凡人小鎮 (0,6) 為十字中心：西客棧、南靈泉溪畔、東靈氣藥田、北世家測靈廳；四宗分居四方山嶺，外城軸線北上傳送廣場入天淵。
-  天淵城十字核心、東海聖島、西境天靈城各自成域；地淵由南門西側 gate 往下（down／up 垂直負 z 一至七層與冥河）。雷鳴在東、血天西南、靈族東北、蠻荒極北、魔界另域最北。跨大陸只走 portal 傳送陣；小地圖可切換「靈界總覽圖」。
+【靈界 234 房・十一大板塊 2D／垂直地理（aura: spirit_rich）】
+${LINGJIE_BLOCKS.map((b) => `  ${b.index === 0 ? '板塊零' : `板塊${['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一'][b.index - 1]}`}・${b.name}（${b.levels}，中心 (${b.center.join(',')})）：${b.desc}`).join('\n')}
+  風元大陸 (0,0,0) 為人妖兩族核心；飛靈 (+2,+1,0)、角蚩．雲城 (-2,+1,0)、地淵深層 (0,0,-2)、雷鳴大陸 (0,+3,0)、木族聖地 (+3,0,0)、天雲十三族 (+2,-2,0)、蠻荒世界 (0,-3,0)；外掛廣寒界 (-3,+2,+1)、冥河苦靈島 (-3,-2,0)、魔界邊境 (-2,-4,-1)。
+  板塊內以 2D 羅盤網格（地淵深層為六層立體垂直網格）互逆相連；跨板塊只走 portal 傳送陣；小地圖可切換「靈界總覽圖」。
 
 【22 大拜師勢力＋99 位全等級模擬玩家】
 ${sectLines}
@@ -23572,7 +24597,7 @@ const JINGZHE_FORMS = Object.freeze([
   },
   {
     id: 'wuse', no: 5, name: '五色孔雀', aliases: ['五光孔雀', '孔雀', '五色神光', 'wuse', 'five-color peacock'],
-    tier: '頂級真靈', minLevel: 987, source: '五光族遺跡／五行靈光進階', sourceRoom: 'w-lingjie-leiming/guanghan-ruin',
+    tier: '頂級真靈', minLevel: 987, source: '五光族遺跡／五行靈光進階', sourceRoom: 'w-lingjie-guanghan/guanghan-ruin',
     bloodItem: 'wuse-kongque-xue', bloodName: '五色孔雀真血殘片',
     desc: '五色神光無物不刷，五行法寶一照即落；五行靈氣圍身，萬法難侵。',
     passive: '五行法術傷害減免 35%；展開五色神光可刷落敵方五行法寶',
@@ -23708,7 +24733,7 @@ const JINGZHE_BLOOD_ITEMS = Object.freeze({
 const GENERIC_TRUE_BLOOD = Object.freeze({ item: 'zhenling-jingxue', name: '真靈精血', desc: '真靈妖獸精氣凝成的無主精血，可用於雷鳴大陸洗靈池提純靈根或覺醒副異靈根。' });
 
 const WASH_SPIRIT_POOL = Object.freeze({
-  room: 'w-lingjie-leiming/wash-spirit-pool',
+  room: 'w-lingjie-mojie-border/wash-spirit-pool',
   name: '雷鳴大陸・洗靈池',
   purityGain: 8,
   secondaryRoots: ['wind', 'thunder', 'ice', 'dark'],
@@ -23843,6 +24868,8 @@ const M = 'w-lingjie-mojie/';
 const B = 'w-lingjie-mortal/';
 const L = 'w-lingjie-leiming/';
 const FC = 'w-lingjie-fengyuan-clans/';
+const GB = 'w-lingjie-guanghan/';
+const MB = 'w-lingjie-mojie-border/';
 
 // 第零章：L1 凡人入道（v2.1 新增）；接取者與所有目標皆在凡人可安全抵達的區域。
 const STORY_MORTAL_PATH = {
@@ -23946,7 +24973,7 @@ const STORY_TIANYUAN = {
     },
     {
       title: '深入地淵妖巢', desc: '自天淵城往地淵妖巢入口，踏入妖氣翻湧的甬道。',
-      goal: { type: 'enter', room: `${T}diyuan-lair` },
+      goal: { type: 'enter', room: `${L}diyuan-lair` },
       done: '甬道中妖氣如墨，耳畔盡是低沉妖吼；你握緊青冥衛令牌，循著金青標出的巡邏路線一路向巢穴深處行去。',
       reward: { exp: 180000, pot: 45000, gold: 60000 },
     },
@@ -23970,7 +24997,7 @@ const STORY_TIANYUAN = {
     },
     {
       title: '抵達洗靈池', desc: '尋到雷鳴大陸東側靈谷中的洗靈池。',
-      goal: { type: 'enter', room: `${L}wash-spirit-pool` },
+      goal: { type: 'enter', room: `${MB}wash-spirit-pool` },
       done: '碧色池水如鏡，池底靈石五色流轉；池畔石碑上的古篆讓你明白：以真靈精血為引，可提純主靈根或覺醒一種副異靈根。洗靈池靈侍微笑著朝你點了點頭。',
       reward: { exp: 200000, pot: 55000, gold: 70000 },
     },
@@ -23982,7 +25009,7 @@ const STORY_TIANYUAN = {
     },
     {
       title: '探訪廣寒界殘門', desc: '前往雷鳴大陸極東的廣寒界殘門。',
-      goal: { type: 'enter', room: `${L}guanghan-ruin` },
+      goal: { type: 'enter', room: `${GB}guanghan-ruin` },
       done: '月白殘門孤立荒原，石壁上的五光族孔雀浮雕在月光下彷彿活了過來；殘門深處猛地傳來一聲清越雀鳴，五色靈光沖天而起。',
       reward: { exp: 220000, pot: 50000, gold: 80000 },
     },
@@ -24102,7 +25129,7 @@ const STORY_MOJIE = {
     },
     {
       title: '赴魔劫前線', desc: '前往魔劫前線戰場，親眼見識靈界聯軍與魔潮的廝殺。',
-      goal: { type: 'enter', room: `${M}majie-frontline` },
+      goal: { type: 'enter', room: `${MB}majie-frontline` },
       done: '魔火燒紅了半邊天，焦黑大地上聯軍戰堡如礁石般立在黑色魔潮中；一名火袍老者立於城頭，隨手一揮便是漫天純白神火，將數里魔潮燒成灰燼——正是火須子。',
       reward: { exp: 280000, pot: 80000, gold: 100000 },
     },
@@ -24207,7 +25234,7 @@ const STORY_FENGYUAN = {
     },
     {
       title: '抵達飛昇仙界接引台', desc: '穿過崩解的血祭祭壇，走到靈界盡頭的飛昇仙界接引台。',
-      goal: { type: 'enter', room: `${M}feisheng-immortal-dais` },
+      goal: { type: 'enter', room: `${MB}feisheng-immortal-dais` },
       done: '血祭血雲散盡，雲海之上露出一座白玉接引台。你一步步走上台階，靈界大乘圓滿的修為在體內流轉；台前石碑刻著「L2026」，仙界之門仍閉，但門後的道路已悄然為你預留。',
       reward: { exp: 2026000, pot: 520000, gold: 1200000, title: '靈界大乘圓滿' },
     },
@@ -24250,6 +25277,7 @@ const { fanrenRealmOf, fanrenStageOf, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, act
 const { JINGZHE_FORMS, JINGZHE_FORM_BY_ID, JINGZHE_BLOOD_ITEMS, JINGZHE_ALTERNATES, resolveJingzheForm, resolveJingzheAlternate, GENERIC_TRUE_BLOOD, WASH_SPIRIT_POOL, FANSHENG_NIRVANA, LINGJIE_UNITS, LINGJIE_SEA_PETS, LINGJIE_ACTIVE_PETS, LINGJIE_EXTRA_WHEEL, IMMORTAL_RESERVED } = __require("core/content/lingjie-forms.js");
 const { LINGJIE_ZONE_IDS, LINGJIE_BLOCKS, LINGJIE_WORLD, LINGJIE_WORLD_NAME, LINGJIE_SECTS, LINGJIE_SECT_FAMILIES, LINGJIE_SECT_FORCES, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_SIM_PLAYERS_COUNT, LINGJIE_SIM_PLAYERS, LINGJIE_SIM_MEMBERS, IMMORTAL_SECT_SPECS, RESERVED_IMMORTAL_PLAYER_COUNT, TOTAL_FACTIONS } = __require("core/content/lingjie-sects.js");
 const { LINGJIE_ZONES, LINGJIE_ITEM_IDS, LINGJIE_NPC_PROTOS, LINGJIE_STORIES, LINGJIE_STORY_IDS, LINGJIE_STORY_META } = __require("core/content/lingjie-world.js");
+const { LINGJIE_ROOM_MOVES } = __require("core/content/lingjie-v21-world.js");
 const { FAMILIES } = __require("core/realms.js");
 const { Player } = __require("core/entity.js");
 const { LANDMARKS, AREAS } = __require("core/content/atlas.js");
@@ -24268,7 +25296,7 @@ const { MINGHAN_EVENTS } = __require("core/content/xianjie-minghan.js");
 
 const START_ASCENDED = 'w-lingjie-tianyuan/feisheng-platform';
 const START_LOCAL = 'w-lingjie-mortal/border-town';
-const START_IMMORTAL_DAIS = 'w-lingjie-mojie/feisheng-immortal-dais';
+const START_IMMORTAL_DAIS = 'w-lingjie-mojie-border/feisheng-immortal-dais';
 const WASH_ROOM = WASH_SPIRIT_POOL.room;
 const NIRVANA_ROOM = FANSHENG_NIRVANA.room;
 const MALIANG_ID = 'w-lingjie-mojie/maliang';
@@ -24328,18 +25356,9 @@ const LINGJIE_LANDMARK_SPECS = Object.freeze([
   ['元魘始祖魔域', 'w-lingjie-mojie/yuanyan-domain'], ['人族青元宮', 'w-lingjie-mojie/qingyuan-palace'],
   ['青元宮', 'w-lingjie-mojie/qingyuan-palace'], ['靈皇聖殿', 'w-lingjie-lingzu/linghuang-temple'],
   ['風元血祭祭壇', 'w-lingjie-mojie/fengyuan-blood-altar'], ['血祭祭壇', 'w-lingjie-mojie/fengyuan-blood-altar'],
-  ['飛昇仙界接引台', 'w-lingjie-mojie/feisheng-immortal-dais'], ['接引台', 'w-lingjie-mojie/feisheng-immortal-dais'],
+  ['飛昇仙界接引台', 'w-lingjie-mojie-border/feisheng-immortal-dais'], ['接引台', 'w-lingjie-mojie-border/feisheng-immortal-dais'],
 ]);
-const LINGJIE_AREA_SPECS = Object.freeze([
-  { zone: 'w-lingjie-mortal', levels: '1–458', how: '靈界本土凡人開局／四宗外城分脈' },
-  { zone: 'w-lingjie-tianyuan', levels: '230–1368', how: '靈界飛昇台、天淵城、聖島、天靈城與地淵' },
-  { zone: 'w-lingjie-fengyuan-clans', levels: '459–1500', how: '風元異族疆域・萬族議事壇' },
-  { zone: 'w-lingjie-leiming', levels: '666–1450', how: '雷鳴渡口・天雷宗・廣寒界' },
-  { zone: 'w-lingjie-xuetian', levels: '459–1750', how: '血天赤原邊城・血骨門與天雲晶族' },
-  { zone: 'w-lingjie-lingzu', levels: '1–1850', how: '靈境青門・五行靈泉谷與化靈閣' },
-  { zone: 'w-lingjie-wilds', levels: '1111–1920', how: '蠻荒邊境・八荒山與神識秘境' },
-  { zone: 'w-lingjie-mojie', levels: '1500–2026', how: '魔劫前線・洗煞池與血祭祭壇' },
-]);
+const LINGJIE_AREA_SPECS = Object.freeze(LINGJIE_BLOCKS.map((b) => Object.freeze({ zone: b.zone, levels: b.levels, how: b.desc })));
 
 const LINGJIE_ORIGINS = Object.freeze({
   import: {
@@ -24381,8 +25400,8 @@ const LINGJIE_HINTS = Object.freeze({
   lingjie_jingzhe: '【靈界靈氣充沛】天地元氣濃郁得近乎實質！《驚蟄十二變》已解鎖：輸入 {HIY}blood list{NOR} 檢視已收集真靈精血，戰鬥中輸入 {HIY}transform <真靈名>{NOR}（例：transform 五色孔雀）展開完整神獸法相；transform off 可收法相。',
   lingjie_wash: '【雷鳴大陸・洗靈池】洗靈池可以真靈精血提純主靈根（純度 +8%），或額外覺醒 1 種副異靈根（風／雷／冰／暗，終身一次）。輸入 {HIY}wash{NOR} 查看池畔說明；wash purify 提純、wash awaken 風 覺醒副靈根。偽靈根於大乘後期（L1688+）可倚副靈根反超。',
   lingjie_maliang: '【風元血祭・戰前整備】血祭魔王馬良乃真仙下界，血祭護盾極厚！出戰前確認：① 已習並激發《辟邪神雷》破血祭護盾（青元宮本脈）；② 三槽化身部署蟹道人／天煞魔屍／五子同心魔（以魔匣／魔幡操縱的 deploy 實體，五魔合擊）；③ 出戰靈獸位換上火須子（L1688+）；④ 神識海寄宿魔光（L1688+，免疫幻術並破馬良血祭法陣 +25%）；⑤ 六格法寶輪盤四寶齊出與驚蟄十二變法相就緒。',
-    lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！仙界篇已開啟（L2027–L4599）：渡飛昇雷劫入真仙，踏入仙界十五大板塊；所有真靈血脈、法寶與破境底蘊皆可帶入仙界。',
-  lingjie_started: '【靈界篇 v2.2 浩瀚靈界】你已踏入獨立續作 fanren-mud：8 大板塊 168 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
+    lingjie_feisheng: '你已立於靈界大乘巔峰（L2026）！仙界篇已開啟（L2027–L4599）：渡飛昇雷劫入真仙，踏入仙界十六大板塊；所有真靈血脈、法寶與破境底蘊皆可帶入仙界。',
+  lingjie_started: '【靈界篇 v2.3 浩瀚靈界】你已踏入獨立續作 fanren-mud：11 大板塊 234 房、22 可拜師門派、99 位模擬玩家、L1–L2026 六章主線。輸入 lingjie 看狀態、guide sects 看勢力、body 看法體雙修、temper 淬體、reset 重置回起點；map 面板可切換靈界總覽圖。',
 });
 
 const MALIANG_CHECKLIST = Object.freeze([
@@ -24582,12 +25601,19 @@ const lingjieDaemon = {
     try { installLingjieBreakthrough(w); } catch (e) { w.log?.('突破丹注入失敗', e?.stack || e); }
     // v110：21 件原著通天靈寶／玄天之寶可裝備原型，並把玄天斬靈劍升格為終局神兵（含首領掉落來源）。
     try { installLingjieTreasures(w); } catch (e) { w.log?.('通天靈寶注入失敗', e?.stack || e); }
-    // v2.1：雷鳴三房由風元天淵板塊移隸雷鳴板塊，舊存檔 savedLocation／舊指令以別名解析到新板塊。
+    // v2.3：11 大板塊重構；所有被搬房保留原 zone 舊 full id 作為 roomAliases（舊存檔 savedLocation／舊指令相容）。
     if (!w.roomAliases) w.roomAliases = new Map();
-    for (const local of ['leiming-continent', 'wash-spirit-pool', 'guanghan-ruin']) {
-      w.roomAliases.set(`w-lingjie-tianyuan/${local}`, `w-lingjie-leiming/${local}`);
+    for (const [full, targetZone] of Object.entries(LINGJIE_ROOM_MOVES)) {
+      const [srcZone, local] = full.split('/');
+      const dest = `${targetZone}/${local}`;
+      if (srcZone && w.rooms.has(dest)) w.roomAliases.set(full, dest);
     }
-    w.roomAliases.set('w-lingjie-mojie/linghuang-temple', 'w-lingjie-lingzu/linghuang-temple');
+    for (const [oldId, dest] of [
+      ['w-lingjie-tianyuan/leiming-continent', 'w-lingjie-leiming/leiming-continent'],
+      ['w-lingjie-tianyuan/wash-spirit-pool', 'w-lingjie-mojie-border/wash-spirit-pool'],
+      ['w-lingjie-tianyuan/guanghan-ruin', 'w-lingjie-guanghan/guanghan-ruin'],
+      ['w-lingjie-mojie/linghuang-temple', 'w-lingjie-lingzu/linghuang-temple'],
+    ]) if (w.rooms.has(dest)) w.roomAliases.set(oldId, dest);
     // 舊世界若已讀過 story.lines，快取只含舊區；掛載靈界後清快取，4 條主線才會被 story/quest/ui 看到。
     if (w.d.story) w.d.story.cache = null;
     // 導航地標：讓 travel 靈界地名可用（不影響舊世界既有 landmarks）。
@@ -25299,7 +26325,7 @@ const lingjieDaemon = {
     const aura = this.world.d.fanren.auraOf(p);
     fire('lingjie_started', this.isActive(p) && aura === 'spirit_rich');
     fire('lingjie_jingzhe', aura === 'spirit_rich' && L >= 987);
-    fire('lingjie_wash', room?.zone === 'w-lingjie-leiming' && (room?.id.endsWith('/wash-spirit-pool') || room?.id.endsWith('/leiming-continent')));
+    fire('lingjie_wash', (room?.zone === 'w-lingjie-mojie-border' && room?.id.endsWith('/wash-spirit-pool')) || (room?.zone === 'w-lingjie-leiming' && room?.id.endsWith('/leiming-continent')) || (room?.zone === 'w-lingjie-xuetian' && room?.id.endsWith('/tianjing-city')));
     fire('lingjie_maliang', room?.id === 'w-lingjie-mojie/fengyuan-blood-altar' || room?.id === 'w-lingjie-lingzu/linghuang-temple');
     fire('lingjie_feisheng', room?.id === START_IMMORTAL_DAIS || L >= 2026);
     return fired;
@@ -25854,7 +26880,7 @@ const lingjieDaemon = {
     if (!a) return '修仙系統尚未開啟。\n';
     if (a.musheng) return `你已煉化【木生珠】：${a.mushengUsed ? '不滅之體已觸發過一次（本局用盡）' : '致命傷害時將自動觸發一次「不滅之體」滿血再生'}。\n`;
     const room = p?.room?.()?.id || '';
-    if (room !== 'w-lingjie-fengyuan-clans/mumian-tree-core') return '須潛入木族聖地「木棉聖樹核心」（w-lingjie-fengyuan-clans/mumian-tree-core）方能奪取保命神珠木生珠。\n';
+    if (room !== 'w-lingjie-lingzu/mumian-tree-core' && room !== 'w-lingjie-fengyuan-clans/mumian-tree-core') return '須潛入木族聖地「木棉聖樹核心」（w-lingjie-lingzu/mumian-tree-core）方能奪取保命神珠木生珠。\n';
     const L = this.world.d.fanren.levelOf(p);
     if (L < 1688) return `【境界不足】潛入木棉城奪木生珠須大乘期（L1688+），目前 L${L}。\n`;
     a.musheng = true;
@@ -26363,7 +27389,7 @@ const lingjieDaemon = {
       `  梵聖真魔功：${s.nirvanaThree ? '三頭六臂・涅槃三變已補全（3/3）' : '涅槃三變未補全（可至涅槃始祖殿 ask 涅槃始祖 about 梵聖真魔功）'}`,
       `  下界武道真意：${s.legacyPassive ? '已繼承（神識／體魄 +5%）' : '無'}｜丹武印記：${s.legacyMarks.length ? s.legacyMarks.map((m) => m.name).join('、') : '無'}`,
       `  本土凡人靈氣加速：×${this.cultivationMultiplier(p)}｜六大原作主線：${LINGJIE_STORY_IDS.map((id) => `${LINGJIE_STORY_META[id].title.slice(0, 8)}${p.quests?.linesDone?.includes(id) ? '✔' : p.quests?.lines?.[id] ? '…' : '○'}`).join('｜')}`,
-      `  仙界：${IMMORTAL_REALMS.map((r) => `${r.name}L${r.min}–${r.max}`).join('、')}（已開啟，突破真仙後可掛載十五大仙界板塊 336 房）｜laws: ${JSON.stringify(s.laws || [])}｜tier: immortal`,
+      `  仙界：${IMMORTAL_REALMS.map((r) => `${r.name}L${r.min}–${r.max}`).join('、')}（已開啟，突破真仙後可掛載十六大仙界板塊 369 房）｜laws: ${JSON.stringify(s.laws || [])}｜tier: immortal`,
       '╚══════════════════════════════════════════════════════════════╝',
       '  指令：guide sects｜guide jingzhe｜guide wash｜guide maliang｜blood list｜transform <真靈>｜wash｜fabao natal <法寶>｜lingjie forms。',
     ];
@@ -26651,7 +27677,7 @@ const lingjieDaemon = {
     const sts = xs.story || {};
     const sc = (pre) => Object.keys(sts.events || {}).filter((k) => k.startsWith(pre)).length;
     return [
-      `  當前位面：${L >= 2027 ? '仙界（xianjie）' : '靈界（lingjie）'}｜仙界十五大板塊 336 房（含冥寒仙府、修羅城、太歲仙府、金源仙宮廢墟、積鱗空境、北冥虛空星海）${this.world?.xianjieInstalled ? '已掛載' : '尚未掛載'}`,
+      `  當前位面：${L >= 2027 ? '仙界（xianjie）' : '靈界（lingjie）'}｜仙界十六大板塊 369 房（含黑風海域、冥寒仙府、修羅城、太歲仙府、金源仙宮廢墟、積鱗空境、北冥虛空星海）${this.world?.xianjieInstalled ? '已掛載' : '尚未掛載'}`,
       `  仙竅 ${xs.xianqiao}/1800｜玄竅 ${xs.xuankong}/1800（大周天星元功：${xs.xingyuan ? '已修成・上限 720+' : '未修成'}）｜法則晶絲 ${xs.silk}/10＋`,
       `  冥寒仙府九大事件：${Object.keys(xs.minghan?.events || {}).length}/9 完成｜仙界三大劇情：修羅城 ${sc('x')}/4｜金源仙宮 ${sc('j')}/5（${sts.jinyuan?.state === 'ruins' ? 'jinyuan_ruins' : 'jinyuan_intact'}）｜太歲仙府 ${sc('t')}/4（lingjie xianjie story）｜仙元石 ${xs.xianyuanShi || 0}`,
       `  三法合一：${xs.sanfa ? '已達成✔' : '未達成'}`,
@@ -26666,7 +27692,7 @@ const lingjieDaemon = {
       `  位面：仙界 active=${this.world?.d?.lingjie ? 'true' : 'true'}｜仙元石（1＝10,000 靈石）｜經驗吸收率 ×10｜仙竅／玄竅上限各 1,800`,
       ...this.xianjieProgressText(p).split('\n'),
       `  突破：L2026 大乘圓滿 → 真仙（渡飛昇雷劫＋仙竅≥36）→ 金仙（法則晶絲≥10＋法則入門）→ 太乙（太乙玉仙丹＋三衰劫）→ 大羅（玄竅≥360）→ 道祖（斬盡三屍＋三法合一）`,
-      `  十五大仙界板塊（336 房，含 v119 冥寒仙府＋v120 修羅城／太歲仙府／金源廢墟＋v122 黑山・積鱗・北冥等新板塊）：${installed ? '已掛載' : '未掛載（突破真仙或輸入 lingjie xianjie install 掛載）'}`,
+      `  十六大仙界板塊（369 房，含 v119 冥寒仙府＋v120 修羅城／太歲仙府／金源廢墟＋v122 黑山・積鱗・北冥＋v123 黑風海域與各域擴容）：${installed ? '已掛載' : '未掛載（突破真仙或輸入 lingjie xianjie install 掛載）'}`,
       ...XIANJIE_REGIONS.map((r) => `    Zone ${r.zoneNo}・${r.name}（${r.levels}，${r.rooms} 房）`),
       `  17 勢力：${XIANJIE_SECTS.map((s) => s.name).join('、')}`,
       `  仙界藝術 ${XIANJIE_ART_IDS.length + 1} 門（含《大周天星元功》）、仙界奇物 ${XIANJIE_ITEM_IDS.length + 15} 件、核心角色 ${XIANJIE_CHARACTERS.length} 位、NPC ${XIANJIE_NPC_IDS.length} 位。`,
@@ -26895,7 +27921,7 @@ const lingjieDaemon = {
       const r = rest.trim();
       if (/^(install|掛載|挂载|enter|進入|进入)$/i.test(r)) {
         const res = this.installXianjie();
-        return p.tell(`仙界十五大板塊已掛載：${res.rooms || 0} 房、${res.portals || 0} 座傳送陣${res.error ? `（錯誤：${res.error}）` : ''}。\n`);
+        return p.tell(`仙界十六大板塊已掛載：${res.rooms || 0} 房、${res.portals || 0} 座傳送陣${res.error ? `（錯誤：${res.error}）` : ''}。\n`);
       }
       if (/^(law|法則|法则)\s*/i.test(r)) {
         const res = this.masterXianLaw(p, r.replace(/^(law|法則|法则)\s*/i, '').trim() || 'shijian');
@@ -26963,7 +27989,7 @@ const { augmentLingjieLegends } = __require("core/content/lingjie-legends.js");
 const { LINGJIE_NPC_ARTS, LINGJIE_ARTS } = __require("core/content/lingjie-arts.js");
 
 const LINGJIE_ZONE_IDS = Object.freeze(LINGJIE_BLOCKS.map((b) => b.zone));
-const LINGJIE_ROOM_COUNT = 205;
+const LINGJIE_ROOM_COUNT = 234;
 const LINGJIE_ZONES = [];
 
 const T = 'w-lingjie-tianyuan/';
@@ -28434,6 +29460,185 @@ function dirBetween(a, b) {
   return null;
 }
 
+// ---------- v2.3：11 大板塊重構（205 → 234 房）----------
+// 既有 8 個 zone id 對應規格前 8 板塊；新增 3 個 zone 收攏廣寒界／冥河苦靈島／魔界邊境。
+// 只搬房、不搬 zone.npcs／zone.items：所有既有 NPC／物品原型 full id 保持不變（大量測試與門派／掉落引用）。
+// 被搬房的本地生怪鍵在搬家時改寫為原 zone 的 full id，世界驗證仍可解析原型。
+const REBLOCK_TARGETS = Object.freeze({
+  // 2) 飛靈族與天鵬聖山 → 3) 地淵深層
+  'w-lingjie-tianyuan/diyuan-gate': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-layer-1': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-layer-4': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-lair': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-qingmu-hall': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-yinling-hall': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-zixue-cavern': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-yinjia-pool': 'w-lingjie-leiming',
+  // 冥河 → 冥河之地與苦靈島
+  'w-lingjie-tianyuan/minghe-bank': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-island': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-shore': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-ferry': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-shenru-cave': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-ancient-tomb': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-qingyuan-dais': 'w-lingjie-minghe',
+  // 妖谷／妖血 → 蠻荒
+  'w-lingjie-tianyuan/wanyao-valley-outer': 'w-lingjie-mojie',
+  'w-lingjie-tianyuan/yaoxue-pool': 'w-lingjie-mojie',
+  // 木族聖地 → 木族聖地與空魚海域
+  'w-lingjie-fengyuan-clans/muzu-sacred-grove': 'w-lingjie-lingzu',
+  'w-lingjie-fengyuan-clans/mumian-tree-core': 'w-lingjie-lingzu',
+  // 其餘異族 → 蠻荒
+  'w-lingjie-fengyuan-clans/juyuan-stone-road': 'w-lingjie-mojie',
+  'w-lingjie-fengyuan-clans/yingzu-dark-valley': 'w-lingjie-mojie',
+  'w-lingjie-fengyuan-clans/yecha-abyss': 'w-lingjie-mojie',
+  // 廣寒界 → 廣寒界秘境
+  'w-lingjie-leiming/guanghan-ruin': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-outer-hall': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-herb-garden': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-palace-ruins': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-gate': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-gravity-plain': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-puppet-hall': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-core-palace': 'w-lingjie-guanghan',
+  // 洗靈池 → 魔界邊境
+  'w-lingjie-leiming/wash-spirit-pool': 'w-lingjie-mojie-border',
+  'w-lingjie-leiming/wash-spirit-valley': 'w-lingjie-mojie-border',
+  // 苦靈島 → 冥河之地與苦靈島
+  'w-lingjie-xuetian/kuling-pier': 'w-lingjie-minghe',
+  'w-lingjie-xuetian/kuling-blood-forest': 'w-lingjie-minghe',
+  'w-lingjie-xuetian/kuling-sword-valley': 'w-lingjie-minghe',
+  'w-lingjie-xuetian/kuling-altar': 'w-lingjie-minghe',
+  'w-lingjie-xuetian/kuling-ice-cave': 'w-lingjie-minghe',
+  // 蠻荒真靈古族支線 → 蠻荒世界
+  'w-lingjie-wilds/bahuang-baize-court': 'w-lingjie-mojie',
+  'w-lingjie-wilds/bahuang-luohou-abyss': 'w-lingjie-mojie',
+  // 魔界邊境／洗煞／血祭前線 → 魔界邊境
+  'w-lingjie-mojie/realm-barrier': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/allied-supply-camp': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/majie-frontline': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/demon-gold-outer': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/demon-gold-deep': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/sha-temper-outer': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/sha-temper-pool': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/nirvana-front-hall': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/feisheng-immortal-dais': 'w-lingjie-mojie-border',
+});
+const LINGJIE_ROOM_MOVES = REBLOCK_TARGETS;
+
+// 新增 29 房（把 11 大板塊補到規格房數；每房皆有生怪、詳述與兩條細節）。
+// [id, 名稱, 旗標, 生怪(full id), 描述]
+const REBLOCK_NEW_ROOMS = Object.freeze({
+  'w-lingjie-mortal': [
+    ['yuantian-pavilion', '淵天閣', 'safe,city,sect-hall', 'w-lingjie-tianyuan/qingming-aide',
+      '淵天閣矗立風元大陸人族外城之巔，九重飛簷似要刺入雲海；閣中典藏天淵城歷代密卷、靈界疆域圖與青冥衛巡防玉簡，人族修士多在此接取試煉、查閱淵天古錄。'],
+    ['tianyuan-city-gate', '天淵城門', 'safe,outdoor', 'w-lingjie-tianyuan/tianyuan-gate-guard',
+      '天淵城門以玄青巨石砌成，門楣「天淵」二字靈光流轉，兩列青冥衛披甲按劍守衛；入城者多自外城傳送廣場而來，城門之後便是人妖兩族共治的風元腹地。'],
+  ],
+  'w-lingjie-leiming': [
+    ['diyuan-second-layer', '地淵二層・冥霧甬道', 'outdoor', 'w-lingjie-tianyuan/diyuan-bat',
+      '地淵二層冥霧甬道盤旋向下，石壁滲著漆黑妖氣，成群地淵陰蝠倒懸穹頂；青冥衛初階巡守多在此清理妖巢外圍，再深入三層妖王殿堂。'],
+    ['diyuan-sixth-gate', '地淵六層・玄鬼石門', 'outdoor,boss-room', 'w-lingjie-tianyuan/diyuan-deep-fiend',
+      '地淵六層玄鬼石門被陰煞之氣蝕出斑駁裂紋，門後寒潭深不見底，八千陰甲玄鬼沉睡其中；此處是地淵深處最後一道關卡，陰氣濃得令法寶靈光都黯淡三分。'],
+  ],
+  'w-lingjie-xuetian': [
+    ['tianjing-city', '天晶城坊市', 'safe,city,inn,shop,pawn', 'w-lingjie-xuetian/tianyun-merchant',
+      '天晶城坊市以七彩晶石鋪街，攤位陳列晶族法器、雷鳴靈材與百族戰利品；往來五光族、火陽族與角魔族修士在街角交換秘寶，是雷鳴大陸最熱鬧的商盟據點。'],
+    ['huoyang-altar', '火陽族聖壇', 'safe,outdoor,temper', 'w-lingjie-xuetian/tianyun-priest',
+      '火陽族聖壇烈焰終年不熄，壇心懸著一輪赤金火陽虛影；火陽族修士以烈陽神火淬鍊肉身與法寶，壇邊靈漩邪光化作赤色旋渦，映得整片山巖通紅。'],
+    ['jiaomo-outpost', '角魔族前哨', 'outdoor', 'w-lingjie-xuetian/tianyun-border-guard',
+      '角魔族前哨倚雷鳴大陸東緣的黑色山脊而建，鹿角狀魔紋旗幟獵獵作響；角魔族斥候在此監視百族大戰前線，也暗中與過路修士交易罕見的角魔材料。'],
+    ['hundred-clans-battlefield', '百族大戰前線', 'outdoor', 'w-lingjie-xuetian/xuetian-ancient-soul',
+      '百族大戰前線焦土連綿，破碎旗幟與殘缺法寶半埋砂礫之中；百族聯軍與魔潮在此反覆拉鋸，殘留的雷靈與血煞之氣交織成終年不散的暗紅煙霞。'],
+  ],
+  'w-lingjie-guanghan': [
+    ['guanghan-teleport-hall', '廣寒令傳送殿', 'safe,outdoor,teleport', 'w-lingjie-leiming/guanghan-priest',
+      '廣寒令傳送殿以寒玉為柱、月華為燈，持廣寒令者可在此啟動上古空間陣紋直入廣寒界秘境；殿心月輪緩緩轉動，清冷靈光灑落，照出陣紋中殘存的仙界氣息。'],
+    ['guanghan-immortal-herb-park', '上古仙界靈藥園', 'outdoor', 'w-lingjie-leiming/guanghan-herb-spirit',
+      '上古仙界靈藥園藥畦井然，靈氣凝成的清露掛在仙草葉尖；相傳此地曾栽種真仙靈藥，如今雖多荒蕪，仍有月華灌溉的靈藥在寒霧中吐露微光。'],
+    ['guanghan-crab-awakening-hall', '蟹道人覺醒古殿', 'safe,outdoor,sect-hall', 'w-lingjie-leiming/guanghan-priest',
+      '蟹道人覺醒古殿深藏廣寒界核心，殿中仙傀殘骸排列成陣，中央雷紋祭台泛著暗金冷光；五階段覺醒儀式便在此進行，沉睡的偽仙傀儡將逐步重拾雷道神通。'],
+    ['guanghan-zhenji-membrane', '真極之膜碎片', 'outdoor', 'w-lingjie-leiming/guanghan-gold-puppet',
+      '廣寒界深處懸著一片真極之膜碎片，薄如蟬翼卻沉重如山，表面流轉著仙界法則紋路；寒光自膜面折射而出，尋常法寶一觸便靈性盡失，唯體修與神識強者敢於靠近。'],
+    ['guanghan-moon-pool', '廣寒月池', 'safe,outdoor,water', 'w-lingjie-leiming/guanghan-canling',
+      '廣寒月池水色如銀，池面終年倒映一輪不落冷月；傳說月華靈氣自池底寒泉湧出，可洗滌修士神識疲憊，亦滋養廣寒界殘存的月系靈物。'],
+    ['guanghan-ice-plain', '廣寒冰原', 'outdoor', 'w-lingjie-leiming/guanghan-gold-puppet',
+      '廣寒冰原一望無際，冰裂深谷中封著遠古仙戰遺留的傀儡殘軀；罡風捲起碎冰如刀，吹過冰面時帶起陣陣清越月鳴，似在訴說廣寒界沉沒的往事。'],
+    ['guanghan-immortal-array', '廣寒仙界古陣', 'outdoor,teleport', 'w-lingjie-leiming/guanghan-priest',
+      '廣寒仙界古陣的九根月紋石柱半陷冰層，陣心星圖明滅不定，仍維繫著秘境與外界的空間通道；陣紋每轉一輪，便有細碎仙靈之氣自裂隙滲出。'],
+    ['guanghan-crystal-grotto', '廣寒晶洞', 'outdoor', 'w-lingjie-leiming/guanghan-gold-puppet',
+      '廣寒晶洞洞壁綴滿寒玉晶簇，月華穿入洞中折射出萬千清光；洞底月寒泉旁散落著仙界傀儡的斷臂殘甲，靈氣濃郁卻冰冷刺骨，是尋覓廣寒古物的必經之所。'],
+  ],
+  'w-lingjie-minghe': [
+    ['minghe-blood-river', '冥河血河渡', 'outdoor,water', 'w-lingjie-tianyuan/minghe-ferryman',
+      '冥河血河渡水面暗紅翻湧，陰霧鎖住兩岸蘆葦，渡船停靠在朽木樁旁；河底陰獸不時翻起巨尾，激起一圈圈腥風，尋常修士需結伴以陽剛功法方能渡河。'],
+    ['kuling-island-port', '苦靈島渡口', 'safe,outdoor,water', 'w-lingjie-xuetian/blood-sea-rakshasa',
+      '苦靈島渡口潮聲如雷，黑礁間泊著幾艘以妖骨加固的樓船；島上玄天靈氣沖天，引得各方修士與妖族在此候船登島，海風中飄著血霧與玄天劍意。'],
+    ['kuling-storm-cliff', '苦靈島風暴崖', 'outdoor', 'w-lingjie-xuetian/xuegu-master',
+      '苦靈島風暴崖孤懸海霧之上，罡風捲著碎石與血雨拍打崖壁；崖頂視野開闊，可俯瞰斬靈劍谷與玄天劍壇，亦能警惕四方勢力的戰船逼近。'],
+    ['kuling-sword-tomb', '苦靈島劍塚', 'outdoor,boss-room', 'w-lingjie-xuetian/xuegu-master',
+      '苦靈島劍塚插滿歷代劍修遺劍，劍意殘存不散，劍柄在風中，發出低鳴；玄天靈氣自劍塚縫隙滲出，與殘劍共鳴，是苦靈島上最凝練的磨劍之地。'],
+    ['minghe-soul-forest', '冥河魂林', 'outdoor', 'w-lingjie-tianyuan/diyuan-deep-fiend',
+      '冥河魂林古木枯瘦如骨，枝椏間掛著幽綠鬼火，陰風穿林而過如萬魂低語；林中陰煞之氣濃稠，鬼道修士可藉此淬鍊法力，體修則需以雄渾氣血護體。'],
+    ['kuling-sea-market', '苦靈島海市', 'safe,city,inn,shop,pawn', 'w-lingjie-xuetian/xuetian-innkeeper',
+      '苦靈島海市沿礁岸搭建，木棚間懸著避風血燈，攤上擺滿玄天殘劍、海妖內丹與苦靈特產；各方修士在此交易情報與靈材，人聲鼎沸中卻暗藏刀光劍影。'],
+  ],
+  'w-lingjie-mojie-border': [
+    ['mojie-rift-gate', '魔界空間裂隙', 'safe,outdoor', 'w-lingjie-mojie/barrier-guardian',
+      '魔界空間裂隙如一道漆黑傷痕懸於半空，裂隙邊緣空間靈紋扭曲翻捲，不時滲出精純魔氣；兩界壁壘守衛在旁設下警戒禁制，防範魔物循裂隙潛入靈界。'],
+    ['xiling-pool-bank', '洗靈池畔', 'safe,outdoor,water,temper', 'w-lingjie-leiming/wash-spirit-guardian',
+      '洗靈池畔靈霧溫潤如春，碧色池水如鏡，映著五色靈石微光；以真靈精血為引可洗滌雜根、覺醒副靈根，石碑古篆記載著洗靈之法與終身一次的限制。'],
+    ['mojie-border-road', '魔界邊境古道', 'outdoor', 'w-lingjie-mojie/demon-gold-vanguard',
+      '魔界邊境古道沿漆黑山脊蜿蜒，石板被魔氣侵染成暗紫色，路旁枯樹掛著詭異魔紋；往來聯軍斥候與魔道散修在此交錯而過，誰也不敢在夜色中久留。'],
+    ['mojie-ancestor-battlefield', '魔界始祖戰場', 'outdoor,boss-room', 'w-lingjie-mojie/yuanyan-shizu',
+      '魔界始祖戰場大地龜裂，殘存魔焰與梵音在溝壑間明滅，三首魔蛟與涅槃黑蓮的虛影交疊不散；單挑始祖的試煉便在此展開，威壓幾乎凝成實質。'],
+    ['majie-ascension-platform', '飛昇雷劫台', 'safe,outdoor', 'w-lingjie-mojie/feisheng-jieyin',
+      '飛昇雷劫台以白玉砌成，台面刻著仙界接引陣紋，陣心懸著一縷金銀劫雷；靈界大乘修士須在此歷大乘天劫，方能感應仙界通道、踏上飛昇之路。'],
+    ['mojie-supply-port', '魔界補給渡口', 'safe,outdoor,inn', 'w-lingjie-mojie/allied-supply-officer',
+      '魔界補給渡口舟船雲集，聯軍在此卸下丹藥、符籙與傀儡零件，再轉運至魔劫前線；渡口木牌上刻著各族聯軍旗號，空氣中混著海腥與丹藥苦香。'],
+    ['mojie-scout-camp', '魔界斥候營', 'safe,outdoor', 'w-lingjie-mojie/frontline-veteran',
+      '魔界斥候營帳篷低矮隱蔽，帳外枯枝上綁著警戒符鈴；前線老兵在此輪值放哨，記錄魔潮動向與裂隙異變，營火映著一張張滿是風霜與舊疤的臉。'],
+  ],
+});
+
+function reblockLingjieZones(byId, zones) {
+  // 1) 建立 3 個新板塊 zone（廣寒界／冥河苦靈島／魔界邊境）。
+  for (const block of LINGJIE_BLOCKS) {
+    if (byId.has(block.zone)) continue;
+    const zone = {
+      id: block.zone, name: `${LINGJIE_WORLD_NAME}・${block.name}`, reset: 1200,
+      aura: 'spirit_rich', region: '靈界', block: block.id, parentWorld: LINGJIE_WORLD,
+      rooms: {}, npcs: {}, items: {},
+    };
+    zones.push(zone);
+    byId.set(zone.id, zone);
+  }
+  // 2) 搬房：只搬 room（連同 spawns 正規化），NPC／物品留在原 zone。
+  for (const [full, targetZoneId] of Object.entries(REBLOCK_TARGETS)) {
+    const [srcId, local] = full.split('/');
+    const src = byId.get(srcId), dst = byId.get(targetZoneId);
+    if (!src || !dst || !src.rooms[local]) throw new Error(`v2.3 reblock: missing room ${full}`);
+    const room = src.rooms[local];
+    delete src.rooms[local];
+    room.spawns = (room.spawns || []).map((s) => ({ ...s, npc: String(s.npc || '').includes('/') ? s.npc : `${srcId}/${s.npc}` }));
+    room.zone = dst.id;
+    const block = LINGJIE_BLOCKS.find((b) => b.zone === dst.id);
+    room.block = block?.id || room.block;
+    room.region = block?.name || room.region;
+    room.levelBand = block?.levels || room.levelBand;
+    dst.rooms[local] = room;
+  }
+  // 3) 補新房間。
+  for (const [zoneId, specs] of Object.entries(REBLOCK_NEW_ROOMS)) {
+    const zone = byId.get(zoneId);
+    if (!zone) throw new Error(`v2.3 reblock: missing zone ${zoneId}`);
+    for (const spec of specs) {
+      if (zone.rooms[spec[0]]) continue;
+      zone.rooms[spec[0]] = makeRoom(zoneId, spec);
+    }
+  }
+}
+
 /**
  * 掃描舊 32 房、移轉雷鳴／靈皇／師尊所屬、加入 136 新房間與新 NPC，最後重建全 168 房蛇行正交路網。
  * @param {Array} zones 舊 lingjie-world.js 已建立的八個 zone（新四區目前為空）
@@ -28594,6 +29799,8 @@ function augmentLingjieWorldV21(zones) {
   augmentLingjieOriginalSaga(byId);
   // v118：地淵四大妖王、四大史詩戰役、木族聖地與魔界邊境 12 房。
   augmentLingjieAbyss(byId);
+  // v2.3：11 大板塊／234 房重構（先建新區、搬房、補新房，再由 v2.2 地理統一寫座標與出口）。
+  reblockLingjieZones(byId, zones);
   // 4) v2.2：廢除橫向直線蛇行。改由八大板塊各別載入顯式 (x,y,z) 座標、方向出口與跨大陸傳送陣。
   const geo = applyLingjieV22Geography(byId);
   return { npcs, roomCount: geo.roomCount, portalCount: geo.portalCount };
@@ -28602,187 +29809,43 @@ function augmentLingjieWorldV21(zones) {
 Object.defineProperty(__exports, "V21_ROOM_SPECS", { enumerable: true, get: () => V21_ROOM_SPECS });
 Object.defineProperty(__exports, "V21_MORTAL_ITEMS", { enumerable: true, get: () => V21_MORTAL_ITEMS });
 Object.defineProperty(__exports, "V21_TIANYUAN_ITEMS", { enumerable: true, get: () => V21_TIANYUAN_ITEMS });
+Object.defineProperty(__exports, "LINGJIE_ROOM_MOVES", { enumerable: true, get: () => LINGJIE_ROOM_MOVES });
 Object.defineProperty(__exports, "augmentLingjieWorldV21", { enumerable: true, get: () => augmentLingjieWorldV21 });
 };
 __defs["core/content/lingjie-v22-geo.js"] = function (__exports, __require) {
-// 凡人修仙傳・靈界篇 v2.2：八大板塊的顯式 2D／垂直地理、互逆出口與跨大陸傳送陣。
-// 座標慣例：x 向東為正、向西為負；y 向南（凡人小鎮方向）為正、向北（蠻荒方向）為負；
-// z 為垂直高度（正為上層、負為地淵），地表為 0。所有 room id 均為 zone 內本地 id。
-//
-// 本檔只宣告資料，不依賴世界是否已載入；applyLingjieV22Geography 在 v2.1 建完房後覆寫座標和 exits。
+// 凡人修仙傳・靈界篇 v2.3：11 大板塊（234 房）的 2D／垂直地理、互逆出口與跨板塊傳送陣。
+// 座標慣例：x 向東為正、向西為負；y 向南為正、向北為負；z 為垂直高度（正為上層、負為地淵），地表為 0。
+// 所有 room id 均為 zone 內本地 id。板塊中心座標取自規格 v2.1 第 4.1 表（LINGJIE_BLOCKS.center）。
+// 本檔不依賴世界是否已載入；applyLingjieV22Geography 在所有房間（含 v2.1 新房、原著名場、地淵與魔界邊境）
+// 建立完成後，依各板塊實際房序展開 2D 羅盤網格（地淵深層採六層垂直立體網格），再寫入 x/y/z、exits、portals。
+const { LINGJIE_BLOCKS } = __require("core/content/lingjie-sects.js");
 
+// 地淵深層六層：z = -1（地淵一層）… -6（地淵六層）。
 const LINGJIE_FLOOR_NAMES = Object.freeze({
-  'w-lingjie-tianyuan': Object.freeze({
-    '0': '地面・天淵城／東海／西境', '-1': '地淵・一至三層', '-2': '地淵・四至五層', '-3': '地淵・六至七層與冥河',
+  'w-lingjie-leiming': Object.freeze({
+    '-1': '地淵一層', '-2': '地淵二層', '-3': '地淵三層', '-4': '地淵四層', '-5': '地淵五層', '-6': '地淵六層',
   }),
 });
 
-const LINGJIE_GEOGRAPHY = Object.freeze({
-  'w-lingjie-mortal': {
-    name: '風元大陸・南疆凡人鎮與四宗外城',
-    coords: {
-      'border-town': [0, 6], 'border-inn': [-1, 6], 'spirit-spring-creek': [0, 7], 'spirit-herb-fields': [1, 6], 'clan-root-hall': [0, 5],
-      'village-bamboo-grove': [-1, 7], 'mortal-militia-yard': [1, 7],
-      'taiyi-outer-gate': [2, 5], 'taiyi-sun-hall': [3, 5],
-      'xiaoji-frost-path': [-2, 4], 'xiaoji-ice-palace': [-3, 4],
-      'dayan-bamboo-ridge': [-2, 6], 'dayan-puppet-hall': [-3, 6],
-      'tianmo-ash-valley': [-2, 7], 'tianmo-altar': [-3, 8],
-      'outer-rogue-market': [0, 4], 'rogue-teahouse': [1, 4],
-      'tianyuan-outer-yard': [0, 3], 'outer-dormitory': [-1, 3], 'body-tempering-spring': [1, 3], 'outer-teleport-square': [0, 2],
-      'qingxi-herb-valley': [2, 4], 'qingxi-deep-gorge': [3, 4], 'spirit-beast-woods': [2, 3], 'spirit-beast-deep': [3, 3],
-      'low-spirit-mine': [-2, 3], 'low-spirit-mine-deep': [-3, 3], 'spirit-gathering-tower': [-1, 2],
-    },
-    edges: [
-      ['border-town', 'border-inn', 'west', 'east'], ['border-town', 'spirit-spring-creek'], ['border-town', 'spirit-herb-fields'], ['border-town', 'clan-root-hall'],
-      ['border-inn', 'village-bamboo-grove'], ['border-inn', 'dayan-bamboo-ridge'],
-      ['spirit-spring-creek', 'village-bamboo-grove'], ['spirit-spring-creek', 'mortal-militia-yard'],
-      ['spirit-herb-fields', 'mortal-militia-yard'], ['village-bamboo-grove', 'tianmo-ash-valley', 'west', 'east'],
-      ['clan-root-hall', 'outer-rogue-market'], ['outer-rogue-market', 'rogue-teahouse'], ['rogue-teahouse', 'taiyi-outer-gate', 'northeast', 'southwest'],
-      ['taiyi-outer-gate', 'taiyi-sun-hall'], ['rogue-teahouse', 'qingxi-herb-valley', 'east', 'west'],
-      ['qingxi-herb-valley', 'qingxi-deep-gorge'], ['qingxi-herb-valley', 'spirit-beast-woods'], ['qingxi-deep-gorge', 'spirit-beast-deep'],
-      ['spirit-beast-woods', 'spirit-beast-deep'],
-      ['clan-root-hall', 'xiaoji-frost-path', 'southwest', 'northeast'], ['xiaoji-frost-path', 'xiaoji-ice-palace'],
-      ['xiaoji-frost-path', 'low-spirit-mine', 'south', 'north'], ['low-spirit-mine', 'low-spirit-mine-deep'],
-      ['outer-rogue-market', 'tianyuan-outer-yard'], ['tianyuan-outer-yard', 'outer-dormitory'], ['tianyuan-outer-yard', 'body-tempering-spring'],
-      ['tianyuan-outer-yard', 'outer-teleport-square'], ['outer-dormitory', 'spirit-gathering-tower', 'south', 'north'], ['spirit-gathering-tower', 'outer-teleport-square', 'east', 'west'],
-      ['dayan-bamboo-ridge', 'dayan-puppet-hall'], ['dayan-bamboo-ridge', 'tianmo-ash-valley', 'south', 'north'],
-      ['tianmo-ash-valley', 'tianmo-altar', 'southwest', 'northeast'],
-      ['spirit-beast-woods', 'body-tempering-spring', 'west', 'east'],
-      ['outer-dormitory', 'outer-teleport-square', 'southeast', 'northwest'],
-    ],
-  },
-  'w-lingjie-tianyuan': {
-    name: '風元大陸・天淵城、東海聖島、西境天靈城與地淵',
-    floorNames: { '0': '地面・天淵城／東海／西境', '-1': '地淵・一至三層', '-2': '地淵・四至五層', '-3': '地淵・六至七層與冥河' },
-    coords: {
-      'tianyuan-south-gate': [0, 1], 'tianyuan-outer-market': [0, 0], 'tianyuan-elder-hall': [0, -1], 'qingming-hall': [1, 0], 'qingming-barracks': [1, -1],
-      'baizao-pavilion': [-1, 0], 'baizao-forge': [-1, -1], 'tianyuan-zuixian-inn': [1, 1], 'tianyuan-teleport-hall': [2, -1], 'feisheng-platform': [0, -2],
-      'shengdao-pier': [3, 0], 'shengdao-square': [4, 0], 'shengdao-hall': [5, 0], 'qingyuan-mountain-gate': [4, -1], 'qingyuan-palace': [4, -2],
-      'tianling-border': [-2, 0], 'tianling-market': [-3, 0], 'tianling-palace': [-4, 0], 'wanyao-valley-outer': [-3, 1], 'wanyao-valley': [-4, 1],
-      'yaoxue-pool': [-4, -1], 'ice-phoenix-peak': [-4, -2],
-      'diyuan-gate': [-1, 1, 0], 'diyuan-layer-1': [-1, 1, -1], 'diyuan-layer-4': [-1, 1, -2], 'diyuan-lair': [-1, 1, -3], 'minghe-bank': [0, 1, -3], 'minghe-island': [1, 1, -3],
-    },
-    edges: [
-      ['tianyuan-south-gate', 'tianyuan-outer-market'], ['tianyuan-south-gate', 'tianyuan-zuixian-inn'], ['tianyuan-south-gate', 'diyuan-gate'],
-      ['tianyuan-outer-market', 'tianyuan-elder-hall'], ['tianyuan-outer-market', 'qingming-hall'], ['tianyuan-outer-market', 'baizao-pavilion'], ['tianyuan-outer-market', 'tianyuan-zuixian-inn', 'southeast', 'northwest'],
-      ['tianyuan-elder-hall', 'feisheng-platform'], ['tianyuan-elder-hall', 'qingming-barracks'], ['tianyuan-elder-hall', 'baizao-forge'],
-      ['qingming-hall', 'qingming-barracks'], ['qingming-hall', 'tianyuan-zuixian-inn'], ['qingming-hall', 'shengdao-pier', 'east', 'west'],
-      ['qingming-barracks', 'tianyuan-teleport-hall'], ['baizao-pavilion', 'baizao-forge'], ['baizao-pavilion', 'tianling-border'],
-      ['shengdao-pier', 'shengdao-square'], ['shengdao-square', 'shengdao-hall'], ['shengdao-square', 'qingyuan-mountain-gate'], ['qingyuan-mountain-gate', 'qingyuan-palace'],
-      ['tianling-border', 'tianling-market'], ['tianling-market', 'tianling-palace'], ['tianling-market', 'wanyao-valley-outer'], ['wanyao-valley-outer', 'wanyao-valley'],
-      ['tianling-palace', 'yaoxue-pool'], ['yaoxue-pool', 'ice-phoenix-peak'],
-      ['diyuan-gate', 'diyuan-layer-1'], ['diyuan-layer-1', 'diyuan-layer-4'], ['diyuan-layer-4', 'diyuan-lair'], ['diyuan-lair', 'minghe-bank'], ['minghe-bank', 'minghe-island'],
-    ],
-  },
-  'w-lingjie-fengyuan-clans': {
-    name: '風元大陸・異族四境',
-    coords: {
-      'feiling-border-gate': [4, -4], 'feiling-sacred-city': [6, -4], 'feiling-training-ground': [5, -4], 'feiling-teleport-array': [7, -5],
-      'tianpeng-outer-forest': [6, -5], 'tianpeng-hall': [6, -6], 'wuguang-corridor': [7, -4], 'wuguang-altar': [8, -4], 'juyuan-stone-road': [5, -3], 'juyuan-cliff': [5, -2],
-      'muzu-waterfall-gate': [7, -3], 'muzu-sacred-grove': [8, -3], 'muzu-tree-hall': [9, -3], 'jiaochi-seashore': [8, -2], 'jiaochi-coral-hall': [9, -2],
-      'yingzu-dark-valley': [5, -5], 'yingzu-dark-market': [4, -5], 'yecha-abyss': [4, -6], 'ten-thousand-auction': [4, -3], 'ten-thousand-council': [3, -3],
-    },
-    edges: [
-      ['feiling-border-gate', 'feiling-training-ground'], ['feiling-training-ground', 'feiling-sacred-city'], ['feiling-sacred-city', 'tianpeng-outer-forest'], ['tianpeng-outer-forest', 'tianpeng-hall'],
-      ['feiling-sacred-city', 'wuguang-corridor'], ['wuguang-corridor', 'wuguang-altar'], ['feiling-sacred-city', 'juyuan-stone-road', 'southwest', 'northeast'], ['juyuan-stone-road', 'juyuan-cliff'],
-      ['feiling-sacred-city', 'feiling-teleport-array', 'northeast', 'southwest'], ['feiling-teleport-array', 'tianpeng-outer-forest'], ['feiling-sacred-city', 'muzu-waterfall-gate', 'southeast', 'northwest'],
-      ['muzu-waterfall-gate', 'muzu-sacred-grove'], ['muzu-sacred-grove', 'muzu-tree-hall'], ['muzu-sacred-grove', 'jiaochi-seashore'], ['jiaochi-seashore', 'jiaochi-coral-hall'], ['muzu-tree-hall', 'jiaochi-coral-hall', 'south', 'north'],
-      ['feiling-training-ground', 'yingzu-dark-valley', 'north', 'south'], ['yingzu-dark-valley', 'yingzu-dark-market', 'west', 'east'], ['yingzu-dark-market', 'yecha-abyss', 'north', 'south'],
-      ['feiling-border-gate', 'ten-thousand-auction', 'north', 'south'], ['ten-thousand-auction', 'ten-thousand-council'], ['ten-thousand-auction', 'juyuan-stone-road', 'east', 'west'],
-    ],
-  },
-  'w-lingjie-leiming': {
-    name: '雷鳴大陸與廣寒界秘境',
-    coords: {
-      'leiming-continent': [14, 0], 'thunder-plains-south': [15, 1], 'thunder-plains-north': [15, -1], 'thousand-thunder-outer': [16, -1], 'thousand-thunder-core': [18, -2],
-      'tianlei-gate': [16, -2], 'tianlei-drill-ground': [17, -2], 'tianlei-temple': [16, -3], 'thunder-battlefield-west': [17, -1], 'thunder-battlefield-east': [18, -1],
-      'jiaochi-thunder-outpost': [19, -1], 'wilderness-road-gate': [17, 0], 'wash-spirit-valley': [16, 1], 'wash-spirit-pool': [17, 1],
-      'guanghan-ruin': [18, 1], 'guanghan-outer-hall': [19, 1], 'guanghan-herb-garden': [19, 0], 'guanghan-palace-ruins': [18, 0],
-    },
-    edges: [
-      ['leiming-continent', 'thunder-plains-south', 'southeast', 'northwest'], ['leiming-continent', 'thunder-plains-north', 'northeast', 'southwest'],
-      ['thunder-plains-north', 'thousand-thunder-outer'], ['thousand-thunder-outer', 'tianlei-gate'], ['tianlei-gate', 'tianlei-temple'], ['tianlei-gate', 'tianlei-drill-ground'],
-      ['tianlei-drill-ground', 'thousand-thunder-core'], ['tianlei-drill-ground', 'thunder-battlefield-west'], ['thousand-thunder-outer', 'thunder-battlefield-west'],
-      ['thunder-battlefield-west', 'thunder-battlefield-east'], ['thunder-battlefield-east', 'jiaochi-thunder-outpost'],
-      ['thunder-plains-south', 'wash-spirit-valley'], ['wash-spirit-valley', 'wash-spirit-pool'], ['wash-spirit-pool', 'guanghan-ruin'], ['guanghan-ruin', 'guanghan-outer-hall'],
-      ['guanghan-ruin', 'guanghan-palace-ruins'], ['guanghan-outer-hall', 'guanghan-herb-garden'], ['guanghan-herb-garden', 'guanghan-palace-ruins'],
-      ['guanghan-herb-garden', 'jiaochi-thunder-outpost'], ['wash-spirit-pool', 'wilderness-road-gate'], ['wilderness-road-gate', 'thunder-battlefield-west'], ['wilderness-road-gate', 'guanghan-palace-ruins'],
-    ],
-  },
-  'w-lingjie-xuetian': {
-    name: '血天大陸與天雲十三族',
-    coords: {
-      'xuetian-crimson-border': [-12, 6], 'blood-sand-east': [-13, 7], 'blood-sand-west': [-14, 8], 'xuegu-outer-mountain': [-15, 9], 'xuegu-blood-hall': [-15, 10], 'xuegu-main-hall': [-15, 11], 'blood-sha-temper-abyss': [-14, 12],
-      'tianyun-border-gate': [-11, 7], 'tianyun-sacred-market': [-10, 7], 'tianyun-trial-ground': [-10, 8], 'crystal-outer-hall': [-9, 8], 'tianyun-crystal-palace': [-9, 9],
-      'chirong-foothills': [-10, 10], 'chirong-volcano': [-11, 11], 'blood-sea-coast': [-13, 12], 'blood-sea-spirit-vein': [-12, 12], 'blood-sea-altar': [-11, 12],
-      'xuetian-ancient-battlefield': [-12, 8], 'xuetian-ancient-teleport': [-12, 7], 'fengyuan-blood-outpost': [-11, 9],
-    },
-    edges: [
-      ['xuetian-crimson-border', 'blood-sand-east', 'southwest', 'northeast'], ['xuetian-crimson-border', 'xuetian-ancient-teleport'], ['xuetian-crimson-border', 'tianyun-border-gate', 'southeast', 'northwest'],
-      ['blood-sand-east', 'blood-sand-west', 'southwest', 'northeast'], ['blood-sand-west', 'xuegu-outer-mountain', 'southwest', 'northeast'], ['xuegu-outer-mountain', 'xuegu-blood-hall'], ['xuegu-blood-hall', 'xuegu-main-hall'],
-      ['xuegu-main-hall', 'blood-sha-temper-abyss', 'southeast', 'northwest'], ['blood-sha-temper-abyss', 'blood-sea-coast'],
-      ['blood-sand-east', 'xuetian-ancient-teleport'], ['tianyun-border-gate', 'xuetian-ancient-teleport'], ['xuetian-ancient-teleport', 'xuetian-ancient-battlefield'],
-      ['xuetian-ancient-battlefield', 'fengyuan-blood-outpost'], ['fengyuan-blood-outpost', 'chirong-foothills', 'southeast', 'northwest'],
-      ['tianyun-border-gate', 'tianyun-sacred-market'], ['tianyun-sacred-market', 'tianyun-trial-ground'], ['tianyun-trial-ground', 'crystal-outer-hall'], ['crystal-outer-hall', 'tianyun-crystal-palace'],
-      ['chirong-foothills', 'tianyun-crystal-palace', 'northeast', 'southwest'], ['chirong-foothills', 'chirong-volcano', 'southwest', 'northeast'], ['chirong-volcano', 'blood-sea-altar'],
-      ['blood-sea-altar', 'blood-sea-spirit-vein'], ['blood-sea-spirit-vein', 'blood-sea-coast'],
-    ],
-  },
-  'w-lingjie-lingzu': {
-    name: '靈族聖域・天靈聖境',
-    coords: {
-      'lingjing-green-gate': [12, -6], 'five-elements-spring-south': [12, -7], 'five-elements-spring-north': [11, -7], 'lingzu-outer-market': [13, -7],
-      'hualingge-courtyard': [11, -8], 'hualingge': [10, -8], 'lingwei-drill-ground': [12, -8], 'five-elements-trial-array': [13, -8], 'lingzu-teleport-array': [14, -8],
-      'hualing-pool': [12, -9], 'lingmu-garden': [13, -9], 'spirit-stone-mother-vein': [11, -9], 'linghuang-temple': [13, -10], 'xuantian-tree-foot': [12, -10], 'linghuang-outer-hall': [14, -10], 'xuantian-altar': [12, -11],
-    },
-    edges: [
-      ['lingjing-green-gate', 'five-elements-spring-south'], ['five-elements-spring-south', 'five-elements-spring-north'], ['five-elements-spring-north', 'hualingge-courtyard'],
-      ['hualingge-courtyard', 'hualingge'], ['five-elements-spring-south', 'lingwei-drill-ground'], ['lingwei-drill-ground', 'hualingge-courtyard'],
-      ['lingwei-drill-ground', 'five-elements-trial-array'], ['hualingge-courtyard', 'spirit-stone-mother-vein', 'north', 'south'],
-      ['lingwei-drill-ground', 'hualing-pool'], ['hualing-pool', 'spirit-stone-mother-vein'], ['hualing-pool', 'lingmu-garden'], ['hualing-pool', 'xuantian-tree-foot'],
-      ['five-elements-spring-south', 'lingzu-outer-market'], ['lingzu-outer-market', 'five-elements-trial-array'], ['lingzu-outer-market', 'lingzu-teleport-array', 'southeast', 'northwest'],
-      ['five-elements-trial-array', 'lingzu-teleport-array'], ['five-elements-trial-array', 'lingmu-garden'],
-      ['xuantian-tree-foot', 'xuantian-altar'], ['xuantian-tree-foot', 'linghuang-temple'], ['lingmu-garden', 'linghuang-temple'], ['linghuang-temple', 'linghuang-outer-hall'],
-    ],
-  },
-  'w-lingjie-wilds': {
-    name: '蠻荒界域・八荒山與真靈古巢',
-    coords: {
-      'wilds-border': [8, -12], 'wilds-market-camp': [7, -12], 'cross-clan-camp': [9, -18], 'bahuang-foothill-gate': [8, -13], 'bahuang-foothills': [8, -14], 'bahuang-trail': [8, -15], 'bahuang-zhenling-palace': [8, -16],
-      'zhenling-blood-pool': [9, -16], 'leipeng-nest': [8, -18], 'ancient-zhenling-forbidden': [7, -17], 'wilds-ancient-altar': [9, -17], 'leipeng-peak-path': [8, -17],
-      'miasma-swamp-outer': [6, -12], 'miasma-swamp-deep': [6, -13], 'tianlang-plains-south': [7, -13], 'tianlang-plains-north': [7, -14],
-      'xuanwu-ice-abyss': [7, -16], 'shenlong-illusion-sea': [6, -16], 'shenshi-illusion-forest': [10, -16], 'shenshi-sanctum': [10, -17],
-    },
-    edges: [
-      ['wilds-border', 'wilds-market-camp'], ['wilds-border', 'bahuang-foothill-gate'], ['wilds-market-camp', 'miasma-swamp-outer'], ['wilds-market-camp', 'tianlang-plains-south'],
-      ['miasma-swamp-outer', 'miasma-swamp-deep'], ['miasma-swamp-deep', 'tianlang-plains-south'], ['tianlang-plains-south', 'tianlang-plains-north'], ['tianlang-plains-north', 'bahuang-foothills'],
-      ['bahuang-foothill-gate', 'bahuang-foothills'], ['bahuang-foothills', 'bahuang-trail'], ['bahuang-trail', 'bahuang-zhenling-palace'],
-      ['bahuang-zhenling-palace', 'leipeng-peak-path'], ['leipeng-peak-path', 'leipeng-nest'], ['bahuang-zhenling-palace', 'zhenling-blood-pool'], ['bahuang-zhenling-palace', 'xuanwu-ice-abyss'],
-      ['xuanwu-ice-abyss', 'shenlong-illusion-sea'], ['xuanwu-ice-abyss', 'ancient-zhenling-forbidden'], ['zhenling-blood-pool', 'shenshi-illusion-forest'],
-      ['zhenling-blood-pool', 'wilds-ancient-altar'], ['leipeng-peak-path', 'wilds-ancient-altar'], ['wilds-ancient-altar', 'cross-clan-camp'], ['wilds-ancient-altar', 'shenshi-sanctum'],
-      ['shenshi-illusion-forest', 'shenshi-sanctum'], ['leipeng-nest', 'cross-clan-camp'], ['shenshi-sanctum', 'cross-clan-camp', 'southwest', 'northeast'],
-    ],
-  },
-  'w-lingjie-mojie': {
-    name: '魔界聖域與風元血祭',
-    coords: {
-      'realm-barrier': [0, -24], 'allied-supply-camp': [-1, -23], 'majie-frontline': [0, -23], 'demon-gold-outer': [1, -23], 'demon-gold-deep': [1, -22], 'sha-temper-outer': [0, -22], 'sha-temper-pool': [0, -21],
-      'yuanyan-eternal-night-road': [-1, -20], 'yuanyan-domain': [-2, -20], 'nirvana-front-hall': [0, -20], 'nirvana-palace': [0, -19], 'baohua-flower-sea': [1, -20], 'baohua-palace': [2, -20],
-      'qingyuan-palace': [-3, -20], 'six-extremes-altar': [-1, -19], 'blood-light-sea': [1, -19], 'fengyuan-blood-altar': [0, -18], 'feisheng-immortal-dais': [0, -17],
-    },
-    edges: [
-      ['realm-barrier', 'majie-frontline'], ['realm-barrier', 'allied-supply-camp', 'southwest', 'northeast'], ['allied-supply-camp', 'majie-frontline'], ['majie-frontline', 'demon-gold-outer'], ['majie-frontline', 'sha-temper-outer'],
-      ['demon-gold-outer', 'demon-gold-deep'], ['demon-gold-deep', 'sha-temper-outer'], ['sha-temper-outer', 'sha-temper-pool'],
-      ['sha-temper-pool', 'yuanyan-eternal-night-road', 'southwest', 'northeast'], ['sha-temper-pool', 'nirvana-front-hall'], ['sha-temper-pool', 'baohua-flower-sea', 'southeast', 'northwest'],
-      ['yuanyan-eternal-night-road', 'yuanyan-domain'], ['yuanyan-eternal-night-road', 'nirvana-front-hall'], ['yuanyan-domain', 'qingyuan-palace'], ['yuanyan-domain', 'six-extremes-altar', 'southeast', 'northwest'],
-      ['nirvana-front-hall', 'baohua-flower-sea'], ['nirvana-front-hall', 'nirvana-palace'], ['baohua-flower-sea', 'baohua-palace'], ['baohua-flower-sea', 'blood-light-sea'], ['baohua-palace', 'blood-light-sea', 'southwest', 'northeast'],
-      ['nirvana-palace', 'six-extremes-altar'], ['nirvana-palace', 'blood-light-sea'], ['nirvana-palace', 'fengyuan-blood-altar'],
-      ['six-extremes-altar', 'fengyuan-blood-altar', 'southeast', 'northwest'], ['blood-light-sea', 'fengyuan-blood-altar', 'southwest', 'northeast'], ['fengyuan-blood-altar', 'feisheng-immortal-dais'],
-    ],
-  },
+// 每個板塊的 2D 羅盤網格寬度（與人界同法：杜絕單軸長廊，讓板塊內每房都有水平＋垂直十字路口）。
+const GRID_WIDTH = Object.freeze({
+  'w-lingjie-mortal': 5,
+  'w-lingjie-tianyuan': 5,
+  'w-lingjie-fengyuan-clans': 5,
+  'w-lingjie-xuetian': 4,
+  'w-lingjie-lingzu': 3,
+  'w-lingjie-wilds': 4,
+  'w-lingjie-mojie': 4,
+  'w-lingjie-guanghan': 4,
+  'w-lingjie-minghe': 4,
+  'w-lingjie-mojie-border': 3,
 });
 
-// 跨大陸定點傳送陣：只有這些 explicit portal 連結跨 zone；普通 exits 全在各自板塊內。
+const GEOGRAPHY = {};
+for (const b of LINGJIE_BLOCKS) GEOGRAPHY[b.zone] = { name: b.name, coords: {}, edges: [] };
+const LINGJIE_GEOGRAPHY = GEOGRAPHY;
+
+// 跨板塊定點傳送陣：只有 portals 跨 zone；板塊內 exits 全在各自 zone。
 const LINGJIE_PORTAL_HUBS = Object.freeze({
   'w-lingjie-mortal': 'outer-teleport-square',
   'w-lingjie-tianyuan': 'tianyuan-teleport-hall',
@@ -28791,7 +29854,10 @@ const LINGJIE_PORTAL_HUBS = Object.freeze({
   'w-lingjie-xuetian': 'xuetian-ancient-teleport',
   'w-lingjie-lingzu': 'lingzu-teleport-array',
   'w-lingjie-wilds': 'wilds-ancient-altar',
-  'w-lingjie-mojie': 'realm-barrier',
+  'w-lingjie-mojie': 'fengyuan-blood-altar',
+  'w-lingjie-guanghan': 'guanghan-gate',
+  'w-lingjie-minghe': 'minghe-bank',
+  'w-lingjie-mojie-border': 'realm-barrier',
 });
 
 const HUB_LINKS = [];
@@ -28810,9 +29876,10 @@ HUB_LINKS.push(
 const LINGJIE_PORTAL_LINKS = Object.freeze(HUB_LINKS.map((x) => Object.freeze(x)));
 
 const LINGJIE_OVERVIEW_LABELS = Object.freeze({
-  'w-lingjie-mortal': '風元・凡人四宗', 'w-lingjie-tianyuan': '風元・天淵聖島', 'w-lingjie-fengyuan-clans': '風元・異族四境',
-  'w-lingjie-leiming': '雷鳴・廣寒', 'w-lingjie-xuetian': '血天・天雲', 'w-lingjie-lingzu': '靈族・聖域',
-  'w-lingjie-wilds': '蠻荒・八荒山', 'w-lingjie-mojie': '魔界聖域',
+  'w-lingjie-mortal': '風元・人妖核心', 'w-lingjie-tianyuan': '飛靈・天鵬聖山', 'w-lingjie-fengyuan-clans': '角蚩・雲城',
+  'w-lingjie-leiming': '地淵深層', 'w-lingjie-xuetian': '雷鳴大陸', 'w-lingjie-lingzu': '木族・空魚',
+  'w-lingjie-wilds': '天雲・黃泉', 'w-lingjie-mojie': '蠻荒世界', 'w-lingjie-guanghan': '廣寒界',
+  'w-lingjie-minghe': '冥河・苦靈島', 'w-lingjie-mojie-border': '魔界邊境',
 });
 
 const REVERSE_DIR = {
@@ -28831,41 +29898,105 @@ function directionBetween(a, b) {
   return `${ns}${ew}` || null;
 }
 
+function gridLayout(ids, width, [cx, cy, cz = 0]) {
+  const w = Math.max(2, width || 4);
+  const rows = Math.max(1, Math.ceil(ids.length / w));
+  const x0 = cx - Math.floor((w - 1) / 2);
+  const y0 = cy + Math.floor((rows - 1) / 2);
+  const coords = {};
+  ids.forEach((id, i) => {
+    coords[id] = [x0 + (i % w), y0 - Math.floor(i / w), cz];
+  });
+  const edges = [];
+  ids.forEach((id, i) => {
+    if (i === 0) return;
+    const col = i % w;
+    edges.push([col > 0 ? ids[i - 1] : ids[i - w], id]);
+  });
+  // 補上縱向鄰接：板塊成為 2D 羅盤網格，任何房皆同時有水平與垂直出口（單軸走廊 ≤1）。
+  ids.forEach((id, i) => {
+    if (i < w || i % w === 0) return;
+    if (i - w >= 0) edges.push([ids[i - w], id]);
+  });
+  return { coords, edges };
+}
+
+// 地淵深層：六層垂直立體迷宮（每層 2×2 十字街區，層間以 up/down 相連）。
+function layeredLayout(ids, [cx, cy, cz = -2]) {
+  const perLayer = 4;
+  const coords = {};
+  const edges = [];
+  const layers = Math.max(1, Math.ceil(ids.length / perLayer));
+  for (let layer = 0; layer < layers; layer++) {
+    const chunk = ids.slice(layer * perLayer, layer * perLayer + perLayer);
+    for (let j = 0; j < chunk.length; j++) {
+      const col = j % 2, row = Math.floor(j / 2);
+      coords[chunk[j]] = [cx + col, cy + row, -1 - layer];
+    }
+    if (chunk[0] && chunk[1]) edges.push([chunk[0], chunk[1]]);
+    if (chunk[2] && chunk[3]) edges.push([chunk[2], chunk[3]]);
+    if (chunk[0] && chunk[2]) edges.push([chunk[0], chunk[2]]);
+    if (chunk[1] && chunk[2] && chunk.length === 3) edges.push([chunk[1], chunk[2]]);
+    if (chunk[1] && chunk[3]) edges.push([chunk[1], chunk[3]]);
+    if (layer + 1 < layers) {
+      const next = ids[(layer + 1) * perLayer];
+      if (chunk[0] && next) edges.push([chunk[0], next]);
+    }
+  }
+  return { coords, edges };
+}
+
+function clearLayout(layout) {
+  for (const k of Object.keys(layout.coords)) delete layout.coords[k];
+  layout.edges.length = 0;
+}
+
 /**
- * 套用 v2.2 的 2D／垂直地理。回傳 roomCount（8 板塊合計 168）與 portalCount。
+ * 套用 v2.3 的 11 板塊 2D／垂直地理。回傳 roomCount（11 板塊合計 234）與 portalCount。
  */
 function applyLingjieV22Geography(byId) {
   let roomCount = 0, portalCount = 0;
-  for (const [zoneId, layout] of Object.entries(LINGJIE_GEOGRAPHY)) {
-    const zone = byId.get(zoneId);
-    if (!zone) throw new Error(`v2.2 geography: missing zone ${zoneId}`);
-    const rawIds = Object.keys(zone.rooms || {});
-    for (const rid of rawIds) {
+  for (const block of LINGJIE_BLOCKS) {
+    const zone = byId.get(block.zone);
+    if (!zone) throw new Error(`v2.2 geography: missing zone ${block.zone}`);
+    const layout = LINGJIE_GEOGRAPHY[block.zone] || (LINGJIE_GEOGRAPHY[block.zone] = { name: block.name, coords: {}, edges: [] });
+    layout.name = block.name;
+    clearLayout(layout);
+    const ids = Object.keys(zone.rooms || {});
+    const center = block.center || [0, 0, 0];
+    const built = block.zone === 'w-lingjie-leiming'
+      ? layeredLayout(ids, center)
+      : gridLayout(ids, GRID_WIDTH[block.zone], center);
+    Object.assign(layout.coords, built.coords);
+    layout.edges.push(...built.edges);
+    // 初始化每房座標與空出口／傳送陣。
+    for (const rid of ids) {
       const room = zone.rooms[rid];
-      if (!layout.coords[rid]) throw new Error(`v2.2 geography: ${zoneId}/${rid} 未宣告座標`);
-      const [x, y, z = 0] = layout.coords[rid];
+      const c = layout.coords[rid];
+      if (!c) throw new Error(`v2.2 geography: ${block.zone}/${rid} 未宣告座標`);
+      const [x, y, z = 0] = c;
       room.x = x; room.y = y; room.z = z; room.floor = z;
       room.exits = {};
       room.portals = [];
-      room.block = zoneId;
-      // 聚靈塔是單一互動建築，內含九層；以 metadata 表示垂直分層，不另佔 9 個房 ID。
+      room.block = block.zone;
       if (rid === 'spirit-gathering-tower') { room.towerFloors = 9; room.levels = 9; }
     }
-    for (const rid of Object.keys(layout.coords)) if (!rawIds.includes(rid)) throw new Error(`v2.2 geography: ${zoneId}/${rid} 無此房`);
-    for (const edge of layout.edges || []) {
+    for (const rid of Object.keys(layout.coords)) if (!ids.includes(rid)) throw new Error(`v2.2 geography: ${block.zone}/${rid} 無此房`);
+    for (const edge of layout.edges) {
       const [a, b] = edge;
+      if (a === b) continue;
       const ra = zone.rooms[a], rb = zone.rooms[b];
-      if (!ra || !rb) throw new Error(`v2.2 geography: ${zoneId} edge ${a} → ${b} 缺房`);
+      if (!ra || !rb) throw new Error(`v2.2 geography: ${block.zone} edge ${a} → ${b} 缺房`);
       const ca = layout.coords[a], cb = layout.coords[b];
-      // 方向一律由座標差換算，避免手寫方向與 2D 圖面不一致（跨海長橋仍以東西向座標差表示）。
       const d = directionBetween(ca, cb);
       const dr = REVERSE_DIR[d];
-      if (!ra || !rb || !d || !dr) throw new Error(`v2.2 geography: ${zoneId}/${a} ↔ ${b} 無方向`);
-      if (ra.exits[d] || rb.exits[dr]) throw new Error(`v2.2 geography: ${zoneId}/${a} ↔ ${b} 方向重複 ${d}/${dr}`);
-      ra.exits[d] = `${zoneId}/${b}`;
-      rb.exits[dr] = `${zoneId}/${a}`;
+      if (!d || !dr) throw new Error(`v2.2 geography: ${block.zone}/${a} ↔ ${b} 無方向`);
+      if (ra.exits[d] && ra.exits[d] !== `${block.zone}/${b}`) throw new Error(`v2.2 geography: ${block.zone}/${a} 出口方向重複 ${d}`);
+      if (rb.exits[dr] && rb.exits[dr] !== `${block.zone}/${a}`) throw new Error(`v2.2 geography: ${block.zone}/${b} 出口方向重複 ${dr}`);
+      ra.exits[d] = `${block.zone}/${b}`;
+      rb.exits[dr] = `${block.zone}/${a}`;
     }
-    roomCount += rawIds.length;
+    roomCount += ids.length;
   }
   const findRaw = (full) => {
     const [zoneId, rid] = String(full).split('/');
@@ -29766,10 +30897,10 @@ const ABYSS_ITEM_IDS = Object.freeze(
 
 // 地淵四大妖王（規格：層數／駐地／等級）
 const ABYSS_FOUR_KINGS = Object.freeze([
-  { id: 'qingmu-yaowang', name: '青木妖王', alias: '木青', title: '青木妖王', room: 'w-lingjie-tianyuan/diyuan-qingmu-hall', floor: '地淵三層', level: 1520, legacy: '《祭雷術》上半部＋五色孔雀真血' },
-  { id: 'liuzu-yaowang', name: '陰靈石王', alias: '六足', title: '陰靈石王（蜉蝣族）', room: 'w-lingjie-tianyuan/diyuan-yinling-hall', floor: '地淵四層', level: 1660, legacy: '冥河神乳方位＋破蜉蝣族上古禁制' },
-  { id: 'dixue-laoguai', name: '地血老怪', title: '紫血煉傀祖師', room: 'w-lingjie-tianyuan/diyuan-zixue-cavern', floor: '地淵五層', level: 1590, legacy: '紫血傀儡秘術＋魔晶傀儡陣圖紙' },
-  { id: 'lan-guipo', name: '藍鬼婆', title: '陰甲玄鬼潭主', room: 'w-lingjie-tianyuan/diyuan-yinjia-pool', floor: '地淵六層', level: 1610, legacy: '斬鬼婆救元瑤與妍麗' },
+  { id: 'qingmu-yaowang', name: '青木妖王', alias: '木青', title: '青木妖王', room: 'w-lingjie-leiming/diyuan-qingmu-hall', floor: '地淵三層', level: 1520, legacy: '《祭雷術》上半部＋五色孔雀真血' },
+  { id: 'liuzu-yaowang', name: '陰靈石王', alias: '六足', title: '陰靈石王（蜉蝣族）', room: 'w-lingjie-leiming/diyuan-yinling-hall', floor: '地淵四層', level: 1660, legacy: '冥河神乳方位＋破蜉蝣族上古禁制' },
+  { id: 'dixue-laoguai', name: '地血老怪', title: '紫血煉傀祖師', room: 'w-lingjie-leiming/diyuan-zixue-cavern', floor: '地淵五層', level: 1590, legacy: '紫血傀儡秘術＋魔晶傀儡陣圖紙' },
+  { id: 'lan-guipo', name: '藍鬼婆', title: '陰甲玄鬼潭主', room: 'w-lingjie-leiming/diyuan-yinjia-pool', floor: '地淵六層', level: 1610, legacy: '斬鬼婆救元瑤與妍麗' },
 ]);
 
 // 四大史詩主線
@@ -29785,7 +30916,7 @@ const LINGJIE_WOMEN = Object.freeze([
   { id: 'yinyue', name: '銀月', title: '天狼族・忘情訣傳人', level: 1640, mul: 1.35, room: 'w-lingjie-wilds/bahuang-tianlang-steppe', style: '忘情訣', styleKey: 'wangqing', special: true, body: '天狼血脈', skill: '忘情天狼斬', skillTree: ['忘情天狼斬', '忘情心劫解'], passive: '破幻與抗魅惑 +35%，秘境探索觸發隱藏提示', dualBonus: '無視防禦神魂劍氣；與《顛鳳》共鳴反哺 ×1.35', lingjie: true },
   { id: 'bingpo-xianzi', name: '冰魄仙子', title: '小極宮遺脈・大乘冰魄', level: 1820, mul: 1.40, room: 'w-lingjie-tianyuan/ice-phoenix-peak', style: '大乘冰魄', styleKey: 'dacheng', special: true, body: '乾藍冰魄', skill: '天鼎冰魄域', skillTree: ['天鼎冰魄域', '乾藍冰焰'], passive: '寒焰類招式（五色寒焰／太陰真火）威力 +25%', dualBonus: '大乘級極寒領域凍結敵方 1 回合；與顛鳳及乾藍／五色寒焰共鳴 ×1.40', lingjie: true },
   { id: 'ziling', name: '紫靈（汪凝）', title: '魔道・天魔功法傳人', level: 1670, mul: 1.30, room: 'w-lingjie-mojie/baohua-palace', style: '魔道', styleKey: 'modao', special: true, body: '天魔魅體', skill: '天魔極魅印', skillTree: ['天魔極魅印', '魔元共鳴'], passive: '魔界／坊市交易折扣 -20%，戰利品掉落 +18%', dualBonus: '魔道爆發＋群體降防 25%；魔元與《顛鳳》共鳴反哺 ×1.30', lingjie: true },
-  { id: 'yuanyao', name: '元瑤', title: '地淵脫困・鬼道女修', level: 1540, mul: 1.25, room: 'w-lingjie-tianyuan/diyuan-yinjia-pool', style: '鬼道', styleKey: 'guidao', special: true, body: '鬼道靈體', skill: '幽冥玄鬼陣', skillTree: ['幽冥玄鬼陣', '幽冥還魂術'], passive: '冥河／地淵等陰煞地圖免疫抽藍並額外回藍 +15%', dualBonus: '駕馭鬼道陰靈高傷＋復活／大額回血；鬼道抗性 +30%', lingjie: true },
+  { id: 'yuanyao', name: '元瑤', title: '地淵脫困・鬼道女修', level: 1540, mul: 1.25, room: 'w-lingjie-leiming/diyuan-yinjia-pool', style: '鬼道', styleKey: 'guidao', special: true, body: '鬼道靈體', skill: '幽冥玄鬼陣', skillTree: ['幽冥玄鬼陣', '幽冥還魂術'], passive: '冥河／地淵等陰煞地圖免疫抽藍並額外回藍 +15%', dualBonus: '駕馭鬼道陰靈高傷＋復活／大額回血；鬼道抗性 +30%', lingjie: true },
   { id: 'ying-xianzi', name: '櫻仙子', title: '修羅蛛一族少主', level: 1460, mul: 1.20, room: 'w-lingjie-mojie/xiuluo-spider-nest', style: '修羅蛛', styleKey: 'xiuluo', special: true, body: '修羅蛛血脈', skill: '修羅蛛絲網', skillTree: ['修羅蛛絲網', '空間毒網'], passive: '對魔獸／蟲族傷害 +18%，採集毒系與空間奇材 +20%', dualBonus: '空間毒網束縛降速 30%＋持續破甲', lingjie: true },
   { id: 'lan-yao', name: '藍藥', title: '空魚族族長之女', level: 1350, mul: 1.15, room: 'w-lingjie-mojie/kongyu-abyss', style: '空魚族', styleKey: 'kongyu', special: false, body: '空魚水靈', skill: '空魚水遁癒', skillTree: ['空魚水遁癒', '虛空水遁'], passive: '跨海域／空間傳送消耗減半，水系抗性 +25%', dualBonus: '空間水系群療＋全隊閃避 +15%', lingjie: true },
 ]);
@@ -34956,7 +36087,7 @@ const { STORY_ROOM_DEFS, STORY_NPCS, STORY_ROOM_SPAWNS, STORY_EXTRA_SPAWNS, STOR
 const { WUCHANG_NPCS, WUCHANG_EXTRA_SPAWNS, installWuchangCatalogItems } = __require("core/content/wuchang-catalog.js");
 
 const XIANJIE_ZONE_IDS = Object.freeze(XIANJIE_REGIONS.map((r) => r.zone));
-const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 336（十五大仙界板塊）
+const XIANJIE_ROOM_COUNT = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0); // 369（十六大仙界板塊）
 const XIANJIE_CHARACTERS_BY_ID = Object.freeze(Object.fromEntries(XIANJIE_CHARACTERS.map((c) => [c.id, c])));
 
 // ── 房間清單（本地 id、名稱）─────────────────────────────────────────
@@ -34978,9 +36109,18 @@ const ROOM_SPECS = {
     ['cangliu-front-hall', '蒼流宮前殿'], ['cangliu-coldmarrow-hall', '蒼流寒髓殿'], ['fuling-gate', '伏凌宗山門'],
     ['fuling-sword-square', '伏凌玄煞劍坪'], ['shengkui-beihan-post', '聖傀門北寒駐地'],
     ['minghan-ice-lake-gate', '冥寒冰湖入口'], ['minghan-outer-hall', '冥寒仙府外殿'], ['coldmarrow-corridor', '寒髓冰廊'],
-    ['spacetime-lunhui-hall', '時空輪迴殿'], ['lightyin-silk-room', '光陰晶絲室'], ['wusheng-main-hall', '無生道人本殿'],
+    ['wusheng-main-hall', '無生道人本殿'],
     ['taiyi-seal-cave', '太乙灰仙封印窟'], ['fuling-ambush-passage', '伏凌截殺暗道'], ['years-lamp-terrace', '歲月神燈台'],
-    ['beihan-ice-sea-ferry', '北寒冰海渡口'], ['zhulong-backmountain-spring', '燭龍後山靈泉'],
+  ],
+  'w-xianjie-heifeng': [
+    ['heifeng-island-dock', '黑風群島碼頭'], ['wumeng-island-road', '烏蒙島祖神山道'], ['wumeng-temple', '烏蒙島祖神殿'],
+    ['wumeng-shore-shop', '烏蒙島海貨攤'], ['heifengdao-auction-isle', '黑風島大拍賣會'], ['heifengdao-treasure-house', '黑風島珍寶庫'],
+    ['heifengdao-smuggler-alley', '黑風島走私暗巷'], ['heifengdao-inn', '黑風島避風客棧'], ['hongyue-outer-harbor', '紅月島外港'],
+    ['hongyue-lava-cave', '紅月島熔岩古洞'], ['hongyue-gongshu-fort', '紅月島公輸分堡'], ['hongyue-reef', '紅月礁林'],
+    ['bingji-isle', '冰極島'], ['bingji-purple-cave', '冰極島寒髓冰穴'], ['bingji-pingyao-pavilion', '冰極島平遙子丹亭'],
+    ['leibao-sea-route', '雷暴海洋航路'], ['leibao-thunder-reef', '雷暴海礁'], ['fangpan-post', '方磐哨站'],
+    ['sunke-hideout', '孫克藏身窟'], ['heifeng-reef-market', '黑風礁坊市'], ['mist-conch-bay', '霧螺灣'],
+    ['sea-eye-whirlpool', '海眼漩渦'],
   ],
   'w-xianjie-minghan': [
     ['minghan-xianfu-gate', '冥寒仙府正門'], ['minghan-rime-icefield', '冥寒歲月冰原'], ['minghan-jade-step', '冥寒玉階'],
@@ -34990,7 +36130,7 @@ const ROOM_SPECS = {
     ['minghan-six-wings-ridge', '冥寒六翼嶺'], ['minghan-golden-toad-cave', '冥寒金蟾洞'], ['minghan-ice-coffin-chamber', '冥寒冰棺室'],
     ['minghan-snow-lotus-garden', '冥寒雪蓮園'], ['minghan-abyss-top', '冥寒深淵上層'], ['minghan-abyss-mid', '冥寒深淵中層'],
     ['minghan-abyss-low', '冥寒深淵下層'], ['minghan-giant-rat-remains', '冥寒巨鼠遺骸窟'], ['minghan-gray-immortal-tomb', '冥寒太乙灰仙塚'],
-    ['minghan-deep-core', '冥寒深淵核心'],
+    ['minghan-deep-core', '冥寒深淵核心'], ['minghan-star-ice-terrace', '冥寒星冰台'], ['minghan-ancient-ice-vault', '冥寒古冰庫'],
   ],
   'w-xianjie-heishan': [
     ['jukun-city', '聚琨城'], ['jukun-yukun-tower', '玉昆樓'], ['huoye-gate', '火葉宗山門'], ['huoye-furnace-hall', '火葉宗丹爐殿'],
@@ -35009,13 +36149,13 @@ const ROOM_SPECS = {
     ['ancient-lunhui-stele', '古輪迴殘碑'], ['nangongwan-memory-pavilion', '南宮婉記憶甦醒亭'], ['xiaojinyuan-core-vein', '小金源核心靈脈'],
     ['qingyun-valley-mouth', '青雲秘谷口'], ['xiaoyao-gate', '逍遙宮山門'], ['cloud-sword-square', '流雲劍陣坪'],
     ['xiaoyao-inner-hall', '逍遙內殿'], ['purple-thunder-terrace', '紫電修煉台'], ['jinyuan-market-west', '金源坊市西街'],
-    ['shengkui-jinyuan-branch', '聖傀門金源分舵'], ['puppet-material-auction', '傀儡材料拍賣行'], ['liujin-city', '鎏金城'],
+    ['shengkui-jinyuan-branch', '聖傀門金源分舵'], ['puppet-material-auction', '傀儡材料拍賣行'], ['liujin-city', '鎏金城'], ['jinyuan-west-town', '金源西鎮'], ['jinyuan-sword-forge', '金源仙劍鑄坊'],
   ],
   'w-xianjie-taisui': [
     ['taisui-outer-square', '太歲府外廣場'], ['taisui-bronze-street', '太歲青銅街'], ['taisui-puppet-hall', '太歲仙傀殿'],
     ['taisui-herb-garden', '太歲靈藥園'], ['taisui-fire-pool', '太歲地火池'], ['taisui-worm-nest', '火歲蟲巢'],
     ['taisui-ancient-temple-1', '十八層古廟一層'], ['taisui-ancient-temple-6', '十八層古廟六層'], ['taisui-ancient-temple-12', '十八層古廟十二層'],
-    ['taisui-ancient-temple-18', '十八層古廟十八層'], ['taisui-amaranth-spring', '不老泉'], ['taisui-outer-market', '太歲坊市'],
+    ['taisui-ancient-temple-18', '十八層古廟十八層'], ['taisui-amaranth-spring', '不老泉'], ['taisui-outer-market', '太歲坊市'], ['taisui-jade-terrace', '太歲玉台'], ['taisui-worm-king-hive', '太歲火歲蟲王巢'],
   ],
   'w-xianjie-manhuang': [
     ['manhuang-blood-plain', '蠻荒血原'], ['bahuang-foothill', '八荒山麓'], ['true-spirit-totem-road', '真靈圖騰道'],
@@ -35028,7 +36168,7 @@ const ROOM_SPECS = {
     ['qinghu-south-gate', '青狐聖城南門'], ['nine-tail-spring-market', '九尾靈泉坊'], ['husan-courtyard', '狐三別院'],
     ['tianhu-ancestral-forbidden-forest', '天狐祖地禁林'], ['liuqi-illusion-palace', '柳岐老祖幻月殿'],
     ['manhuang-frontline', '蠻荒前線防線'], ['tianting-blood-sacrifice-node', '天庭血祀破陣點'], ['true-spirit-alliance-terrace', '真靈王聯軍高台'],
-    ['manhuang-war-core', '蠻荒大戰核心戰場'],
+    ['manhuang-war-core', '蠻荒大戰核心戰場'], ['manhuang-thunder-marsh', '蠻荒雷澤'], ['manhuang-blue-whirl-pool', '蠻荒碧漩池'],
   ],
   'w-xianjie-heitu': [
     ['heitu-wilds', '黑土荒原'], ['heifeng-south-gate', '黑風城南門'], ['heifeng-square', '黑風城廣場'],
@@ -35052,7 +36192,7 @@ const ROOM_SPECS = {
     ['zhongtu-demon-subdue-hall', '中土鎮魔堂'], ['zhongtu-star-observatory', '中土觀星台'], ['zhongtu-cloud-inn', '中土雲來客棧'],
     ['zhongtu-immortal-stage', '中土升仙台'], ['zhongtu-law-school', '中土法則書院'], ['zhongtu-treasure-auction', '中土珍寶拍賣行'],
     ['zhongtu-north-gate', '中土北天門'], ['zhongtu-south-gate', '中土南天門'], ['zhongtu-west-market', '中土西市'],
-    ['zhongtu-ancestral-shrine', '中土仙祖祠'],
+    ['zhongtu-ancestral-shrine', '中土仙祖祠'], ['zhongtu-thunder-pavilion', '中土雷音閣'], ['zhongtu-cloud-sea-terrace', '中土雲海台'],
   ],
   'w-xianjie-moyu': [
     ['moyu-space-rift', '魔域空間裂隙'], ['holy-obsidian-city', '聖域黑曜城'], ['thirteen-clans-avenue', '十三皇族大道'],
@@ -35063,7 +36203,7 @@ const ROOM_SPECS = {
     ['xuancheng-scout-tower', '玄城斥候哨塔'],
     ['kuicheng-bronze-gate', '傀城青銅門'], ['thousand-puppet-workshop-street', '千傀工坊街'], ['shengkui-kuicheng-altar', '聖傀門傀城分壇'],
     ['immortal-puppet-core-forge', '仙傀核心煉造窟'], ['kuicheng-lord-hall', '傀城城主殿'], ['ten-thousand-puppet-array-terrace', '萬傀演陣台'],
-    ['twin-city-buffer-valley', '雙城交界緩衝谷'], ['ancient-demon-remains-altar', '上古魔尊遺蛻祭壇'],
+    ['twin-city-buffer-valley', '雙城交界緩衝谷'], ['ancient-demon-remains-altar', '上古魔尊遺蛻祭壇'], ['moyu-demon-market', '魔域暗市'],
   ],
   'w-xianjie-jilin': [
     ['jilin-gate', '積鱗空門'], ['jilin-border', '積鱗空境邊關'], ['jilin-smoke-sea', '積鱗黑霧海'], ['jilin-bone-wasteland', '積鱗骨原'],
@@ -35081,7 +36221,7 @@ const ROOM_SPECS = {
     ['xuhe-gray-immortal-tomb', '虛合族大羅灰仙古塚'], ['youluo-secret-hall', '幽絡秘殿'],
     ['heihe-ferry', '黑河渡口'], ['heihe-tianzun-hall', '黑河天尊殿'], ['yinsha-drill-ground', '陰煞練兵場'], ['tian-gui-camp', '天鬼暗營'],
     ['guangyuan-gate', '廣源齋大門'], ['qizhen-appraisal-tower', '奇珍鑑定樓'], ['gray-intel-vault', '灰界情報庫'],
-    ['three-force-pact-room', '三勢力盟約密室'], ['anti-tianting-conspiracy-hall', '灰界—輪迴殿反天庭密謀暗廳'],
+    ['three-force-pact-room', '三勢力盟約密室'], ['anti-tianting-conspiracy-hall', '灰界—輪迴殿反天庭密謀暗廳'], ['huijie-soul-cleansing-pool', '灰界洗魂池'], ['huijie-black-river-wharf', '灰界黑河碼頭'],
   ],
   'w-xianjie-lunhui': [
     ['lunhui-passage', '輪迴空間暗道'], ['wuchang-return-hall', '無常歸宗殿'], ['jiaosan-council-hall', '蛟三聖女議事廳'],
@@ -35105,7 +36245,7 @@ const ROOM_SPECS = {
     ['good-corpse-terrace', '善屍問道台'], ['evil-corpse-terrace', '惡屍問道台'], ['self-corpse-terrace', '自我屍問道台'],
     ['time-source-sea', '時間本源海'], ['tianting-supreme-hall', '天庭至尊大殿'], ['transcendence-terrace', '超脫大道台'],
     ['tianting-thirtythird-heaven', '天庭三十三重天'], ['tianting-thirtysixth-heaven', '天庭三十六重天'],
-    ['tianting-time-crystal-wall', '天庭時間晶壁殿'], ['tianting-daoist-array', '天庭道祖大陣'],
+    ['tianting-time-crystal-wall', '天庭時間晶壁殿'], ['tianting-daoist-array', '天庭道祖大陣'], ['tianting-dao-arena', '天庭道祖演法台'], ['tianting-final-battlefield', '天庭終局古戰場'],
   ],
 };
 
@@ -35114,7 +36254,7 @@ const GRID = {
   'w-xianjie-linghuan': [-8, 4, 8], 'w-xianjie-beihan': [-8, 12, 10], 'w-xianjie-heitu': [-8, -8, 7],
   'w-xianjie-jinyuan': [4, 12, 11], 'w-xianjie-moyu': [16, 4, 13], 'w-xianjie-manhuang': [16, 24, 13],
   'w-xianjie-huijie': [-24, 2, 9], 'w-xianjie-zhongtu': [4, -4, 8], 'w-xianjie-lunhui': [-24, -12, 7],
-  'w-xianjie-tianting': [30, -2, 6],
+  'w-xianjie-tianting': [30, -2, 6], 'w-xianjie-heifeng': [-40, 20, 6],
   'w-xianjie-minghan': [-40, 12, 6], 'w-xianjie-heishan': [-40, 8, 6], 'w-xianjie-taisui': [40, 16, 6],
   'w-xianjie-jilin': [40, -12, 5], 'w-xianjie-beiming': [-16, -24, 4],
 };
@@ -35134,6 +36274,9 @@ const PORTAL_LINKS = [
   ['w-xianjie-jinyuan/jinyuan-city', 'w-xianjie-taisui/taisui-outer-square'],
   ['w-xianjie-moyu/moyu-space-rift', 'w-xianjie-jilin/jilin-gate'],
   ['w-xianjie-heitu/heitu-wilds', 'w-xianjie-beiming/beiming-void-port'],
+  ['w-xianjie-linghuan/linghuan-dais', 'w-xianjie-heifeng/heifeng-island-dock'],
+  ['w-xianjie-beihan/beihan-plaza', 'w-xianjie-heifeng/heifeng-island-dock'],
+  ['w-xianjie-heifeng/heifengdao-auction-isle', 'w-xianjie-heishan/heishan-city'],
 ];
 
 // 核心角色出沒房（zone 本地房 id）。境界對齊 xianjie-sects.js XIANJIE_CHARACTERS。
@@ -35379,7 +36522,7 @@ const XIANJIE_GEOGRAPHY = Object.freeze(Object.fromEntries(
 ));
 
 /**
- * 掛載仙界十板塊 214 房與 17 勢力／42 奇物。冪等；回傳 { rooms, portals, zones }。
+ * 掛載仙界十六大板塊 369 房與 17 勢力／42 奇物。冪等；回傳 { rooms, portals, zones }。
  */
 function installXianjieWorld(world) {
   if (!world?.protos) return { rooms: 0, portals: 0, zones: 0 };
@@ -35462,23 +36605,24 @@ const XIANJIE_SECTS = Object.freeze(IMMORTAL_SECTS.map((s) => Object.freeze({
 
 const XIANJIE_SPECIAL = XIANJIE_SPECIAL_NODES;
 
-// 十五大仙界板塊（中土為心、六環繞仙域、五外域／秘境、天庭終局；合計 336 房）。
+// 十六大仙界板塊（中土為心、黑風海域獨立、六環繞仙域、五外域／秘境、天庭終局；合計 369 房）。
 const XIANJIE_REGIONS = Object.freeze([
-  { zone: 'w-xianjie-zhongtu', zoneNo: 1, name: '中土仙域・核心樞紐', levels: 'L3330–L4130', rooms: 32, coords: [0, 0, 0], desc: '天庭凌霄外殿、九元城（百域天材拍賣會）、九元觀（公輸久・李元究）、無常盟天字號秘市總部。' },
-  { zone: 'w-xianjie-beihan', zoneNo: 2, name: '北寒仙域', levels: 'L2100–L2600', rooms: 36, coords: [0, 3, 0], desc: '燭龍道（百里炎・呼言）、蒼流宮、伏凌宗、聖傀門、北寒仙宮、黑風海域、紅月島與冰極島。' },
-  { zone: 'w-xianjie-minghan', zoneNo: 3, name: '冥寒仙府與深淵底層', levels: 'L2500–L3450', rooms: 22, coords: [0, 3, -2], desc: '冥寒仙君大羅洞府、歲月幻陣、熱火仙尊與景陽上人探索區、深淵底部（金童吞巨鼠尾骨、魔光煉太乙灰仙、青狐大羅）。' },
-  { zone: 'w-xianjie-heishan', zoneNo: 4, name: '黑山仙域', levels: 'L2345–L3000', rooms: 24, coords: [-2, 2, 0], desc: '聚琨城（玉昆樓慶典拍賣會）、火葉宗、浮雲山脈、閒雲山（虞子期）、水衍宮遺跡（光陰之水）。' },
-  { zone: 'w-xianjie-jinyuan', zoneNo: 5, name: '大金源仙域', levels: 'L2460–L2950', rooms: 24, coords: [2, 2, 0], desc: '鎏金城（萬寶節拍賣大會）、金源仙宮（東方白）、青狐城、梳流宗與逍遙宮；金源仙宮廢墟。' },
-  { zone: 'w-xianjie-taisui', zoneNo: 6, name: '太歲府與十八層古廟', levels: 'L2950–L3450', rooms: 18, coords: [3, 2, -1], desc: '青絲坳不老泉、五彩火池、火歲蟲巢、十八層古廟（烏巢鬼王・奇摩子・曲鱗・雷玉策）與太歲核心寶庫。' },
-  { zone: 'w-xianjie-manhuang', zoneNo: 7, name: '蠻荒界域', levels: 'L2789–L3660', rooms: 26, coords: [-2, -2, 0], desc: '八荒山、天狐族聖地（柳岐・狐三）、大荒族、真言門古遺跡與蠻荒萬靈戰場。' },
-  { zone: 'w-xianjie-heitu', zoneNo: 8, name: '古雲大陸與黑土仙域', levels: 'L2280–L2680', rooms: 22, coords: [3, 0, 0], desc: '落魄驚風、古雲大城、黑土無常盟暗樁、面具經紀暗廊、跨仙域商盟傳送廣場。' },
-  { zone: 'w-xianjie-linghuan', zoneNo: 9, name: '靈寰界與飛昇殘域', levels: 'L2027–L2150', rooms: 18, coords: [-3, 0, 0], desc: '仙界開局起點落魄山谷、明遠城余府、冷焰宗、境元觀聚星台、飛昇偷渡裂隙。' },
-  { zone: 'w-xianjie-moyu', zoneNo: 10, name: '聖界／魔域', levels: 'L2650–L3455', rooms: 22, coords: [-4, -3, -1], desc: '黑鼬城、廣源齋、墨海域、夜陽城、魔主聖殿（石穿空家族・石空解）與聖域皇宮。' },
-  { zone: 'w-xianjie-jilin', zoneNo: 11, name: '積鱗空境', levels: 'L2700–L3455', rooms: 20, coords: [-4, -4, -2], desc: '玄城（五城會武・骨千尋）、傀城、黑霧深淵（星隼飛舟）、大墟地下祭壇與玄煞晶脈。' },
-  { zone: 'w-xianjie-huijie', zoneNo: 12, name: '灰界與修羅城', levels: 'L3150–L3900', rooms: 24, coords: [-4, 3, -1], desc: '灰界三大勢力、修羅城百藏區、九幽牢、洗魂區、青金雷池與馮清水＆陰丞全雙道祖阻擊線。' },
-  { zone: 'w-xianjie-lunhui', zoneNo: 13, name: '輪迴殿總域', levels: 'L3660–L4320', rooms: 16, coords: [0, -3, -1], desc: '六道輪迴池、輪迴殿主（前世韓立）、甘九真／赤夢／妙法仙尊密殿、彌羅老祖時間法則傳承壇。' },
-  { zone: 'w-xianjie-beiming', zoneNo: 14, name: '北冥與無盡虛空星海', levels: 'L2027–L4599', rooms: 16, coords: [4, -1, 0], desc: '跨界星辰航道、逆向回溯靈界與人界空間節點、域外天魔獵場。' },
-  { zone: 'w-xianjie-tianting', zoneNo: 15, name: '天庭三十六重天', levels: 'L4130–L4599', rooms: 16, coords: [0, 0, 3], desc: '凌霄主殿、時間晶壁殿、天庭諸道祖鎮守關卡與終局戰場（時間道祖古或今・三法合一）。' },
+  { zone: 'w-xianjie-zhongtu', zoneNo: 1, name: '中土仙域・核心樞紐', levels: 'L3330–L4130', rooms: 34, coords: [0, 0, 0], desc: '天庭凌霄外殿、九元城（百域天材拍賣會）、九元觀（公輸久・李元究）、無常盟天字號秘市總部。' },
+  { zone: 'w-xianjie-beihan', zoneNo: 2, name: '北寒仙域內陸', levels: 'L2100–L2600', rooms: 32, coords: [0, 3, 0], desc: '荒瀾大陸、燭龍道（百里炎・呼言）、蒼流宮、伏凌宗、聖傀門、北寒仙宮與蜀天聖將交換會。' },
+  { zone: 'w-xianjie-heifeng', zoneNo: 3, name: '黑風海域・群島暗市', levels: 'L2100–L2700', rooms: 22, coords: [-1, 2, 0], desc: '烏蒙島祖神殿（初得無常盟面具）、黑風島大拍賣會（重水雷珠）、紅月島（蛟三圍殺公輸鴻）、冰極島（斬平遙子抗古傑化身）與雷暴海洋（方磐・孫克）。' },
+  { zone: 'w-xianjie-minghan', zoneNo: 4, name: '冥寒仙府與深淵底層', levels: 'L2500–L3450', rooms: 24, coords: [0, 3, -2], desc: '冥寒仙君大羅洞府、歲月幻陣、熱火仙尊與景陽上人探索區、深淵底部（金童吞巨鼠尾骨、魔光煉太乙灰仙、青狐大羅）。' },
+  { zone: 'w-xianjie-heishan', zoneNo: 5, name: '黑山仙域', levels: 'L2345–L3000', rooms: 24, coords: [-2, 2, 0], desc: '聚琨城（玉昆樓慶典拍賣會）、火葉宗、浮雲山脈、閒雲山（虞子期）、水衍宮遺跡（光陰之水）。' },
+  { zone: 'w-xianjie-jinyuan', zoneNo: 6, name: '大金源仙域', levels: 'L2460–L2950', rooms: 26, coords: [2, 2, 0], desc: '鎏金城（萬寶節拍賣大會）、金源仙宮（東方白）、青狐城、梳流宗與逍遙宮；金源仙宮廢墟。' },
+  { zone: 'w-xianjie-taisui', zoneNo: 7, name: '太歲府與十八層古廟', levels: 'L2950–L3450', rooms: 20, coords: [3, 2, -1], desc: '青絲坳不老泉、五彩火池、火歲蟲巢、十八層古廟（烏巢鬼王・奇摩子・曲鱗・雷玉策）與太歲核心寶庫。' },
+  { zone: 'w-xianjie-manhuang', zoneNo: 8, name: '蠻荒界域', levels: 'L2789–L3660', rooms: 28, coords: [-2, -2, 0], desc: '八荒山、天狐族聖地（柳岐・狐三）、大荒族、真言門古遺跡與蠻荒萬靈戰場。' },
+  { zone: 'w-xianjie-heitu', zoneNo: 9, name: '古雲大陸與黑土仙域', levels: 'L2280–L2680', rooms: 22, coords: [3, 0, 0], desc: '落魄驚風、古雲大城、黑土無常盟暗樁、面具經紀暗廊、跨仙域商盟傳送廣場。' },
+  { zone: 'w-xianjie-linghuan', zoneNo: 10, name: '靈寰界與飛昇殘域', levels: 'L2027–L2150', rooms: 18, coords: [-3, 0, 0], desc: '仙界開局起點落魄山谷、明遠城余府、冷焰宗、境元觀聚星台、飛昇偷渡裂隙。' },
+  { zone: 'w-xianjie-moyu', zoneNo: 11, name: '聖界／魔域', levels: 'L2650–L3455', rooms: 23, coords: [-4, -3, -1], desc: '黑鼬城、廣源齋、墨海域、夜陽城、魔主聖殿（石穿空家族・石空解）與聖域皇宮。' },
+  { zone: 'w-xianjie-jilin', zoneNo: 12, name: '積鱗空境', levels: 'L2700–L3455', rooms: 20, coords: [-4, -4, -2], desc: '玄城（五城會武・骨千尋）、傀城、黑霧深淵（星隼飛舟）、大墟地下祭壇與玄煞晶脈。' },
+  { zone: 'w-xianjie-huijie', zoneNo: 13, name: '灰界與修羅城', levels: 'L3150–L3900', rooms: 26, coords: [-4, 3, -1], desc: '灰界三大勢力、修羅城百藏區、九幽牢、洗魂區、青金雷池與馮清水＆陰丞全雙道祖阻擊線。' },
+  { zone: 'w-xianjie-lunhui', zoneNo: 14, name: '輪迴殿總域', levels: 'L3660–L4320', rooms: 16, coords: [0, -3, -1], desc: '六道輪迴池、輪迴殿主（前世韓立）、甘九真／赤夢／妙法仙尊密殿、彌羅老祖時間法則傳承壇。' },
+  { zone: 'w-xianjie-beiming', zoneNo: 15, name: '北冥與無盡虛空星海', levels: 'L2027–L4599', rooms: 16, coords: [4, -1, 0], desc: '跨界星辰航道、逆向回溯靈界與人界空間節點、域外天魔獵場。' },
+  { zone: 'w-xianjie-tianting', zoneNo: 16, name: '天庭三十六重天', levels: 'L4130–L4599', rooms: 18, coords: [0, 0, 3], desc: '凌霄主殿、時間晶壁殿、天庭諸道祖鎮守關卡與終局戰場（時間道祖古或今・三法合一）。' },
 ]);
 
 const XIANJIE_ROOM_TOTAL = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0);
@@ -45026,17 +46170,8 @@ const { LINGJIE_FLOOR_NAMES, LINGJIE_OVERVIEW_LABELS } = __require("core/content
 const { LINGJIE_BLOCKS } = __require("core/content/lingjie-sects.js");
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
-// 純靈界任務面板的八個板塊分類（取代舊 LEGACY 的「靈界」頁籤）；與世界觀／板塊傳送一致。
-const LINGJIE_QUEST_WORLDS = Object.freeze([
-  { zone: 'w-lingjie-mortal', name: '風元大陸・人族邊陲' },
-  { zone: 'w-lingjie-tianyuan', name: '天淵城' },
-  { zone: 'w-lingjie-fengyuan-clans', name: '風元大陸・異族疆域' },
-  { zone: 'w-lingjie-leiming', name: '雷鳴大陸' },
-  { zone: 'w-lingjie-xuetian', name: '血天大陸' },
-  { zone: 'w-lingjie-lingzu', name: '靈族聖域' },
-  { zone: 'w-lingjie-wilds', name: '蠻荒界域' },
-  { zone: 'w-lingjie-mojie', name: '魔界聖域' },
-]);
+// 純靈界任務面板的十一個板塊分類（依規格 v2.1 十一大板塊；與世界觀／板塊傳送一致）。
+const LINGJIE_QUEST_WORLDS = Object.freeze(LINGJIE_BLOCKS.map((b) => Object.freeze({ zone: b.zone, name: b.name })));
 const LINGJIE_QUEST_WORLD_BY_ZONE = Object.fromEntries(LINGJIE_QUEST_WORLDS.map((x) => [x.zone, x.name]));
 const LINGJIE_CHAPTERS = ['第零章', '第一章', '第二章', '第三章', '第四章', '第五章'];
 
@@ -51326,13 +52461,13 @@ const REALMS = Object.freeze({
     zones: () => RENJIE_ZONE_META, coord: (m) => m.center, quota: (m) => m.rooms,
   },
   lingjie: {
-    key: 'lingjie', label: '靈界篇（中界）', prefix: 'w-lingjie-', scale: 'L1–L2026', size: '廣袤百族靈界（1.1×）',
-    view: '風元天淵城為心，北雷鳴、南蠻荒、東木族、下層地淵六層、跨界廣寒／冥河／魔界',
-    zones: () => LINGJIE_BLOCKS, coord: () => null, quota: (m, w) => w?.zones?.get(m.zone)?.rooms.length || LINGJIE_ROOM_QUOTA[m.zone] || 0,
+    key: 'lingjie', label: '靈界篇（中界）', prefix: 'w-lingjie-', scale: 'L1–L2026', size: '廣袤百族靈界（1.39× 人界）',
+    view: '風元大陸為心，北雷鳴、東飛靈與木族、西角蚩與雲城、東南天雲、正南蠻荒、下層地淵深層，外掛廣寒界・冥河苦靈島・魔界邊境',
+    zones: () => LINGJIE_BLOCKS, coord: (m) => m.center || null, quota: (m, w) => w?.zones?.get(m.zone)?.rooms.length || LINGJIE_ROOM_QUOTA[m.zone] || 0,
   },
   xianjie: {
-    key: 'xianjie', label: '仙界篇（至高大界）', prefix: 'w-xianjie-', scale: 'L2027–L4599', size: '真仙至高大界（1.87× 靈界）',
-    view: '中土仙域為核心，北寒・黑山・大金源・古荒・蠻荒・靈寰環繞四方，外掛冥寒仙府・太歲府・修羅城・積鱗空境・輪迴殿・北冥虛空・天庭三十六重天',
+    key: 'xianjie', label: '仙界篇（至高大界）', prefix: 'w-xianjie-', scale: 'L2027–L4599', size: '真仙至高大界（2.20× 人界・1.58× 靈界）',
+    view: '中土仙域為核心，北寒內陸・黑風海域・黑山・大金源・古雲・蠻荒・靈寰環繞四方，外掛冥寒仙府・太歲府・修羅城・積鱗空境・輪迴殿・北冥虛空・天庭三十六重天',
     zones: () => XIANJIE_REGIONS, coord: (m) => m.coords, quota: (m) => m.rooms,
   },
 });
@@ -66265,6 +67400,1605 @@ __require("web/local-fanren.js");
   fitViewport();
   connect();
   if (!isPhone()) input.focus();
+})();
+
+</script>
+<script>
+// 凡人修仙・三界星圖：登入舞台（Canvas 2D 水墨星穹＋三界卡片＋續行仙途＋真實文字 MUD 建角流程）
+// 本檔不依賴打包器：由 tools/bundle.mjs 直接內嵌進 dist/fanren-mud.html，執行順序在 client.js 之後。
+// 入界方式：把每一行指令送進既有 #cmd／#form（client.js 的送出管線），不另造假後端、不繞過 Session。
+(function () {
+  'use strict';
+
+  const stage = document.getElementById('login-stage');
+  if (!stage) return;
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const api = window.FANREN_LOCAL || null;
+  const reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  const SAVE_PREFIX = 'fanren-mud:p:';
+  const LAST_KEY = 'fanren-mud:last';
+  const ID_RE = /^[a-z]{3,12}$/;
+  const NAME_RE = /^[\u4e00-\u9fff]{2,6}$/;
+  const REALMS = [
+    { key: 'renjie', label: '人界' },
+    { key: 'lingjie', label: '靈界' },
+    { key: 'xianjie', label: '仙界' },
+  ];
+  const REALM_NAMES = ['凡人', '練氣', '築基', '結丹', '元嬰', '化神', '煉虛', '合體', '大乘', '真仙', '金仙', '太乙', '大羅', '道祖'];
+  const ROOT_LABELS = { zhen: '五行真靈根', wind: '風靈根', thunder: '雷靈根', ice: '冰靈根', dark: '暗靈根', tian: '天靈根' };
+  const ROOM_FALLBACK = {
+    'w-renjie-jingzhou/qixuan-outer-court': '天南越國・七玄門外院',
+    'w-lingjie-tianyuan/feisheng-platform': '靈界・天淵城飛昇台',
+    'w-lingjie-mortal/border-town': '靈界・人族邊陲小鎮',
+    'w-xianjie-linghuan/luopo-valley': '仙界・靈寰界落魄山谷',
+  };
+  const ZONE_FALLBACK = {
+    'w-renjie-jingzhou': '人界・天南越國',
+    'w-lingjie-tianyuan': '靈界・天淵城',
+    'w-lingjie-mortal': '靈界・人族邊陲',
+    'w-xianjie-linghuan': '仙界・靈寰界',
+  };
+  const GIFT_NAMES = ['膂力', '悟性', '根骨', '身法'];
+
+  const els = {};
+  let sky = null;
+  let activeRealm = 'renjie';
+  let currentGift = [20, 20, 20, 20];
+  let pending = false;
+  let pendingTimer = 0;
+  let whoObserver = null;
+
+  // ---------- 小工具 ----------
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = String(text);
+    return node;
+  }
+  function randInt(lo, hi) {
+    return lo + Math.floor(Math.random() * (hi - lo + 1));
+  }
+  function randomLetters(n) {
+    const pool = 'abcdefghijkmnpqrstuvwxyz';
+    let out = '';
+    for (let i = 0; i < n; i++) out += pool.charAt(Math.floor(Math.random() * pool.length));
+    return out;
+  }
+  function randomGuestName() {
+    const family = '林蘇陳白顧沈葉秦方柳雲石韓墨江';
+    const given = '清遠舟霜嵐寧川羽晨微語硯瑤棲行';
+    const a = family.charAt(Math.floor(Math.random() * family.length));
+    const b = given.charAt(Math.floor(Math.random() * given.length));
+    const c = given.charAt(Math.floor(Math.random() * given.length));
+    return a + b + c;
+  }
+
+  // ---------- 存檔讀取（fanren-mud:p:<id>） ----------
+  function loadSave(id) {
+    try {
+      const text = localStorage.getItem(SAVE_PREFIX + id);
+      if (!text) return null;
+      const data = JSON.parse(text);
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function readSaves() {
+    const list = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith(SAVE_PREFIX)) continue;
+        const id = key.slice(SAVE_PREFIX.length);
+        if (!ID_RE.test(id)) continue;
+        const data = loadSave(id);
+        if (!data || data.ghost) continue;
+        list.push({ id, data });
+      }
+    } catch {
+      return [];
+    }
+    let last = null;
+    try { last = localStorage.getItem(LAST_KEY); } catch { last = null; }
+    list.sort((a, b) => {
+      if (a.id === last) return -1;
+      if (b.id === last) return 1;
+      return (Number(b.data.created) || 0) - (Number(a.data.created) || 0) || a.id.localeCompare(b.id);
+    });
+    return list;
+  }
+
+  function realmOfLevel(level) {
+    const L = Number(level) || 1;
+    if (L < 20) return 0;
+    if (L < 230) return 1;
+    if (L < 459) return 2;
+    if (L < 666) return 3;
+    if (L < 987) return 4;
+    if (L < 1111) return 5;
+    if (L < 1369) return 6;
+    if (L < 1688) return 7;
+    if (L < 2027) return 8;
+    if (L < 2345) return 9;
+    if (L < 2789) return 10;
+    if (L < 3456) return 11;
+    if (L < 4321) return 12;
+    return 13;
+  }
+
+  function planeOf(origin) {
+    const key = String(origin || '');
+    if (key === 'fanren-renjie') return { label: '人界', tone: 'ren' };
+    if (key === 'fanren-mortal') return { label: '靈界・本土', tone: 'ling' };
+    if (key === 'fanren-ascended' || key === 'fanren-import') return { label: '靈界・飛昇', tone: 'ling' };
+    if (key === 'fanren-xianjie') return { label: '仙界', tone: 'xian' };
+    return { label: '三界', tone: 'ren' };
+  }
+
+  function partnerSummary(data) {
+    const p = data && data.partner && typeof data.partner === 'object' ? data.partner : null;
+    if (!p) return '';
+    const roster = p.roster && typeof p.roster === 'object' ? p.roster : {};
+    const active = Array.isArray(p.active) ? p.active : [];
+    const names = [];
+    for (const key of active) {
+      if (typeof key === 'string' && roster[key] && roster[key].name) names.push(String(roster[key].name));
+      else if (typeof key === 'string' && key && !/^[a-z0-9-]+$/.test(key)) names.push(key);
+    }
+    if (names.length) return names.join('、');
+    const all = Object.keys(roster).map((k) => roster[k] && roster[k].name).filter(Boolean);
+    if (all.length) return all.slice(0, 2).join('、') + (all.length > 2 ? ` 等 ${all.length} 位` : '');
+    return '';
+  }
+
+  function petSummary(fanren) {
+    const pets = fanren && fanren.pets && typeof fanren.pets === 'object' ? fanren.pets : null;
+    if (!pets) return '';
+    const activeRaw = pets.active;
+    const active = typeof activeRaw === 'string' ? activeRaw : (activeRaw && activeRaw.name) || '';
+    const sea = Array.isArray(pets.sea) ? pets.sea.filter(Boolean).map(String) : [];
+    if (active && sea.length) return `${active}（神識海：${sea.join('、')}）`;
+    if (active) return active;
+    if (sea.length) return `神識海：${sea.join('、')}`;
+    return '';
+  }
+
+  function roomLabel(id) {
+    if (!id) return '未知之地';
+    try {
+      if (api && typeof api.roomName === 'function') {
+        const live = api.roomName(id);
+        if (live) return live;
+      }
+    } catch { /* 世界尚未就緒時退回靜態表 */ }
+    if (ROOM_FALLBACK[id]) return ROOM_FALLBACK[id];
+    const zone = String(id).split('/')[0];
+    return ZONE_FALLBACK[zone] || String(id);
+  }
+
+  function describeSave(id, data) {
+    const fanren = data.fanren && typeof data.fanren === 'object' ? data.fanren : {};
+    const level = Number(data.level != null ? data.level : fanren.level) || 1;
+    let idx = Number.isInteger(data.realm) ? Number(data.realm) : -1;
+    if (idx < 0 || idx >= REALM_NAMES.length) idx = realmOfLevel(level);
+    const realmName = REALM_NAMES[idx] || '凡人';
+    const roomId = String(data.location || data.recall || '');
+    return {
+      id,
+      name: String(data.name || id || '無名修士'),
+      plane: planeOf(data.origin),
+      realmText: `${realmName}・L${level}`,
+      partnerText: partnerSummary(data) || '尚無道侶',
+      petText: petSummary(fanren) || '尚無靈寵',
+      roomId,
+      roomText: roomLabel(roomId),
+    };
+  }
+
+  // ---------- 續行仙途橫幅 ----------
+  function renderContinue() {
+    if (!els.banner || !els.continueList) return;
+    const saves = readSaves();
+    els.continueList.textContent = '';
+    els.banner.hidden = saves.length === 0;
+    if (!saves.length) return;
+    for (const s of saves) {
+      const info = describeSave(s.id, s.data);
+      const card = el('article', 'continue-card');
+      const head = el('div', 'continue-id');
+      head.append(
+        el('strong', '', info.name),
+        el('span', 'code', `道號 ${s.id}`),
+        el('span', `plane plane-${info.plane.tone}`, info.plane.label),
+      );
+      const facts = el('dl', 'continue-facts');
+      const rows = [
+        ['境界', info.realmText, null],
+        ['雙修道侶', info.partnerText, null],
+        ['靈寵', info.petText, null],
+        ['所在房間', info.roomText, { 'data-room-id': info.roomId }],
+      ];
+      for (const [label, value, attrs] of rows) {
+        const wrap = el('div');
+        wrap.append(el('dt', '', label));
+        const dd = el('dd', '', value);
+        if (attrs) for (const [k, v] of Object.entries(attrs)) dd.setAttribute(k, v);
+        wrap.append(dd);
+        facts.append(wrap);
+      }
+      const go = el('button', 'btn btn-jade btn-sm continue-go', '續行仙途 →');
+      go.type = 'button';
+      go.dataset.continue = s.id;
+      go.setAttribute('aria-label', `續行仙途：${info.name}（道號 ${s.id}，${info.plane.label}，${info.realmText}）`);
+      go.addEventListener('click', () => loginExisting(s.id));
+      card.append(head, facts, go);
+      els.continueList.append(card);
+    }
+    // 世界 boot 完成後可把房間 id 換成房名
+    setTimeout(refreshRooms, 80);
+    setTimeout(refreshRooms, 600);
+  }
+
+  function refreshRooms() {
+    if (!els.continueList) return;
+    $$('[data-room-id]', els.continueList).forEach((dd) => {
+      const id = dd.getAttribute('data-room-id');
+      if (!id) return;
+      try {
+        const live = api && typeof api.roomName === 'function' ? api.roomName(id) : '';
+        if (live && dd.textContent !== live) dd.textContent = live;
+      } catch { /* 忽略 */ }
+    });
+  }
+
+  // ---------- 狀態列 ----------
+  function setStatus(text, tone) {
+    const node = els.status;
+    if (!node) return;
+    node.textContent = text ? String(text) : '';
+    node.dataset.tone = tone || 'info';
+    node.classList.toggle('is-on', !!text);
+    if (text) {
+      node.classList.remove('is-on');
+      void node.offsetWidth; // 讓狀態文字重新播放進場
+      node.classList.add('is-on');
+    }
+  }
+
+  function markInvalid(input, on) {
+    if (!input) return;
+    if (on) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+
+  // ---------- 送出到既有文字 MUD（client.js 的 #form 管線） ----------
+  function sendLine(text) {
+    const cmd = document.getElementById('cmd');
+    const form = document.getElementById('form');
+    if (!cmd || !form) return false;
+    cmd.value = String(text);
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    return true;
+  }
+
+  function setPending(on) {
+    pending = !!on;
+    for (const b of [els.loginBtn, els.registerBtn, els.guestBtn, els.ascendBtn]) {
+      if (b) b.disabled = pending;
+    }
+    stage.classList.toggle('is-pending', pending);
+    stage.setAttribute('aria-busy', pending ? 'true' : 'false');
+  }
+
+  function watchEnter() {
+    const who = document.getElementById('who-name');
+    if (!who) return;
+    if (!whoObserver) whoObserver = new MutationObserver(checkEntered);
+    whoObserver.disconnect();
+    whoObserver.observe(who, { childList: true, characterData: true, subtree: true });
+    checkEntered();
+  }
+
+  function checkEntered() {
+    if (!pending || stage.classList.contains('is-entered')) return;
+    const who = document.getElementById('who-name');
+    const name = who ? String(who.textContent || '').trim() : '';
+    if (name && name !== '—') enterGame();
+  }
+
+  function beginSend(lines, statusText) {
+    setPending(true);
+    setStatus(statusText, 'gold');
+    watchEnter();
+    let ok = true;
+    for (const line of lines) ok = sendLine(line) && ok;
+    if (!ok) {
+      setPending(false);
+      setStatus('找不到文字指令輸入框（#cmd），無法開啟仙途；請重新整理頁面。', 'error');
+      return false;
+    }
+    clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(() => {
+      if (!pending) return;
+      setPending(false);
+      setStatus('仙途尚未開啟：請稍候或查看文字終端訊息後，再按一次。', 'error');
+    }, 9000);
+    return true;
+  }
+
+  // ---------- 三種入口 ----------
+  function loginExisting(rawId) {
+    if (pending) return;
+    const id = String(rawId || '').trim().toLowerCase();
+    if (els.idInput) els.idInput.value = id;
+    if (!ID_RE.test(id)) {
+      markInvalid(els.idInput, true);
+      setStatus('道號需為 3–12 位小寫英文字母（例：hanli）。', 'error');
+      if (els.idInput) els.idInput.focus();
+      return;
+    }
+    markInvalid(els.idInput, false);
+    if (!loadSave(id)) {
+      setStatus(`查無「${id}」的存檔；請按「註冊新角色」建立新檔，或按「一鍵遊客試玩」。`, 'error');
+      if (els.idInput) els.idInput.focus();
+      return;
+    }
+    beginSend([id], `正在接續「${id}」的仙途…`);
+  }
+
+  function lingjieSub() {
+    const picked = $$('input[name="lingjie-start"]').find((r) => r.checked);
+    return picked ? picked.value : 'ascended';
+  }
+
+  function startCreate() {
+    if (pending) return;
+    const id = String((els.idInput && els.idInput.value) || '').trim().toLowerCase();
+    if (els.idInput) els.idInput.value = id;
+    if (!ID_RE.test(id)) {
+      markInvalid(els.idInput, true);
+      setStatus('請先在帳號列填入道號：3–12 位小寫英文字母（例：hanli）。', 'error');
+      if (els.idInput) els.idInput.focus();
+      return;
+    }
+    markInvalid(els.idInput, false);
+    if (loadSave(id)) {
+      setStatus(`道號「${id}」已有存檔，既有角色不會被覆蓋；請直接「登入」，或換一個新道號。`, 'error');
+      if (els.idInput) els.idInput.focus();
+      return;
+    }
+    const name = String((els.nameInput && els.nameInput.value) || '').trim();
+    if (els.nameInput) els.nameInput.value = name;
+    if (!NAME_RE.test(name)) {
+      markInvalid(els.nameInput, true);
+      setStatus('請在下方身分玉牌填入中文道號：2–6 個漢字。', 'error');
+      if (els.nameInput) els.nameInput.focus();
+      return;
+    }
+    markInvalid(els.nameInput, false);
+    const genderPick = $$('input[name="create-gender"]').find((r) => r.checked);
+    const gender = genderPick ? genderPick.value : '1';
+    const giftLine = currentGift.join(' ');
+    let originLine = '1';
+    let route = '人界・凡人初途（L1）';
+    if (activeRealm === 'lingjie') {
+      if (lingjieSub() === 'local') {
+        originLine = '3';
+        route = '靈界・本土凡人（L1）';
+      } else {
+        const root = (els.rootSel && els.rootSel.value) || 'zhen';
+        originLine = `2 ${root}`;
+        route = `靈界・化神飛昇（L987・${ROOT_LABELS[root] || root}）`;
+      }
+    } else if (activeRealm === 'xianjie') {
+      originLine = '4';
+      route = '仙界・真仙直通（L2027）';
+    }
+    const lines = [id, 'y', name, gender, giftLine, 'y', originLine];
+    beginSend(lines, `星圖定位中：為「${name}」推開${route}之門…`);
+  }
+
+  function playAsGuest() {
+    if (pending) return;
+    let id = '';
+    let guard = 0;
+    do {
+      id = 'youke' + randomLetters(3);
+      guard++;
+    } while (loadSave(id) && guard < 50);
+    const name = randomGuestName();
+    if (els.idInput) els.idInput.value = id;
+    if (els.nameInput) els.nameInput.value = name;
+    markInvalid(els.idInput, false);
+    markInvalid(els.nameInput, false);
+    const picks = $$('input[name="create-gender"]');
+    if (picks.length) picks[Math.random() < 0.5 ? 0 : picks.length - 1].checked = true;
+    currentGift = rollGift();
+    paintGift(true);
+    startCreate();
+  }
+
+  // ---------- 三界卡片 ----------
+  function selectRealm(realm) {
+    if (!REALMS.some((r) => r.key === realm)) return;
+    activeRealm = realm;
+    stage.dataset.realm = realm;
+    if (els.cardsWrap) els.cardsWrap.dataset.active = realm;
+    for (const card of els.cards || []) {
+      const on = card.dataset.realm === realm;
+      card.classList.toggle('is-active', on);
+      const pick = $('.realm-pick', card);
+      if (pick) {
+        pick.setAttribute('aria-pressed', on ? 'true' : 'false');
+        pick.tabIndex = on ? 0 : -1;
+      }
+    }
+    if (sky) sky.setActive(realm);
+    updateAscendLabel();
+  }
+
+  function updateAscendLabel() {
+    if (!els.ascendBtn) return;
+    let text = '踏入仙途・人界（L1）';
+    if (activeRealm === 'lingjie') {
+      text = lingjieSub() === 'local' ? '踏入仙途・靈界（本土 L1）' : '踏入仙途・靈界（飛昇 L987）';
+    } else if (activeRealm === 'xianjie') {
+      text = '踏入仙途・仙界（L2027）';
+    }
+    els.ascendBtn.textContent = text;
+  }
+
+  function syncRootRow() {
+    if (!els.rootRow) return;
+    els.rootRow.hidden = lingjieSub() !== 'ascended';
+  }
+
+  // ---------- 天賦 ----------
+  function rollGift() {
+    for (let guard = 0; guard < 200; guard++) {
+      const a = randInt(10, 30);
+      const b = randInt(10, 30);
+      const c = randInt(10, 30);
+      const d = 80 - a - b - c;
+      if (d >= 10 && d <= 30) return [a, b, c, d];
+    }
+    return [20, 20, 20, 20];
+  }
+
+  function paintGift(rolled) {
+    for (let i = 0; i < els.giftSpans.length; i++) {
+      els.giftSpans[i].textContent = String(currentGift[i]);
+    }
+    if (els.giftWrap) els.giftWrap.classList.toggle('is-roll', !!rolled);
+  }
+
+  // ---------- 入界：收起 Canvas 圖層、釋放文字 MUD ----------
+  const GAME_LOCK = ['header.bar', 'main.layout', '#pop'];
+  function lockGame() {
+    for (const sel of GAME_LOCK) {
+      const node = $(sel);
+      if (!node) continue;
+      node.setAttribute('inert', '');
+      node.setAttribute('aria-hidden', 'true');
+    }
+  }
+  function releaseGame() {
+    for (const sel of GAME_LOCK) {
+      const node = $(sel);
+      if (!node) continue;
+      node.removeAttribute('inert');
+      node.removeAttribute('aria-hidden');
+    }
+  }
+
+  function enterGame() {
+    if (stage.classList.contains('is-entered')) return;
+    clearTimeout(pendingTimer);
+    if (whoObserver) whoObserver.disconnect();
+    setPending(false);
+    if (sky) sky.stop();
+    stage.classList.add('is-entered');
+    document.body.classList.add('in-game');
+    releaseGame();
+    const finish = () => {
+      stage.hidden = true;
+      const cmd = document.getElementById('cmd');
+      if (cmd) {
+        try { cmd.focus({ preventScroll: true }); } catch { cmd.focus(); }
+      }
+      if (els.status) setStatus('', 'info');
+    };
+    if (reduceMQ && reduceMQ.matches) finish();
+    else setTimeout(finish, 440);
+  }
+
+  // ---------- 事件綁定 ----------
+  function bindAccount() {
+    if (els.form) {
+      els.form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        loginExisting(els.idInput ? els.idInput.value : '');
+      });
+    }
+    if (els.idInput) {
+      els.idInput.addEventListener('input', () => {
+        const clean = els.idInput.value.toLowerCase().replace(/[^a-z]/g, '').slice(0, 12);
+        if (els.idInput.value !== clean) els.idInput.value = clean;
+        markInvalid(els.idInput, false);
+      });
+    }
+    if (els.registerBtn) els.registerBtn.addEventListener('click', startCreate);
+    if (els.guestBtn) els.guestBtn.addEventListener('click', playAsGuest);
+  }
+
+  function bindCards() {
+    if (!els.cardsWrap) return;
+    els.cardsWrap.addEventListener('click', (e) => {
+      const card = e.target.closest ? e.target.closest('.realm-card') : null;
+      if (!card) return;
+      if (e.target.closest('.opt, .realm-root')) return;
+      selectRealm(card.dataset.realm);
+      const pick = $('.realm-pick', card);
+      if (pick && document.activeElement !== pick) pick.focus({ preventScroll: true });
+    });
+    els.cardsWrap.addEventListener('keydown', (e) => {
+      if (!e.target.closest || !e.target.closest('.realm-pick')) return;
+      const order = REALMS.map((r) => r.key);
+      const idx = order.indexOf(activeRealm);
+      let next = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % order.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + order.length) % order.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = order.length - 1;
+      if (next < 0) return;
+      e.preventDefault();
+      selectRealm(order[next]);
+      const target = (els.cards || []).find((c) => c.dataset.realm === order[next]);
+      const pick = target ? $('.realm-pick', target) : null;
+      if (pick) pick.focus();
+    });
+    $$('input[name="lingjie-start"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        selectRealm('lingjie');
+        syncRootRow();
+      });
+    });
+    if (els.rootSel) els.rootSel.addEventListener('change', () => { updateAscendLabel(); });
+  }
+
+  function bindIdentity() {
+    if (els.ascendBtn) els.ascendBtn.addEventListener('click', startCreate);
+    if (els.form) {
+      // 身分玉牌欄位按 Enter 也直接建立新角色（玉牌不在 form 內，改以 keydown 處理）
+      for (const input of [els.nameInput]) {
+        if (!input) continue;
+        input.addEventListener('input', () => markInvalid(input, false));
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); startCreate(); }
+        });
+      }
+    }
+    if (els.reroll) {
+      els.reroll.addEventListener('click', () => {
+        currentGift = rollGift();
+        paintGift(true);
+        setStatus(`天賦重骰：${GIFT_NAMES.map((n, i) => `${n} ${currentGift[i]}`).join('、')}（總和 80）`, 'gold');
+      });
+    }
+  }
+
+  function cacheEls() {
+    els.form = document.getElementById('login-form');
+    els.idInput = document.getElementById('login-id');
+    els.loginBtn = document.getElementById('btn-login');
+    els.registerBtn = document.getElementById('btn-register');
+    els.guestBtn = document.getElementById('btn-guest');
+    els.status = document.getElementById('login-status');
+    els.banner = document.getElementById('save-continue-banner');
+    els.continueList = document.getElementById('continue-list');
+    els.cardsWrap = document.getElementById('realm-cards');
+    els.cards = els.cardsWrap ? $$('.realm-card', els.cardsWrap) : [];
+    els.ascendBtn = document.getElementById('btn-ascend');
+    els.nameInput = document.getElementById('create-name');
+    els.giftWrap = document.getElementById('gift-values');
+    els.giftSpans = $$('#gift-values [data-gift]');
+    els.reroll = document.getElementById('gift-reroll');
+    els.rootRow = document.getElementById('create-root-row');
+    els.rootSel = document.getElementById('create-root');
+  }
+
+  // ============================================================
+  // Canvas 2D 星穹：玄黑墨金夜空、掌天瓶翠綠飛昇軸、三界水墨剪影
+  // ============================================================
+  function createSky(canvas, host) {
+    const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+    if (!ctx) return { setActive() {}, start() {}, stop() {}, resize() {} };
+
+    let reduced = !!(reduceMQ && reduceMQ.matches);
+    let W = 0;
+    let H = 0;
+    let dpr = 1;
+    let raf = 0;
+    let running = false;
+    let last = 0;
+    let clock = 0;
+    let ready = false;
+    let active = 'renjie';
+    let skyLayer = null;
+    let vignetteLayer = null;
+    let mistSprite = null;
+    let stars = [];
+    let twinkles = [];
+    let motes = [];
+    let ridgeFar = [];
+    let ridgeNear = [];
+    let islandA = [];
+    let islandB = [];
+
+    const TONE = {
+      renjie: { rgb: [226, 176, 114], y: 0.785 },
+      lingjie: { rgb: [99, 215, 196], y: 0.505 },
+      xianjie: { rgb: [231, 209, 143], y: 0.25 },
+    };
+
+    function seeded(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function toneRgba(key, alpha) {
+      const rgb = (TONE[key] || TONE.renjie).rgb;
+      return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+    }
+    function tierBoost(key) {
+      return active === key ? 1 : 0.55;
+    }
+
+    function ridgeShape(n, amp, seed) {
+      const rnd = seeded(seed);
+      const pts = [];
+      for (let i = 0; i <= n; i++) pts.push({ t: i / n, h: (0.25 + rnd() * 0.75) * amp });
+      return pts;
+    }
+
+    function buildGeometry() {
+      const rnd = seeded(20261219);
+      stars = [];
+      const count = Math.round((W * H) / 9000);
+      const total = Math.min(320, Math.max(80, count));
+      for (let i = 0; i < total; i++) {
+        stars.push({
+          x: rnd() * W,
+          y: rnd() * H * 0.82,
+          r: 0.4 + rnd() * 1.1,
+          a: 0.18 + rnd() * 0.58,
+          gold: rnd() < 0.24,
+        });
+      }
+      twinkles = [];
+      for (let i = 0; i < 16; i++) {
+        twinkles.push({ x: rnd() * W, y: rnd() * H * 0.68, r: 1.1 + rnd() * 1.2, phase: rnd() * 6.3, speed: 0.6 + rnd() * 0.9 });
+      }
+      motes = [];
+      for (let i = 0; i < 72; i++) {
+        motes.push({
+          off: (rnd() + rnd() + rnd() - 1.5) / 1.5,
+          phase: rnd(),
+          speed: 0.035 + rnd() * 0.085,
+          size: 0.8 + rnd() * 2.1,
+          sway: rnd() * 6.3,
+          gold: rnd() < 0.3,
+        });
+      }
+      ridgeFar = ridgeShape(13, 0.55, 17);
+      ridgeNear = ridgeShape(11, 1, 29);
+      islandA = ridgeShape(6, 0.55, 41);
+      islandB = ridgeShape(5, 0.45, 53);
+    }
+
+    function buildStatic() {
+      skyLayer = document.createElement('canvas');
+      skyLayer.width = Math.max(1, Math.round(W * dpr));
+      skyLayer.height = Math.max(1, Math.round(H * dpr));
+      const s = skyLayer.getContext('2d');
+      s.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const g = s.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#04070c');
+      g.addColorStop(0.42, '#071019');
+      g.addColorStop(0.74, '#0a141d');
+      g.addColorStop(1, '#04080c');
+      s.fillStyle = g;
+      s.fillRect(0, 0, W, H);
+      // 中央靈氣底光
+      const halo = s.createRadialGradient(W * 0.5, H * 0.52, 10, W * 0.5, H * 0.52, Math.max(W, H) * 0.55);
+      halo.addColorStop(0, 'rgba(88, 227, 168, 0.10)');
+      halo.addColorStop(0.45, 'rgba(88, 227, 168, 0.035)');
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      s.fillStyle = halo;
+      s.fillRect(0, 0, W, H);
+      // 水墨雲氣
+      const rnd = seeded(77);
+      for (let i = 0; i < 5; i++) {
+        const cx = W * (0.1 + rnd() * 0.8);
+        const cy = H * (0.16 + rnd() * 0.66);
+        const rx = W * (0.2 + rnd() * 0.24);
+        const ry = H * (0.05 + rnd() * 0.06);
+        const cg = s.createRadialGradient(cx, cy, 0, cx, cy, rx);
+        cg.addColorStop(0, 'rgba(20, 32, 46, 0.42)');
+        cg.addColorStop(0.6, 'rgba(12, 20, 30, 0.22)');
+        cg.addColorStop(1, 'rgba(6, 10, 16, 0)');
+        s.save();
+        s.translate(cx, cy);
+        s.scale(1, ry / rx);
+        s.translate(-cx, -cy);
+        s.fillStyle = cg;
+        s.beginPath();
+        s.arc(cx, cy, rx, 0, Math.PI * 2);
+        s.fill();
+        s.restore();
+      }
+      // 金粉星點
+      for (const st of stars) {
+        s.beginPath();
+        s.fillStyle = st.gold ? `rgba(236, 208, 144, ${st.a})` : `rgba(226, 234, 240, ${st.a})`;
+        s.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        s.fill();
+      }
+      // 宣紙微粒
+      const grain = seeded(101);
+      for (let i = 0; i < 900; i++) {
+        s.fillStyle = `rgba(255, 255, 255, ${0.012 + grain() * 0.03})`;
+        s.fillRect(grain() * W, grain() * H, 1, 1);
+      }
+    }
+
+    function buildVignette() {
+      vignetteLayer = document.createElement('canvas');
+      vignetteLayer.width = Math.max(1, Math.round(W * dpr));
+      vignetteLayer.height = Math.max(1, Math.round(H * dpr));
+      const v = vignetteLayer.getContext('2d');
+      v.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const g = v.createRadialGradient(W * 0.5, H * 0.48, Math.min(W, H) * 0.32, W * 0.5, H * 0.48, Math.max(W, H) * 0.78);
+      g.addColorStop(0, 'rgba(2, 4, 7, 0)');
+      g.addColorStop(0.7, 'rgba(2, 4, 7, 0.34)');
+      g.addColorStop(1, 'rgba(2, 4, 7, 0.78)');
+      v.fillStyle = g;
+      v.fillRect(0, 0, W, H);
+    }
+
+    function buildSprites() {
+      mistSprite = document.createElement('canvas');
+      mistSprite.width = 320;
+      mistSprite.height = 160;
+      const m = mistSprite.getContext('2d');
+      const g = m.createRadialGradient(160, 80, 4, 160, 80, 150);
+      g.addColorStop(0, 'rgba(120, 150, 168, 0.5)');
+      g.addColorStop(0.5, 'rgba(80, 108, 126, 0.24)');
+      g.addColorStop(1, 'rgba(40, 60, 76, 0)');
+      m.save();
+      m.translate(160, 80);
+      m.scale(1, 0.44);
+      m.translate(-160, -80);
+      m.fillStyle = g;
+      m.beginPath();
+      m.arc(160, 80, 150, 0, Math.PI * 2);
+      m.fill();
+      m.restore();
+    }
+
+    function drawMist(t) {
+      if (!mistSprite) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 4; i++) {
+        const speed = 0.012 + i * 0.004;
+        const u = ((t * speed + i * 0.27) % 1.3) - 0.15;
+        const x = u * W;
+        const y = H * (0.3 + i * 0.16) + Math.sin(t * 0.12 + i * 1.7) * H * 0.012;
+        const w = W * (0.55 + i * 0.07);
+        const h = w * 0.32;
+        ctx.globalAlpha = 0.16 + (i % 2) * 0.06;
+        ctx.drawImage(mistSprite, x - w / 2, y - h / 2, w, h);
+      }
+      ctx.restore();
+    }
+
+    function drawStarsTwinkle(t) {
+      for (const s of twinkles) {
+        const k = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(t * s.speed + s.phase);
+        const a = 0.12 + k * 0.5;
+        const r = s.r * (1 + k);
+        ctx.strokeStyle = `rgba(244, 224, 176, ${a})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(s.x - r, s.y);
+        ctx.lineTo(s.x + r, s.y);
+        ctx.moveTo(s.x, s.y - r);
+        ctx.lineTo(s.x, s.y + r);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(255, 250, 235, ${a})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function beamStrip(cx, top, bottom, halfW, alphaTop, alphaMid, alphaBot, rgb) {
+      const steps = 10;
+      for (let i = 0; i < steps; i++) {
+        const x0 = cx - halfW + (halfW * 2 * i) / steps;
+        const x1 = cx - halfW + (halfW * 2 * (i + 1)) / steps;
+        const u = (i + 0.5) / steps;
+        const falloff = Math.pow(Math.sin(Math.PI * u), 1.6);
+        const g = ctx.createLinearGradient(0, top, 0, bottom);
+        g.addColorStop(0, `rgba(${rgb}, ${alphaTop * falloff})`);
+        g.addColorStop(0.55, `rgba(${rgb}, ${alphaMid * falloff})`);
+        g.addColorStop(1, `rgba(${rgb}, ${alphaBot * falloff})`);
+        ctx.fillStyle = g;
+        ctx.fillRect(x0, top, x1 - x0 + 0.6, bottom - top);
+      }
+    }
+
+    function axisTop() { return H * 0.055; }
+    function axisMouth() { return H * 0.918; }
+
+    function drawAxisBack(t) {
+      const top = axisTop();
+      const mouthY = axisMouth();
+      const cx = W * 0.5;
+      const pulse = reduced ? 1 : 0.86 + Math.sin(t * 1.35) * 0.1;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      beamStrip(cx, top, mouthY, Math.max(70, W * 0.085), 0.08 * pulse, 0.13 * pulse, 0.24 * pulse, '88, 227, 168');
+      beamStrip(cx, top, mouthY, Math.max(26, W * 0.03), 0.1 * pulse, 0.16 * pulse, 0.3 * pulse, '168, 255, 216');
+      const core = ctx.createLinearGradient(0, top, 0, mouthY);
+      core.addColorStop(0, 'rgba(244, 224, 176, 0)');
+      core.addColorStop(0.25, 'rgba(244, 224, 176, 0.22)');
+      core.addColorStop(0.7, 'rgba(168, 255, 216, 0.38)');
+      core.addColorStop(1, `rgba(168, 255, 216, ${0.62 * pulse})`);
+      ctx.fillStyle = core;
+      ctx.fillRect(cx - 1.2, top, 2.4, mouthY - top);
+      // 當前所擇之界的軸心光暈
+      const ty = H * TONE[active].y;
+      const radius = Math.max(120, W * 0.22);
+      const gr = ctx.createRadialGradient(cx, ty, 0, cx, ty, radius);
+      gr.addColorStop(0, toneRgba(active, 0.2 * pulse));
+      gr.addColorStop(0.5, toneRgba(active, 0.06 * pulse));
+      gr.addColorStop(1, toneRgba(active, 0));
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.arc(cx, ty, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCloudBand(y, t, alpha, scale) {
+      if (!mistSprite) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 5; i++) {
+        const w = W * (0.36 + i * 0.06) * scale;
+        const h = w * 0.22;
+        const drift = t * 0.008 * (i % 2 ? -1 : 1);
+        const u = ((i * 0.23 + drift + 0.5) % 1.15) - 0.075;
+        const x = u * W;
+        ctx.globalAlpha = alpha * (0.5 + (i % 3) * 0.18);
+        ctx.drawImage(mistSprite, x - w / 2, y - h / 2 + Math.sin(t * 0.4 + i) * 3, w, h);
+      }
+      ctx.restore();
+    }
+
+    function drawBolt(x, y, len, color, seed) {
+      const rnd = seeded(seed);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.4;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      let px = x;
+      let py = y;
+      const seg = 5;
+      for (let i = 0; i < seg; i++) {
+        px += (rnd() - 0.5) * 22;
+        py += len / seg;
+        ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawAstrolabe(x, y, r, t, k) {
+      if (r <= 0) return;
+      ctx.save();
+      ctx.translate(x, y);
+      // 外環（順時針）
+      ctx.save();
+      ctx.rotate(t * 0.2);
+      ctx.strokeStyle = toneRgba('xianjie', 0.5 * k);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const len = i % 6 === 0 ? r * 0.16 : r * 0.07;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (r - len), Math.sin(a) * (r - len));
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        ctx.stroke();
+      }
+      ctx.restore();
+      // 內環＋八輻（逆時針）
+      ctx.save();
+      ctx.rotate(-t * 0.32);
+      ctx.strokeStyle = 'rgba(88, 227, 168, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r * 0.28, Math.sin(a) * r * 0.28);
+        ctx.lineTo(Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68);
+        ctx.stroke();
+      }
+      // 遊走星珠
+      const oa = -t * 0.5;
+      ctx.fillStyle = `rgba(244, 224, 176, ${0.85 * k})`;
+      ctx.beginPath();
+      ctx.arc(Math.cos(oa) * r * 0.86, Math.sin(oa) * r * 0.86, Math.max(1.6, r * 0.06), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // 中心星核
+      const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.3);
+      pg.addColorStop(0, `rgba(244, 224, 176, ${0.9 * k})`);
+      pg.addColorStop(0.45, `rgba(231, 209, 143, ${0.4 * k})`);
+      pg.addColorStop(1, 'rgba(231, 209, 143, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 上：中土凌霄天庭
+    function drawTierXian(t, cx) {
+      const k = tierBoost('xianjie');
+      const baseY = H * 0.292;
+      const platformW = Math.min(W * 0.46, 520);
+      const stepH = Math.max(4, H * 0.008);
+      ctx.save();
+      // 天穹澄光
+      const haloR = Math.max(140, platformW * 0.6);
+      const hg = ctx.createRadialGradient(cx, baseY - H * 0.035, 0, cx, baseY - H * 0.035, haloR);
+      hg.addColorStop(0, `rgba(231, 209, 143, ${0.12 * k})`);
+      hg.addColorStop(1, 'rgba(231, 209, 143, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(cx, baseY - H * 0.035, haloR, 0, Math.PI * 2);
+      ctx.fill();
+      // 背光天環
+      ctx.strokeStyle = `rgba(231, 209, 143, ${0.26 * k})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, baseY - H * 0.055, platformW * 0.2, Math.PI * 1.06, Math.PI * 1.94);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, baseY - H * 0.055, platformW * 0.13, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+      // 三層玉階
+      for (let i = 0; i < 3; i++) {
+        const w = platformW * (1 - i * 0.18);
+        const y = baseY - i * stepH * 2.2;
+        const fg = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+        fg.addColorStop(0, 'rgba(13, 18, 26, 0)');
+        fg.addColorStop(0.2, 'rgba(16, 22, 30, 0.86)');
+        fg.addColorStop(0.5, 'rgba(24, 30, 38, 0.92)');
+        fg.addColorStop(0.8, 'rgba(16, 22, 30, 0.86)');
+        fg.addColorStop(1, 'rgba(13, 18, 26, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.moveTo(cx - w / 2, y);
+        ctx.lineTo(cx + w / 2, y);
+        ctx.lineTo(cx + w / 2 - 10, y + stepH);
+        ctx.lineTo(cx - w / 2 + 10, y + stepH);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = `rgba(231, 209, 143, ${0.42 * k})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - w / 2 + 6, y);
+        ctx.lineTo(cx + w / 2 - 6, y);
+        ctx.stroke();
+      }
+      // 主殿
+      const topY = baseY - stepH * 4.6;
+      const hallW = platformW * 0.26;
+      const hallH = Math.max(26, H * 0.045);
+      ctx.fillStyle = 'rgba(11, 16, 23, 0.95)';
+      ctx.fillRect(cx - hallW / 2, topY - hallH, hallW, hallH);
+      const roof = (y, w, h) => {
+        ctx.beginPath();
+        ctx.moveTo(cx - w / 2 - 12, y);
+        ctx.quadraticCurveTo(cx - w / 4, y - h * 0.25, cx - w * 0.16, y - h);
+        ctx.lineTo(cx + w * 0.16, y - h);
+        ctx.quadraticCurveTo(cx + w / 4, y - h * 0.25, cx + w / 2 + 12, y);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(10, 14, 20, 0.96)';
+        ctx.fill();
+        ctx.strokeStyle = `rgba(231, 209, 143, ${0.5 * k})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - w / 2 - 12, y);
+        ctx.quadraticCurveTo(cx - w / 4, y - h * 0.25, cx - w * 0.16, y - h);
+        ctx.lineTo(cx + w * 0.16, y - h);
+        ctx.quadraticCurveTo(cx + w / 4, y - h * 0.25, cx + w / 2 + 12, y);
+        ctx.stroke();
+      };
+      roof(topY - hallH, hallW * 1.24, hallH * 0.62);
+      roof(topY - hallH * 1.62, hallW * 0.86, hallH * 0.58);
+      // 殿窗燈火
+      for (let i = 0; i < 7; i++) {
+        const wx = cx - hallW / 2 + hallW * (0.1 + i * 0.13);
+        const flick = reduced ? 0.7 : 0.6 + 0.4 * Math.sin(t * 1.7 + i * 1.3);
+        ctx.fillStyle = `rgba(244, 224, 176, ${0.55 * k * flick})`;
+        ctx.fillRect(wx, topY - hallH * 0.62, Math.max(3, hallW * 0.045), Math.max(6, hallH * 0.26));
+      }
+      // 雙闕
+      for (const dir of [-1, 1]) {
+        const px = cx + dir * hallW * 0.94;
+        ctx.fillStyle = 'rgba(12, 17, 24, 0.94)';
+        ctx.fillRect(px - 7, topY - hallH * 0.86, 14, hallH * 0.86);
+        ctx.beginPath();
+        ctx.moveTo(px - 18, topY - hallH * 0.86);
+        ctx.lineTo(px - 5, topY - hallH * 1.28);
+        ctx.lineTo(px + 5, topY - hallH * 1.28);
+        ctx.lineTo(px + 18, topY - hallH * 0.86);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = `rgba(231, 209, 143, ${0.4 * k})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px - 18, topY - hallH * 0.86);
+        ctx.lineTo(px - 5, topY - hallH * 1.28);
+        ctx.lineTo(px + 5, topY - hallH * 1.28);
+        ctx.lineTo(px + 18, topY - hallH * 0.86);
+        ctx.stroke();
+      }
+      ctx.restore();
+      // 凌霄雲腰
+      drawCloudBand(baseY + stepH * 2.2, t, 0.52 * (0.7 + 0.3 * k), 0.8);
+      // 無常盟星盤（右）＋虛空小星盤（左）
+      drawAstrolabe(W * 0.845, H * 0.17, Math.max(30, Math.min(84, W * 0.055)), t, k);
+      drawAstrolabe(W * 0.15, H * 0.295, Math.max(18, Math.min(42, W * 0.028)), -t * 0.7, k * 0.7);
+    }
+
+    // 中：天淵城浮空巨城與雷雲
+    function drawTierLing(t, cx) {
+      const k = tierBoost('lingjie');
+      const cloudY = H * 0.47;
+      drawCloudBand(cloudY, t, 0.62 * (0.7 + 0.3 * k), 0.9);
+      drawCloudBand(cloudY + H * 0.022, t + 4, 0.5 * (0.7 + 0.3 * k), 1.1);
+      if (!reduced) {
+        const cycA = t % 7.3;
+        if (cycA < 0.36) {
+          const fade = 1 - cycA / 0.36;
+          drawBolt(cx + W * 0.29, cloudY + H * 0.02, H * 0.075, `rgba(220, 244, 255, ${fade * 0.75 * k})`, Math.floor(t / 7.3) * 31 + 7);
+        }
+        const cycB = (t + 3.6) % 9.1;
+        if (cycB < 0.3) {
+          const fade = 1 - cycB / 0.3;
+          drawBolt(cx - W * 0.33, cloudY + H * 0.012, H * 0.06, `rgba(231, 209, 143, ${fade * 0.55 * k})`, Math.floor((t + 3.6) / 9.1) * 53 + 11);
+        }
+      }
+      const cityY = H * 0.545;
+      const cw = Math.min(W * 0.52, 600);
+      const drop = Math.max(40, H * 0.085);
+      ctx.save();
+      // 浮空岩底
+      const rockG = ctx.createLinearGradient(0, cityY, 0, cityY + drop);
+      rockG.addColorStop(0, 'rgba(13, 19, 26, 0.96)');
+      rockG.addColorStop(1, 'rgba(6, 10, 14, 0)');
+      ctx.fillStyle = rockG;
+      ctx.beginPath();
+      ctx.moveTo(cx - cw * 0.46, cityY);
+      ctx.lineTo(cx + cw * 0.46, cityY);
+      const jag = [[0.36, 0.34], [0.28, 0.72], [0.2, 0.5], [0.12, 0.92], [0.02, 0.56], [-0.08, 1], [-0.17, 0.58], [-0.27, 0.78], [-0.36, 0.32], [-0.46, 0]];
+      for (const [dx, dy] of jag) ctx.lineTo(cx + cw * dx, cityY + drop * dy);
+      ctx.closePath();
+      ctx.fill();
+      // 垂落靈根
+      ctx.strokeStyle = `rgba(99, 215, 196, ${0.26 * k})`;
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 6; i++) {
+        const rx = cx - cw * 0.3 + cw * 0.12 * i;
+        ctx.beginPath();
+        ctx.moveTo(rx, cityY + drop * 0.3);
+        ctx.quadraticCurveTo(rx + 6, cityY + drop * 0.62, rx - 3, cityY + drop * (0.78 + (i % 3) * 0.1));
+        ctx.stroke();
+      }
+      // 城牆
+      const wallH = Math.max(16, H * 0.024);
+      ctx.fillStyle = 'rgba(10, 15, 22, 0.96)';
+      ctx.fillRect(cx - cw * 0.42, cityY - wallH, cw * 0.84, wallH);
+      ctx.strokeStyle = `rgba(99, 215, 196, ${0.55 * k})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - cw * 0.42, cityY - wallH);
+      ctx.lineTo(cx + cw * 0.42, cityY - wallH);
+      ctx.stroke();
+      // 垛口
+      for (let i = 0; i < 14; i++) {
+        const bx = cx - cw * 0.4 + (cw * 0.8 * i) / 14;
+        ctx.fillStyle = 'rgba(12, 18, 25, 0.96)';
+        ctx.fillRect(bx, cityY - wallH - 4, cw * 0.026, 4);
+      }
+      // 三座城樓
+      const tower = (tx, th, tw) => {
+        ctx.fillStyle = 'rgba(9, 14, 20, 0.97)';
+        ctx.fillRect(tx - tw / 2, cityY - wallH - th, tw, th);
+        for (let i = 0; i < 4; i++) {
+          const ty = cityY - wallH - th * (0.3 + i * 0.18);
+          const ew = tw * (1.62 - i * 0.22);
+          ctx.beginPath();
+          ctx.moveTo(tx - ew / 2, ty);
+          ctx.quadraticCurveTo(tx - ew * 0.24, ty - th * 0.04, tx - ew * 0.14, ty - th * 0.055);
+          ctx.lineTo(tx + ew * 0.14, ty - th * 0.055);
+          ctx.quadraticCurveTo(tx + ew * 0.24, ty - th * 0.04, tx + ew / 2, ty);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(11, 16, 23, 0.98)';
+          ctx.fill();
+          ctx.strokeStyle = `rgba(99, 215, 196, ${0.5 * k})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(tx - ew / 2, ty);
+          ctx.quadraticCurveTo(tx - ew * 0.24, ty - th * 0.04, tx - ew * 0.14, ty - th * 0.055);
+          ctx.lineTo(tx + ew * 0.14, ty - th * 0.055);
+          ctx.quadraticCurveTo(tx + ew * 0.24, ty - th * 0.04, tx + ew / 2, ty);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = `rgba(244, 224, 176, ${0.6 * k})`;
+        ctx.beginPath();
+        ctx.moveTo(tx, cityY - wallH - th);
+        ctx.lineTo(tx, cityY - wallH - th * 1.14);
+        ctx.stroke();
+      };
+      tower(cx - cw * 0.27, Math.max(34, H * 0.052), cw * 0.075);
+      tower(cx, Math.max(48, H * 0.074), cw * 0.095);
+      tower(cx + cw * 0.27, Math.max(34, H * 0.052), cw * 0.075);
+      // 城門與燈火
+      ctx.fillStyle = 'rgba(4, 8, 12, 0.96)';
+      ctx.beginPath();
+      ctx.moveTo(cx - cw * 0.035, cityY);
+      ctx.lineTo(cx - cw * 0.035, cityY - wallH * 0.58);
+      ctx.quadraticCurveTo(cx, cityY - wallH * 0.98, cx + cw * 0.035, cityY - wallH * 0.58);
+      ctx.lineTo(cx + cw * 0.035, cityY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = `rgba(244, 224, 176, ${0.5 * k})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const rnd = seeded(404);
+      for (let i = 0; i < 16; i++) {
+        const wx = cx - cw * 0.38 + rnd() * cw * 0.76;
+        const wy = cityY - wallH * (0.35 + rnd() * 0.45);
+        const flick = reduced ? 0.75 : 0.55 + 0.45 * Math.sin(t * 1.9 + i * 1.7);
+        ctx.fillStyle = `rgba(244, 224, 176, ${0.6 * k * flick})`;
+        ctx.fillRect(wx, wy, 2.2, 2.2);
+      }
+      // 伴生浮島
+      for (const [sx, sy, sr] of [[-0.56, 0.035, 0.05], [0.58, 0.06, 0.036], [0.65, -0.015, 0.024]]) {
+        const ix = cx + cw * sx;
+        const iy = cityY + H * sy;
+        const ir = cw * sr;
+        ctx.fillStyle = 'rgba(11, 17, 23, 0.94)';
+        ctx.beginPath();
+        ctx.ellipse(ix, iy, ir, ir * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(99, 215, 196, ${0.4 * k})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(ix, iy, ir, ir * 0.34, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      }
+      // 雲海腰帶
+      drawCloudBand(cityY + drop * 0.52, t + 2, 0.42 * (0.6 + 0.4 * k), 1.15);
+      ctx.restore();
+    }
+
+    function drawRidge(pts, y, amp, fillStyle, strokeStyle, lineWidth) {
+      if (!pts || !pts.length) return;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let i = 0; i < pts.length; i++) {
+        const x = pts[i].t * W;
+        const py = y - pts[i].h * amp;
+        if (i === 0) {
+          ctx.lineTo(x, py);
+        } else {
+          const prev = pts[i - 1];
+          const px = prev.t * W;
+          const ppy = y - prev.h * amp;
+          ctx.quadraticCurveTo((px + x) / 2, Math.min(ppy, py) - amp * 0.08, x, py);
+        }
+      }
+      ctx.lineTo(W, y + amp * 2.4);
+      ctx.lineTo(0, y + amp * 2.4);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+      if (strokeStyle) {
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const x = pts[i].t * W;
+          const py = y - pts[i].h * amp;
+          if (i === 0) {
+            ctx.moveTo(x, py);
+          } else {
+            const prev = pts[i - 1];
+            ctx.quadraticCurveTo((prev.t * W + x) / 2, Math.min(y - prev.h * amp, py) - amp * 0.08, x, py);
+          }
+        }
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth || 1;
+        ctx.stroke();
+      }
+    }
+
+    function drawIslet(x, baseY, w, pts, t, k, dir) {
+      const h = w * 0.46;
+      ctx.save();
+      // 島身
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2, baseY);
+      for (let i = 0; i < pts.length; i++) {
+        const px = x - w / 2 + pts[i].t * w;
+        const py = baseY - pts[i].h * h;
+        if (i === 0) {
+          ctx.lineTo(px, py);
+        } else {
+          const prev = pts[i - 1];
+          ctx.quadraticCurveTo((x - w / 2 + prev.t * w + px) / 2, Math.min(baseY - prev.h * h, py) - h * 0.08, px, py);
+        }
+      }
+      ctx.lineTo(x + w / 2, baseY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(5, 9, 13, 0.96)';
+      ctx.fill();
+      ctx.strokeStyle = toneRgba('renjie', 0.5 * k);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // 島上小亭
+      const hallX = x + dir * w * 0.1;
+      const hallH = Math.max(8, h * 0.42);
+      const roofBase = baseY - h * 0.72;
+      ctx.fillStyle = 'rgba(8, 12, 17, 0.98)';
+      ctx.fillRect(hallX - hallH * 0.3, roofBase - hallH, hallH * 0.6, hallH);
+      ctx.beginPath();
+      ctx.moveTo(hallX - hallH * 0.72, roofBase - hallH);
+      ctx.lineTo(hallX, roofBase - hallH * 1.6);
+      ctx.lineTo(hallX + hallH * 0.72, roofBase - hallH);
+      ctx.closePath();
+      ctx.fill();
+      const glow = reduced ? 0.75 : 0.6 + 0.4 * Math.sin(t * 1.8 + x);
+      ctx.fillStyle = `rgba(244, 224, 176, ${0.75 * k * glow})`;
+      ctx.fillRect(hallX - hallH * 0.12, roofBase - hallH * 0.68, hallH * 0.24, hallH * 0.3);
+      // 海面倒影
+      for (let i = 0; i < 3; i++) {
+        const ry = baseY + 6 + i * 6;
+        const wob = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(t * 1.3 + i * 1.9 + x);
+        ctx.strokeStyle = `rgba(226, 176, 114, ${(0.14 + wob * 0.16) * k})`;
+        ctx.beginPath();
+        ctx.moveTo(x - w * 0.24 + i * 6, ry);
+        ctx.lineTo(x + w * 0.24 - i * 6, ry);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 下：天南群峰與亂星海孤島
+    function drawTierRen(t, cx) {
+      const k = tierBoost('renjie');
+      const ridgeY = H * 0.8;
+      drawRidge(ridgeFar, ridgeY - H * 0.012, H * 0.07, 'rgba(8, 13, 19, 0.86)', toneRgba('renjie', 0.22 * k), 1);
+      drawRidge(ridgeNear, ridgeY + H * 0.012, H * 0.09, 'rgba(4, 8, 12, 0.95)', toneRgba('renjie', 0.5 * k), 1.2);
+      // 亂星海
+      const seaY = H * 0.862;
+      const sg = ctx.createLinearGradient(0, seaY, 0, H);
+      sg.addColorStop(0, 'rgba(10, 24, 28, 0.86)');
+      sg.addColorStop(0.4, 'rgba(5, 14, 17, 0.94)');
+      sg.addColorStop(1, 'rgba(2, 6, 8, 0.98)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(0, seaY, W, H - seaY);
+      ctx.strokeStyle = toneRgba('renjie', 0.35 * k);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, seaY + 0.5);
+      ctx.lineTo(W, seaY + 0.5);
+      ctx.stroke();
+      for (let i = 0; i < 12; i++) {
+        const yy = seaY + ((i + 1) / 13) * (H - seaY);
+        const wob = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(t * 0.9 + i * 1.4);
+        const x0 = W * (0.06 + ((i * 0.37) % 0.8));
+        const len = W * (0.05 + ((i * 0.13) % 0.1));
+        ctx.strokeStyle = `rgba(168, 255, 216, ${(0.06 + wob * 0.12) * k})`;
+        ctx.beginPath();
+        ctx.moveTo(x0, yy);
+        ctx.lineTo(x0 + len, yy);
+        ctx.stroke();
+      }
+      drawIslet(W * 0.14, seaY, Math.min(90, W * 0.085), islandA, t, k, 1);
+      drawIslet(W * 0.87, seaY + H * 0.006, Math.min(64, W * 0.06), islandB, t, k, -1);
+    }
+
+    function drawAxisFront(t, cx) {
+      const top = axisTop();
+      const mouthY = axisMouth();
+      // 三界靈環
+      for (const r of REALMS) {
+        const key = r.key;
+        const y = H * TONE[key].y + (key === 'renjie' ? -H * 0.036 : H * 0.012);
+        const on = active === key;
+        const rx = Math.max(46, Math.min(W * 0.105, 150));
+        const pulse = reduced ? 1 : 1 + Math.sin(t * 1.5 + rx) * 0.03;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = toneRgba(key, on ? 0.72 : 0.22);
+        ctx.lineWidth = on ? 1.8 : 1;
+        ctx.beginPath();
+        ctx.ellipse(cx, y, rx * pulse, Math.max(7, rx * 0.16), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        if (on) {
+          ctx.strokeStyle = toneRgba(key, 0.26);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(cx, y, rx * 1.24, Math.max(10, rx * 0.2), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // 飛昇光粒
+      if (!reduced) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const span = mouthY - top;
+        const tierY = H * TONE[active].y;
+        for (const p of motes) {
+          const prog = (p.phase + t * p.speed) % 1;
+          const py = mouthY - prog * span;
+          const px = cx + p.off * W * 0.028 * (1 - prog * 0.45) + Math.sin(t * 1.8 + p.sway) * 5;
+          const nearActive = Math.abs(py - tierY) < H * 0.1;
+          const alpha = Math.sin(Math.PI * prog) * (p.gold ? 0.8 : 0.65) * (nearActive ? 1 : 0.62);
+          const col = p.gold ? '244, 224, 176' : '168, 255, 216';
+          ctx.fillStyle = `rgba(${col}, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(px, py, p.size * (nearActive ? 1.25 : 1), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      // 沿軸向上的引導箭紋
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(168, 255, 216, 0.4)';
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 3; i++) {
+        const ph = reduced ? 0.5 : (t * 0.16 + i / 3) % 1;
+        const ay = mouthY - H * 0.06 - ph * (mouthY - top) * 0.84;
+        ctx.globalAlpha = Math.sin(Math.PI * ph) * 0.55;
+        ctx.beginPath();
+        ctx.moveTo(cx - 6, ay + 6);
+        ctx.lineTo(cx, ay);
+        ctx.lineTo(cx + 6, ay + 6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawBottle(t, cx) {
+      const baseY = H * 0.962;
+      const s = Math.max(0.82, Math.min(1.25, W / 1100));
+      const bw = 30 * s;
+      const bh = 54 * s;
+      const mouthY = baseY - bh;
+      ctx.save();
+      // 瓶口翠光
+      const glow = ctx.createRadialGradient(cx, mouthY, 0, cx, mouthY, 110 * s);
+      glow.addColorStop(0, 'rgba(88, 227, 168, 0.42)');
+      glow.addColorStop(0.4, 'rgba(88, 227, 168, 0.14)');
+      glow.addColorStop(1, 'rgba(88, 227, 168, 0)');
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, mouthY, 110 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      // 瓶身（掌天瓶）
+      ctx.beginPath();
+      ctx.moveTo(cx - bw * 0.16, mouthY);
+      ctx.lineTo(cx - bw * 0.13, mouthY + bh * 0.2);
+      ctx.bezierCurveTo(cx - bw * 0.56, mouthY + bh * 0.34, cx - bw * 0.5, baseY - bh * 0.04, cx, baseY);
+      ctx.bezierCurveTo(cx + bw * 0.5, baseY - bh * 0.04, cx + bw * 0.56, mouthY + bh * 0.34, cx + bw * 0.13, mouthY + bh * 0.2);
+      ctx.lineTo(cx + bw * 0.16, mouthY);
+      ctx.closePath();
+      const bodyG = ctx.createLinearGradient(cx - bw * 0.5, 0, cx + bw * 0.5, 0);
+      bodyG.addColorStop(0, 'rgba(6, 20, 17, 0.94)');
+      bodyG.addColorStop(0.45, 'rgba(18, 52, 42, 0.96)');
+      bodyG.addColorStop(0.62, 'rgba(88, 227, 168, 0.42)');
+      bodyG.addColorStop(1, 'rgba(6, 16, 14, 0.94)');
+      ctx.fillStyle = bodyG;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(168, 255, 216, 0.78)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      // 瓶口
+      ctx.fillStyle = 'rgba(8, 26, 22, 0.96)';
+      ctx.fillRect(cx - bw * 0.22, mouthY - bh * 0.06, bw * 0.44, bh * 0.075);
+      ctx.strokeStyle = 'rgba(244, 224, 176, 0.75)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx - bw * 0.22, mouthY - bh * 0.06, bw * 0.44, bh * 0.075);
+      // 瓶內靈液
+      const shimmer = reduced ? 0.55 : 0.5 + Math.sin(t * 0.9) * 0.08;
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY - bh * 0.16, bw * 0.28, bh * 0.075, 0, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(168, 255, 216, ${shimmer})`;
+      ctx.fill();
+      // 瓶身銘紋
+      ctx.strokeStyle = 'rgba(244, 224, 176, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, baseY - bh * 0.38, bw * 0.16, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function draw(time) {
+      if (!ready) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      if (skyLayer) ctx.drawImage(skyLayer, 0, 0, W, H);
+      const cx = W * 0.5;
+      const t = reduced ? 0 : time;
+      drawMist(t);
+      drawAxisBack(t);
+      drawStarsTwinkle(t);
+      drawTierXian(t, cx);
+      drawTierLing(t, cx);
+      drawTierRen(t, cx);
+      drawAxisFront(t, cx);
+      drawBottle(t, cx);
+      if (vignetteLayer) {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.drawImage(vignetteLayer, 0, 0, W, H);
+      }
+    }
+
+    function resize() {
+      const rect = host.getBoundingClientRect();
+      const w = Math.max(320, Math.round(rect.width || window.innerWidth || 1024));
+      const h = Math.max(420, Math.round(rect.height || window.innerHeight || 768));
+      const nextDpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+      if (ready && w === W && h === H && nextDpr === dpr) return;
+      W = w;
+      H = h;
+      dpr = nextDpr;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      canvas.style.width = `${W}px`;
+      canvas.style.height = `${H}px`;
+      buildGeometry();
+      buildStatic();
+      buildVignette();
+      buildSprites();
+      ready = true;
+      draw(reduced ? 0 : clock);
+    }
+
+    function tick(now) {
+      if (!running) return;
+      raf = requestAnimationFrame(tick);
+      if (document.hidden) return;
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+      last = now;
+      clock += dt;
+      if (!reduced) draw(clock);
+    }
+
+    function start() {
+      if (running) return;
+      running = true;
+      if (reduced) {
+        draw(0);
+        return;
+      }
+      last = 0;
+      raf = requestAnimationFrame(tick);
+    }
+
+    function stop() {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    }
+
+    let resizeRaf = 0;
+    function queueResize() {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        resize();
+      });
+    }
+    window.addEventListener('resize', queueResize);
+    if (window.ResizeObserver) {
+      try { new ResizeObserver(queueResize).observe(host); } catch { /* 忽略 */ }
+    }
+    if (reduceMQ) {
+      const onMotion = () => {
+        reduced = !!reduceMQ.matches;
+        stop();
+        start();
+        if (reduced) draw(0);
+      };
+      if (reduceMQ.addEventListener) reduceMQ.addEventListener('change', onMotion);
+      else if (reduceMQ.addListener) reduceMQ.addListener(onMotion);
+    }
+
+    return {
+      resize,
+      start,
+      stop,
+      setActive(key) {
+        if (!TONE[key]) return;
+        active = key;
+        if (reduced && ready) draw(0);
+      },
+    };
+  }
+
+  // ============================================================
+  // 啟動
+  // ============================================================
+  function init() {
+    cacheEls();
+    lockGame();
+    renderContinue();
+    bindAccount();
+    bindCards();
+    bindIdentity();
+    syncRootRow();
+    sky = createSky(document.getElementById('sky-canvas'), stage);
+    selectRealm('renjie');
+    paintGift(false);
+    sky.resize();
+    sky.start();
+    requestAnimationFrame(() => {
+      try {
+        const first = els.banner && !els.banner.hidden && els.continueList
+          ? els.continueList.querySelector('.continue-go')
+          : null;
+        const target = first || els.idInput;
+        if (target) target.focus({ preventScroll: true });
+      } catch { /* 舊瀏覽器不支援 preventScroll */ }
+    });
+  }
+
+  init();
 })();
 
 </script>

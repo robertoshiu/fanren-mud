@@ -171,6 +171,15 @@ export function resetInfo() {
   return { ok: true, ...world.d.lingjie.resetAccountInfo(p) };
 }
 
+// 登入畫面的「續行仙途」存檔橫幅：以已 boot 的世界把房間 id 換成房名；世界尚未就緒時回空字串。
+export function roomName(id) {
+  try {
+    return world?.room?.(id)?.name || '';
+  } catch {
+    return '';
+  }
+}
+
 export async function resetAccount(options = {}) {
   await boot();
   const p = onlineResetPlayer();
@@ -239,6 +248,8 @@ export function connect(onMessage) {
 if (typeof window !== 'undefined') {
   window.FANREN_LOCAL = {
     connect,
+    // 登入舞台的「續行仙途」存檔橫幅：世界已 boot 時把房間 id 換成房名。
+    roomName,
     // 存檔匯出／匯入：按鈕、 console 或自動化測試都可直接呼叫。
     exportSave,
     exportSaveJson,

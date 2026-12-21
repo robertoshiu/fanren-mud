@@ -61,8 +61,8 @@ test('v121 無常盟六大拍賣會與 T1–T6 全品項清冊：81 品、四大
   // 世界掛載：81 品中有 75 品新增原型（6 品沿用既有仙界奇物）、6 階截胡劫修入場、世界驗證乾淨
   const w = pureWorld();
   const res = installXianjieWorld(w);
-  assert.equal(res.rooms, 336);
-  assert.equal(XIANJIE_ROOM_COUNT, 336);
+  assert.equal(res.rooms, 369);
+  assert.equal(XIANJIE_ROOM_COUNT, 369);
   assert.deepEqual(w.validate(), []);
   assert.equal(WUCHANG_FOE_KEYS.length, 6);
   const foeLevels = { 'w-xianjie-linghuan/wc-jiexiu-t1': 2200, 'w-xianjie-beihan/wc-jiexiu-t2': 2340, 'w-xianjie-jinyuan/wc-jiexiu-t3': 2780, 'w-xianjie-zhongtu/wc-jiexiu-t4': 3450, 'w-xianjie-huijie/wc-jiexiu-t5': 4300, 'w-xianjie-tianting/wc-jiexiu-t6': 4590 };

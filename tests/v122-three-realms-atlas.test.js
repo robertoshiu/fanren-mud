@@ -36,7 +36,7 @@ test('v122 人界九大板塊 2D 羅盤：原著名稱／中心座標／168 房�
   const res = installRenjieWorld(w);
   assert.equal(res.rooms, 168);
   assert.equal(w.renjieRoomCount, 168);
-  assert.equal(w.rooms.size, 205 + 168);
+  assert.equal(w.rooms.size, 234 + 168);
   assert.deepEqual(w.validate(), []);
 
   for (const meta of RENJIE_ZONE_META) {
@@ -72,31 +72,31 @@ test('v122 人界九大板塊 2D 羅盤：原著名稱／中心座標／168 房�
   assert.ok(w.room('w-renjie-kunwu/kunwu-zhenmo-tower-1').exits.down, '鎮魔塔垂直 down');
 });
 
-test('v122 仙界十五大板塊 336 房：中土為心・六大仙域環繞・五異界秘境掛載，規模大於靈界 205 與人界 168', () => {
-  assert.equal(XIANJIE_ZONE_IDS.length, 15);
-  assert.equal(XIANJIE_ROOM_COUNT, 336);
-  assert.equal(XIANJIE_ZONE_DEFS.length, 15);
+test('v122 仙界十六大板塊 369 房：中土為心・黑風海域獨立・五異界秘境掛載，規模大於靈界 234 與人界 168', () => {
+  assert.equal(XIANJIE_ZONE_IDS.length, 16);
+  assert.equal(XIANJIE_ROOM_COUNT, 369);
+  assert.equal(XIANJIE_ZONE_DEFS.length, 16);
   assert.deepEqual(XIANJIE_REGIONS.map((r) => r.zone), [
-    'w-xianjie-zhongtu', 'w-xianjie-beihan', 'w-xianjie-minghan', 'w-xianjie-heishan', 'w-xianjie-jinyuan',
-    'w-xianjie-taisui', 'w-xianjie-manhuang', 'w-xianjie-heitu', 'w-xianjie-linghuan', 'w-xianjie-moyu',
-    'w-xianjie-jilin', 'w-xianjie-huijie', 'w-xianjie-lunhui', 'w-xianjie-beiming', 'w-xianjie-tianting',
+    'w-xianjie-zhongtu', 'w-xianjie-beihan', 'w-xianjie-heifeng', 'w-xianjie-minghan', 'w-xianjie-heishan', 'w-xianjie-jinyuan',
+    'w-xianjie-taisui', 'w-xianjie-manhuang', 'w-xianjie-heitu', 'w-xianjie-linghuan', 'w-xianjie-moyu', 'w-xianjie-jilin',
+    'w-xianjie-huijie', 'w-xianjie-lunhui', 'w-xianjie-beiming', 'w-xianjie-tianting',
   ]);
-  assert.deepEqual(XIANJIE_REGIONS.map((r) => r.rooms), [32, 36, 22, 24, 24, 18, 26, 22, 18, 22, 20, 24, 16, 16, 16]);
+  assert.deepEqual(XIANJIE_REGIONS.map((r) => r.rooms), [34, 32, 22, 24, 24, 26, 20, 28, 22, 18, 23, 20, 26, 16, 16, 18]);
   assert.deepEqual(XIANJIE_REGIONS.map((r) => r.coords), [
-    [0, 0, 0], [0, 3, 0], [0, 3, -2], [-2, 2, 0], [2, 2, 0],
-    [3, 2, -1], [-2, -2, 0], [3, 0, 0], [-3, 0, 0], [-4, -3, -1],
-    [-4, -4, -2], [-4, 3, -1], [0, -3, -1], [4, -1, 0], [0, 0, 3],
+    [0, 0, 0], [0, 3, 0], [-1, 2, 0], [0, 3, -2], [-2, 2, 0], [2, 2, 0],
+    [3, 2, -1], [-2, -2, 0], [3, 0, 0], [-3, 0, 0], [-4, -3, -1], [-4, -4, -2],
+    [-4, 3, -1], [0, -3, -1], [4, -1, 0], [0, 0, 3],
   ]);
-  assert.equal(XIANJIE_ROOM_COUNT, 336);
-  assert.ok(336 > 205 && 336 > 168, '仙界疆域大於靈界與人界');
-  assert.equal(LINGJIE_ROOM_COUNT, 205);
+  assert.equal(XIANJIE_ROOM_COUNT, 369);
+  assert.ok(369 > 234 && 369 > 168, '仙界疆域大於靈界與人界');
+  assert.equal(LINGJIE_ROOM_COUNT, 234);
 
   const w = pureWorld();
   const res = installXianjieWorld(w);
-  assert.equal(res.zones, 15);
-  assert.equal(res.rooms, 336);
-  assert.equal(w.xianjieRoomCount, 336);
-  assert.equal(w.rooms.size, 205 + 336);
+  assert.equal(res.zones, 16);
+  assert.equal(res.rooms, 369);
+  assert.equal(w.xianjieRoomCount, 369);
+  assert.equal(w.rooms.size, 234 + 369);
   assert.deepEqual(w.validate(), []);
   for (const r of XIANJIE_REGIONS) {
     const z = w.zones.get(r.zone);
@@ -111,7 +111,7 @@ test('v122 仙界十五大板塊 336 房：中土為心・六大仙域環繞・�
     const cur = w.room(q.shift());
     for (const to of [...Object.values(cur.exits), ...cur.portals.map((p) => p.to)]) if (!seen.has(to)) { seen.add(to); q.push(to); }
   }
-  assert.equal(seen.size, 336, '仙界十五大板塊全圖連通');
+  assert.equal(seen.size, 369, '仙界十六大板塊全圖連通');
   // 新板塊與遷移房
   for (const id of [
     'w-xianjie-minghan/minghan-xianfu-gate', 'w-xianjie-heishan/jukun-city', 'w-xianjie-heishan/shuiyan-palace-spring-pool',
@@ -142,12 +142,12 @@ test('v122 world-map：三界座標拓撲檢核通過（無孤立房、出口／
   assert.equal(audit.ok, true);
   assert.equal(audit.realms.renjie.rooms, 168);
   assert.equal(audit.realms.renjie.zones, 9);
-  assert.equal(audit.realms.lingjie.rooms, 205);
-  assert.equal(audit.realms.lingjie.zones, 8);
-  assert.equal(audit.realms.xianjie.rooms, 336);
-  assert.equal(audit.realms.xianjie.zones, 15);
-  assert.equal(audit.rooms, 709);
-  assert.equal(audit.zones, 32);
+  assert.equal(audit.realms.lingjie.rooms, 234);
+  assert.equal(audit.realms.lingjie.zones, 11);
+  assert.equal(audit.realms.xianjie.rooms, 369);
+  assert.equal(audit.realms.xianjie.zones, 16);
+  assert.equal(audit.rooms, 771);
+  assert.equal(audit.zones, 36);
   assert.ok(audit.portals >= 56, `三界傳送陣 ${audit.portals} 座`);
   assert.ok(audit.maxCorridor <= 5, `最長單軸走廊 ${audit.maxCorridor} ≤ 5`);
   assert.equal(WM.audit('renjie').ok, true);
@@ -191,11 +191,12 @@ test('v122 指令：map atlas／renjie／lingjie／xianjie／zone／world／chec
   let out = strip(await c.cmd('map atlas'));
   assert.match(out, /凡人修仙・三界星圖/);
   assert.match(out, /人界篇（下界）｜9 大板塊／168 房/);
-  assert.match(out, /靈界篇（中界）｜8 大板塊／205 房/);
-  assert.match(out, /仙界篇（至高大界）｜15 大板塊／336 房/);
+  assert.match(out, /靈界篇（中界）｜11 大板塊／234 房/);
+  assert.match(out, /仙界篇（至高大界）｜16 大板塊／369 房/);
   assert.match(out, /天南・越國與溪國（L1–L120，26 房｜中心 \(1,0,0\)）/);
-  assert.match(out, /太歲府與十八層古廟（L2950–L3450，18 房｜中心 \(3,2,-1\)）/);
-  assert.match(out, /天庭三十六重天（L4130–L4599，16 房｜中心 \(0,0,3\)）/);
+  assert.match(out, /太歲府與十八層古廟（L2950–L3450，20 房｜中心 \(3,2,-1\)）/);
+  assert.match(out, /天庭三十六重天（L4130–L4599，18 房｜中心 \(0,0,3\)）/);
+  assert.match(out, /黑風海域・群島暗市（L2100–L2700，22 房｜中心 \(-1,2,0\)）/);
 
   out = strip(await c.cmd('map renjie'));
   assert.match(out, /三界星圖・人界篇（下界）/);
@@ -204,13 +205,13 @@ test('v122 指令：map atlas／renjie／lingjie／xianjie／zone／world／chec
 
   out = strip(await c.cmd('map xianjie'));
   assert.match(out, /三界星圖・仙界篇（至高大界）/);
-  assert.match(out, /15 大板塊／336 房｜真仙至高大界（1\.87× 靈界）/);
+  assert.match(out, /16 大板塊／369 房｜真仙至高大界（2\.20× 人界・1\.58× 靈界）/);
   assert.match(out, /黑山仙域（L2345–L3000，24 房／實際 24 房）｜中心 \(-2,2,0\)/);
   assert.match(out, /北冥與無盡虛空星海（L2027–L4599，16 房／實際 16 房）｜中心 \(4,-1,0\)/);
 
   out = strip(await c.cmd('map lingjie'));
   assert.match(out, /三界星圖・靈界篇（中界）/);
-  assert.match(out, /8 大板塊／205 房｜廣袤百族靈界（1\.1×）/);
+  assert.match(out, /11 大板塊／234 房｜廣袤百族靈界（1\.39× 人界）/);
 
   // 仙界開局（L2027 落魄山谷）→ map zone 板塊座標圖
   LwSet(w, p, 2027);
@@ -235,9 +236,9 @@ test('v122 指令：map atlas／renjie／lingjie／xianjie／zone／world／chec
   out = strip(await c.cmd('map check'));
   assert.match(out, /【三界星圖座標檢核】通過/);
   assert.match(out, /人界篇 168 房／9 板塊/);
-  assert.match(out, /靈界篇 205 房／8 板塊/);
-  assert.match(out, /仙界篇 336 房／15 板塊/);
-  assert.match(out, /共 709 房/);
+  assert.match(out, /靈界篇 234 房／11 板塊/);
+  assert.match(out, /仙界篇 369 房／16 板塊/);
+  assert.match(out, /共 771 房/);
   assert.match(out, /最長單軸走廊 5 房（≤5）/);
 
   out = strip(await c.cmd('atlas'));
@@ -265,7 +266,7 @@ test('v122 指令：map atlas／renjie／lingjie／xianjie／zone／world／chec
 test('v122 登入畫面與 session：三界星圖文案、三界卡片（人界／靈界／仙界）、續行仙途橫幅、reset 保留帳號重選三界', async () => {
   const html = await fs.readFile(new URL('../web/fanren.html', import.meta.url), 'utf8');
   assert.match(html, /凡人修仙・三界星圖/);
-  assert.match(html, /上〈仙界〉15 板塊 336 房/);
+  assert.match(html, /上〈仙界〉16 板塊 369 房/);
   assert.match(html, /中〈靈界〉8 板塊 205 房/);
   assert.match(html, /下〈人界〉9 板塊 168 房 2D 羅盤/);
   assert.match(html, /id="save-continue-banner"/);
@@ -281,7 +282,7 @@ test('v122 登入畫面與 session：三界星圖文案、三界卡片（人界�
   const menu = await c.cmd('y');
   assert.match(menu, /凡人修仙・三界星圖/);
   assert.match(menu, /三界開局（人界／靈界／仙界）/);
-  assert.match(menu, /仙界 15 板塊 336 房/);
+  assert.match(menu, /仙界 16 板塊 369 房/);
   assert.match(menu, /人界 9 板塊 168 房 2D 羅盤/);
   assert.match(menu, /請輸入 1–4/);
   assert.match(await c.cmd('4 wind'), /仙界篇開局完成|L2027/);
@@ -292,10 +293,11 @@ test('v122 登入畫面與 session：三界星圖文案、三界卡片（人界�
   // 仙界狀態文案：十五大板塊 336 房
   installXianjieWorld(w);
   const out = strip(await c.cmd('lingjie xianjie'));
-  assert.match(out, /仙界十五大板塊 336 房/);
-  assert.match(out, /十五大仙界板塊（336 房/);
-  assert.match(out, /Zone 6・太歲府與十八層古廟（L2950–L3450，18 房）/);
-  assert.match(out, /Zone 14・北冥與無盡虛空星海（L2027–L4599，16 房）/);
+  assert.match(out, /仙界十六大板塊 369 房/);
+  assert.match(out, /十六大仙界板塊（369 房/);
+  assert.match(out, /Zone 7・太歲府與十八層古廟（L2950–L3450，20 房）/);
+  assert.match(out, /Zone 15・北冥與無盡虛空星海（L2027–L4599，16 房）/);
+  assert.match(out, /Zone 3・黑風海域・群島暗市（L2100–L2700，22 房）/);
 });
 
 function LwSet(w, p, lv) {

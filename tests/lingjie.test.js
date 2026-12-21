@@ -126,14 +126,14 @@ test('越級鎖頂表：現行 458→2026、仙界五階預留、±50 前向 cla
   assert.equal(c2.player.level, 2044, '未踏入靈界篇的舊進度不被新上限截斷（L2021 打 L2100 差 79 → +23）');
 });
 
-test('靈界拓樸 v2.2：8 大板塊 168 房、全 aura spirit_rich、各板塊內互逆相連＋傳送陣跨域', () => {
+test('靈界拓樸 v2.3：11 大板塊 234 房、全 aura spirit_rich、各板塊內互逆相連＋傳送陣跨域', () => {
   const w = makeWorld();
   assert.equal(w.zones.has('w-lingjie-mortal'), false, '預設舊世界不預載靈界（保持 823 房）');
   w.d.lingjie.install();
   assert.equal(w.lingjieInstalled, true);
-  assert.equal(LINGJIE_ZONES.length, 8);
-  assert.deepEqual(LINGJIE_ZONES.map((z) => z.id), ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie']);
-const quotas = { 'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 37, 'w-lingjie-fengyuan-clans': 25, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 25, 'w-lingjie-lingzu': 16, 'w-lingjie-wilds': 24, 'w-lingjie-mojie': 26 };
+  assert.equal(LINGJIE_ZONES.length, 11);
+  assert.deepEqual(LINGJIE_ZONES.map((z) => z.id), ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie', 'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie-border']);
+const quotas = { 'w-lingjie-mortal': 30, 'w-lingjie-tianyuan': 20, 'w-lingjie-fengyuan-clans': 20, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 24, 'w-lingjie-lingzu': 18, 'w-lingjie-wilds': 22, 'w-lingjie-mojie': 24, 'w-lingjie-guanghan': 16, 'w-lingjie-minghe': 18, 'w-lingjie-mojie-border': 18 };
   let rooms = 0;
   for (const zone of LINGJIE_ZONES) {
     assert.equal(zone.arena, undefined);
@@ -157,8 +157,8 @@ const quotas = { 'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 37, 'w-lingjie-fe
       rooms++;
     }
   }
-assert.equal(rooms, 205);
-assert.equal(w.rooms.size, 823 + 205, '舊 823＋靈界 205 房');
+assert.equal(rooms, 234);
+assert.equal(w.rooms.size, 823 + 234, '舊 823＋靈界 234 房');
   // v2.2：普通 exits 只在各自板塊內，各板塊自身連通；跨板塊必須經 room.portals 傳送陣。
   for (const z of w.zones.values()) {
     if (!z.id.startsWith('w-lingjie-')) continue;
@@ -176,7 +176,7 @@ assert.equal(w.rooms.size, 823 + 205, '舊 823＋靈界 205 房');
     const room = w.room(q.shift());
     for (const to of [...Object.values(room.exits), ...(room.portals || []).map((po) => po.to)]) if (!seen.has(to)) { seen.add(to); q.push(to); }
   }
-assert.equal(seen.size, 205);
+assert.equal(seen.size, 234);
   assert.ok(seen.has(START_IMMORTAL_DAIS));
   for (const name of ['人族邊陲小鎮', '靈氣藥田', '外城傳送廣場', '靈界飛昇台', '天淵城・外城坊市', '天淵城・青冥衛任務殿',
     '天淵城・百造閣', '地淵妖巢', '雷鳴渡口', '雷鳴大陸・洗靈池', '廣寒界殘門', '蠻荒八族邊境', '八荒山・真靈王殿',
@@ -315,7 +315,7 @@ test('三出身：預設飛昇新檔 L987／本土凡人 L1 與 3x–5x 加速�
   assert.equal(w.d.lingjie.cultivationMultiplier(p), 1, '非本土凡人無加速');
   assert.equal(before.rooms, 823);
   assert.equal(before.sims, 222);
-assert.equal(w.rooms.size, 1028, '舊 823＋靈界 205 房');
+assert.equal(w.rooms.size, 1057, '舊 823＋靈界 234 房');
   assert.equal(w.d.sim.all().length, 321, '延遲載入 99 位靈界模擬玩家');
   assert.deepEqual(w.validate(), []);
 

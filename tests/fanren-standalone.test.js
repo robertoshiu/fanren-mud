@@ -9,19 +9,23 @@ import { makeWorld, makeClient, goto } from './helpers.js';
 const ROOT = new URL('../', import.meta.url);
 const DIST = new URL('../dist/', import.meta.url);
 
-test('純靈界世界 v2.1：8 大板塊 168 房／22 門派／99 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
+test('純靈界世界 v2.2：11 大板塊 234 房／22 門派／99 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
   const w = createWorld({ storage: null });
   assert.equal(w.pureLingjie, true);
-assert.equal(w.rooms.size, 205);
-  assert.equal(w.zones.size, 8);
-  assert.deepEqual([...w.zones.keys()], ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie']);
-assert.equal(w.lingjieRoomCount, 205);
-  assert.deepEqual([...w.zones.values()].map((z) => z.rooms.length), [28, 37, 25, 24, 25, 16, 24, 26]);
+  assert.equal(w.rooms.size, 234);
+  assert.equal(w.zones.size, 11);
+  assert.deepEqual([...w.zones.keys()], ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-fengyuan-clans', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-mojie', 'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie-border']);
+  assert.equal(w.lingjieRoomCount, 234);
+  assert.deepEqual([...w.zones.values()].map((z) => z.rooms.length), [30, 20, 20, 24, 24, 18, 22, 24, 16, 18, 18]);
   assert.equal(w.d.sim.all().length, 99);
   assert.equal(w.d.sim.sects().length, 22);
   for (const room of ['w-lingjie-mortal/border-town', 'w-lingjie-mortal/taiyi-sun-hall', 'w-lingjie-leiming/tianlei-temple', 'w-lingjie-wilds/shenshi-sanctum', 'w-lingjie-mojie/sha-temper-pool']) assert.ok(w.room(room), `v2.1 room ${room}`);
-  // 舊座標：雷鳴三房移隸雷鳴板塊，但舊 tianyuan id 仍可由別名解析（舊存檔 savedLocation 相容）。
-  for (const local of ['leiming-continent', 'wash-spirit-pool', 'guanghan-ruin']) assert.equal(w.room(`w-lingjie-tianyuan/${local}`)?.id, `w-lingjie-leiming/${local}`);
+  // 舊座標別名：雷鳴大陸移隸雷鳴板塊、洗靈池移隸魔界邊境板塊、廣寒界遺跡移隸廣寒界板塊，舊 tianyuan id 仍可解析（舊存檔 savedLocation 相容）。
+  for (const [from, to] of [
+    ['w-lingjie-tianyuan/leiming-continent', 'w-lingjie-leiming/leiming-continent'],
+    ['w-lingjie-tianyuan/wash-spirit-pool', 'w-lingjie-mojie-border/wash-spirit-pool'],
+    ['w-lingjie-tianyuan/guanghan-ruin', 'w-lingjie-guanghan/guanghan-ruin'],
+  ]) assert.equal(w.room(from)?.id, to, `舊 id ${from} 應解析到 ${to}`);
   assert.equal(w.protos.has('village/clinic'), false, '不應有星墜村舊診所');
   assert.equal(w.protos.has('w-xiuzhen/jiemai-dian'), false, '不應有舊修真界地點／NPC');
   assert.equal(w.validate().length, 0, w.validate().join('\n'));
@@ -160,7 +164,7 @@ test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原�
   // 兩份 HTML 在 Windows 工作區可能是 CRLF、Linux runner 是 LF；比較前正規化換行。
   const page = (await fs.readFile(new URL('fanren-mud.html', DIST), 'utf8')).replace(/\r\n/g, '\n');
   const legacy = (await fs.readFile(new URL('fss-mud.html', DIST), 'utf8')).replace(/\r\n/g, '\n');
-  assert.match(page, /<title>凡人修仙傳・靈界篇｜fanren-mud（獨立單機版）<\/title>/);
+  assert.match(page, /<title>凡人修仙・三界星圖｜fanren-mud（獨立單機版）<\/title>/);
   assert.equal(page.includes('src="client.js"'), false);
   assert.equal(page.includes('href="client.css"'), false);
   assert.equal(page.includes('href="manifest.webmanifest"'), false);
@@ -171,8 +175,8 @@ test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原�
   assert.equal(page.includes('core/content/zones/w-xiake.js'), false, '純靈界不嵌舊武俠 zone 模組');
   assert.match(page, /window\.FANREN_LOCAL\s*=/);
   assert.match(page, /fanren-mud:/);
-  // 純靈界內容已含人界篇 168 房（九大板塊 2D 羅盤）＋仙界 336 房（十五大板塊）＋v118 地淵史詩＋v119 冥寒仙府＋v120 三大劇情＋v121 無常盟拍賣換寶＋v122 三界星圖，仍須顯著小於含舊內容的庫存原版（保留 33% 餘裕）。
-  assert.ok(page.length < legacy.length * 0.67, `fanren 檔應顯著小於含舊內容的庫存原版（${page.length} vs ${legacy.length}）`);
+  // 純靈界內容已含人界篇 168 房（九大板塊 2D 羅盤）＋仙界 336 房（十五大板塊）＋v118 地淵史詩＋v119 冥寒仙府＋v120 三大劇情＋v121 無常盟拍賣換寶＋v122 三界星圖登入舞台（Canvas 2D 星穹／三界卡片／續行仙途／身分玉牌 CSS＋JS，約 80 KB），仍須顯著小於含舊內容的庫存原版（保留 28% 餘裕，實際約 0.683）。
+  assert.ok(page.length < legacy.length * 0.72, `fanren 檔應顯著小於含舊內容的庫存原版（${page.length} vs ${legacy.length}）`);
   // 原版 fss-mud.html 是 git 追蹤的庫存交付檔，必須保有舊星團，且不含任何本輪靈界資料。
   assert.match(legacy, /星團群俠錄/);
   assert.equal(legacy.includes('w-lingjie'), false, 'fss-mud.html 不應混入靈界篇');
@@ -191,6 +195,46 @@ test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原�
   vm.runInContext(m[1], sandbox);
   assert.ok(sandbox.FANREN_LOCAL);
   assert.equal(sandbox.FSS_LOCAL, undefined);
+});
+
+test('v122 三界星圖登入舞台：Canvas 2D 星穹、三界卡片、續行仙途、reset 對話框與入界收層', async () => {
+  const html = (await fs.readFile(new URL('../web/fanren.html', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+  const page = (await fs.readFile(new URL('fanren-mud.html', DIST), 'utf8')).replace(/\r\n/g, '\n');
+  // 規格 2.1 必要文案與三界規模（人界／靈界／仙界）
+  for (const text of ['凡人修仙・三界星圖', '續行仙途', '9 區 168 房', '11 區 234 房', '16 區 369 房', '人界・凡人初途', '靈界・百族爭鋒', '仙界・真仙問道', '掌天瓶']) {
+    assert.ok(html.includes(text), `fanren.html 應含「${text}」`);
+    assert.ok(page.includes(text), `dist 應含「${text}」`);
+  }
+  // Canvas 舞台、帳號列、續行仙途、三界卡片與身分玉牌
+  for (const id of ['login-stage', 'sky-canvas', 'login-id', 'btn-login', 'btn-register', 'btn-guest', 'save-continue-banner', 'continue-list', 'realm-cards', 'create-name', 'gift-reroll', 'btn-ascend', 'login-status']) {
+    assert.match(html, new RegExp(`id="${id}"`), `fanren.html 缺少 #${id}`);
+    assert.match(page, new RegExp(`id="${id}"`), `dist 缺少 #${id}`);
+  }
+  for (const realm of ['renjie', 'lingjie', 'xianjie']) assert.match(html, new RegExp(`data-realm="${realm}"`));
+  assert.match(html, /name="lingjie-start" value="local"/);
+  assert.match(html, /name="lingjie-start" value="ascended"/);
+  assert.match(html, /推薦：經典完整三部曲/);
+  assert.match(html, /推薦：法體雙修進階/);
+  assert.match(html, /推薦：高階仙域直通/);
+  // 入界後仍可用的文字 MUD 終端、reset 對話框、體修共鳴 HUD 與師門／地圖總覽
+  for (const id of ['out', 'cmd', 'form', 'mini-body', 'body-tier', 'body-resonance', 'tab-sects', 'map-overview', 'reset-dialog', 'reset-origin', 'reset-confirm-check', 'reset-confirm', 'reset-backup', 'reset-cancel', 'reset-account', 'reset-root-row', 'reset-root', 'origin-cards']) {
+    assert.match(html, new RegExp(`id="${id}"`), `fanren.html 缺少 #${id}`);
+  }
+  assert.match(html, /法體共鳴/);
+  assert.match(html, /體修/);
+  for (const origin of ['renjie', 'ascended', 'xian']) assert.match(html, new RegExp(`data-reset-origin="${origin}"`));
+  for (const val of ['renjie', 'local', 'ascended', 'xian', 'import']) assert.match(html, new RegExp(`<option value="${val}"`));
+  // 舞台腳本另行內嵌：DPR、resize、reduced-motion、localStorage 續行與 client.js 的 #form 管線
+  assert.equal(html.includes('src="fanren-login.js"'), true, 'fanren.html 應以獨立檔載入登入舞台腳本');
+  assert.equal(page.includes('src="fanren-login.js"'), false);
+  for (const re of [/devicePixelRatio/, /ResizeObserver/, /prefers-reduced-motion/, /requestAnimationFrame/, /localStorage/, /fanren-mud:p:/, /bindCard/, /getElementById\('form'\)/]) {
+    assert.match(page, re, `dist 登入舞台腳本應含 ${re}`);
+  }
+  // 舞台自帶設計契約與 reduced-motion 樣式
+  assert.match(page, /--jade:\s*#58e3a8/);
+  assert.match(page, /prefers-reduced-motion:\s*reduce/);
+  assert.equal(page.includes('href="fanren-login.css"'), false);
+  assert.equal(page.includes('href="client.css"'), false);
 });
 
 test('純靈界師承自給自足：四門並修、第五門拒絕，師尊能派發靈界本地師門任務', async () => {

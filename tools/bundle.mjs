@@ -1,5 +1,5 @@
 // 自寫小型打包器：把純靈界單機入口 web/local-fanren.js 與它引用的 core 模組包成函式作用域，
-// 連同純靈界網頁外殼內嵌成獨立的 dist/fanren-mud.html（不輸出、不覆寫原版 fss-mud.html）。
+// 連同三界星圖外殼（web/fanren.html＋client.css／client.js＋fanren-login.css／fanren-login.js）內嵌成獨立的 dist/fanren-mud.html（不輸出、不覆寫原版 fss-mud.html）。
 // 只支援本專案用到的 ESM 寫法：import {a, b as c} / import X / import * as N、export default、export function|class|const|let、export { a, b }。
 
 import fs from 'node:fs/promises';
@@ -153,12 +153,15 @@ export function sanitizePureArtifact(text) {
 }
 
 // 產生獨立的 fanren-mud.html 內容（Node 測試可直接呼叫，不寫檔）。
+// 外殼 web/fanren.html 內嵌：純靈界單機引擎（web/local-fanren.js 打包）、client.css、client.js、
+// 三界星圖登入舞台（web/fanren-login.css／web/fanren-login.js）與 icon；全部固定 LF。
 export async function buildFanrenPage() {
   // 純靈界交付檔固定使用 LF，確保 Windows 工作區、Linux Actions runner 與 git blob 位元組一致。
   const js = (await bundle('web/local-fanren.js')).replace(/\r\n/g, '\n');
   const read = async (f) => (await fs.readFile(path.join(ROOT, f), 'utf8')).replace(/\r\n/g, '\n');
-  const [html, css, rawClient, icon] = await Promise.all([
+  const [html, css, rawClient, icon, loginCss, loginJs] = await Promise.all([
     read('web/fanren.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'),
+    read('web/fanren-login.css'), read('web/fanren-login.js'),
   ]);
   // 客戶端只做最小命名空間轉換：純靈界版使用 fanren-mud: 儲存與 window.FANREN_LOCAL，不碰 fss-mud 存檔。
   const client = rawClient.replaceAll('FSS_LOCAL', 'FANREN_LOCAL').replaceAll('fss-mud', 'fanren-mud');
@@ -166,9 +169,14 @@ export async function buildFanrenPage() {
   const iconUri = `data:image/svg+xml,${encodeURIComponent(icon.trim())}`;
   const page = html
     .replace('<link rel="stylesheet" href="client.css">', () => `<style>\n${css}\n</style>`)
+    .replace('<link rel="stylesheet" href="fanren-login.css">', () => `<style>\n${loginCss}\n</style>`)
     .replace('<link rel="icon" href="icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="${iconUri}" type="image/svg+xml">`)
-    .replace('<script src="client.js"></script>', () => `<script>\n${safe(js)}\n</script>\n<script>\n${safe(client)}\n</script>`);
-  if (page.includes('src="client.js"') || page.includes('href="client.css"')) throw new Error('內嵌失敗：fanren.html 的標籤和打包器預期的不一樣');
+    .replace('<script src="client.js"></script>', () => `<script>\n${safe(js)}\n</script>\n<script>\n${safe(client)}\n</script>`)
+    .replace('<script src="fanren-login.js"></script>', () => `<script>\n${safe(loginJs)}\n</script>`);
+  if (page.includes('src="client.js"') || page.includes('href="client.css"')
+    || page.includes('src="fanren-login.js"') || page.includes('href="fanren-login.css"')) {
+    throw new Error('內嵌失敗：fanren.html 的標籤和打包器預期的不一樣');
+  }
   return sanitizePureArtifact(page);
 }
 

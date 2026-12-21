@@ -41,7 +41,7 @@ test('v114 仙界開啟：五大仙界境界、PLANES.xianjie、17 勢力與 L20
   }
   assert.ok(IMMORTAL_SECTS.find((s) => s.id === 'xian-dahuang').aliases.includes('xian-manhuang'), '保留舊 ID xian-manhuang 別名');
   assert.equal(XIANJIE_SPECIAL_NODES[0].id, 'xian-taisui');
-  assert.equal(XIANJIE_ROOM_TOTAL, 336);
+  assert.equal(XIANJIE_ROOM_TOTAL, 369);
   assert.ok(XIANJIE_CHARACTERS.length >= 38);
   const have = new Set(XIANJIE_CHARACTERS.map((c) => c.name));
   for (const n of ['百里炎', '呼言道人', '雲霓', '熊山', '白素媛', '白奉義', '洛青海', '無生道人（陸雲）', '陸雨晴', '太乙灰仙墨雨', '陰丞全',
@@ -51,21 +51,22 @@ test('v114 仙界開啟：五大仙界境界、PLANES.xianjie、17 勢力與 L20
   }
 });
 
-test('v114 仙界十五大板塊 336 房：延遲掛載不影響靈界 205 房、座標互逆、傳送陣全通與世界驗證乾淨', () => {
+test('v114 仙界十六大板塊 369 房：延遲掛載不影響靈界 205 房、座標互逆、傳送陣全通與世界驗證乾淨', () => {
   const w = pureWorld();
-assert.equal(w.rooms.size, 205, '掛載前維持靈界 205 房');
+assert.equal(w.rooms.size, 234, '掛載前維持靈界 234 房');
   const res = installXianjieWorld(w);
-  assert.equal(res.zones, 15);
-  assert.equal(res.rooms, 336);
+  assert.equal(res.zones, 16);
+  assert.equal(res.rooms, 369);
   assert.equal(w.xianjieInstalled, true);
-  assert.equal(w.xianjieRoomCount, 336);
-  assert.equal(XIANJIE_ROOM_COUNT, 336);
-  assert.equal(w.rooms.size, 541, '靈界 205＋仙界 336');
-  assert.deepEqual(XIANJIE_ZONE_IDS.length, 15);
+  assert.equal(w.xianjieRoomCount, 369);
+  assert.equal(XIANJIE_ROOM_COUNT, 369);
+  assert.equal(w.rooms.size, 603, '靈界 234＋仙界 369');
+  assert.deepEqual(XIANJIE_ZONE_IDS.length, 16);
   const quotas = {
-    'w-xianjie-zhongtu': 32, 'w-xianjie-beihan': 36, 'w-xianjie-minghan': 22, 'w-xianjie-heishan': 24, 'w-xianjie-jinyuan': 24,
-    'w-xianjie-taisui': 18, 'w-xianjie-manhuang': 26, 'w-xianjie-heitu': 22, 'w-xianjie-linghuan': 18, 'w-xianjie-moyu': 22,
-    'w-xianjie-jilin': 20, 'w-xianjie-huijie': 24, 'w-xianjie-lunhui': 16, 'w-xianjie-beiming': 16, 'w-xianjie-tianting': 16,
+    'w-xianjie-zhongtu': 34, 'w-xianjie-beihan': 32, 'w-xianjie-heifeng': 22, 'w-xianjie-minghan': 24, 'w-xianjie-heishan': 24,
+    'w-xianjie-jinyuan': 26, 'w-xianjie-taisui': 20, 'w-xianjie-manhuang': 28, 'w-xianjie-heitu': 22, 'w-xianjie-linghuan': 18,
+    'w-xianjie-moyu': 23, 'w-xianjie-jilin': 20, 'w-xianjie-huijie': 26, 'w-xianjie-lunhui': 16, 'w-xianjie-beiming': 16,
+    'w-xianjie-tianting': 18,
   };
   assert.deepEqual(Object.fromEntries(XIANJIE_REGIONS.map((r) => [r.zone, r.rooms])), quotas);
   for (const r of XIANJIE_REGIONS) {
@@ -100,7 +101,7 @@ assert.equal(w.rooms.size, 205, '掛載前維持靈界 205 房');
     const cur = w.room(qp.shift());
     for (const to of [...Object.values(cur.exits), ...cur.portals.map((p) => p.to)]) if (!seenP.has(to)) { seenP.add(to); qp.push(to); }
   }
-  assert.equal(seenP.size, 336, '仙界十五大板塊透過傳送陣全通');
+  assert.equal(seenP.size, 369, '仙界十六大板塊透過傳送陣全通');
   assert.ok(w.room(start).portals.length >= 1, '仙界飛昇台有跨域傳送陣');
   assert.deepEqual(w.validate(), [], '世界驗證乾淨');
   assert.ok(XIANJIE_NPC_IDS.length >= 39, `仙界 NPC 數 ${XIANJIE_NPC_IDS.length}`);
@@ -172,7 +173,7 @@ test('v114 仙界突破：L2026→真仙飛昇雷劫、金仙晶絲／法則、�
   assert.equal(p.realm, 9);
   assert.equal(p.level, 2027);
   assert.equal(w.xianjieInstalled, true, '突破真仙即掛載仙界十界域');
-  assert.equal(w.rooms.size, 541);
+  assert.equal(w.rooms.size, 603);
   assert.equal(LJ.xianState(p).trueImmortal, true);
   assert.ok(LJ.xianState(p).xianyuanShi >= 1000, '飛昇獲賜仙元石');
 
@@ -274,7 +275,7 @@ test('v114 仙界指令與 deploy 延伸：lingjie xianjie、魔光／六翼霜�
   w.d.lingjie.syncXianjie(p);
   let out = strip(await c.cmd('lingjie xianjie'));
   assert.match(out, /仙界篇/);
-  assert.match(out, /336 房/);
+  assert.match(out, /369 房/);
   assert.match(out, /17 勢力/);
   out = strip(await c.cmd('lingjie xianjie law 空間'));
   assert.match(out, /空間法則/);

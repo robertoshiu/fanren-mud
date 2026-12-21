@@ -507,6 +507,185 @@ function dirBetween(a, b) {
   return null;
 }
 
+// ---------- v2.3：11 大板塊重構（205 → 234 房）----------
+// 既有 8 個 zone id 對應規格前 8 板塊；新增 3 個 zone 收攏廣寒界／冥河苦靈島／魔界邊境。
+// 只搬房、不搬 zone.npcs／zone.items：所有既有 NPC／物品原型 full id 保持不變（大量測試與門派／掉落引用）。
+// 被搬房的本地生怪鍵在搬家時改寫為原 zone 的 full id，世界驗證仍可解析原型。
+const REBLOCK_TARGETS = Object.freeze({
+  // 2) 飛靈族與天鵬聖山 → 3) 地淵深層
+  'w-lingjie-tianyuan/diyuan-gate': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-layer-1': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-layer-4': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-lair': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-qingmu-hall': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-yinling-hall': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-zixue-cavern': 'w-lingjie-leiming',
+  'w-lingjie-tianyuan/diyuan-yinjia-pool': 'w-lingjie-leiming',
+  // 冥河 → 冥河之地與苦靈島
+  'w-lingjie-tianyuan/minghe-bank': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-island': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-shore': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-ferry': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-shenru-cave': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-ancient-tomb': 'w-lingjie-minghe',
+  'w-lingjie-tianyuan/minghe-qingyuan-dais': 'w-lingjie-minghe',
+  // 妖谷／妖血 → 蠻荒
+  'w-lingjie-tianyuan/wanyao-valley-outer': 'w-lingjie-mojie',
+  'w-lingjie-tianyuan/yaoxue-pool': 'w-lingjie-mojie',
+  // 木族聖地 → 木族聖地與空魚海域
+  'w-lingjie-fengyuan-clans/muzu-sacred-grove': 'w-lingjie-lingzu',
+  'w-lingjie-fengyuan-clans/mumian-tree-core': 'w-lingjie-lingzu',
+  // 其餘異族 → 蠻荒
+  'w-lingjie-fengyuan-clans/juyuan-stone-road': 'w-lingjie-mojie',
+  'w-lingjie-fengyuan-clans/yingzu-dark-valley': 'w-lingjie-mojie',
+  'w-lingjie-fengyuan-clans/yecha-abyss': 'w-lingjie-mojie',
+  // 廣寒界 → 廣寒界秘境
+  'w-lingjie-leiming/guanghan-ruin': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-outer-hall': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-herb-garden': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-palace-ruins': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-gate': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-gravity-plain': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-puppet-hall': 'w-lingjie-guanghan',
+  'w-lingjie-leiming/guanghan-core-palace': 'w-lingjie-guanghan',
+  // 洗靈池 → 魔界邊境
+  'w-lingjie-leiming/wash-spirit-pool': 'w-lingjie-mojie-border',
+  'w-lingjie-leiming/wash-spirit-valley': 'w-lingjie-mojie-border',
+  // 苦靈島 → 冥河之地與苦靈島
+  'w-lingjie-xuetian/kuling-pier': 'w-lingjie-minghe',
+  'w-lingjie-xuetian/kuling-blood-forest': 'w-lingjie-minghe',
+  'w-lingjie-xuetian/kuling-sword-valley': 'w-lingjie-minghe',
+  'w-lingjie-xuetian/kuling-altar': 'w-lingjie-minghe',
+  'w-lingjie-xuetian/kuling-ice-cave': 'w-lingjie-minghe',
+  // 蠻荒真靈古族支線 → 蠻荒世界
+  'w-lingjie-wilds/bahuang-baize-court': 'w-lingjie-mojie',
+  'w-lingjie-wilds/bahuang-luohou-abyss': 'w-lingjie-mojie',
+  // 魔界邊境／洗煞／血祭前線 → 魔界邊境
+  'w-lingjie-mojie/realm-barrier': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/allied-supply-camp': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/majie-frontline': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/demon-gold-outer': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/demon-gold-deep': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/sha-temper-outer': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/sha-temper-pool': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/nirvana-front-hall': 'w-lingjie-mojie-border',
+  'w-lingjie-mojie/feisheng-immortal-dais': 'w-lingjie-mojie-border',
+});
+export const LINGJIE_ROOM_MOVES = REBLOCK_TARGETS;
+
+// 新增 29 房（把 11 大板塊補到規格房數；每房皆有生怪、詳述與兩條細節）。
+// [id, 名稱, 旗標, 生怪(full id), 描述]
+const REBLOCK_NEW_ROOMS = Object.freeze({
+  'w-lingjie-mortal': [
+    ['yuantian-pavilion', '淵天閣', 'safe,city,sect-hall', 'w-lingjie-tianyuan/qingming-aide',
+      '淵天閣矗立風元大陸人族外城之巔，九重飛簷似要刺入雲海；閣中典藏天淵城歷代密卷、靈界疆域圖與青冥衛巡防玉簡，人族修士多在此接取試煉、查閱淵天古錄。'],
+    ['tianyuan-city-gate', '天淵城門', 'safe,outdoor', 'w-lingjie-tianyuan/tianyuan-gate-guard',
+      '天淵城門以玄青巨石砌成，門楣「天淵」二字靈光流轉，兩列青冥衛披甲按劍守衛；入城者多自外城傳送廣場而來，城門之後便是人妖兩族共治的風元腹地。'],
+  ],
+  'w-lingjie-leiming': [
+    ['diyuan-second-layer', '地淵二層・冥霧甬道', 'outdoor', 'w-lingjie-tianyuan/diyuan-bat',
+      '地淵二層冥霧甬道盤旋向下，石壁滲著漆黑妖氣，成群地淵陰蝠倒懸穹頂；青冥衛初階巡守多在此清理妖巢外圍，再深入三層妖王殿堂。'],
+    ['diyuan-sixth-gate', '地淵六層・玄鬼石門', 'outdoor,boss-room', 'w-lingjie-tianyuan/diyuan-deep-fiend',
+      '地淵六層玄鬼石門被陰煞之氣蝕出斑駁裂紋，門後寒潭深不見底，八千陰甲玄鬼沉睡其中；此處是地淵深處最後一道關卡，陰氣濃得令法寶靈光都黯淡三分。'],
+  ],
+  'w-lingjie-xuetian': [
+    ['tianjing-city', '天晶城坊市', 'safe,city,inn,shop,pawn', 'w-lingjie-xuetian/tianyun-merchant',
+      '天晶城坊市以七彩晶石鋪街，攤位陳列晶族法器、雷鳴靈材與百族戰利品；往來五光族、火陽族與角魔族修士在街角交換秘寶，是雷鳴大陸最熱鬧的商盟據點。'],
+    ['huoyang-altar', '火陽族聖壇', 'safe,outdoor,temper', 'w-lingjie-xuetian/tianyun-priest',
+      '火陽族聖壇烈焰終年不熄，壇心懸著一輪赤金火陽虛影；火陽族修士以烈陽神火淬鍊肉身與法寶，壇邊靈漩邪光化作赤色旋渦，映得整片山巖通紅。'],
+    ['jiaomo-outpost', '角魔族前哨', 'outdoor', 'w-lingjie-xuetian/tianyun-border-guard',
+      '角魔族前哨倚雷鳴大陸東緣的黑色山脊而建，鹿角狀魔紋旗幟獵獵作響；角魔族斥候在此監視百族大戰前線，也暗中與過路修士交易罕見的角魔材料。'],
+    ['hundred-clans-battlefield', '百族大戰前線', 'outdoor', 'w-lingjie-xuetian/xuetian-ancient-soul',
+      '百族大戰前線焦土連綿，破碎旗幟與殘缺法寶半埋砂礫之中；百族聯軍與魔潮在此反覆拉鋸，殘留的雷靈與血煞之氣交織成終年不散的暗紅煙霞。'],
+  ],
+  'w-lingjie-guanghan': [
+    ['guanghan-teleport-hall', '廣寒令傳送殿', 'safe,outdoor,teleport', 'w-lingjie-leiming/guanghan-priest',
+      '廣寒令傳送殿以寒玉為柱、月華為燈，持廣寒令者可在此啟動上古空間陣紋直入廣寒界秘境；殿心月輪緩緩轉動，清冷靈光灑落，照出陣紋中殘存的仙界氣息。'],
+    ['guanghan-immortal-herb-park', '上古仙界靈藥園', 'outdoor', 'w-lingjie-leiming/guanghan-herb-spirit',
+      '上古仙界靈藥園藥畦井然，靈氣凝成的清露掛在仙草葉尖；相傳此地曾栽種真仙靈藥，如今雖多荒蕪，仍有月華灌溉的靈藥在寒霧中吐露微光。'],
+    ['guanghan-crab-awakening-hall', '蟹道人覺醒古殿', 'safe,outdoor,sect-hall', 'w-lingjie-leiming/guanghan-priest',
+      '蟹道人覺醒古殿深藏廣寒界核心，殿中仙傀殘骸排列成陣，中央雷紋祭台泛著暗金冷光；五階段覺醒儀式便在此進行，沉睡的偽仙傀儡將逐步重拾雷道神通。'],
+    ['guanghan-zhenji-membrane', '真極之膜碎片', 'outdoor', 'w-lingjie-leiming/guanghan-gold-puppet',
+      '廣寒界深處懸著一片真極之膜碎片，薄如蟬翼卻沉重如山，表面流轉著仙界法則紋路；寒光自膜面折射而出，尋常法寶一觸便靈性盡失，唯體修與神識強者敢於靠近。'],
+    ['guanghan-moon-pool', '廣寒月池', 'safe,outdoor,water', 'w-lingjie-leiming/guanghan-canling',
+      '廣寒月池水色如銀，池面終年倒映一輪不落冷月；傳說月華靈氣自池底寒泉湧出，可洗滌修士神識疲憊，亦滋養廣寒界殘存的月系靈物。'],
+    ['guanghan-ice-plain', '廣寒冰原', 'outdoor', 'w-lingjie-leiming/guanghan-gold-puppet',
+      '廣寒冰原一望無際，冰裂深谷中封著遠古仙戰遺留的傀儡殘軀；罡風捲起碎冰如刀，吹過冰面時帶起陣陣清越月鳴，似在訴說廣寒界沉沒的往事。'],
+    ['guanghan-immortal-array', '廣寒仙界古陣', 'outdoor,teleport', 'w-lingjie-leiming/guanghan-priest',
+      '廣寒仙界古陣的九根月紋石柱半陷冰層，陣心星圖明滅不定，仍維繫著秘境與外界的空間通道；陣紋每轉一輪，便有細碎仙靈之氣自裂隙滲出。'],
+    ['guanghan-crystal-grotto', '廣寒晶洞', 'outdoor', 'w-lingjie-leiming/guanghan-gold-puppet',
+      '廣寒晶洞洞壁綴滿寒玉晶簇，月華穿入洞中折射出萬千清光；洞底月寒泉旁散落著仙界傀儡的斷臂殘甲，靈氣濃郁卻冰冷刺骨，是尋覓廣寒古物的必經之所。'],
+  ],
+  'w-lingjie-minghe': [
+    ['minghe-blood-river', '冥河血河渡', 'outdoor,water', 'w-lingjie-tianyuan/minghe-ferryman',
+      '冥河血河渡水面暗紅翻湧，陰霧鎖住兩岸蘆葦，渡船停靠在朽木樁旁；河底陰獸不時翻起巨尾，激起一圈圈腥風，尋常修士需結伴以陽剛功法方能渡河。'],
+    ['kuling-island-port', '苦靈島渡口', 'safe,outdoor,water', 'w-lingjie-xuetian/blood-sea-rakshasa',
+      '苦靈島渡口潮聲如雷，黑礁間泊著幾艘以妖骨加固的樓船；島上玄天靈氣沖天，引得各方修士與妖族在此候船登島，海風中飄著血霧與玄天劍意。'],
+    ['kuling-storm-cliff', '苦靈島風暴崖', 'outdoor', 'w-lingjie-xuetian/xuegu-master',
+      '苦靈島風暴崖孤懸海霧之上，罡風捲著碎石與血雨拍打崖壁；崖頂視野開闊，可俯瞰斬靈劍谷與玄天劍壇，亦能警惕四方勢力的戰船逼近。'],
+    ['kuling-sword-tomb', '苦靈島劍塚', 'outdoor,boss-room', 'w-lingjie-xuetian/xuegu-master',
+      '苦靈島劍塚插滿歷代劍修遺劍，劍意殘存不散，劍柄在風中，發出低鳴；玄天靈氣自劍塚縫隙滲出，與殘劍共鳴，是苦靈島上最凝練的磨劍之地。'],
+    ['minghe-soul-forest', '冥河魂林', 'outdoor', 'w-lingjie-tianyuan/diyuan-deep-fiend',
+      '冥河魂林古木枯瘦如骨，枝椏間掛著幽綠鬼火，陰風穿林而過如萬魂低語；林中陰煞之氣濃稠，鬼道修士可藉此淬鍊法力，體修則需以雄渾氣血護體。'],
+    ['kuling-sea-market', '苦靈島海市', 'safe,city,inn,shop,pawn', 'w-lingjie-xuetian/xuetian-innkeeper',
+      '苦靈島海市沿礁岸搭建，木棚間懸著避風血燈，攤上擺滿玄天殘劍、海妖內丹與苦靈特產；各方修士在此交易情報與靈材，人聲鼎沸中卻暗藏刀光劍影。'],
+  ],
+  'w-lingjie-mojie-border': [
+    ['mojie-rift-gate', '魔界空間裂隙', 'safe,outdoor', 'w-lingjie-mojie/barrier-guardian',
+      '魔界空間裂隙如一道漆黑傷痕懸於半空，裂隙邊緣空間靈紋扭曲翻捲，不時滲出精純魔氣；兩界壁壘守衛在旁設下警戒禁制，防範魔物循裂隙潛入靈界。'],
+    ['xiling-pool-bank', '洗靈池畔', 'safe,outdoor,water,temper', 'w-lingjie-leiming/wash-spirit-guardian',
+      '洗靈池畔靈霧溫潤如春，碧色池水如鏡，映著五色靈石微光；以真靈精血為引可洗滌雜根、覺醒副靈根，石碑古篆記載著洗靈之法與終身一次的限制。'],
+    ['mojie-border-road', '魔界邊境古道', 'outdoor', 'w-lingjie-mojie/demon-gold-vanguard',
+      '魔界邊境古道沿漆黑山脊蜿蜒，石板被魔氣侵染成暗紫色，路旁枯樹掛著詭異魔紋；往來聯軍斥候與魔道散修在此交錯而過，誰也不敢在夜色中久留。'],
+    ['mojie-ancestor-battlefield', '魔界始祖戰場', 'outdoor,boss-room', 'w-lingjie-mojie/yuanyan-shizu',
+      '魔界始祖戰場大地龜裂，殘存魔焰與梵音在溝壑間明滅，三首魔蛟與涅槃黑蓮的虛影交疊不散；單挑始祖的試煉便在此展開，威壓幾乎凝成實質。'],
+    ['majie-ascension-platform', '飛昇雷劫台', 'safe,outdoor', 'w-lingjie-mojie/feisheng-jieyin',
+      '飛昇雷劫台以白玉砌成，台面刻著仙界接引陣紋，陣心懸著一縷金銀劫雷；靈界大乘修士須在此歷大乘天劫，方能感應仙界通道、踏上飛昇之路。'],
+    ['mojie-supply-port', '魔界補給渡口', 'safe,outdoor,inn', 'w-lingjie-mojie/allied-supply-officer',
+      '魔界補給渡口舟船雲集，聯軍在此卸下丹藥、符籙與傀儡零件，再轉運至魔劫前線；渡口木牌上刻著各族聯軍旗號，空氣中混著海腥與丹藥苦香。'],
+    ['mojie-scout-camp', '魔界斥候營', 'safe,outdoor', 'w-lingjie-mojie/frontline-veteran',
+      '魔界斥候營帳篷低矮隱蔽，帳外枯枝上綁著警戒符鈴；前線老兵在此輪值放哨，記錄魔潮動向與裂隙異變，營火映著一張張滿是風霜與舊疤的臉。'],
+  ],
+});
+
+function reblockLingjieZones(byId, zones) {
+  // 1) 建立 3 個新板塊 zone（廣寒界／冥河苦靈島／魔界邊境）。
+  for (const block of LINGJIE_BLOCKS) {
+    if (byId.has(block.zone)) continue;
+    const zone = {
+      id: block.zone, name: `${LINGJIE_WORLD_NAME}・${block.name}`, reset: 1200,
+      aura: 'spirit_rich', region: '靈界', block: block.id, parentWorld: LINGJIE_WORLD,
+      rooms: {}, npcs: {}, items: {},
+    };
+    zones.push(zone);
+    byId.set(zone.id, zone);
+  }
+  // 2) 搬房：只搬 room（連同 spawns 正規化），NPC／物品留在原 zone。
+  for (const [full, targetZoneId] of Object.entries(REBLOCK_TARGETS)) {
+    const [srcId, local] = full.split('/');
+    const src = byId.get(srcId), dst = byId.get(targetZoneId);
+    if (!src || !dst || !src.rooms[local]) throw new Error(`v2.3 reblock: missing room ${full}`);
+    const room = src.rooms[local];
+    delete src.rooms[local];
+    room.spawns = (room.spawns || []).map((s) => ({ ...s, npc: String(s.npc || '').includes('/') ? s.npc : `${srcId}/${s.npc}` }));
+    room.zone = dst.id;
+    const block = LINGJIE_BLOCKS.find((b) => b.zone === dst.id);
+    room.block = block?.id || room.block;
+    room.region = block?.name || room.region;
+    room.levelBand = block?.levels || room.levelBand;
+    dst.rooms[local] = room;
+  }
+  // 3) 補新房間。
+  for (const [zoneId, specs] of Object.entries(REBLOCK_NEW_ROOMS)) {
+    const zone = byId.get(zoneId);
+    if (!zone) throw new Error(`v2.3 reblock: missing zone ${zoneId}`);
+    for (const spec of specs) {
+      if (zone.rooms[spec[0]]) continue;
+      zone.rooms[spec[0]] = makeRoom(zoneId, spec);
+    }
+  }
+}
+
 /**
  * 掃描舊 32 房、移轉雷鳴／靈皇／師尊所屬、加入 136 新房間與新 NPC，最後重建全 168 房蛇行正交路網。
  * @param {Array} zones 舊 lingjie-world.js 已建立的八個 zone（新四區目前為空）
@@ -667,6 +846,8 @@ export function augmentLingjieWorldV21(zones) {
   augmentLingjieOriginalSaga(byId);
   // v118：地淵四大妖王、四大史詩戰役、木族聖地與魔界邊境 12 房。
   augmentLingjieAbyss(byId);
+  // v2.3：11 大板塊／234 房重構（先建新區、搬房、補新房，再由 v2.2 地理統一寫座標與出口）。
+  reblockLingjieZones(byId, zones);
   // 4) v2.2：廢除橫向直線蛇行。改由八大板塊各別載入顯式 (x,y,z) 座標、方向出口與跨大陸傳送陣。
   const geo = applyLingjieV22Geography(byId);
   return { npcs, roomCount: geo.roomCount, portalCount: geo.portalCount };

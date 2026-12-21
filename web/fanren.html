@@ -3,23 +3,228 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>凡人修仙傳・靈界篇｜fanren-mud（獨立單機版）</title>
-<meta name="claude:search" content="繁體中文純血修仙文字泥巴（MUD）遊戲《凡人修仙傳・靈界篇》fanren-mud v2.5 原味精純版：三種開局出身、八大板塊 168 房 2D 地圖、22 大拜師勢力、99 位模擬玩家、獨立靈界武功表 68 門專屬藝術與嚴格門派歸屬、法體雙修、六大原作主線、元磁神光機緣秘術、五子同心魔 deploy 操縱實體與五魔合擊、靈潮天象、體修共鳴 HUD、保留帳號的 reset 角色重置、單一等級與師門索引面板；100% 獨立純靈界。">
+<title>凡人修仙・三界星圖｜fanren-mud（獨立單機版）</title>
+<meta name="claude:search" content="凡人修仙・三界星圖 fanren-mud 獨立單機版：Canvas 2D 水墨星穹登入舞台，掌天瓶綠光飛昇軸串聯三界剪影──下〈人界〉9 區 168 房天南群峰與亂星海孤島、中〈靈界〉11 區 234 房天淵城浮空巨城與雷雲、上〈仙界〉16 區 369 房中土凌霄天庭與無常盟星盤；三界開局卡片（凡人初途／百族爭鋒／真仙問道）、續行仙途存檔橫幅一鍵接續、一鍵遊客試玩、保留帳號的原地重置角色回起點；入界後收起 Canvas 回到完整文字 MUD 終端（法體共鳴 HUD、師門、2D 地圖、靈潮天象）。">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0b0f1a">
+<meta name="theme-color" content="#04070c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="凡人修仙傳・靈界篇">
+<meta name="apple-mobile-web-app-title" content="凡人修仙・三界星圖">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="client.css">
+<link rel="stylesheet" href="fanren-login.css">
 </head>
 <body>
+
+<!-- ============================================================
+     登入舞台：凡人修仙・三界星圖（Canvas 2D 星穹 ＋ 三界卡片 ＋ 續行仙途）
+     入界後整層收起並釋放下方文字 MUD（#out／#cmd 等 client.js DOM）。
+     ============================================================ -->
+<div class="stage" id="login-stage" data-realm="renjie">
+  <canvas class="stage-canvas" id="sky-canvas" aria-hidden="true"></canvas>
+  <div class="stage-scroll" id="stage-scroll">
+    <div class="stage-inner">
+
+      <header class="stage-top">
+        <div class="stage-brand">
+          <span class="seal" aria-hidden="true">凡</span>
+          <div class="stage-heading">
+            <p class="stage-kicker">凡人修仙傳・獨立單機版</p>
+            <h1 class="stage-title">凡人修仙・三界星圖</h1>
+            <p class="stage-sub">三界 36 區・771 房：人界 9 區 168 房／靈界 11 區 234 房／仙界 16 區 369 房</p>
+          </div>
+        </div>
+        <form class="account-bar" id="login-form" novalidate autocomplete="off" aria-label="帳號列">
+          <div class="acct-field">
+            <label for="login-id">道號（3–12 位小寫英文字母）</label>
+            <input class="field" id="login-id" name="login-id" type="text" inputmode="latin" maxlength="12" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="例：hanli" aria-describedby="acct-hint">
+          </div>
+          <div class="acct-actions">
+            <button type="submit" class="btn btn-gold" id="btn-login">登入</button>
+            <button type="button" class="btn btn-jade" id="btn-register">註冊新角色</button>
+            <button type="button" class="btn btn-ghost" id="btn-guest">一鍵遊客試玩</button>
+          </div>
+          <p class="acct-hint" id="acct-hint">單機存檔只存在此瀏覽器、免密碼；既有道號按「登入」，新角色填好下方玉牌按「踏入仙途」。</p>
+        </form>
+      </header>
+
+      <section class="continue-banner" id="save-continue-banner" hidden aria-labelledby="continue-title">
+        <div class="continue-head">
+          <h2 id="continue-title">續行仙途</h2>
+          <p>偵測到本瀏覽器已有存檔，一鍵接回上次的位面、境界與隨行雙修道侶。</p>
+        </div>
+        <div class="continue-list" id="continue-list"></div>
+      </section>
+
+      <p class="stage-status" id="login-status" role="status" aria-live="polite" data-tone="info"></p>
+
+      <main class="stage-main">
+        <div class="cards-intro">
+          <h2 id="realm-cards-title">三界開局星圖</h2>
+          <p>擇一界踏入仙途：每張卡片即該界初始境界、起點、核心配置與專屬亮點；選定後在下方玉牌落印中文道號。<span class="hint-key">（← → 可切換三界）</span></p>
+        </div>
+
+        <div class="realm-cards" id="realm-cards" role="group" aria-labelledby="realm-cards-title" data-active="renjie">
+
+          <article class="realm-card is-active" data-realm="renjie" data-tone="ren">
+            <button type="button" class="realm-pick" data-pick="renjie" aria-pressed="true">
+              <span class="realm-seal" aria-hidden="true">人</span>
+              <span class="realm-tier">下界・凡塵起點</span>
+              <span class="realm-mark">◆ 已擇此界</span>
+            </button>
+            <div class="realm-head">
+              <p class="realm-kicker">凡人初途</p>
+              <h3>人界・凡人初途</h3>
+              <p class="realm-scale"><strong>9 區 168 房</strong><span class="tag tag-gold">推薦：經典完整三部曲</span></p>
+            </div>
+            <dl class="realm-facts">
+              <div><dt>初始境界</dt><dd>凡人／練氣一層（L1）</dd></div>
+              <div><dt>起點</dt><dd>天南越國・七玄門外院</dd></div>
+            </dl>
+            <div class="realm-block">
+              <h4>初始核心配置</h4>
+              <ul>
+                <li>掌天瓶（綠液態）、乾糧水袋、神手谷即得跟班曲魂、可拜入 24 宗門</li>
+              </ul>
+            </div>
+            <div class="realm-block is-highlight">
+              <h4>專屬開局體驗亮點</h4>
+              <ul>
+                <li>完整歷練血色禁地、虛天殿奪鼎、女修《顛鳳培元功》雙修、大晉昆吾山鎮元剎，一路飛昇靈界與仙界</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="realm-card" data-realm="lingjie" data-tone="ling">
+            <button type="button" class="realm-pick" data-pick="lingjie" aria-pressed="false" tabindex="-1">
+              <span class="realm-seal" aria-hidden="true">靈</span>
+              <span class="realm-tier">中界・百族爭鋒</span>
+              <span class="realm-mark">◆ 已擇此界</span>
+            </button>
+            <div class="realm-head">
+              <p class="realm-kicker">百族爭鋒</p>
+              <h3>靈界・百族爭鋒</h3>
+              <p class="realm-scale"><strong>11 區 234 房</strong><span class="tag tag-gold">推薦：法體雙修進階</span></p>
+            </div>
+            <dl class="realm-facts">
+              <div><dt>初始境界</dt>
+                <dd class="fact-choice">
+                  <span class="opt-row" role="radiogroup" aria-label="靈界初始境界">
+                    <label class="opt"><input type="radio" name="lingjie-start" value="local"><span>本土凡人 L1（3× 靈氣）</span></label>
+                    <label class="opt"><input type="radio" name="lingjie-start" value="ascended" checked><span>化神飛昇 L987</span></label>
+                  </span>
+                  <span class="realm-root" id="create-root-row">
+                    <label for="create-root">飛昇靈根</label>
+                    <select id="create-root" name="create-root">
+                      <option value="zhen" selected>五行真靈根（預設）</option>
+                      <option value="wind">風靈根</option>
+                      <option value="thunder">雷靈根</option>
+                      <option value="ice">冰靈根</option>
+                      <option value="dark">暗靈根</option>
+                      <option value="tian">天靈根</option>
+                    </select>
+                  </span>
+                </dd>
+              </div>
+              <div><dt>起點</dt><dd>風元大陸・天淵城外城</dd></div>
+            </dl>
+            <div class="realm-block">
+              <h4>初始核心配置</h4>
+              <ul>
+                <li>掌天瓶（靈液態）、辟邪神雷引子、22 宗門可選（含大晉 4 人族門派）</li>
+              </ul>
+            </div>
+            <div class="realm-block is-highlight">
+              <h4>專屬開局體驗亮點</h4>
+              <ul>
+                <li>直接體驗地淵四大妖王、《驚蟄十二變》、廣寒界蟹道人覺醒、冥河苦靈島、銀月／冰魄雙修與魔劫大戰，渡劫飛昇仙界</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="realm-card" data-realm="xianjie" data-tone="xian">
+            <button type="button" class="realm-pick" data-pick="xianjie" aria-pressed="false" tabindex="-1">
+              <span class="realm-seal" aria-hidden="true">仙</span>
+              <span class="realm-tier">上界・真仙問道</span>
+              <span class="realm-mark">◆ 已擇此界</span>
+            </button>
+            <div class="realm-head">
+              <p class="realm-kicker">真仙問道</p>
+              <h3>仙界・真仙問道</h3>
+              <p class="realm-scale"><strong>16 區 369 房</strong><span class="tag tag-gold">推薦：高階仙域直通</span></p>
+            </div>
+            <dl class="realm-facts">
+              <div><dt>初始境界</dt><dd>真仙初期（L2027）</dd></div>
+              <div><dt>起點</dt><dd>靈寰界・落魄山谷</dd></div>
+            </dl>
+            <div class="realm-block">
+              <h4>初始核心配置</h4>
+              <ul>
+                <li>掌天瓶（解封態）、青竹蜂雲劍、300 仙元石、無常盟面具線索</li>
+              </ul>
+            </div>
+            <div class="realm-block is-highlight">
+              <h4>專屬開局體驗亮點</h4>
+              <ul>
+                <li>直接體驗無常盟面具全仙域拍賣與以物易物、黑風海域與冥寒仙府、修羅城雙道祖圍殺、太歲府與大羅道祖終局；可隨時逆向回溯靈／人界（修為自動壓制）</li>
+              </ul>
+            </div>
+          </article>
+
+        </div>
+
+        <section class="identity" id="identity-panel" aria-labelledby="identity-title">
+          <div class="identity-head">
+            <h2 id="identity-title">身分玉牌・新角色</h2>
+            <p>英文道號在上方帳號列輸入；此處落印中文道號、性別與天賦，選定星圖卡片後按「踏入仙途」。</p>
+          </div>
+          <div class="identity-row">
+            <div class="field-group">
+              <label for="create-name">中文道號（2–6 漢字）</label>
+              <input class="field" id="create-name" type="text" maxlength="6" spellcheck="false" autocomplete="off" placeholder="例：韓立">
+            </div>
+            <fieldset class="field-group">
+              <legend>性別</legend>
+              <div class="opt-row" role="radiogroup" aria-label="性別">
+                <label class="opt"><input type="radio" name="create-gender" value="1" checked><span>男</span></label>
+                <label class="opt"><input type="radio" name="create-gender" value="2"><span>女</span></label>
+              </div>
+            </fieldset>
+            <div class="field-group">
+              <span class="label" id="gift-label">天賦（各 10–30，總和 80）</span>
+              <div class="gift-box">
+                <div class="gift-values" id="gift-values" aria-labelledby="gift-label" aria-live="polite">
+                  <span><i>膂力</i><b data-gift="0">20</b></span>
+                  <span><i>悟性</i><b data-gift="1">20</b></span>
+                  <span><i>根骨</i><b data-gift="2">20</b></span>
+                  <span><i>身法</i><b data-gift="3">20</b></span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="gift-reroll">重骰天賦</button>
+              </div>
+            </div>
+            <div class="identity-cta">
+              <button type="button" class="btn btn-ascend" id="btn-ascend">踏入仙途・人界（L1）</button>
+              <p class="identity-hint">入界後 Canvas 收起，回到文字終端 #out／#cmd 直接輸入指令修仙。</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="stage-foot">
+        <span>凡人修仙・三界星圖｜三界 36 區・771 房（人界 9 區 168 房／靈界 11 區 234 房／仙界 16 區 369 房）</span>
+        <span>單機存檔存於本瀏覽器 localStorage（fanren-mud:）｜入界後用遊戲內「重置角色回起點」保留帳號換界重開</span>
+      </footer>
+
+    </div>
+  </div>
+</div>
+
 <header class="bar">
   <div class="brand">
     <span class="mark" aria-hidden="true">★</span>
-    <h1>凡人修仙傳・靈界篇</h1>
-    <span class="sub">fanren-mud・靈界 L987–L2026</span>
+    <h1>凡人修仙傳・三界星圖</h1>
+    <span class="sub">fanren-mud・人界 168 房／靈界 234 房／仙界 369 房</span>
   </div>
   <div class="tools">
     <button type="button" id="font-down" aria-label="縮小字體">A−</button>
@@ -164,16 +369,12 @@
   </aside>
 </main>
 <div class="pop" id="pop" role="menu" hidden></div>
-<div class="save-continue-banner" id="save-continue-banner" hidden>
-  <button type="button" id="save-continue-btn" class="primary">續行仙途</button>
-  <span id="save-continue-info">偵測到既有存檔：保留道號與位面進度，一鍵續行。</span>
-</div>
 <dialog class="reset-dialog" id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-desc">
   <form method="dialog" id="reset-form">
     <h2 id="reset-title">重置角色回起點</h2>
     <p id="reset-desc">將保留你的帳號與角色名稱，僅將等級、靈根、門派、裝備與任務回復初始起點。</p>
     <p class="reset-account-line">保留帳號：<strong id="reset-account-info">—</strong></p>
-  <p class="reset-atlas-note" id="reset-atlas-note">凡人修仙・三界星圖：上〈仙界〉15 板塊 336 房（L2027 真仙直通）／中〈靈界〉8 板塊 205 房（L1–L2026）／下〈人界〉9 板塊 168 房 2D 羅盤（L1 七玄門）。重置只換界重開，保留帳號、密碼與歷史成就。</p>
+  <p class="reset-atlas-note" id="reset-atlas-note">凡人修仙・三界星圖：上〈仙界〉16 板塊 369 房（L2027 真仙直通）／中〈靈界〉8 板塊 205 房（L1–L2026）／下〈人界〉9 板塊 168 房 2D 羅盤（L1 七玄門）。重置只換界重開，保留帳號、密碼與歷史成就。</p>
     <label class="reset-field">重置後的出身
       <select id="reset-origin" name="origin">
         <option value="original">沿用目前出身</option>
@@ -207,5 +408,6 @@
   </form>
 </dialog>
 <script src="client.js"></script>
+<script src="fanren-login.js"></script>
 </body>
 </html>
