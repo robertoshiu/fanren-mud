@@ -1,4 +1,5 @@
 import { RENJIE_WOMEN, RENJIE_WOMAN_BY_ID } from '../content/renjie-sects.js';
+import { LINGJIE_WOMEN, LINGJIE_WOMAN_BY_ID, LINGJIE_STYLE_LABELS } from '../content/lingjie-abyss.js';
 
 export const DIANFENG_TIERS = Object.freeze([
   { tier: 1, name: '培元固本', level: 230, pct: 0.10 },
@@ -9,18 +10,31 @@ export const DIANFENG_TIERS = Object.freeze([
 export const PARTNER_ACTIVE_LIMIT = 3;
 export const PARTNER_BENCH_PASSIVE = 0.30;
 export const DIANFENG_MANUAL = 'renjie/dianfeng-peiyuan-gong-yujian';
+export const PARTNER_WOMEN = Object.freeze([...RENJIE_WOMEN, ...LINGJIE_WOMEN]);
+export const PARTNER_WOMAN_BY_ID = Object.freeze({ ...RENJIE_WOMAN_BY_ID, ...LINGJIE_WOMAN_BY_ID });
 
 function baseName(name) {
   return String(name || '').replace(/（.*?）/g, '').replace(/\(.*?\)/g, '').trim();
 }
 
-export function resolvePartnerWoman(ref) {
+function levelOfWorld(p) {
+  const raw = p?.world?.d?.leveling?.levelOf?.(p) ?? p?.level;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 1;
+}
+
+export function resolvePartnerWoman(ref, p = null) {
   const raw = String(ref || '').trim();
   if (!raw) return null;
   const low = raw.toLowerCase();
-  const hit = RENJIE_WOMEN.find((w) => w.id === low || w.name === raw || baseName(w.name) === baseName(raw));
-  if (hit) return hit;
-  return RENJIE_WOMEN.find((w) => baseName(w.name).includes(baseName(raw))) || null;
+  let hits = PARTNER_WOMEN.filter((w) => w.id === low || w.name === raw || baseName(w.name) === baseName(raw));
+  if (!hits.length) hits = PARTNER_WOMEN.filter((w) => baseName(w.name).includes(baseName(raw)));
+  if (!hits.length) return null;
+  if (hits.length === 1 || !p) return hits[0];
+  const L = levelOfWorld(p);
+  const room = p.room?.()?.id || '';
+  const ok = hits.filter((w) => room === w.room || L >= w.level);
+  return ok.find((w) => w.lingjie) || ok[0] || hits[0];
 }
 
 export default {
@@ -36,15 +50,14 @@ export default {
     if (!s.roster || typeof s.roster !== 'object' || Array.isArray(s.roster)) s.roster = {};
     if (!Array.isArray(s.active)) s.active = [];
     if (!Array.isArray(s.bench)) s.bench = [];
-    for (const id of Object.keys(s.roster)) if (!RENJIE_WOMAN_BY_ID[id]) delete s.roster[id];
+    for (const id of Object.keys(s.roster)) if (!PARTNER_WOMAN_BY_ID[id]) delete s.roster[id];
     s.active = [...new Set(s.active.filter((id) => s.roster[id]))].slice(0, PARTNER_ACTIVE_LIMIT);
     s.bench = [...new Set(s.bench.filter((id) => s.roster[id] && !s.active.includes(id)))];
     return s;
   },
 
   levelOf(p) {
-    const L = Number(this.world?.d?.leveling?.levelOf?.(p) ?? p?.level);
-    return Number.isFinite(L) ? L : 1;
+    return levelOfWorld(p);
   },
 
   tierOf(p) {
@@ -76,12 +89,12 @@ export default {
   sync(p) {
     const s = this.ensure(p);
     if (!s) return;
-    const L = Math.min(1110, this.levelOf(p));
+    const L = this.levelOf(p);
     for (const id of Object.keys(s.roster)) {
-      const w = RENJIE_WOMAN_BY_ID[id];
+      const w = PARTNER_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w || !rec) continue;
-      rec.level = Math.min(1110, Math.max(w.level, L));
+      rec.level = Math.max(w.level, Math.min(w.lingjie ? 2026 : 1110, L));
     }
   },
 
@@ -94,8 +107,8 @@ export default {
     if (!s.learned) return '尚未修成《顛鳳培元功》：請先取得玉簡並輸入 partner learn。\n';
     const tier = this.tierOf(p);
     if (tier < 1) return `尚未達《顛鳳培元功》第一重（L230），無法開啟 dualcult。\n`;
-    const w = resolvePartnerWoman(raw);
-    if (!w) return `沒有「${raw}」這位可雙修女角；可選：${RENJIE_WOMEN.map((x) => baseName(x.name)).join('、')}。\n`;
+    const w = resolvePartnerWoman(raw, p);
+    if (!w) return `沒有「${raw}」這位可雙修女角；可選：${PARTNER_WOMEN.map((x) => baseName(x.name)).join('、')}。\n`;
     const room = p.room?.()?.id || '';
     if (room !== w.room && this.levelOf(p) < w.level) {
       return `須至「${w.room}」與${baseName(w.name)}相見，或等級達 L${w.level} 後方能收錄（目前 L${this.levelOf(p)}）。\n`;
@@ -104,18 +117,25 @@ export default {
       if (s.active.includes(w.id)) return `${baseName(w.name)}已在隨行雙修隊伍中（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）。\n`;
       return this.setActive(p, w.id);
     }
-    s.roster[w.id] = { id: w.id, name: baseName(w.name), baseLevel: w.level, level: Math.max(w.level, this.levelOf(p)), mul: w.mul, special: !!w.special, body: w.body, at: Date.now() };
+    const styleSrc = LINGJIE_WOMAN_BY_ID[w.id] || w;
+    s.roster[w.id] = {
+      id: w.id, name: baseName(w.name), baseLevel: w.level, level: Math.max(w.level, this.levelOf(p)),
+      mul: w.mul, special: !!w.special, body: w.body,
+      style: styleSrc.style || null, styleKey: styleSrc.styleKey || null,
+      skill: styleSrc.skill || null, pool: w.lingjie ? 'lingjie' : 'renjie', at: Date.now(),
+    };
     if (s.active.length < PARTNER_ACTIVE_LIMIT) s.active.push(w.id);
     else s.bench.push(w.id);
     this.sync(p);
     const where = s.active.includes(w.id) ? `隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）` : '後備欄（背景被動）';
-    return `已與【${baseName(w.name)}】（${w.title}，非掌門）雙修結侶！收錄至${where}；《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.10) * 100)}%，體質加乘 ×${w.mul}。\n`;
+    const styleTag = styleSrc.style ? `，流派【${styleSrc.style}】` : '';
+    return `已與【${baseName(w.name)}】（${w.title}，非掌門${styleTag}）雙修結侶！收錄至${where}；《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.10) * 100)}%，體質加乘 ×${w.mul}。\n`;
   },
 
   setActive(p, ref = '') {
     const s = this.ensure(p);
     if (!s) return '';
-    const w = resolvePartnerWoman(ref);
+    const w = resolvePartnerWoman(ref, p);
     if (!w || !s.roster[w.id]) return `尚未收錄「${ref}」；先輸入 dualcult ${ref} 或 partner list 查看名冊。\n`;
     if (s.active.includes(w.id)) return `${baseName(w.name)}已在隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）。\n`;
     s.bench = s.bench.filter((id) => id !== w.id);
@@ -123,13 +143,13 @@ export default {
     if (s.active.length >= PARTNER_ACTIVE_LIMIT) swapped = s.active.shift();
     s.active.push(w.id);
     if (swapped) s.bench.push(swapped);
-    return `隨行雙修位已設為【${baseName(w.name)}】（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）${swapped ? `；${baseName(RENJIE_WOMAN_BY_ID[swapped]?.name || swapped)} 替換轉入後備欄（被動 30%）` : ''}。\n`;
+    return `隨行雙修位已設為【${baseName(w.name)}】（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）${swapped ? `；${baseName(PARTNER_WOMAN_BY_ID[swapped]?.name || swapped)} 替換轉入後備欄（被動 30%）` : ''}。\n`;
   },
 
   setBench(p, ref = '') {
     const s = this.ensure(p);
     if (!s) return '';
-    const w = resolvePartnerWoman(ref);
+    const w = resolvePartnerWoman(ref, p);
     if (!w || !s.roster[w.id]) return `尚未收錄「${ref}」。\n`;
     if (s.bench.includes(w.id)) return `${baseName(w.name)}已在後備欄（背景被動 30%）。\n`;
     s.active = s.active.filter((id) => id !== w.id);
@@ -153,17 +173,18 @@ export default {
     if (!info) return out;
     let activePct = 0;
     for (const id of s.active) {
-      const w = RENJIE_WOMAN_BY_ID[id];
+      const w = PARTNER_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w || !rec) continue;
-      const mul = tier >= 2 ? (Number(w.mul) || 1) : 1;
+      const mul = tier >= 2 ? (Number(rec.mul) || Number(w.mul) || 1) : 1;
       activePct += info.pct * 100 * mul;
     }
     let benchPct = 0;
     for (const id of s.bench) {
-      const w = RENJIE_WOMAN_BY_ID[id];
+      const w = PARTNER_WOMAN_BY_ID[id];
+      const rec = s.roster[id];
       if (!w) continue;
-      const mul = tier >= 2 ? (Number(w.mul) || 1) : 1;
+      const mul = tier >= 2 ? (Number(rec?.mul) || Number(w.mul) || 1) : 1;
       const benchMul = tier >= 4 ? 1.30 : 1;
       benchPct += info.pct * 100 * PARTNER_BENCH_PASSIVE * mul * benchMul;
     }
@@ -199,19 +220,44 @@ export default {
     return 1 + Math.min(0.35, b.totalPct / 100);
   },
 
+  styleOf(ref) {
+    const raw = String(ref || '').trim();
+    const low = raw.toLowerCase();
+    const w = LINGJIE_WOMEN.find((x) => x.id === low || x.name === raw || baseName(x.name) === baseName(raw))
+      || PARTNER_WOMEN.find((x) => x.id === low || x.name === raw || baseName(x.name) === baseName(raw))
+      || PARTNER_WOMEN.find((x) => baseName(x.name).includes(baseName(raw)));
+    if (!w) return null;
+    return {
+      id: w.id, name: baseName(w.name), style: w.style || null, styleLabel: LINGJIE_STYLE_LABELS[w.styleKey] || w.style || null,
+      skill: w.skill || null, skillTree: w.skillTree || (w.skill ? [w.skill] : []), passive: w.passive || null, dualBonus: w.dualBonus || null,
+    };
+  },
+
+  stylesText() {
+    const lines = ['══════ 靈界雙修池・六大流派（全非掌門）══════'];
+    for (const w of LINGJIE_WOMEN) {
+      lines.push(`  ・【${baseName(w.name)}】L${w.level}×${w.mul}｜流派：${w.style}（${LINGJIE_STYLE_LABELS[w.styleKey] || w.style}）｜主動：${w.skill}｜技能樹：${(w.skillTree || []).join('／')}`);
+      lines.push(`　　共存後備被動：${w.passive}`);
+    }
+    lines.push('  指令：dualcult <女角> 收錄｜partner active／bench 輪換｜partner style <女角> 查看流派技能樹。');
+    return lines.join('\n') + '\n';
+  },
+
   statusText(p) {
     const s = this.ensure(p);
     const b = this.bonus(p);
     const L = this.levelOf(p);
+    const nameOf = (id) => baseName(PARTNER_WOMAN_BY_ID[id]?.name || id);
     const lines = [
       '══════ 女修雙修系統・《顛鳳培元功》══════',
       `  心法：${s.learned ? `已修成（第 ${Math.max(1, b.tier)} 重${b.tierName ? `・${b.tierName}` : ''}）` : '未修成（partner learn 消耗《顛鳳培元功》玉簡，需 L230+）'}`,
       `  境界 ${L}：${b.tier ? `反哺比例 ${Math.round((DIANFENG_TIERS.find((t) => t.tier === b.tier)?.pct || 0) * 100)}%（特殊體質第 2 重起 ×1.25–1.4）` : '未達第一重 L230'}`,
-      `  隨行雙修位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）：${s.active.map((id) => baseName(RENJIE_WOMAN_BY_ID[id]?.name || id)).join('、') || '（空）'}｜總反哺 ${b.activePct}%`,
-      `  後備靈寵欄（${s.bench.length}）：${s.bench.map((id) => baseName(RENJIE_WOMAN_BY_ID[id]?.name || id)).join('、') || '（空）'}｜背景被動 30% 合計 ${b.benchPct}%${b.tier >= 4 ? '（道侶圓滿後備光環 ×1.30）' : ''}`,
+      `  隨行雙修位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）：${s.active.map(nameOf).join('、') || '（空）'}｜總反哺 ${b.activePct}%`,
+      `  後備靈寵欄（${s.bench.length}）：${s.bench.map(nameOf).join('、') || '（空）'}｜背景被動 30% 合計 ${b.benchPct}%${b.tier >= 4 ? '（道侶圓滿後備光環 ×1.30）' : ''}`,
       `  合計功力加乘：+${b.totalPct}%（攻擊／法力上限同步增幅；戰鬥攻防已套用）`,
       `  可收錄女角（17 位全非掌門）：${RENJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
-      '  指令：partner learn｜dualcult <女角／id>｜partner active <女角>｜partner bench <女角>｜partner status。',
+      `  靈界雙修池（6 位・L1350–L1820・流派：忘情訣／大乘冰魄／魔道／鬼道／修羅蛛／空魚族）：${LINGJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul}・${w.style})`).join('、')}`,
+      '  指令：partner learn｜dualcult <女角／id>｜partner active <女角>｜partner bench <女角>｜partner styles｜partner status。',
     ];
     return lines.join('\n') + '\n';
   },
@@ -228,9 +274,15 @@ export default {
       const r = this.learnDianfeng(p);
       return (r.ok ? r.text : r.error) + '\n';
     }
+    if (/^(styles|流派|流派列表)$/i.test(head)) return this.stylesText();
+    if (/^(style|tree|流派樹|技能樹)$/i.test(head)) {
+      const info = this.styleOf(rest || raw);
+      if (!info) return `沒有「${rest || raw}」這位雙修女角。\n`;
+      return `【${info.name}】流派：${info.style || '（未標記）'}${info.styleLabel ? `（${info.styleLabel}）` : ''}｜主動技能：${info.skill || '無'}｜技能樹：${(info.skillTree || []).join('、') || '無'}\n  共存後備被動：${info.passive || '無'}\n  共鳴：${info.dualBonus || '無'}\n`;
+    }
     if (/^(active|出戰|出战|隨行|随行)$/i.test(head)) return rest ? this.setActive(p, rest) : this.statusText(p);
     if (/^(bench|後備|后备|替補|替补)$/i.test(head)) return rest ? this.setBench(p, rest) : this.statusText(p);
     if (/^(dualcult|雙修|双修|收錄|收录)$/i.test(head)) return this.dualcult(p, rest);
-    return `用法：partner [status]｜partner learn｜partner active <女角>｜partner bench <女角>｜dualcult <女角>。\n`;
+    return `用法：partner [status]｜partner learn｜partner styles｜partner style <女角>｜partner active <女角>｜partner bench <女角>｜dualcult <女角>。\n`;
   },
 };

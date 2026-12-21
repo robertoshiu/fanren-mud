@@ -9,14 +9,14 @@ const pureWorld = (seed = 42) => makeWorld({ pureLingjie: true, seed });
 const mk = (w, id = 'vsaga') => newChar(w, id, '劇情修士', '20 20 20 20', '3');
 
 test('v113 原著經典劇情：25 房（共 193 房）、10 新角色、15 件新道具皆有來源且世界驗證乾淨', () => {
-  assert.equal(LINGJIE_ROOM_COUNT, 193);
+assert.equal(LINGJIE_ROOM_COUNT, 205);
   assert.equal(SAGA_ROOM_IDS.length, 25);
   assert.equal(SAGA_NPC_IDS.length, 10);
   assert.equal(SAGA_ITEM_IDS.length, 15);
   const w = pureWorld();
-  assert.equal(w.rooms.size, 193);
-  assert.equal(w.lingjieRoomCount, 193);
-  const quotas = { 'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 32, 'w-lingjie-fengyuan-clans': 23, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 25, 'w-lingjie-lingzu': 16, 'w-lingjie-wilds': 24, 'w-lingjie-mojie': 21 };
+assert.equal(w.rooms.size, 205);
+assert.equal(w.lingjieRoomCount, 205);
+const quotas = { 'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 37, 'w-lingjie-fengyuan-clans': 25, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 25, 'w-lingjie-lingzu': 16, 'w-lingjie-wilds': 24, 'w-lingjie-mojie': 26 };
   assert.deepEqual(Object.fromEntries([...w.zones].map(([id, z]) => [id, z.rooms.length])), quotas);
   for (const id of SAGA_ROOM_IDS) {
     const r = w.room(id);

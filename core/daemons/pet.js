@@ -43,6 +43,16 @@ export const PET_SPECIES = Object.freeze({
     evolvedQuote: '冰魄六翼蚣六翼齊展，寒霧凝成霜華：「凍結你的仙靈力，看你还怎麼回氣。」',
     desc: '極致冰凍控場＋減速；仙界化形後解鎖【六翼寒煞斬】與【極冰法則封域】（凍結敵方仙靈力回復）。',
   },
+  baolin: {
+    key: 'baolin', id: 'pet_baolin', name: '豹麟獸', evolvedName: '豹麟獸（化形）',
+    aliases: ['豹麟獸', '豹麟兽', '豹麟獸化形', '豹麟兽化形', 'pet_baolin', 'baolin'],
+    tameLevel: 0, evolveLevel: 0, eventOnly: true, tameFrom: '靈界・鎮魔鎖返程事件化形',
+    evolveWhere: '鎮魔鎖返程事件（黃泉地火・混沌二氣之後）',
+    evolveMaterials: [],
+    skills: ['火雷協戰', '先手突襲'],
+    evolvedQuote: '豹麟獸周身雷火一斂，化作人形少年立於你身側：「主人，這次換我替你搶先手！」',
+    desc: '事件化形靈寵：鎮魔鎖返程途中覺醒化形，強化先手與火雷協戰，納入 pet 系統並支援 4 格靈寵裝備。',
+  },
 });
 
 export const PET_SPECIES_LIST = Object.freeze(Object.values(PET_SPECIES));
@@ -84,7 +94,7 @@ export default {
     if (this.world?.protos && !this.world.protos.has('pet/qiyan-huoyu-shan')) installPetItems(this.world);
     const L = Number(this.world?.d?.leveling?.levelOf?.(p) || p.level || 1);
     for (const s of PET_SPECIES_LIST) {
-      if (!p.pets[s.id] && L >= s.tameLevel) this._create(p, s);
+      if (!p.pets[s.id] && !s.eventOnly && L >= s.tameLevel) this._create(p, s);
     }
     return p.pets;
   },
@@ -105,6 +115,7 @@ export default {
     this.ensure(p);
     const s = resolvePetSpecies(ref);
     if (!s) return `沒有「${ref}」這種靈寵；可選：${PET_SPECIES_LIST.map((x) => x.name).join('、')}。`;
+    if (s.eventOnly) return `【${s.name}】須由劇情事件解鎖（${s.tameFrom}），無法直接收服。`;
     if (p.pets[s.id]) return `${s.name} 已在你的靈寵名冊中。`;
     this._create(p, s);
     return `已收服【${s.name}】（${s.tameFrom}）。輸入 pet status ${s.key} 查看 4 格專屬裝備與化形進度。`;
@@ -115,7 +126,7 @@ export default {
     const s = resolvePetSpecies(ref);
     if (!s) return { error: `沒有「${ref}」這種靈寵；可選：${PET_SPECIES_LIST.map((x) => x.name).join('、')}。` };
     const pet = p.pets[s.id];
-    if (!pet) return { error: `尚未收服【${s.name}】${s.tameLevel ? `（L${s.tameLevel}+ 可收服）` : ''}。` };
+    if (!pet) return { error: `尚未收服【${s.name}】${s.eventOnly ? `（${s.tameFrom}）` : s.tameLevel ? `（L${s.tameLevel}+ 可收服）` : ''}。` };
     return { species: s, pet };
   },
 
@@ -130,7 +141,7 @@ export default {
     const slots = PET_GEAR_SLOTS.map((slot) => `${slot}=${pet.slots[slot]?.name || '空'}`).join('、');
     const nm = pet.stage === 'xianjie' ? s.evolvedName : s.name;
     return [
-      `  ${activeId === s.id ? '★' : '・'}【${nm}】${pet.stage === 'xianjie' ? '（仙界化形）' : '（靈界形態）'} L${pet.level}｜好感 ${pet.bond}｜餵養進度 ${Math.min(100, pet.feedProgress)}%｜${slots}`,
+      `  ${activeId === s.id ? '★' : '・'}【${nm}】${pet.stage === 'xianjie' ? (s.eventOnly ? '（化形形態）' : '（仙界化形）') : '（靈界形態）'} L${pet.level}｜好感 ${pet.bond}｜餵養進度 ${Math.min(100, pet.feedProgress)}%｜${slots}`,
       `      定位：${s.desc}`,
     ].join('\n');
   },
@@ -144,7 +155,7 @@ export default {
     ];
     for (const s of PET_SPECIES_LIST) {
       const pet = p.pets[s.id];
-      if (!pet) lines.push(`  ・【${s.name}】尚未收服（L${s.tameLevel}+ ${s.tameFrom}）`);
+      if (!pet) lines.push(s.eventOnly ? `  ・【${s.name}】尚未化形（${s.tameFrom}）` : `  ・【${s.name}】尚未收服（L${s.tameLevel}+ ${s.tameFrom}）`);
       else lines.push(this.statusLine(s, pet, p.petActive));
     }
     lines.push('  指令：pet active <靈寵>｜pet rest｜pet equip <靈寵> <裝備>｜pet unequip <靈寵> <槽>｜pet feed <靈寵> <素材>｜pet evolve <靈寵>｜pet status <靈寵>。');
@@ -253,11 +264,31 @@ export default {
     return `【${s.name}】吃下「${it.name}」：餵養進度 ${pet.feedProgress}%${proto && s.evolveMaterials.includes(proto.id) ? '（化形素材已記錄✔）' : ''}，等級 L${pet.level}，好感 ${pet.bond}。${ready ? `素材齊備！可於 L${s.evolveLevel}+ 輸入 pet evolve ${s.key} 化形為${s.evolvedName}。` : ''}\n`;
   },
 
+  // v118：鎮魔鎖返程事件——豹麟獸正式化形，納入 pet 系統並沿用 4 格裝備。
+  grantBaolin(p) {
+    if (!p?.isPlayer) return null;
+    this.ensure(p);
+    const s = PET_SPECIES.baolin;
+    const pet = p.pets[s.id] || this._create(p, s);
+    if (pet.stage !== 'xianjie') {
+      pet.stage = 'xianjie';
+      pet.name = s.evolvedName;
+      pet.evolutions = (Number(pet.evolutions) || 0) + 1;
+      pet.evolvedAt = this.world?.pulses || 0;
+      pet.bond = (Number(pet.bond) || 0) + 10;
+      pet.level = Math.max(1, (Number(pet.level) || 1) + 2);
+      pet.skills = [...new Set([...(pet.skills || []), ...s.skills])];
+    }
+    if (!p.petActive) p.petActive = pet.id;
+    return pet;
+  },
+
   evolve(p, petRef) {
     const g = this._get(p, petRef);
     if (g.error) return g.error;
     const { species: s, pet } = g;
-    if (pet.stage === 'xianjie') return `【${s.evolvedName}】已完成仙界化形。\n`;
+    if (pet.stage === 'xianjie') return `【${s.evolvedName}】已完成${s.eventOnly ? '化形' : '仙界化形'}。\n`;
+    if (s.eventOnly) return `【${s.name}】須由劇情事件化形（${s.tameFrom}），無法以餵養素材化形。\n`;
     const L = Number(this.world?.d?.leveling?.levelOf?.(p) || 1);
     const missing = [];
     if (L < s.evolveLevel) missing.push(`等級需達 L${s.evolveLevel}（目前 L${L}）`);

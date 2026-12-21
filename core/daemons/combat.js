@@ -562,6 +562,8 @@ export default {
       return;
     }
     if (a.busy > 0 || a.unconscious > 0) return;
+    // v118 元罡罩 3 回合倒數（護罡期間全傷減免 45% 並免疫控場）。
+    if (a.isPlayer) { try { this.world.d.lingjie?.tickAbyssTurn?.(a); } catch { /* v118 選配 */ } }
     // v117 震撼失神（awe_shock）：心神劇震、驚呆失神；無視一般物理掙脫。每回合消耗 1 回，期滿回神。
     if (a.fiveElementSeal?.rounds > 0) {
       a.fiveElementSeal.rounds--;
@@ -857,6 +859,11 @@ export default {
         if (Number.isFinite(m) && m > 0 && m !== 1) dmg = Math.max(1, Math.round(dmg * m));
       } catch { /* v116 選配 */ }
     }
+    // v118 全階段傀儡：魔晶傀儡魔晶重斬／元後傀儡／紫血傀儡出戰增幅。
+    try {
+      const pm = w.d.fanren?.puppetOutgoingMultiplier?.(a, t, cat) || 1;
+      if (Number.isFinite(pm) && pm > 0 && pm !== 1) dmg = Math.max(1, Math.round(dmg * pm));
+    } catch { /* v118 選配 */ }
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
@@ -886,6 +893,10 @@ export default {
   applyAweShock(t, a, kind = 'wuxing', opts = {}) {
     if (!t || t.dead || t.unconscious > 0) return false;
     if (this.isAweShocked(t)) return false;
+    // v118 元罡罩開啟期間免疫多數負面控場（震撼失神／五行封禁）。
+    if (t.isPlayer) {
+      try { if (this.world.d.lingjie?.immuneControl?.(t)) return false; } catch { /* v118 選配 */ }
+    }
     const rounds = Number(opts.rounds) || AWE_SHOCK_ROUNDS[kind] || 2;
     const label = opts.label || ({ wuxing: '五色寒焰', yuanci: '元磁神光', shiling: '噬靈天火' })[kind] || '震撼失神';
     t.aweShock = {
@@ -1019,6 +1030,11 @@ export default {
           if (Number.isFinite(m) && m > 0 && m !== 1) dmg = Math.max(1, Math.round(dmg * m));
         } catch { /* v116 選配 */ }
       }
+      // v118 魔晶傀儡盾牆／紫血傀儡護甲減傷。
+      try {
+        const pt = t.world?.d?.fanren?.puppetIncomingMultiplier?.(t, a, opts) || 1;
+        if (Number.isFinite(pt) && pt > 0 && pt !== 1) dmg = Math.max(1, Math.round(dmg * pt));
+      } catch { /* v118 選配 */ }
     }
     // 法提瑪共鳴代償防禦：玩家在 MH 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
     // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。
@@ -1045,6 +1061,19 @@ export default {
         this.msg(t.room(), `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a, t);
       }
     }
+    }
+    // v118：紫血傀儡反彈 20% 煞氣傷害；木生珠「不滅之體」致命傷免死一次（滿血再生）。
+    if (t.isPlayer) {
+      try {
+        const refl = this.world.d.fanren?.puppetReflect?.(t, a, dmg) || 0;
+        if (refl > 0 && a instanceof Npc && !a.dead && a.env) {
+          this.msg(t.room(), `{HIM}【紫血符爆】{NOR}${t.name}的紫血傀儡血煞符陣一震，反彈 ${refl} 點煞氣傷害！`, t, a);
+          this.receiveDamage(a, refl, t, { cat: 'spells', source: 'zixue-puppet' });
+        }
+      } catch { /* v118 選配 */ }
+      try {
+        if (this.world.d.lingjie?.tryMushengRebirth?.(t, dmg)) return;
+      } catch { /* v118 選配 */ }
     }
     // v99：記錄 NPC 受到的傷害占比（供越級跳級判定：需玩家傷害占比 ≥30%；友方模擬玩家計入其盟主）。
     if (t instanceof Npc) {

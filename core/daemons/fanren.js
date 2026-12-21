@@ -1132,6 +1132,56 @@ const fanrenDaemon = {
     return want;
   },
 
+  // v118：全階段傀儡譜系戰鬥掛鉤（魔晶傀儡攻防陣型／紫血傀儡反傷／元後傀儡）。
+  deployedUnitIds(p) {
+    const f = this.ensure(p);
+    return f.slots.filter(Boolean).map((s) => s.unit || s.id);
+  },
+
+  puppetFormation(p) {
+    const f = this.ensure(p);
+    return f.puppetFormation === '盾牆' ? '盾牆' : '重斬';
+  },
+
+  setPuppetFormation(p, arg = '') {
+    const f = this.ensure(p);
+    const raw = String(arg || '').trim();
+    const want = /盾牆|盾墙|防禦|防御|防守|def/i.test(raw) ? '盾牆' : /重斬|重斩|攻擊|攻击|攻伐|atk/i.test(raw) ? '重斬' : null;
+    if (!want) return `用法：lingjie abyss formation <重斬|盾牆>（魔晶傀儡攻防陣型）。目前：${this.puppetFormation(p)}。\n`;
+    if (!this.deployedUnitIds(p).includes('mojing')) return '尚未部署魔晶傀儡（deploy <槽> 魔晶傀儡，需 L987+）；陣型稍後再切換。\n';
+    f.puppetFormation = want;
+    return want === '重斬'
+      ? '魔晶傀儡切換【魔晶重斬】陣型：攻勢全開，出戰傷害 +10%。\n'
+      : '魔晶傀儡切換【魔晶盾牆】陣型：魔晶盾陣展開，所受傷害 -12%。\n';
+  },
+
+  puppetOutgoingMultiplier(a, t, cat) {
+    if (!a?.isPlayer) return 1;
+    const ids = this.deployedUnitIds(a);
+    let m = 1;
+    if (ids.includes('mojing') && this.puppetFormation(a) === '重斬') m *= 1.10;
+    if (ids.includes('yuanhou')) m *= 1.06;
+    if (ids.includes('zixue')) m *= 1.05;
+    return m;
+  },
+
+  puppetIncomingMultiplier(t, a, opts = {}) {
+    if (!t?.isPlayer) return 1;
+    const ids = this.deployedUnitIds(t);
+    let m = 1;
+    if (ids.includes('mojing') && this.puppetFormation(t) === '盾牆') m *= 0.88;
+    if (ids.includes('zixue')) m *= 0.95;
+    return m;
+  },
+
+  // 紫血傀儡內嵌血煞符陣：遭攻擊反彈 20% 煞氣傷害。
+  puppetReflect(t, a, dmg) {
+    if (!t?.isPlayer) return 0;
+    if (!this.deployedUnitIds(t).includes('zixue')) return 0;
+    const n = Math.round((Number(dmg) || 0) * 0.2);
+    return n > 0 ? n : 0;
+  },
+
   deploy(p, arg, extra) {
     { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;

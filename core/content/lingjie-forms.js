@@ -230,6 +230,10 @@ export const LINGJIE_UNITS = Object.freeze([
   { id: 'shikoingjie', name: '魔君石空解', aliases: ['魔君石空解', '石空解', '蟹道人真身', 'shikoingjie'], maxHp: 56000, tier: '大羅', role: '魔君聖骸', minLevel: 4260, desc: '魔君石空解：蟹道人魔域本尊取回聖骸與記憶後覺醒，具【玄天金雷破】與【聖魔裂空印】。' },
   // v116 人界篇開局跟班：曲魂（四階進化，實際 HP／技能由 renjie daemon 依階段覆寫）。
   { id: 'quhun', name: '曲魂', aliases: ['曲魂', '凡軀鐵屍', '血煉曲魂', '玄骨煞妖', '玄骨煞妖曲魂', '血煞魔屍', '血煞魔屍曲魂', 'quhun'], maxHp: 800, tier: '人界', role: '煉屍跟班', minLevel: 1, desc: '曲魂：人界開局煉屍跟班，隨玄骨上人劇情四階進化（凡軀鐵屍→血煉曲魂→玄骨煞妖→血煞魔屍），主動承擔 30% 近戰傷害。' },
+  // v118 全階段傀儡譜系：元後傀儡→魔晶傀儡→紫血傀儡（蟹道人既有）。
+  { id: 'yuanhou', name: '元後傀儡', aliases: ['元後傀儡', '元后傀儡', '大衍神君傀儡', '元後', 'yuanhou'], maxHp: 9000, tier: '元嬰', role: '大衍神君半魂傀儡', minLevel: 666, desc: '元後傀儡：大衍神君半魂入主，配備雷火弓／金雷竹箭／魔髓飛刀，戰力媲美元嬰後期。' },
+  { id: 'mojing', name: '魔晶傀儡', aliases: ['魔晶傀儡', 'mojing', 'mojing-kuilei'], maxHp: 12000, tier: '化神', role: '靈界精銳傀儡', minLevel: 987, desc: '魔晶傀儡：魔晶驅動的高魔抗、高物防常駐傀儡，可切換攻防陣型【魔晶重斬】／【魔晶盾牆】（lingjie abyss formation 重斬|盾牆）。' },
+  { id: 'zixue', name: '紫血傀儡', aliases: ['紫血傀儡', 'zixue-kuilei', 'zixue'], maxHp: 16000, tier: '煉虛', role: '地血符陣傀儡', minLevel: 1300, desc: '紫血傀儡：地血老怪紫血符陣傳承，內嵌血煞符陣與高階戰甲，遭攻擊反彈 20% 煞氣傷害，附【紫血符爆】破陣。' },
 ]);
 
 export const LINGJIE_ACTIVE_PETS = Object.freeze([

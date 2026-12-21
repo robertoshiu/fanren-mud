@@ -152,7 +152,7 @@ test('v105 純靈界執行期：師尊、NPC、99 位模擬玩家皆不混用他
       }
     }
   }
-  assert.equal(npcCount, 242); // v113 新增原著角色 10 名（越隆／金悅仙子／白璧／雷蘭／魚店主／古僧殘魂／冥河青龍／黑鳳妖王／六極分身／六極始祖）
+  assert.equal(npcCount, 272); // v113 10 名＋v118 地淵／史詩／異族 30 個新 NPC key（銀月沿用既有 wilds NPC）
   assert.equal(simCount, 99);
   assert.ok(masterCount >= 22, `至少有 22 位師尊；實得 ${masterCount}`);
   // 白澤／羅睺改用真靈血脈、白澤天機印與羅睺吞魔訣；涅槃／寶花／元魘各自專屬。

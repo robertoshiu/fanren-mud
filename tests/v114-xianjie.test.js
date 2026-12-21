@@ -53,14 +53,14 @@ test('v114 仙界開啟：五大仙界境界、PLANES.xianjie、17 勢力與 L20
 
 test('v114 仙界十界域 193 房：延遲掛載不影響靈界 193 房、座標互逆、傳送陣全通與世界驗證乾淨', () => {
   const w = pureWorld();
-  assert.equal(w.rooms.size, 193, '掛載前維持靈界 193 房');
+assert.equal(w.rooms.size, 205, '掛載前維持靈界 205 房');
   const res = installXianjieWorld(w);
   assert.equal(res.zones, 10);
   assert.equal(res.rooms, 193);
   assert.equal(w.xianjieInstalled, true);
   assert.equal(w.xianjieRoomCount, 193);
   assert.equal(XIANJIE_ROOM_COUNT, 193);
-  assert.equal(w.rooms.size, 386, '靈界 193＋仙界 193');
+assert.equal(w.rooms.size, 398, '靈界 205＋仙界 193');
   assert.deepEqual(XIANJIE_ZONE_IDS.length, 10);
   const quotas = { 'w-xianjie-linghuan': 16, 'w-xianjie-beihan': 30, 'w-xianjie-heitu': 14, 'w-xianjie-jinyuan': 22, 'w-xianjie-moyu': 26, 'w-xianjie-manhuang': 26, 'w-xianjie-huijie': 18, 'w-xianjie-zhongtu': 16, 'w-xianjie-lunhui': 13, 'w-xianjie-tianting': 12 };
   assert.deepEqual(Object.fromEntries(XIANJIE_REGIONS.map((r) => [r.zone, r.rooms])), quotas);
@@ -168,7 +168,7 @@ test('v114 仙界突破：L2026→真仙飛昇雷劫、金仙晶絲／法則、�
   assert.equal(p.realm, 9);
   assert.equal(p.level, 2027);
   assert.equal(w.xianjieInstalled, true, '突破真仙即掛載仙界十界域');
-  assert.equal(w.rooms.size, 386);
+assert.equal(w.rooms.size, 398);
   assert.equal(LJ.xianState(p).trueImmortal, true);
   assert.ok(LJ.xianState(p).xianyuanShi >= 1000, '飛昇獲賜仙元石');
 

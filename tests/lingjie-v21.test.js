@@ -12,9 +12,9 @@ const pureWorld = (seed = 42) => makeWorld({ pureLingjie: true, seed });
 
 test('v2.1／v2.2 世界：8 板塊精確 168 房、原有 32 房 ID 全部可達、板塊內互逆＋傳送陣全域連通', () => {
   assert.equal(LINGJIE_ZONES.length, 8);
-  assert.equal(LINGJIE_ROOM_COUNT, 193);
+assert.equal(LINGJIE_ROOM_COUNT, 205);
   assert.equal(LINGJIE_BLOCKS.length, 8);
-  const quotas = { 'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 32, 'w-lingjie-fengyuan-clans': 23, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 25, 'w-lingjie-lingzu': 16, 'w-lingjie-wilds': 24, 'w-lingjie-mojie': 21 };
+const quotas = { 'w-lingjie-mortal': 28, 'w-lingjie-tianyuan': 37, 'w-lingjie-fengyuan-clans': 25, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 25, 'w-lingjie-lingzu': 16, 'w-lingjie-wilds': 24, 'w-lingjie-mojie': 26 };
   assert.deepEqual(Object.fromEntries(LINGJIE_ZONES.map((z) => [z.id, Object.keys(z.rooms).length])), quotas);
   assert.deepEqual(LINGJIE_BLOCKS.map((b) => b.levels), ['L1–L458', 'L230–L1368', 'L459–L1500', 'L666–L1450', 'L459–L1750', 'L1–L1850', 'L1111–L1920', 'L1500–L2026']);
   const w = pureWorld();
@@ -23,7 +23,7 @@ test('v2.1／v2.2 世界：8 板塊精確 168 房、原有 32 房 ID 全部可�
   assert.deepEqual([pyramid(15, 458), pyramid(459, 986), pyramid(987, 1368), pyramid(1369, 2010)], [30, 28, 21, 20], '99 位模擬玩家等級金字塔');
   assert.equal(Math.min(...simLevels), 15);
   assert.equal(Math.max(...simLevels), 2010);
-  assert.equal(w.rooms.size, 193);
+assert.equal(w.rooms.size, 205);
   assert.deepEqual([...w.zones.keys()], Object.keys(quotas));
   assert.equal(w.validate().length, 0, w.validate().join('\n'));
   // 舊 32 ID（其中雷鳴、洗靈、廣寒三房已移隸 w-lingjie-leiming，舊位置用 world.room 別名相容）。
@@ -69,7 +69,7 @@ test('v2.1／v2.2 世界：8 板塊精確 168 房、原有 32 房 ID 全部可�
     const room = w.room(q.shift());
     for (const to of [...Object.values(room.exits), ...room.portals.map((po) => po.to)]) if (!seen.has(to)) { seen.add(to); q.push(to); }
   }
-  assert.equal(seen.size, 193, '透過跨大陸傳送陣全域可達');
+assert.equal(seen.size, 205, '透過跨大陸傳送陣全域可達');
   assert.ok([...w.rooms.values()].some((r) => r.portals.length), '有跨域傳送陣');
   // 各等級帶都有怪物可練：低階到終局。
   const mobLevels = [...w.protos.values()].filter((p) => p._v21 && p.flags?.includes('animal') && !p.master && !p.flags.includes('nokill')).map((p) => p.level).sort((a, b) => a - b);

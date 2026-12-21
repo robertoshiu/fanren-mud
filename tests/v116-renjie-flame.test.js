@@ -17,7 +17,7 @@ test('v116 人界篇世界：九大區域 171 房 2D 拓撲、25 門派雙層、
   const c = await newChar(w, 'vrenjworld', '人界測試', '20 20 20 20', '3');
   const p = c.player;
   c.s.rateLimited = () => false;
-  assert.equal(w.rooms.size, 193, '掛載前維持純靈界 193 房');
+assert.equal(w.rooms.size, 205, '掛載前維持純靈界 205 房');
   assert.equal(RENJIE_ROOM_COUNT, 171);
   assert.equal(RENJIE_ZONES_COUNT_FOR_TEST(), 9);
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [12, 24, 25, 16, 22, 16, 22, 16, 18]);
@@ -29,7 +29,7 @@ test('v116 人界篇世界：九大區域 171 房 2D 拓撲、25 門派雙層、
   assert.match(out, /人界篇九大區域已掛載：171 房/);
   assert.equal(w.renjieInstalled, true);
   assert.equal(w.renjieRoomCount, 171);
-  assert.equal(w.rooms.size, 364);
+  assert.equal(w.rooms.size, 376);
   assert.deepEqual(w.validate(), []);
   for (const zoneId of RENJIE_ZONE_IDS) {
     const z = w.zones.get(zoneId);
