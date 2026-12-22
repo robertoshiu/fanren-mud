@@ -102,6 +102,7 @@ export default [
         if (w.d.items && !w.d.items.canCarry(me, it)) return me.tell(`你身上的東西太重了，拿不動${it.name}。\n`);
         it.moveTo(me);
         me.tell(`你從${box.name}裡拿出${it.short()}。\n`);
+        w.d.fanren?.hintItemAcquired?.(me, it);
         return w.d.quest?.onGet(me, it);
       }
       if (arg === 'all') return takeAll(me, room, w);
@@ -112,6 +113,7 @@ export default [
       it.moveTo(me);
       me.tell(`你撿起${it.short()}。\n`);
       room.broadcast(`${me.name}撿起${it.short()}。\n`, me);
+      w.d.fanren?.hintItemAcquired?.(me, it);
       w.d.quest?.onGet(me, it);
     },
   },

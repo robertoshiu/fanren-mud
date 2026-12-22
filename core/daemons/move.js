@@ -43,6 +43,8 @@ export default {
     if (!opts.silent) target.broadcast(l.mech ? `大地一陣震動，${who}走了過來。\n` : `${who}走了過來。\n`, l);
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
+      w.d.fanren?.followPuppets?.(l);
+      w.d.partner?.followPartners?.(l);
       this.look(l);
       this.poems(l, target);
       w.d.login.sendRoom(l);
@@ -74,6 +76,8 @@ export default {
     if (msgIn) target.broadcast(msgIn, l);
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
+      this.world.d.fanren?.followPuppets?.(l);
+      this.world.d.partner?.followPartners?.(l);
       this.look(l);
       this.poems(l, target);
       this.world.d.login.sendRoom(l);
@@ -193,6 +197,18 @@ export default {
   // viewer 有值時，可攻擊的 NPC 名字依難度上色（綠＝輕鬆、黃＝相當、紅＝危險、紫＝別碰）
   livingLine(l, linked = false, viewer = null, mark = null) {
     const w = this.world;
+    if (l.isPuppet && l.owner) {
+      const slot = l.owner.fanren?.slots?.[l.puppetSlot];
+      const pct = slot ? Math.max(0, Math.min(100, Math.round((slot.hp / Math.max(1, slot.maxHp)) * 100))) : 100;
+      const disp = `〈${l.owner.name}〉的${l.name}`;
+      const body = linked ? link(`look ${l.ids?.[0] || l.name}`, disp, 'npc') : disp;
+      return `{HIC}${body}{NOR} {CYN}[傀儡 HP ${pct}%]{NOR}`;
+    }
+    if (l.isPartner && l.owner) {
+      const disp = `〈${l.owner.name}〉的道侶・${l.name}`;
+      const body = linked ? link(`look ${l.partnerId || l.name}`, disp, 'npc') : disp;
+      return `{HIM}${body}{NOR} {MAG}[道侶 L${l.level || 1}]{NOR}`;
+    }
     let s = '';
     if (l.mech) s += `{HIW}【${l.mech.name}】{NOR}`;
     if (l.rank === 'boss') s += '{HIR}《首領》{NOR}';
@@ -200,7 +216,7 @@ export default {
     const title = l instanceof Player ? w.d.rank.title(l) : l.title;
     if (title) s += `${title} `;
     const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : l.sim ? 'sim' : 'npc') : l.short();
-    const color = viewer && !(l instanceof Player) && !w.d.combat.isProtected(l) && !l.isFatima ? w.d.combat.diffColor(viewer, l) : '';
+    const color = viewer && !(l instanceof Player) && !w.d.combat.isProtected(l) && !l.isFatima && !l.isCompanion ? w.d.combat.diffColor(viewer, l) : '';
     s += color ? `${color}${name}{NOR}` : name;
     if (mark) s += ` ${[...mark].map((ch) => ch === '!' ? '{YEL}!{NOR}' : '{HIG}?{NOR}').join('')}`;
     // 可以打的 NPC 標出等級；剛輸給他或打不過的另外標記
@@ -232,6 +248,18 @@ export default {
 
   lookAt(me, target) {
     const w = this.world;
+    if (target?.isPuppet && target.owner) {
+      if (target.owner === me && w.d.fanren?.inspectPuppetText) {
+        return me.tell(w.d.fanren.inspectPuppetText(me, target.puppetSlot));
+      }
+      return me.tell(`${this.livingLine(target, false, me)}\n${target.desc || ''}\n`);
+    }
+    if (target?.isPartner && target.owner) {
+      if (target.owner === me && w.d.partner?.inspectText) {
+        return me.tell(w.d.partner.inspectText(me, target.partnerId));
+      }
+      return me.tell(`${this.livingLine(target, false, me)}\n${target.desc || ''}\n`);
+    }
     if (target instanceof Living) {
       let out = target.proto?.poem?.length ? this.poemText(target) : '';
       out += `${this.livingLine(target)}\n`;
@@ -245,7 +273,7 @@ export default {
       if (target.mech) out += `${target.pro}正駕駛著${target.mech.name}，機體耐久 ${target.mech.hp}/${target.mech.maxHp}。\n`;
       out += `${target.pro}${this.healthText(target)}\n`;
       // 敵方等級與狀態：NPC 一律看得到等級、氣血；能打的再附上勝算與能否挑戰
-      if (!(target instanceof Player) && !target.isFatima && me?.isPlayer) {
+      if (!(target instanceof Player) && !target.isFatima && !target.isCompanion && me?.isPlayer) {
         const C = w.d.combat;
         const lv = w.d.skills.power(target);
         const rank = target.rank === 'boss' ? '・首領' : target.rank === 'elite' ? '・菁英' : '';

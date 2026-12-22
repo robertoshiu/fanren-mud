@@ -98,6 +98,17 @@ export default [
     },
   },
   {
+    name: 'puppet', aliases: ['傀儡管理', '人偶'], free: true,
+    usage: 'puppet [status|equip <槽|名> <裝備>|unequip <槽|名> <部位|all>|repair <槽|名|all>|deploy <1-3> <傀儡>|recall <1-3|all>|mode <攻伐|替劫>|inspect <槽|名>]',
+    help: '管理已部署的三槽傀儡：穿脫武器與防具（隨有效等級檢核境界；收回時自動退回背包，絕不吞裝）、修復回血（脫戰緩回／安全區快速修復／puppet repair 主動補滿）、查看屬性。',
+    fn(me, arg, w) {
+      { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
+      const F = w.d.fanren;
+      if (!F) return me.tell('修仙系統尚未開啟。\n');
+      return me.tell(F.puppetCommand(me, arg));
+    },
+  },
+  {
     name: 'pet', aliases: ['pets', '靈獸', '跟班'], free: true,
     usage: 'pet [summon <靈獸>|active <靈獸>|sea <靈獸>|sea clear|none]',
     help: '靈獸／跟班：出戰位限 1 位（噬金蟲群／啼魂獸／豹麟獸；pet <名> 或 pet active <名>）；神識海最多 2 位（養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；pet sea <名>；再輸入同一位可卸下，pet sea clear 清空）。出戰與神識海不可混放。',
@@ -116,7 +127,9 @@ export default [
       { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
       if (!F) return me.tell('修仙系統尚未開啟。\n');
-      return me.tell(F.fabao(me, arg));
+      const out = F.fabao(me, arg);
+      w.d.ui?.push?.(me, 'fabao');
+      return me.tell(out);
     },
   },
   {

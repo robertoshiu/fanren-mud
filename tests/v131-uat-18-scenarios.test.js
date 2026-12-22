@@ -325,15 +325,15 @@ test('v131 UAT-07 2D 地圖傳送標記三界一致：所有含 portals 的房�
 
 test('v131 UAT-08 出口致命（deadly）紅框與 ⚠ 預警：look 紅字、方向鍵 .deadly tooltip、2D 地圖紅框', async () => {
   const w = makeWorld(PURE);
-  const { c, p } = await spawnChar(w, 'uatg', '測試庚', '1', 'w-renjie-tiannan/luoyun-mupeiling-spring', 20);
+  const { c, p } = await spawnChar(w, 'uatg', '測試庚', '1', 'w-renjie-zhuimo/zhuimo-valley-gate', 20);
   const room = p.room();
   assert.ok(roomHas(room, 'safe'));
   await c.cmd('look');
   const raw = c.out.join('');
-  assert.match(raw, /\{HIR\}\{LINK=east\|dir\}east\{\/LINK\}⚠\{NOR\}/, 'look 該方向出口顯示紅色 {HIR}方向⚠');
-  assert.equal(w.d.service.exitDangers(p, room).east, 'deadly');
+  assert.match(raw, /\{HIR\}\{LINK=north\|dir\}north\{\/LINK\}⚠\{NOR\}/, 'look 該方向出口顯示紅色 {HIR}方向⚠');
+  assert.equal(w.d.service.exitDangers(p, room).north, 'deadly');
   const map = w.d.ui.map(p);
-  const target = map.rooms.find((r) => r.id === 'w-renjie-tiannan/luoyun-bailing-peak');
+  const target = map.rooms.find((r) => r.id === 'w-renjie-zhuimo/zhuimo-magnetic-vein');
   assert.ok(target && target.danger >= w.d.skills.power(p) + 15, '2D 地圖目標房應達致命危險門檻');
   const client = await fs.readFile(new URL('../web/client.js', import.meta.url), 'utf8');
   const css = await fs.readFile(new URL('../web/client.css', import.meta.url), 'utf8');
@@ -367,52 +367,52 @@ test('v131 UAT-09 出口小心（risky）橘框預警：look 黃字 {YEL}、方�
 
 test('v131 UAT-10 進入主動怪房觸發伏擊與脫逃：1 心跳開戰、flee 回安全房、安全房不追入', async () => {
   const w = makeWorld(PURE);
-  const { c, p } = await spawnChar(w, 'uati', '測試壬', '1', 'w-renjie-tiannan/luoyun-mupeiling-spring', 20);
-  // 第一次東行：致命確認警示，仍在安全房；第二次強行走進紅框房。
-  await c.cmd('east');
-  assert.equal(p.room().id, 'w-renjie-tiannan/luoyun-mupeiling-spring');
-  await c.cmd('east');
-  assert.equal(p.room().id, 'w-renjie-tiannan/luoyun-bailing-peak');
+  const { c, p } = await spawnChar(w, 'uati', '測試壬', '1', 'w-renjie-zhuimo/zhuimo-valley-gate', 20);
+  // 第一次北行：致命確認警示，仍在安全房；第二次強行走進紅框房。
+  await c.cmd('north');
+  assert.equal(p.room().id, 'w-renjie-zhuimo/zhuimo-valley-gate');
+  await c.cmd('north');
+  assert.equal(p.room().id, 'w-renjie-zhuimo/zhuimo-magnetic-vein');
   c.clear();
   w.advance(1.2);
   assert.equal(p.isFighting(), true, '進房 1 心跳內觸發主動怪伏擊');
-  assert.ok(p.targets.some((t) => t.name.includes('妖鷹')), '開戰對象為百靈峰妖鷹');
+  assert.ok(p.targets.some((t) => t.name.includes('磁光獸')), '開戰對象為磁光獸');
   const battleMsg = c.text();
-  assert.ok(battleMsg.includes('百靈峰妖鷹') && /撲|發現/.test(battleMsg), '應有主動敵人開戰訊息');
-  const hawk = w.room('w-renjie-tiannan/luoyun-bailing-peak').livings().find((l) => !l.isPlayer && l.name.includes('妖鷹'));
-  assert.ok(hawk);
+  assert.ok(battleMsg.includes('磁光獸') && /撲|發現/.test(battleMsg), '應有主動敵人開戰訊息');
+  const beast = w.room('w-renjie-zhuimo/zhuimo-magnetic-vein').livings().find((l) => !l.isPlayer && l.name.includes('磁光獸'));
+  assert.ok(beast);
 
   const fleeOut = await c.cmd('flee');
   assert.ok(fleeOut.includes('拔腿就跑'), 'flee 成功脫離');
-  assert.equal(p.room().id, 'w-renjie-tiannan/luoyun-mupeiling-spring');
+  assert.equal(p.room().id, 'w-renjie-zhuimo/zhuimo-valley-gate');
   assert.ok(roomHas(p.room(), 'safe'));
   assert.equal(p.isFighting(), false);
   w.advance(2.5);
   assert.equal(p.isFighting(), false, '停留安全房期間不再被追殺');
   assert.equal(p.room().livings().filter((l) => !l.isPlayer && has(l, 'aggressive')).length, 0, '安全房內沒有主動怪追入');
-  assert.equal(hawk.room()?.id, 'w-renjie-tiannan/luoyun-bailing-peak', '主動怪不會追入安全房');
+  assert.equal(beast.room()?.id, 'w-renjie-zhuimo/zhuimo-magnetic-vein', '主動怪不會追入安全房');
 });
 
 test('v131 UAT-11 高等實力或師門稱號威懾免戰：出口與 2D 地圖無紅橘框，進房怪物不主動出手', async () => {
   const w = makeWorld(PURE);
-  const springId = 'w-renjie-tiannan/luoyun-mupeiling-spring';
-  const peakId = 'w-renjie-tiannan/luoyun-bailing-peak';
-  const room = w.room(peakId);
+  const gateId = 'w-renjie-zhuimo/zhuimo-valley-gate';
+  const wildId = 'w-renjie-zhuimo/zhuimo-magnetic-vein';
+  const room = w.room(wildId);
   const region = '凡人修仙傳・人界篇';
 
-  // 案例一：實力遠高於主動怪（power 900 > 妖鷹 640）。
-  const high = await spawnChar(w, 'uatj', '測試癸', '1', springId, 800, 900);
+  // 案例一：實力遠高於主動怪（power 950 > 磁光獸 820）。
+  const high = await spawnChar(w, 'uatj', '測試癸', '1', gateId, 900, 950);
   assert.deepEqual(w.d.service.exitDangers(high.p, high.p.room()), {}, '高實力者出口無紅橘框');
   await high.c.cmd('look');
-  assert.doesNotMatch(high.c.out.join(''), /\{HIR\}\{LINK=east\|dir\}east/, 'look 不再顯示紅色警告');
+  assert.doesNotMatch(high.c.out.join(''), /\{HIR\}\{LINK=north\|dir\}north/, 'look 不再顯示紅色警告');
   const mapHigh = w.d.ui.map(high.p);
-  assert.equal(mapHigh.rooms.find((r) => r.id === peakId)?.danger, 0, '高實力者 2D 地圖目標房不亮紅橘框');
-  goto(w, high.p, peakId);
+  assert.equal(mapHigh.rooms.find((r) => r.id === wildId)?.danger, 0, '高實力者 2D 地圖目標房不亮紅橘框');
+  goto(w, high.p, wildId);
   w.advance(1.5);
-  assert.equal(high.p.isFighting(), false, '高實力者進房，妖鷹不主動出手');
+  assert.equal(high.p.isFighting(), false, '高實力者進房，磁光獸不主動出手');
 
-  // 案例二：同區師門稱號威懾（3 個稱號＝可威懾 30 級內；power 620 與妖鷹 640 差 20）。
-  const titled = await spawnChar(w, 'uatk', '測試子', '1', springId, 500, 620);
+  // 案例二：同區師門稱號威懾（3 個稱號＝可威懾 30 級內；power 800 與磁光獸 820 差 20）。
+  const titled = await spawnChar(w, 'uatk', '測試子', '1', gateId, 750, 800);
   const rjSects = w.d.sect.all().filter((s) => s.world === region).slice(0, 3).map((s) => s.id);
   assert.equal(rjSects.length, 3);
   titled.p.families = Object.fromEntries(rjSects.map((f) => [f, { region, family: f, master: null, contrib: 0 }]));
@@ -420,15 +420,15 @@ test('v131 UAT-11 高等實力或師門稱號威懾免戰：出口與 2D 地圖�
   const count = w.d.rank.titleCountInRegion(titled.p, region);
   assert.ok(count.total >= 3, '同區師門稱號至少 3 個');
   assert.equal(w.d.rank.aggroTitleGap(titled.p, region), count.total * 10);
-  const hawk = room.livings().find((l) => !l.isPlayer && l.name.includes('妖鷹'));
-  assert.ok(hawk, '妖鷹實體存在');
-  assert.equal(w.d.life.tooStrongForTitles(hawk, titled.p, room), true, '稱號威懾生效');
-  assert.equal(w.d.service.dangerFor(titled.p, peakId), null, '稱號威懾後不列危險');
-  assert.equal(w.d.service.exitDangers(titled.p, titled.p.room()).east, undefined);
+  const beast = room.livings().find((l) => !l.isPlayer && l.name.includes('磁光獸'));
+  assert.ok(beast, '磁光獸實體存在');
+  assert.equal(w.d.life.tooStrongForTitles(beast, titled.p, room), true, '稱號威懾生效');
+  assert.equal(w.d.service.dangerFor(titled.p, wildId), null, '稱號威懾後不列危險');
+  assert.equal(w.d.service.exitDangers(titled.p, titled.p.room()).north, undefined);
   await titled.c.cmd('look');
-  assert.doesNotMatch(titled.c.out.join(''), /\{HIR\}\{LINK=east\|dir\}east/, '稱號威懾後 look 不再紅字警告');
-  assert.equal(w.d.ui.map(titled.p).rooms.find((r) => r.id === peakId)?.danger, 0, '稱號威懾後 2D 地圖回歸普通');
-  goto(w, titled.p, peakId);
+  assert.doesNotMatch(titled.c.out.join(''), /\{HIR\}\{LINK=north\|dir\}north/, '稱號威懾後 look 不再紅字警告');
+  assert.equal(w.d.ui.map(titled.p).rooms.find((r) => r.id === wildId)?.danger, 0, '稱號威懾後 2D 地圖回歸普通');
+  goto(w, titled.p, wildId);
   w.advance(1.5);
   assert.equal(titled.p.isFighting(), false, '稱號威懾下妖鷹不主動出手');
 });
@@ -505,8 +505,7 @@ test('v131 UAT-13 險地陣亡安全復生：同區 safe 復生點、非靈界�
 test('v131 UAT-14 跨區高危門檻入境提示：L100 步行踏入墜魔谷顯示建議等級、主動敵人與原路退回', async () => {
   const w = makeWorld(PURE);
   const { c, p } = await spawnChar(w, 'uatn', '測試卯', '1', 'w-renjie-tiannan/luoyun-mupeiling-spring', 100);
-  await c.cmd('east'); // 確認警告，仍在慕沛靈別院
-  await c.cmd('east'); // 強行進入百靈峰頂
+  await c.cmd('east'); // 百靈峰頂已淨化為安全師門房，一步進入
   assert.equal(p.room().id, 'w-renjie-tiannan/luoyun-bailing-peak');
   const out = await c.cmd('east');
   assert.equal(p.room().zone, 'w-renjie-zhuimo', '步行跨區進入墜魔谷');

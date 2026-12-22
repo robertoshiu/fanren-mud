@@ -663,13 +663,81 @@ ${mhLines}
 `;
   },
 
+  sanjieTopicText(key) {
+    if (key === 'fabao') {
+      return `{HIY}◎ 三界法寶導引（本命飛劍・六格輪盤・自動御使） ◎{NOR}
+【本命法寶・青竹蜂雲劍（72 口）】
+  ・溫養：輸入 fabao temper（或於法寶面板點擊「溫養」），亦與體修《百脈煉寶訣》（L459+ 淬體）連動同步溫養（百脈煉寶上限 9 層）。
+  ・解鎖：劍陣溫養達 3 層解鎖【大庚劍陣】；達 5 層解鎖【辟邪神雷】（對魔修與五子同心魔傷害 +40%）。
+  ・第二本命槽：大乘期（L1688+）可於第二本命槽溫養玄天靈寶（fabao natal <法寶>）。
+【六格法寶輪盤與同時御使上限】
+  ・結丹期（L459+）：同時御使 1 件｜元嬰期（L666+）：2 件｜化神～合體（L987+）：3 件｜大乘（L1688+）：4 寶連攜。
+  ・裝卸指令：fabao equip [1-6] <法寶>｜fabao unequip <法寶>｜fabao list。
+【自動御使順序】
+  ・輸入 fabao auto on|off 開關自動輪轉；fabao auto 虛天鼎,風雷翅（或 1,2,3）指定出招順序。
+【三界核心古寶／靈寶／仙器取得地點】
+  ・人界：虛天鼎（亂星海・虛天殿）、風雷翅（大晉・萬妖谷／慕蘭戰場）、元磁神山（內星海・天星聖山）、乾藍冰焰（虛天殿・冰火道）。
+  ・靈界：玄天斬靈劍（混沌萬靈榜／地淵與魔劫主線）、山河珠（天淵城／雷鳴大陸）、平天尺（風元／血天大陸）、元合五極山（五山合一 refine fabao）。
+  ・仙界：時間法則仙器（中土／北寒／冥寒仙府／九元觀／天庭終局線）與無常盟拍賣會壓軸競拍（mask auction）。
+【常用指令】fabao｜fabao temper｜fabao equip｜fabao unequip｜fabao auto on|off｜body（百脈煉寶）。
+`;
+    }
+    if (key === 'partner') {
+      return `{HIY}◎ 三界雙修導引（《顛鳳培元功》・道侶同步成長・穿戴裝備） ◎{NOR}
+【修習條件與玉簡取得】
+  ・需達築基初期（L230+），持有《顛鳳培元功》玉簡後輸入 partner learn（玉簡出處：合歡宗顛鳳秘殿、燕家堡外圍、萬寶樓）。
+【四重功力反哺表】
+  ・第 1 重・培元固本（L230+）：反哺 10%
+  ・第 2 重・陰陽合鳴（L459+）：反哺 18%（特殊體質 ×1.25–1.4 開始生效）
+  ・第 3 重・顛鳳涅槃（L666+）：反哺 25%
+  ・第 4 重・道侶圓滿（L987+）：反哺 35%（後備欄光環額外 ×1.30）
+【三界可收錄女修池（全非掌門）】
+  ・人界（17 位）：涵蓋慕沛靈、南宮婉、紫靈、梅凝、銀月、元瑤等；駐地見 partner status，已收錄道侶隨主人飛昇靈／仙界後可一路同步突破至 L4599（不再鎖頂！）。
+  ・靈界（6 位・L1350–L1820）：六大流派（忘情訣／大乘冰魄／魔道／鬼道／修羅蛛／空魚族），詳見 partner styles。
+  ・仙界（冥寒仙府與仙界劇情線解鎖）：依對應劇情事件旗標開放收錄。
+【隨行位 vs 後備欄差異】
+  ・隨行出戰位（上限 3 人，partner active <女角>）：100% 反哺加成、於房間內實體化跟隨與點擊檢視、不會被 kill 誤傷、穿戴裝備直接提供協戰攻防加成。
+  ・後備欄（partner bench <女角>）：不佔出戰位，提供 30% 背景被動加成；切換後已穿裝備保留在該道侶身上不遺失。
+【道侶裝備規則】
+  ・支援武器／身甲／頭冠／靴履／護手／飾品 6 槽，穿戴門檻依道侶當前同步等級對應境界判定。
+  ・指令：partner equip <道侶> <裝備>｜partner unequip <道侶> <部位|all>｜partner inspect <道侶>。
+【常用指令】partner｜partner learn｜dualcult <女角>｜partner active/bench <女角>｜partner styles｜partner equip/unequip。
+`;
+    }
+    if (key === 'puppet' || key === 'quhun') {
+      return `{HIY}◎ 三界傀儡與曲魂導引（三槽同步・裝備修復・四階進化路線） ◎{NOR}
+【三槽部署與唯一性規則】
+  ・共 3 個獨立槽位，同一型號傀儡不可重複佔兩槽；所有已部署傀儡隨主人同步成長（effectiveLevel = max(基礎等級, 主人等級)），HP 與攻防等比縮放，絕不因飛昇過氣。
+  ・房間實體化：出場傀儡跟隨移動，於 look 與房間人物區顯示名稱／HP%，點擊可查看屬性，kill 自動略過己方傀儡。
+【攻伐／替劫模式與陣型】
+  ・攻伐（預設）：全力出擊（五子同心魔於回合中自行施展五魔合擊）。
+  ・替劫：降為七成輸出並以傀儡獨立 HP 最多代主人承受 35% 傷害。
+  ・魔晶傀儡陣型：lingjie abyss formation <重斬|盾牆>（重斬 +10% 傷／盾牆 -12% 承傷）。
+【傀儡裝備穿脫與 HP 恢復三途徑】
+  ・給裝備：puppet equip <槽|名> <裝備>｜卸裝備：puppet unequip <槽|名> <部位|all>（支援武器＋身甲＋頭冠＋靴履＋護手＋飾品 6 槽；收回 recall 時裝備自動退回背包，0 吞裝）。
+  ・恢復 HP：① 脫戰自然緩回（每心跳 8%）；② 安全區／打坐快速修復（20%）；③ 主動修復 puppet repair <槽|名|all>（優先消耗療傷丹／靈元丹，否則消耗靈石／仙元石立即補滿）。
+【曲魂 4 階進化表（輸入 quhun／quhun upgrade）】
+  ・第 1 階【曲魂・凡軀鐵屍】（L1+，1.0×）：技能【七玄鐵拳】，主動承傷 30%。
+  ・第 2 階【血煉曲魂・血煉築基】（L250+，1.25×）：解鎖【血煞重擊】。
+  ・第 3 階【玄骨煞妖曲魂・玄骨煞妖】（L500+，1.55×）：需《玄陰煉屍秘卷》（外星海極陰島／玄骨上人）＋煞妖丹（亂星海高階妖獸／萬寶樓）＋玄陰鬼火（外星海極陰島／玄骨上人）；解鎖【玄陰鬼爪／修羅鬼火盾／玄魂替死】。
+  ・第 4 階【血煞魔屍曲魂・血煞元嬰】（L750+，1.90×）：解鎖【大衍傀儡陣紋／血煞魔威】。
+【全三界傀儡進階路線圖】
+  ・人界：曲魂（4 階進化）→ 大衍古傀（大晉・千竹教／大衍宗）→ 銀罡傀儡／天煞魔屍／五子同心魔（以魔匣／魔幡／煉魔圖譜祭煉）。
+  ・靈界：魔晶傀儡（地淵／魔劫，支援重斬／盾牆陣型）→ 蟹道人（雷鳴／真靈高階偽仙傀儡）。
+  ・仙界：金仙傀儡／聖傀門高階仙傀（北寒・聖傀門／冥寒仙府 Event 06）。
+【神識海被動】寄宿「大衍神君神念碎片」（spirit bind）可令三槽傀儡攻防額外 +15%。
+`;
+    }
+    return '';
+  },
+
   // ---------- v100：修仙主題導引、首次情境提示、aura 橫幅 ----------
   topic(p, arg) {
     const raw = String(arg || '').trim();
     if (!raw) return null;
     const low = raw.toLowerCase();
     const w = this.world;
-    const alias = { spirit: 'pet', '靈獸': 'pet', '神識海': 'spirit', '修仙': 'xiuxian', '靈根': 'linggen', '掌天瓶': 'bottle', '法寶': 'fabao', '化身': 'deploy', '境界': 'realm', '飛昇': 'ascend' };
+    const alias = { spirit: 'pet', '靈獸': 'pet', '神識海': 'spirit', '修仙': 'xiuxian', '靈根': 'linggen', '掌天瓶': 'bottle', '法寶': 'fabao', '法宝': 'fabao', '化身': 'deploy', '傀儡': 'puppet', '曲魂': 'quhun', '雙修': 'partner', '双修': 'partner', '道侶': 'partner', '道侣': 'partner', '境界': 'realm', '飛昇': 'ascend' };
     if (w?.pureLingjie) {
       // v129：純三界先處理位面專屬主題（guide renjie／xianjie 與依位面切換的 guide sects）。
       if (/^(sects|sect|師門|師門一覽|勢力|势力)$/i.test(low) || /^(sects|師門|勢力)\s+/i.test(raw)) {
@@ -678,6 +746,10 @@ ${mhLines}
       }
       if (/^(renjie|人界|人界篇)$/i.test(low)) { this.checkHints?.(p); return this.renjieTopic(p); }
       if (/^(xianjie|仙界|仙界篇)$/i.test(low)) { this.checkHints?.(p); return this.xianjieTopic(p); }
+      if (/^(fabao|法寶|法宝|本命法寶|本命法宝|輪盤|轮盘)$/i.test(low)) { this.checkHints?.(p); return this.sanjieTopicText('fabao'); }
+      if (/^(partner|雙修|双修|道侶|道侣|女修|顛鳳|颠凤)$/i.test(low)) { this.checkHints?.(p); return this.sanjieTopicText('partner'); }
+      if (/^(puppet|傀儡|操縱實體|人偶)$/i.test(low)) { this.checkHints?.(p); return this.sanjieTopicText('puppet'); }
+      if (/^(quhun|曲魂)$/i.test(low)) { this.checkHints?.(p); return this.sanjieTopicText('quhun'); }
     }
     const lkey = LINGJIE_TOPIC_ALIASES[raw] || LINGJIE_TOPIC_ALIASES[low] || (LINGJIE_HELP_TOPICS[low] ? low : null);
     if (lkey && LINGJIE_HELP_TOPICS[lkey]) {
@@ -695,9 +767,9 @@ ${mhLines}
         if (plane === 'xianjie') return '【仙界靈氣】\n仙界 aura＝xian_qi（仙靈之氣）：真仙至道祖五階、仙元石、仙器與無常盟暗網全面開啟。\n（即時狀態：realm aura；查看境界：realm；主線：quest）\n';
         return '【靈界靈氣】\n靈界八板塊靈氣充盈，aura＝spirit_rich（靈界淨土）：靈根吸納、掌天瓶、法寶輪盤、傀儡、靈獸神識海與完整《驚蟄十二變》全面開啟。\n（即時狀態：realm aura；查看境界：realm；法體雙修：body）\n';
       }
-      if (/^(deploy|化身|傀儡|操縱實體)$/i.test(low)) return '【靈界化身與操縱實體三槽】\ndeploy 看可部署清單；deploy 1|2|3 <單位> 部署、deploy recall <1|2|3|all> 收回、slots 看三槽獨立 HP；avatar mode <攻伐|替劫> 切換模式（預設攻伐）。\n可部署：天煞魔屍、大衍古傀、銀罡傀儡、蟹道人；五子同心魔是「操縱類實體」：以五子魔匣溫養、魔幡號令，持有《五子同心魔》煉魔圖譜或魔匣、魔幡即可祭煉解鎖，deploy 2 五子同心魔只佔 1 槽，於回合中由實體自行施展「五魔合擊」（不需角色技能、不靠角色武器）。攻伐模式全力出擊；替劫模式降為七成威力並以實體獨立 HP 最多代主人承受 35% 傷害。\n舊《五子同心魔》秘笈／卷軸已改為煉魔圖譜，不是技能書；角色不會習得名為五子同心魔的法術。\n（相關：deploy、slots、avatar、help deploy、guide yuanci）\n';
+      if (/^(deploy|化身)$/i.test(low)) return this.sanjieTopicText('puppet');
       if (/^(yuanci|元磁|元磁神光)$/i.test(low)) return w.d.lingjie?.yuanciText?.(p) || '【元磁神光・機緣秘術】須五行靈根、元磁神山或元磁神光玉簡，或本傳天星宮飛昇繼承；輸入 lingjie yuanci 查詢／參悟。\n';
-      p?.tell?.('{CYN}（未知主題；三界版可用：guide renjie／xianjie／sects／lingjie／features／next／realm／aura／deploy；靈界續作另見 jingzhe／wash／maliang）{NOR}\n');
+      p?.tell?.('{CYN}（未知主題；三界版可用：guide renjie／xianjie／lingjie／sects／fabao／partner／puppet／quhun／features／next／realm／aura／deploy；靈界續作另見 jingzhe／wash／maliang）{NOR}\n');
       return null;
     }
     const key = XIUXIAN_TOPICS[low] ? low : (alias[raw] || alias[low] || low);

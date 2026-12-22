@@ -1,3 +1,5 @@
+import { Npc } from '../entity.js';
+import { REALMS, realmIndexOfLevel } from '../realms.js';
 import { RENJIE_WOMEN, RENJIE_WOMAN_BY_ID } from '../content/renjie-sects.js';
 import { LINGJIE_WOMEN, LINGJIE_WOMAN_BY_ID, LINGJIE_STYLE_LABELS } from '../content/lingjie-abyss.js';
 import { XIANJIE_WOMEN, XIANJIE_WOMAN_BY_ID, XIANJIE_STYLE_LABELS } from '../content/xianjie-minghan.js';
@@ -10,6 +12,7 @@ export const DIANFENG_TIERS = Object.freeze([
 ]);
 export const PARTNER_ACTIVE_LIMIT = 3;
 export const PARTNER_BENCH_PASSIVE = 0.30;
+export const PARTNER_EQUIP_SLOTS = Object.freeze(['weapon', 'body', 'head', 'feet', 'hands', 'accessory']);
 export const DIANFENG_MANUAL = 'renjie/dianfeng-peiyuan-gong-yujian';
 export const PARTNER_WOMEN = Object.freeze([...RENJIE_WOMEN, ...LINGJIE_WOMEN, ...XIANJIE_WOMEN]);
 export const PARTNER_WOMAN_BY_ID = Object.freeze({ ...RENJIE_WOMAN_BY_ID, ...LINGJIE_WOMAN_BY_ID, ...XIANJIE_WOMAN_BY_ID });
@@ -21,7 +24,22 @@ function baseName(name) {
 function levelOfWorld(p) {
   const raw = p?.world?.d?.leveling?.levelOf?.(p) ?? p?.level;
   const n = Number(raw);
-  return Number.isFinite(n) ? n : 1;
+  return Number.isFinite(n) ? Math.max(1, Math.round(n)) : 1;
+}
+
+function slotNameOf(slot) {
+  return ({ weapon: '武器', body: '身甲', head: '頭冠', feet: '靴履', hands: '護手', accessory: '飾品' })[slot] || slot;
+}
+
+function normalizeEquipSlot(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (/^(weapon|武器|兵|法器|劍|刀|棍|鞭|杖)$/.test(s)) return 'weapon';
+  if (/^(body|armor|robe|身甲|法袍|道袍|衣|甲|衣服)$/.test(s)) return 'body';
+  if (/^(head|crown|hat|頭冠|頭|冠|帽)$/.test(s)) return 'head';
+  if (/^(feet|boots|shoes|靴履|靴|鞋|履)$/.test(s)) return 'feet';
+  if (/^(hands|gloves|護手|手|手套|拳套)$/.test(s)) return 'hands';
+  if (/^(accessory|belt|ring|jade|飾品|佩飾|玉帶|護腕|配飾)$/.test(s)) return 'accessory';
+  return PARTNER_EQUIP_SLOTS.includes(s) ? s : null;
 }
 
 export function resolvePartnerWoman(ref, p = null) {
@@ -51,7 +69,11 @@ export default {
     if (!s.roster || typeof s.roster !== 'object' || Array.isArray(s.roster)) s.roster = {};
     if (!Array.isArray(s.active)) s.active = [];
     if (!Array.isArray(s.bench)) s.bench = [];
-    for (const id of Object.keys(s.roster)) if (!PARTNER_WOMAN_BY_ID[id]) delete s.roster[id];
+    for (const id of Object.keys(s.roster)) {
+      if (!PARTNER_WOMAN_BY_ID[id]) { delete s.roster[id]; continue; }
+      const rec = s.roster[id];
+      if (!rec.equip || typeof rec.equip !== 'object' || Array.isArray(rec.equip)) rec.equip = {};
+    }
     s.active = [...new Set(s.active.filter((id) => s.roster[id]))].slice(0, PARTNER_ACTIVE_LIMIT);
     s.bench = [...new Set(s.bench.filter((id) => s.roster[id] && !s.active.includes(id)))];
     return s;
@@ -91,9 +113,11 @@ export default {
     }
     F.consumeItem(p, DIANFENG_MANUAL, 1);
     s.learned = true;
+    this.world?.d?.ui?.push?.(p, 'partner');
     return { ok: true, tier: this.tierOf(p), text: `已修成《顛鳳培元功》！目前第 ${Math.max(1, this.tierOf(p))} 重，隨行女修功力反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.10) * 100)}%。` };
   },
 
+  // 解除已收錄道侶位面鎖頂：凡已收錄者皆隨主人跨界飛昇同步成長至 L4599。
   sync(p) {
     const s = this.ensure(p);
     if (!s) return;
@@ -102,8 +126,225 @@ export default {
       const w = PARTNER_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w || !rec) continue;
-      rec.level = Math.max(w.level, Math.min(w.xianjie ? 4599 : w.lingjie ? 2026 : 1110, L));
+      rec.level = Math.max(w.level, Math.min(4599, L));
     }
+  },
+
+  // ── 道侶裝備系統（weapon / body / head / feet / hands / accessory）──
+  gearBonusOf(rec) {
+    const out = { dmg: 0, dmgPct: 0, ac: 0, hp: 0, ward: 0, count: 0 };
+    const equip = rec?.equip;
+    if (!equip || typeof equip !== 'object') return out;
+    const I = this.world?.d?.items;
+    for (const data of Object.values(equip)) {
+      if (!data) continue;
+      out.count++;
+      const it = I?.fromJSON ? I.fromJSON(data) : data;
+      if (!it) continue;
+      if (it.weapon) out.dmg += I?.weaponDamage ? I.weaponDamage(it) : (Number(it.weapon.damage) || 0);
+      if (it.armor) out.ac += I?.armorAc ? I.armorAc(it) : (Number(it.armor.ac) || 0);
+      if (it.mods?.dmgPct) out.dmgPct += Number(it.mods.dmgPct) || 0;
+      if (it.mods?.hp) out.hp += Number(it.mods.hp) || 0;
+      if (it.mods?.ward) out.ward += Number(it.mods.ward) || 0;
+    }
+    return out;
+  },
+
+  totalGearBonus(p) {
+    const s = this.ensure(p);
+    const out = { dmg: 0, dmgPct: 0, ac: 0, hp: 0, ward: 0, count: 0 };
+    if (!s) return out;
+    for (const id of s.active) {
+      const g = this.gearBonusOf(s.roster[id]);
+      out.dmg += g.dmg; out.dmgPct += g.dmgPct; out.ac += g.ac; out.hp += g.hp; out.ward += g.ward; out.count += g.count;
+    }
+    return out;
+  },
+
+  _findInvItem(p, itemRef) {
+    const raw = String(itemRef || '').trim();
+    if (!raw) return null;
+    if (raw.startsWith('@')) {
+      const uid = Number(raw.slice(1));
+      return (p.inv || []).find((it) => it && it.uid === uid && (it.weapon || it.armor)) || null;
+    }
+    const low = raw.toLowerCase();
+    return (p.inv || []).find((it) => it && (it.weapon || it.armor) && !it.equipped && (it.name === raw || (it.ids || []).some((x) => String(x).toLowerCase() === low) || (it.protoId || '').toLowerCase() === low || (it.protoId || '').toLowerCase().endsWith('/' + low)))
+      || (p.inv || []).find((it) => it && (it.weapon || it.armor) && !it.equipped && (it.name || '').includes(raw))
+      || null;
+  },
+
+  equipPartner(p, partnerRef, itemRef) {
+    const s = this.ensure(p);
+    if (!s) return { ok: false, error: '只有修士本人能為道侶配裝。' };
+    this.sync(p);
+    const w = resolvePartnerWoman(partnerRef, p);
+    if (!w || !s.roster[w.id]) {
+      const msg = `尚未收錄道侶「${partnerRef}」。`;
+      return { ok: false, error: msg };
+    }
+    const rec = s.roster[w.id];
+    const it = this._findInvItem(p, itemRef);
+    if (!it) return { ok: false, error: `背包中找不到可裝備的「${itemRef}」（須先卸下玩家自身穿戴）。` };
+    if (it.equipped) return { ok: false, error: `請先卸下${it.name}再交給道侶。` };
+    const I = this.world?.d?.items;
+    const slot = it.weapon ? 'weapon' : (it.armor?.slot || null);
+    if (!slot || !PARTNER_EQUIP_SLOTS.includes(slot)) {
+      return { ok: false, error: `${it.name}不是可穿戴的武器或防具。` };
+    }
+    const need = I ? I.reqRealm(it) : 0;
+    const partnerRealm = realmIndexOfLevel(rec.level || w.level || 1);
+    if (partnerRealm < need) {
+      const needName = REALMS[need]?.name || `境界${need}`;
+      return { ok: false, error: `道侶境界不足（需${needName}期；${baseName(w.name)}目前 L${rec.level}），${it.name}已留在背包中。` };
+    }
+    rec.equip ||= {};
+    // 若該部位已有裝備，退回背包（0 吞裝）
+    let returned = null;
+    if (rec.equip[slot]) {
+      const old = I?.fromJSON ? I.fromJSON(rec.equip[slot]) : null;
+      if (old) { old.equipped = null; old.moveTo?.(p); returned = old.name; }
+    }
+    const snap = it.toJSON ? it.toJSON() : { p: it.protoId, name: it.name };
+    if (!snap.name) snap.name = it.name;
+    snap.equipped = null;
+    it.moveTo?.(null);
+    rec.equip[slot] = snap;
+    this.syncEntities(p);
+    this.world?.d?.ui?.push?.(p, 'partner');
+    this.world?.d?.ui?.push?.(p, 'inv');
+    const msg = `已為道侶【${baseName(w.name)}】裝備【${slotNameOf(slot)}】${it.name}${returned ? `（原${returned}已退回背包）` : ''}。`;
+    return { ok: true, slot, item: it.name, returned, msg };
+  },
+
+  unequipPartner(p, partnerRef, slotRef) {
+    const s = this.ensure(p);
+    if (!s) return { ok: false, error: '只有修士本人能操作道侶裝備。' };
+    const w = resolvePartnerWoman(partnerRef, p);
+    if (!w || !s.roster[w.id]) return { ok: false, error: `尚未收錄道侶「${partnerRef}」。` };
+    const rec = s.roster[w.id];
+    rec.equip ||= {};
+    const rawSlot = String(slotRef || '').trim();
+    if (/^(all|全部)$/i.test(rawSlot)) {
+      const names = [];
+      for (const [sl, data] of Object.entries(rec.equip)) {
+        const it = this.world?.d?.items?.fromJSON?.(data);
+        if (it) { it.equipped = null; it.moveTo?.(p); names.push(it.name); }
+        delete rec.equip[sl];
+      }
+      this.syncEntities(p);
+      this.world?.d?.ui?.push?.(p, 'partner');
+      this.world?.d?.ui?.push?.(p, 'inv');
+      return { ok: true, returned: names, msg: names.length ? `已卸下【${baseName(w.name)}】全部裝備：${names.join('、')}，均已退回背包。` : `${baseName(w.name)}身上沒有穿戴任何裝備。` };
+    }
+    const slot = normalizeEquipSlot(rawSlot);
+    if (!slot || !rec.equip[slot]) {
+      return { ok: false, error: `${baseName(w.name)}的【${slot ? slotNameOf(slot) : rawSlot}】部位目前是空的。` };
+    }
+    const it = this.world?.d?.items?.fromJSON?.(rec.equip[slot]);
+    delete rec.equip[slot];
+    if (it) { it.equipped = null; it.moveTo?.(p); }
+    this.syncEntities(p);
+    this.world?.d?.ui?.push?.(p, 'partner');
+    this.world?.d?.ui?.push?.(p, 'inv');
+    const msg = `已卸下【${baseName(w.name)}】的【${slotNameOf(slot)}】${it?.name || '裝備'}，已完整退回背包。`;
+    return { ok: true, slot, item: it?.name || null, msg };
+  },
+
+  // ── 房間實體化（比照 fatima.js：跟隨移動、look 顯示、點擊查看、不參與誤傷）──
+  despawnEntities(p) {
+    if (!p) return;
+    const list = Array.isArray(p.partnerNpcs) ? p.partnerNpcs : [];
+    for (const npc of list) {
+      p.followers = (p.followers || []).filter((x) => x !== npc);
+      this.world?.removeLiving?.(npc);
+    }
+    p.partnerNpcs = [];
+  },
+
+  syncEntities(p) {
+    const w = this.world;
+    if (!p?.isPlayer || !w || !p.room?.()) return;
+    const s = this.ensure(p);
+    if (!s || p.ghost) { this.despawnEntities(p); return; }
+    this.sync(p);
+    const activeSet = new Set(s.active);
+    p.partnerNpcs = Array.isArray(p.partnerNpcs) ? p.partnerNpcs : [];
+    // 移除已不再隨行或已切換後備的實體
+    for (const npc of [...p.partnerNpcs]) {
+      if (!activeSet.has(npc.partnerId) || !npc.env) {
+        p.followers = (p.followers || []).filter((x) => x !== npc);
+        w.removeLiving?.(npc);
+        p.partnerNpcs = p.partnerNpcs.filter((x) => x !== npc);
+      }
+    }
+    const room = p.room();
+    for (const id of s.active) {
+      const def = PARTNER_WOMAN_BY_ID[id];
+      const rec = s.roster[id];
+      if (!def || !rec) continue;
+      const nm = baseName(def.name);
+      const disp = `${nm}`;
+      let npc = p.partnerNpcs.find((x) => x.partnerId === id);
+      if (!npc) {
+        npc = new Npc(w, {
+          id: null, name: disp,
+          ids: [id, nm, 'partner', '道侶', `partner-${id}`],
+          gender: 'female', level: rec.level || def.level,
+          flags: ['nosave', 'nokill', 'companion'],
+          desc: `${p.name}的雙修道侶・${nm}（${def.title || '道侶'}）。`,
+        });
+        npc.isPartner = true;
+        npc.isCompanion = true;
+        npc.partnerId = id;
+        npc.owner = p;
+        npc.leader = p;
+        npc.flags.add('nokill');
+        npc.flags.add('nosave');
+        npc.flags.add('companion');
+        if (!p.followers.includes(npc)) p.followers.push(npc);
+        p.partnerNpcs.push(npc);
+        w.livings.add(npc);
+        npc.moveTo(room);
+      } else {
+        npc.name = disp;
+        npc.level = rec.level || def.level;
+        npc.desc = `${p.name}的雙修道侶・${nm}（${def.title || '道侶'}）。`;
+        if (npc.room() !== room) npc.moveTo(room);
+      }
+    }
+  },
+
+  followPartners(p) {
+    if (!p?.isPlayer || p.ghost) return;
+    this.syncEntities(p);
+  },
+
+  inspectText(p, id) {
+    const s = this.ensure(p);
+    const def = PARTNER_WOMAN_BY_ID[id];
+    const rec = s?.roster?.[id];
+    if (!def || !rec) return '找不到該位道侶資訊。\n';
+    this.sync(p);
+    const nm = baseName(def.name);
+    const isActive = s.active.includes(id);
+    const style = this.styleOf(id);
+    const tier = this.tierInfo(p);
+    const mul = this.tierOf(p) >= 2 ? (Number(rec.mul) || Number(def.mul) || 1) : 1;
+    const pct = tier ? Math.round(tier.pct * 100 * mul * (isActive ? 1 : PARTNER_BENCH_PASSIVE) * 10) / 10 : 0;
+    const eqLines = PARTNER_EQUIP_SLOTS.map((sl) => {
+      const d = rec.equip?.[sl];
+      return `    ${slotNameOf(sl)}：${d ? d.name : '（空）'}`;
+    });
+    return [
+      `{HIM}◎ 道侶詳情：${nm}（${def.title || '道侶'}）◎{NOR}`,
+      `  歸屬：${p.name}的道侶｜狀態：${isActive ? '隨行出戰' : '後備欄'}｜同步等級：L${rec.level}`,
+      `  體質：${def.body || '—'}（×${def.mul}）｜流派：${style?.style || '—'}${style?.skill ? `｜主動：${style.skill}` : ''}`,
+      `  反哺：+${pct}%（${isActive ? '100% 隨行' : '30% 後備'}）`,
+      '  穿戴裝備：',
+      ...eqLines,
+      `  快捷：partner bench ${id}｜partner active ${id}｜partner equip ${id} <裝備>｜partner unequip ${id} <部位>`,
+    ].join('\n') + '\n';
   },
 
   dualcult(p, ref = '') {
@@ -133,11 +374,15 @@ export default {
       id: w.id, name: baseName(w.name), baseLevel: w.level, level: Math.max(w.level, this.levelOf(p)),
       mul: w.mul, special: !!w.special, body: w.body,
       style: styleSrc.style || null, styleKey: styleSrc.styleKey || null,
-      skill: styleSrc.skill || null, pool: w.lingjie ? 'lingjie' : w.xianjie ? 'xianjie' : 'renjie', at: Date.now(),
+      skill: styleSrc.skill || null, pool: w.lingjie ? 'lingjie' : w.xianjie ? 'xianjie' : 'renjie',
+      equip: {}, at: Date.now(),
     };
     if (s.active.length < PARTNER_ACTIVE_LIMIT) s.active.push(w.id);
     else s.bench.push(w.id);
     this.sync(p);
+    this.syncEntities(p);
+    this.world?.d?.ui?.push?.(p, 'partner');
+    this.world?.d?.login?.sendRoom?.(p);
     const where = s.active.includes(w.id) ? `隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）` : '後備欄（背景被動）';
     const styleTag = styleSrc.style ? `，流派【${styleSrc.style}】` : '';
     return `已與【${baseName(w.name)}】（${w.title}，非掌門${styleTag}）雙修結侶！收錄至${where}；《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.10) * 100)}%，體質加乘 ×${w.mul}。\n`;
@@ -154,6 +399,9 @@ export default {
     if (s.active.length >= PARTNER_ACTIVE_LIMIT) swapped = s.active.shift();
     s.active.push(w.id);
     if (swapped) s.bench.push(swapped);
+    this.syncEntities(p);
+    this.world?.d?.ui?.push?.(p, 'partner');
+    this.world?.d?.login?.sendRoom?.(p);
     return `隨行雙修位已設為【${baseName(w.name)}】（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）${swapped ? `；${baseName(PARTNER_WOMAN_BY_ID[swapped]?.name || swapped)} 替換轉入後備欄（被動 30%）` : ''}。\n`;
   },
 
@@ -165,7 +413,10 @@ export default {
     if (s.bench.includes(w.id)) return `${baseName(w.name)}已在後備欄（背景被動 30%）。\n`;
     s.active = s.active.filter((id) => id !== w.id);
     if (!s.bench.includes(w.id)) s.bench.push(w.id);
-    return `已將【${baseName(w.name)}】替換轉入靈寵後備欄：不佔出戰位，持續提供背景被動加成（30%${this.tierOf(p) >= 4 ? '，道侶圓滿後備光環 ×1.30' : ''}）；可隨時 partner active ${w.id} 輪換。\n`;
+    this.syncEntities(p);
+    this.world?.d?.ui?.push?.(p, 'partner');
+    this.world?.d?.login?.sendRoom?.(p);
+    return `已將【${baseName(w.name)}】替換轉入後備欄：不佔出戰位，持續提供背景被動加成（30%${this.tierOf(p) >= 4 ? '，道侶圓滿後備光環 ×1.30' : ''}）；已穿裝備保留在身，可隨時 partner active ${w.id} 輪換。\n`;
   },
 
   /**
@@ -214,15 +465,21 @@ export default {
   outgoingMultiplier(a, t, cat) {
     if (!a?.isPlayer) return 1;
     const b = this.bonus(a);
-    if (!b.totalPct) return 1;
-    return 1 + Math.min(0.6, (b.totalPct / 100) * 0.6);
+    const g = this.totalGearBonus(a);
+    let m = 1;
+    if (b.totalPct) m += Math.min(0.6, (b.totalPct / 100) * 0.6);
+    if (g.dmg > 0 || g.dmgPct > 0) m += Math.min(0.45, g.dmg * 0.001 + g.dmgPct * 0.005);
+    return m;
   },
 
   incomingMultiplier(t, a, opts = {}) {
     if (!t?.isPlayer) return 1;
     const b = this.bonus(t);
-    if (!b.totalPct) return 1;
-    return Math.max(0.7, 1 - Math.min(0.3, (b.totalPct / 100) * 0.3));
+    const g = this.totalGearBonus(t);
+    let m = 1;
+    if (b.totalPct) m -= Math.min(0.3, (b.totalPct / 100) * 0.3);
+    if (g.ac > 0 || g.ward > 0) m -= Math.min(0.25, g.ac * 0.0012 + g.ward * 0.004);
+    return Math.max(0.6, m);
   },
 
   maxNeiliMult(p) {
@@ -246,7 +503,11 @@ export default {
   },
 
   stylesText() {
-    const lines = ['══════ 靈界雙修池・六大流派（全非掌門）══════'];
+    const lines = [`══════ 人界雙修池・${RENJIE_WOMEN.length} 位（全非掌門，可隨主人飛昇同步突破至 L4599）══════`];
+    for (const w of RENJIE_WOMEN) {
+      lines.push(`  ・【${baseName(w.name)}】L${w.level}×${w.mul}｜稱號：${w.title || '道侶'}｜體質：${w.body || '凡軀'}｜駐地：${w.room}`);
+    }
+    lines.push('══════ 靈界雙修池・六大流派（全非掌門）══════');
     for (const w of LINGJIE_WOMEN) {
       lines.push(`  ・【${baseName(w.name)}】L${w.level}×${w.mul}｜流派：${w.style}（${LINGJIE_STYLE_LABELS[w.styleKey] || w.style}）｜主動：${w.skill}｜技能樹：${(w.skillTree || []).join('／')}`);
       lines.push(`　　共存後備被動：${w.passive}`);
@@ -256,26 +517,31 @@ export default {
       lines.push(`  ・【${baseName(w.name)}】L${w.level}×${w.mul}｜流派：${w.style}（${XIANJIE_STYLE_LABELS[w.styleKey] || w.style}）｜主動：${w.skill}｜技能樹：${(w.skillTree || []).join('／')}｜解鎖：${String(w.requireFlag || '').toUpperCase()}`);
       lines.push(`　　共存後備被動：${w.passive}`);
     }
-    lines.push('  指令：dualcult <女角> 收錄｜partner active／bench 輪換｜partner style <女角> 查看流派技能樹。');
+    lines.push('  指令：dualcult <女角> 收錄｜partner active／bench 輪換｜partner equip/unequip 換裝｜partner style <女角> 查看流派技能樹。');
     return lines.join('\n') + '\n';
   },
 
   statusText(p) {
     const s = this.ensure(p);
     const b = this.bonus(p);
+    const g = this.totalGearBonus(p);
     const L = this.levelOf(p);
-    const nameOf = (id) => baseName(PARTNER_WOMAN_BY_ID[id]?.name || id);
+    const nameOf = (id) => {
+      const rec = s.roster[id];
+      const eq = Object.keys(rec?.equip || {}).length;
+      return `${baseName(PARTNER_WOMAN_BY_ID[id]?.name || id)}(L${rec?.level || 1}${eq ? `・裝${eq}` : ''})`;
+    };
     const lines = [
       '══════ 女修雙修系統・《顛鳳培元功》══════',
       `  心法：${s.learned ? `已修成（第 ${Math.max(1, b.tier)} 重${b.tierName ? `・${b.tierName}` : ''}）` : '未修成（partner learn 消耗《顛鳳培元功》玉簡，需 L230+）'}`,
       `  境界 ${L}：${b.tier ? `反哺比例 ${Math.round((DIANFENG_TIERS.find((t) => t.tier === b.tier)?.pct || 0) * 100)}%（特殊體質第 2 重起 ×1.25–1.4）` : '未達第一重 L230'}`,
-      `  隨行雙修位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）：${s.active.map(nameOf).join('、') || '（空）'}｜總反哺 ${b.activePct}%`,
-      `  後備靈寵欄（${s.bench.length}）：${s.bench.map(nameOf).join('、') || '（空）'}｜背景被動 30% 合計 ${b.benchPct}%${b.tier >= 4 ? '（道侶圓滿後備光環 ×1.30）' : ''}`,
-      `  合計功力加乘：+${b.totalPct}%（攻擊／法力上限同步增幅；戰鬥攻防已套用）`,
-      `  可收錄女角（17 位全非掌門）：${RENJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
-      `  靈界雙修池（6 位・L1350–L1820・流派：忘情訣／大乘冰魄／魔道／鬼道／修羅蛛／空魚族）：${LINGJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul}・${w.style})`).join('、')}`,
-      `  仙界雙修池（${XIANJIE_WOMEN.length} 位・L${Math.min(...XIANJIE_WOMEN.map((w) => w.level))}–L${Math.max(...XIANJIE_WOMEN.map((w) => w.level))}・全非掌門・隨仙界劇情解鎖）：${XIANJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul}・${w.style})`).join('、')}`,
-      '  指令：partner learn｜dualcult <女角／id>｜partner active <女角>｜partner bench <女角>｜partner styles｜partner status。',
+      `  隨行雙修位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）：${s.active.map(nameOf).join('、') || '（空）'}｜總反哺 ${b.activePct}%${g.count ? `｜裝備協戰 攻+${g.dmg}／甲+${g.ac}` : ''}`,
+      `  後備欄（${s.bench.length}）：${s.bench.map(nameOf).join('、') || '（空）'}｜背景被動 30% 合計 ${b.benchPct}%${b.tier >= 4 ? '（道侶圓滿後備光環 ×1.30）' : ''}`,
+      `  合計功力加乘：+${b.totalPct}%（攻擊／法力上限同步增幅；戰鬥攻防已套用；已收錄道侶隨主人飛昇同步突破至 L4599）`,
+      `  人界雙修池（${RENJIE_WOMEN.length} 位全非掌門）：${RENJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
+      `  靈界雙修池（${LINGJIE_WOMEN.length} 位・L1350–L1820）：${LINGJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul}・${w.style})`).join('、')}`,
+      `  仙界雙修池（${XIANJIE_WOMEN.length} 位・L${Math.min(...XIANJIE_WOMEN.map((w) => w.level))}–L${Math.max(...XIANJIE_WOMEN.map((w) => w.level))}）：${XIANJIE_WOMEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul}・${w.style})`).join('、')}`,
+      '  指令：partner learn｜dualcult <女角／id>｜partner active/bench <女角>｜partner equip <女角> <裝備>｜partner unequip <女角> <部位|all>｜partner styles。',
     ];
     return lines.join('\n') + '\n';
   },
@@ -298,9 +564,24 @@ export default {
       if (!info) return `沒有「${rest || raw}」這位雙修女角。\n`;
       return `【${info.name}】流派：${info.style || '（未標記）'}${info.styleLabel ? `（${info.styleLabel}）` : ''}｜主動技能：${info.skill || '無'}｜技能樹：${(info.skillTree || []).join('、') || '無'}\n  共存後備被動：${info.passive || '無'}\n  共鳴：${info.dualBonus || '無'}\n`;
     }
+    if (/^(inspect|view|查看|詳情)$/i.test(head)) {
+      const w = resolvePartnerWoman(rest, p);
+      if (!w || !s.roster[w.id]) return `尚未收錄「${rest}」。\n`;
+      return this.inspectText(p, w.id);
+    }
+    if (/^(equip|裝備|装备|穿戴)$/i.test(head)) {
+      if (parts.length < 3) return '用法：partner equip <道侶> <裝備>。\n';
+      const r = this.equipPartner(p, parts[1], parts.slice(2).join(' '));
+      return (r.ok ? r.msg : r.error) + '\n';
+    }
+    if (/^(unequip|卸下|脫下|脱下)$/i.test(head)) {
+      if (parts.length < 3) return '用法：partner unequip <道侶> <部位|all>。\n';
+      const r = this.unequipPartner(p, parts[1], parts.slice(2).join(' '));
+      return (r.ok ? r.msg : r.error) + '\n';
+    }
     if (/^(active|出戰|出战|隨行|随行)$/i.test(head)) return rest ? this.setActive(p, rest) : this.statusText(p);
     if (/^(bench|後備|后备|替補|替补)$/i.test(head)) return rest ? this.setBench(p, rest) : this.statusText(p);
     if (/^(dualcult|雙修|双修|收錄|收录)$/i.test(head)) return this.dualcult(p, rest);
-    return `用法：partner [status]｜partner learn｜partner styles｜partner style <女角>｜partner active <女角>｜partner bench <女角>｜dualcult <女角>。\n`;
+    return `用法：partner [status]｜partner learn｜partner styles｜partner style <女角>｜partner active/bench <女角>｜partner equip <女角> <裝備>｜partner unequip <女角> <部位|all>｜dualcult <女角>。\n`;
   },
 };

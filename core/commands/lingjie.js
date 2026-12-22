@@ -79,12 +79,14 @@ export default [
   },
   {
     name: 'partner', aliases: ['雙修', '双修', '道侶', '道侣', '女修'], free: true,
-    usage: 'partner [status|learn|active <女角>|bench <女角>] | dualcult <女角>',
-    help: '《顛鳳培元功》女修雙修系統：partner learn 修成心法（消耗玉簡、L230+）；dualcult <女角> 收錄 15 位非掌門女角；partner active <女角> 最多 3 人隨行出戰；partner bench <女角> 轉入後備欄提供 30% 背景被動。四重反哺 10%→18%→25%→35%（L230/459/666/987），特殊體質（南宮婉、紫靈、樂上師、梅凝等）×1.25–1.4。',
+    usage: 'partner [status|learn|active <女角>|bench <女角>|equip <女角> <裝備>|unequip <女角> <部位|all>|inspect <女角>] | dualcult <女角>',
+    help: '《顛鳳培元功》女修雙修系統：partner learn 修成心法（消耗玉簡、L230+）；dualcult <女角> 收錄三界非掌門女修；partner active <女角> 最多 3 人隨行出戰（房間實體化協戰＋可穿戴武器與防具）；partner bench <女角> 轉入後備欄提供 30% 背景被動。四重反哺 10%→18%→25%→35%（L230/459/666/987），已收錄道侶隨主人飛昇同步突破至 L4599。',
     fn(me, arg, w) {
       const P = w.d.partner;
       if (!P) return me.tell('雙修系統尚未開啟。\n');
-      return me.tell(P.command(me, arg));
+      const out = P.command(me, arg);
+      w.d.ui?.push?.(me, 'partner');
+      return me.tell(out);
     },
   },
   {
@@ -94,7 +96,9 @@ export default [
     fn(me, arg, w) {
       const P = w.d.partner;
       if (!P) return me.tell('雙修系統尚未開啟。\n');
-      return me.tell(P.dualcult(me, arg));
+      const out = P.dualcult(me, arg);
+      w.d.ui?.push?.(me, 'partner');
+      return me.tell(out);
     },
   },
   {
@@ -120,11 +124,13 @@ export default [
   {
     name: 'quhun', aliases: ['曲魂'], free: true,
     usage: 'quhun [status|upgrade|deploy|recall]',
-    help: '人界開局跟班曲魂：玄骨上人強化進化鏈（凡軀鐵屍→血煉曲魂→玄骨煞妖曲魂→血煞魔屍曲魂），主動承擔 30% 近戰傷害；也可 deploy <1-3> 曲魂。',
+    help: '人界開局跟班曲魂：玄骨上人強化進化鏈（凡軀鐵屍→血煉曲魂→玄骨煞妖曲魂→血煞魔屍曲魂），隨主人同步等級成長並主動承擔 30% 近戰傷害；也可 deploy <1-3> 曲魂。',
     fn(me, arg, w) {
       const R = w.d.renjie;
       if (!R) return me.tell('曲魂系統尚未開啟。\n');
-      return me.tell(R.quhun(me, arg));
+      const out = R.quhun(me, arg);
+      w.d.ui?.push?.(me, 'puppet');
+      return me.tell(out);
     },
   },
   {

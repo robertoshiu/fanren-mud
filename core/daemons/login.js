@@ -182,6 +182,8 @@ export default {
     room.broadcast(`${p.name}連線進入這個世界。\n`, p);
     w.d.move.look(p);
     w.d.fatima?.onLogin(p);
+    w.d.fanren?.syncPuppetEntities?.(p);
+    w.d.partner?.syncEntities?.(p);
     w.d.social?.onLogin(p);
     w.d.social?.notifyFriends(p, true);
     if (p.unequipped?.length) {
@@ -228,6 +230,8 @@ export default {
       try { w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }
       try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch { /* 原著劇情同步為選配 */ }
     }
+    w.d.fanren?.syncPuppetEntities?.(p);
+    w.d.partner?.syncEntities?.(p);
     w.d.move.look(p);
     this.sendVitals(p);
     this.sendRoom(p);
@@ -251,6 +255,8 @@ export default {
     w.d.combat.stopAll(p);
     await this.save(p);
     w.d.fatima?.onLogout(p);
+    w.d.fanren?.despawnPuppetEntities?.(p);
+    w.d.partner?.despawnEntities?.(p);
     w.d.team?.leave(p, true);
     w.d.social?.notifyFriends(p, false);
     p.travelling = null;
@@ -344,6 +350,17 @@ export default {
         cmd: `portal ${po.to}`, danger: S?.dangerFor?.(p, po.to) || null,
       };
     });
+    const companions = [];
+    for (const s of (p.fanren?.slots || [])) {
+      if (!s) continue;
+      const pct = Math.max(0, Math.min(100, Math.round((s.hp / Math.max(1, s.maxHp)) * 100)));
+      companions.push({ kind: 'puppet', id: s.unit, name: s.name, label: `〈${p.name}〉的${s.name}`, hp: s.hp, maxHp: s.maxHp, pct, level: s.level || 1, cmd: `look ${s.unit}` });
+    }
+    for (const id of (p.partner?.active || [])) {
+      const rec = p.partner?.roster?.[id];
+      if (!rec) continue;
+      companions.push({ kind: 'partner', id, name: rec.name, label: `〈${p.name}〉的道侶・${rec.name}`, level: rec.level || 1, cmd: `look ${id}` });
+    }
     p.session.data('room', {
       id: room.id, num: this.roomNum(room.id), name: room.name, zone: w.zones.get(room.zone)?.name, area: room.zone,
       block: w.d.ui?.worldOf?.(room.zone) || null,
@@ -352,6 +369,7 @@ export default {
       exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
       danger: S?.exitDangers(p, room) || {},
       portals,
+      companions,
     });
     this.world.d.ui?.push(p, 'map');
     this.world.d.ui?.push(p, 'shop');

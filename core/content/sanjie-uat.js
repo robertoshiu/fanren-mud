@@ -119,15 +119,103 @@ function applySafeAndPortalFlags(w) {
 
 const roomHas = (room, flag) => !!(room?.flags?.has?.(flag) || (Array.isArray(room?.flags) && room.flags.includes(flag)));
 
-function wildRoom(w, room, portalRooms) {
+const RIGHTEOUS_SECT_ROOM_RE = /黃楓|掩月|靈獸|落雲|古劍|百巧|太一|天道盟|天星宮|天星聖山|小極宮|七玄門|天淵|青元|聖島|燭龍|蒼流|九元|天庭.*(?:core|核心|殿|門|台|宮)/i;
+const PORTAL_ROOM_RE = /portal|傳送陣|傳送坪|傳送點|傳送廣場/i;
+const EXPLICIT_WILD_EXCEPTIONS = new Set([
+  'w-lingjie-mortal/spirit-beast-woods',
+  'w-lingjie-dajin-sects/spirit-beast-deep',
+  'w-xianjie-tianting/tianting-final-battlefield',
+]);
+const EXPLICIT_SAFE_SECT_ROOMS = new Set([
+  'w-renjie-yueguo/yanyue-moon-pavilion',
+  'w-renjie-yueguo/lingshou-beast-gate',
+  'w-renjie-tiannan/luoyun-bailing-peak',
+  'w-renjie-zhengdao/taiyi-gate',
+  'w-renjie-neixinghai/tianxing-holy-mountain',
+  'w-renjie-mulan/tianzhong-secret-chamber',
+  'w-renjie-waixinghai/jiyin-prison-chamber',
+  'w-renjie-dajin/yinluo-corpse-chamber',
+  'w-renjie-dajin/tianmo-demon-domain',
+  'w-xianjie-lunhui/cross-tianting-raid-portal',
+]);
+
+export function roomHasMaster(w, room) {
   if (!room) return false;
-  if (roomHas(room, 'safe') || roomHas(room, 'city') || roomHas(room, 'shop') || roomHas(room, 'inn')) return false;
-  if (portalRooms.has(room.id)) return false;
-  if (UAT_START_ROOMS.includes(room.id)) return false;
-  return true;
+  for (const sp of room.spawns || []) {
+    if (sp.kind !== 'npc') continue;
+    if (w?.protos?.get?.(sp.id)?.master) return true;
+  }
+  if (typeof room.livings === 'function') {
+    for (const l of room.livings()) if (l?.master) return true;
+  }
+  return false;
 }
 
-// 主動怪分層配置：只標記「所有生怪房皆為野外房」的原型，避免同一怪在 safe 房出生。
+export function isForbiddenAggroRoom(w, room, portalRooms = null) {
+  if (!room) return true;
+  if (roomHas(room, 'safe') || roomHas(room, 'city') || roomHas(room, 'shop') || roomHas(room, 'inn') || roomHas(room, 'sect-hall')) return true;
+  if (portalRooms ? portalRooms.has(room.id) : (room.portals || []).length > 0) return true;
+  if ((room.portals || []).length > 0 || PORTAL_ROOM_RE.test(`${room.id || ''} ${room.name || ''}`)) return true;
+  if (UAT_START_ROOMS.includes(room.id)) return true;
+  if (EXPLICIT_SAFE_SECT_ROOMS.has(room.id)) return true;
+  if (roomHasMaster(w, room)) return true;
+  if (!EXPLICIT_WILD_EXCEPTIONS.has(room.id) && RIGHTEOUS_SECT_ROOM_RE.test(room.name || '')) return true;
+  return false;
+}
+
+function wildRoom(w, room, portalRooms) {
+  return !isForbiddenAggroRoom(w, room, portalRooms);
+}
+
+const REMOVE_FLAG = (obj, flag) => {
+  if (!obj) return false;
+  if (obj.flags instanceof Set) return obj.flags.delete(flag);
+  if (Array.isArray(obj.flags)) {
+    const i = obj.flags.indexOf(flag);
+    if (i >= 0) { obj.flags.splice(i, 1); return true; }
+  }
+  return false;
+};
+
+// 全三界硬規則：清除所有位於 safe／師尊房／正道宗門房／傳送陣房之 NPC 原型與實體的 aggressive flag。
+export function purgeForbiddenAggressive(w) {
+  const purged = [];
+  if (!w?.rooms || !w?.protos) return purged;
+  const badProtoIds = new Set();
+  for (const room of w.rooms.values()) {
+    if (!isSanjieZone(room.zone)) continue;
+    if (!isForbiddenAggroRoom(w, room)) continue;
+    for (const sp of room.spawns || []) {
+      if (sp.kind !== 'npc') continue;
+      const p = w.protos.get(sp.id);
+      if (p && (p.flags || []).includes('aggressive')) {
+        REMOVE_FLAG(p, 'aggressive');
+        delete p._uatAggressive;
+        badProtoIds.add(p.id);
+        purged.push({ room: room.id, id: p.id, name: p.name, level: p.level });
+      }
+    }
+    if (typeof room.livings === 'function') {
+      for (const l of room.livings()) {
+        if (l?.flags?.has?.('aggressive')) {
+          REMOVE_FLAG(l, 'aggressive');
+        }
+      }
+    }
+  }
+  if (badProtoIds.size) {
+    for (const l of w.livings || []) {
+      if (badProtoIds.has(l.protoId)) REMOVE_FLAG(l, 'aggressive');
+    }
+  }
+  if (w.d?.service) {
+    w.d.service._danger = null;
+    w.d.service._uatAggroZones = null;
+  }
+  return purged;
+}
+
+// 主動怪分層配置：只標記「所有生怪房皆為野外房」的原型，避免同一怪在 safe／師尊／宗門／傳送房出生。
 export function markSanjieAggressive(w) {
   const marked = [];
   const spawnRooms = new Map();
@@ -193,11 +281,34 @@ export function markSanjieAggressive(w) {
   return marked;
 }
 
+export const EXTRA_TEMPER_ROOMS = Object.freeze([
+  // 人界 4 座淬體聖地（跨 L1–L986）
+  'w-renjie-jingzhou/shenshou-garden',
+  'w-renjie-zhengdao/huanglong-spirit-valley',
+  'w-renjie-dajin/dajin-zhenguo-tower',
+  'w-renjie-beiji/xiaoji-jade-spring',
+  // 仙界 3 座高階淬體聖地（L2027–L4500）
+  'w-xianjie-beihan/cangliu-coldmarrow-hall',
+  'w-xianjie-manhuang/wanling-blood-pool',
+  'w-xianjie-huijie/xisha-source-spring',
+]);
+
+function applyTemperFlags(w) {
+  let n = 0;
+  for (const id of EXTRA_TEMPER_ROOMS) {
+    const room = w.room(id);
+    if (room && ADD_FLAG(room, 'temper')) n++;
+  }
+  return n;
+}
+
 const applied = new WeakSet();
 export function applySanjieUat(w) {
-  if (!w?.rooms || !w?.protos) return { links: 0, portalFlags: 0, safeFlags: 0, marked: [] };
+  if (!w?.rooms || !w?.protos) return { links: 0, portalFlags: 0, safeFlags: 0, temperFlags: 0, purged: [], marked: [] };
   const links = applyLinks(w);
   const { portalFlags, safeFlags } = applySafeAndPortalFlags(w);
+  const temperFlags = applyTemperFlags(w);
+  const purged = purgeForbiddenAggressive(w);
   const marked = markSanjieAggressive(w);
   w.sanjieUat ||= {};
   w.sanjieUat = {
@@ -206,10 +317,12 @@ export function applySanjieUat(w) {
     links: (w.sanjieUat.links || 0) + links,
     portalFlags: (w.sanjieUat.portalFlags || 0) + portalFlags,
     safeFlags: (w.sanjieUat.safeFlags || 0) + safeFlags,
+    temperFlags: (w.sanjieUat.temperFlags || 0) + temperFlags,
+    purged: purged.length ? [...(w.sanjieUat.purged || []), ...purged] : (w.sanjieUat.purged || []),
     aggressive: marked.length ? [...(w.sanjieUat.aggressive || []), ...marked] : (w.sanjieUat.aggressive || []),
   };
   applied.add(w);
-  return { links, portalFlags, safeFlags, marked };
+  return { links, portalFlags, safeFlags, temperFlags, purged, marked };
 }
 
 // 動態掛載鉤子：install／installRenjie／installXianjie 後自動套用 UAT 世界層（純世界與共享世界皆生效）。

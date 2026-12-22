@@ -1,6 +1,8 @@
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
+import { Npc } from '../entity.js';
+import { REALMS, realmIndexOfLevel } from '../realms.js';
 import { fanrenRealmOf, fanrenStageOf, planeSuppressionFor } from '../fanren-realms.js';
 import { AURAS, AURA_RULES, auraForZone } from '../content/aura.js';
 import { LINGJIE_ACTIVE_PETS, LINGJIE_SEA_PETS, LINGJIE_UNITS, LINGJIE_EXTRA_WHEEL } from '../content/lingjie-forms.js';
@@ -151,7 +153,7 @@ const PASSIVE_ALIASES = {
 // ---------- 法寶 ----------
 export const NATAL = Object.freeze({ name: '青竹蜂雲劍', count: 72, temper: 0, unlocked: false });
 export const WHEEL = indexById([
-  { id: 'xutian-ding', name: '虛天鼎', item: 'xu-tian-ding', desc: '虛天鼎：可煉丹、困敵、鎮壓氣運；輪盤第一格。' },
+  { id: 'xutian-ding', name: '虛天鼎', item: 'xu-tian-ding', extraItems: ['xutian-ding'], desc: '虛天鼎：可煉丹、困敵、鎮壓氣運；輪盤第一格。' },
   { id: 'fenglei-chi', name: '風雷翅', item: 'fenglei-chi', desc: '風雷翅：遁速奇快，風靈根催動更添威勢。' },
   { id: 'yuanci-shenshan', name: '元磁神山', item: 'yuanci-shenguang-jade', extraItems: ['wuxing-zhibao'], desc: '元磁神山：以元磁神光玉簡溫養，可鎮壓五行。' },
   { id: 'ganlan-bingyan', name: '乾藍冰焰', item: 'ganlan-bingyan', desc: '乾藍冰焰：至寒控場，冰靈根御使更佳。' },
@@ -492,9 +494,18 @@ const fanrenDaemon = {
       const u = resolveUnitEntry(s.unit || s.id || s.name);
       if (!u) return null;
       const qh = u.id === 'quhun' ? this.world?.d?.renjie?.quhunInfo?.(p) : null;
-      const maxHp = Math.max(1, Math.floor(asNumber(s.maxHp, qh?.maxHp || u.maxHp)));
-      const hp = Math.max(0, Math.min(maxHp, Math.floor(asNumber(s.hp, maxHp))));
-      return { unit: u.id, id: u.id, name: qh?.name || u.name, hp, maxHp };
+      const equip = s.equip && typeof s.equip === 'object' && !Array.isArray(s.equip) ? s.equip : {};
+      const effLv = Math.max(u.minLevel || 1, qh?.effectiveLevel || this.levelOf(p) || 1);
+      const baseMaxHp = Math.max(1, Math.floor(asNumber(s.maxHp, qh?.maxHp || u.maxHp)));
+      const maxHp = Math.max(baseMaxHp, this.puppetScaledMaxHp(p, u, effLv, equip));
+      const prevHp = Math.floor(asNumber(s.hp, maxHp));
+      const hp = Math.max(0, Math.min(maxHp, prevHp));
+      return {
+        unit: u.id, id: u.id, name: qh?.name || u.name, level: effLv, hp, maxHp, equip,
+        ...(s.kind ? { kind: s.kind } : {}),
+        ...(s.control ? { control: s.control } : {}),
+        ...(s.mode ? { mode: s.mode } : {}),
+      };
     });
     f.avatarMode = f.avatarMode === '替劫' ? '替劫' : '攻伐';
     if (!f.pets || typeof f.pets !== 'object') f.pets = { active: null, sea: [] };
@@ -1157,22 +1168,387 @@ const fanrenDaemon = {
       : '魔晶傀儡切換【魔晶盾牆】陣型：魔晶盾陣展開，所受傷害 -12%。\n';
   },
 
+  puppetScaledMaxHp(p, u, effLv, equip = null) {
+    if (!u) return 800;
+    const L = Math.max(1, Math.round(Number(effLv) || this.levelOf(p) || 1));
+    let base;
+    if (u.id === 'quhun') {
+      const qh = this.world?.d?.renjie?.quhunInfo?.(p);
+      base = qh?.maxHp || Math.round(680 + L * 12);
+    } else {
+      // 基礎數值隨 effectiveLevel 等比縮放，並乘上傀儡等階倍率。
+      const stageMult = 1 + Math.min(1.0, (Number(u.minLevel) || 0) / 2500);
+      const scaled = Math.round((u.maxHp * 0.45 + L * 14) * stageMult);
+      base = Math.max(u.maxHp || 4000, scaled);
+    }
+    const g = this.puppetGearBonus({ equip });
+    return Math.max(1, base + (g.hp || 0) + (g.ac || 0) * 18);
+  },
+
+  puppetGearBonus(slot) {
+    const out = { dmg: 0, dmgPct: 0, ac: 0, hp: 0, ward: 0, count: 0 };
+    const eq = slot?.equip;
+    if (!eq || typeof eq !== 'object') return out;
+    const I = this.world?.d?.items;
+    for (const data of Object.values(eq)) {
+      if (!data) continue;
+      out.count++;
+      const it = I?.fromJSON ? I.fromJSON(data) : data;
+      if (!it) continue;
+      if (it.weapon) out.dmg += I?.weaponDamage ? I.weaponDamage(it) : (Number(it.weapon.damage) || 0);
+      if (it.armor) out.ac += I?.armorAc ? I.armorAc(it) : (Number(it.armor.ac) || 0);
+      if (it.mods?.dmgPct) out.dmgPct += Number(it.mods.dmgPct) || 0;
+      if (it.mods?.hp) out.hp += Number(it.mods.hp) || 0;
+      if (it.mods?.ward) out.ward += Number(it.mods.ward) || 0;
+    }
+    return out;
+  },
+
+  _resolvePuppetSlot(p, ref) {
+    const f = this.ensure(p);
+    const raw = String(ref || '').trim();
+    if (/^[1-3]$/.test(raw)) {
+      const idx = Number(raw) - 1;
+      return f.slots[idx] ? { f, idx, slot: f.slots[idx] } : null;
+    }
+    const u = resolveUnitEntry(raw);
+    const low = raw.toLowerCase();
+    const idx = f.slots.findIndex((s) => s && (
+      (u && s.unit === u.id) ||
+      s.unit === low ||
+      s.id === low ||
+      s.name === raw ||
+      (s.name || '').includes(raw)
+    ));
+    return idx >= 0 ? { f, idx, slot: f.slots[idx] } : null;
+  },
+
+  _returnSlotEquip(p, slot) {
+    const returned = [];
+    if (!slot?.equip || typeof slot.equip !== 'object') return returned;
+    const I = this.world?.d?.items;
+    for (const [part, data] of Object.entries(slot.equip)) {
+      if (!data) continue;
+      const it = I?.fromJSON ? I.fromJSON(data) : null;
+      if (it) { it.equipped = null; it.moveTo?.(p); returned.push(it.name); }
+      delete slot.equip[part];
+    }
+    return returned;
+  },
+
+  equipPuppet(p, slotRef, itemRef) {
+    const f = this.ensure(p);
+    const target = this._resolvePuppetSlot(p, slotRef);
+    if (!target) return { ok: false, error: `找不到已部署的傀儡「${slotRef}」；先 deploy 部署至第 1–3 槽。` };
+    const { idx, slot } = target;
+    const rawItem = String(itemRef || '').trim();
+    let it = null;
+    if (rawItem.startsWith('@')) {
+      const uid = Number(rawItem.slice(1));
+      it = (p.inv || []).find((x) => x && x.uid === uid && (x.weapon || x.armor)) || null;
+    } else {
+      const low = rawItem.toLowerCase();
+      it = (p.inv || []).find((x) => x && (x.weapon || x.armor) && !x.equipped && (x.name === rawItem || (x.ids || []).some((k) => String(k).toLowerCase() === low) || (x.protoId || '').toLowerCase() === low || (x.protoId || '').toLowerCase().endsWith('/' + low)))
+        || (p.inv || []).find((x) => x && (x.weapon || x.armor) && !x.equipped && (x.name || '').includes(rawItem))
+        || null;
+    }
+    if (!it) return { ok: false, error: `背包中找不到可裝備的「${itemRef}」（須先卸下玩家自身穿戴）。` };
+    if (it.equipped) return { ok: false, error: `請先卸下${it.name}再交給傀儡。` };
+    const equipSlot = it.weapon ? 'weapon' : (it.armor?.slot || null);
+    const allowed = ['weapon', 'body', 'head', 'feet', 'hands', 'accessory'];
+    if (!equipSlot || !allowed.includes(equipSlot)) return { ok: false, error: `${it.name}不是可給傀儡穿戴的武器或防具。` };
+    const I = this.world?.d?.items;
+    const need = I ? I.reqRealm(it) : 0;
+    const effLv = slot.level || this.levelOf(p) || 1;
+    const puppetRealm = realmIndexOfLevel(effLv);
+    if (puppetRealm < need) {
+      const needName = REALMS[need]?.name || `境界${need}`;
+      return { ok: false, error: `傀儡境界不足（需${needName}期；${slot.name}目前 L${effLv}），${it.name}已留在背包中。` };
+    }
+    slot.equip ||= {};
+    let returned = null;
+    if (slot.equip[equipSlot]) {
+      const old = I?.fromJSON ? I.fromJSON(slot.equip[equipSlot]) : null;
+      if (old) { old.equipped = null; old.moveTo?.(p); returned = old.name; }
+    }
+    const snap = it.toJSON ? it.toJSON() : { p: it.protoId, name: it.name };
+    if (!snap.name) snap.name = it.name;
+    snap.equipped = null;
+    it.moveTo?.(null);
+    slot.equip[equipSlot] = snap;
+    const u = resolveUnitEntry(slot.unit || slot.id);
+    const oldMax = slot.maxHp || 1;
+    slot.maxHp = this.puppetScaledMaxHp(p, u, effLv, slot.equip);
+    slot.hp = Math.min(slot.maxHp, Math.round((slot.hp / oldMax) * slot.maxHp));
+    this.syncPuppetEntities(p);
+    this.world?.d?.ui?.push?.(p, 'puppet');
+    this.world?.d?.ui?.push?.(p, 'inv');
+    const slotLabel = ({ weapon: '武器', body: '身甲', head: '頭冠', feet: '靴履', hands: '護手', accessory: '飾品' })[equipSlot] || equipSlot;
+    return { ok: true, slot: idx + 1, part: equipSlot, item: it.name, returned, msg: `已為第 ${idx + 1} 槽【${slot.name}】裝備【${slotLabel}】${it.name}${returned ? `（原${returned}已退回背包）` : ''}；目前 HP ${slot.hp}/${slot.maxHp}。` };
+  },
+
+  unequipPuppet(p, slotRef, partRef) {
+    const target = this._resolvePuppetSlot(p, slotRef);
+    if (!target) return { ok: false, error: `找不到已部署的傀儡「${slotRef}」。` };
+    const { idx, slot } = target;
+    slot.equip ||= {};
+    const raw = String(partRef || '').trim().toLowerCase();
+    if (/^(all|全部)$/.test(raw)) {
+      const names = this._returnSlotEquip(p, slot);
+      const u = resolveUnitEntry(slot.unit || slot.id);
+      slot.maxHp = this.puppetScaledMaxHp(p, u, slot.level || this.levelOf(p), slot.equip);
+      slot.hp = Math.min(slot.hp, slot.maxHp);
+      this.syncPuppetEntities(p);
+      this.world?.d?.ui?.push?.(p, 'puppet');
+      this.world?.d?.ui?.push?.(p, 'inv');
+      return { ok: true, returned: names, msg: names.length ? `已卸下第 ${idx + 1} 槽【${slot.name}】全部裝備：${names.join('、')}，均已退回背包。` : `${slot.name}目前沒有穿戴任何裝備。` };
+    }
+    const partMap = { '武器': 'weapon', '身甲': 'body', '法袍': 'body', '道袍': 'body', '頭冠': 'head', '頭': 'head', '靴履': 'feet', '鞋': 'feet', '靴': 'feet', '護手': 'hands', '飾品': 'accessory', '佩飾': 'accessory' };
+    const part = partMap[raw] || (['weapon', 'body', 'head', 'feet', 'hands', 'accessory'].includes(raw) ? raw : null);
+    if (!part || !slot.equip[part]) {
+      return { ok: false, error: `第 ${idx + 1} 槽【${slot.name}】的【${partRef}】部位目前是空的。` };
+    }
+    const I = this.world?.d?.items;
+    const it = I?.fromJSON ? I.fromJSON(slot.equip[part]) : null;
+    delete slot.equip[part];
+    if (it) { it.equipped = null; it.moveTo?.(p); }
+    const u = resolveUnitEntry(slot.unit || slot.id);
+    slot.maxHp = this.puppetScaledMaxHp(p, u, slot.level || this.levelOf(p), slot.equip);
+    slot.hp = Math.min(slot.hp, slot.maxHp);
+    this.syncPuppetEntities(p);
+    this.world?.d?.ui?.push?.(p, 'puppet');
+    this.world?.d?.ui?.push?.(p, 'inv');
+    return { ok: true, slot: idx + 1, part, item: it?.name || null, msg: `已卸下第 ${idx + 1} 槽【${slot.name}】的${it?.name || part}，已完整退回背包。` };
+  },
+
+  repairCostOf(p, slot) {
+    if (!slot || slot.hp >= slot.maxHp) return 0;
+    const miss = Math.max(0, slot.maxHp - slot.hp);
+    const ratio = miss / Math.max(1, slot.maxHp);
+    return Math.max(20, Math.round((40 + (slot.level || 1) * 2) * ratio));
+  },
+
+  repairPuppet(p, slotRef = 'all') {
+    const f = this.ensure(p);
+    const raw = String(slotRef || 'all').trim();
+    const isAll = !raw || /^(all|全部|\*)$/i.test(raw);
+    const targets = isAll
+      ? f.slots.map((slot, idx) => ({ idx, slot })).filter((x) => x.slot && x.slot.hp < x.slot.maxHp)
+      : (() => {
+        const hit = this._resolvePuppetSlot(p, raw);
+        return hit ? [{ idx: hit.idx, slot: hit.slot }] : [];
+      })();
+    if (!targets.length) {
+      return isAll ? { ok: true, repaired: 0, msg: '所有已部署傀儡目前皆為滿血，無需修復。' } : { ok: false, error: `找不到已部署的傀儡「${raw}」。` };
+    }
+    const zone = String(p.room?.()?.zone || '');
+    const curLabel = zone.startsWith('w-xianjie-') ? '仙元石／靈石' : '靈石';
+    let totalCost = 0;
+    const fixed = [];
+    for (const t of targets) {
+      if (t.slot.hp >= t.slot.maxHp) continue;
+      const cost = this.repairCostOf(p, t.slot);
+      // 優先檢查是否有療傷丹／修補符，否則扣對應靈石
+      const pill = (p.inv || []).find((it) => it && (it.protoId === 'common/salve' || it.protoId === 'w-lingjie-pill/lingyuan-dan' || String(it.name || '').includes('修補')));
+      if (pill) {
+        pill.moveTo?.(null);
+        t.slot.hp = t.slot.maxHp;
+        fixed.push(`第${t.idx + 1}槽 ${t.slot.name}（消耗 ${pill.name}）`);
+      } else if ((p.gold || 0) >= cost) {
+        p.gold -= cost;
+        totalCost += cost;
+        t.slot.hp = t.slot.maxHp;
+        fixed.push(`第${t.idx + 1}槽 ${t.slot.name}（-${cost} ${curLabel}）`);
+      } else {
+        return { ok: false, error: `修復【${t.slot.name}】需 ${cost} ${curLabel}（或金創藥／靈元丹），目前持有 ${p.gold || 0}。` };
+      }
+    }
+    this.syncPuppetEntities(p);
+    this.world?.d?.ui?.push?.(p, 'puppet');
+    this.world?.d?.login?.sendVitals?.(p);
+    return {
+      ok: true, repaired: fixed.length, cost: totalCost,
+      msg: fixed.length ? `修復完成（HP 已補滿 100%）：${fixed.join('、')}。` : '所選傀儡已為滿血。',
+    };
+  },
+
+  // 脫戰緩回（每心跳 8%）；安全區或打坐快速修復（20%）。
+  regenPuppets(p) {
+    if (!p?.isPlayer || p.isFighting?.()) return 0;
+    const f = this.ensure(p);
+    if (!f) return 0;
+    const room = p.room?.();
+    const fast = !!(room?.has?.('safe') || p.exercising || p.meditating);
+    const pct = fast ? 0.20 : 0.08;
+    let changed = 0;
+    for (const s of f.slots) {
+      if (!s || s.hp >= s.maxHp) continue;
+      const gain = Math.max(1, Math.round(s.maxHp * pct));
+      s.hp = Math.min(s.maxHp, s.hp + gain);
+      changed++;
+    }
+    if (changed) {
+      this.syncPuppetEntities(p);
+      this.world?.d?.ui?.push?.(p, 'puppet');
+    }
+    return changed;
+  },
+
+  // ── 房間實體化（比照 fatima.js：跟隨移動、look 顯示、點擊查看、不參與誤傷）──
+  despawnPuppetEntities(p) {
+    if (!p) return;
+    const list = Array.isArray(p.puppetNpcs) ? p.puppetNpcs : [];
+    for (const npc of list) {
+      p.followers = (p.followers || []).filter((x) => x !== npc);
+      this.world?.removeLiving?.(npc);
+    }
+    p.puppetNpcs = [];
+  },
+
+  syncPuppetEntities(p) {
+    const w = this.world;
+    if (!p?.isPlayer || !w || !p.room?.()) return;
+    const f = this.ensure(p);
+    if (!f || p.ghost) { this.despawnPuppetEntities(p); return; }
+    p.puppetNpcs = Array.isArray(p.puppetNpcs) ? p.puppetNpcs : [];
+    const activeSlots = new Map();
+    f.slots.forEach((s, i) => { if (s) activeSlots.set(i, s); });
+    // 移除已收回的實體
+    for (const npc of [...p.puppetNpcs]) {
+      const s = activeSlots.get(npc.puppetSlot);
+      if (!s || s.unit !== npc.puppetUnit || !npc.env) {
+        p.followers = (p.followers || []).filter((x) => x !== npc);
+        w.removeLiving?.(npc);
+        p.puppetNpcs = p.puppetNpcs.filter((x) => x !== npc);
+      }
+    }
+    const room = p.room();
+    for (const [idx, s] of activeSlots) {
+      let npc = p.puppetNpcs.find((x) => x.puppetSlot === idx && x.puppetUnit === s.unit);
+      const pct = Math.max(0, Math.min(100, Math.round((s.hp / Math.max(1, s.maxHp)) * 100)));
+      if (!npc) {
+        npc = new Npc(w, {
+          id: null, name: s.name,
+          ids: [s.unit, s.name, 'puppet', '傀儡', `puppet-${idx + 1}`],
+          gender: 'male', level: s.level || this.levelOf(p),
+          flags: ['nosave', 'nokill', 'companion'],
+          desc: `${p.name}的部署傀儡・${s.name}（第 ${idx + 1} 槽，HP ${pct}%）。`,
+        });
+        npc.isPuppet = true;
+        npc.isCompanion = true;
+        npc.puppetSlot = idx;
+        npc.puppetUnit = s.unit;
+        npc.owner = p;
+        npc.leader = p;
+        npc.flags.add('nokill');
+        npc.flags.add('nosave');
+        npc.flags.add('companion');
+        if (!p.followers.includes(npc)) p.followers.push(npc);
+        p.puppetNpcs.push(npc);
+        w.livings.add(npc);
+        npc.moveTo(room);
+      } else {
+        npc.name = s.name;
+        npc.level = s.level || this.levelOf(p);
+        npc.hp = Math.max(1, s.hp);
+        npc.desc = `${p.name}的部署傀儡・${s.name}（第 ${idx + 1} 槽，HP ${pct}%）。`;
+        if (npc.room() !== room) npc.moveTo(room);
+      }
+    }
+  },
+
+  followPuppets(p) {
+    if (!p?.isPlayer || p.ghost) return;
+    this.syncPuppetEntities(p);
+  },
+
+  inspectPuppetText(p, idx) {
+    const f = this.ensure(p);
+    const s = f.slots[idx];
+    if (!s) return '該槽位目前是空的。\n';
+    const pct = Math.max(0, Math.min(100, Math.round((s.hp / Math.max(1, s.maxHp)) * 100)));
+    const g = this.puppetGearBonus(s);
+    const mode = f.avatarMode || '攻伐';
+    const labels = { weapon: '武器', body: '身甲', head: '頭冠', feet: '靴履', hands: '護手', accessory: '飾品' };
+    const eqLines = Object.entries(labels).map(([k, lbl]) => `    ${lbl}：${s.equip?.[k]?.name || '（空）'}`);
+    return [
+      `{HIC}◎ 傀儡詳情：${s.name}（第 ${idx + 1} 槽）◎{NOR}`,
+      `  歸屬：${p.name}的傀儡｜同步等級：L${s.level || this.levelOf(p)}｜HP：${s.hp}/${s.maxHp}（${pct}%）`,
+      `  模式：${mode}${s.unit === 'mojing' ? `｜陣型：${this.puppetFormation(p)}` : ''}｜裝備加成：攻+${g.dmg}／甲+${g.ac}`,
+      '  穿戴裝備：',
+      ...eqLines,
+      '  恢復 HP 途徑：① 脫戰自然緩回（每心跳 8%）；② 安全區／打坐快速修復（20%）；③ 主動修復 puppet repair',
+      `  快捷：puppet equip ${idx + 1} <裝備>｜puppet unequip ${idx + 1} <部位>｜puppet repair ${idx + 1}｜recall ${idx + 1}`,
+    ].join('\n') + '\n';
+  },
+
+  puppetCommand(p, arg = '') {
+    const raw = String(arg || '').trim();
+    if (!raw || /^(status|狀態|状态|list|slots)$/i.test(raw)) return this.slotsText(p);
+    const parts = raw.split(/\s+/);
+    const head = parts[0].toLowerCase();
+    const rest = parts.slice(1).join(' ').trim();
+    if (/^(equip|裝備|装备|穿戴)$/i.test(head)) {
+      if (parts.length < 3) return '用法：puppet equip <槽|名> <裝備>。\n';
+      const r = this.equipPuppet(p, parts[1], parts.slice(2).join(' '));
+      return (r.ok ? r.msg : r.error) + '\n';
+    }
+    if (/^(unequip|卸下|脫下|脱下)$/i.test(head)) {
+      if (parts.length < 3) return '用法：puppet unequip <槽|名> <部位|all>。\n';
+      const r = this.unequipPuppet(p, parts[1], parts.slice(2).join(' '));
+      return (r.ok ? r.msg : r.error) + '\n';
+    }
+    if (/^(repair|heal|修復|修复|回血|補血|补血)$/i.test(head)) {
+      const r = this.repairPuppet(p, rest || 'all');
+      return (r.ok ? r.msg : r.error) + '\n';
+    }
+    if (/^(deploy|部署|出戰)$/i.test(head)) return this.deploy(p, rest);
+    if (/^(recall|收回|召回)$/i.test(head)) return this.recall(p, rest);
+    if (/^(mode|模式)$/i.test(head)) return this.avatar(p, rest);
+    if (/^(inspect|view|查看|詳情)$/i.test(head)) {
+      const t = this._resolvePuppetSlot(p, rest);
+      if (!t) return `找不到已部署的傀儡「${rest}」。\n`;
+      return this.inspectPuppetText(p, t.idx);
+    }
+    return '用法：puppet [status]｜puppet equip <槽|名> <裝備>｜puppet unequip <槽|名> <部位|all>｜puppet repair <槽|名|all>｜puppet deploy <1-3> <傀儡>｜puppet recall <1-3|all>｜puppet mode <攻伐|替劫>。\n';
+  },
+
   puppetOutgoingMultiplier(a, t, cat) {
     if (!a?.isPlayer) return 1;
+    const f = this.ensure(a);
     const ids = this.deployedUnitIds(a);
     let m = 1;
     if (ids.includes('mojing') && this.puppetFormation(a) === '重斬') m *= 1.10;
     if (ids.includes('yuanhou')) m *= 1.06;
     if (ids.includes('zixue')) m *= 1.05;
+    let totalDmg = 0;
+    let totalPct = 0;
+    for (const s of f.slots) {
+      if (!s || (s.hp || 0) <= 0) continue;
+      const g = this.puppetGearBonus(s);
+      totalDmg += g.dmg;
+      totalPct += g.dmgPct;
+    }
+    if (totalDmg > 0 || totalPct > 0) m += Math.min(0.45, totalDmg * 0.001 + totalPct * 0.004);
     return m;
   },
 
   puppetIncomingMultiplier(t, a, opts = {}) {
     if (!t?.isPlayer) return 1;
+    const f = this.ensure(t);
     const ids = this.deployedUnitIds(t);
     let m = 1;
     if (ids.includes('mojing') && this.puppetFormation(t) === '盾牆') m *= 0.88;
     if (ids.includes('zixue')) m *= 0.95;
+    let totalAc = 0;
+    let totalWard = 0;
+    for (const s of f.slots) {
+      if (!s || (s.hp || 0) <= 0) continue;
+      const g = this.puppetGearBonus(s);
+      totalAc += g.ac;
+      totalWard += g.ward;
+    }
+    if (totalAc > 0 || totalWard > 0) m *= Math.max(0.7, 1 - Math.min(0.25, totalAc * 0.0012 + totalWard * 0.004));
     return m;
   },
 
@@ -1215,15 +1591,20 @@ const fanrenDaemon = {
     const other = f.slots.findIndex((s, i) => i !== idx && s && (s.unit === u.id || s.name === u.name));
     if (other >= 0) return `【槽位衝突】槽位 ${other + 1} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
     if (existing && existing.unit === u.id) return `【槽位衝突】槽位 ${slot} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
+    const returned = existing ? this._returnSlotEquip(p, existing) : [];
     const ctrl = u.id === 'wuzi-tongxinmo' ? this.wuziControl(p) : null;
     const unitName = qh?.name || u.name;
-    const unitMaxHp = qh?.maxHp || u.maxHp;
+    const effLv = Math.max(u.minLevel || 1, qh?.effectiveLevel || this.levelOf(p) || 1);
+    const unitMaxHp = this.puppetScaledMaxHp(p, u, effLv, {});
     f.slots[idx] = {
-      unit: u.id, id: u.id, name: unitName, hp: unitMaxHp, maxHp: unitMaxHp,
+      unit: u.id, id: u.id, name: unitName, level: effLv, hp: unitMaxHp, maxHp: unitMaxHp, equip: {},
       ...(u.id === 'wuzi-tongxinmo' ? { kind: 'deployed-entity', control: ctrl.held, mode: f.avatarMode || '攻伐' } : {}),
     };
+    this.syncPuppetEntities(p);
+    this.world?.d?.ui?.push?.(p, 'puppet');
+    this.world?.d?.login?.sendRoom?.(p);
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch { /* 提示為選配 */ }
-    return `第 ${slot} 槽部署【${unitName}】：獨立 HP ${unitMaxHp}/${unitMaxHp}${existing ? `（替換下原先的${existing.name}）` : ''}。${u.name === '五子同心魔' ? `五子同心魔為操縱類實體，只佔一槽；${ctrl.any ? `已以${ctrl.held.join('／')}祭煉。` : '尚未持有魔匣／魔幡或煉魔圖譜，以既有魂契暫行 deploy；尋得《五子同心魔》煉魔圖譜、魔匣或魔幡可完成祭煉加成。'}實體將在回合中自行施展五魔合擊，不屬於角色技能。` : u.id === 'quhun' ? `曲魂為人界開局常駐跟班，可 quhun upgrade 依玄骨上人劇情四階進化。` : ''}\n`;
+    return `第 ${slot} 槽部署【${unitName}】（L${effLv}）：獨立 HP ${unitMaxHp}/${unitMaxHp}${existing ? `（替換下原先的${existing.name}${returned.length ? `，退回裝備：${returned.join('、')}` : ''}）` : ''}。${u.name === '五子同心魔' ? `五子同心魔為操縱類實體，只佔一槽；${ctrl.any ? `已以${ctrl.held.join('／')}祭煉。` : '尚未持有魔匣／魔幡或煉魔圖譜，以既有魂契暫行 deploy；尋得《五子同心魔》煉魔圖譜、魔匣或魔幡可完成祭煉加成。'}實體將在回合中自行施展五魔合擊，不屬於角色技能。` : u.id === 'quhun' ? `曲魂為人界開局常駐跟班，可 quhun upgrade 依玄骨上人劇情四階進化。` : ''}\n`;
   },
 
   avatarText(p) {
@@ -1232,10 +1613,10 @@ const fanrenDaemon = {
     const lines = [
       '【化身模式】',
       `  目前模式：${mode}（avatar mode 攻伐|替劫；預設攻伐；五子同心魔攻伐時全力出擊，替劫時減傷護主並代承部分傷害）。`,
-      '  3 槽獨立實體（每槽獨立 HP；不可重複同一單位；五子同心魔為魔匣／魔幡操縱的單一實體只佔 1 槽，於回合中自行施展五魔合擊）：',
+      '  3 槽獨立實體（每槽獨立 HP、同步主人等級、可穿裝備與修復）：',
     ];
-    f.slots.forEach((s, i) => lines.push(`    第 ${i + 1} 槽：${s ? `${s.name} HP ${s.hp}/${s.maxHp}` : '（空）'}`));
-    lines.push('  用法：avatar｜avatar mode <攻伐|替劫>｜deploy mode <攻伐|替劫>｜deploy <1-3> <單位>｜deploy recall <1-3|all>。');
+    f.slots.forEach((s, i) => lines.push(`    第 ${i + 1} 槽：${s ? `${s.name} L${s.level || this.levelOf(p)} HP ${s.hp}/${s.maxHp}` : '（空）'}`));
+    lines.push('  用法：avatar｜avatar mode <攻伐|替劫>｜puppet equip/unequip/repair｜deploy <1-3> <單位>｜deploy recall <1-3|all>。');
     return lines.join('\n') + '\n';
   },
 
@@ -1247,6 +1628,7 @@ const fanrenDaemon = {
     const val = raw.replace(/^(mode|模式|avatar|化身模式)\s*/i, '').trim();
     if (/^(攻伐|替劫)$/.test(val)) {
       f.avatarMode = val;
+      this.world?.d?.ui?.push?.(p, 'puppet');
       return `已將化身模式設為【${val}】（avatarMode=${val}）；3 槽與 deploy 行為不變。輸入 avatar 查看三槽與模式。\n`;
     }
     return `用法：avatar（查看三槽與模式）｜avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）。\n`;
@@ -1257,16 +1639,31 @@ const fanrenDaemon = {
     const raw = String(arg || '').trim();
     if (!raw) return `請指定要收回的槽位：recall <1|2|3|all>。\n`;
     if (/^(all|全部|所有|\*)$/i.test(raw)) {
-      const had = f.slots.filter(Boolean).map((s) => s.name);
+      const had = [];
+      const returned = [];
+      for (const s of f.slots) {
+        if (!s) continue;
+        had.push(s.name);
+        returned.push(...this._returnSlotEquip(p, s));
+      }
       f.slots = [null, null, null];
-      return had.length ? `已收回全部化身：${had.join('、')}。\n` : '三槽皆空，沒有可收回的化身。\n';
+      this.syncPuppetEntities(p);
+      this.world?.d?.ui?.push?.(p, 'puppet');
+      if (returned.length) this.world?.d?.ui?.push?.(p, 'inv');
+      this.world?.d?.login?.sendRoom?.(p);
+      return had.length ? `已收回全部化身：${had.join('、')}${returned.length ? `（已退回裝備：${returned.join('、')}）` : ''}。\n` : '三槽皆空，沒有可收回的化身。\n';
     }
     if (!/^[1-3]$/.test(raw)) return `槽位只能是 1、2、3 或 all；recall <1|2|3|all>。\n`;
     const i = Number(raw) - 1;
     const s = f.slots[i];
     if (!s) return `第 ${i + 1} 槽是空的，沒有化身可收回。\n`;
+    const returned = this._returnSlotEquip(p, s);
     f.slots[i] = null;
-    return `已收回第 ${i + 1} 槽的【${s.name}】；該槽現在是空的。\n`;
+    this.syncPuppetEntities(p);
+    this.world?.d?.ui?.push?.(p, 'puppet');
+    if (returned.length) this.world?.d?.ui?.push?.(p, 'inv');
+    this.world?.d?.login?.sendRoom?.(p);
+    return `已收回第 ${i + 1} 槽的【${s.name}】${returned.length ? `（已退回裝備：${returned.join('、')}）` : ''}；該槽現在是空的。\n`;
   },
 
   // ---------- 靈獸 ----------
@@ -1682,6 +2079,7 @@ const fanrenDaemon = {
   hintItemAcquired(p, it) {
     if (!p?.tell || !it) return null;
     const pid = String(it.protoId || it.id || '');
+    try { this.world?.d?.renjie?.checkQuhunPrompt?.(p, pid); } catch { /* 選配 */ }
     const key = shortKey(pid);
     const proto = it.proto || this.world?.protos?.get(pid) || {};
     const name = it.name || proto.name || key;

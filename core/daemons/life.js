@@ -69,6 +69,7 @@ export default {
     // 別人給東西、戰鬥掉落、冷卻結束等不經過自己指令的變化，靠心跳補送面板
     if (l.isPlayer && l.session?.conn.panels && w.pulses % 8 === 0) w.d.ui?.push(l);
     if (l.isFatima) return w.d.fatima.heartBeat(l);
+    if (l.isPuppet || l.isPartner || l.isCompanion) return;
     if (l instanceof Npc) this.npcAct(l);
   },
 
@@ -92,6 +93,7 @@ export default {
     }
     l.neili = Math.min(l.maxNeili, l.neili + 1 + Math.floor(this.world.d.skills.eff(l, 'force') / 20));
     if (l.mech && l.mech.hp < l.mech.maxHp && l.room()?.has('hangar')) l.mech.hp = Math.min(l.mech.maxHp, l.mech.hp + 20);
+    if (l.isPlayer) this.world.d.fanren?.regenPuppets?.(l);
     if (l.hp >= l.maxHp) l.knockedOut = false; // 傷養好了，「昏倒過一次」的紀錄就清掉
     if (l.isPlayer && before !== l.hp && l.hp === l.maxHp) this.world.d.login.sendVitals(l);
   },

@@ -355,6 +355,17 @@ export default {
       p.jing = Math.min(afterJing, Math.max(p.jing, afterJing));
       p.neili = Math.min(afterNeili, Math.max(p.neili, afterNeili));
     }
+    try {
+      if (p.fanren?.slots?.some(Boolean)) {
+        this.world?.d?.fanren?.ensure?.(p);
+        this.world?.d?.fanren?.syncPuppetEntities?.(p);
+      }
+      if (p.partner?.roster && Object.keys(p.partner.roster).length) {
+        this.world?.d?.partner?.sync?.(p);
+        this.world?.d?.partner?.syncEntities?.(p);
+      }
+      this.world?.d?.renjie?.checkQuhunPrompt?.(p);
+    } catch { /* 選配 */ }
   },
 
   _setLevel(p, level, opts = {}) {

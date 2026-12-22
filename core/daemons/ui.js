@@ -12,8 +12,9 @@ import { RENJIE_MAINLINE, renjieChapterTitle } from '../content/renjie-stories.j
 import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-stories.js';
 import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
 import * as XIANJIE_STORIES from '../content/xianjie-stories.js';
+import { DIANFENG_TIERS, PARTNER_ACTIVE_LIMIT, PARTNER_EQUIP_SLOTS, PARTNER_WOMEN, PARTNER_WOMAN_BY_ID } from './partner.js';
 
-const PANELS = ['inv', 'skills', 'quest', 'sects', 'shop', 'map'];
+const PANELS = ['inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'shop', 'map'];
 // 純靈界任務面板的十一個板塊分類（依規格 v2.1 十一大板塊；與世界觀／板塊傳送一致）。
 export const LINGJIE_QUEST_WORLDS = Object.freeze(LINGJIE_BLOCKS.map((b) => Object.freeze({ zone: b.zone, name: b.name })));
 const LINGJIE_QUEST_WORLD_BY_ZONE = Object.fromEntries(LINGJIE_QUEST_WORLDS.map((x) => [x.zone, x.name]));
@@ -784,12 +785,176 @@ export default {
     return room ? this.zoneMap(room.zone, p) : null;
   },
 
+  // ---------- 法寶 ----------
+  fabao(p) {
+    const w = this.world;
+    const F = w.d.fanren;
+    if (!F) return null;
+    const f = F.ensure(p);
+    const st = F.treasureStats(p);
+    const body = w.d.body?.ensure?.(p);
+    const wheelSlots = Array.from({ length: 6 }, (_, i) => {
+      const nm = f.fabao.wheel[i] || null;
+      return { slot: i + 1, name: nm };
+    });
+    const choices = (F.wheelChoices?.(p) || []).map((c) => {
+      const owned = f.fabao.owned.includes(c.id) || !!F.hasTreasureItem?.(p, c);
+      const equipped = f.fabao.wheel.includes(c.name);
+      return { id: c.id, name: c.name, desc: c.desc || '', owned, equipped };
+    });
+    return {
+      natal: {
+        name: f.fabao.natal.name,
+        count: f.fabao.natal.count,
+        temper: f.fabao.natal.temper,
+        temperMax: 5,
+        bodyTemper: Number(body?.temperedFabao) || 0,
+        bodyTemperMax: 9,
+        dageng: !!f.fabao.natal.dageng,
+        bixie: !!f.fabao.natal.bixie,
+        unlocked: !!f.fabao.natal.unlocked,
+      },
+      natal2: f.fabao.natal2 ? { id: f.fabao.natal2.id, name: f.fabao.natal2.name, tier: f.fabao.natal2.tier } : null,
+      wheel: wheelSlots,
+      used: f.fabao.wheel.length,
+      wheelLimit: 6,
+      activeLimit: st.activeLimit,
+      auto: !!f.fabao.auto,
+      autoOrder: [...(f.fabao.autoOrder || [])],
+      choices,
+      guide: w.d.guide?.sanjieTopicText?.('fabao') || '',
+    };
+  },
+
+  // ---------- 雙修 ----------
+  partner(p) {
+    const w = this.world;
+    const P = w.d.partner;
+    if (!P) return null;
+    const s = P.ensure(p);
+    const b = P.bonus(p);
+    const tierInfo = P.tierInfo(p);
+    const I = w.d.items;
+    const baseName = (n) => String(n || '').replace(/（.*?）/g, '').replace(/\(.*?\)/g, '').trim();
+    const mapEntry = (id, isActive) => {
+      const def = PARTNER_WOMAN_BY_ID[id];
+      const rec = s.roster[id];
+      if (!def || !rec) return null;
+      const style = P.styleOf(id);
+      const equip = {};
+      for (const sl of PARTNER_EQUIP_SLOTS) {
+        const d = rec.equip?.[sl];
+        equip[sl] = d ? { name: d.name, slot: sl } : null;
+      }
+      const mul = b.tier >= 2 ? (Number(rec.mul) || Number(def.mul) || 1) : 1;
+      const pct = tierInfo ? Math.round(tierInfo.pct * 100 * mul * (isActive ? 1 : 0.30) * 10) / 10 : 0;
+      const g = P.gearBonusOf?.(rec) || { dmg: 0, ac: 0, count: 0 };
+      return {
+        id, name: baseName(def.name), title: def.title || '道侶',
+        pool: def.xianjie ? 'xianjie' : def.lingjie ? 'lingjie' : 'renjie',
+        level: rec.level || def.level, mul: def.mul, body: def.body || '',
+        style: style?.style || null, skill: style?.skill || null, skillTree: style?.skillTree || [],
+        passive: style?.passive || null, pct, equip, gear: g, active: isActive,
+      };
+    };
+    const active = s.active.map((id) => mapEntry(id, true)).filter(Boolean);
+    const bench = s.bench.map((id) => mapEntry(id, false)).filter(Boolean);
+    const rosterPool = PARTNER_WOMEN.map((def) => ({
+      id: def.id, name: baseName(def.name), title: def.title || '',
+      pool: def.xianjie ? 'xianjie' : def.lingjie ? 'lingjie' : 'renjie',
+      level: def.level, mul: def.mul, body: def.body || '', room: def.room || '',
+      style: def.style || null, skill: def.skill || null, requireFlag: def.requireFlag || null,
+      recruited: !!s.roster[def.id], active: s.active.includes(def.id),
+    }));
+    const invGear = (p.inv || []).filter((it) => it && (it.weapon || it.armor) && !it.equipped).map((it) => {
+      const need = I ? I.reqRealm(it) : 0;
+      return {
+        key: `@${it.uid}`, name: it.name,
+        slot: it.weapon ? 'weapon' : (it.armor?.slot || 'body'),
+        reqRealm: need, reqName: need ? REALMS[need]?.name || '' : '',
+        stats: I ? I.stats(it) : '',
+      };
+    });
+    return {
+      learned: !!s.learned,
+      tier: b.tier,
+      tierName: b.tierName || '未入門',
+      tiers: DIANFENG_TIERS.map((t) => ({ ...t })),
+      activePct: b.activePct,
+      benchPct: b.benchPct,
+      totalPct: b.totalPct,
+      activeLimit: PARTNER_ACTIVE_LIMIT,
+      active,
+      bench,
+      pool: rosterPool,
+      invGear,
+      guide: w.d.guide?.sanjieTopicText?.('partner') || '',
+    };
+  },
+
+  // ---------- 傀儡 ----------
+  puppet(p) {
+    const w = this.world;
+    const F = w.d.fanren;
+    if (!F) return null;
+    const f = F.ensure(p);
+    const R = w.d.renjie;
+    const I = w.d.items;
+    const eqLabels = ['weapon', 'body', 'head', 'feet', 'hands', 'accessory'];
+    const slots = f.slots.map((s, i) => {
+      if (!s) return { slot: i + 1, empty: true };
+      const pct = Math.max(0, Math.min(100, Math.round((s.hp / Math.max(1, s.maxHp)) * 100)));
+      const equip = {};
+      for (const sl of eqLabels) equip[sl] = s.equip?.[sl] ? { name: s.equip[sl].name, slot: sl } : null;
+      const g = F.puppetGearBonus?.(s) || { dmg: 0, ac: 0, count: 0 };
+      const isQuhun = s.unit === 'quhun';
+      return {
+        slot: i + 1, empty: false, unit: s.unit, name: s.name,
+        level: s.level || F.levelOf(p), hp: s.hp, maxHp: s.maxHp, pct,
+        repairCost: F.repairCostOf?.(p, s) || 0,
+        equip, gear: g, isQuhun,
+        quhun: isQuhun && R ? { info: R.quhunInfo(p), next: R.quhunNextInfo(p) } : null,
+      };
+    });
+    const choices = (F.unitChoices?.(p) || []).map((u) => {
+      const deployed = f.slots.some((s) => s?.unit === u.id);
+      return {
+        id: u.id, name: u.name, minLevel: u.minLevel || 1,
+        tier: u.tier || '', deployed,
+        canDeploy: !u.minLevel || F.levelOf(p) >= u.minLevel,
+      };
+    });
+    const invGear = (p.inv || []).filter((it) => it && (it.weapon || it.armor) && !it.equipped).map((it) => {
+      const need = I ? I.reqRealm(it) : 0;
+      return {
+        key: `@${it.uid}`, name: it.name,
+        slot: it.weapon ? 'weapon' : (it.armor?.slot || 'body'),
+        reqRealm: need, reqName: need ? REALMS[need]?.name || '' : '',
+        stats: I ? I.stats(it) : '',
+      };
+    });
+    return {
+      avatarMode: f.avatarMode || '攻伐',
+      formation: F.puppetFormation?.(p) || '重斬',
+      passiveHint: F.puppetPassiveHint?.(p) || '',
+      slots,
+      choices,
+      invGear,
+      quhun: R ? { info: R.quhunInfo(p), next: R.quhunNextInfo(p) } : null,
+      healPaths: ['脫戰自然緩回（每心跳 8%）', '安全區／打坐快速修復（20%）', '主動修復 puppet repair（靈石／丹藥補滿）'],
+      guide: w.d.guide?.sanjieTopicText?.('puppet') || '',
+    };
+  },
+
   // ---------- 推送 ----------
   build(p, panel) {
     if (panel === 'inv') return this.inv(p);
     if (panel === 'skills') return this.skills(p);
     if (panel === 'quest') return this.quest(p);
     if (panel === 'sects') return this.sects(p);
+    if (panel === 'fabao') return this.fabao(p);
+    if (panel === 'partner') return this.partner(p);
+    if (panel === 'puppet') return this.puppet(p);
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
     return null;

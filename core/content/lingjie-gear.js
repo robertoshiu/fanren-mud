@@ -40,17 +40,21 @@ const ARMOR_TYPES = Object.freeze([
 const BAND_VALUE = Object.freeze({
   lianqi_zhuji: 1500, jiedan: 5000, yuanying: 12000, huashen: 22000, lianxu: 40000, heti: 70000, daxing: 120000,
 });
+const BAND_REQ_REALM = Object.freeze({
+  lianqi_zhuji: 1, jiedan: 3, yuanying: 4, huashen: 5, lianxu: 6, heti: 7, daxing: 8,
+});
 
 export const LINGJIE_GEAR = Object.freeze((() => {
   const out = {};
   for (const band of LINGJIE_GEAR_BANDS) {
     const damage = Math.max(8, Math.round(band.cap * 0.14));
     const value = BAND_VALUE[band.key] || 1500;
+    const req = Object.freeze({ realm: BAND_REQ_REALM[band.key] ?? 1 });
     for (const w of WEAPON_TYPES) {
       const key = `lj-gear-${band.key}-${w.key}`;
       out[key] = {
         id: `${LINGJIE_GEAR_ZONE}/${key}`, name: `${band.name}${w.label}`, ids: [`${band.name}${w.label}`, `lj ${band.key} ${w.key}`],
-        unit: w.unit, type: 'weapon', weight: 3, value, dropLevel: band.cap,
+        unit: w.unit, type: 'weapon', weight: 3, value, dropLevel: band.cap, req,
         weapon: { skill: w.key, damage },
         desc: `靈界${band.name}境界修士慣用的法器「${band.name}${w.label}」，靈氣內蘊、鋒芒自生。`,
       };
@@ -59,7 +63,7 @@ export const LINGJIE_GEAR = Object.freeze((() => {
       const key = `lj-gear-${band.key}-${a.key}`;
       out[key] = {
         id: `${LINGJIE_GEAR_ZONE}/${key}`, name: `${band.name}${a.label}`, ids: [`${band.name}${a.label}`, `lj ${band.key} ${a.key}`],
-        unit: a.unit, type: 'armor', weight: 2, value: Math.round(value * 0.8), dropLevel: band.cap,
+        unit: a.unit, type: 'armor', weight: 2, value: Math.round(value * 0.8), dropLevel: band.cap, req,
         armor: { slot: a.slot, ac: Math.max(2, Math.round(band.cap * a.ratio)) },
         desc: `靈界${band.name}境界修士慣用的護身之物「${band.name}${a.label}」，以靈蠶銀絲與靈礦織就。`,
       };

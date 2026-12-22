@@ -210,10 +210,63 @@ const TIER_SPECS = Object.freeze([
   }),
 ]);
 
+const TIER_REQ_REALM = Object.freeze({
+  'rj-t1': 0, 'rj-t2': 2, 'rj-t3': 3, 'rj-t4': 4, 'rj-t5': 5,
+  x1: 8, x2: 8, x3: 8, x4: 8, x5: 8,
+});
+
+// 凡人 T0 凡階裝備（L1–L19；req.realm = 0，絕不含「築基」「結丹」字樣，獨立於 SANJIE_GEAR 100 件與 w-lingjie-gear 70 件之外）。
+const MORTAL_T0_ZONE = 'w-mortal-gear';
+export const MORTAL_T0_GEAR = Object.freeze((() => {
+  const out = {};
+  const weapons = [
+    ['sword', '凡鐵木劍', 10],
+    ['blade', '粗鐵柴刀', 12],
+    ['spells', '青竹短杖', 9],
+    ['unarmed', '粗布拳套', 10],
+    ['staff', '棗木長棍', 11],
+    ['whip', '麻繩軟鞭', 9],
+  ];
+  const armors = [
+    ['body', '麻布道袍', 4],
+    ['head', '青布頭巾', 2],
+    ['feet', '粗麻草履', 2],
+    ['accessory', '粗布護腕', 2],
+  ];
+  const req = Object.freeze({ realm: 0 });
+  for (const [skill, name, damage] of weapons) {
+    const key = `mortal-t0-${skill}`;
+    const id = `${MORTAL_T0_ZONE}/${key}`;
+    out[id] = Object.freeze({
+      id, key, kind: 'item', zone: MORTAL_T0_ZONE,
+      name, ids: Object.freeze([name, key, `mortal ${skill}`]),
+      unit: WEAPON_UNIT[skill], type: 'weapon', weight: 2, value: 300,
+      dropLevel: 19, tierKey: 't0', tierNo: 0, req,
+      weapon: Object.freeze({ skill, damage }),
+      desc: `凡人與初入道途者使用的粗製「${name}」，無境界門檻，凡夫亦可輕鬆揮使。`,
+    });
+  }
+  for (const [slot, name, ac] of armors) {
+    const key = `mortal-t0-${slot}`;
+    const id = `${MORTAL_T0_ZONE}/${key}`;
+    out[id] = Object.freeze({
+      id, key, kind: 'item', zone: MORTAL_T0_ZONE,
+      name, ids: Object.freeze([name, key, `mortal ${slot}`]),
+      unit: ARMOR_UNIT[slot], type: 'armor', weight: 1, value: 240,
+      dropLevel: 19, tierKey: 't0', tierNo: 0, req,
+      armor: Object.freeze({ slot, ac }),
+      desc: `凡人與初入道途者穿戴的粗製「${name}」，無境界門檻，凡夫亦可穿戴護身。`,
+    });
+  }
+  return out;
+})());
+export const MORTAL_T0_GEAR_LIST = Object.freeze(Object.values(MORTAL_T0_GEAR));
+
 const GEAR_DEFS = new Map();
 const TIERS = [];
 for (const spec of TIER_SPECS) {
   const zone = spec.plane === 'renjie' ? 'renjie' : 'xian';
+  const req = Object.freeze({ realm: TIER_REQ_REALM[spec.key] ?? 0 });
   const weapons = {};
   const armors = {};
   for (const [skill, name, damage] of spec.weapons) {
@@ -224,7 +277,7 @@ for (const spec of TIER_SPECS) {
       id, key, kind: 'item', zone,
       name, ids: Object.freeze([name, key, `sanjie ${spec.key} ${skill}`]),
       unit: WEAPON_UNIT[skill], type: 'weapon', weight: 3, value: spec.value,
-      dropLevel: spec.max, tierKey: spec.key, tierNo: spec.tier, gearPlane: spec.plane,
+      dropLevel: spec.max, tierKey: spec.key, tierNo: spec.tier, gearPlane: spec.plane, req,
       weapon: Object.freeze({ skill, damage }),
       desc: `${spec.realm}階（${spec.band}・L${spec.min}–L${spec.max}）法器「${name}」，${spec.plane === 'renjie' ? '人界修士以靈礦精鐵與獸骨靈砂反复淬煉而成' : '仙界仙匠以仙靈礦材與法則靈紋溫養而成'}，锋刃所向靈氣自鳴。`,
     }));
@@ -237,14 +290,14 @@ for (const spec of TIER_SPECS) {
       id, key, kind: 'item', zone,
       name, ids: Object.freeze([name, key, `sanjie ${spec.key} ${slot}`]),
       unit: ARMOR_UNIT[slot], type: 'armor', weight: 2, value: Math.round(spec.value * 0.8),
-      dropLevel: spec.max, tierKey: spec.key, tierNo: spec.tier, gearPlane: spec.plane,
+      dropLevel: spec.max, tierKey: spec.key, tierNo: spec.tier, gearPlane: spec.plane, req,
       armor: Object.freeze({ slot, ac }),
       desc: `${spec.realm}階（${spec.band}・L${spec.min}–L${spec.max}）護具「${name}」，${slot === 'body' ? '護身甲袍以靈蠶絲線與仙礦薄片層疊織就' : slot === 'head' ? '護冠以聚靈玉料溫養神識' : slot === 'feet' ? '仙履輕盈，踏雲乘風如履平地' : '佩飾懸於腰間，暗暗穩固周身靈氣'}。`,
     }));
   }
   TIERS.push(Object.freeze({
     key: spec.key, plane: spec.plane, tier: spec.tier, band: spec.band, realm: spec.realm,
-    min: spec.min, max: spec.max,
+    min: spec.min, max: spec.max, reqRealm: req.realm,
     dmgRange: Object.freeze([...spec.dmg]), acRange: Object.freeze([...spec.ac]),
     weapons: Object.freeze(weapons), armors: Object.freeze(armors),
     weaponIds: Object.freeze(Object.values(weapons)),
@@ -285,10 +338,26 @@ export function tierForLevel(plane, level) {
 // 依 (plane, level, weaponSkill) 配 1 武器＋1–2 防具：
 // - renjie/xianjie：新階梯池（絕對 proto id，如 renjie/sj-rj-t3-sword、xian/sj-x3-body）
 // - lingjie：沿用既有 LINGJIE_GEAR 七境界帶（w-lingjie-gear/lj-gear-<band>-<skill>）
-export function pickGearFor(plane, level, weaponSkill = 'sword') {
+export function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
   const L = Math.max(1, Math.round(Number(level) || 1));
   const skill = gearWeaponSkill(weaponSkill);
   if (plane === 'lingjie') {
+    if (L <= 19 && opts.allowMortalT0) {
+      const weapon = `${MORTAL_T0_ZONE}/mortal-t0-${skill}`;
+      const body = `${MORTAL_T0_ZONE}/mortal-t0-body`;
+      const second = L % 2 ? `${MORTAL_T0_ZONE}/mortal-t0-feet` : `${MORTAL_T0_ZONE}/mortal-t0-head`;
+      const armors = [body, second];
+      const wdef = MORTAL_T0_GEAR[weapon] || null;
+      return Object.freeze({
+        plane, level: L, skill, tierKey: 't0', tierMin: 1, tierMax: 19,
+        dmgRange: Object.freeze([wdef?.weapon?.damage ?? 0, wdef?.weapon?.damage ?? 0]),
+        acRange: Object.freeze([0, 0]),
+        weapon, armors: Object.freeze(armors),
+        itemIds: Object.freeze([weapon, ...armors]),
+        weaponDef: wdef,
+        armorDefs: Object.freeze(armors.map((id) => MORTAL_T0_GEAR[id] || null)),
+      });
+    }
     const band = lingjieGearBand(L);
     const base = `w-lingjie-gear/lj-gear-${band.key}`;
     const weapon = `${base}-${skill}`;
@@ -363,6 +432,14 @@ export function installGearItems(world, planes = ALL_PLANES) {
     world.protos.set(def.id, { ...def });
     if (world.content?.items && !world.content.items[def.id]) world.content.items[def.id] = { ...def };
     n++;
+  }
+  if (want.has('lingjie')) {
+    for (const def of MORTAL_T0_GEAR_LIST) {
+      if (world.protos.has(def.id)) continue;
+      world.protos.set(def.id, { ...def });
+      if (world.content?.items && !world.content.items[def.id]) world.content.items[def.id] = { ...def };
+      n++;
+    }
   }
   if (want.has('lingjie') && !world.protos.has(LINGYUAN_DAN_ID)) {
     world.protos.set(LINGYUAN_DAN_ID, { ...LINGYUAN_DAN });
@@ -447,15 +524,33 @@ const emptyStats = () => ({
 // 靈界「練氣／築基」帶法器靈甲在 v129 前因無低階 NPC 來源，需求境界為練氣（1）；
 // v130 補齊低階 NPC 配裝後 sourceLevels 被拉到 L3，reqRealm 會誤降為凡人（0），
 // 故對該帶裝備固定 req.realm = 1（其餘各帶最低 NPC 均在帶內門檻，不受影響）。
+const LINGJIE_BAND_REQ_REALM = Object.freeze({
+  lianqi_zhuji: 1, jiedan: 3, yuanying: 4, huashen: 5, lianxu: 6, heti: 7, daxing: 8,
+});
+
 export function pinLingjieLowBandReqs(world) {
   let n = 0;
   for (const p of world.protos.values()) {
-    if (p.kind !== 'item' || p.req?.realm) continue;
-    if (!String(p.id).startsWith('w-lingjie-gear/lj-gear-lianqi_zhuji-')) continue;
-    p.req = Object.freeze({ realm: 1 });
+    if (p.kind !== 'item') continue;
+    const m = String(p.id).match(/^w-lingjie-gear\/lj-gear-([a-z_]+)-/);
+    if (!m) continue;
+    const want = LINGJIE_BAND_REQ_REALM[m[1]];
+    if (want === undefined) continue;
+    if (p.req?.realm === want) continue;
+    p.req = Object.freeze({ realm: want });
     n++;
   }
   return n;
+}
+
+function replaceMortalOverTierRef(ref, level) {
+  const s = String(ref || '');
+  const m = s.match(/^w-lingjie-gear\/lj-gear-lianqi_zhuji-(.+)$/);
+  if (!m) return ref;
+  const cls = m[1];
+  const map = { robe: 'body', crown: 'head', boots: 'feet', belt: 'accessory' };
+  const target = map[cls] || cls;
+  return `${MORTAL_T0_ZONE}/mortal-t0-${target}`;
 }
 
 export function ensureTieredGear(world) {
@@ -491,15 +586,36 @@ export function ensureTieredGear(world) {
     const idx = counters[plane]++;
     const shop = isShopNpc(p);
     const level = Number(p.level) || 1;
+    // L1–L19 凡人怪不得穿戴或掉落「築基」名裝備（lj-gear-lianqi_zhuji-*，req.realm=1）；統一換為凡人 T0 凡階裝（req.realm=0）。
+    if (level <= 19) {
+      if (p.weapon && /^w-lingjie-gear\/lj-gear-lianqi_zhuji-/.test(p.weapon)) {
+        p.weapon = replaceMortalOverTierRef(p.weapon, level);
+      }
+      if (Array.isArray(p.wear)) {
+        p.wear = p.wear.map((ref) => replaceMortalOverTierRef(ref, level));
+      }
+      const seenD = new Set();
+      p.drops = p.drops.map((d) => {
+        if (!d?.item) return d;
+        const nextItem = replaceMortalOverTierRef(d.item, level);
+        return nextItem === d.item ? d : { ...d, item: nextItem };
+      }).filter((d) => {
+        if (!d?.item) return true;
+        const k = w.resolveId(p.zone || 'common', d.item);
+        if (seenD.has(k)) return false;
+        seenD.add(k);
+        return true;
+      });
+    }
     const skill = primarySkillOf(w, p);
-    const gear = pickGearFor(plane, level, skill);
+    const gear = pickGearFor(plane, level, skill, { allowMortalT0: true });
     if (!gear) continue;
     const chance = gearDropChance(p);
     const wear = Array.isArray(p.wear) ? p.wear : [];
     const wearNeedsFix = wear.length === 0 || wear.every((ref) => isCommonRef(ref));
 
     if (!shop) {
-      // 武器：空或仍為 common/* 新手裝（等級門檻依規格：Lv≥300 必換；本輪低階一併補上 T1 新手階梯裝）
+      // 武器：空或仍為 common/* 新手裝（等級門檻依規格：Lv≥300 必換；本輪低階一併補上 T1/T0 新手階梯裝）
       if (!p.weapon || isCommonRef(p.weapon)) {
         p.weapon = gear.weapon;
         s.weapon++;
@@ -587,15 +703,15 @@ export function ensureTieredGear(world) {
         }
       }
     }
-    // 靈界沿用 LINGJIE_GEAR：若某件仍無來源，補到同境界帶的戰鬥 NPC（維持 v106 同帶斷言）。
+    // 靈界沿用 LINGJIE_GEAR：若某件仍無來源，補到同境界帶的戰鬥 NPC（lianqi_zhuji 限 L20+，避免污染凡人怪）。
     if (planes.has('lingjie')) {
       const cands = ordered.filter(([p, pl]) => pl === 'lingjie' && !isShopNpc(p)).map(([p]) => p);
       for (const bkey of LINGJIE_BAND_ORDER) {
         for (const cls of LINGJIE_CLASSES) {
           const id = `w-lingjie-gear/lj-gear-${bkey}-${cls}`;
           if (!w.protos.has(id) || sourced.has(id)) continue;
-          const inBand = cands.filter((p) => lingjieGearBand(p.level || 1).key === bkey);
-          const pool = inBand.length ? inBand : cands;
+          const inBand = cands.filter((p) => lingjieGearBand(p.level || 1).key === bkey && (bkey !== 'lianqi_zhuji' || (p.level || 1) >= 20));
+          const pool = inBand.length ? inBand : cands.filter((p) => (p.level || 1) >= 20);
           if (!pool.length) continue;
           const target = pool[hashStr(id) % pool.length];
           if (addDrop(w, target, id, gearDropChance(target))) {

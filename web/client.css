@@ -460,3 +460,31 @@ body.sr .map-hint { display: none; }
 .reset-final button { font-weight: 700; min-height: 42px; }
 .reset-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.55; color: var(--ink); cursor: pointer; }
 .reset-check input { flex: none; margin-top: 3px; accent-color: var(--gold); }
+
+/* 法寶／雙修／傀儡分頁與房間隨行夥伴 chips */
+.tabs { flex-wrap: wrap; }
+.tabs .tab { flex: 1 1 auto; min-width: 44px; padding: 6px 6px; font-size: 13px; white-space: nowrap; }
+.companion-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.companion-btn { flex: 1 1 120px; padding: 5px 8px; border-radius: 6px; font-size: 12px; border: 1px solid var(--line); background: #0d1629; color: var(--ink); cursor: pointer; text-align: left; }
+.companion-btn.is-puppet { border-color: #3a8fb7; color: #9be7ff; }
+.companion-btn.is-partner { border-color: #b4659f; color: #ffb8e6; }
+.subpanel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.subpanel-head .sec-title { margin: 0; }
+.sub-title { margin: 10px 0 4px; font-size: 13px; color: var(--gold); }
+.guide-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--gold2); background: #142038; color: var(--gold); font-weight: 700; cursor: pointer; line-height: 1; padding: 0; }
+.guide-pop { margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--gold2); border-radius: 8px; background: #0a1222; color: var(--ink); font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; }
+.fabao-card, .partner-card, .puppet-card { border: 1px solid var(--line); border-radius: 8px; background: #0d1629; padding: 8px; margin-bottom: 6px; list-style: none; }
+.partner-card.compact { padding: 5px 8px; margin-bottom: 4px; }
+.card-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.btn-group { display: flex; gap: 4px; flex-wrap: wrap; }
+.mini-btn { padding: 3px 8px; border-radius: 5px; border: 1px solid var(--line); background: #182540; color: var(--ink); font-size: 12px; cursor: pointer; }
+.mini-btn.on { border-color: var(--gold); color: var(--gold); background: #222d44; }
+.mini-btn.upgrade-badge { border-color: #f0b429; background: #4a3308; color: #ffe08a; font-weight: 700; }
+.mini-sel { flex: 1 1 110px; min-width: 0; padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line); background: #09101f; color: var(--ink); font-size: 12px; }
+.equip-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.mini-chip { padding: 2px 6px; border-radius: 4px; border: 1px solid #35507d; background: #111f38; color: #b9d7ff; font-size: 11px; cursor: pointer; }
+.slot-list { list-style: none; padding: 0; margin: 6px 0 0; }
+.slot-row { display: flex; align-items: center; justify-content: space-between; padding: 3px 0; border-top: 1px dashed rgba(255,255,255,0.08); font-size: 12px; }
+.puppet-hp { margin: 5px 0 3px; height: 8px; }
+.quhun-box { padding: 5px 6px; margin: 4px 0; border: 1px solid rgba(240, 180, 41, 0.35); border-radius: 6px; background: rgba(74, 51, 8, 0.25); }
+

@@ -22,7 +22,7 @@
   let passwordMode = false;
 
   // 伺服器推來的面板資料；ready 表示已經登入（收到 vitals／room 之後才送隱藏請求）
-  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, sects: null, shop: null, sr: false };
+  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, sects: null, fabao: null, partner: null, puppet: null, shop: null, sr: false };
   // 收到資料但分頁沒在畫面上：先記著，切過去時再畫（戰鬥中每回合都有新資料，平板上重建隱藏分頁很浪費）
   const dirty = new Set();
 
@@ -444,6 +444,27 @@
         return btn;
       }));
     }
+    const cbox = $('#companion-btns');
+    if (cbox) {
+      const clist = Array.isArray(d.companions) ? d.companions : [];
+      cbox.hidden = clist.length === 0;
+      cbox.replaceChildren(...clist.map((cp) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `companion-btn ${cp.kind === 'partner' ? 'is-partner' : 'is-puppet'}`;
+        btn.dataset.cmd = cp.cmd || `look ${cp.id}`;
+        btn.textContent = cp.kind === 'puppet'
+          ? `${cp.label} [HP ${cp.pct}%]`
+          : `${cp.label} [L${cp.level}]`;
+        btn.title = `點擊查看${cp.name}詳情與裝備`;
+        btn.addEventListener('click', () => {
+          send(btn.dataset.cmd);
+          const tab = cp.kind === 'partner' ? 'partner' : 'puppet';
+          if (tabBtn(tab)) openTab(tab);
+        });
+        return btn;
+      }));
+    }
     const id = d.id != null ? String(d.id) : null;
     if (id !== S.roomId) {
       S.roomId = id;
@@ -482,6 +503,18 @@
       markReady();
       S.sects = d || null;
       paint('sects');
+    } else if (t === 'fabao') {
+      markReady();
+      S.fabao = d || null;
+      paint('fabao');
+    } else if (t === 'partner') {
+      markReady();
+      S.partner = d || null;
+      paint('partner');
+    } else if (t === 'puppet') {
+      markReady();
+      S.puppet = d || null;
+      paint('puppet');
     } else if (t === 'shop') onShop(d || null);
     else if (t === 'map') {
       markReady();
@@ -622,12 +655,14 @@
   }, { passive: true });
 
   // ---------- 分頁 ----------
-  const TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'shop', 'map'];
-  const DATA_TABS = new Set(['inv', 'skills', 'quest', 'sects', 'shop', 'map']);
+  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'shop', 'map'];
   const tabBtn = (t) => document.getElementById(`tab-${t}`);
   const tabPanel = (t) => document.getElementById(`tp-${t}`);
+  const TABS = ALL_TABS.filter((t) => tabBtn(t) && tabPanel(t));
+  const DATA_TABS = new Set(['inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'shop', 'map'].filter((t) => tabBtn(t)));
   const tabShown = (t) => curTab === t && panelVisible();
   function paint(t) {
+    if (!tabPanel(t)) return;
     if (!tabShown(t)) {
       dirty.add(t);
       return;
@@ -637,6 +672,9 @@
     else if (t === 'skills') renderSkills();
     else if (t === 'quest') renderQuest();
     else if (t === 'sects') renderSects();
+    else if (t === 'fabao') renderFabao();
+    else if (t === 'partner') renderPartner();
+    else if (t === 'puppet') renderPuppet();
     else if (t === 'shop') renderShop();
     else if (t === 'map') {
       mapRender();
@@ -656,10 +694,12 @@
     for (const t of TABS) {
       const sel = t === curTab;
       const b = tabBtn(t);
+      if (!b) continue;
       b.setAttribute('aria-selected', String(sel));
       b.tabIndex = sel ? 0 : -1;
       // 寬螢幕的狀態區一直顯示，不算分頁
-      tabPanel(t).hidden = t === 'status' ? st && !sel : !sel;
+      const tp = tabPanel(t);
+      if (tp) tp.hidden = t === 'status' ? st && !sel : !sel;
     }
     // 寬螢幕的狀態區不是分頁，對螢幕閱讀器報成一般區塊
     const sp = tabPanel('status');
@@ -1234,6 +1274,208 @@
       tabBar,
       shown.length ? h('ul', { class: 'list' }, shown.map(sectCard)) : empty(q ? `找不到符合「${sectFilter}」的師門。` : sectTab === 'joined' ? '目前還沒有拜入任何師門，請點上方各世界分頁查看師父位置。' : '這個分類目前沒有師門。'),
     ]);
+  }
+
+  // ---------- 法寶／雙修／傀儡 ----------
+  const guideOpen = { fabao: false, partner: false, puppet: false };
+  const stripColor = (t) => String(t || '').replace(/\{[A-Z]+\}/g, '');
+  const EQUIP_SLOT_LABEL = { weapon: '武器', body: '身甲', head: '頭冠', feet: '靴履', hands: '護手', accessory: '飾品' };
+  function panelHeader(title, key, guideText, refreshFn) {
+    return h('div', { class: 'subpanel-head' }, [
+      h('h2', { class: 'sec-title' }, title),
+      guideText ? h('button', {
+        type: 'button', class: 'guide-btn', title: '系統導引說明', 'aria-expanded': String(!!guideOpen[key]),
+        onclick: () => { guideOpen[key] = !guideOpen[key]; refreshFn(); },
+      }, '？') : null,
+    ]);
+  }
+  function guideBox(key, text) {
+    if (!guideOpen[key] || !text) return null;
+    return h('pre', { class: 'guide-pop' }, stripColor(text));
+  }
+
+  function renderFabao() {
+    const box = tabPanel('fabao');
+    const d = S.fabao;
+    if (!box) return;
+    if (!d) return rerender(box, [empty('尚未取得法寶資料。')]);
+    const n = d.natal || {};
+    const wheel = arr(d.wheel);
+    const choices = arr(d.choices);
+    rerender(box, [
+      panelHeader('法寶・本命與輪盤', 'fabao', d.guide, renderFabao),
+      guideBox('fabao', d.guide),
+      h('div', { class: 'fabao-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('b', null, `${n.name || '青竹蜂雲劍'}（${n.count || 72} 口）`),
+          h('button', { type: 'button', class: 'mini-btn', onclick: () => send('fabao temper') }, '溫養'),
+        ]),
+        h('p', { class: 'note' }, `劍陣溫養：${n.temper || 0}/${n.temperMax || 5}｜百脈煉寶：${n.bodyTemper || 0}/${n.bodyTemperMax || 9}`),
+        h('p', { class: 'note' }, `大庚劍陣：${n.dageng ? '已解鎖' : '待 3 層'}｜辟邪神雷：${n.bixie ? '已解鎖' : '待 5 層'}`),
+        d.natal2 ? h('p', { class: 'note' }, `第二本命：${d.natal2.name}`) : null,
+      ]),
+      h('div', { class: 'fabao-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('b', null, `法寶輪盤（${d.used || 0}/${d.wheelLimit || 6}・同御 ${d.activeLimit || 0}）`),
+          h('button', {
+            type: 'button', class: `mini-btn${d.auto ? ' on' : ''}`,
+            onclick: () => send(`fabao auto ${d.auto ? 'off' : 'on'}`),
+          }, d.auto ? '自動御使：開' : '自動御使：關'),
+        ]),
+        h('ul', { class: 'slot-list' }, wheel.map((w) => h('li', { class: 'slot-row' }, [
+          h('span', null, `第 ${w.slot} 格：${w.name || '（空）'}`),
+          w.name ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`fabao unequip ${w.name}`) }, '卸下') : null,
+        ]))),
+      ]),
+      h('h3', { class: 'sub-title' }, '可入輪盤法寶'),
+      h('ul', { class: 'list' }, choices.map((c) => h('li', { class: 'fabao-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('span', null, `${c.name}${c.equipped ? '（已裝）' : c.owned ? '（持有）' : ''}`),
+          c.equipped
+            ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`fabao unequip ${c.name}`) }, '卸下')
+            : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`fabao equip ${c.name}`) }, '裝入輪盤'),
+        ]),
+        c.desc ? h('p', { class: 'note' }, c.desc) : null,
+      ]))),
+    ].filter(Boolean));
+  }
+
+  let partnerPoolTab = 'all';
+  function renderPartner() {
+    const box = tabPanel('partner');
+    const d = S.partner;
+    if (!box) return;
+    if (!d) return rerender(box, [empty('尚未取得雙修資料。')]);
+    const active = arr(d.active);
+    const bench = arr(d.bench);
+    const invGear = arr(d.invGear);
+    const pool = arr(d.pool).filter((w) => partnerPoolTab === 'all' || w.pool === partnerPoolTab);
+    const makeEquipUI = (w) => {
+      const sel = invGear.length
+        ? h('select', { class: 'mini-sel', 'aria-label': `給${w.name}穿戴裝備` },
+          invGear.map((it) => h('option', { value: it.key }, `${it.name}（${EQUIP_SLOT_LABEL[it.slot] || it.slot}${it.reqName ? `・${it.reqName}` : ''}）`)))
+        : null;
+      return h('div', { class: 'equip-block' }, [
+        h('div', { class: 'equip-tags' }, Object.entries(EQUIP_SLOT_LABEL).map(([sl, lbl]) => {
+          const eq = w.equip?.[sl];
+          return eq ? h('button', {
+            type: 'button', class: 'mini-chip', title: `點擊卸下${eq.name}`,
+            onclick: () => send(`partner unequip ${w.id} ${sl}`),
+          }, `${lbl}:${eq.name} ✕`) : null;
+        }).filter(Boolean)),
+        sel ? h('div', { class: 'card-row' }, [
+          sel,
+          h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner equip ${w.id} ${sel.value}`) }, '給裝備'),
+        ]) : null,
+      ]);
+    };
+    const renderCard = (w, isActive) => h('li', { class: 'partner-card' }, [
+      h('div', { class: 'card-row' }, [
+        h('b', null, `${w.name}（L${w.level}・×${w.mul}）`),
+        h('button', {
+          type: 'button', class: 'mini-btn',
+          onclick: () => send(`partner ${isActive ? 'bench' : 'active'} ${w.id}`),
+        }, isActive ? '轉後備' : '設隨行'),
+      ]),
+      h('p', { class: 'note' }, `${w.title}${w.style ? `｜流派：${w.style}` : ''}｜反哺 +${w.pct}%`),
+      w.skill ? h('p', { class: 'note' }, `主動：${w.skill}${w.passive ? `｜後備：${w.passive}` : ''}`) : null,
+      w.gear?.count ? h('p', { class: 'note' }, `裝備加成：攻+${w.gear.dmg}／甲+${w.gear.ac}`) : null,
+      makeEquipUI(w),
+    ]);
+    rerender(box, [
+      panelHeader('雙修・《顛鳳培元功》', 'partner', d.guide, renderPartner),
+      guideBox('partner', d.guide),
+      h('div', { class: 'partner-card' }, [
+        h('p', { class: 'note' }, `心法：${d.learned ? `已修成（第 ${Math.max(1, d.tier)} 重・${d.tierName}）` : '未修成（L230+ 持玉簡）'}｜總反哺 +${d.totalPct || 0}%`),
+        !d.learned ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('partner learn') }, '修習顛鳳培元功') : null,
+      ]),
+      h('h3', { class: 'sub-title' }, `隨行道侶（${active.length}/${d.activeLimit || 3}・100% 反哺）`),
+      active.length ? h('ul', { class: 'list' }, active.map((w) => renderCard(w, true))) : empty('尚未指派隨行道侶。'),
+      h('h3', { class: 'sub-title' }, `後備欄（${bench.length}・30% 被動）`),
+      bench.length ? h('ul', { class: 'list' }, bench.map((w) => renderCard(w, false))) : empty('後備欄為空。'),
+      h('h3', { class: 'sub-title' }, '三界可收錄女修池'),
+      h('div', { class: 'inv-tabs' }, [['all', '全部'], ['renjie', '人界'], ['lingjie', '靈界'], ['xianjie', '仙界']].map(([k, lbl]) =>
+        h('button', { type: 'button', class: partnerPoolTab === k ? 'on' : '', onclick: () => { partnerPoolTab = k; renderPartner(); } }, lbl))),
+      h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact' }, [
+        h('div', { class: 'card-row' }, [
+          h('span', null, `${w.name}（L${w.level}×${w.mul}${w.style ? `・${w.style}` : ''}）`),
+          w.recruited
+            ? h('span', { class: 'note' }, w.active ? '隨行中' : '已收錄')
+            : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`dualcult ${w.id}`) }, '結侶'),
+        ]),
+      ]))),
+    ].filter(Boolean));
+  }
+
+  function renderPuppet() {
+    const box = tabPanel('puppet');
+    const d = S.puppet;
+    if (!box) return;
+    if (!d) return rerender(box, [empty('尚未取得傀儡資料。')]);
+    const slots = arr(d.slots);
+    const choices = arr(d.choices);
+    const invGear = arr(d.invGear);
+    rerender(box, [
+      panelHeader('傀儡・三槽同步與修復', 'puppet', d.guide, renderPuppet),
+      guideBox('puppet', d.guide),
+      h('div', { class: 'puppet-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('span', null, `模式：${d.avatarMode}｜陣型：${d.formation}`),
+          h('div', { class: 'btn-group' }, [
+            h('button', { type: 'button', class: `mini-btn${d.avatarMode === '攻伐' ? ' on' : ''}`, onclick: () => send('avatar mode 攻伐') }, '攻伐'),
+            h('button', { type: 'button', class: `mini-btn${d.avatarMode === '替劫' ? ' on' : ''}`, onclick: () => send('avatar mode 替劫') }, '替劫'),
+            h('button', { type: 'button', class: 'mini-btn', onclick: () => send('puppet repair all') }, '全修復'),
+          ]),
+        ]),
+        h('p', { class: 'note' }, d.passiveHint || ''),
+      ]),
+      h('ul', { class: 'list' }, slots.map((s) => {
+        if (s.empty) {
+          const sel = h('select', { class: 'mini-sel', 'aria-label': `選擇第${s.slot}槽傀儡` },
+            choices.filter((c) => !c.deployed).map((c) => h('option', { value: c.name }, `${c.name}（L${c.minLevel}+）`)));
+          return h('li', { class: 'puppet-card empty-slot' }, [
+            h('div', { class: 'card-row' }, [
+              h('span', null, `第 ${s.slot} 槽（空）`),
+              sel,
+              h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`deploy ${s.slot} ${sel.value}`) }, '部署'),
+            ]),
+          ]);
+        }
+        const eqSel = invGear.length
+          ? h('select', { class: 'mini-sel', 'aria-label': `給${s.name}穿戴裝備` },
+            invGear.map((it) => h('option', { value: it.key }, `${it.name}（${EQUIP_SLOT_LABEL[it.slot] || it.slot}${it.reqName ? `・${it.reqName}` : ''}）`)))
+          : null;
+        const qNext = s.quhun?.next;
+        return h('li', { class: 'puppet-card' }, [
+          h('div', { class: 'card-row' }, [
+            h('b', null, `第 ${s.slot} 槽：${s.name}（L${s.level}）`),
+            h('div', { class: 'btn-group' }, [
+              s.hp < s.maxHp ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`puppet repair ${s.slot}`) }, `修復`) : null,
+              h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`deploy recall ${s.slot}`) }, '收回'),
+            ].filter(Boolean)),
+          ]),
+          h('div', { class: 'track puppet-hp', role: 'progressbar', 'aria-valuenow': String(s.pct), 'aria-valuemin': '0', 'aria-valuemax': '100' },
+            h('i', { class: 'fill hp', style: `width:${s.pct}%` })),
+          h('p', { class: 'note' }, `HP ${s.hp}/${s.maxHp}（${s.pct}%）${s.gear?.count ? `｜攻+${s.gear.dmg}／甲+${s.gear.ac}` : ''}`),
+          qNext ? h('div', { class: 'quhun-box' }, [
+            h('p', { class: 'note' }, `曲魂下一階：${qNext.name}（L${qNext.minLevel}${qNext.missing?.length ? `・缺：${qNext.missing.map((m) => `${m.name}[${m.source}]`).join('、')}` : ''}）`),
+            qNext.canUpgrade ? h('button', { type: 'button', class: 'mini-btn upgrade-badge', onclick: () => send('quhun upgrade') }, '可進階') : null,
+          ].filter(Boolean)) : null,
+          h('div', { class: 'equip-tags' }, Object.entries(EQUIP_SLOT_LABEL).map(([sl, lbl]) => {
+            const eq = s.equip?.[sl];
+            return eq ? h('button', {
+              type: 'button', class: 'mini-chip', title: `點擊卸下${eq.name}`,
+              onclick: () => send(`puppet unequip ${s.slot} ${sl}`),
+            }, `${lbl}:${eq.name} ✕`) : null;
+          }).filter(Boolean)),
+          eqSel ? h('div', { class: 'card-row' }, [
+            eqSel,
+            h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`puppet equip ${s.slot} ${eqSel.value}`) }, '給裝備'),
+          ]) : null,
+        ].filter(Boolean));
+      })),
+      d.healPaths?.length ? h('p', { class: 'note' }, `回血途徑：${d.healPaths.join('／')}`) : null,
+    ].filter(Boolean));
   }
 
   // ---------- 商店 ----------
