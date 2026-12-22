@@ -112,7 +112,7 @@ test('v125 人界六章主線新順序：血色禁地 → 亂星海（L400–665
     'rj-tiannan-modao', 'rj-mulan-prairie', 'rj-dajin-kunwu-ascend',
   ]);
   assert.deepEqual(RENJIE_MAINLINE.map((c) => c.chapter), ['第一章', '第二章', '第三章', '第四章', '第五章', '第六章']);
-  assert.deepEqual(RENJIE_MAINLINE.map((c) => c.levels), ['L1–L60', 'L80–L580', 'L400–L665', 'L666–L950', 'L666–L986', 'L850–L1110']);
+  assert.deepEqual(RENJIE_MAINLINE.map((c) => c.levels), ['L1–L60', 'L65–L220', 'L350–L620', 'L650–L800', 'L800–L930', 'L930–L1110']);
   assert.match(RENJIE_MAINLINE[1].label, /血色禁地/);
   assert.match(RENJIE_MAINLINE[2].label, /亂星海.*虛天殿/);
   assert.match(RENJIE_MAINLINE[3].label, /重返天南.*魔道六宗.*墜魔谷/);
@@ -138,18 +138,19 @@ test('v125 主線重排後 quest 日誌與面板順序正確；舊存檔以章�
   let qlog = strip(await c.cmd('quest'));
   assert.match(qlog, /【人界主線・六章】/);
   assert.match(qlog, /▶ 第一章：越國七玄門・神手谷墨居仁/);
-  assert.match(qlog, /第三章：亂星海・天星城與虛天殿.*建議 L400–L665/);
-  assert.match(qlog, /第四章：重返天南・魔道六宗與墜魔谷禁地.*建議 L666–L950/);
-  assert.match(qlog, /第五章：慕蘭草原與突兀大草原.*建議 L666–L986/);
-  assert.match(qlog, /第六章：大晉・小極宮・昆吾山鎮魔塔與空間節點飛昇.*建議 L850–L1110/);
+  assert.match(qlog, /第三章：亂星海・天星城與虛天殿.*建議 L350–L620/);
+  assert.match(qlog, /第四章：重返天南・魔道六宗與墜魔谷禁地.*建議 L650–L800/);
+  assert.match(qlog, /第五章：慕蘭草原與突兀大草原.*建議 L800–L930/);
+  assert.match(qlog, /第六章：大晉・小極宮・昆吾山鎮魔塔與空間節點飛昇.*建議 L930–L1110/);
 
   // 過第一章 → 接第二章；過第二章 → 接第三章亂星海（不再是天南魔道）
   for (const rid of RENJIE_MAINLINE[0].rooms) Q.renjieRecordRoom(p, rid);
+  for (const kid of RENJIE_MAINLINE[0].kills) Q.renjieRecordKill(p, { protoId: kid });
   assert.ok(p.quests.renjieDone.includes('rj-qixuan-mojuren'));
   assert.ok(p.quests.renjieLines['rj-yueguo-xuese']);
   const ch2 = RENJIE_MAINLINE[1];
   for (const rid of ch2.rooms) Q.renjieRecordRoom(p, rid);
-  Q.renjieRecordKill(p, { protoId: ch2.kills[0] });
+  for (const kid of ch2.kills) Q.renjieRecordKill(p, { protoId: kid });
   assert.ok(p.quests.renjieDone.includes('rj-yueguo-xuese'));
   assert.ok(p.quests.renjieLines['rj-xinghai-xutian'], '第二章完成後開啟第三章亂星海');
   assert.equal(p.quests.renjieLines['rj-tiannan-modao'], undefined);

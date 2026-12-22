@@ -136,7 +136,18 @@ export default {
 
   tuna(me, n) {
     if (me.isFighting()) return me.tell('戰鬥中不能吐納！\n');
-    if (!n || n < 10) return me.tell('用法：tuna 〈數值〉，至少用 10 點內力。\n');
+    const raw = typeof n === 'string' ? n.trim().toLowerCase() : n;
+    if (raw === '' || raw === null || raw === undefined || raw === 'all' || raw === '滿' || raw === '全部') {
+      const miss = Math.max(0, Math.floor((me.maxJing || 0) - (me.jing || 0)));
+      if (miss <= 0) return me.tell('你現在精神飽滿，不需要吐納。\n');
+      const avail = Math.floor(me.neili || 0);
+      if (avail < 10) return me.tell('你的內力不足 10 點，無法吐納調息。\n');
+      n = Math.min(avail, Math.max(10, miss));
+    } else {
+      n = Number(raw);
+    }
+    if (!Number.isFinite(n) || n < 10) return me.tell('用法：tuna [數值|all]，至少用 10 點內力（留空自動補滿精神）。\n');
+    n = Math.floor(n);
     if (me.neili < n) return me.tell('你的內力不夠。\n');
     me.neili -= n;
     me.jing = Math.min(me.maxJing, me.jing + n);

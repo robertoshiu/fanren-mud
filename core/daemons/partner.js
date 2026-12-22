@@ -422,9 +422,11 @@ export default {
     this.syncEntities(p);
     this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.login?.sendRoom?.(p);
-    const where = s.active.includes(w.id) ? `隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）` : '後備欄（背景被動）';
+    const inActive = s.active.includes(w.id);
+    const where = inActive ? `隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）` : '後備欄（背景被動）';
     const styleTag = styleSrc.style ? `，流派【${styleSrc.style}】` : '';
-    return `已與【${baseName(w.name)}】（${w.title}，非掌門${styleTag}）雙修結侶！收錄至${where}；《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.10) * 100)}%，體質加乘 ×${w.mul}。\n`;
+    const appear = inActive ? `${baseName(w.name)} 已現身於房內隨行左右；` : '';
+    return `已與【${baseName(w.name)}】（${w.title}，非掌門${styleTag}）雙修結侶！收錄至${where}；${appear}《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.10) * 100)}%，體質加乘 ×${w.mul}。\n`;
   },
 
   setActive(p, ref = '') {
@@ -441,7 +443,7 @@ export default {
     this.syncEntities(p);
     this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.login?.sendRoom?.(p);
-    return `隨行雙修位已設為【${baseName(w.name)}】（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）${swapped ? `；${baseName(PARTNER_WOMAN_BY_ID[swapped]?.name || swapped)} 替換轉入後備欄（被動 30%）` : ''}。\n`;
+    return `隨行雙修位已設為【${baseName(w.name)}】（${s.active.length}/${PARTNER_ACTIVE_LIMIT}），${baseName(w.name)} 已現身於房內隨行左右${swapped ? `；${baseName(PARTNER_WOMAN_BY_ID[swapped]?.name || swapped)} 替換轉入後備欄（被動 30%）` : ''}。\n`;
   },
 
   setBench(p, ref = '') {

@@ -2729,6 +2729,15 @@ class Obj {
     }
     this.env = dest || null;
     if (dest) dest.inv.push(this);
+    if (this.isPlayer && dest instanceof Room && this.world?.d && !this._syncingCompanions) {
+      this._syncingCompanions = true;
+      try {
+        this.world.d.partner?.followPartners?.(this);
+        this.world.d.fanren?.followPuppets?.(this);
+      } catch { /* 選配 */ } finally {
+        this._syncingCompanions = false;
+      }
+    }
   }
 
   room() {
@@ -49861,7 +49870,18 @@ __exports.default = {
 
   tuna(me, n) {
     if (me.isFighting()) return me.tell('戰鬥中不能吐納！\n');
-    if (!n || n < 10) return me.tell('用法：tuna 〈數值〉，至少用 10 點內力。\n');
+    const raw = typeof n === 'string' ? n.trim().toLowerCase() : n;
+    if (raw === '' || raw === null || raw === undefined || raw === 'all' || raw === '滿' || raw === '全部') {
+      const miss = Math.max(0, Math.floor((me.maxJing || 0) - (me.jing || 0)));
+      if (miss <= 0) return me.tell('你現在精神飽滿，不需要吐納。\n');
+      const avail = Math.floor(me.neili || 0);
+      if (avail < 10) return me.tell('你的內力不足 10 點，無法吐納調息。\n');
+      n = Math.min(avail, Math.max(10, miss));
+    } else {
+      n = Number(raw);
+    }
+    if (!Number.isFinite(n) || n < 10) return me.tell('用法：tuna [數值|all]，至少用 10 點內力（留空自動補滿精神）。\n');
+    n = Math.floor(n);
     if (me.neili < n) return me.tell('你的內力不夠。\n');
     me.neili -= n;
     me.jing = Math.min(me.maxJing, me.jing + n);
@@ -53669,9 +53689,11 @@ __exports.default = {
     this.syncEntities(p);
     this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.login?.sendRoom?.(p);
-    const where = s.active.includes(w.id) ? `隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）` : '後備欄（背景被動）';
+    const inActive = s.active.includes(w.id);
+    const where = inActive ? `隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）` : '後備欄（背景被動）';
     const styleTag = styleSrc.style ? `，流派【${styleSrc.style}】` : '';
-    return `已與【${baseName(w.name)}】（${w.title}，非掌門${styleTag}）雙修結侶！收錄至${where}；《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.10) * 100)}%，體質加乘 ×${w.mul}。\n`;
+    const appear = inActive ? `${baseName(w.name)} 已現身於房內隨行左右；` : '';
+    return `已與【${baseName(w.name)}】（${w.title}，非掌門${styleTag}）雙修結侶！收錄至${where}；${appear}《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.10) * 100)}%，體質加乘 ×${w.mul}。\n`;
   },
 
   setActive(p, ref = '') {
@@ -53688,7 +53710,7 @@ __exports.default = {
     this.syncEntities(p);
     this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.login?.sendRoom?.(p);
-    return `隨行雙修位已設為【${baseName(w.name)}】（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）${swapped ? `；${baseName(PARTNER_WOMAN_BY_ID[swapped]?.name || swapped)} 替換轉入後備欄（被動 30%）` : ''}。\n`;
+    return `隨行雙修位已設為【${baseName(w.name)}】（${s.active.length}/${PARTNER_ACTIVE_LIMIT}），${baseName(w.name)} 已現身於房內隨行左右${swapped ? `；${baseName(PARTNER_WOMAN_BY_ID[swapped]?.name || swapped)} 替換轉入後備欄（被動 30%）` : ''}。\n`;
   },
 
   setBench(p, ref = '') {
@@ -64477,6 +64499,11 @@ __exports.default = [
         return me.tell(lines.join('\n') + '\n');
       }
 
+      if (/^(mode|模式|攻伐|替劫)$/i.test(head)) {
+        if (!w.d?.fanren?.avatar) return me.tell('化身模式系統尚未就緒。\n');
+        return me.tell(w.d.fanren.avatar(me, raw));
+      }
+
       if (/^(equip|裝備|装备|穿戴)$/i.test(head)) {
         if (parts.length < 3) return me.tell('用法：avatar equip <槽|名> <裝備>\n');
         const r = w.d?.fanren?.equipPuppet?.(me, parts[1], parts.slice(2).join(' '));
@@ -65850,7 +65877,7 @@ function applySanjieV134(w) {
     const anchor = w.room(`${zoneId}/${anchorLocal}`);
     if (!zone || !anchor || w.rooms.has(fullId)) continue;
     const auraFlag = zoneId.startsWith('w-xianjie-') ? 'xian_qi' : zoneId.startsWith('w-lingjie-') ? 'spirit_rich' : 'mortal_thin';
-    const roomFlags = [...new Set([...flags, auraFlag])];
+    const roomFlags = [...new Set([...flags, auraFlag, ...(zoneId.startsWith('w-xianjie-') ? ['spirit_rich'] : [])])];
     const room = new Room(w, {
       id: fullId,
       zone: zoneId,
@@ -66039,6 +66066,22 @@ function applySanjieV134(w) {
         const ret = orig.apply(this, args);
         for (const r of w.rooms.values()) {
           if (r.has?.('safe') && !shouldKeepSafe(r)) r.flags.delete('safe');
+        }
+        // 保證 43/43 板塊皆至少保留 1 間安全復生點（絕不選含 Boss 或主動怪的房間）。
+        for (const z of w.zones.values()) {
+          if (!String(z.id).startsWith('w-')) continue;
+          const zRooms = [...w.rooms.values()].filter((r) => r.zone === z.id);
+          if (!zRooms.some((r) => r.has?.('safe'))) {
+            const hasHazard = (rm) => (rm.livings?.() || []).some((l) => !l.isPlayer && (
+              l.has?.('boss') || l.rank === 'boss' || l.proto?.flags?.includes?.('boss') ||
+              l.has?.('aggressive') || l.proto?.flags?.includes?.('aggressive')
+            ));
+            const pool = zRooms.filter((r) => !hasHazard(r) && !FORCE_UNSAFE_ROOMS.has(r.id));
+            const pick = pool.find((r) => r.has?.('inn') || r.has?.('shop') || r.has?.('temper'))
+              || pool.find((r) => r.has?.('teleport') || r.has?.('city'))
+              || pool[0];
+            if (pick) pick.flags.add('safe');
+          }
         }
         return ret;
       };
@@ -66512,9 +66555,9 @@ __exports.default = [
     },
   },
   {
-    name: 'tuna', aliases: ['吐納'], usage: 'tuna 〈內力數值〉', help: '用內力恢復精神。',
+    name: 'tuna', aliases: ['吐納'], usage: 'tuna [內力數值|all]', help: '用內力恢復精神；不帶參數或輸入 all 會自動補足所需內力。',
     fn(me, arg, w) {
-      w.d.cultivate.tuna(me, Number(arg));
+      w.d.cultivate.tuna(me, String(arg ?? '').trim());
     },
   },
   {

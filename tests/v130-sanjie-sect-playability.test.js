@@ -13,9 +13,9 @@ const BASIC = new Set([
   'throwing', 'hand', 'finger', 'strike', 'claw', 'cuff', 'literate', 'move',
 ]);
 const OVERVIEWS = [
-  { fn: 'renjieOverview', key: 'renjie', prefix: 'w-renjie-', blocks: 13, rooms: 246, title: '人界總覽圖' },
-  { fn: 'lingjieOverview', key: 'lingjie', prefix: 'w-lingjie-', blocks: 14, rooms: 315, title: '靈界總覽圖' },
-  { fn: 'xianjieOverview', key: 'xianjie', prefix: 'w-xianjie-', blocks: 16, rooms: 373, title: '仙界總覽圖' },
+  { fn: 'renjieOverview', key: 'renjie', prefix: 'w-renjie-', blocks: 13, rooms: 267, title: '人界總覽圖' },
+  { fn: 'lingjieOverview', key: 'lingjie', prefix: 'w-lingjie-', blocks: 14, rooms: 324, title: '靈界總覽圖' },
+  { fn: 'xianjieOverview', key: 'xianjie', prefix: 'w-xianjie-', blocks: 16, rooms: 381, title: '仙界總覽圖' },
 ];
 
 test('v130 三界 64 派師門：64/64 派 rank1≥1、rank2≥1、專屬 force、≥2 門非基本功武學、≥1 perform、manual、token', () => {
@@ -129,16 +129,16 @@ test('v130 三界總覽圖：人界 13／靈界 14／仙界 16 板塊，跨板�
 
 test('v130 三界星圖總檢：worldmap.audit(all) 通過、43 板塊 934 房自起點 BFS 全可達、validate 乾淨', () => {
   const w = makeWorld(PURE);
-  assert.equal(w.rooms.size, 934, '三界 934 房（人 246＋靈 315＋仙 373）');
+  assert.equal(w.rooms.size, 972, '三界 934 房（人 246＋靈 315＋仙 373）');
   assert.equal(w.zones.size, 43, '三界 43 板塊（人 13＋靈 14＋仙 16）');
   const audit = w.d.worldmap.audit('all');
   assert.equal(audit.ok, true, `worldmap.audit(all) ok：${JSON.stringify(audit.errors).slice(0, 300)}`);
   assert.deepEqual(audit.errors, [], 'worldmap.audit(all) 0 錯誤');
   assert.equal(audit.zones, 43);
-  assert.equal(audit.rooms, 934);
+  assert.equal(audit.rooms, 972);
   assert.deepEqual(
     { renjie: audit.realms.renjie.rooms, lingjie: audit.realms.lingjie.rooms, xianjie: audit.realms.xianjie.rooms },
-    { renjie: 246, lingjie: 315, xianjie: 373 },
+    { renjie: 267, lingjie: 324, xianjie: 381 },
     '三界房數 246／315／373',
   );
   assert.equal(audit.realms.renjie.overlaps, 0);

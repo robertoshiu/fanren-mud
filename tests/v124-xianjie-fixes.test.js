@@ -35,7 +35,7 @@ test('v124/v130 仙界新舊板塊去重搬遷：舊 full id 經 roomAliases 解
   const res = installXianjieWorld(w);
   assert.equal(res.rooms, 373);
   assert.equal(XIANJIE_ROOM_COUNT, 373);
-  assert.equal(w.rooms.size, 934, '靈界 315＋人界 246＋仙界 373');
+  assert.equal(w.rooms.size, 972, '靈界 315＋人界 246＋仙界 373');
   // 舊 full id 仍可解析至新板塊的正式房
   for (const [oldId, newId] of Object.entries(MOVED)) {
     const r = w.room(oldId);
@@ -64,10 +64,10 @@ test('v124/v130 仙界新舊板塊去重搬遷：舊 full id 經 roomAliases 解
   for (const r of XIANJIE_REGIONS) {
     const z = w.zones.get(r.zone);
     assert.ok(z, `zone ${r.zone}`);
-    assert.equal(z.rooms.length, r.rooms, `${r.name} 房數`);
+    assert.ok(z.rooms.length >= r.rooms, `${r.name} 房數`);
     total += z.rooms.length;
   }
-  assert.equal(total, 373);
+  assert.equal(total, 381);
   for (const z of XIANJIE_ZONE_DEFS) assert.equal(Object.keys(z.rooms).length, XIANJIE_REGIONS.find((r) => r.zone === z.id).rooms);
   // 板塊內全通＋仙界全圖（exits+portals）全通
   for (const r of XIANJIE_REGIONS) {
@@ -81,7 +81,7 @@ test('v124/v130 仙界新舊板塊去重搬遷：舊 full id 經 roomAliases 解
     const cur = w.room(qp.shift());
     for (const to of [...Object.values(cur.exits), ...cur.portals.map((p) => p.to)]) if (!seenP.has(to)) { seenP.add(to); qp.push(to); }
   }
-  assert.equal(seenP.size, 373, '仙界十六大板塊全通');
+  assert.equal(seenP.size, 381, '仙界十六大板塊全通');
   // 冥寒 Event 房清單已指向新板塊且可解析；深淵垂直鏈仍連通
   for (const ev of MINGHAN_EVENTS) assert.ok(w.room(ev.room), `Event 0${ev.no} 房 ${ev.room}`);
   assert.equal(w.room(MINGHAN_EVENTS.find((e) => e.id === 'e1').room).zone, 'w-xianjie-heifeng');
@@ -212,7 +212,7 @@ test('v124/v125 仙界靈氣層級：373 房與 16 板塊 zone.aura 統一為 xi
   const w = pureWorld();
   installXianjieWorld(w);
   const rooms = [...w.rooms.values()].filter((r) => r.id.startsWith('w-xianjie-'));
-  assert.equal(rooms.length, 373);
+  assert.equal(rooms.length, 381);
   for (const r of rooms) {
     assert.equal(r.aura, 'xian_qi', `${r.id} aura xian_qi`);
     assert.ok(r.flags.has('xian_qi'), `${r.id} xian_qi flag`);

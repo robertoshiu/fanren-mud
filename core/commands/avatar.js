@@ -56,6 +56,11 @@ export default [
         return me.tell(lines.join('\n') + '\n');
       }
 
+      if (/^(mode|模式|攻伐|替劫)$/i.test(head)) {
+        if (!w.d?.fanren?.avatar) return me.tell('化身模式系統尚未就緒。\n');
+        return me.tell(w.d.fanren.avatar(me, raw));
+      }
+
       if (/^(equip|裝備|装备|穿戴)$/i.test(head)) {
         if (parts.length < 3) return me.tell('用法：avatar equip <槽|名> <裝備>\n');
         const r = w.d?.fanren?.equipPuppet?.(me, parts[1], parts.slice(2).join(' '));

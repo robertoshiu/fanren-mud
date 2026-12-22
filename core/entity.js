@@ -54,6 +54,15 @@ export class Obj {
     }
     this.env = dest || null;
     if (dest) dest.inv.push(this);
+    if (this.isPlayer && dest instanceof Room && this.world?.d && !this._syncingCompanions) {
+      this._syncingCompanions = true;
+      try {
+        this.world.d.partner?.followPartners?.(this);
+        this.world.d.fanren?.followPuppets?.(this);
+      } catch { /* 選配 */ } finally {
+        this._syncingCompanions = false;
+      }
+    }
   }
 
   room() {

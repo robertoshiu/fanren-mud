@@ -34,7 +34,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
   for (const zoneId of RENJIE_ZONE_IDS) {
     const z = w.zones.get(zoneId);
     assert.ok(z, `zone ${zoneId}`);
-    assert.equal(z.rooms.length, RENJIE_ZONE_META.find((r) => r.zone === zoneId).rooms);
+    assert.ok(z.rooms.length >= RENJIE_ZONE_META.find((r) => r.zone === zoneId).rooms);
     const coords = new Set(z.rooms.map((r) => `${r.x},${r.y}`));
     assert.equal(coords.size, z.rooms.length, `${zoneId} 座標不得重疊`);
     for (const r of z.rooms) {
@@ -48,7 +48,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
   assert.ok(w.room('w-renjie-jingzhou/tainan-gate').portals.some((x) => x.to === 'w-renjie-yueguo/huangfeng-gate'));
   // v127：人界 200 房全屬 mortal_thin；自起點經 exits＋portals 可覆蓋全 200 房；墜魔谷 7 房歸新板塊 w-renjie-zhuimo。
   const renRooms = [...w.rooms.values()].filter((r) => String(r.zone).startsWith('w-renjie-'));
-  assert.equal(renRooms.length, 246);
+  assert.equal(renRooms.length, 267);
   assert.ok(renRooms.every((r) => r.aura === 'mortal_thin' && r.has('mortal_thin') && !r.has('spirit_rich')), '人界 200 房 aura mortal_thin');
   for (const zid of RENJIE_ZONE_IDS) assert.equal(w.zones.get(zid).aura, 'mortal_thin', `${zid} aura mortal_thin`);
   {
@@ -60,7 +60,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
         if (to && !seenReach.has(to) && w.rooms.has(to)) { seenReach.add(to); q.push(to); }
       }
     }
-    assert.equal(renRooms.filter((r) => seenReach.has(r.id)).length, 246, 'exits＋portals 自起點可達 246/246');
+    assert.equal(renRooms.filter((r) => seenReach.has(r.id)).length, 267, 'exits＋portals 自起點可達 246/246');
   }
   for (const rid of ['zhuimo-valley-gate', 'zhuimo-lingzhu-tree', 'liumei-demon-pond', 'zhuimo-ice-vein', 'zhuimo-magnetic-vein', 'zhuimo-hao-yin-glacier', 'zhuimo-abyss-mine']) {
     assert.equal(w.room(`w-renjie-zhuimo/${rid}`)?.zone, 'w-renjie-zhuimo', `墜魔谷房 ${rid} 歸位 zhuimo`);
@@ -186,7 +186,7 @@ test('v116 曲魂四階進化鏈＋人界五靈寵（血玉蜘蛛・噬金蟲・
 
   let out = strip(await c.cmd('quhun'));
   assert.match(out, /第 1\/4 階【曲魂】（凡軀鐵屍）/);
-  assert.match(out, /【七玄鐵拳】/);
+  assert.match(out, /【凡軀鐵骨】/);
   out = strip(await c.cmd('quhun deploy'));
   const s1Hp = RJ.quhunScaledHp(p.level || 1, QUHUN_STAGES[0]);
   assert.match(out, new RegExp(`第 1 槽部署【曲魂】（L${p.level || 1}）：獨立 HP ${s1Hp}/${s1Hp}`));

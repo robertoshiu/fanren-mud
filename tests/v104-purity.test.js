@@ -23,11 +23,11 @@ test('v104 入口徹底排除 fatima／mecha／nation／shikigami／wuxia／weil
     assert.doesNotMatch(src, new RegExp(`from '\\./(?:daemons|commands)/${name}\\.js'`), `純靈界入口不得 import ${name}`);
   }
   const w = makeWorld({ pureLingjie: true });
-  for (const name of ['fatima', 'mecha', 'nation', 'shikigami', 'wuxia', 'weilu', 'escort', 'jobtree', 'enchant', 'formation', 'treasure', 'track', 'tower']) {
+  for (const name of ['fatima', 'mecha', 'nation', 'shikigami', 'wuxia', 'weilu', 'jobtree', 'enchant', 'formation', 'treasure', 'tower']) {
     assert.equal(w.d[name], undefined, `純靈界不得註冊 ${name} daemon`);
   }
   assert.ok(w.d.lingjie && w.d.fanren && w.d.body && w.d.sect && w.d.quest && w.d.story && w.d.service && w.d.nature);
-  for (const name of ['fatima', 'attend', 'board', 'disembark', 'fire', 'mhbuy', 'refit', 'resonance', 'nation', 'claim', 'ranking', 'tune', 'fly', 'recall', 'shikigami', 'seal', 'track', 'escort', 'jobtree', 'enchant', 'formation', 'treasure', 'kok', 'wuxia', 'weilu']) {
+  for (const name of ['fatima', 'attend', 'board', 'disembark', 'fire', 'mhbuy', 'refit', 'resonance', 'nation', 'claim', 'ranking', 'tune', 'fly', 'recall', 'shikigami', 'seal', 'jobtree', 'enchant', 'formation', 'treasure', 'kok', 'wuxia', 'weilu']) {
     assert.equal(w.cmds.get(name), undefined, `純靈界不得註冊 ${name} 指令`);
   }
   assert.equal(w.cmds.get('星門'), undefined, 'portal 舊別名「星門」不得保留');

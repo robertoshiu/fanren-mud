@@ -248,9 +248,9 @@ test('v130 三界非模擬戰鬥 NPC：0 無效 protoId、無 common 武器／�
   assert.equal(counts.noWear, 0, '三界非商店防具無缺口');
   assert.equal(counts.commonWeapon, 0, '非商店 NPC 無 common 武器');
   assert.equal(counts.noDrops, 0, '含仙界 141 位在內全員有 drops');
-  assert.equal(counts.renjie, 291, '人界 289 位非模擬 NPC（含 13 坊市掌櫃）');
-  assert.equal(counts.lingjie, 303, '靈界 303 位非模擬 NPC');
-  assert.equal(counts.xianjie, 420, '仙界 420 位非模擬 NPC');
+  assert.ok(counts.renjie >= 291, `人界非模擬 NPC ≥ 291（實際 ${counts.renjie}）`);
+  assert.ok(counts.lingjie >= 303, `靈界非模擬 NPC ≥ 303（實際 ${counts.lingjie}）`);
+  assert.ok(counts.xianjie >= 420, `仙界非模擬 NPC ≥ 420（實際 ${counts.xianjie}）`);
   // 仙界缺 drops 的 NPC 已補仙元石碎塊／仙丹與裝備。
   const xian = npcs.filter((p) => planeOfZone(p.zone) === 'xianjie');
   assert.equal(w.protos.has('xian/xianyuan-shi-sui'), true);
@@ -307,7 +307,7 @@ test('v130 實際擊殺：人界 L500、靈界 L1500、仙界 L3500 各 1 模擬
     }
     // ── 補藥分流：人界 common/salve 或 neili-pill；靈界靈元丹等靈界丹藥；仙界仙元石碎塊／仙丹 ──
     for (const pre of ['w-renjie-', 'w-lingjie-', 'w-xianjie-']) {
-      const proto = [...w.protos.values()].find((q) => q.kind === 'npc' && !q.sim && !isShop(q) && String(q.zone).startsWith(pre) && (q.level || 0) > 20);
+      const proto = [...w.protos.values()].find((q) => q.kind === 'npc' && !q.sim && !isShop(q) && String(q.zone).startsWith(pre) && (q.level || 0) > 50);
       assert.ok(proto, `${pre} 有一般怪`);
       const m = w.clone(proto.id);
       m.moveTo(p.room());

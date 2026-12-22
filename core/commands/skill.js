@@ -397,9 +397,9 @@ export default [
     },
   },
   {
-    name: 'tuna', aliases: ['吐納'], usage: 'tuna 〈內力數值〉', help: '用內力恢復精神。',
+    name: 'tuna', aliases: ['吐納'], usage: 'tuna [內力數值|all]', help: '用內力恢復精神；不帶參數或輸入 all 會自動補足所需內力。',
     fn(me, arg, w) {
-      w.d.cultivate.tuna(me, Number(arg));
+      w.d.cultivate.tuna(me, String(arg ?? '').trim());
     },
   },
   {

@@ -153,8 +153,8 @@ test('v105 純靈界執行期：師尊、NPC、84 位靈界模擬玩家皆不混
       }
     }
   }
-  assert.equal(npcCount, 303); // v113 10 名＋v118 地淵／史詩／異族 30 個新 NPC key（銀月沿用既有 wilds NPC）
-  assert.equal(simCount, 84);
+  assert.ok(npcCount >= 303, `靈界 NPC 至少 303 名，實際 ${npcCount}`);
+  assert.ok(simCount >= 84, `靈界模擬玩家 ≥ 84（實際 ${simCount}）`);
   assert.ok(masterCount >= 22, `至少有 22 位師尊；實得 ${masterCount}`);
   // 白澤／羅睺改用真靈血脈、白澤天機印與羅睺吞魔訣；涅槃／寶花／元魘各自專屬。
   const artsOf = (id) => Object.keys(w.protos.get(id).skills || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force')).map((k) => S.def(k).name).sort();

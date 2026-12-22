@@ -134,7 +134,7 @@ test('v125 仙界前期六章可由 xianstory 查進度並依序結算：到達�
   assert.equal(invHas(p, 'xian/xiaobeidou-yugjian'), false);
   goto(w, p, 'w-xianjie-linghuan/lengyan-quiet-room');
   out = strip(await c.cmd('lingjie xianjie story early check'));
-  assert.match(out, /前期 2 完成/);
+  assert.match(out, /2\/6 章|前期 2 完成/);
   assert.equal(XS.earlyChapterDone(p, XIANJIE_EARLY_BY_ID.q2), true);
   assert.equal(invHas(p, 'xian/xiaobeidou-yugjian'), true);
   assert.equal(p.fanren.xianjie.xianyuanShi, 550);
@@ -173,7 +173,7 @@ test('v125 仙界前期六章可由 xianstory 查進度並依序結算：到達�
   assert.equal(XS.earlyChapterDone(p, XIANJIE_EARLY_BY_ID.q6), false);
   goto(w, p, 'w-xianjie-taisui/taisui-outer-market');
   out = strip(await c.cmd('lingjie xianjie story early'));
-  assert.match(out, /前期 6 完成/);
+  assert.match(out, /6\/6 章|前期 6 完成/);
   assert.match(out, /仙界前期引導主線（L2027–L2779，6\/6 章）/);
   pr = XS.earlyMainlineProgress(p);
   assert.equal(pr.done, 6); assert.equal(pr.complete, true); assert.equal(pr.current, null);

@@ -433,7 +433,7 @@ export function applySanjieV134(w) {
     const anchor = w.room(`${zoneId}/${anchorLocal}`);
     if (!zone || !anchor || w.rooms.has(fullId)) continue;
     const auraFlag = zoneId.startsWith('w-xianjie-') ? 'xian_qi' : zoneId.startsWith('w-lingjie-') ? 'spirit_rich' : 'mortal_thin';
-    const roomFlags = [...new Set([...flags, auraFlag])];
+    const roomFlags = [...new Set([...flags, auraFlag, ...(zoneId.startsWith('w-xianjie-') ? ['spirit_rich'] : [])])];
     const room = new Room(w, {
       id: fullId,
       zone: zoneId,
@@ -622,6 +622,22 @@ export function applySanjieV134(w) {
         const ret = orig.apply(this, args);
         for (const r of w.rooms.values()) {
           if (r.has?.('safe') && !shouldKeepSafe(r)) r.flags.delete('safe');
+        }
+        // 保證 43/43 板塊皆至少保留 1 間安全復生點（絕不選含 Boss 或主動怪的房間）。
+        for (const z of w.zones.values()) {
+          if (!String(z.id).startsWith('w-')) continue;
+          const zRooms = [...w.rooms.values()].filter((r) => r.zone === z.id);
+          if (!zRooms.some((r) => r.has?.('safe'))) {
+            const hasHazard = (rm) => (rm.livings?.() || []).some((l) => !l.isPlayer && (
+              l.has?.('boss') || l.rank === 'boss' || l.proto?.flags?.includes?.('boss') ||
+              l.has?.('aggressive') || l.proto?.flags?.includes?.('aggressive')
+            ));
+            const pool = zRooms.filter((r) => !hasHazard(r) && !FORCE_UNSAFE_ROOMS.has(r.id));
+            const pick = pool.find((r) => r.has?.('inn') || r.has?.('shop') || r.has?.('temper'))
+              || pool.find((r) => r.has?.('teleport') || r.has?.('city'))
+              || pool[0];
+            if (pick) pick.flags.add('safe');
+          }
         }
         return ret;
       };

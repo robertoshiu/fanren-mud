@@ -38,7 +38,7 @@ test('v120 仙界三大劇情新房：修羅城 6＋太歲仙府 6＋金源仙�
   assert.equal(XIANJIE_ROOM_TOTAL, 373);
   assert.equal(res.rooms, 373);
   assert.equal(w.xianjieRoomCount, 373);
-  assert.equal(w.rooms.size, 315 + w.renjieRoomCount + w.xianjieRoomCount, '靈界 315＋人界＋仙界 373');
+  assert.equal(w.rooms.size, 972, '靈界 315＋人界＋仙界 373');
   assert.deepEqual(w.validate(), []);
   assert.equal(Object.keys(STORY_ROOM_DEFS).length, 3);
   assert.equal(STORY_ROOM_DEFS['w-xianjie-huijie'].length, 6);
@@ -248,7 +248,7 @@ test('v120 金源仙宮滅門五事件：菩薩宴→九元觀突襲→護送赤
   assert.match(out, /妙法仙尊/);
   // 資料層：仙界雙修池 4 位、合計 27 位；requireFlag 對應
   assert.equal(XIANJIE_WOMEN.length, 4);
-  assert.equal(PARTNER_WOMEN.length, 27);
+  assert.equal(PARTNER_WOMEN.length, 28, 'v135 含燕如嫣共 28 位');
   assert.equal(XIANJIE_WOMAN_BY_ID['miaofa-xianzun'].requireFlag, 'j5');
   assert.equal(XIANJIE_WOMAN_BY_ID.chimeng.requireFlag, 'j3');
   assert.ok(PARTNER_WOMAN_BY_ID['miaofa-xianzun'] && PARTNER_WOMAN_BY_ID.chimeng);

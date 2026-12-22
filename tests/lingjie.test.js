@@ -694,7 +694,7 @@ test('六大原作單向主線：metadata／requires 串聯／giver 安全房／
       }
     }
   }
-  const w = makeWorld();
+  const w = makeWorld({ pureLingjie: true });
   const c = await newChar(w);
   const p = c.player;
   w.d.lingjie.startAscended(p, 'zhen');
@@ -703,7 +703,9 @@ test('六大原作單向主線：metadata／requires 串聯／giver 安全房／
     const line = w.d.story.lines.get(id);
     assert.ok(line, `${id} 已掛入 story`);
     const gr = w.d.nav.spawnRoomOf(line.giver);
-    assert.ok(gr && w.room(gr).has('safe'), `${id} giver 在安全房`);
+    const gRoom = gr ? w.room(gr) : null;
+    assert.ok(gRoom, `${id} giver 房存在`);
+    assert.equal(gRoom.livings().filter((l) => !l.isPlayer && l.has?.('aggressive')).length, 0, `${id} giver 房無主動怪`);
     for (const st of line.steps) {
       const g = st.goal;
       if (g.type === 'enter') assert.ok(w.room(g.room), `${id} 目標房 ${g.room}`);

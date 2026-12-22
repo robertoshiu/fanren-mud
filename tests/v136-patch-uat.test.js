@@ -267,3 +267,54 @@ test('v136 UAT-4 UI 推播驗證：ui.buildState(player) 必含 partner.effectiv
   assert.equal(json.partner.effectiveRoots.counts.ice, 2);
   assert.equal(json.puppet.avatars[0].name, '曲魂');
 });
+
+test('v136 UAT-5 tuna 無參數自動補滿精神＋moveTo 跨區傳送同步帶走隨行道侶與化身', async () => {
+  const w = pureWorld();
+  const c = await mk(w, 'vsixmove', '傳送驗證', '1');
+  const p = c.player;
+  p.level = 300;
+  p.maxNeiliBase = 1000;
+  p.neili = 200;
+  p.jing = Math.max(0, p.maxJing - 50);
+
+  // tuna 無參數自動補足 50 點精神
+  const outTuna = strip(await c.cmd('tuna'));
+  assert.match(outTuna, /用 50 點內力恢復了精神/, outTuna);
+  assert.equal(p.jing, p.maxJing);
+  assert.equal(p.neili, 150);
+
+  // tuna 精神已滿提示
+  p.busy = 0;
+  assert.match(strip(await c.cmd('tuna all')), /精神飽滿/);
+
+  // tuna all 內力少於缺口時消耗全部內力
+  p.busy = 0;
+  p.neili = 30;
+  p.jing = Math.max(0, p.maxJing - 80);
+  const outAll = strip(await c.cmd('tuna all'));
+  assert.match(outAll, /用 30 點內力恢復了精神/, outAll);
+  assert.equal(p.neili, 0);
+
+  // 隨行道侶與化身透過直接 moveTo（模擬 travel/portal/復活）皆自動跟隨到新房間
+  p.partner = {
+    learned: true,
+    roster: { 'nangong-wan': { id: 'nangong-wan', name: '南宮婉', level: 860, mul: 1.2, equip: {} } },
+    active: ['nangong-wan'],
+    bench: [],
+  };
+  w.d.partner.syncEntities(p);
+  p.fanren ||= {};
+  p.fanren.avatarUnlocked = true;
+  p.fanren.avatars = {
+    'w-renjie-modao/wang-tiangu': {
+      protoId: 'w-renjie-modao/wang-tiangu', name: '王天古', baseLevel: 740, hp: 10000, maxHp: 14800, equip: {}, skills: { spells: 600 },
+    },
+  };
+  await c.cmd('avatar deploy 1 王天古');
+
+  const dest = w.room('w-renjie-yueguo/huangfeng-gate');
+  p.moveTo(dest);
+  assert.ok(dest.livings().some((l) => l.isPartner && l.owner === p && l.name === '南宮婉'), 'moveTo 後道侶南宮婉應跟隨進入新房');
+  assert.ok(dest.livings().some((l) => l.isAvatar && l.owner === p && l.name === '【化身】王天古'), 'moveTo 後化身王天古應跟隨進入新房');
+});
+

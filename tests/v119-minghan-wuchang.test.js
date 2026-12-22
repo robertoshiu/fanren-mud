@@ -29,7 +29,7 @@ test('v119 仙界冥寒仙府現世：8 新房（共 373 房）、21 新 NPC 與
   assert.equal(XIANJIE_ROOM_COUNT, 373);
   assert.equal(res.rooms, 373);
   assert.equal(w.xianjieRoomCount, 373);
-  assert.equal(w.rooms.size, 934, '靈界 315＋人界 246＋仙界 373');
+  assert.equal(w.rooms.size, 972, '靈界 315＋人界 246＋仙界 373');
   assert.deepEqual(w.validate(), []);
   const newRooms = [
     'w-xianjie-heifeng/hongyue-gongshuhong-fort', // v124 由 w-xianjie-linghuan 併入黑風海域
@@ -299,7 +299,7 @@ test('v119 冥寒仙府現世九大事件鏈：Event 01–09 條件、獎勵、�
 
 test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門）事件解鎖、流派技能樹與反哺', async () => {
   assert.equal(XIANJIE_WOMEN.length, 4, 'v119 甘九真／陸雨晴＋v120 妙法仙尊／赤夢');
-  assert.equal(PARTNER_WOMEN.length, 27, '17 人界＋6 靈界＋4 仙界');
+  assert.equal(PARTNER_WOMEN.length, 28, '17 人界＋燕如嫣＋6 靈界＋4 仙界');
   for (const id of ['ganjiuzhen', 'luyuqing']) {
     const wm = XIANJIE_WOMAN_BY_ID[id];
     assert.ok(wm && PARTNER_WOMAN_BY_ID[id]);
