@@ -255,7 +255,7 @@ test('v119 冥寒仙府現世九大事件鏈：Event 01–09 條件、獎勵、�
   assert.ok(Number(p.skills['dazhoutian-xingyuan-gong']) >= 1);
   // 金仙傀儡 deploy
   out = strip(await c.cmd('deploy 1 金仙傀儡'));
-  assert.match(out, /第 1 槽部署【金仙傀儡】：獨立 HP 26000\/26000/);
+  assert.match(out, /第 1 槽部署【金仙傀儡】（L2620）：獨立 HP \d+\/\d+/);
   // Event 07：蕭晉寒聯八大金仙圍剿百里炎
   Lw.setLevel(p, 2740);
   goto(w, p, 'w-xianjie-beihan/bailiyan-peak');

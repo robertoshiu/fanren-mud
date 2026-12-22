@@ -162,13 +162,13 @@ test('v116 雙修《顛鳳培元功》：四重反哺、3 人隨行、後備 30%
   assert.ok(p.partner.active.includes('meining'));
   // 手動轉後備
   out = strip(await c.cmd('partner bench 紫靈'));
-  assert.match(out, /替換轉入靈寵後備欄/);
+  assert.match(out, /替換轉入後備欄/);
   assert.equal(p.partner.active.length, 2);
   assert.ok(p.partner.bench.includes('ziling'));
   out = strip(await c.cmd('partner status'));
   assert.match(out, /女修雙修系統・《顛鳳培元功》/);
-  assert.match(out, /後備靈寵欄（2）/);
-  assert.match(out, /可收錄女角（17 位全非掌門）/);
+  assert.match(out, /後備欄（2）/);
+  assert.match(out, /人界雙修池（17 位全非掌門）/);
   // 等價方法：dualcult() 尚未修成時拒絕
   const p2 = await newChar(w, 'vpartnerrn', '未修測試', '20 20 20 20', '3');
   assert.match(PF.dualcult(p2.player, 'ziling'), /尚未修成《顛鳳培元功》/);
@@ -188,36 +188,40 @@ test('v116 曲魂四階進化鏈＋人界五靈寵（血玉蜘蛛・噬金蟲・
   assert.match(out, /第 1\/4 階【曲魂】（凡軀鐵屍）/);
   assert.match(out, /【七玄鐵拳】/);
   out = strip(await c.cmd('quhun deploy'));
-  assert.match(out, /第 1 槽部署【曲魂】：獨立 HP 800\/800/);
+  const s1Hp = RJ.quhunScaledHp(p.level || 1, QUHUN_STAGES[0]);
+  assert.match(out, new RegExp(`第 1 槽部署【曲魂】（L${p.level || 1}）：獨立 HP ${s1Hp}/${s1Hp}`));
   let slot = F.ensure(p).slots.find((s) => s?.unit === 'quhun');
   assert.ok(slot);
-  assert.equal(slot.hp, 800);
+  assert.equal(slot.hp, s1Hp);
   // 主動承擔 30% 近戰傷害
   assert.equal(RJ.quhunAbsorb(p, 100), 30);
-  assert.equal(F.ensure(p).slots.find((s) => s?.unit === 'quhun').hp, 770);
+  assert.equal(F.ensure(p).slots.find((s) => s?.unit === 'quhun').hp, s1Hp - 30);
   // 未達 L250 不可進化
   out = strip(await c.cmd('quhun upgrade'));
   assert.match(out, /須達 L250/);
   Lw.setLevel(p, 250);
   out = strip(await c.cmd('quhun upgrade'));
-  assert.match(out, /【血煉曲魂・血煉築基】（HP 2600）.*【血煞重擊】/);
+  const s2Hp = RJ.quhunScaledHp(250, QUHUN_STAGES[1]);
+  assert.match(out, new RegExp(`【血煉曲魂・血煉築基】（L250・HP ${s2Hp}）.*【血煞重擊】`));
   assert.equal(slot = F.ensure(p).slots.find((s) => s?.unit === 'quhun'), slot);
   assert.equal(slot.name, '血煉曲魂');
-  assert.equal(slot.maxHp, 2600);
+  assert.equal(slot.maxHp, s2Hp);
   // 第三階需玄陰煉屍秘卷＋煞妖丹＋玄陰鬼火
   Lw.setLevel(p, 500);
   out = strip(await c.cmd('quhun upgrade'));
   assert.match(out, /尚缺：.*玄陰煉屍秘卷.*煞妖丹.*玄陰鬼火/);
   for (const it of ['xuanyin-lianji-juan', 'shayao-dan', 'xuanyin-guihuo']) F.grantItem(p, `renjie/${it}`, 1);
   out = strip(await c.cmd('quhun upgrade'));
-  assert.match(out, /【玄骨煞妖曲魂・玄骨煞妖】（HP 5600）.*【玄陰鬼爪】【修羅鬼火盾】【玄魂替死】/);
+  const s3Hp = RJ.quhunScaledHp(500, QUHUN_STAGES[2]);
+  assert.match(out, new RegExp(`【玄骨煞妖曲魂・玄骨煞妖】（L500・HP ${s3Hp}）.*【玄陰鬼爪】【修羅鬼火盾】【玄魂替死】`));
   Lw.setLevel(p, 750);
   out = strip(await c.cmd('quhun upgrade'));
-  assert.match(out, /【血煞魔屍曲魂・血煞元嬰】（HP 10800）/);
+  const s4Hp = RJ.quhunScaledHp(750, QUHUN_STAGES[3]);
+  assert.match(out, new RegExp(`【血煞魔屍曲魂・血煞元嬰】（L750・HP ${s4Hp}）`));
   assert.equal(p.quhun.stage, 4);
   slot = F.ensure(p).slots.find((s) => s?.unit === 'quhun');
   assert.equal(slot.name, '血煞魔屍曲魂');
-  assert.equal(slot.maxHp, 10800);
+  assert.equal(slot.maxHp, s4Hp);
   out = strip(await c.cmd('quhun'));
   assert.match(out, /第 4\/4 階【血煞魔屍曲魂】（血煞元嬰）/);
   out = strip(await c.cmd('quhun recall'));

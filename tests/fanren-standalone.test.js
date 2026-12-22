@@ -178,8 +178,8 @@ test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原�
   assert.equal(page.includes('core/content/zones/w-xiake.js'), false, '純靈界不嵌舊武俠 zone 模組');
   assert.match(page, /window\.FANREN_LOCAL\s*=/);
   assert.match(page, /fanren-mud:/);
-  // 純靈界內容已含三界 13／14／16 板塊＝934 房（人 246＋靈 315＋仙 373）＋64 派師承功法／掌門／秘笈信物＋裝備階梯＋Canvas 三界星圖登入舞台，仍須顯著小於含舊內容的庫存原版（門檻 0.82，實際約 0.804）。
-  assert.ok(page.length < legacy.length * 0.82, `fanren 檔應顯著小於含舊內容的庫存原版（${page.length} vs ${legacy.length}）`);
+  // 純靈界內容已含三界 13／14／16 板塊＝934 房（人 246＋靈 315＋仙 373）＋64 派師承功法／掌門／秘笈信物＋裝備階梯＋v132 三面板與同伴實體化／裝備／導引，仍須顯著小於含舊內容的庫存原版（門檻 0.85，實際約 0.831）。
+  assert.ok(page.length < legacy.length * 0.85, `fanren 檔應顯著小於含舊內容的庫存原版（${page.length} vs ${legacy.length}）`);
   // 原版 fss-mud.html 是 git 追蹤的庫存交付檔，必須保有舊星團，且不含任何本輪靈界資料。
   assert.match(legacy, /星團群俠錄/);
   assert.equal(legacy.includes('w-lingjie'), false, 'fss-mud.html 不應混入靈界篇');

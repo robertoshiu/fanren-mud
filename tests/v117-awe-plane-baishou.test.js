@@ -55,7 +55,7 @@ test('v117 百巧院（3 房・烈火老怪・明馨仙子）與 17 位雙修女
   assert.match(out, /已與【明馨仙子】.*百巧院女修長老.*雙修結侶/);
   assert.ok(p.partner.roster.mingxin);
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /可收錄女角（17 位全非掌門）/);
+  assert.match(out, /人界雙修池（17 位全非掌門）/);
   assert.match(out, /冰鳳\(L960×1\.35\)/);
   assert.match(out, /明馨仙子\(L620×1\.2\)/);
   // 百巧院掌門 NPC 與副手／煉器長老存在；validate 乾淨
