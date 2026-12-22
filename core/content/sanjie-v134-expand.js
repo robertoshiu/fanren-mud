@@ -471,9 +471,13 @@ export function applySanjieV134(w) {
         ...(zoneId.startsWith('w-renjie-') ? { _renjie: true } : zoneId.startsWith('w-xianjie-') ? { _xianjie: true } : { _lingjie: true }),
         skills: { [cat]: skillLv, force: skillLv, dodge: Math.max(10, Math.round(skillLv * 0.9)), parry: Math.max(10, Math.round(skillLv * 0.9)) },
         enable: { [cat]: cat, force: 'force', parry: cat },
-        attackMsgs: [`$N冷哼一聲，催動靈力直取$n的$l！`],
+        attackMsgs: [
+          `$N冷哼一聲，運起渾身勁力直取$n的$l！`,
+          `$N眼神一寒，身形急閃，招招狠辣攻向$n的要害！`,
+        ],
         parryMsgs: [`$n身形一晃，架開了$N的攻勢。`],
-        desc: `${npcName}（L${skillLv}），${title}。`,
+        abilities: [`${cat}_strike`],
+        desc: `${npcName}（L${skillLv}），${title}，常在此地巡守或伺機與過路修士較藝。`,
         drops: [],
       };
       w.protos.set(npcId, proto);
@@ -591,6 +595,12 @@ export function applySanjieV134(w) {
         weapon: w.protos.has(wpId) ? wpId : undefined,
         wear: w.protos.has(arId) ? [arId] : [],
         drops,
+        attackMsgs: [
+          `$N拔劍一振，劍光化作匹練直刺$n的$l！`,
+          `$N足踏步法，袖中法訣引動劍氣橫掃$n！`,
+        ],
+        parryMsgs: [`$n橫劍格擋，卸開了$N的攻勢。`],
+        abilities: ['sword_strike'],
         desc: `${nm}，遊歷${z.name || z.id}的${plane === 'renjie' ? '人界' : plane === 'lingjie' ? '靈界' : '仙界'}散修。`,
       };
       w.protos.set(simId, proto);
@@ -639,8 +649,12 @@ export function applySanjieV134(w) {
       gender: 'male', level: 870, flags: ['boss'], rank: 'boss', _renjie: true,
       skills: { sword: 870, force: 870, dodge: 780, parry: 780 },
       enable: { sword: 'sword', force: 'force', parry: 'sword' },
-      attackMsgs: ['$N拂塵輕揮，太極兩儀劍氣分陰陽兩道直斬$n！'],
+      attackMsgs: [
+        '$N拂塵輕揮，太極兩儀劍氣分陰陽兩道直斬$n！',
+        '$N袖袍一翻，清虛道訣凝成青色劍罡罩向$n！',
+      ],
       parryMsgs: ['$n身隨太極圓轉，卸開了$N的來招。'],
+      abilities: ['taiji_sword'],
       desc: '越國七派之清虛門掌門浮雲子，修習《清虛道經》與《太極兩儀劍訣》。',
       drops: [],
     };
@@ -663,8 +677,12 @@ export function applySanjieV134(w) {
         flags: ['boss'], rank: 'boss', _renjie: true,
         skills: { spells: level, force: level, dodge: Math.round(level * 0.9), parry: Math.round(level * 0.9) },
         enable: { spells: 'spells', force: 'force', parry: 'spells' },
-        attackMsgs: [`$N催動《元磁神光・雙聖合璧》，五色磁光直壓$n的$l！`],
+        attackMsgs: [
+          `$N催動《元磁神光・雙聖合璧》，五色磁光直壓$n的$l！`,
+          `$N指訣一引，元磁重壓如山傾倒，封鎖了$n周身退路！`,
+        ],
         parryMsgs: [`$n周身元磁力場一轉，彈開了$N的攻勢。`],
+        abilities: ['yuanci_combo'],
         desc: `${name}（${title}），與配偶同駐天星聖山元磁神殿，同場迎戰時觸發合擊技《元磁神光・雙聖合璧》。`,
         drops: [],
       };
