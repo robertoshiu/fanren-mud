@@ -3,6 +3,7 @@
 import LODGES from '../content/lodges.js';
 import { REALMS } from '../realms.js';
 import JOBS from '../content/jobs.js';
+import { zoneMetaOf } from '../content/sanjie-uat.js';
 
 const DEADLY = 15; // 主動攻擊的怪物比你強這麼多級：危險，走進去前要再確認
 const RISKY = 5; // 比你強這麼多級：小心
@@ -86,26 +87,53 @@ export default {
     return map;
   },
 
-  dangerOf(roomId) {
+  // v131 UAT-18：傳入玩家時回傳該房對他的風險分級（'deadly'／'risky'／null）；只傳房號維持原本數值等級。
+  dangerOf(roomId, player = null) {
+    if (player?.isPlayer) return this.dangerFor(player, roomId);
     return this.dangerMap().get(roomId) || 0;
+  },
+
+  // v131：對「這位玩家」真正具威脅的主動怪等級（高於玩家太多而不敢動手的、被同區稱號威懾的都不算）。
+  threatOf(p, roomId) {
+    const w = this.world;
+    const room = w.room(roomId);
+    if (!room) return 0;
+    if (!p?.isPlayer) return this.dangerOf(roomId);
+    const L = w.d.life;
+    let lv = 0;
+    for (const s of room.spawns || []) {
+      if (s.kind !== 'npc') continue;
+      const npc = w.protos.get(s.id);
+      if (!npc?.level || !(npc.flags || []).includes('aggressive') || w.d.combat?.isProtected(npc)) continue;
+      // 注意：danger 只依 aggressive 潛能判斷（與 dangerMap 舊行為一致），不因 aggressiveWhen 目前未觸發就隱藏警告。
+      if (L?.tooWeakToAggro?.(npc, p)) continue;
+      if (L?.tooStrongForTitles?.(npc, p, room)) continue;
+      lv = Math.max(lv, npc.level);
+    }
+    return lv;
   },
 
   // 'deadly'、'risky' 或 null
   dangerFor(p, roomId) {
-    const d = this.dangerOf(roomId);
-    if (!d || !p?.isPlayer) return null;
+    if (!p?.isPlayer) return null;
+    const d = this.threatOf(p, roomId);
+    if (!d) return null;
     const power = this.world.d.skills.power(p);
     if (d >= power + DEADLY) return 'deadly';
     if (d >= power + RISKY) return 'risky';
     return null;
   },
 
-  // 每個出口通往的地方危不危險：{ 方向: 'deadly' | 'risky' }
+  // 每個出口（含 room.portals 跨區傳送點）通往的地方危不危險：{ 方向|portal:<to>: 'deadly' | 'risky' }
   exitDangers(p, room) {
     const out = {};
     for (const [dir, to] of Object.entries(room.exits || {})) {
       const lv = this.dangerFor(p, to);
       if (lv) out[dir] = lv;
+    }
+    for (const po of room.portals || []) {
+      const lv = this.dangerFor(p, po?.to);
+      if (lv) out[`portal:${po.to}`] = lv;
     }
     return out;
   },
@@ -115,12 +143,25 @@ export default {
     const w = this.world;
     const power = w.d.skills.power(p);
     const lines = [];
-    for (const [dir, lv] of Object.entries(this.exitDangers(p, room))) {
+    const dangers = this.exitDangers(p, room);
+    for (const [dir, lv] of Object.entries(dangers)) {
+      if (dir.startsWith('portal:')) continue;
       const to = w.room(room.exits[dir]);
-      const d = this.dangerOf(to.id);
+      const d = to ? this.threatOf(p, to.id) : 0;
       lines.push(lv === 'deadly'
-        ? `{HIR}    ⚠ 往 ${dir}（${to.name}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
-        : `{YEL}    ⚠ 往 ${dir}（${to.name}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
+        ? `{HIR}    ⚠ 往 ${dir}（${to?.name || '？'}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
+        : `{YEL}    ⚠ 往 ${dir}（${to?.name || '？'}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
+    }
+    for (const po of room.portals || []) {
+      const lv = dangers[`portal:${po.to}`];
+      if (!lv) continue;
+      const to = w.room(po.to);
+      if (!to) continue;
+      const d = this.threatOf(p, to.id);
+      const zn = w.d.ui?.worldOf?.(to.zone) || w.zones.get(to.zone)?.name || '';
+      lines.push(lv === 'deadly'
+        ? `{HIR}    ⚠ 傳送陣往 ${to.name}${zn ? `（${zn}）` : ''}有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
+        : `{YEL}    ⚠ 傳送陣往 ${to.name}${zn ? `（${zn}）` : ''}有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
     }
     return lines.join('');
   },
@@ -134,6 +175,36 @@ export default {
     p.dangerAck = { room: target.id, until: w.pulses + 120 };
     p.tell(`{HIR}⚠ 前方「${target.name}」有會主動攻擊的敵人（約 ${this.dangerOf(target.id)} 級），以你的實力（約 ${w.d.skills.power(p)}）進去很可能沒命。真的要進去，三十秒內再走一次。{NOR}\n`);
     return false;
+  },
+
+  // 跨區進入高危板塊時的入境警示（UAT-14）
+  zoneEntryWarning(p, from, target) {
+    if (!p?.isPlayer || !from || !target || from.zone === target.zone) return '';
+    if (!/^w-(renjie|lingjie|xianjie)-/.test(target.zone || '')) return '';
+    const meta = zoneMetaOf(target.zone);
+    if (!meta) return '';
+    const zoneAggro = this.uatAggroZones().get(target.zone) || 0;
+    if (!zoneAggro) return '';
+    const lv = Number(p.level) || this.world.d.skills.power(p);
+    if (!meta.min || meta.min <= lv + 15) return '';
+    return `{HIR}⚠ 警告：前方為高階險地【${meta.name}】（建議 Lv${meta.min}+，深處 Lv${meta.max}），內有主動攻擊敵人（共 ${zoneAggro} 隻）！{NOR}\n{YEL}若只是誤入，可隨時沿原路退回（${from.name}）。{NOR}\n`;
+  },
+
+  uatAggroZones() {
+    if (this._uatAggroZones) return this._uatAggroZones;
+    const map = new Map();
+    for (const room of this.world.rooms.values()) {
+      if (!/^w-(renjie|lingjie|xianjie)-/.test(room.zone || '')) continue;
+      let n = 0;
+      for (const s of room.spawns || []) {
+        if (s.kind !== 'npc') continue;
+        const npc = this.world.protos.get(s.id);
+        if (npc && (npc.flags || []).includes('aggressive') && !this.world.d.combat?.isProtected(npc)) n++;
+      }
+      if (n) map.set(room.zone, (map.get(room.zone) || 0) + n);
+    }
+    this._uatAggroZones = map;
+    return map;
   },
 
   // 路線上危險的房間（不含起點）

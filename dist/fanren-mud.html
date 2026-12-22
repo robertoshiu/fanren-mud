@@ -325,6 +325,9 @@ button.wide { width: 100%; padding: 9px 10px; }
 .m-room.quest-target:not(.cur) .box { stroke: var(--gold); stroke-width: 2; fill: #2b2718; }
 .m-room.faint { opacity: 0.16; }
 .m-badges { pointer-events: none; }
+/* v131：含 room.portals 的傳送點房（2D 地圖 teleport 標記與菱形陣眼） */
+.m-room.has-portal .box { stroke-dasharray: 3 2; }
+.m-portal-mark { fill: #0d1b2e; stroke: #7fd1ff; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .m-badges text { font-family: var(--sans); font-size: 5.5px; font-weight: 700; fill: #d9ecff; paint-order: stroke; stroke: #08101d; stroke-width: 1.2px; stroke-linejoin: round; }
 .m-ring { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0.55; vector-effect: non-scaling-stroke; }
 .m-marks { pointer-events: none; }
@@ -434,6 +437,12 @@ body.sr .map-hint { display: none; }
 /* 方向鍵：通往危險區域的出口 */
 [data-dir].deadly { border-color: #e5484d; color: #ff8589; box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.45); }
 [data-dir].risky { border-color: #f59e0b; color: #fbbf5a; }
+
+/* v131：方向鍵下方跨區傳送／渡口按鈕（顯示目的地名稱與危險紅橘框，離開傳送房自動隱藏） */
+.portal-btns { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.portal-btns button { text-align: left; padding-inline: 8px; white-space: normal; }
+.portal-btns button.deadly { border-color: #e5484d; color: #ff8589; box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.45); }
+.portal-btns button.risky { border-color: #f59e0b; color: #fbbf5a; }
 
 /* v2.2 靈界總覽圖：八板塊以各自 2D 座標聯集縮放，板塊色塊＋房位光點。 */
 .ov-block { fill: #5579a8; fill-opacity: 0.10; stroke: #49678e; stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -1596,6 +1605,7 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
           <button type="button" data-dir="southwest">西南</button><button type="button" data-dir="south">南</button><button type="button" data-dir="southeast">東南</button>
         </div>
         <div class="compass2"><button type="button" data-dir="up">上</button><button type="button" data-dir="down">下</button><button type="button" data-dir="enter">進</button><button type="button" data-dir="out">出</button></div>
+        <div id="portal-btns" class="portal-btns" hidden></div>
       </div>
       <div class="quick">
         <button type="button" data-cmd="score">狀態</button><button type="button" data-cmd="who">名單</button><button type="button" data-cmd="help sects">師門</button><button type="button" data-cmd="help">說明</button>
@@ -2016,6 +2026,7 @@ const worldmap = __require("core/daemons/world-map.js").default;
 const std = __require("core/commands/std.js").default;
 const usr = __require("core/commands/usr.js").default;
 const { attachGearHooks, ensureTieredGear } = __require("core/content/sanjie-gear.js");
+const { attachUatHooks, applySanjieUat } = __require("core/content/sanjie-uat.js");
 const skillCmds = __require("core/commands/skill.js").default;
 const worldCmds = __require("core/commands/world.js").default;
 const navCmds = __require("core/commands/nav.js").default;
@@ -2050,6 +2061,7 @@ function createWorld(opts = {}) {
   const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   attachGearHooks(w);
+  attachUatHooks(w);
   const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds];
   for (const list of commandLists) {
     const safe = list.filter((c) => !PURE_BLOCKED_CMDS.has(c.name))
@@ -2072,6 +2084,7 @@ function createWorld(opts = {}) {
   try { w.d.lingjie.installXianjie(); } catch (e) { w.log('仙界篇開機掛載失敗', e?.stack || e); }
   w.prunePureLingjie();
   try { ensureTieredGear(w); } catch (e) { w.log('三界裝備補階失敗', e?.stack || e); }
+  try { applySanjieUat(w); } catch (e) { w.log('UAT 世界層套用失敗', e?.stack || e); }
   return w;
 }
 
@@ -27033,6 +27046,7 @@ const { XIANJIE_REGIONS, XIANJIE_SECTS, XIANJIE_CHARACTERS, xianStateDefault } =
 const { XIANJIE_ARTS, XIANJIE_ART_IDS } = __require("core/content/xianjie-arts.js");
 const { XIANJIE_ITEMS, XIANJIE_ITEM_IDS } = __require("core/content/xianjie-items.js");
 const { installRenjieWorld, RENJIE_ROOM_COUNT } = __require("core/content/renjie-world.js");
+const { RENJIE_ZONE_META } = __require("core/content/renjie-sects.js");
 const { ABYSS_FOUR_KINGS, ABYSS_STORIES } = __require("core/content/lingjie-abyss.js");
 const { MINGHAN_EVENTS } = __require("core/content/xianjie-minghan.js");
 
@@ -29237,7 +29251,7 @@ const lingjieDaemon = {
     const fl = FL?.stageOf?.(p) || 0;
     return [
       '══════ 人界篇（L1–L1110 化神圓滿→跨界靈界）══════',
-      `  九大區域（${RENJIE_ROOM_COUNT} 房・25 門派・17 位雙修女角）：${w.renjieInstalled ? `已掛載（${w.renjieRoomCount || RENJIE_ROOM_COUNT} 房、${w.renjiePortalCount || 0} 座傳送陣）` : '未掛載（輸入 lingjie renjie install）'}`,
+      `  ${RENJIE_ZONE_META.length} 大板塊（${RENJIE_ROOM_COUNT} 房・25 門派・17 位雙修女角）：${w.renjieInstalled ? `已掛載（${w.renjieRoomCount || RENJIE_ROOM_COUNT} 房、${w.renjiePortalCount || 0} 座傳送陣）` : '未掛載（輸入 lingjie renjie install）'}`,
       `  曲魂（開局跟班）：第 ${q?.stage || 1}/4 階【${q?.name || '曲魂'}・${q?.form || '凡軀鐵屍'}】（quhun｜quhun upgrade｜quhun deploy）`,
       `  女修雙修《顛鳳培元功》：${b?.learned ? `第 ${b.tier} 重（反哺 +${b.totalPct}%）` : '未修成（partner learn）'}｜隨行 ${b?.active || 0}/3｜後備 ${b?.bench || 0}`,
       `  人界靈寵（5 大）：已收服 ${pets?.count || 0}/5（pet 人界靈寵｜pet tame <靈寵>）`,
@@ -29728,7 +29742,7 @@ const lingjieDaemon = {
       const r = rest.trim();
       if (/^(install|掛載|挂载|enter|進入|进入)$/i.test(r)) {
         const res = this.installRenjie();
-        return p.tell(`人界篇九大區域已掛載：${res.rooms || 0} 房、${res.portals || 0} 座傳送陣${res.error ? `（錯誤：${res.error}）` : ''}。\n`);
+        return p.tell(`人界篇 ${RENJIE_ZONE_META.length} 大板塊已掛載：${res.rooms || 0} 房、${res.portals || 0} 座傳送陣${res.error ? `（錯誤：${res.error}）` : ''}。\n`);
       }
       return p.tell(this.renjieText(p));
     }
@@ -45455,8 +45469,10 @@ __exports.default = {
     if (t.summoned) return true;
     if (has('unique') || has('singular')) return false;
     if (has('plural')) return true;
-    if (t.master || has('main') || this.isBoss(t) || t.rank === 'elite' || has('elite') || has('tower') || has('spar')) return false;
+    if (t.master || has('main') || this.isBoss(t) || t.rank === 'elite' || has('elite') || has('tower')) return false;
+    // v131：野外主動怪即使沿用舊 spar flag，仍屬可重生的複數型（同區師門稱號才能威懾，UAT-11）。
     if (has('aggressive')) return true;
+    if (has('spar')) return false;
     return !this.isHumanoid(t);
   },
 
@@ -46548,15 +46564,24 @@ __exports.default = {
     const exits = Object.entries(room.exits).filter(([, to]) => {
       const r = w.room(to);
       return r && (!me.legacyArmor || r.舊靈械Allowed()) && r.zone !== 'ghost' && !(r.floor && r.floor > (me.tower || 0) + 1);
+    }).map(([dir, to]) => {
+      const r = w.room(to);
+      const lv = w.d.service?.dangerFor?.(me, to);
+      const score = (r.has?.('safe') ? -2 : 0) + (lv === 'deadly' ? 2 : lv === 'risky' ? 1 : 0) + (r.zone !== room.zone ? 3 : 0);
+      return { dir, to, score };
     });
     if (!exits.length) return me.tell('這裡無路可逃！\n');
     const enemyDex = Math.max(...me.targets.map((x) => attrOf(x, 'dex')), 0);
-    const chance = 0.4 + (attrOf(me, 'dex') - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
-    if (!w.rng.chance(Math.max(0.1, Math.min(0.9, chance)))) {
+    let chance = 0.4 + (attrOf(me, 'dex') - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
+    // UAT-10：鄰房即安全區時，撤退必定成功（主動怪追殺不進安全區）。
+    if (exits.some((x) => w.room(x.to).has?.('safe'))) chance = 1;
+    if (chance < 1 && !w.rng.chance(Math.max(0.1, Math.min(0.9, chance)))) {
       me.busy = 1;
       return me.act(`${me.name}想要逃跑，卻被攔了回來！\n`, `${auto ? '{YEL}你想趁亂撤退，' : '你想要逃跑，'}卻被攔了回來！{NOR}\n`);
     }
-    const [dir, to] = w.rng.pick(exits);
+    const best = Math.min(...exits.map((x) => x.score));
+    const pool = exits.filter((x) => x.score === best).map((x) => [x.dir, x.to]);
+    const [dir, to] = w.rng.pick(pool);
     this.stopAll(me);
     me.tell(auto ? '{HIY}你的氣血太低，自動找空隙撤退了！（set wimpy 可以調整）{NOR}\n' : '{HIY}你找到空隙，拔腿就跑！{NOR}\n');
     w.d.move.moveLiving(me, w.room(to), dir);
@@ -47026,7 +47051,7 @@ __exports.default = {
     const S = this.world.d.skills;
     const gap = S.power(npc) - S.power(p);
     if (gap <= 0) return false;
-    const region = this.world.d.ui?.worldOf?.(room.zone) || this.world.d.rank.regionOfZone(room.zone);
+    const region = this.world.d.rank.titleRegionOf?.(room) || this.world.d.ui?.worldOf?.(room.zone) || this.world.d.rank.regionOfZone(room.zone);
     const limit = this.world.d.rank.aggroTitleGap(p, region);
     return limit > 0 && gap <= limit;
   },
@@ -47294,6 +47319,10 @@ __exports.default = {
     const who = l.legacyArmor ? `${l.name}駕駛的${l.legacyArmor.name}` : l.name;
     if (from && !opts.silent) from.broadcast(l.legacyArmor ? `${who}發出低沉的轟鳴，往${dname}邁步而去。\n` : `${who}往${dname}離開。\n`, l);
     l.moveTo(target);
+    if (l.isPlayer && from && from.zone !== target.zone) {
+      const warn = w.d.service?.zoneEntryWarning?.(l, from, target);
+      if (warn) l.tell(warn);
+    }
     if (l.isPlayer) w.d.formation?.onMove?.(l, from, target);
     if (!opts.silent) target.broadcast(l.legacyArmor ? `大地一陣震動，${who}走了過來。\n` : `${who}走了過來。\n`, l);
     if (l instanceof Player) {
@@ -47321,6 +47350,10 @@ __exports.default = {
     const from = l.room();
     if (from && msgOut) from.broadcast(msgOut, l);
     l.moveTo(target);
+    if (l instanceof Player && from && from.zone !== target.zone) {
+      const warn = this.world.d.service?.zoneEntryWarning?.(l, from, target);
+      if (warn) l.tell(warn);
+    }
     if (l instanceof Player) this.world.d.formation?.onMove?.(l, from, target);
     if (msgIn) target.broadcast(msgIn, l);
     if (l instanceof Player) {
@@ -47360,6 +47393,7 @@ __exports.default = {
     if (me.isPlayer) w.d.guide?.tick(me);
     const marks = me.isPlayer ? (w.d.ui?.npcMarks?.(me, room) || {}) : {};
     let out = `{HIC}${room.name}{NOR}`;
+    if (room.has?.('safe')) out += ' {HIG}[安全區]{NOR}';
     if (me.wiz > 0) out += ` {CYN}[${room.id}]{NOR}`;
     out += ' - \n';
     if (!me.settings?.brief) out += '    ' + room.desc.replace(/\n/g, '\n    ') + '\n';
@@ -47380,9 +47414,30 @@ __exports.default = {
     }
     const exits = Object.keys(room.exits);
     const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
-    const exitText = (d) => danger[d] === 'deadly' ? `{HIR}${link(d, d, 'dir')}⚠{NOR}` : danger[d] === 'risky' ? `{YEL}${link(d, d, 'dir')}⚠{NOR}` : `{HIY}${link(d, d, 'dir')}{NOR}`;
+    const zoneLabel = (zid) => w.d.ui?.worldOf?.(zid) || w.zones.get(zid)?.name || '';
+    const exitLabel = (d) => {
+      const to = w.room(room.exits[d]);
+      if (!to || to.zone === room.zone) return link(d, d, 'dir');
+      const zn = zoneLabel(to.zone);
+      return `${link(d, d, 'dir')}→${to.name}${zn ? `【${zn}】` : ''}`;
+    };
+    const exitText = (d) => {
+      const label = exitLabel(d);
+      return danger[d] === 'deadly' ? `{HIR}${label}⚠{NOR}` : danger[d] === 'risky' ? `{YEL}${label}⚠{NOR}` : `{HIY}${label}{NOR}`;
+    };
     if (exits.length) out += `    這裡明顯的出口是 ${exits.map(exitText).join('、')}。\n`;
     else out += '    這裡沒有任何明顯的出路。\n';
+    if ((room.portals || []).length) {
+      const pItems = room.portals.map((po) => {
+        const to = w.room(po.to);
+        const zn = to ? zoneLabel(to.zone) : '';
+        const lv = me.isPlayer && S ? S.dangerFor(me, po.to) : null;
+        const label = `傳送至：${to?.name || po.to}${zn ? `（${zn}）` : ''}`;
+        const body = `${link(`portal ${po.to}`, label, 'dir')}${lv ? '⚠' : ''}`;
+        return lv === 'deadly' ? `{HIR}${body}{NOR}` : lv === 'risky' ? `{YEL}${body}{NOR}` : `{HIC}${body}{NOR}`;
+      });
+      out += `    這裡的跨區傳送／渡口：${pItems.join('、')}（點擊即執行對應 portal／travel 指令）。\n`;
+    }
     if (room.has('dark') && !me.legacyArmor && !me.has?.('seedark')) {
       out += '    四周一片漆黑，你只能勉強分辨出一些輪廓。\n';
     }
@@ -47402,6 +47457,7 @@ __exports.default = {
     if (o.protoId) return o.protoId.split('/')[1];
     return o.ids[0] || o.name;
   },
+
 
   groupItems(list, linked = false) {
     const groups = new Map();
@@ -47584,9 +47640,35 @@ __exports.default = {
   },
 
   exits(me) {
+    const w = this.world;
     const room = me.room();
-    const list = DIRS.filter((d) => room.exits[d]).map((d) => `  ${pad(DIR_NAMES[d], 4)} ${pad(d, 10)} ${this.world.room(room.exits[d])?.name || '？'}`);
-    me.tell(list.length ? `這裡的出口：\n${list.join('\n')}\n` : '這裡沒有出口。\n');
+    const S = w.d.service;
+    const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
+    const zoneLabel = (zid) => w.d.ui?.worldOf?.(zid) || w.zones.get(zid)?.name || '';
+    const list = DIRS.filter((d) => room.exits[d]).map((d) => {
+      const to = w.room(room.exits[d]);
+      const cross = to && to.zone !== room.zone;
+      const zn = cross ? zoneLabel(to.zone) : '';
+      const lv = danger[d];
+      const mark = lv === 'deadly' ? ' {HIR}⚠{NOR}' : lv === 'risky' ? ' {YEL}⚠{NOR}' : '';
+      return `  ${pad(DIR_NAMES[d] || d, 4)} ${pad(d, 10)} ${to?.name || '？'}${zn ? `【${zn}】` : ''}${mark}`;
+    });
+    let out = list.length ? `這裡的出口：\n${list.join('\n')}\n` : '這裡沒有出口。\n';
+    const portals = room.portals || [];
+    if (portals.length) {
+      const plist = portals.map((po) => {
+        const to = w.room(po.to);
+        const zn = to ? zoneLabel(to.zone) : '';
+        const lv = me.isPlayer && S ? S.dangerFor(me, po.to) : null;
+        const label = `傳送至：${to?.name || po.to}${zn ? `（${zn}）` : ''}`;
+        const linkTxt = link(`portal ${po.to}`, label, 'dir');
+        if (lv === 'deadly') return `  {HIR}${linkTxt}⚠{NOR}`;
+        if (lv === 'risky') return `  {YEL}${linkTxt}⚠{NOR}`;
+        return `  {HIC}${linkTxt}{NOR}`;
+      });
+      out += `這裡的跨區傳送／渡口：\n${plist.join('\n')}\n（點擊即執行對應 portal／travel 指令）\n`;
+    }
+    me.tell(out);
   },
 };
 
@@ -47938,11 +48020,24 @@ __exports.default = {
   sendRoom(p) {
     const room = p.room();
     if (!room || !p.session) return;
+    const w = this.world;
+    const S = w.d.service;
+    const portals = (room.portals || []).map((po) => {
+      const to = w.room(po.to);
+      const zoneName = w.d.ui?.worldOf?.(to?.zone) || w.zones.get(to?.zone)?.name || '';
+      return {
+        to: po.to, name: to?.name || po.to, zoneName, label: po.label || '傳送',
+        cmd: `portal ${po.to}`, danger: S?.dangerFor?.(p, po.to) || null,
+      };
+    });
     p.session.data('room', {
-      id: room.id, num: this.roomNum(room.id), name: room.name, zone: this.world.zones.get(room.zone)?.name, area: room.zone,
+      id: room.id, num: this.roomNum(room.id), name: room.name, zone: w.zones.get(room.zone)?.name, area: room.zone,
+      block: w.d.ui?.worldOf?.(room.zone) || null,
+      safe: !!room.has?.('safe'),
       exits: Object.keys(room.exits),
       exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
-      danger: this.world.d.service?.exitDangers(p, room) || {},
+      danger: S?.exitDangers(p, room) || {},
+      portals,
     });
     this.world.d.ui?.push(p, 'map');
     this.world.d.ui?.push(p, 'shop');
@@ -48005,6 +48100,15 @@ __exports.default = {
   // 加上在該區劇情線／主線／試煉塔拿到的稱號。用於區域稱號的複數型主動怪威懾。
   regionOfZone(zoneId) {
     return this.world.zones.get(zoneId)?.world?.name || '靈界';
+  },
+
+  // v131：三界板塊的稱號歸屬大界（人界篇／靈界篇／仙界篇），讓同區師門稱號可威懾主動怪（UAT-11）。
+  titleRegionOf(room) {
+    const z = String(room?.zone || '');
+    if (z.startsWith('w-renjie-')) return '凡人修仙傳・人界篇';
+    if (z.startsWith('w-lingjie-')) return '凡人修仙傳・靈界篇';
+    if (z.startsWith('w-xianjie-')) return '凡人修仙傳・仙界篇';
+    return this.world.d.ui?.worldOf?.(z) || this.regionOfZone(z);
   },
 
   titlesOfRegion(region) {
@@ -51330,8 +51434,8 @@ __exports.default = {
   portal(me, arg) {
     const w = this.world;
     const room = me.room();
-    // 靈界八大板塊的傳送陣是獨立資料（room.portals）；不影響舊傳送樞紐。
-    if (room?.zone?.startsWith('w-lingjie-') && w.d.lingjie?.portalCommand) return w.d.lingjie.portalCommand(me, arg);
+    // v131：三界（人界／靈界／仙界）的傳送陣皆為 room.portals；old 世界仍走傳送樞紐。
+    if (/^w-(renjie|lingjie|xianjie)-/.test(room?.zone || '') && (room?.portals || []).length && w.d.lingjie?.portalCommand) return w.d.lingjie.portalCommand(me, arg);
     const worlds = this.worlds();
     const inWorld = this.planet(room.id).startsWith('world:');
     if (me.isFighting()) return me.tell('戰鬥中無法穩住心神穿越傳送陣！\n');
@@ -54077,7 +54181,14 @@ __exports.default = {
         // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
         return {
           id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
-          ...(explicitMap ? { portals: (r.portals || []).map((po) => ({ to: po.to, name: w.room(po.to)?.name || po.to, label: po.label || '傳送' })) } : {}),
+          ...(explicitMap ? {
+            portals: (r.portals || []).map((po) => {
+              const to = w.room(po.to);
+              const zoneName = this.worldOf(to?.zone) || w.zones.get(to?.zone)?.name || '';
+              return { to: po.to, name: to?.name || po.to, zoneName, label: po.label || '傳送', cmd: `portal ${po.to}`, danger: null };
+            }),
+          } : {}),
+          teleport: !!(r.has?.('teleport') || r.flags?.has?.('teleport')),
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
           safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, masterNames, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };
@@ -54088,6 +54199,7 @@ __exports.default = {
   },
 
   // v83：依玩家目前主線／劇情／師門／懸賞／押鏢／緝捕目標動態標記「任」。
+  // v131：danger 逐玩家個人化（高階玩家／同區稱號威懾後不再亮紅橘框）；portals 同步帶目標危險度與傳送指令。
   zoneMapDynamic(data, player) {
     const w = this.world;
     let targets = new Set();
@@ -54096,11 +54208,20 @@ __exports.default = {
     } catch {
       targets = new Set();
     }
-    if (!targets.size) return data;
-    return {
-      ...data,
-      rooms: data.rooms.map((r) => targets.has(r.id) ? { ...r, questTarget: true, hasQuest: true, quest: true } : r),
-    };
+    const S = w.d.service;
+    const rooms = data.rooms.map((r) => {
+      const danger = S?.threatOf ? S.threatOf(player, r.id) : r.danger;
+      const portals = Array.isArray(r.portals)
+        ? r.portals.map((po) => ({ ...po, danger: S?.dangerFor?.(player, po.to) || null }))
+        : r.portals;
+      return {
+        ...r,
+        danger,
+        ...(portals ? { portals } : {}),
+        ...(targets.has(r.id) ? { questTarget: true, hasQuest: true, quest: true } : {}),
+      };
+    });
+    return { ...data, rooms };
   },
 
   map(p) {
@@ -54153,6 +54274,7 @@ __defs["core/daemons/service.js"] = function (__exports, __require) {
 const LODGES = __require("core/content/lodges.js").default;
 const { REALMS } = __require("core/realms.js");
 const JOBS = __require("core/content/jobs.js").default;
+const { zoneMetaOf } = __require("core/content/sanjie-uat.js");
 
 const DEADLY = 15; // 主動攻擊的怪物比你強這麼多級：危險，走進去前要再確認
 const RISKY = 5; // 比你強這麼多級：小心
@@ -54236,26 +54358,53 @@ __exports.default = {
     return map;
   },
 
-  dangerOf(roomId) {
+  // v131 UAT-18：傳入玩家時回傳該房對他的風險分級（'deadly'／'risky'／null）；只傳房號維持原本數值等級。
+  dangerOf(roomId, player = null) {
+    if (player?.isPlayer) return this.dangerFor(player, roomId);
     return this.dangerMap().get(roomId) || 0;
+  },
+
+  // v131：對「這位玩家」真正具威脅的主動怪等級（高於玩家太多而不敢動手的、被同區稱號威懾的都不算）。
+  threatOf(p, roomId) {
+    const w = this.world;
+    const room = w.room(roomId);
+    if (!room) return 0;
+    if (!p?.isPlayer) return this.dangerOf(roomId);
+    const L = w.d.life;
+    let lv = 0;
+    for (const s of room.spawns || []) {
+      if (s.kind !== 'npc') continue;
+      const npc = w.protos.get(s.id);
+      if (!npc?.level || !(npc.flags || []).includes('aggressive') || w.d.combat?.isProtected(npc)) continue;
+      // 注意：danger 只依 aggressive 潛能判斷（與 dangerMap 舊行為一致），不因 aggressiveWhen 目前未觸發就隱藏警告。
+      if (L?.tooWeakToAggro?.(npc, p)) continue;
+      if (L?.tooStrongForTitles?.(npc, p, room)) continue;
+      lv = Math.max(lv, npc.level);
+    }
+    return lv;
   },
 
   // 'deadly'、'risky' 或 null
   dangerFor(p, roomId) {
-    const d = this.dangerOf(roomId);
-    if (!d || !p?.isPlayer) return null;
+    if (!p?.isPlayer) return null;
+    const d = this.threatOf(p, roomId);
+    if (!d) return null;
     const power = this.world.d.skills.power(p);
     if (d >= power + DEADLY) return 'deadly';
     if (d >= power + RISKY) return 'risky';
     return null;
   },
 
-  // 每個出口通往的地方危不危險：{ 方向: 'deadly' | 'risky' }
+  // 每個出口（含 room.portals 跨區傳送點）通往的地方危不危險：{ 方向|portal:<to>: 'deadly' | 'risky' }
   exitDangers(p, room) {
     const out = {};
     for (const [dir, to] of Object.entries(room.exits || {})) {
       const lv = this.dangerFor(p, to);
       if (lv) out[dir] = lv;
+    }
+    for (const po of room.portals || []) {
+      const lv = this.dangerFor(p, po?.to);
+      if (lv) out[`portal:${po.to}`] = lv;
     }
     return out;
   },
@@ -54265,12 +54414,25 @@ __exports.default = {
     const w = this.world;
     const power = w.d.skills.power(p);
     const lines = [];
-    for (const [dir, lv] of Object.entries(this.exitDangers(p, room))) {
+    const dangers = this.exitDangers(p, room);
+    for (const [dir, lv] of Object.entries(dangers)) {
+      if (dir.startsWith('portal:')) continue;
       const to = w.room(room.exits[dir]);
-      const d = this.dangerOf(to.id);
+      const d = to ? this.threatOf(p, to.id) : 0;
       lines.push(lv === 'deadly'
-        ? `{HIR}    ⚠ 往 ${dir}（${to.name}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
-        : `{YEL}    ⚠ 往 ${dir}（${to.name}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
+        ? `{HIR}    ⚠ 往 ${dir}（${to?.name || '？'}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
+        : `{YEL}    ⚠ 往 ${dir}（${to?.name || '？'}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
+    }
+    for (const po of room.portals || []) {
+      const lv = dangers[`portal:${po.to}`];
+      if (!lv) continue;
+      const to = w.room(po.to);
+      if (!to) continue;
+      const d = this.threatOf(p, to.id);
+      const zn = w.d.ui?.worldOf?.(to.zone) || w.zones.get(to.zone)?.name || '';
+      lines.push(lv === 'deadly'
+        ? `{HIR}    ⚠ 傳送陣往 ${to.name}${zn ? `（${zn}）` : ''}有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
+        : `{YEL}    ⚠ 傳送陣往 ${to.name}${zn ? `（${zn}）` : ''}有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
     }
     return lines.join('');
   },
@@ -54284,6 +54446,36 @@ __exports.default = {
     p.dangerAck = { room: target.id, until: w.pulses + 120 };
     p.tell(`{HIR}⚠ 前方「${target.name}」有會主動攻擊的敵人（約 ${this.dangerOf(target.id)} 級），以你的實力（約 ${w.d.skills.power(p)}）進去很可能沒命。真的要進去，三十秒內再走一次。{NOR}\n`);
     return false;
+  },
+
+  // 跨區進入高危板塊時的入境警示（UAT-14）
+  zoneEntryWarning(p, from, target) {
+    if (!p?.isPlayer || !from || !target || from.zone === target.zone) return '';
+    if (!/^w-(renjie|lingjie|xianjie)-/.test(target.zone || '')) return '';
+    const meta = zoneMetaOf(target.zone);
+    if (!meta) return '';
+    const zoneAggro = this.uatAggroZones().get(target.zone) || 0;
+    if (!zoneAggro) return '';
+    const lv = Number(p.level) || this.world.d.skills.power(p);
+    if (!meta.min || meta.min <= lv + 15) return '';
+    return `{HIR}⚠ 警告：前方為高階險地【${meta.name}】（建議 Lv${meta.min}+，深處 Lv${meta.max}），內有主動攻擊敵人（共 ${zoneAggro} 隻）！{NOR}\n{YEL}若只是誤入，可隨時沿原路退回（${from.name}）。{NOR}\n`;
+  },
+
+  uatAggroZones() {
+    if (this._uatAggroZones) return this._uatAggroZones;
+    const map = new Map();
+    for (const room of this.world.rooms.values()) {
+      if (!/^w-(renjie|lingjie|xianjie)-/.test(room.zone || '')) continue;
+      let n = 0;
+      for (const s of room.spawns || []) {
+        if (s.kind !== 'npc') continue;
+        const npc = this.world.protos.get(s.id);
+        if (npc && (npc.flags || []).includes('aggressive') && !this.world.d.combat?.isProtected(npc)) n++;
+      }
+      if (n) map.set(room.zone, (map.get(room.zone) || 0) + n);
+    }
+    this._uatAggroZones = map;
+    return map;
   },
 
   // 路線上危險的房間（不含起點）
@@ -54802,6 +54994,261 @@ __exports.default = {
 };
 
 
+};
+__defs["core/content/sanjie-uat.js"] = function (__exports, __require) {
+// v131 UAT 世界層：三界步行互通、傳送陣顯性標記（teleport flag）、安全落腳房、主動攻擊敵人（aggressive）分層配置與危險預警支援。
+// 設計原則（UAT-05～UAT-18）：
+// 1) 人界陸路 10 區（除三海區外）以雙向 room.exits 串成單一連通元件；跨海／跨界仍走 room.portals。
+// 2) 三界所有含 room.portals 的房間一律加 teleport flag；墜魔谷／無邊海傳送落腳房補 safe flag。
+// 3) 主動怪只配置在野外非安全房（排除 safe 房、傳送落腳房、城鎮坊市、師門駐地、開局初始房），每區取約 34%（至少 1 隻、不超過全區野生怪 40% 為原則）。
+// 4) 所有規則冪等；partial install 時可重複呼叫，已標記的 aggressive 不重複處理。
+const { RENJIE_ZONE_META } = __require("core/content/renjie-sects.js");
+const { LINGJIE_BLOCKS } = __require("core/content/lingjie-sects.js");
+const { XIANJIE_REGIONS } = __require("core/content/xianjie-sects.js");
+
+// 人界陸路相鄰板塊（雙向 exits）＋靈界地淵一層哨塔往深層（UAT-15）。
+const RENJIE_LAND_LINKS = Object.freeze([
+  { a: 'w-renjie-jingzhou/yue-country-fort', dir: 'east', b: 'w-renjie-yueguo/huangfeng-outer-road', back: 'west' },
+  { a: 'w-renjie-yueguo/fujia-grain-road', dir: 'south', b: 'w-renjie-tiannan/gujian-elder-peak', back: 'north' },
+  { a: 'w-renjie-tiannan/yunmeng-isle', dir: 'north', b: 'w-renjie-modao/modao-alliance-altar', back: 'south' },
+  { a: 'w-renjie-tiannan/jiu-guo-post', dir: 'east', b: 'w-renjie-zhengdao/zhengmo-border-pass', back: 'west' },
+  { a: 'w-renjie-tiannan/luoyun-bailing-peak', dir: 'east', b: 'w-renjie-zhuimo/zhuimo-valley-gate', back: 'west' },
+  { a: 'w-renjie-zhengdao/mulan-frontline-camp', dir: 'west', b: 'w-renjie-mulan/songyu-scout-post', back: 'east' },
+  { a: 'w-renjie-modao/modao-dark-market', dir: 'north', b: 'w-renjie-kunwu/kunwu-entrance', back: 'south' },
+  { a: 'w-renjie-kunwu/kunwu-spirit-garden', dir: 'east', b: 'w-renjie-dajin/dajin-south-border', back: 'west' },
+  { a: 'w-renjie-dajin/dajin-sea-dock', dir: 'north', b: 'w-renjie-beiji/xiaoji-palace-gate', back: 'south' },
+]);
+
+const UAT_EXTRA_LINKS = Object.freeze([
+  { a: 'w-lingjie-diyuan/diyuan-guard-outpost', dir: 'down', b: 'w-lingjie-diyuan/diyuan-green-vine-cave', back: 'up' },
+]);
+
+// 人界三海區（跨海，只走傳送陣）；其餘 10 區以 exits 形成單一連通元件（UAT-17 ②）。
+const RENJIE_SEA_ZONES = Object.freeze(['w-renjie-wubianhai', 'w-renjie-neixinghai', 'w-renjie-waixinghai']);
+const RENJIE_LAND_ZONES = Object.freeze(
+  RENJIE_ZONE_META.map((z) => z.zone).filter((z) => !RENJIE_SEA_ZONES.includes(z)),
+);
+
+// 墜魔谷與無邊海入口落腳房補 safe（UAT-12／UAT-13）。
+const UAT_SAFE_ROOMS = Object.freeze([
+  'w-renjie-zhuimo/zhuimo-valley-gate',
+  'w-renjie-wubianhai/wubian-mist-channel',
+  'w-renjie-wubianhai/wubian-ferry-dock',
+  'w-renjie-wubianhai/wubian-storm-eye-array',
+]);
+
+// 三界開局初始房（禁止主動怪）。
+const UAT_START_ROOMS = Object.freeze([
+  'w-renjie-jingzhou/qixuan-outer-court',
+  'w-lingjie-mortal/border-town',
+  'w-lingjie-tianyuan/feisheng-platform',
+  'w-xianjie-linghuan/luopo-valley',
+]);
+
+// 各板塊建議等級（解析 meta levels 字串「Lxxx–Lyyy」）。
+const UAT_ZONE_META = Object.freeze(Object.fromEntries(
+  [
+    ...RENJIE_ZONE_META.map((z) => ({ zone: z.zone, name: z.name, levels: z.levels })),
+    ...LINGJIE_BLOCKS.map((z) => ({ zone: z.zone, name: z.name, levels: z.levels })),
+    ...XIANJIE_REGIONS.map((z) => ({ zone: z.zone, name: z.name, levels: z.levels })),
+  ].map((z) => {
+    const nums = String(z.levels || '').match(/\d+/g) || [];
+    const min = Number(nums[0]) || 0;
+    const max = Number(nums[1] ?? nums[0]) || min;
+    return [z.zone, Object.freeze({ ...z, min, max })];
+  }),
+));
+
+const REALM_PREFIXES = ['w-renjie-', 'w-lingjie-', 'w-xianjie-'];
+const isSanjieZone = (zid) => REALM_PREFIXES.some((p) => String(zid || '').startsWith(p));
+
+// 主動怪命名白名單（妖獸魔傀鬼煞等野外敵對生靈）／黑名單（人物、師長、引路人、仙官、守衛等）。
+const AGG_NAME_OK = /妖|魔|獸|兽|鬼|屍|尸|傀|儡|煞|怪|毒蟾|冰蛛|魔蚯|水妖|夜叉|遊魂|怨|噬魂|骨妖|魂衛|劫修|海匪|伏兵|打手|竊修|扒手|山魈|冰蟒|雪傀|雪狼|冰蠍|蛟|金蟾|晶獸|靈獸|海獸|荒獸|星獸|虛空獸|砂獸|幽冥|陰魂|陰兵|灰修|血煞|血妖|魔蠍|血蝠|血鱷|血霧獸|火靈|金火靈|陣傀|試劍傀|護法傀儡|妖鷹|毒蠍|花妖|陰傀|火傀|樹妖|古魔傀|木靈|金靈|土靈|水靈|妖靈|妖禽|風狼|傀儡|殘傀|妖獸|冰靈|石蟲|石蜥|靈狼|靈豹|藥靈|霜蚣|雪原狼|狼王|霜魅|雪猿|殘靈|陰蝠|靈鼠|山雀|野犬|妖狐|青毛狼|獼猴|惡犬|妖蝠|石傀|小妖|妖兵|魔將|冰狼|霜禽|雪蠍|靈虎|靈龜|靈蝶|靈雀|金猊|冰獸|雷獸|骨傀|煞傀|傀兵|魔衛|陰獸|血蟒|靈影|魂影|古傀|石衛|風衛|霜狼|蟒|魔影|魔僕|魔犬|魔狼|魔虎|魔豹|魔犀|妖熊|妖牛|妖蟒|妖蟻|妖蜂|妖蛛|妖蛇|妖犬|妖虎|妖豹|妖狼|妖鱷|吸血|遊屍|煉屍|鐵屍|血傀|冰傀|火傀|雷傀|風傀|毒傀|沙傀|土傀|木傀|水傀|金傀|雷鳥|冰鳥|火鳥|雪禽|冰禽|火禽|靈禽|妖禽|毒禽|猛禽|靈鶴|妖鶴|魔鶴|妖蛟|冰蛟|火蛟|血蛟|金蛟|雷蛟|毒蛟|魔蛟|冰蟾|火蟾|血蟾|毒蟾|妖蟾|靈蟾|雪蟾|雷蟾|風蟾|岩蟾|沙蟾/;
+const AGG_NAME_SKIP = /仙子|老祖|族長|藥童|引路|說書|艄公|老者|執事|教習|侍衛|管事|掌櫃|商人|村民|道童|女修|老僧|祖師|道長|夫人|小姐|公子|姑娘|守園人|守湖人|領航員|獵修|匠師|香客|茶客|獄卒|神將|仙官|道兵|宗師|真人|上人|神師|親衛|法士|老兵|守衛|仙衛|弟子|散修|修士|聖女|掌門|門主|宗主|船夫|渡夫|渡者|擺渡|走失|幼獸|幼獅|接引|使者|統領|散仙|貨郎|小販|拍賣師|客棧|主播|祭司|侍從|管家|老農|藥農|漁夫|農夫|書生|書吏|老婦|婆婆|少年|少女|孩童|童子|侍女|婢女|僕役|僕人|掌事|長老|師尊|師傅|先生|夫人|娘娘|公主|王爺|將軍|元帥|城主|皇帝|皇子|公主|妃|后$|祖師/;
+
+const ADD_FLAG = (obj, flag) => {
+  if (!obj) return false;
+  if (obj.flags instanceof Set) {
+    if (obj.flags.has(flag)) return false;
+    obj.flags.add(flag);
+    return true;
+  }
+  if (Array.isArray(obj.flags)) {
+    if (obj.flags.includes(flag)) return false;
+    obj.flags.push(flag);
+    return true;
+  }
+  obj.flags = [flag];
+  return true;
+};
+
+function applyLinks(w) {
+  let added = 0;
+  for (const l of [...RENJIE_LAND_LINKS, ...UAT_EXTRA_LINKS]) {
+    const a = w.room(l.a);
+    const b = w.room(l.b);
+    if (!a || !b) continue;
+    if (!a.exits[l.dir]) { a.exits[l.dir] = b.id; added++; }
+    if (!b.exits[l.back]) { b.exits[l.back] = a.id; added++; }
+  }
+  return added;
+}
+
+function applySafeAndPortalFlags(w) {
+  let portalFlags = 0;
+  let safeFlags = 0;
+  for (const room of w.rooms.values()) {
+    if (!isSanjieZone(room.zone)) continue;
+    if ((room.portals || []).length && ADD_FLAG(room, 'teleport')) portalFlags++;
+  }
+  for (const id of UAT_SAFE_ROOMS) {
+    const room = w.room(id);
+    if (room && ADD_FLAG(room, 'safe')) safeFlags++;
+  }
+  // 保險：三界每個板塊至少一間 safe 房（既有內容已覆蓋 41 區，此處補齊任何缺漏）。
+  for (const [zid, zone] of w.zones) {
+    if (!isSanjieZone(zid)) continue;
+    if (zone.rooms.some((r) => r.flags?.has?.('safe'))) continue;
+    const pick = zone.rooms.find((r) => !(r.portals || []).length) || zone.rooms[0];
+    if (pick && ADD_FLAG(pick, 'safe')) safeFlags++;
+  }
+  return { portalFlags, safeFlags };
+}
+
+const roo舊靈械as = (room, flag) => !!(room?.flags?.has?.(flag) || (Array.isArray(room?.flags) && room.flags.includes(flag)));
+
+function wildRoom(w, room, portalRooms) {
+  if (!room) return false;
+  if (roo舊靈械as(room, 'safe') || roo舊靈械as(room, 'city') || roo舊靈械as(room, 'shop') || roo舊靈械as(room, 'inn')) return false;
+  if (portalRooms.has(room.id)) return false;
+  if (UAT_START_ROOMS.includes(room.id)) return false;
+  return true;
+}
+
+// 主動怪分層配置：只標記「所有生怪房皆為野外房」的原型，避免同一怪在 safe 房出生。
+function markSanjieAggressive(w) {
+  const marked = [];
+  const spawnRooms = new Map();
+  for (const room of w.rooms.values()) {
+    for (const sp of room.spawns || []) {
+      if (sp.kind !== 'npc') continue;
+      if (!spawnRooms.has(sp.id)) spawnRooms.set(sp.id, []);
+      spawnRooms.get(sp.id).push(room);
+    }
+  }
+  for (const [zid, zone] of w.zones) {
+    if (!isSanjieZone(zid)) continue;
+    const portalRooms = new Set(zone.rooms.filter((r) => (r.portals || []).length).map((r) => r.id));
+    const eligible = [];
+    const seen = new Set();
+    for (const room of zone.rooms) {
+      if (!wildRoom(w, room, portalRooms)) continue;
+      for (const sp of room.spawns || []) {
+        if (sp.kind !== 'npc' || seen.has(sp.id)) continue;
+        const p = w.protos.get(sp.id);
+        if (!p || p.kind !== 'npc' || p.sim || p.master || p.shop) continue;
+        const f = p.flags || [];
+        if (!p.level || p.level < 1) continue;
+        if (f.includes('guard') || f.includes('boss') || f.includes('main') || f.includes('elite')) continue;
+        if (f.includes('nokill') || f.includes('unique') || f.includes('singular') || f.includes('renjie-woman')) continue;
+        if (w.d.combat?.isProtected?.(p)) continue;
+        if (AGG_NAME_SKIP.test(p.name || '')) continue;
+        if (!AGG_NAME_OK.test(p.name || '') && !(f.includes('animal') || f.includes('mob'))) continue;
+        // 該原型全部生怪房都必須是野外房（含跨 zone 生怪）。
+        const rooms = spawnRooms.get(sp.id) || [];
+        if (!rooms.length || rooms.some((r) => !wildRoom(w, r, new Set(rooms.filter((x) => (x.portals || []).length).map((x) => x.id))))) continue;
+        seen.add(sp.id);
+        eligible.push(p);
+      }
+    }
+    if (!eligible.length) continue;
+    eligible.sort((a, b) => (b.level || 0) - (a.level || 0) || String(a.id).localeCompare(String(b.id)));
+    const total = eligible.length;
+    const want = total <= 2 ? 1 : Math.max(1, Math.min(total, Math.round(total * 0.34)));
+    for (let k = 0; k < want; k++) {
+      const idx = Math.floor((k * total) / want);
+      const proto = eligible[idx];
+      if (ADD_FLAG(proto, 'aggressive')) {
+        proto._uatAggressive = true;
+        marked.push({ zone: zid, id: proto.id, name: proto.name, level: proto.level });
+      }
+    }
+  }
+  // 已由 resetZone 生成的既有實體同步補上 aggressive（否則本輪進房不會觸發伏擊）。
+  if (marked.length) {
+    const ids = new Set(marked.map((m) => m.id));
+    for (const l of w.livings || []) {
+      if (!ids.has(l.protoId)) continue;
+      if (!(l.flags?.has?.('aggressive') || l.flags?.includes?.('aggressive'))) {
+        ADD_FLAG(l, 'aggressive');
+      }
+    }
+  }
+  if (w.d.service) {
+    w.d.service._danger = null;
+    w.d.service._uatAggroZones = null;
+  }
+  return marked;
+}
+
+const applied = new WeakSet();
+function applySanjieUat(w) {
+  if (!w?.rooms || !w?.protos) return { links: 0, portalFlags: 0, safeFlags: 0, marked: [] };
+  const links = applyLinks(w);
+  const { portalFlags, safeFlags } = applySafeAndPortalFlags(w);
+  const marked = markSanjieAggressive(w);
+  w.sanjieUat ||= {};
+  w.sanjieUat = {
+    ...w.sanjieUat,
+    applied: true,
+    links: (w.sanjieUat.links || 0) + links,
+    portalFlags: (w.sanjieUat.portalFlags || 0) + portalFlags,
+    safeFlags: (w.sanjieUat.safeFlags || 0) + safeFlags,
+    aggressive: marked.length ? [...(w.sanjieUat.aggressive || []), ...marked] : (w.sanjieUat.aggressive || []),
+  };
+  applied.add(w);
+  return { links, portalFlags, safeFlags, marked };
+}
+
+// 動態掛載鉤子：install／installRenjie／installXianjie 後自動套用 UAT 世界層（純世界與共享世界皆生效）。
+function attachUatHooks(world) {
+  const L = world?.d?.lingjie;
+  if (!L || L._uatHooked) return false;
+  L._uatHooked = true;
+  for (const name of ['install', 'installRenjie', 'installXianjie']) {
+    const orig = L[name];
+    if (typeof orig !== 'function') continue;
+    L[name] = function uatHook(...args) {
+      const r = orig.apply(this, args);
+      try { applySanjieUat(world); } catch (e) { world.log?.('UAT 世界層套用失敗', e?.stack || e); }
+      return r;
+    };
+  }
+  return true;
+}
+
+// 供 service／move 使用的板塊建議等級與主動怪區資訊。
+function zoneMetaOf(zoneId) {
+  return UAT_ZONE_META[zoneId] || null;
+}
+function zoneRecommendedMin(zoneId) {
+  return UAT_ZONE_META[zoneId]?.min || 0;
+}
+
+__exports.default = applySanjieUat;
+
+Object.defineProperty(__exports, "RENJIE_LAND_LINKS", { enumerable: true, get: () => RENJIE_LAND_LINKS });
+Object.defineProperty(__exports, "UAT_EXTRA_LINKS", { enumerable: true, get: () => UAT_EXTRA_LINKS });
+Object.defineProperty(__exports, "RENJIE_SEA_ZONES", { enumerable: true, get: () => RENJIE_SEA_ZONES });
+Object.defineProperty(__exports, "RENJIE_LAND_ZONES", { enumerable: true, get: () => RENJIE_LAND_ZONES });
+Object.defineProperty(__exports, "UAT_SAFE_ROOMS", { enumerable: true, get: () => UAT_SAFE_ROOMS });
+Object.defineProperty(__exports, "UAT_START_ROOMS", { enumerable: true, get: () => UAT_START_ROOMS });
+Object.defineProperty(__exports, "UAT_ZONE_META", { enumerable: true, get: () => UAT_ZONE_META });
+Object.defineProperty(__exports, "markSanjieAggressive", { enumerable: true, get: () => markSanjieAggressive });
+Object.defineProperty(__exports, "applySanjieUat", { enumerable: true, get: () => applySanjieUat });
+Object.defineProperty(__exports, "attachUatHooks", { enumerable: true, get: () => attachUatHooks });
+Object.defineProperty(__exports, "zoneMetaOf", { enumerable: true, get: () => zoneMetaOf });
+Object.defineProperty(__exports, "zoneRecommendedMin", { enumerable: true, get: () => zoneRecommendedMin });
 };
 __defs["core/daemons/require.js"] = function (__exports, __require) {
 // REQUIRE_D：任務的額外條件與取得方法。主線、師門、懸賞、劇情遇到「需要 舊靈械」「需要舊識」「要先拜師」
@@ -60397,7 +60844,7 @@ const { RENJIE_ZONE_META } = __require("core/content/renjie-sects.js");
 const { LINGJIE_BLOCKS, LINGJIE_ROOM_QUOTA } = __require("core/content/lingjie-sects.js");
 const { XIANJIE_REGIONS } = __require("core/content/xianjie-sects.js");
 
-const REV = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' };
+const REV = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up', northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest', enter: 'out', out: 'enter' };
 const DIR_NAMES = { north: '北', south: '南', east: '東', west: '西', up: '上', down: '下', enter: '內', out: '外' };
 const REALM_ORDER = ['renjie', 'lingjie', 'xianjie'];
 const REALMS = Object.freeze({
@@ -60510,6 +60957,8 @@ __exports.default = {
       const planeCoords = new Map();
       let portals = 0;
       let corridor = 0;
+      let safeRooms = 0;
+      let missingTeleport = 0;
       for (const room of rooms) {
         if (!zones.has(room.zone)) zones.set(room.zone, []);
         zones.get(room.zone).push(room);
@@ -60553,6 +61002,18 @@ __exports.default = {
         const hasExit = Object.keys(room.exits || {}).length > 0;
         const hasPortal = (room.portals || []).length > 0;
         if (!hasExit && !hasPortal && !(incoming.get(room.id) > 0)) errors.push(`孤立房間：${room.id}`);
+        if (room.has?.('safe') || room.flags?.has?.('safe')) safeRooms++;
+        // UAT-17 ④：所有含 portals 的房間皆須具 teleport flag（2D 地圖與安全檢查辨識傳送樞紐）。
+        if (hasPortal && !(room.has?.('teleport') || room.flags?.has?.('teleport'))) {
+          missingTeleport++;
+          errors.push(`傳送陣房缺 teleport flag：${room.id}`);
+        }
+      }
+      // UAT-17 ③：每個板塊至少一間 safe 房（死亡復生與傳送落腳安全）。
+      let safeZones = 0;
+      for (const [zoneId, zr] of zones) {
+        if (zr.some((r) => r.has?.('safe') || r.flags?.has?.('safe'))) safeZones++;
+        else errors.push(`板塊缺少安全房：${zoneId}`);
       }
       // v124：同位面可達性檢核——自起點經 exits＋portals 必須覆蓋本位面全部房間（抓跨板塊斷鏈）。
       let reachable = 0;
@@ -60594,7 +61055,7 @@ __exports.default = {
       totalZones += zoneCount;
       totalPortals += portals;
       if (corridor > maxCorridor) maxCorridor = corridor;
-      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor, reachable, start: reachStart, overlaps };
+      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor, reachable, start: reachStart, overlaps, safeRooms, safeZones, missingTeleport };
     }
     return { ok: errors.length === 0, errors, zones: totalZones, rooms: totalRooms, portals: totalPortals, maxCorridor, realms: summary };
   },
@@ -73858,6 +74319,8 @@ __require("web/local-fanren.js");
   function onRoom(d) {
     $('#room-name').textContent = d.name || '—';
     $('#room-zone').textContent = d.zone || '';
+    const rnEl = $('#room-name');
+    if (rnEl) { if (d.safe) rnEl.dataset.safe = '1'; else delete rnEl.dataset.safe; }
     setQuickPlane(d.zone);
     const exits = new Set(d.exits || []);
     const danger = d.danger || {};
@@ -73869,6 +74332,23 @@ __require("web/local-fanren.js");
       b.classList.toggle('risky', lv === 'risky');
       b.title = lv === 'deadly' ? '危險：那裡的敵人遠比你強，會主動追殺' : lv === 'risky' ? '小心：那裡的敵人比你強一些' : '';
     });
+    // v131 UAT-06：方向鍵下方跨區傳送／渡口按鈕；顯示目的地名稱＋危險紅橘框，離開傳送房自動清空並隱藏。
+    const pbox = $('#portal-btns');
+    if (pbox) {
+      const plist = Array.isArray(d.portals) ? d.portals : [];
+      pbox.hidden = plist.length === 0;
+      pbox.replaceChildren(...plist.map((po) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `portal-btn${po.danger === 'deadly' ? ' deadly' : po.danger === 'risky' ? ' risky' : ''}`;
+        btn.dataset.cmd = po.cmd || `portal ${po.to}`;
+        btn.dataset.to = po.to;
+        btn.textContent = `傳送：${po.name || po.to}${po.zoneName ? `（${po.zoneName}）` : ''}`;
+        btn.title = po.danger === 'deadly' ? '危險：那裡的敵人遠比你強，會主動追殺' : po.danger === 'risky' ? '小心：那裡的敵人比你強一些' : `前往${po.name || po.to}`;
+        btn.addEventListener('click', () => { send(btn.dataset.cmd); if (isPhone()) setPanel(false); });
+        return btn;
+      }));
+    }
     const id = d.id != null ? String(d.id) : null;
     if (id !== S.roomId) {
       S.roomId = id;
@@ -74721,7 +75201,7 @@ __require("web/local-fanren.js");
     }).join('、');
   }
   function portalText(r) {
-    return arr(r?.portals).map((po) => `傳送陣→${po.name || po.to}`).join('、');
+    return arr(r?.portals).map((po) => `傳送陣→${po.name || po.to}${po.zoneName ? `（${po.zoneName}）` : ''}`).join('、');
   }
 
   function setMap(d) {
@@ -74875,6 +75355,7 @@ __require("web/local-fanren.js");
     const cur = id === S.roomId;
     const hit = n > 1 ? RS + 4 : CELL - 6;
     const dc = dangerClass(r);
+    const hasPortal = !!(arr(r.portals).length || r.teleport);
     const flags = [];
     if (r.hasMaster) {
       const mList = arr(r.masterNames);
@@ -74885,15 +75366,22 @@ __require("web/local-fanren.js");
     else if (r.hasQuest) flags.push(['任', '有任務可接']);
     if (r.safe) flags.push(['安', '安全區']);
     if (r.inn) flags.push(['宿', '可休息']);
+    if (hasPortal) {
+      const ptxt = arr(r.portals).map((po) => `傳送陣→${po.name || po.to}（${po.zoneName || ''}）`).join('、') || '傳送陣';
+      flags.push(['傳', ptxt]);
+    }
     const badges = faint ? null : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
       sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
     const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
-    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.questTarget ? ' quest-target' : ''}`, 'data-id': id },
+    const portalMark = hasPortal
+      ? sv('polygon', { class: 'm-portal-mark', points: pts([[x + RS / 2 + 3, y - 3], [x + RS / 2 + 7, y], [x + RS / 2 + 3, y + 3], [x + RS / 2 - 1, y]]) })
+      : null;
+    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.questTarget ? ' quest-target' : ''}${hasPortal ? ' has-portal' : ''}`, 'data-id': id, 'data-teleport': hasPortal ? '1' : null },
       sv('title', null, tip),
       sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
       sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }),
-      badges);
+      badges, portalMark);
   }
 
   function stairMark(x, y, up) {

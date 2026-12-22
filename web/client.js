@@ -414,6 +414,8 @@
   function onRoom(d) {
     $('#room-name').textContent = d.name || '—';
     $('#room-zone').textContent = d.zone || '';
+    const rnEl = $('#room-name');
+    if (rnEl) { if (d.safe) rnEl.dataset.safe = '1'; else delete rnEl.dataset.safe; }
     setQuickPlane(d.zone);
     const exits = new Set(d.exits || []);
     const danger = d.danger || {};
@@ -425,6 +427,23 @@
       b.classList.toggle('risky', lv === 'risky');
       b.title = lv === 'deadly' ? '危險：那裡的敵人遠比你強，會主動追殺' : lv === 'risky' ? '小心：那裡的敵人比你強一些' : '';
     });
+    // v131 UAT-06：方向鍵下方跨區傳送／渡口按鈕；顯示目的地名稱＋危險紅橘框，離開傳送房自動清空並隱藏。
+    const pbox = $('#portal-btns');
+    if (pbox) {
+      const plist = Array.isArray(d.portals) ? d.portals : [];
+      pbox.hidden = plist.length === 0;
+      pbox.replaceChildren(...plist.map((po) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `portal-btn${po.danger === 'deadly' ? ' deadly' : po.danger === 'risky' ? ' risky' : ''}`;
+        btn.dataset.cmd = po.cmd || `portal ${po.to}`;
+        btn.dataset.to = po.to;
+        btn.textContent = `傳送：${po.name || po.to}${po.zoneName ? `（${po.zoneName}）` : ''}`;
+        btn.title = po.danger === 'deadly' ? '危險：那裡的敵人遠比你強，會主動追殺' : po.danger === 'risky' ? '小心：那裡的敵人比你強一些' : `前往${po.name || po.to}`;
+        btn.addEventListener('click', () => { send(btn.dataset.cmd); if (isPhone()) setPanel(false); });
+        return btn;
+      }));
+    }
     const id = d.id != null ? String(d.id) : null;
     if (id !== S.roomId) {
       S.roomId = id;
@@ -1277,7 +1296,7 @@
     }).join('、');
   }
   function portalText(r) {
-    return arr(r?.portals).map((po) => `傳送陣→${po.name || po.to}`).join('、');
+    return arr(r?.portals).map((po) => `傳送陣→${po.name || po.to}${po.zoneName ? `（${po.zoneName}）` : ''}`).join('、');
   }
 
   function setMap(d) {
@@ -1431,6 +1450,7 @@
     const cur = id === S.roomId;
     const hit = n > 1 ? RS + 4 : CELL - 6;
     const dc = dangerClass(r);
+    const hasPortal = !!(arr(r.portals).length || r.teleport);
     const flags = [];
     if (r.hasMaster) {
       const mList = arr(r.masterNames);
@@ -1441,15 +1461,22 @@
     else if (r.hasQuest) flags.push(['任', '有任務可接']);
     if (r.safe) flags.push(['安', '安全區']);
     if (r.inn) flags.push(['宿', '可休息']);
+    if (hasPortal) {
+      const ptxt = arr(r.portals).map((po) => `傳送陣→${po.name || po.to}（${po.zoneName || ''}）`).join('、') || '傳送陣';
+      flags.push(['傳', ptxt]);
+    }
     const badges = faint ? null : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
       sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
     const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
-    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.questTarget ? ' quest-target' : ''}`, 'data-id': id },
+    const portalMark = hasPortal
+      ? sv('polygon', { class: 'm-portal-mark', points: pts([[x + RS / 2 + 3, y - 3], [x + RS / 2 + 7, y], [x + RS / 2 + 3, y + 3], [x + RS / 2 - 1, y]]) })
+      : null;
+    return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.questTarget ? ' quest-target' : ''}${hasPortal ? ' has-portal' : ''}`, 'data-id': id, 'data-teleport': hasPortal ? '1' : null },
       sv('title', null, tip),
       sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
       cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
       sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }),
-      badges);
+      badges, portalMark);
   }
 
   function stairMark(x, y, up) {

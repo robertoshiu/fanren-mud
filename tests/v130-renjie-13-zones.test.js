@@ -101,8 +101,9 @@ test('v130 人界 13 板塊配額 246 房：板塊名／座標帶與 meta 一致
       globalCells.set(localKey, r.id);
       assert.ok(Object.keys(r.exits).length >= 1, `${r.id} 有出口`);
       for (const [dir, to] of Object.entries(r.exits)) {
-        assert.ok(String(to).startsWith(`${zone}/`), `${r.id} ${dir} 僅連本板塊`);
-        assert.equal(w.room(to)?.exits?.[REV[dir]], r.id, `${r.id} ${dir}↔${to} 互逆`);
+        const t = w.room(to);
+        assert.ok(t && (t.zone === zone || String(t.zone).startsWith('w-renjie-')), `${r.id} ${dir} 僅人界板塊內`);
+        assert.equal(t?.exits?.[REV[dir]], r.id, `${r.id} ${dir}↔${to} 互逆`);
       }
       assert.ok((r.spawns || []).length >= 1, `${r.id} 有生怪`);
     }
@@ -135,7 +136,7 @@ test('v130 BFS 自七玄門外院經 exits＋portals 可達 246/246；audit(renj
 
   // 板塊間只 portals：跨區出口 0
   for (const r of rooms) {
-    for (const to of Object.values(r.exits || {})) assert.equal(w.room(to)?.zone, r.zone, `${r.id} 屋內出口不得跨區`);
+    for (const to of Object.values(r.exits || {})) assert.ok(String(w.room(to)?.zone || '').startsWith('w-renjie-'), `${r.id} 屋內出口僅限人界陸路或區內`);
     for (const p of r.portals || []) {
       assert.ok(String(p.to).startsWith('w-renjie-'), `${r.id} 傳送陣僅人界`);
       assert.ok((w.room(p.to)?.portals || []).some((x) => x.to === r.id), `${r.id}↔${p.to} 雙向`);

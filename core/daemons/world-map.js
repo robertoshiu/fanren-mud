@@ -5,7 +5,7 @@ import { RENJIE_ZONE_META } from '../content/renjie-sects.js';
 import { LINGJIE_BLOCKS, LINGJIE_ROOM_QUOTA } from '../content/lingjie-sects.js';
 import { XIANJIE_REGIONS } from '../content/xianjie-sects.js';
 
-const REV = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' };
+const REV = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up', northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest', enter: 'out', out: 'enter' };
 const DIR_NAMES = { north: '北', south: '南', east: '東', west: '西', up: '上', down: '下', enter: '內', out: '外' };
 const REALM_ORDER = ['renjie', 'lingjie', 'xianjie'];
 const REALMS = Object.freeze({
@@ -118,6 +118,8 @@ export default {
       const planeCoords = new Map();
       let portals = 0;
       let corridor = 0;
+      let safeRooms = 0;
+      let missingTeleport = 0;
       for (const room of rooms) {
         if (!zones.has(room.zone)) zones.set(room.zone, []);
         zones.get(room.zone).push(room);
@@ -161,6 +163,18 @@ export default {
         const hasExit = Object.keys(room.exits || {}).length > 0;
         const hasPortal = (room.portals || []).length > 0;
         if (!hasExit && !hasPortal && !(incoming.get(room.id) > 0)) errors.push(`孤立房間：${room.id}`);
+        if (room.has?.('safe') || room.flags?.has?.('safe')) safeRooms++;
+        // UAT-17 ④：所有含 portals 的房間皆須具 teleport flag（2D 地圖與安全檢查辨識傳送樞紐）。
+        if (hasPortal && !(room.has?.('teleport') || room.flags?.has?.('teleport'))) {
+          missingTeleport++;
+          errors.push(`傳送陣房缺 teleport flag：${room.id}`);
+        }
+      }
+      // UAT-17 ③：每個板塊至少一間 safe 房（死亡復生與傳送落腳安全）。
+      let safeZones = 0;
+      for (const [zoneId, zr] of zones) {
+        if (zr.some((r) => r.has?.('safe') || r.flags?.has?.('safe'))) safeZones++;
+        else errors.push(`板塊缺少安全房：${zoneId}`);
       }
       // v124：同位面可達性檢核——自起點經 exits＋portals 必須覆蓋本位面全部房間（抓跨板塊斷鏈）。
       let reachable = 0;
@@ -202,7 +216,7 @@ export default {
       totalZones += zoneCount;
       totalPortals += portals;
       if (corridor > maxCorridor) maxCorridor = corridor;
-      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor, reachable, start: reachStart, overlaps };
+      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor, reachable, start: reachStart, overlaps, safeRooms, safeZones, missingTeleport };
     }
     return { ok: errors.length === 0, errors, zones: totalZones, rooms: totalRooms, portals: totalPortals, maxCorridor, realms: summary };
   },

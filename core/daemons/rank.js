@@ -45,6 +45,15 @@ export default {
     return this.world.zones.get(zoneId)?.world?.name || '星團';
   },
 
+  // v131：三界板塊的稱號歸屬大界（人界篇／靈界篇／仙界篇），讓同區師門稱號可威懾主動怪（UAT-11）。
+  titleRegionOf(room) {
+    const z = String(room?.zone || '');
+    if (z.startsWith('w-renjie-')) return '凡人修仙傳・人界篇';
+    if (z.startsWith('w-lingjie-')) return '凡人修仙傳・靈界篇';
+    if (z.startsWith('w-xianjie-')) return '凡人修仙傳・仙界篇';
+    return this.world.d.ui?.worldOf?.(z) || this.regionOfZone(z);
+  },
+
   titlesOfRegion(region) {
     const titles = new Set();
     if (region === '星團') {

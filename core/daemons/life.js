@@ -210,7 +210,7 @@ export default {
     const S = this.world.d.skills;
     const gap = S.power(npc) - S.power(p);
     if (gap <= 0) return false;
-    const region = this.world.d.ui?.worldOf?.(room.zone) || this.world.d.rank.regionOfZone(room.zone);
+    const region = this.world.d.rank.titleRegionOf?.(room) || this.world.d.ui?.worldOf?.(room.zone) || this.world.d.rank.regionOfZone(room.zone);
     const limit = this.world.d.rank.aggroTitleGap(p, region);
     return limit > 0 && gap <= limit;
   },

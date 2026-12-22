@@ -35,6 +35,10 @@ export default {
     const who = l.mech ? `${l.name}駕駛的${l.mech.name}` : l.name;
     if (from && !opts.silent) from.broadcast(l.mech ? `${who}發出低沉的轟鳴，往${dname}邁步而去。\n` : `${who}往${dname}離開。\n`, l);
     l.moveTo(target);
+    if (l.isPlayer && from && from.zone !== target.zone) {
+      const warn = w.d.service?.zoneEntryWarning?.(l, from, target);
+      if (warn) l.tell(warn);
+    }
     if (l.isPlayer) w.d.formation?.onMove?.(l, from, target);
     if (!opts.silent) target.broadcast(l.mech ? `大地一陣震動，${who}走了過來。\n` : `${who}走了過來。\n`, l);
     if (l instanceof Player) {
@@ -62,6 +66,10 @@ export default {
     const from = l.room();
     if (from && msgOut) from.broadcast(msgOut, l);
     l.moveTo(target);
+    if (l instanceof Player && from && from.zone !== target.zone) {
+      const warn = this.world.d.service?.zoneEntryWarning?.(l, from, target);
+      if (warn) l.tell(warn);
+    }
     if (l instanceof Player) this.world.d.formation?.onMove?.(l, from, target);
     if (msgIn) target.broadcast(msgIn, l);
     if (l instanceof Player) {
@@ -101,6 +109,7 @@ export default {
     if (me.isPlayer) w.d.guide?.tick(me);
     const marks = me.isPlayer ? (w.d.ui?.npcMarks?.(me, room) || {}) : {};
     let out = `{HIC}${room.name}{NOR}`;
+    if (room.has?.('safe')) out += ' {HIG}[安全區]{NOR}';
     if (me.wiz > 0) out += ` {CYN}[${room.id}]{NOR}`;
     out += ' - \n';
     if (!me.settings?.brief) out += '    ' + room.desc.replace(/\n/g, '\n    ') + '\n';
@@ -121,9 +130,30 @@ export default {
     }
     const exits = Object.keys(room.exits);
     const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
-    const exitText = (d) => danger[d] === 'deadly' ? `{HIR}${link(d, d, 'dir')}⚠{NOR}` : danger[d] === 'risky' ? `{YEL}${link(d, d, 'dir')}⚠{NOR}` : `{HIY}${link(d, d, 'dir')}{NOR}`;
+    const zoneLabel = (zid) => w.d.ui?.worldOf?.(zid) || w.zones.get(zid)?.name || '';
+    const exitLabel = (d) => {
+      const to = w.room(room.exits[d]);
+      if (!to || to.zone === room.zone) return link(d, d, 'dir');
+      const zn = zoneLabel(to.zone);
+      return `${link(d, d, 'dir')}→${to.name}${zn ? `【${zn}】` : ''}`;
+    };
+    const exitText = (d) => {
+      const label = exitLabel(d);
+      return danger[d] === 'deadly' ? `{HIR}${label}⚠{NOR}` : danger[d] === 'risky' ? `{YEL}${label}⚠{NOR}` : `{HIY}${label}{NOR}`;
+    };
     if (exits.length) out += `    這裡明顯的出口是 ${exits.map(exitText).join('、')}。\n`;
     else out += '    這裡沒有任何明顯的出路。\n';
+    if ((room.portals || []).length) {
+      const pItems = room.portals.map((po) => {
+        const to = w.room(po.to);
+        const zn = to ? zoneLabel(to.zone) : '';
+        const lv = me.isPlayer && S ? S.dangerFor(me, po.to) : null;
+        const label = `傳送至：${to?.name || po.to}${zn ? `（${zn}）` : ''}`;
+        const body = `${link(`portal ${po.to}`, label, 'dir')}${lv ? '⚠' : ''}`;
+        return lv === 'deadly' ? `{HIR}${body}{NOR}` : lv === 'risky' ? `{YEL}${body}{NOR}` : `{HIC}${body}{NOR}`;
+      });
+      out += `    這裡的跨區傳送／渡口：${pItems.join('、')}（點擊即執行對應 portal／travel 指令）。\n`;
+    }
     if (room.has('dark') && !me.mech && !me.has?.('seedark')) {
       out += '    四周一片漆黑，你只能勉強分辨出一些輪廓。\n';
     }
@@ -143,6 +173,7 @@ export default {
     if (o.protoId) return o.protoId.split('/')[1];
     return o.ids[0] || o.name;
   },
+
 
   groupItems(list, linked = false) {
     const groups = new Map();
@@ -325,9 +356,35 @@ export default {
   },
 
   exits(me) {
+    const w = this.world;
     const room = me.room();
-    const list = DIRS.filter((d) => room.exits[d]).map((d) => `  ${pad(DIR_NAMES[d], 4)} ${pad(d, 10)} ${this.world.room(room.exits[d])?.name || '？'}`);
-    me.tell(list.length ? `這裡的出口：\n${list.join('\n')}\n` : '這裡沒有出口。\n');
+    const S = w.d.service;
+    const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
+    const zoneLabel = (zid) => w.d.ui?.worldOf?.(zid) || w.zones.get(zid)?.name || '';
+    const list = DIRS.filter((d) => room.exits[d]).map((d) => {
+      const to = w.room(room.exits[d]);
+      const cross = to && to.zone !== room.zone;
+      const zn = cross ? zoneLabel(to.zone) : '';
+      const lv = danger[d];
+      const mark = lv === 'deadly' ? ' {HIR}⚠{NOR}' : lv === 'risky' ? ' {YEL}⚠{NOR}' : '';
+      return `  ${pad(DIR_NAMES[d] || d, 4)} ${pad(d, 10)} ${to?.name || '？'}${zn ? `【${zn}】` : ''}${mark}`;
+    });
+    let out = list.length ? `這裡的出口：\n${list.join('\n')}\n` : '這裡沒有出口。\n';
+    const portals = room.portals || [];
+    if (portals.length) {
+      const plist = portals.map((po) => {
+        const to = w.room(po.to);
+        const zn = to ? zoneLabel(to.zone) : '';
+        const lv = me.isPlayer && S ? S.dangerFor(me, po.to) : null;
+        const label = `傳送至：${to?.name || po.to}${zn ? `（${zn}）` : ''}`;
+        const linkTxt = link(`portal ${po.to}`, label, 'dir');
+        if (lv === 'deadly') return `  {HIR}${linkTxt}⚠{NOR}`;
+        if (lv === 'risky') return `  {YEL}${linkTxt}⚠{NOR}`;
+        return `  {HIC}${linkTxt}{NOR}`;
+      });
+      out += `這裡的跨區傳送／渡口：\n${plist.join('\n')}\n（點擊即執行對應 portal／travel 指令）\n`;
+    }
+    me.tell(out);
   },
 };
 

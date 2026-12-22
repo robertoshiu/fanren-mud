@@ -26,7 +26,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
   assert.equal(RENJIE_ITEMS.length, 113);
 
   let out = strip(await c.cmd('lingjie renjie install'));
-  assert.match(out, /人界篇九大區域已掛載：246 房/);
+  assert.match(out, /人界篇 13 大板塊已掛載：246 房/);
   assert.equal(w.renjieInstalled, true);
   assert.equal(w.renjieRoomCount, 246);
   assert.ok(w.rooms.size >= 402 && w.zones.has('w-renjie-jingzhou'), '人界 246 房已掛載');

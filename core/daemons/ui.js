@@ -736,7 +736,14 @@ export default {
         // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
         return {
           id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
-          ...(explicitMap ? { portals: (r.portals || []).map((po) => ({ to: po.to, name: w.room(po.to)?.name || po.to, label: po.label || '傳送' })) } : {}),
+          ...(explicitMap ? {
+            portals: (r.portals || []).map((po) => {
+              const to = w.room(po.to);
+              const zoneName = this.worldOf(to?.zone) || w.zones.get(to?.zone)?.name || '';
+              return { to: po.to, name: to?.name || po.to, zoneName, label: po.label || '傳送', cmd: `portal ${po.to}`, danger: null };
+            }),
+          } : {}),
+          teleport: !!(r.has?.('teleport') || r.flags?.has?.('teleport')),
           danger: w.d.service?.dangerOf(id) || 0, inn: !!w.d.service?.canRestHere(r),
           safe: r.has?.('safe') ?? r.flags?.has?.('safe') ?? false, hasMaster, masterNames, hasShop, hasQuest, quest: hasQuest, questTarget: false,
         };
@@ -747,6 +754,7 @@ export default {
   },
 
   // v83：依玩家目前主線／劇情／師門／懸賞／押鏢／緝捕目標動態標記「任」。
+  // v131：danger 逐玩家個人化（高階玩家／同區稱號威懾後不再亮紅橘框）；portals 同步帶目標危險度與傳送指令。
   zoneMapDynamic(data, player) {
     const w = this.world;
     let targets = new Set();
@@ -755,11 +763,20 @@ export default {
     } catch {
       targets = new Set();
     }
-    if (!targets.size) return data;
-    return {
-      ...data,
-      rooms: data.rooms.map((r) => targets.has(r.id) ? { ...r, questTarget: true, hasQuest: true, quest: true } : r),
-    };
+    const S = w.d.service;
+    const rooms = data.rooms.map((r) => {
+      const danger = S?.threatOf ? S.threatOf(player, r.id) : r.danger;
+      const portals = Array.isArray(r.portals)
+        ? r.portals.map((po) => ({ ...po, danger: S?.dangerFor?.(player, po.to) || null }))
+        : r.portals;
+      return {
+        ...r,
+        danger,
+        ...(portals ? { portals } : {}),
+        ...(targets.has(r.id) ? { questTarget: true, hasQuest: true, quest: true } : {}),
+      };
+    });
+    return { ...data, rooms };
   },
 
   map(p) {

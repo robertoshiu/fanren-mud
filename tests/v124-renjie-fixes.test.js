@@ -28,11 +28,12 @@ test('v124 P0 人界跨區傳送陣：自七玄門外院經 exits＋portals 可�
   const rooms = renjieRooms(w);
   assert.equal(rooms.length, 246);
 
-  // 屋內 exits 只連本 zone（跨板塊一律走雙向傳送陣）
+  // 屋內 exits：區內相接，或跨區陸路（雙向互逆且仍在人界板塊）；跨海仍走雙向傳送陣
   for (const r of rooms) {
     for (const [dir, to] of Object.entries(r.exits)) {
       assert.ok(w.rooms.has(to), `${r.id} ${dir}→${to} 目標存在`);
-      assert.ok(String(to).startsWith(`${r.zone}/`), `${r.id} ${dir}→${to} 僅連本 zone`);
+      const t = w.room(to);
+      assert.ok(t.zone === r.zone || String(t.zone).startsWith('w-renjie-'), `${r.id} ${dir}→${to} 僅人界板塊內`);
       const back = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' }[dir];
       assert.equal(w.room(to).exits[back], r.id, `${r.id} ↔ ${to} 出口互逆`);
     }
@@ -111,7 +112,7 @@ test('v126/v130 板塊歸位：墜魔谷 7 房歸 w-renjie-zhuimo、天南一拆
     assert.ok(new Set(z.rooms.map((r) => r.y)).size >= 4, `${meta.name} y 軸展開 ≥4`);
     for (const r of z.rooms) {
       assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.z), `${r.id} 顯式座標`);
-      for (const to of Object.values(r.exits)) assert.ok(String(to).startsWith(`${meta.zone}/`), `${r.id} exit 僅連本 zone`);
+      for (const to of Object.values(r.exits)) { const t = w.room(to); assert.ok(t && (t.zone === meta.zone || String(t.zone).startsWith('w-renjie-')), `${r.id} exit 僅人界板塊內`); }
     }
     assert.ok(z.rooms.some((r) => (r.exits.east || r.exits.west) && (r.exits.north || r.exits.south)), `${meta.name} 具十字路口`);
     // 板塊內 exits 連通（單一連通分量）
@@ -119,7 +120,7 @@ test('v126/v130 板塊歸位：墜魔谷 7 房歸 w-renjie-zhuimo、天南一拆
     const q = [z.rooms[0].id];
     while (q.length) {
       const cur = w.room(q.shift());
-      for (const to of Object.values(cur.exits || {})) if (!seen.has(to)) { seen.add(to); q.push(to); }
+      for (const to of Object.values(cur.exits || {})) if (w.room(to)?.zone === meta.zone && !seen.has(to)) { seen.add(to); q.push(to); }
     }
     assert.equal(seen.size, meta.rooms, `${meta.name} 板塊內 exits 全連通`);
   }

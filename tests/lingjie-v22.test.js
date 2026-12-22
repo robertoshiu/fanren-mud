@@ -67,7 +67,7 @@ const quotas = { 'w-lingjie-mortal': 16, 'w-lingjie-tianyuan': 24, 'w-lingjie-fe
   // 每板塊普通 exits 各自連通；跨板塊僅 portals，portal 關係互逆且網路涵蓋 266 房。
   for (const z of w.zones.values()) {
     const q = [z.rooms[0].id], seen = new Set(q);
-    while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) if (!seen.has(to)) { seen.add(to); q.push(to); }
+    while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) if (w.room(to)?.zone === z.id && !seen.has(to)) { seen.add(to); q.push(to); }
     assert.equal(seen.size, z.rooms.length, `${z.id} 板塊內全通`);
   }
   let portalCount = 0;

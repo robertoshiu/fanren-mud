@@ -67,7 +67,7 @@ test('v126/v130 天南一拆三與越國／外星海擴容：各門派駐地與�
     const iq = [zz.rooms[0].id];
     while (iq.length) {
       const cur = w.room(iq.shift());
-      for (const to of Object.values(cur.exits || {})) if (!inner.has(to)) { inner.add(to); iq.push(to); }
+      for (const to of Object.values(cur.exits || {})) if (w.room(to)?.zone === zone && !inner.has(to)) { inner.add(to); iq.push(to); }
     }
     assert.equal(inner.size, zz.rooms.length, `${zone} 板塊內 exits 全連通`);
   }
@@ -125,7 +125,8 @@ test('v126/v130 可達性與拓撲：自七玄門外院經 exits＋portals 覆�
   for (const r of rooms) {
     assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.z), `${r.id} 有限座標`);
     for (const [dir, to] of Object.entries(r.exits)) {
-      assert.ok(String(to).startsWith(`${r.zone}/`), `${r.id} ${dir} 僅連本板塊`);
+      const t = w.room(to);
+      assert.ok(t && (t.zone === r.zone || String(t.zone).startsWith('w-renjie-')), `${r.id} ${dir} 僅人界板塊內`);
       const back = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' }[dir];
       assert.equal(w.room(to).exits[back], r.id, `${r.id} ${dir}↔${to} 互逆`);
     }
@@ -152,7 +153,7 @@ test('v126/v130 可達性與拓撲：自七玄門外院經 exits＋portals 覆�
     const iq = [z.rooms[0].id];
     while (iq.length) {
       const cur = w.room(iq.shift());
-      for (const to of Object.values(cur.exits || {})) if (!inner.has(to)) { inner.add(to); iq.push(to); }
+      for (const to of Object.values(cur.exits || {})) if (w.room(to)?.zone === zoneId && !inner.has(to)) { inner.add(to); iq.push(to); }
     }
     assert.equal(inner.size, z.rooms.length, `${zoneId} 板塊內 exits 全連通`);
   }

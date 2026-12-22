@@ -145,7 +145,7 @@ test('v127/v130 10 間上次擴容新房：zone／座標／房名對照表一致
     const q = [z.rooms[0].id];
     while (q.length) {
       const cur = w.room(q.shift());
-      for (const to of Object.values(cur.exits || {})) if (!seen.has(to)) { seen.add(to); q.push(to); }
+      for (const to of Object.values(cur.exits || {})) if (w.room(to)?.zone === zone && !seen.has(to)) { seen.add(to); q.push(to); }
     }
     assert.equal(seen.size, quota, `${name} 板塊內 exits 全連通`);
   }
@@ -162,7 +162,7 @@ test('v127/v130 10 間上次擴容新房：zone／座標／房名對照表一致
   assert.equal(rooms.length, 246);
   assert.equal(rooms.filter((r) => seen.has(r.id)).length, 246, 'exits＋portals 自起點可達 246/246');
   for (const r of rooms) {
-    for (const to of Object.values(r.exits || {})) assert.equal(w.room(to)?.zone, r.zone, `${r.id} 出口僅連本板塊`);
+    for (const to of Object.values(r.exits || {})) { const t = w.room(to); assert.ok(t && (t.zone === r.zone || String(t.zone).startsWith('w-renjie-')), `${r.id} 出口僅人界板塊內`); }
     for (const p of r.portals || []) assert.ok(String(p.to).startsWith('w-renjie-'), `${r.id} 傳送陣僅跨人界板塊`);
   }
 });

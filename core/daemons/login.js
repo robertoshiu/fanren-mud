@@ -334,11 +334,24 @@ export default {
   sendRoom(p) {
     const room = p.room();
     if (!room || !p.session) return;
+    const w = this.world;
+    const S = w.d.service;
+    const portals = (room.portals || []).map((po) => {
+      const to = w.room(po.to);
+      const zoneName = w.d.ui?.worldOf?.(to?.zone) || w.zones.get(to?.zone)?.name || '';
+      return {
+        to: po.to, name: to?.name || po.to, zoneName, label: po.label || '傳送',
+        cmd: `portal ${po.to}`, danger: S?.dangerFor?.(p, po.to) || null,
+      };
+    });
     p.session.data('room', {
-      id: room.id, num: this.roomNum(room.id), name: room.name, zone: this.world.zones.get(room.zone)?.name, area: room.zone,
+      id: room.id, num: this.roomNum(room.id), name: room.name, zone: w.zones.get(room.zone)?.name, area: room.zone,
+      block: w.d.ui?.worldOf?.(room.zone) || null,
+      safe: !!room.has?.('safe'),
       exits: Object.keys(room.exits),
       exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
-      danger: this.world.d.service?.exitDangers(p, room) || {},
+      danger: S?.exitDangers(p, room) || {},
+      portals,
     });
     this.world.d.ui?.push(p, 'map');
     this.world.d.ui?.push(p, 'shop');

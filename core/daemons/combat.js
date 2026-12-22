@@ -267,8 +267,10 @@ export default {
     if (t.summoned) return true;
     if (has('unique') || has('singular')) return false;
     if (has('plural')) return true;
-    if (t.master || has('main') || this.isBoss(t) || t.rank === 'elite' || has('elite') || has('tower') || has('spar')) return false;
+    if (t.master || has('main') || this.isBoss(t) || t.rank === 'elite' || has('elite') || has('tower')) return false;
+    // v131：野外主動怪即使沿用舊 spar flag，仍屬可重生的複數型（同區師門稱號才能威懾，UAT-11）。
     if (has('aggressive')) return true;
+    if (has('spar')) return false;
     return !this.isHumanoid(t);
   },
 
@@ -1360,15 +1362,24 @@ export default {
     const exits = Object.entries(room.exits).filter(([, to]) => {
       const r = w.room(to);
       return r && (!me.mech || r.mhAllowed()) && r.zone !== 'ghost' && !(r.floor && r.floor > (me.tower || 0) + 1);
+    }).map(([dir, to]) => {
+      const r = w.room(to);
+      const lv = w.d.service?.dangerFor?.(me, to);
+      const score = (r.has?.('safe') ? -2 : 0) + (lv === 'deadly' ? 2 : lv === 'risky' ? 1 : 0) + (r.zone !== room.zone ? 3 : 0);
+      return { dir, to, score };
     });
     if (!exits.length) return me.tell('這裡無路可逃！\n');
     const enemyDex = Math.max(...me.targets.map((x) => attrOf(x, 'dex')), 0);
-    const chance = 0.4 + (attrOf(me, 'dex') - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
-    if (!w.rng.chance(Math.max(0.1, Math.min(0.9, chance)))) {
+    let chance = 0.4 + (attrOf(me, 'dex') - enemyDex) / 100 + w.d.skills.eff(me, 'dodge') / 300;
+    // UAT-10：鄰房即安全區時，撤退必定成功（主動怪追殺不進安全區）。
+    if (exits.some((x) => w.room(x.to).has?.('safe'))) chance = 1;
+    if (chance < 1 && !w.rng.chance(Math.max(0.1, Math.min(0.9, chance)))) {
       me.busy = 1;
       return me.act(`${me.name}想要逃跑，卻被攔了回來！\n`, `${auto ? '{YEL}你想趁亂撤退，' : '你想要逃跑，'}卻被攔了回來！{NOR}\n`);
     }
-    const [dir, to] = w.rng.pick(exits);
+    const best = Math.min(...exits.map((x) => x.score));
+    const pool = exits.filter((x) => x.score === best).map((x) => [x.dir, x.to]);
+    const [dir, to] = w.rng.pick(pool);
     this.stopAll(me);
     me.tell(auto ? '{HIY}你的氣血太低，自動找空隙撤退了！（set wimpy 可以調整）{NOR}\n' : '{HIY}你找到空隙，拔腿就跑！{NOR}\n');
     w.d.move.moveLiving(me, w.room(to), dir);
