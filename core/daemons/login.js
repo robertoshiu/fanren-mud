@@ -2,6 +2,48 @@
 
 import { REALMS } from '../realms.js';
 import { fanrenStageOf } from '../fanren-realms.js';
+import { RENJIE_SKILL_MIGRATION } from '../content/renjie-arts.js';
+
+export function migrateLegacySkills(p, w) {
+  if (!p?.skills || typeof p.skills !== 'object') return [];
+  const changes = [];
+  const skills = w?.content?.skills || {};
+  for (const [oldId, rule] of Object.entries(RENJIE_SKILL_MIGRATION)) {
+    const lv = Number(p.skills[oldId]) || 0;
+    const pts = Number(p.pts?.[oldId]) || 0;
+    if (lv <= 0 && pts <= 0 && !(oldId in p.skills)) continue;
+    if (rule.to && skills[rule.to]) {
+      p.skills[rule.to] = Math.max(Number(p.skills[rule.to]) || 0, lv);
+      if (p.pts && pts > 0) p.pts[rule.to] = Math.max(Number(p.pts[rule.to]) || 0, pts);
+      if (p.enable && typeof p.enable === 'object') {
+        for (const [cat, val] of Object.entries(p.enable)) {
+          if (val === oldId) p.enable[cat] = rule.to;
+          else if (Array.isArray(val) && val.includes(oldId)) {
+            p.enable[cat] = [...new Set(val.map((x) => (x === oldId ? rule.to : x)))];
+          }
+        }
+      }
+    }
+    if (rule.refund && lv > 0) {
+      const potRefund = Math.max(10, lv * 2);
+      p.pot = (Number(p.pot) || 0) + potRefund;
+    }
+    if (rule.flag) {
+      p.fanren ||= {};
+      p.fanren[rule.flag] = true;
+    }
+    delete p.skills[oldId];
+    if (p.pts) delete p.pts[oldId];
+    if (p.enable && typeof p.enable === 'object' && !rule.to) {
+      for (const [cat, val] of Object.entries(p.enable)) {
+        if (val === oldId) delete p.enable[cat];
+        else if (Array.isArray(val)) p.enable[cat] = val.filter((x) => x !== oldId);
+      }
+    }
+    changes.push({ oldId, to: rule.to || null, lv, refund: !!rule.refund, note: rule.note });
+  }
+  return changes;
+}
 
 // ── v124 三界登入：依角色出身／存檔位置掛載對應位面，並以位面決定 fallback 起點與文案 ──
 const PLANE_LABELS = { renjie: '人界', lingjie: '靈界', xianjie: '仙界' };
@@ -157,6 +199,10 @@ export default {
     // v106：敗戰鎖定（lostTo／rematch）不跨登入，舊存檔重登即刻解鎖。
     p.lostTo = {};
     p.rematch = {};
+    const mig = migrateLegacySkills(p, w);
+    if (mig.length) {
+      p.tell(`{HIY}〔功法遷移〕已自動轉換 ${mig.length} 門舊版功法：${mig.map((m) => m.note).join('；')}。{NOR}\n`);
+    }
     if (isNew) {
       if (p.origin === 'fanren-import') {
         p.tell('\n{HIC}靈界飛昇台雲海翻湧，空間波動漸息——你自人界飛昇而來。{NOR}\n');
@@ -225,6 +271,10 @@ export default {
     // v106：重連同樣清空敗戰鎖定，不讓「不可挑戰」跨連線殘留。
     p.lostTo = {};
     p.rematch = {};
+    const mig = migrateLegacySkills(p, w);
+    if (mig.length) {
+      p.tell(`{HIY}〔功法遷移〕已自動轉換 ${mig.length} 門舊版功法：${mig.map((m) => m.note).join('；')}。{NOR}\n`);
+    }
     p.room()?.broadcast(`${p.name}重新連線回來了。\n`, p);
     if (p.level != null && Number.isFinite(Number(p.level))) {
       try { w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }

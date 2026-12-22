@@ -20,8 +20,8 @@ test('純靈界世界 v2.2：三界 14／13／16 板塊（315＋246＋373＝934 
   assert.equal(w.xianjieRoomCount, 373);
   assert.deepEqual([...w.zones.keys()].filter((z) => z.startsWith('w-lingjie-')), ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-feiling', 'w-lingjie-fengyuan-clans', 'w-lingjie-diyuan', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie', 'w-lingjie-tianling', 'w-lingjie-dajin-sects']);
   assert.deepEqual([...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-')).map((z) => z.rooms.length), [16, 24, 22, 22, 22, 24, 29, 24, 29, 18, 19, 28, 18, 20]);
-  assert.equal(w.d.sim.all().length, 234);
-  assert.equal(w.d.sim.sects().length, 64);
+  assert.equal(w.d.sim.all().length, 237);
+  assert.equal(w.d.sim.sects().length, 65);
   for (const room of ['w-lingjie-mortal/border-town', 'w-lingjie-mortal/taiyi-sun-hall', 'w-lingjie-leiming/tianlei-temple', 'w-lingjie-wilds/shenshi-sanctum', 'w-lingjie-mojie/sha-temper-pool']) assert.ok(w.room(room), `v2.1 room ${room}`);
   // 舊座標別名：雷鳴大陸移隸雷鳴板塊、洗靈池移隸魔界邊境板塊、廣寒界遺跡移隸廣寒界板塊，舊 tianyuan id 仍可解析（舊存檔 savedLocation 相容）。
   for (const [from, to] of [
@@ -33,7 +33,7 @@ test('純靈界世界 v2.2：三界 14／13／16 板塊（315＋246＋373＝934 
   assert.equal(w.protos.has('w-xiuzhen/jiemai-dian'), false, '不應有舊修真界地點／NPC');
   assert.equal(w.validate().length, 0, w.validate().join('\n'));
   const skillIds = Object.keys(w.content.skills);
-  assert.equal(skillIds.length, 256, '純靈界技能表＝基本功夫＋靈界藝術 88＋仙界藝術 56（v130 十四派各補第二門武學）＋人界 25 派藝術 76（v130 師尊完整傳授本派內功與武學）');
+  assert.equal(skillIds.length, 280, 'v133 純靈界技能表＝基本功夫＋靈界藝術 103＋仙界藝術 61＋人界 26 派藝術 81');
   for (const id of ['sword', 'force', 'qingyuan-jianjue', 'bixie-shenlei', 'fansheng-zhenmo', 'qingming-zhanmo-jian', 'yuanci-shenguang']) assert.ok(w.content.skills[id], `缺少 ${id}`);
   for (const id of ['wuzi-tongxinmo', 'wuxing-wanfa', 'yinlv-shenshi', 'xueling-dafa', 'huayi-shengong']) assert.equal(w.content.skills[id], undefined, `v2.5 純靈界不應帶入人界／他派藝術 ${id}`);
   for (const id of ['starlight-sword', 'knight-force', 'tianmo-dafa']) assert.equal(w.content.skills[id], undefined, `純靈界不應帶入 ${id}`);
@@ -89,7 +89,7 @@ test('純靈界創角：三界開局（人界／靈界／仙界，1–4），不
     assert.doesNotMatch(text, /星團|究加太陽|格利斯|德爾塔/);
   }
   assert.match(await c.cmd('look'), /靈石|靈界/);
-  assert.equal(w.d.sim.all().length, 234);
+  assert.equal(w.d.sim.all().length, 237);
 });
 
 test('獨立單機 JS：VM 沙盒只用 FANREN_LOCAL／fanren-mud: 建角存檔，不碰 FSS_LOCAL', async () => {

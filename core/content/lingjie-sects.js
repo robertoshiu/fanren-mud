@@ -60,7 +60,7 @@ export const LINGJIE_WORLD = Object.freeze({
 // 22 可加入門派各一門內功；另保留寶花、元魘兩門分支內功供涅槃聖祖宮三殿師尊傳授（不增加可拜師門派數）。
 const FORCE_SPECS = [
   ['lj-tianyuan-outer-force', '天淵外門引氣訣', 'lj-tianyuan-outer', 12, '天淵外門由凡入修的引氣根基，法體兼修第一課。'],
-  ['lj-taiyi-force', '太一純陽心法', 'lj-taiyi', 15, '太一門純陽金火劍氣心法，新手最穩健的正道法體入門。'],
+  ['lj-taiyi-force', '太一化清經', 'lj-taiyi', 15, '靈界太一門化清純陽心法，新手最穩健的正道法體入門。'],
   ['lj-xiaoji-force', '寒髓玄冰真經', 'lj-xiaoji', 15, '小極宮寒髓玄冰心法，以極寒護體與水冰法術控場。'],
   ['lj-dayan-force', '大衍神識訣', 'lj-dayan', 15, '大衍神宗神識推演與千竹傀儡煉製心法。'],
   ['lj-tianmo-force', '天魔煉體訣', 'lj-tianmo', 15, '天魔宗煞氣鍛骨入門，為梵聖真魔功打下魔道體修根基。'],
@@ -145,7 +145,7 @@ const SECT_SPECS = [
     home: 'w-lingjie-tianyuan/baizao-pavilion', cat: 'spells', master: 'qianji-laozu', masterName: '千機老祖',
     roots: ['金', '土', '不限'], style: '煉器／高階傀儡', feature: '百造山與千機閣合流，靈界傀儡、法寶、陣盤第一匠門；可溫養本命法寶與三槽化身傀儡。',
     ranks: ranks('百造山器童', '千機閣學徒', '百造山匠師', '千機閣大匠', '百造山長老', '千機閣閣主'),
-    arts: [...LINGJIE_SECT_ARTS['lj-baizao']], sims: [['千機子', 'm'], ['玄青子', 'm'], ['公孫杏', 'f'], ['魯百巧', 'm']],
+    arts: [...LINGJIE_SECT_ARTS['lj-baizao']], sims: [['千機子', 'm'], ['玄衡子', 'm'], ['公孫杏', 'f'], ['魯百巧', 'm']],
     simLevels: [480, 1550], manual: lingjieManualId(LINGJIE_SECT_ARTS['lj-baizao'][0]), weapon: 'common/wand' },
   { id: 'lj-juyuan', name: '巨猿／慶猿聖族', block: 'block8', force: 'lj-juyuan-force', minLevel: 459,
     home: 'w-lingjie-wilds/juyuan-cliff', cat: 'unarmed', master: 'shanyue-juyuan', masterName: '山嶽巨猿',

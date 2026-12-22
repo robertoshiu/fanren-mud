@@ -86,7 +86,7 @@ test('v127/v130 人界 13 板塊配額：26-26-18-22-16-14-18-18-16-26-16-16-14�
   assert.equal(RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0), 246);
   assert.equal(RENJIE_ZONE_DEFS.length, 13);
   assert.equal(RENJIE_ZONE_DEFS.reduce((n, z) => n + Object.keys(z.rooms).length, 0), 246);
-  assert.equal(RENJIE_SECTS.length, 25);
+  assert.equal(RENJIE_SECTS.length, 26);
   assert.equal(RENJIE_WOMEN.length, 17);
 
   const w = pureWorld();

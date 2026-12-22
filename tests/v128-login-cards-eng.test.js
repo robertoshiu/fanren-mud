@@ -37,14 +37,14 @@ test('v128 session 三界星圖提示對齊現行疆域', async () => {
 });
 
 test('v128 三界 64 門派 234 位模擬玩家 eng 全三界唯一（跨界不再重名）', () => {
-  assert.equal(SANJIE_SIM_SECTS.length, 64);
-  assert.equal(SANJIE_SIM_MEMBERS.length, 234);
+  assert.equal(SANJIE_SIM_SECTS.length, 65);
+  assert.equal(SANJIE_SIM_MEMBERS.length, 237);
   const all = SANJIE_SIM_SECTS.flatMap((s) => s.members.map((m) => ({ sect: s.id, realm: s.realm, key: m.key, eng: m.eng, name: m.name })));
   const engCount = new Map();
   for (const m of all) engCount.set(m.eng, (engCount.get(m.eng) || 0) + 1);
   const dups = [...engCount.entries()].filter(([, n]) => n > 1);
   assert.deepEqual(dups, [], `eng 不得重名：${JSON.stringify(dups)}`);
-  assert.equal(engCount.size, 234, '234 位 eng 全唯一');
+  assert.equal(engCount.size, 237, '234 位 eng 全唯一');
   // 曾撞名的兩組：rj-xiaoji／lj-xiaoji、rj-dayan／lj-dayan 現分屬不同前綴
   for (const [rj, lj] of [['rj-xiaoji', 'lj-xiaoji'], ['rj-dayan', 'lj-dayan']]) {
     const a = SANJIE_SIM_SECTS.find((s) => s.id === rj); const b = SANJIE_SIM_SECTS.find((s) => s.id === lj);
@@ -63,9 +63,9 @@ test('v128 三界 64 門派 234 位模擬玩家 eng 全三界唯一（跨界不�
 
 test('v128 三界世界模擬玩家原型 alias（eng／eng sim）無重複、validate 乾淨', () => {
   const w = makeWorld({ pureLingjie: true });
-  assert.equal(w.d.sim.all().length, 234);
+  assert.equal(w.d.sim.all().length, 237);
   const protos = [...w.protos.values()].filter((p) => p.sim && String(p.id).startsWith('sim/'));
-  assert.equal(protos.length >= 234, true, `sim 原型數 ${protos.length}`);
+  assert.equal(protos.length >= 237, true, `sim 原型數 ${protos.length}`);
   const aliasSeen = new Map();
   for (const p of protos) {
     for (const id of p.ids || []) {

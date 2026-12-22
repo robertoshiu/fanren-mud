@@ -147,7 +147,7 @@ test('v130 裝備階梯表：人界 T1–T5＋仙界 X1–X5 共 10 階 100 件�
 test('v130 234 位模擬玩家自動配裝：無 common 裝備，武器傷害／防具 ac 落入位面等級區間，drops 含裝備與位面丹藥', () => {
   const w = pureWorld();
   const sims = w.d.sim.all();
-  assert.equal(sims.length, 234, '三界 234 位模擬玩家');
+  assert.equal(sims.length, 237, '三界 234 位模擬玩家');
   const D = w.d.sim;
   const stats = { renjie: 0, lingjie: 0, xianjie: 0 };
   for (const s of sims) {
@@ -200,7 +200,7 @@ test('v130 234 位模擬玩家自動配裝：無 common 裝備，武器傷害／
     }
     stats[plane]++;
   }
-  assert.deepEqual(stats, { renjie: 88, lingjie: 84, xianjie: 62 }, '三界模擬玩家 88／84／62');
+  assert.deepEqual(stats, { renjie: 91, lingjie: 84, xianjie: 62 }, '三界模擬玩家 88／84／62');
 });
 
 test('v130 三界非模擬戰鬥 NPC：0 無效 protoId、無 common 武器／防具缺口，仙界缺 drops 全部補齊，冪等', () => {
@@ -248,7 +248,7 @@ test('v130 三界非模擬戰鬥 NPC：0 無效 protoId、無 common 武器／�
   assert.equal(counts.noWear, 0, '三界非商店防具無缺口');
   assert.equal(counts.commonWeapon, 0, '非商店 NPC 無 common 武器');
   assert.equal(counts.noDrops, 0, '含仙界 141 位在內全員有 drops');
-  assert.equal(counts.renjie, 289, '人界 289 位非模擬 NPC（含 13 坊市掌櫃）');
+  assert.equal(counts.renjie, 291, '人界 289 位非模擬 NPC（含 13 坊市掌櫃）');
   assert.equal(counts.lingjie, 303, '靈界 303 位非模擬 NPC');
   assert.equal(counts.xianjie, 420, '仙界 420 位非模擬 NPC');
   // 仙界缺 drops 的 NPC 已補仙元石碎塊／仙丹與裝備。

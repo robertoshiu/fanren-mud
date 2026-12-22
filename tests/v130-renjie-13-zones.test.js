@@ -57,7 +57,7 @@ test('v130 人界 13 板塊配額 246 房：板塊名／座標帶與 meta 一致
   assert.equal(RENJIE_ZONE_DEFS.length, 13);
   assert.equal(RENJIE_ROOM_COUNT, 246);
   assert.equal(RENJIE_ZONE_META.reduce((n, r) => n + r.rooms, 0), 246);
-  assert.equal(RENJIE_SECTS.length, 25);
+  assert.equal(RENJIE_SECTS.length, 26);
   assert.equal(RENJIE_WOMEN.length, 17);
   assert.deepEqual(RENJIE_ZONE_IDS, EXPECT.map(([z]) => z));
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.name), EXPECT.map(([, n]) => n));
@@ -214,7 +214,7 @@ test('v130 人界 25 派 rank1／rank2 師承完整：每派 rank1≥1、rank2�
   assert.deepEqual(ownProblems, []);
   const S = w.d.sect;
   const rj = S.all().filter((s) => String(s.id).startsWith('rj-'));
-  assert.equal(rj.length, 25, '人界 25 派入 sect 索引');
+  assert.equal(rj.length, 26, '人界 25 派入 sect 索引');
   const manualDoc = {};
   for (const s of rj) {
     const sect = RENJIE_SECTS.find((x) => x.id === s.id);
@@ -254,8 +254,8 @@ test('v130 人界 25 派 rank1／rank2 師承完整：每派 rank1≥1、rank2�
     assert.ok(w.protos.has(s.items.manual.id) && w.protos.has(s.items.token.id), `${s.id} 秘笈／信物已安裝`);
     manualDoc[s.id] = { manual: s.items.manual.id, token: s.items.token.id };
   }
-  assert.equal(Object.keys(manualDoc).length, 25);
-  assert.equal(RENJIE_ITEMS.length, 113, '人界物品 113 件（含 25 秘笈＋25 信物）');
+  assert.equal(Object.keys(manualDoc).length, 26);
+  assert.equal(RENJIE_ITEMS.length, 116, '人界物品 113 件（含 25 秘笈＋25 信物）');
   for (const sect of RENJIE_SECTS) {
     assert.ok(w.protos.has(`renjie/${sect.id}-manual`), `${sect.id} 秘笈 proto`);
     assert.ok(w.protos.has(`renjie/${sect.id}-token`), `${sect.id} 信物 proto`);

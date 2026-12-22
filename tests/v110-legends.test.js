@@ -70,17 +70,18 @@ test('v110 二十門新武學：刀／鞭／棍／遁術／御寶訣／輪迴訣
   }
   assert.equal(S.def('leidun-fenglei-chi').cats.includes('dodge'), true, '遁術為 dodge 特殊功');
   // 師門／NPC 指派：遁術 6 門分布於天淵外門、天鵬、銀月、血骨門、化靈閣、青元子。
-  assert.ok(LINGJIE_SECT_ARTS['lj-tianyuan-outer'].includes('luoyan-bu'));
+  assert.ok(LINGJIE_SECT_ARTS['lj-tianyuan-outer'].includes('tianyuan-yufeng-dun'));
   assert.ok(LINGJIE_SECT_ARTS['lj-hualingge'].includes('wuxing-lingdun'));
-  assert.ok(LINGJIE_SECT_ARTS['lj-xuegumen'].includes('tianmo-xueying-dun'));
+  assert.ok(LINGJIE_SECT_ARTS['lj-xuegumen'].includes('xuegu-huaying-dun'));
   assert.ok(LINGJIE_SECT_ARTS['lj-xuegumen'].includes('xuesha-duanhun-dao'));
   assert.ok(LINGJIE_NPC_ARTS['w-lingjie-wilds/yinyue'].includes('qixing-yueren-dao'));
   assert.ok(LINGJIE_NPC_ARTS['w-lingjie-wilds/yinyue'].includes('tianlang-yueying-dun'));
-  assert.ok(LINGJIE_NPC_ARTS['w-lingjie-wilds/yuemiao'].includes('leidun-fenglei-chi'));
+  assert.ok(LINGJIE_NPC_ARTS['w-lingjie-wilds/yuemiao'].includes('tianpeng-leidun-shu'));
   assert.ok(LINGJIE_NPC_ARTS['w-lingjie-mojie/qingyuanzi'].includes('kongjian-shunyi-shu'));
   assert.ok(LINGJIE_NPC_ARTS['w-lingjie-mojie/nangong-wan'].includes('sunv-lunhui-jue'));
   assert.ok(LINGJIE_NPC_ARTS['w-lingjie-wilds/chelaoyao'].includes('baimai-lianbao-jue'));
-  // 每門新武學皆可取得：由師尊傳授，或持秘笈（秘笈有掉落／來源）。
+  // v133 鐵律 1/2：法寶類（玄天仙藤鞭／涅槃降魔杵／雷遁・風雷翅）與串棚舊技（羅煙步歸七玄門、天魔血影遁改血骨化影遁）不再由靈界師尊傳授。
+  const V133_RETIRED = new Set(['xuantian-xianteng-bian', 'niepan-xiangmo-chu', 'leidun-fenglei-chi', 'luoyan-bu', 'tianmo-xueying-dun']);
   const taught = new Set();
   for (const p of w.protos.values()) {
     if (p.kind !== 'npc' || !p.master?.teaches) continue;
@@ -89,15 +90,16 @@ test('v110 二十門新武學：刀／鞭／棍／遁術／御寶訣／輪迴訣
   for (const id of all) {
     const manual = w.protos.get(lingjieManualId(id));
     assert.ok(manual?.book?.skill === id, `${LINGJIE_ARTS[id].name} 有秘笈原型`);
+    if (V133_RETIRED.has(id)) continue;
     const src = w.d.require.itemSource(manual.id);
     assert.ok(taught.has(id) || src.length > 0, `${LINGJIE_ARTS[id].name} 可從師尊或秘笈取得`);
   }
   // 師尊：青元子（青元宮）、冰魄仙子（小極宮）、雷羅（天雷宗）、金悅（天鵬）、南宮婉與車老妖各傳其新學。
   const teachesOf = (id) => Object.keys(w.protos.get(id).master.teaches);
-  for (const art of ['qingyuan-jianjue', 'dageng-jianzhen', 'bixie-shenlei', 'kongjian-shunyi-shu']) assert.ok(teachesOf('w-lingjie-mojie/qingyuanzi').includes(art), `青元子教 ${art}`);
+  for (const art of ['qingyuan-jianjue', 'dageng-jianzhen', 'chunli-jianzhen', 'qingpan-jianzhen', 'kongjian-shunyi-shu']) assert.ok(teachesOf('w-lingjie-mojie/qingyuanzi').includes(art), `青元子教 ${art}`);
   assert.ok(teachesOf('w-lingjie-wilds/bingpo-xianzi').includes('bingpo-hansu-bian'));
   assert.ok(teachesOf('w-lingjie-leiming/leiluo').includes('leiluo-zhenyue-gun'));
-  assert.ok(teachesOf('w-lingjie-fengyuan-clans/jinyue').includes('leidun-fenglei-chi'));
+  assert.ok(teachesOf('w-lingjie-fengyuan-clans/jinyue').includes('tianpeng-leidun-shu'));
   assert.ok(teachesOf('w-lingjie-mojie/nangong-wan').includes('sunv-lunhui-jue'));
   assert.ok(teachesOf('w-lingjie-wilds/chelaoyao').includes('baimai-lianbao-jue'));
   // 遁術類藝術在戰鬥中可作特殊功施展（絕招鍵 <art>-1／-2）。

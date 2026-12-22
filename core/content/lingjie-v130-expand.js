@@ -195,10 +195,10 @@ export const V130_NEW_MASTERS = Object.freeze([
     room: 'w-lingjie-mortal/mortal-militia-yard', cat: 'sword', force: 'lj-tianyuan-outer-force', arts: ['tianyuan-yinqi-jian'],
     desc: '天淵外門執事一襲青灰武袍，腰懸外門令劍，負責在演武場教導入門弟子吐納與引氣劍式，說話和氣卻極重根基。' }),
   Object.freeze({ from: 'w-lingjie-mortal/taiyi-gate-disciple', family: 'lj-taiyi', name: '太一純陽接引執事', title: '靈界太一門接引執事', level: 320, gender: 'male',
-    room: 'w-lingjie-dajin-sects/taiyi-outer-gate', cat: 'sword', force: 'lj-taiyi-force', arts: ['taiyi-chunyang-jian'],
+    room: 'w-lingjie-dajin-sects/taiyi-outer-gate', cat: 'sword', force: 'lj-taiyi-force', arts: ['chunyang-pomo-jian'],
     desc: '太一門接引執事身著繡金道袍，面容清正，立于分壇山門前接待來訪修士，負責指點純陽入門心法與山門規矩。' }),
   Object.freeze({ from: 'w-lingjie-mortal/mine-guard', family: 'lj-dayan', name: '大衍千竹執事', title: '靈界大衍神宗千竹執事', level: 340, gender: 'male',
-    room: 'w-lingjie-mortal/low-spirit-mine', cat: 'spells', force: 'lj-dayan-force', arts: ['qianzhu-kuilei-shu'],
+    room: 'w-lingjie-mortal/low-spirit-mine', cat: 'spells', force: 'lj-dayan-force', arts: ['lj-lianshen-shu'],
     desc: '大衍神宗千竹執事袖口藏著細小李傀齒輪，正站在千竹機關嶺下校對傀儡紋路，為新入門弟子講解神識馭傀之法。' }),
   Object.freeze({ from: 'w-lingjie-mortal/blood-spring-guardian', family: 'lj-tianmo', name: '天魔煉體執事', title: '靈界天魔宗煉體執事', level: 360, gender: 'male',
     room: 'w-lingjie-dajin-sects/body-tempering-spring', cat: 'unarmed', force: 'lj-tianmo-force', arts: ['tianmo-shanti-jue'],
@@ -255,7 +255,7 @@ const V130_LEGACY_MANUALS = Object.freeze({
   'lj-xiaoji': 'w-fanren-human/hansui-xuanbing-manual',
   'lj-dayan': 'w-fanren-human/dayan-jue-manual',
   'lj-tianmo': 'w-fanren-human/fansheng-zhenmo-manual',
-  'lj-qingyuan': 'w-fanren-human/bixie-shenlei-manual',
+  'lj-qingyuan': 'w-fanren-human/qingyuan-jianjue-manual',
 });
 // 缺漏／需補齊信物對照（每派 master 掉對應信物 full id；皆為既有道具原型）
 const V130_SECT_TOKENS = Object.freeze({

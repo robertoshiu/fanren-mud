@@ -186,12 +186,12 @@ test('v103 純靈界：跳級後武功／HUD／vitals 同為練氣初期；setLe
   const uiSects = w.d.ui.sects(p);
   assert.equal(uiSects.totalSlots, 11, 'v129 三界總名額：人界 4＋靈界 4＋仙界 3＝11');
   assert.equal(uiSects.worlds.length, 3);
-  assert.equal(uiSects.worlds[0].count, 25);
+  assert.equal(uiSects.worlds[0].count, 26);
   assert.equal(uiSects.worlds[0].name, '凡人修仙傳・人界篇');
   assert.equal(uiSects.worlds[1].count, 22);
   assert.equal(uiSects.worlds[1].name, '凡人修仙傳・靈界篇');
   assert.equal(uiSects.here, '凡人修仙傳・靈界篇');
-  assert.equal(uiSects.sects.length, 64);
+  assert.equal(uiSects.sects.length, 65);
   assert.ok(uiSects.sects.every((s) => s.rank1.length >= 1), '每個師門都有入門師父可前往');
   const famHelp = strip(await c.cmd('help family'));
   assert.ok(famHelp.split('\n').length < 30, 'help family 無參數維持精簡不洗版');

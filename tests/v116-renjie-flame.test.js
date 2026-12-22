@@ -21,9 +21,9 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
   assert.equal(RENJIE_ROOM_COUNT, 246);
   assert.equal(RENJIE_ZONES_COUNT_FOR_TEST(), 13);
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [26, 26, 18, 22, 16, 14, 18, 18, 16, 26, 16, 16, 14]);
-  assert.equal(RENJIE_SECTS.length, 25);
+  assert.equal(RENJIE_SECTS.length, 26);
   assert.equal(RENJIE_WOMEN.length, 17);
-  assert.equal(RENJIE_ITEMS.length, 113);
+  assert.equal(RENJIE_ITEMS.length, 116);
 
   let out = strip(await c.cmd('lingjie renjie install'));
   assert.match(out, /人界篇 13 大板塊已掛載：246 房/);
@@ -69,7 +69,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
   }
   const lowNpcs = [...w.protos.values()].filter((n) => n.kind === 'npc' && n.zone?.startsWith('w-renjie-') && (n.level || 0) < 40);
   assert.ok(lowNpcs.length >= 20 && Math.min(...lowNpcs.map((n) => n.level)) <= 10, `L1–L39 常規怪 ${lowNpcs.length} 隻`);
-  assert.equal(Object.keys(FAMILIES).filter((k) => k.startsWith('rj-')).length, 25, '25 門派註冊 FAMILIES');
+  assert.equal(Object.keys(FAMILIES).filter((k) => k.startsWith('rj-')).length, 26, '26 門派註冊 FAMILIES');
   // 25 門派掌門＋副手：女角全數不任掌門（防空巢）
   for (const s of RENJIE_SECTS) {
     for (const wm of RENJIE_WOMEN) {
@@ -96,7 +96,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
     assert.ok(w.protos.has(it.id), `道具 ${it.id} 已安裝`);
   }
   out = strip(await c.cmd('lingjie renjie'));
-  assert.match(out, /25 門派・17 位雙修女角/);
+  assert.match(out, /26 門派・17 位雙修女角/);
   assert.match(out, /曲魂（開局跟班）：第 1\/4 階/);
   assert.equal(p.level, 1);
 });

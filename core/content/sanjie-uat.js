@@ -119,7 +119,7 @@ function applySafeAndPortalFlags(w) {
 
 const roomHas = (room, flag) => !!(room?.flags?.has?.(flag) || (Array.isArray(room?.flags) && room.flags.includes(flag)));
 
-const RIGHTEOUS_SECT_ROOM_RE = /黃楓|掩月|靈獸|落雲|古劍|百巧|太一|天道盟|天星宮|天星聖山|小極宮|七玄門|天淵|青元|聖島|燭龍|蒼流|九元|天庭.*(?:core|核心|殿|門|台|宮)/i;
+const RIGHTEOUS_SECT_ROOM_RE = /黃楓|掩月|靈獸|落雲|古劍|百巧|太真|太一|天道盟|天星宮|天星聖山|小極宮|七玄門|天淵|青元|聖島|燭龍|蒼流|九元|天庭.*(?:core|核心|殿|門|台|宮)/i;
 const PORTAL_ROOM_RE = /portal|傳送陣|傳送坪|傳送點|傳送廣場/i;
 const EXPLICIT_WILD_EXCEPTIONS = new Set([
   'w-lingjie-mortal/spirit-beast-woods',
@@ -131,6 +131,8 @@ const EXPLICIT_SAFE_SECT_ROOMS = new Set([
   'w-renjie-yueguo/lingshou-beast-gate',
   'w-renjie-tiannan/luoyun-bailing-peak',
   'w-renjie-zhengdao/taiyi-gate',
+  'w-renjie-dajin/dajin-sword-hall',
+  'w-renjie-dajin/dajin-zhenguo-tower',
   'w-renjie-neixinghai/tianxing-holy-mountain',
   'w-renjie-mulan/tianzhong-secret-chamber',
   'w-renjie-waixinghai/jiyin-prison-chamber',

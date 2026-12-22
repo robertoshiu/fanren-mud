@@ -101,8 +101,11 @@ const RENJIE_SPECS = [
   ['rj-yuling', '御靈宗', 'w-renjie-tiannan/yuling-main-hall', 'spells', [
     ['莫問靈', 'm', 100], ['蟲娘子', 'f', 420], ['靈溪子', 'm', 740],
   ]],
-  ['rj-taiyi-mortal', '太一門', 'w-renjie-tiannan/taiyi-main-hall', 'spells', [
-    ['至陽子', 'm', 120], ['玄陽道人', 'm', 500], ['赤陽童兒', 'm', 880],
+  ['rj-taizhen', '太真門', 'w-renjie-zhengdao/taiyi-main-hall', 'sword', [
+    ['太真童子', 'm', 150], ['純陽劍客', 'm', 520], ['赤陽散修', 'm', 860],
+  ]],
+  ['rj-taiyi-mortal', '太一門', 'w-renjie-dajin/dajin-sword-hall', 'sword', [
+    ['玄清童子', 'm', 180], ['太清道人', 'm', 560], ['玄元劍修', 'm', 900],
   ]],
   ['rj-tiandao', '天道盟', 'w-renjie-tiannan/tiandao-main-hall', 'unarmed', [
     ['萬法生', 'm', 110], ['天道子', 'm', 460], ['玄機道人', 'm', 820],
@@ -158,7 +161,7 @@ const LINGJIE_SPECS = [
     ['黑鄂', 'm', 1520], ['碧焰魔使', 'f', 1650], ['赤煞', 'm', 1800], ['玄冥子', 'm', 1970], ['涅槃魔童', 'm', 2015],
   ]],
   ['lj-baizao', '百造山／千機閣', 'w-lingjie-tianyuan/baizao-pavilion', 'spells', [
-    ['千機子', 'm', 500], ['玄青子', 'm', 640], ['公孫杏', 'f', 800], ['魯百巧', 'm', 986],
+    ['千機子', 'm', 500], ['玄衡子', 'm', 640], ['公孫杏', 'f', 800], ['魯百巧', 'm', 986],
     ['墨衡匠師', 'm', 720, { key: 'm5', rankIndex: 2, zone: 'w-lingjie-tianyuan', home: 'w-lingjie-tianyuan/tianyuan-teleport-hall' }],
   ]],
   ['lj-tianyun', '天雲十三族・晶族殿', 'w-lingjie-xuetian/tianyun-crystal-palace', 'spells', [

@@ -25,14 +25,14 @@ const forbiddenOnLingjie = [
 
 test('v105 獨立武功表：每個門派／分支有原作專屬藝術，跨族禁止共用', () => {
   assert.ok(Object.keys(LINGJIE_NEW_ARTS).length >= 55, '靈界自有新武功表');
-  assert.equal(Object.keys(LINGJIE_ARTS).length, 88, '88 門靈界可用藝術（含七門本脈繼承、元磁機緣、v110 新增 20 門刀鞭棍遁與御寶武學）');
+  assert.equal(Object.keys(LINGJIE_ARTS).length, 103, '88 門靈界可用藝術（含七門本脈繼承、元磁機緣、v110 新增 20 門刀鞭棍遁與御寶武學）');
   assert.ok(Object.isFrozen(LINGJIE_SECT_ARTS));
   assert.equal(Object.keys(LINGJIE_SECT_ARTS).length, LINGJIE_SECTS.length, '22 派每派都有 arts 指派');
   // 指定門派的原作專屬招式名（使用者對照表）。
   const expected = {
-    'lj-qingmingwei': ['青冥斬魔劍', '青冥戰陣', '玄天破禁矢'],
+    'lj-qingmingwei': ['青冥斬魔劍', '青冥戰陣', '青冥破禁訣'],
     'lj-tianlei': ['九天紫霄雷法', '天雷淬體訣', '雷霆萬鈞'],
-    'lj-tianpeng': ['鯤鵬風雷遁', '天鵬裂空爪', '風雷羽刃'],
+    'lj-tianpeng': ['鯤鵬極速訣', '天鵬裂空爪', '風雷羽刃'],
     'lj-juyuan': ['山嶽巨猿拳', '崩山碎岳擊', '金剛不滅體'],
     'lj-wuguang': ['五色孔雀神光', '五光破法印'],
     'lj-linghuang': ['五行本源靈訣', '化靈天幕', '玄天靈光'],
@@ -40,7 +40,7 @@ test('v105 獨立武功表：每個門派／分支有原作專屬藝術，跨族
     'lj-shenshi': ['幻月迷神術', '太虛神識斬', '滅魂神針'],
     'lj-xuegumen': ['血骨噬魂爪', '血煞煉體'],
     'lj-tianyun': ['玄晶神光陣', '晶源盾'],
-    'lj-qingyuan': ['青元劍訣', '大庚劍陣', '辟邪神雷'],
+    'lj-qingyuan': ['青元劍訣', '大庚劍陣', '春黎劍陣', '青蟠劍陣'],
   };
   for (const [sect, want] of Object.entries(expected)) {
     const got = namesOf(LINGJIE_SECT_ARTS[sect]);
@@ -48,11 +48,11 @@ test('v105 獨立武功表：每個門派／分支有原作專屬藝術，跨族
   }
   const npcExpected = {
     'w-lingjie-mojie/niepan-shizu': ['梵聖涅槃三變'],
-    'w-lingjie-mojie/baohua-shizu': ['玄天仙藤', '百花魔界'],
-    'w-lingjie-mojie/yuanyan-shizu': ['永夜幻界', '三首魔蛟'],
+    'w-lingjie-mojie/baohua-shizu': ['幻花纏絲鞭', '百花魔界'],
+    'w-lingjie-mojie/yuanyan-shizu': ['永夜幻界', '魔蛟噬天術'],
     'w-lingjie-wilds/luohou': ['羅睺吞魔訣'],
-    'w-lingjie-mojie/han-li-dacheng': ['青元劍訣', '大庚劍陣', '辟邪神雷'],
-    'w-lingjie-mojie/mo-jianli': ['青元劍訣', '大庚劍陣', '辟邪神雷'],
+    'w-lingjie-mojie/han-li-dacheng': ['青元劍訣', '大庚劍陣', '春黎劍陣', '青蟠劍陣'],
+    'w-lingjie-mojie/mo-jianli': ['青元劍訣', '大庚劍陣', '春黎劍陣', '青蟠劍陣'],
   };
   for (const [npc, want] of Object.entries(npcExpected)) {
     const got = namesOf(LINGJIE_NPC_ARTS[npc]);
@@ -162,25 +162,25 @@ test('v105 純靈界執行期：師尊、NPC、84 位靈界模擬玩家皆不混
   assert.ok(artsOf('w-lingjie-wilds/baize').includes('真靈血脈秘術'));
   assert.ok(artsOf('w-lingjie-wilds/baize').includes('羅睺吞魔訣'));
   assert.deepEqual(artsOf('w-lingjie-wilds/luohou'), ['羅睺吞魔訣']);
-  assert.deepEqual(artsOf('w-lingjie-mojie/niepan-shizu'), ['梵聖涅槃三變', '涅槃降魔杵']);
-  assert.ok(artsOf('w-lingjie-mojie/baohua-shizu').includes('玄天仙藤'));
+  assert.deepEqual(artsOf('w-lingjie-mojie/niepan-shizu'), ['梵聖涅槃三變', '涅槃金剛杖']);
+  assert.ok(artsOf('w-lingjie-mojie/baohua-shizu').includes('幻花纏絲鞭'));
   assert.ok(artsOf('w-lingjie-mojie/baohua-shizu').includes('百花魔界'));
   assert.ok(artsOf('w-lingjie-mojie/yuanyan-shizu').includes('永夜幻界'));
-  assert.ok(artsOf('w-lingjie-mojie/yuanyan-shizu').includes('三首魔蛟'));
+  assert.ok(artsOf('w-lingjie-mojie/yuanyan-shizu').includes('魔蛟噬天術'));
   assert.deepEqual(artsOf('w-lingjie-mojie/maliang'), ['馬良血祭魔刀']);
   assert.deepEqual(artsOf('w-lingjie-wilds/bahuang-trial-guard'), ['八荒真靈守印']);
   // 金青、天雷宗、天鵬、巨猿、五光、靈皇、神識、血骨、晶族、羅睺皆按表。
   const nameSet = (id) => new Set(artsOf(id));
-  for (const n of ['青冥斬魔劍', '青冥戰陣', '玄天破禁矢']) assert.ok(nameSet('w-lingjie-tianyuan/jin-qing').has(n), `金青 ${n}`);
+  for (const n of ['青冥斬魔劍', '青冥戰陣', '青冥破禁訣']) assert.ok(nameSet('w-lingjie-tianyuan/jin-qing').has(n), `金青 ${n}`);
   for (const n of ['九天紫霄雷法', '天雷淬體訣', '雷霆萬鈞']) assert.ok(nameSet('w-lingjie-leiming/leigang-zunzhe').has(n), `雷罡尊者 ${n}`);
-  for (const n of ['鯤鵬風雷遁', '天鵬裂空爪', '風雷羽刃']) assert.ok(nameSet('w-lingjie-wilds/yuemiao').has(n), `岳冕 ${n}`);
+  for (const n of ['鯤鵬極速訣', '天鵬裂空爪', '風雷羽刃']) assert.ok(nameSet('w-lingjie-wilds/yuemiao').has(n), `岳冕 ${n}`);
   for (const n of ['山嶽巨猿拳', '崩山碎岳擊', '金剛不滅體']) assert.ok(nameSet('w-lingjie-wilds/shanyue-juyuan').has(n), `山嶽巨猿 ${n}`);
   for (const n of ['五色孔雀神光', '五光破法印']) assert.ok(nameSet('w-lingjie-fengyuan-clans/wuguang-master').has(n), `五光 ${n}`);
   for (const n of ['五行本源靈訣', '化靈天幕', '玄天靈光']) assert.ok(nameSet('w-lingjie-lingzu/linghuang').has(n), `靈皇 ${n}`);
   for (const n of ['幻月迷神術', '太虛神識斬', '滅魂神針']) assert.ok(nameSet('w-lingjie-wilds/huanyue-laozu').has(n), `幻月 ${n}`);
   for (const n of ['血骨噬魂爪', '血煞煉體']) assert.ok(nameSet('w-lingjie-xuetian/xuegu-master').has(n), `血骨 ${n}`);
   for (const n of ['玄晶神光陣', '晶源盾']) assert.ok(nameSet('w-lingjie-xuetian/tianyun-priest').has(n), `晶族 ${n}`);
-  assert.deepEqual(artsOf('w-lingjie-mojie/han-li-dacheng'), ['大庚劍陣', '辟邪神雷', '青元劍訣'].sort());
+  assert.deepEqual(artsOf('w-lingjie-mojie/han-li-dacheng'), ['大庚劍陣', '春黎劍陣', '青元劍訣', '青蟠劍陣', '空間瞬移術'].sort());
   assert.equal(artsOf('w-lingjie-mojie/han-li-dacheng').includes('元磁神光'), false);
   assert.equal(artsOf('w-lingjie-lingzu/linghuang').includes('元磁神光'), false);
   // 師門查詢卡（sect 指令）同樣只列本派新藝術，不洩漏他家或元磁。

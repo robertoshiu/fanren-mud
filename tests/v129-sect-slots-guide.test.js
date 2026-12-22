@@ -46,7 +46,7 @@ test('v129 純三界：totalSlots()＝11（人界 4＋靈界 4＋仙界 3）；�
   const S = pure.d.sect;
   assert.deepEqual(S.worlds().map((wg) => wg.world), [RENJIE_WORLD_REGION, LINGJIE_WORLD_REGION, XIANJIE_WORLD_REGION]);
   assert.deepEqual(S.worlds().map((wg) => wg.limit), [4, 4, 3]);
-  assert.deepEqual(S.worlds().map((wg) => wg.sects.length), [25, 22, 17]);
+  assert.deepEqual(S.worlds().map((wg) => wg.sects.length), [26, 22, 17]);
   assert.equal(S.totalSlots(), 11);
   const shared = makeWorld();
   assert.equal(shared.d.sect.totalSlots(), 13, '舊共享世界（未載靈界）維持 13');
@@ -202,14 +202,14 @@ test('v129 guide renjie／xianjie／sects：人界 11 區 25 派六章、仙界 
   // guide renjie：11 區／25 派／六章主線。
   const ren = strip(await cRen.cmd('guide renjie'));
   assert.match(ren, /凡人修仙傳・人界篇/);
-  assert.match(ren, /人界 \d+ 區 25 派/);
+  assert.match(ren, /人界 \d+ 區 26 派/);
   assert.match(ren, /大板塊 246 房/);
-  assert.match(ren, /25 派/);
+  assert.match(ren, /26 派/);
   assert.match(ren, /黃楓谷|七玄門/);
   assert.match(ren, /六章主線/);
   assert.match(ren, /越國七玄門/);
   assert.match(ren, /天南・越國與溪國/);
-  assert.match(strip(G.topic(cRen.player, '人界')), /人界 \d+ 區 25 派/);
+  assert.match(strip(G.topic(cRen.player, '人界')), /人界 \d+ 區 26 派/);
 
   // guide xianjie：16 區／17 勢力／無常盟／前期六章與三大劇情。
   const xian = strip(await cXian.cmd('guide xianjie'));
@@ -226,7 +226,7 @@ test('v129 guide renjie／xianjie／sects：人界 11 區 25 派六章、仙界 
 
   // guide sects：依當前位面顯示該界師門；sects all 看三界 64 派總覽。
   const sectsRen = strip(await cRen.cmd('guide sects'));
-  assert.match(sectsRen, /人界篇 \d+ 區 25 派師門一覽（同一世界最多拜 4 門）/);
+  assert.match(sectsRen, /人界篇 \d+ 區 26 派師門一覽（同一世界最多拜 4 門）/);
   assert.match(sectsRen, /黃楓谷（rj-huangfeng）/);
   assert.doesNotMatch(sectsRen, /天淵外門|冷焰宗/);
   const sectsLing = strip(await cLing.cmd('guide sects'));
@@ -238,7 +238,7 @@ test('v129 guide renjie／xianjie／sects：人界 11 區 25 派六章、仙界 
   assert.match(sectsXian, /無常盟（xian-wuchang）/);
   assert.doesNotMatch(sectsXian, /天淵外門|黃楓谷/);
   const all = strip(await cRen.cmd('guide sects all'));
-  assert.match(all, /三界 64 派師門總覽（人界 25／靈界 22／仙界 17，合計 64 派）/);
+  assert.match(all, /三界 65 派師門總覽（人界 26／靈界 22／仙界 17，合計 65 派）/);
   assert.match(all, /黃楓谷（rj-huangfeng）/);
   assert.match(all, /天淵外門（lj-tianyuan-outer）/);
   assert.match(all, /冷焰宗（xian-lengyan）/);

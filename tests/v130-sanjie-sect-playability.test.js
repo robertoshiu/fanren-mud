@@ -22,8 +22,8 @@ test('v130 三界 64 派師門：64/64 派 rank1≥1、rank2≥1、專屬 force�
   const w = makeWorld(PURE);
   const S = w.d.sect;
   const all = S.all();
-  assert.equal(all.length, 64, '三界 64 派（人界 25＋靈界 22＋仙界 17）');
-  assert.equal(all.filter((s) => String(s.id).startsWith('rj-')).length, 25, '人界 25 派');
+  assert.equal(all.length, 65, '三界 64 派（人界 25＋靈界 22＋仙界 17）');
+  assert.equal(all.filter((s) => String(s.id).startsWith('rj-')).length, 26, '人界 26 派');
   assert.equal(all.filter((s) => String(s.id).startsWith('lj-')).length, 22, '靈界 22 派');
   assert.equal(all.filter((s) => String(s.id).startsWith('xian-')).length, 17, '仙界 17 派');
 

@@ -59,7 +59,7 @@ const ROOM_SPECS = Object.freeze({
     ['modao-alliance-altar', '魔道六宗會盟台'], ['modao-dark-market', '黑煞暗市'],
   ],
   'w-renjie-zhengdao': [
-    ['taiyi-gate', '太一山門'], ['taiyi-sword-court', '赤陽劍坪'], ['taiyi-main-hall', '太一門正陽殿'],
+    ['taiyi-gate', '太真山門'], ['taiyi-sword-court', '赤陽劍坪'], ['taiyi-main-hall', '太真門正陽殿'],
     ['taiyi-sun-terrace', '純陽金台'], ['taiyi-zhiyang-chamber', '至陽靜室'],
     ['tiandao-gate', '萬法山門'], ['tiandao-drill-ground', '正道演武場'], ['tiandao-main-hall', '天道盟萬法殿'],
     ['tiandao-scripture-tower', '萬法藏經樓'], ['tiandao-elder-hall', '萬法總壇'],
@@ -382,7 +382,8 @@ const SECT_HOME = Object.freeze({
   'rj-guiling': ['w-renjie-modao', 'guiling-main-hall'],
   'rj-moyan': ['w-renjie-modao', 'moyan-fire-cave'],
   'rj-yuling': ['w-renjie-modao', 'yuling-main-hall'],
-  'rj-taiyi-mortal': ['w-renjie-zhengdao', 'taiyi-main-hall'],
+  'rj-taizhen': ['w-renjie-zhengdao', 'taiyi-main-hall'],
+  'rj-taiyi-mortal': ['w-renjie-dajin', 'dajin-sword-hall'],
   'rj-tiandao': ['w-renjie-zhengdao', 'tiandao-main-hall'],
   'rj-baishou': ['w-renjie-tiannan', 'liehuo-danqi-hall'],
   'rj-tianxing': ['w-renjie-neixinghai', 'tianxing-star-palace'],
@@ -400,8 +401,7 @@ const SECT_HOME = Object.freeze({
 });
 export const RENJIE_SECT_HOMES = SECT_HOME;
 
-// v124：把人界 25 派接入 standards sect 系統（FAMILIES 由 sect daemon／bai／師門任務共用）。
-// 師尊（掌門／副手）以 master 綁定本派 family，只傳基本功夫（純靈界世界亦存在之 skills）。
+// v133：把人界 26 派接入標準 sect 系統（FAMILIES 由 sect daemon／bai／師門任務共用）。
 const SECT_FAMILY_DEFS = {};
 for (const s of RENJIE_SECTS) {
   SECT_FAMILY_DEFS[s.id] = Object.freeze({
@@ -416,26 +416,32 @@ for (const s of RENJIE_SECTS) {
 }
 export const RENJIE_SECT_FAMILIES = Object.freeze(SECT_FAMILY_DEFS);
 
-function sectCat(arts) {
-  const text = Array.isArray(arts) ? arts.join('') : String(arts || '');
-  if (/劍/.test(text)) return 'sword';
-  if (/掌|拳|爪|指|體|魔功|訣/.test(text)) return 'unarmed';
-  return 'spells';
+function primaryCatOfArt(artId) {
+  return RENJIE_ARTS[artId]?.cats?.[0] || null;
 }
 
-// 師承階梯：rank1 入門師尊教基本功＋鎮派內功（中階）＋1 門入門武學；rank2 掌門教鎮派內功滿階＋1 門鎮派絕學。
-function masterFor(sect, level, cat, rank = 1) {
+// 師承階梯：直接依據每門 special 技能的 cats[0] 注入對應基本功（零正則猜測，零斷檔）。
+function masterFor(sect, level, rank = 1, extraTeaches = null) {
   const forceArt = RENJIE_SECT_FORCE[sect.id];
   const entryArt = RENJIE_SECT_ENTRY[sect.id];
   const ultimateArt = RENJIE_SECT_ULTIMATE[sect.id];
   const forceLim = rank === 2 ? 1110 : Math.min(Math.max(180, level), 600);
-  const teaches = { force: forceLim, dodge: level, parry: level };
-  if (cat) teaches[cat] = rank === 2 ? 1110 : level;
+  const teaches = { force: forceLim, dodge: rank === 2 ? 1110 : level, parry: rank === 2 ? 1110 : level };
   if (forceArt && RENJIE_ARTS[forceArt]) teaches[forceArt] = forceLim;
   if (rank === 2) {
     if (ultimateArt && RENJIE_ARTS[ultimateArt]) teaches[ultimateArt] = 1110;
   } else if (entryArt && RENJIE_ARTS[entryArt]) {
     teaches[entryArt] = level;
+  }
+  for (const sk of (extraTeaches || [])) {
+    if (RENJIE_ARTS[sk]) teaches[sk] = rank === 2 ? 1110 : Math.max(teaches[sk] || 0, level);
+  }
+  // 確保每一門 special 教授技能的主分類基本功上限 >= 該技能上限。
+  for (const [sk, cap] of Object.entries({ ...teaches })) {
+    const def = RENJIE_ARTS[sk];
+    if (def?.type !== 'special') continue;
+    const pc = def.cats?.[0];
+    if (pc && (teaches[pc] || 0) < cap) teaches[pc] = cap;
   }
   return {
     family: sect.id, rank,
@@ -703,8 +709,8 @@ const WILDLIFE = Object.freeze([
   { zone: 'w-renjie-modao', room: 'yuling-main-hall', key: 'yuling-hall-beast-puppet', name: '萬獸殿守殿妖傀', level: 720, title: '御靈宗萬獸殿守殿妖傀', kind: 'beast', desc: '御靈宗萬獸殿中以獸骨妖筋煉成的守殿妖傀，半獸半傀、低吼如雷，聞生人踏入殿門便撲出擋路。' },
   { zone: 'w-renjie-modao', room: 'modao-alliance-altar', key: 'modao-altar-enforcer', name: '會盟台魔道執法', level: 760, title: '魔道六宗會盟台執法使', kind: 'human', desc: '魔道六宗會盟台輪值的執法使，黑袍繡著六宗血紋，奉命查驗過往修士身分，一言不合便祭出魔器拿人。' },
   { zone: 'w-renjie-modao', room: 'huayi-main-hall', key: 'huayi-hall-poison-puppet', name: '化意殿毒瘴傀儡', level: 740, title: '化意門大殿毒瘴傀儡', kind: 'beast', desc: '以毒瘴濁氣與死士軀殼煉成的毒瘴傀儡，立於化意門大殿簷下，口鼻間濁綠毒霧翻湧，近身便噴出一蓬毒瘴。' },
-  { zone: 'w-renjie-zhengdao', room: 'taiyi-gate', key: 'taiyi-gate-sword-puppet', name: '太一山門試劍傀', level: 700, title: '太一山門青銅試劍傀', kind: 'beast', desc: '太一門山門兩側試劍的青銅傀儡，劍臂上刻著純陽符紋，見外人未持令牌登門便揮劍擋下。' },
-  { zone: 'w-renjie-zhengdao', room: 'taiyi-sword-court', key: 'taiyi-sword-court-puppet', name: '赤陽劍坪試劍傀', level: 760, title: '赤陽劍坪試劍傀儡', kind: 'beast', desc: '赤陽劍坪上供弟子試劍的赤銅傀儡，甲片映著日華如赤陽，踏步出劍、劍勢方正，一招一式全依太一劍規。' },
+  { zone: 'w-renjie-zhengdao', room: 'taiyi-gate', key: 'taiyi-gate-sword-puppet', name: '太真山門試劍傀', level: 700, title: '太真山門青銅試劍傀', kind: 'beast', desc: '太真門山門兩側試劍的青銅傀儡，劍臂上刻著純陽符紋，見外人未持令牌登門便揮劍擋下。' },
+  { zone: 'w-renjie-zhengdao', room: 'taiyi-sword-court', key: 'taiyi-sword-court-puppet', name: '赤陽劍坪試劍傀', level: 760, title: '赤陽劍坪試劍傀儡', kind: 'beast', desc: '赤陽劍坪上供弟子試劍的赤銅傀儡，甲片映著日華如赤陽，踏步出劍、劍勢方正，一招一式全依太真劍規。' },
   { zone: 'w-renjie-zhengdao', room: 'taiyi-sun-terrace', key: 'taiyi-sun-terrace-spirit', name: '純陽金台金火靈', level: 790, title: '純陽金台金火之靈', kind: 'beast', desc: '純陽金台積年陽光凝成的金火之靈，形如展翼金鳥，振翅便灑下點點純陽真火，陰邪功法一觸即潰。' },
   { zone: 'w-renjie-zhengdao', room: 'tiandao-drill-ground', key: 'tiandao-drill-instructor', name: '正道演武場教習', level: 680, title: '正道演武場試招教習', kind: 'human', desc: '正道演武場上教習諸派弟子拆招的教習，青袍束袖、掌風沉穩，見外人下場便喝一聲「來得好」揮掌相迎。' },
   { zone: 'w-renjie-zhengdao', room: 'tiandao-scripture-tower', key: 'tiandao-scripture-puppet', name: '藏經樓墨傀', level: 700, title: '萬法藏經樓墨傀', kind: 'beast', desc: '以萬法藏經樓古墨與符紙煉成的墨傀，通體漆黑、身上墨字游走，守著經樓典籍不許閒人翻動一頁。' },
@@ -958,16 +964,18 @@ function addNpc(zoneId, rid, key, name, level, opts = {}) {
 for (const sect of RENJIE_SECTS) {
   const tiers = RENJIE_SECT_TIERS[sect.id];
   if (!tiers) throw new Error(`renjie-world: ${sect.id} 缺少師承階梯資料`);
-  const cat = sectCat(sect.arts);
+  const cat = primaryCatOfArt(RENJIE_SECT_ENTRY[sect.id]) || primaryCatOfArt(RENJIE_SECT_FORCE[sect.id]) || 'spells';
   const arts = sect.arts.join('、');
   const r2 = tiers.rank2;
   const [z2, room2] = String(r2.room || '').split('/');
+  const m2 = masterFor(sect, r2.level, 2, r2.extraTeaches);
   const ok2 = addNpc(z2, room2, `${sect.id}-master`, r2.name, r2.level, {
     title: r2.title || `${sect.name}掌門`,
     flags: ['boss', 'main'],
     sect: true, sectFamily: sect.id, arts, cat,
     desc: `${sect.name}掌門${r2.name}（${sect.region}），修為 L${r2.level}；坐鎮本派深處，鎮派內功與絕學「${arts}」盡得真傳，門下弟子遍及${sect.region}，威望素著。`,
-    master: masterFor(sect, r2.level, cat, 2),
+    master: m2,
+    skills: { ...m2.teaches },
     drops: [...(r2.drops || []), `renjie/${sect.id}-manual`, `renjie/${sect.id}-token`],
     ask: { 門派: `${sect.name}（${sect.region}）：掌門 ${r2.name}，入門師尊 ${tiers.rank1.map((m) => m.name).join('、')}；絕學 ${arts}。` },
   });
@@ -975,12 +983,14 @@ for (const sect of RENJIE_SECTS) {
   tiers.rank1.forEach((m, i) => {
     const [z1, room1] = String(m.room || '').split('/');
     const key = i === 0 ? `${sect.id}-leader` : `${sect.id}-rank1-${i}`;
+    const m1 = masterFor(sect, m.level, 1, m.extraTeaches);
     const ok = addNpc(z1, room1, key, m.name, m.level, {
       title: m.title || `${sect.name}入門師尊`,
       flags: ['elite', 'main'],
       sect: true, sectFamily: sect.id, arts, cat,
       desc: `${sect.name}${m.title || '入門師尊'}${m.name}（${sect.region}），L${m.level}；駐守本派山門／外殿，傳授基本功、鎮派內功與入門武學，並派發師門差事。`,
-      master: masterFor(sect, m.level, cat, 1),
+      master: m1,
+      skills: { ...m1.teaches },
       ...(m.drops ? { drops: m.drops } : {}),
     });
     if (!ok) throw new Error(`renjie-world: ${sect.id} 師尊 ${m.name} 未掛入 ${m.room}`);

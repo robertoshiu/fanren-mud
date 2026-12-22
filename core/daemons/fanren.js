@@ -85,6 +85,7 @@ export const PILL_EXP = Object.freeze({
 // ---------- 化身／傀儡 ----------
 export const UNITS = indexById([
   { id: 'tiansha-moshi', name: '天煞魔屍', maxHp: 6000, tier: '第二元嬰', role: '天煞魔屍', desc: '以天煞魔屍核心煉成的第二元嬰化身，血厚力沉；五子同心魔之外可獨立出戰，佔一槽。' },
+  { id: 'tiandushi', name: '天都屍', maxHp: 5800, tier: '元嬰', role: '天都屍', desc: '極陰島秘傳操縱類屍傀：取得《天都屍》煉製圖譜或擊敗極陰祖師掉落後，可 deploy <1-3> 天都屍 部署出戰（佔 1 槽，與五子同心魔共用三槽傀儡機制），不是師門武學技能。' },
   { id: 'wuzi-tongxinmo', name: '五子同心魔', maxHp: 5200, tier: '元嬰', role: '五子同心魔', desc: '操縱類實體道具：以五子魔匣溫養、魔幡號令，deploy 出場後只佔 1 個獨立實體槽，不可拆作兩隻或重複佔槽；實體會依攻伐／替劫模式在回合中自行施展「五魔合擊」，不是角色可修煉的法術技能。' },
   { id: 'dayan-gukui', name: '大衍古傀', maxHp: 4200, tier: '元嬰', role: '大衍古傀', desc: '大衍神君遺留的古傀儡，防禦沉穩，適合前排牽制。' },
   { id: 'yinguang-kuilei', name: '銀罡傀儡', maxHp: 7000, tier: '元嬰後期', role: '銀罡傀儡', desc: '元嬰後期銀罡傀儡，以銀罡精鐵鑄成，血量高達七千。' },
@@ -92,6 +93,7 @@ export const UNITS = indexById([
 
 const UNIT_ALIASES = {
   'tiansha-moshi': 'tiansha-moshi', 天煞魔屍: 'tiansha-moshi', 天煞魔尸: 'tiansha-moshi', 天煞: 'tiansha-moshi',
+  tiandushi: 'tiandushi', 天都屍: 'tiandushi', 天都尸: 'tiandushi', 天都: 'tiandushi',
   'wuzi-tongxinmo': 'wuzi-tongxinmo', 五子同心魔: 'wuzi-tongxinmo', 五子: 'wuzi-tongxinmo',
   'dayan-gukui': 'dayan-gukui', 大衍古傀: 'dayan-gukui', 大衍: 'dayan-gukui',
   'yinguang-kuilei': 'yinguang-kuilei', 銀罡傀儡: 'yinguang-kuilei', 银罡傀儡: 'yinguang-kuilei', 銀罡: 'yinguang-kuilei', 银罡: 'yinguang-kuilei',

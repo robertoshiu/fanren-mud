@@ -14,7 +14,7 @@ const RENJIE_IDS = [
   'rj-huangfeng', 'rj-tianxing', 'rj-luoyun', 'rj-dajin-tianmo',
   'rj-yanyue', 'rj-nixing', 'rj-mulan', 'rj-xiaoji', 'rj-yinluo',
   'rj-lingshou', 'rj-gujian', 'rj-hehuan', 'rj-guiling', 'rj-moyan', 'rj-yuling',
-  'rj-taiyi-mortal', 'rj-tiandao', 'rj-baishou', 'rj-dayan',
+  'rj-taizhen', 'rj-taiyi-mortal', 'rj-tiandao', 'rj-baishou', 'rj-dayan',
   'rj-qixuan', 'rj-huayi', 'rj-miaoyin', 'rj-jiyin', 'rj-liefeng', 'rj-fujia',
 ];
 const LINGJIE_IDS = [
@@ -44,10 +44,10 @@ const realmOfZone = (zone) => {
 const pureWorld = (seed = 126) => makeWorld({ pureLingjie: true, seed });
 
 test('v126/v127 三界 64 門派模擬玩家規格：25/22/17 派、88/84/62 位＝234、每派 2–5 人且天淵外門 5 人', () => {
-  assert.equal(SANJIE_SIM_SECT_COUNT, 64);
-  assert.equal(SANJIE_SIM_PLAYER_COUNT, 234);
+  assert.equal(SANJIE_SIM_SECT_COUNT, 65);
+  assert.equal(SANJIE_SIM_PLAYER_COUNT, 237);
   assert.deepEqual(SANJIE_SIM_COUNTS, {
-    renjie: { sects: 25, members: 88 },
+    renjie: { sects: 26, members: 91 },
     lingjie: { sects: 22, members: 84 },
     xianjie: { sects: 17, members: 62 },
   });
@@ -60,13 +60,13 @@ test('v126/v127 三界 64 門派模擬玩家規格：25/22/17 派、88/84/62 位
     assert.equal(s.members.length, s.memberCount);
     assert.equal(s.planes || s.plane, s.realm);
   }
-  // 人數分布：5 人 18 派（人界 6、靈界 7、仙界 5）＝90；4 人 15 派＝60；3 人 22 派＝66；2 人 9 派＝18。
+  // 人數分布：v133 新增天南太真門（3 人）→ 人界 3 人 13 派。
   const dist = (realm) => {
     const d = { 2: 0, 3: 0, 4: 0, 5: 0 };
     for (const s of SANJIE_SIM_SECTS.filter((x) => x.realm === realm)) d[s.memberCount]++;
     return d;
   };
-  assert.deepEqual(dist('renjie'), { 2: 3, 3: 12, 4: 4, 5: 6 });
+  assert.deepEqual(dist('renjie'), { 2: 3, 3: 13, 4: 4, 5: 6 });
   assert.deepEqual(dist('lingjie'), { 2: 1, 3: 9, 4: 5, 5: 7 });
   assert.deepEqual(dist('xianjie'), { 2: 5, 3: 1, 4: 6, 5: 5 });
   const fiveOf = (realm) => SANJIE_SIM_SECTS.filter((s) => s.realm === realm && s.memberCount === 5).map((s) => s.id).sort();
@@ -76,7 +76,7 @@ test('v126/v127 三界 64 門派模擬玩家規格：25/22/17 派、88/84/62 位
   // 靈界天淵外門由原 6 人收斂為 5。
   assert.equal(SANJIE_SIM_BY_ID['lj-tianyuan-outer'].memberCount, 5);
   assert.equal(SANJIE_SIM_BY_ID['lj-tianyuan-outer'].members.length, 5);
-  assert.equal(SANJIE_SIM_MEMBERS.length, 234);
+  assert.equal(SANJIE_SIM_MEMBERS.length, 237);
 });
 
 test('v126 等級範圍、稱號階梯與三界功法配置：L5–1050／L8–2015／L2050–4480、逐級遞升、只配本派藝術', () => {
@@ -127,11 +127,11 @@ test('v126/v127 純三界世界實載：64 派 234 位全員生成於本派板�
   const D = w.d.sim;
   // 冪等：再呼叫 install 系列不重複生成、不改變名單。
   try { w.d.lingjie.install(); w.d.lingjie.installRenjie(); w.d.lingjie.installXianjie(); } catch { /* 依賴三界房已掛載 */ }
-  assert.equal(D.sects().length, 64);
-  assert.equal(w.sanjieSimSects.length, 64);
+  assert.equal(D.sects().length, 65);
+  assert.equal(w.sanjieSimSects.length, 65);
   const sims = D.all();
-  assert.equal(sims.length, 234, 'sim.all() 回傳 234 位三界模擬玩家');
-  assert.equal([...w.protos.values()].filter((p) => p.sim).length, 234, '模擬玩家原型恰好 234 個');
+  assert.equal(sims.length, 237, 'sim.all() 回傳 234 位三界模擬玩家');
+  assert.equal([...w.protos.values()].filter((p) => p.sim).length, 237, '模擬玩家原型恰好 237 個');
   // 舊 v2.1 靈界多餘成員（天淵外門第 6 人、化靈閣第 5 人）原型已清掉。
   assert.equal(w.protos.has('sim/lj-tianyuan-outer-m6'), false, '天淵外門第 6 人舊原型已移除');
   assert.equal(w.protos.has('sim/lj-tianyuan-outer-m5'), true, '天淵外門保留 5 位');
@@ -167,7 +167,7 @@ test('v126/v127 純三界世界實載：64 派 234 位全員生成於本派板�
     byRealm[realm]++;
     perSect.set(sect.id, (perSect.get(sect.id) || 0) + 1);
   }
-  assert.deepEqual(byRealm, { renjie: 88, lingjie: 84, xianjie: 62 });
+  assert.deepEqual(byRealm, { renjie: 91, lingjie: 84, xianjie: 62 });
   for (const sect of D.sects()) {
     const n = perSect.get(sect.id) || 0;
     assert.ok(n >= 2 && n <= 5, `${sect.id} 實際生成 ${n} 位（2–5）`);
@@ -182,7 +182,7 @@ test('v126/v127 純三界世界實載：64 派 234 位全員生成於本派板�
     .map((p) => p.name)
     .filter((n) => typeof n === 'string' && n))];
   const simNames = sims.map((s) => s.name);
-  assert.equal(new Set(simNames).size, 234, '234 位模擬玩家名稱唯一');
+  assert.equal(new Set(simNames).size, 237, '234 位模擬玩家名稱唯一');
   const collisions = [];
   for (const n of simNames) {
     assert.equal(BANNED.test(n), false, `模擬玩家名 ${n} 不得含禁用字`);
@@ -213,10 +213,10 @@ test('v126 sim.js 效能分片：玩家所在位面每 tick 驅動，其他兩�
   const D = w.d.sim;
   assert.equal(realmOfZone(p.room()?.zone), 'lingjie', '玩家位於靈界位面');
   const sims = D.all();
-  assert.equal(sims.length, 234);
+  assert.equal(sims.length, 237);
   const grouped = { renjie: [], lingjie: [], xianjie: [] };
   for (const s of sims) grouped[D.planeOf(D.sect(s.sim.sect))].push(s);
-  assert.deepEqual([grouped.renjie.length, grouped.lingjie.length, grouped.xianjie.length], [88, 84, 62]);
+  assert.deepEqual([grouped.renjie.length, grouped.lingjie.length, grouped.xianjie.length], [91, 84, 62]);
 
   // 1) 決定論排程：20 個 tick，每個 tick 逐一問 shouldDrive（不依賴戰鬥中的 sim 是否被 life 呼叫）。
   const PER_TICK = { renjie: [], lingjie: [], xianjie: [] };
@@ -266,7 +266,7 @@ test('v126 sim.js 效能分片：玩家所在位面每 tick 驅動，其他兩�
       for (const s of grouped[plane]) if (D.shouldDrive(s, D.sect(s.sim.sect))) counts2[plane]++;
     }
   }
-  assert.equal(counts2.renjie, 10 * 88, '玩家在人界：人界每 tick 驅動');
+  assert.equal(counts2.renjie, 10 * 91, '玩家在人界：人界每 tick 驅動');
   assert.equal(counts2.lingjie, 2 * 84, '靈界每 5 tick 輪詢（10 tick 內 2 次）');
   assert.equal(counts2.xianjie, 2 * 62, '仙界每 5 tick 輪詢（10 tick 內 2 次）');
 

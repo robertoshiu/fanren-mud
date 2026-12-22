@@ -40,11 +40,11 @@ const NEW_MEMBERS = [
 ];
 
 test('v127 三界 64 派 234 位：88/84/62、每派 2–5 人、青元宮 lj-qingyuan 與極陰島 rj-jiyin 均為 3 人', () => {
-  assert.equal(SANJIE_SIM_SECT_COUNT, 64);
-  assert.equal(SANJIE_SIM_PLAYER_COUNT, 234);
-  assert.equal(SANJIE_SIM_MEMBERS.length, 234);
+  assert.equal(SANJIE_SIM_SECT_COUNT, 65);
+  assert.equal(SANJIE_SIM_PLAYER_COUNT, 237);
+  assert.equal(SANJIE_SIM_MEMBERS.length, 237);
   assert.deepEqual(SANJIE_SIM_COUNTS, {
-    renjie: { sects: 25, members: 88 },
+    renjie: { sects: 26, members: 91 },
     lingjie: { sects: 22, members: 84 },
     xianjie: { sects: 17, members: 62 },
   });
@@ -53,7 +53,7 @@ test('v127 三界 64 派 234 位：88/84/62、每派 2–5 人、青元宮 lj-qi
     for (const s of SANJIE_SIM_SECTS.filter((x) => x.realm === realm)) d[s.memberCount]++;
     return d;
   };
-  assert.deepEqual(dist('renjie'), { 2: 3, 3: 12, 4: 4, 5: 6 });
+  assert.deepEqual(dist('renjie'), { 2: 3, 3: 13, 4: 4, 5: 6 });
   assert.deepEqual(dist('lingjie'), { 2: 1, 3: 9, 4: 5, 5: 7 });
   assert.deepEqual(dist('xianjie'), { 2: 5, 3: 1, 4: 6, 5: 5 });
   assert.equal(SANJIE_SIM_BY_ID['lj-qingyuan'].memberCount, 3, '青元宮調為 3 人');
@@ -135,8 +135,8 @@ test('v127 234 位成員階梯與等級：每派等級遞增、rankIndex 遞增�
       names.push(m.name);
     }
   }
-  assert.equal(names.length, 234);
-  assert.equal(new Set(names).size, 234, '234 位模擬玩家名稱唯一');
+  assert.equal(names.length, 237);
+  assert.equal(new Set(names).size, 237, '234 位模擬玩家名稱唯一');
   // 新增 16 位全部在名單中。
   for (const e of NEW_MEMBERS) assert.ok(names.includes(e.name), `${e.name} 在 234 名單`);
 });
@@ -145,10 +145,10 @@ test('v127 純三界世界實載：234 位全員生成、新增 16 位落在宣�
   const w = pureWorld();
   const D = w.d.sim;
   const sims = D.all();
-  assert.equal(w.sanjieSimSects.length, 64);
-  assert.equal(w.sanjieSimPlayerCount, 234);
-  assert.equal(sims.length, 234, 'sim.all() 回傳 234 位');
-  assert.equal([...w.protos.values()].filter((p) => p.sim).length, 234, '模擬玩家原型 234 個');
+  assert.equal(w.sanjieSimSects.length, 65);
+  assert.equal(w.sanjieSimPlayerCount, 237);
+  assert.equal(sims.length, 237, 'sim.all() 回傳 234 位');
+  assert.equal([...w.protos.values()].filter((p) => p.sim).length, 237, '模擬玩家原型 237 個');
   const byProto = new Map(sims.map((s) => [s.protoId, s]));
   const byRealm = { renjie: 0, lingjie: 0, xianjie: 0 };
   const perSect = new Map();
@@ -163,7 +163,7 @@ test('v127 純三界世界實載：234 位全員生成、新增 16 位落在宣�
     byRealm[realm]++;
     perSect.set(sect.id, (perSect.get(sect.id) || 0) + 1);
   }
-  assert.deepEqual(byRealm, { renjie: 88, lingjie: 84, xianjie: 62 });
+  assert.deepEqual(byRealm, { renjie: 91, lingjie: 84, xianjie: 62 });
   for (const sect of D.sects()) {
     const n = perSect.get(sect.id) || 0;
     assert.ok(n >= 2 && n <= 5, `${sect.id} 生成 ${n} 位（2–5）`);

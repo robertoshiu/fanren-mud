@@ -28,7 +28,7 @@ test('v125/v130 人界功法表：25 派×（1 內功＋2 武學）76 門獨立�
   assert.ok(RENJIE_ART_IDS.length >= 75 && RENJIE_ART_IDS.length <= 100, `人界功法 ${RENJIE_ART_IDS.length} 門（≥75）`);
   assert.equal(Object.keys(RENJIE_ARTS).length, RENJIE_ART_IDS.length);
   const names = Object.values(RENJIE_ARTS).map((a) => a.name);
-  for (const need of ['長春功', '青元劍訣', '大衍訣', '梵聖真魔功・人界殘卷', '極陰玄骨功', '明王訣', '小極寒冰訣']) {
+  for (const need of ['長春功', '青元劍訣', '大衍訣', '大天魔功', '玄陰經', '明王訣', '小極冰心訣']) {
     assert.ok(names.includes(need), `人界功法表含《${need}》`);
   }
   assert.equal(new Set(RENJIE_ART_IDS).size, RENJIE_ART_IDS.length, '功法 id 唯一');
@@ -42,14 +42,14 @@ test('v125/v130 人界功法表：25 派×（1 內功＋2 武學）76 門獨立�
     for (const [k, pf] of Object.entries(def.performs)) assert.notEqual(pf.name, def.name, `${id}/${k} 招式不與功法同名`);
     assert.ok(RENJIE_ART_OWNERS[id]?.includes(def.owner));
   }
-  // 25 派全員有本派 1 內功＋≥2 非內功武學，且藝術不存在跨派共用。
+  // 26 派全員有本派 1 內功＋≥2 門其他武學（含黃楓谷三轉重元功），且藝術不存在跨派共用。
   const allPerforms = new Set();
   for (const sect of RENJIE_SECTS) {
     const arts = RENJIE_SECT_ARTS[sect.id];
     assert.ok(Array.isArray(arts) && arts.length >= 3, `${sect.id} 有本派功法（1 內功＋2 武學）`);
     assert.equal(RENJIE_ARTS[RENJIE_SECT_FORCE[sect.id]]?.cats?.[0], 'force', `${sect.id} 鎮派內功 force`);
-    const nonForce = arts.filter((a) => a !== RENJIE_SECT_FORCE[sect.id] && RENJIE_ARTS[a]?.cats?.[0] !== 'force');
-    assert.ok(nonForce.length >= 2, `${sect.id} ≥2 門非內功武學`);
+    const otherArts = arts.filter((a) => a !== RENJIE_SECT_FORCE[sect.id]);
+    assert.ok(otherArts.length >= 2, `${sect.id} ≥2 門非鎮派內功武學`);
     for (const a of arts) {
       assert.equal(RENJIE_ARTS[a]?.owner, sect.id, `${a} 專屬 ${sect.id}`);
       // 不含靈界藝術 id（lj-* 或靈界專用 id）。
@@ -61,7 +61,7 @@ test('v125/v130 人界功法表：25 派×（1 內功＋2 武學）76 門獨立�
     }
   }
   assert.ok(allPerforms.size >= RENJIE_ART_IDS.length * 2, `絕招名全域唯一（${allPerforms.size} 招）`);
-  // 全表覆蓋 25 派：每門藝術至少被一派使用。
+  // 全表覆蓋 26 派：每門藝術至少被一派使用。
   const used = new Set(Object.values(RENJIE_SECT_ARTS).flat());
   for (const id of RENJIE_ART_IDS) assert.ok(used.has(id), `${id} 有門派傳授`);
   // 注入冪等：重複 install 不覆寫既有定義。
@@ -73,12 +73,12 @@ test('v125/v130 人界功法表：25 派×（1 內功＋2 武學）76 門獨立�
   assert.equal(skills['rj-changchun-gong'], marker);
 });
 
-test('v125/v130 人界 25 派師承兩階接上本派功法：rank1 教基本功＋內功＋入門武學、rank2 教內功滿階＋鎮派絕學', async () => {
+test('v125/v133 人界 26 派師承兩階接上本派功法：rank1 教基本功＋內功＋入門武學、rank2 教內功滿階＋鎮派絕學', async () => {
   // 非純靈界世界（師尊實際掛本派功法；純靈界單機歷史配額見 fanren-standalone 166 門技能表）。
   const w = makeWorld({ seed: 125 });
   if (!w.renjieInstalled) w.d.lingjie.installRenjie();
   const S = w.d.skills;
-  for (const id of ['rj-changchun-gong', 'rj-qingyuan-jianjue', 'rj-dayan-jue', 'rj-fansheng-zhenmo-gong', 'rj-jiyin-xuangu-gong', 'rj-mingwang-jue', 'rj-xiaoji-hanbing-jue']) {
+  for (const id of ['rj-changchun-gong', 'rj-qingyuan-jianjue', 'rj-dayan-jue', 'rj-datianmo-gong', 'rj-xuanyin-jing', 'rj-mingwang-jue', 'rj-xiaoji-bingxin-jue']) {
     assert.ok(w.content.skills[id], `${id} 注入 content.skills`);
     assert.equal(S.get(id)?.name, RENJIE_ARTS[id].name, `skills.get('${id}') 可查`);
   }
@@ -122,13 +122,13 @@ test('v125/v130 人界 25 派師承兩階接上本派功法：rank1 教基本功
       }
     }
   }
-  assert.ok(masters >= 50, `25 派師尊皆已接線（實得 ${masters} 位 NPC）`);
-  assert.equal(rank2Count, 25, '25 派各一位 rank2 掌門');
-  assert.ok(rank1Count >= 25, `rank1 入門師尊 ${rank1Count} 位`);
+  assert.ok(masters >= 52, `26 派師尊皆已接線（實得 ${masters} 位 NPC）`);
+  assert.equal(rank2Count, 26, '26 派各一位 rank2 掌門');
+  assert.ok(rank1Count >= 26, `rank1 入門師尊 ${rank1Count} 位`);
   assert.deepEqual(w.validate(), [], '世界驗證乾淨（師尊 teachings／NPC skills 皆存在）');
-  // v105 純靈界技能表不被汙染：靈界 88 門藝術計數與仙界藝術不受影響。
+  // v133 靈界 103 門藝術計數。
   const lj = await import('../core/content/lingjie-arts.js');
-  assert.equal(Object.keys(lj.LINGJIE_ARTS).length, 88, '靈界 88 門不變');
+  assert.equal(Object.keys(lj.LINGJIE_ARTS).length, 103, 'v133 靈界 103 門藝術');
 });
 
 test('v125 人界師門差事：真拜師後向掌門 ask 任務可接、可結算；收集差事可繳交完成', async () => {

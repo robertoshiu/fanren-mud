@@ -72,6 +72,7 @@ export class World {
     for (const zone of this.zones.values()) this.resetZone(zone);
     // 模擬玩家：開服就在各世界的練功路線上生成（見 daemons/sim.js）
     if (this.zones.has('sim')) this.safe(() => this.d.sim?.spawnAll());
+    syncAllMasterBasicSkills(this);
   }
 
   // 把單一 zone 資料掛進執行中的世界（load 與靈界續作延遲載入共用）。
@@ -423,6 +424,58 @@ export class World {
     clearInterval(this.interval);
     this.interval = null;
   }
+}
+
+export function syncAllMasterBasicSkills(world) {
+  if (!world?.protos) return { synced: 0, skillsAdded: 0 };
+  const skills = world.content?.skills || {};
+  let synced = 0;
+  let skillsAdded = 0;
+  for (const proto of world.protos.values()) {
+    if (proto?.kind !== 'npc' || !proto.master?.teaches) continue;
+    const fam = String(proto.master.family || '');
+    if (!/^(rj-|lj-|xian-)/.test(fam)) continue;
+    let touched = false;
+    const teaches = proto.master.teaches;
+    proto.skills ||= {};
+    for (const [sk, capRaw] of Object.entries({ ...teaches })) {
+      const cap = Number(capRaw) || 0;
+      const def = skills[sk];
+      if (!def || def.type !== 'special') continue;
+      const pc = def.cats?.[0];
+      if (!pc || !skills[pc]) continue;
+      if ((Number(teaches[pc]) || 0) < cap) {
+        teaches[pc] = cap;
+        skillsAdded++;
+        touched = true;
+      }
+      if ((Number(proto.skills[pc]) || 0) < cap) {
+        proto.skills[pc] = cap;
+        touched = true;
+      }
+    }
+    for (const [sk, capRaw] of Object.entries(teaches)) {
+      const cap = Number(capRaw) || 0;
+      if ((Number(proto.skills[sk]) || 0) < cap) {
+        proto.skills[sk] = cap;
+        touched = true;
+      }
+    }
+    if (touched) synced++;
+  }
+  for (const l of world.livings || []) {
+    if (l?.kind !== 'npc' && !l?.master?.teaches) continue;
+    const proto = l.protoId ? world.protos.get(l.protoId) : null;
+    if (!proto?.master?.teaches) continue;
+    l.master.teaches = { ...proto.master.teaches };
+    for (const [sk, cap] of Object.entries(proto.skills || {})) {
+      if ((Number(l.skills?.[sk]) || 0) < (Number(cap) || 0)) {
+        l.skills ||= {};
+        l.skills[sk] = cap;
+      }
+    }
+  }
+  return { synced, skillsAdded };
 }
 
 export { Living, Player, Npc, Item, Room };

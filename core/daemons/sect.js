@@ -270,8 +270,10 @@ export default {
 
       // 整理門派物品。
       const collected = itemsByFamily.get(id) || new Map();
+      const masterDropIds = new Set();
       for (const m of masters) {
         for (const dropId of m.drops) {
+          masterDropIds.add(dropId);
           const dp = w.protos.get(dropId);
           if (dp) collected.set(dropId, dp);
         }
@@ -284,6 +286,7 @@ export default {
         bookSkill: it.book?.skill || null,
       }));
       const manual = itemsAll.find((x) => x.type === 'book' && x.bookSkill === fam.force)
+        || itemsAll.find((x) => x.type === 'book' && masterDropIds.has(x.id))
         || itemsAll.find((x) => x.type === 'book')
         || null;
       const token = itemsAll.find((x) => x.type === 'misc' && /token|徽|令|印|牌|佛珠|布袋|玉符|玉佩|信物/.test(`${x.name} ${x.id}`))

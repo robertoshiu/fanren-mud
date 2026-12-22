@@ -15,7 +15,7 @@ test('v117 百巧院（3 房・烈火老怪・明馨仙子）與 17 位雙修女
   c.s.rateLimited = () => false;
   const LJ = w.d.lingjie, Lw = w.d.leveling, F = w.d.fanren, PF = w.d.partner;
   LJ.installRenjie();
-  assert.equal(RENJIE_SECTS.length, 25);
+  assert.equal(RENJIE_SECTS.length, 26);
   assert.equal(RENJIE_WOMEN.length, 17);
   const sect = RENJIE_SECTS.find((s) => s.id === 'rj-baishou');
   assert.ok(sect, '百巧院門派資料');

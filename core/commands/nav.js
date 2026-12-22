@@ -24,6 +24,14 @@ export default [
     },
   },
   {
+    name: 'where', aliases: ['wh', '查', '在哪', 'locate'], free: true, usage: 'where [npc|room|item|人|地|寶] [關鍵字]', help: '查詢人物（師尊／Boss／動態模擬修士／雙修道侶）、地點（房間／淬體聖地／拍賣場／傳送陣）與高階法寶物品來源。不加參數顯示當前位置與用法。',
+    fn(me, arg, w) {
+      const out = w.d.where?.query?.(me, arg);
+      if (out === undefined) return me.tell('查詢系統尚未開啟。\n');
+      me.tell(String(out).endsWith('\n') ? out : `${out}\n`);
+    },
+  },
+  {
     name: 'stop', aliases: ['停'], free: true, help: '停止自動旅行。',
     fn(me, arg, w) {
       w.d.nav.stop(me);

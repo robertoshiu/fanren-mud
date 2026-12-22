@@ -132,6 +132,10 @@ export default [
       }
       if (npc.master.teaches[skill] === undefined) return me.tell(`${npc.name}不會這門功夫。\n`);
       if (npc.isFighting() || npc.unconscious > 0) return me.tell(`${npc.name}現在沒空教你。\n`);
+      if (skill === 'yuanci-shenguang' && (w.pureLingjie || me.fanren?.lingjie?.active)) {
+        const yc = w.d.lingjie?.canLearnYuanci?.(me);
+        if (!yc?.ok) return me.tell(`【元磁神光】${yc?.reason || '此術須五行靈根或元磁神山機緣；靈界可由 lingjie yuanci 查詢。'}\n`);
+      }
       const def = S.def(skill);
       const allowedFamilies = [def.family, def.lingjieFamily, npc.master.family].filter(Boolean);
       if (def.family && !allowedFamilies.some((f) => me.hasFamily(f))) return me.tell('那是別派的功夫，你學不了。\n');

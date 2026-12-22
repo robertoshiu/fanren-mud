@@ -2,7 +2,7 @@
 // 與共用核心 core/index.js 徹底分離：不載入舊 FSS 星團／人界 zone，也不註冊法提瑪、MH 機甲、
 // 國戰、陰陽師式神、舊武俠、韋小寶履歷、試煉塔、鏢局、打工轉職、附魔、陣法、開鎖等舊世界模組。
 // 只註冊靈界修仙真正需要的引擎、daemon 與指令。
-import { World } from './world.js';
+import { World, syncAllMasterBasicSkills } from './world.js';
 import { Session } from './session.js';
 import { pureLingjieContent, PURE_LINGJIE_ITEMS } from './pure-content.js';
 import skills from './daemons/skills.js';
@@ -19,6 +19,7 @@ import cultivate from './daemons/cultivate.js';
 import quest from './daemons/quest.js';
 import social from './daemons/social.js';
 import nav from './daemons/nav.js';
+import where from './daemons/where.js';
 import team from './daemons/team.js';
 import story from './daemons/story.js';
 import items from './daemons/items.js';
@@ -75,7 +76,7 @@ export function createWorld(opts = {}) {
   w.state.lingchao ??= null;
   if (w.config.lingchaoEveryMin == null) w.config.lingchaoEveryMin = 60;
   if (w.config.lingchaoLastMin == null) w.config.lingchaoLastMin = 10;
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, where, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   attachGearHooks(w);
   attachUatHooks(w);
@@ -102,6 +103,7 @@ export function createWorld(opts = {}) {
   w.prunePureLingjie();
   try { ensureTieredGear(w); } catch (e) { w.log('三界裝備補階失敗', e?.stack || e); }
   try { applySanjieUat(w); } catch (e) { w.log('UAT 世界層套用失敗', e?.stack || e); }
+  try { syncAllMasterBasicSkills(w); } catch (e) { w.log('師尊基本功同步失敗', e?.stack || e); }
   return w;
 }
 
