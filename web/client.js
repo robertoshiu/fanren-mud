@@ -1377,18 +1377,34 @@
           onclick: () => send(`partner ${isActive ? 'bench' : 'active'} ${w.id}`),
         }, isActive ? '轉後備' : '設隨行'),
       ]),
-      h('p', { class: 'note' }, `${w.title}${w.style ? `｜流派：${w.style}` : ''}｜反哺 +${w.pct}%`),
+      h('p', { class: 'note' }, `${w.title}${w.style ? `｜流派：${w.style}` : ''}｜反哺 +${w.pct}%${arr(w.roots).length ? `｜靈根：${arr(w.roots).map((r) => r.label).join('・')}` : ''}`),
       w.skill ? h('p', { class: 'note' }, `主動：${w.skill}${w.passive ? `｜後備：${w.passive}` : ''}`) : null,
       w.gear?.count ? h('p', { class: 'note' }, `裝備加成：攻+${w.gear.dmg}／甲+${w.gear.ac}`) : null,
       makeEquipUI(w),
     ]);
+    const eff = d.effectiveRoots;
+    const cultPct = d.cultivateRateBonus ? Math.round(d.cultivateRateBonus * 100) : 0;
     rerender(box, [
-      panelHeader('雙修・《顛鳳培元功》', 'partner', d.guide, renderPartner),
+      panelHeader('雙修・《顛鳳》＆《引龍》', 'partner', d.guide, renderPartner),
       guideBox('partner', d.guide),
       h('div', { class: 'partner-card' }, [
-        h('p', { class: 'note' }, `心法：${d.learned ? `已修成（第 ${Math.max(1, d.tier)} 重・${d.tierName}）` : '未修成（L230+ 持玉簡）'}｜總反哺 +${d.totalPct || 0}%`),
-        !d.learned ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('partner learn') }, '修習顛鳳培元功') : null,
+        h('p', { class: 'note' }, `《顛鳳培元功》：${d.learned ? `已修成（第 ${Math.max(1, d.tier)} 重・${d.tierName}）` : '未修成（L230+ 持玉簡）'}｜總反哺 +${d.totalPct || 0}%`),
+        h('p', { class: 'note' }, `《引龍訣》：${d.yinlongLearned ? '已修成' : '未修成（持《引龍訣》玉簡）'}${d.bothArts ? '｜【龍鳳和鳴】雙心法協同生效' : ''}${cultPct ? `｜打坐轉化 +${cultPct}%` : ''}`),
+        h('div', { class: 'btn-group' }, [
+          !d.learned ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('partner learn') }, '修習顛鳳培元功') : null,
+          !d.yinlongLearned ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('partner learn yinlong') }, '修習引龍訣') : null,
+        ].filter(Boolean)),
       ]),
+      eff ? h('div', { class: 'partner-card' }, [
+        h('b', null, '靈根共鳴總覽'),
+        h('p', { class: 'note' }, eff.hasFiveElements
+          ? '五行齊全（可無反噬修煉《元磁神光》）'
+          : `五行尚缺：${arr(eff.missingFive).join('、')}`),
+        arr(eff.resonances).length
+          ? h('div', { class: 'equip-tags' }, arr(eff.resonances).map((r) =>
+            h('span', { class: 'mini-chip' }, `${r.label} ×${r.count}（+${r.bonusPct}%）`)))
+          : h('p', { class: 'note' }, '尚無重複同源靈根共鳴。'),
+      ]) : null,
       h('h3', { class: 'sub-title' }, `隨行道侶（${active.length}/${d.activeLimit || 3}・100% 反哺）`),
       active.length ? h('ul', { class: 'list' }, active.map((w) => renderCard(w, true))) : empty('尚未指派隨行道侶。'),
       h('h3', { class: 'sub-title' }, `後備欄（${bench.length}・30% 被動）`),
@@ -1398,7 +1414,7 @@
         h('button', { type: 'button', class: partnerPoolTab === k ? 'on' : '', onclick: () => { partnerPoolTab = k; renderPartner(); } }, lbl))),
       h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact' }, [
         h('div', { class: 'card-row' }, [
-          h('span', null, `${w.name}（L${w.level}×${w.mul}${w.style ? `・${w.style}` : ''}）`),
+          h('span', null, `${w.name}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}）`),
           w.recruited
             ? h('span', { class: 'note' }, w.active ? '隨行中' : '已收錄')
             : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`dualcult ${w.id}`) }, '結侶'),
@@ -1415,9 +1431,14 @@
     const slots = arr(d.slots);
     const choices = arr(d.choices);
     const invGear = arr(d.invGear);
+    const avatars = arr(d.avatars);
+    const firstEmpty = (slots.find((x) => x.empty)?.slot) || 1;
     rerender(box, [
-      panelHeader('傀儡・三槽同步與修復', 'puppet', d.guide, renderPuppet),
+      panelHeader('傀儡＆身外化身・三槽同步與修復', 'puppet', d.guide, renderPuppet),
       guideBox('puppet', d.guide),
+      d.pet?.active ? h('div', { class: 'puppet-card' }, [
+        h('p', { class: 'note' }, `【輔助化身】${d.pet.active.name}${d.pet.active.isLiuji ? '（六魔全效啟用中）' : ''}｜已收錄靈寵 ${d.pet.count || 0} 隻`),
+      ]) : null,
       h('div', { class: 'puppet-card' }, [
         h('div', { class: 'card-row' }, [
           h('span', null, `模式：${d.avatarMode}｜陣型：${d.formation}`),
@@ -1446,12 +1467,16 @@
             invGear.map((it) => h('option', { value: it.key }, `${it.name}（${EQUIP_SLOT_LABEL[it.slot] || it.slot}${it.reqName ? `・${it.reqName}` : ''}）`)))
           : null;
         const qNext = s.quhun?.next;
+        const healCmd = s.isAvatar ? `avatar heal ${s.slot}` : `puppet repair ${s.slot}`;
+        const recallCmd = s.isAvatar ? `avatar recall ${s.slot}` : `deploy recall ${s.slot}`;
+        const equipCmd = (val) => (s.isAvatar ? `avatar equip ${s.slot} ${val}` : `puppet equip ${s.slot} ${val}`);
+        const unequipCmd = (sl) => (s.isAvatar ? `avatar unequip ${s.slot} ${sl}` : `puppet unequip ${s.slot} ${sl}`);
         return h('li', { class: 'puppet-card' }, [
           h('div', { class: 'card-row' }, [
             h('b', null, `第 ${s.slot} 槽：${s.name}（L${s.level}）`),
             h('div', { class: 'btn-group' }, [
-              s.hp < s.maxHp ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`puppet repair ${s.slot}`) }, `修復`) : null,
-              h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`deploy recall ${s.slot}`) }, '收回'),
+              s.hp < s.maxHp ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(healCmd) }, '修復') : null,
+              h('button', { type: 'button', class: 'mini-btn', onclick: () => send(recallCmd) }, '收回'),
             ].filter(Boolean)),
           ]),
           h('div', { class: 'track puppet-hp', role: 'progressbar', 'aria-valuenow': String(s.pct), 'aria-valuemin': '0', 'aria-valuemax': '100' },
@@ -1465,15 +1490,28 @@
             const eq = s.equip?.[sl];
             return eq ? h('button', {
               type: 'button', class: 'mini-chip', title: `點擊卸下${eq.name}`,
-              onclick: () => send(`puppet unequip ${s.slot} ${sl}`),
+              onclick: () => send(unequipCmd(sl)),
             }, `${lbl}:${eq.name} ✕`) : null;
           }).filter(Boolean)),
           eqSel ? h('div', { class: 'card-row' }, [
             eqSel,
-            h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`puppet equip ${s.slot} ${eqSel.value}`) }, '給裝備'),
+            h('button', { type: 'button', class: 'mini-btn', onclick: () => send(equipCmd(eqSel.value)) }, '給裝備'),
           ]) : null,
         ].filter(Boolean));
       })),
+      h('h3', { class: 'sub-title' }, `身外化身名冊（${avatars.length}｜${d.avatarUnlocked ? '已開啟掌門煉化' : '未開啟'}）`),
+      !d.avatarUnlocked ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('avatar refine 曲魂') }, '分魂煉化曲魂') : null,
+      avatars.length ? h('ul', { class: 'list' }, avatars.map((av) => h('li', { class: 'puppet-card compact' }, [
+        h('div', { class: 'card-row' }, [
+          h('span', null, `【化身】${av.name}（L${av.level}・HP ${av.hp}/${av.maxHp}）`),
+          h('div', { class: 'btn-group' }, [
+            av.deployed
+              ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`avatar recall ${av.deployedSlot}`) }, `收回(${av.deployedSlot})`)
+              : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`avatar deploy ${firstEmpty} ${av.name}`) }, '部署'),
+            av.protoId !== 'quhun' ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`avatar release ${av.name}`) }, '釋放') : null,
+          ].filter(Boolean)),
+        ]),
+      ]))) : empty('尚未煉化任何身外化身。'),
       d.healPaths?.length ? h('p', { class: 'note' }, `回血途徑：${d.healPaths.join('／')}`) : null,
     ].filter(Boolean));
   }

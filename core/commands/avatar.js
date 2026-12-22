@@ -33,8 +33,8 @@ export default [
     name: 'avatar',
     aliases: ['化身', '身外化身'],
     free: true,
-    usage: 'avatar [status|refine 曲魂|capture <掌門名>|deploy <1-3> <名>|recall <1-3>|release <名>]',
-    help: '身外化身系統：先達 L230+ 並習得《大衍決》或《玄陰經》（或持有《玄陰煉屍秘卷》／分魂玉簡）執行 avatar refine 曲魂；之後擊殺掌門可 avatar capture <名> 收服為身外化身，並共用三格部署槽。部署期間原駐地停刷，解除部署即刻歸位重生。',
+    usage: 'avatar [status|refine 曲魂|capture <掌門名>|deploy <1-3> <名>|recall <1-3>|equip <槽|名> <裝備>|unequip <槽|名> <部位|all>|heal <槽|名|all>|release <名>]',
+    help: '身外化身系統：先達 L230+ 並習得《大衍決》或《玄陰經》（或持有《玄陰煉屍秘卷》／分魂玉簡）執行 avatar refine 曲魂；之後擊殺掌門可 avatar capture <名> 收服為身外化身，並共用三格部署槽。部署期間原駐地停刷、房間顯示【化身】<掌門名> 並可協戰／穿裝／回血，解除部署即刻歸位重生。',
     fn(me, arg, w) {
       const f = ensureAvatarState(me);
       const raw = String(arg || '').trim();
@@ -46,14 +46,40 @@ export default [
         const list = Object.values(f.avatars);
         const lines = [
           `{HIM}══════ 身外化身名冊（${f.avatarUnlocked ? '已開啟掌門煉化權限' : '未開啟：請先 avatar refine 曲魂'}）══════{NOR}`,
-          `  已煉化化身（${list.length}）：${list.map((a) => `【化身】${a.name}(L${a.baseLevel || 1})`).join('、') || '（空）'}`,
+          `  已煉化化身（${list.length}）：${list.map((a) => `【化身】${a.name}(L${Math.max(a.baseLevel || 1, w.d?.fanren?.levelOf?.(me) || 1)} HP ${a.hp}/${a.maxHp})`).join('、') || '（空）'}`,
           `  三格部署槽：${[0, 1, 2].map((i) => {
             const s = f.slots[i];
-            return `[${i + 1}] ${s ? (s.kind === 'avatar' ? `【化身】${s.name}` : s.name || s.unit) : '空'}`;
+            return `[${i + 1}] ${s ? (s.kind === 'avatar' ? `【化身】${s.name}(HP ${s.hp}/${s.maxHp})` : s.name || s.unit) : '空'}`;
           }).join(' ｜ ')}`,
-          '  指令：avatar refine 曲魂｜avatar capture <掌門名>｜avatar deploy <1-3> <名>｜avatar recall <1-3>｜avatar release <名>',
+          '  指令：avatar refine 曲魂｜avatar capture <掌門名>｜avatar deploy <1-3> <名>｜avatar recall <1-3>｜avatar equip/unequip/heal｜avatar release <名>',
         ];
         return me.tell(lines.join('\n') + '\n');
+      }
+
+      if (/^(equip|裝備|装备|穿戴)$/i.test(head)) {
+        if (parts.length < 3) return me.tell('用法：avatar equip <槽|名> <裝備>\n');
+        const r = w.d?.fanren?.equipPuppet?.(me, parts[1], parts.slice(2).join(' '));
+        if (!r) return me.tell('化身裝備系統尚未就緒。\n');
+        return me.tell((r.ok ? r.msg : r.error) + '\n');
+      }
+
+      if (/^(unequip|卸下|脫下|脱下)$/i.test(head)) {
+        if (parts.length < 3) return me.tell('用法：avatar unequip <槽|名> <部位|all>\n');
+        const r = w.d?.fanren?.unequipPuppet?.(me, parts[1], parts.slice(2).join(' '));
+        if (!r) return me.tell('化身裝備系統尚未就緒。\n');
+        return me.tell((r.ok ? r.msg : r.error) + '\n');
+      }
+
+      if (/^(heal|repair|修復|修复|回血|補血|补血)$/i.test(head)) {
+        const r = w.d?.fanren?.repairPuppet?.(me, rest || 'all');
+        if (!r) return me.tell('化身修復系統尚未就緒。\n');
+        return me.tell((r.ok ? r.msg : r.error) + '\n');
+      }
+
+      if (/^(inspect|view|詳情)$/i.test(head)) {
+        const t = w.d?.fanren?._resolvePuppetSlot?.(me, rest);
+        if (!t) return me.tell(`找不到已部署的化身或傀儡「${rest}」。\n`);
+        return me.tell(w.d.fanren.inspectPuppetText(me, t.idx));
       }
 
       if (/^(refine|煉化|炼化)$/i.test(head)) {
@@ -126,21 +152,36 @@ export default [
         }
         const old = f.slots[slotIdx];
         if (old?.kind === 'avatar' && old.protoId !== av.protoId) {
-          try { w.respawnProtoAtHome?.(old.protoId); } catch { /* 選配 */ }
+          w.d?.fanren?._syncAvatarSlot?.(me, old);
+          try { if (old.protoId !== 'quhun') w.respawnProtoAtHome?.(old.protoId); } catch { /* 選配 */ }
+        } else if (old && old.kind !== 'avatar') {
+          w.d?.fanren?._returnSlotEquip?.(me, old);
         }
+        const effLv = Math.max(Number(av.baseLevel) || 1, Number(w.d?.fanren?.levelOf?.(me) || me.level || 1));
+        const maxHp = w.d?.fanren?.avatarScaledMaxHp
+          ? Math.max(Number(av.maxHp) || 1000, w.d.fanren.avatarScaledMaxHp(me, av, effLv, av.equip || {}))
+          : Math.max(1000, Number(av.maxHp) || effLv * 20);
+        const hp = Math.max(0, Math.min(maxHp, Number.isFinite(Number(av.hp)) ? Number(av.hp) : maxHp));
         f.slots[slotIdx] = {
           kind: 'avatar',
           unit: av.protoId,
+          id: av.protoId,
           protoId: av.protoId,
           name: av.name,
-          mode: '攻伐',
-          hp: av.hp,
-          maxHp: av.maxHp,
-          baseLevel: av.baseLevel,
-          equip: av.equip || {},
+          homeRoom: av.homeRoom || null,
+          family: av.family || null,
+          skills: { ...(av.skills || {}) },
+          mode: f.avatarMode || '攻伐',
+          hp,
+          maxHp,
+          baseLevel: Number(av.baseLevel) || 1,
+          level: effLv,
+          equip: av.equip && typeof av.equip === 'object' ? { ...av.equip } : {},
         };
+        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch { /* 選配 */ }
         try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
-        return me.tell(`{HIG}已將【化身】${av.name} 部署至第 ${slotIdx + 1} 槽！${av.protoId !== 'quhun' ? '（部署期間原駐地停刷）' : ''}{NOR}\n`);
+        try { w.d?.login?.sendRoom?.(me); } catch { /* 選配 */ }
+        return me.tell(`{HIG}已將【化身】${av.name}（L${effLv}，HP ${hp}/${maxHp}）部署至第 ${slotIdx + 1} 槽！${av.protoId !== 'quhun' ? '（部署期間原駐地停刷）' : ''}{NOR}\n`);
       }
 
       if (/^(recall|收回|解除)$/i.test(head)) {
@@ -148,29 +189,46 @@ export default [
         if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 2) return me.tell('用法：avatar recall <1-3>\n');
         const slot = f.slots[slotIdx];
         if (!slot) return me.tell(`第 ${slotIdx + 1} 槽目前為空。\n`);
+        if (slot.kind === 'avatar' && slot.protoId) {
+          w.d?.fanren?._syncAvatarSlot?.(me, slot);
+        } else {
+          w.d?.fanren?._returnSlotEquip?.(me, slot);
+        }
         f.slots[slotIdx] = null;
         if (slot.kind === 'avatar' && slot.protoId && slot.protoId !== 'quhun') {
           try { w.respawnProtoAtHome?.(slot.protoId); } catch { /* 選配 */ }
         }
+        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch { /* 選配 */ }
         try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
-        return me.tell(`{CYN}已收回第 ${slotIdx + 1} 槽【${slot.name || slot.unit}】${slot.kind === 'avatar' && slot.protoId !== 'quhun' ? '，原掌門已解除鎖定並歸位駐地重生。' : '。'}{NOR}\n`);
+        try { w.d?.login?.sendRoom?.(me); } catch { /* 選配 */ }
+        return me.tell(`{CYN}已收回第 ${slotIdx + 1} 槽【${slot.kind === 'avatar' ? `化身・${slot.name}` : (slot.name || slot.unit)}】${slot.kind === 'avatar' && slot.protoId !== 'quhun' ? '，原掌門已解除鎖定並歸位駐地重生。' : '。'}{NOR}\n`);
       }
 
       if (/^(release|釋放)$/i.test(head)) {
         const av = findAvatarByRef(f, rest);
         if (!av) return me.tell(`化身名冊中找不到「${rest}」。\n`);
+        const returned = [];
         for (let i = 0; i < 3; i++) {
-          if (f.slots[i]?.kind === 'avatar' && f.slots[i].protoId === av.protoId) f.slots[i] = null;
+          if (f.slots[i]?.kind === 'avatar' && f.slots[i].protoId === av.protoId) {
+            if (w.d?.fanren?._returnSlotEquip) returned.push(...w.d.fanren._returnSlotEquip(me, f.slots[i]));
+            f.slots[i] = null;
+          }
+        }
+        if (av.equip && Object.keys(av.equip).length && w.d?.fanren?._returnSlotEquip) {
+          returned.push(...w.d.fanren._returnSlotEquip(me, av));
         }
         delete f.avatars[av.protoId];
         if (av.protoId !== 'quhun') {
           try { w.respawnProtoAtHome?.(av.protoId); } catch { /* 選配 */ }
         }
+        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch { /* 選配 */ }
         try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
-        return me.tell(`{CYN}已釋放身外化身【${av.name}】，原駐地重生鎖定已解除。{NOR}\n`);
+        if (returned.length) try { w.d?.ui?.push?.(me, 'inv'); } catch { /* 選配 */ }
+        try { w.d?.login?.sendRoom?.(me); } catch { /* 選配 */ }
+        return me.tell(`{CYN}已釋放身外化身【${av.name}】${returned.length ? `（退回裝備：${returned.join('、')}）` : ''}，原駐地重生鎖定已解除。{NOR}\n`);
       }
 
-      return me.tell('用法：avatar [status|refine 曲魂|capture <掌門名>|deploy <1-3> <名>|recall <1-3>|release <名>]\n');
+      return me.tell('用法：avatar [status|refine 曲魂|capture <掌門名>|deploy <1-3> <名>|recall <1-3>|equip <槽|名> <裝備>|unequip <槽|名> <部位|all>|heal <槽|名|all>|release <名>]\n');
     },
   },
 ];

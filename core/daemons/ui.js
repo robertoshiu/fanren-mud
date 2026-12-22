@@ -12,7 +12,7 @@ import { RENJIE_MAINLINE, renjieChapterTitle } from '../content/renjie-stories.j
 import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-stories.js';
 import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
 import * as XIANJIE_STORIES from '../content/xianjie-stories.js';
-import { DIANFENG_TIERS, PARTNER_ACTIVE_LIMIT, PARTNER_EQUIP_SLOTS, PARTNER_WOMEN, PARTNER_WOMAN_BY_ID } from './partner.js';
+import { DIANFENG_TIERS, PARTNER_ACTIVE_LIMIT, PARTNER_EQUIP_SLOTS, PARTNER_WOMEN, PARTNER_WOMAN_BY_ID, ROOT_LABELS } from './partner.js';
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'shop', 'map'];
 // 純靈界任務面板的十一個板塊分類（依規格 v2.1 十一大板塊；與世界觀／板塊傳送一致）。
@@ -849,10 +849,12 @@ export default {
       const mul = b.tier >= 2 ? (Number(rec.mul) || Number(def.mul) || 1) : 1;
       const pct = tierInfo ? Math.round(tierInfo.pct * 100 * mul * (isActive ? 1 : 0.30) * 10) / 10 : 0;
       const g = P.gearBonusOf?.(rec) || { dmg: 0, ac: 0, count: 0 };
+      const roots = (def.roots || []).map((k) => ({ key: k, label: ROOT_LABELS[k] || k }));
       return {
         id, name: baseName(def.name), title: def.title || '道侶',
         pool: def.xianjie ? 'xianjie' : def.lingjie ? 'lingjie' : 'renjie',
         level: rec.level || def.level, mul: def.mul, body: def.body || '',
+        roots,
         style: style?.style || null, skill: style?.skill || null, skillTree: style?.skillTree || [],
         passive: style?.passive || null, pct, equip, gear: g, active: isActive,
       };
@@ -863,6 +865,7 @@ export default {
       id: def.id, name: baseName(def.name), title: def.title || '',
       pool: def.xianjie ? 'xianjie' : def.lingjie ? 'lingjie' : 'renjie',
       level: def.level, mul: def.mul, body: def.body || '', room: def.room || '',
+      roots: (def.roots || []).map((k) => ({ key: k, label: ROOT_LABELS[k] || k })),
       style: def.style || null, skill: def.skill || null, requireFlag: def.requireFlag || null,
       recruited: !!s.roster[def.id], active: s.active.includes(def.id),
     }));
@@ -875,8 +878,22 @@ export default {
         stats: I ? I.stats(it) : '',
       };
     });
+    const rawEff = P.effectiveRoots ? P.effectiveRoots(p) : null;
+    const effectiveRoots = rawEff ? {
+      elements: [...(rawEff.elements || [])],
+      counts: Object.fromEntries(rawEff.counts || []),
+      hasFiveElements: !!rawEff.hasFiveElements,
+      missingFive: rawEff.missingFive || [],
+      missingFiveKeys: rawEff.missingFiveKeys || [],
+      resonances: rawEff.resonances || [],
+      bothArts: !!rawEff.bothArts,
+    } : null;
     return {
       learned: !!s.learned,
+      yinlongLearned: !!s.yinlongLearned,
+      bothArts: !!(s.learned && s.yinlongLearned),
+      cultivateRateBonus: P.cultivateRateBonus ? P.cultivateRateBonus(p) : 0,
+      effectiveRoots,
       tier: b.tier,
       tierName: b.tierName || '未入門',
       tiers: DIANFENG_TIERS.map((t) => ({ ...t })),
@@ -892,7 +909,34 @@ export default {
     };
   },
 
-  // ---------- 傀儡 ----------
+  // ---------- 靈寵／六極化身 ----------
+  pet(p) {
+    const P = this.world.d.pet;
+    const activeId = p?.petActive || null;
+    const pets = p?.pets && typeof p.pets === 'object' ? p.pets : {};
+    const active = activeId ? pets[activeId] || null : null;
+    const liuji = pets.pet_liuji || null;
+    return {
+      activeId,
+      active: active ? {
+        id: activeId,
+        name: active.name || activeId,
+        stage: active.stage || 'renjie',
+        level: active.level || 1,
+        isLiuji: activeId === 'pet_liuji',
+      } : null,
+      liuji: liuji ? {
+        id: 'pet_liuji',
+        name: liuji.stage === 'xianjie' ? '六極真魔相' : (liuji.name || '六極化身'),
+        stage: liuji.stage || 'renjie',
+        active: activeId === 'pet_liuji',
+      } : null,
+      count: Object.keys(pets).length,
+      canCondenseLiuji: !!P?.condenseLiuji,
+    };
+  },
+
+  // ---------- 傀儡／身外化身 ----------
   puppet(p) {
     const w = this.world;
     const F = w.d.fanren;
@@ -903,21 +947,48 @@ export default {
     const eqLabels = ['weapon', 'body', 'head', 'feet', 'hands', 'accessory'];
     const slots = f.slots.map((s, i) => {
       if (!s) return { slot: i + 1, empty: true };
+      const isAv = s.kind === 'avatar';
       const pct = Math.max(0, Math.min(100, Math.round((s.hp / Math.max(1, s.maxHp)) * 100)));
       const equip = {};
       for (const sl of eqLabels) equip[sl] = s.equip?.[sl] ? { name: s.equip[sl].name, slot: sl } : null;
       const g = F.puppetGearBonus?.(s) || { dmg: 0, ac: 0, count: 0 };
-      const isQuhun = s.unit === 'quhun';
+      const isQuhun = s.unit === 'quhun' && !isAv;
       return {
-        slot: i + 1, empty: false, unit: s.unit, name: s.name,
+        slot: i + 1, empty: false, unit: s.unit, protoId: s.protoId || null,
+        kind: isAv ? 'avatar' : (s.kind || 'puppet'), isAvatar: isAv,
+        name: isAv && !String(s.name || '').startsWith('【化身】') ? `【化身】${s.name}` : s.name,
+        rawName: s.name,
         level: s.level || F.levelOf(p), hp: s.hp, maxHp: s.maxHp, pct,
         repairCost: F.repairCostOf?.(p, s) || 0,
         equip, gear: g, isQuhun,
         quhun: isQuhun && R ? { info: R.quhunInfo(p), next: R.quhunNextInfo(p) } : null,
       };
     });
+    const avatars = Object.values(f.avatars || {}).filter(Boolean).map((av) => {
+      const deployedIdx = f.slots.findIndex((s) => s && s.kind === 'avatar' && s.protoId === av.protoId);
+      const effLv = Math.max(Number(av.baseLevel) || 1, F.levelOf(p) || 1);
+      const equip = {};
+      for (const sl of eqLabels) equip[sl] = av.equip?.[sl] ? { name: av.equip[sl].name, slot: sl } : null;
+      const g = F.puppetGearBonus?.({ equip: av.equip }) || { dmg: 0, ac: 0, count: 0 };
+      const hp = Number.isFinite(Number(av.hp)) ? Number(av.hp) : (Number(av.maxHp) || effLv * 20);
+      const maxHp = Math.max(1, Number(av.maxHp) || effLv * 20);
+      return {
+        protoId: av.protoId,
+        name: av.name,
+        baseLevel: Number(av.baseLevel) || 1,
+        level: effLv,
+        hp, maxHp,
+        pct: Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100))),
+        homeRoom: av.homeRoom || null,
+        family: av.family || null,
+        deployed: deployedIdx >= 0,
+        deployedSlot: deployedIdx >= 0 ? deployedIdx + 1 : null,
+        equip, gear: g,
+        skills: { ...(av.skills || {}) },
+      };
+    });
     const choices = (F.unitChoices?.(p) || []).map((u) => {
-      const deployed = f.slots.some((s) => s?.unit === u.id);
+      const deployed = f.slots.some((s) => s?.unit === u.id && s?.kind !== 'avatar');
       return {
         id: u.id, name: u.name, minLevel: u.minLevel || 1,
         tier: u.tier || '', deployed,
@@ -935,13 +1006,16 @@ export default {
     });
     return {
       avatarMode: f.avatarMode || '攻伐',
+      avatarUnlocked: !!f.avatarUnlocked,
+      avatars,
+      pet: this.pet(p),
       formation: F.puppetFormation?.(p) || '重斬',
       passiveHint: F.puppetPassiveHint?.(p) || '',
       slots,
       choices,
       invGear,
       quhun: R ? { info: R.quhunInfo(p), next: R.quhunNextInfo(p) } : null,
-      healPaths: ['脫戰自然緩回（每心跳 8%）', '安全區／打坐快速修復（20%）', '主動修復 puppet repair（靈石／丹藥補滿）'],
+      healPaths: ['脫戰自然緩回（每心跳 8%）', '安全區／打坐快速修復（20%）', '主動修復 puppet repair／avatar heal（靈石／丹藥補滿）'],
       guide: w.d.guide?.sanjieTopicText?.('puppet') || '',
     };
   },
@@ -955,9 +1029,25 @@ export default {
     if (panel === 'fabao') return this.fabao(p);
     if (panel === 'partner') return this.partner(p);
     if (panel === 'puppet') return this.puppet(p);
+    if (panel === 'pet') return this.pet(p);
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
     return null;
+  },
+
+  buildState(p) {
+    return {
+      inv: this.inv(p),
+      skills: this.skills(p),
+      quest: this.quest(p),
+      sects: this.sects(p),
+      fabao: this.fabao(p),
+      partner: this.partner(p),
+      puppet: this.puppet(p),
+      pet: this.pet(p),
+      shop: this.shop(p),
+      map: this.map(p),
+    };
   },
 
   // 只送網頁客戶端（conn.panels 為真）；force 時不管有沒有變都送

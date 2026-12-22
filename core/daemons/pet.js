@@ -435,7 +435,7 @@ export default {
     const rng = this.world?.rng;
     if (rng?.chance ? !rng.chance(chance) : Math.random() >= chance) return false;
     if (!t.debuffs || typeof t.debuffs !== 'object') t.debuffs = {};
-    t.debuffs.liujiSeal = { defPenalty: 0.15, rounds: 1 };
+    t.debuffs.liujiSeal = { defPenalty: 0.15, rounds: 1, appliedAt: this.world?.pulses || 0 };
     t.busy = Math.max(Number(t.busy) || 0, 1);
     const msg = `{HIM}【四魔禁制】{NOR}六極化身陣紋落向${t.name}，防禦下降 15% 且出手延遲 1 回合！\n`;
     if (combat?.msg && a.room?.()) combat.msg(a.room(), msg.trim(), a, t);
@@ -467,15 +467,13 @@ export default {
   outgoingMultiplier(a, t, cat) {
     if (!a?.isPlayer) return 1;
     const lj = this._activeLiuji(a);
-    const baseLiuji = lj ? (lj.stage === 'xianjie' ? 1.28 : 1.18) : 1;
-    const sealBonus = t?.debuffs?.liujiSeal ? 1.15 : 1;
-    if (lj) return baseLiuji * sealBonus;
+    if (lj) return lj.stage === 'xianjie' ? 1.28 : 1.18;
     const b = this.bonus(a);
-    if (!b) return sealBonus;
+    if (!b) return 1;
     const isSpell = cat === 'spells';
     const base = 1 + (isSpell ? b.skillPct : b.atkPct);
     const ct = Number(this.counterMultiplier(a, t, cat)) || 1;
-    return base * (ct > 0 ? ct : 1) * sealBonus;
+    return base * (ct > 0 ? ct : 1);
   },
 
   incomingMultiplier(t, a, opts = {}) {

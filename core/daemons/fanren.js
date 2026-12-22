@@ -493,6 +493,32 @@ const fanrenDaemon = {
     while (f.slots.length < 3) f.slots.push(null);
     f.slots = f.slots.slice(0, 3).map((s) => {
       if (!s || typeof s !== 'object') return null;
+      if (s.kind === 'avatar' && s.protoId) {
+        const av = f.avatars?.[s.protoId] || null;
+        const equip = s.equip && typeof s.equip === 'object' && !Array.isArray(s.equip) ? s.equip : (av?.equip || {});
+        const baseLv = Math.max(1, Math.floor(asNumber(s.baseLevel ?? av?.baseLevel, 1)));
+        const effLv = Math.max(baseLv, this.levelOf(p) || 1);
+        const baseMaxHp = Math.max(1, Math.floor(asNumber(s.maxHp ?? av?.maxHp, effLv * 20)));
+        const maxHp = Math.max(baseMaxHp, this.avatarScaledMaxHp(p, { ...s, baseLevel: baseLv, equip }, effLv, equip));
+        const prevHp = Math.floor(asNumber(s.hp ?? av?.hp, maxHp));
+        const hp = Math.max(0, Math.min(maxHp, prevHp));
+        return {
+          kind: 'avatar',
+          unit: s.protoId,
+          id: s.protoId,
+          protoId: s.protoId,
+          name: s.name || av?.name || s.protoId,
+          baseLevel: baseLv,
+          level: effLv,
+          hp,
+          maxHp,
+          equip,
+          skills: { ...(av?.skills || {}), ...(s.skills || {}) },
+          homeRoom: s.homeRoom ?? av?.homeRoom ?? null,
+          family: s.family ?? av?.family ?? null,
+          mode: s.mode || f.avatarMode || '攻伐',
+        };
+      }
       const u = resolveUnitEntry(s.unit || s.id || s.name);
       if (!u) return null;
       const qh = u.id === 'quhun' ? this.world?.d?.renjie?.quhunInfo?.(p) : null;
@@ -1147,6 +1173,83 @@ const fanrenDaemon = {
     return want;
   },
 
+  // v136 掌門「身外化身」：生命縮放、名冊回寫、協戰出招與替劫承傷。
+  avatarScaledMaxHp(p, avOrSlot, effLv = null, equip = null) {
+    const L = Math.max(1, Math.round(Number(effLv) || Number(avOrSlot?.level) || Number(avOrSlot?.baseLevel) || this.levelOf(p) || 1));
+    const base = Math.max(1000, L * 20);
+    const g = this.puppetGearBonus({ equip: equip || avOrSlot?.equip || {} });
+    return Math.max(1, base + (g.hp || 0) + (g.ac || 0) * 18);
+  },
+
+  _syncAvatarSlot(p, slot) {
+    if (!p?.fanren || !slot || slot.kind !== 'avatar' || !slot.protoId) return;
+    p.fanren.avatars ||= {};
+    const prev = p.fanren.avatars[slot.protoId];
+    p.fanren.avatars[slot.protoId] = {
+      ...(prev || {}),
+      protoId: slot.protoId,
+      name: slot.name || prev?.name || slot.protoId,
+      homeRoom: slot.homeRoom ?? prev?.homeRoom ?? null,
+      family: slot.family ?? prev?.family ?? null,
+      skills: { ...(prev?.skills || {}), ...(slot.skills || {}) },
+      baseLevel: Number(slot.baseLevel ?? prev?.baseLevel ?? slot.level) || 1,
+      hp: Math.max(0, Number(slot.hp) || 0),
+      maxHp: Math.max(1, Number(slot.maxHp) || 1000),
+      equip: slot.equip && typeof slot.equip === 'object' ? { ...slot.equip } : {},
+    };
+  },
+
+  avatarAuto(p, target, combat) {
+    const f = this.ensure(p);
+    if (!target || target.dead || target.unconscious > 0 || target.room() !== p.room()) return [];
+    const mode = f.avatarMode || '攻伐';
+    const out = [];
+    for (let i = 0; i < (f.slots || []).length; i++) {
+      const s = f.slots[i];
+      if (!s || s.kind !== 'avatar' || !s.protoId) continue;
+      if ((s.hp || 0) <= 0) {
+        out.push({ skip: true, protoId: s.protoId, msg: `{CYN}【化身】${s.name}真元耗盡，暫退回神識海溫養。{NOR}` });
+        continue;
+      }
+      const effLv = Math.max(Number(s.level) || Number(s.baseLevel) || 1, this.levelOf(p) || 1);
+      const skillEntries = Object.entries(s.skills || {}).filter(([, v]) => Number(v) > 0);
+      const topSkill = skillEntries.sort((a, b) => Number(b[1]) - Number(a[1]))[0];
+      const topSkillLv = topSkill ? Number(topSkill[1]) : effLv;
+      const g = this.puppetGearBonus(s);
+      let base = Math.max(80, Math.round(effLv * 2.2 + topSkillLv * 1.1 + g.dmg * 1.6));
+      if (g.dmgPct > 0) base = Math.round(base * (1 + Math.min(0.6, g.dmgPct / 100)));
+      if (mode === '替劫') base = Math.round(base * 0.7);
+      const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
+      const dmg = Math.max(1, Math.round(mitigated));
+      const skillName = topSkill ? (this.world?.d?.skills?.name?.(topSkill[0]) || topSkill[0]) : '護身法術';
+      const cat = this.world?.d?.skills?.def?.(topSkill?.[0])?.cats?.[0] || 'spells';
+      out.push({
+        protoId: s.protoId,
+        name: s.name,
+        slot: i + 1,
+        cat,
+        dmg,
+        msg: `{HIC}【化身】${s.name}{NOR}（第 ${i + 1} 槽・L${effLv}）運轉「${skillName}」，化出靈光直擊「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！`,
+      });
+    }
+    return out;
+  },
+
+  avatarIntercept(p, incoming) {
+    const f = this.ensure(p);
+    if ((f.avatarMode || '攻伐') !== '替劫') return null;
+    const dmg = Math.max(0, Math.round(Number(incoming) || 0));
+    if (dmg <= 0) return null;
+    for (const s of (f.slots || [])) {
+      if (!s || s.kind !== 'avatar' || (s.hp || 0) <= 0) continue;
+      const want = Math.max(1, Math.min(s.hp, Math.round(dmg * 0.25)));
+      s.hp -= want;
+      this._syncAvatarSlot(p, s);
+      return { name: s.name, protoId: s.protoId, absorbed: want };
+    }
+    return null;
+  },
+
   // v118：全階段傀儡譜系戰鬥掛鉤（魔晶傀儡攻防陣型／紫血傀儡反傷／元後傀儡）。
   deployedUnitIds(p) {
     const f = this.ensure(p);
@@ -1219,7 +1322,9 @@ const fanrenDaemon = {
       (u && s.unit === u.id) ||
       s.unit === low ||
       s.id === low ||
+      String(s.protoId || '').toLowerCase() === low ||
       s.name === raw ||
+      `【化身】${s.name}` === raw ||
       (s.name || '').includes(raw)
     ));
     return idx >= 0 ? { f, idx, slot: f.slots[idx] } : null;
@@ -1241,7 +1346,7 @@ const fanrenDaemon = {
   equipPuppet(p, slotRef, itemRef) {
     const f = this.ensure(p);
     const target = this._resolvePuppetSlot(p, slotRef);
-    if (!target) return { ok: false, error: `找不到已部署的傀儡「${slotRef}」；先 deploy 部署至第 1–3 槽。` };
+    if (!target) return { ok: false, error: `找不到已部署的傀儡或化身「${slotRef}」；先 deploy 部署至第 1–3 槽。` };
     const { idx, slot } = target;
     const rawItem = String(itemRef || '').trim();
     let it = null;
@@ -1265,7 +1370,7 @@ const fanrenDaemon = {
     const puppetRealm = realmIndexOfLevel(effLv);
     if (puppetRealm < need) {
       const needName = REALMS[need]?.name || `境界${need}`;
-      return { ok: false, error: `傀儡境界不足（需${needName}期；${slot.name}目前 L${effLv}），${it.name}已留在背包中。` };
+      return { ok: false, error: `境界不足（需${needName}期；${slot.name}目前 L${effLv}），${it.name}已留在背包中。` };
     }
     slot.equip ||= {};
     let returned = null;
@@ -1278,32 +1383,36 @@ const fanrenDaemon = {
     snap.equipped = null;
     it.moveTo?.(null);
     slot.equip[equipSlot] = snap;
-    const u = resolveUnitEntry(slot.unit || slot.id);
+    const isAv = slot.kind === 'avatar';
+    const u = isAv ? null : resolveUnitEntry(slot.unit || slot.id);
     const oldMax = slot.maxHp || 1;
-    slot.maxHp = this.puppetScaledMaxHp(p, u, effLv, slot.equip);
+    slot.maxHp = isAv ? this.avatarScaledMaxHp(p, slot, effLv, slot.equip) : this.puppetScaledMaxHp(p, u, effLv, slot.equip);
     slot.hp = Math.min(slot.maxHp, Math.round((slot.hp / oldMax) * slot.maxHp));
+    if (isAv) this._syncAvatarSlot(p, slot);
     this.syncPuppetEntities(p);
     this.world?.d?.ui?.push?.(p, 'puppet');
     this.world?.d?.ui?.push?.(p, 'inv');
     const slotLabel = ({ weapon: '武器', body: '身甲', head: '頭冠', feet: '靴履', hands: '護手', accessory: '飾品' })[equipSlot] || equipSlot;
-    return { ok: true, slot: idx + 1, part: equipSlot, item: it.name, returned, msg: `已為第 ${idx + 1} 槽【${slot.name}】裝備【${slotLabel}】${it.name}${returned ? `（原${returned}已退回背包）` : ''}；目前 HP ${slot.hp}/${slot.maxHp}。` };
+    return { ok: true, slot: idx + 1, part: equipSlot, item: it.name, returned, msg: `已為第 ${idx + 1} 槽${isAv ? `【化身】${slot.name}` : `【${slot.name}】`}裝備【${slotLabel}】${it.name}${returned ? `（原${returned}已退回背包）` : ''}；目前 HP ${slot.hp}/${slot.maxHp}。` };
   },
 
   unequipPuppet(p, slotRef, partRef) {
     const target = this._resolvePuppetSlot(p, slotRef);
-    if (!target) return { ok: false, error: `找不到已部署的傀儡「${slotRef}」。` };
+    if (!target) return { ok: false, error: `找不到已部署的傀儡或化身「${slotRef}」。` };
     const { idx, slot } = target;
     slot.equip ||= {};
+    const isAv = slot.kind === 'avatar';
     const raw = String(partRef || '').trim().toLowerCase();
     if (/^(all|全部)$/.test(raw)) {
       const names = this._returnSlotEquip(p, slot);
-      const u = resolveUnitEntry(slot.unit || slot.id);
-      slot.maxHp = this.puppetScaledMaxHp(p, u, slot.level || this.levelOf(p), slot.equip);
+      const u = isAv ? null : resolveUnitEntry(slot.unit || slot.id);
+      slot.maxHp = isAv ? this.avatarScaledMaxHp(p, slot, slot.level || this.levelOf(p), slot.equip) : this.puppetScaledMaxHp(p, u, slot.level || this.levelOf(p), slot.equip);
       slot.hp = Math.min(slot.hp, slot.maxHp);
+      if (isAv) this._syncAvatarSlot(p, slot);
       this.syncPuppetEntities(p);
       this.world?.d?.ui?.push?.(p, 'puppet');
       this.world?.d?.ui?.push?.(p, 'inv');
-      return { ok: true, returned: names, msg: names.length ? `已卸下第 ${idx + 1} 槽【${slot.name}】全部裝備：${names.join('、')}，均已退回背包。` : `${slot.name}目前沒有穿戴任何裝備。` };
+      return { ok: true, returned: names, msg: names.length ? `已卸下第 ${idx + 1} 槽${isAv ? `【化身】${slot.name}` : `【${slot.name}】`}全部裝備：${names.join('、')}，均已退回背包。` : `${slot.name}目前沒有穿戴任何裝備。` };
     }
     const partMap = { '武器': 'weapon', '身甲': 'body', '法袍': 'body', '道袍': 'body', '頭冠': 'head', '頭': 'head', '靴履': 'feet', '鞋': 'feet', '靴': 'feet', '護手': 'hands', '飾品': 'accessory', '佩飾': 'accessory' };
     const part = partMap[raw] || (['weapon', 'body', 'head', 'feet', 'hands', 'accessory'].includes(raw) ? raw : null);
@@ -1314,13 +1423,14 @@ const fanrenDaemon = {
     const it = I?.fromJSON ? I.fromJSON(slot.equip[part]) : null;
     delete slot.equip[part];
     if (it) { it.equipped = null; it.moveTo?.(p); }
-    const u = resolveUnitEntry(slot.unit || slot.id);
-    slot.maxHp = this.puppetScaledMaxHp(p, u, slot.level || this.levelOf(p), slot.equip);
+    const u = isAv ? null : resolveUnitEntry(slot.unit || slot.id);
+    slot.maxHp = isAv ? this.avatarScaledMaxHp(p, slot, slot.level || this.levelOf(p), slot.equip) : this.puppetScaledMaxHp(p, u, slot.level || this.levelOf(p), slot.equip);
     slot.hp = Math.min(slot.hp, slot.maxHp);
+    if (isAv) this._syncAvatarSlot(p, slot);
     this.syncPuppetEntities(p);
     this.world?.d?.ui?.push?.(p, 'puppet');
     this.world?.d?.ui?.push?.(p, 'inv');
-    return { ok: true, slot: idx + 1, part, item: it?.name || null, msg: `已卸下第 ${idx + 1} 槽【${slot.name}】的${it?.name || part}，已完整退回背包。` };
+    return { ok: true, slot: idx + 1, part, item: it?.name || null, msg: `已卸下第 ${idx + 1} 槽${isAv ? `【化身】${slot.name}` : `【${slot.name}】`}的${it?.name || part}，已完整退回背包。` };
   },
 
   repairCostOf(p, slot) {
@@ -1341,7 +1451,7 @@ const fanrenDaemon = {
         return hit ? [{ idx: hit.idx, slot: hit.slot }] : [];
       })();
     if (!targets.length) {
-      return isAll ? { ok: true, repaired: 0, msg: '所有已部署傀儡目前皆為滿血，無需修復。' } : { ok: false, error: `找不到已部署的傀儡「${raw}」。` };
+      return isAll ? { ok: true, repaired: 0, msg: '所有已部署傀儡／化身目前皆為滿血，無需修復。' } : { ok: false, error: `找不到已部署的傀儡或化身「${raw}」。` };
     }
     const zone = String(p.room?.()?.zone || '');
     const curLabel = zone.startsWith('w-xianjie-') ? '仙元石／靈石' : '靈石';
@@ -1355,11 +1465,13 @@ const fanrenDaemon = {
       if (pill) {
         pill.moveTo?.(null);
         t.slot.hp = t.slot.maxHp;
+        if (t.slot.kind === 'avatar') this._syncAvatarSlot(p, t.slot);
         fixed.push(`第${t.idx + 1}槽 ${t.slot.name}（消耗 ${pill.name}）`);
       } else if ((p.gold || 0) >= cost) {
         p.gold -= cost;
         totalCost += cost;
         t.slot.hp = t.slot.maxHp;
+        if (t.slot.kind === 'avatar') this._syncAvatarSlot(p, t.slot);
         fixed.push(`第${t.idx + 1}槽 ${t.slot.name}（-${cost} ${curLabel}）`);
       } else {
         return { ok: false, error: `修復【${t.slot.name}】需 ${cost} ${curLabel}（或金創藥／靈元丹），目前持有 ${p.gold || 0}。` };
@@ -1370,7 +1482,7 @@ const fanrenDaemon = {
     this.world?.d?.login?.sendVitals?.(p);
     return {
       ok: true, repaired: fixed.length, cost: totalCost,
-      msg: fixed.length ? `修復完成（HP 已補滿 100%）：${fixed.join('、')}。` : '所選傀儡已為滿血。',
+      msg: fixed.length ? `修復完成（HP 已補滿 100%）：${fixed.join('、')}。` : '所選傀儡／化身已為滿血。',
     };
   },
 
@@ -1387,6 +1499,7 @@ const fanrenDaemon = {
       if (!s || s.hp >= s.maxHp) continue;
       const gain = Math.max(1, Math.round(s.maxHp * pct));
       s.hp = Math.min(s.maxHp, s.hp + gain);
+      if (s.kind === 'avatar') this._syncAvatarSlot(p, s);
       changed++;
     }
     if (changed) {
@@ -1427,16 +1540,25 @@ const fanrenDaemon = {
     const room = p.room();
     for (const [idx, s] of activeSlots) {
       let npc = p.puppetNpcs.find((x) => x.puppetSlot === idx && x.puppetUnit === s.unit);
+      const isAv = s.kind === 'avatar';
+      const dispName = isAv && !String(s.name || '').startsWith('【化身】') ? `【化身】${s.name}` : s.name;
       const pct = Math.max(0, Math.min(100, Math.round((s.hp / Math.max(1, s.maxHp)) * 100)));
+      const desc = isAv
+        ? `${p.name}的身外化身・${dispName}（第 ${idx + 1} 槽，L${s.level || this.levelOf(p)}，HP ${pct}%）。`
+        : `${p.name}的部署傀儡・${dispName}（第 ${idx + 1} 槽，HP ${pct}%）。`;
+      const ids = isAv
+        ? [s.protoId || s.unit, s.name, dispName, 'avatar', '化身', 'puppet', '傀儡', `puppet-${idx + 1}`]
+        : [s.unit, s.name, 'puppet', '傀儡', `puppet-${idx + 1}`];
       if (!npc) {
         npc = new Npc(w, {
-          id: null, name: s.name,
-          ids: [s.unit, s.name, 'puppet', '傀儡', `puppet-${idx + 1}`],
+          id: null, name: dispName,
+          ids,
           gender: 'male', level: s.level || this.levelOf(p),
           flags: ['nosave', 'nokill', 'companion'],
-          desc: `${p.name}的部署傀儡・${s.name}（第 ${idx + 1} 槽，HP ${pct}%）。`,
+          desc,
         });
         npc.isPuppet = true;
+        npc.isAvatar = isAv;
         npc.isCompanion = true;
         npc.puppetSlot = idx;
         npc.puppetUnit = s.unit;
@@ -1450,10 +1572,12 @@ const fanrenDaemon = {
         w.livings.add(npc);
         npc.moveTo(room);
       } else {
-        npc.name = s.name;
+        npc.name = dispName;
+        npc.ids = ids;
+        npc.isAvatar = isAv;
         npc.level = s.level || this.levelOf(p);
         npc.hp = Math.max(1, s.hp);
-        npc.desc = `${p.name}的部署傀儡・${s.name}（第 ${idx + 1} 槽，HP ${pct}%）。`;
+        npc.desc = desc;
         if (npc.room() !== room) npc.moveTo(room);
       }
     }
@@ -1468,19 +1592,23 @@ const fanrenDaemon = {
     const f = this.ensure(p);
     const s = f.slots[idx];
     if (!s) return '該槽位目前是空的。\n';
+    const isAv = s.kind === 'avatar';
+    const dispName = isAv && !String(s.name || '').startsWith('【化身】') ? `【化身】${s.name}` : s.name;
     const pct = Math.max(0, Math.min(100, Math.round((s.hp / Math.max(1, s.maxHp)) * 100)));
     const g = this.puppetGearBonus(s);
     const mode = f.avatarMode || '攻伐';
     const labels = { weapon: '武器', body: '身甲', head: '頭冠', feet: '靴履', hands: '護手', accessory: '飾品' };
     const eqLines = Object.entries(labels).map(([k, lbl]) => `    ${lbl}：${s.equip?.[k]?.name || '（空）'}`);
     return [
-      `{HIC}◎ 傀儡詳情：${s.name}（第 ${idx + 1} 槽）◎{NOR}`,
-      `  歸屬：${p.name}的傀儡｜同步等級：L${s.level || this.levelOf(p)}｜HP：${s.hp}/${s.maxHp}（${pct}%）`,
+      `{HIC}◎ ${isAv ? '身外化身' : '傀儡'}詳情：${dispName}（第 ${idx + 1} 槽）◎{NOR}`,
+      `  歸屬：${p.name}的${isAv ? '身外化身' : '傀儡'}｜同步等級：L${s.level || this.levelOf(p)}｜HP：${s.hp}/${s.maxHp}（${pct}%）`,
       `  模式：${mode}${s.unit === 'mojing' ? `｜陣型：${this.puppetFormation(p)}` : ''}｜裝備加成：攻+${g.dmg}／甲+${g.ac}`,
       '  穿戴裝備：',
       ...eqLines,
-      '  恢復 HP 途徑：① 脫戰自然緩回（每心跳 8%）；② 安全區／打坐快速修復（20%）；③ 主動修復 puppet repair',
-      `  快捷：puppet equip ${idx + 1} <裝備>｜puppet unequip ${idx + 1} <部位>｜puppet repair ${idx + 1}｜recall ${idx + 1}`,
+      '  恢復 HP 途徑：① 脫戰自然緩回（每心跳 8%）；② 安全區／打坐快速修復（20%）；③ 主動修復 puppet repair／avatar heal',
+      isAv
+        ? `  快捷：avatar equip ${idx + 1} <裝備>｜avatar unequip ${idx + 1} <部位>｜avatar heal ${idx + 1}｜avatar recall ${idx + 1}`
+        : `  快捷：puppet equip ${idx + 1} <裝備>｜puppet unequip ${idx + 1} <部位>｜puppet repair ${idx + 1}｜recall ${idx + 1}`,
     ].join('\n') + '\n';
   },
 
@@ -1645,8 +1773,13 @@ const fanrenDaemon = {
       const returned = [];
       for (const s of f.slots) {
         if (!s) continue;
-        had.push(s.name);
-        returned.push(...this._returnSlotEquip(p, s));
+        had.push(s.kind === 'avatar' ? `【化身】${s.name}` : s.name);
+        if (s.kind === 'avatar' && s.protoId) {
+          this._syncAvatarSlot(p, s);
+          if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch { /* 選配 */ } }
+        } else {
+          returned.push(...this._returnSlotEquip(p, s));
+        }
       }
       f.slots = [null, null, null];
       this.syncPuppetEntities(p);
@@ -1659,13 +1792,18 @@ const fanrenDaemon = {
     const i = Number(raw) - 1;
     const s = f.slots[i];
     if (!s) return `第 ${i + 1} 槽是空的，沒有化身可收回。\n`;
-    const returned = this._returnSlotEquip(p, s);
+    const isAv = s.kind === 'avatar' && !!s.protoId;
+    const returned = isAv ? [] : this._returnSlotEquip(p, s);
+    if (isAv) {
+      this._syncAvatarSlot(p, s);
+      if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch { /* 選配 */ } }
+    }
     f.slots[i] = null;
     this.syncPuppetEntities(p);
     this.world?.d?.ui?.push?.(p, 'puppet');
     if (returned.length) this.world?.d?.ui?.push?.(p, 'inv');
     this.world?.d?.login?.sendRoom?.(p);
-    return `已收回第 ${i + 1} 槽的【${s.name}】${returned.length ? `（已退回裝備：${returned.join('、')}）` : ''}；該槽現在是空的。\n`;
+    return `已收回第 ${i + 1} 槽的【${isAv ? `化身・${s.name}` : s.name}】${returned.length ? `（已退回裝備：${returned.join('、')}）` : isAv ? '（裝備已保留於化身名冊）' : ''}；該槽現在是空的。\n`;
   },
 
   // ---------- 靈獸 ----------

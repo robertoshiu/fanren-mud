@@ -404,7 +404,10 @@ export default {
     for (const s of (p.fanren?.slots || [])) {
       if (!s) continue;
       const pct = Math.max(0, Math.min(100, Math.round((s.hp / Math.max(1, s.maxHp)) * 100)));
-      companions.push({ kind: 'puppet', id: s.unit, name: s.name, label: `〈${p.name}〉的${s.name}`, hp: s.hp, maxHp: s.maxHp, pct, level: s.level || 1, cmd: `look ${s.unit}` });
+      const isAv = s.kind === 'avatar';
+      const dispName = isAv && !String(s.name || '').startsWith('【化身】') ? `【化身】${s.name}` : s.name;
+      const ref = isAv ? (s.protoId || s.unit) : s.unit;
+      companions.push({ kind: isAv ? 'avatar' : 'puppet', id: ref, name: dispName, label: `〈${p.name}〉的${dispName}`, hp: s.hp, maxHp: s.maxHp, pct, level: s.level || 1, cmd: `look ${ref}` });
     }
     for (const id of (p.partner?.active || [])) {
       const rec = p.partner?.roster?.[id];

@@ -201,8 +201,9 @@ export default {
       const slot = l.owner.fanren?.slots?.[l.puppetSlot];
       const pct = slot ? Math.max(0, Math.min(100, Math.round((slot.hp / Math.max(1, slot.maxHp)) * 100))) : 100;
       const disp = `〈${l.owner.name}〉的${l.name}`;
+      const tag = l.isAvatar ? '化身' : '傀儡';
       const body = linked ? link(`look ${l.ids?.[0] || l.name}`, disp, 'npc') : disp;
-      return `{HIC}${body}{NOR} {CYN}[傀儡 HP ${pct}%]{NOR}`;
+      return `{HIC}${body}{NOR} {CYN}[${tag} HP ${pct}%]{NOR}`;
     }
     if (l.isPartner && l.owner) {
       const disp = `〈${l.owner.name}〉的道侶・${l.name}`;

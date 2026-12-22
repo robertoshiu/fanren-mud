@@ -598,6 +598,16 @@ export default {
       this.stopFight(a, t);
       return;
     }
+    // v136 四魔禁制：若跨越完整回合未被擊中則自動遞減清除。
+    if (a.debuffs?.liujiSeal?.rounds > 0) {
+      const age = (this.world?.pulses || 0) - (Number(a.debuffs.liujiSeal.appliedAt) || 0);
+      if (age >= 10) {
+        a.debuffs.liujiSeal.rounds--;
+        if (a.debuffs.liujiSeal.rounds <= 0) delete a.debuffs.liujiSeal;
+      }
+    }
+    // v136 六魔・賞弱：每回合戰鬥 heart_beat 觸發回復（未命中／遭閃避仍正常回復）。
+    if (a.isPlayer) { try { this.world.d.pet?.onCombatTick?.(a); } catch { /* 選配 */ } }
     if (a instanceof Npc && a.abilities.length && this.useAbility(a, t)) return;
     this.attack(a, t);
     if (t.dead || !a.env) return;
@@ -615,19 +625,33 @@ export default {
     }
   },
 
-  // 部署實體自動出擊：目前應用於五子同心魔（五魔合擊）。實體攻擊不中斷主人回合，
+  // 部署實體自動出擊：涵蓋五子同心魔（五魔合擊）與已部署的掌門「身外化身」。
   // 攻伐模式全力出擊；替劫模式降為七成威力，並在 receiveDamage 中替主人代承部分傷害。
   deployedEntityRound(a) {
     if (!a?.targets?.length) return false;
     const t = a.targets.find((x) => x && x.env && !x.dead && x.unconscious <= 0 && x.room() === a.room());
     if (!t) return false;
+    let acted = false;
     const r = this.world.d.fanren?.wuziAuto?.(a, t, this);
-    if (!r) return false;
-    if (r.msg) this.msg(a.room(), r.msg, a, t);
-    if (r.skip || !(r.dmg > 0)) return false;
-    this.receiveDamage(t, r.dmg, a, { cat: 'unarmed', source: 'deployed-entity', entity: 'wuzi-tongxinmo' });
-    if (a.wuziUpgraded && !t.dead && t.unconscious <= 0) this.triggerWuxingAwe(a, t);
-    return true;
+    if (r) {
+      if (r.msg) this.msg(a.room(), r.msg, a, t);
+      if (!r.skip && r.dmg > 0) {
+        this.receiveDamage(t, r.dmg, a, { cat: 'unarmed', source: 'deployed-entity', entity: 'wuzi-tongxinmo' });
+        if (a.wuziUpgraded && !t.dead && t.unconscious <= 0) this.triggerWuxingAwe(a, t);
+        acted = true;
+      }
+    }
+    // v136：已部署的掌門身外化身／煉化曲魂協戰出招。
+    const avList = this.world.d.fanren?.avatarAuto?.(a, t, this) || [];
+    for (const av of avList) {
+      if (!av || t.dead || !t.env) break;
+      if (av.msg) this.msg(a.room(), av.msg, a, t);
+      if (!av.skip && av.dmg > 0) {
+        this.receiveDamage(t, av.dmg, a, { cat: av.cat || 'spells', source: 'avatar-entity', entity: av.protoId });
+        acted = true;
+      }
+    }
+    return acted;
   },
 
   // 北冥神功、吸星大法、乾坤大挪移、斗轉星移的發動機率：功夫越高越容易，三成起、200 級時五成
@@ -883,10 +907,16 @@ export default {
         }
       } catch { /* 選配 */ }
     }
+    // v136 四魔・福貧「四魔禁制」：目標防禦下降 15%（實際傷害 +15%），結算後遞減並清除。
+    if (t.debuffs?.liujiSeal?.rounds > 0) {
+      const pen = Number(t.debuffs.liujiSeal.defPenalty) || 0.15;
+      dmg = Math.max(1, Math.round(dmg * (1 + pen)));
+      t.debuffs.liujiSeal.rounds--;
+      if (t.debuffs.liujiSeal.rounds <= 0) delete t.debuffs.liujiSeal;
+    }
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
-    // v135 六極化身：四魔禁制命中觸發＋六魔賞弱每回合回復。
+    // v135 六極化身：四魔禁制命中觸發（六魔賞弱回復已移至 round() 每回合結算）。
     try { w.d.pet?.onAttackEffect?.(a, t, this); } catch { /* 選配 */ }
-    try { if (a.isPlayer) w.d.pet?.onCombatTick?.(a); } catch { /* 選配 */ }
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
@@ -1081,6 +1111,12 @@ export default {
       if (qhAbsorbed > 0) {
         dmg = Math.max(1, dmg - qhAbsorbed);
         this.msg(t.room(), `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a, t);
+      }
+      // v136 身外化身「替劫」代承傷害（最多 25%，扣減化身 HP）。
+      const avAbs = this.world.d.fanren?.avatarIntercept?.(t, dmg);
+      if (avAbs && avAbs.absorbed > 0) {
+        dmg = Math.max(1, dmg - avAbs.absorbed);
+        this.msg(t.room(), `{HIM}【化身護主】{NOR}【化身】${avAbs.name}橫身擋在「${t.name}」身前，替主人承受了 ${avAbs.absorbed} 點傷害！`, a, t);
       }
     }
     }
