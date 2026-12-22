@@ -53,6 +53,16 @@ export const PET_SPECIES = Object.freeze({
     evolvedQuote: '豹麟獸周身雷火一斂，化作人形少年立於你身側：「主人，這次換我替你搶先手！」',
     desc: '事件化形靈寵：鎮魔鎖返程途中覺醒化形，強化先手與火雷協戰，納入 pet 系統並支援 4 格靈寵裝備。',
   },
+  liuji: {
+    key: 'liuji', id: 'pet_liuji', name: '六極化身', evolvedName: '六極真魔相',
+    aliases: ['六極化身', '六極真魔相', '六極', 'pet_liuji', 'liuji'],
+    tameLevel: 0, evolveLevel: 1500, eventOnly: true, tameFrom: '《六極真魔功》L200+ 凝聚（pet condense liuji）',
+    evolveWhere: '靈界／魔界進階六極真魔相',
+    evolveMaterials: [],
+    skills: ['六魔一體・凶命', '六魔一體・禍疾', '六魔一體・罰憂', '六魔一體・福貧', '六魔一體・醜惡', '六魔一體・賞弱'],
+    evolvedQuote: '六極真魔相六面同鳴：「六魔合一，主上儘管出手，諸邪退避！」',
+    desc: '單一主體六魔輔助化身：常駐凶命減傷(-15%/-22%)、禍疾增傷(+18%/+28%)、罰憂閃暴(+12%/+18%)、福貧禁制(15%/22%減防延遲)、醜惡敵命中-12%/-18%、賞弱每回合回HP/MP(5%/8%)。',
+  },
 });
 
 export const PET_SPECIES_LIST = Object.freeze(Object.values(PET_SPECIES));
@@ -374,18 +384,104 @@ export default {
     return out;
   },
 
+  // v135 六極化身：單一主體六魔輔助，須《六極真魔功》L200+、煉屍胚×1、六極真魔令或魔幡。
+  condenseLiuji(p) {
+    this.ensure(p);
+    if (!p?.isPlayer) return { ok: false, text: '只有修士本人能凝聚六極化身。' };
+    const s = PET_SPECIES.liuji;
+    if (p.pets[s.id]) return { ok: true, pet: p.pets[s.id], text: '【六極化身】已凝聚於靈寵名冊中（pet active 六極化身）。' };
+    const gongLv = Math.max(Number(p.skills?.['rj-liuji-zhenmo-gong']) || 0, Number(p.skills?.['liuji-zhenmo-gong']) || 0, Number(p.skills?.['liuji-zhenmo']) || 0);
+    if (gongLv < 200) return { ok: false, text: `凝聚六極化身需《六極真魔功》達 L200+（目前 L${gongLv}）。` };
+    const inv = p.inv || [];
+    const embryo = inv.find((it) => /煉屍胚|鍊屍胚|lianshi-pei/.test(`${it.name || ''} ${it.protoId || ''}`));
+    if (!embryo) return { ok: false, text: '缺少高階煉屍載體（銀甲煉屍胚／玄陰煉屍胚／古魔煉屍胚）。' };
+    const token = inv.find((it) => /六極真魔令|六極魔幡|liuji-.*(token|ling|fan)/.test(`${it.name || ''} ${it.protoId || ''}`));
+    if (!token) return { ok: false, text: '缺少信物（六極真魔令 或 六極魔幡）。' };
+    embryo.moveTo?.(null);
+    const pet = this._create(p, s);
+    pet.skills = [...s.skills];
+    pet.level = Math.max(1, Number(this.world?.d?.leveling?.levelOf?.(p) || p.level || 1));
+    p.petActive = pet.id;
+    return { ok: true, pet, text: `{HIM}【六極化身凝聚成功】{NOR}六魔一體歸於輔助靈寵欄，已自動啟用（消耗${embryo.name}×1，保留${token.name}）。\n` };
+  },
+
+  _activeLiuji(p) {
+    if (!p?.isPlayer || p.petActive !== 'pet_liuji') return null;
+    return p.pets?.pet_liuji || null;
+  },
+
+  critBonus(a) {
+    const lj = this._activeLiuji(a);
+    if (!lj) return 0;
+    return lj.stage === 'xianjie' ? 0.18 : 0.12;
+  },
+
+  dodgeBonus(t) {
+    const lj = this._activeLiuji(t);
+    if (!lj) return 0;
+    return lj.stage === 'xianjie' ? 0.18 : 0.12;
+  },
+
+  enemyHitPenalty(t) {
+    const lj = this._activeLiuji(t);
+    if (!lj) return 0;
+    return lj.stage === 'xianjie' ? 0.18 : 0.12;
+  },
+
+  onAttackEffect(a, t, combat = null) {
+    const lj = this._activeLiuji(a);
+    if (!lj || !t || t.dead) return false;
+    const chance = lj.stage === 'xianjie' ? 0.22 : 0.15;
+    const rng = this.world?.rng;
+    if (rng?.chance ? !rng.chance(chance) : Math.random() >= chance) return false;
+    if (!t.debuffs || typeof t.debuffs !== 'object') t.debuffs = {};
+    t.debuffs.liujiSeal = { defPenalty: 0.15, rounds: 1 };
+    t.busy = Math.max(Number(t.busy) || 0, 1);
+    const msg = `{HIM}【四魔禁制】{NOR}六極化身陣紋落向${t.name}，防禦下降 15% 且出手延遲 1 回合！\n`;
+    if (combat?.msg && a.room?.()) combat.msg(a.room(), msg.trim(), a, t);
+    else a.tell?.(msg);
+    return true;
+  },
+
+  onCombatTick(p) {
+    const lj = this._activeLiuji(p);
+    if (!lj || !p || p.dead) return false;
+    const pct = lj.stage === 'xianjie' ? 0.08 : 0.05;
+    const hpGain = Math.max(1, Math.round((Number(p.maxHp) || 1) * pct));
+    const mpMax = Number(p.maxNeili) || Number(p.maxMp) || 0;
+    const mpGain = mpMax > 0 ? Math.max(1, Math.round(mpMax * pct)) : 0;
+    const beforeHp = Number(p.hp) || 0;
+    p.hp = Math.min(Number(p.maxHp) || beforeHp + hpGain, beforeHp + hpGain);
+    if (mpGain > 0 && Number.isFinite(p.neili)) p.neili = Math.min(p.maxNeili, (Number(p.neili) || 0) + mpGain);
+    let cleansed = false;
+    const rng = this.world?.rng;
+    if (p.debuffs && Object.keys(p.debuffs).length && (rng?.chance ? rng.chance(0.2) : Math.random() < 0.2)) {
+      const firstKey = Object.keys(p.debuffs)[0];
+      delete p.debuffs[firstKey];
+      cleansed = true;
+    }
+    p.tell?.(`{HIG}【六魔・賞弱】{NOR}六極化身回復氣血 +${hpGain}${mpGain ? `、內力 +${mpGain}` : ''}${cleansed ? '，並驅散 1 層負面狀態' : ''}！\n`);
+    return { hpGain, mpGain, cleansed };
+  },
+
   outgoingMultiplier(a, t, cat) {
     if (!a?.isPlayer) return 1;
+    const lj = this._activeLiuji(a);
+    const baseLiuji = lj ? (lj.stage === 'xianjie' ? 1.28 : 1.18) : 1;
+    const sealBonus = t?.debuffs?.liujiSeal ? 1.15 : 1;
+    if (lj) return baseLiuji * sealBonus;
     const b = this.bonus(a);
-    if (!b) return 1;
+    if (!b) return sealBonus;
     const isSpell = cat === 'spells';
     const base = 1 + (isSpell ? b.skillPct : b.atkPct);
     const ct = Number(this.counterMultiplier(a, t, cat)) || 1;
-    return base * (ct > 0 ? ct : 1);
+    return base * (ct > 0 ? ct : 1) * sealBonus;
   },
 
   incomingMultiplier(t, a, opts = {}) {
     if (!t?.isPlayer) return 1;
+    const lj = this._activeLiuji(t);
+    if (lj) return lj.stage === 'xianjie' ? 0.78 : 0.85;
     const b = this.bonus(t);
     if (!b) return 1;
     return Math.max(0.6, 1 - Math.min(0.45, (Number(b.resistPct) || 0) + Math.min(0.1, Number(b.hpPct) * 0.05)));
@@ -399,6 +495,10 @@ export default {
     if (!raw || /^(status|狀態|状态|list|列表|show|查看|寵物|寵獸|灵宠)$/.test(head)) {
       if (rest && !/^(all|全部)$/.test(rest)) return this.infoText(p, rest);
       return this.statusText(p);
+    }
+    if (/^(condense|凝聚|煉製|炼制)$/.test(head)) {
+      if (/liuji|六極|六极/i.test(rest)) return this.condenseLiuji(p).text;
+      return '用法：pet condense liuji（凝聚六極化身）。\n';
     }
     if (/^(active|出戰|出战|summon|召喚|召唤)$/.test(head)) {
       const ref = rest || parts.slice(1).join(' ');

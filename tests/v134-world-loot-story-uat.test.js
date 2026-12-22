@@ -14,7 +14,7 @@ test('UAT-M01 活體掉寶同步門禁＋曲魂一階正統象甲功＋實戰掉
   const w = createWorld({ storage: null });
   assert.equal(w.validate().length, 0, w.validate().join('\n'));
   // 曲魂一階已移除「七玄鐵拳」，改為原著「象甲功」。
-  assert.deepEqual(QUHUN_STAGES[0].skills, ['象甲功']);
+  assert.deepEqual(QUHUN_STAGES[0].skills, ['凡軀鐵骨']);
   // 所有活體 NPC 掉落表與原型 100% 同步（0 失同步）。
   let desync = 0;
   let checked = 0;

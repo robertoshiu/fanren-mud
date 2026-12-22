@@ -42,6 +42,7 @@ import xianstory from './daemons/xianstory.js';
 import wuchangauction from './daemons/wuchang-auction.js';
 import worldmap from './daemons/world-map.js';
 import { sanjieEscortDaemon, sanjieTrackDaemon, sanjieErrandCommands } from './daemons/sanjie-errands.js';
+import avatarCmds from './commands/avatar.js';
 import std from './commands/std.js';
 import usr from './commands/usr.js';
 import { attachGearHooks, ensureTieredGear, syncLiveDrops } from './content/sanjie-gear.js';
@@ -82,7 +83,7 @@ export function createWorld(opts = {}) {
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   attachGearHooks(w);
   attachUatHooks(w);
-  const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds, sanjieErrandCommands];
+  const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds, sanjieErrandCommands, avatarCmds];
   for (const list of commandLists) {
     const safe = list.filter((c) => !PURE_BLOCKED_CMDS.has(c.name))
       .map((c) => ({ ...c, aliases: (c.aliases || []).filter((a) => !PURE_BLOCKED_ALIASES.has(a)) }));

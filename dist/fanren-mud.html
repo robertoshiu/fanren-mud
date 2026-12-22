@@ -2060,6 +2060,7 @@ const xianstory = __require("core/daemons/xianstory.js").default;
 const wuchangauction = __require("core/daemons/wuchang-auction.js").default;
 const worldmap = __require("core/daemons/world-map.js").default;
 const { sanjieEscortDaemon, sanjieTrackDaemon, sanjieErrandCommands } = __require("core/daemons/sanjie-errands.js");
+const avatarCmds = __require("core/commands/avatar.js").default;
 const std = __require("core/commands/std.js").default;
 const usr = __require("core/commands/usr.js").default;
 const { attachGearHooks, ensureTieredGear, syncLiveDrops } = __require("core/content/sanjie-gear.js");
@@ -2100,7 +2101,7 @@ function createWorld(opts = {}) {
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   attachGearHooks(w);
   attachUatHooks(w);
-  const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds, sanjieErrandCommands];
+  const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds, sanjieErrandCommands, avatarCmds];
   for (const list of commandLists) {
     const safe = list.filter((c) => !PURE_BLOCKED_CMDS.has(c.name))
       .map((c) => ({ ...c, aliases: (c.aliases || []).filter((a) => !PURE_BLOCKED_ALIASES.has(a)) }));
@@ -2523,12 +2524,44 @@ class World {
     return monster ? 1 : 0;
   }
 
+  // v135 唯一性駐地停刷鎖定：若某掌門 protoId 已被在線玩家部署為身外化身，跳過原駐地重生。
+  isAvatarDeployed(protoId) {
+    if (!protoId) return false;
+    for (const p of this.players?.values?.() || []) {
+      const slots = p?.fanren?.slots;
+      if (Array.isArray(slots) && slots.some((s) => s && s.kind === 'avatar' && s.protoId === protoId)) return true;
+    }
+    return false;
+  }
+
+  findAvatarOwner(protoId) {
+    if (!protoId) return null;
+    for (const p of this.players?.values?.() || []) {
+      const slots = p?.fanren?.slots;
+      if (Array.isArray(slots) && slots.some((s) => s && s.kind === 'avatar' && s.protoId === protoId)) return p;
+    }
+    return null;
+  }
+
+  respawnProtoAtHome(protoId) {
+    if (!protoId || !this.protos.has(protoId) || this.isAvatarDeployed(protoId)) return null;
+    const homeId = this.d?.nav?.spawnRoomOf?.(protoId);
+    const room = homeId ? this.room(homeId) : null;
+    if (!room) return null;
+    for (const l of this.livings) if (l.protoId === protoId && l.env) return l;
+    const npc = this.clone(protoId);
+    npc.home = room.id;
+    npc.moveTo(room);
+    return npc;
+  }
+
   resetZone(zone) {
     zone.nextReset = this.pulses / 4 + Math.min(zone.reset, this.isLowZone(zone) ? 240 : 420);
     for (const room of zone.rooms) {
       for (const s of room.spawns) {
         if (!this.protos.has(s.id)) continue;
         if (s.kind === 'npc') {
+          if (this.isAvatarDeployed(s.id)) continue;
           let n = 0;
           for (const l of this.livings) if (l.protoId === s.id && l.home === room.id && l.env) n++;
           const max = s.max + this.extraSpawn(s.id, zone);
@@ -3337,6 +3370,7 @@ class Player extends Living {
       spouse: this.spouse, sworn: this.sworn, legacyClan: this.legacyClan, wiz: this.wiz,
       recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, fanren: this.fanren || null, advClass: this.advClass, tower: this.tower,
       partner: this.partner || null, quhun: this.quhun || null, renjiePets: this.renjiePets || null,
+      pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
       legacySpirit: this.legacySpirit, legacySpiritActive: this.legacySpiritActive, legacySpiritCooldown: this.legacySpiritCooldown,
       legacySpiritStarter: this.legacySpiritStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
@@ -3351,7 +3385,7 @@ class Player extends Living {
     const p = new Player(world, data);
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
       'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted',
-      'partner', 'quhun', 'renjiePets'];
+      'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects'];
     for (const k of copy) if (data[k] !== undefined) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
     for (const it of data.inventory || []) {
@@ -28617,16 +28651,23 @@ const lingjieDaemon = {
     const owned = !!(f?.fabao?.owned || []).includes('yuanci-shenshan') || !!(f?.fabao?.wheel || []).some((x) => /元磁神山/.test(String(x)));
     const inherited = !!s?.yuanciInherited || (s?.origin === 'import' && owned);
     const reasons = [];
+    let effRoots = null;
+    try { effRoots = this.world?.d?.partner?.effectiveRoots?.(p) || null; } catch { effRoots = null; }
     if (rootType === '五行' || ['zhen', 'wei'].includes(rootId)) reasons.push('五行靈根（真靈根／偽靈根）');
+    else if (effRoots?.hasFiveElements) reasons.push('雙修隨行道侶補齊五行靈根');
     if (invHas) reasons.push('持有元磁神光玉簡／五行至寶／元磁神山');
     if (owned) reasons.push('持有元磁神山');
     if (inherited) reasons.push('本傳天星宮飛昇繼承');
-    if (!reasons.length) return {
-      ok: false,
-      reason: '元磁神光為靈界機緣秘術，不外傳任何門派：須具五行靈根（真靈根／偽靈根）、持有元磁神山或元磁神光玉簡，或由本傳天星宮飛昇繼承，方能參悟。',
-      reasons: [],
-    };
-    return { ok: true, reasons, rootType, invHas, owned, inherited };
+    if (!reasons.length) {
+      const missText = effRoots?.missingFive?.length ? `（目前尚缺五行：${effRoots.missingFive.join('、')}）` : '';
+      return {
+        ok: false,
+        reason: `元磁神光為靈界機緣秘術，不外傳任何門派：須具五行靈根${missText}、持有元磁神山或元磁神光玉簡，或由本傳天星宮飛昇繼承，方能參悟。`,
+        reasons: [],
+        missingFive: effRoots?.missingFive || [],
+      };
+    }
+    return { ok: true, reasons, rootType, invHas, owned, inherited, missingFive: effRoots?.missingFive || [] };
   },
   learnYuanci(p, opts = {}) {
     const chk = this.canLearnYuanci(p);
@@ -39533,6 +39574,16 @@ const PET_SPECIES = Object.freeze({
     evolvedQuote: '豹麟獸周身雷火一斂，化作人形少年立於你身側：「主人，這次換我替你搶先手！」',
     desc: '事件化形靈寵：鎮魔鎖返程途中覺醒化形，強化先手與火雷協戰，納入 pet 系統並支援 4 格靈寵裝備。',
   },
+  liuji: {
+    key: 'liuji', id: 'pet_liuji', name: '六極化身', evolvedName: '六極真魔相',
+    aliases: ['六極化身', '六極真魔相', '六極', 'pet_liuji', 'liuji'],
+    tameLevel: 0, evolveLevel: 1500, eventOnly: true, tameFrom: '《六極真魔功》L200+ 凝聚（pet condense liuji）',
+    evolveWhere: '靈界／魔界進階六極真魔相',
+    evolveMaterials: [],
+    skills: ['六魔一體・凶命', '六魔一體・禍疾', '六魔一體・罰憂', '六魔一體・福貧', '六魔一體・醜惡', '六魔一體・賞弱'],
+    evolvedQuote: '六極真魔相六面同鳴：「六魔合一，主上儘管出手，諸邪退避！」',
+    desc: '單一主體六魔輔助化身：常駐凶命減傷(-15%/-22%)、禍疾增傷(+18%/+28%)、罰憂閃暴(+12%/+18%)、福貧禁制(15%/22%減防延遲)、醜惡敵命中-12%/-18%、賞弱每回合回HP/MP(5%/8%)。',
+  },
 });
 
 const PET_SPECIES_LIST = Object.freeze(Object.values(PET_SPECIES));
@@ -39854,18 +39905,104 @@ __exports.default = {
     return out;
   },
 
+  // v135 六極化身：單一主體六魔輔助，須《六極真魔功》L200+、煉屍胚×1、六極真魔令或魔幡。
+  condenseLiuji(p) {
+    this.ensure(p);
+    if (!p?.isPlayer) return { ok: false, text: '只有修士本人能凝聚六極化身。' };
+    const s = PET_SPECIES.liuji;
+    if (p.pets[s.id]) return { ok: true, pet: p.pets[s.id], text: '【六極化身】已凝聚於靈寵名冊中（pet active 六極化身）。' };
+    const gongLv = Math.max(Number(p.skills?.['rj-legacySixArt-gong']) || 0, Number(p.skills?.['legacySixArt-gong']) || 0, Number(p.skills?.['legacySixArt']) || 0);
+    if (gongLv < 200) return { ok: false, text: `凝聚六極化身需《六極真魔功》達 L200+（目前 L${gongLv}）。` };
+    const inv = p.inv || [];
+    const embryo = inv.find((it) => /煉屍胚|鍊屍胚|lianshi-pei/.test(`${it.name || ''} ${it.protoId || ''}`));
+    if (!embryo) return { ok: false, text: '缺少高階煉屍載體（銀甲煉屍胚／玄陰煉屍胚／古魔煉屍胚）。' };
+    const token = inv.find((it) => /六極真魔令|六極魔幡|liuji-.*(token|ling|fan)/.test(`${it.name || ''} ${it.protoId || ''}`));
+    if (!token) return { ok: false, text: '缺少信物（六極真魔令 或 六極魔幡）。' };
+    embryo.moveTo?.(null);
+    const pet = this._create(p, s);
+    pet.skills = [...s.skills];
+    pet.level = Math.max(1, Number(this.world?.d?.leveling?.levelOf?.(p) || p.level || 1));
+    p.petActive = pet.id;
+    return { ok: true, pet, text: `{HIM}【六極化身凝聚成功】{NOR}六魔一體歸於輔助靈寵欄，已自動啟用（消耗${embryo.name}×1，保留${token.name}）。\n` };
+  },
+
+  _activeLiuji(p) {
+    if (!p?.isPlayer || p.petActive !== 'pet_liuji') return null;
+    return p.pets?.pet_liuji || null;
+  },
+
+  critBonus(a) {
+    const lj = this._activeLiuji(a);
+    if (!lj) return 0;
+    return lj.stage === 'xianjie' ? 0.18 : 0.12;
+  },
+
+  dodgeBonus(t) {
+    const lj = this._activeLiuji(t);
+    if (!lj) return 0;
+    return lj.stage === 'xianjie' ? 0.18 : 0.12;
+  },
+
+  enemyHitPenalty(t) {
+    const lj = this._activeLiuji(t);
+    if (!lj) return 0;
+    return lj.stage === 'xianjie' ? 0.18 : 0.12;
+  },
+
+  onAttackEffect(a, t, combat = null) {
+    const lj = this._activeLiuji(a);
+    if (!lj || !t || t.dead) return false;
+    const chance = lj.stage === 'xianjie' ? 0.22 : 0.15;
+    const rng = this.world?.rng;
+    if (rng?.chance ? !rng.chance(chance) : Math.random() >= chance) return false;
+    if (!t.debuffs || typeof t.debuffs !== 'object') t.debuffs = {};
+    t.debuffs.liujiSeal = { defPenalty: 0.15, rounds: 1 };
+    t.busy = Math.max(Number(t.busy) || 0, 1);
+    const msg = `{HIM}【四魔禁制】{NOR}六極化身陣紋落向${t.name}，防禦下降 15% 且出手延遲 1 回合！\n`;
+    if (combat?.msg && a.room?.()) combat.msg(a.room(), msg.trim(), a, t);
+    else a.tell?.(msg);
+    return true;
+  },
+
+  onCombatTick(p) {
+    const lj = this._activeLiuji(p);
+    if (!lj || !p || p.dead) return false;
+    const pct = lj.stage === 'xianjie' ? 0.08 : 0.05;
+    const hpGain = Math.max(1, Math.round((Number(p.maxHp) || 1) * pct));
+    const mpMax = Number(p.maxNeili) || Number(p.maxMp) || 0;
+    const mpGain = mpMax > 0 ? Math.max(1, Math.round(mpMax * pct)) : 0;
+    const beforeHp = Number(p.hp) || 0;
+    p.hp = Math.min(Number(p.maxHp) || beforeHp + hpGain, beforeHp + hpGain);
+    if (mpGain > 0 && Number.isFinite(p.neili)) p.neili = Math.min(p.maxNeili, (Number(p.neili) || 0) + mpGain);
+    let cleansed = false;
+    const rng = this.world?.rng;
+    if (p.debuffs && Object.keys(p.debuffs).length && (rng?.chance ? rng.chance(0.2) : Math.random() < 0.2)) {
+      const firstKey = Object.keys(p.debuffs)[0];
+      delete p.debuffs[firstKey];
+      cleansed = true;
+    }
+    p.tell?.(`{HIG}【六魔・賞弱】{NOR}六極化身回復氣血 +${hpGain}${mpGain ? `、內力 +${mpGain}` : ''}${cleansed ? '，並驅散 1 層負面狀態' : ''}！\n`);
+    return { hpGain, mpGain, cleansed };
+  },
+
   outgoingMultiplier(a, t, cat) {
     if (!a?.isPlayer) return 1;
+    const lj = this._activeLiuji(a);
+    const baseLiuji = lj ? (lj.stage === 'xianjie' ? 1.28 : 1.18) : 1;
+    const sealBonus = t?.debuffs?.liujiSeal ? 1.15 : 1;
+    if (lj) return baseLiuji * sealBonus;
     const b = this.bonus(a);
-    if (!b) return 1;
+    if (!b) return sealBonus;
     const isSpell = cat === 'spells';
     const base = 1 + (isSpell ? b.skillPct : b.atkPct);
     const ct = Number(this.counterMultiplier(a, t, cat)) || 1;
-    return base * (ct > 0 ? ct : 1);
+    return base * (ct > 0 ? ct : 1) * sealBonus;
   },
 
   incomingMultiplier(t, a, opts = {}) {
     if (!t?.isPlayer) return 1;
+    const lj = this._activeLiuji(t);
+    if (lj) return lj.stage === 'xianjie' ? 0.78 : 0.85;
     const b = this.bonus(t);
     if (!b) return 1;
     return Math.max(0.6, 1 - Math.min(0.45, (Number(b.resistPct) || 0) + Math.min(0.1, Number(b.hpPct) * 0.05)));
@@ -39879,6 +40016,10 @@ __exports.default = {
     if (!raw || /^(status|狀態|状态|list|列表|show|查看|寵物|寵獸|灵宠)$/.test(head)) {
       if (rest && !/^(all|全部)$/.test(rest)) return this.infoText(p, rest);
       return this.statusText(p);
+    }
+    if (/^(condense|凝聚|煉製|炼制)$/.test(head)) {
+      if (/liuji|六極|六极/i.test(rest)) return this.condenseLiuji(p).text;
+      return '用法：pet condense liuji（凝聚六極化身）。\n';
     }
     if (/^(active|出戰|出战|summon|召喚|召唤)$/.test(head)) {
       const ref = rest || parts.slice(1).join(' ');
@@ -46773,7 +46914,10 @@ __exports.default = {
     const parry = this.defenseChance(a, t, 'parry', ap, atkBoost);
     if (t.isPlayer) {
       const jd = w.d.jobtree?.dodgeBonus?.(t) || 0;
-      if (jd) dodge.total = Math.min(0.95, dodge.total + jd);
+      const ld = w.d.pet?.dodgeBonus?.(t) || 0;
+      const hpPen = w.d.pet?.enemyHitPenalty?.(t) || 0;
+      const extra = jd + ld + hpPen;
+      if (extra) dodge.total = Math.min(0.95, dodge.total + extra);
     }
     t.defending = { dodge: S.weightedPick(dodge.parts), parry: S.weightedPick(parry.parts) };
     const tpl = opts.tpl || S.attackAction(a, cat, sp);
@@ -46812,7 +46956,7 @@ __exports.default = {
       base += a.enforce;
     }
     const I = w.d.items;
-    const critChance = (I?.bonus(a, 'crit') || 0) / 100 + (a.isPlayer ? (w.d.jobtree?.critChance?.(a) || 0) : 0);
+    const critChance = (I?.bonus(a, 'crit') || 0) / 100 + (a.isPlayer ? (w.d.jobtree?.critChance?.(a) || 0) + (w.d.pet?.critBonus?.(a) || 0) : 0);
     const crit = critChance > 0 ? rng.chance(Math.min(0.9, critChance)) : false;
     const critFactor = crit ? 2 * (a.isPlayer ? (w.d.jobtree?.critMult?.(a) || 1) : 1) : 1;
     let dmg = this.mitigate(base * (opts.mult || 1) * critFactor * (0.7 + rng.random() * 0.6), t, I?.bonus(a, 'pierce') || 0);
@@ -46868,7 +47012,21 @@ __exports.default = {
       const pm = w.d.fanren?.puppetOutgoingMultiplier?.(a, t, cat) || 1;
       if (Number.isFinite(pm) && pm > 0 && pm !== 1) dmg = Math.max(1, Math.round(dmg * pm));
     } catch { /* v118 選配 */ }
+    // v135 雙修同源靈根共鳴增傷（依技能／法寶元素屬性）。
+    if (a.isPlayer && w.d.partner?.rootDamageMultiplier) {
+      try {
+        const sDef = w.d.skills?.def?.(sp);
+        const elem = opts.element || sDef?.element || w.d.partner.inferElement?.(`${sp || ''} ${sDef?.name || ''} ${opts.special || ''}`);
+        if (elem) {
+          const rm = w.d.partner.rootDamageMultiplier(a, elem);
+          if (Number.isFinite(rm) && rm > 1) dmg = Math.max(1, Math.round(dmg * rm));
+        }
+      } catch { /* 選配 */ }
+    }
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    // v135 六極化身：四魔禁制命中觸發＋六魔賞弱每回合回復。
+    try { w.d.pet?.onAttackEffect?.(a, t, this); } catch { /* 選配 */ }
+    try { if (a.isPlayer) w.d.pet?.onCombatTick?.(a); } catch { /* 選配 */ }
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
@@ -47229,6 +47387,18 @@ __exports.default = {
       const victimFam = t.master?.family || t.proto?.master?.family;
       if (victimFam && !t.spar && player.sectForFamily?.(victimFam)) {
         try { w.d.sect?.forceBetray?.(player, victimFam, t); } catch (e) { w.log?.('forceBetray error', e?.stack || e); }
+      }
+      // v135 身外化身收服：已完成曲魂分魂煉化（avatarUnlocked）且擊殺任意掌門／副手，屍體可煉化為化身。
+      if (victimFam && !t.spar && player.fanren?.avatarUnlocked && corpse) {
+        corpse.capturableMaster = {
+          protoId: t.protoId || t.id,
+          name: t.name,
+          homeRoom: t.home || w.d.nav?.spawnRoomOf?.(t.protoId) || room?.id || null,
+          family: victimFam,
+          skills: { ...(t.skills || t.proto?.skills || {}) },
+          level: Number(t.level || t.proto?.level || 1),
+        };
+        player.tell(`{HIM}【分魂可煉】${t.name}剛隕落，殘魂未散！可輸入 {HIW}avatar capture ${t.name}{HIM} 將其煉為身外化身。{NOR}\n`);
       }
     }
     // 80 級以上非複數型對手一律公告（包含比玩家低、人物、Boss、師門師父與非野獸怪物）；已由「以弱勝強」公告者不重複。
@@ -52652,7 +52822,12 @@ __exports.default = {
         tag: proto.master ? '師尊' : ((proto.flags || []).includes('boss') ? 'Boss' : 'NPC'),
         roomId,
         roomName: rObj?.name || roomId,
-        status: '重生中',
+        status: (() => {
+          const avOwner = w.findAvatarOwner?.(proto.id);
+          if (!avOwner) return '重生中';
+          const avLoc = avOwner.room?.()?.name || '';
+          return `身外化身部署中（隨行於 ${avOwner.name}${avLoc ? `・${avLoc}` : ''}；原駐地暫空）`;
+        })(),
       });
     }
 
@@ -52906,8 +53081,46 @@ const PARTNER_ACTIVE_LIMIT = 3;
 const PARTNER_BENCH_PASSIVE = 0.30;
 const PARTNER_EQUIP_SLOTS = Object.freeze(['weapon', 'body', 'head', 'feet', 'hands', 'accessory']);
 const DIANFENG_MANUAL = 'renjie/dianfeng-peiyuan-gong-yujian';
-const PARTNER_WOMEN = Object.freeze([...RENJIE_WOMEN, ...LINGJIE_WOMEN, ...XIANJIE_WOMEN]);
-const PARTNER_WOMAN_BY_ID = Object.freeze({ ...RENJIE_WOMAN_BY_ID, ...LINGJIE_WOMAN_BY_ID, ...XIANJIE_WOMAN_BY_ID });
+const YINLONG_MANUAL = 'renjie/yinlong-jue-yujian';
+const FIVE_ELEMENTS = Object.freeze(['metal', 'wood', 'water', 'fire', 'earth']);
+const ROOT_LABELS = Object.freeze({
+  metal: '金', wood: '木', water: '水', fire: '火', earth: '土',
+  wind: '風', thunder: '雷', ice: '冰', dark: '暗',
+});
+const WOMAN_ROOTS_BY_KEY = Object.freeze({
+  nangong: ['water', 'ice'], '南宮婉': ['water', 'ice'],
+  'yan-ruyan': ['ice'], '燕如嫣': ['ice'],
+  chenqiaoqian: ['wood'], '陳巧倩': ['wood'],
+  hanyunzhi: ['fire', 'wood'], '菡雲芝': ['fire', 'wood'],
+  dongxuaner: ['fire', 'dark'], '董萱兒': ['fire', 'dark'],
+  ziling: ['dark', 'fire'], '紫靈': ['dark', 'fire'],
+  meining: ['wood', 'earth'], '梅凝': ['wood', 'earth'],
+  yuanyao: ['water', 'dark'], '元瑤': ['water', 'dark'],
+  wensiyue: ['metal', 'water'], '文思月': ['metal', 'water'],
+  songyu: ['metal', 'earth'], '宋玉': ['metal', 'earth'],
+  yinyue: ['wind', 'dark'], '銀月': ['wind', 'dark'],
+  bingpo: ['ice', 'water'], '冰魄仙子': ['ice', 'water'],
+  chimeng: ['metal', 'fire'], '赤夢': ['metal', 'fire'],
+  miaofa: ['metal', 'wood', 'water', 'fire', 'earth'], '妙法仙尊': ['metal', 'wood', 'water', 'fire', 'earth'],
+  ganjiuzhen: ['dark', 'earth'], '甘九真': ['dark', 'earth'],
+});
+const YAN_RUYAN_WOMAN = Object.freeze({
+  id: 'woman-yan-ruyan', name: '燕如嫣', title: '燕家堡少主（天靈根）',
+  level: 115, mul: 1.25, body: '天靈根・冰心玉體',
+  room: 'w-renjie-yueguo/yanyue-creek',
+  roots: Object.freeze(['ice']),
+  desc: '越國燕家堡少主，單屬性冰天靈根；與《顛鳳培元功》及《引龍訣》具備極高共鳴，可隨主人飛昇並穿戴全套武器防具。',
+});
+function attachRoots(w) {
+  if (!w || typeof w !== 'object') return w;
+  if (Array.isArray(w.roots) && w.roots.length) return w;
+  const bn = String(w.name || '').replace(/（.*?）/g, '').replace(/\(.*?\)/g, '').trim();
+  const r = WOMAN_ROOTS_BY_KEY[bn] || WOMAN_ROOTS_BY_KEY[w.id] || ['water', 'wood'];
+  return Object.freeze({ ...w, roots: Object.freeze([...r]) });
+}
+const _rawAllWomen = [...RENJIE_WOMEN, YAN_RUYAN_WOMAN, ...LINGJIE_WOMEN, ...XIANJIE_WOMEN].map(attachRoots);
+const PARTNER_WOMEN = Object.freeze(_rawAllWomen);
+const PARTNER_WOMAN_BY_ID = Object.freeze(Object.fromEntries(_rawAllWomen.map((w) => [w.id, w])));
 
 function baseName(name) {
   return String(name || '').replace(/（.*?）/g, '').replace(/\(.*?\)/g, '').trim();
@@ -52954,10 +53167,11 @@ __exports.default = {
   ensure(p) {
     if (!p || !p.isPlayer) return null;
     if (!p.partner || typeof p.partner !== 'object' || Array.isArray(p.partner)) {
-      p.partner = { learned: false, roster: {}, active: [], bench: [] };
+      p.partner = { learned: false, yinlongLearned: false, roster: {}, active: [], bench: [] };
     }
     const s = p.partner;
     s.learned = !!s.learned;
+    s.yinlongLearned = !!s.yinlongLearned;
     if (!s.roster || typeof s.roster !== 'object' || Array.isArray(s.roster)) s.roster = {};
     if (!Array.isArray(s.active)) s.active = [];
     if (!Array.isArray(s.bench)) s.bench = [];
@@ -53438,6 +53652,124 @@ __exports.default = {
     return lines.join('\n') + '\n';
   },
 
+  // v135 《引龍訣》採補心法＋雙修靈根補全／重複共鳴／元磁神光連動。
+  learnYinlong(p) {
+    const s = this.ensure(p);
+    if (!s) return { ok: false, error: '只有修士本人能修習《引龍訣》。' };
+    if (s.yinlongLearned) return { ok: false, error: '你已修成《引龍訣》。' };
+    const F = this.world?.d?.fanren;
+    const L = this.levelOf(p);
+    if (L < 230) return { ok: false, error: `《引龍訣》須達築基初期（L230+），目前 L${L}。` };
+    if (!F?.findItemInInv?.(p, YINLONG_MANUAL) && !F?.findItemInInv?.(p, 'yinlong-jue-yujian') && !F?.findItemInInv?.(p, '引龍訣玉簡')) {
+      return { ok: false, error: '你身上沒有《引龍訣》玉簡；可於燕家堡、合歡宗或魔道秘市取得。' };
+    }
+    F.consumeItem?.(p, YINLONG_MANUAL, 1);
+    s.yinlongLearned = true;
+    this.world?.d?.ui?.push?.(p, 'partner');
+    const both = s.learned && s.yinlongLearned;
+    return {
+      ok: true,
+      both,
+      text: `已修成《引龍訣》！打坐與雙修修為轉化額外 +20%～+35%${both ? '，並觸發【龍鳳和鳴】雙心法協同（反哺 +10%、靈根共鳴 ×1.2、合擊冷卻 -1 回合）！' : '。'}`,
+    };
+  },
+
+  _playerBaseRoots(p) {
+    const out = [];
+    const rr = p?.fanren?.root || this.world?.d?.fanren?.rootOf?.(p) || null;
+    const raw = Array.isArray(rr?.elements) ? rr.elements
+      : Array.isArray(p?.roots) ? p.roots
+        : rr?.id ? [String(rr.id)] : [];
+    const map = { 金: 'metal', 木: 'wood', 水: 'water', 火: 'fire', 土: 'earth', 風: 'wind', 雷: 'thunder', 冰: 'ice', 暗: 'dark', metal: 'metal', wood: 'wood', water: 'water', fire: 'fire', earth: 'earth', wind: 'wind', thunder: 'thunder', ice: 'ice', dark: 'dark' };
+    for (const x of raw) {
+      const k = map[String(x || '').toLowerCase()] || map[String(x || '')];
+      if (k) out.push(k);
+    }
+    if (rr?.type === '五行' || rr?.id === 'zhen' || rr?.id === 'wei') {
+      for (const e of FIVE_ELEMENTS) if (!out.includes(e)) out.push(e);
+    }
+    return out;
+  },
+
+  effectiveRoots(p) {
+    const s = this.ensure(p);
+    const counts = new Map();
+    const bump = (r) => {
+      if (!r) return;
+      counts.set(r, (counts.get(r) || 0) + 1);
+    };
+    for (const r of this._playerBaseRoots(p)) bump(r);
+    if (s && (s.learned || s.yinlongLearned)) {
+      for (const id of s.active) {
+        const w = PARTNER_WOMAN_BY_ID[id];
+        if (!w) continue;
+        for (const r of w.roots || []) bump(r);
+      }
+    }
+    const elements = new Set(counts.keys());
+    const missingFive = FIVE_ELEMENTS.filter((e) => !elements.has(e));
+    const resonances = [];
+    for (const [r, c] of counts.entries()) {
+      if (c >= 2) {
+        const stacks = Math.min(3, c - 1);
+        const syn = s?.learned && s?.yinlongLearned ? 1.2 : 1;
+        const pct = Math.round((stacks * 12) * syn);
+        resonances.push({ root: r, label: ROOT_LABELS[r] || r, count: c, stacks, bonusPct: pct });
+      }
+    }
+    return {
+      counts,
+      elements,
+      hasFiveElements: missingFive.length === 0,
+      missingFive: missingFive.map((e) => ROOT_LABELS[e] || e),
+      missingFiveKeys: missingFive,
+      resonances,
+      bothArts: Boolean(s?.learned && s?.yinlongLearned),
+    };
+  },
+
+  inferElement(text) {
+    const t = String(text || '');
+    if (/冰|寒|霜|雪|玄冰|ice|frost/i.test(t)) return 'ice';
+    if (/火|炎|焰|焚|赤陽|純陽|fire|flame/i.test(t)) return 'fire';
+    if (/水|海|浪|泉|水衍|water/i.test(t)) return 'water';
+    if (/木|青木|藤|枯榮|wood/i.test(t)) return 'wood';
+    if (/金|庚金|劍氣|太白|metal/i.test(t)) return 'metal';
+    if (/土|山嶽|重岳|地脈|earth/i.test(t)) return 'earth';
+    if (/雷|電|紫霄|辟邪|thunder/i.test(t)) return 'thunder';
+    if (/風|疾風|風雷|wind/i.test(t)) return 'wind';
+    if (/暗|魔|煞|陰|鬼|dark/i.test(t)) return 'dark';
+    return null;
+  },
+
+  rootDamageMultiplier(p, element) {
+    const s = this.ensure(p);
+    if (!s || (!s.learned && !s.yinlongLearned) || !element) return 1;
+    const eff = this.effectiveRoots(p);
+    const c = eff.counts.get(element) || 0;
+    if (c < 2) return 1;
+    const stacks = Math.min(3, c);
+    const rawBonus = Math.min(0.36, stacks * 0.12);
+    const syn = (s.learned && s.yinlongLearned) ? 1.2 : 1;
+    return 1 + rawBonus * syn;
+  },
+
+  cultivateRateBonus(p) {
+    const s = this.ensure(p);
+    if (!s) return 0;
+    let bonus = 0;
+    if (s.yinlongLearned) {
+      const t = this.tierOf(p);
+      bonus += t >= 4 ? 0.35 : t >= 3 ? 0.30 : t >= 2 ? 0.25 : 0.20;
+    }
+    if (s.learned || s.yinlongLearned) {
+      const eff = this.effectiveRoots(p);
+      const totalStacks = eff.resonances.reduce((acc, r) => acc + r.stacks, 0);
+      bonus += totalStacks * 0.15;
+    }
+    return bonus;
+  },
+
   command(p, arg = '') {
     const s = this.ensure(p);
     if (!s) return '只有修士本人能使用雙修系統。\n';
@@ -53447,6 +53779,10 @@ __exports.default = {
     const head = parts[0].toLowerCase();
     const rest = parts.slice(1).join(' ').trim();
     if (/^(learn|修習|修习|學習|学习)$/i.test(head)) {
+      if (/yinlong|引龍|引龙/i.test(rest)) {
+        const r = this.learnYinlong(p);
+        return (r.ok ? r.text : r.error) + '\n';
+      }
       const r = this.learnDianfeng(p);
       return (r.ok ? r.text : r.error) + '\n';
     }
@@ -53474,7 +53810,7 @@ __exports.default = {
     if (/^(active|出戰|出战|隨行|随行)$/i.test(head)) return rest ? this.setActive(p, rest) : this.statusText(p);
     if (/^(bench|後備|后备|替補|替补)$/i.test(head)) return rest ? this.setBench(p, rest) : this.statusText(p);
     if (/^(dualcult|雙修|双修|收錄|收录)$/i.test(head)) return this.dualcult(p, rest);
-    return `用法：partner [status]｜partner learn｜partner styles｜partner style <女角>｜partner active/bench <女角>｜partner equip <女角> <裝備>｜partner unequip <女角> <部位|all>｜dualcult <女角>。\n`;
+    return `用法：partner [status]｜partner learn [yinlong]｜partner styles｜partner style <女角>｜partner active/bench <女角>｜partner equip <女角> <裝備>｜partner unequip <女角> <部位|all>｜dualcult <女角>。\n`;
   },
 };
 
@@ -53483,6 +53819,10 @@ Object.defineProperty(__exports, "PARTNER_ACTIVE_LIMIT", { enumerable: true, get
 Object.defineProperty(__exports, "PARTNER_BENCH_PASSIVE", { enumerable: true, get: () => PARTNER_BENCH_PASSIVE });
 Object.defineProperty(__exports, "PARTNER_EQUIP_SLOTS", { enumerable: true, get: () => PARTNER_EQUIP_SLOTS });
 Object.defineProperty(__exports, "DIANFENG_MANUAL", { enumerable: true, get: () => DIANFENG_MANUAL });
+Object.defineProperty(__exports, "YINLONG_MANUAL", { enumerable: true, get: () => YINLONG_MANUAL });
+Object.defineProperty(__exports, "FIVE_ELEMENTS", { enumerable: true, get: () => FIVE_ELEMENTS });
+Object.defineProperty(__exports, "ROOT_LABELS", { enumerable: true, get: () => ROOT_LABELS });
+Object.defineProperty(__exports, "YAN_RUYAN_WOMAN", { enumerable: true, get: () => YAN_RUYAN_WOMAN });
 Object.defineProperty(__exports, "PARTNER_WOMEN", { enumerable: true, get: () => PARTNER_WOMEN });
 Object.defineProperty(__exports, "PARTNER_WOMAN_BY_ID", { enumerable: true, get: () => PARTNER_WOMAN_BY_ID });
 Object.defineProperty(__exports, "resolvePartnerWoman", { enumerable: true, get: () => resolvePartnerWoman });
@@ -61260,7 +61600,7 @@ Object.defineProperty(__exports, "FIRE_STAGES", { enumerable: true, get: () => F
 };
 __defs["core/daemons/renjie.js"] = function (__exports, __require) {
 const QUHUN_STAGES = Object.freeze([
-  { stage: 1, name: '曲魂', form: '凡軀鐵屍', minLevel: 1, maxHp: 800, mult: 1.0, skills: ['象甲功'], desc: '墨居仁煉屍；無視低階毒霧與疼痛，主動替主角承擔 30% 近戰傷害。' },
+  { stage: 1, name: '曲魂', form: '凡軀鐵屍', minLevel: 1, maxHp: 800, mult: 1.0, skills: ['凡軀鐵骨'], desc: '墨居仁煉屍；無視低階毒霧與疼痛，主動替主角承擔 30% 近戰傷害。' },
   { stage: 2, name: '血煉曲魂', form: '血煉築基', minLevel: 250, maxHp: 2600, mult: 1.25, skills: ['血煞重擊'], desc: '以血凝五行丹與築基妖丹祭煉；可雙線分神控寶，解鎖【血煞重擊】。' },
   { stage: 3, name: '玄骨煞妖曲魂', form: '玄骨煞妖', minLevel: 500, maxHp: 5600, mult: 1.55, items: ['renjie/xuanyin-lianji-juan', 'renjie/shayao-dan', 'renjie/xuanyin-guihuo'], skills: ['玄陰鬼爪', '修羅鬼火盾', '玄魂替死'], desc: '與玄骨上人交易／反制，取得《玄陰煉屍秘卷》＋玄陰鬼火＋煞妖丹重煉；戰力躍升結丹後期。' },
   { stage: 4, name: '血煞魔屍曲魂', form: '血煞元嬰', minLevel: 750, maxHp: 10800, mult: 1.9, skills: ['大衍傀儡陣紋', '血煞魔威'], desc: '融合大衍神君傀儡陣紋與古魔煞氣，戰力達元嬰中期，可於星宮大戰與昆吾山硬扛元嬰強敵。' },
@@ -63808,6 +64148,186 @@ Object.defineProperty(__exports, "sanjieEscortDaemon", { enumerable: true, get: 
 Object.defineProperty(__exports, "sanjieTrackDaemon", { enumerable: true, get: () => sanjieTrackDaemon });
 Object.defineProperty(__exports, "sanjieErrandCommands", { enumerable: true, get: () => sanjieErrandCommands });
 };
+__defs["core/commands/avatar.js"] = function (__exports, __require) {
+// v135 身外化身指令（avatar）：
+// 1) avatar refine 曲魂：分魂煉化曲魂入化身名冊，解鎖 quhun-yinji 印記與 avatar capture 權限；
+// 2) avatar capture <掌門名>：自同房屍體煉化已擊殺的掌門／副手為身外化身；
+// 3) avatar deploy <1-3> <化身名>：共用三格部署槽，部署期間原駐地停刷；
+// 4) avatar recall <1-3> / avatar release <名>：解除部署即刻觸發原駐地回歸重生。
+
+function ensureAvatarState(p) {
+  p.fanren ||= {};
+  if (typeof p.fanren.avatarUnlocked !== 'boolean') p.fanren.avatarUnlocked = false;
+  if (!p.fanren.avatars || typeof p.fanren.avatars !== 'object' || Array.isArray(p.fanren.avatars)) {
+    p.fanren.avatars = {};
+  }
+  if (!Array.isArray(p.fanren.slots)) p.fanren.slots = [null, null, null];
+  while (p.fanren.slots.length < 3) p.fanren.slots.push(null);
+  return p.fanren;
+}
+
+function findAvatarByRef(f, ref) {
+  const raw = String(ref || '').trim();
+  if (!raw) return null;
+  const low = raw.toLowerCase();
+  for (const [k, av] of Object.entries(f.avatars || {})) {
+    if (!av) continue;
+    if (k.toLowerCase() === low || String(av.protoId || '').toLowerCase() === low || av.name === raw || String(av.name || '').includes(raw)) {
+      return av;
+    }
+  }
+  return null;
+}
+
+__exports.default = [
+  {
+    name: 'avatar',
+    aliases: ['化身', '身外化身'],
+    free: true,
+    usage: 'avatar [status|refine 曲魂|capture <掌門名>|deploy <1-3> <名>|recall <1-3>|release <名>]',
+    help: '身外化身系統：先達 L230+ 並習得《大衍決》或《玄陰經》（或持有《玄陰煉屍秘卷》／分魂玉簡）執行 avatar refine 曲魂；之後擊殺掌門可 avatar capture <名> 收服為身外化身，並共用三格部署槽。部署期間原駐地停刷，解除部署即刻歸位重生。',
+    fn(me, arg, w) {
+      const f = ensureAvatarState(me);
+      const raw = String(arg || '').trim();
+      const parts = raw ? raw.split(/\s+/) : [];
+      const head = (parts[0] || '').toLowerCase();
+      const rest = parts.slice(1).join(' ').trim();
+
+      if (!raw || /^(status|list|名冊|查看)$/i.test(head)) {
+        const list = Object.values(f.avatars);
+        const lines = [
+          `{HIM}══════ 身外化身名冊（${f.avatarUnlocked ? '已開啟掌門煉化權限' : '未開啟：請先 avatar refine 曲魂'}）══════{NOR}`,
+          `  已煉化化身（${list.length}）：${list.map((a) => `【化身】${a.name}(L${a.baseLevel || 1})`).join('、') || '（空）'}`,
+          `  三格部署槽：${[0, 1, 2].map((i) => {
+            const s = f.slots[i];
+            return `[${i + 1}] ${s ? (s.kind === 'avatar' ? `【化身】${s.name}` : s.name || s.unit) : '空'}`;
+          }).join(' ｜ ')}`,
+          '  指令：avatar refine 曲魂｜avatar capture <掌門名>｜avatar deploy <1-3> <名>｜avatar recall <1-3>｜avatar release <名>',
+        ];
+        return me.tell(lines.join('\n') + '\n');
+      }
+
+      if (/^(refine|煉化|炼化)$/i.test(head)) {
+        if (rest && !/曲魂|quhun/i.test(rest)) return me.tell('目前僅能先分魂煉化初始傀儡「曲魂」（avatar refine 曲魂）。\n');
+        const L = Number(w.d?.leveling?.levelOf?.(me) || me.level || 1);
+        const hasArt = (Number(me.skills?.['rj-dayan-jue']) || 0) > 0
+          || (Number(me.skills?.['dayan-jue']) || 0) > 0
+          || (Number(me.skills?.['rj-xuanyin-jing']) || 0) > 0
+          || (Number(me.skills?.['xuanyin-jing']) || 0) > 0;
+        const hasItem = (me.inv || []).some((it) => /玄陰煉屍|分魂玉簡|xuanyin-lianji-juan|fenhun/.test(`${it.name || ''} ${it.protoId || ''}`));
+        if (!hasItem && (L < 230 || !hasArt)) {
+          return me.tell(`分魂煉化曲魂需滿足二擇一：A) L230+ 且習得《大衍決》／《玄陰經》（目前 L${L}）；B) 持有《玄陰煉屍秘卷》或分魂玉簡。\n`);
+        }
+        const qStage = Number(me.quhun?.stage) || 1;
+        f.avatarUnlocked = true;
+        me.marks ||= {};
+        me.marks['quhun-yinji'] = true;
+        f.avatars.quhun = {
+          protoId: 'quhun',
+          name: '曲魂',
+          homeRoom: null,
+          family: null,
+          skills: { '凡軀鐵骨': Math.max(10, qStage * 50) },
+          baseLevel: Math.max(L, 1),
+          stage: qStage,
+          hp: f.avatars.quhun?.hp || 800 * qStage,
+          maxHp: 800 * qStage,
+          equip: f.avatars.quhun?.equip || {},
+        };
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
+        return me.tell(`{HIM}【曲魂分魂煉化成功】{NOR}一縷神識印入曲魂識海，解鎖印記「曲魂神識印記（quhun-yinji）」！\n  曲魂已記入化身名冊（第 ${qStage} 階），並正式開啟「掌門身外化身煉化」權限（avatar capture <掌門名>）。\n`);
+      }
+
+      if (/^(capture|收服|拘魂)$/i.test(head)) {
+        if (!f.avatarUnlocked) return me.tell('尚未完成曲魂分魂煉化，無法收服掌門為身外化身；請先執行 avatar refine 曲魂。\n');
+        const room = me.room();
+        const corpses = (room?.inv || []).filter((it) => it && it.type === 'corpse' && it.capturableMaster);
+        const target = rest
+          ? corpses.find((c) => c.capturableMaster.name === rest || String(c.capturableMaster.name || '').includes(rest))
+          : corpses[0];
+        if (!target) return me.tell(`房間內沒有可煉化的掌門屍體${rest ? `（${rest}）` : ''}。\n`);
+        const m = target.capturableMaster;
+        delete target.capturableMaster;
+        const maxHp = Math.max(1000, (Number(m.level) || 100) * 20);
+        f.avatars[m.protoId] = {
+          protoId: m.protoId,
+          name: m.name,
+          homeRoom: m.homeRoom || null,
+          family: m.family || null,
+          skills: { ...(m.skills || {}) },
+          baseLevel: Number(m.level) || 1,
+          hp: maxHp,
+          maxHp,
+          equip: {},
+        };
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
+        return me.tell(`{HIM}【身外化身煉化成功】{NOR}你將【${m.name}】的殘魂煉入化身名冊！輸入 {HIW}avatar deploy 1 ${m.name}{HIM} 即可部署（部署期間原駐地停刷）。\n`);
+      }
+
+      if (/^(deploy|部署|出戰)$/i.test(head)) {
+        const slotIdx = Number(parts[1]) - 1;
+        const nameRef = parts.slice(2).join(' ').trim();
+        if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 2 || !nameRef) {
+          return me.tell('用法：avatar deploy <1-3> <化身名>\n');
+        }
+        const av = findAvatarByRef(f, nameRef);
+        if (!av) return me.tell(`化身名冊中找不到「${nameRef}」。\n`);
+        if (f.slots.some((s, i) => i !== slotIdx && s && s.kind === 'avatar' && s.protoId === av.protoId)) {
+          return me.tell(`【${av.name}】已在其他部署槽中。\n`);
+        }
+        const old = f.slots[slotIdx];
+        if (old?.kind === 'avatar' && old.protoId !== av.protoId) {
+          try { w.respawnProtoAtHome?.(old.protoId); } catch { /* 選配 */ }
+        }
+        f.slots[slotIdx] = {
+          kind: 'avatar',
+          unit: av.protoId,
+          protoId: av.protoId,
+          name: av.name,
+          mode: '攻伐',
+          hp: av.hp,
+          maxHp: av.maxHp,
+          baseLevel: av.baseLevel,
+          equip: av.equip || {},
+        };
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
+        return me.tell(`{HIG}已將【化身】${av.name} 部署至第 ${slotIdx + 1} 槽！${av.protoId !== 'quhun' ? '（部署期間原駐地停刷）' : ''}{NOR}\n`);
+      }
+
+      if (/^(recall|收回|解除)$/i.test(head)) {
+        const slotIdx = Number(parts[1]) - 1;
+        if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 2) return me.tell('用法：avatar recall <1-3>\n');
+        const slot = f.slots[slotIdx];
+        if (!slot) return me.tell(`第 ${slotIdx + 1} 槽目前為空。\n`);
+        f.slots[slotIdx] = null;
+        if (slot.kind === 'avatar' && slot.protoId && slot.protoId !== 'quhun') {
+          try { w.respawnProtoAtHome?.(slot.protoId); } catch { /* 選配 */ }
+        }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
+        return me.tell(`{CYN}已收回第 ${slotIdx + 1} 槽【${slot.name || slot.unit}】${slot.kind === 'avatar' && slot.protoId !== 'quhun' ? '，原掌門已解除鎖定並歸位駐地重生。' : '。'}{NOR}\n`);
+      }
+
+      if (/^(release|釋放)$/i.test(head)) {
+        const av = findAvatarByRef(f, rest);
+        if (!av) return me.tell(`化身名冊中找不到「${rest}」。\n`);
+        for (let i = 0; i < 3; i++) {
+          if (f.slots[i]?.kind === 'avatar' && f.slots[i].protoId === av.protoId) f.slots[i] = null;
+        }
+        delete f.avatars[av.protoId];
+        if (av.protoId !== 'quhun') {
+          try { w.respawnProtoAtHome?.(av.protoId); } catch { /* 選配 */ }
+        }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
+        return me.tell(`{CYN}已釋放身外化身【${av.name}】，原駐地重生鎖定已解除。{NOR}\n`);
+      }
+
+      return me.tell('用法：avatar [status|refine 曲魂|capture <掌門名>|deploy <1-3> <名>|recall <1-3>|release <名>]\n');
+    },
+  },
+];
+
+
+};
 __defs["core/commands/std.js"] = function (__exports, __require) {
 // 標準指令：觀察、移動、物品、裝備、飲食、跟隨。
 
@@ -64612,17 +65132,21 @@ const V134_NEW_ROOMS = Object.freeze([
     '黃楓谷山門外的升仙擂台坡，外門弟子常在此較藝爭搶築基丹配額，氣氛劍拔弩張。',
     [
       ['wu-feng', '吳風', 86, 'male', '黃楓谷外門弟子', [], 'sword'],
+      ['hu-dahan', '胡姓大漢', 88, 'male', '天闕堡狂戰弟子', [], 'blade'],
       ['shengxian-rival', '升仙坡散修', 83, 'male', '外門擂台對手', [], 'blade'],
-      ['lu-shixiong', '陸師兄', 94, 'male', '黃楓谷內門惡徒', ['elite'], 'sword'],
+      ['lu-yunfeng', '陸雲風（陸師兄）', 94, 'male', '黃楓谷・頂階法器青蛟旗', ['elite'], 'sword'],
       ['shengxian-guard', '擂台護法弟子', 90, 'male', '黃楓谷外門執事', [], 'sword'],
     ]],
   ['w-renjie-yueguo', 'xuese-ring-hill', '血色禁地環形山外圍', 'xuese-entrance', 'east', ['outdoor'],
     '血色禁地中心環形山外圍，瘴霧翻湧、妖獸潛行，各派精英弟子在此廝殺奪藥。',
     [
-      ['feng-yue', '封岳', 105, 'male', '巨劍門血色殺手', ['elite'], 'blade'],
+      ['lv-shixiong', '呂師兄', 98, 'male', '靈獸山驅獸弟子', [], 'spells'],
+      ['wu-daoke', '吳姓刀客', 102, 'male', '化刀塢斷水刀修', [], 'blade'],
+      ['shi-daoshi', '石姓道士', 104, 'male', '清虛門符劍弟子', [], 'sword'],
+      ['feng-yue', '封岳', 108, 'male', '天闕堡狂人・煉氣十三層', ['elite'], 'blade'],
+      ['jujian-heiyi', '巨劍門黑衣巨漢', 112, 'male', '巨劍門・烏龍奪', ['elite'], 'blade'],
       ['xuese-poison-centipede', '血色禁地赤練蜈蚣', 98, 'none', '血色禁地毒蟲', ['animal'], 'unarmed'],
       ['xuese-blood-ape', '血色禁地鐵背猿', 108, 'none', '血色禁地妖獸', ['animal'], 'unarmed'],
-      ['yan-ruyan', '燕如嫣', 115, 'female', '燕家堡少主', [], 'sword'],
       ['xuese-disciple-rival', '巨劍門試煉弟子', 110, 'male', '血色禁地奪藥者', [], 'blade'],
     ]],
   ['w-renjie-yueguo', 'heisha-crypt', '越京黑煞教暗殿', 'fujia-grain-road', 'east', ['indoor'],
@@ -65182,6 +65706,64 @@ function applySanjieV134(w) {
       };
     }
   }
+  // v135 原著法寶／玉簡／煉屍胚、清虛門掌門「浮雲子」、天星雙聖拆分「凌嘯風＋溫青」。
+  const v135Items = [
+    { id: 'renjie/qingjiao-qi', zone: 'renjie', kind: 'item', name: '青蛟旗', type: 'weapon', unit: '面', weight: 2, value: 8500, ids: ['青蛟旗', 'qingjiao-qi'], req: { realm: 0 }, weapon: { skill: 'spells', damage: 28 }, desc: '陸雲風持有的頂階風屬性法器，瞬發風刃術、風屬性法傷 +25%。' },
+    { id: 'renjie/huangluo-san', zone: 'renjie', kind: 'item', name: '黃羅傘', type: 'armor', unit: '把', weight: 2, value: 9200, ids: ['黃羅傘', 'huangluo-san'], req: { realm: 0 }, armor: { slot: 'accessory', ac: 18 }, desc: '天闕堡封岳的頂階防禦法器，展開黃羅靈光盾可抵擋強勁攻勢。' },
+    { id: 'renjie/yinlong-jue-yujian', zone: 'renjie', kind: 'item', name: '《引龍訣》玉簡', type: 'misc', unit: '枚', weight: 1, value: 18000, ids: ['引龍訣玉簡', 'yinlong-jue-yujian', '《引龍訣》玉簡'], desc: '燕家堡／合歡宗秘傳採補雙修玉簡，partner learn yinlong 習得後修為轉化額外 +20%～+35%。' },
+    { id: 'renjie/lianshi-pei', zone: 'renjie', kind: 'item', name: '銀甲煉屍胚', type: 'misc', unit: '具', weight: 5, value: 25000, ids: ['銀甲煉屍胚', 'lianshi-pei', '煉屍胚'], desc: '凝聚六極化身所需的高階煉屍載體（pet condense liuji 消耗 1 具）。' },
+  ];
+  for (const it of v135Items) if (!w.protos.has(it.id)) w.protos.set(it.id, it);
+  // 綁定陸雲風掉青蛟旗、封岳掉黃羅傘。
+  const lyf = w.protos.get('w-renjie-yueguo/lu-yunfeng');
+  if (lyf) { lyf.drops = [...(lyf.drops || []), { item: 'renjie/qingjiao-qi', chance: 0.55 }]; }
+  const fy = w.protos.get('w-renjie-yueguo/feng-yue');
+  if (fy) { fy.drops = [...(fy.drops || []), { item: 'renjie/huangluo-san', chance: 0.55 }]; }
+  // 清虛門掌門「浮雲子」（L870）。
+  const qxRoom = w.room('w-renjie-yueguo/yuelu-hall');
+  if (qxRoom && !w.protos.has('w-renjie-yueguo/fuyunzi')) {
+    const proto = {
+      id: 'w-renjie-yueguo/fuyunzi', zone: 'w-renjie-yueguo', kind: 'npc',
+      name: '浮雲子', title: '清虛門掌門（元嬰期）', ids: ['浮雲子', 'fuyunzi', '清虛門掌門'],
+      gender: 'male', level: 870, flags: ['boss'], rank: 'boss', _renjie: true,
+      skills: { sword: 870, force: 870, dodge: 780, parry: 780 },
+      enable: { sword: 'sword', force: 'force', parry: 'sword' },
+      attackMsgs: ['$N拂塵輕揮，太極兩儀劍氣分陰陽兩道直斬$n！'],
+      parryMsgs: ['$n身隨太極圓轉，卸開了$N的來招。'],
+      desc: '越國七派之清虛門掌門浮雲子，修習《清虛道經》與《太極兩儀劍訣》。',
+      drops: [],
+    };
+    w.protos.set(proto.id, proto);
+    const live = w.clone(proto.id);
+    live.home = qxRoom.id;
+    live.moveTo(qxRoom);
+  }
+  // 拆分天星雙聖 → 凌嘯風（天星聖主・夫，L930）與 溫青（天星聖母・妻，L920）。
+  const starPalace = w.room('w-renjie-neixinghai/tianxing-star-palace');
+  if (starPalace) {
+    for (const [id, name, title, gender, level] of [
+      ['w-renjie-neixinghai/ling-xiaofeng', '凌嘯風', '天星聖主・夫', 'male', 930],
+      ['w-renjie-neixinghai/wen-qing', '溫青', '天星聖母・妻', 'female', 920],
+    ]) {
+      if (w.protos.has(id)) continue;
+      const proto = {
+        id, zone: 'w-renjie-neixinghai', kind: 'npc', name, title,
+        ids: [name, title, id.split('/').pop()], gender, level,
+        flags: ['boss'], rank: 'boss', _renjie: true,
+        skills: { spells: level, force: level, dodge: Math.round(level * 0.9), parry: Math.round(level * 0.9) },
+        enable: { spells: 'spells', force: 'force', parry: 'spells' },
+        attackMsgs: [`$N催動《元磁神光・雙聖合璧》，五色磁光直壓$n的$l！`],
+        parryMsgs: [`$n周身元磁力場一轉，彈開了$N的攻勢。`],
+        desc: `${name}（${title}），與配偶同駐天星聖山元磁神殿，同場迎戰時觸發合擊技《元磁神光・雙聖合璧》。`,
+        drops: [],
+      };
+      w.protos.set(id, proto);
+      const live = w.clone(id);
+      live.home = starPalace.id;
+      live.moveTo(starPalace);
+    }
+  }
+
   w._v134Stats = stats;
   return stats;
 }

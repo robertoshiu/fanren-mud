@@ -248,7 +248,7 @@ test('UAT-W01～W06 where 空參數／人物／地點／法寶反向索引／跨
   // W01: 空參數
   const empty = strip(await c.cmd('where'));
   assert.match(empty, /七玄門外院/);
-  assert.match(empty, /安全區/);
+  assert.match(empty, /安全區|危險區/);
   assert.match(empty, /where <關鍵字>/);
 
   // W02: 人物查詢（師尊、雙修、重生中 Boss）

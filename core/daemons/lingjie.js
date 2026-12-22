@@ -1234,16 +1234,23 @@ const lingjieDaemon = {
     const owned = !!(f?.fabao?.owned || []).includes('yuanci-shenshan') || !!(f?.fabao?.wheel || []).some((x) => /元磁神山/.test(String(x)));
     const inherited = !!s?.yuanciInherited || (s?.origin === 'import' && owned);
     const reasons = [];
+    let effRoots = null;
+    try { effRoots = this.world?.d?.partner?.effectiveRoots?.(p) || null; } catch { effRoots = null; }
     if (rootType === '五行' || ['zhen', 'wei'].includes(rootId)) reasons.push('五行靈根（真靈根／偽靈根）');
+    else if (effRoots?.hasFiveElements) reasons.push('雙修隨行道侶補齊五行靈根');
     if (invHas) reasons.push('持有元磁神光玉簡／五行至寶／元磁神山');
     if (owned) reasons.push('持有元磁神山');
     if (inherited) reasons.push('本傳天星宮飛昇繼承');
-    if (!reasons.length) return {
-      ok: false,
-      reason: '元磁神光為靈界機緣秘術，不外傳任何門派：須具五行靈根（真靈根／偽靈根）、持有元磁神山或元磁神光玉簡，或由本傳天星宮飛昇繼承，方能參悟。',
-      reasons: [],
-    };
-    return { ok: true, reasons, rootType, invHas, owned, inherited };
+    if (!reasons.length) {
+      const missText = effRoots?.missingFive?.length ? `（目前尚缺五行：${effRoots.missingFive.join('、')}）` : '';
+      return {
+        ok: false,
+        reason: `元磁神光為靈界機緣秘術，不外傳任何門派：須具五行靈根${missText}、持有元磁神山或元磁神光玉簡，或由本傳天星宮飛昇繼承，方能參悟。`,
+        reasons: [],
+        missingFive: effRoots?.missingFive || [],
+      };
+    }
+    return { ok: true, reasons, rootType, invHas, owned, inherited, missingFive: effRoots?.missingFive || [] };
   },
   learnYuanci(p, opts = {}) {
     const chk = this.canLearnYuanci(p);

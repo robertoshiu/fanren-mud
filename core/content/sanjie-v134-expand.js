@@ -43,17 +43,21 @@ export const V134_NEW_ROOMS = Object.freeze([
     '黃楓谷山門外的升仙擂台坡，外門弟子常在此較藝爭搶築基丹配額，氣氛劍拔弩張。',
     [
       ['wu-feng', '吳風', 86, 'male', '黃楓谷外門弟子', [], 'sword'],
+      ['hu-dahan', '胡姓大漢', 88, 'male', '天闕堡狂戰弟子', [], 'blade'],
       ['shengxian-rival', '升仙坡散修', 83, 'male', '外門擂台對手', [], 'blade'],
-      ['lu-shixiong', '陸師兄', 94, 'male', '黃楓谷內門惡徒', ['elite'], 'sword'],
+      ['lu-yunfeng', '陸雲風（陸師兄）', 94, 'male', '黃楓谷・頂階法器青蛟旗', ['elite'], 'sword'],
       ['shengxian-guard', '擂台護法弟子', 90, 'male', '黃楓谷外門執事', [], 'sword'],
     ]],
   ['w-renjie-yueguo', 'xuese-ring-hill', '血色禁地環形山外圍', 'xuese-entrance', 'east', ['outdoor'],
     '血色禁地中心環形山外圍，瘴霧翻湧、妖獸潛行，各派精英弟子在此廝殺奪藥。',
     [
-      ['feng-yue', '封岳', 105, 'male', '巨劍門血色殺手', ['elite'], 'blade'],
+      ['lv-shixiong', '呂師兄', 98, 'male', '靈獸山驅獸弟子', [], 'spells'],
+      ['wu-daoke', '吳姓刀客', 102, 'male', '化刀塢斷水刀修', [], 'blade'],
+      ['shi-daoshi', '石姓道士', 104, 'male', '清虛門符劍弟子', [], 'sword'],
+      ['feng-yue', '封岳', 108, 'male', '天闕堡狂人・煉氣十三層', ['elite'], 'blade'],
+      ['jujian-heiyi', '巨劍門黑衣巨漢', 112, 'male', '巨劍門・烏龍奪', ['elite'], 'blade'],
       ['xuese-poison-centipede', '血色禁地赤練蜈蚣', 98, 'none', '血色禁地毒蟲', ['animal'], 'unarmed'],
       ['xuese-blood-ape', '血色禁地鐵背猿', 108, 'none', '血色禁地妖獸', ['animal'], 'unarmed'],
-      ['yan-ruyan', '燕如嫣', 115, 'female', '燕家堡少主', [], 'sword'],
       ['xuese-disciple-rival', '巨劍門試煉弟子', 110, 'male', '血色禁地奪藥者', [], 'blade'],
     ]],
   ['w-renjie-yueguo', 'heisha-crypt', '越京黑煞教暗殿', 'fujia-grain-road', 'east', ['indoor'],
@@ -613,6 +617,64 @@ export function applySanjieV134(w) {
       };
     }
   }
+  // v135 原著法寶／玉簡／煉屍胚、清虛門掌門「浮雲子」、天星雙聖拆分「凌嘯風＋溫青」。
+  const v135Items = [
+    { id: 'renjie/qingjiao-qi', zone: 'renjie', kind: 'item', name: '青蛟旗', type: 'weapon', unit: '面', weight: 2, value: 8500, ids: ['青蛟旗', 'qingjiao-qi'], req: { realm: 0 }, weapon: { skill: 'spells', damage: 28 }, desc: '陸雲風持有的頂階風屬性法器，瞬發風刃術、風屬性法傷 +25%。' },
+    { id: 'renjie/huangluo-san', zone: 'renjie', kind: 'item', name: '黃羅傘', type: 'armor', unit: '把', weight: 2, value: 9200, ids: ['黃羅傘', 'huangluo-san'], req: { realm: 0 }, armor: { slot: 'accessory', ac: 18 }, desc: '天闕堡封岳的頂階防禦法器，展開黃羅靈光盾可抵擋強勁攻勢。' },
+    { id: 'renjie/yinlong-jue-yujian', zone: 'renjie', kind: 'item', name: '《引龍訣》玉簡', type: 'misc', unit: '枚', weight: 1, value: 18000, ids: ['引龍訣玉簡', 'yinlong-jue-yujian', '《引龍訣》玉簡'], desc: '燕家堡／合歡宗秘傳採補雙修玉簡，partner learn yinlong 習得後修為轉化額外 +20%～+35%。' },
+    { id: 'renjie/lianshi-pei', zone: 'renjie', kind: 'item', name: '銀甲煉屍胚', type: 'misc', unit: '具', weight: 5, value: 25000, ids: ['銀甲煉屍胚', 'lianshi-pei', '煉屍胚'], desc: '凝聚六極化身所需的高階煉屍載體（pet condense liuji 消耗 1 具）。' },
+  ];
+  for (const it of v135Items) if (!w.protos.has(it.id)) w.protos.set(it.id, it);
+  // 綁定陸雲風掉青蛟旗、封岳掉黃羅傘。
+  const lyf = w.protos.get('w-renjie-yueguo/lu-yunfeng');
+  if (lyf) { lyf.drops = [...(lyf.drops || []), { item: 'renjie/qingjiao-qi', chance: 0.55 }]; }
+  const fy = w.protos.get('w-renjie-yueguo/feng-yue');
+  if (fy) { fy.drops = [...(fy.drops || []), { item: 'renjie/huangluo-san', chance: 0.55 }]; }
+  // 清虛門掌門「浮雲子」（L870）。
+  const qxRoom = w.room('w-renjie-yueguo/yuelu-hall');
+  if (qxRoom && !w.protos.has('w-renjie-yueguo/fuyunzi')) {
+    const proto = {
+      id: 'w-renjie-yueguo/fuyunzi', zone: 'w-renjie-yueguo', kind: 'npc',
+      name: '浮雲子', title: '清虛門掌門（元嬰期）', ids: ['浮雲子', 'fuyunzi', '清虛門掌門'],
+      gender: 'male', level: 870, flags: ['boss'], rank: 'boss', _renjie: true,
+      skills: { sword: 870, force: 870, dodge: 780, parry: 780 },
+      enable: { sword: 'sword', force: 'force', parry: 'sword' },
+      attackMsgs: ['$N拂塵輕揮，太極兩儀劍氣分陰陽兩道直斬$n！'],
+      parryMsgs: ['$n身隨太極圓轉，卸開了$N的來招。'],
+      desc: '越國七派之清虛門掌門浮雲子，修習《清虛道經》與《太極兩儀劍訣》。',
+      drops: [],
+    };
+    w.protos.set(proto.id, proto);
+    const live = w.clone(proto.id);
+    live.home = qxRoom.id;
+    live.moveTo(qxRoom);
+  }
+  // 拆分天星雙聖 → 凌嘯風（天星聖主・夫，L930）與 溫青（天星聖母・妻，L920）。
+  const starPalace = w.room('w-renjie-neixinghai/tianxing-star-palace');
+  if (starPalace) {
+    for (const [id, name, title, gender, level] of [
+      ['w-renjie-neixinghai/ling-xiaofeng', '凌嘯風', '天星聖主・夫', 'male', 930],
+      ['w-renjie-neixinghai/wen-qing', '溫青', '天星聖母・妻', 'female', 920],
+    ]) {
+      if (w.protos.has(id)) continue;
+      const proto = {
+        id, zone: 'w-renjie-neixinghai', kind: 'npc', name, title,
+        ids: [name, title, id.split('/').pop()], gender, level,
+        flags: ['boss'], rank: 'boss', _renjie: true,
+        skills: { spells: level, force: level, dodge: Math.round(level * 0.9), parry: Math.round(level * 0.9) },
+        enable: { spells: 'spells', force: 'force', parry: 'spells' },
+        attackMsgs: [`$N催動《元磁神光・雙聖合璧》，五色磁光直壓$n的$l！`],
+        parryMsgs: [`$n周身元磁力場一轉，彈開了$N的攻勢。`],
+        desc: `${name}（${title}），與配偶同駐天星聖山元磁神殿，同場迎戰時觸發合擊技《元磁神光・雙聖合璧》。`,
+        drops: [],
+      };
+      w.protos.set(id, proto);
+      const live = w.clone(id);
+      live.home = starPalace.id;
+      live.moveTo(starPalace);
+    }
+  }
+
   w._v134Stats = stats;
   return stats;
 }

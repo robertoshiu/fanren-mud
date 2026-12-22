@@ -374,12 +374,44 @@ export class World {
     return monster ? 1 : 0;
   }
 
+  // v135 唯一性駐地停刷鎖定：若某掌門 protoId 已被在線玩家部署為身外化身，跳過原駐地重生。
+  isAvatarDeployed(protoId) {
+    if (!protoId) return false;
+    for (const p of this.players?.values?.() || []) {
+      const slots = p?.fanren?.slots;
+      if (Array.isArray(slots) && slots.some((s) => s && s.kind === 'avatar' && s.protoId === protoId)) return true;
+    }
+    return false;
+  }
+
+  findAvatarOwner(protoId) {
+    if (!protoId) return null;
+    for (const p of this.players?.values?.() || []) {
+      const slots = p?.fanren?.slots;
+      if (Array.isArray(slots) && slots.some((s) => s && s.kind === 'avatar' && s.protoId === protoId)) return p;
+    }
+    return null;
+  }
+
+  respawnProtoAtHome(protoId) {
+    if (!protoId || !this.protos.has(protoId) || this.isAvatarDeployed(protoId)) return null;
+    const homeId = this.d?.nav?.spawnRoomOf?.(protoId);
+    const room = homeId ? this.room(homeId) : null;
+    if (!room) return null;
+    for (const l of this.livings) if (l.protoId === protoId && l.env) return l;
+    const npc = this.clone(protoId);
+    npc.home = room.id;
+    npc.moveTo(room);
+    return npc;
+  }
+
   resetZone(zone) {
     zone.nextReset = this.pulses / 4 + Math.min(zone.reset, this.isLowZone(zone) ? 240 : 420);
     for (const room of zone.rooms) {
       for (const s of room.spawns) {
         if (!this.protos.has(s.id)) continue;
         if (s.kind === 'npc') {
+          if (this.isAvatarDeployed(s.id)) continue;
           let n = 0;
           for (const l of this.livings) if (l.protoId === s.id && l.home === room.id && l.env) n++;
           const max = s.max + this.extraSpawn(s.id, zone);

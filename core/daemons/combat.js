@@ -774,7 +774,10 @@ export default {
     const parry = this.defenseChance(a, t, 'parry', ap, atkBoost);
     if (t.isPlayer) {
       const jd = w.d.jobtree?.dodgeBonus?.(t) || 0;
-      if (jd) dodge.total = Math.min(0.95, dodge.total + jd);
+      const ld = w.d.pet?.dodgeBonus?.(t) || 0;
+      const hpPen = w.d.pet?.enemyHitPenalty?.(t) || 0;
+      const extra = jd + ld + hpPen;
+      if (extra) dodge.total = Math.min(0.95, dodge.total + extra);
     }
     t.defending = { dodge: S.weightedPick(dodge.parts), parry: S.weightedPick(parry.parts) };
     const tpl = opts.tpl || S.attackAction(a, cat, sp);
@@ -813,7 +816,7 @@ export default {
       base += a.enforce;
     }
     const I = w.d.items;
-    const critChance = (I?.bonus(a, 'crit') || 0) / 100 + (a.isPlayer ? (w.d.jobtree?.critChance?.(a) || 0) : 0);
+    const critChance = (I?.bonus(a, 'crit') || 0) / 100 + (a.isPlayer ? (w.d.jobtree?.critChance?.(a) || 0) + (w.d.pet?.critBonus?.(a) || 0) : 0);
     const crit = critChance > 0 ? rng.chance(Math.min(0.9, critChance)) : false;
     const critFactor = crit ? 2 * (a.isPlayer ? (w.d.jobtree?.critMult?.(a) || 1) : 1) : 1;
     let dmg = this.mitigate(base * (opts.mult || 1) * critFactor * (0.7 + rng.random() * 0.6), t, I?.bonus(a, 'pierce') || 0);
@@ -869,7 +872,21 @@ export default {
       const pm = w.d.fanren?.puppetOutgoingMultiplier?.(a, t, cat) || 1;
       if (Number.isFinite(pm) && pm > 0 && pm !== 1) dmg = Math.max(1, Math.round(dmg * pm));
     } catch { /* v118 選配 */ }
+    // v135 雙修同源靈根共鳴增傷（依技能／法寶元素屬性）。
+    if (a.isPlayer && w.d.partner?.rootDamageMultiplier) {
+      try {
+        const sDef = w.d.skills?.def?.(sp);
+        const elem = opts.element || sDef?.element || w.d.partner.inferElement?.(`${sp || ''} ${sDef?.name || ''} ${opts.special || ''}`);
+        if (elem) {
+          const rm = w.d.partner.rootDamageMultiplier(a, elem);
+          if (Number.isFinite(rm) && rm > 1) dmg = Math.max(1, Math.round(dmg * rm));
+        }
+      } catch { /* 選配 */ }
+    }
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    // v135 六極化身：四魔禁制命中觸發＋六魔賞弱每回合回復。
+    try { w.d.pet?.onAttackEffect?.(a, t, this); } catch { /* 選配 */ }
+    try { if (a.isPlayer) w.d.pet?.onCombatTick?.(a); } catch { /* 選配 */ }
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
@@ -1230,6 +1247,18 @@ export default {
       const victimFam = t.master?.family || t.proto?.master?.family;
       if (victimFam && !t.spar && player.sectForFamily?.(victimFam)) {
         try { w.d.sect?.forceBetray?.(player, victimFam, t); } catch (e) { w.log?.('forceBetray error', e?.stack || e); }
+      }
+      // v135 身外化身收服：已完成曲魂分魂煉化（avatarUnlocked）且擊殺任意掌門／副手，屍體可煉化為化身。
+      if (victimFam && !t.spar && player.fanren?.avatarUnlocked && corpse) {
+        corpse.capturableMaster = {
+          protoId: t.protoId || t.id,
+          name: t.name,
+          homeRoom: t.home || w.d.nav?.spawnRoomOf?.(t.protoId) || room?.id || null,
+          family: victimFam,
+          skills: { ...(t.skills || t.proto?.skills || {}) },
+          level: Number(t.level || t.proto?.level || 1),
+        };
+        player.tell(`{HIM}【分魂可煉】${t.name}剛隕落，殘魂未散！可輸入 {HIW}avatar capture ${t.name}{HIM} 將其煉為身外化身。{NOR}\n`);
       }
     }
     // 80 級以上非複數型對手一律公告（包含比玩家低、人物、Boss、師門師父與非野獸怪物）；已由「以弱勝強」公告者不重複。

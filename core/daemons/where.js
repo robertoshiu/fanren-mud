@@ -217,7 +217,12 @@ export default {
         tag: proto.master ? '師尊' : ((proto.flags || []).includes('boss') ? 'Boss' : 'NPC'),
         roomId,
         roomName: rObj?.name || roomId,
-        status: '重生中',
+        status: (() => {
+          const avOwner = w.findAvatarOwner?.(proto.id);
+          if (!avOwner) return '重生中';
+          const avLoc = avOwner.room?.()?.name || '';
+          return `身外化身部署中（隨行於 ${avOwner.name}${avLoc ? `・${avLoc}` : ''}；原駐地暫空）`;
+        })(),
       });
     }
 

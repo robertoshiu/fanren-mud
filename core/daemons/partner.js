@@ -14,8 +14,46 @@ export const PARTNER_ACTIVE_LIMIT = 3;
 export const PARTNER_BENCH_PASSIVE = 0.30;
 export const PARTNER_EQUIP_SLOTS = Object.freeze(['weapon', 'body', 'head', 'feet', 'hands', 'accessory']);
 export const DIANFENG_MANUAL = 'renjie/dianfeng-peiyuan-gong-yujian';
-export const PARTNER_WOMEN = Object.freeze([...RENJIE_WOMEN, ...LINGJIE_WOMEN, ...XIANJIE_WOMEN]);
-export const PARTNER_WOMAN_BY_ID = Object.freeze({ ...RENJIE_WOMAN_BY_ID, ...LINGJIE_WOMAN_BY_ID, ...XIANJIE_WOMAN_BY_ID });
+export const YINLONG_MANUAL = 'renjie/yinlong-jue-yujian';
+export const FIVE_ELEMENTS = Object.freeze(['metal', 'wood', 'water', 'fire', 'earth']);
+export const ROOT_LABELS = Object.freeze({
+  metal: '金', wood: '木', water: '水', fire: '火', earth: '土',
+  wind: '風', thunder: '雷', ice: '冰', dark: '暗',
+});
+const WOMAN_ROOTS_BY_KEY = Object.freeze({
+  nangong: ['water', 'ice'], '南宮婉': ['water', 'ice'],
+  'yan-ruyan': ['ice'], '燕如嫣': ['ice'],
+  chenqiaoqian: ['wood'], '陳巧倩': ['wood'],
+  hanyunzhi: ['fire', 'wood'], '菡雲芝': ['fire', 'wood'],
+  dongxuaner: ['fire', 'dark'], '董萱兒': ['fire', 'dark'],
+  ziling: ['dark', 'fire'], '紫靈': ['dark', 'fire'],
+  meining: ['wood', 'earth'], '梅凝': ['wood', 'earth'],
+  yuanyao: ['water', 'dark'], '元瑤': ['water', 'dark'],
+  wensiyue: ['metal', 'water'], '文思月': ['metal', 'water'],
+  songyu: ['metal', 'earth'], '宋玉': ['metal', 'earth'],
+  yinyue: ['wind', 'dark'], '銀月': ['wind', 'dark'],
+  bingpo: ['ice', 'water'], '冰魄仙子': ['ice', 'water'],
+  chimeng: ['metal', 'fire'], '赤夢': ['metal', 'fire'],
+  miaofa: ['metal', 'wood', 'water', 'fire', 'earth'], '妙法仙尊': ['metal', 'wood', 'water', 'fire', 'earth'],
+  ganjiuzhen: ['dark', 'earth'], '甘九真': ['dark', 'earth'],
+});
+export const YAN_RUYAN_WOMAN = Object.freeze({
+  id: 'woman-yan-ruyan', name: '燕如嫣', title: '燕家堡少主（天靈根）',
+  level: 115, mul: 1.25, body: '天靈根・冰心玉體',
+  room: 'w-renjie-yueguo/yanyue-creek',
+  roots: Object.freeze(['ice']),
+  desc: '越國燕家堡少主，單屬性冰天靈根；與《顛鳳培元功》及《引龍訣》具備極高共鳴，可隨主人飛昇並穿戴全套武器防具。',
+});
+function attachRoots(w) {
+  if (!w || typeof w !== 'object') return w;
+  if (Array.isArray(w.roots) && w.roots.length) return w;
+  const bn = String(w.name || '').replace(/（.*?）/g, '').replace(/\(.*?\)/g, '').trim();
+  const r = WOMAN_ROOTS_BY_KEY[bn] || WOMAN_ROOTS_BY_KEY[w.id] || ['water', 'wood'];
+  return Object.freeze({ ...w, roots: Object.freeze([...r]) });
+}
+const _rawAllWomen = [...RENJIE_WOMEN, YAN_RUYAN_WOMAN, ...LINGJIE_WOMEN, ...XIANJIE_WOMEN].map(attachRoots);
+export const PARTNER_WOMEN = Object.freeze(_rawAllWomen);
+export const PARTNER_WOMAN_BY_ID = Object.freeze(Object.fromEntries(_rawAllWomen.map((w) => [w.id, w])));
 
 function baseName(name) {
   return String(name || '').replace(/（.*?）/g, '').replace(/\(.*?\)/g, '').trim();
@@ -62,10 +100,11 @@ export default {
   ensure(p) {
     if (!p || !p.isPlayer) return null;
     if (!p.partner || typeof p.partner !== 'object' || Array.isArray(p.partner)) {
-      p.partner = { learned: false, roster: {}, active: [], bench: [] };
+      p.partner = { learned: false, yinlongLearned: false, roster: {}, active: [], bench: [] };
     }
     const s = p.partner;
     s.learned = !!s.learned;
+    s.yinlongLearned = !!s.yinlongLearned;
     if (!s.roster || typeof s.roster !== 'object' || Array.isArray(s.roster)) s.roster = {};
     if (!Array.isArray(s.active)) s.active = [];
     if (!Array.isArray(s.bench)) s.bench = [];
@@ -546,6 +585,124 @@ export default {
     return lines.join('\n') + '\n';
   },
 
+  // v135 《引龍訣》採補心法＋雙修靈根補全／重複共鳴／元磁神光連動。
+  learnYinlong(p) {
+    const s = this.ensure(p);
+    if (!s) return { ok: false, error: '只有修士本人能修習《引龍訣》。' };
+    if (s.yinlongLearned) return { ok: false, error: '你已修成《引龍訣》。' };
+    const F = this.world?.d?.fanren;
+    const L = this.levelOf(p);
+    if (L < 230) return { ok: false, error: `《引龍訣》須達築基初期（L230+），目前 L${L}。` };
+    if (!F?.findItemInInv?.(p, YINLONG_MANUAL) && !F?.findItemInInv?.(p, 'yinlong-jue-yujian') && !F?.findItemInInv?.(p, '引龍訣玉簡')) {
+      return { ok: false, error: '你身上沒有《引龍訣》玉簡；可於燕家堡、合歡宗或魔道秘市取得。' };
+    }
+    F.consumeItem?.(p, YINLONG_MANUAL, 1);
+    s.yinlongLearned = true;
+    this.world?.d?.ui?.push?.(p, 'partner');
+    const both = s.learned && s.yinlongLearned;
+    return {
+      ok: true,
+      both,
+      text: `已修成《引龍訣》！打坐與雙修修為轉化額外 +20%～+35%${both ? '，並觸發【龍鳳和鳴】雙心法協同（反哺 +10%、靈根共鳴 ×1.2、合擊冷卻 -1 回合）！' : '。'}`,
+    };
+  },
+
+  _playerBaseRoots(p) {
+    const out = [];
+    const rr = p?.fanren?.root || this.world?.d?.fanren?.rootOf?.(p) || null;
+    const raw = Array.isArray(rr?.elements) ? rr.elements
+      : Array.isArray(p?.roots) ? p.roots
+        : rr?.id ? [String(rr.id)] : [];
+    const map = { 金: 'metal', 木: 'wood', 水: 'water', 火: 'fire', 土: 'earth', 風: 'wind', 雷: 'thunder', 冰: 'ice', 暗: 'dark', metal: 'metal', wood: 'wood', water: 'water', fire: 'fire', earth: 'earth', wind: 'wind', thunder: 'thunder', ice: 'ice', dark: 'dark' };
+    for (const x of raw) {
+      const k = map[String(x || '').toLowerCase()] || map[String(x || '')];
+      if (k) out.push(k);
+    }
+    if (rr?.type === '五行' || rr?.id === 'zhen' || rr?.id === 'wei') {
+      for (const e of FIVE_ELEMENTS) if (!out.includes(e)) out.push(e);
+    }
+    return out;
+  },
+
+  effectiveRoots(p) {
+    const s = this.ensure(p);
+    const counts = new Map();
+    const bump = (r) => {
+      if (!r) return;
+      counts.set(r, (counts.get(r) || 0) + 1);
+    };
+    for (const r of this._playerBaseRoots(p)) bump(r);
+    if (s && (s.learned || s.yinlongLearned)) {
+      for (const id of s.active) {
+        const w = PARTNER_WOMAN_BY_ID[id];
+        if (!w) continue;
+        for (const r of w.roots || []) bump(r);
+      }
+    }
+    const elements = new Set(counts.keys());
+    const missingFive = FIVE_ELEMENTS.filter((e) => !elements.has(e));
+    const resonances = [];
+    for (const [r, c] of counts.entries()) {
+      if (c >= 2) {
+        const stacks = Math.min(3, c - 1);
+        const syn = s?.learned && s?.yinlongLearned ? 1.2 : 1;
+        const pct = Math.round((stacks * 12) * syn);
+        resonances.push({ root: r, label: ROOT_LABELS[r] || r, count: c, stacks, bonusPct: pct });
+      }
+    }
+    return {
+      counts,
+      elements,
+      hasFiveElements: missingFive.length === 0,
+      missingFive: missingFive.map((e) => ROOT_LABELS[e] || e),
+      missingFiveKeys: missingFive,
+      resonances,
+      bothArts: Boolean(s?.learned && s?.yinlongLearned),
+    };
+  },
+
+  inferElement(text) {
+    const t = String(text || '');
+    if (/冰|寒|霜|雪|玄冰|ice|frost/i.test(t)) return 'ice';
+    if (/火|炎|焰|焚|赤陽|純陽|fire|flame/i.test(t)) return 'fire';
+    if (/水|海|浪|泉|水衍|water/i.test(t)) return 'water';
+    if (/木|青木|藤|枯榮|wood/i.test(t)) return 'wood';
+    if (/金|庚金|劍氣|太白|metal/i.test(t)) return 'metal';
+    if (/土|山嶽|重岳|地脈|earth/i.test(t)) return 'earth';
+    if (/雷|電|紫霄|辟邪|thunder/i.test(t)) return 'thunder';
+    if (/風|疾風|風雷|wind/i.test(t)) return 'wind';
+    if (/暗|魔|煞|陰|鬼|dark/i.test(t)) return 'dark';
+    return null;
+  },
+
+  rootDamageMultiplier(p, element) {
+    const s = this.ensure(p);
+    if (!s || (!s.learned && !s.yinlongLearned) || !element) return 1;
+    const eff = this.effectiveRoots(p);
+    const c = eff.counts.get(element) || 0;
+    if (c < 2) return 1;
+    const stacks = Math.min(3, c);
+    const rawBonus = Math.min(0.36, stacks * 0.12);
+    const syn = (s.learned && s.yinlongLearned) ? 1.2 : 1;
+    return 1 + rawBonus * syn;
+  },
+
+  cultivateRateBonus(p) {
+    const s = this.ensure(p);
+    if (!s) return 0;
+    let bonus = 0;
+    if (s.yinlongLearned) {
+      const t = this.tierOf(p);
+      bonus += t >= 4 ? 0.35 : t >= 3 ? 0.30 : t >= 2 ? 0.25 : 0.20;
+    }
+    if (s.learned || s.yinlongLearned) {
+      const eff = this.effectiveRoots(p);
+      const totalStacks = eff.resonances.reduce((acc, r) => acc + r.stacks, 0);
+      bonus += totalStacks * 0.15;
+    }
+    return bonus;
+  },
+
   command(p, arg = '') {
     const s = this.ensure(p);
     if (!s) return '只有修士本人能使用雙修系統。\n';
@@ -555,6 +712,10 @@ export default {
     const head = parts[0].toLowerCase();
     const rest = parts.slice(1).join(' ').trim();
     if (/^(learn|修習|修习|學習|学习)$/i.test(head)) {
+      if (/yinlong|引龍|引龙/i.test(rest)) {
+        const r = this.learnYinlong(p);
+        return (r.ok ? r.text : r.error) + '\n';
+      }
       const r = this.learnDianfeng(p);
       return (r.ok ? r.text : r.error) + '\n';
     }
@@ -582,6 +743,6 @@ export default {
     if (/^(active|出戰|出战|隨行|随行)$/i.test(head)) return rest ? this.setActive(p, rest) : this.statusText(p);
     if (/^(bench|後備|后备|替補|替补)$/i.test(head)) return rest ? this.setBench(p, rest) : this.statusText(p);
     if (/^(dualcult|雙修|双修|收錄|收录)$/i.test(head)) return this.dualcult(p, rest);
-    return `用法：partner [status]｜partner learn｜partner styles｜partner style <女角>｜partner active/bench <女角>｜partner equip <女角> <裝備>｜partner unequip <女角> <部位|all>｜dualcult <女角>。\n`;
+    return `用法：partner [status]｜partner learn [yinlong]｜partner styles｜partner style <女角>｜partner active/bench <女角>｜partner equip <女角> <裝備>｜partner unequip <女角> <部位|all>｜dualcult <女角>。\n`;
   },
 };
