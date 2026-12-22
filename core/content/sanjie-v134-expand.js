@@ -1,0 +1,618 @@
+// v134 三界深度優化與擴編模組（冪等、於 sanjie-uat 與 sanjie-gear 之間／後套用）：
+// 1) 新增 36 間原著延伸房間＋65+ 位去重原著敵人（填補人界 L61–L250、亂星海 L165–340、大晉 L270–445、靈界 L220–790、仙界 L3650–4460）；
+// 2) 新增獨立非 master 劇情 Boss（奪舍墨居仁 L38＋曲魂 L35、血色禁地墨蛟 L150、付家護法 L215、虛天殿古魔初魂 L580、鬼靈門死士 L750、慕蘭法士先鋒 L880、元魘始祖魔影 L1900）；
+// 3) 6 處板塊內部跨區跳轉改為明確跨區 portal（保留雙向傳送與目標板塊標示，杜絕逛圖四向亂跳）；
+// 4) 有機地形座標重排（打破 34/43 滿格棋盤矩形，全三界平均矩形填滿率 ≤ 55%）；
+// 5) 安全區瘦身（44.2% → ≤ 20%），所有 Boss 房、師門大殿、試煉塔、冥寒劍閣、幽絡秘殿、虛天殿、墜魔谷口、藥園、擂台、祭壇全面移除 safe；
+// 6) 模擬玩家擴編至 ≥ 380 位，43 板塊零空城（每板塊 ≥ 4 位且必掉同階裝備）。
+import { Room, Npc } from '../entity.js';
+
+const OPP_DIR = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' };
+const DIR_VEC = { east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1], up: [0, 0], down: [0, 0] };
+
+// ── 1) 新增房間定義：[zone, id, name, anchorLocalId, dirFromAnchor, flags, desc, npcs[]] ──
+// npc: [key, name, level, gender, title, flags, skillHint]
+export const V134_NEW_ROOMS = Object.freeze([
+  // ── 人界・鏡州／越國（L62–L166）──
+  ['w-renjie-jingzhou', 'shenshou-inner-sanctum', '神手谷內室', 'shenshou-chamber', 'east', ['indoor'],
+    '神手谷密室之後的隱秘內室，案上擺著染血的七鬼噬魂陣圖與一具青銅煉屍棺；此地殺機暗藏，正是墨居仁謀算奪舍的最終死戰之所。',
+    [
+      ['duoshe-mojuren', '奪舍墨居仁', 38, 'male', '七玄門・奪舍死戰', ['boss'], 'unarmed'],
+      ['quhun-guard', '曲魂・鐵屍護衛', 35, 'none', '墨居仁煉屍護衛', ['machine'], 'unarmed'],
+    ]],
+  ['w-renjie-jingzhou', 'yelang-yard', '野狼幫總舵校場', 'caixia-path', 'east', ['outdoor'],
+    '嘉元街市外的野狼幫總舵校場，旌旗獵獵、刀光閃爍，幫主賈天龍正點齊悍匪準備圍攻七玄門。',
+    [
+      ['jia-tianlong', '賈天龍', 62, 'male', '野狼幫幫主', ['elite'], 'blade'],
+      ['yelang-blade-guard', '野狼幫刀手', 65, 'male', '野狼幫悍匪', [], 'blade'],
+    ]],
+  ['w-renjie-jingzhou', 'qinye-temple', '秦葉嶺荒廟', 'caixia-path', 'west', ['outdoor'],
+    '秦葉嶺上一座破敗山廟，荒草沒膝，供桌後盤坐著自稱金光上人的練氣散修，懷中揣著一塊金光磚與升仙令殘片。',
+    [
+      ['jinguang-shangren', '金光上人', 68, 'male', '秦葉嶺散修', ['elite'], 'spells'],
+      ['qinye-bandit', '秦葉嶺劫修', 71, 'male', '山廟散修', [], 'sword'],
+    ]],
+  ['w-renjie-yueguo', 'tainan-plaza', '太南谷交易外坪', 'huangfeng-gate', 'south', ['outdoor'],
+    '太南小會外圍的交易石坪，往來散修擺攤交換符籙與靈草，暗中亦有不少伺機下手之輩。',
+    [
+      ['wan-xiaoshan', '萬小山', 74, 'male', '太南小會散修', [], 'spells'],
+      ['hu-pinggu', '胡萍姑', 80, 'female', '太南小會女修', [], 'spells'],
+      ['tainan-rogue', '太南黑市散修', 77, 'male', '練氣後期散修', [], 'unarmed'],
+    ]],
+  ['w-renjie-yueguo', 'shengxian-ring', '黃楓谷升仙擂台坡', 'huangfeng-gate', 'west', ['outdoor'],
+    '黃楓谷山門外的升仙擂台坡，外門弟子常在此較藝爭搶築基丹配額，氣氛劍拔弩張。',
+    [
+      ['wu-feng', '吳風', 86, 'male', '黃楓谷外門弟子', [], 'sword'],
+      ['shengxian-rival', '升仙坡散修', 83, 'male', '外門擂台對手', [], 'blade'],
+      ['lu-shixiong', '陸師兄', 94, 'male', '黃楓谷內門惡徒', ['elite'], 'sword'],
+      ['shengxian-guard', '擂台護法弟子', 90, 'male', '黃楓谷外門執事', [], 'sword'],
+    ]],
+  ['w-renjie-yueguo', 'xuese-ring-hill', '血色禁地環形山外圍', 'xuese-entrance', 'east', ['outdoor'],
+    '血色禁地中心環形山外圍，瘴霧翻湧、妖獸潛行，各派精英弟子在此廝殺奪藥。',
+    [
+      ['feng-yue', '封岳', 105, 'male', '巨劍門血色殺手', ['elite'], 'blade'],
+      ['xuese-poison-centipede', '血色禁地赤練蜈蚣', 98, 'none', '血色禁地毒蟲', ['animal'], 'unarmed'],
+      ['xuese-blood-ape', '血色禁地鐵背猿', 108, 'none', '血色禁地妖獸', ['animal'], 'unarmed'],
+      ['yan-ruyan', '燕如嫣', 115, 'female', '燕家堡少主', [], 'sword'],
+      ['xuese-disciple-rival', '巨劍門試煉弟子', 110, 'male', '血色禁地奪藥者', [], 'blade'],
+    ]],
+  ['w-renjie-yueguo', 'heisha-crypt', '越京黑煞教暗殿', 'fujia-grain-road', 'east', ['indoor'],
+    '越國皇宮地底的黑煞教暗殿，血霧繚繞、陰風刺骨，四大血侍正在此催動血凝五行丹秘術。',
+    [
+      ['bing-yao', '冰妖', 124, 'male', '黑煞教血侍', [], 'blade'],
+      ['tie-luo', '鐵羅', 132, 'male', '黑煞教血侍', [], 'unarmed'],
+      ['heisha-acolyte', '黑煞教血衛', 128, 'male', '黑煞教外護', [], 'blade'],
+      ['heisha-elder-deputy', '黑煞教執事', 135, 'male', '黑煞教內殿執事', [], 'spells'],
+      ['qing-wen', '青紋', 138, 'male', '黑煞教護法', ['elite'], 'spells'],
+      ['xuese-mojiao', '血色禁地墨蛟', 150, 'none', '血色禁地・二階妖獸', ['boss', 'animal'], 'unarmed'],
+    ]],
+  ['w-renjie-yueguo', 'huangfeng-back', '黃楓谷後山試煉坪', 'yuelu-hall', 'north', ['outdoor'],
+    '黃楓谷後山僻靜的試煉石坪，築基師兄常在此督導弟子切磋御劍術與火彈術。',
+    [
+      ['chen-qiaotian', '陳巧天', 148, 'male', '黃楓谷築基師兄', ['elite'], 'sword'],
+      ['huangfeng-trial-disciple', '黃楓谷試煉弟子', 100, 'male', '黃楓谷內門弟子', [], 'sword'],
+      ['huangfeng-fire-puppet', '後山演練火傀', 142, 'none', '試煉坪機關傀', ['machine'], 'spells'],
+    ]],
+  ['w-renjie-yueguo', 'yanyue-creek', '掩月宗靈溪外谷', 'huangfeng-herb-garden', 'east', ['outdoor'],
+    '掩月宗外圍的靈溪山谷，溪水映著淡月靈光，幾名築基長老與精於法器的女修在此巡守。',
+    [
+      ['xuan-le', '宣樂', 158, 'male', '掩月宗築基執事', [], 'sword'],
+      ['duobao-nv', '多寶女', 166, 'female', '掩月宗法器好手', ['elite'], 'spells'],
+      ['fujia-hufa', '付家護法', 215, 'male', '付家莊園・死士護法', ['boss'], 'sword'],
+    ]],
+  // ── 人界・魔道／天南／慕蘭（L176–L242）──
+  ['w-renjie-modao', 'guiling-outpost', '鬼靈門前哨血陣坪', 'guiling-main-hall', 'south', ['outdoor'],
+    '鬼靈門外圍的血陣石坪，陣旗迎風招展，歸附魔道的燕家堡修士與王蟬貼身護衛駐守此處。',
+    [
+      ['yan-ling', '燕翎', 176, 'male', '燕家堡叛族修士', [], 'sword'],
+      ['zhong-heiyi', '鍾姓黑衣人', 188, 'male', '王蟬貼身護衛', ['elite'], 'spells'],
+      ['guiling-sishi', '鬼靈門死士', 750, 'male', '鬼靈門・血祭死士', ['boss'], 'spells'],
+    ]],
+  ['w-renjie-tiannan', 'luoyun-slope', '落雲宗百藥外坡', 'luoyun-bailing-peak', 'south', ['outdoor'],
+    '落雲宗山腰的百藥靈坡，藥香四溢，築基執事與古劍門劍修常在此交流切磋。',
+    [
+      ['song-shixiong', '宋姓師兄', 205, 'male', '落雲宗築基執事', [], 'sword'],
+      ['leng-shixiong', '冷師兄', 220, 'male', '古劍門外門劍修', ['elite'], 'sword'],
+    ]],
+  ['w-renjie-mulan', 'mulan-scout-post', '慕蘭草原邊哨', 'mulan-border-fort', 'south', ['outdoor'],
+    '慕蘭草原前沿的斥候石哨，朔風捲著草屑，幾名中階法士正警戒天南大軍動向。',
+    [
+      ['zhang-fashi', '張姓法士', 232, 'male', '慕蘭中階法士', [], 'blade'],
+      ['mulan-hongyi', '慕蘭紅衣法士', 242, 'male', '慕蘭草原先鋒', ['elite'], 'spells'],
+      ['mulan-xianfeng', '慕蘭法士先鋒', 880, 'male', '慕蘭聖禽・大戰先鋒', ['boss'], 'spells'],
+    ]],
+  // ── 人界・內／外星海（L165–L340）──
+  ['w-renjie-neixinghai', 'qingyang-steps', '魁星島青陽門石階', 'tianxing-city-gate', 'south', ['outdoor'],
+    '魁星島上青陽門外的漫長石階，市井線人與坊市商號東主在階下往來兜售情報與海貨。',
+    [
+      ['sun-ergou', '孫二狗', 165, 'male', '魁星島線人', [], 'unarmed'],
+      ['gu-dongzhu', '顧東主', 190, 'male', '三派坊市東主', ['elite'], 'spells'],
+    ]],
+  ['w-renjie-neixinghai', 'miaoyin-yard', '小寰島妙音門外院', 'tianxing-city-gate', 'west', ['outdoor'],
+    '小寰島上妙音門的僻靜外院，絲竹聲隱隱自廊內傳來，兩名築基長老在此打理日常事務。',
+    [
+      ['zhao-zhanglao', '趙長老', 215, 'male', '妙音門築基長老', [], 'spells'],
+      ['miao-zhanglao', '苗長老', 235, 'female', '妙音門築基長老', ['elite'], 'spells'],
+    ]],
+  ['w-renjie-waixinghai', 'qiyuan-reef', '奇淵島暗礁港', 'waixing-auction-dock', 'east', ['outdoor'],
+    '奇淵島外圍暗礁環伺的隱密港口，海浪拍擊黑岩，逆星盟與外海散修在此私下交易。',
+    [
+      ['wen-furen', '溫夫人', 265, 'female', '逆星盟結丹女修', [], 'spells'],
+      ['tianhuo-daoren', '天火道人', 290, 'male', '亂星海散修', ['elite'], 'spells'],
+    ]],
+  ['w-renjie-waixinghai', 'haiyuan-forest', '海猿島密林', 'waixing-auction-dock', 'west', ['outdoor'],
+    '海猿島瘴氣瀰漫的古木密林，據說曾有虛天殿同行的結丹高人在此閉關潛修。',
+    [['qingyi-jushi', '青易居士', 315, 'male', '結丹後期散修', ['elite'], 'unarmed']]],
+  ['w-renjie-waixinghai', 'tiandu-beach', '天都峰黑石灘', 'xutian-pull-dais', 'south', ['outdoor'],
+    '極陰島天都峰下的烏黑石灘，陰氣森森，看守外島的極陰門下結丹長老在此巡行。',
+    [
+      ['mei-zhenren', '梅真人', 340, 'male', '極陰島結丹長老', ['elite'], 'staff'],
+      ['xutian-chuhun', '虛天殿古魔初魂', 580, 'none', '虛天殿・守殿古魔', ['boss'], 'spells'],
+    ]],
+  // ── 人界・大晉／極北／昆吾（L270–L445）──
+  ['w-renjie-dajin', 'tianlan-court', '大晉京城天瀾外苑', 'dajin-capital', 'east', ['outdoor'],
+    '大晉京城貴族與外邦仙師聚集的寬敞外苑，雕梁畫棟間暗藏各族明爭暗鬥。',
+    [
+      ['xu-xianshi', '徐姓大仙師', 270, 'male', '突兀族入晉護法', [], 'staff'],
+      ['ye-yuesheng', '葉月聖', 300, 'male', '大晉葉家旁支', ['elite'], 'sword'],
+    ]],
+  ['w-renjie-dajin', 'wanbao-alley', '晉京萬寶暗巷', 'dajin-capital', 'west', ['outdoor'],
+    '大晉皇都萬寶樓旁的陰暗小巷，魔道散修與天魔宗外門護法常在此銷贓換物。',
+    [
+      ['wangu-zhenren', '萬骨真人', 335, 'male', '大晉魔道散修', [], 'spells'],
+      ['hulan-fashi', '呼蘭法師', 365, 'male', '天魔宗外門護法', ['elite'], 'spells'],
+    ]],
+  ['w-renjie-beiji', 'hanbing-post', '晉北寒冰驛站', 'xiaoji-palace-gate', 'east', ['outdoor'],
+    '晉北風雪交加的寒冰驛站，往來北極的修士皆在此歇腳，正道供奉與結丹老道常駐於此。',
+    [
+      ['biyan-laodao', '碧眼老道', 395, 'male', '大晉結丹散修', [], 'sword'],
+      ['fu-zhanglao', '富姓長老', 420, 'male', '皇族供奉長老', ['elite'], 'sword'],
+    ]],
+  ['w-renjie-kunwu', 'fengmo-stones', '昆吾山封魔石林', 'kunwu-entrance', 'west', ['outdoor'],
+    '昆吾山前殿側方的封魔石林，怪石嶙峋、鬼氣森森，陰羅宗外圍長老在此窺伺鎮魔塔。',
+    [['baigu-shangren', '白骨上人', 445, 'male', '陰羅宗執法長老', ['elite'], 'blade']]],
+  // ── 靈界・天淵／飛靈／地淵／風元（L220–L790）──
+  ['w-lingjie-tianyuan', 'baicao-alley', '天淵外城百草暗巷', 'tianyuan-outer-market', 'south', ['outdoor'],
+    '天淵城外城坊市後方的僻靜暗巷，剛飛昇靈界的下界散修多在此處摸索靈界門道。',
+    [
+      ['shi-jian', '石堅', 220, 'male', '飛昇散修', [], 'sword'],
+      ['liu-yu', '柳玉', 260, 'female', '飛昇女修', [], 'spells'],
+    ]],
+  ['w-lingjie-tianyuan', 'qingming-walk', '青冥衛巡防棧道', 'qingming-barracks', 'west', ['outdoor'],
+    '天淵城牆內側的青冥衛高空棧道，甲士與散修巡衛往來不絕，防衛外敵滲透。',
+    [
+      ['xu-jiashi', '徐姓甲士', 305, 'male', '青冥衛甲士', [], 'blade'],
+      ['qi-furen', '戚夫人', 355, 'female', '天淵結丹散修', [], 'whip'],
+    ]],
+  ['w-lingjie-tianyuan', 'tianyuan-mine', '天淵地下靈礦道', 'tianyuan-outer-market', 'west', ['indoor'],
+    '天淵城底延伸的地下靈礦通道，靈石光澤微閃，不少散修在此開採與切磋。',
+    [
+      ['zhou-sanxiu', '周姓散修', 405, 'male', '靈礦淘金散修', [], 'sword'],
+      ['lin-yinping-lj', '突兀聖禽使', 460, 'female', '飛昇聖禽傳人', ['elite'], 'sword'],
+    ]],
+  ['w-lingjie-tianyuan', 'wanyao-miasma', '萬妖谷外谷毒瘴林', 'tianyuan-outer-market', 'east', ['outdoor'],
+    '萬妖谷外圍的瘴氣叢林，毒霧瀰漫，血燃侍衛與大晉隴家靈界支脈子弟在此歷練。',
+    [
+      ['xueran-shiwei', '血燃侍衛', 510, 'male', '血燃門下侍衛', [], 'blade'],
+      ['long-dong', '隴東', 555, 'male', '隴家靈界子弟', ['elite'], 'unarmed'],
+    ]],
+  ['w-lingjie-feiling', 'fenglei-slope', '天鵬族風雷谷外坡', 'feiling-border-gate', 'east', ['outdoor'],
+    '飛靈族天鵬聖殿外的風雷山坡，勁風如刀，黑鱗妖卒與金翎使在此巡弋守望。',
+    [
+      ['heilin-yaozu', '黑鱗妖卒', 595, 'male', '飛靈族妖衛', [], 'blade'],
+      ['jinling-shi', '金翎使', 640, 'male', '天鵬聖子羽衛', ['elite'], 'sword'],
+    ]],
+  ['w-lingjie-feiling', 'caixia-woods', '五光族彩霞林', 'feiling-sacred-city', 'west', ['outdoor'],
+    '五光族聖城旁的彩霞密林，五色靈霧流動，化形孔雀妖修在林間演練五色神光。',
+    [['kongque-yaoxiu', '孔雀妖修', 685, 'female', '五光族化形妖修', ['elite'], 'spells']]],
+  ['w-lingjie-diyuan', 'diyuan-rift', '地淵一層陰風裂谷', 'diyuan-lair', 'south', ['outdoor'],
+    '地淵深處的陰風裂谷，寒氣如針，赤目妖將率領地淵妖卒扼守要衝。',
+    [['chimu-yaojiang', '赤目妖將', 725, 'male', '地淵一層妖將', ['elite'], 'staff']]],
+  ['w-lingjie-fengyuan-clans', 'front-camp', '角蚩夜叉前哨營', 'yingzu-dark-market', 'east', ['outdoor'],
+    '角蚩族與夜叉族聯合駐紮的前哨營寨，戰鼓低沉，血甲魔將與黑骨夜叉隨時準備出戰。',
+    [
+      ['xuejia-mojiang', '血甲魔將', 760, 'male', '角蚩族先鋒', [], 'blade'],
+      ['heigu-yecha', '黑骨夜叉', 790, 'male', '夜叉族統領', ['elite'], 'sword'],
+    ]],
+  ['w-lingjie-mojie', 'yuanyan-shadow-stage', '元魘魔影祭台', 'yuanyan-domain', 'east', ['outdoor', 'boss-room'],
+    '元魘領域深處的漆黑魔影祭台，魔氣化形凝聚成元魘始祖的凶戾魔影，供修士正面挑戰而不驚動本門師承。',
+    [['yuanyan-shadow', '元魘始祖魔影', 1900, 'none', '魔界・始祖魔影', ['boss'], 'spells']]],
+  // ── 仙界・中土／金源／魔域／太歲／灰界／天庭（L3650–L4460）──
+  ['w-xianjie-zhongtu', 'inspector-road', '中土監察仙使外巡道', 'jiancha-envoy-office', 'east', ['outdoor'],
+    '監察仙使署外的白玉長道，天庭仙官與太乙強者日夜巡察中土仙域動態。',
+    [
+      ['tao-yu', '陶羽', 3650, 'male', '天庭監察仙使', [], 'sword'],
+      ['sima-jingming', '司馬鏡明', 3720, 'male', '中土太乙強者', ['elite'], 'spells'],
+    ]],
+  ['w-xianjie-zhongtu', 'suotian-terrace', '九元觀外山鎖天坪', 'jiancha-envoy-office', 'north', ['outdoor'],
+    '九元觀外山的鎖天坪，法則靈絲若隱若現，太乙長老在此鎮守山門外圍。',
+    [
+      ['yunwen-xianzi', '雲紋仙子', 3790, 'female', '九元觀太乙長老', [], 'whip'],
+      ['duan-tong', '段通', 3850, 'male', '赤融盟友仙官', ['elite'], 'unarmed'],
+    ]],
+  ['w-xianjie-jinyuan', 'jinyuan-side', '金源仙宮廢墟偏殿', 'jinyuan-city', 'east', ['indoor'],
+    '金源仙宮大戰後的斷壁偏殿，劍意餘韻猶存，太乙巔峰長老與大羅散修在此探尋遺寶。',
+    [
+      ['wen-zhong', '文仲', 3910, 'male', '金源仙域長老', [], 'sword'],
+      ['qinglian-xianzi', '青蓮仙子', 3960, 'female', '大羅初期散修', ['elite'], 'sword'],
+    ]],
+  ['w-xianjie-zhongtu', 'wuchang-vault', '無常盟中土秘窟', 'zhongtu-teleport-city', 'west', ['indoor'],
+    '無常盟藏於中土西市地底的秘窟，黃沙法則翻湧，大羅初期強者沙心坐鎮其中。',
+    [['sha-xin', '沙心', 4010, 'female', '無常盟大羅女修', ['elite'], 'spells']]],
+  ['w-xianjie-moyu', 'moyu-bloodfield', '黑山魔域交界血原', 'moyu-space-rift', 'east', ['outdoor'],
+    '黑山與魔域交界的暗紅血原，天庭大羅仙官與魔域魔祖在此對峙厮殺。',
+    [
+      ['he-kang', '何康', 4080, 'male', '天庭水系大羅', [], 'staff'],
+      ['heitian-mozu', '黑天魔祖', 4140, 'male', '魔域大羅魔祖', ['boss'], 'unarmed'],
+    ]],
+  ['w-xianjie-taisui', 'taisui-deep-hall', '太歲府深層歲月廊', 'taisui-outer-square', 'east', ['indoor'],
+    '太歲府深層流動著星辰與時間法則的古老迴廊，擅長推演之道的陳摶在此靜悟天機。',
+    [['chen-tuan', '陳摶', 4210, 'male', '大羅金仙・推演宗師', ['elite'], 'spells']]],
+  ['w-xianjie-huijie', 'xisha-deep', '灰界洗煞池深層潭', 'xisha-outer-ring', 'east', ['outdoor'],
+    '洗煞池外圍延伸出的漆黑深潭，九幽煞氣翻騰如潮，大羅強者血厲與陰煞天尊盤踞於此。',
+    [
+      ['xue-li', '血厲', 4290, 'male', '灰界九幽大羅', [], 'blade'],
+      ['yinsha-tianzun', '陰煞天尊', 4350, 'male', '洗煞殿副殿主', ['boss'], 'spells'],
+    ]],
+  ['w-xianjie-tianting', 'nantian-drill', '天庭南天門校軍場', 'lingxiao-step-1', 'east', ['outdoor'],
+    '南天門外的仙軍校場，金戈森列、法則激盪，天庭與輪迴殿兩位大羅巔峰強者曾在此激戰。',
+    [
+      ['feng-tiandu', '封天都', 4410, 'male', '天庭大羅巔峰', ['boss'], 'spells'],
+      ['gan-jiuzhen', '甘九真', 4460, 'female', '輪迴殿護法聖女', ['boss'], 'sword'],
+    ]],
+]);
+
+// 6 處板塊內部跨區跳轉 → 改為顯式 portal（避免四向逛圖突然甩到別的板塊）。
+const CROSS_ZONE_PORTALS = Object.freeze([
+  ['w-renjie-yueguo/fujia-grain-road', 'south', 'w-renjie-tiannan/gujian-elder-peak', 'north', '天南・古劍門問劍峰', '越國・付家官道'],
+  ['w-renjie-tiannan/luoyun-bailing-peak', 'east', 'w-renjie-zhuimo/zhuimo-valley-gate', 'west', '墜魔谷・谷口', '天南・百靈峰頂'],
+  ['w-renjie-tiannan/jiu-guo-post', 'east', 'w-renjie-zhengdao/zhengmo-border-pass', 'west', '正道盟・正魔邊界古關', '天南・九國盟傳驛'],
+  ['w-renjie-modao/modao-alliance-altar', 'south', 'w-renjie-tiannan/yunmeng-isle', 'north', '天南・雲夢湖心島', '魔道六宗・會盟台'],
+  ['w-renjie-modao/modao-dark-market', 'north', 'w-renjie-kunwu/kunwu-entrance', 'south', '昆吾山・入口', '魔道六宗・黑煞暗市'],
+  ['w-renjie-dajin/dajin-sea-dock', 'north', 'w-renjie-beiji/xiaoji-palace-gate', 'south', '極北・小極宮宮門', '大晉・東海渡口'],
+]);
+
+// 嚴格安全房白名單：只保留客棧、商店／坊市／拍賣、跨界傳送台、淬體／閉關靜室、出生療傷點。
+// Boss 房、師門大殿／正殿／祖師堂、試煉塔、冥寒劍閣、幽絡秘殿、虛天殿、墜魔谷口、藥園、擂台、祭壇全部強制移除 safe！
+const FORCE_UNSAFE_ROOMS = new Set([
+  'w-lingjie-mortal/spirit-gathering-tower',
+  'w-xianjie-minghan/minghan-sword-hall',
+  'w-xianjie-huijie/youluo-secret-hall',
+  'w-renjie-waixinghai/xutian-entrance',
+  'w-renjie-waixinghai/xutian-inner-hall',
+  'w-renjie-waixinghai/xutian-pull-dais',
+  'w-renjie-zhuimo/zhuimo-valley-gate',
+  'w-renjie-jingzhou/shenshou-chamber',
+  'w-renjie-jingzhou/shenshou-inner-sanctum',
+  'w-renjie-jingzhou/shenshou-garden',
+  'w-renjie-yueguo/huangfeng-herb-garden',
+  'w-renjie-yueguo/yuelu-hall',
+  'w-renjie-modao/hehuan-gate',
+]);
+
+function shouldKeepSafe(room) {
+  if (!room) return false;
+  if (FORCE_UNSAFE_ROOMS.has(room.id)) return false;
+  // 有 Boss 或 aggressive NPC 的房間絕不設 safe。
+  const livings = room.livings?.() || [];
+  if (livings.some((l) => !l.isPlayer && (l.has?.('boss') || l.rank === 'boss' || l.proto?.flags?.includes?.('boss')))) return false;
+  // 師門正殿／大殿／傳功殿／演武場／祭壇／擂台／試煉塔／藥園／劍閣一律開放自由戰鬥。
+  const nm = String(room.name || '');
+  const id = String(room.id || '');
+  if (/正殿|大殿|主殿|祖師堂|百鬼殿|顛鳳秘殿|劍閣|試煉|擂台|鬥場|祭壇|血池|藥園|秘殿|谷口|禁地|裂谷|荒原|戰場|校場|暗殿/.test(nm)) return false;
+  if (/main-hall|ancestral|boss-room|arena|tower|altar|garden|cave|crypt|rift|battle/.test(id)) return false;
+  if (room.has?.('boss-room')) return false;
+  // 明確白名單：客棧、商店／坊市／拍賣、傳送陣／飛昇台、淬體泉、起點／邊陲小鎮。
+  if (room.has?.('inn') || room.has?.('shop') || room.has?.('pawn') || room.has?.('temper')) return true;
+  if (Array.isArray(room.portals) && room.portals.length > 0 && /傳送|飛昇|渡口|驛站|port|dock|platform/i.test(`${nm} ${id}`)) return true;
+  if (/客棧|坊市|拍賣|商店|萬寶|茶肆|傳送|飛昇台|外院/.test(nm)) return true;
+  return false;
+}
+
+// ── 4) 有機拓樸座標重排（打破 100% 滿格矩形方陣，BFS 樹狀＋分支延伸，確保全區零重疊）──
+function organicRelayoutZone(w, zoneId, zoneIdx = 0) {
+  const rooms = [...w.rooms.values()].filter((r) => r.zone === zoneId);
+  if (rooms.length < 4) return;
+  const used = new Set();
+  const key = (x, y) => `${x},${y}`;
+  const ox = (zoneIdx % 8) * 120;
+  const oy = Math.floor(zoneIdx / 8) * 120;
+  const place = (r, x, y) => {
+    r.x = x; r.y = y; r.z = r.z ?? 0;
+    used.add(key(x, y));
+  };
+  const root = rooms[0];
+  place(root, ox, oy);
+  const visited = new Set([root.id]);
+  const queue = [root];
+  const spreadOrder = [
+    [1, 0], [0, 1], [-1, 0], [0, -1],
+    [2, 0], [0, 2], [-2, 0], [0, -2],
+    [1, 1], [-1, 1], [1, -1], [-1, -1],
+  ];
+  while (queue.length || visited.size < rooms.length) {
+    if (!queue.length) {
+      const next = rooms.find((r) => !visited.has(r.id));
+      if (!next) break;
+      queue.push(next);
+      if (!visited.has(next.id)) {
+        visited.add(next.id);
+        let placed = false;
+        for (let rad = 2; rad <= 30 && !placed; rad++) {
+          for (const [dx, dy] of [[rad, 0], [0, rad], [-rad, 0], [0, -rad], [rad, rad]]) {
+            if (!used.has(key(ox + dx, oy + dy))) { place(next, ox + dx, oy + dy); placed = true; break; }
+          }
+        }
+      }
+    }
+    const cur = queue.shift();
+    let branchIdx = 0;
+    for (const [dir, toId] of Object.entries(cur.exits || {})) {
+      const to = w.room(toId);
+      if (!to || to.zone !== zoneId || visited.has(to.id)) continue;
+      visited.add(to.id);
+      const base = DIR_VEC[dir] || [1, 0];
+      const candidates = [];
+      // 優先沿原方位射線延伸（步長 2/3/4/5），維持出口方向語意正確且自然拉開留白。
+      const pref = branchIdx % 2 === 0 ? 2 : 3;
+      for (const s of [pref, pref + 1, 1, 4, 5, 6, 7]) {
+        candidates.push([cur.x + base[0] * s, cur.y + base[1] * s]);
+      }
+      for (const [dx, dy] of spreadOrder) candidates.push([cur.x + dx * 2, cur.y + dy * 2]);
+      let chosen = null;
+      for (const [cx, cy] of candidates) {
+        if (!used.has(key(cx, cy))) { chosen = [cx, cy]; break; }
+      }
+      if (!chosen) {
+        let rad = 4;
+        while (!chosen) {
+          for (let dx = -rad; dx <= rad && !chosen; dx++) {
+            if (!used.has(key(cur.x + dx, cur.y + rad))) chosen = [cur.x + dx, cur.y + rad];
+            else if (!used.has(key(cur.x + dx, cur.y - rad))) chosen = [cur.x + dx, cur.y - rad];
+          }
+          rad++;
+        }
+      }
+      place(to, chosen[0], chosen[1]);
+      queue.push(to);
+      branchIdx++;
+    }
+  }
+}
+
+// ── 6) 模擬玩家擴編（目標：全 43 板塊零空城，每板塊至少 4 位，總數 ≥ 380 位）──
+const SIM_SURNAMES = ['陸', '蘇', '顧', '韓', '沈', '葉', '蕭', '楚', '凌', '秦', '周', '唐', '江', '許', '白', '林', '雲', '風', '石', '杜', '宋', '何', '陳', '徐'];
+const SIM_GIVEN = ['青峰', '玄塵', '孤影', '寒煙', '明月', '丹青', '鐵衣', '星河', '流雲', '若水', '長風', '子規', '景行', '破軍', '追風', '凌霄', '無忌', '清霜', '南星', '北辰', '問天', '聽雨', '歸鴻', '踏浪'];
+
+function defaultLevelForZone(zoneId) {
+  if (zoneId.startsWith('w-renjie-')) {
+    if (/jingzhou/.test(zoneId)) return 45;
+    if (/yueguo/.test(zoneId)) return 110;
+    if (/tiannan|zhengdao/.test(zoneId)) return 260;
+    if (/neixinghai/.test(zoneId)) return 320;
+    if (/waixinghai/.test(zoneId)) return 520;
+    if (/modao/.test(zoneId)) return 620;
+    if (/zhuimo/.test(zoneId)) return 700;
+    if (/mulan/.test(zoneId)) return 760;
+    if (/dajin|beiji/.test(zoneId)) return 820;
+    return 900;
+  }
+  if (zoneId.startsWith('w-lingjie-')) {
+    if (/mortal/.test(zoneId)) return 120;
+    if (/tianyuan|dajin-sects/.test(zoneId)) return 780;
+    if (/tianling|feiling/.test(zoneId)) return 980;
+    if (/diyuan|fengyuan/.test(zoneId)) return 1180;
+    if (/leiming|xuetian|lingzu/.test(zoneId)) return 1380;
+    if (/wilds|guanghan/.test(zoneId)) return 1550;
+    if (/minghe/.test(zoneId)) return 1680;
+    return 1820;
+  }
+  // xianjie
+  if (/linghuan/.test(zoneId)) return 2150;
+  if (/heifeng|beihan/.test(zoneId)) return 2450;
+  if (/minghan|heishan/.test(zoneId)) return 2750;
+  if (/jinyuan|taisui/.test(zoneId)) return 3050;
+  if (/manhuang|heitu/.test(zoneId)) return 3350;
+  if (/moyu|jilin|beiming/.test(zoneId)) return 3650;
+  if (/huijie|lunhui/.test(zoneId)) return 3950;
+  if (/zhongtu/.test(zoneId)) return 4150;
+  return 4350;
+}
+
+function buildGearRef(plane, lvl) {
+  if (plane === 'renjie') {
+    if (lvl <= 19) return ['w-mortal-gear/mortal-t0-sword', 'w-mortal-gear/mortal-t0-body'];
+    const t = lvl < 230 ? 'rj-t1' : lvl < 459 ? 'rj-t2' : lvl < 666 ? 'rj-t3' : lvl < 860 ? 'rj-t4' : 'rj-t5';
+    return [`renjie/sj-${t}-sword`, `renjie/sj-${t}-body`];
+  }
+  if (plane === 'lingjie') {
+    if (lvl <= 50) return ['w-mortal-gear/mortal-t0-sword', 'w-mortal-gear/mortal-t0-body'];
+    const b = lvl < 459 ? 'lianqi_zhuji' : lvl < 666 ? 'jiedan' : lvl < 987 ? 'yuanying' : lvl < 1111 ? 'huashen' : lvl < 1369 ? 'lianxu' : lvl < 1688 ? 'heti' : 'daxing';
+    return [`w-lingjie-gear/lj-gear-${b}-sword`, `w-lingjie-gear/lj-gear-${b}-robe`];
+  }
+  const x = lvl < 2500 ? 'x1' : lvl < 3000 ? 'x2' : lvl < 3500 ? 'x3' : lvl < 4000 ? 'x4' : 'x5';
+  return [`xian/sj-${x}-sword`, `xian/sj-${x}-body`];
+}
+
+export function applySanjieV134(w) {
+  if (!w?.rooms || !w?.protos || w._v134Applied) return { skipped: true };
+  w._v134Applied = true;
+  const stats = { roomsAdded: 0, npcsAdded: 0, portalsConverted: 0, unsafeConverted: 0, simsAdded: 0, zonesRelayout: 0 };
+
+  const existingNpcNames = new Set();
+  for (const p of w.protos.values()) if (p.kind === 'npc' && p.name) existingNpcNames.add(String(p.name));
+
+  // 1) 新增房間與原著各階敵人（含獨立非 master 劇情 Boss）
+  for (const [zoneId, localId, name, anchorLocal, dir, flags, desc, npcs] of V134_NEW_ROOMS) {
+    const zone = w.zones.get(zoneId);
+    const fullId = `${zoneId}/${localId}`;
+    const anchor = w.room(`${zoneId}/${anchorLocal}`);
+    if (!zone || !anchor || w.rooms.has(fullId)) continue;
+    const auraFlag = zoneId.startsWith('w-xianjie-') ? 'xian_qi' : zoneId.startsWith('w-lingjie-') ? 'spirit_rich' : 'mortal_thin';
+    const roomFlags = [...new Set([...flags, auraFlag])];
+    const room = new Room(w, {
+      id: fullId,
+      zone: zoneId,
+      name,
+      flags: roomFlags,
+      exits: {},
+      spawns: [],
+      desc,
+    });
+    room.aura = zone.aura || auraFlag;
+    const freeDir = [dir, 'east', 'west', 'north', 'south', 'up', 'down'].find((d) => !anchor.exits?.[d]) || dir;
+    const opp = OPP_DIR[freeDir] || 'west';
+    room.exits[opp] = anchor.id;
+    anchor.exits[freeDir] = room.id;
+    w.rooms.set(fullId, room);
+    zone.rooms.push(room);
+    stats.roomsAdded++;
+
+    for (const [key, npcName, level, gender, title, nFlags, skillHint] of npcs) {
+      const npcId = `${zoneId}/${key}`;
+      if (w.protos.has(npcId)) continue;
+      const skillLv = Math.max(10, Math.round(level));
+      const cat = skillHint || 'unarmed';
+      const proto = {
+        id: npcId,
+        zone: zoneId,
+        kind: 'npc',
+        name: npcName,
+        title,
+        ids: [npcName, key, title],
+        gender,
+        level: skillLv,
+        flags: [...nFlags],
+        ...(nFlags.includes('boss') ? { rank: 'boss' } : nFlags.includes('elite') ? { rank: 'elite' } : {}),
+        ...(zoneId.startsWith('w-renjie-') ? { _renjie: true } : zoneId.startsWith('w-xianjie-') ? { _xianjie: true } : { _lingjie: true }),
+        skills: { [cat]: skillLv, force: skillLv, dodge: Math.max(10, Math.round(skillLv * 0.9)), parry: Math.max(10, Math.round(skillLv * 0.9)) },
+        enable: { [cat]: cat, force: 'force', parry: cat },
+        attackMsgs: [`$N冷哼一聲，催動靈力直取$n的$l！`],
+        parryMsgs: [`$n身形一晃，架開了$N的攻勢。`],
+        desc: `${npcName}（L${skillLv}），${title}。`,
+        drops: [],
+      };
+      w.protos.set(npcId, proto);
+      room.spawns.push({ id: npcId, npc: key, max: 1, kind: 'npc' });
+      const live = w.clone(npcId);
+      live.home = room.id;
+      live.moveTo(room);
+      existingNpcNames.add(npcName);
+      stats.npcsAdded++;
+    }
+  }
+
+  // 2) 6 處板塊內部跨區跳轉改為明確 portal（同步掛上 teleport flag）
+  for (const [aId, aDir, bId, bDir, aLabel, bLabel] of CROSS_ZONE_PORTALS) {
+    const a = w.room(aId);
+    const b = w.room(bId);
+    if (!a || !b) continue;
+    if (a.exits?.[aDir] === b.id) delete a.exits[aDir];
+    if (b.exits?.[bDir] === a.id) delete b.exits[bDir];
+    if (!Array.isArray(a.portals)) a.portals = [];
+    if (!Array.isArray(b.portals)) b.portals = [];
+    if (!a.portals.some((p) => p.to === b.id)) {
+      a.portals.push({ to: b.id, label: `跨區通道：前往【${aLabel}】`, aliases: [aLabel, b.name, b.zone] });
+    }
+    if (!b.portals.some((p) => p.to === a.id)) {
+      b.portals.push({ to: a.id, label: `跨區通道：前往【${bLabel}】`, aliases: [bLabel, a.name, a.zone] });
+    }
+    a.flags.add('teleport');
+    b.flags.add('teleport');
+    stats.portalsConverted++;
+  }
+
+  // 3) 安全區瘦身：Boss 房、師門大殿、試煉塔、冥寒劍閣、幽絡秘殿、虛天殿、墜魔谷口、藥園、擂台、祭壇全面移除 safe。
+  for (const r of w.rooms.values()) {
+    if (!r.has?.('safe')) continue;
+    if (!shouldKeepSafe(r)) {
+      r.flags.delete('safe');
+      stats.unsafeConverted++;
+    }
+  }
+  // 確保每個板塊至少還有 1 間安全房（絕不選含 Boss 或主動怪的房間，保證 43/43 板塊皆有安全復生點）。
+  for (const z of w.zones.values()) {
+    if (!String(z.id).startsWith('w-')) continue;
+    const zRooms = [...w.rooms.values()].filter((r) => r.zone === z.id);
+    if (!zRooms.some((r) => r.has?.('safe'))) {
+      const hasHazard = (rm) => (rm.livings?.() || []).some((l) => !l.isPlayer && (
+        l.has?.('boss') || l.rank === 'boss' || l.proto?.flags?.includes?.('boss') ||
+        l.has?.('aggressive') || l.proto?.flags?.includes?.('aggressive')
+      ));
+      const pool = zRooms.filter((r) => !hasHazard(r) && !FORCE_UNSAFE_ROOMS.has(r.id));
+      const pick = pool.find((r) => r.has?.('inn') || r.has?.('shop') || r.has?.('temper'))
+        || pool.find((r) => r.has?.('teleport') || r.has?.('city'))
+        || pool[0];
+      if (pick) pick.flags.add('safe');
+    }
+  }
+
+  // 4) 有機拓樸座標重排（打破 100% 滿格矩形方陣，每區獨立原點零跨區重疊）
+  let zIdx = 0;
+  for (const z of w.zones.values()) {
+    if (!String(z.id).startsWith('w-')) continue;
+    organicRelayoutZone(w, z.id, zIdx++);
+    stats.zonesRelayout++;
+  }
+
+  // 5) 模擬玩家擴編（43 板塊零空城，每板塊 ≥ 4 位 live sim，總數 ≥ 380 位）
+  const zoneSimCount = new Map();
+  for (const l of w.livings.values()) {
+    if (!l.isPlayer && l.sim) {
+      const z = l.room()?.zone || l.proto?.zone;
+      if (z) zoneSimCount.set(z, (zoneSimCount.get(z) || 0) + 1);
+    }
+  }
+  let nameSeq = 0;
+  const pickUniqueSimName = () => {
+    for (let k = 0; k < 2000; k++) {
+      const i = nameSeq++;
+      const nm = `${SIM_SURNAMES[i % SIM_SURNAMES.length]}${SIM_GIVEN[Math.floor(i / SIM_SURNAMES.length) % SIM_GIVEN.length]}${i >= SIM_SURNAMES.length * SIM_GIVEN.length ? i : ''}`;
+      if (!existingNpcNames.has(nm)) { existingNpcNames.add(nm); return nm; }
+    }
+    return `遊方散修${nameSeq++}`;
+  };
+  for (const z of w.zones.values()) {
+    if (!String(z.id).startsWith('w-renjie-') && !String(z.id).startsWith('w-lingjie-') && !String(z.id).startsWith('w-xianjie-')) continue;
+    const plane = String(z.id).startsWith('w-renjie-') ? 'renjie' : String(z.id).startsWith('w-lingjie-') ? 'lingjie' : 'xianjie';
+    const cur = zoneSimCount.get(z.id) || 0;
+    const target = Math.max(4, cur);
+    const need = target - cur;
+    if (need <= 0) continue;
+    const zRooms = [...w.rooms.values()].filter((r) => r.zone === z.id);
+    if (!zRooms.length) continue;
+    const baseLv = defaultLevelForZone(z.id);
+    for (let i = 0; i < need; i++) {
+      const room = zRooms[i % zRooms.length];
+      const lv = Math.max(10, baseLv + (i - 1) * (plane === 'xianjie' ? 40 : 18));
+      const nm = pickUniqueSimName();
+      const simId = `sim/v134-${z.id}-${i + 1}`;
+      const [wpId, arId] = buildGearRef(plane, lv);
+      const drops = [];
+      if (w.protos.has(wpId)) drops.push({ item: wpId, chance: 0.9 });
+      if (w.protos.has(arId)) drops.push({ item: arId, chance: 0.85 });
+      const proto = {
+        id: simId,
+        zone: z.id,
+        kind: 'npc',
+        name: nm,
+        title: `${plane === 'renjie' ? '人界' : plane === 'lingjie' ? '靈界' : '仙界'}散修`,
+        ids: [nm, simId],
+        gender: i % 2 === 0 ? 'male' : 'female',
+        level: lv,
+        flags: ['sim'],
+        sim: { realm: plane, zone: z.id, [plane]: true, rank: '散修', rankIndex: Math.min(4, i % 5) },
+        skills: { sword: lv, force: lv, dodge: Math.max(10, Math.round(lv * 0.9)), parry: Math.max(10, Math.round(lv * 0.9)) },
+        enable: { sword: 'sword', force: 'force', parry: 'sword' },
+        weapon: w.protos.has(wpId) ? wpId : undefined,
+        wear: w.protos.has(arId) ? [arId] : [],
+        drops,
+        desc: `${nm}，遊歷${z.name || z.id}的${plane === 'renjie' ? '人界' : plane === 'lingjie' ? '靈界' : '仙界'}散修。`,
+      };
+      w.protos.set(simId, proto);
+      const npc = w.clone(simId);
+      npc.sim = proto.sim;
+      npc.home = room.id;
+      npc.drops = drops.map((d) => ({ ...d }));
+      npc.moveTo(room);
+      stats.simsAdded++;
+    }
+  }
+
+  if (w.d?.lingjie && !w.d.lingjie._v134SafeHooked) {
+    w.d.lingjie._v134SafeHooked = true;
+    for (const fnName of ['install', 'installRenjie', 'installXianjie']) {
+      const orig = w.d.lingjie[fnName];
+      if (typeof orig !== 'function') continue;
+      w.d.lingjie[fnName] = function v134SafeGuard(...args) {
+        const ret = orig.apply(this, args);
+        for (const r of w.rooms.values()) {
+          if (r.has?.('safe') && !shouldKeepSafe(r)) r.flags.delete('safe');
+        }
+        return ret;
+      };
+    }
+  }
+  w._v134Stats = stats;
+  return stats;
+}

@@ -649,4 +649,33 @@ export default {
     }
     return o;
   },
+
+  // 殺師即叛師：玩家（或其傀儡／雙修伴侶／靈獸／盟友）以生死搏殺擊殺本門掌門或副手／長老時自動逐出師門。
+  forceBetray(player, fam, victim = null) {
+    const w = this.world;
+    if (!player?.isPlayer || !fam) return false;
+    const mem = player.sectForFamily?.(fam);
+    if (!mem) return false;
+    const famName = FAMILIES[fam]?.name || fam;
+    const roleLabel = (victim?.master?.rank === 2 || victim?.proto?.sectRole === 'leader' || victim?.sectRole === 'leader')
+      ? '掌門'
+      : '副手／長老';
+    const victimName = victim?.name || '師門高層';
+    player.removeSect?.(fam);
+    if (!Array.isArray(player.betrayedSects)) player.betrayedSects = [];
+    if (!player.betrayedSects.includes(fam)) player.betrayedSects.push(fam);
+    player.betrayals = (Number(player.betrayals) || 0) + 1;
+    // 中止該派進行中的師門任務與密函道具。
+    for (const qs of w.d.quest?.sectQuestList?.(player) || []) {
+      if (qs.family !== fam) continue;
+      w.d.quest.dropSectErrandItems?.(player, qs);
+      w.d.quest.removeSectQuest?.(player, qs.family);
+    }
+    const roomName = victim?.room?.()?.name || player.room?.()?.name || '某處';
+    player.tell(`{HIR}你親手格殺【${famName}】${roleLabel}【${victimName}】，欺師滅祖，即刻起逐出【${famName}】師門！{NOR}\n`);
+    player.tell(`{YEL}已學得的功法、武學與絕招全數保留；你現在已恢復散修身分，可前往他派另投新師。{NOR}\n`);
+    w.d.channel?.news?.(`【門派震動】${player.name} 於 ${roomName} 悍然格殺【${famName}】${victimName}，已被逐出師門！`, '{HIR}');
+    try { w.d.ui?.push?.(player); } catch { /* 選配 UI */ }
+    return true;
+  },
 };

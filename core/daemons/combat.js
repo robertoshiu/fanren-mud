@@ -1226,6 +1226,11 @@ export default {
         w.d.leveling.onEnemyDefeated(player, t, share, { fromCombat: true, playerLevel: beforeLevel });
       }
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
+      // 殺師即叛師：非切磋（kill）擊殺己方當前門派掌門或副手／長老，自動逐出師門（傀儡／伴侶尾刀已由 creditedPlayerOf 追溯）。
+      const victimFam = t.master?.family || t.proto?.master?.family;
+      if (victimFam && !t.spar && player.sectForFamily?.(victimFam)) {
+        try { w.d.sect?.forceBetray?.(player, victimFam, t); } catch (e) { w.log?.('forceBetray error', e?.stack || e); }
+      }
     }
     // 80 級以上非複數型對手一律公告（包含比玩家低、人物、Boss、師門師父與非野獸怪物）；已由「以弱勝強」公告者不重複。
     // 複數型對手不走這裡：只有比玩家高 10 級以上（弱勝強）才會公告。
@@ -1428,15 +1433,16 @@ export default {
       const hide = L < 30 ? 'common/beast-hide' : L < 80 ? 'common/fine-hide' : 'common/rare-hide';
       if (w.protos.has(hide)) w.clone(hide).moveTo(c);
     }
+    const liveDrops = (Array.isArray(t.proto?.drops) && t.proto.drops.length ? t.proto.drops : (t.drops || []));
     // 食物：野獸割得到肉、人形的敵人身上常帶著乾糧（本身已經會掉食物的就不重複；原型不存在就略過，絕不因此中斷結算）
     if (!t.summoned && t.level && !machine) {
-      const ownFood = (t.drops || []).some((d) => w.protos.get(w.resolveId(t.proto?.zone || 'common', d.item))?.type === 'food');
+      const ownFood = liveDrops.some((d) => w.protos.get(w.resolveId(t.proto?.zone || 'common', d.item))?.type === 'food');
       if (!ownFood && beast && w.protos.has('common/beast-meat') && w.rng.chance(0.5)) w.clone('common/beast-meat').moveTo(c);
       else if (!ownFood && !beast && w.protos.has('common/dry-ration') && w.rng.chance(0.3)) w.clone('common/dry-ration').moveTo(c);
     }
     // 一般怪物的掉落機率提高五成；模擬玩家照表定機率（秘笈 20%、信物 15%）；另外有機會掉一份藥
     const dropMult = rank ? 1 : (t.sim ? 1 : 1.5);
-    for (const d of t.drops || []) {
+    for (const d of liveDrops) {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);
       if (w.protos.has(id) && w.rng.chance(Math.min(1, (d.chance ?? 1) * dropMult))) w.clone(id).moveTo(c);
     }
@@ -1459,18 +1465,28 @@ export default {
     if (zone?.world && !t.summoned && (rank === 'boss' || rank === 'elite') && w.protos.has('common/comet-crystal')) {
       if (w.rng.chance(rank === 'boss' ? 0.35 : 0.06)) w.clone('common/comet-crystal').moveTo(c);
     }
-    // v108 保底：菁英／首領若尚未掉出裝備，從自身 drops 裝備池保底抽一件（首領 100%、菁英 75%）。
-    if (!t.summoned && (rank === 'boss' || rank === 'elite') && w.d.items && !c.inv.some((it) => w.d.items.isGear(it))) {
-      const gearIds = (t.drops || [])
+    // v108/v134 裝備保底：Boss 100% 1–2 件、菁英 90%、模擬玩家 100%、一般怪若未掉出裝備則 50% 保底從裝備池抽 1 件。
+    if (!t.summoned && w.d.items) {
+      const gearIds = liveDrops
         .map((d) => w.resolveId(t.proto?.zone || 'common', d.item))
         .filter((id) => { const pr = w.protos.get(id); return pr && (pr.type === 'weapon' || pr.type === 'armor'); });
-      if (gearIds.length && (rank === 'boss' || w.rng.chance(0.75))) {
-        w.clone(w.rng.pick(gearIds)).moveTo(c);
+      const currentGear = c.inv.filter((it) => w.d.items.isGear(it)).length;
+      if (gearIds.length) {
+        if (rank === 'boss') {
+          if (currentGear < 1) w.clone(w.rng.pick(gearIds)).moveTo(c);
+          if (currentGear < 2 && gearIds.length >= 2 && w.rng.chance(0.7)) w.clone(w.rng.pick(gearIds)).moveTo(c);
+        } else if (t.sim && currentGear < 1) {
+          w.clone(w.rng.pick(gearIds)).moveTo(c);
+        } else if (rank === 'elite' && currentGear < 1 && w.rng.chance(0.9)) {
+          w.clone(w.rng.pick(gearIds)).moveTo(c);
+        } else if (!rank && currentGear < 1 && w.rng.chance(0.5)) {
+          w.clone(w.rng.pick(gearIds)).moveTo(c);
+        }
       }
     }
     // 每種可擊殺 NPC 擊殺必掉至少 1 件物品：前面都沒中就從自身 drops 抽一件，否則補通用材料／丹藥。
     if (!t.summoned && t.level && c.inv.length === 0) {
-      const validDrops = (t.drops || [])
+      const validDrops = liveDrops
         .map((d) => w.resolveId(t.proto?.zone || 'common', d.item))
         .filter((id) => w.protos.has(id));
       const fallbackPool = [

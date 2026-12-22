@@ -300,7 +300,7 @@ export const STORY_GROUPS = Object.freeze({
 export const STORY_EVENTS = Object.freeze([
   // 修羅城
   { id: 'x1', group: 'xiuluo', no: 1, name: '潛入修羅城', levels: 'L3150+', room: 'w-xianjie-huijie/xiuluo-outer-gate', minLevel: 3150, kills: [], rewardXianyuan: 150, desc: '與石穿空、石競妍會合潛入修羅城，暗中查探灰界道祖骨皇與輪迴殿反天庭動向。' },
-  { id: 'x2', group: 'xiuluo', no: 2, name: '智破花鏡與血滴侯', levels: 'L3240+', room: 'w-xianjie-huijie/xiuluo-arena', minLevel: 3240, kills: ['huajing', 'xuedihou'], requires: ['x1'], rewardItems: ['xian/xiuluo-space-key'], rewardXianyuan: 260, desc: '先破除花鏡佈下的幻鏡迷陣，再於修羅鬥場正面擊潰血滴侯，奪取修羅空間密鑰。' },
+  { id: 'x2', group: 'xiuluo', no: 2, name: '智破花鏡與血滴侯', levels: 'L3240+', room: 'w-xianjie-huijie/xiuluo-arena', minLevel: 3240, kills: ['huajing', 'xuedihou'], requires: ['x1'], rewardItems: ['xian/xiuluo-space-key'], rewardXianyuan: 260, desc: '先於花鏡幻樓（w-xianjie-huijie/huajing-illusion-tower）破除花鏡佈下的幻鏡迷陣，再至修羅鬥場（w-xianjie-huijie/xiuluo-arena）正面擊潰血滴侯，奪取修羅空間密鑰。' },
   { id: 'x3', group: 'xiuluo', no: 3, name: '雙道祖殺到・五回合絕境生存', levels: 'L3550+', room: 'w-xianjie-huijie/xiuluo-space-rift-altar', minLevel: 3550, kills: [], requires: ['x2'], survival: 'xiuluo5', rewardXianyuan: 400, desc: '馮清水與陰丞全兩位道祖親臨修羅城封鎖全城空間；撐過 5 回合絕境壓迫（元罡罩／時間靈域／魔光／精炎童子協防），待魔主跨界救援。' },
   { id: 'x4', group: 'xiuluo', no: 4, name: '魔主出手・跨界傳送魔界', levels: 'L3550+', room: 'w-xianjie-huijie/xiuluo-space-rift-altar', minLevel: 3550, kills: [], requires: ['x3'], rewardXianyuan: 300, teleport: 'w-xianjie-moyu/holy-obsidian-city', desc: '第 5 回合生死一線之際，魔主跨越虛空降下魔皇虛影硬撼雙道祖一擊，撕裂空間裂隙將玩家與石穿空、石競妍傳送至魔域聖域。' },
   // 金源仙宮滅門
@@ -354,17 +354,17 @@ export const XIANJIE_EARLY_MAINLINE = Object.freeze([
     rewardXianyuan: 100,
   }),
   Object.freeze({
-    id: 'q2', chapter: 2, label: '明遠城余府・冷焰宗小北斗星元功', name: '冷焰宗小北斗星元功',
+    id: 'q2', chapter: 2, label: '明遠城余府・冷焰宗大周天星元功', name: '冷焰宗大周天星元功',
     levels: 'L2030–L2100', minLevel: 2030,
     room: 'w-xianjie-linghuan/lengyan-quiet-room',
     npcs: Object.freeze(['w-xianjie-linghuan/lengyan-laozu', 'w-xianjie-linghuan/lengyan-yard-disciple', 'w-xianjie-linghuan/lengyan-arena-disciple']),
-    desc: '明遠城余府舊址就在古雲大陸；前往冷焰宗山門，在外門院隨外門弟子習《小北斗星元功》，再入靜室拜見冷焰老祖開啟玄竅。',
-    hint: '古雲平原坊市往北至冷焰宗山門→外門院→星元演武場→冷焰老祖靜室，ask 冷焰老祖 about 小北斗星元功。',
+    desc: '明遠城余府舊址就在古雲大陸；前往冷焰宗山門，在外門院隨外門弟子習《大周天星元功》，再入靜室拜見冷焰老祖開啟玄竅。',
+    hint: '古雲平原坊市往北至冷焰宗山門→外門院→星元演武場→冷焰老祖靜室，ask 冷焰老祖 about 大周天星元功。',
     steps: Object.freeze([
       EARLY_STEP('q2-1', 'w-xianjie-linghuan/lengyan-gate', 2030, [], '抵達冷焰宗山門，向守山弟子打聽入門規矩。',
-        '由古雲平原坊市往北至冷焰宗山門（lingjie xianjie story early check 記錄）。'),
-      EARLY_STEP('q2-2', 'w-xianjie-linghuan/lengyan-quiet-room', 2030, [], '至冷焰老祖靜室拜見宗主，習《小北斗星元功》引北斗星力開啟玄竅。',
-        '冷焰宗靜室 ask 冷焰老祖 about 小北斗星元功（或 bai 冷焰老祖），再輸入 story early check。'),
+        '由古雲平原坊市往北至冷焰宗山門，抵達即自動記錄。'),
+      EARLY_STEP('q2-2', 'w-xianjie-linghuan/lengyan-quiet-room', 2030, [], '至冷焰老祖靜室拜見宗主，習《大周天星元功》引北斗星力開啟玄竅。',
+        '冷焰宗靜室 ask 冷焰老祖 about 大周天星元功（或 bai 冷焰老祖），抵達即自動記錄。'),
     ]),
     rewardXianyuan: 150, rewardItems: Object.freeze(['xian/xiaobeidou-yugjian']),
   }),

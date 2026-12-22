@@ -346,6 +346,17 @@ export default {
     return done;
   },
 
+  onEnter(p, room) {
+    if (!p?.isPlayer || !room?.id?.startsWith?.('w-xianjie-')) return [];
+    const st = this.ensure(p);
+    if (!st) return [];
+    const done = this.tryEarlyComplete(p);
+    if (done.length) {
+      try { this.world.d.quest?.xianjieEarlyEnsure?.(p); } catch { /* 選配 */ }
+    }
+    return done;
+  },
+
   onKill(p, victim) {
     if (!p?.isPlayer || !victim) return;
     if (!p.fanren?.xianjie) return;

@@ -342,14 +342,14 @@ export function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
   const L = Math.max(1, Math.round(Number(level) || 1));
   const skill = gearWeaponSkill(weaponSkill);
   if (plane === 'lingjie') {
-    if (L <= 19 && opts.allowMortalT0) {
+    if (L <= 50 && opts.allowMortalT0) {
       const weapon = `${MORTAL_T0_ZONE}/mortal-t0-${skill}`;
       const body = `${MORTAL_T0_ZONE}/mortal-t0-body`;
       const second = L % 2 ? `${MORTAL_T0_ZONE}/mortal-t0-feet` : `${MORTAL_T0_ZONE}/mortal-t0-head`;
       const armors = [body, second];
       const wdef = MORTAL_T0_GEAR[weapon] || null;
       return Object.freeze({
-        plane, level: L, skill, tierKey: 't0', tierMin: 1, tierMax: 19,
+        plane, level: L, skill, tierKey: 't0', tierMin: 1, tierMax: 50,
         dmgRange: Object.freeze([wdef?.weapon?.damage ?? 0, wdef?.weapon?.damage ?? 0]),
         acRange: Object.freeze([0, 0]),
         weapon, armors: Object.freeze(armors),
@@ -450,7 +450,7 @@ export function installGearItems(world, planes = ALL_PLANES) {
 }
 
 // ---------- 非模擬 NPC 自動配裝／掉落補齊（冪等） ----------
-const GEAR_CHANCE = Object.freeze({ boss: 0.85, main: 0.85, elite: 0.4, normal: 0.18 });
+const GEAR_CHANCE = Object.freeze({ boss: 0.9, main: 0.85, elite: 0.65, normal: 0.35 });
 const PLAYER_GEAR_SKILLS = SANJIE_WEAPON_SKILLS;
 const LINGJIE_CLASSES = Object.freeze(['sword', 'blade', 'unarmed', 'spells', 'whip', 'staff', 'robe', 'crown', 'boots', 'belt']);
 const LINGJIE_BAND_ORDER = Object.freeze(['lianqi_zhuji', 'jiedan', 'yuanying', 'huashen', 'lianxu', 'heti', 'daxing']);
@@ -553,6 +553,18 @@ function replaceMortalOverTierRef(ref, level) {
   return `${MORTAL_T0_ZONE}/mortal-t0-${target}`;
 }
 
+export function syncLiveDrops(world) {
+  let n = 0;
+  if (!world?.livings) return n;
+  for (const l of world.livings.values()) {
+    if (l.isPlayer || !l.proto) continue;
+    const pDrops = Array.isArray(l.proto.drops) ? l.proto.drops : [];
+    l.drops = pDrops.map((d) => (d && typeof d === 'object' ? { ...d } : d));
+    n++;
+  }
+  return n;
+}
+
 export function ensureTieredGear(world) {
   const stats = emptyStats();
   const w = world;
@@ -567,7 +579,10 @@ export function ensureTieredGear(world) {
   const installed = installGearItems(w, [...planes]);
   pinLingjieLowBandReqs(w);
   const sig = `${w.protos.size}:${w.rooms?.size || 0}:${[...planes].sort().join(',')}`;
-  if (w._sanjieGearSig === sig && w._sanjieGearStats) return w._sanjieGearStats;
+  if (w._sanjieGearSig === sig && w._sanjieGearStats) {
+    syncLiveDrops(w);
+    return w._sanjieGearStats;
+  }
   stats.sig = sig;
   stats.installed = installed;
 
@@ -586,8 +601,8 @@ export function ensureTieredGear(world) {
     const idx = counters[plane]++;
     const shop = isShopNpc(p);
     const level = Number(p.level) || 1;
-    // L1–L19 凡人怪不得穿戴或掉落「築基」名裝備（lj-gear-lianqi_zhuji-*，req.realm=1）；統一換為凡人 T0 凡階裝（req.realm=0）。
-    if (level <= 19) {
+    // L1–L50 凡人怪不得穿戴或掉落「築基」名裝備（lj-gear-lianqi_zhuji-*，req.realm=1）；統一換為凡人 T0 凡階裝（req.realm=0）。
+    if (level <= 50) {
       if (p.weapon && /^w-lingjie-gear\/lj-gear-lianqi_zhuji-/.test(p.weapon)) {
         p.weapon = replaceMortalOverTierRef(p.weapon, level);
       }
@@ -710,8 +725,8 @@ export function ensureTieredGear(world) {
         for (const cls of LINGJIE_CLASSES) {
           const id = `w-lingjie-gear/lj-gear-${bkey}-${cls}`;
           if (!w.protos.has(id) || sourced.has(id)) continue;
-          const inBand = cands.filter((p) => lingjieGearBand(p.level || 1).key === bkey && (bkey !== 'lianqi_zhuji' || (p.level || 1) >= 20));
-          const pool = inBand.length ? inBand : cands.filter((p) => (p.level || 1) >= 20);
+          const inBand = cands.filter((p) => lingjieGearBand(p.level || 1).key === bkey && (bkey !== 'lianqi_zhuji' || (p.level || 1) >= 51));
+          const pool = inBand.length ? inBand : cands.filter((p) => (p.level || 1) >= 51);
           if (!pool.length) continue;
           const target = pool[hashStr(id) % pool.length];
           if (addDrop(w, target, id, gearDropChance(target))) {
@@ -730,6 +745,7 @@ export function ensureTieredGear(world) {
     }
   }
 
+  syncLiveDrops(w);
   w._sanjieGearSig = sig;
   w._sanjieGearStats = stats;
   return stats;

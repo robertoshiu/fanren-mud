@@ -306,9 +306,9 @@ const STORY_MOJIE = {
       reward: { exp: 320000, pot: 85000, gold: 120000 },
     },
     {
-      title: '迎戰元魘始祖', desc: '與元魘始祖一戰，證明你有資格參與終局（duel 元魘始祖）。',
-      goal: { type: 'duel', target: `${M}yuanyan-shizu`, count: 1 },
-      done: '元魘始祖踉蹌後退，玄天黑匕拄地，三首魔蛟虛影黯淡下來。他抹去嘴角魔血，神色複雜：「有幾分本事……馬良那血祭大陣裡，我會看著你怎麼死。」',
+      title: '迎戰元魘始祖魔影', desc: '與元魘始祖魔影一戰，證明你有資格參與終局（duel 元魘始祖魔影）。',
+      goal: { type: 'duel', target: `${M}yuanyan-shadow`, count: 1 },
+      done: '元魘始祖魔影踉蹌後退，黑氣消散。遠處傳來元魘始祖冷哼：「有幾分本事……馬良那血祭大陣裡，我會看著你怎麼死。」',
       reward: { exp: 720000, pot: 180000, gold: 240000, items: [`${M}xuanti-heibi`] },
     },
     {

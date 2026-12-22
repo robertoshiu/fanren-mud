@@ -334,6 +334,10 @@ export const XIANJIE_BOUNTIES = Object.freeze([
     text: '積鱗空境古洞玄煞傀王蘇醒，玄城請太乙以上修士出手鎮伏。' },
   { id: 'xian-bounty-huijie-youluo', target: 'w-xianjie-huijie/youluo', name: '幽絡', count: 1, gold: 36000, exp: 760000, min: 3500, max: 4400,
     text: '九幽域幽絡圖謀傾覆修羅城，天庭與輪迴殿合發高階懸賞。' },
+  { id: 'xian-bounty-moyu-heitian', target: 'w-xianjie-moyu/heitian-mozu', name: '黑天魔祖', count: 1, gold: 48000, exp: 980000, min: 3850, max: 4350,
+    text: '黑山與魔域交界血原盤踞大羅魔祖黑天，中土與魔域聯名懸賞鎮壓。' },
+  { id: 'xian-bounty-tianting-fengtiandu', target: 'w-xianjie-tianting/feng-tiandu', name: '封天都', count: 1, gold: 64000, exp: 1350000, min: 4150, max: 4600,
+    text: '南天門外封天都封鎖仙域空間法則，輪迴殿與叛天修士重金懸賞擊敗之。' },
 ]);
 
 // v125 仙界前期主線掛勾：core/content/xianjie-stories.js 日後若 export XIANJIE_EARLY_MAINLINE
@@ -422,9 +426,10 @@ export default {
   onLogin(p, isNew) {
     if (!this.world?.pureLingjie) this.checkMain(p);
     const plane = this.planeOf(p);
-    if (plane === 'renjie') {
+    const roomId = p.room?.()?.id || '';
+    if (plane === 'renjie' || roomId.startsWith('w-renjie-')) {
       this.renjieEnsure(p);
-      this.renjieRecordRoom(p, p.room?.()?.id);
+      if (roomId) this.renjieRecordRoom(p, roomId);
     }
     const q = this.world?.pureLingjie ? null : this.current(p);
     if (isNew && q) p.tell(`{HIY}【主線】${q.title}{NOR}：${q.desc}\n`);
@@ -1064,6 +1069,9 @@ export default {
   onEnter(p, room) {
     this.world.d.story?.onEnter(p, room);
     if (room?.id) this.renjieRecordRoom(p, room.id);
+    if (room?.id?.startsWith('w-xianjie-')) {
+      try { this.world.d.xianstory?.onEnter?.(p, room); } catch { /* 選配 */ }
+    }
     this.checkMain(p);
     const q = this.current(p);
     if (q && q.goal.type === 'enter' && room.id === q.goal.room) this.complete(p);
@@ -1194,7 +1202,7 @@ export default {
     return LINGJIE_SECT_GROUPS[f] || null;
   },
 
-  // v125 人界擊殺池：人界可獵殺妖獸／首領（師尊與女角除外），依所在板塊分組。
+  // v125/v134 人界擊殺池：人界可獵殺妖獸／首領（師尊、女角與安全區除外），依所在板塊分組。
   renjieTargets(w) {
     const out = [];
     for (const p of w.protos.values()) {
@@ -1203,9 +1211,11 @@ export default {
       if (!zone.startsWith('w-renjie-')) continue;
       if (p.shop || p.master) continue;
       const flags = p.flags || [];
-      if (flags.includes('renjie-woman') || flags.includes('shopkeeper')) continue;
+      if (flags.includes('renjie-woman') || flags.includes('shopkeeper') || flags.includes('nokill')) continue;
       if (!Number.isFinite(p.level) || p.level <= 0) continue;
       if (!(flags.includes('animal') || flags.includes('boss'))) continue;
+      const sr = w.d.nav?.spawnRoomOf?.(p.id);
+      if (!sr || w.room(sr)?.has('safe')) continue;
       out.push({
         target: p.id, name: p.name, min: Math.max(0, p.level - 450), max: p.level + 450,
         unit: p.gender === 'none' ? '隻' : '名', verb: '討伐', groups: [zone],
@@ -1214,7 +1224,7 @@ export default {
     return out;
   },
 
-  // v125 仙界擊殺池：仙界板塊內妖獸／首領原型，以仙界整體為分組。
+  // v125/v134 仙界擊殺池：仙界板塊內妖獸／首領原型（排除安全區與師尊），以仙界整體為分組。
   xianjieTargets(w) {
     const out = [];
     for (const p of w.protos.values()) {
@@ -1223,9 +1233,11 @@ export default {
       if (!zone.startsWith('w-xianjie-')) continue;
       if (p.shop || p.master) continue;
       const flags = p.flags || [];
-      if (flags.includes('shopkeeper') || flags.includes('innkeeper')) continue;
+      if (flags.includes('shopkeeper') || flags.includes('innkeeper') || flags.includes('nokill')) continue;
       if (!Number.isFinite(p.level) || p.level < 2027) continue;
       if (!(flags.includes('animal') || flags.includes('boss'))) continue;
+      const sr = w.d.nav?.spawnRoomOf?.(p.id);
+      if (!sr || w.room(sr)?.has('safe')) continue;
       out.push({
         target: p.id, name: p.name, min: Math.max(2027, p.level - 600), max: p.level + 900,
         unit: '名', verb: '討伐', groups: ['xianjie'],
@@ -1473,7 +1485,14 @@ export default {
           : (w.legacyQuestData?.SECT_TARGETS || []);
     const all = sourceTargets.filter((t) => {
       const proto = w.protos.get(t.target);
-      return proto && !(proto.master && ownFamilies.has(proto.master.family));
+      if (!proto) return false;
+      if (proto.master && ownFamilies.has(proto.master.family)) return false;
+      if (w.pureLingjie) {
+        if (proto.master) return false;
+        const sr = w.d.nav?.spawnRoomOf?.(t.target);
+        if (!sr || w.room(sr)?.has('safe')) return false;
+      }
+      return true;
     });
     let pool = [];
     if (lingjiePool || renjiePool || xianPool) {
