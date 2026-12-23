@@ -32,6 +32,14 @@ const FEATURE_RULES = [
 ];
 
 const w = createWorld({ storage: new MemoryStorage({ passwordless: true }), logger() {} });
+// 校正用：node tools/gen-biomes.mjs --dump 〈區代號〉，列出每房的名稱、目前標註與敘述；不寫檔。
+const dump = process.argv.indexOf('--dump');
+if (dump > 0 && !w.zones.has(process.argv[dump + 1])) {
+  const n = {};
+  for (const r of w.rooms.values()) n[r.zone] = (n[r.zone] || 0) + 1;
+  for (const [z, c] of Object.entries(n)) console.log(`${z}　${w.zones.get(z)?.name}　${c} 房${REVIEWED.includes(z) ? '　已確認' : ''}`);
+  process.exit(0);
+}
 const zones = {};
 const unknown = [];
 for (const r of [...w.rooms.values()].sort((a, b) => (a.id < b.id ? -1 : 1))) {
@@ -47,8 +55,10 @@ for (const r of [...w.rooms.values()].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     if (!b) { unknown.push(`${r.id} ${r.name}`); b = r.has('city') ? 'town' : r.has('indoor') ? 'cave' : 'mountain'; }
   }
   if (!BIOMES.includes(b) || (f !== '-' && !FEATURES.includes(f))) throw new Error(`${r.id} 地貌不合法：${b} ${f}`);
+  if (dump > 0 && zone === process.argv[dump + 1]) console.log(`${key}　${r.name}　${b} ${f}${manual ? '（人工）' : ''}${r.has('indoor') ? '　室內' : ''}\n    ${String(r.long || r.desc || '').replace(/\{[^}]*\}/g, '').replace(/\s+/g, ' ').slice(0, 150)}`);
   (zones[zone] ||= {})[key] = BIOMES.indexOf(b).toString(36) + (f === '-' ? '-' : FEATURES.indexOf(f).toString(36));
 }
+if (dump > 0) process.exit(0);
 const lines = Object.entries(zones).map(([z, rooms]) => {
   const by = {};
   for (const [k, c] of Object.entries(rooms)) (by[c] ||= []).push(k);
