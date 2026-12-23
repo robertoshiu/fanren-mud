@@ -1,5 +1,6 @@
 // 世界系統指令：任務、商店錢莊當鋪、法提瑪、MH、國家、社交。
 
+import { isInnerStock } from '../content/sanjie-economy.js';
 import { Item, Npc } from '../entity.js';
 import { findIn, findLiving } from '../parser.js';
 import { pad } from '../text.js';
@@ -32,10 +33,16 @@ export default [
       const s = shopkeeper(me);
       if (!s) return me.tell('這裡沒有在做生意的人。\n');
       let o = `${s.name}販售的商品：\n`;
+      let inner = '';
+      const level = w.d.leveling?.levelOf?.(me) || 1;
       for (const ref of s.shop.sells) {
         const p = w.protos.get(w.resolveId(s.proto.zone, ref));
-        if (p) o += `  ${pad(`${p.name}(${p.ids?.[0] || ''})`, 30)}${p.value} ${w.pureLingjie ? '靈石' : '星團幣'}\n`;
+        if (!p) continue;
+        const row = `  ${pad(`${p.name}(${p.ids?.[0] || ''})`, 30)}${p.value} ${w.pureLingjie ? '靈石' : '星團幣'}\n`;
+        if (w.pureLingjie && isInnerStock(level, p)) inner += row;
+        else o += row;
       }
+      if (inner) o += `{CYN}【內閣】以下遠超你目前的修為或身家：{NOR}\n${inner}`;
       me.tell(o + '用 buy 〈物品〉 購買。\n');
     },
   },

@@ -1,10 +1,11 @@
-// 靈界分級裝備：依靈界七大境界帶（凡人～築基、結丹、元嬰、化神、煉虛、合體、大乘）
+// 靈界分級裝備：依靈界八大境界帶（練氣、築基、結丹、元嬰、化神、煉虛、合體、大乘）
 // 產生法器（六類攻擊武功各一）、防具（法袍／玉冠／法靴）與飾品（玉帶）。
 // 由 installLingjieLoot(world) 注入靈界可擊殺怪的 drops，讓打怪同樣會掉符合等級的裝備。
 // 刻意不沿用 level-loot.js（那套依賴人界 SECT_GEAR），純靈界單機版沒有那些人界裝備原型。
 
 export const LINGJIE_GEAR_BANDS = Object.freeze([
-  { key: 'lianqi_zhuji', name: '築基', min: 1, cap: 458 },
+  { key: 'lianqi', name: '練氣', min: 1, cap: 229 },
+  { key: 'lianqi_zhuji', name: '築基', min: 230, cap: 458 },
   { key: 'jiedan', name: '結丹', min: 459, cap: 665 },
   { key: 'yuanying', name: '元嬰', min: 666, cap: 986 },
   { key: 'huashen', name: '化神', min: 987, cap: 1110 },
@@ -29,25 +30,34 @@ const WEAPON_TYPES = Object.freeze([
   { key: 'whip', label: '縛靈長鞭', unit: '條' },
   { key: 'staff', label: '鎮岳靈棍', unit: '根' },
 ]);
-// 防具與飾品：護甲值換算比例對齊既有人界化神套裝（ac 28 ≈ L987 法袍）。
+// 防具與飾品（護甲值見 BAND_AC，順序：法袍、玉冠、法靴、玉帶）。
 const ARMOR_TYPES = Object.freeze([
-  { key: 'robe', label: '靈紋法袍', unit: '件', slot: 'body', ratio: 0.028 },
-  { key: 'crown', label: '聚靈玉冠', unit: '頂', slot: 'head', ratio: 0.009 },
-  { key: 'boots', label: '踏雲法靴', unit: '雙', slot: 'feet', ratio: 0.008 },
-  { key: 'belt', label: '納靈玉帶', unit: '條', slot: 'accessory', ratio: 0.007 },
+  { key: 'robe', label: '靈紋法袍', unit: '件', slot: 'body' },
+  { key: 'crown', label: '聚靈玉冠', unit: '頂', slot: 'head' },
+  { key: 'boots', label: '踏雲法靴', unit: '雙', slot: 'feet' },
+  { key: 'belt', label: '納靈玉帶', unit: '條', slot: 'accessory' },
 ]);
 
+// E-03：單件價＝該階起始等級約 1.5 小時的擊殺收入（防具 0.8 倍）；與人界同階相同。
 const BAND_VALUE = Object.freeze({
-  lianqi_zhuji: 1500, jiedan: 5000, yuanying: 12000, huashen: 22000, lianxu: 40000, heti: 70000, daxing: 120000,
+  lianqi: 3000, lianqi_zhuji: 35000, jiedan: 70000, yuanying: 100000, huashen: 150000, lianxu: 170000, heti: 210000, daxing: 260000,
+});
+// 同階兵甲數值對齊人界 T1–T5（±15%），之上三階接續到仙界 X1（300）。
+const BAND_DAMAGE = Object.freeze({
+  lianqi: 21, lianqi_zhuji: 46, jiedan: 87, yuanying: 138, huashen: 200, lianxu: 225, heti: 255, daxing: 290,
+});
+const BAND_AC = Object.freeze({
+  lianqi: [10, 9, 8, 11], lianqi_zhuji: [18, 16, 17, 20], jiedan: [28, 26, 27, 30], yuanying: [42, 40, 38, 44],
+  huashen: [58, 54, 52, 60], lianxu: [64, 60, 57, 66], heti: [71, 66, 63, 73], daxing: [78, 73, 70, 80],
 });
 const BAND_REQ_REALM = Object.freeze({
-  lianqi_zhuji: 1, jiedan: 3, yuanying: 4, huashen: 5, lianxu: 6, heti: 7, daxing: 8,
+  lianqi: 1, lianqi_zhuji: 2, jiedan: 3, yuanying: 4, huashen: 5, lianxu: 6, heti: 7, daxing: 8,
 });
 
 export const LINGJIE_GEAR = Object.freeze((() => {
   const out = {};
   for (const band of LINGJIE_GEAR_BANDS) {
-    const damage = Math.max(8, Math.round(band.cap * 0.14));
+    const damage = BAND_DAMAGE[band.key];
     const value = BAND_VALUE[band.key] || 1500;
     const req = Object.freeze({ realm: BAND_REQ_REALM[band.key] ?? 1, level: band.min });
     for (const w of WEAPON_TYPES) {
@@ -59,12 +69,12 @@ export const LINGJIE_GEAR = Object.freeze((() => {
         desc: `靈界${band.name}境界修士慣用的法器「${band.name}${w.label}」，靈氣內蘊、鋒芒自生。`,
       };
     }
-    for (const a of ARMOR_TYPES) {
+    for (const [slotIndex, a] of ARMOR_TYPES.entries()) {
       const key = `lj-gear-${band.key}-${a.key}`;
       out[key] = {
         id: `${LINGJIE_GEAR_ZONE}/${key}`, name: `${band.name}${a.label}`, ids: [`${band.name}${a.label}`, `lj ${band.key} ${a.key}`],
         unit: a.unit, type: 'armor', weight: 2, value: Math.round(value * 0.8), dropLevel: band.cap, req,
-        armor: { slot: a.slot, ac: Math.max(2, Math.round(band.cap * a.ratio)) },
+        armor: { slot: a.slot, ac: BAND_AC[band.key][slotIndex] },
         desc: `靈界${band.name}境界修士慣用的護身之物「${band.name}${a.label}」，以靈蠶銀絲與靈礦織就。`,
       };
     }

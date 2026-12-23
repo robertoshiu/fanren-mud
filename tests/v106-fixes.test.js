@@ -31,8 +31,8 @@ test('v106 靈界師尊 teaches 補齊基本功夫與基本法術', () => {
 test('v106 靈界分級裝備掉落注入：七帶法器／防具／飾品皆有來源', () => {
   const w = pureWorld();
   const gear = Object.values(LINGJIE_GEAR);
-  assert.equal(LINGJIE_GEAR_BANDS.length, 7);
-  assert.equal(gear.length, 7 * 10, '每帶 6 法器 + 4 防具飾品');
+  assert.equal(LINGJIE_GEAR_BANDS.length, 8, 'E-03 起「練氣～築基」拆成兩帶');
+  assert.equal(gear.length, 8 * 10, '每帶 6 法器 + 4 防具飾品');
   for (const g of gear) {
     assert.ok(w.protos.has(g.id), `裝備原型 ${g.id} 已注入 world.protos`);
     assert.equal(typeof (g.weapon?.damage ?? g.armor?.ac), 'number', `${g.id} 有實際數值`);

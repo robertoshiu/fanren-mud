@@ -37,7 +37,7 @@ const VENDORS = Object.freeze({
 
 // 靈界境界帶（對齊 lingjie-gear.js 的七帶）→ 該帶怪物掉落的突破丹。
 const BAND_PILL = Object.freeze({
-  lianqi_zhuji: 'zhuji', jiedan: 'jindan', yuanying: 'yuanying', huashen: 'huashen',
+  lianqi: 'zhuji', lianqi_zhuji: 'zhuji', jiedan: 'jindan', yuanying: 'yuanying', huashen: 'huashen',
   lianxu: 'lianxu', heti: 'heti', daxing: 'daxing',
 });
 

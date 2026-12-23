@@ -49,16 +49,6 @@ export const LINGJIE_STAGES = Object.freeze([
   ] },
 ]);
 
-// 純靈界可打工的靈界客棧／茶寮／坊市（不沿用舊世界 job 表）。
-const PURE_LINGJIE_JOBS = Object.freeze({
-  'w-lingjie-mortal/border-inn': { name: '客棧跑堂', jing: 8, pay: [10, 22], verb: '你在邊陲客棧幫掌櫃招呼爐邊散修，添茶溫酒', other: '在客棧裡忙著添茶溫酒。' },
-  'w-lingjie-mortal/rogue-teahouse': { name: '茶寮雜役', jing: 8, pay: [12, 24], verb: '你在散修茶寮劈柴煮水，替往來修士沏了一壺壺靈茶', other: '在茶寮裡忙著煮水沏茶。' },
-  'w-lingjie-mortal/outer-dormitory': { name: '外門雜役', jing: 8, pay: [10, 20], verb: '你替外門弟子打掃練功場、整理蒲團與藥圃', other: '在外門忙著打掃整理。' },
-  'w-lingjie-tianyuan/tianyuan-zuixian-inn': { name: '醉仙茶樓跑堂', jing: 10, pay: [24, 48], verb: '你在天淵城醉仙茶樓跑了一輪堂，靈茶與靈果端得腳不沾地', other: '端著茶盤在醉仙茶樓穿梭。' },
-  'w-lingjie-tianyuan/tianling-market': { name: '妖市搬貨', jing: 10, pay: [24, 50], verb: '你在天靈妖市幫攤主搬運靈材與妖丹，一一點清上架', other: '扛著靈材箱在妖市來回。' },
-  'w-lingjie-wilds/wilds-market-camp': { name: '營地雜工', jing: 12, pay: [40, 80], verb: '你在蠻荒集市營地幫忙整備補給車、修補帳篷', other: '在營地裡修補帳篷搬運補給。' },
-});
-
 export default {
   init(world) {
     this.world = world;
@@ -290,7 +280,8 @@ export default {
 
   // ---------- 打工 ----------
   jobAt(room) {
-    if (this.world?.pureLingjie) return PURE_LINGJIE_JOBS[room.id] || null;
+    // 單機版的打工掛在房間上（content/sanjie-supplies.js）。
+    if (this.world?.pureLingjie) return room.job || null;
     return JOBS[room.id] || null;
   },
 
@@ -308,7 +299,7 @@ export default {
     if (cd > w.pulses) return p.tell(`你剛做完一輪，先喘口氣（約 ${Math.ceil((cd - w.pulses) / 4)} 秒）。\n`);
     const need = job.jing || 10;
     if (p.jing < need) return p.tell('你累得眼皮都抬不起來了。去旅店休息一下（rest），或打坐恢復精神。\n');
-    const power = w.d.skills.power(p);
+    const power = w.pureLingjie ? (w.d.leveling?.levelOf?.(p) || 1) : w.d.skills.power(p);
     const pay = w.rng.range(job.pay[0], job.pay[1]) + Math.round(power * 1.2);
     p.jing -= need;
     p.gold += pay;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWorld, newChar, goto } from './helpers.js';
+import { makeWorld, newChar, goto, befriend } from './helpers.js';
 import { strip } from '../core/text.js';
 import { LINGJIE_ROOM_COUNT } from '../core/content/lingjie-world.js';
 import { LINGJIE_GEOGRAPHY, directionBetween } from '../core/content/lingjie-v22-geo.js';
@@ -208,7 +208,7 @@ test('v118 四大史詩獎勵與奇寶實效：祭雷術、混沌二氣、豹麟
 test('v118 靈界雙修深化：銀月／冰魄仙子／藍藥／櫻仙子＋紫靈魔道／元瑤鬼道流派技能樹', async () => {
   assert.equal(RENJIE_WOMEN.length, 17);
   assert.equal(LINGJIE_WOMEN.length, 6);
-  assert.equal(PARTNER_WOMEN.length, 49, 'v135 含燕如嫣共 28 位雙修女修');
+  assert.equal(PARTNER_WOMEN.length, 44, '五位改為師友後的可結侶女修');
   assert.ok(RENJIE_WOMEN.every((w) => !/掌門$/.test(w.title || '')), '雙修女角全非掌門');
   const expect = {
     yinyue: ['銀月', 1640, 1.35, '忘情訣', '忘情天狼斬'],
@@ -248,12 +248,13 @@ test('v118 靈界雙修深化：銀月／冰魄仙子／藍藥／櫻仙子＋紫
   let out = strip(await c.cmd('partner learn'));
   assert.match(out, /已修成《顛鳳培元功》/);
   Lw.setLevel(p, 1820);
-  out = strip(await c.cmd('dualcult 冰魄仙子'));
+  out = (await befriend(w, c, '冰魄仙子'));
   assert.match(out, /已與【冰魄仙子】.*非掌門.*流派【大乘冰魄】.*雙修結侶/);
   assert.equal(p.partner.roster['lj-bingpo-xianzi'].mul, 1.4);
   const b = PF.bonus(p);
   assert.equal(b.tier, 5);
-  assert.equal(b.activePct, 49, '35% × 1.40（大乘冰魄共鳴）');
+  assert.equal(b.activeRawPct, 49, '35% × 1.40（大乘冰魄共鳴）');
+  assert.equal(b.activePct, 45, 'S-01 隨行上限');
   out = strip(await c.cmd('partner style 紫靈'));
   assert.match(out, /流派：魔道/);
   assert.match(out, /天魔極魅印/);
@@ -263,8 +264,8 @@ test('v118 靈界雙修深化：銀月／冰魄仙子／藍藥／櫻仙子＋紫
   out = strip(await c.cmd('partner styles'));
   for (const kw of ['忘情訣', '大乘冰魄', '魔道', '鬼道', '修羅蛛', '空魚族', '銀月', '冰魄仙子', '藍藥', '櫻仙子']) assert.ok(out.includes(kw), `partner styles 含 ${kw}`);
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /人界雙修池（26 位）/);
-  assert.match(out, /靈界雙修池（13 位/);
+  assert.match(out, /人界雙修池（24 位）/);
+  assert.match(out, /靈界雙修池（11 位/);
   // 實戰反哺：靈界道侶確實乘進 partner.outgoingMultiplier
   assert.ok(PF.outgoingMultiplier(p, { name: '試煉傀儡' }) > 1.2);
 });

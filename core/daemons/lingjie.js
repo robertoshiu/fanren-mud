@@ -609,13 +609,16 @@ const lingjieDaemon = {
       xs.xianqiao = Math.max(36, Number(xs.xianqiao) || 0);
       xs.xuankong = Math.max(360, Number(xs.xuankong) || 0);
       xs.xianyuanShi = 300;
+      p.gold = Math.max(Number(p.gold) || 0, 5000);
       for (const id of ['xian/zhangtianping-unsealed', 'xian/qingzhufengyun-jian', 'xian/wuchang-mask']) F.grantItem(p, id, 1);
+      F.grantItem(p, 'w-lingjie-mortal/lingmi-cake', 3);
+      F.grantItem(p, 'w-lingjie-mortal/lingquan-gourd', 1);
       const xsword = (p.inv || []).find((it) => String(it.protoId || '') === 'xian/qingzhufengyun-jian');
       if (xsword) { xsword.equipped = 'weapon'; p.equip.weapon = xsword; }
       p.startRoom = 'w-xianjie-linghuan/luopo-valley';
       p.recall = p.startRoom;
       s.startingGift = { origin: 'xian', realm: '真仙初期 L2027', xianyuanShi: 300, mask: true };
-      msg = '\n{HIM}◆ 《凡人修仙傳・仙界篇》仙界開局（真仙直通）◆{NOR}\n靈寰界・落魄山谷寒霧未散，你自失憶中甦醒；掌天瓶（仙界解封態）貼身而藏，基礎青竹蜂雲劍在握，另有 300 仙元石與一枚無常盟面具。\n真仙初期 L2027 起步，直入北寒仙域四大宗門、無常盟暗網與冥寒仙府（L2027–L4599）；可隨時 travel plane 降臨人／靈界補完機緣。\n{HIY}（輸入 mask 催動無常盟面具；lingjie xianjie 看仙界狀態與冥寒仙府；quest 看主線；reset 可保留帳號重選三界起點。）{NOR}\n';
+      msg = '\n{HIM}◆ 《凡人修仙傳・仙界篇》仙界開局（真仙直通）◆{NOR}\n靈寰界・落魄山谷寒霧未散，你自失憶中甦醒；掌天瓶（仙界解封態）貼身而藏，基礎青竹蜂雲劍在握，另有 300 仙元石、5,000 靈石、乾糧水葫蘆與一枚無常盟面具。\n真仙初期 L2027 起步，直入北寒仙域四大宗門、無常盟暗網與冥寒仙府（L2027–L4599）；可隨時 travel plane 降臨人／靈界補完機緣。\n{HIY}（輸入 mask 催動無常盟面具；lingjie xianjie 看仙界狀態與冥寒仙府；quest 看主線；reset 可保留帳號重選三界起點。）{NOR}\n';
     } else {
       // 匯入會在 Session 收到玉簡後呼叫 importJade；此處只做最小待匯入初始化。
       p.gold = Math.max(Number(p.gold) || 0, 1000);
@@ -828,7 +831,7 @@ const lingjieDaemon = {
     const extra = key === 'local'
       ? '背包已配齊靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍、辟穀丹、凡階淬體藥散×2、低階妖血；衣甲武器已裝備，飽食飲水全滿。'
       : key === 'renjie' ? '已配發掌天瓶（綠液態）、靈米餅×2、滿水靈泉葫蘆、粗布麻衣與桃木劍，並於神手谷認主曲魂（已自動 deploy）。'
-      : key === 'xian' ? '已配發掌天瓶（仙界解封態）、基礎青竹蜂雲劍（已持握）、300 仙元石與無常盟面具（mask 催動）；飽食飲水全滿。'
+      : key === 'xian' ? '已配發掌天瓶（仙界解封態）、基礎青竹蜂雲劍（已持握）、300 仙元石、5,000 靈石、乾糧水葫蘆與無常盟面具（mask 催動）；飽食飲水全滿。'
       : key === 'ascended' ? '已配發化神過渡套裝、基礎本命飛劍、標準銀罡傀儡與靈米餅、靈泉葫蘆；飽食飲水全滿。' : '';
     const message = `{HIM}◎ 角色已重置回初始起點 ◎{NOR}\n  ${summary}\n  ${extra}\n  保留：帳號 ID／角色名／登入憑證／性別天賦／存檔槽／UI 偏好；已寫回原存檔槽。\n`;
     if (!quiet) p.tell(message);

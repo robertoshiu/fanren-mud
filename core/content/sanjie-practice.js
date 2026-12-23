@@ -462,6 +462,7 @@ export const PRACTICE_TABLE = Object.freeze([
   ['xianjie-zhongtu','zhongtu-daluo-stage',4069,'凌霄玉麟'],
   ['xianjie-zhongtu','zhongtu-north-gate',4089,'玉京時紋蛛'],
   ['xianjie-zhongtu','zhongtu-south-gate',4113,'九元天雷蛟'],
+  ['xianjie-tianting','nine-heaven-gangfeng-gate',4594,'天河鎮天犼王'],
 ]);
 
 export const PRACTICE_RESPAWN_SECONDS = 90;

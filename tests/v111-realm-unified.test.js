@@ -40,7 +40,7 @@ test('v111 舊存檔登入校準與裝備門檻一致：L216／realm 0 → 練�
   const w = pureWorld();
   const c = await newChar(w, 'calibsave', '舊檔校準', '20 20 20 20', '3');
   const p = c.player;
-  const crownId = 'w-lingjie-gear/lj-gear-lianqi_zhuji-crown';
+  const crownId = 'w-lingjie-gear/lj-gear-lianqi-crown';
   const crown = w.protos.get(crownId);
   assert.equal(w.d.items.reqRealm(crown), 1, '玉冠需求練氣（realm>=1）');
   // 模擬舊存檔脫鉤：L216 卻是 p.realm=0（凡人）。

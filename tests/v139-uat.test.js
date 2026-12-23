@@ -125,8 +125,8 @@ test('UAT-SKL 111 派師尊滿足 UAT-S01 基本功對應且 v139 新武學零�
 test('UAT-PKT 三階隨身空間進出／煉化、道侶空間放飛與 49 位唯一 ID', async () => {
   const w = makeWorld({ pureLingjie: true });
   const ids = new Set(PARTNER_WOMEN.map((x) => x.id));
-  assert.equal(PARTNER_WOMEN.length, 49);
-  assert.equal(ids.size, 49, '49 位雙修女角 ID 必須全局唯一');
+  assert.equal(PARTNER_WOMEN.length, 44);
+  assert.equal(ids.size, 44, '可結侶女角 ID 必須全局唯一');
 
   const c = await newChar(w, 'pkttest', '洞天測試', '20 20 20 20', '3');
   const p = c.player;

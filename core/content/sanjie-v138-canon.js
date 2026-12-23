@@ -232,7 +232,7 @@ function mkGearDrops(plane, level, extra = []) {
       out.push({ item: `renjie/sj-${t}-sword`, chance: 0.65 }, { item: `renjie/sj-${t}-body`, chance: 0.55 });
     }
   } else if (plane === 'lingjie') {
-    const b = realmIdx <= 1 ? 'lianqi_zhuji' : realmIdx <= 2 ? 'lianqi_zhuji' : realmIdx === 3 ? 'jiedan' : realmIdx === 4 ? 'yuanying' : realmIdx === 5 ? 'huashen' : realmIdx === 6 ? 'lianxu' : realmIdx === 7 ? 'heti' : 'daxing';
+    const b = realmIdx <= 1 ? 'lianqi' : realmIdx <= 2 ? 'lianqi_zhuji' : realmIdx === 3 ? 'jiedan' : realmIdx === 4 ? 'yuanying' : realmIdx === 5 ? 'huashen' : realmIdx === 6 ? 'lianxu' : realmIdx === 7 ? 'heti' : 'daxing';
     out.push({ item: `w-lingjie-gear/lj-gear-${b}-sword`, chance: 0.7 }, { item: `w-lingjie-gear/lj-gear-${b}-robe`, chance: 0.6 });
   } else {
     const x = level < 2500 ? 'x1' : level < 3000 ? 'x2' : level < 3500 ? 'x3' : level < 4000 ? 'x4' : 'x5';
@@ -339,7 +339,7 @@ export const V138_LINGJIE_ROOMS = Object.freeze([
       ['baiguoer', '白果兒', 880, 'female', '靈界女弟子', ['friendly'], 'spells',
         '天淵城外門成長起來的靈界女弟子，心性純善、勤修不輟。', { 師尊: '師尊常叮囑根基穩固最要緊。' }, []],
       ['zhuguoer', '朱果兒', 860, 'female', '火靈女弟子', ['friendly'], 'spells',
-        '與白果兒交好的火靈根女弟子，馭火精純，可納入靈界雙修名冊。', { 雙修: '火木相濟，願隨道友共參大道（partner dualcult 朱果兒）。' }, []],
+        '與白果兒交好的火靈根女弟子，馭火精純，常向前輩請教控火之術。', { 控火: '火候貴在一個「穩」字，請道友多多指點。' }, []],
     ]],
   ['w-lingjie-tianyuan', 'tianyuan-yeying-garden', '天淵葉家飛昇別苑', 'tianyuan-disciples-court', 'north', ['safe', 'indoor'],
     '大晉葉家飛昇後人葉穎落腳的別苑，庭中植有數株千年靈蘭。',
@@ -522,10 +522,10 @@ export const V138_XIANJIE_ROOMS = Object.freeze([
   ['w-xianjie-linghuan', 'qinghu-moon-forest', '青狐族幻月林', 'qinghu-ancestral-hall', 'north', ['outdoor'],
     '月影斑駁的青狐族秘林，柳樂兒常於林中修習幻月身法。', []],
   ['w-xianjie-linghuan', 'liuleer-courtyard', '柳樂兒別院', 'qinghu-moon-forest', 'west', ['safe', 'indoor'],
-    '清雅寧靜的小院，韓立初臨靈寰時悉心照拂的青狐少女柳樂兒居於此。',
-    [['liuleer', '柳樂兒', 2280, 'female', '青狐族少女', ['friendly'], 'spells',
-      '靈寰界青狐族少女，聰慧純真，韓立飛昇後首位牽掛之人，可納入仙界雙修名冊。',
-      { 韓立: '韓大哥去北寒了，樂兒一定會好好修煉等他回來！（partner dualcult 柳樂兒）' }, []]]],
+    '清雅寧靜的小院，韓立初臨靈寰時悉心照拂的青狐族晚輩柳樂兒居於此。',
+    [['liuleer', '柳樂兒', 2280, 'female', '青狐族晚輩', ['friendly'], 'spells',
+      '靈寰界青狐族晚輩，聰慧純真，韓立飛昇後首位牽掛的親近之人。',
+      { 韓立: '韓大哥去北寒了，樂兒一定會好好修煉等他回來！' }, []]]],
   ['w-xianjie-linghuan', 'fushan-baicao-pavilion', '浮山城百草閣', 'fushan-west-street', 'south', ['safe', 'indoor', 'shop'],
     '浮山城專售仙草與低階丹方的百草藥閣。', []],
   ['w-xianjie-linghuan', 'gaosheng-deep-cellar', '高升暗窖深室', 'fushan-inn', 'down', ['indoor'],

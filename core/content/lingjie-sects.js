@@ -181,7 +181,7 @@ const SECT_SPECS = [
     home: 'w-lingjie-leiming/tianlei-temple', cat: 'spells', master: 'leigang-zunzhe', masterName: '雷罡尊者',
     roots: ['雷', '天'], style: '九天紫霄雷法＋雷淬', feature: '雷鳴大陸第一雷修宗門，以九天紫霄雷法、天雷淬體訣與雷霆萬鈞入道；天雷正殿與千雷谷為其根本聖地。',
     ranks: ranks('天雷宗雷童', '天雷宗外門弟子', '天雷宗內門弟子', '天雷宗真傳弟子', '天雷宗雷使', '天雷宗宗主'),
-    arts: [...LINGJIE_SECT_ARTS['lj-tianlei']], sims: [['林銀屏', 'f'], ['金越禪師', 'm'], ['葉穎', 'f'], ['趙無歸', 'm']],
+    arts: [...LINGJIE_SECT_ARTS['lj-tianlei']], sims: [['林清屏', 'f'], ['金越禪師', 'm'], ['葉穎', 'f'], ['趙無歸', 'm']],
     simLevels: [700, 1500], manual: lingjieManualId(LINGJIE_SECT_ARTS['lj-tianlei'][0]), weapon: 'common/wand' },
   { id: 'lj-shengdao', name: '人族聖島・長老會', block: 'block1', force: 'lj-shengdao-force', minLevel: 987,
     home: 'w-lingjie-tianyuan/shengdao-hall', cat: 'sword', master: 'shengdao-elder', masterName: '聖島大長老',

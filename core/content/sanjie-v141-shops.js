@@ -59,8 +59,8 @@ export const V141_RACKS = Object.freeze({
   'w-renjie-beiji/beiji-ice-trader': rj(4, 5),
   'w-renjie-kunwu/wubian-dock-merchant': rj(4, 5),
   // 靈界
-  'w-lingjie-mortal/border-innkeeper': lj('lianqi_zhuji', 'jiedan'),
-  'w-lingjie-mortal/rogue-merchant': lj('lianqi_zhuji', 'jiedan'),
+  'w-lingjie-mortal/border-innkeeper': lj('lianqi', 'lianqi_zhuji', 'jiedan'),
+  'w-lingjie-mortal/rogue-merchant': lj('lianqi', 'lianqi_zhuji', 'jiedan'),
   'w-lingjie-tianyuan/auction-master': lj('yuanying', 'huashen', 'lianxu'),
   'w-lingjie-tianyuan/baizao-armory-keeper': lj('huashen', 'lianxu'),
   'w-lingjie-dajin-sects/yuantian-market-keeper': lj('yuanying', 'huashen', 'lianxu'),

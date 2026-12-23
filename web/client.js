@@ -1583,12 +1583,13 @@
           ].filter(Boolean)),
         ]),
       ]))) : empty('尚無放飛道侶。'),
-      h('h3', { class: 'sub-title' }, `三界可收錄女修池（${arr(d.pool).length}）`),
+      h('h3', { class: 'sub-title' }, `三界可結侶道侶（${arr(d.pool).length}，皆成年）`),
+      h('p', { class: 'note' }, '親至對方所在地，相談／贈禮／並肩歷練至好感 60，備同心結後表明心意。'),
       h('div', { class: 'inv-tabs' }, [['all', '全部'], ['renjie', '人界'], ['lingjie', '靈界'], ['xianjie', '仙界']].map(([k, lbl]) =>
         h('button', { type: 'button', class: partnerPoolTab === k ? 'on' : '', onclick: () => { partnerPoolTab = k; renderPartner(); } }, lbl))),
       h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact' }, [
         h('div', { class: 'card-row' }, [
-          h('span', null, `${w.name}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}）`),
+          h('span', null, `${w.name}${w.gender === 'male' ? '♂' : '♀'}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}${!w.recruited && w.affinity ? `・好感 ${w.affinity}` : ''}）`),
           w.recruited
             ? h('span', { class: 'note' }, w.active ? '隨行中' : '已收錄')
             : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`dualcult ${w.id}`) }, '結侶'),
@@ -1710,6 +1711,7 @@
         h('div', { class: 'btn-group' }, [
           h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('dazuo auto') }, '打坐（氣血化內力）'),
           h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('tuna') }, '一鍵吐納（tuna）'),
+          h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('wudao all') }, '悟道（潛能化修為）'),
           h('button', { type: 'button', class: 'mini-btn', onclick: () => send('lingjie abyss formation') }, '查看傀儡陣型'),
         ]),
         h('p', { class: 'note' }, `靈氣加成：隨身空間 +${d.pocketBonusPct || 0}%｜雙修／靈根 +${d.partnerBonusPct || 0}%`),
@@ -1774,7 +1776,8 @@
   }
 
   // v141 商店分類：全部／武器／防具／丹藥／秘笈奇珍
-  const SHOP_TABS = [['all', '全部'], ['weapon', '武器'], ['armor', '防具'], ['consumable', '丹藥'], ['manual', '秘笈奇珍']];
+  // 「內閣」收遠超目前修為／身家的珍品，其他分類不列。
+  const SHOP_TABS = [['all', '全部'], ['weapon', '武器'], ['armor', '防具'], ['consumable', '丹藥'], ['manual', '秘笈奇珍'], ['inner', '內閣']];
   let shopTab = 'all';
   const shopKind = (it) => (SHOP_TABS.some(([k]) => k === it.kind) ? it.kind : 'manual');
 
@@ -1785,10 +1788,13 @@
     const gold = S.vitals?.gold ?? S.inv?.gold;
     const all = arr(d.items);
     const keeper = d.keeper || '商人';
-    const counts = { all: all.length };
-    for (const it of all) counts[shopKind(it)] = (counts[shopKind(it)] || 0) + 1;
+    const front = all.filter((it) => !it.inner);
+    const counts = { all: front.length, inner: all.length - front.length };
+    for (const it of front) counts[shopKind(it)] = (counts[shopKind(it)] || 0) + 1;
     if (shopTab !== 'all' && !counts[shopTab]) shopTab = 'all';
-    const items = shopTab === 'all' ? all : all.filter((it) => shopKind(it) === shopTab);
+    if (shopTab === 'all' && !front.length && counts.inner) shopTab = 'inner';
+    const items = shopTab === 'inner' ? all.filter((it) => it.inner)
+      : shopTab === 'all' ? front : front.filter((it) => shopKind(it) === shopTab);
     const tabs = h('div', { class: 'inv-tabs shop-tabs', role: 'tablist', 'aria-label': '商品分類' },
       SHOP_TABS.map(([k, label]) => h('button', {
         type: 'button', role: 'tab', class: k === shopTab ? 'on' : '', 'aria-selected': String(k === shopTab), 'data-fk': `shoptab:${k}`,

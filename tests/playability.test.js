@@ -3,4 +3,5 @@
 import './playability/content.js';
 import './playability/rules.js';
 import './playability/progression.js';
+import './playability/growth.js';
 import './playability/browser.js';

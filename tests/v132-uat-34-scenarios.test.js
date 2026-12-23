@@ -10,7 +10,7 @@ import { TEMPER_SITES } from '../core/daemons/body.js';
 import { RENJIE_WOMEN } from '../core/content/renjie-sects.js';
 import { LINGJIE_WOMEN } from '../core/content/lingjie-abyss.js';
 import { XIANJIE_WOMEN } from '../core/content/xianjie-minghan.js';
-import { makeWorld as makeTestWorld, newChar, goto } from './helpers.js';
+import { makeWorld as makeTestWorld, newChar, goto, befriend } from './helpers.js';
 
 function makeWorld() {
   return makeTestWorld({ pureLingjie: true, seed: 132 });
@@ -55,8 +55,8 @@ test('UAT-01～UAT-05 右側選單三大面板（法寶／雙修／傀儡）資�
   // UAT-03 雙修面板涵蓋三界女修名冊
   w.clone('renjie/dianfeng-peiyuan-gong-yujian')?.moveTo(p);
   await c.cmd('partner learn');
-  await c.cmd('dualcult mupeiling');
-  await c.cmd('dualcult nangong-wan');
+  await befriend(w, c, 'mupeiling');
+  await befriend(w, c, 'nangong-wan');
   const pp = w.d.ui.partner(p);
   assert.equal(pp.learned, true);
   assert.equal(pp.active.length, 2);
@@ -90,7 +90,7 @@ test('UAT-06～UAT-10 傀儡穿脫裝／三途徑回血／傀儡與道侶房間�
   p.gold = 50000;
   w.clone('renjie/dianfeng-peiyuan-gong-yujian')?.moveTo(p);
   await c.cmd('partner learn');
-  await c.cmd('dualcult mupeiling');
+  await befriend(w, c, 'mupeiling');
   await c.cmd('deploy 1 曲魂');
 
   // UAT-06 傀儡穿脫裝＋收回不吞裝
@@ -251,7 +251,7 @@ test('UAT-23～UAT-29 傀儡／道侶同步成長、道侶穿裝門檻防呆與�
   // UAT-24 道侶跨界突破（解除 1110 舊鎖頂）
   w.clone('renjie/dianfeng-peiyuan-gong-yujian')?.moveTo(p);
   await c.cmd('partner learn');
-  await c.cmd('dualcult mupeiling');
+  await befriend(w, c, 'mupeiling');
   assert.equal(p.partner.roster['rj-mupeiling'].level, 2500, '人界道侶隨主人飛昇仙界同步達 L2500');
 
   // UAT-25 & UAT-26 道侶穿裝與境界防呆（在慕沛靈駐地收錄；L250 主人穿 T2 成功、穿 T4 金丹/元嬰裝被阻擋）

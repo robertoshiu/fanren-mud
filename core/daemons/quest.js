@@ -1119,6 +1119,7 @@ export default {
     const w = this.world;
     w.d.cultivate.onTrialKilled(p, npc);
     w.d.lingjie?.onXianTrialKill?.(p, npc);
+    w.d.partner?.onSharedKill?.(p, npc);
     w.d.tower?.onKill(p, npc);
     w.d.story?.onKill(p, npc);
     this.renjieRecordKill(p, npc);
@@ -1409,7 +1410,7 @@ export default {
       const pr = w.protos.get(s.id);
       return pr?.kind === 'npc' && (pr.shop?.sells || []).some((ref) => {
         const it = w.protos.get(w.resolveId(pr.zone, ref));
-        return it && !it.weapon && !it.armor;
+        return it && !it.weapon && !it.armor && !it.food && !it.drink;
       });
     });
     if (room && isShop(room)) return room.id;
