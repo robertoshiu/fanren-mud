@@ -1,6 +1,8 @@
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
-import { SAVE_SCHEMA, migrateSave } from './save-schema.js';
+import { swallow } from './optional.js';
+import { migrateLeakedNames } from './save-migrate.js';
+import { SAVE_SCHEMA } from './save-schema.js';
 import { FAMILIES, REALMS, IMMORTAL_REALMS, sectLimit } from './realms.js';
 import { capitalize, isAscii, pronoun } from './text.js';
 
@@ -10,7 +12,7 @@ const immortalRealmStat = (realm) => {
   const r = IMMORTAL_REALMS[(Number(realm) || 0) - 9];
   return r ? { id: r.id, name: r.name, mult: r.mult, attrBonus: Math.max(0, r.mult - 1), basicBonus: Math.max(0, r.mult - 1) } : null;
 };
-const realmStatOf = (realm) => REALMS[realm || 0] || immortalRealmStat(realm) || null;
+export const realmStatOf = (realm) => REALMS[realm || 0] || immortalRealmStat(realm) || null;
 let nextUid = 1;
 
 export class Obj {
@@ -67,7 +69,7 @@ export class Obj {
         this.world.d.partner?.followPartners?.(this);
         this.world.d.fanren?.followPuppets?.(this);
         this.world.d.v138Quests?.check?.(this, 'enter', dest.id);
-      } catch { /* 選配 */ } finally {
+      } catch (err) { swallow('entity.moveTo', err); /* 選配 */ } finally {
         this._syncingCompanions = false;
       }
     }
@@ -228,7 +230,14 @@ export class Living extends Obj {
     const step = k === 'luck' ? 50 : 25;
     const levelBonus = L > 1 ? Math.floor((L - 1) / step) : 0;
     const bonus = realmStatOf(this.realm)?.attrBonus || 0;
-    return Math.round((base + levelBonus) * (1 + bonus));
+    return Math.round((base + levelBonus) * (1 + bonus) * (1 - this.soulWoundStacks() * 0.1));
+  }
+
+  // G-10 神魂受創層數（逾時自動解除）。
+  soulWoundStacks() {
+    const s = this.soulWound;
+    if (!s || !(s.until > Date.now())) return 0;
+    return Math.min(3, Math.max(0, Number(s.stacks) || 0));
   }
 
   // 全部有效屬性（顯示、法提瑪評分共用）
@@ -454,6 +463,11 @@ export class Player extends Living {
     this.fanren = data.fanren || null;
     // v99 境界進度：預設 null（舊武俠玩家完全不啟用）；只有明設 level 的玩家才觸發越級跳級／百分比推進。
     this.level = typeof data.level === 'number' && Number.isFinite(data.level) ? data.level : null;
+    this.cultivation = Math.max(0, Number(data.cultivation) || 0);
+    this.pillUse = data.pillUse && typeof data.pillUse === 'object' ? { ...data.pillUse } : {};
+    this.soulWound = data.soulWound || null;
+    this.breakthroughRest = Number(data.breakthroughRest) || 0;
+    this.breakthroughFails = Number(data.breakthroughFails) || 0;
     this.leapfrogClaimed = data.leapfrogClaimed && typeof data.leapfrogClaimed === 'object' && !Array.isArray(data.leapfrogClaimed)
       ? Object.fromEntries(Object.entries(data.leapfrogClaimed).map(([k, v]) => [k, Array.isArray(v) ? [...v] : []]))
       : {};
@@ -702,7 +716,7 @@ export class Player extends Living {
     const ext = Object.fromEntries((this.world?.saveFields || []).filter((k) => this[k] !== undefined).map((k) => [k, this[k]]));
     return {
       ...ext,
-      v: SAVE_SCHEMA,
+      v: 1, schemaVersion: SAVE_SCHEMA,
       id: this.id, name: this.name, gender: this.gender, pwHash: this.pwHash,
       attrs: this.attrs, origin: this.origin, realmMode: this.realmMode, title: this.title,
       hp: this.hp, jing: this.jing, neili: this.neili, maxNeili: this.maxNeiliBase,
@@ -718,8 +732,11 @@ export class Player extends Living {
       pocket: this.pocket || null,
       pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
+      cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
+      soulWound: this.soulWound || null, breakthroughRest: this.breakthroughRest || 0, breakthroughFails: this.breakthroughFails || 0,
       shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
       shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
+      escort: this.escort || null, escortCooldown: this.escortCooldown || 0, escortDone: this.escortDone || 0,
       storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
       aliases: this.aliases, settings: this.settings, blocked: this.blocked,
       location: this.mech?.room || room?.id || this.recall,
@@ -727,13 +744,15 @@ export class Player extends Living {
     };
   }
 
-  static fromJSON(world, raw) {
-    const data = migrateSave(raw);
+  static fromJSON(world, saved) {
+    const data = migrateLeakedNames(saved);
     const p = new Player(world, data);
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
       'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted',
       'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket'];
     for (const k of [...copy, ...(world.saveFields || [])]) if (data[k] !== undefined) p[k] = data[k];
+    // 押鏢進度（原本沒進存檔，重新整理就消失）。
+    for (const k of ['escort', 'escortCooldown', 'escortDone']) if (data[k]) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
     for (const it of data.inventory || []) {
       const item = world.d.items ? world.d.items.fromJSON(it) : world.protos.has(it.p) ? world.clone(it.p) : null;

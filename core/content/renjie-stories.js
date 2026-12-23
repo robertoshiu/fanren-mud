@@ -16,7 +16,7 @@ export const RENJIE_MAINLINE = Object.freeze([
     chapter: '第一章',
     label: '越國七玄門・神手谷墨居仁',
     levels: 'L1–L60',
-    desc: '在天南越國鏡州七玄門外院入門，經神手谷藥園深入神手谷密室與內室，識破墨居仁奪舍之謀並擊敗奪舍墨居仁。',
+    desc: '在天南越國鏡州七玄門外院入門，經神手谷藥園深入神手谷密室與內室，識破墨居仁奪舍之謀並擊敗奪舍墨居仁。（最終戰 L35–38，凡人鎖頂 L19：請先破境練氣。）',
     giver: 'w-renjie-jingzhou/rj-qixuan-leader',
     rooms: Object.freeze([
       'w-renjie-jingzhou/qixuan-outer-court',
@@ -26,6 +26,9 @@ export const RENJIE_MAINLINE = Object.freeze([
     ]),
     kills: Object.freeze(['w-renjie-jingzhou/duoshe-mojuren']),
     hint: '七玄門外院 → 神手谷藥園 → 神手谷密室 → 神手谷內室，擊敗奪舍墨居仁（L38）與曲魂護衛（L35）。',
+    reward: Object.freeze({ levels: 5, pot: 300, gold: 2000, items: Object.freeze([['w-fanren-human/lingcao-100', 2], ['renjie/qingzhu-sword-embryo', 1]]) }),
+    arrive: '神手谷的藥香裡混著一絲鐵鏽味——墨大夫替你把脈的手指，停得太久了。',
+    slay: '墨居仁臨死前嘶聲道：「長春功……你以為是誰給你的？」話音散在藥圃的風裡。',
   }),
   Object.freeze({
     id: 'rj-yueguo-xuese',
@@ -45,6 +48,9 @@ export const RENJIE_MAINLINE = Object.freeze([
     ]),
     kills: Object.freeze(['w-renjie-yueguo/xuese-mojiao', 'w-renjie-yueguo/fujia-hufa']),
     hint: '黃楓谷山門 → 血色禁地（擊敗墨蛟 L150）→ 靈溪外谷（擊敗付家護法 L215）。',
+    reward: Object.freeze({ levels: 10, pot: 1200, gold: 12000, items: Object.freeze([['common/zhuji-dan', 1]]) }),
+    arrive: '黃楓谷的鐘聲敲過三遍，執事長老掃了你一眼：「血色禁地五年一開，能活著出來的才算弟子。」',
+    slay: '墨蛟殘軀沉入石殿寒潭，潭底浮起一株血色靈藥——這就是七派爭奪的築基之物。',
   }),
   Object.freeze({
     id: 'rj-xinghai-xutian',
@@ -65,6 +71,10 @@ export const RENJIE_MAINLINE = Object.freeze([
     ]),
     kills: Object.freeze(['w-renjie-waixinghai/xutian-chuhun']),
     hint: '天星城門 → 星宮傳送陣 → 外星海拍賣碼頭 → 虛天殿 → 天都峰黑石灘，擊敗虛天殿古魔初魂（L580）。',
+    reward: Object.freeze({ levels: 12, pot: 3000, gold: 60000, items: Object.freeze([['renjie/xutian-ding-shard', 1]]) }),
+    midGift: Object.freeze({ room: 'w-renjie-neixinghai/tianxing-city-gate', item: 'common/jindan-pill', level: 458, note: '天星城門的老散修塞給你一只玉瓶：「結丹的關頭，別省這一顆凝金丹。」' }),
+    arrive: '海風鹹得發苦，天星城的琉璃星塔在雲縫裡忽明忽滅。',
+    slay: '古魔初魂潰散時，虛天鼎嗡鳴一聲，落下一片殘角。',
   }),
   Object.freeze({
     id: 'rj-tiannan-modao',
@@ -85,6 +95,10 @@ export const RENJIE_MAINLINE = Object.freeze([
     ]),
     kills: Object.freeze(['w-renjie-modao/guiling-sishi']),
     hint: '天南坊市 → 百巧煉器閣 → 墜魔谷 → 魔道六宗 → 鬼靈門前哨血陣坪，擊敗鬼靈門死士（L750）。',
+    reward: Object.freeze({ levels: 12, pot: 5000, gold: 150000, items: Object.freeze([['renjie/guiling-blood-token', 1]]) }),
+    midGift: Object.freeze({ room: 'w-renjie-modao/hehuan-secret-hall', item: 'common/yuanying-dan', level: 665, note: '顛鳳秘殿的香案下壓著一枚降塵丹——元嬰關前，正用得上。' }),
+    arrive: '重返天南，坊市叫賣聲依舊，只是街角多了魔道的暗記。',
+    slay: '鬼靈門死士倒下時，手裡仍攥著一面血祭令牌。',
   }),
   Object.freeze({
     id: 'rj-mulan-prairie',
@@ -102,6 +116,9 @@ export const RENJIE_MAINLINE = Object.freeze([
     ]),
     kills: Object.freeze(['w-renjie-mulan/mulan-xianfeng']),
     hint: '慕蘭邊境要塞 → 慕蘭草原邊哨（擊敗慕蘭法士先鋒 L880）→ 聖禽祭壇 → 聖禽血池。',
+    reward: Object.freeze({ levels: 12, pot: 7000, gold: 300000, items: Object.freeze([['common/huashen-dan', 1]]) }),
+    arrive: '慕蘭草原的風裡帶著聖禽的尖唳，突兀人的狼煙已經升起。',
+    slay: '慕蘭先鋒的法旗折斷，遠處三位神師的營帳燈火同時一暗。',
   }),
   Object.freeze({
     id: 'rj-dajin-kunwu-ascend',
@@ -125,6 +142,9 @@ export const RENJIE_MAINLINE = Object.freeze([
     ]),
     kills: Object.freeze(['w-renjie-kunwu/yuancha-fenhun']),
     hint: '大晉向之禮茶肆 → 千竹山 → 小極宮宮門 → 寒驪台 → 昆吾山入口 → 鎮魔塔一至三層 → 鎮魔塔底祭壇（擊殺元剎聖祖分魂 L1080）→ 空間節點暴風眼 → 飛昇靈界裂隙。',
+    reward: Object.freeze({ levels: 15, pot: 10000, gold: 600000, title: '飛昇修士', items: Object.freeze([]) }),
+    arrive: '向之禮放下茶盞：「昆吾山的鎮魔塔快撐不住了，飛昇的路也在那裡。」',
+    slay: '元剎分魂崩散，鎮魔塔底的裂隙透出靈界的清光。',
   }),
 ]);
 
@@ -139,6 +159,8 @@ export function renjieChapterTitle(chapter) {
 // 人界懸賞池（全數使用非 master 獨立反派／妖獸 Boss；避免懸賞指向本門掌門）。
 export const RENJIE_BOUNTIES = Object.freeze([
   Object.freeze({ id: 'rj-bounty-fujia', target: 'w-renjie-yueguo/fujia-hufa', name: '付家護法', count: 1, gold: 1200, exp: 24000, min: 60, max: 320, text: '付家莊園護法四處劫掠元武邊境，七派聯名懸賞付家護法。' }),
+  Object.freeze({ id: 'rj-bounty-xuese', target: 'w-renjie-yueguo/xuese-outer-barrier-puppet', name: '外障血霧傀儡', count: 2, gold: 1600, exp: 30000, min: 200, max: 320, text: '血色禁地外障的血霧傀儡失控傷人，七派懸賞清剿兩具。' }),
+  Object.freeze({ id: 'rj-bounty-toad', target: 'w-renjie-tiannan/yunmeng-marsh-toad', name: '雲夢澤毒蟾', count: 3, gold: 2000, exp: 40000, min: 260, max: 380, text: '雲夢澤毒蟾毒害往來商旅，落雲宗懸賞清除三隻。' }),
   Object.freeze({ id: 'rj-bounty-guiling', target: 'w-renjie-modao/guiling-sishi', name: '鬼靈門死士', count: 1, gold: 2600, exp: 56000, min: 300, max: 800, text: '鬼靈門血祭死士驅使百鬼擾亂商路，天南盟懸賞其首級。' }),
   Object.freeze({ id: 'rj-bounty-xuangu', target: 'w-renjie-waixinghai/xuan-gu', name: '玄骨上人', count: 1, gold: 3400, exp: 76000, min: 450, max: 860, text: '極陰島玄骨上人煉屍作亂，亂星海諸島請修士出手除害。' }),
   Object.freeze({ id: 'rj-bounty-xutian', target: 'w-renjie-waixinghai/xutian-ghost', name: '虛天殿古魔殘魂', count: 1, gold: 4200, exp: 98000, min: 500, max: 1000, text: '外星海虛天殿古魔殘魂盤踞拉鼎高台，亂星海諸島合資懸賞除魔。' }),

@@ -88,7 +88,7 @@ test('v131 UAT-01 新手步行離開鏡州進入越國：look／exits 明示越�
   const start = p.room().id;
   await c.cmd('look');
   const lookRaw = c.out.join('');
-  assert.match(lookRaw, /\{LINK=east\|dir\}east\{\/LINK\}→黃楓谷官道【越國七派與血色禁地】/, 'look 應標示東方通往越國與板塊名');
+  assert.match(lookRaw, /\{LINK=east\|dir\}東\{\/LINK\}→黃楓谷官道【越國七派與血色禁地】/, 'look 應標示東方通往越國與板塊名');
   const exitsOut = await c.cmd('exits');
   assert.ok(exitsOut.includes('越國七派與血色禁地'), 'exits 應明確標示越國板塊名');
   assert.ok(exitsOut.includes('黃楓谷官道'), 'exits 應顯示目標房名');
@@ -330,7 +330,7 @@ test('v131 UAT-08 出口致命（deadly）紅框與 ⚠ 預警：look 紅字、�
   assert.ok(room, '房間存在');
   await c.cmd('look');
   const raw = c.out.join('');
-  assert.match(raw, /\{HIR\}\{LINK=north\|dir\}north\{\/LINK\}⚠\{NOR\}/, 'look 該方向出口顯示紅色 {HIR}方向⚠');
+  assert.match(raw, /\{HIR\}\{LINK=north\|dir\}北\{\/LINK\}⚠\{NOR\}/, 'look 該方向出口顯示紅色 {HIR}方向⚠');
   assert.equal(w.d.service.exitDangers(p, room).north, 'deadly');
   const map = w.d.ui.map(p);
   const target = map.rooms.find((r) => r.id === 'w-renjie-zhuimo/zhuimo-magnetic-vein');
@@ -351,7 +351,7 @@ test('v131 UAT-09 出口小心（risky）橘框預警：look 黃字 {YEL}、方�
   const room = p.room();
   await c.cmd('look');
   const raw = c.out.join('');
-  assert.match(raw, /\{YEL\}\{LINK=north\|dir\}north\{\/LINK\}⚠\{NOR\}/, 'look 顯示黃色 {YEL}方向⚠');
+  assert.match(raw, /\{YEL\}\{LINK=north\|dir\}北\{\/LINK\}⚠\{NOR\}/, 'look 顯示黃色 {YEL}方向⚠');
   assert.equal(w.d.service.exitDangers(p, room).north, 'risky');
   const map = w.d.ui.map(p);
   const target = map.rooms.find((r) => r.id === 'w-renjie-jingzhou/yue-country-spirit-vein');
@@ -555,7 +555,7 @@ test('v131 UAT-15 靈界地淵與傳送陣：一層哨塔 down 顯示 deadly 紅
   assert.ok(roomHas(w.room('w-lingjie-diyuan/diyuan-gate'), 'safe'), '地淵仍保留 safe 落腳點');
   await c.cmd('look');
   const raw = c.out.join('');
-  assert.match(raw, /\{HIR\}\{LINK=down\|dir\}down\{\/LINK\}⚠\{NOR\}/, 'down 出口紅色 {HIR}down⚠');
+  assert.match(raw, /\{HIR\}\{LINK=down\|dir\}下\{\/LINK\}⚠\{NOR\}/, 'down 出口紅色 {HIR}down⚠');
   assert.equal(w.d.service.exitDangers(p, outpost).down, 'deadly');
   const zmap = w.d.ui.map(p);
   const zs = [...new Set(zmap.rooms.map((r) => Number(r.z) || 0))];
@@ -766,8 +766,9 @@ test('v131 UAT-18 全三界主動怪覆蓋與安全隔離：三界皆有主動�
   const CASES = [
     { key: 'renjie', prefix: 'w-renjie-', id: 'uatq', name: '測試午', origin: '1', level: 20, power: 25 },
     { key: 'lingjie', prefix: 'w-lingjie-', id: 'uatr', name: '測試未', origin: '2', level: 1000, power: 1005 },
-    // 仙界低階角色取 L2085（真仙初期偏低）；power 2090 距青狐靈泉龜 L2100 恰為 10 → risky，高階妖物 → deadly。
-    { key: 'xianjie', prefix: 'w-xianjie-', id: 'uats', name: '測試申', origin: '4', level: 2085, power: 2090 },
+    // 仙界低階角色取 L2185；power 2190 距 L2200 的主動怪恰為 10 → risky，高階妖物 → deadly。
+    // （出身點 5 步內的高等怪依體檢規格 M-02 不主動，故不能拿青狐靈泉龜當例子。）
+    { key: 'xianjie', prefix: 'w-xianjie-', id: 'uats', name: '測試申', origin: '4', level: 2185, power: 2190 },
   ];
   for (const cs of CASES) {
     const c = await newChar(w, cs.id, cs.name, '20 20 20 20', cs.origin);

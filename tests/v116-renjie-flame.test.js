@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWorld, newChar, goto } from './helpers.js';
+import { makeWorld, newChar, goto, befriend } from './helpers.js';
 import { RENJIE_ITEMS } from '../core/content/renjie-items.js';
 import { RENJIE_ZONE_META, RENJIE_SECTS, RENJIE_WOMEN } from '../core/content/renjie-sects.js';
 import { RENJIE_ZONE_IDS, RENJIE_ROOM_COUNT, RENJIE_NPC_IDS } from '../core/content/renjie-world.js';
@@ -35,7 +35,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
     const z = w.zones.get(zoneId);
     assert.ok(z, `zone ${zoneId}`);
     assert.ok(z.rooms.length >= RENJIE_ZONE_META.find((r) => r.zone === zoneId).rooms);
-    const coords = new Set(z.rooms.map((r) => `${r.x},${r.y}`));
+    const coords = new Set(z.rooms.map((r) => `${r.x},${r.y},${r.z}`));
     assert.equal(coords.size, z.rooms.length, `${zoneId} 座標不得重疊`);
     for (const r of z.rooms) {
       assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y));
@@ -91,7 +91,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
   // 萬寶樓掌櫃販售全部 renjie 奇物（v141 起兵刃改由兵甲鋪販售）
   const shopNpc = w.protos.get('w-renjie-jingzhou/wanbao-steward');
   const curios = RENJIE_ITEMS.filter((it) => !it.weapon && !it.armor);
-  assert.equal(shopNpc?.shop?.sells?.length, curios.length);
+  assert.equal(shopNpc?.shop?.sells?.filter((ref) => ref.startsWith('renjie/')).length, curios.length);
   for (const it of curios) {
     assert.ok(shopNpc.shop.sells.includes(it.id), `萬寶樓賣 ${it.id}`);
     assert.ok(w.protos.has(it.id), `道具 ${it.id} 已安裝`);
@@ -133,7 +133,7 @@ test('v116 雙修《顛鳳培元功》：五重反哺、3 人隨行、後備 30%
 
   // 練氣 L20：墨玉珠（L18）所在墨府即可收錄，特殊體質倍率尚未生效（×1）
   goto(w, p, 'w-renjie-jingzhou/mo-mansion');
-  out = strip(await c.cmd('dualcult 墨玉珠'));
+  out = (await befriend(w, c, '墨玉珠'));
   assert.match(out, /已與【墨玉珠】.*雙修結侶/);
   b = PF.bonus(p);
   assert.equal(b.activePct, 6, '第一重 6%（體質倍率自築基第二重起）');
@@ -144,7 +144,7 @@ test('v116 雙修《顛鳳培元功》：五重反哺、3 人隨行、後備 30%
 
   // 於南宮婉靜居收錄（L230 < L860 需在場）
   goto(w, p, 'w-renjie-yueguo/yanyue-nangong-hall');
-  out = strip(await c.cmd('dualcult 南宮婉'));
+  out = (await befriend(w, c, '南宮婉'));
   assert.match(out, /已與【南宮婉】.*非掌門.*雙修結侶/);
   assert.match(out, /隨行出戰位（1\/3）/);
   assert.equal(p.partner.active.length, 1);
@@ -156,7 +156,7 @@ test('v116 雙修《顛鳳培元功》：五重反哺、3 人隨行、後備 30%
   // 升級至道侶圓滿（L987）並收錄 4 人：3 隨行 + 1 後備
   Lw.setLevel(p, 987);
   for (const id of ['ziling', 'leshangshi', 'meining']) {
-    out = strip(await c.cmd(`dualcult ${id}`));
+    out = (await befriend(w, c, `${id}`));
     assert.match(out, /雙修結侶/);
   }
   assert.equal(p.partner.active.length, 3);
@@ -164,11 +164,14 @@ test('v116 雙修《顛鳳培元功》：五重反哺、3 人隨行、後備 30%
   b = PF.bonus(p);
   assert.equal(b.tier, 5);
   assert.equal(b.tierName, '道侶圓滿');
-  assert.equal(b.activePct, 133, '35% × (南宮婉1.3 + 紫靈1.25 + 樂上師1.25)');
-  assert.equal(b.benchPct, 19.11, '梅凝 35% × 0.30 × 1.4 × 1.30（道侶圓滿後備 ×1.3）');
-  assert.equal(b.totalPct, 152.11);
-  assert.ok(PF.outgoingMultiplier(p, { name: '試煉傀儡' }) > 1.5);
-  assert.ok(PF.incomingMultiplier(p, { name: '試煉傀儡' }) < 0.8);
+  // S-01：隨行封頂 45%、後備與放飛共 15%。
+  assert.equal(b.activeRawPct, 133, '35% × (南宮婉1.3 + 紫靈1.25 + 樂上師1.25)');
+  assert.equal(b.activePct, 45);
+  assert.equal(b.passiveRawPct, 19.11, '梅凝 35% × 0.30 × 1.4 × 1.30（道侶圓滿後備 ×1.3）');
+  assert.equal(b.benchPct, 15);
+  assert.equal(b.totalPct, 60);
+  assert.ok(PF.outgoingMultiplier(p, { name: '試煉傀儡' }) > 1.3);
+  assert.ok(PF.incomingMultiplier(p, { name: '試煉傀儡' }) < 0.85);
   assert.ok(PF.maxNeiliMult(p) > 1);
 
   // 輪換：梅凝上隨行，南宮婉（最早）替換轉入後備
@@ -184,9 +187,9 @@ test('v116 雙修《顛鳳培元功》：五重反哺、3 人隨行、後備 30%
   assert.equal(p.partner.active.length, 2);
   assert.ok(p.partner.bench.includes('rj-ziling'));
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /女修雙修系統・《顛鳳培元功》/);
+  assert.match(out, /道侶雙修系統・《顛鳳培元功》/);
   assert.match(out, /後備欄（2）/);
-  assert.match(out, /人界雙修池（26 位）/);
+  assert.match(out, /人界雙修池（24 位）/);
   // 等價方法：dualcult() 尚未修成時拒絕
   const p2 = await newChar(w, 'vpartnerrn', '未修測試', '20 20 20 20', '3');
   assert.match(PF.dualcult(p2.player, 'ziling'), /尚未修成《顛鳳培元功》/);

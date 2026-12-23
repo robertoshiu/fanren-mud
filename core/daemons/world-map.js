@@ -249,7 +249,8 @@ export default {
       const meta = R.zones();
       const quota = meta.reduce((n, m) => n + Number(R.quota(m, w) || 0), 0);
       const mounted = this.realmRooms(key).length;
-      lines.push(`${R.label}｜${meta.length} 大板塊／${quota} 房（實際掛載 ${mounted} 房）｜${R.scale}｜${realmSizeText(w, key)}`);
+      // D-01：已掛載就只寫實際房數；未掛載才用設計配額。
+      lines.push(`${R.label}｜${meta.length} 大板塊／${mounted || quota} 房｜${R.scale}｜${realmSizeText(w, key)}`);
       lines.push(`  格局：${R.view}`);
       for (const m of meta) {
         const c = R.coord(m);
@@ -268,7 +269,7 @@ export default {
     const meta = R.zones();
     const anyMounted = meta.some((m) => w?.zones?.has(m.zone));
     const lines = [`══════ 三界星圖・${R.label}（${R.scale}）══════`];
-    lines.push(`  ${meta.length} 大板塊／${meta.reduce((n, m) => n + Number(R.quota(m, w) || 0), 0)} 房｜${realmSizeText(w, key)}${anyMounted ? '' : '｜（尚未掛載此界）'}`);
+    lines.push(`  ${meta.length} 大板塊／${this.realmRooms(key).length || meta.reduce((n, m) => n + Number(R.quota(m, w) || 0), 0)} 房｜${realmSizeText(w, key)}${anyMounted ? '' : '｜（尚未掛載此界）'}`);
     for (const m of meta) {
       const z = w?.zones?.get(m.zone);
       const c = R.coord(m);

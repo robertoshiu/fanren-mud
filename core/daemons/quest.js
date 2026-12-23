@@ -1,5 +1,6 @@
 // QUEST_D：主線「星墜之子」、師門任務、懸賞榜；各種事件鉤子。
 
+import { swallow } from '../optional.js';
 import { FAMILIES } from '../realms.js';
 import { RENJIE_MAINLINE, RENJIE_BOUNTIES } from '../content/renjie-stories.js';
 import * as XIANJIE_STORIES from '../content/xianjie-stories.js';
@@ -21,7 +22,7 @@ export function planeOfZone(zoneId) {
 
 function planeOfPlayerIn(p, world = null) {
   let zone = '';
-  try { zone = p?.room?.()?.zone || ''; } catch { zone = ''; }
+  try { zone = p?.room?.()?.zone || ''; } catch (err) { swallow('quest.planeOfPlayerIn', err); zone = ''; }
   const zp = planeOfZone(zone);
   if (zp) return zp;
   const lo = p?.fanren?.lingjie?.origin;
@@ -359,7 +360,7 @@ export default {
       const origLoad = world.load.bind(world);
       world.load = (content) => {
         const out = origLoad(content);
-        try { world.installLegacyMainExpansion(); } catch (e) { world.log?.(`main-expansion 安裝失敗：${e?.message || e}`); }
+        world.installLegacyMainExpansion();
         return out;
       };
     }
@@ -374,7 +375,7 @@ export default {
     const defs = xianjieEarlyMainline();
     if (!defs.length) return null;
     const xs = w?.d?.xianstory;
-    try { xs?.ensure?.(p); } catch { /* 選配 */ }
+    try { xs?.ensure?.(p); } catch (err) { swallow('quest.xianjieEarlyEnsure', err); /* 選配 */ }
     const q = p.quests || (p.quests = {});
     if (!Array.isArray(q.xianEarlyDone)) q.xianEarlyDone = [];
     if (q.xianjieDone && typeof q.xianjieDone === 'object' && !Array.isArray(q.xianjieDone)) {
@@ -386,7 +387,7 @@ export default {
       || (Array.isArray(q.xianjieDone) ? q.xianjieDone.includes(id) : !!(q.xianjieDone && q.xianjieDone[id]));
     const raw = p.fanren?.xianjie?.story?.early || null;
     let pr = null;
-    try { pr = xs?.earlyMainlineProgress?.(p) || null; } catch { pr = null; }
+    try { pr = xs?.earlyMainlineProgress?.(p) || null; } catch (err) { swallow('quest.xianjieEarlyEnsure', err); pr = null; }
     const chapters = defs.map((ch) => {
       const fromPr = pr?.chapters?.find((c) => c.id === ch.id) || null;
       const steps = (ch.steps || []).map((step, i) => {
@@ -425,6 +426,7 @@ export default {
 
   onLogin(p, isNew) {
     if (!this.world?.pureLingjie) this.checkMain(p);
+    if (!isNew) this.grantMissedGateGifts(p);
     const plane = this.planeOf(p);
     const roomId = p.room?.()?.id || '';
     if (plane === 'renjie' || roomId.startsWith('w-renjie-')) {
@@ -460,7 +462,9 @@ export default {
     for (const chapter of RENJIE_MAINLINE) {
       if (q.renjieDone.includes(chapter.id)) continue;
       if (!q.renjieLines[chapter.id] || typeof q.renjieLines[chapter.id] !== 'object') {
-        q.renjieLines[chapter.id] = { rooms: {}, kills: {} };
+        // 開章前就擊殺過的目標一併追認。
+        const slain = Object.fromEntries((chapter.kills || []).filter((kid) => q.renjieSlain?.[kid]).map((kid) => [kid, 1]));
+        q.renjieLines[chapter.id] = { rooms: {}, kills: slain };
       }
       const st = q.renjieLines[chapter.id];
       if (!st.rooms || typeof st.rooms !== 'object') st.rooms = {};
@@ -490,10 +494,88 @@ export default {
     delete q.renjieLines[chapter.id];
     q.renjieDone.push(chapter.id);
     p.tell(`{HIG}【人界主線・${chapter.chapter}】${chapter.label} 完成！{NOR}${chapter.desc}\n`);
+    this.renjieReward(p, chapter);
     const next = this.renjieEnsure(p);
     if (next) p.tell(`{HIY}【人界主線】${next.chapter}開啟：${next.label}（${next.levels}）｜${next.hint}{NOR}\n`);
-    try { this.world.d.channel?.news?.(`${p.name}完成了人界主線「${chapter.label}」。`); } catch { /* 選配 */ }
+    try { this.world.d.channel?.news?.(`${p.name}完成了人界主線「${chapter.label}」。`); } catch (err) { swallow('quest.renjieCheckComplete', err); /* 選配 */ }
     return true;
+  },
+
+  renjieGiveItem(p, ref, count = 1) {
+    const w = this.world;
+    if (ref.startsWith('w-fanren-human/')) return w.d.fanren?.grantItem?.(p, ref.split('/')[1], count) || [];
+    const out = [];
+    for (let i = 0; i < count && w.protos.has(ref); i++) {
+      const it = w.clone(ref);
+      it.moveTo(p);
+      out.push(it);
+    }
+    return out;
+  },
+
+  // 章節獎勵：修為、潛能、靈石、關鍵物品（破境丹保底與稱號）。
+  renjieReward(p, chapter) {
+    const r = chapter.reward;
+    if (!r) return;
+    const lv = this.world.d.leveling?.advanceLevels?.(p, r.levels) || { from: 0, to: 0, overflow: 0 };
+    p.pot = (Number(p.pot) || 0) + r.pot;
+    p.gold = (Number(p.gold) || 0) + r.gold;
+    const got = [];
+    for (const [ref, count] of r.items || []) {
+      const items = this.renjieGiveItem(p, ref, count);
+      if (items.length) got.push(`${items[0].name}×${items.length}`);
+    }
+    if (r.title) {
+      p.titles ||= [];
+      if (!p.titles.includes(r.title)) p.titles.push(r.title);
+      got.push(`稱號「${r.title}」`);
+    }
+    const q = this.renjieState(p);
+    q.gateGifts ||= {};
+    q.gateGifts[`${chapter.id}:reward`] = true;
+    const levelText = lv.to > lv.from ? `修為 L${lv.from} → L${lv.to}` : '修為已達鎖頂';
+    p.tell(`{HIY}【章節獎勵】${levelText}${lv.overflow ? `（溢出 ${lv.overflow} 轉為破境底蘊）` : ''}、潛能 ${r.pot}、靈石 ${r.gold}${got.length ? `、${got.join('、')}` : ''}。{NOR}\n`);
+    if (chapter.id === 'rj-dajin-kunwu-ascend') p.tell('{HIC}人界六章圓滿：可於昆吾山「飛昇靈界裂隙」輸入 portal 飛昇靈界。{NOR}\n');
+  },
+
+  renjieMidGift(p, chapter) {
+    const gift = chapter.midGift;
+    if (!gift) return false;
+    const q = this.renjieState(p);
+    q.gateGifts ||= {};
+    if (q.gateGifts[chapter.id]) return false;
+    q.gateGifts[chapter.id] = true;
+    this.renjieGiveItem(p, gift.item);
+    p.tell(`{HIM}${gift.note}（獲得${this.world.protos.get(gift.item)?.name || '丹藥'}）{NOR}\n`);
+    return true;
+  },
+
+  // 舊角色補發：早已走過中途贈丹房或完成贈丹章節、卻停在該關卡前的，登入時補一顆（只發一次）。
+  grantMissedGateGifts(p) {
+    const q = p?.quests;
+    if (!q || !this.world?.pureLingjie) return [];
+    const L = Number(this.world.d.leveling?.levelOf?.(p) || p.level || 1);
+    const done = Array.isArray(q.renjieDone) ? q.renjieDone : [];
+    const granted = [];
+    const owns = (ref) => (p.inv || []).some((it) => it.protoId === ref);
+    for (const chapter of RENJIE_MAINLINE) {
+      const reached = done.includes(chapter.id);
+      const gifts = [];
+      if (chapter.midGift && (reached || q.renjieLines?.[chapter.id]?.rooms?.[chapter.midGift.room])) {
+        gifts.push([chapter.id, chapter.midGift.item, chapter.midGift.level]);
+      }
+      const pill = reached && (chapter.reward?.items || []).find(([ref]) => ref === 'common/zhuji-dan' || ref === 'common/huashen-dan');
+      if (pill) gifts.push([`${chapter.id}:reward`, pill[0], pill[0] === 'common/zhuji-dan' ? 229 : 986]);
+      for (const [key, ref, gate] of gifts) {
+        q.gateGifts ||= {};
+        if (q.gateGifts[key]) continue;
+        q.gateGifts[key] = true;
+        if (L > gate || owns(ref)) continue;
+        if (this.renjieGiveItem(p, ref).length) granted.push(this.world.protos.get(ref)?.name || ref);
+      }
+    }
+    if (granted.length) p.tell(`{HIM}【補發】你走過的主線本該得到破境丹藥，現補上：${granted.join('、')}。{NOR}\n`);
+    return granted;
   },
 
   renjieRecordRoom(p, roomId) {
@@ -505,9 +587,12 @@ export default {
     const st = q?.renjieLines?.[chapter.id];
     if (!st) return false;
     if (st.rooms?.[roomId]) return false;
+    const first = !Object.keys(st.rooms).length;
     st.rooms[roomId] = true;
     const pr = this.renjieChapterProgress(p, chapter);
     p.tell(`{HIC}【人界主線・${chapter.chapter}】抵達「${this.world.room(roomId)?.name || roomId}」（${pr.doneCount}/${pr.total}）{NOR}\n`);
+    if (first && chapter.arrive) p.tell(`${chapter.arrive}\n`);
+    if (chapter.midGift?.room === roomId) this.renjieMidGift(p, chapter);
     return this.renjieCheckComplete(p, chapter);
   },
 
@@ -516,6 +601,8 @@ export default {
     const protoId = String(npc.protoId || npc.id || '');
     if (!protoId) return false;
     const chapter = this.renjieEnsure(p);
+    const q0 = this.renjieState(p);
+    if (q0 && RENJIE_MAINLINE.some((c) => (c.kills || []).includes(protoId))) (q0.renjieSlain ||= {})[protoId] = true;
     if (!chapter || !(chapter.kills || []).includes(protoId)) return false;
     const q = this.renjieState(p);
     const st = q?.renjieLines?.[chapter.id];
@@ -524,6 +611,7 @@ export default {
     st.kills[protoId] = 1;
     const pr = this.renjieChapterProgress(p, chapter);
     p.tell(`{HIC}【人界主線・${chapter.chapter}】已擊殺 ${this.world.protos.get(protoId)?.name || protoId}（${pr.doneCount}/${pr.total}）{NOR}\n`);
+    if (chapter.slay && pr.killsDone === pr.kills.length) p.tell(`${chapter.slay}\n`);
     return this.renjieCheckComplete(p, chapter);
   },
 
@@ -551,7 +639,8 @@ export default {
       o += `      ${chapter.desc}\n`;
       for (const rid of pr.rooms) {
         const hit = !!st.rooms?.[rid];
-        o += `      ${hit ? '{HIG}✔' : '○'} 前往「${w.room(rid)?.name || rid}」（${rid}）{NOR}\n`;
+        const bonus = chapter.midGift?.room === rid ? `｜中途獎勵：${w.protos.get(chapter.midGift.item)?.name || '丹藥'}` : '';
+        o += `      ${hit ? '{HIG}✔' : '○'} 前往「${w.room(rid)?.name || rid}」（${rid}）${bonus}{NOR}\n`;
       }
       for (const kid of pr.kills) {
         const hit = Number(st.kills?.[kid]) >= 1;
@@ -565,14 +654,14 @@ export default {
   // ---------- v124 仙界主線（STORY_EVENTS／xianstory） ----------
   xianStoryState(p) {
     const xs = this.world.d.xianstory;
-    try { return xs?.progress?.(p) || { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; } catch { return { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; }
+    try { return xs?.progress?.(p) || { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; } catch (err) { swallow('quest.xianStoryState', err); return { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; }
   },
 
   xianKillName(key) {
     try {
       const n = this.world.d.xianstory?._killName?.(key);
       if (n) return n;
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('quest.xianKillName', err); /* 選配 */ }
     return this.world.protos.get(key)?.name || key;
   },
 
@@ -664,7 +753,7 @@ export default {
         try {
           const r = xs?.eventReady?.(p, next);
           if (r && !r.ok) why = r.why;
-        } catch { /* 選配 */ }
+        } catch (err) { swallow('quest.availableText', err); /* 選配 */ }
         lines.push(`  ${g.name}｜下一步 ${storyEventLabel(next)}・${next.name}（${next.levels}）｜${w.room(next.room)?.name || next.room}（${next.room}）\n      條件：${this.xianEventConditionText(next)}${why ? `\n      目前未達成：${why}` : '\n      目前條件已達成，可前往結算（lingjie xianjie story event ' + next.id + '）。'}`);
       }
       if (!lines.length) return '{HIG}仙界三大劇情高潮已全部完成。{NOR}\n';
@@ -821,7 +910,10 @@ export default {
     if (!q) return;
     p.tell(`\n{HIY}◆ 主線任務「${q.title}」完成！{NOR}\n${q.done}\n`);
     const r = q.reward || {};
-    if (r.exp) p.exp += r.exp;
+    if (r.exp) {
+      p.exp += r.exp;
+      this.world.d.leveling?.gainCultivation?.(p, 50);
+    }
     if (r.pot) p.pot = Math.min(w.d.combat.potCap(p), p.pot + r.pot);
     if (r.gold) p.gold += r.gold;
     for (const id of r.items || []) if (w.protos.has(id)) w.clone(id).moveTo(p);
@@ -1027,6 +1119,7 @@ export default {
   onKill(p, npc) {
     const w = this.world;
     w.d.cultivate.onTrialKilled(p, npc);
+    w.d.lingjie?.onXianTrialKill?.(p, npc);
     w.d.tower?.onKill(p, npc);
     w.d.story?.onKill(p, npc);
     this.renjieRecordKill(p, npc);
@@ -1050,12 +1143,13 @@ export default {
       if (b.n >= b.count) {
         p.gold += b.gold;
         p.exp += b.exp;
+        this.world.d.leveling?.gainCultivation?.(p, 30);
         p.fame += 5;
         const plane = this.planeOf(p);
         if (w.pureLingjie || plane === 'renjie' || plane === 'xianjie') {
           const label = plane === 'renjie' ? '人界' : plane === 'xianjie' ? '仙界' : '靈界';
           const board = plane === 'renjie' ? '人界盟約' : plane === 'xianjie' ? '仙界天庭' : '青冥衛';
-          p.tell(`{HIY}【${label}懸賞】委託完成！賞金 ${b.gold} 靈石與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
+          p.tell(`{HIY}【${label}懸賞】委託完成！賞金 ${b.gold} 靈石與 ${b.exp} 點${this.world.pureLingjie ? '閱歷' : '經驗'}已經入帳。{NOR}\n`);
           w.d.channel.system(`{HIM}【${label}】${p.name}完成了${board}懸賞：${b.name || npc.name}${b.count > 1 ? ` ×${b.count}` : ''}，領走 ${b.gold} 靈石。{NOR}`);
         } else {
           p.tell(`{HIY}【懸賞】委託完成！賞金 ${b.gold} 星團幣與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
@@ -1071,7 +1165,7 @@ export default {
     this.world.d.story?.onEnter(p, room);
     if (room?.id) this.renjieRecordRoom(p, room.id);
     if (room?.id?.startsWith('w-xianjie-')) {
-      try { this.world.d.xianstory?.onEnter?.(p, room); } catch { /* 選配 */ }
+      try { this.world.d.xianstory?.onEnter?.(p, room); } catch (err) { swallow('quest.onEnter', err); /* 選配 */ }
     }
     this.checkMain(p);
     const q = this.current(p);
@@ -1316,7 +1410,7 @@ export default {
       const pr = w.protos.get(s.id);
       return pr?.kind === 'npc' && (pr.shop?.sells || []).some((ref) => {
         const it = w.protos.get(w.resolveId(pr.zone, ref));
-        return it && !it.weapon && !it.armor;
+        return it && !it.weapon && !it.armor && !it.food && !it.drink;
       });
     });
     if (room && isShop(room)) return room.id;
@@ -1423,6 +1517,7 @@ export default {
     const pot = Math.round(exp / 2);
     const contrib = (kind === 'deliver' ? 1 : s.count) * 3;
     p.exp += exp;
+    w.d.leveling?.gainCultivation?.(p, 20);
     p.pot = Math.min(w.d.combat.potCap(p), p.pot + pot);
     const now = p.sectForFamily(family);
     if (!now || !p.addSectContrib(family, contrib)) p.contrib += contrib;

@@ -600,7 +600,7 @@ function buildGearRef(plane, lvl) {
   }
   if (plane === 'lingjie') {
     if (lvl <= 50) return ['w-mortal-gear/mortal-t0-sword', 'w-mortal-gear/mortal-t0-body'];
-    const b = lvl < 459 ? 'lianqi_zhuji' : lvl < 666 ? 'jiedan' : lvl < 987 ? 'yuanying' : lvl < 1111 ? 'huashen' : lvl < 1369 ? 'lianxu' : lvl < 1688 ? 'heti' : 'daxing';
+    const b = lvl < 230 ? 'lianqi' : lvl < 459 ? 'lianqi_zhuji' : lvl < 666 ? 'jiedan' : lvl < 987 ? 'yuanying' : lvl < 1111 ? 'huashen' : lvl < 1369 ? 'lianxu' : lvl < 1688 ? 'heti' : 'daxing';
     return [`w-lingjie-gear/lj-gear-${b}-sword`, `w-lingjie-gear/lj-gear-${b}-robe`];
   }
   const x = lvl < 2500 ? 'x1' : lvl < 3000 ? 'x2' : lvl < 3500 ? 'x3' : lvl < 4000 ? 'x4' : 'x5';
@@ -702,12 +702,7 @@ export function applySanjieV134(w) {
   }
 
   // 2.5) v138 全三界原著擴編（人 +20→287／靈 +45→369／仙 +78→459，總計 1,115 房）
-  try {
-    const v138 = applyV138Canon(w, existingNpcNames);
-    stats.v138 = v138;
-  } catch (e) {
-    w.log?.('v138 canon expand failed', e?.stack || e);
-  }
+  stats.v138 = applyV138Canon(w, existingNpcNames);
 
   // 3) 安全區瘦身：Boss 房、師門大殿、試煉塔、冥寒劍閣、幽絡秘殿、虛天殿、墜魔谷口、藥園、擂台、祭壇全面移除 safe。
   for (const r of w.rooms.values()) {

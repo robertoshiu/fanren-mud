@@ -135,11 +135,13 @@ export default {
     const exits = Object.keys(room.exits);
     const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
     const zoneLabel = (zid) => w.d.ui?.worldOf?.(zid) || w.zones.get(zid)?.name || '';
+    // U-08：單機版出口顯示中文（點擊送出的仍是英文指令，手打英文照樣有效）。
+    const dirText = (d) => (w.pureLingjie ? DIR_NAMES[d] || d : d);
     const exitLabel = (d) => {
       const to = w.room(room.exits[d]);
-      if (!to || to.zone === room.zone) return link(d, d, 'dir');
+      if (!to || to.zone === room.zone) return link(d, dirText(d), 'dir');
       const zn = zoneLabel(to.zone);
-      return `${link(d, d, 'dir')}→${to.name}${zn ? `【${zn}】` : ''}`;
+      return `${link(d, dirText(d), 'dir')}→${to.name}${zn ? `【${zn}】` : ''}`;
     };
     const exitText = (d) => {
       const label = exitLabel(d);
@@ -300,10 +302,11 @@ export default {
       let out = `${I ? I.colorName(target) : target.short()}${target.quality && target.quality !== 'common' ? `　{CYN}［${({ fine: '精良', rare: '稀有', legend: '傳說' })[target.quality]}］{NOR}` : ''}\n${target.desc || '一件普通的東西。'}\n`;
       if (I && (target.weapon || target.armor)) {
         out += `（${target.weapon ? '武器' : `防具，穿在${SLOT_NAMES[target.armor.slot]}`}：${I.stats(target)}）\n`;
-        const need = I.reqRealm(target);
-        if (need) out += `${(me.realm || 0) >= need ? '{GRN}' : '{HIR}'}需要${REALMS[need].name}境界才能使用。{NOR}\n`;
-        if (target.plus) out += `{HIC}強化 +${target.plus}：${I.plusText(target)}（每級武器傷害 +6%、防具護甲 +1，最多 +10）{NOR}\n`;
-        if (target.env === me && I.smithIn(me.room()) && (target.plus || 0) < 10) {
+        const label = I.reqLabel(target);
+        if (label) out += `${I.canEquip(me, target) ? '{HIR}' : '{GRN}'}${I.reqLevel(target) ? label : `需要${label.slice(1)}境界`}才能使用。{NOR}\n`;
+        if (target.plus && !w.pureLingjie) out += `{HIC}強化 +${target.plus}：${I.plusText(target)}（每級武器傷害 +6%、防具護甲 +1，最多 +10）{NOR}\n`;
+        if (w.pureLingjie) { /* D-02：單機版沒有強化 */ }
+        else if (target.env === me && I.smithIn(me.room()) && (target.plus || 0) < 10) {
           const c = I.enhanceCost(target);
           out += `{CYN}在這裡強化到 +${(target.plus || 0) + 1}：${I.plusPreview(target, (target.plus || 0) + 1)}；要 ${c.gold} 星團幣${c.crystals ? `＋彗星碎晶 ${c.crystals} 塊` : ''}，成功率 ${Math.round(c.chance * 100)}%（enhance）{NOR}\n`;
         } else if ((target.plus || 0) < 10) out += '{CYN}可以到鐵匠那裡強化（help enhance）。{NOR}\n';

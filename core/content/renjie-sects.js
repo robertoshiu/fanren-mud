@@ -265,7 +265,7 @@ export const RENJIE_WOMEN = Object.freeze([
   { id: 'leshangshi', name: '樂上師', title: '慕蘭草原聖女', level: 720, room: 'w-renjie-mulan/le-shangshi-tent', skill: '聖禽降神斬', passive: '草原／秘境探寶稀有度 +15%，雙修回藍 +20%', mul: 1.25, special: true, body: '聖禽靈脈', dualBonus: '法士高爆法傷＋全隊法抗 +20%；主角法力上限額外 +18%' },
   { id: 'meining', name: '梅凝', title: '落雲宗外門機緣', level: 380, room: 'w-renjie-mulan/meining-camp', skill: '鳳髓回元光', passive: '閉關打坐（meditate）修為轉化率常駐 +22%', mul: 1.4, special: true, body: '通玉鳳髓體', dualBonus: '每回合大額回藍；《顛鳳》最高雙修加乘（反哺 ×1.4）' },
   { id: 'chen-qiaoqian', name: '陳巧倩', title: '黃楓谷女修', level: 240, room: 'w-renjie-yueguo/xuese-qiaoqian-glade', skill: '青雲連環劍', passive: '初期資源採集與門派任務貢獻 +15%', mul: 1.0, body: '黃楓劍體', dualBonus: '雙連劍擊；練氣～結丹修煉 +18%' },
-  { id: 'dong-xuaner', name: '董萱兒', title: '紅拂弟子／合歡宗女修', level: 480, room: 'w-renjie-jingzhou/yanjia-outer-post', skill: '合歡紅粉陣', passive: '任務好感度獲取 +20%，降低魔道勢力敵意', mul: 1.1, body: '紅粉合歡體', dualBonus: '魅惑降敵命中；與《顛鳳》同源，合擊冷卻 -1 回合' },
+  { id: 'dong-xuaner', name: '董萱兒', title: '紅拂弟子／合歡宗女修', level: 480, room: 'w-renjie-yueguo/hongfu-cave', skill: '合歡紅粉陣', passive: '任務好感度獲取 +20%，降低魔道勢力敵意', mul: 1.1, body: '紅粉合歡體', dualBonus: '魅惑降敵命中；與《顛鳳》同源，合擊冷卻 -1 回合' },
   { id: 'yuanyao', name: '元瑤', title: '魁星島／碧靈島散修', level: 580, room: 'w-renjie-neixinghai/kuixing-yuanyao-cave', skill: '幽冥還魂術', passive: '探索陰暗／魔窟地圖免受陰煞抽藍 debuff', mul: 1.1, body: '鬼道靈體', dualBonus: '單體復活／大額回血；鬼道抗性 +20%' },
   { id: 'yanli', name: '妍麗', title: '元瑤師姐', level: 540, room: 'w-renjie-neixinghai/biling-yanli-pavilion', skill: '碧靈護魂陣', passive: '洞府聚靈陣效果 +15%，靈寵回復加速 +20%', mul: 1.1, body: '碧靈魂體', dualBonus: '全隊護盾＋驅散負面；同隊元瑤觸發【雙嬌還魂陣】' },
   { id: 'ling-yuling', name: '凌玉靈', title: '天星宮少主', level: 760, room: 'w-renjie-neixinghai/tianxing-lingyuling-hall', skill: '天星元磁劍', passive: '亂星海傳送陣免費，天星城坊市開放隱藏秘寶', mul: 1.15, body: '天星元磁體', dualBonus: '破甲雷劍；全隊法寶傷害 +15%' },
@@ -274,7 +274,7 @@ export const RENJIE_WOMEN = Object.freeze([
   { id: 'songyu', name: '宋玉', title: '落雲宗女修', level: 490, room: 'w-renjie-mulan/songyu-scout-post', skill: '碧波靈針', passive: '降低隨機遇敵與野外偷襲機率 -25%', mul: 1.05, body: '碧波靈體', dualBonus: '單體點控減速；閃避率 +10%' },
   { id: 'baiguoer', name: '白果兒', title: '大晉散修', level: 560, room: 'w-renjie-beiji/baiguoer-hermit-valley', skill: '靈果生機術', passive: '秘境寶箱／掉落稀有度提升 +12%', mul: 1.15, body: '冰髓寒魄體', dualBonus: '清除劇毒＋持續回血；可感應昊陰之石' },
   { id: 'liumei', name: '柳眉', title: '御靈宗聖女', level: 690, room: 'w-renjie-zhuimo/liumei-demon-pond', skill: '陰魔無相斬', passive: '魔功／煉體功法修煉速度 +18%', mul: 1.2, body: '陰魔體', dualBonus: '無視護盾暗系高傷；陰魔體使魔功反哺 +20%' },
-  { id: 'hanyunzhi', name: '菡雲芝', title: '靈獸山／御靈宗女修', level: 420, room: 'w-renjie-jingzhou/tainan-market', skill: '靈獸協擊笛', passive: '靈寵餵養經驗與忠誠度獲取 +25%', mul: 1.1, body: '靈獸契體', dualBonus: '強化場上曲魂與靈寵攻防 +18%' },
+  { id: 'hanyunzhi', name: '菡雲芝', title: '靈獸山／御靈宗女修', level: 420, room: 'w-renjie-yueguo/lingshou-beast-gate', skill: '靈獸協擊笛', passive: '靈寵餵養經驗與忠誠度獲取 +25%', mul: 1.1, body: '靈獸契體', dualBonus: '強化場上曲魂與靈寵攻防 +18%' },
   { id: 'bingfeng', name: '冰鳳', title: '極北冰海十級化形真靈', level: 960, room: 'w-renjie-beiji/xiaoji-frost-pool', skill: '萬載玄冰鳳域', passive: '全隊冰系抗性 +30%；探索極寒、空間節點與苦靈島地圖免受寒毒與空間亂流持續掉血', mul: 1.35, special: true, body: '寒冰真靈體', dualBonus: '大範圍極冰法傷＋降敵攻速 25%；與乾藍冰焰／太陰真火共鳴，《驚蟄十二變》天鳳變傷害 +25%' },
   { id: 'mingxin', name: '明馨仙子', title: '百巧院女修長老', level: 620, room: 'w-renjie-tiannan/baishou-forge-pavilion', skill: '百巧流火陣', passive: '後備欄：法寶與靈寵裝備鍛造／重鑄成功率 +25%，材料消耗 -15%', mul: 1.2, special: true, body: '百巧火靈體', dualBonus: '火系法器陣列連射並附加破甲 15%；雙修時提升主角法寶溫養速度 +20%' },
 ]);

@@ -4,7 +4,7 @@
   --panel: #151d31;
   --line: #26314d;
   --ink: #c9d1e0;
-  --dim: #8a96b3;
+  --dim: #7a86a3;
   --gold: #e6c36a;
   --gold2: #a8873a;
   --accent: #7fd1ff;
@@ -452,10 +452,18 @@ body.sr .map-hint { display: none; }
 .ov-pk-room { fill: #cfc3ee; }
 .ov-pk-room.cur { fill: var(--gold); stroke: #fff3c4; stroke-width: 2; }
 .ov-map text { pointer-events: none; font-family: var(--sans); paint-order: stroke; stroke: #090d18; stroke-width: 3px; stroke-linejoin: round; }
-.ov-block-name { fill: var(--ink); font-size: 18px; font-weight: 700; }
+.ov-block-name { fill: var(--ink); font-size: 12px; font-weight: 700; }
 .ov-block-name.cur { fill: var(--gold); }
-.ov-block-sub { fill: var(--dim); font-size: 15px; }
-.ov-pk-label { fill: var(--ink); font-size: 12px; text-anchor: middle; }
+.ov-block-sub { fill: var(--dim); font-size: 11px; }
+.ov-pk-label { fill: var(--ink); font-size: 11px; text-anchor: middle; }
+/* M-06：步行邊界實線、傳送連線虛線；鍵盤焦點外框。 */
+.ov-link { stroke: #8fa6c9; stroke-opacity: 0.32; stroke-width: 1.5; }
+.ov-link.portal { stroke-dasharray: 4 4; stroke-opacity: 0.18; }
+.ov-hit:focus { outline: none; }
+.ov-hit:focus-visible .ov-block, .ov-hit:focus-visible .ov-pocket { stroke: #fff3c4; stroke-width: 2.5; }
+/* 總覽時地圖吃滿面板剩下的高度，整張一次看得到。 */
+.tp-map.ov .map-hint { display: none; }
+.side > .tp-map.ov > .map-wrap.ov { flex: 1 1 0; height: auto; min-height: 180px; }
 
 /* v141 商店：分類頁籤與境界標籤 */
 .shop-tabs button:disabled { opacity: 0.4; }
@@ -516,70 +524,99 @@ body.sr .map-hint { display: none; }
 .quhun-box { padding: 5px 6px; margin: 4px 0; border: 1px solid rgba(240, 180, 41, 0.35); border-radius: 6px; background: rgba(74, 51, 8, 0.25); }
 
 
-/* ---------- 存檔保護提示 ---------- */
-.save-blocker { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(4, 7, 12, 0.88); }
-.save-blocker-box { max-width: 420px; padding: 22px; border: 1px solid var(--gold2); border-radius: 12px; background: var(--panel); }
-.save-blocker-box h2 { margin: 0 0 8px; font-size: 18px; color: var(--gold); }
-.save-blocker-box p { margin: 0 0 16px; line-height: 1.7; }
-.save-blocker-actions { display: flex; gap: 8px; }
-.save-blocker-actions button { min-height: 44px; padding: 8px 18px; }
-.save-error { position: fixed; z-index: 190; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(640px, calc(100vw - 24px)); padding: 10px 14px; border: 1px solid #d9534f; border-radius: 10px; background: #2e1010; color: #ffd0c6; }
-.rescue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+/* A-01 單一分頁鎖與存檔失敗警示（需蓋過登入舞台） */
+.tablock { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(3, 7, 16, 0.86); }
+.tablock-card { max-width: 420px; padding: 20px; border: 1px solid var(--gold2); border-radius: 14px; background: #111a2d; color: var(--ink); line-height: 1.7; }
+.tablock-card h2 { margin: 0 0 8px; font-size: 18px; color: var(--gold); }
+.tablock-card button { margin-top: 8px; padding: 8px 16px; }
+.save-alert { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 2900; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; border: 1px solid #e5484d; border-radius: 10px; background: #3a1418; color: #ffd7d7; }
+.save-alert button { padding: 6px 14px; }
 
-/* ---------- 頂欄選單 ---------- */
-.more-menu { display: contents; }
-.more-btn { display: none; }
-.tools .status { order: 9; }
-@media (max-width: 639px) {
-  .bar { min-height: 48px; padding-block: 4px; padding-top: max(4px, env(safe-area-inset-top)); }
-  .h1-more { display: none; }
-  .brand h1 { letter-spacing: 0.12em; }
-  .tools .status { order: 0; margin: 0; }
-  .more-btn { display: block; min-width: 44px; min-height: 40px; font-size: 20px; line-height: 1; }
-  .more-menu {
-    display: none; position: absolute; z-index: 40; right: 10px; top: calc(48px + env(safe-area-inset-top)); width: 220px;
-    padding: 8px; gap: 6px; border: 1px solid var(--gold2); border-radius: 12px; background: #111a2d; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
-  }
-  .more-menu.open { display: grid; grid-template-columns: 1fr 1fr; }
-  .more-menu button { min-height: 44px; font-size: 14px; }
-  .more-menu #save-export, .more-menu #save-import, .more-menu #reset-account { grid-column: 1 / -1; text-align: left; }
-  .more-menu #reset-account { margin-top: 6px; color: #ff9a9a; border-color: #5a2630; }
-}
+/* G-03 修為進度條 */
+.fill.cult { background: linear-gradient(90deg, #7a5cc2, #c9a3ff); }
 
-/* ---------- 側欄：狀態固定、內容獨立捲動 ---------- */
-.tab.sec { display: none; }
-.tabs.expanded .tab.sec, .tab.sec[aria-selected="true"] { display: block; }
-.tabs-more { flex: none; padding: 4px 8px; font-size: 12px; align-self: flex-start; min-height: 30px; }
-.news-list { gap: 0; font-size: 13px; line-height: 1.6; }
-.news-list li { display: flex; gap: 8px; padding: 6px 2px; border-top: 1px solid var(--line); }
-.news-list time { flex: none; color: var(--dim); font-family: var(--mono); font-size: 12px; }
+/* U-05：側欄狀態卡固定兩列、分頁列固定，內容區自己捲動。 */
+.side { overflow: hidden; }
+.side > .side-status, .side > .side-head, .side > .grip { flex: none; }
+.side > .tp { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+.tp > * { flex-shrink: 0; }
+.side-head { position: static; }
+.side-status { gap: 8px; margin-top: 8px; max-height: 52%; overflow-y: auto; }
+.side-status .panel { padding: 8px 10px; flex-shrink: 0; }
+.side-status .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.side-status .who-name { font-size: 15px; }
+.side-status .who-realm { margin-top: 0; }
+.side-status .vitals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 8px; }
+.side-status .vitals .stat { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "label num" "track track"; gap: 2px 4px; margin: 0; font-size: 11px; }
+.side-status .vitals .stat label { grid-area: label; white-space: nowrap; overflow: hidden; }
+.side-status .vitals .stat .num { grid-area: num; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-status .vitals .stat .track { grid-area: track; height: 6px; }
+.side-status .vitals .stat.body { grid-column: span 2; }
+.side-status .vitals .meta { grid-column: 1 / -1; margin-top: 2px; }
+.side-status .room-zone, .side-status .room-name { display: inline-block; margin: 0 8px 6px 0; }
+.side-status .compass { gap: 4px; }
+.side-status .compass2 { display: flex; gap: 4px; margin-top: 4px; }
+.side-status .compass2 button { flex: 1; }
+.side-status .compass button, .side-status .compass2 button { padding-block: 3px; }
+/* 只顯示走得通的方向；整列都沒有時自然收掉。 */
+.compass [data-dir]:disabled, .compass2 [data-dir]:disabled { display: none; }
+.compass [data-dir="northwest"] { grid-area: 1 / 1; } .compass [data-dir="north"] { grid-area: 1 / 2; } .compass [data-dir="northeast"] { grid-area: 1 / 3; }
+.compass [data-dir="west"] { grid-area: 2 / 1; } .compass .center { grid-area: 2 / 2; } .compass [data-dir="east"] { grid-area: 2 / 3; }
+.compass [data-dir="southwest"] { grid-area: 3 / 1; } .compass [data-dir="south"] { grid-area: 3 / 2; } .compass [data-dir="southeast"] { grid-area: 3 / 3; }
 @media (min-width: 640px) and (min-height: 561px) {
-  .side { overflow: hidden; gap: 8px; padding-bottom: 0; }
-  .side-status { flex: none; gap: 6px; margin-top: 8px; }
-  .side-head { flex: none; padding-top: 4px; }
-  .side > .tp { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; margin-right: -8px; padding-right: 8px; }
-  .side > .tp[hidden] { display: none; }
-  .side > .tp > * { flex-shrink: 0; }
-  .side-status .panel { padding: 8px 12px; }
-  .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
-  .who-realm { margin: 0; }
-  .who .meta { flex: 1 1 auto; margin: 0; font-size: 12px; }
-  .vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
-  .vitals .stat { margin: 0; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
-  .vitals .stat label, .vitals .num { white-space: nowrap; }
-  .vitals .num { font-size: 11px; }
-  .room { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-  .room-name { margin: 0; }
-  .room-zone { flex: 1 1 100%; }
-  .room .compass, .room .compass2 { display: contents; }
-  .room .compass button, .room .compass2 button { padding: 4px 12px; min-height: 30px; }
-  .room .compass button:disabled, .room .compass2 button:disabled { display: none; }
-  .room .portal-btns, .room .companion-btns { flex: 1 1 100%; margin-top: 2px; }
-  .room .portal-btns:not([hidden]) { flex-direction: row; flex-wrap: wrap; max-height: 72px; overflow-y: auto; }
-  .side .quick { display: none; }
+  .side-status .quick { display: none; }
 }
-@media (min-width: 640px) and (min-height: 561px) and (pointer: coarse) {
-  .room .compass button, .room .compass2 button { min-height: 40px; }
+@media (max-width: 639px), (max-height: 560px) {
+  .side > .side-status { flex: 1 1 0; min-height: 0; max-height: none; margin-top: 0; }
 }
-.vitals .stat.body .num { overflow: hidden; text-overflow: ellipsis; }
-@media (min-width: 640px) and (min-height: 561px) { .vitals .stat.body { grid-template-columns: auto minmax(24px, 1fr) minmax(0, auto); } }
+
+/* 分頁：常用的一列，其餘收在「更多」 */
+.tabs.tabs-grid { display: flex; flex-wrap: wrap; }
+.tabs.tabs-grid .tab { flex: 1 1 11%; }
+.tabs .tab-extra, .tabs .tabs-break { display: none; }
+.tabs.more-open .tab-extra { display: block; flex: 1 1 14%; }
+.tabs.more-open .tabs-break { display: block; flex-basis: 100%; height: 0; }
+.tabs .tab-status { display: none; }
+@media (max-width: 639px), (max-height: 560px) {
+  .tabs .tab-status { display: block; }
+}
+@media (max-width: 639px) {
+  .tabs.tabs-grid { display: flex; flex-wrap: nowrap; }
+  .tabs.tabs-grid .tab, .tabs.more-open .tab-extra { flex: 0 0 auto; }
+}
+
+/* 頻道面板 */
+.feed-list li { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.feed-time { color: var(--dim); font-family: var(--mono); margin-right: 6px; }
+
+/* U-04：手機頂欄固定一列，其餘功能收進「⋯」 */
+.tools-menu { display: contents; }
+.menu-btn { display: none; }
+@media (max-width: 639px) {
+  .bar { flex-wrap: nowrap; height: calc(48px + env(safe-area-inset-top)); padding-block: 0; padding-top: env(safe-area-inset-top); position: relative; }
+  .brand { flex: 1 1 0; min-width: 0; overflow: hidden; }
+  .brand h1 { font-size: 16px; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tools { flex: none; }
+  .menu-btn { display: inline-block; min-width: 44px; min-height: 40px; font-size: 18px; }
+  .tools-menu {
+    display: none; position: absolute; z-index: 30; right: 8px; top: 100%; min-width: 180px; flex-direction: column; gap: 6px; padding: 8px;
+    background: #111a2d; border: 1px solid var(--gold2); border-radius: 10px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  }
+  .tools-menu.open { display: flex; }
+  .tools .tools-menu button { min-height: 42px; white-space: nowrap; }
+  .tools-menu #reset-account { margin-top: 10px; color: #ff8589; border-color: #e5484d; }
+  .status { order: -1; margin: 0 6px 0 0; }
+}
+
+/* U-09：本房可做的事排在快捷列最前面。 */
+.ctx-chips { display: contents; }
+.chips .ctx { border-color: var(--gold2); color: var(--gold); }
+
+/* U-10：觸控目標至少 40×40。行內連結用上下內距擴大點擊範圍，不影響行距。 */
+@media (pointer: coarse), (max-width: 639px) {
+  .out a.cmd { padding-block: 12px; padding-inline: 13px; margin-inline: -6px; }
+  .tools button, .tools .menu-btn { min-height: 40px; min-width: 40px; }
+  .quick button, .compass button, .compass2 button, .portal-btns button, .companion-btn, .combat button { min-height: 40px; }
+  .tabs .tab, .tabs.tabs-grid .tab { min-height: 42px; }
+  .chips button, .chips .panel-btn, .prompt button, .map-tools button, .inv-tabs button, .card button, .btns button { min-height: 40px; min-width: 40px; }
+}

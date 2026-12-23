@@ -123,7 +123,7 @@ test('v127/v130 10 間上次擴容新房：zone／座標／房名對照表一致
     assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.z), `${rid} 有限座標`);
     assert.ok((r.spawns || []).length >= 1, `${rid} 有生怪`);
     if (dir && link) {
-      assert.deepEqual(Object.keys(r.exits), [dir], `${rid} 僅一個接鄰出口 ${dir}`);
+      assert.ok(Object.keys(r.exits).includes(dir), `${rid} 保有接鄰出口 ${dir}`); // M-03 接環後可另有出口
       assert.equal(r.exits[dir], link, `${rid}.${dir} → ${link}`);
       const back = w.room(link);
       assert.ok(back, `接鄰房 ${link} 存在`);

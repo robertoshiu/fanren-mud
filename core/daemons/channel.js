@@ -1,6 +1,11 @@
 // CHANNEL_D：閒聊、謠言（匿名）、新手、國家、巫師、系統公告；頻道表情用 chat* smile。
+// 單機版（U-02）：所有廣播進頻道面板；主畫面只留與自己、同房、同門、道侶有關的訊息，
+// 每分鐘最多 3 行，戰鬥中暫停並於戰後合併；tune all 可改為全部顯示。
+import { FAMILIES } from '../realms.js';
+import { strip } from '../text.js';
 
-export const NEWS_PER_MINUTE = 3;
+const MAIN_LINES_PER_MINUTE = 3;
+const PULSES_PER_MINUTE = 240;
 
 export const CHANNELS = {
   chat: { name: '閒聊', color: '{HIC}', aliases: ['閒聊'] },
@@ -75,57 +80,61 @@ export default {
       if (p.blocked?.[key]) continue;
       if ((CHANNELS[key].level || 0) > (p.wiz || 0)) continue;
       if (key === 'nation' && (!from || p.nation !== from.nation)) continue;
-      p.tell(text + '\n');
+      // 玩家親自發言（閒聊等）照常顯示；系統與謠言類走過濾。
+      if (from) p.tell(text + '\n');
+      else this.deliver(p, text);
     }
   },
 
-  system(text) {
-    for (const p of this.world.players.values()) p.tell(text + '\n');
+  // important：直接影響玩家的天象（靈潮加成）不受過濾。
+  system(text, { important = false } = {}) {
+    for (const p of this.world.players.values()) {
+      if (important) p.tell(text + '\n');
+      else this.deliver(p, text);
+    }
+  },
+
+  // 這則消息和玩家有沒有關係：提到自己、同房的人、自己的門派或道侶。
+  related(p, plain) {
+    if (plain.includes(p.name)) return true;
+    const here = p.room?.()?.livings?.() || [];
+    if (here.some((l) => l !== p && l.name && plain.includes(l.name))) return true;
+    if ((p.sectList?.() || []).some((s) => FAMILIES[s.family]?.name && plain.includes(FAMILIES[s.family].name))) return true;
+    return Object.values(p.partner?.roster || {}).some((r) => r.name && plain.includes(r.name));
+  },
+
+  deliver(p, text) {
+    if (!this.world.pureLingjie) return p.tell(text + '\n');
+    const plain = strip(text);
+    p.session?.data?.('feed', { text: plain, at: Date.now() });
+    if (p.settings?.feedAll) return p.tell(text + '\n');
+    if (!this.related(p, plain)) return undefined;
+    if (p.isFighting?.()) {
+      p.feedHeld = (p.feedHeld || 0) + 1;
+      return undefined;
+    }
+    const now = this.world.pulses;
+    p.feedTimes = (p.feedTimes || []).filter((t) => now - t < PULSES_PER_MINUTE);
+    if (p.feedTimes.length >= MAIN_LINES_PER_MINUTE) return undefined;
+    p.feedTimes.push(now);
+    this.flushHeld(p);
+    return p.tell(text + '\n');
+  },
+
+  // 戰鬥中累積的相關消息，戰後合併成一行。
+  flushHeld(p) {
+    if (!p.feedHeld || p.isFighting?.()) return;
+    const n = p.feedHeld;
+    p.feedHeld = 0;
+    p.tell(`{CYN}（戰鬥中另有 ${n} 則與你有關的江湖消息，見頻道面板）{NOR}\n`);
   },
 
   rumor(text) {
     this.send('rumor', `{HIM}【謠言】某人：${text}{NOR}`);
   },
 
-  // 江湖動態公告（tune news 可以關閉）。
-  // about：{ actors: [角色], room, family }，用來判斷和某位玩家有沒有關係。
-  news(text, color = '{HIY}', about = {}) {
-    const line = `${color}【江湖】${text}{NOR}`;
-    if (!this.world.pureLingjie) return this.send('news', line);
-    const h = (this.history.news ||= []);
-    h.push(line);
-    if (h.length > 60) h.shift();
-    for (const p of this.world.players.values()) this.deliverNews(p, line, text, about);
-    return undefined;
-  },
-
-  // 三界版：全部動態都進「江湖」面板；主畫面只留與玩家本人、同房、同門有關的，每分鐘最多 3 行。
-  // 戰鬥中先收著，打完合併成一行。
-  deliverNews(p, line, text, about) {
-    p.session?.data?.('news', { text: text.replace(/\{[A-Z]{3}\}/g, ''), at: Date.now() });
-    if (p.blocked?.news) return;
-    const self = (about.actors || []).includes(p) || text.includes(p.name);
-    if (self || p.settings?.allnews) return void p.tell(line + '\n');
-    const near = !!about.room && about.room === p.room?.();
-    const sect = !!about.family && (p.family === about.family || !!p.families?.[about.family]);
-    if (!near && !sect) return;
-    if (p.isFighting?.()) {
-      p.heldNews = (p.heldNews || 0) + 1;
-      return;
-    }
-    const minute = Math.floor(this.world.pulses / 240);
-    if (p.newsMinute !== minute) { p.newsMinute = minute; p.newsCount = 0; }
-    if (p.newsCount >= NEWS_PER_MINUTE) return;
-    p.newsCount++;
-    p.tell(line + '\n');
-  },
-
-  // 每次心跳：剛脫離戰鬥的玩家補一行摘要
-  flushHeldNews() {
-    for (const p of this.world.players.values()) {
-      if (!p.heldNews || p.isFighting?.()) continue;
-      p.tell(`{CYN}【江湖】交手期間另有 ${p.heldNews} 則附近或同門動態（news 查看）。{NOR}\n`);
-      p.heldNews = 0;
-    }
+  // 江湖動態公告（tune news 可以關閉）
+  news(text, color = '{HIY}') {
+    this.send('news', `${color}【江湖】${text}{NOR}`);
   },
 };

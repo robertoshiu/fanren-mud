@@ -1,6 +1,7 @@
 // v121 無常盟面具「全仙域拍賣大會與主動以物易物自動配對」daemon。
 // 六大拍賣會、T1–T6 全品項檢索、壓軸競拍／直購、黑吃黑伏擊，
 // 以及以 A 換 B（含多件 A 與仙元石補貼）四模式自動配對與神念託管換寶訂單。
+import { swallow } from '../optional.js';
 import {
   WUCHANG_HALLS, WUCHANG_HALL_BY_ID, WUCHANG_CATALOG, CATEGORY_NAMES, TIER_NAMES,
   findCatalogItem, catalogForHall, catalogProtoId,
@@ -33,7 +34,7 @@ export default {
   },
 
   xs(p) {
-    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch { return null; }
+    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch (err) { swallow('wuchang-auction.xs', err); return null; }
   },
 
   levelOf(p) {
@@ -73,7 +74,7 @@ export default {
   },
 
   feeWaived(p) {
-    try { return this.W()?.partnerDiscount?.(p) < 1; } catch { return false; }
+    try { return this.W()?.partnerDiscount?.(p) < 1; } catch (err) { swallow('wuchang-auction.feeWaived', err); return false; }
   },
 
   // ── 拍賣大廳與壓軸競拍 ───────────────────────────────────────────────
@@ -196,7 +197,7 @@ export default {
     if (!item || item.tier < 4) return false;
     if (this.hasExtraMask(p)) return false;
     let hit = false;
-    try { hit = !!this.world.rng?.chance?.(0.2); } catch { hit = false; }
+    try { hit = !!this.world.rng?.chance?.(0.2); } catch (err) { swallow('wuchang-auction._maybeAmbush', err); hit = false; }
     if (!hit) return false;
     const s = this.ensure(p);
     if (s) s.auction.ambush = { hallId, itemId: item.id, name: item.name, tier: item.tier, at: Number(this.world.pulses) || 0 };
@@ -218,7 +219,7 @@ export default {
       const pool = catalogForHall(amb.hallId).filter((x) => x.id !== amb.itemId && x.tier <= amb.tier).sort((a, b) => b.baseValue - a.baseValue);
       const loot = pool[0] || null;
       if (loot) { this.world.d.fanren?.grantItem?.(p, catalogProtoId(loot), 1); lootName = loot.name; }
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('wuchang-auction.resolveAmbush', err); /* 選配 */ }
     return `【反殺黑吃黑截殺者】你早有防備，反手將埋伏的同階劫修一舉擊殺！繳獲儲物戒戰利品：仙元石 +${rewardStones}、盟內積分 +5${lootName ? `、${lootName}` : ''}。\n`;
   },
 
@@ -248,10 +249,10 @@ export default {
       if ((Number(xs.xianyuanShi) || 0) < amount) return `仙元石不足：出價 ${amount}，目前 ${xs.xianyuanShi || 0}。\n`;
       xs.xianyuanShi = Number(xs.xianyuanShi) - amount;
       s.auction.bids[lot.lotId] = { won: true, amount, itemId: lot.item.id, at: Number(this.world.pulses) || 0 };
-      try { this.world.d.fanren?.grantItem?.(p, catalogProtoId(lot.item), 1); } catch { /* 選配 */ }
+      try { this.world.d.fanren?.grantItem?.(p, catalogProtoId(lot.item), 1); } catch (err) { swallow('wuchang-auction.bid', err); /* 選配 */ }
       const fee = this.feeWaived(p) ? '（甘九真庇護・免手續費）' : '';
       let out = `【壓軸競拍得標】${lot.item.name}（T${lot.item.tier}・${CATEGORY_NAMES[lot.item.category]}）以 ${amount} 仙元石得標${fee}；匿名大能 ${lot.rival} 止步於 ${Math.min(amount - 1, lot.npcCeiling - 1)}。\n`;
-      try { s.alert = (Number(s.alert) || 0) + Math.max(0, Math.round((1 + lot.item.tier) * (this.feeWaived(p) ? 0.6 : 1))); } catch { /* 選配 */ }
+      try { s.alert = (Number(s.alert) || 0) + Math.max(0, Math.round((1 + lot.item.tier) * (this.feeWaived(p) ? 0.6 : 1))); } catch (err) { swallow('wuchang-auction.bid', err); /* 選配 */ }
       if (this._maybeAmbush(p, lot.item, lot.hallId)) {
         out += '{HIR}【暗網異動】高價拍下太乙以上至寶且未佩戴備用面具（貉十一）／掩息陣法，離開秘市時有黑吃黑截殺者盯上你！輸入 mask auction ambush 迎戰反殺。{NOR}\n';
       }
@@ -289,9 +290,9 @@ export default {
     const xs = this.xs(p);
     if ((Number(xs.xianyuanShi) || 0) < cost) return `仙元石不足：需 ${cost}${waived ? '（甘九真免手續費）' : '（含 10% 手續費）'}，目前 ${xs.xianyuanShi || 0}。\n`;
     xs.xianyuanShi = Number(xs.xianyuanShi) - cost;
-    try { this.world.d.fanren?.grantItem?.(p, catalogProtoId(item), 1); } catch { /* 選配 */ }
+    try { this.world.d.fanren?.grantItem?.(p, catalogProtoId(item), 1); } catch (err) { swallow('wuchang-auction.buy', err); /* 選配 */ }
     if (item.tier >= 4) {
-      try { s.alert = (Number(s.alert) || 0) + Math.max(0, Math.round((1 + item.tier) * (waived ? 0.6 : 1))); } catch { /* 選配 */ }
+      try { s.alert = (Number(s.alert) || 0) + Math.max(0, Math.round((1 + item.tier) * (waived ? 0.6 : 1))); } catch (err) { swallow('wuchang-auction.buy', err); /* 選配 */ }
     }
     let out = `【拍賣直購成交】以 ${cost} 仙元石購得【${item.name}】（T${item.tier}・${CATEGORY_NAMES[item.category]}）${waived ? '；甘九真庇護免手續費' : '；含 10% 匿名手續費為甘九真後備被動可免'}。\n`;
     if (this._maybeAmbush(p, item, item.halls[0])) {
@@ -537,7 +538,7 @@ export default {
       const it = grabbed[i];
       const item = pv.offerItems[i];
       const protoId = it.protoId || item.protoId;
-      try { it.moveTo?.(null); } catch { /* 選配 */ }
+      try { it.moveTo?.(null); } catch (err) { swallow('wuchang-auction.newOrder', err); /* 選配 */ }
       offerItems.push({ catalogId: item.catalogId, name: it.name || item.name, protoId, tier: item.tier, value: item.value, qty: 1 });
     }
     const seq = (Number(s.barter.seq) || 0) + 1;
@@ -613,7 +614,7 @@ export default {
     const step = order.chain[order.stageIndex];
     const item = step.item;
     const protoId = catalogProtoId(item);
-    try { this.world.d.fanren?.grantItem?.(p, protoId, 1); } catch { /* 選配 */ }
+    try { this.world.d.fanren?.grantItem?.(p, protoId, 1); } catch (err) { swallow('wuchang-auction.claim', err); /* 選配 */ }
     const gotName = this.world.protos.get(protoId)?.name || item.name;
     if (order.stageIndex < order.chain.length - 1) {
       order.stageIndex += 1;
@@ -631,7 +632,7 @@ export default {
     }
     if (order.affinity?.key === 'thunder-body-soul') {
       let lucky = false;
-      try { lucky = !!this.world.rng?.chance?.(0.25); } catch { lucky = false; }
+      try { lucky = !!this.world.rng?.chance?.(0.25); } catch (err) { swallow('wuchang-auction.claim', err); lucky = false; }
       if (lucky) notes.push('賣家附贈功法修煉心得（突破體悟加速）');
     }
     if (order.feeWaived) notes.push('甘九真庇護免手續費');
@@ -648,7 +649,7 @@ export default {
     if (order.status === 'cancelled') return `【${order.orderId}】已取消，託管物已退還。\n`;
     if (order.status !== 'in_progress') return `【${order.orderId}】已完成交割，無法取消。\n`;
     for (const off of order.offerItems || []) {
-      try { this.world.d.fanren?.grantItem?.(p, off.protoId, off.qty || 1); } catch { /* 選配 */ }
+      try { this.world.d.fanren?.grantItem?.(p, off.protoId, off.qty || 1); } catch (err) { swallow('wuchang-auction.cancel', err); /* 選配 */ }
     }
     if (order.extraStones > 0) {
       const xs = this.xs(p);
@@ -680,7 +681,7 @@ export default {
       if (advanced && q.objectives.every((o) => (Number(o.progress) || 0) >= o.count)) {
         try {
           p.tell(`{HIY}【無常盟換寶任務完成】${q.title}（${order.orderId}）：可輸入 mask barter claim ${order.orderId} 領取${order.mode === 'barter_chain' && order.chain.length > 1 ? '中繼寶物' : '目標物品'}【${order.target.name}】。{NOR}\n`);
-        } catch { /* 選配 */ }
+        } catch (err) { swallow('wuchang-auction.onKill', err); /* 選配 */ }
       }
     }
   },

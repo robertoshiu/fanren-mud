@@ -3,6 +3,7 @@
 // - shared 世界：人界各派（＋已 install 靈界時的 22 派）
 // - 純三界（w.pureLingjie）：人界 25 派（4 門）＋靈界 22 派（4 門）＋仙界 17 派（3 門），合計 11 門。
 
+import { swallow } from '../optional.js';
 import {
   FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, TOTAL_SECT_SLOTS,
   LINGJIE_WORLD_REGION, LINGJIE_SECT_SLOTS, RENJIE_WORLD_REGION, RENJIE_SECT_SLOTS,
@@ -675,7 +676,7 @@ export default {
     player.tell(`{HIR}你親手格殺【${famName}】${roleLabel}【${victimName}】，欺師滅祖，即刻起逐出【${famName}】師門！{NOR}\n`);
     player.tell(`{YEL}已學得的功法、武學與絕招全數保留；你現在已恢復散修身分，可前往他派另投新師。{NOR}\n`);
     w.d.channel?.news?.(`【門派震動】${player.name} 於 ${roomName} 悍然格殺【${famName}】${victimName}，已被逐出師門！`, '{HIR}');
-    try { w.d.ui?.push?.(player); } catch { /* 選配 UI */ }
+    try { w.d.ui?.push?.(player); } catch (err) { swallow('sect.forceBetray', err); /* 選配 UI */ }
     return true;
   },
 };

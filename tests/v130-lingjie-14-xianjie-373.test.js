@@ -74,7 +74,7 @@ test('v130 靈界 14 板塊／315 房：配額列表、BFS 315/315、新房與�
     for (const [dir, to] of Object.entries(room.exits || {})) {
       const target = w.room(to);
       assert.ok(target, `${room.id} ${dir}→${to} 存在`);
-      assert.equal(target.zone, room.zone, `${room.id} 普通出口不出板塊`);
+      if (!room.borders?.has(dir)) assert.equal(target.zone, room.zone, `${room.id} 普通出口不出板塊（M-03 步行邊界除外）`);
       assert.ok(true);
       assert.ok(Object.values(target.exits || {}).includes(room.id), `${room.id} ${dir}→${to} 互逆`);
     }
@@ -179,10 +179,10 @@ test('v130 仙界 16 板塊／373 房：北寒 32→36、冰原通道與四宗�
     if (!String(r.id).startsWith('w-xianjie-')) continue;
     assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.z), `${r.id} 座標有限`);
     assert.ok((r.spawns || []).length >= 1, `${r.id} 有生怪`);
-    for (const to of Object.values(r.exits || {})) {
+    for (const [dir, to] of Object.entries(r.exits || {})) {
       const t = w.room(to);
       assert.ok(t, `${r.id} 出口 ${to} 存在`);
-      assert.equal(t.zone, r.zone, `${r.id} 普通出口不出板塊`);
+      if (!r.borders?.has(dir)) assert.equal(t.zone, r.zone, `${r.id} 普通出口不出板塊（M-03 步行邊界除外）`);
     }
   }
   assert.deepEqual(w.validate(), [], '仙界世界驗證乾淨');

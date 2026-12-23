@@ -1,5 +1,7 @@
 // COMBAT_D：先閃避、後招架、皆失敗才命中（判定順序依北大俠客行），昏迷、死亡、屍體、獎勵。
 
+import { swallow } from '../optional.js';
+import { killCultivation } from './leveling.js';
 import { Npc, Player, Item } from '../entity.js';
 import { fill, pronoun, span, markMoves, resolveSpans, WEAPON_COLOR } from '../text.js';
 import {
@@ -156,7 +158,7 @@ export function bixieMultiplier(a, t) {
   if (t) {
     const w = a.world || t.world;
     let flag;
-    try { flag = w?.d?.fanren?.isBixieTarget?.(t); } catch { flag = undefined; }
+    try { flag = w?.d?.fanren?.isBixieTarget?.(t); } catch (err) { swallow('combat.bixieMultiplier', err); flag = undefined; }
     if (flag !== undefined && flag !== null) base = flag ? 1.4 : 1;
     else {
       const id = t.protoId || t.id || '';
@@ -168,7 +170,7 @@ export function bixieMultiplier(a, t) {
   }
   // 靈界《驚蟄十二變》雷鵬法相：與辟邪神雷連動再 +25%（乘法疊乘；未展開法相為 1）。
   let form = 0;
-  try { form = a.world?.d?.lingjie?.bixieFormBonus?.(a) || 0; } catch { form = 0; }
+  try { form = a.world?.d?.lingjie?.bixieFormBonus?.(a) || 0; } catch (err) { swallow('combat.bixieMultiplier', err); form = 0; }
   return base * (1 + Math.max(0, form));
 }
 
@@ -182,11 +184,11 @@ export function hybridDamageReduction(t) {
   if (!hybridZone) return 0;
   const F = w?.d?.fanren;
   let red;
-  try { red = F?.hybridDamageReduction?.(t); } catch { red = undefined; }
+  try { red = F?.hybridDamageReduction?.(t); } catch (err) { swallow('combat.hybridDamageReduction', err); red = undefined; }
   if (red && typeof red === 'object') red = red.reduction ?? red.percent ?? red.value;
   if (!Number.isFinite(Number(red))) {
     let mr;
-    try { mr = F?.martialResistance?.(t); } catch { mr = undefined; }
+    try { mr = F?.martialResistance?.(t); } catch (err) { swallow('combat.hybridDamageReduction', err); mr = undefined; }
     if (mr && typeof mr === 'object') mr = mr.value ?? mr.resistance ?? mr.reduction;
     if (Number.isFinite(Number(mr))) red = Math.min(0.35, Math.max(0, Number(mr) / 1000));
   }
@@ -345,7 +347,7 @@ export default {
     // 2. 師門任務（含多師門與舊單一欄位；舊存檔 quests 未正規化時 getter 可能拋錯，整段包 try）
     try {
       if (p.quests?.sect?.target === pid) return true;
-    } catch { /* 舊存檔 quests 未正規化 */ }
+    } catch (err) { swallow('combat.isQuestOrEventTarget', err); /* 舊存檔 quests 未正規化 */ }
     for (const q of Object.values(p.quests?.sects || {})) {
       if (q?.target === pid) return true;
     }
@@ -370,7 +372,7 @@ export default {
   blockText(p, t, block) {
     const S = this.world.d.skills;
     if (block.kind === 'rematch') return `你剛敗在${t.name}手下，還要 ${block.rounds} 回合才能再挑戰${t.pro}。`;
-    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${S.power(t)} 遠高於你的 ${S.power(p)}，勝算不到三成。等實力接近了再來。`;
+    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${this.world.d.leveling?.shownLevel(t) ?? S.power(t)} 遠高於你的 ${this.world.d.leveling?.shownLevel(p) ?? S.power(p)}，勝算不到三成。等實力接近了再來。`;
   },
 
   winText(p, t) {
@@ -398,6 +400,26 @@ export default {
     this.world.d.login.sendVitals(a);
   },
 
+  // U-13：連續的護主只在第一下播報，其後累計，戰鬥結束時合併成一行（單機版）。
+  guard(t, kind, amount, text, attacker) {
+    if (this.world.pureLingjie) {
+      const tally = (t.guardTally ||= {});
+      if (tally[kind]) {
+        tally[kind].total += amount;
+        tally[kind].n += 1;
+        return;
+      }
+      tally[kind] = { total: 0, n: 0 };
+    }
+    this.msg(t.room(), text, attacker, t, {}, { lv: 'minor' });
+  },
+
+  flushGuard(p) {
+    if (!p.guardTally || p.isFighting?.()) return;
+    for (const [kind, e] of Object.entries(p.guardTally)) if (e.n) p.tell(`{HIM}【${kind}】{NOR}其後又替你擋下 ${e.n} 次、共 ${e.total} 點傷害。\n`);
+    p.guardTally = null;
+  },
+
   stopFight(a, t) {
     a.targets = a.targets.filter((x) => x !== t);
     t.targets = t.targets.filter((x) => x !== a);
@@ -408,6 +430,8 @@ export default {
     else if (t.spar?.player === a) this.endSpar(t);
     this._clearAweShock(a);
     this._clearAweShock(t);
+    // 戰鬥中暫停的相關廣播，戰後合併成一行。
+    for (const x of [a, t]) if (x.isPlayer) { this.flushGuard(x); this.world.d.channel?.flushHeld?.(x); }
   },
 
   // ---------- 切磋練功：和標了 spar 的正義人物過招 ----------
@@ -568,7 +592,7 @@ export default {
     }
     if (a.busy > 0 || a.unconscious > 0) return;
     // v118 元罡罩 3 回合倒數（護罡期間全傷減免 45% 並免疫控場）。
-    if (a.isPlayer) { try { this.world.d.lingjie?.tickAbyssTurn?.(a); } catch { /* v118 選配 */ } }
+    if (a.isPlayer) { try { this.world.d.lingjie?.tickAbyssTurn?.(a); } catch (err) { swallow('combat.round', err); /* v118 選配 */ } }
     // v117 震撼失神（awe_shock）：心神劇震、驚呆失神；無視一般物理掙脫。每回合消耗 1 回，期滿回神。
     if (a.fiveElementSeal?.rounds > 0) {
       a.fiveElementSeal.rounds--;
@@ -607,7 +631,7 @@ export default {
       }
     }
     // v136 六魔・賞弱：每回合戰鬥 heart_beat 觸發回復（未命中／遭閃避仍正常回復）。
-    if (a.isPlayer) { try { this.world.d.pet?.onCombatTick?.(a); } catch { /* 選配 */ } }
+    if (a.isPlayer) { try { this.world.d.pet?.onCombatTick?.(a); } catch (err) { swallow('combat.round', err); /* 選配 */ } }
     if (a instanceof Npc && a.abilities.length && this.useAbility(a, t)) return;
     this.attack(a, t);
     if (t.dead || !a.env) return;
@@ -878,30 +902,30 @@ export default {
     if (bixie > 1) dmg = Math.max(1, Math.round(dmg * bixie));
     // 靈界續作：驚蟄法相、梵聖涅槃三變、法體雙修等實戰增傷（非靈界玩家為 1）。
     let lingjieMult = 1;
-    try { if (w.d.lingjie?.isActive?.(a)) lingjieMult = w.d.lingjie.damageMultiplier(a, t); } catch { lingjieMult = 1; }
+    try { if (w.d.lingjie?.isActive?.(a)) lingjieMult = w.d.lingjie.damageMultiplier(a, t); } catch (err) { swallow('combat.attack', err); lingjieMult = 1; }
     if (lingjieMult !== 1) dmg = Math.max(1, Math.round(dmg * lingjieMult));
     // v2.1 法體雙修：純法修、純體修與法體共鳴的攻防加成（舊世界／未入靈界玩家為 1）。
     try {
       const bodyMult = w.d.body?.outgoingMultiplier?.(a, t, cat) || 1;
       if (bodyMult !== 1) dmg = Math.max(1, Math.round(dmg * bodyMult));
-    } catch { /* 法體模組選配 */ }
+    } catch (err) { swallow('combat.attack', err); /* 法體模組選配 */ }
     // v115 主戰靈寵：靈寵與 4 格專屬裝備的攻擊／法術大招加成（無主戰靈寵為 1）。
     try {
       const petMult = w.d.pet?.outgoingMultiplier?.(a, t, cat) || 1;
       if (petMult !== 1) dmg = Math.max(1, Math.round(dmg * petMult));
-    } catch { /* 靈寵模組選配 */ }
+    } catch (err) { swallow('combat.attack', err); /* 靈寵模組選配 */ }
     // v116 女修雙修反哺／人界跟班靈寵／噬靈天火（未啟用時皆為 1）。
     for (const key of ['partner', 'renjie', 'flame']) {
       try {
         const m = w.d[key]?.outgoingMultiplier?.(a, t, cat) || 1;
         if (Number.isFinite(m) && m > 0 && m !== 1) dmg = Math.max(1, Math.round(dmg * m));
-      } catch { /* v116 選配 */ }
+      } catch (err) { swallow('combat.attack', err); /* v116 選配 */ }
     }
     // v118 全階段傀儡：魔晶傀儡魔晶重斬／元後傀儡／紫血傀儡出戰增幅。
     try {
       const pm = w.d.fanren?.puppetOutgoingMultiplier?.(a, t, cat) || 1;
       if (Number.isFinite(pm) && pm > 0 && pm !== 1) dmg = Math.max(1, Math.round(dmg * pm));
-    } catch { /* v118 選配 */ }
+    } catch (err) { swallow('combat.attack', err); /* v118 選配 */ }
     // v135 雙修同源靈根共鳴增傷（依技能／法寶元素屬性）。
     if (a.isPlayer && w.d.partner?.rootDamageMultiplier) {
       try {
@@ -911,7 +935,7 @@ export default {
           const rm = w.d.partner.rootDamageMultiplier(a, elem);
           if (Number.isFinite(rm) && rm > 1) dmg = Math.max(1, Math.round(dmg * rm));
         }
-      } catch { /* 選配 */ }
+      } catch (err) { swallow('combat.attack', err); /* 選配 */ }
     }
     // v136 四魔・福貧「四魔禁制」：目標防禦下降 15%（實際傷害 +15%），結算後遞減並清除。
     if (t.debuffs?.liujiSeal?.rounds > 0) {
@@ -942,7 +966,7 @@ export default {
     }
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg, big: !!opts.special || crit });
     // v135 六極化身：四魔禁制命中觸發（六魔賞弱回復已移至 round() 每回合結算）。
-    try { w.d.pet?.onAttackEffect?.(a, t, this); } catch { /* 選配 */ }
+    try { w.d.pet?.onAttackEffect?.(a, t, this); } catch (err) { swallow('combat.attack', err); /* 選配 */ }
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
@@ -973,7 +997,7 @@ export default {
     if (this.isAweShocked(t)) return false;
     // v118 元罡罩開啟期間免疫多數負面控場（震撼失神／五行封禁）。
     if (t.isPlayer) {
-      try { if (this.world.d.lingjie?.immuneControl?.(t)) return false; } catch { /* v118 選配 */ }
+      try { if (this.world.d.lingjie?.immuneControl?.(t)) return false; } catch (err) { swallow('combat.applyAweShock', err); /* v118 選配 */ }
     }
     const rounds = Number(opts.rounds) || AWE_SHOCK_ROUNDS[kind] || 2;
     const label = opts.label || ({ wuxing: '五色寒焰', yuanci: '元磁神光', shiling: '噬靈天火' })[kind] || '震撼失神';
@@ -1038,7 +1062,7 @@ export default {
     const name = String(opts.special || '');
     if (sp === 'yuanci-shenguang' || /元磁神光|元磁鎮壓|元磁镇压|星辰磁爆/.test(name)) return this.triggerYuanciAwe(a, t);
     let stage = 0;
-    try { stage = Number(this.world?.d?.flame?.stageOf?.(a)) || 0; } catch { stage = 0; }
+    try { stage = Number(this.world?.d?.flame?.stageOf?.(a)) || 0; } catch (err) { swallow('combat.maybeAweShockOnAttack', err); stage = 0; }
     if (stage >= 5) return this.triggerShilingAwe(a, t);
     return false;
   },
@@ -1093,27 +1117,27 @@ export default {
       if (hr > 0) dmg = Math.max(1, Math.round(dmg * (1 - hr)));
       // 靈界續作：玄天／真龍等防禦法相與梵聖涅槃三變減傷（未展開法相為 1）。
       let taken = 1;
-      try { taken = t.world?.d?.lingjie?.combatModifiers?.(t)?.damageTakenMult || 1; } catch { taken = 1; }
+      try { taken = t.world?.d?.lingjie?.combatModifiers?.(t)?.damageTakenMult || 1; } catch (err) { swallow('combat.receiveDamage', err); taken = 1; }
       if (Number.isFinite(taken) && taken > 0 && taken < 1) dmg = Math.max(1, Math.round(dmg * taken));
       try {
         const bodyTaken = t.world?.d?.body?.incomingMultiplier?.(t, a, opts) || 1;
         if (Number.isFinite(bodyTaken) && bodyTaken > 0 && bodyTaken !== 1) dmg = Math.max(1, Math.round(dmg * bodyTaken));
-      } catch { /* 法體模組選配 */ }
+      } catch (err) { swallow('combat.receiveDamage', err); /* 法體模組選配 */ }
       try {
         const petTaken = t.world?.d?.pet?.incomingMultiplier?.(t, a, opts) || 1;
         if (Number.isFinite(petTaken) && petTaken > 0 && petTaken !== 1) dmg = Math.max(1, Math.round(dmg * petTaken));
-      } catch { /* 靈寵模組選配 */ }
+      } catch (err) { swallow('combat.receiveDamage', err); /* 靈寵模組選配 */ }
       for (const key of ['flame', 'partner', 'renjie']) {
         try {
           const m = t.world?.d?.[key]?.incomingMultiplier?.(t, a, opts) || 1;
           if (Number.isFinite(m) && m > 0 && m !== 1) dmg = Math.max(1, Math.round(dmg * m));
-        } catch { /* v116 選配 */ }
+        } catch (err) { swallow('combat.receiveDamage', err); /* v116 選配 */ }
       }
       // v118 魔晶傀儡盾牆／紫血傀儡護甲減傷。
       try {
         const pt = t.world?.d?.fanren?.puppetIncomingMultiplier?.(t, a, opts) || 1;
         if (Number.isFinite(pt) && pt > 0 && pt !== 1) dmg = Math.max(1, Math.round(dmg * pt));
-      } catch { /* v118 選配 */ }
+      } catch (err) { swallow('combat.receiveDamage', err); /* v118 選配 */ }
     }
     // 法提瑪共鳴代償防禦：玩家在 MH 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
     // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。
@@ -1131,7 +1155,7 @@ export default {
       if (absorbed > 0) {
         dmg = Math.max(1, dmg - absorbed);
         this.world.d.view?.guard(t, 'wuzi', absorbed);
-        this.msg(t.room(), `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a, t, {}, { lv: 'minor' });
+        this.guard(t, '五子同心魔・替劫', absorbed, `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a);
       }
     // v116 曲魂：出戰時主動替主角承擔 30% 近戰傷害（扣曲魂實體 HP）。
     if (t.isPlayer) {
@@ -1139,14 +1163,14 @@ export default {
       if (qhAbsorbed > 0) {
         dmg = Math.max(1, dmg - qhAbsorbed);
         this.world.d.view?.guard(t, 'quhun', qhAbsorbed);
-        this.msg(t.room(), `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a, t, {}, { lv: 'minor' });
+        this.guard(t, '曲魂護主', qhAbsorbed, `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a);
       }
       // v136 身外化身「替劫」代承傷害（最多 25%，扣減化身 HP）。
       const avAbs = this.world.d.fanren?.avatarIntercept?.(t, dmg);
       if (avAbs && avAbs.absorbed > 0) {
         dmg = Math.max(1, dmg - avAbs.absorbed);
         this.world.d.view?.guard(t, 'avatar', avAbs.absorbed);
-        this.msg(t.room(), `{HIM}【化身護主】{NOR}【化身】${avAbs.name}橫身擋在「${t.name}」身前，替主人承受了 ${avAbs.absorbed} 點傷害！`, a, t, {}, { lv: 'minor' });
+        this.guard(t, '化身護主', avAbs.absorbed, `{HIM}【化身護主】{NOR}【化身】${avAbs.name}橫身擋在「${t.name}」身前，替主人承受了 ${avAbs.absorbed} 點傷害！`, a);
       }
     }
     }
@@ -1158,10 +1182,10 @@ export default {
           this.msg(t.room(), `{HIM}【紫血符爆】{NOR}${t.name}的紫血傀儡血煞符陣一震，反彈 ${refl} 點煞氣傷害！`, t, a);
           this.receiveDamage(a, refl, t, { cat: 'spells', source: 'zixue-puppet' });
         }
-      } catch { /* v118 選配 */ }
+      } catch (err) { swallow('combat.receiveDamage', err); /* v118 選配 */ }
       try {
         if (this.world.d.lingjie?.tryMushengRebirth?.(t, dmg)) return;
-      } catch { /* v118 選配 */ }
+      } catch (err) { swallow('combat.receiveDamage', err); /* v118 選配 */ }
     }
     // v99：記錄 NPC 受到的傷害占比（供越級跳級判定：需玩家傷害占比 ≥30%；友方模擬玩家計入其盟主）。
     if (t instanceof Npc) {
@@ -1299,7 +1323,7 @@ export default {
       if (gap > 10 && targetLevel >= 80) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
-        w.d.channel.news?.(`${player.name}（${beforeLevel} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
+        w.d.channel.news?.(`${player.name}（${beforeLevel} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${w.d.leveling?.shownLevel(t) ?? S.power(t)} 級）！`, '{HIC}');
       }
       this.reward(player, t, corpse, 1, { playerLevel: beforeLevel });
       w.d.team?.share(player, t);
@@ -1315,7 +1339,7 @@ export default {
       // 殺師即叛師：非切磋（kill）擊殺己方當前門派掌門或副手／長老，自動逐出師門（傀儡／伴侶尾刀已由 creditedPlayerOf 追溯）。
       const victimFam = t.master?.family || t.proto?.master?.family;
       if (victimFam && !t.spar && player.sectForFamily?.(victimFam)) {
-        try { w.d.sect?.forceBetray?.(player, victimFam, t); } catch (e) { w.log?.('forceBetray error', e?.stack || e); }
+        try { w.d.sect?.forceBetray?.(player, victimFam, t); } catch (e) { swallow('combat._dieOutcome', e); w.log?.('forceBetray error', e?.stack || e); }
       }
       // v135 身外化身收服：已完成曲魂分魂煉化（avatarUnlocked）且擊殺任意掌門／副手，屍體可煉化為化身。
       if (victimFam && !t.spar && player.fanren?.avatarUnlocked && corpse) {
@@ -1334,10 +1358,10 @@ export default {
     // 複數型對手不走這裡：只有比玩家高 10 級以上（弱勝強）才會公告。
     if (t instanceof Npc && !t.sim && alwaysAnnounce && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
-        ? `${player.name}（${S.power(player)} 級）`
+        ? `${player.name}（${w.d.leveling?.shownLevel(player) ?? S.power(player)} 級）`
         : killer.sim
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
-          : `${killer.name}（${S.power(killer)} 級）`;
+          : `${killer.name}（${w.d.leveling?.shownLevel(killer) ?? S.power(killer)} 級）`;
       const label = t.master ? '師門師父' : this.isBeast(t) ? '高階野獸' : '高階高手';
       w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}', { actors: [player], room, family: killer.sim?.sect });
     }
@@ -1617,7 +1641,7 @@ export default {
     exp = Math.round(exp * (w.d.nation?.expBonus(p) || 1));
     // 靈界本土凡人檔：靈界靈氣 3x–5x 加速修煉，實際套用於戰鬥經驗（其他出身／舊玩家為 1）。
     let lingjieExp = 1;
-    try { lingjieExp = w.d.lingjie?.expMultiplier?.(p) || 1; } catch { lingjieExp = 1; }
+    try { lingjieExp = w.d.lingjie?.expMultiplier?.(p) || 1; } catch (err) { swallow('combat.reward', err); lingjieExp = 1; }
     if (lingjieExp > 1) exp = Math.round(exp * lingjieExp);
     // v99／v101：小幅越級經驗倍率（3–9 級差：1.5→2.5 倍）；優先採用戰前快照或實戰等級。
     let gapMult = 1;
@@ -1633,7 +1657,7 @@ export default {
     try {
       const ps = planeSuppressionFor(p);
       if (ps?.suppressed) { planeSuppressed = true; exp = 0; }
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('combat.reward', err); /* 選配 */ }
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
@@ -1647,8 +1671,13 @@ export default {
       p.kills++;
       p.fame += Math.max(0, Math.floor(L / 10));
     }
-    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${!opts?.playerLevel && gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}${planeSuppressed ? '（位面壓制：不發放跨階下界經驗）' : ''}{NOR}\n`);
+    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點${w.pureLingjie ? '閱歷' : '經驗'}、${pot} 點潛能。${!opts?.playerLevel && gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}${planeSuppressed ? '（位面壓制：不發放跨階下界經驗）' : ''}{NOR}\n`);
     w.d.fatima?.onKill(p, npc);
+    // G-03：純靈界的主等級由同級擊殺累積修為提升（越級 10 級以上另走越級頓悟）。
+    if (w.pureLingjie && !planeSuppressed && w.d.leveling) {
+      const lvl = Number.isFinite(Number(opts?.playerLevel)) ? Number(opts.playerLevel) : w.d.leveling.levelOf(p);
+      w.d.leveling.gainCultivation(p, killCultivation(lvl, npc, share), { quiet: share < 1 });
+    }
   },
 
   onEnemyDefeated(player, enemy, damageShare = 1, opts = {}) {

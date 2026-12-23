@@ -119,10 +119,13 @@ export default {
 
   // 技能上限 = ∛(exp×10 + 1000) × 悟性倍率（有效悟性）× 境界倍率
   // 有效悟性：玩家依境界加成；假物件（舊測試）沒有 attr() 時退回 attrs.int
-  cap(l) {
+  cap(l, { byExp = false } = {}) {
     const int = (typeof l.attr === 'function' ? l.attr('int') : l.attrs?.int) || 20;
     const wx = 1 + (int - 20) * 0.01;
-    return Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * realmMulOf(l));
+    const cap = Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * realmMulOf(l));
+    // 單機版：功夫上限不超過主等級（L10 以下給 10），避免畫面出現兩套等級。
+    if (!byExp && this.world?.pureLingjie && l.isPlayer && Number.isFinite(l.level) && l.level > 0) return Math.min(cap, Math.max(10, Math.round(l.level)));
+    return cap;
   },
 
   // 從 lv 級升到 lv+1 級要多少技能點：線性的平緩曲線（舊版是 (lv+1)²，高等級時太陡）

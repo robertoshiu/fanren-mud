@@ -73,7 +73,7 @@ test('v124/v130 仙界新舊板塊去重搬遷：舊 full id 經 roomAliases 解
   for (const r of XIANJIE_REGIONS) {
     const z = w.zones.get(r.zone);
     const q = [z.rooms[0].id]; const seen = new Set(q);
-    while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) if (!seen.has(to)) { seen.add(to); q.push(to); }
+    while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) if (w.room(to).zone === r.zone && !seen.has(to)) { seen.add(to); q.push(to); }
     assert.equal(seen.size, z.rooms.length, `${r.name} 板塊內全通`);
   }
   const qp = ['w-xianjie-linghuan/luopo-valley']; const seenP = new Set(qp);

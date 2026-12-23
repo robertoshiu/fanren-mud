@@ -1,10 +1,15 @@
 // 測試工具：建立世界、記憶體連線、快速建角。
 
+import { setStrict } from '../core/optional.js';
 import { createWorld } from '../core/index.js';
 import { createWorld as createPureFanrenWorld } from '../core/fanren-index.js';
 import { Session } from '../core/session.js';
 import { MemoryStorage } from '../core/storage-memory.js';
 import { strip } from '../core/text.js';
+import { resolvePartnerWoman } from '../core/daemons/partner.js';
+
+// A-03：測試環境裡被吞掉的錯誤直接丟出。
+setStrict(true);
 
 export function makeWorld(opts = {}) {
   const logs = [];
@@ -88,4 +93,15 @@ export function until(world, cond, maxSeconds = 600) {
     world.pulse();
   }
   return cond();
+}
+
+// 親至道侶所在地下 dualcult，再回到原處。
+export async function befriend(world, c, name) {
+  const p = c.player;
+  const def = resolvePartnerWoman(name, p);
+  const back = p.room()?.id;
+  if (def) goto(world, p, world.d.partner.homeRoom(def));
+  const out = strip(await c.cmd(`dualcult ${name}`));
+  if (def && back) goto(world, p, back);
+  return out;
 }

@@ -1,14 +1,16 @@
 // 修練：打坐、吐納、運功療傷、丹藥、修真境界突破與天劫。
 
+import { swallow } from '../optional.js';
 import { REALMS, fanrenStageOf, realmIndexOfLevel, UNIFIED_REALM_STAGES, ALL_REALM_STAGES } from '../realms.js';
+import { RENJIE_MAINLINE } from '../content/renjie-stories.js';
 
 // v111 統一 9 階破境條件表：依目標境界索引（1..8）列出突破丹與天劫／靈氣／真靈精血需求。
 export const UNIFIED_TRIALS = Object.freeze({ 3: '小雷劫', 4: '心魔試煉', 5: '化神天劫', 8: '大乘天劫' });
 export const UNIFIED_PILLS = Object.freeze({
   2: { key: 'zhuji', label: '築基丹', alt: ['zhuji-dan', '築基丹'] },
-  3: { key: 'jindan', label: '凝金丹／結金丹', alt: ['jindan-pill', 'jiejin-dan', '凝金丹', '結金丹', 'zhuji-dan', '築基丹'] },
-  4: { key: 'yuanying', label: '降塵丹／元嬰果', alt: ['jiangchen-dan', '降塵丹', 'yuanying-fruit', '元嬰果', 'yuanying-dan'] },
-  5: { key: 'huashen', label: '化神丹／補天丹', alt: ['huashen-dan', 'butian-dan', '化神丹', '補天丹'] },
+  3: { key: 'jindan', label: '凝金丹', alt: ['jindan-pill', '凝金丹'] },
+  4: { key: 'yuanying', label: '降塵丹', alt: ['jiangchen-dan', '降塵丹', 'yuanying-dan'] },
+  5: { key: 'huashen', label: '化神丹', alt: ['huashen-dan', '化神丹'] },
   6: { key: 'lianxu', label: '煉虛丹', alt: ['lianxu-dan', '煉虛丹'] },
   7: { key: 'heti', label: '合體丹或真靈精血', alt: ['heti-dan', '合體丹'] },
   11: { key: 'taiyi', label: '太乙玉仙丹', alt: ['taiyi-yuxian-dan', '太乙玉仙丹'] },
@@ -173,6 +175,10 @@ export default {
   usePill(me, it) {
     const p = it.pill;
     if (p.effect === 'realm') return me.tell(`${it.name}要在突破境界時才派得上用場（輸入 breakthrough）。\n`);
+    if (p.effect === 'soul') {
+      if (!me.soulWoundStacks?.()) return me.tell('你的神魂安穩，用不著這丹。\n');
+      me.soulWound = null;
+    }
     if (p.effect === 'hp') me.hp = Math.min(me.maxHp, me.hp + Math.round(p.amount * (this.world.d?.jobtree?.healMult?.(me) || 1)));
     if (p.effect === 'jing') me.jing = Math.min(me.maxJing, me.jing + p.amount);
     if (p.effect === 'neili') me.neili = Math.min(me.maxNeili, me.neili + p.amount);
@@ -222,6 +228,49 @@ export default {
     return spec.alt.some((a) => names.includes(a));
   },
 
+  // 這顆丹是下一關破境所需、且身上只剩一顆（服下當修為丹前要先確認）。
+  isLastBreakthroughPill(me, it) {
+    if (!this.isUnifiedRealmPlayer(me)) return false;
+    const st = this.breakthroughStatus(me);
+    const spec = st.next ? UNIFIED_PILLS[st.nextIndex] : null;
+    if (!spec || !this._pillMatches(it, spec)) return false;
+    return me.inv.filter((o) => this._pillMatches(o, spec)).length === 1;
+  },
+
+  // 破境丹的實際來源（依所在位面的貨架、首領掉落與主線贈送產生；內容固定，可快取）。
+  pillSources(me, spec) {
+    const w = this.world;
+    const plane = w.d.quest?.planeOf?.(me) || 'lingjie';
+    const key = `${spec.key}|${plane}`;
+    this._pillSources ||= new Map();
+    if (this._pillSources.has(key)) return this._pillSources.get(key);
+    const match = (ref, zone) => {
+      const proto = w.protos.get(w.resolveId(zone, ref));
+      return !!proto && this._pillMatches({ protoId: proto.id, name: proto.name, ids: proto.ids, pill: proto.pill }, spec);
+    };
+    const prefix = `w-${plane}-`;
+    const shops = [];
+    let drops = false;
+    for (const room of w.rooms.values()) {
+      if (!room.zone.startsWith(prefix)) continue;
+      for (const s of room.spawns || []) {
+        const npc = w.protos.get(s.id);
+        if (!npc || npc.kind !== 'npc') continue;
+        if (shops.length < 2 && (npc.shop?.sells || []).some((r) => match(r, npc.zone))) shops.push(room.name);
+        if (!drops && (npc.drops || []).some((d) => match(d?.item || d, npc.zone))) drops = true;
+      }
+    }
+    const story = plane === 'renjie' && RENJIE_MAINLINE.some((c) => (c.reward?.items || []).some(([r]) => match(r, 'common')) || (c.midGift && match(c.midGift.item, 'common')));
+    const parts = [
+      ...(shops.length ? [`坊市：${shops.join('、')}`] : []),
+      ...(drops ? ['首領掉落'] : []),
+      ...(story ? ['人界主線贈送'] : []),
+    ];
+    const text = parts.join('；') || '本位面沒有來源';
+    this._pillSources.set(key, text);
+    return text;
+  },
+
   _findPill(me, spec) {
     if (!spec || !Array.isArray(me?.inv)) return null;
     return me.inv.find((o) => this._pillMatches(o, spec)) || null;
@@ -235,13 +284,13 @@ export default {
   _hasAwakenedRoot(me) {
     const f = me?.fanren || {};
     if (f.root || f.linggen) return true;
-    try { return !!this.world.d.lingjie?.rootProfile?.(me)?.primary; } catch { return false; }
+    try { return !!this.world.d.lingjie?.rootProfile?.(me)?.primary; } catch (err) { swallow('cultivate._hasAwakenedRoot', err); return false; }
   },
 
   _isSpiritRich(me) {
     const room = me?.room?.();
     if (room?.aura === 'spirit_rich' || room?.has?.('spirit_rich')) return true;
-    try { return this.world.d.fanren?.auraOf?.(me) === 'spirit_rich'; } catch { return false; }
+    try { return this.world.d.fanren?.auraOf?.(me) === 'spirit_rich'; } catch (err) { swallow('cultivate._isSpiritRich', err); return false; }
   },
 
   // 破境條件單一判定：realm 指令與 breakthrough 共用同一份 checks／missing。
@@ -274,12 +323,12 @@ export default {
     };
     const checks = [];
     checks.push({ key: 'level', ok: gap === 0, text: gap === 0 ? `已達 L${cap}（${stage?.name || ''}圓滿）` : `等級需達 L${cap}（目前 L${lv}，還差 ${gap} 級）` });
-    if (nextIdx === 1) checks.push({ key: 'root', ok: this._hasAwakenedRoot(me), text: '須覺醒靈根（到世家測靈廳 linggen test）' });
+    if (nextIdx === 1) checks.push({ key: 'root', ok: this._hasAwakenedRoot(me), text: `須覺醒靈根（到${w.d.quest?.planeOf?.(me) === 'renjie' ? '太南小會坊市' : '世家測靈廳'} linggen test）` });
     if (nextIdx <= 2 && nextDef.neili) checks.push({ key: 'neili', ok: (Number(me?.maxNeili) || 0) >= nextDef.neili, text: `內力上限需達 ${nextDef.neili}（目前 ${me?.maxNeili}）——dazuo 打坐提升` });
     const pillSpec = UNIFIED_PILLS[nextIdx];
     if (pillSpec) {
       const ok = nextIdx === 7 ? !!(this._findPill(me, pillSpec) || this._hasTrueBlood(me)) : !!this._findPill(me, pillSpec);
-      checks.push({ key: 'pill', ok, text: `需${pillSpec.label}（坊市可購或首領掉落）` });
+      checks.push({ key: 'pill', ok, text: `需${pillSpec.label}（${this.pillSources(me, pillSpec)}）` });
     }
     if (nextIdx === 6) checks.push({ key: 'spirit', ok: this._isSpiritRich(me), text: '需於靈氣充盈（spirit_rich）之地悟道' });
     if (next.trial) checks.push({ key: 'trial', ok: me?.trialPassed === next.id, text: `需渡過${trialLabel}（擊敗天劫化身後再輸入 breakthrough）` });
@@ -288,15 +337,15 @@ export default {
       const xs = LJ?.syncXianjie?.(me) || LJ?.xianState?.(me) || {};
       if (nextIdx === 9) checks.push({ key: 'xianqiao', ok: Number(xs.xianqiao) >= 36, text: `仙竅需開啟 ≥36 處（目前 ${xs.xianqiao || 0}）——渡飛昇雷劫入仙界` });
       if (nextIdx === 10) {
-        checks.push({ key: 'silk', ok: Number(xs.silk) >= 10, text: `法則晶絲需 ≥10 根（目前 ${xs.silk || 0}）——真仙境界累積` });
+        checks.push({ key: 'silk', ok: Number(xs.silk) >= 10, text: `法則晶絲需 ≥10 根（目前 ${xs.silk || 0}）——自動累積＋前期第 1–4 章即可湊足；首領、冥寒事件與仙元石兌換另有來源` });
         checks.push({ key: 'law', ok: !!LJ?.xianLawMastered?.(me), text: '需修成任一至尊法則本源（lingjie xianjie law 時間／空間／輪迴）' });
       }
       if (nextIdx === 11) checks.push({ key: 'pill', ok: !!this._findPill(me, { key: 'taiyi', alt: ['taiyi-yuxian-dan', '太乙玉仙丹'] }), text: '需太乙玉仙丹（金源仙域／九元觀）並渡三衰劫' });
       if (nextIdx === 12) checks.push({ key: 'xuankong', ok: Number(xs.xuankong) >= 360, text: `玄竅需開闢 ≥360 處（目前 ${xs.xuankong || 0}）——大羅法則靈域` });
       if (nextIdx === 13) {
         const ss = xs.shanshi || {};
-        checks.push({ key: 'shanshi', ok: !!(ss.good && ss.evil && ss.self), text: '需斬盡善屍、惡屍、自我屍（三屍問道台：lingjie xianjie corpse 善／惡／自我）' });
-        checks.push({ key: 'sanfa', ok: !!xs.sanfa, text: '需「時・空・輪」三法合一（lingjie xianjie merge）' });
+        checks.push({ key: 'shanshi', ok: !!(ss.good && ss.evil && ss.self), text: '需斬盡善屍、惡屍、自我屍（L4100 起親臨天庭問道台擊敗化身：lingjie xianjie corpse 善／惡／自我）' });
+        checks.push({ key: 'sanfa', ok: !!xs.sanfa, text: '需「時・空・輪」三法合一（L4320 於超脫大道台：lingjie xianjie merge）' });
       }
     }
     checks.push({ key: 'hp', ok: (Number(me?.hp) || 0) >= (Number(me?.maxHp) || 0) * 0.8, text: '氣血需在八成以上' });
@@ -309,6 +358,8 @@ export default {
     const Lw = w.d.leveling;
     const say = (s) => { me.tell(String(s).endsWith('\n') ? s : `${s}\n`); return s; };
     if (me.isFighting()) return say('戰鬥中無法突破！');
+    const rest = w.pureLingjie ? (Number(me.breakthroughRest) || 0) - Date.now() : 0;
+    if (rest > 0) return say(`你的真氣尚在調息，約 ${Math.ceil(rest / 60000)} 分鐘後才能再次衝關。`);
     const st = this.breakthroughStatus(me);
     if (st.top || !st.next) {
       return say(`你已立於仙界道祖圓滿（L4599）！超脫大道台已在眼前，時間・空間・輪迴三法合一者，可登臨超脫大道。`);
@@ -350,8 +401,15 @@ export default {
       if (bonusBody > 0) bodyNote = `；體修／法體共鳴加成 +${Math.round(bonusBody * 100)}%`;
     }
     chance = Math.max(0.05, Math.min(0.95, chance));
+    // G-11（純靈界）：失敗消耗丹藥並調息 5 分鐘；連敗 3 次後，第 4 次必定成功。
+    const sure = w.pureLingjie && (Number(me.breakthroughFails) || 0) >= 3;
+    if (w.pureLingjie) {
+      me.tell(sure ? '{HIY}三次受挫，道基反而圓融——此番衝關十拿九穩（必定成功）。{NOR}\n'
+        : `衝關成功率約 ${Math.round(chance * 100)}%；失敗將${pill ? `耗去一枚${pill.name}，並` : ''}調息 5 分鐘、破境底蘊 +10%。\n`);
+    }
     me.act(`${me.name}盤膝而坐，周身真氣鼓盪，衣袍無風自動。\n`, `你盤膝而坐，將全身真氣聚於丹田，向${next.name}的關隘發起衝擊……\n`);
-    if (w.rng.chance(chance)) {
+    if (sure || w.rng.chance(chance)) {
+      me.breakthroughFails = 0;
       if (pill) pill.moveTo(null);
       const fromLevel = st.level;
       const nextEntry = Number(next.entryLevel) || st.cap + 1;
@@ -365,25 +423,32 @@ export default {
           w.d.lingjie?.installXianjie?.();
           const xs = w.d.lingjie?.syncXianjie?.(me);
           if (xs && st.nextIndex === 9) { xs.trueImmortal = true; xs.xianyuanShi = Math.max(Number(xs.xianyuanShi) || 0, 1000); w.d.lingjie?.beginAscensionStage3?.(me); }
-        } catch { /* 仙界掛載失敗不影響突破 */ }
+        } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 仙界掛載失敗不影響突破 */ }
       }
       Lw.syncExpToLevel(me, me.level);
       me.breakthroughBonus = 0;
       me.trialPassed = null;
       me.fullHeal?.();
       me.food = me.maxFood; me.water = me.maxWater;
-      try { w.d.login?.sendVitals?.(me); } catch { /* 選配 */ }
+      try { w.d.login?.sendVitals?.(me); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
       const capNow = Lw.realmInfoFor(me, me.level)?.cap ?? st.cap;
       const msg = `{HIY}一聲輕響在體內迴盪，桎梏應聲而破！你突破到了「${next.name}」境界！{NOR}\n目前境界：${fanrenStageOf(me.level)}・L${me.level} / 鎖頂 L${capNow}（L${fromLevel} → L${me.level}${bodyNote}）`;
       me.tell(`${msg}\n`);
-      try { w.d.channel?.system?.(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`); } catch { /* 選配 */ }
-      try { w.d.login?.save?.(me); } catch { /* 選配 */ }
+      try { w.d.channel?.system?.(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
+      try { w.d.login?.save?.(me); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
       w.d.view?.ceremony(me, { kind: st.nextIndex === 9 ? 'ascend' : 'breakthrough', result: 'success', to: next.name, level: me.level });
       return msg;
     }
-    const bonusNow = Math.min(35, (Number(me.breakthroughBonus) || 0) + 5);
+    const bonusNow = Math.min(35, (Number(me.breakthroughBonus) || 0) + (w.pureLingjie ? 10 : 5));
     me.breakthroughBonus = bonusNow;
     w.d.view?.ceremony(me, { kind: 'breakthrough', result: 'fail', to: next.name, level: st.level });
+    if (w.pureLingjie) {
+      me.breakthroughFails = (Number(me.breakthroughFails) || 0) + 1;
+      me.breakthroughRest = Date.now() + 5 * 60 * 1000;
+      pill?.moveTo(null);
+      try { w.d.login?.save?.(me); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
+      return say(`{HIR}真氣在${next.name}關隘前反震而回，經脈隱隱作痛（連敗 ${me.breakthroughFails} 次）。${pill ? `${pill.name}藥力耗盡；` : ''}調息 5 分鐘後可再試，破境底蘊 +10%（目前 +${bonusNow}%）。{NOR}`);
+    }
     return say(`{HIR}真氣在${next.name}關隘前反震而回，經脈微微發麻，道基未損；破境底蘊累積 +5%（目前 +${bonusNow}%）。整備後可再輸入 breakthrough。{NOR}`);
   },
 
@@ -412,7 +477,7 @@ export default {
     const pill = next.item ? me.inv.find((o) => hasRealmPill(o, next.item)) : null;
     if (next.item && !pill) {
       const mat = [...w.protos.values()].find((x) => x.pill?.effect === 'realm' && x.pill.realm === next.item);
-      lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）${mat ? `——${w.d.require.itemSource(mat.id) || '各地首領身上可能帶著'}（intel 材料 看全部）` : ''}`);
+      lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）${mat ? `——${w.d.require.itemSource(mat.id, me) || '各地首領身上可能帶著'}（intel 材料 看全部）` : ''}`);
     }
     if (me.hp < me.maxHp * 0.8) lacks.push('氣血要在八成以上');
     if (lacks.length) return me.tell(`你想要突破到{HIY}${next.name}{NOR}境界，但是：\n  ${lacks.join('\n  ')}\n`);

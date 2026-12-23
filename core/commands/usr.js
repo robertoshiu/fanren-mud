@@ -1,7 +1,6 @@
 // 使用者指令：狀態、說話、名單、說明、別名、設定、存檔、離開。
 
-import { CHANNELS } from '../daemons/channel.js';
-import { Player } from '../entity.js';
+import { Player, realmStatOf } from '../entity.js';
 import { REALMS, ORIGINS } from '../realms.js';
 import { fanrenStageOf } from '../fanren-realms.js';
 import { bar, pad, fmtNum } from '../text.js';
@@ -54,10 +53,11 @@ export default [
       if (titleCount.total) o += L(`區域稱號：${regionHere} 共 ${titleCount.total} 個（師門 ${titleCount.sect}＋其他 ${titleCount.story}）→ 複數型主動怪高出你 ${titleCount.total * 10} 級以內不主動出手`);
       // 顯示有效屬性（已含境界加成）；基礎值仍存在 me.attrs
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));
-      o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（凡人）'}`);
+      const bonus = (w.pureLingjie ? realmStatOf(me.realm) : t) || t;
+      o += L(`境界加成：${bonus.attrBonus ? `所有屬性 +${Math.round(bonus.attrBonus * 100)}%、基本功夫 +${Math.round((bonus.basicBonus || 0) * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（凡人）'}`);
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
       o += L(`等級：{HIY}${curLevel}{NOR}（當前境界上限 L${realmCap}；輸入 realm 查看破境進度）`);
-      o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
+      o += L(`${w.pureLingjie ? '閱歷' : '經驗'}：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
       o += L(`${coinName}：${pad(String(me.gold), 9)}存款：${pad(String(me.bank), 9)}名聲：${me.fame}`);
       const pc = (a, b) => `${Math.round((a / Math.max(1, b)) * 100)}%`;
       o += L(`食物：${bar(me.food, me.maxFood)} ${pc(me.food, me.maxFood)}　飲水：${bar(me.water, me.maxWater)} ${pc(me.water, me.maxWater)}`);
@@ -88,7 +88,7 @@ export default [
       let o = `{HIY}等級 ${curLevel}{NOR}　${c(me.hp, me.maxHp)}氣血 ${bar(me.hp, me.maxHp)} ${me.hp}/${me.maxHp}{NOR}　`;
       o += `${c(me.jing, me.maxJing)}精神 ${me.jing}/${me.maxJing}{NOR}　`;
       o += `{HIC}內力 ${me.neili}/${me.maxNeili}{NOR}\n`;
-      o += `食物 ${bar(me.food, me.maxFood, 6)}　飲水 ${bar(me.water, me.maxWater, 6)}　經驗 ${fmtNum(me.exp)}　潛能 ${me.pot}`;
+      o += `食物 ${bar(me.food, me.maxFood, 6)}　飲水 ${bar(me.water, me.maxWater, 6)}　${w.pureLingjie ? '閱歷' : '經驗'} ${fmtNum(me.exp)}　潛能 ${me.pot}`;
       if (!w.pureLingjie && me.mech) o += `\n{HIW}MH ${me.mech.name} 耐久 ${bar(me.mech.hp, me.mech.maxHp)} ${me.mech.hp}/${me.mech.maxHp}{NOR}`;
       me.tell(o + '\n');
     },
@@ -317,22 +317,14 @@ export default [
     },
   },
   {
-    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：chat、rumor、newbie、nation、news（江湖動態公告）。',
+    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：rumor（謠言）、news（江湖動態）；tune all 讓主畫面顯示全部廣播（預設只留與你有關的）。',
     fn(me, arg, w) {
-      const pure = !!w.pureLingjie;
-      const known = Object.entries(CHANNELS).filter(([k, c]) => !c.level && !(pure && k === 'nation'));
-      if (pure && !arg) {
-        const list = known.map(([k, c]) => `  ${c.name}（tune ${k}）：${me.blocked[k] ? '關閉' : '開啟'}`);
-        return me.tell(`頻道開關：\n${list.join('\n')}\n  主畫面顯示全部江湖動態（tune all）：${me.settings.allnews ? '開啟' : '關閉（只顯示與你、同房、同門有關的）'}\n`);
-      }
-      if (pure && /^(all|全部)$/i.test(arg)) {
-        me.settings.allnews = !me.settings.allnews;
-        me.session?.data?.('mode', { allnews: !!me.settings.allnews });
-        return me.tell(me.settings.allnews ? '主畫面改為顯示全部江湖動態。\n' : '主畫面只顯示與你、同房、同門有關的動態；其餘在「江湖」面板。\n');
+      if (w.pureLingjie && /^(all|全部)$/i.test(arg)) {
+        me.settings.feedAll = !me.settings.feedAll;
+        return me.tell(me.settings.feedAll ? '主畫面改為顯示全部廣播。\n' : '主畫面只顯示與你有關的廣播（全部仍記在頻道面板）。\n');
       }
       if (!arg) return me.tell(`已關閉的頻道：${Object.keys(me.blocked).filter((k) => me.blocked[k]).join('、') || '無'}\n`);
       arg = w.d.channel?.index?.get(arg) || arg;
-      if (pure && !known.some(([k]) => k === arg)) return me.tell('沒有這個頻道。輸入 tune 查看可以開關的頻道。\n');
       me.blocked[arg] = !me.blocked[arg];
       me.tell(`【${arg}】頻道已${me.blocked[arg] ? '關閉' : '打開'}。\n`);
     },

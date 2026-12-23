@@ -107,7 +107,7 @@ test('v141 商店面板：分類、階位與境界需求；新掌櫃買得到武
 
   p.moveTo(w.room('w-xianjie-zhongtu/zhongtu-golden-market'));
   const top = w.d.ui.shop(p).items.find((i) => i.name === w.protos.get(xIds(5)[0]).name);
-  assert.equal(top.reqText, '需大乘');
+  assert.equal(top.reqText, '需道祖・L4321');
   assert.equal(top.reqOk, false, '修為不足要標出來');
 });
 

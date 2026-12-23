@@ -28,7 +28,8 @@ const quotas = { 'w-lingjie-mortal': 16, 'w-lingjie-tianyuan': 24, 'w-lingjie-fe
       assert.equal(r.zone, zoneId);
       for (const [dir, to] of Object.entries(r.exits)) {
         const t = w.room(to);
-        assert.equal(t.zone, zoneId, `${r.id} 的普通出口 ${dir} 不出板塊`);
+        if (r.borders?.has(dir)) { assert.ok(Object.values(t.exits).includes(r.id), `${r.id} ${dir} 步行邊界互逆`); continue; }
+        assert.equal(t.zone, zoneId, `${r.id} 的普通出口 ${dir} 不出板塊（M-03 步行邊界除外）`);
         assert.ok(directionBetween([r.x, r.y, r.z], [t.x, t.y, t.z]), `${r.id} ${dir}→${t.id}`);
         assert.ok(Object.values(t.exits).includes(r.id), `${r.id} ${dir}→${t.id} 互逆`);
       }

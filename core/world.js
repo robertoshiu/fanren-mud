@@ -1,5 +1,6 @@
 // 世界：原型註冊、實例化、排程（pulse 250ms、heart_beat 2 秒、每分鐘、zone reset）、call_out。
 
+import { swallow } from './optional.js';
 import { Room, Item, Npc, Living, Player } from './entity.js';
 import { makeRng } from './rng.js';
 import { FAMILIES } from './realms.js';
@@ -152,7 +153,7 @@ export class World {
       if (pure && !String(id).startsWith('lj-')) continue;
       // 靈界家族在首次 install 時惰性註冊到共享 FAMILIES；未載入靈界的世界不應因它們的 home 不在而報錯。
       if (!this.lingjieInstalled && String(id).startsWith('lj-')) continue;
-      if (f.v139 && !this.protos.has(`${id}-master`)) continue;
+      if (f.v139 && !this.protos.has(f.master)) continue;
       if (!this.rooms.has(f.home)) problems.push(`門派 ${id} 的 home ${f.home} 不存在`);
       if (f.force && !skills[f.force]) problems.push(`門派 ${id} 的內功 ${f.force} 不存在`);
       if ((f.ranks || []).length !== 6) problems.push(`門派 ${id} 的稱號要有 6 個`);
@@ -330,8 +331,25 @@ export class World {
     if (this.pulses % 4 === 0) {
       const sec = this.pulses / 4;
       for (const z of this.zones.values()) if (sec >= z.nextReset) this.resetZone(z);
+      if (sec % 90 === 0) this.respawnPractice();
     }
     if (this.d.view) this.safe(() => this.d.view.flush());
+  }
+
+  // M-05：練功怪每 90 秒補滿（主線與首領房照原本的區域重置週期）。
+  respawnPractice() {
+    const count = new Map();
+    for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
+    for (const room of this.rooms.values()) {
+      for (const s of room.spawns || []) {
+        if (!s.practice || !this.protos.has(s.id)) continue;
+        for (let n = count.get(`${s.id}|${room.id}`) || 0; n < s.max; n++) {
+          const npc = this.clone(s.id);
+          npc.home = room.id;
+          npc.moveTo(room);
+        }
+      }
+    }
   }
 
   // 測試用：快轉 n 秒
@@ -341,7 +359,6 @@ export class World {
   }
 
   heartbeat() {
-    if (this.pureLingjie) this.safe(() => this.d.channel?.flushHeldNews?.());
     for (const l of [...this.livings]) {
       if (!l.env) continue;
       this.safe(() => this.d.life.heartBeat(l));
@@ -437,7 +454,7 @@ export class World {
     try {
       const r = fn();
       if (r && typeof r.catch === 'function') r.catch((e) => this.log('非同步錯誤', e?.stack || e));
-    } catch (e) {
+    } catch (e) { swallow('world.safe', e);
       this.log('錯誤', e?.stack || e);
     }
   }

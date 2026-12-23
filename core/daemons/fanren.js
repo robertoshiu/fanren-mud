@@ -1,6 +1,10 @@
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
+import { swallow } from '../optional.js';
+import { migrateLeakedNames } from '../save-migrate.js';
+import { link } from '../text.js';
+import { herbYears } from '../content/sanjie-gates.js';
 import { Npc } from '../entity.js';
 import { REALMS, realmIndexOfLevel } from '../realms.js';
 import { fanrenRealmOf, fanrenStageOf, planeSuppressionFor } from '../fanren-realms.js';
@@ -15,9 +19,8 @@ export const BOTTLE_CAP = 120;
 export const BOTTLE_PERIOD = 240;
 // 簽章密鑰值與舊版相同（fss-mud-fanren-ascend-v1）；拆段書寫讓純靈界成品不夾帶舊 FSS 字樣。
 export const ASCEND_SECRET = ['f', 's', 's', '-m', 'u', 'd', '-fanren-ascend-v1'].join('');
-export const ASCEND_FORMAT = 'fanren-ascend-jade';
-// v141 以前原始碼版匯出的玉簡用舊名稱，匯入時仍接受。
-const ASCEND_FORMATS = new Set([ASCEND_FORMAT, 'fss-fanren-ascend-jade']);
+export const ASCEND_FORMAT = 'fss-fanren-ascend-jade';
+export const PURE_ASCEND_FORMAT = 'fanren-ascend-jade';
 export const ASCEND_VERSION = 1;
 
 // v98：金庸修真錄／苦境高武先天互通與飛昇白名單。
@@ -182,9 +185,10 @@ const KEPT_TITLE_PRIORITY = ['一等鹿鼎公', '星宮客卿'];
 // 若世界 agent 的物品尚未建立，僅在真的缺失時補上最小可用原型；
 // 一旦 w-fanren-human 的正常資料存在，絕不覆蓋。
 const FALLBACK_ITEMS = {
-  lingcao: { name: '未催熟靈草', ids: ['lingcao', '靈草', '未催熟靈草'], unit: '株', type: 'misc', value: 60, weight: 1, desc: '一株尚未催熟的靈草，可用掌天瓶綠液催熟成百年或千年靈草。' },
-  'lingcao-100': { name: '百年靈草', ids: ['lingcao-100', '百年靈草'], unit: '株', type: 'misc', value: 400, weight: 1, desc: '經掌天瓶綠液催熟百年的靈草，可煉築基丹。' },
-  'lingcao-1000': { name: '千年靈草', ids: ['lingcao-1000', '千年靈草'], unit: '株', type: 'misc', value: 1800, weight: 1, desc: '經掌天瓶綠液催熟千年的靈草，可煉降塵丹、補天丹。' },
+  lingcao: { name: '未催熟靈草', ids: ['lingcao', '靈草', '未催熟靈草'], unit: '株', type: 'misc', value: 60, weight: 1, herb: { years: 10 }, desc: '一株十年左右的嫩靈草，可用掌天瓶綠液催熟成百年或千年靈草。' },
+  'lingcao-100': { name: '百年靈草', ids: ['lingcao-100', '百年靈草'], unit: '株', type: 'misc', value: 400, weight: 1, herb: { years: 100 }, desc: '經掌天瓶綠液催熟百年的靈草，可煉築基丹。' },
+  'lingcao-1000': { name: '千年靈草', ids: ['lingcao-1000', '千年靈草'], unit: '株', type: 'misc', value: 1800, weight: 1, herb: { years: 1000 }, desc: '經掌天瓶綠液催熟千年的靈草，可煉降塵丹、補天丹。' },
+  'lingcao-10000': { name: '萬年靈草', ids: ['lingcao-10000', '萬年靈草'], unit: '株', type: 'misc', value: 12000, weight: 1, herb: { years: 10000 }, desc: '萬年藥力凝成的靈草，千年靈草的丹方都能用上。' },
   'bottle-liquid': { name: '掌天瓶綠液', ids: ['bottle-liquid', '掌天瓶綠液', '綠液', '绿液'], unit: '滴', type: 'misc', value: 800, weight: 0, desc: '掌天瓶凝聚的綠色靈液，能催熟靈草，也是煉丹的靈引。' },
   'zhuji-dan': { name: '築基丹', ids: ['zhuji-dan', 'zhuji dan', '築基丹', '筑基丹'], unit: '顆', type: 'misc', value: 3200, weight: 1, pill: { effect: 'neili', amount: 400 }, desc: '修仙界常用的築基丹，可作築基突破材料，也可直接服用增進修為。' },
   'jiangchen-dan': { name: '降塵丹', ids: ['jiangchen-dan', 'jiangchen dan', '降塵丹', '降尘丹'], unit: '顆', type: 'misc', value: 9000, weight: 1, pill: { effect: 'neili', amount: 900 }, desc: '降塵丹清心降塵、穩固心神，服用可增修為。' },
@@ -404,7 +408,7 @@ const fanrenDaemon = {
       story.onAsk = function (p, npc, topic) {
         try {
           if (world.d.fanren?.onAsk?.(p, npc, topic)) return true;
-        } catch { /* 動態問答失敗時退回原 story */ }
+        } catch (err) { swallow('fanren.init', err); /* 動態問答失敗時退回原 story */ }
         return orig.call(this, p, npc, topic);
       };
       story.__fanrenAskWrapped = true;
@@ -416,6 +420,11 @@ const fanrenDaemon = {
       cult.usePill = function (me, it) {
         const bonus = world.d.fanren?.pillExp?.(it) || 0;
         if (bonus > 0) {
+          const blocked = world.d.leveling?.pillBlock?.(me, it.protoId || it.name);
+          if (blocked) return me.tell?.(`${blocked}\n`);
+          if (!me.pillConfirmed && cult.isLastBreakthroughPill?.(me, it)) {
+            return me.tell?.(`${it.name}是你下一關破境要用的丹藥，身上只剩這一顆。確定要當修為丹服下，請輸入 eat ${it.name} yes。\n`);
+          }
           const effect = it.pill?.effect;
           if (effect === 'hp' || effect === 'jing' || effect === 'neili') {
             const before = it.env;
@@ -423,7 +432,7 @@ const fanrenDaemon = {
             if (it.env !== before) {
               me.exp = (Number(me.exp) || 0) + bonus;
               me.tell?.(`${it.name || '丹藥'}藥力化開，修為 +${bonus}。\n`);
-              try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
+              try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch (err) { swallow('fanren.init', err); /* 選配 */ }
             }
             return r;
           }
@@ -431,14 +440,14 @@ const fanrenDaemon = {
           me.exp = (Number(me.exp) || 0) + bonus;
           const pname = it?.name || '丹藥';
           me.tell?.(`你服下${pname}，一股溫潤藥力沿經脈化開；修為 +${bonus}。\n`);
-          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
+          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch (err) { swallow('fanren.init', err); /* 選配 */ }
           world.d.login?.sendVitals?.(me);
           return;
         }
         const beforeEnv = it.env;
         const r = orig.call(this, me, it);
         if (it.env !== beforeEnv) {
-          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
+          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch (err) { swallow('fanren.init', err); /* 選配 */ }
         }
         return r;
       };
@@ -449,7 +458,7 @@ const fanrenDaemon = {
     if (origLoad && !world.__fanrenLoadWrapped) {
       world.load = (content) => {
         const out = origLoad(content);
-        try { this.installPills(); } catch { /* 忽略，ensure 時會重試 */ }
+        try { this.installPills(); } catch (err) { swallow('fanren.init', err); /* 忽略，ensure 時會重試 */ }
         return out;
       };
       world.__fanrenLoadWrapped = true;
@@ -742,7 +751,7 @@ const fanrenDaemon = {
     if (this.world?.d?.leveling?.levelOf) return this.world.d.leveling.levelOf(p);
     const S = this.world?.d?.skills;
     let sp = 0;
-    try { sp = Number(S?.power?.(p)) || 0; } catch { sp = 0; }
+    try { sp = Number(S?.power?.(p)) || 0; } catch (err) { swallow('fanren.levelOf', err); sp = 0; }
     return Math.max(1, Number(p.level) || Number(p.fanren?.level) || sp || 1);
   },
 
@@ -761,11 +770,11 @@ const fanrenDaemon = {
         this.world?.d?.leveling?.syncExpFloor?.(p);
         this.world?.d?.leveling?.syncSkillsToPower?.(p, f.level);
         this.world?.d?.leveling?.calibrateRealm?.(p);
-      } catch { /* 選配 */ }
+      } catch (err) { swallow('fanren.setLevel', err); /* 選配 */ }
     }
     // 記錄法修軌；體修由 body.temper 獨立提升，主等級=max(法修,體修)。
     if (f.lingjie?.active) {
-      try { this.world?.d?.body?.recordFaLevel?.(p, f.level); } catch { /* 選配 */ }
+      try { this.world?.d?.body?.recordFaLevel?.(p, f.level); } catch (err) { swallow('fanren.setLevel', err); /* 選配 */ }
     }
     return f.level;
   },
@@ -798,15 +807,49 @@ const fanrenDaemon = {
     return (p?.inv || []).filter((it) => it.protoId === full || it.protoId === key || shortKey(it.protoId) === short).length;
   },
 
+  // 靈草材料以年份分級：百年＝100–999 年，千年＝1000 年以上（天淵靈草等同百年）。
+  herbStacks(p, key) {
+    const short = shortKey(key);
+    const range = short === 'lingcao-100' ? [100, 1000] : short === 'lingcao-1000' ? [1000, Infinity] : null;
+    if (!range) return null;
+    return (p?.inv || []).filter((it) => { const y = herbYears(it); return y >= range[0] && y < range[1]; });
+  },
+
   // 煉丹材料：掌天瓶綠液計入 f.bottle.liquid（不是背包物品），其餘計背包。
   materialCount(p, key) {
     const short = shortKey(key);
     if (short === 'bottle-liquid') return (this.ensure(p)?.bottle?.liquid || 0) + this.countItem(p, key);
-    return this.countItem(p, key);
+    return this.herbStacks(p, key)?.length ?? this.countItem(p, key);
+  },
+
+  // 藥園採藥：同一處 10 分鐘一次，採到未催熟靈草，偶有百年靈草。
+  gather(p) {
+    const w = this.world;
+    const room = p?.room?.();
+    if (!room?.has?.('herbs') && !room?.gatherItem) return '這裡沒有可採的東西。藥園、藥田、藥谷長靈草；靈寵化形素材在各自的產地。\n';
+    if (p.isFighting?.()) return '戰鬥中無法採集。\n';
+    p.gatherAt ||= {};
+    const wait = (p.gatherAt[room.id] || 0) - w.pulses;
+    if (wait > 0) return `這裡剛採過，約 ${Math.ceil(wait / 240)} 分鐘後再來。\n`;
+    p.gatherAt[room.id] = w.pulses + 2400;
+    // S-05：化形素材產地，每次必得一份。
+    if (room.gatherItem) {
+      const found = this.grantItem(p, room.gatherItem, 1);
+      return `你在${room.name}細細搜尋，取得 ${found.map((it) => it.name).join('、')}。\n`;
+    }
+    const rare = w.rng.chance(0.1);
+    const got = this.grantItem(p, 'lingcao', 1 + w.rng.int(2));
+    if (rare) got.push(...this.grantItem(p, 'lingcao-100', 1));
+    return `你撥開靈霧，在藥圃裡採得 ${got.map((it) => it.name).join('、')}。可用 bottle drip 100 催熟。\n`;
   },
 
   consumeMaterial(p, key, count = 1) {
     const short = shortKey(key);
+    const herbs = this.herbStacks(p, key);
+    if (herbs) {
+      for (const it of herbs.slice(0, count)) it.moveTo(null);
+      return Math.min(count, herbs.length);
+    }
     if (short === 'bottle-liquid') {
       const f = this.ensure(p);
       const fromPool = Math.min(Math.max(0, Math.floor(asNumber(count, 1))), f.bottle.liquid || 0);
@@ -869,6 +912,9 @@ const fanrenDaemon = {
 
   rootText(p) {
     const r = this.rootOf(p);
+    if (!r && this.world?.pureLingjie) {
+      return `【靈根】尚未測靈根。到${link('travel 太南小會坊市', '太南小會坊市', 'cmd')}或${link('travel 世家測靈廳', '世家測靈廳', 'cmd')}輸入 linggen test。\n`;
+    }
     if (!r) return '【靈根】尚未測靈根。請前往太南小會坊市・測靈根壇（w-fanren-human/tainan-market），使用 {HIY}linggen test{NC}（可選：wei／zhen／tian／wind／thunder／ice／dark）或直接 linggen test 隨機測出；亦可於蓬萊仙島・醉仙亭 ask 書中仙 about 靈根，以蓬萊仙氣啟靈。\n';
     return [
       `【靈根】${r.name}（${r.type}系）｜吸納靈氣 ${r.rate} 倍（${r.rate}x）｜純度 ${this.purityOf(p)}%`,
@@ -917,11 +963,78 @@ const fanrenDaemon = {
     return '【靈根品類】\n' + ROOTS.map((r) => `  ${r.id.padEnd(7)} ${r.name}：${r.rate} 倍｜${r.type}系｜${r.desc}`).join('\n') + '\n';
   },
 
+  // G-12（純靈界）：linggen＝狀態；linggen test 說明 → linggen test yes 抽三枚 → linggen pick N。
+  // L20 以前可免費重測一次；之後須耗一枚洗靈丹。
+  pureLinggen(p, raw = '') {
+    const f = this.ensure(p);
+    if (!f) return '沒有可測靈根的對象。\n';
+    const [head = '', arg = ''] = String(raw).trim().split(/\s+/);
+    const current = this.rootOf(p);
+    if (!head || /^(show|status|查看|狀態|状态)$/i.test(head)) return this.rootText(p);
+    const yes = /^(yes|確認|确认|確定)$/i.test(arg);
+    if (/^(test|測|测|測試|测试)$/i.test(head)) {
+      if (current) return `你已覺醒【${current.name}】；要重塑靈根請用 linggen reroll。\n`;
+      if (f.rootChoices?.length) return this.rootChoiceText(f);
+      if (!yes) return '測靈根將永久決定資質：測靈石映出三枚靈根，任選其一（不能指定結果）。L20 前可免費重測一次。\n確定的話輸入 linggen test yes。\n';
+      const denied = this.testRootDenied(p);
+      if (denied) return denied;
+      f.rootChoices = this.drawRoots(3);
+      return this.rootChoiceText(f);
+    }
+    if (/^(pick|選|选)$/i.test(head)) {
+      const id = f.rootChoices?.[Number(arg) - 1];
+      if (!id) return f.rootChoices?.length ? this.rootChoiceText(f) : '先輸入 linggen test 測靈根。\n';
+      delete f.rootChoices;
+      return this.testRoot(p, id, { force: true });
+    }
+    if (/^(reroll|重測|重测|重塑)$/i.test(head)) {
+      if (!current) return '你還沒覺醒靈根，先 linggen test。\n';
+      const free = !f.freeRerollUsed && Number(this.world.d.leveling?.levelOf?.(p) || p.level || 1) < 20;
+      const pill = (p.inv || []).find((it) => it.protoId === 'common/xiling-dan');
+      if (!free && !pill) return '重塑靈根需一枚洗靈丹（萬寶樓與天淵拍賣會有售）。\n';
+      if (!yes) return `重塑後原本的【${current.name}】不再保留，${free ? '這是唯一一次免費重測' : '將耗去一枚洗靈丹'}。確定的話輸入 linggen reroll yes。\n`;
+      if (free) f.freeRerollUsed = true;
+      else pill.moveTo(null);
+      f.root = null;
+      f.rootId = null;
+      f.linggen = null;
+      f.rootChoices = this.drawRoots(3);
+      return this.rootChoiceText(f);
+    }
+    return '靈根不能指定。用 linggen 查看、linggen test 測試、linggen reroll 重塑、linggen list 看品類。\n';
+  },
+  // 測靈根的地點限制（沿用 testRoot 的判定）。
+  testRootDenied(p) {
+    const roomId = p.room?.()?.id || '';
+    const aura = this.auraOf(p);
+    if (roomId.endsWith('/tainan-market') || ['xiuzhen_hybrid', 'pili_high_martial', 'spirit_rich'].includes(aura)) return null;
+    return `測靈根需前往${link('travel 太南小會坊市', '太南小會坊市', 'cmd')}或靈界的${link('travel 世家測靈廳', '世家測靈廳', 'cmd')}；此地感受不到測靈石。\n`;
+  },
+  // 抽不重複的靈根；稀有資質權重較低。
+  drawRoots(n) {
+    const pool = ROOTS.map((r) => ({ id: r.id, weight: r.rate >= 1.8 ? 1 : r.rate >= 1.2 ? 2 : 3 }));
+    const out = [];
+    while (out.length < n && pool.length) {
+      let roll = this.world.rng.random() * pool.reduce((a, b) => a + b.weight, 0);
+      const i = pool.findIndex((r) => (roll -= r.weight) < 0);
+      out.push(pool.splice(Math.max(0, i), 1)[0].id);
+    }
+    return out;
+  },
+  rootChoiceText(f) {
+    const rows = f.rootChoices.map((id, i) => {
+      const r = resolveRootEntry(id);
+      return `  ${i + 1}. ${r.name}（${r.type}系）修煉 ${r.rate} 倍　${link(`linggen pick ${i + 1}`, '［選這個］', 'cmd')}`;
+    });
+    return `測靈石映出三枚靈根，任選其一（linggen pick 1–3）：\n${rows.join('\n')}\n`;
+  },
+
   // daemon 端 linggen 入口（與 linggen 指令同義，方便直接呼叫／測試）。
   linggen(p, arg, extra) {
     { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const raw = String(arg || '').trim();
+    if (this.world?.pureLingjie) return this.pureLinggen(p, raw);
     if (!raw || /^(show|status|查看|狀態|状态)$/i.test(raw)) return this.rootText(p);
     if (/^(list|列表|全部|品類|品类|roots)$/i.test(raw)) return this.rootsText();
     const m = raw.match(/^(?:test|測|测|測試|测试)(?:\s+|$)(.*)$/i);
@@ -973,20 +1086,23 @@ const fanrenDaemon = {
     this.syncBottle(p);
     const yraw = String(years ?? '').trim();
     let y = Number(yraw);
-    if (!Number.isFinite(y) || (y !== 100 && y !== 1000)) {
-      if (/千|1000/.test(yraw)) y = 1000;
+    if (y !== 100 && y !== 1000 && y !== 10000) {
+      if (/萬|10000/.test(yraw)) y = 10000;
+      else if (/千|1000/.test(yraw)) y = 1000;
       else if (/百|100|靈草|灵草|lingcao/i.test(yraw) || !yraw) y = 100;
-      else return '只能催熟 100 年或 1000 年：bottle drip 100／bottle drip 1000（或 bottle drip 靈草／bottle drip 千年）。\n';
+      else return '可催熟 100、1000 或 10000 年：bottle drip 100／1000／10000。\n';
     }
-    if (f.bottle.liquid < 1) return `掌天瓶綠液不足（目前 ${f.bottle.liquid} 滴）；請等待掌天瓶凝液（每 240 pulse 約 1 滴）後再試。\n`;
-    const herb = this.findItemInInv(p, 'lingcao');
-    if (!herb) return '背包中沒有未催熟靈草（lingcao），無法催熟；請先取得靈草。\n';
-    f.bottle.liquid -= 1;
+    const cost = y === 10000 ? 3 : 1;
+    if (f.bottle.liquid < cost) return `掌天瓶綠液不足（需要 ${cost} 滴，目前 ${f.bottle.liquid} 滴）；約每分鐘凝聚 1 滴。\n`;
+    // 任何年份低於目標的靈草都能催熟，先用年份最低的。
+    const herb = (p.inv || []).filter((it) => { const age = herbYears(it); return age > 0 && age < y; })
+      .sort((a, b) => herbYears(a) - herbYears(b))[0];
+    if (!herb) return `背包中沒有可催熟到 ${y} 年的靈草；藥園、藥田可以 gather 採藥。\n`;
+    const from = herb.name;
+    f.bottle.liquid -= cost;
     herb.moveTo(null);
-    const outKey = y === 1000 ? 'lingcao-1000' : 'lingcao-100';
-    const out = this.grantItem(p, outKey, 1);
-    const name = out[0]?.name || (y === 1000 ? '千年靈草' : '百年靈草');
-    return `你將一滴掌天瓶綠液滴在未催熟靈草上，靈草以肉眼可見的速度舒展、拔高，轉眼化為${name}（${y} 年）！\n`;
+    const out = this.grantItem(p, `lingcao-${y}`, 1);
+    return `你將掌天瓶綠液滴在${from}上，靈草以肉眼可見的速度舒展、拔高，轉眼化為${out[0]?.name || `${y} 年靈草`}！\n`;
   },
 
   // daemon 端 bottle 入口（與 bottle 指令同義）。
@@ -1031,12 +1147,17 @@ const fanrenDaemon = {
     if (!r) return `沒有這種丹藥：${arg || '（未指定）'}。可選：${RECIPES.map((x) => `${x.id}/${x.name}`).join('、')}。\n`;
     const it = this.findItemInInv(p, r.id);
     if (!it) return `背包中沒有${r.name}（${r.id}）；可先 alchemy ${r.id} 煉製。\n`;
+    const blocked = this.world?.d?.leveling?.pillBlock?.(p, r.id);
+    if (blocked) return `${blocked}\n`;
+    if (!p.pillConfirmed && this.world?.d?.cultivate?.isLastBreakthroughPill?.(p, it)) {
+      return `${r.name}是你下一關破境要用的丹藥，身上只剩這一顆。確定要當修為丹服下，請輸入 eat ${r.name} yes。\n`;
+    }
     it.moveTo(null);
     let bonus = PILL_EXP[`${FANREN_ZONE}/${r.id}`] || r.exp || 0;
     // 靈界本土凡人檔靈氣加速亦作用於丹藥修為（其他出身 1）。
-    try { bonus = Math.round(bonus * (this.world?.d?.lingjie?.expMultiplier?.(p) || 1)); } catch { /* 選配 */ }
+    try { bonus = Math.round(bonus * (this.world?.d?.lingjie?.expMultiplier?.(p) || 1)); } catch (err) { swallow('fanren.consumePill', err); /* 選配 */ }
     p.exp = (Number(p.exp) || 0) + bonus;
-    try { this.world?.d?.leveling?.onPill?.(p, r.id); } catch { /* 境界百分比推進為選配 */ }
+    try { this.world?.d?.leveling?.onPill?.(p, r.id); } catch (err) { swallow('fanren.consumePill', err); /* 境界百分比推進為選配 */ }
     return `你服下${r.name}，藥力化開、經脈溫潤——修為 +${bonus}。\n`;
   },
 
@@ -1367,12 +1488,9 @@ const fanrenDaemon = {
     const allowed = ['weapon', 'body', 'head', 'feet', 'hands', 'accessory'];
     if (!equipSlot || !allowed.includes(equipSlot)) return { ok: false, error: `${it.name}不是可給傀儡穿戴的武器或防具。` };
     const I = this.world?.d?.items;
-    const need = I ? I.reqRealm(it) : 0;
     const effLv = slot.level || this.levelOf(p) || 1;
-    const puppetRealm = realmIndexOfLevel(effLv);
-    if (puppetRealm < need) {
-      const needName = REALMS[need]?.name || `境界${need}`;
-      return { ok: false, error: `境界不足（需${needName}期；${slot.name}目前 L${effLv}），${it.name}已留在背包中。` };
+    if (I && !I.meetsReq(it, effLv)) {
+      return { ok: false, error: `境界不足（${I.reqLabel(it)}；${slot.name}目前 L${effLv}），${it.name}已留在背包中。` };
     }
     slot.equip ||= {};
     let returned = null;
@@ -1735,7 +1853,7 @@ const fanrenDaemon = {
     this.syncPuppetEntities(p);
     this.world?.d?.ui?.push?.(p, 'puppet');
     this.world?.d?.login?.sendRoom?.(p);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch (err) { swallow('fanren.deploy', err); /* 提示為選配 */ }
     return `第 ${slot} 槽部署【${unitName}】（L${effLv}）：獨立 HP ${unitMaxHp}/${unitMaxHp}${existing ? `（替換下原先的${existing.name}${returned.length ? `，退回裝備：${returned.join('、')}` : ''}）` : ''}。${u.name === '五子同心魔' ? `五子同心魔為操縱類實體，只佔一槽；${ctrl.any ? `已以${ctrl.held.join('／')}祭煉。` : '尚未持有魔匣／魔幡或煉魔圖譜，以既有魂契暫行 deploy；尋得《五子同心魔》煉魔圖譜、魔匣或魔幡可完成祭煉加成。'}實體將在回合中自行施展五魔合擊，不屬於角色技能。` : u.id === 'quhun' ? `曲魂為人界開局常駐跟班，可 quhun upgrade 依玄骨上人劇情四階進化。` : ''}\n`;
   },
 
@@ -1778,7 +1896,7 @@ const fanrenDaemon = {
         had.push(s.kind === 'avatar' ? `【化身】${s.name}` : s.name);
         if (s.kind === 'avatar' && s.protoId) {
           this._syncAvatarSlot(p, s);
-          if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch { /* 選配 */ } }
+          if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch (err) { swallow('fanren.recall', err); /* 選配 */ } }
         } else {
           returned.push(...this._returnSlotEquip(p, s));
         }
@@ -1798,7 +1916,7 @@ const fanrenDaemon = {
     const returned = isAv ? [] : this._returnSlotEquip(p, s);
     if (isAv) {
       this._syncAvatarSlot(p, s);
-      if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch { /* 選配 */ } }
+      if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch (err) { swallow('fanren.recall', err); /* 選配 */ } }
     }
     f.slots[i] = null;
     this.syncPuppetEntities(p);
@@ -1881,7 +1999,7 @@ const fanrenDaemon = {
     }
     const old = f.pets.active;
     f.pets.active = u.name;
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('fanren.setActivePet', err); /* 提示為選配 */ }
     return `出戰靈獸已設為【${u.name}】${old && old !== u.name ? `（替換下${old}）` : ''}；同時只限 1 位。\n`;
   },
 
@@ -1905,7 +2023,7 @@ const fanrenDaemon = {
     }
     if (f.pets.sea.length >= 2) return `神識海已滿（${f.pets.sea.length}/2）；請先用 pet sea clear 或卸下其中一位，再寄宿${u.name}。\n`;
     f.pets.sea.push(u.name);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('fanren.setSeaPet', err); /* 提示為選配 */ }
     return `已將【${u.name}】寄宿神識海（${f.pets.sea.length}/2）；被動加成生效。\n`;
   },
 
@@ -1941,7 +2059,7 @@ const fanrenDaemon = {
       else if (sea.length === 0) sea.push(u.name);
       else sea.push(u.name);
       f.pets.sea = [...new Set(sea.map((x) => resolveSeaPet(x)?.name).filter(Boolean))].slice(0, 2);
-      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 選配 */ }
+      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('fanren.spirit', err); /* 選配 */ }
       return `已將【${u.name}】寄宿神識海第 ${slot} 位（${f.pets.sea.length}/2）：${f.pets.sea.join('、')}；純被動加成生效。\n`;
     }
     if (/^(unbind|卸下|解除|移除|clear|清空)$/i.test(head)) {
@@ -2014,7 +2132,7 @@ const fanrenDaemon = {
     const entry = resolveWheelEntry(id);
     if (!entry) return null;
     if (!f.fabao.owned.includes(entry.id)) f.fabao.owned.push(entry.id);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.unlockTreasure', err); /* 提示為選配 */ }
     return entry;
   },
 
@@ -2111,7 +2229,7 @@ const fanrenDaemon = {
       let extra = '';
       if (n.temper === 3) extra = ' 大庚劍陣已解鎖！';
       if (n.temper === 5) extra = ' 辟邪神雷已解鎖！';
-      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 提示為選配 */ }
+      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.fabao', err); /* 提示為選配 */ }
       return `青竹蜂雲劍溫養提升至 ${n.temper}/5（不掉落）。${extra}\n`;
     }
     if (/^(auto|自動|自动|輪轉|轮转)$/i.test(head)) {
@@ -2172,7 +2290,7 @@ const fanrenDaemon = {
       if (i < f.fabao.wheel.length) {
         const old = f.fabao.wheel[i];
         f.fabao.wheel[i] = entry.name;
-        try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 選配 */ }
+        try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.equipTreasure', err); /* 選配 */ }
         return `已將【${entry.name}】祭入法寶輪盤第 ${slot} 格${old ? `（替換下${old}）` : ''}（${f.fabao.wheel.length}/6）；依境界可同時御使 ${this.treasureStats(p).activeLimit} 件。\n`;
       }
     } else {
@@ -2180,7 +2298,7 @@ const fanrenDaemon = {
       placed = f.fabao.wheel.length + 1;
     }
     f.fabao.wheel.push(entry.name);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.equipTreasure', err); /* 選配 */ }
     return `已將【${entry.name}】祭入法寶輪盤${f.fabao.wheel.length === 6 ? '第 6 格' : ''}（${f.fabao.wheel.length}/6；本次第 ${placed} 格）；依境界可同時御使 ${this.treasureStats(p).activeLimit} 件。\n`;
   },
 
@@ -2221,7 +2339,7 @@ const fanrenDaemon = {
   hintItemAcquired(p, it) {
     if (!p?.tell || !it) return null;
     const pid = String(it.protoId || it.id || '');
-    try { this.world?.d?.renjie?.checkQuhunPrompt?.(p, pid); } catch { /* 選配 */ }
+    try { this.world?.d?.renjie?.checkQuhunPrompt?.(p, pid); } catch (err) { swallow('fanren.hintItemAcquired', err); /* 選配 */ }
     const key = shortKey(pid);
     const proto = it.proto || this.world?.protos?.get(pid) || {};
     const name = it.name || proto.name || key;
@@ -2376,7 +2494,8 @@ const fanrenDaemon = {
     const payload = this.buildPayload(p);
     const hmac = hmacSha256Hex(secret, canonicalJson(payload));
     const jade = JSON.stringify({
-      format: ASCEND_FORMAT,
+      // 純靈界的玉簡用不含舊字樣的格式名；兩種都收。
+      format: this.world.pureLingjie ? PURE_ASCEND_FORMAT : ASCEND_FORMAT,
       version: ASCEND_VERSION,
       hmac,
       payload,
@@ -2392,13 +2511,13 @@ const fanrenDaemon = {
       try { obj = JSON.parse(json); } catch { return { ok: false, error: '不是有效的飛昇玉簡 JSON。' }; }
     }
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, error: '飛昇玉簡內容格式不正確。' };
-    if (!ASCEND_FORMATS.has(obj.format)) return { ok: false, error: `飛昇玉簡格式不符（format 應為 ${ASCEND_FORMAT}）。` };
+    if (obj.format !== ASCEND_FORMAT && obj.format !== PURE_ASCEND_FORMAT) return { ok: false, error: `飛昇玉簡格式不符（format 應為 ${PURE_ASCEND_FORMAT}）。` };
     if (obj.version !== ASCEND_VERSION) return { ok: false, error: `不支援的玉簡版本：${obj.version}。` };
     if (!obj.payload || typeof obj.payload !== 'object' || Array.isArray(obj.payload)) return { ok: false, error: '飛昇玉簡缺少 payload。' };
     if (typeof obj.hmac !== 'string' || !/^[0-9a-f]+$/i.test(obj.hmac)) return { ok: false, error: '飛昇玉簡缺少有效的 HMAC。' };
     const expect = hmacSha256Hex(secret, canonicalJson(obj.payload));
     if (obj.hmac.toLowerCase() !== expect) return { ok: false, error: 'HMAC 驗證失敗：玉簡內容已被竄改，或使用了不同的密鑰。' };
-    return { ok: true, payload: obj.payload, filtered: obj.filtered || null };
+    return { ok: true, payload: migrateLeakedNames(obj.payload), filtered: obj.filtered || null };
   },
 
   inspectText(payload) {

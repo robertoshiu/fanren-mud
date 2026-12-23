@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeWorld, newChar, goto } from './helpers.js';
+import { makeWorld, newChar, goto, befriend } from './helpers.js';
 import { strip } from '../core/text.js';
 import { installXianjieWorld, XIANJIE_ROOM_COUNT, XIANJIE_GEOGRAPHY } from '../core/content/xianjie-world.js';
 import { XIANJIE_ITEMS } from '../core/content/xianjie-items.js';
@@ -299,7 +299,7 @@ test('v119 冥寒仙府現世九大事件鏈：Event 01–09 條件、獎勵、�
 
 test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門）事件解鎖、流派技能樹與反哺', async () => {
   assert.equal(XIANJIE_WOMEN.length, 4, 'v119 甘九真／陸雨晴＋v120 妙法仙尊／赤夢');
-  assert.equal(PARTNER_WOMEN.length, 49, '17 人界＋燕如嫣＋6 靈界＋4 仙界');
+  assert.equal(PARTNER_WOMEN.length, 45, '四位改為師友後的可結侶女修');
   for (const id of ['ganjiuzhen', 'luyuqing']) {
     const wm = XIANJIE_WOMAN_BY_ID[id];
     assert.ok(wm && PARTNER_WOMAN_BY_ID[id]);
@@ -317,21 +317,22 @@ test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門
   assert.match(out, /已修成《顛鳳培元功》/);
   Lw.setLevel(p, 3000);
   goto(w, p, 'w-xianjie-heitu/jiaosan-secret-room');
-  out = strip(await c.cmd('dualcult 甘九真'));
+  out = (await befriend(w, c, '甘九真'));
   assert.match(out, /劇情未達.*E1/);
-  out = strip(await c.cmd('dualcult 陸雨晴'));
+  out = (await befriend(w, c, '陸雨晴'));
   assert.match(out, /劇情未達.*E4/);
   // 完成 Event 01 → 解鎖甘九真
   Lw.setLevel(p, 3920);
   goto(w, p, 'w-xianjie-linghuan/hongyue-gongshuhong-fort');
   kill(w, p, 'w-xianjie-linghuan', 'gongshuhong', '公輸鴻', 2280);
   goto(w, p, 'w-xianjie-heitu/jiaosan-secret-room');
-  out = strip(await c.cmd('dualcult 甘九真'));
+  out = (await befriend(w, c, '甘九真'));
   assert.match(out, /已與【甘九真】.*非掌門.*流派【輪迴殿聖女】.*雙修結侶/);
   assert.equal(p.partner.roster['xj-ganjiuzhen'].mul, 1.4);
   let b = PF.bonus(p);
   assert.equal(b.tier, 5);
-  assert.equal(b.activePct, 49, '35% × 1.40（輪迴血月共鳴）');
+  assert.equal(b.activeRawPct, 49, '35% × 1.40（輪迴血月共鳴）');
+  assert.equal(b.activePct, 45, 'S-01 隨行上限');
   out = strip(await c.cmd('partner style 甘九真'));
   assert.match(out, /流派：輪迴殿聖女/);
   assert.match(out, /輪迴血月斬/);
@@ -339,13 +340,13 @@ test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門
   Lw.setLevel(p, 2520);
   goto(w, p, 'w-xianjie-beihan/beihan-palace-outer');
   kill(w, p, 'w-xianjie-beihan', 'xuehan', '血寒', 2420);
-  out = strip(await c.cmd('dualcult 陸雨晴'));
+  out = (await befriend(w, c, '陸雨晴'));
   assert.match(out, /已與【陸雨晴】.*雙修結侶/);
   assert.equal(p.partner.roster['xj-luyuqing'].mul, 1.3);
   out = strip(await c.cmd('partner style 陸雨晴'));
   assert.match(out, /冥寒冰蓮陣/);
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /仙界雙修池（10 位/);
+  assert.match(out, /仙界雙修池（9 位/);
   assert.match(out, /甘九真/);
   assert.match(out, /陸雨晴/);
   // 甘九真後備被動：天庭警戒值累積 -40%（未來 economy 以 partnerDiscount 呈現）

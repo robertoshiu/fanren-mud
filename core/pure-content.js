@@ -29,16 +29,16 @@ export function pureLingjieHelp() {
   const topicList = 'guide lingjie｜guide sects｜guide lingjie_origins｜guide lingjie_factions｜guide jingzhe｜guide wash｜guide maliang';
   const index = `{HIC}◎ fanren-mud《凡人修仙傳・靈界篇》說明 ◎{NOR}
 ${topicList}
-help lingjie      純靈界總覽、三出身、境界、168 房八板塊、六大主線
-help sects        22 大拜師勢力、師尊、99 位模擬玩家與四門師承名額
+help lingjie      純靈界總覽、三出身、境界、{STAT:lj_rooms} 房 {STAT:lj_zones} 板塊、六大主線
+help sects        靈界 {STAT:lj_sects} 派、師尊與四門師承名額（全界模擬修士 {STAT:sims} 位）
 help lingjie_origins  三種開局出身比較
 help jingzhe      驚蟄十二變、真血收集與真靈法相
 help wash         雷鳴大陸・洗靈池
 help maliang      血祭魔王馬良戰前整備與接引台
-help family       22 靈界勢力名單
+help family       靈界勢力名單
 help commands     常用指令（或直接看 help）
 輸入 help 〈指令名〉 可查看單一指令用法。`;
-  const family = `{HIY}◎ 靈界 22 大拜師勢力（同一世界可同時拜入 4 門）◎{NOR}\n`
+  const family = `{HIY}◎ 靈界 {STAT:lj_sects} 派（同一世界可同時拜入 4 門；下列為主要勢力）◎{NOR}\n`
     + LINGJIE_SECTS.map((s, i) => `  ${i + 1}. ${s.name}（${s.memberCount} 名模擬玩家）｜師尊：${s.master}｜駐地：${s.home}`).join('\n');
   const commands = `{HIY}◎ fanren-mud 常用指令 ◎{NOR}
 lingjie｜realm｜realm aura｜score｜quest｜help〈主題〉｜guide〈主題〉
@@ -53,7 +53,7 @@ travel〈靈界地標〉｜look｜kill｜dazuo｜rest｜save｜quit`;
 
 export function pureLingjieContent() {
   return {
-    zones: [], // 只有靈界八板塊；lingjie.install() 掛上 168 房。
+    zones: [], // 房間由 lingjie.install() 等掛載。
     skills: pureSkillsTable(),
     emotes: {},
     help: pureLingjieHelp(),

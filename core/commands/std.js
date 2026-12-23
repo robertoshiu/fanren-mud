@@ -2,7 +2,8 @@
 
 import { Item, Living, Player } from '../entity.js';
 import { findIn, findItem, findLiving } from '../parser.js';
-import { DIR_ALIASES, cnum } from '../text.js';
+import { DIR_ALIASES, cnum, link } from '../text.js';
+import { askTopics } from '../content/npc-dialogue.js';
 import { SLOT_NAMES } from '../daemons/move.js';
 
 function takeAll(me, from, w) {
@@ -309,9 +310,13 @@ export default [
   {
     name: 'eat', aliases: ['吃'], usage: 'eat 〈食物〉', help: '吃東西。丹藥也用 eat 服下。',
     fn(me, arg, w) {
-      const it = findIn(me.inv, arg, (o) => o instanceof Item);
+      const confirm = /\s+(?:yes|確定)$/i.test(arg);
+      const it = findIn(me.inv, confirm ? arg.replace(/\s+(?:yes|確定)$/i, '') : arg, (o) => o instanceof Item);
       if (!it) return me.tell('你身上沒有這樣東西。\n');
-      if (it.pill) return w.d.cultivate.usePill(me, it);
+      if (it.pill) {
+        me.pillConfirmed = confirm;
+        try { return w.d.cultivate.usePill(me, it); } finally { me.pillConfirmed = false; }
+      }
       if (it.type !== 'food') return me.tell(`${it.name}不能吃。\n`);
       if (me.food >= me.maxFood) return me.tell('你已經吃得很飽了。\n');
       me.food = Math.min(me.maxFood, me.food + it.food);
@@ -368,10 +373,20 @@ export default [
     },
   },
   {
-    name: 'ask', aliases: ['問'], usage: 'ask 〈對象〉 about 〈話題〉', help: '向 NPC 打聽事情。接任務、拜師前打聽都用它。',
+    name: 'ask', aliases: ['問'], usage: 'ask 〈對象〉 about 〈話題〉', help: '向 NPC 打聽事情。接任務、拜師前打聽都用它。只打 ask 〈對象〉 會列出可問的話題。',
     fn(me, arg, w) {
+      const topicLinks = (npc) => {
+        if (npc instanceof Player) return '';
+        const key = w.d.move.keyword(npc);
+        const list = askTopics(npc.ask).slice(0, 8).map((k) => link(`ask ${key} about ${k}`, `［${k}］`, 'cmd'));
+        return list.length ? `{CYN}可以問：{NOR}${list.join('　')}\n` : '';
+      };
       const m = arg.match(/^(.+?)\s+about\s+(.+)$/i) || arg.match(/^(\S+)\s+(.+)$/);
-      if (!m) return me.tell('用法：ask 〈對象〉 about 〈話題〉\n');
+      if (!m) {
+        const who = arg.trim() && findLiving(me, arg.trim());
+        const links = who && who !== me ? topicLinks(who) : '';
+        return me.tell(links || '用法：ask 〈對象〉 about 〈話題〉\n');
+      }
       const t = findLiving(me, m[1]);
       if (!t || t === me) return me.tell('這裡沒有這個人。\n');
       const topic = m[2].trim();
@@ -381,8 +396,10 @@ export default [
       if (t.unconscious > 0) return me.tell(`${t.name}昏迷不醒，沒辦法回答你。\n`);
       if (w.d.quest?.onAsk(me, t, topic)) return;
       const ans = t.answer?.(topic);
-      if (ans) return t.say(ans);
-      me.tell(`${t.name}搖搖頭，說道：「這個我不太清楚。」\n`);
+      if (ans) t.say(ans);
+      else me.tell(`${t.name}搖搖頭，說道：「這個我不太清楚。」\n`);
+      const links = topicLinks(t);
+      if (links) me.tell(links);
     },
   },
 ];

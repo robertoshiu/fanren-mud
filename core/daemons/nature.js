@@ -102,7 +102,7 @@ export default {
       ev.left = (Number(ev.left) || 0) - 1;
       if (ev.left <= 0) {
         w.state.lingchao = { active: false };
-        w.d.channel.system('{HIY}【靈潮】靈潮漸息，天地靈氣緩緩回歸平靜。{NOR}');
+        w.d.channel.system('{HIY}【靈潮】靈潮漸息，天地靈氣緩緩回歸平靜。{NOR}', { important: true });
       }
       return;
     }
@@ -114,7 +114,7 @@ export default {
     if (!w?.pureLingjie) return;
     const len = Math.max(1, Number(minutes ?? w.config?.lingchaoLastMin ?? 10));
     w.state.lingchao = { active: true, left: len };
-    w.d.channel.system(`{HIY}【靈潮】靈潮湧動！天地靈氣暴漲，接下來 ${len} 分鐘全界打坐與淬體效率額外 +30%——把握時機修練！{NOR}`);
+    w.d.channel.system(`{HIY}【靈潮】靈潮湧動！天地靈氣暴漲，接下來 ${len} 分鐘全界打坐與淬體效率額外 +30%——把握時機修練！{NOR}`, { important: true });
   },
 
   cometTick() {

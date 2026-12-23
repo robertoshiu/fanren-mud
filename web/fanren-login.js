@@ -12,7 +12,7 @@
   const api = window.FANREN_LOCAL || null;
   const reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
-  const NS = (api && api.prefix) || 'fanren-mud:';
+  const NS = api?.prefix || 'fanren-mud:';
   const SAVE_PREFIX = `${NS}p:`;
   const LAST_KEY = `${NS}last`;
   const ID_RE = /^[a-z]{3,12}$/;
@@ -72,6 +72,51 @@
   }
 
   // ---------- 存檔讀取（fanren-mud:p:<id>） ----------
+  // 'missing'｜'ok'｜'corrupt'｜'future'
+  function saveStatus(id) {
+    try { return api && typeof api.inspectSave === 'function' ? api.inspectSave(id).status : (loadSave(id) ? 'ok' : 'missing'); } catch { return 'missing'; }
+  }
+
+  function hideRecovery() {
+    if (els.recovery) els.recovery.hidden = true;
+  }
+
+  // 毀損或版本過新：列出備份與下載原始資料，任何覆寫都要玩家按下確認。
+  function showRecovery(id, note) {
+    const box = els.recovery;
+    if (!box || !api) return;
+    box.textContent = '';
+    box.append(el('p', '', note));
+    let backups = [];
+    try { backups = api.listBackups ? api.listBackups(id) : []; } catch { backups = []; }
+    for (const b of backups) {
+      if (b.status !== 'ok') continue;
+      const when = new Date(b.at).toLocaleString('zh-TW', { hour12: false });
+      const btn = el('button', 'btn btn-jade btn-sm', `還原 ${b.kind === 'daily' ? '每日' : ''}備份 ${when}${b.level ? `（L${b.level}）` : ''}`);
+      btn.type = 'button';
+      btn.addEventListener('click', () => {
+        if (!window.confirm(`用 ${when} 的備份覆蓋「${id}」目前的存檔？目前的資料會先另存為備份。`)) return;
+        try {
+          api.restoreBackup(id, b.key);
+          hideRecovery();
+          setStatus(`「${id}」已還原到 ${when}，請按「登入」。`, 'gold');
+          renderContinue();
+        } catch (e) { setStatus(`還原失敗：${e?.message || e}`, 'error'); }
+      });
+      box.append(btn);
+    }
+    if (saveStatus(id) !== 'missing' && api.downloadRaw) {
+      const raw = el('button', 'btn btn-ghost btn-sm', '下載原始資料');
+      raw.type = 'button';
+      raw.addEventListener('click', () => {
+        try { api.downloadRaw(id); } catch (e) { setStatus(`下載失敗：${e?.message || e}`, 'error'); }
+      });
+      box.append(raw);
+    }
+    if (box.children.length === 1) box.append(el('p', '', '找不到可用的備份；可下載原始資料，或從先前匯出的檔案「匯入存檔」。'));
+    box.hidden = false;
+  }
+
   function loadSave(id) {
     try {
       const text = localStorage.getItem(SAVE_PREFIX + id);
@@ -83,42 +128,6 @@
     }
   }
 
-  // missing／ok／corrupt／newer。毀損的存檔不得當成「沒有存檔」，否則玩家會照指示重新註冊而蓋掉它。
-  function saveState(id) {
-    try {
-      const info = api && api.inspectSave ? api.inspectSave(id) : null;
-      if (info) return info;
-      const raw = localStorage.getItem(SAVE_PREFIX + id);
-      return { state: !raw ? 'missing' : loadSave(id) ? 'ok' : 'corrupt', backups: [] };
-    } catch {
-      return { state: 'missing', backups: [] };
-    }
-  }
-
-  function showRescue(id, info) {
-    const newer = info.state === 'newer';
-    setStatus(newer
-      ? `「${id}」的存檔由較新版本建立，這個版本無法開啟，也不會改動它。請更新遊戲檔案後再登入。`
-      : `「${id}」的存檔已毀損，資料仍保留在瀏覽器中。${info.backups.length ? '可以還原備份，或先下載原始資料。' : '沒有可用的備份；請下載原始資料，或匯入先前匯出的存檔。'}`, 'error');
-    const row = el('span', 'rescue-actions');
-    const button = (label, fn) => {
-      const b = el('button', 'btn btn-ghost', label);
-      b.type = 'button';
-      b.addEventListener('click', fn);
-      row.append(b);
-    };
-    if (!newer && info.backups.length) {
-      const d = new Date(info.backups[0].at);
-      button(`還原備份（${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}）`, () => {
-        const res = api.restoreBackup(id);
-        if (res.ok) loginExisting(id);
-        else setStatus(res.error, 'error');
-      });
-    }
-    if (api && api.downloadRawSave) button('下載原始資料', () => { try { api.downloadRawSave(id); } catch (e) { setStatus(e.message, 'error'); } });
-    els.status.append(row);
-  }
-
   function readSaves() {
     const list = [];
     try {
@@ -128,7 +137,8 @@
         const id = key.slice(SAVE_PREFIX.length);
         if (!ID_RE.test(id)) continue;
         const data = loadSave(id);
-        if (!data || data.ghost) continue;
+        if (!data) { list.push({ id, data: {}, broken: true }); continue; }
+        if (data.ghost) continue;
         list.push({ id, data });
       }
     } catch {
@@ -239,6 +249,17 @@
     els.banner.hidden = saves.length === 0;
     if (!saves.length) return;
     for (const s of saves) {
+      if (s.broken) {
+        const bad = el('article', 'continue-card');
+        const head = el('div', 'continue-id');
+        head.append(el('strong', '', `道號 ${s.id}`), el('span', 'code', '存檔毀損'));
+        const fix = el('button', 'btn btn-ghost btn-sm continue-go', '搶救存檔');
+        fix.type = 'button';
+        fix.addEventListener('click', () => showRecovery(s.id, `「${s.id}」的存檔無法讀取，原始資料原封不動。`));
+        bad.append(head, fix);
+        els.continueList.append(bad);
+        continue;
+      }
       const info = describeSave(s.id, s.data);
       const card = el('article', 'continue-card');
       const head = el('div', 'continue-id');
@@ -374,13 +395,18 @@
       return;
     }
     markInvalid(els.idInput, false);
-    const info = saveState(id);
-    if (info.state === 'corrupt' || info.state === 'newer') {
-      showRescue(id, info);
-      if (els.idInput) els.idInput.focus();
+    hideRecovery();
+    const status = saveStatus(id);
+    if (status === 'corrupt') {
+      setStatus(`「${id}」的存檔毀損，已停用同名註冊，原始資料原封不動。`, 'error');
+      showRecovery(id, '可以還原備份，或先下載原始資料留底。');
       return;
     }
-    if (info.state === 'missing') {
+    if (status === 'future') {
+      setStatus(`「${id}」的存檔由較新版本建立，請重新整理頁面更新遊戲後再登入。`, 'error');
+      return;
+    }
+    if (status === 'missing') {
       setStatus(`查無「${id}」的存檔；請按「註冊新角色」建立新檔，或按「一鍵遊客試玩」。`, 'error');
       if (els.idInput) els.idInput.focus();
       return;
@@ -404,12 +430,14 @@
       return;
     }
     markInvalid(els.idInput, false);
-    const info = saveState(id);
-    if (info.state === 'corrupt' || info.state === 'newer') {
-      showRescue(id, info);
+    hideRecovery();
+    const status = saveStatus(id);
+    if (status === 'corrupt') {
+      setStatus(`道號「${id}」有一份毀損的存檔，不能用同名註冊；請先搶救或換一個道號。`, 'error');
+      showRecovery(id, '可以還原備份，或先下載原始資料留底。');
       return;
     }
-    if (info.state === 'ok') {
+    if (status !== 'missing') {
       setStatus(`道號「${id}」已有存檔，既有角色不會被覆蓋；請直接「登入」，或換一個新道號。`, 'error');
       if (els.idInput) els.idInput.focus();
       return;
@@ -452,7 +480,7 @@
     do {
       id = 'youke' + randomLetters(3);
       guard++;
-    } while (saveState(id).state !== 'missing' && guard < 50);
+    } while (saveStatus(id) !== 'missing' && guard < 50);
     const name = randomGuestName();
     if (els.idInput) els.idInput.value = id;
     if (els.nameInput) els.nameInput.value = name;
@@ -569,9 +597,16 @@
     }
     if (els.idInput) {
       els.idInput.addEventListener('input', () => {
-        const clean = els.idInput.value.toLowerCase().replace(/[^a-z]/g, '').slice(0, 12);
-        if (els.idInput.value !== clean) els.idInput.value = clean;
-        markInvalid(els.idInput, false);
+        // U-11：不偷偷刪字，改成當場說明。
+        const value = els.idInput.value;
+        const bad = /[^a-zA-Z]/.test(value);
+        markInvalid(els.idInput, bad);
+        const hint = document.getElementById('acct-hint');
+        if (hint) {
+          hint.dataset.base ||= hint.textContent;
+          hint.textContent = bad ? '只能使用英文字母（a–z），請移除其他字元。' : hint.dataset.base;
+          hint.classList.toggle('bad', bad);
+        }
       });
     }
     if (els.registerBtn) els.registerBtn.addEventListener('click', startCreate);
@@ -613,6 +648,20 @@
     if (els.rootSel) els.rootSel.addEventListener('change', () => { updateAscendLabel(); });
   }
 
+  function bindSaveTools() {
+    // 匯入沿用遊戲內同一個檔案選取流程（#save-file 由 client.js 處理驗證與覆蓋確認）。
+    els.importBtn?.addEventListener('click', () => document.getElementById('save-file')?.click());
+    els.restoreBtn?.addEventListener('click', () => {
+      const id = String(els.idInput?.value || '').trim().toLowerCase();
+      if (!ID_RE.test(id)) {
+        setStatus('請先在帳號列填入要還原的道號。', 'error');
+        els.idInput?.focus();
+        return;
+      }
+      showRecovery(id, `「${id}」的備份（還原前會先詢問）：`);
+    });
+  }
+
   function bindIdentity() {
     if (els.ascendBtn) els.ascendBtn.addEventListener('click', startCreate);
     if (els.form) {
@@ -640,6 +689,9 @@
     els.loginBtn = document.getElementById('btn-login');
     els.registerBtn = document.getElementById('btn-register');
     els.guestBtn = document.getElementById('btn-guest');
+    els.importBtn = document.getElementById('btn-import-save');
+    els.restoreBtn = document.getElementById('btn-restore-backup');
+    els.recovery = document.getElementById('save-recovery');
     els.status = document.getElementById('login-status');
     els.banner = document.getElementById('save-continue-banner');
     els.continueList = document.getElementById('continue-list');
@@ -1623,6 +1675,7 @@
     bindAccount();
     bindCards();
     bindIdentity();
+    bindSaveTools();
     syncRootRow();
     sky = createSky(document.getElementById('sky-canvas'), stage);
     selectRealm('renjie');

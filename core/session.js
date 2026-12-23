@@ -1,10 +1,12 @@
 // 連線狀態機：登入 → 建角 → 遊戲中。conn 介面：send(text)、data(type,obj)、echo(on)、close()。
 
+import { migrateSave } from './save-schema.js';
 import { Player } from './entity.js';
 import { execute } from './parser.js';
 import { ORIGINS } from './realms.js';
 import { sanitizeInput, forScreenReader } from './text.js';
-import { pureLingjieText } from './pure-language.js';
+import { pureLingjieText, hideCodes } from './pure-language.js';
+import { fillStats } from './stats.js';
 
 const BANNER = `
 {HIY}            ★　星　團　群　俠　錄　★{NOR}
@@ -46,7 +48,8 @@ export class Session {
 
   write(text) {
     if (this.closed) return;
-    if (this.world?.pureLingjie) text = pureLingjieText(text);
+    if (this.world) text = fillStats(this.world, text);
+    if (this.world?.pureLingjie) text = hideCodes(this.world, pureLingjieText(text));
     this.conn.send(this.player?.settings?.screenreader ? forScreenReader(text) : text);
   }
 
@@ -90,7 +93,7 @@ export class Session {
             data = await w.storage.loadPlayer(id);
           } catch (e) {
             w.log('讀檔失敗', id, e?.message || e);
-            this.write(`{HIR}${e?.code ? `${e.message}為了保護資料，暫時無法登入。請回到登入頁還原備份或匯入存檔。` : '這個角色的存檔讀取失敗，為了保護資料暫時無法登入，請聯絡巫師。'}{NOR}\n`);
+            this.write('{HIR}這個角色的存檔讀取失敗，為了保護資料暫時無法登入，請聯絡巫師。{NOR}\n');
             return this.close();
           }
         }
@@ -336,10 +339,12 @@ export class Session {
     }
     let p;
     try {
-      p = Player.fromJSON(w, this.tmp.data);
+      p = Player.fromJSON(w, migrateSave(this.tmp.data));
     } catch (e) {
       w.log('讀檔失敗', id, e?.stack || e);
-      this.write('{HIR}你的存檔讀取失敗，請聯絡巫師。{NOR}\n');
+      this.write(e?.status === 'future'
+        ? '{HIR}這個角色的存檔由較新版本建立，為了保護資料不載入。請更新遊戲（重新整理頁面）後再登入。{NOR}\n'
+        : '{HIR}你的存檔讀取失敗，原始資料原封不動。請在登入頁還原備份或下載原始資料。{NOR}\n');
       return this.close();
     }
     this.tmp = {};

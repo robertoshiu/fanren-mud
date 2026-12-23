@@ -1,9 +1,11 @@
 // UI_D：網頁客戶端面板的結構化資料（背包、武功、任務、商店、區域地圖）。
 // 每次指令後與心跳時比對內容簽章，有變動才推送；格式見 docs/client-protocol.md。
 
+import { swallow } from '../optional.js';
 import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
 import { REALMS, SECT_TOTAL_SLOTS } from '../realms.js';
+import { isInnerStock } from '../content/sanjie-economy.js';
 import { LINGJIE_FLOOR_NAMES, LINGJIE_OVERVIEW_LABELS } from '../content/lingjie-v22-geo.js';
 import { LINGJIE_BLOCKS } from '../content/lingjie-sects.js';
 import { RENJIE_ZONE_META } from '../content/renjie-sects.js';
@@ -65,7 +67,7 @@ function shopKind(it) {
 function gearTierLabel(proto) {
   if (!proto?.weapon && !proto?.armor) return null;
   const t = SANJIE_GEAR_TIER_BY_KEY[proto.tierKey];
-  if (t) return `${t.realm}階（L${t.min}–${t.max}）`;
+  if (t) return t.plane === 'xianjie' ? `${t.realm}階` : `${t.realm}階（L${t.min}–${t.max}）`;
   if (proto.tierKey === 't0') return '凡階';
   const band = String(proto.id || '').match(/lj-gear-([a-z_]+)-/)?.[1];
   const hit = band && LINGJIE_GEAR_BANDS.find((b) => b.key === band);
@@ -74,7 +76,7 @@ function gearTierLabel(proto) {
 
 function planeOfPlayerIn(p, world = null) {
   let zone = '';
-  try { zone = p?.room?.()?.zone || ''; } catch { zone = ''; }
+  try { zone = p?.room?.()?.zone || ''; } catch (err) { swallow('ui.planeOfPlayerIn', err); zone = ''; }
   // v141 身處隨身空間時，以進入前的外部房間判定位面。
   if (zone === POCKET_ZONE_ID) zone = String(p?.pocket?.returnRoom || '').split('/')[0];
   const zp = planeOfZone(zone);
@@ -140,7 +142,6 @@ export default {
       if (canStore && !it.equipped) actions.push('store');
       if (!it.equipped) actions.push('give');
       if (smith && I.isGear(it) && (it.plus || 0) < 10) actions.push('enhance');
-      const need = I ? I.reqRealm(it) : 0;
       const isTemperMat = !it.equipped && !it.weapon && !it.armor && !it.fabao && !!(it.temperValue || /藥散|妖血|天雷晶|淬體|仙元石碎塊/.test(it.name || ''));
       actions.push('keep');
       return {
@@ -156,8 +157,8 @@ export default {
         value: it.value || 0,
         weight: it.weight || 0,
         quest,
-        req: need ? REALMS[need].name : null,
-        reqOk: !need || (p.realm || 0) >= need,
+        req: I?.reqLabel(it)?.replace(/^需/, '') || null,
+        reqOk: !I || (!it.weapon && !it.armor) || !I.canEquip(p, it),
         stats: I ? I.stats(it) : '',
         actions,
       };
@@ -311,7 +312,10 @@ export default {
     const w = this.world;
     const st = p.quests?.renjieLines?.[chapter.id] || {};
     return [
-      ...(chapter.rooms || []).map((rid) => ({ type: 'room', id: rid, name: w.room(rid)?.name || rid, done: !!st.rooms?.[rid] })),
+      ...(chapter.rooms || []).map((rid) => ({
+        type: 'room', id: rid, done: !!st.rooms?.[rid],
+        name: `${w.room(rid)?.name || rid}${chapter.midGift?.room === rid ? `（中途獎勵：${w.protos.get(chapter.midGift.item)?.name || '丹藥'}）` : ''}`,
+      })),
       ...(chapter.kills || []).map((kid) => ({ type: 'kill', id: kid, name: w.protos.get(kid)?.name || kid, done: Number(st.kills?.[kid]) >= 1 })),
     ];
   },
@@ -362,7 +366,7 @@ export default {
     const xs = w.d.xianstory;
     const groups = xs?.groupProgress?.(p) || null;
     const st = xs?.progress?.(p) || null;
-    const earlySnap = (() => { try { return w.d.quest?.xianjieEarlyEnsure?.(p) || null; } catch { return null; } })();
+    const earlySnap = (() => { try { return w.d.quest?.xianjieEarlyEnsure?.(p) || null; } catch (err) { swallow('ui.xianjieMainEntries', err); return null; } })();
     const defaultZones = { xiuluo: 'w-xianjie-huijie', jinyuan: 'w-xianjie-jinyuan', taisui: 'w-xianjie-taisui' };
     const out = [];
     // v125/v126 仙界前期主線（L2027–L2779 真仙初期）：XIANJIE_EARLY_MAINLINE 六章，
@@ -379,7 +383,9 @@ export default {
       const stepTotal = steps.length;
       const nextStep = !doneCh ? (fromSnap?.steps || []).find((s) => !s.done) || null : null;
       const nextText = nextStep ? `下一步：${nextStep.desc || nextStep.hint || `步驟${nextStep.index || 1}`}` : '';
+      const travel = !doneCh && out.every((e) => e.done) ? (nextStep?.room || ch.room) : null;
       out.push({
+        ...(travel && w.room(travel) ? { travel, travelName: w.room(travel).name } : {}),
         done: doneCh, kind: 'main', world: this.worldOf(chZone), chapter: `第${ch.chapter || '?'}章`,
         title: `仙界前期主線・第${ch.chapter || '?'}章：${ch.label || ch.name || ch.id}（${ch.levels || 'L2027+'}）`,
         step: stepTotal ? (doneCh ? stepTotal : stepDone) : null, total: stepTotal || null,
@@ -419,7 +425,7 @@ export default {
     // v126：冥寒仙府現世九大事件（v119）排在三大劇情高潮之後，與 travel quest 第二階段順序一致。
     const mhEventsDone = (() => {
       if (p.fanren?.xianjie?.minghan?.events) return p.fanren.xianjie.minghan.events;
-      try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch { return {}; }
+      try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch (err) { swallow('ui.xianjieMainEntries', err); return {}; }
     })();
     if (MINGHAN_EVENTS.length) {
       const mhTotal = MINGHAN_EVENTS.length;
@@ -529,7 +535,7 @@ export default {
     let canTravel = false;
     try {
       canTravel = !!w.d.nav?.questRoom(p);
-    } catch {
+    } catch (err) { swallow('ui.quest', err);
       canTravel = false;
     }
     // 任務本身已經列在上面，「下一步」挑別的建議（學武功、突破、去哪裡練功……）
@@ -551,7 +557,7 @@ export default {
     if (R?.entryGuide) {
       const basePush = entries.push.bind(entries);
       entries.push = (...items) => basePush(...items.map((it) => {
-        try { return R.entryGuide(p, it); } catch { return it; }
+        try { return R.entryGuide(p, it); } catch (err) { swallow('ui.quest', err); return it; }
       }));
     }
     return { entries, done, worlds: this.questWorlds(p), here: this.worldOf(p.room()?.zone), canTravel, next: tips.find((t) => !/^①/.test(t)) || null };
@@ -649,8 +655,9 @@ export default {
           stats: it && I ? I.stats(it) : '', req: need ? REALMS[need].name : null,
           kind: shopKind(proto),
           tier: gearTierLabel(proto),
-          reqText: gear ? (need ? `需${REALMS[need].name}` : '凡人可用') : (need ? `需${REALMS[need].name}` : null),
-          reqOk: !need || !it || !I.canEquip(p, it),
+          reqText: (it && I ? I.reqLabel(it) : null) || (gear ? '凡人可用' : null),
+          reqOk: !it || !I.canEquip(p, it),
+          inner: this.world.pureLingjie ? isInnerStock(this.world.d.leveling?.levelOf?.(p) || 1, proto) : false,
         };
       })
       .filter(Boolean);
@@ -679,14 +686,32 @@ export default {
       };
       const short = kind === 'lingjie' ? (LINGJIE_OVERVIEW_LABELS[z.id] || b.name) : b.name;
       const box = { x: (index % cols) * (boxW + gap), y: Math.floor(index / cols) * (boxH + gap), w: boxW, h: boxH };
-      blocks.push({ id: z.id, index: index++, name: b.name, short, levels: b.levels, roomCount: list.length, bounds, box });
+      // M-06：依原作方位排格，並給「前往」用的入口房（優先安全房或傳送房）。
+      const c = b.center || b.coords || [0, 0];
+      const gate = list.find((r) => r.has?.('safe') && (r.portals || []).length) || list.find((r) => r.has?.('safe')) || list[0];
+      blocks.push({ id: z.id, index: index++, name: b.name, short, levels: b.levels, roomCount: list.length, bounds, box, center: [Number(c[0]) || 0, Number(c[1]) || 0], entry: gate.name });
       const us = rankScale(list.map((r) => Number(r.x)));
       const vs = rankScale(list.map((r) => Number(r.y)));
       for (const r of list) rooms.push({ id: r.id, zone: r.id.split('/')[0], name: r.name, x: r.x, y: r.y, z: r.z || 0, u: us.get(Number(r.x)), v: vs.get(Number(r.y)) });
     }
     if (!blocks.length) return null;
     const title = SANJIE_OVERVIEW_TITLES[kind] || '板塊總覽圖';
-    const data = { title, kind, blocks, rooms, layout: { ...OVERVIEW_LAYOUT } };
+    // 板塊之間的步行邊界與傳送連線。
+    const ids = new Set(blocks.map((b) => b.id));
+    const links = new Map();
+    const link = (a, b, key) => {
+      if (a === b || !ids.has(a) || !ids.has(b)) return;
+      const id = [a, b].sort().join('|');
+      if (!links.has(id)) links.set(id, { a: id.split('|')[0], b: id.split('|')[1], walk: false, portal: false });
+      links.get(id)[key] = true;
+    };
+    for (const b of blocks) {
+      for (const r of w.zones.get(b.id).rooms) {
+        for (const to of Object.values(r.exits || {})) link(b.id, w.room(to)?.zone, 'walk');
+        for (const po of r.portals || []) link(b.id, w.room(po.to)?.zone, 'portal');
+      }
+    }
+    const data = { title, kind, blocks, rooms, links: [...links.values()], layout: { ...OVERVIEW_LAYOUT } };
     return this.withPocket(data, player);
   },
   lingjieOverview(player = null) { return this.overviewBlocks('lingjie', player); },
@@ -893,7 +918,7 @@ export default {
     let targets = new Set();
     try {
       targets = w.d.require?.questTargetRooms?.(player) || new Set();
-    } catch {
+    } catch (err) { swallow('ui.zoneMapDynamic', err);
       targets = new Set();
     }
     const S = w.d.service;
@@ -1025,7 +1050,7 @@ export default {
       return {
         key: `@${it.uid}`, name: it.name,
         slot: it.weapon ? 'weapon' : (it.armor?.slot || 'body'),
-        reqRealm: need, reqName: need ? REALMS[need]?.name || '' : '',
+        reqRealm: need, reqName: I?.reqLabel(it)?.replace(/^需/, '') || '',
         stats: I ? I.stats(it) : '',
       };
     });
@@ -1165,7 +1190,7 @@ export default {
       return {
         key: `@${it.uid}`, name: it.name,
         slot: it.weapon ? 'weapon' : (it.armor?.slot || 'body'),
-        reqRealm: need, reqName: need ? REALMS[need]?.name || '' : '',
+        reqRealm: need, reqName: I?.reqLabel(it)?.replace(/^需/, '') || '',
         stats: I ? I.stats(it) : '',
       };
     });
@@ -1248,7 +1273,7 @@ export default {
         hasFiveElements: !!effRoots?.hasFiveElements,
         missingFive: effRoots?.missingFive || [],
       },
-      formation: p?.fanren?.formation || null,
+      formation: this.world.d.fanren?.deployedUnitIds?.(p)?.includes('mojing') ? this.world.d.fanren.puppetFormation(p) : null,
       inCombat: !!p.isFighting?.(),
     };
   },
@@ -1329,7 +1354,7 @@ export default {
       let data;
       try {
         data = this.build(p, panel);
-      } catch (e) {
+      } catch (e) { swallow('ui.push', e);
         this.world.log('ui 面板錯誤', panel, e?.stack || e);
         continue;
       }

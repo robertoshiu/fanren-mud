@@ -1,5 +1,6 @@
 // LOGIN_D：新角色初始化、進入遊戲、斷線、重連、離開、存檔、狀態列資料。
 
+import { swallow } from '../optional.js';
 import { REALMS } from '../realms.js';
 import { fanrenStageOf } from '../fanren-realms.js';
 import { RENJIE_SKILL_MIGRATION } from '../content/renjie-arts.js';
@@ -159,13 +160,13 @@ export default {
     const needLingjie = !!p?.fanren?.lingjie?.active || originPlane === 'lingjie' || hintPlanes.has('lingjie')
       || (!originPlane && lv >= 987) || lv >= 2027 || xianState;
     if (needLingjie && !w.lingjieInstalled) {
-      try { LJ?.install?.(); } catch { /* 掛載失敗時仍容許舊區登入 */ }
+      LJ?.install?.();
     }
     if ((originPlane === 'renjie' || hintPlanes.has('renjie')) && !w.renjieInstalled) {
-      try { LJ?.installRenjie?.(); } catch { /* 人界掛載失敗時退回可用位面 */ }
+      LJ?.installRenjie?.();
     }
     if ((originPlane === 'xianjie' || hintPlanes.has('xianjie') || lv >= 2027 || xianState) && !w.xianjieInstalled) {
-      try { LJ?.installXianjie?.(); } catch { /* 仙界掛載失敗時退回可用位面 */ }
+      LJ?.installXianjie?.();
     }
     session.attach(p);
     w.addPlayer(p);
@@ -232,18 +233,25 @@ export default {
     w.d.partner?.syncEntities?.(p);
     w.d.social?.onLogin(p);
     w.d.social?.notifyFriends(p, true);
+    const overTier = w.d.items?.returnOverTierGear?.(p) || [];
+    if (overTier.length) p.tell(`{YEL}境界不足以駕馭，已收回背包：${overTier.join('、')}。{NOR}\n`);
     if (p.unequipped?.length) {
       p.tell(`{YEL}裝備有了境界需求，你的修為還駕馭不了${p.unequipped.join('、')}，先收進背包了。（help items）{NOR}\n`);
       p.unequipped = null;
     }
-    if (p.settings?.screenreader || p.settings?.allnews) session.data('mode', { screenreader: !!p.settings.screenreader, allnews: !!p.settings.allnews });
+    if (p.settings?.screenreader) session.data('mode', { screenreader: true });
     w.d.quest?.onLogin(p, isNew);
+    // S-09：登入時就在章節指定房間（含開局落腳處）要直接結算，不必走出去再走回來。
+    try { if (w.pureLingjie && p.room?.()) w.d.xianstory?.onEnter?.(p, p.room()); } catch (e) { swallow('login.enter', e); w.log?.(`xianstory onLogin: ${e.message}`); }
+    // U-13：開局訊息收尾只給一件要做的事。
+    if (isNew && w.pureLingjie && w.d.service?.nextAction) p.tell(`{HIG}▶ 現在就做：{NOR}${w.d.service.nextAction(p)}\n`);
     if (isNew) {
-      w.d.channel?.system(hereLabel
-        ? `{HIG}【${hereLabel}】新人 ${p.name}(${p.id}) 踏上${hereLabel}修仙路。{NOR}`
-        : (w.pureLingjie
-          ? `{HIG}【靈界】新人 ${p.name}(${p.id}) 踏上靈界修仙路。{NOR}`
-          : `{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在德爾塔・貝倫，大家多多照顧！{NOR}`));
+      // 單機版只有自己，不必向自己廣播「新人」。
+      if (!w.pureLingjie) {
+        w.d.channel?.system(hereLabel
+          ? `{HIG}【${hereLabel}】新人 ${p.name}(${p.id}) 踏上${hereLabel}修仙路。{NOR}`
+          : `{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在德爾塔・貝倫，大家多多照顧！{NOR}`);
+      }
       await this.save(p);
     }
     // v101：舊存檔武功落後於已落地等級時，登入自動補齊基本功／已激發特殊功，不必重載。
@@ -254,13 +262,13 @@ export default {
     // v106：既有存檔登入即套用主等級的氣血／精神成長與丹田基礎上限。
     if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.syncVitalsToLevel?.(p, p.level);
     // v111：舊存檔 p.level 與 p.realm 脫鉤（如 L216 卻是凡人 0 階）登入自動校準，裝備門檻與顯示一致。
-    try { if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }
-    try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch { /* 原著劇情同步為選配 */ }
+    try { if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.calibrateRealm?.(p); } catch (err) { swallow('login.enter', err); /* 選配 */ }
+    try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch (err) { swallow('login.enter', err); /* 原著劇情同步為選配 */ }
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
     if (isNew && String(p.origin).startsWith('fanren-') && w.d.guide?.onEnterRoom) {
-      try { w.d.guide.onEnterRoom(p, room); } catch { /* 提示失敗不影響登入 */ }
+      try { w.d.guide.onEnterRoom(p, room); } catch (err) { swallow('login.enter', err); /* 提示失敗不影響登入 */ }
     }
   },
 
@@ -277,8 +285,8 @@ export default {
     }
     p.room()?.broadcast(`${p.name}重新連線回來了。\n`, p);
     if (p.level != null && Number.isFinite(Number(p.level))) {
-      try { w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }
-      try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch { /* 原著劇情同步為選配 */ }
+      try { w.d.leveling?.calibrateRealm?.(p); } catch (err) { swallow('login.reconnect', err); /* 選配 */ }
+      try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch (err) { swallow('login.reconnect', err); /* 原著劇情同步為選配 */ }
     }
     w.d.fanren?.syncPuppetEntities?.(p);
     w.d.partner?.syncEntities?.(p);
@@ -330,6 +338,7 @@ export default {
     }
   },
 
+  // 回傳是否寫入成功；失敗時畫面常駐警示，恢復寫入後解除。
   async save(p) {
     const w = this.world;
     try {
@@ -338,10 +347,17 @@ export default {
         name: p.name, exp: p.exp, realm: p.realm, wealth: p.gold + p.bank, fame: p.fame,
         family: p.family, kills: p.kills, tower: p.tower || 0,
       };
+      if (p.saveFailed) {
+        p.saveFailed = false;
+        p.session?.conn?.data?.('save', { ok: true });
+      }
       return true;
     } catch (e) {
       w.log('存檔失敗', p.id, e?.stack || e);
-      p.tell(`{HIR}存檔失敗，剛才的進度還沒有保存。${e?.code ? e.message : '請通知巫師。'}{NOR}\n`);
+      const why = e?.status === 'readonly' ? `存檔失敗：${e.message}。` : `存檔失敗：${e?.message || e}。請立刻匯出存檔保住進度。`;
+      p.saveFailed = true;
+      p.tell(`{HIR}${why}{NOR}\n`);
+      p.session?.conn?.data?.('save', { ok: false, error: why });
       return false;
     }
   },
@@ -368,7 +384,10 @@ export default {
       name: p.name, hp: p.hp, maxHp: p.maxHp, jing: p.jing, maxJing: p.maxJing,
       neili: p.neili, maxNeili: p.maxNeili, food: p.food, maxFood: p.maxFood, water: p.water, maxWater: p.maxWater,
       exp: p.exp, pot: p.pot, gold: p.gold, realm: fanrenStageOf(level), power: level,
+      cultivation: w.pureLingjie ? Math.floor(p.cultivation || 0) : null,
+      atCap: w.pureLingjie ? level >= (w.d.leveling?.currentCapFor?.(p, level) || Infinity) : false,
       body,
+      feedAll: !!p.settings?.feedAll,
       lingchao: w.pureLingjie ? { active: !!w.d.nature?.lingchaoActive?.(), left: w.state.lingchao?.left || 0, bonus: w.d.nature?.lingchaoBonus?.() || 1 } : null,
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
@@ -418,12 +437,18 @@ export default {
     }
     p.session.data('room', {
       id: room.id, num: this.roomNum(room.id), name: room.name, zone: w.zones.get(room.zone)?.name, area: room.zone,
+      quick: w.pureLingjie ? S?.quickContext?.(p, room) || null : null,
       block: w.d.ui?.worldOf?.(room.zone) || null,
       safe: !!room.has?.('safe'),
       exits: Object.keys(room.exits),
       exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
       danger: S?.exitDangers(p, room) || {},
       portals,
+      // S-06：飛昇裂隙、接引台、區域古陣等出口（跨位面者 to 為 null）。
+      gates: (room.gates || []).map((g) => ({
+        to: g.to || null, plane: g.plane || null, label: g.label,
+        name: g.plane ? g.label : w.room(g.to)?.name || g.to, cmd: `portal ${g.plane || g.to}`,
+      })),
       companions,
       ...(p.session.conn.gfx && w.d.view ? { scene: w.d.view.scene(p) } : {}),
     });

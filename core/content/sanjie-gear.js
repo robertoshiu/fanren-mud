@@ -4,7 +4,7 @@
 // 靈界沿用既有 LINGJIE_GEAR 七境界帶 70 件；另補靈界補氣丹「靈元丹」供掉落與補藥分流。
 // 本檔不 import 任何入口（fanren-index／index），可安全被 sim.js／combat.js／入口共用。
 
-import { LINGJIE_GEAR, lingjieGearBand } from './lingjie-gear.js';
+import { LINGJIE_GEAR, LINGJIE_GEAR_BANDS, lingjieGearBand } from './lingjie-gear.js';
 
 export const SANJIE_GEAR_ZONE = 'sanjie-gear';
 
@@ -29,7 +29,7 @@ const TIER_SPECS = Object.freeze([
   // ── 人界 5 階 ──
   Object.freeze({
     key: 'rj-t1', plane: 'renjie', tier: 1, band: 'T1', realm: '凡人／練氣', min: 1, max: 229,
-    dmg: Object.freeze([16, 32]), ac: Object.freeze([8, 14]), value: 9000,
+    dmg: Object.freeze([16, 32]), ac: Object.freeze([8, 14]), value: 3000,
     weapons: Object.freeze([
       Object.freeze(['sword', '青鋒鐵劍', 20]),
       Object.freeze(['blade', '百鍊靈刀', 26]),
@@ -47,7 +47,7 @@ const TIER_SPECS = Object.freeze([
   }),
   Object.freeze({
     key: 'rj-t2', plane: 'renjie', tier: 2, band: 'T2', realm: '築基', min: 230, max: 458,
-    dmg: Object.freeze([38, 65]), ac: Object.freeze([16, 24]), value: 60000,
+    dmg: Object.freeze([38, 65]), ac: Object.freeze([16, 24]), value: 35000,
     weapons: Object.freeze([
       Object.freeze(['sword', '玄鐵飛劍', 44]),
       Object.freeze(['blade', '霜鋒長刀', 50]),
@@ -65,7 +65,7 @@ const TIER_SPECS = Object.freeze([
   }),
   Object.freeze({
     key: 'rj-t3', plane: 'renjie', tier: 3, band: 'T3', realm: '金丹', min: 459, max: 665,
-    dmg: Object.freeze([75, 115]), ac: Object.freeze([26, 36]), value: 400000,
+    dmg: Object.freeze([75, 115]), ac: Object.freeze([26, 36]), value: 70000,
     weapons: Object.freeze([
       Object.freeze(['sword', '金雷竹劍', 85]),
       Object.freeze(['blade', '烏龍魔刀', 92]),
@@ -83,7 +83,7 @@ const TIER_SPECS = Object.freeze([
   }),
   Object.freeze({
     key: 'rj-t4', plane: 'renjie', tier: 4, band: 'T4', realm: '元嬰', min: 666, max: 986,
-    dmg: Object.freeze([125, 175]), ac: Object.freeze([38, 50]), value: 2400000,
+    dmg: Object.freeze([125, 175]), ac: Object.freeze([38, 50]), value: 100000,
     weapons: Object.freeze([
       Object.freeze(['sword', '古寶青元劍', 135]),
       Object.freeze(['blade', '古寶血魔刃', 150]),
@@ -101,7 +101,7 @@ const TIER_SPECS = Object.freeze([
   }),
   Object.freeze({
     key: 'rj-t5', plane: 'renjie', tier: 5, band: 'T5', realm: '化神', min: 987, max: 1050,
-    dmg: Object.freeze([185, 230]), ac: Object.freeze([52, 64]), value: 12000000,
+    dmg: Object.freeze([185, 230]), ac: Object.freeze([52, 64]), value: 150000,
     weapons: Object.freeze([
       Object.freeze(['sword', '化神玄天劍', 205]),
       Object.freeze(['blade', '仿製靈寶玄天刃', 215]),
@@ -120,7 +120,7 @@ const TIER_SPECS = Object.freeze([
   // ── 仙界 5 階 ──
   Object.freeze({
     key: 'x1', plane: 'xianjie', tier: 1, band: 'X1', realm: '真仙', min: 2027, max: 2600,
-    dmg: Object.freeze([260, 420]), ac: Object.freeze([56, 70]), value: 9000000,
+    dmg: Object.freeze([260, 420]), ac: Object.freeze([56, 70]), value: 310000,
     weapons: Object.freeze([
       Object.freeze(['sword', '青竹蜂雲劍（真仙）', 300]),
       Object.freeze(['blade', '真仙斬魔刃', 320]),
@@ -138,7 +138,7 @@ const TIER_SPECS = Object.freeze([
   }),
   Object.freeze({
     key: 'x2', plane: 'xianjie', tier: 2, band: 'X2', realm: '金仙', min: 2601, max: 3200,
-    dmg: Object.freeze([460, 680]), ac: Object.freeze([74, 92]), value: 24000000,
+    dmg: Object.freeze([460, 680]), ac: Object.freeze([74, 92]), value: 360000,
     weapons: Object.freeze([
       Object.freeze(['sword', '冥寒玄冰劍', 520]),
       Object.freeze(['blade', '金仙破空刃', 560]),
@@ -156,7 +156,7 @@ const TIER_SPECS = Object.freeze([
   }),
   Object.freeze({
     key: 'x3', plane: 'xianjie', tier: 3, band: 'X3', realm: '太乙', min: 3201, max: 3700,
-    dmg: Object.freeze([720, 920]), ac: Object.freeze([96, 118]), value: 60000000,
+    dmg: Object.freeze([720, 920]), ac: Object.freeze([96, 118]), value: 430000,
     weapons: Object.freeze([
       Object.freeze(['sword', '金源分光仙劍', 800]),
       Object.freeze(['blade', '太乙裂空刃', 820]),
@@ -174,7 +174,7 @@ const TIER_SPECS = Object.freeze([
   }),
   Object.freeze({
     key: 'x4', plane: 'xianjie', tier: 4, band: 'X4', realm: '大羅', min: 3701, max: 4200,
-    dmg: Object.freeze([960, 1150]), ac: Object.freeze([122, 145]), value: 140000000,
+    dmg: Object.freeze([960, 1150]), ac: Object.freeze([122, 145]), value: 530000,
     weapons: Object.freeze([
       Object.freeze(['sword', '大羅誅仙劍', 1020]),
       Object.freeze(['blade', '大羅聖魔戟', 1080]),
@@ -192,7 +192,7 @@ const TIER_SPECS = Object.freeze([
   }),
   Object.freeze({
     key: 'x5', plane: 'xianjie', tier: 5, band: 'X5', realm: '道祖', min: 4201, max: 4500,
-    dmg: Object.freeze([1200, 1450]), ac: Object.freeze([150, 180]), value: 300000000,
+    dmg: Object.freeze([1200, 1450]), ac: Object.freeze([150, 180]), value: 660000,
     weapons: Object.freeze([
       Object.freeze(['sword', '混沌道祖劍', 1350]),
       Object.freeze(['blade', '道祖開天刃', 1380]),
@@ -213,6 +213,12 @@ const TIER_SPECS = Object.freeze([
 const TIER_REQ_REALM = Object.freeze({
   'rj-t1': 0, 'rj-t2': 2, 'rj-t3': 3, 'rj-t4': 4, 'rj-t5': 5,
   x1: 8, x2: 8, x3: 8, x4: 8, x5: 8,
+});
+
+// 穿戴等級下限（E-02）：人界取分階起始等級；仙界取真仙／金仙／太乙／大羅／道祖入門等級。
+export const TIER_REQ_LEVEL = Object.freeze({
+  'rj-t1': 1, 'rj-t2': 230, 'rj-t3': 459, 'rj-t4': 666, 'rj-t5': 987,
+  x1: 2027, x2: 2345, x3: 2789, x4: 3456, x5: 4321,
 });
 
 // 凡人 T0 凡階裝備（L1–L19；req.realm = 0，絕不含「築基」「結丹」字樣，獨立於 SANJIE_GEAR 100 件與 w-lingjie-gear 70 件之外）。
@@ -266,7 +272,8 @@ const GEAR_DEFS = new Map();
 const TIERS = [];
 for (const spec of TIER_SPECS) {
   const zone = spec.plane === 'renjie' ? 'renjie' : 'xian';
-  const req = Object.freeze({ realm: TIER_REQ_REALM[spec.key] ?? 0 });
+  const req = Object.freeze({ realm: TIER_REQ_REALM[spec.key] ?? 0, level: TIER_REQ_LEVEL[spec.key] ?? 1 });
+  const levelNote = spec.plane === 'xianjie' ? `${spec.realm}階（${spec.band}・需 L${req.level}）` : `${spec.realm}階（${spec.band}・L${spec.min}–L${spec.max}）`;
   const weapons = {};
   const armors = {};
   for (const [skill, name, damage] of spec.weapons) {
@@ -279,7 +286,7 @@ for (const spec of TIER_SPECS) {
       unit: WEAPON_UNIT[skill], type: 'weapon', weight: 3, value: spec.value,
       dropLevel: spec.max, tierKey: spec.key, tierNo: spec.tier, gearPlane: spec.plane, req,
       weapon: Object.freeze({ skill, damage }),
-      desc: `${spec.realm}階（${spec.band}・L${spec.min}–L${spec.max}）法器「${name}」，${spec.plane === 'renjie' ? '人界修士以靈礦精鐵與獸骨靈砂反复淬煉而成' : '仙界仙匠以仙靈礦材與法則靈紋溫養而成'}，锋刃所向靈氣自鳴。`,
+      desc: `${levelNote}法器「${name}」，${spec.plane === 'renjie' ? '人界修士以靈礦精鐵與獸骨靈砂反复淬煉而成' : '仙界仙匠以仙靈礦材與法則靈紋溫養而成'}，锋刃所向靈氣自鳴。`,
     }));
   }
   for (const [slot, name, ac] of spec.armors) {
@@ -292,7 +299,7 @@ for (const spec of TIER_SPECS) {
       unit: ARMOR_UNIT[slot], type: 'armor', weight: 2, value: Math.round(spec.value * 0.8),
       dropLevel: spec.max, tierKey: spec.key, tierNo: spec.tier, gearPlane: spec.plane, req,
       armor: Object.freeze({ slot, ac }),
-      desc: `${spec.realm}階（${spec.band}・L${spec.min}–L${spec.max}）護具「${name}」，${slot === 'body' ? '護身甲袍以靈蠶絲線與仙礦薄片層疊織就' : slot === 'head' ? '護冠以聚靈玉料溫養神識' : slot === 'feet' ? '仙履輕盈，踏雲乘風如履平地' : '佩飾懸於腰間，暗暗穩固周身靈氣'}。`,
+      desc: `${levelNote}護具「${name}」，${slot === 'body' ? '護身甲袍以靈蠶絲線與仙礦薄片層疊織就' : slot === 'head' ? '護冠以聚靈玉料溫養神識' : slot === 'feet' ? '仙履輕盈，踏雲乘風如履平地' : '佩飾懸於腰間，暗暗穩固周身靈氣'}。`,
     }));
   }
   TIERS.push(Object.freeze({
@@ -453,7 +460,7 @@ export function installGearItems(world, planes = ALL_PLANES) {
 const GEAR_CHANCE = Object.freeze({ boss: 0.9, main: 0.85, elite: 0.65, normal: 0.35 });
 const PLAYER_GEAR_SKILLS = SANJIE_WEAPON_SKILLS;
 const LINGJIE_CLASSES = Object.freeze(['sword', 'blade', 'unarmed', 'spells', 'whip', 'staff', 'robe', 'crown', 'boots', 'belt']);
-const LINGJIE_BAND_ORDER = Object.freeze(['lianqi_zhuji', 'jiedan', 'yuanying', 'huashen', 'lianxu', 'heti', 'daxing']);
+const LINGJIE_BAND_ORDER = Object.freeze(['lianqi', 'lianqi_zhuji', 'jiedan', 'yuanying', 'huashen', 'lianxu', 'heti', 'daxing']);
 
 const isShopNpc = (p) => !!(p.shop || (p.flags || []).includes('shopkeeper'));
 const isCommonRef = (ref) => /^common\//.test(String(ref || ''));
@@ -525,8 +532,10 @@ const emptyStats = () => ({
 // v130 補齊低階 NPC 配裝後 sourceLevels 被拉到 L3，reqRealm 會誤降為凡人（0），
 // 故對該帶裝備固定 req.realm = 1（其餘各帶最低 NPC 均在帶內門檻，不受影響）。
 const LINGJIE_BAND_REQ_REALM = Object.freeze({
-  lianqi_zhuji: 1, jiedan: 3, yuanying: 4, huashen: 5, lianxu: 6, heti: 7, daxing: 8,
+  lianqi: 1, lianqi_zhuji: 2, jiedan: 3, yuanying: 4, huashen: 5, lianxu: 6, heti: 7, daxing: 8,
 });
+
+const lingjieGearBandMin = (key) => LINGJIE_GEAR_BANDS.find((b) => b.key === key)?.min ?? 1;
 
 export function pinLingjieLowBandReqs(world) {
   let n = 0;
@@ -536,8 +545,9 @@ export function pinLingjieLowBandReqs(world) {
     if (!m) continue;
     const want = LINGJIE_BAND_REQ_REALM[m[1]];
     if (want === undefined) continue;
-    if (p.req?.realm === want) continue;
-    p.req = Object.freeze({ realm: want });
+    const level = lingjieGearBandMin(m[1]);
+    if (p.req?.realm === want && (p.req?.level ?? 1) === level) continue;
+    p.req = Object.freeze({ realm: want, level });
     n++;
   }
   return n;
@@ -545,7 +555,7 @@ export function pinLingjieLowBandReqs(world) {
 
 function replaceMortalOverTierRef(ref, level) {
   const s = String(ref || '');
-  const m = s.match(/^w-lingjie-gear\/lj-gear-lianqi_zhuji-(.+)$/);
+  const m = s.match(/^w-lingjie-gear\/lj-gear-(?:lianqi|lianqi_zhuji)-(.+)$/);
   if (!m) return ref;
   const cls = m[1];
   const map = { robe: 'body', crown: 'head', boots: 'feet', belt: 'accessory' };
@@ -603,7 +613,7 @@ export function ensureTieredGear(world) {
     const level = Number(p.level) || 1;
     // L1–L50 凡人怪不得穿戴或掉落「築基」名裝備（lj-gear-lianqi_zhuji-*，req.realm=1）；統一換為凡人 T0 凡階裝（req.realm=0）。
     if (level <= 50) {
-      if (p.weapon && /^w-lingjie-gear\/lj-gear-lianqi_zhuji-/.test(p.weapon)) {
+      if (p.weapon && /^w-lingjie-gear\/lj-gear-(?:lianqi|lianqi_zhuji)-/.test(p.weapon)) {
         p.weapon = replaceMortalOverTierRef(p.weapon, level);
       }
       if (Array.isArray(p.wear)) {
@@ -725,7 +735,7 @@ export function ensureTieredGear(world) {
         for (const cls of LINGJIE_CLASSES) {
           const id = `w-lingjie-gear/lj-gear-${bkey}-${cls}`;
           if (!w.protos.has(id) || sourced.has(id)) continue;
-          const inBand = cands.filter((p) => lingjieGearBand(p.level || 1).key === bkey && (bkey !== 'lianqi_zhuji' || (p.level || 1) >= 51));
+          const inBand = cands.filter((p) => lingjieGearBand(p.level || 1).key === bkey && (!bkey.startsWith('lianqi') || (p.level || 1) >= 51));
           const pool = inBand.length ? inBand : cands.filter((p) => (p.level || 1) >= 51);
           if (!pool.length) continue;
           const target = pool[hashStr(id) % pool.length];
@@ -761,7 +771,7 @@ export function attachGearHooks(world) {
     if (typeof orig !== 'function') continue;
     L[name] = function gearHook(...args) {
       const r = orig.apply(this, args);
-      try { ensureTieredGear(world); } catch (e) { world.log?.('三界裝備補階失敗', e?.stack || e); }
+      ensureTieredGear(world);
       return r;
     };
   }

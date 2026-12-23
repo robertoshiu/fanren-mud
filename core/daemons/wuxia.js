@@ -1,6 +1,7 @@
 // 俠客古道：左右互搏（hubo）與奇經八脈（meridian）。
 // 兩者皆掛在既有玩家／戰鬥／ask 流程上，不修改 zone 原始檔，也不改 quest.js／combat.js 原始檔：
 // 由本 daemon 在 init 時對 world 的實例方法做薄包裝，其他 agent 的改動仍照常執行。
+import { swallow } from '../optional.js';
 import { DIR_NAMES } from '../text.js';
 import { getWuxia } from '../wuxia-state.js';
 
@@ -106,7 +107,7 @@ export default {
       q.onAsk = (p, npc, topic) => {
         try {
           if (this.onAsk(p, npc, topic)) return true;
-        } catch (e) {
+        } catch (e) { swallow('wuxia.hook', e);
           w.log?.('wuxia onAsk error', e?.stack || e);
         }
         return origAsk(p, npc, topic);
@@ -122,7 +123,7 @@ export default {
           && Array.isArray(a.targets) && a.targets.some((t) => t?.env && t.room() === a.room() && !t.dead && t.unconscious <= 0));
         const ret = origRound(a);
         if (able) {
-          try { this.afterRound(a); } catch (e) { w.log?.('wuxia hubo error', e?.stack || e); }
+          try { this.afterRound(a); } catch (e) { swallow('wuxia.hook', e); w.log?.('wuxia hubo error', e?.stack || e); }
         }
         return ret;
       };
@@ -135,7 +136,7 @@ export default {
         const ret = origEndSpar(npc);
         try {
           if (p && wasNpcLost && !wasPlayerLost && this.isZhou(npc)) this.teachHubo(p, 'spar', npc);
-        } catch (e) {
+        } catch (e) { swallow('wuxia.hook', e);
           w.log?.('wuxia spar error', e?.stack || e);
         }
         return ret;
@@ -172,7 +173,7 @@ export default {
       p.tell('\n{HIG}周伯通眨眨眼，伸出雙手：「左右互搏不難，難的是讓兩隻手各想各的。你看，左手畫圓、右手畫方……行了，你學會了！」{NOR}\n');
       p.tell('{CYN}（已學會「左右互搏」。輸入 {HIW}hubo{NOR}{CYN} 可查看或開關；開啟時戰鬥每回合有 18% 機率額外追擊一次。）{NOR}\n');
     }
-    try { w.d.login?.save(p); } catch { /* 存檔失敗不影響學會 */ }
+    try { w.d.login?.save(p); } catch (err) { swallow('wuxia.teachHubo', err); /* 存檔失敗不影響學會 */ }
     return true;
   },
 
@@ -220,18 +221,18 @@ export default {
     }
     if (/^(on|開|开启|啟用|启|enable|1)$/i.test(a)) {
       if (!learned) { p.tell('{YEL}你還沒學會左右互搏。先到桃花島・石洞 ask 周伯通 about 左右互搏。{NOR}\n'); return false; }
-      s.hubo = true; p.tell('{HIG}你運起左右互搏之術，雙手各成一路招式。{NOR}\n'); try { w.d.login?.save(p); } catch { /* ignore */ }
+      s.hubo = true; p.tell('{HIG}你運起左右互搏之術，雙手各成一路招式。{NOR}\n'); try { w.d.login?.save(p); } catch (err) { swallow('wuxia.huboCommand', err); /* ignore */ }
       return true;
     }
     if (/^(off|關|关闭|停用|disable|0)$/i.test(a)) {
       if (!learned) { p.tell('{YEL}你還沒學會左右互搏。{NOR}\n'); return false; }
-      s.hubo = false; p.tell('{YEL}你收起左右互搏之術，雙手歸於一路。{NOR}\n'); try { w.d.login?.save(p); } catch { /* ignore */ }
+      s.hubo = false; p.tell('{YEL}你收起左右互搏之術，雙手歸於一路。{NOR}\n'); try { w.d.login?.save(p); } catch (err) { swallow('wuxia.huboCommand', err); /* ignore */ }
       return false;
     }
     if (/^(toggle|切換|切换|switch)$/i.test(a)) {
       if (!learned) { p.tell('{YEL}你還沒學會左右互搏。{NOR}\n'); return false; }
       s.hubo = !s.hubo; p.tell(s.hubo ? '{HIG}你運起左右互搏之術（開啟）。{NOR}\n' : '{YEL}你收起左右互搏之術（關閉）。{NOR}\n');
-      try { w.d.login?.save(p); } catch { /* ignore */ }
+      try { w.d.login?.save(p); } catch (err) { swallow('wuxia.huboCommand', err); /* ignore */ }
       return s.hubo;
     }
     p.tell('{YEL}用法：hubo（查看）｜hubo on／off（開／關）｜hubo toggle。{NOR}\n');
@@ -320,7 +321,7 @@ export default {
     p.jing = Math.min(p.maxJing, (p.jing || 0) + Math.max(0, p.maxJing - beforeJing));
     p.neili = Math.min(p.maxNeili, (p.neili || 0) + Math.max(0, p.maxNeili - beforeNeili));
     p.tell(`\n{HIG}你引真氣循行${m.name}，衝開一處滯澀的關竅！{NOR}\n  ${m.desc}\n  {HIC}永久加成：${m.effect}。{NOR}\n  {CYN}花費：潛能 ${m.cost.pot}、星團幣 ${m.cost.gold}（已打通 ${Object.keys(s.meridians).filter((k) => MERIDIANS_BY_ID.has(k)).length}/${MERIDIANS.length}）。{NOR}\n`);
-    try { w.d.login?.save(p); } catch { /* ignore */ }
+    try { w.d.login?.save(p); } catch (err) { swallow('wuxia.openMeridian', err); /* ignore */ }
     return true;
   },
 

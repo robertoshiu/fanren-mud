@@ -1,10 +1,11 @@
 // NAV_D：尋路（path）、自動旅行（travel）、回城（recall）、區域表（areas）、星港航線（fly）。
 
+import { swallow } from '../optional.js';
 import { LANDMARKS, AREAS, ROUTES, PLANET_OF_ZONE, PLANET_NAMES, PORT_OF_PLANET } from '../content/atlas.js';
 import { RENJIE_MAINLINE } from '../content/renjie-stories.js';
 import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-stories.js';
 import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
-import { DIR_NAMES, pad, cnum } from '../text.js';
+import { DIR_NAMES, pad, cnum, link } from '../text.js';
 
 const RECALL_COOLDOWN = 600; // 秒
 const STEP_SECONDS = 1;
@@ -164,8 +165,8 @@ export default {
     try {
       const q = this.world.d.quest;
       if (typeof q?.xianjieEarlyEnsure === 'function') return q.xianjieEarlyEnsure(me);
-    } catch { /* 選配 */ }
-    try { return this.world.d.xianstory?.earlyMainlineProgress?.(me) || null; } catch { return null; }
+    } catch (err) { swallow('nav.xianjieEarlyProgress', err); /* 選配 */ }
+    try { return this.world.d.xianstory?.earlyMainlineProgress?.(me) || null; } catch (err) { swallow('nav.xianjieEarlyProgress', err); return null; }
   },
 
   xianjieKillsOf(me) {
@@ -175,7 +176,7 @@ export default {
     try {
       const kills = this.world.d.xianstory?.ensure?.(me)?.early?.kills;
       if (kills && typeof kills === 'object') Object.assign(out, kills);
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('nav.xianjieKillsOf', err); /* 選配 */ }
     return out;
   },
 
@@ -205,14 +206,14 @@ export default {
     }
     // 第二階段：三大劇情高潮（修羅城／金源仙宮／太歲仙府）
     let st = null;
-    try { st = w.d.xianstory?.progress?.(me) || null; } catch { st = null; }
+    try { st = w.d.xianstory?.progress?.(me) || null; } catch (err) { swallow('nav.xianjieQuestRoom', err); st = null; }
     const events = st?.events || {};
     const ev = STORY_EVENTS.find((e) => !events[e.id]);
     if (ev && w.room(ev.room)) return ev.room;
     // 第二階段續：冥寒仙府九大事件（v119）
     let mhEvents = me?.fanren?.xianjie?.minghan?.events || null;
     if (!mhEvents) {
-      try { mhEvents = w.d.lingjie?.minghanState?.(me)?.events || null; } catch { mhEvents = null; }
+      try { mhEvents = w.d.lingjie?.minghanState?.(me)?.events || null; } catch (err) { swallow('nav.xianjieQuestRoom', err); mhEvents = null; }
     }
     const mev = MINGHAN_EVENTS.find((e) => !(mhEvents || {})[e.id]);
     return mev && w.room(mev.room) ? mev.room : null;
@@ -248,7 +249,7 @@ export default {
         }
       }
       let st = null;
-      try { st = this.world.d.xianstory?.progress?.(me) || null; } catch { st = null; }
+      try { st = this.world.d.xianstory?.progress?.(me) || null; } catch (err) { swallow('nav.questBrief', err); st = null; }
       const events = st?.events || {};
       const ev = STORY_EVENTS.find((e) => !events[e.id]);
       if (ev) {
@@ -259,7 +260,7 @@ export default {
       }
       let mhEvents = me?.fanren?.xianjie?.minghan?.events || null;
       if (!mhEvents) {
-        try { mhEvents = this.world.d.lingjie?.minghanState?.(me)?.events || null; } catch { mhEvents = null; }
+        try { mhEvents = this.world.d.lingjie?.minghanState?.(me)?.events || null; } catch (err) { swallow('nav.questBrief', err); mhEvents = null; }
       }
       const mh = mhEvents || {};
       const mev = MINGHAN_EVENTS.find((e) => !mh[e.id]);
@@ -292,7 +293,7 @@ export default {
         if (g.type === 'collect') return this.spawnRoomOf(g.item) || this.dropRoomOf(g.item);
         if (g.type === 'survive') return g.room || this.spawnRoomOf(g.target);
       }
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('nav.lingjieStoryRoom', err); /* 選配 */ }
     return null;
   },
 
@@ -363,12 +364,18 @@ export default {
     // 不會被再戰江湖的同名房間搶走）；再看是否同一個區域。
     const here = me.room();
     const herePlanet = here ? this.planet(here.id) : null;
-    const lm = [...LANDMARKS].sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
+    // 只認目前世界真的有的地標房（單機版沒有舊世界的房間）。
+    const lm = LANDMARKS.filter(([, id]) => w.room(id)).sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
+    const planeOfId = (id) => String(id || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1] || null;
+    const herePlaneId = planeOfId(here?.id);
     const exact = lm.find(([n]) => n === word);
-    if (exact) return exact[1];
+    // 地標與別的位面同名時，先找本位面的同名房。
+    if (exact && (!herePlaneId || planeOfId(exact[1]) === herePlaneId || ![...w.rooms.values()].some((r) => r.name === word && planeOfId(r.id) === herePlaneId))) return exact[1];
     const rooms = [...w.rooms.values()].filter((r) => r.zone !== 'ghost' && !r.floor);
+    // 同名房以目前位面優先（靈界與人界都有「萬妖谷」）。
     const exactRoom = rooms.filter((r) => r.name === word)
-      .sort((a, b) => (Number(this.planet(b.id) === herePlanet) - Number(this.planet(a.id) === herePlanet))
+      .sort((a, b) => (Number(planeOfId(b.id) === herePlaneId) - Number(planeOfId(a.id) === herePlaneId))
+        || (Number(this.planet(b.id) === herePlanet) - Number(this.planet(a.id) === herePlanet))
         || ((b.zone === here?.zone) - (a.zone === here?.zone)))[0];
     if (exactRoom) return exactRoom.id;
     // 支援門派名／familyId／師父名（精確匹配優先於部分地標或房名）。
@@ -398,7 +405,7 @@ export default {
   plan(me, word) {
     const w = this.world;
     const dest = this.resolve(me, word);
-    if (!dest || !w.room(dest)) return { error: `找不到「${word}」這個地方。輸入 travel 看地標清單。` };
+    if (!dest || !w.room(dest)) return { error: `找不到「${word}」這個地方。輸入 travel 看地標清單，或 where room 〈關鍵字〉 查位置。` };
     const here = me.room();
     let target = dest;
     let note = '';
@@ -448,11 +455,31 @@ export default {
     me.tell(`往{HIC}${room.name}{NOR}的路（${r.dirs.length} 步）：{HIY}${this.compress(r.dirs)}{NOR}\n${r.note ? r.note + '\n' : ''}輸入 travel ${word} 可以自動走過去。\n`);
   },
 
+  // U-12：只打部分地名且同一位面有好幾個符合時，列出選項讓玩家挑（單機版）。
+  ambiguous(me, word) {
+    const w = this.world;
+    const q = String(word || '').trim();
+    if (!w.pureLingjie || !q || q.includes('/')) return null;
+    if (/^(quest|任務|旅店|客棧|休息|旅館|rest|inn|sleep|補給|食物|糧食|吃的|food|雜貨|水源|水|喝水|water|打工|工作|work|job|練功|打怪|練級|hunt|train|機庫|hangar|MH|錢莊|銀行|bank)$/i.test(q)) return null;
+    const here = String(me.room()?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[0];
+    const rooms = [...w.rooms.values()].filter((r) => !r.floor && (!here || r.zone.startsWith(here)));
+    if (rooms.some((r) => r.name === q) || LANDMARKS.some(([n, id]) => n === q && w.room(id))) return null;
+    if (w.d.sect?.resolveRoom?.(q, this.planet(me.room().id))) return null;
+    const found = new Map();
+    for (const r of rooms) if (r.name.includes(q) && !found.has(r.name)) found.set(r.name, r);
+    if (found.size < 2) return null;
+    return [...found.values()].sort((a, b) => Number(b.zone === me.room().zone) - Number(a.zone === me.room().zone)).slice(0, 8);
+  },
+
   travel(me, word) {
     const w = this.world;
     if (!word) return this.listLandmarks(me);
     if (me.isFighting()) return me.tell('戰鬥中沒辦法趕路。\n');
+    // 單機版：走動就能還陽，travel 直接代勞第一步。
+    if (me.ghost && w.pureLingjie) w.d.death.revive(me);
     if (me.ghost) return me.tell('你的魂魄只能沿著迴廊往前走。\n');
+    const options = this.ambiguous(me, word);
+    if (options) return me.tell(`「${String(word).trim()}」有好幾個地方：${options.map((r) => link(`travel ${r.name}`, r.name, 'cmd')).join('、')}。點一個或輸入完整名字。\n`);
     const isQuest = /^(quest|任務)$/i.test(String(word).trim());
     const plane = this._roomPlane(me);
     const fanrenQuest = isQuest && (plane === 'renjie' || plane === 'xianjie' || plane === 'lingjie');
@@ -472,7 +499,7 @@ export default {
         const S = w.d.service;
         const names = [...new Set(r.danger.map((id) => w.room(id)?.name))].slice(0, 4);
         const worst = Math.max(...r.danger.map((id) => S.dangerOf(id)));
-        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的實力約 ${w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。{NOR}\n`);
+        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的等級 ${w.d.leveling?.shownLevel(me) ?? w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。${w.pureLingjie ? `替代做法：沒有安全的路線，可先 travel 練功提升到約 L${Math.max(1, worst - 4)} 再走，或先 ally 結盟。` : ''}{NOR}\n`);
       }
       me.travelAck = null;
     }
@@ -528,7 +555,7 @@ export default {
   areas(me) {
     const w = this.world;
     if (w.pureLingjie) {
-      let o = '{HIC}◎ 靈界區域一覽 ◎{NOR}（八大板塊，以傳送陣互通）\n';
+      let o = '{HIC}◎ 靈界區域一覽 ◎{NOR}（各板塊以傳送陣互通）\n';
       for (const z of w.zones.values()) {
         const area = (w.legacyAtlasAreas || []).find((a) => a.zone === z.id);
         o += `  ${pad(z.name, 28)}${pad(z.rooms?.length ? `${z.rooms.length} 間` : '', 8)}${area?.levels || ''}\n`;
@@ -548,7 +575,7 @@ export default {
       o += '{HIM}◎ 異界（王都中央廣場往下的萬界星門，portal 〈代號〉）◎{NOR}\n';
       for (const x of worlds) o += `  ${pad(x.name, 18)}${pad(x.levels || '?', 10)}${pad(`portal ${x.key}`, 18)}${x.homage ? `致敬《${x.homage}》` : ''}\n`;
     }
-    me.tell(o + `目前你的實力約 ${w.d.skills.power(me)}。\n`);
+    me.tell(o + `目前你的等級 ${w.d.leveling?.shownLevel(me) ?? w.d.skills.power(me)}。\n`);
   },
 
   recall(me) {
@@ -571,7 +598,7 @@ export default {
     const w = this.world;
     const room = me.room();
     // v131：三界（人界／靈界／仙界）的傳送陣皆為 room.portals；old 世界仍走萬界星門。
-    if (/^w-(renjie|lingjie|xianjie)-/.test(room?.zone || '') && (room?.portals || []).length && w.d.lingjie?.portalCommand) return w.d.lingjie.portalCommand(me, arg);
+    if (/^w-(renjie|lingjie|xianjie)-/.test(room?.zone || '') && w.d.lingjie?.portalCommand) return w.d.lingjie.portalCommand(me, arg);
     const worlds = this.worlds();
     const inWorld = this.planet(room.id).startsWith('world:');
     if (me.isFighting()) return me.tell('戰鬥中無法穩住心神穿越星門！\n');

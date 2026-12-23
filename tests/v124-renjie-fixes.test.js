@@ -106,7 +106,7 @@ test('v126/v130 板塊歸位：墜魔谷 7 房歸 w-renjie-zhuimo、天南一拆
     assert.equal(z.name, meta.name, `${meta.zone} 顯示名稱`);
     assert.equal(z.aura, 'mortal_thin', `${meta.zone} 板塊 aura`);
     assert.ok(z.rooms.length >= meta.rooms, `${meta.name} 房數 ${z.rooms.length} >= ${meta.rooms}`);
-    const coords = new Set(z.rooms.map((r) => `${r.x},${r.y}`));
+    const coords = new Set(z.rooms.map((r) => `${r.x},${r.y},${r.z}`));
     assert.equal(coords.size, z.rooms.length, `${meta.name} 座標不重複`);
     assert.ok(new Set(z.rooms.map((r) => r.x)).size >= 4, `${meta.name} x 軸展開 ≥4`);
     assert.ok(new Set(z.rooms.map((r) => r.y)).size >= 4, `${meta.name} y 軸展開 ≥4`);
@@ -221,9 +221,11 @@ test('v124 P1 靈氣屬性：人界 200 房 aura／flags 全為 mortal_thin（�
 
   // 太南小會坊市・測靈根壇（tainan-market）在人界仍可測靈根
   goto(w, p, 'w-renjie-jingzhou/tainan-market');
-  const out = strip(await c.cmd('linggen test wind'));
-  assert.match(out, /風靈根/, `人界測靈根：${out.slice(0, 80)}`);
-  assert.equal(F.rootOf(p)?.id, 'wind');
+  // G-12：確認後映出三枚任選其一，不能指定結果。
+  const out = strip(await c.cmd('linggen test yes'));
+  assert.match(out, /三枚靈根/, `人界測靈根：${out.slice(0, 80)}`);
+  await c.cmd('linggen pick 1');
+  assert.ok(F.rootOf(p)?.id);
 
   // 靈界本土/飛昇玩家靈氣仍為 spirit_rich
   const c2 = await mk(w, 'vrenjiling', '靈界測試', '3');
@@ -249,7 +251,8 @@ test('v124 P2 人界生態：L1–L39 常規怪 33 隻（L2 起）、空房由 1
     assert.ok(Array.isArray(n.drops) && n.drops.length >= 1, `${n.name} 有 drops`);
     assert.ok(Array.isArray(n.attackMsgs) && n.attackMsgs.length >= 2, `${n.name} 有 attackMsgs`);
     assert.ok(Array.isArray(n.abilities) && n.abilities.length >= 1, `${n.name} 有專屬 abilities`);
-    assert.ok(!n.ask, '常規怪不掛問答，可自動重生');
+    // S-03 起具名人物都能問話；只有常規怪清單維持不掛問答。
+    if (RENJIE_WILDLIFE_NAMES.includes(n.name)) assert.ok(!n.ask, `${n.name} 常規怪不掛問答，可自動重生`);
   }
 
   // 既有 NPC（含 25 派掌門／副手／女角／首領）全員補齊 desc、drops、abilities、attackMsgs
