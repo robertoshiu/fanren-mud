@@ -13,6 +13,9 @@ import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-
 import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
 import * as XIANJIE_STORIES from '../content/xianjie-stories.js';
 import { DIANFENG_TIERS, PARTNER_ACTIVE_LIMIT, PARTNER_EQUIP_SLOTS, PARTNER_WOMEN, PARTNER_WOMAN_BY_ID, ROOT_LABELS } from './partner.js';
+import { POCKET_ZONE_ID, POCKET_ROOMS } from './pocket.js';
+import { SANJIE_GEAR_TIER_BY_KEY } from '../content/sanjie-gear.js';
+import { LINGJIE_GEAR_BANDS } from '../content/lingjie-gear.js';
 
 const PANELS = ['inv', 'skills', 'quest', 'sects', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'shop', 'map'];
 // 純靈界任務面板的十一個板塊分類（依規格 v2.1 十一大板塊；與世界觀／板塊傳送一致）。
@@ -40,10 +43,40 @@ export const SANJIE_WORLD_REGION = Object.freeze({
   xianjie: '凡人修仙傳・仙界篇',
 });
 const SANJIE_OVERVIEW_TITLES = Object.freeze({ renjie: '人界總覽圖', lingjie: '靈界總覽圖', xianjie: '仙界總覽圖' });
+// v141 總覽圖：板塊排成固定大小的格子，不再直接用全局房間座標（三界橫跨 1,400 格以上，縮進側欄會看不見）。
+export const OVERVIEW_LAYOUT = Object.freeze({ cols: 3, boxW: 200, boxH: 132, gap: 24 });
+const POCKET_NAME = '隨身空間';
+
+// 座標壓縮：保留相對方位與先後，去掉支線之間的大段空白（回傳 值 → 0..1）。
+function rankScale(values) {
+  const uniq = [...new Set(values)].sort((a, b) => a - b);
+  return new Map(uniq.map((v, i) => [v, uniq.length > 1 ? i / (uniq.length - 1) : 0.5]));
+}
+
+// 商品分類（商店分頁用）。
+function shopKind(it) {
+  if (it?.weapon) return 'weapon';
+  if (it?.armor) return 'armor';
+  if (it?.pill || it?.food || it?.drink || ['pill', 'food', 'drink', 'medicine'].includes(it?.type)) return 'consumable';
+  return 'manual';
+}
+
+// 分階裝備的階位標示（人界 T1–T5、靈界七境界帶、仙界 X1–X5）。
+function gearTierLabel(proto) {
+  if (!proto?.weapon && !proto?.armor) return null;
+  const t = SANJIE_GEAR_TIER_BY_KEY[proto.tierKey];
+  if (t) return `${t.realm}階（L${t.min}–${t.max}）`;
+  if (proto.tierKey === 't0') return '凡階';
+  const band = String(proto.id || '').match(/lj-gear-([a-z_]+)-/)?.[1];
+  const hit = band && LINGJIE_GEAR_BANDS.find((b) => b.key === band);
+  return hit ? `${hit.name}階（L${hit.min}–${hit.cap}）` : null;
+}
 
 function planeOfPlayerIn(p, world = null) {
   let zone = '';
   try { zone = p?.room?.()?.zone || ''; } catch { zone = ''; }
+  // v141 身處隨身空間時，以進入前的外部房間判定位面。
+  if (zone === POCKET_ZONE_ID) zone = String(p?.pocket?.returnRoom || '').split('/')[0];
   const zp = planeOfZone(zone);
   if (zp) return zp;
   const lo = p?.fanren?.lingjie?.origin;
@@ -610,9 +643,14 @@ export default {
         if (!proto) return null;
         const it = I ? w.clone(id) : null;
         const need = it && I ? I.reqRealm(it) : 0;
+        const gear = !!(proto.weapon || proto.armor);
         return {
           ref: proto.ids?.[0] || proto.name, name: proto.name, price: proto.value,
           stats: it && I ? I.stats(it) : '', req: need ? REALMS[need].name : null,
+          kind: shopKind(proto),
+          tier: gearTierLabel(proto),
+          reqText: gear ? (need ? `需${REALMS[need].name}` : '凡人可用') : (need ? `需${REALMS[need].name}` : null),
+          reqOk: !need || !it || !I.canEquip(p, it),
         };
       })
       .filter(Boolean);
@@ -623,9 +661,10 @@ export default {
   // 以 BFS 從區域裡第一個房間攤開格子座標：x 往東、y 往南、z 往上
   // v2.2：靈界板塊改用房間上顯式 (x,y,z) 與板塊局部比例，不再 BFS 自動拉成一條線。
   // v129：人界／靈界／仙界三界（w-renjie-／w-lingjie-／w-xianjie-）一律 explicit-2d，並各自帶所屬總覽圖。
-  overviewBlocks(kind) {
+  overviewBlocks(kind, player = null) {
     const w = this.world;
     const specs = kind === 'renjie' ? RENJIE_ZONE_META : kind === 'xianjie' ? XIANJIE_REGIONS : LINGJIE_BLOCKS;
+    const { cols, boxW, boxH, gap } = OVERVIEW_LAYOUT;
     const blocks = [];
     const rooms = [];
     let index = 0;
@@ -639,18 +678,107 @@ export default {
         y0: Math.min(...list.map((r) => r.y)), y1: Math.max(...list.map((r) => r.y)),
       };
       const short = kind === 'lingjie' ? (LINGJIE_OVERVIEW_LABELS[z.id] || b.name) : b.name;
-      blocks.push({ id: z.id, index: index++, name: b.name, short, levels: b.levels, roomCount: list.length, bounds });
-      for (const r of list) rooms.push({ id: r.id, zone: r.id.split('/')[0], name: r.name, x: r.x, y: r.y, z: r.z || 0 });
+      const box = { x: (index % cols) * (boxW + gap), y: Math.floor(index / cols) * (boxH + gap), w: boxW, h: boxH };
+      blocks.push({ id: z.id, index: index++, name: b.name, short, levels: b.levels, roomCount: list.length, bounds, box });
+      const us = rankScale(list.map((r) => Number(r.x)));
+      const vs = rankScale(list.map((r) => Number(r.y)));
+      for (const r of list) rooms.push({ id: r.id, zone: r.id.split('/')[0], name: r.name, x: r.x, y: r.y, z: r.z || 0, u: us.get(Number(r.x)), v: vs.get(Number(r.y)) });
     }
     if (!blocks.length) return null;
     const title = SANJIE_OVERVIEW_TITLES[kind] || '板塊總覽圖';
-    return { title, kind, blocks, rooms };
+    const data = { title, kind, blocks, rooms, layout: { ...OVERVIEW_LAYOUT } };
+    return this.withPocket(data, player);
   },
-  lingjieOverview() { return this.overviewBlocks('lingjie'); },
-  renjieOverview() { return this.overviewBlocks('renjie'); },
-  xianjieOverview() { return this.overviewBlocks('xianjie'); },
+  lingjieOverview(player = null) { return this.overviewBlocks('lingjie', player); },
+  renjieOverview(player = null) { return this.overviewBlocks('renjie', player); },
+  xianjieOverview(player = null) { return this.overviewBlocks('xianjie', player); },
+
+  // v141 總覽圖末端的「隨身空間」獨立區塊（不計入大板塊數），並補上整張圖的緊湊尺寸。
+  withPocket(overview, player = null) {
+    if (!overview) return overview;
+    const { cols, boxW, boxH, gap } = OVERVIEW_LAYOUT;
+    const width = cols * boxW + (cols - 1) * gap;
+    const rows = Math.ceil(overview.blocks.length / cols);
+    const pocket = this.pocketOverview(player);
+    if (!pocket) return { ...overview, pocket: null, size: { w: width, h: rows * (boxH + gap) - gap } };
+    const box = { x: 0, y: rows * (boxH + gap), w: width, h: Math.round(boxH * 1.6) };
+    return { ...overview, pocket: { ...pocket, box }, size: { w: width, h: box.y + box.h } };
+  },
+
+  // 隨身空間目前可見的房間：依解鎖階級；未開闢時給一階平面圖作預覽；人在其中時一定包含所在房。
+  pocketRoomDefs(player = null) {
+    const PK = this.world.d.pocket;
+    const unlocked = player && PK ? PK.unlockedRooms(player) : [];
+    const defs = unlocked.length ? [...unlocked] : POCKET_ROOMS.filter((r) => r.stage === 1);
+    const here = player?.room?.()?.id;
+    if (here && !defs.some((r) => r.id === here)) {
+      const cur = POCKET_ROOMS.find((r) => r.id === here);
+      if (cur) defs.push(...POCKET_ROOMS.filter((r) => r.z === cur.z && r.stage <= cur.stage && !defs.includes(r)));
+    }
+    return defs;
+  },
+
+  pocketOverview(player = null) {
+    const PK = this.world.d.pocket;
+    if (!PK) return null;
+    const stage = player ? PK.stageOf(player) : 0;
+    const info = player ? PK.stageInfo(player) : null;
+    const defs = this.pocketRoomDefs(player);
+    const ids = new Set(defs.map((r) => r.id));
+    const us = rankScale(defs.map((r) => r.x));
+    const vs = rankScale(defs.map((r) => r.y));
+    const here = player?.room?.()?.id;
+    return {
+      id: POCKET_ZONE_ID,
+      name: POCKET_NAME,
+      stage,
+      stageName: stage > 0 ? info.name : '尚未開闢',
+      inPocket: !!(player && PK.inPocket(player)),
+      canOpen: !!(player && stage === 0 && (Number(this.world.d.leveling?.levelOf?.(player) ?? player.level) || 1) >= 20),
+      rooms: defs.map((r) => ({
+        id: r.id, localId: r.localId, name: r.name, u: us.get(r.x), v: vs.get(r.y), current: r.id === here,
+        exits: Object.fromEntries(Object.entries(r.exits).filter(([, to]) => ids.has(to))),
+      })),
+    };
+  },
+
+  // v141 隨身空間內部地圖：房間由 pocket daemon 動態建立、不在 w.zones，須另行組裝。
+  pocketMap(player) {
+    const w = this.world;
+    const PK = w.d.pocket;
+    if (!PK) return null;
+    const defs = this.pocketRoomDefs(player);
+    const ids = new Set(defs.map((r) => r.id));
+    const stage = PK.stageOf(player);
+    const info = PK.stageInfo(player);
+    const released = Object.entries(player?.partner?.released || {}).filter(([, rel]) => rel?.mode === 'pocket');
+    const partnersIn = (roomId) => released.filter(([, rel]) => rel.roomId === roomId)
+      .map(([id]) => String(PARTNER_WOMAN_BY_ID[id]?.name || id).replace(/（.*?）/g, '').trim());
+    const returnRoom = player?.pocket?.returnRoom ? w.room(player.pocket.returnRoom) : null;
+    const plane = planeOfZone(returnRoom?.zone) || this.planeOfPlayer(player);
+    const overview = plane ? this.overviewBlocks(plane, player) : null;
+    const name = stage > 0 ? info.name : POCKET_NAME;
+    const data = {
+      zone: POCKET_ZONE_ID, name, block: POCKET_NAME, levels: null, layout: 'explicit-2d',
+      floorNames: { 0: '芥子空間', 1: stage >= 3 ? '掌天洞天' : '花枝空間' },
+      pocket: { stage, stageName: name, returnRoomName: returnRoom?.name || null },
+      overview,
+      // 座標放大為 2 格一步，與外部板塊地圖的間距一致。
+      rooms: defs.map((r) => ({
+        id: r.id, name: r.name, x: r.x * 2, y: r.y * 2, z: r.z,
+        exits: Object.fromEntries(Object.entries(r.exits).filter(([, to]) => ids.has(to))),
+        portals: [], teleport: false, danger: 0, inn: false, safe: true,
+        hasMaster: false, masterNames: [], hasShop: false, hasQuest: false, quest: false, questTarget: false,
+        travelCmd: `pocket tp ${r.localId}`,
+        partners: partnersIn(r.id), temper: r.flags.includes('temper'), herbs: r.flags.includes('herbs'),
+      })),
+    };
+    data.sig = `${POCKET_ZONE_ID}|${stage}|${plane}|${data.rooms.map((r) => `${r.id}:${r.partners.join(',')}`).join(';')}`;
+    return data;
+  },
 
   zoneMap(zoneId, player = null) {
+    if (zoneId === POCKET_ZONE_ID && player) return this.pocketMap(player);
     const cached = this.mapCache.get(zoneId);
     if (cached) return player ? this.zoneMapDynamic(cached, player) : cached;
     const w = this.world;
@@ -781,7 +909,11 @@ export default {
         ...(targets.has(r.id) ? { questTarget: true, hasQuest: true, quest: true } : {}),
       };
     });
-    return { ...data, rooms };
+    // v141 總覽圖的隨身空間區塊因人而異，不能隨板塊快取。
+    if (!data.overview) return { ...data, rooms };
+    const overview = this.withPocket(data.overview, player);
+    const pk = overview.pocket;
+    return { ...data, rooms, overview, sig: pk ? `${data.zone}|${pk.stage}|${pk.canOpen}` : data.zone };
   },
 
   map(p) {
@@ -1201,8 +1333,8 @@ export default {
         this.world.log('ui 面板錯誤', panel, e?.stack || e);
         continue;
       }
-      // 地圖只看區域，不必每次比對整份
-      const sig = panel === 'map' ? data?.zone || '' : JSON.stringify(data);
+      // 地圖只看區域（與隨身空間狀態），不必每次比對整份
+      const sig = panel === 'map' ? data?.sig || data?.zone || '' : JSON.stringify(data);
       if (!force && s.panelSig[panel] === sig) continue;
       s.panelSig[panel] = sig;
       s.data(panel, data);

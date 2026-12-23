@@ -113,8 +113,13 @@ actions 與對應指令（客戶端照這張表組指令）：
 房間裡有商人時送出；離開後送 `null`。
 
 ```js
-{ keeper: '蘿絲', items: [{ ref: 'bread', name: '麵包', price: 5, stats: '食物 40' }] }
+{ keeper: '蘿絲', items: [{ ref: 'bread', name: '麵包', price: 5, stats: '食物 40',
+  kind: 'consumable', tier: null, req: null, reqText: null, reqOk: true }] }
 ```
+
+- `kind`：`weapon`／`armor`／`consumable`（丹藥飲食）／`manual`（秘笈奇珍），用來做分類頁籤。
+- `tier`：分階裝備的階位（例：`元嬰階（L666–986）`），其他商品是 `null`。
+- `req`／`reqText`：需要的境界；兵甲不需境界時 `reqText` 是「凡人可用」。`reqOk: false` 表示目前修為還穿不上（仍可購買）。
 
 指令：`buy <ref>`、`buy <ref> 5`。
 
@@ -131,7 +136,29 @@ actions 與對應指令（客戶端照這張表組指令）：
 
 - 座標以格子為單位：x 往東、y 往南、z 往上（up 為 z+1）。同一格可能有兩間房，畫的時候錯開一點。
 - 跨區出口的目標不在 rooms 裡，畫成往外的短箭頭。
-- 點房間就送 `travel <房間id>`（自動走過去）。
+- 點房間就送 `travel <房間id>`（自動走過去）；房間帶 `travelCmd` 時改送它。
+- `sig`（選填）：同一 `zone` 但內容有變（隨身空間升階、道侶進出）時會不同，並重送整份地圖。
+
+### 總覽圖 `overview`（三界）
+
+```js
+{
+  title: '人界總覽圖', kind: 'renjie',
+  layout: { cols: 3, boxW: 200, boxH: 132, gap: 24 }, size: { w: 648, h: 991 },
+  blocks: [{ id, index, name, short, levels, roomCount, bounds, box: { x, y, w, h } }],
+  rooms: [{ id, zone, name, x, y, z, u, v }],
+  pocket: { id: 'w-pocket-space', name: '隨身空間', stage, stageName, inPocket, canOpen, box,
+    rooms: [{ id, localId, name, u, v, current, exits }] },
+}
+```
+
+- 板塊排成固定大小的格子；`u`、`v`（0..1）是房間在板塊內的相對位置（保留方位與先後，壓掉大段空白）。`x`、`y` 是全局座標，不要直接拿來畫總覽。
+- `layout`／`box` 是預設 3 欄；client 可依畫面寬度改欄數。
+- `pocket` 是獨立的虛線區塊，不算在 `blocks` 裡。
+
+### 隨身空間
+
+身處芥子／花枝空間或掌天洞天時，`zone` 是 `w-pocket-space`，`rooms` 依目前階級給 2／5／7 間（含 `partners`、`temper`、`herbs`，`travelCmd` 是 `pocket tp <房>`），`overview` 沿用進入前所在位面的總覽圖。
 
 ## 其他
 

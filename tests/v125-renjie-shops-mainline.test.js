@@ -63,11 +63,12 @@ test('v125/v130 人界 13 板塊商店：每板塊 ≥1 商店 NPC（shopkeeper�
   }
   const zonesWithShop = new Set(shopNpcs.map((n) => n.zone));
   assert.equal(zonesWithShop.size, 13, '13 大板塊全覆蓋');
-  assert.equal(shopNpcs.length, 13, '每板塊恰 1 家商店');
+  assert.equal(shopNpcs.length, 16, 'v141：13 家原商店＋百兵鍛造坊、太南兵甲閣、七派兵甲堂');
   // 新物品已入 RENJIE_ITEMS（萬寶樓同步販售）
   const wanbao = w.protos.get('w-renjie-jingzhou/wanbao-steward');
-  assert.equal(wanbao.shop.sells.length, RENJIE_ITEMS.length);
-  for (const key of ['huiling-dan', 'liaoshang-dan', 'juling-san', 'peiyuan-dan', 'qingfeng-sword', 'xuantie-dao', 'hanbing-jian', 'huangzhi-fulu', 'lingmi-bing', 'lingshi-pouch']) {
+  // v141：萬寶樓專營丹藥秘笈奇珍，三把兵刃改由各地兵甲鋪販售
+  assert.equal(wanbao.shop.sells.length, RENJIE_ITEMS.length - 3);
+  for (const key of ['huiling-dan', 'liaoshang-dan', 'juling-san', 'peiyuan-dan', 'huangzhi-fulu', 'lingmi-bing', 'lingshi-pouch']) {
     assert.ok(wanbao.shop.sells.includes(`renjie/${key}`), `萬寶樓亦售 renjie/${key}`);
     assert.ok(w.protos.has(`renjie/${key}`), `renjie/${key} 已安裝`);
   }

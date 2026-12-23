@@ -1311,9 +1311,13 @@ export default {
     if (!zoneId) return fallbackOk ? fallback : null;
     const z = w.zones?.get(zoneId);
     if (!z) return fallbackOk ? fallback : null;
+    // v141：只賣兵甲的鋪子辦不了收集差事，提示房要指向有雜貨丹藥的商店。
     const isShop = (r) => (r?.spawns || []).some((s) => {
       const pr = w.protos.get(s.id);
-      return pr?.kind === 'npc' && !!pr.shop;
+      return pr?.kind === 'npc' && (pr.shop?.sells || []).some((ref) => {
+        const it = w.protos.get(w.resolveId(pr.zone, ref));
+        return it && !it.weapon && !it.armor;
+      });
     });
     if (room && isShop(room)) return room.id;
     const startId = room?.id || null;

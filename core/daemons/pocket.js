@@ -170,6 +170,7 @@ export default {
     if (levelOf(p) < 20) return { ok: false, error: `開闢【芥子空間】須達練氣初期（L20+），目前 L${levelOf(p)}。` };
     s.opened = true;
     this.world?.d?.ui?.push?.(p, 'pocket');
+    this.world?.d?.ui?.push?.(p, 'map');
     return { ok: true, msg: '已成功開闢一階隨身空間【芥子空間】（2 房）！可輸入 pocket enter 進入，打坐靈氣 +5%。' };
   },
 
@@ -183,6 +184,7 @@ export default {
     s.huazhiRefined = true;
     s.opened = true;
     this.world?.d?.ui?.push?.(p, 'pocket');
+    this.world?.d?.ui?.push?.(p, 'map');
     this.world?.d?.ui?.push?.(p, 'inv');
     return { ok: true, msg: '已煉化【花枝洞天法寶胚】，隨身空間晉階為二階【花枝空間】（5 房）！新增暖翠花軒、玄天靈藥園、萬獸靈潭與煉器淬體室。' };
   },
