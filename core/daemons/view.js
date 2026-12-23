@@ -46,6 +46,7 @@ export default {
       qi: zone.startsWith('w-xianjie') ? 'xian' : zone.startsWith('w-renjie') ? 'thin' : 'rich',
       tone: biome === 'demon' ? 'blood' : biome === 'ice' ? 'ice' : biome === 'volcano' ? 'fire' : null,
       seed: this.world.d.login.roomNum(room.id),
+      me: { female: p.gender === 'female', weapon: this.world.d.skills.attackCat(p) },
       actors: room.livings().filter((l) => l !== p && !l.dead).slice(0, 24).map((l) => this.actor(l, p)),
     };
   },
@@ -146,7 +147,7 @@ export default {
     const room = p.room();
     const list = [...new Set([...p.targets, ...(seen || [])])].filter((l) => l !== p && l.owner !== p && !l.isPlayer);
     return list.slice(0, MAX_FOES).map((l) => ({
-      ...this.actor(l, p), hp: pct(l.dead ? 0 : Math.max(0, l.hp), l.maxHp), maxHp: 100, gone: l.dead || l.room?.() !== room, charging: l.charging?.name || null,
+      ...this.actor(l, p), hostile: l.ally?.leader !== p, hp: pct(l.dead ? 0 : Math.max(0, l.hp), l.maxHp), maxHp: 100, gone: l.dead || l.room?.() !== room, charging: l.charging?.name || null,
     }));
   },
 

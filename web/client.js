@@ -561,7 +561,7 @@
   const listeners = [];
   const extraTabs = {};
   window.FANREN_CLIENT = {
-    h, send, act, openTab: (t) => openTab(t), requestData: (t) => requestData(t),
+    h, send, act, activate: (el) => activateLink(el), openTab: (t) => openTab(t), requestData: (t) => requestData(t),
     onData: (fn) => listeners.push(fn),
     onText: (fn) => { onTextOut = fn; },
     // render(資料, 面板元素) 回傳節點陣列；資料由世界的 extraPanels 提供
@@ -576,7 +576,18 @@
     },
     // 在輸出區上方放一塊畫面
     mount: (el) => out.before(el),
+    fill: (text) => {
+      input.value = text;
+      if (isPhone()) setPanel(false);
+      input.focus();
+    },
     print, toBottom, nearBottom,
+    // 在輸出區最後接一個節點（排在目前所有文字之後）
+    append: (node) => {
+      flush();
+      if (!page) newPage();
+      page.appendChild(node);
+    },
   };
   let onTextOut = null;
 
