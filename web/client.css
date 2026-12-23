@@ -515,3 +515,13 @@ body.sr .map-hint { display: none; }
 .puppet-hp { margin: 5px 0 3px; height: 8px; }
 .quhun-box { padding: 5px 6px; margin: 4px 0; border: 1px solid rgba(240, 180, 41, 0.35); border-radius: 6px; background: rgba(74, 51, 8, 0.25); }
 
+
+/* ---------- 存檔保護提示 ---------- */
+.save-blocker { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(4, 7, 12, 0.88); }
+.save-blocker-box { max-width: 420px; padding: 22px; border: 1px solid var(--gold2); border-radius: 12px; background: var(--panel); }
+.save-blocker-box h2 { margin: 0 0 8px; font-size: 18px; color: var(--gold); }
+.save-blocker-box p { margin: 0 0 16px; line-height: 1.7; }
+.save-blocker-actions { display: flex; gap: 8px; }
+.save-blocker-actions button { min-height: 44px; padding: 8px 18px; }
+.save-error { position: fixed; z-index: 190; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(640px, calc(100vw - 24px)); padding: 10px 14px; border: 1px solid #d9534f; border-radius: 10px; background: #2e1010; color: #ffd0c6; }
+.rescue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

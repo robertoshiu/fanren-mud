@@ -7,6 +7,7 @@ import {
   SAVE_PREFIX, buildSavePackage, serializeSavePackage, buildSaveJson, parseSavePackage,
   mergeSaveEntries, isManagedSaveKey, isPlayerSaveKey,
 } from './save-transfer-fanren.js';
+import { createSaveGuard, SaveError, OWNER_BEAT_MS } from './save-guard.js';
 
 const PREFIX = SAVE_PREFIX;
 
@@ -21,33 +22,52 @@ function hasLocalStorage() {
   }
 }
 
+const guard = hasLocalStorage() ? createSaveGuard({ store: localStorage, prefix: PREFIX }) : null;
+
 export class BrowserStorage extends MemoryStorage {
   constructor() {
     super({ passwordless: true });
-    this.persistent = hasLocalStorage();
+    this.persistent = !!guard;
+    this.frozen = false; // 匯入或還原後等待重新載入：舊世界不得再寫回去
+    this.onSave = null; // (error|null) => void
+  }
+
+  guarded(fn) {
+    if (this.frozen) return;
+    try {
+      fn();
+      this.onSave?.(null);
+    } catch (e) {
+      this.onSave?.(e);
+      throw e;
+    }
   }
 
   async loadPlayer(id) {
     if (!this.persistent) return super.loadPlayer(id);
-    const s = localStorage.getItem(`${PREFIX}p:${id}`);
-    return s ? JSON.parse(s) : null;
+    return guard.load(id);
   }
 
   async savePlayer(id, data) {
     if (!this.persistent) return super.savePlayer(id, data);
-    localStorage.setItem(`${PREFIX}p:${id}`, JSON.stringify(data));
-    localStorage.setItem(`${PREFIX}last`, id);
+    this.guarded(() => {
+      guard.save(id, data);
+      guard.write(`${PREFIX}last`, id);
+    });
   }
 
   async loadState() {
     if (!this.persistent) return super.loadState();
-    const s = localStorage.getItem(`${PREFIX}state`);
-    return s ? JSON.parse(s) : null;
+    try {
+      return JSON.parse(localStorage.getItem(`${PREFIX}state`) || 'null');
+    } catch {
+      return null; // 世界狀態可重建；角色存檔另外處理
+    }
   }
 
   async saveState(obj) {
     if (!this.persistent) return super.saveState(obj);
-    localStorage.setItem(`${PREFIX}state`, JSON.stringify(obj));
+    this.guarded(() => guard.write(`${PREFIX}state`, JSON.stringify(obj)));
   }
 
   lastId() {
@@ -109,6 +129,7 @@ export function exportSaveJson() {
 // 驗證成功才覆寫角色、state、last；fanren-mud:ui:* 等偏好鍵不受影響。
 export function importSave(json, { reload = true } = {}) {
   if (!hasLocalStorage()) throw new Error('此瀏覽器不允許 localStorage，無法匯入存檔。');
+  guard.assertOwner();
   const pkg = parseSavePackage(json); // ← 先完整驗證；這裡丟錯時尚未寫入任何東西
   const current = snapshotManagedEntries();
   const next = mergeSaveEntries(current, pkg);
@@ -118,6 +139,7 @@ export function importSave(json, { reload = true } = {}) {
     if (first) next[`${PREFIX}last`] = first.slice(`${PREFIX}p:`.length);
   }
   writeManagedEntries(next);
+  if (world) world.storage.frozen = true; // 目前線上的角色不得在重新載入前覆寫剛匯入的存檔
   const result = {
     ok: true,
     exportedAt: pkg.exportedAt,
@@ -144,9 +166,15 @@ function triggerDownload(filename, text) {
 }
 
 // UI 按鈕入口：先 flush 目前世界，再下載 .json。
-export async function downloadSaveFile() {
+// live：儲存空間已滿時改用記憶體中的最新角色資料，不依賴寫入成功。
+export async function downloadSaveFile({ live = false } = {}) {
   if (world) await world.saveAll().catch(() => {});
-  const json = exportSaveJson();
+  let json;
+  if (live && world) {
+    const entries = snapshotManagedEntries();
+    for (const p of world.players.values()) entries[`${PREFIX}p:${p.id}`] = JSON.stringify(p.toJSON());
+    json = buildSaveJson(entries, { now: new Date() });
+  } else json = exportSaveJson();
   const d = new Date();
   const p2 = (n) => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
@@ -210,19 +238,110 @@ export async function resetAccount(options = {}) {
   return res;
 }
 
+// ---------- 存檔保護：單一分頁、毀損還原、失敗警示 ----------
+const el = (tag, props, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids);
+  return n;
+};
+
+// 全畫面提示；回傳關閉函式。所有按鈕都用文字節點，不插入 HTML。
+function showBlocker(title, text, buttons) {
+  document.getElementById('save-blocker')?.remove();
+  const box = el('div', { className: 'save-blocker-box' }, el('h2', { id: 'save-blocker-title', textContent: title }), el('p', { textContent: text }));
+  const row = el('div', { className: 'save-blocker-actions' });
+  for (const [label, fn] of buttons) row.append(el('button', { type: 'button', textContent: label, onclick: fn }));
+  box.append(row);
+  const root = el('div', { id: 'save-blocker', className: 'save-blocker' }, box);
+  root.setAttribute('role', 'alertdialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-labelledby', 'save-blocker-title');
+  document.body.append(root);
+  row.querySelector('button')?.focus();
+  return () => root.remove();
+}
+
+function showSaveError(e) {
+  let bar = document.getElementById('save-error');
+  if (!e) return bar?.remove();
+  if (e.code === 'NOT_OWNER' || bar) return undefined; // 換分頁有自己的提示
+  bar = el('div', { id: 'save-error', className: 'save-error' },
+    el('span', { textContent: `存檔失敗：${e.message || e} 請先匯出存檔，再清出瀏覽器空間。` }),
+    el('button', { type: 'button', textContent: '匯出存檔', onclick: () => downloadSaveFile({ live: true }).catch((err) => alert(`匯出失敗：${err?.message || err}`)) }));
+  bar.setAttribute('role', 'alert');
+  document.body.append(bar);
+  return undefined;
+}
+
+let lost = false;
+function onOwnershipLost() {
+  if (lost) return;
+  lost = true;
+  if (world) world.stop();
+  showBlocker('遊戲已在另一個分頁繼續', '這個分頁已停止，不會再寫入存檔。', [['改在這裡繼續', () => window.location.reload()]]);
+}
+
+function watchOwnership() {
+  window.addEventListener('storage', (e) => {
+    if (e.key === guard.askKey && e.newValue && guard.isOwner() && !lost) {
+      // 另一個分頁要接手：先存最後進度再交出
+      (world ? world.saveAll().catch(() => {}) : Promise.resolve()).then(() => { guard.release(); onOwnershipLost(); });
+    } else if (e.key === guard.ownerKey && e.newValue && !guard.isOwner()) onOwnershipLost();
+  });
+  const beat = setInterval(() => { if (lost) clearInterval(beat); else if (!guard.beat()) onOwnershipLost(); }, OWNER_BEAT_MS);
+  window.addEventListener('pagehide', () => { if (!lost) (world ? world.saveAll().catch(() => {}) : Promise.resolve()).finally(() => guard.release()); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted && !lost && !guard.acquire()) onOwnershipLost(); });
+}
+
+// 取得本瀏覽器的唯一寫入權；已有其他分頁時等玩家決定
+function claimOwnership() {
+  if (!guard || guard.acquire()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const close = showBlocker('遊戲正在另一個分頁進行', '同時開兩個分頁會互相覆寫進度。在這裡繼續時，另一個分頁會先存檔再停止。', [['在這裡繼續', async () => {
+      guard.requestHandover();
+      for (let i = 0; i < 15 && guard.ownedByOther(); i++) await new Promise((r) => setTimeout(r, 100));
+      guard.acquire({ force: true });
+      close();
+      resolve();
+    }]]);
+  });
+}
+
+export function inspectSave(id) {
+  if (!guard) return { state: 'missing', backups: [] };
+  return { state: guard.inspect(id).state, backups: guard.backups(id).map((b) => ({ key: b.key, at: b.at })) };
+}
+
+export function restoreBackup(id, key = null) {
+  return guard ? guard.restoreBackup(id, key) : { ok: false, error: '此瀏覽器不允許儲存。' };
+}
+
+export function downloadRawSave(id) {
+  const raw = guard?.inspect(id).raw;
+  if (!raw) throw new SaveError('MISSING', '沒有可下載的原始資料。');
+  triggerDownload(`fanren-mud-raw-${id}.txt`, raw);
+}
+
 function boot() {
-  if (world) return ready;
+  if (ready) return ready;
+  ready = claimOwnership().then(startWorld);
+  return ready;
+}
+
+function startWorld() {
   const storage = new BrowserStorage();
-  // 真正獨立的《凡人修仙傳・靈界篇》單機版：只載入靈界 32 房、12 勢力、45 模擬玩家與四主線。
+  storage.onSave = showSaveError;
+  // 真正獨立的《凡人修仙傳》單機版：只載入三界內容。
   // 不載任何舊世界 zone，也不共用原版單機版的 localStorage 命名空間；純靈界天象只有靈潮湧動。
   world = createWorld({ storage, pureLingjie: true, lingjie: true, config: { lingchaoEveryMin: 60, lingchaoLastMin: 10 }, logger: (...a) => console.warn('[fanren-mud]', ...a) });
-  ready = restoreState(world).then(() => {
+  return restoreState(world).then(() => {
+    if (lost) return;
     world.start();
-    const save = () => world.saveAll().catch(() => {});
+    const save = () => { if (!lost) world.saveAll().catch(() => {}); };
+    if (guard) watchOwnership();
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && save());
   });
-  return ready;
 }
 
 export function connect(onMessage) {
@@ -240,7 +359,7 @@ export function connect(onMessage) {
     session = new Session(world, conn);
     session.start();
     const last = world.storage.lastId();
-    if (last) conn.send(`{CYN}（單機模式：資料存在這個瀏覽器裡。上次的角色代號是 ${last}，直接登入即可繼續。若這是別台裝置的存檔，可用上方「匯入存檔」還原。）{NOR}\n`);
+    if (last) conn.send(`{CYN}（單機模式：資料存在這個瀏覽器裡。上次的角色代號是 ${last}，直接登入即可繼續。若這是別台裝置的存檔，可在登入頁用「匯入存檔」還原。）{NOR}\n`);
     else if (!world.storage.persistent) conn.send('{HIR}（這個瀏覽器不允許 localStorage，關掉頁面後進度不會保留。）{NOR}\n');
     for (const t of queue.splice(0)) session.input(t);
   });
@@ -269,5 +388,8 @@ if (typeof window !== 'undefined') {
     exportSaveFile: downloadSaveFile,
     resetInfo,
     resetAccount,
+    inspectSave,
+    restoreBackup,
+    downloadRawSave,
   };
 }

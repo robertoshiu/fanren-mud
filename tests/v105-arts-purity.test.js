@@ -405,10 +405,10 @@ test('v105 成品 dist：獨立靈界藝術入包、人界整份武功表不嵌�
   for (const marker of ['core/content/lingjie-arts.js', 'core/content/wuzi-tome.js']) assert.ok(dist.includes(marker), `dist 包含 ${marker}`);
   assert.equal(dist.includes('core/content/fanren-arts.js'), false, '純靈界不再打包整份人界 fanren-arts.js');
   for (const label of ['青冥斬魔劍', '青冥戰陣', '玄天破禁矢', '九天紫霄雷法', '天雷淬體訣', '雷霆萬鈞', '鯤鵬風雷遁', '天鵬裂空爪', '風雷羽刃', '山嶽巨猿拳', '崩山碎岳擊', '金剛不滅體', '五色孔雀神光', '五光破法印', '五行本源靈訣', '化靈天幕', '玄天靈光', '真靈血脈秘術', '白澤天機印', '羅睺吞魔訣', '幻月迷神術', '太虛神識斬', '滅魂神針', '血骨噬魂爪', '血煞煉體', '玄晶神光陣', '晶源盾', '梵聖涅槃三變', '玄天仙藤', '百花魔界', '永夜幻界', '三首魔蛟', '五魔合擊', '五子魔匣', '五子魔幡', '《五子同心魔》煉魔圖譜']) assert.ok(dist.includes(label), `dist 應包含 ${label}`);
-  for (const old of ['wuxing-wanfa', 'yuling-qushou', 'lingchong-peiyu', 'xueling-dafa', 'yinlv-shenshi', 'moyan-zhenhuo', 'huayi-shengong', 'liuji-zhenmo', 'hongfen-kulou', 'wanjian-guiyi', '五魔爪', '五魔噬天']) assert.equal(dist.includes(old), false, `dist 不應再含他派舊藝術 ${old}`);
-  // 舊人界百脈煉寶訣／素女輪迴訣已移除；靈界新武學 id 為 -jue 後綴，不得誤判。
-  assert.equal(/baimai-lianbao(?!-jue)/.test(dist), false, 'dist 不得含舊人界 baimai-lianbao');
-  assert.equal(/sunv-lunhui(?!-jue)/.test(dist), false, 'dist 不得含舊人界 sunv-lunhui');
+  for (const old of ['五魔爪', '五魔噬天']) assert.equal(dist.includes(old), false, `dist 不應再含他派舊藝術 ${old}`);
+  // 舊人界武功不得成為純靈界可用的技能。以執行期技能表為準：打包不再改寫英文代號（會寫進存檔）。
+  const defs = makeWorld({ pureLingjie: true }).d.skills.defs;
+  for (const old of ['wuxing-wanfa', 'yuling-qushou', 'lingchong-peiyu', 'xueling-dafa', 'yinlv-shenshi', 'moyan-zhenhuo', 'huayi-shengong', 'liuji-zhenmo', 'hongfen-kulou', 'wanjian-guiyi', 'baimai-lianbao', 'sunv-lunhui']) assert.equal(defs[old], undefined, `純靈界不應有他派舊藝術 ${old}`);
   for (const fresh of ['qixing-yueren-dao', 'qinglong-liekong-dao', 'xuesha-duanhun-dao', 'tianmo-zhanpo-dao', 'xuantian-xianteng-bian', 'huanyin-tianmo-bian', 'bingpo-hansu-bian', 'jiaochi-leilong-bian', 'leiluo-zhenyue-gun', 'zhenhai-xuantie-gun', 'juyuan-qingtian-gun', 'niepan-xiangmo-chu', 'leidun-fenglei-chi', 'luoyan-bu', 'tianlang-yueying-dun', 'tianmo-xueying-dun', 'wuxing-lingdun', 'kongjian-shunyi-shu', 'baimai-lianbao-jue', 'sunv-lunhui-jue']) assert.ok(dist.includes(fresh), `dist 應包含 v110 新藝術 ${fresh}`);
   assert.equal(dist.includes('五子同心魔法術'), false);
   // 成品仍需保留五子實體與圖譜，但不得有把五子當技能的 book.skill 定義。

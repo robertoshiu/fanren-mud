@@ -82,6 +82,42 @@
     }
   }
 
+  // missing／ok／corrupt／newer。毀損的存檔不得當成「沒有存檔」，否則玩家會照指示重新註冊而蓋掉它。
+  function saveState(id) {
+    try {
+      const info = api && api.inspectSave ? api.inspectSave(id) : null;
+      if (info) return info;
+      const raw = localStorage.getItem(SAVE_PREFIX + id);
+      return { state: !raw ? 'missing' : loadSave(id) ? 'ok' : 'corrupt', backups: [] };
+    } catch {
+      return { state: 'missing', backups: [] };
+    }
+  }
+
+  function showRescue(id, info) {
+    const newer = info.state === 'newer';
+    setStatus(newer
+      ? `「${id}」的存檔由較新版本建立，這個版本無法開啟，也不會改動它。請更新遊戲檔案後再登入。`
+      : `「${id}」的存檔已毀損，資料仍保留在瀏覽器中。${info.backups.length ? '可以還原備份，或先下載原始資料。' : '沒有可用的備份；請下載原始資料，或匯入先前匯出的存檔。'}`, 'error');
+    const row = el('span', 'rescue-actions');
+    const button = (label, fn) => {
+      const b = el('button', 'btn btn-ghost', label);
+      b.type = 'button';
+      b.addEventListener('click', fn);
+      row.append(b);
+    };
+    if (!newer && info.backups.length) {
+      const d = new Date(info.backups[0].at);
+      button(`還原備份（${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}）`, () => {
+        const res = api.restoreBackup(id);
+        if (res.ok) loginExisting(id);
+        else setStatus(res.error, 'error');
+      });
+    }
+    if (api && api.downloadRawSave) button('下載原始資料', () => { try { api.downloadRawSave(id); } catch (e) { setStatus(e.message, 'error'); } });
+    els.status.append(row);
+  }
+
   function readSaves() {
     const list = [];
     try {
@@ -337,7 +373,13 @@
       return;
     }
     markInvalid(els.idInput, false);
-    if (!loadSave(id)) {
+    const info = saveState(id);
+    if (info.state === 'corrupt' || info.state === 'newer') {
+      showRescue(id, info);
+      if (els.idInput) els.idInput.focus();
+      return;
+    }
+    if (info.state === 'missing') {
       setStatus(`查無「${id}」的存檔；請按「註冊新角色」建立新檔，或按「一鍵遊客試玩」。`, 'error');
       if (els.idInput) els.idInput.focus();
       return;
@@ -361,7 +403,12 @@
       return;
     }
     markInvalid(els.idInput, false);
-    if (loadSave(id)) {
+    const info = saveState(id);
+    if (info.state === 'corrupt' || info.state === 'newer') {
+      showRescue(id, info);
+      return;
+    }
+    if (info.state === 'ok') {
       setStatus(`道號「${id}」已有存檔，既有角色不會被覆蓋；請直接「登入」，或換一個新道號。`, 'error');
       if (els.idInput) els.idInput.focus();
       return;
@@ -404,7 +451,7 @@
     do {
       id = 'youke' + randomLetters(3);
       guard++;
-    } while (loadSave(id) && guard < 50);
+    } while (saveState(id).state !== 'missing' && guard < 50);
     const name = randomGuestName();
     if (els.idInput) els.idInput.value = id;
     if (els.nameInput) els.nameInput.value = name;

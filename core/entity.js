@@ -1,5 +1,6 @@
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
+import { SAVE_SCHEMA, migrateSave } from './save-schema.js';
 import { FAMILIES, REALMS, IMMORTAL_REALMS, sectLimit } from './realms.js';
 import { capitalize, isAscii, pronoun } from './text.js';
 
@@ -691,8 +692,11 @@ export class Player extends Living {
 
   toJSON() {
     const room = this.room();
+    // 擴充模組自有的角色欄位（world.saveFields），例如圖形版的洞府與煉寶爐
+    const ext = Object.fromEntries((this.world?.saveFields || []).filter((k) => this[k] !== undefined).map((k) => [k, this[k]]));
     return {
-      v: 1,
+      ...ext,
+      v: SAVE_SCHEMA,
       id: this.id, name: this.name, gender: this.gender, pwHash: this.pwHash,
       attrs: this.attrs, origin: this.origin, realmMode: this.realmMode, title: this.title,
       hp: this.hp, jing: this.jing, neili: this.neili, maxNeili: this.maxNeiliBase,
@@ -717,12 +721,13 @@ export class Player extends Living {
     };
   }
 
-  static fromJSON(world, data) {
+  static fromJSON(world, raw) {
+    const data = migrateSave(raw);
     const p = new Player(world, data);
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
       'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted',
       'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket'];
-    for (const k of copy) if (data[k] !== undefined) p[k] = data[k];
+    for (const k of [...copy, ...(world.saveFields || [])]) if (data[k] !== undefined) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
     for (const it of data.inventory || []) {
       const item = world.d.items ? world.d.items.fromJSON(it) : world.protos.has(it.p) ? world.clone(it.p) : null;

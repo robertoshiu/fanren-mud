@@ -2497,6 +2497,12 @@
       }
     });
     saveImportBtn.addEventListener('click', () => saveFileInput.click());
+    // 登入舞台蓋住頂欄，新裝置要能在建立角色前就匯入
+    const stageImport = $('#btn-import');
+    if (stageImport) {
+      stageImport.hidden = false;
+      stageImport.addEventListener('click', () => saveFileInput.click());
+    }
     saveFileInput.addEventListener('change', async () => {
       const file = saveFileInput.files?.[0];
       if (!file) return;

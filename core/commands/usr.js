@@ -327,8 +327,7 @@ export default [
   {
     name: 'save', aliases: ['存檔'], free: true, help: '立刻存檔（系統每 5 分鐘也會自動存檔）。',
     async fn(me, arg, w) {
-      await w.d.login.save(me);
-      me.tell('存檔完畢。\n');
+      if (await w.d.login.save(me)) me.tell('存檔完畢。\n');
     },
   },
   {

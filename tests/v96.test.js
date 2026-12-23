@@ -437,7 +437,7 @@ test('v96 飛昇玉簡 payload：白名單、keptTitle、legacyPassive、武俠�
   const jade = D.exportJade(p);
   assert.equal(typeof jade, 'string');
   const obj = JSON.parse(jade);
-  assert.equal(obj.format, 'fss-fanren-ascend-jade');
+  assert.equal(obj.format, 'fanren-ascend-jade');
   assert.equal(obj.version, 1);
   assert.equal(obj.hmac.length, 64);
   const payload = obj.payload;

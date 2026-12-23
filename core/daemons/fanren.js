@@ -15,7 +15,9 @@ export const BOTTLE_CAP = 120;
 export const BOTTLE_PERIOD = 240;
 // 簽章密鑰值與舊版相同（fss-mud-fanren-ascend-v1）；拆段書寫讓純靈界成品不夾帶舊 FSS 字樣。
 export const ASCEND_SECRET = ['f', 's', 's', '-m', 'u', 'd', '-fanren-ascend-v1'].join('');
-export const ASCEND_FORMAT = 'fss-fanren-ascend-jade';
+export const ASCEND_FORMAT = 'fanren-ascend-jade';
+// v141 以前原始碼版匯出的玉簡用舊名稱，匯入時仍接受。
+const ASCEND_FORMATS = new Set([ASCEND_FORMAT, 'fss-fanren-ascend-jade']);
 export const ASCEND_VERSION = 1;
 
 // v98：金庸修真錄／苦境高武先天互通與飛昇白名單。
@@ -2390,7 +2392,7 @@ const fanrenDaemon = {
       try { obj = JSON.parse(json); } catch { return { ok: false, error: '不是有效的飛昇玉簡 JSON。' }; }
     }
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, error: '飛昇玉簡內容格式不正確。' };
-    if (obj.format !== ASCEND_FORMAT) return { ok: false, error: `飛昇玉簡格式不符（format 應為 ${ASCEND_FORMAT}）。` };
+    if (!ASCEND_FORMATS.has(obj.format)) return { ok: false, error: `飛昇玉簡格式不符（format 應為 ${ASCEND_FORMAT}）。` };
     if (obj.version !== ASCEND_VERSION) return { ok: false, error: `不支援的玉簡版本：${obj.version}。` };
     if (!obj.payload || typeof obj.payload !== 'object' || Array.isArray(obj.payload)) return { ok: false, error: '飛昇玉簡缺少 payload。' };
     if (typeof obj.hmac !== 'string' || !/^[0-9a-f]+$/i.test(obj.hmac)) return { ok: false, error: '飛昇玉簡缺少有效的 HMAC。' };

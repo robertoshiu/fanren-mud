@@ -86,38 +86,13 @@ export async function bundle(entry) {
   return entry.replaceAll('\\', '/').endsWith('web/local-fanren.js') ? sanitizePureArtifact(out) : out;
 }
 
-// 純靈界交付檔防護層：共用核心為 fss-mud 保留舊世界相容分支（法提瑪／MH／式神／舊主線／星團文案）。
-// 純靈界入口已在執行期停用那些模組與指令；打包時再把未達到的 legacy 分支、註解中的舊世界識別一併中性化，
-// 確保 dist/fanren-mud.html 本身不夾帶舊星團／FSS 字樣。只作用於純靈界單檔，不改原始碼與 fss-mud。
+// 純靈界交付檔的顯示用字整理：共用核心仍留有舊世界分支，執行期不會走到，這裡把其中的中文用字換掉。
+// 只換顯示文字，絕不改英文代號：欄位名、功法與物品代號會寫進存檔，改了就會和原始碼版不相容
+// （tests/save-schema.test.js 會檢查）。
 const PURE_ARTIFACT_REPLACEMENTS = [
-  ['fss-fanren-ascend-jade', 'fanren-ascend-jade'],
   ['fss-mud', 'fanren-mud'],
   ['FSS_LOCAL', 'FANREN_LOCAL'],
-  [/fatima/gi, 'legacyCompanion'],
-  [/mecha(?![a-z])/gi, 'legacyArmor'],
-  [/mech(?![a-z])/gi, 'legacyArmor'],
-  [/shikigami/gi, 'legacySpirit'],
-  [/wuxia/gi, 'legacyMartial'],
-  [/weilu/gi, 'legacyResume'],
-  [/comet/gi, 'legacyTide'],
-  [/destination/g, 'dest'],
-  [/\bnations?\b/gi, 'legacyClan'],
-  [/mh/gi, '舊靈械'],
-  // 純靈界 bundle 內 shared realms 仍帶有的人界他派死資料：成熟成品不應保留他派藝術 id。
-  // 七門本脈繼承（青元／辟邪／大庚／太一／寒髓／大衍／梵聖）不在此列，因為它們是靈界專屬傳承。
-  ['wuxing-wanfa', 'legacyFiveArt'],
-  ['yuling-qushou', 'legacyBeastArt'],
-  ['lingchong-peiyu', 'legacyBugArt'],
-  ['xueling-dafa', 'legacyBloodArt'],
-  ['yinlv-shenshi', 'legacySoundArt'],
-  ['moyan-zhenhuo', 'legacyFlameArt'],
-  ['huayi-shengong', 'legacyWillArt'],
-  ['liuji-zhenmo', 'legacySixArt'],
-  [/baimai-lianbao(?!-jue)/g, 'legacyVesselArt'],
-  ['hongfen-kulou', 'legacyBoneArt'],
-  ['wanjian-guiyi', 'legacySwordArt'],
-  [/sunv-lunhui(?!-jue)/g, 'legacyMoonArt'],
-  [/FSS/g, 'LEGACY'],
+  [/\bFSS\b/g, 'LEGACY'],
   ['究加太陽星團', '靈界'],
   ['星團幣', '靈石'],
   ['星團法', '青冥衛'],

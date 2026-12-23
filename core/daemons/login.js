@@ -338,9 +338,11 @@ export default {
         name: p.name, exp: p.exp, realm: p.realm, wealth: p.gold + p.bank, fame: p.fame,
         family: p.family, kills: p.kills, tower: p.tower || 0,
       };
+      return true;
     } catch (e) {
       w.log('存檔失敗', p.id, e?.stack || e);
-      p.tell('{HIR}存檔失敗，請通知巫師。{NOR}\n');
+      p.tell(`{HIR}存檔失敗，剛才的進度還沒有保存。${e?.code ? e.message : '請通知巫師。'}{NOR}\n`);
+      return false;
     }
   },
 

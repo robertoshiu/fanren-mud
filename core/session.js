@@ -90,7 +90,7 @@ export class Session {
             data = await w.storage.loadPlayer(id);
           } catch (e) {
             w.log('讀檔失敗', id, e?.message || e);
-            this.write('{HIR}這個角色的存檔讀取失敗，為了保護資料暫時無法登入，請聯絡巫師。{NOR}\n');
+            this.write(`{HIR}${e?.code ? `${e.message}為了保護資料，暫時無法登入。請回到登入頁還原備份或匯入存檔。` : '這個角色的存檔讀取失敗，為了保護資料暫時無法登入，請聯絡巫師。'}{NOR}\n`);
             return this.close();
           }
         }
