@@ -43213,6 +43213,7 @@ const CHAR_LEVEL = {
   miluo: 4400, moguagn: 3520, guohuang: 4420, youluo: 3650, xishatianzun: 3680, gongshujiu: 3280, liyuanjiu: 3220,
   'lunhui-dianzhu': 4480, wuyang: 3980, guhuojin: 4599, qimozi: 4150,
 };
+const CHAR_FEMALE = new Set(['yunni', 'baishuyuan', 'luyuqing', 'ziling']); // 與道侶名冊一致
 const CHAR_DROPS = {
   'lengyan-laozu': ['xian/xiaobeidou-yugjian'],
   huyan: ['xian/zhenyan-hualun-yugjian', 'xian/zhongshui-zhenlun'],
@@ -43542,6 +43543,7 @@ const XIANJIE_ZONE_DEFS = Object.freeze(XIANJIE_ZONE_IDS.map((zoneId) => {
     const arts = CHAR_ARTS[cid] || [];
     const [key, def] = makeNpc(zoneId, cid, ch.name, CHAR_LEVEL[cid] || 2600, {
       title: ch.realm, desc: `${ch.name}：${ch.realm}。${ch.note}`,
+      ...(CHAR_FEMALE.has(cid) ? { gender: 'female' } : {}),
       flags: ['boss', 'main'], drops: CHAR_DROPS[cid] || [], arts,
       aliases: cid === 'bailiyan' ? ['百里炎道主'] : [],
     });
@@ -68304,11 +68306,13 @@ __defs["core/daemons/view.js"] = function (__exports, __require) {
 const { ROOM_BIOMES } = __require("core/content/biomes.js");
 const { BIOMES, FEATURES } = __require("core/content/biome-types.js");
 const { shapeOf } = __require("core/content/shapes.js");
+const { lookOf } = __require("core/content/looks.js");
 
 const VIEW_VERSION = 1;
 const EVENTS_PER_MESSAGE = 24;
 const WEATHER_KEYS = ['clear', 'clouds', 'breeze', 'rain', 'thunder', 'mist'];
 const MAX_FOES = 5;
+const MAX_SWORDS = 12; // 畫面最多同時畫幾口飛劍
 
 const biomeIndex = (() => {
   const m = new Map();
@@ -68352,8 +68356,10 @@ __exports.default = {
   },
 
   actor(l, p) {
+    const look = lookOf(l);
     return {
-      ref: this.refOf(l, p), name: l.name, shape: l.isPuppet ? 'golem' : shapeOf(l), female: l.gender === 'female',
+      ref: this.refOf(l, p), name: l.name, shape: l.isPuppet && !l.isAvatar ? 'golem' : shapeOf(l), female: l.gender === 'female',
+      ...(look ? { look } : {}),
       rank: l.rank || null, level: l.level || null, kind: l.isPlayer ? 'player' : l.isPuppet ? 'puppet' : l.isPartner ? 'partner' : l.sim ? 'sim' : 'npc',
       hostile: !!(l.targets?.includes(p) || l.has?.('aggressive')), cmd: `look @${l.uid}`,
     };
@@ -68417,10 +68423,18 @@ __exports.default = {
     return d?.element || this.world.d.partner?.inferElement?.(`${sp || ''} ${d?.name || ''} ${typeof special === 'string' ? special : ''}`) || null;
   },
 
+  // 本命飛劍已解鎖的人以劍招出大招時，連帶飛劍數量
+  swordsOf(a, fx) {
+    const n = a?.fanren?.fabao?.natal;
+    return fx.special && fx.cat === 'sword' && n?.unlocked ? Math.min(MAX_SWORDS, Number(n.count) || 0) : 0;
+  },
+
   attack(a, t, fx, result, dmg = 0) {
+    const swords = this.swordsOf(a, fx);
     this.emit(a, t, (ref) => ({
       t: 'attack', from: ref(a), to: ref(t), cat: fx.cat || 'unarmed', el: this.elementOf(fx.sp, fx.special), skill: this.skillName(fx.sp, fx.special),
       result, dmg, big: !!fx.special, crit: !!fx.crit, left: pct(Math.max(0, t.hp), t.maxHp),
+      ...(swords > 1 ? { swords } : {}),
     }));
   },
   guard(t, by, dmg) { this.emit(t, t, (ref) => ({ t: 'guard', from: by, to: ref(t), dmg })); },
@@ -68485,6 +68499,7 @@ __exports.default = {
 
 Object.defineProperty(__exports, "VIEW_VERSION", { enumerable: true, get: () => VIEW_VERSION });
 Object.defineProperty(__exports, "EVENTS_PER_MESSAGE", { enumerable: true, get: () => EVENTS_PER_MESSAGE });
+Object.defineProperty(__exports, "MAX_SWORDS", { enumerable: true, get: () => MAX_SWORDS });
 Object.defineProperty(__exports, "biomeOf", { enumerable: true, get: () => biomeOf });
 };
 __defs["core/content/biomes.js"] = function (__exports, __require) {
@@ -68575,6 +68590,41 @@ function shapeOf(npc) {
 
 Object.defineProperty(__exports, "SHAPES", { enumerable: true, get: () => SHAPES });
 Object.defineProperty(__exports, "shapeOf", { enumerable: true, get: () => shapeOf });
+};
+__defs["core/content/looks.js"] = function (__exports, __require) {
+// 要角外觀（圖形版專屬剪影用）。以原型代號或道侶代號指定，不用名稱比對。
+const LOOKS = Object.freeze(['hanli', 'nangongwan', 'mojuren', 'quhun', 'lihuayuan', 'xiangzhili', 'yuancha', 'yinyue', 'ziling', 'dayan', 'baohua', 'maliang']);
+
+const BY_PROTO = {
+  'w-lingjie-mojie/han-li-dacheng': 'hanli', 'w-xianjie-lunhui/lunhui-dianzhu': 'hanli',
+  'w-lingjie-mojie/nangong-wan': 'nangongwan', 'w-renjie-yueguo/woman-nangong-wan': 'nangongwan', 'w-xianjie-jinyuan/bond-xj-nangong-wan': 'nangongwan',
+  'w-renjie-jingzhou/rj-qixuan-rank1-1': 'mojuren', 'w-renjie-jingzhou/duoshe-mojuren': 'mojuren',
+  'w-renjie-jingzhou/quhun-guard': 'quhun',
+  'w-renjie-yueguo/rj-huangfeng-leader': 'lihuayuan',
+  'w-renjie-dajin/xiang-zhili': 'xiangzhili',
+  'w-lingjie-mojie/yuansha-huashen': 'yuancha', 'w-renjie-kunwu/yuancha-fenhun': 'yuancha', 'w-lingjie-mojie/yuancha-saint-remnant': 'yuancha',
+  'w-lingjie-wilds/yinyue': 'yinyue',
+  'w-lingjie-mojie/ziling': 'ziling', 'w-renjie-neixinghai/woman-ziling': 'ziling', 'w-xianjie-jinyuan/ziling': 'ziling',
+  'w-renjie-dajin/rj-dayan-master': 'dayan',
+  'w-lingjie-mojie/baohua-shizu': 'baohua', 'w-lingjie-mojie/bond-lj-baohua-avatar': 'baohua',
+  'w-lingjie-mojie/maliang': 'maliang',
+};
+const BY_PARTNER = {
+  'rj-nangong-wan': 'nangongwan', 'xj-nangong-wan': 'nangongwan', 'rj-ziling': 'ziling', 'lj-ziling': 'ziling', 'lj-yinyue': 'yinyue', 'lj-baohua-avatar': 'baohua',
+};
+const LOOK_PROTOS = Object.freeze(Object.keys(BY_PROTO));
+const LOOK_PARTNERS = Object.freeze(Object.keys(BY_PARTNER));
+
+function lookOf(l) {
+  if (!l || l.isPlayer) return null;
+  if (l.isPuppet && !l.isAvatar) return l.puppetUnit === 'quhun' ? 'quhun' : null;
+  return BY_PARTNER[l.partnerId] || BY_PROTO[l.protoId || l.id] || null;
+}
+
+Object.defineProperty(__exports, "LOOKS", { enumerable: true, get: () => LOOKS });
+Object.defineProperty(__exports, "LOOK_PROTOS", { enumerable: true, get: () => LOOK_PROTOS });
+Object.defineProperty(__exports, "LOOK_PARTNERS", { enumerable: true, get: () => LOOK_PARTNERS });
+Object.defineProperty(__exports, "lookOf", { enumerable: true, get: () => lookOf });
 };
 __defs["core/daemons/sanjie-errands.js"] = function (__exports, __require) {
 // v134 純凡人三界（人界／靈界／仙界）押鏢商隊（escort）與執法緝捕令（track）系統。

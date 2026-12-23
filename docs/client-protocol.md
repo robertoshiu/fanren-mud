@@ -179,14 +179,14 @@ actions 與對應指令（客戶端照這張表組指令）：
 只送給 `conn.gfx` 為真的連線（文字版不會收到）。由 `core/daemons/view.js` 產生，不影響遊戲結果。
 
 - **room** 多一個 `scene`：`{ v, biome, feature, indoor, qi, tone, seed, me, actors }`。`biome`、`feature` 的可用值見 `core/content/biome-types.js`；`qi` 為 `thin`／`rich`／`xian`；`me` 是玩家自己的 `{ female, weapon }`；`seed` 是房號，同一間房永遠相同。
-- **actors**：同房人物有變動時送 `{ v, seed, actors }`。每位：`{ ref, name, shape, female, rank, level, kind, hostile, cmd }`。`shape` 為 `human`／`beast`／`bird`／`serpent`／`insect`／`golem`／`spirit`。
+- **actors**：同房人物有變動時送 `{ v, seed, actors }`。每位：`{ ref, name, shape, female, look, rank, level, kind, hostile, cmd }`；`look` 只有要角才有，可用值見 `core/content/looks.js`。`shape` 為 `human`／`beast`／`bird`／`serpent`／`insect`／`golem`／`spirit`。
 - **sky**：`{ v, shichen, night, weather, lingchao }`。`weather` 為 `clear`／`clouds`／`breeze`／`rain`／`thunder`／`mist`。只在改變時送。
 - **combat**：同一拍的事件合併成一則 `{ v, fightId, seq, foes, events }`。`foes[].hp` 是百分比。事件：
 
 | `t` | 欄位 |
 | --- | --- |
 | `start`、`end` | `end.result`：`done`／`lost` |
-| `attack` | `from, to, cat, el, skill, result, dmg, big, crit, left`；`result` 為 `hit`／`dodge`／`parry`；`dmg` 是最後實際扣血量；`left` 是受擊者剩餘百分比；合併時帶 `n` |
+| `attack` | `from, to, cat, el, skill, result, dmg, big, crit, left`；`result` 為 `hit`／`dodge`／`parry`；`dmg` 是最後實際扣血量；`left` 是受擊者剩餘百分比；合併時帶 `n`；本命飛劍齊出時帶 `swords`（2–12） |
 | `ability` | `from, to, skill, kind, left` |
 | `guard` | `from`（`quhun`／`avatar`／`wuzi`）、`to`、`dmg` |
 | `awe` | `from, to, kind, skill` |

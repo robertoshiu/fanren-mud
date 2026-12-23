@@ -4,11 +4,13 @@
 import { ROOM_BIOMES } from '../content/biomes.js';
 import { BIOMES, FEATURES } from '../content/biome-types.js';
 import { shapeOf } from '../content/shapes.js';
+import { lookOf } from '../content/looks.js';
 
 export const VIEW_VERSION = 1;
 export const EVENTS_PER_MESSAGE = 24;
 const WEATHER_KEYS = ['clear', 'clouds', 'breeze', 'rain', 'thunder', 'mist'];
 const MAX_FOES = 5;
+export const MAX_SWORDS = 12; // 畫面最多同時畫幾口飛劍
 
 const biomeIndex = (() => {
   const m = new Map();
@@ -52,8 +54,10 @@ export default {
   },
 
   actor(l, p) {
+    const look = lookOf(l);
     return {
-      ref: this.refOf(l, p), name: l.name, shape: l.isPuppet ? 'golem' : shapeOf(l), female: l.gender === 'female',
+      ref: this.refOf(l, p), name: l.name, shape: l.isPuppet && !l.isAvatar ? 'golem' : shapeOf(l), female: l.gender === 'female',
+      ...(look ? { look } : {}),
       rank: l.rank || null, level: l.level || null, kind: l.isPlayer ? 'player' : l.isPuppet ? 'puppet' : l.isPartner ? 'partner' : l.sim ? 'sim' : 'npc',
       hostile: !!(l.targets?.includes(p) || l.has?.('aggressive')), cmd: `look @${l.uid}`,
     };
@@ -117,10 +121,18 @@ export default {
     return d?.element || this.world.d.partner?.inferElement?.(`${sp || ''} ${d?.name || ''} ${typeof special === 'string' ? special : ''}`) || null;
   },
 
+  // 本命飛劍已解鎖的人以劍招出大招時，連帶飛劍數量
+  swordsOf(a, fx) {
+    const n = a?.fanren?.fabao?.natal;
+    return fx.special && fx.cat === 'sword' && n?.unlocked ? Math.min(MAX_SWORDS, Number(n.count) || 0) : 0;
+  },
+
   attack(a, t, fx, result, dmg = 0) {
+    const swords = this.swordsOf(a, fx);
     this.emit(a, t, (ref) => ({
       t: 'attack', from: ref(a), to: ref(t), cat: fx.cat || 'unarmed', el: this.elementOf(fx.sp, fx.special), skill: this.skillName(fx.sp, fx.special),
       result, dmg, big: !!fx.special, crit: !!fx.crit, left: pct(Math.max(0, t.hp), t.maxHp),
+      ...(swords > 1 ? { swords } : {}),
     }));
   },
   guard(t, by, dmg) { this.emit(t, t, (ref) => ({ t: 'guard', from: by, to: ref(t), dmg })); },
