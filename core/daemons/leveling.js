@@ -32,6 +32,26 @@ export const IMMORTAL_REALM_CAPS = Object.freeze([
 export const REALM_CAPS_FULL = Object.freeze([...LINGJIE_REALM_CAPS, ...IMMORTAL_REALM_CAPS]);
 
 export const MAX_LEAPFROG = 60;
+// G-03（純靈界）：單次越級頓悟最多 9 級。
+export const PURE_MAX_LEAPFROG = 9;
+// G-03：同級擊殺幾隻升一級（依自身境界）；整體快慢用 CULTIVATION_RATE 調整，不逐境界改表。
+export const KILLS_PER_LEVEL = Object.freeze({
+  mortal: 1, lianqi: 1.5, zhuji: 2, jiedan: 2.5, yuanying: 2.5, huashen: 3, lianxu: 3, heti: 3,
+  daxing: 3.5, zhenxian: 3.5, jinxian: 3.5, taiyi: 4, daluo: 4, daozu: 5,
+});
+export const CULTIVATION_RATE = 1;
+
+// 一次擊殺的修為百分比：低 10 級以上 0；低 5–9 級 30%；±4 級 100%；高 5–9 級 130%；高 10 級以上交給越級頓悟。
+export function killCultivation(playerLevel, enemy, share = 1) {
+  const L = Math.max(1, Math.round(Number(playerLevel) || 1));
+  const diff = Math.round(Number(enemy?.level) || 0) - L;
+  const factor = diff <= -10 ? 0 : diff <= -5 ? 0.3 : diff <= 4 ? 1 : diff <= 9 ? 1.3 : 0;
+  if (!factor || !(share > 0)) return 0;
+  const rank = enemy?.rank === 'boss' ? 5 : enemy?.rank === 'elite' ? 2 : 1;
+  const summoned = enemy?.summoned ? 0.3 : 1;
+  const need = KILLS_PER_LEVEL[realmStageOfLevel(L).id] || 3;
+  return (100 / need) * factor * rank * summoned * Math.min(1, share) * CULTIVATION_RATE;
+}
 export const MIN_LEAPFROG_DIFF = 10;
 export const MIN_DAMAGE_SHARE = 0.30;
 export const BREAKTHROUGH_BUFFER = 5;
@@ -86,6 +106,8 @@ export const PILL_RULES = Object.freeze({
   'huashen-dan': Object.freeze({ name: '化神丹', realm: 'yuanying', pct: 0.05 }),
   'butian-dan': Object.freeze({ name: '補天丹', realm: 'yuanying', pct: 0.05 }),
 });
+
+export const PILLS_PER_REALM = 3;
 
 export function pillRuleFor(itemIdOrName) {
   const raw = String(itemIdOrName ?? '').trim();
@@ -509,7 +531,7 @@ export default {
       return { ...resultBase, reason: 'already_claimed', alreadyClaimed: true };
     }
     // v116 3 成收斂：越級跳級幅度 = floor((目標等級 - 玩家等級) × 0.30)（不再乘傷害占比；占比僅作門檻）。
-    const rawJump = Math.min(Math.floor(diff * 0.30), MAX_LEAPFROG);
+    const rawJump = Math.min(Math.floor(diff * 0.30), this.world?.pureLingjie ? PURE_MAX_LEAPFROG : MAX_LEAPFROG);
     if (rawJump <= 0) return { ...resultBase, rawJump };
 
     const cap = realmInfo.cap;
@@ -605,7 +627,39 @@ export default {
     const want = UNIFIED_REALM_STAGES.find((s) => s.id === rule.realm);
     if (stage.index > want.index) return `藥力已不足以助你：${rule.name}只對${want.name}期修士有效。`;
     if (stage.index < want.index) return `以你目前的修為還承受不住${rule.name}的藥力，到${want.name}期才能服用。`;
+    if ((Number(p.pillUse?.[rule.realm]) || 0) >= PILLS_PER_REALM) return `${rule.name}在${want.name}期已服滿 ${PILLS_PER_REALM} 顆，藥力積蓄難化。`;
     return null;
+  },
+
+  // 修為累積：滿 100% 升一級；到達鎖頂即停止，提示破境。回傳實際升級數。
+  gainCultivation(p, pct, { quiet = false } = {}) {
+    if (!this.world?.pureLingjie || !p?.isPlayer || !(pct > 0)) return 0;
+    this.ensure(p);
+    const from = this.levelOf(p);
+    const cap = this.realmInfoFor(p, from).cap;
+    if (from >= cap) {
+      p.cultivation = 0;
+      p.capNotice ||= {};
+      if (!p.capNotice[cap]) {
+        p.capNotice[cap] = true;
+        this._tell(p, `{HIY}修為已達鎖頂（L${cap}），需破境才能再進。輸入 realm 查看破境條件。{NOR}`);
+      }
+      return 0;
+    }
+    let total = (Number(p.cultivation) || 0) + pct;
+    let level = from;
+    while (total >= 100 && level < cap) {
+      total -= 100;
+      level++;
+    }
+    p.cultivation = level >= cap ? 0 : total;
+    if (level > from) {
+      this._setLevel(p, level);
+      this._tell(p, `{HIG}修為精進！L${from} → L${level}${level >= cap ? '（已達鎖頂，需破境）' : ''}{NOR}`);
+      try { this.world.d.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+    } else if (!quiet) this._tell(p, `{CYN}修為 ${Math.floor(p.cultivation)}%{NOR}`);
+    this.world.d.login?.sendVitals?.(p);
+    return level - from;
   },
 
   // 直接給 n 級（劇情獎勵等）：不越過本境界鎖頂，溢出轉為破境底蘊。
@@ -628,6 +682,10 @@ export default {
     const pct = rule ? rule.pct : this._pillPercent(itemIdOrName);
     if (pct === null) return { skipped: true, reason: 'unknown-pill', item: itemIdOrName };
     if (!this.isActive(p)) return { skipped: true, reason: 'inactive', item: itemIdOrName, percent: pct };
+    if (rule) {
+      p.pillUse ||= {};
+      p.pillUse[rule.realm] = (Number(p.pillUse[rule.realm]) || 0) + 1;
+    }
     const res = this.advanceRealmPercent(p, pct, { source: 'pill', item: itemIdOrName });
     return { ...res, percent: pct, item: itemIdOrName };
   },

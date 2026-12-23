@@ -221,9 +221,11 @@ test('v124 P1 靈氣屬性：人界 200 房 aura／flags 全為 mortal_thin（�
 
   // 太南小會坊市・測靈根壇（tainan-market）在人界仍可測靈根
   goto(w, p, 'w-renjie-jingzhou/tainan-market');
-  const out = strip(await c.cmd('linggen test wind'));
-  assert.match(out, /風靈根/, `人界測靈根：${out.slice(0, 80)}`);
-  assert.equal(F.rootOf(p)?.id, 'wind');
+  // G-12：確認後映出三枚任選其一，不能指定結果。
+  const out = strip(await c.cmd('linggen test yes'));
+  assert.match(out, /三枚靈根/, `人界測靈根：${out.slice(0, 80)}`);
+  await c.cmd('linggen pick 1');
+  assert.ok(F.rootOf(p)?.id);
 
   // 靈界本土/飛昇玩家靈氣仍為 spirit_rich
   const c2 = await mk(w, 'vrenjiling', '靈界測試', '3');

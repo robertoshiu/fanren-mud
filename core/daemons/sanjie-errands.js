@@ -229,6 +229,7 @@ export const sanjieEscortDaemon = {
     if (p.room()?.id !== route.destination) return p.tell(`{YEL}請先前往「${w.room(route.destination)?.name || route.destination}」再輸入 escort report 交差。{NOR}\n`);
     p.gold = (p.gold || 0) + route.reward.gold;
     p.exp = (p.exp || 0) + route.reward.exp;
+    this.world?.d?.leveling?.gainCultivation?.(p, 25);
     p.pot = (p.pot || 0) + route.reward.pot;
     p.escort = null;
     p.escortDone = (p.escortDone || 0) + 1;

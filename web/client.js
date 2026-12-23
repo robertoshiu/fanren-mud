@@ -243,6 +243,15 @@
     setStat('neili', d.neili, d.maxNeili);
     setStat('food', d.food, d.maxFood);
     setStat('water', d.water, d.maxWater);
+    // G-03 修為進度（單機版）：鎖頂時提示需破境
+    const cult = document.querySelector('.stat.cult');
+    if (cult) {
+      cult.hidden = d.cultivation == null;
+      if (d.cultivation != null) {
+        setStat('cult', d.cultivation, 100);
+        setText(cult.querySelector('.num'), d.atCap ? '需破境' : `${d.cultivation}%`);
+      }
+    }
     const armorStat = document.querySelector('.stat.mech');
     if (armorStat) {
       armorStat.hidden = !d.mech;

@@ -909,7 +909,10 @@ export default {
     if (!q) return;
     p.tell(`\n{HIY}◆ 主線任務「${q.title}」完成！{NOR}\n${q.done}\n`);
     const r = q.reward || {};
-    if (r.exp) p.exp += r.exp;
+    if (r.exp) {
+      p.exp += r.exp;
+      this.world.d.leveling?.gainCultivation?.(p, 50);
+    }
     if (r.pot) p.pot = Math.min(w.d.combat.potCap(p), p.pot + r.pot);
     if (r.gold) p.gold += r.gold;
     for (const id of r.items || []) if (w.protos.has(id)) w.clone(id).moveTo(p);
@@ -1139,12 +1142,13 @@ export default {
       if (b.n >= b.count) {
         p.gold += b.gold;
         p.exp += b.exp;
+        this.world.d.leveling?.gainCultivation?.(p, 30);
         p.fame += 5;
         const plane = this.planeOf(p);
         if (w.pureLingjie || plane === 'renjie' || plane === 'xianjie') {
           const label = plane === 'renjie' ? '人界' : plane === 'xianjie' ? '仙界' : '靈界';
           const board = plane === 'renjie' ? '人界盟約' : plane === 'xianjie' ? '仙界天庭' : '青冥衛';
-          p.tell(`{HIY}【${label}懸賞】委託完成！賞金 ${b.gold} 靈石與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
+          p.tell(`{HIY}【${label}懸賞】委託完成！賞金 ${b.gold} 靈石與 ${b.exp} 點${this.world.pureLingjie ? '閱歷' : '經驗'}已經入帳。{NOR}\n`);
           w.d.channel.system(`{HIM}【${label}】${p.name}完成了${board}懸賞：${b.name || npc.name}${b.count > 1 ? ` ×${b.count}` : ''}，領走 ${b.gold} 靈石。{NOR}`);
         } else {
           p.tell(`{HIY}【懸賞】委託完成！賞金 ${b.gold} 星團幣與 ${b.exp} 點經驗已經入帳。{NOR}\n`);
@@ -1512,6 +1516,7 @@ export default {
     const pot = Math.round(exp / 2);
     const contrib = (kind === 'deliver' ? 1 : s.count) * 3;
     p.exp += exp;
+    w.d.leveling?.gainCultivation?.(p, 20);
     p.pot = Math.min(w.d.combat.potCap(p), p.pot + pot);
     const now = p.sectForFamily(family);
     if (!now || !p.addSectContrib(family, contrib)) p.contrib += contrib;

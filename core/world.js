@@ -330,6 +330,23 @@ export class World {
     if (this.pulses % 4 === 0) {
       const sec = this.pulses / 4;
       for (const z of this.zones.values()) if (sec >= z.nextReset) this.resetZone(z);
+      if (sec % 90 === 0) this.respawnPractice();
+    }
+  }
+
+  // M-05：練功怪每 90 秒補滿（主線與首領房照原本的區域重置週期）。
+  respawnPractice() {
+    const count = new Map();
+    for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
+    for (const room of this.rooms.values()) {
+      for (const s of room.spawns || []) {
+        if (!s.practice || !this.protos.has(s.id)) continue;
+        for (let n = count.get(`${s.id}|${room.id}`) || 0; n < s.max; n++) {
+          const npc = this.clone(s.id);
+          npc.home = room.id;
+          npc.moveTo(room);
+        }
+      }
     }
   }
 

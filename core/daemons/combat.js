@@ -1,5 +1,6 @@
 // COMBAT_D：先閃避、後招架、皆失敗才命中（判定順序依北大俠客行），昏迷、死亡、屍體、獎勵。
 
+import { killCultivation } from './leveling.js';
 import { Npc, Player, Item } from '../entity.js';
 import { fill, pronoun, span, markMoves, resolveSpans, WEAPON_COLOR } from '../text.js';
 import {
@@ -1633,8 +1634,13 @@ export default {
       p.kills++;
       p.fame += Math.max(0, Math.floor(L / 10));
     }
-    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點經驗、${pot} 點潛能。${!opts?.playerLevel && gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}${planeSuppressed ? '（位面壓制：不發放跨階下界經驗）' : ''}{NOR}\n`);
+    p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點${w.pureLingjie ? '閱歷' : '經驗'}、${pot} 點潛能。${!opts?.playerLevel && gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}${planeSuppressed ? '（位面壓制：不發放跨階下界經驗）' : ''}{NOR}\n`);
     w.d.fatima?.onKill(p, npc);
+    // G-03：純靈界的主等級由同級擊殺累積修為提升（越級 10 級以上另走越級頓悟）。
+    if (w.pureLingjie && !planeSuppressed && w.d.leveling) {
+      const lvl = Number.isFinite(Number(opts?.playerLevel)) ? Number(opts.playerLevel) : w.d.leveling.levelOf(p);
+      w.d.leveling.gainCultivation(p, killCultivation(lvl, npc, share), { quiet: share < 1 });
+    }
   },
 
   onEnemyDefeated(player, enemy, damageShare = 1, opts = {}) {

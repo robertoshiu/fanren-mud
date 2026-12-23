@@ -174,6 +174,10 @@ export default {
   usePill(me, it) {
     const p = it.pill;
     if (p.effect === 'realm') return me.tell(`${it.name}要在突破境界時才派得上用場（輸入 breakthrough）。\n`);
+    if (p.effect === 'soul') {
+      if (!me.soulWoundStacks?.()) return me.tell('你的神魂安穩，用不著這丹。\n');
+      me.soulWound = null;
+    }
     if (p.effect === 'hp') me.hp = Math.min(me.maxHp, me.hp + Math.round(p.amount * (this.world.d?.jobtree?.healMult?.(me) || 1)));
     if (p.effect === 'jing') me.jing = Math.min(me.maxJing, me.jing + p.amount);
     if (p.effect === 'neili') me.neili = Math.min(me.maxNeili, me.neili + p.amount);
@@ -353,6 +357,8 @@ export default {
     const Lw = w.d.leveling;
     const say = (s) => { me.tell(String(s).endsWith('\n') ? s : `${s}\n`); return s; };
     if (me.isFighting()) return say('戰鬥中無法突破！');
+    const rest = w.pureLingjie ? (Number(me.breakthroughRest) || 0) - Date.now() : 0;
+    if (rest > 0) return say(`你的真氣尚在調息，約 ${Math.ceil(rest / 60000)} 分鐘後才能再次衝關。`);
     const st = this.breakthroughStatus(me);
     if (st.top || !st.next) {
       return say(`你已立於仙界道祖圓滿（L4599）！超脫大道台已在眼前，時間・空間・輪迴三法合一者，可登臨超脫大道。`);
@@ -393,8 +399,15 @@ export default {
       if (bonusBody > 0) bodyNote = `；體修／法體共鳴加成 +${Math.round(bonusBody * 100)}%`;
     }
     chance = Math.max(0.05, Math.min(0.95, chance));
+    // G-11（純靈界）：失敗消耗丹藥並調息 5 分鐘；連敗 3 次後，第 4 次必定成功。
+    const sure = w.pureLingjie && (Number(me.breakthroughFails) || 0) >= 3;
+    if (w.pureLingjie) {
+      me.tell(sure ? '{HIY}三次受挫，道基反而圓融——此番衝關十拿九穩（必定成功）。{NOR}\n'
+        : `衝關成功率約 ${Math.round(chance * 100)}%；失敗將${pill ? `耗去一枚${pill.name}，並` : ''}調息 5 分鐘、破境底蘊 +10%。\n`);
+    }
     me.act(`${me.name}盤膝而坐，周身真氣鼓盪，衣袍無風自動。\n`, `你盤膝而坐，將全身真氣聚於丹田，向${next.name}的關隘發起衝擊……\n`);
-    if (w.rng.chance(chance)) {
+    if (sure || w.rng.chance(chance)) {
+      me.breakthroughFails = 0;
       if (pill) pill.moveTo(null);
       const fromLevel = st.level;
       const nextEntry = Number(next.entryLevel) || st.cap + 1;
@@ -423,8 +436,15 @@ export default {
       try { w.d.login?.save?.(me); } catch { /* 選配 */ }
       return msg;
     }
-    const bonusNow = Math.min(35, (Number(me.breakthroughBonus) || 0) + 5);
+    const bonusNow = Math.min(35, (Number(me.breakthroughBonus) || 0) + (w.pureLingjie ? 10 : 5));
     me.breakthroughBonus = bonusNow;
+    if (w.pureLingjie) {
+      me.breakthroughFails = (Number(me.breakthroughFails) || 0) + 1;
+      me.breakthroughRest = Date.now() + 5 * 60 * 1000;
+      pill?.moveTo(null);
+      try { w.d.login?.save?.(me); } catch { /* 選配 */ }
+      return say(`{HIR}真氣在${next.name}關隘前反震而回，經脈隱隱作痛（連敗 ${me.breakthroughFails} 次）。${pill ? `${pill.name}藥力耗盡；` : ''}調息 5 分鐘後可再試，破境底蘊 +10%（目前 +${bonusNow}%）。{NOR}`);
+    }
     return say(`{HIR}真氣在${next.name}關隘前反震而回，經脈微微發麻，道基未損；破境底蘊累積 +5%（目前 +${bonusNow}%）。整備後可再輸入 breakthrough。{NOR}`);
   },
 

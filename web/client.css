@@ -523,3 +523,6 @@ body.sr .map-hint { display: none; }
 .tablock-card button { margin-top: 8px; padding: 8px 16px; }
 .save-alert { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 2900; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; border: 1px solid #e5484d; border-radius: 10px; background: #3a1418; color: #ffd7d7; }
 .save-alert button { padding: 6px 14px; }
+
+/* G-03 修為進度條 */
+.fill.cult { background: linear-gradient(90deg, #7a5cc2, #c9a3ff); }

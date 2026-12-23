@@ -19,6 +19,7 @@ function breakThrough(w, p, pillId) {
     p.fanren.root ||= { id: 'zhen', name: '五行真靈根', rate: 1.2 };
     p.trialPassed = st.next?.id;
     p.hp = p.maxHp;
+    p.breakthroughRest = 0; // 視為已調息完畢
     C.breakthrough(p);
     if (w.d.leveling.levelOf(p) > before) return;
   }

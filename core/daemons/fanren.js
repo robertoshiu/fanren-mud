@@ -1,6 +1,7 @@
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
+import { link } from '../text.js';
 import { herbYears } from '../content/sanjie-gates.js';
 import { Npc } from '../entity.js';
 import { REALMS, realmIndexOfLevel } from '../realms.js';
@@ -903,6 +904,9 @@ const fanrenDaemon = {
 
   rootText(p) {
     const r = this.rootOf(p);
+    if (!r && this.world?.pureLingjie) {
+      return `【靈根】尚未測靈根。到${link('travel 太南小會坊市', '太南小會坊市', 'cmd')}或${link('travel 世家測靈廳', '世家測靈廳', 'cmd')}輸入 linggen test。\n`;
+    }
     if (!r) return '【靈根】尚未測靈根。請前往太南小會坊市・測靈根壇（w-fanren-human/tainan-market），使用 {HIY}linggen test{NC}（可選：wei／zhen／tian／wind／thunder／ice／dark）或直接 linggen test 隨機測出；亦可於蓬萊仙島・醉仙亭 ask 書中仙 about 靈根，以蓬萊仙氣啟靈。\n';
     return [
       `【靈根】${r.name}（${r.type}系）｜吸納靈氣 ${r.rate} 倍（${r.rate}x）｜純度 ${this.purityOf(p)}%`,
@@ -951,11 +955,78 @@ const fanrenDaemon = {
     return '【靈根品類】\n' + ROOTS.map((r) => `  ${r.id.padEnd(7)} ${r.name}：${r.rate} 倍｜${r.type}系｜${r.desc}`).join('\n') + '\n';
   },
 
+  // G-12（純靈界）：linggen＝狀態；linggen test 說明 → linggen test yes 抽三枚 → linggen pick N。
+  // L20 以前可免費重測一次；之後須耗一枚洗靈丹。
+  pureLinggen(p, raw = '') {
+    const f = this.ensure(p);
+    if (!f) return '沒有可測靈根的對象。\n';
+    const [head = '', arg = ''] = String(raw).trim().split(/\s+/);
+    const current = this.rootOf(p);
+    if (!head || /^(show|status|查看|狀態|状态)$/i.test(head)) return this.rootText(p);
+    const yes = /^(yes|確認|确认|確定)$/i.test(arg);
+    if (/^(test|測|测|測試|测试)$/i.test(head)) {
+      if (current) return `你已覺醒【${current.name}】；要重塑靈根請用 linggen reroll。\n`;
+      if (f.rootChoices?.length) return this.rootChoiceText(f);
+      if (!yes) return '測靈根將永久決定資質：測靈石映出三枚靈根，任選其一（不能指定結果）。L20 前可免費重測一次。\n確定的話輸入 linggen test yes。\n';
+      const denied = this.testRootDenied(p);
+      if (denied) return denied;
+      f.rootChoices = this.drawRoots(3);
+      return this.rootChoiceText(f);
+    }
+    if (/^(pick|選|选)$/i.test(head)) {
+      const id = f.rootChoices?.[Number(arg) - 1];
+      if (!id) return f.rootChoices?.length ? this.rootChoiceText(f) : '先輸入 linggen test 測靈根。\n';
+      delete f.rootChoices;
+      return this.testRoot(p, id, { force: true });
+    }
+    if (/^(reroll|重測|重测|重塑)$/i.test(head)) {
+      if (!current) return '你還沒覺醒靈根，先 linggen test。\n';
+      const free = !f.freeRerollUsed && Number(this.world.d.leveling?.levelOf?.(p) || p.level || 1) < 20;
+      const pill = (p.inv || []).find((it) => it.protoId === 'common/xiling-dan');
+      if (!free && !pill) return '重塑靈根需一枚洗靈丹（萬寶樓與天淵拍賣會有售）。\n';
+      if (!yes) return `重塑後原本的【${current.name}】不再保留，${free ? '這是唯一一次免費重測' : '將耗去一枚洗靈丹'}。確定的話輸入 linggen reroll yes。\n`;
+      if (free) f.freeRerollUsed = true;
+      else pill.moveTo(null);
+      f.root = null;
+      f.rootId = null;
+      f.linggen = null;
+      f.rootChoices = this.drawRoots(3);
+      return this.rootChoiceText(f);
+    }
+    return '靈根不能指定。用 linggen 查看、linggen test 測試、linggen reroll 重塑、linggen list 看品類。\n';
+  },
+  // 測靈根的地點限制（沿用 testRoot 的判定）。
+  testRootDenied(p) {
+    const roomId = p.room?.()?.id || '';
+    const aura = this.auraOf(p);
+    if (roomId.endsWith('/tainan-market') || ['xiuzhen_hybrid', 'pili_high_martial', 'spirit_rich'].includes(aura)) return null;
+    return `測靈根需前往${link('travel 太南小會坊市', '太南小會坊市', 'cmd')}或靈界的${link('travel 世家測靈廳', '世家測靈廳', 'cmd')}；此地感受不到測靈石。\n`;
+  },
+  // 抽不重複的靈根；稀有資質權重較低。
+  drawRoots(n) {
+    const pool = ROOTS.map((r) => ({ id: r.id, weight: r.rate >= 1.8 ? 1 : r.rate >= 1.2 ? 2 : 3 }));
+    const out = [];
+    while (out.length < n && pool.length) {
+      let roll = this.world.rng.random() * pool.reduce((a, b) => a + b.weight, 0);
+      const i = pool.findIndex((r) => (roll -= r.weight) < 0);
+      out.push(pool.splice(Math.max(0, i), 1)[0].id);
+    }
+    return out;
+  },
+  rootChoiceText(f) {
+    const rows = f.rootChoices.map((id, i) => {
+      const r = resolveRootEntry(id);
+      return `  ${i + 1}. ${r.name}（${r.type}系）修煉 ${r.rate} 倍　${link(`linggen pick ${i + 1}`, '［選這個］', 'cmd')}`;
+    });
+    return `測靈石映出三枚靈根，任選其一（linggen pick 1–3）：\n${rows.join('\n')}\n`;
+  },
+
   // daemon 端 linggen 入口（與 linggen 指令同義，方便直接呼叫／測試）。
   linggen(p, arg, extra) {
     { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     if (extra !== undefined && arg !== undefined) arg = `${arg} ${extra}`;
     const raw = String(arg || '').trim();
+    if (this.world?.pureLingjie) return this.pureLinggen(p, raw);
     if (!raw || /^(show|status|查看|狀態|状态)$/i.test(raw)) return this.rootText(p);
     if (/^(list|列表|全部|品類|品类|roots)$/i.test(raw)) return this.rootsText();
     const m = raw.match(/^(?:test|測|测|測試|测试)(?:\s+|$)(.*)$/i);

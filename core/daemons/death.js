@@ -48,20 +48,7 @@ export default {
     p.unconscious = 0;
     p.busy = 0;
     if (p.mech) w.d.mecha.destroyMech(p, true);
-    // 不懲罰：原本會扣掉的經驗（2%）、潛能（一半）、技能等級（每項三成機率退一級），改成加上去
-    const e = Math.max(1, Math.floor(p.exp * 0.02));
-    p.exp += e;
-    const potGain = Math.max(0, Math.min(Math.floor(p.pot / 2), w.d.combat.potCap(p) - p.pot));
-    p.pot += potGain;
-    const cap = w.d.skills.cap(p);
-    const raised = [];
-    for (const s of Object.keys(p.skills)) {
-      if (p.skills[s] > 0 && p.skills[s] < cap && w.rng.chance(0.3)) {
-        p.skills[s]++;
-        raised.push(w.d.skills.name(s));
-      }
-    }
-    let lost = `{HIG}天地靈氣護住了你的神魂，你從敗戰中有所領悟：得到 ${e} 點經驗${potGain ? `、${potGain} 點潛能` : ''}${raised.length ? `，${raised.join('、')}各進步了一級` : ''}。{NOR}`;
+    let lost = w.pureLingjie ? this.woundSoul(p) : this.compensate(p);
     // 再戰限制：敗給哪個對手，一段時間內不能再挑戰他，他也不會主動找你
     const C = w.d.combat;
     // 任務／事件對手（劇情、師門、懸賞、試煉、押鏢等）不吃再戰鎖定與「不可挑戰」，打輸不必等冷卻才能重來。
@@ -112,6 +99,33 @@ ${lost}
       if (safe && safe !== room) w.d.move.teleport(p, safe, null, `一道微光閃過，${p.name}的魂魄在【${placeTxt}】凝聚成形。\n`);
     }
     w.d.login.save(p);
+  },
+
+  // G-10（純靈界）：死亡不給任何好處、也不扣永久成長；神魂受創 3 分鐘，屬性每層 −10%、最多 3 層。L20 以下免除。
+  woundSoul(p) {
+    const L = Number(this.world.d.leveling?.levelOf?.(p) || p.level || 1);
+    if (L < 20) return '{HIG}天地靈氣護住了你的神魂，修為毫髮無傷（L20 以下不受創）。{NOR}';
+    const stacks = Math.min(3, (p.soulWoundStacks?.() || 0) + 1);
+    p.soulWound = { stacks, until: Date.now() + 3 * 60 * 1000 };
+    return `{MAG}神魂受創（${stacks} 層）：屬性 −${stacks * 10}%，持續 3 分鐘。修為與物品沒有任何損失；rest 休息或服安魂丹可解除。{NOR}`;
+  },
+
+  // 舊世界沿用的補償：原本要扣的經驗、潛能、技能改成加上去。
+  compensate(p) {
+    const w = this.world;
+    const e = Math.max(1, Math.floor(p.exp * 0.02));
+    p.exp += e;
+    const potGain = Math.max(0, Math.min(Math.floor(p.pot / 2), w.d.combat.potCap(p) - p.pot));
+    p.pot += potGain;
+    const cap = w.d.skills.cap(p);
+    const raised = [];
+    for (const s of Object.keys(p.skills)) {
+      if (p.skills[s] > 0 && p.skills[s] < cap && w.rng.chance(0.3)) {
+        p.skills[s]++;
+        raised.push(w.d.skills.name(s));
+      }
+    }
+    return `{HIG}天地靈氣護住了你的神魂，你從敗戰中有所領悟：得到 ${e} 點經驗${potGain ? `、${potGain} 點潛能` : ''}${raised.length ? `，${raised.join('、')}各進步了一級` : ''}。{NOR}`;
   },
 
   // 復生點：死亡同區的安全地帶（優先 city／teleport，其次離死亡房最近者）；同區沒有安全點才退回 p.recall。

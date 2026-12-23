@@ -222,7 +222,14 @@ export class Living extends Obj {
     const step = k === 'luck' ? 50 : 25;
     const levelBonus = L > 1 ? Math.floor((L - 1) / step) : 0;
     const bonus = realmStatOf(this.realm)?.attrBonus || 0;
-    return Math.round((base + levelBonus) * (1 + bonus));
+    return Math.round((base + levelBonus) * (1 + bonus) * (1 - this.soulWoundStacks() * 0.1));
+  }
+
+  // G-10 神魂受創層數（逾時自動解除）。
+  soulWoundStacks() {
+    const s = this.soulWound;
+    if (!s || !(s.until > Date.now())) return 0;
+    return Math.min(3, Math.max(0, Number(s.stacks) || 0));
   }
 
   // 全部有效屬性（顯示、法提瑪評分共用）
@@ -448,6 +455,11 @@ export class Player extends Living {
     this.fanren = data.fanren || null;
     // v99 境界進度：預設 null（舊武俠玩家完全不啟用）；只有明設 level 的玩家才觸發越級跳級／百分比推進。
     this.level = typeof data.level === 'number' && Number.isFinite(data.level) ? data.level : null;
+    this.cultivation = Math.max(0, Number(data.cultivation) || 0);
+    this.pillUse = data.pillUse && typeof data.pillUse === 'object' ? { ...data.pillUse } : {};
+    this.soulWound = data.soulWound || null;
+    this.breakthroughRest = Number(data.breakthroughRest) || 0;
+    this.breakthroughFails = Number(data.breakthroughFails) || 0;
     this.leapfrogClaimed = data.leapfrogClaimed && typeof data.leapfrogClaimed === 'object' && !Array.isArray(data.leapfrogClaimed)
       ? Object.fromEntries(Object.entries(data.leapfrogClaimed).map(([k, v]) => [k, Array.isArray(v) ? [...v] : []]))
       : {};
@@ -709,6 +721,8 @@ export class Player extends Living {
       pocket: this.pocket || null,
       pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
+      cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
+      soulWound: this.soulWound || null, breakthroughRest: this.breakthroughRest || 0, breakthroughFails: this.breakthroughFails || 0,
       shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
       shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
       storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,

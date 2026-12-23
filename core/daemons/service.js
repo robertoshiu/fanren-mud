@@ -1,5 +1,6 @@
 // SERVICE_D：旅店休息、打工賺錢、補給導航、危險區域標示與攻略流程。
 
+import { link } from '../text.js';
 import LODGES from '../content/lodges.js';
 import { REALMS } from '../realms.js';
 import JOBS from '../content/jobs.js';
@@ -222,11 +223,17 @@ export default {
 
   // ---------- 休息 ----------
   canRestHere(room) {
-    return room.has('inn') || room.has('recall') || room.has('portal') || !!LODGES[room.id];
+    // 純靈界：安全房都能休息。
+    return room.has('inn') || room.has('recall') || room.has('portal') || !!LODGES[room.id] || (!!this.world?.pureLingjie && room.has('safe'));
   },
 
   restCost(p) {
-    const power = this.world?.pureLingjie ? (this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p)) : this.world.d.skills.power(p);
+    if (this.world?.pureLingjie) {
+      const level = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
+      // L20 以下免費；之後收持有靈石的 1%，上限 5,000。
+      return level < 20 ? 0 : Math.min(5000, Math.floor((Number(p.gold) || 0) * 0.01));
+    }
+    const power = this.world.d.skills.power(p);
     return power < 20 ? 0 : Math.round(5 + power * 1.5);
   },
 
@@ -241,7 +248,8 @@ export default {
     const cost = this.restCost(p);
     const cur = this.world?.pureLingjie ? '靈石' : '星團幣';
     const full = p.hp >= p.maxHp && p.jing >= p.maxJing && p.neili >= p.maxNeili && p.food >= p.maxFood * 0.9 && p.water >= p.maxWater * 0.9;
-    if (full) return p.tell('你精神飽滿，不需要休息。\n');
+    const wounded = p.soulWoundStacks?.() > 0;
+    if (full && !wounded) return p.tell('你精神飽滿，不需要休息。\n');
     if (p.gold < cost) return p.tell(`在這裡休息一晚要 ${cost} ${cur}，你身上的錢不夠。可以先去打工（help work）。\n`);
     p.gold -= cost;
     p.hp = p.maxHp;
@@ -251,6 +259,10 @@ export default {
     p.water = p.maxWater;
     p.unconscious = 0;
     p.deviation = 0;
+    if (wounded) {
+      p.soulWound = null;
+      p.tell('{HIG}一夜安眠，神魂創傷盡復。{NOR}\n');
+    }
     const lodge = LODGES[room.id];
     const fee = { temple: '香油錢', sect: '借宿費', palace: '打點費', house: '房錢' }[lodge?.kind] || '';
     const pay = !cost ? '（新手不收錢）' : lodge?.kind === 'temple' ? `捐了 ${cost} ${cur}香油錢，` : `付了 ${cost} ${cur}${fee}，`;
@@ -389,8 +401,80 @@ export default {
     return true;
   },
 
+  // G-04（純靈界）：可擊殺、且非商人、師父、守衛、不可殺與劇情保護對象；切磋標記與稱號不排除。
+  pureTrainable(proto) {
+    const f = proto?.flags || [];
+    if (!proto || proto.kind !== 'npc' || !proto.level || proto.sim) return false;
+    if (['shopkeeper', 'guard', 'nokill', 'tower', 'trial', 'friendly', 'guide', 'boss', 'main', 'sect-master', 'leader', 'renjie-woman', 'ally', 'spirit-ally'].some((x) => f.includes(x))) return false;
+    return !proto.shop && !proto.master;
+  },
+
+  // 主等級估勝算（與 protoWin 同一條曲線，改用玩家主等級）。
+  levelWin(level, proto) {
+    const f = proto.flags || [];
+    const c = f.includes('elite') ? 0.85 : 0.75;
+    return 1 / (1 + Math.exp(-9 * ((level + 10) / (proto.level + 10) - c)));
+  },
+
+  // 同位面練功點：先沿路走（算步數），不足再看整個位面（經傳送前往）。
+  pureHuntSpots(p, limit = 6) {
+    const w = this.world;
+    const start = p.room();
+    if (!start) return [];
+    const L = w.d.leveling.levelOf(p);
+    const plane = String(start.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1]
+      || w.d.quest?.planeOf?.(p) || 'lingjie';
+    const fits = (proto) => {
+      if (!this.pureTrainable(proto) || proto.level < L - 9) return 0;
+      const win = this.levelWin(L, proto);
+      return win >= 0.45 ? win : 0;
+    };
+    const spots = new Map();
+    const consider = (room, dist) => {
+      if (room.has('city') || room.has('safe')) return;
+      for (const s of room.spawns || []) {
+        const proto = w.protos.get(s.id);
+        const win = proto && fits(proto);
+        if (!win || spots.has(proto.id)) continue;
+        const agg = (proto.flags || []).includes('aggressive');
+        spots.set(proto.id, { room, dist, proto, n: s.max || 1, agg, win, elite: (proto.flags || []).includes('elite') });
+      }
+    };
+    const seen = new Map([[start.id, 0]]);
+    const queue = [start.id];
+    while (queue.length && seen.size < 4000) {
+      const id = queue.shift();
+      consider(w.room(id), seen.get(id));
+      for (const to of Object.values(w.room(id).exits || {})) {
+        if (seen.has(to) || !w.room(to)) continue;
+        seen.set(to, seen.get(id) + 1);
+        queue.push(to);
+      }
+    }
+    if (spots.size < limit) {
+      for (const room of w.rooms.values()) if (room.zone.startsWith(`w-${plane}-`) && !seen.has(room.id)) consider(room, null);
+    }
+    const score = (x) => Math.abs(x.proto.level - L) * 2 + (x.dist ?? 60) * 0.5 + (1 - x.win) * 40 + (x.agg ? 15 : 0);
+    return [...spots.values()].sort((a, b) => score(a) - score(b)).slice(0, limit);
+  },
+
+  pureHunt(p) {
+    const w = this.world;
+    const L = w.d.leveling.levelOf(p);
+    const list = this.pureHuntSpots(p);
+    if (!list.length) return p.tell(`這一帶沒有適合 L${L} 練功的對手。\n${this.worldHint(p)}`);
+    const rows = list.map((x) => {
+      const where = x.dist === null ? `跨區・${w.zones.get(x.room.zone)?.name || ''}` : x.dist ? `${x.dist} 步` : '就在這裡';
+      const tag = x.agg ? '{YEL}主動攻擊{NOR}' : '不主動攻擊';
+      const go = x.dist === 0 ? '' : `　${link(`travel ${x.room.id}`, '［前往］', 'cmd')}`;
+      return `  Lv${String(x.proto.level).padEnd(4)}${x.proto.name}${x.elite ? '（菁英）' : ''}　${tag}　勝算約 ${Math.round(Math.min(0.99, x.win) * 10)} 成\n        ${x.room.name}（${where}）${go}`;
+    });
+    p.tell(`{HIC}◎ 適合你練功的對手（L${L}）◎{NOR}\n${rows.join('\n')}\n同級擊殺累積修為；低 10 級以上不給修為。travel 練功 直接走到第一個。\n`);
+  },
+
   huntSpots(p, limit = 6) {
     const w = this.world;
+    if (w.pureLingjie) return this.pureHuntSpots(p, limit);
     const nav = w.d.nav;
     const start = p.room();
     if (!start) return [];
@@ -465,6 +549,7 @@ export default {
 
   hunt(p) {
     const w = this.world;
+    if (w.pureLingjie) return this.pureHunt(p);
     const power = w.d.skills.power(p);
     const list = this.huntSpots(p);
     if (!list.length) {

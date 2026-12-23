@@ -5,6 +5,10 @@ import { setStock } from './sanjie-v141-shops.js';
 
 // 破境丹坊市（人界；靈界沿用 lingjie-breakthrough 的掌櫃）。
 const PILL_MARKETS = Object.freeze({
+  'w-renjie-jingzhou/wanbao-steward': ['common/xiling-dan', 'common/anshen-dan'],
+  'w-lingjie-tianyuan/auction-master': ['common/xiling-dan', 'common/anshen-dan'],
+  'w-lingjie-mortal/border-innkeeper': ['common/anshen-dan'],
+  'w-xianjie-linghuan/linghuan-herb-steward': ['common/anshen-dan'],
   'w-renjie-yueguo/yueguo-market-steward': ['common/zhuji-dan'],
   'w-renjie-neixinghai/tianxing-market-steward': ['common/jindan-pill', 'common/yuanying-dan'],
   'w-renjie-zhengdao/tiannan-market-steward': ['common/yuanying-dan'],
@@ -29,6 +33,9 @@ const misc = (id, name, desc, extra = {}) => ({
 export const STORY_KEY_ITEMS = Object.freeze([
   misc('renjie/qingzhu-sword-embryo', '青竹蜂雲劍胚', '以百年青竹凝煉的飛劍胚子，尚未開鋒；是日後青竹蜂雲劍的雛形。', { unit: '柄' }),
   misc('renjie/xutian-ding-shard', '虛天鼎殘片', '虛天殿中帶出的古鼎殘片，摸上去仍有餘溫。', { unit: '片' }),
+  // G-12 重塑靈根、G-10 解除神魂受創的丹藥（販售見 PILL_MARKETS）。
+  { id: 'common/xiling-dan', kind: 'item', zone: 'common', name: '洗靈丹', ids: ['洗靈丹', 'xiling-dan'], unit: '顆', type: 'misc', value: 60000, weight: 1, desc: '洗髓伐脈的珍稀丹藥，可重塑靈根一次（linggen reroll）。' },
+  { id: 'common/anshen-dan', kind: 'item', zone: 'common', name: '安魂丹', ids: ['安魂丹', 'anshen-dan'], unit: '顆', type: 'pill', value: 800, weight: 1, pill: { effect: 'soul', amount: 0 }, desc: '安定神魂的丹藥，服下即解除神魂受創。' },
   misc('renjie/guiling-blood-token', '鬼靈門血祭令', '鬼靈門死士身上的黑鐵令牌，刻著血祭紋路，是追查魔道的憑證。', { unit: '枚' }),
 ]);
 

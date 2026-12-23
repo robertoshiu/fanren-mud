@@ -91,7 +91,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
   // 萬寶樓掌櫃販售全部 renjie 奇物（v141 起兵刃改由兵甲鋪販售）
   const shopNpc = w.protos.get('w-renjie-jingzhou/wanbao-steward');
   const curios = RENJIE_ITEMS.filter((it) => !it.weapon && !it.armor);
-  assert.equal(shopNpc?.shop?.sells?.length, curios.length);
+  assert.equal(shopNpc?.shop?.sells?.filter((ref) => ref.startsWith('renjie/')).length, curios.length);
   for (const it of curios) {
     assert.ok(shopNpc.shop.sells.includes(it.id), `萬寶樓賣 ${it.id}`);
     assert.ok(w.protos.has(it.id), `道具 ${it.id} 已安裝`);

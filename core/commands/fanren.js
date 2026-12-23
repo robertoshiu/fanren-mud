@@ -38,6 +38,8 @@ export default [
       const raw = String(arg || '').trim();
       if (/^(check|檢查|检查)$/i.test(raw)) return me.tell(w.d.flame?.rootsText?.(me) || F.rootText(me));
       if (/^(list|列表|全部|品類|品类|roots)$/i.test(raw)) return me.tell(F.rootsText());
+      // 純靈界：不帶參數只看狀態；測靈根要確認、三抽一，不能指定結果。
+      if (w.pureLingjie) return me.tell(F.pureLinggen(me, raw));
       const m = raw.match(/^(?:test|測|测|測試|测试)(?:\s+|$)(.*)$/i);
       if (m) return me.tell(F.testRoot(me, m[1]?.trim() || undefined));
       if (/^(test|測|测|測試|测试)$/i.test(raw)) return me.tell(F.testRoot(me, undefined));
