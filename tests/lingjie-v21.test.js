@@ -56,7 +56,8 @@ assert.equal(w.rooms.size, 1115, '三界預載');
     while (q.length) {
       const room = w.room(q.shift());
       assert.ok(room.livings().length >= 1, `${room.id} 有生怪`);
-      for (const to of Object.values(room.exits)) {
+      for (const [dir, to] of Object.entries(room.exits)) {
+        if (room.borders?.has(dir)) continue; // M-03 步行邊界
         assert.equal(w.room(to).zone, z.id, `${room.id} → ${to} 普通出口同板塊`);
         assert.ok(Object.values(w.room(to).exits).includes(room.id), `${room.id} → ${to} 互逆`);
         if (!seen.has(to)) { seen.add(to); q.push(to); }

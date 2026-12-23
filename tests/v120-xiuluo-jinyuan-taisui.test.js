@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWorld, newChar, goto } from './helpers.js';
+import { makeWorld, newChar, goto, befriend } from './helpers.js';
 import { strip } from '../core/text.js';
 import { installXianjieWorld, XIANJIE_ROOM_COUNT, XIANJIE_GEOGRAPHY } from '../core/content/xianjie-world.js';
 import { XIANJIE_ROOM_TOTAL } from '../core/content/xianjie-sects.js';
@@ -178,9 +178,9 @@ test('v120 金源仙宮滅門五事件：菩薩宴→九元觀突襲→護送赤
   assert.match(out, /已修成《顛鳳培元功》/);
   Lw.setLevel(p, 3120);
   // 未完成 j3 前，赤夢與妙法皆被劇情鎖
-  out = strip(await c.cmd('dualcult 赤夢'));
+  out = (await befriend(w, c, '赤夢'));
   assert.match(out, /劇情未達.*J3/);
-  out = strip(await c.cmd('dualcult 妙法仙尊'));
+  out = (await befriend(w, c, '妙法仙尊'));
   assert.match(out, /劇情未達.*J5/);
   // j1 菩薩宴暗湧
   Lw.setLevel(p, 2780);
@@ -214,13 +214,14 @@ test('v120 金源仙宮滅門五事件：菩薩宴→九元觀突襲→護送赤
   // 赤夢雙修（requireFlag j3 已滿足；須至赤夢秘殿或 L3120）
   Lw.setLevel(p, 3120);
   goto(w, p, 'w-xianjie-jinyuan/chimeng-secret-hall');
-  out = strip(await c.cmd('dualcult 赤夢'));
+  out = (await befriend(w, c, '赤夢'));
   assert.match(out, /已與【赤夢】.*非掌門.*流派【金源仙宮聖女】.*雙修結侶/);
   assert.equal(p.partner.roster['xj-chimeng'].mul, 1.3);
   assert.equal(p.partner.roster['xj-chimeng'].pool, 'xianjie');
   let b = PF.bonus(p);
   assert.equal(b.tier, 5);
-  assert.equal(b.activePct, 45.5, '35% × 1.30 赤夢分光劍共鳴');
+  assert.equal(b.activeRawPct, 45.5, '35% × 1.30 赤夢分光劍共鳴');
+  assert.equal(b.activePct, 45, 'S-01 隨行上限');
   out = strip(await c.cmd('partner style 赤夢'));
   assert.match(out, /流派：金源仙宮聖女/);
   assert.match(out, /赤夢分光劍/);
@@ -230,25 +231,26 @@ test('v120 金源仙宮滅門五事件：菩薩宴→九元觀突襲→護送赤
   out = strip(await c.cmd('lingjie xianjie story event j5'));
   assert.match(out, /金源仙宮滅門 5 完成/);
   assert.equal(p.fanren.xianjie.story.jinyuan.miaofa, true);
-  out = strip(await c.cmd('dualcult 妙法仙尊'));
+  out = (await befriend(w, c, '妙法仙尊'));
   assert.match(out, /已與【妙法仙尊】.*非掌門.*流派【九元觀客卿】.*雙修結侶/);
   assert.equal(p.partner.roster['xj-miaofa-xianzun'].mul, 1.4);
   b = PF.bonus(p);
-  assert.equal(b.activePct, 94.5, '45.5＋49（35%×1.40 妙法萬象陣共鳴）');
+  assert.equal(b.activeRawPct, 94.5, '45.5＋49（35%×1.40 妙法萬象陣共鳴）');
+  assert.equal(b.activePct, 45, 'S-01 隨行上限');
   out = strip(await c.cmd('partner style 妙法仙尊'));
   assert.match(out, /流派：九元觀客卿/);
   assert.match(out, /妙法萬象陣/);
   out = strip(await c.cmd('partner styles'));
-  assert.match(out, /仙界雙修池・10 位/);
+  assert.match(out, /仙界雙修池・9 位/);
   assert.match(out, /妙法萬象陣/);
   assert.match(out, /分光三疊斬/);
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /仙界雙修池（10 位/);
+  assert.match(out, /仙界雙修池（9 位/);
   assert.match(out, /赤夢/);
   assert.match(out, /妙法仙尊/);
   // 資料層：仙界雙修池 4 位、合計 27 位；requireFlag 對應
   assert.equal(XIANJIE_WOMEN.length, 4);
-  assert.equal(PARTNER_WOMEN.length, 49, 'v135 含燕如嫣共 28 位');
+  assert.equal(PARTNER_WOMEN.length, 45, '四位改為師友後的可結侶女修');
   assert.equal(XIANJIE_WOMAN_BY_ID['miaofa-xianzun'].requireFlag, 'j5');
   assert.equal(XIANJIE_WOMAN_BY_ID.chimeng.requireFlag, 'j3');
   assert.ok(PARTNER_WOMAN_BY_ID['miaofa-xianzun'] && PARTNER_WOMAN_BY_ID.chimeng);
@@ -321,6 +323,6 @@ test('v120 太歲仙府：照骨真人→鬼木×陰栝×陰墟（精炎童子 1
   assert.match(out, /太歲寶庫 ✔/);
   assert.match(out, /✔ 太歲仙府 4/);
   out = strip(await c.cmd('lingjie xianjie'));
-  assert.match(out, /仙界十六大板塊 373 房/);
+  assert.match(out, /仙界 16 大板塊 459 房/);
   assert.match(out, /仙界三大劇情：修羅城 0\/4｜金源仙宮 0\/5（jinyuan_intact）｜太歲仙府 4\/4/);
 });

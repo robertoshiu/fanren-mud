@@ -3,6 +3,7 @@
 // 2) avatar capture <掌門名>：自同房屍體煉化已擊殺的掌門／副手為身外化身；
 // 3) avatar deploy <1-3> <化身名>：共用三格部署槽，部署期間原駐地停刷；
 // 4) avatar recall <1-3> / avatar release <名>：解除部署即刻觸發原駐地回歸重生。
+import { swallow } from '../optional.js';
 
 function ensureAvatarState(p) {
   p.fanren ||= {};
@@ -114,7 +115,7 @@ export default [
           maxHp: 800 * qStage,
           equip: f.avatars.quhun?.equip || {},
         };
-        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         return me.tell(`{HIM}【曲魂分魂煉化成功】{NOR}一縷神識印入曲魂識海，解鎖印記「曲魂神識印記（quhun-yinji）」！\n  曲魂已記入化身名冊（第 ${qStage} 階），並正式開啟「掌門身外化身煉化」權限（avatar capture <掌門名>）。\n`);
       }
 
@@ -140,7 +141,7 @@ export default [
           maxHp,
           equip: {},
         };
-        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         return me.tell(`{HIM}【身外化身煉化成功】{NOR}你將【${m.name}】的殘魂煉入化身名冊！輸入 {HIW}avatar deploy 1 ${m.name}{HIM} 即可部署（部署期間原駐地停刷）。\n`);
       }
 
@@ -158,7 +159,7 @@ export default [
         const old = f.slots[slotIdx];
         if (old?.kind === 'avatar' && old.protoId !== av.protoId) {
           w.d?.fanren?._syncAvatarSlot?.(me, old);
-          try { if (old.protoId !== 'quhun') w.respawnProtoAtHome?.(old.protoId); } catch { /* 選配 */ }
+          try { if (old.protoId !== 'quhun') w.respawnProtoAtHome?.(old.protoId); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         } else if (old && old.kind !== 'avatar') {
           w.d?.fanren?._returnSlotEquip?.(me, old);
         }
@@ -183,9 +184,9 @@ export default [
           level: effLv,
           equip: av.equip && typeof av.equip === 'object' ? { ...av.equip } : {},
         };
-        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch { /* 選配 */ }
-        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
-        try { w.d?.login?.sendRoom?.(me); } catch { /* 選配 */ }
+        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.login?.sendRoom?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         return me.tell(`{HIG}已將【化身】${av.name}（L${effLv}，HP ${hp}/${maxHp}）部署至第 ${slotIdx + 1} 槽！${av.protoId !== 'quhun' ? '（部署期間原駐地停刷）' : ''}{NOR}\n`);
       }
 
@@ -201,11 +202,11 @@ export default [
         }
         f.slots[slotIdx] = null;
         if (slot.kind === 'avatar' && slot.protoId && slot.protoId !== 'quhun') {
-          try { w.respawnProtoAtHome?.(slot.protoId); } catch { /* 選配 */ }
+          try { w.respawnProtoAtHome?.(slot.protoId); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         }
-        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch { /* 選配 */ }
-        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
-        try { w.d?.login?.sendRoom?.(me); } catch { /* 選配 */ }
+        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.login?.sendRoom?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         return me.tell(`{CYN}已收回第 ${slotIdx + 1} 槽【${slot.kind === 'avatar' ? `化身・${slot.name}` : (slot.name || slot.unit)}】${slot.kind === 'avatar' && slot.protoId !== 'quhun' ? '，原掌門已解除鎖定並歸位駐地重生。' : '。'}{NOR}\n`);
       }
 
@@ -224,12 +225,12 @@ export default [
         }
         delete f.avatars[av.protoId];
         if (av.protoId !== 'quhun') {
-          try { w.respawnProtoAtHome?.(av.protoId); } catch { /* 選配 */ }
+          try { w.respawnProtoAtHome?.(av.protoId); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         }
-        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch { /* 選配 */ }
-        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
-        if (returned.length) try { w.d?.ui?.push?.(me, 'inv'); } catch { /* 選配 */ }
-        try { w.d?.login?.sendRoom?.(me); } catch { /* 選配 */ }
+        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        if (returned.length) try { w.d?.ui?.push?.(me, 'inv'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.login?.sendRoom?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         return me.tell(`{CYN}已釋放身外化身【${av.name}】${returned.length ? `（退回裝備：${returned.join('、')}）` : ''}，原駐地重生鎖定已解除。{NOR}\n`);
       }
 

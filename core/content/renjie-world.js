@@ -1104,14 +1104,12 @@ export function installRenjieWorld(world) {
   if (world.renjieInstalled) return { rooms: world.renjieRoomCount || RENJIE_ROOM_COUNT, portals: world.renjiePortalCount || 0, zones: RENJIE_ZONE_IDS.length };
   installRenjieItems(world);
   // v125：人界 25 派獨立功法表（RENJIE_ARTS）注入世界技能表，師尊 teachings／NPC skills 才能通過 world.validate。
-  try {
-    if (!world.content) world.content = {};
-    if (!world.content.skills) world.content.skills = {};
-    installRenjieArts(world.content.skills);
-  } catch (e) { world.log?.('人界功法注入失敗', e?.stack || e); }
+  if (!world.content) world.content = {};
+  if (!world.content.skills) world.content.skills = {};
+  installRenjieArts(world.content.skills);
   world.renjieInstalled = true;
   // v124：25 門派接入標準 sect 系統（純靈界世界由 world.validate 略過非 lj- 家族；非純世界於此註冊後 home 已存在）。
-  try { Object.assign(FAMILIES, RENJIE_SECT_FAMILIES); } catch { /* 選配 */ }
+  Object.assign(FAMILIES, RENJIE_SECT_FAMILIES);
   for (const zone of RENJIE_ZONE_DEFS) {
     if (!world.zones.has(zone.id)) world.mountZone(zone, { reset: false });
   }

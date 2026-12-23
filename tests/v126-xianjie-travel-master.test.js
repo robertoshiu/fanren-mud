@@ -60,8 +60,8 @@ test('v126 仙界 travel quest 兩階段：L2027 新角先指前期第一章目�
   const p = c.player;
   assert.equal(p.room().id, 'w-xianjie-linghuan/luopo-valley');
 
-  // 第一階段：前期六章未完成 → 第一章落魄山谷（目前所在），不再直接指修羅城外城門
-  assert.equal(w.d.nav.questRoom(p), 'w-xianjie-linghuan/luopo-valley');
+  // 第一階段：前期六章未完成 → 第一章下一步（S-09：落魄山谷那步登入即記錄，指向落魄古道），不再直接指修羅城外城門
+  assert.equal(w.d.nav.questRoom(p), 'w-xianjie-linghuan/luopo-old-road');
   let brief = strip(w.d.nav.questBrief(p));
   assert.match(brief, /仙界前期引導/);
   assert.match(brief, /前期 1/);
@@ -75,7 +75,7 @@ test('v126 仙界 travel quest 兩階段：L2027 新角先指前期第一章目�
 
   // 移動到其他板塊仍導向前期第一章目標
   goto(w, p, 'w-xianjie-beihan/zhulong-gate');
-  assert.equal(w.d.nav.questRoom(p), 'w-xianjie-linghuan/luopo-valley');
+  assert.equal(w.d.nav.questRoom(p), 'w-xianjie-linghuan/luopo-old-road');
 
   // q1-1 已到達、q1-2 未擊殺落魄古道散修 → 指向擊殺目標所在房（落魄古道）
   const st = w.d.xianstory.ensure(p);

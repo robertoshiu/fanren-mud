@@ -179,7 +179,7 @@ const LINGJIE_SPECS = [
     ['鐵騎馬', 'm', 1150], ['小白', 'f', 1220], ['柳自在', 'm', 1300], ['車騎恭', 'm', 1368],
   ]],
   ['lj-tianlei', '雷鳴・天雷宗', 'w-lingjie-leiming/tianlei-temple', 'spells', [
-    ['林銀屏', 'f', 800], ['金越禪師', 'm', 1368], ['葉青嵐', 'f', 1500],
+    ['林清屏', 'f', 800], ['金越禪師', 'm', 1368], ['葉青嵐', 'f', 1500],
     ['雷冥子', 'm', 1420, { key: 'm4', rankIndex: 3, zone: 'w-lingjie-leiming', home: 'w-lingjie-leiming/thousand-thunder-forge' }],
   ]],
   ['lj-linghuang', '靈皇聖殿', 'w-lingjie-lingzu/linghuang-temple', 'spells', [

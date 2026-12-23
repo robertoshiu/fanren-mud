@@ -145,7 +145,8 @@ actions 與對應指令（客戶端照這張表組指令）：
 {
   title: '人界總覽圖', kind: 'renjie',
   layout: { cols: 3, boxW: 200, boxH: 132, gap: 24 }, size: { w: 648, h: 991 },
-  blocks: [{ id, index, name, short, levels, roomCount, bounds, box: { x, y, w, h } }],
+  blocks: [{ id, index, name, short, levels, roomCount, bounds, box: { x, y, w, h }, center: [x, y], entry }],
+  links: [{ a: blockId, b: blockId, walk: bool, portal: bool }],
   rooms: [{ id, zone, name, x, y, z, u, v }],
   pocket: { id: 'w-pocket-space', name: '隨身空間', stage, stageName, inPocket, canOpen, box,
     rooms: [{ id, localId, name, u, v, current, exits }] },
@@ -155,12 +156,37 @@ actions 與對應指令（客戶端照這張表組指令）：
 - 板塊排成固定大小的格子；`u`、`v`（0..1）是房間在板塊內的相對位置（保留方位與先後，壓掉大段空白）。`x`、`y` 是全局座標，不要直接拿來畫總覽。
 - `layout`／`box` 是預設 3 欄；client 可依畫面寬度改欄數。
 - `pocket` 是獨立的虛線區塊，不算在 `blocks` 裡。
+- `center` 是原作方位（北為 +y），client 依此排格；格子大小與欄數由 client 依地圖區實際尺寸決定，字級固定不靠縮放。
+- `entry` 是「前往」用的房名（送 `travel <entry>`，走不到時由 travel 說明原因）。
+- 「查看該區地圖」送隱藏指令 `ui map <zoneId>`，回一份該區的 `map` 資料並帶 `preview: true`；`ui map` 回到目前所在區。
 
 ### 隨身空間
 
 身處芥子／花枝空間或掌天洞天時，`zone` 是 `w-pocket-space`，`rooms` 依目前階級給 2／5／7 間（含 `partners`、`temper`、`herbs`，`travelCmd` 是 `pocket tp <房>`），`overview` 沿用進入前所在位面的總覽圖。
 
+## save／tablock（單機版）
+
+```js
+{ t: 'save', d: { ok: false, error: '存檔失敗：…' } }   // 常駐警示＋匯出按鈕；ok: true 解除
+{ t: 'tablock', d: { state: 'busy' | 'lost' | 'owner' } } // busy：另一分頁正在寫存檔；lost：已被接手
+```
+
+角色存檔帶 `schemaVersion`；讀檔時依序遷移（`core/save-schema.js`），比程式新的存檔拒絕載入。
+每次覆寫前保留最近 3 份與每日 1 份備份（`fanren-mud:bak:<id>:<n>`、`fanren-mud:day:<id>`），只有持有分頁鎖的分頁能寫入。
+
 ## 其他
 
 - `room` 資料多了 `id`（原本就有）。
+- 單機版 `vitals` 另有 `cultivation`（本級修為累積）、`atCap`（已達境界上限）、`feedAll`（主畫面是否顯示全部廣播）。
+- 單機版 `room.gates`：房內可點的通道（`[{ to, name, zoneName, cmd, danger }]`），畫法同 `portals`。
+- `shop.items[].inner`：`true` 表示內閣商品（需身分才賣）。
+- 單機版 `quest.entries[]` 可帶 `travel`／`travelName`：目前這一步可直接走過去，客戶端顯示「前往」按鈕。
+
+## feed：廣播頻道（單機版）
+
+```js
+{ t: 'feed', d: { text: '【江湖】……', at: 1766500000000 } }
+```
+
+每一則系統／謠言廣播都會送一次（客戶端保留最近 200 則，顯示在「頻道」分頁）。主畫面只收到與玩家、同房、同門、道侶有關的行，每分鐘最多 3 行，戰鬥中暫停；`tune all` 切換為全部顯示。天象靈潮屬於直接影響玩家的消息，一律顯示。
 - 玩家設定 `screenreader`（`set screenreader on`）開啟時，伺服器會送 `{ t: 'mode', d: { screenreader: true } }`。客戶端應該把裝飾性的元素加上 `aria-hidden`，並讓新的輸出逐段朗讀。

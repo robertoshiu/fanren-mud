@@ -40,7 +40,7 @@ test('v111 舊存檔登入校準與裝備門檻一致：L216／realm 0 → 練�
   const w = pureWorld();
   const c = await newChar(w, 'calibsave', '舊檔校準', '20 20 20 20', '3');
   const p = c.player;
-  const crownId = 'w-lingjie-gear/lj-gear-lianqi_zhuji-crown';
+  const crownId = 'w-lingjie-gear/lj-gear-lianqi-crown';
   const crown = w.protos.get(crownId);
   assert.equal(w.d.items.reqRealm(crown), 1, '玉冠需求練氣（realm>=1）');
   // 模擬舊存檔脫鉤：L216 卻是 p.realm=0（凡人）。
@@ -103,10 +103,16 @@ test('v111 破境條件與原子同步：凡人→練氣需靈根、練氣→築
   w.clone('common/zhuji-dan').moveTo(p);
   w.rng.chance = () => false;
   try { out = strip(await c.cmd('breakthrough')); } finally { w.rng.chance = oc; }
-  assert.match(out, /破境底蘊累積 \+5%/);
+  assert.match(out, /破境底蘊 \+10%/);
   assert.equal(p.realm, 1);
   assert.equal(p.level, 229);
-  assert.equal(p.breakthroughBonus, 5, '失敗累積破境底蘊');
+  assert.equal(p.breakthroughBonus, 10, '失敗累積破境底蘊');
+  // G-11：失敗耗去丹藥並調息，期間不能再衝關。
+  assert.equal(p.inv.some((o) => o.protoId === 'common/zhuji-dan'), false, '失敗耗丹');
+  assert.match(strip(await c.cmd('breakthrough')), /調息/);
+  p.breakthroughRest = 0;
+  p.hp = p.maxHp;
+  w.clone('common/zhuji-dan').moveTo(p);
   w.rng.chance = () => true;
   try { out = strip(await c.cmd('breakthrough')); } finally { w.rng.chance = oc; }
   assert.match(out, /突破到了「築基」境界/);
@@ -200,8 +206,9 @@ test('v111 三指令分工：realm 境界總覽（無破境第）、breakthrough
   assert.match(lvOut, /已認領越級跳級/);
   assert.match(lvOut, /破境契機/);
   assert.doesNotMatch(lvOut, /下一境界|破境提示/);
-  // 越級頓悟：練氣鎖頂 L229（不再合併卡 L458），溢出轉破境底蘊。
+  // 越級頓悟：練氣鎖頂 L229（不再合併卡 L458），溢出轉破境底蘊。單次最多 9 級（G-03），故從 L222 起跳。
   p.breakthroughBonus = 0;
+  w.d.leveling.setLevel(p, 222);
   const r = w.d.leveling.onEnemyDefeated(p, { name: '測試強者', protoId: 'test/x', level: 400 }, 1);
   assert.equal(r.capped, true);
   assert.equal(p.level, 229, '練氣鎖頂 L229');

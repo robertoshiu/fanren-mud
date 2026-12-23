@@ -1,5 +1,7 @@
 // SERVICE_D：旅店休息、打工賺錢、補給導航、危險區域標示與攻略流程。
 
+import { RENJIE_MAINLINE } from '../content/renjie-stories.js';
+import { link, DIR_NAMES } from '../text.js';
 import LODGES from '../content/lodges.js';
 import { REALMS } from '../realms.js';
 import JOBS from '../content/jobs.js';
@@ -9,6 +11,43 @@ const DEADLY = 15; // 主動攻擊的怪物比你強這麼多級：危險，走�
 const RISKY = 5; // 比你強這麼多級：小心
 
 // 純靈界獨立的攻略階段：不使用任何 FSS 星團、王都、異界、機甲或彗星文案。
+export const RENJIE_STAGES = Object.freeze([
+  { max: 19, title: '凡人起步：鏡州七玄門', lines: [
+    '人界主線第一章從七玄門外院往神手谷；打同級野獸累積修為（hunt／travel 練功）。',
+    '太南小會坊市可 linggen test 測靈根；藥園 gather 採藥，bottle drip 催熟，alchemy 煉丹。',
+    '挑戰墨居仁前先破境練氣（L19）。',
+  ] },
+  { max: 229, title: '練氣：黃楓谷與血色禁地', lines: [
+    '人界主線第二章在越國七派；完成後獲贈築基丹，越國坊市也買得到。',
+    '拜師後向師父 learn、enable，並 ask 師父 about 任務 接師門差事。',
+  ] },
+  { max: 458, title: '築基：七派與雲夢山', lines: [
+    '以雲夢山、付家邊境的妖獸練功；懸賞 bounty 有修為與靈石。',
+    '凝金丹：主線第三章抵達天星城門時贈送，內星海坊市有售。',
+  ] },
+  { max: 665, title: '結丹：亂星海虛天殿', lines: [
+    '人界主線第三章走亂星海與虛天殿。',
+    '降塵丹：主線第四章顛鳳秘殿贈送，天南與亂星海坊市有售。',
+  ] },
+  { max: 986, title: '元嬰：重返天南與慕蘭草原', lines: [
+    '人界主線第四、五章；第五章完成贈化神丹，大晉坊市有售。',
+  ] },
+  { max: 1110, title: '化神：大晉、昆吾山與飛昇', lines: [
+    '人界主線第六章鎮壓元剎分魂，完成後於昆吾山「飛昇靈界裂隙」輸入 portal 飛昇。',
+  ] },
+]);
+
+export const XIANJIE_STAGES = Object.freeze([
+  { max: 2344, title: '真仙：靈寰界與北寒仙域', lines: [
+    '仙界前期主線（story 或任務分頁）第 1–4 章給足法則晶絲；完成第 4 章後可修第一道法則。',
+    '破境金仙：晶絲 10 根＋一道法則。',
+  ] },
+  { max: 2788, title: '金仙：黑風海域與金源仙域', lines: ['金仙劍鑄坊與坊市可換裝；太乙玉仙丹是下一關破境丹。'] },
+  { max: 3455, title: '太乙：冥寒仙府與太歲仙府', lines: ['冥寒仙府九大事件給仙元石與晶絲；玄竅可由大周天星元功拓展。'] },
+  { max: 4320, title: '大羅：修羅城與天庭', lines: ['收齊三道至尊法則，L4100 起於天庭問道台斬三屍。'] },
+  { max: 4599, title: '道祖：超脫大道', lines: ['L4320 於超脫大道台通過三法合一試煉。'] },
+]);
+
 export const LINGJIE_STAGES = Object.freeze([
   { max: 45, title: '邊陲小鎮：風元凡人起步', lines: [
     '跟著靈界主線前進（quest 看六章進度；travel quest 自動帶路）：先在風元大陸邊陲小鎮向長者打聽修行之路。',
@@ -44,19 +83,9 @@ export const LINGJIE_STAGES = Object.freeze([
     '主線第四章《魔劫降臨》與第五章《風元血祭》直指魔界三大始祖與魔王馬良；請備齊辟邪神雷、四寶連攜、驚蟄十二變與梵聖涅槃三變。',
     '青元宮、涅槃聖祖宮與聯軍補給營是最後整備據點；出戰前可向韓立、蟹道人、火鬍子、魔光請教備戰。',
     '打坐與淬體仍不可荒廢；靈潮湧動時效率更高，突破至大乘圓滿後可挑戰風元血祭祭壇。',
-    '主線全部完成後可繼續探索八大板塊、挑戰真靈與魔界深處，或回顧 stories 重看六章。',
+    '主線全部完成後可繼續探索靈界各大板塊、挑戰真靈與魔界深處，或回顧 stories 重看六章。',
   ] },
 ]);
-
-// 純靈界可打工的靈界客棧／茶寮／坊市（不沿用舊世界 job 表）。
-const PURE_LINGJIE_JOBS = Object.freeze({
-  'w-lingjie-mortal/border-inn': { name: '客棧跑堂', jing: 8, pay: [10, 22], verb: '你在邊陲客棧幫掌櫃招呼爐邊散修，添茶溫酒', other: '在客棧裡忙著添茶溫酒。' },
-  'w-lingjie-mortal/rogue-teahouse': { name: '茶寮雜役', jing: 8, pay: [12, 24], verb: '你在散修茶寮劈柴煮水，替往來修士沏了一壺壺靈茶', other: '在茶寮裡忙著煮水沏茶。' },
-  'w-lingjie-mortal/outer-dormitory': { name: '外門雜役', jing: 8, pay: [10, 20], verb: '你替外門弟子打掃練功場、整理蒲團與藥圃', other: '在外門忙著打掃整理。' },
-  'w-lingjie-tianyuan/tianyuan-zuixian-inn': { name: '醉仙茶樓跑堂', jing: 10, pay: [24, 48], verb: '你在天淵城醉仙茶樓跑了一輪堂，靈茶與靈果端得腳不沾地', other: '端著茶盤在醉仙茶樓穿梭。' },
-  'w-lingjie-tianyuan/tianling-market': { name: '妖市搬貨', jing: 10, pay: [24, 50], verb: '你在天靈妖市幫攤主搬運靈材與妖丹，一一點清上架', other: '扛著靈材箱在妖市來回。' },
-  'w-lingjie-wilds/wilds-market-camp': { name: '營地雜工', jing: 12, pay: [40, 80], verb: '你在蠻荒集市營地幫忙整備補給車、修補帳篷', other: '在營地裡修補帳篷搬運補給。' },
-});
 
 export default {
   init(world) {
@@ -79,6 +108,7 @@ export default {
         if (s.kind !== 'npc') continue;
         const p = w.protos.get(s.id);
         if (!p?.level || !(p.flags || []).includes('aggressive') || w.d.combat.isProtected(p)) continue;
+        if (w.d.life?.calmed?.(p, room)) continue;
         lv = Math.max(lv, p.level);
       }
       if (lv) map.set(room.id, lv);
@@ -104,7 +134,7 @@ export default {
     for (const s of room.spawns || []) {
       if (s.kind !== 'npc') continue;
       const npc = w.protos.get(s.id);
-      if (!npc?.level || !(npc.flags || []).includes('aggressive') || w.d.combat?.isProtected(npc)) continue;
+      if (!npc?.level || !(npc.flags || []).includes('aggressive') || w.d.combat?.isProtected(npc) || L?.calmed?.(npc, room)) continue;
       // 注意：danger 只依 aggressive 潛能判斷（與 dangerMap 舊行為一致），不因 aggressiveWhen 目前未觸發就隱藏警告。
       if (L?.tooWeakToAggro?.(npc, p)) continue;
       if (L?.tooStrongForTitles?.(npc, p, room)) continue;
@@ -141,7 +171,7 @@ export default {
   // 警示寫在「隔壁」：站在這裡就先告訴你哪個方向有會主動追殺、比你強的敵人（走進去才說就來不及了）
   dangerNote(p, room) {
     const w = this.world;
-    const power = w.d.skills.power(p);
+    const power = w.d.leveling?.shownLevel(p) ?? w.d.skills.power(p);
     const lines = [];
     const dangers = this.exitDangers(p, room);
     for (const [dir, lv] of Object.entries(dangers)) {
@@ -149,8 +179,8 @@ export default {
       const to = w.room(room.exits[dir]);
       const d = to ? this.threatOf(p, to.id) : 0;
       lines.push(lv === 'deadly'
-        ? `{HIR}    ⚠ 往 ${dir}（${to?.name || '？'}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
-        : `{YEL}    ⚠ 往 ${dir}（${to?.name || '？'}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
+        ? `{HIR}    ⚠ 往${w.pureLingjie ? DIR_NAMES[dir] || dir : ` ${dir}`}（${to?.name || '？'}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
+        : `{YEL}    ⚠ 往${w.pureLingjie ? DIR_NAMES[dir] || dir : ` ${dir}`}（${to?.name || '？'}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
     }
     for (const po of room.portals || []) {
       const lv = dangers[`portal:${po.to}`];
@@ -173,7 +203,7 @@ export default {
     const w = this.world;
     if (p.dangerAck?.room === target.id && p.dangerAck.until > w.pulses) return true;
     p.dangerAck = { room: target.id, until: w.pulses + 120 };
-    p.tell(`{HIR}⚠ 前方「${target.name}」有會主動攻擊的敵人（約 ${this.dangerOf(target.id)} 級），以你的實力（約 ${w.d.skills.power(p)}）進去很可能沒命。真的要進去，三十秒內再走一次。{NOR}\n`);
+    p.tell(`{HIR}⚠ 前方「${target.name}」有會主動攻擊的敵人（約 ${this.dangerOf(target.id)} 級），以你的等級（${w.d.leveling?.shownLevel(p) ?? w.d.skills.power(p)}）進去很可能沒命。真的要進去，三十秒內再走一次。{NOR}\n`);
     return false;
   },
 
@@ -222,11 +252,17 @@ export default {
 
   // ---------- 休息 ----------
   canRestHere(room) {
-    return room.has('inn') || room.has('recall') || room.has('portal') || !!LODGES[room.id];
+    // 純靈界：安全房都能休息。
+    return room.has('inn') || room.has('recall') || room.has('portal') || !!LODGES[room.id] || (!!this.world?.pureLingjie && room.has('safe'));
   },
 
   restCost(p) {
-    const power = this.world?.pureLingjie ? (this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p)) : this.world.d.skills.power(p);
+    if (this.world?.pureLingjie) {
+      const level = this.world.d.leveling?.levelOf?.(p) ?? this.world.d.skills.power(p);
+      // L20 以下免費；之後收持有靈石的 1%，上限 5,000。
+      return level < 20 ? 0 : Math.min(5000, Math.floor((Number(p.gold) || 0) * 0.01));
+    }
+    const power = this.world.d.skills.power(p);
     return power < 20 ? 0 : Math.round(5 + power * 1.5);
   },
 
@@ -241,7 +277,8 @@ export default {
     const cost = this.restCost(p);
     const cur = this.world?.pureLingjie ? '靈石' : '星團幣';
     const full = p.hp >= p.maxHp && p.jing >= p.maxJing && p.neili >= p.maxNeili && p.food >= p.maxFood * 0.9 && p.water >= p.maxWater * 0.9;
-    if (full) return p.tell('你精神飽滿，不需要休息。\n');
+    const wounded = p.soulWoundStacks?.() > 0;
+    if (full && !wounded) return p.tell('你精神飽滿，不需要休息。\n');
     if (p.gold < cost) return p.tell(`在這裡休息一晚要 ${cost} ${cur}，你身上的錢不夠。可以先去打工（help work）。\n`);
     p.gold -= cost;
     p.hp = p.maxHp;
@@ -251,6 +288,10 @@ export default {
     p.water = p.maxWater;
     p.unconscious = 0;
     p.deviation = 0;
+    if (wounded) {
+      p.soulWound = null;
+      p.tell('{HIG}一夜安眠，神魂創傷盡復。{NOR}\n');
+    }
     const lodge = LODGES[room.id];
     const fee = { temple: '香油錢', sect: '借宿費', palace: '打點費', house: '房錢' }[lodge?.kind] || '';
     const pay = !cost ? '（新手不收錢）' : lodge?.kind === 'temple' ? `捐了 ${cost} ${cur}香油錢，` : `付了 ${cost} ${cur}${fee}，`;
@@ -278,7 +319,8 @@ export default {
 
   // ---------- 打工 ----------
   jobAt(room) {
-    if (this.world?.pureLingjie) return PURE_LINGJIE_JOBS[room.id] || null;
+    // 單機版的打工掛在房間上（content/sanjie-supplies.js）。
+    if (this.world?.pureLingjie) return room.job || null;
     return JOBS[room.id] || null;
   },
 
@@ -296,7 +338,7 @@ export default {
     if (cd > w.pulses) return p.tell(`你剛做完一輪，先喘口氣（約 ${Math.ceil((cd - w.pulses) / 4)} 秒）。\n`);
     const need = job.jing || 10;
     if (p.jing < need) return p.tell('你累得眼皮都抬不起來了。去旅店休息一下（rest），或打坐恢復精神。\n');
-    const power = w.d.skills.power(p);
+    const power = w.pureLingjie ? (w.d.leveling?.levelOf?.(p) || 1) : w.d.skills.power(p);
     const pay = w.rng.range(job.pay[0], job.pay[1]) + Math.round(power * 1.2);
     p.jing -= need;
     p.gold += pay;
@@ -389,8 +431,84 @@ export default {
     return true;
   },
 
+  // G-04（純靈界）：可擊殺、且非商人、師父、守衛、不可殺與劇情保護對象；切磋標記與稱號不排除。
+  pureTrainable(proto) {
+    const f = proto?.flags || [];
+    if (!proto || proto.kind !== 'npc' || !proto.level || proto.sim) return false;
+    if (['shopkeeper', 'guard', 'nokill', 'tower', 'trial', 'friendly', 'guide', 'boss', 'main', 'sect-master', 'leader', 'renjie-woman', 'ally', 'spirit-ally'].some((x) => f.includes(x))) return false;
+    return !proto.shop && !proto.master;
+  },
+
+  // 主等級估勝算（與 protoWin 同一條曲線，改用玩家主等級）。
+  levelWin(level, proto) {
+    const f = proto.flags || [];
+    const c = f.includes('elite') ? 0.85 : 0.75;
+    return 1 / (1 + Math.exp(-9 * ((level + 10) / (proto.level + 10) - c)));
+  },
+
+  // 同位面練功點：先沿路走（算步數），不足再看整個位面（經傳送前往）。
+  pureHuntSpots(p, limit = 6) {
+    const w = this.world;
+    const start = p.room();
+    if (!start) return [];
+    const L = w.d.leveling.levelOf(p);
+    const plane = String(start.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1]
+      || w.d.quest?.planeOf?.(p) || 'lingjie';
+    const fits = (proto) => {
+      if (!this.pureTrainable(proto) || proto.level < L - 9) return 0;
+      const win = this.levelWin(L, proto);
+      return win >= 0.45 ? win : 0;
+    };
+    const spots = new Map();
+    const consider = (room, dist) => {
+      if (room.has('city') || room.has('safe')) return;
+      for (const s of room.spawns || []) {
+        const proto = w.protos.get(s.id);
+        const win = proto && fits(proto);
+        if (!win) continue;
+        const prev = spots.get(proto.id);
+        if (prev && (prev.live || !room.livings().some((l) => l.protoId === proto.id && !l.ghost))) continue;
+        const agg = (proto.flags || []).includes('aggressive');
+        const live = room.livings().some((l) => l.protoId === proto.id && !l.ghost);
+        spots.set(proto.id, { room, dist, proto, live, n: s.max || 1, agg, win, elite: (proto.flags || []).includes('elite') });
+      }
+    };
+    const seen = new Map([[start.id, 0]]);
+    const queue = [start.id];
+    while (queue.length && seen.size < 4000) {
+      const id = queue.shift();
+      consider(w.room(id), seen.get(id));
+      for (const to of Object.values(w.room(id).exits || {})) {
+        if (seen.has(to) || !w.room(to)) continue;
+        seen.set(to, seen.get(id) + 1);
+        queue.push(to);
+      }
+    }
+    if (spots.size < limit) {
+      for (const room of w.rooms.values()) if (room.zone.startsWith(`w-${plane}-`) && !seen.has(room.id)) consider(room, null);
+    }
+    // 剛被打光的地點往後排，免得帶路過去卻撲空。
+    const score = (x) => Math.abs(x.proto.level - L) * 2 + (x.dist ?? 60) * 0.5 + (1 - x.win) * 40 + (x.agg ? 15 : 0) + (x.live ? 0 : 30);
+    return [...spots.values()].sort((a, b) => score(a) - score(b)).slice(0, limit);
+  },
+
+  pureHunt(p) {
+    const w = this.world;
+    const L = w.d.leveling.levelOf(p);
+    const list = this.pureHuntSpots(p);
+    if (!list.length) return p.tell(`這一帶沒有適合 L${L} 練功的對手。\n${this.worldHint(p)}`);
+    const rows = list.map((x) => {
+      const where = x.dist === null ? `跨區・${w.zones.get(x.room.zone)?.name || ''}` : x.dist ? `${x.dist} 步` : '就在這裡';
+      const tag = x.agg ? '{YEL}主動攻擊{NOR}' : '不主動攻擊';
+      const go = x.dist === 0 ? '' : `　${link(`travel ${x.room.id}`, '［前往］', 'cmd')}`;
+      return `  Lv${String(x.proto.level).padEnd(4)}${x.proto.name}${x.elite ? '（菁英）' : ''}　${tag}　勝算約 ${Math.round(Math.min(0.99, x.win) * 10)} 成\n        ${x.room.name}（${where}）${go}`;
+    });
+    p.tell(`{HIC}◎ 適合你練功的對手（L${L}）◎{NOR}\n${rows.join('\n')}\n同級擊殺累積修為；低 10 級以上不給修為。travel 練功 直接走到第一個。\n`);
+  },
+
   huntSpots(p, limit = 6) {
     const w = this.world;
+    if (w.pureLingjie) return this.pureHuntSpots(p, limit);
     const nav = w.d.nav;
     const start = p.room();
     if (!start) return [];
@@ -465,6 +583,7 @@ export default {
 
   hunt(p) {
     const w = this.world;
+    if (w.pureLingjie) return this.pureHunt(p);
     const power = w.d.skills.power(p);
     const list = this.huntSpots(p);
     if (!list.length) {
@@ -495,6 +614,10 @@ export default {
   },
 
   // 依星球（或異界）建一次索引：{ planet: [{ item, kind, how, who, chance, room, level }] }
+  petKind(it) {
+    return it && (it.type === 'petgear' || it.type === 'petsupply') ? 'pet' : null;
+  },
+
   intelIndex() {
     if (this._intel) return this._intel;
     const w = this.world;
@@ -516,7 +639,7 @@ export default {
       const ref = (r) => w.protos.get(w.resolveId(npc.zone, r));
       for (const d of npc.drops || []) {
         const it = ref(d.item);
-        const kind = this.gearKind(it) || this.materialKind(it);
+        const kind = this.gearKind(it) || this.materialKind(it) || this.petKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'drop', who, chance: Math.min(1, (d.chance ?? 1) * (rank ? 1 : 1.5)), level: npc.level || 0 });
       }
       for (const c of npc.carry || []) {
@@ -534,6 +657,11 @@ export default {
         const kind = this.gearKind(it) || this.materialKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'shop', who: npc.name, chance: 1, level: 0 });
       }
+    }
+    // S-05：化形素材產地
+    for (const room of w.rooms.values()) {
+      const it = room.gatherItem ? w.protos.get(room.gatherItem) : null;
+      if (it) add(room.id, { item: it, kind: this.petKind(it) || 'material', how: 'gather', who: room.name, chance: 1, level: 0 });
     }
     // 地上撿得到的
     for (const room of w.rooms.values()) {
@@ -564,25 +692,26 @@ export default {
     const nav = w.d.nav;
     const planet = nav.planet(p.room().id);
     const all = this.intelIndex().get(planet) || [];
-    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書', material: w.pureLingjie ? '突破材料與靈汐晶' : '突破材料與彗星碎晶' };
+    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書', material: w.pureLingjie ? '突破材料與靈汐晶' : '突破材料與彗星碎晶', pet: '靈寵用品' };
     const want = /武器|兵器|weapon/i.test(arg) ? 'weapon' : /防具|護甲|armor/i.test(arg) ? 'armor' : /秘笈|祕笈|書|book/i.test(arg) ? 'book' : /材料|突破|碎晶|material/i.test(arg) ? 'material' : null;
     const word = want ? '' : arg.trim();
     let list = all.filter((e) => (!want || e.kind === want) && (!word || e.item.name.includes(word) || e.who.includes(word)));
     if (!list.length) return p.tell(word ? `這個世界沒有聽說過「${word}」的消息。\n` : '這個世界沒有什麼特別的武器、防具或秘笈的消息。\n');
-    const HOW = { drop: '身上可能掉落', carry: '身上帶著（打倒就拿得到）', gear: '穿戴著（打倒有機會掉）', ground: '地上就撿得到', shop: '有賣', story: '的獎勵' };
+    const HOW = { drop: '身上可能掉落', carry: '身上帶著（打倒就拿得到）', gear: '穿戴著（打倒有機會掉）', ground: '地上就撿得到', shop: '有賣', story: '的獎勵', gather: '可採集' };
     const line = (e) => {
       const room = w.room(e.room);
       const odds = e.how === 'drop' || e.how === 'gear' ? `約 ${Math.max(1, Math.round(e.chance * 100))}%` : '';
-      const src = e.how === 'ground' ? `「${room.name}」${HOW.ground}`
+      const src = e.how === 'gather' ? `在「${room.name}」採集（gather）`
+        : e.how === 'ground' ? `「${room.name}」${HOW.ground}`
         : e.how === 'shop' ? `「${room.name}」的${e.who}${HOW.shop}`
           : e.how === 'story' ? `完成${e.who}${HOW.story}——${e.start}`
             : `${e.who}${HOW[e.how]}${odds ? `，${odds}` : ''}——在「${room.name}」`;
       return `  ${e.item.name}：${src}`;
     };
-    const order = { story: 0, carry: 1, drop: 2, gear: 3, ground: 4, shop: 5 };
+    const order = { story: 0, gather: 1, carry: 1, drop: 2, gear: 3, ground: 4, shop: 5 };
     const whereName = w.pureLingjie ? (w.d.ui?.worldOf?.(p.room()?.zone) || '靈界') : (nav.planetName ? nav.planetName(planet) : '這一帶');
     let o = `{HIC}◎ 情報：${whereName}哪裡拿得到裝備與秘笈 ◎{NOR}\n`;
-    for (const kind of ['weapon', 'armor', 'book', 'material']) {
+    for (const kind of ['weapon', 'armor', 'book', 'material', 'pet']) {
       const rows = list.filter((e) => e.kind === kind).sort((a, b) => order[a.how] - order[b.how] || b.level - a.level);
       if (!rows.length) continue;
       const seen = new Set();
@@ -641,10 +770,162 @@ export default {
     ] },
   ],
 
+  // U-03／U-13：此刻只該做的一件事（攻略第一行與開局提示共用）。
+  nextAction(p) {
+    const w = this.world;
+    const plane = String(p.room?.()?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1] || w.d.quest?.planeOf?.(p) || 'lingjie';
+    const L = w.d.leveling.levelOf(p);
+    const spot = this.pureHuntSpots(p, 1)[0];
+    const train = (why) => (spot
+      ? `${why}到「${spot.room.name}」打${spot.proto.name}練功：${link('travel 練功', 'travel 練功', 'cmd')}，再 ${link(`kill ${spot.proto.name}`, `kill ${spot.proto.name}`, 'cmd')}。`
+      : `${why}輸入 hunt 找適合的對手練功。`);
+    const run = (cmd) => link(cmd, cmd, 'cmd');
+    const goThen = (room, cmd) => (p.room()?.id === room.id ? `${run(cmd)}` : `${run(`travel ${room.name}`)}，再 ${run(cmd)}`);
+    if (p.ghost) {
+      const dir = Object.keys(p.room()?.exits || {})[0];
+      return `你還是魂魄，走一步就能還陽：${run(dir || 'look')}。`;
+    }
+    const supply = this.supplyStep(p, goThen, run);
+    if (supply) return supply;
+    // 鎖頂了就先破境（衝關失敗的調息期間先去做別的）。
+    const bt = w.d.cultivate?.breakthroughStatus?.(p);
+    const resting = (Number(p.breakthroughRest) || 0) > Date.now();
+    if (bt?.atCap && bt.next && !resting) {
+      const lack = bt.checks.find((c) => !c.ok);
+      if (!lack) return `輸入 ${run('breakthrough')} 突破到${bt.next.name}。`;
+      if (lack.key === 'hp') {
+        const inn = this.nearest(p, 'inn');
+        return inn ? `突破前先把氣血養滿：${goThen(inn.room, 'rest')}。` : `突破前先把氣血養滿（原地稍候即可回復），再 ${run('breakthrough')}。`;
+      }
+      const hall = lack.key === 'root' && w.room(plane === 'renjie' ? 'w-renjie-jingzhou/tainan-market' : 'w-lingjie-mortal/clan-root-hall');
+      if (hall) return `突破${bt.next.name}前先測靈根：${goThen(hall, 'linggen test yes')}，再 ${run('linggen pick 1')}（三枚任選）。`;
+      return `突破${bt.next.name}前還差一件事——${lack.text}。`;
+    }
+    // 新手：先拜師、再學第一門功夫（練出絕招）。
+    if (L >= 3 && L < 30) {
+      const step = this.firstLessons(p, L, goThen, run);
+      if (step) return step;
+    }
+    // 人界主線首領比自己高太多：先練功，不要直接送命。
+    if (plane === 'renjie') {
+      const chapter = RENJIE_MAINLINE.find((ch) => !(p.quests.renjieDone || []).includes(ch.id));
+      const need = Math.max(0, ...(chapter?.kills || []).map((id) => w.protos.get(id)?.level || 0));
+      if (chapter && need > L + 5) return train(`主線首領 L${need}，你目前 L${L}，先`);
+      // 夠強了：人在首領房就開打，否則直接帶路。
+      const boss = p.room()?.livings().find((l) => (chapter?.kills || []).includes(l.protoId) && !l.ghost);
+      if (boss) return `擊敗主線首領：${run(`kill ${boss.name}`)}。`;
+    }
+    const tip = (w.d.guide.next(p) || [])[0];
+    if (!tip) return train('');
+    const text = tip.replace(/^[①②③④]\s*/, '');
+    return /\{LINK=/.test(text) ? text : `${text.replace(/（quest[^）]*）$/, '')}：${run('travel quest')}。`;
+  },
+
+  // 餓了渴了先處理，否則氣血回不來。
+  supplyStep(p, goThen, run) {
+    const w = this.world;
+    for (const [key, max, flag, verb, label, kind] of [['food', 'maxFood', 'food', 'eat', '食物', 'food'], ['water', 'maxWater', 'drink', 'drink', '飲水', 'water']]) {
+      if ((Number(p[key]) || 0) >= (Number(p[max]) || 0) * 0.2) continue;
+      const own = (p.inv || []).find((it) => it[flag]);
+      if (own) return `${label}快見底了：${run(`${verb} ${own.name}`)}。`;
+      const spot = this.nearest(p, kind);
+      if (!spot) continue;
+      let item = null;
+      for (const seller of spot.room.livings()) {
+        const id = (seller.shop?.sells || []).map((ref) => w.resolveId(seller.proto.zone, ref)).find((x) => w.protos.get(x)?.[flag]);
+        if (id) { item = w.protos.get(id); break; }
+      }
+      if (item) return `${label}快見底了：${goThen(spot.room, `buy ${item.name}`)}，然後 ${run(`${verb} ${item.name}`)}。`;
+      return `${label}快見底了：${goThen(spot.room, 'fill')}。`;
+    }
+    return null;
+  },
+
+  // U-09：快捷列依位面、等級與本房對象產生。hide 是目前用不到的固定按鈕，add 是本房可做的事。
+  quickContext(p, room) {
+    const w = this.world;
+    const L = w.d.leveling.levelOf(p);
+    const hide = [];
+    const need = [['flame', 459], ['fabao', 20], ['guide jingzhe', 666], ['blood list', 666], ['guide wash', 1111], ['guide maliang', 1688]];
+    for (const [cmd, min] of need) if (L < min) hide.push(cmd);
+    if (!(p.fanren?.slots || []).some((s) => s?.unit === 'quhun')) hide.push('quhun');
+    // 「南宮婉・虛天」只在虛天殿與顛鳳秘殿那兩章出現。
+    const chapter = RENJIE_MAINLINE.findIndex((ch) => !(p.quests.renjieDone || []).includes(ch.id));
+    if (chapter !== 2 && chapter !== 3) hide.push('quest');
+    if (!(p.inv || []).some((it) => String(it.protoId || '').endsWith('wuchang-mask'))) hide.push('mask');
+    const add = [];
+    const living = room.livings().filter((l) => !l.isPlayer && !l.ghost);
+    const foe = living.find((l) => this.pureTrainable(l.proto) && l.proto.level <= L + 5);
+    if (foe) add.push({ label: `打${foe.name}`, cmd: `kill ${foe.name}` });
+    else if (!room.has('city')) add.push({ label: '找練功', cmd: 'hunt' });
+    const master = living.find((l) => l.master);
+    if (master) add.push({ label: `請教${master.name}`, cmd: `skills ${master.name}` });
+    if (living.some((l) => l.shop)) add.push({ label: '商品', cmd: 'list' });
+    if (this.canRestHere(room)) add.push({ label: '休息', cmd: 'rest' });
+    if (this.jobAt(room)) add.push({ label: '打工', cmd: 'work' });
+    if (room.has('water')) add.push({ label: '裝水', cmd: 'fill' });
+    return { hide, add: add.slice(0, 5) };
+  },
+
+  firstLessons(p, L, goThen, run) {
+    const w = this.world;
+    const sects = p.sectList?.() || [];
+    if (!sects.length) {
+      // 五步內、現在就收得了你的入門師父。
+      const seen = new Map([[p.room().id, 0]]);
+      const queue = [p.room().id];
+      while (queue.length) {
+        const id = queue.shift();
+        const room = w.room(id);
+        const master = room.livings().find((l) => l.master && l.proto?.master?.rank !== 2 && (Number(l.proto?.master?.minLevel) || 0) <= L && !l.ghost);
+        if (master) return `拜師學功夫：${goThen(room, `bai ${master.name}`)}。`;
+        if (seen.get(id) >= 5) continue;
+        for (const to of Object.values(room.exits || {})) if (w.room(to) && !seen.has(to)) { seen.set(to, seen.get(id) + 1); queue.push(to); }
+      }
+      return null;
+    }
+    const masterId = sects[0].master || p.master;
+    const proto = masterId && w.protos.get(masterId);
+    const roomId = masterId && w.d.nav.spawnRoomOf(masterId);
+    if (!proto || !roomId) return null;
+    const special = Object.keys(proto.master?.teaches || {}).filter((id) => !w.d.skills.name(id).startsWith('基本'));
+    if (!special.length || special.some((id) => (p.skills?.[id] || 0) > 0) || (p.pot || 0) < 1) return null;
+    return `向${proto.name}學第一招：${goThen(w.room(roomId), `learn ${proto.name} ${w.d.skills.name(special[0])}`)}。`;
+  },
+
+  // U-03：攻略依目前位面與進度；第一行就是此刻能做的事。
+  pureGuide(p) {
+    const w = this.world;
+    const plane = String(p.room?.()?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1] || w.d.quest?.planeOf?.(p) || 'lingjie';
+    const L = w.d.leveling.levelOf(p);
+    const stages = plane === 'renjie' ? RENJIE_STAGES : plane === 'xianjie' ? XIANJIE_STAGES : LINGJIE_STAGES;
+    const stage = stages.find((s) => L <= s.max) || stages[stages.length - 1];
+    const idx = stages.indexOf(stage);
+    const planeName = { renjie: '人界', lingjie: '靈界', xianjie: '仙界' }[plane];
+    const tips = (w.d.guide.next(p) || []).filter((t) => !/^主線「/.test(t)).map((t) => t.replace(/^[①②③④]\s*/, ''));
+    const spot = this.huntSpots(p, 1)[0];
+    const todo = this.nextAction(p);
+    const main = (w.d.guide.next(p) || []).find((t) => t.startsWith('①'))?.replace(/^①\s*/, '');
+    if (main && main !== todo) tips.unshift(main);
+    else if (tips[0] === todo) tips.shift();
+    let out = `{HIC}◎ ${planeName}攻略｜現在就做：{NOR}${todo}\n`;
+    out += `你的境界約 L${L}（${w.d.fanren?.stageOf?.(p) || ''}），目前在「${stage.title}」階段（${idx + 1}/${stages.length}）。\n`;
+    out += stage.lines.map((l) => `  ・${l}`).join('\n') + '\n';
+    if (tips.length) out += `{HIG}其他建議：{NOR}\n${tips.map((t) => `  ・${t}`).join('\n')}\n`;
+    const inn = this.nearest(p, 'inn');
+    const food = this.nearest(p, 'food');
+    out += `{CYN}補給：{NOR}休息 ${inn ? `${inn.room.name}（${inn.dist} 步）` : '附近沒有'}　食物 ${food ? `${food.room.name}（${food.dist} 步）` : '附近沒有'}　（supply 看完整清單）\n`;
+    out += `{CYN}練功：{NOR}${spot ? `Lv${spot.proto.level} ${spot.proto.name}，${spot.room.name}${spot.dist === null ? '（跨區）' : `（${spot.dist} 步）`}　${link('travel 練功', '［前往］', 'cmd')}` : '附近沒有適合的對手'}\n`;
+    const next = stages[idx + 1];
+    if (next) out += `下一階段：${next.title}（L${stage.max + 1} 起）。\n`;
+    p.tell(out);
+  },
+
   guide(p) {
     const w = this.world;
     const pure = !!w.pureLingjie;
-    const power = pure ? (w.d.leveling?.levelOf?.(p) ?? w.d.skills.power(p)) : w.d.skills.power(p);
+    if (pure) return this.pureGuide(p);
+    const power = w.d.skills.power(p);
     const stage = this.STAGES.find((s) => power <= s.max) || this.STAGES[this.STAGES.length - 1];
     const idx = this.STAGES.indexOf(stage);
     const q = pure ? null : (w.legacyQuestData?.MAIN || [])[p.quests.main.step];

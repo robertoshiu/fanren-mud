@@ -48,7 +48,7 @@ const ROOM_SPECS = {
     ['fuling-sword-square', '伏凌玄煞劍坪'], ['fuling-gate', '伏凌宗山門'], ['fuling-outer-court', '伏凌宗外庭'],
     ['fuling-inn', '伏凌山門客棧'], ['fuling-ambush-passage', '伏凌截殺暗道'], ['sanshiliu-sword-terrace', '三十六劍淬劍台'],
     ['blood-sacrifice-altar', '監察使血祀祭壇'], ['beihan-ice-corridor-north', '北寒冰原通道・北段'],
-    ['beihan-ice-corridor-east', '北寒冰原通道・東段'], ['beihan-sect-buffer-court', '四宗緩衝冰庭'],
+    ['beihan-ice-corridor-east', '北寒冰原通道・東段'], ['beihan-sect-buffer-court', '四宗界碑冰庭'],
     ['beihan-snow-pass', '北寒冰原雪徑'], ['shengkui-beihan-post', '聖傀門北寒駐地'],
   ],
   'w-xianjie-heifeng': [
@@ -140,7 +140,7 @@ const ROOM_SPECS = {
     ['xuancheng-scout-tower', '玄城斥候哨塔'],
     ['kuicheng-bronze-gate', '傀城青銅門'], ['thousand-puppet-workshop-street', '千傀工坊街'], ['shengkui-kuicheng-altar', '聖傀門傀城分壇'],
     ['immortal-puppet-core-forge', '仙傀核心煉造窟'], ['kuicheng-lord-hall', '傀城城主殿'], ['ten-thousand-puppet-array-terrace', '萬傀演陣台'],
-    ['twin-city-buffer-valley', '雙城交界緩衝谷'], ['ancient-demon-remains-altar', '上古魔尊遺蛻祭壇'], ['moyu-demon-market', '魔域暗市'],
+    ['twin-city-buffer-valley', '雙城交界谷'], ['ancient-demon-remains-altar', '上古魔尊遺蛻祭壇'], ['moyu-demon-market', '魔域暗市'],
   ],
   'w-xianjie-jilin': [
     ['jilin-gate', '積鱗空門'], ['jilin-border', '積鱗空境邊關'], ['jilin-smoke-sea', '積鱗黑霧海'], ['jilin-bone-wasteland', '積鱗骨原'],

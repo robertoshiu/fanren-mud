@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWorld, newChar, goto } from './helpers.js';
+import { makeWorld, newChar, goto, befriend } from './helpers.js';
 import { RENJIE_ZONE_DEFS } from '../core/content/renjie-world.js';
 import { DIANFENG_TIERS } from '../core/daemons/partner.js';
 const strip = (t) => String(t).replace(/\{[A-Z]+\}/g, '');
@@ -18,7 +18,7 @@ test('v140 顛鳳培元功五重階梯與練氣期修煉／芥子空間 L20+', a
   assert.match(strip(await c.cmd('partner learn')), /已修成《顛鳳培元功》.*第 1 重.*6%/);
   assert.equal(PK.stageOf(p), 1, '練氣 L20 修成顛鳳即解鎖一階芥子空間');
   goto(w, p, 'w-renjie-jingzhou/mo-mansion');
-  assert.match(strip(await c.cmd('dualcult 墨玉珠')), /雙修結侶/);
+  assert.match((await befriend(w, c, '墨玉珠')), /雙修結侶/);
   assert.match(strip(await c.cmd('partner release 墨玉珠 pocket')), /./);
   assert.equal(PF.bonus(p).tier, 1);
   const enter = strip(await c.cmd('pocket enter'));

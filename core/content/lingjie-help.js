@@ -1,4 +1,5 @@
 // 《凡人修仙傳・靈界篇》guide／help 主題全文。guide <主題> 與 help <主題> 共用。
+import { leapfrogRuleText } from '../daemons/leveling.js';
 import { LINGJIE_BLOCKS, LINGJIE_SECTS, LINGJIE_SIM_PLAYER_COUNT, IMMORTAL_SECT_SPECS, RESERVED_IMMORTAL_PLAYER_COUNT, TOTAL_FACTIONS } from './lingjie-sects.js';
 import { JINGZHE_FORMS, WASH_SPIRIT_POOL, FANSHENG_NIRVANA, LINGJIE_ACTIVE_PETS, LINGJIE_UNITS, LINGJIE_SEA_PETS, LINGJIE_EXTRA_WHEEL } from './lingjie-forms.js';
 import { LINGJIE_STORIES } from './lingjie-stories.js';
@@ -34,17 +35,17 @@ ${originLines}
 
 【境界階梯與鎖頂】
   L1–L458 凡人～築基（本土凡人開局，靈氣 3x–5x 加速）→ L459–L665 結丹 → L666–L986 元嬰 → L987–L1110 化神（三大出身匯流、飛昇台）→ L1111–L1368 煉虛 → L1369–L1687 合體 → L1688–L2026 大乘（飛昇仙界門檻）。
-  大境界鎖頂依序 L1110／L1368／L1687／L2026；越級公式 ΔL = min(floor((Lm−Lp)/2×k),60)，傷害佔比 k≥30%。
+  大境界鎖頂依序 L1110／L1368／L1687／L2026；越級：${leapfrogRuleText(true)}。
   仙界預留：L2027–L2344 真仙／L2345–L2788 金仙／L2789–L3455 太乙／L3456–L4320 大羅／L4321–L4599 道祖（active=false，全宇宙終極上限 L4599）。
 
-【靈界 315 房・十四大板塊 2D／垂直地理（aura: spirit_rich）】
+【靈界 {STAT:lj_rooms} 房・{STAT:lj_zones} 大板塊 2D／垂直地理（aura: spirit_rich）】
 ${LINGJIE_BLOCKS.map((b) => `  ${b.index === 0 ? '板塊零' : `板塊${['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三'][b.index - 1]}`}・${b.name}（${b.levels}，中心 (${b.center.join(',')})）：${b.desc}`).join(String.fromCharCode(10))}
   風元大陸為心：人族邊陲小鎮（-18,-18,0）與大晉四宗駐地（+18,-18,0）、天淵城聖島青元百造（-6,-18,0）、天靈城與萬妖谷（+6,-18,0）；東飛靈聖城天鵬聖山（-18,-6,0）、角蚩雲城外海（-6,-6,0）；北雷鳴洗靈池（+6,-6,0）、血天十三族與血原古道（-18,+6,0）；東南靈族木族空魚（+18,-6,0）；南蠻荒真靈八族（-6,+6,0）、地淵深層七層（+6,+6,-4）；外掛廣寒界（+6,+18,+1）、冥河苦靈島（-6,+18,0）、魔界聖域前線（+18,+6,-1）。全部 (x,y,z) 座標帶互斥 0 重疊。
   板塊內以 2D 羅盤網格（地淵深層為七層立體垂直網格）互逆相連；跨板塊只走 portal 傳送陣；小地圖可切換「靈界總覽圖」。
 
-【22 大拜師勢力＋99 位全等級模擬玩家】
+【{STAT:lj_sects} 派拜師勢力＋全等級模擬玩家】
 ${sectLines}
-  合計：22 派、${LINGJIE_SIM_PLAYER_COUNT} 位靈界模擬玩家（L15–L2010）；與舊世界 222 位合計 321 位（載入後 sim.all() 驗證）；全庫重名為 0。
+  上列為主要勢力；靈界共 {STAT:lj_sects} 派，全三界模擬修士 {STAT:sims} 位。
   L1 凡人可拜七大門派：天淵外門、太一門、小極宮、大衍神宗、天魔宗、萬妖谷、化靈閣；其餘 15 門依表訂境界開放，同一靈界世界最多同時保有 4 門師承。
 
 【六大原作主線（L1–L2026，單向 requires 串聯）】
@@ -64,8 +65,8 @@ ${immortalLines}
 
 【導引】guide sects 二十二勢力｜guide map 2D 地理與傳送陣｜guide reset 保留帳號重置｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜guide saga 原著經典劇情｜blood／transform／wash／lingjie status／lingjie saga｜body／temper／stance 法體雙修。`,
 
-  sects: `{HIY}◎ 《凡人修仙傳・靈界篇》v2.2 22 大拜師勢力・99 位全等級模擬玩家 ◎{NOR}
-22 門分據靈界十二板塊：L1 凡人可選七大門派（天淵外門／太一門／小極宮／大衍神宗／天魔宗／萬妖谷／化靈閣）；結丹起青冥衛、百造、巨猿、血骨門，元嬰起天靈、天鵬、五光、天雷，化神起聖島、靈皇、晶族，煉虛起真靈王盟、神識秘宗，合體起青元宮與涅槃聖祖宮（含寶花／元魘支線）。99 位模擬玩家覆蓋 L15–L2010，與全庫角色零重名。
+  sects: `{HIY}◎ 《凡人修仙傳・靈界篇》靈界 {STAT:lj_sects} 派・全等級模擬玩家 ◎{NOR}
+主要勢力分據靈界各板塊：L1 凡人可選七大門派（天淵外門／太一門／小極宮／大衍神宗／天魔宗／萬妖谷／化靈閣）；結丹起青冥衛、百造、巨猿、血骨門，元嬰起天靈、天鵬、五光、天雷，化神起聖島、靈皇、晶族，煉虛起真靈王盟、神識秘宗，合體起青元宮與涅槃聖祖宮（含寶花／元魘支線）。99 位模擬玩家覆蓋 L15–L2010，與全庫角色零重名。
 ${sectLines}
 
 【如何拜師】

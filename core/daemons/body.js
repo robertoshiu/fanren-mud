@@ -1,5 +1,6 @@
 // BODY_D：v2.1 法體雙修──獨立體修八階、流派判定、法體共鳴、淬體聖地與禁法反制。
 // 與 fanren.ensure 同步狀態：p.fanren.body（舊存檔自動補齊，不影響既有數值）。
+import { swallow } from '../optional.js';
 
 export const BODY_STAGES = Object.freeze([
   { id: 'tongpi', name: '銅皮境', label: '凡胎鍛骨 → 銅皮境', min: 1, max: 229,
@@ -500,7 +501,7 @@ const bodyDaemon = {
     const before = b.tiLevel;
     b.tiLevel = clampTiLevel(b.tiLevel + gain);
     b.temperCount++;
-    try { this.world?.d?.lingjie?.noteSagaTemper?.(p, room); } catch { /* 劇情同步失敗不影響淬體 */ }
+    try { this.world?.d?.lingjie?.noteSagaTemper?.(p, room); } catch (err) { swallow('body.temper', err); /* 劇情同步失敗不影響淬體 */ }
     b.temperPoints = (b.temperPoints || 0) + gain;
     // 百脈煉寶（L459+ 體修或法修達標且持有本命法寶）：同步溫養本命法寶。
     let fabaoNote = '';

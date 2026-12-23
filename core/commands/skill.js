@@ -2,7 +2,7 @@
 
 import { Item, Npc, Player } from '../entity.js';
 import { findIn, findLiving } from '../parser.js';
-import { pad } from '../text.js';
+import { pad, link } from '../text.js';
 import {
   FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit, normalizeSectRegion,
   isRenjieWorldRegion, normalizeRenjieFamilyWorlds,
@@ -108,20 +108,20 @@ export default [
     },
   },
   {
-    name: 'learn', aliases: ['xue', '學'], usage: 'learn 〈師父〉 〈技能〉 [次數]', help: '向師父學習武功，每次消耗 1 點潛能與一些精神。',
+    name: 'learn', aliases: ['xue', '學'], usage: 'learn 〈師父〉 〈技能〉 [次數｜max]', help: '向師父學習武功，每次消耗 1 點潛能與一些精神（功夫越高耗神越少）。次數填 max 一路學到上限。',
     fn(me, arg, w) {
       const S = w.d.skills;
-      let m = arg.match(/^(\S+)\s+from\s+(\S+)(?:\s+(\d+))?$/i);
+      let m = arg.match(/^(\S+)\s+from\s+(\S+)(?:\s+(\d+|max|all|滿))?$/i);
       let npcWord;
       let skill;
       let times;
       if (m) [, skill, npcWord, times] = m;
       else {
-        m = arg.match(/^(\S+)\s+(\S+)(?:\s+(\d+))?$/);
-        if (!m) return me.tell('用法：learn 〈師父〉 〈技能〉 [次數]\n');
+        m = arg.match(/^(\S+)\s+(\S+)(?:\s+(\d+|max|all|滿))?$/i);
+        if (!m) return me.tell('用法：learn 〈師父〉 〈技能〉 [次數｜max]\n');
         [, npcWord, skill, times] = m;
       }
-      times = Math.min(50, Math.max(1, Number(times) || 1));
+      times = /^(max|all|滿)$/i.test(String(times || '')) ? 2000 : Math.min(50, Math.max(1, Number(times) || 1));
       const npc = findLiving(me, npcWord);
       if (!npc || !(npc instanceof Npc)) return me.tell('這裡沒有這位師父。\n');
       if (!npc.master) return me.tell(`${npc.name}不會教人武功。\n`);
@@ -130,7 +130,14 @@ export default [
         const found = Object.entries(S.defs).find(([, d]) => d.name === skill);
         if (found) skill = found[0];
       }
-      if (npc.master.teaches[skill] === undefined) return me.tell(`${npc.name}不會這門功夫。\n`);
+      if (npc.master.teaches[skill] === undefined) {
+        // U-12：部分中文比對（「象甲」找得到「象甲功」）。
+        const word = skill;
+        const near = Object.keys(npc.master.teaches).filter((id) => String(S.name(id)).includes(word));
+        if (near.length > 1) return me.tell(`「${word}」有好幾門：${near.map((id) => link(`learn ${npc.name} ${S.name(id)}`, S.name(id), 'cmd')).join('、')}。\n`);
+        if (near.length === 1) skill = near[0];
+      }
+      if (npc.master.teaches[skill] === undefined) return me.tell(`${npc.name}不會這門功夫。輸入 ${link(`skills ${npc.name}`, `skills ${npc.name}`, 'cmd')} 看能學什麼。\n`);
       if (npc.isFighting() || npc.unconscious > 0) return me.tell(`${npc.name}現在沒空教你。\n`);
       if (skill === 'yuanci-shenguang' && (w.pureLingjie || me.fanren?.lingjie?.active)) {
         const yc = w.d.lingjie?.canLearnYuanci?.(me);
@@ -158,7 +165,9 @@ export default [
           me.tell('你的潛能用完了，多去歷練一番吧。\n');
           break;
         }
-        const cost = Math.max(5, 15 - Math.floor(me.attr('int') / 3));
+        const base = Math.max(5, 15 - Math.floor(me.attr('int') / 3));
+        // G-13（純靈界）：功夫越熟，耗神越少。
+        const cost = w.pureLingjie ? Math.max(1, Math.round((base * 100) / (100 + cur))) : base;
         if (me.jing < cost) {
           me.tell('你精神不濟，學不進去了。休息一下或用 tuna 恢復精神。\n');
           break;
@@ -172,6 +181,64 @@ export default [
         me.tell(`你向${npc.name}請教了 ${done} 次「${def.name}」，耗費 ${done} 點潛能。\n`);
         me.room().broadcast(`${me.name}向${npc.name}請教了一些${def.name}的訣竅。\n`, me);
       }
+    },
+  },
+  {
+    name: 'wudao', aliases: ['悟道'], usage: 'wudao [all｜百分比]｜wudao 熟練 〈技能〉 [級數]｜wudao 調息',
+    help: '把用不完的潛能花掉：悟道化為修為；熟練直接精進已學會的功夫（不超過技能上限）；調息解除破境調息或神魂受創。',
+    fn(me, arg, w) {
+      if (!w.pureLingjie) return me.tell('這個世界沒有悟道之法。\n');
+      const S = w.d.skills;
+      const L = w.d.leveling.levelOf(me);
+      const unit = Math.max(5, Math.ceil(L * L * 0.07));
+      const [head = '', a = '', b = ''] = String(arg || '').trim().split(/\s+/);
+      if (!head) {
+        return me.tell(`悟道：每 1% 修為耗潛能 ${unit}（目前潛能 ${me.pot}，可悟 ${Math.floor(me.pot / unit)}%）。\n  wudao all 全部化為修為｜wudao 熟練 〈技能〉 [級數]｜wudao 調息\n`);
+      }
+      if (/^(調息|调息|reset)$/i.test(head)) {
+        const resting = (Number(me.breakthroughRest) || 0) > Date.now();
+        if (!resting && !me.soulWoundStacks?.()) return me.tell('你氣息平穩，不需要調息。\n');
+        const cost = Math.max(100, Math.floor(w.d.combat.potCap(me) * 0.2));
+        if (me.pot < cost) return me.tell(`調息需潛能 ${cost}（目前 ${me.pot}）。\n`);
+        me.pot -= cost;
+        me.breakthroughRest = 0;
+        me.soulWound = null;
+        return me.tell(`你以 ${cost} 點潛能梳理經脈，氣息盡復。\n`);
+      }
+      if (/^(熟練|熟练|skill)$/i.test(head)) {
+        let skill = a;
+        if (!S.def(skill)) skill = Object.entries(S.defs).find(([, d]) => d.name === a)?.[0] || a;
+        const def = S.def(skill);
+        if (!def || !(me.skills[skill] > 0)) return me.tell('只能熟練已經學會的功夫：wudao 熟練 〈技能〉。\n');
+        const want = /^(max|all|滿)$/i.test(b) ? 100000 : Math.max(1, Math.min(100000, Number(b) || 1));
+        let spent = 0;
+        let up = 0;
+        while (up < want) {
+          const cur = me.skills[skill];
+          if (cur >= S.cap(me)) break;
+          if (def.type === 'special' && (me.skills[primaryCat(def, skill)] || 0) <= cur) break;
+          const need = Math.max(1, S.need(cur) - (me.pts?.[skill] || 0));
+          if (me.pot < need) break;
+          me.pot -= need;
+          spent += need;
+          S.improve(me, skill, need);
+          if (me.skills[skill] <= cur) break;
+          up += me.skills[skill] - cur;
+        }
+        if (!up) return me.tell(`${def.name}暫時無法再精進（已達上限、基本功不足或潛能不夠）。\n`);
+        return me.tell(`你靜心揣摩，${def.name}精進 ${up} 級（耗潛能 ${spent}，剩 ${me.pot}）。\n`);
+      }
+      const all = /^(all|max|全部|滿)$/i.test(head);
+      const want = all ? Infinity : Math.floor(Number(head));
+      if (!(want > 0)) return me.tell('用法：wudao all 或 wudao 〈百分比〉。\n');
+      const cap = w.d.leveling.currentCapFor(me, L);
+      if (L >= cap) return me.tell(`修為已達鎖頂（L${cap}），需先破境。\n`);
+      const room = (cap - L) * 100 - Math.floor(me.cultivation || 0);
+      const pct = Math.min(want, Math.floor(me.pot / unit), room, 500);
+      if (pct < 1) return me.tell(`潛能不足：每 1% 需 ${unit}（目前 ${me.pot}）。\n`);
+      me.pot -= pct * unit;
+      me.tell(`你閉目悟道，以 ${pct * unit} 點潛能化開 ${pct}% 修為。\n`);
+      w.d.leveling.gainCultivation(me, pct);
     },
   },
   {
@@ -391,8 +458,14 @@ export default [
     },
   },
   {
-    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo 〈氣血數值〉', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升（每次提升的量是原本的兩倍），最多到內功有效等級×20。',
+    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo 〈氣血數值｜auto〉', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升（每次提升的量是原本的兩倍），最多到內功有效等級×20。dazuo auto 自動取安全的氣血量。',
     fn(me, arg, w) {
+      if (/^(auto|自動)$/i.test(String(arg || '').trim())) {
+        // 保留至少六成氣血，一次最多用三成。
+        const n = Math.floor(Math.min(me.hp - me.maxHp * 0.6, me.maxHp * 0.3));
+        if (n < 10) return me.tell('你的氣血不足六成，先休息療傷再打坐。\n');
+        return w.d.cultivate.dazuo(me, n);
+      }
       w.d.cultivate.dazuo(me, Number(arg));
     },
   },
@@ -505,6 +578,12 @@ export default [
       me.ensureSects();
       const mine = me.sectsInRegion(region);
       const cur = mine.find((s) => s.family === m.family);
+      // S-02：師父自身的收徒門檻（master.minLevel）。
+      const floor = Number(m.minLevel) || 0;
+      const myLevel = Number.isFinite(Number(me.level)) ? Number(me.level) : (w.d.leveling?.levelOf?.(me) || 1);
+      if (w.pureLingjie && floor > 1 && myLevel < floor && cur?.master !== npc.protoId) {
+        return npc.say(`拜入我門下需 L${floor} 以上；你目前 L${myLevel}，還差 ${floor - myLevel} 級。`);
+      }
       if (cur) {
         if (cur.master === npc.protoId) return me.tell(`你已經是${npc.name}的弟子了。\n`);
         if (m.rank !== 2) return npc.say('你已經是本門弟子了，好好用功吧。');

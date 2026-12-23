@@ -1,6 +1,7 @@
 // GUIDE_D：新手引導。重要時機第一次發生時跳出一句提示（每種只出現一次，set hints off 可關），
 // 以及 next 指令的「下一步做什麼」建議。
 
+import { swallow } from '../optional.js';
 import { REALMS } from '../realms.js';
 import { LINGJIE_HELP_TOPICS, LINGJIE_TOPIC_ALIASES } from '../content/lingjie-help.js';
 import { RENJIE_ZONE_META, RENJIE_SECTS, RENJIE_REGION_ROOM_TOTAL } from '../content/renjie-sects.js';
@@ -43,10 +44,10 @@ export const HINTS = {
   ranking: '百曉生兵器譜：輸入 ranking（兵器譜／實力榜）看線上玩家＋168 模擬玩家的實力排名；前十有稱號。',
   gulong: '古龍線：到風雲城（travel 風雲閣／天機閣）找天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城、上官金虹、荊無命、花滿樓、阿飛、孫小紅；主線「王圖一夢」可從天機老人開始。',
   poem: '詩號：look 或 look 〈人物〉 會顯示人物的詩號（天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城等）；poems 系統已實作，人物介紹與詩號一併收錄。',
-  mine: '開採／採集 mine／gather：規劃中／尚未開放；目前鍛造強化可用 enhance（王都鐵匠鋪、防具鋪或各異界鑄兵師）。',
-  planned: '以下系統規劃中／尚未開放：科舉 exam、煉丹 alchemy、入魔／開光、祈禱 pray、建城 build、晉升 promote、化身 avatar、雅藝 play、正邪值等；features 會標示「規劃中」，目前請先體驗已解鎖系統。',
+  mine: '採藥 gather：在藥園、藥田、藥谷採集靈草，配合掌天瓶催熟與 alchemy 煉丹。',
+  planned: '以下系統規劃中／尚未開放：科舉 exam、入魔／開光、祈禱 pray、建城 build、晉升 promote、化身 avatar、雅藝 play、正邪值等；features 會標示「規劃中」，目前請先體驗已解鎖系統。',
   exam: '科舉 exam：規劃中／尚未開放。目前可先看 features 的已解鎖系統。',
-  alchemy: '煉丹 alchemy：規劃中／尚未開放。目前可先看 features 的已解鎖系統。',
+  alchemy: '煉丹：gather 採藥 → bottle drip 100 催熟 → alchemy zhuji-dan 煉築基丹；alchemy 查看丹方。',
   kaiguang: '開光 kaiguang：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
   demonize: '入魔 demonize：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
   pray: '祈禱 pray：規劃中／尚未開放；目前可先看 features 的已解鎖系統。',
@@ -60,7 +61,7 @@ export const HINTS = {
 
 // 純靈界獨立版的系統總覽與下一步：只含靈界修仙實際可用的玩法，不列任何 FSS 舊系統。
 export const PURE_LINGJIE_FEATURES = Object.freeze([
-  { id: 'lingjie-cultivate', name: '打坐・淬體・破境', min: 1, command: 'dazuo／temper／breakthrough／realm', where: '八大板塊任一靈氣充盈處', desc: '打坐累積內力與修為，淬體強化法體；修為達門檻後可破境，法體境界與等級同步成長。' },
+  { id: 'lingjie-cultivate', name: '打坐・淬體・破境', min: 1, command: 'dazuo／temper／breakthrough／realm', where: '靈界任一靈氣充盈處', desc: '打坐累積內力與修為，淬體強化法體；修為達門檻後可破境，法體境界與等級同步成長。' },
   { id: 'lingjie-sect', name: '師門拜師與師門任務', min: 1, command: 'bai〈師尊〉／ask 師父 about 任務／contribute', where: '靈界 22 大勢力駐地', desc: '每位師尊可傳本門內功、武功與絕招；同一世界最多拜入四門。師門任務可多派並行，完成可累積貢獻與師門資源。' },
   { id: 'lingjie-story', name: '靈界六章主線', min: 1, command: 'quest／stories／travel quest', where: '風元大陸至魔界聖域', desc: '由第零章邊陲凡途開始，依序走過天淵、血天蠻荒、魔劫與風元血祭；quest 可看目前章節、進度與去處。' },
   { id: 'lingjie-body', name: '法體雙修與本命法寶', min: 1, command: 'fabao／fabao equip／fabao natal／body', where: '任何地方，戰鬥中自動生效', desc: '法修與體修相輔相成；煉製法寶可入輪盤，達結丹、元嬰、化神可同時御使更多法寶，還能溫養本命法寶。' },
@@ -150,7 +151,7 @@ export const XIUXIAN_TOPICS = {
   pet: "【靈獸與神識海】\n出戰（限 1）：pet summon <靈獸> 或 pet <靈獸>／pet active <靈獸>；可選 噬金蟲群、啼魂獸、豹麟獸；pet none 卸下。\n神識海（最多 2，純被動、不受傷害，不佔場上實體）：spirit bind <1|2> <殘靈> 設定第 1／2 位；spirit unbind <1|2|all>；spirit 查看。可選 養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；各有被動加成。pet sea <名> 與 spirit bind 共用同一份神識海；出戰寵不可放入神識海，第 3 位會被拒。純武俠諸界封印。",
   aura: "【三級靈氣與跨界權限】\nmortal_wuxia 純武俠（w-xiake、w-jianghu、w-fengyun、w-eastern、w-dream、w-kok、w-lost）：關閉修仙系統，只留武學招式／內功／兵器；法寶輪盤、3 槽化身、靈根、掌天瓶暫封印。\nxiuzhen_hybrid 丹武中轉（w-xiuzhen 金庸修真錄；星團等）：武學與修仙全面互通；w-xiuzhen 內既有內功總修為 ×15% 折算「武道真元抗性」，受擊減傷最多 35%；可 ask 書中仙 about 靈根／洗脈（醉仙亭）。\npili_high_martial 苦境高武先天（w-pili）：武學、三教先天神通與修仙法寶、3 槽化身全面互通；不強塞凡人 19 派；辟邪神雷對棄天帝本體（L900）／異度魔界 +40%。\nmortal_thin 凡人人界（w-fanren-human）：完整修仙（19 派、掌天瓶、三大主線、化神飛昇）；完整《驚蟄十二變》須飛昇靈界（spirit_rich）方能啟用；真靈古羽／精血殘片留背包。\nspirit_rich 靈界淨土（獨立續作）：全開，含完整驚蟄十二變。\n指令：realm aura 顯示目前 aura 與權限；跨界時會出現【靈氣界】橫幅；純武俠被阻時會提示前往「金庸修真錄」「苦境武林」或「凡人人界」。w-xiuzhen=xiuzhen_hybrid、w-pili=pili_high_martial、w-fanren-human=mortal_thin。",
   realm: "【境界、越級跳級與瓶頸鎖頂】\nrealm（或 境界）顯示目前等級、境界（結丹 L459／元嬰 L666／化神 L987）、當前 cap、next、breakthroughBonus、leapfrogClaimed 摘要與破境提示；realm aura 顯示目前靈氣界與權限。\n單一等級口徑：等級＝max(p.level、實戰武功 skills.power、法修軌 fanren.level)；score／hp／realm／HUD 與越級判定全部共用，不再被技能上限或高額經驗誤導。跳級、破境與丹藥推進後同步補足 p.exp 至該級技能上限經驗下限，並把已學基本功與已激發特殊功拉升至目標戰力。\n大境界 cap：練氣～築基 458→459；結丹 665→666；元嬰 986→987；化神 1110→1111（靈界煉虛）；煉虛 1368→1369；合體 1687→1688；大乘 4599→4600（靈界篇現行只到 2026→2027，仙界 2027–4599 資料預留）。\n越級跳級：戰鬥結算前先快照戰前等級；擊殺高出自身 ≥10 級之敵人，傷害占比 k≥30%，ΔL=min(floor((Lm-Lp)/2×k),60)；單挑 k=1；組隊／NPC 助戰 k=自身傷害占比（法提瑪／式神／靈寵／傀儡的傷害計入其玩家主人，不歸 other）；<30% 不跳。同一具名對手在每個大境界只觸發 1 次（leapfrogClaimed[境界]），重複時提示【已領取越級頓悟】，不再靜默。\n瓶頸鎖頂：目標等級不得跨大境界；觸及 cap 強制鎖在該境界大圓滿，overflow 轉 breakthroughBonus=min(35, +overflow×2)；達 cap 後請輸入 breakthrough，備齊丹藥／結金丹／降塵丹／化神丹或完成試煉；突破須達該階等級門檻（例如築基 L229、結丹 L458）。\n破境：breakthrough 成功率受根骨、福緣、breakthroughBonus（≤+35%）影響；成功破入新大境界贈 +5 級靈氣灌體緩衝（例 666→671，受 cap 保護）；舊存檔若未落地等級不憑空跳級，登入會自動補齊落後武功。\n百分比推進：主線 w-fanren-xutian +20%、w-fanren-yuanci +25%、w-fanren-hulaoguai +30%；丹藥 結金丹 15%／降塵丹 20%／化神丹、補天丹 25%（受 cap 鎖頂）；p.level=null 預設玩家亦同。\n小幅越級：擊殺高 1–9 級敵人顯示【越級成功】，3–9 級經驗 ×1.5～×2.5；高出 10 級以上改觸發跳級（經驗倍率回 1，由頓悟跳級取代）。首次達 L450 或首次跳級會提示 realm；輸入 guide realm 可重看。",
-  ascend: "【飛昇玉簡】\n資格：等級 ≥ L987（化神初期）且完成《小極宮空間裂隙》（w-fanren-jixiao）；ascend check（或 ascend status）列出等級、主線、靈根、資格與缺項；未達時 ascend export 會顯示【飛昇資格未滿】。\nascend export：成功只輸出純 JSON 玉簡（format fss-fanren-ascend-jade）；payload 白名單：level、realm、linggen、bottle、natalSword、treasures、puppets、pets、spiritItems、keptTitle（一等鹿鼎公／星宮客卿優先）、legacyPassive 下界武道真意、legacyMarks（武道金丹→抗魔 +3%、佛道舍利→抗心魔 +3%）；武俠招式／裝備／銀兩僅以 filtered 計數、不進 payload。\nascend verify <json>（或 ascend verify last）驗 HMAC-SHA256，回 OK／FAIL；ascend inspect <json> 查看內容；竄改即 FAIL。\n取得條件：完成 w-fanren-hulaoguai→w-fanren-jixiao，於小極宮空間裂隙（feisheng-rift）取得飛昇玉簡；飛昇後獨立靈界保留化神等級 L987–L1110，武俠資產轉永久被動「下界武道真意（初入靈界神識／體魄 +5%）」並保留 1 個代表稱號。\n驚蟄十二變：人界無法啟動完整變身；輸入 jingzhe（或 驚蟄十二變）會提示【靈氣不足】，真靈古羽／精血殘片安全保存，飛昇靈界（spirit_rich）後解鎖。",
+  ascend: "【飛昇玉簡】\n資格：等級 ≥ L987（化神初期）且完成《小極宮空間裂隙》（w-fanren-jixiao）；ascend check（或 ascend status）列出等級、主線、靈根、資格與缺項；未達時 ascend export 會顯示【飛昇資格未滿】。\nascend export：成功只輸出純 JSON 玉簡（format fanren-ascend-jade）；payload 白名單：level、realm、linggen、bottle、natalSword、treasures、puppets、pets、spiritItems、keptTitle（一等鹿鼎公／星宮客卿優先）、legacyPassive 下界武道真意、legacyMarks（武道金丹→抗魔 +3%、佛道舍利→抗心魔 +3%）；武俠招式／裝備／銀兩僅以 filtered 計數、不進 payload。\nascend verify <json>（或 ascend verify last）驗 HMAC-SHA256，回 OK／FAIL；ascend inspect <json> 查看內容；竄改即 FAIL。\n取得條件：完成 w-fanren-hulaoguai→w-fanren-jixiao，於小極宮空間裂隙（feisheng-rift）取得飛昇玉簡；飛昇後獨立靈界保留化神等級 L987–L1110，武俠資產轉永久被動「下界武道真意（初入靈界神識／體魄 +5%）」並保留 1 個代表稱號。\n驚蟄十二變：人界無法啟動完整變身；輸入 jingzhe（或 驚蟄十二變）會提示【靈氣不足】，真靈古羽／精血殘片安全保存，飛昇靈界（spirit_rich）後解鎖。",
 };
 
 Object.assign(HINTS, {
@@ -159,7 +160,7 @@ Object.assign(HINTS, {
   xiuxian_fabao: "修仙法寶不佔手腳兵器槽！請輸入 fabao equip 放入 6 格輪盤，戰鬥中每回合享有免費神識御寶副動作；達結丹／元嬰／化神可同時御使 1／2／3 件法寶。",
   xiuxian_deploy: "身外化身與傀儡共用 3 個獨立實體槽（嚴禁重複部署相同單位；五子同心魔以魔匣／魔幡操縱，佔 1 槽，於回合中自行施展五魔合擊）；輸入 deploy 1 天煞魔屍 即可於戰鬥中自動協戰。",
   xiuxian_pet: "神識海可常駐寄宿 2 位輔助殘靈／器靈（純被動、不受傷害），輸入 spirit bind 1 養魂木殘靈 立即生效。",
-  xiuxian_realm: "越級單挑擊殺高出 10 級以上強敵，將依等級差距平均數直接跳級！觸及境界鎖頂（458／665／986）時，輸入 realm 查看破境任務與丹藥需求。",
+  xiuxian_realm: "越級單挑擊殺高出 10 級以上強敵可直接跳級（規則見 realm）！觸及境界鎖頂（458／665／986）時，輸入 realm 查看破境任務與丹藥需求。",
   xiuxian_ascend: "你已具備偷渡靈界資格！輸入 ascend check 確認所有可攜帶的修真資產，並輸入 ascend export 產出飛昇玉簡供獨立靈界續作匯入。",
 });
 
@@ -192,7 +193,7 @@ export default {
     try {
       const pl = w?.d?.ui?.planeOfPlayer?.(p);
       if (pl) return pl;
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('guide.planeOf', err); /* 選配 */ }
     const lo = p?.fanren?.lingjie?.origin;
     if (lo === 'renjie') return 'renjie';
     if (lo === 'xian') return 'xianjie';
@@ -253,7 +254,7 @@ export default {
     } else {
       const avail = (w.d.story?.available?.(p, true) || []).find(({ line, locked }) => !locked && !(p.quests.linesDone || []).includes(line.id) && !p.quests.lines?.[line.id]);
       if (avail) tips.push(`① 靈界主線下一章《${avail.line.title}》：${w.d.story.startHint(avail.line)}（quest 看六章總覽）`);
-      else tips.push('① 靈界六章主線已走完：可探索八大板塊、挑戰真靈與魔界終局（stories 可重看各大主線）。');
+      else tips.push('① 靈界六章主線已走完：可探索靈界各大板塊、挑戰真靈與魔界終局（stories 可重看各大主線）。');
     }
     const spots = w.d.service?.huntSpots?.(p, 1) || [];
     const spot = spots[0];
@@ -303,17 +304,17 @@ export default {
     const w = this.world;
     const tips = [];
     let early = null;
-    try { early = w.d.quest?.xianjieEarlyEnsure?.(p) || w.d.xianstory?.earlyMainlineProgress?.(p) || null; } catch { early = null; }
+    try { early = w.d.quest?.xianjieEarlyEnsure?.(p) || w.d.xianstory?.earlyMainlineProgress?.(p) || null; } catch (err) { swallow('guide.xianjieNext', err); early = null; }
     const earlyDone = Array.isArray(p?.quests?.xianEarlyDone) ? p.quests.xianEarlyDone : [];
     const snapshotDone = new Set((early?.chapters || []).filter((c) => c.done).map((c) => c.id));
     const pendingEarly = XIANJIE_EARLY_MAINLINE.find((c) => !earlyDone.includes(c.id) && !snapshotDone.has(c.id)) || null;
     const ch = early?.current || pendingEarly;
     if (ch && !(early?.complete === true && !ch)) {
       const hint = early?.nextStep?.hint || early?.nextHint || ch.hint || '';
-      tips.push(`① 仙界前期引導主線 第${ch.chapter}章《${ch.label || ch.name}》（${ch.levels || XIANJIE_EARLY_GROUP.levels}）：${hint}（quest 看仙界主線總覽；lingjie xianjie story early check 結算）`);
+      tips.push(`① 仙界前期引導主線 第${ch.chapter}章《${ch.label || ch.name}》（${ch.levels || XIANJIE_EARLY_GROUP.levels}）：${hint}（story 看進度）`);
     } else {
       let groups = null;
-      try { groups = w.d.xianstory?.groupProgress?.(p) || null; } catch { groups = null; }
+      try { groups = w.d.xianstory?.groupProgress?.(p) || null; } catch (err) { swallow('guide.xianjieNext', err); groups = null; }
       let ev = null;
       for (const key of Object.keys(STORY_GROUPS)) {
         const list = groups?.[key]?.events || STORY_EVENTS.filter((e) => e.group === key);
@@ -325,7 +326,7 @@ export default {
         tips.push(`① 仙界三大劇情・${grp.name} ${ev.no}《${ev.name}》（${ev.levels}）：${ev.desc || ''}（${w.room(ev.room)?.name || ev.room}；quest 看進度）`);
       } else {
         const mhDone = p?.fanren?.xianjie?.minghan?.events
-          || (() => { try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch { return {}; } })();
+          || (() => { try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch (err) { swallow('guide.xianjieNext', err); return {}; } })();
         const nextMh = MINGHAN_EVENTS.find((e) => !mhDone?.[e.id]);
         if (nextMh) tips.push(`① 仙界冥寒仙府現世 Event 0${nextMh.no}《${nextMh.name}》（${nextMh.levels}）：${nextMh.desc || ''}（${w.room(nextMh.room)?.name || nextMh.room}；quest 看進度）`);
         else tips.push('① 仙界主線已全數走完：三大劇情與冥寒仙府現世皆已完成，可探索仙界 16 區 17 勢力或挑戰天庭終局。');
@@ -628,7 +629,7 @@ export default {
     const sectLines = RENJIE_SECTS.map((s) => `  ・${s.name}（${s.id}）掌門 ${s.leader}｜${s.region}`).join('\n');
     const mainLines = RENJIE_MAINLINE.map((c) => `  ${renjieChapterTitle(c)}（${c.levels}）：${c.hint || c.desc}`).join('\n');
     return `{HIY}◎ 《凡人修仙傳・人界篇》人界 13 區 26 派・六章主線 ◎{NOR}
-【疆域】13 大板塊 ${RENJIE_REGION_ROOM_TOTAL} 房（2D 羅盤）：
+【疆域】13 大板塊 {STAT:rj_rooms} 房（2D 羅盤）：
 ${zoneLines}
 【師門】人界 26 派（同一世界最多可拜入 ${RENJIE_SECT_SLOTS} 門；靈界 ${LINGJIE_SECT_SLOTS} 門、仙界 ${XIANJIE_SECT_SLOTS} 門，三界合計最多 ${SANJIE_TOTAL_SECT_SLOTS} 門）：
 ${sectLines}
@@ -649,7 +650,7 @@ ${mainLines}
     }).join('\n');
     const mhLines = MINGHAN_EVENTS.map((e) => `  Event 0${e.no}《${e.name}》（${e.levels}）`).join('\n');
     return `{HIY}◎ 《凡人修仙傳・仙界篇》仙界 16 區 17 勢力・無常盟・前期六章與三大劇情 ◎{NOR}
-【疆域】16 大仙界板塊 ${XIANJIE_ROOM_TOTAL} 房（中土為心、六環繞仙域、五異界秘境、天庭終局）：
+【疆域】16 大仙界板塊 {STAT:xj_rooms} 房（中土為心、六環繞仙域、五異界秘境、天庭終局）：
 ${regionLines}
 【師門】仙界 ${XIANJIE_SECT_COUNT} 勢力（同一世界最多可拜 ${XIANJIE_SECT_SLOTS} 門；無常盟 xian-wuchang 可持面具兼修）：
 ${sectLines}
@@ -797,10 +798,12 @@ ${mhLines}
   },
 
   // 進入房間：跨 aura 顯示非一次性橫幅；並檢查首次情境提示。
+  // （單機版開局第一間房不播橫幅，避免蓋掉唯一的「現在就做」。）
   onEnterRoom(l, target) {
     if (!l?.isPlayer || !target) return [];
     const w = this.world;
     const aura = w.zones.get(target.zone)?.aura || 'mortal_wuxia';
+    if (l.lastAura === undefined && w.pureLingjie) l.lastAura = aura;
     if (l.lastAura !== aura) {
       l.lastAura = aura;
       l.tell?.('{HIC}' + this.auraBanner(aura) + '{NOR}\n');
@@ -824,7 +827,7 @@ ${mhLines}
     const f = p.fanren || {};
     let level = Number.isFinite(Number(p.level)) ? Number(p.level) : null;
     if (level == null) {
-      try { level = w.d.leveling?.levelOf?.(p) ?? w.d.fanren?.levelOf?.(p) ?? w.d.skills.power(p); } catch { level = w.d.skills.power(p); }
+      try { level = w.d.leveling?.levelOf?.(p) ?? w.d.fanren?.levelOf?.(p) ?? w.d.skills.power(p); } catch (err) { swallow('guide.checkHints', err); level = w.d.skills.power(p); }
     }
     const done = new Set(p.quests?.linesDone || p.quests?.done || []);
     fire('xiuxian_linggen', ['w-fanren-human/tainan-market', 'w-xiuzhen/penglai'].includes(room?.id));

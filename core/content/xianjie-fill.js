@@ -1045,7 +1045,7 @@ v126Disciple('w-xianjie-beihan', 'fuling-gate', '伏凌宗守山弟子', 2180, [
 v126Mob('w-xianjie-beihan', 'blood-sacrifice-altar', '血祀祭壇血煞修', 2320, { cat: 'blade', arts: ['fuling-xuansha-jianjue'], tier: 'mid' });
 v126Mob('w-xianjie-beihan', 'beihan-ice-corridor-north', '北寒冰原通道冰狼', 2300, { cat: 'unarmed', tier: 'low', animal: true });
 v126Mob('w-xianjie-beihan', 'beihan-ice-corridor-east', '北寒冰原通道雪蠍', 2340, { cat: 'unarmed', tier: 'low', animal: true });
-v126Mob('w-xianjie-beihan', 'beihan-sect-buffer-court', '四宗緩衝冰庭守衛傀', 2400, { cat: 'unarmed', tier: 'mid' });
+v126Mob('w-xianjie-beihan', 'beihan-sect-buffer-court', '四宗界碑冰庭守衛傀', 2400, { cat: 'unarmed', tier: 'mid' });
 v126Mob('w-xianjie-beihan', 'beihan-snow-pass', '北寒雪徑霜禽', 2320, { cat: 'unarmed', tier: 'low', animal: true });
 
 // ── 黑風海域群島（7 空房）─────────────────────────────────────────────────
@@ -1162,7 +1162,7 @@ v126Disciple('w-xianjie-moyu', 'kuicheng-bronze-gate', '傀城守門弟子', 302
 v126Steward('w-xianjie-moyu', 'immortal-puppet-core-forge', '仙傀核心煉造窟匠師', '仙傀核心煉造窟匠師', 3060, 'wankui-yushen-jue', '仙傀煉造窟');
 v126Disciple('w-xianjie-moyu', 'ten-thousand-puppet-array-terrace', '萬傀演陣台弟子', 3080, ['qiankui-heji-zhen', 'wankui-yushen-jue'], '傀城');
 v126Mob('w-xianjie-moyu', 'xuancheng-scout-tower', '玄城斥候哨兵', 2840, { cat: 'sword', arts: ['xuansha-potian-zhua'], tier: 'mid' });
-v126Mob('w-xianjie-moyu', 'twin-city-buffer-valley', '雙城交界緩衝谷劫修', 3000, { cat: 'blade', arts: ['xuansha-potian-zhua'], tier: 'high' });
+v126Mob('w-xianjie-moyu', 'twin-city-buffer-valley', '雙城交界谷劫修', 3000, { cat: 'blade', arts: ['xuansha-potian-zhua'], tier: 'high' });
 v126Mob('w-xianjie-moyu', 'moyu-space-rift', '魔域空間裂隙魔獸', 2700, { cat: 'unarmed', arts: ['xuhe-huixian-shen'], tier: 'mid', animal: true });
 v126Mob('w-xianjie-moyu', 'ancient-demon-remains-altar', '上古魔尊遺蛻魔影', 3360, { cat: 'spells', arts: ['jiuyou-yinsha-zhang'], tier: 'top' });
 

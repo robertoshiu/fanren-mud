@@ -1,5 +1,6 @@
 // v134 純凡人三界（人界／靈界／仙界）押鏢商隊（escort）與執法緝捕令（track）系統。
 // 不含任何舊武俠（w-xiake/*）或舊東方故事（w-eastern/*）殘留；所有路線與目標動態取自三界非安全區。
+import { swallow } from '../optional.js';
 import { Npc } from '../entity.js';
 import { DIR_NAMES } from '../text.js';
 
@@ -168,13 +169,13 @@ export const sanjieEscortDaemon = {
       const origEnter = q.onEnter.bind(q);
       q.onEnter = (p, room) => {
         const ret = origEnter(p, room);
-        try { this.onEnter(p, room); } catch { /* ignore */ }
+        try { this.onEnter(p, room); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
       const origKill = q.onKill.bind(q);
       q.onKill = (p, npc) => {
         const ret = origKill(p, npc);
-        try { this.onKill(p, npc); } catch { /* ignore */ }
+        try { this.onKill(p, npc); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
     }
@@ -186,6 +187,11 @@ export const sanjieEscortDaemon = {
     if (!e || !room) return;
     const route = this.routeOf(p);
     if (!route) return;
+    // 重新載入後伏兵不在了：回到埋伏地點時重新出現。
+    if (e.stage === 'ambush' && room.id === e.mobRoom && !room.livings().some((l) => l.id === e.mobId && !l.dead)) {
+      e.stage = 'escort';
+      e.ambushed = false;
+    }
     if (e.stage === 'escort' && route.ambushRooms.includes(room.id) && !e.ambushed) {
       e.ambushed = true;
       e.stage = 'ambush';
@@ -208,7 +214,8 @@ export const sanjieEscortDaemon = {
   accept(p, word = '') {
     const w = this.world;
     if (p.escort) return p.tell('你已有進行中的商隊護送任務，輸入 escort status 查看或 escort abandon 放棄。\n');
-    const left = (p.escortCooldown || 0) - nowPulses(w);
+    // 時脈每次開遊戲歸零，讀檔帶回的冷卻最多就是一次完整冷卻。
+    const left = Math.min((p.escortCooldown || 0) - nowPulses(w), ESCORT_COOLDOWN);
     if (left > 0) return p.tell(`{YEL}商隊正在整補，約 ${Math.ceil(left / 4)} 秒後可再接護送。{NOR}\n`);
     const plane = planeOfRoom(p.room());
     let route = findRoute(word, plane);
@@ -229,6 +236,7 @@ export const sanjieEscortDaemon = {
     if (p.room()?.id !== route.destination) return p.tell(`{YEL}請先前往「${w.room(route.destination)?.name || route.destination}」再輸入 escort report 交差。{NOR}\n`);
     p.gold = (p.gold || 0) + route.reward.gold;
     p.exp = (p.exp || 0) + route.reward.exp;
+    this.world?.d?.leveling?.gainCultivation?.(p, 25);
     p.pot = (p.pot || 0) + route.reward.pot;
     p.escort = null;
     p.escortDone = (p.escortDone || 0) + 1;
@@ -280,13 +288,13 @@ export const sanjieTrackDaemon = {
       const origEnter = q.onEnter.bind(q);
       q.onEnter = (p, room) => {
         const ret = origEnter(p, room);
-        try { this.onEnter(p, room); } catch { /* ignore */ }
+        try { this.onEnter(p, room); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
       const origKill = q.onKill.bind(q);
       q.onKill = (p, npc) => {
         const ret = origKill(p, npc);
-        try { this.onKill(p, npc); } catch { /* ignore */ }
+        try { this.onKill(p, npc); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
     }
@@ -372,7 +380,7 @@ export const sanjieTrackDaemon = {
     }
     const nextId = tr.stage === 'clue' ? tr.clues[0] : tr.stage === 'hunt' ? tr.targetRoom : tr.hubRoom;
     let dir = '';
-    try { const path = w.d.nav?.findPath?.(p, p.room()?.id, nextId); if (path?.length) dir = `（往${DIR_NAMES[path[0]] || path[0]} ${path.length} 步）`; } catch { dir = ''; }
+    try { const path = w.d.nav?.findPath?.(p, p.room()?.id, nextId); if (path?.length) dir = `（往${DIR_NAMES[path[0]] || path[0]} ${path.length} 步）`; } catch (err) { swallow('sanjie-errands.status', err); dir = ''; }
     p.tell(`{HIC}◆ 緝捕中：${tr.banditName}（L${tr.level}）◆{NOR}\n  階段：${tr.stage}｜目標房：${w.room(nextId)?.name || nextId}${dir}\n`);
   },
   abandon(p) {

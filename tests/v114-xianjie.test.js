@@ -84,14 +84,14 @@ test('v114 仙界十六大板塊 373 房：延遲掛載不影響靈界 205 房�
       for (const [dir, to] of Object.entries(room.exits)) {
         const target = w.room(to);
         assert.ok(target, `${room.id} 出口 ${dir} 目標存在`);
-        assert.equal(target.zone, r.zone, `${room.id} 普通出口不出板塊`);
+        if (!room.borders?.has(dir)) assert.equal(target.zone, r.zone, `${room.id} 普通出口不出板塊（M-03 步行邊界除外）`);
         const back = Object.values(target.exits).includes(room.id);
         assert.equal(back, true, `${room.id} ↔ ${to} 互逆`);
       }
     }
     // 板塊內普通 exits 全通
     const q = [z.rooms[0].id]; const seen = new Set(q);
-    while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) if (!seen.has(to)) { seen.add(to); q.push(to); }
+    while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) if (w.room(to).zone === r.zone && !seen.has(to)) { seen.add(to); q.push(to); }
     assert.equal(seen.size, z.rooms.length, `${r.name} 板塊內全通`);
   }
   // 跨域傳送陣全通
@@ -276,7 +276,7 @@ test('v114 仙界指令與 deploy 延伸：lingjie xianjie、魔光／六翼霜�
   w.d.lingjie.syncXianjie(p);
   let out = strip(await c.cmd('lingjie xianjie'));
   assert.match(out, /仙界篇/);
-  assert.match(out, /373 房/);
+  assert.match(out, /459 房/); // D-01：數字由世界實際內容算出
   assert.match(out, /17 勢力/);
   out = strip(await c.cmd('lingjie xianjie law 空間'));
   assert.match(out, /空間法則/);

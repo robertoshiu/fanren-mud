@@ -71,6 +71,7 @@ test('v127/v130 靈界 14 大板塊／315 房：配額、名稱、中心座標�
     while (q.length) {
       const r = w.room(q.shift());
       for (const [dir, to] of Object.entries(r.exits)) {
+        if (r.borders?.has(dir)) continue; // M-03 步行邊界
         const t = w.room(to);
         assert.ok(t && t.zone === zoneId, `${r.id} ${dir}→${to} 留在板塊`);
         assert.ok(true);
@@ -89,7 +90,7 @@ test('v127/v130 靈界 14 大板塊／315 房：配額、名稱、中心座標�
       assert.ok(t && t.zone !== room.zone, `${room.id} portal 只能跨板塊`);
       assert.ok((t.portals || []).some((back) => back.to === room.id), `${room.id} ↔ ${t.id} 傳送陣互逆`);
     }
-    for (const to of Object.values(room.exits || {})) assert.equal(w.room(to)?.zone, room.zone, '普通出口不跨板塊');
+    for (const [dir, to] of Object.entries(room.exits || {})) if (!room.borders?.has(dir)) assert.equal(w.room(to)?.zone, room.zone, '普通出口不跨板塊（M-03 步行邊界除外）');
   }
   assert.ok(portals >= 22, `靈界傳送陣 ${portals} 方向`);
   for (const [zoneId, rid] of Object.entries(LINGJIE_PORTAL_HUBS)) {

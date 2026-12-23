@@ -22,7 +22,7 @@
   let passwordMode = false;
 
   // 伺服器推來的面板資料；ready 表示已經登入（收到 vitals／room 之後才送隱藏請求）
-  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, sects: null, pocket: null, fabao: null, partner: null, puppet: null, cultivate: null, wuchang: null, shop: null, sr: false };
+  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, sects: null, pocket: null, fabao: null, partner: null, puppet: null, cultivate: null, wuchang: null, shop: null, feed: [], sr: false };
   // 收到資料但分頁沒在畫面上：先記著，切過去時再畫（戰鬥中每回合都有新資料，平板上重建隱藏分頁很浪費）
   const dirty = new Set();
 
@@ -127,7 +127,19 @@
       // 背景分頁暫停 rAF 時也要寫出去（例如切到別的 App 再回來）
       setTimeout(flush, 150);
     }
-    if (cls !== 'echo') feedPush(text);
+    if (cls !== 'echo') {
+      feedPush(text);
+      announce(text);
+    }
+  }
+
+  // U-13：朗讀只限重要訊息（螢幕閱讀器模式下整個輸出區改為逐段朗讀）。
+  const IMPORTANT = /⚠|▶|突破|完成】|你倒下|還陽|神魂|快見底|不足以|失敗/;
+  function announce(text) {
+    const live = document.getElementById('sr-live');
+    if (!live || S.sr) return;
+    const lines = String(text).replace(STRIP, '').split('\n').filter((l) => IMPORTANT.test(l));
+    if (lines.length) live.textContent = lines.join('　');
   }
 
   function newPage() {
@@ -243,6 +255,15 @@
     setStat('neili', d.neili, d.maxNeili);
     setStat('food', d.food, d.maxFood);
     setStat('water', d.water, d.maxWater);
+    // G-03 修為進度（單機版）：鎖頂時提示需破境
+    const cult = document.querySelector('.stat.cult');
+    if (cult) {
+      cult.hidden = d.cultivation == null;
+      if (d.cultivation != null) {
+        setStat('cult', d.cultivation, 100);
+        setText(cult.querySelector('.num'), d.atCap ? '需破境' : `${d.cultivation}%`);
+      }
+    }
     const armorStat = document.querySelector('.stat.mech');
     if (armorStat) {
       armorStat.hidden = !d.mech;
@@ -411,12 +432,27 @@
     chips.querySelectorAll('[data-plane]').forEach((b) => { b.hidden = b.dataset.plane !== want; });
   }
 
+  // U-09：伺服器告訴我們本房能做什麼、哪些固定按鈕現在用不到。
+  function setQuickContext(quick) {
+    const chips = document.querySelector('#chips');
+    const box = document.getElementById('ctx-chips');
+    if (!chips) return;
+    const hide = new Set(quick?.hide || []);
+    const plane = chips.dataset.plane || 'lingjie';
+    chips.querySelectorAll('[data-plane][data-cmd]').forEach((b) => { b.hidden = b.dataset.plane !== plane || hide.has(b.dataset.cmd); });
+    if (!box) return;
+    box.replaceChildren(...arr(quick?.add).map((a) => h('button', {
+      type: 'button', class: 'ctx', onclick: () => { send(a.cmd); if (isPhone()) setPanel(false); },
+    }, a.label)));
+  }
+
   function onRoom(d) {
     $('#room-name').textContent = d.name || '—';
     $('#room-zone').textContent = d.zone || '';
     const rnEl = $('#room-name');
     if (rnEl) { if (d.safe) rnEl.dataset.safe = '1'; else delete rnEl.dataset.safe; }
-    setQuickPlane(d.zone);
+    setQuickPlane(d.area || d.zone);
+    setQuickContext(d.quick);
     const exits = new Set(d.exits || []);
     const danger = d.danger || {};
     document.querySelectorAll('[data-dir]').forEach((b) => {
@@ -430,7 +466,7 @@
     // v131 UAT-06：方向鍵下方跨區傳送／渡口按鈕；顯示目的地名稱＋危險紅橘框，離開傳送房自動清空並隱藏。
     const pbox = $('#portal-btns');
     if (pbox) {
-      const plist = Array.isArray(d.portals) ? d.portals : [];
+      const plist = [...(Array.isArray(d.portals) ? d.portals : []), ...(Array.isArray(d.gates) ? d.gates : [])];
       pbox.hidden = plist.length === 0;
       pbox.replaceChildren(...plist.map((po) => {
         const btn = document.createElement('button');
@@ -486,6 +522,12 @@
     } else if (t === 'room') {
       markReady();
       onRoom(d);
+    } else if (t === 'feed') {
+      if (d?.text) {
+        S.feed.push({ text: String(d.text), at: Number(d.at) || Date.now() });
+        if (S.feed.length > FEED_MAX) S.feed.splice(0, S.feed.length - FEED_MAX);
+        paint('feed');
+      }
     } else if (t === 'inv') {
       markReady();
       S.inv = d || null;
@@ -532,6 +574,45 @@
       markReady();
       setMap(d || null);
     } else if (t === 'mode') onMode(d || {});
+    else if (t === 'tablock') onTabLock(d || {});
+    else if (t === 'save') onSaveState(d || {});
+  }
+
+  // ---------- 單一分頁鎖 ----------
+  function onTabLock(d) {
+    let box = $('#tablock');
+    if (d.state === 'owner') return box?.remove();
+    if (!box) {
+      box = h('div', { id: 'tablock', class: 'tablock', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'tablock-title' });
+      document.body.append(box);
+    }
+    const busy = d.state === 'busy';
+    const btn = h('button', { type: 'button', class: 'tablock-btn' }, busy ? '在這個分頁接手' : '重新整理本頁接手');
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      if (busy) await window.FSS_LOCAL?.takeover?.();
+      else window.location.reload();
+    });
+    box.replaceChildren(h('div', { class: 'tablock-card' },
+      h('h2', { id: 'tablock-title' }, busy ? '已在另一分頁進行' : '已由另一分頁接手'),
+      h('p', null, busy
+        ? '同一瀏覽器只能有一個分頁寫入存檔。接手後，原本的分頁會先存檔再轉為唯讀。'
+        : '本分頁已停止，不會再寫入存檔。'),
+      btn));
+    btn.focus();
+  }
+
+  // ---------- 存檔失敗常駐警示 ----------
+  function onSaveState(d) {
+    let box = $('#save-alert');
+    if (d.ok) return box?.remove();
+    if (!box) {
+      box = h('div', { id: 'save-alert', class: 'save-alert', role: 'alert' });
+      document.body.append(box);
+    }
+    const btn = h('button', { type: 'button' }, '匯出存檔');
+    btn.addEventListener('click', () => window.FSS_LOCAL?.downloadSaveFile?.().catch((e) => alert(`匯出存檔失敗：${e?.message || e}`)));
+    box.replaceChildren(h('span', null, d.error || '存檔失敗'), btn);
   }
 
   function onMessage(m) {
@@ -680,12 +761,30 @@
       if (curTab === 'map') requestAnimationFrame(mapFit);
     });
   }
+  // 內容區各自捲動，捲動事件要用擷取階段接。
   side.addEventListener('scroll', () => {
     if (!pop.hidden) closePop();
-  }, { passive: true });
+  }, { passive: true, capture: true });
+
+  // U-04：手機頂欄的「⋯」選單。
+  const menuBtn = document.getElementById('menu-btn');
+  const menu = document.getElementById('tools-menu');
+  if (menuBtn && menu) {
+    const setMenu = (open) => {
+      menu.classList.toggle('open', open);
+      menuBtn.setAttribute('aria-expanded', String(open));
+    };
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMenu(!menu.classList.contains('open'));
+    });
+    document.addEventListener('click', (e) => { if (menu.classList.contains('open') && !menu.contains(e.target)) setMenu(false); });
+    menu.addEventListener('click', (e) => { if (e.target.closest('button')) setMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+  }
 
   // ---------- 分頁 ----------
-  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'map', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'shop'];
+  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'map', 'cultivate', 'shop', 'pocket', 'partner', 'fabao', 'puppet', 'wuchang', 'feed'];
   const tabBtn = (t) => document.getElementById(`tab-${t}`);
   const tabPanel = (t) => document.getElementById(`tp-${t}`);
   const TABS = ALL_TABS.filter((t) => tabBtn(t) && tabPanel(t));
@@ -709,6 +808,7 @@
     else if (t === 'cultivate') renderCultivate();
     else if (t === 'wuchang') renderWuchang();
     else if (t === 'shop') renderShop();
+    else if (t === 'feed') renderFeed();
     else if (t === 'map') {
       mapRender();
       mapFit();
@@ -746,6 +846,42 @@
     }
     // 商店分頁只在有商人時出現；正在看的時候商人不見了，保留到切走為止（顯示「這裡沒有商人」）
     tabBtn('shop').hidden = !S.shop && curTab !== 'shop';
+    syncMore();
+  }
+
+  // U-05：少用的分頁收在「更多」裡；目前分頁在其中時保持展開。
+  let moreOpen = store.get('tabsmore') === '1';
+  function syncMore() {
+    const more = document.getElementById('tab-more');
+    if (!more) return;
+    const open = moreOpen || !!tabBtn(curTab)?.classList.contains('tab-extra');
+    $('#tabs').classList.toggle('more-open', open);
+    more.setAttribute('aria-expanded', String(open));
+    more.textContent = open ? '收合 ▴' : '更多 ▾';
+  }
+  document.getElementById('tab-more')?.addEventListener('click', () => {
+    const open = $('#tabs').classList.contains('more-open');
+    moreOpen = !open;
+    store.set('tabsmore', moreOpen ? '1' : '0');
+    // 收合時若正在看「更多」裡的分頁，退回背包。
+    if (open && tabBtn(curTab)?.classList.contains('tab-extra')) selectTab('inv');
+    else syncMore();
+  });
+
+  // U-02：廣播頻道面板（主畫面預設只留與自己有關的）。
+  const FEED_MAX = 200;
+  function renderFeed() {
+    const box = tabPanel('feed');
+    if (!box) return;
+    const all = !!S.vitals?.feedAll;
+    const clock = (at) => new Date(at).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
+    rerender(box, [
+      window.FSS_LOCAL ? h('button', { type: 'button', class: 'wide', 'data-fk': 'feed:all', 'aria-pressed': String(all), onclick: () => send('tune all') }, `主畫面顯示全部廣播：${all ? '開' : '關'}`) : null,
+      h('p', { class: 'note' }, '主畫面預設只顯示與你、同房、同門或道侶有關的消息；全部廣播都記在這裡。'),
+      S.feed.length
+        ? h('ul', { class: 'list feed-list' }, S.feed.map((f) => h('li', null, h('span', { class: 'feed-time' }, clock(f.at)), f.text)))
+        : empty('還沒有廣播。'),
+    ]);
   }
 
   function selectTab(t, focus) {
@@ -758,18 +894,9 @@
     applyTabs();
     paintDirty();
     if (focus) tabBtn(t).focus();
-    revealPanel(t);
     if (t === 'map') requestAnimationFrame(mapFit);
     // 切到某分頁時請伺服器重送一次（隱藏指令，不印出）
     if (DATA_TABS.has(t) && panelVisible()) requestData(t);
-  }
-
-  // 側欄上方的狀態區很高：選了分頁卻看不到內容時，把側欄往下捲到至少露出一段內容
-  function revealPanel(t) {
-    if (isPhone() || t === 'status') return;
-    const top = tabPanel(t).getBoundingClientRect().top - side.getBoundingClientRect().top;
-    const want = side.clientHeight - Math.min(320, side.clientHeight * 0.55);
-    if (top > want) side.scrollTop += top - want;
   }
 
   // 快捷列的「背包」「地圖」等：手機上拉起面板並切到那個分頁
@@ -818,9 +945,10 @@
 
   // ---------- 點選人物、物品時的動作選單 ----------
   const ACTIONS = {
-    npc: (k) => [['看', `look ${k}`], ['打聽…', `ask ${k} about `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`], ['拜師', `bai ${k}`], ['學…', `learn ${k} `, true], ['武功', `skills ${k}`]],
+    npc: (k) => [['看', `look ${k}`], ['問話', `ask ${k}`], ['打聽…', `ask ${k} about `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`], ['拜師', `bai ${k}`], ['學…', `learn ${k} `, true], ['武功', `skills ${k}`]],
     sim: (k) => [['看', `look ${k}`], ['完整狀態', `inspect ${k}`], ['結盟討伐…', `ally ${k} `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`]],
-    player: (k) => [['看', `look ${k}`], ['私聊…', `tell ${k} `, true], ['切磋', `fight ${k}`], ['結拜', `swear ${k}`]],
+    // 私聊、結拜是多人版功能；單機版（window.FSS_LOCAL）沒有其他真人，不顯示。
+    player: (k) => [['看', `look ${k}`], ['切磋', `fight ${k}`], ...(window.FSS_LOCAL ? [] : [['私聊…', `tell ${k} `, true], ['結拜', `swear ${k}`]])],
     item: (k) => [['看', `look ${k}`], ['撿起', `get ${k}`]],
     corpse: (k) => [['看', `look ${k}`], ['拿全部', `get all from ${k}`]],
   };
@@ -852,6 +980,8 @@
     if (mode === 'confirm') return openPop(anchor, `確定要${label}「${title}」嗎？`, [[label, cmd], ['取消', null, 'cancel']]);
     if (mode !== true && anchor?.isConnected) anchor.focus?.({ preventScroll: true });
     if (mode === 'cancel' || cmd == null) return;
+    // 只向伺服器要面板資料，不顯示在文字區。
+    if (mode === 'quiet') return sendQuiet(cmd);
     if (mode === true) {
       input.value = cmd;
       if (isPhone()) setPanel(false);
@@ -1172,7 +1302,9 @@
         gRow('建議實力與隊伍', 'level', g.level),
         gRow('執行指令', 'command', g.command),
         gRow('前置與替代解', 'prerequisite', g.prerequisite)) : null,
-      e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null);
+      e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null,
+      // S-09：目前這一步可直接走過去，抵達／擊殺／對話會自動結算。
+      e.travel ? h('button', { type: 'button', class: 'primary wide', 'data-fk': `qgo:${e.travel}`, onclick: () => act(`travel ${e.travel}`, true) }, `前往「${e.travelName || e.travel}」`) : null);
   }
 
   function renderQuest() {
@@ -1535,7 +1667,8 @@
           ].filter(Boolean)),
         ]),
       ]))) : empty('尚無放飛道侶。'),
-      h('h3', { class: 'sub-title' }, `三界可收錄女修池（${arr(d.pool).length}）`),
+      h('h3', { class: 'sub-title' }, `三界可結侶道侶（${arr(d.pool).length}，皆成年）`),
+      h('p', { class: 'note' }, '親至對方所在地，或自身等級達到對方等級後即可收錄。'),
       h('div', { class: 'inv-tabs' }, [['all', '全部'], ['renjie', '人界'], ['lingjie', '靈界'], ['xianjie', '仙界']].map(([k, lbl]) =>
         h('button', { type: 'button', class: partnerPoolTab === k ? 'on' : '', onclick: () => { partnerPoolTab = k; renderPartner(); } }, lbl))),
       h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact' }, [
@@ -1648,7 +1781,7 @@
     if (!box) return;
     if (!d) return rerender(box, [empty('尚未取得修煉資料。')]);
     const yc = d.yuanci || {};
-    const fmtForm = d.formation ? (typeof d.formation === 'string' ? d.formation : (d.formation.name || d.formation.id || '已佈陣')) : '尚未佈陣';
+    const fmtForm = d.formation || '未部署魔晶傀儡';
     rerender(box, [
       h('h2', { class: 'sec-title' }, '修煉・突破、打坐與陣法'),
       h('div', { class: 'fabao-card' }, [
@@ -1660,9 +1793,10 @@
         h('div', { class: 'stat' }, h('label', null, '精神'), bar(d.jing, d.maxJing, 'jing', '精神'), h('span', { class: 'num' }, `${d.jing ?? 0}/${d.maxJing ?? 0}`)),
         h('div', { class: 'stat' }, h('label', null, '內力'), bar(d.neili, d.maxNeili, 'neili', '內力'), h('span', { class: 'num' }, `${d.neili ?? 0}/${d.maxNeili ?? 0}`)),
         h('div', { class: 'btn-group' }, [
-          h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('meditate') }, '打坐（meditate）'),
+          h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('dazuo auto') }, '打坐（氣血化內力）'),
           h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('tuna') }, '一鍵吐納（tuna）'),
-          h('button', { type: 'button', class: 'mini-btn', onclick: () => send('formation') }, '查看陣法'),
+          h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('wudao all') }, '悟道（潛能化修為）'),
+          h('button', { type: 'button', class: 'mini-btn', onclick: () => send('lingjie abyss formation') }, '查看傀儡陣型'),
         ]),
         h('p', { class: 'note' }, `靈氣加成：隨身空間 +${d.pocketBonusPct || 0}%｜雙修／靈根 +${d.partnerBonusPct || 0}%`),
       ]),
@@ -1675,8 +1809,8 @@
             : `尚缺靈根：${arr(yc.missingFive).length ? arr(yc.missingFive).join('、') : '需補齊金木水火土'}（可透過隨行雙修道侶補全）。`),
       ]),
       h('div', { class: 'fabao-card' }, [
-        h('b', null, `陣法狀態：${fmtForm}`),
-        h('p', { class: 'note' }, '陣法指令：formation 檢視目前陣圖、佈陣與靈脈加持狀態。'),
+        h('b', null, `傀儡陣型：${fmtForm}`),
+        h('p', { class: 'note' }, '陣型指令：lingjie abyss formation 重斬｜盾牆（需部署魔晶傀儡，L987+）。'),
       ]),
     ]);
   }
@@ -1726,7 +1860,8 @@
   }
 
   // v141 商店分類：全部／武器／防具／丹藥／秘笈奇珍
-  const SHOP_TABS = [['all', '全部'], ['weapon', '武器'], ['armor', '防具'], ['consumable', '丹藥'], ['manual', '秘笈奇珍']];
+  // 「內閣」收遠超目前修為／身家的珍品，其他分類不列。
+  const SHOP_TABS = [['all', '全部'], ['weapon', '武器'], ['armor', '防具'], ['consumable', '丹藥'], ['manual', '秘笈奇珍'], ['inner', '內閣']];
   let shopTab = 'all';
   const shopKind = (it) => (SHOP_TABS.some(([k]) => k === it.kind) ? it.kind : 'manual');
 
@@ -1737,10 +1872,13 @@
     const gold = S.vitals?.gold ?? S.inv?.gold;
     const all = arr(d.items);
     const keeper = d.keeper || '商人';
-    const counts = { all: all.length };
-    for (const it of all) counts[shopKind(it)] = (counts[shopKind(it)] || 0) + 1;
+    const front = all.filter((it) => !it.inner);
+    const counts = { all: front.length, inner: all.length - front.length };
+    for (const it of front) counts[shopKind(it)] = (counts[shopKind(it)] || 0) + 1;
     if (shopTab !== 'all' && !counts[shopTab]) shopTab = 'all';
-    const items = shopTab === 'all' ? all : all.filter((it) => shopKind(it) === shopTab);
+    if (shopTab === 'all' && !front.length && counts.inner) shopTab = 'inner';
+    const items = shopTab === 'inner' ? all.filter((it) => it.inner)
+      : shopTab === 'all' ? front : front.filter((it) => shopKind(it) === shopTab);
     const tabs = h('div', { class: 'inv-tabs shop-tabs', role: 'tablist', 'aria-label': '商品分類' },
       SHOP_TABS.map(([k, label]) => h('button', {
         type: 'button', role: 'tab', class: k === shopTab ? 'on' : '', 'aria-selected': String(k === shopTab), 'data-fk': `shoptab:${k}`,
@@ -1778,7 +1916,7 @@
   const DIR_VEC = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], northeast: [1, -1], northwest: [-1, -1], southeast: [1, 1], southwest: [-1, 1] };
   const DIR_CN = { north: '北', south: '南', east: '東', west: '西', northeast: '東北', northwest: '西北', southeast: '東南', southwest: '西南', up: '上', down: '下', enter: '進', out: '出' };
   const DIR_ORDER = Object.keys(DIR_CN);
-  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1', floorNames: {}, layout: '', overview: false, overviewData: null, ovCols: 0, ovSel: null };
+  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1', floorNames: {}, layout: '', overview: false, overviewData: null, ovKey: '', ovSel: null };
   const zOf = (r) => Number(r?.z) || 0;
   const floorName = (z) => M.floorNames?.[String(z)] || (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
   const shortName = (s) => {
@@ -1804,6 +1942,7 @@
     if (zone !== M.zone) { M.fitPending = true; M.overview = false; M.ovSel = null; }
     M.zone = zone;
     M.data = rooms.length ? d : null;
+    M.preview = !!d?.preview;
     M.floorNames = d?.floorNames || {};
     M.layout = d?.layout || '';
     // v129：三界地圖一律帶 overview（人界 11／靈界 12／仙界 16 板塊）；切回人界／仙界或舊世界無總覽時清掉殘留的靈界總覽。
@@ -1904,8 +2043,8 @@
     if (M.fitPending && measured && M.data) {
       if (M.overview && M.overviewData) {
         // 總覽以寬度為準（文字維持可讀），上下用拖曳看
-        if (ovCols() !== M.ovCols) overviewSvg();
-        M.scale = clamp(M.w / (ovGeom().W + 24), 0.4, 1.4);
+        if (ovKey() !== M.ovKey) overviewSvg();
+        M.scale = 1;
         ovCenter();
         M.fitPending = false;
         mapView();
@@ -1923,32 +2062,73 @@
     mapView();
   }
 
-  // v141 總覽圖版面：板塊是固定大小的格子，欄數依地圖寬度；隨身空間是最後一列的整排虛線框。
-  function ovCols() { return M.w >= 620 ? 4 : M.w >= 460 ? 3 : 2; }
+  // M-06 總覽圖版面：格子大小跟著地圖區實際尺寸走（字級固定、不靠縮放），板塊依原作方位排列，
+  // 隨身空間是最後一列的整排虛線框。
+  const OV_GAP = 6;
+  const OV_MIN_H = 46;
+  const ovKey = () => `${Math.floor(M.w)}x${Math.floor(M.h)}`;
+
+  // 由北到南分列、每列由西到東。
+  function ovOrder(blocks, cols) {
+    const byNorth = [...blocks].sort((a, b) => (b.center?.[1] || 0) - (a.center?.[1] || 0) || (a.center?.[0] || 0) - (b.center?.[0] || 0));
+    const rows = [];
+    for (let i = 0; i < byNorth.length; i += cols) rows.push(byNorth.slice(i, i + cols).sort((a, b) => (a.center?.[0] || 0) - (b.center?.[0] || 0)));
+    return rows;
+  }
 
   function ovGeom() {
     const ov = M.overviewData;
-    const L = ov.layout || { boxW: 200, boxH: 132, gap: 24 };
-    const cols = ovCols();
-    const W = cols * L.boxW + (cols - 1) * L.gap;
     const blocks = arr(ov.blocks);
-    const boxes = new Map(blocks.map((b, i) => [b.id, { x: (i % cols) * (L.boxW + L.gap), y: Math.floor(i / cols) * (L.boxH + L.gap), w: L.boxW, h: L.boxH }]));
-    let H = Math.ceil(blocks.length / cols) * (L.boxH + L.gap) - L.gap;
+    const n = blocks.length;
+    const W = Math.max(280, Math.floor(M.w) - 8);
+    const avail = Math.floor(M.h) - 8;
+    // 隨身空間優先填最後一列的空格；沒有兩格以上的空位才另起一列。
+    const plan = (cols) => {
+      const rows = Math.ceil(n / cols);
+      const rest = rows * cols - n;
+      const own = !!ov.pocket && rest < 2;
+      return { cols, rows, rest, own, need: rows * (OV_MIN_H + OV_GAP) - OV_GAP + (own ? OV_MIN_H + OV_GAP : 0) };
+    };
+    // 矮視窗就多排幾欄（格寬不低於 62px）。
+    let p = plan(M.w >= 620 ? 5 : M.w >= 340 ? 4 : 3);
+    while (p.need > avail && (W - p.cols * OV_GAP) / (p.cols + 1) >= 62) p = plan(p.cols + 1);
+    const { cols, rows, rest, own } = p;
+    const boxW = Math.floor((W - (cols - 1) * OV_GAP) / cols);
+    const spare = avail - (rows - 1) * OV_GAP;
+    const pocketH = own ? Math.max(OV_MIN_H, Math.min(86, spare - rows * OV_MIN_H - OV_GAP)) : 0;
+    const boxH = Math.max(OV_MIN_H, Math.min(96, Math.floor((spare - (own ? pocketH + OV_GAP : 0)) / Math.max(1, rows))));
+    const boxes = new Map();
+    ovOrder(blocks, cols).forEach((row, y) => row.forEach((b, x) => boxes.set(b.id, { x: x * (boxW + OV_GAP), y: y * (boxH + OV_GAP), w: boxW, h: boxH })));
+    let H = rows * (boxH + OV_GAP) - OV_GAP;
     if (ov.pocket) {
-      const ph = ov.pocket.box?.h || Math.round(L.boxH * 1.6);
-      boxes.set(ov.pocket.id, { x: 0, y: H + L.gap, w: W, h: ph });
-      H += L.gap + ph;
+      if (own) {
+        boxes.set(ov.pocket.id, { x: 0, y: H + OV_GAP, w: W, h: pocketH });
+        H += OV_GAP + pocketH;
+      } else {
+        const x = (cols - rest) * (boxW + OV_GAP);
+        boxes.set(ov.pocket.id, { x, y: H - boxH, w: cols * (boxW + OV_GAP) - OV_GAP - x, h: boxH });
+      }
     }
     return { cols, W, H, boxes };
   }
 
-  // 置中在目前板塊；接近上下緣時貼齊，不留大片空白
+  // 板塊名最多兩行，放得下幾個字依格寬決定（字級 12px）。
+  function ovWrap(text, width) {
+    const per = Math.max(3, Math.floor((width - 8) / 12.2));
+    const chars = [...String(text)];
+    if (chars.length <= per) return [chars.join('')];
+    const first = chars.slice(0, per).join('');
+    const rest = chars.slice(per);
+    return [first, rest.length <= per ? rest.join('') : `${rest.slice(0, per - 1).join('')}…`];
+  }
+
+  // 目前板塊置中；整張放得下時全部可見。
   function ovCenter() {
     const g = ovGeom();
     const box = g.boxes.get(M.zone);
     const vh = M.h / M.scale;
-    const top = -12;
-    const bottom = g.H + 12;
+    const top = -4;
+    const bottom = g.H + 4;
     M.cx = g.W / 2;
     M.cy = bottom - top <= vh ? (top + bottom) / 2 : clamp(box ? box.y + box.h / 2 : top, top + vh / 2, bottom - vh / 2);
   }
@@ -2046,24 +2226,35 @@
   function overviewSvg() {
     const ov = M.overviewData;
     const g = ovGeom();
-    M.ovCols = g.cols;
+    M.ovKey = ovKey();
     const root = sv('g', { class: 'ov-map' });
+    const mid = (id) => { const b = g.boxes.get(id); return b ? [b.x + b.w / 2, b.y + b.h / 2] : null; };
+    for (const l of arr(ov.links)) {
+      const a = mid(l.a);
+      const b = mid(l.b);
+      if (a && b) root.append(sv('line', { class: `ov-link${l.walk ? ' walk' : ' portal'}`, x1: a[0], y1: a[1], x2: b[0], y2: b[1] }));
+    }
     for (const b of arr(ov.blocks)) {
       const box = g.boxes.get(b.id);
       const cur = b.id === M.zone;
-      const dots = arr(ov.rooms).filter((r) => r.zone === b.id).map((r) => {
+      const lines = ovWrap(b.short || b.name, box.w);
+      const top = 15 + lines.length * 14;
+      const dots = box.h - top > 22 ? arr(ov.rooms).filter((r) => r.zone === b.id).map((r) => {
         const here = String(r.id) === S.roomId;
         return sv('circle', {
           class: `ov-dot${cur ? ' cur' : ''}${here ? ' here' : ''}`,
-          cx: box.x + 14 + (Number(r.u) || 0) * (box.w - 28), cy: box.y + 56 + (Number(r.v) || 0) * (box.h - 68), r: here ? 6 : 3.2,
+          cx: box.x + 8 + (Number(r.u) || 0) * (box.w - 16), cy: box.y + top + 8 + (1 - (Number(r.v) || 0)) * (box.h - top - 16), r: here ? 4 : 2,
         });
-      });
-      root.append(sv('g', { class: 'ov-hit', 'data-ov': b.id },
+      }) : [];
+      root.append(sv('g', {
+        class: 'ov-hit', 'data-ov': b.id, tabindex: '0', role: 'button',
+        'aria-label': `${b.name}（${b.levels}・${b.roomCount} 房）${cur ? '，你在這裡' : ''}`,
+      },
         sv('title', null, `${b.name}（${b.levels}・${b.roomCount} 房）`),
-        sv('rect', { class: `ov-block ov-k${b.index % 8}${cur ? ' cur' : ''}${M.ovSel === b.id ? ' sel' : ''}`, x: box.x, y: box.y, width: box.w, height: box.h, rx: 12 }),
+        sv('rect', { class: `ov-block ov-k${b.index % 8}${cur ? ' cur' : ''}${M.ovSel === b.id ? ' sel' : ''}`, x: box.x, y: box.y, width: box.w, height: box.h, rx: 8 }),
         dots,
-        sv('text', { class: `ov-block-name${cur ? ' cur' : ''}`, x: box.x + 10, y: box.y + 24 }, ovText(b.short || b.name, 10)),
-        sv('text', { class: 'ov-block-sub', x: box.x + 10, y: box.y + 42 }, `${b.levels}・${b.roomCount}房`)));
+        lines.map((text, i) => sv('text', { class: `ov-block-name${cur ? ' cur' : ''}`, x: box.x + 5, y: box.y + 15 + i * 14 }, text)),
+        sv('text', { class: 'ov-block-sub', x: box.x + 5, y: box.y + 15 + lines.length * 14 }, box.w >= 100 ? `${b.levels}・${b.roomCount}房` : b.levels)));
     }
     if (ov.pocket) root.append(pocketSvg(ov.pocket, g.boxes.get(ov.pocket.id)));
     svg.replaceChildren(root);
@@ -2073,7 +2264,7 @@
   // 隨身空間：虛線框內畫出目前階級的房間平面圖
   function pocketSvg(pk, box) {
     const rooms = arr(pk.rooms);
-    const at = (r) => [box.x + 70 + (Number(r.u) || 0) * (box.w - 140), box.y + 66 + (Number(r.v) || 0) * (box.h - 98)];
+    const at = (r) => [box.x + 40 + (Number(r.u) || 0) * (box.w - 80), box.y + 44 + (Number(r.v) || 0) * (box.h - 62)];
     const byId = new Map(rooms.map((r) => [r.id, r]));
     const links = [];
     for (const r of rooms) {
@@ -2086,19 +2277,18 @@
       }
     }
     const note = pk.inPocket ? '你在這裡' : pk.stage > 0 ? '點一下進入' : pk.canOpen ? '點一下開闢' : 'L20 練氣初期可開闢';
-    return sv('g', { class: 'ov-hit', 'data-ov': pk.id },
+    return sv('g', { class: 'ov-hit', 'data-ov': pk.id, tabindex: '0', role: 'button', 'aria-label': `${pk.name}・${pk.stageName}，${note}` },
       sv('title', null, `${pk.name}（${pk.stageName}）`),
       sv('rect', { class: `ov-pocket${pk.id === M.zone ? ' cur' : ''}`, x: box.x, y: box.y, width: box.w, height: box.h, rx: 12 }),
-      sv('text', { class: `ov-block-name${pk.id === M.zone ? ' cur' : ''}`, x: box.x + 10, y: box.y + 24 }, `${pk.name}・${pk.stageName}`),
-      sv('text', { class: 'ov-block-sub', x: box.x + 10, y: box.y + 42 }, note),
-      links,
-      rooms.map((r) => {
+      sv('text', { class: `ov-block-name${pk.id === M.zone ? ' cur' : ''}`, x: box.x + 5, y: box.y + 15 }, ovText(`${pk.name}・${pk.stageName}`, Math.max(4, Math.floor((box.w - 8) / 12.2)))),
+      sv('text', { class: 'ov-block-sub', x: box.x + 5, y: box.y + 29 }, ovText(note, Math.max(4, Math.floor((box.w - 8) / 11.2)))),
+      box.h < 70 ? null : [links, rooms.map((r) => {
         const [x, y] = at(r);
         return [
-          sv('circle', { class: `ov-pk-room${r.current ? ' cur' : ''}`, cx: x, cy: y, r: r.current ? 7 : 5 }),
-          sv('text', { class: 'ov-pk-label', x, y: y + 18 }, ovText(String(r.name).split('・')[0], 7)),
+          sv('circle', { class: `ov-pk-room${r.current ? ' cur' : ''}`, cx: x, cy: y, r: r.current ? 5 : 3.5 }),
+          sv('text', { class: 'ov-pk-label', x, y: y + 14 }, ovText(String(r.name).split('・')[0], 7)),
         ];
-      }));
+      })]);
   }
 
   function mapRender() {
@@ -2107,7 +2297,10 @@
     const zi = M.floors.indexOf(M.viewZ);
     const overviewOn = !!(d && M.overview && M.overviewData);
     $('#map-empty').hidden = !!d;
-    $('#map-name').textContent = d ? overviewOn ? M.overviewData.title || '板塊總覽圖' : d.name || d.zone || '地圖' : '地圖';
+    $('#map-name').textContent = d ? overviewOn ? M.overviewData.title || '板塊總覽圖' : `${d.name || d.zone || '地圖'}${M.preview ? '（預覽，按 ◎ 返回）' : ''}` : '地圖';
+    $('#map-wrap').classList.toggle('ov', overviewOn);
+    $('#tp-map').classList.toggle('ov', overviewOn);
+    svg.setAttribute('role', overviewOn ? 'group' : 'img');
     $('#map-floor').textContent = overviewOn ? `・${M.overviewData.blocks.length} 大板塊・${M.overviewData.rooms.length} 房` : d && multi ? `・${floorName(M.viewZ)}` : '';
     $('#map-zup').hidden = !multi || overviewOn;
     $('#map-zdown').hidden = !multi || overviewOn;
@@ -2239,6 +2432,8 @@
 
   // 移動了：跟著換樓層、置中
   function mapOnMove() {
+    // 正在預覽別區時走動了：換回目前所在的地圖。
+    if (M.preview) { M.preview = false; sendQuiet('ui map'); }
     const cur = M.byId.get(S.roomId);
     if (cur) M.viewZ = zOf(cur);
     if (!tabShown('map')) {
@@ -2279,7 +2474,12 @@
     M.ovSel = id;
     overviewSvg();
     const names = arr(ov.rooms).filter((r) => r.zone === id).slice(0, 6).map((r) => r.name);
-    openPop(svg.querySelector(`[data-ov="${id}"]`), `${b.name}（${b.levels}）`, [['知道了', null, 'cancel']], `${b.roomCount} 房：${names.join('、')}${b.roomCount > names.length ? '…' : ''}`);
+    // 走不走得到由 travel 說明（戰鬥中、位面不通、危險路線都會回覆原因）。
+    openPop(svg.querySelector(`[data-ov="${id}"]`), `${b.name}（${b.levels}）`, [
+      ['前往', `travel ${b.entry}`, 'walk'],
+      ['查看該區地圖', `ui map ${id}`, 'quiet'],
+      ['取消', null, 'cancel'],
+    ], `${b.roomCount} 房：${names.join('、')}${b.roomCount > names.length ? '…' : ''}`);
   }
 
   function mapTap(g) {
@@ -2316,6 +2516,7 @@
   $('#map-zup').addEventListener('click', () => mapFloor(1));
   $('#map-zdown').addEventListener('click', () => mapFloor(-1));
   $('#map-center').addEventListener('click', () => {
+    if (M.preview) { sendQuiet('ui map'); return; }
     const cur = M.byId.get(S.roomId);
     if (cur && zOf(cur) !== M.viewZ) {
       M.viewZ = zOf(cur);
@@ -2336,6 +2537,15 @@
     M.fitPending = true;
     mapRender();
     mapFit();
+  });
+
+  // M-06：總覽圖的板塊可用 Tab 移動、Enter 或空白鍵開啟。
+  svg.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const g = e.target.closest?.('[data-ov]');
+    if (!g) return;
+    e.preventDefault();
+    overviewTap(g, g.getAttribute('data-ov'));
   });
 
   // 拖曳平移、雙指縮放；沒移動就是點選
@@ -2395,7 +2605,7 @@
   if (window.ResizeObserver) {
     new ResizeObserver(() => {
       if (!mapMeasure()) return;
-      if (M.overview && M.overviewData && ovCols() !== M.ovCols) M.fitPending = true;
+      if (M.overview && M.overviewData && ovKey() !== M.ovKey) M.fitPending = true;
       if (M.fitPending) mapFit();
       else mapView();
     }).observe(svg);
@@ -2410,6 +2620,7 @@
       document.querySelectorAll('#mini, .brand .mark, .caret, .grip, .foe-bar, .side .vitals .track, #side-close span, .map-tools span')
         .forEach((el) => el.setAttribute('aria-hidden', 'true'));
       out.setAttribute('aria-relevant', 'additions');
+      out.setAttribute('aria-live', 'polite');
       M.listOn = true;
     }
     mapListRender();

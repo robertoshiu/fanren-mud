@@ -1,5 +1,6 @@
 // 指令解析：別名展開、方向縮寫、指令／頻道／表情分派，忙碌與昏迷檢查。
 
+import { swallow } from './optional.js';
 import { DIR_ALIASES } from './text.js';
 import { Item, Living } from './entity.js';
 
@@ -54,7 +55,7 @@ export async function runOne(world, me, line) {
     if (me.busy > 0 && !cmd.free) return me.tell('你現在正忙著，沒辦法做其他事。\n');
     try {
       await cmd.fn(me, arg, world);
-    } catch (e) {
+    } catch (e) { swallow('parser.runOne', e);
       world.log('指令錯誤', verb, e?.stack || e);
       me.tell('{HIR}發生內部錯誤，已經記錄下來了。{NOR}\n');
     }

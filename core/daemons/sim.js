@@ -5,6 +5,7 @@
 // - 不會主動攻擊玩家；被玩家或其他 NPC 殺死都會公告；屍體裡身上的東西全部都在
 // 模擬玩家的決策與他們參與的戰鬥都用獨立的亂數（life 在 world.withRng 裡跑他們的回合），不影響世界亂數。
 
+import { NOVICE_SIM_CAP } from '../content/sanjie-levels.js';
 import { Npc } from '../entity.js';
 import { makeRng } from '../rng.js';
 import { pad } from '../text.js';
@@ -118,6 +119,11 @@ export default {
   },
 
   // 門派的活動範圍：這些區域裡所有不是清靜之地（safe）的房間，練功路線、城鎮、野外都會走到
+  // M-02：高等模擬修士不在新手區生成、遊走。
+  allowedRoom(room, level) {
+    return !this.world.noviceRooms?.has(room?.id) || (Number(level) || 0) <= NOVICE_SIM_CAP;
+  },
+
   region(sect) {
     return this.zonesOf(sect).flatMap((z) => this.world.zones.get(z)?.rooms || []).filter((r) => !r.has('safe'));
   },
@@ -269,6 +275,11 @@ export default {
           desc: `一位${sect.name}${m.rank ? `的${m.rank}` : '弟子'}（${m.gender === 'female' ? '女' : '男'}），在${sect.world || ''}本宗門一帶歷練；身上帶有本派功法與補給。`,
           gender: m.gender, level: 10,
           skills: protoSkills, enable: protoEnable,
+          ask: {
+            '來歷|身分|身份|是誰': `${m.name}：${sect.name}${m.rank || '弟子'}，在本宗門一帶歷練。`,
+            '門派|師門': `${sect.name}的功法自有傳承，想學得先拜入山門。`,
+            default: `${m.name}搖了搖頭：「這個我不太清楚。可以問問我的來歷，或是我的師門。」`,
+          },
           ...(weaponId ? { weapon: weaponId } : {}),
           ...(wear.length ? { wear } : {}),
           attackMsgs: [
@@ -291,7 +302,10 @@ export default {
   },
 
   spawn(sect, id, rooms = this.region(sect)) {
-    const open = (rooms || []).filter((r) => r && !r.has('safe'));
+    const planned = sect.members?.find((m) => `sim/${sect.id}-${m.key}` === id)?.level;
+    let open = (rooms || []).filter((r) => r && !r.has('safe') && this.allowedRoom(r, planned));
+    // 整個駐地都在新手區的高等修士，改到同區的其他房間。
+    if (!open.length) open = this.region(sect).filter((r) => this.allowedRoom(r, planned));
     if (!open.length) return null;
     const npc = this.world.clone(id);
     // v139：優先挑模擬玩家數量最少的房間（符合 ROOM_SIM_SOFT_CAP = 2 疏散）
@@ -467,7 +481,7 @@ export default {
     }
     if (plane && plane in this._driveCounts) this._driveCounts[plane]++;
     if (!this.inRegion(sect, room)) {
-      const inArea = this.region(sect);
+      const inArea = this.region(sect).filter((r) => this.allowedRoom(r, npc.level));
       const pool = inArea.length ? inArea : this.spawnRooms(sect);
       const back = pool.length ? this.rng.pick(pool) : null;
       if (back) this.world.d.move.moveLiving(npc, back, 'out', { silent: true });
@@ -508,7 +522,7 @@ export default {
   wander(npc, sect, room) {
     const opts = Object.entries(room.exits)
       .map(([dir, to]) => [dir, this.world.room(to)])
-      .filter(([, rm]) => rm && this.inRegion(sect, rm));
+      .filter(([, rm]) => rm && this.inRegion(sect, rm) && this.allowedRoom(rm, npc.level));
     if (!opts.length) return;
     // v139：優先挑低於軟上限 ROOM_SIM_SOFT_CAP 的鄰房
     const under = opts.filter(([, rm]) => rm.livings().filter((l) => l.sim && !l.dead).length < (this.ROOM_SIM_SOFT_CAP || 2));
@@ -695,7 +709,7 @@ export default {
       const steps = this.stepsTo(dist, l);
       const where = `${l.room()?.name || '？'}${l.room()?.zone !== p.room()?.zone ? `（${this.world.zones.get(l.room()?.zone)?.world?.name || this.world.zones.get(l.room()?.zone)?.name || ''}）` : ''}`;
       const ok = this.worthy(p, l) ? '' : '　{YEL}（不夠格：沒有比你高 5 級以上，或不能討伐）{NOR}';
-      L.push(`  ${pad(`${i + 1}.`, 5)}${pad(`${l.name}${n > 1 ? ` ×${n}` : ''}`, 16)}${pad(`${S.power(l)} 級`, 8)}${pad(this.stepsText(steps), 10)}${where}${ok}`);
+      L.push(`  ${pad(`${i + 1}.`, 5)}${pad(`${l.name}${n > 1 ? ` ×${n}` : ''}`, 16)}${pad(`${this.world.d.leveling.shownLevel(l)} 級`, 8)}${pad(this.stepsText(steps), 10)}${where}${ok}`);
     });
     L.push('用 ally 〈模擬玩家〉 〈編號〉 指定目標，例如 ally ' + `${this.all().find((s) => s.room() === p.room())?.ids?.[0] || '〈模擬玩家〉'} 1。`);
     return L.join('\n') + '\n';
@@ -741,7 +755,7 @@ export default {
       return `${target.name}是 50 級以上的高階對手或商人，模擬玩家不能挑戰。`;
     }
     const gap = S.power(target) - S.power(p);
-    if (gap < this.ALLY_GAP) return `${target.name}（${S.power(target)} 級）沒有比你（${S.power(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
+    if (gap < this.ALLY_GAP) return `${target.name}（${this.world.d.leveling.shownLevel(target)} 級）沒有比你（${this.world.d.leveling.shownLevel(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
     if (target.dead || !target.env) return `${target.name}已經不在了，請重新 ally targets 選目標。`;
     const cur = this.alliance(p);
     if (cur && cur.sims.length >= this.MAX_ALLIES) return `你最多只能和 ${this.MAX_ALLIES} 名模擬玩家結盟。`;
@@ -758,8 +772,8 @@ export default {
     if (!p.followers.includes(sim)) p.followers.push(sim);
     sim.say(`討伐${target.name}？好，算我一份！${p.name}，你往哪走我就跟到哪。`);
     const steps = this.stepsText(this.stepsTo(this.distances(p), target));
-    p.tell(`{HIG}${sim.name}（${S.power(sim)} 級）答應和你結盟，討伐${target.name}（${S.power(target)} 級，在「${target.room()?.name || '？'}」，距離 ${steps}）。你打架時盟友都會出手，目標倒下後負責該目標的盟友會自動離去。{NOR}\n`);
-    this.world.d.channel?.news(`${p.name}與模擬玩家${sim.name}結盟，誓要討伐${target.name}（${S.power(target)} 級）！`, '{HIG}');
+    p.tell(`{HIG}${sim.name}（${this.world.d.leveling.shownLevel(sim)} 級）答應和你結盟，討伐${target.name}（${this.world.d.leveling.shownLevel(target)} 級，在「${target.room()?.name || '？'}」，距離 ${steps}）。你打架時盟友都會出手，目標倒下後負責該目標的盟友會自動離去。{NOR}\n`);
+    this.world.d.channel?.news(`${p.name}與模擬玩家${sim.name}結盟，誓要討伐${target.name}（${this.world.d.leveling.shownLevel(target)} 級）！`, '{HIG}');
     return null;
   },
 
@@ -816,7 +830,7 @@ export default {
       } else {
         p.tell(`{HIY}討伐目標${t.name}已經倒下，結盟任務完成，盟友各自回去練功了。{NOR}\n`);
       }
-      this.world.d.channel?.news(`${p.name}與模擬玩家${names}聯手討伐${t.name}（${S.power(t)} 級），任務完成！`, '{HIY}');
+      this.world.d.channel?.news(`${p.name}與模擬玩家${names}聯手討伐${t.name}（${this.world.d.leveling.shownLevel(t)} 級），任務完成！`, '{HIY}');
     }
   },
 
@@ -860,8 +874,8 @@ export default {
     const L = [];
     L.push(`{HIY}≡ ${t.name}（${t.ids?.[0] || ''}）的完整狀態 ≡{NOR}`);
     L.push(`門派：${sect?.name || '—'}　身分：模擬玩家　性別：${t.gender === 'female' ? '女' : '男'}　境界：${REALMS[t.realm]?.name || '凡人'}`);
-    L.push(`等級：${S.power(t)}（你 ${S.power(me)}）　勝算：${w.d.combat.winText(me, t)}　狀態：${t.isFighting() ? `正在和${t.targets.map((x) => x.name).join('、')}交手` : t.unconscious > 0 ? '昏迷' : t.ally ? '隨盟主行動' : '閒逛練功'}`);
-    L.push(t.ally ? `{HIG}結盟：與${t.ally.leader.name}結盟，討伐${t.ally.target.name}（${S.power(t.ally.target)} 級）{NOR}` : `結盟：無（ally ${t.ids?.[0] || t.name} 〈目標〉 可以邀他討伐比你高 ${this.ALLY_GAP} 級以上的敵人）`);
+    L.push(`等級：${this.world.d.leveling.shownLevel(t)}（你 ${this.world.d.leveling.shownLevel(me)}）　勝算：${w.d.combat.winText(me, t)}　狀態：${t.isFighting() ? `正在和${t.targets.map((x) => x.name).join('、')}交手` : t.unconscious > 0 ? '昏迷' : t.ally ? '隨盟主行動' : '閒逛練功'}`);
+    L.push(t.ally ? `{HIG}結盟：與${t.ally.leader.name}結盟，討伐${t.ally.target.name}（${this.world.d.leveling.shownLevel(t.ally.target)} 級）{NOR}` : `結盟：無（ally ${t.ids?.[0] || t.name} 〈目標〉 可以邀他討伐比你高 ${this.ALLY_GAP} 級以上的敵人）`);
     L.push(`氣血：${t.hp}/${t.maxHp}　精神：${t.jing}/${t.maxJing}　內力：${t.neili}/${t.maxNeili}`);
     L.push(`膂力 ${t.attrs.str}　悟性 ${t.attrs.int}　根骨 ${t.attrs.con}　身法 ${t.attrs.dex}　福緣 ${t.attrs.luck}`);
     const area = sect ? this.zonesOf(sect).map((z) => w.zones.get(z)?.world?.name || w.zones.get(z)?.name).filter(Boolean) : [];
@@ -906,7 +920,7 @@ export default {
       : `{HIY}「${zname}」這一區的模擬玩家 ${list.length} 名（近的在前；inspect list 看全世界，inspect 〈名字〉 查看完整狀態）：{NOR}`];
     for (const t of list) {
       const z = this.world.zones.get(t.room()?.zone);
-      L.push(`  ${pad(t.name, 8)}${pad(this.sect(t.sim?.sect)?.name || '', 14)}${pad(`${S.power(t)} 級`, 8)}${z?.world?.name || z?.name || ''}・${t.room()?.name || ''}${t.isFighting() ? '（交手中）' : ''}`);
+      L.push(`  ${pad(t.name, 8)}${pad(this.sect(t.sim?.sect)?.name || '', 14)}${pad(`${this.world.d.leveling.shownLevel(t)} 級`, 8)}${z?.world?.name || z?.name || ''}・${t.room()?.name || ''}${t.isFighting() ? '（交手中）' : ''}`);
     }
     return L.join('\n') + '\n';
   },

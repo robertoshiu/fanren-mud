@@ -38,6 +38,8 @@ export default [
       const raw = String(arg || '').trim();
       if (/^(check|檢查|检查)$/i.test(raw)) return me.tell(w.d.flame?.rootsText?.(me) || F.rootText(me));
       if (/^(list|列表|全部|品類|品类|roots)$/i.test(raw)) return me.tell(F.rootsText());
+      // 純靈界：不帶參數只看狀態；測靈根要確認、三抽一，不能指定結果。
+      if (w.pureLingjie) return me.tell(F.pureLinggen(me, raw));
       const m = raw.match(/^(?:test|測|测|測試|测试)(?:\s+|$)(.*)$/i);
       if (m) return me.tell(F.testRoot(me, m[1]?.trim() || undefined));
       if (/^(test|測|测|測試|测试)$/i.test(raw)) return me.tell(F.testRoot(me, undefined));
@@ -62,6 +64,15 @@ export default [
       const m = raw.match(/^(?:drip|催熟|滴)(?:\s+(.*))?$/i) || raw.match(/^(\d+)$/);
       if (m) return me.tell(F.bottleDrip(me, (m[1] || '').trim() || 100));
       return me.tell('用法：bottle（查看）｜bottle drip 100（百年靈草）｜bottle drip 1000（千年靈草）｜bottle drip 靈草（自動催熟百年）｜bottle drip 千年。\n');
+    },
+  },
+  {
+    name: 'gather', aliases: ['採藥', '採集'], free: true, usage: 'gather',
+    help: '在藥園、藥田、藥谷採集靈草（同一處 10 分鐘一次）。採到的嫩靈草可用 bottle drip 100 催熟後煉丹。',
+    fn(me, arg, w) {
+      const F = w.d.fanren;
+      if (!F) return me.tell('修仙系統尚未開啟。\n');
+      me.tell(F.gather(me));
     },
   },
   {

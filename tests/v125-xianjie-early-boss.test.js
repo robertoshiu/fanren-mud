@@ -93,7 +93,7 @@ test('v125 仙界前期六章可由 xianstory 查進度並依序結算：到達�
   // 初始進度：0/6，第一章、第一步
   let pr = XS.earlyMainlineProgress(p);
   assert.equal(pr.total, 6); assert.equal(pr.done, 0); assert.equal(pr.complete, false);
-  assert.equal(pr.current.id, 'q1'); assert.equal(pr.nextStep.id, 'q1-1');
+  assert.equal(pr.current.id, 'q1'); assert.equal(pr.nextStep.id, 'q1-2'); // S-09：身在落魄山谷，第一步登入即記錄
   assert.deepEqual(XS.earlyEvents(p).map((x) => x.done), [false, false, false, false, false, false]);
   let out = strip(await c.cmd('lingjie xianjie story early'));
   assert.match(out, /仙界前期引導主線（L2027–L2779，0\/6 章）/);

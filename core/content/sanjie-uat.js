@@ -337,7 +337,7 @@ export function attachUatHooks(world) {
     if (typeof orig !== 'function') continue;
     L[name] = function uatHook(...args) {
       const r = orig.apply(this, args);
-      try { applySanjieUat(world); } catch (e) { world.log?.('UAT 世界層套用失敗', e?.stack || e); }
+      applySanjieUat(world);
       return r;
     };
   }

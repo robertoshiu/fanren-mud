@@ -1,6 +1,7 @@
 // v138：全三界原著最終擴編（人界 +20 → 287／靈界 +45 → 369／仙界 +78 → 459，總計 1,115 房）。
 // 全數遵循「零空殼契約」：每個新角色必配 desc/asks/attackMsgs/abilities/同階 drops；
 // 每件法寶必有實質 slot/數值或戰鬥特效；6 條新劇情線支援入房自動觸發、擊殺計數、實物獎勵與存檔持久化。
+import { swallow } from '../optional.js';
 import { Room } from '../entity.js';
 import { realmIndexOfLevel } from '../realms.js';
 
@@ -232,7 +233,7 @@ function mkGearDrops(plane, level, extra = []) {
       out.push({ item: `renjie/sj-${t}-sword`, chance: 0.65 }, { item: `renjie/sj-${t}-body`, chance: 0.55 });
     }
   } else if (plane === 'lingjie') {
-    const b = realmIdx <= 1 ? 'lianqi_zhuji' : realmIdx <= 2 ? 'lianqi_zhuji' : realmIdx === 3 ? 'jiedan' : realmIdx === 4 ? 'yuanying' : realmIdx === 5 ? 'huashen' : realmIdx === 6 ? 'lianxu' : realmIdx === 7 ? 'heti' : 'daxing';
+    const b = realmIdx <= 1 ? 'lianqi' : realmIdx <= 2 ? 'lianqi_zhuji' : realmIdx === 3 ? 'jiedan' : realmIdx === 4 ? 'yuanying' : realmIdx === 5 ? 'huashen' : realmIdx === 6 ? 'lianxu' : realmIdx === 7 ? 'heti' : 'daxing';
     out.push({ item: `w-lingjie-gear/lj-gear-${b}-sword`, chance: 0.7 }, { item: `w-lingjie-gear/lj-gear-${b}-robe`, chance: 0.6 });
   } else {
     const x = level < 2500 ? 'x1' : level < 3000 ? 'x2' : level < 3500 ? 'x3' : level < 4000 ? 'x4' : 'x5';
@@ -522,10 +523,10 @@ export const V138_XIANJIE_ROOMS = Object.freeze([
   ['w-xianjie-linghuan', 'qinghu-moon-forest', '青狐族幻月林', 'qinghu-ancestral-hall', 'north', ['outdoor'],
     '月影斑駁的青狐族秘林，柳樂兒常於林中修習幻月身法。', []],
   ['w-xianjie-linghuan', 'liuleer-courtyard', '柳樂兒別院', 'qinghu-moon-forest', 'west', ['safe', 'indoor'],
-    '清雅寧靜的小院，韓立初臨靈寰時悉心照拂的青狐少女柳樂兒居於此。',
-    [['liuleer', '柳樂兒', 2280, 'female', '青狐族少女', ['friendly'], 'spells',
-      '靈寰界青狐族少女，聰慧純真，韓立飛昇後首位牽掛之人，可納入仙界雙修名冊。',
-      { 韓立: '韓大哥去北寒了，樂兒一定會好好修煉等他回來！（partner dualcult 柳樂兒）' }, []]]],
+    '清雅寧靜的小院，韓立初臨靈寰時悉心照拂的青狐族晚輩柳樂兒居於此。',
+    [['liuleer', '柳樂兒', 2280, 'female', '青狐族晚輩', ['friendly'], 'spells',
+      '靈寰界青狐族晚輩，聰慧純真，韓立飛昇後首位牽掛的親近之人。',
+      { 韓立: '韓大哥去北寒了，樂兒一定會好好修煉等他回來！' }, []]]],
   ['w-xianjie-linghuan', 'fushan-baicao-pavilion', '浮山城百草閣', 'fushan-west-street', 'south', ['safe', 'indoor', 'shop'],
     '浮山城專售仙草與低階丹方的百草藥閣。', []],
   ['w-xianjie-linghuan', 'gaosheng-deep-cellar', '高升暗窖深室', 'fushan-inn', 'down', ['indoor'],
@@ -850,7 +851,7 @@ export function attachV138QuestHooks(w) {
               }
             }
           }
-        } catch { /* ignore */ }
+        } catch (err) { swallow('sanjie-v138-canon.killHook', err); }
         return res;
       };
       w.d.combat._v138KillWrapped = true;
@@ -953,7 +954,7 @@ export function applyV138Canon(w, existingNpcNames = new Set()) {
         ...(plane === 'renjie' ? { _renjie: true } : plane === 'xianjie' ? { _xianjie: true } : { _lingjie: true }),
         skills: { [cat]: skillLv, force: skillLv, dodge: Math.max(10, Math.round(skillLv * 0.9)), parry: Math.max(10, Math.round(skillLv * 0.9)) },
         enable: { [cat]: cat, force: 'force', parry: cat },
-        asks: asks && Object.keys(asks).length ? { ...asks } : { 來歷: nDesc },
+        ask: asks && Object.keys(asks).length ? { ...asks } : { 來歷: nDesc },
         attackMsgs: [
           `$N目光一凜，催動拿手絕學破空攻向$n的$l！`,
           `$N身形急閃，法寶光華暴湧，直取$n周身要害！`,

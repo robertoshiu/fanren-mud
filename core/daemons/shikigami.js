@@ -1,6 +1,7 @@
 // 陰陽師式神：在夢境收服低階靈怪、封入式神槽（最多 3 隻），可於非機甲戰鬥中召喚 1 隻隨行。
 // 封印符是 runtime 注入的 common/seal-charm（不修改 zone 原檔）；新玩家第一次使用時領 3 張，
 // 也可以在 w-dream 的晴明／張天師附近用星團幣購買。沒有符時可用內力或星團幣代替。
+import { swallow } from '../optional.js';
 import { Npc, Player } from '../entity.js';
 import { findLiving } from '../parser.js';
 
@@ -74,7 +75,7 @@ export default {
     C.startFight = (a, t, mode = 'fight') => {
       const ret = origStart(a, t, mode);
       if (a?.isPlayer) {
-        try { this.joinPlayerFights(a); } catch (e) { w.log('式神參戰失敗', e?.stack || e); }
+        try { this.joinPlayerFights(a); } catch (e) { swallow('shikigami.hookCombat', e); w.log('式神參戰失敗', e?.stack || e); }
       }
       return ret;
     };
@@ -116,7 +117,7 @@ export default {
       life.heartBeat = (l) => {
         const ret = origHB(l);
         if (l?.isPlayer) {
-          try { this.tickPlayer(l); } catch (e) { w.log('式神回合失敗', e?.stack || e); }
+          try { this.tickPlayer(l); } catch (e) { swallow('shikigami.hookCombat', e); w.log('式神回合失敗', e?.stack || e); }
         }
         return ret;
       };
@@ -129,7 +130,7 @@ export default {
       move.teleport = (l, target, ...args) => {
         const ret = origTeleport(l, target, ...args);
         if (l?.isPlayer) {
-          try { this.syncFollowerToPlayer(l); } catch (e) { w.log('式神跟隨失敗', e?.stack || e); }
+          try { this.syncFollowerToPlayer(l); } catch (e) { swallow('shikigami.hookCombat', e); w.log('式神跟隨失敗', e?.stack || e); }
         }
         return ret;
       };
@@ -344,7 +345,7 @@ export default {
     if (!KINDS[entry.kind]) entry.kind = this.classify(w.protos.get(entry.protoId) || {});
     if (!w.protos.has(entry.protoId)) return p.tell(`{YEL}${entry.name}的式神契約已經模糊了（原型不存在）。{NOR}\n`);
     let npc;
-    try { npc = w.clone(entry.protoId); } catch (e) { return p.tell(`{YEL}召喚${entry.name}失敗：${e?.message || e}{NOR}\n`); }
+    try { npc = w.clone(entry.protoId); } catch (e) { swallow('shikigami.summon', e); return p.tell(`{YEL}召喚${entry.name}失敗：${e?.message || e}{NOR}\n`); }
     npc.name = entry.name;
     npc.isShikigami = true;
     npc.owner = p;

@@ -92,7 +92,7 @@ export default [
   {
     name: 'dualcult', aliases: ['收錄女修', '收录女修'], free: true,
     usage: 'dualcult <女角名／id>',
-    help: '與女角雙修結侶並收錄至名冊（需已 partner learn 且達 L20；於女角所在房或等級達其初始等級）。超過 3 人自動轉入後備欄。',
+    help: '收錄道侶隨行作戰（需已 partner learn 且達 L20）：親至對方所在地，或自身等級達到對方等級即可。超過 3 人自動轉入後備欄。',
     fn(me, arg, w) {
       const P = w.d.partner;
       if (!P) return me.tell('雙修系統尚未開啟。\n');
