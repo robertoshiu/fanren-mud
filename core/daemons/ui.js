@@ -1085,7 +1085,7 @@ export default {
       inPocket: PK.inPocket(p),
       returnRoom: s?.returnRoom || null,
       returnRoomName: s?.returnRoom ? (w.rooms.get(s.returnRoom)?.name || s.returnRoom) : null,
-      canOpen: stage === 0 && (Number(w.d.leveling?.levelOf?.(p) ?? p.level) || 1) >= 230,
+      canOpen: stage === 0 && (Number(w.d.leveling?.levelOf?.(p) ?? p.level) || 1) >= 20,
       canRefineHuazhi: !s?.huazhiRefined && hasHuazhiMat,
       unlockedRooms,
       partners: relPartners,

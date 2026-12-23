@@ -220,7 +220,7 @@ test('v127 純世界 200/200 房皆有生怪（空房 0）＋worldmap.audit(renj
     assert.equal(z.aura, 'mortal_thin');
   }
   // v127：新房常規怪 10 隻已入清單（v126 124＋10）
-  assert.equal(RENJIE_WILDLIFE_NAMES.length, 163);
+  assert.equal(RENJIE_WILDLIFE_NAMES.length, 164);
   for (const nm of ['千年靈草守護傀儡', '古劍門劍修弟子', '寒冰傀儡', '冰霜靈蝶', '極北雪猿', '虛天封禁殘靈', '海霧妖蟹', '深海雷電鰻', '陰冥渡口鬼卒', '陰冥煞屍']) {
     assert.ok(RENJIE_WILDLIFE_NAMES.includes(nm), `新房常規怪 ${nm}`);
   }

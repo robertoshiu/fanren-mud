@@ -1,5 +1,5 @@
 // POCKET_D：三階玩家專屬空間（w-pocket-space），獨立於外部 1,115 房之外，全區 safe，戰鬥中禁入。
-// 一階・芥子空間（L230+）：2 房（芥子靈居・正廳 ↔ 芥子靈田・小藥園），打坐靈氣 +5%
+// 一階・芥子空間（L20+）：2 房（芥子靈居・正廳 ↔ 芥子靈田・小藥園），打坐靈氣 +5%
 // 二階・花枝空間（L1000+ 或煉化 xian/wc-mat-huazhi-dongtian）：5 房（花枝主殿 ↔ 暖翠花軒／玄天靈藥園／萬獸靈潭／煉器淬體室）
 // 三階・掌天洞天（L2300+ 且解封《掌天瓶》）：7 房（新增 歲月聚靈塔、星海藏寶閣），打坐與雙修轉化額外 +10%
 import { Room } from '../entity.js';
@@ -139,7 +139,7 @@ export default {
     const hasZhangtian = !!(s.zhangtianUnsealed || p?.fanren?.zhangtianUnsealed || p?.quests?.v138?.['xj-jiuyuan-tianting']?.done);
     if (L >= 2300 && hasZhangtian) return 3;
     if (L >= 1000 || s.huazhiRefined) return 2;
-    if (L >= 230 && (p?.partner?.learned || s.opened)) return 1;
+    if (L >= 20 && (p?.partner?.learned || s.opened)) return 1;
     return 0;
   },
 
@@ -167,7 +167,7 @@ export default {
   openCave(p) {
     const s = this.ensure(p);
     if (!s) return { ok: false, error: '只有修士本人能開闢隨身空間。' };
-    if (levelOf(p) < 230) return { ok: false, error: `開闢【芥子空間】須達築基期（L230+），目前 L${levelOf(p)}。` };
+    if (levelOf(p) < 20) return { ok: false, error: `開闢【芥子空間】須達練氣初期（L20+），目前 L${levelOf(p)}。` };
     s.opened = true;
     this.world?.d?.ui?.push?.(p, 'pocket');
     return { ok: true, msg: '已成功開闢一階隨身空間【芥子空間】（2 房）！可輸入 pocket enter 進入，打坐靈氣 +5%。' };
@@ -193,7 +193,7 @@ export default {
     if (p.isFighting?.()) return { ok: false, error: '戰鬥中無法遁入隨身空間，請先脫戰或逃離。' };
     const info = this.stageInfo(p);
     if (info.stage <= 0) {
-      return { ok: false, error: '尚未解鎖隨身空間：需築基期（L230+）且修成《顛鳳培元功》或執行 pocket open（或煉化花枝洞天法寶胚）。' };
+      return { ok: false, error: '尚未解鎖隨身空間：需練氣初期（L20+）且修成《顛鳳培元功》或執行 pocket open（或煉化花枝洞天法寶胚）。' };
     }
     this.installRooms();
     const curRoom = p.room?.();
@@ -241,7 +241,7 @@ export default {
     const partnerHere = Object.values(p?.partner?.released || {}).filter((rel) => rel?.mode === 'pocket');
     const lines = [
       `══════ 隨身專屬空間・${info.name}（第 ${st}/3 階）══════`,
-      `  解鎖進度：一階芥子(L230+《顛鳳》或洞府開闢)｜二階花枝(L1000+ 或煉化花枝洞天胚)｜三階掌天(L2300+ 且解封掌天瓶)`,
+      `  解鎖進度：一階芥子(L20+《顛鳳》或洞府開闢)｜二階花枝(L1000+ 或煉化花枝洞天胚)｜三階掌天(L2300+ 且解封掌天瓶)`,
       `  靈氣加成：${info.auraBonus ? `+${Math.round(info.auraBonus * 100)}% 打坐靈氣${st >= 3 ? '與雙修修為轉化' : ''}` : '未解鎖'}`,
       `  所在狀態：${this.inPocket(p) ? `空間內・${p.room()?.name}` : '外部大世界'}${s?.returnRoom ? `（記憶返回點：${this.world?.rooms?.get(s.returnRoom)?.name || s.returnRoom}）` : ''}`,
       `  已解鎖房間（${rooms.length}）：${rooms.map((r) => r.name).join('、') || '（尚未解鎖）'}`,

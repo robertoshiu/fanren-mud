@@ -57,7 +57,7 @@ const SECT_ITEMS = RENJIE_SECT_TOKENS.flatMap(([sid, sname, tokenLabel, tokenDes
 });
 
 export const RENJIE_ITEMS = Object.freeze([
-  manual('dianfeng-peiyuan-gong-yujian', '《顛鳳培元功》玉簡', 'dianfeng-peiyuan-gong', '雙修總綱（L230+）：合歡宗秘傳陰陽互濟心法，將隨行女修功力按 10%→35% 實時反哺主角，並解鎖顛鳳合擊技。', { value: 30000000, aliases: ['顛鳳培元功', 'dianfeng-peiyuan-gong'] }),
+  manual('dianfeng-peiyuan-gong-yujian', '《顛鳳培元功》玉簡', 'dianfeng-peiyuan-gong', '雙修總綱（L20+）：合歡宗秘傳陰陽互濟心法，將隨行女修功力按 6%→35%（練氣／築基／金丹／元嬰／化神五重）實時反哺主角，並解鎖顛鳳合擊技與芥子空間；嘉元城墨府、太南谷口與燕家堡外圍皆有零星流出，太南小會坊市的玉簡掮客・老七亦可事件換取。', { value: 30000000, aliases: ['顛鳳培元功', 'dianfeng-peiyuan-gong'] }),
   mk('xutian-ding', '虛天鼎', '通天靈寶（L600）：人界攻防第一至寶，可噴吐乾藍冰焰、鎮壓古魔分魂。', { tier: 'immortal', treasure: true, value: 60000000 }),
   mk('qianlan-bingyan', '乾藍冰焰火種', '至陰至寒本源火種（虛天殿）：可直接煉化元嬰神魂，凍結敵方靈力回復；五色寒焰第一焰。', { flameKey: 'qianlan', coldFlame: true, value: 18000000 }),
   mk('qingzhu-fengyun-jian', '青竹蜂雲劍（72 口）', '本命飛劍（L459+）：附帶辟邪神雷，對魔道、陰魂與元剎分魂傷害 +40%。', { tier: 'immortal', treasure: true, value: 36000000 }),

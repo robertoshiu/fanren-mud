@@ -330,7 +330,7 @@ test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門
   assert.match(out, /已與【甘九真】.*非掌門.*流派【輪迴殿聖女】.*雙修結侶/);
   assert.equal(p.partner.roster['xj-ganjiuzhen'].mul, 1.4);
   let b = PF.bonus(p);
-  assert.equal(b.tier, 4);
+  assert.equal(b.tier, 5);
   assert.equal(b.activePct, 49, '35% × 1.40（輪迴血月共鳴）');
   out = strip(await c.cmd('partner style 甘九真'));
   assert.match(out, /流派：輪迴殿聖女/);

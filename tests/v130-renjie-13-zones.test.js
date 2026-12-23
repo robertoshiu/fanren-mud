@@ -112,7 +112,7 @@ test('v130 人界 13 板塊配額 246 房：板塊名／座標帶與 meta 一致
     assert.ok(crossing.length >= 1, `${name} 具十字路口`);
   }
   assert.equal(globalCells.size, 287, '246 房全域座標互不重疊');
-  assert.equal(RENJIE_WILDLIFE_NAMES.length, 163, '常規怪 163 隻（含 v130 新板塊／緩衝房）');
+  assert.equal(RENJIE_WILDLIFE_NAMES.length, 164, '常規怪 164 隻（含 v130 新板塊／緩衝房＋v140 燕家堡外圍巡哨護院）');
   assert.deepEqual(w.validate(), []);
 });
 

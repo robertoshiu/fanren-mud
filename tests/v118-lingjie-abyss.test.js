@@ -252,7 +252,7 @@ test('v118 靈界雙修深化：銀月／冰魄仙子／藍藥／櫻仙子＋紫
   assert.match(out, /已與【冰魄仙子】.*非掌門.*流派【大乘冰魄】.*雙修結侶/);
   assert.equal(p.partner.roster['lj-bingpo-xianzi'].mul, 1.4);
   const b = PF.bonus(p);
-  assert.equal(b.tier, 4);
+  assert.equal(b.tier, 5);
   assert.equal(b.activePct, 49, '35% × 1.40（大乘冰魄共鳴）');
   out = strip(await c.cmd('partner style 紫靈'));
   assert.match(out, /流派：魔道/);

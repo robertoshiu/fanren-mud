@@ -80,7 +80,7 @@ export default [
   {
     name: 'partner', aliases: ['雙修', '双修', '道侶', '道侣', '女修'], free: true,
     usage: 'partner [status|learn|active <女角>|bench <女角>|equip <女角> <裝備>|unequip <女角> <部位|all>|inspect <女角>] | dualcult <女角>',
-    help: '《顛鳳培元功》女修雙修系統：partner learn 修成心法（消耗玉簡、L230+）；dualcult <女角> 收錄三界非掌門女修；partner active <女角> 最多 3 人隨行出戰（房間實體化協戰＋可穿戴武器與防具）；partner bench <女角> 轉入後備欄提供 30% 背景被動。四重反哺 10%→18%→25%→35%（L230/459/666/987），已收錄道侶隨主人飛昇同步突破至 L4599。',
+    help: '《顛鳳培元功》女修雙修系統：partner learn 修成心法（消耗玉簡、L20+）；dualcult <女角> 收錄三界非掌門女修；partner active <女角> 最多 3 人隨行出戰（房間實體化協戰＋可穿戴武器與防具）；partner bench <女角> 轉入後備欄提供 30% 背景被動。五重反哺 6%→12%→18%→25%→35%（L20/230/459/666/987；築基起特殊體質倍率生效，化神後備光環 ×1.30），已收錄道侶隨主人飛昇同步突破至 L4599。',
     fn(me, arg, w) {
       const P = w.d.partner;
       if (!P) return me.tell('雙修系統尚未開啟。\n');
@@ -92,7 +92,7 @@ export default [
   {
     name: 'dualcult', aliases: ['收錄女修', '收录女修'], free: true,
     usage: 'dualcult <女角名／id>',
-    help: '與女角雙修結侶並收錄至名冊（需已 partner learn 且達 L230；於女角所在房或等級達其初始等級）。超過 3 人自動轉入後備欄。',
+    help: '與女角雙修結侶並收錄至名冊（需已 partner learn 且達 L20；於女角所在房或等級達其初始等級）。超過 3 人自動轉入後備欄。',
     fn(me, arg, w) {
       const P = w.d.partner;
       if (!P) return me.tell('雙修系統尚未開啟。\n');

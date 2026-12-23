@@ -103,26 +103,43 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
 
 function RENJIE_ZONES_COUNT_FOR_TEST() { return RENJIE_ZONE_IDS.length; }
 
-test('v116 雙修《顛鳳培元功》：四重反哺、3 人隨行、後備 30% 與輪換', async () => {
+test('v116 雙修《顛鳳培元功》：五重反哺、3 人隨行、後備 30% 與輪換', async () => {
   const w = pureWorld();
   const c = await newChar(w, 'vpartner', '雙修測試', '20 20 20 20', '3');
   const p = c.player;
   c.s.rateLimited = () => false;
   const Lw = w.d.leveling, F = w.d.fanren, PF = w.d.partner, LJ = w.d.lingjie;
   LJ.installRenjie();
-  assert.deepEqual(DIANFENG_TIERS.map((t) => t.pct), [0.10, 0.18, 0.25, 0.35]);
+  assert.deepEqual(DIANFENG_TIERS.map((t) => t.pct), [0.06, 0.12, 0.18, 0.25, 0.35]);
+  assert.deepEqual(DIANFENG_TIERS.map((t) => t.level), [20, 230, 459, 666, 987]);
   assert.equal(PARTNER_ACTIVE_LIMIT, 3);
   assert.equal(PARTNER_BENCH_PASSIVE, 0.30);
 
-  Lw.setLevel(p, 230);
+  Lw.setLevel(p, 19);
+  F.grantItem(p, 'renjie/dianfeng-peiyuan-gong-yujian', 1);
   let out = strip(await c.cmd('partner learn'));
+  assert.match(out, /練氣初期（L20\+）/, 'L19 不得修煉');
+  Lw.setLevel(p, 20);
+  F.consumeItem(p, 'renjie/dianfeng-peiyuan-gong-yujian', 1);
+  out = strip(await c.cmd('partner learn'));
   assert.match(out, /沒有《顛鳳培元功》玉簡/);
   F.grantItem(p, 'renjie/dianfeng-peiyuan-gong-yujian', 1);
   out = strip(await c.cmd('partner learn'));
-  assert.match(out, /已修成《顛鳳培元功》.*第 1 重.*10%/);
+  assert.match(out, /已修成《顛鳳培元功》.*第 1 重.*6%/);
   let b = PF.bonus(p);
   assert.equal(b.tier, 1);
   assert.equal(b.totalPct, 0);
+
+  // 練氣 L20：墨玉珠（L18）所在墨府即可收錄，特殊體質倍率尚未生效（×1）
+  goto(w, p, 'w-renjie-jingzhou/mo-mansion');
+  out = strip(await c.cmd('dualcult 墨玉珠'));
+  assert.match(out, /已與【墨玉珠】.*雙修結侶/);
+  b = PF.bonus(p);
+  assert.equal(b.activePct, 6, '第一重 6%（體質倍率自築基第二重起）');
+  p.partner.active = []; p.partner.roster = {}; p.partner.bench = [];
+
+  Lw.setLevel(p, 230);
+  assert.equal(PF.tierOf(p), 2);
 
   // 於南宮婉靜居收錄（L230 < L860 需在場）
   goto(w, p, 'w-renjie-yueguo/yanyue-nangong-hall');
@@ -132,8 +149,8 @@ test('v116 雙修《顛鳳培元功》：四重反哺、3 人隨行、後備 30%
   assert.equal(p.partner.active.length, 1);
   assert.equal(p.partner.roster['rj-nangong-wan'].level, 860);
   b = PF.bonus(p);
-  assert.equal(b.tier, 1);
-  assert.equal(b.activePct, 10, '第一重 10%（體質乘算自第二重起）');
+  assert.equal(b.tier, 2);
+  assert.equal(b.activePct, 15.6, '築基第二重 12% × 南宮婉 1.3（開啟特殊體質倍率）');
 
   // 升級至道侶圓滿（L987）並收錄 4 人：3 隨行 + 1 後備
   Lw.setLevel(p, 987);
@@ -144,7 +161,7 @@ test('v116 雙修《顛鳳培元功》：四重反哺、3 人隨行、後備 30%
   assert.equal(p.partner.active.length, 3);
   assert.deepEqual(p.partner.bench, ['rj-meining']);
   b = PF.bonus(p);
-  assert.equal(b.tier, 4);
+  assert.equal(b.tier, 5);
   assert.equal(b.tierName, '道侶圓滿');
   assert.equal(b.activePct, 133, '35% × (南宮婉1.3 + 紫靈1.25 + 樂上師1.25)');
   assert.equal(b.benchPct, 19.11, '梅凝 35% × 0.30 × 1.4 × 1.30（道侶圓滿後備 ×1.3）');

@@ -237,7 +237,7 @@ test('v124 P2 人界生態：L1–L39 常規怪 33 隻（L2 起）、空房由 1
   installRenjieWorld(w);
   const npcs = [...w.protos.values()].filter((n) => n.kind === 'npc' && String(n.zone || '').startsWith('w-renjie-'));
   assert.ok(npcs.length >= 180, `人界 NPC ${npcs.length} 位（原 ~100）`);
-  assert.equal(RENJIE_WILDLIFE_NAMES.length, 163, 'v130 常規怪清單 163 隻（v127 134＋新板塊／緩衝房 29）');
+  assert.equal(RENJIE_WILDLIFE_NAMES.length, 164, 'v140 常規怪清單 164 隻（v130 163＋燕家堡外圍巡哨護院）');
 
   // L1–L39 新手怪：數量、等級帶覆蓋、中文 desc／drops／attackMsgs／abilities
   const low = npcs.filter((n) => (n.level || 0) < 40);

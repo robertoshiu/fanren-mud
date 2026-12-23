@@ -45031,6 +45031,9 @@ const RENJIE_SHOPS = Object.freeze([
 
 // v124 P2：常規怪補遺（L1–L39 新手怪＋各板塊空房常規練功怪）。
 // kind: 'beast'（妖獸／傀儡，gender none）｜'human'（散修／賊匪，可 spar）。
+// v140：《顛鳳培元功》玉簡人界前期（練氣期）來源——嘉元城墨府／太南谷坊市（谷口）／燕家堡外圍。
+const DIANFENG_EARLY_JADE = Object.freeze({ item: 'renjie/dianfeng-peiyuan-gong-yujian', chance: 0.15 });
+const humanDropsWithJade = (level) => [...wildDrops(level, 'human'), { ...DIANFENG_EARLY_JADE }];
 const WILDLIFE = Object.freeze([
   // ── 新手區 L2–L39：七玄門外院／溪國／越國古道・竹林・藥田 ─────────────
   { zone: 'w-renjie-jingzhou', room: 'caixia-path', key: 'caixia-grey-rabbit', name: '山道灰毛兔', level: 2, title: '彩霞山道野兔', kind: 'beast', desc: '一隻灰毛蓬鬆的山道野兔，後腿粗壯擅躍，耳朵警覺地豎著；雖是凡獸，吸了點山間靈氣後跑得飛快。' },
@@ -45040,6 +45043,7 @@ const WILDLIFE = Object.freeze([
   { zone: 'w-renjie-jingzhou', room: 'jiayuan-south-street', key: 'jiayuan-bully', name: '嘉元街市潑皮', level: 10, title: '嘉元城南街地痞', kind: 'human', desc: '一身粗布短打的市井潑皮，腰間別根木棍，專在嘉元城南街收「過路錢」，欺軟怕硬卻也練過三招兩式。' },
   { zone: 'w-renjie-jingzhou', room: 'xi-country-street', key: 'xijie-pickpocket', name: '溪國長街扒手', level: 11, title: '溪國長街扒手', kind: 'human', desc: '身形瘦小的扒手，眼神游移在人潮袖口之間，指間藏著薄刃；被逮住時便亮刀硬闖。' },
   { zone: 'w-renjie-jingzhou', room: 'yanjia-outer-post', key: 'yanjia-mastiff', name: '燕家堡外圍惡犬', level: 12, title: '燕家堡護院惡犬', kind: 'beast', desc: '一頭吊睛黑背大犬，套著燕家堡的鐵頸圈，見生人即低吼撲咬，是燕家堡外圍最忠實的眼線。' },
+  { zone: 'w-renjie-jingzhou', room: 'yanjia-outer-post', key: 'yanjia-outer-patrol', name: '燕家堡外圍巡哨護院', level: 20, title: '燕家堡外圍巡哨護院', kind: 'human', drops: humanDropsWithJade(20), desc: '披著燕家堡青灰短褂的巡哨護院，腰懸環首刀，沿外圍哨樓往返巡視；聽說他私藏著堡中流出的合歡宗舊玉簡。' },
   { zone: 'w-renjie-jingzhou', room: 'luori-cliff', key: 'luori-blue-wolf', name: '落日峰青毛狼', level: 13, title: '落日峰試煉崖野狼', kind: 'beast', desc: '毛色青灰的瘦削山狼，雙目在落日餘暉下泛著幽光，常趁暮色從崖石後撲出偷襲落單的七玄門弟子。' },
   { zone: 'w-renjie-jingzhou', room: 'xi-country-market', key: 'xishi-cutpurse', name: '溪國坊市刀客', level: 14, title: '溪國坊市流動刀客', kind: 'human', desc: '腰懸短刀的散修刀客，在溪國坊市攤位間晃蕩，賭輸了便尋釁搶靈石，一手刀法狠辣雜亂。' },
   { zone: 'w-renjie-jingzhou', room: 'xi-country-bamboo-forest', key: 'bamboo-green-snake', name: '竹林青竹蛇', level: 15, title: '溪國竹林毒蛇', kind: 'beast', desc: '盤在溪國竹林青枝間的翠綠毒蛇，鱗色與竹葉一模一樣，毒牙細小卻能令凡人手臂腫脹三日。' },
@@ -45048,10 +45052,10 @@ const WILDLIFE = Object.freeze([
   { zone: 'w-renjie-jingzhou', room: 'xi-country-ferry', key: 'ferry-water-bandit', name: '古渡水匪', level: 20, title: '溪國古渡水匪', kind: 'human', desc: '赤著上身、腰纏水草繩的渡口水匪，撐著一條破船攔截過客，手上短槳也能敲碎人骨。' },
   { zone: 'w-renjie-jingzhou', room: 'yue-country-old-road', key: 'oldroad-highwayman', name: '古道響馬', level: 22, title: '越國古道馬賊', kind: 'human', desc: '騎著瘦馬的響馬賊，鈴聲未至刀光先到，專劫行商貨車；一招不成便策馬繞行再砍。' },
   { zone: 'w-renjie-jingzhou', room: 'yue-country-fort', key: 'fort-mountain-bandit', name: '關隘山賊', level: 24, title: '越國關隘山賊', kind: 'human', desc: '盤踞越國關隘的悍匪，披著破舊皮甲，手握缺口砍刀，凶悍地把守關口勒索來往旅人。' },
-  { zone: 'w-renjie-jingzhou', room: 'mo-mansion', key: 'mo-mansion-guard', name: '墨府護院武師', level: 25, title: '嘉元城墨府護院武師', kind: 'human', desc: '墨府請來的江湖武師，身板結實，拳腳帶風，對任何夜闖墨府大宅的人都毫不留情。' },
+  { zone: 'w-renjie-jingzhou', room: 'mo-mansion', key: 'mo-mansion-guard', name: '墨府護院武師', level: 25, title: '嘉元城墨府護院武師', kind: 'human', drops: humanDropsWithJade(25), desc: '墨府請來的江湖武師，身板結實，拳腳帶風，對任何夜闖墨府大宅的人都毫不留情。' },
   { zone: 'w-renjie-jingzhou', room: 'xi-country-clan-hall', key: 'clan-hall-guard', name: '世家祠護院', level: 26, title: '溪國世家祠護院', kind: 'human', desc: '溪國世家祠的老護院，腰背挺直如槍，一雙鐵拳守著祖宗牌位，外人靠近祠堂便厲聲喝止。' },
   { zone: 'w-renjie-jingzhou', room: 'yue-country-herb-field', key: 'herbfield-venom-bee', name: '藥田赤尾毒蜂', level: 27, title: '越國藥田毒蜂', kind: 'beast', desc: '尾針赤紅的毒蜂，在越國藥田靈草花間嗡嗡盤旋，被螫中者神識昏沉、手腳麻痺。' },
-  { zone: 'w-renjie-jingzhou', room: 'tainan-gate', key: 'tainan-road-blocker', name: '谷口攔路散修', level: 29, title: '太南谷口攔路散修', kind: 'human', desc: '守在太南谷口的落魄散修，一身洗白的道袍，仗著練過幾手吐納便向過路新人索要靈石買路錢。' },
+  { zone: 'w-renjie-jingzhou', room: 'tainan-gate', key: 'tainan-road-blocker', name: '谷口攔路散修', level: 29, title: '太南谷口攔路散修', kind: 'human', drops: humanDropsWithJade(29), desc: '守在太南谷口的落魄散修，一身洗白的道袍，仗著練過幾手吐納便向過路新人索要靈石買路錢。' },
   { zone: 'w-renjie-jingzhou', room: 'xi-country-gate', key: 'xigate-guard', name: '溪國邊城守卒', level: 30, title: '溪國邊城門守卒', kind: 'human', desc: '溪國邊城門的老卒，披著半舊皮甲，長槍斜倚肩頭，盤查過往行人一絲不苟，動起手來槍勢沉穩。' },
   { zone: 'w-renjie-jingzhou', room: 'yue-country-spirit-vein', key: 'spiritvein-stone-lizard', name: '靈脈石甲蜥', level: 32, title: '越國靈脈石甲蜥', kind: 'beast', desc: '伏在越國靈脈石縫間的巨蜥，背甲灰白如岩，尾鞭一甩碎石飛濺；靈脈靈氣滋養下鱗甲堅硬勝鐵。' },
   { zone: 'w-renjie-jingzhou', room: 'yue-country-sword-school', key: 'swordschool-instructor', name: '越國劍館教習', level: 34, title: '越國劍館教習', kind: 'human', desc: '越國劍館的教習，青衫束袖，木劍在手中卻有真劍鋒芒；他常以實戰考校上門討教的年輕人。' },
@@ -45492,6 +45496,16 @@ for (const s of RENJIE_SHOPS) {
     shop: s.sells, desc: s.desc, ask: s.ask,
   });
   if (!ok) throw new Error(`renjie-world: 商店 ${s.name} 未掛入 ${s.zone}/${s.room}`);
+}
+
+// v140：太南小會坊市（安全區）《顛鳳培元功》玉簡事件 NPC（任務邏輯見 partner.onAsk）。
+{
+  const ok = addNpc('w-renjie-jingzhou', 'tainan-market', 'tainan-jade-broker', '玉簡掮客・老七', 40, {
+    title: '太南小會玉簡掮客', flags: ['guide'], aliases: ['老七', '玉簡掮客', '掮客'],
+    desc: '蹲在太南小會坊市牆角、攤開油布的瘦老頭，布上只擺幾枚舊玉簡；據說早年在合歡宗雜役房當過差，手裡還藏著一枚《顛鳳培元功》殘傳舊簡。',
+    ask: { 顛鳳: 'ask 老七 about 玉簡，替我跑個腿，舊簡便歸你。', 玉簡: '練氣期也能參悟的雙修舊簡，一枚而已，要的話 ask 老七 about 玉簡 接事。' },
+  });
+  if (!ok) throw new Error('renjie-world: 玉簡掮客・老七 未掛入 tainan-market');
 }
 
 // v124 P2：常規怪（L1–L39 新手怪＋空房練功怪）入駐。
@@ -45942,7 +45956,7 @@ const SECT_ITEMS = RENJIE_SECT_TOKENS.flatMap(([sid, sname, tokenLabel, tokenDes
 });
 
 const RENJIE_ITEMS = Object.freeze([
-  manual('dianfeng-peiyuan-gong-yujian', '《顛鳳培元功》玉簡', 'dianfeng-peiyuan-gong', '雙修總綱（L230+）：合歡宗秘傳陰陽互濟心法，將隨行女修功力按 10%→35% 實時反哺主角，並解鎖顛鳳合擊技。', { value: 30000000, aliases: ['顛鳳培元功', 'dianfeng-peiyuan-gong'] }),
+  manual('dianfeng-peiyuan-gong-yujian', '《顛鳳培元功》玉簡', 'dianfeng-peiyuan-gong', '雙修總綱（L20+）：合歡宗秘傳陰陽互濟心法，將隨行女修功力按 6%→35%（練氣／築基／金丹／元嬰／化神五重）實時反哺主角，並解鎖顛鳳合擊技與芥子空間；嘉元城墨府、太南谷口與燕家堡外圍皆有零星流出，太南小會坊市的玉簡掮客・老七亦可事件換取。', { value: 30000000, aliases: ['顛鳳培元功', 'dianfeng-peiyuan-gong'] }),
   mk('xutian-ding', '虛天鼎', '通天靈寶（L600）：人界攻防第一至寶，可噴吐乾藍冰焰、鎮壓古魔分魂。', { tier: 'immortal', treasure: true, value: 60000000 }),
   mk('qianlan-bingyan', '乾藍冰焰火種', '至陰至寒本源火種（虛天殿）：可直接煉化元嬰神魂，凍結敵方靈力回復；五色寒焰第一焰。', { flameKey: 'qianlan', coldFlame: true, value: 18000000 }),
   mk('qingzhu-fengyun-jian', '青竹蜂雲劍（72 口）', '本命飛劍（L459+）：附帶辟邪神雷，對魔道、陰魂與元剎分魂傷害 +40%。', { tier: 'immortal', treasure: true, value: 36000000 }),
@@ -51810,6 +51824,7 @@ __exports.default = {
     // 也不會被劇情的「任務」關鍵字吃掉。非本門弟子或一般玩家問劇情時，仍走原本的劇情流程。
     const sectTopic = npc.master && !npc.master.public && match(topic, '任務|quest|job|工作|覆命|完成');
     if (sectTopic && p.sectForFamily(npc.master.family)) return this.sectQuest(p, npc), true;
+    if (w.d.partner?.onAsk?.(p, npc, topic)) return true;
     if (w.d.story?.onAsk(p, npc, topic)) return true;
     if (sectTopic) return this.sectQuest(p, npc), true;
     if (npc.has('bounty') && match(topic, '懸賞|bounty|賞金')) return this.bounty(p, npc), true;
@@ -53850,11 +53865,21 @@ const { LINGJIE_WOMEN, LINGJIE_WOMAN_BY_ID, LINGJIE_STYLE_LABELS } = __require("
 const { XIANJIE_WOMEN, XIANJIE_WOMAN_BY_ID, XIANJIE_STYLE_LABELS } = __require("core/content/xianjie-minghan.js");
 
 const DIANFENG_TIERS = Object.freeze([
-  { tier: 1, name: '培元固本', level: 230, pct: 0.10 },
-  { tier: 2, name: '陰陽合鳴', level: 459, pct: 0.18 },
-  { tier: 3, name: '顛鳳涅槃', level: 666, pct: 0.25 },
-  { tier: 4, name: '道侶圓滿', level: 987, pct: 0.35 },
+  { tier: 1, name: '培元固本', level: 20, pct: 0.06 },    // 練氣初期：開卷即可修煉
+  { tier: 2, name: '陰陽合鳴', level: 230, pct: 0.12 },   // 築基：開啟特殊體質倍率
+  { tier: 3, name: '金丹共鳴', level: 459, pct: 0.18 },
+  { tier: 4, name: '顛鳳涅槃', level: 666, pct: 0.25 },   // 元嬰
+  { tier: 5, name: '道侶圓滿', level: 987, pct: 0.35 },   // 化神：後備光環 ×1.30
 ]);
+const JADE_BROKER_KEY = 'tainan-jade-broker';
+const JADE_EVENT_NEEDS = Object.freeze([
+  { item: 'common/salve', name: '金創藥', count: 3 },
+  { item: 'common/neili-pill', name: '回氣丹', count: 2 },
+]);
+const DIANFENG_MIN_LEVEL = 20;          // 《顛鳳培元功》修煉門檻（練氣初期）
+const DIANFENG_SPECIAL_BODY_TIER = 2;   // 築基起，特殊體質倍率才生效
+const DIANFENG_BENCH_AURA_TIER = 5;     // 化神起，後備光環 ×1.30
+const DIANFENG_BENCH_AURA_MUL = 1.30;
 const PARTNER_ACTIVE_LIMIT = 3;
 const PARTNER_BENCH_PASSIVE = 0.30;
 const PARTNER_RELEASED_PASSIVE = 0.15;
@@ -54086,14 +54111,58 @@ __exports.default = {
     if (s.learned) return { ok: false, error: '你已修成《顛鳳培元功》。' };
     const F = this.world?.d?.fanren;
     const L = this.levelOf(p);
-    if (L < 230) return { ok: false, error: `《顛鳳培元功》第一重・培元固本須達築基初期（L230+），目前 L${L}。` };
+    if (L < DIANFENG_MIN_LEVEL) return { ok: false, error: `《顛鳳培元功》第一重・培元固本須達練氣初期（L${DIANFENG_MIN_LEVEL}+），目前 L${L}。` };
     if (!F?.findItemInInv?.(p, DIANFENG_MANUAL) && !F?.findItemInInv?.(p, 'dianfeng-peiyuan-gong-yujian')) {
-      return { ok: false, error: '你身上沒有《顛鳳培元功》玉簡；可於合歡宗顛鳳秘殿、燕家堡外圍或萬寶樓取得。' };
+      return { ok: false, error: '你身上沒有《顛鳳培元功》玉簡；可於嘉元城墨府、太南谷坊市、燕家堡外圍、合歡宗顛鳳秘殿或萬寶樓取得。' };
     }
     F.consumeItem(p, DIANFENG_MANUAL, 1);
     s.learned = true;
     this.world?.d?.ui?.push?.(p, 'partner');
-    return { ok: true, tier: this.tierOf(p), text: `已修成《顛鳳培元功》！目前第 ${Math.max(1, this.tierOf(p))} 重，隨行女修功力反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.10) * 100)}%。` };
+    return { ok: true, tier: this.tierOf(p), text: `已修成《顛鳳培元功》！目前第 ${Math.max(1, this.tierOf(p))} 重，隨行女修功力反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.06) * 100)}%。` };
+  },
+
+  // v140 太南小會坊市（安全區）取得《顛鳳培元功》玉簡的 NPC 事件：玉簡掮客・老七。
+  // 流程：ask 老七 about 玉簡 → 接取（備齊 金創藥×3＋回氣丹×2）→ 再次 ask 交付換取玉簡（每角限一次）。
+  onAsk(p, npc, topic) {
+    if (!npc || !String(npc.protoId || '').endsWith(`/${JADE_BROKER_KEY}`)) return false;
+    if (!/顛鳳|颠凤|玉簡|玉简|雙修|双修|培元|道侶|道侣|dianfeng|jade|任務|任务|quest/i.test(String(topic || ''))) return false;
+    const s = this.ensure(p);
+    if (!s) return false;
+    const F = this.world?.d?.fanren;
+    const need = JADE_EVENT_NEEDS;
+    const lines = need.map((n) => `${n.name}×${n.count}（現有 ${F?.countItem?.(p, n.item) || 0}）`).join('、');
+    const owns = !!(F?.findItemInInv?.(p, DIANFENG_MANUAL) || F?.findItemInInv?.(p, 'dianfeng-peiyuan-gong-yujian'));
+    if (s.learned) {
+      npc.say('你已修成《顛鳳培元功》，老頭子這兒再沒什麼好賣的了；有了道侶，記得多照拂人家。');
+      return true;
+    }
+    if (s.jadeEvent === 'done') {
+      npc.say(owns
+        ? '玉簡就在你身上，找個清靜處 partner learn 便是（須練氣 L20 以上）。'
+        : '舊簡我只有那一枚，已經給了你。若遺失，去嘉元城墨府、太南谷口或燕家堡外圍的護院身上找找，偶有流出。');
+      return true;
+    }
+    if (s.jadeEvent !== 'offered') {
+      s.jadeEvent = 'offered';
+      npc.say('嘿，小道友也對合歡宗那門雙修心法有興趣？我手裡有一枚《顛鳳培元功》舊玉簡，練氣期便能參悟。'
+        + `不白給——替我備齊${lines.replace(/（現有 \d+）/g, '')}，我要帶去嘉元城墨府走禮。備好後再來 ask 老七 about 玉簡。`);
+      p.tell?.('{HIC}【太南小會・舊簡奇緣】已接取：備齊金創藥×3、回氣丹×2，交給玉簡掮客・老七換取《顛鳳培元功》玉簡。{NOR}\n');
+      this.world?.d?.ui?.push?.(p, 'quest');
+      return true;
+    }
+    const lacking = need.filter((n) => (F?.countItem?.(p, n.item) || 0) < n.count);
+    if (lacking.length) {
+      npc.say(`東西還沒備齊呢：${lines}。`);
+      return true;
+    }
+    for (const n of need) F.consumeItem(p, n.item, n.count);
+    F.grantItem(p, DIANFENG_MANUAL, 1);
+    s.jadeEvent = 'done';
+    npc.say('痛快！這枚《顛鳳培元功》玉簡歸你了。記住：練氣 L20 便可 partner learn，往後境界越高，道侶反哺越厚。');
+    p.tell?.('{HIY}【太南小會・舊簡奇緣】完成！獲得《顛鳳培元功》玉簡。{NOR}\n');
+    this.world?.d?.ui?.push?.(p, 'quest');
+    this.world?.d?.ui?.push?.(p, 'inv');
+    return true;
   },
 
   // 解除已收錄道侶位面鎖頂：凡已收錄者皆隨主人跨界飛昇同步成長至 L4599。
@@ -54325,7 +54394,7 @@ __exports.default = {
     const rel = s.released?.[cid] || null;
     const style = this.styleOf(cid);
     const tier = this.tierInfo(p);
-    const mul = this.tierOf(p) >= 2 ? (Number(rec.mul) || Number(def.mul) || 1) : 1;
+    const mul = this.tierOf(p) >= DIANFENG_SPECIAL_BODY_TIER ? (Number(rec.mul) || Number(def.mul) || 1) : 1;
     const ratio = isActive ? 1 : rel ? PARTNER_RELEASED_PASSIVE : PARTNER_BENCH_PASSIVE;
     const pct = tier ? Math.round(tier.pct * 100 * mul * ratio * 10) / 10 : 0;
     const stateLabel = isActive ? '隨行出戰' : rel ? (rel.mode === 'roam' ? `放飛漫遊（${rel.roomId}）` : `放飛駐地（${rel.roomId}）`) : '後備欄';
@@ -54352,7 +54421,7 @@ __exports.default = {
     if (/^(learn|修習|修习|學習|学习)$/i.test(raw)) { const r = this.learnDianfeng(p); return (r.ok ? r.text : r.error) + String.fromCharCode(10); }
     if (!s.learned) return '尚未修成《顛鳳培元功》：請先取得玉簡並輸入 partner learn。\n';
     const tier = this.tierOf(p);
-    if (tier < 1) return `尚未達《顛鳳培元功》第一重（L230），無法開啟 dualcult。\n`;
+    if (tier < 1) return `尚未達《顛鳳培元功》第一重（L20），無法開啟 dualcult。\n`;
     const w = resolvePartnerWoman(raw, p);
     if (!w) return `沒有「${raw}」這位可雙修女角；可選：${PARTNER_WOMEN.map((x) => baseName(x.name)).join('、')}。\n`;
     if (w.requireFlag && !this._flagUnlocked(p, w.requireFlag)) {
@@ -54384,7 +54453,7 @@ __exports.default = {
     const where = inActive ? `隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）` : '後備欄（背景被動）';
     const styleTag = styleSrc.style ? `，流派【${styleSrc.style}】` : '';
     const appear = inActive ? `${baseName(w.name)} 已現身於房內隨行左右；` : '';
-    return `已與【${baseName(w.name)}】（${w.title}，非掌門${styleTag}）雙修結侶！收錄至${where}；${appear}《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.10) * 100)}%，體質加乘 ×${w.mul}。\n`;
+    return `已與【${baseName(w.name)}】（${w.title}，非掌門${styleTag}）雙修結侶！收錄至${where}；${appear}《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.06) * 100)}%，體質加乘 ×${w.mul}。\n`;
   },
 
   setActive(p, ref = '') {
@@ -54417,7 +54486,7 @@ __exports.default = {
     this.syncEntities(p);
     this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.login?.sendRoom?.(p);
-    return `已將【${baseName(w.name)}】替換轉入後備欄：不佔出戰位，持續提供背景被動加成（30%${this.tierOf(p) >= 4 ? '，道侶圓滿後備光環 ×1.30' : ''}）；已穿裝備保留在身，可隨時 partner active ${w.id} 輪換。\n`;
+    return `已將【${baseName(w.name)}】替換轉入後備欄：不佔出戰位，持續提供背景被動加成（30%${this.tierOf(p) >= DIANFENG_BENCH_AURA_TIER ? '，道侶圓滿後備光環 ×1.30' : ''}）；已穿裝備保留在身，可隨時 partner active ${w.id} 輪換。\n`;
   },
 
   hasMoSistersSynergy(p) {
@@ -54440,7 +54509,7 @@ __exports.default = {
       const PK = this.world?.d?.pocket;
       const stInfo = PK?.stageInfo?.(p);
       if (!PK || !stInfo || stInfo.stage <= 0) {
-        return { ok: false, error: '尚未解鎖隨身空間：需築基期（L230+）且修成《顛鳳培元功》或執行 pocket open（或煉化花枝洞天法寶胚）。' };
+        return { ok: false, error: '尚未解鎖隨身空間：需練氣初期（L20+）且修成《顛鳳培元功》或執行 pocket open（或煉化花枝洞天法寶胚）。' };
       }
       PK.installRooms?.();
       roomId = stInfo.partnerHome || stInfo.mainRoom;
@@ -54657,7 +54726,7 @@ __exports.default = {
       const w = PARTNER_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w || !rec) continue;
-      const mul = tier >= 2 ? (Number(rec.mul) || Number(w.mul) || 1) : 1;
+      const mul = tier >= DIANFENG_SPECIAL_BODY_TIER ? (Number(rec.mul) || Number(w.mul) || 1) : 1;
       activePct += info.pct * 100 * mul;
     }
     let benchPct = 0;
@@ -54665,8 +54734,8 @@ __exports.default = {
       const w = PARTNER_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w) continue;
-      const mul = tier >= 2 ? (Number(rec?.mul) || Number(w.mul) || 1) : 1;
-      const benchMul = tier >= 4 ? 1.30 : 1;
+      const mul = tier >= DIANFENG_SPECIAL_BODY_TIER ? (Number(rec?.mul) || Number(w.mul) || 1) : 1;
+      const benchMul = tier >= DIANFENG_BENCH_AURA_TIER ? DIANFENG_BENCH_AURA_MUL : 1;
       benchPct += info.pct * 100 * PARTNER_BENCH_PASSIVE * mul * benchMul;
     }
     let releasedPct = 0;
@@ -54675,7 +54744,7 @@ __exports.default = {
       const w = PARTNER_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w) continue;
-      const mul = tier >= 2 ? (Number(rec?.mul) || Number(w.mul) || 1) : 1;
+      const mul = tier >= DIANFENG_SPECIAL_BODY_TIER ? (Number(rec?.mul) || Number(w.mul) || 1) : 1;
       releasedPct += info.pct * 100 * PARTNER_RELEASED_PASSIVE * mul;
     }
     const moBonus = this.hasMoSistersSynergy(p) ? 8 : 0;
@@ -54772,10 +54841,10 @@ __exports.default = {
     const relIds = Object.keys(s.released || {});
     const lines = [
       `══════ 女修雙修系統・《顛鳳培元功》（三界池共 ${PARTNER_WOMEN.length} 位）══════`,
-      `  心法：${s.learned ? `已修成（第 ${Math.max(1, b.tier)} 重${b.tierName ? `・${b.tierName}` : ''}）` : '未修成（partner learn 消耗《顛鳳培元功》玉簡，需 L230+）'}${b.moSistersBonus ? '｜【墨府三嬌】共鳴 +8%' : ''}`,
-      `  境界 ${L}：${b.tier ? `反哺比例 ${Math.round((DIANFENG_TIERS.find((t) => t.tier === b.tier)?.pct || 0) * 100)}%（特殊體質第 2 重起 ×1.25–1.4）` : '未達第一重 L230'}`,
+      `  心法：${s.learned ? `已修成（第 ${Math.max(1, b.tier)} 重${b.tierName ? `・${b.tierName}` : ''}）` : '未修成（partner learn 消耗《顛鳳培元功》玉簡，需 L20+）'}${b.moSistersBonus ? '｜【墨府三嬌】共鳴 +8%' : ''}`,
+      `  境界 ${L}：${b.tier ? `反哺比例 ${Math.round((DIANFENG_TIERS.find((t) => t.tier === b.tier)?.pct || 0) * 100)}%（特殊體質第 2 重起 ×1.25–1.4）` : '未達第一重 L20'}`,
       `  隨行雙修位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）：${s.active.map(nameOf).join('、') || '（空）'}｜總反哺 ${b.activePct}%${g.count ? `｜裝備協戰 攻+${g.dmg}／甲+${g.ac}` : ''}`,
-      `  後備欄（${s.bench.length}）：${s.bench.map(nameOf).join('、') || '（空）'}｜背景被動 30% 合計 ${b.benchPct}%${b.tier >= 4 ? '（道侶圓滿後備光環 ×1.30）' : ''}`,
+      `  後備欄（${s.bench.length}）：${s.bench.map(nameOf).join('、') || '（空）'}｜背景被動 30% 合計 ${b.benchPct}%${b.tier >= DIANFENG_BENCH_AURA_TIER ? '（道侶圓滿後備光環 ×1.30）' : ''}`,
       `  放飛道侶（${relIds.length}）：${relIds.map((id) => `${nameOf(id)}[${s.released[id].mode === 'roam' ? '漫遊' : '駐地'}]`).join('、') || '（空）'}｜遠距心印 15% 合計 ${b.releasedPct}%`,
       `  合計功力加乘：+${b.totalPct}%（攻擊／法力上限同步增幅；已收錄道侶隨主人飛昇同步突破至 L4599）`,
       `  人界雙修池（${_allRenjieWomen.length} 位）：${_allRenjieWomen.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
@@ -54894,7 +54963,7 @@ __exports.default = {
     let bonus = 0;
     if (s.yinlongLearned) {
       const t = this.tierOf(p);
-      bonus += t >= 4 ? 0.35 : t >= 3 ? 0.30 : t >= 2 ? 0.25 : 0.20;
+      bonus += t >= 5 ? 0.35 : t >= 4 ? 0.30 : t >= 3 ? 0.25 : 0.20;
     }
     if (s.learned || s.yinlongLearned) {
       const eff = this.effectiveRoots(p);
@@ -54967,6 +55036,12 @@ __exports.default = {
 };
 
 Object.defineProperty(__exports, "DIANFENG_TIERS", { enumerable: true, get: () => DIANFENG_TIERS });
+Object.defineProperty(__exports, "JADE_BROKER_KEY", { enumerable: true, get: () => JADE_BROKER_KEY });
+Object.defineProperty(__exports, "JADE_EVENT_NEEDS", { enumerable: true, get: () => JADE_EVENT_NEEDS });
+Object.defineProperty(__exports, "DIANFENG_MIN_LEVEL", { enumerable: true, get: () => DIANFENG_MIN_LEVEL });
+Object.defineProperty(__exports, "DIANFENG_SPECIAL_BODY_TIER", { enumerable: true, get: () => DIANFENG_SPECIAL_BODY_TIER });
+Object.defineProperty(__exports, "DIANFENG_BENCH_AURA_TIER", { enumerable: true, get: () => DIANFENG_BENCH_AURA_TIER });
+Object.defineProperty(__exports, "DIANFENG_BENCH_AURA_MUL", { enumerable: true, get: () => DIANFENG_BENCH_AURA_MUL });
 Object.defineProperty(__exports, "PARTNER_ACTIVE_LIMIT", { enumerable: true, get: () => PARTNER_ACTIVE_LIMIT });
 Object.defineProperty(__exports, "PARTNER_BENCH_PASSIVE", { enumerable: true, get: () => PARTNER_BENCH_PASSIVE });
 Object.defineProperty(__exports, "PARTNER_RELEASED_PASSIVE", { enumerable: true, get: () => PARTNER_RELEASED_PASSIVE });
@@ -57425,12 +57500,15 @@ ${舊靈械Lines}
     if (key === 'partner') {
       return `{HIY}◎ 三界雙修導引（《顛鳳培元功》・道侶同步成長・穿戴裝備） ◎{NOR}
 【修習條件與玉簡取得】
-  ・需達築基初期（L230+），持有《顛鳳培元功》玉簡後輸入 partner learn（玉簡出處：合歡宗顛鳳秘殿、燕家堡外圍、萬寶樓）。
-【四重功力反哺表】
-  ・第 1 重・培元固本（L230+）：反哺 10%
-  ・第 2 重・陰陽合鳴（L459+）：反哺 18%（特殊體質 ×1.25–1.4 開始生效）
-  ・第 3 重・顛鳳涅槃（L666+）：反哺 25%
-  ・第 4 重・道侶圓滿（L987+）：反哺 35%（後備欄光環額外 ×1.30）
+  ・需達練氣初期（L20+），持有《顛鳳培元功》玉簡後輸入 partner learn。
+  ・玉簡出處（前期）：嘉元城墨府（墨府護院武師）、太南谷口（谷口攔路散修）與太南小會坊市（NPC 事件「舊簡奇緣」：ask 玉簡掮客・老七 about 玉簡，備金創藥×3＋回氣丹×2 即換）、燕家堡外圍（外圍巡哨護院）；（後期）合歡宗顛鳳秘殿、萬寶樓。
+  ・修成後即可開啟一階・芥子空間（L20+），收錄墨彩環、墨玉珠、墨鳳舞或燕如嫣後立即體驗雙修與空間安置。
+【五重功力反哺表】
+  ・第 1 重・培元固本・練氣（L20+）：反哺 6%
+  ・第 2 重・陰陽合鳴・築基（L230+）：反哺 12%（特殊體質 ×1.25–1.4 倍率開始生效）
+  ・第 3 重・金丹共鳴・金丹（L459+）：反哺 18%
+  ・第 4 重・顛鳳涅槃・元嬰（L666+）：反哺 25%
+  ・第 5 重・道侶圓滿・化神（L987+）：反哺 35%（後備欄光環額外 ×1.30）
 【三界可收錄女修池（全非掌門）】
   ・人界（17 位）：涵蓋慕沛靈、南宮婉、紫靈、梅凝、銀月、元瑤等；駐地見 partner status，已收錄道侶隨主人飛昇靈／仙界後可一路同步突破至 L4599（不再鎖頂！）。
   ・靈界（6 位・L1350–L1820）：六大流派（忘情訣／大乘冰魄／魔道／鬼道／修羅蛛／空魚族），詳見 partner styles。
@@ -58670,7 +58748,7 @@ __exports.default = {
       inPocket: PK.inPocket(p),
       returnRoom: s?.returnRoom || null,
       returnRoomName: s?.returnRoom ? (w.rooms.get(s.returnRoom)?.name || s.returnRoom) : null,
-      canOpen: stage === 0 && (Number(w.d.leveling?.levelOf?.(p) ?? p.level) || 1) >= 230,
+      canOpen: stage === 0 && (Number(w.d.leveling?.levelOf?.(p) ?? p.level) || 1) >= 20,
       canRefineHuazhi: !s?.huazhiRefined && hasHuazhiMat,
       unlockedRooms,
       partners: relPartners,
@@ -68707,7 +68785,7 @@ Object.defineProperty(__exports, "applyV138Canon", { enumerable: true, get: () =
 };
 __defs["core/daemons/pocket.js"] = function (__exports, __require) {
 // POCKET_D：三階玩家專屬空間（w-pocket-space），獨立於外部 1,115 房之外，全區 safe，戰鬥中禁入。
-// 一階・芥子空間（L230+）：2 房（芥子靈居・正廳 ↔ 芥子靈田・小藥園），打坐靈氣 +5%
+// 一階・芥子空間（L20+）：2 房（芥子靈居・正廳 ↔ 芥子靈田・小藥園），打坐靈氣 +5%
 // 二階・花枝空間（L1000+ 或煉化 xian/wc-mat-huazhi-dongtian）：5 房（花枝主殿 ↔ 暖翠花軒／玄天靈藥園／萬獸靈潭／煉器淬體室）
 // 三階・掌天洞天（L2300+ 且解封《掌天瓶》）：7 房（新增 歲月聚靈塔、星海藏寶閣），打坐與雙修轉化額外 +10%
 const { Room } = __require("core/entity.js");
@@ -68847,7 +68925,7 @@ __exports.default = {
     const hasZhangtian = !!(s.zhangtianUnsealed || p?.fanren?.zhangtianUnsealed || p?.quests?.v138?.['xj-jiuyuan-tianting']?.done);
     if (L >= 2300 && hasZhangtian) return 3;
     if (L >= 1000 || s.huazhiRefined) return 2;
-    if (L >= 230 && (p?.partner?.learned || s.opened)) return 1;
+    if (L >= 20 && (p?.partner?.learned || s.opened)) return 1;
     return 0;
   },
 
@@ -68875,7 +68953,7 @@ __exports.default = {
   openCave(p) {
     const s = this.ensure(p);
     if (!s) return { ok: false, error: '只有修士本人能開闢隨身空間。' };
-    if (levelOf(p) < 230) return { ok: false, error: `開闢【芥子空間】須達築基期（L230+），目前 L${levelOf(p)}。` };
+    if (levelOf(p) < 20) return { ok: false, error: `開闢【芥子空間】須達練氣初期（L20+），目前 L${levelOf(p)}。` };
     s.opened = true;
     this.world?.d?.ui?.push?.(p, 'pocket');
     return { ok: true, msg: '已成功開闢一階隨身空間【芥子空間】（2 房）！可輸入 pocket enter 進入，打坐靈氣 +5%。' };
@@ -68901,7 +68979,7 @@ __exports.default = {
     if (p.isFighting?.()) return { ok: false, error: '戰鬥中無法遁入隨身空間，請先脫戰或逃離。' };
     const info = this.stageInfo(p);
     if (info.stage <= 0) {
-      return { ok: false, error: '尚未解鎖隨身空間：需築基期（L230+）且修成《顛鳳培元功》或執行 pocket open（或煉化花枝洞天法寶胚）。' };
+      return { ok: false, error: '尚未解鎖隨身空間：需練氣初期（L20+）且修成《顛鳳培元功》或執行 pocket open（或煉化花枝洞天法寶胚）。' };
     }
     this.installRooms();
     const curRoom = p.room?.();
@@ -68949,7 +69027,7 @@ __exports.default = {
     const partnerHere = Object.values(p?.partner?.released || {}).filter((rel) => rel?.mode === 'pocket');
     const lines = [
       `══════ 隨身專屬空間・${info.name}（第 ${st}/3 階）══════`,
-      `  解鎖進度：一階芥子(L230+《顛鳳》或洞府開闢)｜二階花枝(L1000+ 或煉化花枝洞天胚)｜三階掌天(L2300+ 且解封掌天瓶)`,
+      `  解鎖進度：一階芥子(L20+《顛鳳》或洞府開闢)｜二階花枝(L1000+ 或煉化花枝洞天胚)｜三階掌天(L2300+ 且解封掌天瓶)`,
       `  靈氣加成：${info.auraBonus ? `+${Math.round(info.auraBonus * 100)}% 打坐靈氣${st >= 3 ? '與雙修修為轉化' : ''}` : '未解鎖'}`,
       `  所在狀態：${this.inPocket(p) ? `空間內・${p.room()?.name}` : '外部大世界'}${s?.returnRoom ? `（記憶返回點：${this.world?.rooms?.get(s.returnRoom)?.name || s.returnRoom}）` : ''}`,
       `  已解鎖房間（${rooms.length}）：${rooms.map((r) => r.name).join('、') || '（尚未解鎖）'}`,
@@ -80611,7 +80689,7 @@ __exports.default = [
   {
     name: 'partner', aliases: ['雙修', '双修', '道侶', '道侣', '女修'], free: true,
     usage: 'partner [status|learn|active <女角>|bench <女角>|equip <女角> <裝備>|unequip <女角> <部位|all>|inspect <女角>] | dualcult <女角>',
-    help: '《顛鳳培元功》女修雙修系統：partner learn 修成心法（消耗玉簡、L230+）；dualcult <女角> 收錄三界非掌門女修；partner active <女角> 最多 3 人隨行出戰（房間實體化協戰＋可穿戴武器與防具）；partner bench <女角> 轉入後備欄提供 30% 背景被動。四重反哺 10%→18%→25%→35%（L230/459/666/987），已收錄道侶隨主人飛昇同步突破至 L4599。',
+    help: '《顛鳳培元功》女修雙修系統：partner learn 修成心法（消耗玉簡、L20+）；dualcult <女角> 收錄三界非掌門女修；partner active <女角> 最多 3 人隨行出戰（房間實體化協戰＋可穿戴武器與防具）；partner bench <女角> 轉入後備欄提供 30% 背景被動。五重反哺 6%→12%→18%→25%→35%（L20/230/459/666/987；築基起特殊體質倍率生效，化神後備光環 ×1.30），已收錄道侶隨主人飛昇同步突破至 L4599。',
     fn(me, arg, w) {
       const P = w.d.partner;
       if (!P) return me.tell('雙修系統尚未開啟。\n');
@@ -80623,7 +80701,7 @@ __exports.default = [
   {
     name: 'dualcult', aliases: ['收錄女修', '收录女修'], free: true,
     usage: 'dualcult <女角名／id>',
-    help: '與女角雙修結侶並收錄至名冊（需已 partner learn 且達 L230；於女角所在房或等級達其初始等級）。超過 3 人自動轉入後備欄。',
+    help: '與女角雙修結侶並收錄至名冊（需已 partner learn 且達 L20；於女角所在房或等級達其初始等級）。超過 3 人自動轉入後備欄。',
     fn(me, arg, w) {
       const P = w.d.partner;
       if (!P) return me.tell('雙修系統尚未開啟。\n');
@@ -82344,7 +82422,7 @@ __require("web/local-fanren.js");
     const rooms = arr(d.unlockedRooms);
     const partners = arr(d.partners);
     const auraPct = Math.round((Number(d.auraBonus) || 0) * 100);
-    const stageText = d.stage > 0 ? `第 ${d.stage} 階・${d.stageName}` : '尚未開闢（需築基 L230+ 或煉化花枝洞天）';
+    const stageText = d.stage > 0 ? `第 ${d.stage} 階・${d.stageName}` : '尚未開闢（需練氣 L20+ 或煉化花枝洞天）';
     rerender(box, [
       h('h2', { class: 'sec-title' }, '隨身空間・洞天'),
       h('div', { class: 'fabao-card' }, [
@@ -82509,7 +82587,7 @@ __require("web/local-fanren.js");
       panelHeader('雙修・《顛鳳》＆《引龍》', 'partner', d.guide, renderPartner),
       guideBox('partner', d.guide),
       h('div', { class: 'partner-card' }, [
-        h('p', { class: 'note' }, `《顛鳳培元功》：${d.learned ? `已修成（第 ${Math.max(1, d.tier)} 重・${d.tierName}）` : '未修成（L230+ 持玉簡）'}｜總反哺 +${d.totalPct || 0}%`),
+        h('p', { class: 'note' }, `《顛鳳培元功》：${d.learned ? `已修成（第 ${Math.max(1, d.tier)} 重・${d.tierName}）` : '未修成（L20+ 持玉簡）'}｜總反哺 +${d.totalPct || 0}%`),
         h('p', { class: 'note' }, `《引龍訣》：${d.yinlongLearned ? '已修成' : '未修成（持《引龍訣》玉簡）'}${d.bothArts ? '｜【龍鳳和鳴】雙心法協同生效' : ''}${cultPct ? `｜打坐轉化 +${cultPct}%` : ''}`),
         d.moSistersBonus ? h('p', { class: 'note' }, `【墨府三嬌】連攜反哺 +${d.moSistersBonus}%`) : null,
         h('div', { class: 'btn-group' }, [

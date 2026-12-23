@@ -219,7 +219,7 @@ test('v120 金源仙宮滅門五事件：菩薩宴→九元觀突襲→護送赤
   assert.equal(p.partner.roster['xj-chimeng'].mul, 1.3);
   assert.equal(p.partner.roster['xj-chimeng'].pool, 'xianjie');
   let b = PF.bonus(p);
-  assert.equal(b.tier, 4);
+  assert.equal(b.tier, 5);
   assert.equal(b.activePct, 45.5, '35% × 1.30 赤夢分光劍共鳴');
   out = strip(await c.cmd('partner style 赤夢'));
   assert.match(out, /流派：金源仙宮聖女/);

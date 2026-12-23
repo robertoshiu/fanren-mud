@@ -1338,7 +1338,7 @@
     const rooms = arr(d.unlockedRooms);
     const partners = arr(d.partners);
     const auraPct = Math.round((Number(d.auraBonus) || 0) * 100);
-    const stageText = d.stage > 0 ? `第 ${d.stage} 階・${d.stageName}` : '尚未開闢（需築基 L230+ 或煉化花枝洞天）';
+    const stageText = d.stage > 0 ? `第 ${d.stage} 階・${d.stageName}` : '尚未開闢（需練氣 L20+ 或煉化花枝洞天）';
     rerender(box, [
       h('h2', { class: 'sec-title' }, '隨身空間・洞天'),
       h('div', { class: 'fabao-card' }, [
@@ -1503,7 +1503,7 @@
       panelHeader('雙修・《顛鳳》＆《引龍》', 'partner', d.guide, renderPartner),
       guideBox('partner', d.guide),
       h('div', { class: 'partner-card' }, [
-        h('p', { class: 'note' }, `《顛鳳培元功》：${d.learned ? `已修成（第 ${Math.max(1, d.tier)} 重・${d.tierName}）` : '未修成（L230+ 持玉簡）'}｜總反哺 +${d.totalPct || 0}%`),
+        h('p', { class: 'note' }, `《顛鳳培元功》：${d.learned ? `已修成（第 ${Math.max(1, d.tier)} 重・${d.tierName}）` : '未修成（L20+ 持玉簡）'}｜總反哺 +${d.totalPct || 0}%`),
         h('p', { class: 'note' }, `《引龍訣》：${d.yinlongLearned ? '已修成' : '未修成（持《引龍訣》玉簡）'}${d.bothArts ? '｜【龍鳳和鳴】雙心法協同生效' : ''}${cultPct ? `｜打坐轉化 +${cultPct}%` : ''}`),
         d.moSistersBonus ? h('p', { class: 'note' }, `【墨府三嬌】連攜反哺 +${d.moSistersBonus}%`) : null,
         h('div', { class: 'btn-group' }, [

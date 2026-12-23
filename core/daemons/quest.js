@@ -986,6 +986,7 @@ export default {
     // 也不會被劇情的「任務」關鍵字吃掉。非本門弟子或一般玩家問劇情時，仍走原本的劇情流程。
     const sectTopic = npc.master && !npc.master.public && match(topic, '任務|quest|job|工作|覆命|完成');
     if (sectTopic && p.sectForFamily(npc.master.family)) return this.sectQuest(p, npc), true;
+    if (w.d.partner?.onAsk?.(p, npc, topic)) return true;
     if (w.d.story?.onAsk(p, npc, topic)) return true;
     if (sectTopic) return this.sectQuest(p, npc), true;
     if (npc.has('bounty') && match(topic, '懸賞|bounty|賞金')) return this.bounty(p, npc), true;

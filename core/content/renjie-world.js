@@ -583,6 +583,9 @@ const RENJIE_SHOPS = Object.freeze([
 
 // v124 P2：常規怪補遺（L1–L39 新手怪＋各板塊空房常規練功怪）。
 // kind: 'beast'（妖獸／傀儡，gender none）｜'human'（散修／賊匪，可 spar）。
+// v140：《顛鳳培元功》玉簡人界前期（練氣期）來源——嘉元城墨府／太南谷坊市（谷口）／燕家堡外圍。
+const DIANFENG_EARLY_JADE = Object.freeze({ item: 'renjie/dianfeng-peiyuan-gong-yujian', chance: 0.15 });
+const humanDropsWithJade = (level) => [...wildDrops(level, 'human'), { ...DIANFENG_EARLY_JADE }];
 const WILDLIFE = Object.freeze([
   // ── 新手區 L2–L39：七玄門外院／溪國／越國古道・竹林・藥田 ─────────────
   { zone: 'w-renjie-jingzhou', room: 'caixia-path', key: 'caixia-grey-rabbit', name: '山道灰毛兔', level: 2, title: '彩霞山道野兔', kind: 'beast', desc: '一隻灰毛蓬鬆的山道野兔，後腿粗壯擅躍，耳朵警覺地豎著；雖是凡獸，吸了點山間靈氣後跑得飛快。' },
@@ -592,6 +595,7 @@ const WILDLIFE = Object.freeze([
   { zone: 'w-renjie-jingzhou', room: 'jiayuan-south-street', key: 'jiayuan-bully', name: '嘉元街市潑皮', level: 10, title: '嘉元城南街地痞', kind: 'human', desc: '一身粗布短打的市井潑皮，腰間別根木棍，專在嘉元城南街收「過路錢」，欺軟怕硬卻也練過三招兩式。' },
   { zone: 'w-renjie-jingzhou', room: 'xi-country-street', key: 'xijie-pickpocket', name: '溪國長街扒手', level: 11, title: '溪國長街扒手', kind: 'human', desc: '身形瘦小的扒手，眼神游移在人潮袖口之間，指間藏著薄刃；被逮住時便亮刀硬闖。' },
   { zone: 'w-renjie-jingzhou', room: 'yanjia-outer-post', key: 'yanjia-mastiff', name: '燕家堡外圍惡犬', level: 12, title: '燕家堡護院惡犬', kind: 'beast', desc: '一頭吊睛黑背大犬，套著燕家堡的鐵頸圈，見生人即低吼撲咬，是燕家堡外圍最忠實的眼線。' },
+  { zone: 'w-renjie-jingzhou', room: 'yanjia-outer-post', key: 'yanjia-outer-patrol', name: '燕家堡外圍巡哨護院', level: 20, title: '燕家堡外圍巡哨護院', kind: 'human', drops: humanDropsWithJade(20), desc: '披著燕家堡青灰短褂的巡哨護院，腰懸環首刀，沿外圍哨樓往返巡視；聽說他私藏著堡中流出的合歡宗舊玉簡。' },
   { zone: 'w-renjie-jingzhou', room: 'luori-cliff', key: 'luori-blue-wolf', name: '落日峰青毛狼', level: 13, title: '落日峰試煉崖野狼', kind: 'beast', desc: '毛色青灰的瘦削山狼，雙目在落日餘暉下泛著幽光，常趁暮色從崖石後撲出偷襲落單的七玄門弟子。' },
   { zone: 'w-renjie-jingzhou', room: 'xi-country-market', key: 'xishi-cutpurse', name: '溪國坊市刀客', level: 14, title: '溪國坊市流動刀客', kind: 'human', desc: '腰懸短刀的散修刀客，在溪國坊市攤位間晃蕩，賭輸了便尋釁搶靈石，一手刀法狠辣雜亂。' },
   { zone: 'w-renjie-jingzhou', room: 'xi-country-bamboo-forest', key: 'bamboo-green-snake', name: '竹林青竹蛇', level: 15, title: '溪國竹林毒蛇', kind: 'beast', desc: '盤在溪國竹林青枝間的翠綠毒蛇，鱗色與竹葉一模一樣，毒牙細小卻能令凡人手臂腫脹三日。' },
@@ -600,10 +604,10 @@ const WILDLIFE = Object.freeze([
   { zone: 'w-renjie-jingzhou', room: 'xi-country-ferry', key: 'ferry-water-bandit', name: '古渡水匪', level: 20, title: '溪國古渡水匪', kind: 'human', desc: '赤著上身、腰纏水草繩的渡口水匪，撐著一條破船攔截過客，手上短槳也能敲碎人骨。' },
   { zone: 'w-renjie-jingzhou', room: 'yue-country-old-road', key: 'oldroad-highwayman', name: '古道響馬', level: 22, title: '越國古道馬賊', kind: 'human', desc: '騎著瘦馬的響馬賊，鈴聲未至刀光先到，專劫行商貨車；一招不成便策馬繞行再砍。' },
   { zone: 'w-renjie-jingzhou', room: 'yue-country-fort', key: 'fort-mountain-bandit', name: '關隘山賊', level: 24, title: '越國關隘山賊', kind: 'human', desc: '盤踞越國關隘的悍匪，披著破舊皮甲，手握缺口砍刀，凶悍地把守關口勒索來往旅人。' },
-  { zone: 'w-renjie-jingzhou', room: 'mo-mansion', key: 'mo-mansion-guard', name: '墨府護院武師', level: 25, title: '嘉元城墨府護院武師', kind: 'human', desc: '墨府請來的江湖武師，身板結實，拳腳帶風，對任何夜闖墨府大宅的人都毫不留情。' },
+  { zone: 'w-renjie-jingzhou', room: 'mo-mansion', key: 'mo-mansion-guard', name: '墨府護院武師', level: 25, title: '嘉元城墨府護院武師', kind: 'human', drops: humanDropsWithJade(25), desc: '墨府請來的江湖武師，身板結實，拳腳帶風，對任何夜闖墨府大宅的人都毫不留情。' },
   { zone: 'w-renjie-jingzhou', room: 'xi-country-clan-hall', key: 'clan-hall-guard', name: '世家祠護院', level: 26, title: '溪國世家祠護院', kind: 'human', desc: '溪國世家祠的老護院，腰背挺直如槍，一雙鐵拳守著祖宗牌位，外人靠近祠堂便厲聲喝止。' },
   { zone: 'w-renjie-jingzhou', room: 'yue-country-herb-field', key: 'herbfield-venom-bee', name: '藥田赤尾毒蜂', level: 27, title: '越國藥田毒蜂', kind: 'beast', desc: '尾針赤紅的毒蜂，在越國藥田靈草花間嗡嗡盤旋，被螫中者神識昏沉、手腳麻痺。' },
-  { zone: 'w-renjie-jingzhou', room: 'tainan-gate', key: 'tainan-road-blocker', name: '谷口攔路散修', level: 29, title: '太南谷口攔路散修', kind: 'human', desc: '守在太南谷口的落魄散修，一身洗白的道袍，仗著練過幾手吐納便向過路新人索要靈石買路錢。' },
+  { zone: 'w-renjie-jingzhou', room: 'tainan-gate', key: 'tainan-road-blocker', name: '谷口攔路散修', level: 29, title: '太南谷口攔路散修', kind: 'human', drops: humanDropsWithJade(29), desc: '守在太南谷口的落魄散修，一身洗白的道袍，仗著練過幾手吐納便向過路新人索要靈石買路錢。' },
   { zone: 'w-renjie-jingzhou', room: 'xi-country-gate', key: 'xigate-guard', name: '溪國邊城守卒', level: 30, title: '溪國邊城門守卒', kind: 'human', desc: '溪國邊城門的老卒，披著半舊皮甲，長槍斜倚肩頭，盤查過往行人一絲不苟，動起手來槍勢沉穩。' },
   { zone: 'w-renjie-jingzhou', room: 'yue-country-spirit-vein', key: 'spiritvein-stone-lizard', name: '靈脈石甲蜥', level: 32, title: '越國靈脈石甲蜥', kind: 'beast', desc: '伏在越國靈脈石縫間的巨蜥，背甲灰白如岩，尾鞭一甩碎石飛濺；靈脈靈氣滋養下鱗甲堅硬勝鐵。' },
   { zone: 'w-renjie-jingzhou', room: 'yue-country-sword-school', key: 'swordschool-instructor', name: '越國劍館教習', level: 34, title: '越國劍館教習', kind: 'human', desc: '越國劍館的教習，青衫束袖，木劍在手中卻有真劍鋒芒；他常以實戰考校上門討教的年輕人。' },
@@ -1044,6 +1048,16 @@ for (const s of RENJIE_SHOPS) {
     shop: s.sells, desc: s.desc, ask: s.ask,
   });
   if (!ok) throw new Error(`renjie-world: 商店 ${s.name} 未掛入 ${s.zone}/${s.room}`);
+}
+
+// v140：太南小會坊市（安全區）《顛鳳培元功》玉簡事件 NPC（任務邏輯見 partner.onAsk）。
+{
+  const ok = addNpc('w-renjie-jingzhou', 'tainan-market', 'tainan-jade-broker', '玉簡掮客・老七', 40, {
+    title: '太南小會玉簡掮客', flags: ['guide'], aliases: ['老七', '玉簡掮客', '掮客'],
+    desc: '蹲在太南小會坊市牆角、攤開油布的瘦老頭，布上只擺幾枚舊玉簡；據說早年在合歡宗雜役房當過差，手裡還藏著一枚《顛鳳培元功》殘傳舊簡。',
+    ask: { 顛鳳: 'ask 老七 about 玉簡，替我跑個腿，舊簡便歸你。', 玉簡: '練氣期也能參悟的雙修舊簡，一枚而已，要的話 ask 老七 about 玉簡 接事。' },
+  });
+  if (!ok) throw new Error('renjie-world: 玉簡掮客・老七 未掛入 tainan-market');
 }
 
 // v124 P2：常規怪（L1–L39 新手怪＋空房練功怪）入駐。
