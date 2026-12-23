@@ -14,7 +14,7 @@ import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
 import * as XIANJIE_STORIES from '../content/xianjie-stories.js';
 import { DIANFENG_TIERS, PARTNER_ACTIVE_LIMIT, PARTNER_EQUIP_SLOTS, PARTNER_WOMEN, PARTNER_WOMAN_BY_ID, ROOT_LABELS } from './partner.js';
 
-const PANELS = ['inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'shop', 'map'];
+const PANELS = ['inv', 'skills', 'quest', 'sects', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'shop', 'map'];
 // 純靈界任務面板的十一個板塊分類（依規格 v2.1 十一大板塊；與世界觀／板塊傳送一致）。
 export const LINGJIE_QUEST_WORLDS = Object.freeze(LINGJIE_BLOCKS.map((b) => Object.freeze({ zone: b.zone, name: b.name })));
 const LINGJIE_QUEST_WORLD_BY_ZONE = Object.fromEntries(LINGJIE_QUEST_WORLDS.map((x) => [x.zone, x.name]));
@@ -108,6 +108,8 @@ export default {
       if (!it.equipped) actions.push('give');
       if (smith && I.isGear(it) && (it.plus || 0) < 10) actions.push('enhance');
       const need = I ? I.reqRealm(it) : 0;
+      const isTemperMat = !it.equipped && !it.weapon && !it.armor && !it.fabao && !!(it.temperValue || /藥散|妖血|天雷晶|淬體|仙元石碎塊/.test(it.name || ''));
+      actions.push('keep');
       return {
         key: `@${it.uid}`,
         name: it.name,
@@ -115,6 +117,8 @@ export default {
         type: it.type || 'misc',
         slot: it.equipped || (it.weapon ? 'weapon' : it.armor?.slot || null),
         equipped: !!it.equipped,
+        locked: !!it.locked,
+        isTemperMat,
         count,
         value: it.value || 0,
         weight: it.weight || 0,
@@ -802,6 +806,19 @@ export default {
       const equipped = f.fabao.wheel.includes(c.name);
       return { id: c.id, name: c.name, desc: c.desc || '', owned, equipped };
     });
+    const temperMats = (p.inv || [])
+      .filter((it) => it && !it.equipped && !it.locked && !it.weapon && !it.armor && !it.fabao && (it.temperValue || /藥散|妖血|天雷晶|淬體|仙元石碎塊/.test(it.name || '')))
+      .map((it) => ({
+        key: `@${it.uid}`,
+        name: it.name,
+        rare: /天雷晶|仙元石碎塊|頂階妖血/.test(it.name || ''),
+      }));
+    const fl = w.d.flame;
+    const flameInfo = fl ? {
+      active: p?.fanren?.flame || null,
+      owned: Array.isArray(p?.fanren?.flames) ? [...p.fanren.flames] : [],
+      available: !!(fl.command),
+    } : null;
     return {
       natal: {
         name: f.fabao.natal.name,
@@ -822,6 +839,8 @@ export default {
       auto: !!f.fabao.auto,
       autoOrder: [...(f.fabao.autoOrder || [])],
       choices,
+      temperMats,
+      flame: flameInfo,
       guide: w.d.guide?.sanjieTopicText?.('fabao') || '',
     };
   },
@@ -894,7 +913,7 @@ export default {
       if (!def || !rec) return null;
       return {
         id, name: baseName(def.name), title: def.title || '道侶',
-        mode: rel.mode, roomId: rel.roomId, roomName: w.rooms.get(rel.roomId)?.name || rel.roomId,
+        mode: rel.mode, roomId: rel.roomId, roomName: w.room?.(rel.roomId)?.name || w.rooms.get(rel.roomId)?.name || rel.roomId,
         stepCount: Number(rel.stepCount) || 0,
         pendingLootCount: (rel.pendingLoot || []).reduce((acc, x) => acc + (Number(x.qty) || 1), 0),
       };
@@ -1034,16 +1053,118 @@ export default {
     };
   },
 
+  // ---------- 隨身專屬空間（w-pocket-space） ----------
+  pocket(p) {
+    const w = this.world;
+    const PK = w.d.pocket;
+    if (!PK) return null;
+    const s = PK.ensure(p);
+    const stage = PK.stageOf(p);
+    const info = PK.stageInfo(p);
+    const unlockedRooms = PK.unlockedRooms(p).map((r) => ({
+      id: r.id, localId: r.localId, name: r.name, stage: r.stage,
+      hasTemper: r.flags.includes('temper'),
+      hasHerbs: r.flags.includes('herbs'),
+      current: p?.room?.()?.id === r.id,
+    }));
+    const relPartners = Object.entries(p?.partner?.released || {})
+      .filter(([, rel]) => rel?.mode === 'pocket')
+      .map(([id, rel]) => ({
+        id,
+        name: String(PARTNER_WOMAN_BY_ID[id]?.name || id).replace(/（.*?）/g, '').trim(),
+        roomId: rel.roomId,
+        roomName: w.room?.(rel.roomId)?.name || rel.roomId,
+        pendingLootCount: (rel.pendingLoot || []).reduce((acc, x) => acc + (Number(x.qty) || 1), 0),
+      }));
+    const hasHuazhiMat = (p.inv || []).some((it) => it && (it.protoId === 'xian/wc-mat-huazhi-dongtian' || String(it.name || '').includes('花枝洞天')));
+    return {
+      stage,
+      stageName: info.name,
+      roomCount: info.roomCount,
+      auraBonus: info.auraBonus,
+      inPocket: PK.inPocket(p),
+      returnRoom: s?.returnRoom || null,
+      returnRoomName: s?.returnRoom ? (w.rooms.get(s.returnRoom)?.name || s.returnRoom) : null,
+      canOpen: stage === 0 && (Number(w.d.leveling?.levelOf?.(p) ?? p.level) || 1) >= 230,
+      canRefineHuazhi: !s?.huazhiRefined && hasHuazhiMat,
+      unlockedRooms,
+      partners: relPartners,
+      pendingLootTotal: relPartners.reduce((acc, x) => acc + x.pendingLootCount, 0),
+    };
+  },
+
+  // ---------- 修煉（突破／打坐／吐納／元磁神光／陣法） ----------
+  cultivate(p) {
+    const w = this.world;
+    const L = Number(w.d.leveling?.levelOf?.(p) ?? p.level) || 1;
+    const realmIdx = Number(p.realm) || 0;
+    const effRoots = w.d.partner?.effectiveRoots?.(p);
+    const hasYuanci = !!(p.skills?.['yuanci-shenguang'] || p.skills?.['lj-yuanci-shenguang']);
+    const pocketBonus = Number(w.d.pocket?.auraBonus?.(p)) || 0;
+    const partnerBonus = Number(w.d.partner?.cultivateRateBonus?.(p)) || 0;
+    return {
+      level: L,
+      realm: realmIdx,
+      realmName: REALMS[realmIdx]?.name || '凡人',
+      hp: p.hp, maxHp: p.maxHp,
+      jing: p.jing, maxJing: p.maxJing,
+      neili: p.neili, maxNeili: p.maxNeili,
+      pocketBonusPct: Math.round(pocketBonus * 100),
+      partnerBonusPct: Math.round(partnerBonus * 100),
+      yuanci: {
+        learned: hasYuanci,
+        hasFiveElements: !!effRoots?.hasFiveElements,
+        missingFive: effRoots?.missingFive || [],
+      },
+      formation: p?.fanren?.formation || null,
+      inCombat: !!p.isFighting?.(),
+    };
+  },
+
+  // ---------- 仙緣（無常盟／拍賣／三界主線／飛昇節點） ----------
+  wuchang(p) {
+    const w = this.world;
+    const W = w.d.wuchang;
+    const A = w.d.wuchangauction;
+    const wc = W?.ensure?.(p) || p?.wuchang || {};
+    const L = Number(w.d.leveling?.levelOf?.(p) ?? p.level) || 1;
+    const v138 = p?.quests?.v138 || {};
+    const lines = [
+      { id: 'lj-guanghan-ling', name: '廣寒界奪令線', plane: 'lingjie', done: !!v138['lj-guanghan-ling']?.done },
+      { id: 'lj-tianyuan-disciples', name: '天淵收徒與天鵬聖女線', plane: 'lingjie', done: !!v138['lj-tianyuan-disciples']?.done },
+      { id: 'lj-minghe-zhanling', name: '冥河神乳與斬靈歸位', plane: 'lingjie', done: !!v138['lj-minghe-zhanling']?.done },
+      { id: 'xj-linghuan-lanyan', name: '靈寰青狐與藍顏真言線', plane: 'xianjie', done: !!v138['xj-linghuan-lanyan']?.done },
+      { id: 'xj-three-pets-reunion', name: '金童・啼魂・蟹道人重逢線', plane: 'xianjie', done: !!v138['xj-three-pets-reunion']?.done },
+      { id: 'xj-jiuyuan-tianting', name: '九元觀奪瓶與天庭終戰', plane: 'xianjie', done: !!v138['xj-jiuyuan-tianting']?.done },
+    ];
+    return {
+      joined: !!(wc.joined || wc.mask),
+      mask: wc.mask || null,
+      points: Number(wc.points) || 0,
+      redAccess: !!A?.hasRedAccess?.(p),
+      xianyuanShi: Number(p?.fanren?.xianjie?.xianyuanShi) || 0,
+      level: L,
+      ascension: {
+        toLingjie: L >= 987,
+        toXianjie: L >= 2027,
+      },
+      questLines: lines,
+    };
+  },
+
   // ---------- 推送 ----------
   build(p, panel) {
     if (panel === 'inv') return this.inv(p);
     if (panel === 'skills') return this.skills(p);
     if (panel === 'quest') return this.quest(p);
     if (panel === 'sects') return this.sects(p);
+    if (panel === 'pocket') return this.pocket(p);
     if (panel === 'fabao') return this.fabao(p);
     if (panel === 'partner') return this.partner(p);
     if (panel === 'puppet') return this.puppet(p);
     if (panel === 'pet') return this.pet(p);
+    if (panel === 'cultivate') return this.cultivate(p);
+    if (panel === 'wuchang') return this.wuchang(p);
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
     return null;
@@ -1055,10 +1176,13 @@ export default {
       skills: this.skills(p),
       quest: this.quest(p),
       sects: this.sects(p),
+      pocket: this.pocket(p),
       fabao: this.fabao(p),
       partner: this.partner(p),
       puppet: this.puppet(p),
       pet: this.pet(p),
+      cultivate: this.cultivate(p),
+      wuchang: this.wuchang(p),
       shop: this.shop(p),
       map: this.map(p),
     };

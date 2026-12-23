@@ -186,12 +186,12 @@ test('v103 純靈界：跳級後武功／HUD／vitals 同為練氣初期；setLe
   const uiSects = w.d.ui.sects(p);
   assert.equal(uiSects.totalSlots, 11, 'v129 三界總名額：人界 4＋靈界 4＋仙界 3＝11');
   assert.equal(uiSects.worlds.length, 3);
-  assert.equal(uiSects.worlds[0].count, 26);
+  assert.equal(uiSects.worlds[0].count, 34);
   assert.equal(uiSects.worlds[0].name, '凡人修仙傳・人界篇');
-  assert.equal(uiSects.worlds[1].count, 22);
+  assert.equal(uiSects.worlds[1].count, 38);
   assert.equal(uiSects.worlds[1].name, '凡人修仙傳・靈界篇');
   assert.equal(uiSects.here, '凡人修仙傳・靈界篇');
-  assert.equal(uiSects.sects.length, 65);
+  assert.equal(uiSects.sects.length, 111);
   assert.ok(uiSects.sects.every((s) => s.rank1.length >= 1), '每個師門都有入門師父可前往');
   const famHelp = strip(await c.cmd('help family'));
   assert.ok(famHelp.split('\n').length < 30, 'help family 無參數維持精簡不洗版');
@@ -263,7 +263,7 @@ test('v103 介面交付：網頁師門分頁／搜尋／師父前往與小地圖
   w.d.lingjie.startAscended(p, 'zhen');
   us = w.d.ui.sects(p);
   assert.equal(us.totalSlots, 17, '共享世界同時載入人界＋靈界：13＋4 名額');
-  assert.equal(us.sects.length, 119);
+  assert.equal(us.sects.length, 133);
   assert.equal(us.worlds.length, 12);
 
   const client = await fs.readFile(new URL('../web/client.js', import.meta.url), 'utf8');

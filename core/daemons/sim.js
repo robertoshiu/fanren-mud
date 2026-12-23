@@ -28,7 +28,9 @@ export default {
   // 線上玩家所在位面每 tick 優先驅動；其他位面每 5 tick 輪詢一次（相位錯開，5 tick 內必輪到、無漏）。
   SHARD_PLANES: ['renjie', 'lingjie', 'xianjie'],
   SHARD_PHASE: { renjie: 0, lingjie: 1, xianjie: 2 },
-  SHARD_COLD_EVERY: 5,
+  SHARD_MID_EVERY: 3, // v139：同界遠區每 3 tick 驅動
+  SHARD_COLD_EVERY: 5, // 異界每 5 tick 驅動
+  ROOM_SIM_SOFT_CAP: 2, // v139：單房超過 2 名模擬玩家優先疏散至鄰房
 
   init(world) {
     this.world = world;
@@ -292,7 +294,11 @@ export default {
     const open = (rooms || []).filter((r) => r && !r.has('safe'));
     if (!open.length) return null;
     const npc = this.world.clone(id);
-    const room = this.rng.pick(open);
+    // v139：優先挑模擬玩家數量最少的房間（符合 ROOM_SIM_SOFT_CAP = 2 疏散）
+    const simCount = (rm) => rm.livings().filter((l) => l.sim && !l.dead).length;
+    const minCnt = Math.min(...open.map(simCount));
+    const leastCrowded = open.filter((rm) => simCount(rm) <= Math.max(minCnt, this.ROOM_SIM_SOFT_CAP - 1));
+    const room = this.rng.pick(leastCrowded.length ? leastCrowded : open);
     const member = sect.members?.find((m) => `sim/${sect.id}-${m.key}` === id);
     const realm = sect.realm || (String(sect.id).startsWith('lj-') ? 'lingjie' : String(sect.id).startsWith('xian-') ? 'xianjie' : String(sect.id).startsWith('rj-') ? 'renjie' : null);
     npc.sim = {
@@ -365,30 +371,58 @@ export default {
     return m ? m[1] : null;
   },
 
-  // 線上玩家（非鬼魂）所在的三界位面；每 tick 最多掃一次 players（O(玩家數)，非 O(模擬玩家數)）。
+  // 線上玩家（非鬼魂）所在的三界位面與鄰接區域；每 tick 最多掃一次 players。
   hotPlanes() {
     const t = this.tick();
     if (this._hotTick === t) return this._hotPlanes;
     const hot = new Set();
-    for (const p of this.world?.players?.values?.() || []) {
+    const hotZones = new Set();
+    const w = this.world;
+    for (const p of w?.players?.values?.() || []) {
       if (p.ghost) continue;
-      const m = /^w-(renjie|lingjie|xianjie)-/.exec(String(p.room()?.zone || ''));
+      const rm = p.room?.();
+      const zid = String(rm?.zone || '');
+      const m = /^w-(renjie|lingjie|xianjie)-/.exec(zid);
       if (m) hot.add(m[1]);
+      if (zid) {
+        hotZones.add(zid);
+        // 相鄰區域（含出口或傳送陣連接的區域）亦視作熱區，每 tick 驅動
+        for (const to of [...Object.values(rm?.exits || {}), ...(rm?.portals || []).map((x) => x.to)]) {
+          const nz = w?.room?.(to)?.zone;
+          if (nz) hotZones.add(nz);
+        }
+      }
     }
     this._hotPlanes = hot;
+    this._hotZones = hotZones;
     this._hotTick = t;
     return hot;
   },
 
-  // 這 tick 是否驅動這位模擬玩家：舊世界（legacy／共享靈界）照舊每 tick；三界 64 派依位面分片。
-  // 線上玩家所在位面每 tick 都驅動；其他位面每 5 tick 輪詢一次（相位錯開，確保 5 tick 內至少一次、無漏）。
+  hotZones() {
+    this.hotPlanes();
+    return this._hotZones || new Set();
+  },
+
+  // v139 雙層分片心跳：
+  // 1) 玩家當前與相鄰區域：每 tick (1) 驅動
+  // 2) 同位面遠區：每 SHARD_MID_EVERY (3) tick 驅動
+  // 3) 異位面：每 SHARD_COLD_EVERY (5) tick 驅動
   shouldDrive(npc, sect) {
     if (!sect?.sanjie) return true;
     const plane = this.planeOf(sect);
     if (!plane) return true;
-    if (this.hotPlanes().has(plane)) return true;
+    const hot = this.hotPlanes();
+    const hz = this._hotZones || new Set();
+    const curZone = npc?.room?.()?.zone || sect.zone;
+    if (hz.has(curZone)) return true;
+    const t = this.tick();
+    if (hot.has(plane)) {
+      const mid = this.SHARD_MID_EVERY || 3;
+      return t % mid === (this.SHARD_PHASE?.[plane] ?? 0) % mid;
+    }
     const every = this.SHARD_COLD_EVERY || 5;
-    return this.tick() % every === (this.SHARD_PHASE?.[plane] ?? 0) % every;
+    return t % every === (this.SHARD_PHASE?.[plane] ?? 0) % every;
   },
 
   shardStats() {
@@ -397,7 +431,27 @@ export default {
       driven: { ...this._driveCounts },
       skipped: { ...this._skipCounts },
       hot: [...(this._hotPlanes || [])],
+      hotZones: [...(this._hotZones || [])],
+      softCap: this.ROOM_SIM_SOFT_CAP,
     };
+  },
+
+  // v139 ROOM_SIM_SOFT_CAP = 2：單房超過 2 名模擬玩家時，優先往鄰房疏散
+  evacuateIfCrowded(npc, sect, room) {
+    if (!room || !sect) return false;
+    const cap = this.ROOM_SIM_SOFT_CAP || 2;
+    const simsHere = room.livings().filter((l) => l.sim && !l.dead);
+    if (simsHere.length <= cap) return false;
+    const opts = Object.entries(room.exits || {})
+      .map(([dir, to]) => [dir, this.world.room(to)])
+      .filter(([, rm]) => rm && this.inRegion(sect, rm));
+    if (!opts.length) return false;
+    const countOf = (rm) => rm.livings().filter((l) => l.sim && !l.dead).length;
+    opts.sort((a, b) => countOf(a[1]) - countOf(b[1]));
+    const [dir, target] = opts[0];
+    if (countOf(target) >= simsHere.length) return false;
+    this.world.d.move.moveLiving(npc, target, dir, { silent: true });
+    return true;
   },
 
   // ---------- 行為（每次心跳，沒在打架時） ----------
@@ -419,6 +473,8 @@ export default {
       if (back) this.world.d.move.moveLiving(npc, back, 'out', { silent: true });
       return;
     }
+    // v139 防擠房疏散
+    if (this.evacuateIfCrowded(npc, sect, room)) return;
     if (npc.hp < npc.maxHp * 0.6) return; // 先調息
     const prey = this.pickPrey(npc, room);
     if (prey && this.rng.chance(0.5)) {
@@ -450,10 +506,14 @@ export default {
   },
 
   wander(npc, sect, room) {
-    const opts = Object.entries(room.exits).filter(([, to]) => this.inRegion(sect, this.world.room(to)));
+    const opts = Object.entries(room.exits)
+      .map(([dir, to]) => [dir, this.world.room(to)])
+      .filter(([, rm]) => rm && this.inRegion(sect, rm));
     if (!opts.length) return;
-    const [dir, to] = this.rng.pick(opts);
-    this.world.d.move.moveLiving(npc, this.world.room(to), dir);
+    // v139：優先挑低於軟上限 ROOM_SIM_SOFT_CAP 的鄰房
+    const under = opts.filter(([, rm]) => rm.livings().filter((l) => l.sim && !l.dead).length < (this.ROOM_SIM_SOFT_CAP || 2));
+    const [dir, target] = this.rng.pick(under.length ? under : opts);
+    this.world.d.move.moveLiving(npc, target, dir);
   },
 
   // 打架時氣血太低：往路線上的隔壁房間撤（一半機率成功）

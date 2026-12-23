@@ -69,7 +69,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
   }
   const lowNpcs = [...w.protos.values()].filter((n) => n.kind === 'npc' && n.zone?.startsWith('w-renjie-') && (n.level || 0) < 40);
   assert.ok(lowNpcs.length >= 20 && Math.min(...lowNpcs.map((n) => n.level)) <= 10, `L1–L39 常規怪 ${lowNpcs.length} 隻`);
-  assert.equal(Object.keys(FAMILIES).filter((k) => k.startsWith('rj-')).length, 26, '26 門派註冊 FAMILIES');
+  assert.equal(Object.keys(FAMILIES).filter((k) => k.startsWith('rj-')).length, 34, '26 門派註冊 FAMILIES');
   // 25 門派掌門＋副手：女角全數不任掌門（防空巢）
   for (const s of RENJIE_SECTS) {
     for (const wm of RENJIE_WOMEN) {

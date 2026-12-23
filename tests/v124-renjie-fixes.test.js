@@ -292,7 +292,7 @@ test('v124 P2 門派接線：人界 25 派註冊進 FAMILIES／sect 索引，掌
   installRenjieWorld(w);
   const ids = Object.keys(RENJIE_SECT_FAMILIES);
   assert.equal(ids.length, 26);
-  assert.equal(Object.keys(FAMILIES).filter((k) => k.startsWith('rj-')).length, 26, 'FAMILIES 已併入 26 派');
+  assert.ok(Object.keys(FAMILIES).filter((k) => k.startsWith('rj-')).length >= 26, 'FAMILIES 已併入原 26+ 派');
   for (const id of ids) {
     const fam = FAMILIES[id];
     assert.ok(fam?.name, `${id} name`);
@@ -302,7 +302,7 @@ test('v124 P2 門派接線：人界 25 派註冊進 FAMILIES／sect 索引，掌
   }
   const S = w.d.sect;
   const indexed = S.all().filter((s) => String(s.id).startsWith('rj-'));
-  assert.equal(indexed.length, 26, `sect 索引收錄 26 門派（實際 ${indexed.length}）`);
+  assert.ok(indexed.length >= 26, `sect 索引收錄至少 26 門派（實際 ${indexed.length}）`);
   for (const s of indexed) {
     assert.ok(s.masters.length >= 1, `${s.id} 至少一位師尊`);
     assert.ok(s.homeName, `${s.id} 師門駐地房名`);

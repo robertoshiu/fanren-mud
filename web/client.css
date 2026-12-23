@@ -44,8 +44,13 @@ body {
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #c0392b; display: inline-block; }
 .dot.on { background: #4cd964; box-shadow: 0 0 8px #4cd964; }
 
-/* 主版面 */
-.layout { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 320px; min-height: 0; }
+/* 主版面（v139 擴寬右側欄：>=1280px 34% / 1024–1279px 36% / 640–1023px 40%，支援 44% 寬敞模式） */
+.layout { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) clamp(400px, 34vw, 520px); min-height: 0; }
+.layout.side-wide { grid-template-columns: minmax(0, 1fr) clamp(460px, 44vw, 640px); }
+@media (max-width: 1279px) and (min-width: 1024px) {
+  .layout { grid-template-columns: minmax(0, 1fr) clamp(360px, 36vw, 440px); }
+  .layout.side-wide { grid-template-columns: minmax(0, 1fr) clamp(420px, 44vw, 560px); }
+}
 .console { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 .out {
   flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
@@ -367,7 +372,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 
 /* 平板 */
 @media (max-width: 1023px) {
-  .layout { grid-template-columns: minmax(0, 1fr) 272px; }
+  .layout { grid-template-columns: minmax(0, 1fr) clamp(310px, 40vw, 380px); }
   .brand .sub { display: none; }
   .chips:not([hidden]) { display: flex; }
   .stat { grid-template-columns: 30px minmax(0, 1fr) 70px; }
@@ -461,9 +466,19 @@ body.sr .map-hint { display: none; }
 .reset-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.55; color: var(--ink); cursor: pointer; }
 .reset-check input { flex: none; margin-top: 3px; accent-color: var(--gold); }
 
-/* 法寶／雙修／傀儡分頁與房間隨行夥伴 chips */
+/* 法寶／雙修／傀儡／空間／修煉／仙緣 雙排 6x2 分頁與房間隨行夥伴 chips */
 .tabs { flex-wrap: wrap; }
-.tabs .tab { flex: 1 1 auto; min-width: 44px; padding: 6px 6px; font-size: 13px; white-space: nowrap; }
+.tabs.tabs-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; width: 100%; }
+.tabs .tab { flex: 1 1 auto; min-width: 0; padding: 6px 4px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.side-width-btn { flex: none; padding: 4px 6px; font-size: 11px; border-radius: 6px; border: 1px solid var(--gold2); background: #142038; color: var(--gold); cursor: pointer; white-space: nowrap; }
+.side-width-btn[aria-pressed="true"] { background: #2c2410; border-color: var(--gold); }
+.badge-lock { display: inline-block; margin-left: 4px; padding: 1px 4px; font-size: 10px; border-radius: 4px; background: rgba(240, 180, 41, 0.2); border: 1px solid rgba(240, 180, 41, 0.5); color: #ffe08a; }
+.badge-temper { display: inline-block; margin-left: 4px; padding: 1px 4px; font-size: 10px; border-radius: 4px; background: rgba(76, 217, 100, 0.16); border: 1px solid rgba(76, 217, 100, 0.45); color: #9effb0; }
+@media (max-width: 639px) {
+  .tabs.tabs-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tabs.tabs-grid .tab { flex: 0 0 auto; padding: 6px 10px; }
+  .side-width-btn { display: none; }
+}
 .companion-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .companion-btn { flex: 1 1 120px; padding: 5px 8px; border-radius: 6px; font-size: 12px; border: 1px solid var(--line); background: #0d1629; color: var(--ink); cursor: pointer; text-align: left; }
 .companion-btn.is-puppet { border-color: #3a8fb7; color: #9be7ff; }

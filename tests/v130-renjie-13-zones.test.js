@@ -212,7 +212,7 @@ test('v130 人界 25 派 rank1／rank2 師承完整：每派 rank1≥1、rank2�
   const ownProblems = w.validate().filter((p) => /renjie|rj-|w-renjie/.test(p));
   assert.deepEqual(ownProblems, []);
   const S = w.d.sect;
-  const rj = S.all().filter((s) => String(s.id).startsWith('rj-'));
+  const rj = S.all().filter((s) => String(s.id).startsWith('rj-') && RENJIE_SECTS.some((x) => x.id === s.id));
   assert.equal(rj.length, 26, '人界 25 派入 sect 索引');
   const manualDoc = {};
   for (const s of rj) {

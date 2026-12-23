@@ -112,7 +112,7 @@ test('v105 純靈界執行期：師尊、NPC、84 位靈界模擬玩家皆不混
   const qingyuanTrio = new Set(['qingyuan-jianjue', 'dageng-jianzhen', 'bixie-shenlei']);
   const qingyuanNpcs = new Set(['w-lingjie-mojie/han-li-dacheng', 'w-lingjie-mojie/mo-jianli']);
   for (const p of w.protos.values()) {
-    if (p.kind === 'npc' && String(p.zone || '').startsWith('w-lingjie')) {
+    if (p.kind === 'npc' && String(p.zone || '').startsWith('w-lingjie') && !String(p.id).endsWith('-master')) {
       npcCount++;
       const arts = Object.keys(p.skills || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force'));
       const teaches = Object.keys(p.master?.teaches || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force'));
@@ -142,7 +142,8 @@ test('v105 純靈界執行期：師尊、NPC、84 位靈界模擬玩家皆不混
       for (const art of forbiddenOnLingjie) assert.equal(arts.includes(art), false, `${p.id} runtime arts 無 ${art}`);
     }
     if (p.sim) {
-      if (p.sim.realm !== 'lingjie' && !p.sim.lingjie) continue; // v126：只驗靈界 22 派 78 位（人界／仙界模擬玩家另驗）
+      if (p.sim.realm !== 'lingjie' && !p.sim.lingjie) continue; // v126/v139：只驗原靈界 22 派（v139 新 16 派另由 v139-uat 驗）
+      if (!LINGJIE_SECT_ARTS[p.sim.sect]) continue;
       simCount++;
       const arts = Object.keys(p.skills || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force'));
       const allowed = new Set(LINGJIE_SECT_ARTS[p.sim.sect] || []);

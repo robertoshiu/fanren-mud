@@ -147,8 +147,8 @@ test('v129 web/fanren.html 靜態：三界快捷按鈕組（data-plane＋data-cm
   assert.match(html, /id="map-overview"[^>]*title="切換板塊總覽圖"/);
   assert.equal(html.includes('切換靈界八板塊總覽圖'), false);
   assert.equal(html.includes('切換靈界十二板塊總覽圖'), false);
-  // 登入舞台三界星圖文案仍保留（13 區 246 房／14 區 315 房／16 區 373 房）
-  for (const text of ['凡人修仙・三界星圖', '13 區 246 房', '14 區 315 房', '16 區 373 房']) {
+  // 登入舞台三界星圖文案仍保留（13 區 287 房／14 區 369 房／16 區 459 房）
+  for (const text of ['凡人修仙・三界星圖', '13 區 287 房', '14 區 369 房', '16 區 459 房']) {
     assert.ok(html.includes(text), `fanren.html 應保留舞台文案「${text}」`);
   }
   // fanren-login.js 舞台腳本仍在，且不另寫硬編板塊數與現行疆域衝突

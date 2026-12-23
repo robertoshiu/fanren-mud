@@ -22,7 +22,7 @@
   let passwordMode = false;
 
   // 伺服器推來的面板資料；ready 表示已經登入（收到 vitals／room 之後才送隱藏請求）
-  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, sects: null, fabao: null, partner: null, puppet: null, shop: null, sr: false };
+  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, sects: null, pocket: null, fabao: null, partner: null, puppet: null, cultivate: null, wuchang: null, shop: null, sr: false };
   // 收到資料但分頁沒在畫面上：先記著，切過去時再畫（戰鬥中每回合都有新資料，平板上重建隱藏分頁很浪費）
   const dirty = new Set();
 
@@ -503,6 +503,10 @@
       markReady();
       S.sects = d || null;
       paint('sects');
+    } else if (t === 'pocket') {
+      markReady();
+      S.pocket = d || null;
+      paint('pocket');
     } else if (t === 'fabao') {
       markReady();
       S.fabao = d || null;
@@ -515,6 +519,14 @@
       markReady();
       S.puppet = d || null;
       paint('puppet');
+    } else if (t === 'cultivate') {
+      markReady();
+      S.cultivate = d || null;
+      paint('cultivate');
+    } else if (t === 'wuchang') {
+      markReady();
+      S.wuchang = d || null;
+      paint('wuchang');
     } else if (t === 'shop') onShop(d || null);
     else if (t === 'map') {
       markReady();
@@ -650,16 +662,34 @@
   }));
   scrim.addEventListener('click', () => setPanel(false));
   $('#side-close').addEventListener('click', () => setPanel(false));
+  const layoutEl = document.querySelector('.layout');
+  const sideWidthBtn = document.getElementById('side-width-toggle');
+  if (layoutEl && sideWidthBtn) {
+    const applySideWidth = (wide) => {
+      layoutEl.classList.toggle('side-wide', !!wide);
+      sideWidthBtn.textContent = wide ? '44%' : '34%';
+      sideWidthBtn.setAttribute('aria-pressed', String(!!wide));
+    };
+    let isWide = store.get('sidewide') === '1';
+    applySideWidth(isWide);
+    sideWidthBtn.addEventListener('click', () => {
+      isWide = !isWide;
+      store.set('sidewide', isWide ? '1' : '0');
+      applySideWidth(isWide);
+      reportCols();
+      if (curTab === 'map') requestAnimationFrame(mapFit);
+    });
+  }
   side.addEventListener('scroll', () => {
     if (!pop.hidden) closePop();
   }, { passive: true });
 
   // ---------- 分頁 ----------
-  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'shop', 'map'];
+  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'map', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'shop'];
   const tabBtn = (t) => document.getElementById(`tab-${t}`);
   const tabPanel = (t) => document.getElementById(`tp-${t}`);
   const TABS = ALL_TABS.filter((t) => tabBtn(t) && tabPanel(t));
-  const DATA_TABS = new Set(['inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'shop', 'map'].filter((t) => tabBtn(t)));
+  const DATA_TABS = new Set(['inv', 'skills', 'quest', 'sects', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'shop', 'map'].filter((t) => tabBtn(t)));
   const tabShown = (t) => curTab === t && panelVisible();
   function paint(t) {
     if (!tabPanel(t)) return;
@@ -672,9 +702,12 @@
     else if (t === 'skills') renderSkills();
     else if (t === 'quest') renderQuest();
     else if (t === 'sects') renderSects();
+    else if (t === 'pocket') renderPocket();
     else if (t === 'fabao') renderFabao();
     else if (t === 'partner') renderPartner();
     else if (t === 'puppet') renderPuppet();
+    else if (t === 'cultivate') renderCultivate();
+    else if (t === 'wuchang') renderWuchang();
     else if (t === 'shop') renderShop();
     else if (t === 'map') {
       mapRender();
@@ -894,6 +927,7 @@
     store: ['存入倉庫', (k) => `store ${k}`],
     give: ['交給…', (k) => `give ${k} to `, true],
     enhance: ['強化', (k) => `enhance ${k}`],
+    keep: ['鎖定／解鎖', (k) => `keep ${k}`],
   };
 
   function itemMenu(anchor, it) {
@@ -928,6 +962,8 @@
       h('span', { class: 'name' }, it.name),
       qualSr(it.quality),
       it.count > 1 ? h('span', { class: 'count' }, `×${it.count}`) : null,
+      it.locked ? h('span', { class: 'badge-lock' }, '已鎖') : null,
+      it.isTemperMat ? h('span', { class: 'badge-temper' }, '淬體材') : null,
       it.quest ? h('span', { class: 'tag quest' }, '劇情') : null),
     it.stats ? h('span', { class: 'row-sub' }, it.stats) : null,
     it.req ? h('span', { class: `row-req${bad ? ' bad' : ''}` }, `需求：${it.req}${bad ? '（不符）' : ''}`) : null));
@@ -1276,7 +1312,7 @@
     ]);
   }
 
-  // ---------- 法寶／雙修／傀儡 ----------
+  // ---------- 隨身空間／法寶／雙修／傀儡／修煉／仙緣 ----------
   const guideOpen = { fabao: false, partner: false, puppet: false };
   const stripColor = (t) => String(t || '').replace(/\{[A-Z]+\}/g, '');
   const EQUIP_SLOT_LABEL = { weapon: '武器', body: '身甲', head: '頭冠', feet: '靴履', hands: '護手', accessory: '飾品' };
@@ -1294,6 +1330,56 @@
     return h('pre', { class: 'guide-pop' }, stripColor(text));
   }
 
+  function renderPocket() {
+    const box = tabPanel('pocket');
+    const d = S.pocket;
+    if (!box) return;
+    if (!d) return rerender(box, [empty('尚未取得隨身空間資料。')]);
+    const rooms = arr(d.unlockedRooms);
+    const partners = arr(d.partners);
+    const auraPct = Math.round((Number(d.auraBonus) || 0) * 100);
+    const stageText = d.stage > 0 ? `第 ${d.stage} 階・${d.stageName}` : '尚未開闢（需築基 L230+ 或煉化花枝洞天）';
+    rerender(box, [
+      h('h2', { class: 'sec-title' }, '隨身空間・洞天'),
+      h('div', { class: 'fabao-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('b', null, stageText),
+          h('div', { class: 'btn-group' }, [
+            d.inPocket
+              ? h('button', { type: 'button', class: 'mini-btn on', onclick: () => act('pocket leave', true) }, '離開空間')
+              : d.stage > 0
+                ? h('button', { type: 'button', class: 'mini-btn', onclick: () => act('pocket enter', true) }, '進入空間')
+                : null,
+            d.canOpen ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pocket open') }, '開闢芥子') : null,
+            d.canRefineHuazhi ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pocket refine') }, '煉化花枝洞天') : null,
+          ].filter(Boolean)),
+        ]),
+        h('p', { class: 'note' }, `靈氣加成：+${auraPct}%｜可用房間：${d.roomCount || rooms.length} 間${d.returnRoomName ? `｜返回點：${d.returnRoomName}` : ''}`),
+        h('p', { class: 'note' }, '三階進化：芥子空間（2 房／+5%）→ 花枝空間（5 房／含淬體室）→ 掌天洞天（7 房／+10%）。戰鬥中禁止遁入。'),
+      ]),
+      rooms.length ? h('h3', { class: 'sub-title' }, `空間房間（${rooms.length}）`) : null,
+      rooms.length ? h('ul', { class: 'list' }, rooms.map((r) => h('li', { class: 'fabao-card compact' }, [
+        h('div', { class: 'card-row' }, [
+          h('span', null, `${r.name}${r.hasTemper ? '〔淬體〕' : ''}${r.hasHerbs ? '〔靈藥〕' : ''}${r.current ? '（目前所在）' : ''}`),
+          h('button', { type: 'button', class: 'mini-btn', disabled: r.current, onclick: () => act(`pocket tp ${r.localId}`, true) }, '前往'),
+        ]),
+      ]))) : null,
+      h('div', { class: 'subpanel-head' }, [
+        h('h3', { class: 'sub-title' }, `空間駐留道侶（${partners.length}）`),
+        d.pendingLootTotal > 0 ? h('button', { type: 'button', class: 'mini-btn on', onclick: () => send('partner collect') }, `一鍵領取靈草（${d.pendingLootTotal}）`) : null,
+      ].filter(Boolean)),
+      partners.length ? h('ul', { class: 'list' }, partners.map((pt) => h('li', { class: 'partner-card compact' }, [
+        h('div', { class: 'card-row' }, [
+          h('span', null, `${pt.name}・${pt.roomName}${pt.pendingLootCount ? `（待領 ${pt.pendingLootCount}）` : ''}`),
+          h('div', { class: 'btn-group' }, [
+            pt.pendingLootCount ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner collect ${pt.id}`) }, '領取') : null,
+            h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner recall ${pt.id}`) }, '召回'),
+          ].filter(Boolean)),
+        ]),
+      ]))) : empty('尚未將道侶安置於隨身空間；可至「雙修」分頁點選「放飛空間」。'),
+    ].filter(Boolean));
+  }
+
   function renderFabao() {
     const box = tabPanel('fabao');
     const d = S.fabao;
@@ -1302,8 +1388,10 @@
     const n = d.natal || {};
     const wheel = arr(d.wheel);
     const choices = arr(d.choices);
+    const temperMats = arr(d.temperMats);
+    const fl = d.flame;
     rerender(box, [
-      panelHeader('法寶・本命與輪盤', 'fabao', d.guide, renderFabao),
+      panelHeader('法寶／煉器・本命、輪盤、淬體與異火', 'fabao', d.guide, renderFabao),
       guideBox('fabao', d.guide),
       h('div', { class: 'fabao-card' }, [
         h('div', { class: 'card-row' }, [
@@ -1327,6 +1415,26 @@
           w.name ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`fabao unequip ${w.name}`) }, '卸下') : null,
         ]))),
       ]),
+      h('div', { class: 'fabao-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('b', null, `安全淬體（僅白名單耗材 ${temperMats.length}）`),
+          h('button', { type: 'button', class: 'mini-btn', onclick: () => send('temper') }, '自動淬體'),
+        ]),
+        temperMats.length
+          ? h('div', { class: 'equip-tags' }, temperMats.map((m) => h('button', {
+            type: 'button', class: 'mini-chip',
+            onclick: () => send(m.rare ? `temper ${m.name} yes` : `temper ${m.name}`),
+            title: m.rare ? '稀缺高階耗材（需確認）' : '使用此淬體耗材',
+          }, `${m.name}${m.rare ? '（稀缺）' : ''}`)))
+          : h('p', { class: 'note' }, '背包暫無白名單淬體耗材；已裝備、武器防具與鎖定物品均受硬性保護絕不誤吃。'),
+      ]),
+      fl ? h('div', { class: 'fabao-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('b', null, `異火／靈火：${fl.active || '未點燃'}`),
+          h('button', { type: 'button', class: 'mini-btn', onclick: () => send('flame') }, '查看異火'),
+        ]),
+        arr(fl.owned).length ? h('p', { class: 'note' }, `已收錄：${arr(fl.owned).join('、')}`) : h('p', { class: 'note' }, '尚未收錄異火或靈火。'),
+      ]) : null,
       h('h3', { class: 'sub-title' }, '可入輪盤法寶'),
       h('ul', { class: 'list' }, choices.map((c) => h('li', { class: 'fabao-card' }, [
         h('div', { class: 'card-row' }, [
@@ -1341,6 +1449,7 @@
   }
 
   let partnerPoolTab = 'all';
+  const REL_MODE_LABEL = { pocket: '空間', station: '駐地', roam: '漫遊' };
   function renderPartner() {
     const box = tabPanel('partner');
     const d = S.partner;
@@ -1348,6 +1457,7 @@
     if (!d) return rerender(box, [empty('尚未取得雙修資料。')]);
     const active = arr(d.active);
     const bench = arr(d.bench);
+    const released = arr(d.released);
     const invGear = arr(d.invGear);
     const pool = arr(d.pool).filter((w) => partnerPoolTab === 'all' || w.pool === partnerPoolTab);
     const makeEquipUI = (w) => {
@@ -1372,10 +1482,15 @@
     const renderCard = (w, isActive) => h('li', { class: 'partner-card' }, [
       h('div', { class: 'card-row' }, [
         h('b', null, `${w.name}（L${w.level}・×${w.mul}）`),
-        h('button', {
-          type: 'button', class: 'mini-btn',
-          onclick: () => send(`partner ${isActive ? 'bench' : 'active'} ${w.id}`),
-        }, isActive ? '轉後備' : '設隨行'),
+        h('div', { class: 'btn-group' }, [
+          h('button', {
+            type: 'button', class: 'mini-btn',
+            onclick: () => send(`partner ${isActive ? 'bench' : 'active'} ${w.id}`),
+          }, isActive ? '轉後備' : '設隨行'),
+          h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner release ${w.id} pocket`) }, '空間'),
+          h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner release ${w.id} station here`) }, '駐地'),
+          h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner release ${w.id} roam`) }, '漫遊'),
+        ]),
       ]),
       h('p', { class: 'note' }, `${w.title}${w.style ? `｜流派：${w.style}` : ''}｜反哺 +${w.pct}%${arr(w.roots).length ? `｜靈根：${arr(w.roots).map((r) => r.label).join('・')}` : ''}`),
       w.skill ? h('p', { class: 'note' }, `主動：${w.skill}${w.passive ? `｜後備：${w.passive}` : ''}`) : null,
@@ -1390,6 +1505,7 @@
       h('div', { class: 'partner-card' }, [
         h('p', { class: 'note' }, `《顛鳳培元功》：${d.learned ? `已修成（第 ${Math.max(1, d.tier)} 重・${d.tierName}）` : '未修成（L230+ 持玉簡）'}｜總反哺 +${d.totalPct || 0}%`),
         h('p', { class: 'note' }, `《引龍訣》：${d.yinlongLearned ? '已修成' : '未修成（持《引龍訣》玉簡）'}${d.bothArts ? '｜【龍鳳和鳴】雙心法協同生效' : ''}${cultPct ? `｜打坐轉化 +${cultPct}%` : ''}`),
+        d.moSistersBonus ? h('p', { class: 'note' }, `【墨府三嬌】連攜反哺 +${d.moSistersBonus}%`) : null,
         h('div', { class: 'btn-group' }, [
           !d.learned ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('partner learn') }, '修習顛鳳培元功') : null,
           !d.yinlongLearned ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('partner learn yinlong') }, '修習引龍訣') : null,
@@ -1409,7 +1525,17 @@
       active.length ? h('ul', { class: 'list' }, active.map((w) => renderCard(w, true))) : empty('尚未指派隨行道侶。'),
       h('h3', { class: 'sub-title' }, `後備欄（${bench.length}・30% 被動）`),
       bench.length ? h('ul', { class: 'list' }, bench.map((w) => renderCard(w, false))) : empty('後備欄為空。'),
-      h('h3', { class: 'sub-title' }, '三界可收錄女修池'),
+      h('h3', { class: 'sub-title' }, `放飛道侶（${released.length}・15% 遠程心印）`),
+      released.length ? h('ul', { class: 'list' }, released.map((rel) => h('li', { class: 'partner-card compact' }, [
+        h('div', { class: 'card-row' }, [
+          h('span', null, `${rel.name}〔${REL_MODE_LABEL[rel.mode] || rel.mode}〕・${rel.roomName}${rel.pendingLootCount ? `（待領 ${rel.pendingLootCount}）` : ''}`),
+          h('div', { class: 'btn-group' }, [
+            rel.pendingLootCount ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner collect ${rel.id}`) }, '領取') : null,
+            h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner recall ${rel.id}`) }, '召回'),
+          ].filter(Boolean)),
+        ]),
+      ]))) : empty('尚無放飛道侶。'),
+      h('h3', { class: 'sub-title' }, `三界可收錄女修池（${arr(d.pool).length}）`),
       h('div', { class: 'inv-tabs' }, [['all', '全部'], ['renjie', '人界'], ['lingjie', '靈界'], ['xianjie', '仙界']].map(([k, lbl]) =>
         h('button', { type: 'button', class: partnerPoolTab === k ? 'on' : '', onclick: () => { partnerPoolTab = k; renderPartner(); } }, lbl))),
       h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact' }, [
@@ -1514,6 +1640,79 @@
       ]))) : empty('尚未煉化任何身外化身。'),
       d.healPaths?.length ? h('p', { class: 'note' }, `回血途徑：${d.healPaths.join('／')}`) : null,
     ].filter(Boolean));
+  }
+
+  function renderCultivate() {
+    const box = tabPanel('cultivate');
+    const d = S.cultivate;
+    if (!box) return;
+    if (!d) return rerender(box, [empty('尚未取得修煉資料。')]);
+    const yc = d.yuanci || {};
+    const fmtForm = d.formation ? (typeof d.formation === 'string' ? d.formation : (d.formation.name || d.formation.id || '已佈陣')) : '尚未佈陣';
+    rerender(box, [
+      h('h2', { class: 'sec-title' }, '修煉・突破、打坐與陣法'),
+      h('div', { class: 'fabao-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('b', null, `${d.realmName || '凡人'}（L${d.level || 1}）`),
+          h('button', { type: 'button', class: 'mini-btn on', disabled: !!d.inCombat, onclick: () => send('breakthrough') }, '嘗試突破'),
+        ]),
+        h('div', { class: 'stat' }, h('label', null, '氣血'), bar(d.hp, d.maxHp, 'hp', '氣血'), h('span', { class: 'num' }, `${d.hp ?? 0}/${d.maxHp ?? 0}`)),
+        h('div', { class: 'stat' }, h('label', null, '精神'), bar(d.jing, d.maxJing, 'jing', '精神'), h('span', { class: 'num' }, `${d.jing ?? 0}/${d.maxJing ?? 0}`)),
+        h('div', { class: 'stat' }, h('label', null, '內力'), bar(d.neili, d.maxNeili, 'neili', '內力'), h('span', { class: 'num' }, `${d.neili ?? 0}/${d.maxNeili ?? 0}`)),
+        h('div', { class: 'btn-group' }, [
+          h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('meditate') }, '打坐（meditate）'),
+          h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('tuna') }, '一鍵吐納（tuna）'),
+          h('button', { type: 'button', class: 'mini-btn', onclick: () => send('formation') }, '查看陣法'),
+        ]),
+        h('p', { class: 'note' }, `靈氣加成：隨身空間 +${d.pocketBonusPct || 0}%｜雙修／靈根 +${d.partnerBonusPct || 0}%`),
+      ]),
+      h('div', { class: 'fabao-card' }, [
+        h('b', null, '《元磁神光》條件檢核'),
+        h('p', { class: 'note' }, yc.learned
+          ? '已習得《元磁神光》。'
+          : yc.hasFiveElements
+            ? '五行靈根齊全，無反噬條件已達成（可前往元磁神山參悟）。'
+            : `尚缺靈根：${arr(yc.missingFive).length ? arr(yc.missingFive).join('、') : '需補齊金木水火土'}（可透過隨行雙修道侶補全）。`),
+      ]),
+      h('div', { class: 'fabao-card' }, [
+        h('b', null, `陣法狀態：${fmtForm}`),
+        h('p', { class: 'note' }, '陣法指令：formation 檢視目前陣圖、佈陣與靈脈加持狀態。'),
+      ]),
+    ]);
+  }
+
+  function renderWuchang() {
+    const box = tabPanel('wuchang');
+    const d = S.wuchang;
+    if (!box) return;
+    if (!d) return rerender(box, [empty('尚未取得仙緣資料。')]);
+    const asc = d.ascension || {};
+    const lines = arr(d.questLines);
+    rerender(box, [
+      h('h2', { class: 'sec-title' }, '仙緣・無常盟、事件與飛昇'),
+      h('div', { class: 'fabao-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('b', null, d.joined ? `無常盟・面具「${d.mask || '未顯'}」` : '無常盟（尚未加入）'),
+          h('div', { class: 'btn-group' }, [
+            h('button', { type: 'button', class: 'mini-btn', onclick: () => send('mask') }, '面具／任務'),
+            h('button', { type: 'button', class: 'mini-btn', onclick: () => send('mask auction') }, '拍賣會'),
+          ]),
+        ]),
+        h('p', { class: 'note' }, `盟點：${fmt(d.points)}｜紅階權限：${d.redAccess ? '已解鎖' : '未解鎖'}｜仙元石：${fmt(d.xianyuanShi)}`),
+      ]),
+      h('div', { class: 'fabao-card' }, [
+        h('b', null, `跨界飛昇節點（目前 L${d.level || 1}）`),
+        h('p', { class: 'note' }, `人界 → 靈界（L987+）：${asc.toLingjie ? '條件達成' : `尚差 ${Math.max(0, 987 - (Number(d.level) || 1))} 級`}`),
+        h('p', { class: 'note' }, `靈界 → 仙界（L2027+）：${asc.toXianjie ? '條件達成' : `尚差 ${Math.max(0, 2027 - (Number(d.level) || 1))} 級`}`),
+      ]),
+      h('h3', { class: 'sub-title' }, '靈／仙界核心劇情線'),
+      lines.length ? h('ul', { class: 'list' }, lines.map((q) => h('li', { class: 'fabao-card compact' }, [
+        h('div', { class: 'card-row' }, [
+          h('span', null, `${q.done ? '✔' : '○'} ${q.name}`),
+          h('span', { class: `tag ${q.done ? 'on' : ''}` }, q.plane === 'xianjie' ? '仙界' : '靈界'),
+        ]),
+      ]))) : empty('暫無劇情線資料。'),
+    ]);
   }
 
   // ---------- 商店 ----------

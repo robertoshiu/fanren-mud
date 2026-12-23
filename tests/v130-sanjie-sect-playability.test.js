@@ -21,11 +21,16 @@ const OVERVIEWS = [
 test('v130 三界 64 派師門：64/64 派 rank1≥1、rank2≥1、專屬 force、≥2 門非基本功武學、≥1 perform、manual、token', () => {
   const w = makeWorld(PURE);
   const S = w.d.sect;
-  const all = S.all();
-  assert.equal(all.length, 65, '三界 64 派（人界 25＋靈界 22＋仙界 17）');
-  assert.equal(all.filter((s) => String(s.id).startsWith('rj-')).length, 26, '人界 26 派');
-  assert.equal(all.filter((s) => String(s.id).startsWith('lj-')).length, 22, '靈界 22 派');
-  assert.equal(all.filter((s) => String(s.id).startsWith('xian-')).length, 17, '仙界 17 派');
+  const allAll = S.all();
+  assert.equal(allAll.length, 111, '三界 111 派（人 34＋靈 38＋仙 39）');
+  assert.equal(allAll.filter((s) => String(s.id).startsWith('rj-')).length, 34, '人界 34 派');
+  assert.equal(allAll.filter((s) => String(s.id).startsWith('lj-')).length, 38, '靈界 38 派');
+  assert.equal(allAll.filter((s) => String(s.id).startsWith('xian-')).length, 39, '仙界 39 派');
+  const all = allAll.filter((s) => !w.protos.has(`${s.id}-master`));
+  assert.equal(all.length, 65, '原三界 65 派（人界 26＋靈界 22＋仙界 17）');
+  assert.equal(all.filter((s) => String(s.id).startsWith('rj-')).length, 26, '原人界 26 派');
+  assert.equal(all.filter((s) => String(s.id).startsWith('lj-')).length, 22, '原靈界 22 派');
+  assert.equal(all.filter((s) => String(s.id).startsWith('xian-')).length, 17, '原仙界 17 派');
 
   // 逐派檢查：先累積所有違規，最後一次硬斷言語意（任何一項缺漏即失敗）。
   const missing = { rank1: [], rank2: [], rankSpawn: [], force: [], forceTaught: [], arts: [], performs: [], manual: [], token: [] };

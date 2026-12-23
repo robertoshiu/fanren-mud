@@ -9,10 +9,10 @@ import { makeWorld, makeClient, goto } from './helpers.js';
 const ROOT = new URL('../', import.meta.url);
 const DIST = new URL('../dist/', import.meta.url);
 
-test('純靈界世界 v2.2：三界 14／13／16 板塊（315＋246＋373＝934 房）／64 門派／234 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
+test('純靈界世界 v2.2：三界 14／13／16 板塊（315＋246＋373＝1,115 房）／64 門派／234 模擬玩家，沒有舊 zone、舊主線或舊武功', () => {
   const w = createWorld({ storage: null });
   assert.equal(w.pureLingjie, true);
-  // v130：純靈界世界開機即掛載三界（靈界 315＋人界 246＋仙界 373＝934 房、43 板塊）；靈界為 14 板塊 315 房。
+  // v130：純靈界世界開機即掛載三界（靈界 315＋人界 246＋仙界 373＝1,115 房、43 板塊）；靈界為 14 板塊 369 房。
   assert.equal(w.rooms.size, 1115);
   assert.equal(w.zones.size, 43);
   assert.equal(w.lingjieRoomCount, 315);
@@ -20,8 +20,8 @@ test('純靈界世界 v2.2：三界 14／13／16 板塊（315＋246＋373＝934 
   assert.equal(w.xianjieRoomCount, 373);
   assert.deepEqual([...w.zones.keys()].filter((z) => z.startsWith('w-lingjie-')), ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-feiling', 'w-lingjie-fengyuan-clans', 'w-lingjie-diyuan', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie', 'w-lingjie-tianling', 'w-lingjie-dajin-sects']);
   assert.deepEqual([...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-')).map((z) => z.rooms.length), [16, 34, 29, 28, 28, 28, 32, 27, 31, 23, 23, 32, 18, 20]);
-  assert.ok(w.d.sim.all().length >= 237);
-  assert.equal(w.d.sim.sects().length, 65);
+  assert.ok(w.d.sim.all().length >= 624);
+  assert.equal(w.d.sim.sects().length, 111);
   for (const room of ['w-lingjie-mortal/border-town', 'w-lingjie-mortal/taiyi-sun-hall', 'w-lingjie-leiming/tianlei-temple', 'w-lingjie-wilds/shenshi-sanctum', 'w-lingjie-mojie/sha-temper-pool']) assert.ok(w.room(room), `v2.1 room ${room}`);
   // 舊座標別名：雷鳴大陸移隸雷鳴板塊、洗靈池移隸魔界邊境板塊、廣寒界遺跡移隸廣寒界板塊，舊 tianyuan id 仍可解析（舊存檔 savedLocation 相容）。
   for (const [from, to] of [
@@ -33,7 +33,7 @@ test('純靈界世界 v2.2：三界 14／13／16 板塊（315＋246＋373＝934 
   assert.equal(w.protos.has('w-xiuzhen/jiemai-dian'), false, '不應有舊修真界地點／NPC');
   assert.equal(w.validate().length, 0, w.validate().join('\n'));
   const skillIds = Object.keys(w.content.skills);
-  assert.equal(skillIds.length, 283, 'v137 純靈界技能表＝v133 280 門＋裂風妖典／萬傀鎮仙陣／九尾天狐魅域術');
+  assert.equal(skillIds.length, 421, 'v137 純靈界技能表＝v133 280 門＋裂風妖典／萬傀鎮仙陣／九尾天狐魅域術');
   for (const id of ['sword', 'force', 'qingyuan-jianjue', 'bixie-shenlei', 'fansheng-zhenmo', 'qingming-zhanmo-jian', 'yuanci-shenguang']) assert.ok(w.content.skills[id], `缺少 ${id}`);
   for (const id of ['wuzi-tongxinmo', 'wuxing-wanfa', 'yinlv-shenshi', 'xueling-dafa', 'huayi-shengong']) assert.equal(w.content.skills[id], undefined, `v2.5 純靈界不應帶入人界／他派藝術 ${id}`);
   for (const id of ['starlight-sword', 'knight-force', 'tianmo-dafa']) assert.equal(w.content.skills[id], undefined, `純靈界不應帶入 ${id}`);
@@ -89,7 +89,7 @@ test('純靈界創角：三界開局（人界／靈界／仙界，1–4），不
     assert.doesNotMatch(text, /星團|究加太陽|格利斯|德爾塔/);
   }
   assert.match(await c.cmd('look'), /靈石|靈界/);
-  assert.ok(w.d.sim.all().length >= 237);
+  assert.ok(w.d.sim.all().length >= 624);
 });
 
 test('獨立單機 JS：VM 沙盒只用 FANREN_LOCAL／fanren-mud: 建角存檔，不碰 FSS_LOCAL', async () => {
@@ -178,7 +178,7 @@ test('dist/fanren-mud.html 是獨立純靈界檔；dist/fss-mud.html 維持原�
   assert.equal(page.includes('core/content/zones/w-xiake.js'), false, '純靈界不嵌舊武俠 zone 模組');
   assert.match(page, /window\.FANREN_LOCAL\s*=/);
   assert.match(page, /fanren-mud:/);
-  // 純靈界內容已含三界 13／14／16 板塊＝1,115 房（人 287＋靈 369＋仙 459）＋65 派師承功法／掌門／秘笈信物＋裝備階梯＋v132 三面板＋v135/v136 六極化身／雙修靈根／身外化身＋v138 雙修 49 池與放飛系統；以純淨字串門禁＋合理體積上限（6MB）把關。
+  // 純靈界內容已含三界 13／14／16 板塊＝1,115 房（人 287＋靈 369＋仙 459）＋111 派師承功法／掌門／秘笈信物＋裝備階梯＋v132 三面板＋v135/v136 六極化身／雙修靈根／身外化身＋v138 雙修 49 池與放飛系統；以純淨字串門禁＋合理體積上限（6MB）把關。
   assert.ok(page.length < 6 * 1024 * 1024, `fanren 單機檔體積應低於 6MB 上限（實際 ${page.length} bytes）`);
   // 原版 fss-mud.html 是 git 追蹤的庫存交付檔，必須保有舊星團，且不含任何本輪靈界資料。
   assert.match(legacy, /星團群俠錄/);
@@ -204,7 +204,7 @@ test('v122 三界星圖登入舞台：Canvas 2D 星穹、三界卡片、續行�
   const html = (await fs.readFile(new URL('../web/fanren.html', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
   const page = (await fs.readFile(new URL('fanren-mud.html', DIST), 'utf8')).replace(/\r\n/g, '\n');
   // 規格 2.1 必要文案與三界規模（人界／靈界／仙界）
-  for (const text of ['凡人修仙・三界星圖', '續行仙途', '13 區 246 房', '14 區 315 房', '16 區 373 房', '43 區・934 房', '人界・凡人初途', '靈界・百族爭鋒', '仙界・真仙問道', '掌天瓶']) {
+  for (const text of ['凡人修仙・三界星圖', '續行仙途', '13 區 287 房', '14 區 369 房', '16 區 459 房', '43 區・1,115 房', '人界・凡人初途', '靈界・百族爭鋒', '仙界・真仙問道', '掌天瓶']) {
     assert.ok(html.includes(text), `fanren.html 應含「${text}」`);
     assert.ok(page.includes(text), `dist 應含「${text}」`);
   }

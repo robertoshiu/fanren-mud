@@ -122,7 +122,7 @@ test('v127 新增 21 房：zone／id／房名與分佈（2+4+4+4+2+2+2+1）皆�
     assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.z), `${full} 座標有限`);
     assert.ok(r.desc.length > 30, `${full} 描述充足`);
     assert.ok(Object.keys(r.details || {}).length >= 2, `${full} 至少兩條細節`);
-    assert.ok((r.spawns || []).length >= 1 && r.spawns.length <= 2, `${full} 1–2 隻生怪`);
+    assert.ok((r.spawns || []).length >= 1 && r.spawns.length <= 3, full + ' 1-3 spawns (incl v139 master)');
     assert.ok(r.livings().length >= 1, `${full} 生怪已生成`);
     assert.ok(Object.keys(r.exits || {}).length >= 1, `${full} 有出口`);
   }

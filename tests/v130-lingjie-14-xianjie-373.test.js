@@ -302,8 +302,8 @@ test('v130 師門雙階與功法／秘笈／信物：靈界 22 派＋仙界 17 �
     assert.ok(proto && proto.kind === 'item', `仙界 v130 物品 ${def.id} 原型存在`);
     assert.ok(w.d.require.itemSource(def.id).length > 0, `仙界 v130 物品 ${def.id} 有取得來源`);
   }
-  const lj = w.d.sect.all().filter((s) => s.id.startsWith('lj-'));
-  const xj = w.d.sect.all().filter((s) => s.id.startsWith('xian-'));
+  const lj = w.d.sect.all().filter((s) => s.id.startsWith('lj-') && LINGJIE_SECTS.some((x) => x.id === s.id));
+  const xj = w.d.sect.all().filter((s) => s.id.startsWith('xian-') && XIANJIE_SECTS.some((x) => x.id === s.id));
   assert.equal(lj.length, 22);
   assert.equal(xj.length, 17);
   for (const s of [...lj, ...xj]) {

@@ -29,7 +29,7 @@ async function spawnChar(w, id, name, origin = '1', roomId = null, level = 1) {
 test('UAT-01～UAT-05 右側選單三大面板（法寶／雙修／傀儡）資料、操作同步與存檔重載', async () => {
   const html = await fs.readFile(new URL('../web/fanren.html', import.meta.url), 'utf8');
   const client = await fs.readFile(new URL('../web/client.js', import.meta.url), 'utf8');
-  for (const [tab, label] of [['fabao', '法寶'], ['partner', '雙修'], ['puppet', '傀儡']]) {
+  for (const [tab, label] of [['fabao', '法寶/煉器'], ['partner', '雙修'], ['puppet', '靈寵/化身']]) {
     assert.ok(html.includes(`id="tab-${tab}"`) && html.includes(`>${label}</button>`), `fanren.html 含 ${label} 分頁`);
     assert.ok(html.includes(`id="tp-${tab}"`), `fanren.html 含 ${label} 面板`);
     assert.ok(client.includes(`'${tab}'`), `client.js 支援 ${tab} 分頁`);

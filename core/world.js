@@ -28,6 +28,7 @@ export class World {
     this.protos = new Map();
     this.zones = new Map();
     this.rooms = new Map();
+    this.pocketRooms = new Map();
     this.roomAliases = new Map();
     this.livings = new Set();
     this.players = new Map();
@@ -151,6 +152,7 @@ export class World {
       if (pure && !String(id).startsWith('lj-')) continue;
       // 靈界家族在首次 install 時惰性註冊到共享 FAMILIES；未載入靈界的世界不應因它們的 home 不在而報錯。
       if (!this.lingjieInstalled && String(id).startsWith('lj-')) continue;
+      if (f.v139 && !this.protos.has(`${id}-master`)) continue;
       if (!this.rooms.has(f.home)) problems.push(`門派 ${id} 的 home ${f.home} 不存在`);
       if (f.force && !skills[f.force]) problems.push(`門派 ${id} 的內功 ${f.force} 不存在`);
       if ((f.ranks || []).length !== 6) problems.push(`門派 ${id} 的稱號要有 6 個`);
@@ -272,7 +274,7 @@ export class World {
   }
 
   room(id) {
-    return this.rooms.get(id) || this.rooms.get(this.roomAliases.get(id)) || null;
+    return this.rooms.get(id) || this.rooms.get(this.roomAliases.get(id)) || this.pocketRooms?.get(id) || null;
   }
 
   // 移除一個活物（死亡、下線）

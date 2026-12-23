@@ -303,6 +303,9 @@ const bodyDaemon = {
 
   findSiteForRoom(room) {
     if (!room) return null;
+    if (room.has?.('pocket') && (room.has?.('temper') || room.has?.('tempering-site'))) {
+      return { id: room.id, name: room.name || '煉器淬體室', plane: 'lingjie', min: 1, mult: 1.25, note: '隨身空間安全淬體密室' };
+    }
     return TEMPER_SITES.find((s) => s.id === room.id || s.id === room.protoId || (s.aliases || []).includes(room.id) || (s.aliases || []).includes(room.protoId)) || null;
   },
 

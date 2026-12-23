@@ -195,7 +195,7 @@ test('v124 仙界 56 門功法與 17 勢力接入技能／門派 daemon：skills
     void entry.items;
   }
   const xianSects = w.d.sect.all().filter((s) => s.id.startsWith('xian-'));
-  assert.equal(xianSects.length, 17);
+  assert.equal(xianSects.length, 39);
   assert.ok(w.d.sect.worlds().some((x) => x.world === '凡人修仙傳・仙界篇'));
   assert.ok(w.d.sect.get('xian-lengyan').masters.some((m) => m.id === 'w-xianjie-linghuan/lengyan-laozu'));
   assert.ok(w.d.sect.get('xian-zhulong').masters.some((m) => m.id === 'w-xianjie-beihan/bailiyan'));

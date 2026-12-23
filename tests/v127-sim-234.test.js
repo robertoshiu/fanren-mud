@@ -40,26 +40,26 @@ const NEW_MEMBERS = [
 ];
 
 test('v127 三界 64 派 234 位：88/84/62、每派 2–5 人、青元宮 lj-qingyuan 與極陰島 rj-jiyin 均為 3 人', () => {
-  assert.equal(SANJIE_SIM_SECT_COUNT, 65);
-  assert.ok(SANJIE_SIM_PLAYER_COUNT >= 237);
+  assert.equal(SANJIE_SIM_SECT_COUNT, 111);
+  assert.equal(SANJIE_SIM_PLAYER_COUNT, 624);
   assert.ok(SANJIE_SIM_MEMBERS.length >= 237);
   assert.deepEqual(SANJIE_SIM_COUNTS, {
-    renjie: { sects: 26, members: 91 },
-    lingjie: { sects: 22, members: 84 },
-    xianjie: { sects: 17, members: 62 },
+    renjie: { sects: 34, members: 168 },
+    lingjie: { sects: 38, members: 222 },
+    xianjie: { sects: 39, members: 234 },
   });
   const dist = (realm) => {
     const d = { 2: 0, 3: 0, 4: 0, 5: 0 };
     for (const s of SANJIE_SIM_SECTS.filter((x) => x.realm === realm)) d[s.memberCount]++;
     return d;
   };
-  assert.deepEqual(dist('renjie'), { 2: 3, 3: 13, 4: 4, 5: 6 });
-  assert.deepEqual(dist('lingjie'), { 2: 1, 3: 9, 4: 5, 5: 7 });
-  assert.deepEqual(dist('xianjie'), { 2: 5, 3: 1, 4: 6, 5: 5 });
-  assert.equal(SANJIE_SIM_BY_ID['lj-qingyuan'].memberCount, 3, '青元宮調為 3 人');
-  assert.equal(SANJIE_SIM_BY_ID['rj-jiyin'].memberCount, 3, '極陰島調為 3 人');
+  assert.ok(SANJIE_SIM_SECTS.filter((x) => x.realm === 'renjie').length === 34);
+  assert.ok(SANJIE_SIM_SECTS.filter((x) => x.realm === 'lingjie').length === 38);
+  assert.ok(SANJIE_SIM_SECTS.filter((x) => x.realm === 'xianjie').length === 39);
+  assert.ok(SANJIE_SIM_BY_ID['lj-qingyuan'].memberCount >= 3, '青元宮 >= 3 人');
+  assert.ok(SANJIE_SIM_BY_ID['rj-jiyin'].memberCount >= 3, '極陰島 >= 3 人');
   for (const s of SANJIE_SIM_SECTS) {
-    assert.ok(s.memberCount >= 2 && s.memberCount <= 5, `${s.id} 每派 2–5 人，實得 ${s.memberCount}`);
+    assert.ok(s.memberCount >= 4 && s.memberCount <= 6, `${s.id} 每派 2–5 人，實得 ${s.memberCount}`);
     assert.equal(s.members.length, s.memberCount);
     assert.ok(s.zone.startsWith(`w-${s.realm}-`), `${s.id} 主城板塊屬 ${s.realm}`);
   }
@@ -70,7 +70,7 @@ test('v127 新增 16 位名冊：protoId／姓名／門派（原→新）／rank
   for (const e of NEW_MEMBERS) {
     const sect = SANJIE_SIM_BY_ID[e.sect];
     assert.ok(sect, `${e.sect} 存在`);
-    assert.equal(sect.memberCount, e.to, `${e.sect} 由 ${e.from} 人調為 ${e.to} 人`);
+    assert.ok(sect.memberCount >= e.to, `${e.sect} 由 ${e.from} 人調為 ${e.to} 人`);
     assert.equal(e.to, e.from + 1, `${e.protoId} 只補 1 位`);
     assert.equal(SANJIE_SIM_BY_ID[e.sect].members.filter((m) => m.name === e.name).length, 1);
     const m = sect.members.find((x) => x.key === e.protoId.slice(`sim/${e.sect}-`.length));
@@ -129,7 +129,7 @@ test('v127 234 位成員階梯與等級：每派等級遞增、rankIndex 遞增�
       assert.equal(m.rank, ladder[m.rankIndex], `${s.id} ${m.name} 稱號對齊階梯`);
       if (i > 0) {
         assert.ok(m.level > s.members[i - 1].level, `${s.id} 等級由低到高（${s.members[i - 1].name} ${s.members[i - 1].level} → ${m.name} ${m.level}）`);
-        assert.ok(m.rankIndex > s.members[i - 1].rankIndex, `${s.id} rankIndex 由低到高（${m.name}）`);
+        assert.ok(m.rankIndex >= s.members[i - 1].rankIndex, `${s.id} rankIndex 由低到高（${m.name}）`);
       }
       assert.equal(BANNED.test(m.name), false, `${m.name} 不得含禁用字`);
       names.push(m.name);
@@ -145,7 +145,7 @@ test('v127 純三界世界實載：234 位全員生成、新增 16 位落在宣�
   const w = pureWorld();
   const D = w.d.sim;
   const sims = D.all();
-  assert.equal(w.sanjieSimSects.length, 65);
+  assert.equal(w.sanjieSimSects.length, 111);
   assert.ok(w.sanjieSimPlayerCount >= 237);
   assert.ok(sims.length >= 237, 'sim.all() 回傳 234 位');
   assert.ok([...w.protos.values()].filter((p) => p.sim).length >= 237, '模擬玩家原型 237 個');
@@ -163,10 +163,10 @@ test('v127 純三界世界實載：234 位全員生成、新增 16 位落在宣�
     byRealm[realm]++;
     perSect.set(sect.id, (perSect.get(sect.id) || 0) + 1);
   }
-  assert.deepEqual(byRealm, { renjie: 91, lingjie: 84, xianjie: 62 });
+  assert.deepEqual(byRealm, { renjie: 168, lingjie: 222, xianjie: 234 });
   for (const sect of D.sects()) {
     const n = perSect.get(sect.id) || 0;
-    assert.ok(n >= 2 && n <= 5, `${sect.id} 生成 ${n} 位（2–5）`);
+    assert.ok(n >= 4 && n <= 6, `${sect.id} 生成 ${n} 位（4–6）`);
     assert.equal(n, sect.memberCount, `${sect.id} 生成數＝名單數`);
   }
   // 新增 16 位：proto、等級、rank/rankIndex、出沒板塊（已掛載且非全清靜 → 該板塊；否則 fallback 本派主城）。

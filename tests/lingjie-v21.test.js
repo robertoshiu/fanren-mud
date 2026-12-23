@@ -20,9 +20,9 @@ const quotas = { 'w-lingjie-mortal': 16, 'w-lingjie-tianyuan': 24, 'w-lingjie-fe
   const w = pureWorld();
   const simLevels = w.d.sim.all().map((l) => l.level);
   const pyramid = (lo, hi) => simLevels.filter((L) => L >= lo && L <= hi).length;
-  assert.deepEqual([pyramid(5, 458), pyramid(459, 986), pyramid(987, 1368), pyramid(1369, 2010), pyramid(2050, 4480)], [63, 73, 20, 17, 62], 'v133 三界 237 位模擬玩家等級金字塔');
+  assert.deepEqual([pyramid(5, 458), pyramid(459, 986), pyramid(987, 1368), pyramid(1369, 2026), pyramid(2027, 4550)], [87,125,80,98,234], 'v139 三界 624 位模擬玩家等級金字塔');
   assert.equal(Math.min(...simLevels), 5);
-  assert.equal(Math.max(...simLevels), 4480);
+  assert.equal(Math.max(...simLevels), 4490);
 assert.equal(w.rooms.size, 1115, '三界預載');
   assert.deepEqual([...w.zones.keys()].filter((k) => k.startsWith('w-lingjie-')), Object.keys(quotas));
   assert.equal(w.validate().length, 0, w.validate().join('\n'));

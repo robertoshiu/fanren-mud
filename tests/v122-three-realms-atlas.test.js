@@ -17,7 +17,7 @@ const mk = async (w, id, name, origin = '4') => {
   return c;
 };
 
-test('v122/v130 人界 13 板塊 2D 羅盤：原著名稱／中心座標／246 房配額、板塊內 x/y 雙向展開（非單軸）、validate 乾淨', () => {
+test('v122/v130 人界 13 板塊 2D 羅盤：原著名稱／中心座標／287 房配額、板塊內 x/y 雙向展開（非單軸）、validate 乾淨', () => {
   assert.equal(RENJIE_ROOM_COUNT, 246);
   assert.equal(RENJIE_ZONE_IDS.length, 13);
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.name), [
@@ -74,7 +74,7 @@ test('v122/v130 人界 13 板塊 2D 羅盤：原著名稱／中心座標／246 �
   assert.ok(w.room('w-renjie-kunwu/kunwu-zhenmo-tower-1').exits.down, '鎮魔塔垂直 down');
 });
 
-test('v122/v130 仙界十六大板塊 373 房：中土為心・黑風海域獨立・五異界秘境掛載，規模大於靈界 315 與人界 246', () => {
+test('v122/v130 仙界十六大板塊 459 房：中土為心・黑風海域獨立・五異界秘境掛載，規模大於靈界 315 與人界 246', () => {
   assert.equal(XIANJIE_ZONE_IDS.length, 16);
   assert.equal(XIANJIE_ROOM_COUNT, 373);
   assert.equal(XIANJIE_ZONE_DEFS.length, 16);
@@ -144,8 +144,8 @@ test('v122 world-map：三界座標拓撲檢核通過（無孤立房、出口／
   const otherErrors = audit.errors.filter((e) => !e.startsWith('不可達：'));
   assert.deepEqual(otherErrors, [], `不可達以外的星圖檢核錯誤：${otherErrors.slice(0, 5).join('；')}`);
   assert.equal(audit.ok, unreachable.length === 0, 'audit.ok 只在無不可達房時為 true');
-  assert.equal(audit.realms.lingjie.reachable, 369, '靈界 315 房自 border-town 全員可達');
-  assert.equal(audit.realms.xianjie.reachable, 459, '仙界 373 房自 luopo-valley 全員可達');
+  assert.equal(audit.realms.lingjie.reachable, 369, '靈界 369 房自 border-town 全員可達');
+  assert.equal(audit.realms.xianjie.reachable, 459, '仙界 459 房自 luopo-valley 全員可達');
   assert.equal(audit.realms.lingjie.overlaps, 0, '靈界 14 板塊跨區座標 0 重疊');
   assert.equal(audit.realms.xianjie.overlaps, 0, '仙界 16 板塊跨區座標 0 重疊');
   assert.equal(audit.realms.renjie.reachable, 287, `人界可達 ${audit.realms.renjie.reachable}/246`);
@@ -285,9 +285,9 @@ test('v122 指令：map atlas／renjie／lingjie／xianjie／zone／world／chec
 test('v122 登入畫面與 session：三界星圖文案、三界卡片（人界／靈界／仙界）、續行仙途橫幅、reset 保留帳號重選三界', async () => {
   const html = await fs.readFile(new URL('../web/fanren.html', import.meta.url), 'utf8');
   assert.match(html, /凡人修仙・三界星圖/);
-  assert.match(html, /上〈仙界〉16 板塊 373 房/);
-  assert.match(html, /中〈靈界〉14 板塊 315 房/);
-  assert.match(html, /下〈人界〉13 板塊 246 房 2D 羅盤/);
+  assert.match(html, /上〈仙界〉16 板塊 459 房/);
+  assert.match(html, /中〈靈界〉14 板塊 369 房/);
+  assert.match(html, /下〈人界〉13 板塊 287 房 2D 羅盤/);
   assert.match(html, /id="save-continue-banner"/);
   assert.match(html, /續行仙途/);
   assert.match(html, /id="reset-dialog"/);
@@ -301,9 +301,9 @@ test('v122 登入畫面與 session：三界星圖文案、三界卡片（人界�
   const menu = await c.cmd('y');
   assert.match(menu, /凡人修仙・三界星圖/);
   assert.match(menu, /三界開局（人界／靈界／仙界）/);
-  assert.match(menu, /仙界 16 板塊 373 房/);
-  assert.match(menu, /人界 13 板塊 246 房 2D 羅盤/);
-  assert.match(menu, /靈界 14 板塊 315 房/);
+  assert.match(menu, /仙界 16 板塊 459 房/);
+  assert.match(menu, /人界 13 板塊 287 房 2D 羅盤/);
+  assert.match(menu, /靈界 14 板塊 369 房/);
   assert.match(menu, /請輸入 1–4/);
   assert.match(await c.cmd('4 wind'), /仙界篇開局完成|L2027/);
   assert.equal(c.player.origin, 'fanren-xianjie');

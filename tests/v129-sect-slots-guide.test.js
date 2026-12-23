@@ -46,7 +46,7 @@ test('v129 純三界：totalSlots()＝11（人界 4＋靈界 4＋仙界 3）；�
   const S = pure.d.sect;
   assert.deepEqual(S.worlds().map((wg) => wg.world), [RENJIE_WORLD_REGION, LINGJIE_WORLD_REGION, XIANJIE_WORLD_REGION]);
   assert.deepEqual(S.worlds().map((wg) => wg.limit), [4, 4, 3]);
-  assert.deepEqual(S.worlds().map((wg) => wg.sects.length), [26, 22, 17]);
+  assert.deepEqual(S.worlds().map((wg) => wg.sects.length), [34, 38, 39]);
   assert.equal(S.totalSlots(), 11);
   const shared = makeWorld();
   assert.equal(shared.d.sect.totalSlots(), 13, '舊共享世界（未載靈界）維持 13');
@@ -226,14 +226,14 @@ test('v129 guide renjie／xianjie／sects：人界 11 區 25 派六章、仙界 
 
   // guide sects：依當前位面顯示該界師門；sects all 看三界 64 派總覽。
   const sectsRen = strip(await cRen.cmd('guide sects'));
-  assert.match(sectsRen, /人界篇 \d+ 區 26 派師門一覽（同一世界最多拜 4 門）/);
+  assert.match(sectsRen, /人界篇 \d+ 區 34 派師門一覽（同一世界最多拜 4 門）/);
   assert.match(sectsRen, /黃楓谷（rj-huangfeng）/);
   assert.doesNotMatch(sectsRen, /天淵外門|冷焰宗/);
   const sectsLing = strip(await cLing.cmd('guide sects'));
   assert.match(sectsLing, /22 大拜師勢力/);
   assert.match(sectsLing, /天淵外門/);
   const sectsXian = strip(await cXian.cmd('guide sects'));
-  assert.match(sectsXian, /仙界篇 16 區 17 勢力師門一覽（同一世界最多拜 3 門）/);
+  assert.match(sectsXian, /仙界篇 16 區 39 勢力師門一覽（同一世界最多拜 3 門）/);
   assert.match(sectsXian, /冷焰宗（xian-lengyan）/);
   assert.match(sectsXian, /無常盟（xian-wuchang）/);
   assert.doesNotMatch(sectsXian, /天淵外門|黃楓谷/);

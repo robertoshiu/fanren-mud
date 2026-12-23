@@ -197,7 +197,7 @@ export default {
       if (!s.roster[cid] || !rel || typeof rel !== 'object') continue;
       newReleased[cid] = {
         id: cid,
-        mode: rel.mode === 'roam' ? 'roam' : 'station',
+        mode: rel.mode === 'roam' ? 'roam' : rel.mode === 'pocket' ? 'pocket' : 'station',
         roomId: rel.roomId || PARTNER_WOMAN_BY_ID[cid]?.room || '',
         homeRoom: rel.homeRoom || PARTNER_WOMAN_BY_ID[cid]?.room || '',
         stepCount: Number(rel.stepCount) || 0,
@@ -421,9 +421,9 @@ export default {
       if (!def || !rec) continue;
       const isActive = activeSet.has(id);
       const rel = !isActive ? releasedMap[id] : null;
-      const targetRoom = isActive ? room : (w.rooms.get(rel?.roomId) || room);
+      const targetRoom = isActive ? room : (w.room?.(rel?.roomId) || w.rooms.get(rel?.roomId) || room);
       const nm = baseName(def.name);
-      const disp = rel ? `${nm}〔${rel.mode === 'roam' ? '漫遊' : '駐守'}〕` : `${nm}`;
+      const disp = rel ? `${nm}〔${rel.mode === 'roam' ? '漫遊' : rel.mode === 'pocket' ? '空間' : '駐守'}〕` : `${nm}`;
       let npc = p.partnerNpcs.find((x) => x.partnerId === id);
       if (!npc) {
         npc = new Npc(w, {
@@ -432,7 +432,7 @@ export default {
           gender: 'female', level: rec.level || def.level,
           flags: ['nosave', 'nokill', 'companion'],
           desc: rel
-            ? `${p.name}的放飛道侶・${nm}（${rel.mode === 'roam' ? '遊歷採集中' : '洞府駐守中'}，${def.title || '道侶'}）。`
+            ? `${p.name}的放飛道侶・${nm}（${rel.mode === 'roam' ? '遊歷採集中' : rel.mode === 'pocket' ? '隨身空間靜修中' : '洞府駐守中'}，${def.title || '道侶'}）。`
             : `${p.name}的雙修道侶・${nm}（${def.title || '道侶'}）。`,
         });
         npc.isPartner = true;
@@ -581,16 +581,28 @@ export default {
     return MO_SISTERS_IDS.every((id) => !!s.roster[id]);
   },
 
-  // ── 雙修放飛系統（released 與 active／bench 三態互斥）──
+  // ── 雙修放飛系統（released 與 active／bench 三態互斥；支援 pocket／station／roam）──
   releasePartner(p, ref = '', modeRaw = 'station', here = false) {
     const s = this.ensure(p);
     if (!s) return { ok: false, error: '只有修士本人能放飛道侶。' };
     const w = resolvePartnerWoman(ref, p);
     if (!w || !s.roster[w.id]) return { ok: false, error: `尚未收錄「${ref}」。` };
-    const isRoam = /^(roam|漫遊|漫游|遊歷|游历)$/i.test(String(modeRaw || ''));
-    const mode = isRoam ? 'roam' : 'station';
-    const curRoom = p.room?.()?.id || w.room;
-    const roomId = isRoam ? curRoom : (here ? curRoom : (this.world?.rooms?.has(w.room) ? w.room : curRoom));
+    const isPocket = /^(pocket|空間|空间|洞天|芥子|花枝)$/i.test(String(modeRaw || ''));
+    const isRoam = !isPocket && /^(roam|漫遊|漫游|遊歷|游历)$/i.test(String(modeRaw || ''));
+    const mode = isPocket ? 'pocket' : isRoam ? 'roam' : 'station';
+    let roomId;
+    if (isPocket) {
+      const PK = this.world?.d?.pocket;
+      const stInfo = PK?.stageInfo?.(p);
+      if (!PK || !stInfo || stInfo.stage <= 0) {
+        return { ok: false, error: '尚未解鎖隨身空間：需築基期（L230+）且修成《顛鳳培元功》或執行 pocket open（或煉化花枝洞天法寶胚）。' };
+      }
+      PK.installRooms?.();
+      roomId = stInfo.partnerHome || stInfo.mainRoom;
+    } else {
+      const curRoom = p.room?.()?.id || w.room;
+      roomId = isRoam ? curRoom : (here ? curRoom : (this.world?.rooms?.has(w.room) ? w.room : curRoom));
+    }
     s.active = s.active.filter((id) => id !== w.id);
     s.bench = s.bench.filter((id) => id !== w.id);
     const prevLoot = Array.isArray(s.released[w.id]?.pendingLoot) ? s.released[w.id].pendingLoot : [];
@@ -600,11 +612,14 @@ export default {
     };
     this.syncEntities(p);
     this.world?.d?.ui?.push?.(p, 'partner');
+    this.world?.d?.ui?.push?.(p, 'pocket');
     this.world?.d?.login?.sendRoom?.(p);
-    const rName = this.world?.rooms?.get(roomId)?.name || roomId;
-    const msg = isRoam
-      ? `已放飛【${baseName(w.name)}】開啟自由漫遊（起點：${rName}），期間每回合維持 15% 遠距心印反哺，並會沿同界雙向出口遊歷採集靈物。\n`
-      : `已將【${baseName(w.name)}】放飛駐守於【${rName}】（${roomId}），維持 15% 遠距心印反哺；與其同房打坐額外 +5% 洞府靈氣加成。\n`;
+    const rName = this.world?.room?.(roomId)?.name || this.world?.rooms?.get(roomId)?.name || roomId;
+    const msg = isPocket
+      ? `已將【${baseName(w.name)}】放飛至隨身空間・【${rName}】，將於空間內自在走動、照料靈藥並定期產出靈草（維持 15% 遠距心印反哺，裝備全保留）。\n`
+      : isRoam
+        ? `已放飛【${baseName(w.name)}】開啟自由漫遊（起點：${rName}），期間每回合維持 15% 遠距心印反哺，並會沿同界雙向出口遊歷採集靈物。\n`
+        : `已將【${baseName(w.name)}】放飛駐守於【${rName}】（${roomId}），維持 15% 遠距心印反哺；與其同房打坐額外 +5% 洞府靈氣加成。\n`;
     return { ok: true, id: w.id, mode, roomId, msg };
   },
 
@@ -624,6 +639,7 @@ export default {
     }
     this.syncEntities(p);
     this.world?.d?.ui?.push?.(p, 'partner');
+    this.world?.d?.ui?.push?.(p, 'pocket');
     this.world?.d?.login?.sendRoom?.(p);
     const msg = `已召回【${baseName(w.name)}】，歸入${dest === 'active' ? `隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）` : '後備欄（背景被動 30%）'}。\n`;
     return { ok: true, id: w.id, dest, msg };
@@ -633,7 +649,7 @@ export default {
     const s = this.ensure(p);
     if (!s) return '只有修士本人能查詢放飛道侶。\n';
     const ids = Object.keys(s.released || {});
-    if (!ids.length) return '目前沒有放飛中的道侶。可用 partner release <女角> station [here] 或 roam 放飛。\n';
+    if (!ids.length) return '目前沒有放飛中的道侶。可用 partner release <女角> pocket|station [here]|roam 放飛。\n';
     let targetIds = ids;
     if (ref && String(ref).trim()) {
       const w = resolvePartnerWoman(ref, p);
@@ -644,9 +660,10 @@ export default {
     for (const id of targetIds) {
       const rel = s.released[id];
       const def = PARTNER_WOMAN_BY_ID[id];
-      const rm = this.world?.rooms?.get(rel.roomId);
+      const rm = this.world?.room?.(rel.roomId) || this.world?.rooms?.get(rel.roomId);
       const lootCount = (rel.pendingLoot || []).reduce((acc, x) => acc + (Number(x.qty) || 1), 0);
-      lines.push(`  ・【${baseName(def?.name || id)}】模式：${rel.mode === 'roam' ? '漫遊採集' : '駐地守候'}｜所在：${rm?.name || rel.roomId}（${rel.roomId}）｜已遊歷 ${rel.stepCount || 0} 步｜待領戰利：${lootCount} 件`);
+      const mLabel = rel.mode === 'roam' ? '漫遊採集' : rel.mode === 'pocket' ? '空間靜修' : '駐地守候';
+      lines.push(`  ・【${baseName(def?.name || id)}】模式：${mLabel}｜所在：${rm?.name || rel.roomId}（${rel.roomId}）｜已遊歷 ${rel.stepCount || 0} 步｜待領戰利：${lootCount} 件`);
     }
     return lines.join('\n') + '\n';
   },
@@ -682,6 +699,7 @@ export default {
     }
     if (!collected.length) return { ok: false, error: '放飛道侶暫無可領取的採集物品。' };
     this.world?.d?.ui?.push?.(p, 'partner');
+    this.world?.d?.ui?.push?.(p, 'pocket');
     this.world?.d?.ui?.push?.(p, 'inv');
     const msg = `已領取放飛道侶帶回的戰利品（共 ${collected.length} 件）：${collected.slice(0, 12).join('、')}${collected.length > 12 ? '…' : ''}。\n`;
     return { ok: true, count: collected.length, items: collected, msg };
@@ -724,10 +742,28 @@ export default {
     const force = !!opts.force;
     let moved = 0;
     for (const [id, rel] of Object.entries(s.released || {})) {
-      if (rel.mode !== 'roam') continue;
+      if (rel.mode !== 'roam' && rel.mode !== 'pocket') continue;
       rel.tickCount = (Number(rel.tickCount) || 0) + 1;
       if (!force && rel.tickCount < PARTNER_ROAM_INTERVAL_TICKS) continue;
       rel.tickCount = 0;
+      if (rel.mode === 'pocket') {
+        const unlocked = (w.d?.pocket?.unlockedRooms?.(p) || []).map((r) => r.id);
+        if (!unlocked.length) continue;
+        const others = unlocked.filter((rid) => rid !== rel.roomId);
+        const nextId = others.length ? others[Math.floor(Math.random() * others.length)] : rel.roomId;
+        rel.roomId = nextId;
+        rel.stepCount = (Number(rel.stepCount) || 0) + 1;
+        moved++;
+        const totalLoot = (rel.pendingLoot || []).reduce((acc, x) => acc + (Number(x.qty) || 1), 0);
+        if (totalLoot < 10 && (force || Math.random() < 0.45)) {
+          rel.pendingLoot ||= [];
+          rel.pendingLoot.push(this._pickRoamLoot('w-lingjie-'));
+        }
+        const npc = (p.partnerNpcs || []).find((x) => x.partnerId === id);
+        const nextRoom = w.room?.(nextId);
+        if (npc && nextRoom) npc.moveTo(nextRoom);
+        continue;
+      }
       const cur = w.rooms.get(rel.roomId);
       if (!cur) continue;
       const planePrefix = this._planePrefixOfRoom(rel.roomId);

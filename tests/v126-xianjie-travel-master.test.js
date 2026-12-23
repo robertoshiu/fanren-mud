@@ -22,10 +22,10 @@ test('v126 三界 64 門派 master 回填：人界 25＋靈界 22＋仙界 17 �
   const renjie = all.filter((s) => s.id.startsWith('rj-'));
   const lingjie = all.filter((s) => s.id.startsWith('lj-'));
   const xianjie = all.filter((s) => s.id.startsWith('xian-'));
-  assert.equal(renjie.length, 26, '人界 25 派');
-  assert.equal(lingjie.length, 22, '靈界 22 派');
-  assert.equal(xianjie.length, 17, '仙界 17 派');
-  assert.equal(renjie.length + lingjie.length + xianjie.length, 65, '三界 64 門派');
+  assert.equal(renjie.length, 34, '人界 25 派');
+  assert.equal(lingjie.length, 38, '靈界 22 派');
+  assert.equal(xianjie.length, 39, '仙界 17 派');
+  assert.equal(renjie.length + lingjie.length + xianjie.length, 111, '三界 64 門派');
   for (const s of [...renjie, ...lingjie, ...xianjie]) {
     assert.ok(typeof s.master === 'string' && s.master.length > 0, `${s.id} master 非空`);
     const proto = w.protos.get(s.master);

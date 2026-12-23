@@ -49,7 +49,7 @@ test('UAT-C02 天南「太真門」與大晉「太一門」拆分驗證（人界
   const fams = new Set(masters.map((m) => m.master.family));
   assert.equal(RENJIE_SECTS.length, 26, '人界應為 26 派');
   assert.equal(XIANJIE_SECTS.length, 17, '仙界應為 17 派');
-  assert.equal(fams.size, 65, '三界合計應為 65 派');
+  assert.equal(fams.size, 111, '三界合計應為 111 派（原 65＋v139 46）');
 
   const c = await mkChar(w, 'uatctwo', '雙門查驗');
   const p = c.player;

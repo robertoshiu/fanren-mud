@@ -147,7 +147,7 @@ test('v130 裝備階梯表：人界 T1–T5＋仙界 X1–X5 共 10 階 100 件�
 test('v130 234 位模擬玩家自動配裝：無 common 裝備，武器傷害／防具 ac 落入位面等級區間，drops 含裝備與位面丹藥', () => {
   const w = pureWorld();
   const sims = w.d.sim.all();
-  assert.equal(sims.length, 237, '三界 234 位模擬玩家');
+  assert.equal(sims.length, 624, '三界 234 位模擬玩家');
   const D = w.d.sim;
   const stats = { renjie: 0, lingjie: 0, xianjie: 0 };
   for (const s of sims) {
@@ -200,7 +200,7 @@ test('v130 234 位模擬玩家自動配裝：無 common 裝備，武器傷害／
     }
     stats[plane]++;
   }
-  assert.deepEqual(stats, { renjie: 91, lingjie: 84, xianjie: 62 }, '三界模擬玩家 88／84／62');
+  assert.deepEqual(stats, { renjie: 168, lingjie: 222, xianjie: 234 }, '三界模擬玩家 88／84／62');
 });
 
 test('v130 三界非模擬戰鬥 NPC：0 無效 protoId、無 common 武器／防具缺口，仙界缺 drops 全部補齊，冪等', () => {

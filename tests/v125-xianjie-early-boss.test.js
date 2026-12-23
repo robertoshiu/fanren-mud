@@ -347,6 +347,6 @@ test('v125 仙界 17 門派 FAMILIES 補 master 欄位（師尊 id／名／房�
   assert.equal(bailiyan.master.minExp, 5000);
   assert.ok(zhulong.rank2.some((m) => m.id === 'w-xianjie-beihan/bailiyan'), '燭龍道 rank2 含百里炎');
   const xianSects = w.d.sect.all().filter((s) => s.id.startsWith('xian-'));
-  assert.equal(xianSects.length, 17);
+  assert.equal(xianSects.length, 39);
   for (const s of xianSects) assert.ok(s.rank1.length >= 1, `${s.id} w.d.sect.all() rank1 有師尊`);
 });
