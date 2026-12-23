@@ -90,6 +90,8 @@ function applyLinks(w) {
     const a = w.room(l.a);
     const b = w.room(l.b);
     if (!a || !b) continue;
+    // v134 已把這條路改成跨區傳送：建立角色時會重跑本層，不可再補回步行出口
+    if ((a.portals || []).some((p) => p.to === b.id)) continue;
     if (!a.exits[l.dir]) { a.exits[l.dir] = b.id; added++; }
     if (!b.exits[l.back]) { b.exits[l.back] = a.id; added++; }
   }
