@@ -197,7 +197,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 .fill.neili { background: linear-gradient(90deg, #2a7a6e, #7fdbff); }
 .fill.food { background: linear-gradient(90deg, #7a5a1e, #e6c36a); }
 .fill.water { background: linear-gradient(90deg, #1e5a7a, #5cc8ff); }
-.fill.舊靈械 { background: linear-gradient(90deg, #6a6a7a, #ffffff); }
+.fill.mh { background: linear-gradient(90deg, #6a6a7a, #ffffff); }
 .fill.body { background: linear-gradient(90deg, #7a4d20, #f0b45a); }
 .mini-bar.body { border-color: #4d3a1d; }
 .mini-bar.body .fill.body { background: linear-gradient(90deg, #8a5424, #ffd27a); }
@@ -2298,6 +2298,7 @@ __defs["core/fanren-index.js"] = function (__exports, __require) {
 // 與共用核心 core/index.js 徹底分離：不載入舊 LEGACY 靈界／人界 zone，也不註冊舊識、舊靈械 傀儡、
 // 會盟、陰陽師靈寵、舊武道、舊卷履歷、試煉塔、鏢局、打工轉職、附魔、陣法、開鎖等舊世界模組。
 // 只註冊靈界修仙真正需要的引擎、daemon 與指令。
+const { migrateLeakedNames } = __require("core/save-migrate.js");
 const { World, syncAllMasterBasicSkills } = __require("core/world.js");
 const { Session } = __require("core/session.js");
 const { pureLingjieContent, PURE_LINGJIE_ITEMS } = __require("core/pure-content.js");
@@ -2368,9 +2369,9 @@ const bodyCmds = __require("core/commands/body.js").default;
 const sectCmds = __require("core/commands/sect.js").default;
 
 // 共享指令檔仍含舊世界指令（供 fanren-mud 共用核心使用）；純靈界入口在註冊時整批排除，
-// 讓 legacyCompanion／attend／board／legacyClan 等不存在、也無法從純靈界介面呼叫。
+// 讓 fatima／attend／board／nation 等不存在、也無法從純靈界介面呼叫。
 const PURE_BLOCKED_CMDS = new Set([
-  'enhance', 'legacyCompanion', 'attend', 'board', 'disembark', 'fire', '舊靈械buy', 'refit', 'resonance', 'legacyClan', 'claim',
+  'enhance', 'fatima', 'attend', 'board', 'disembark', 'fire', 'mhbuy', 'refit', 'resonance', 'nation', 'claim',
   'ranking', 'fly', 'recall',
   // S-08：單機版沒有其他真人玩家，多人指令一律不註冊（結侶走 S-01 的 propose／dualcult）。
   'team', 'tsay', 'tell', 'reply', 'friend', 'swear', 'propose', 'accept', 'divorce', 'who', 'wizlist', 'finger',
@@ -2408,11 +2409,11 @@ const PURE_BLOCKED_ALIASES = new Set(['傳送陣']);
 function createWorld(opts = {}) {
   const w = new World(opts);
   w.pureLingjie = true;
-  // 純靈界只使用靈潮天象；舊版純靈界設定若帶 legacyTide 參數也一併移除。
-  delete w.config.legacyTideEveryMin;
-  delete w.config.legacyTideLastMin;
-  delete w.state.legacyTide;
-  delete w.state.legacyClan;
+  // 純靈界只使用靈潮天象；舊版純靈界設定若帶 comet 參數也一併移除。
+  delete w.config.cometEveryMin;
+  delete w.config.cometLastMin;
+  delete w.state.comet;
+  delete w.state.nations;
   delete w.state.nextNation;
   delete w.state.kensei;
   w.state.lingchao ??= null;
@@ -2468,11 +2469,11 @@ function createWorld(opts = {}) {
 
 async function restoreState(w) {
   const s = await w.storage.loadState();
-  if (s) Object.assign(w.state, s);
+  if (s) Object.assign(w.state, migrateLeakedNames(s));
   if (!w.state.epoch) w.state.epoch = Date.now();
-  // 純靈界沒有靈界靈潮與會盟；舊版純靈界存檔殘留 state.legacyTide／legacyClan 一律忽略。
-  delete w.state.legacyTide;
-  delete w.state.legacyClan;
+  // 純靈界沒有靈界靈潮與會盟；舊版純靈界存檔殘留 state.comet／nations 一律忽略。
+  delete w.state.comet;
+  delete w.state.nations;
   if (w.state.lingchao?.active === undefined) w.state.lingchao = null;
 }
 
@@ -2482,6 +2483,68 @@ Object.defineProperty(__exports, "createWorld", { enumerable: true, get: () => c
 Object.defineProperty(__exports, "restoreState", { enumerable: true, get: () => restoreState });
 Object.defineProperty(__exports, "World", { enumerable: true, get: () => World });
 Object.defineProperty(__exports, "Session", { enumerable: true, get: () => Session });
+};
+__defs["core/save-migrate.js"] = function (__exports, __require) {
+// 舊版單檔（v155 以前）打包時用全域字串取代清舊詞，連識別字與功法／物品 id 一起改掉並寫進了存檔。
+// 打包器現在只改中文顯示字串；載入存檔時把外流的名稱改回原名，兩種版本的存檔才會一致（A-02）。
+
+// 當時的取代規則（順序一致）。
+const OLD_RULES = [
+  [/fatima/gi, 'legacyCompanion'], [/mecha(?![a-z])/gi, 'legacyArmor'], [/mech(?![a-z])/gi, 'legacyArmor'],
+  [/shikigami/gi, 'legacySpirit'], [/wuxia/gi, 'legacyMartial'], [/weilu/gi, 'legacyResume'], [/comet/gi, 'legacyTide'],
+  [/\bnations?\b/gi, 'legacyClan'], [/mh/gi, '舊靈械'],
+  [/wuxing-wanfa/g, 'legacyFiveArt'], [/yuling-qushou/g, 'legacyBeastArt'], [/lingchong-peiyu/g, 'legacyBugArt'],
+  [/xueling-dafa/g, 'legacyBloodArt'], [/yinlv-shenshi/g, 'legacySoundArt'], [/moyan-zhenhuo/g, 'legacyFlameArt'],
+  [/huayi-shengong/g, 'legacyWillArt'], [/liuji-zhenmo/g, 'legacySixArt'], [/baimai-lianbao(?!-jue)/g, 'legacyVesselArt'],
+  [/hongfen-kulou/g, 'legacyBoneArt'], [/wanjian-guiyi/g, 'legacySwordArt'], [/sunv-lunhui(?!-jue)/g, 'legacyMoonArt'],
+];
+const oldName = (name) => OLD_RULES.reduce((s, [from, to]) => s.replace(from, to), name);
+
+// 原始碼裡會被上述規則改到的名稱（撞名時前面的優先）。
+const NAMES = [
+  'fatima', 'nation', 'mecha', 'mh', 'mhOwned', 'mhLoan', 'mhTune', 'shikigami', 'shikigamiActive',
+  'shikigamiCooldown', 'shikigamiStarter', '舊識', '舊靈械', 'MORTAL_WUXIA_ZONES', 'baimai-lianbao', 'comet',
+  'comet-crystal', 'cometEveryMin', 'cometId', 'cometLastMin', 'cometTick', 'destroyMech', 'farmhouse',
+  'fatima-workshop', 'fatimaHowTo', 'hasFatima', 'hasMech', 'hongfen-kulou', 'huayi-shengong', 'isFatima',
+  'lingchong-peiyu', 'liuji-zhenmo', 'liuji-zhenmo-gong', 'mat-wuxiang-daoyin', 'mech', 'mhAllowed', 'mhDone',
+  'mhDoneN', 'mhEvents', 'mhEventsDone', 'mhHowTo', 'mhHp', 'mhLines', 'mhNext', 'mhNextDesc', 'mhSale',
+  'mhText', 'mhTitle', 'mhTotal', 'mhWorld', 'mhbuy', 'mhdealer', 'mhkill', 'mhschool', 'mhschool-boots-a',
+  'mhschool-boots-b', 'mhschool-charm', 'mhschool-gloves-a', 'mhschool-gloves-b', 'mortal_wuxia',
+  'moyan-zhenhuo', 'nations', 'needsMH', 'nextMh', 'nmortal_wuxia', 'nomh', 'onFatima', 'realmHere',
+  'rj-baimai-lianbao-canpian', 'rj-hongfen-kulou-jue', 'rj-liuji-zhenmo-gong', 'rj-moyan-zhenhuo-jue',
+  'rj-sunv-lunhui-gong', 'rj-xueling-dafa', 'roomHas', 'roomHasMaster', 'shikigamiOwned', 'startComet',
+  'sunv-lunhui', 'sunv-lunhui-gong', 'sunv-lunhui-gong-yujian', 'wanjian-guiyi', 'weilu', 'wuxiao-daoyi',
+  'wuxing-wanfa', 'xiaowuxiang', 'xiaowuxiang-gong', 'xiaowuxiang-manual', 'xj-mhroyal-dun',
+  'xj-mhroyal-jing', 'xj-mhroyal-quan', 'xueling-dafa', 'yinlv-shenshi', 'yuling-qushou',
+];
+const BACK = new Map();
+for (const n of NAMES) if (!BACK.has(oldName(n))) BACK.set(oldName(n), n);
+
+const TOKEN = /(?:[A-Za-z0-9_$-]|舊靈械)+/g;
+const MARK = /legacy[A-Z]|舊靈械/;
+const fixText = (s) => (MARK.test(s) ? s.replace(TOKEN, (t) => BACK.get(t) || t) : s);
+
+// 回傳改回原名的副本；沒有任何外流名稱時原樣回傳。
+function migrateLeakedNames(value) {
+  if (typeof value === 'string') return fixText(value);
+  if (Array.isArray(value)) {
+    const out = value.map(migrateLeakedNames);
+    return out.some((v, i) => v !== value[i]) ? out : value;
+  }
+  if (!value || typeof value !== 'object') return value;
+  let changed = false;
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    const key = fixText(k);
+    const next = migrateLeakedNames(v);
+    if (key !== k || next !== v) changed = true;
+    out[key] = next;
+  }
+  return changed ? out : value;
+}
+
+Object.defineProperty(__exports, "oldName", { enumerable: true, get: () => oldName });
+Object.defineProperty(__exports, "migrateLeakedNames", { enumerable: true, get: () => migrateLeakedNames });
 };
 __defs["core/world.js"] = function (__exports, __require) {
 // 世界：原型註冊、實例化、排程（pulse 250ms、heart_beat 2 秒、每分鐘、zone reset）、call_out。
@@ -2502,10 +2565,10 @@ const EXPECTED_SIM_PLAYERS = 222;
 class World {
   constructor({ storage, seed, config = {}, logger, pureLingjie = false } = {}) {
     this.storage = storage;
-    this.config = { startRoom: 'village/clinic', autosaveMin: 5, legacyTideEveryMin: 120, legacyTideLastMin: 15, ...config };
+    this.config = { startRoom: 'village/clinic', autosaveMin: 5, cometEveryMin: 120, cometLastMin: 15, ...config };
     if (pureLingjie) {
-      delete this.config.legacyTideEveryMin;
-      delete this.config.legacyTideLastMin;
+      delete this.config.cometEveryMin;
+      delete this.config.cometLastMin;
       if (this.config.lingchaoEveryMin == null) this.config.lingchaoEveryMin = 60;
       if (this.config.lingchaoLastMin == null) this.config.lingchaoLastMin = 10;
     }
@@ -2524,7 +2587,7 @@ class World {
     this.content = {};
     this.state = pureLingjie
       ? { claims: {}, top: {}, epoch: Date.now(), lingchao: null }
-      : { legacyClan: {}, claims: {}, top: {}, kensei: null, epoch: Date.now(), legacyTide: null, nextNation: 1 };
+      : { nations: {}, claims: {}, top: {}, kensei: null, epoch: Date.now(), comet: null, nextNation: 1 };
     this.pulses = 0;
     this.timers = [];
     this.interval = null;
@@ -3031,6 +3094,7 @@ Object.defineProperty(__exports, "Room", { enumerable: true, get: () => Room });
 __defs["core/entity.js"] = function (__exports, __require) {
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
+const { migrateLeakedNames } = __require("core/save-migrate.js");
 const { SAVE_SCHEMA } = __require("core/save-schema.js");
 const { FAMILIES, REALMS, IMMORTAL_REALMS, sectLimit } = __require("core/realms.js");
 const { capitalize, isAscii, pronoun } = __require("core/text.js");
@@ -3145,8 +3209,8 @@ class Room extends Obj {
     return this.flags.has('outdoor');
   }
 
-  舊靈械Allowed() {
-    return this.flags.has('outdoor') && !this.flags.has('no舊靈械');
+  mhAllowed() {
+    return this.flags.has('outdoor') && !this.flags.has('nomh');
   }
 
   detail(word) {
@@ -3226,7 +3290,7 @@ class Living extends Obj {
     this.killers = new Set();
     this.enforce = 0;
     this.deviation = 0;
-    this.legacyArmor = null;
+    this.mech = null;
     this.fame = 0;
     this.wanted = 0;
     this.followers = [];
@@ -3426,9 +3490,9 @@ class Npc extends Living {
     this.attackMsgs = proto.attackMsgs || null;
     this.drops = proto.drops || [];
     if (proto.gold) this.gold = world.rng.range(proto.gold[0], proto.gold[1]);
-    if (proto.舊靈械) {
-      const 舊靈械Hp = Math.round(proto.舊靈械.hp * this.hpMult);
-      this.legacyArmor = { ...proto.舊靈械, model: 'npc', maxHp: 舊靈械Hp, hp: 舊靈械Hp, buster: 0 };
+    if (proto.mh) {
+      const mhHp = Math.round(proto.mh.hp * this.hpMult);
+      this.mech = { ...proto.mh, model: 'npc', maxHp: mhHp, hp: mhHp, buster: 0 };
     }
     this.hp = this.maxHp;
     this.jing = this.maxJing;
@@ -3462,16 +3526,16 @@ class Player extends Living {
     this.settings = { brief: false, ...(data.settings || {}) };
     this.quests = data.quests || { main: { step: 0, progress: {} }, sect: null, bounty: null, done: [] };
     this.ensureQuestSects();
-    this.legacyCompanion = data.legacyCompanion || null;
-    this.舊靈械Owned = data.舊靈械Owned || [];
-    this.舊靈械Loan = data.舊靈械Loan || null;
+    this.fatima = data.fatima || null;
+    this.mhOwned = data.mhOwned || [];
+    this.mhLoan = data.mhLoan || null;
     // 舊靈械 改裝等級（每台依機型分開保存：engine／armor／sword 各 0–3）。
-    this.舊靈械Tune = data.舊靈械Tune && typeof data.舊靈械Tune === 'object' && !Array.isArray(data.舊靈械Tune)
-      ? JSON.parse(JSON.stringify(data.舊靈械Tune))
+    this.mhTune = data.mhTune && typeof data.mhTune === 'object' && !Array.isArray(data.mhTune)
+      ? JSON.parse(JSON.stringify(data.mhTune))
       : {};
     this.spouse = data.spouse || null;
     this.sworn = data.sworn || [];
-    this.legacyClan = data.legacyClan || null;
+    this.nation = data.nation || null;
     this.wiz = data.wiz || 0;
     this.recall = data.recall || 'village/temple';
     this.created = data.created || Date.now();
@@ -3503,10 +3567,10 @@ class Player extends Living {
     this.contrib = data.contrib || 0;
     this.tower = data.tower || 0;
     // 陰陽師靈寵槽（陣列，最多 3 隻；每筆記錄 protoId/name/level/kind/energy）與六扇門緝捕狀態。
-    this.legacySpirit = Array.isArray(data.legacySpirit) ? data.legacySpirit.map((x) => ({ ...x })) : [];
-    this.legacySpiritActive = Number.isInteger(data.legacySpiritActive) ? data.legacySpiritActive : null;
-    this.legacySpiritCooldown = data.legacySpiritCooldown || 0;
-    this.legacySpiritStarter = data.legacySpiritStarter || false;
+    this.shikigami = Array.isArray(data.shikigami) ? data.shikigami.map((x) => ({ ...x })) : [];
+    this.shikigamiActive = Number.isInteger(data.shikigamiActive) ? data.shikigamiActive : null;
+    this.shikigamiCooldown = data.shikigamiCooldown || 0;
+    this.shikigamiStarter = data.shikigamiStarter || false;
     this.track = data.track && typeof data.track === 'object'
       ? { ...data.track, clues: Array.isArray(data.track.clues) ? [...data.track.clues] : [] }
       : null;
@@ -3745,8 +3809,8 @@ class Player extends Living {
       family: this.family, master: this.master, contrib: this.contrib, families: this.families, betrayals: this.betrayals,
       food: this.food, water: this.water, enforce: this.enforce, deviation: this.deviation,
       fame: this.fame, wanted: this.wanted, kills: this.kills, deaths: this.deaths, ghost: this.ghost,
-      quests: this.quests, legacyCompanion: this.legacyCompanion, 舊靈械Owned: this.舊靈械Owned, 舊靈械Loan: this.舊靈械Loan, 舊靈械Tune: this.舊靈械Tune,
-      spouse: this.spouse, sworn: this.sworn, legacyClan: this.legacyClan, wiz: this.wiz,
+      quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan, mhTune: this.mhTune,
+      spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
       recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, fanren: this.fanren || null, advClass: this.advClass, tower: this.tower,
       partner: this.partner || null, quhun: this.quhun || null, renjiePets: this.renjiePets || null,
       pocket: this.pocket || null,
@@ -3754,21 +3818,25 @@ class Player extends Living {
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
       cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
       soulWound: this.soulWound || null, breakthroughRest: this.breakthroughRest || 0, breakthroughFails: this.breakthroughFails || 0,
-      legacySpirit: this.legacySpirit, legacySpiritActive: this.legacySpiritActive, legacySpiritCooldown: this.legacySpiritCooldown,
-      legacySpiritStarter: this.legacySpiritStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
+      shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
+      shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
+      escort: this.escort || null, escortCooldown: this.escortCooldown || 0, escortDone: this.escortDone || 0,
       storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
       aliases: this.aliases, settings: this.settings, blocked: this.blocked,
-      location: this.legacyArmor?.room || room?.id || this.recall,
+      location: this.mech?.room || room?.id || this.recall,
       inventory: this.inv.filter((o) => o instanceof Item && !o.has('nosave')).map((o) => o.toJSON()),
     };
   }
 
-  static fromJSON(world, data) {
+  static fromJSON(world, saved) {
+    const data = migrateLeakedNames(saved);
     const p = new Player(world, data);
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
       'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted',
       'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket'];
     for (const k of copy) if (data[k] !== undefined) p[k] = data[k];
+    // 押鏢進度（原本沒進存檔，重新整理就消失）。
+    for (const k of ['escort', 'escortCooldown', 'escortDone']) if (data[k]) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
     for (const it of data.inventory || []) {
       const item = world.d.items ? world.d.items.fromJSON(it) : world.protos.has(it.p) ? world.clone(it.p) : null;
@@ -4036,9 +4104,9 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-taisui-dun', '一瞬千年遁', 'dodge', '光陰瞬移'],
   ]],
   ['xian-manhuang-royal', '蠻荒真靈王族', 'xianjie', 'w-xianjie-manhuang/dahuang-ancestral-square', '蠻荒靈王尊', 3560, 'unarmed', [
-    ['xj-舊靈械royal-jing', '八荒真靈經', 'force', '萬獸王血'],
-    ['xj-舊靈械royal-quan', '真靈碎星拳', 'unarmed', '崩荒王拳'],
-    ['xj-舊靈械royal-dun', '逐日踏荒步', 'dodge', '瞬越八荒'],
+    ['xj-mhroyal-jing', '八荒真靈經', 'force', '萬獸王血'],
+    ['xj-mhroyal-quan', '真靈碎星拳', 'unarmed', '崩荒王拳'],
+    ['xj-mhroyal-dun', '逐日踏荒步', 'dodge', '瞬越八荒'],
   ]],
   ['xian-tiangui', '天鬼宗', 'xianjie', 'w-xianjie-huijie/youluo-secret-hall', '天鬼玄祖', 3640, 'spells', [
     ['xj-tiangui-jing', '九幽天鬼經', 'force', '鬼元淬魂'],
@@ -4685,7 +4753,7 @@ const SECT_FAMILIES = {
     home: 'w-xiake/banruo-hall',
   },
   xiaoyao: {
-    name: '逍遙派', world: '俠客古道', force: 'xiaolegacyMartialng-gong',
+    name: '逍遙派', world: '俠客古道', force: 'xiaowuxiang-gong',
     ranks: ['門人', '弟子', '真傳', '長老', '掌門', '老祖'],
     home: 'w-xiake/zhenlong-hut',
   },
@@ -5615,7 +5683,7 @@ const skills = {
     name: '九陰真經', type: 'special', cats: ['force'], school: 'taohua', dazuo: 1.3, breakthrough: 25,
     desc: '黃裳遍覽道藏所悟的天下武學總綱，正練之下陰陽調和、內外兼修，「天之道，損有餘而補不足」（突破境界成功率 +25%）。',
   },
-  'xiaolegacyMartialng-gong': {
+  'xiaowuxiang-gong': {
     name: '小無相功', type: 'special', cats: ['force'], school: 'xiaoyao', dazuo: 1.25, breakthrough: 24,
     desc: '逍遙派的道家內功，無形無相、不著痕跡，內息圓轉如意，破關時幾無阻滯（突破境界成功率 +24%）。',
   },
@@ -7086,7 +7154,7 @@ const PERFORM_PATCHES = {
         }
       }
     },
-    "legacyMartialo-daoyi": {
+    "wuxiao-daoyi": {
       "actions": [
         "$N掄起$w，一招「無鞘刀意」的「刀不歸鞘」當頭劈向$n的$l。",
         "$N沉腰坐馬，$w橫掃而出，「無鞘刀意」的「刀意縱橫」捲向$n的$l。",
@@ -11075,7 +11143,7 @@ const SECT_ARTS = {
       }
     }
   },
-  "legacyMartialo-daoyi": {
+  "wuxiao-daoyi": {
     "name": "無鞘刀意",
     "type": "special",
     "family": "daozong",
@@ -11678,7 +11746,7 @@ const MASTER_ARTS = {
   ],
   "w-pili/daozong-master": [
     "duanyue-daofa",
-    "legacyMartialo-daoyi"
+    "wuxiao-daoyi"
   ],
   "w-pili/su-huanzhen": [
     "zihua-jianfa",
@@ -13074,7 +13142,7 @@ const RANK2_PLAN = [
         "lingbo-weibu",
         "tianshan-zhemei",
         "tianshan-liuyang",
-        "xiaolegacyMartialng-gong"
+        "xiaowuxiang-gong"
       ],
       "poem": [
         "北冥有魚，其名為鯤，鯤之大，不知其幾千里也……",
@@ -13091,7 +13159,7 @@ const RANK2_PLAN = [
         "carry": [
           "beiming-scroll",
           "lingbo-scroll",
-          "xiaolegacyMartialng-manual"
+          "xiaowuxiang-manual"
         ]
       }
     },
@@ -13311,7 +13379,7 @@ const RANK2_PLAN = [
         "tianshan-zhemei",
         "tianshan-liuyang",
         "beiming-shengong",
-        "xiaolegacyMartialng-gong",
+        "xiaowuxiang-gong",
         "lingbo-weibu"
       ],
       "poem": [
@@ -14816,7 +14884,7 @@ const RANK2_PLAN = [
       "room": "w-pili/entry",
       "arts": [
         "duanyue-daofa",
-        "legacyMartialo-daoyi"
+        "wuxiao-daoyi"
       ],
       "oldRank1Id": "w-pili/daozong-master",
       "needPoem": true,
@@ -14839,7 +14907,7 @@ const RANK2_PLAN = [
       "room": "w-pili/entry",
       "arts": [
         "duanyue-daofa",
-        "legacyMartialo-daoyi"
+        "wuxiao-daoyi"
       ],
       "poem": [
         "刀起斷岳，萬里風寒；",
@@ -22801,26 +22869,26 @@ const NPC_ARTS = {
   ],
   "w-xiake/xu-zhu": [
     "beiming-shengong",
-    "xiaolegacyMartialng-gong",
+    "xiaowuxiang-gong",
     "lingbo-weibu",
     "tianshan-zhemei",
     "tianshan-liuyang",
     "shengsi-fu"
   ],
   "w-xiake/li-qiushui": [
-    "xiaolegacyMartialng-gong",
+    "xiaowuxiang-gong",
     "lingbo-weibu",
     "tianshan-zhemei",
     "tianshan-liuyang"
   ],
   "w-xiake/su-xinghe": [
-    "xiaolegacyMartialng-gong",
+    "xiaowuxiang-gong",
     "lingbo-weibu",
     "tianshan-zhemei"
   ],
   "w-xiake/xiaoyaozi": [
     "beiming-shengong",
-    "xiaolegacyMartialng-gong",
+    "xiaowuxiang-gong",
     "lingbo-weibu",
     "tianshan-zhemei",
     "tianshan-liuyang"
@@ -23165,20 +23233,20 @@ const { FANREN_SECT_FAMILIES } = __require("core/content/fanren-sect-families.js
 // installSects 會自動把 force／cat／parry／dodge／literate 與 extraTeaches 寫入 master.teaches。
 const FANREN_SECT_MASTERS = [
   { family: 'fr-huangfeng', npc: 'w-fanren-human/li-huayuan', room: 'w-fanren-human/huangfeng-hall', level: 520, cat: 'sword', extraTeaches: { 'qingyuan-jianjue': 520, 'bixie-shenlei': 520, 'dageng-jianzhen': 520 } },
-  { family: 'fr-yanyue', npc: 'w-fanren-human/nangong-wan', room: 'w-fanren-human/yanyue-gate', level: 860, cat: 'sword', extraTeaches: { 'legacyMoonArt': 860 } },
-  { family: 'fr-lingshou', npc: 'w-fanren-human/zhongwu-zhanglao', room: 'w-fanren-human/tainan-market', level: 510, cat: 'unarmed', extraTeaches: { 'legacyBeastArt': 510 } },
-  { family: 'fr-luoyun', npc: 'w-fanren-human/lv-luo', room: 'w-fanren-human/luoyun-gate', level: 730, cat: 'sword', extraTeaches: { 'legacyVesselArt': 730 } },
-  { family: 'fr-huayi', npc: 'w-fanren-human/wei-wuya', room: 'w-fanren-human/zhenmo-hall', level: 920, cat: 'unarmed', extraTeaches: { 'legacyWillArt': 920 } },
-  { family: 'fr-gujian', npc: 'w-fanren-human/jianyuan-zhanglao', room: 'w-fanren-human/kunwu-forge', level: 710, cat: 'sword', extraTeaches: { 'legacySwordArt': 710, 'dageng-jianzhen': 710 } },
-  { family: 'fr-hehuan', npc: 'w-fanren-human/hehuan-laomo', room: 'w-fanren-human/zhenmo-hall', level: 920, cat: 'unarmed', extraTeaches: { 'legacyBoneArt': 920 } },
-  { family: 'fr-guiling', npc: 'w-fanren-human/wang-tiangu', room: 'w-fanren-human/yinluo-altar', level: 740, cat: 'spells', extraTeaches: { 'legacyBloodArt': 740 } },
-  { family: 'fr-moyan', npc: 'w-fanren-human/moyan-zhanglao', room: 'w-fanren-human/zhenmo-hall', level: 730, cat: 'spells', extraTeaches: { 'legacyFlameArt': 730 } },
-  { family: 'fr-yuling', npc: 'w-fanren-human/dongmen-tu', room: 'w-fanren-human/blood-woods', level: 750, cat: 'unarmed', extraTeaches: { 'legacyBugArt': 750 } },
+  { family: 'fr-yanyue', npc: 'w-fanren-human/nangong-wan', room: 'w-fanren-human/yanyue-gate', level: 860, cat: 'sword', extraTeaches: { 'sunv-lunhui': 860 } },
+  { family: 'fr-lingshou', npc: 'w-fanren-human/zhongwu-zhanglao', room: 'w-fanren-human/tainan-market', level: 510, cat: 'unarmed', extraTeaches: { 'yuling-qushou': 510 } },
+  { family: 'fr-luoyun', npc: 'w-fanren-human/lv-luo', room: 'w-fanren-human/luoyun-gate', level: 730, cat: 'sword', extraTeaches: { 'baimai-lianbao': 730 } },
+  { family: 'fr-huayi', npc: 'w-fanren-human/wei-wuya', room: 'w-fanren-human/zhenmo-hall', level: 920, cat: 'unarmed', extraTeaches: { 'huayi-shengong': 920 } },
+  { family: 'fr-gujian', npc: 'w-fanren-human/jianyuan-zhanglao', room: 'w-fanren-human/kunwu-forge', level: 710, cat: 'sword', extraTeaches: { 'wanjian-guiyi': 710, 'dageng-jianzhen': 710 } },
+  { family: 'fr-hehuan', npc: 'w-fanren-human/hehuan-laomo', room: 'w-fanren-human/zhenmo-hall', level: 920, cat: 'unarmed', extraTeaches: { 'hongfen-kulou': 920 } },
+  { family: 'fr-guiling', npc: 'w-fanren-human/wang-tiangu', room: 'w-fanren-human/yinluo-altar', level: 740, cat: 'spells', extraTeaches: { 'xueling-dafa': 740 } },
+  { family: 'fr-moyan', npc: 'w-fanren-human/moyan-zhanglao', room: 'w-fanren-human/zhenmo-hall', level: 730, cat: 'spells', extraTeaches: { 'moyan-zhenhuo': 730 } },
+  { family: 'fr-yuling', npc: 'w-fanren-human/dongmen-tu', room: 'w-fanren-human/blood-woods', level: 750, cat: 'unarmed', extraTeaches: { 'lingchong-peiyu': 750 } },
   { family: 'fr-taiyi', npc: 'w-fanren-human/zhiyang-shangren', room: 'w-fanren-human/zhenmo-hall', level: 920, cat: 'unarmed', extraTeaches: { 'taiyi-chunyang': 920 } },
-  { family: 'fr-wanfa', npc: 'w-fanren-human/wanfa-zhanglao', room: 'w-fanren-human/zhenmo-hall', level: 720, cat: 'spells', extraTeaches: { 'legacyFiveArt': 720 } },
+  { family: 'fr-wanfa', npc: 'w-fanren-human/wanfa-zhanglao', room: 'w-fanren-human/zhenmo-hall', level: 720, cat: 'spells', extraTeaches: { 'wuxing-wanfa': 720 } },
   { family: 'fr-tianxing', npc: 'w-fanren-human/tianxing-shuangsheng', room: 'w-fanren-human/shengshan-foot', level: 930, cat: 'sword', extraTeaches: { 'yuanci-shenguang': 930 } },
-  { family: 'fr-nixing', npc: 'w-fanren-human/liudao-jisheng', room: 'w-fanren-human/nixing-camp', level: 940, cat: 'spells', extraTeaches: { 'legacySixArt': 940 } },
-  { family: 'fr-miaoyin', npc: 'w-fanren-human/ziling-xianzi', room: 'w-fanren-human/miaoyin-post', level: 840, cat: 'spells', extraTeaches: { 'legacySoundArt': 840 } },
+  { family: 'fr-nixing', npc: 'w-fanren-human/liudao-jisheng', room: 'w-fanren-human/nixing-camp', level: 940, cat: 'spells', extraTeaches: { 'liuji-zhenmo': 940 } },
+  { family: 'fr-miaoyin', npc: 'w-fanren-human/ziling-xianzi', room: 'w-fanren-human/miaoyin-post', level: 840, cat: 'spells', extraTeaches: { 'yinlv-shenshi': 840 } },
   { family: 'fr-yinluo', npc: 'w-fanren-human/qian-laomo', room: 'w-fanren-human/yinluo-altar', level: 925, cat: 'spells', extraTeaches: { 'yinluo-shehun': 925 } },
   { family: 'fr-xiaoji', npc: 'w-fanren-human/hanli-shangren', room: 'w-fanren-human/hanli-hall', level: 945, cat: 'sword', extraTeaches: { 'hansui-xuanbing': 945 } },
   { family: 'fr-dayan', npc: 'w-fanren-human/dayan-canhun', room: 'w-fanren-human/kunwu-forge', level: 880, cat: 'spells', extraTeaches: { 'dayan-jue': 880 } },
@@ -23237,20 +23305,20 @@ const SIM_MEMBERS = {
 // family → 主修攻擊類別、對應鎮派武學（sim.extra 與 manual 用）。
 const SIM_ART = {
   'fr-huangfeng': ['sword', 'qingyuan-jianjue', 'common/steel-sword'],
-  'fr-yanyue': ['sword', 'legacyMoonArt', 'common/steel-sword'],
-  'fr-lingshou': ['unarmed', 'legacyBeastArt', 'common/knuckles'],
-  'fr-luoyun': ['sword', 'legacyVesselArt', 'common/steel-sword'],
-  'fr-huayi': ['unarmed', 'legacyWillArt', 'common/knuckles'],
-  'fr-gujian': ['sword', 'legacySwordArt', 'common/steel-sword'],
-  'fr-hehuan': ['unarmed', 'legacyBoneArt', 'common/knuckles'],
-  'fr-guiling': ['spells', 'legacyBloodArt', 'common/wand'],
-  'fr-moyan': ['spells', 'legacyFlameArt', 'common/wand'],
-  'fr-yuling': ['unarmed', 'legacyBugArt', 'common/knuckles'],
+  'fr-yanyue': ['sword', 'sunv-lunhui', 'common/steel-sword'],
+  'fr-lingshou': ['unarmed', 'yuling-qushou', 'common/knuckles'],
+  'fr-luoyun': ['sword', 'baimai-lianbao', 'common/steel-sword'],
+  'fr-huayi': ['unarmed', 'huayi-shengong', 'common/knuckles'],
+  'fr-gujian': ['sword', 'wanjian-guiyi', 'common/steel-sword'],
+  'fr-hehuan': ['unarmed', 'hongfen-kulou', 'common/knuckles'],
+  'fr-guiling': ['spells', 'xueling-dafa', 'common/wand'],
+  'fr-moyan': ['spells', 'moyan-zhenhuo', 'common/wand'],
+  'fr-yuling': ['unarmed', 'lingchong-peiyu', 'common/knuckles'],
   'fr-taiyi': ['unarmed', 'taiyi-chunyang', 'common/knuckles'],
-  'fr-wanfa': ['spells', 'legacyFiveArt', 'common/wand'],
+  'fr-wanfa': ['spells', 'wuxing-wanfa', 'common/wand'],
   'fr-tianxing': ['sword', 'yuanci-shenguang', 'common/steel-sword'],
-  'fr-nixing': ['spells', 'legacySixArt', 'common/wand'],
-  'fr-miaoyin': ['spells', 'legacySoundArt', 'common/wand'],
+  'fr-nixing': ['spells', 'liuji-zhenmo', 'common/wand'],
+  'fr-miaoyin': ['spells', 'yinlv-shenshi', 'common/wand'],
   'fr-yinluo': ['spells', 'yinluo-shehun', 'common/wand'],
   'fr-xiaoji': ['sword', 'hansui-xuanbing', 'common/steel-sword'],
   'fr-dayan': ['spells', 'dayan-jue', 'common/wand'],
@@ -25397,7 +25465,7 @@ const ART_SPECS = [
   ['rj-sanzhuan-chongyuan-gong', '三轉重元功', 'force', 'rj-huangfeng', '重元一轉', '三轉歸元', '黃楓谷秘傳進階心法三轉重元功，將法力反覆壓縮提純三轉，大幅提升結丹與突破底蘊。'],
   ['rj-qingyuan-jianjue', '青元劍訣', 'sword', 'rj-huangfeng', '青元劍芒', '劍影分光術', '黃楓谷青元劍訣人界傳承，含青元劍芒與劍影分光術，劍光分化層層疊浪。'],
   // 3. 掩月宗（rj-yanyue）
-  ['rj-legacyMoonArt-gong', '素女輪迴功', 'force', 'rj-yanyue', '素女迴元', '輪迴映月', '掩月宗素女輪迴功，以月華素氣輪轉周身經脈，攻守圓融、心境澄明。'],
+  ['rj-sunv-lunhui-gong', '素女輪迴功', 'force', 'rj-yanyue', '素女迴元', '輪迴映月', '掩月宗素女輪迴功，以月華素氣輪轉周身經脈，攻守圓融、心境澄明。'],
   ['rj-lunhui-shenguang', '輪迴神光', 'spells', 'rj-yanyue', '輪迴照心', '素月神光', '掩月宗鎮宗神通輪迴神光，素光一照直徹神魂，令敵心境動搖。'],
   ['rj-sunv-huilan-jian', '素女迴環劍', 'sword', 'rj-yanyue', '素女迴環', '圓月照影', '掩月宗正統劍術素女迴環劍，劍光成環往復不絕，守中有攻。'],
   // 4. 靈獸山（rj-lingshou）
@@ -25409,7 +25477,7 @@ const ART_SPECS = [
   ['rj-xuemai-yinling-shu', '血脈引靈術', 'spells', 'rj-fujia', '血脈牽引', '祖血共鳴', '付家血脈引靈術，以血脈感應並催動靈陣與法器威力。'],
   ['rj-fenxue-jinshu', '焚血禁術', 'spells', 'rj-fujia', '焚血催元', '血焰破禁', '付家壓箱底禁術焚血禁術，燃燒氣血換取一時爆發法力，狠辣決絕。'],
   // 6. 落雲宗（rj-luoyun）
-  ['rj-legacyVesselArt-canpian', '百脈煉寶訣・殘篇', 'force', 'rj-luoyun', '百脈溫寶', '殘卷引靈', '落雲宗鎮派《百脈煉寶訣・殘篇》，以百脈靈氣溫養法寶、穩固丹基（靈界百造山存有完整真傳）。'],
+  ['rj-baimai-lianbao-canpian', '百脈煉寶訣・殘篇', 'force', 'rj-luoyun', '百脈溫寶', '殘卷引靈', '落雲宗鎮派《百脈煉寶訣・殘篇》，以百脈靈氣溫養法寶、穩固丹基（靈界百造山存有完整真傳）。'],
   ['rj-qianlang-jue', '乾浪訣', 'dodge', 'rj-luoyun', '乾浪御風', '疊浪身法', '落雲宗乾浪訣，身法如層浪起伏借勢騰挪，兼有靈力避法之效。'],
   ['rj-luoyun-jianzhen', '落雲劍陣', 'sword', 'rj-luoyun', '落雲奔劍', '千雲劍幕', '落雲宗落雲劍陣，劍氣如層雲垂落，遮天蔽日壓向敵陣。'],
   // 7. 古劍門（rj-gujian）
@@ -25430,10 +25498,10 @@ const ART_SPECS = [
   ['rj-hehuan-dafa', '合歡大法', 'spells', 'rj-hehuan', '合歡魅音', '情絲惑心', '合歡宗鎮派法術合歡大法，以魅術音律亂敵心神、奪人心志。'],
   // 11. 鬼靈門（rj-guiling）
   ['rj-wanling-zhenjing', '萬靈真經', 'force', 'rj-guiling', '萬靈歸陰', '血靈淬體', '鬼靈門鎮派心法萬靈真經，融萬靈精氣入陰元，為血靈大法根基。'],
-  ['rj-legacyBloodArt', '血靈大法', 'spells', 'rj-guiling', '血靈噬魂', '血影縛靈', '鬼靈門血靈大法，以血靈之氣凝聚魔影噬魂，陰風過處神魂俱寒。'],
+  ['rj-xueling-dafa', '血靈大法', 'spells', 'rj-guiling', '血靈噬魂', '血影縛靈', '鬼靈門血靈大法，以血靈之氣凝聚魔影噬魂，陰風過處神魂俱寒。'],
   ['rj-xueling-mosha', '血靈魔煞', 'spells', 'rj-guiling', '魔煞凝爪', '血煞席捲', '鬼靈門血靈魔煞，化血靈真元為漫天魔煞，壓制敵方靈光與血氣。'],
   // 12. 魔焰門（rj-moyan）——零五色寒焰重疊字眼（禁乾藍／風離／黑水／玄玉／陰煞）
-  ['rj-legacyFlameArt-jue', '魔焰真火訣', 'force', 'rj-moyan', '魔焰真火', '烈焰焚魂', '魔焰門魔焰真火訣，以赤魔烈火淬煉真元，出手便是焚魂烈焰。'],
+  ['rj-moyan-zhenhuo-jue', '魔焰真火訣', 'force', 'rj-moyan', '魔焰真火', '烈焰焚魂', '魔焰門魔焰真火訣，以赤魔烈火淬煉真元，出手便是焚魂烈焰。'],
   ['rj-chimo-fenyuan-shu', '赤魔焚元術', 'spells', 'rj-moyan', '赤魔燃靈', '焚元爆焰', '魔焰門赤魔焚元術，以赤紅魔焰焚燒敵方真元與護罩，霸道炙烈。'],
   ['rj-moyan-shixin-zhang', '魔焰噬心掌', 'unarmed', 'rj-moyan', '焰掌焚心', '魔火透脈', '魔焰門魔焰噬心掌，雙掌裹挾滾滾魔火直拍心脈，傷勢極難撲滅。'],
   // 13. 御靈宗（rj-yuling）
@@ -25462,7 +25530,7 @@ const ART_SPECS = [
   ['rj-taiyang-jue', '泰陽訣', 'spells', 'rj-tianxing', '泰陽照海', '日華焚陣', '天星宮正統法術《泰陽訣》，引烈日陽華化法術轟擊，克制海淵陰邪。'],
   ['rj-jinzhen-gong', '金真功', 'spells', 'rj-tianxing', '金真凝鋒', '銳金貫空', '天星宮秘傳金系功法《金真功》，凝銳金之氣成無匹金芒，破陣斬甲。'],
   // 19. 逆星盟（rj-nixing）
-  ['rj-legacySixArt-gong', '六極真魔功', 'force', 'rj-nixing', '六極魔輪', '魔氣逆行', '逆星盟六道極聖鎮派心法《六極真魔功》，逆行六道魔氣、狠辣霸道。'],
+  ['rj-liuji-zhenmo-gong', '六極真魔功', 'force', 'rj-nixing', '六極魔輪', '魔氣逆行', '逆星盟六道極聖鎮派心法《六極真魔功》，逆行六道魔氣、狠辣霸道。'],
   ['rj-tuotian-mogong', '托天魔功', 'unarmed', 'rj-nixing', '托天魔勁', '魔體搬山', '逆星盟魔道體修《托天魔功》，以魔氣鍛體、力可托天，肉身堅逾精鋼。'],
   ['rj-jieti-huaxing-shu', '解體化形術', 'spells', 'rj-nixing', '解體秘咒', '化形遁爆', '逆星盟禁忌法術《解體化形術》，以血元解體爆發十倍魔威，亦可化形逃生。'],
   // 20. 妙音門（rj-miaoyin）
@@ -25538,23 +25606,23 @@ const RENJIE_ART_MOVES = Object.freeze(Object.fromEntries(
 const RENJIE_SECT_FORCE = Object.freeze({
   'rj-qixuan': 'rj-zhengyang-jin',
   'rj-huangfeng': 'rj-zhenyang-jue',
-  'rj-yanyue': 'rj-legacyMoonArt-gong',
+  'rj-yanyue': 'rj-sunv-lunhui-gong',
   'rj-lingshou': 'rj-yushou-jue',
   'rj-fujia': 'rj-fujia-lingjue',
-  'rj-luoyun': 'rj-legacyVesselArt-canpian',
+  'rj-luoyun': 'rj-baimai-lianbao-canpian',
   'rj-gujian': 'rj-gujian-xin-jue',
   'rj-baishou': 'rj-baishou-qianji-jue',
   'rj-huayi': 'rj-huayi-dujing',
   'rj-hehuan': 'rj-dianfeng-peiyuan-gong',
   'rj-guiling': 'rj-wanling-zhenjing',
-  'rj-moyan': 'rj-legacyFlameArt-jue',
+  'rj-moyan': 'rj-moyan-zhenhuo-jue',
   'rj-yuling': 'rj-yuling-xinjing',
   'rj-taizhen': 'rj-taizhen-chunyang-jue',
   'rj-taiyi-mortal': 'rj-taiyi-huaqing-jue',
   'rj-tiandao': 'rj-haoran-zhengqi-jue',
   'rj-mulan': 'rj-roufeng-jue',
   'rj-tianxing': 'rj-xinggong-yinling-jue',
-  'rj-nixing': 'rj-legacySixArt-gong',
+  'rj-nixing': 'rj-liuji-zhenmo-gong',
   'rj-miaoyin': 'rj-miaoyin-qingxin-jue',
   'rj-jiyin': 'rj-xuanyin-jing',
   'rj-liefeng': 'rj-liefeng-yaodian',
@@ -25575,7 +25643,7 @@ const RENJIE_SECT_ENTRY = Object.freeze({
   'rj-baishou': 'rj-baishou-liuhuo-zhen',
   'rj-huayi': 'rj-wandu-huagu-zhang',
   'rj-hehuan': 'rj-xuanyue-xiyin-gong',
-  'rj-guiling': 'rj-legacyBloodArt',
+  'rj-guiling': 'rj-xueling-dafa',
   'rj-moyan': 'rj-chimo-fenyuan-shu',
   'rj-yuling': 'rj-chongjia-shu',
   'rj-taizhen': 'rj-taie-chunyang-jian',
@@ -25650,7 +25718,7 @@ const RENJIE_SKILL_MIGRATION = Object.freeze({
   'rj-yushou-xinfa': { to: 'rj-yushou-jue', note: '靈獸山內功已正名為《御獸訣》' },
   'rj-yushou-lingqi-jue': { to: 'rj-fuling-shu', note: '靈獸山術法已正名為《附靈術》' },
   'rj-baishou-heji-zhen': { to: 'rj-kuangbao-zhi-shu', note: '靈獸山絕學已正名為《狂暴之術》' },
-  'rj-baimai-lianbao-jue': { to: 'rj-legacyVesselArt-canpian', note: '落雲宗版本已正名為《百脈煉寶訣・殘篇》' },
+  'rj-baimai-lianbao-jue': { to: 'rj-baimai-lianbao-canpian', note: '落雲宗版本已正名為《百脈煉寶訣・殘篇》' },
   'rj-bailing-dunfa': { to: 'rj-qianlang-jue', note: '落雲宗遁術已正名為《乾浪訣》' },
   'rj-huayi-mogong': { to: 'rj-huayi-dujing', note: '化意門內功已正名為《化意毒經》' },
   'rj-huayi-tianmo-zhang': { to: 'rj-wandu-huagu-zhang', note: '化意門掌法已正名為《萬毒化骨掌》' },
@@ -25658,7 +25726,7 @@ const RENJIE_SKILL_MIGRATION = Object.freeze({
   'rj-gujian-jiuxiao-zhan': { to: 'rj-xuefeng-jianfa', note: '古劍門劍法已正名為《雪風劍法》' },
   'rj-wanjian-guizong': { to: 'rj-taibai-huaqi-shou', note: '移除串棚「萬劍歸宗」，轉為《太白化氣手》' },
   'rj-hehuan-xiaohun-gong': { to: 'rj-xuanyue-xiyin-gong', note: '合歡宗術法已正名為《玄月吸陰功》' },
-  'rj-legacyBoneArt-jue': { to: 'rj-hehuan-dafa', note: '合歡宗絕學已正名為《合歡大法》' },
+  'rj-hongfen-kulou-jue': { to: 'rj-hehuan-dafa', note: '合歡宗絕學已正名為《合歡大法》' },
   'rj-xueling-yinli-jue': { to: 'rj-wanling-zhenjing', note: '鬼靈門內功已正名為《萬靈真經》' },
   'rj-baigui-yexing-fan': { refund: true, note: '百鬼夜行幡歸屬法寶系統，已退還潛能' },
   'rj-qianlan-moyan-jue': { to: 'rj-chimo-fenyuan-shu', note: '乾藍冰焰歸屬異火系統，原招轉為《赤魔焚元術》' },
@@ -25675,7 +25743,7 @@ const RENJIE_SKILL_MIGRATION = Object.freeze({
   'rj-tianxing-yuanci-gong': { refund: true, flag: 'yuanciOpportunity', note: '《元磁神光》已回歸元磁神山機緣事件，已退還潛能' },
   'rj-tianxing-yuanci-jian': { to: 'rj-jinzhen-gong', note: '天星宮劍法已正名為《金真功》' },
   'rj-xinghe-yuanci-jianzhen': { to: 'rj-taiyang-jue', note: '天星宮法術已正名為《泰陽訣》' },
-  'rj-liudao-jimo-gong': { to: 'rj-legacySixArt-gong', note: '逆星盟內功已正名為《六極真魔功》' },
+  'rj-liudao-jimo-gong': { to: 'rj-liuji-zhenmo-gong', note: '逆星盟內功已正名為《六極真魔功》' },
   'rj-tianmo-jieti-dafa': { to: 'rj-jieti-huaxing-shu', note: '逆星盟絕學已正名為《解體化形術》' },
   'rj-zidian-ningyin-jian': { to: 'rj-tianyin-shehun-qu', note: '妙音門絕學已正名為《天音攝魂曲》' },
   'rj-yinluo-shaxue-gong': { to: 'rj-tiansha-zhenmo-gong', note: '陰羅宗內功已正名為《天剎真魔功》' },
@@ -30070,8 +30138,8 @@ const lingjieDaemon = {
     if (!init.ok) return { ok: false, error: init.error || '角色初始化失敗' };
     p.pendingIntro = null; // 立即由本次 reset 流程輸出，不拖到下一次登入
     p.awaitingJadeReset = key === 'import';
-    const dest = key === 'local' ? START_LOCAL : key === 'renjie' ? 'w-renjie-jingzhou/qixuan-outer-court' : key === 'xian' ? 'w-xianjie-linghuan/luopo-valley' : START_ASCENDED;
-    const target = w.room(dest);
+    const destination = key === 'local' ? START_LOCAL : key === 'renjie' ? 'w-renjie-jingzhou/qixuan-outer-court' : key === 'xian' ? 'w-xianjie-linghuan/luopo-valley' : START_ASCENDED;
+    const target = w.room(destination);
     if (target) w.d.move.teleport(p, target, null, null);
     p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili; p.food = p.maxFood; p.water = p.maxWater;
     if (session) {
@@ -30089,7 +30157,7 @@ const lingjieDaemon = {
       : key === 'ascended' ? '已配發化神過渡套裝、基礎本命飛劍、標準銀罡傀儡與靈米餅、靈泉葫蘆；飽食飲水全滿。' : '';
     const message = `{HIM}◎ 角色已重置回初始起點 ◎{NOR}\n  ${summary}\n  ${extra}\n  保留：帳號 ID／角色名／登入憑證／性別天賦／存檔槽／UI 偏好；已寫回原存檔槽。\n`;
     if (!quiet) p.tell(message);
-    return { ok: true, key, origin: key, id: p.id, name: p.name, level: p.level, room: p.room()?.id || dest, awaitingJade: key === 'import', message };
+    return { ok: true, key, origin: key, id: p.id, name: p.name, level: p.level, room: p.room()?.id || destination, awaitingJade: key === 'import', message };
   },
 
   // 沒有傳送陣的房間：指出本位面最近的幾座。
@@ -31588,9 +31656,9 @@ const lingjieDaemon = {
     if (!f.xianjie.minghan || typeof f.xianjie.minghan !== 'object' || Array.isArray(f.xianjie.minghan)) {
       f.xianjie.minghan = { events: {}, kills: {}, moguangTaiyi: false, jinxianPuppet: false };
     }
-    const 舊靈械 = f.xianjie.minghan;
-    if (!舊靈械.events || typeof 舊靈械.events !== 'object' || Array.isArray(舊靈械.events)) 舊靈械.events = {};
-    if (!舊靈械.kills || typeof 舊靈械.kills !== 'object' || Array.isArray(舊靈械.kills)) 舊靈械.kills = {};
+    const mh = f.xianjie.minghan;
+    if (!mh.events || typeof mh.events !== 'object' || Array.isArray(mh.events)) mh.events = {};
+    if (!mh.kills || typeof mh.kills !== 'object' || Array.isArray(mh.kills)) mh.kills = {};
     if (!f.xianjie.story || typeof f.xianjie.story !== 'object' || Array.isArray(f.xianjie.story)) {
       f.xianjie.story = { events: {}, kills: {}, xiuluo: { rounds: 0, survived: false, teleported: false }, jinyuan: { state: 'intact', ruins: false, chimeng: false, miaofa: false }, taisui: { jintongDaluo: false, vaultOpened: false } };
     }
@@ -31824,8 +31892,8 @@ const lingjieDaemon = {
   hasJinxianPuppet(p) {
     if (!p?.isPlayer) return false;
     if (this._hasXianItem(p, 'jinxian-puppet-core')) return true;
-    const 舊靈械 = this.minghanState(p);
-    return !!舊靈械?.jinxianPuppet || !!舊靈械?.events?.e6;
+    const mh = this.minghanState(p);
+    return !!mh?.jinxianPuppet || !!mh?.events?.e6;
   },
   learnXingyuan(p) {
     const xs = this.xianState(p);
@@ -31846,8 +31914,8 @@ const lingjieDaemon = {
     if (L < ev.minLevel) return { ok: false, why: `等級需達 L${ev.minLevel}（目前 L${L}）` };
     const room = p.room?.()?.id || '';
     if (room !== ev.room) return { ok: false, why: `須至「${this.world.room(ev.room)?.name || ev.room}」（${ev.room}）` };
-    const 舊靈械 = this.minghanState(p);
-    for (const k of ev.kills || []) if (!(Number(舊靈械?.kills?.[k]) > 0)) return { ok: false, why: `尚未擊殺目標 ${k}` };
+    const mh = this.minghanState(p);
+    for (const k of ev.kills || []) if (!(Number(mh?.kills?.[k]) > 0)) return { ok: false, why: `尚未擊殺目標 ${k}` };
     return { ok: true };
   },
   _minghanKillName(key) {
@@ -31858,14 +31926,14 @@ const lingjieDaemon = {
     return key;
   },
   tryCompleteMinghan(p) {
-    const 舊靈械 = this.minghanState(p);
-    if (!舊靈械) return [];
+    const mh = this.minghanState(p);
+    if (!mh) return [];
     const done = [];
     for (const ev of MINGHAN_EVENTS) {
-      if (舊靈械.events[ev.id]) continue;
+      if (mh.events[ev.id]) continue;
       const r = this._minghanReady(p, ev);
       if (!r.ok) continue;
-      舊靈械.events[ev.id] = true;
+      mh.events[ev.id] = true;
       this.creditSilk(p);
       const xs = this.xianState(p);
       if (ev.rewardXianyuan) xs.xianyuanShi = (Number(xs.xianyuanShi) || 0) + ev.rewardXianyuan;
@@ -31874,8 +31942,8 @@ const lingjieDaemon = {
         try { this.world.d.fanren?.grantItem?.(p, it, 1); got.push(this.world.protos.get(it)?.name || it); } catch { /* 選配 */ }
       }
       if (ev.mask) { try { this.world.d.wuchang?.grantMask?.(p, ev.mask, '青'); } catch { /* 選配 */ } }
-      if (ev.id === 'e6') 舊靈械.jinxianPuppet = true;
-      if (ev.id === 'e8') 舊靈械.moguangTaiyi = true;
+      if (ev.id === 'e6') mh.jinxianPuppet = true;
+      if (ev.id === 'e8') mh.moguangTaiyi = true;
       done.push(ev);
       p.tell(`{HIY}【冥寒仙府現世・Event 0${ev.no} 完成】${ev.name}{NOR}：${got.length ? `獲得${got.join('、')}；` : ''}${ev.rewardXianyuan ? `仙元石 +${ev.rewardXianyuan}；` : ''}${ev.mask ? `第二枚青級面具「${ev.mask}」已解鎖（mask switch ${ev.mask}）；` : ''}${ev.partner ? '解鎖仙界雙修女角（dualcult）；' : ''}${ev.id === 'e8' ? '魔光完成太乙灰仙階段進化；' : ''}${ev.id === 'e6' ? '金仙傀儡已可 deploy；' : ''}\n`);
     }
@@ -31884,11 +31952,11 @@ const lingjieDaemon = {
   minghanOnKill(p, victim) {
     if (!p?.isPlayer || !victim) return;
     if (!p.fanren?.xianjie) return;
-    const 舊靈械 = this.minghanState(p);
-    if (!舊靈械) return;
+    const mh = this.minghanState(p);
+    if (!mh) return;
     const key = String(victim.protoId || victim.id || '').split('/').pop();
     if (!key) return;
-    舊靈械.kills[key] = (Number(舊靈械.kills[key]) || 0) + 1;
+    mh.kills[key] = (Number(mh.kills[key]) || 0) + 1;
     this.tryCompleteMinghan(p);
   },
   minghanCommand(p, raw = '') {
@@ -31903,8 +31971,8 @@ const lingjieDaemon = {
       const no = Number(String(arg).replace(/[^0-9]/g, ''));
       const ev = MINGHAN_EVENTS.find((e) => e.no === no);
       if (!ev) return `沒有 Event ${arg}；輸入 lingjie xianjie minghan 可看 9 大事件清單。\n`;
-      const 舊靈械 = this.minghanState(p);
-      if (舊靈械.events[ev.id]) return `Event 0${ev.no}【${ev.name}】已完成。\n`;
+      const mh = this.minghanState(p);
+      if (mh.events[ev.id]) return `Event 0${ev.no}【${ev.name}】已完成。\n`;
       const r = this._minghanReady(p, ev);
       if (!r.ok) return `【Event 0${ev.no} 未達成】${r.why}。\n`;
       const done = this.tryCompleteMinghan(p);
@@ -31915,15 +31983,15 @@ const lingjieDaemon = {
     return this.minghanText(p);
   },
   minghanText(p) {
-    const 舊靈械 = this.minghanState(p);
+    const mh = this.minghanState(p);
     const xs = this.xianState(p);
     const lines = [
       '══════ 冥寒仙府現世・九大任務事件（v119）══════',
       `  仙元石：${xs?.xianyuanShi || 0}｜玄竅：${xs?.xuankong || 0}${xs?.xingyuan ? '（大周天星元功・上限 720+）' : ''}｜金仙傀儡：${this.hasJinxianPuppet(p) ? '可 deploy 金仙傀儡' : '未取得（Event 06）'}`,
-      `  魔光太乙灰仙階段：${舊靈械?.moguangTaiyi ? '已煉化太乙灰仙遺骸（Event 08）' : '未達成'}｜Event ${Object.keys(舊靈械?.events || {}).length}/9 完成`,
+      `  魔光太乙灰仙階段：${mh?.moguangTaiyi ? '已煉化太乙灰仙遺骸（Event 08）' : '未達成'}｜Event ${Object.keys(mh?.events || {}).length}/9 完成`,
     ];
     for (const ev of MINGHAN_EVENTS) {
-      const done = !!舊靈械?.events?.[ev.id];
+      const done = !!mh?.events?.[ev.id];
       lines.push(`  ${done ? '✔' : '○'} Event 0${ev.no}【${ev.name}】${ev.levels}｜${this.world.room(ev.room)?.name || ev.room}（${ev.room}）`);
       lines.push(`      ${ev.desc}`);
       lines.push(`      條件：${(ev.kills || []).map((k) => `${this._minghanKillName(k)}已擊殺`).join('、') || '無擊殺要求'}${ev.pet ? '、需金童（噬金蟲王）' : ''}`);
@@ -37093,7 +37161,7 @@ __defs["core/content/atlas.js"] = function (__exports, __require) {
 const LANDMARKS = [
   ['靈界', 'village/square'], ['村中診所', 'village/clinic'], ['練武場', 'village/training-ground'],
   ['星辰小廟', 'village/temple'], ['墜落地點', 'village/crash-site'], ['雜貨鋪', 'village/store'],
-  ['天淵城', 'capital/plaza'], ['天淵城廣場', 'capital/plaza'], ['舊識工房', 'capital/legacyCompanion-workshop'],
+  ['天淵城', 'capital/plaza'], ['天淵城廣場', 'capital/plaza'], ['舊識工房', 'capital/fatima-workshop'],
   ['機庫', 'capital/hangar'], ['騎士團', 'capital/training-yard'], ['騎士團長', 'capital/knight-hall'],
   ['魔導院', 'capital/mage-tower'], ['魔導院長', 'capital/mage-library'], ['星辰神殿', 'capital/temple'], ['王宮', 'capital/palace-court'],
   ['酒館', 'capital/tavern'], ['藥鋪', 'capital/apothecary'], ['錢莊', 'capital/bank'], ['當鋪', 'capital/pawnshop'],
@@ -39073,6 +39141,7 @@ __defs["core/daemons/fanren.js"] = function (__exports, __require) {
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
+const { migrateLeakedNames } = __require("core/save-migrate.js");
 const { link } = __require("core/text.js");
 const { herbYears } = __require("core/content/sanjie-gates.js");
 const { Npc } = __require("core/entity.js");
@@ -39089,7 +39158,8 @@ const BOTTLE_CAP = 120;
 const BOTTLE_PERIOD = 240;
 // 簽章密鑰值與舊版相同（fanren-mud-fanren-ascend-v1）；拆段書寫讓純靈界成品不夾帶舊 LEGACY 字樣。
 const ASCEND_SECRET = ['f', 's', 's', '-m', 'u', 'd', '-fanren-ascend-v1'].join('');
-const ASCEND_FORMAT = 'fanren-ascend-jade';
+const ASCEND_FORMAT = 'fss-fanren-ascend-jade';
+const PURE_ASCEND_FORMAT = 'fanren-ascend-jade';
 const ASCEND_VERSION = 1;
 
 // v98：金庸修真錄／苦境高武先天互通與飛昇白名單。
@@ -39667,13 +39737,13 @@ const fanrenDaemon = {
     const zone = room?.zone || (room?.id ? String(room.id).split('/')[0] : '');
     const z = zone ? this.world?.zones?.get?.(zone) : null;
     // 未列於 installAuras 的靈界小區（village/common 等）沿用純武道 fallback，
-    // 與規格「auraOf fallback mortal_legacyMartial」一致；已安裝的 capital 等仍有 xiuzhen_hybrid。
-    return z?.aura || 'mortal_legacyMartial';
+    // 與規格「auraOf fallback mortal_wuxia」一致；已安裝的 capital 等仍有 xiuzhen_hybrid。
+    return z?.aura || 'mortal_wuxia';
   },
 
   auraRules(p) {
     const id = this.auraOf(p);
-    return AURA_RULES[id] || AURA_RULES.mortal_legacyMartial;
+    return AURA_RULES[id] || AURA_RULES.mortal_wuxia;
   },
 
   canUseSystems(p) {
@@ -40698,7 +40768,7 @@ const fanrenDaemon = {
     return changed;
   },
 
-  // ── 房間實體化（比照 legacyCompanion.js：跟隨移動、look 顯示、點擊查看、不參與誤傷）──
+  // ── 房間實體化（比照 fatima.js：跟隨移動、look 顯示、點擊查看、不參與誤傷）──
   despawnPuppetEntities(p) {
     if (!p) return;
     const list = Array.isArray(p.puppetNpcs) ? p.puppetNpcs : [];
@@ -41563,7 +41633,8 @@ const fanrenDaemon = {
     const payload = this.buildPayload(p);
     const hmac = hmacSha256Hex(secret, canonicalJson(payload));
     const jade = JSON.stringify({
-      format: ASCEND_FORMAT,
+      // 純靈界的玉簡用不含舊字樣的格式名；兩種都收。
+      format: this.world.pureLingjie ? PURE_ASCEND_FORMAT : ASCEND_FORMAT,
       version: ASCEND_VERSION,
       hmac,
       payload,
@@ -41579,13 +41650,13 @@ const fanrenDaemon = {
       try { obj = JSON.parse(json); } catch { return { ok: false, error: '不是有效的飛昇玉簡 JSON。' }; }
     }
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, error: '飛昇玉簡內容格式不正確。' };
-    if (obj.format !== ASCEND_FORMAT) return { ok: false, error: `飛昇玉簡格式不符（format 應為 ${ASCEND_FORMAT}）。` };
+    if (obj.format !== ASCEND_FORMAT && obj.format !== PURE_ASCEND_FORMAT) return { ok: false, error: `飛昇玉簡格式不符（format 應為 ${PURE_ASCEND_FORMAT}）。` };
     if (obj.version !== ASCEND_VERSION) return { ok: false, error: `不支援的玉簡版本：${obj.version}。` };
     if (!obj.payload || typeof obj.payload !== 'object' || Array.isArray(obj.payload)) return { ok: false, error: '飛昇玉簡缺少 payload。' };
     if (typeof obj.hmac !== 'string' || !/^[0-9a-f]+$/i.test(obj.hmac)) return { ok: false, error: '飛昇玉簡缺少有效的 HMAC。' };
     const expect = hmacSha256Hex(secret, canonicalJson(obj.payload));
     if (obj.hmac.toLowerCase() !== expect) return { ok: false, error: 'HMAC 驗證失敗：玉簡內容已被竄改，或使用了不同的密鑰。' };
-    return { ok: true, payload: obj.payload, filtered: obj.filtered || null };
+    return { ok: true, payload: migrateLeakedNames(obj.payload), filtered: obj.filtered || null };
   },
 
   inspectText(payload) {
@@ -41698,6 +41769,7 @@ Object.defineProperty(__exports, "BOTTLE_CAP", { enumerable: true, get: () => BO
 Object.defineProperty(__exports, "BOTTLE_PERIOD", { enumerable: true, get: () => BOTTLE_PERIOD });
 Object.defineProperty(__exports, "ASCEND_SECRET", { enumerable: true, get: () => ASCEND_SECRET });
 Object.defineProperty(__exports, "ASCEND_FORMAT", { enumerable: true, get: () => ASCEND_FORMAT });
+Object.defineProperty(__exports, "PURE_ASCEND_FORMAT", { enumerable: true, get: () => PURE_ASCEND_FORMAT });
 Object.defineProperty(__exports, "ASCEND_VERSION", { enumerable: true, get: () => ASCEND_VERSION });
 Object.defineProperty(__exports, "BIXIE_TARGETS", { enumerable: true, get: () => BIXIE_TARGETS });
 Object.defineProperty(__exports, "LEGACY_MARKS", { enumerable: true, get: () => LEGACY_MARKS });
@@ -42115,8 +42187,8 @@ __defs["core/content/aura.js"] = function (__exports, __require) {
 // 全本傳三級 aura（v98）：純武道／丹武中轉・高武先天／凡人人界／獨立靈界。
 // 只做資料與 zone overlay；世界 load 會把 z.aura 保留到 w.zones.get(id).aura。
 const AURAS = Object.freeze({
-  mortal_legacyMartial: {
-    id: 'mortal_legacyMartial', name: '純武道', short: '武道',
+  mortal_wuxia: {
+    id: 'mortal_wuxia', name: '純武道', short: '武道',
     desc: '金庸／古龍／風雲等純武道諸界：靈氣稀薄，關閉修仙戰鬥系統，只憑武學與內功行走江湖。',
     cultivation: false, battle: 'martial', jingzhe: false, systems: false,
   },
@@ -42148,7 +42220,7 @@ const AURAS = Object.freeze({
 });
 
 const AURA_RULES = Object.freeze({
-  mortal_legacyMartial: { systems: false, cultivation: false, jingzhe: false, battle: 'martial', message: '此界靈氣稀薄／純武道諸界關閉修仙系統，請往 w-xiuzhen、w-pili 或 w-fanren-human。' },
+  mortal_wuxia: { systems: false, cultivation: false, jingzhe: false, battle: 'martial', message: '此界靈氣稀薄／純武道諸界關閉修仙系統，請往 w-xiuzhen、w-pili 或 w-fanren-human。' },
   xiuzhen_hybrid: { systems: true, cultivation: true, jingzhe: false, battle: 'hybrid', hybrid: true },
   pili_high_martial: { systems: true, cultivation: true, jingzhe: false, battle: 'high_martial', hybrid: true, bixie: true },
   mortal_thin: { systems: true, cultivation: true, jingzhe: false, battle: 'mortal_thin', hybrid: true, bixie: true },
@@ -42157,7 +42229,7 @@ const AURA_RULES = Object.freeze({
 });
 
 // 明確指定；其餘傳入的 zone 一律歸 xiuzhen_hybrid（靈界／天淵城等「合理」預設）。
-const MORTAL_legacyMartial_ZONES = Object.freeze([
+const MORTAL_WUXIA_ZONES = Object.freeze([
   'w-xiake', 'w-jianghu', 'w-fengyun', 'w-eastern', 'w-dream', 'w-kok', 'w-lost',
 ]);
 const EXPLICIT_AURAS = Object.freeze({
@@ -42168,7 +42240,7 @@ const EXPLICIT_AURAS = Object.freeze({
 
 function auraForZone(zoneId) {
   if (EXPLICIT_AURAS[zoneId]) return EXPLICIT_AURAS[zoneId];
-  if (MORTAL_legacyMartial_ZONES.includes(zoneId)) return 'mortal_legacyMartial';
+  if (MORTAL_WUXIA_ZONES.includes(zoneId)) return 'mortal_wuxia';
   const id = String(zoneId || '');
   if (id.startsWith('w-xianjie-')) return 'xian_qi';
   if (id.startsWith('w-renjie-')) return 'mortal_thin';
@@ -42193,7 +42265,7 @@ __exports.default = AURAS;
 
 Object.defineProperty(__exports, "AURAS", { enumerable: true, get: () => AURAS });
 Object.defineProperty(__exports, "AURA_RULES", { enumerable: true, get: () => AURA_RULES });
-Object.defineProperty(__exports, "MORTAL_legacyMartial_ZONES", { enumerable: true, get: () => MORTAL_legacyMartial_ZONES });
+Object.defineProperty(__exports, "MORTAL_WUXIA_ZONES", { enumerable: true, get: () => MORTAL_WUXIA_ZONES });
 Object.defineProperty(__exports, "auraForZone", { enumerable: true, get: () => auraForZone });
 Object.defineProperty(__exports, "installAuras", { enumerable: true, get: () => installAuras });
 };
@@ -42590,7 +42662,7 @@ __exports.default = {
     if (!p?.isPlayer) return { ok: false, text: '只有修士本人能凝聚六極化身。' };
     const s = PET_SPECIES.liuji;
     if (p.pets[s.id]) return { ok: true, pet: p.pets[s.id], text: '【六極化身】已凝聚於靈寵名冊中（pet active 六極化身）。' };
-    const gongLv = Math.max(Number(p.skills?.['rj-legacySixArt-gong']) || 0, Number(p.skills?.['legacySixArt-gong']) || 0, Number(p.skills?.['legacySixArt']) || 0);
+    const gongLv = Math.max(Number(p.skills?.['rj-liuji-zhenmo-gong']) || 0, Number(p.skills?.['liuji-zhenmo-gong']) || 0, Number(p.skills?.['liuji-zhenmo']) || 0);
     if (gongLv < 200) return { ok: false, text: `凝聚六極化身需《六極真魔功》達 L200+（目前 L${gongLv}）。` };
     const inv = p.inv || [];
     const embryo = inv.find((it) => /煉屍胚|鍊屍胚|lianshi-pei/.test(`${it.name || ''} ${it.protoId || ''}`));
@@ -46251,7 +46323,7 @@ const RAW = {
     ['mat-hundun-faze-jinghe', '混沌法則晶核', 6, 150000, ['混沌', '法則晶核'], '', ['混沌法則晶核']],
     ['mat-yaosheng-daogu', '妖聖遺骨道器', 6, 220000, ['道器', '妖聖'], '', ['妖聖遺骨道器']],
     ['mat-hundun-benyuan-qi', '混沌本源仙器', 6, 360000, ['混沌', '仙器'], '', ['混沌本源仙器']],
-    ['mat-legacyMartialng-daoyin', '無相道祖法印', 6, 480000, ['道祖', '法印'], '', ['無相道祖法印']],
+    ['mat-wuxiang-daoyin', '無相道祖法印', 6, 480000, ['道祖', '法印'], '', ['無相道祖法印']],
   ],
   pill: [
     ['pill-wanlun-dan', '萬輪丹', 1, 420, ['道丹', '主材'], '', ['萬輪丹']],
@@ -47961,7 +48033,7 @@ const RENJIE_ITEMS = Object.freeze([
   mk('liuyi-shuangwugong-luan', '六翼霜蚣卵', '靈寵契約道具（北極冰原／小極宮）：孵化六翼霜蚣，絕世極冰靈蟲。', { petEgg: 'shuangwugong', value: 12000000 }),
   manual('qingyuan-jianjue-yujian', '《青元劍訣》玉簡', 'qingyuan-jianjue', '黃楓谷《青元劍訣》基礎三轉重元劍法。', {}),
   manual('dayan-jue-yujian', '《大衍決》玉簡', 'dayan-jue', '大衍神君神識分神與傀儡操控秘術。', {}),
-  manual('legacyMoonArt-gong-yujian', '《素女輪迴功》玉簡', 'legacyMoonArt-gong', '掩月宗南宮婉雙修共鳴心法（與《顛鳳》共鳴功力反哺 ×1.3）。', {}),
+  manual('sunv-lunhui-gong-yujian', '《素女輪迴功》玉簡', 'sunv-lunhui-gong', '掩月宗南宮婉雙修共鳴心法（與《顛鳳》共鳴功力反哺 ×1.3）。', {}),
   manual('xuanyin-jing-yujian', '《玄陰經》玉簡', 'xuanyin-jing', '玄骨上人煉屍秘典。', {}),
   manual('tuotian-mogong-yujian', '《托天魔功》玉簡', 'tuotian-mogong', '托天魔功體修殘篇，煉體遁術根基。', {}),
   pill('zhuji-dan', '築基丹', '以血色禁地靈藥煉成的築基丹（破境丹藥）。', {}),
@@ -49319,7 +49391,7 @@ __exports.default = {
     if (t.isPuppet || t.isPartner || t.isCompanion) {
       return `「${t.name}」是己方／修士隨行夥伴，不可攻擊。`;
     }
-    if (t.islegacyCompanion) {
+    if (t.isFatima) {
       if (a.isPlayer) {
         a.wanted += 2000;
         this.world.d.channel?.system(`{HIR}【青冥衛】${a.name}企圖傷害舊識，已遭全靈界通緝！{NOR}`);
@@ -49467,7 +49539,7 @@ __exports.default = {
     if (npc.room() !== p.room()) return '對方不在這裡。';
     if (npc.spar || npc.isFighting() || npc.unconscious > 0) return `${npc.name}正在和人過招，等一下吧。`;
     if (p.isFighting()) return '你正在戰鬥中，沒空切磋。';
-    if (p.legacyArmor) return '駕著 舊靈械 怎麼切磋？先下機吧。';
+    if (p.mech) return '駕著 舊靈械 怎麼切磋？先下機吧。';
     if (p.wanted > 0) return `${npc.name}搖搖頭：「你身上還背著官司，我不和通緝在身的人過招。」`;
     if (p.hp < p.maxHp * 0.6) return `${npc.name}看了你一眼：「你傷還沒好，先去歇著，養好了再來。」`;
     const until = p.sparCd?.[npc.protoId] || 0;
@@ -49565,7 +49637,7 @@ __exports.default = {
   sparReward(p, npc, L, won) {
     const w = this.world;
     const S = w.d.skills;
-    const exp = Math.round((10 + L * L * 1.5) * (won ? 0.5 : 0.25) * (w.d.legacyClan?.expBonus(p) || 1));
+    const exp = Math.round((10 + L * L * 1.5) * (won ? 0.5 : 0.25) * (w.d.nation?.expBonus(p) || 1));
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
@@ -49797,7 +49869,7 @@ __exports.default = {
 
   attackPower(a, cat) {
     let ap = this.world.d.skills.eff(a, cat) * 2 + (cat === 'spells' ? attrOf(a, 'int') : attrOf(a, 'str')) + Math.cbrt(Math.max(0, a.exp)) + this.neiliBonus(a);
-    if (a.isPlayer && this.world.d.legacyCompanion?.present(a)) ap *= 1.1;
+    if (a.isPlayer && this.world.d.fatima?.present(a)) ap *= 1.1;
     return ap;
   },
 
@@ -49825,7 +49897,7 @@ __exports.default = {
 
   attack(a, t, opts = {}) {
     const w = this.world;
-    if (w.d.legacyArmor && (a.legacyArmor || t.legacyArmor)) return w.d.legacyArmor.attack(a, t, opts);
+    if (w.d.mecha && (a.mech || t.mech)) return w.d.mecha.attack(a, t, opts);
     const S = w.d.skills;
     const rng = w.rng;
     const room = a.room();
@@ -50155,9 +50227,9 @@ __exports.default = {
       } catch { /* v118 選配 */ }
     }
     // 舊識共鳴代償防禦：玩家在 舊靈械 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
-    // 由光盾承傷並保留 1 點氣血＋回復部分氣血（legacyArmor.triggerGuard 會消耗共鳴與冷卻）。
-    if (t.isPlayer && t.legacyArmor && t.hp - dmg <= 0 && this.world.d.legacyArmor?.armedResonance?.(t, 'guard')) {
-      const g = this.world.d.legacyArmor.triggerGuard(t);
+    // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。
+    if (t.isPlayer && t.mech && t.hp - dmg <= 0 && this.world.d.mecha?.armedResonance?.(t, 'guard')) {
+      const g = this.world.d.mecha.triggerGuard(t);
       if (g) {
         this.msg(t.room(), `{HIM}${g.label}！${t.name}的座機與舊識的共鳴化為光盾，致命傷被硬生生抵銷！{NOR}`, a, t, {}, { minor: true });
         return;
@@ -50500,7 +50572,7 @@ __exports.default = {
     const room = me.room();
     const exits = Object.entries(room.exits).filter(([, to]) => {
       const r = w.room(to);
-      return r && (!me.legacyArmor || r.舊靈械Allowed()) && r.zone !== 'ghost' && !(r.floor && r.floor > (me.tower || 0) + 1);
+      return r && (!me.mech || r.mhAllowed()) && r.zone !== 'ghost' && !(r.floor && r.floor > (me.tower || 0) + 1);
     }).map(([dir, to]) => {
       const r = w.room(to);
       const lv = w.d.service?.dangerFor?.(me, to);
@@ -50527,7 +50599,7 @@ __exports.default = {
   // kill／fight 沒指定對象時，自動挑一個：先挑正在打我的，再挑主動怪，最後挑一般怪（不挑商人、師父、衛兵、舊識、己方傀儡與道侶）
   autoTarget(me) {
     const room = me.room();
-    const npcs = room.livings().filter((l) => l instanceof Npc && !this.isProtected(l) && !l.islegacyCompanion && !l.isPuppet && !l.isPartner && !l.isCompanion && l.unconscious <= 0 && !l.ghost && !this.challengeBlock(me, l));
+    const npcs = room.livings().filter((l) => l instanceof Npc && !this.isProtected(l) && !l.isFatima && !l.isPuppet && !l.isPartner && !l.isCompanion && l.unconscious <= 0 && !l.ghost && !this.challengeBlock(me, l));
     const safeToHit = (l) => !l.shop && !l.master && !l.has('guard') && !l.claimGuard && !l.sim;
     return npcs.find((l) => l.targets.includes(me)) || npcs.find((l) => l.has('aggressive')) || npcs.find(safeToHit) || null;
   },
@@ -50593,8 +50665,8 @@ __exports.default = {
     }
     // 外域的菁英與首領也會掉靈汐晶（強化 +4 以上的材料），不必回靈界才拿得到
     const zone = w.zones.get(t.proto?.zone);
-    if (zone?.world && !t.summoned && (rank === 'boss' || rank === 'elite') && w.protos.has('common/legacyTide-crystal')) {
-      if (w.rng.chance(rank === 'boss' ? 0.35 : 0.06)) w.clone('common/legacyTide-crystal').moveTo(c);
+    if (zone?.world && !t.summoned && (rank === 'boss' || rank === 'elite') && w.protos.has('common/comet-crystal')) {
+      if (w.rng.chance(rank === 'boss' ? 0.35 : 0.06)) w.clone('common/comet-crystal').moveTo(c);
     }
     // v108/v134 裝備保底：Boss 100% 1–2 件、菁英 90%、模擬玩家 100%、一般怪若未掉出裝備則 50% 保底從裝備池抽 1 件。
     if (!t.summoned && w.d.items) {
@@ -50630,7 +50702,7 @@ __exports.default = {
     }
     // 掉落的兵器護具依怪物階級擲品質：精良 1 個詞綴、稀有 2 個、傳說 3 個（召喚物不掉好東西）
     if (w.d.items && !t.summoned) for (const it of c.inv) if (w.d.items.isGear(it) && it.quality === 'common') w.d.items.applyQuality(it, w.d.items.rollQuality(rank));
-    if (w.state.legacyTide?.active && w.protos.has('common/legacyTide-crystal') && w.rng.chance(0.15)) w.clone('common/legacyTide-crystal').moveTo(c);
+    if (w.state.comet?.active && w.protos.has('common/comet-crystal') && w.rng.chance(0.15)) w.clone('common/comet-crystal').moveTo(c);
     w.callOut(() => {
       if (!c.env) return;
       c.env.broadcast?.(`${c.name}化成了一堆塵土，隨風散去。\n`);
@@ -50645,8 +50717,8 @@ __exports.default = {
     const L = npc.level || 1;
     const factor = Math.max(0.1, Math.min(1.5, L / Math.max(1, S.cap(p))));
     let exp = Math.round((10 + L * L * 1.5) * factor * share * (npc.rank === 'boss' ? 2 : npc.rank === 'elite' ? 1.5 : 1) * (npc.summoned ? 0.3 : 1));
-    if (w.state.legacyTide?.active) exp = Math.round(exp * 1.5);
-    exp = Math.round(exp * (w.d.legacyClan?.expBonus(p) || 1));
+    if (w.state.comet?.active) exp = Math.round(exp * 1.5);
+    exp = Math.round(exp * (w.d.nation?.expBonus(p) || 1));
     // 靈界本土凡人檔：靈界靈氣 3x–5x 加速修煉，實際套用於戰鬥經驗（其他出身／舊玩家為 1）。
     let lingjieExp = 1;
     try { lingjieExp = w.d.lingjie?.expMultiplier?.(p) || 1; } catch { lingjieExp = 1; }
@@ -50680,7 +50752,7 @@ __exports.default = {
       p.fame += Math.max(0, Math.floor(L / 10));
     }
     p.tell(`{HIG}你${share < 1 ? '和隊友一起作戰，' : ''}獲得了 ${exp} 點${w.pureLingjie ? '閱歷' : '經驗'}、${pot} 點潛能。${!opts?.playerLevel && gapMult > 1 ? `（越級歷練 ×${gapMult}）` : ''}${lingjieExp > 1 ? `（靈界靈氣加速 ×${lingjieExp}）` : ''}${planeSuppressed ? '（位面壓制：不發放跨階下界經驗）' : ''}{NOR}\n`);
-    w.d.legacyCompanion?.onKill(p, npc);
+    w.d.fatima?.onKill(p, npc);
     // G-03：純靈界的主等級由同級擊殺累積修為提升（越級 10 級以上另走越級頓悟）。
     if (w.pureLingjie && !planeSuppressed && w.d.leveling) {
       const lvl = Number.isFinite(Number(opts?.playerLevel)) ? Number(opts.playerLevel) : w.d.leveling.levelOf(p);
@@ -50710,7 +50782,7 @@ __exports.default = {
     else if (r < 2.5) s = '武功遠在你之上，硬拚只怕凶多吉少';
     else s = '深不可測，你根本看不出對方的深淺';
     let extra = '';
-    if (t.legacyArmor && !me.legacyArmor) extra = '\n對方駕駛著 舊靈械，生身與傀儡對抗只能造成一成傷害（金丹以上的高手例外）。';
+    if (t.mech && !me.mech) extra = '\n對方駕駛著 舊靈械，生身與傀儡對抗只能造成一成傷害（金丹以上的高手例外）。';
     let info = '';
     if (t instanceof Npc) {
       info = `\n等級 ${theirs}（你 ${mine}）　勝算：${this.winText(me, t)}`;
@@ -50862,7 +50934,7 @@ __exports.default = {
     }
     // 別人給東西、戰鬥掉落、冷卻結束等不經過自己指令的變化，靠心跳補送面板
     if (l.isPlayer && l.session?.conn.panels && w.pulses % 8 === 0) w.d.ui?.push(l);
-    if (l.islegacyCompanion) return w.d.legacyCompanion.heartBeat(l);
+    if (l.isFatima) return w.d.fatima.heartBeat(l);
     if (l.isPuppet || l.isPartner || l.isCompanion) return;
     if (l instanceof Npc) this.npcAct(l);
   },
@@ -50874,8 +50946,8 @@ __exports.default = {
     const t = p.targets.find((x) => x.room() === p.room());
     if (!t) return;
     const pct = (c, m) => Math.max(0, Math.round((c / Math.max(1, m)) * 100));
-    const th = t.legacyArmor ? pct(t.legacyArmor.hp, t.legacyArmor.maxHp) : pct(t.hp, t.maxHp);
-    p.tell(`{CYN}〔你 ${pct(p.hp, p.maxHp)}%${p.legacyArmor ? `｜機體 ${pct(p.legacyArmor.hp, p.legacyArmor.maxHp)}%` : ''}　${t.name} ${th}%〕{NOR}\n`);
+    const th = t.mech ? pct(t.mech.hp, t.mech.maxHp) : pct(t.hp, t.maxHp);
+    p.tell(`{CYN}〔你 ${pct(p.hp, p.maxHp)}%${p.mech ? `｜機體 ${pct(p.mech.hp, p.mech.maxHp)}%` : ''}　${t.name} ${th}%〕{NOR}\n`);
   },
 
   regen(l) {
@@ -50886,7 +50958,7 @@ __exports.default = {
       l.jing = Math.min(l.maxJing, l.jing + Math.max(1, Math.floor(l.maxJing * 0.03)));
     }
     l.neili = Math.min(l.maxNeili, l.neili + 1 + Math.floor(this.world.d.skills.eff(l, 'force') / 20));
-    if (l.legacyArmor && l.legacyArmor.hp < l.legacyArmor.maxHp && l.room()?.has('hangar')) l.legacyArmor.hp = Math.min(l.legacyArmor.maxHp, l.legacyArmor.hp + 20);
+    if (l.mech && l.mech.hp < l.mech.maxHp && l.room()?.has('hangar')) l.mech.hp = Math.min(l.mech.maxHp, l.mech.hp + 20);
     if (l.isPlayer) this.world.d.fanren?.regenPuppets?.(l);
     if (l.hp >= l.maxHp) l.knockedOut = false; // 傷養好了，「昏倒過一次」的紀錄就清掉
     if (l.isPlayer && before !== l.hp && l.hp === l.maxHp) this.world.d.login.sendVitals(l);
@@ -51024,7 +51096,7 @@ __exports.default = {
       if (!r || r.zone !== room.zone) return false;
       if (r.has('safe')) return false;
       if (room.has('city') !== r.has('city')) return false;
-      if (npc.legacyArmor && !r.舊靈械Allowed()) return false;
+      if (npc.mech && !r.mhAllowed()) return false;
       return true;
     });
     if (!opts.length) return;
@@ -51128,12 +51200,12 @@ __exports.default = {
     p.deaths++;
     p.unconscious = 0;
     p.busy = 0;
-    if (p.legacyArmor) w.d.legacyArmor.destroylegacyArmor(p, true);
+    if (p.mech) w.d.mecha.destroyMech(p, true);
     let lost = w.pureLingjie ? this.woundSoul(p) : this.compensate(p);
     // 再戰限制：敗給哪個對手，一段時間內不能再挑戰他，他也不會主動找你
     const C = w.d.combat;
     // 任務／事件對手（劇情、師門、懸賞、試煉、押鏢等）不吃再戰鎖定與「不可挑戰」，打輸不必等冷卻才能重來。
-    const foe = killer && !killer.isPlayer && !killer.islegacyCompanion && killer.protoId && !C.isQuestOrEventTarget?.(p, killer) ? killer : null;
+    const foe = killer && !killer.isPlayer && !killer.isFatima && killer.protoId && !C.isQuestOrEventTarget?.(p, killer) ? killer : null;
     if (foe) {
       p.rematch ||= {};
       p.rematch[foe.protoId] = w.pulses + C.REMATCH_ROUNDS * 8;
@@ -51142,7 +51214,7 @@ __exports.default = {
       lost += `\n{HIY}${C.REMATCH_ROUNDS} 回合內你不能再挑戰${foe.name}，${foe.pro}也不會主動找你。{NOR}`;
       if (C.tooStrong(p, foe)) lost += `\n{HIR}${foe.name}的等級 ${w.d.leveling?.shownLevel(foe) ?? w.d.skills.power(foe)} 遠高於你的 ${w.d.leveling?.shownLevel(p) ?? w.d.skills.power(p)}，在你變強之前會標示為「不可挑戰」。{NOR}`;
     }
-    const kname = killer ? (killer.islegacyCompanion ? killer.owner?.name : killer.name) : '不知名的力量';
+    const kname = killer ? (killer.isFatima ? killer.owner?.name : killer.name) : '不知名的力量';
     w.d.channel?.rumor(`聽說${p.name}被${kname}殺死了。`);
     if (killer?.isPlayer && room && !room.has('war')) {
       killer.wanted += 1000 + Math.floor(p.exp / 100);
@@ -51155,7 +51227,7 @@ __exports.default = {
       p.wanted = 0;
     }
     w.d.combat.stopAll(p);
-    w.d.legacyCompanion?.onOwnerDeath(p);
+    w.d.fatima?.onOwnerDeath(p);
     p.ghost = true;
     p.hp = 1;
     const ghostRoom = w.room('ghost/entry');
@@ -51278,7 +51350,7 @@ __exports.default = {
     if (!target) return me.tell('那個方向似乎還沒有開放。\n');
     if (me.isFighting()) return me.tell('你正在戰鬥中，想脫身請用 flee。\n');
     if (me.ghost && target.zone !== 'ghost') return w.d.death.revive(me);
-    if (me.legacyArmor && !target.舊靈械Allowed()) return me.tell('舊靈械 的巨大機體開不進那裡。（要下機請用 disembark）\n');
+    if (me.mech && !target.mhAllowed()) return me.tell('舊靈械 的巨大機體開不進那裡。（要下機請用 disembark）\n');
     if (target.floor && target.floor > (me.tower || 0) + 1 && !(me.wiz >= 2)) {
       return me.tell(`一股無形的力量把你擋了回來——你還沒有擊敗第${cnum(target.floor - 1)}層的守關者。\n`);
     }
@@ -51291,15 +51363,15 @@ __exports.default = {
     const w = this.world;
     const from = l.room();
     const dname = DIR_NAMES[dir] || dir;
-    const who = l.legacyArmor ? `${l.name}駕駛的${l.legacyArmor.name}` : l.name;
-    if (from && !opts.silent) from.broadcast(l.legacyArmor ? `${who}發出低沉的轟鳴，往${dname}邁步而去。\n` : `${who}往${dname}離開。\n`, l);
+    const who = l.mech ? `${l.name}駕駛的${l.mech.name}` : l.name;
+    if (from && !opts.silent) from.broadcast(l.mech ? `${who}發出低沉的轟鳴，往${dname}邁步而去。\n` : `${who}往${dname}離開。\n`, l);
     l.moveTo(target);
     if (l.isPlayer && from && from.zone !== target.zone) {
       const warn = w.d.service?.zoneEntryWarning?.(l, from, target);
       if (warn) l.tell(warn);
     }
     if (l.isPlayer) w.d.formation?.onMove?.(l, from, target);
-    if (!opts.silent) target.broadcast(l.legacyArmor ? `大地一陣震動，${who}走了過來。\n` : `${who}走了過來。\n`, l);
+    if (!opts.silent) target.broadcast(l.mech ? `大地一陣震動，${who}走了過來。\n` : `${who}走了過來。\n`, l);
     if (l instanceof Player) {
       if (target.has('recall')) l.recall = target.id;
       w.d.fanren?.followPuppets?.(l);
@@ -51315,7 +51387,7 @@ __exports.default = {
     }
     for (const f of [...l.followers]) {
       if (f.room() === from && !f.isFighting() && f.unconscious <= 0) {
-        if (f.legacyArmor && !target.舊靈械Allowed()) continue;
+        if (f.mech && !target.mhAllowed()) continue;
         this.moveLiving(f, target, dir);
       }
     }
@@ -51344,7 +51416,7 @@ __exports.default = {
       this.world.d.guide?.onEnterRoom?.(l, target);
       if (from?.zone !== target.zone) this.world.d.sim?.onEnter(l, target);
     }
-    if (l.isPlayer) this.world.d.legacyCompanion?.follow(l);
+    if (l.isPlayer) this.world.d.fatima?.follow(l);
   },
 
   // 詩號：玩家走進有詩號 NPC 的房間時唸出（同一個 NPC 對同一位玩家五分鐘一次）
@@ -51380,7 +51452,7 @@ __exports.default = {
       const t = w.d.nature?.describe(room);
       if (t) out += t + '\n';
     }
-    const claim = w.d.legacyClan?.claimText(room);
+    const claim = w.d.nation?.claimText(room);
     if (claim) out += claim + '\n';
     const S = w.d.service;
     if (S && me.isPlayer) {
@@ -51419,7 +51491,7 @@ __exports.default = {
       });
       out += `    這裡的跨區傳送／渡口：${pItems.join('、')}（點擊即執行對應 portal／travel 指令）。\n`;
     }
-    if (room.has('dark') && !me.legacyArmor && !me.has?.('seedark')) {
+    if (room.has('dark') && !me.mech && !me.has?.('seedark')) {
       out += '    四周一片漆黑，你只能勉強分辨出一些輪廓。\n';
     }
     const items = this.groupItems(room.items(), true);
@@ -51472,13 +51544,13 @@ __exports.default = {
       return `{HIM}${body}{NOR} {MAG}[道侶 L${l.level || 1}]{NOR}`;
     }
     let s = '';
-    if (l.legacyArmor) s += `{HIW}【${l.legacyArmor.name}】{NOR}`;
+    if (l.mech) s += `{HIW}【${l.mech.name}】{NOR}`;
     if (l.rank === 'boss') s += '{HIR}《首領》{NOR}';
     else if (l.rank === 'elite') s += '{HIY}《菁英》{NOR}';
     const title = l instanceof Player ? w.d.rank.title(l) : l.title;
     if (title) s += `${title} `;
     const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : l.sim ? 'sim' : 'npc') : l.short();
-    const color = viewer && !(l instanceof Player) && !w.d.combat.isProtected(l) && !l.islegacyCompanion && !l.isCompanion ? w.d.combat.diffColor(viewer, l) : '';
+    const color = viewer && !(l instanceof Player) && !w.d.combat.isProtected(l) && !l.isFatima && !l.isCompanion ? w.d.combat.diffColor(viewer, l) : '';
     s += color ? `${color}${name}{NOR}` : name;
     if (mark) s += ` ${[...mark].map((ch) => ch === '!' ? '{YEL}!{NOR}' : '{HIG}?{NOR}').join('')}`;
     // 可以打的 NPC 標出等級；剛輸給他或打不過的另外標記
@@ -51488,7 +51560,7 @@ __exports.default = {
       if (block?.kind === 'strong') s += ' {HIR}〔不可挑戰〕{NOR}';
       else if (block) s += ` {YEL}〔${block.rounds} 回合後可再戰〕{NOR}`;
     }
-    if (l.islegacyCompanion) s += ' {HIM}（舊識）{NOR}';
+    if (l.isFatima) s += ' {HIM}（舊識）{NOR}';
     if (l instanceof Player && l.linkdead) s += ' {HIR}〈斷線中〉{NOR}';
     if (l.unconscious > 0) s += ' {HIR}〈昏迷不醒〉{NOR}';
     else if (l.isFighting()) s += ' {HIR}〈戰鬥中〉{NOR}';
@@ -51532,10 +51604,10 @@ __exports.default = {
         out += '。\n';
         if (target.spouse) out += `${target.pro}已經和${target.spouse.name}結為夫妻。\n`;
       }
-      if (target.legacyArmor) out += `${target.pro}正駕駛著${target.legacyArmor.name}，機體耐久 ${target.legacyArmor.hp}/${target.legacyArmor.maxHp}。\n`;
+      if (target.mech) out += `${target.pro}正駕駛著${target.mech.name}，機體耐久 ${target.mech.hp}/${target.mech.maxHp}。\n`;
       out += `${target.pro}${this.healthText(target)}\n`;
       // 敵方等級與狀態：NPC 一律看得到等級、氣血；能打的再附上勝算與能否挑戰
-      if (!(target instanceof Player) && !target.islegacyCompanion && !target.isCompanion && me?.isPlayer) {
+      if (!(target instanceof Player) && !target.isFatima && !target.isCompanion && me?.isPlayer) {
         const C = w.d.combat;
         const lv = w.d.skills.power(target);
         const rank = target.rank === 'boss' ? '・首領' : target.rank === 'elite' ? '・菁英' : '';
@@ -51920,7 +51992,7 @@ __exports.default = {
     }
     room.broadcast(`${p.name}連線進入這個世界。\n`, p);
     w.d.move.look(p);
-    w.d.legacyCompanion?.onLogin(p);
+    w.d.fatima?.onLogin(p);
     w.d.fanren?.syncPuppetEntities?.(p);
     w.d.partner?.syncEntities?.(p);
     w.d.social?.onLogin(p);
@@ -52001,10 +52073,10 @@ __exports.default = {
 
   async quit(p, silent = false) {
     const w = this.world;
-    if (p.legacyArmor) w.d.legacyArmor?.disembark?.(p, true);
+    if (p.mech) w.d.mecha?.disembark?.(p, true);
     w.d.combat.stopAll(p);
     await this.save(p);
-    w.d.legacyCompanion?.onLogout(p);
+    w.d.fatima?.onLogout(p);
     w.d.fanren?.despawnPuppetEntities?.(p);
     w.d.partner?.despawnEntities?.(p);
     w.d.team?.leave(p, true);
@@ -52081,7 +52153,7 @@ __exports.default = {
       body,
       feedAll: !!p.settings?.feedAll,
       lingchao: w.pureLingjie ? { active: !!w.d.nature?.lingchaoActive?.(), left: w.state.lingchao?.left || 0, bonus: w.d.nature?.lingchaoBonus?.() || 1 } : null,
-      legacyArmor: p.legacyArmor ? { name: p.legacyArmor.name, hp: p.legacyArmor.hp, maxHp: p.legacyArmor.maxHp } : null,
+      mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),
       target: this.targetInfo(p),
       performs: p.isFighting() ? this.world.d.skills.performStatus(p) : [],
@@ -52092,7 +52164,7 @@ __exports.default = {
   targetInfo(p) {
     const t = p.targets.find((x) => x.env && x.room() === p.room());
     if (!t) return null;
-    const m = t.legacyArmor;
+    const m = t.mech;
     return {
       name: t.name, rank: t.rank || null,
       hp: Math.max(0, m ? m.hp : t.hp), maxHp: m ? m.maxHp : t.maxHp,
@@ -52189,8 +52261,8 @@ __exports.default = {
     const parts = [];
     if (this.world.state.kensei === p.id) parts.push('{HIY}【劍聖】{NOR}');
     else if (p.wiz >= 1) parts.push(`{HIM}【${WIZ_NAMES[p.wiz]}】{NOR}`);
-    if (p.legacyClan) {
-      const n = this.world.state.legacyClan[p.legacyClan];
+    if (p.nation) {
+      const n = this.world.state.nations[p.nation];
       if (n) parts.push(`{HIG}${n.name}${n.members[p.id] || '國民'}{NOR}`);
     }
     const sects = p.sectList?.() || (p.family ? [{ family: p.family }] : []);
@@ -52279,7 +52351,7 @@ const CHANNELS = {
   chat: { name: '閒聊', color: '{HIC}', aliases: ['閒聊'] },
   rumor: { name: '謠言', color: '{HIM}', anon: true, aliases: ['謠言'] },
   newbie: { name: '新手', color: '{HIG}', aliases: ['新手'] },
-  legacyClan: { name: '國家', color: '{HIY}', aliases: ['國頻'] },
+  nation: { name: '國家', color: '{HIY}', aliases: ['國頻'] },
   wiz: { name: '巫師', color: '{HIW}', level: 1, aliases: [] },
   // 江湖動態：系統公告玩家與模擬玩家的大事（完成任務、懸賞、以弱勝強、結盟、陣亡），只能聽不能說
   news: { name: '江湖', color: '{HIY}', system: true, aliases: ['江湖'] },
@@ -52320,7 +52392,7 @@ __exports.default = {
       me.tell(`你關閉了【${ch.name}】頻道，用 tune ${key} 打開。\n`);
       return true;
     }
-    if (key === 'legacyClan' && !me.legacyClan) {
+    if (key === 'nation' && !me.nation) {
       me.tell('你沒有加入任何國家。\n');
       return true;
     }
@@ -52347,7 +52419,7 @@ __exports.default = {
     for (const p of this.world.players.values()) {
       if (p.blocked?.[key]) continue;
       if ((CHANNELS[key].level || 0) > (p.wiz || 0)) continue;
-      if (key === 'legacyClan' && (!from || p.legacyClan !== from.legacyClan)) continue;
+      if (key === 'nation' && (!from || p.nation !== from.nation)) continue;
       // 玩家親自發言（閒聊等）照常顯示；系統與謠言類走過濾。
       if (from) p.tell(text + '\n');
       else this.deliver(p, text);
@@ -52529,7 +52601,7 @@ __exports.default = {
     const wth = (pure ? LINGJIE_WEATHERS : WEATHERS)[this.weather] || (pure ? LINGJIE_WEATHERS[0] : WEATHERS[0]);
     let s = `    {CYN}【${SHICHEN[t.shichen]}時・${wth.name}】${this.isNight() ? wth.night : wth.day}{NOR}`;
     if (pure && this.world.state.lingchao?.active) s += `\n    {HIY}天穹泛起潮汐般的靈光，充沛靈氣自八方湧來——靈潮湧動中！（打坐與淬體效率 +30%）{NOR}`;
-    else if (!pure && this.world.state.legacyTide?.active) s += `\n    {HIY}夜空中，靈界靈潮拖著長長的光尾橫越天際，碎片如流星雨般墜落。{NOR}`;
+    else if (!pure && this.world.state.comet?.active) s += `\n    {HIY}夜空中，靈界靈潮拖著長長的光尾橫越天際，碎片如流星雨般墜落。{NOR}`;
     return s;
   },
 
@@ -52553,7 +52625,7 @@ __exports.default = {
       }
     }
     if (w.pureLingjie) this.lingchaoTick();
-    else this.legacyTideTick();
+    else this.cometTick();
   },
 
   // ---------- 純靈界：靈潮湧動 ----------
@@ -52590,25 +52662,25 @@ __exports.default = {
     w.d.channel.system(`{HIY}【靈潮】靈潮湧動！天地靈氣暴漲，接下來 ${len} 分鐘全界打坐與淬體效率額外 +30%——把握時機修練！{NOR}`, { important: true });
   },
 
-  legacyTideTick() {
+  cometTick() {
     const w = this.world;
-    const every = w.config.legacyTideEveryMin;
-    const last = w.config.legacyTideLastMin;
-    const c = w.state.legacyTide;
+    const every = w.config.cometEveryMin;
+    const last = w.config.cometLastMin;
+    const c = w.state.comet;
     if (c?.active) {
       c.left--;
       if (c.left <= 0) {
-        w.state.legacyTide = { active: false };
+        w.state.comet = { active: false };
         w.d.channel.system('{HIY}【星象】靈界靈潮漸漸遠去，夜空恢復了平靜。{NOR}');
       }
       return;
     }
-    if (every > 0 && this.minutes % every === 0) this.startlegacyTide(last);
+    if (every > 0 && this.minutes % every === 0) this.startComet(last);
   },
 
-  startlegacyTide(minutes) {
+  startComet(minutes) {
     if (this.world?.pureLingjie) return; // 純靈界只有靈潮，不啟動舊靈潮事件
-    this.world.state.legacyTide = { active: true, left: minutes };
+    this.world.state.comet = { active: true, left: minutes };
     this.world.d.channel.system('{HIY}【星象】靈界靈潮接近靈界！天空降下流星雨，接下來一段時間打怪經驗 1.5 倍，並可能掉落靈汐晶。{NOR}');
   },
 };
@@ -54123,15 +54195,15 @@ __exports.default = {
     const next = this.current(p);
     if (next) p.tell(`\n{HIY}【主線】${next.title}{NOR}：${next.desc}\n`);
     else p.tell('\n{HIW}靈界靈潮漸漸遠去，傳送樞紐的九重光環卻依然亮著。主線「靈界之子」全部完成——往後的路，由你自己決定。{NOR}\n');
-    // 完成後立即檢查下一步是否已滿足（join／legacyCompanion／lines／world，以及第三章的章節／境界／宗師條件）。
+    // 完成後立即檢查下一步是否已滿足（join／fatima／lines／world，以及第三章的章節／境界／宗師條件）。
     this.checkMain(p);
     w.d.login.save(p);
   },
 
   // ---------- 第三章「萬界歸一」：自訂條件與即時推進 ----------
-  // 會由 current／各 hook 自動檢查的 goal 型別；ask／kill／give／舊靈械kill 只能由對應事件推進。
+  // 會由 current／各 hook 自動檢查的 goal 型別；ask／kill／give／mhkill 只能由對應事件推進。
   isCheckGoal(goal) {
-    return !!goal && ['chapter', 'realm', 'trial', 'join', 'legacyCompanion', 'lines', 'world', 'enter'].includes(goal.type);
+    return !!goal && ['chapter', 'realm', 'trial', 'join', 'fatima', 'lines', 'world', 'enter'].includes(goal.type);
   },
 
   // 一個已完成的外域故事線所屬世界（用 story line 的 zone 對應 zone.world；
@@ -54166,7 +54238,7 @@ __exports.default = {
     const id = goal.chapter || goal.id;
     const pr = p.quests.main.progress || {};
     if (id === 'fillmore-restart') {
-      const tuned = Object.values(p.舊靈械Tune || {}).some((t) => t && ((Number(t.engine) || 0) + (Number(t.armor) || 0) + (Number(t.sword) || 0) > 0));
+      const tuned = Object.values(p.mhTune || {}).some((t) => t && ((Number(t.engine) || 0) + (Number(t.armor) || 0) + (Number(t.sword) || 0) > 0));
       const refit = !!pr.refit || tuned;
       const fillmoreDuel = Object.keys(p.sparCd || {}).some((k) => String(k).startsWith('fillmore/')) && Object.values(p.sparCd || {}).some((v) => Number(v) > (this.world.pulses || 0));
       const duel = (Number(pr.duel) || 0) > 0 || !!pr.fillmoreDuel || fillmoreDuel;
@@ -54210,7 +54282,7 @@ __exports.default = {
         return (p.quests.linesDone?.length || 0) >= goal.count;
       }
       case 'join': return !!(p.sectList?.().length || p.family);
-      case 'legacyCompanion': return !!p.legacyCompanion;
+      case 'fatima': return !!p.fatima;
       case 'world': return !!w.zones.get(p.room()?.zone)?.world;
       case 'enter': return p.room()?.id === goal.room;
       default: return false;
@@ -54278,12 +54350,12 @@ __exports.default = {
     if (sectTopic) return this.sectQuest(p, npc), true;
     if (npc.has('bounty') && match(topic, '懸賞|bounty|賞金')) return this.bounty(p, npc), true;
     if (npc.has('bounty') && match(topic, '罰金|fine|自首')) return this.payFine(p, npc), true;
-    if (!w.pureLingjie && npc.has('舊靈械dealer') && match(topic, '借機|練習機|loan|借')) return w.d.legacyArmor.loan(p, npc), true;
+    if (!w.pureLingjie && npc.has('mhdealer') && match(topic, '借機|練習機|loan|借')) return w.d.mecha.loan(p, npc), true;
     if (npc.has?.('spar') && match(topic, '切磋|練功|過招|指點|請教|spar')) {
       npc.say(`想過幾招？隨時可以。輸入 fight ${npc.ids?.[0] || npc.name}，我會配合你的功力出手，打完再跟你說說心得。`);
       return true;
     }
-    if (!w.pureLingjie && npc.has('meister') && match(topic, '披露會|ceremony|舊識|legacyCompanion') && q?.id === 'ceremony') {
+    if (!w.pureLingjie && npc.has('meister') && match(topic, '披露會|ceremony|舊識|fatima') && q?.id === 'ceremony') {
       npc.say('披露會隨時可以開始，你只要在這裡輸入 attend 就行了。');
       return true;
     }
@@ -54320,7 +54392,7 @@ __exports.default = {
     w.d.story?.onKill(p, npc);
     this.renjieRecordKill(p, npc);
     const q = this.current(p);
-    if (q && (q.goal.type === 'kill' || (q.goal.type === '舊靈械kill' && p.legacyArmor)) && npc.protoId === q.goal.target) {
+    if (q && (q.goal.type === 'kill' || (q.goal.type === 'mhkill' && p.mech)) && npc.protoId === q.goal.target) {
       const pr = p.quests.main.progress;
       pr.n = (pr.n || 0) + 1;
       if (pr.n >= (q.goal.count || 1)) this.complete(p);
@@ -54334,7 +54406,7 @@ __exports.default = {
       }
     }
     const b = p.quests.bounty;
-    if (b && npc.protoId === b.target && (!b.舊靈械 || p.legacyArmor)) {
+    if (b && npc.protoId === b.target && (!b.mh || p.mech)) {
       b.n++;
       if (b.n >= b.count) {
         p.gold += b.gold;
@@ -54400,10 +54472,10 @@ __exports.default = {
     if (q && q.goal.type === 'join') this.complete(p);
   },
 
-  onlegacyCompanion(p) {
+  onFatima(p) {
     this.checkMain(p);
     const q = this.current(p);
-    if (q && q.goal.type === 'legacyCompanion') this.complete(p);
+    if (q && q.goal.type === 'fatima') this.complete(p);
   },
 
   onGet(p, it) {
@@ -54910,7 +54982,7 @@ __exports.default = {
     if (!pool.length) return npc.say('以你現在的本事，懸賞榜上的委託都太危險了。先去練練吧。');
     const b = w.rng.pick(pool);
     const curPlane = plane === 'renjie' || plane === 'xianjie';
-    p.quests.bounty = { ...b, n: 0, ...((w.pureLingjie || curPlane) ? {} : { 舊靈械: !!w.protos.get(b.target)?.舊靈械 }) };
+    p.quests.bounty = { ...b, n: 0, ...((w.pureLingjie || curPlane) ? {} : { mh: !!w.protos.get(b.target)?.mh }) };
     npc.say(`懸賞榜上這一張你看如何？${b.text}賞金 ${b.gold} ${cur}。`);
     p.tell(w.d.require.text(w.d.require.bountyHints(p, p.quests.bounty)));
   },
@@ -55106,7 +55178,7 @@ __exports.default = {
 
   canEnter(me, room) {
     if (!room || room.zone === 'ghost') return false;
-    if (me.legacyArmor && !room.舊靈械Allowed()) return false;
+    if (me.mech && !room.mhAllowed()) return false;
     if (room.floor && room.floor > (me.tower || 0) + 1) return false;
     return true;
   },
@@ -55269,11 +55341,11 @@ __exports.default = {
     const ev = STORY_EVENTS.find((e) => !events[e.id]);
     if (ev && w.room(ev.room)) return ev.room;
     // 第二階段續：冥寒仙府九大事件（v119）
-    let 舊靈械Events = me?.fanren?.xianjie?.minghan?.events || null;
-    if (!舊靈械Events) {
-      try { 舊靈械Events = w.d.lingjie?.minghanState?.(me)?.events || null; } catch { 舊靈械Events = null; }
+    let mhEvents = me?.fanren?.xianjie?.minghan?.events || null;
+    if (!mhEvents) {
+      try { mhEvents = w.d.lingjie?.minghanState?.(me)?.events || null; } catch { mhEvents = null; }
     }
-    const mev = MINGHAN_EVENTS.find((e) => !(舊靈械Events || {})[e.id]);
+    const mev = MINGHAN_EVENTS.find((e) => !(mhEvents || {})[e.id]);
     return mev && w.room(mev.room) ? mev.room : null;
   },
 
@@ -55316,14 +55388,14 @@ __exports.default = {
         const doneN = list.filter((e) => events[e.id]).length;
         return `{HIY}【仙界主線・${g?.name || ev.group}】進度 ${doneN}/${list.length}｜下一步 ${storyEventLabel(ev)}・${ev.name}（${ev.levels}）{NOR}\n`;
       }
-      let 舊靈械Events = me?.fanren?.xianjie?.minghan?.events || null;
-      if (!舊靈械Events) {
-        try { 舊靈械Events = this.world.d.lingjie?.minghanState?.(me)?.events || null; } catch { 舊靈械Events = null; }
+      let mhEvents = me?.fanren?.xianjie?.minghan?.events || null;
+      if (!mhEvents) {
+        try { mhEvents = this.world.d.lingjie?.minghanState?.(me)?.events || null; } catch { mhEvents = null; }
       }
-      const 舊靈械 = 舊靈械Events || {};
-      const mev = MINGHAN_EVENTS.find((e) => !舊靈械[e.id]);
+      const mh = mhEvents || {};
+      const mev = MINGHAN_EVENTS.find((e) => !mh[e.id]);
       if (mev) {
-        const doneN = MINGHAN_EVENTS.filter((e) => !!舊靈械[e.id]).length;
+        const doneN = MINGHAN_EVENTS.filter((e) => !!mh[e.id]).length;
         return `{HIY}【冥寒仙府現世・Event 0${mev.no}】進度 ${doneN}/${MINGHAN_EVENTS.length}｜下一步 ${mev.name}（${mev.levels}）{NOR}\n`;
       }
       return '{HIG}【仙界主線・前期引導／三大劇情／冥寒九大事件】已全部完成。{NOR}\n';
@@ -55365,9 +55437,9 @@ __exports.default = {
     if (q) {
       const g = q.goal;
       if (g.type === 'ask' || g.type === 'give') return this.spawnRoomOf(g.npc);
-      if (g.type === 'kill' || g.type === '舊靈械kill') return g.type === '舊靈械kill' && !me.legacyArmor ? 'capital/hangar' : this.spawnRoomOf(g.target);
+      if (g.type === 'kill' || g.type === 'mhkill') return g.type === 'mhkill' && !me.mech ? 'capital/hangar' : this.spawnRoomOf(g.target);
       if (g.type === 'join') return 'capital/training-yard';
-      if (g.type === 'legacyCompanion') return 'capital/legacyCompanion-workshop';
+      if (g.type === 'fatima') return 'capital/fatima-workshop';
       if (g.type === 'enter') return g.room;
       // 外域篇：還沒進過外域就帶去傳送陣；要累積劇情線時，有進行中的劇情就去那裡，否則回傳送陣挑一個
       if (g.type === 'world' || g.type === 'lines') return storyRoom || 'gate/hall';
@@ -55497,7 +55569,7 @@ __exports.default = {
     if (dirs && !danger.length && S?.dangerFor(me, target) === 'deadly') danger = [target];
     if (!dirs) {
       let why = '找不到能走過去的路';
-      if (me.legacyArmor) why += '（舊靈械 進不了室內與窄路，先下機看看）';
+      if (me.mech) why += '（舊靈械 進不了室內與窄路，先下機看看）';
       else if (w.room(target)?.floor) why += '（試煉塔要一層一層打上去）';
       return { error: `${why}。` };
     }
@@ -55640,7 +55712,7 @@ __exports.default = {
     const w = this.world;
     if (me.isFighting()) return me.tell('戰鬥中無法回城！\n');
     if (me.ghost) return me.tell('你的魂魄只能沿著迴廊往前走。\n');
-    if (me.legacyArmor) return me.tell('駕駛 舊靈械 時不能使用回城，先下機吧。\n');
+    if (me.mech) return me.tell('駕駛 舊靈械 時不能使用回城，先下機吧。\n');
     if (this.planet(me.room().id) !== this.planet(me.recall)) return me.tell(this.planet(me.room().id).startsWith('world:') ? '外域的時空和靈界不同，星符在這裡不管用。回到入口用 portal home 吧。\n' : '你的復活點在另一顆行星上，得搭星港航線回去。\n');
     const wait = Math.ceil(((me.lastRecall ?? -Infinity) + RECALL_COOLDOWN * 4 - w.pulses) / 4);
     if (wait > 0) return me.tell(`回城的星符還在冷卻，還要 ${Math.ceil(wait / 60)} 分鐘。\n`);
@@ -55660,7 +55732,7 @@ __exports.default = {
     const worlds = this.worlds();
     const inWorld = this.planet(room.id).startsWith('world:');
     if (me.isFighting()) return me.tell('戰鬥中無法穩住心神穿越傳送陣！\n');
-    if (me.legacyArmor) return me.tell('舊靈械 太巨大了，穿不過傳送陣。先下機吧。\n');
+    if (me.mech) return me.tell('舊靈械 太巨大了，穿不過傳送陣。先下機吧。\n');
     if (inWorld) {
       if (!room.has('portal')) return me.tell('這裡感覺不到傳送陣的波動，得回到你來時的入口。\n');
       if (arg && arg !== 'home' && arg !== '回去') return me.tell('在外域只能 portal home 回到傳送樞紐。\n');
@@ -55693,7 +55765,7 @@ __exports.default = {
     const r = routes.find((x) => x.key === arg || x.name.includes(arg));
     if (!r) return me.tell('沒有這條航線。輸入 fly 看清單。\n');
     if (me.isFighting()) return me.tell('戰鬥中不能登艦！\n');
-    if (me.legacyArmor) return me.tell('舊靈械 要另外辦理貨運，先下機吧。\n');
+    if (me.mech) return me.tell('舊靈械 要另外辦理貨運，先下機吧。\n');
     if (me.gold < r.cost) return me.tell(`船票要 ${r.cost} 靈石，你的錢不夠。\n`);
     me.gold -= r.cost;
     me.travelling = null;
@@ -56776,7 +56848,7 @@ __exports.default = {
     return { ok: true, slot, item: it?.name || null, msg };
   },
 
-  // ── 房間實體化（比照 legacyCompanion.js：跟隨移動、look 顯示、點擊查看、不參與誤傷；放飛道侶駐守於指定/漫遊房不跟隨 moveTo）──
+  // ── 房間實體化（比照 fatima.js：跟隨移動、look 顯示、點擊查看、不參與誤傷；放飛道侶駐守於指定/漫遊房不跟隨 moveTo）──
   despawnEntities(p) {
     if (!p) return;
     const list = Array.isArray(p.partnerNpcs) ? p.partnerNpcs : [];
@@ -58556,9 +58628,9 @@ __exports.default = {
         }
       }
     }
-    // 舊卷履歷面板：只有履歷類關鍵字才進 legacyResume，不搶四十二章經／七美／教訓鄭克塽等既有劇情 ask。
+    // 舊卷履歷面板：只有履歷類關鍵字才進 weilu，不搶四十二章經／七美／教訓鄭克塽等既有劇情 ask。
     if (npc?.protoId === 'w-xiake/wei-xiaobao' && /履歷|履歷面板|職務|十組織|官職/.test(String(topic || ''))) {
-      const panel = this.world.d.legacyResume?.resumeText?.(p);
+      const panel = this.world.d.weilu?.resumeText?.(p);
       if (panel) {
         p.tell(panel);
         return true;
@@ -59271,7 +59343,7 @@ __exports.default = {
     if (!this.isGear(it)) return smith.say('這東西不是兵器也不是護具，我沒辦法強化。');
     if ((it.plus || 0) >= MAX_PLUS) return smith.say(`${it.name}已經強化到極限了。`);
     const c = this.enhanceCost(it);
-    const crystals = me.inv.filter((o) => o.protoId === 'common/legacyTide-crystal');
+    const crystals = me.inv.filter((o) => o.protoId === 'common/comet-crystal');
     if (me.gold < c.gold) return smith.say(`強化到 +${(it.plus || 0) + 1} 要 ${c.gold} 靈石${c.crystals ? `和 ${c.crystals} 塊靈汐晶` : ''}，你的錢不夠。`);
     if (crystals.length < c.crystals) return smith.say(`強化到 +${(it.plus || 0) + 1} 需要 ${c.crystals} 塊靈汐晶，你只有 ${crystals.length} 塊。靈汐晶：外域的菁英與首領會掉（intel 碎晶 看哪些人帶著）。`);
     me.gold -= c.gold;
@@ -59430,21 +59502,21 @@ const HINTS = {
   gear: '你拿到了一件帶特殊屬性的裝備！look 它可以看詳細數值。到兵器鋪或防具鋪可以用 enhance 強化。',
   heavy: '你的背包快裝不下了。賣掉用不到的東西（當鋪 sell），或到錢莊用 store 寄存。',
   gate: '傳送樞紐通往九個外域，每個都有自己的劇情線。輸入 portal 看清單（含建議等級），stories 看劇情進度。大廳的帳房艾洛是錢莊分號，也收懸賞委託。',
-  features: '【系統總覽】原版復刻系統已陸續開放：押鏢、靈寵、六扇門緝捕、開鎖、兵器譜、舊靈械 改裝、legacyCompanion 共鳴、古宗 二轉／附魔／陣法、左右互搏／經脈等。輸入 features（或 功能／系統總覽）看依你實力已解鎖／未解鎖的入口與 travel 地點；help guide 看攻略總覽。',
+  features: '【系統總覽】原版復刻系統已陸續開放：押鏢、靈寵、六扇門緝捕、開鎖、兵器譜、舊靈械 改裝、舊識 共鳴、古宗 二轉／附魔／陣法、左右互搏／經脈等。輸入 features（或 功能／系統總覽）看依你實力已解鎖／未解鎖的入口與 travel 地點；help guide 看攻略總覽。',
   duel: '檢定戰／公證決鬥：對有 spar 的人物可用 duel（或 fight）切磋；劇情 duel 採壓制功力，打掉對方半數氣血即過關，不必擊殺真身；survive 則撐過指定回合。',
   sectContrib: '師門貢獻可用於兌換：本派秘笈 12、信物 8、靈汐晶 6、專屬稱號 30；二階掌門需師門貢獻 20、經驗 5000。輸入 contribute 看用途與兌換，ask 師父 about 任務 接師門任務。不同師門可同時各接 1 件師門任務（p.quests.sects 按門派分組），quest 看共幾件，quest cancel <門派名> 只放棄指定那門；靈界同一世界開放 4 門師門名額。',
   forge: '裝備強化：到天淵城鐵匠鋪、防具鋪或各外域鑄兵師，輸入 enhance 〈裝備〉，最多 +10；+4 以上需靈汐晶。',
   escort: '押鏢：到福威鏢局（travel 福威鏢局）輸入 escort 接鏢，三條路線各有劫鏢波次；完成可領賞，冷卻 1200 pulses。',
   hubo: '左右互搏：到百花谷（travel 百花谷）找周伯通 ask 周伯通 about 左右互搏，再用 hubo 學習；學會後有 18% 追擊。',
   meridian: '奇經八脈：輸入 meridian 看八脈進度，chongxue 用潛能與靈石打通，增加五維／內力上限。',
-  legacySpirit: '靈寵：到平安京（travel 平安京）用 seal／收服 收服靈寵（最多 3 隻），legacySpirit 查看與召喚；參戰靈寵有強攻／護盾／治療／咒縛。',
+  shikigami: '靈寵：到平安京（travel 平安京）用 seal／收服 收服靈寵（最多 3 隻），shikigami 查看與召喚；參戰靈寵有強攻／護盾／治療／咒縛。',
   track: '六扇門緝捕：到天朝京城六扇門衙門（travel 六扇門衙門）輸入 track 接海捕文書，依 3 條線索追查江洋大盜，回報領賞。',
   treasure: '開鎖：到遺跡、沉沒王宮、鎖妖塔等地的寶箱，用 search 搜尋、disarm 拆陷阱、picklock 開鎖；盜賊與工具可加成。',
   jobtree: '古宗 二轉職業樹：Lv120+ 到坦格拉美亞紅石城（travel 紅石城）輸入 jobtree 選二轉職業（4 基礎→12 進階）並取得被動。',
   enchant: '武器附魔：古宗 紅石城輸入 enchant，可附火／冰／雷／聖光（1200 靈石＋碎晶）。',
   refit: '舊靈械 改裝：在機庫搭乘 舊靈械 後輸入 refit／tuneup，引擎、裝甲、光劍各 3 階，永久保留。',
   formation: '陣法合招：組隊後輸入 formation，可佈天罡伏神陣（2–3 人）或三先天合招，對 Boss 有加成。',
-  resonance: 'legacyCompanion 同步共鳴：搭 舊靈械、舊識在身邊、同步率 ≥90%、能量 ≥30 時輸入 resonance（或 resonance guard 代償防禦）。',
+  resonance: '舊識 同步共鳴：搭 舊靈械、舊識在身邊、同步率 ≥90%、能量 ≥30 時輸入 resonance（或 resonance guard 代償防禦）。',
   ranking: '百曉生兵器譜：輸入 ranking（兵器譜／實力榜）看線上玩家＋168 模擬玩家的實力排名；前十有稱號。',
   gulong: '古龍線：到風雲城（travel 風雲閣／天機閣）找天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城、上官金虹、荊無命、花滿樓、阿飛、孫小紅；主線「王圖一夢」可從天機老人開始。',
   poem: '詩號：look 或 look 〈人物〉 會顯示人物的詩號（天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城等）；poems 系統已實作，人物介紹與詩號一併收錄。',
@@ -59505,14 +59577,14 @@ const FEATURES = [
   { id: 'meridian', name: '奇經八脈 meridian', min: 30, travel: '天淵城', where: '隨處可輸入（建議先有內力基礎）', command: 'meridian；chongxue 〈脈〉', desc: '八脈逐步打通，增加五維與內力上限，永久保留。' },
   { id: 'escort', name: '押鏢 escort', min: 40, travel: '福威鏢局', where: '福威鏢局・揚州分號', command: 'escort（接鏢／查看／回報）', desc: '襄陽／蘇州／京師三路線，劫鏢波次；完成有賞，冷卻 1200 pulses。' },
   { id: 'hubo', name: '左右互搏 hubo', min: 45, travel: '百花谷', where: '俠客古道・百花谷', command: 'hubo；ask 周伯通 about 左右互搏', desc: '向周伯通學習；學成後 18% 機率追擊，每次攻擊多補一刀。' },
-  { id: 'legacySpirit', name: '靈寵 legacySpirit', min: 60, travel: '平安京', where: '異想世界・平安京一帶', command: 'seal／收服；legacySpirit', desc: '收服最多 3 隻靈寵、召喚 1 隻參戰（強攻／護盾／治療／咒縛）。' },
+  { id: 'shikigami', name: '靈寵 shikigami', min: 60, travel: '平安京', where: '異想世界・平安京一帶', command: 'seal／收服；shikigami', desc: '收服最多 3 隻靈寵、召喚 1 隻參戰（強攻／護盾／治療／咒縛）。' },
   { id: 'track', name: '六扇門緝捕 track', min: 90, travel: '六扇門衙門', where: '東方故事・六扇門衙門', command: 'track；track status／track go／track report', desc: '接海捕文書→3 條線索→江洋大盜→回報領賞；完成冷卻 1200 pulses。' },
   { id: 'treasure', name: '開鎖 search／picklock', min: 100, travel: '星核之間', where: '遺跡、沉沒王宮、鎖妖塔等寶箱', command: 'search；disarm；picklock', desc: '六個一次性寶箱，普通鎖／機關鎖／陷阱箱；盜賊與工具加成，失敗會受傷。' },
   { id: 'jobtree', name: '古宗 二轉職業樹', min: 120, travel: '紅石城', where: '坦格拉美亞・紅石城', command: 'jobtree', desc: '4 基礎→12 進階職業，選職後取得二轉被動；限 w-kok 進行。' },
   { id: 'enchant', name: '武器附魔 enchant', min: 120, travel: '紅石城', where: '坦格拉美亞・紅石城', command: 'enchant 〈屬性〉', desc: '火／冰／雷／聖光四種元素附魔，1200 靈石＋碎晶。' },
   { id: 'refit', name: '舊靈械 改裝 refit', min: 150, travel: '機庫', where: '天淵城騎士團機庫／各機庫', command: 'refit（engine／armor／sword）', desc: '引擎／裝甲／光劍各 3 階，花費靈石與靈汐晶／核晶，永久保留。' },
   { id: 'formation', name: '陣法合招 formation', min: 170, travel: '天淵城', where: '組隊後隨處可用', command: 'formation', desc: '天罡伏神陣／三先天合招（2–3 人），減傷、定時合招、對 Boss 加成。' },
-  { id: 'resonance', name: 'legacyCompanion 同步共鳴 resonance', min: 180, travel: '機庫', where: '機庫（搭 舊靈械、舊識在身邊）', command: 'resonance；resonance guard', desc: '同步率 ≥90%、能量 ≥30：攻擊共鳴必中增傷，或代償防禦擋致命傷。' },
+  { id: 'resonance', name: '舊識 同步共鳴 resonance', min: 180, travel: '機庫', where: '機庫（搭 舊靈械、舊識在身邊）', command: 'resonance；resonance guard', desc: '同步率 ≥90%、能量 ≥30：攻擊共鳴必中增傷，或代償防禦擋致命傷。' },
   { id: 'gulong', name: '古龍線人物與紫禁之巔', min: 250, travel: '天機閣', where: '風雲城・天機閣／風雲閣／萬梅山莊', command: 'ask 天機老人 about 紫禁之巔；stories', desc: '天機老人、李尋歡、陸小鳳、西門吹雪、葉孤城、上官金虹、荊無命、花滿樓、阿飛、孫小紅。' },
   { id: 'ranking', name: '百曉生兵器譜 ranking', min: 250, travel: '風雲閣', where: '風雲城・風雲閣（隨處可查）', command: 'ranking（兵器譜／實力榜）', desc: '線上玩家＋168 模擬玩家實力排行；前十名取得兵器譜稱號。' },
 ];
@@ -59533,27 +59605,27 @@ const FEATURE_RULES = [
   ['meridian', ({ power }) => power >= 30],
   ['escort', ({ power }) => power >= 40],
   ['hubo', ({ power, room }) => power >= 45 || room?.id === 'w-xiake/peach-cave'],
-  ['legacySpirit', ({ power }) => power >= 60],
+  ['shikigami', ({ power }) => power >= 60],
   ['track', ({ power }) => power >= 90],
   ['treasure', ({ power }) => power >= 100],
   ['jobtree', ({ power }) => power >= 120],
   ['enchant', ({ power }) => power >= 120],
-  ['refit', ({ power, haslegacyArmor }) => power >= 150 || haslegacyArmor],
+  ['refit', ({ power, hasMech }) => power >= 150 || hasMech],
   ['formation', ({ power }) => power >= 170],
-  ['resonance', ({ power, haslegacyCompanion }) => power >= 180 || (haslegacyCompanion && power >= 60)],
+  ['resonance', ({ power, hasFatima }) => power >= 180 || (hasFatima && power >= 60)],
   ['ranking', ({ power }) => power >= 250],
   ['gulong', ({ power }) => power >= 250],
   ['poem', ({ hasPoem }) => hasPoem],
 ];
 
 const XIUXIAN_TOPICS = {
-  xiuxian: "【凡人修仙・人界篇 新功能總覽】\n本總覽：guide xiuxian（help xiuxian 同文）｜各主題：guide linggen、guide bottle、guide fabao、guide deploy、guide pet／spirit、guide aura、guide realm、guide ascend。\n本傳修仙分三級靈氣：純武道（mortal_legacyMartial）、丹武中轉／高武先天（xiuzhen_hybrid／pili_high_martial）、凡人人界（mortal_thin）。純武道諸界關閉修仙系統；想修仙請往 w-xiuzhen（金庸修真錄）、w-pili（苦境武林）或 portal fanren 的凡人人界。\n入門六步：1) 測靈根：linggen（凡人人界太南小會測靈根壇）或 ask 書中仙 about 靈根（w-xiuzhen 蓬萊醉仙亭，詩詞全對 +10% 純度）／ask 書中仙 about 洗脈（+5%～8%）。2) 掌天瓶：bottle、bottle drip <靈草>、alchemy、alchemy use <丹>。3) 法寶：fabao、fabao temper、fabao equip [1-6] <法寶>、fabao auto <on|off|順序>。4) 化身：deploy、deploy <1-3> <單位>、deploy recall、avatar mode <攻伐|替劫>。5) 靈獸：pet summon <靈獸>、spirit bind <1|2> <殘靈>、spirit unbind <1|2|all>。6) 境界與飛昇：realm、realm aura、breakthrough、ascend check／export／verify。\n首次提示：踏入凡人人界或醉仙亭會提示測靈根與掌天瓶；成功 deploy／fabao equip／spirit bind 會有一次提示；輸入 guide <主題> 或 help <主題> 可隨時重看（xiuxian、linggen、bottle、fabao、deploy、pet、aura、realm、ascend）。\n數值核心：L459 結丹、L666 元嬰、L987 化神；越級單挑高出 10 級以上可跳級（傷害占比須 ≥30%，單次最多 60 級；同具名每境界只 1 次）；大境界瓶頸鎖頂（458／665／986／1110），溢出轉破境底蘊。",
+  xiuxian: "【凡人修仙・人界篇 新功能總覽】\n本總覽：guide xiuxian（help xiuxian 同文）｜各主題：guide linggen、guide bottle、guide fabao、guide deploy、guide pet／spirit、guide aura、guide realm、guide ascend。\n本傳修仙分三級靈氣：純武道（mortal_wuxia）、丹武中轉／高武先天（xiuzhen_hybrid／pili_high_martial）、凡人人界（mortal_thin）。純武道諸界關閉修仙系統；想修仙請往 w-xiuzhen（金庸修真錄）、w-pili（苦境武林）或 portal fanren 的凡人人界。\n入門六步：1) 測靈根：linggen（凡人人界太南小會測靈根壇）或 ask 書中仙 about 靈根（w-xiuzhen 蓬萊醉仙亭，詩詞全對 +10% 純度）／ask 書中仙 about 洗脈（+5%～8%）。2) 掌天瓶：bottle、bottle drip <靈草>、alchemy、alchemy use <丹>。3) 法寶：fabao、fabao temper、fabao equip [1-6] <法寶>、fabao auto <on|off|順序>。4) 化身：deploy、deploy <1-3> <單位>、deploy recall、avatar mode <攻伐|替劫>。5) 靈獸：pet summon <靈獸>、spirit bind <1|2> <殘靈>、spirit unbind <1|2|all>。6) 境界與飛昇：realm、realm aura、breakthrough、ascend check／export／verify。\n首次提示：踏入凡人人界或醉仙亭會提示測靈根與掌天瓶；成功 deploy／fabao equip／spirit bind 會有一次提示；輸入 guide <主題> 或 help <主題> 可隨時重看（xiuxian、linggen、bottle、fabao、deploy、pet、aura、realm、ascend）。\n數值核心：L459 結丹、L666 元嬰、L987 化神；越級單挑高出 10 級以上可跳級（傷害占比須 ≥30%，單次最多 60 級；同具名每境界只 1 次）；大境界瓶頸鎖頂（458／665／986／1110），溢出轉破境底蘊。",
   linggen: "【靈根玩法】\n取得：凡人太南小會坊市（tainan-market）輸入 linggen test [root]；或至 w-xiuzhen/penglai 醉仙亭 ask 書中仙 about 靈根（詩詞全對，免跑太南小會，純度 110%、附 1 次免費重選）；已有靈根者可 ask 書中仙 about 洗脈（純度 +5%～8%，得雷鳴大陸・洗靈池線索）。\n查詢：linggen／linggen list；重選：再向書中仙 ask 靈根（免費 reroll）。\n靈根：偽靈根 0.65x（五行零排斥）、真靈根 1.1x、天靈根 2.0x、風靈根 1.6x、雷靈根 1.7x、冰靈根 1.6x、暗靈根 1.6x。純度影響成長；純武道諸界不可測靈根（請往 w-xiuzhen、w-pili、w-fanren-human）。",
   bottle: "【掌天瓶與煉丹】\nbottle 看綠液（每 240 pulses 約 1 分鐘凝聚 1 滴，上限 120）；bottle collect 立即結算。\nbottle drip 100／bottle drip 1000：消耗 1 滴綠液＋1 株未催熟靈草，催熟為百年／千年靈草；bottle drip 靈草（或 bottle drip 千年）會自動選背包未催熟靈草，默認百年。\nalchemy 列丹方與材料；alchemy <丹名> 煉製：zhuji-dan 築基丹（百年靈草1＋綠液1）、jiangchen-dan 降塵丹（千年靈草1＋綠液1）、butian-dan 補天丹（千年靈草2＋綠液2）。alchemy use <丹名> 或 eat <丹名> 服用；結金丹／降塵丹／化神丹另推進當前境界 15%–25%（受瓶頸鎖頂）。\n材料：tainan-market／baicao-garden／w-xiuzhen 百藥園；靈草可於凡人人界與金庸修真錄採集或商店購買；掌天瓶在凡人人界與 w-xiuzhen／w-pili 可用。",
   fabao: "【法寶輪盤與本命青竹蜂雲劍】\nfabao 看本命、溫養、6 格輪盤與 autoOrder；本命青竹蜂雲劍 72 口（溫養 0–5，不掉落；溫養 3 解鎖大庚劍陣、5 解鎖辟邪神雷；對魔修與五子同心魔 +40%）。\nfabao temper 溫養一級。fabao equip [1-6] <法寶>：指定槽位放入／替換（不重複同一法寶）；fabao equip <法寶> 自動找空槽；fabao unequip <法寶> 卸下。可祭法寶：虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺。取得地點：虛天殿寶光閣（虛天鼎）、外星海風希洞府（風雷翅）、元磁山秘殿（元磁神山）、小極宮寒驪大殿／虛天殿（乾藍冰焰）、大晉／墜魔谷（山河珠、平天尺）；未持有時 fabao equip 會提示可取得地點與 guide fabao。\nfabao auto on|off；fabao auto 虛天鼎,風雷翅 或 fabao auto 1,2,3 設定順序（不存在者略過）。\n依境界同時御使：結丹 1／元嬰 2／化神 3 件；每回合享 1 次「神識御寶」免費副動作。法寶不佔手腳兵器槽。辟邪神雷對苦境棄天帝本體（L900）與異度魔界 +40% 破魔。純武道諸界（w-xiake 等）輪盤封印；請往 w-xiuzhen、w-pili 或凡人人界。",
   deploy: "【化身與傀儡 3 槽】\ndeploy 看可部署清單；deploy <1|2|3> <單位>（或 deploy <單位> <槽位>）部署；deploy recall <1|2|3|all>（或 slots recall）收回；slots 看三槽獨立 HP。\n可部署：天煞魔屍（HP 6000）、五子同心魔（HP 5200，單一操縱類實體：以五子魔匣／魔幡或《五子同心魔》煉魔圖譜祭煉解鎖，只佔 1 槽，於回合中由實體自行施展「五魔合擊」，不是角色法術技能）、大衍古傀（HP 4200）、銀罡傀儡（HP 7000）。\n嚴格唯一槽位：同一單位不可佔兩槽；重複時回【槽位衝突】。avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）切換模式，預設攻伐；五子同心魔攻伐時全力五魔合擊，替劫時護主代承部分傷害；avatar 無參顯示 3 槽與模式。純武道界不可部署；請往 w-xiuzhen、w-pili、w-fanren-human。神識海寄宿「大衍神君神念碎片」可使三槽傀儡攻防 +15%。",
   pet: "【靈獸與神識海】\n出戰（限 1）：pet summon <靈獸> 或 pet <靈獸>／pet active <靈獸>；可選 噬金蟲群、啼魂獸、豹麟獸；pet none 卸下。\n神識海（最多 2，純被動、不受傷害，不佔場上實體）：spirit bind <1|2> <殘靈> 設定第 1／2 位；spirit unbind <1|2|all>；spirit 查看。可選 養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；各有被動加成。pet sea <名> 與 spirit bind 共用同一份神識海；出戰寵不可放入神識海，第 3 位會被拒。純武道諸界封印。",
-  aura: "【三級靈氣與跨界權限】\nmortal_legacyMartial 純武道（w-xiake、w-jianghu、w-fengyun、w-eastern、w-dream、w-kok、w-lost）：關閉修仙系統，只留武學招式／內功／兵器；法寶輪盤、3 槽化身、靈根、掌天瓶暫封印。\nxiuzhen_hybrid 丹武中轉（w-xiuzhen 金庸修真錄；靈界等）：武學與修仙全面互通；w-xiuzhen 內既有內功總修為 ×15% 折算「武道真元抗性」，受擊減傷最多 35%；可 ask 書中仙 about 靈根／洗脈（醉仙亭）。\npili_high_martial 苦境高武先天（w-pili）：武學、三教先天神通與修仙法寶、3 槽化身全面互通；不強塞凡人 19 派；辟邪神雷對棄天帝本體（L900）／異度魔界 +40%。\nmortal_thin 凡人人界（w-fanren-human）：完整修仙（19 派、掌天瓶、三大主線、化神飛昇）；完整《驚蟄十二變》須飛昇靈界（spirit_rich）方能啟用；真靈古羽／精血殘片留背包。\nspirit_rich 靈界淨土（獨立續作）：全開，含完整驚蟄十二變。\n指令：realm aura 顯示目前 aura 與權限；跨界時會出現【靈氣界】橫幅；純武道被阻時會提示前往「金庸修真錄」「苦境武林」或「凡人人界」。w-xiuzhen=xiuzhen_hybrid、w-pili=pili_high_martial、w-fanren-human=mortal_thin。",
+  aura: "【三級靈氣與跨界權限】\nmortal_wuxia 純武道（w-xiake、w-jianghu、w-fengyun、w-eastern、w-dream、w-kok、w-lost）：關閉修仙系統，只留武學招式／內功／兵器；法寶輪盤、3 槽化身、靈根、掌天瓶暫封印。\nxiuzhen_hybrid 丹武中轉（w-xiuzhen 金庸修真錄；靈界等）：武學與修仙全面互通；w-xiuzhen 內既有內功總修為 ×15% 折算「武道真元抗性」，受擊減傷最多 35%；可 ask 書中仙 about 靈根／洗脈（醉仙亭）。\npili_high_martial 苦境高武先天（w-pili）：武學、三教先天神通與修仙法寶、3 槽化身全面互通；不強塞凡人 19 派；辟邪神雷對棄天帝本體（L900）／異度魔界 +40%。\nmortal_thin 凡人人界（w-fanren-human）：完整修仙（19 派、掌天瓶、三大主線、化神飛昇）；完整《驚蟄十二變》須飛昇靈界（spirit_rich）方能啟用；真靈古羽／精血殘片留背包。\nspirit_rich 靈界淨土（獨立續作）：全開，含完整驚蟄十二變。\n指令：realm aura 顯示目前 aura 與權限；跨界時會出現【靈氣界】橫幅；純武道被阻時會提示前往「金庸修真錄」「苦境武林」或「凡人人界」。w-xiuzhen=xiuzhen_hybrid、w-pili=pili_high_martial、w-fanren-human=mortal_thin。",
   realm: "【境界、越級跳級與瓶頸鎖頂】\nrealm（或 境界）顯示目前等級、境界（結丹 L459／元嬰 L666／化神 L987）、當前 cap、next、breakthroughBonus、leapfrogClaimed 摘要與破境提示；realm aura 顯示目前靈氣界與權限。\n單一等級口徑：等級＝max(p.level、實戰武功 skills.power、法修軌 fanren.level)；score／hp／realm／HUD 與越級判定全部共用，不再被技能上限或高額經驗誤導。跳級、破境與丹藥推進後同步補足 p.exp 至該級技能上限經驗下限，並把已學基本功與已激發特殊功拉升至目標戰力。\n大境界 cap：練氣～築基 458→459；結丹 665→666；元嬰 986→987；化神 1110→1111（靈界煉虛）；煉虛 1368→1369；合體 1687→1688；大乘 4599→4600（靈界篇現行只到 2026→2027，仙界 2027–4599 資料預留）。\n越級跳級：戰鬥結算前先快照戰前等級；擊殺高出自身 ≥10 級之敵人，傷害占比 k≥30%，ΔL=min(floor((Lm-Lp)/2×k),60)；單挑 k=1；組隊／NPC 助戰 k=自身傷害占比（舊識／靈寵／靈寵／傀儡的傷害計入其玩家主人，不歸 other）；<30% 不跳。同一具名對手在每個大境界只觸發 1 次（leapfrogClaimed[境界]），重複時提示【已領取越級頓悟】，不再靜默。\n瓶頸鎖頂：目標等級不得跨大境界；觸及 cap 強制鎖在該境界大圓滿，overflow 轉 breakthroughBonus=min(35, +overflow×2)；達 cap 後請輸入 breakthrough，備齊丹藥／結金丹／降塵丹／化神丹或完成試煉；突破須達該階等級門檻（例如築基 L229、結丹 L458）。\n破境：breakthrough 成功率受根骨、福緣、breakthroughBonus（≤+35%）影響；成功破入新大境界贈 +5 級靈氣灌體緩衝（例 666→671，受 cap 保護）；舊存檔若未落地等級不憑空跳級，登入會自動補齊落後武功。\n百分比推進：主線 w-fanren-xutian +20%、w-fanren-yuanci +25%、w-fanren-hulaoguai +30%；丹藥 結金丹 15%／降塵丹 20%／化神丹、補天丹 25%（受 cap 鎖頂）；p.level=null 預設玩家亦同。\n小幅越級：擊殺高 1–9 級敵人顯示【越級成功】，3–9 級經驗 ×1.5～×2.5；高出 10 級以上改觸發跳級（經驗倍率回 1，由頓悟跳級取代）。首次達 L450 或首次跳級會提示 realm；輸入 guide realm 可重看。",
   ascend: "【飛昇玉簡】\n資格：等級 ≥ L987（化神初期）且完成《小極宮空間裂隙》（w-fanren-jixiao）；ascend check（或 ascend status）列出等級、主線、靈根、資格與缺項；未達時 ascend export 會顯示【飛昇資格未滿】。\nascend export：成功只輸出純 JSON 玉簡（format fanren-ascend-jade）；payload 白名單：level、realm、linggen、bottle、natalSword、treasures、puppets、pets、spiritItems、keptTitle（一等鹿鼎公／星宮客卿優先）、legacyPassive 下界武道真意、legacyMarks（武道金丹→抗魔 +3%、佛道舍利→抗心魔 +3%）；武道招式／裝備／銀兩僅以 filtered 計數、不進 payload。\nascend verify <json>（或 ascend verify last）驗 HMAC-SHA256，回 OK／FAIL；ascend inspect <json> 查看內容；竄改即 FAIL。\n取得條件：完成 w-fanren-hulaoguai→w-fanren-jixiao，於小極宮空間裂隙（feisheng-rift）取得飛昇玉簡；飛昇後獨立靈界保留化神等級 L987–L1110，武道資產轉永久被動「下界武道真意（初入靈界神識／體魄 +5%）」並保留 1 個代表稱號。\n驚蟄十二變：人界無法啟動完整變身；輸入 jingzhe（或 驚蟄十二變）會提示【靈氣不足】，真靈古羽／精血殘片安全保存，飛昇靈界（spirit_rich）後解鎖。",
 };
@@ -59729,10 +59801,10 @@ __exports.default = {
         const grp = STORY_GROUPS[ev.group] || { name: ev.group };
         tips.push(`① 仙界三大劇情・${grp.name} ${ev.no}《${ev.name}》（${ev.levels}）：${ev.desc || ''}（${w.room(ev.room)?.name || ev.room}；quest 看進度）`);
       } else {
-        const 舊靈械Done = p?.fanren?.xianjie?.minghan?.events
+        const mhDone = p?.fanren?.xianjie?.minghan?.events
           || (() => { try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch { return {}; } })();
-        const next舊靈械 = MINGHAN_EVENTS.find((e) => !舊靈械Done?.[e.id]);
-        if (next舊靈械) tips.push(`① 仙界冥寒仙府現世 Event 0${next舊靈械.no}《${next舊靈械.name}》（${next舊靈械.levels}）：${next舊靈械.desc || ''}（${w.room(next舊靈械.room)?.name || next舊靈械.room}；quest 看進度）`);
+        const nextMh = MINGHAN_EVENTS.find((e) => !mhDone?.[e.id]);
+        if (nextMh) tips.push(`① 仙界冥寒仙府現世 Event 0${nextMh.no}《${nextMh.name}》（${nextMh.levels}）：${nextMh.desc || ''}（${w.room(nextMh.room)?.name || nextMh.room}；quest 看進度）`);
         else tips.push('① 仙界主線已全數走完：三大劇情與冥寒仙府現世皆已完成，可探索仙界 16 區 17 勢力或挑戰天庭終局。');
       }
     }
@@ -59828,11 +59900,11 @@ __exports.default = {
       case 'meridian': return !!(p.meridians && Object.keys(p.meridians).length);
       case 'escort': return !!(p.escortDone || p.escort?.done);
       case 'hubo': return !!(p.huboLearned || p.hubo?.learned);
-      case 'legacySpirit': return !!(p.legacySpirit?.length || p.legacySpiritOwned?.length);
+      case 'shikigami': return !!(p.shikigami?.length || p.shikigamiOwned?.length);
       case 'track': return !!(p.trackDone || p.track?.done);
       case 'jobtree': return !!p.advClass;
-      case 'refit': return !!(p.舊靈械Tune && Object.keys(p.舊靈械Tune).length);
-      case 'resonance': return !!p.legacyCompanion;
+      case 'refit': return !!(p.mhTune && Object.keys(p.mhTune).length);
+      case 'resonance': return !!p.fatima;
       case 'ranking': return !!p.rankingTitle;
       default: return false;
     }
@@ -59915,9 +59987,9 @@ __exports.default = {
     const ctx = {
       power, room, contrib,
       hasSect: !!(sects.length || p.family),
-      haslegacyArmor: !!p.legacyArmor,
-      haslegacyCompanion: !!p.legacyCompanion,
-      hasSpar: !!(room?.livings?.().some((l) => l !== p && l.has?.('spar') && !l.islegacyCompanion)),
+      hasMech: !!p.mech,
+      hasFatima: !!p.fatima,
+      hasSpar: !!(room?.livings?.().some((l) => l !== p && l.has?.('spar') && !l.isFatima)),
       hasDuelGoal: this.hasDuelGoal(p),
       hasPoem: !!(room?.livings?.().some((l) => l !== p && (l.proto?.poem?.length || l.poem?.length))),
     };
@@ -60052,7 +60124,7 @@ ${mainLines}
       const evs = STORY_EVENTS.filter((e) => e.group === g.key);
       return `  ・${g.name}（${g.levels}，${evs.length} 事件）：${g.desc}｜${evs.map((e) => e.name).join('、')}`;
     }).join('\n');
-    const 舊靈械Lines = MINGHAN_EVENTS.map((e) => `  Event 0${e.no}《${e.name}》（${e.levels}）`).join('\n');
+    const mhLines = MINGHAN_EVENTS.map((e) => `  Event 0${e.no}《${e.name}》（${e.levels}）`).join('\n');
     return `{HIY}◎ 《凡人修仙傳・仙界篇》仙界 16 區 17 勢力・無常盟・前期六章與三大劇情 ◎{NOR}
 【疆域】16 大仙界板塊 {STAT:xj_rooms} 房（中土為心、六環繞仙域、五外域秘境、天庭終局）：
 ${regionLines}
@@ -60063,7 +60135,7 @@ ${earlyLines}
 【三大劇情高潮】
 ${storyLines}
 【冥寒仙府現世九事件】
-${舊靈械Lines}
+${mhLines}
 【指令】guide sects 看仙界 17 勢力師門｜guide renjie 看人界｜guide lingjie 看靈界｜lingjie xianjie 看仙界狀態｜quest 看主線進度。
 `;
   },
@@ -60192,7 +60264,7 @@ ${舊靈械Lines}
 
   auraBanner(aura) {
     switch (aura) {
-      case 'mortal_legacyMartial': return '【此界靈氣微弱】修仙法寶輪盤與化身傀儡暫時封印，回歸純武道招式對決。';
+      case 'mortal_wuxia': return '【此界靈氣微弱】修仙法寶輪盤與化身傀儡暫時封印，回歸純武道招式對決。';
       case 'xiuzhen_hybrid': return '【丹武／高武靈氣界】武學、先天神通與修仙法寶、3 槽化身傀儡全面互通！';
       case 'pili_high_martial': return '【丹武／高武靈氣界】苦境高武先天：武學、先天神通與修仙法寶、3 槽化身傀儡全面互通！';
       case 'mortal_thin': return '【凡人修仙人界】開放靈根、掌天瓶、法寶輪盤與化神飛昇；完整《驚蟄十二變》須飛昇靈界方能啟用。';
@@ -60206,7 +60278,7 @@ ${舊靈械Lines}
   onEnterRoom(l, target) {
     if (!l?.isPlayer || !target) return [];
     const w = this.world;
-    const aura = w.zones.get(target.zone)?.aura || 'mortal_legacyMartial';
+    const aura = w.zones.get(target.zone)?.aura || 'mortal_wuxia';
     if (l.lastAura === undefined && w.pureLingjie) l.lastAura = aura;
     if (l.lastAura !== aura) {
       l.lastAura = aura;
@@ -60677,23 +60749,23 @@ __exports.default = {
       }
     }
     // v126：冥寒仙府現世九大事件（v119）排在三大劇情高潮之後，與 travel quest 第二階段順序一致。
-    const 舊靈械EventsDone = (() => {
+    const mhEventsDone = (() => {
       if (p.fanren?.xianjie?.minghan?.events) return p.fanren.xianjie.minghan.events;
       try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch { return {}; }
     })();
     if (MINGHAN_EVENTS.length) {
-      const 舊靈械Total = MINGHAN_EVENTS.length;
-      const 舊靈械DoneN = MINGHAN_EVENTS.filter((e) => !!舊靈械EventsDone[e.id]).length;
-      const 舊靈械Next = MINGHAN_EVENTS.find((e) => !舊靈械EventsDone[e.id]) || null;
-      const 舊靈械World = this.worldOf(String(舊靈械Next?.room || MINGHAN_EVENTS[0]?.room || '').split('/')[0]);
-      const 舊靈械Title = `仙界主線・冥寒仙府現世（${舊靈械DoneN}/${舊靈械Total}）`;
-      const 舊靈械Text = MINGHAN_EVENTS.map((e) => `${舊靈械EventsDone[e.id] ? '✔' : '○'} Event 0${e.no} ${e.name}（${e.levels}）`).join('　▸ ');
-      const 舊靈械Events = MINGHAN_EVENTS.map((e) => ({ id: e.id, no: e.no, name: e.name, levels: e.levels, room: e.room, done: !!舊靈械EventsDone[e.id] }));
-      if (舊靈械DoneN >= 舊靈械Total) {
-        out.push({ done: true, kind: 'main', world: 舊靈械World, chapter: '冥寒仙府現世', title: 舊靈械Title, desc: 舊靈械Text, events: 舊靈械Events });
+      const mhTotal = MINGHAN_EVENTS.length;
+      const mhDoneN = MINGHAN_EVENTS.filter((e) => !!mhEventsDone[e.id]).length;
+      const mhNext = MINGHAN_EVENTS.find((e) => !mhEventsDone[e.id]) || null;
+      const mhWorld = this.worldOf(String(mhNext?.room || MINGHAN_EVENTS[0]?.room || '').split('/')[0]);
+      const mhTitle = `仙界主線・冥寒仙府現世（${mhDoneN}/${mhTotal}）`;
+      const mhText = MINGHAN_EVENTS.map((e) => `${mhEventsDone[e.id] ? '✔' : '○'} Event 0${e.no} ${e.name}（${e.levels}）`).join('　▸ ');
+      const mhEvents = MINGHAN_EVENTS.map((e) => ({ id: e.id, no: e.no, name: e.name, levels: e.levels, room: e.room, done: !!mhEventsDone[e.id] }));
+      if (mhDoneN >= mhTotal) {
+        out.push({ done: true, kind: 'main', world: mhWorld, chapter: '冥寒仙府現世', title: mhTitle, desc: mhText, events: mhEvents });
       } else {
-        const 舊靈械NextDesc = 舊靈械Next ? `下一步：Event 0${舊靈械Next.no}・${舊靈械Next.name}（${舊靈械Next.levels}）｜${w.room(舊靈械Next.room)?.name || 舊靈械Next.room}` : '';
-        out.push({ kind: 'main', world: 舊靈械World, chapter: '冥寒仙府現世', title: 舊靈械Title, step: 舊靈械DoneN, total: 舊靈械Total, desc: [舊靈械NextDesc, 舊靈械Text].filter(Boolean).join('　▸ '), progress: `${舊靈械DoneN}/${舊靈械Total}`, events: 舊靈械Events });
+        const mhNextDesc = mhNext ? `下一步：Event 0${mhNext.no}・${mhNext.name}（${mhNext.levels}）｜${w.room(mhNext.room)?.name || mhNext.room}` : '';
+        out.push({ kind: 'main', world: mhWorld, chapter: '冥寒仙府現世', title: mhTitle, step: mhDoneN, total: mhTotal, desc: [mhNextDesc, mhText].filter(Boolean).join('　▸ '), progress: `${mhDoneN}/${mhTotal}`, events: mhEvents });
       }
     }
     return out;
@@ -62571,7 +62643,7 @@ __exports.default = {
   // 突破境界的材料與強化用的靈汐晶
   materialKind(proto) {
     if (!proto || proto.kind === 'npc') return null;
-    if (proto.pill?.effect === 'realm' || proto.id === 'common/legacyTide-crystal' || proto.id === 'common/lingxi-crystal') return 'material';
+    if (proto.pill?.effect === 'realm' || proto.id === 'common/comet-crystal' || proto.id === 'common/lingxi-crystal') return 'material';
     return null;
   },
 
@@ -62962,7 +63034,7 @@ __defs["core/content/jobs.js"] = function (__exports, __require) {
 
 __exports.default = {
   'village/west-field': { name: '幫忙收麥', jing: 8, pay: [10, 22], verb: '你彎著腰幫農家割了一陣子麥子，汗水浸透了衣裳', other: '彎著腰在麥田裡割麥子。' },
-  'village/far舊靈械ouse': { name: '劈柴挑水', jing: 8, pay: [10, 22], verb: '你在農舍後院劈了一堆柴，又挑滿了兩缸水', other: '正在後院劈柴，木屑亂飛。' },
+  'village/farmhouse': { name: '劈柴挑水', jing: 8, pay: [10, 22], verb: '你在農舍後院劈了一堆柴，又挑滿了兩缸水', other: '正在後院劈柴，木屑亂飛。' },
   'village/store': { name: '搬貨', jing: 8, pay: [12, 24], verb: '你幫老闆娘把一車貨搬進倉庫，一一上架', other: '扛著貨箱進進出出。' },
   'capital/market': { name: '幫攤販吆喝', jing: 10, pay: [20, 40], verb: '你在西市集幫攤販吆喝招客，嗓子都喊啞了', other: '站在攤子前大聲吆喝。' },
   'capital/tavern': { name: '跑堂', jing: 10, pay: [20, 40], verb: '你在流星酒館跑了一輪堂，端菜送酒腳不沾地', other: '端著托盤在酒館裡穿梭。' },
@@ -63097,7 +63169,7 @@ function applySafeAndPortalFlags(w) {
   return { portalFlags, safeFlags };
 }
 
-const roo舊靈械as = (room, flag) => !!(room?.flags?.has?.(flag) || (Array.isArray(room?.flags) && room.flags.includes(flag)));
+const roomHas = (room, flag) => !!(room?.flags?.has?.(flag) || (Array.isArray(room?.flags) && room.flags.includes(flag)));
 
 const RIGHTEOUS_SECT_ROOM_RE = /黃楓|掩月|靈獸|落雲|古劍|百巧|太真|太一|天道盟|天星宮|天星聖山|小極宮|七玄門|天淵|青元|聖島|燭龍|蒼流|九元|天庭.*(?:core|核心|殿|門|台|宮)/i;
 const PORTAL_ROOM_RE = /portal|傳送陣|傳送坪|傳送點|傳送廣場/i;
@@ -63121,7 +63193,7 @@ const EXPLICIT_SAFE_SECT_ROOMS = new Set([
   'w-xianjie-lunhui/cross-tianting-raid-portal',
 ]);
 
-function roo舊靈械asMaster(w, room) {
+function roomHasMaster(w, room) {
   if (!room) return false;
   for (const sp of room.spawns || []) {
     if (sp.kind !== 'npc') continue;
@@ -63135,12 +63207,12 @@ function roo舊靈械asMaster(w, room) {
 
 function isForbiddenAggroRoom(w, room, portalRooms = null) {
   if (!room) return true;
-  if (roo舊靈械as(room, 'safe') || roo舊靈械as(room, 'city') || roo舊靈械as(room, 'shop') || roo舊靈械as(room, 'inn') || roo舊靈械as(room, 'sect-hall')) return true;
+  if (roomHas(room, 'safe') || roomHas(room, 'city') || roomHas(room, 'shop') || roomHas(room, 'inn') || roomHas(room, 'sect-hall')) return true;
   if (portalRooms ? portalRooms.has(room.id) : (room.portals || []).length > 0) return true;
   if ((room.portals || []).length > 0 || PORTAL_ROOM_RE.test(`${room.id || ''} ${room.name || ''}`)) return true;
   if (UAT_START_ROOMS.includes(room.id)) return true;
   if (EXPLICIT_SAFE_SECT_ROOMS.has(room.id)) return true;
-  if (roo舊靈械asMaster(w, room)) return true;
+  if (roomHasMaster(w, room)) return true;
   if (!EXPLICIT_WILD_EXCEPTIONS.has(room.id) && RIGHTEOUS_SECT_ROOM_RE.test(room.name || '')) return true;
   return false;
 }
@@ -63341,7 +63413,7 @@ Object.defineProperty(__exports, "RENJIE_LAND_ZONES", { enumerable: true, get: (
 Object.defineProperty(__exports, "UAT_SAFE_ROOMS", { enumerable: true, get: () => UAT_SAFE_ROOMS });
 Object.defineProperty(__exports, "UAT_START_ROOMS", { enumerable: true, get: () => UAT_START_ROOMS });
 Object.defineProperty(__exports, "UAT_ZONE_META", { enumerable: true, get: () => UAT_ZONE_META });
-Object.defineProperty(__exports, "roo舊靈械asMaster", { enumerable: true, get: () => roo舊靈械asMaster });
+Object.defineProperty(__exports, "roomHasMaster", { enumerable: true, get: () => roomHasMaster });
 Object.defineProperty(__exports, "isForbiddenAggroRoom", { enumerable: true, get: () => isForbiddenAggroRoom });
 Object.defineProperty(__exports, "purgeForbiddenAggressive", { enumerable: true, get: () => purgeForbiddenAggressive });
 Object.defineProperty(__exports, "markSanjieAggressive", { enumerable: true, get: () => markSanjieAggressive });
@@ -63380,24 +63452,24 @@ __exports.default = {
 
   // ---------- 舊靈械 ----------
   // 這個怪物是不是 舊靈械：生身打 舊靈械 只有一成傷害，懸賞與主線都要搭 舊靈械 去打
-  needs舊靈械(proto) {
+  needsMH(proto) {
     if (this.world?.pureLingjie) return false;
     const f = proto?.flags || [];
     return f.includes('machine') && /舊靈械|座機/.test(proto.name || '');
   },
 
-  舊靈械HowTo(p) {
+  mhHowTo(p) {
     if (this.world?.pureLingjie) return '純靈界以法體、法寶與靈獸迎敵；提升境界、淬體與本命法寶後再挑戰。';
     const w = this.world;
     const MODELS = w.legacyModels || {};
-    const owned = [...(p.舊靈械Owned || []), ...(p.舊靈械Loan ? [p.舊靈械Loan] : [])];
+    const owned = [...(p.mhOwned || []), ...(p.mhLoan ? [p.mhLoan] : [])];
     const hangars = [...w.rooms.values()].filter((r) => r.has('hangar')).map((r) => `「${r.name}」`).join('、');
     if (owned.length) return `你已經有 舊靈械（${owned.map((k) => MODELS[k]?.name || k).join('、')}）：到機庫（${hangars}；travel 機庫）輸入 board 搭乘，舊靈械 只能在戶外行動。`;
-    const dealer = [...w.protos.values()].find((x) => x.kind === 'npc' && (x.flags || []).includes('舊靈械dealer'));
+    const dealer = [...w.protos.values()].find((x) => x.kind === 'npc' && (x.flags || []).includes('mhdealer'));
     const at = dealer ? this.roomOf(dealer.id) : null;
-    const cheapest = Math.min(...(dealer?.舊靈械Sale || []).map((k) => MODELS[k]?.price || Infinity));
+    const cheapest = Math.min(...(dealer?.mhSale || []).map((k) => MODELS[k]?.price || Infinity));
     const loanOk = p.hasFamily?.('knight') || p.family === 'knight' || w.d.quest.current(p)?.id === 'battle';
-    return `取得 舊靈械：到${at ? `「${at.name}」` : '機庫'}（travel 機庫）向${dealer?.name || '機庫長'}買機（舊靈械buy 看機型與價錢，最便宜 ${Number.isFinite(cheapest) ? cheapest : '?'} 靈石）`
+    return `取得 舊靈械：到${at ? `「${at.name}」` : '機庫'}（travel 機庫）向${dealer?.name || '機庫長'}買機（mhbuy 看機型與價錢，最便宜 ${Number.isFinite(cheapest) ? cheapest : '?'} 靈石）`
       + (loanOk ? `；你也可以免費借練習機（ask ${dealer?.name || '機庫長'} about 借機）` : '；天淵騎士團弟子，或正在執行主線「荒野之戰」的人可以免費借練習機')
       + '。在機庫輸入 board 搭乘；沒有舊識同乘只有五成性能。';
   },
@@ -63419,13 +63491,13 @@ __exports.default = {
     return `拜師：每個區域通常可拜一位師父；${EXTRA_SECT_WORLDS.join('、')}因門派規模較大，各可多拜一位（每區最多兩位）。不同區域可以同時拜師，最多同時保有 ${SECT_TOTAL_SLOTS} 門師門（10 個區域＋3 個加拜名額）；靈界篇同一世界另開放 4 門師門名額（可同時拜入 4 個靈界勢力，合計最多 17 門）。同區已有兩位想換，先叛出其中一門（betray 門派名 yes）或整區（betray 該區 yes）。${local}其他區域的門派見 help family。找收新人的師父（look 看誰是師父，ask 師父 about 拜師 打聽條件），輸入 bai 〈師父〉 入門。`;
   },
 
-  legacyCompanionHowTo(p) {
+  fatimaHowTo(p) {
     if (this.world?.pureLingjie) return '靈界以法體雙修與本命法寶為核心；依靈界六章主線與師門修練前進即可。';
     const w = this.world;
     const meister = [...w.protos.values()].find((x) => x.kind === 'npc' && (x.flags || []).includes('meister')) || w.protos.get('capital/meister');
     const at = meister ? this.roomOf(meister.id) : null;
     const quest = w.d.quest.current(p)?.id === 'ceremony';
-    return `取得舊識：到${at ? `「${at.name}」` : '舊識工房'}（天淵城中央廣場往東）輸入 attend 報名披露會，由舊識選擇主人${quest ? '（這次大師替你保舉，一定會被選中）' : '；要練氣境界以上，沒被選上要等下一場'}。一位騎士只能擁有一位舊識（help legacyCompanion）。`;
+    return `取得舊識：到${at ? `「${at.name}」` : '舊識工房'}（天淵城中央廣場往東）輸入 attend 報名披露會，由舊識選擇主人${quest ? '（這次大師替你保舉，一定會被選中）' : '；要練氣境界以上，沒被選上要等下一場'}。一位騎士只能擁有一位舊識（help fatima）。`;
   },
 
   // ---------- 物品從哪裡來 ----------
@@ -63494,7 +63566,7 @@ __exports.default = {
     if (room) out.push(`${proto.name}在「${room.name}」（travel ${room.id}）。`);
     const power = w.pureLingjie ? (w.d.leveling?.levelOf?.(p) ?? w.d.skills.power(p)) : w.d.skills.power(p);
     if (proto.level && proto.level > power + 5) out.push(`${proto.name}約 ${proto.level} 級，你目前 ${power} 級——先練功（hunt 看附近適合的對手）或找人${this.teamWord()}。`);
-    if (this.needs舊靈械(proto) && !p.legacyArmor) out.push(`${proto.name}是 舊靈械，步行只能造成一成傷害，要搭乘 舊靈械 去打。${this.舊靈械HowTo(p)}`);
+    if (this.needsMH(proto) && !p.mech) out.push(`${proto.name}是 舊靈械，步行只能造成一成傷害，要搭乘 舊靈械 去打。${this.mhHowTo(p)}`);
     return out;
   },
 
@@ -63513,13 +63585,13 @@ __exports.default = {
       const pure = w.pureLingjie;
       switch (goal.type) {
         case 'kill':
-        case '舊靈械kill':
+        case 'mhkill':
           return this.killHint(p, goal.target);
         case 'world':
           return [(w.d.service?.worldHint?.(p) || '靈界各板塊以傳送陣互通；travel 可前往各地').trim()];
         case 'lines':
           return ['靈界六章主線請輸入 quest 或 stories 查看；向各章關鍵人物打聽劇情。', (w.d.service?.worldHint?.(p) || '依主線提示前往各大陸傳送陣').trim()];
-        case 'legacyCompanion':
+        case 'fatima':
           return ['純靈界沒有此舊系統；請依靈界六章主線與師門任務前進。'];
         default:
           break;
@@ -63529,9 +63601,9 @@ __exports.default = {
     }
     switch (goal.type) {
       case 'kill':
-      case '舊靈械kill': {
+      case 'mhkill': {
         const out = this.killHint(p, goal.target);
-        if (goal.type === '舊靈械kill' && !out.some((s) => s.includes('舊靈械'))) out.push(`要搭乘 舊靈械 擊毀。${p.legacyArmor ? '' : this.舊靈械HowTo(p)}`);
+        if (goal.type === 'mhkill' && !out.some((s) => s.includes('舊靈械'))) out.push(`要搭乘 舊靈械 擊毀。${p.mech ? '' : this.mhHowTo(p)}`);
         return out;
       }
       case 'duel':
@@ -63566,7 +63638,7 @@ __exports.default = {
         return r ? [`走到「${r.name}」（travel ${r.id}）。`] : [];
       }
       case 'join': return p.sectList?.().length || p.family ? [] : [this.familyHowTo(p)];
-      case 'legacyCompanion': return p.legacyCompanion ? [] : [this.legacyCompanionHowTo(p)];
+      case 'fatima': return p.fatima ? [] : [this.fatimaHowTo(p)];
       case 'world': return [w.d.service.worldHint(p).trim()];
       case 'lines': return ['到各外域向當地的關鍵人物打聽劇情；quest 下方「可接的劇情・支線」與 stories 會列出從誰開始。', w.d.service.worldHint(p).trim()];
       default: return [];
@@ -63644,7 +63716,7 @@ __exports.default = {
     if (!goal) return null;
     if (w.pureLingjie) {
       switch (goal.type) {
-        case 'kill': case '舊靈械kill': case 'duel': case 'survive':
+        case 'kill': case 'mhkill': case 'duel': case 'survive':
           return goal.room || nav.spawnRoomOf(goal.target);
         case 'ask': case 'give':
           return goal.room || nav.spawnRoomOf(goal.npc);
@@ -63661,7 +63733,7 @@ __exports.default = {
       }
     }
     switch (goal.type) {
-      case 'kill': case '舊靈械kill': case 'duel': case 'survive':
+      case 'kill': case 'mhkill': case 'duel': case 'survive':
         return goal.room || nav.spawnRoomOf(goal.target);
       case 'ask': case 'give':
         return goal.room || nav.spawnRoomOf(goal.npc);
@@ -63669,7 +63741,7 @@ __exports.default = {
         return goal.room || nav.spawnRoomOf(goal.item) || nav.dropRoomOf(goal.item);
       case 'enter': return goal.room;
       case 'join': return 'capital/training-yard';
-      case 'legacyCompanion': return 'capital/legacyCompanion-workshop';
+      case 'fatima': return 'capital/fatima-workshop';
       case 'world': case 'lines': return 'gate/hall';
       case 'trial': return 'tower/hall';
       case 'chapter': {
@@ -63711,7 +63783,7 @@ __exports.default = {
     }
     if (ctx.bounty) return w.protos.get(ctx.bounty.target)?.level ?? null;
     if (!goal) return null;
-    if (['kill', '舊靈械kill', 'duel', 'survive'].includes(goal.type)) return w.protos.get(goal.target)?.level ?? null;
+    if (['kill', 'mhkill', 'duel', 'survive'].includes(goal.type)) return w.protos.get(goal.target)?.level ?? null;
     if (goal.type === 'ask' || goal.type === 'give') return w.protos.get(goal.npc)?.level ?? null;
     return null;
   },
@@ -63763,7 +63835,7 @@ __exports.default = {
     if (w.pureLingjie) {
       const pureCmd = {
         kill: `kill ${name(goal.target)}${(goal.count || 1) > 1 ? ` ×${goal.count}` : ''}`,
-        舊靈械kill: `kill ${name(goal.target)}${(goal.count || 1) > 1 ? ` ×${goal.count}` : ''}`,
+        mhkill: `kill ${name(goal.target)}${(goal.count || 1) > 1 ? ` ×${goal.count}` : ''}`,
         duel: `duel ${name(goal.target)}（或 fight ${name(goal.target)}）`,
         survive: `fight ${name(goal.target)}（撐過 ${Math.max(1, Math.round(Number(goal.rounds) || 3))} 回合）`,
         ask: `ask ${name(goal.npc)} about ${String(goal.topic || '劇情').split('|')[0]}`,
@@ -63775,7 +63847,7 @@ __exports.default = {
         trial: '突破境界或完成靈界主線',
         realm: 'breakthrough（達突破門檻）',
         chapter: 'quest（查看靈界主線進度）',
-        legacyCompanion: '依靈界主線與師門提示前進',
+        fatima: '依靈界主線與師門提示前進',
       };
       if (goal.type === 'collect') {
         const need = goal.count || 1;
@@ -63788,7 +63860,7 @@ __exports.default = {
     const rounds = Math.max(1, Math.round(Number(goal.rounds) || 3));
     switch (goal.type) {
       case 'kill': return `kill ${name(goal.target)}${(goal.count || 1) > 1 ? ` ×${goal.count}` : ''}`;
-      case '舊靈械kill': return `${p.legacyArmor ? '' : 'board（先到機庫搭機）→ '}kill ${name(goal.target)}（舊靈械 戰）`;
+      case 'mhkill': return `${p.mech ? '' : 'board（先到機庫搭機）→ '}kill ${name(goal.target)}（舊靈械 戰）`;
       case 'duel': return `duel ${name(goal.target)}（或 fight ${name(goal.target)}）`;
       case 'survive': return `fight ${name(goal.target)}（撐過 ${rounds} 回合）`;
       case 'ask': return `ask ${name(goal.npc)} about ${String(goal.topic || '劇情').split('|')[0]}`;
@@ -63801,7 +63873,7 @@ __exports.default = {
       }
       case 'enter': return `travel ${w.room(goal.room)?.name || goal.room}（enter ${goal.room}）`;
       case 'join': return 'bai 〈各地師父〉（help family 查名單）';
-      case 'legacyCompanion': return 'attend（天淵城舊識工房）';
+      case 'fatima': return 'attend（天淵城舊識工房）';
       case 'world': return 'portal 〈世界名〉（傳送樞紐）';
       case 'lines': return 'stories（看可接劇情）→ ask 〈NPC〉 about 〈話題〉';
       case 'trial': return 'tower（通過第 30 層）或完成任一宗師檢定劇情（stories）';
@@ -63870,10 +63942,10 @@ __exports.default = {
       parts.push(`${famName}師門任務（師門貢獻 ${contrib}）；${s.n >= s.count ? '已達標，回師父處覆命' : '完成後回本門師父覆命'}`);
     }
     if (ctx.bounty) parts.push(this.world.pureLingjie ? '懸賞目標：向懸賞榜接案後前往；可結盟（ally）' : '懸賞目標：向懸賞榜接案後前往；可用 舊靈械 或組隊');
-    if (goal?.type === '舊靈械kill' || (goal?.target && this.needs舊靈械(w.protos.get(goal.target)))) {
-      parts.push(p.legacyArmor ? '已搭乘 舊靈械；舊靈械 戰中擊毀目標' : '需先到機庫 board 搭乘 舊靈械（沒有舊識只有五成性能）');
+    if (goal?.type === 'mhkill' || (goal?.target && this.needsMH(w.protos.get(goal.target)))) {
+      parts.push(p.mech ? '已搭乘 舊靈械；舊靈械 戰中擊毀目標' : '需先到機庫 board 搭乘 舊靈械（沒有舊識只有五成性能）');
     }
-    if (goal?.type === 'legacyCompanion') parts.push(p.legacyCompanion ? '已有舊識' : '需先到天淵城舊識工房 attend 取得舊識');
+    if (goal?.type === 'fatima') parts.push(p.fatima ? '已有舊識' : '需先到天淵城舊識工房 attend 取得舊識');
     if (goal?.type === 'join') parts.push('尚未拜師；到天淵城或各外域找師父 bai 入門');
     if (goal?.type === 'duel') {
       const who = w.protos.get(goal.target)?.name || goal.target;
@@ -64484,7 +64556,7 @@ __exports.default = {
     const S = this.world.d.skills;
     if (room.has('city')) return null;
     const ok = room.livings().filter((l) => {
-      if (!(l instanceof Npc) || l === npc || l.sim || l.dead || l.unconscious > 0 || l.isFighting() || !l.protoId || l.islegacyCompanion) return false;
+      if (!(l instanceof Npc) || l === npc || l.sim || l.dead || l.unconscious > 0 || l.isFighting() || !l.protoId || l.isFatima) return false;
       // 師傅：只在模擬玩家等級低於師傅時可挑戰（不限等級差）
       if (l.master) return npc.level < l.level;
       // 其他：50 級以上高階對手（含高階劇情人物、商人）一律不挑戰
@@ -64590,7 +64662,7 @@ __exports.default = {
   // 可以討伐的對象（不看等級；名單用）：師傅可列，但實際結盟時要求模擬玩家等級低於師傅；
   // 非師傅只列 50 級以下、非商人、非 nokill 的對象（>50 級高階劇情人物與商人不能挑戰）。
   huntable(l, sim = null) {
-    if (!(l instanceof Npc) || l.sim || l.dead || !l.env || l.islegacyCompanion) return false;
+    if (!(l instanceof Npc) || l.sim || l.dead || !l.env || l.isFatima) return false;
     if (l.master) return sim ? sim.level < l.level : true;
     if (l.shop || (l.level || 0) > 50) return false;
     return !this.world.d.combat.isProtected(l);
@@ -64727,7 +64799,7 @@ __exports.default = {
     if (sim.ally && sim.ally.leader !== p) return `${sim.name}已經和${sim.ally.leader.name}結盟了。`;
     if (sim.ally?.leader === p) return `${sim.name}已經是你的盟友了。`;
     if (!target) return '找不到這個討伐目標。';
-    if (this.world.d.combat.isProtected(target) || target.islegacyCompanion) return `${target.name}不是能討伐的對象。`;
+    if (this.world.d.combat.isProtected(target) || target.isFatima) return `${target.name}不是能討伐的對象。`;
     if (target.master) {
       if (!(sim.level < target.level)) return `${target.name}（${target.level} 級）沒有比${sim.name}（${sim.level} 級）高；模擬玩家只能挑戰等級比自己高的師傅。`;
     } else if (target.shop || (target.level || 0) > 50) {
@@ -65028,7 +65100,7 @@ const { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, TOTAL_SECT_SLOTS, LINGJIE
 const LODGES = __require("core/content/lodges.js").default;
 const { LINGJIE_SECT_MASTERS } = __require("core/content/lingjie-sects.js");
 
-const SECT_CONTRIB_COSTS = Object.freeze({ rank2: 20, manual: 12, token: 8, legacyTide: 6, title: 30 });
+const SECT_CONTRIB_COSTS = Object.freeze({ rank2: 20, manual: 12, token: 8, comet: 6, title: 30 });
 
 const CAT_LABEL = {
   force: '內功', unarmed: '拳腳', sword: '劍法', blade: '刀法', staff: '棍／槍',
@@ -65547,7 +65619,7 @@ __exports.default = {
   ・拜師入門：找各派入門師父（rank 1）輸入 {HIW}bai 〈師父〉{NOR}，即可拜入（不限經驗；可 ask 師父 about 拜師）。
   ・名額上限：${quota || '依各世界規定'}；全服最多同時保有 {HIY}${total} 門{NOR}師門（你目前已拜 ${joined.length}/${total} 門）。
   ・二階掌門（若該派有二階師父）：本門師門貢獻達 {HIY}${SECT_CONTRIB_COSTS.rank2} 點{NOR}、經驗達標後再 {HIW}bai 〈掌門〉{NOR}，成為親傳弟子並解鎖高階武學。
-  ・師門貢獻：接師門任務（ask 師父 about 任務，可多派同時進行）累積；在師父面前 {HIW}contribute exchange{NOR} 可換秘笈（${SECT_CONTRIB_COSTS.manual}）、信物（${SECT_CONTRIB_COSTS.token}）、${crystalName}（${SECT_CONTRIB_COSTS.legacyTide}）、專屬稱號（${SECT_CONTRIB_COSTS.title}）。
+  ・師門貢獻：接師門任務（ask 師父 about 任務，可多派同時進行）累積；在師父面前 {HIW}contribute exchange{NOR} 可換秘笈（${SECT_CONTRIB_COSTS.manual}）、信物（${SECT_CONTRIB_COSTS.token}）、${crystalName}（${SECT_CONTRIB_COSTS.comet}）、專屬稱號（${SECT_CONTRIB_COSTS.title}）。
   ・叛師規則：{HIW}betray 〈門派或世界〉 yes{NOR}；原門派已學武功與絕招全部保留，日後亦可重新拜入。
 
 {HIC}▶ 快速查詢各派師父、房間、武功與一鍵尋路：{NOR}
@@ -65657,7 +65729,7 @@ __exports.default = {
     const ex = [];
     if (s.items.manual) ex.push(`秘笈：${s.items.manual.name}（${SECT_CONTRIB_COSTS.manual} 點）`);
     if (s.items.token) ex.push(`信物：${s.items.token.name}（${SECT_CONTRIB_COSTS.token} 點）`);
-    ex.push(`${this.world?.pureLingjie ? '靈汐晶' : '靈汐晶'}（${SECT_CONTRIB_COSTS.legacyTide} 點）`);
+    ex.push(`${this.world?.pureLingjie ? '靈汐晶' : '靈汐晶'}（${SECT_CONTRIB_COSTS.comet} 點）`);
     ex.push(`專屬稱號「${s.title}」（${SECT_CONTRIB_COSTS.title} 點）`);
     o += `  ・貢獻兌換（contribute exchange）：${ex.join('、')}\n`;
     if (s.items.gear.length) {
@@ -68227,12 +68299,12 @@ __exports.default = {
     const raw = String(arg || '').trim();
     const low = raw.toLowerCase();
     const here = me?.room?.();
-    const real舊靈械ere = this.realmOfZone(here?.zone);
+    const realmHere = this.realmOfZone(here?.zone);
     if (!raw) return me.tell(this.atlasText());
     if (/^(atlas|星圖|三界|三界星圖|總覽)$/.test(low)) return me.tell(this.atlasText());
     if (/^(check|audit|檢核|验证|驗證)$/.test(low)) return me.tell(this.checkText());
     if (/^(zone|here|板塊|板块|當前|now)$/.test(low)) return me.tell(this.zoneText(me));
-    if (/^(world|界|當前界)$/.test(low)) return me.tell(this.realmText(real舊靈械ere || 'lingjie'));
+    if (/^(world|界|當前界)$/.test(low)) return me.tell(this.realmText(realmHere || 'lingjie'));
     if (/^(renjie|人界|人界篇)$/.test(low)) return me.tell(this.realmText('renjie'));
     if (/^(lingjie|靈界|灵界|靈界篇)$/.test(low)) return me.tell(this.realmText('lingjie'));
     if (/^(xianjie|仙界|仙界篇)$/.test(low)) return me.tell(this.realmText('xianjie'));
@@ -68259,7 +68331,7 @@ const SANJIE_ESCORT_ROUTES = Object.freeze([
     name: '天南越國商隊',
     aliases: ['天南', '越國', '黃楓', 'rj-tiannan'],
     acceptRoom: 'w-renjie-zhengdao/tiannan-market',
-    dest: 'w-renjie-yueguo/huangfeng-gate',
+    destination: 'w-renjie-yueguo/huangfeng-gate',
     receiverName: '黃楓谷接貨執事',
     ambushRooms: Object.freeze(['w-renjie-yueguo/fujia-grain-road']),
     banditName: '越國劫道散修',
@@ -68273,7 +68345,7 @@ const SANJIE_ESCORT_ROUTES = Object.freeze([
     name: '亂星海海運商隊',
     aliases: ['星海', '亂星海', '外星海', 'rj-xinghai'],
     acceptRoom: 'w-renjie-neixinghai/tianxing-city-gate',
-    dest: 'w-renjie-waixinghai/waixing-auction-dock',
+    destination: 'w-renjie-waixinghai/waixing-auction-dock',
     receiverName: '拍賣碼頭掌事',
     ambushRooms: Object.freeze(['w-renjie-neixinghai/xinggong-battle-sea']),
     banditName: '亂星海海盜',
@@ -68287,7 +68359,7 @@ const SANJIE_ESCORT_ROUTES = Object.freeze([
     name: '大晉昆吾補給隊',
     aliases: ['大晉', '昆吾', 'rj-dajin'],
     acceptRoom: 'w-renjie-dajin/dajin-capital',
-    dest: 'w-renjie-kunwu/kunwu-entrance',
+    destination: 'w-renjie-kunwu/kunwu-entrance',
     receiverName: '昆吾接應執事',
     ambushRooms: Object.freeze(['w-renjie-dajin/qianzhu-mountain']),
     banditName: '大晉黑市劫修',
@@ -68301,7 +68373,7 @@ const SANJIE_ESCORT_ROUTES = Object.freeze([
     name: '天淵蠻荒商隊',
     aliases: ['天淵', '靈界', '蠻荒', 'lj-tianyuan'],
     acceptRoom: 'w-lingjie-tianyuan/tianyuan-outer-market',
-    dest: 'w-lingjie-wilds/cross-clan-camp',
+    destination: 'w-lingjie-wilds/cross-clan-camp',
     receiverName: '集結營軍需官',
     ambushRooms: Object.freeze(['w-lingjie-wilds/wilds-border']),
     banditName: '蠻荒劫修',
@@ -68315,7 +68387,7 @@ const SANJIE_ESCORT_ROUTES = Object.freeze([
     name: '黑風中土仙商隊',
     aliases: ['仙界', '黑風', '中土', 'xian-caravan'],
     acceptRoom: 'w-xianjie-heifeng/heifeng-island-dock',
-    dest: 'w-xianjie-zhongtu/zhongtu-teleport-city',
+    destination: 'w-xianjie-zhongtu/zhongtu-teleport-city',
     receiverName: '中土仙城執事',
     ambushRooms: Object.freeze(['w-xianjie-heishan/fuyun-mountain-road']),
     banditName: '仙域黑市劫修',
@@ -68431,6 +68503,11 @@ const sanjieEscortDaemon = {
     if (!e || !room) return;
     const route = this.routeOf(p);
     if (!route) return;
+    // 重新載入後伏兵不在了：回到埋伏地點時重新出現。
+    if (e.stage === 'ambush' && room.id === e.mobRoom && !room.livings().some((l) => l.id === e.mobId && !l.dead)) {
+      e.stage = 'escort';
+      e.ambushed = false;
+    }
     if (e.stage === 'escort' && route.ambushRooms.includes(room.id) && !e.ambushed) {
       e.ambushed = true;
       e.stage = 'ambush';
@@ -68438,7 +68515,7 @@ const sanjieEscortDaemon = {
       const npc = spawnAmbushNpc(this.world, room, route.banditName, route.baseLevel, p.id, 'sanjie-escort', `${route.plane}/escort-bandit`);
       e.mobId = npc.id;
       p.tell(`{HIR}【商隊遇伏】${route.banditName}（L${route.baseLevel}）跳出攔住去路！擊敗他後即可抵達終點交差。{NOR}\n`);
-    } else if ((e.stage === 'escort' || e.stage === 'cleared') && room.id === route.dest) {
+    } else if ((e.stage === 'escort' || e.stage === 'cleared') && room.id === route.destination) {
       e.stage = 'arrived';
       p.tell(`{HIG}你已將商隊護送至「${room.name}」，請輸入 {HIW}escort report{HIG} 向${route.receiverName}交差領賞！{NOR}\n`);
     }
@@ -68453,15 +68530,16 @@ const sanjieEscortDaemon = {
   accept(p, word = '') {
     const w = this.world;
     if (p.escort) return p.tell('你已有進行中的商隊護送任務，輸入 escort status 查看或 escort abandon 放棄。\n');
-    const left = (p.escortCooldown || 0) - nowPulses(w);
+    // 時脈每次開遊戲歸零，讀檔帶回的冷卻最多就是一次完整冷卻。
+    const left = Math.min((p.escortCooldown || 0) - nowPulses(w), ESCORT_COOLDOWN);
     if (left > 0) return p.tell(`{YEL}商隊正在整補，約 ${Math.ceil(left / 4)} 秒後可再接護送。{NOR}\n`);
     const plane = planeOfRoom(p.room());
     let route = findRoute(word, plane);
     if (!route && !word) route = SANJIE_ESCORT_ROUTES.find((r) => r.acceptRoom === p.room()?.id) || SANJIE_ESCORT_ROUTES.find((r) => r.plane === plane) || SANJIE_ESCORT_ROUTES[0];
     if (!route) return p.tell(`{YEL}查無此護送路線；可用：${SANJIE_ESCORT_ROUTES.map((r) => r.name).join('、')}。{NOR}\n`);
-    if (!w.room(route.acceptRoom) || !w.room(route.dest)) return p.tell('{YEL}該路線起終點目前未開放。{NOR}\n');
+    if (!w.room(route.acceptRoom) || !w.room(route.destination)) return p.tell('{YEL}該路線起終點目前未開放。{NOR}\n');
     p.escort = { route: route.id, stage: 'escort', ambushed: false, mobId: null, mobRoom: null, startedAt: nowPulses(w) };
-    p.tell(`{HIC}◆ 已接下「${route.name}」 ◆{NOR}\n  起點：${w.room(route.acceptRoom)?.name} → 終點：${w.room(route.dest)?.name}（${route.receiverName}）\n  途中埋伏：${route.ambushRooms.map((id) => w.room(id)?.name || id).join('、')}（${route.banditName} L${route.baseLevel}）\n  指令：escort status｜escort report｜escort abandon\n`);
+    p.tell(`{HIC}◆ 已接下「${route.name}」 ◆{NOR}\n  起點：${w.room(route.acceptRoom)?.name} → 終點：${w.room(route.destination)?.name}（${route.receiverName}）\n  途中埋伏：${route.ambushRooms.map((id) => w.room(id)?.name || id).join('、')}（${route.banditName} L${route.baseLevel}）\n  指令：escort status｜escort report｜escort abandon\n`);
     return true;
   },
   finish(p) {
@@ -68471,7 +68549,7 @@ const sanjieEscortDaemon = {
     const route = this.routeOf(p);
     if (!route) { p.escort = null; return p.tell('護送任務資料異常，已重設。\n'); }
     if (e.stage === 'ambush') return p.tell(`{YEL}尚有攔路劫修（${route.banditName}）未擊退，無法交差！{NOR}\n`);
-    if (p.room()?.id !== route.dest) return p.tell(`{YEL}請先前往「${w.room(route.dest)?.name || route.dest}」再輸入 escort report 交差。{NOR}\n`);
+    if (p.room()?.id !== route.destination) return p.tell(`{YEL}請先前往「${w.room(route.destination)?.name || route.destination}」再輸入 escort report 交差。{NOR}\n`);
     p.gold = (p.gold || 0) + route.reward.gold;
     p.exp = (p.exp || 0) + route.reward.exp;
     this.world?.d?.leveling?.gainCultivation?.(p, 25);
@@ -68488,13 +68566,13 @@ const sanjieEscortDaemon = {
     if (!e) {
       const lines = ['{HIC}◆ 三界商隊護送（escort）◆{NOR}'];
       for (const r of SANJIE_ESCORT_ROUTES) {
-        lines.push(`  ・${r.name}（${r.id}）：${w.room(r.acceptRoom)?.name || r.acceptRoom} → ${w.room(r.dest)?.name || r.dest}｜報酬 ${r.reward.gold} 靈石`);
+        lines.push(`  ・${r.name}（${r.id}）：${w.room(r.acceptRoom)?.name || r.acceptRoom} → ${w.room(r.destination)?.name || r.destination}｜報酬 ${r.reward.gold} 靈石`);
       }
       lines.push('  指令：escort accept [路線]｜escort status｜escort report｜escort abandon');
       return p.tell(lines.join('\n') + '\n');
     }
     const route = this.routeOf(p);
-    p.tell(`{HIC}◆ 護送中：${route?.name || e.route} ◆{NOR}\n  狀態：${e.stage}｜終點：${w.room(route?.dest)?.name || route?.dest}\n`);
+    p.tell(`{HIC}◆ 護送中：${route?.name || e.route} ◆{NOR}\n  狀態：${e.stage}｜終點：${w.room(route?.destination)?.name || route?.destination}\n`);
   },
   abandon(p) {
     if (!p?.escort) return p.tell('你目前沒有進行中的護送任務。\n');
@@ -68952,7 +69030,7 @@ __exports.default = [
       if (t) return w.d.move.lookAt(me, t);
       const d = room.detail(arg);
       if (d) return me.tell(d + '\n');
-      if (!w.pureLingjie && (arg === 'legacyCompanion' || arg === '舊識')) return w.d.legacyCompanion?.status(me);
+      if (!w.pureLingjie && (arg === 'fatima' || arg === '舊識')) return w.d.fatima?.status(me);
       me.tell('你要看什麼？\n');
     },
   },
@@ -69101,7 +69179,7 @@ __exports.default = [
         if (t.sim && w.d.sim.giveGear(me, t, it)) return;
         if (w.d.quest?.onGive(me, t, it)) return;
         if (w.d.partner?.onGift?.(me, t, it)) return;
-        if (t.islegacyCompanion && t.owner === me) return w.d.legacyCompanion.gift(me, it);
+        if (t.isFatima && t.owner === me) return w.d.fatima.gift(me, it);
         return me.tell(`${t.name}對你搖了搖頭，看來不想要這個東西。\n`);
       }
       it.moveTo(t);
@@ -69461,10 +69539,10 @@ __exports.default = [
         o += L(`體修：{HIY}L${me.fanren?.body?.tiLevel || 1} ${bs.name || bm.stage || '銅皮境'}{NOR}　法體共鳴：{HIY}${pct}%${bm.resonance ? '・共鳴中' : ''}{NOR}（${sc.name || '法體雙修'}）`);
         if (me.spouse || me.sworn?.length) o += L(`道侶：${me.spouse?.name || '無'}　結拜：${me.sworn?.length ? me.sworn.map((s) => s.name).join('、') : '無'}`);
       } else {
-        const f = me.legacyCompanion;
-        o += L(`舊識：${f ? `{HIM}${f.name}{NOR}（好感 ${f.affinity}）` : '無'}　舊靈械：${me.舊靈械Owned.length ? me.舊靈械Owned.map((m) => w.d.legacyArmor.modelName(m)).join('、') : '無'}${me.legacyArmor ? '　{HIW}搭乘中{NOR}' : ''}`);
-        const legacyClan = me.legacyClan ? w.state.legacyClan[me.legacyClan] : null;
-        o += L(`國家：${legacyClan ? `${legacyClan.name}（${legacyClan.members[me.id]}）` : '無'}　配偶：${me.spouse?.name || '無'}　結拜：${me.sworn.length ? me.sworn.map((s) => s.name).join('、') : '無'}`);
+        const f = me.fatima;
+        o += L(`舊識：${f ? `{HIM}${f.name}{NOR}（好感 ${f.affinity}）` : '無'}　舊靈械：${me.mhOwned.length ? me.mhOwned.map((m) => w.d.mecha.modelName(m)).join('、') : '無'}${me.mech ? '　{HIW}搭乘中{NOR}' : ''}`);
+        const nation = me.nation ? w.state.nations[me.nation] : null;
+        o += L(`國家：${nation ? `${nation.name}（${nation.members[me.id]}）` : '無'}　配偶：${me.spouse?.name || '無'}　結拜：${me.sworn.length ? me.sworn.map((s) => s.name).join('、') : '無'}`);
       }
       if (me.titles.length) o += L(`稱號：${me.titles.join('、')}`);
       o += ' ─────────────────────────────────────────\n';
@@ -69480,7 +69558,7 @@ __exports.default = [
       o += `${c(me.jing, me.maxJing)}精神 ${me.jing}/${me.maxJing}{NOR}　`;
       o += `{HIC}內力 ${me.neili}/${me.maxNeili}{NOR}\n`;
       o += `食物 ${bar(me.food, me.maxFood, 6)}　飲水 ${bar(me.water, me.maxWater, 6)}　${w.pureLingjie ? '閱歷' : '經驗'} ${fmtNum(me.exp)}　潛能 ${me.pot}`;
-      if (!w.pureLingjie && me.legacyArmor) o += `\n{HIW}舊靈械 ${me.legacyArmor.name} 耐久 ${bar(me.legacyArmor.hp, me.legacyArmor.maxHp)} ${me.legacyArmor.hp}/${me.legacyArmor.maxHp}{NOR}`;
+      if (!w.pureLingjie && me.mech) o += `\n{HIW}舊靈械 ${me.mech.name} 耐久 ${bar(me.mech.hp, me.mech.maxHp)} ${me.mech.hp}/${me.mech.maxHp}{NOR}`;
       me.tell(o + '\n');
     },
   },
@@ -69558,7 +69636,7 @@ __exports.default = [
       } else {
         me.tell(`${data.name}(${data.id})　${fams}　境界：${REALMS[data.realm || 0].name}
   ${p?.session ? '{HIG}目前在線上{NOR}' : '目前不在線上'}　遊戲時間：${Math.floor((data.playTime || 0) / 60)} 小時
-  配偶：${data.spouse?.name || '無'}　舊識：${data.legacyCompanion?.name || '無'}　名聲：${data.fame || 0}\n`);
+  配偶：${data.spouse?.name || '無'}　舊識：${data.fatima?.name || '無'}　名聲：${data.fame || 0}\n`);
       }
     },
   },
@@ -69567,7 +69645,7 @@ __exports.default = [
     fn(me, arg, w) {
       if (w.pureLingjie) {
         me.tell(`現在是${w.d.nature.timeText()}。${w.d.nature.lingchaoActive?.() ? '{HIY}靈潮湧動中！打坐與淬體效率 +30%。{NOR}' : ''}\n`);
-      } else me.tell(`現在是${w.d.nature.timeText()}。${w.state.legacyTide?.active ? '{HIY}靈界靈潮正在接近中！{NOR}' : ''}\n`);
+      } else me.tell(`現在是${w.d.nature.timeText()}。${w.state.comet?.active ? '{HIY}靈界靈潮正在接近中！{NOR}' : ''}\n`);
     },
   },
   {
@@ -73217,7 +73295,7 @@ const { NPC_ARTS } = __require("core/content/related-arts.js");
 const { SECT_ITEMS } = __require("core/content/sect-items.js");
 
 // 師門貢獻的實際用途：二階掌門收徒門檻、貢獻兌換與專屬稱號。
-const SECT_CONTRIB = Object.freeze({ rank2: 20, manual: 12, token: 8, legacyTide: 6, title: 30 });
+const SECT_CONTRIB = Object.freeze({ rank2: 20, manual: 12, token: 8, comet: 6, title: 30 });
 
 function familyItemId(w, family, kind) {
   const fam = FAMILIES[family];
@@ -73711,7 +73789,7 @@ __exports.default = [
         }
         o += '\n用途：\n';
         o += `  ・二階掌門收徒：師門貢獻達 ${SECT_CONTRIB.rank2} 點，且經驗足夠，即可 bai 本派掌門成為親傳弟子，解鎖掌門的高階武功。\n`;
-        o += `  ・在本門師父面前 contribute exchange：本派秘笈 ${SECT_CONTRIB.manual} 點、本派信物 ${SECT_CONTRIB.token} 點、${crystalLabel} ${SECT_CONTRIB.legacyTide} 點、專屬稱號 ${SECT_CONTRIB.title} 點。\n`;
+        o += `  ・在本門師父面前 contribute exchange：本派秘笈 ${SECT_CONTRIB.manual} 點、本派信物 ${SECT_CONTRIB.token} 點、${crystalLabel} ${SECT_CONTRIB.comet} 點、專屬稱號 ${SECT_CONTRIB.title} 點。\n`;
         o += '  ・contribute exchange 看本門可兌換的清單；contribute exchange manual 換秘笈（也可打 秘笈／信物／碎晶／稱號）。\n';
         return me.tell(o);
       }
@@ -73724,13 +73802,13 @@ __exports.default = [
       const manualId = familyItemId(w, family, 'manual');
       const tokenId = familyItemId(w, family, 'token');
       const pureMat = !!w.pureLingjie;
-      const legacyTideId = pureMat ? 'common/lingxi-crystal' : 'common/legacyTide-crystal';
+      const cometId = pureMat ? 'common/lingxi-crystal' : 'common/comet-crystal';
       const crystalLabel = pureMat ? '靈汐晶' : '靈汐晶';
       const title = contribTitle(family);
       const catalog = [];
       if (manualId) catalog.push({ key: 'manual', label: '本派秘笈', names: ['manual', 'book', '秘笈', '書', '書冊'], item: manualId, cost: SECT_CONTRIB.manual, name: SECT_ITEMS[manualId]?.name || w.protos.get(manualId)?.name || manualId });
       if (tokenId) catalog.push({ key: 'token', label: '本派信物', names: ['token', '信物', '令牌', '令'], item: tokenId, cost: SECT_CONTRIB.token, name: SECT_ITEMS[tokenId]?.name || w.protos.get(tokenId)?.name || tokenId });
-      catalog.push({ key: 'legacyTide', label: crystalLabel, names: pureMat ? ['lingxi', 'crystal', '靈汐晶', '靈晶', '碎晶'] : ['legacyTide', 'crystal', '靈汐晶', '碎晶', '星晶'], item: legacyTideId, cost: SECT_CONTRIB.legacyTide, name: w.protos.get(legacyTideId)?.name || crystalLabel });
+      catalog.push({ key: 'comet', label: crystalLabel, names: pureMat ? ['lingxi', 'crystal', '靈汐晶', '靈晶', '碎晶'] : ['comet', 'crystal', '靈汐晶', '碎晶', '星晶'], item: cometId, cost: SECT_CONTRIB.comet, name: w.protos.get(cometId)?.name || crystalLabel });
       if (pureMat) {
         const temperId = 'w-lingjie-tianyuan/fabao-temper-stone';
         if (w.protos.has(temperId)) catalog.push({ key: 'temper', label: '溫養靈材', names: ['temper', 'stone', '溫養石', '溫養', '玄陽溫養石'], item: temperId, cost: 10, name: w.protos.get(temperId)?.name || '玄陽溫養石' });
@@ -74621,11 +74699,11 @@ const SECT_ITEMS = {
   },
   'w-xiake/xiaoyao-manual': {
     name: '《小無相功秘笈》',
-    ids: ['xiaoyao manual', 'xiaolegacyMartialng manual', 'book', '小無相功'],
+    ids: ['xiaoyao manual', 'xiaowuxiang manual', 'book', '小無相功'],
     unit: '冊',
     desc: '逍遙派鎮派內功的全本抄錄，較殘卷多出「無相」與「有相」兩章的詳細註解。',
     type: 'book',
-    book: { skill: 'xiaolegacyMartialng-gong', max: 140 },
+    book: { skill: 'xiaowuxiang-gong', max: 140 },
     value: 10000,
     weight: 1,
   },
@@ -79129,7 +79207,7 @@ const SECT_GEAR = {
     "weight": 1,
     "dropLevel": 72
   },
-  "hasuha/舊靈械school-gloves-a": {
+  "hasuha/mhschool-gloves-a": {
     "name": "傀儡護手",
     "ids": [
       "傀儡護手",
@@ -79149,7 +79227,7 @@ const SECT_GEAR = {
     "weight": 1,
     "dropLevel": 72
   },
-  "hasuha/舊靈械school-gloves-b": {
+  "hasuha/mhschool-gloves-b": {
     "name": "傀儡護腕",
     "ids": [
       "傀儡護腕",
@@ -79169,7 +79247,7 @@ const SECT_GEAR = {
     "weight": 1,
     "dropLevel": 90
   },
-  "hasuha/舊靈械school-boots-a": {
+  "hasuha/mhschool-boots-a": {
     "name": "傀儡快靴",
     "ids": [
       "傀儡快靴",
@@ -79189,7 +79267,7 @@ const SECT_GEAR = {
     "weight": 2,
     "dropLevel": 54
   },
-  "hasuha/舊靈械school-boots-b": {
+  "hasuha/mhschool-boots-b": {
     "name": "傀儡戰靴",
     "ids": [
       "傀儡戰靴",
@@ -79209,7 +79287,7 @@ const SECT_GEAR = {
     "weight": 2,
     "dropLevel": 72
   },
-  "hasuha/舊靈械school-charm": {
+  "hasuha/mhschool-charm": {
     "name": "傀儡護符",
     "ids": [
       "傀儡護符",
@@ -83562,16 +83640,16 @@ const SIM_GEAR = {
     "accessory": "capital/royalguard-charm",
     "replace": []
   },
-  "舊靈械school": {
+  "mhschool": {
     "hands": [
-      "hasuha/舊靈械school-gloves-a",
-      "hasuha/舊靈械school-gloves-b"
+      "hasuha/mhschool-gloves-a",
+      "hasuha/mhschool-gloves-b"
     ],
     "boots": [
-      "hasuha/舊靈械school-boots-a",
-      "hasuha/舊靈械school-boots-b"
+      "hasuha/mhschool-boots-a",
+      "hasuha/mhschool-boots-b"
     ],
-    "accessory": "hasuha/舊靈械school-charm",
+    "accessory": "hasuha/mhschool-charm",
     "replace": [
       "common/gloves"
     ]
@@ -84250,73 +84328,73 @@ __exports.default = [
   },
   // ---------- 舊識 ----------
   {
-    name: 'legacyCompanion', aliases: ['舊識'], free: true, usage: 'legacyCompanion [talk|stay|follow]', help: '查看你的舊識，或和她互動。',
+    name: 'fatima', aliases: ['舊識'], free: true, usage: 'fatima [talk|stay|follow]', help: '查看你的舊識，或和她互動。',
     fn(me, arg, w) {
-      if (!arg) return w.d.legacyCompanion.status(me);
-      w.d.legacyCompanion.command(me, arg);
+      if (!arg) return w.d.fatima.status(me);
+      w.d.fatima.command(me, arg);
     },
   },
   {
     name: 'attend', aliases: ['報名'], help: '在舊識工房報名參加披露會，讓舊識選擇主人。',
     fn(me, arg, w) {
-      w.d.legacyCompanion.attend(me);
+      w.d.fatima.attend(me);
     },
   },
   // ---------- 舊靈械 ----------
   {
     name: 'board', aliases: ['搭乘'], usage: 'board [機型代號]', help: '在機庫搭乘你的 舊靈械。',
     fn(me, arg, w) {
-      w.d.legacyArmor.board(me, arg);
+      w.d.mecha.board(me, arg);
     },
   },
   {
     name: 'disembark', aliases: ['下機'], help: '離開 舊靈械，機體會自動回到機庫。',
     fn(me, arg, w) {
       if (me.isFighting()) return me.tell('戰鬥中打開駕駛艙等於找死！\n');
-      w.d.legacyArmor.disembark(me);
+      w.d.mecha.disembark(me);
     },
   },
   {
     name: 'fire', aliases: ['發射'], usage: 'fire buster', help: '發射 舊靈械 的破壞發射器，範圍重創。非戰區使用違反青冥衛，會被通緝。',
     fn(me, arg, w) {
       if (arg !== 'buster') return me.tell('用法：fire buster\n');
-      w.d.legacyArmor.fireBuster(me);
+      w.d.mecha.fireBuster(me);
     },
   },
   {
-    name: '舊靈械buy', aliases: ['買機'], usage: '舊靈械buy [機型代號]', help: '向機庫長購買 舊靈械；不加代號會列出機型。',
+    name: 'mhbuy', aliases: ['買機'], usage: 'mhbuy [機型代號]', help: '向機庫長購買 舊靈械；不加代號會列出機型。',
     fn(me, arg, w) {
-      const s = npcWith(me, '舊靈械dealer');
+      const s = npcWith(me, 'mhdealer');
       if (!s) return me.tell('這裡沒有賣 舊靈械 的人。\n');
-      w.d.legacyArmor.buy(me, s, arg);
+      w.d.mecha.buy(me, s, arg);
     },
   },
   {
     name: 'refit', aliases: ['改裝', 'tuneup', 'tune-up', '舊靈械改裝'], free: true, usage: 'refit [engine|armor|sword|引擎|裝甲|光劍]', help: '在機庫改裝已搭乘的 舊靈械：引擎（火力 +8%／階）、裝甲（裝甲 +12%／耐久 +10%／階）、光劍（雷射劍等，傷害 +10%／階），各 3 階，消耗靈石與靈汐晶／核晶；永久保留、不可重置。不加部位看現況與費用。',
     fn(me, arg, w) {
-      return w.d.legacyArmor.refit(me, arg);
+      return w.d.mecha.refit(me, arg);
     },
   },
   {
     name: 'resonance', aliases: ['共鳴', 'syncburst', 'sync-burst', '同步共鳴', 'sync'], free: true, usage: 'resonance [guard|status]（共鳴／sync burst）', help: '舊識同步共鳴：在 舊靈械 上、舊識在身邊、同步率≥90%、能量≥30 且冷卻完成時，消耗 30 能量蓄勢。預設下一次 舊靈械 攻擊必中並依性格倍率增傷（1.9–2.3 倍）；resonance guard 改為代償防禦，抵銷下一次擊毀座機的致命傷並回復部分氣血。每場戰鬥一次，冷卻 600 pulses。',
     fn(me, arg, w) {
-      return w.d.legacyArmor.resonance(me, arg);
+      return w.d.mecha.resonance(me, arg);
     },
   },
   // ---------- 國家與社交 ----------
   {
-    name: 'legacyClan', aliases: ['國家'], usage: 'legacyClan [found|invite|join|leave|kick|appoint|donate|disband|list]', help: '萬王之王的國家系統。',
+    name: 'nation', aliases: ['國家'], usage: 'nation [found|invite|join|leave|kick|appoint|donate|disband|list]', help: '萬王之王的國家系統。',
     fn(me, arg, w) {
       if (arg && !/^(found|invite|join|leave|kick|appoint|donate|disband|list)\b/.test(arg)) {
-        return w.d.channel.handle(me, 'legacyClan', arg) || null;
+        return w.d.channel.handle(me, 'nation', arg) || null;
       }
-      w.d.legacyClan.command(me, arg);
+      w.d.nation.command(me, arg);
     },
   },
   {
     name: 'claim', aliases: ['占領'], help: '替你的國家占領這處無主據點（或擊敗守衛後奪取別國據點）。',
     fn(me, arg, w) {
-      w.d.legacyClan.claim(me);
+      w.d.nation.claim(me);
     },
   },
   {
@@ -84765,7 +84843,7 @@ __exports.default = [
           `  所在地：${zname}（${zone}）｜aura：${aura}（${rules.name || aura}）`,
           `  修仙系統（靈根／掌天瓶／法寶／3 槽化身／靈獸神識海）：${can ? '可用' : '封印'}｜完整《驚蟄十二變》：${jz ? '可用' : '不可用（須 spirit_rich 靈界）'}`,
           `  權限說明：${rules.desc || (can ? '可施展修仙系統' : '純武道界只留武學招式、內功與兵器')}`,
-          '  三級 aura：mortal_legacyMartial（純武道，關閉修仙）／xiuzhen_hybrid（丹武中轉；w-xiuzhen 等）／pili_high_martial（苦境高武先天；w-pili）／mortal_thin（凡人人界，完整修仙）／spirit_rich（靈界淨土，全開）。',
+          '  三級 aura：mortal_wuxia（純武道，關閉修仙）／xiuzhen_hybrid（丹武中轉；w-xiuzhen 等）／pili_high_martial（苦境高武先天；w-pili）／mortal_thin（凡人人界，完整修仙）／spirit_rich（靈界淨土，全開）。',
           '  跨界時會顯示【靈氣界】橫幅；純武道被阻時會提示前往金庸修真錄、苦境武林或凡人人界。',
           '  完整跨界規則：guide aura（或 help aura）；查看境界：realm；查看修仙狀態：fanren。',
         ];
@@ -85818,10 +85896,10 @@ __require("web/local-fanren.js");
         setText(cult.querySelector('.num'), d.atCap ? '需破境' : `${d.cultivation}%`);
       }
     }
-    const armorStat = document.querySelector('.stat.legacyArmor');
+    const armorStat = document.querySelector('.stat.mech');
     if (armorStat) {
-      armorStat.hidden = !d.legacyArmor;
-      if (d.legacyArmor) setStat('legacyArmor', d.legacyArmor.hp, d.legacyArmor.maxHp);
+      armorStat.hidden = !d.mech;
+      if (d.mech) setStat('mech', d.mech.hp, d.mech.maxHp);
     }
     const mini = document.querySelectorAll('.mini-bar');
     const vals = [[d.hp, d.maxHp, '氣血'], [d.jing, d.maxJing, '精神'], [d.neili, d.maxNeili, '內力']];
@@ -85829,12 +85907,12 @@ __require("web/local-fanren.js");
       setFill(mini[i].querySelector('.fill'), c, m);
       setText(mini[i].querySelector('span'), `${n} ${c}/${m}`);
     });
-    const 舊靈械Mini = mini[3] && mini[3].classList.contains('舊靈械') ? mini[3] : null;
-    if (舊靈械Mini) {
-      if (舊靈械Mini.hidden !== !d.legacyArmor) 舊靈械Mini.hidden = !d.legacyArmor;
-      if (d.legacyArmor) {
-        setFill(舊靈械Mini.querySelector('.fill'), d.legacyArmor.hp, d.legacyArmor.maxHp);
-        setText(舊靈械Mini.querySelector('span'), `${'M' + 'H'} ${d.legacyArmor.hp}`);
+    const mhMini = mini[3] && mini[3].classList.contains('mh') ? mini[3] : null;
+    if (mhMini) {
+      if (mhMini.hidden !== !d.mech) mhMini.hidden = !d.mech;
+      if (d.mech) {
+        setFill(mhMini.querySelector('.fill'), d.mech.hp, d.mech.maxHp);
+        setText(mhMini.querySelector('span'), `${'M' + 'H'} ${d.mech.hp}`);
       }
     }
     // 純靈界 HUD：體修境界＋法體共鳴％（progressbar 寬度＝共鳴比例，75% 以上雙修共鳴啟動）

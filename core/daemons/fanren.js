@@ -1,6 +1,7 @@
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
+import { migrateLeakedNames } from '../save-migrate.js';
 import { link } from '../text.js';
 import { herbYears } from '../content/sanjie-gates.js';
 import { Npc } from '../entity.js';
@@ -18,6 +19,7 @@ export const BOTTLE_PERIOD = 240;
 // 簽章密鑰值與舊版相同（fss-mud-fanren-ascend-v1）；拆段書寫讓純靈界成品不夾帶舊 FSS 字樣。
 export const ASCEND_SECRET = ['f', 's', 's', '-m', 'u', 'd', '-fanren-ascend-v1'].join('');
 export const ASCEND_FORMAT = 'fss-fanren-ascend-jade';
+export const PURE_ASCEND_FORMAT = 'fanren-ascend-jade';
 export const ASCEND_VERSION = 1;
 
 // v98：金庸修真錄／苦境高武先天互通與飛昇白名單。
@@ -2491,7 +2493,8 @@ const fanrenDaemon = {
     const payload = this.buildPayload(p);
     const hmac = hmacSha256Hex(secret, canonicalJson(payload));
     const jade = JSON.stringify({
-      format: ASCEND_FORMAT,
+      // 純靈界的玉簡用不含舊字樣的格式名；兩種都收。
+      format: this.world.pureLingjie ? PURE_ASCEND_FORMAT : ASCEND_FORMAT,
       version: ASCEND_VERSION,
       hmac,
       payload,
@@ -2507,13 +2510,13 @@ const fanrenDaemon = {
       try { obj = JSON.parse(json); } catch { return { ok: false, error: '不是有效的飛昇玉簡 JSON。' }; }
     }
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, error: '飛昇玉簡內容格式不正確。' };
-    if (obj.format !== ASCEND_FORMAT) return { ok: false, error: `飛昇玉簡格式不符（format 應為 ${ASCEND_FORMAT}）。` };
+    if (obj.format !== ASCEND_FORMAT && obj.format !== PURE_ASCEND_FORMAT) return { ok: false, error: `飛昇玉簡格式不符（format 應為 ${PURE_ASCEND_FORMAT}）。` };
     if (obj.version !== ASCEND_VERSION) return { ok: false, error: `不支援的玉簡版本：${obj.version}。` };
     if (!obj.payload || typeof obj.payload !== 'object' || Array.isArray(obj.payload)) return { ok: false, error: '飛昇玉簡缺少 payload。' };
     if (typeof obj.hmac !== 'string' || !/^[0-9a-f]+$/i.test(obj.hmac)) return { ok: false, error: '飛昇玉簡缺少有效的 HMAC。' };
     const expect = hmacSha256Hex(secret, canonicalJson(obj.payload));
     if (obj.hmac.toLowerCase() !== expect) return { ok: false, error: 'HMAC 驗證失敗：玉簡內容已被竄改，或使用了不同的密鑰。' };
-    return { ok: true, payload: obj.payload, filtered: obj.filtered || null };
+    return { ok: true, payload: migrateLeakedNames(obj.payload), filtered: obj.filtered || null };
   },
 
   inspectText(payload) {

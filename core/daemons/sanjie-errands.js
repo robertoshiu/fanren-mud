@@ -186,6 +186,11 @@ export const sanjieEscortDaemon = {
     if (!e || !room) return;
     const route = this.routeOf(p);
     if (!route) return;
+    // 重新載入後伏兵不在了：回到埋伏地點時重新出現。
+    if (e.stage === 'ambush' && room.id === e.mobRoom && !room.livings().some((l) => l.id === e.mobId && !l.dead)) {
+      e.stage = 'escort';
+      e.ambushed = false;
+    }
     if (e.stage === 'escort' && route.ambushRooms.includes(room.id) && !e.ambushed) {
       e.ambushed = true;
       e.stage = 'ambush';
@@ -208,7 +213,8 @@ export const sanjieEscortDaemon = {
   accept(p, word = '') {
     const w = this.world;
     if (p.escort) return p.tell('你已有進行中的商隊護送任務，輸入 escort status 查看或 escort abandon 放棄。\n');
-    const left = (p.escortCooldown || 0) - nowPulses(w);
+    // 時脈每次開遊戲歸零，讀檔帶回的冷卻最多就是一次完整冷卻。
+    const left = Math.min((p.escortCooldown || 0) - nowPulses(w), ESCORT_COOLDOWN);
     if (left > 0) return p.tell(`{YEL}商隊正在整補，約 ${Math.ceil(left / 4)} 秒後可再接護送。{NOR}\n`);
     const plane = planeOfRoom(p.room());
     let route = findRoute(word, plane);

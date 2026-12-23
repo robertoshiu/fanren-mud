@@ -380,7 +380,8 @@ test('v104 HUD／vitals：體修境界與法體共鳴％隨淬體更新，fanren
 test('v104 最終成品 dist/fanren-mud.html：零星團／星墜村／MH／FSS 字樣，不嵌舊模組', () => {
   const page = read('dist/fanren-mud.html');
   assert.ok(page.length > 1_500_000);
-  for (const term of ['星團', '星墜', '星門', '星團幣', '星團法', '萬界星門', '星墜村', '王都', '法提瑪', '式神', '機甲', '彗星', '武俠', '韋小寶', '國戰', 'KOK', '異界', '究加', '伊斯塔', '史坦德', '格利斯', '德爾塔', 'cometEveryMin', 'cometLastMin', 'cometTick', 'Fatima', 'fatima', 'mecha', 'shikigami', 'wuxia', 'weilu', 'comet', 'nation', 'FSS', 'fss-mud', 'MH', 'mh', 'mech', 'needsMH', 'mhkill', 'mechStat']) {
+  // 體檢規格 A-02：打包不再改識別字（否則存檔欄位外流），這裡只查玩家看得到的中文舊詞。
+  for (const term of ['星團', '星墜', '星門', '星團幣', '星團法', '萬界星門', '星墜村', '王都', '法提瑪', '式神', '機甲', '彗星', '武俠', '韋小寶', '國戰', 'KOK', '異界', '究加', '伊斯塔', '史坦德', '格利斯', '德爾塔', 'FSS', 'fss-mud']) {
     assert.equal(page.includes(term), false, `dist 不應含舊詞「${term}」`);
   }
   assert.doesNotMatch(page, /<div[^>]*class="[^"]*mini-bar(?:\s+mh)?[^"]*"[^>]*>\s*<i[^>]*mh/i, '不得有 MH 條');

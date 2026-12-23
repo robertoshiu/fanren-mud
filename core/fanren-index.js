@@ -2,6 +2,7 @@
 // 與共用核心 core/index.js 徹底分離：不載入舊 FSS 星團／人界 zone，也不註冊法提瑪、MH 機甲、
 // 國戰、陰陽師式神、舊武俠、韋小寶履歷、試煉塔、鏢局、打工轉職、附魔、陣法、開鎖等舊世界模組。
 // 只註冊靈界修仙真正需要的引擎、daemon 與指令。
+import { migrateLeakedNames } from './save-migrate.js';
 import { World, syncAllMasterBasicSkills } from './world.js';
 import { Session } from './session.js';
 import { pureLingjieContent, PURE_LINGJIE_ITEMS } from './pure-content.js';
@@ -172,7 +173,7 @@ export function createWorld(opts = {}) {
 
 export async function restoreState(w) {
   const s = await w.storage.loadState();
-  if (s) Object.assign(w.state, s);
+  if (s) Object.assign(w.state, migrateLeakedNames(s));
   if (!w.state.epoch) w.state.epoch = Date.now();
   // 純靈界沒有星團彗星與國戰；舊版純靈界存檔殘留 state.comet／nations 一律忽略。
   delete w.state.comet;

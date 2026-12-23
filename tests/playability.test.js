@@ -6,3 +6,4 @@ import './playability/progression.js';
 import './playability/growth.js';
 import './playability/interface.js';
 import './playability/browser.js';
+import './playability/architecture.js';

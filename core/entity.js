@@ -1,5 +1,6 @@
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
+import { migrateLeakedNames } from './save-migrate.js';
 import { SAVE_SCHEMA } from './save-schema.js';
 import { FAMILIES, REALMS, IMMORTAL_REALMS, sectLimit } from './realms.js';
 import { capitalize, isAscii, pronoun } from './text.js';
@@ -725,6 +726,7 @@ export class Player extends Living {
       soulWound: this.soulWound || null, breakthroughRest: this.breakthroughRest || 0, breakthroughFails: this.breakthroughFails || 0,
       shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
       shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
+      escort: this.escort || null, escortCooldown: this.escortCooldown || 0, escortDone: this.escortDone || 0,
       storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
       aliases: this.aliases, settings: this.settings, blocked: this.blocked,
       location: this.mech?.room || room?.id || this.recall,
@@ -732,12 +734,15 @@ export class Player extends Living {
     };
   }
 
-  static fromJSON(world, data) {
+  static fromJSON(world, saved) {
+    const data = migrateLeakedNames(saved);
     const p = new Player(world, data);
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
       'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted',
       'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket'];
     for (const k of copy) if (data[k] !== undefined) p[k] = data[k];
+    // 押鏢進度（原本沒進存檔，重新整理就消失）。
+    for (const k of ['escort', 'escortCooldown', 'escortDone']) if (data[k]) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
     for (const it of data.inventory || []) {
       const item = world.d.items ? world.d.items.fromJSON(it) : world.protos.has(it.p) ? world.clone(it.p) : null;
