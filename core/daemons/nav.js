@@ -4,7 +4,7 @@ import { LANDMARKS, AREAS, ROUTES, PLANET_OF_ZONE, PLANET_NAMES, PORT_OF_PLANET 
 import { RENJIE_MAINLINE } from '../content/renjie-stories.js';
 import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-stories.js';
 import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
-import { DIR_NAMES, pad, cnum } from '../text.js';
+import { DIR_NAMES, pad, cnum, link } from '../text.js';
 
 const RECALL_COOLDOWN = 600; // 秒
 const STEP_SECONDS = 1;
@@ -365,11 +365,16 @@ export default {
     const herePlanet = here ? this.planet(here.id) : null;
     // 只認目前世界真的有的地標房（單機版沒有舊世界的房間）。
     const lm = LANDMARKS.filter(([, id]) => w.room(id)).sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
+    const planeOfId = (id) => String(id || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1] || null;
+    const herePlaneId = planeOfId(here?.id);
     const exact = lm.find(([n]) => n === word);
-    if (exact) return exact[1];
+    // 地標與別的位面同名時，先找本位面的同名房。
+    if (exact && (!herePlaneId || planeOfId(exact[1]) === herePlaneId || ![...w.rooms.values()].some((r) => r.name === word && planeOfId(r.id) === herePlaneId))) return exact[1];
     const rooms = [...w.rooms.values()].filter((r) => r.zone !== 'ghost' && !r.floor);
+    // 同名房以目前位面優先（靈界與人界都有「萬妖谷」）。
     const exactRoom = rooms.filter((r) => r.name === word)
-      .sort((a, b) => (Number(this.planet(b.id) === herePlanet) - Number(this.planet(a.id) === herePlanet))
+      .sort((a, b) => (Number(planeOfId(b.id) === herePlaneId) - Number(planeOfId(a.id) === herePlaneId))
+        || (Number(this.planet(b.id) === herePlanet) - Number(this.planet(a.id) === herePlanet))
         || ((b.zone === here?.zone) - (a.zone === here?.zone)))[0];
     if (exactRoom) return exactRoom.id;
     // 支援門派名／familyId／師父名（精確匹配優先於部分地標或房名）。
@@ -399,7 +404,7 @@ export default {
   plan(me, word) {
     const w = this.world;
     const dest = this.resolve(me, word);
-    if (!dest || !w.room(dest)) return { error: `找不到「${word}」這個地方。輸入 travel 看地標清單。` };
+    if (!dest || !w.room(dest)) return { error: `找不到「${word}」這個地方。輸入 travel 看地標清單，或 where room 〈關鍵字〉 查位置。` };
     const here = me.room();
     let target = dest;
     let note = '';
@@ -449,6 +454,22 @@ export default {
     me.tell(`往{HIC}${room.name}{NOR}的路（${r.dirs.length} 步）：{HIY}${this.compress(r.dirs)}{NOR}\n${r.note ? r.note + '\n' : ''}輸入 travel ${word} 可以自動走過去。\n`);
   },
 
+  // U-12：只打部分地名且同一位面有好幾個符合時，列出選項讓玩家挑（單機版）。
+  ambiguous(me, word) {
+    const w = this.world;
+    const q = String(word || '').trim();
+    if (!w.pureLingjie || !q || q.includes('/')) return null;
+    if (/^(quest|任務|旅店|客棧|休息|旅館|rest|inn|sleep|補給|食物|糧食|吃的|food|雜貨|水源|水|喝水|water|打工|工作|work|job|練功|打怪|練級|hunt|train|機庫|hangar|MH|錢莊|銀行|bank)$/i.test(q)) return null;
+    const here = String(me.room()?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[0];
+    const rooms = [...w.rooms.values()].filter((r) => !r.floor && (!here || r.zone.startsWith(here)));
+    if (rooms.some((r) => r.name === q) || LANDMARKS.some(([n, id]) => n === q && w.room(id))) return null;
+    if (w.d.sect?.resolveRoom?.(q, this.planet(me.room().id))) return null;
+    const found = new Map();
+    for (const r of rooms) if (r.name.includes(q) && !found.has(r.name)) found.set(r.name, r);
+    if (found.size < 2) return null;
+    return [...found.values()].sort((a, b) => Number(b.zone === me.room().zone) - Number(a.zone === me.room().zone)).slice(0, 8);
+  },
+
   travel(me, word) {
     const w = this.world;
     if (!word) return this.listLandmarks(me);
@@ -456,6 +477,8 @@ export default {
     // 單機版：走動就能還陽，travel 直接代勞第一步。
     if (me.ghost && w.pureLingjie) w.d.death.revive(me);
     if (me.ghost) return me.tell('你的魂魄只能沿著迴廊往前走。\n');
+    const options = this.ambiguous(me, word);
+    if (options) return me.tell(`「${String(word).trim()}」有好幾個地方：${options.map((r) => link(`travel ${r.name}`, r.name, 'cmd')).join('、')}。點一個或輸入完整名字。\n`);
     const isQuest = /^(quest|任務)$/i.test(String(word).trim());
     const plane = this._roomPlane(me);
     const fanrenQuest = isQuest && (plane === 'renjie' || plane === 'xianjie' || plane === 'lingjie');

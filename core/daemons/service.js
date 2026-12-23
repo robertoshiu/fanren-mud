@@ -1,7 +1,7 @@
 // SERVICE_D：旅店休息、打工賺錢、補給導航、危險區域標示與攻略流程。
 
 import { RENJIE_MAINLINE } from '../content/renjie-stories.js';
-import { link } from '../text.js';
+import { link, DIR_NAMES } from '../text.js';
 import LODGES from '../content/lodges.js';
 import { REALMS } from '../realms.js';
 import JOBS from '../content/jobs.js';
@@ -178,8 +178,8 @@ export default {
       const to = w.room(room.exits[dir]);
       const d = to ? this.threatOf(p, to.id) : 0;
       lines.push(lv === 'deadly'
-        ? `{HIR}    ⚠ 往 ${dir}（${to?.name || '？'}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
-        : `{YEL}    ⚠ 往 ${dir}（${to?.name || '？'}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
+        ? `{HIR}    ⚠ 往${w.pureLingjie ? DIR_NAMES[dir] || dir : ` ${dir}`}（${to?.name || '？'}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
+        : `{YEL}    ⚠ 往${w.pureLingjie ? DIR_NAMES[dir] || dir : ` ${dir}`}（${to?.name || '？'}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
     }
     for (const po of room.portals || []) {
       const lv = dangers[`portal:${po.to}`];
@@ -828,6 +828,32 @@ export default {
       return `${label}快見底了：${goThen(spot.room, 'fill')}。`;
     }
     return null;
+  },
+
+  // U-09：快捷列依位面、等級與本房對象產生。hide 是目前用不到的固定按鈕，add 是本房可做的事。
+  quickContext(p, room) {
+    const w = this.world;
+    const L = w.d.leveling.levelOf(p);
+    const hide = [];
+    const need = [['flame', 459], ['fabao', 20], ['guide jingzhe', 666], ['blood list', 666], ['guide wash', 1111], ['guide maliang', 1688]];
+    for (const [cmd, min] of need) if (L < min) hide.push(cmd);
+    if (!(p.fanren?.slots || []).some((s) => s?.unit === 'quhun')) hide.push('quhun');
+    // 「南宮婉・虛天」只在虛天殿與顛鳳秘殿那兩章出現。
+    const chapter = RENJIE_MAINLINE.findIndex((ch) => !(p.quests.renjieDone || []).includes(ch.id));
+    if (chapter !== 2 && chapter !== 3) hide.push('quest');
+    if (!(p.inv || []).some((it) => String(it.protoId || '').endsWith('wuchang-mask'))) hide.push('mask');
+    const add = [];
+    const living = room.livings().filter((l) => !l.isPlayer && !l.ghost);
+    const foe = living.find((l) => this.pureTrainable(l.proto) && l.proto.level <= L + 5);
+    if (foe) add.push({ label: `打${foe.name}`, cmd: `kill ${foe.name}` });
+    else if (!room.has('city')) add.push({ label: '找練功', cmd: 'hunt' });
+    const master = living.find((l) => l.master);
+    if (master) add.push({ label: `請教${master.name}`, cmd: `skills ${master.name}` });
+    if (living.some((l) => l.shop)) add.push({ label: '商品', cmd: 'list' });
+    if (this.canRestHere(room)) add.push({ label: '休息', cmd: 'rest' });
+    if (this.jobAt(room)) add.push({ label: '打工', cmd: 'work' });
+    if (room.has('water')) add.push({ label: '裝水', cmd: 'fill' });
+    return { hide, add: add.slice(0, 5) };
   },
 
   firstLessons(p, L, goThen, run) {

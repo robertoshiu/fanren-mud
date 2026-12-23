@@ -286,6 +286,7 @@
 .acct-field label { font-size: 12px; letter-spacing: 0.16em; color: var(--text-dim); }
 .acct-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .acct-hint { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.5; color: var(--text-mute); }
+.acct-hint.bad { color: var(--danger); }
 
 /* ---------- 續行仙途存檔橫幅 ---------- */
 .continue-banner {

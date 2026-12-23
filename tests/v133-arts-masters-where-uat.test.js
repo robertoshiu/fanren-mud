@@ -270,7 +270,8 @@ test('UAT-W01～W06 where 空參數／人物／地點／法寶反向索引／跨
   // W04: 高階法寶／實體反向來源
   const xtd = strip(await c.cmd('where 虛天鼎'));
   assert.match(xtd, /虛天殿古魔殘魂/);
-  assert.match(xtd, /travel w-renjie-waixinghai\/xutian-pull-dais/);
+  assert.match(xtd, /travel 拉鼎高台/); // U-13：玩家看到房名而非房號（travel 認得房名）
+  assert.equal(w.d.nav.resolve(c.player, '拉鼎高台'), 'w-renjie-waixinghai/xutian-pull-dais');
   assert.match(strip(await c.cmd('where 乾藍冰焰')), /虛天殿/);
   assert.match(strip(await c.cmd('where 五子同心魔')), /deploy/);
   assert.match(strip(await c.cmd('where 天都屍')), /極陰祖師/);
@@ -291,8 +292,8 @@ test('UAT-W01～W06 where 空參數／人物／地點／法寶反向索引／跨
   assert.match(strip(await c.cmd('where 不存在999')), /找不到符合/);
 
   // W06: where 與 path 聯動
-  const m = xtd.match(/travel\s+(w-renjie-[^\s｜]+)/);
-  assert.ok(m, 'where 虛天鼎 應提供可執行 travel roomId');
+  const m = xtd.match(/travel\s+(拉鼎高台)/);
+  assert.ok(m, 'where 虛天鼎 應提供可執行的 travel 目的地');
   const pathOut = strip(await c.cmd(`path ${m[1]}`));
   assert.doesNotMatch(pathOut, /找不到|沒有這個地方/);
 });

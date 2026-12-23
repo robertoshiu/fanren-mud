@@ -79,6 +79,12 @@ const PURE_BLOCKED_CMDS = new Set([
 // 單機版專用指令。
 const PURE_COMMANDS = [
   {
+    name: 'hint', aliases: ['提示'], free: true, usage: 'hint', help: '只告訴你現在最該做的一件事。',
+    fn(me, arg, w) {
+      return me.tell(`{HIG}▶ 現在就做：{NOR}${w.d.service.nextAction(me)}\n`);
+    },
+  },
+  {
     name: 'story', aliases: ['劇情進度'], free: true, usage: 'story', help: '目前主線進度：仙界顯示前期六章（抵達、擊殺、對話自動結算），其他位面等同 quest。',
     fn(me, arg, w) {
       const zone = String(me.room?.()?.zone || '');

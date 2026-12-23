@@ -399,6 +399,26 @@ export default {
     this.world.d.login.sendVitals(a);
   },
 
+  // U-13：連續的護主只在第一下播報，其後累計，戰鬥結束時合併成一行（單機版）。
+  guard(t, kind, amount, text, attacker) {
+    if (this.world.pureLingjie) {
+      const tally = (t.guardTally ||= {});
+      if (tally[kind]) {
+        tally[kind].total += amount;
+        tally[kind].n += 1;
+        return;
+      }
+      tally[kind] = { total: 0, n: 0 };
+    }
+    this.msg(t.room(), text, attacker, t);
+  },
+
+  flushGuard(p) {
+    if (!p.guardTally || p.isFighting?.()) return;
+    for (const [kind, e] of Object.entries(p.guardTally)) if (e.n) p.tell(`{HIM}【${kind}】{NOR}其後又替你擋下 ${e.n} 次、共 ${e.total} 點傷害。\n`);
+    p.guardTally = null;
+  },
+
   stopFight(a, t) {
     a.targets = a.targets.filter((x) => x !== t);
     t.targets = t.targets.filter((x) => x !== a);
@@ -410,7 +430,7 @@ export default {
     this._clearAweShock(a);
     this._clearAweShock(t);
     // 戰鬥中暫停的相關廣播，戰後合併成一行。
-    for (const x of [a, t]) if (x.isPlayer) this.world.d.channel?.flushHeld?.(x);
+    for (const x of [a, t]) if (x.isPlayer) { this.flushGuard(x); this.world.d.channel?.flushHeld?.(x); }
   },
 
   // ---------- 切磋練功：和標了 spar 的正義人物過招 ----------
@@ -1126,20 +1146,20 @@ export default {
       const absorbed = this.world.d.fanren?.wuziIntercept?.(t, dmg) || 0;
       if (absorbed > 0) {
         dmg = Math.max(1, dmg - absorbed);
-        this.msg(t.room(), `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a, t);
+        this.guard(t, '五子同心魔・替劫', absorbed, `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a);
       }
     // v116 曲魂：出戰時主動替主角承擔 30% 近戰傷害（扣曲魂實體 HP）。
     if (t.isPlayer) {
       const qhAbsorbed = this.world.d.renjie?.quhunAbsorb?.(t, dmg) || 0;
       if (qhAbsorbed > 0) {
         dmg = Math.max(1, dmg - qhAbsorbed);
-        this.msg(t.room(), `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a, t);
+        this.guard(t, '曲魂護主', qhAbsorbed, `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a);
       }
       // v136 身外化身「替劫」代承傷害（最多 25%，扣減化身 HP）。
       const avAbs = this.world.d.fanren?.avatarIntercept?.(t, dmg);
       if (avAbs && avAbs.absorbed > 0) {
         dmg = Math.max(1, dmg - avAbs.absorbed);
-        this.msg(t.room(), `{HIM}【化身護主】{NOR}【化身】${avAbs.name}橫身擋在「${t.name}」身前，替主人承受了 ${avAbs.absorbed} 點傷害！`, a, t);
+        this.guard(t, '化身護主', avAbs.absorbed, `{HIM}【化身護主】{NOR}【化身】${avAbs.name}橫身擋在「${t.name}」身前，替主人承受了 ${avAbs.absorbed} 點傷害！`, a);
       }
     }
     }

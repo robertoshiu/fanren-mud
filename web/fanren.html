@@ -255,7 +255,8 @@
       <div class="foe-bar"><i class="fill foe-fill" id="foe-fill"></i></div>
       <span class="foe-pct" id="foe-pct"></span>
     </div>
-    <div id="out" class="out" aria-live="polite" role="log"></div>
+    <div id="out" class="out" aria-live="off" role="log" aria-label="遊戲訊息"></div>
+    <div id="sr-live" class="sr-only" aria-live="polite"></div>
     <nav class="chips combat" id="combat-chips" aria-label="戰鬥指令" hidden>
       <div class="combat-top">
         <div class="combat-fixed">
@@ -292,6 +293,7 @@
       <button type="button" data-plane="xianjie" data-cmd="lingjie xianjie story" hidden>仙界劇情</button>
       <button type="button" data-plane="xianjie" data-cmd="lingjie xianjie status" hidden>道祖境界</button>
       <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
+      <span id="ctx-chips" class="ctx-chips"></span>
       <button type="button" data-cmd="look">看</button>
       <button type="button" data-tab="map">地圖</button>
       <button type="button" data-tab="inv">背包</button>
@@ -301,7 +303,6 @@
       <button type="button" data-cmd="hp">氣血</button>
       <button type="button" data-cmd="score">狀態</button>
       <button type="button" data-cmd="get all">撿全部</button>
-      <button type="button" data-cmd="kill">打怪</button>
       <button type="button" data-cmd="travel quest">任務導航</button>
       <button type="button" data-cmd="travel">導航…</button>
       <button type="button" data-fill="kill ">殺…</button>

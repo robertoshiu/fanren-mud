@@ -599,3 +599,16 @@ body.sr .map-hint { display: none; }
   .tools-menu #reset-account { margin-top: 10px; color: #ff8589; border-color: #e5484d; }
   .status { order: -1; margin: 0 6px 0 0; }
 }
+
+/* U-09：本房可做的事排在快捷列最前面。 */
+.ctx-chips { display: contents; }
+.chips .ctx { border-color: var(--gold2); color: var(--gold); }
+
+/* U-10：觸控目標至少 40×40。行內連結用上下內距擴大點擊範圍，不影響行距。 */
+@media (pointer: coarse), (max-width: 639px) {
+  .out a.cmd { padding-block: 12px; padding-inline: 13px; margin-inline: -6px; }
+  .tools button, .tools .menu-btn { min-height: 40px; min-width: 40px; }
+  .quick button, .compass button, .compass2 button, .portal-btns button, .companion-btn, .combat button { min-height: 40px; }
+  .tabs .tab, .tabs.tabs-grid .tab { min-height: 42px; }
+  .chips button, .chips .panel-btn, .prompt button, .map-tools button, .inv-tabs button, .card button, .btns button { min-height: 40px; min-width: 40px; }
+}

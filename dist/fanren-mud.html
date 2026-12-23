@@ -615,6 +615,19 @@ body.sr .map-hint { display: none; }
   .status { order: -1; margin: 0 6px 0 0; }
 }
 
+/* U-09：本房可做的事排在快捷列最前面。 */
+.ctx-chips { display: contents; }
+.chips .ctx { border-color: var(--gold2); color: var(--gold); }
+
+/* U-10：觸控目標至少 40×40。行內連結用上下內距擴大點擊範圍，不影響行距。 */
+@media (pointer: coarse), (max-width: 639px) {
+  .out a.cmd { padding-block: 12px; padding-inline: 13px; margin-inline: -6px; }
+  .tools button, .tools .menu-btn { min-height: 40px; min-width: 40px; }
+  .quick button, .compass button, .compass2 button, .portal-btns button, .companion-btn, .combat button { min-height: 40px; }
+  .tabs .tab, .tabs.tabs-grid .tab { min-height: 42px; }
+  .chips button, .chips .panel-btn, .prompt button, .map-tools button, .inv-tabs button, .card button, .btns button { min-height: 40px; min-width: 40px; }
+}
+
 </style>
 <style>
 /* ============================================================
@@ -905,6 +918,7 @@ body.sr .map-hint { display: none; }
 .acct-field label { font-size: 12px; letter-spacing: 0.16em; color: var(--text-dim); }
 .acct-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .acct-hint { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.5; color: var(--text-mute); }
+.acct-hint.bad { color: var(--danger); }
 
 /* ---------- 續行仙途存檔橫幅 ---------- */
 .continue-banner {
@@ -1667,7 +1681,8 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
       <div class="foe-bar"><i class="fill foe-fill" id="foe-fill"></i></div>
       <span class="foe-pct" id="foe-pct"></span>
     </div>
-    <div id="out" class="out" aria-live="polite" role="log"></div>
+    <div id="out" class="out" aria-live="off" role="log" aria-label="遊戲訊息"></div>
+    <div id="sr-live" class="sr-only" aria-live="polite"></div>
     <nav class="chips combat" id="combat-chips" aria-label="戰鬥指令" hidden>
       <div class="combat-top">
         <div class="combat-fixed">
@@ -1704,6 +1719,7 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
       <button type="button" data-plane="xianjie" data-cmd="lingjie xianjie story" hidden>仙界劇情</button>
       <button type="button" data-plane="xianjie" data-cmd="lingjie xianjie status" hidden>道祖境界</button>
       <button type="button" class="panel-btn" aria-expanded="false" aria-controls="side">☰ 面板</button>
+      <span id="ctx-chips" class="ctx-chips"></span>
       <button type="button" data-cmd="look">看</button>
       <button type="button" data-tab="map">地圖</button>
       <button type="button" data-tab="inv">背包</button>
@@ -1713,7 +1729,6 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
       <button type="button" data-cmd="hp">氣血</button>
       <button type="button" data-cmd="score">狀態</button>
       <button type="button" data-cmd="get all">撿全部</button>
-      <button type="button" data-cmd="kill">打怪</button>
       <button type="button" data-cmd="travel quest">任務導航</button>
       <button type="button" data-cmd="travel">導航…</button>
       <button type="button" data-fill="kill ">殺…</button>
@@ -2351,6 +2366,12 @@ const PURE_BLOCKED_CMDS = new Set([
 ]);
 // 單機版專用指令。
 const PURE_COMMANDS = [
+  {
+    name: 'hint', aliases: ['提示'], free: true, usage: 'hint', help: '只告訴你現在最該做的一件事。',
+    fn(me, arg, w) {
+      return me.tell(`{HIG}▶ 現在就做：{NOR}${w.d.service.nextAction(me)}\n`);
+    },
+  },
   {
     name: 'story', aliases: ['劇情進度'], free: true, usage: 'story', help: '目前主線進度：仙界顯示前期六章（抵達、擊殺、對話自動結算），其他位面等同 quest。',
     fn(me, arg, w) {
@@ -26857,7 +26878,7 @@ const { Player } = __require("core/entity.js");
 const { execute } = __require("core/parser.js");
 const { ORIGINS } = __require("core/realms.js");
 const { sanitizeInput, forScreenReader } = __require("core/text.js");
-const { pureLingjieText } = __require("core/pure-language.js");
+const { pureLingjieText, hideCodes } = __require("core/pure-language.js");
 
 const BANNER = `
 {HIY}            ★　星　團　群　俠　錄　★{NOR}
@@ -26899,7 +26920,7 @@ class Session {
 
   write(text) {
     if (this.closed) return;
-    if (this.world?.pureLingjie) text = pureLingjieText(text);
+    if (this.world?.pureLingjie) text = hideCodes(this.world, pureLingjieText(text));
     this.conn.send(this.player?.settings?.screenreader ? forScreenReader(text) : text);
   }
 
@@ -27420,9 +27441,25 @@ function pureLingjieText(text) {
     .replace(/6\) 靈界本土凡人檔/g, '3) 靈界本土凡人檔');
 }
 
+const CODE = '(?:w-[a-z0-9]+(?:-[a-z0-9]+)*|renjie|lingjie|xian|common)\\/[a-z0-9]+(?:-[a-z0-9]+)*';
+
+// U-13：玩家看得到的文字不出現內部房號、物品代號。連結標記裡的指令目標保持原樣。
+function hideCodes(world, text) {
+  if (typeof text !== 'string' || !text.includes('/')) return text;
+  const nameOf = (id) => world?.room?.(id)?.name || world?.protos?.get(id)?.name || null;
+  const wrapped = new RegExp(`[（(]\\s*(${CODE})\\s*[）)]`, 'g');
+  const leading = new RegExp(`([（(])\\s*(${CODE})\\s*[，,、]\\s*`, 'g');
+  const bare = new RegExp(`(?<![A-Za-z0-9_-])(${CODE})(?![A-Za-z0-9_-])`, 'g');
+  return text.split(/(\{LINK=[^{}]*\})/).map((part, i) => (i % 2 ? part : part
+    .replace(wrapped, (m, id) => (nameOf(id) ? '' : m))
+    .replace(leading, (m, open, id) => (nameOf(id) ? open : m))
+    .replace(bare, (m) => nameOf(m) || m))).join('');
+}
+
 __exports.default = pureLingjieText;
 
 Object.defineProperty(__exports, "pureLingjieText", { enumerable: true, get: () => pureLingjieText });
+Object.defineProperty(__exports, "hideCodes", { enumerable: true, get: () => hideCodes });
 };
 __defs["core/pure-content.js"] = function (__exports, __require) {
 // 純靈界單機版 fanren-mud.html 的內容組裝：不 import 舊版 core/content/index.js，
@@ -48518,6 +48555,26 @@ __exports.default = {
     this.world.d.login.sendVitals(a);
   },
 
+  // U-13：連續的護主只在第一下播報，其後累計，戰鬥結束時合併成一行（單機版）。
+  guard(t, kind, amount, text, attacker) {
+    if (this.world.pureLingjie) {
+      const tally = (t.guardTally ||= {});
+      if (tally[kind]) {
+        tally[kind].total += amount;
+        tally[kind].n += 1;
+        return;
+      }
+      tally[kind] = { total: 0, n: 0 };
+    }
+    this.msg(t.room(), text, attacker, t);
+  },
+
+  flushGuard(p) {
+    if (!p.guardTally || p.isFighting?.()) return;
+    for (const [kind, e] of Object.entries(p.guardTally)) if (e.n) p.tell(`{HIM}【${kind}】{NOR}其後又替你擋下 ${e.n} 次、共 ${e.total} 點傷害。\n`);
+    p.guardTally = null;
+  },
+
   stopFight(a, t) {
     a.targets = a.targets.filter((x) => x !== t);
     t.targets = t.targets.filter((x) => x !== a);
@@ -48529,7 +48586,7 @@ __exports.default = {
     this._clearAweShock(a);
     this._clearAweShock(t);
     // 戰鬥中暫停的相關廣播，戰後合併成一行。
-    for (const x of [a, t]) if (x.isPlayer) this.world.d.channel?.flushHeld?.(x);
+    for (const x of [a, t]) if (x.isPlayer) { this.flushGuard(x); this.world.d.channel?.flushHeld?.(x); }
   },
 
   // ---------- 切磋練功：和標了 spar 的正義人物過招 ----------
@@ -49245,20 +49302,20 @@ __exports.default = {
       const absorbed = this.world.d.fanren?.wuziIntercept?.(t, dmg) || 0;
       if (absorbed > 0) {
         dmg = Math.max(1, dmg - absorbed);
-        this.msg(t.room(), `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a, t);
+        this.guard(t, '五子同心魔・替劫', absorbed, `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a);
       }
     // v116 曲魂：出戰時主動替主角承擔 30% 近戰傷害（扣曲魂實體 HP）。
     if (t.isPlayer) {
       const qhAbsorbed = this.world.d.renjie?.quhunAbsorb?.(t, dmg) || 0;
       if (qhAbsorbed > 0) {
         dmg = Math.max(1, dmg - qhAbsorbed);
-        this.msg(t.room(), `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a, t);
+        this.guard(t, '曲魂護主', qhAbsorbed, `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a);
       }
       // v136 身外化身「替劫」代承傷害（最多 25%，扣減化身 HP）。
       const avAbs = this.world.d.fanren?.avatarIntercept?.(t, dmg);
       if (avAbs && avAbs.absorbed > 0) {
         dmg = Math.max(1, dmg - avAbs.absorbed);
-        this.msg(t.room(), `{HIM}【化身護主】{NOR}【化身】${avAbs.name}橫身擋在「${t.name}」身前，替主人承受了 ${avAbs.absorbed} 點傷害！`, a, t);
+        this.guard(t, '化身護主', avAbs.absorbed, `{HIM}【化身護主】{NOR}【化身】${avAbs.name}橫身擋在「${t.name}」身前，替主人承受了 ${avAbs.absorbed} 點傷害！`, a);
       }
     }
     }
@@ -51254,11 +51311,13 @@ __exports.default = {
     const exits = Object.keys(room.exits);
     const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
     const zoneLabel = (zid) => w.d.ui?.worldOf?.(zid) || w.zones.get(zid)?.name || '';
+    // U-08：單機版出口顯示中文（點擊送出的仍是英文指令，手打英文照樣有效）。
+    const dirText = (d) => (w.pureLingjie ? DIR_NAMES[d] || d : d);
     const exitLabel = (d) => {
       const to = w.room(room.exits[d]);
-      if (!to || to.zone === room.zone) return link(d, d, 'dir');
+      if (!to || to.zone === room.zone) return link(d, dirText(d), 'dir');
       const zn = zoneLabel(to.zone);
-      return `${link(d, d, 'dir')}→${to.name}${zn ? `【${zn}】` : ''}`;
+      return `${link(d, dirText(d), 'dir')}→${to.name}${zn ? `【${zn}】` : ''}`;
     };
     const exitText = (d) => {
       const label = exitLabel(d);
@@ -51986,6 +52045,7 @@ __exports.default = {
     }
     p.session.data('room', {
       id: room.id, num: this.roomNum(room.id), name: room.name, zone: w.zones.get(room.zone)?.name, area: room.zone,
+      quick: w.pureLingjie ? S?.quickContext?.(p, room) || null : null,
       block: w.d.ui?.worldOf?.(room.zone) || null,
       safe: !!room.has?.('safe'),
       exits: Object.keys(room.exits),
@@ -54919,7 +54979,7 @@ const { LANDMARKS, AREAS, ROUTES, PLANET_OF_ZONE, PLANET_NAMES, PORT_OF_PLANET }
 const { RENJIE_MAINLINE } = __require("core/content/renjie-stories.js");
 const { STORY_EVENTS, STORY_GROUPS, storyEventLabel } = __require("core/content/xianjie-stories.js");
 const { MINGHAN_EVENTS } = __require("core/content/xianjie-minghan.js");
-const { DIR_NAMES, pad, cnum } = __require("core/text.js");
+const { DIR_NAMES, pad, cnum, link } = __require("core/text.js");
 
 const RECALL_COOLDOWN = 600; // 秒
 const STEP_SECONDS = 1;
@@ -55280,11 +55340,16 @@ __exports.default = {
     const herePlanet = here ? this.planet(here.id) : null;
     // 只認目前世界真的有的地標房（單機版沒有舊世界的房間）。
     const lm = LANDMARKS.filter(([, id]) => w.room(id)).sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
+    const planeOfId = (id) => String(id || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1] || null;
+    const herePlaneId = planeOfId(here?.id);
     const exact = lm.find(([n]) => n === word);
-    if (exact) return exact[1];
+    // 地標與別的位面同名時，先找本位面的同名房。
+    if (exact && (!herePlaneId || planeOfId(exact[1]) === herePlaneId || ![...w.rooms.values()].some((r) => r.name === word && planeOfId(r.id) === herePlaneId))) return exact[1];
     const rooms = [...w.rooms.values()].filter((r) => r.zone !== 'ghost' && !r.floor);
+    // 同名房以目前位面優先（靈界與人界都有「萬妖谷」）。
     const exactRoom = rooms.filter((r) => r.name === word)
-      .sort((a, b) => (Number(this.planet(b.id) === herePlanet) - Number(this.planet(a.id) === herePlanet))
+      .sort((a, b) => (Number(planeOfId(b.id) === herePlaneId) - Number(planeOfId(a.id) === herePlaneId))
+        || (Number(this.planet(b.id) === herePlanet) - Number(this.planet(a.id) === herePlanet))
         || ((b.zone === here?.zone) - (a.zone === here?.zone)))[0];
     if (exactRoom) return exactRoom.id;
     // 支援門派名／familyId／師父名（精確匹配優先於部分地標或房名）。
@@ -55314,7 +55379,7 @@ __exports.default = {
   plan(me, word) {
     const w = this.world;
     const dest = this.resolve(me, word);
-    if (!dest || !w.room(dest)) return { error: `找不到「${word}」這個地方。輸入 travel 看地標清單。` };
+    if (!dest || !w.room(dest)) return { error: `找不到「${word}」這個地方。輸入 travel 看地標清單，或 where room 〈關鍵字〉 查位置。` };
     const here = me.room();
     let target = dest;
     let note = '';
@@ -55364,6 +55429,22 @@ __exports.default = {
     me.tell(`往{HIC}${room.name}{NOR}的路（${r.dirs.length} 步）：{HIY}${this.compress(r.dirs)}{NOR}\n${r.note ? r.note + '\n' : ''}輸入 travel ${word} 可以自動走過去。\n`);
   },
 
+  // U-12：只打部分地名且同一位面有好幾個符合時，列出選項讓玩家挑（單機版）。
+  ambiguous(me, word) {
+    const w = this.world;
+    const q = String(word || '').trim();
+    if (!w.pureLingjie || !q || q.includes('/')) return null;
+    if (/^(quest|任務|旅店|客棧|休息|旅館|rest|inn|sleep|補給|食物|糧食|吃的|food|雜貨|水源|水|喝水|water|打工|工作|work|job|練功|打怪|練級|hunt|train|機庫|hangar|舊靈械|錢莊|銀行|bank)$/i.test(q)) return null;
+    const here = String(me.room()?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[0];
+    const rooms = [...w.rooms.values()].filter((r) => !r.floor && (!here || r.zone.startsWith(here)));
+    if (rooms.some((r) => r.name === q) || LANDMARKS.some(([n, id]) => n === q && w.room(id))) return null;
+    if (w.d.sect?.resolveRoom?.(q, this.planet(me.room().id))) return null;
+    const found = new Map();
+    for (const r of rooms) if (r.name.includes(q) && !found.has(r.name)) found.set(r.name, r);
+    if (found.size < 2) return null;
+    return [...found.values()].sort((a, b) => Number(b.zone === me.room().zone) - Number(a.zone === me.room().zone)).slice(0, 8);
+  },
+
   travel(me, word) {
     const w = this.world;
     if (!word) return this.listLandmarks(me);
@@ -55371,6 +55452,8 @@ __exports.default = {
     // 單機版：走動就能還陽，travel 直接代勞第一步。
     if (me.ghost && w.pureLingjie) w.d.death.revive(me);
     if (me.ghost) return me.tell('你的魂魄只能沿著迴廊往前走。\n');
+    const options = this.ambiguous(me, word);
+    if (options) return me.tell(`「${String(word).trim()}」有好幾個地方：${options.map((r) => link(`travel ${r.name}`, r.name, 'cmd')).join('、')}。點一個或輸入完整名字。\n`);
     const isQuest = /^(quest|任務)$/i.test(String(word).trim());
     const plane = this._roomPlane(me);
     const fanrenQuest = isQuest && (plane === 'renjie' || plane === 'xianjie' || plane === 'lingjie');
@@ -61798,7 +61881,7 @@ __defs["core/daemons/service.js"] = function (__exports, __require) {
 // SERVICE_D：旅店休息、打工賺錢、補給導航、危險區域標示與攻略流程。
 
 const { RENJIE_MAINLINE } = __require("core/content/renjie-stories.js");
-const { link } = __require("core/text.js");
+const { link, DIR_NAMES } = __require("core/text.js");
 const LODGES = __require("core/content/lodges.js").default;
 const { REALMS } = __require("core/realms.js");
 const JOBS = __require("core/content/jobs.js").default;
@@ -61975,8 +62058,8 @@ __exports.default = {
       const to = w.room(room.exits[dir]);
       const d = to ? this.threatOf(p, to.id) : 0;
       lines.push(lv === 'deadly'
-        ? `{HIR}    ⚠ 往 ${dir}（${to?.name || '？'}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
-        : `{YEL}    ⚠ 往 ${dir}（${to?.name || '？'}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
+        ? `{HIR}    ⚠ 往${w.pureLingjie ? DIR_NAMES[dir] || dir : ` ${dir}`}（${to?.name || '？'}）有會主動追殺的敵人，約 ${d} 級，遠超過你的 ${power} 級——別過去。{NOR}\n`
+        : `{YEL}    ⚠ 往${w.pureLingjie ? DIR_NAMES[dir] || dir : ` ${dir}`}（${to?.name || '？'}）有會主動攻擊的敵人，約 ${d} 級，比你強一些，小心。{NOR}\n`);
     }
     for (const po of room.portals || []) {
       const lv = dangers[`portal:${po.to}`];
@@ -62625,6 +62708,32 @@ __exports.default = {
       return `${label}快見底了：${goThen(spot.room, 'fill')}。`;
     }
     return null;
+  },
+
+  // U-09：快捷列依位面、等級與本房對象產生。hide 是目前用不到的固定按鈕，add 是本房可做的事。
+  quickContext(p, room) {
+    const w = this.world;
+    const L = w.d.leveling.levelOf(p);
+    const hide = [];
+    const need = [['flame', 459], ['fabao', 20], ['guide jingzhe', 666], ['blood list', 666], ['guide wash', 1111], ['guide maliang', 1688]];
+    for (const [cmd, min] of need) if (L < min) hide.push(cmd);
+    if (!(p.fanren?.slots || []).some((s) => s?.unit === 'quhun')) hide.push('quhun');
+    // 「南宮婉・虛天」只在虛天殿與顛鳳秘殿那兩章出現。
+    const chapter = RENJIE_MAINLINE.findIndex((ch) => !(p.quests.renjieDone || []).includes(ch.id));
+    if (chapter !== 2 && chapter !== 3) hide.push('quest');
+    if (!(p.inv || []).some((it) => String(it.protoId || '').endsWith('wuchang-mask'))) hide.push('mask');
+    const add = [];
+    const living = room.livings().filter((l) => !l.isPlayer && !l.ghost);
+    const foe = living.find((l) => this.pureTrainable(l.proto) && l.proto.level <= L + 5);
+    if (foe) add.push({ label: `打${foe.name}`, cmd: `kill ${foe.name}` });
+    else if (!room.has('city')) add.push({ label: '找練功', cmd: 'hunt' });
+    const master = living.find((l) => l.master);
+    if (master) add.push({ label: `請教${master.name}`, cmd: `skills ${master.name}` });
+    if (living.some((l) => l.shop)) add.push({ label: '商品', cmd: 'list' });
+    if (this.canRestHere(room)) add.push({ label: '休息', cmd: 'rest' });
+    if (this.jobAt(room)) add.push({ label: '打工', cmd: 'work' });
+    if (room.has('water')) add.push({ label: '裝水', cmd: 'fill' });
+    return { hide, add: add.slice(0, 5) };
   },
 
   firstLessons(p, L, goThen, run) {
@@ -72390,7 +72499,7 @@ __defs["core/commands/skill.js"] = function (__exports, __require) {
 
 const { Item, Npc, Player } = __require("core/entity.js");
 const { findIn, findLiving } = __require("core/parser.js");
-const { pad } = __require("core/text.js");
+const { pad, link } = __require("core/text.js");
 const { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit, normalizeSectRegion, isRenjieWorldRegion, normalizeRenjieFamilyWorlds, LINGJIE_WORLD_REGION, LINGJIE_SECT_SLOTS, RENJIE_WORLD_REGION, XIANJIE_WORLD_REGION, TOTAL_SECT_SLOTS } = __require("core/realms.js");
 const { NPC_ARTS } = __require("core/content/related-arts.js");
 const { SECT_ITEMS } = __require("core/content/sect-items.js");
@@ -72513,7 +72622,14 @@ __exports.default = [
         const found = Object.entries(S.defs).find(([, d]) => d.name === skill);
         if (found) skill = found[0];
       }
-      if (npc.master.teaches[skill] === undefined) return me.tell(`${npc.name}不會這門功夫。\n`);
+      if (npc.master.teaches[skill] === undefined) {
+        // U-12：部分中文比對（「象甲」找得到「象甲功」）。
+        const word = skill;
+        const near = Object.keys(npc.master.teaches).filter((id) => String(S.name(id)).includes(word));
+        if (near.length > 1) return me.tell(`「${word}」有好幾門：${near.map((id) => link(`learn ${npc.name} ${S.name(id)}`, S.name(id), 'cmd')).join('、')}。\n`);
+        if (near.length === 1) skill = near[0];
+      }
+      if (npc.master.teaches[skill] === undefined) return me.tell(`${npc.name}不會這門功夫。輸入 ${link(`skills ${npc.name}`, `skills ${npc.name}`, 'cmd')} 看能學什麼。\n`);
       if (npc.isFighting() || npc.unconscious > 0) return me.tell(`${npc.name}現在沒空教你。\n`);
       if (skill === 'yuanci-shenguang' && (w.pureLingjie || me.fanren?.lingjie?.active)) {
         const yc = w.d.lingjie?.canLearnYuanci?.(me);
@@ -84845,7 +84961,19 @@ __require("web/local-fanren.js");
       // 背景分頁暫停 rAF 時也要寫出去（例如切到別的 App 再回來）
       setTimeout(flush, 150);
     }
-    if (cls !== 'echo') feedPush(text);
+    if (cls !== 'echo') {
+      feedPush(text);
+      announce(text);
+    }
+  }
+
+  // U-13：朗讀只限重要訊息（螢幕閱讀器模式下整個輸出區改為逐段朗讀）。
+  const IMPORTANT = /⚠|▶|突破|完成】|你倒下|還陽|神魂|快見底|不足以|失敗/;
+  function announce(text) {
+    const live = document.getElementById('sr-live');
+    if (!live || S.sr) return;
+    const lines = String(text).replace(STRIP, '').split('\n').filter((l) => IMPORTANT.test(l));
+    if (lines.length) live.textContent = lines.join('　');
   }
 
   function newPage() {
@@ -85138,12 +85266,27 @@ __require("web/local-fanren.js");
     chips.querySelectorAll('[data-plane]').forEach((b) => { b.hidden = b.dataset.plane !== want; });
   }
 
+  // U-09：伺服器告訴我們本房能做什麼、哪些固定按鈕現在用不到。
+  function setQuickContext(quick) {
+    const chips = document.querySelector('#chips');
+    const box = document.getElementById('ctx-chips');
+    if (!chips) return;
+    const hide = new Set(quick?.hide || []);
+    const plane = chips.dataset.plane || 'lingjie';
+    chips.querySelectorAll('[data-plane][data-cmd]').forEach((b) => { b.hidden = b.dataset.plane !== plane || hide.has(b.dataset.cmd); });
+    if (!box) return;
+    box.replaceChildren(...arr(quick?.add).map((a) => h('button', {
+      type: 'button', class: 'ctx', onclick: () => { send(a.cmd); if (isPhone()) setPanel(false); },
+    }, a.label)));
+  }
+
   function onRoom(d) {
     $('#room-name').textContent = d.name || '—';
     $('#room-zone').textContent = d.zone || '';
     const rnEl = $('#room-name');
     if (rnEl) { if (d.safe) rnEl.dataset.safe = '1'; else delete rnEl.dataset.safe; }
-    setQuickPlane(d.zone);
+    setQuickPlane(d.area || d.zone);
+    setQuickContext(d.quick);
     const exits = new Set(d.exits || []);
     const danger = d.danger || {};
     document.querySelectorAll('[data-dir]').forEach((b) => {
@@ -87237,6 +87380,7 @@ __require("web/local-fanren.js");
       document.querySelectorAll('#mini, .brand .mark, .caret, .grip, .foe-bar, .side .vitals .track, #side-close span, .map-tools span')
         .forEach((el) => el.setAttribute('aria-hidden', 'true'));
       out.setAttribute('aria-relevant', 'additions');
+      out.setAttribute('aria-live', 'polite');
       M.listOn = true;
     }
     mapListRender();
@@ -88065,9 +88209,16 @@ __require("web/local-fanren.js");
     }
     if (els.idInput) {
       els.idInput.addEventListener('input', () => {
-        const clean = els.idInput.value.toLowerCase().replace(/[^a-z]/g, '').slice(0, 12);
-        if (els.idInput.value !== clean) els.idInput.value = clean;
-        markInvalid(els.idInput, false);
+        // U-11：不偷偷刪字，改成當場說明。
+        const value = els.idInput.value;
+        const bad = /[^a-zA-Z]/.test(value);
+        markInvalid(els.idInput, bad);
+        const hint = document.getElementById('acct-hint');
+        if (hint) {
+          hint.dataset.base ||= hint.textContent;
+          hint.textContent = bad ? '只能使用英文字母（a–z），請移除其他字元。' : hint.dataset.base;
+          hint.classList.toggle('bad', bad);
+        }
       });
     }
     if (els.registerBtn) els.registerBtn.addEventListener('click', startCreate);

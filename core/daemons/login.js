@@ -436,6 +436,7 @@ export default {
     }
     p.session.data('room', {
       id: room.id, num: this.roomNum(room.id), name: room.name, zone: w.zones.get(room.zone)?.name, area: room.zone,
+      quick: w.pureLingjie ? S?.quickContext?.(p, room) || null : null,
       block: w.d.ui?.worldOf?.(room.zone) || null,
       safe: !!room.has?.('safe'),
       exits: Object.keys(room.exits),

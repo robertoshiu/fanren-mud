@@ -15,4 +15,19 @@ export function pureLingjieText(text) {
     .replace(/6\) 靈界本土凡人檔/g, '3) 靈界本土凡人檔');
 }
 
+const CODE = '(?:w-[a-z0-9]+(?:-[a-z0-9]+)*|renjie|lingjie|xian|common)\\/[a-z0-9]+(?:-[a-z0-9]+)*';
+
+// U-13：玩家看得到的文字不出現內部房號、物品代號。連結標記裡的指令目標保持原樣。
+export function hideCodes(world, text) {
+  if (typeof text !== 'string' || !text.includes('/')) return text;
+  const nameOf = (id) => world?.room?.(id)?.name || world?.protos?.get(id)?.name || null;
+  const wrapped = new RegExp(`[（(]\\s*(${CODE})\\s*[）)]`, 'g');
+  const leading = new RegExp(`([（(])\\s*(${CODE})\\s*[，,、]\\s*`, 'g');
+  const bare = new RegExp(`(?<![A-Za-z0-9_-])(${CODE})(?![A-Za-z0-9_-])`, 'g');
+  return text.split(/(\{LINK=[^{}]*\})/).map((part, i) => (i % 2 ? part : part
+    .replace(wrapped, (m, id) => (nameOf(id) ? '' : m))
+    .replace(leading, (m, open, id) => (nameOf(id) ? open : m))
+    .replace(bare, (m) => nameOf(m) || m))).join('');
+}
+
 export default pureLingjieText;

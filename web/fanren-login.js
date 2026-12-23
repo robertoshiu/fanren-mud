@@ -596,9 +596,16 @@
     }
     if (els.idInput) {
       els.idInput.addEventListener('input', () => {
-        const clean = els.idInput.value.toLowerCase().replace(/[^a-z]/g, '').slice(0, 12);
-        if (els.idInput.value !== clean) els.idInput.value = clean;
-        markInvalid(els.idInput, false);
+        // U-11：不偷偷刪字，改成當場說明。
+        const value = els.idInput.value;
+        const bad = /[^a-zA-Z]/.test(value);
+        markInvalid(els.idInput, bad);
+        const hint = document.getElementById('acct-hint');
+        if (hint) {
+          hint.dataset.base ||= hint.textContent;
+          hint.textContent = bad ? '只能使用英文字母（a–z），請移除其他字元。' : hint.dataset.base;
+          hint.classList.toggle('bad', bad);
+        }
       });
     }
     if (els.registerBtn) els.registerBtn.addEventListener('click', startCreate);

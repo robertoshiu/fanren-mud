@@ -127,7 +127,19 @@
       // 背景分頁暫停 rAF 時也要寫出去（例如切到別的 App 再回來）
       setTimeout(flush, 150);
     }
-    if (cls !== 'echo') feedPush(text);
+    if (cls !== 'echo') {
+      feedPush(text);
+      announce(text);
+    }
+  }
+
+  // U-13：朗讀只限重要訊息（螢幕閱讀器模式下整個輸出區改為逐段朗讀）。
+  const IMPORTANT = /⚠|▶|突破|完成】|你倒下|還陽|神魂|快見底|不足以|失敗/;
+  function announce(text) {
+    const live = document.getElementById('sr-live');
+    if (!live || S.sr) return;
+    const lines = String(text).replace(STRIP, '').split('\n').filter((l) => IMPORTANT.test(l));
+    if (lines.length) live.textContent = lines.join('　');
   }
 
   function newPage() {
@@ -420,12 +432,27 @@
     chips.querySelectorAll('[data-plane]').forEach((b) => { b.hidden = b.dataset.plane !== want; });
   }
 
+  // U-09：伺服器告訴我們本房能做什麼、哪些固定按鈕現在用不到。
+  function setQuickContext(quick) {
+    const chips = document.querySelector('#chips');
+    const box = document.getElementById('ctx-chips');
+    if (!chips) return;
+    const hide = new Set(quick?.hide || []);
+    const plane = chips.dataset.plane || 'lingjie';
+    chips.querySelectorAll('[data-plane][data-cmd]').forEach((b) => { b.hidden = b.dataset.plane !== plane || hide.has(b.dataset.cmd); });
+    if (!box) return;
+    box.replaceChildren(...arr(quick?.add).map((a) => h('button', {
+      type: 'button', class: 'ctx', onclick: () => { send(a.cmd); if (isPhone()) setPanel(false); },
+    }, a.label)));
+  }
+
   function onRoom(d) {
     $('#room-name').textContent = d.name || '—';
     $('#room-zone').textContent = d.zone || '';
     const rnEl = $('#room-name');
     if (rnEl) { if (d.safe) rnEl.dataset.safe = '1'; else delete rnEl.dataset.safe; }
-    setQuickPlane(d.zone);
+    setQuickPlane(d.area || d.zone);
+    setQuickContext(d.quick);
     const exits = new Set(d.exits || []);
     const danger = d.danger || {};
     document.querySelectorAll('[data-dir]').forEach((b) => {
@@ -2519,6 +2546,7 @@
       document.querySelectorAll('#mini, .brand .mark, .caret, .grip, .foe-bar, .side .vitals .track, #side-close span, .map-tools span')
         .forEach((el) => el.setAttribute('aria-hidden', 'true'));
       out.setAttribute('aria-relevant', 'additions');
+      out.setAttribute('aria-live', 'polite');
       M.listOn = true;
     }
     mapListRender();

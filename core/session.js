@@ -5,7 +5,7 @@ import { Player } from './entity.js';
 import { execute } from './parser.js';
 import { ORIGINS } from './realms.js';
 import { sanitizeInput, forScreenReader } from './text.js';
-import { pureLingjieText } from './pure-language.js';
+import { pureLingjieText, hideCodes } from './pure-language.js';
 
 const BANNER = `
 {HIY}            ★　星　團　群　俠　錄　★{NOR}
@@ -47,7 +47,7 @@ export class Session {
 
   write(text) {
     if (this.closed) return;
-    if (this.world?.pureLingjie) text = pureLingjieText(text);
+    if (this.world?.pureLingjie) text = hideCodes(this.world, pureLingjieText(text));
     this.conn.send(this.player?.settings?.screenreader ? forScreenReader(text) : text);
   }
 

@@ -135,11 +135,13 @@ export default {
     const exits = Object.keys(room.exits);
     const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
     const zoneLabel = (zid) => w.d.ui?.worldOf?.(zid) || w.zones.get(zid)?.name || '';
+    // U-08：單機版出口顯示中文（點擊送出的仍是英文指令，手打英文照樣有效）。
+    const dirText = (d) => (w.pureLingjie ? DIR_NAMES[d] || d : d);
     const exitLabel = (d) => {
       const to = w.room(room.exits[d]);
-      if (!to || to.zone === room.zone) return link(d, d, 'dir');
+      if (!to || to.zone === room.zone) return link(d, dirText(d), 'dir');
       const zn = zoneLabel(to.zone);
-      return `${link(d, d, 'dir')}→${to.name}${zn ? `【${zn}】` : ''}`;
+      return `${link(d, dirText(d), 'dir')}→${to.name}${zn ? `【${zn}】` : ''}`;
     };
     const exitText = (d) => {
       const label = exitLabel(d);

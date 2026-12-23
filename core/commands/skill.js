@@ -2,7 +2,7 @@
 
 import { Item, Npc, Player } from '../entity.js';
 import { findIn, findLiving } from '../parser.js';
-import { pad } from '../text.js';
+import { pad, link } from '../text.js';
 import {
   FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit, normalizeSectRegion,
   isRenjieWorldRegion, normalizeRenjieFamilyWorlds,
@@ -130,7 +130,14 @@ export default [
         const found = Object.entries(S.defs).find(([, d]) => d.name === skill);
         if (found) skill = found[0];
       }
-      if (npc.master.teaches[skill] === undefined) return me.tell(`${npc.name}不會這門功夫。\n`);
+      if (npc.master.teaches[skill] === undefined) {
+        // U-12：部分中文比對（「象甲」找得到「象甲功」）。
+        const word = skill;
+        const near = Object.keys(npc.master.teaches).filter((id) => String(S.name(id)).includes(word));
+        if (near.length > 1) return me.tell(`「${word}」有好幾門：${near.map((id) => link(`learn ${npc.name} ${S.name(id)}`, S.name(id), 'cmd')).join('、')}。\n`);
+        if (near.length === 1) skill = near[0];
+      }
+      if (npc.master.teaches[skill] === undefined) return me.tell(`${npc.name}不會這門功夫。輸入 ${link(`skills ${npc.name}`, `skills ${npc.name}`, 'cmd')} 看能學什麼。\n`);
       if (npc.isFighting() || npc.unconscious > 0) return me.tell(`${npc.name}現在沒空教你。\n`);
       if (skill === 'yuanci-shenguang' && (w.pureLingjie || me.fanren?.lingjie?.active)) {
         const yc = w.d.lingjie?.canLearnYuanci?.(me);
