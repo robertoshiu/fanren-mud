@@ -183,6 +183,10 @@ export default {
     return (npc.flags || []).includes(flag);
   },
 
+  calmed(npc, room) {
+    return room?.calmAbove != null && (Number(npc?.level) || 0) > room.calmAbove && !this.hasFlag(npc, 'boss');
+  },
+
   canTryAggro(npc) {
     return !!(this.hasFlag(npc, 'aggressive') || npc?.aggressiveWhen || npc?.proto?.aggressiveWhen);
   },
@@ -195,6 +199,8 @@ export default {
     // 檢定戰／撐招目標：玩家帶著對應劇情步驟時，真身先不主動撲殺（允許進房後用 fight／duel 切磋）。
     // 沒有對應劇情時仍保留原本 aggressive 行為（例如區域稱號威懾的 Boss 測試）。
     if (this.hasFlag(npc, 'spar') && this.world.d.story?.isDuelTarget?.(p, npc.protoId || npc.id)) return false;
+    // M-02：出身點附近與第一章路上，高出太多的怪不主動出手（首領除外）。
+    if (this.calmed(npc, npc.room?.())) return false;
     const cond = npc.aggressiveWhen ?? npc.proto?.aggressiveWhen ?? null;
     if (!cond) return this.hasFlag(npc, 'aggressive');
     return this.aggroConditionMet(cond, npc, p);

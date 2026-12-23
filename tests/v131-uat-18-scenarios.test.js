@@ -766,8 +766,9 @@ test('v131 UAT-18 全三界主動怪覆蓋與安全隔離：三界皆有主動�
   const CASES = [
     { key: 'renjie', prefix: 'w-renjie-', id: 'uatq', name: '測試午', origin: '1', level: 20, power: 25 },
     { key: 'lingjie', prefix: 'w-lingjie-', id: 'uatr', name: '測試未', origin: '2', level: 1000, power: 1005 },
-    // 仙界低階角色取 L2085（真仙初期偏低）；power 2090 距青狐靈泉龜 L2100 恰為 10 → risky，高階妖物 → deadly。
-    { key: 'xianjie', prefix: 'w-xianjie-', id: 'uats', name: '測試申', origin: '4', level: 2085, power: 2090 },
+    // 仙界低階角色取 L2185；power 2190 距 L2200 的主動怪恰為 10 → risky，高階妖物 → deadly。
+    // （出身點 5 步內的高等怪依體檢規格 M-02 不主動，故不能拿青狐靈泉龜當例子。）
+    { key: 'xianjie', prefix: 'w-xianjie-', id: 'uats', name: '測試申', origin: '4', level: 2185, power: 2190 },
   ];
   for (const cs of CASES) {
     const c = await newChar(w, cs.id, cs.name, '20 20 20 20', cs.origin);

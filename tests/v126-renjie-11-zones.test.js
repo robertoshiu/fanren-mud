@@ -58,7 +58,7 @@ test('v126/v130 天南一拆三與越國／外星海擴容：各門派駐地與�
     assert.equal(zz.name, name, `${zone} 名稱`);
     assert.ok(zz.rooms.length >= quota, `${name} 房數 >= ${quota}`);
     assert.equal(zz.aura, 'mortal_thin');
-    const coords = new Set(zz.rooms.map((r) => `${r.x},${r.y}`));
+    const coords = new Set(zz.rooms.map((r) => `${r.x},${r.y},${r.z}`));
     assert.equal(coords.size, zz.rooms.length, `${name} 座標不重複`);
     assert.ok(new Set(zz.rooms.map((r) => r.x)).size >= 4, `${name} x ≥4`);
     assert.ok(new Set(zz.rooms.map((r) => r.y)).size >= 4, `${name} y ≥4`);

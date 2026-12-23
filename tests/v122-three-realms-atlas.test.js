@@ -49,7 +49,7 @@ test('v122/v130 人界 13 板塊 2D 羅盤：原著名稱／中心座標／287 �
     const ys = new Set(z.rooms.map((r) => r.y));
     assert.ok(xs.size >= 4, `${meta.name} x 軸至少展開 4 格（非單軸）`);
     assert.ok(ys.size >= 4, `${meta.name} y 軸至少展開 4 格（非單軸）`);
-    const coords = new Set(z.rooms.map((r) => `${r.x},${r.y}`));
+    const coords = new Set(z.rooms.map((r) => `${r.x},${r.y},${r.z}`));
     assert.equal(coords.size, z.rooms.length, `${meta.name} 座標不重複`);
     for (const r of z.rooms) {
       assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.z), `${r.id} 顯式座標`);
@@ -258,7 +258,7 @@ test('v122 指令：map atlas／renjie／lingjie／xianjie／zone／world／chec
   assert.match(out, /靈界篇 369 房／14 板塊/);
   assert.match(out, /仙界篇 459 房／16 板塊/);
   assert.match(out, /共 \d+ 房/);
-  assert.match(out, /最長單軸走廊 5 房/);
+  assert.match(out, /最長單軸走廊 [45] 房/); // M-03 重排後走廊更短
 
   out = strip(await c.cmd('atlas'));
   assert.match(out, /凡人修仙・三界星圖/);

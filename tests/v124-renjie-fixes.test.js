@@ -106,7 +106,7 @@ test('v126/v130 板塊歸位：墜魔谷 7 房歸 w-renjie-zhuimo、天南一拆
     assert.equal(z.name, meta.name, `${meta.zone} 顯示名稱`);
     assert.equal(z.aura, 'mortal_thin', `${meta.zone} 板塊 aura`);
     assert.ok(z.rooms.length >= meta.rooms, `${meta.name} 房數 ${z.rooms.length} >= ${meta.rooms}`);
-    const coords = new Set(z.rooms.map((r) => `${r.x},${r.y}`));
+    const coords = new Set(z.rooms.map((r) => `${r.x},${r.y},${r.z}`));
     assert.equal(coords.size, z.rooms.length, `${meta.name} 座標不重複`);
     assert.ok(new Set(z.rooms.map((r) => r.x)).size >= 4, `${meta.name} x 軸展開 ≥4`);
     assert.ok(new Set(z.rooms.map((r) => r.y)).size >= 4, `${meta.name} y 軸展開 ≥4`);

@@ -35,7 +35,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
     const z = w.zones.get(zoneId);
     assert.ok(z, `zone ${zoneId}`);
     assert.ok(z.rooms.length >= RENJIE_ZONE_META.find((r) => r.zone === zoneId).rooms);
-    const coords = new Set(z.rooms.map((r) => `${r.x},${r.y}`));
+    const coords = new Set(z.rooms.map((r) => `${r.x},${r.y},${r.z}`));
     assert.equal(coords.size, z.rooms.length, `${zoneId} 座標不得重疊`);
     for (const r of z.rooms) {
       assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y));

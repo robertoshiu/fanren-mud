@@ -46,13 +46,6 @@ function path(w, from, to) {
 const generic = (p) => !p.master && !p.shop && !p.sim && !(p.flags || []).some((f) => ['boss', 'main', 'sim', 'guard', 'friendly'].includes(f))
   && ((p.flags || []).includes('animal') || p.title === '靈界修士');
 
-function calmDown(w, proto) {
-  if (!(proto?.flags || []).includes('aggressive')) return false;
-  proto.flags = proto.flags.filter((f) => f !== 'aggressive');
-  for (const l of w.livings.values()) if (l.protoId === proto.id) l.flags?.delete?.('aggressive');
-  return true;
-}
-
 export function applySanjieLevels(w) {
   const stats = { scaled: 0, calmed: 0, moved: 0 };
   for (const room of w.rooms.values()) {
@@ -82,10 +75,10 @@ export function applySanjieLevels(w) {
   }
   // 出身點附近與第一章路上，不放會主動攻擊、又高出太多的怪。
   const calmRoom = (id, limit) => {
-    for (const s of w.room(id)?.spawns || []) {
-      const p = s.kind === 'npc' ? w.protos.get(s.id) : null;
-      if (p && !(p.flags || []).includes('boss') && p.level > limit && calmDown(w, p)) stats.calmed++;
-    }
+    const room = w.room(id);
+    if (!room) return;
+    if (room.calmAbove == null) stats.calmed++;
+    room.calmAbove = Math.min(room.calmAbove ?? Infinity, limit);
   };
   for (const [start, level] of ORIGINS) for (const id of within(w, start, NOVICE_STEPS)) calmRoom(id, level + 5);
   const chapter = RENJIE_MAINLINE[0];

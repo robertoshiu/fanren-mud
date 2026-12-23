@@ -108,6 +108,7 @@ export default {
         if (s.kind !== 'npc') continue;
         const p = w.protos.get(s.id);
         if (!p?.level || !(p.flags || []).includes('aggressive') || w.d.combat.isProtected(p)) continue;
+        if (w.d.life?.calmed?.(p, room)) continue;
         lv = Math.max(lv, p.level);
       }
       if (lv) map.set(room.id, lv);
@@ -133,7 +134,7 @@ export default {
     for (const s of room.spawns || []) {
       if (s.kind !== 'npc') continue;
       const npc = w.protos.get(s.id);
-      if (!npc?.level || !(npc.flags || []).includes('aggressive') || w.d.combat?.isProtected(npc)) continue;
+      if (!npc?.level || !(npc.flags || []).includes('aggressive') || w.d.combat?.isProtected(npc) || L?.calmed?.(npc, room)) continue;
       // 注意：danger 只依 aggressive 潛能判斷（與 dangerMap 舊行為一致），不因 aggressiveWhen 目前未觸發就隱藏警告。
       if (L?.tooWeakToAggro?.(npc, p)) continue;
       if (L?.tooStrongForTitles?.(npc, p, room)) continue;

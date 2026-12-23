@@ -233,8 +233,8 @@ test('M-02 出身點 5 步內與第一章路上沒有高出太多的主動怪；
   const L = await import('../../core/content/sanjie-levels.js');
   const { RENJIE_MAINLINE } = await import('../../core/content/renjie-stories.js');
   const w = makeWorld(PURE);
-  const aggressive = (roomId, limit) => (w.room(roomId).spawns || []).map((s) => w.protos.get(s.id))
-    .filter((p) => p && (p.flags || []).includes('aggressive') && !(p.flags || []).includes('boss') && p.level > limit).map((p) => `${p.name}L${p.level}@${roomId}`);
+  const aggressive = (roomId, limit) => w.room(roomId).livings()
+    .filter((l) => !l.isPlayer && !l.has('boss') && l.level > limit && w.d.life.canAggro(l, null)).map((l) => `${l.name}L${l.level}@${roomId}`);
   for (const [start, level] of L.ORIGINS) assert.deepEqual([...L.within(w, start, L.NOVICE_STEPS)].flatMap((id) => aggressive(id, level + 5)), [], start);
   for (const to of RENJIE_MAINLINE[0].rooms) assert.deepEqual(aggressive(to, 11), []);
   w.d.sim.all();
@@ -244,4 +244,32 @@ test('M-02 出身點 5 步內與第一章路上沒有高出太多的主動怪；
     const [lo, hi] = L.zoneBand(id.split('/')[0]);
     assert.ok(p.level >= lo * 0.8 && p.level <= hi * 1.2, `${id} L${p.level}`);
   }
+});
+
+test('M-03 死路 ≤20%、每界步行邊界 ≥8 對、上下出口只改高度、寬高比 ≤4:1、死路房有用途', async () => {
+  const G = await import('../../core/content/sanjie-geometry.js');
+  const w = makeWorld(PURE);
+  const zones = new Map();
+  for (const r of w.rooms.values()) if (planeOfId(r.zone)) zones.set(r.zone, [...(zones.get(r.zone) || []), r]);
+  const borders = { renjie: new Set(), lingjie: new Set(), xianjie: new Set() };
+  const bad = [];
+  for (const [zone, rooms] of zones) {
+    const dead = rooms.filter((r) => G.degree(r) <= 1);
+    if (dead.length / rooms.length > G.DEAD_END_MAX + 0.005) bad.push(`${zone} 死路 ${dead.length}/${rooms.length}`);
+    for (const r of dead) if (!G.hasPurpose(w, r)) bad.push(`${r.id} 死路無用途`);
+    const span = (k) => Math.max(...rooms.map((r) => r[k])) - Math.min(...rooms.map((r) => r[k])) + 1;
+    if (Math.max(span('x'), span('y')) / Math.min(span('x'), span('y')) > 4) bad.push(`${zone} 寬高比 ${span('x')}x${span('y')}`);
+    for (const r of rooms) {
+      for (const [dir, to] of Object.entries(r.exits)) {
+        const t = w.room(to);
+        if (t.zone !== zone && planeOfId(t.zone) === planeOfId(zone)) borders[planeOfId(zone)].add([zone, t.zone].sort().join('|'));
+        if (dir !== 'up' && dir !== 'down') continue;
+        if (Math.abs(t.x - r.x) > 4 || Math.abs(t.y - r.y) > 4) bad.push(`${r.id} ${dir} 平面位移過大`);
+        if (dir === 'up' ? t.z <= r.z : t.z >= r.z) bad.push(`${r.id} ${dir} 高度沒變`);
+      }
+    }
+  }
+  for (const [plane, pairs] of Object.entries(borders)) if (pairs.size < G.BORDER_PAIRS_MIN) bad.push(`${plane} 步行邊界 ${pairs.size} 對`);
+  assert.deepEqual(bad.slice(0, 8), []);
+  assert.deepEqual(w.d.worldmap.audit().errors.slice(0, 5), []);
 });

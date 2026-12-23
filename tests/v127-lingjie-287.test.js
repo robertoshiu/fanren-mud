@@ -191,14 +191,14 @@ test('v127 座標與出口：既有 266 房位置不變、21 新房落在對照�
     }
   }
   assert.equal(pinned, 21);
-  const po = { east: 'west', west: 'east', north: 'south', south: 'north', up: 'down', down: 'up' };
+  const po = { east: 'west', west: 'east', north: 'south', south: 'north', up: 'down', down: 'up', northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest' };
   for (const full of V127_NEW_ROOM_IDS) {
     const r = w.room(full);
     const anchor = V127_PINS[r.zone][r.id.split('/')[1]].link;
     assert.ok(w.room(`${r.zone}/${anchor}`), `${full} 對接既有房 ${anchor}`);
     for (const [dir, to] of Object.entries(r.exits)) {
       const t = w.room(to);
-      assert.ok(t && t.zone === r.zone, `${full} ${dir} 出口不出板塊`);
+      assert.ok(t && (t.zone === r.zone || r.borders?.has(dir)), `${full} ${dir} 出口不出板塊（M-03 步行邊界除外）`);
       assert.ok(true);
       assert.equal(t.exits[po[dir]], r.id, `${full} ${dir}→${to} 互逆`);
     }
@@ -211,7 +211,8 @@ test('v127 座標與出口：既有 266 房位置不變、21 新房落在對照�
     const q = [z.rooms[0].id], seen = new Set(q);
     while (q.length) {
       const room = w.room(q.shift());
-      for (const to of Object.values(room.exits)) {
+      for (const [dir, to] of Object.entries(room.exits)) {
+        if (room.borders?.has(dir)) continue; // M-03 步行邊界
         const t = w.room(to);
         assert.equal(t.zone, zone, `${room.id} 普通出口留在板塊`);
         if (!seen.has(to)) { seen.add(to); q.push(to); }
