@@ -51,6 +51,7 @@ import { applySanjieV134 } from './content/sanjie-v134-expand.js';
 import { installV139Sects } from './content/sanjie-v139-sects.js';
 import { applySanjieV141, setStock } from './content/sanjie-v141-shops.js';
 import { normalizeNpcDialogue } from './content/npc-dialogue.js';
+import { applySanjiePetSources } from './content/sanjie-pet-sources.js';
 import { applySanjieProse } from './content/sanjie-prose.js';
 import { applySanjieGates } from './content/sanjie-gates.js';
 import { applySanjiePractice } from './content/sanjie-practice.js';
@@ -157,6 +158,7 @@ export function createWorld(opts = {}) {
   try { applySanjiePartners(w, setStock); purgeForbiddenAggressive(w); } catch (e) { w.log('道侶安裝失敗', e?.stack || e); }
   try { w.d.pocket?.installRooms?.(); } catch (e) { w.log('v139 隨身空間安裝失敗', e?.stack || e); }
   try { applySanjiePractice(w); } catch (e) { w.log('練功怪安裝失敗', e?.stack || e); }
+  try { applySanjiePetSources(w); } catch (e) { w.log('靈寵用品來源安裝失敗', e?.stack || e); }
   try { w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w); } catch (e) { w.log('v134 裝備同步失敗', e?.stack || e); }
   try { syncAllMasterBasicSkills(w); } catch (e) { w.log('師尊基本功同步失敗', e?.stack || e); }
   try { normalizeNpcDialogue(w); } catch (e) { w.log('NPC 對話正規化失敗', e?.stack || e); }

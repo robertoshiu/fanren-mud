@@ -823,12 +823,17 @@ const fanrenDaemon = {
   gather(p) {
     const w = this.world;
     const room = p?.room?.();
-    if (!room?.has?.('herbs')) return '這裡沒有可採的靈草。藥園、藥田、藥谷一帶才長得出靈草。\n';
-    if (p.isFighting?.()) return '戰鬥中無法採藥。\n';
+    if (!room?.has?.('herbs') && !room?.gatherItem) return '這裡沒有可採的東西。藥園、藥田、藥谷長靈草；靈寵化形素材在各自的產地。\n';
+    if (p.isFighting?.()) return '戰鬥中無法採集。\n';
     p.gatherAt ||= {};
     const wait = (p.gatherAt[room.id] || 0) - w.pulses;
-    if (wait > 0) return `這片藥圃剛採過，約 ${Math.ceil(wait / 240)} 分鐘後再來。\n`;
+    if (wait > 0) return `這裡剛採過，約 ${Math.ceil(wait / 240)} 分鐘後再來。\n`;
     p.gatherAt[room.id] = w.pulses + 2400;
+    // S-05：化形素材產地，每次必得一份。
+    if (room.gatherItem) {
+      const found = this.grantItem(p, room.gatherItem, 1);
+      return `你在${room.name}細細搜尋，取得 ${found.map((it) => it.name).join('、')}。\n`;
+    }
     const rare = w.rng.chance(0.1);
     const got = this.grantItem(p, 'lingcao', 1 + w.rng.int(2));
     if (rare) got.push(...this.grantItem(p, 'lingcao-100', 1));

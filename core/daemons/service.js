@@ -613,6 +613,10 @@ export default {
   },
 
   // 依星球（或異界）建一次索引：{ planet: [{ item, kind, how, who, chance, room, level }] }
+  petKind(it) {
+    return it && (it.type === 'petgear' || it.type === 'petsupply') ? 'pet' : null;
+  },
+
   intelIndex() {
     if (this._intel) return this._intel;
     const w = this.world;
@@ -634,7 +638,7 @@ export default {
       const ref = (r) => w.protos.get(w.resolveId(npc.zone, r));
       for (const d of npc.drops || []) {
         const it = ref(d.item);
-        const kind = this.gearKind(it) || this.materialKind(it);
+        const kind = this.gearKind(it) || this.materialKind(it) || this.petKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'drop', who, chance: Math.min(1, (d.chance ?? 1) * (rank ? 1 : 1.5)), level: npc.level || 0 });
       }
       for (const c of npc.carry || []) {
@@ -652,6 +656,11 @@ export default {
         const kind = this.gearKind(it) || this.materialKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'shop', who: npc.name, chance: 1, level: 0 });
       }
+    }
+    // S-05：化形素材產地
+    for (const room of w.rooms.values()) {
+      const it = room.gatherItem ? w.protos.get(room.gatherItem) : null;
+      if (it) add(room.id, { item: it, kind: this.petKind(it) || 'material', how: 'gather', who: room.name, chance: 1, level: 0 });
     }
     // 地上撿得到的
     for (const room of w.rooms.values()) {
@@ -682,25 +691,26 @@ export default {
     const nav = w.d.nav;
     const planet = nav.planet(p.room().id);
     const all = this.intelIndex().get(planet) || [];
-    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書', material: w.pureLingjie ? '突破材料與靈汐晶' : '突破材料與彗星碎晶' };
+    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書', material: w.pureLingjie ? '突破材料與靈汐晶' : '突破材料與彗星碎晶', pet: '靈寵用品' };
     const want = /武器|兵器|weapon/i.test(arg) ? 'weapon' : /防具|護甲|armor/i.test(arg) ? 'armor' : /秘笈|祕笈|書|book/i.test(arg) ? 'book' : /材料|突破|碎晶|material/i.test(arg) ? 'material' : null;
     const word = want ? '' : arg.trim();
     let list = all.filter((e) => (!want || e.kind === want) && (!word || e.item.name.includes(word) || e.who.includes(word)));
     if (!list.length) return p.tell(word ? `這個世界沒有聽說過「${word}」的消息。\n` : '這個世界沒有什麼特別的武器、防具或秘笈的消息。\n');
-    const HOW = { drop: '身上可能掉落', carry: '身上帶著（打倒就拿得到）', gear: '穿戴著（打倒有機會掉）', ground: '地上就撿得到', shop: '有賣', story: '的獎勵' };
+    const HOW = { drop: '身上可能掉落', carry: '身上帶著（打倒就拿得到）', gear: '穿戴著（打倒有機會掉）', ground: '地上就撿得到', shop: '有賣', story: '的獎勵', gather: '可採集' };
     const line = (e) => {
       const room = w.room(e.room);
       const odds = e.how === 'drop' || e.how === 'gear' ? `約 ${Math.max(1, Math.round(e.chance * 100))}%` : '';
-      const src = e.how === 'ground' ? `「${room.name}」${HOW.ground}`
+      const src = e.how === 'gather' ? `在「${room.name}」採集（gather）`
+        : e.how === 'ground' ? `「${room.name}」${HOW.ground}`
         : e.how === 'shop' ? `「${room.name}」的${e.who}${HOW.shop}`
           : e.how === 'story' ? `完成${e.who}${HOW.story}——${e.start}`
             : `${e.who}${HOW[e.how]}${odds ? `，${odds}` : ''}——在「${room.name}」`;
       return `  ${e.item.name}：${src}`;
     };
-    const order = { story: 0, carry: 1, drop: 2, gear: 3, ground: 4, shop: 5 };
+    const order = { story: 0, gather: 1, carry: 1, drop: 2, gear: 3, ground: 4, shop: 5 };
     const whereName = w.pureLingjie ? (w.d.ui?.worldOf?.(p.room()?.zone) || '靈界') : (nav.planetName ? nav.planetName(planet) : '這一帶');
     let o = `{HIC}◎ 情報：${whereName}哪裡拿得到裝備與秘笈 ◎{NOR}\n`;
-    for (const kind of ['weapon', 'armor', 'book', 'material']) {
+    for (const kind of ['weapon', 'armor', 'book', 'material', 'pet']) {
       const rows = list.filter((e) => e.kind === kind).sort((a, b) => order[a.how] - order[b.how] || b.level - a.level);
       if (!rows.length) continue;
       const seen = new Set();

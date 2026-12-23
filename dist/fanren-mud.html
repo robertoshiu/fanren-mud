@@ -2339,6 +2339,7 @@ const { applySanjieV134 } = __require("core/content/sanjie-v134-expand.js");
 const { installV139Sects } = __require("core/content/sanjie-v139-sects.js");
 const { applySanjieV141, setStock } = __require("core/content/sanjie-v141-shops.js");
 const { normalizeNpcDialogue } = __require("core/content/npc-dialogue.js");
+const { applySanjiePetSources } = __require("core/content/sanjie-pet-sources.js");
 const { applySanjieProse } = __require("core/content/sanjie-prose.js");
 const { applySanjieGates } = __require("core/content/sanjie-gates.js");
 const { applySanjiePractice } = __require("core/content/sanjie-practice.js");
@@ -2445,6 +2446,7 @@ function createWorld(opts = {}) {
   try { applySanjiePartners(w, setStock); purgeForbiddenAggressive(w); } catch (e) { w.log('道侶安裝失敗', e?.stack || e); }
   try { w.d.pocket?.installRooms?.(); } catch (e) { w.log('v139 隨身空間安裝失敗', e?.stack || e); }
   try { applySanjiePractice(w); } catch (e) { w.log('練功怪安裝失敗', e?.stack || e); }
+  try { applySanjiePetSources(w); } catch (e) { w.log('靈寵用品來源安裝失敗', e?.stack || e); }
   try { w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w); } catch (e) { w.log('v134 裝備同步失敗', e?.stack || e); }
   try { syncAllMasterBasicSkills(w); } catch (e) { w.log('師尊基本功同步失敗', e?.stack || e); }
   try { normalizeNpcDialogue(w); } catch (e) { w.log('NPC 對話正規化失敗', e?.stack || e); }
@@ -39881,12 +39883,17 @@ const fanrenDaemon = {
   gather(p) {
     const w = this.world;
     const room = p?.room?.();
-    if (!room?.has?.('herbs')) return '這裡沒有可採的靈草。藥園、藥田、藥谷一帶才長得出靈草。\n';
-    if (p.isFighting?.()) return '戰鬥中無法採藥。\n';
+    if (!room?.has?.('herbs') && !room?.gatherItem) return '這裡沒有可採的東西。藥園、藥田、藥谷長靈草；靈寵化形素材在各自的產地。\n';
+    if (p.isFighting?.()) return '戰鬥中無法採集。\n';
     p.gatherAt ||= {};
     const wait = (p.gatherAt[room.id] || 0) - w.pulses;
-    if (wait > 0) return `這片藥圃剛採過，約 ${Math.ceil(wait / 240)} 分鐘後再來。\n`;
+    if (wait > 0) return `這裡剛採過，約 ${Math.ceil(wait / 240)} 分鐘後再來。\n`;
     p.gatherAt[room.id] = w.pulses + 2400;
+    // S-05：化形素材產地，每次必得一份。
+    if (room.gatherItem) {
+      const found = this.grantItem(p, room.gatherItem, 1);
+      return `你在${room.name}細細搜尋，取得 ${found.map((it) => it.name).join('、')}。\n`;
+    }
     const rare = w.rng.chance(0.1);
     const got = this.grantItem(p, 'lingcao', 1 + w.rng.int(2));
     if (rare) got.push(...this.grantItem(p, 'lingcao-100', 1));
@@ -62552,6 +62559,10 @@ __exports.default = {
   },
 
   // 依星球（或外域）建一次索引：{ planet: [{ item, kind, how, who, chance, room, level }] }
+  petKind(it) {
+    return it && (it.type === 'petgear' || it.type === 'petsupply') ? 'pet' : null;
+  },
+
   intelIndex() {
     if (this._intel) return this._intel;
     const w = this.world;
@@ -62573,7 +62584,7 @@ __exports.default = {
       const ref = (r) => w.protos.get(w.resolveId(npc.zone, r));
       for (const d of npc.drops || []) {
         const it = ref(d.item);
-        const kind = this.gearKind(it) || this.materialKind(it);
+        const kind = this.gearKind(it) || this.materialKind(it) || this.petKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'drop', who, chance: Math.min(1, (d.chance ?? 1) * (rank ? 1 : 1.5)), level: npc.level || 0 });
       }
       for (const c of npc.carry || []) {
@@ -62591,6 +62602,11 @@ __exports.default = {
         const kind = this.gearKind(it) || this.materialKind(it);
         if (kind) add(roomId, { item: it, kind, how: 'shop', who: npc.name, chance: 1, level: 0 });
       }
+    }
+    // S-05：化形素材產地
+    for (const room of w.rooms.values()) {
+      const it = room.gatherItem ? w.protos.get(room.gatherItem) : null;
+      if (it) add(room.id, { item: it, kind: this.petKind(it) || 'material', how: 'gather', who: room.name, chance: 1, level: 0 });
     }
     // 地上撿得到的
     for (const room of w.rooms.values()) {
@@ -62621,25 +62637,26 @@ __exports.default = {
     const nav = w.d.nav;
     const planet = nav.planet(p.room().id);
     const all = this.intelIndex().get(planet) || [];
-    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書', material: w.pureLingjie ? '突破材料與靈汐晶' : '突破材料與靈汐晶' };
+    const KIND_NAME = { weapon: '武器', armor: '防具', book: '武功秘笈與書', material: w.pureLingjie ? '突破材料與靈汐晶' : '突破材料與靈汐晶', pet: '靈寵用品' };
     const want = /武器|兵器|weapon/i.test(arg) ? 'weapon' : /防具|護甲|armor/i.test(arg) ? 'armor' : /秘笈|祕笈|書|book/i.test(arg) ? 'book' : /材料|突破|碎晶|material/i.test(arg) ? 'material' : null;
     const word = want ? '' : arg.trim();
     let list = all.filter((e) => (!want || e.kind === want) && (!word || e.item.name.includes(word) || e.who.includes(word)));
     if (!list.length) return p.tell(word ? `這個世界沒有聽說過「${word}」的消息。\n` : '這個世界沒有什麼特別的武器、防具或秘笈的消息。\n');
-    const HOW = { drop: '身上可能掉落', carry: '身上帶著（打倒就拿得到）', gear: '穿戴著（打倒有機會掉）', ground: '地上就撿得到', shop: '有賣', story: '的獎勵' };
+    const HOW = { drop: '身上可能掉落', carry: '身上帶著（打倒就拿得到）', gear: '穿戴著（打倒有機會掉）', ground: '地上就撿得到', shop: '有賣', story: '的獎勵', gather: '可採集' };
     const line = (e) => {
       const room = w.room(e.room);
       const odds = e.how === 'drop' || e.how === 'gear' ? `約 ${Math.max(1, Math.round(e.chance * 100))}%` : '';
-      const src = e.how === 'ground' ? `「${room.name}」${HOW.ground}`
+      const src = e.how === 'gather' ? `在「${room.name}」採集（gather）`
+        : e.how === 'ground' ? `「${room.name}」${HOW.ground}`
         : e.how === 'shop' ? `「${room.name}」的${e.who}${HOW.shop}`
           : e.how === 'story' ? `完成${e.who}${HOW.story}——${e.start}`
             : `${e.who}${HOW[e.how]}${odds ? `，${odds}` : ''}——在「${room.name}」`;
       return `  ${e.item.name}：${src}`;
     };
-    const order = { story: 0, carry: 1, drop: 2, gear: 3, ground: 4, shop: 5 };
+    const order = { story: 0, gather: 1, carry: 1, drop: 2, gear: 3, ground: 4, shop: 5 };
     const whereName = w.pureLingjie ? (w.d.ui?.worldOf?.(p.room()?.zone) || '靈界') : (nav.planetName ? nav.planetName(planet) : '這一帶');
     let o = `{HIC}◎ 情報：${whereName}哪裡拿得到裝備與秘笈 ◎{NOR}\n`;
-    for (const kind of ['weapon', 'armor', 'book', 'material']) {
+    for (const kind of ['weapon', 'armor', 'book', 'material', 'pet']) {
       const rows = list.filter((e) => e.kind === kind).sort((a, b) => order[a.how] - order[b.how] || b.level - a.level);
       if (!rows.length) continue;
       const seen = new Set();
@@ -63431,6 +63448,7 @@ __exports.default = {
       if ((npc.shop?.sells || []).some((r) => ref(r) === itemId)) out.push(`${room.name}的${npc.name}有賣`);
     }
     for (const room of w.rooms.values()) if (this.samePlane(p, room) && (room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);
+    for (const room of w.rooms.values()) if (room.gatherItem === itemId) out.push(`在「${room.name}」採集（gather，10 分鐘一次）`);
     // 沒有掉落者、商店或地上來源時，反查劇情發放者，避免把玩家導向不存在的取得管道。
     if (!out.length) {
       const giver = this.storyItemGiver(itemId);
@@ -71553,6 +71571,87 @@ Object.defineProperty(__exports, "ensureV138QuestState", { enumerable: true, get
 Object.defineProperty(__exports, "checkV138QuestProgress", { enumerable: true, get: () => checkV138QuestProgress });
 Object.defineProperty(__exports, "attachV138QuestHooks", { enumerable: true, get: () => attachV138QuestHooks });
 Object.defineProperty(__exports, "applyV138Canon", { enumerable: true, get: () => applyV138Canon });
+};
+__defs["core/content/sanjie-pet-sources.js"] = function (__exports, __require) {
+// S-05：靈寵裝備與化形素材的來源。
+// 素材：固定地點 gather 必得（每處 10 分鐘一次）；裝備：主題相符的首領掉落 10–12%。
+const PET_GATHER_ROOMS = Object.freeze({
+  'w-xianjie-jinyuan/xiaojinyuan-core-vein': 'pet/wannian-chiyan-guo',
+  // 太陽精火核兼為化形素材，除首領掉落外也要有確定來源（百造山火脈）。
+  'w-xianjie-linghuan/baizao-tiankui-cave': 'pet/taiyang-jinghuo-he',
+  'w-xianjie-jilin/daxu-rift-entrance': 'pet/taiyi-jinjing',
+  'w-xianjie-moyu/ten-thousand-puppet-array-terrace': 'pet/mobao-canpian',
+  'w-xianjie-huijie/huijie-yinyang-rift': 'pet/gaojie-yinhun',
+  'w-xianjie-huijie/xisha-source-spring': 'pet/huijie-shaqi',
+  'w-xianjie-minghan/coldmarrow-corridor': 'pet/minghan-xuanbing',
+  'w-xianjie-jilin/xuansha-crystal-vein': 'pet/shuangwugong-jibing-sui',
+});
+
+const PET_BOSS_DROPS = Object.freeze({
+  // 精炎火鳥／精炎童子（火）
+  'w-lingjie-xuetian/chirong-volcano-spirit': ['pet/qiyan-huoyu-shan'],
+  'w-lingjie-mojie/huangliang-shiling': ['pet/xuantian-huoyuyi'],
+  'w-lingjie-fengyuan-clans/jiaochi-sea-king': ['pet/shiji-huo-jiao-neidan'],
+  'w-lingjie-wilds/tianlang-ancient-wolf': ['pet/baishou-qiyue-huan'],
+  'w-xianjie-heitu/chirong': ['pet/chiyang-huojian-qiang'],
+  'w-xianjie-manhuang/jinyuanzi': ['pet/taiyang-zhenhuo-nishang'],
+  'w-xianjie-manhuang/chilong': ['pet/taiyang-jinghuo-he'],
+  'w-xianjie-moyu/ekuai': ['pet/wankui-xianhe-linghuan'],
+  // 噬金蟲王／金童（金）
+  'w-lingjie-mortal/medicine-valley-python': ['pet/shijin-chihuan'],
+  'w-lingjie-mortal/lingkuang-shikui': ['pet/wanzhong-jinke-jia'],
+  'w-lingjie-tianyuan/minghe-beast': ['pet/minghe-yinhe'],
+  'w-lingjie-fengyuan-clans/mengluo-shuyao': ['pet/lingchong-wenyangnang'],
+  'w-xianjie-minghan/taiyi-shijinxian': ['pet/shijin-jinya-lun'],
+  'w-xianjie-taisui/qulin': ['pet/jintong-jinke-jia'],
+  'w-xianjie-taisui/yingu': ['pet/taiyi-tunshi-daohe'],
+  'w-xianjie-manhuang/miluo': ['pet/dahuang-zhenling-xuemaifu'],
+  // 啼魂獸／刑獸啼魂（魂）
+  'w-lingjie-xuetian/blood-abyss-fiend': ['pet/tihun-shihun-zhua'],
+  'w-lingjie-fengyuan-clans/yecha-ghost-general': ['pet/hunyu-hugang'],
+  'w-lingjie-diyuan/diyuan-yinsha-king': ['pet/tihun-yinhun-neidan'],
+  'w-lingjie-guanghan/ancient-star-mirror-remnant': ['pet/xinghun-qiyue-huan'],
+  'w-xianjie-huijie/youluo': ['pet/xing-shou-shihun-zhua'],
+  'w-xianjie-huijie/huajing': ['pet/xingshou-zhenhun-kai'],
+  'w-xianjie-huijie/xishatianzun': ['pet/jiuyou-yinsha-he'],
+  'w-xianjie-lunhui/wuyang': ['pet/liudao-huhun-pei'],
+  // 六翼霜蚣／冰魄六翼蚣（冰）
+  'w-lingjie-tianyuan/ice-phoenix-echo': ['pet/bingpo-chiyi-ren'],
+  'w-lingjie-wilds/xuanwu-ice-guardian': ['pet/xuanbing-lin-jia'],
+  'w-lingjie-leiming/guanghan-canling': ['pet/hansui-binghe'],
+  'w-lingjie-fengyuan-clans/muzu-ancient-ent': ['pet/lingshou-wenyang-huan'],
+  'w-xianjie-beihan/xueying': ['pet/xuanbing-wuyi-ren'],
+  'w-xianjie-minghan/chilian-immortal': ['pet/xuansha-bingjing-jia'],
+  'w-xianjie-beihan/yunni': ['pet/xuansha-jibing-sui-he'],
+  'w-xianjie-beihan/baishuyuan': ['pet/hansui-linghuan'],
+});
+
+function applySanjiePetSources(w) {
+  const stats = { drops: 0, gather: 0, missing: [] };
+  for (const [roomId, item] of Object.entries(PET_GATHER_ROOMS)) {
+    const room = w.room(roomId);
+    if (!room || !w.protos.has(item)) { stats.missing.push(roomId); continue; }
+    room.gatherItem = item;
+    stats.gather++;
+  }
+  for (const [npcId, items] of Object.entries(PET_BOSS_DROPS)) {
+    const proto = w.protos.get(npcId);
+    if (!proto) { stats.missing.push(npcId); continue; }
+    const chance = proto.level >= 3000 ? 0.12 : 0.1;
+    const drops = [...(proto.drops || [])];
+    for (const item of items) {
+      if (!w.protos.has(item)) { stats.missing.push(item); continue; }
+      if (!drops.some((d) => d.item === item)) drops.push({ item, chance });
+      stats.drops++;
+    }
+    proto.drops = drops;
+  }
+  return stats;
+}
+
+Object.defineProperty(__exports, "PET_GATHER_ROOMS", { enumerable: true, get: () => PET_GATHER_ROOMS });
+Object.defineProperty(__exports, "PET_BOSS_DROPS", { enumerable: true, get: () => PET_BOSS_DROPS });
+Object.defineProperty(__exports, "applySanjiePetSources", { enumerable: true, get: () => applySanjiePetSources });
 };
 __defs["core/content/sanjie-prose.js"] = function (__exports, __require) {
 // M-04：房間描述去模板化。手寫版（room-prose.js）優先；其餘原本靠「房名＋整區總覽」拼出的房間，

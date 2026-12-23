@@ -179,3 +179,44 @@ test('D-01／D-03 說明文字不寫死數字：help 與 realm 由內容產生',
   assert.match(strip(await c.cmd('help lingjie')), /369 房/);
   assert.match(strip(await c.cmd('realm')), /等級差 × 0\.3/);
 });
+
+test('S-05 靈寵用品都有來源；四隻靈寵能用產地素材化形並穿滿四格', async () => {
+  const { PET_ITEMS } = await import('../../core/content/pet-items.js');
+  const { PET_SPECIES } = await import('../../core/daemons/pet.js');
+  const w = makeWorld(PURE);
+  const sourced = new Set();
+  for (const room of w.rooms.values()) {
+    if (room.gatherItem) sourced.add(room.gatherItem);
+    for (const s of room.spawns || []) for (const d of w.protos.get(s.id)?.drops || []) sourced.add(d.item);
+  }
+  assert.deepEqual(PET_ITEMS.filter((i) => !sourced.has(i.id)).map((i) => i.id), []);
+  const c = await newChar(w, 'vbeast', '馭獸客', '20 20 20 20', '4');
+  const p = c.player;
+  w.d.leveling.setLevel(p, 3000);
+  const gatherRoom = (item) => [...w.rooms.values()].find((r) => r.gatherItem === item);
+  for (const key of ['jingyan', 'shijin', 'tihun', 'shuangwugong']) {
+    const species = PET_SPECIES[key];
+    assert.match(w.d.pet.tame(p, key), /已收服|已在你的靈寵名冊/);
+    const gear = (stage) => PET_ITEMS.filter((i) => i.petGearFor === key && i.petStage === stage);
+    const wear = (stage) => {
+      for (const item of gear(stage)) {
+        w.d.fanren.grantItem(p, item.id, 1);
+        assert.match(w.d.pet.equip(p, key, item.name), /穿戴/, item.name);
+      }
+    };
+    assert.equal(gear('lingjie').length, 4);
+    wear('lingjie');
+    for (let i = 0; i < 4; i++) {
+      for (const material of species.evolveMaterials) {
+        goto(w, p, gatherRoom(material).id);
+        p.gatherAt = {};
+        p.session.cmdTimes = [];
+        await c.cmd('gather');
+        w.d.pet.feed(p, key, material);
+      }
+    }
+    assert.match(strip(w.d.pet.evolve(p, key)), /化形完成/, key);
+    assert.equal(gear('xianjie').length, 4);
+    wear('xianjie');
+  }
+});

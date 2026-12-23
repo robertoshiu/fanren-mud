@@ -119,6 +119,7 @@ export default {
       if ((npc.shop?.sells || []).some((r) => ref(r) === itemId)) out.push(`${room.name}的${npc.name}有賣`);
     }
     for (const room of w.rooms.values()) if (this.samePlane(p, room) && (room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);
+    for (const room of w.rooms.values()) if (room.gatherItem === itemId) out.push(`在「${room.name}」採集（gather，10 分鐘一次）`);
     // 沒有掉落者、商店或地上來源時，反查劇情發放者，避免把玩家導向不存在的取得管道。
     if (!out.length) {
       const giver = this.storyItemGiver(itemId);
