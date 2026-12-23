@@ -255,6 +255,13 @@ export default [
     // 網頁客戶端要求重送面板資料；不產生文字輸出
     name: 'ui', free: true, hidden: true, help: '（網頁客戶端內部使用）',
     fn(me, arg, w) {
+      // M-06：ui map 〈區〉＝在地圖分頁預覽別的區域。
+      const preview = /^map\s+(\S+)$/.exec(arg)?.[1];
+      if (preview && w.zones.has(preview)) {
+        const data = w.d.ui.zoneMap(preview, me);
+        if (data) me.session?.data?.('map', { ...data, preview: true });
+        return;
+      }
       const panel = ['inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'shop', 'map'].includes(arg) ? arg : null;
       w.d.ui.push(me, panel, true);
     },

@@ -273,3 +273,27 @@ test('M-03 死路 ≤20%、每界步行邊界 ≥8 對、上下出口只改高�
   assert.deepEqual(bad.slice(0, 8), []);
   assert.deepEqual(w.d.worldmap.audit().errors.slice(0, 5), []);
 });
+
+test('M-06 總覽圖資料：原作方位、入口房、步行與傳送連線；ui map 〈區〉可預覽別區', async () => {
+  const w = makeWorld(PURE);
+  for (const kind of ['renjie', 'lingjie', 'xianjie']) {
+    const ov = w.d.ui.overviewBlocks(kind);
+    const ids = new Set(ov.blocks.map((b) => b.id));
+    for (const b of ov.blocks) {
+      assert.equal(b.center.length, 2, `${b.id} center`);
+      assert.ok(w.zones.get(b.id).rooms.some((r) => r.name === b.entry), `${b.id} entry ${b.entry}`);
+    }
+    assert.ok(ov.links.filter((l) => l.walk).length >= 8, `${kind} 步行連線`);
+    assert.ok(ov.links.some((l) => l.portal), `${kind} 傳送連線`);
+    assert.ok(ov.links.every((l) => ids.has(l.a) && ids.has(l.b)));
+  }
+  const c = await newChar(w, 'mapview', '觀圖', '20 20 20 20', '1');
+  const got = [];
+  c.player.session.data = (t, d) => got.push([t, d]);
+  const other = w.d.ui.overviewBlocks('renjie').blocks.find((b) => b.id !== c.player.room().zone);
+  await c.cmd(`ui map ${other.id}`);
+  const [type, data] = got.find(([t]) => t === 'map') || [];
+  assert.equal(type, 'map');
+  assert.equal(data.zone, other.id);
+  assert.equal(data.preview, true);
+});

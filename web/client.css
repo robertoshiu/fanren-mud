@@ -452,10 +452,18 @@ body.sr .map-hint { display: none; }
 .ov-pk-room { fill: #cfc3ee; }
 .ov-pk-room.cur { fill: var(--gold); stroke: #fff3c4; stroke-width: 2; }
 .ov-map text { pointer-events: none; font-family: var(--sans); paint-order: stroke; stroke: #090d18; stroke-width: 3px; stroke-linejoin: round; }
-.ov-block-name { fill: var(--ink); font-size: 18px; font-weight: 700; }
+.ov-block-name { fill: var(--ink); font-size: 12px; font-weight: 700; }
 .ov-block-name.cur { fill: var(--gold); }
-.ov-block-sub { fill: var(--dim); font-size: 15px; }
-.ov-pk-label { fill: var(--ink); font-size: 12px; text-anchor: middle; }
+.ov-block-sub { fill: var(--dim); font-size: 11px; }
+.ov-pk-label { fill: var(--ink); font-size: 11px; text-anchor: middle; }
+/* M-06：步行邊界實線、傳送連線虛線；鍵盤焦點外框。 */
+.ov-link { stroke: #8fa6c9; stroke-opacity: 0.32; stroke-width: 1.5; }
+.ov-link.portal { stroke-dasharray: 4 4; stroke-opacity: 0.18; }
+.ov-hit:focus { outline: none; }
+.ov-hit:focus-visible .ov-block, .ov-hit:focus-visible .ov-pocket { stroke: #fff3c4; stroke-width: 2.5; }
+/* 總覽時地圖吃滿面板剩下的高度，整張一次看得到。 */
+.tp-map.ov .map-hint { display: none; }
+.side > .tp-map.ov > .map-wrap.ov { flex: 1 1 0; height: auto; min-height: 180px; }
 
 /* v141 商店：分類頁籤與境界標籤 */
 .shop-tabs button:disabled { opacity: 0.4; }

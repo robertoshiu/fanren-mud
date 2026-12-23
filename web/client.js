@@ -980,6 +980,8 @@
     if (mode === 'confirm') return openPop(anchor, `確定要${label}「${title}」嗎？`, [[label, cmd], ['取消', null, 'cancel']]);
     if (mode !== true && anchor?.isConnected) anchor.focus?.({ preventScroll: true });
     if (mode === 'cancel' || cmd == null) return;
+    // 只向伺服器要面板資料，不顯示在文字區。
+    if (mode === 'quiet') return sendQuiet(cmd);
     if (mode === true) {
       input.value = cmd;
       if (isPhone()) setPanel(false);
@@ -1914,7 +1916,7 @@
   const DIR_VEC = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], northeast: [1, -1], northwest: [-1, -1], southeast: [1, 1], southwest: [-1, 1] };
   const DIR_CN = { north: '北', south: '南', east: '東', west: '西', northeast: '東北', northwest: '西北', southeast: '東南', southwest: '西南', up: '上', down: '下', enter: '進', out: '出' };
   const DIR_ORDER = Object.keys(DIR_CN);
-  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1', floorNames: {}, layout: '', overview: false, overviewData: null, ovCols: 0, ovSel: null };
+  const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1', floorNames: {}, layout: '', overview: false, overviewData: null, ovKey: '', ovSel: null };
   const zOf = (r) => Number(r?.z) || 0;
   const floorName = (z) => M.floorNames?.[String(z)] || (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
   const shortName = (s) => {
@@ -1940,6 +1942,7 @@
     if (zone !== M.zone) { M.fitPending = true; M.overview = false; M.ovSel = null; }
     M.zone = zone;
     M.data = rooms.length ? d : null;
+    M.preview = !!d?.preview;
     M.floorNames = d?.floorNames || {};
     M.layout = d?.layout || '';
     // v129：三界地圖一律帶 overview（人界 11／靈界 12／仙界 16 板塊）；切回人界／仙界或舊世界無總覽時清掉殘留的靈界總覽。
@@ -2040,8 +2043,8 @@
     if (M.fitPending && measured && M.data) {
       if (M.overview && M.overviewData) {
         // 總覽以寬度為準（文字維持可讀），上下用拖曳看
-        if (ovCols() !== M.ovCols) overviewSvg();
-        M.scale = clamp(M.w / (ovGeom().W + 24), 0.4, 1.4);
+        if (ovKey() !== M.ovKey) overviewSvg();
+        M.scale = 1;
         ovCenter();
         M.fitPending = false;
         mapView();
@@ -2059,32 +2062,73 @@
     mapView();
   }
 
-  // v141 總覽圖版面：板塊是固定大小的格子，欄數依地圖寬度；隨身空間是最後一列的整排虛線框。
-  function ovCols() { return M.w >= 620 ? 4 : M.w >= 460 ? 3 : 2; }
+  // M-06 總覽圖版面：格子大小跟著地圖區實際尺寸走（字級固定、不靠縮放），板塊依原作方位排列，
+  // 隨身空間是最後一列的整排虛線框。
+  const OV_GAP = 6;
+  const OV_MIN_H = 46;
+  const ovKey = () => `${Math.floor(M.w)}x${Math.floor(M.h)}`;
+
+  // 由北到南分列、每列由西到東。
+  function ovOrder(blocks, cols) {
+    const byNorth = [...blocks].sort((a, b) => (b.center?.[1] || 0) - (a.center?.[1] || 0) || (a.center?.[0] || 0) - (b.center?.[0] || 0));
+    const rows = [];
+    for (let i = 0; i < byNorth.length; i += cols) rows.push(byNorth.slice(i, i + cols).sort((a, b) => (a.center?.[0] || 0) - (b.center?.[0] || 0)));
+    return rows;
+  }
 
   function ovGeom() {
     const ov = M.overviewData;
-    const L = ov.layout || { boxW: 200, boxH: 132, gap: 24 };
-    const cols = ovCols();
-    const W = cols * L.boxW + (cols - 1) * L.gap;
     const blocks = arr(ov.blocks);
-    const boxes = new Map(blocks.map((b, i) => [b.id, { x: (i % cols) * (L.boxW + L.gap), y: Math.floor(i / cols) * (L.boxH + L.gap), w: L.boxW, h: L.boxH }]));
-    let H = Math.ceil(blocks.length / cols) * (L.boxH + L.gap) - L.gap;
+    const n = blocks.length;
+    const W = Math.max(280, Math.floor(M.w) - 8);
+    const avail = Math.floor(M.h) - 8;
+    // 隨身空間優先填最後一列的空格；沒有兩格以上的空位才另起一列。
+    const plan = (cols) => {
+      const rows = Math.ceil(n / cols);
+      const rest = rows * cols - n;
+      const own = !!ov.pocket && rest < 2;
+      return { cols, rows, rest, own, need: rows * (OV_MIN_H + OV_GAP) - OV_GAP + (own ? OV_MIN_H + OV_GAP : 0) };
+    };
+    // 矮視窗就多排幾欄（格寬不低於 62px）。
+    let p = plan(M.w >= 620 ? 5 : M.w >= 340 ? 4 : 3);
+    while (p.need > avail && (W - p.cols * OV_GAP) / (p.cols + 1) >= 62) p = plan(p.cols + 1);
+    const { cols, rows, rest, own } = p;
+    const boxW = Math.floor((W - (cols - 1) * OV_GAP) / cols);
+    const spare = avail - (rows - 1) * OV_GAP;
+    const pocketH = own ? Math.max(OV_MIN_H, Math.min(86, spare - rows * OV_MIN_H - OV_GAP)) : 0;
+    const boxH = Math.max(OV_MIN_H, Math.min(96, Math.floor((spare - (own ? pocketH + OV_GAP : 0)) / Math.max(1, rows))));
+    const boxes = new Map();
+    ovOrder(blocks, cols).forEach((row, y) => row.forEach((b, x) => boxes.set(b.id, { x: x * (boxW + OV_GAP), y: y * (boxH + OV_GAP), w: boxW, h: boxH })));
+    let H = rows * (boxH + OV_GAP) - OV_GAP;
     if (ov.pocket) {
-      const ph = ov.pocket.box?.h || Math.round(L.boxH * 1.6);
-      boxes.set(ov.pocket.id, { x: 0, y: H + L.gap, w: W, h: ph });
-      H += L.gap + ph;
+      if (own) {
+        boxes.set(ov.pocket.id, { x: 0, y: H + OV_GAP, w: W, h: pocketH });
+        H += OV_GAP + pocketH;
+      } else {
+        const x = (cols - rest) * (boxW + OV_GAP);
+        boxes.set(ov.pocket.id, { x, y: H - boxH, w: cols * (boxW + OV_GAP) - OV_GAP - x, h: boxH });
+      }
     }
     return { cols, W, H, boxes };
   }
 
-  // 置中在目前板塊；接近上下緣時貼齊，不留大片空白
+  // 板塊名最多兩行，放得下幾個字依格寬決定（字級 12px）。
+  function ovWrap(text, width) {
+    const per = Math.max(3, Math.floor((width - 8) / 12.2));
+    const chars = [...String(text)];
+    if (chars.length <= per) return [chars.join('')];
+    const first = chars.slice(0, per).join('');
+    const rest = chars.slice(per);
+    return [first, rest.length <= per ? rest.join('') : `${rest.slice(0, per - 1).join('')}…`];
+  }
+
+  // 目前板塊置中；整張放得下時全部可見。
   function ovCenter() {
     const g = ovGeom();
     const box = g.boxes.get(M.zone);
     const vh = M.h / M.scale;
-    const top = -12;
-    const bottom = g.H + 12;
+    const top = -4;
+    const bottom = g.H + 4;
     M.cx = g.W / 2;
     M.cy = bottom - top <= vh ? (top + bottom) / 2 : clamp(box ? box.y + box.h / 2 : top, top + vh / 2, bottom - vh / 2);
   }
@@ -2182,24 +2226,35 @@
   function overviewSvg() {
     const ov = M.overviewData;
     const g = ovGeom();
-    M.ovCols = g.cols;
+    M.ovKey = ovKey();
     const root = sv('g', { class: 'ov-map' });
+    const mid = (id) => { const b = g.boxes.get(id); return b ? [b.x + b.w / 2, b.y + b.h / 2] : null; };
+    for (const l of arr(ov.links)) {
+      const a = mid(l.a);
+      const b = mid(l.b);
+      if (a && b) root.append(sv('line', { class: `ov-link${l.walk ? ' walk' : ' portal'}`, x1: a[0], y1: a[1], x2: b[0], y2: b[1] }));
+    }
     for (const b of arr(ov.blocks)) {
       const box = g.boxes.get(b.id);
       const cur = b.id === M.zone;
-      const dots = arr(ov.rooms).filter((r) => r.zone === b.id).map((r) => {
+      const lines = ovWrap(b.short || b.name, box.w);
+      const top = 15 + lines.length * 14;
+      const dots = box.h - top > 22 ? arr(ov.rooms).filter((r) => r.zone === b.id).map((r) => {
         const here = String(r.id) === S.roomId;
         return sv('circle', {
           class: `ov-dot${cur ? ' cur' : ''}${here ? ' here' : ''}`,
-          cx: box.x + 14 + (Number(r.u) || 0) * (box.w - 28), cy: box.y + 56 + (Number(r.v) || 0) * (box.h - 68), r: here ? 6 : 3.2,
+          cx: box.x + 8 + (Number(r.u) || 0) * (box.w - 16), cy: box.y + top + 8 + (1 - (Number(r.v) || 0)) * (box.h - top - 16), r: here ? 4 : 2,
         });
-      });
-      root.append(sv('g', { class: 'ov-hit', 'data-ov': b.id },
+      }) : [];
+      root.append(sv('g', {
+        class: 'ov-hit', 'data-ov': b.id, tabindex: '0', role: 'button',
+        'aria-label': `${b.name}（${b.levels}・${b.roomCount} 房）${cur ? '，你在這裡' : ''}`,
+      },
         sv('title', null, `${b.name}（${b.levels}・${b.roomCount} 房）`),
-        sv('rect', { class: `ov-block ov-k${b.index % 8}${cur ? ' cur' : ''}${M.ovSel === b.id ? ' sel' : ''}`, x: box.x, y: box.y, width: box.w, height: box.h, rx: 12 }),
+        sv('rect', { class: `ov-block ov-k${b.index % 8}${cur ? ' cur' : ''}${M.ovSel === b.id ? ' sel' : ''}`, x: box.x, y: box.y, width: box.w, height: box.h, rx: 8 }),
         dots,
-        sv('text', { class: `ov-block-name${cur ? ' cur' : ''}`, x: box.x + 10, y: box.y + 24 }, ovText(b.short || b.name, 10)),
-        sv('text', { class: 'ov-block-sub', x: box.x + 10, y: box.y + 42 }, `${b.levels}・${b.roomCount}房`)));
+        lines.map((text, i) => sv('text', { class: `ov-block-name${cur ? ' cur' : ''}`, x: box.x + 5, y: box.y + 15 + i * 14 }, text)),
+        sv('text', { class: 'ov-block-sub', x: box.x + 5, y: box.y + 15 + lines.length * 14 }, box.w >= 100 ? `${b.levels}・${b.roomCount}房` : b.levels)));
     }
     if (ov.pocket) root.append(pocketSvg(ov.pocket, g.boxes.get(ov.pocket.id)));
     svg.replaceChildren(root);
@@ -2209,7 +2264,7 @@
   // 隨身空間：虛線框內畫出目前階級的房間平面圖
   function pocketSvg(pk, box) {
     const rooms = arr(pk.rooms);
-    const at = (r) => [box.x + 70 + (Number(r.u) || 0) * (box.w - 140), box.y + 66 + (Number(r.v) || 0) * (box.h - 98)];
+    const at = (r) => [box.x + 40 + (Number(r.u) || 0) * (box.w - 80), box.y + 44 + (Number(r.v) || 0) * (box.h - 62)];
     const byId = new Map(rooms.map((r) => [r.id, r]));
     const links = [];
     for (const r of rooms) {
@@ -2222,19 +2277,18 @@
       }
     }
     const note = pk.inPocket ? '你在這裡' : pk.stage > 0 ? '點一下進入' : pk.canOpen ? '點一下開闢' : 'L20 練氣初期可開闢';
-    return sv('g', { class: 'ov-hit', 'data-ov': pk.id },
+    return sv('g', { class: 'ov-hit', 'data-ov': pk.id, tabindex: '0', role: 'button', 'aria-label': `${pk.name}・${pk.stageName}，${note}` },
       sv('title', null, `${pk.name}（${pk.stageName}）`),
       sv('rect', { class: `ov-pocket${pk.id === M.zone ? ' cur' : ''}`, x: box.x, y: box.y, width: box.w, height: box.h, rx: 12 }),
-      sv('text', { class: `ov-block-name${pk.id === M.zone ? ' cur' : ''}`, x: box.x + 10, y: box.y + 24 }, `${pk.name}・${pk.stageName}`),
-      sv('text', { class: 'ov-block-sub', x: box.x + 10, y: box.y + 42 }, note),
-      links,
-      rooms.map((r) => {
+      sv('text', { class: `ov-block-name${pk.id === M.zone ? ' cur' : ''}`, x: box.x + 5, y: box.y + 15 }, ovText(`${pk.name}・${pk.stageName}`, Math.max(4, Math.floor((box.w - 8) / 12.2)))),
+      sv('text', { class: 'ov-block-sub', x: box.x + 5, y: box.y + 29 }, ovText(note, Math.max(4, Math.floor((box.w - 8) / 11.2)))),
+      box.h < 70 ? null : [links, rooms.map((r) => {
         const [x, y] = at(r);
         return [
-          sv('circle', { class: `ov-pk-room${r.current ? ' cur' : ''}`, cx: x, cy: y, r: r.current ? 7 : 5 }),
-          sv('text', { class: 'ov-pk-label', x, y: y + 18 }, ovText(String(r.name).split('・')[0], 7)),
+          sv('circle', { class: `ov-pk-room${r.current ? ' cur' : ''}`, cx: x, cy: y, r: r.current ? 5 : 3.5 }),
+          sv('text', { class: 'ov-pk-label', x, y: y + 14 }, ovText(String(r.name).split('・')[0], 7)),
         ];
-      }));
+      })]);
   }
 
   function mapRender() {
@@ -2243,7 +2297,10 @@
     const zi = M.floors.indexOf(M.viewZ);
     const overviewOn = !!(d && M.overview && M.overviewData);
     $('#map-empty').hidden = !!d;
-    $('#map-name').textContent = d ? overviewOn ? M.overviewData.title || '板塊總覽圖' : d.name || d.zone || '地圖' : '地圖';
+    $('#map-name').textContent = d ? overviewOn ? M.overviewData.title || '板塊總覽圖' : `${d.name || d.zone || '地圖'}${M.preview ? '（預覽，按 ◎ 返回）' : ''}` : '地圖';
+    $('#map-wrap').classList.toggle('ov', overviewOn);
+    $('#tp-map').classList.toggle('ov', overviewOn);
+    svg.setAttribute('role', overviewOn ? 'group' : 'img');
     $('#map-floor').textContent = overviewOn ? `・${M.overviewData.blocks.length} 大板塊・${M.overviewData.rooms.length} 房` : d && multi ? `・${floorName(M.viewZ)}` : '';
     $('#map-zup').hidden = !multi || overviewOn;
     $('#map-zdown').hidden = !multi || overviewOn;
@@ -2375,6 +2432,8 @@
 
   // 移動了：跟著換樓層、置中
   function mapOnMove() {
+    // 正在預覽別區時走動了：換回目前所在的地圖。
+    if (M.preview) { M.preview = false; sendQuiet('ui map'); }
     const cur = M.byId.get(S.roomId);
     if (cur) M.viewZ = zOf(cur);
     if (!tabShown('map')) {
@@ -2415,7 +2474,12 @@
     M.ovSel = id;
     overviewSvg();
     const names = arr(ov.rooms).filter((r) => r.zone === id).slice(0, 6).map((r) => r.name);
-    openPop(svg.querySelector(`[data-ov="${id}"]`), `${b.name}（${b.levels}）`, [['知道了', null, 'cancel']], `${b.roomCount} 房：${names.join('、')}${b.roomCount > names.length ? '…' : ''}`);
+    // 走不走得到由 travel 說明（戰鬥中、位面不通、危險路線都會回覆原因）。
+    openPop(svg.querySelector(`[data-ov="${id}"]`), `${b.name}（${b.levels}）`, [
+      ['前往', `travel ${b.entry}`, 'walk'],
+      ['查看該區地圖', `ui map ${id}`, 'quiet'],
+      ['取消', null, 'cancel'],
+    ], `${b.roomCount} 房：${names.join('、')}${b.roomCount > names.length ? '…' : ''}`);
   }
 
   function mapTap(g) {
@@ -2452,6 +2516,7 @@
   $('#map-zup').addEventListener('click', () => mapFloor(1));
   $('#map-zdown').addEventListener('click', () => mapFloor(-1));
   $('#map-center').addEventListener('click', () => {
+    if (M.preview) { sendQuiet('ui map'); return; }
     const cur = M.byId.get(S.roomId);
     if (cur && zOf(cur) !== M.viewZ) {
       M.viewZ = zOf(cur);
@@ -2472,6 +2537,15 @@
     M.fitPending = true;
     mapRender();
     mapFit();
+  });
+
+  // M-06：總覽圖的板塊可用 Tab 移動、Enter 或空白鍵開啟。
+  svg.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const g = e.target.closest?.('[data-ov]');
+    if (!g) return;
+    e.preventDefault();
+    overviewTap(g, g.getAttribute('data-ov'));
   });
 
   // 拖曳平移、雙指縮放；沒移動就是點選
@@ -2531,7 +2605,7 @@
   if (window.ResizeObserver) {
     new ResizeObserver(() => {
       if (!mapMeasure()) return;
-      if (M.overview && M.overviewData && ovCols() !== M.ovCols) M.fitPending = true;
+      if (M.overview && M.overviewData && ovKey() !== M.ovKey) M.fitPending = true;
       if (M.fitPending) mapFit();
       else mapView();
     }).observe(svg);

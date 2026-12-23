@@ -685,14 +685,32 @@ export default {
       };
       const short = kind === 'lingjie' ? (LINGJIE_OVERVIEW_LABELS[z.id] || b.name) : b.name;
       const box = { x: (index % cols) * (boxW + gap), y: Math.floor(index / cols) * (boxH + gap), w: boxW, h: boxH };
-      blocks.push({ id: z.id, index: index++, name: b.name, short, levels: b.levels, roomCount: list.length, bounds, box });
+      // M-06：依原作方位排格，並給「前往」用的入口房（優先安全房或傳送房）。
+      const c = b.center || b.coords || [0, 0];
+      const gate = list.find((r) => r.has?.('safe') && (r.portals || []).length) || list.find((r) => r.has?.('safe')) || list[0];
+      blocks.push({ id: z.id, index: index++, name: b.name, short, levels: b.levels, roomCount: list.length, bounds, box, center: [Number(c[0]) || 0, Number(c[1]) || 0], entry: gate.name });
       const us = rankScale(list.map((r) => Number(r.x)));
       const vs = rankScale(list.map((r) => Number(r.y)));
       for (const r of list) rooms.push({ id: r.id, zone: r.id.split('/')[0], name: r.name, x: r.x, y: r.y, z: r.z || 0, u: us.get(Number(r.x)), v: vs.get(Number(r.y)) });
     }
     if (!blocks.length) return null;
     const title = SANJIE_OVERVIEW_TITLES[kind] || '板塊總覽圖';
-    const data = { title, kind, blocks, rooms, layout: { ...OVERVIEW_LAYOUT } };
+    // 板塊之間的步行邊界與傳送連線。
+    const ids = new Set(blocks.map((b) => b.id));
+    const links = new Map();
+    const link = (a, b, key) => {
+      if (a === b || !ids.has(a) || !ids.has(b)) return;
+      const id = [a, b].sort().join('|');
+      if (!links.has(id)) links.set(id, { a: id.split('|')[0], b: id.split('|')[1], walk: false, portal: false });
+      links.get(id)[key] = true;
+    };
+    for (const b of blocks) {
+      for (const r of w.zones.get(b.id).rooms) {
+        for (const to of Object.values(r.exits || {})) link(b.id, w.room(to)?.zone, 'walk');
+        for (const po of r.portals || []) link(b.id, w.room(po.to)?.zone, 'portal');
+      }
+    }
+    const data = { title, kind, blocks, rooms, links: [...links.values()], layout: { ...OVERVIEW_LAYOUT } };
     return this.withPocket(data, player);
   },
   lingjieOverview(player = null) { return this.overviewBlocks('lingjie', player); },

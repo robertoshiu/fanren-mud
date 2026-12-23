@@ -145,7 +145,8 @@ actions 與對應指令（客戶端照這張表組指令）：
 {
   title: '人界總覽圖', kind: 'renjie',
   layout: { cols: 3, boxW: 200, boxH: 132, gap: 24 }, size: { w: 648, h: 991 },
-  blocks: [{ id, index, name, short, levels, roomCount, bounds, box: { x, y, w, h } }],
+  blocks: [{ id, index, name, short, levels, roomCount, bounds, box: { x, y, w, h }, center: [x, y], entry }],
+  links: [{ a: blockId, b: blockId, walk: bool, portal: bool }],
   rooms: [{ id, zone, name, x, y, z, u, v }],
   pocket: { id: 'w-pocket-space', name: '隨身空間', stage, stageName, inPocket, canOpen, box,
     rooms: [{ id, localId, name, u, v, current, exits }] },
@@ -155,6 +156,9 @@ actions 與對應指令（客戶端照這張表組指令）：
 - 板塊排成固定大小的格子；`u`、`v`（0..1）是房間在板塊內的相對位置（保留方位與先後，壓掉大段空白）。`x`、`y` 是全局座標，不要直接拿來畫總覽。
 - `layout`／`box` 是預設 3 欄；client 可依畫面寬度改欄數。
 - `pocket` 是獨立的虛線區塊，不算在 `blocks` 裡。
+- `center` 是原作方位（北為 +y），client 依此排格；格子大小與欄數由 client 依地圖區實際尺寸決定，字級固定不靠縮放。
+- `entry` 是「前往」用的房名（送 `travel <entry>`，走不到時由 travel 說明原因）。
+- 「查看該區地圖」送隱藏指令 `ui map <zoneId>`，回一份該區的 `map` 資料並帶 `preview: true`；`ui map` 回到目前所在區。
 
 ### 隨身空間
 
