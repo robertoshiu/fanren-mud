@@ -71,7 +71,7 @@ const ART_SPECS = [
   // 16. 天道盟（rj-tiandao）
   ['rj-haoran-zhengqi-jue', '浩然正氣訣', 'force', 'rj-tiandao', '浩然納氣', '正氣護體', '天道盟正統心法《浩然正氣訣》，養天地浩然之氣，百邪難侵。'],
   ['rj-tianluo-zhengong', '天羅真功', 'spells', 'rj-tiandao', '天羅靈網', '正道禁法', '天道盟萬法門秘傳《天羅真功》，結天羅靈網困鎖強敵與法寶。'],
-  ['rj-zhengdao-fumo-yin', '正道伏魔印', 'unarmed', 'rj-tiandao', '伏魔掌印', '浩然鎮邪', '天道盟近身印法《正道伏魔印》，掌力剛猛如金剛伏魔，正氣所至邪祟自避。'],
+  ['rj-zhengdao-fumo-yin', '正道伏魔印', 'spells', 'rj-tiandao', '伏魔掌印', '浩然鎮邪', '天道盟正統印法《正道伏魔印》，印光剛猛如金剛伏魔，正氣所至邪祟自避。'],
   ['rj-mingwang-jue', '明王訣', 'force', 'rj-tiandao', '明王鎮魔', '不動獅吼', '明王訣為佛門護道體修法，觀想明王法相鎮壓心魔，怒吼之下邪法自潰。'],
   // 17. 慕蘭法士部族（rj-mulan）
   ['rj-roufeng-jue', '柔風訣', 'force', 'rj-mulan', '柔風運元', '朔風化勁', '慕蘭法士鎮派心法《柔風訣》，運氣如草原柔風綿綿無盡，兼利閃避騰挪。'],
@@ -80,7 +80,7 @@ const ART_SPECS = [
   // 18. 天星宮（rj-tianxing）——《元磁神光》已移歸元磁神山機緣事件
   ['rj-xinggong-yinling-jue', '星宮引靈訣', 'force', 'rj-tianxing', '星辰納靈', '引靈周天', '天星宮鎮派心法《星宮引靈訣》，引星辰潮汐入體，靈力醇厚綿長。'],
   ['rj-taiyang-jue', '泰陽訣', 'spells', 'rj-tianxing', '泰陽照海', '日華焚陣', '天星宮正統法術《泰陽訣》，引烈日陽華化法術轟擊，克制海淵陰邪。'],
-  ['rj-jinzhen-gong', '金真功', 'sword', 'rj-tianxing', '金真凝鋒', '星劍貫空', '天星宮秘傳劍修法《金真功》，凝銳金之氣成無匹劍鋒，破陣斬甲。'],
+  ['rj-jinzhen-gong', '金真功', 'spells', 'rj-tianxing', '金真凝鋒', '銳金貫空', '天星宮秘傳金系功法《金真功》，凝銳金之氣成無匹金芒，破陣斬甲。'],
   // 19. 逆星盟（rj-nixing）
   ['rj-liuji-zhenmo-gong', '六極真魔功', 'force', 'rj-nixing', '六極魔輪', '魔氣逆行', '逆星盟六道極聖鎮派心法《六極真魔功》，逆行六道魔氣、狠辣霸道。'],
   ['rj-tuotian-mogong', '托天魔功', 'unarmed', 'rj-nixing', '托天魔勁', '魔體搬山', '逆星盟魔道體修《托天魔功》，以魔氣鍛體、力可托天，肉身堅逾精鋼。'],
@@ -94,9 +94,10 @@ const ART_SPECS = [
   ['rj-tiandu-shihuo', '天都屍火', 'spells', 'rj-jiyin', '天都陰火', '屍火焚魂', '極陰島秘傳法術《天都屍火》，以極陰死氣催動慘綠鬼火，專灼修士神魂與護罩。'],
   ['rj-lihun-shu', '離魂術', 'spells', 'rj-jiyin', '陰風離魂', '攝魄奪神', '極陰島陰毒法術《離魂術》，強震對手魂魄使其暫時失神。'],
   // 22. 裂風妖島（rj-liefeng）
-  ['rj-jifeng-jiubian', '疾風九變', 'force', 'rj-liefeng', '疾風納元', '九變御風', '裂風妖島鎮派內功《疾風九變》，靈力隨風勢九度變換，迅疾難測。'],
+  ['rj-liefeng-yaodian', '裂風妖典', 'force', 'rj-liefeng', '裂風納元', '妖風護體', '裂風妖島鎮派內功《裂風妖典》，引暴烈海風入體淬鍊妖元，奠定疾風遁術根基。'],
+  ['rj-jifeng-jiubian', '疾風九變', 'dodge', 'rj-liefeng', '疾風掠影', '九變御風', '裂風妖島鎮派身法《疾風九變》，遁速隨風勢九度變換，迅疾難測。'],
   ['rj-xueying-dun', '血影遁', 'dodge', 'rj-liefeng', '血影瞬閃', '化血疾遁', '裂風妖島血影遁法，身化血影破空疾遁，轉瞬數百丈。'],
-  ['rj-nifeng-shu', '匿風術', 'spells', 'rj-liefeng', '匿跡乘風', '風隱潛行', '裂風妖島隱匿法術《匿風術》，將氣息融於海風之中，偷襲脫身皆妙。'],
+  ['rj-nifeng-shu', '匿風術', 'dodge', 'rj-liefeng', '匿跡乘風', '風隱潛行', '裂風妖島隱匿遁術《匿風術》，將氣息融於海風之中，偷襲脫身皆妙。'],
   // 23. 陰羅宗（rj-yinluo）——五子同心魔維持 deploy 獨立實體槽
   ['rj-tiansha-zhenmo-gong', '天剎真魔功', 'force', 'rj-yinluo', '天剎魔元', '煞血凝體', '陰羅宗鎮派魔典《天剎真魔功》，聚天地煞氣入魔元，威震大晉魔道。'],
   ['rj-xueluo-zhao', '血羅罩', 'spells', 'rj-yinluo', '血羅成罩', '血光反震', '陰羅宗護身法術《血羅罩》，展開厚重血色光罩，硬抗法寶猛擊。'],
@@ -176,7 +177,7 @@ export const RENJIE_SECT_FORCE = Object.freeze({
   'rj-nixing': 'rj-liuji-zhenmo-gong',
   'rj-miaoyin': 'rj-miaoyin-qingxin-jue',
   'rj-jiyin': 'rj-xuanyin-jing',
-  'rj-liefeng': 'rj-jifeng-jiubian',
+  'rj-liefeng': 'rj-liefeng-yaodian',
   'rj-yinluo': 'rj-tiansha-zhenmo-gong',
   'rj-dayan': 'rj-dayan-jue',
   'rj-dajin-tianmo': 'rj-datianmo-gong',

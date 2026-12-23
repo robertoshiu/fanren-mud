@@ -33,7 +33,7 @@ test('純靈界世界 v2.2：三界 14／13／16 板塊（315＋246＋373＝934 
   assert.equal(w.protos.has('w-xiuzhen/jiemai-dian'), false, '不應有舊修真界地點／NPC');
   assert.equal(w.validate().length, 0, w.validate().join('\n'));
   const skillIds = Object.keys(w.content.skills);
-  assert.equal(skillIds.length, 280, 'v133 純靈界技能表＝基本功夫＋靈界藝術 103＋仙界藝術 61＋人界 26 派藝術 81');
+  assert.equal(skillIds.length, 283, 'v137 純靈界技能表＝v133 280 門＋裂風妖典／萬傀鎮仙陣／九尾天狐魅域術');
   for (const id of ['sword', 'force', 'qingyuan-jianjue', 'bixie-shenlei', 'fansheng-zhenmo', 'qingming-zhanmo-jian', 'yuanci-shenguang']) assert.ok(w.content.skills[id], `缺少 ${id}`);
   for (const id of ['wuzi-tongxinmo', 'wuxing-wanfa', 'yinlv-shenshi', 'xueling-dafa', 'huayi-shengong']) assert.equal(w.content.skills[id], undefined, `v2.5 純靈界不應帶入人界／他派藝術 ${id}`);
   for (const id of ['starlight-sword', 'knight-force', 'tianmo-dafa']) assert.equal(w.content.skills[id], undefined, `純靈界不應帶入 ${id}`);

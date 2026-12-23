@@ -180,6 +180,13 @@ export default {
     return ws.length ? [...new Set([...ws.map((x) => x.weapon.skill), 'unarmed'])] : [this.attackCat(l)];
   },
 
+  // 絕招可用類別（與普攻 attackCats 解耦）：
+  // 術法、內功、遁術／輕功、招架、拳腳永遠不受手持兵器限制，只要學會且達 minLevel 即可顯示與施放。
+  performCats(l) {
+    const ws = l.weapons?.() || [];
+    return [...new Set([...ws.map((x) => x.weapon.skill), 'spells', 'force', 'dodge', 'parry', 'unarmed'])];
+  },
+
   attackAction(l, cat, sp = this.pick(l, cat)) {
     const rng = this.world.rng;
     if (l.attackMsgs) return rng.pick(l.attackMsgs);
@@ -352,7 +359,7 @@ export default {
   // 給客戶端快捷列：能用的絕招與冷卻狀態
   performStatus(l) {
     return this.performsOf(l)
-      .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.attackCats(l).includes(pf.cat))
+      .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.performCats(l).includes(pf.cat))
       .map((pf) => ({
         key: pf.displayKey, legacyKey: pf.legacyKey, id: pf.id, skill: pf.skill, cat: pf.cat,
         name: pf.name, cost: pf.cost, wait: this.cooldownLeft(l, pf), ok: l.neili >= pf.cost,

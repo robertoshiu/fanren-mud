@@ -373,6 +373,8 @@ export default {
     if (it.affixNames?.length) o.an = it.affixNames;
     if (it.plus) o.pl = it.plus;
     if (it.enchant) o.en = it.enchant;
+    if (it.locked) o.lk = 1;
+    if (it.temperFertilizer) o.tf = 1;
     return o;
   },
 
@@ -386,6 +388,8 @@ export default {
     if (d.an) it.affixNames = d.an;
     if (d.pl) it.plus = d.pl;
     if (d.en) it.enchant = d.en;
+    if (d.lk) it.locked = true;
+    if (d.tf) it.temperFertilizer = true;
     if (d.q || d.pl || d.an || d.en) this.rename(it);
     return it;
   },

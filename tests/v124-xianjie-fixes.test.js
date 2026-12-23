@@ -165,7 +165,7 @@ test('v124 仙界空板塊與稀疏板塊填充：黑風／冥寒／積鱗／北
 test('v124 仙界 56 門功法與 17 勢力接入技能／門派 daemon：skills.def 可查、功法分屬 17 勢力、17 家族入 FAMILIES／w.d.sect 且各有師尊可拜', () => {
   const w = pureWorld();
   installXianjieWorld(w);
-  assert.equal(XIANJIE_ART_IDS.length, 61, '61 門仙界功法（v133 補齊九元觀想經／萬竅空寂術／歲月天庭真經／逆轉真輪／大周天星元功）');
+  assert.equal(XIANJIE_ART_IDS.length, 63, '63 門仙界功法（v133 補齊 5 門＋v137 補齊聖傀門萬傀鎮仙陣／天狐魅域術）');
   for (const id of XIANJIE_ART_IDS) {
     const def = w.content.skills[id];
     assert.ok(def, `content.skills ${id}`);
@@ -175,8 +175,8 @@ test('v124 仙界 56 門功法與 17 勢力接入技能／門派 daemon：skills
     // skills daemon 目前無 get()；若上層新增則一併相容
     if (typeof w.d.skills.get === 'function') assert.equal(w.d.skills.get(id), def);
   }
-  const owners = new Set(XIANJIE_ART_IDS.map((id) => w.content.skills[id].owner));
-  assert.equal(owners.size, 17, '42 門功法分屬 17 仙界勢力');
+  const owners = new Set(XIANJIE_ART_IDS.map((id) => w.content.skills[id].owner).filter((o) => o && o.startsWith('xian-')));
+  assert.equal(owners.size, 17, '仙界功法分屬 17 仙界勢力（六翼寒煞斬歸靈寵 pet-liuyi）');
   // 仙界 17 家族已註冊進共用 FAMILIES 與 sect daemon（既有 API，未改 sect.js）
   assert.equal(Object.keys(XIANJIE_SECT_FAMILIES).length, 17);
   for (const [fid, fam] of Object.entries(XIANJIE_SECT_FAMILIES)) {

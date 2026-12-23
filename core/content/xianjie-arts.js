@@ -8,15 +8,15 @@ const FORCE_SPECS = [
   ['xiaobeidou-xingyuan-gong', '小北斗星元功', 'xian-lengyan', '北斗星元', '玄竅初開', '冷焰宗基礎煉體玄功，引北斗星力開啟玄竅，夜間與星穹地圖修煉速度 +40%。'],
   ['zhenyan-hualun-jing', '真言化輪經', 'xian-zhulong', '化輪真言', '時間緩流', '燭龍道時間法則心法，以真言凝化時間法輪。'],
   ['minghan-xuanbing-jue', '蒼流玄冰訣', 'xian-cangliu', '蒼流封天', '玄冰鎖脈', '蒼流宮寒冰法則心法，引冥寒玄冰之氣凍結法則與經脈。'],
-  ['fuling-xuansha-jianjue', '伏凌玄煞劍訣', 'xian-fuling', '玄煞劍氣', '冰鎖九幽', '伏凌宗寒煞劍道心法，劍氣中蘊玄煞與九幽寒鎖。'],
+  ['fuling-xuansha-jianjue', '伏凌玄煞經', 'xian-fuling', '玄煞凝元', '冰鎖九幽', '伏凌宗寒煞道統心法《伏凌玄煞經》，以玄煞仙元奠定皓月劍道根基。'],
   ['wankui-yushen-jue', '萬傀御神訣', 'xian-shengkui', '萬傀聽令', '御神傀陣', '聖傀門仙傀煉製與神識馭傀心法，可驅千傀合擊。'],
   ['wanqiao-kongji-shu', '萬竅空寂術', 'xian-wuchang', '萬竅斂息', '空寂無痕', '無常盟秘傳心法《萬竅空寂術》，斂閉周身仙竅氣息，隱匿暗殺根基。'],
-  ['jinyuan-fenguang-jianjue', '金源分光劍訣', 'xian-jinyuan', '分光劍氣', '金源三疊', '金源仙宮金系仙劍心法，一劍三分、專破傀儡甲冑。'],
+  ['jinyuan-fenguang-jianjue', '金源仙經', 'xian-jinyuan', '金源凝氣', '金源三疊', '金源仙宮金系核心心法《金源仙經》，為分光劍與破霄印之根本。'],
   ['zidian-xinjing', '紫電心經', 'xian-xiaoyao', '紫電蓄勢', '雷電歸元', '逍遙宮正統心法《紫電心經》，以紫電仙元催動流雲劍陣。'],
   ['tiansha-zhenyugong', '天煞鎮獄功', 'xian-xuancheng', '鎮獄玄煞', '玄煞晶脈', '玄城鎮派頂級煉體內功《天煞鎮獄功》，吞噬煞氣開啟玄竅。'],
   ['yingang-kongjian-jue', '銀罡空間訣', 'xian-shijia', '銀罡裂空', '聖魔空間斬', '石家空間法則秘傳，裂空切界、封鎖傳送。'],
   ['zhenling-wanxiang-shen', '真靈萬象身', 'xian-dahuang', '萬象真靈', '八荒鎮世吼', '大荒族真靈血脈覺醒之法，肉身化真靈萬象。'],
-  ['jiuwei-tianhu-meiyu', '九尾天狐魅域', 'xian-tianhu', '天狐魅域', '幻月迷魂', '天狐族幻魅法則心法，九尾展開成魅域惑敵神魂。'],
+  ['jiuwei-tianhu-meiyu', '九尾天狐真經', 'xian-tianhu', '天狐納魅', '幻月歸心', '天狐族根本心法《九尾天狐真經》，修煉魅惑仙元以展開天狐魅域。'],
   ['daxing-wuxing-huanshi-jue', '大五行幻世訣', 'xian-zhenyan', '五行時間', '真言寶輪', '真言門終極心法：合木火土金水五部時間真經，展開大羅級五行時間靈域。'],
   ['dongyi-kurong-jing', '東乙枯榮經', 'xian-zhenyan', '枯榮木陣', '東乙神木', '真言門大弟子木延所修木行時間真經，主生機掠奪與枯榮減益。'],
   ['duanshi-liuhuo-ji', '斷時流火集', 'xian-zhenyan', '斷時流火', '光陰燃爆', '二弟子奇摩子所修火行時間真經，燃燒光陰造成高爆發真傷。'],
@@ -43,11 +43,12 @@ const ART_SPECS = [
   // 伏凌宗
   ['jiuyou-bingsuo-zhen', '乾天伏凌陣', 'spells', 'xian-fuling', '乾天伏凌', '玄煞封陣', '伏凌宗鎮宗大陣《乾天伏凌陣》，寒煞化陣困鎖強敵。'],
   ['fuling-hansha-jian', '皓月劍訣', 'sword', 'xian-fuling', '皓月清輝', '寒月斬煞', '伏凌宗正統劍訣《皓月劍訣》，劍光如皓月當空、冷冽無匹。'],
-  // 聖傀門
+  // 聖傀門（歸位傀儡系本門神通；石空解二招移回魔域石家，六翼寒煞斬歸六翼霜蚣）
   ['qiankui-heji-zhen', '千傀合擊陣', 'spells', 'xian-shengkui', '千傀齊出', '傀陣絞殺', '聖傀門群傀合擊戰陣，傀愈多勢愈盛。'],
-  ['liuyi-hansha-zhan', '六翼寒煞斬', 'spells', 'xian-shengkui', '六翼寒煞', '極冰封域', '聖傀門進階神通：六翼齊振、寒煞封域。'],
-  ['xuantian-jinlei-po', '玄天金雷破', 'spells', 'xian-shengkui', '金雷破盾', '仙雷貫日', '魔君石空解專屬破局大招：金色仙雷破一切護罩。'],
-  ['shengmo-liekong-yin', '聖魔裂空印', 'spells', 'xian-shengkui', '裂空封印', '聖魔鎮空', '魔君石空解專屬封空印法。'],
+  ['shengkui-tiandi-zhen', '萬傀鎮仙陣', 'spells', 'xian-shengkui', '萬傀封天', '仙傀聯斬', '聖傀門鎮宗高階傀儡殺陣，催動仙傀結陣絞殺強敵。'],
+  ['liuyi-hansha-zhan', '六翼寒煞斬', 'spells', 'pet-liuyi', '六翼寒煞', '極冰封域', '六翼霜蚣本命神通：六翼齊振、寒煞封域。'],
+  ['xuantian-jinlei-po', '玄天金雷破', 'spells', 'xian-shijia', '金雷破盾', '仙雷貫日', '魔君石空解專屬破局大招：金色仙雷破一切護罩。'],
+  ['shengmo-liekong-yin', '聖魔裂空印', 'spells', 'xian-shijia', '裂空封印', '聖魔鎮空', '魔君石空解專屬封空印法。'],
   // 無常盟（wuchang-niying-bu 修正為 dodge！）
   ['wuchang-niying-bu', '無常匿影步', 'dodge', 'xian-wuchang', '匿影無蹤', '暗影瞬閃', '無常盟暗殺身法《無常匿影步》，隱去氣息與形跡，閃避遁走舉世無雙。'],
   ['jiuyou-suoming-ci', '九幽索命刺', 'sword', 'xian-wuchang', '九幽索命', '匿影追魂', '無常盟暗殺劍刺，專尋要害。'],
@@ -58,16 +59,17 @@ const ART_SPECS = [
   // 逍遙宮（xiaoyao-liuyun-jianzhen 修正為 sword！）
   ['xiaoyao-liuyun-jian', '逍遙流雲劍', 'sword', 'xian-xiaoyao', '流雲劍氣', '紫電流光', '逍遙宮流雲劍法，劍勢如雲。'],
   ['xiaoyao-liuyun-jianzhen', '逍遙流雲劍陣', 'sword', 'xian-xiaoyao', '流雲劍陣', '紫電連環', '逍遙宮鎮派劍陣《逍遙流雲劍陣》，劍勢如雲霞流轉。'],
-  // 玄城（xuansha-potian-zhua 修正為 unarmed！）
+  // 玄城（xuansha-potian-zhua／xuancheng-xuesha-dun 皆歸體修 unarmed！）
   ['xuansha-potian-zhua', '玄煞破天爪', 'unarmed', 'xian-xuancheng', '玄煞破天', '裂空煞爪', '玄城體修古法《玄煞破天爪》，以玄煞淬爪撕裂仙甲。'],
-  ['xuancheng-xuesha-dun', '玄城血煞盾', 'spells', 'xian-xuancheng', '血煞凝盾', '玄城鐵壁', '玄城體修血煞護盾，硬抗重擊。'],
-  // 石家（維持不變）
+  ['xuancheng-xuesha-dun', '玄城血煞盾', 'unarmed', 'xian-xuancheng', '血煞凝盾', '玄城鐵壁', '玄城體修血煞護盾，硬抗重擊。'],
+  // 石家（維持不變，並收回魔君石空解專屬二招）
   ['shengmo-liekong-zhan', '聖魔裂空斬', 'blade', 'xian-shijia', '裂空一斬', '聖魔分界', '石家空間魔功斬擊，無視防禦切開空間結界。'],
   ['yingang-liekong-zhang', '銀罡裂空掌', 'unarmed', 'xian-shijia', '裂空掌', '銀罡碎界', '石家銀罡裂空掌，掌裂虛空。'],
   // 大荒族（維持不變）
   ['bahuang-zhenshi-hou', '八荒鎮世吼', 'spells', 'xian-dahuang', '八荒震吼', '真靈鎮世', '大荒族真靈吼聲震懾群敵。'],
   ['zhenling-zhenhuang-quan', '真靈鎮荒拳', 'unarmed', 'xian-dahuang', '真靈鎮荒', '八荒崩山', '大荒族真靈鎮荒拳，拳鎮八荒。'],
   // 天狐族
+  ['jiuwei-tianhu-meiyu-shu', '九尾天狐魅域', 'spells', 'xian-tianhu', '天狐魅域', '幻月迷魂', '天狐族幻魅法則領域《九尾天狐魅域》，九尾展開成魅域惑敵神魂。'],
   ['qinghu-huanshen-zhen', '天狐迷靈大法', 'spells', 'xian-tianhu', '迷靈幻影', '九尾迷魂', '天狐族鎮族幻術《天狐迷靈大法》，惑亂敵人神識。'],
   ['tianhu-huanyue-wu', '天狐幻月舞', 'spells', 'xian-tianhu', '幻月迷蹤', '九尾攝魂', '天狐族幻月舞，惑敵神魂。'],
   // 真言門

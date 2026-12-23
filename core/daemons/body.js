@@ -330,7 +330,9 @@ const bodyDaemon = {
       p.tell?.(`{YEL}${msg}{NOR}\n`);
       return { ok: false, error: msg };
     }
-    // 找到可用的淬體材料：參數可指定，否則優先本聖地對應，其次背包中之淬體物。
+    // 三層防誤吃保護：① 硬性禁吃（已裝備／武器／防具／法寶／秘笈／任務／破境丹／傀儡靈寵素材／鎖定）
+    // ② 白名單專屬淬體耗材自動挑選（優先本聖地對應 → 最低階淬體耗材 → 靈石保底）
+    // ③ 高價稀缺耗材與白裝熔煉（temper melt <物> yes）強制二次確認
     const F = w.d.fanren;
     const pillNames = {
       'mortal-temper-powder': '凡階淬體藥散',
@@ -341,24 +343,140 @@ const bodyDaemon = {
       'thunder-crystal': '天雷晶',
       'xianyuan-shi-sui': '仙元石碎塊',
     };
-    const inv = (p.inv || []).filter((it) => it && (it.temperValue || it.temperTier !== undefined || it.bigu !== undefined || String(it.protoId || '').endsWith('/xianyuan-shi-sui')));
-    const want = String(materialArg || '').trim().toLowerCase();
-    const pickMaterial = () => {
-      if (want) return F?.findItemInInv?.(p, want) || inv.find((it) => (it.name || '').includes(want) || (it.protoId || '').toLowerCase().includes(want)) || null;
+    const WHITELIST_IDS = new Set(Object.keys(pillNames));
+    const RARE_IDS = new Set(['supreme-demon-blood', 'thunder-crystal', 'xianyuan-shi-sui']);
+    const idTail = (it) => String(it?.protoId || '').split('/').pop();
+    const isHardBlocked = (it) => {
+      if (!it) return '無效物品';
+      if (it.equipped) return `「${it.name}」正在裝備中`;
+      if (it.locked) return `「${it.name}」已鎖定（輸入 keep ${it.name} off 解除）`;
+      if (it.has?.('quest') || it.proto?.flags?.includes?.('quest')) return `「${it.name}」為任務／劇情物品`;
+      if (it.fabao || it.type === 'fabao' || it.proto?.fabao) return `「${it.name}」為法寶`;
+      if (it.weapon || it.armor || it.type === 'weapon' || it.type === 'armor') return `「${it.name}」為武器／防具`;
+      if (it.book || it.type === 'book' || /manual|yujian|玉簡|秘笈|秘籍|圖譜|秘卷/.test(`${it.protoId || ''} ${it.name || ''}`)) return `「${it.name}」為功法玉簡／秘笈`;
+      if (it.pill?.effect === 'realm' || /結金丹|降塵丹|化神丹|補天丹|凝嬰丹|破境/.test(it.name || '')) return `「${it.name}」為破境丹藥`;
+      if (/煉屍胚|lianshi-pei|煞妖丹|玄陰鬼火|玄陰煉屍|分魂玉簡|魔令|魔幡/.test(`${it.protoId || ''} ${it.name || ''}`)) return `「${it.name}」為傀儡／靈寵／化身進階素材`;
+      return null;
+    };
+    const isTemperWhitelist = (it) => {
+      if (!it || isHardBlocked(it)) return false;
+      const tail = idTail(it);
+      return WHITELIST_IDS.has(tail) || Number(it.temperValue) > 0 || it.temperTier !== null && it.temperTier !== undefined || it.bigu === true;
+    };
+    const isWhiteGear = (it) => it && !it.equipped && !it.locked && !it.has?.('quest') && !it.fabao && (it.weapon || it.armor) && (!it.quality || it.quality === 'common') && !it.plus;
+    const rawArg = String(materialArg || '').trim();
+    const parts = rawArg.split(/\s+/).filter(Boolean);
+    const confirmed = parts.length > 0 && /^(yes|y|確認|確定)$/i.test(parts[parts.length - 1]);
+    const cleanParts = confirmed ? parts.slice(0, -1) : parts;
+    // 子指令：temper mark <未裝備白裝>（標記／取消淬體肥料）
+    if (cleanParts[0] && /^(mark|fertilizer|肥料|標記)$/i.test(cleanParts[0])) {
+      const targetName = cleanParts.slice(1).join(' ');
+      if (!targetName) {
+        const msg = '用法：temper mark <未裝備白裝>（標記／取消作為淬體肥料，新獲得裝備預設安全不吃）。';
+        p.tell?.(`${msg}\n`);
+        return { ok: false, error: msg };
+      }
+      const it = F?.findItemInInv?.(p, targetName) || (p.inv || []).find((x) => (x?.name || '').includes(targetName));
+      if (!it) { const msg = `背包中找不到「${targetName}」。`; p.tell?.(`${msg}\n`); return { ok: false, error: msg }; }
+      if (!isWhiteGear(it)) {
+        const msg = `「${it.name}」不能標記為淬體肥料（僅限未裝備、未鎖定、非強化、普通品質之白裝）。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, error: msg };
+      }
+      it.temperFertilizer = !it.temperFertilizer;
+      const msg = it.temperFertilizer
+        ? `已將「${it.name}」標記為淬體肥料（下次無參數 temper 僅於無藥散時使用；亦可 temper melt ${it.name} yes）。`
+        : `已取消「${it.name}」的淬體肥料標記，恢復安全保護。`;
+      p.tell?.(`{CYN}${msg}{NOR}\n`);
+      return { ok: true, marked: it.temperFertilizer, item: it.name, msg };
+    }
+    // 子指令：temper melt <未裝備白裝> yes（明確熔煉白裝淬體，強制二次確認）
+    let meltMode = false;
+    let want = '';
+    if (cleanParts[0] && /^(melt|熔煉|熔)$/i.test(cleanParts[0])) {
+      meltMode = true;
+      want = cleanParts.slice(1).join(' ').toLowerCase();
+      if (!want) {
+        const msg = '用法：temper melt <未裝備白裝> yes';
+        p.tell?.(`${msg}\n`);
+        return { ok: false, error: msg };
+      }
+    } else {
+      want = cleanParts.join(' ').toLowerCase();
+    }
+    const inv = (p.inv || []).filter((it) => isTemperWhitelist(it));
+    const fertilizers = (p.inv || []).filter((it) => it?.temperFertilizer && isWhiteGear(it));
+    const tierOrder = (it) => {
+      const tail = idTail(it);
+      const idx = ['mortal-temper-powder', 'low-demon-blood', 'mid-demon-blood', 'high-demon-blood', 'supreme-demon-blood', 'thunder-crystal', 'xianyuan-shi-sui'].indexOf(tail);
+      if (idx >= 0) return idx;
+      if (Number.isFinite(Number(it?.temperTier))) return Number(it.temperTier);
+      return it?.bigu ? 1 : 2;
+    };
+    let mat = null;
+    if (meltMode) {
+      const target = F?.findItemInInv?.(p, want) || (p.inv || []).find((x) => (x?.name || '').toLowerCase().includes(want) || String(x?.protoId || '').toLowerCase().includes(want));
+      if (!target) { const msg = `背包中找不到「${want}」。`; p.tell?.(`${msg}\n`); return { ok: false, error: msg }; }
+      if (!isWhiteGear(target)) {
+        const msg = `不可熔煉：${target.name}（僅限未裝備、未鎖定、非強化、普通品質之武器／防具）。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, error: msg };
+      }
+      if (!confirmed) {
+        const msg = `【確認熔煉淬體】即將熔煉白裝「${target.name}」轉化淬體進度，無法復原。確認請輸入：temper melt ${target.name} yes`;
+        p.tell?.(`{HIY}${msg}{NOR}\n`);
+        return { ok: false, needConfirm: true, item: target.name, error: msg };
+      }
+      mat = target;
+    } else if (want) {
+      const found = F?.findItemInInv?.(p, want) || (p.inv || []).find((x) => (x?.name || '').toLowerCase().includes(want) || String(x?.protoId || '').toLowerCase().includes(want));
+      if (!found) {
+        const msg = `背包中找不到淬體材料「${want}」。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, error: msg };
+      }
+      const blockedReason = isHardBlocked(found);
+      if (blockedReason) {
+        const msg = `不可淬體：${blockedReason}。若要轉化多餘白裝，請先卸下後執行 temper melt <白裝名> yes。`;
+        p.tell?.(`{HIR}${msg}{NOR}\n`);
+        return { ok: false, blocked: true, error: msg };
+      }
+      if (!isTemperWhitelist(found)) {
+        const msg = `不可淬體：「${found.name}」不在淬體耗材白名單內（僅可使用凡階淬體藥散、妖血、天雷晶、仙元石碎塊、辟穀丹）。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, blocked: true, error: msg };
+      }
+      mat = found;
+    } else {
       if (site?.pill) {
         const preferred = inv.find((it) => it.protoId?.endsWith(`/${site.pill}`) || it.protoId === site.pill || it.name === pillNames[site.pill]);
-        if (preferred) return preferred;
+        if (preferred) mat = preferred;
       }
-      return inv[0] || null;
-    };
-    let mat = pickMaterial();
+      if (!mat && inv.length) {
+        // 先優先非稀缺的普通淬體耗材（最低階優先），以免默認自動吃掉天雷晶／頂階妖血／仙元石碎塊。
+        const normal = inv.filter((it) => !RARE_IDS.has(idTail(it))).sort((a, b) => tierOrder(a) - tierOrder(b));
+        const rare = inv.filter((it) => RARE_IDS.has(idTail(it))).sort((a, b) => tierOrder(a) - tierOrder(b));
+        mat = normal[0] || rare[0] || null;
+      }
+      if (!mat && fertilizers.length) mat = fertilizers[0];
+    }
     const fallbackCost = Math.max(10, Math.round(20 + b.tiLevel * 0.05));
     let materialUsed = null;
     let value = 0;
+    if (mat && !meltMode && RARE_IDS.has(idTail(mat)) && !confirmed) {
+      const msg = `【高階耗材確認】即將消耗稀缺材料「${mat.name} ×1」淬體。確認請輸入：temper yes（或 temper ${mat.name} yes）。`;
+      p.tell?.(`{HIY}${msg}{NOR}\n`);
+      return { ok: false, needConfirm: true, item: mat.name, error: msg };
+    }
     if (mat) {
-      value = Number(mat.temperValue) || (mat.bigu ? 8 : 0) || (String(mat.protoId || '').endsWith('/xianyuan-shi-sui') ? 16 : 0) || 10;
-      materialUsed = mat.name || mat.protoId;
+      const usedProto = mat.protoId;
+      const usedName = mat.name || mat.protoId;
+      value = meltMode || mat.temperFertilizer
+        ? Math.max(4, Math.min(10, Math.round((Number(mat.value) || 20) / 25)))
+        : (Number(mat.temperValue) || (mat.bigu ? 8 : 0) || (idTail(mat) === 'xianyuan-shi-sui' ? 16 : 0) || 10);
       mat.moveTo?.(null);
+      const remain = (p.inv || []).filter((it) => it && it.protoId === usedProto).length;
+      materialUsed = `【${usedName} ×1】（剩餘 ${remain} 份）`;
     } else if (p.gold >= fallbackCost) {
       p.gold -= fallbackCost;
       value = 10;
@@ -390,7 +508,7 @@ const bodyDaemon = {
     }
     const main = this.syncMain(p);
     const after = this.stage(p);
-    const msg = `你在${site?.name || room.name}以${materialUsed}淬體：體修 L${before} → L${b.tiLevel}（+${gain}）${lingchao > 1 ? '（靈潮加成 +30%）' : ''}，境界【${after.name}】，主等級 L${main} 不變（體修獨立鍛鍊，不再覆寫主等級）。${fabaoNote}`;
+    const msg = `你在${site?.name || room.name}消耗${materialUsed}淬體：體修 L${before} → L${b.tiLevel}（+${gain}）${lingchao > 1 ? '（靈潮加成 +30%）' : ''}，境界【${after.name}】，主等級 L${main} 不變（體修獨立鍛鍊，不再覆寫主等級）。${fabaoNote}`;
     p.tell?.(`{HIG}${msg}{NOR}\n`);
     w.d.login?.sendVitals?.(p);
     return { ok: true, gain, from: before, to: b.tiLevel, tiLevel: b.tiLevel, mainLevel: main, stage: after.name, material: materialUsed, fabaoTempered: !!fabaoNote, msg };

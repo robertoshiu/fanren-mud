@@ -10,7 +10,7 @@ export default [
     },
   },
   {
-    name: 'temper', aliases: ['淬體', '淬体', '煉體', '炼体'], free: false, usage: 'temper [藥散|妖血]', help: '在八大淬體聖地消耗凡階淬體藥散、妖血、天雷晶或靈石淬鍊肉身；體修等級獨立成長，不再覆寫主等級（主等級＝法修／主戰力等級）。',
+    name: 'temper', aliases: ['淬體', '淬体', '煉體', '炼体'], free: false, usage: 'temper [藥散|妖血|yes|melt <白裝> yes|mark <白裝>]', help: '在淬體聖地消耗白名單專屬淬體耗材（凡階淬體藥散、妖血、辟穀丹）或靈石淬鍊肉身；裝備／法寶／秘笈／任務物品與已鎖定物品（keep）硬性禁吃，稀缺高階耗材與白裝熔煉需加 yes 二次確認。',
     fn(me, arg, w) {
       w.d.body?.temper(me, arg || '');
     },

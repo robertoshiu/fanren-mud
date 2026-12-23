@@ -150,15 +150,15 @@ button:disabled { opacity: 0.28; cursor: default; }
 .inv-tabs button.on { color: var(--gold); border-color: var(--gold2); font-weight: 600; }
 .perform-chips {
   display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
-  max-height: 112px; overflow-y: auto; padding: 2px 4px 2px 0;
+  max-height: 140px; overflow-y: auto; padding: 2px 4px 2px 0;
   scrollbar-width: thin; scrollbar-color: var(--gold2) #120d16;
 }
 .perform-chips::-webkit-scrollbar { width: 6px; display: block; }
 .perform-chips::-webkit-scrollbar-track { background: #120d16; border-radius: 3px; }
 .perform-chips::-webkit-scrollbar-thumb { background: var(--gold2); border-radius: 3px; }
 .perform-chips button {
-  color: var(--gold); border-radius: 8px; padding: 6px 10px; font-size: 13px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  color: var(--gold); border-radius: 8px; padding: 6px 12px; font-size: 13px;
+  white-space: nowrap; flex: 0 0 auto; width: auto; min-width: fit-content;
 }
 .perform-chips button.cd { color: var(--dim); opacity: 0.72; }
 .perform-chips button.ready { border-color: rgba(230, 195, 106, 0.5); }
@@ -169,7 +169,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 .perform-tabs button .cnt { opacity: 0.65; font-size: 11px; }
 @media (min-width: 1024px) {
   .perform-chips {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    display: flex; flex-wrap: wrap; gap: 6px;
   }
 }
 
@@ -23536,10 +23536,10 @@ const INHERITED_SOURCE = {
   'qingyuan-jianjue': { name: '青元劍訣', cat: 'sword', moves: ['青元劍氣', '青元劍潮'], desc: '青元宮（韓立一脈）鎮派劍訣，以青元靈氣馭劍，劍光如青虹貫日。' },
   'bixie-shenlei': { name: '辟邪神雷', cat: 'spells', moves: ['辟邪雷動', '九天神雷'], desc: '傳聞可斬妖除魔的至陽神雷，雷光過處妖邪盡滅；靈界只由青元宮一脈繼承。' },
   'dageng-jianzhen': { name: '大庚劍陣', cat: 'sword', moves: ['大庚劍網', '萬劍誅魔'], desc: '青元宮以庚金劍氣布成的殺陣，萬劍齊發、無堅不摧；不再配給古劍門外的其他勢力。' },
-  'taiyi-chunyang': { name: '太一純陽訣', cat: 'unarmed', moves: ['純陽貫日', '太一焚天'], desc: '靈界太一門至陽神功，掌力如烈日當空，邪祟辟易。' },
-  'hansui-xuanbing': { name: '寒髓玄冰訣', cat: 'sword', moves: ['玄冰封天', '寒髓貫脈'], desc: '靈界小極宮極寒劍訣，劍鋒未至，寒氣已凍徹骨髓。' },
-  'dayan-jue': { name: '大衍決', cat: 'spells', moves: ['大衍天機', '千竹傀儡陣'], desc: '靈界大衍神宗推演天機的奇功，算盡對手出手，傀儡如林。' },
-  'fansheng-zhenmo': { name: '梵聖真魔功', cat: 'spells', moves: ['梵聖真魔', '天魔降世'], desc: '靈界天魔宗鎮派魔功，梵聖魔光普照，眾生皆入魔障；不外傳涅槃、血骨或元魘。' },
+  'taiyi-chunyang': { name: '太一純陽訣', cat: 'spells', moves: ['純陽貫日', '太一焚天'], desc: '靈界太一門至陽神通，純陽法光如烈日當空，邪祟辟易。' },
+  'hansui-xuanbing': { name: '寒髓玄冰訣', cat: 'spells', moves: ['玄冰封天', '寒髓貫脈'], desc: '靈界小極宮極寒冰系法術，寒氣凝髓而出，未至已凍徹骨髓。' },
+  'dayan-jue': { name: '大衍決', cat: 'force', moves: ['大衍天機', '千竹傀儡陣'], desc: '靈界大衍神宗推演天機的根本心法，算盡對手出手，神識禦傀如林。' },
+  'fansheng-zhenmo': { name: '梵聖真魔功', cat: 'force', moves: ['梵聖真魔', '天魔降世'], desc: '靈界天魔宗鎮派煉體核心心法，梵聖魔光淬體生威；不外傳涅槃、血骨或元魘。' },
 };
 
 // [id, 名稱, 類別, 歸屬, 招式1, 招式2, 描述, 絕招1, 絕招2]
@@ -23576,15 +23576,15 @@ const ART_SPECS = [
   ['tianling-huaxing-jue', '天靈化形訣', 'spells', 'lj-tianling', '冰鳳化形', '天靈變', '天靈妖族聖殿以真靈血脈化形的根本功法，人形獸態隨心轉換。'],
   ['yaosheng-lingyu', '妖聖靈域', 'spells', 'lj-tianling', '萬妖聖域', '妖聖鎮靈', '天靈聖殿展開的妖聖靈域，域中妖族靈力大盛、外敵受制。'],
   // 天鵬聖族：收回青元劍訣、大庚劍陣、元磁神光
-  ['fenglei-yuren', '風雷羽刃', 'sword', 'lj-tianpeng', '風雷羽刃斬', '羽刃風雷', '天鵬聖族以本命鵬羽化刃、挟風雷之勢斬出的劍羽之術。'],
+  ['fenglei-yuren', '風雷羽刃', 'spells', 'lj-tianpeng', '風雷羽刃斬', '羽刃風雷', '天鵬聖族以本命鵬羽化刃、挟風雷之勢催動的妖族風雷神通。'],
   ['tianpeng-liekong-zhua', '天鵬裂空爪', 'unarmed', 'lj-tianpeng', '鯤鵬裂空', '鵬爪撕天', '天鵬聖族以金翅震裂長空的近身爪法，速度奇快而力道凌厲。'],
-  ['kunpeng-fenglei-dun', '鯤鵬風雷遁', 'spells', 'lj-tianpeng', '風雷遁影', '鯤鵬摶風', '天鵬聖族效鯤鵬摶風、借風雷之力遁走或逼近的極速之術。'],
+  ['kunpeng-fenglei-dun', '鯤鵬風雷遁', 'dodge', 'lj-tianpeng', '風雷遁影', '鯤鵬摶風', '天鵬聖族效鯤鵬摶風、借風雷之力遁走或逼近的極速身法遁術。'],
   // 五光聖族
   ['wuse-kongque-shenguang', '五色孔雀神光', 'spells', 'lj-wuguang', '五色刷落', '孔雀開屏', '五光聖族以五色孔雀真血催動的神光，五行流轉、刷落萬法。'],
   ['wuguang-pofa-yin', '五光破法印', 'spells', 'lj-wuguang', '破法鎮靈', '五光封印', '五光聖族以五色靈光結成的破法印，專破敵方法術護盾與靈光。'],
   // 雷鳴天雷宗：收回辟邪神雷、五行萬法決
   ['jiutian-zixiao-leifa', '九天紫霄雷法', 'spells', 'lj-tianlei', '紫霄神雷', '九霄雷獄', '天雷宗引九天紫霄雷霆入體化法的雷修絕學，雷光煌煌、震懾邪魔。'],
-  ['tianlei-cuiti-jue', '天雷淬體訣', 'spells', 'lj-tianlei', '天雷淬骨', '雷劫洗髓', '天雷宗以雷霆淬鍊肉身與經脈的體法雙修法門，雷靈根修來事半功倍。'],
+  ['tianlei-cuiti-jue', '天雷淬體訣', 'unarmed', 'lj-tianlei', '天雷淬骨', '雷劫洗髓', '天雷宗以雷霆淬鍊肉身與經脈的體修法門，雷靈根修來事半功倍。'],
   ['leiting-wanjun', '雷霆萬鈞', 'spells', 'lj-tianlei', '萬鈞落雷', '雷鳴九天', '天雷宗蓄勢而發的大範圍雷法，一擊落下如天劫臨世。'],
   // 人族聖島長老會：收回青元劍訣與辟邪神雷
   ['shengdao-zhenmo-yin', '聖島鎮魔印', 'spells', 'lj-shengdao', '鎮魔靈印', '聖島封魔', '聖島長老會護持人族道統的鎮魔印法，以浩然靈光鎮壓魔氣。'],
@@ -23615,14 +23615,14 @@ const ART_SPECS = [
   ['bahuang-zhenling-shou', '八荒真靈守印', 'spells', 'w-lingjie-wilds/bahuang-trial-guard', '真靈守護', '八荒鎮門印', '八荒試煉守衛代真靈王盟鎮守古路的印法，只守不攻而堅不可摧。'],
   ['moyu-xuanming-jue', '墨玉玄冥訣', 'spells', 'w-lingjie-wilds/moyu', '玄冥墨焰', '墨玉鎖魂', '墨玉以玄冥黑焰與墨玉寒氣修成的詭異功法，與元磁神光截然不同。'],
   ['liuqi-wanmu-jue', '柳岐萬木訣', 'spells', 'w-lingjie-wilds/liuqi', '萬柳困仙', '柳刃千重', '柳岐以萬年柳木妖身修出的木系妖術，柳枝化刃、生機不絕。'],
-  ['zhuyan-chiyan-jue', '朱厭赤炎訣', 'unarmed', 'w-lingjie-wilds/zhuya', '赤炎崩拳', '朱厭怒焰', '朱厭凶獸以赤炎妖氣催動的拳法，雙臂如火、近身爆烈。'],
+  ['zhuyan-chiyan-jue', '朱厭赤炎訣', 'spells', 'w-lingjie-wilds/zhuya', '赤炎崩拳', '朱厭怒焰', '朱厭凶獸以赤炎妖氣催動的火系神通，烈焰隨拳息爆烈焚敵。'],
   ['taowu-xiongsha-zhua', '檮杌凶煞爪', 'unarmed', 'w-lingjie-wilds/taowu', '凶煞撕天', '檮杌頑凶', '上古凶獸檮杌的凶煞爪法，煞氣逼人、以傷換傷而愈戰愈凶。'],
   ['lianjun-zhenmo-jian', '聯軍鎮魔劍', 'sword', 'w-lingjie-wilds/camp-commander', '聯軍討魔', '百族鎮魔劍', '人族、妖族與靈族聯軍統帥所修的堂堂劍陣，合諸族之力共鎮魔劫。'],
   ['moyu-ansha-jue', '魔域暗殺訣', 'spells', 'w-lingjie-mojie/moyu-guard', '暗影絕殺', '魔域隱殺', '魔域暗衛潛行於陰影中的刺殺魔功，不出手則已、出手必取要害。'],
   ['xiedao-pozhen-qian', '蟹道破陣鉗', 'unarmed', 'w-lingjie-mojie/xiedaoren', '破陣一鉗', '巨蟹斷岳', '蟹道人以本體巨蟹靈鉗化出的破陣武學，專破護盾與陣眼。'],
   ['mogu-sheling-guang', '魔光攝靈光', 'spells', 'w-lingjie-mojie/moguang', '攝靈魔光', '魔光幻滅', '魔光魔將以魔光攝取靈力與神魂的絕學，光華過處生機漸熄。'],
   ['huoxuzi-liuhuo-jue', '火須子流火訣', 'spells', 'w-lingjie-mojie/huoxuzi', '流火焚天', '火須飛焰', '火須子以赤紅鬚髮化火、操縱流火焚敵的專屬魔功。'],
-  ['maliang-xueji-dao', '馬良血祭魔刀', 'spells', 'w-lingjie-mojie/maliang', '血祭魔刀', '血海祭天', '真仙馬良的血祭魔刀之術，以生靈血氣催動刀光，獰惡而霸道。'],
+  ['maliang-xueji-dao', '馬良血祭魔刀', 'blade', 'w-lingjie-mojie/maliang', '血祭魔刀', '血海祭天', '真仙馬良的血祭魔刀之術，以生靈血氣催動刀光，獰惡而霸道。'],
   // ── v110 原著擴充：刀法 4、鞭法 4、棍杖 4、遁術 6、體修御寶與法術各 1 ──
   ['qixing-yueren-dao', '七星月刃刀', 'blade', 'w-lingjie-wilds/yinyue', '月華斬', '七星連珠', '銀月以七星月刃悟出的刀法，刀光如月華瀉地，七道寒芒連綿追魂、破甲凌厲。'],
   ['qinglong-liekong-dao', '青龍裂空刀', 'blade', 'w-lingjie-tianyuan/qinglong-shangren', '青龍裂空斬', '龍吟斷岳', '青龍上人征伐魔劫的成名刀法，刀勢如青龍騰空，一刀斬出便有龍吟裂空之威。'],
@@ -23642,7 +23642,7 @@ const ART_SPECS = [
   ['tianmo-xueying-dun', '天魔血影遁', 'dodge', 'lj-xuegumen', '血影遁走', '天魔幻殺', '血骨門燃血所化的遁術，傷重時血影更快更詭，頃刻遁走或反手偷襲。'],
   ['wuxing-lingdun', '五行靈遁', 'dodge', 'lj-hualingge', '五行化遁', '靈源避法', '化靈閣以五行本源化入身法的遁術，遁走之際減免法術傷害。'],
   ['kongjian-shunyi-shu', '空間瞬移術', 'dodge', 'w-lingjie-mojie/qingyuanzi', '瞬移千里', '空間折轉', '青元子以大乘修為參悟的空間遁術，一步跨出已越千里，閃避與逼近皆在一念之間。'],
-  ['baimai-lianbao-jue', '百脈煉寶訣', 'unarmed', 'w-lingjie-wilds/chelaoyao', '百脈御寶', '經脈溫寶', '車老妖晚年參悟的體修御寶法門，以周身經脈同時溫養多件法寶，御使愈多威能愈盛（副兵器折算由 25% 提升至 35%，總上限 2.4 倍）。'],
+  ['baimai-lianbao-jue', '百脈煉寶訣', 'force', 'w-lingjie-wilds/chelaoyao', '百脈御寶', '經脈溫寶', '車老妖晚年參悟的內功御寶心法，以周身經脈同時溫養多件法寶，御使愈多威能愈盛（副兵器折算由 25% 提升至 35%，總上限 2.4 倍）。'],
   ['sunv-lunhui-jue', '素女輪迴訣', 'spells', 'w-lingjie-mojie/nangong-wan', '輪迴一指', '素女回春', '南宮婉自悟的輪迴法訣，一指輪轉生死、滌蕩負面狀態，並以輪迴靈氣回補內力。'],
   // v133 定稿補齊（9 派正統功法與分類歸位）
   ['tianyuan-yufeng-dun', '天淵御風遁', 'dodge', 'lj-tianyuan-outer', '御風掠影', '天淵風遁', '天淵外門基礎遁術，御風而行、閃避靈活，取代跨派誤植的羅煙步。'],
@@ -23653,7 +23653,7 @@ const ART_SPECS = [
   ['taiyi-jinguang-yin', '太一金光印', 'spells', 'lj-taiyi', '金光鎮魔', '太一印落', '靈界太一門法術《太一金光印》，凝純陽金光化印鎮壓群邪。'],
   ['qingming-pojin-jue', '青冥破禁訣', 'spells', 'lj-qingmingwei', '青冥破禁', '碎界靈光', '青冥衛巡天破禁秘術《青冥破禁訣》，專破封鎖禁制與潛伏隱陣。'],
   ['tianpeng-leidun-shu', '天鵬雷遁術', 'dodge', 'lj-tianpeng', '雷鵬瞬掠', '電翼橫空', '天鵬聖族本命雷遁身法《天鵬雷遁術》，化雷影閃轉，不借外物法寶。'],
-  ['kunpeng-jisu-jue', '鯤鵬極速訣', 'spells', 'lj-tianpeng', '鯤鵬破空', '極速破界', '天鵬聖族鎮族神通《鯤鵬極速訣》，催動鯤鵬真血暴漲遁速與風雷威勢。'],
+  ['kunpeng-jisu-jue', '鯤鵬極速訣', 'dodge', 'lj-tianpeng', '鯤鵬破空', '極速破界', '天鵬聖族鎮族身法遁術《鯤鵬極速訣》，催動鯤鵬真血暴漲遁速與風雷威勢。'],
   ['xuegu-huaying-dun', '血骨化影遁', 'dodge', 'lj-xuegumen', '血骨化影', '血影瞬遁', '血骨門獨門遁術《血骨化影遁》，身化血影疾遁，避險反擊兩便。'],
   ['niepan-jingang-zhang', '涅槃金剛杖', 'staff', 'lj-niepan', '金剛鎮壓', '涅槃掃魔', '涅槃聖祖宮正統杖法《涅槃金剛杖》，剛猛霸道、帶梵音震懾魔念。'],
   ['huanhua-chansi-bian', '幻花纏絲鞭', 'whip', 'w-lingjie-mojie/baohua-shizu', '幻花纏絲', '花影鎖脈', '寶花始祖獨門鞭法《幻花纏絲鞭》，花影纏絲鎖敵經脈，不混法寶玄天仙藤。'],
@@ -24507,7 +24507,7 @@ const ART_SPECS = [
   // 16. 天道盟（rj-tiandao）
   ['rj-haoran-zhengqi-jue', '浩然正氣訣', 'force', 'rj-tiandao', '浩然納氣', '正氣護體', '天道盟正統心法《浩然正氣訣》，養天地浩然之氣，百邪難侵。'],
   ['rj-tianluo-zhengong', '天羅真功', 'spells', 'rj-tiandao', '天羅靈網', '正道禁法', '天道盟萬法門秘傳《天羅真功》，結天羅靈網困鎖強敵與法寶。'],
-  ['rj-zhengdao-fumo-yin', '正道伏魔印', 'unarmed', 'rj-tiandao', '伏魔掌印', '浩然鎮邪', '天道盟近身印法《正道伏魔印》，掌力剛猛如金剛伏魔，正氣所至邪祟自避。'],
+  ['rj-zhengdao-fumo-yin', '正道伏魔印', 'spells', 'rj-tiandao', '伏魔掌印', '浩然鎮邪', '天道盟正統印法《正道伏魔印》，印光剛猛如金剛伏魔，正氣所至邪祟自避。'],
   ['rj-mingwang-jue', '明王訣', 'force', 'rj-tiandao', '明王鎮魔', '不動獅吼', '明王訣為佛門護道體修法，觀想明王法相鎮壓心魔，怒吼之下邪法自潰。'],
   // 17. 慕蘭法士部族（rj-mulan）
   ['rj-roufeng-jue', '柔風訣', 'force', 'rj-mulan', '柔風運元', '朔風化勁', '慕蘭法士鎮派心法《柔風訣》，運氣如草原柔風綿綿無盡，兼利閃避騰挪。'],
@@ -24516,7 +24516,7 @@ const ART_SPECS = [
   // 18. 天星宮（rj-tianxing）——《元磁神光》已移歸元磁神山機緣事件
   ['rj-xinggong-yinling-jue', '星宮引靈訣', 'force', 'rj-tianxing', '星辰納靈', '引靈周天', '天星宮鎮派心法《星宮引靈訣》，引星辰潮汐入體，靈力醇厚綿長。'],
   ['rj-taiyang-jue', '泰陽訣', 'spells', 'rj-tianxing', '泰陽照海', '日華焚陣', '天星宮正統法術《泰陽訣》，引烈日陽華化法術轟擊，克制海淵陰邪。'],
-  ['rj-jinzhen-gong', '金真功', 'sword', 'rj-tianxing', '金真凝鋒', '星劍貫空', '天星宮秘傳劍修法《金真功》，凝銳金之氣成無匹劍鋒，破陣斬甲。'],
+  ['rj-jinzhen-gong', '金真功', 'spells', 'rj-tianxing', '金真凝鋒', '銳金貫空', '天星宮秘傳金系功法《金真功》，凝銳金之氣成無匹金芒，破陣斬甲。'],
   // 19. 逆星盟（rj-nixing）
   ['rj-legacySixArt-gong', '六極真魔功', 'force', 'rj-nixing', '六極魔輪', '魔氣逆行', '逆星盟六道極聖鎮派心法《六極真魔功》，逆行六道魔氣、狠辣霸道。'],
   ['rj-tuotian-mogong', '托天魔功', 'unarmed', 'rj-nixing', '托天魔勁', '魔體搬山', '逆星盟魔道體修《托天魔功》，以魔氣鍛體、力可托天，肉身堅逾精鋼。'],
@@ -24530,9 +24530,10 @@ const ART_SPECS = [
   ['rj-tiandu-shihuo', '天都屍火', 'spells', 'rj-jiyin', '天都陰火', '屍火焚魂', '極陰島秘傳法術《天都屍火》，以極陰死氣催動慘綠鬼火，專灼修士神魂與護罩。'],
   ['rj-lihun-shu', '離魂術', 'spells', 'rj-jiyin', '陰風離魂', '攝魄奪神', '極陰島陰毒法術《離魂術》，強震對手魂魄使其暫時失神。'],
   // 22. 裂風妖島（rj-liefeng）
-  ['rj-jifeng-jiubian', '疾風九變', 'force', 'rj-liefeng', '疾風納元', '九變御風', '裂風妖島鎮派內功《疾風九變》，靈力隨風勢九度變換，迅疾難測。'],
+  ['rj-liefeng-yaodian', '裂風妖典', 'force', 'rj-liefeng', '裂風納元', '妖風護體', '裂風妖島鎮派內功《裂風妖典》，引暴烈海風入體淬鍊妖元，奠定疾風遁術根基。'],
+  ['rj-jifeng-jiubian', '疾風九變', 'dodge', 'rj-liefeng', '疾風掠影', '九變御風', '裂風妖島鎮派身法《疾風九變》，遁速隨風勢九度變換，迅疾難測。'],
   ['rj-xueying-dun', '血影遁', 'dodge', 'rj-liefeng', '血影瞬閃', '化血疾遁', '裂風妖島血影遁法，身化血影破空疾遁，轉瞬數百丈。'],
-  ['rj-nifeng-shu', '匿風術', 'spells', 'rj-liefeng', '匿跡乘風', '風隱潛行', '裂風妖島隱匿法術《匿風術》，將氣息融於海風之中，偷襲脫身皆妙。'],
+  ['rj-nifeng-shu', '匿風術', 'dodge', 'rj-liefeng', '匿跡乘風', '風隱潛行', '裂風妖島隱匿遁術《匿風術》，將氣息融於海風之中，偷襲脫身皆妙。'],
   // 23. 陰羅宗（rj-yinluo）——五子同心魔維持 deploy 獨立實體槽
   ['rj-tiansha-zhenmo-gong', '天剎真魔功', 'force', 'rj-yinluo', '天剎魔元', '煞血凝體', '陰羅宗鎮派魔典《天剎真魔功》，聚天地煞氣入魔元，威震大晉魔道。'],
   ['rj-xueluo-zhao', '血羅罩', 'spells', 'rj-yinluo', '血羅成罩', '血光反震', '陰羅宗護身法術《血羅罩》，展開厚重血色光罩，硬抗法寶猛擊。'],
@@ -24612,7 +24613,7 @@ const RENJIE_SECT_FORCE = Object.freeze({
   'rj-nixing': 'rj-legacySixArt-gong',
   'rj-miaoyin': 'rj-miaoyin-qingxin-jue',
   'rj-jiyin': 'rj-xuanyin-jing',
-  'rj-liefeng': 'rj-jifeng-jiubian',
+  'rj-liefeng': 'rj-liefeng-yaodian',
   'rj-yinluo': 'rj-tiansha-zhenmo-gong',
   'rj-dayan': 'rj-dayan-jue',
   'rj-dajin-tianmo': 'rj-datianmo-gong',
@@ -24806,15 +24807,15 @@ const FORCE_SPECS = [
   ['xiaobeidou-xingyuan-gong', '小北斗星元功', 'xian-lengyan', '北斗星元', '玄竅初開', '冷焰宗基礎煉體玄功，引北斗星力開啟玄竅，夜間與星穹地圖修煉速度 +40%。'],
   ['zhenyan-hualun-jing', '真言化輪經', 'xian-zhulong', '化輪真言', '時間緩流', '燭龍道時間法則心法，以真言凝化時間法輪。'],
   ['minghan-xuanbing-jue', '蒼流玄冰訣', 'xian-cangliu', '蒼流封天', '玄冰鎖脈', '蒼流宮寒冰法則心法，引冥寒玄冰之氣凍結法則與經脈。'],
-  ['fuling-xuansha-jianjue', '伏凌玄煞劍訣', 'xian-fuling', '玄煞劍氣', '冰鎖九幽', '伏凌宗寒煞劍道心法，劍氣中蘊玄煞與九幽寒鎖。'],
+  ['fuling-xuansha-jianjue', '伏凌玄煞經', 'xian-fuling', '玄煞凝元', '冰鎖九幽', '伏凌宗寒煞道統心法《伏凌玄煞經》，以玄煞仙元奠定皓月劍道根基。'],
   ['wankui-yushen-jue', '萬傀御神訣', 'xian-shengkui', '萬傀聽令', '御神傀陣', '聖傀門仙傀煉製與神識馭傀心法，可驅千傀合擊。'],
   ['wanqiao-kongji-shu', '萬竅空寂術', 'xian-wuchang', '萬竅斂息', '空寂無痕', '無常盟秘傳心法《萬竅空寂術》，斂閉周身仙竅氣息，隱匿暗殺根基。'],
-  ['jinyuan-fenguang-jianjue', '金源分光劍訣', 'xian-jinyuan', '分光劍氣', '金源三疊', '金源仙宮金系仙劍心法，一劍三分、專破傀儡甲冑。'],
+  ['jinyuan-fenguang-jianjue', '金源仙經', 'xian-jinyuan', '金源凝氣', '金源三疊', '金源仙宮金系核心心法《金源仙經》，為分光劍與破霄印之根本。'],
   ['zidian-xinjing', '紫電心經', 'xian-xiaoyao', '紫電蓄勢', '雷電歸元', '逍遙宮正統心法《紫電心經》，以紫電仙元催動流雲劍陣。'],
   ['tiansha-zhenyugong', '天煞鎮獄功', 'xian-xuancheng', '鎮獄玄煞', '玄煞晶脈', '玄城鎮派頂級煉體內功《天煞鎮獄功》，吞噬煞氣開啟玄竅。'],
   ['yingang-kongjian-jue', '銀罡空間訣', 'xian-shijia', '銀罡裂空', '聖魔空間斬', '石家空間法則秘傳，裂空切界、封鎖傳送。'],
   ['zhenling-wanxiang-shen', '真靈萬象身', 'xian-dahuang', '萬象真靈', '八荒鎮世吼', '大荒族真靈血脈覺醒之法，肉身化真靈萬象。'],
-  ['jiuwei-tianhu-meiyu', '九尾天狐魅域', 'xian-tianhu', '天狐魅域', '幻月迷魂', '天狐族幻魅法則心法，九尾展開成魅域惑敵神魂。'],
+  ['jiuwei-tianhu-meiyu', '九尾天狐真經', 'xian-tianhu', '天狐納魅', '幻月歸心', '天狐族根本心法《九尾天狐真經》，修煉魅惑仙元以展開天狐魅域。'],
   ['daxing-wuxing-huanshi-jue', '大五行幻世訣', 'xian-zhenyan', '五行時間', '真言寶輪', '真言門終極心法：合木火土金水五部時間真經，展開大羅級五行時間靈域。'],
   ['dongyi-kurong-jing', '東乙枯榮經', 'xian-zhenyan', '枯榮木陣', '東乙神木', '真言門大弟子木延所修木行時間真經，主生機掠奪與枯榮減益。'],
   ['duanshi-liuhuo-ji', '斷時流火集', 'xian-zhenyan', '斷時流火', '光陰燃爆', '二弟子奇摩子所修火行時間真經，燃燒光陰造成高爆發真傷。'],
@@ -24841,11 +24842,12 @@ const ART_SPECS = [
   // 伏凌宗
   ['jiuyou-bingsuo-zhen', '乾天伏凌陣', 'spells', 'xian-fuling', '乾天伏凌', '玄煞封陣', '伏凌宗鎮宗大陣《乾天伏凌陣》，寒煞化陣困鎖強敵。'],
   ['fuling-hansha-jian', '皓月劍訣', 'sword', 'xian-fuling', '皓月清輝', '寒月斬煞', '伏凌宗正統劍訣《皓月劍訣》，劍光如皓月當空、冷冽無匹。'],
-  // 聖傀門
+  // 聖傀門（歸位傀儡系本門神通；石空解二招移回魔域石家，六翼寒煞斬歸六翼霜蚣）
   ['qiankui-heji-zhen', '千傀合擊陣', 'spells', 'xian-shengkui', '千傀齊出', '傀陣絞殺', '聖傀門群傀合擊戰陣，傀愈多勢愈盛。'],
-  ['liuyi-hansha-zhan', '六翼寒煞斬', 'spells', 'xian-shengkui', '六翼寒煞', '極冰封域', '聖傀門進階神通：六翼齊振、寒煞封域。'],
-  ['xuantian-jinlei-po', '玄天金雷破', 'spells', 'xian-shengkui', '金雷破盾', '仙雷貫日', '魔君石空解專屬破局大招：金色仙雷破一切護罩。'],
-  ['shengmo-liekong-yin', '聖魔裂空印', 'spells', 'xian-shengkui', '裂空封印', '聖魔鎮空', '魔君石空解專屬封空印法。'],
+  ['shengkui-tiandi-zhen', '萬傀鎮仙陣', 'spells', 'xian-shengkui', '萬傀封天', '仙傀聯斬', '聖傀門鎮宗高階傀儡殺陣，催動仙傀結陣絞殺強敵。'],
+  ['liuyi-hansha-zhan', '六翼寒煞斬', 'spells', 'pet-liuyi', '六翼寒煞', '極冰封域', '六翼霜蚣本命神通：六翼齊振、寒煞封域。'],
+  ['xuantian-jinlei-po', '玄天金雷破', 'spells', 'xian-shijia', '金雷破盾', '仙雷貫日', '魔君石空解專屬破局大招：金色仙雷破一切護罩。'],
+  ['shengmo-liekong-yin', '聖魔裂空印', 'spells', 'xian-shijia', '裂空封印', '聖魔鎮空', '魔君石空解專屬封空印法。'],
   // 無常盟（wuchang-niying-bu 修正為 dodge！）
   ['wuchang-niying-bu', '無常匿影步', 'dodge', 'xian-wuchang', '匿影無蹤', '暗影瞬閃', '無常盟暗殺身法《無常匿影步》，隱去氣息與形跡，閃避遁走舉世無雙。'],
   ['jiuyou-suoming-ci', '九幽索命刺', 'sword', 'xian-wuchang', '九幽索命', '匿影追魂', '無常盟暗殺劍刺，專尋要害。'],
@@ -24856,16 +24858,17 @@ const ART_SPECS = [
   // 逍遙宮（xiaoyao-liuyun-jianzhen 修正為 sword！）
   ['xiaoyao-liuyun-jian', '逍遙流雲劍', 'sword', 'xian-xiaoyao', '流雲劍氣', '紫電流光', '逍遙宮流雲劍法，劍勢如雲。'],
   ['xiaoyao-liuyun-jianzhen', '逍遙流雲劍陣', 'sword', 'xian-xiaoyao', '流雲劍陣', '紫電連環', '逍遙宮鎮派劍陣《逍遙流雲劍陣》，劍勢如雲霞流轉。'],
-  // 玄城（xuansha-potian-zhua 修正為 unarmed！）
+  // 玄城（xuansha-potian-zhua／xuancheng-xuesha-dun 皆歸體修 unarmed！）
   ['xuansha-potian-zhua', '玄煞破天爪', 'unarmed', 'xian-xuancheng', '玄煞破天', '裂空煞爪', '玄城體修古法《玄煞破天爪》，以玄煞淬爪撕裂仙甲。'],
-  ['xuancheng-xuesha-dun', '玄城血煞盾', 'spells', 'xian-xuancheng', '血煞凝盾', '玄城鐵壁', '玄城體修血煞護盾，硬抗重擊。'],
-  // 石家（維持不變）
+  ['xuancheng-xuesha-dun', '玄城血煞盾', 'unarmed', 'xian-xuancheng', '血煞凝盾', '玄城鐵壁', '玄城體修血煞護盾，硬抗重擊。'],
+  // 石家（維持不變，並收回魔君石空解專屬二招）
   ['shengmo-liekong-zhan', '聖魔裂空斬', 'blade', 'xian-shijia', '裂空一斬', '聖魔分界', '石家空間魔功斬擊，無視防禦切開空間結界。'],
   ['yingang-liekong-zhang', '銀罡裂空掌', 'unarmed', 'xian-shijia', '裂空掌', '銀罡碎界', '石家銀罡裂空掌，掌裂虛空。'],
   // 大荒族（維持不變）
   ['bahuang-zhenshi-hou', '八荒鎮世吼', 'spells', 'xian-dahuang', '八荒震吼', '真靈鎮世', '大荒族真靈吼聲震懾群敵。'],
   ['zhenling-zhenhuang-quan', '真靈鎮荒拳', 'unarmed', 'xian-dahuang', '真靈鎮荒', '八荒崩山', '大荒族真靈鎮荒拳，拳鎮八荒。'],
   // 天狐族
+  ['jiuwei-tianhu-meiyu-shu', '九尾天狐魅域', 'spells', 'xian-tianhu', '天狐魅域', '幻月迷魂', '天狐族幻魅法則領域《九尾天狐魅域》，九尾展開成魅域惑敵神魂。'],
   ['qinghu-huanshen-zhen', '天狐迷靈大法', 'spells', 'xian-tianhu', '迷靈幻影', '九尾迷魂', '天狐族鎮族幻術《天狐迷靈大法》，惑亂敵人神識。'],
   ['tianhu-huanyue-wu', '天狐幻月舞', 'spells', 'xian-tianhu', '幻月迷蹤', '九尾攝魂', '天狐族幻月舞，惑敵神魂。'],
   // 真言門
@@ -44330,6 +44333,7 @@ function masterFor(sect, level, rank = 1, extraTeaches = null) {
   if (forceArt && RENJIE_ARTS[forceArt]) teaches[forceArt] = forceLim;
   if (rank === 2) {
     if (ultimateArt && RENJIE_ARTS[ultimateArt]) teaches[ultimateArt] = 1110;
+    if (sect.id === 'rj-liefeng' && RENJIE_ARTS['rj-jifeng-jiubian']) teaches['rj-jifeng-jiubian'] = 1110;
   } else if (entryArt && RENJIE_ARTS[entryArt]) {
     teaches[entryArt] = level;
   }
@@ -46098,6 +46102,13 @@ __exports.default = {
     return ws.length ? [...new Set([...ws.map((x) => x.weapon.skill), 'unarmed'])] : [this.attackCat(l)];
   },
 
+  // 絕招可用類別（與普攻 attackCats 解耦）：
+  // 術法、內功、遁術／輕功、招架、拳腳永遠不受手持兵器限制，只要學會且達 minLevel 即可顯示與施放。
+  performCats(l) {
+    const ws = l.weapons?.() || [];
+    return [...new Set([...ws.map((x) => x.weapon.skill), 'spells', 'force', 'dodge', 'parry', 'unarmed'])];
+  },
+
   attackAction(l, cat, sp = this.pick(l, cat)) {
     const rng = this.world.rng;
     if (l.attackMsgs) return rng.pick(l.attackMsgs);
@@ -46270,7 +46281,7 @@ __exports.default = {
   // 給客戶端快捷列：能用的絕招與冷卻狀態
   performStatus(l) {
     return this.performsOf(l)
-      .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.attackCats(l).includes(pf.cat))
+      .filter((pf) => (l.skills[pf.skill] || 0) >= pf.minLevel && this.performCats(l).includes(pf.cat))
       .map((pf) => ({
         key: pf.displayKey, legacyKey: pf.legacyKey, id: pf.id, skill: pf.skill, cat: pf.cat,
         name: pf.name, cost: pf.cost, wait: this.cooldownLeft(l, pf), ok: l.neili >= pf.cost,
@@ -54362,7 +54373,9 @@ const bodyDaemon = {
       p.tell?.(`{YEL}${msg}{NOR}\n`);
       return { ok: false, error: msg };
     }
-    // 找到可用的淬體材料：參數可指定，否則優先本聖地對應，其次背包中之淬體物。
+    // 三層防誤吃保護：① 硬性禁吃（已裝備／武器／防具／法寶／秘笈／任務／破境丹／傀儡靈寵素材／鎖定）
+    // ② 白名單專屬淬體耗材自動挑選（優先本聖地對應 → 最低階淬體耗材 → 靈石保底）
+    // ③ 高價稀缺耗材與白裝熔煉（temper melt <物> yes）強制二次確認
     const F = w.d.fanren;
     const pillNames = {
       'mortal-temper-powder': '凡階淬體藥散',
@@ -54373,24 +54386,140 @@ const bodyDaemon = {
       'thunder-crystal': '天雷晶',
       'xianyuan-shi-sui': '仙元石碎塊',
     };
-    const inv = (p.inv || []).filter((it) => it && (it.temperValue || it.temperTier !== undefined || it.bigu !== undefined || String(it.protoId || '').endsWith('/xianyuan-shi-sui')));
-    const want = String(materialArg || '').trim().toLowerCase();
-    const pickMaterial = () => {
-      if (want) return F?.findItemInInv?.(p, want) || inv.find((it) => (it.name || '').includes(want) || (it.protoId || '').toLowerCase().includes(want)) || null;
+    const WHITELIST_IDS = new Set(Object.keys(pillNames));
+    const RARE_IDS = new Set(['supreme-demon-blood', 'thunder-crystal', 'xianyuan-shi-sui']);
+    const idTail = (it) => String(it?.protoId || '').split('/').pop();
+    const isHardBlocked = (it) => {
+      if (!it) return '無效物品';
+      if (it.equipped) return `「${it.name}」正在裝備中`;
+      if (it.locked) return `「${it.name}」已鎖定（輸入 keep ${it.name} off 解除）`;
+      if (it.has?.('quest') || it.proto?.flags?.includes?.('quest')) return `「${it.name}」為任務／劇情物品`;
+      if (it.fabao || it.type === 'fabao' || it.proto?.fabao) return `「${it.name}」為法寶`;
+      if (it.weapon || it.armor || it.type === 'weapon' || it.type === 'armor') return `「${it.name}」為武器／防具`;
+      if (it.book || it.type === 'book' || /manual|yujian|玉簡|秘笈|秘籍|圖譜|秘卷/.test(`${it.protoId || ''} ${it.name || ''}`)) return `「${it.name}」為功法玉簡／秘笈`;
+      if (it.pill?.effect === 'realm' || /結金丹|降塵丹|化神丹|補天丹|凝嬰丹|破境/.test(it.name || '')) return `「${it.name}」為破境丹藥`;
+      if (/煉屍胚|lianshi-pei|煞妖丹|玄陰鬼火|玄陰煉屍|分魂玉簡|魔令|魔幡/.test(`${it.protoId || ''} ${it.name || ''}`)) return `「${it.name}」為傀儡／靈寵／化身進階素材`;
+      return null;
+    };
+    const isTemperWhitelist = (it) => {
+      if (!it || isHardBlocked(it)) return false;
+      const tail = idTail(it);
+      return WHITELIST_IDS.has(tail) || Number(it.temperValue) > 0 || it.temperTier !== null && it.temperTier !== undefined || it.bigu === true;
+    };
+    const isWhiteGear = (it) => it && !it.equipped && !it.locked && !it.has?.('quest') && !it.fabao && (it.weapon || it.armor) && (!it.quality || it.quality === 'common') && !it.plus;
+    const rawArg = String(materialArg || '').trim();
+    const parts = rawArg.split(/\s+/).filter(Boolean);
+    const confirmed = parts.length > 0 && /^(yes|y|確認|確定)$/i.test(parts[parts.length - 1]);
+    const cleanParts = confirmed ? parts.slice(0, -1) : parts;
+    // 子指令：temper mark <未裝備白裝>（標記／取消淬體肥料）
+    if (cleanParts[0] && /^(mark|fertilizer|肥料|標記)$/i.test(cleanParts[0])) {
+      const targetName = cleanParts.slice(1).join(' ');
+      if (!targetName) {
+        const msg = '用法：temper mark <未裝備白裝>（標記／取消作為淬體肥料，新獲得裝備預設安全不吃）。';
+        p.tell?.(`${msg}\n`);
+        return { ok: false, error: msg };
+      }
+      const it = F?.findItemInInv?.(p, targetName) || (p.inv || []).find((x) => (x?.name || '').includes(targetName));
+      if (!it) { const msg = `背包中找不到「${targetName}」。`; p.tell?.(`${msg}\n`); return { ok: false, error: msg }; }
+      if (!isWhiteGear(it)) {
+        const msg = `「${it.name}」不能標記為淬體肥料（僅限未裝備、未鎖定、非強化、普通品質之白裝）。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, error: msg };
+      }
+      it.temperFertilizer = !it.temperFertilizer;
+      const msg = it.temperFertilizer
+        ? `已將「${it.name}」標記為淬體肥料（下次無參數 temper 僅於無藥散時使用；亦可 temper melt ${it.name} yes）。`
+        : `已取消「${it.name}」的淬體肥料標記，恢復安全保護。`;
+      p.tell?.(`{CYN}${msg}{NOR}\n`);
+      return { ok: true, marked: it.temperFertilizer, item: it.name, msg };
+    }
+    // 子指令：temper melt <未裝備白裝> yes（明確熔煉白裝淬體，強制二次確認）
+    let meltMode = false;
+    let want = '';
+    if (cleanParts[0] && /^(melt|熔煉|熔)$/i.test(cleanParts[0])) {
+      meltMode = true;
+      want = cleanParts.slice(1).join(' ').toLowerCase();
+      if (!want) {
+        const msg = '用法：temper melt <未裝備白裝> yes';
+        p.tell?.(`${msg}\n`);
+        return { ok: false, error: msg };
+      }
+    } else {
+      want = cleanParts.join(' ').toLowerCase();
+    }
+    const inv = (p.inv || []).filter((it) => isTemperWhitelist(it));
+    const fertilizers = (p.inv || []).filter((it) => it?.temperFertilizer && isWhiteGear(it));
+    const tierOrder = (it) => {
+      const tail = idTail(it);
+      const idx = ['mortal-temper-powder', 'low-demon-blood', 'mid-demon-blood', 'high-demon-blood', 'supreme-demon-blood', 'thunder-crystal', 'xianyuan-shi-sui'].indexOf(tail);
+      if (idx >= 0) return idx;
+      if (Number.isFinite(Number(it?.temperTier))) return Number(it.temperTier);
+      return it?.bigu ? 1 : 2;
+    };
+    let mat = null;
+    if (meltMode) {
+      const target = F?.findItemInInv?.(p, want) || (p.inv || []).find((x) => (x?.name || '').toLowerCase().includes(want) || String(x?.protoId || '').toLowerCase().includes(want));
+      if (!target) { const msg = `背包中找不到「${want}」。`; p.tell?.(`${msg}\n`); return { ok: false, error: msg }; }
+      if (!isWhiteGear(target)) {
+        const msg = `不可熔煉：${target.name}（僅限未裝備、未鎖定、非強化、普通品質之武器／防具）。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, error: msg };
+      }
+      if (!confirmed) {
+        const msg = `【確認熔煉淬體】即將熔煉白裝「${target.name}」轉化淬體進度，無法復原。確認請輸入：temper melt ${target.name} yes`;
+        p.tell?.(`{HIY}${msg}{NOR}\n`);
+        return { ok: false, needConfirm: true, item: target.name, error: msg };
+      }
+      mat = target;
+    } else if (want) {
+      const found = F?.findItemInInv?.(p, want) || (p.inv || []).find((x) => (x?.name || '').toLowerCase().includes(want) || String(x?.protoId || '').toLowerCase().includes(want));
+      if (!found) {
+        const msg = `背包中找不到淬體材料「${want}」。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, error: msg };
+      }
+      const blockedReason = isHardBlocked(found);
+      if (blockedReason) {
+        const msg = `不可淬體：${blockedReason}。若要轉化多餘白裝，請先卸下後執行 temper melt <白裝名> yes。`;
+        p.tell?.(`{HIR}${msg}{NOR}\n`);
+        return { ok: false, blocked: true, error: msg };
+      }
+      if (!isTemperWhitelist(found)) {
+        const msg = `不可淬體：「${found.name}」不在淬體耗材白名單內（僅可使用凡階淬體藥散、妖血、天雷晶、仙元石碎塊、辟穀丹）。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, blocked: true, error: msg };
+      }
+      mat = found;
+    } else {
       if (site?.pill) {
         const preferred = inv.find((it) => it.protoId?.endsWith(`/${site.pill}`) || it.protoId === site.pill || it.name === pillNames[site.pill]);
-        if (preferred) return preferred;
+        if (preferred) mat = preferred;
       }
-      return inv[0] || null;
-    };
-    let mat = pickMaterial();
+      if (!mat && inv.length) {
+        // 先優先非稀缺的普通淬體耗材（最低階優先），以免默認自動吃掉天雷晶／頂階妖血／仙元石碎塊。
+        const normal = inv.filter((it) => !RARE_IDS.has(idTail(it))).sort((a, b) => tierOrder(a) - tierOrder(b));
+        const rare = inv.filter((it) => RARE_IDS.has(idTail(it))).sort((a, b) => tierOrder(a) - tierOrder(b));
+        mat = normal[0] || rare[0] || null;
+      }
+      if (!mat && fertilizers.length) mat = fertilizers[0];
+    }
     const fallbackCost = Math.max(10, Math.round(20 + b.tiLevel * 0.05));
     let materialUsed = null;
     let value = 0;
+    if (mat && !meltMode && RARE_IDS.has(idTail(mat)) && !confirmed) {
+      const msg = `【高階耗材確認】即將消耗稀缺材料「${mat.name} ×1」淬體。確認請輸入：temper yes（或 temper ${mat.name} yes）。`;
+      p.tell?.(`{HIY}${msg}{NOR}\n`);
+      return { ok: false, needConfirm: true, item: mat.name, error: msg };
+    }
     if (mat) {
-      value = Number(mat.temperValue) || (mat.bigu ? 8 : 0) || (String(mat.protoId || '').endsWith('/xianyuan-shi-sui') ? 16 : 0) || 10;
-      materialUsed = mat.name || mat.protoId;
+      const usedProto = mat.protoId;
+      const usedName = mat.name || mat.protoId;
+      value = meltMode || mat.temperFertilizer
+        ? Math.max(4, Math.min(10, Math.round((Number(mat.value) || 20) / 25)))
+        : (Number(mat.temperValue) || (mat.bigu ? 8 : 0) || (idTail(mat) === 'xianyuan-shi-sui' ? 16 : 0) || 10);
       mat.moveTo?.(null);
+      const remain = (p.inv || []).filter((it) => it && it.protoId === usedProto).length;
+      materialUsed = `【${usedName} ×1】（剩餘 ${remain} 份）`;
     } else if (p.gold >= fallbackCost) {
       p.gold -= fallbackCost;
       value = 10;
@@ -54422,7 +54551,7 @@ const bodyDaemon = {
     }
     const main = this.syncMain(p);
     const after = this.stage(p);
-    const msg = `你在${site?.name || room.name}以${materialUsed}淬體：體修 L${before} → L${b.tiLevel}（+${gain}）${lingchao > 1 ? '（靈潮加成 +30%）' : ''}，境界【${after.name}】，主等級 L${main} 不變（體修獨立鍛鍊，不再覆寫主等級）。${fabaoNote}`;
+    const msg = `你在${site?.name || room.name}消耗${materialUsed}淬體：體修 L${before} → L${b.tiLevel}（+${gain}）${lingchao > 1 ? '（靈潮加成 +30%）' : ''}，境界【${after.name}】，主等級 L${main} 不變（體修獨立鍛鍊，不再覆寫主等級）。${fabaoNote}`;
     p.tell?.(`{HIG}${msg}{NOR}\n`);
     w.d.login?.sendVitals?.(p);
     return { ok: true, gain, from: before, to: b.tiLevel, tiLevel: b.tiLevel, mainLevel: main, stage: after.name, material: materialUsed, fabaoTempered: !!fabaoNote, msg };
@@ -55620,6 +55749,8 @@ __exports.default = {
     if (it.affixNames?.length) o.an = it.affixNames;
     if (it.plus) o.pl = it.plus;
     if (it.enchant) o.en = it.enchant;
+    if (it.locked) o.lk = 1;
+    if (it.temperFertilizer) o.tf = 1;
     return o;
   },
 
@@ -55633,6 +55764,8 @@ __exports.default = {
     if (d.an) it.affixNames = d.an;
     if (d.pl) it.plus = d.pl;
     if (d.en) it.enchant = d.en;
+    if (d.lk) it.locked = true;
+    if (d.tf) it.temperFertilizer = true;
     if (d.q || d.pl || d.an || d.en) this.rename(it);
     return it;
   },
@@ -63891,21 +64024,41 @@ __exports.default = {
           }
         }
       }
+      let nonOrtho = 0;
+      let maxDeg4 = 0;
+      let maxDeg4Pct = 0;
       for (const [zoneId, zr] of zones) {
+        let deg4 = 0;
         for (const room of zr) {
+          const cardDirs = ['north', 'south', 'east', 'west'].filter((d) => room.exits?.[d] && w.rooms.get(room.exits[d])?.zone === zoneId);
+          if (cardDirs.length >= 4) deg4++;
+          for (const d of cardDirs) {
+            const t = w.rooms.get(room.exits[d]);
+            const dx = t.x - room.x, dy = t.y - room.y;
+            const ok = (d === 'north' && dx === 0 && dy > 0) || (d === 'south' && dx === 0 && dy < 0)
+              || (d === 'east' && dx > 0 && dy === 0) || (d === 'west' && dx < 0 && dy === 0);
+            if (!ok) {
+              nonOrtho++;
+              errors.push(`非正交連線：${room.id}(${room.x},${room.y},${room.z}) ${d}→${t.id}(${t.x},${t.y},${t.z})`);
+            }
+          }
           for (const dir of ['east', 'south']) {
             const n = corridorRun(room, dir, w, axisOk);
             if (n > corridor) corridor = n;
             if (n > 5) errors.push(`單軸連續 ${n} 房（超過 5）：${zoneId}・${room.name}（${room.id}）沿 ${DIR_NAMES[dir]} 走廊`);
           }
         }
+        const pct = zr.length ? deg4 / zr.length : 0;
+        if (deg4 > maxDeg4) maxDeg4 = deg4;
+        if (pct > maxDeg4Pct) maxDeg4Pct = pct;
+        if (pct > 0.15) errors.push(`棋盤十字交叉過多：${zoneId} 4 度節點 ${deg4}/${zr.length}（${Math.round(pct * 100)}% > 15%）`);
       }
       const zoneCount = zones.size;
       totalRooms += rooms.length;
       totalZones += zoneCount;
       totalPortals += portals;
       if (corridor > maxCorridor) maxCorridor = corridor;
-      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor, reachable, start: reachStart, overlaps, safeRooms, safeZones, missingTeleport };
+      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor, reachable, start: reachStart, overlaps, safeRooms, safeZones, missingTeleport, maxDeg4, maxDeg4Pct, nonOrtho };
     }
     return { ok: errors.length === 0, errors, zones: totalZones, rooms: totalRooms, portals: totalPortals, maxCorridor, realms: summary };
   },
@@ -64809,11 +64962,15 @@ __exports.default = [
     fn(me, arg) {
       if (!arg) return me.tell('你要丟什麼？\n');
       const room = me.room();
-      const list = arg === 'all' ? me.inv.filter((o) => o instanceof Item && !o.equipped) : [findIn(me.inv, arg, (o) => o instanceof Item)];
-      if (!list[0]) return me.tell('你身上沒有這樣東西。\n');
+      const list = arg === 'all' ? me.inv.filter((o) => o instanceof Item && !o.equipped && !o.locked) : [findIn(me.inv, arg, (o) => o instanceof Item)];
+      if (!list[0]) return me.tell(arg === 'all' ? '你身上沒有可丟下的東西。\n' : '你身上沒有這樣東西。\n');
       for (const it of list) {
         if (it.has('quest')) {
           me.tell(`${it.name}很重要，你捨不得丟。\n`);
+          continue;
+        }
+        if (it.locked) {
+          me.tell(`${it.name}已鎖定（輸入 keep ${it.name} off 解除）。\n`);
           continue;
         }
         if (it.equipped) {
@@ -64824,6 +64981,29 @@ __exports.default = [
         me.tell(`你丟下${it.short()}。\n`);
         room.broadcast(`${me.name}丟下${it.short()}。\n`, me);
       }
+    },
+  },
+  {
+    name: 'keep', aliases: ['lock', '鎖定', '上鎖'], free: true, usage: 'keep 〈物品〉 [on|off]',
+    help: '鎖定／解鎖背包物品；鎖定後免疫 temper（淬體）、sell（賣出）與 drop（丟棄）。',
+    fn(me, arg, w) {
+      const m = String(arg || '').trim().match(/^(.+?)(?:\s+(on|off|開|關|鎖|解))?$/i);
+      if (!m) {
+        const locked = me.inv.filter((o) => o instanceof Item && o.locked);
+        return me.tell(locked.length
+          ? `已鎖定物品（${locked.length}）：${locked.map((o) => o.name).join('、')}\n用法：keep 〈物品〉 [on|off]\n`
+          : '目前沒有鎖定任何物品。用法：keep 〈物品〉 [on|off]（鎖定後不會被 temper／sell／drop 誤刪）。\n');
+      }
+      const it = findIn(me.inv, m[1], (o) => o instanceof Item);
+      if (!it) return me.tell('你身上沒有這樣東西。\n');
+      const mode = (m[2] || '').toLowerCase();
+      if (mode === 'on' || mode === '開' || mode === '鎖') it.locked = true;
+      else if (mode === 'off' || mode === '關' || mode === '解') delete it.locked;
+      else it.locked = !it.locked;
+      me.tell(it.locked
+        ? `{HIY}已鎖定「${it.name}」：免疫淬體（temper）、賣出（sell）與丟棄（drop）。{NOR}\n`
+        : `{CYN}已解除「${it.name}」的鎖定。{NOR}\n`);
+      w.d?.ui?.push?.(me, 'inv');
     },
   },
   {
@@ -65452,7 +65632,7 @@ __defs["core/content/sanjie-v134-expand.js"] = function (__exports, __require) {
 const { Room, Npc } = __require("core/entity.js");
 
 const OPP_DIR = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' };
-const DIR_VEC = { east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1], up: [0, 0], down: [0, 0] };
+const DIR_VEC = { east: [1, 0], west: [-1, 0], north: [0, 1], south: [0, -1], up: [0, 0], down: [0, 0] };
 
 // ── 1) 新增房間定義：[zone, id, name, anchorLocalId, dirFromAnchor, flags, desc, npcs[]] ──
 // npc: [key, name, level, gender, title, flags, skillHint]
@@ -65737,74 +65917,262 @@ function shouldKeepSafe(room) {
   return false;
 }
 
-// ── 4) 有機拓樸座標重排（打破 100% 滿格矩形方陣，BFS 樹狀＋分支延伸，確保全區零重疊）──
+// ── 4) 真有機拓樸改造：實際剪除多餘棋盤交叉邊（保留主幹道＋分岐＋1–2 條景觀迴路），並嚴格正交配置座標 ──
+function isCardinalDir(dir) {
+  return dir === 'north' || dir === 'south' || dir === 'east' || dir === 'west';
+}
+function isOrthoPair(u, v, dir) {
+  const dx = v.x - u.x;
+  const dy = v.y - u.y;
+  if (dir === 'east') return dy === 0 && dx > 0;
+  if (dir === 'west') return dy === 0 && dx < 0;
+  if (dir === 'north') return dx === 0 && dy > 0;
+  if (dir === 'south') return dx === 0 && dy < 0;
+  return true;
+}
 function organicRelayoutZone(w, zoneId, zoneIdx = 0) {
   const rooms = [...w.rooms.values()].filter((r) => r.zone === zoneId);
   if (rooms.length < 4) return;
-  const used = new Set();
-  const key = (x, y) => `${x},${y}`;
-  const ox = (zoneIdx % 8) * 120;
-  const oy = Math.floor(zoneIdx / 8) * 120;
-  const place = (r, x, y) => {
-    r.x = x; r.y = y; r.z = r.z ?? 0;
-    used.add(key(x, y));
+  const roomMap = new Map(rooms.map((r) => [r.id, r]));
+  const ox = (zoneIdx % 8) * 200;
+  const oy = Math.floor(zoneIdx / 8) * 200;
+
+  // 先記錄本板塊所有同板塊、同 z 層的平面正交邊（絕不刪除跨區邊、up/down 垂直邊、enter/out、portals）。
+  const layerMap = new Map();
+  for (const r of rooms) {
+    const z = Number.isFinite(r.z) ? r.z : 0;
+    r.z = z;
+    if (!layerMap.has(z)) layerMap.set(z, []);
+    layerMap.get(z).push(r);
+  }
+
+  // 在同板塊內為每個層建立「曲折主幹＋分岐」生成樹（BFS/DFS 混合，優先交替轉向，避免長直線走廊與十字格網）。
+  const keptEdges = new Set(); // key: "aId|bId" (sorted)
+  const edgeKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const treeParent = new Map();
+  const treeDepth = new Map();
+  const allPlaneEdges = []; // { u, v, dir, back, z }
+  const seenUndir = new Set();
+
+  for (const r of rooms) {
+    for (const [dir, toId] of Object.entries(r.exits || {})) {
+      if (!isCardinalDir(dir)) continue;
+      const to = roomMap.get(toId);
+      if (!to || to.z !== r.z) continue;
+      const ek = edgeKey(r.id, to.id);
+      if (seenUndir.has(ek)) continue;
+      seenUndir.add(ek);
+      allPlaneEdges.push({ u: r, v: to, dir, back: OPP_DIR[dir], z: r.z, ek });
+    }
+  }
+
+  // 確保每個同 z 連通分量皆選出 1 棵有機生成樹。
+  const adjAll = new Map(rooms.map((r) => [r.id, []]));
+  for (const e of allPlaneEdges) {
+    adjAll.get(e.u.id).push({ to: e.v, dir: e.dir, ek: e.ek });
+    adjAll.get(e.v.id).push({ to: e.u, dir: e.back, ek: e.ek });
+  }
+  const visited = new Set();
+  const compRoots = [];
+  for (const r of rooms) {
+    if (visited.has(r.id)) continue;
+    compRoots.push(r);
+    visited.add(r.id);
+    treeDepth.set(r.id, 0);
+    // 用小型堆疊＋交替權重挑出彎曲山道，而不是滿格水平掃描。
+    const frontier = [{ node: r, lastDir: null, runLen: 0 }];
+    while (frontier.length) {
+      // 偏向從中段分岐（製造樹狀分岐與 L/T 型聚落），且避免單軸直線超過 3 步。
+      const pickIdx = frontier.length > 2 ? (frontier.length - 1 - ((visited.size + frontier.length) % 2)) : 0;
+      const cur = frontier.splice(pickIdx, 1)[0];
+      const nbrs = adjAll.get(cur.node.id).filter((x) => !visited.has(x.to.id));
+      if (!nbrs.length) continue;
+      // 優先選擇與上一步垂直的方向（若已直行 ≥ 2 步則強制優先轉彎）。
+      nbrs.sort((a, b) => {
+        const sameA = cur.lastDir && (a.dir === cur.lastDir || a.dir === OPP_DIR[cur.lastDir]) ? 1 : 0;
+        const sameB = cur.lastDir && (b.dir === cur.lastDir || b.dir === OPP_DIR[cur.lastDir]) ? 1 : 0;
+        if (sameA !== sameB) return sameA - sameB;
+        const da = (cur.node.id.charCodeAt(cur.node.id.length - 1) + a.to.id.length) % 7;
+        const db = (cur.node.id.charCodeAt(cur.node.id.length - 1) + b.to.id.length) % 7;
+        return da - db;
+      });
+      const chosen = nbrs[0];
+      visited.add(chosen.to.id);
+      keptEdges.add(chosen.ek);
+      treeParent.set(chosen.to.id, { parent: cur.node.id, dir: chosen.dir });
+      treeDepth.set(chosen.to.id, (treeDepth.get(cur.node.id) || 0) + 1);
+      const nextSame = cur.lastDir && (chosen.dir === cur.lastDir || chosen.dir === OPP_DIR[cur.lastDir]);
+      // 把 cur 放回（若還有未訪問鄰居），確保後續能產生分岐。
+      if (nbrs.length > 1) frontier.push(cur);
+      frontier.push({ node: chosen.to, lastDir: chosen.dir, runLen: nextSame ? cur.runLen + 1 : 1 });
+    }
+  }
+
+  // 先驗證原始座標在「保留的樹邊」上是否 100% 正交；若否，則以嚴格正交射線重排（絕不使用 [1,1] 斜移）。
+  const allTreeEdges = allPlaneEdges.filter((e) => keptEdges.has(e.ek));
+  const needsOrthoRelayout = () => {
+    const used = new Set();
+    for (const r of rooms) {
+      const k = `${r.x},${r.y},${r.z}`;
+      if (used.has(k)) return true;
+      used.add(k);
+    }
+    for (const e of allTreeEdges) {
+      if (!isOrthoPair(e.u, e.v, e.dir)) return true;
+    }
+    return false;
   };
-  const root = rooms[0];
-  place(root, ox, oy);
-  const visited = new Set([root.id]);
-  const queue = [root];
-  const spreadOrder = [
-    [1, 0], [0, 1], [-1, 0], [0, -1],
-    [2, 0], [0, 2], [-2, 0], [0, -2],
-    [1, 1], [-1, 1], [1, -1], [-1, -1],
-  ];
-  while (queue.length || visited.size < rooms.length) {
-    if (!queue.length) {
-      const next = rooms.find((r) => !visited.has(r.id));
-      if (!next) break;
-      queue.push(next);
-      if (!visited.has(next.id)) {
-        visited.add(next.id);
-        let placed = false;
-        for (let rad = 2; rad <= 30 && !placed; rad++) {
-          for (const [dx, dy] of [[rad, 0], [0, rad], [-rad, 0], [0, -rad], [rad, rad]]) {
-            if (!used.has(key(ox + dx, oy + dy))) { place(next, ox + dx, oy + dy); placed = true; break; }
-          }
+
+  if (needsOrthoRelayout()) {
+    const usedLayer = new Map();
+    const isUsed = (z, x, y) => usedLayer.get(z)?.has(`${x},${y}`);
+    const markUsed = (z, x, y) => {
+      if (!usedLayer.has(z)) usedLayer.set(z, new Set());
+      usedLayer.get(z).add(`${x},${y}`);
+    };
+    const treeAdj = new Map(rooms.map((r) => [r.id, []]));
+    for (const e of allTreeEdges) {
+      treeAdj.get(e.u.id).push({ to: e.v, dir: e.dir });
+      treeAdj.get(e.v.id).push({ to: e.u, dir: e.back });
+    }
+    const placed = new Set();
+    let compOffX = 0;
+    for (const root of compRoots) {
+      if (placed.has(root.id)) continue;
+      const sx = ox + compOffX;
+      const sy = oy;
+      root.x = sx; root.y = sy;
+      markUsed(root.z, sx, sy);
+      placed.add(root.id);
+      const q = [root];
+      while (q.length) {
+        const cur = q.shift();
+        for (const { to, dir } of treeAdj.get(cur.id)) {
+          if (placed.has(to.id)) continue;
+          const [vx, vy] = DIR_VEC[dir] || [1, 0];
+          // 嚴格沿正交軸線延伸（步長 1, 2, 3...），杜絕任何斜向位移或重疊。
+          let step = 1;
+          while (step <= 60 && isUsed(to.z, cur.x + vx * step, cur.y + vy * step)) step++;
+          to.x = cur.x + vx * step;
+          to.y = cur.y + vy * step;
+          markUsed(to.z, to.x, to.y);
+          placed.add(to.id);
+          q.push(to);
         }
       }
+      compOffX += 16;
     }
-    const cur = queue.shift();
-    let branchIdx = 0;
-    for (const [dir, toId] of Object.entries(cur.exits || {})) {
-      const to = w.room(toId);
-      if (!to || to.zone !== zoneId || visited.has(to.id)) continue;
-      visited.add(to.id);
-      const base = DIR_VEC[dir] || [1, 0];
-      const candidates = [];
-      // 優先沿原方位射線延伸（步長 2/3/4/5），維持出口方向語意正確且自然拉開留白。
-      const pref = branchIdx % 2 === 0 ? 2 : 3;
-      for (const s of [pref, pref + 1, 1, 4, 5, 6, 7]) {
-        candidates.push([cur.x + base[0] * s, cur.y + base[1] * s]);
-      }
-      for (const [dx, dy] of spreadOrder) candidates.push([cur.x + dx * 2, cur.y + dy * 2]);
-      let chosen = null;
-      for (const [cx, cy] of candidates) {
-        if (!used.has(key(cx, cy))) { chosen = [cx, cy]; break; }
-      }
-      if (!chosen) {
-        let rad = 4;
-        while (!chosen) {
-          for (let dx = -rad; dx <= rad && !chosen; dx++) {
-            if (!used.has(key(cur.x + dx, cur.y + rad))) chosen = [cur.x + dx, cur.y + rad];
-            else if (!used.has(key(cur.x + dx, cur.y - rad))) chosen = [cur.x + dx, cur.y - rad];
-          }
-          rad++;
+    // 等距 2 倍正交展開（零斜線、零重疊，同時拉開留白打破滿格矩形視覺）。
+    let minX = Infinity, minY = Infinity;
+    for (const r of rooms) { if (r.x < minX) minX = r.x; if (r.y < minY) minY = r.y; }
+    for (const r of rooms) {
+      r.x = ox + (r.x - minX) * 2;
+      r.y = oy + (r.y - minY) * 2;
+    }
+    // 清理可能因為跨層重疊而出現的不同層同坐標？cross-zone 以獨立原點 ox/oy 隔離，同區不同層本可共享 (x,y)。
+  } else {
+    // 座標已正交且唯一：等距 2 倍正交展開至板塊專屬原點（打破緊密方陣留白、填滿率降至 ~20%，同時維持 100% 嚴格正交零斜線）。
+    let minX = Infinity, minY = Infinity;
+    for (const r of rooms) { if (r.x < minX) minX = r.x; if (r.y < minY) minY = r.y; }
+    for (const r of rooms) {
+      r.x = ox + (r.x - minX) * 2;
+      r.y = oy + (r.y - minY) * 2;
+    }
+  }
+
+    // 計算當前保留的平面度數，挑選 1–2 條「嚴格正交且不產生 4 度交叉」的景觀迴路邊回填。
+  const cardDeg = new Map(rooms.map((r) => [r.id, 0]));
+  for (const e of allTreeEdges) {
+    cardDeg.set(e.u.id, cardDeg.get(e.u.id) + 1);
+    cardDeg.set(e.v.id, cardDeg.get(e.v.id) + 1);
+  }
+  // 統計樹上距離，優先補回能形成大環路的非樹邊（避免短小 2x2 方格網）。
+  const treeDist = (aId, bId) => {
+    const ancestors = new Map();
+    let cur = aId, d = 0;
+    while (cur && !ancestors.has(cur)) { ancestors.set(cur, d++); cur = treeParent.get(cur)?.parent; }
+    cur = bId; d = 0;
+    while (cur && !ancestors.has(cur)) { d++; cur = treeParent.get(cur)?.parent; }
+    return cur ? ancestors.get(cur) + d : 99;
+  };
+  const isBlockedOrtho = (e) => {
+    const minX = Math.min(e.u.x, e.v.x), maxX = Math.max(e.u.x, e.v.x);
+    const minY = Math.min(e.u.y, e.v.y), maxY = Math.max(e.u.y, e.v.y);
+    return rooms.some((m) => m.z === e.z && m.id !== e.u.id && m.id !== e.v.id && (
+      (minY === maxY && m.y === minY && m.x > minX && m.x < maxX)
+      || (minX === maxX && m.x === minX && m.y > minY && m.y < maxY)
+    ));
+  };
+  const maxLoops = Math.min(3, Math.max(1, Math.floor(rooms.length / 10)));
+  const loopCandidates = allPlaneEdges
+    .filter((e) => !keptEdges.has(e.ek) && isOrthoPair(e.u, e.v, e.dir))
+    .map((e) => ({ e, dist: treeDist(e.u.id, e.v.id) }))
+    .filter((x) => x.dist >= 4)
+    .sort((a, b) => b.dist - a.dist);
+  let loopsAdded = 0;
+  for (const { e } of loopCandidates) {
+    if (loopsAdded >= maxLoops) break;
+    // 嚴格禁止把兩端任一變成 4 度十字交叉點（保留自然 1–3 度步道／岔口）。
+    if (cardDeg.get(e.u.id) >= 3 || cardDeg.get(e.v.id) >= 3) continue;
+    if (isBlockedOrtho(e)) continue;
+    keptEdges.add(e.ek);
+    cardDeg.set(e.u.id, cardDeg.get(e.u.id) + 1);
+    cardDeg.set(e.v.id, cardDeg.get(e.v.id) + 1);
+    loopsAdded++;
+  }
+
+  // 實際剪除未保留的同板塊同層平面邊（雙向同步刪除，不留下不對稱出口）。
+  for (const e of allPlaneEdges) {
+    if (keptEdges.has(e.ek)) continue;
+    if (e.u.exits?.[e.dir] === e.v.id) delete e.u.exits[e.dir];
+    if (e.v.exits?.[e.back] === e.u.id) delete e.v.exits[e.back];
+  }
+
+  // 走廊破折：若仍有單軸連續 >5 房的筆直走廊，從中段補回 1 條正交垂直岔路（優先不新增 4 度節點）。
+  const isAxisOnly = (rm, axis) => {
+    const ds = Object.keys(rm.exits || {});
+    return ds.length > 0 && (axis === 'x' ? ds.every((d) => d === 'east' || d === 'west') : ds.every((d) => d === 'north' || d === 'south'));
+  };
+  for (let guard = 0; guard < 12; guard++) {
+    let broken = false;
+    for (const axis of ['x', 'y']) {
+      const fwd = axis === 'x' ? 'east' : 'north';
+      const perp = axis === 'x' ? ['north', 'south'] : ['east', 'west'];
+      for (const r of rooms) {
+        if (!isAxisOnly(r, axis)) continue;
+        const chain = [r];
+        let cur = r;
+        while (cur.exits?.[fwd]) {
+          const nx = roomMap.get(cur.exits[fwd]);
+          if (!nx || !isAxisOnly(nx, axis) || chain.includes(nx)) break;
+          chain.push(nx);
+          cur = nx;
         }
+        if (chain.length <= 5) continue;
+        // 從中段挑選能補回正交岔路的房間。
+        const midOrder = [chain[Math.floor(chain.length / 2)], chain[2], chain[chain.length - 3], ...chain.slice(1, -1)];
+        for (const m of midOrder) {
+          const cand = allPlaneEdges.find((e) => !keptEdges.has(e.ek) && isOrthoPair(e.u, e.v, e.dir) && !isBlockedOrtho(e) && (
+            (e.u.id === m.id && perp.includes(e.dir)) || (e.v.id === m.id && perp.includes(e.back))
+          ) && cardDeg.get(e.u.id) < 3 && cardDeg.get(e.v.id) < 3)
+            || allPlaneEdges.find((e) => !keptEdges.has(e.ek) && isOrthoPair(e.u, e.v, e.dir) && !isBlockedOrtho(e) && (
+              (e.u.id === m.id && perp.includes(e.dir)) || (e.v.id === m.id && perp.includes(e.back))
+            ));
+          if (cand) {
+            keptEdges.add(cand.ek);
+            cand.u.exits[cand.dir] = cand.v.id;
+            cand.v.exits[cand.back] = cand.u.id;
+            cardDeg.set(cand.u.id, cardDeg.get(cand.u.id) + 1);
+            cardDeg.set(cand.v.id, cardDeg.get(cand.v.id) + 1);
+            broken = true;
+            break;
+          }
+        }
+        if (broken) break;
       }
-      place(to, chosen[0], chosen[1]);
-      queue.push(to);
-      branchIdx++;
+      if (broken) break;
     }
+    if (!broken) break;
   }
 }
 
@@ -65892,6 +66260,8 @@ function applySanjieV134(w) {
     const opp = OPP_DIR[freeDir] || 'west';
     room.exits[opp] = anchor.id;
     anchor.exits[freeDir] = room.id;
+    const baseZ = Number.isFinite(anchor.z) ? anchor.z : 0;
+    room.z = freeDir === 'up' ? baseZ + 1 : freeDir === 'down' ? baseZ - 1 : baseZ;
     w.rooms.set(fullId, room);
     zone.rooms.push(room);
     stats.roomsAdded++;
@@ -66502,8 +66872,8 @@ __exports.default = [
       if (me.neili < pf.cost) return me.tell(`你的內力不足以施展${pf.name}。\n`);
       const left = S.cooldownLeft(me, pf);
       if (left) return me.tell(`${pf.name}才剛用過，還要 ${left} 秒才能再施展。\n`);
-      if (!S.attackCats(me).includes(pf.cat)) {
-        const need = { sword: '手持劍類兵器', blade: '手持刀類兵器', whip: '手持鞭類兵器', staff: '手持棍杖類兵器', unarmed: '空出雙手（或裝備拳套）', spells: '空手或手持法杖／法器，並激發基本法術（spells）' };
+      if (!S.performCats(me).includes(pf.cat)) {
+        const need = { sword: '手持劍類兵器', blade: '手持刀類兵器', whip: '手持鞭類兵器', staff: '手持棍杖類兵器', unarmed: '空出雙手（或裝備拳套）' };
         return me.tell(`施展${pf.name}要${need[pf.cat] || '使用適合的兵器'}。\n`);
       }
       let t = rest.length ? findLiving(me, rest.join(' ')) : me.targets[0];
@@ -77029,6 +77399,7 @@ __exports.default = [
       const s = S.buyerFor(me, it);
       if (!s) return anyShop.say(`${it.name}我這裡不收，拿去當鋪、坊市或專門的店問問吧。`);
       if (it.has('quest')) return s.say('這東西看起來很重要，我可不敢收。');
+      if (it.locked) return me.tell(`${it.name}已鎖定，不能賣出（輸入 keep ${it.name} off 解除）。\n`);
       if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
       const ratio = sellRatio(w, it);
       const unit = Math.floor(it.value * ratio);
@@ -77036,7 +77407,7 @@ __exports.default = [
       // 一般品質、沒強化的同一種東西才算「相同物品」；精良以上或強化過的一次只賣一件
       const plain = (o) => !(o.quality && o.quality !== 'common') && !o.plus;
       const batch = plain(it) && want > 1
-        ? me.inv.filter((o) => o instanceof Item && o.protoId === it.protoId && !o.equipped && !o.has('quest') && plain(o)).slice(0, want)
+        ? me.inv.filter((o) => o instanceof Item && o.protoId === it.protoId && !o.equipped && !o.locked && !o.has('quest') && plain(o)).slice(0, want)
         : [it];
       const total = batch.reduce((a, o) => a + Math.floor(o.value * sellRatio(w, o)), 0);
       for (const o of batch) o.moveTo(null);
@@ -77853,7 +78224,7 @@ __exports.default = [
     },
   },
   {
-    name: 'temper', aliases: ['淬體', '淬体', '煉體', '炼体'], free: false, usage: 'temper [藥散|妖血]', help: '在八大淬體聖地消耗凡階淬體藥散、妖血、天雷晶或靈石淬鍊肉身；體修等級獨立成長，不再覆寫主等級（主等級＝法修／主戰力等級）。',
+    name: 'temper', aliases: ['淬體', '淬体', '煉體', '炼体'], free: false, usage: 'temper [藥散|妖血|yes|melt <白裝> yes|mark <白裝>]', help: '在淬體聖地消耗白名單專屬淬體耗材（凡階淬體藥散、妖血、辟穀丹）或靈石淬鍊肉身；裝備／法寶／秘笈／任務物品與已鎖定物品（keep）硬性禁吃，稀缺高階耗材與白裝熔煉需加 yes 二次確認。',
     fn(me, arg, w) {
       w.d.body?.temper(me, arg || '');
     },
@@ -79154,7 +79525,7 @@ __require("web/local-fanren.js");
 
   // ---------- 武功 ----------
   // 激發類別的短名；不在表裡的就用同 id 基本功的名字
-  const CAT_NAMES = { force: '內功', sword: '劍法', blade: '刀法', whip: '鞭法', staff: '杖法', unarmed: '拳腳', dodge: '輕功', parry: '招架', spells: '魔導', pilot: '駕駛', literate: '讀書' };
+  const CAT_NAMES = { force: '內功', sword: '劍法', blade: '刀法', whip: '鞭法', staff: '杖法', unarmed: '拳腳', dodge: '輕功', parry: '招架', spells: '術法', literate: '讀書' };
 
   function learnWhy(t, d) {
     if (t.why || t.reason) return String(t.why || t.reason);

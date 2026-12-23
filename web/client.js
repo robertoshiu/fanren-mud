@@ -986,7 +986,7 @@
 
   // ---------- 武功 ----------
   // 激發類別的短名；不在表裡的就用同 id 基本功的名字
-  const CAT_NAMES = { force: '內功', sword: '劍法', blade: '刀法', whip: '鞭法', staff: '杖法', unarmed: '拳腳', dodge: '輕功', parry: '招架', spells: '魔導', pilot: '駕駛', literate: '讀書' };
+  const CAT_NAMES = { force: '內功', sword: '劍法', blade: '刀法', whip: '鞭法', staff: '杖法', unarmed: '拳腳', dodge: '輕功', parry: '招架', spells: '術法', literate: '讀書' };
 
   function learnWhy(t, d) {
     if (t.why || t.reason) return String(t.why || t.reason);

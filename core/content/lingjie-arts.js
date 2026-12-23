@@ -20,10 +20,10 @@ const INHERITED_SOURCE = {
   'qingyuan-jianjue': { name: '青元劍訣', cat: 'sword', moves: ['青元劍氣', '青元劍潮'], desc: '青元宮（韓立一脈）鎮派劍訣，以青元靈氣馭劍，劍光如青虹貫日。' },
   'bixie-shenlei': { name: '辟邪神雷', cat: 'spells', moves: ['辟邪雷動', '九天神雷'], desc: '傳聞可斬妖除魔的至陽神雷，雷光過處妖邪盡滅；靈界只由青元宮一脈繼承。' },
   'dageng-jianzhen': { name: '大庚劍陣', cat: 'sword', moves: ['大庚劍網', '萬劍誅魔'], desc: '青元宮以庚金劍氣布成的殺陣，萬劍齊發、無堅不摧；不再配給古劍門外的其他勢力。' },
-  'taiyi-chunyang': { name: '太一純陽訣', cat: 'unarmed', moves: ['純陽貫日', '太一焚天'], desc: '靈界太一門至陽神功，掌力如烈日當空，邪祟辟易。' },
-  'hansui-xuanbing': { name: '寒髓玄冰訣', cat: 'sword', moves: ['玄冰封天', '寒髓貫脈'], desc: '靈界小極宮極寒劍訣，劍鋒未至，寒氣已凍徹骨髓。' },
-  'dayan-jue': { name: '大衍決', cat: 'spells', moves: ['大衍天機', '千竹傀儡陣'], desc: '靈界大衍神宗推演天機的奇功，算盡對手出手，傀儡如林。' },
-  'fansheng-zhenmo': { name: '梵聖真魔功', cat: 'spells', moves: ['梵聖真魔', '天魔降世'], desc: '靈界天魔宗鎮派魔功，梵聖魔光普照，眾生皆入魔障；不外傳涅槃、血骨或元魘。' },
+  'taiyi-chunyang': { name: '太一純陽訣', cat: 'spells', moves: ['純陽貫日', '太一焚天'], desc: '靈界太一門至陽神通，純陽法光如烈日當空，邪祟辟易。' },
+  'hansui-xuanbing': { name: '寒髓玄冰訣', cat: 'spells', moves: ['玄冰封天', '寒髓貫脈'], desc: '靈界小極宮極寒冰系法術，寒氣凝髓而出，未至已凍徹骨髓。' },
+  'dayan-jue': { name: '大衍決', cat: 'force', moves: ['大衍天機', '千竹傀儡陣'], desc: '靈界大衍神宗推演天機的根本心法，算盡對手出手，神識禦傀如林。' },
+  'fansheng-zhenmo': { name: '梵聖真魔功', cat: 'force', moves: ['梵聖真魔', '天魔降世'], desc: '靈界天魔宗鎮派煉體核心心法，梵聖魔光淬體生威；不外傳涅槃、血骨或元魘。' },
 };
 
 // [id, 名稱, 類別, 歸屬, 招式1, 招式2, 描述, 絕招1, 絕招2]
@@ -60,15 +60,15 @@ const ART_SPECS = [
   ['tianling-huaxing-jue', '天靈化形訣', 'spells', 'lj-tianling', '冰鳳化形', '天靈變', '天靈妖族聖殿以真靈血脈化形的根本功法，人形獸態隨心轉換。'],
   ['yaosheng-lingyu', '妖聖靈域', 'spells', 'lj-tianling', '萬妖聖域', '妖聖鎮靈', '天靈聖殿展開的妖聖靈域，域中妖族靈力大盛、外敵受制。'],
   // 天鵬聖族：收回青元劍訣、大庚劍陣、元磁神光
-  ['fenglei-yuren', '風雷羽刃', 'sword', 'lj-tianpeng', '風雷羽刃斬', '羽刃風雷', '天鵬聖族以本命鵬羽化刃、挟風雷之勢斬出的劍羽之術。'],
+  ['fenglei-yuren', '風雷羽刃', 'spells', 'lj-tianpeng', '風雷羽刃斬', '羽刃風雷', '天鵬聖族以本命鵬羽化刃、挟風雷之勢催動的妖族風雷神通。'],
   ['tianpeng-liekong-zhua', '天鵬裂空爪', 'unarmed', 'lj-tianpeng', '鯤鵬裂空', '鵬爪撕天', '天鵬聖族以金翅震裂長空的近身爪法，速度奇快而力道凌厲。'],
-  ['kunpeng-fenglei-dun', '鯤鵬風雷遁', 'spells', 'lj-tianpeng', '風雷遁影', '鯤鵬摶風', '天鵬聖族效鯤鵬摶風、借風雷之力遁走或逼近的極速之術。'],
+  ['kunpeng-fenglei-dun', '鯤鵬風雷遁', 'dodge', 'lj-tianpeng', '風雷遁影', '鯤鵬摶風', '天鵬聖族效鯤鵬摶風、借風雷之力遁走或逼近的極速身法遁術。'],
   // 五光聖族
   ['wuse-kongque-shenguang', '五色孔雀神光', 'spells', 'lj-wuguang', '五色刷落', '孔雀開屏', '五光聖族以五色孔雀真血催動的神光，五行流轉、刷落萬法。'],
   ['wuguang-pofa-yin', '五光破法印', 'spells', 'lj-wuguang', '破法鎮靈', '五光封印', '五光聖族以五色靈光結成的破法印，專破敵方法術護盾與靈光。'],
   // 雷鳴天雷宗：收回辟邪神雷、五行萬法決
   ['jiutian-zixiao-leifa', '九天紫霄雷法', 'spells', 'lj-tianlei', '紫霄神雷', '九霄雷獄', '天雷宗引九天紫霄雷霆入體化法的雷修絕學，雷光煌煌、震懾邪魔。'],
-  ['tianlei-cuiti-jue', '天雷淬體訣', 'spells', 'lj-tianlei', '天雷淬骨', '雷劫洗髓', '天雷宗以雷霆淬鍊肉身與經脈的體法雙修法門，雷靈根修來事半功倍。'],
+  ['tianlei-cuiti-jue', '天雷淬體訣', 'unarmed', 'lj-tianlei', '天雷淬骨', '雷劫洗髓', '天雷宗以雷霆淬鍊肉身與經脈的體修法門，雷靈根修來事半功倍。'],
   ['leiting-wanjun', '雷霆萬鈞', 'spells', 'lj-tianlei', '萬鈞落雷', '雷鳴九天', '天雷宗蓄勢而發的大範圍雷法，一擊落下如天劫臨世。'],
   // 人族聖島長老會：收回青元劍訣與辟邪神雷
   ['shengdao-zhenmo-yin', '聖島鎮魔印', 'spells', 'lj-shengdao', '鎮魔靈印', '聖島封魔', '聖島長老會護持人族道統的鎮魔印法，以浩然靈光鎮壓魔氣。'],
@@ -99,14 +99,14 @@ const ART_SPECS = [
   ['bahuang-zhenling-shou', '八荒真靈守印', 'spells', 'w-lingjie-wilds/bahuang-trial-guard', '真靈守護', '八荒鎮門印', '八荒試煉守衛代真靈王盟鎮守古路的印法，只守不攻而堅不可摧。'],
   ['moyu-xuanming-jue', '墨玉玄冥訣', 'spells', 'w-lingjie-wilds/moyu', '玄冥墨焰', '墨玉鎖魂', '墨玉以玄冥黑焰與墨玉寒氣修成的詭異功法，與元磁神光截然不同。'],
   ['liuqi-wanmu-jue', '柳岐萬木訣', 'spells', 'w-lingjie-wilds/liuqi', '萬柳困仙', '柳刃千重', '柳岐以萬年柳木妖身修出的木系妖術，柳枝化刃、生機不絕。'],
-  ['zhuyan-chiyan-jue', '朱厭赤炎訣', 'unarmed', 'w-lingjie-wilds/zhuya', '赤炎崩拳', '朱厭怒焰', '朱厭凶獸以赤炎妖氣催動的拳法，雙臂如火、近身爆烈。'],
+  ['zhuyan-chiyan-jue', '朱厭赤炎訣', 'spells', 'w-lingjie-wilds/zhuya', '赤炎崩拳', '朱厭怒焰', '朱厭凶獸以赤炎妖氣催動的火系神通，烈焰隨拳息爆烈焚敵。'],
   ['taowu-xiongsha-zhua', '檮杌凶煞爪', 'unarmed', 'w-lingjie-wilds/taowu', '凶煞撕天', '檮杌頑凶', '上古凶獸檮杌的凶煞爪法，煞氣逼人、以傷換傷而愈戰愈凶。'],
   ['lianjun-zhenmo-jian', '聯軍鎮魔劍', 'sword', 'w-lingjie-wilds/camp-commander', '聯軍討魔', '百族鎮魔劍', '人族、妖族與靈族聯軍統帥所修的堂堂劍陣，合諸族之力共鎮魔劫。'],
   ['moyu-ansha-jue', '魔域暗殺訣', 'spells', 'w-lingjie-mojie/moyu-guard', '暗影絕殺', '魔域隱殺', '魔域暗衛潛行於陰影中的刺殺魔功，不出手則已、出手必取要害。'],
   ['xiedao-pozhen-qian', '蟹道破陣鉗', 'unarmed', 'w-lingjie-mojie/xiedaoren', '破陣一鉗', '巨蟹斷岳', '蟹道人以本體巨蟹靈鉗化出的破陣武學，專破護盾與陣眼。'],
   ['mogu-sheling-guang', '魔光攝靈光', 'spells', 'w-lingjie-mojie/moguang', '攝靈魔光', '魔光幻滅', '魔光魔將以魔光攝取靈力與神魂的絕學，光華過處生機漸熄。'],
   ['huoxuzi-liuhuo-jue', '火須子流火訣', 'spells', 'w-lingjie-mojie/huoxuzi', '流火焚天', '火須飛焰', '火須子以赤紅鬚髮化火、操縱流火焚敵的專屬魔功。'],
-  ['maliang-xueji-dao', '馬良血祭魔刀', 'spells', 'w-lingjie-mojie/maliang', '血祭魔刀', '血海祭天', '真仙馬良的血祭魔刀之術，以生靈血氣催動刀光，獰惡而霸道。'],
+  ['maliang-xueji-dao', '馬良血祭魔刀', 'blade', 'w-lingjie-mojie/maliang', '血祭魔刀', '血海祭天', '真仙馬良的血祭魔刀之術，以生靈血氣催動刀光，獰惡而霸道。'],
   // ── v110 原著擴充：刀法 4、鞭法 4、棍杖 4、遁術 6、體修御寶與法術各 1 ──
   ['qixing-yueren-dao', '七星月刃刀', 'blade', 'w-lingjie-wilds/yinyue', '月華斬', '七星連珠', '銀月以七星月刃悟出的刀法，刀光如月華瀉地，七道寒芒連綿追魂、破甲凌厲。'],
   ['qinglong-liekong-dao', '青龍裂空刀', 'blade', 'w-lingjie-tianyuan/qinglong-shangren', '青龍裂空斬', '龍吟斷岳', '青龍上人征伐魔劫的成名刀法，刀勢如青龍騰空，一刀斬出便有龍吟裂空之威。'],
@@ -126,7 +126,7 @@ const ART_SPECS = [
   ['tianmo-xueying-dun', '天魔血影遁', 'dodge', 'lj-xuegumen', '血影遁走', '天魔幻殺', '血骨門燃血所化的遁術，傷重時血影更快更詭，頃刻遁走或反手偷襲。'],
   ['wuxing-lingdun', '五行靈遁', 'dodge', 'lj-hualingge', '五行化遁', '靈源避法', '化靈閣以五行本源化入身法的遁術，遁走之際減免法術傷害。'],
   ['kongjian-shunyi-shu', '空間瞬移術', 'dodge', 'w-lingjie-mojie/qingyuanzi', '瞬移千里', '空間折轉', '青元子以大乘修為參悟的空間遁術，一步跨出已越千里，閃避與逼近皆在一念之間。'],
-  ['baimai-lianbao-jue', '百脈煉寶訣', 'unarmed', 'w-lingjie-wilds/chelaoyao', '百脈御寶', '經脈溫寶', '車老妖晚年參悟的體修御寶法門，以周身經脈同時溫養多件法寶，御使愈多威能愈盛（副兵器折算由 25% 提升至 35%，總上限 2.4 倍）。'],
+  ['baimai-lianbao-jue', '百脈煉寶訣', 'force', 'w-lingjie-wilds/chelaoyao', '百脈御寶', '經脈溫寶', '車老妖晚年參悟的內功御寶心法，以周身經脈同時溫養多件法寶，御使愈多威能愈盛（副兵器折算由 25% 提升至 35%，總上限 2.4 倍）。'],
   ['sunv-lunhui-jue', '素女輪迴訣', 'spells', 'w-lingjie-mojie/nangong-wan', '輪迴一指', '素女回春', '南宮婉自悟的輪迴法訣，一指輪轉生死、滌蕩負面狀態，並以輪迴靈氣回補內力。'],
   // v133 定稿補齊（9 派正統功法與分類歸位）
   ['tianyuan-yufeng-dun', '天淵御風遁', 'dodge', 'lj-tianyuan-outer', '御風掠影', '天淵風遁', '天淵外門基礎遁術，御風而行、閃避靈活，取代跨派誤植的羅煙步。'],
@@ -137,7 +137,7 @@ const ART_SPECS = [
   ['taiyi-jinguang-yin', '太一金光印', 'spells', 'lj-taiyi', '金光鎮魔', '太一印落', '靈界太一門法術《太一金光印》，凝純陽金光化印鎮壓群邪。'],
   ['qingming-pojin-jue', '青冥破禁訣', 'spells', 'lj-qingmingwei', '青冥破禁', '碎界靈光', '青冥衛巡天破禁秘術《青冥破禁訣》，專破封鎖禁制與潛伏隱陣。'],
   ['tianpeng-leidun-shu', '天鵬雷遁術', 'dodge', 'lj-tianpeng', '雷鵬瞬掠', '電翼橫空', '天鵬聖族本命雷遁身法《天鵬雷遁術》，化雷影閃轉，不借外物法寶。'],
-  ['kunpeng-jisu-jue', '鯤鵬極速訣', 'spells', 'lj-tianpeng', '鯤鵬破空', '極速破界', '天鵬聖族鎮族神通《鯤鵬極速訣》，催動鯤鵬真血暴漲遁速與風雷威勢。'],
+  ['kunpeng-jisu-jue', '鯤鵬極速訣', 'dodge', 'lj-tianpeng', '鯤鵬破空', '極速破界', '天鵬聖族鎮族身法遁術《鯤鵬極速訣》，催動鯤鵬真血暴漲遁速與風雷威勢。'],
   ['xuegu-huaying-dun', '血骨化影遁', 'dodge', 'lj-xuegumen', '血骨化影', '血影瞬遁', '血骨門獨門遁術《血骨化影遁》，身化血影疾遁，避險反擊兩便。'],
   ['niepan-jingang-zhang', '涅槃金剛杖', 'staff', 'lj-niepan', '金剛鎮壓', '涅槃掃魔', '涅槃聖祖宮正統杖法《涅槃金剛杖》，剛猛霸道、帶梵音震懾魔念。'],
   ['huanhua-chansi-bian', '幻花纏絲鞭', 'whip', 'w-lingjie-mojie/baohua-shizu', '幻花纏絲', '花影鎖脈', '寶花始祖獨門鞭法《幻花纏絲鞭》，花影纏絲鎖敵經脈，不混法寶玄天仙藤。'],

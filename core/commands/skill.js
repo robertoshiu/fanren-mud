@@ -344,8 +344,8 @@ export default [
       if (me.neili < pf.cost) return me.tell(`你的內力不足以施展${pf.name}。\n`);
       const left = S.cooldownLeft(me, pf);
       if (left) return me.tell(`${pf.name}才剛用過，還要 ${left} 秒才能再施展。\n`);
-      if (!S.attackCats(me).includes(pf.cat)) {
-        const need = { sword: '手持劍類兵器', blade: '手持刀類兵器', whip: '手持鞭類兵器', staff: '手持棍杖類兵器', unarmed: '空出雙手（或裝備拳套）', spells: '空手或手持法杖／法器，並激發基本法術（spells）' };
+      if (!S.performCats(me).includes(pf.cat)) {
+        const need = { sword: '手持劍類兵器', blade: '手持刀類兵器', whip: '手持鞭類兵器', staff: '手持棍杖類兵器', unarmed: '空出雙手（或裝備拳套）' };
         return me.tell(`施展${pf.name}要${need[pf.cat] || '使用適合的兵器'}。\n`);
       }
       let t = rest.length ? findLiving(me, rest.join(' ')) : me.targets[0];

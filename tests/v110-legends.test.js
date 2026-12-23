@@ -61,7 +61,8 @@ test('v110 二十門新武學：刀／鞭／棍／遁術／御寶訣／輪迴訣
       const def = S.def(id);
       assert.ok(def, `${id} 已注入技能表`);
       assert.equal(def.type, 'special');
-      assert.ok(def.cats.includes(cat), `${def.name} 類別含 ${cat}`);
+      const expectCat = id === 'baimai-lianbao-jue' ? 'force' : cat;
+      assert.ok(def.cats.includes(expectCat), `${def.name} 類別含 ${expectCat}`);
       assert.equal(def.lingjieArt, true);
       const perf = Object.keys(def.performs || {});
       assert.equal(perf.length, 2, `${def.name} 有兩個絕招`);

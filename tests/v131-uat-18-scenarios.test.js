@@ -75,7 +75,11 @@ function bfsExits(w, startId, goalId) {
 }
 
 async function walk(c, dirs) {
-  for (const d of dirs) await c.cmd(d);
+  for (const d of dirs) {
+    if (Array.isArray(c.s?.cmdTimes)) c.s.cmdTimes.length = 0;
+    if (Array.isArray(c.cmdTimes)) c.cmdTimes.length = 0;
+    await c.cmd(d);
+  }
 }
 
 test('v131 UAT-01 新手步行離開鏡州進入越國：look／exits 明示越國七派與血色禁地，雙向一步往返', async () => {
@@ -505,7 +509,9 @@ test('v131 UAT-13 險地陣亡安全復生：同區 safe 復生點、非靈界�
 test('v131 UAT-14 跨區高危門檻入境提示：L100 步行踏入墜魔谷顯示建議等級、主動敵人與原路退回', async () => {
   const w = makeWorld(PURE);
   const { c, p } = await spawnChar(w, 'uatn', '測試卯', '1', 'w-renjie-tiannan/luoyun-mupeiling-spring', 100);
-  await c.cmd('east'); // 百靈峰頂已淨化為安全師門房，一步進入
+  const toPeak = bfsExits(w, 'w-renjie-tiannan/luoyun-mupeiling-spring', 'w-renjie-tiannan/luoyun-bailing-peak');
+  assert.ok(toPeak && toPeak.length > 0, '從慕沛靈泉應有路步行到百靈峰頂');
+  await walk(c, toPeak);
   assert.equal(p.room().id, 'w-renjie-tiannan/luoyun-bailing-peak');
   const out = await c.cmd('east');
   assert.equal(p.room().zone, 'w-renjie-zhuimo', '步行跨區進入墜魔谷');

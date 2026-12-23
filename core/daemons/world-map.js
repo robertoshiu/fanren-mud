@@ -202,21 +202,41 @@ export default {
           }
         }
       }
+      let nonOrtho = 0;
+      let maxDeg4 = 0;
+      let maxDeg4Pct = 0;
       for (const [zoneId, zr] of zones) {
+        let deg4 = 0;
         for (const room of zr) {
+          const cardDirs = ['north', 'south', 'east', 'west'].filter((d) => room.exits?.[d] && w.rooms.get(room.exits[d])?.zone === zoneId);
+          if (cardDirs.length >= 4) deg4++;
+          for (const d of cardDirs) {
+            const t = w.rooms.get(room.exits[d]);
+            const dx = t.x - room.x, dy = t.y - room.y;
+            const ok = (d === 'north' && dx === 0 && dy > 0) || (d === 'south' && dx === 0 && dy < 0)
+              || (d === 'east' && dx > 0 && dy === 0) || (d === 'west' && dx < 0 && dy === 0);
+            if (!ok) {
+              nonOrtho++;
+              errors.push(`非正交連線：${room.id}(${room.x},${room.y},${room.z}) ${d}→${t.id}(${t.x},${t.y},${t.z})`);
+            }
+          }
           for (const dir of ['east', 'south']) {
             const n = corridorRun(room, dir, w, axisOk);
             if (n > corridor) corridor = n;
             if (n > 5) errors.push(`單軸連續 ${n} 房（超過 5）：${zoneId}・${room.name}（${room.id}）沿 ${DIR_NAMES[dir]} 走廊`);
           }
         }
+        const pct = zr.length ? deg4 / zr.length : 0;
+        if (deg4 > maxDeg4) maxDeg4 = deg4;
+        if (pct > maxDeg4Pct) maxDeg4Pct = pct;
+        if (pct > 0.15) errors.push(`棋盤十字交叉過多：${zoneId} 4 度節點 ${deg4}/${zr.length}（${Math.round(pct * 100)}% > 15%）`);
       }
       const zoneCount = zones.size;
       totalRooms += rooms.length;
       totalZones += zoneCount;
       totalPortals += portals;
       if (corridor > maxCorridor) maxCorridor = corridor;
-      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor, reachable, start: reachStart, overlaps, safeRooms, safeZones, missingTeleport };
+      summary[key] = { rooms: rooms.length, zones: zoneCount, portals, maxCorridor: corridor, reachable, start: reachStart, overlaps, safeRooms, safeZones, missingTeleport, maxDeg4, maxDeg4Pct, nonOrtho };
     }
     return { ok: errors.length === 0, errors, zones: totalZones, rooms: totalRooms, portals: totalPortals, maxCorridor, realms: summary };
   },

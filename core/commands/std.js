@@ -123,11 +123,15 @@ export default [
     fn(me, arg) {
       if (!arg) return me.tell('你要丟什麼？\n');
       const room = me.room();
-      const list = arg === 'all' ? me.inv.filter((o) => o instanceof Item && !o.equipped) : [findIn(me.inv, arg, (o) => o instanceof Item)];
-      if (!list[0]) return me.tell('你身上沒有這樣東西。\n');
+      const list = arg === 'all' ? me.inv.filter((o) => o instanceof Item && !o.equipped && !o.locked) : [findIn(me.inv, arg, (o) => o instanceof Item)];
+      if (!list[0]) return me.tell(arg === 'all' ? '你身上沒有可丟下的東西。\n' : '你身上沒有這樣東西。\n');
       for (const it of list) {
         if (it.has('quest')) {
           me.tell(`${it.name}很重要，你捨不得丟。\n`);
+          continue;
+        }
+        if (it.locked) {
+          me.tell(`${it.name}已鎖定（輸入 keep ${it.name} off 解除）。\n`);
           continue;
         }
         if (it.equipped) {
@@ -138,6 +142,29 @@ export default [
         me.tell(`你丟下${it.short()}。\n`);
         room.broadcast(`${me.name}丟下${it.short()}。\n`, me);
       }
+    },
+  },
+  {
+    name: 'keep', aliases: ['lock', '鎖定', '上鎖'], free: true, usage: 'keep 〈物品〉 [on|off]',
+    help: '鎖定／解鎖背包物品；鎖定後免疫 temper（淬體）、sell（賣出）與 drop（丟棄）。',
+    fn(me, arg, w) {
+      const m = String(arg || '').trim().match(/^(.+?)(?:\s+(on|off|開|關|鎖|解))?$/i);
+      if (!m) {
+        const locked = me.inv.filter((o) => o instanceof Item && o.locked);
+        return me.tell(locked.length
+          ? `已鎖定物品（${locked.length}）：${locked.map((o) => o.name).join('、')}\n用法：keep 〈物品〉 [on|off]\n`
+          : '目前沒有鎖定任何物品。用法：keep 〈物品〉 [on|off]（鎖定後不會被 temper／sell／drop 誤刪）。\n');
+      }
+      const it = findIn(me.inv, m[1], (o) => o instanceof Item);
+      if (!it) return me.tell('你身上沒有這樣東西。\n');
+      const mode = (m[2] || '').toLowerCase();
+      if (mode === 'on' || mode === '開' || mode === '鎖') it.locked = true;
+      else if (mode === 'off' || mode === '關' || mode === '解') delete it.locked;
+      else it.locked = !it.locked;
+      me.tell(it.locked
+        ? `{HIY}已鎖定「${it.name}」：免疫淬體（temper）、賣出（sell）與丟棄（drop）。{NOR}\n`
+        : `{CYN}已解除「${it.name}」的鎖定。{NOR}\n`);
+      w.d?.ui?.push?.(me, 'inv');
     },
   },
   {

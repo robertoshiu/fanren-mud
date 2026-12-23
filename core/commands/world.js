@@ -86,6 +86,7 @@ export default [
       const s = S.buyerFor(me, it);
       if (!s) return anyShop.say(`${it.name}我這裡不收，拿去當鋪、坊市或專門的店問問吧。`);
       if (it.has('quest')) return s.say('這東西看起來很重要，我可不敢收。');
+      if (it.locked) return me.tell(`${it.name}已鎖定，不能賣出（輸入 keep ${it.name} off 解除）。\n`);
       if (it.equipped) return me.tell(`你得先卸下${it.name}。\n`);
       const ratio = sellRatio(w, it);
       const unit = Math.floor(it.value * ratio);
@@ -93,7 +94,7 @@ export default [
       // 一般品質、沒強化的同一種東西才算「相同物品」；精良以上或強化過的一次只賣一件
       const plain = (o) => !(o.quality && o.quality !== 'common') && !o.plus;
       const batch = plain(it) && want > 1
-        ? me.inv.filter((o) => o instanceof Item && o.protoId === it.protoId && !o.equipped && !o.has('quest') && plain(o)).slice(0, want)
+        ? me.inv.filter((o) => o instanceof Item && o.protoId === it.protoId && !o.equipped && !o.locked && !o.has('quest') && plain(o)).slice(0, want)
         : [it];
       const total = batch.reduce((a, o) => a + Math.floor(o.value * sellRatio(w, o)), 0);
       for (const o of batch) o.moveTo(null);

@@ -430,6 +430,7 @@ function masterFor(sect, level, rank = 1, extraTeaches = null) {
   if (forceArt && RENJIE_ARTS[forceArt]) teaches[forceArt] = forceLim;
   if (rank === 2) {
     if (ultimateArt && RENJIE_ARTS[ultimateArt]) teaches[ultimateArt] = 1110;
+    if (sect.id === 'rj-liefeng' && RENJIE_ARTS['rj-jifeng-jiubian']) teaches['rj-jifeng-jiubian'] = 1110;
   } else if (entryArt && RENJIE_ARTS[entryArt]) {
     teaches[entryArt] = level;
   }

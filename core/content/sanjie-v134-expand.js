@@ -8,7 +8,7 @@
 import { Room, Npc } from '../entity.js';
 
 const OPP_DIR = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' };
-const DIR_VEC = { east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1], up: [0, 0], down: [0, 0] };
+const DIR_VEC = { east: [1, 0], west: [-1, 0], north: [0, 1], south: [0, -1], up: [0, 0], down: [0, 0] };
 
 // ── 1) 新增房間定義：[zone, id, name, anchorLocalId, dirFromAnchor, flags, desc, npcs[]] ──
 // npc: [key, name, level, gender, title, flags, skillHint]
@@ -293,74 +293,262 @@ function shouldKeepSafe(room) {
   return false;
 }
 
-// ── 4) 有機拓樸座標重排（打破 100% 滿格矩形方陣，BFS 樹狀＋分支延伸，確保全區零重疊）──
+// ── 4) 真有機拓樸改造：實際剪除多餘棋盤交叉邊（保留主幹道＋分岐＋1–2 條景觀迴路），並嚴格正交配置座標 ──
+function isCardinalDir(dir) {
+  return dir === 'north' || dir === 'south' || dir === 'east' || dir === 'west';
+}
+function isOrthoPair(u, v, dir) {
+  const dx = v.x - u.x;
+  const dy = v.y - u.y;
+  if (dir === 'east') return dy === 0 && dx > 0;
+  if (dir === 'west') return dy === 0 && dx < 0;
+  if (dir === 'north') return dx === 0 && dy > 0;
+  if (dir === 'south') return dx === 0 && dy < 0;
+  return true;
+}
 function organicRelayoutZone(w, zoneId, zoneIdx = 0) {
   const rooms = [...w.rooms.values()].filter((r) => r.zone === zoneId);
   if (rooms.length < 4) return;
-  const used = new Set();
-  const key = (x, y) => `${x},${y}`;
-  const ox = (zoneIdx % 8) * 120;
-  const oy = Math.floor(zoneIdx / 8) * 120;
-  const place = (r, x, y) => {
-    r.x = x; r.y = y; r.z = r.z ?? 0;
-    used.add(key(x, y));
+  const roomMap = new Map(rooms.map((r) => [r.id, r]));
+  const ox = (zoneIdx % 8) * 200;
+  const oy = Math.floor(zoneIdx / 8) * 200;
+
+  // 先記錄本板塊所有同板塊、同 z 層的平面正交邊（絕不刪除跨區邊、up/down 垂直邊、enter/out、portals）。
+  const layerMap = new Map();
+  for (const r of rooms) {
+    const z = Number.isFinite(r.z) ? r.z : 0;
+    r.z = z;
+    if (!layerMap.has(z)) layerMap.set(z, []);
+    layerMap.get(z).push(r);
+  }
+
+  // 在同板塊內為每個層建立「曲折主幹＋分岐」生成樹（BFS/DFS 混合，優先交替轉向，避免長直線走廊與十字格網）。
+  const keptEdges = new Set(); // key: "aId|bId" (sorted)
+  const edgeKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const treeParent = new Map();
+  const treeDepth = new Map();
+  const allPlaneEdges = []; // { u, v, dir, back, z }
+  const seenUndir = new Set();
+
+  for (const r of rooms) {
+    for (const [dir, toId] of Object.entries(r.exits || {})) {
+      if (!isCardinalDir(dir)) continue;
+      const to = roomMap.get(toId);
+      if (!to || to.z !== r.z) continue;
+      const ek = edgeKey(r.id, to.id);
+      if (seenUndir.has(ek)) continue;
+      seenUndir.add(ek);
+      allPlaneEdges.push({ u: r, v: to, dir, back: OPP_DIR[dir], z: r.z, ek });
+    }
+  }
+
+  // 確保每個同 z 連通分量皆選出 1 棵有機生成樹。
+  const adjAll = new Map(rooms.map((r) => [r.id, []]));
+  for (const e of allPlaneEdges) {
+    adjAll.get(e.u.id).push({ to: e.v, dir: e.dir, ek: e.ek });
+    adjAll.get(e.v.id).push({ to: e.u, dir: e.back, ek: e.ek });
+  }
+  const visited = new Set();
+  const compRoots = [];
+  for (const r of rooms) {
+    if (visited.has(r.id)) continue;
+    compRoots.push(r);
+    visited.add(r.id);
+    treeDepth.set(r.id, 0);
+    // 用小型堆疊＋交替權重挑出彎曲山道，而不是滿格水平掃描。
+    const frontier = [{ node: r, lastDir: null, runLen: 0 }];
+    while (frontier.length) {
+      // 偏向從中段分岐（製造樹狀分岐與 L/T 型聚落），且避免單軸直線超過 3 步。
+      const pickIdx = frontier.length > 2 ? (frontier.length - 1 - ((visited.size + frontier.length) % 2)) : 0;
+      const cur = frontier.splice(pickIdx, 1)[0];
+      const nbrs = adjAll.get(cur.node.id).filter((x) => !visited.has(x.to.id));
+      if (!nbrs.length) continue;
+      // 優先選擇與上一步垂直的方向（若已直行 ≥ 2 步則強制優先轉彎）。
+      nbrs.sort((a, b) => {
+        const sameA = cur.lastDir && (a.dir === cur.lastDir || a.dir === OPP_DIR[cur.lastDir]) ? 1 : 0;
+        const sameB = cur.lastDir && (b.dir === cur.lastDir || b.dir === OPP_DIR[cur.lastDir]) ? 1 : 0;
+        if (sameA !== sameB) return sameA - sameB;
+        const da = (cur.node.id.charCodeAt(cur.node.id.length - 1) + a.to.id.length) % 7;
+        const db = (cur.node.id.charCodeAt(cur.node.id.length - 1) + b.to.id.length) % 7;
+        return da - db;
+      });
+      const chosen = nbrs[0];
+      visited.add(chosen.to.id);
+      keptEdges.add(chosen.ek);
+      treeParent.set(chosen.to.id, { parent: cur.node.id, dir: chosen.dir });
+      treeDepth.set(chosen.to.id, (treeDepth.get(cur.node.id) || 0) + 1);
+      const nextSame = cur.lastDir && (chosen.dir === cur.lastDir || chosen.dir === OPP_DIR[cur.lastDir]);
+      // 把 cur 放回（若還有未訪問鄰居），確保後續能產生分岐。
+      if (nbrs.length > 1) frontier.push(cur);
+      frontier.push({ node: chosen.to, lastDir: chosen.dir, runLen: nextSame ? cur.runLen + 1 : 1 });
+    }
+  }
+
+  // 先驗證原始座標在「保留的樹邊」上是否 100% 正交；若否，則以嚴格正交射線重排（絕不使用 [1,1] 斜移）。
+  const allTreeEdges = allPlaneEdges.filter((e) => keptEdges.has(e.ek));
+  const needsOrthoRelayout = () => {
+    const used = new Set();
+    for (const r of rooms) {
+      const k = `${r.x},${r.y},${r.z}`;
+      if (used.has(k)) return true;
+      used.add(k);
+    }
+    for (const e of allTreeEdges) {
+      if (!isOrthoPair(e.u, e.v, e.dir)) return true;
+    }
+    return false;
   };
-  const root = rooms[0];
-  place(root, ox, oy);
-  const visited = new Set([root.id]);
-  const queue = [root];
-  const spreadOrder = [
-    [1, 0], [0, 1], [-1, 0], [0, -1],
-    [2, 0], [0, 2], [-2, 0], [0, -2],
-    [1, 1], [-1, 1], [1, -1], [-1, -1],
-  ];
-  while (queue.length || visited.size < rooms.length) {
-    if (!queue.length) {
-      const next = rooms.find((r) => !visited.has(r.id));
-      if (!next) break;
-      queue.push(next);
-      if (!visited.has(next.id)) {
-        visited.add(next.id);
-        let placed = false;
-        for (let rad = 2; rad <= 30 && !placed; rad++) {
-          for (const [dx, dy] of [[rad, 0], [0, rad], [-rad, 0], [0, -rad], [rad, rad]]) {
-            if (!used.has(key(ox + dx, oy + dy))) { place(next, ox + dx, oy + dy); placed = true; break; }
-          }
+
+  if (needsOrthoRelayout()) {
+    const usedLayer = new Map();
+    const isUsed = (z, x, y) => usedLayer.get(z)?.has(`${x},${y}`);
+    const markUsed = (z, x, y) => {
+      if (!usedLayer.has(z)) usedLayer.set(z, new Set());
+      usedLayer.get(z).add(`${x},${y}`);
+    };
+    const treeAdj = new Map(rooms.map((r) => [r.id, []]));
+    for (const e of allTreeEdges) {
+      treeAdj.get(e.u.id).push({ to: e.v, dir: e.dir });
+      treeAdj.get(e.v.id).push({ to: e.u, dir: e.back });
+    }
+    const placed = new Set();
+    let compOffX = 0;
+    for (const root of compRoots) {
+      if (placed.has(root.id)) continue;
+      const sx = ox + compOffX;
+      const sy = oy;
+      root.x = sx; root.y = sy;
+      markUsed(root.z, sx, sy);
+      placed.add(root.id);
+      const q = [root];
+      while (q.length) {
+        const cur = q.shift();
+        for (const { to, dir } of treeAdj.get(cur.id)) {
+          if (placed.has(to.id)) continue;
+          const [vx, vy] = DIR_VEC[dir] || [1, 0];
+          // 嚴格沿正交軸線延伸（步長 1, 2, 3...），杜絕任何斜向位移或重疊。
+          let step = 1;
+          while (step <= 60 && isUsed(to.z, cur.x + vx * step, cur.y + vy * step)) step++;
+          to.x = cur.x + vx * step;
+          to.y = cur.y + vy * step;
+          markUsed(to.z, to.x, to.y);
+          placed.add(to.id);
+          q.push(to);
         }
       }
+      compOffX += 16;
     }
-    const cur = queue.shift();
-    let branchIdx = 0;
-    for (const [dir, toId] of Object.entries(cur.exits || {})) {
-      const to = w.room(toId);
-      if (!to || to.zone !== zoneId || visited.has(to.id)) continue;
-      visited.add(to.id);
-      const base = DIR_VEC[dir] || [1, 0];
-      const candidates = [];
-      // 優先沿原方位射線延伸（步長 2/3/4/5），維持出口方向語意正確且自然拉開留白。
-      const pref = branchIdx % 2 === 0 ? 2 : 3;
-      for (const s of [pref, pref + 1, 1, 4, 5, 6, 7]) {
-        candidates.push([cur.x + base[0] * s, cur.y + base[1] * s]);
-      }
-      for (const [dx, dy] of spreadOrder) candidates.push([cur.x + dx * 2, cur.y + dy * 2]);
-      let chosen = null;
-      for (const [cx, cy] of candidates) {
-        if (!used.has(key(cx, cy))) { chosen = [cx, cy]; break; }
-      }
-      if (!chosen) {
-        let rad = 4;
-        while (!chosen) {
-          for (let dx = -rad; dx <= rad && !chosen; dx++) {
-            if (!used.has(key(cur.x + dx, cur.y + rad))) chosen = [cur.x + dx, cur.y + rad];
-            else if (!used.has(key(cur.x + dx, cur.y - rad))) chosen = [cur.x + dx, cur.y - rad];
-          }
-          rad++;
+    // 等距 2 倍正交展開（零斜線、零重疊，同時拉開留白打破滿格矩形視覺）。
+    let minX = Infinity, minY = Infinity;
+    for (const r of rooms) { if (r.x < minX) minX = r.x; if (r.y < minY) minY = r.y; }
+    for (const r of rooms) {
+      r.x = ox + (r.x - minX) * 2;
+      r.y = oy + (r.y - minY) * 2;
+    }
+    // 清理可能因為跨層重疊而出現的不同層同坐標？cross-zone 以獨立原點 ox/oy 隔離，同區不同層本可共享 (x,y)。
+  } else {
+    // 座標已正交且唯一：等距 2 倍正交展開至板塊專屬原點（打破緊密方陣留白、填滿率降至 ~20%，同時維持 100% 嚴格正交零斜線）。
+    let minX = Infinity, minY = Infinity;
+    for (const r of rooms) { if (r.x < minX) minX = r.x; if (r.y < minY) minY = r.y; }
+    for (const r of rooms) {
+      r.x = ox + (r.x - minX) * 2;
+      r.y = oy + (r.y - minY) * 2;
+    }
+  }
+
+    // 計算當前保留的平面度數，挑選 1–2 條「嚴格正交且不產生 4 度交叉」的景觀迴路邊回填。
+  const cardDeg = new Map(rooms.map((r) => [r.id, 0]));
+  for (const e of allTreeEdges) {
+    cardDeg.set(e.u.id, cardDeg.get(e.u.id) + 1);
+    cardDeg.set(e.v.id, cardDeg.get(e.v.id) + 1);
+  }
+  // 統計樹上距離，優先補回能形成大環路的非樹邊（避免短小 2x2 方格網）。
+  const treeDist = (aId, bId) => {
+    const ancestors = new Map();
+    let cur = aId, d = 0;
+    while (cur && !ancestors.has(cur)) { ancestors.set(cur, d++); cur = treeParent.get(cur)?.parent; }
+    cur = bId; d = 0;
+    while (cur && !ancestors.has(cur)) { d++; cur = treeParent.get(cur)?.parent; }
+    return cur ? ancestors.get(cur) + d : 99;
+  };
+  const isBlockedOrtho = (e) => {
+    const minX = Math.min(e.u.x, e.v.x), maxX = Math.max(e.u.x, e.v.x);
+    const minY = Math.min(e.u.y, e.v.y), maxY = Math.max(e.u.y, e.v.y);
+    return rooms.some((m) => m.z === e.z && m.id !== e.u.id && m.id !== e.v.id && (
+      (minY === maxY && m.y === minY && m.x > minX && m.x < maxX)
+      || (minX === maxX && m.x === minX && m.y > minY && m.y < maxY)
+    ));
+  };
+  const maxLoops = Math.min(3, Math.max(1, Math.floor(rooms.length / 10)));
+  const loopCandidates = allPlaneEdges
+    .filter((e) => !keptEdges.has(e.ek) && isOrthoPair(e.u, e.v, e.dir))
+    .map((e) => ({ e, dist: treeDist(e.u.id, e.v.id) }))
+    .filter((x) => x.dist >= 4)
+    .sort((a, b) => b.dist - a.dist);
+  let loopsAdded = 0;
+  for (const { e } of loopCandidates) {
+    if (loopsAdded >= maxLoops) break;
+    // 嚴格禁止把兩端任一變成 4 度十字交叉點（保留自然 1–3 度步道／岔口）。
+    if (cardDeg.get(e.u.id) >= 3 || cardDeg.get(e.v.id) >= 3) continue;
+    if (isBlockedOrtho(e)) continue;
+    keptEdges.add(e.ek);
+    cardDeg.set(e.u.id, cardDeg.get(e.u.id) + 1);
+    cardDeg.set(e.v.id, cardDeg.get(e.v.id) + 1);
+    loopsAdded++;
+  }
+
+  // 實際剪除未保留的同板塊同層平面邊（雙向同步刪除，不留下不對稱出口）。
+  for (const e of allPlaneEdges) {
+    if (keptEdges.has(e.ek)) continue;
+    if (e.u.exits?.[e.dir] === e.v.id) delete e.u.exits[e.dir];
+    if (e.v.exits?.[e.back] === e.u.id) delete e.v.exits[e.back];
+  }
+
+  // 走廊破折：若仍有單軸連續 >5 房的筆直走廊，從中段補回 1 條正交垂直岔路（優先不新增 4 度節點）。
+  const isAxisOnly = (rm, axis) => {
+    const ds = Object.keys(rm.exits || {});
+    return ds.length > 0 && (axis === 'x' ? ds.every((d) => d === 'east' || d === 'west') : ds.every((d) => d === 'north' || d === 'south'));
+  };
+  for (let guard = 0; guard < 12; guard++) {
+    let broken = false;
+    for (const axis of ['x', 'y']) {
+      const fwd = axis === 'x' ? 'east' : 'north';
+      const perp = axis === 'x' ? ['north', 'south'] : ['east', 'west'];
+      for (const r of rooms) {
+        if (!isAxisOnly(r, axis)) continue;
+        const chain = [r];
+        let cur = r;
+        while (cur.exits?.[fwd]) {
+          const nx = roomMap.get(cur.exits[fwd]);
+          if (!nx || !isAxisOnly(nx, axis) || chain.includes(nx)) break;
+          chain.push(nx);
+          cur = nx;
         }
+        if (chain.length <= 5) continue;
+        // 從中段挑選能補回正交岔路的房間。
+        const midOrder = [chain[Math.floor(chain.length / 2)], chain[2], chain[chain.length - 3], ...chain.slice(1, -1)];
+        for (const m of midOrder) {
+          const cand = allPlaneEdges.find((e) => !keptEdges.has(e.ek) && isOrthoPair(e.u, e.v, e.dir) && !isBlockedOrtho(e) && (
+            (e.u.id === m.id && perp.includes(e.dir)) || (e.v.id === m.id && perp.includes(e.back))
+          ) && cardDeg.get(e.u.id) < 3 && cardDeg.get(e.v.id) < 3)
+            || allPlaneEdges.find((e) => !keptEdges.has(e.ek) && isOrthoPair(e.u, e.v, e.dir) && !isBlockedOrtho(e) && (
+              (e.u.id === m.id && perp.includes(e.dir)) || (e.v.id === m.id && perp.includes(e.back))
+            ));
+          if (cand) {
+            keptEdges.add(cand.ek);
+            cand.u.exits[cand.dir] = cand.v.id;
+            cand.v.exits[cand.back] = cand.u.id;
+            cardDeg.set(cand.u.id, cardDeg.get(cand.u.id) + 1);
+            cardDeg.set(cand.v.id, cardDeg.get(cand.v.id) + 1);
+            broken = true;
+            break;
+          }
+        }
+        if (broken) break;
       }
-      place(to, chosen[0], chosen[1]);
-      queue.push(to);
-      branchIdx++;
+      if (broken) break;
     }
+    if (!broken) break;
   }
 }
 
@@ -448,6 +636,8 @@ export function applySanjieV134(w) {
     const opp = OPP_DIR[freeDir] || 'west';
     room.exits[opp] = anchor.id;
     anchor.exits[freeDir] = room.id;
+    const baseZ = Number.isFinite(anchor.z) ? anchor.z : 0;
+    room.z = freeDir === 'up' ? baseZ + 1 : freeDir === 'down' ? baseZ - 1 : baseZ;
     w.rooms.set(fullId, room);
     zone.rooms.push(room);
     stats.roomsAdded++;

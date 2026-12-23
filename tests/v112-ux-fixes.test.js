@@ -212,10 +212,11 @@ test('v112 戰鬥招式列：雙層分區、多行捲軸、收合鍵與冷卻後
   assert.match(html, /data-cmd="stance"/);
   assert.ok(!/\.perform-chips\s*\{\s*display:\s*contents;/.test(css), '移除 display: contents');
   assert.match(css, /flex-wrap:\s*wrap/);
-  assert.match(css, /max-height:\s*112px/);
+  assert.match(css, /max-height:\s*140px/);
   assert.match(css, /overflow-y:\s*auto/);
   assert.match(css, /scrollbar-width:\s*thin/);
-  assert.match(css, /repeat\(auto-fill,\s*minmax\(92px,\s*1fr\)\)/);
+  assert.doesNotMatch(css, /minmax\(92px,\s*1fr\)/);
+  assert.match(css, /min-width:\s*fit-content/);
   assert.match(css, /\.chips\.combat\.collapsed\s+\.perform-chips/);
   assert.match(js, /sortPerformsReadyFirst/);
   assert.match(js, /perform-toggle/);
