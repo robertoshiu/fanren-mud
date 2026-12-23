@@ -194,7 +194,7 @@ test('v126/v130 商店／主線／師門跟隨搬遷：13 板塊各 1 家商店�
     shops.push(...list);
   }
   assert.equal(new Set(shops.map((s) => s.zone)).size, 13, '13 板塊全覆蓋商店');
-  assert.equal(shops.length, 13, '每板塊恰 1 家商店');
+  assert.equal(shops.length, 16, 'v141：13 家原商店＋3 家兵甲鋪');
   assert.ok(w.room('w-renjie-zhuimo/zhuimo-ancient-market')?.spawns?.some((s) => s.id === 'w-renjie-zhuimo/zhuimo-ancient-trader'));
   assert.ok(w.room('w-renjie-wubianhai/wubian-ferry-dock')?.spawns?.some((s) => s.id === 'w-renjie-wubianhai/wubian-ferry-trader'));
   assert.ok(w.room('w-renjie-modao/modao-dark-market')?.spawns?.some((s) => s.id === 'w-renjie-modao/modao-dark-market-steward'));

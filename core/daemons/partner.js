@@ -667,6 +667,7 @@ export default {
     this.syncEntities(p);
     this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.ui?.push?.(p, 'pocket');
+    this.world?.d?.ui?.push?.(p, 'map');
     this.world?.d?.login?.sendRoom?.(p);
     const rName = this.world?.room?.(roomId)?.name || this.world?.rooms?.get(roomId)?.name || roomId;
     const msg = isPocket
@@ -694,6 +695,7 @@ export default {
     this.syncEntities(p);
     this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.ui?.push?.(p, 'pocket');
+    this.world?.d?.ui?.push?.(p, 'map');
     this.world?.d?.login?.sendRoom?.(p);
     const msg = `已召回【${baseName(w.name)}】，歸入${dest === 'active' ? `隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）` : '後備欄（背景被動 30%）'}。\n`;
     return { ok: true, id: w.id, dest, msg };
@@ -754,6 +756,7 @@ export default {
     if (!collected.length) return { ok: false, error: '放飛道侶暫無可領取的採集物品。' };
     this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.ui?.push?.(p, 'pocket');
+    this.world?.d?.ui?.push?.(p, 'map');
     this.world?.d?.ui?.push?.(p, 'inv');
     const msg = `已領取放飛道侶帶回的戰利品（共 ${collected.length} 件）：${collected.slice(0, 12).join('、')}${collected.length > 12 ? '…' : ''}。\n`;
     return { ok: true, count: collected.length, items: collected, msg };

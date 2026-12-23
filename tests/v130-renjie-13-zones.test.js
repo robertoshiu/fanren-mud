@@ -272,7 +272,7 @@ test('v130 人界 25 派 rank1／rank2 師承完整：每派 rank1≥1、rank2�
   }
 });
 
-test('v130 人界 13 板塊商店覆蓋：每板塊恰 1 家商店、商品皆已安裝、無邊海渡口船商改名昆吾山行商留 kunwu', async () => {
+test('v130 人界 13 板塊商店覆蓋：每板塊 1 家主商店（v141 荊州、越國另有兵甲鋪）、商品皆已安裝、無邊海渡口船商改名昆吾山行商留 kunwu', async () => {
   const w = pureWorld();
   installRenjieWorld(w);
   const zones = new Map();
@@ -280,8 +280,9 @@ test('v130 人界 13 板塊商店覆蓋：每板塊恰 1 家商店、商品皆�
   for (const zoneId of RENJIE_ZONE_IDS) {
     const z = w.zones.get(zoneId);
     const list = z.rooms.flatMap((r) => (r.spawns || []).map((s) => w.protos.get(s.id)).filter((p) => p?.kind === 'npc' && p.shop));
-    assert.equal(list.length, 1, `${zoneId} 恰 1 家商店`);
-    zones.set(zoneId, list[0]);
+    const armories = { 'w-renjie-jingzhou': 2, 'w-renjie-yueguo': 1 }[zoneId] || 0;
+    assert.equal(list.length, 1 + armories, `${zoneId} 商店數`);
+    zones.set(zoneId, list.find((s) => s.id === `${zoneId}/${SHOP_ROOMS[zoneId][1]}`));
     shops.push(...list);
     const [rid, key, name] = SHOP_ROOMS[zoneId];
     const room = w.room(`${zoneId}/${rid}`);
@@ -300,7 +301,7 @@ test('v130 人界 13 板塊商店覆蓋：每板塊恰 1 家商店、商品皆�
       assert.ok(proto.value > 0);
     }
   }
-  assert.equal(shops.length, 13);
+  assert.equal(shops.length, 16);
   assert.equal(new Set(shops.map((s) => s.zone)).size, 13);
   assert.ok(![...w.protos.values()].some((p) => p.kind === 'npc' && p.name === '無邊海渡口船商'), '舊名「無邊海渡口船商」不再存在');
   const kunwuTrader = w.protos.get('w-renjie-kunwu/wubian-dock-merchant');

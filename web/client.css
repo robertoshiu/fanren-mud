@@ -329,7 +329,7 @@ button.wide { width: 100%; padding: 9px 10px; }
   display: none; font-family: var(--sans); font-size: var(--lf, 11px); fill: var(--ink); text-anchor: middle; dominant-baseline: hanging;
   paint-order: stroke; stroke: #090d18; stroke-width: calc(var(--lf, 11px) * 0.3); stroke-linejoin: round;
 }
-.map-svg.zoomed .m-labels text, .m-labels text.cur { display: inline; }
+.map-svg.zoomed .m-labels text, .map-svg.named .m-labels text, .m-labels text.cur { display: inline; }
 .m-labels text.cur { fill: var(--gold); }
 .map-hint { text-align: center; }
 .map-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -434,20 +434,32 @@ body.sr .map-hint { display: none; }
 .portal-btns button.deadly { border-color: #e5484d; color: #ff8589; box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.45); }
 .portal-btns button.risky { border-color: #f59e0b; color: #fbbf5a; }
 
-/* v2.2 靈界總覽圖：八板塊以各自 2D 座標聯集縮放，板塊色塊＋房位光點。 */
+/* v2.2 三界總覽圖；v141 緊湊格子排版（固定字級，座標單位即 SVG 單位）。 */
 .ov-block { fill: #5579a8; fill-opacity: 0.10; stroke: #49678e; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.ov-block.cur { fill-opacity: 0.20; stroke: var(--gold); stroke-width: 2; }
+.ov-block.cur { fill-opacity: 0.22; stroke: var(--gold); stroke-width: 2; }
+.ov-block.sel:not(.cur) { stroke: var(--accent); stroke-width: 2; fill-opacity: 0.2; }
 .ov-block.ov-k0 { fill: #62b6ff; stroke: #4e8ec2; } .ov-block.ov-k1 { fill: #e6c36a; stroke: #b39a53; }
 .ov-block.ov-k2 { fill: #70d6a1; stroke: #4b9a75; } .ov-block.ov-k3 { fill: #9aa8ff; stroke: #6d78c4; }
 .ov-block.ov-k4 { fill: #ef7d7d; stroke: #b85858; } .ov-block.ov-k5 { fill: #72d7cf; stroke: #4c9e98; }
 .ov-block.ov-k6 { fill: #f0a35e; stroke: #b87843; } .ov-block.ov-k7 { fill: #d38cf2; stroke: #995eb5; }
-.ov-dots { pointer-events: none; }
-.ov-dot { fill: #7b91b4; opacity: 0.52; }
+.ov-hit { cursor: pointer; }
+.ov-dot { fill: #7b91b4; opacity: 0.6; }
 .ov-dot.cur { fill: #fff0c2; opacity: 0.95; }
-.ov-labels { pointer-events: none; font-family: var(--sans); }
-.ov-labels .ov-block-name { fill: var(--ink); font-size: var(--lf, 12px); font-weight: 700; paint-order: stroke; stroke: #090d18; stroke-width: calc(var(--lf, 12px) * 0.24); stroke-linejoin: round; }
-.ov-labels .ov-block-name.cur { fill: var(--gold); }
-.ov-labels .ov-block-sub { fill: var(--dim); font-size: calc(var(--lf, 12px) * 0.78); paint-order: stroke; stroke: #090d18; stroke-width: calc(var(--lf, 12px) * 0.18); stroke-linejoin: round; }
+.ov-dot.here { fill: var(--gold); stroke: #fff3c4; stroke-width: 2; opacity: 1; }
+.ov-pocket { fill: #d38cf2; fill-opacity: 0.08; stroke: #b387d1; stroke-width: 1.5; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; }
+.ov-pocket.cur { stroke: var(--gold); fill-opacity: 0.16; }
+.ov-pk-link { stroke: #8d7bb0; stroke-width: 1.5; }
+.ov-pk-room { fill: #cfc3ee; }
+.ov-pk-room.cur { fill: var(--gold); stroke: #fff3c4; stroke-width: 2; }
+.ov-map text { pointer-events: none; font-family: var(--sans); paint-order: stroke; stroke: #090d18; stroke-width: 3px; stroke-linejoin: round; }
+.ov-block-name { fill: var(--ink); font-size: 18px; font-weight: 700; }
+.ov-block-name.cur { fill: var(--gold); }
+.ov-block-sub { fill: var(--dim); font-size: 15px; }
+.ov-pk-label { fill: var(--ink); font-size: 12px; text-anchor: middle; }
+
+/* v141 商店：分類頁籤與境界標籤 */
+.shop-tabs button:disabled { opacity: 0.4; }
+.shop-req { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
 
 /* v2.2 保留帳號的角色重置對話框（原生 dialog；僅單機純靈界 UI 使用）。 */
 .reset-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 0; border: 1px solid var(--gold2); border-radius: 14px; background: #111a2d; color: var(--ink); box-shadow: 0 20px 70px rgba(0, 0, 0, 0.65); }
