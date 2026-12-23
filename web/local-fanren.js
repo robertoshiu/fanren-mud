@@ -7,7 +7,8 @@ import {
   SAVE_PREFIX, buildSavePackage, serializeSavePackage, buildSaveJson, parseSavePackage,
   mergeSaveEntries, isManagedSaveKey, isPlayerSaveKey,
 } from './save-transfer-fanren.js';
-import { createSaveGuard, SaveError, OWNER_BEAT_MS } from './save-guard.js';
+import { createSaveGuard, SaveError } from './save-guard.js';
+import { createOwnership, showSaveError } from './save-ui.js';
 
 const PREFIX = SAVE_PREFIX;
 
@@ -184,6 +185,7 @@ export async function downloadSaveFile({ live = false } = {}) {
 
 let world = null;
 let ready = null;
+const ownership = createOwnership(guard, () => world);
 
 // v2.2：保留帳號的角色重置。僅在目前瀏覽器已登入角色時使用；同一個 p 物件原地還原，
 // BrowserStorage.savePlayer 會覆寫同一個 fanren-mud:p:<id>，不更動 fanren-mud:ui:* 或其他角色槽。
@@ -238,75 +240,6 @@ export async function resetAccount(options = {}) {
   return res;
 }
 
-// ---------- 存檔保護：單一分頁、毀損還原、失敗警示 ----------
-const el = (tag, props, ...kids) => {
-  const n = Object.assign(document.createElement(tag), props);
-  n.append(...kids);
-  return n;
-};
-
-// 全畫面提示；回傳關閉函式。所有按鈕都用文字節點，不插入 HTML。
-function showBlocker(title, text, buttons) {
-  document.getElementById('save-blocker')?.remove();
-  const box = el('div', { className: 'save-blocker-box' }, el('h2', { id: 'save-blocker-title', textContent: title }), el('p', { textContent: text }));
-  const row = el('div', { className: 'save-blocker-actions' });
-  for (const [label, fn] of buttons) row.append(el('button', { type: 'button', textContent: label, onclick: fn }));
-  box.append(row);
-  const root = el('div', { id: 'save-blocker', className: 'save-blocker' }, box);
-  root.setAttribute('role', 'alertdialog');
-  root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-labelledby', 'save-blocker-title');
-  document.body.append(root);
-  row.querySelector('button')?.focus();
-  return () => root.remove();
-}
-
-function showSaveError(e) {
-  let bar = document.getElementById('save-error');
-  if (!e) return bar?.remove();
-  if (e.code === 'NOT_OWNER' || bar) return undefined; // 換分頁有自己的提示
-  bar = el('div', { id: 'save-error', className: 'save-error' },
-    el('span', { textContent: `存檔失敗：${e.message || e} 請先匯出存檔，再清出瀏覽器空間。` }),
-    el('button', { type: 'button', textContent: '匯出存檔', onclick: () => downloadSaveFile({ live: true }).catch((err) => alert(`匯出失敗：${err?.message || err}`)) }));
-  bar.setAttribute('role', 'alert');
-  document.body.append(bar);
-  return undefined;
-}
-
-let lost = false;
-function onOwnershipLost() {
-  if (lost) return;
-  lost = true;
-  if (world) world.stop();
-  showBlocker('遊戲已在另一個分頁繼續', '這個分頁已停止，不會再寫入存檔。', [['改在這裡繼續', () => window.location.reload()]]);
-}
-
-function watchOwnership() {
-  window.addEventListener('storage', (e) => {
-    if (e.key === guard.askKey && e.newValue && guard.isOwner() && !lost) {
-      // 另一個分頁要接手：先存最後進度再交出
-      (world ? world.saveAll().catch(() => {}) : Promise.resolve()).then(() => { guard.release(); onOwnershipLost(); });
-    } else if (e.key === guard.ownerKey && e.newValue && !guard.isOwner()) onOwnershipLost();
-  });
-  const beat = setInterval(() => { if (lost) clearInterval(beat); else if (!guard.beat()) onOwnershipLost(); }, OWNER_BEAT_MS);
-  window.addEventListener('pagehide', () => { if (!lost) (world ? world.saveAll().catch(() => {}) : Promise.resolve()).finally(() => guard.release()); });
-  window.addEventListener('pageshow', (e) => { if (e.persisted && !lost && !guard.acquire()) onOwnershipLost(); });
-}
-
-// 取得本瀏覽器的唯一寫入權；已有其他分頁時等玩家決定
-function claimOwnership() {
-  if (!guard || guard.acquire()) return Promise.resolve();
-  return new Promise((resolve) => {
-    const close = showBlocker('遊戲正在另一個分頁進行', '同時開兩個分頁會互相覆寫進度。在這裡繼續時，另一個分頁會先存檔再停止。', [['在這裡繼續', async () => {
-      guard.requestHandover();
-      for (let i = 0; i < 15 && guard.ownedByOther(); i++) await new Promise((r) => setTimeout(r, 100));
-      guard.acquire({ force: true });
-      close();
-      resolve();
-    }]]);
-  });
-}
-
 export function inspectSave(id) {
   if (!guard) return { state: 'missing', backups: [] };
   return { state: guard.inspect(id).state, backups: guard.backups(id).map((b) => ({ key: b.key, at: b.at })) };
@@ -324,21 +257,21 @@ export function downloadRawSave(id) {
 
 function boot() {
   if (ready) return ready;
-  ready = claimOwnership().then(startWorld);
+  ready = ownership.claim().then(startWorld);
   return ready;
 }
 
 function startWorld() {
   const storage = new BrowserStorage();
-  storage.onSave = showSaveError;
+  storage.onSave = (e) => showSaveError(e, () => downloadSaveFile({ live: true }));
   // 真正獨立的《凡人修仙傳》單機版：只載入三界內容。
   // 不載任何舊世界 zone，也不共用原版單機版的 localStorage 命名空間；純靈界天象只有靈潮湧動。
   world = createWorld({ storage, pureLingjie: true, lingjie: true, config: { lingchaoEveryMin: 60, lingchaoLastMin: 10 }, logger: (...a) => console.warn('[fanren-mud]', ...a) });
   return restoreState(world).then(() => {
-    if (lost) return;
+    if (ownership.lost) return;
     world.start();
-    const save = () => { if (!lost) world.saveAll().catch(() => {}); };
-    if (guard) watchOwnership();
+    const save = () => { if (!ownership.lost) world.saveAll().catch(() => {}); };
+    ownership.watch();
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && save());
   });
