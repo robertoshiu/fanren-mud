@@ -888,10 +888,22 @@ export default {
       resonances: rawEff.resonances || [],
       bothArts: !!rawEff.bothArts,
     } : null;
+    const released = Object.entries(s.released || {}).map(([id, rel]) => {
+      const def = PARTNER_WOMAN_BY_ID[id];
+      const rec = s.roster[id];
+      if (!def || !rec) return null;
+      return {
+        id, name: baseName(def.name), title: def.title || '道侶',
+        mode: rel.mode, roomId: rel.roomId, roomName: w.rooms.get(rel.roomId)?.name || rel.roomId,
+        stepCount: Number(rel.stepCount) || 0,
+        pendingLootCount: (rel.pendingLoot || []).reduce((acc, x) => acc + (Number(x.qty) || 1), 0),
+      };
+    }).filter(Boolean);
     return {
       learned: !!s.learned,
       yinlongLearned: !!s.yinlongLearned,
       bothArts: !!(s.learned && s.yinlongLearned),
+      moSistersBonus: Number(b.moSistersBonus) || 0,
       cultivateRateBonus: P.cultivateRateBonus ? P.cultivateRateBonus(p) : 0,
       effectiveRoots,
       tier: b.tier,
@@ -899,10 +911,12 @@ export default {
       tiers: DIANFENG_TIERS.map((t) => ({ ...t })),
       activePct: b.activePct,
       benchPct: b.benchPct,
+      releasedPct: Number(b.releasedPct) || 0,
       totalPct: b.totalPct,
       activeLimit: PARTNER_ACTIVE_LIMIT,
       active,
       bench,
+      released,
       pool: rosterPool,
       invGear,
       guide: w.d.guide?.sanjieTopicText?.('partner') || '',

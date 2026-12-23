@@ -107,8 +107,9 @@ export default {
       const aura = Number(w.d.lingjie?.cultivationMultiplier?.(me)) || 1;
       // 純靈界靈潮湧動：打坐吸收靈氣與丹田上限成長效率額外 +30%。
       const lingchao = w.pureLingjie ? (Number(w.d.nature?.lingchaoBonus?.()) || 1) : 1;
-      // v136：《引龍訣》＋同源靈根共鳴打坐修為轉化加成。
-      const partnerBonus = Number(w.d.partner?.cultivateRateBonus?.(me)) || 0;
+      // v136：《引龍訣》＋同源靈根共鳴打坐修為轉化加成；v138：同房駐地放飛道侶額外 +5% 洞府靈氣。
+      const partnerBonus = (Number(w.d.partner?.cultivateRateBonus?.(me)) || 0)
+        + (Number(w.d.partner?.stationedAuraBonus?.(me)) || 0);
       const partnerRate = 1 + Math.max(0, partnerBonus);
       const gain = Math.max(1, Math.round(n * (0.5 + S.eff(me, 'force') / 100) * mult * aura * lingchao * partnerRate));
       me.neili += gain;

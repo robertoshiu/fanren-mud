@@ -39,9 +39,9 @@ test('v127/v130 靈界 14 板塊：zone id／配額 16-24-22-22-22-24-29-24-29-1
   assert.deepEqual(w.validate(), []);
   const a = w.d.worldmap.audit('all');
   assert.equal(a.ok, true, `worldmap.audit('all') ok：${JSON.stringify(a.errors || []).slice(0, 300)}`);
-  assert.equal(a.realms?.lingjie?.reachable, 324, '靈界板塊可達性通過（324 房）');
+  assert.equal(a.realms?.lingjie?.reachable, 369, '靈界板塊可達性通過（369 房）');
   assert.equal(a.realms?.lingjie?.zones, 14, '靈界 14 板塊');
-  assert.equal(a.realms?.lingjie?.rooms, 324, '靈界 324 房');
+  assert.equal(a.realms?.lingjie?.rooms, 369, '靈界 369 房');
   assert.equal(a.realms?.lingjie?.overlaps, 0, '靈界跨區座標 0 重疊');
 });
 
@@ -74,7 +74,7 @@ test('v126/v130 靈界 14 板塊名實對齊：風元邊陲／天淵人族四勢
   assert.ok(z('w-lingjie-fengyuan-clans').rooms.length >= 22);
   // 地淵深層（22）：七層垂直分層（z=-1..-7）＋新增 8 房＋v127 鎮魔哨塔（一層）／青藤妖窟（三層）／玄鬼祭壇（六層）／冥河深淵（七層）。
   const dy = z('w-lingjie-diyuan');
-  assert.equal(dy.rooms.length, 23);
+  assert.equal(dy.rooms.length, 28);
   assert.ok([-7, -6, -5, -4, -3, -2, -1].every((lv) => dy.rooms.some((r) => r.z === lv)), '地淵保留全部七層 z=-1..-7');
   for (const rid of ['diyuan-gate', 'diyuan-lair', 'diyuan-qingmu-hall', 'diyuan-yinling-hall', 'diyuan-zixue-cavern', 'diyuan-yinjia-pool', 'diyuan-wind-rift', 'diyuan-demon-stone-forest', 'diyuan-yaowang-side-hall', 'diyuan-minghe-dark-mouth', 'diyuan-guard-outpost', 'diyuan-green-vine-cave', 'diyuan-yinjia-altar', 'diyuan-minghe-abyss']) hasRoom('diyuan', rid);
   assert.ok(dy.rooms.filter((r) => /^地淵/.test(r.name)).length >= 12, '地淵房集中 diyuan');
@@ -93,19 +93,19 @@ test('v126/v130 靈界 14 板塊名實對齊：風元邊陲／天淵人族四勢
   assert.ok(z('w-lingjie-wilds').rooms.length >= 29);
   // 廣寒界秘境（18）：全 z=+1、蟹道人覺醒古殿＋v127 玉冰長廊／星鏡殿。
   const gh = z('w-lingjie-guanghan');
-  assert.equal(gh.rooms.length, 18);
+  assert.equal(gh.rooms.length, 23);
   assert.ok(gh.rooms.every((r) => r.z === 1), '廣寒全房 z=+1');
   assert.ok(gh.rooms.some((r) => r.name.includes('蟹道人覺醒')));
   assert.equal(w.room('w-lingjie-guanghan/guanghan-ice-corridor')?.zone, 'w-lingjie-guanghan');
   assert.equal(w.room('w-lingjie-guanghan/guanghan-star-mirror-hall')?.zone, 'w-lingjie-guanghan');
-  // 冥河之地與苦靈島（19）：冥河*＋苦靈* 佔主體＋v127 苦靈古劍池。
+  // 冥河之地與苦靈島（23）：冥河*＋苦靈* 佔主體＋v127 苦靈古劍池。
   const mh = z('w-lingjie-minghe');
-  assert.equal(mh.rooms.length, 19);
+  assert.equal(mh.rooms.length, 23);
   assert.equal(w.room('w-lingjie-minghe/kuling-ancient-sword-pool')?.zone, 'w-lingjie-minghe');
   assert.ok(mh.rooms.filter((r) => /冥河|苦靈/.test(r.name)).length >= 14, '冥河／苦靈房為主體');
-  // 魔界聖域、魔劫前線與飛昇台（28）：全 z=-1、原魔界邊境 15 房併入＋新 1 房（聯軍統帥大帳）。
+  // 魔界聖域、魔劫前線與飛昇台（32）：全 z=-1、原魔界邊境 15 房併入＋新 1 房（聯軍統帥大帳）。
   const mj = z('w-lingjie-mojie');
-  assert.equal(mj.rooms.length, 29);
+  assert.equal(mj.rooms.length, 32);
   assert.ok(mj.rooms.filter((r) => r.z === -1).length >= 28, '魔界聖域主體房 z=-1');
   for (const rid of ['nirvana-palace', 'baohua-palace', 'yuanyan-domain', 'fengyuan-blood-altar', 'majie-frontline', 'allied-supply-camp', 'allied-command-tent', 'sha-temper-pool', 'realm-barrier', 'mojie-rift-gate', 'feisheng-immortal-dais', 'majie-ascension-platform']) hasRoom('mojie', rid);
   assert.equal(w.zones.has('w-lingjie-mojie-border'), false, '舊魔界邊境 zone 已移除');
@@ -144,12 +144,12 @@ test('v126/v130 人界 13 板塊名實抽樣：實際配額（26-26-18-22-16-14-
     assert.ok(crossing.length >= 1, `${meta.name} 具十字路口`);
     total += z.rooms.length;
   }
-  assert.equal(total, 267);
+  assert.equal(total, 287);
   assert.equal(RENJIE_ZONE_META.length, 13);
   const a = w.d.worldmap.audit('renjie');
   assert.equal(a.ok, true, `audit renjie ok：${JSON.stringify(a.errors || []).slice(0, 200)}`);
-  assert.equal(a.realms?.renjie?.reachable, 267, `人界板塊可達性通過（${a.realms?.renjie?.reachable} 房）`);
-  assert.equal(a.realms.renjie.rooms, 267);
+  assert.equal(a.realms?.renjie?.reachable, 287, `人界板塊可達性通過（${a.realms?.renjie?.reachable} 房）`);
+  assert.equal(a.realms.renjie.rooms, 287);
   assert.equal(a.realms.renjie.zones, 13);
   assert.deepEqual(w.validate(), []);
 });

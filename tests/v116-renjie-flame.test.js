@@ -48,7 +48,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
   assert.ok(w.room('w-renjie-jingzhou/tainan-gate').portals.some((x) => x.to === 'w-renjie-yueguo/huangfeng-gate'));
   // v127：人界 200 房全屬 mortal_thin；自起點經 exits＋portals 可覆蓋全 200 房；墜魔谷 7 房歸新板塊 w-renjie-zhuimo。
   const renRooms = [...w.rooms.values()].filter((r) => String(r.zone).startsWith('w-renjie-'));
-  assert.equal(renRooms.length, 267);
+  assert.equal(renRooms.length, 287);
   assert.ok(renRooms.every((r) => r.aura === 'mortal_thin' && r.has('mortal_thin') && !r.has('spirit_rich')), '人界 200 房 aura mortal_thin');
   for (const zid of RENJIE_ZONE_IDS) assert.equal(w.zones.get(zid).aura, 'mortal_thin', `${zid} aura mortal_thin`);
   {
@@ -60,7 +60,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
         if (to && !seenReach.has(to) && w.rooms.has(to)) { seenReach.add(to); q.push(to); }
       }
     }
-    assert.equal(renRooms.filter((r) => seenReach.has(r.id)).length, 267, 'exits＋portals 自起點可達 246/246');
+    assert.equal(renRooms.filter((r) => seenReach.has(r.id)).length, 287, 'exits＋portals 自起點可達 246/246');
   }
   for (const rid of ['zhuimo-valley-gate', 'zhuimo-lingzhu-tree', 'liumei-demon-pond', 'zhuimo-ice-vein', 'zhuimo-magnetic-vein', 'zhuimo-hao-yin-glacier', 'zhuimo-abyss-mine']) {
     assert.equal(w.room(`w-renjie-zhuimo/${rid}`)?.zone, 'w-renjie-zhuimo', `墜魔谷房 ${rid} 歸位 zhuimo`);
@@ -130,7 +130,7 @@ test('v116 雙修《顛鳳培元功》：四重反哺、3 人隨行、後備 30%
   assert.match(out, /已與【南宮婉】.*非掌門.*雙修結侶/);
   assert.match(out, /隨行出戰位（1\/3）/);
   assert.equal(p.partner.active.length, 1);
-  assert.equal(p.partner.roster['nangong-wan'].level, 860);
+  assert.equal(p.partner.roster['rj-nangong-wan'].level, 860);
   b = PF.bonus(p);
   assert.equal(b.tier, 1);
   assert.equal(b.activePct, 10, '第一重 10%（體質乘算自第二重起）');
@@ -142,7 +142,7 @@ test('v116 雙修《顛鳳培元功》：四重反哺、3 人隨行、後備 30%
     assert.match(out, /雙修結侶/);
   }
   assert.equal(p.partner.active.length, 3);
-  assert.deepEqual(p.partner.bench, ['meining']);
+  assert.deepEqual(p.partner.bench, ['rj-meining']);
   b = PF.bonus(p);
   assert.equal(b.tier, 4);
   assert.equal(b.tierName, '道侶圓滿');
@@ -158,17 +158,17 @@ test('v116 雙修《顛鳳培元功》：四重反哺、3 人隨行、後備 30%
   assert.match(out, /已設為【梅凝】/);
   assert.match(out, /南宮婉 替換轉入後備欄/);
   assert.equal(p.partner.active.length, 3);
-  assert.ok(p.partner.bench.includes('nangong-wan'));
-  assert.ok(p.partner.active.includes('meining'));
+  assert.ok(p.partner.bench.includes('rj-nangong-wan'));
+  assert.ok(p.partner.active.includes('rj-meining'));
   // 手動轉後備
   out = strip(await c.cmd('partner bench 紫靈'));
   assert.match(out, /替換轉入後備欄/);
   assert.equal(p.partner.active.length, 2);
-  assert.ok(p.partner.bench.includes('ziling'));
+  assert.ok(p.partner.bench.includes('rj-ziling'));
   out = strip(await c.cmd('partner status'));
   assert.match(out, /女修雙修系統・《顛鳳培元功》/);
   assert.match(out, /後備欄（2）/);
-  assert.match(out, /人界雙修池（17 位全非掌門）/);
+  assert.match(out, /人界雙修池（26 位）/);
   // 等價方法：dualcult() 尚未修成時拒絕
   const p2 = await newChar(w, 'vpartnerrn', '未修測試', '20 20 20 20', '3');
   assert.match(PF.dualcult(p2.player, 'ziling'), /尚未修成《顛鳳培元功》/);

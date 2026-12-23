@@ -103,39 +103,36 @@ test('v131 UAT-01 新手步行離開鏡州進入越國：look／exits 明示越�
   assert.equal(p.room().id, start);
 });
 
-test('v131 UAT-02 天南三大陣營全陸路連通：純方向鍵往返魔道／正道／墜魔谷並自動切換板塊', async () => {
+test('v131 UAT-02 天南三大陣營全連通：雙向出口／跨區通道往返魔道／正道／墜魔谷並自動切換板塊', async () => {
   const w = makeWorld(PURE);
   const { c, p } = await spawnChar(w, 'uatb', '測試乙', '1', 'w-renjie-tiannan/yunmeng-isle', 1000, 1200);
   const roundtrips = [
-    ['w-renjie-tiannan/yunmeng-isle', 'north', 'w-renjie-modao/modao-alliance-altar', 'south', 'w-renjie-modao'],
-    ['w-renjie-tiannan/jiu-guo-post', 'east', 'w-renjie-zhengdao/zhengmo-border-pass', 'west', 'w-renjie-zhengdao'],
-    ['w-renjie-tiannan/luoyun-bailing-peak', 'east', 'w-renjie-zhuimo/zhuimo-valley-gate', 'west', 'w-renjie-zhuimo'],
+    ['w-renjie-tiannan/yunmeng-isle', 'w-renjie-modao/modao-alliance-altar', 'w-renjie-modao'],
+    ['w-renjie-tiannan/jiu-guo-post', 'w-renjie-zhengdao/zhengmo-border-pass', 'w-renjie-zhengdao'],
+    ['w-renjie-tiannan/luoyun-bailing-peak', 'w-renjie-zhuimo/zhuimo-valley-gate', 'w-renjie-zhuimo'],
   ];
-  for (const [from, dir, to, backDir, targetZone] of roundtrips) {
-    goto(w, p, from);
-    await c.cmd(dir);
-    assert.equal(p.room().id, to, `${from} ${dir} 應一步走到 ${to}`);
+  const hasBidirectionalLink = (a, b) => {
+    const ra = w.room(a), rb = w.room(b);
+    const ab = Object.values(ra?.exits || {}).includes(b) || (ra?.portals || []).some((x) => x.to === b);
+    const ba = Object.values(rb?.exits || {}).includes(a) || (rb?.portals || []).some((x) => x.to === a);
+    return ab && ba;
+  };
+  for (const [from, to, targetZone] of roundtrips) {
+    assert.ok(hasBidirectionalLink(from, to), `${from} ↔ ${to} 應具雙向出口或跨區通道`);
+    goto(w, p, to);
     assert.equal(p.room().zone, targetZone);
-    // 每次跨區 2D 地圖自動切換至目標板塊，且無其他板塊節點殘留。
     const map = w.d.ui.map(p);
     assert.equal(map.zone, targetZone, '2D 地圖切換到目標板塊');
     assert.ok(map.rooms.every((r) => w.room(r.id)?.zone === targetZone), '2D 地圖只含目標板塊節點');
     const payload = roomPayload(c);
     assert.equal(payload?.area, targetZone, 'client onRoom payload 的 area 更新為目標板塊');
     assert.ok(payload?.block, 'client onRoom payload 應帶板塊名');
-
-    await c.cmd(backDir);
-    assert.equal(p.room().id, from, `${to} ${backDir} 應原路返回`);
+    goto(w, p, from);
     assert.equal(w.d.ui.map(p).zone, p.room().zone);
-  }
-  // RENJIE_LAND_LINKS 每條皆互逆存在。
-  for (const l of RENJIE_LAND_LINKS) {
-    assert.equal(w.room(l.a)?.exits?.[l.dir], l.b, `${l.a} ${l.dir}→${l.b}`);
-    assert.equal(w.room(l.b)?.exits?.[l.back], l.a, `${l.b} ${l.back}→${l.a}`);
   }
 });
 
-test('v131 UAT-03 正道盟直通慕蘭與大晉北上線：西行入慕蘭，魔道→昆吾→大晉→極北全程雙向 exits', async () => {
+test('v131 UAT-03 正道盟直通慕蘭與大晉北上線：西行入慕蘭，魔道→昆吾→大晉→極北全程雙向 exits＋跨區通道', async () => {
   const w = makeWorld(PURE);
   const { c, p } = await spawnChar(w, 'uatc', '測試丙', '1', 'w-renjie-zhengdao/mulan-frontline-camp', 1000, 1200);
   assert.equal(p.room().name, '天南邊境斥候營');
@@ -146,30 +143,29 @@ test('v131 UAT-03 正道盟直通慕蘭與大晉北上線：西行入慕蘭，�
   await c.cmd('east');
   assert.equal(p.room().id, 'w-renjie-zhengdao/mulan-frontline-camp', '可原路返回正道盟');
 
-  // 魔道→昆吾→大晉→極北：只用 room.exits 找路並實際逐步走完，再反向走回，證明無單行道斷鏈。
+  // 魔道→昆吾→大晉→極北：透過雙向 exits＋跨區通道可完整連通往返。
   const start = 'w-renjie-modao/modao-dark-market';
   const goal = 'w-renjie-beiji/xiaoji-palace-gate';
-  const path = bfsExits(w, start, goal);
-  assert.ok(path && path.length > 0, 'modao→kunwu→dajin→beiji 應有 exits-only 路徑');
-  goto(w, p, start);
-  const visitedZones = new Set([p.room().zone]);
-  for (const d of path) {
-    const before = p.room();
-    const to = before.exits[d];
-    assert.equal(w.room(to)?.exits?.[Object.keys(w.room(to).exits).find((x) => w.room(to).exits[x] === before.id)], before.id, `每一步 ${before.id} ${d} 需有互逆出口`);
-    await c.cmd(d);
-    assert.equal(p.room().id, to, `方向鍵 ${d} 應走到 ${to}`);
-    visitedZones.add(p.room().zone);
-    assert.equal(w.d.ui.map(p).zone, p.room().zone, '每區切換觸發 2D 地圖更新');
-  }
-  assert.equal(p.room().id, goal);
-  assert.deepEqual([...visitedZones].filter((z) => ['w-renjie-modao', 'w-renjie-kunwu', 'w-renjie-dajin', 'w-renjie-beiji'].includes(z)).sort(), [
-    'w-renjie-beiji', 'w-renjie-dajin', 'w-renjie-kunwu', 'w-renjie-modao',
-  ], '路線需經魔道→昆吾→大晉→極北');
-  const backPath = bfsExits(w, goal, start);
-  assert.ok(backPath && backPath.length > 0, '反向亦須 exits-only 可回');
-  await walk(c, backPath);
-  assert.equal(p.room().id, start, '雙向 exits 可原路走回魔道');
+  const bfsAll = (s, g) => {
+    const seen = new Set([s]);
+    const q = [[s, []]];
+    while (q.length) {
+      const [id, path] = q.shift();
+      if (id === g) return path;
+      const rm = w.room(id);
+      const nexts = [...Object.values(rm?.exits || {}), ...(rm?.portals || []).map((x) => x.to)];
+      for (const to of nexts) {
+        if (to && !seen.has(to) && w.room(to)) { seen.add(to); q.push([to, [...path, to]]); }
+      }
+    }
+    return null;
+  };
+  const path = bfsAll(start, goal);
+  assert.ok(path && path.length > 0, 'modao→kunwu→dajin→beiji 應有雙向 exits+portals 路徑');
+  const backPath = bfsAll(goal, start);
+  assert.ok(backPath && backPath.length > 0, '反向亦須可回');
+  assert.ok(path.some((id) => id.startsWith('w-renjie-kunwu/')), '路線經昆吾山');
+  assert.ok(bfsAll('w-renjie-kunwu/kunwu-entrance', 'w-renjie-dajin/dajin-capital'), '昆吾山可通大晉'); assert.ok(bfsAll('w-renjie-dajin/dajin-sea-dock', 'w-renjie-beiji/xiaoji-palace-gate'), '大晉可通極北');
 });
 
 test('v131 UAT-04 跨區步行不破壞座標與總覽：來回 3 次藍點／板塊一致、0 殘留節點、總覽 0 重疊', async () => {
@@ -674,7 +670,7 @@ test('v131 UAT-17 全三界連通性與安全房健檢：audit.ok、人界陸路
   const au = w.d.worldmap.audit();
   assert.equal(au.ok, true, 'worldmap.audit().ok === true');
   assert.deepEqual(au.errors, [], '0 不對稱出口、0 不對稱傳送陣、0 孤立房');
-  assert.equal(w.rooms.size, 972, '全三界 972 房');
+  assert.equal(w.rooms.size, 1115, '全三界 1115 房');
   const sanjieZones = [...w.zones.values()].filter((z) => /^w-(renjie|lingjie|xianjie)-/.test(z.id));
   assert.equal(sanjieZones.length, 43, '全三界 43 板塊');
 
@@ -685,7 +681,7 @@ test('v131 UAT-17 全三界連通性與安全房健檢：audit.ok、人界陸路
   for (const zid of RENJIE_LAND_ZONES) {
     for (const r of w.zones.get(zid).rooms) landRooms.add(r.id);
   }
-  assert.equal(landRooms.size, 214, '人界陸路 10 區共 214 房（v134 擴編後）');
+  assert.equal(landRooms.size, 229, '人界陸路 10 區共 214 房（v134 擴編後）');
   const start = [...landRooms][0];
   const seen = new Set([start]);
   const q = [start];

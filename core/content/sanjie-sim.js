@@ -96,7 +96,7 @@ const RENJIE_SPECS = [
     ['陰九幽', 'm', 80], ['冥無常', 'm', 380], ['鬼七娘', 'f', 700],
   ]],
   ['rj-moyan', '魔焰門', 'w-renjie-tiannan/moyan-fire-cave', 'spells', [
-    ['炎九焰', 'm', 85], ['赤練仙', 'f', 390], ['火靈姬', 'f', 720],
+    ['炎九焰', 'm', 85], ['赤焰仙', 'f', 390], ['火靈姬', 'f', 720],
   ]],
   ['rj-yuling', '御靈宗', 'w-renjie-tiannan/yuling-main-hall', 'spells', [
     ['莫問靈', 'm', 100], ['蟲娘子', 'f', 420], ['靈溪子', 'm', 740],
@@ -149,7 +149,7 @@ const LINGJIE_SPECS = [
     ['趙鐵山', 'm', 8], ['周青', 'm', 90], ['林小山', 'm', 220], ['陳阿牛', 'm', 340], ['孫翠兒', 'f', 440],
   ]],
   ['lj-qingmingwei', '天淵城・青冥衛', 'w-lingjie-tianyuan/qingming-hall', 'sword', [
-    ['柳水兒', 'f', 480], ['石昆', 'm', 600], ['白果兒', 'f', 720], ['雷薇', 'f', 850], ['衛青羽', 'm', 986],
+    ['柳清瀾', 'f', 480], ['石明遠', 'm', 600], ['白靈萱', 'f', 720], ['雷薇', 'f', 850], ['衛青羽', 'm', 986],
   ]],
   ['lj-wanyaogu', '萬妖谷', 'w-lingjie-tianyuan/wanyao-valley', 'unarmed', [
     ['白狐兒', 'f', 15], ['狼小七', 'm', 100], ['虎妞', 'f', 220], ['熊三', 'm', 440], ['蛇姬', 'f', 480],
@@ -179,7 +179,7 @@ const LINGJIE_SPECS = [
     ['鐵騎馬', 'm', 1150], ['小白', 'f', 1220], ['柳自在', 'm', 1300], ['車騎恭', 'm', 1368],
   ]],
   ['lj-tianlei', '雷鳴・天雷宗', 'w-lingjie-leiming/tianlei-temple', 'spells', [
-    ['林銀屏', 'f', 800], ['金越禪師', 'm', 1368], ['葉穎', 'f', 1500],
+    ['林銀屏', 'f', 800], ['金越禪師', 'm', 1368], ['葉青嵐', 'f', 1500],
     ['雷冥子', 'm', 1420, { key: 'm4', rankIndex: 3, zone: 'w-lingjie-leiming', home: 'w-lingjie-leiming/thousand-thunder-forge' }],
   ]],
   ['lj-linghuang', '靈皇聖殿', 'w-lingjie-lingzu/linghuang-temple', 'spells', [
@@ -209,7 +209,7 @@ const LINGJIE_SPECS = [
     ['五光童子', 'm', 750], ['孔雀明', 'm', 1400], ['青霞', 'f', 1520],
   ]],
   ['lj-qingyuan', '青元宮', 'w-lingjie-tianyuan/qingyuan-palace', 'sword', [
-    ['海大少', 'm', 1380], ['田飛兒', 'f', 2000],
+    ['海長風', 'm', 1380], ['田飛兒', 'f', 2000],
     ['齊凌子', 'm', 1680, { key: 'm3', rankIndex: 2, zone: 'w-lingjie-tianyuan', home: 'w-lingjie-tianyuan/qingyuan-sword-terrace' }],
   ]],
   ['lj-shengdao', '人族聖島・長老會', 'w-lingjie-tianyuan/shengdao-hall', 'sword', [

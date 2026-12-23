@@ -235,7 +235,7 @@ test('v127 座標與出口：既有 266 房位置不變、21 新房落在對照�
       if (!seen.has(to)) { seen.add(to); q.push(to); }
     }
   }
-  assert.equal(seen.size, 324, '自人族邊陲小鎮可達全靈界 315 房');
+  assert.equal(seen.size, 369, '自人族邊陲小鎮可達全靈界 315 房');
 });
 
 test('v127 地淵七層垂直與廣寒／魔界層位：22 房分佈 z=-1..-7，新房按一／三／六／七層落層', () => {
@@ -282,19 +282,19 @@ test('v127/v130 舊搬遷別名仍可解析，world-map audit／atlas／realm／
   const a = WM.audit('lingjie');
   assert.equal(a.ok, true, `audit('lingjie')：${JSON.stringify(a.errors.slice(0, 5))}`);
   assert.deepEqual(a.errors, []);
-  assert.equal(a.realms.lingjie.rooms, 324);
-  assert.equal(a.realms.lingjie.reachable, 324);
+  assert.equal(a.realms.lingjie.rooms, 369);
+  assert.equal(a.realms.lingjie.reachable, 369);
   assert.equal(a.realms.lingjie.zones, 14);
   assert.equal(a.realms.lingjie.overlaps, 0, '靈界跨區座標 0 重疊');
   assert.ok(a.maxCorridor <= 5, `最長單軸走廊 ${a.maxCorridor} ≤ 5`);
   const atlas = strip(WM.atlasText());
   assert.match(atlas, /靈界篇（中界）｜14 大板塊／/);
   const realm = strip(WM.realmText('lingjie'));
-  assert.match(realm, /14 大板塊／3[12][45] 房/);
-  assert.match(realm, /天淵城、聖島、青元宮與百造山（L666–L2026，28 房／實際 \d+ 房）/);
-  assert.match(realm, /地淵深層（一至七層）（L1111–L1920，23 房／實際 23 房）/);
+  assert.match(realm, /14 大板塊／369 房/);
+  assert.match(realm, /天淵城、聖島、青元宮與百造山（L666–L2026，34 房／實際 \d+ 房）/);
+  assert.match(realm, /地淵深層（一至七層）（L1111–L1920，28 房／實際 28 房）/);
   const check = strip(WM.checkText());
-  assert.match(check, /靈界篇 3[12][45] 房／14 板塊/);
+  assert.match(check, /靈界篇 369 房／14 板塊/);
   assert.match(check, /【三界星圖座標檢核】通過/);
   // 冪等：重跑擴容不再加房（房間已存在即略過）。
   const byId = new Map([...w.zones.values()].map((z) => [z.id, {

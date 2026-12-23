@@ -38,7 +38,7 @@ test('v120 仙界三大劇情新房：修羅城 6＋太歲仙府 6＋金源仙�
   assert.equal(XIANJIE_ROOM_TOTAL, 373);
   assert.equal(res.rooms, 373);
   assert.equal(w.xianjieRoomCount, 373);
-  assert.equal(w.rooms.size, 972, '靈界 315＋人界＋仙界 373');
+  assert.equal(w.rooms.size, 1115, '靈界 315＋人界＋仙界 373');
   assert.deepEqual(w.validate(), []);
   assert.equal(Object.keys(STORY_ROOM_DEFS).length, 3);
   assert.equal(STORY_ROOM_DEFS['w-xianjie-huijie'].length, 6);
@@ -216,8 +216,8 @@ test('v120 金源仙宮滅門五事件：菩薩宴→九元觀突襲→護送赤
   goto(w, p, 'w-xianjie-jinyuan/chimeng-secret-hall');
   out = strip(await c.cmd('dualcult 赤夢'));
   assert.match(out, /已與【赤夢】.*非掌門.*流派【金源仙宮聖女】.*雙修結侶/);
-  assert.equal(p.partner.roster.chimeng.mul, 1.3);
-  assert.equal(p.partner.roster.chimeng.pool, 'xianjie');
+  assert.equal(p.partner.roster['xj-chimeng'].mul, 1.3);
+  assert.equal(p.partner.roster['xj-chimeng'].pool, 'xianjie');
   let b = PF.bonus(p);
   assert.equal(b.tier, 4);
   assert.equal(b.activePct, 45.5, '35% × 1.30 赤夢分光劍共鳴');
@@ -232,23 +232,23 @@ test('v120 金源仙宮滅門五事件：菩薩宴→九元觀突襲→護送赤
   assert.equal(p.fanren.xianjie.story.jinyuan.miaofa, true);
   out = strip(await c.cmd('dualcult 妙法仙尊'));
   assert.match(out, /已與【妙法仙尊】.*非掌門.*流派【九元觀客卿】.*雙修結侶/);
-  assert.equal(p.partner.roster['miaofa-xianzun'].mul, 1.4);
+  assert.equal(p.partner.roster['xj-miaofa-xianzun'].mul, 1.4);
   b = PF.bonus(p);
   assert.equal(b.activePct, 94.5, '45.5＋49（35%×1.40 妙法萬象陣共鳴）');
   out = strip(await c.cmd('partner style 妙法仙尊'));
   assert.match(out, /流派：九元觀客卿/);
   assert.match(out, /妙法萬象陣/);
   out = strip(await c.cmd('partner styles'));
-  assert.match(out, /仙界雙修池・4 位/);
+  assert.match(out, /仙界雙修池・10 位/);
   assert.match(out, /妙法萬象陣/);
   assert.match(out, /分光三疊斬/);
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /仙界雙修池（4 位・L2520–L3920/);
+  assert.match(out, /仙界雙修池（10 位/);
   assert.match(out, /赤夢/);
   assert.match(out, /妙法仙尊/);
   // 資料層：仙界雙修池 4 位、合計 27 位；requireFlag 對應
   assert.equal(XIANJIE_WOMEN.length, 4);
-  assert.equal(PARTNER_WOMEN.length, 28, 'v135 含燕如嫣共 28 位');
+  assert.equal(PARTNER_WOMEN.length, 49, 'v135 含燕如嫣共 28 位');
   assert.equal(XIANJIE_WOMAN_BY_ID['miaofa-xianzun'].requireFlag, 'j5');
   assert.equal(XIANJIE_WOMAN_BY_ID.chimeng.requireFlag, 'j3');
   assert.ok(PARTNER_WOMAN_BY_ID['miaofa-xianzun'] && PARTNER_WOMAN_BY_ID.chimeng);

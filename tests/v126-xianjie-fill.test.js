@@ -19,7 +19,7 @@ test('v126/v130 仙界 373 房全面消零：147＋4 空房補滿、每房 spawn
   assert.equal(XIANJIE_ROOM_COUNT, 373);
   assert.equal(XIANJIE_ZONE_IDS.length, 16);
   const rooms = [...w.rooms.values()].filter((r) => String(r.id).startsWith('w-xianjie-'));
-  assert.equal(rooms.length, 381, '仙界 373 房');
+  assert.equal(rooms.length, 459, '仙界 373 房');
   assert.equal(new Set(rooms.map((r) => r.zone)).size, 16, '仙界 16 板塊');
 
   // 0 空房：每房至少一個 spawn；spawn 皆可解析並實際生成 livings（不只掛表）

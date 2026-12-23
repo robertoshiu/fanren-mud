@@ -111,7 +111,7 @@ test('v130 人界 13 板塊配額 246 房：板塊名／座標帶與 meta 一致
     const crossing = z.rooms.filter((r) => (r.exits.east || r.exits.west) && (r.exits.north || r.exits.south));
     assert.ok(crossing.length >= 1, `${name} 具十字路口`);
   }
-  assert.equal(globalCells.size, 267, '246 房全域座標互不重疊');
+  assert.equal(globalCells.size, 287, '246 房全域座標互不重疊');
   assert.equal(RENJIE_WILDLIFE_NAMES.length, 163, '常規怪 163 隻（含 v130 新板塊／緩衝房）');
   assert.deepEqual(w.validate(), []);
 });
@@ -120,7 +120,7 @@ test('v130 BFS 自七玄門外院經 exits＋portals 可達 246/246；audit(renj
   const w = pureWorld();
   installRenjieWorld(w);
   const rooms = [...w.rooms.values()].filter((r) => String(r.zone || '').startsWith('w-renjie-'));
-  assert.equal(rooms.length, 267);
+  assert.equal(rooms.length, 287);
   const start = 'w-renjie-jingzhou/qixuan-outer-court';
   const seen = new Set([start]);
   const q = [start];
@@ -130,7 +130,7 @@ test('v130 BFS 自七玄門外院經 exits＋portals 可達 246/246；audit(renj
       if (to && !seen.has(to) && w.rooms.has(to)) { seen.add(to); q.push(to); }
     }
   }
-  assert.equal(rooms.filter((r) => seen.has(r.id)).length, 267, 'BFS 可達 246/246');
+  assert.equal(rooms.filter((r) => seen.has(r.id)).length, 287, 'BFS 可達 246/246');
   for (const zoneId of RENJIE_ZONE_IDS) assert.ok(w.zones.get(zoneId).rooms.some((r) => seen.has(r.id)), `${zoneId} 可達`);
 
   // 板塊間只 portals：跨區出口 0
@@ -164,8 +164,8 @@ test('v130 BFS 自七玄門外院經 exits＋portals 可達 246/246；audit(renj
   const audit = w.d.worldmap.audit('renjie');
   assert.deepEqual(audit.errors, [], 'worldmap.audit(renjie) 無錯');
   assert.equal(audit.ok, true);
-  assert.equal(audit.realms.renjie.rooms, 267);
-  assert.equal(audit.realms.renjie.reachable, 267);
+  assert.equal(audit.realms.renjie.rooms, 287);
+  assert.equal(audit.realms.renjie.reachable, 287);
   assert.equal(audit.realms.renjie.zones, 13);
   assert.ok(audit.realms.renjie.portals >= 38);
   assert.equal(audit.realms.renjie.start, start);

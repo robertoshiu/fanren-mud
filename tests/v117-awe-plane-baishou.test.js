@@ -50,12 +50,12 @@ test('v117 百巧院（3 房・烈火老怪・明馨仙子）與 17 位雙修女
   assert.match(strip(await c.cmd('partner learn')), /已修成《顛鳳培元功》/);
   let out = strip(await c.cmd('dualcult 冰鳳'));
   assert.match(out, /已與【冰鳳】.*極北冰海十級化形真靈.*雙修結侶/);
-  assert.equal(p.partner.roster.bingfeng.mul, 1.35);
+  assert.equal(p.partner.roster['rj-bingfeng'].mul, 1.35);
   out = strip(await c.cmd('dualcult 明馨仙子'));
   assert.match(out, /已與【明馨仙子】.*百巧院女修長老.*雙修結侶/);
-  assert.ok(p.partner.roster.mingxin);
+  assert.ok(p.partner.roster['rj-mingxin']);
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /人界雙修池（17 位全非掌門）/);
+  assert.match(out, /人界雙修池（26 位）/);
   assert.match(out, /冰鳳\(L960×1\.35\)/);
   assert.match(out, /明馨仙子\(L620×1\.2\)/);
   // 百巧院掌門 NPC 與副手／煉器長老存在；validate 乾淨

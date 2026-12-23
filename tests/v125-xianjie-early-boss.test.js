@@ -258,7 +258,7 @@ test('v125 黑風城（w-xianjie-heitu・古雲大陸）與黑風海域（w-xian
   }
   // 黑風海域（群島）房名不再與黑風城房名重疊
   const heifengRooms = [...w.rooms.values()].filter((r) => r.zone === 'w-xianjie-heifeng');
-  assert.equal(heifengRooms.length, 22);
+  assert.equal(heifengRooms.length, 28);
   for (const r of heifengRooms) {
     assert.equal(r.name.startsWith('古雲大陸・黑風城'), false, `${r.id} 非古雲大陸黑風城`);
     assert.equal(r.name.includes('古雲大陸'), false, `${r.id} 不冠古雲大陸`);

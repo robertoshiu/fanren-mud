@@ -76,13 +76,13 @@ test('UAT-PF-02 桌面版招式按鈕不強制截斷成 2-3 字且移除 CAT_NAM
   assert.doesNotMatch(catLine, /魔導|pilot|駕駛/, 'CAT_NAMES 不得殘留魔導／pilot／駕駛');
 });
 
-test('UAT-MAP-01 真有機拓樸驗收：全 43 板塊 deg4 <= 15%、0 非正交斜線、maxCorridor <= 5、972 房連通且 0 重疊', () => {
+test('UAT-MAP-01 真有機拓樸驗收：全 43 板塊 deg4 <= 15%、0 非正交斜線、maxCorridor <= 5、1115 房連通且 0 重疊', () => {
   const w = makeWorld({ pureLingjie: true });
   const a = w.d.worldmap.audit('all');
   assert.equal(a.ok, true, `worldmap.audit('all') 錯誤：${a.errors.slice(0, 5).join('；')}`);
   assert.deepEqual(a.errors, []);
   assert.equal(a.zones, 43);
-  assert.equal(a.rooms, 972);
+  assert.equal(a.rooms, 1115);
   assert.ok(a.maxCorridor <= 5, `maxCorridor=${a.maxCorridor} <= 5`);
   for (const [k, r] of Object.entries(a.realms)) {
     assert.equal(r.overlaps, 0, `${k} 0 重疊`);

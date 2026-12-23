@@ -72,7 +72,7 @@ export default {
 
   partnerDiscount(p) {
     const roster = p?.partner?.roster || {};
-    return roster.ganjiuzhen ? 0.4 : 1;
+    return (roster.ganjiuzhen || roster['xj-ganjiuzhen']) ? 0.4 : 1;
   },
 
   statusText(p) {

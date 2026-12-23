@@ -8,9 +8,9 @@ import { SANJIE_WORLD_REGION } from '../core/daemons/ui.js';
 const PURE = { pureLingjie: true, seed: 129 };
 const normWorld = (s) => String(s || '').replace(/^凡人修仙・/, '凡人修仙傳・');
 const REALMS = [
-  { key: 'renjie', origin: '1', prefix: 'w-renjie-', blocks: 13, rooms: 267, title: '人界總覽圖' },
-  { key: 'lingjie', origin: '3', prefix: 'w-lingjie-', blocks: 14, rooms: 324, title: '靈界總覽圖' },
-  { key: 'xianjie', origin: '4', prefix: 'w-xianjie-', blocks: 16, rooms: 381, title: '仙界總覽圖' },
+  { key: 'renjie', origin: '1', prefix: 'w-renjie-', blocks: 13, rooms: 287, title: '人界總覽圖' },
+  { key: 'lingjie', origin: '3', prefix: 'w-lingjie-', blocks: 14, rooms: 369, title: '靈界總覽圖' },
+  { key: 'xianjie', origin: '4', prefix: 'w-xianjie-', blocks: 16, rooms: 459, title: '仙界總覽圖' },
 ];
 
 test('v129 ui.sects：人界／靈界／仙界玩家 here 皆為完整大界名，且在師門世界分頁清單內', async () => {
@@ -87,11 +87,11 @@ test('v129 ui 三界總覽函式：renjieOverview／xianjieOverview／lingjieOve
     assert.equal(typeof ui[fn], 'function', `ui.${fn} 應存在`);
   }
   assert.equal(ui.renjieOverview().blocks.length, 13);
-  assert.equal(ui.renjieOverview().rooms.length, 267);
+  assert.equal(ui.renjieOverview().rooms.length, 287);
   assert.equal(ui.xianjieOverview().blocks.length, 16);
-  assert.equal(ui.xianjieOverview().rooms.length, 381);
+  assert.equal(ui.xianjieOverview().rooms.length, 459);
   assert.equal(ui.lingjieOverview().blocks.length, 14);
-  assert.equal(ui.lingjieOverview().rooms.length, 324);
+  assert.equal(ui.lingjieOverview().rooms.length, 369);
 });
 
 test('v129 web/client.js 靜態：總覽不殘留靈界、總覽 title 動態、師門大界分頁比對、三界 explicit 地圖與快捷列切換', async () => {

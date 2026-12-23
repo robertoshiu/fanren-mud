@@ -29,7 +29,7 @@ test('v119 仙界冥寒仙府現世：8 新房（共 373 房）、21 新 NPC 與
   assert.equal(XIANJIE_ROOM_COUNT, 373);
   assert.equal(res.rooms, 373);
   assert.equal(w.xianjieRoomCount, 373);
-  assert.equal(w.rooms.size, 972, '靈界 315＋人界 246＋仙界 373');
+  assert.equal(w.rooms.size, 1115, '靈界 315＋人界 246＋仙界 373');
   assert.deepEqual(w.validate(), []);
   const newRooms = [
     'w-xianjie-heifeng/hongyue-gongshuhong-fort', // v124 由 w-xianjie-linghuan 併入黑風海域
@@ -299,7 +299,7 @@ test('v119 冥寒仙府現世九大事件鏈：Event 01–09 條件、獎勵、�
 
 test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門）事件解鎖、流派技能樹與反哺', async () => {
   assert.equal(XIANJIE_WOMEN.length, 4, 'v119 甘九真／陸雨晴＋v120 妙法仙尊／赤夢');
-  assert.equal(PARTNER_WOMEN.length, 28, '17 人界＋燕如嫣＋6 靈界＋4 仙界');
+  assert.equal(PARTNER_WOMEN.length, 49, '17 人界＋燕如嫣＋6 靈界＋4 仙界');
   for (const id of ['ganjiuzhen', 'luyuqing']) {
     const wm = XIANJIE_WOMAN_BY_ID[id];
     assert.ok(wm && PARTNER_WOMAN_BY_ID[id]);
@@ -328,7 +328,7 @@ test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門
   goto(w, p, 'w-xianjie-heitu/jiaosan-secret-room');
   out = strip(await c.cmd('dualcult 甘九真'));
   assert.match(out, /已與【甘九真】.*非掌門.*流派【輪迴殿聖女】.*雙修結侶/);
-  assert.equal(p.partner.roster.ganjiuzhen.mul, 1.4);
+  assert.equal(p.partner.roster['xj-ganjiuzhen'].mul, 1.4);
   let b = PF.bonus(p);
   assert.equal(b.tier, 4);
   assert.equal(b.activePct, 49, '35% × 1.40（輪迴血月共鳴）');
@@ -341,11 +341,11 @@ test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門
   kill(w, p, 'w-xianjie-beihan', 'xuehan', '血寒', 2420);
   out = strip(await c.cmd('dualcult 陸雨晴'));
   assert.match(out, /已與【陸雨晴】.*雙修結侶/);
-  assert.equal(p.partner.roster.luyuqing.mul, 1.3);
+  assert.equal(p.partner.roster['xj-luyuqing'].mul, 1.3);
   out = strip(await c.cmd('partner style 陸雨晴'));
   assert.match(out, /冥寒冰蓮陣/);
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /仙界雙修池（4 位・L2520–L3920/);
+  assert.match(out, /仙界雙修池（10 位/);
   assert.match(out, /甘九真/);
   assert.match(out, /陸雨晴/);
   // 甘九真後備被動：天庭警戒值累積 -40%（未來 economy 以 partnerDiscount 呈現）

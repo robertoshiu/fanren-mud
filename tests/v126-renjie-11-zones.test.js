@@ -120,7 +120,7 @@ test('v126/v130 可達性與拓撲：自七玄門外院經 exits＋portals 覆�
   const w = pureWorld();
   installRenjieWorld(w);
   const rooms = [...w.rooms.values()].filter((r) => String(r.zone || '').startsWith('w-renjie-'));
-  assert.equal(rooms.length, 267);
+  assert.equal(rooms.length, 287);
   assert.ok(rooms.every((r) => r.aura === 'mortal_thin' && r.has('mortal_thin') && !r.has('spirit_rich')), '人界 246 房 mortal_thin');
   for (const r of rooms) {
     assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.z), `${r.id} 有限座標`);
@@ -144,7 +144,7 @@ test('v126/v130 可達性與拓撲：自七玄門外院經 exits＋portals 覆�
       if (to && !seen.has(to) && w.rooms.has(to)) { seen.add(to); q.push(to); }
     }
   }
-  assert.equal(rooms.filter((r) => seen.has(r.id)).length, 267, 'exits＋portals 可達 246/246');
+  assert.equal(rooms.filter((r) => seen.has(r.id)).length, 287, 'exits＋portals 可達 246/246');
   for (const zoneId of RENJIE_ZONE_IDS) assert.ok(w.zones.get(zoneId).rooms.some((r) => seen.has(r.id)), `${zoneId} 可達`);
 
   for (const zoneId of RENJIE_ZONE_IDS) {
@@ -175,8 +175,8 @@ test('v126/v130 可達性與拓撲：自七玄門外院經 exits＋portals 覆�
 
   const audit = w.d.worldmap.audit('renjie');
   assert.deepEqual(audit.errors, [], 'worldmap.audit(renjie) 無錯');
-  assert.equal(audit.realms.renjie.reachable, 267);
-  assert.equal(audit.realms.renjie.rooms, 267);
+  assert.equal(audit.realms.renjie.reachable, 287);
+  assert.equal(audit.realms.renjie.rooms, 287);
   assert.equal(audit.realms.renjie.zones, 13);
   assert.ok(audit.realms.renjie.portals >= 38);
   assert.ok(audit.maxCorridor <= 5, `最長單軸走廊 ${audit.maxCorridor} ≤ 5`);

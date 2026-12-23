@@ -914,6 +914,26 @@ export default {
       t.debuffs.liujiSeal.rounds--;
       if (t.debuffs.liujiSeal.rounds <= 0) delete t.debuffs.liujiSeal;
     }
+    // v138 原著法寶／裝備特效：破盾穿透、寒冰／重水增傷、歲月遲滯、魔祖吸血。
+    if (a.isPlayer && I?.bonus) {
+      const sb = Number(I.bonus(a, 'shieldBreak')) || 0;
+      if (sb > 0) dmg = Math.max(1, Math.round(dmg * (1 + Math.min(0.45, sb * (t.guard > 0 ? 1.5 : 0.6)))));
+      const elemNow = opts.element || w.d.skills?.def?.(sp)?.element || w.d.partner?.inferElement?.(`${sp || ''} ${w.d.skills?.def?.(sp)?.name || ''} ${opts.special || ''}`);
+      if (elemNow === 'ice') {
+        const ib = Number(I.bonus(a, 'iceDmgPct')) || 0;
+        if (ib > 0) dmg = Math.max(1, Math.round(dmg * (1 + ib / 100)));
+      }
+      if (elemNow === 'water') {
+        const wb = Number(I.bonus(a, 'waterDmgPct')) || 0;
+        if (wb > 0) dmg = Math.max(1, Math.round(dmg * (1 + wb / 100)));
+      }
+      const ts = Number(I.bonus(a, 'timeSlow')) || 0;
+      if (ts > 0 && t && !t.dead && rng.chance(0.22)) {
+        t.busy = Math.max(Number(t.busy) || 0, 1);
+      }
+      const ls = Number(I.bonus(a, 'lifeSteal')) || 0;
+      if (ls > 0 && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil(dmg * ls));
+    }
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     // v135 六極化身：四魔禁制命中觸發（六魔賞弱回復已移至 round() 每回合結算）。
     try { w.d.pet?.onAttackEffect?.(a, t, this); } catch { /* 選配 */ }

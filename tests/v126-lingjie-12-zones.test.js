@@ -43,7 +43,7 @@ test('v127/v130 靈界 14 大板塊／315 房：配額、名稱、中心座標�
   const ling = [...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-'));
   assert.equal(ling.length, 14);
   assert.equal(w.lingjieRoomCount, 315);
-  assert.equal(w.rooms.size, 972, '三界總房數');
+  assert.equal(w.rooms.size, 1115, '三界總房數');
   for (const [zoneId, quota, name, levels] of expect) {
     const meta = LINGJIE_BLOCKS.find((b) => b.zone === zoneId);
     const z = w.zones.get(zoneId);
@@ -100,13 +100,13 @@ test('v127/v130 靈界 14 大板塊／315 房：配額、名稱、中心座標�
     const r = w.room(q.shift());
     for (const to of [...Object.values(r.exits || {}), ...(r.portals || []).map((p) => p.to)]) if (!seen.has(to)) { seen.add(to); q.push(to); }
   }
-  assert.equal(seen.size, 324, '自人族邊陲小鎮可達全靈界 315 房');
+  assert.equal(seen.size, 369, '自人族邊陲小鎮可達全靈界 315 房');
   const a = w.d.worldmap.audit('all');
   assert.equal(a.ok, true, `worldmap.audit('all')：${JSON.stringify(a.errors || []).slice(0, 300)}`);
   assert.deepEqual(a.errors, []);
-  assert.equal(a.realms.lingjie.rooms, 324);
+  assert.equal(a.realms.lingjie.rooms, 369);
   assert.equal(a.realms.lingjie.zones, 14);
-  assert.equal(a.realms.lingjie.reachable, 324);
+  assert.equal(a.realms.lingjie.reachable, 369);
   assert.equal(a.realms.lingjie.overlaps, 0, '靈界跨區座標 0 重疊');
   assert.ok(a.maxCorridor <= 5, `最長單軸走廊 ${a.maxCorridor} ≤ 5`);
 });
@@ -191,14 +191,14 @@ test('v127/v130 地理與 world-map 讀數：地淵七層垂直、廣寒 z=+1、
   const WM = w.d.worldmap;
   assert.equal(WM.audit('lingjie').ok, true);
   const atlas = strip(WM.atlasText());
-  assert.match(atlas, /靈界篇（中界）｜14 大板塊／3[12][45] 房/);
-  assert.match(atlas, /Zone 5・地淵深層（一至七層）（L1111–L1920，23 房｜中心 \(6,6,-4\)）/);
-  assert.match(atlas, /Zone 12・魔界聖域、魔劫前線與飛昇台（L1500–L2026，29 房｜中心 \(18,6,-1\)）/);
+  assert.match(atlas, /靈界篇（中界）｜14 大板塊／369 房/);
+  assert.match(atlas, /Zone 5・地淵深層（一至七層）（L1111–L1920，28 房｜中心 \(6,6,-4\)）/);
+  assert.match(atlas, /Zone 12・魔界聖域、魔劫前線與飛昇台（L1500–L2026，32 房｜中心 \(18,6,-1\)）/);
   const realm = strip(WM.realmText('lingjie'));
-  assert.match(realm, /14 大板塊／324 房｜廣袤百族靈界/);
-  assert.match(realm, /飛靈聖城與天鵬聖山（L666–L1920，24 房／實際 24 房）｜中心 \(-18,-6,0\)/);
-  assert.match(realm, /地淵深層（一至七層）（L1111–L1920，23 房／實際 23 房）｜中心 \(6,6,-4\)/);
+  assert.match(realm, /14 大板塊／369 房｜廣袤百族靈界/);
+  assert.match(realm, /飛靈聖城與天鵬聖山（L666–L1920，29 房／實際 29 房）｜中心 \(-18,-6,0\)/);
+  assert.match(realm, /地淵深層（一至七層）（L1111–L1920，28 房／實際 28 房）｜中心 \(6,6,-4\)/);
   const check = strip(WM.checkText());
-  assert.match(check, /靈界篇 324 房／14 板塊/);
+  assert.match(check, /靈界篇 369 房／14 板塊/);
   assert.match(check, /【三界星圖座標檢核】通過/);
 });

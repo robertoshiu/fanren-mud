@@ -20,7 +20,7 @@ async function relogin(json, opts = {}) {
 
 test('v124/v130 開機即掛載三界：靈界 315＋人界 246＋仙界 373＝934 房、43 板塊，audit 回傳各界 reachable', () => {
   const w = pureWorld();
-  assert.equal(w.rooms.size, 972);
+  assert.equal(w.rooms.size, 1115);
   assert.equal(w.zones.size, 43);
   assert.equal(w.lingjieRoomCount, 315);
   assert.equal(w.renjieRoomCount, 246);
@@ -30,9 +30,9 @@ test('v124/v130 開機即掛載三界：靈界 315＋人界 246＋仙界 373＝9
     'w-renjie-jingzhou/qixuan-outer-court', 'w-xianjie-linghuan/luopo-valley',
   ]) assert.ok(w.room(id), `開機即可查房間 ${id}`);
   const a = w.d.worldmap.audit('all');
-  assert.equal(a.realms.lingjie.reachable, 324, '靈界自 border-town 可達 315 房');
-  assert.equal(a.realms.xianjie.reachable, 381, '仙界自 luopo-valley 可達 373 房');
-  assert.equal(a.realms.renjie.reachable, 267, `人界可達 ${a.realms.renjie.reachable}/246`);
+  assert.equal(a.realms.lingjie.reachable, 369, '靈界自 border-town 可達 315 房');
+  assert.equal(a.realms.xianjie.reachable, 459, '仙界自 luopo-valley 可達 373 房');
+  assert.equal(a.realms.renjie.reachable, 287, `人界可達 ${a.realms.renjie.reachable}/246`);
   assert.equal(a.realms.renjie.start, 'w-renjie-jingzhou/qixuan-outer-court');
   assert.equal(a.realms.lingjie.start, 'w-lingjie-mortal/border-town');
   assert.equal(a.realms.xianjie.start, 'w-xianjie-linghuan/luopo-valley');
@@ -199,8 +199,8 @@ test('v124 travel plane 門檻：L1 不可偷渡靈界／仙界，原出身位�
 test('v124 worldmap.audit 抓到不可達房間並回傳每界 reachable', () => {
   const w = pureWorld();
   const ok = w.d.worldmap.audit('all');
-  assert.equal(ok.realms.xianjie.reachable, 381);
-  assert.equal(ok.realms.lingjie.reachable, 324);
+  assert.equal(ok.realms.xianjie.reachable, 459);
+  assert.equal(ok.realms.lingjie.reachable, 369);
   // 人工孤立一間仙界房：移除所有指向它的 exits／portals（模擬跨板塊斷鏈）
   const target = 'w-xianjie-taisui/taisui-core-vault';
   const r = w.room(target);
@@ -216,7 +216,7 @@ test('v124 worldmap.audit 抓到不可達房間並回傳每界 reachable', () =>
   assert.equal(bad.ok, false);
   const msg = `不可達：${target}（自 ${start} 經 exits+portals 無法抵達）`;
   assert.ok(bad.errors.includes(msg), `應報出不可達：${bad.errors.filter((e) => e.startsWith('不可達：')).slice(0, 3).join('；')}`);
-  assert.equal(bad.realms.xianjie.reachable, 380);
-  assert.equal(bad.realms.xianjie.rooms, 381);
+  assert.equal(bad.realms.xianjie.reachable, 458);
+  assert.equal(bad.realms.xianjie.rooms, 459);
   assert.equal(w.d.worldmap.audit('lingjie').ok, true, '其他位面不受影響');
 });

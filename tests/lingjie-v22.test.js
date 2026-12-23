@@ -15,7 +15,7 @@ const localChar = (w, id, name = '測試修士') => newChar(w, id, name, '20 20 
 test('v1.27/v130 地理：14 板塊 315 房顯式 (x,y,z)、板塊中心座標、地淵七層垂直與全數互逆方向', () => {
 assert.ok(LINGJIE_ROOM_COUNT >= 315);
   const w = pure();
-assert.equal(w.rooms.size, 972, '三界預載');
+assert.equal(w.rooms.size, 1115, '三界預載');
 const quotas = { 'w-lingjie-mortal': 16, 'w-lingjie-tianyuan': 24, 'w-lingjie-feiling': 22, 'w-lingjie-fengyuan-clans': 22, 'w-lingjie-diyuan': 22, 'w-lingjie-leiming': 24, 'w-lingjie-xuetian': 29, 'w-lingjie-lingzu': 24, 'w-lingjie-wilds': 29, 'w-lingjie-guanghan': 18, 'w-lingjie-minghe': 19, 'w-lingjie-mojie': 28, 'w-lingjie-tianling': 18, 'w-lingjie-dajin-sects': 20 };
   for (const [zoneId, layout] of Object.entries(LINGJIE_GEOGRAPHY)) {
     const z = w.zones.get(zoneId);
@@ -86,7 +86,7 @@ const quotas = { 'w-lingjie-mortal': 16, 'w-lingjie-tianyuan': 24, 'w-lingjie-fe
     const cur = w.room(q2.shift());
     for (const to of [...Object.values(cur.exits), ...cur.portals.map((p) => p.to)]) if (!seen2.has(to)) { seen2.add(to); q2.push(to); }
   }
-assert.equal(seen2.size, 324, '透過傳送陣全靈界可達');
+assert.equal(seen2.size, 369, '透過傳送陣全靈界可達');
 });
 
 test('v2.3 小地圖資料：依當前板塊 explicit 座標、地淵層名、傳送陣清單與十四板塊總覽', () => {

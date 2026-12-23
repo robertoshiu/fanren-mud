@@ -159,8 +159,8 @@ test('v127/v130 10 間上次擴容新房：zone／座標／房名對照表一致
     }
   }
   const rooms = renjieRooms(w);
-  assert.equal(rooms.length, 267);
-  assert.equal(rooms.filter((r) => seen.has(r.id)).length, 267, 'exits＋portals 自起點可達 246/246');
+  assert.equal(rooms.length, 287);
+  assert.equal(rooms.filter((r) => seen.has(r.id)).length, 287, 'exits＋portals 自起點可達 246/246');
   for (const r of rooms) {
     for (const to of Object.values(r.exits || {})) { const t = w.room(to); assert.ok(t && (t.zone === r.zone || String(t.zone).startsWith('w-renjie-')), `${r.id} 出口僅人界板塊內`); }
     for (const p of r.portals || []) assert.ok(String(p.to).startsWith('w-renjie-'), `${r.id} 傳送陣僅跨人界板塊`);
@@ -208,7 +208,7 @@ test('v127 純世界 200/200 房皆有生怪（空房 0）＋worldmap.audit(renj
   const w = pureWorld(1270);
   installRenjieWorld(w);
   const rooms = renjieRooms(w);
-  assert.equal(rooms.length, 267);
+  assert.equal(rooms.length, 287);
   const empty = rooms.filter((r) => !(r.spawns || []).length);
   assert.equal(empty.length, 0, `renjie 空房 ${empty.length}（應為 0）：${empty.map((r) => r.id).join('、')}`);
   for (const r of rooms) {
@@ -228,10 +228,10 @@ test('v127 純世界 200/200 房皆有生怪（空房 0）＋worldmap.audit(renj
   const audit = w.d.worldmap.audit('renjie');
   assert.deepEqual(audit.errors, [], 'worldmap.audit(renjie) 無錯');
   assert.equal(audit.ok, true);
-  assert.equal(audit.realms.renjie.rooms, 267);
+  assert.equal(audit.realms.renjie.rooms, 287);
   assert.equal(audit.realms.renjie.zones, 13);
   assert.ok(audit.realms.renjie.portals >= 38);
-  assert.equal(audit.realms.renjie.reachable, 267, 'audit 可達 246/246');
+  assert.equal(audit.realms.renjie.reachable, 287, 'audit 可達 246/246');
   assert.equal(audit.realms.renjie.start, 'w-renjie-jingzhou/qixuan-outer-court');
   assert.ok(audit.maxCorridor <= 5, `最長單軸走廊 ${audit.maxCorridor} ≤ 5`);
   assert.deepEqual(ownValidate(w), []);

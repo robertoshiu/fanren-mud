@@ -59,6 +59,7 @@ export class Obj {
       try {
         this.world.d.partner?.followPartners?.(this);
         this.world.d.fanren?.followPuppets?.(this);
+        this.world.d.v138Quests?.check?.(this, 'enter', dest.id);
       } catch { /* 選配 */ } finally {
         this._syncingCompanions = false;
       }

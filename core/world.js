@@ -341,6 +341,7 @@ export class World {
     for (const l of [...this.livings]) {
       if (!l.env) continue;
       this.safe(() => this.d.life.heartBeat(l));
+      if (l.isPlayer) this.safe(() => this.d.partner?.tickReleased?.(l));
     }
   }
 

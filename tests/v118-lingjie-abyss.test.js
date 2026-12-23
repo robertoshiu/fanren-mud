@@ -24,7 +24,7 @@ const mkChar = async (w, id = 'vabyss', name = '地淵修士') => {
 test('v118 地淵七層與魔界聖域 12 房：座標／垂直分層／互逆出口／世界驗證乾淨', () => {
   const w = pureWorld();
   assert.equal(LINGJIE_ROOM_COUNT, 315);
-  assert.equal(w.rooms.size, 972, '三界預載');
+  assert.equal(w.rooms.size, 1115, '三界預載');
   assert.deepEqual(w.validate(), []);
   assert.equal(ABYSS_ROOM_IDS.length, 12);
   assert.equal(Object.keys(ABYSS_ROOMS).length, 3);
@@ -208,7 +208,7 @@ test('v118 四大史詩獎勵與奇寶實效：祭雷術、混沌二氣、豹麟
 test('v118 靈界雙修深化：銀月／冰魄仙子／藍藥／櫻仙子＋紫靈魔道／元瑤鬼道流派技能樹', async () => {
   assert.equal(RENJIE_WOMEN.length, 17);
   assert.equal(LINGJIE_WOMEN.length, 6);
-  assert.equal(PARTNER_WOMEN.length, 28, 'v135 含燕如嫣共 28 位雙修女修');
+  assert.equal(PARTNER_WOMEN.length, 49, 'v135 含燕如嫣共 28 位雙修女修');
   assert.ok(RENJIE_WOMEN.every((w) => !/掌門$/.test(w.title || '')), '雙修女角全非掌門');
   const expect = {
     yinyue: ['銀月', 1640, 1.35, '忘情訣', '忘情天狼斬'],
@@ -250,7 +250,7 @@ test('v118 靈界雙修深化：銀月／冰魄仙子／藍藥／櫻仙子＋紫
   Lw.setLevel(p, 1820);
   out = strip(await c.cmd('dualcult 冰魄仙子'));
   assert.match(out, /已與【冰魄仙子】.*非掌門.*流派【大乘冰魄】.*雙修結侶/);
-  assert.equal(p.partner.roster['bingpo-xianzi'].mul, 1.4);
+  assert.equal(p.partner.roster['lj-bingpo-xianzi'].mul, 1.4);
   const b = PF.bonus(p);
   assert.equal(b.tier, 4);
   assert.equal(b.activePct, 49, '35% × 1.40（大乘冰魄共鳴）');
@@ -263,8 +263,8 @@ test('v118 靈界雙修深化：銀月／冰魄仙子／藍藥／櫻仙子＋紫
   out = strip(await c.cmd('partner styles'));
   for (const kw of ['忘情訣', '大乘冰魄', '魔道', '鬼道', '修羅蛛', '空魚族', '銀月', '冰魄仙子', '藍藥', '櫻仙子']) assert.ok(out.includes(kw), `partner styles 含 ${kw}`);
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /人界雙修池（17 位全非掌門）/);
-  assert.match(out, /靈界雙修池（6 位/);
+  assert.match(out, /人界雙修池（26 位）/);
+  assert.match(out, /靈界雙修池（13 位/);
   // 實戰反哺：靈界道侶確實乘進 partner.outgoingMultiplier
   assert.ok(PF.outgoingMultiplier(p, { name: '試煉傀儡' }) > 1.2);
 });
