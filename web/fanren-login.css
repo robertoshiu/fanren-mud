@@ -800,3 +800,8 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
   .continue-card:hover,
   .stage .btn:hover:not(:disabled) { transform: none; }
 }
+
+/* A-01 存檔毀損／備份還原 */
+.save-recovery { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0 8px; }
+.save-recovery[hidden] { display: none; }
+.save-recovery p { width: 100%; margin: 0; text-align: center; font-size: 13px; color: var(--text-dim); }

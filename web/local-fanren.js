@@ -7,6 +7,9 @@ import {
   SAVE_PREFIX, buildSavePackage, serializeSavePackage, buildSaveJson, parseSavePackage,
   mergeSaveEntries, isManagedSaveKey, isPlayerSaveKey,
 } from './save-transfer-fanren.js';
+import { createSaveStore } from './save-store-fanren.js';
+import { createTabLock, OWNER_KEY } from './tab-lock-fanren.js';
+import { SaveError } from '../core/save-schema.js';
 
 const PREFIX = SAVE_PREFIX;
 
@@ -21,33 +24,61 @@ function hasLocalStorage() {
   }
 }
 
+// 只要讀得到就視為持久儲存：容量已滿時試寫會失敗，但仍須能讀檔、匯出並回報寫入錯誤。
+function canReadStorage() {
+  try {
+    void localStorage.length;
+    localStorage.getItem(`${PREFIX}last`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export class BrowserStorage extends MemoryStorage {
-  constructor() {
+  constructor({ lock = null } = {}) {
     super({ passwordless: true });
-    this.persistent = hasLocalStorage();
+    this.persistent = canReadStorage();
+    this.store = this.persistent ? createSaveStore({ storage: localStorage, prefix: PREFIX }) : null;
+    this.lock = lock;
+  }
+
+  assertOwner() {
+    if (this.lock && !this.lock.isOwner()) throw new SaveError('readonly', '本分頁已由另一分頁接手，不再寫入存檔');
   }
 
   async loadPlayer(id) {
     if (!this.persistent) return super.loadPlayer(id);
-    const s = localStorage.getItem(`${PREFIX}p:${id}`);
-    return s ? JSON.parse(s) : null;
+    const r = this.store.inspect(id);
+    if (r.status === 'missing') return null;
+    if (r.status === 'corrupt') throw new SaveError('corrupt', '存檔毀損，請在登入頁還原備份或下載原始資料');
+    return r.data;
   }
 
   async savePlayer(id, data) {
     if (!this.persistent) return super.savePlayer(id, data);
-    localStorage.setItem(`${PREFIX}p:${id}`, JSON.stringify(data));
-    localStorage.setItem(`${PREFIX}last`, id);
+    this.assertOwner();
+    this.store.write(id, data);
+    this.store.setWithRoom(`${PREFIX}last`, id);
   }
 
   async loadState() {
     if (!this.persistent) return super.loadState();
     const s = localStorage.getItem(`${PREFIX}state`);
-    return s ? JSON.parse(s) : null;
+    if (!s) return null;
+    try {
+      return JSON.parse(s);
+    } catch {
+      // 世界狀態（天象、排行）毀損不影響角色：另存原始資料後重新開始。
+      try { localStorage.setItem(`${PREFIX}state-corrupt`, s); } catch {}
+      return null;
+    }
   }
 
   async saveState(obj) {
     if (!this.persistent) return super.saveState(obj);
-    localStorage.setItem(`${PREFIX}state`, JSON.stringify(obj));
+    this.assertOwner();
+    this.store.setWithRoom(`${PREFIX}state`, JSON.stringify(obj));
   }
 
   lastId() {
@@ -61,7 +92,7 @@ export class BrowserStorage extends MemoryStorage {
 // 驗證失敗時不呼叫任何 localStorage.setItem/removeItem，既有存檔完整保留。
 
 function snapshotManagedEntries() {
-  if (!hasLocalStorage()) return {};
+  if (!canReadStorage()) return {};
   const entries = {};
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -97,8 +128,12 @@ function writeManagedEntries(nextManaged) {
 
 // 同步匯出目前 localStorage 內的存檔為封包物件；沒有角色或 localStorage 不可用時丟錯（不產生空包）。
 export function exportSave() {
-  if (!hasLocalStorage()) throw new Error('此瀏覽器不允許 localStorage，無法匯出存檔。');
-  return buildSavePackage(snapshotManagedEntries(), { now: new Date() });
+  if (!canReadStorage()) throw new Error('此瀏覽器不允許 localStorage，無法匯出存檔。');
+  const entries = snapshotManagedEntries();
+  for (const p of world?.players?.values?.() || []) {
+    if (p?.isPlayer && p.id) entries[`${PREFIX}p:${p.id}`] = JSON.stringify(p.toJSON());
+  }
+  return buildSavePackage(entries, { now: new Date() });
 }
 
 export function exportSaveJson() {
@@ -110,8 +145,11 @@ export function exportSaveJson() {
 export function importSave(json, { reload = true } = {}) {
   if (!hasLocalStorage()) throw new Error('此瀏覽器不允許 localStorage，無法匯入存檔。');
   const pkg = parseSavePackage(json); // ← 先完整驗證；這裡丟錯時尚未寫入任何東西
+  assertWritable();
   const current = snapshotManagedEntries();
   const next = mergeSaveEntries(current, pkg);
+  const store = createSaveStore({ storage: localStorage, prefix: PREFIX });
+  for (const k of Object.keys(current).filter(isPlayerSaveKey)) store.backup(k.slice(`${PREFIX}p:`.length), next[k]);
   // 若封包沒有 last（例如手動整理過的存檔），以第一個角色作為上次登入角色。
   if (!next[`${PREFIX}last`]) {
     const first = Object.keys(next).filter(isPlayerSaveKey).sort()[0];
@@ -156,6 +194,47 @@ export async function downloadSaveFile() {
 
 let world = null;
 let ready = null;
+let tabLock = null;
+
+// 同一瀏覽器只讓一個分頁寫入存檔。
+function ensureTabLock() {
+  if (tabLock || !canReadStorage()) return tabLock;
+  let channel = null;
+  try { channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('fanren-mud') : null; } catch { channel = null; }
+  const locks = typeof navigator !== 'undefined' ? navigator.locks || null : null;
+  tabLock = createTabLock({ storage: localStorage, locks, channel });
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('storage', (e) => { if (e.key === OWNER_KEY) tabLock.ownerChanged(); });
+  }
+  return tabLock;
+}
+
+function assertWritable() {
+  if (tabLock && !tabLock.isOwner()) throw new Error('本分頁已由另一分頁接手，請在那個分頁操作，或重新整理本頁接手。');
+}
+
+// ---------- 存檔檢查與備份（登入頁使用） ----------
+const saveStore = () => {
+  if (!canReadStorage()) throw new Error('此瀏覽器不允許 localStorage。');
+  return createSaveStore({ storage: localStorage, prefix: PREFIX });
+};
+export function inspectSave(id) {
+  if (!canReadStorage()) return { status: 'missing' };
+  const r = saveStore().inspect(id);
+  return { status: r.status };
+}
+export const listBackups = (id) => saveStore().backups(id);
+export function restoreBackup(id, key) {
+  assertWritable();
+  saveStore().restore(id, key);
+  return { ok: true };
+}
+export function downloadRaw(id) {
+  const raw = saveStore().raw(id);
+  if (raw === null) throw new Error('找不到這個角色的存檔。');
+  triggerDownload(`fanren-mud-raw-${id}.txt`, raw);
+  return raw;
+}
 
 // v2.2：保留帳號的角色重置。僅在目前瀏覽器已登入角色時使用；同一個 p 物件原地還原，
 // BrowserStorage.savePlayer 會覆寫同一個 fanren-mud:p:<id>，不更動 fanren-mud:ui:* 或其他角色槽。
@@ -212,18 +291,20 @@ export async function resetAccount(options = {}) {
 
 function boot() {
   if (world) return ready;
-  const storage = new BrowserStorage();
+  const storage = new BrowserStorage({ lock: ensureTabLock() });
   // 真正獨立的《凡人修仙傳・靈界篇》單機版：只載入靈界 32 房、12 勢力、45 模擬玩家與四主線。
   // 不載任何舊世界 zone，也不共用原版單機版的 localStorage 命名空間；純靈界天象只有靈潮湧動。
   world = createWorld({ storage, pureLingjie: true, lingjie: true, config: { lingchaoEveryMin: 60, lingchaoLastMin: 10 }, logger: (...a) => console.warn('[fanren-mud]', ...a) });
   ready = restoreState(world).then(() => {
     world.start();
-    const save = () => world.saveAll().catch(() => {});
+    const save = () => { if (!tabLock || tabLock.isOwner()) world.saveAll().catch(() => {}); };
     window.addEventListener('beforeunload', save);
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && save());
   });
   return ready;
 }
+
+let activeConn = null;
 
 export function connect(onMessage) {
   const conn = {
@@ -235,15 +316,42 @@ export function connect(onMessage) {
     close() {},
   };
   let session = null;
+  let stopped = false;
   const queue = [];
-  boot().then(() => {
+  const startSession = () => {
+    if (session || stopped) return;
     session = new Session(world, conn);
     session.start();
     const last = world.storage.lastId();
-    if (last) conn.send(`{CYN}（單機模式：資料存在這個瀏覽器裡。上次的角色代號是 ${last}，直接登入即可繼續。若這是別台裝置的存檔，可用上方「匯入存檔」還原。）{NOR}\n`);
+    if (last) conn.send(`{CYN}（單機模式：資料存在這個瀏覽器裡。上次的角色代號是 ${last}，直接登入即可繼續。若這是別台裝置的存檔，可用「匯入存檔」還原。）{NOR}\n`);
     else if (!world.storage.persistent) conn.send('{HIR}（這個瀏覽器不允許 localStorage，關掉頁面後進度不會保留。）{NOR}\n');
     for (const t of queue.splice(0)) session.input(t);
+  };
+  const lock = ensureTabLock();
+  if (lock) {
+    lock.onRelinquish = async () => { await world?.saveAll().catch(() => {}); };
+    lock.onLost = () => {
+      stopped = true;
+      world?.stop();
+      if (session) session.closed = true;
+      conn.data('tablock', { state: 'lost' });
+    };
+  }
+  boot().then(async () => {
+    if (lock && (await lock.acquire()) === 'busy') {
+      conn.data('tablock', { state: 'busy' });
+      return;
+    }
+    startSession();
   });
+  activeConn = {
+    takeover: async () => {
+      await lock?.takeover();
+      await restoreState(world);
+      conn.data('tablock', { state: 'owner' });
+      startSession();
+    },
+  };
   return {
     send(text) {
       if (session) session.input(text);
@@ -254,6 +362,8 @@ export function connect(onMessage) {
     },
   };
 }
+
+export const takeover = () => activeConn?.takeover();
 
 if (typeof window !== 'undefined') {
   window.FANREN_LOCAL = {
@@ -267,6 +377,11 @@ if (typeof window !== 'undefined') {
     importSaveJson,
     downloadSaveFile,
     exportSaveFile: downloadSaveFile,
+    inspectSave,
+    listBackups,
+    restoreBackup,
+    downloadRaw,
+    takeover,
     resetInfo,
     resetAccount,
   };

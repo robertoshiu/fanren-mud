@@ -65,7 +65,7 @@ function shopKind(it) {
 function gearTierLabel(proto) {
   if (!proto?.weapon && !proto?.armor) return null;
   const t = SANJIE_GEAR_TIER_BY_KEY[proto.tierKey];
-  if (t) return `${t.realm}階（L${t.min}–${t.max}）`;
+  if (t) return t.plane === 'xianjie' ? `${t.realm}階` : `${t.realm}階（L${t.min}–${t.max}）`;
   if (proto.tierKey === 't0') return '凡階';
   const band = String(proto.id || '').match(/lj-gear-([a-z_]+)-/)?.[1];
   const hit = band && LINGJIE_GEAR_BANDS.find((b) => b.key === band);
@@ -140,7 +140,6 @@ export default {
       if (canStore && !it.equipped) actions.push('store');
       if (!it.equipped) actions.push('give');
       if (smith && I.isGear(it) && (it.plus || 0) < 10) actions.push('enhance');
-      const need = I ? I.reqRealm(it) : 0;
       const isTemperMat = !it.equipped && !it.weapon && !it.armor && !it.fabao && !!(it.temperValue || /藥散|妖血|天雷晶|淬體|仙元石碎塊/.test(it.name || ''));
       actions.push('keep');
       return {
@@ -156,8 +155,8 @@ export default {
         value: it.value || 0,
         weight: it.weight || 0,
         quest,
-        req: need ? REALMS[need].name : null,
-        reqOk: !need || (p.realm || 0) >= need,
+        req: I?.reqLabel(it)?.replace(/^需/, '') || null,
+        reqOk: !I || (!it.weapon && !it.armor) || !I.canEquip(p, it),
         stats: I ? I.stats(it) : '',
         actions,
       };
@@ -649,8 +648,8 @@ export default {
           stats: it && I ? I.stats(it) : '', req: need ? REALMS[need].name : null,
           kind: shopKind(proto),
           tier: gearTierLabel(proto),
-          reqText: gear ? (need ? `需${REALMS[need].name}` : '凡人可用') : (need ? `需${REALMS[need].name}` : null),
-          reqOk: !need || !it || !I.canEquip(p, it),
+          reqText: (it && I ? I.reqLabel(it) : null) || (gear ? '凡人可用' : null),
+          reqOk: !it || !I.canEquip(p, it),
         };
       })
       .filter(Boolean);
@@ -1025,7 +1024,7 @@ export default {
       return {
         key: `@${it.uid}`, name: it.name,
         slot: it.weapon ? 'weapon' : (it.armor?.slot || 'body'),
-        reqRealm: need, reqName: need ? REALMS[need]?.name || '' : '',
+        reqRealm: need, reqName: I?.reqLabel(it)?.replace(/^需/, '') || '',
         stats: I ? I.stats(it) : '',
       };
     });
@@ -1165,7 +1164,7 @@ export default {
       return {
         key: `@${it.uid}`, name: it.name,
         slot: it.weapon ? 'weapon' : (it.armor?.slot || 'body'),
-        reqRealm: need, reqName: need ? REALMS[need]?.name || '' : '',
+        reqRealm: need, reqName: I?.reqLabel(it)?.replace(/^需/, '') || '',
         stats: I ? I.stats(it) : '',
       };
     });
@@ -1248,7 +1247,7 @@ export default {
         hasFiveElements: !!effRoots?.hasFiveElements,
         missingFive: effRoots?.missingFive || [],
       },
-      formation: p?.fanren?.formation || null,
+      formation: this.world.d.fanren?.deployedUnitIds?.(p)?.includes('mojing') ? this.world.d.fanren.puppetFormation(p) : null,
       inCombat: !!p.isFighting?.(),
     };
   },

@@ -43,17 +43,17 @@ export const V139_NEW_SECT_DEFS = Object.freeze([
     ['rj-taiji-liangyi-jian', '太極兩儀劍法', 'sword', '兩儀歸元斬'],
     ['rj-qingxu-yunbu', '清虛步雲訣', 'dodge', '踏雲分影'],
   ]],
-  ['rj-jujian', '巨劍門', 'renjie', 'w-renjie-yueguo/xuese-core', '巨劍狂尊', 680, 'sword', [
+  ['rj-jujian', '巨劍門', 'renjie', 'w-renjie-yueguo/xuese-ring-hill', '巨劍狂尊', 680, 'sword', [
     ['rj-jujian-xinjing', '重鋒霸體經', 'force', '霸鋒凝元'],
     ['rj-jujian-zhongzhan', '玄鐵巨劍訣', 'sword', '崩嶽重劍斬'],
     ['rj-jujian-tafeng', '踏嶽沉身步', 'dodge', '震嶽回鋒'],
   ]],
-  ['rj-tianque', '天闕堡', 'renjie', 'w-renjie-yueguo/xuese-entry', '天闕老堡主', 710, 'blade', [
+  ['rj-tianque', '天闕堡', 'renjie', 'w-renjie-yueguo/xuese-outer-barrier', '天闕老堡主', 710, 'blade', [
     ['rj-tianque-kuangjing', '天闕狂罡經', 'force', '狂罡護體'],
     ['rj-tianque-kuangsha', '狂沙裂穹刀', 'blade', '黃沙斷闕'],
     ['rj-tianque-jiedun', '闕堡疾風遁', 'dodge', '飛沙掠影'],
   ]],
-  ['rj-huadao', '化刀塢', 'renjie', 'w-renjie-yueguo/xuese-marsh', '化刀塢主', 650, 'blade', [
+  ['rj-huadao', '化刀塢', 'renjie', 'w-renjie-yueguo/xuese-qiaoqian-glade', '化刀塢主', 650, 'blade', [
     ['rj-huadao-xinjue', '斷水化刀經', 'force', '化水歸刃'],
     ['rj-huadao-duanshui', '斷水血刃刀', 'blade', '裂浪追魂刃'],
     ['rj-huadao-shuidun', '波影疾行步', 'dodge', '涉波遁形'],
@@ -63,7 +63,7 @@ export const V139_NEW_SECT_DEFS = Object.freeze([
     ['rj-yanjia-leishu', '燕家玄火陣', 'spells', '玄火困龍'],
     ['rj-yanjia-yingbu', '靈溪掠影步', 'dodge', '溪煙輕遁'],
   ]],
-  ['rj-tiansha', '天煞宗', 'renjie', 'w-renjie-tiannan/guiling-main-hall', '天煞老祖', 790, 'spells', [
+  ['rj-tiansha', '天煞宗', 'renjie', 'w-renjie-modao/guiling-main-hall', '天煞老祖', 790, 'spells', [
     ['rj-tiansha-mojing', '天煞血元經', 'force', '煞氣沸騰'],
     ['rj-tiansha-moshu', '天煞噬魂術', 'spells', '血煞鎖魂'],
     ['rj-tiansha-xuedun', '血霧裂空遁', 'dodge', '化煞無痕'],
@@ -135,12 +135,12 @@ export const V139_NEW_SECT_DEFS = Object.freeze([
     ['lj-xiuluozhu-shu', '空間毒網術', 'spells', '天羅蛛網'],
     ['lj-xiuluozhu-dun', '裂絲空間遁', 'dodge', '瞬絲折躍'],
   ]],
-  ['lj-jumo', '巨魔族', 'lingjie', 'w-lingjie-xuetian/xuehai-spirit-crystal', '巨魔尊主', 1630, 'unarmed', [
+  ['lj-jumo', '巨魔族', 'lingjie', 'w-lingjie-xuetian/blood-sea-coast', '巨魔尊主', 1630, 'unarmed', [
     ['lj-jumo-jing', '巨魔搬山經', 'force', '泰山魔軀'],
     ['lj-jumo-quan', '裂嶽魔拳', 'unarmed', '崩星巨魔擊'],
     ['lj-jumo-dun', '震地狂衝步', 'dodge', '巨步踏雷'],
   ]],
-  ['lj-chirong', '赤融族', 'lingjie', 'w-lingjie-xuetian/chirong-volcano-spirit', '赤融炎尊', 1540, 'spells', [
+  ['lj-chirong', '赤融族', 'lingjie', 'w-lingjie-xuetian/chirong-volcano', '赤融炎尊', 1540, 'spells', [
     ['lj-chirong-jing', '赤融熔心經', 'force', '地火金身'],
     ['lj-chirong-shu', '赤融爆炎術', 'spells', '焚天熔柱'],
     ['lj-chirong-dun', '流火赤光遁', 'dodge', '火流星痕'],
@@ -202,12 +202,12 @@ export const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-linghuan-jian', '靈寰破雲劍', 'sword', '流虹貫寰'],
     ['xj-linghuan-dun', '乘風御鶴遁', 'dodge', '雲梯飛渡'],
   ]],
-  ['xian-mozhu-domain', '魔主聖域', 'xianjie', 'w-xianjie-moyu/shijia-ancestral-hall', '魔主護聖尊', 4180, 'spells', [
+  ['xian-mozhu-domain', '魔主聖域', 'xianjie', 'w-xianjie-moyu/shijia-ancestor-hall', '魔主護聖尊', 4180, 'spells', [
     ['xj-mozhu-jing', '無上魔主經', 'force', '聖魔歸一'],
     ['xj-mozhu-shu', '萬魔朝宗陣', 'spells', '覆世魔印'],
     ['xj-mozhu-dun', '虛空魔域遁', 'dodge', '魔念瞬跨'],
   ]],
-  ['xian-jiuyou-domain', '九幽域', 'xianjie', 'w-xianjie-huijie/jiuyou-deep-marsh', '九幽冥尊', 3820, 'spells', [
+  ['xian-jiuyou-domain', '九幽域', 'xianjie', 'w-xianjie-huijie/jiuyou-marsh-deep', '九幽冥尊', 3820, 'spells', [
     ['xj-jiuyou-jing', '九幽冥澤經', 'force', '冥水凝體'],
     ['xj-jiuyou-shu', '九幽蝕骨霧', 'spells', '澤國吞星'],
     ['xj-jiuyou-dun', '沉澤化淵遁', 'dodge', '潛幽無跡'],
@@ -237,7 +237,7 @@ export const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-minghan-shu', '破禁玄冰符', 'spells', '萬符破陣'],
     ['xj-minghan-dun', '穿禁流冰遁', 'dodge', '冰隙閃渡'],
   ]],
-  ['xian-heiyou-market', '黑鼬暗市會', 'xianjie', 'w-xianjie-heifeng/heifeng-island', '黑鼬總管', 2620, 'dodge', [
+  ['xian-heiyou-market', '黑鼬暗市會', 'xianjie', 'w-xianjie-heifeng/heifengdao-smuggler-alley', '黑鼬總管', 2620, 'dodge', [
     ['xj-heiyou-jing', '暗市斂息經', 'force', '藏鋒隱脈'],
     ['xj-heiyou-shu', '暗網迷蹤符', 'spells', '迷蹤絕息'],
     ['xj-heiyou-dun', '黑鼬匿影步', 'dodge', '夜行遁跡'],
@@ -247,7 +247,7 @@ export const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-sanxian-shu', '諸天雜藝陣', 'spells', '萬法歸流'],
     ['xj-sanxian-dun', '逍遙遊天步', 'dodge', '散雲無定'],
   ]],
-  ['xian-beiming-sea', '北冥歸墟海族', 'xianjie', 'w-xianjie-beiming/beiming-start', '歸墟鯤王', 3940, 'spells', [
+  ['xian-beiming-sea', '北冥歸墟海族', 'xianjie', 'w-xianjie-beiming/beiming-void-sea', '歸墟鯤王', 3940, 'spells', [
     ['xj-beiming-jing', '北冥歸墟經', 'force', '歸墟吞靈'],
     ['xj-beiming-shu', '星海歸墟漩', 'spells', '黑洞漩天'],
     ['xj-beiming-dun', '鯤躍星海遁', 'dodge', '跨星破浪'],
@@ -302,6 +302,14 @@ export function createUniqueSimNameGenerator(reserved = new Set()) {
   };
 }
 
+// 掌門 protoId：<zone>/<sect>-master（畫面連結用斜線後的本地名）。
+export const v139MasterId = (sectId, homeRoom) => `${String(homeRoom).split('/')[0]}/${sectId}-master`;
+
+// 舊存檔裡沒有區域前綴的掌門 id → 新 id。
+export const V139_MASTER_ID_MIGRATION = Object.freeze(Object.fromEntries(
+  V139_NEW_SECT_DEFS.map((d) => [`${d[0]}-master`, v139MasterId(d[0], d[3])]),
+));
+
 export function buildV139Skills() {
   const skills = {};
   for (const [sectId, , , , , , , tuples] of V139_NEW_SECT_DEFS) {
@@ -327,11 +335,11 @@ export function installV139Sects(w) {
   }
   let mCount = 0;
   for (const [sectId, sectName, realm, homeRoom, masterName, masterLv, cat, tuples] of V139_NEW_SECT_DEFS) {
-    const room = w.room(homeRoom) || [...w.rooms.values()].find((r) => r.id.startsWith(`w-${realm}-`));
-    if (!room) continue;
+    const room = w.room(homeRoom);
+    if (!room) throw new Error(`v139：${sectName}掌門的房間不存在：${homeRoom}`);
     const fTuple = tuples.find((t) => t[2] === 'force');
     const worldLabel = realm === 'xianjie' ? '凡人修仙傳・仙界篇' : realm === 'renjie' ? '凡人修仙傳・人界篇' : '凡人修仙傳・靈界篇';
-    const masterId = `${sectId}-master`;
+    const masterId = v139MasterId(sectId, homeRoom);
     if (!FAMILIES[sectId]) {
       FAMILIES[sectId] = {
         name: sectName,
@@ -368,7 +376,7 @@ export function installV139Sects(w) {
     const proto = {
       id: masterId, zone: room.zone, kind: 'npc',
       name: masterName, title: `${sectName}掌門`,
-      ids: [masterName, masterId, sectName],
+      ids: [masterName, `${sectId}-master`, sectName],
       gender: 'male', level: masterLv,
       flags: ['nosave', 'friendly'],
       ...(realm === 'renjie' ? { _renjie: true } : realm === 'xianjie' ? { _xianjie: true } : { _lingjie: true }),
@@ -380,7 +388,7 @@ export function installV139Sects(w) {
         `$N袖袍一拂，${sectName}秘術化作寒芒斬向$n的$l！`,
       ],
       drops: [],
-      asks: {
+      ask: {
         門派: `${sectName}乃${realm === 'xianjie' ? '仙界' : realm === 'lingjie' ? '靈界' : '人界'}正統傳承。`,
         功法: `本派傳授${tuples.map((t) => `《${t[1]}》`).join('、')}。`,
       },

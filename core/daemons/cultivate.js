@@ -222,6 +222,15 @@ export default {
     return spec.alt.some((a) => names.includes(a));
   },
 
+  // 這顆丹是下一關破境所需、且身上只剩一顆（服下當修為丹前要先確認）。
+  isLastBreakthroughPill(me, it) {
+    if (!this.isUnifiedRealmPlayer(me)) return false;
+    const st = this.breakthroughStatus(me);
+    const spec = st.next ? UNIFIED_PILLS[st.nextIndex] : null;
+    if (!spec || !this._pillMatches(it, spec)) return false;
+    return me.inv.filter((o) => this._pillMatches(o, spec)).length === 1;
+  },
+
   _findPill(me, spec) {
     if (!spec || !Array.isArray(me?.inv)) return null;
     return me.inv.find((o) => this._pillMatches(o, spec)) || null;
@@ -295,8 +304,8 @@ export default {
       if (nextIdx === 12) checks.push({ key: 'xuankong', ok: Number(xs.xuankong) >= 360, text: `玄竅需開闢 ≥360 處（目前 ${xs.xuankong || 0}）——大羅法則靈域` });
       if (nextIdx === 13) {
         const ss = xs.shanshi || {};
-        checks.push({ key: 'shanshi', ok: !!(ss.good && ss.evil && ss.self), text: '需斬盡善屍、惡屍、自我屍（三屍問道台：lingjie xianjie corpse 善／惡／自我）' });
-        checks.push({ key: 'sanfa', ok: !!xs.sanfa, text: '需「時・空・輪」三法合一（lingjie xianjie merge）' });
+        checks.push({ key: 'shanshi', ok: !!(ss.good && ss.evil && ss.self), text: '需斬盡善屍、惡屍、自我屍（L4100 起親臨天庭問道台擊敗化身：lingjie xianjie corpse 善／惡／自我）' });
+        checks.push({ key: 'sanfa', ok: !!xs.sanfa, text: '需「時・空・輪」三法合一（L4320 於超脫大道台：lingjie xianjie merge）' });
       }
     }
     checks.push({ key: 'hp', ok: (Number(me?.hp) || 0) >= (Number(me?.maxHp) || 0) * 0.8, text: '氣血需在八成以上' });

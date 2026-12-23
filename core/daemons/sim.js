@@ -269,6 +269,11 @@ export default {
           desc: `一位${sect.name}${m.rank ? `的${m.rank}` : '弟子'}（${m.gender === 'female' ? '女' : '男'}），在${sect.world || ''}本宗門一帶歷練；身上帶有本派功法與補給。`,
           gender: m.gender, level: 10,
           skills: protoSkills, enable: protoEnable,
+          ask: {
+            '來歷|身分|身份|是誰': `${m.name}：${sect.name}${m.rank || '弟子'}，在本宗門一帶歷練。`,
+            '門派|師門': `${sect.name}的功法自有傳承，想學得先拜入山門。`,
+            default: `${m.name}搖了搖頭：「這個我不太清楚。可以問問我的來歷，或是我的師門。」`,
+          },
           ...(weaponId ? { weapon: weaponId } : {}),
           ...(wear.length ? { wear } : {}),
           attackMsgs: [

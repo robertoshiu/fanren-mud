@@ -1,6 +1,6 @@
 // ITEM_D：裝備需求、品質與隨機詞綴、強化、倉庫、負重、劇情物品回收。
 
-import { REALMS } from '../realms.js';
+import { REALMS, realmIndexOfLevel, realmStageOfLevel } from '../realms.js';
 import { Item } from '../entity.js';
 import { AREAS } from '../content/atlas.js';
 
@@ -140,9 +140,52 @@ export default {
     return lv;
   },
 
+  // 舊存檔裡道侶、傀儡穿著超過門檻的裝備：退回玩家背包，不刪除。
+  returnOverTierGear(p) {
+    const holders = [
+      ...Object.values(p.partner?.roster || {}).map((rec) => ({ name: rec.name || rec.id, level: rec.level || 1, equip: rec.equip })),
+      ...(p.fanren?.slots || []).filter(Boolean).map((slot) => ({ name: slot.name, level: slot.level || p.level || 1, equip: slot.equip })),
+    ];
+    const returned = [];
+    for (const h of holders) {
+      for (const [key, snap] of Object.entries(h.equip || {})) {
+        const it = this.fromJSON(snap);
+        if (!it || this.meetsReq(it, h.level)) continue;
+        it.equipped = null;
+        it.moveTo(p);
+        delete h.equip[key];
+        returned.push(`${h.name}的${it.name}`);
+      }
+    }
+    return returned;
+  },
+
+  // 裝備門檻（裝備／商店／道侶／傀儡共用）：境界索引＋分階裝備的等級下限。
+  reqLevel(it) {
+    const lv = Number(it?.req?.level);
+    return Number.isFinite(lv) && lv > 1 ? lv : 0;
+  },
+
+  // 標示文字：「需道祖・L4321」或「需金丹」；不需門檻回傳 null。
+  reqLabel(it) {
+    const level = this.reqLevel(it);
+    if (level) return `需${realmStageOfLevel(level).name}・L${level}`;
+    const need = this.reqRealm(it);
+    return need ? `需${REALMS[need].name}` : null;
+  },
+
+  meetsReq(it, level, realmIdx = realmIndexOfLevel(level)) {
+    return realmIdx >= this.reqRealm(it) && level >= this.reqLevel(it);
+  },
+
   canEquip(me, it) {
     const need = this.reqRealm(it);
     if (!me.isPlayer) return null;
+    const minLevel = this.reqLevel(it);
+    const myLevel = this.world?.d?.leveling?.levelOf?.(me) ?? me.level ?? 1;
+    if (minLevel && myLevel < minLevel) {
+      return `你的修為還不足以駕馭${it.name}（${this.reqLabel(it)}；你目前 L${myLevel}）。`;
+    }
     // v111：裝備門檻與境界顯示共用同一判定（靈界玩家依 p.level 推得境界索引，其餘沿用 p.realm）。
     const L = this.world?.d?.leveling;
     const mine = L?.playerRealmIndex ? L.playerRealmIndex(me) : (me.realm || 0);

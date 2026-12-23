@@ -414,6 +414,11 @@ const fanrenDaemon = {
       cult.usePill = function (me, it) {
         const bonus = world.d.fanren?.pillExp?.(it) || 0;
         if (bonus > 0) {
+          const blocked = world.d.leveling?.pillBlock?.(me, it.protoId || it.name);
+          if (blocked) return me.tell?.(`${blocked}\n`);
+          if (!me.pillConfirmed && cult.isLastBreakthroughPill?.(me, it)) {
+            return me.tell?.(`${it.name}是你下一關破境要用的丹藥，身上只剩這一顆。確定要當修為丹服下，請輸入 eat ${it.name} yes。\n`);
+          }
           const effect = it.pill?.effect;
           if (effect === 'hp' || effect === 'jing' || effect === 'neili') {
             const before = it.env;
@@ -1029,6 +1034,11 @@ const fanrenDaemon = {
     if (!r) return `沒有這種丹藥：${arg || '（未指定）'}。可選：${RECIPES.map((x) => `${x.id}/${x.name}`).join('、')}。\n`;
     const it = this.findItemInInv(p, r.id);
     if (!it) return `背包中沒有${r.name}（${r.id}）；可先 alchemy ${r.id} 煉製。\n`;
+    const blocked = this.world?.d?.leveling?.pillBlock?.(p, r.id);
+    if (blocked) return `${blocked}\n`;
+    if (!p.pillConfirmed && this.world?.d?.cultivate?.isLastBreakthroughPill?.(p, it)) {
+      return `${r.name}是你下一關破境要用的丹藥，身上只剩這一顆。確定要當修為丹服下，請輸入 eat ${r.name} yes。\n`;
+    }
     it.moveTo(null);
     let bonus = PILL_EXP[`${FANREN_ZONE}/${r.id}`] || r.exp || 0;
     // 靈界本土凡人檔靈氣加速亦作用於丹藥修為（其他出身 1）。
@@ -1365,12 +1375,9 @@ const fanrenDaemon = {
     const allowed = ['weapon', 'body', 'head', 'feet', 'hands', 'accessory'];
     if (!equipSlot || !allowed.includes(equipSlot)) return { ok: false, error: `${it.name}不是可給傀儡穿戴的武器或防具。` };
     const I = this.world?.d?.items;
-    const need = I ? I.reqRealm(it) : 0;
     const effLv = slot.level || this.levelOf(p) || 1;
-    const puppetRealm = realmIndexOfLevel(effLv);
-    if (puppetRealm < need) {
-      const needName = REALMS[need]?.name || `境界${need}`;
-      return { ok: false, error: `境界不足（需${needName}期；${slot.name}目前 L${effLv}），${it.name}已留在背包中。` };
+    if (I && !I.meetsReq(it, effLv)) {
+      return { ok: false, error: `境界不足（${I.reqLabel(it)}；${slot.name}目前 L${effLv}），${it.name}已留在背包中。` };
     }
     slot.equip ||= {};
     let returned = null;

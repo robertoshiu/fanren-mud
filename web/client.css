@@ -515,3 +515,11 @@ body.sr .map-hint { display: none; }
 .puppet-hp { margin: 5px 0 3px; height: 8px; }
 .quhun-box { padding: 5px 6px; margin: 4px 0; border: 1px solid rgba(240, 180, 41, 0.35); border-radius: 6px; background: rgba(74, 51, 8, 0.25); }
 
+
+/* A-01 單一分頁鎖與存檔失敗警示（需蓋過登入舞台） */
+.tablock { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(3, 7, 16, 0.86); }
+.tablock-card { max-width: 420px; padding: 20px; border: 1px solid var(--gold2); border-radius: 14px; background: #111a2d; color: var(--ink); line-height: 1.7; }
+.tablock-card h2 { margin: 0 0 8px; font-size: 18px; color: var(--gold); }
+.tablock-card button { margin-top: 8px; padding: 8px 16px; }
+.save-alert { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 2900; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; border: 1px solid #e5484d; border-radius: 10px; background: #3a1418; color: #ffd7d7; }
+.save-alert button { padding: 6px 14px; }

@@ -532,6 +532,45 @@
       markReady();
       setMap(d || null);
     } else if (t === 'mode') onMode(d || {});
+    else if (t === 'tablock') onTabLock(d || {});
+    else if (t === 'save') onSaveState(d || {});
+  }
+
+  // ---------- 單一分頁鎖 ----------
+  function onTabLock(d) {
+    let box = $('#tablock');
+    if (d.state === 'owner') return box?.remove();
+    if (!box) {
+      box = h('div', { id: 'tablock', class: 'tablock', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'tablock-title' });
+      document.body.append(box);
+    }
+    const busy = d.state === 'busy';
+    const btn = h('button', { type: 'button', class: 'tablock-btn' }, busy ? '在這個分頁接手' : '重新整理本頁接手');
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      if (busy) await window.FSS_LOCAL?.takeover?.();
+      else window.location.reload();
+    });
+    box.replaceChildren(h('div', { class: 'tablock-card' },
+      h('h2', { id: 'tablock-title' }, busy ? '已在另一分頁進行' : '已由另一分頁接手'),
+      h('p', null, busy
+        ? '同一瀏覽器只能有一個分頁寫入存檔。接手後，原本的分頁會先存檔再轉為唯讀。'
+        : '本分頁已停止，不會再寫入存檔。'),
+      btn));
+    btn.focus();
+  }
+
+  // ---------- 存檔失敗常駐警示 ----------
+  function onSaveState(d) {
+    let box = $('#save-alert');
+    if (d.ok) return box?.remove();
+    if (!box) {
+      box = h('div', { id: 'save-alert', class: 'save-alert', role: 'alert' });
+      document.body.append(box);
+    }
+    const btn = h('button', { type: 'button' }, '匯出存檔');
+    btn.addEventListener('click', () => window.FSS_LOCAL?.downloadSaveFile?.().catch((e) => alert(`匯出存檔失敗：${e?.message || e}`)));
+    box.replaceChildren(h('span', null, d.error || '存檔失敗'), btn);
   }
 
   function onMessage(m) {
@@ -818,7 +857,7 @@
 
   // ---------- 點選人物、物品時的動作選單 ----------
   const ACTIONS = {
-    npc: (k) => [['看', `look ${k}`], ['打聽…', `ask ${k} about `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`], ['拜師', `bai ${k}`], ['學…', `learn ${k} `, true], ['武功', `skills ${k}`]],
+    npc: (k) => [['看', `look ${k}`], ['問話', `ask ${k}`], ['打聽…', `ask ${k} about `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`], ['拜師', `bai ${k}`], ['學…', `learn ${k} `, true], ['武功', `skills ${k}`]],
     sim: (k) => [['看', `look ${k}`], ['完整狀態', `inspect ${k}`], ['結盟討伐…', `ally ${k} `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`]],
     player: (k) => [['看', `look ${k}`], ['私聊…', `tell ${k} `, true], ['切磋', `fight ${k}`], ['結拜', `swear ${k}`]],
     item: (k) => [['看', `look ${k}`], ['撿起', `get ${k}`]],
@@ -1648,7 +1687,7 @@
     if (!box) return;
     if (!d) return rerender(box, [empty('尚未取得修煉資料。')]);
     const yc = d.yuanci || {};
-    const fmtForm = d.formation ? (typeof d.formation === 'string' ? d.formation : (d.formation.name || d.formation.id || '已佈陣')) : '尚未佈陣';
+    const fmtForm = d.formation || '未部署魔晶傀儡';
     rerender(box, [
       h('h2', { class: 'sec-title' }, '修煉・突破、打坐與陣法'),
       h('div', { class: 'fabao-card' }, [
@@ -1660,9 +1699,9 @@
         h('div', { class: 'stat' }, h('label', null, '精神'), bar(d.jing, d.maxJing, 'jing', '精神'), h('span', { class: 'num' }, `${d.jing ?? 0}/${d.maxJing ?? 0}`)),
         h('div', { class: 'stat' }, h('label', null, '內力'), bar(d.neili, d.maxNeili, 'neili', '內力'), h('span', { class: 'num' }, `${d.neili ?? 0}/${d.maxNeili ?? 0}`)),
         h('div', { class: 'btn-group' }, [
-          h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('meditate') }, '打坐（meditate）'),
+          h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('dazuo auto') }, '打坐（氣血化內力）'),
           h('button', { type: 'button', class: 'mini-btn', disabled: !!d.inCombat, onclick: () => send('tuna') }, '一鍵吐納（tuna）'),
-          h('button', { type: 'button', class: 'mini-btn', onclick: () => send('formation') }, '查看陣法'),
+          h('button', { type: 'button', class: 'mini-btn', onclick: () => send('lingjie abyss formation') }, '查看傀儡陣型'),
         ]),
         h('p', { class: 'note' }, `靈氣加成：隨身空間 +${d.pocketBonusPct || 0}%｜雙修／靈根 +${d.partnerBonusPct || 0}%`),
       ]),
@@ -1675,8 +1714,8 @@
             : `尚缺靈根：${arr(yc.missingFive).length ? arr(yc.missingFive).join('、') : '需補齊金木水火土'}（可透過隨行雙修道侶補全）。`),
       ]),
       h('div', { class: 'fabao-card' }, [
-        h('b', null, `陣法狀態：${fmtForm}`),
-        h('p', { class: 'note' }, '陣法指令：formation 檢視目前陣圖、佈陣與靈脈加持狀態。'),
+        h('b', null, `傀儡陣型：${fmtForm}`),
+        h('p', { class: 'note' }, '陣型指令：lingjie abyss formation 重斬｜盾牆（需部署魔晶傀儡，L987+）。'),
       ]),
     ]);
   }

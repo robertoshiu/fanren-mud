@@ -160,6 +160,16 @@ actions 與對應指令（客戶端照這張表組指令）：
 
 身處芥子／花枝空間或掌天洞天時，`zone` 是 `w-pocket-space`，`rooms` 依目前階級給 2／5／7 間（含 `partners`、`temper`、`herbs`，`travelCmd` 是 `pocket tp <房>`），`overview` 沿用進入前所在位面的總覽圖。
 
+## save／tablock（單機版）
+
+```js
+{ t: 'save', d: { ok: false, error: '存檔失敗：…' } }   // 常駐警示＋匯出按鈕；ok: true 解除
+{ t: 'tablock', d: { state: 'busy' | 'lost' | 'owner' } } // busy：另一分頁正在寫存檔；lost：已被接手
+```
+
+角色存檔帶 `schemaVersion`；讀檔時依序遷移（`core/save-schema.js`），比程式新的存檔拒絕載入。
+每次覆寫前保留最近 3 份與每日 1 份備份（`fanren-mud:bak:<id>:<n>`、`fanren-mud:day:<id>`），只有持有分頁鎖的分頁能寫入。
+
 ## 其他
 
 - `room` 資料多了 `id`（原本就有）。

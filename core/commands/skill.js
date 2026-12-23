@@ -391,8 +391,14 @@ export default [
     },
   },
   {
-    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo 〈氣血數值〉', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升（每次提升的量是原本的兩倍），最多到內功有效等級×20。',
+    name: 'dazuo', aliases: ['dz', '打坐'], usage: 'dazuo 〈氣血數值｜auto〉', help: '打坐把氣血轉成內力；內力滿溢時內力上限會提升（每次提升的量是原本的兩倍），最多到內功有效等級×20。dazuo auto 自動取安全的氣血量。',
     fn(me, arg, w) {
+      if (/^(auto|自動)$/i.test(String(arg || '').trim())) {
+        // 保留至少六成氣血，一次最多用三成。
+        const n = Math.floor(Math.min(me.hp - me.maxHp * 0.6, me.maxHp * 0.3));
+        if (n < 10) return me.tell('你的氣血不足六成，先休息療傷再打坐。\n');
+        return w.d.cultivate.dazuo(me, n);
+      }
       w.d.cultivate.dazuo(me, Number(arg));
     },
   },
@@ -505,6 +511,12 @@ export default [
       me.ensureSects();
       const mine = me.sectsInRegion(region);
       const cur = mine.find((s) => s.family === m.family);
+      // S-02：師父自身的收徒門檻（master.minLevel）。
+      const floor = Number(m.minLevel) || 0;
+      const myLevel = Number.isFinite(Number(me.level)) ? Number(me.level) : (w.d.leveling?.levelOf?.(me) || 1);
+      if (w.pureLingjie && floor > 1 && myLevel < floor && cur?.master !== npc.protoId) {
+        return npc.say(`拜入我門下需 L${floor} 以上；你目前 L${myLevel}，還差 ${floor - myLevel} 級。`);
+      }
       if (cur) {
         if (cur.master === npc.protoId) return me.tell(`你已經是${npc.name}的弟子了。\n`);
         if (m.rank !== 2) return npc.say('你已經是本門弟子了，好好用功吧。');

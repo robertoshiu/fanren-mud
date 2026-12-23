@@ -232,6 +232,8 @@ export default {
     w.d.partner?.syncEntities?.(p);
     w.d.social?.onLogin(p);
     w.d.social?.notifyFriends(p, true);
+    const overTier = w.d.items?.returnOverTierGear?.(p) || [];
+    if (overTier.length) p.tell(`{YEL}境界不足以駕馭，已收回背包：${overTier.join('、')}。{NOR}\n`);
     if (p.unequipped?.length) {
       p.tell(`{YEL}裝備有了境界需求，你的修為還駕馭不了${p.unequipped.join('、')}，先收進背包了。（help items）{NOR}\n`);
       p.unequipped = null;
@@ -330,6 +332,7 @@ export default {
     }
   },
 
+  // 回傳是否寫入成功；失敗時畫面常駐警示，恢復寫入後解除。
   async save(p) {
     const w = this.world;
     try {
@@ -338,9 +341,18 @@ export default {
         name: p.name, exp: p.exp, realm: p.realm, wealth: p.gold + p.bank, fame: p.fame,
         family: p.family, kills: p.kills, tower: p.tower || 0,
       };
+      if (p.saveFailed) {
+        p.saveFailed = false;
+        p.session?.conn?.data?.('save', { ok: true });
+      }
+      return true;
     } catch (e) {
       w.log('存檔失敗', p.id, e?.stack || e);
-      p.tell('{HIR}存檔失敗，請通知巫師。{NOR}\n');
+      const why = e?.status === 'readonly' ? `存檔失敗：${e.message}。` : `存檔失敗：${e?.message || e}。請立刻匯出存檔保住進度。`;
+      p.saveFailed = true;
+      p.tell(`{HIR}${why}{NOR}\n`);
+      p.session?.conn?.data?.('save', { ok: false, error: why });
+      return false;
     }
   },
 

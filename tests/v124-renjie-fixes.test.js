@@ -249,7 +249,8 @@ test('v124 P2 人界生態：L1–L39 常規怪 33 隻（L2 起）、空房由 1
     assert.ok(Array.isArray(n.drops) && n.drops.length >= 1, `${n.name} 有 drops`);
     assert.ok(Array.isArray(n.attackMsgs) && n.attackMsgs.length >= 2, `${n.name} 有 attackMsgs`);
     assert.ok(Array.isArray(n.abilities) && n.abilities.length >= 1, `${n.name} 有專屬 abilities`);
-    assert.ok(!n.ask, '常規怪不掛問答，可自動重生');
+    // S-03 起具名人物都能問話；只有常規怪清單維持不掛問答。
+    if (RENJIE_WILDLIFE_NAMES.includes(n.name)) assert.ok(!n.ask, `${n.name} 常規怪不掛問答，可自動重生`);
   }
 
   // 既有 NPC（含 25 派掌門／副手／女角／首領）全員補齊 desc、drops、abilities、attackMsgs

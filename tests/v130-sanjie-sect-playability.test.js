@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld } from './helpers.js';
+import { V139_NEW_SECT_DEFS } from '../core/content/sanjie-v139-sects.js';
 
 const PURE = { pureLingjie: true, seed: 130 };
 const BASIC = new Set([
@@ -26,7 +27,8 @@ test('v130 三界 64 派師門：64/64 派 rank1≥1、rank2≥1、專屬 force�
   assert.equal(allAll.filter((s) => String(s.id).startsWith('rj-')).length, 34, '人界 34 派');
   assert.equal(allAll.filter((s) => String(s.id).startsWith('lj-')).length, 38, '靈界 38 派');
   assert.equal(allAll.filter((s) => String(s.id).startsWith('xian-')).length, 39, '仙界 39 派');
-  const all = allAll.filter((s) => !w.protos.has(`${s.id}-master`));
+  const v139 = new Set(V139_NEW_SECT_DEFS.map((d) => d[0]));
+  const all = allAll.filter((s) => !v139.has(s.id));
   assert.equal(all.length, 65, '原三界 65 派（人界 26＋靈界 22＋仙界 17）');
   assert.equal(all.filter((s) => String(s.id).startsWith('rj-')).length, 26, '原人界 26 派');
   assert.equal(all.filter((s) => String(s.id).startsWith('lj-')).length, 22, '原靈界 22 派');

@@ -1,5 +1,6 @@
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
+import { SAVE_SCHEMA } from './save-schema.js';
 import { FAMILIES, REALMS, IMMORTAL_REALMS, sectLimit } from './realms.js';
 import { capitalize, isAscii, pronoun } from './text.js';
 
@@ -692,7 +693,7 @@ export class Player extends Living {
   toJSON() {
     const room = this.room();
     return {
-      v: 1,
+      v: 1, schemaVersion: SAVE_SCHEMA,
       id: this.id, name: this.name, gender: this.gender, pwHash: this.pwHash,
       attrs: this.attrs, origin: this.origin, realmMode: this.realmMode, title: this.title,
       hp: this.hp, jing: this.jing, neili: this.neili, maxNeili: this.maxNeiliBase,

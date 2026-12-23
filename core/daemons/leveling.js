@@ -1,6 +1,6 @@
 // 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
 // 所有玩家都參與等級進度；p.level 未明設（舊存檔 null）時以技能上限估算，首次跳級再落地並同步補足經驗。
-import { REALMS, UNIFIED_REALM_STAGES, realmIndexOfLevel, realmStageByIndex } from '../realms.js';
+import { REALMS, UNIFIED_REALM_STAGES, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel } from '../realms.js';
 import { planeSuppressionFor } from '../fanren-realms.js';
 export const REALM_CAPS = Object.freeze([
   { key: 'lianqi_zhuji', name: '練氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
@@ -76,6 +76,22 @@ export const PILL_PROGRESS = Object.freeze({
   'huashen-dan': 0.25, 'w-fanren-human/huashen-dan': 0.25, '化神丹': 0.25,
   'butian-dan': 0.25, 'w-fanren-human/butian-dan': 0.25, '補天丹': 0.25,
 });
+
+// G-05（純靈界）：修為丹只在對應境界有效；pct＝單顆推進境界跨度比例。
+export const PILL_RULES = Object.freeze({
+  'zhuji-dan': Object.freeze({ name: '築基丹', realm: 'lianqi', pct: 0.05 }),
+  'jindan-pill': Object.freeze({ name: '凝金丹', realm: 'zhuji', pct: 0.05 }),
+  'jiangchen-dan': Object.freeze({ name: '降塵丹', realm: 'jiedan', pct: 0.05 }),
+  'yuanying-dan': Object.freeze({ name: '降塵丹', realm: 'jiedan', pct: 0.05 }),
+  'huashen-dan': Object.freeze({ name: '化神丹', realm: 'yuanying', pct: 0.05 }),
+  'butian-dan': Object.freeze({ name: '補天丹', realm: 'yuanying', pct: 0.05 }),
+});
+
+export function pillRuleFor(itemIdOrName) {
+  const raw = String(itemIdOrName ?? '').trim();
+  if (!raw) return null;
+  return PILL_RULES[raw.split('/').pop()] || Object.values(PILL_RULES).find((r) => raw.includes(r.name)) || null;
+}
 
 export function getRealmInfo(level) {
   const L = Number(level);
@@ -581,9 +597,22 @@ export default {
     return null;
   },
 
+  // 回傳 null＝可服用；字串＝不能服用的原因（呼叫端不得扣丹藥）。
+  pillBlock(p, itemIdOrName) {
+    const rule = this.world?.pureLingjie ? pillRuleFor(itemIdOrName) : null;
+    if (!rule) return null;
+    const stage = realmStageOfLevel(this.levelOf(p));
+    const want = UNIFIED_REALM_STAGES.find((s) => s.id === rule.realm);
+    if (stage.index > want.index) return `藥力已不足以助你：${rule.name}只對${want.name}期修士有效。`;
+    if (stage.index < want.index) return `以你目前的修為還承受不住${rule.name}的藥力，到${want.name}期才能服用。`;
+    return null;
+  },
+
   onPill(p, itemIdOrName) {
     this.ensure(p);
-    const pct = this._pillPercent(itemIdOrName);
+    const rule = this.world?.pureLingjie ? pillRuleFor(itemIdOrName) : null;
+    if (rule && this.pillBlock(p, itemIdOrName)) return { skipped: true, reason: 'wrong-realm', item: itemIdOrName };
+    const pct = rule ? rule.pct : this._pillPercent(itemIdOrName);
     if (pct === null) return { skipped: true, reason: 'unknown-pill', item: itemIdOrName };
     if (!this.isActive(p)) return { skipped: true, reason: 'inactive', item: itemIdOrName, percent: pct };
     const res = this.advanceRealmPercent(p, pct, { source: 'pill', item: itemIdOrName });

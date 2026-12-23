@@ -43,6 +43,22 @@ import { installRenjieWorld, RENJIE_ROOM_COUNT } from '../content/renjie-world.j
 import { RENJIE_ZONE_META } from '../content/renjie-sects.js';
 import { ABYSS_FOUR_KINGS, ABYSS_STORIES } from '../content/lingjie-abyss.js';
 import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
+import { XIANJIE_EARLY_BY_ID } from '../content/xianjie-stories.js';
+
+// G-06：三大至尊法則、斬三屍、三法合一的條件。
+const XIAN_LAWS = Object.freeze({
+  shijian: { name: '時間', art: 'zhenyan-hualun-jing', slip: 'zhenyan-hualun-yugjian', book: '《真言化輪經》玉簡' },
+  kongjian: { name: '空間', art: 'yingang-kongjian-jue', slip: 'yingang-kongjian-yugjian', book: '《銀罡空間訣》玉簡' },
+  lunhui: { name: '輪迴', art: 'liudao-lunhui-gong', slip: 'liudao-lunhui-yugjian', book: '《六道輪迴功》玉簡' },
+});
+const XIAN_CORPSES = Object.freeze({
+  good: { name: '善屍', level: 4100, room: 'w-xianjie-tianting/good-corpse-terrace' },
+  evil: { name: '惡屍', level: 4200, room: 'w-xianjie-tianting/evil-corpse-terrace' },
+  self: { name: '自我屍', level: 4300, room: 'w-xianjie-tianting/self-corpse-terrace' },
+});
+const SANFA_TRIAL = Object.freeze({ level: 4320, room: 'w-xianjie-tianting/transcendence-terrace' });
+const lawKeyOf = (word) => ({ 時間: 'shijian', 时间: 'shijian', shijian: 'shijian', 空間: 'kongjian', 空间: 'kongjian', kongjian: 'kongjian', 輪迴: 'lunhui', 轮回: 'lunhui', lunhui: 'lunhui' })[word] || null;
+const corpseKeyOf = (word) => ({ good: 'good', 善: 'good', 善屍: 'good', evil: 'evil', 惡: 'evil', 惡屍: 'evil', self: 'self', 自我: 'self', 自我屍: 'self' })[word] || null;
 
 export const START_ASCENDED = 'w-lingjie-tianyuan/feisheng-platform';
 export const START_LOCAL = 'w-lingjie-mortal/border-town';
@@ -2347,6 +2363,105 @@ const lingjieDaemon = {
     xs.sanfa = true;
     return { ok: true, sanfa: true };
   },
+  // ── G-06 玩家指令：需達等級、前置章節、玉簡與晶絲；斬屍與合一要打贏化身 ──
+  xianEndgameText(p) {
+    const xs = this.xianState(p) || xianStateDefault();
+    const mark = (ok) => (ok ? '✔' : '○');
+    return [
+      '◎ 仙界終局修行 ◎',
+      `  法則：${Object.entries(XIAN_LAWS).map(([k, v]) => `${v.name}${mark(Number(xs.laws?.[k]) > 0)}`).join('／')}（lingjie xianjie law 時間｜空間｜輪迴）`,
+      '    第一道：L2300 並完成仙界前期第 4 章；第二、三道：L2789／L3456、持對應法則玉簡、晶絲 15／30 根（不消耗）。',
+      `  三屍：${Object.entries(XIAN_CORPSES).map(([k, v]) => `${v.name}${mark(xs.shanshi?.[k])}`).join('／')}（lingjie xianjie corpse 善｜惡｜自我）`,
+      `    L4100／4200／4300 於天庭對應的問道台擊敗化身。`,
+      `  三法合一：${mark(xs.sanfa)}（lingjie xianjie merge；三法皆成、L4320 於超脫大道台通過合一試煉）`,
+    ].join('\n') + '\n';
+  },
+
+  requestXianLaw(p, word) {
+    const arg = String(word || '').trim();
+    if (!arg) return this.xianEndgameText(p);
+    const key = lawKeyOf(arg);
+    if (!key) return `沒有「${arg}」法則；可選 時間／空間／輪迴。\n`;
+    const xs = this.xianState(p);
+    if (!xs) return '無法讀取仙界狀態。\n';
+    const law = XIAN_LAWS[key];
+    if (Number(xs.laws?.[key]) > 0) return `你早已修成${law.name}法則。\n`;
+    const L = Number(this.world.d.leveling?.levelOf?.(p) || p.level || 1);
+    const count = Object.values(xs.laws || {}).filter((v) => Number(v) > 0).length;
+    const lacks = [];
+    if (!count) {
+      if (L < 2300) lacks.push(`等級需達 L2300（目前 L${L}）`);
+      if (!this.world.d.xianstory?.earlyChapterDone?.(p, XIANJIE_EARLY_BY_ID.q4)) lacks.push('完成仙界前期第 4 章「燭龍道拜師」（lingjie xianjie story）');
+    } else {
+      const [needLevel, needSilk] = count === 1 ? [2789, 15] : [3456, 30];
+      this.syncXianjie(p);
+      if (L < needLevel) lacks.push(`等級需達 L${needLevel}（目前 L${L}）`);
+      if (!this._hasXianItem(p, law.slip) && !((p.skills?.[law.art] || 0) > 0)) lacks.push(`持有${law.book}`);
+      if ((Number(xs.silk) || 0) < needSilk) lacks.push(`法則晶絲 ${needSilk} 根（目前 ${xs.silk || 0}）`);
+    }
+    if (lacks.length) return `尚不能修成${law.name}法則，還缺：\n  ${lacks.join('\n  ')}\n`;
+    this.masterXianLaw(p, key, 1);
+    return `{HIY}法則本源在識海中凝成——你修成了${law.name}法則！{NOR}\n`;
+  },
+
+  requestCorpseTrial(p, word) {
+    const arg = String(word || '').trim();
+    if (!arg) return this.xianEndgameText(p);
+    const key = corpseKeyOf(arg);
+    if (!key) return `三屍問道台可斬善屍／惡屍／自我屍（目前輸入「${arg}」）。\n`;
+    const xs = this.xianState(p);
+    if (!xs) return '無法讀取仙界狀態。\n';
+    const c = XIAN_CORPSES[key];
+    if (xs.shanshi?.[key]) return `你已經斬過${c.name}了。\n`;
+    const L = Number(this.world.d.leveling?.levelOf?.(p) || p.level || 1);
+    if (L < c.level) return `尚不能斬${c.name}：等級需達 L${c.level}（目前 L${L}）。\n`;
+    if (p.room()?.id !== c.room) return `尚不能斬${c.name}：須親臨天庭「${this.world.room(c.room)?.name || c.name}」。\n`;
+    return this.startXianTrial(p, { kind: key, name: `${p.name}的${c.name}化身`, level: c.level });
+  },
+
+  requestFusion(p) {
+    const xs = this.xianState(p);
+    if (!xs) return '無法讀取仙界狀態。\n';
+    if (xs.sanfa) return '時・空・輪三法早已合一。\n';
+    const has = (k) => Number(xs.laws?.[k]) > 0;
+    if (!(has('shijian') && has('kongjian') && has('lunhui'))) return '尚不能三法合一：需先修成時間、空間、輪迴三大至尊法則（缺一不可）。\n';
+    const L = Number(this.world.d.leveling?.levelOf?.(p) || p.level || 1);
+    if (L < SANFA_TRIAL.level) return `尚不能三法合一：等級需達 L${SANFA_TRIAL.level}（目前 L${L}）。\n`;
+    if (p.room()?.id !== SANFA_TRIAL.room) return `尚不能三法合一：須親臨天庭「${this.world.room(SANFA_TRIAL.room)?.name}」接受合一試煉。\n`;
+    return this.startXianTrial(p, { kind: 'sanfa', name: '三法合一心劫', level: SANFA_TRIAL.level });
+  },
+
+  startXianTrial(p, { kind, name, level }) {
+    const w = this.world;
+    if (p.isFighting?.()) return '戰鬥中無法開啟試煉。\n';
+    for (const l of [...w.livings]) if (l.xianTrial && l.trialFor === p) w.removeLiving(l);
+    const id = `xian/trial-${kind}`;
+    const base = w.d.cultivate.trialProtoFor({ trial: id, name, entryLevel: level }, p);
+    w.protos.set(id, { ...base, name, title: '問道化身', desc: `${name}。擊敗它才能通過這一關。`, ask: {} });
+    const foe = w.clone(id);
+    foe.trialFor = p;
+    foe.xianTrial = kind;
+    foe.moveTo(p.room());
+    p.room().broadcast(`{HIM}虛空扭曲，${name}自${p.name}身上分化而出！{NOR}\n`, p);
+    w.d.combat.startFight(foe, p, 'kill');
+    return `{HIM}${name}降臨！擊敗它才能通過。{NOR}\n`;
+  },
+
+  onXianTrialKill(p, npc) {
+    if (!npc?.xianTrial || npc.trialFor !== p) return false;
+    const xs = this.xianState(p);
+    if (!xs) return false;
+    if (npc.xianTrial === 'sanfa') {
+      xs.sanfa = true;
+      p.tell('{HIY}時・空・輪三法合一已成：道祖終戰免除天道侵蝕。{NOR}\n');
+    } else if (XIAN_CORPSES[npc.xianTrial]) {
+      xs.shanshi[npc.xianTrial] = true;
+      const all = xs.shanshi.good && xs.shanshi.evil && xs.shanshi.self;
+      p.tell(`{HIY}你斬去了${XIAN_CORPSES[npc.xianTrial].name}！${all ? '三屍盡斬，可衝擊道祖。' : ''}{NOR}\n`);
+    }
+    return true;
+  },
+
   // ── v119 冥寒仙府現世（九大事件）、大周天星元功與金仙傀儡 ────────────────
   minghanState(p) {
     const xs = this.xianState(p);
@@ -2717,18 +2832,9 @@ const lingjieDaemon = {
         const res = this.installXianjie();
         return p.tell(`仙界十六大板塊已掛載：${res.rooms || 0} 房、${res.portals || 0} 座傳送陣${res.error ? `（錯誤：${res.error}）` : ''}。\n`);
       }
-      if (/^(law|法則|法则)\s*/i.test(r)) {
-        const res = this.masterXianLaw(p, r.replace(/^(law|法則|法则)\s*/i, '').trim() || 'shijian');
-        return p.tell(res.ok ? `已修成${({ shijian: '時間', kongjian: '空間', lunhui: '輪迴' })[res.law]}法則（第 ${res.level} 重）。\n` : `${res.error}\n`);
-      }
-      if (/^(corpse|三屍|三尸|斬三屍|斩三尸)\s*/i.test(r)) {
-        const res = this.cutXianCorpse(p, r.replace(/^(corpse|三屍|三尸|斬三屍|斩三尸)\s*/i, '').trim());
-        return p.tell(res.ok ? `已斬${({ good: '善屍', evil: '惡屍', self: '自我屍' })[res.which]}${res.done ? '——三屍盡斬，可衝擊道祖。' : '。'}\n` : `${res.error}\n`);
-      }
-      if (/^(merge|合一|三法合一)$/i.test(r)) {
-        const res = this.fuseThreeLaws(p);
-        return p.tell(res.ok ? '時・空・輪三法合一已成：道祖終戰免除天道侵蝕。\n' : `${res.error}\n`);
-      }
+      if (/^(law|法則|法则)(\s|$)/i.test(r)) return p.tell(this.requestXianLaw(p, r.replace(/^(law|法則|法则)\s*/i, '')));
+      if (/^(corpse|三屍|三尸|斬三屍|斩三尸)(\s|$)/i.test(r)) return p.tell(this.requestCorpseTrial(p, r.replace(/^(corpse|三屍|三尸|斬三屍|斩三尸)\s*/i, '')));
+      if (/^(merge|合一|三法合一)$/i.test(r)) return p.tell(this.requestFusion(p));
       if (/^(minghan|冥寒|冥寒仙府)(\s|$)/i.test(r)) {
         return p.tell(this.minghanCommand(p, r.replace(/^(minghan|冥寒|冥寒仙府)\s*/i, '').trim()));
       }

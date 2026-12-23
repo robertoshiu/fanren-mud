@@ -49,7 +49,7 @@ export const LINGJIE_GEAR = Object.freeze((() => {
   for (const band of LINGJIE_GEAR_BANDS) {
     const damage = Math.max(8, Math.round(band.cap * 0.14));
     const value = BAND_VALUE[band.key] || 1500;
-    const req = Object.freeze({ realm: BAND_REQ_REALM[band.key] ?? 1 });
+    const req = Object.freeze({ realm: BAND_REQ_REALM[band.key] ?? 1, level: band.min });
     for (const w of WEAPON_TYPES) {
       const key = `lj-gear-${band.key}-${w.key}`;
       out[key] = {

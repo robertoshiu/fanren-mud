@@ -1,5 +1,6 @@
 // 連線狀態機：登入 → 建角 → 遊戲中。conn 介面：send(text)、data(type,obj)、echo(on)、close()。
 
+import { migrateSave } from './save-schema.js';
 import { Player } from './entity.js';
 import { execute } from './parser.js';
 import { ORIGINS } from './realms.js';
@@ -336,10 +337,12 @@ export class Session {
     }
     let p;
     try {
-      p = Player.fromJSON(w, this.tmp.data);
+      p = Player.fromJSON(w, migrateSave(this.tmp.data));
     } catch (e) {
       w.log('讀檔失敗', id, e?.stack || e);
-      this.write('{HIR}你的存檔讀取失敗，請聯絡巫師。{NOR}\n');
+      this.write(e?.status === 'future'
+        ? '{HIR}這個角色的存檔由較新版本建立，為了保護資料不載入。請更新遊戲（重新整理頁面）後再登入。{NOR}\n'
+        : '{HIR}你的存檔讀取失敗，原始資料原封不動。請在登入頁還原備份或下載原始資料。{NOR}\n');
       return this.close();
     }
     this.tmp = {};

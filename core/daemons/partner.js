@@ -380,11 +380,9 @@ export default {
     if (!slot || !PARTNER_EQUIP_SLOTS.includes(slot)) {
       return { ok: false, error: `${it.name}不是可穿戴的武器或防具。` };
     }
-    const need = I ? I.reqRealm(it) : 0;
-    const partnerRealm = realmIndexOfLevel(rec.level || w.level || 1);
-    if (partnerRealm < need) {
-      const needName = REALMS[need]?.name || `境界${need}`;
-      return { ok: false, error: `道侶境界不足（需${needName}期；${baseName(w.name)}目前 L${rec.level}），${it.name}已留在背包中。` };
+    const partnerLevel = rec.level || w.level || 1;
+    if (I && !I.meetsReq(it, partnerLevel)) {
+      return { ok: false, error: `道侶境界不足（${I.reqLabel(it)}；${baseName(w.name)}目前 L${partnerLevel}），${it.name}已留在背包中。` };
     }
     rec.equip ||= {};
     // 若該部位已有裝備，退回背包（0 吞裝）

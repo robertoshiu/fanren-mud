@@ -953,7 +953,7 @@ export function applyV138Canon(w, existingNpcNames = new Set()) {
         ...(plane === 'renjie' ? { _renjie: true } : plane === 'xianjie' ? { _xianjie: true } : { _lingjie: true }),
         skills: { [cat]: skillLv, force: skillLv, dodge: Math.max(10, Math.round(skillLv * 0.9)), parry: Math.max(10, Math.round(skillLv * 0.9)) },
         enable: { [cat]: cat, force: 'force', parry: cat },
-        asks: asks && Object.keys(asks).length ? { ...asks } : { 來歷: nDesc },
+        ask: asks && Object.keys(asks).length ? { ...asks } : { 來歷: nDesc },
         attackMsgs: [
           `$N目光一凜，催動拿手絕學破空攻向$n的$l！`,
           `$N身形急閃，法寶光華暴湧，直取$n周身要害！`,
