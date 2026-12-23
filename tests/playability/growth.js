@@ -201,28 +201,18 @@ test('S-01 所有可結侶角色皆有成年標示；任何名冊加成不超過
   assert.ok(PF.bonus(p).totalPct <= b.totalPct + 0.01);
 });
 
-test('S-01 結侶要親至、好感 60 並備信物；移出者的裝備退回背包', async () => {
+test('S-01 收錄道侶要親至或等級達標，沒有好感與信物關卡；移出者的裝備退回背包', async () => {
   const w = makeWorld(PURE);
   const c = await newChar(w, 'vcourt', '求道侶', '20 20 20 20', '1');
   const p = c.player;
   const PF = w.d.partner;
-  w.d.leveling.setLevel(p, 300);
+  w.d.leveling.setLevel(p, 30);
   const s = PF.ensure(p);
   s.learned = true;
-  assert.match(strip(await c.cmd('dualcult 墨玉珠')), /須親至/);
-  goto(w, p, 'w-renjie-jingzhou/mo-mansion');
-  assert.match(strip(await c.cmd('dualcult 墨玉珠')), /好感 0\/60/);
-  for (const topic of ['來歷', '此地', '墨府', '長春功', '近況', '閒聊']) await c.cmd(`ask 墨玉珠 about ${topic}`);
-  assert.equal(PF.affinityOf(p, 'rj-mo-yuzhu'), 50, '話題最多 5 個');
-  p.gold = 100000;
-  goto(w, p, 'w-renjie-jingzhou/wanbao-tower');
-  await c.cmd('buy 同心結');
-  await c.cmd('buy 培元丹');
-  goto(w, p, 'w-renjie-jingzhou/mo-mansion');
-  await c.cmd('give 培元丹 to 墨玉珠');
-  assert.ok(PF.affinityOf(p, 'rj-mo-yuzhu') >= 60);
-  w.rng.chance = () => true;
-  assert.match(await befriend(w, c, '墨玉珠'), /雙修結侶/);
+  assert.match(strip(await c.cmd('dualcult 聶盈')), /須至/, '等級不足須親至');
+  assert.match(await befriend(w, c, '聶盈'), /雙修結侶/);
+  assert.equal(w.protos.has('common/tongxin-jie'), false, '沒有信物道具');
+  assert.equal(s.affinity, undefined);
   // 舊存檔裡的移出角色：改為師友、裝備退回
   const sword = w.clone('renjie/sj-rj-t1-sword');
   s.roster['rj-tian-qiner'] = { id: 'rj-tian-qiner', name: '田琴兒', level: 300, equip: { weapon: sword.toJSON() } };
@@ -231,4 +221,18 @@ test('S-01 結侶要親至、好感 60 並備信物；移出者的裝備退回�
   assert.equal(s.roster['rj-tian-qiner'], undefined);
   assert.ok(p.inv.some((it) => it.protoId === 'renjie/sj-rj-t1-sword'));
   assert.ok(s.mentors.includes('田琴兒'));
+});
+
+test('田琴兒、芝仙以師友身分在世界裡，不在道侶名冊', async () => {
+  const w = makeWorld(PURE);
+  const c = await newChar(w, 'vfriend', '訪舊友', '20 20 20 20', '1');
+  const p = c.player;
+  w.d.leveling.setLevel(p, 2000);
+  w.d.partner.ensure(p).learned = true;
+  for (const [name, roomId] of [['田琴兒', 'w-renjie-tiannan/luoyun-pill-pavilion'], ['芝仙', 'w-lingjie-tianyuan/tianyuan-disciples-court']]) {
+    assert.ok(w.room(roomId).livings().some((l) => l.name === name), `${name}在場`);
+    assert.match(strip(await c.cmd(`dualcult ${name}`)), /沒有「/);
+    goto(w, p, roomId);
+    assert.match(strip(await c.cmd(`ask ${name} about 來歷`)), new RegExp(`${name}說道`));
+  }
 });

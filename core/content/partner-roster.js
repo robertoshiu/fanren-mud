@@ -24,5 +24,3 @@ export const PARTNER_PERSON_IDS = Object.freeze({
   'rj-yuanyao': 'yuanyao', 'lj-yuanyao': 'yuanyao',
   'rj-bingfeng': 'bingfeng', 'lj-bingfeng-true': 'bingfeng',
 });
-
-export const BOND_TOKEN_ID = 'common/tongxin-jie';

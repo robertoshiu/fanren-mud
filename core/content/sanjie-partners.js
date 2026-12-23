@@ -1,36 +1,62 @@
-// S-01 結侶需「同房相見」：名冊上沒有真身的道侶在其所在地補上 NPC，並上架信物同心結。
+// 名冊上沒有真身的道侶在其所在地補上 NPC；另放上只作師友的原作角色。
 // 需在三界房間掛載後、NPC 對話正規化之前呼叫。
 import { PARTNER_WOMEN } from '../daemons/partner.js';
-import { BOND_TOKEN_ID } from './partner-roster.js';
 
-const TOKEN_KEEPERS = Object.freeze([
-  'w-renjie-jingzhou/wanbao-steward',
-  'w-lingjie-tianyuan/auction-master',
-  'w-xianjie-linghuan/linghuan-herb-steward',
+// 師友：不在道侶名冊裡。
+const FRIEND_NPCS = Object.freeze([
+  Object.freeze({
+    key: 'han-tian-qiner', room: 'w-renjie-tiannan/luoyun-pill-pavilion', name: '田琴兒', title: '韓立門下二弟子', gender: 'female', level: 210,
+    desc: '韓立在人界收下的第二名弟子，管著落雲宗的藥園與丹閣，記起丹方一字不差。',
+    ask: Object.freeze({
+      '師尊|師父|韓立': '師尊傳下的丹方，弟子一日也不敢荒廢。',
+      '煉丹|丹藥|藥園': '靈藥講究年份與火候，急不得。',
+    }),
+  }),
+  Object.freeze({
+    key: 'han-zhixian', room: 'w-lingjie-tianyuan/tianyuan-disciples-court', name: '芝仙', title: '木屬靈物', gender: 'none', level: 1420,
+    desc: '一株萬年靈芝生出靈智後化成的靈物，性喜藥香，見生人便往藥畦的土裡鑽。',
+    ask: Object.freeze({
+      '藥園|靈藥|藥畦': '咿呀！（朝藥畦最潤的那一角指了指）',
+      default: '咿呀？（眨了眨眼，又縮回土裡去了）',
+    }),
+  }),
 ]);
 
 const baseName = (name) => String(name || '').replace(/（.*?）|\(.*?\)/g, '').trim();
 
-export function applySanjiePartners(w, setStock) {
+function spawnFriendly(w, room, key, { name, title, gender, level, desc, ask = {} }) {
+  const id = `${room.zone}/${key}`;
+  w.protos.set(id, {
+    id, zone: room.zone, kind: 'npc', name, title, ids: [name, key],
+    gender, level, flags: ['friendly', 'guide'],
+    ...(room.zone.startsWith('w-renjie-') ? { _renjie: true } : room.zone.startsWith('w-xianjie-') ? { _xianjie: true } : { _lingjie: true }),
+    skills: { force: level, spells: level, dodge: level, parry: level },
+    abilities: [{ name: `${name}・護身靈光`, kind: 'damage', mult: 1.2, chance: 0.08, msg: '$N靈光一轉，反手逼向$n！' }],
+    attackMsgs: ['$N指訣一引，一道靈光直取$n的$l！', '$N身形輕轉，袖中勁風掃向$n的$l！'],
+    parryMsgs: ['$n從容側身，避開了$N的攻勢。'],
+    drops: [{ item: 'common/salve', chance: 0.3 }],
+    desc,
+    ask: { '來歷|身分|身份|是誰': `${name}：${desc}`, ...ask },
+  });
+  room.spawns.push({ kind: 'npc', id, npc: key, max: 1 });
+  const live = w.clone(id);
+  live.home = room.id;
+  live.moveTo(room);
+}
+
+function roomOrThrow(w, id, who) {
+  const room = w.room(id);
+  if (!room) throw new Error(`${who}所在房間不存在：${id}`);
+  return room;
+}
+
+export function applySanjiePartners(w) {
   if (!w?.rooms || w._partnersApplied) return { skipped: true };
   w._partnersApplied = true;
 
-  if (!w.protos.has(BOND_TOKEN_ID)) {
-    w.protos.set(BOND_TOKEN_ID, {
-      id: BOND_TOKEN_ID, kind: 'item', zone: 'common', name: '同心結', ids: ['同心結', 'tongxin-jie'],
-      unit: '枚', type: 'misc', value: 3000, weight: 1, desc: '紅繩與靈絲編成的同心結，結侶時贈與對方的信物。',
-    });
-  }
-  for (const id of TOKEN_KEEPERS) {
-    const proto = w.protos.get(id);
-    if (!proto?.shop) throw new Error(`信物商人不存在：${id}`);
-    if (!proto.shop.sells.includes(BOND_TOKEN_ID)) setStock(w, proto, [...proto.shop.sells, BOND_TOKEN_ID]);
-  }
-
   let added = 0;
   for (const def of PARTNER_WOMEN) {
-    const room = w.room(def.room);
-    if (!room) throw new Error(`道侶所在房間不存在：${def.id} ${def.room}`);
+    const room = roomOrThrow(w, def.room, def.id);
     const name = baseName(def.name);
     const sameName = (r) => (r.spawns || []).some((s) => baseName(w.protos.get(s.id)?.name) === name);
     if (sameName(room)) continue;
@@ -40,23 +66,11 @@ export function applySanjiePartners(w, setStock) {
       (w.partnerRooms ||= new Map()).set(def.id, elsewhere.id);
       continue;
     }
-    const id = `${room.zone}/bond-${def.id}`;
-    w.protos.set(id, {
-      id, zone: room.zone, kind: 'npc', name, title: def.title, ids: [name, `bond-${def.id}`, def.id],
-      gender: def.gender, level: def.level, flags: ['friendly', 'guide'],
-      ...(room.zone.startsWith('w-renjie-') ? { _renjie: true } : room.zone.startsWith('w-xianjie-') ? { _xianjie: true } : { _lingjie: true }),
-      skills: { force: def.level, spells: def.level, dodge: def.level, parry: def.level },
-      abilities: [{ name: `${name}・護身靈光`, kind: 'damage', mult: 1.2, chance: 0.08, msg: '$N靈光一轉，反手逼向$n！' }],
-      attackMsgs: ['$N指訣一引，一道靈光直取$n的$l！', '$N身形輕轉，袖中勁風掃向$n的$l！'],
-      parryMsgs: ['$n從容側身，避開了$N的攻勢。'],
-      drops: [{ item: 'common/salve', chance: 0.3 }],
-      desc: def.desc,
-      ask: { '來歷|身分|身份|是誰': `${name}：${def.desc}` },
-    });
-    room.spawns.push({ kind: 'npc', id, npc: `bond-${def.id}`, max: 1 });
-    const live = w.clone(id);
-    live.home = room.id;
-    live.moveTo(room);
+    spawnFriendly(w, room, `bond-${def.id}`, { name, title: def.title, gender: def.gender, level: def.level, desc: def.desc });
+    added++;
+  }
+  for (const npc of FRIEND_NPCS) {
+    spawnFriendly(w, roomOrThrow(w, npc.room, npc.name), npc.key, npc);
     added++;
   }
   return { added };

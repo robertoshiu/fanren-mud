@@ -6,7 +6,7 @@ import { RENJIE_WOMEN, RENJIE_WOMAN_BY_ID } from '../content/renjie-sects.js';
 import { LINGJIE_WOMEN, LINGJIE_WOMAN_BY_ID, LINGJIE_STYLE_LABELS } from '../content/lingjie-abyss.js';
 import { XIANJIE_WOMEN, XIANJIE_WOMAN_BY_ID, XIANJIE_STYLE_LABELS } from '../content/xianjie-minghan.js';
 import {
-  ADULT_PARTNER_IDS, RETIRED_PARTNER_IDS, PARTNER_PERSON_IDS, BOND_TOKEN_ID,
+  ADULT_PARTNER_IDS, RETIRED_PARTNER_IDS, PARTNER_PERSON_IDS,
 } from '../content/partner-roster.js';
 
 export const DIANFENG_TIERS = Object.freeze([
@@ -29,9 +29,6 @@ export const PARTNER_ACTIVE_LIMIT = 3;
 // S-01 反哺上限（%）：隨行合計；後備與放飛合計。
 export const PARTNER_ACTIVE_CAP = 45;
 export const PARTNER_PASSIVE_CAP = 15;
-export const AFFINITY_TO_CONFESS = 60;
-const CONFESS_COOLDOWN_MS = 24 * 60 * 60 * 1000;
-const COMBAT_AFFINITY_CAP = 40;
 export const PARTNER_BENCH_PASSIVE = 0.30;
 export const PARTNER_RELEASED_PASSIVE = 0.15;
 export const PARTNER_STATION_AURA_BONUS = 0.05;
@@ -277,112 +274,9 @@ export default {
     }
   },
 
-  // ── S-01 結侶流程：同房相見、好感 60、表白（可能婉拒）、信物 ──
   // 與這位道侶相見的房間（本尊在同區別處時以本尊所在為準）。
   homeRoom(def) {
     return this.world?.partnerRooms?.get(def.id) || def.room;
-  },
-
-  candidateAt(npc) {
-    if (!npc || npc.isPartner) return null;
-    const name = baseName(npc.name);
-    const room = npc.home || npc.room?.()?.id;
-    return PARTNER_WOMEN.find((w) => baseName(w.name) === name && w.room === room)
-      || PARTNER_WOMEN.find((w) => baseName(w.name) === name && String(w.room).split('/')[0] === String(room || '').split('/')[0])
-      || null;
-  },
-
-  affinityOf(p, personId) {
-    return Math.max(0, Math.min(100, Number(this.ensure(p)?.affinity?.[personId]) || 0));
-  },
-
-  addAffinity(p, def, amount, why = '') {
-    const s = this.ensure(p);
-    if (!s || !def) return 0;
-    s.affinity ||= {};
-    const before = this.affinityOf(p, def.personId);
-    const after = Math.min(100, before + amount);
-    s.affinity[def.personId] = after;
-    if (after > before) p.tell?.(`{MAG}${baseName(def.name)}對你的好感 +${after - before}（${after}/100${why ? `・${why}` : ''}）。${before < AFFINITY_TO_CONFESS && after >= AFFINITY_TO_CONFESS ? `已可輸入 partner dualcult ${baseName(def.name)} 表明心意。` : ''}{NOR}\n`);
-    return after;
-  },
-
-  // 交談：每個新話題 +10，最多 5 個話題。
-  onCourtAsk(p, npc, topic) {
-    if (!this.world?.pureLingjie) return;
-    const def = this.candidateAt(npc);
-    const s = def && this.ensure(p);
-    if (!s || s.roster[def.id]) return;
-    s.talked ||= {};
-    const seen = (s.talked[def.personId] ||= []);
-    const key = String(topic || '').slice(0, 12);
-    if (seen.length >= 5 || seen.includes(key)) return;
-    seen.push(key);
-    this.addAffinity(p, def, 10, '相談');
-  },
-
-  // 贈禮：貴重的禮物好感加得多。回傳 true＝已收下。
-  onGift(p, npc, item) {
-    if (!this.world?.pureLingjie) return false;
-    const def = this.candidateAt(npc);
-    const s = def && this.ensure(p);
-    if (!s || item.has?.('quest')) return false;
-    const value = Number(item.value) || 0;
-    if (value < 10) return false;
-    const gain = value >= 50000 ? 20 : value >= 1000 ? 12 : 6;
-    const name = item.name;
-    item.moveTo(null);
-    p.tell?.(`你把${name}送給${npc.name}。\n`);
-    npc.say?.('這份心意，我收下了。');
-    this.addAffinity(p, def, gain, '贈禮');
-    return true;
-  },
-
-  // 共同歷練：在相識者所在區域斬妖，每次 +2（累計上限 40）。
-  onSharedKill(p, victim) {
-    if (!this.world?.pureLingjie) return;
-    const s = this.ensure(p);
-    const zone = String(victim?.home || victim?.protoId || '').split('/')[0];
-    if (!s?.talked || !zone) return;
-    s.fought ||= {};
-    for (const def of PARTNER_WOMEN) {
-      if (!s.talked[def.personId] || s.roster[def.id] || String(def.room).split('/')[0] !== zone) continue;
-      if ((s.fought[def.personId] || 0) >= COMBAT_AFFINITY_CAP) continue;
-      s.fought[def.personId] = (s.fought[def.personId] || 0) + 2;
-      this.addAffinity(p, def, 2, '並肩歷練');
-    }
-  },
-
-  // 玩家指令 dualcult 的入口：未結侶者須走完流程；已結侶者照常輪換。
-  court(p, ref = '') {
-    const s = this.ensure(p);
-    const raw = String(ref || '').trim();
-    if (!s || !this.world?.pureLingjie || !raw || /^(list|status|名冊|名册|狀態|状态|learn|修習|修习|學習|学习)$/i.test(raw)) return this.dualcult(p, ref);
-    const w = s.learned && this.tierOf(p) >= 1 ? resolvePartnerWoman(raw, p) : null;
-    if (!w || (w.requireFlag && !this._flagUnlocked(p, w.requireFlag))) return this.dualcult(p, ref);
-    const nm = baseName(w.name);
-    const owned = Object.keys(s.roster).map((id) => PARTNER_WOMAN_BY_ID[id]).find((d) => d?.personId === w.personId);
-    if (owned) {
-      if (owned.id !== w.id && w.level <= owned.level) return `${nm}早已與你結侶（同一位道侶，不重複計算）。\n`;
-      return this.dualcult(p, w.id);
-    }
-    const home = this.homeRoom(w);
-    const roomName = this.world.room(home)?.name || '其所在之處';
-    if (p.room?.()?.id !== home) return `須親至「${roomName}」與${nm}相見。${link(`travel ${home}`, '［前往］', 'cmd')}\n`;
-    const affinity = this.affinityOf(p, w.personId);
-    if (affinity < AFFINITY_TO_CONFESS) return `${nm}與你還不算熟稔（好感 ${affinity}/${AFFINITY_TO_CONFESS}）。多聊聊（ask）、送些禮物（give），或在這一帶並肩歷練。\n`;
-    s.courtCooldown ||= {};
-    const wait = (Number(s.courtCooldown[w.personId]) || 0) - Date.now();
-    if (wait > 0) return `${nm}方才婉拒過你，約 ${Math.ceil(wait / 3600000)} 小時後再提吧。\n`;
-    const token = (p.inv || []).find((it) => it.protoId === BOND_TOKEN_ID);
-    if (!token) return `結侶須有信物：先備一枚同心結（萬寶樓、天淵拍賣會與靈寰丹草鋪有售）。\n`;
-    const chance = Math.min(1, 0.6 + (affinity - AFFINITY_TO_CONFESS) / 100);
-    if (!this.world.rng.chance(chance)) {
-      s.courtCooldown[w.personId] = Date.now() + CONFESS_COOLDOWN_MS;
-      return `${nm}沉吟良久，將同心結推回你手中：「此事容我再想想。」（一日後可再試；好感越高越容易答應）\n`;
-    }
-    token.moveTo(null);
-    return this.dualcult(p, w.id);
   },
 
   _flagUnlocked(p, flag) {
@@ -1177,7 +1071,7 @@ export default {
       `  人界雙修池（${planeWomen('rj').length} 位）：${planeWomen('rj').map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       `  靈界雙修池（${planeWomen('lj').length} 位）：${planeWomen('lj').map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       `  仙界雙修池（${planeWomen('xj').length} 位）：${planeWomen('xj').map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
-      '  結侶：親至其所在地，相談／贈禮／並肩歷練至好感 60，備同心結後 dualcult 表明心意。',
+      '  收錄：親至其所在地，或自身等級達到對方等級後，輸入 dualcult 〈名字〉。',
       '  指令：partner learn [yinlong]｜dualcult <女角>｜partner active/bench <女角>｜partner release <女角> station [here]|roam｜partner recall <女角>｜partner where｜partner collect。',
     ];
     return lines.join('\n') + '\n';
@@ -1358,7 +1252,7 @@ export default {
     }
     if (/^(active|出戰|出战|隨行|随行)$/i.test(head)) return rest ? this.setActive(p, rest) : this.statusText(p);
     if (/^(bench|後備|后备|替補|替补)$/i.test(head)) return rest ? this.setBench(p, rest) : this.statusText(p);
-    if (/^(dualcult|雙修|双修|收錄|收录)$/i.test(head)) return this.court(p, rest);
+    if (/^(dualcult|雙修|双修|收錄|收录)$/i.test(head)) return this.dualcult(p, rest);
     return `用法：partner [status]｜partner learn [yinlong]｜partner styles｜partner active/bench <女角>｜partner release <女角> station [here]|roam｜partner recall <女角>｜partner where｜partner collect｜dualcult <女角>。\n`;
   },
 };

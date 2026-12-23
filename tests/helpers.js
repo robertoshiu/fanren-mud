@@ -95,18 +95,12 @@ export function until(world, cond, maxSeconds = 600) {
   return cond();
 }
 
-// S-01：走完結侶流程（親至其所在地、好感滿、備同心結）後下 dualcult，再回到原處。
+// 親至道侶所在地下 dualcult，再回到原處。
 export async function befriend(world, c, name) {
   const p = c.player;
   const def = resolvePartnerWoman(name, p);
   const back = p.room()?.id;
-  if (def) {
-    goto(world, p, world.d.partner.homeRoom(def));
-    const s = world.d.partner.ensure(p);
-    s.affinity ||= {};
-    s.affinity[def.personId] = 100;
-    if (world.protos.has('common/tongxin-jie')) world.clone('common/tongxin-jie').moveTo(p);
-  }
+  if (def) goto(world, p, world.d.partner.homeRoom(def));
   const out = strip(await c.cmd(`dualcult ${name}`));
   if (def && back) goto(world, p, back);
   return out;

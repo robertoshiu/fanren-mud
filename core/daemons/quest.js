@@ -1120,7 +1120,6 @@ export default {
     const w = this.world;
     w.d.cultivate.onTrialKilled(p, npc);
     w.d.lingjie?.onXianTrialKill?.(p, npc);
-    w.d.partner?.onSharedKill?.(p, npc);
     w.d.tower?.onKill(p, npc);
     w.d.story?.onKill(p, npc);
     this.renjieRecordKill(p, npc);

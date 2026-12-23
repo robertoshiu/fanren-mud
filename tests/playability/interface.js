@@ -57,10 +57,9 @@ test('U-02 閒置 10 分鐘主畫面廣播不超過 10 行；全部廣播進頻�
 
 test('S-08 單機版不列多人指令；各派差事的目標與提示都在該派位面', async () => {
   const w = makeWorld(PURE);
-  for (const name of ['team', 'tsay', 'tell', 'reply', 'friend', 'swear', 'accept', 'divorce', 'who', 'finger']) {
+  for (const name of ['team', 'tsay', 'tell', 'reply', 'friend', 'swear', 'propose', 'accept', 'divorce', 'who', 'finger']) {
     assert.equal(w.cmds.has(name), false, `${name} 不應註冊`);
   }
-  assert.equal(w.cmds.has('propose'), true, '結婚改走結侶流程');
   const c = await newChar(w, 'vsect', '差事客', '20 20 20 20', '1');
   const p = c.player;
   const names = new Map();

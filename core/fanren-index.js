@@ -96,16 +96,6 @@ const PURE_COMMANDS = [
       return w.cmds.get('quest')?.fn(me, arg, w);
     },
   },
-  {
-    name: 'propose', aliases: ['求婚', '結侶'], usage: 'propose 〈角色〉', help: '向好感足夠的道侶人選表明心意（需同心結；同 dualcult）。',
-    fn(me, arg, w) {
-      const P = w.d.partner;
-      if (!P || !arg.trim()) return me.tell('用法：propose 〈角色〉。先親至對方所在地，好感 60 以上並備同心結；partner 看道侶名冊。\n');
-      const out = P.court(me, arg.trim());
-      w.d.ui?.push?.(me, 'partner');
-      return me.tell(out);
-    },
-  },
 ];
 // 舊指令的個別別名（例如 portal 的「星門」）也不帶進純靈界。
 const PURE_BLOCKED_ALIASES = new Set(['星門']);
@@ -158,7 +148,7 @@ export function createWorld(opts = {}) {
   applySanjieGates(w); purgeForbiddenAggressive(w);
   applySanjiePrices(w);
   applySanjieSupplies(w, setStock);
-  applySanjiePartners(w, setStock); purgeForbiddenAggressive(w);
+  applySanjiePartners(w); purgeForbiddenAggressive(w);
   w.d.pocket?.installRooms?.();
   applySanjiePractice(w);
   applySanjiePetSources(w);

@@ -1044,7 +1044,6 @@ export default {
       roots: (def.roots || []).map((k) => ({ key: k, label: ROOT_LABELS[k] || k })),
       style: def.style || null, skill: def.skill || null, requireFlag: def.requireFlag || null,
       recruited: !!s.roster[def.id], active: s.active.includes(def.id),
-      affinity: Math.min(100, Number(s.affinity?.[def.personId]) || 0),
     }));
     const invGear = (p.inv || []).filter((it) => it && (it.weapon || it.armor) && !it.equipped).map((it) => {
       const need = I ? I.reqRealm(it) : 0;

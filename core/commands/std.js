@@ -193,7 +193,6 @@ export default [
       if (!(t instanceof Player)) {
         if (t.sim && w.d.sim.giveGear(me, t, it)) return;
         if (w.d.quest?.onGive(me, t, it)) return;
-        if (w.d.partner?.onGift?.(me, t, it)) return;
         if (t.isFatima && t.owner === me) return w.d.fatima.gift(me, it);
         return me.tell(`${t.name}對你搖了搖頭，看來不想要這個東西。\n`);
       }
@@ -396,7 +395,6 @@ export default [
       if (t instanceof Player) return t.tell(`${me.name}向你打聽有關「${topic}」的消息。\n`);
       if (t.unconscious > 0) return me.tell(`${t.name}昏迷不醒，沒辦法回答你。\n`);
       if (w.d.quest?.onAsk(me, t, topic)) return;
-      w.d.partner?.onCourtAsk?.(me, t, topic);
       const ans = t.answer?.(topic);
       if (ans) t.say(ans);
       else me.tell(`${t.name}搖搖頭，說道：「這個我不太清楚。」\n`);

@@ -1668,12 +1668,12 @@
         ]),
       ]))) : empty('尚無放飛道侶。'),
       h('h3', { class: 'sub-title' }, `三界可結侶道侶（${arr(d.pool).length}，皆成年）`),
-      h('p', { class: 'note' }, '親至對方所在地，相談／贈禮／並肩歷練至好感 60，備同心結後表明心意。'),
+      h('p', { class: 'note' }, '親至對方所在地，或自身等級達到對方等級後即可收錄。'),
       h('div', { class: 'inv-tabs' }, [['all', '全部'], ['renjie', '人界'], ['lingjie', '靈界'], ['xianjie', '仙界']].map(([k, lbl]) =>
         h('button', { type: 'button', class: partnerPoolTab === k ? 'on' : '', onclick: () => { partnerPoolTab = k; renderPartner(); } }, lbl))),
       h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact' }, [
         h('div', { class: 'card-row' }, [
-          h('span', null, `${w.name}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}${!w.recruited && w.affinity ? `・好感 ${w.affinity}` : ''}）`),
+          h('span', null, `${w.name}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}）`),
           w.recruited
             ? h('span', { class: 'note' }, w.active ? '隨行中' : '已收錄')
             : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`dualcult ${w.id}`) }, '結侶'),
