@@ -1,11 +1,11 @@
 // 自寫小型打包器：把純靈界單機入口 web/local-fanren.js 與它引用的 core 模組包成函式作用域，
 // 連同三界星圖外殼（web/fanren.html＋client.css／client.js＋fanren-login.css／fanren-login.js）內嵌成獨立的 dist/fanren-mud.html（不輸出、不覆寫原版 fss-mud.html）。
-// 只支援本專案用到的 ESM 寫法：import { sanitizePureArtifact } from './pure-text.mjs';
-import {a, b as c} / import X / import * as N、export default、export function|class|const|let、export { a, b }。
+// 只支援本專案用到的 ESM 寫法：import {a, b as c} / import X / import * as N、export default、export function|class|const|let、export { a, b }。
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sanitizePureArtifact } from './pure-text.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rel = (p) => path.relative(ROOT, p).split(path.sep).join('/');
