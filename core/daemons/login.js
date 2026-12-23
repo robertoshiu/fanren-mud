@@ -425,7 +425,9 @@ export default {
       danger: S?.exitDangers(p, room) || {},
       portals,
       companions,
+      ...(p.session.conn.gfx && w.d.view ? { scene: w.d.view.scene(p) } : {}),
     });
+    w.d.view?.pushSky(p);
     this.world.d.ui?.push(p, 'map');
     this.world.d.ui?.push(p, 'shop');
   },

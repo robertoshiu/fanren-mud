@@ -335,6 +335,7 @@ export default {
       room.broadcast(`{HIM}天空驟然變色，${trial.name}降臨在${me.name}面前！{NOR}\n`, me);
       me.tell(`{HIM}你運起全身功力衝擊${next.name}關隘，天地感應，${trial.name}降臨了！擊敗它才能突破！{NOR}\n`);
       w.d.combat.startFight(trial, me, 'kill');
+      w.d.view?.ceremony(me, { kind: 'trial', to: next.name, name: trial.name });
       return `天劫降臨：${trial.name}`;
     }
     const pillSpec = UNIFIED_PILLS[st.nextIndex];
@@ -377,10 +378,12 @@ export default {
       me.tell(`${msg}\n`);
       try { w.d.channel?.system?.(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`); } catch { /* 選配 */ }
       try { w.d.login?.save?.(me); } catch { /* 選配 */ }
+      w.d.view?.ceremony(me, { kind: st.nextIndex === 9 ? 'ascend' : 'breakthrough', result: 'success', to: next.name, level: me.level });
       return msg;
     }
     const bonusNow = Math.min(35, (Number(me.breakthroughBonus) || 0) + 5);
     me.breakthroughBonus = bonusNow;
+    w.d.view?.ceremony(me, { kind: 'breakthrough', result: 'fail', to: next.name, level: st.level });
     return say(`{HIR}真氣在${next.name}關隘前反震而回，經脈微微發麻，道基未損；破境底蘊累積 +5%（目前 +${bonusNow}%）。整備後可再輸入 breakthrough。{NOR}`);
   },
 

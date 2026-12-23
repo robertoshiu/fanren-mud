@@ -331,6 +331,7 @@ export class World {
       const sec = this.pulses / 4;
       for (const z of this.zones.values()) if (sec >= z.nextReset) this.resetZone(z);
     }
+    if (this.d.view) this.safe(() => this.d.view.flush());
   }
 
   // 測試用：快轉 n 秒

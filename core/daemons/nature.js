@@ -80,6 +80,7 @@ export default {
     }
     if (w.pureLingjie) this.lingchaoTick();
     else this.cometTick();
+    w.d.view?.pushSky();
   },
 
   // ---------- 純靈界：靈潮湧動 ----------

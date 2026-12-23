@@ -158,7 +158,7 @@ test('v104 天象：純靈界無彗星 config；靈潮每 60 分湧動 10 分、
   assertClean(normal, 'describe');
   assert.doesNotMatch(normal, /靈潮/);
 
-  const local = read('web/local-fanren.js');
+  const local = read('web/local-api.js');
   assert.doesNotMatch(local, /cometEveryMin|cometLastMin|cometTick/);
   assert.match(local, /lingchaoEveryMin: 60/);
   assert.match(local, /lingchaoLastMin: 10/);

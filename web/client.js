@@ -36,17 +36,18 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const isPhone = () => window.matchMedia('(max-width: 639px)').matches;
   const statusIsTab = () => window.matchMedia(STATUS_TAB_QUERY).matches;
+  const UI_NS = window.FSS_LOCAL?.prefix || 'fss-mud:';
   const store = {
     get(k) {
       try {
-        return localStorage.getItem(`fss-mud:ui:${k}`);
+        return localStorage.getItem(`${UI_NS}ui:${k}`);
       } catch {
         return null;
       }
     },
     set(k, v) {
       try {
-        localStorage.setItem(`fss-mud:ui:${k}`, v);
+        localStorage.setItem(`${UI_NS}ui:${k}`, v);
       } catch {}
     },
   };
@@ -533,11 +534,15 @@
       markReady();
       setMap(d || null);
     } else if (t === 'mode') onMode(d || {});
+    else if (extraTabs[t]) {
+      S[`x-${t}`] = d;
+      paint(t);
+    }
   }
 
   function onMessage(m) {
     if (!m) return;
-    if (m.t === 'out') return print(m.text);
+    if (m.t === 'out') return onTextOut && onTextOut(m.text) === false ? undefined : print(m.text);
     if (m.t === 'echo') {
       passwordMode = !m.on;
       input.type = passwordMode ? 'password' : 'text';
@@ -546,10 +551,34 @@
     // 面板畫壞了也不要影響文字輸出
     try {
       onData(m.t, m.d);
+      for (const fn of listeners) fn(m.t, m.d);
     } catch (err) {
       console.error('[fss-mud] 處理資料失敗', m.t, err);
     }
   }
+
+  // ---------- 擴充介面（圖形版用）：收資料、加分頁、送指令 ----------
+  const listeners = [];
+  const extraTabs = {};
+  window.FANREN_CLIENT = {
+    h, send, act, openTab: (t) => openTab(t), requestData: (t) => requestData(t),
+    onData: (fn) => listeners.push(fn),
+    onText: (fn) => { onTextOut = fn; },
+    // render(資料, 面板元素) 回傳節點陣列；資料由世界的 extraPanels 提供
+    addTab({ id, label, render }) {
+      const b = h('button', { type: 'button', role: 'tab', class: 'tab sec', id: `tab-${id}`, 'data-tab': id, 'aria-controls': `tp-${id}`, 'aria-selected': 'false' }, label);
+      $('#tab-shop').before(b);
+      $('#tp-shop').before(h('section', { class: 'tp', id: `tp-${id}`, role: 'tabpanel', 'aria-labelledby': `tab-${id}`, hidden: true }));
+      TABS.push(id);
+      DATA_TABS.add(id);
+      extraTabs[id] = render;
+      applyTabs();
+    },
+    // 在輸出區上方放一塊畫面
+    mount: (el) => out.before(el),
+    print, toBottom, nearBottom,
+  };
+  let onTextOut = null;
 
   function setConn(on, text) {
     $('#conn').classList.toggle('on', on);
@@ -709,6 +738,7 @@
     else if (t === 'puppet') renderPuppet();
     else if (t === 'cultivate') renderCultivate();
     else if (t === 'wuchang') renderWuchang();
+    else if (extraTabs[t]) rerender(tabPanel(t), [extraTabs[t](S[`x-${t}`])]);
     else if (t === 'news') renderNews();
     else if (t === 'shop') renderShop();
     else if (t === 'map') {

@@ -49,12 +49,18 @@ export class Obj {
   }
 
   moveTo(dest) {
+    const from = this.env;
     if (this.env) {
       const i = this.env.inv.indexOf(this);
       if (i >= 0) this.env.inv.splice(i, 1);
     }
     this.env = dest || null;
     if (dest) dest.inv.push(this);
+    // 人物進出：通知圖形版更新場景人物
+    if (this instanceof Living) {
+      this.world?.d?.view?.touch(from);
+      this.world?.d?.view?.touch(dest);
+    }
     if (this.isPlayer && dest instanceof Room && this.world?.d && !this._syncingCompanions) {
       this._syncingCompanions = true;
       try {

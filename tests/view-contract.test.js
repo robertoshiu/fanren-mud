@@ -1,0 +1,140 @@
+// 圖形版資料契約：地貌、體型、戰鬥事件；產生畫面資料不得影響遊戲結果。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeWorld, newChar } from './helpers.js';
+import { biomeOf, EVENTS_PER_MESSAGE } from '../core/daemons/view.js';
+import { BIOMES, FEATURES } from '../core/content/biome-types.js';
+import { SHAPES, shapeOf } from '../core/content/shapes.js';
+
+const PURE = { pureLingjie: true, seed: 77 };
+const gfx = (c) => { c.conn.gfx = true; return c; };
+
+test('每間房都有合法地貌；沒有多餘或打錯的房號', () => {
+  const w = makeWorld(PURE);
+  for (const r of w.rooms.values()) {
+    if (r.zone === 'w-pocket-space') continue;
+    const b = biomeOf(r.id);
+    assert.ok(b, `${r.id} ${r.name} 缺少地貌，請重跑 tools/gen-biomes.mjs`);
+    assert.ok(BIOMES.includes(b[0]) && (b[1] === null || FEATURES.includes(b[1])), r.id);
+  }
+});
+
+test('每個 NPC 都能得出體型；常見妖獸判斷正確', () => {
+  const w = makeWorld(PURE);
+  for (const p of w.protos.values()) if (p.kind === 'npc') assert.ok(SHAPES.includes(shapeOf(p)), p.id);
+  const of = (name) => shapeOf([...w.protos.values()].find((p) => p.name === name));
+  assert.deepEqual(['落日峰青毛狼', '竹林青竹蛇', '藥園青紋靈蜂', '隱窟妖蝠', '祖塔石傀', '虛空鯨島鯨靈', '王絕楚'].map(of), ['beast', 'serpent', 'insect', 'bird', 'golem', 'spirit', 'human']);
+});
+
+const WOLF = 'w-renjie-jingzhou/luori-blue-wolf';
+async function brawl(watch, fights) {
+  const realNow = Date.now;
+  Date.now = () => 1_800_000_000_000; // 時辰與時間戳固定，才能逐項比較
+  try {
+    const w = makeWorld(PURE);
+    const c = await newChar(w, 'viewduel', '對照測試', '20 20 20 20', '1');
+    if (watch) gfx(c);
+    const p = c.player;
+    const room = w.room('w-renjie-jingzhou/luori-cliff');
+    p.moveTo(room);
+    const log = [];
+    for (let i = 0; i < fights; i++) {
+      p.fullHeal(); p.dead = false; p.ghost = false; p.unconscious = 0; p.moveTo(room);
+      const m = w.clone(WOLF);
+      m.moveTo(room);
+      w.d.combat.startFight(m, p, 'kill');
+      w.advance(12);
+      log.push([p.hp, p.exp, p.pot, p.deaths, p.kills, m.hp, w.rng.random()]);
+      if (!m.dead) w.removeLiving(m);
+    }
+    return { log, save: JSON.stringify(p.toJSON()), data: c.data };
+  } finally { Date.now = realNow; }
+}
+
+test('開啟與關閉畫面資料，100 場戰鬥的結果、存檔與亂數序列完全相同', async () => {
+  const off = await brawl(false, 100);
+  const on = await brawl(true, 100);
+  assert.deepEqual(on.log, off.log);
+  assert.equal(on.save, off.save);
+  assert.equal(off.data.some((d) => ['combat', 'sky', 'actors'].includes(d.type)), false, '文字版連線不應收到圖形資料');
+  assert.ok(on.data.some((d) => d.type === 'combat'));
+});
+
+test('戰鬥事件：序號連續、傷害等於實際扣血、有開始與結束、單則不超過上限', async () => {
+  const w = makeWorld(PURE);
+  const c = gfx(await newChar(w, 'viewseq', '事件測試', '20 20 20 20', '1'));
+  const p = c.player;
+  const room = w.room('w-renjie-jingzhou/luori-cliff');
+  p.moveTo(room);
+  c.data.length = 0;
+  const m = w.clone(WOLF);
+  m.moveTo(room);
+  const hp0 = m.hp;
+  w.d.combat.startFight(p, m, 'kill');
+  let hpNow = hp0;
+  for (let i = 0; i < 400 && !m.dead && !p.unconscious && !p.ghost; i++) { w.pulse(); hpNow = Math.max(0, m.hp); }
+  w.advance(3);
+  const msgs = c.data.filter((d) => d.type === 'combat').map((d) => d.obj).filter((d) => d.foes.some((f) => f.ref === `@${m.uid}`));
+  assert.ok(msgs.length > 2);
+  const mine = msgs.filter((x) => x.fightId === msgs[0].fightId);
+  assert.deepEqual(mine.map((x) => x.seq), mine.map((_, i) => i));
+  const evs = mine.flatMap((x) => x.events);
+  assert.equal(evs[0].t, 'start');
+  const dealt = evs.filter((e) => e.t === 'attack' && e.to === `@${m.uid}` && e.result === 'hit').reduce((n, e) => n + e.dmg, 0);
+  if (m.dead) assert.ok(dealt >= hp0, '擊殺時累計傷害不小於總氣血');
+  else assert.equal(dealt, hp0 - hpNow);
+  for (const e of evs.filter((x) => x.t === 'attack')) assert.ok(['hit', 'dodge', 'parry'].includes(e.result) && (e.result === 'hit') === (e.dmg > 0));
+  assert.ok(mine.every((x) => x.events.length <= EVENTS_PER_MESSAGE + 2));
+});
+
+test('事件過多時合併普通攻擊，保留大招、受創與擊倒，傷害總和不變', () => {
+  const V = makeWorld(PURE).d.view;
+  const hit = (x) => ({ t: 'attack', from: 'me', to: '@1', result: 'hit', dmg: 10, big: false, left: 50, ...x });
+  const list = [...Array.from({ length: 40 }, () => hit()), hit({ big: true, dmg: 99 }), hit({ from: '@1', to: 'me', dmg: 7 }), { t: 'down', to: '@1' }];
+  const out = V.compact(list);
+  assert.equal(out.length, 4);
+  const sum = (l) => l.reduce((n, e) => n + (e.dmg || 0), 0);
+  assert.equal(sum(out), sum(list));
+});
+
+test('場景與天候：房間資料帶地貌，天候只在改變時送出，人物進出會更新', async () => {
+  const w = makeWorld(PURE);
+  const c = gfx(await newChar(w, 'viewroom', '場景測試', '20 20 20 20', '1'));
+  const p = c.player;
+  c.data.length = 0;
+  await c.cmd('east');
+  const room = c.data.filter((d) => d.type === 'room').at(-1).obj;
+  assert.equal(room.scene.biome, 'mountain');
+  assert.equal(room.scene.feature, 'peak');
+  assert.equal(room.scene.qi, 'thin');
+  assert.equal(room.scene.seed, room.num);
+  w.d.view.pushSky(); w.d.view.pushSky();
+  assert.ok(c.data.filter((d) => d.type === 'sky').length <= 2);
+  c.data.length = 0;
+  const m = w.clone(WOLF);
+  m.moveTo(p.room());
+  w.advance(1);
+  assert.ok(c.data.filter((d) => d.type === 'actors').at(-1).obj.actors.some((a) => a.ref === `@${m.uid}` && a.shape === 'beast'));
+});
+
+test('戰鬥敘述：圖形版帶重要程度，內容與文字版逐字相同', async () => {
+  const run = async (watch) => {
+    const w = makeWorld(PURE);
+    const c = await newChar(w, 'viewtext', '敘述測試', '20 20 20 20', '1');
+    if (watch) gfx(c);
+    const p = c.player;
+    p.moveTo(w.room('w-renjie-jingzhou/luori-cliff'));
+    c.clear(); c.data.length = 0;
+    const m = w.clone(WOLF);
+    m.moveTo(p.room());
+    w.d.combat.startFight(m, p, 'kill');
+    w.advance(20);
+    return { text: c.out.join(''), fight: c.data.filter((d) => d.type === 'fightText').map((d) => d.obj) };
+  };
+  const plain = await run(false), rich = await run(true);
+  assert.equal(plain.fight.length, 0);
+  assert.ok(rich.fight.length > 5);
+  for (const f of rich.fight) assert.ok(plain.text.includes(f.text), f.text);
+  assert.ok(rich.fight.some((f) => f.level === 'normal'));
+  assert.ok(rich.fight.every((f) => ['major', 'normal', 'minor'].includes(f.level)));
+});

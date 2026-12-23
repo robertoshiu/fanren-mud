@@ -1845,344 +1845,15 @@ const __defs = {}, __cache = {};
 function __require(id) { if (__cache[id]) return __cache[id]; const e = (__cache[id] = {}); __defs[id](e, __require); return e; }
 __defs["web/local-fanren.js"] = function (__exports, __require) {
 // 網頁外殼：在瀏覽器裡直接跑遊戲核心，存檔放在 localStorage。由 tools/bundle.mjs 打包進 dist/fanren-mud.html。
+const { createWorld: createCoreWorld, restoreState } = __require("core/fanren-index.js");
+const { SAVE_APP, SAVE_PREFIX } = __require("web/save-transfer-fanren.js");
+const { createLocalApi } = __require("web/local-api.js");
 
-const { createWorld, restoreState } = __require("core/fanren-index.js");
-const { Session } = __require("core/session.js");
-const { MemoryStorage } = __require("core/storage-memory.js");
-const { SAVE_PREFIX, buildSavePackage, serializeSavePackage, buildSaveJson, parseSavePackage, mergeSaveEntries, isManagedSaveKey, isPlayerSaveKey } = __require("web/save-transfer-fanren.js");
-const { createSaveGuard, SaveError } = __require("web/save-guard.js");
-const { createOwnership, showSaveError } = __require("web/save-ui.js");
+const createWorld = (opts) => createCoreWorld({ ...opts, pureLingjie: true, lingjie: true });
 
-const PREFIX = SAVE_PREFIX;
+if (typeof window !== 'undefined') window.FANREN_LOCAL = createLocalApi({ createWorld, restoreState, app: SAVE_APP, prefix: SAVE_PREFIX });
 
-function hasLocalStorage() {
-  try {
-    const k = PREFIX + 'probe';
-    localStorage.setItem(k, '1');
-    localStorage.removeItem(k);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
-const guard = hasLocalStorage() ? createSaveGuard({ store: localStorage, prefix: PREFIX }) : null;
-
-class BrowserStorage extends MemoryStorage {
-  constructor() {
-    super({ passwordless: true });
-    this.persistent = !!guard;
-    this.frozen = false; // 匯入或還原後等待重新載入：舊世界不得再寫回去
-    this.onSave = null; // (error|null) => void
-  }
-
-  guarded(fn) {
-    if (this.frozen) return;
-    try {
-      fn();
-      this.onSave?.(null);
-    } catch (e) {
-      this.onSave?.(e);
-      throw e;
-    }
-  }
-
-  async loadPlayer(id) {
-    if (!this.persistent) return super.loadPlayer(id);
-    return guard.load(id);
-  }
-
-  async savePlayer(id, data) {
-    if (!this.persistent) return super.savePlayer(id, data);
-    this.guarded(() => {
-      guard.save(id, data);
-      guard.write(`${PREFIX}last`, id);
-    });
-  }
-
-  async loadState() {
-    if (!this.persistent) return super.loadState();
-    try {
-      return JSON.parse(localStorage.getItem(`${PREFIX}state`) || 'null');
-    } catch {
-      return null; // 世界狀態可重建；角色存檔另外處理
-    }
-  }
-
-  async saveState(obj) {
-    if (!this.persistent) return super.saveState(obj);
-    this.guarded(() => guard.write(`${PREFIX}state`, JSON.stringify(obj)));
-  }
-
-  lastId() {
-    return this.persistent ? localStorage.getItem(`${PREFIX}last`) : null;
-  }
-}
-
-// ---------- 單機 JSON 存檔匯出／匯入 ----------
-// 純格式／校驗邏輯在 web/save-transfer-fanren.js；命名空間 fanren-mud: 與原版存檔完全分離。
-// 寫入前一定先完成 parseSavePackage（格式、角色 JSON、state JSON、checksum）驗證；
-// 驗證失敗時不呼叫任何 localStorage.setItem/removeItem，既有存檔完整保留。
-
-function snapshotManagedEntries() {
-  if (!hasLocalStorage()) return {};
-  const entries = {};
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (typeof k === 'string' && isManagedSaveKey(k)) entries[k] = localStorage.getItem(k);
-    }
-  } catch {
-    return {};
-  }
-  return entries;
-}
-
-function writeManagedEntries(nextManaged) {
-  const before = snapshotManagedEntries();
-  try {
-    for (const k of Object.keys(before)) {
-      if (!Object.prototype.hasOwnProperty.call(nextManaged, k)) localStorage.removeItem(k);
-    }
-    for (const [k, v] of Object.entries(nextManaged)) {
-      if (typeof v === 'string') localStorage.setItem(k, v);
-    }
-  } catch (e) {
-    // localStorage 寫入中途失敗（配額／隱私模式）：盡力還原到匯入前的快照。
-    try {
-      for (const k of Object.keys(snapshotManagedEntries())) {
-        if (!Object.prototype.hasOwnProperty.call(before, k)) localStorage.removeItem(k);
-      }
-      for (const [k, v] of Object.entries(before)) localStorage.setItem(k, v);
-    } catch {}
-    throw new Error('無法寫入 localStorage，已保留原本存檔。');
-  }
-}
-
-// 同步匯出目前 localStorage 內的存檔為封包物件；沒有角色或 localStorage 不可用時丟錯（不產生空包）。
-function exportSave() {
-  if (!hasLocalStorage()) throw new Error('此瀏覽器不允許 localStorage，無法匯出存檔。');
-  return buildSavePackage(snapshotManagedEntries(), { now: new Date() });
-}
-
-function exportSaveJson() {
-  return serializeSavePackage(exportSave());
-}
-
-// 同步匯入：驗證失敗（格式／checksum／角色 JSON）直接 throw，且不會改動既有存檔。
-// 驗證成功才覆寫角色、state、last；fanren-mud:ui:* 等偏好鍵不受影響。
-function importSave(json, { reload = true } = {}) {
-  if (!hasLocalStorage()) throw new Error('此瀏覽器不允許 localStorage，無法匯入存檔。');
-  guard.assertOwner();
-  const pkg = parseSavePackage(json); // ← 先完整驗證；這裡丟錯時尚未寫入任何東西
-  const current = snapshotManagedEntries();
-  const next = mergeSaveEntries(current, pkg);
-  // 若封包沒有 last（例如手動整理過的存檔），以第一個角色作為上次登入角色。
-  if (!next[`${PREFIX}last`]) {
-    const first = Object.keys(next).filter(isPlayerSaveKey).sort()[0];
-    if (first) next[`${PREFIX}last`] = first.slice(`${PREFIX}p:`.length);
-  }
-  writeManagedEntries(next);
-  if (world) world.storage.frozen = true; // 目前線上的角色不得在重新載入前覆寫剛匯入的存檔
-  const result = {
-    ok: true,
-    exportedAt: pkg.exportedAt,
-    players: Object.keys(next).filter(isPlayerSaveKey).map((k) => k.slice(`${PREFIX}p:`.length)),
-    last: next[`${PREFIX}last`] || null,
-  };
-  if (reload && typeof window !== 'undefined' && typeof window.location?.reload === 'function') window.location.reload();
-  return result;
-}
-
-const importSaveJson = importSave;
-
-function triggerDownload(filename, text) {
-  const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.style.display = 'none';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-// UI 按鈕入口：先 flush 目前世界，再下載 .json。
-// live：儲存空間已滿時改用記憶體中的最新角色資料，不依賴寫入成功。
-async function downloadSaveFile({ live = false } = {}) {
-  if (world) await world.saveAll().catch(() => {});
-  let json;
-  if (live && world) {
-    const entries = snapshotManagedEntries();
-    for (const p of world.players.values()) entries[`${PREFIX}p:${p.id}`] = JSON.stringify(p.toJSON());
-    json = buildSaveJson(entries, { now: new Date() });
-  } else json = exportSaveJson();
-  const d = new Date();
-  const p2 = (n) => String(n).padStart(2, '0');
-  const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
-  triggerDownload(`fanren-mud-save-${stamp}.json`, json);
-  return json;
-}
-
-let world = null;
-let ready = null;
-const ownership = createOwnership(guard, () => world);
-
-// v2.2：保留帳號的角色重置。僅在目前瀏覽器已登入角色時使用；同一個 p 物件原地還原，
-// BrowserStorage.savePlayer 會覆寫同一個 fanren-mud:p:<id>，不更動 fanren-mud:ui:* 或其他角色槽。
-function onlineResetPlayer() {
-  if (!world) return null;
-  for (const p of world.players.values()) if (p?.session && p.isPlayer) return p;
-  return null;
-}
-
-function resetInfo() {
-  const p = onlineResetPlayer();
-  if (!p) return { ok: false, error: '請先登入要重置的角色。' };
-  return { ok: true, ...world.d.lingjie.resetAccountInfo(p) };
-}
-
-// 登入畫面的「續行仙途」存檔橫幅：以已 boot 的世界把房間 id 換成房名；世界尚未就緒時回空字串。
-// v124：boot 後若人界／仙界房間尚未掛載，依 id 前綴即時補掛（冪等）再查，避免人界／仙界角色顯示空白房名。
-function roomName(id) {
-  try {
-    if (!world || !id) return '';
-    let room = world.room?.(id);
-    if (!room) {
-      const s = String(id);
-      if (s.startsWith('w-renjie-')) world.d.lingjie?.installRenjie?.();
-      else if (s.startsWith('w-xianjie-')) world.d.lingjie?.installXianjie?.();
-      else if (s.startsWith('w-lingjie-')) world.d.lingjie?.install?.();
-      room = world.room?.(id);
-    }
-    return room?.name || '';
-  } catch {
-    return '';
-  }
-}
-
-async function resetAccount(options = {}) {
-  await boot();
-  const p = onlineResetPlayer();
-  if (!p) throw new Error('請先登入要重置的角色；重置只會覆寫這個帳號的存檔槽。');
-  let origin = 'original', root = '';
-  if (typeof options === 'string') {
-    const parts = options.trim().split(/\s+/).filter(Boolean);
-    origin = parts[0] || 'original'; root = parts[1] || '';
-  } else if (options && typeof options === 'object') {
-    origin = options.origin || 'original'; root = options.root || '';
-  }
-  const res = await world.d.lingjie.performAccountReset(p, { origin, root, quiet: true });
-  if (!res.ok) throw new Error(res.error || '角色重置失敗');
-  p.tell(res.message);
-  // performAccountReset 已寫回同槽；再寫一次確保 UI 推送後的最終氣血、座標與背包一致。
-  await world.d.login.save(p);
-  try { world.d.ui?.push?.(p, null, true); } catch { /* UI 選配 */ }
-  return res;
-}
-
-function inspectSave(id) {
-  if (!guard) return { state: 'missing', backups: [] };
-  return { state: guard.inspect(id).state, backups: guard.backups(id).map((b) => ({ key: b.key, at: b.at })) };
-}
-
-function restoreBackup(id, key = null) {
-  return guard ? guard.restoreBackup(id, key) : { ok: false, error: '此瀏覽器不允許儲存。' };
-}
-
-function downloadRawSave(id) {
-  const raw = guard?.inspect(id).raw;
-  if (!raw) throw new SaveError('MISSING', '沒有可下載的原始資料。');
-  triggerDownload(`fanren-mud-raw-${id}.txt`, raw);
-}
-
-function boot() {
-  if (ready) return ready;
-  ready = ownership.claim().then(startWorld);
-  return ready;
-}
-
-function startWorld() {
-  const storage = new BrowserStorage();
-  storage.onSave = (e) => showSaveError(e, () => downloadSaveFile({ live: true }));
-  // 真正獨立的《凡人修仙傳》單機版：只載入三界內容。
-  // 不載任何舊世界 zone，也不共用原版單機版的 localStorage 命名空間；純靈界天象只有靈潮湧動。
-  world = createWorld({ storage, pureLingjie: true, lingjie: true, config: { lingchaoEveryMin: 60, lingchaoLastMin: 10 }, logger: (...a) => console.warn('[fanren-mud]', ...a) });
-  return restoreState(world).then(() => {
-    if (ownership.lost) return;
-    world.start();
-    const save = () => { if (!ownership.lost) world.saveAll().catch(() => {}); };
-    ownership.watch();
-    window.addEventListener('beforeunload', save);
-    document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && save());
-  });
-}
-
-function connect(onMessage) {
-  const conn = {
-    cols: 80,
-    panels: true,
-    send: (text) => onMessage({ t: 'out', text }),
-    data: (t, d) => onMessage({ t, d }),
-    echo: (on) => onMessage({ t: 'echo', on }),
-    close() {},
-  };
-  let session = null;
-  const queue = [];
-  boot().then(() => {
-    session = new Session(world, conn);
-    session.start();
-    const last = world.storage.lastId();
-    if (last) conn.send(`{CYN}（單機模式：資料存在這個瀏覽器裡。上次的角色代號是 ${last}，直接登入即可繼續。若這是別台裝置的存檔，可在登入頁用「匯入存檔」還原。）{NOR}\n`);
-    else if (!world.storage.persistent) conn.send('{HIR}（這個瀏覽器不允許 localStorage，關掉頁面後進度不會保留。）{NOR}\n');
-    for (const t of queue.splice(0)) session.input(t);
-  });
-  return {
-    send(text) {
-      if (session) session.input(text);
-      else queue.push(text);
-    },
-    resize(cols) {
-      if (cols >= 20 && cols <= 400) conn.cols = Math.floor(cols);
-    },
-  };
-}
-
-if (typeof window !== 'undefined') {
-  window.FANREN_LOCAL = {
-    connect,
-    // 登入舞台的「續行仙途」存檔橫幅：世界已 boot 時把房間 id 換成房名。
-    roomName,
-    // 存檔匯出／匯入：按鈕、 console 或自動化測試都可直接呼叫。
-    exportSave,
-    exportSaveJson,
-    importSave,
-    importSaveJson,
-    downloadSaveFile,
-    exportSaveFile: downloadSaveFile,
-    resetInfo,
-    resetAccount,
-    inspectSave,
-    restoreBackup,
-    downloadRawSave,
-  };
-}
-
-Object.defineProperty(__exports, "BrowserStorage", { enumerable: true, get: () => BrowserStorage });
-Object.defineProperty(__exports, "exportSave", { enumerable: true, get: () => exportSave });
-Object.defineProperty(__exports, "exportSaveJson", { enumerable: true, get: () => exportSaveJson });
-Object.defineProperty(__exports, "importSave", { enumerable: true, get: () => importSave });
-Object.defineProperty(__exports, "importSaveJson", { enumerable: true, get: () => importSaveJson });
-Object.defineProperty(__exports, "downloadSaveFile", { enumerable: true, get: () => downloadSaveFile });
-Object.defineProperty(__exports, "resetInfo", { enumerable: true, get: () => resetInfo });
-Object.defineProperty(__exports, "roomName", { enumerable: true, get: () => roomName });
-Object.defineProperty(__exports, "resetAccount", { enumerable: true, get: () => resetAccount });
-Object.defineProperty(__exports, "inspectSave", { enumerable: true, get: () => inspectSave });
-Object.defineProperty(__exports, "restoreBackup", { enumerable: true, get: () => restoreBackup });
-Object.defineProperty(__exports, "downloadRawSave", { enumerable: true, get: () => downloadRawSave });
-Object.defineProperty(__exports, "connect", { enumerable: true, get: () => connect });
 };
 __defs["core/fanren-index.js"] = function (__exports, __require) {
 // 純靈界獨立單機版入口（web/local-fanren.js → dist/fanren-mud.html）。
@@ -2228,6 +1899,7 @@ const wuchang = __require("core/daemons/wuchang.js").default;
 const xianstory = __require("core/daemons/xianstory.js").default;
 const wuchangauction = __require("core/daemons/wuchang-auction.js").default;
 const worldmap = __require("core/daemons/world-map.js").default;
+const view = __require("core/daemons/view.js").default;
 const { sanjieEscortDaemon, sanjieTrackDaemon, sanjieErrandCommands } = __require("core/daemons/sanjie-errands.js");
 const avatarCmds = __require("core/commands/avatar.js").default;
 const std = __require("core/commands/std.js").default;
@@ -2272,6 +1944,7 @@ function createWorld(opts = {}) {
   if (w.config.lingchaoLastMin == null) w.config.lingchaoLastMin = 10;
   const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, where, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap, pocket, escort: sanjieEscortDaemon, track: sanjieTrackDaemon };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
+  w.registerDaemon('view', Object.create(view));
   attachGearHooks(w);
   attachUatHooks(w);
   const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds, sanjieErrandCommands, avatarCmds, pocketCmds];
@@ -2657,6 +2330,7 @@ class World {
       const sec = this.pulses / 4;
       for (const z of this.zones.values()) if (sec >= z.nextReset) this.resetZone(z);
     }
+    if (this.d.view) this.safe(() => this.d.view.flush());
   }
 
   // 測試用：快轉 n 秒
@@ -2904,12 +2578,18 @@ class Obj {
   }
 
   moveTo(dest) {
+    const from = this.env;
     if (this.env) {
       const i = this.env.inv.indexOf(this);
       if (i >= 0) this.env.inv.splice(i, 1);
     }
     this.env = dest || null;
     if (dest) dest.inv.push(this);
+    // 人物進出：通知圖形版更新場景人物
+    if (this instanceof Living) {
+      this.world?.d?.view?.touch(from);
+      this.world?.d?.view?.touch(dest);
+    }
     if (this.isPlayer && dest instanceof Room && this.world?.d && !this._syncingCompanions) {
       this._syncingCompanions = true;
       try {
@@ -47833,7 +47513,10 @@ __exports.default = {
         p: t ? (viewer === t ? '你' : pronoun(t)) : '',
       });
       if (opts.dmg && party && viewer.settings?.numbers !== false) text += ` {WHT}(${viewer === t ? '-' : ''}${opts.dmg}){NOR}`;
-      viewer.tell(resolveSpans(text) + '\n');
+      const line = resolveSpans(text) + '\n';
+      // 圖形版：連同重要程度送出，由畫面決定逐行顯示或合併；文字內容相同
+      if (viewer.session?.conn.gfx) viewer.session.data('fightText', { text: line, level: opts.lv || (opts.big || !(opts.dmg || opts.minor) ? 'major' : 'normal') });
+      else viewer.tell(line);
     }
   },
 
@@ -47907,13 +47590,15 @@ __exports.default = {
       this.receiveDamage(a, back, t);
       return { result: 'reflect', dmg: back };
     }
+    const fx = { cat, sp, special: opts.special }; // 畫面事件用
     let result;
     if (!opts.noDefense && rng.random() < dodge.total) result = 'dodge';
     else if (!opts.noDefense && rng.random() < parry.total) result = 'parry';
     else result = 'hit';
 
     if (result === 'dodge') {
-      this.msg(room, `${tpl}${S.dodgeMsg(t, t.defending.dodge)}`, a, t, vars, { minor: true });
+      w.d.view?.attack(a, t, fx, 'dodge');
+      this.msg(room, `${tpl}${S.dodgeMsg(t, t.defending.dodge)}`, a, t, vars, { minor: true, big: !!opts.special });
       if (t.isPlayer && rng.chance(0.3)) this.combatGain(t, 'dodge', t.defending.dodge, (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
@@ -47923,7 +47608,8 @@ __exports.default = {
       const pcats = S.def(t.defending.parry)?.cats || [];
       const pw = (t.weapons?.() || []).find((x) => pcats.includes(x.weapon.skill)) || t.weapon();
       const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(pw ? pw.name : '雙手', WEAPON_COLOR));
-      this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
+      w.d.view?.attack(a, t, fx, 'parry');
+      this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true, big: !!opts.special });
       if (t.isPlayer && rng.chance(0.3)) this.combatGain(t, 'parry', t.defending.parry, (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
@@ -48027,7 +47713,7 @@ __exports.default = {
       const ls = Number(I.bonus(a, 'lifeSteal')) || 0;
       if (ls > 0 && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil(dmg * ls));
     }
-    this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg, big: !!opts.special || crit });
     // v135 六極化身：四魔禁制命中觸發（六魔賞弱回復已移至 round() 每回合結算）。
     try { w.d.pet?.onAttackEffect?.(a, t, this); } catch { /* 選配 */ }
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
@@ -48035,7 +47721,7 @@ __exports.default = {
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
     if (a.isPlayer && rng.chance(0.25)) this.combatGain(a, cat, sp, (1 + rng.int(3)) * S.COMBAT_MULT);
     w.d.cultivate?.absorb(a, t);
-    this.receiveDamage(t, dmg, a, { crit, cat });
+    this.receiveDamage(t, dmg, a, { crit, cat, fx: { ...fx, crit } });
     if (a.isPlayer && t && !t.dead && t.env) this.maybeAweShockOnAttack(a, t, opts);
     if (a.isPlayer) w.d.jobtree?.onDealDamage?.(a, t, dmg);
     if (a.isPlayer) w.d.enchant?.onHit?.(a, t, dmg, { crit, cat });
@@ -48069,6 +47755,7 @@ __exports.default = {
       source: a?.id || null, at: this.world?.pulses || 0,
     };
     t.stunType = AWE_SHOCK_TYPE;
+    this.world.d.view?.awe(a || t, t, kind, label);
     if (kind === 'yuanci') {
       t.fiveElementSeal = { type: 'five_element_seal', rounds, at: this.world?.pulses || 0 };
     }
@@ -48216,20 +47903,23 @@ __exports.default = {
       const absorbed = this.world.d.fanren?.wuziIntercept?.(t, dmg) || 0;
       if (absorbed > 0) {
         dmg = Math.max(1, dmg - absorbed);
-        this.msg(t.room(), `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a, t);
+        this.world.d.view?.guard(t, 'wuzi', absorbed);
+        this.msg(t.room(), `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a, t, {}, { lv: 'minor' });
       }
     // v116 曲魂：出戰時主動替主角承擔 30% 近戰傷害（扣曲魂實體 HP）。
     if (t.isPlayer) {
       const qhAbsorbed = this.world.d.renjie?.quhunAbsorb?.(t, dmg) || 0;
       if (qhAbsorbed > 0) {
         dmg = Math.max(1, dmg - qhAbsorbed);
-        this.msg(t.room(), `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a, t);
+        this.world.d.view?.guard(t, 'quhun', qhAbsorbed);
+        this.msg(t.room(), `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a, t, {}, { lv: 'minor' });
       }
       // v136 身外化身「替劫」代承傷害（最多 25%，扣減化身 HP）。
       const avAbs = this.world.d.fanren?.avatarIntercept?.(t, dmg);
       if (avAbs && avAbs.absorbed > 0) {
         dmg = Math.max(1, dmg - avAbs.absorbed);
-        this.msg(t.room(), `{HIM}【化身護主】{NOR}【化身】${avAbs.name}橫身擋在「${t.name}」身前，替主人承受了 ${avAbs.absorbed} 點傷害！`, a, t);
+        this.world.d.view?.guard(t, 'avatar', avAbs.absorbed);
+        this.msg(t.room(), `{HIM}【化身護主】{NOR}【化身】${avAbs.name}橫身擋在「${t.name}」身前，替主人承受了 ${avAbs.absorbed} 點傷害！`, a, t, {}, { lv: 'minor' });
       }
     }
     }
@@ -48254,6 +47944,7 @@ __exports.default = {
       t.damageTotal = (Number(t.damageTotal) || 0) + dmg;
     }
     t.hp -= dmg;
+    if (a) this.world.d.view?.attack(a, t, opts.fx || { cat: opts.cat, special: opts.source ? true : null }, 'hit', dmg);
     if (t.isPlayer) this.world.d.login.sendVitals(t);
     const subdueOwner = t instanceof Npc ? (a?.isPlayer ? a : (t.spar?.player || null)) : null;
     if (subdueOwner && this.world.d.story?.isSubdueTarget?.(subdueOwner, t.protoId || t.id) && t.hp <= 0) {
@@ -48306,6 +47997,7 @@ __exports.default = {
     t.unconscious = 4;
     t.busy = 0;
     this._clearAweShock(t);
+    this.world.d.view?.down(t, a, false);
     if (room) this.msg(room, '{HIR}$n眼前一黑，腳下一個踉蹌，昏倒在地。{NOR}', a || t, t);
     for (const x of [...t.targets]) if (!this.lethal(x, t)) this.stopFight(x, t);
     if (t.isPlayer) t.tell('{HIR}你眼前一黑，什麼都不知道了……{NOR}\n');
@@ -48342,6 +48034,7 @@ __exports.default = {
       }
     }
     w.d.formation?.onDeath?.(t);
+    w.d.view?.down(t, killer, true);
     if (room) this.msg(room, '{HIR}$n慘叫一聲，倒在地上，死了。{NOR}', killer || t, t);
     this.stopAll(t);
     if (t instanceof Player) return w.d.death.playerDie(t, killer);
@@ -48479,6 +48172,7 @@ __exports.default = {
     const w = this.world;
     const room = a.room();
     const title = `{HIM}【${ab.name}】{NOR}`;
+    if (ab.kind !== 'damage') w.d.view?.ability(a, t, ab.name, ab.kind);
     switch (ab.kind) {
       case 'damage':
         this.attack(a, t, { mult: ab.mult || 2, tpl: `${title}${ab.msg || '$N使出全力攻向$n！'}`, special: ab.name || true });
@@ -50137,7 +49831,9 @@ __exports.default = {
       danger: S?.exitDangers(p, room) || {},
       portals,
       companions,
+      ...(p.session.conn.gfx && w.d.view ? { scene: w.d.view.scene(p) } : {}),
     });
+    w.d.view?.pushSky(p);
     this.world.d.ui?.push(p, 'map');
     this.world.d.ui?.push(p, 'shop');
   },
@@ -50540,6 +50236,7 @@ __exports.default = {
     }
     if (w.pureLingjie) this.lingchaoTick();
     else this.cometTick();
+    w.d.view?.pushSky();
   },
 
   // ---------- 純靈界：靈潮湧動 ----------
@@ -50939,6 +50636,7 @@ __exports.default = {
       room.broadcast(`{HIM}天空驟然變色，${trial.name}降臨在${me.name}面前！{NOR}\n`, me);
       me.tell(`{HIM}你運起全身功力衝擊${next.name}關隘，天地感應，${trial.name}降臨了！擊敗它才能突破！{NOR}\n`);
       w.d.combat.startFight(trial, me, 'kill');
+      w.d.view?.ceremony(me, { kind: 'trial', to: next.name, name: trial.name });
       return `天劫降臨：${trial.name}`;
     }
     const pillSpec = UNIFIED_PILLS[st.nextIndex];
@@ -50981,10 +50679,12 @@ __exports.default = {
       me.tell(`${msg}\n`);
       try { w.d.channel?.system?.(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`); } catch { /* 選配 */ }
       try { w.d.login?.save?.(me); } catch { /* 選配 */ }
+      w.d.view?.ceremony(me, { kind: st.nextIndex === 9 ? 'ascend' : 'breakthrough', result: 'success', to: next.name, level: me.level });
       return msg;
     }
     const bonusNow = Math.min(35, (Number(me.breakthroughBonus) || 0) + 5);
     me.breakthroughBonus = bonusNow;
+    w.d.view?.ceremony(me, { kind: 'breakthrough', result: 'fail', to: next.name, level: st.level });
     return say(`{HIR}真氣在${next.name}關隘前反震而回，經脈微微發麻，道基未損；破境底蘊累積 +5%（目前 +${bonusNow}%）。整備後可再輸入 breakthrough。{NOR}`);
   },
 
@@ -59249,7 +58949,7 @@ __exports.default = {
     if (panel === 'wuchang') return this.wuchang(p);
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
-    return null;
+    return this.world.extraPanels?.[panel]?.(p) ?? null; // 擴充模組的面板
   },
 
   buildState(p) {
@@ -59275,7 +58975,7 @@ __exports.default = {
     const s = p?.session;
     if (!s || !s.conn.panels || !p.room()) return;
     s.panelSig ||= {};
-    for (const panel of only ? [only] : PANELS) {
+    for (const panel of only ? [only] : [...PANELS, ...Object.keys(this.world.extraPanels || {})]) {
       let data;
       try {
         data = this.build(p, panel);
@@ -66099,6 +65799,284 @@ __exports.default = {
 };
 
 
+};
+__defs["core/daemons/view.js"] = function (__exports, __require) {
+// VIEW_D：把引擎狀態與戰鬥過程整理成畫面資料（圖形版用）。只讀狀態、不改規則、不使用 world.rng。
+// 只送給 conn.gfx 為真的連線；文字版與 telnet 不會收到，也不會累積任何事件。
+// 協定見 docs/client-protocol.md 的「圖形版資料」。
+const { ROOM_BIOMES } = __require("core/content/biomes.js");
+const { BIOMES, FEATURES } = __require("core/content/biome-types.js");
+const { shapeOf } = __require("core/content/shapes.js");
+
+const VIEW_VERSION = 1;
+const EVENTS_PER_MESSAGE = 24;
+const WEATHER_KEYS = ['clear', 'clouds', 'breeze', 'rain', 'thunder', 'mist'];
+const MAX_FOES = 5;
+
+const biomeIndex = (() => {
+  const m = new Map();
+  for (const [zone, packed] of Object.entries(ROOM_BIOMES)) {
+    for (const part of packed.split(';')) {
+      const [code, keys] = part.split(':');
+      const v = [BIOMES[parseInt(code[0], 36)], code[1] === '-' ? null : FEATURES[parseInt(code[1], 36)]];
+      for (const k of keys.split(',')) m.set(`${zone}/${k}`, v);
+    }
+  }
+  return m;
+})();
+const biomeOf = (roomId) => biomeIndex.get(roomId) || null;
+
+const watching = (p) => !!p?.session?.conn?.gfx;
+const pct = (hp, max) => Math.max(0, Math.min(100, Math.round((hp / Math.max(1, max)) * 100)));
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+    this.queue = new Map(); // 玩家 → 事件
+    this.fights = 0;
+  },
+
+  // ---------- 場景 ----------
+  scene(p) {
+    const room = p.room?.();
+    if (!room) return null;
+    const pocket = room.zone === 'w-pocket-space';
+    const [biome, feature] = biomeOf(room.id) || [pocket ? 'grove' : 'mountain', null];
+    const zone = pocket ? String(p.pocket?.returnRoom || '') : room.zone;
+    return {
+      v: VIEW_VERSION, biome, feature,
+      indoor: !room.outdoor && (!!room.has?.('indoor') || biome === 'cave'),
+      qi: zone.startsWith('w-xianjie') ? 'xian' : zone.startsWith('w-renjie') ? 'thin' : 'rich',
+      tone: biome === 'demon' ? 'blood' : biome === 'ice' ? 'ice' : biome === 'volcano' ? 'fire' : null,
+      seed: this.world.d.login.roomNum(room.id),
+      actors: room.livings().filter((l) => l !== p && !l.dead).slice(0, 24).map((l) => this.actor(l, p)),
+    };
+  },
+
+  actor(l, p) {
+    return {
+      ref: this.refOf(l, p), name: l.name, shape: l.isPuppet ? 'golem' : shapeOf(l), female: l.gender === 'female',
+      rank: l.rank || null, level: l.level || null, kind: l.isPlayer ? 'player' : l.isPuppet ? 'puppet' : l.isPartner ? 'partner' : l.sim ? 'sim' : 'npc',
+      hostile: !!(l.targets?.includes(p) || l.has?.('aggressive')), cmd: `look @${l.uid}`,
+    };
+  },
+
+  sky() {
+    const N = this.world.d.nature;
+    const t = N.now();
+    return { v: VIEW_VERSION, shichen: t.shichen, night: N.isNight(), weather: WEATHER_KEYS[N.weather] || 'clear', lingchao: !!N.lingchaoActive?.() };
+  },
+
+  pushSky(p = null) {
+    const d = this.sky();
+    const sig = JSON.stringify(d);
+    for (const x of p ? [p] : this.world.players.values()) {
+      if (!watching(x) || (!p && x.skySig === sig)) continue;
+      x.skySig = sig;
+      x.session.data('sky', d);
+    }
+  },
+
+  // 房內人物進出：下一次 flush 時補送場景人物
+  touch(room) {
+    for (const p of room?.players?.() || []) if (watching(p)) p.sceneStale = true;
+  },
+
+  // ---------- 戰鬥 ----------
+  refOf(l, p) {
+    if (l === p) return 'me';
+    return `@${l.uid}`;
+  },
+
+  // 和這位玩家有關的一方：本人、他的對手、他的傀儡與道侶
+  concerns(p, l) {
+    return l === p || l?.owner === p || p.targets.includes(l) || l?.targets?.includes(p) || l?.ally?.leader === p;
+  },
+
+  // a、t：攻守雙方；make(ref) 產生該觀看者的事件
+  emit(a, t, make) {
+    const room = t?.room?.() || a?.room?.();
+    if (!room?.players) return;
+    for (const p of room.players()) {
+      if (!watching(p) || !(this.concerns(p, a) && this.concerns(p, t))) continue;
+      this.enqueue(p, make((l) => this.refOf(l, p)), [a, t]);
+    }
+  },
+
+  enqueue(p, ev, who = []) {
+    let q = this.queue.get(p);
+    if (!q) this.queue.set(p, (q = { events: [], seen: new Set() }));
+    for (const l of who) if (l && l !== p) q.seen.add(l);
+    q.events.push(ev);
+  },
+
+  skillName(sp, special) {
+    return typeof special === 'string' ? special : this.world.d.skills.def(sp)?.name || null;
+  },
+
+  elementOf(sp, special) {
+    const d = this.world.d.skills.def(sp);
+    return d?.element || this.world.d.partner?.inferElement?.(`${sp || ''} ${d?.name || ''} ${typeof special === 'string' ? special : ''}`) || null;
+  },
+
+  attack(a, t, fx, result, dmg = 0) {
+    this.emit(a, t, (ref) => ({
+      t: 'attack', from: ref(a), to: ref(t), cat: fx.cat || 'unarmed', el: this.elementOf(fx.sp, fx.special), skill: this.skillName(fx.sp, fx.special),
+      result, dmg, big: !!fx.special, crit: !!fx.crit, left: pct(Math.max(0, t.hp), t.maxHp),
+    }));
+  },
+  guard(t, by, dmg) { this.emit(t, t, (ref) => ({ t: 'guard', from: by, to: ref(t), dmg })); },
+  ability(a, t, name, kind) { this.emit(a, t, (ref) => ({ t: 'ability', from: ref(a), to: ref(t), skill: name, kind, left: pct(a.hp, a.maxHp) })); },
+  awe(a, t, kind, label) { this.emit(a, t, (ref) => ({ t: 'awe', from: ref(a), to: ref(t), kind, skill: label })); },
+  down(t, a, dead) { this.emit(a || t, t, (ref) => ({ t: 'down', to: ref(t), dead: !!dead })); },
+
+  // 超過上限時合併普通攻擊；大招、擊倒、玩家受創不合併
+  compact(events) {
+    if (events.length <= EVENTS_PER_MESSAGE) return events;
+    const keep = (e) => e.t !== 'attack' || e.big || e.crit || e.to === 'me';
+    const out = [];
+    const merged = new Map();
+    for (const e of events) {
+      if (keep(e)) { out.push(e); continue; }
+      const k = `${e.from}|${e.to}|${e.result}`;
+      const m = merged.get(k);
+      if (!m) { const c = { ...e, n: 1 }; merged.set(k, c); out.push(c); } else { m.dmg += e.dmg; m.left = e.left; m.n++; }
+    }
+    return out.slice(-EVENTS_PER_MESSAGE);
+  },
+
+  foesOf(p, seen) {
+    const room = p.room();
+    const list = [...new Set([...p.targets, ...(seen || [])])].filter((l) => l !== p && l.owner !== p && !l.isPlayer);
+    return list.slice(0, MAX_FOES).map((l) => ({
+      ...this.actor(l, p), hp: pct(l.dead ? 0 : Math.max(0, l.hp), l.maxHp), maxHp: 100, gone: l.dead || l.room?.() !== room, charging: l.charging?.name || null,
+    }));
+  },
+
+  // 每拍結束：同一拍的事件合併成一則；戰鬥開始與結束也在這裡判定
+  flush() {
+    for (const p of this.world.players.values()) {
+      if (!watching(p)) continue;
+      const q = this.queue.get(p);
+      const fighting = p.isFighting();
+      if (q || fighting !== !!p.viewFight) {
+        if (!p.viewFight && (fighting || q)) p.viewFight = { id: `f-${++this.fights}`, seq: 0, fresh: true };
+        const f = p.viewFight;
+        const events = this.compact(q?.events || []);
+        if (f.fresh) events.unshift({ t: 'start' });
+        if (!fighting) events.push({ t: 'end', result: p.ghost || p.unconscious > 0 ? 'lost' : 'done' });
+        p.session.data('combat', { v: VIEW_VERSION, fightId: f.id, seq: f.seq++, foes: this.foesOf(p, q?.seen), events });
+        f.fresh = false;
+        if (!fighting) { p.viewFight = null; p.sceneStale = true; }
+      }
+      if (p.sceneStale) {
+        p.sceneStale = false;
+        const s = this.scene(p);
+        if (s) p.session.data('actors', { v: VIEW_VERSION, seed: s.seed, actors: s.actors });
+      }
+    }
+    this.queue.clear();
+  },
+
+  // ---------- 儀式 ----------
+  // 結果已由引擎決定；畫面跳過或關閉都不影響
+  ceremony(p, d) {
+    if (watching(p)) p.session.data('ceremony', { v: VIEW_VERSION, ...d });
+  },
+};
+
+Object.defineProperty(__exports, "VIEW_VERSION", { enumerable: true, get: () => VIEW_VERSION });
+Object.defineProperty(__exports, "EVENTS_PER_MESSAGE", { enumerable: true, get: () => EVENTS_PER_MESSAGE });
+Object.defineProperty(__exports, "biomeOf", { enumerable: true, get: () => biomeOf });
+};
+__defs["core/content/biomes.js"] = function (__exports, __require) {
+// 由 tools/gen-biomes.mjs 產生，請勿手改。格式：板塊 → 「地貌碼＋地標碼:房間,房間;…」，代碼見 biome-types.js。
+// 已人工確認：w-renjie-jingzhou；其餘為依房名粗分的初稿。
+const REVIEWED_ZONES = Object.freeze(["w-renjie-jingzhou"]);
+const ROOM_BIOMES = Object.freeze({
+  'w-lingjie-dajin-sects': '30:tianyuan-city-gate;31:yuantian-pavilion;41:dayan-bamboo-court;44:spirit-beast-deep;53:tianmo-demonic-cavern;54:body-tempering-spring,tianmo-ash-valley;65:taiyi-outer-gate,tianmo-altar;70:dayan-bamboo-ridge;79:dajin-sect-road-east,dajin-sect-road-west;81:xiaoji-frost-hall,xiaoji-ice-palace;01:dayan-puppet-hall,taiyi-sun-hall;3-:low-spirit-mine-deep;1-:outer-dormitory;7-:taiyi-chunyang-terrace;8-:xiaoji-frost-path',
+  'w-lingjie-diyuan': '20:diyuan-minghe-dark-mouth;23:diyuan-minghe-abyss;33:diyuan-green-vine-cave,diyuan-lair,diyuan-yinsha-lair,diyuan-zixue-cavern;44:diyuan-rift,diyuan-thunder-wood,diyuan-wind-rift;50:diyuan-sixth-gate;52:diyuan-ghost-market;54:diyuan-demon-stone-forest;55:diyuan-yinjia-altar;56:diyuan-nether-ferry;57:diyuan-guard-outpost;65:diyuan-yaowang-altar;90:diyuan-gate;5-:diyuan-bone-marsh,diyuan-yinjia-pool;7-:diyuan-canjian-mound,diyuan-second-layer;3-:diyuan-layer-1,diyuan-layer-4,diyuan-poison-marsh,diyuan-puppet-grave;01:diyuan-qingmu-hall,diyuan-yaowang-side-hall,diyuan-yinling-hall',
+  'w-lingjie-feiling': '11:feiling-sacred-palace;12:feiling-sacred-city;44:caixia-woods,fenglei-slope,jinyue-garden,tianpeng-outer-forest;65:feiling-teleport-array,feiling-true-spirit-altar;70:feiling-border-gate;79:tianpeng-wind-cliff;8-:baiyaoyi-ice-pavilion;5-:disha-clan-zone;7-:feiling-training-ground,qianqiu-trial-stage,tianpeng-feather-terrace,tianpeng-trial-ground,wuguang-altar;01:feiling-yaowang-pavilion,jinyue-pavilion,jinyue-star-pavilion,tianpeng-crypt-corridor,tianpeng-hall,tianpeng-saintess-hall,tianpeng-secret-hall,yuelong-courtyard,yuelong-palace;0-:wuguang-corridor;2-:wuguang-spirit-falls,yuelong-cloud-pool',
+  'w-lingjie-fengyuan-clans': '12:yingzu-dark-market,yuncheng-market;17:yingzu-shadow-pavilion;26:haiwang-outer-reef,jiaochi-seashore,jiaochi-warship-dock;27:yuncheng-sea-market;31:yecha-bone-inner;33:luyuan-hidden-cave;44:haiwang-coral-garden,yingzu-dark-valley,yingzu-lightless-valley;51:jiaochi-deep-palace,yecha-ghost-palace;53:yecha-abyss;55:jiaochi-blood-altar;65:ten-thousand-council,yuncheng-teleport-array;71:biying-arena-forecourt;90:front-camp;7-:biying-arena,wan-zu-stele-plaza;9-:biying-spirit-barracks;01:jiaochi-coral-hall,jiaochi-totem-hall,ten-thousand-scroll-hall;1-:ten-thousand-auction;3-:yingzu-secret-passage',
+  'w-lingjie-guanghan': '44:guanghan-immortal-garden,guanghan-immortal-herb-park,guanghan-silver-wolf-woods,guanghan-xuantian-grove;65:guanghan-gate,guanghan-immortal-array,guanghan-teleport-hall;81:guanghan-outer-hall;83:guanghan-crystal-grotto;84:guanghan-herb-garden;01:guanghan-core-palace,guanghan-crab-awakening-hall,guanghan-lingwang-hall,guanghan-palace-ruins,guanghan-puppet-hall,guanghan-star-mirror-hall;9-:guanghan-gravity-plain;8-:guanghan-ice-corridor,guanghan-ice-plain,guanghan-moon-pool;00:guanghan-ruin;7-:guanghan-star-terrace,guanghan-zhenji-membrane',
+  'w-lingjie-leiming': '20:leiming-continent;21:wash-spirit-lower-court;23:xiling-secret-cave;26:leiming-ancient-dock;33:ancient-monk-vajra-cave;40:wash-spirit-valley;44:leiming-thunder-herb-valley,thousand-thunder-core,thousand-thunder-forge,thousand-thunder-outer;65:ancient-thunder-array;70:tianlei-gate,wilderness-road-gate;90:jiaochi-thunder-outpost,leiming-jiaochi-post;9-:jiaochi-thunder-camp,thunder-battlefield-east,thunder-battlefield-west,thunder-plains-north,thunder-plains-south;7-:tianlei-drill-ground,vajra-ruin;01:tianlei-temple,yu-shop;07:tianlei-wanlei-tower;2-:wash-spirit-pool,wash-spirit-upper-spring,xiling-pool-bank',
+  'w-lingjie-lingzu': '12:lingzu-outer-market;14:mumian-forest;20:muzu-waterfall-gate;24:five-elements-spring-north,five-elements-spring-south;33:kongyu-abyss,spirit-stone-mother-vein,spirit-vein-mine;41:muzu-tree-hall;44:lingmu-garden,mumian-tree-core,muzu-sacred-grove,muzu-tree-heart,xuantian-tree-foot;65:five-elements-trial-array,lingzu-teleport-array,lingzu-wuse-altar,xuantian-altar;71:xuantian-star-terrace;2-:hualing-pool,kongyu-secret-pool;01:hualingge,hualingge-courtyard,linghuang-outer-hall,linghuang-temple;00:lingjing-green-gate;9-:lingwei-drill-ground',
+  'w-lingjie-minghe': '20:kuling-island-port;22:kuling-sea-market;24:minghe-soul-forest;26:minghe-qingyuan-dais;33:kuling-ruin-inner;44:kuling-sword-valley;54:kuling-blood-forest;56:minghe-blood-river;65:kuling-altar,xuantian-spirit-altar;79:kuling-storm-cliff,kuling-zhanling-cliff;83:kuling-ice-cave;2-:kuling-ancient-sword-pool,kuling-pier,kuling-sword-tomb,minghe-bank,minghe-ferry,minghe-shenru-abyss,minghe-shenru-cave,minghe-shore;5-:minghe-ancient-tomb,minghe-island',
+  'w-lingjie-mojie': '20:mojie-supply-port;26:baohua-flower-sea,mojie-xueguang-sea;55:mojie-liuji-arena,six-extremes-altar;56:blood-light-sea;65:feisheng-immortal-dais,fengyuan-blood-altar,mojie-ancient-portal-hall,yuanyan-shadow-stage;79:demon-gold-outer;7-:allied-command-tent,majie-ascension-platform,mojie-ancestor-summit,mojie-border-road,nirvana-trial-stage,realm-barrier,yuanyan-eternal-night-road;9-:allied-supply-camp,majie-frontline,mojie-ancestor-battlefield,mojie-scout-camp;01:baohua-palace,nirvana-front-hall,nirvana-palace;5-:demon-gold-deep,mojie-xisha-deep-pool,sha-temper-pool,yuanyan-domain;a-:mojie-rift-gate;2-:sha-temper-outer;07:yitian-caiguang-tower',
+  'w-lingjie-mortal': '12:border-inn,outer-rogue-market,rogue-teahouse;33:low-spirit-mine;44:qingxi-herb-valley,spirit-beast-woods,spirit-herb-fields,village-bamboo-grove;1-:border-town,mortal-militia-yard;01:clan-root-hall;6-:outer-teleport-square;2-:qingxi-deep-gorge,spirit-spring-creek;07:spirit-gathering-tower;3-:tianyuan-outer-yard',
+  'w-lingjie-tianling': '12:tianling-market;44:wanyao-valley-outer;52:wanyao-bone-forge;54:wanyao-blood-valley;65:wanyao-valley;79:wanyao-beast-ridge,wanyao-trial-cliff;89:ice-phoenix-peak;07:tianling-ancestral-tower;7-:tianling-border;01:tianling-guest-hall,tianling-palace,tianling-yaosheng-hall,wanyao-great-hall;8-:tianling-ice-cave;2-:tianling-moon-pool,tianling-spirit-spring,yaoxue-pool',
+  'w-lingjie-tianyuan': '11:tianyuan-lord-hall;12:baizao-outer-yard,guanghan-dark-market,tianyuan-disciple-forge,tianyuan-outer-market;17:tianyuan-zuixian-inn;20:shengdao-pier;24:shengdao-herb-garden;33:tianyuan-mine;44:wanyao-miasma;50:tianyuan-outer-demon-post;70:qingyuan-mountain-gate,tianyuan-south-gate;71:tianyuan-star-terrace;4-:baicao-alley;7-:baizao-forge,qingming-walk,qingyuan-sword-terrace;01:baizao-pavilion,jinqing-law-courtyard,qingming-hall,qingyuan-outer-hall,qingyuan-palace,shengdao-hall,tianyuan-auction-branch,tianyuan-disciples-court,tianyuan-elder-hall,tianyuan-teleport-hall;6-:feisheng-platform,tianyuan-yeying-garden;9-:qingming-barracks;2-:shengdao-square,shengdao-sword-ground;5-:tianyuan-qingming-guard',
+  'w-lingjie-wilds': '12:wilds-market-camp;26:shenlong-illusion-sea;44:shenshi-illusion-forest;53:bahuang-luohou-abyss,luohou-abyss-rift;65:bahuang-zhenling-altar,tianlang-ancestral-altar,wilds-ancient-altar;79:bahuang-ape-ridge,bahuang-foothills,juyuan-cliff,leipeng-peak-path;83:xuanwu-ice-abyss;99:bahuang-foothill-gate,bahuang-trail;7-:ancient-zhenling-forbidden,bahuang-zhenling-road,juyuan-stone-road,leipeng-nest,shenshi-sanctum;2-:bahuang-baize-court,zhenling-blood-pool;9-:bahuang-tianlang-steppe,cross-clan-camp,miasma-swamp-deep,miasma-swamp-outer,tianlang-plains-north,tianlang-plains-south,wilds-border;01:bahuang-zhenling-palace,bahuang-zhenling-side-hall',
+  'w-lingjie-xuetian': '10:xueyuan-inn;12:tianjing-city,tianyun-sacred-market;26:blood-sea-coast,blood-sea-spirit-vein;33:blood-sha-temper-abyss;51:huangquan-guimu-hall,xuegu-blood-hall;55:xuegu-main-hall;59:xuegu-outer-mountain;65:blood-sea-altar,fengyuan-blood-outpost,huoyang-altar,xuetian-ancient-teleport;70:tianyun-border-gate;79:chirong-foothills;90:jiaomo-outpost;9-:blood-sand-east,blood-sand-west,xuetian-ancient-battlefield;b0:chirong-volcano;01:crystal-outer-hall,tianyun-crystal-palace;2-:huangquan-earthfire;7-:hundred-clans-battlefield,tianyun-trial-ground,xiuluo-spider-nest;3-:tianyun-crystal-throne;5-:xuetian-ancient-trench,xueyuan-ancient-road-east,xueyuan-ancient-road-west;1-:xuetian-crimson-border',
+  'w-renjie-beiji': '44:baiguoer-hermit-valley;80:hanbing-post;81:xiaoji-ice-pavilion;83:xiaoji-hanli-ice-cave;85:beiji-ice-sea-altar;87:xiaoji-hanli-spire;90:xutian-outpost;8-:beiji-aurora-glacier,beiji-ice-phoenix-nest,xiaoji-beiji-icefield,xiaoji-frost-pool,xiaoji-hanli-dais,xiaoji-sixwing-ice-cave;9-:beiji-beast-plain;01:xiaoji-baiyaoyi-hall,xiaoji-xuling-hall;2-:xiaoji-jade-spring;00:xiaoji-palace-gate;7-:xutian-seal-altar',
+  'w-renjie-dajin': '12:dajin-black-market,dajin-market,dajin-talisman-street,dajin-teahouse,qianzhu-puppet-workshop;17:dajin-zhenguo-tower;20:dajin-sea-dock;26:qianzhu-bamboo-sea;30:yinluo-underground-gate;41:dajin-pill-pavilion;44:qianzhu-mountain,wanyao-valley;53:yinluo-corpse-chamber;55:tianmo-blood-altar;70:dajin-south-border;71:kunwu-foot-hall;1-:baiguoer-old-hut,tianlan-court;07:dachan-temple-pagoda;6-:dajin-arena;7-:dajin-capital,feng-laoguai-pavilion,wanbao-alley;01:dajin-imperial-palace,dajin-sword-hall,dayan-remnant-hall,tianlan-inner-court,tianmo-main-hall,yinluo-main-hall;5-:tianmo-demon-domain',
+  'w-renjie-jingzhou': '10:tainan-gate,xi-country-gate;11:jiayuan-mo-pavilion,mo-mansion,xi-country-clan-hall,yue-country-sword-school;12:jiayuan-south-street,tainan-market,xi-country-market,xi-country-street;17:wanbao-tower;26:xi-country-ferry;31:shenshou-inner-sanctum;33:shenshou-chamber,yue-country-hidden-cave;41:yue-country-village;44:shenshou-garden,shenshou-herb-deep,xi-country-bamboo-forest;65:yueguo-post;70:yue-country-fort;71:qinye-temple;74:caixia-path;79:luori-cliff,yue-country-spirit-vein;90:yanjia-outer-post,yelang-yard;00:qixuan-outer-court;07:yue-country-ancestral-tower;4-:yue-country-herb-field;9-:yue-country-old-road',
+  'w-renjie-kunwu': '20:wubian-sea-dock;31:kunwu-underground-palace;44:kunwu-silverwing-stone-forest,kunwu-spirit-garden;50:yinming-soul-gate;54:fengmo-stones;65:kunwu-array-gate,kunwu-zhenmo-altar;70:kunwu-entrance;78:qixuan-bridge;a-:ascension-rift,space-node-storm-eye;01:kunwu-forge-inner,kunwu-zhuling-hall;07:kunwu-zhenmo-floor9,kunwu-zhenmo-tower-1,kunwu-zhenmo-tower-2,kunwu-zhenmo-tower-3;5-:yinming-ghost-river',
+  'w-renjie-modao': '33:moyan-fire-cave;44:hehuan-garden,huayi-poison-garden,yuling-insect-valley;51:guiling-main-hall;52:modao-dark-market;53:hehuan-inner-sanctum,moyan-liuyin-cave;54:guiling-abyss;55:guiling-outpost;65:moyan-altar;70:guiling-gate,hehuan-gate,huayi-gate,huayi-weiwuya-cliff,moyan-pass,yuling-gate;5-:guiling-blood-pool;01:hehuan-secret-hall,yuling-elder-hall,yuling-main-hall;00:huayi-main-hall;7-:modao-alliance-altar',
+  'w-renjie-mulan': '12:dayan-puppet-workshop;33:mulan-secret-cave,tianzhong-secret-chamber;65:mulan-outer-altar,shengqin-altar;90:mulan-scout-post,songyu-scout-post;7-:bi-shenshi-camp,le-shangshi-tent,mulan-battle-line-1,mulan-battle-line-2,mulan-battle-line-3,mulan-border-fort,zhong-shenshi-camp,zhu-shenshi-camp;9-:meining-camp,tutu-prairie-camp;4-:mulan-grass-sea;5-:mulan-holy-pool',
+  'w-renjie-neixinghai': '10:tianxing-city-gate;12:tianxing-market;26:xinggong-battle-sea;31:kuixing-yuanyao-cave,xiaohuan-old-cave;33:miaoyin-wensiyue-room;65:nixing-altar,tianxing-yuanci-altar,xinggong-teleport-array;79:tianxing-holy-mountain,tianxing-sacred-vault;2-:biling-island,biling-yanli-pavilion,kuixing-island;00:miaoyin-main-hall,miaoyin-yard,qingyang-steps;01:miaoyin-ziling-pavilion,tianxing-left-guard-hall,tianxing-right-guard-hall,tianxing-star-palace;7-:tianxing-lingyuling-hall',
+  'w-renjie-tiannan': '10:jiu-guo-post;12:yunmeng-market;31:tiannan-auction-vault;33:xinruyin-array-room;41:luoyun-pill-pavilion;44:luoyun-slope;70:baishou-gate,gujian-gate,luoyun-gate;79:gujian-elder-peak,gujian-sword-ridge,luoyun-bailing-peak;01:baishou-forge-pavilion,liehuo-danqi-hall,luoyun-main-hall,luoyun-mupeiling-spring;0-:baishou-puppet-yard;00:gujian-main-hall;7-:yunmeng-ancient-road;2-:yunmeng-isle,yunmeng-marsh',
+  'w-renjie-waixinghai': '24:haiyuan-forest;26:qiyuan-reef,waixing-deep-channel;31:fengxi-den;33:jinjiao-cave,jiyin-prison-chamber;88:xutian-icefire-bridge;b9:huojiao-volcano;5-:jiyin-island;2-:liefeng-island,waixing-beast-reef,wanfa-island;00:qingyang-gate,xutian-entrance;7-:tiandu-beach,xutian-ding-platform,xutian-pull-dais;a-:waixing-auction-dock;3-:xutian-ghost-mist-corridor;8-:xutian-ice-fire-road;0-:xutian-illusion-realm;01:xutian-inner-hall',
+  'w-renjie-wubianhai': '26:wubian-ferry-dock,wubian-island,wubian-tide-cave;33:wubian-whirlpool-abyss;50:yinming-ghost-dock,yinming-ghost-mist-rift;54:yinming-beast-valley;55:yinming-altar;56:yinming-ferry;65:wubian-storm-eye-array;76:wubian-mist-channel;07:wubian-reef-beacon;5-:yinming-bone-waste,yinming-soul-tomb',
+  'w-renjie-yueguo': '24:yanyue-creek;31:hongfu-cave;40:fujia-manor-gate,huangfeng-gate;41:huangfeng-sword-pavilion;44:huangfeng-herb-garden,huangfeng-outer-road,lingshou-ancient-forest,lingshou-beast-yard,xuese-qiaoqian-glade;50:xuese-entrance;65:yanyue-array-court;70:lingshou-beast-gate;71:lingshou-main-hall;79:linghu-cliff,xuese-ring-hill;01:fujia-ancestral-hall,heisha-crypt,qingxu-taiji-hall,xuese-mojiao-chamber,yanjia-treasure-hall,yanyue-main-hall,yanyue-outer-court,yuelu-hall;7-:fujia-grain-road,fujia-outer-village,huangfeng-back,shengxian-ring,tainan-plaza;1-:xinruyin-cottage;5-:xuese-outer-barrier;2-:xuese-underground-river;0-:yanyue-moon-pavilion,yanyue-nangong-hall;07:yanyue-qiongguai-tower',
+  'w-renjie-zhengdao': '12:tiannan-market;17:tiandao-scripture-tower;33:taiyi-zhiyang-chamber;44:huanglong-spirit-valley;65:tiandao-elder-hall,tiannan-teleport-array;70:taiyi-gate,tiandao-gate,zhengmo-border-pass;7-:huanglong-trade-plaza,taiyi-sun-terrace,taiyi-sword-court,tiandao-drill-ground;9-:mulan-frontline-camp;01:taiyi-main-hall,tiandao-main-hall',
+  'w-renjie-zhuimo': '12:zhuimo-ancient-market;33:zhuimo-abyss-mine,zhuimo-lingzhu-cavern;40:zhuimo-valley-gate;44:zhuimo-lingzhu-tree;54:zhuimo-bone-forest;55:zhuimo-inner-seal-altar;65:zhuimo-ancient-demon-altar;5-:liumei-demon-pond,zhuimo-blood-marsh,zhuimo-seal-stele;8-:zhuimo-hao-yin-glacier,zhuimo-ice-vein;7-:zhuimo-magnetic-vein,zhuimo-space-rift;2-:zhuimo-spirit-eye-spring',
+  'w-xianjie-beihan': '11:beihan-palace-outer;12:bingpo-market,fuling-inn,zhulong-inn;31:huyan-cave;33:lanyan-quiet-room;44:zhulong-stele-forest;65:beihan-plaza,blood-sacrifice-altar,fuling-blood-chamber;70:fuling-gate,zhulong-gate;71:xiongshan-hall,yunni-pavilion,zhulong-outer-yard,zhulong-pill-pavilion;79:bailiyan-peak;81:beihan-sect-buffer-court,cangliu-coldmarrow-hall;83:cangliu-ice-sword-cave;84:beihan-snow-forest;90:yanxiaoyi-outpost;2-:baishuyuan-spring,xuanbing-pool;8-:beihan-ice-corridor-east,beihan-ice-corridor-north,beihan-ice-plain,beihan-snow-pass,beihan-snowfield,cangliu-ice-spring,shengkui-beihan-post;00:beihan-palace-gate;01:cangliu-front-hall,cangliu-outer-hall,fuling-outer-court,zhulong-council,zhulong-library;7-:fuling-ambush-passage,sanshiliu-sword-terrace,shutian-underground-market;5-:fuling-sword-square',
+  'w-xianjie-beiming': '20:beiming-void-port;26:star-ark-bridge;50:beiming-void-gate;65:beiming-return-portal;76:beiming-star-channel;7-:beiming-ancient-shipwreck,beiming-backflow-altar,transcend-shore;8-:beiming-cold-moon-bay;5-:beiming-demon-hunt-ground;a-:beiming-lingjie-node,beiming-renjie-node,beiming-star-sand-beach,beiming-void-storm-eye;a5:beiming-void-array;07:beiming-void-lighthouse;a6:beiming-void-sea;2-:beiming-void-whale-island,chaos-wanling-isle',
+  'w-xianjie-heifeng': '12:heifengdao-inn;22:heifeng-reef-market,hongyue-market;23:heifeng-cold-pool;26:heifeng-cliff,heifeng-dark-port,hongyue-outer-harbor,lengyan-sea-cliff,wumeng-shore-shop;33:hongyue-ancient-cave,sunke-hideout,wumeng-spirit-cave;76:heifeng-west-route,leibao-sea-route;79:wumeng-island-road;90:fangpan-post;01:bingji-island-dange,wumeng-temple;8-:bingji-isle;2-:heifeng-island-dock,heifengdao-auction-isle,heifengdao-smuggler-alley,heifengdao-treasure-house,hongyue-ancient-ruin,hongyue-gongshuhong-fort,shengkui-outer-isles;9-:shatongtian-lair;00:shengkui-forbidden-gate',
+  'w-xianjie-heishan': '12:heishan-market;17:heishan-observatory,jukun-yukun-tower;19:heishan-city;24:heishan-spring-valley;33:heishan-vein-cave,jukun-auction-secret;65:heishan-ancient-portal,heishan-array-hall;70:huoye-gate;71:heishan-pill-hall,heishan-sword-pavilion;79:fuyun-mountain-road,heishan-secret-vault,xianyun-hill;89:heishan-ice-pool;01:chenyang-courtyard,heishan-ancestral-hall,huoye-furnace-hall,shuiyan-palace-ruin,shuiyan-timetemple,yuyun-hall;7-:guyun-immortal-pavilion;6-:jukun-arena;1-:jukun-auction-plaza,jukun-city;0-:shuiyan-four-seasons;2-:shuiyan-palace-spring-pool',
+  'w-xianjie-heitu': '10:guyun-city-gate,heifeng-south-gate;12:guyun-clan-street,guyun-cross-market,wuchang-store-front;17:wanbao-tower;20:space-turbulence-ferry;33:jiaosan-secret-room;44:baizao-forge-valley,duqingyang-herb-garden,heitu-soul-sand,luchuan-hermit-valley,tianting-wanted-steles;65:ancient-portal-ruins,wuchang-heitu-branch;79:baizao-foothill;01:chirong-intel-pavilion;7-:guyun-airship-platform,guyun-sword-school,heifeng-dark-alley,heitu-secret-vault,wuchang-bounty-wall;1-:heifeng-square;0-:heitu-mask-broker-gallery;6-:heitu-teleport-plaza;9-:heitu-wilds',
+  'w-xianjie-huijie': '10:xiuluo-outer-gate;12:xuedi-market;17:huajing-illusion-tower,qizhen-appraisal-tower;20:heihe-ferry;31:shengyu-secret-courtyard;33:three-force-pact-room;55:tiangui-main-altar;01:anti-tianting-conspiracy-hall,heihe-tianzun-hall,jiuyou-palace-front,xisha-saint-hall,youluo-secret-hall;7-:gray-intel-vault,xuhe-gray-immortal-tomb;9-:gray-mist-wilds;00:guangyuan-gate;5-:guhuang-bone-throne,jiuyou-demon-city,tian-gui-camp,xiuluo-blood-vault,yinsha-drill-ground;2-:huijie-black-river-wharf,huijie-soul-cleansing-pool,jiuyou-marsh-deep,xisha-deep,xisha-outer-ring,xisha-source-spring;a-:huijie-yinyang-rift,xiuluo-space-rift-altar;1-:xiuluo-arena',
+  'w-xianjie-jilin': '26:jilin-smoke-sea;33:jilin-ancient-cave,jilin-mineral-valley,tiansha-stele-forest,xuancheng-sha-abyss,xuansha-crystal-vein;40:daxu-rift-entrance;57:jilin-demon-suppress-tower;65:tihun-awaken-altar;70:jilin-border;78:jilin-cloud-bridge;79:jilin-thunder-ridge;00:daxu-space-gate,jilin-gate;9-:jilin-ancient-battlefield;5-:jilin-bone-wasteland,jilin-tiansha-stele;a1:jilin-crack-hall;8-:jilin-ice-field;2-:jilin-jade-pool,jilin-spirit-spring;1-:jilin-kuicheng-outer,jilin-xuancheng-outer;7-:jilin-star-ship-dock;b-:kuicheng-core-furnace',
+  'w-xianjie-jinyuan': '12:jinyuan-market-west,jinyuan-sword-forge;33:jintong-reunion-cave;40:qingyun-valley-mouth;44:ten-thousand-herb-valley,xiaojinyuan-herb-valley;65:cloud-sword-square,jiuyuan-raid-gate,xuanyuanjie-sword-altar;70:xiaoyao-gate;79:jinyuan-mountain-road;7-:ancient-lunhui-stele,puppet-material-auction,purple-thunder-terrace,xiaojinyuan-core-vein;3-:chimeng-escort-tunnel;01:chimeng-secret-hall,dongfangbai-hall,jinyuan-bodhi-side-hall,jinyuan-palace-ruins,jinyuan-side,palace-treasure-pavilion,pusayan-banquet-hall,xiaoyao-inner-hall,xiedaoren-thunder-hall;1-:golden-sword-square,jinyuan-city,jinyuan-west-town,liujin-city;00:jinyuan-south-gate,xiaojinyuan-light-gate;0-:nangongwan-memory-pavilion,shengkui-jinyuan-branch;8-:xingyue-cold-pool',
+  'w-xianjie-linghuan': '12:fushan-west-street,guyun-plain-market,qinghu-herb-shop;20:guyun-harbor;22:guyun-harbor-inn;23:qinghu-spring-cave;33:baizao-tiankui-cave,gaosheng-deep-cellar,lengyan-quiet-room;41:fushan-baicao-pavilion;44:luopo-stele-forest,luopo-valley,qinghu-moon-forest;70:lengyan-gate;79:guyun-mountain-road,linghuan-beast-ridge;01:fushan-inn,liuleer-courtyard;3-:inn-cellar;0-:lengyan-arena;00:lengyan-outer-yard;6-:linghuan-dais;7-:luopo-old-road;2-:qinghu-island-pier',
+  'w-xianjie-lunhui': '33:past-life-hanli-room;44:lunhui-law-steles,lunhui-soul-garden;65:bottle-spirit-altar,cross-tianting-raid-portal,zhangtianping-awaken-altar;78:lunhui-rebirth-bridge;7-:anti-tianting-point-terrace,lunhui-passage,past-life-mirror;0-:anti-tianting-tent;01:asura-war-hall,jiaosan-council-hall,liudao-pan-deep,lunhui-judgement-hall,six-path-wheel-hall,wuchang-return-hall,wuyang-vice-hall;2-:heavenly-lunhui-pool;9-:huijie-manhuang-camp',
+  'w-xianjie-manhuang': '10:qinghu-south-gate;21:baize-holy-hall;22:nine-tail-spring-market;26:huanchen-desert-core;44:dongyi-spirit-wood-forest,dongyi-wood-deep,tianhu-ancestral-forbidden-forest;65:tianting-blood-sacrifice-node,zhenyan-five-altar;70:zhenyan-ruin-gate;99:bahuang-foothill;3-:bahuang-true-tomb,lanyuanzi-ruin;0-:broken-time-corridor;01:dahuang-ancestral-square,dongyi-palace-ruin,huanchen-earth-hall,husan-courtyard,liuhuo-ruin-hall,liuqi-illusion-palace,miluo-time-temple,tianhu-ancestral-inner,zhenyan-treasure-wheel-ruin;7-:jinyuan-revenge-stele,true-spirit-alliance-terrace,true-spirit-totem-road,yuemiao-goldenpeng-terrace;5-:manhuang-blood-plain,wanling-blood-pool;2-:manhuang-blue-whirl-pool,manhuang-thunder-marsh;9-:manhuang-frontline,manhuang-war-core,minghan-outer-battlefield',
+  'w-xianjie-minghan': '20:minghan-ice-lake-gate;33:minghan-golden-toad-cave,taiyi-seal-cave;53:minghan-demon-sealed-cave;55:minghan-chilian-altar;65:minghan-time-array;79:minghan-six-wings-ridge;81:minghan-pill-pavilion,minghan-sword-hall;84:minghan-ice-crystal-forest,minghan-snow-lotus-garden;8-:coldmarrow-corridor,minghan-abyss-bottom,minghan-abyss-upper,minghan-ancient-ice-vault,minghan-frozen-river,minghan-ice-sword-mound,minghan-rime-icefield,minghan-star-ice-terrace;01:minghan-great-hall,minghan-outer-hall,minghan-suiyue-hall,wusheng-main-hall;7-:minghan-heidao-trail,years-lamp-terrace;2-:minghan-moon-pool;0-:minghan-soul-lantern-corridor;3-:minghan-taiyi-alchemy;00:minghan-xianfu-gate',
+  'w-xianjie-moyu': '11:kuicheng-lord-hall,xuancheng-lord-manor;12:moyu-demon-market,thousand-puppet-workshop-street;33:immortal-puppet-core-forge;44:twin-city-buffer-valley;65:ancient-demon-remains-altar,moyu-space-crack-altar,shengkui-kuicheng-altar,shikongjie-altar,ten-thousand-puppet-array-terrace;97:xuancheng-scout-tower;01:holy-demon-palace-corridor,shichuankong-arena,shijia-ancestor-hall,shijia-ancestral-court,shijia-space-hall;1-:holy-obsidian-city;00:kuicheng-bronze-gate,xuancheng-iron-gate;5-:moyu-bloodfield,mozu-secret-vault,xuansha-square;a-:moyu-space-rift;7-:shipokong-arena,thirteen-clans-avenue;9-:xuancheng-arena;07:xuancheng-sha-tower;2-:xuansha-temper-pool',
+  'w-xianjie-taisui': '12:taisui-bronze-street,taisui-outer-market;23:bulao-spring-cave;44:taisui-herb-garden,youmu-garden;51:baigu-xuandian;53:shijin-moku;65:taisui-suiyue-altar;2-:taisui-amaranth-spring;7-:taisui-ancient-temple-1,taisui-ancient-temple-12,taisui-ancient-temple-18,taisui-ancient-temple-6,taisui-jade-terrace,taisui-worm-king-hive,taisui-worm-nest;00:taisui-bronze-gate;0-:taisui-core-vault,taisui-deep-hall,taisui-outer-square,wankui-corridor;b-:taisui-fire-pool;3-:taisui-puppet-core,time-crystal-vault;01:taisui-puppet-hall,temple-18-top',
+  'w-xianjie-tianting': '26:time-source-sea;55:zhan-sancorpses-altar;65:jiuyuan-locksky-hub,tianting-daoist-array;01:baiyun-daozu-palace,lingxiao-36-hall,tianting-supreme-hall,tianting-time-crystal-wall,xianyu-stargod-hall;7-:evil-corpse-terrace,good-corpse-terrace,lingxiao-step-1,lingxiao-step-2,nine-heaven-gangfeng-gate,self-corpse-terrace,tianting-daobing-arena,time-origin-finale,transcendence-terrace;0-:nantian-drill,tianting-thirtysixth-heaven,tianting-thirtythird-heaven,xianyu-no-law-corridor;6-:tianting-dao-arena;9-:tianting-final-battlefield',
+  'w-xianjie-zhongtu': '12:zhongtu-cloud-inn,zhongtu-golden-market,zhongtu-west-market;26:zhongtu-cloud-sea-terrace;33:miaofa-quiet-room,wuchang-vault;51:zhongtu-demon-subdue-hall;65:jiuyuan-outer-array,tianting-reception-terrace,zhenzong-array-eye;70:jiuyuan-gate,nantianmen-guard-pass;71:jiuyuan-star-terrace,zhongtu-star-observatory;3-:backmountain-escape-passage,xuantian-hulu-vault;01:chenruyan-office,gongshujiu-hall,jiuyuan-daozu-hall,liyuanjiu-hall,tianting-lingxiao-outer-hall,zhangtianping-forbidden-hall,zhongtu-ancestral-shrine,zhongtu-crane-pavilion,zhongtu-law-school,zhongtu-thunder-pavilion;7-:inspector-road,jiancha-envoy-office,suotian-terrace,waiguan-lecture-square,wuchang-sky-headquarters,xianyu-avenue,xuantian-gourd-vault,zhongtu-immortal-stage,zhongtu-treasure-auction;1-:jiuyuan-city,zhongtu-teleport-city;00:nantianmen-outer-steps,zhongtu-north-gate,zhongtu-south-gate;6-:zhongtu-daluo-stage',
+});
+
+Object.defineProperty(__exports, "REVIEWED_ZONES", { enumerable: true, get: () => REVIEWED_ZONES });
+Object.defineProperty(__exports, "ROOM_BIOMES", { enumerable: true, get: () => ROOM_BIOMES });
+};
+__defs["core/content/biome-types.js"] = function (__exports, __require) {
+// 地貌與前景地標的代號（圖形版場景用）。順序即資料檔的代碼，只能往後加。
+const BIOMES = Object.freeze(['sect', 'town', 'water', 'cave', 'grove', 'demon', 'altar', 'mountain', 'ice', 'steppe', 'void', 'volcano']);
+const FEATURES = Object.freeze(['gate', 'hall', 'market', 'cave', 'tree', 'altar', 'boat', 'tower', 'bridge', 'peak']);
+
+Object.defineProperty(__exports, "BIOMES", { enumerable: true, get: () => BIOMES });
+Object.defineProperty(__exports, "FEATURES", { enumerable: true, get: () => FEATURES });
+};
+__defs["core/content/shapes.js"] = function (__exports, __require) {
+// NPC 體型（圖形版剪影用）：human 人形／beast 走獸／bird 飛禽／serpent 蛇蛟／insect 蟲／golem 傀儡石像／spirit 靈體。
+// 原型可用 shape 欄位指定；沒有指定時由名稱判斷，非人形判不出來一律當走獸。
+const SHAPES = Object.freeze(['human', 'beast', 'bird', 'serpent', 'insect', 'golem', 'spirit']);
+
+const RULES = [
+  ['golem', /傀|石衛|鐵衛|冰衛|火衛|風衛|守衛|碑衛|魂衛|魔衛|塔守關|禽衛|器靈|陣靈/],
+  ['serpent', /蛇|蟒|蛟|龍|鰻|蜈蚣|魔蚯/],
+  ['bird', /雀|鷹|鵬|鳥|雕|禽|鳳|蝠|鶴|梟/],
+  ['insect', /蜂|蟲|蛛|蠍|蟻|蝶|蚣|蟹/],
+  ['beast', /狼|熊|豹|虎|兔|鼬|猴|猿|獸|豬|犬|鼠|狐|蜥|鱷|龜|蟾|猊|麒麟|獅|舟|蚌|山魈/],
+  ['human', /匪|修|將|卒|徒|騎|聖祖|始祖|鬼將|刺客|統領|先鋒|海尊|妖尊|羅剎|屍|護衛|使者|引魂使|魔僕|妖王|小妖/],
+  ['spirit', /靈|魂|影|煞|精|怨|魅|霧|魔|妖/],
+];
+
+function shapeOf(npc) {
+  const p = npc?.proto || npc;
+  if (!p) return 'human';
+  if (SHAPES.includes(p.shape)) return p.shape;
+  const flags = Array.isArray(p.flags) ? p.flags : [];
+  if (npc?.isPlayer || (p.gender && p.gender !== 'none' && !flags.includes('animal') && !flags.includes('machine'))) return 'human';
+  const name = String(p.name || '');
+  return RULES.find(([, re]) => re.test(name))?.[0] || (flags.includes('machine') ? 'golem' : 'beast');
+}
+
+Object.defineProperty(__exports, "SHAPES", { enumerable: true, get: () => SHAPES });
+Object.defineProperty(__exports, "shapeOf", { enumerable: true, get: () => shapeOf });
 };
 __defs["core/daemons/sanjie-errands.js"] = function (__exports, __require) {
 // v134 純凡人三界（人界／靈界／仙界）押鏢商隊（escort）與執法緝捕令（track）系統。
@@ -80764,7 +80742,7 @@ __exports.default = [
     // 網頁客戶端要求重送面板資料；不產生文字輸出
     name: 'ui', free: true, hidden: true, help: '（網頁客戶端內部使用）',
     fn(me, arg, w) {
-      const panel = ['inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'shop', 'map'].includes(arg) ? arg : null;
+      const panel = ['inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'pocket', 'cultivate', 'wuchang', 'shop', 'map', ...Object.keys(w.extraPanels || {})].includes(arg) ? arg : null;
       w.d.ui.push(me, panel, true);
     },
   },
@@ -81488,6 +81466,571 @@ __exports.default = [
 
 
 };
+__defs["web/save-transfer-fanren.js"] = function (__exports, __require) {
+// 單機版 JSON 存檔匯出／匯入的純函式（不碰 DOM、不碰 localStorage，Node 也可測試）。
+// 由 web/local.js 呼叫；多人的 WebSocket 版完全不會載入這個模組的寫入邏輯。
+//
+// 封裝格式：
+// {
+//   app: 'fanren-mud', kind: 'single-player-save', version: 1, exportedAt: ISO,
+//   payload: { prefix: 'fanren-mud:', entries: { 'fanren-mud:p:<id>': '<JSON 字串>', 'fanren-mud:state': '<JSON 字串>', ... }, counts: {...} },
+//   checksum: '<FNV-1a 32-bit hex>'
+// }
+// entries 的值維持 localStorage 原本的字串內容，因此可以完整還原；checksum 對 payload 的穩定序列化計算。
+
+const SAVE_KIND = 'single-player-save';
+const SAVE_VERSION = 1;
+
+// 各版本（文字版、圖形版）用自己的 app 名稱與命名空間，格式與檢查完全相同。
+function makeSaveTransfer(SAVE_APP, SAVE_PREFIX) {
+  // localStorage 中屬於「存檔」的鍵：角色、世界狀態、上次登入角色。
+  // fanren-mud:ui:*（字級／面板等偏好）與 fanren-mud:probe 不匯出，也不在匯入時被清掉。
+  function isManagedSaveKey(key) {
+    const k = String(key || '');
+    return k === `${SAVE_PREFIX}state` || k === `${SAVE_PREFIX}last` || k.startsWith(`${SAVE_PREFIX}p:`);
+  }
+
+  function isPlayerSaveKey(key) {
+    return String(key || '').startsWith(`${SAVE_PREFIX}p:`);
+  }
+
+  // 穩定的 JSON 序列化（物件鍵排序），讓同一份 payload 在不同環境算出相同 checksum。
+  function stableStringify(value) {
+    if (value === null || typeof value !== 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) return `[${value.map((v) => stableStringify(v)).join(',')}]`;
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(value[k])}`).join(',')}}`;
+  }
+
+  // FNV-1a 32-bit：純 JS、瀏覽器與 Node 都可用，足够做存檔完整性／誤改偵測（不是密碼學簽章）。
+  function fnv1a(text) {
+    const s = String(text);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  function checksumOf(payload) {
+    return fnv1a(stableStringify(payload));
+  }
+
+  // 接受 localStorage 的 entries map（key -> 字串），也接受實作 getItem(key) 的 Storage-like 物件。
+  function readRawEntries(input) {
+    if (input && typeof input.getItem === 'function' && !Array.isArray(input)) {
+      const raw = {};
+      if (typeof input.length === 'number') {
+        for (let i = 0; i < input.length; i++) {
+          const k = input.key(i);
+          if (typeof k === 'string') raw[k] = input.getItem(k);
+        }
+      } else {
+        // 只有 getItem 的簡易 storage：用已知前綴逐一嘗試不太可行；要求呼叫端傳 entries map。
+        throw new Error('Storage-like 物件需要可列舉的 key()/length，或請直接傳 entries 物件。');
+      }
+      return raw;
+    }
+    return input && typeof input === 'object' ? input : {};
+  }
+
+  function collectSaveEntries(input) {
+    const raw = readRawEntries(input);
+    const entries = {};
+    const keys = Object.keys(raw).filter((k) => isManagedSaveKey(k)).sort();
+    for (const k of keys) {
+      const v = raw[k];
+      if (typeof v === 'string') entries[k] = v;
+      else if (v !== undefined && v !== null) entries[k] = JSON.stringify(v);
+    }
+    return entries;
+  }
+
+  function validateRawEntries(entries, prefix = SAVE_PREFIX) {
+    if (!entries || typeof entries !== 'object' || Array.isArray(entries)) throw new Error('存檔的 entries 必須是物件。');
+    const players = [];
+    for (const [key, value] of Object.entries(entries)) {
+      if (!isManagedSaveKey(key)) throw new Error(`存檔含不支援的鍵：${key}`);
+      if (typeof value !== 'string') throw new Error(`存檔鍵 ${key} 的值必須是字串。`);
+      if (isPlayerSaveKey(key)) {
+        const localId = key.slice(`${prefix}p:`.length);
+        if (!localId) throw new Error('角色存檔鍵缺少角色 id。');
+        let data;
+        try { data = JSON.parse(value); } catch { throw new Error(`角色存檔 ${key} 不是合法 JSON。`); }
+        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(`角色存檔 ${key} 格式錯誤。`);
+        if (typeof data.name !== 'string' || !data.name.trim()) throw new Error(`角色存檔 ${localId} 缺少名字。`);
+        if (data.id !== undefined && String(data.id) !== localId) throw new Error(`角色存檔 ${localId} 的 id 不一致。`);
+        players.push(localId);
+      } else if (key === `${prefix}state`) {
+        let state;
+        try { state = JSON.parse(value); } catch { throw new Error('世界狀態 state 不是合法 JSON。'); }
+        if (!state || typeof state !== 'object' || Array.isArray(state)) throw new Error('世界狀態 state 格式錯誤。');
+      }
+    }
+    if (!players.length) throw new Error('存檔中沒有任何角色，無法匯入。');
+    // last 可能排在 p: 之前（鍵排序），所以等所有角色收集完再檢查。
+    if (entries[`${prefix}last`] !== undefined) {
+      const last = entries[`${prefix}last`];
+      // BrowserStorage 的 last 直接存角色 id 字串（不是 JSON 編碼字串），維持原樣。
+      if (typeof last !== 'string') throw new Error('last 必須是字串。');
+      if (last && !players.includes(last)) throw new Error(`last 指向不存在的角色：${last}`);
+    }
+    return { players, counts: { players: players.length, hasState: entries[`${prefix}state`] !== undefined } };
+  }
+
+  // 從 localStorage entries 建立可下載的存檔物件；沒有角色時丟錯（不產生空包）。
+  function buildSavePackage(input, { now = new Date(), prefix = SAVE_PREFIX } = {}) {
+    const entries = collectSaveEntries(input);
+    if (prefix !== SAVE_PREFIX) throw new Error(`不支援的存檔前綴：${prefix}`);
+    const meta = validateRawEntries(entries, prefix);
+    const payload = {
+      prefix,
+      entries,
+      counts: { players: meta.players.length, hasState: entries[`${prefix}state`] !== undefined },
+    };
+    return {
+      app: SAVE_APP,
+      kind: SAVE_KIND,
+      version: SAVE_VERSION,
+      exportedAt: new Date(now).toISOString(),
+      payload,
+      checksum: checksumOf(payload),
+    };
+  }
+
+  function serializeSavePackage(pkg) {
+    return JSON.stringify(pkg, null, 2);
+  }
+
+  function buildSaveJson(input, opts = {}) {
+    return serializeSavePackage(buildSavePackage(input, opts));
+  }
+
+  // 不丟錯的驗證；回傳 { ok, error?, package?, players?, counts? }。
+  function validateSavePackage(input) {
+    try {
+      let pkg = input;
+      if (typeof input === 'string') {
+        try { pkg = JSON.parse(input); } catch { throw new Error('不是合法的 JSON 檔。'); }
+      }
+      if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) throw new Error('存檔格式不是物件。');
+      if (pkg.app !== SAVE_APP) throw new Error(`不是 ${SAVE_APP} 的存檔（app 不符）。`);
+      if (pkg.kind !== SAVE_KIND) throw new Error('這不是單機版 JSON 存檔（kind 不符）。');
+      if (pkg.version !== SAVE_VERSION) throw new Error(`不支援的存檔版本：${pkg.version}（目前支援 ${SAVE_VERSION}）。`);
+      if (!pkg.payload || typeof pkg.payload !== 'object' || Array.isArray(pkg.payload)) throw new Error('存檔缺少 payload。');
+      if (pkg.payload.prefix !== SAVE_PREFIX) throw new Error('存檔前綴不符，拒絕匯入。');
+      if (typeof pkg.checksum !== 'string' || !/^[0-9a-f]{8}$/.test(pkg.checksum)) throw new Error('存檔缺少有效的 checksum。');
+      if (pkg.checksum !== checksumOf(pkg.payload)) throw new Error('存檔校驗碼不符，資料可能已損壞或被修改。');
+      const meta = validateRawEntries(pkg.payload.entries, SAVE_PREFIX);
+      return { ok: true, package: pkg, players: meta.players, counts: meta.counts };
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }
+
+  function parseSavePackage(input) {
+    const r = validateSavePackage(input);
+    if (!r.ok) throw new Error(r.error);
+    return r.package;
+  }
+
+  // 純函式還原：不修改 currentEntries；先把封包完整驗證完才建立新 map。
+  // 只替換受管理的角色／state／last，保留 fanren-mud:ui:*、probe 等非存檔鍵。
+  function mergeSaveEntries(currentEntries, input) {
+    const pkg = parseSavePackage(input);
+    const current = currentEntries && typeof currentEntries === 'object' ? currentEntries : {};
+    const next = {};
+    for (const [k, v] of Object.entries(current)) {
+      if (isManagedSaveKey(k)) continue;
+      next[k] = v;
+    }
+    for (const [k, v] of Object.entries(pkg.payload.entries)) next[k] = v;
+    return next;
+  }
+
+  // 方便測試／呼叫端：回傳新 entries 與封包資訊，絕不直接動 currentEntries。
+  function importSaveEntries(currentEntries, input) {
+    const pkg = parseSavePackage(input);
+    const entries = mergeSaveEntries(currentEntries, pkg);
+    return { entries, package: pkg, players: Object.keys(pkg.payload.entries).filter(isPlayerSaveKey).map((k) => k.slice(`${SAVE_PREFIX}p:`.length)) };
+  }
+
+  return { SAVE_APP, SAVE_PREFIX, isManagedSaveKey, isPlayerSaveKey, stableStringify, fnv1a, checksumOf, collectSaveEntries, buildSavePackage, serializeSavePackage, buildSaveJson, validateSavePackage, parseSavePackage, mergeSaveEntries, importSaveEntries };
+}
+
+const SAVE_APP = 'fanren-mud';
+const SAVE_PREFIX = 'fanren-mud:';
+const own = makeSaveTransfer(SAVE_APP, SAVE_PREFIX);
+const isManagedSaveKey = own.isManagedSaveKey;
+const isPlayerSaveKey = own.isPlayerSaveKey;
+const stableStringify = own.stableStringify;
+const fnv1a = own.fnv1a;
+const checksumOf = own.checksumOf;
+const collectSaveEntries = own.collectSaveEntries;
+const buildSavePackage = own.buildSavePackage;
+const serializeSavePackage = own.serializeSavePackage;
+const buildSaveJson = own.buildSaveJson;
+const validateSavePackage = own.validateSavePackage;
+const parseSavePackage = own.parseSavePackage;
+const mergeSaveEntries = own.mergeSaveEntries;
+const importSaveEntries = own.importSaveEntries;
+
+Object.defineProperty(__exports, "SAVE_KIND", { enumerable: true, get: () => SAVE_KIND });
+Object.defineProperty(__exports, "SAVE_VERSION", { enumerable: true, get: () => SAVE_VERSION });
+Object.defineProperty(__exports, "makeSaveTransfer", { enumerable: true, get: () => makeSaveTransfer });
+Object.defineProperty(__exports, "SAVE_APP", { enumerable: true, get: () => SAVE_APP });
+Object.defineProperty(__exports, "SAVE_PREFIX", { enumerable: true, get: () => SAVE_PREFIX });
+Object.defineProperty(__exports, "isManagedSaveKey", { enumerable: true, get: () => isManagedSaveKey });
+Object.defineProperty(__exports, "isPlayerSaveKey", { enumerable: true, get: () => isPlayerSaveKey });
+Object.defineProperty(__exports, "stableStringify", { enumerable: true, get: () => stableStringify });
+Object.defineProperty(__exports, "fnv1a", { enumerable: true, get: () => fnv1a });
+Object.defineProperty(__exports, "checksumOf", { enumerable: true, get: () => checksumOf });
+Object.defineProperty(__exports, "collectSaveEntries", { enumerable: true, get: () => collectSaveEntries });
+Object.defineProperty(__exports, "buildSavePackage", { enumerable: true, get: () => buildSavePackage });
+Object.defineProperty(__exports, "serializeSavePackage", { enumerable: true, get: () => serializeSavePackage });
+Object.defineProperty(__exports, "buildSaveJson", { enumerable: true, get: () => buildSaveJson });
+Object.defineProperty(__exports, "validateSavePackage", { enumerable: true, get: () => validateSavePackage });
+Object.defineProperty(__exports, "parseSavePackage", { enumerable: true, get: () => parseSavePackage });
+Object.defineProperty(__exports, "mergeSaveEntries", { enumerable: true, get: () => mergeSaveEntries });
+Object.defineProperty(__exports, "importSaveEntries", { enumerable: true, get: () => importSaveEntries });
+};
+__defs["web/local-api.js"] = function (__exports, __require) {
+// 瀏覽器單機版共用的啟動與存檔介面：文字版與圖形版各自傳入世界、命名空間與連線選項。
+// 回傳值掛在 window.FANREN_LOCAL，由 client.js 與 fanren-login.js 使用。
+const { Session } = __require("core/session.js");
+const { MemoryStorage } = __require("core/storage-memory.js");
+const { makeSaveTransfer } = __require("web/save-transfer-fanren.js");
+const { createSaveGuard, SaveError } = __require("web/save-guard.js");
+const { createOwnership, showSaveError } = __require("web/save-ui.js");
+
+// createWorld／restoreState：世界入口；app、prefix：存檔名稱與命名空間；
+// connOptions：額外的連線旗標（圖形版 { gfx: true }）；onWorld(world)：世界建立後；
+// adaptImport(json, 目前存檔) ：把其他版本的存檔轉成本版封包，不需轉換時回傳 null。
+function createLocalApi({ createWorld, restoreState, app, prefix, connOptions = {}, onWorld = null, adaptImport = null }) {
+  const PREFIX = prefix;
+  const {
+    buildSavePackage, serializeSavePackage, buildSaveJson, parseSavePackage, mergeSaveEntries, isManagedSaveKey, isPlayerSaveKey,
+  } = makeSaveTransfer(app, prefix);
+
+
+  function hasLocalStorage() {
+    try {
+      const k = PREFIX + 'probe';
+      localStorage.setItem(k, '1');
+      localStorage.removeItem(k);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  const guard = hasLocalStorage() ? createSaveGuard({ store: localStorage, prefix: PREFIX }) : null;
+
+  class BrowserStorage extends MemoryStorage {
+    constructor() {
+      super({ passwordless: true });
+      this.persistent = !!guard;
+      this.frozen = false; // 匯入或還原後等待重新載入：舊世界不得再寫回去
+      this.onSave = null; // (error|null) => void
+    }
+
+    guarded(fn) {
+      if (this.frozen) return;
+      try {
+        fn();
+        this.onSave?.(null);
+      } catch (e) {
+        this.onSave?.(e);
+        throw e;
+      }
+    }
+
+    async loadPlayer(id) {
+      if (!this.persistent) return super.loadPlayer(id);
+      return guard.load(id);
+    }
+
+    async savePlayer(id, data) {
+      if (!this.persistent) return super.savePlayer(id, data);
+      this.guarded(() => {
+        guard.save(id, data);
+        guard.write(`${PREFIX}last`, id);
+      });
+    }
+
+    async loadState() {
+      if (!this.persistent) return super.loadState();
+      try {
+        return JSON.parse(localStorage.getItem(`${PREFIX}state`) || 'null');
+      } catch {
+        return null; // 世界狀態可重建；角色存檔另外處理
+      }
+    }
+
+    async saveState(obj) {
+      if (!this.persistent) return super.saveState(obj);
+      this.guarded(() => guard.write(`${PREFIX}state`, JSON.stringify(obj)));
+    }
+
+    lastId() {
+      return this.persistent ? localStorage.getItem(`${PREFIX}last`) : null;
+    }
+  }
+
+  // ---------- 單機 JSON 存檔匯出／匯入 ----------
+  // 純格式／校驗邏輯在 web/save-transfer-fanren.js；命名空間 fanren-mud: 與原版存檔完全分離。
+  // 寫入前一定先完成 parseSavePackage（格式、角色 JSON、state JSON、checksum）驗證；
+  // 驗證失敗時不呼叫任何 localStorage.setItem/removeItem，既有存檔完整保留。
+
+  function snapshotManagedEntries() {
+    if (!hasLocalStorage()) return {};
+    const entries = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (typeof k === 'string' && isManagedSaveKey(k)) entries[k] = localStorage.getItem(k);
+      }
+    } catch {
+      return {};
+    }
+    return entries;
+  }
+
+  function writeManagedEntries(nextManaged) {
+    const before = snapshotManagedEntries();
+    try {
+      for (const k of Object.keys(before)) {
+        if (!Object.prototype.hasOwnProperty.call(nextManaged, k)) localStorage.removeItem(k);
+      }
+      for (const [k, v] of Object.entries(nextManaged)) {
+        if (typeof v === 'string') localStorage.setItem(k, v);
+      }
+    } catch (e) {
+      // localStorage 寫入中途失敗（配額／隱私模式）：盡力還原到匯入前的快照。
+      try {
+        for (const k of Object.keys(snapshotManagedEntries())) {
+          if (!Object.prototype.hasOwnProperty.call(before, k)) localStorage.removeItem(k);
+        }
+        for (const [k, v] of Object.entries(before)) localStorage.setItem(k, v);
+      } catch {}
+      throw new Error('無法寫入 localStorage，已保留原本存檔。');
+    }
+  }
+
+  // 同步匯出目前 localStorage 內的存檔為封包物件；沒有角色或 localStorage 不可用時丟錯（不產生空包）。
+  function exportSave() {
+    if (!hasLocalStorage()) throw new Error('此瀏覽器不允許 localStorage，無法匯出存檔。');
+    return buildSavePackage(snapshotManagedEntries(), { now: new Date() });
+  }
+
+  function exportSaveJson() {
+    return serializeSavePackage(exportSave());
+  }
+
+  // 同步匯入：驗證失敗（格式／checksum／角色 JSON）直接 throw，且不會改動既有存檔。
+  // 驗證成功才覆寫角色、state、last；fanren-mud:ui:* 等偏好鍵不受影響。
+  function importSave(json, { reload = true } = {}) {
+    if (!hasLocalStorage()) throw new Error('此瀏覽器不允許 localStorage，無法匯入存檔。');
+    guard.assertOwner();
+    const pkg = parseSavePackage(adaptImport?.(json, snapshotManagedEntries()) ?? json); // ← 先完整驗證；這裡丟錯時尚未寫入任何東西
+    const current = snapshotManagedEntries();
+    const next = mergeSaveEntries(current, pkg);
+    // 若封包沒有 last（例如手動整理過的存檔），以第一個角色作為上次登入角色。
+    if (!next[`${PREFIX}last`]) {
+      const first = Object.keys(next).filter(isPlayerSaveKey).sort()[0];
+      if (first) next[`${PREFIX}last`] = first.slice(`${PREFIX}p:`.length);
+    }
+    writeManagedEntries(next);
+    if (world) world.storage.frozen = true; // 目前線上的角色不得在重新載入前覆寫剛匯入的存檔
+    const result = {
+      ok: true,
+      exportedAt: pkg.exportedAt,
+      players: Object.keys(next).filter(isPlayerSaveKey).map((k) => k.slice(`${PREFIX}p:`.length)),
+      last: next[`${PREFIX}last`] || null,
+    };
+    if (reload && typeof window !== 'undefined' && typeof window.location?.reload === 'function') window.location.reload();
+    return result;
+  }
+
+  const importSaveJson = importSave;
+
+  function triggerDownload(filename, text) {
+    const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // UI 按鈕入口：先 flush 目前世界，再下載 .json。
+  // live：儲存空間已滿時改用記憶體中的最新角色資料，不依賴寫入成功。
+  async function downloadSaveFile({ live = false } = {}) {
+    if (world) await world.saveAll().catch(() => {});
+    let json;
+    if (live && world) {
+      const entries = snapshotManagedEntries();
+      for (const p of world.players.values()) entries[`${PREFIX}p:${p.id}`] = JSON.stringify(p.toJSON());
+      json = buildSaveJson(entries, { now: new Date() });
+    } else json = exportSaveJson();
+    const d = new Date();
+    const p2 = (n) => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+    triggerDownload(`${app}-save-${stamp}.json`, json);
+    return json;
+  }
+
+  let world = null;
+  let ready = null;
+  const ownership = createOwnership(guard, () => world);
+
+  // v2.2：保留帳號的角色重置。僅在目前瀏覽器已登入角色時使用；同一個 p 物件原地還原，
+  // BrowserStorage.savePlayer 會覆寫同一個 fanren-mud:p:<id>，不更動 fanren-mud:ui:* 或其他角色槽。
+  function onlineResetPlayer() {
+    if (!world) return null;
+    for (const p of world.players.values()) if (p?.session && p.isPlayer) return p;
+    return null;
+  }
+
+  function resetInfo() {
+    const p = onlineResetPlayer();
+    if (!p) return { ok: false, error: '請先登入要重置的角色。' };
+    return { ok: true, ...world.d.lingjie.resetAccountInfo(p) };
+  }
+
+  // 登入畫面的「續行仙途」存檔橫幅：以已 boot 的世界把房間 id 換成房名；世界尚未就緒時回空字串。
+  // v124：boot 後若人界／仙界房間尚未掛載，依 id 前綴即時補掛（冪等）再查，避免人界／仙界角色顯示空白房名。
+  function roomName(id) {
+    try {
+      if (!world || !id) return '';
+      let room = world.room?.(id);
+      if (!room) {
+        const s = String(id);
+        if (s.startsWith('w-renjie-')) world.d.lingjie?.installRenjie?.();
+        else if (s.startsWith('w-xianjie-')) world.d.lingjie?.installXianjie?.();
+        else if (s.startsWith('w-lingjie-')) world.d.lingjie?.install?.();
+        room = world.room?.(id);
+      }
+      return room?.name || '';
+    } catch {
+      return '';
+    }
+  }
+
+  async function resetAccount(options = {}) {
+    await boot();
+    const p = onlineResetPlayer();
+    if (!p) throw new Error('請先登入要重置的角色；重置只會覆寫這個帳號的存檔槽。');
+    let origin = 'original', root = '';
+    if (typeof options === 'string') {
+      const parts = options.trim().split(/\s+/).filter(Boolean);
+      origin = parts[0] || 'original'; root = parts[1] || '';
+    } else if (options && typeof options === 'object') {
+      origin = options.origin || 'original'; root = options.root || '';
+    }
+    const res = await world.d.lingjie.performAccountReset(p, { origin, root, quiet: true });
+    if (!res.ok) throw new Error(res.error || '角色重置失敗');
+    p.tell(res.message);
+    // performAccountReset 已寫回同槽；再寫一次確保 UI 推送後的最終氣血、座標與背包一致。
+    await world.d.login.save(p);
+    try { world.d.ui?.push?.(p, null, true); } catch { /* UI 選配 */ }
+    return res;
+  }
+
+  function inspectSave(id) {
+    if (!guard) return { state: 'missing', backups: [] };
+    return { state: guard.inspect(id).state, backups: guard.backups(id).map((b) => ({ key: b.key, at: b.at })) };
+  }
+
+  function restoreBackup(id, key = null) {
+    return guard ? guard.restoreBackup(id, key) : { ok: false, error: '此瀏覽器不允許儲存。' };
+  }
+
+  function downloadRawSave(id) {
+    const raw = guard?.inspect(id).raw;
+    if (!raw) throw new SaveError('MISSING', '沒有可下載的原始資料。');
+    triggerDownload(`${app}-raw-${id}.txt`, raw);
+  }
+
+  function boot() {
+    if (ready) return ready;
+    ready = ownership.claim().then(startWorld);
+    return ready;
+  }
+
+  function startWorld() {
+    const storage = new BrowserStorage();
+    storage.onSave = (e) => showSaveError(e, () => downloadSaveFile({ live: true }));
+    world = createWorld({ storage, config: { lingchaoEveryMin: 60, lingchaoLastMin: 10 }, logger: (...a) => console.warn(`[${app}]`, ...a) });
+    onWorld?.(world);
+    return restoreState(world).then(() => {
+      if (ownership.lost) return;
+      world.start();
+      const save = () => { if (!ownership.lost) world.saveAll().catch(() => {}); };
+      ownership.watch();
+      window.addEventListener('beforeunload', save);
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && save());
+    });
+  }
+
+  function connect(onMessage) {
+    const conn = {
+      cols: 80,
+      panels: true,
+      ...connOptions,
+      send: (text) => onMessage({ t: 'out', text }),
+      data: (t, d) => onMessage({ t, d }),
+      echo: (on) => onMessage({ t: 'echo', on }),
+      close() {},
+    };
+    let session = null;
+    const queue = [];
+    boot().then(() => {
+      session = new Session(world, conn);
+      session.start();
+      const last = world.storage.lastId();
+      if (last) conn.send(`{CYN}（單機模式：資料存在這個瀏覽器裡。上次的角色代號是 ${last}，直接登入即可繼續。若這是別台裝置的存檔，可在登入頁用「匯入存檔」還原。）{NOR}\n`);
+      else if (!world.storage.persistent) conn.send('{HIR}（這個瀏覽器不允許 localStorage，關掉頁面後進度不會保留。）{NOR}\n');
+      for (const t of queue.splice(0)) session.input(t);
+    });
+    return {
+      send(text) {
+        if (session) session.input(text);
+        else queue.push(text);
+      },
+      resize(cols) {
+        if (cols >= 20 && cols <= 400) conn.cols = Math.floor(cols);
+      },
+    };
+  }
+
+  return {
+    prefix,
+    connect,
+    // 登入舞台的「續行仙途」存檔橫幅：世界已 boot 時把房間 id 換成房名。
+    roomName,
+    // 存檔匯出／匯入：按鈕、 console 或自動化測試都可直接呼叫。
+    exportSave,
+    exportSaveJson,
+    importSave,
+    importSaveJson,
+    downloadSaveFile,
+    exportSaveFile: downloadSaveFile,
+    resetInfo,
+    resetAccount,
+    inspectSave,
+    restoreBackup,
+    downloadRawSave,
+  };
+}
+
+Object.defineProperty(__exports, "createLocalApi", { enumerable: true, get: () => createLocalApi });
+};
 __defs["core/storage-memory.js"] = function (__exports, __require) {
 // 記憶體存檔（測試用，也是單機版 localStorage 存檔的基底）。passwordless 時不驗證密碼。
 
@@ -81526,214 +82069,6 @@ class MemoryStorage {
 }
 
 Object.defineProperty(__exports, "MemoryStorage", { enumerable: true, get: () => MemoryStorage });
-};
-__defs["web/save-transfer-fanren.js"] = function (__exports, __require) {
-// 單機版 JSON 存檔匯出／匯入的純函式（不碰 DOM、不碰 localStorage，Node 也可測試）。
-// 由 web/local.js 呼叫；多人的 WebSocket 版完全不會載入這個模組的寫入邏輯。
-//
-// 封裝格式：
-// {
-//   app: 'fanren-mud', kind: 'single-player-save', version: 1, exportedAt: ISO,
-//   payload: { prefix: 'fanren-mud:', entries: { 'fanren-mud:p:<id>': '<JSON 字串>', 'fanren-mud:state': '<JSON 字串>', ... }, counts: {...} },
-//   checksum: '<FNV-1a 32-bit hex>'
-// }
-// entries 的值維持 localStorage 原本的字串內容，因此可以完整還原；checksum 對 payload 的穩定序列化計算。
-
-const SAVE_APP = 'fanren-mud';
-const SAVE_KIND = 'single-player-save';
-const SAVE_VERSION = 1;
-const SAVE_PREFIX = 'fanren-mud:';
-
-// localStorage 中屬於「存檔」的鍵：角色、世界狀態、上次登入角色。
-// fanren-mud:ui:*（字級／面板等偏好）與 fanren-mud:probe 不匯出，也不在匯入時被清掉。
-function isManagedSaveKey(key) {
-  const k = String(key || '');
-  return k === `${SAVE_PREFIX}state` || k === `${SAVE_PREFIX}last` || k.startsWith(`${SAVE_PREFIX}p:`);
-}
-
-function isPlayerSaveKey(key) {
-  return String(key || '').startsWith(`${SAVE_PREFIX}p:`);
-}
-
-// 穩定的 JSON 序列化（物件鍵排序），讓同一份 payload 在不同環境算出相同 checksum。
-function stableStringify(value) {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map((v) => stableStringify(v)).join(',')}]`;
-  const keys = Object.keys(value).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(value[k])}`).join(',')}}`;
-}
-
-// FNV-1a 32-bit：純 JS、瀏覽器與 Node 都可用，足够做存檔完整性／誤改偵測（不是密碼學簽章）。
-function fnv1a(text) {
-  const s = String(text);
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, '0');
-}
-
-function checksumOf(payload) {
-  return fnv1a(stableStringify(payload));
-}
-
-// 接受 localStorage 的 entries map（key -> 字串），也接受實作 getItem(key) 的 Storage-like 物件。
-function readRawEntries(input) {
-  if (input && typeof input.getItem === 'function' && !Array.isArray(input)) {
-    const raw = {};
-    if (typeof input.length === 'number') {
-      for (let i = 0; i < input.length; i++) {
-        const k = input.key(i);
-        if (typeof k === 'string') raw[k] = input.getItem(k);
-      }
-    } else {
-      // 只有 getItem 的簡易 storage：用已知前綴逐一嘗試不太可行；要求呼叫端傳 entries map。
-      throw new Error('Storage-like 物件需要可列舉的 key()/length，或請直接傳 entries 物件。');
-    }
-    return raw;
-  }
-  return input && typeof input === 'object' ? input : {};
-}
-
-function collectSaveEntries(input) {
-  const raw = readRawEntries(input);
-  const entries = {};
-  const keys = Object.keys(raw).filter((k) => isManagedSaveKey(k)).sort();
-  for (const k of keys) {
-    const v = raw[k];
-    if (typeof v === 'string') entries[k] = v;
-    else if (v !== undefined && v !== null) entries[k] = JSON.stringify(v);
-  }
-  return entries;
-}
-
-function validateRawEntries(entries, prefix = SAVE_PREFIX) {
-  if (!entries || typeof entries !== 'object' || Array.isArray(entries)) throw new Error('存檔的 entries 必須是物件。');
-  const players = [];
-  for (const [key, value] of Object.entries(entries)) {
-    if (!isManagedSaveKey(key)) throw new Error(`存檔含不支援的鍵：${key}`);
-    if (typeof value !== 'string') throw new Error(`存檔鍵 ${key} 的值必須是字串。`);
-    if (isPlayerSaveKey(key)) {
-      const localId = key.slice(`${prefix}p:`.length);
-      if (!localId) throw new Error('角色存檔鍵缺少角色 id。');
-      let data;
-      try { data = JSON.parse(value); } catch { throw new Error(`角色存檔 ${key} 不是合法 JSON。`); }
-      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(`角色存檔 ${key} 格式錯誤。`);
-      if (typeof data.name !== 'string' || !data.name.trim()) throw new Error(`角色存檔 ${localId} 缺少名字。`);
-      if (data.id !== undefined && String(data.id) !== localId) throw new Error(`角色存檔 ${localId} 的 id 不一致。`);
-      players.push(localId);
-    } else if (key === `${prefix}state`) {
-      let state;
-      try { state = JSON.parse(value); } catch { throw new Error('世界狀態 state 不是合法 JSON。'); }
-      if (!state || typeof state !== 'object' || Array.isArray(state)) throw new Error('世界狀態 state 格式錯誤。');
-    }
-  }
-  if (!players.length) throw new Error('存檔中沒有任何角色，無法匯入。');
-  // last 可能排在 p: 之前（鍵排序），所以等所有角色收集完再檢查。
-  if (entries[`${prefix}last`] !== undefined) {
-    const last = entries[`${prefix}last`];
-    // BrowserStorage 的 last 直接存角色 id 字串（不是 JSON 編碼字串），維持原樣。
-    if (typeof last !== 'string') throw new Error('last 必須是字串。');
-    if (last && !players.includes(last)) throw new Error(`last 指向不存在的角色：${last}`);
-  }
-  return { players, counts: { players: players.length, hasState: entries[`${prefix}state`] !== undefined } };
-}
-
-// 從 localStorage entries 建立可下載的存檔物件；沒有角色時丟錯（不產生空包）。
-function buildSavePackage(input, { now = new Date(), prefix = SAVE_PREFIX } = {}) {
-  const entries = collectSaveEntries(input);
-  if (prefix !== SAVE_PREFIX) throw new Error(`不支援的存檔前綴：${prefix}`);
-  const meta = validateRawEntries(entries, prefix);
-  const payload = {
-    prefix,
-    entries,
-    counts: { players: meta.players.length, hasState: entries[`${prefix}state`] !== undefined },
-  };
-  return {
-    app: SAVE_APP,
-    kind: SAVE_KIND,
-    version: SAVE_VERSION,
-    exportedAt: new Date(now).toISOString(),
-    payload,
-    checksum: checksumOf(payload),
-  };
-}
-
-function serializeSavePackage(pkg) {
-  return JSON.stringify(pkg, null, 2);
-}
-
-function buildSaveJson(input, opts = {}) {
-  return serializeSavePackage(buildSavePackage(input, opts));
-}
-
-// 不丟錯的驗證；回傳 { ok, error?, package?, players?, counts? }。
-function validateSavePackage(input) {
-  try {
-    let pkg = input;
-    if (typeof input === 'string') {
-      try { pkg = JSON.parse(input); } catch { throw new Error('不是合法的 JSON 檔。'); }
-    }
-    if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) throw new Error('存檔格式不是物件。');
-    if (pkg.app !== SAVE_APP) throw new Error(`不是 ${SAVE_APP} 的存檔（app 不符）。`);
-    if (pkg.kind !== SAVE_KIND) throw new Error('這不是單機版 JSON 存檔（kind 不符）。');
-    if (pkg.version !== SAVE_VERSION) throw new Error(`不支援的存檔版本：${pkg.version}（目前支援 ${SAVE_VERSION}）。`);
-    if (!pkg.payload || typeof pkg.payload !== 'object' || Array.isArray(pkg.payload)) throw new Error('存檔缺少 payload。');
-    if (pkg.payload.prefix !== SAVE_PREFIX) throw new Error('存檔前綴不符，拒絕匯入。');
-    if (typeof pkg.checksum !== 'string' || !/^[0-9a-f]{8}$/.test(pkg.checksum)) throw new Error('存檔缺少有效的 checksum。');
-    if (pkg.checksum !== checksumOf(pkg.payload)) throw new Error('存檔校驗碼不符，資料可能已損壞或被修改。');
-    const meta = validateRawEntries(pkg.payload.entries, SAVE_PREFIX);
-    return { ok: true, package: pkg, players: meta.players, counts: meta.counts };
-  } catch (e) {
-    return { ok: false, error: e?.message || String(e) };
-  }
-}
-
-function parseSavePackage(input) {
-  const r = validateSavePackage(input);
-  if (!r.ok) throw new Error(r.error);
-  return r.package;
-}
-
-// 純函式還原：不修改 currentEntries；先把封包完整驗證完才建立新 map。
-// 只替換受管理的角色／state／last，保留 fanren-mud:ui:*、probe 等非存檔鍵。
-function mergeSaveEntries(currentEntries, input) {
-  const pkg = parseSavePackage(input);
-  const current = currentEntries && typeof currentEntries === 'object' ? currentEntries : {};
-  const next = {};
-  for (const [k, v] of Object.entries(current)) {
-    if (isManagedSaveKey(k)) continue;
-    next[k] = v;
-  }
-  for (const [k, v] of Object.entries(pkg.payload.entries)) next[k] = v;
-  return next;
-}
-
-// 方便測試／呼叫端：回傳新 entries 與封包資訊，絕不直接動 currentEntries。
-function importSaveEntries(currentEntries, input) {
-  const pkg = parseSavePackage(input);
-  const entries = mergeSaveEntries(currentEntries, pkg);
-  return { entries, package: pkg, players: Object.keys(pkg.payload.entries).filter(isPlayerSaveKey).map((k) => k.slice(`${SAVE_PREFIX}p:`.length)) };
-}
-
-Object.defineProperty(__exports, "SAVE_APP", { enumerable: true, get: () => SAVE_APP });
-Object.defineProperty(__exports, "SAVE_KIND", { enumerable: true, get: () => SAVE_KIND });
-Object.defineProperty(__exports, "SAVE_VERSION", { enumerable: true, get: () => SAVE_VERSION });
-Object.defineProperty(__exports, "SAVE_PREFIX", { enumerable: true, get: () => SAVE_PREFIX });
-Object.defineProperty(__exports, "isManagedSaveKey", { enumerable: true, get: () => isManagedSaveKey });
-Object.defineProperty(__exports, "isPlayerSaveKey", { enumerable: true, get: () => isPlayerSaveKey });
-Object.defineProperty(__exports, "stableStringify", { enumerable: true, get: () => stableStringify });
-Object.defineProperty(__exports, "fnv1a", { enumerable: true, get: () => fnv1a });
-Object.defineProperty(__exports, "checksumOf", { enumerable: true, get: () => checksumOf });
-Object.defineProperty(__exports, "collectSaveEntries", { enumerable: true, get: () => collectSaveEntries });
-Object.defineProperty(__exports, "buildSavePackage", { enumerable: true, get: () => buildSavePackage });
-Object.defineProperty(__exports, "serializeSavePackage", { enumerable: true, get: () => serializeSavePackage });
-Object.defineProperty(__exports, "buildSaveJson", { enumerable: true, get: () => buildSaveJson });
-Object.defineProperty(__exports, "validateSavePackage", { enumerable: true, get: () => validateSavePackage });
-Object.defineProperty(__exports, "parseSavePackage", { enumerable: true, get: () => parseSavePackage });
-Object.defineProperty(__exports, "mergeSaveEntries", { enumerable: true, get: () => mergeSaveEntries });
-Object.defineProperty(__exports, "importSaveEntries", { enumerable: true, get: () => importSaveEntries });
 };
 __defs["web/save-guard.js"] = function (__exports, __require) {
 // 單機存檔保護（瀏覽器版共用，不碰 DOM，Node 可測）：
@@ -82024,17 +82359,18 @@ __require("web/local-fanren.js");
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const isPhone = () => window.matchMedia('(max-width: 639px)').matches;
   const statusIsTab = () => window.matchMedia(STATUS_TAB_QUERY).matches;
+  const UI_NS = window.FANREN_LOCAL?.prefix || 'fanren-mud:';
   const store = {
     get(k) {
       try {
-        return localStorage.getItem(`fanren-mud:ui:${k}`);
+        return localStorage.getItem(`${UI_NS}ui:${k}`);
       } catch {
         return null;
       }
     },
     set(k, v) {
       try {
-        localStorage.setItem(`fanren-mud:ui:${k}`, v);
+        localStorage.setItem(`${UI_NS}ui:${k}`, v);
       } catch {}
     },
   };
@@ -82521,11 +82857,15 @@ __require("web/local-fanren.js");
       markReady();
       setMap(d || null);
     } else if (t === 'mode') onMode(d || {});
+    else if (extraTabs[t]) {
+      S[`x-${t}`] = d;
+      paint(t);
+    }
   }
 
   function onMessage(m) {
     if (!m) return;
-    if (m.t === 'out') return print(m.text);
+    if (m.t === 'out') return onTextOut && onTextOut(m.text) === false ? undefined : print(m.text);
     if (m.t === 'echo') {
       passwordMode = !m.on;
       input.type = passwordMode ? 'password' : 'text';
@@ -82534,10 +82874,34 @@ __require("web/local-fanren.js");
     // 面板畫壞了也不要影響文字輸出
     try {
       onData(m.t, m.d);
+      for (const fn of listeners) fn(m.t, m.d);
     } catch (err) {
       console.error('[fanren-mud] 處理資料失敗', m.t, err);
     }
   }
+
+  // ---------- 擴充介面（圖形版用）：收資料、加分頁、送指令 ----------
+  const listeners = [];
+  const extraTabs = {};
+  window.FANREN_CLIENT = {
+    h, send, act, openTab: (t) => openTab(t), requestData: (t) => requestData(t),
+    onData: (fn) => listeners.push(fn),
+    onText: (fn) => { onTextOut = fn; },
+    // render(資料, 面板元素) 回傳節點陣列；資料由世界的 extraPanels 提供
+    addTab({ id, label, render }) {
+      const b = h('button', { type: 'button', role: 'tab', class: 'tab sec', id: `tab-${id}`, 'data-tab': id, 'aria-controls': `tp-${id}`, 'aria-selected': 'false' }, label);
+      $('#tab-shop').before(b);
+      $('#tp-shop').before(h('section', { class: 'tp', id: `tp-${id}`, role: 'tabpanel', 'aria-labelledby': `tab-${id}`, hidden: true }));
+      TABS.push(id);
+      DATA_TABS.add(id);
+      extraTabs[id] = render;
+      applyTabs();
+    },
+    // 在輸出區上方放一塊畫面
+    mount: (el) => out.before(el),
+    print, toBottom, nearBottom,
+  };
+  let onTextOut = null;
 
   function setConn(on, text) {
     $('#conn').classList.toggle('on', on);
@@ -82697,6 +83061,7 @@ __require("web/local-fanren.js");
     else if (t === 'puppet') renderPuppet();
     else if (t === 'cultivate') renderCultivate();
     else if (t === 'wuchang') renderWuchang();
+    else if (extraTabs[t]) rerender(tabPanel(t), [extraTabs[t](S[`x-${t}`])]);
     else if (t === 'news') renderNews();
     else if (t === 'shop') renderShop();
     else if (t === 'map') {
@@ -84713,8 +85078,9 @@ __require("web/local-fanren.js");
   const api = window.FANREN_LOCAL || null;
   const reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
-  const SAVE_PREFIX = 'fanren-mud:p:';
-  const LAST_KEY = 'fanren-mud:last';
+  const NS = (api && api.prefix) || 'fanren-mud:';
+  const SAVE_PREFIX = `${NS}p:`;
+  const LAST_KEY = `${NS}last`;
   const ID_RE = /^[a-z]{3,12}$/;
   const NAME_RE = /^[\u4e00-\u9fff]{2,6}$/;
   const REALMS = [

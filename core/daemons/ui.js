@@ -1299,7 +1299,7 @@ export default {
     if (panel === 'wuchang') return this.wuchang(p);
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
-    return null;
+    return this.world.extraPanels?.[panel]?.(p) ?? null; // 擴充模組的面板
   },
 
   buildState(p) {
@@ -1325,7 +1325,7 @@ export default {
     const s = p?.session;
     if (!s || !s.conn.panels || !p.room()) return;
     s.panelSig ||= {};
-    for (const panel of only ? [only] : PANELS) {
+    for (const panel of only ? [only] : [...PANELS, ...Object.keys(this.world.extraPanels || {})]) {
       let data;
       try {
         data = this.build(p, panel);
