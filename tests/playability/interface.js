@@ -228,3 +228,20 @@ test('D-04 名字不同的人物沒有共用描述或空白描述', () => {
   assert.equal(groups.has(''), false);
   assert.deepEqual([...groups].filter(([, names]) => new Set(names).size > 1).map(([d]) => d).slice(0, 3), []);
 });
+
+test('M-02 出身點 5 步內與第一章路上沒有高出太多的主動怪；新手區沒有高等模擬修士；通用怪合乎區帶', async () => {
+  const L = await import('../../core/content/sanjie-levels.js');
+  const { RENJIE_MAINLINE } = await import('../../core/content/renjie-stories.js');
+  const w = makeWorld(PURE);
+  const aggressive = (roomId, limit) => (w.room(roomId).spawns || []).map((s) => w.protos.get(s.id))
+    .filter((p) => p && (p.flags || []).includes('aggressive') && !(p.flags || []).includes('boss') && p.level > limit).map((p) => `${p.name}L${p.level}@${roomId}`);
+  for (const [start, level] of L.ORIGINS) assert.deepEqual([...L.within(w, start, L.NOVICE_STEPS)].flatMap((id) => aggressive(id, level + 5)), [], start);
+  for (const to of RENJIE_MAINLINE[0].rooms) assert.deepEqual(aggressive(to, 11), []);
+  w.d.sim.all();
+  for (const id of w.noviceRooms) for (const l of w.room(id).livings()) assert.ok(!l.sim || l.level <= L.NOVICE_SIM_CAP, `${l.name} L${l.level} 在 ${id}`);
+  for (const id of ['w-renjie-yueguo/xuese-mist-beast', 'w-lingjie-lingzu/wood-spirit-butterfly']) {
+    const p = w.protos.get(id);
+    const [lo, hi] = L.zoneBand(id.split('/')[0]);
+    assert.ok(p.level >= lo * 0.8 && p.level <= hi * 1.2, `${id} L${p.level}`);
+  }
+});

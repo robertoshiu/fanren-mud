@@ -5,6 +5,7 @@
 // - 不會主動攻擊玩家；被玩家或其他 NPC 殺死都會公告；屍體裡身上的東西全部都在
 // 模擬玩家的決策與他們參與的戰鬥都用獨立的亂數（life 在 world.withRng 裡跑他們的回合），不影響世界亂數。
 
+import { NOVICE_SIM_CAP } from '../content/sanjie-levels.js';
 import { Npc } from '../entity.js';
 import { makeRng } from '../rng.js';
 import { pad } from '../text.js';
@@ -118,6 +119,11 @@ export default {
   },
 
   // 門派的活動範圍：這些區域裡所有不是清靜之地（safe）的房間，練功路線、城鎮、野外都會走到
+  // M-02：高等模擬修士不在新手區生成、遊走。
+  allowedRoom(room, level) {
+    return !this.world.noviceRooms?.has(room?.id) || (Number(level) || 0) <= NOVICE_SIM_CAP;
+  },
+
   region(sect) {
     return this.zonesOf(sect).flatMap((z) => this.world.zones.get(z)?.rooms || []).filter((r) => !r.has('safe'));
   },
@@ -296,7 +302,10 @@ export default {
   },
 
   spawn(sect, id, rooms = this.region(sect)) {
-    const open = (rooms || []).filter((r) => r && !r.has('safe'));
+    const planned = sect.members?.find((m) => `sim/${sect.id}-${m.key}` === id)?.level;
+    let open = (rooms || []).filter((r) => r && !r.has('safe') && this.allowedRoom(r, planned));
+    // 整個駐地都在新手區的高等修士，改到同區的其他房間。
+    if (!open.length) open = this.region(sect).filter((r) => this.allowedRoom(r, planned));
     if (!open.length) return null;
     const npc = this.world.clone(id);
     // v139：優先挑模擬玩家數量最少的房間（符合 ROOM_SIM_SOFT_CAP = 2 疏散）
@@ -472,7 +481,7 @@ export default {
     }
     if (plane && plane in this._driveCounts) this._driveCounts[plane]++;
     if (!this.inRegion(sect, room)) {
-      const inArea = this.region(sect);
+      const inArea = this.region(sect).filter((r) => this.allowedRoom(r, npc.level));
       const pool = inArea.length ? inArea : this.spawnRooms(sect);
       const back = pool.length ? this.rng.pick(pool) : null;
       if (back) this.world.d.move.moveLiving(npc, back, 'out', { silent: true });
@@ -513,7 +522,7 @@ export default {
   wander(npc, sect, room) {
     const opts = Object.entries(room.exits)
       .map(([dir, to]) => [dir, this.world.room(to)])
-      .filter(([, rm]) => rm && this.inRegion(sect, rm));
+      .filter(([, rm]) => rm && this.inRegion(sect, rm) && this.allowedRoom(rm, npc.level));
     if (!opts.length) return;
     // v139：優先挑低於軟上限 ROOM_SIM_SOFT_CAP 的鄰房
     const under = opts.filter(([, rm]) => rm.livings().filter((l) => l.sim && !l.dead).length < (this.ROOM_SIM_SOFT_CAP || 2));

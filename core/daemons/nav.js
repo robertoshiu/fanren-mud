@@ -498,7 +498,7 @@ export default {
         const S = w.d.service;
         const names = [...new Set(r.danger.map((id) => w.room(id)?.name))].slice(0, 4);
         const worst = Math.max(...r.danger.map((id) => S.dangerOf(id)));
-        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的等級 ${w.d.leveling?.shownLevel(me) ?? w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。{NOR}\n`);
+        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的等級 ${w.d.leveling?.shownLevel(me) ?? w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。${w.pureLingjie ? `替代做法：沒有安全的路線，可先 travel 練功提升到約 L${Math.max(1, worst - 4)} 再走，或先 ally 結盟。` : ''}{NOR}\n`);
       }
       me.travelAck = null;
     }

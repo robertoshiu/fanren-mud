@@ -2339,6 +2339,7 @@ const { applySanjieV134 } = __require("core/content/sanjie-v134-expand.js");
 const { installV139Sects } = __require("core/content/sanjie-v139-sects.js");
 const { applySanjieV141, setStock } = __require("core/content/sanjie-v141-shops.js");
 const { normalizeNpcDialogue } = __require("core/content/npc-dialogue.js");
+const { applySanjieLevels } = __require("core/content/sanjie-levels.js");
 const { applySanjiePetSources } = __require("core/content/sanjie-pet-sources.js");
 const { applySanjieProse, applyNpcProse } = __require("core/content/sanjie-prose.js");
 const { applySanjieGates } = __require("core/content/sanjie-gates.js");
@@ -2447,6 +2448,7 @@ function createWorld(opts = {}) {
   try { w.d.pocket?.installRooms?.(); } catch (e) { w.log('v139 隨身空間安裝失敗', e?.stack || e); }
   try { applySanjiePractice(w); } catch (e) { w.log('練功怪安裝失敗', e?.stack || e); }
   try { applySanjiePetSources(w); } catch (e) { w.log('靈寵用品來源安裝失敗', e?.stack || e); }
+  try { applySanjieLevels(w); } catch (e) { w.log('區域等級帶安裝失敗', e?.stack || e); }
   try { w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w); } catch (e) { w.log('v134 裝備同步失敗', e?.stack || e); }
   try { syncAllMasterBasicSkills(w); } catch (e) { w.log('師尊基本功同步失敗', e?.stack || e); }
   try { normalizeNpcDialogue(w); } catch (e) { w.log('NPC 對話正規化失敗', e?.stack || e); }
@@ -47841,7 +47843,7 @@ const RENJIE_WOMEN = Object.freeze([
   { id: 'leshangshi', name: '樂上師', title: '慕蘭草原聖女', level: 720, room: 'w-renjie-mulan/le-shangshi-tent', skill: '聖禽降神斬', passive: '草原／秘境探寶稀有度 +15%，雙修回藍 +20%', mul: 1.25, special: true, body: '聖禽靈脈', dualBonus: '法士高爆法傷＋全隊法抗 +20%；主角法力上限額外 +18%' },
   { id: 'meining', name: '梅凝', title: '落雲宗外門機緣', level: 380, room: 'w-renjie-mulan/meining-camp', skill: '鳳髓回元光', passive: '閉關打坐（meditate）修為轉化率常駐 +22%', mul: 1.4, special: true, body: '通玉鳳髓體', dualBonus: '每回合大額回藍；《顛鳳》最高雙修加乘（反哺 ×1.4）' },
   { id: 'chen-qiaoqian', name: '陳巧倩', title: '黃楓谷女修', level: 240, room: 'w-renjie-yueguo/xuese-qiaoqian-glade', skill: '青雲連環劍', passive: '初期資源採集與門派任務貢獻 +15%', mul: 1.0, body: '黃楓劍體', dualBonus: '雙連劍擊；練氣～結丹修煉 +18%' },
-  { id: 'dong-xuaner', name: '董萱兒', title: '紅拂弟子／合歡宗女修', level: 480, room: 'w-renjie-jingzhou/yanjia-outer-post', skill: '合歡紅粉陣', passive: '任務好感度獲取 +20%，降低魔道勢力敵意', mul: 1.1, body: '紅粉合歡體', dualBonus: '魅惑降敵命中；與《顛鳳》同源，合擊冷卻 -1 回合' },
+  { id: 'dong-xuaner', name: '董萱兒', title: '紅拂弟子／合歡宗女修', level: 480, room: 'w-renjie-yueguo/hongfu-cave', skill: '合歡紅粉陣', passive: '任務好感度獲取 +20%，降低魔道勢力敵意', mul: 1.1, body: '紅粉合歡體', dualBonus: '魅惑降敵命中；與《顛鳳》同源，合擊冷卻 -1 回合' },
   { id: 'yuanyao', name: '元瑤', title: '魁星島／碧靈島散修', level: 580, room: 'w-renjie-neixinghai/kuixing-yuanyao-cave', skill: '幽冥還魂術', passive: '探索陰暗／魔窟地圖免受陰煞抽藍 debuff', mul: 1.1, body: '鬼道靈體', dualBonus: '單體復活／大額回血；鬼道抗性 +20%' },
   { id: 'yanli', name: '妍麗', title: '元瑤師姐', level: 540, room: 'w-renjie-neixinghai/biling-yanli-pavilion', skill: '碧靈護魂陣', passive: '洞府聚靈陣效果 +15%，靈寵回復加速 +20%', mul: 1.1, body: '碧靈魂體', dualBonus: '全隊護盾＋驅散負面；同隊元瑤觸發【雙嬌還魂陣】' },
   { id: 'ling-yuling', name: '凌玉靈', title: '天星宮少主', level: 760, room: 'w-renjie-neixinghai/tianxing-lingyuling-hall', skill: '天星元磁劍', passive: '亂星海傳送陣免費，天星城坊市開放隱藏秘寶', mul: 1.15, body: '天星元磁體', dualBonus: '破甲雷劍；全隊法寶傷害 +15%' },
@@ -47850,7 +47852,7 @@ const RENJIE_WOMEN = Object.freeze([
   { id: 'songyu', name: '宋玉', title: '落雲宗女修', level: 490, room: 'w-renjie-mulan/songyu-scout-post', skill: '碧波靈針', passive: '降低隨機遇敵與野外偷襲機率 -25%', mul: 1.05, body: '碧波靈體', dualBonus: '單體點控減速；閃避率 +10%' },
   { id: 'baiguoer', name: '白果兒', title: '大晉散修', level: 560, room: 'w-renjie-beiji/baiguoer-hermit-valley', skill: '靈果生機術', passive: '秘境寶箱／掉落稀有度提升 +12%', mul: 1.15, body: '冰髓寒魄體', dualBonus: '清除劇毒＋持續回血；可感應昊陰之石' },
   { id: 'liumei', name: '柳眉', title: '御靈宗聖女', level: 690, room: 'w-renjie-zhuimo/liumei-demon-pond', skill: '陰魔無相斬', passive: '魔功／煉體功法修煉速度 +18%', mul: 1.2, body: '陰魔體', dualBonus: '無視護盾暗系高傷；陰魔體使魔功反哺 +20%' },
-  { id: 'hanyunzhi', name: '菡雲芝', title: '靈獸山／御靈宗女修', level: 420, room: 'w-renjie-jingzhou/tainan-market', skill: '靈獸協擊笛', passive: '靈寵餵養經驗與忠誠度獲取 +25%', mul: 1.1, body: '靈獸契體', dualBonus: '強化場上曲魂與靈寵攻防 +18%' },
+  { id: 'hanyunzhi', name: '菡雲芝', title: '靈獸山／御靈宗女修', level: 420, room: 'w-renjie-yueguo/lingshou-beast-gate', skill: '靈獸協擊笛', passive: '靈寵餵養經驗與忠誠度獲取 +25%', mul: 1.1, body: '靈獸契體', dualBonus: '強化場上曲魂與靈寵攻防 +18%' },
   { id: 'bingfeng', name: '冰鳳', title: '極北冰海十級化形真靈', level: 960, room: 'w-renjie-beiji/xiaoji-frost-pool', skill: '萬載玄冰鳳域', passive: '全隊冰系抗性 +30%；探索極寒、空間節點與苦靈島地圖免受寒毒與空間亂流持續掉血', mul: 1.35, special: true, body: '寒冰真靈體', dualBonus: '大範圍極冰法傷＋降敵攻速 25%；與乾藍冰焰／太陰真火共鳴，《驚蟄十二變》天鳳變傷害 +25%' },
   { id: 'mingxin', name: '明馨仙子', title: '百巧院女修長老', level: 620, room: 'w-renjie-tiannan/baishou-forge-pavilion', skill: '百巧流火陣', passive: '後備欄：法寶與靈寵裝備鍛造／重鑄成功率 +25%，材料消耗 -15%', mul: 1.2, special: true, body: '百巧火靈體', dualBonus: '火系法器陣列連射並附加破甲 15%；雙修時提升主角法寶溫養速度 +20%' },
 ]);
@@ -63961,6 +63963,7 @@ __defs["core/daemons/sim.js"] = function (__exports, __require) {
 // - 不會主動攻擊玩家；被玩家或其他 NPC 殺死都會公告；屍體裡身上的東西全部都在
 // 模擬玩家的決策與他們參與的戰鬥都用獨立的亂數（life 在 world.withRng 裡跑他們的回合），不影響世界亂數。
 
+const { NOVICE_SIM_CAP } = __require("core/content/sanjie-levels.js");
 const { Npc } = __require("core/entity.js");
 const { makeRng } = __require("core/rng.js");
 const { pad } = __require("core/text.js");
@@ -64072,6 +64075,11 @@ __exports.default = {
   },
 
   // 門派的活動範圍：這些區域裡所有不是清靜之地（safe）的房間，練功路線、城鎮、野外都會走到
+  // M-02：高等模擬修士不在新手區生成、遊走。
+  allowedRoom(room, level) {
+    return !this.world.noviceRooms?.has(room?.id) || (Number(level) || 0) <= NOVICE_SIM_CAP;
+  },
+
   region(sect) {
     return this.zonesOf(sect).flatMap((z) => this.world.zones.get(z)?.rooms || []).filter((r) => !r.has('safe'));
   },
@@ -64250,7 +64258,10 @@ __exports.default = {
   },
 
   spawn(sect, id, rooms = this.region(sect)) {
-    const open = (rooms || []).filter((r) => r && !r.has('safe'));
+    const planned = sect.members?.find((m) => `sim/${sect.id}-${m.key}` === id)?.level;
+    let open = (rooms || []).filter((r) => r && !r.has('safe') && this.allowedRoom(r, planned));
+    // 整個駐地都在新手區的高等修士，改到同區的其他房間。
+    if (!open.length) open = this.region(sect).filter((r) => this.allowedRoom(r, planned));
     if (!open.length) return null;
     const npc = this.world.clone(id);
     // v139：優先挑模擬玩家數量最少的房間（符合 ROOM_SIM_SOFT_CAP = 2 疏散）
@@ -64426,7 +64437,7 @@ __exports.default = {
     }
     if (plane && plane in this._driveCounts) this._driveCounts[plane]++;
     if (!this.inRegion(sect, room)) {
-      const inArea = this.region(sect);
+      const inArea = this.region(sect).filter((r) => this.allowedRoom(r, npc.level));
       const pool = inArea.length ? inArea : this.spawnRooms(sect);
       const back = pool.length ? this.rng.pick(pool) : null;
       if (back) this.world.d.move.moveLiving(npc, back, 'out', { silent: true });
@@ -64467,7 +64478,7 @@ __exports.default = {
   wander(npc, sect, room) {
     const opts = Object.entries(room.exits)
       .map(([dir, to]) => [dir, this.world.room(to)])
-      .filter(([, rm]) => rm && this.inRegion(sect, rm));
+      .filter(([, rm]) => rm && this.inRegion(sect, rm) && this.allowedRoom(rm, npc.level));
     if (!opts.length) return;
     // v139：優先挑低於軟上限 ROOM_SIM_SOFT_CAP 的鄰房
     const under = opts.filter(([, rm]) => rm.livings().filter((l) => l.sim && !l.dead).length < (this.ROOM_SIM_SOFT_CAP || 2));
@@ -64872,6 +64883,124 @@ __exports.default = {
 };
 
 
+};
+__defs["core/content/sanjie-levels.js"] = function (__exports, __require) {
+// M-02：區內等級帶、出身點與第一章路線的主動怪、高等模擬修士的活動範圍。
+const { RENJIE_ZONE_META } = __require("core/content/renjie-sects.js");
+const { LINGJIE_BLOCKS } = __require("core/content/lingjie-sects.js");
+const { XIANJIE_REGIONS } = __require("core/content/xianjie-sects.js");
+const { RENJIE_MAINLINE } = __require("core/content/renjie-stories.js");
+
+const NOVICE_STARTS = Object.freeze(['w-renjie-jingzhou/qixuan-outer-court', 'w-lingjie-mortal/border-town']);
+const ORIGINS = Object.freeze([
+  ['w-renjie-jingzhou/qixuan-outer-court', 1], ['w-lingjie-mortal/border-town', 1],
+  ['w-lingjie-tianyuan/feisheng-platform', 987], ['w-xianjie-linghuan/luopo-valley', 2027],
+]);
+const NOVICE_STEPS = 5;
+const NOVICE_SIM_CAP = 200;
+const BAND_SLACK = 0.2;
+
+function zoneBand(zone) {
+  const meta = [...RENJIE_ZONE_META, ...LINGJIE_BLOCKS, ...XIANJIE_REGIONS].find((m) => m.zone === zone || m.id === zone);
+  const m = String(meta?.levels || '').match(/L?(\d+)\D+(\d+)/);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+
+function within(w, start, steps) {
+  const seen = new Map([[start, 0]]);
+  const queue = [start];
+  while (queue.length) {
+    const id = queue.shift();
+    if (seen.get(id) >= steps) continue;
+    for (const to of Object.values(w.room(id)?.exits || {})) if (w.room(to) && !seen.has(to)) { seen.set(to, seen.get(id) + 1); queue.push(to); }
+  }
+  return new Set(seen.keys());
+}
+
+function path(w, from, to) {
+  const prev = new Map([[from, null]]);
+  const queue = [from];
+  while (queue.length && !prev.has(to)) {
+    const id = queue.shift();
+    for (const next of Object.values(w.room(id)?.exits || {})) if (w.room(next) && !prev.has(next)) { prev.set(next, id); queue.push(next); }
+  }
+  const out = [];
+  for (let id = prev.has(to) ? to : null; id; id = prev.get(id)) out.push(id);
+  return out;
+}
+
+// 通用怪（靈獸、練功對象、渡口守衛）不是劇情人物，等級要落在區帶 ±20% 內。
+const generic = (p) => !p.master && !p.shop && !p.sim && !(p.flags || []).some((f) => ['boss', 'main', 'sim', 'guard', 'friendly'].includes(f))
+  && ((p.flags || []).includes('animal') || p.title === '靈界修士');
+
+function calmDown(w, proto) {
+  if (!(proto?.flags || []).includes('aggressive')) return false;
+  proto.flags = proto.flags.filter((f) => f !== 'aggressive');
+  for (const l of w.livings.values()) if (l.protoId === proto.id) l.flags?.delete?.('aggressive');
+  return true;
+}
+
+function applySanjieLevels(w) {
+  const stats = { scaled: 0, calmed: 0, moved: 0 };
+  for (const room of w.rooms.values()) {
+    const band = zoneBand(room.zone);
+    if (!band) continue;
+    const zone = w.zones.get(room.zone);
+    if (zone) zone.levelBand = band;
+    for (const s of room.spawns || []) {
+      const p = s.kind === 'npc' ? w.protos.get(s.id) : null;
+      if (!p?.level || !generic(p)) continue;
+      const lo = Math.ceil(band[0] * (1 - BAND_SLACK));
+      const hi = Math.floor(band[1] * (1 + BAND_SLACK));
+      const next = Math.min(hi, Math.max(lo, p.level));
+      if (next === p.level) continue;
+      const ratio = next / p.level;
+      p.level = next;
+      // 依舊等級注入的分級裝備（手持、穿戴、掉落）拿掉，最後的裝備同步會按新等級重發。
+      const tiered = (ref) => /(?:^|\/)(?:lj-gear-|sj-)/.test(String(ref));
+      p.drops = (p.drops || []).filter((d) => !tiered(d.item));
+      if (tiered(p.weapon)) delete p.weapon;
+      if (Array.isArray(p.wear)) p.wear = p.wear.filter((ref) => !tiered(ref));
+      for (const l of w.livings.values()) if (l.protoId === p.id) for (const it of [...l.inv]) if (tiered(it.protoId)) it.moveTo(null);
+      p.skills = Object.fromEntries(Object.entries(p.skills || {}).map(([k, v]) => [k, Math.max(1, Math.round(v * ratio))]));
+      for (const l of w.livings.values()) if (l.protoId === p.id) { l.level = next; l.skills = { ...p.skills }; }
+      stats.scaled++;
+    }
+  }
+  // 出身點附近與第一章路上，不放會主動攻擊、又高出太多的怪。
+  const calmRoom = (id, limit) => {
+    for (const s of w.room(id)?.spawns || []) {
+      const p = s.kind === 'npc' ? w.protos.get(s.id) : null;
+      if (p && !(p.flags || []).includes('boss') && p.level > limit && calmDown(w, p)) stats.calmed++;
+    }
+  };
+  for (const [start, level] of ORIGINS) for (const id of within(w, start, NOVICE_STEPS)) calmRoom(id, level + 5);
+  const chapter = RENJIE_MAINLINE[0];
+  let from = NOVICE_STARTS[0];
+  for (const to of chapter.rooms) {
+    for (const id of path(w, from, to)) calmRoom(id, 11);
+    from = to;
+  }
+  // 高等模擬修士離開新手區。
+  w.noviceRooms = new Set(NOVICE_STARTS.flatMap((s) => [...within(w, s, NOVICE_STEPS)]));
+  for (const l of [...w.livings.values()]) {
+    if (!l.sim || !w.noviceRooms.has(l.room?.()?.id) || (l.level || 0) <= NOVICE_SIM_CAP) continue;
+    const zone = l.room().zone;
+    const target = [...w.rooms.values()].find((r) => r.zone === zone && !w.noviceRooms.has(r.id) && !r.has('safe'))
+      || [...w.rooms.values()].find((r) => r.zone.startsWith('w-lingjie-tianyuan') && !r.has('safe'));
+    if (target) { l.moveTo(target); stats.moved++; }
+  }
+  return stats;
+}
+
+Object.defineProperty(__exports, "NOVICE_STARTS", { enumerable: true, get: () => NOVICE_STARTS });
+Object.defineProperty(__exports, "ORIGINS", { enumerable: true, get: () => ORIGINS });
+Object.defineProperty(__exports, "NOVICE_STEPS", { enumerable: true, get: () => NOVICE_STEPS });
+Object.defineProperty(__exports, "NOVICE_SIM_CAP", { enumerable: true, get: () => NOVICE_SIM_CAP });
+Object.defineProperty(__exports, "BAND_SLACK", { enumerable: true, get: () => BAND_SLACK });
+Object.defineProperty(__exports, "zoneBand", { enumerable: true, get: () => zoneBand });
+Object.defineProperty(__exports, "within", { enumerable: true, get: () => within });
+Object.defineProperty(__exports, "applySanjieLevels", { enumerable: true, get: () => applySanjieLevels });
 };
 __defs["core/daemons/sect.js"] = function (__exports, __require) {
 // SECT_D：師門索引與查詢層（供 sect 指令、help family、nav 尋路、UI 師門面板共用）。
@@ -72027,6 +72156,15 @@ __defs["core/content/sanjie-practice.js"] = function (__exports, __require) {
 // 清單依當時內容的缺口產生後固定下來（名稱與 id 穩定，存檔的越級紀錄才不會錯位）。
 // [板塊（去掉 w- 前綴）, 房間本地 id, 等級, 名稱]
 const PRACTICE_TABLE = Object.freeze([
+  // M-02 後補：靈族外圍的低等靈獸收進該區等級帶，原本由牠們撐起的低段改在大晉四宗駐地。
+  ['lingjie-dajin-sects','spirit-beast-deep',85,'青木靈蝶幼體'],
+  ['lingjie-dajin-sects','spirit-beast-deep',137,'靈境青藤幼獸'],
+  ['lingjie-dajin-sects','low-spirit-mine-deep',145,'赤炎靈雀幼體'],
+  ['lingjie-dajin-sects','dayan-bamboo-ridge',265,'厚土靈龜幼體'],
+  ['lingjie-dajin-sects','tianmo-ash-valley',385,'庚金靈虎幼體'],
+  ['lingjie-dajin-sects','xiaoji-frost-path',585,'五行木靈幼體'],
+  ['lingjie-dajin-sects','spirit-beast-deep',625,'五行火靈幼體'],
+  ['lingjie-dajin-sects','low-spirit-mine-deep',745,'五行土靈幼體'],
   ['lingjie-dajin-sects','dayan-bamboo-ridge',63,'太一試劍傀'],
   ['lingjie-dajin-sects','tianmo-ash-valley',83,'小極血煞屍'],
   ['lingjie-dajin-sects','xiaoji-frost-path',103,'大衍石傀'],

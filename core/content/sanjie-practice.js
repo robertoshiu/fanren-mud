@@ -2,6 +2,15 @@
 // 清單依當時內容的缺口產生後固定下來（名稱與 id 穩定，存檔的越級紀錄才不會錯位）。
 // [板塊（去掉 w- 前綴）, 房間本地 id, 等級, 名稱]
 export const PRACTICE_TABLE = Object.freeze([
+  // M-02 後補：靈族外圍的低等靈獸收進該區等級帶，原本由牠們撐起的低段改在大晉四宗駐地。
+  ['lingjie-dajin-sects','spirit-beast-deep',85,'青木靈蝶幼體'],
+  ['lingjie-dajin-sects','spirit-beast-deep',137,'靈境青藤幼獸'],
+  ['lingjie-dajin-sects','low-spirit-mine-deep',145,'赤炎靈雀幼體'],
+  ['lingjie-dajin-sects','dayan-bamboo-ridge',265,'厚土靈龜幼體'],
+  ['lingjie-dajin-sects','tianmo-ash-valley',385,'庚金靈虎幼體'],
+  ['lingjie-dajin-sects','xiaoji-frost-path',585,'五行木靈幼體'],
+  ['lingjie-dajin-sects','spirit-beast-deep',625,'五行火靈幼體'],
+  ['lingjie-dajin-sects','low-spirit-mine-deep',745,'五行土靈幼體'],
   ['lingjie-dajin-sects','dayan-bamboo-ridge',63,'太一試劍傀'],
   ['lingjie-dajin-sects','tianmo-ash-valley',83,'小極血煞屍'],
   ['lingjie-dajin-sects','xiaoji-frost-path',103,'大衍石傀'],
