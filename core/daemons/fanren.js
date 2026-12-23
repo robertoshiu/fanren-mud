@@ -1,6 +1,7 @@
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
+import { herbYears } from '../content/sanjie-gates.js';
 import { Npc } from '../entity.js';
 import { REALMS, realmIndexOfLevel } from '../realms.js';
 import { fanrenRealmOf, fanrenStageOf, planeSuppressionFor } from '../fanren-realms.js';
@@ -180,9 +181,10 @@ const KEPT_TITLE_PRIORITY = ['一等鹿鼎公', '星宮客卿'];
 // 若世界 agent 的物品尚未建立，僅在真的缺失時補上最小可用原型；
 // 一旦 w-fanren-human 的正常資料存在，絕不覆蓋。
 const FALLBACK_ITEMS = {
-  lingcao: { name: '未催熟靈草', ids: ['lingcao', '靈草', '未催熟靈草'], unit: '株', type: 'misc', value: 60, weight: 1, desc: '一株尚未催熟的靈草，可用掌天瓶綠液催熟成百年或千年靈草。' },
-  'lingcao-100': { name: '百年靈草', ids: ['lingcao-100', '百年靈草'], unit: '株', type: 'misc', value: 400, weight: 1, desc: '經掌天瓶綠液催熟百年的靈草，可煉築基丹。' },
-  'lingcao-1000': { name: '千年靈草', ids: ['lingcao-1000', '千年靈草'], unit: '株', type: 'misc', value: 1800, weight: 1, desc: '經掌天瓶綠液催熟千年的靈草，可煉降塵丹、補天丹。' },
+  lingcao: { name: '未催熟靈草', ids: ['lingcao', '靈草', '未催熟靈草'], unit: '株', type: 'misc', value: 60, weight: 1, herb: { years: 10 }, desc: '一株十年左右的嫩靈草，可用掌天瓶綠液催熟成百年或千年靈草。' },
+  'lingcao-100': { name: '百年靈草', ids: ['lingcao-100', '百年靈草'], unit: '株', type: 'misc', value: 400, weight: 1, herb: { years: 100 }, desc: '經掌天瓶綠液催熟百年的靈草，可煉築基丹。' },
+  'lingcao-1000': { name: '千年靈草', ids: ['lingcao-1000', '千年靈草'], unit: '株', type: 'misc', value: 1800, weight: 1, herb: { years: 1000 }, desc: '經掌天瓶綠液催熟千年的靈草，可煉降塵丹、補天丹。' },
+  'lingcao-10000': { name: '萬年靈草', ids: ['lingcao-10000', '萬年靈草'], unit: '株', type: 'misc', value: 12000, weight: 1, herb: { years: 10000 }, desc: '萬年藥力凝成的靈草，千年靈草的丹方都能用上。' },
   'bottle-liquid': { name: '掌天瓶綠液', ids: ['bottle-liquid', '掌天瓶綠液', '綠液', '绿液'], unit: '滴', type: 'misc', value: 800, weight: 0, desc: '掌天瓶凝聚的綠色靈液，能催熟靈草，也是煉丹的靈引。' },
   'zhuji-dan': { name: '築基丹', ids: ['zhuji-dan', 'zhuji dan', '築基丹', '筑基丹'], unit: '顆', type: 'misc', value: 3200, weight: 1, pill: { effect: 'neili', amount: 400 }, desc: '修仙界常用的築基丹，可作築基突破材料，也可直接服用增進修為。' },
   'jiangchen-dan': { name: '降塵丹', ids: ['jiangchen-dan', 'jiangchen dan', '降塵丹', '降尘丹'], unit: '顆', type: 'misc', value: 9000, weight: 1, pill: { effect: 'neili', amount: 900 }, desc: '降塵丹清心降塵、穩固心神，服用可增修為。' },
@@ -801,15 +803,44 @@ const fanrenDaemon = {
     return (p?.inv || []).filter((it) => it.protoId === full || it.protoId === key || shortKey(it.protoId) === short).length;
   },
 
+  // 靈草材料以年份分級：百年＝100–999 年，千年＝1000 年以上（天淵靈草等同百年）。
+  herbStacks(p, key) {
+    const short = shortKey(key);
+    const range = short === 'lingcao-100' ? [100, 1000] : short === 'lingcao-1000' ? [1000, Infinity] : null;
+    if (!range) return null;
+    return (p?.inv || []).filter((it) => { const y = herbYears(it); return y >= range[0] && y < range[1]; });
+  },
+
   // 煉丹材料：掌天瓶綠液計入 f.bottle.liquid（不是背包物品），其餘計背包。
   materialCount(p, key) {
     const short = shortKey(key);
     if (short === 'bottle-liquid') return (this.ensure(p)?.bottle?.liquid || 0) + this.countItem(p, key);
-    return this.countItem(p, key);
+    return this.herbStacks(p, key)?.length ?? this.countItem(p, key);
+  },
+
+  // 藥園採藥：同一處 10 分鐘一次，採到未催熟靈草，偶有百年靈草。
+  gather(p) {
+    const w = this.world;
+    const room = p?.room?.();
+    if (!room?.has?.('herbs')) return '這裡沒有可採的靈草。藥園、藥田、藥谷一帶才長得出靈草。\n';
+    if (p.isFighting?.()) return '戰鬥中無法採藥。\n';
+    p.gatherAt ||= {};
+    const wait = (p.gatherAt[room.id] || 0) - w.pulses;
+    if (wait > 0) return `這片藥圃剛採過，約 ${Math.ceil(wait / 240)} 分鐘後再來。\n`;
+    p.gatherAt[room.id] = w.pulses + 2400;
+    const rare = w.rng.chance(0.1);
+    const got = this.grantItem(p, 'lingcao', 1 + w.rng.int(2));
+    if (rare) got.push(...this.grantItem(p, 'lingcao-100', 1));
+    return `你撥開靈霧，在藥圃裡採得 ${got.map((it) => it.name).join('、')}。可用 bottle drip 100 催熟。\n`;
   },
 
   consumeMaterial(p, key, count = 1) {
     const short = shortKey(key);
+    const herbs = this.herbStacks(p, key);
+    if (herbs) {
+      for (const it of herbs.slice(0, count)) it.moveTo(null);
+      return Math.min(count, herbs.length);
+    }
     if (short === 'bottle-liquid') {
       const f = this.ensure(p);
       const fromPool = Math.min(Math.max(0, Math.floor(asNumber(count, 1))), f.bottle.liquid || 0);
@@ -976,20 +1007,23 @@ const fanrenDaemon = {
     this.syncBottle(p);
     const yraw = String(years ?? '').trim();
     let y = Number(yraw);
-    if (!Number.isFinite(y) || (y !== 100 && y !== 1000)) {
-      if (/千|1000/.test(yraw)) y = 1000;
+    if (y !== 100 && y !== 1000 && y !== 10000) {
+      if (/萬|10000/.test(yraw)) y = 10000;
+      else if (/千|1000/.test(yraw)) y = 1000;
       else if (/百|100|靈草|灵草|lingcao/i.test(yraw) || !yraw) y = 100;
-      else return '只能催熟 100 年或 1000 年：bottle drip 100／bottle drip 1000（或 bottle drip 靈草／bottle drip 千年）。\n';
+      else return '可催熟 100、1000 或 10000 年：bottle drip 100／1000／10000。\n';
     }
-    if (f.bottle.liquid < 1) return `掌天瓶綠液不足（目前 ${f.bottle.liquid} 滴）；請等待掌天瓶凝液（每 240 pulse 約 1 滴）後再試。\n`;
-    const herb = this.findItemInInv(p, 'lingcao');
-    if (!herb) return '背包中沒有未催熟靈草（lingcao），無法催熟；請先取得靈草。\n';
-    f.bottle.liquid -= 1;
+    const cost = y === 10000 ? 3 : 1;
+    if (f.bottle.liquid < cost) return `掌天瓶綠液不足（需要 ${cost} 滴，目前 ${f.bottle.liquid} 滴）；約每分鐘凝聚 1 滴。\n`;
+    // 任何年份低於目標的靈草都能催熟，先用年份最低的。
+    const herb = (p.inv || []).filter((it) => { const age = herbYears(it); return age > 0 && age < y; })
+      .sort((a, b) => herbYears(a) - herbYears(b))[0];
+    if (!herb) return `背包中沒有可催熟到 ${y} 年的靈草；藥園、藥田可以 gather 採藥。\n`;
+    const from = herb.name;
+    f.bottle.liquid -= cost;
     herb.moveTo(null);
-    const outKey = y === 1000 ? 'lingcao-1000' : 'lingcao-100';
-    const out = this.grantItem(p, outKey, 1);
-    const name = out[0]?.name || (y === 1000 ? '千年靈草' : '百年靈草');
-    return `你將一滴掌天瓶綠液滴在未催熟靈草上，靈草以肉眼可見的速度舒展、拔高，轉眼化為${name}（${y} 年）！\n`;
+    const out = this.grantItem(p, `lingcao-${y}`, 1);
+    return `你將掌天瓶綠液滴在${from}上，靈草以肉眼可見的速度舒展、拔高，轉眼化為${out[0]?.name || `${y} 年靈草`}！\n`;
   },
 
   // daemon 端 bottle 入口（與 bottle 指令同義）。

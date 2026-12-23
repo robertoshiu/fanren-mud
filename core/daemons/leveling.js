@@ -608,6 +608,19 @@ export default {
     return null;
   },
 
+  // 直接給 n 級（劇情獎勵等）：不越過本境界鎖頂，溢出轉為破境底蘊。
+  advanceLevels(p, n) {
+    this.ensure(p);
+    const from = this.levelOf(p);
+    const cap = this.realmInfoFor(p, from).cap;
+    const raw = from + Math.max(0, Math.round(Number(n) || 0));
+    const to = Math.min(cap, raw);
+    if (to > from) this._setLevel(p, to);
+    if (raw > cap) this._addBreakthroughBonus(p, raw - cap);
+    this.world?.d?.login?.sendVitals?.(p);
+    return { from, to: Math.max(from, to), overflow: Math.max(0, raw - cap) };
+  },
+
   onPill(p, itemIdOrName) {
     this.ensure(p);
     const rule = this.world?.pureLingjie ? pillRuleFor(itemIdOrName) : null;

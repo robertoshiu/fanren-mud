@@ -571,7 +571,7 @@ export default {
     const w = this.world;
     const room = me.room();
     // v131：三界（人界／靈界／仙界）的傳送陣皆為 room.portals；old 世界仍走萬界星門。
-    if (/^w-(renjie|lingjie|xianjie)-/.test(room?.zone || '') && (room?.portals || []).length && w.d.lingjie?.portalCommand) return w.d.lingjie.portalCommand(me, arg);
+    if (/^w-(renjie|lingjie|xianjie)-/.test(room?.zone || '') && w.d.lingjie?.portalCommand) return w.d.lingjie.portalCommand(me, arg);
     const worlds = this.worlds();
     const inWorld = this.planet(room.id).startsWith('world:');
     if (me.isFighting()) return me.tell('戰鬥中無法穩住心神穿越星門！\n');

@@ -51,6 +51,7 @@ import { applySanjieV134 } from './content/sanjie-v134-expand.js';
 import { installV139Sects } from './content/sanjie-v139-sects.js';
 import { applySanjieV141 } from './content/sanjie-v141-shops.js';
 import { normalizeNpcDialogue } from './content/npc-dialogue.js';
+import { applySanjieGates } from './content/sanjie-gates.js';
 import pocket from './daemons/pocket.js';
 import pocketCmds from './commands/pocket.js';
 import skillCmds from './commands/skill.js';
@@ -114,6 +115,7 @@ export function createWorld(opts = {}) {
   try { applySanjieV134(w); } catch (e) { w.log('v134 世界擴編失敗', e?.stack || e); }
   try { installV139Sects(w); purgeForbiddenAggressive(w); } catch (e) { w.log('v139 新門派安裝失敗', e?.stack || e); }
   try { applySanjieV141(w); } catch (e) { w.log('v141 兵甲上架失敗', e?.stack || e); }
+  try { applySanjieGates(w); purgeForbiddenAggressive(w); } catch (e) { w.log('三界關卡安裝失敗', e?.stack || e); }
   try { w.d.pocket?.installRooms?.(); } catch (e) { w.log('v139 隨身空間安裝失敗', e?.stack || e); }
   try { w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w); } catch (e) { w.log('v134 裝備同步失敗', e?.stack || e); }
   try { syncAllMasterBasicSkills(w); } catch (e) { w.log('師尊基本功同步失敗', e?.stack || e); }

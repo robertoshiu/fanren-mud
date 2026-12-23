@@ -148,6 +148,7 @@ export default {
       if (!completed) break; // 依序推進：前一章未完成不結算後章
       st.early.events[ch.id] = true;
       if (ch.rewardXianyuan && xs) xs.xianyuanShi = (Number(xs.xianyuanShi) || 0) + ch.rewardXianyuan;
+      this.world.d.lingjie?.creditSilk?.(p);
       const got = [];
       for (const it of ch.rewardItems || []) {
         try {

@@ -434,6 +434,11 @@ export default {
       exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
       danger: S?.exitDangers(p, room) || {},
       portals,
+      // S-06：飛昇裂隙、接引台、區域古陣等出口（跨位面者 to 為 null）。
+      gates: (room.gates || []).map((g) => ({
+        to: g.to || null, plane: g.plane || null, label: g.label,
+        name: g.plane ? g.label : w.room(g.to)?.name || g.to, cmd: `portal ${g.plane || g.to}`,
+      })),
       companions,
     });
     this.world.d.ui?.push(p, 'map');

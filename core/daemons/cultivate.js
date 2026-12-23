@@ -1,14 +1,15 @@
 // 修練：打坐、吐納、運功療傷、丹藥、修真境界突破與天劫。
 
 import { REALMS, fanrenStageOf, realmIndexOfLevel, UNIFIED_REALM_STAGES, ALL_REALM_STAGES } from '../realms.js';
+import { RENJIE_MAINLINE } from '../content/renjie-stories.js';
 
 // v111 統一 9 階破境條件表：依目標境界索引（1..8）列出突破丹與天劫／靈氣／真靈精血需求。
 export const UNIFIED_TRIALS = Object.freeze({ 3: '小雷劫', 4: '心魔試煉', 5: '化神天劫', 8: '大乘天劫' });
 export const UNIFIED_PILLS = Object.freeze({
   2: { key: 'zhuji', label: '築基丹', alt: ['zhuji-dan', '築基丹'] },
-  3: { key: 'jindan', label: '凝金丹／結金丹', alt: ['jindan-pill', 'jiejin-dan', '凝金丹', '結金丹', 'zhuji-dan', '築基丹'] },
-  4: { key: 'yuanying', label: '降塵丹／元嬰果', alt: ['jiangchen-dan', '降塵丹', 'yuanying-fruit', '元嬰果', 'yuanying-dan'] },
-  5: { key: 'huashen', label: '化神丹／補天丹', alt: ['huashen-dan', 'butian-dan', '化神丹', '補天丹'] },
+  3: { key: 'jindan', label: '凝金丹', alt: ['jindan-pill', '凝金丹'] },
+  4: { key: 'yuanying', label: '降塵丹', alt: ['jiangchen-dan', '降塵丹', 'yuanying-dan'] },
+  5: { key: 'huashen', label: '化神丹', alt: ['huashen-dan', '化神丹'] },
   6: { key: 'lianxu', label: '煉虛丹', alt: ['lianxu-dan', '煉虛丹'] },
   7: { key: 'heti', label: '合體丹或真靈精血', alt: ['heti-dan', '合體丹'] },
   11: { key: 'taiyi', label: '太乙玉仙丹', alt: ['taiyi-yuxian-dan', '太乙玉仙丹'] },
@@ -231,6 +232,40 @@ export default {
     return me.inv.filter((o) => this._pillMatches(o, spec)).length === 1;
   },
 
+  // 破境丹的實際來源（依所在位面的貨架、首領掉落與主線贈送產生；內容固定，可快取）。
+  pillSources(me, spec) {
+    const w = this.world;
+    const plane = w.d.quest?.planeOf?.(me) || 'lingjie';
+    const key = `${spec.key}|${plane}`;
+    this._pillSources ||= new Map();
+    if (this._pillSources.has(key)) return this._pillSources.get(key);
+    const match = (ref, zone) => {
+      const proto = w.protos.get(w.resolveId(zone, ref));
+      return !!proto && this._pillMatches({ protoId: proto.id, name: proto.name, ids: proto.ids, pill: proto.pill }, spec);
+    };
+    const prefix = `w-${plane}-`;
+    const shops = [];
+    let drops = false;
+    for (const room of w.rooms.values()) {
+      if (!room.zone.startsWith(prefix)) continue;
+      for (const s of room.spawns || []) {
+        const npc = w.protos.get(s.id);
+        if (!npc || npc.kind !== 'npc') continue;
+        if (shops.length < 2 && (npc.shop?.sells || []).some((r) => match(r, npc.zone))) shops.push(room.name);
+        if (!drops && (npc.drops || []).some((d) => match(d?.item || d, npc.zone))) drops = true;
+      }
+    }
+    const story = plane === 'renjie' && RENJIE_MAINLINE.some((c) => (c.reward?.items || []).some(([r]) => match(r, 'common')) || (c.midGift && match(c.midGift.item, 'common')));
+    const parts = [
+      ...(shops.length ? [`坊市：${shops.join('、')}`] : []),
+      ...(drops ? ['首領掉落'] : []),
+      ...(story ? ['人界主線贈送'] : []),
+    ];
+    const text = parts.join('；') || '本位面沒有來源';
+    this._pillSources.set(key, text);
+    return text;
+  },
+
   _findPill(me, spec) {
     if (!spec || !Array.isArray(me?.inv)) return null;
     return me.inv.find((o) => this._pillMatches(o, spec)) || null;
@@ -288,7 +323,7 @@ export default {
     const pillSpec = UNIFIED_PILLS[nextIdx];
     if (pillSpec) {
       const ok = nextIdx === 7 ? !!(this._findPill(me, pillSpec) || this._hasTrueBlood(me)) : !!this._findPill(me, pillSpec);
-      checks.push({ key: 'pill', ok, text: `需${pillSpec.label}（坊市可購或首領掉落）` });
+      checks.push({ key: 'pill', ok, text: `需${pillSpec.label}（${this.pillSources(me, pillSpec)}）` });
     }
     if (nextIdx === 6) checks.push({ key: 'spirit', ok: this._isSpiritRich(me), text: '需於靈氣充盈（spirit_rich）之地悟道' });
     if (next.trial) checks.push({ key: 'trial', ok: me?.trialPassed === next.id, text: `需渡過${trialLabel}（擊敗天劫化身後再輸入 breakthrough）` });
@@ -297,7 +332,7 @@ export default {
       const xs = LJ?.syncXianjie?.(me) || LJ?.xianState?.(me) || {};
       if (nextIdx === 9) checks.push({ key: 'xianqiao', ok: Number(xs.xianqiao) >= 36, text: `仙竅需開啟 ≥36 處（目前 ${xs.xianqiao || 0}）——渡飛昇雷劫入仙界` });
       if (nextIdx === 10) {
-        checks.push({ key: 'silk', ok: Number(xs.silk) >= 10, text: `法則晶絲需 ≥10 根（目前 ${xs.silk || 0}）——真仙境界累積` });
+        checks.push({ key: 'silk', ok: Number(xs.silk) >= 10, text: `法則晶絲需 ≥10 根（目前 ${xs.silk || 0}）——自動累積＋前期第 1–4 章即可湊足；首領、冥寒事件與仙元石兌換另有來源` });
         checks.push({ key: 'law', ok: !!LJ?.xianLawMastered?.(me), text: '需修成任一至尊法則本源（lingjie xianjie law 時間／空間／輪迴）' });
       }
       if (nextIdx === 11) checks.push({ key: 'pill', ok: !!this._findPill(me, { key: 'taiyi', alt: ['taiyi-yuxian-dan', '太乙玉仙丹'] }), text: '需太乙玉仙丹（金源仙域／九元觀）並渡三衰劫' });

@@ -44,6 +44,7 @@ import { RENJIE_ZONE_META } from '../content/renjie-sects.js';
 import { ABYSS_FOUR_KINGS, ABYSS_STORIES } from '../content/lingjie-abyss.js';
 import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
 import { XIANJIE_EARLY_BY_ID } from '../content/xianjie-stories.js';
+import { RENJIE_MAINLINE } from '../content/renjie-stories.js';
 
 // G-06：三大至尊法則、斬三屍、三法合一的條件。
 const XIAN_LAWS = Object.freeze({
@@ -834,6 +835,33 @@ const lingjieDaemon = {
     return { ok: true, key, origin: key, id: p.id, name: p.name, level: p.level, room: p.room()?.id || destination, awaitingJade: key === 'import', message };
   },
 
+  // 沒有傳送陣的房間：指出本位面最近的幾座。
+  noPortalText(room) {
+    const w = this.world;
+    const plane = String(room?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1];
+    const found = [];
+    const seen = new Set([room.id]);
+    let frontier = [room];
+    for (let step = 1; step <= 30 && found.length < 3 && frontier.length; step++) {
+      const next = [];
+      for (const r of frontier) {
+        for (const to of Object.values(r.exits || {})) {
+          if (seen.has(to)) continue;
+          seen.add(to);
+          const n = w.room(to);
+          if (!n) continue;
+          if (((n.portals || []).length || n.gates) && found.length < 3) found.push(`${n.name}（${step} 步）`);
+          next.push(n);
+        }
+      }
+      frontier = next;
+    }
+    if (!found.length && plane) {
+      for (const r of w.rooms.values()) if (r.zone.startsWith(`w-${plane}-`) && (r.portals || []).length && found.length < 3) found.push(r.name);
+    }
+    return `此地沒有傳送陣。最近的傳送陣：${found.join('、') || '無'}。用 travel 〈地名〉 自動前往。\n`;
+  },
+
   // v2.2：跨大陸／跨界傳送陣。只讀目前房間的 room.portals；各板塊內部一般移動仍走 exits。
   portalCommand(p, arg = '') {
     const w = this.world;
@@ -841,13 +869,14 @@ const lingjieDaemon = {
     if (!room) return false;
     if (p.isFighting()) { p.tell('{HIR}戰鬥中氣息翻湧，無法穩住傳送陣的空間波動。{NOR}\n'); return true; }
     if (p.unconscious > 0 || p.ghost) { p.tell('{YEL}你現在神智昏沉，無法啟用傳送陣。{NOR}\n'); return true; }
-    const list = Array.isArray(room.portals) ? room.portals : [];
+    // 同位面傳送陣在前，跨位面節點（飛昇裂隙、接引台等）在後。
+    const list = [...(Array.isArray(room.portals) ? room.portals : []), ...(room.gates || [])];
     if (!list.length) {
-      p.tell('這裡沒有跨大陸傳送陣。天淵城跨大陸傳送大殿、外城傳送廣場、各族傳送陣與兩界壁壘設有主要陣台；也可以 travel 〈地標〉 自動經傳送陣前往。\n');
+      p.tell(this.noPortalText(room));
       return true;
     }
     const out = () => list.map((po, i) => {
-      const target = w.room(po.to);
+      const target = po.plane ? { name: `${po.label}（跨位面）` } : w.room(po.to);
       return `  ${i + 1}. ${target?.name || po.to}（${po.label || '傳送'}）`;
     }).join('\n');
     const raw = String(arg || '').trim();
@@ -859,12 +888,18 @@ const lingjieDaemon = {
     let hit = null;
     const num = Number(raw);
     if (Number.isInteger(num) && num >= 1 && num <= list.length) hit = list[num - 1];
-    if (!hit) hit = list.find((po) => po.to.toLowerCase() === key || (po.to.split('/')[1] || '').toLowerCase() === key);
+    if (!hit) hit = list.find((po) => po.to && (po.to.toLowerCase() === key || (po.to.split('/')[1] || '').toLowerCase() === key));
     if (!hit) hit = list.find((po) => {
+      if (po.plane) return po.plane === key || po.label.includes(raw);
       const target = w.room(po.to);
       return target && (target.name.includes(raw) || raw.includes(target.name) || String(po.label || '').includes(raw));
     });
     if (!hit) { p.tell(`傳送陣沒有「${raw}」這個去處。\n${out()}\n`); return true; }
+    if (hit.plane) {
+      const msg = this.travelPlane(p, hit.plane);
+      if (msg) p.tell(msg.endsWith('\n') ? msg : `${msg}\n`);
+      return true;
+    }
     const target = w.room(hit.to);
     if (!target) { p.tell('那座傳送陣的彼岸座標已經崩毀。\n'); return true; }
     p.travelling = null;
@@ -1160,6 +1195,7 @@ const lingjieDaemon = {
     try { this.jingzheGuideOnKill(killer, victim); } catch { /* 引導鉤子失敗不影響擊殺 */ }
     try { this.abyssOnKill(killer, victim); } catch { /* v118 地淵擊殺紀錄失敗不影響戰鬥 */ }
     try { this.minghanOnKill(killer, victim); } catch { /* v119 冥寒仙府事件紀錄失敗不影響戰鬥 */ }
+    try { this.silkFromBoss(killer, victim); } catch { /* 晶絲紀錄失敗不影響戰鬥 */ }
     try { this.world.d.wuchang?.onKill?.(killer, victim); } catch { /* v119 無常盟任務紀錄失敗不影響戰鬥 */ }
     try { this.world.d.wuchangauction?.onKill?.(killer, victim); } catch { /* v121 換寶任務擊殺進度失敗不影響戰鬥 */ }
     try { this.world.d.xianstory?.onKill?.(killer, victim); } catch { /* v120 仙界三大劇情擊殺紀錄失敗不影響戰鬥 */ }
@@ -2225,7 +2261,8 @@ const lingjieDaemon = {
     const xs = p?.fanren?.xianjie || null;
     // 已飛昇靈界：出身靈界、人界位階已達化神 L987+、或仙界返降；未飛昇的人界 L1 不可偷渡。
     const ascendedLingjie = home === 'lingjie' || home === 'xianjie' || L >= 987
-      || s?.origin === 'ascended' || s?.origin === 'import';
+      || s?.origin === 'ascended' || s?.origin === 'import'
+      || (p.quests?.renjieDone?.length || 0) >= RENJIE_MAINLINE.length;
     const ascendedXian = home === 'xianjie' || L >= 2027 || xs?.plane === 'xianjie' || xs?.trueImmortal === true;
     let dest = null;
     let via = '';
@@ -2324,10 +2361,67 @@ const lingjieDaemon = {
     xs.xianqiao = Math.max(Number(xs.xianqiao) || 0, Math.min(1800, 36 + Math.max(0, Math.floor((L - 2027) / 16))));
     const xk = L >= 3456 ? Math.min(1800, 1080 + Math.floor((L - 3456) / 5)) : L >= 2789 ? 1080 : L >= 2345 ? 720 : 360;
     xs.xuankong = Math.max(Number(xs.xuankong) || 0, xk, xs.xingyuan ? 720 : 0);
-    xs.silk = Math.max(Number(xs.silk) || 0, Math.floor((L - 2027) / 60));
+    // 晶絲＝自動累積（每 60 級 1 根）＋章節／事件／首領／兌換所得；自動部分只補差額。
+    const auto = Math.max(0, Math.floor((L - 2027) / 60));
+    if (xs.silkAuto === undefined) xs.silkAuto = Math.min(Number(xs.silk) || 0, auto);
+    if (auto > xs.silkAuto) {
+      xs.silk = (Number(xs.silk) || 0) + (auto - xs.silkAuto);
+      xs.silkAuto = auto;
+    }
+    this.creditSilk(p, xs);
     if (L >= 2027 && !this.world.xianjieInstalled) this.installXianjie();
     this.syncAscension(p);
     return xs;
+  },
+  // G-02 法則晶絲來源：前期主線第 1–4 章（1、1、1、2）、冥寒仙府事件各 1、仙界首領每日 1、仙元石 200 兌 1。
+  grantSilk(p, n, why = '') {
+    const xs = this.xianState(p);
+    if (!xs || !(n > 0)) return 0;
+    xs.silk = Math.min(999, (Number(xs.silk) || 0) + n);
+    if (why) p.tell?.(`{HIC}法則晶絲 +${n}（${why}），目前 ${xs.silk} 根。{NOR}\n`);
+    return xs.silk;
+  },
+  // 章節與事件的晶絲只發一次；舊角色已完成的也會補記。
+  creditSilk(p, xs = this.xianState(p)) {
+    if (!xs) return;
+    xs.silkCredit ||= {};
+    const early = this.world.d.xianstory?.ensure?.(p)?.early?.events || {};
+    [1, 1, 1, 2].forEach((n, i) => {
+      const id = `q${i + 1}`;
+      if (early[id] && !xs.silkCredit[id]) {
+        xs.silkCredit[id] = true;
+        this.grantSilk(p, n, `仙界前期第 ${i + 1} 章`);
+      }
+    });
+    for (const [id, done] of Object.entries(xs.minghan?.events || {})) {
+      if (done && !xs.silkCredit[id]) {
+        xs.silkCredit[id] = true;
+        this.grantSilk(p, 1, '冥寒仙府事件');
+      }
+    }
+  },
+  silkFromBoss(p, victim) {
+    const zone = String(victim?.protoId || '').split('/')[0];
+    if (!zone.startsWith('w-xianjie-')) return;
+    if (!(victim.rank === 'boss' || victim.flags?.has?.('boss'))) return;
+    if (Number(this.world.d.leveling?.levelOf?.(p) || 0) < 2027) return;
+    const xs = this.xianState(p);
+    if (!xs) return;
+    const today = new Date().toISOString().slice(0, 10);
+    xs.silkBoss ||= {};
+    if (xs.silkBoss[victim.protoId] === today) return;
+    xs.silkBoss[victim.protoId] = today;
+    this.grantSilk(p, 1, `斬殺${victim.name}`);
+  },
+  exchangeSilk(p, n = 1) {
+    const xs = this.xianState(p);
+    if (!xs) return '仙界狀態尚未開啟。\n';
+    const count = Math.max(1, Math.min(20, Math.floor(Number(n) || 1)));
+    const cost = count * 200;
+    if ((Number(xs.xianyuanShi) || 0) < cost) return `兌換 ${count} 根法則晶絲需仙元石 ${cost}（目前 ${xs.xianyuanShi || 0}）。\n`;
+    xs.xianyuanShi -= cost;
+    this.grantSilk(p, count, '仙元石兌換');
+    return `以 ${cost} 仙元石換得法則晶絲 ${count} 根（目前 ${xs.silk} 根）。\n`;
   },
   xianLawMastered(p) {
     const xs = this.xianState(p);
@@ -2515,6 +2609,7 @@ const lingjieDaemon = {
       const r = this._minghanReady(p, ev);
       if (!r.ok) continue;
       mh.events[ev.id] = true;
+      this.creditSilk(p);
       const xs = this.xianState(p);
       if (ev.rewardXianyuan) xs.xianyuanShi = (Number(xs.xianyuanShi) || 0) + ev.rewardXianyuan;
       const got = [];
@@ -2590,6 +2685,7 @@ const lingjieDaemon = {
       `  仙竅 ${xs.xianqiao}/1800｜玄竅 ${xs.xuankong}/1800（大周天星元功：${xs.xingyuan ? '已修成・上限 720+' : '未修成'}）｜法則晶絲 ${xs.silk}/10＋`,
       `  冥寒仙府九大事件：${Object.keys(xs.minghan?.events || {}).length}/9 完成｜仙界三大劇情：修羅城 ${sc('x')}/4｜金源仙宮 ${sc('j')}/5（${sts.jinyuan?.state === 'ruins' ? 'jinyuan_ruins' : 'jinyuan_intact'}）｜太歲仙府 ${sc('t')}/4（lingjie xianjie story）｜仙元石 ${xs.xianyuanShi || 0}`,
       `  三法合一：${xs.sanfa ? '已達成✔' : '未達成'}`,
+      '  晶絲來源：真仙每 60 級自動凝 1 根｜前期第 1–4 章（1、1、1、2）｜冥寒仙府事件各 1｜仙界首領每日 1｜仙元石 200 兌 1（lingjie xianjie silk）',
     ].join('\n');
   },
   xianjieText(p) {
@@ -2835,6 +2931,7 @@ const lingjieDaemon = {
       if (/^(law|法則|法则)(\s|$)/i.test(r)) return p.tell(this.requestXianLaw(p, r.replace(/^(law|法則|法则)\s*/i, '')));
       if (/^(corpse|三屍|三尸|斬三屍|斩三尸)(\s|$)/i.test(r)) return p.tell(this.requestCorpseTrial(p, r.replace(/^(corpse|三屍|三尸|斬三屍|斩三尸)\s*/i, '')));
       if (/^(merge|合一|三法合一)$/i.test(r)) return p.tell(this.requestFusion(p));
+      if (/^(silk|晶絲|晶丝|兌換晶絲)(\s|$)/i.test(r)) return p.tell(this.exchangeSilk(p, r.replace(/^(silk|晶絲|晶丝|兌換晶絲)\s*/i, '')));
       if (/^(minghan|冥寒|冥寒仙府)(\s|$)/i.test(r)) {
         return p.tell(this.minghanCommand(p, r.replace(/^(minghan|冥寒|冥寒仙府)\s*/i, '').trim()));
       }

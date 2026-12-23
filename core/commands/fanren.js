@@ -65,6 +65,15 @@ export default [
     },
   },
   {
+    name: 'gather', aliases: ['採藥', '採集'], free: true, usage: 'gather',
+    help: '在藥園、藥田、藥谷採集靈草（同一處 10 分鐘一次）。採到的嫩靈草可用 bottle drip 100 催熟後煉丹。',
+    fn(me, arg, w) {
+      const F = w.d.fanren;
+      if (!F) return me.tell('修仙系統尚未開啟。\n');
+      me.tell(F.gather(me));
+    },
+  },
+  {
     name: 'alchemy', aliases: ['煉丹', '炼丹'], free: true,
     usage: 'alchemy [丹名|use 丹名]',
     help: '煉丹：alchemy 列丹方與持有材料；alchemy zhuji-dan 煉築基丹（百年靈草1＋綠液1）；alchemy jiangchen-dan 煉降塵丹（千年靈草1＋綠液1）；alchemy butian-dan 煉補天丹（千年靈草2＋綠液2）。alchemy use <丹名> 服用增加修為；也可用 eat <丹名>。',

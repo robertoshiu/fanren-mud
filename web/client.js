@@ -430,7 +430,7 @@
     // v131 UAT-06：方向鍵下方跨區傳送／渡口按鈕；顯示目的地名稱＋危險紅橘框，離開傳送房自動清空並隱藏。
     const pbox = $('#portal-btns');
     if (pbox) {
-      const plist = Array.isArray(d.portals) ? d.portals : [];
+      const plist = [...(Array.isArray(d.portals) ? d.portals : []), ...(Array.isArray(d.gates) ? d.gates : [])];
       pbox.hidden = plist.length === 0;
       pbox.replaceChildren(...plist.map((po) => {
         const btn = document.createElement('button');

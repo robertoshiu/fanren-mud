@@ -2,4 +2,5 @@
 // 檢查本體放在 tests/playability/，由這個檔案載入，沿用既有的 CI 指令即可執行。
 import './playability/content.js';
 import './playability/rules.js';
+import './playability/progression.js';
 import './playability/browser.js';

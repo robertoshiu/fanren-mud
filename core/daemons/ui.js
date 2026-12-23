@@ -310,7 +310,10 @@ export default {
     const w = this.world;
     const st = p.quests?.renjieLines?.[chapter.id] || {};
     return [
-      ...(chapter.rooms || []).map((rid) => ({ type: 'room', id: rid, name: w.room(rid)?.name || rid, done: !!st.rooms?.[rid] })),
+      ...(chapter.rooms || []).map((rid) => ({
+        type: 'room', id: rid, done: !!st.rooms?.[rid],
+        name: `${w.room(rid)?.name || rid}${chapter.midGift?.room === rid ? `（中途獎勵：${w.protos.get(chapter.midGift.item)?.name || '丹藥'}）` : ''}`,
+      })),
       ...(chapter.kills || []).map((kid) => ({ type: 'kill', id: kid, name: w.protos.get(kid)?.name || kid, done: Number(st.kills?.[kid]) >= 1 })),
     ];
   },
