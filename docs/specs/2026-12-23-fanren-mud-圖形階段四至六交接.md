@@ -38,7 +38,7 @@ npm run build
 
 - 在 `gfx/biomes.js` 的 `BIOMES` 加一個函式，簽名與現有兩種相同；完成後從 `FALLBACK` 移除該項。未完成的地貌會自動借用相近畫法，不會空白。
 - `cave` 多為室內：不畫日月（已處理），另需岩壁與燈火。`void` 沒有地平線，遠景層要能替換；在 `biomes.js` 的 `FAR` 加同名函式即可取代預設遠山。
-- 地標待畫 5 種：`market`、`cave`、`altar`、`boat`、`bridge`，加在 `FEATURES`。
+- 地標待畫 6 種：`market`、`cave`、`altar`、`boat`、`bridge`、`tent`，加在 `FEATURES`。
 - 可用筆法在 `gfx/ink.js`：山稜、皴、霧、地面、草、石、松、竹、屋頂、殿、牌坊。
 
 ### 3.2 標註（1115 房）
