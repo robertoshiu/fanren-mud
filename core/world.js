@@ -340,6 +340,7 @@ export class World {
   }
 
   heartbeat() {
+    if (this.pureLingjie) this.safe(() => this.d.channel?.flushHeldNews?.());
     for (const l of [...this.livings]) {
       if (!l.env) continue;
       this.safe(() => this.d.life.heartBeat(l));

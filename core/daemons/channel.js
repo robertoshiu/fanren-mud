@@ -1,5 +1,7 @@
 // CHANNEL_D：閒聊、謠言（匿名）、新手、國家、巫師、系統公告；頻道表情用 chat* smile。
 
+export const NEWS_PER_MINUTE = 3;
+
 export const CHANNELS = {
   chat: { name: '閒聊', color: '{HIC}', aliases: ['閒聊'] },
   rumor: { name: '謠言', color: '{HIM}', anon: true, aliases: ['謠言'] },
@@ -85,8 +87,45 @@ export default {
     this.send('rumor', `{HIM}【謠言】某人：${text}{NOR}`);
   },
 
-  // 江湖動態公告（tune news 可以關閉）
-  news(text, color = '{HIY}') {
-    this.send('news', `${color}【江湖】${text}{NOR}`);
+  // 江湖動態公告（tune news 可以關閉）。
+  // about：{ actors: [角色], room, family }，用來判斷和某位玩家有沒有關係。
+  news(text, color = '{HIY}', about = {}) {
+    const line = `${color}【江湖】${text}{NOR}`;
+    if (!this.world.pureLingjie) return this.send('news', line);
+    const h = (this.history.news ||= []);
+    h.push(line);
+    if (h.length > 60) h.shift();
+    for (const p of this.world.players.values()) this.deliverNews(p, line, text, about);
+    return undefined;
+  },
+
+  // 三界版：全部動態都進「江湖」面板；主畫面只留與玩家本人、同房、同門有關的，每分鐘最多 3 行。
+  // 戰鬥中先收著，打完合併成一行。
+  deliverNews(p, line, text, about) {
+    p.session?.data?.('news', { text: text.replace(/\{[A-Z]{3}\}/g, ''), at: Date.now() });
+    if (p.blocked?.news) return;
+    const self = (about.actors || []).includes(p) || text.includes(p.name);
+    if (self || p.settings?.allnews) return void p.tell(line + '\n');
+    const near = !!about.room && about.room === p.room?.();
+    const sect = !!about.family && (p.family === about.family || !!p.families?.[about.family]);
+    if (!near && !sect) return;
+    if (p.isFighting?.()) {
+      p.heldNews = (p.heldNews || 0) + 1;
+      return;
+    }
+    const minute = Math.floor(this.world.pulses / 240);
+    if (p.newsMinute !== minute) { p.newsMinute = minute; p.newsCount = 0; }
+    if (p.newsCount >= NEWS_PER_MINUTE) return;
+    p.newsCount++;
+    p.tell(line + '\n');
+  },
+
+  // 每次心跳：剛脫離戰鬥的玩家補一行摘要
+  flushHeldNews() {
+    for (const p of this.world.players.values()) {
+      if (!p.heldNews || p.isFighting?.()) continue;
+      p.tell(`{CYN}【江湖】交手期間另有 ${p.heldNews} 則附近或同門動態（news 查看）。{NOR}\n`);
+      p.heldNews = 0;
+    }
   },
 };

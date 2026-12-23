@@ -545,7 +545,7 @@ export default {
     const sect = this.sect(npc.sim?.sect);
     const by = killer && killer !== npc ? `被${killer.name}${killer.isPlayer ? '' : killer.sim ? '（模擬玩家）' : ''}殺死了` : '倒下了';
     const side = npc.ally ? `（與${npc.ally.leader.name}結盟討伐${npc.ally.target.name}時）` : '';
-    this.world.d.channel?.news(`${sect?.name || ''}的${npc.name}（模擬玩家，${npc.level} 級）${side}在「${room?.name || '某處'}」${by}。`, '{HIR}');
+    this.world.d.channel?.news(`${sect?.name || ''}的${npc.name}（模擬玩家，${npc.level} 級）${side}在「${room?.name || '某處'}」${by}。`, '{HIR}', { actors: [killer], room, family: npc.sim?.sect });
     if (npc.ally) this.leave(npc, '陣亡');
     this.respawnAt.set(npc.protoId, this.world.pulses + this.RESPAWN_SEC * 4);
   },

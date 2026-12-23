@@ -19,7 +19,7 @@
   --panel: #151d31;
   --line: #26314d;
   --ink: #c9d1e0;
-  --dim: #7a86a3;
+  --dim: #8a96b3;
   --gold: #e6c36a;
   --gold2: #a8873a;
   --accent: #7fd1ff;
@@ -540,6 +540,64 @@ body.sr .map-hint { display: none; }
 .save-blocker-actions button { min-height: 44px; padding: 8px 18px; }
 .save-error { position: fixed; z-index: 190; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(640px, calc(100vw - 24px)); padding: 10px 14px; border: 1px solid #d9534f; border-radius: 10px; background: #2e1010; color: #ffd0c6; }
 .rescue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* ---------- 頂欄選單 ---------- */
+.more-menu { display: contents; }
+.more-btn { display: none; }
+.tools .status { order: 9; }
+@media (max-width: 639px) {
+  .bar { min-height: 48px; padding-block: 4px; padding-top: max(4px, env(safe-area-inset-top)); }
+  .h1-more { display: none; }
+  .brand h1 { letter-spacing: 0.12em; }
+  .tools .status { order: 0; margin: 0; }
+  .more-btn { display: block; min-width: 44px; min-height: 40px; font-size: 20px; line-height: 1; }
+  .more-menu {
+    display: none; position: absolute; z-index: 40; right: 10px; top: calc(48px + env(safe-area-inset-top)); width: 220px;
+    padding: 8px; gap: 6px; border: 1px solid var(--gold2); border-radius: 12px; background: #111a2d; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  }
+  .more-menu.open { display: grid; grid-template-columns: 1fr 1fr; }
+  .more-menu button { min-height: 44px; font-size: 14px; }
+  .more-menu #save-export, .more-menu #save-import, .more-menu #reset-account { grid-column: 1 / -1; text-align: left; }
+  .more-menu #reset-account { margin-top: 6px; color: #ff9a9a; border-color: #5a2630; }
+}
+
+/* ---------- 側欄：狀態固定、內容獨立捲動 ---------- */
+.tab.sec { display: none; }
+.tabs.expanded .tab.sec, .tab.sec[aria-selected="true"] { display: block; }
+.tabs-more { flex: none; padding: 4px 8px; font-size: 12px; align-self: flex-start; min-height: 30px; }
+.news-list { gap: 0; font-size: 13px; line-height: 1.6; }
+.news-list li { display: flex; gap: 8px; padding: 6px 2px; border-top: 1px solid var(--line); }
+.news-list time { flex: none; color: var(--dim); font-family: var(--mono); font-size: 12px; }
+@media (min-width: 640px) and (min-height: 561px) {
+  .side { overflow: hidden; gap: 8px; padding-bottom: 0; }
+  .side-status { flex: none; gap: 6px; margin-top: 8px; }
+  .side-head { flex: none; padding-top: 4px; }
+  .side > .tp { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; margin-right: -8px; padding-right: 8px; }
+  .side > .tp[hidden] { display: none; }
+  .side > .tp > * { flex-shrink: 0; }
+  .side-status .panel { padding: 8px 12px; }
+  .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+  .who-realm { margin: 0; }
+  .who .meta { flex: 1 1 auto; margin: 0; font-size: 12px; }
+  .vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+  .vitals .stat { margin: 0; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+  .vitals .stat label, .vitals .num { white-space: nowrap; }
+  .vitals .num { font-size: 11px; }
+  .room { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .room-name { margin: 0; }
+  .room-zone { flex: 1 1 100%; }
+  .room .compass, .room .compass2 { display: contents; }
+  .room .compass button, .room .compass2 button { padding: 4px 12px; min-height: 30px; }
+  .room .compass button:disabled, .room .compass2 button:disabled { display: none; }
+  .room .portal-btns, .room .companion-btns { flex: 1 1 100%; margin-top: 2px; }
+  .room .portal-btns:not([hidden]) { flex-direction: row; flex-wrap: wrap; max-height: 72px; overflow-y: auto; }
+  .side .quick { display: none; }
+}
+@media (min-width: 640px) and (min-height: 561px) and (pointer: coarse) {
+  .room .compass button, .room .compass2 button { min-height: 40px; }
+}
+.vitals .stat.body .num { overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 640px) and (min-height: 561px) { .vitals .stat.body { grid-template-columns: auto minmax(24px, 1fr) minmax(0, auto); } }
 
 </style>
 <style>
@@ -1557,17 +1615,20 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
 <header class="bar">
   <div class="brand">
     <span class="mark" aria-hidden="true">★</span>
-    <h1>凡人修仙傳・三界星圖</h1>
+    <h1>凡人修仙傳<span class="h1-more">・三界星圖</span></h1>
     <span class="sub">fanren-mud・人界 287 房／靈界 369 房／仙界 459 房</span>
   </div>
   <div class="tools">
+    <div class="status"><span id="conn" class="dot"></span><span id="conn-text">連線中…</span></div>
+    <button type="button" id="more-btn" class="more-btn" aria-expanded="false" aria-controls="more-menu" aria-label="更多選項">⋯</button>
+    <div class="more-menu" id="more-menu">
     <button type="button" id="font-down" aria-label="縮小字體">A−</button>
     <button type="button" id="font-up" aria-label="放大字體">A＋</button>
     <button type="button" id="save-export" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出存檔</button>
     <button type="button" id="save-import" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入存檔</button>
     <button type="button" id="reset-account" hidden title="保留帳號、角色名與存檔槽，只將角色回復初始起點">重置角色回起點</button>
     <input type="file" id="save-file" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1">
-    <div class="status"><span id="conn" class="dot"></span><span id="conn-text">連線中…</span></div>
+    </div>
   </div>
 </header>
 <main class="layout">
@@ -1652,6 +1713,7 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
       <div class="panel who">
         <div id="who-name" class="who-name">—</div>
         <div id="who-realm" class="who-realm"></div>
+        <div class="meta"><span>等級 <b id="lv">0</b></span><span>經驗 <b id="exp">0</b></span><span>潛能 <b id="pot">0</b></span><span>靈石 <b id="gold">0</b></span></div>
       </div>
       <div class="panel vitals">
         <div class="stat" data-k="hp"><label>氣血</label><div class="track"><i class="fill hp"></i></div><span class="num"></span></div>
@@ -1660,7 +1722,6 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
         <div class="stat" data-k="food"><label>食物</label><div class="track"><i class="fill food"></i></div><span class="num"></span></div>
         <div class="stat" data-k="water"><label>飲水</label><div class="track"><i class="fill water"></i></div><span class="num"></span></div>
         <div class="stat body" data-k="body"><label>體修 <b id="body-tier">L1</b></label><div class="track" role="progressbar" aria-label="法體共鳴"><i class="fill body" id="body-fill"></i></div><span class="num" id="body-resonance">法體共鳴 0%</span></div>
-        <div class="meta"><span>等級 <b id="lv">0</b></span><span>經驗 <b id="exp">0</b></span><span>潛能 <b id="pot">0</b></span><span>靈石 <b id="gold">0</b></span></div>
       </div>
       <div class="panel room">
         <div id="room-zone" class="room-zone"></div>
@@ -1688,15 +1749,17 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
           <button type="button" role="tab" class="tab" id="tab-quest" data-tab="quest" aria-controls="tp-quest" aria-selected="false">任務</button>
           <button type="button" role="tab" class="tab" id="tab-sects" data-tab="sects" aria-controls="tp-sects" aria-selected="false">師門</button>
           <button type="button" role="tab" class="tab" id="tab-map" data-tab="map" aria-controls="tp-map" aria-selected="false">地圖</button>
-          <!-- 修仙列 -->
-          <button type="button" role="tab" class="tab" id="tab-pocket" data-tab="pocket" aria-controls="tp-pocket" aria-selected="false">空間</button>
-          <button type="button" role="tab" class="tab" id="tab-partner" data-tab="partner" aria-controls="tp-partner" aria-selected="false">雙修</button>
-          <button type="button" role="tab" class="tab" id="tab-fabao" data-tab="fabao" aria-controls="tp-fabao" aria-selected="false">法寶/煉器</button>
-          <button type="button" role="tab" class="tab" id="tab-puppet" data-tab="puppet" aria-controls="tp-puppet" aria-selected="false">靈寵/化身</button>
           <button type="button" role="tab" class="tab" id="tab-cultivate" data-tab="cultivate" aria-controls="tp-cultivate" aria-selected="false">修煉</button>
-          <button type="button" role="tab" class="tab" id="tab-wuchang" data-tab="wuchang" aria-controls="tp-wuchang" aria-selected="false">仙緣</button>
+          <!-- 修仙列：收在「更多」裡；目前選中的與商店一律顯示 -->
+          <button type="button" role="tab" class="tab sec" id="tab-pocket" data-tab="pocket" aria-controls="tp-pocket" aria-selected="false">空間</button>
+          <button type="button" role="tab" class="tab sec" id="tab-partner" data-tab="partner" aria-controls="tp-partner" aria-selected="false">雙修</button>
+          <button type="button" role="tab" class="tab sec" id="tab-fabao" data-tab="fabao" aria-controls="tp-fabao" aria-selected="false">法寶/煉器</button>
+          <button type="button" role="tab" class="tab sec" id="tab-puppet" data-tab="puppet" aria-controls="tp-puppet" aria-selected="false">靈寵/化身</button>
+          <button type="button" role="tab" class="tab sec" id="tab-wuchang" data-tab="wuchang" aria-controls="tp-wuchang" aria-selected="false">仙緣</button>
+          <button type="button" role="tab" class="tab sec" id="tab-news" data-tab="news" aria-controls="tp-news" aria-selected="false">江湖</button>
           <button type="button" role="tab" class="tab" id="tab-shop" data-tab="shop" aria-controls="tp-shop" aria-selected="false" hidden>商店</button>
         </div>
+        <button type="button" class="tabs-more" id="tabs-more" aria-expanded="false" aria-controls="tabs">更多</button>
         <button type="button" class="side-width-btn" id="side-width-toggle" aria-pressed="false" title="切換右側欄寬度（標準 34% / 寬敞 44%）">34%</button>
         <button type="button" class="tab-close" id="side-close" aria-label="收起面板"><span aria-hidden="true">✕</span></button>
       </div>
@@ -1712,6 +1775,7 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
     <section class="tp" id="tp-puppet" role="tabpanel" aria-labelledby="tab-puppet" hidden><p class="empty">尚未取得靈寵／化身資料。</p></section>
     <section class="tp" id="tp-cultivate" role="tabpanel" aria-labelledby="tab-cultivate" hidden><p class="empty">尚未取得修煉資料。</p></section>
     <section class="tp" id="tp-wuchang" role="tabpanel" aria-labelledby="tab-wuchang" hidden><p class="empty">尚未取得仙緣資料。</p></section>
+    <section class="tp" id="tp-news" role="tabpanel" aria-labelledby="tab-news" hidden><p class="empty">還沒有江湖動態。</p></section>
     <section class="tp" id="tp-shop" role="tabpanel" aria-labelledby="tab-shop" hidden><p class="empty">這裡沒有商人。</p></section>
     <section class="tp tp-map" id="tp-map" role="tabpanel" aria-labelledby="tab-map" hidden>
       <div class="map-head">
@@ -2255,7 +2319,7 @@ const sectCmds = __require("core/commands/sect.js").default;
 // 讓 fatima／attend／board／nation 等不存在、也無法從純靈界介面呼叫。
 const PURE_BLOCKED_CMDS = new Set([
   'enhance', 'fatima', 'attend', 'board', 'disembark', 'fire', 'mhbuy', 'refit', 'resonance', 'nation', 'claim',
-  'ranking', 'tune', 'fly', 'recall',
+  'ranking', 'fly', 'recall',
 ]);
 // 舊指令的個別別名（例如 portal 的「傳送陣」）也不帶進純靈界。
 const PURE_BLOCKED_ALIASES = new Set(['傳送陣']);
@@ -2669,6 +2733,7 @@ class World {
   }
 
   heartbeat() {
+    if (this.pureLingjie) this.safe(() => this.d.channel?.flushHeldNews?.());
     for (const l of [...this.livings]) {
       if (!l.env) continue;
       this.safe(() => this.d.life.heartBeat(l));
@@ -48421,7 +48486,7 @@ __exports.default = {
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
           : `${killer.name}（${S.power(killer)} 級）`;
       const label = t.master ? '師門師父' : this.isBeast(t) ? '高階野獸' : '高階高手';
-      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}');
+      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}', { actors: [player], room, family: killer.sim?.sect });
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
     w.d.sim?.onTargetDead(t, killer);
@@ -49950,7 +50015,7 @@ __exports.default = {
       p.tell(`{YEL}裝備有了境界需求，你的修為還駕馭不了${p.unequipped.join('、')}，先收進背包了。（help items）{NOR}\n`);
       p.unequipped = null;
     }
-    if (p.settings?.screenreader) session.data('mode', { screenreader: true });
+    if (p.settings?.screenreader || p.settings?.allnews) session.data('mode', { screenreader: !!p.settings.screenreader, allnews: !!p.settings.allnews });
     w.d.quest?.onLogin(p, isNew);
     if (isNew) {
       w.d.channel?.system(hereLabel
@@ -50264,6 +50329,8 @@ Object.defineProperty(__exports, "WIZ_IDS", { enumerable: true, get: () => WIZ_I
 __defs["core/daemons/channel.js"] = function (__exports, __require) {
 // CHANNEL_D：閒聊、謠言（匿名）、新手、國家、巫師、系統公告；頻道表情用 chat* smile。
 
+const NEWS_PER_MINUTE = 3;
+
 const CHANNELS = {
   chat: { name: '閒聊', color: '{HIC}', aliases: ['閒聊'] },
   rumor: { name: '謠言', color: '{HIM}', anon: true, aliases: ['謠言'] },
@@ -50349,12 +50416,50 @@ __exports.default = {
     this.send('rumor', `{HIM}【謠言】某人：${text}{NOR}`);
   },
 
-  // 江湖動態公告（tune news 可以關閉）
-  news(text, color = '{HIY}') {
-    this.send('news', `${color}【江湖】${text}{NOR}`);
+  // 江湖動態公告（tune news 可以關閉）。
+  // about：{ actors: [角色], room, family }，用來判斷和某位玩家有沒有關係。
+  news(text, color = '{HIY}', about = {}) {
+    const line = `${color}【江湖】${text}{NOR}`;
+    if (!this.world.pureLingjie) return this.send('news', line);
+    const h = (this.history.news ||= []);
+    h.push(line);
+    if (h.length > 60) h.shift();
+    for (const p of this.world.players.values()) this.deliverNews(p, line, text, about);
+    return undefined;
+  },
+
+  // 三界版：全部動態都進「江湖」面板；主畫面只留與玩家本人、同房、同門有關的，每分鐘最多 3 行。
+  // 戰鬥中先收著，打完合併成一行。
+  deliverNews(p, line, text, about) {
+    p.session?.data?.('news', { text: text.replace(/\{[A-Z]{3}\}/g, ''), at: Date.now() });
+    if (p.blocked?.news) return;
+    const self = (about.actors || []).includes(p) || text.includes(p.name);
+    if (self || p.settings?.allnews) return void p.tell(line + '\n');
+    const near = !!about.room && about.room === p.room?.();
+    const sect = !!about.family && (p.family === about.family || !!p.families?.[about.family]);
+    if (!near && !sect) return;
+    if (p.isFighting?.()) {
+      p.heldNews = (p.heldNews || 0) + 1;
+      return;
+    }
+    const minute = Math.floor(this.world.pulses / 240);
+    if (p.newsMinute !== minute) { p.newsMinute = minute; p.newsCount = 0; }
+    if (p.newsCount >= NEWS_PER_MINUTE) return;
+    p.newsCount++;
+    p.tell(line + '\n');
+  },
+
+  // 每次心跳：剛脫離戰鬥的玩家補一行摘要
+  flushHeldNews() {
+    for (const p of this.world.players.values()) {
+      if (!p.heldNews || p.isFighting?.()) continue;
+      p.tell(`{CYN}【江湖】交手期間另有 ${p.heldNews} 則附近或同門動態（news 查看）。{NOR}\n`);
+      p.heldNews = 0;
+    }
   },
 };
 
+Object.defineProperty(__exports, "NEWS_PER_MINUTE", { enumerable: true, get: () => NEWS_PER_MINUTE });
 Object.defineProperty(__exports, "CHANNELS", { enumerable: true, get: () => CHANNELS });
 };
 __defs["core/daemons/emote.js"] = function (__exports, __require) {
@@ -61796,7 +61901,7 @@ __exports.default = {
     const sect = this.sect(npc.sim?.sect);
     const by = killer && killer !== npc ? `被${killer.name}${killer.isPlayer ? '' : killer.sim ? '（模擬玩家）' : ''}殺死了` : '倒下了';
     const side = npc.ally ? `（與${npc.ally.leader.name}結盟討伐${npc.ally.target.name}時）` : '';
-    this.world.d.channel?.news(`${sect?.name || ''}的${npc.name}（模擬玩家，${npc.level} 級）${side}在「${room?.name || '某處'}」${by}。`, '{HIR}');
+    this.world.d.channel?.news(`${sect?.name || ''}的${npc.name}（模擬玩家，${npc.level} 級）${side}在「${room?.name || '某處'}」${by}。`, '{HIR}', { actors: [killer], room, family: npc.sim?.sect });
     if (npc.ally) this.leave(npc, '陣亡');
     this.respawnAt.set(npc.protoId, this.world.pulses + this.RESPAWN_SEC * 4);
   },
@@ -67119,6 +67224,7 @@ Object.defineProperty(__exports, "Living", { enumerable: true, get: () => Living
 __defs["core/commands/usr.js"] = function (__exports, __require) {
 // 使用者指令：狀態、說話、名單、說明、別名、設定、存檔、離開。
 
+const { CHANNELS } = __require("core/daemons/channel.js");
 const { Player } = __require("core/entity.js");
 const { REALMS, ORIGINS } = __require("core/realms.js");
 const { fanrenStageOf } = __require("core/fanren-realms.js");
@@ -67437,8 +67543,20 @@ __exports.default = [
   {
     name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：chat、rumor、newbie、nation、news（江湖動態公告）。',
     fn(me, arg, w) {
+      const pure = !!w.pureLingjie;
+      const known = Object.entries(CHANNELS).filter(([k, c]) => !c.level && !(pure && k === 'nation'));
+      if (pure && !arg) {
+        const list = known.map(([k, c]) => `  ${c.name}（tune ${k}）：${me.blocked[k] ? '關閉' : '開啟'}`);
+        return me.tell(`頻道開關：\n${list.join('\n')}\n  主畫面顯示全部江湖動態（tune all）：${me.settings.allnews ? '開啟' : '關閉（只顯示與你、同房、同門有關的）'}\n`);
+      }
+      if (pure && /^(all|全部)$/i.test(arg)) {
+        me.settings.allnews = !me.settings.allnews;
+        me.session?.data?.('mode', { allnews: !!me.settings.allnews });
+        return me.tell(me.settings.allnews ? '主畫面改為顯示全部江湖動態。\n' : '主畫面只顯示與你、同房、同門有關的動態；其餘在「江湖」面板。\n');
+      }
       if (!arg) return me.tell(`已關閉的頻道：${Object.keys(me.blocked).filter((k) => me.blocked[k]).join('、') || '無'}\n`);
       arg = w.d.channel?.index?.get(arg) || arg;
+      if (pure && !known.some(([k]) => k === arg)) return me.tell('沒有這個頻道。輸入 tune 查看可以開關的頻道。\n');
       me.blocked[arg] = !me.blocked[arg];
       me.tell(`【${arg}】頻道已${me.blocked[arg] ? '關閉' : '打開'}。\n`);
     },
@@ -82268,7 +82386,7 @@ __require("web/local-fanren.js");
     $('#room-zone').textContent = d.zone || '';
     const rnEl = $('#room-name');
     if (rnEl) { if (d.safe) rnEl.dataset.safe = '1'; else delete rnEl.dataset.safe; }
-    setQuickPlane(d.zone);
+    setQuickPlane(d.area || d.zone); // zone 是顯示名稱，area 才是區域代號
     const exits = new Set(d.exits || []);
     const danger = d.danger || {};
     document.querySelectorAll('[data-dir]').forEach((b) => {
@@ -82379,7 +82497,8 @@ __require("web/local-fanren.js");
       markReady();
       S.wuchang = d || null;
       paint('wuchang');
-    } else if (t === 'shop') onShop(d || null);
+    } else if (t === 'news') onNews(d);
+    else if (t === 'shop') onShop(d || null);
     else if (t === 'map') {
       markReady();
       setMap(d || null);
@@ -82537,7 +82656,7 @@ __require("web/local-fanren.js");
   }, { passive: true });
 
   // ---------- 分頁 ----------
-  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'map', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'shop'];
+  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'map', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'news', 'shop'];
   const tabBtn = (t) => document.getElementById(`tab-${t}`);
   const tabPanel = (t) => document.getElementById(`tp-${t}`);
   const TABS = ALL_TABS.filter((t) => tabBtn(t) && tabPanel(t));
@@ -82560,6 +82679,7 @@ __require("web/local-fanren.js");
     else if (t === 'puppet') renderPuppet();
     else if (t === 'cultivate') renderCultivate();
     else if (t === 'wuchang') renderWuchang();
+    else if (t === 'news') renderNews();
     else if (t === 'shop') renderShop();
     else if (t === 'map') {
       mapRender();
@@ -82570,7 +82690,7 @@ __require("web/local-fanren.js");
     if (dirty.has(curTab)) paint(curTab);
   }
   let curTab = store.get('tab');
-  if (!TABS.includes(curTab) || curTab === 'shop') curTab = statusIsTab() ? 'status' : 'inv';
+  if (!TABS.includes(curTab) || curTab === 'shop' || curTab === 'news') curTab = statusIsTab() ? 'status' : 'inv';
   let lastDataTab = DATA_TABS.has(curTab) ? curTab : 'inv';
 
   function applyTabs() {
@@ -82616,9 +82736,67 @@ __require("web/local-fanren.js");
     if (DATA_TABS.has(t) && panelVisible()) requestData(t);
   }
 
-  // 側欄上方的狀態區很高：選了分頁卻看不到內容時，把側欄往下捲到至少露出一段內容
+  // 次要分頁收在「更多」裡；展開狀態記住
+  const tabsEl = $('#tabs');
+  const moreTabs = $('#tabs-more');
+  if (moreTabs) {
+    const setMore = (on) => {
+      tabsEl.classList.toggle('expanded', on);
+      moreTabs.setAttribute('aria-expanded', String(on));
+      moreTabs.textContent = on ? '收合' : '更多';
+    };
+    setMore(store.get('tabsmore') === '1');
+    moreTabs.addEventListener('click', () => {
+      const on = !tabsEl.classList.contains('expanded');
+      store.set('tabsmore', on ? '1' : '0');
+      setMore(on);
+      if (curTab === 'map') requestAnimationFrame(mapFit);
+    });
+  }
+
+  // 頂欄「⋯」選單（窄螢幕才收合；寬螢幕直接排開）
+  const moreBtn = $('#more-btn');
+  const moreMenu = $('#more-menu');
+  if (moreBtn && moreMenu) {
+    const toggle = (on) => {
+      moreMenu.classList.toggle('open', on);
+      moreBtn.setAttribute('aria-expanded', String(on));
+    };
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggle(!moreMenu.classList.contains('open'));
+      if (moreMenu.classList.contains('open')) moreMenu.querySelector('button:not([hidden])')?.focus();
+    });
+    document.addEventListener('click', (e) => { if (!moreMenu.contains(e.target)) toggle(false); });
+    moreMenu.addEventListener('click', (e) => { if (e.target.closest('button') && !/^font-/.test(e.target.id)) toggle(false); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !moreMenu.classList.contains('open')) return;
+      toggle(false);
+      moreBtn.focus();
+    });
+  }
+
+  // 江湖動態：全部留在這個面板，主畫面只出現與自己有關的
+  const NEWS_MAX = 100;
+  function onNews(d) {
+    if (!d?.text) return;
+    (S.news ||= []).push(d);
+    if (S.news.length > NEWS_MAX) S.news.shift();
+    paint('news');
+  }
+  function renderNews() {
+    const list = arr(S.news).slice().reverse();
+    const time = (at) => new Date(at).toTimeString().slice(0, 5);
+    rerender(tabPanel('news'), [
+      h('div', { class: 'subpanel-head' }, h('h2', { class: 'sec-title' }, `江湖動態（最近 ${list.length} 則）`),
+        h('button', { type: 'button', class: `mini-btn${S.allnews ? ' on' : ''}`, 'data-fk': 'news:all', 'aria-pressed': String(!!S.allnews), onclick: () => act('tune all', true) }, '主畫面全部顯示')),
+      list.length ? h('ul', { class: 'list news-list' }, list.map((n) => h('li', null, h('time', null, time(n.at)), h('span', null, n.text)))) : empty('還沒有江湖動態。'),
+    ]);
+  }
+
+  // 只有側欄整欄捲動時（平板）才需要把內容捲進畫面；桌機的內容區自己捲動，狀態卡不動
   function revealPanel(t) {
-    if (isPhone() || t === 'status') return;
+    if (isPhone() || t === 'status' || side.scrollHeight <= side.clientHeight + 1) return;
     const top = tabPanel(t).getBoundingClientRect().top - side.getBoundingClientRect().top;
     const want = side.clientHeight - Math.min(320, side.clientHeight * 0.55);
     if (top > want) side.scrollTop += top - want;
@@ -84255,6 +84433,11 @@ __require("web/local-fanren.js");
 
   // ---------- 螢幕閱讀器模式 ----------
   function onMode(d) {
+    if ('allnews' in d) {
+      S.allnews = !!d.allnews;
+      paint('news');
+    }
+    if (!('screenreader' in d)) return;
     S.sr = !!d.screenreader;
     document.body.classList.toggle('sr', S.sr);
     if (S.sr) {

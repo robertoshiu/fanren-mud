@@ -65,7 +65,7 @@ import sectCmds from './commands/sect.js';
 // 讓 fatima／attend／board／nation 等不存在、也無法從純靈界介面呼叫。
 const PURE_BLOCKED_CMDS = new Set([
   'enhance', 'fatima', 'attend', 'board', 'disembark', 'fire', 'mhbuy', 'refit', 'resonance', 'nation', 'claim',
-  'ranking', 'tune', 'fly', 'recall',
+  'ranking', 'fly', 'recall',
 ]);
 // 舊指令的個別別名（例如 portal 的「星門」）也不帶進純靈界。
 const PURE_BLOCKED_ALIASES = new Set(['星門']);

@@ -1,5 +1,6 @@
 // 使用者指令：狀態、說話、名單、說明、別名、設定、存檔、離開。
 
+import { CHANNELS } from '../daemons/channel.js';
 import { Player } from '../entity.js';
 import { REALMS, ORIGINS } from '../realms.js';
 import { fanrenStageOf } from '../fanren-realms.js';
@@ -318,8 +319,20 @@ export default [
   {
     name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：chat、rumor、newbie、nation、news（江湖動態公告）。',
     fn(me, arg, w) {
+      const pure = !!w.pureLingjie;
+      const known = Object.entries(CHANNELS).filter(([k, c]) => !c.level && !(pure && k === 'nation'));
+      if (pure && !arg) {
+        const list = known.map(([k, c]) => `  ${c.name}（tune ${k}）：${me.blocked[k] ? '關閉' : '開啟'}`);
+        return me.tell(`頻道開關：\n${list.join('\n')}\n  主畫面顯示全部江湖動態（tune all）：${me.settings.allnews ? '開啟' : '關閉（只顯示與你、同房、同門有關的）'}\n`);
+      }
+      if (pure && /^(all|全部)$/i.test(arg)) {
+        me.settings.allnews = !me.settings.allnews;
+        me.session?.data?.('mode', { allnews: !!me.settings.allnews });
+        return me.tell(me.settings.allnews ? '主畫面改為顯示全部江湖動態。\n' : '主畫面只顯示與你、同房、同門有關的動態；其餘在「江湖」面板。\n');
+      }
       if (!arg) return me.tell(`已關閉的頻道：${Object.keys(me.blocked).filter((k) => me.blocked[k]).join('、') || '無'}\n`);
       arg = w.d.channel?.index?.get(arg) || arg;
+      if (pure && !known.some(([k]) => k === arg)) return me.tell('沒有這個頻道。輸入 tune 查看可以開關的頻道。\n');
       me.blocked[arg] = !me.blocked[arg];
       me.tell(`【${arg}】頻道已${me.blocked[arg] ? '關閉' : '打開'}。\n`);
     },

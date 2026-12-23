@@ -4,7 +4,7 @@
   --panel: #151d31;
   --line: #26314d;
   --ink: #c9d1e0;
-  --dim: #7a86a3;
+  --dim: #8a96b3;
   --gold: #e6c36a;
   --gold2: #a8873a;
   --accent: #7fd1ff;
@@ -525,3 +525,61 @@ body.sr .map-hint { display: none; }
 .save-blocker-actions button { min-height: 44px; padding: 8px 18px; }
 .save-error { position: fixed; z-index: 190; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(640px, calc(100vw - 24px)); padding: 10px 14px; border: 1px solid #d9534f; border-radius: 10px; background: #2e1010; color: #ffd0c6; }
 .rescue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* ---------- 頂欄選單 ---------- */
+.more-menu { display: contents; }
+.more-btn { display: none; }
+.tools .status { order: 9; }
+@media (max-width: 639px) {
+  .bar { min-height: 48px; padding-block: 4px; padding-top: max(4px, env(safe-area-inset-top)); }
+  .h1-more { display: none; }
+  .brand h1 { letter-spacing: 0.12em; }
+  .tools .status { order: 0; margin: 0; }
+  .more-btn { display: block; min-width: 44px; min-height: 40px; font-size: 20px; line-height: 1; }
+  .more-menu {
+    display: none; position: absolute; z-index: 40; right: 10px; top: calc(48px + env(safe-area-inset-top)); width: 220px;
+    padding: 8px; gap: 6px; border: 1px solid var(--gold2); border-radius: 12px; background: #111a2d; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  }
+  .more-menu.open { display: grid; grid-template-columns: 1fr 1fr; }
+  .more-menu button { min-height: 44px; font-size: 14px; }
+  .more-menu #save-export, .more-menu #save-import, .more-menu #reset-account { grid-column: 1 / -1; text-align: left; }
+  .more-menu #reset-account { margin-top: 6px; color: #ff9a9a; border-color: #5a2630; }
+}
+
+/* ---------- 側欄：狀態固定、內容獨立捲動 ---------- */
+.tab.sec { display: none; }
+.tabs.expanded .tab.sec, .tab.sec[aria-selected="true"] { display: block; }
+.tabs-more { flex: none; padding: 4px 8px; font-size: 12px; align-self: flex-start; min-height: 30px; }
+.news-list { gap: 0; font-size: 13px; line-height: 1.6; }
+.news-list li { display: flex; gap: 8px; padding: 6px 2px; border-top: 1px solid var(--line); }
+.news-list time { flex: none; color: var(--dim); font-family: var(--mono); font-size: 12px; }
+@media (min-width: 640px) and (min-height: 561px) {
+  .side { overflow: hidden; gap: 8px; padding-bottom: 0; }
+  .side-status { flex: none; gap: 6px; margin-top: 8px; }
+  .side-head { flex: none; padding-top: 4px; }
+  .side > .tp { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; margin-right: -8px; padding-right: 8px; }
+  .side > .tp[hidden] { display: none; }
+  .side > .tp > * { flex-shrink: 0; }
+  .side-status .panel { padding: 8px 12px; }
+  .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+  .who-realm { margin: 0; }
+  .who .meta { flex: 1 1 auto; margin: 0; font-size: 12px; }
+  .vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+  .vitals .stat { margin: 0; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+  .vitals .stat label, .vitals .num { white-space: nowrap; }
+  .vitals .num { font-size: 11px; }
+  .room { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .room-name { margin: 0; }
+  .room-zone { flex: 1 1 100%; }
+  .room .compass, .room .compass2 { display: contents; }
+  .room .compass button, .room .compass2 button { padding: 4px 12px; min-height: 30px; }
+  .room .compass button:disabled, .room .compass2 button:disabled { display: none; }
+  .room .portal-btns, .room .companion-btns { flex: 1 1 100%; margin-top: 2px; }
+  .room .portal-btns:not([hidden]) { flex-direction: row; flex-wrap: wrap; max-height: 72px; overflow-y: auto; }
+  .side .quick { display: none; }
+}
+@media (min-width: 640px) and (min-height: 561px) and (pointer: coarse) {
+  .room .compass button, .room .compass2 button { min-height: 40px; }
+}
+.vitals .stat.body .num { overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 640px) and (min-height: 561px) { .vitals .stat.body { grid-template-columns: auto minmax(24px, 1fr) minmax(0, auto); } }

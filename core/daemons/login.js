@@ -236,7 +236,7 @@ export default {
       p.tell(`{YEL}裝備有了境界需求，你的修為還駕馭不了${p.unequipped.join('、')}，先收進背包了。（help items）{NOR}\n`);
       p.unequipped = null;
     }
-    if (p.settings?.screenreader) session.data('mode', { screenreader: true });
+    if (p.settings?.screenreader || p.settings?.allnews) session.data('mode', { screenreader: !!p.settings.screenreader, allnews: !!p.settings.allnews });
     w.d.quest?.onLogin(p, isNew);
     if (isNew) {
       w.d.channel?.system(hereLabel

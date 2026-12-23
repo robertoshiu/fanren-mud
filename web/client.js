@@ -416,7 +416,7 @@
     $('#room-zone').textContent = d.zone || '';
     const rnEl = $('#room-name');
     if (rnEl) { if (d.safe) rnEl.dataset.safe = '1'; else delete rnEl.dataset.safe; }
-    setQuickPlane(d.zone);
+    setQuickPlane(d.area || d.zone); // zone 是顯示名稱，area 才是區域代號
     const exits = new Set(d.exits || []);
     const danger = d.danger || {};
     document.querySelectorAll('[data-dir]').forEach((b) => {
@@ -527,7 +527,8 @@
       markReady();
       S.wuchang = d || null;
       paint('wuchang');
-    } else if (t === 'shop') onShop(d || null);
+    } else if (t === 'news') onNews(d);
+    else if (t === 'shop') onShop(d || null);
     else if (t === 'map') {
       markReady();
       setMap(d || null);
@@ -685,7 +686,7 @@
   }, { passive: true });
 
   // ---------- 分頁 ----------
-  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'map', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'shop'];
+  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'map', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'news', 'shop'];
   const tabBtn = (t) => document.getElementById(`tab-${t}`);
   const tabPanel = (t) => document.getElementById(`tp-${t}`);
   const TABS = ALL_TABS.filter((t) => tabBtn(t) && tabPanel(t));
@@ -708,6 +709,7 @@
     else if (t === 'puppet') renderPuppet();
     else if (t === 'cultivate') renderCultivate();
     else if (t === 'wuchang') renderWuchang();
+    else if (t === 'news') renderNews();
     else if (t === 'shop') renderShop();
     else if (t === 'map') {
       mapRender();
@@ -718,7 +720,7 @@
     if (dirty.has(curTab)) paint(curTab);
   }
   let curTab = store.get('tab');
-  if (!TABS.includes(curTab) || curTab === 'shop') curTab = statusIsTab() ? 'status' : 'inv';
+  if (!TABS.includes(curTab) || curTab === 'shop' || curTab === 'news') curTab = statusIsTab() ? 'status' : 'inv';
   let lastDataTab = DATA_TABS.has(curTab) ? curTab : 'inv';
 
   function applyTabs() {
@@ -764,9 +766,67 @@
     if (DATA_TABS.has(t) && panelVisible()) requestData(t);
   }
 
-  // 側欄上方的狀態區很高：選了分頁卻看不到內容時，把側欄往下捲到至少露出一段內容
+  // 次要分頁收在「更多」裡；展開狀態記住
+  const tabsEl = $('#tabs');
+  const moreTabs = $('#tabs-more');
+  if (moreTabs) {
+    const setMore = (on) => {
+      tabsEl.classList.toggle('expanded', on);
+      moreTabs.setAttribute('aria-expanded', String(on));
+      moreTabs.textContent = on ? '收合' : '更多';
+    };
+    setMore(store.get('tabsmore') === '1');
+    moreTabs.addEventListener('click', () => {
+      const on = !tabsEl.classList.contains('expanded');
+      store.set('tabsmore', on ? '1' : '0');
+      setMore(on);
+      if (curTab === 'map') requestAnimationFrame(mapFit);
+    });
+  }
+
+  // 頂欄「⋯」選單（窄螢幕才收合；寬螢幕直接排開）
+  const moreBtn = $('#more-btn');
+  const moreMenu = $('#more-menu');
+  if (moreBtn && moreMenu) {
+    const toggle = (on) => {
+      moreMenu.classList.toggle('open', on);
+      moreBtn.setAttribute('aria-expanded', String(on));
+    };
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggle(!moreMenu.classList.contains('open'));
+      if (moreMenu.classList.contains('open')) moreMenu.querySelector('button:not([hidden])')?.focus();
+    });
+    document.addEventListener('click', (e) => { if (!moreMenu.contains(e.target)) toggle(false); });
+    moreMenu.addEventListener('click', (e) => { if (e.target.closest('button') && !/^font-/.test(e.target.id)) toggle(false); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !moreMenu.classList.contains('open')) return;
+      toggle(false);
+      moreBtn.focus();
+    });
+  }
+
+  // 江湖動態：全部留在這個面板，主畫面只出現與自己有關的
+  const NEWS_MAX = 100;
+  function onNews(d) {
+    if (!d?.text) return;
+    (S.news ||= []).push(d);
+    if (S.news.length > NEWS_MAX) S.news.shift();
+    paint('news');
+  }
+  function renderNews() {
+    const list = arr(S.news).slice().reverse();
+    const time = (at) => new Date(at).toTimeString().slice(0, 5);
+    rerender(tabPanel('news'), [
+      h('div', { class: 'subpanel-head' }, h('h2', { class: 'sec-title' }, `江湖動態（最近 ${list.length} 則）`),
+        h('button', { type: 'button', class: `mini-btn${S.allnews ? ' on' : ''}`, 'data-fk': 'news:all', 'aria-pressed': String(!!S.allnews), onclick: () => act('tune all', true) }, '主畫面全部顯示')),
+      list.length ? h('ul', { class: 'list news-list' }, list.map((n) => h('li', null, h('time', null, time(n.at)), h('span', null, n.text)))) : empty('還沒有江湖動態。'),
+    ]);
+  }
+
+  // 只有側欄整欄捲動時（平板）才需要把內容捲進畫面；桌機的內容區自己捲動，狀態卡不動
   function revealPanel(t) {
-    if (isPhone() || t === 'status') return;
+    if (isPhone() || t === 'status' || side.scrollHeight <= side.clientHeight + 1) return;
     const top = tabPanel(t).getBoundingClientRect().top - side.getBoundingClientRect().top;
     const want = side.clientHeight - Math.min(320, side.clientHeight * 0.55);
     if (top > want) side.scrollTop += top - want;
@@ -2403,6 +2463,11 @@
 
   // ---------- 螢幕閱讀器模式 ----------
   function onMode(d) {
+    if ('allnews' in d) {
+      S.allnews = !!d.allnews;
+      paint('news');
+    }
+    if (!('screenreader' in d)) return;
     S.sr = !!d.screenreader;
     document.body.classList.toggle('sr', S.sr);
     if (S.sr) {
