@@ -382,7 +382,9 @@ export default {
       const stepTotal = steps.length;
       const nextStep = !doneCh ? (fromSnap?.steps || []).find((s) => !s.done) || null : null;
       const nextText = nextStep ? `下一步：${nextStep.desc || nextStep.hint || `步驟${nextStep.index || 1}`}` : '';
+      const travel = !doneCh && out.every((e) => e.done) ? (nextStep?.room || ch.room) : null;
       out.push({
+        ...(travel && w.room(travel) ? { travel, travelName: w.room(travel).name } : {}),
         done: doneCh, kind: 'main', world: this.worldOf(chZone), chapter: `第${ch.chapter || '?'}章`,
         title: `仙界前期主線・第${ch.chapter || '?'}章：${ch.label || ch.name || ch.id}（${ch.levels || 'L2027+'}）`,
         step: stepTotal ? (doneCh ? stepTotal : stepDone) : null, total: stepTotal || null,

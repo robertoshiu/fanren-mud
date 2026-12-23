@@ -322,7 +322,7 @@ export default {
     };
     const checks = [];
     checks.push({ key: 'level', ok: gap === 0, text: gap === 0 ? `已達 L${cap}（${stage?.name || ''}圓滿）` : `等級需達 L${cap}（目前 L${lv}，還差 ${gap} 級）` });
-    if (nextIdx === 1) checks.push({ key: 'root', ok: this._hasAwakenedRoot(me), text: '須覺醒靈根（到世家測靈廳 linggen test）' });
+    if (nextIdx === 1) checks.push({ key: 'root', ok: this._hasAwakenedRoot(me), text: `須覺醒靈根（到${w.d.quest?.planeOf?.(me) === 'renjie' ? '太南小會坊市' : '世家測靈廳'} linggen test）` });
     if (nextIdx <= 2 && nextDef.neili) checks.push({ key: 'neili', ok: (Number(me?.maxNeili) || 0) >= nextDef.neili, text: `內力上限需達 ${nextDef.neili}（目前 ${me?.maxNeili}）——dazuo 打坐提升` });
     const pillSpec = UNIFIED_PILLS[nextIdx];
     if (pillSpec) {
@@ -473,7 +473,7 @@ export default {
     const pill = next.item ? me.inv.find((o) => hasRealmPill(o, next.item)) : null;
     if (next.item && !pill) {
       const mat = [...w.protos.values()].find((x) => x.pill?.effect === 'realm' && x.pill.realm === next.item);
-      lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）${mat ? `——${w.d.require.itemSource(mat.id) || '各地首領身上可能帶著'}（intel 材料 看全部）` : ''}`);
+      lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）${mat ? `——${w.d.require.itemSource(mat.id, me) || '各地首領身上可能帶著'}（intel 材料 看全部）` : ''}`);
     }
     if (me.hp < me.maxHp * 0.8) lacks.push('氣血要在八成以上');
     if (lacks.length) return me.tell(`你想要突破到{HIY}${next.name}{NOR}境界，但是：\n  ${lacks.join('\n  ')}\n`);

@@ -91,7 +91,21 @@ export default {
     return null;
   },
 
-  itemSource(itemId) {
+  // 單機版的來源提示只列同一位面的房間（S-08：人界差事不再指到靈界）。
+  samePlane(p, room) {
+    if (!p || !this.world.pureLingjie) return true;
+    const planeOf = (r) => String(r?.zone || r?.id || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1] || null;
+    const here = planeOf(p.room?.());
+    const there = planeOf(room);
+    return !here || !there || here === there;
+  },
+
+  // 打不過時的建議：單機版沒有真人隊友，改指向結盟指令。
+  teamWord() {
+    return this.world.pureLingjie ? '結盟（ally）' : '組隊';
+  },
+
+  itemSource(itemId, p = null) {
     const w = this.world;
     const out = [];
     const it = w.protos.get(itemId);
@@ -99,12 +113,12 @@ export default {
       if (npc.kind !== 'npc') continue;
       const ref = (r) => w.resolveId(npc.zone, r);
       const room = this.roomOf(npc.id);
-      if (!room) continue;
+      if (!room || !this.samePlane(p, room)) continue;
       if ((npc.drops || []).some((d) => ref(d.item) === itemId)) out.push(`打倒${npc.name}（${room.name}）有機會掉落`);
       if ((npc.carry || []).some((c) => ref(c) === itemId) && !w.d.combat.isProtected(npc)) out.push(`${npc.name}（${room.name}）身上帶著`);
       if ((npc.shop?.sells || []).some((r) => ref(r) === itemId)) out.push(`${room.name}的${npc.name}有賣`);
     }
-    for (const room of w.rooms.values()) if ((room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);
+    for (const room of w.rooms.values()) if (this.samePlane(p, room) && (room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);
     // 沒有掉落者、商店或地上來源時，反查劇情發放者，避免把玩家導向不存在的取得管道。
     if (!out.length) {
       const giver = this.storyItemGiver(itemId);
@@ -124,7 +138,7 @@ export default {
     const room = this.roomOf(targetId);
     if (room) out.push(`${proto.name}在「${room.name}」（travel ${room.id}）。`);
     const power = w.pureLingjie ? (w.d.leveling?.levelOf?.(p) ?? w.d.skills.power(p)) : w.d.skills.power(p);
-    if (proto.level && proto.level > power + 5) out.push(`${proto.name}約 ${proto.level} 級，你目前 ${power} 級——先練功（hunt 看附近適合的對手）或找人組隊（help team）。`);
+    if (proto.level && proto.level > power + 5) out.push(`${proto.name}約 ${proto.level} 級，你目前 ${power} 級——先練功（hunt 看附近適合的對手）或找人${this.teamWord()}。`);
     if (this.needsMH(proto) && !p.mech) out.push(`${proto.name}是 MH，步行只能造成一成傷害，要搭乘 MH 去打。${this.mhHowTo(p)}`);
     return out;
   },
@@ -184,7 +198,7 @@ export default {
         const out = [];
         const need = goal.count || 1;
         const have = p.inv.filter((o) => o.protoId === goal.item).length;
-        if (have < need) { const src = this.itemSource(goal.item); if (src) out.push(src); }
+        if (have < need) { const src = this.itemSource(goal.item, p); if (src) out.push(src); }
         if (goal.type === 'give' && goal.npc) { const r = this.roomOf(goal.npc); if (r) out.push(`交給${w.protos.get(goal.npc)?.name}（${r.name}）：give 〈物品〉 to 〈人物〉。`); }
         return out;
       }
@@ -355,8 +369,8 @@ export default {
     if (lvl != null) {
       const gap = lvl - power;
       parts.push(`目標 Lv${lvl}／你目前 Lv${power}${gap > 0 ? `（高 ${gap} 級）` : gap < 0 ? `（低 ${Math.abs(gap)} 級）` : '（相當）'}`);
-      if (gap > 15) parts.push('差距較大：先練功或組隊再挑戰');
-      else if (gap > 5) parts.push('建議組隊或備足丹藥');
+      if (gap > 15) parts.push(`差距較大：先練功或${this.teamWord()}再挑戰`);
+      else if (gap > 5) parts.push(`建議${this.teamWord()}或備足丹藥`);
     } else {
       parts.push(`你目前 Lv${power}（此步驟無直接戰鬥目標）`);
     }
@@ -367,8 +381,8 @@ export default {
       if (nums.length) {
         const hi = nums[nums.length - 1];
         parts.push(`必經敵區建議 Lv${nums[0]}–${hi}`);
-        if (hi > power + 15) parts.push('先練功或組隊再穿越');
-      } else parts.push('必經敵區（建議先練功或組隊）');
+        if (hi > power + 15) parts.push(`先練功或${this.teamWord()}再穿越`);
+      } else parts.push(`必經敵區（建議先練功或${this.teamWord()}）`);
     }
     return parts.join('；');
   },
@@ -411,7 +425,7 @@ export default {
       if (goal.type === 'collect') {
         const need = goal.count || 1;
         const have = p.inv.filter((o) => o.protoId === goal.item).length;
-        return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；${this.itemSource(goal.item) || '打倒掉落者或向靈界商店取得'}）`;
+        return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；${this.itemSource(goal.item, p) || '打倒掉落者或向靈界商店取得'}）`;
       }
       if (pureCmd[goal.type]) return pureCmd[goal.type];
       return '';
@@ -427,7 +441,7 @@ export default {
       case 'collect': {
         const need = goal.count || 1;
         const have = p.inv.filter((o) => o.protoId === goal.item).length;
-        const src = this.itemSource(goal.item) || '打倒掉落者或向商店取得';
+        const src = this.itemSource(goal.item, p) || '打倒掉落者或向商店取得';
         return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；${src}）`;
       }
       case 'enter': return `travel ${w.room(goal.room)?.name || goal.room}（enter ${goal.room}）`;
@@ -465,7 +479,7 @@ export default {
         const contrib = s.family ? (p.sectForFamily?.(s.family)?.contrib ?? p.contrib ?? 0) : (p.contrib ?? 0);
         parts.push(`${famName}師門任務（師門貢獻 ${contrib}）；${s.n >= s.count ? '已達標，回師父處覆命' : '完成後回本門師父覆命'}`);
       }
-      if (ctx.bounty) parts.push('靈界懸賞：向青冥衛或懸賞發布者接案後前往；可組隊');
+      if (ctx.bounty) parts.push(`靈界懸賞：向青冥衛或懸賞發布者接案後前往；可${this.teamWord()}`);
       if (goal?.type === 'join') parts.push('尚未拜師；到靈界師門駐地向師父 bai 入門（sect／help family 查名單）');
       if (goal?.type === 'duel') {
         const who = w.protos.get(goal.target)?.name || goal.target;
@@ -481,7 +495,7 @@ export default {
       if (goal?.type === 'collect') {
         const need = goal.count || 1;
         const have = p.inv.filter((o) => o.protoId === goal.item).length;
-        if (have < need) parts.push(`背包目前 ${have}/${need}；${this.itemSource(goal.item) || '可打倒掉落者或向靈界商店取得'}`);
+        if (have < need) parts.push(`背包目前 ${have}/${need}；${this.itemSource(goal.item, p) || '可打倒掉落者或向靈界商店取得'}`);
       }
       if (goal?.type === 'realm') parts.push('靈界境界條件：請輸入 realm 查看當前門檻與突破所需底蘊');
       if (goal?.type === 'chapter') parts.push('依靈界六章主線進度推進');
@@ -500,7 +514,7 @@ export default {
       const contrib = s.family ? (p.sectForFamily?.(s.family)?.contrib ?? p.contrib ?? 0) : (p.contrib ?? 0);
       parts.push(`${famName}師門任務（師門貢獻 ${contrib}）；${s.n >= s.count ? '已達標，回師父處覆命' : '完成後回本門師父覆命'}`);
     }
-    if (ctx.bounty) parts.push('懸賞目標：向懸賞榜接案後前往；可用 MH 或組隊');
+    if (ctx.bounty) parts.push(this.world.pureLingjie ? '懸賞目標：向懸賞榜接案後前往；可結盟（ally）' : '懸賞目標：向懸賞榜接案後前往；可用 MH 或組隊');
     if (goal?.type === 'mhkill' || (goal?.target && this.needsMH(w.protos.get(goal.target)))) {
       parts.push(p.mech ? '已搭乘 MH；MH 戰中擊毀目標' : '需先到機庫 board 搭乘 MH（沒有法提瑪只有五成性能）');
     }
@@ -521,7 +535,7 @@ export default {
       const need = goal.count || 1;
       const have = p.inv.filter((o) => o.protoId === goal.item).length;
       if (have < need) {
-        const src = this.itemSource(goal.item) || '可打倒掉落者、開箱或向商店取得';
+        const src = this.itemSource(goal.item, p) || '可打倒掉落者、開箱或向商店取得';
         parts.push(`背包目前 ${have}/${need}；${src}`);
       }
     }
@@ -565,10 +579,10 @@ export default {
         const e = p.escort;
         const mobs = (e?.mobs || []).map((m) => Number(m.level)).filter(Number.isFinite);
         const lv = mobs.length ? Math.max(...mobs) : null;
-        level = lv != null ? `劫鏢賊 Lv${lv}／你目前 Lv${power}${lv > power + 15 ? '；差距較大：先練功或組隊' : ''}` : `你目前 Lv${power}；依路線波次迎敵`;
+        level = lv != null ? `劫鏢賊 Lv${lv}／你目前 Lv${power}${lv > power + 15 ? `；差距較大：先練功或${this.teamWord()}` : ''}` : `你目前 Lv${power}；依路線波次迎敵`;
       } else {
         const lv = Number(p.track?.level);
-        level = Number.isFinite(lv) ? `江洋大盜 Lv${lv}／你目前 Lv${power}${lv > power + 15 ? '；差距較大：先練功或組隊' : ''}` : `你目前 Lv${power}；依海捕文書線索追查`;
+        level = Number.isFinite(lv) ? `江洋大盜 Lv${lv}／你目前 Lv${power}${lv > power + 15 ? `；差距較大：先練功或${this.teamWord()}` : ''}` : `你目前 Lv${power}；依海捕文書線索追查`;
       }
       const command = entry.kind === 'escort'
         ? (p.escort?.stage === 'arrived' ? 'escort report（或 escort）回報交差' : 'escort（查看押鏢路線／回報）；travel quest 自動帶路')

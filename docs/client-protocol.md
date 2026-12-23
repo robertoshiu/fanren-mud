@@ -173,4 +173,17 @@ actions 與對應指令（客戶端照這張表組指令）：
 ## 其他
 
 - `room` 資料多了 `id`（原本就有）。
+- 單機版 `vitals` 另有 `cultivation`（本級修為累積）、`atCap`（已達境界上限）、`feedAll`（主畫面是否顯示全部廣播）。
+- 單機版 `room.gates`：房內可點的通道（`[{ to, name, zoneName, cmd, danger }]`），畫法同 `portals`。
+- `shop.items[].inner`：`true` 表示內閣商品（需身分才賣）。
+- 單機版 `quest.entries[]` 可帶 `travel`／`travelName`：目前這一步可直接走過去，客戶端顯示「前往」按鈕。
+- `partner` 名冊含 `gender` 與好感 `affinity`。
+
+## feed：廣播頻道（單機版）
+
+```js
+{ t: 'feed', d: { text: '【江湖】……', at: 1766500000000 } }
+```
+
+每一則系統／謠言廣播都會送一次（客戶端保留最近 200 則，顯示在「頻道」分頁）。主畫面只收到與玩家、同房、同門、道侶有關的行，每分鐘最多 3 行，戰鬥中暫停；`tune all` 切換為全部顯示。天象靈潮屬於直接影響玩家的消息，一律顯示。
 - 玩家設定 `screenreader`（`set screenreader on`）開啟時，伺服器會送 `{ t: 'mode', d: { screenreader: true } }`。客戶端應該把裝飾性的元素加上 `aria-hidden`，並讓新的輸出逐段朗讀。

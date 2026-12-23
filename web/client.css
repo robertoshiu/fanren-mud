@@ -526,3 +526,76 @@ body.sr .map-hint { display: none; }
 
 /* G-03 修為進度條 */
 .fill.cult { background: linear-gradient(90deg, #7a5cc2, #c9a3ff); }
+
+/* U-05：側欄狀態卡固定兩列、分頁列固定，內容區自己捲動。 */
+.side { overflow: hidden; }
+.side > .side-status, .side > .side-head, .side > .grip { flex: none; }
+.side > .tp { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+.tp > * { flex-shrink: 0; }
+.side-head { position: static; }
+.side-status { gap: 8px; margin-top: 8px; max-height: 52%; overflow-y: auto; }
+.side-status .panel { padding: 8px 10px; flex-shrink: 0; }
+.side-status .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.side-status .who-name { font-size: 15px; }
+.side-status .who-realm { margin-top: 0; }
+.side-status .vitals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 8px; }
+.side-status .vitals .stat { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "label num" "track track"; gap: 2px 4px; margin: 0; font-size: 11px; }
+.side-status .vitals .stat label { grid-area: label; white-space: nowrap; overflow: hidden; }
+.side-status .vitals .stat .num { grid-area: num; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-status .vitals .stat .track { grid-area: track; height: 6px; }
+.side-status .vitals .stat.body { grid-column: span 2; }
+.side-status .vitals .meta { grid-column: 1 / -1; margin-top: 2px; }
+.side-status .room-zone, .side-status .room-name { display: inline-block; margin: 0 8px 6px 0; }
+.side-status .compass { gap: 4px; }
+.side-status .compass2 { display: flex; gap: 4px; margin-top: 4px; }
+.side-status .compass2 button { flex: 1; }
+.side-status .compass button, .side-status .compass2 button { padding-block: 3px; }
+/* 只顯示走得通的方向；整列都沒有時自然收掉。 */
+.compass [data-dir]:disabled, .compass2 [data-dir]:disabled { display: none; }
+.compass [data-dir="northwest"] { grid-area: 1 / 1; } .compass [data-dir="north"] { grid-area: 1 / 2; } .compass [data-dir="northeast"] { grid-area: 1 / 3; }
+.compass [data-dir="west"] { grid-area: 2 / 1; } .compass .center { grid-area: 2 / 2; } .compass [data-dir="east"] { grid-area: 2 / 3; }
+.compass [data-dir="southwest"] { grid-area: 3 / 1; } .compass [data-dir="south"] { grid-area: 3 / 2; } .compass [data-dir="southeast"] { grid-area: 3 / 3; }
+@media (min-width: 640px) and (min-height: 561px) {
+  .side-status .quick { display: none; }
+}
+@media (max-width: 639px), (max-height: 560px) {
+  .side > .side-status { flex: 1 1 0; min-height: 0; max-height: none; margin-top: 0; }
+}
+
+/* 分頁：常用的一列，其餘收在「更多」 */
+.tabs.tabs-grid { display: flex; flex-wrap: wrap; }
+.tabs.tabs-grid .tab { flex: 1 1 11%; }
+.tabs .tab-extra, .tabs .tabs-break { display: none; }
+.tabs.more-open .tab-extra { display: block; flex: 1 1 14%; }
+.tabs.more-open .tabs-break { display: block; flex-basis: 100%; height: 0; }
+.tabs .tab-status { display: none; }
+@media (max-width: 639px), (max-height: 560px) {
+  .tabs .tab-status { display: block; }
+}
+@media (max-width: 639px) {
+  .tabs.tabs-grid { display: flex; flex-wrap: nowrap; }
+  .tabs.tabs-grid .tab, .tabs.more-open .tab-extra { flex: 0 0 auto; }
+}
+
+/* 頻道面板 */
+.feed-list li { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.feed-time { color: var(--dim); font-family: var(--mono); margin-right: 6px; }
+
+/* U-04：手機頂欄固定一列，其餘功能收進「⋯」 */
+.tools-menu { display: contents; }
+.menu-btn { display: none; }
+@media (max-width: 639px) {
+  .bar { flex-wrap: nowrap; height: calc(48px + env(safe-area-inset-top)); padding-block: 0; padding-top: env(safe-area-inset-top); position: relative; }
+  .brand { flex: 1 1 0; min-width: 0; overflow: hidden; }
+  .brand h1 { font-size: 16px; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tools { flex: none; }
+  .menu-btn { display: inline-block; min-width: 44px; min-height: 40px; font-size: 18px; }
+  .tools-menu {
+    display: none; position: absolute; z-index: 30; right: 8px; top: 100%; min-width: 180px; flex-direction: column; gap: 6px; padding: 8px;
+    background: #111a2d; border: 1px solid var(--gold2); border-radius: 10px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  }
+  .tools-menu.open { display: flex; }
+  .tools .tools-menu button { min-height: 42px; white-space: nowrap; }
+  .tools-menu #reset-account { margin-top: 10px; color: #ff8589; border-color: #e5484d; }
+  .status { order: -1; margin: 0 6px 0 0; }
+}

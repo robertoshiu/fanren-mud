@@ -59,7 +59,7 @@ export default {
       p.lostTo ||= {};
       p.lostTo[foe.protoId] = 1;
       lost += `\n{HIY}${C.REMATCH_ROUNDS} 回合內你不能再挑戰${foe.name}，${foe.pro}也不會主動找你。{NOR}`;
-      if (C.tooStrong(p, foe)) lost += `\n{HIR}${foe.name}的等級 ${w.d.skills.power(foe)} 遠高於你的 ${w.d.skills.power(p)}，在你變強之前會標示為「不可挑戰」。{NOR}`;
+      if (C.tooStrong(p, foe)) lost += `\n{HIR}${foe.name}的等級 ${w.d.leveling?.shownLevel(foe) ?? w.d.skills.power(foe)} 遠高於你的 ${w.d.leveling?.shownLevel(p) ?? w.d.skills.power(p)}，在你變強之前會標示為「不可挑戰」。{NOR}`;
     }
     const kname = killer ? (killer.isFatima ? killer.owner?.name : killer.name) : '不知名的力量';
     w.d.channel?.rumor(`聽說${p.name}被${kname}殺死了。`);

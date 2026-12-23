@@ -89,7 +89,10 @@ test('9.1 前端與畫面連結用到的指令都存在且未被封鎖', async (
   // 不是指令的字串：分頁代號、按鈕模式、面板名稱。
   const notCommands = new Set(['all', 'weapon', 'armor', 'consumable', 'manual', 'walk', 'confirm', 'cancel', 'renjie', 'lingjie', 'xianjie', 'joined', 'main', 'sect', 'bounty', 'story',
     // 清單字串：兵器類別、裝備部位、手勢事件、出身代號。
-    'blade', 'offhand', 'gesturechange', 'xian']);
+    'blade', 'offhand', 'gesturechange', 'xian',
+    // 多人版專用按鈕（client.js 以 window.FSS_LOCAL 判斷，單機版不顯示）。
+    'tell', 'swear']);
+  assert.match(sources[0], /window\.FSS_LOCAL \? \[\] : \[\['私聊/, '單機版不顯示私聊／結拜按鈕');
   const missing = [...words].filter((x) => !w.cmds.has(x) && !notCommands.has(x) && !['n', 's', 'e', 'w', 'u', 'd', 'ne', 'nw', 'se', 'sw', 'north', 'south', 'east', 'west', 'up', 'down'].includes(x));
   assert.deepEqual(missing, []);
   assert.ok(words.size > 30, `掃到 ${words.size} 個指令`);

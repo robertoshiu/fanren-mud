@@ -71,8 +71,31 @@ import sectCmds from './commands/sect.js';
 // 讓 fatima／attend／board／nation 等不存在、也無法從純靈界介面呼叫。
 const PURE_BLOCKED_CMDS = new Set([
   'enhance', 'fatima', 'attend', 'board', 'disembark', 'fire', 'mhbuy', 'refit', 'resonance', 'nation', 'claim',
-  'ranking', 'tune', 'fly', 'recall',
+  'ranking', 'fly', 'recall',
+  // S-08：單機版沒有其他真人玩家，多人指令一律不註冊（結侶走 S-01 的 propose／dualcult）。
+  'team', 'tsay', 'tell', 'reply', 'friend', 'swear', 'propose', 'accept', 'divorce', 'who', 'wizlist', 'finger',
 ]);
+// 單機版專用指令。
+const PURE_COMMANDS = [
+  {
+    name: 'story', aliases: ['劇情進度'], free: true, usage: 'story', help: '目前主線進度：仙界顯示前期六章（抵達、擊殺、對話自動結算），其他位面等同 quest。',
+    fn(me, arg, w) {
+      const zone = String(me.room?.()?.zone || '');
+      if (zone.startsWith('w-xianjie-') && w.d.xianstory) return me.tell(w.d.xianstory.command(me, arg.trim() || 'early'));
+      return w.cmds.get('quest')?.fn(me, arg, w);
+    },
+  },
+  {
+    name: 'propose', aliases: ['求婚', '結侶'], usage: 'propose 〈角色〉', help: '向好感足夠的道侶人選表明心意（需同心結；同 dualcult）。',
+    fn(me, arg, w) {
+      const P = w.d.partner;
+      if (!P || !arg.trim()) return me.tell('用法：propose 〈角色〉。先親至對方所在地，好感 60 以上並備同心結；partner 看道侶名冊。\n');
+      const out = P.court(me, arg.trim());
+      w.d.ui?.push?.(me, 'partner');
+      return me.tell(out);
+    },
+  },
+];
 // 舊指令的個別別名（例如 portal 的「星門」）也不帶進純靈界。
 const PURE_BLOCKED_ALIASES = new Set(['星門']);
 
@@ -99,6 +122,8 @@ export function createWorld(opts = {}) {
       .map((c) => ({ ...c, aliases: (c.aliases || []).filter((a) => !PURE_BLOCKED_ALIASES.has(a)) }));
     w.registerCommands(safe);
   }
+  // 單機版版本的同名指令（propose）在封鎖舊版後另行註冊。
+  w.registerCommands(PURE_COMMANDS);
   const content = opts.content || pureLingjieContent();
   w.load({ ...content, zones: [...(content.zones || [])] });
   if (w.config) {

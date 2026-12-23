@@ -10,7 +10,7 @@ const immortalRealmStat = (realm) => {
   const r = IMMORTAL_REALMS[(Number(realm) || 0) - 9];
   return r ? { id: r.id, name: r.name, mult: r.mult, attrBonus: Math.max(0, r.mult - 1), basicBonus: Math.max(0, r.mult - 1) } : null;
 };
-const realmStatOf = (realm) => REALMS[realm || 0] || immortalRealmStat(realm) || null;
+export const realmStatOf = (realm) => REALMS[realm || 0] || immortalRealmStat(realm) || null;
 let nextUid = 1;
 
 export class Obj {

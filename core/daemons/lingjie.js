@@ -536,7 +536,7 @@ const lingjieDaemon = {
       p.startRoom = START_ASCENDED;
       p.recall = START_ASCENDED;
       s.startingGift = { root: root.id, set: ['化神過渡法袍', '化神過渡玉冠', '化神過渡雲靴', '化神過渡靈帶'], natal: '基礎本命飛劍', puppet: '銀罡傀儡' };
-      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.2 預設飛昇新檔 ◆{NOR}\n你自靈界飛昇台睜開眼，化神初期的靈力在經脈中流轉；靈根【${root.name}】、標準化神過渡套裝、基礎本命飛劍與一具標準銀罡傀儡已配發，另備靈米餅與靈泉葫蘆。\n本傳限定異寶可於天淵城拍賣會／地淵秘境以同階靈寶替代。\n{HIY}（輸入 lingjie 看續作狀態；guide sects 看 22 大勢力；guide jingzhe 看驚蟄十二變；body 看法體雙修；reset 重置回起點；quest 看六大主線。）{NOR}\n`;
+      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》預設飛昇新檔 ◆{NOR}\n你自靈界飛昇台睜開眼，化神靈力在經脈中流轉；靈根【${root.name}】與過渡裝備、本命飛劍、銀罡傀儡已配發。\n`;
     } else if (key === 'local') {
       F.setLevel(p, 1);
       p.level = 1; p.realm = 0;
@@ -565,7 +565,7 @@ const lingjieDaemon = {
       p.startRoom = START_LOCAL;
       p.recall = START_LOCAL;
       s.cultivationBoost = { min: 3, max: 5 };
-      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.2 靈界本土凡人檔 ◆{NOR}\n人族邊陲小鎮晨霧未散，你自一間茅屋推門而出；天邊靈氣如絮，凡人也能隱約感到天地間流動的元氣。\n行囊已備：靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍、辟穀丹、凡階淬體藥散×2、低階妖血×1，飲食與武器齊全。\n你由 L1 凡人起步，靈界靈氣將令修煉加速 3x–5x；小鎮中心十字往西是客棧、往南靈泉溪畔、往東藥田、往北世家測靈廳；四宗分脈分居四方山嶺。\n{HIY}（入門：help family／ask 民團教頭 about 入門；拜師 bai；法體雙修：body、temper；煉功：hunt、practice、dazuo；尋路：travel 靈界藥田；reset 可保留帳號重走流程；quest 看六大主線。）{NOR}\n`;
+      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》靈界本土凡人檔 ◆{NOR}\n人族邊陲小鎮晨霧未散，你推門而出，行囊裡的乾糧、水葫蘆與桃木劍已備妥。\n`;
     } else if (key === 'renjie') {
       // v119 人界開局（經典三部曲）：越國七玄門外院 L1，掌天瓶綠液態、乾糧水袋與曲魂。
       this.installRenjie();
@@ -593,7 +593,7 @@ const lingjieDaemon = {
       p.startRoom = 'w-renjie-jingzhou/qixuan-outer-court';
       p.recall = p.startRoom;
       s.startingGift = { origin: 'renjie', bottle: 'green', puppet: 'quhun' };
-      msg = '\n{HIM}◆ 《凡人修仙傳》人界開局（經典三部曲）◆{NOR}\n越國・鏡州七玄門外院晨鐘初響，你身懷掌天瓶（綠液態）與入門乾糧水袋；神手谷中，鐵屍曲魂已認你為主（quhun deploy 已自動出戰）。\n由此 L1 凡人起步，歷練人界（L1–L1110）→ 空間節點飛昇靈界 → 大乘渡劫飛昇仙界。\n{HIY}（輸入 lingjie 看狀態；quest 看主線；map 看地圖；reset 可保留帳號重選三界起點。）{NOR}\n';
+      msg = '\n{HIM}◆ 《凡人修仙傳》人界開局（經典三部曲）◆{NOR}\n越國・鏡州七玄門外院晨鐘初響，你身懷掌天瓶，鐵屍曲魂隨行。\n';
     } else if (key === 'xian') {
       // v119 仙界開局（真仙直通）：靈寰界落魄山谷 L2027，掌天瓶解封態、基礎青竹蜂雲劍、300 仙元石與無常盟線索。
       this.installXianjie();
@@ -618,7 +618,7 @@ const lingjieDaemon = {
       p.startRoom = 'w-xianjie-linghuan/luopo-valley';
       p.recall = p.startRoom;
       s.startingGift = { origin: 'xian', realm: '真仙初期 L2027', xianyuanShi: 300, mask: true };
-      msg = '\n{HIM}◆ 《凡人修仙傳・仙界篇》仙界開局（真仙直通）◆{NOR}\n靈寰界・落魄山谷寒霧未散，你自失憶中甦醒；掌天瓶（仙界解封態）貼身而藏，基礎青竹蜂雲劍在握，另有 300 仙元石、5,000 靈石、乾糧水葫蘆與一枚無常盟面具。\n真仙初期 L2027 起步，直入北寒仙域四大宗門、無常盟暗網與冥寒仙府（L2027–L4599）；可隨時 travel plane 降臨人／靈界補完機緣。\n{HIY}（輸入 mask 催動無常盟面具；lingjie xianjie 看仙界狀態與冥寒仙府；quest 看主線；reset 可保留帳號重選三界起點。）{NOR}\n';
+      msg = '\n{HIM}◆ 《凡人修仙傳・仙界篇》仙界開局（真仙直通）◆{NOR}\n靈寰界落魄山谷寒霧未散，你自失憶中甦醒，青竹蜂雲劍在握。\n';
     } else {
       // 匯入會在 Session 收到玉簡後呼叫 importJade；此處只做最小待匯入初始化。
       p.gold = Math.max(Number(p.gold) || 0, 1000);
@@ -650,19 +650,12 @@ const lingjieDaemon = {
     const rootHint = plane === 'lingjie'
       ? '尚未測靈根（可於世家測靈廳或 linggen test <root>）'
       : '尚未測靈根（可於 linggen test <root>）';
+    // U-13：開局只留一行身分摘要；下一件要做的事在進場後由 login 補一行「現在就做」。
     return [
-      `【${planeName}開局完成】出身：${o?.name || s.origin}｜等級 L${L}（${fanrenStageOf(L)}）｜起點：${startTxt}`,
-      `  靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${root.rate * 100 === 0 ? '' : this.world.d.fanren.purityOf(p)}%）` : rootHint}`,
-      s.origin === 'ascended' ? '  配發：標準化神過渡套裝（已著裝）、基礎本命飛劍（已持握）、標準銀罡傀儡（第 1 槽）。' : '',
-      s.origin === 'local' ? `  靈界靈氣加速：×${this.expMultiplier(p).toFixed(2)}（本土凡人專屬 3x–5x；L987 與飛昇路線匯流）。` : '',
-      s.origin === 'import' ? '  已繼承本傳靈根、掌天瓶、本命劍、法寶、傀儡、靈獸、神識海與丹武印記；下界武道真意（初入靈界神識／體魄 +5%）。' : '',
-      s.origin === 'renjie' ? '  配發：掌天瓶（綠液態）、入門乾糧水袋、桃木劍與曲魂（第 1 槽）。' : '',
-      s.origin === 'xian' ? '  配發：掌天瓶（仙界解封態）、青竹蜂雲劍、300 仙元石與無常盟面具。' : '',
-      plane === 'renjie'
-        ? '  下一步：quest 看人界主線｜map 看三界星圖｜guide sects 選派拜師｜L1110 空間節點飛昇靈界。'
-        : plane === 'xianjie'
-          ? '  下一步：quest 看仙界主線｜mask 催動無常盟面具｜lingjie xianjie 看仙界狀態與冥寒仙府｜map 看三界星圖。'
-          : '  下一步：guide sects 選派拜師｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜quest 看主線四部曲。',
+      `【${planeName}開局完成】出身：${o?.name || s.origin}｜L${L}（${fanrenStageOf(L)}）｜起點：${startTxt}`,
+      root ? `  靈根：${root.name}（${root.rate} 倍・純度 ${this.world.d.fanren.purityOf(p)}%）` : '',
+      s.origin === 'local' ? `  靈界靈氣加速：×${this.expMultiplier(p).toFixed(2)}（本土凡人專屬）。` : '',
+      s.origin === 'import' ? '  已繼承本傳靈根、法寶、傀儡、靈獸與丹武印記；下界武道真意（初入靈界神識／體魄 +5%）。' : '',
     ].filter(Boolean).join('\n') + '\n';
   },
 
@@ -1143,7 +1136,7 @@ const lingjieDaemon = {
     const room = p.room?.();
     const L = this.world.d.fanren.levelOf(p);
     const aura = this.world.d.fanren.auraOf(p);
-    fire('lingjie_started', this.isActive(p) && aura === 'spirit_rich');
+    fire('lingjie_started', !this.world.pureLingjie && this.isActive(p) && aura === 'spirit_rich');
     fire('lingjie_jingzhe', aura === 'spirit_rich' && L >= 987);
     fire('lingjie_wash', (room?.zone === 'w-lingjie-leiming' && room?.id.endsWith('/wash-spirit-pool')) || (room?.zone === 'w-lingjie-leiming' && room?.id.endsWith('/leiming-continent')) || (room?.zone === 'w-lingjie-xuetian' && room?.id.endsWith('/tianjing-city')));
     fire('lingjie_maliang', room?.id === 'w-lingjie-mojie/fengyuan-blood-altar' || room?.id === 'w-lingjie-lingzu/linghuang-temple');

@@ -253,8 +253,18 @@ export default {
     return !!p && ((typeof p.level === 'number' && Number.isFinite(p.level)) || p.isPlayer === true);
   },
 
+  // U-07：畫面上一律顯示主等級；NPC 用自身等級，power 只供內部計算。
+  shownLevel(x) {
+    if (!x) return 1;
+    if (x.isPlayer) return this.levelOf(x);
+    const own = Number(x.level);
+    return Number.isFinite(own) && own > 0 ? Math.round(own) : Math.max(1, Number(this.world?.d?.skills?.power?.(x)) || 1);
+  },
+
   levelOf(p) {
     if (!p) return 1;
+    // 單機版：主等級就是 p.level，不讓武功戰力另起一套數字。
+    if (this.world?.pureLingjie && p.isPlayer && typeof p.level === 'number' && Number.isFinite(p.level) && p.level > 0) return Math.round(p.level);
     const S = this.world?.d?.skills;
     // 單一等級口徑（v101）：p.level、實戰武功 power 與法修軌取較高者，score／公告／跳級／HUD 全部共用。
     const power = S?.power && typeof p.weapon === 'function' ? Number(S.power(p)) : NaN;
@@ -303,7 +313,7 @@ export default {
   syncSkillsToPower(p, targetLevel, jumpHint = null) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
-    const cap = Number(S.cap(p)) || 1;
+    const cap = Number(S.cap(p, { byExp: true })) || 1;
     const beforePower = S.power(p);
     const goal = Math.min(Math.round(Number(targetLevel) || 1), cap);
     if (beforePower >= goal) return [];

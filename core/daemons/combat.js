@@ -371,7 +371,7 @@ export default {
   blockText(p, t, block) {
     const S = this.world.d.skills;
     if (block.kind === 'rematch') return `你剛敗在${t.name}手下，還要 ${block.rounds} 回合才能再挑戰${t.pro}。`;
-    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${S.power(t)} 遠高於你的 ${S.power(p)}，勝算不到三成。等實力接近了再來。`;
+    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${this.world.d.leveling?.shownLevel(t) ?? S.power(t)} 遠高於你的 ${this.world.d.leveling?.shownLevel(p) ?? S.power(p)}，勝算不到三成。等實力接近了再來。`;
   },
 
   winText(p, t) {
@@ -409,6 +409,8 @@ export default {
     else if (t.spar?.player === a) this.endSpar(t);
     this._clearAweShock(a);
     this._clearAweShock(t);
+    // 戰鬥中暫停的相關廣播，戰後合併成一行。
+    for (const x of [a, t]) if (x.isPlayer) this.world.d.channel?.flushHeld?.(x);
   },
 
   // ---------- 切磋練功：和標了 spar 的正義人物過招 ----------
@@ -1287,7 +1289,7 @@ export default {
       if (gap > 10 && targetLevel >= 80) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
-        w.d.channel.news?.(`${player.name}（${beforeLevel} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
+        w.d.channel.news?.(`${player.name}（${beforeLevel} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${w.d.leveling?.shownLevel(t) ?? S.power(t)} 級）！`, '{HIC}');
       }
       this.reward(player, t, corpse, 1, { playerLevel: beforeLevel });
       w.d.team?.share(player, t);
@@ -1322,10 +1324,10 @@ export default {
     // 複數型對手不走這裡：只有比玩家高 10 級以上（弱勝強）才會公告。
     if (t instanceof Npc && !t.sim && alwaysAnnounce && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
-        ? `${player.name}（${S.power(player)} 級）`
+        ? `${player.name}（${w.d.leveling?.shownLevel(player) ?? S.power(player)} 級）`
         : killer.sim
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
-          : `${killer.name}（${S.power(killer)} 級）`;
+          : `${killer.name}（${w.d.leveling?.shownLevel(killer) ?? S.power(killer)} 級）`;
       const label = t.master ? '師門師父' : this.isBeast(t) ? '高階野獸' : '高階高手';
       w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}');
     }

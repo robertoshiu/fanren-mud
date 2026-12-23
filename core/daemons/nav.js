@@ -363,7 +363,8 @@ export default {
     // 不會被再戰江湖的同名房間搶走）；再看是否同一個區域。
     const here = me.room();
     const herePlanet = here ? this.planet(here.id) : null;
-    const lm = [...LANDMARKS].sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
+    // 只認目前世界真的有的地標房（單機版沒有舊世界的房間）。
+    const lm = LANDMARKS.filter(([, id]) => w.room(id)).sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
     const exact = lm.find(([n]) => n === word);
     if (exact) return exact[1];
     const rooms = [...w.rooms.values()].filter((r) => r.zone !== 'ghost' && !r.floor);
@@ -452,6 +453,8 @@ export default {
     const w = this.world;
     if (!word) return this.listLandmarks(me);
     if (me.isFighting()) return me.tell('戰鬥中沒辦法趕路。\n');
+    // 單機版：走動就能還陽，travel 直接代勞第一步。
+    if (me.ghost && w.pureLingjie) w.d.death.revive(me);
     if (me.ghost) return me.tell('你的魂魄只能沿著迴廊往前走。\n');
     const isQuest = /^(quest|任務)$/i.test(String(word).trim());
     const plane = this._roomPlane(me);
@@ -472,7 +475,7 @@ export default {
         const S = w.d.service;
         const names = [...new Set(r.danger.map((id) => w.room(id)?.name))].slice(0, 4);
         const worst = Math.max(...r.danger.map((id) => S.dangerOf(id)));
-        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的實力約 ${w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。{NOR}\n`);
+        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的等級 ${w.d.leveling?.shownLevel(me) ?? w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。{NOR}\n`);
       }
       me.travelAck = null;
     }
@@ -548,7 +551,7 @@ export default {
       o += '{HIM}◎ 異界（王都中央廣場往下的萬界星門，portal 〈代號〉）◎{NOR}\n';
       for (const x of worlds) o += `  ${pad(x.name, 18)}${pad(x.levels || '?', 10)}${pad(`portal ${x.key}`, 18)}${x.homage ? `致敬《${x.homage}》` : ''}\n`;
     }
-    me.tell(o + `目前你的實力約 ${w.d.skills.power(me)}。\n`);
+    me.tell(o + `目前你的等級 ${w.d.leveling?.shownLevel(me) ?? w.d.skills.power(me)}。\n`);
   },
 
   recall(me) {

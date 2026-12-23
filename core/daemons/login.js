@@ -240,12 +240,17 @@ export default {
     }
     if (p.settings?.screenreader) session.data('mode', { screenreader: true });
     w.d.quest?.onLogin(p, isNew);
+    // S-09：登入時就在章節指定房間（含開局落腳處）要直接結算，不必走出去再走回來。
+    try { if (w.pureLingjie && p.room?.()) w.d.xianstory?.onEnter?.(p, p.room()); } catch (e) { w.log?.(`xianstory onLogin: ${e.message}`); }
+    // U-13：開局訊息收尾只給一件要做的事。
+    if (isNew && w.pureLingjie && w.d.service?.nextAction) p.tell(`{HIG}▶ 現在就做：{NOR}${w.d.service.nextAction(p)}\n`);
     if (isNew) {
-      w.d.channel?.system(hereLabel
-        ? `{HIG}【${hereLabel}】新人 ${p.name}(${p.id}) 踏上${hereLabel}修仙路。{NOR}`
-        : (w.pureLingjie
-          ? `{HIG}【靈界】新人 ${p.name}(${p.id}) 踏上靈界修仙路。{NOR}`
-          : `{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在德爾塔・貝倫，大家多多照顧！{NOR}`));
+      // 單機版只有自己，不必向自己廣播「新人」。
+      if (!w.pureLingjie) {
+        w.d.channel?.system(hereLabel
+          ? `{HIG}【${hereLabel}】新人 ${p.name}(${p.id}) 踏上${hereLabel}修仙路。{NOR}`
+          : `{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在德爾塔・貝倫，大家多多照顧！{NOR}`);
+      }
       await this.save(p);
     }
     // v101：舊存檔武功落後於已落地等級時，登入自動補齊基本功／已激發特殊功，不必重載。
@@ -381,6 +386,7 @@ export default {
       cultivation: w.pureLingjie ? Math.floor(p.cultivation || 0) : null,
       atCap: w.pureLingjie ? level >= (w.d.leveling?.currentCapFor?.(p, level) || Infinity) : false,
       body,
+      feedAll: !!p.settings?.feedAll,
       lingchao: w.pureLingjie ? { active: !!w.d.nature?.lingchaoActive?.(), left: w.state.lingchao?.left || 0, bonus: w.d.nature?.lingchaoBonus?.() || 1 } : null,
       mech: p.mech ? { name: p.mech.name, hp: p.mech.hp, maxHp: p.mech.maxHp } : null,
       fighting: p.isFighting(),

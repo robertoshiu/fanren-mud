@@ -22,7 +22,7 @@
   let passwordMode = false;
 
   // 伺服器推來的面板資料；ready 表示已經登入（收到 vitals／room 之後才送隱藏請求）
-  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, sects: null, pocket: null, fabao: null, partner: null, puppet: null, cultivate: null, wuchang: null, shop: null, sr: false };
+  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, sects: null, pocket: null, fabao: null, partner: null, puppet: null, cultivate: null, wuchang: null, shop: null, feed: [], sr: false };
   // 收到資料但分頁沒在畫面上：先記著，切過去時再畫（戰鬥中每回合都有新資料，平板上重建隱藏分頁很浪費）
   const dirty = new Set();
 
@@ -495,6 +495,12 @@
     } else if (t === 'room') {
       markReady();
       onRoom(d);
+    } else if (t === 'feed') {
+      if (d?.text) {
+        S.feed.push({ text: String(d.text), at: Number(d.at) || Date.now() });
+        if (S.feed.length > FEED_MAX) S.feed.splice(0, S.feed.length - FEED_MAX);
+        paint('feed');
+      }
     } else if (t === 'inv') {
       markReady();
       S.inv = d || null;
@@ -728,12 +734,30 @@
       if (curTab === 'map') requestAnimationFrame(mapFit);
     });
   }
+  // 內容區各自捲動，捲動事件要用擷取階段接。
   side.addEventListener('scroll', () => {
     if (!pop.hidden) closePop();
-  }, { passive: true });
+  }, { passive: true, capture: true });
+
+  // U-04：手機頂欄的「⋯」選單。
+  const menuBtn = document.getElementById('menu-btn');
+  const menu = document.getElementById('tools-menu');
+  if (menuBtn && menu) {
+    const setMenu = (open) => {
+      menu.classList.toggle('open', open);
+      menuBtn.setAttribute('aria-expanded', String(open));
+    };
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMenu(!menu.classList.contains('open'));
+    });
+    document.addEventListener('click', (e) => { if (menu.classList.contains('open') && !menu.contains(e.target)) setMenu(false); });
+    menu.addEventListener('click', (e) => { if (e.target.closest('button')) setMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+  }
 
   // ---------- 分頁 ----------
-  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'map', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'shop'];
+  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'map', 'cultivate', 'shop', 'pocket', 'partner', 'fabao', 'puppet', 'wuchang', 'feed'];
   const tabBtn = (t) => document.getElementById(`tab-${t}`);
   const tabPanel = (t) => document.getElementById(`tp-${t}`);
   const TABS = ALL_TABS.filter((t) => tabBtn(t) && tabPanel(t));
@@ -757,6 +781,7 @@
     else if (t === 'cultivate') renderCultivate();
     else if (t === 'wuchang') renderWuchang();
     else if (t === 'shop') renderShop();
+    else if (t === 'feed') renderFeed();
     else if (t === 'map') {
       mapRender();
       mapFit();
@@ -794,6 +819,42 @@
     }
     // 商店分頁只在有商人時出現；正在看的時候商人不見了，保留到切走為止（顯示「這裡沒有商人」）
     tabBtn('shop').hidden = !S.shop && curTab !== 'shop';
+    syncMore();
+  }
+
+  // U-05：少用的分頁收在「更多」裡；目前分頁在其中時保持展開。
+  let moreOpen = store.get('tabsmore') === '1';
+  function syncMore() {
+    const more = document.getElementById('tab-more');
+    if (!more) return;
+    const open = moreOpen || !!tabBtn(curTab)?.classList.contains('tab-extra');
+    $('#tabs').classList.toggle('more-open', open);
+    more.setAttribute('aria-expanded', String(open));
+    more.textContent = open ? '收合 ▴' : '更多 ▾';
+  }
+  document.getElementById('tab-more')?.addEventListener('click', () => {
+    const open = $('#tabs').classList.contains('more-open');
+    moreOpen = !open;
+    store.set('tabsmore', moreOpen ? '1' : '0');
+    // 收合時若正在看「更多」裡的分頁，退回背包。
+    if (open && tabBtn(curTab)?.classList.contains('tab-extra')) selectTab('inv');
+    else syncMore();
+  });
+
+  // U-02：廣播頻道面板（主畫面預設只留與自己有關的）。
+  const FEED_MAX = 200;
+  function renderFeed() {
+    const box = tabPanel('feed');
+    if (!box) return;
+    const all = !!S.vitals?.feedAll;
+    const clock = (at) => new Date(at).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
+    rerender(box, [
+      window.FSS_LOCAL ? h('button', { type: 'button', class: 'wide', 'data-fk': 'feed:all', 'aria-pressed': String(all), onclick: () => send('tune all') }, `主畫面顯示全部廣播：${all ? '開' : '關'}`) : null,
+      h('p', { class: 'note' }, '主畫面預設只顯示與你、同房、同門或道侶有關的消息；全部廣播都記在這裡。'),
+      S.feed.length
+        ? h('ul', { class: 'list feed-list' }, S.feed.map((f) => h('li', null, h('span', { class: 'feed-time' }, clock(f.at)), f.text)))
+        : empty('還沒有廣播。'),
+    ]);
   }
 
   function selectTab(t, focus) {
@@ -806,18 +867,9 @@
     applyTabs();
     paintDirty();
     if (focus) tabBtn(t).focus();
-    revealPanel(t);
     if (t === 'map') requestAnimationFrame(mapFit);
     // 切到某分頁時請伺服器重送一次（隱藏指令，不印出）
     if (DATA_TABS.has(t) && panelVisible()) requestData(t);
-  }
-
-  // 側欄上方的狀態區很高：選了分頁卻看不到內容時，把側欄往下捲到至少露出一段內容
-  function revealPanel(t) {
-    if (isPhone() || t === 'status') return;
-    const top = tabPanel(t).getBoundingClientRect().top - side.getBoundingClientRect().top;
-    const want = side.clientHeight - Math.min(320, side.clientHeight * 0.55);
-    if (top > want) side.scrollTop += top - want;
   }
 
   // 快捷列的「背包」「地圖」等：手機上拉起面板並切到那個分頁
@@ -868,7 +920,8 @@
   const ACTIONS = {
     npc: (k) => [['看', `look ${k}`], ['問話', `ask ${k}`], ['打聽…', `ask ${k} about `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`], ['拜師', `bai ${k}`], ['學…', `learn ${k} `, true], ['武功', `skills ${k}`]],
     sim: (k) => [['看', `look ${k}`], ['完整狀態', `inspect ${k}`], ['結盟討伐…', `ally ${k} `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`]],
-    player: (k) => [['看', `look ${k}`], ['私聊…', `tell ${k} `, true], ['切磋', `fight ${k}`], ['結拜', `swear ${k}`]],
+    // 私聊、結拜是多人版功能；單機版（window.FSS_LOCAL）沒有其他真人，不顯示。
+    player: (k) => [['看', `look ${k}`], ['切磋', `fight ${k}`], ...(window.FSS_LOCAL ? [] : [['私聊…', `tell ${k} `, true], ['結拜', `swear ${k}`]])],
     item: (k) => [['看', `look ${k}`], ['撿起', `get ${k}`]],
     corpse: (k) => [['看', `look ${k}`], ['拿全部', `get all from ${k}`]],
   };
@@ -1220,7 +1273,9 @@
         gRow('建議實力與隊伍', 'level', g.level),
         gRow('執行指令', 'command', g.command),
         gRow('前置與替代解', 'prerequisite', g.prerequisite)) : null,
-      e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null);
+      e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null,
+      // S-09：目前這一步可直接走過去，抵達／擊殺／對話會自動結算。
+      e.travel ? h('button', { type: 'button', class: 'primary wide', 'data-fk': `qgo:${e.travel}`, onclick: () => act(`travel ${e.travel}`, true) }, `前往「${e.travelName || e.travel}」`) : null);
   }
 
   function renderQuest() {

@@ -310,7 +310,7 @@ export default {
     const ch = early?.current || pendingEarly;
     if (ch && !(early?.complete === true && !ch)) {
       const hint = early?.nextStep?.hint || early?.nextHint || ch.hint || '';
-      tips.push(`① 仙界前期引導主線 第${ch.chapter}章《${ch.label || ch.name}》（${ch.levels || XIANJIE_EARLY_GROUP.levels}）：${hint}（quest 看仙界主線總覽；lingjie xianjie story early check 結算）`);
+      tips.push(`① 仙界前期引導主線 第${ch.chapter}章《${ch.label || ch.name}》（${ch.levels || XIANJIE_EARLY_GROUP.levels}）：${hint}（story 看進度）`);
     } else {
       let groups = null;
       try { groups = w.d.xianstory?.groupProgress?.(p) || null; } catch { groups = null; }
@@ -797,10 +797,12 @@ ${mhLines}
   },
 
   // 進入房間：跨 aura 顯示非一次性橫幅；並檢查首次情境提示。
+  // （單機版開局第一間房不播橫幅，避免蓋掉唯一的「現在就做」。）
   onEnterRoom(l, target) {
     if (!l?.isPlayer || !target) return [];
     const w = this.world;
     const aura = w.zones.get(target.zone)?.aura || 'mortal_wuxia';
+    if (l.lastAura === undefined && w.pureLingjie) l.lastAura = aura;
     if (l.lastAura !== aura) {
       l.lastAura = aura;
       l.tell?.('{HIC}' + this.auraBanner(aura) + '{NOR}\n');

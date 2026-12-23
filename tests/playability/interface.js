@@ -1,0 +1,166 @@
+// 可達性檢查：操作體驗與新手流程（U-02／U-03／U-07／U-13／S-08／S-09／§7）。由 tests/playability.test.js 載入。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeWorld, newChar, goto } from '../helpers.js';
+import { strip } from '../../core/text.js';
+import { FAMILIES } from '../../core/realms.js';
+import { XIANJIE_EARLY_MAINLINE } from '../../core/content/xianjie-stories.js';
+import { PURE } from './content.js';
+
+const ORIGINS = [['1', '人界'], ['3', '靈界'], ['2 wind', '靈界'], ['4', '仙界']];
+const planeOfId = (id) => String(id || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1] || null;
+
+test('U-13／U-03 四種出身：開局不超過 15 行、只給一件要做的事；guide 首行屬於當下位面', async () => {
+  for (const [i, [origin, plane]] of ORIGINS.entries()) {
+    const w = makeWorld({ ...PURE, seed: 40 + i });
+    const c = await newChar(w, `vopen${'abcd'[i]}`, '開局客', '20 20 20 20', origin);
+    const text = strip(c.out.join(''));
+    const from = text.indexOf('◆');
+    const lines = text.slice(from, text.indexOf('現在就做：') + 1).split('\n').filter((l) => l.trim());
+    assert.ok(lines.length <= 15, `${origin} 開局 ${lines.length} 行`);
+    assert.equal(text.split('現在就做：').length - 1, 1, `${origin} 只給一件事`);
+    c.clear();
+    const guide = strip(await c.cmd('guide'));
+    assert.match(guide.split('\n')[0], new RegExp(`^◎ ${plane}攻略｜現在就做：`), `${origin} guide 首行`);
+  }
+});
+
+test('U-07 score／skills 只出現主等級：技能上限不超過等級，高境界有境界加成', async () => {
+  const w = makeWorld(PURE);
+  for (const [i, [origin]] of ORIGINS.entries()) {
+    const c = await newChar(w, `vlv${'abcd'[i]}`, '查分客', '20 20 20 20', origin);
+    const p = c.player;
+    const level = w.d.leveling.levelOf(p);
+    c.clear();
+    const score = strip(await c.cmd('score'));
+    assert.equal(Number(score.match(/技能上限：(\d+)/)[1]), Math.max(10, level), `${origin} 技能上限`);
+    if (level >= 230) assert.doesNotMatch(score, /無（凡人）/);
+    assert.doesNotMatch(score, /宗師|傳說強者/, '稱號改讀統一境界表');
+  }
+});
+
+test('U-02 閒置 10 分鐘主畫面廣播不超過 10 行；全部廣播進頻道；tune all 可全開', async () => {
+  const w = makeWorld({ ...PURE, seed: 5 });
+  const c = await newChar(w, 'vfeed', '聽風客', '20 20 20 20', '1');
+  const feed = [];
+  c.player.session.conn.data = (type, d) => { if (type === 'feed') feed.push(d.text); };
+  c.clear();
+  w.advance(600);
+  const shown = strip(c.text()).split('\n').filter((l) => /【/.test(l));
+  assert.ok(shown.length <= 10, `主畫面 ${shown.length} 行廣播`);
+  assert.ok(feed.length > 10, `頻道面板收到 ${feed.length} 則`);
+  assert.match(strip(await c.cmd('tune all')), /全部廣播/);
+  c.clear();
+  w.advance(600);
+  assert.ok(strip(c.text()).split('\n').filter((l) => /【/.test(l)).length > 10);
+});
+
+test('S-08 單機版不列多人指令；各派差事的目標與提示都在該派位面', async () => {
+  const w = makeWorld(PURE);
+  for (const name of ['team', 'tsay', 'tell', 'reply', 'friend', 'swear', 'accept', 'divorce', 'who', 'finger']) {
+    assert.equal(w.cmds.has(name), false, `${name} 不應註冊`);
+  }
+  assert.equal(w.cmds.has('propose'), true, '結婚改走結侶流程');
+  const c = await newChar(w, 'vsect', '差事客', '20 20 20 20', '1');
+  const p = c.player;
+  const names = new Map();
+  for (const r of w.rooms.values()) if (planeOfId(r.id)) names.set(r.name, (names.get(r.name) || new Set()).add(planeOfId(r.id)));
+  const unique = [...names].filter(([n, s]) => s.size === 1 && n.length >= 4).map(([n, s]) => [n, [...s][0]]);
+  const bad = new Set();
+  for (const [id, fam] of Object.entries(FAMILIES)) {
+    const plane = id.startsWith('rj-') ? 'renjie' : id.startsWith('lj-') ? 'lingjie' : id.startsWith('xian-') ? 'xianjie' : null;
+    if (!plane || !fam.master || !w.protos.has(fam.master)) continue;
+    w.d.leveling.setLevel(p, plane === 'xianjie' ? 2200 : 300);
+    p.families = {};
+    p.setSect(fam.world, id, fam.master, 0);
+    if (fam.home && w.room(fam.home)) goto(w, p, fam.home);
+    const npc = w.clone(fam.master);
+    npc.moveTo(p.room());
+    for (let i = 0; i < 4; i++) {
+      p.quests.sects = {};
+      p.quests.sect = null;
+      c.clear();
+      w.d.quest.sectQuest(p, npc);
+      const s = w.d.quest.sectQuestOf(p, id);
+      if (!s) continue;
+      for (const ref of [s.target, s.contact, s.hintRoom]) if (planeOfId(ref) && planeOfId(ref) !== plane) bad.add(`${id} ${ref}`);
+      const out = c.text();
+      for (const [n, pl] of unique) if (pl !== plane && out.includes(n)) bad.add(`${id} 提示提到 ${n}`);
+    }
+    w.removeLiving(npc);
+  }
+  assert.deepEqual([...bad].slice(0, 5), []);
+});
+
+test('S-09 仙界前期六章只靠移動與擊殺即可完成，任務分頁可前往下一步', async () => {
+  const w = makeWorld({ ...PURE, seed: 9 });
+  const c = await newChar(w, 'vearly', '前期客', '20 20 20 20', '4');
+  const p = c.player;
+  const next = w.d.ui.xianjieMainEntries(p)[0];
+  assert.equal(next.travel, 'w-xianjie-linghuan/luopo-old-road');
+  for (const ch of XIANJIE_EARLY_MAINLINE) {
+    if (p.level < ch.minLevel) w.d.leveling.setLevel(p, ch.minLevel);
+    for (const step of ch.steps) {
+      goto(w, p, step.room);
+      for (const key of step.kills) {
+        const foe = w.clone([...w.protos.keys()].find((id) => id.endsWith(`/${key}`)));
+        foe.moveTo(p.room());
+        foe.hp = 1;
+        w.d.combat.die(foe, p);
+        goto(w, p, step.room);
+      }
+    }
+  }
+  assert.equal(w.d.xianstory.earlyMainlineProgress(p).done, 6);
+  assert.match(strip(await c.cmd('story')), /6\/6 章/);
+});
+
+test('travel 認得房間全名；魂魄狀態下 travel 直接還陽出發', async () => {
+  const w = makeWorld(PURE);
+  const c = await newChar(w, 'vwalk', '趕路客', '20 20 20 20', '1');
+  const p = c.player;
+  assert.equal(w.d.nav.resolve(p, '太南小會坊市'), 'w-renjie-jingzhou/tainan-market');
+  w.d.death.playerDie(p, null);
+  assert.equal(p.ghost, true);
+  assert.match(strip(w.d.service.nextAction(p)), /還陽/);
+  await c.cmd('travel 太南小會坊市');
+  assert.equal(p.ghost, false);
+  assert.ok(p.travelling || p.room().id === 'w-renjie-jingzhou/tainan-market');
+});
+
+test('§7 新手只照「現在就做」行動：30 分鐘內拜師、學到招式並破境練氣', async () => {
+  const realNow = Date.now;
+  let seconds = 0;
+  const epoch = realNow();
+  Date.now = () => epoch + seconds * 1000; // 調息與神魂受創以實際時間計
+  try {
+    const w = makeWorld({ ...PURE, seed: 5 });
+    const c = await newChar(w, 'vnewbie', '新手甲', '20 20 20 20', '1');
+    const p = c.player;
+    const tick = (s) => { w.advance(s); seconds += s; };
+    let last = '';
+    let repeat = 0;
+    while (seconds < 1800 && w.d.leveling.levelOf(p) < 20) {
+      if (p.isFighting()) { tick(2); continue; }
+      if (!p.ghost && p.hp < p.maxHp * 0.6) { tick(10); continue; }
+      const action = w.d.service.nextAction(p);
+      const cmds = [...action.matchAll(/\{LINK=([^|}]+)\|cmd\}/g)].map((m) => m[1]);
+      assert.ok(cmds.length, `指引沒有可點的指令：${strip(action)}`);
+      repeat = action === last ? repeat + 1 : 0;
+      last = action;
+      for (const line of cmds) {
+        p.session.cmdTimes = []; // 限流以實際時間計，模擬遊玩時歸零
+        await c.cmd(line);
+        tick(1);
+        for (let i = 0; i < 60 && p.travelling; i++) tick(1);
+        if (p.isFighting()) break;
+      }
+      tick(repeat > 3 ? 15 : 2);
+    }
+    assert.ok(w.d.leveling.levelOf(p) >= 20, `30 分鐘後仍是 L${w.d.leveling.levelOf(p)}：${strip(last)}`);
+    assert.ok(p.sectList().length >= 1, '已拜師');
+    assert.ok(Object.keys(p.skills).some((id) => id !== 'literate' && !w.d.skills.name(id).startsWith('基本')), '學到功夫');
+  } finally {
+    Date.now = realNow;
+  }
+});

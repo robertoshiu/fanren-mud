@@ -1,6 +1,6 @@
 // RANK_D：依門派與境界給稱號；劍聖是全伺服器唯一的稱號。
 
-import { FAMILIES, NO_FAMILY_RANKS, REALMS } from '../realms.js';
+import { FAMILIES, NO_FAMILY_RANKS, REALMS, realmStageOfLevel } from '../realms.js';
 
 export default {
   init(world) {
@@ -34,6 +34,7 @@ export default {
     }
     const sects = p.sectList?.() || (p.family ? [{ family: p.family }] : []);
     if (sects.length) parts.push(`{CYN}${sects.map((s) => `${this.familyName(s.family)}${this.rankNameFor(s.family, p.realm)}`).join('、')}{NOR}`);
+    else if (this.world.pureLingjie) parts.push(`{CYN}${this.familyName(null)}${realmStageOfLevel(this.world.d.leveling.levelOf(p)).name}散修{NOR}`);
     else parts.push(`{CYN}${this.familyName(null)}${this.rankNameFor(null, p.realm)}{NOR}`);
     if (p.title) parts.push(`「${p.title}」`);
     return parts.join(' ');

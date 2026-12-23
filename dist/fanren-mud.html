@@ -542,6 +542,79 @@ body.sr .map-hint { display: none; }
 /* G-03 修為進度條 */
 .fill.cult { background: linear-gradient(90deg, #7a5cc2, #c9a3ff); }
 
+/* U-05：側欄狀態卡固定兩列、分頁列固定，內容區自己捲動。 */
+.side { overflow: hidden; }
+.side > .side-status, .side > .side-head, .side > .grip { flex: none; }
+.side > .tp { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+.tp > * { flex-shrink: 0; }
+.side-head { position: static; }
+.side-status { gap: 8px; margin-top: 8px; max-height: 52%; overflow-y: auto; }
+.side-status .panel { padding: 8px 10px; flex-shrink: 0; }
+.side-status .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.side-status .who-name { font-size: 15px; }
+.side-status .who-realm { margin-top: 0; }
+.side-status .vitals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 8px; }
+.side-status .vitals .stat { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "label num" "track track"; gap: 2px 4px; margin: 0; font-size: 11px; }
+.side-status .vitals .stat label { grid-area: label; white-space: nowrap; overflow: hidden; }
+.side-status .vitals .stat .num { grid-area: num; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-status .vitals .stat .track { grid-area: track; height: 6px; }
+.side-status .vitals .stat.body { grid-column: span 2; }
+.side-status .vitals .meta { grid-column: 1 / -1; margin-top: 2px; }
+.side-status .room-zone, .side-status .room-name { display: inline-block; margin: 0 8px 6px 0; }
+.side-status .compass { gap: 4px; }
+.side-status .compass2 { display: flex; gap: 4px; margin-top: 4px; }
+.side-status .compass2 button { flex: 1; }
+.side-status .compass button, .side-status .compass2 button { padding-block: 3px; }
+/* 只顯示走得通的方向；整列都沒有時自然收掉。 */
+.compass [data-dir]:disabled, .compass2 [data-dir]:disabled { display: none; }
+.compass [data-dir="northwest"] { grid-area: 1 / 1; } .compass [data-dir="north"] { grid-area: 1 / 2; } .compass [data-dir="northeast"] { grid-area: 1 / 3; }
+.compass [data-dir="west"] { grid-area: 2 / 1; } .compass .center { grid-area: 2 / 2; } .compass [data-dir="east"] { grid-area: 2 / 3; }
+.compass [data-dir="southwest"] { grid-area: 3 / 1; } .compass [data-dir="south"] { grid-area: 3 / 2; } .compass [data-dir="southeast"] { grid-area: 3 / 3; }
+@media (min-width: 640px) and (min-height: 561px) {
+  .side-status .quick { display: none; }
+}
+@media (max-width: 639px), (max-height: 560px) {
+  .side > .side-status { flex: 1 1 0; min-height: 0; max-height: none; margin-top: 0; }
+}
+
+/* 分頁：常用的一列，其餘收在「更多」 */
+.tabs.tabs-grid { display: flex; flex-wrap: wrap; }
+.tabs.tabs-grid .tab { flex: 1 1 11%; }
+.tabs .tab-extra, .tabs .tabs-break { display: none; }
+.tabs.more-open .tab-extra { display: block; flex: 1 1 14%; }
+.tabs.more-open .tabs-break { display: block; flex-basis: 100%; height: 0; }
+.tabs .tab-status { display: none; }
+@media (max-width: 639px), (max-height: 560px) {
+  .tabs .tab-status { display: block; }
+}
+@media (max-width: 639px) {
+  .tabs.tabs-grid { display: flex; flex-wrap: nowrap; }
+  .tabs.tabs-grid .tab, .tabs.more-open .tab-extra { flex: 0 0 auto; }
+}
+
+/* 頻道面板 */
+.feed-list li { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.feed-time { color: var(--dim); font-family: var(--mono); margin-right: 6px; }
+
+/* U-04：手機頂欄固定一列，其餘功能收進「⋯」 */
+.tools-menu { display: contents; }
+.menu-btn { display: none; }
+@media (max-width: 639px) {
+  .bar { flex-wrap: nowrap; height: calc(48px + env(safe-area-inset-top)); padding-block: 0; padding-top: env(safe-area-inset-top); position: relative; }
+  .brand { flex: 1 1 0; min-width: 0; overflow: hidden; }
+  .brand h1 { font-size: 16px; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tools { flex: none; }
+  .menu-btn { display: inline-block; min-width: 44px; min-height: 40px; font-size: 18px; }
+  .tools-menu {
+    display: none; position: absolute; z-index: 30; right: 8px; top: 100%; min-width: 180px; flex-direction: column; gap: 6px; padding: 8px;
+    background: #111a2d; border: 1px solid var(--gold2); border-radius: 10px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  }
+  .tools-menu.open { display: flex; }
+  .tools .tools-menu button { min-height: 42px; white-space: nowrap; }
+  .tools-menu #reset-account { margin-top: 10px; color: #ff8589; border-color: #e5484d; }
+  .status { order: -1; margin: 0 6px 0 0; }
+}
+
 </style>
 <style>
 /* ============================================================
@@ -1569,12 +1642,15 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
     <span class="sub">fanren-mud・人界 287 房／靈界 369 房／仙界 459 房</span>
   </div>
   <div class="tools">
+    <div class="tools-menu" id="tools-menu">
     <button type="button" id="font-down" aria-label="縮小字體">A−</button>
     <button type="button" id="font-up" aria-label="放大字體">A＋</button>
     <button type="button" id="save-export" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出存檔</button>
     <button type="button" id="save-import" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入存檔</button>
     <button type="button" id="reset-account" hidden title="保留帳號、角色名與存檔槽，只將角色回復初始起點">重置角色回起點</button>
     <input type="file" id="save-file" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1">
+    </div>
+    <button type="button" id="menu-btn" class="menu-btn" aria-expanded="false" aria-controls="tools-menu" aria-label="更多功能">⋯</button>
     <div class="status"><span id="conn" class="dot"></span><span id="conn-text">連線中…</span></div>
   </div>
 </header>
@@ -1684,27 +1760,29 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
         <div id="companion-btns" class="companion-btns" hidden></div>
       </div>
       <div class="quick">
-        <button type="button" data-cmd="score">狀態</button><button type="button" data-cmd="who">名單</button><button type="button" data-cmd="help sects">師門</button><button type="button" data-cmd="help">說明</button>
+        <button type="button" data-cmd="score">狀態</button><button type="button" data-cmd="guide">攻略</button><button type="button" data-cmd="help sects">師門</button><button type="button" data-cmd="help">說明</button>
       </div>
     </div>
     <div class="side-head" id="side-head">
       <div class="tabbar">
         <div class="tabs tabs-grid" id="tabs" role="tablist" aria-label="面板分頁">
-          <!-- 基礎列 -->
           <button type="button" role="tab" class="tab tab-status" id="tab-status" data-tab="status" aria-controls="tp-status" aria-selected="false">狀態</button>
+          <!-- 常用六頁；商店只在有商人時出現 -->
           <button type="button" role="tab" class="tab" id="tab-inv" data-tab="inv" aria-controls="tp-inv" aria-selected="false">背包</button>
           <button type="button" role="tab" class="tab" id="tab-skills" data-tab="skills" aria-controls="tp-skills" aria-selected="false">功法</button>
           <button type="button" role="tab" class="tab" id="tab-quest" data-tab="quest" aria-controls="tp-quest" aria-selected="false">任務</button>
           <button type="button" role="tab" class="tab" id="tab-sects" data-tab="sects" aria-controls="tp-sects" aria-selected="false">師門</button>
           <button type="button" role="tab" class="tab" id="tab-map" data-tab="map" aria-controls="tp-map" aria-selected="false">地圖</button>
-          <!-- 修仙列 -->
-          <button type="button" role="tab" class="tab" id="tab-pocket" data-tab="pocket" aria-controls="tp-pocket" aria-selected="false">空間</button>
-          <button type="button" role="tab" class="tab" id="tab-partner" data-tab="partner" aria-controls="tp-partner" aria-selected="false">雙修</button>
-          <button type="button" role="tab" class="tab" id="tab-fabao" data-tab="fabao" aria-controls="tp-fabao" aria-selected="false">法寶/煉器</button>
-          <button type="button" role="tab" class="tab" id="tab-puppet" data-tab="puppet" aria-controls="tp-puppet" aria-selected="false">靈寵/化身</button>
           <button type="button" role="tab" class="tab" id="tab-cultivate" data-tab="cultivate" aria-controls="tp-cultivate" aria-selected="false">修煉</button>
-          <button type="button" role="tab" class="tab" id="tab-wuchang" data-tab="wuchang" aria-controls="tp-wuchang" aria-selected="false">仙緣</button>
           <button type="button" role="tab" class="tab" id="tab-shop" data-tab="shop" aria-controls="tp-shop" aria-selected="false" hidden>商店</button>
+          <button type="button" class="tab tab-more" id="tab-more" aria-expanded="false">更多 ▾</button>
+          <span class="tabs-break" aria-hidden="true"></span>
+          <button type="button" role="tab" class="tab tab-extra" id="tab-pocket" data-tab="pocket" aria-controls="tp-pocket" aria-selected="false">空間</button>
+          <button type="button" role="tab" class="tab tab-extra" id="tab-partner" data-tab="partner" aria-controls="tp-partner" aria-selected="false">雙修</button>
+          <button type="button" role="tab" class="tab tab-extra" id="tab-fabao" data-tab="fabao" aria-controls="tp-fabao" aria-selected="false">法寶/煉器</button>
+          <button type="button" role="tab" class="tab tab-extra" id="tab-puppet" data-tab="puppet" aria-controls="tp-puppet" aria-selected="false">靈寵/化身</button>
+          <button type="button" role="tab" class="tab tab-extra" id="tab-wuchang" data-tab="wuchang" aria-controls="tp-wuchang" aria-selected="false">仙緣</button>
+          <button type="button" role="tab" class="tab tab-extra" id="tab-feed" data-tab="feed" aria-controls="tp-feed" aria-selected="false">頻道</button>
         </div>
         <button type="button" class="side-width-btn" id="side-width-toggle" aria-pressed="false" title="切換右側欄寬度（標準 34% / 寬敞 44%）">34%</button>
         <button type="button" class="tab-close" id="side-close" aria-label="收起面板"><span aria-hidden="true">✕</span></button>
@@ -1722,6 +1800,7 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
     <section class="tp" id="tp-cultivate" role="tabpanel" aria-labelledby="tab-cultivate" hidden><p class="empty">尚未取得修煉資料。</p></section>
     <section class="tp" id="tp-wuchang" role="tabpanel" aria-labelledby="tab-wuchang" hidden><p class="empty">尚未取得仙緣資料。</p></section>
     <section class="tp" id="tp-shop" role="tabpanel" aria-labelledby="tab-shop" hidden><p class="empty">這裡沒有商人。</p></section>
+    <section class="tp" id="tp-feed" role="tabpanel" aria-labelledby="tab-feed" hidden><p class="empty">還沒有廣播。</p></section>
     <section class="tp tp-map" id="tp-map" role="tabpanel" aria-labelledby="tab-map" hidden>
       <div class="map-head">
         <div class="map-title"><span id="map-name">地圖</span> <span id="map-floor" class="map-floor"></span></div>
@@ -2265,8 +2344,31 @@ const sectCmds = __require("core/commands/sect.js").default;
 // 讓 legacyCompanion／attend／board／legacyClan 等不存在、也無法從純靈界介面呼叫。
 const PURE_BLOCKED_CMDS = new Set([
   'enhance', 'legacyCompanion', 'attend', 'board', 'disembark', 'fire', '舊靈械buy', 'refit', 'resonance', 'legacyClan', 'claim',
-  'ranking', 'tune', 'fly', 'recall',
+  'ranking', 'fly', 'recall',
+  // S-08：單機版沒有其他真人玩家，多人指令一律不註冊（結侶走 S-01 的 propose／dualcult）。
+  'team', 'tsay', 'tell', 'reply', 'friend', 'swear', 'propose', 'accept', 'divorce', 'who', 'wizlist', 'finger',
 ]);
+// 單機版專用指令。
+const PURE_COMMANDS = [
+  {
+    name: 'story', aliases: ['劇情進度'], free: true, usage: 'story', help: '目前主線進度：仙界顯示前期六章（抵達、擊殺、對話自動結算），其他位面等同 quest。',
+    fn(me, arg, w) {
+      const zone = String(me.room?.()?.zone || '');
+      if (zone.startsWith('w-xianjie-') && w.d.xianstory) return me.tell(w.d.xianstory.command(me, arg.trim() || 'early'));
+      return w.cmds.get('quest')?.fn(me, arg, w);
+    },
+  },
+  {
+    name: 'propose', aliases: ['求婚', '結侶'], usage: 'propose 〈角色〉', help: '向好感足夠的道侶人選表明心意（需同心結；同 dualcult）。',
+    fn(me, arg, w) {
+      const P = w.d.partner;
+      if (!P || !arg.trim()) return me.tell('用法：propose 〈角色〉。先親至對方所在地，好感 60 以上並備同心結；partner 看道侶名冊。\n');
+      const out = P.court(me, arg.trim());
+      w.d.ui?.push?.(me, 'partner');
+      return me.tell(out);
+    },
+  },
+];
 // 舊指令的個別別名（例如 portal 的「傳送陣」）也不帶進純靈界。
 const PURE_BLOCKED_ALIASES = new Set(['傳送陣']);
 
@@ -2293,6 +2395,8 @@ function createWorld(opts = {}) {
       .map((c) => ({ ...c, aliases: (c.aliases || []).filter((a) => !PURE_BLOCKED_ALIASES.has(a)) }));
     w.registerCommands(safe);
   }
+  // 單機版版本的同名指令（propose）在封鎖舊版後另行註冊。
+  w.registerCommands(PURE_COMMANDS);
   const content = opts.content || pureLingjieContent();
   w.load({ ...content, zones: [...(content.zones || [])] });
   if (w.config) {
@@ -3648,6 +3752,7 @@ class Player extends Living {
   }
 }
 
+Object.defineProperty(__exports, "realmStatOf", { enumerable: true, get: () => realmStatOf });
 Object.defineProperty(__exports, "Obj", { enumerable: true, get: () => Obj });
 Object.defineProperty(__exports, "Room", { enumerable: true, get: () => Room });
 Object.defineProperty(__exports, "Item", { enumerable: true, get: () => Item });
@@ -28791,7 +28896,7 @@ const lingjieDaemon = {
       p.startRoom = START_ASCENDED;
       p.recall = START_ASCENDED;
       s.startingGift = { root: root.id, set: ['化神過渡法袍', '化神過渡玉冠', '化神過渡雲靴', '化神過渡靈帶'], natal: '基礎本命飛劍', puppet: '銀罡傀儡' };
-      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.2 預設飛昇新檔 ◆{NOR}\n你自靈界飛昇台睜開眼，化神初期的靈力在經脈中流轉；靈根【${root.name}】、標準化神過渡套裝、基礎本命飛劍與一具標準銀罡傀儡已配發，另備靈米餅與靈泉葫蘆。\n本傳限定異寶可於天淵城拍賣會／地淵秘境以同階靈寶替代。\n{HIY}（輸入 lingjie 看續作狀態；guide sects 看 22 大勢力；guide jingzhe 看驚蟄十二變；body 看法體雙修；reset 重置回起點；quest 看六大主線。）{NOR}\n`;
+      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》預設飛昇新檔 ◆{NOR}\n你自靈界飛昇台睜開眼，化神靈力在經脈中流轉；靈根【${root.name}】與過渡裝備、本命飛劍、銀罡傀儡已配發。\n`;
     } else if (key === 'local') {
       F.setLevel(p, 1);
       p.level = 1; p.realm = 0;
@@ -28820,7 +28925,7 @@ const lingjieDaemon = {
       p.startRoom = START_LOCAL;
       p.recall = START_LOCAL;
       s.cultivationBoost = { min: 3, max: 5 };
-      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》v2.2 靈界本土凡人檔 ◆{NOR}\n人族邊陲小鎮晨霧未散，你自一間茅屋推門而出；天邊靈氣如絮，凡人也能隱約感到天地間流動的元氣。\n行囊已備：靈米餅×2、滿水靈泉葫蘆、粗布麻衣、桃木劍、辟穀丹、凡階淬體藥散×2、低階妖血×1，飲食與武器齊全。\n你由 L1 凡人起步，靈界靈氣將令修煉加速 3x–5x；小鎮中心十字往西是客棧、往南靈泉溪畔、往東藥田、往北世家測靈廳；四宗分脈分居四方山嶺。\n{HIY}（入門：help family／ask 民團教頭 about 入門；拜師 bai；法體雙修：body、temper；煉功：hunt、practice、dazuo；尋路：travel 靈界藥田；reset 可保留帳號重走流程；quest 看六大主線。）{NOR}\n`;
+      msg = `\n{HIM}◆ 《凡人修仙傳・靈界篇》靈界本土凡人檔 ◆{NOR}\n人族邊陲小鎮晨霧未散，你推門而出，行囊裡的乾糧、水葫蘆與桃木劍已備妥。\n`;
     } else if (key === 'renjie') {
       // v119 人界開局（經典三部曲）：越國七玄門外院 L1，掌天瓶綠液態、乾糧水袋與曲魂。
       this.installRenjie();
@@ -28848,7 +28953,7 @@ const lingjieDaemon = {
       p.startRoom = 'w-renjie-jingzhou/qixuan-outer-court';
       p.recall = p.startRoom;
       s.startingGift = { origin: 'renjie', bottle: 'green', puppet: 'quhun' };
-      msg = '\n{HIM}◆ 《凡人修仙傳》人界開局（經典三部曲）◆{NOR}\n越國・鏡州七玄門外院晨鐘初響，你身懷掌天瓶（綠液態）與入門乾糧水袋；神手谷中，鐵屍曲魂已認你為主（quhun deploy 已自動出戰）。\n由此 L1 凡人起步，歷練人界（L1–L1110）→ 空間節點飛昇靈界 → 大乘渡劫飛昇仙界。\n{HIY}（輸入 lingjie 看狀態；quest 看主線；map 看地圖；reset 可保留帳號重選三界起點。）{NOR}\n';
+      msg = '\n{HIM}◆ 《凡人修仙傳》人界開局（經典三部曲）◆{NOR}\n越國・鏡州七玄門外院晨鐘初響，你身懷掌天瓶，鐵屍曲魂隨行。\n';
     } else if (key === 'xian') {
       // v119 仙界開局（真仙直通）：靈寰界落魄山谷 L2027，掌天瓶解封態、基礎青竹蜂雲劍、300 仙元石與無常盟線索。
       this.installXianjie();
@@ -28873,7 +28978,7 @@ const lingjieDaemon = {
       p.startRoom = 'w-xianjie-linghuan/luopo-valley';
       p.recall = p.startRoom;
       s.startingGift = { origin: 'xian', realm: '真仙初期 L2027', xianyuanShi: 300, mask: true };
-      msg = '\n{HIM}◆ 《凡人修仙傳・仙界篇》仙界開局（真仙直通）◆{NOR}\n靈寰界・落魄山谷寒霧未散，你自失憶中甦醒；掌天瓶（仙界解封態）貼身而藏，基礎青竹蜂雲劍在握，另有 300 仙元石、5,000 靈石、乾糧水葫蘆與一枚無常盟面具。\n真仙初期 L2027 起步，直入北寒仙域四大宗門、無常盟暗網與冥寒仙府（L2027–L4599）；可隨時 travel plane 降臨人／靈界補完機緣。\n{HIY}（輸入 mask 催動無常盟面具；lingjie xianjie 看仙界狀態與冥寒仙府；quest 看主線；reset 可保留帳號重選三界起點。）{NOR}\n';
+      msg = '\n{HIM}◆ 《凡人修仙傳・仙界篇》仙界開局（真仙直通）◆{NOR}\n靈寰界落魄山谷寒霧未散，你自失憶中甦醒，青竹蜂雲劍在握。\n';
     } else {
       // 匯入會在 Session 收到玉簡後呼叫 importJade；此處只做最小待匯入初始化。
       p.gold = Math.max(Number(p.gold) || 0, 1000);
@@ -28905,19 +29010,12 @@ const lingjieDaemon = {
     const rootHint = plane === 'lingjie'
       ? '尚未測靈根（可於世家測靈廳或 linggen test <root>）'
       : '尚未測靈根（可於 linggen test <root>）';
+    // U-13：開局只留一行身分摘要；下一件要做的事在進場後由 login 補一行「現在就做」。
     return [
-      `【${planeName}開局完成】出身：${o?.name || s.origin}｜等級 L${L}（${fanrenStageOf(L)}）｜起點：${startTxt}`,
-      `  靈根：${root ? `${root.name}（${root.rate} 倍・純度 ${root.rate * 100 === 0 ? '' : this.world.d.fanren.purityOf(p)}%）` : rootHint}`,
-      s.origin === 'ascended' ? '  配發：標準化神過渡套裝（已著裝）、基礎本命飛劍（已持握）、標準銀罡傀儡（第 1 槽）。' : '',
-      s.origin === 'local' ? `  靈界靈氣加速：×${this.expMultiplier(p).toFixed(2)}（本土凡人專屬 3x–5x；L987 與飛昇路線匯流）。` : '',
-      s.origin === 'import' ? '  已繼承本傳靈根、掌天瓶、本命劍、法寶、傀儡、靈獸、神識海與丹武印記；下界武道真意（初入靈界神識／體魄 +5%）。' : '',
-      s.origin === 'renjie' ? '  配發：掌天瓶（綠液態）、入門乾糧水袋、桃木劍與曲魂（第 1 槽）。' : '',
-      s.origin === 'xian' ? '  配發：掌天瓶（仙界解封態）、青竹蜂雲劍、300 仙元石與無常盟面具。' : '',
-      plane === 'renjie'
-        ? '  下一步：quest 看人界主線｜map 看三界星圖｜guide sects 選派拜師｜L1110 空間節點飛昇靈界。'
-        : plane === 'xianjie'
-          ? '  下一步：quest 看仙界主線｜mask 催動無常盟面具｜lingjie xianjie 看仙界狀態與冥寒仙府｜map 看三界星圖。'
-          : '  下一步：guide sects 選派拜師｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜quest 看主線四部曲。',
+      `【${planeName}開局完成】出身：${o?.name || s.origin}｜L${L}（${fanrenStageOf(L)}）｜起點：${startTxt}`,
+      root ? `  靈根：${root.name}（${root.rate} 倍・純度 ${this.world.d.fanren.purityOf(p)}%）` : '',
+      s.origin === 'local' ? `  靈界靈氣加速：×${this.expMultiplier(p).toFixed(2)}（本土凡人專屬）。` : '',
+      s.origin === 'import' ? '  已繼承本傳靈根、法寶、傀儡、靈獸與丹武印記；下界武道真意（初入靈界神識／體魄 +5%）。' : '',
     ].filter(Boolean).join('\n') + '\n';
   },
 
@@ -29398,7 +29496,7 @@ const lingjieDaemon = {
     const room = p.room?.();
     const L = this.world.d.fanren.levelOf(p);
     const aura = this.world.d.fanren.auraOf(p);
-    fire('lingjie_started', this.isActive(p) && aura === 'spirit_rich');
+    fire('lingjie_started', !this.world.pureLingjie && this.isActive(p) && aura === 'spirit_rich');
     fire('lingjie_jingzhe', aura === 'spirit_rich' && L >= 987);
     fire('lingjie_wash', (room?.zone === 'w-lingjie-leiming' && room?.id.endsWith('/wash-spirit-pool')) || (room?.zone === 'w-lingjie-leiming' && room?.id.endsWith('/leiming-continent')) || (room?.zone === 'w-lingjie-xuetian' && room?.id.endsWith('/tianjing-city')));
     fire('lingjie_maliang', room?.id === 'w-lingjie-mojie/fengyuan-blood-altar' || room?.id === 'w-lingjie-lingzu/linghuang-temple');
@@ -45032,10 +45130,10 @@ const XIANJIE_EARLY_MAINLINE = Object.freeze([
     room: 'w-xianjie-linghuan/luopo-valley',
     npcs: Object.freeze(['w-xianjie-linghuan/linghuan-road-bandit', 'w-xianjie-linghuan/qinghu-pier-guide']),
     desc: '真仙初期於靈寰界落魄山谷甦醒（仙界開局）；往落魄古道擊退盤踞的散修劫匪，再到青狐島碼頭打聽仙界局勢與狐三引路。',
-    hint: '落魄山谷輸入 lingjie xianjie story early check 記錄落腳，接著往東至落魄古道擊殺落魄古道散修（L2060）。',
+    hint: '抵達落魄山谷即自動記錄落腳，接著往東至落魄古道擊殺落魄古道散修（L2060）。',
     steps: Object.freeze([
       EARLY_STEP('q1-1', 'w-xianjie-linghuan/luopo-valley', 2027, [], '在落魄山谷甦醒，確認真仙初期與青竹蜂雲劍、掌天瓶狀態。',
-        'lingjie xianjie story early check（位於落魄山谷時記錄第一步）。'),
+        '身在落魄山谷即自動記錄第一步（story 查看進度）。'),
       EARLY_STEP('q1-2', 'w-xianjie-linghuan/luopo-old-road', 2027, ['linghuan-road-bandit'], '沿落魄古道擊退專挑新飛昇真仙的散修劫匪。',
         '往落魄古道，擊殺「落魄古道散修」即自動結算第一章。'),
     ]),
@@ -45065,11 +45163,11 @@ const XIANJIE_EARLY_MAINLINE = Object.freeze([
     hint: '黑風群島碼頭→烏蒙島祖神殿（ask 祭司 about 無常盟）→黑風島大拍賣會（mask auction）→紅月島集市。',
     steps: Object.freeze([
       EARLY_STEP('q3-1', 'w-xianjie-heifeng/wumeng-temple', 2100, [], '烏蒙島祖神殿祭司為你引見無常盟，初得無常盟面具（mask）。',
-        '至烏蒙島祖神殿，ask 烏蒙祖神殿祭司 about 無常盟；抵達後 story early check 記錄。'),
+        '至烏蒙島祖神殿，ask 烏蒙祖神殿祭司 about 無常盟；抵達即自動記錄。'),
       EARLY_STEP('q3-2', 'w-xianjie-heifeng/heifengdao-auction-isle', 2100, [], '赴黑風島大拍賣會，查閱重水雷珠等拍品與壓軸競拍。',
-        '至黑風島大拍賣會（mask auction list heifeng-island），抵達後 story early check 記錄。'),
+        '至黑風島大拍賣會（mask auction list heifeng-island），抵達即自動記錄。'),
       EARLY_STEP('q3-3', 'w-xianjie-heifeng/hongyue-market', 2100, [], '轉往紅月島集市打探公輸鴻與紅月島古修遺洞消息，銜接冥寒事件 01。',
-        '至紅月島集市（往紅月島・公輸鴻堡方向），抵達後 story early check 記錄。'),
+        '至紅月島集市（往紅月島・公輸鴻堡方向），抵達即自動記錄。'),
     ]),
     rewardXianyuan: 200,
   }),
@@ -45082,11 +45180,11 @@ const XIANJIE_EARLY_MAINLINE = Object.freeze([
     hint: '北寒傳送坪→燭龍道外山門→外院→百里炎道主峰（bai 百里炎）；呼言道人洞府 ask 呼言道人 about 真言化輪經。',
     steps: Object.freeze([
       EARLY_STEP('q4-1', 'w-xianjie-beihan/zhulong-gate', 2100, [], '抵達燭龍道外山門，通報來意。',
-        '由北寒傳送坪往燭龍道外山門，抵達後 story early check 記錄。'),
+        '由北寒傳送坪往燭龍道外山門，抵達即自動記錄。'),
       EARLY_STEP('q4-2', 'w-xianjie-beihan/zhulong-outer-yard', 2100, [], '入燭龍道外院隨外門弟子見習北寒仙域規矩與真言化輪經入門。',
-        '至燭龍道外院，與燭龍道外門弟子請益；到了輸入 story early check。'),
+        '至燭龍道外院，與燭龍道外門弟子請益；抵達即自動記錄。'),
       EARLY_STEP('q4-3', 'w-xianjie-beihan/bailiyan-peak', 2100, [], '登百里炎道主峰拜見道主，正式拜入燭龍道。',
-        '至百里炎道主峰 bai 百里炎（或 ask 百里炎 about 拜師），到了輸入 story early check。'),
+        '至百里炎道主峰 bai 百里炎（或 ask 百里炎 about 拜師），抵達即自動記錄。'),
     ]),
     rewardXianyuan: 220, rewardItems: Object.freeze(['xian/zhenyan-hualun-yugjian']),
   }),
@@ -45099,7 +45197,7 @@ const XIANJIE_EARLY_MAINLINE = Object.freeze([
     hint: '北寒傳送陣往冥寒仙府正門→冥寒劍閣（擊殺冥寒劍閣守劍傀）→冥寒丹閣補給。',
     steps: Object.freeze([
       EARLY_STEP('q5-1', 'w-xianjie-minghan/minghan-xianfu-gate', 2500, [], '抵達冥寒仙府正門，面對覆滿玄冰的守門傀儡。',
-        '至冥寒仙府正門，抵達後 story early check 記錄。'),
+        '至冥寒仙府正門，抵達即自動記錄。'),
       EARLY_STEP('q5-2', 'w-xianjie-minghan/minghan-sword-hall', 2500, ['minghan-sword-puppet'], '闖冥寒劍閣，擊破守劍傀奪取劍閣遺劍線索。',
         '往冥寒劍閣擊殺「冥寒劍閣守劍傀」即自動結算第五章。'),
     ]),
@@ -45114,9 +45212,9 @@ const XIANJIE_EARLY_MAINLINE = Object.freeze([
     hint: '經傳送陣至太歲府外廣場→太歲坊市（ask 掌櫃 about 太歲府）；L2950 後再入太歲仙府六房。',
     steps: Object.freeze([
       EARLY_STEP('q6-1', 'w-xianjie-taisui/taisui-outer-square', 2770, [], '抵太歲府外廣場，遠望十八層古廟與青銅街方向。',
-        '至太歲府外廣場，抵達後 story early check 記錄。'),
+        '至太歲府外廣場，抵達即自動記錄。'),
       EARLY_STEP('q6-2', 'w-xianjie-taisui/taisui-outer-market', 2770, [], '至太歲坊市向掌櫃打聽太歲仙府外圍與不老泉舊事。',
-        '至太歲坊市，ask 掌櫃 about 太歲府；到了輸入 story early check 完成第六章。'),
+        '至太歲坊市，ask 掌櫃 about 太歲府；抵達即自動完成第六章。'),
     ]),
     rewardXianyuan: 300,
   }),
@@ -47761,10 +47859,13 @@ __exports.default = {
 
   // 技能上限 = ∛(exp×10 + 1000) × 悟性倍率（有效悟性）× 境界倍率
   // 有效悟性：玩家依境界加成；假物件（舊測試）沒有 attr() 時退回 attrs.int
-  cap(l) {
+  cap(l, { byExp = false } = {}) {
     const int = (typeof l.attr === 'function' ? l.attr('int') : l.attrs?.int) || 20;
     const wx = 1 + (int - 20) * 0.01;
-    return Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * realmMulOf(l));
+    const cap = Math.floor(Math.cbrt(l.exp * 10 + 1000) * wx * realmMulOf(l));
+    // 單機版：功夫上限不超過主等級（L10 以下給 10），避免畫面出現兩套等級。
+    if (!byExp && this.world?.pureLingjie && l.isPlayer && Number.isFinite(l.level) && l.level > 0) return Math.min(cap, Math.max(10, Math.round(l.level)));
+    return cap;
   },
 
   // 從 lv 級升到 lv+1 級要多少技能點：線性的平緩曲線（舊版是 (lv+1)²，高等級時太陡）
@@ -48387,7 +48488,7 @@ __exports.default = {
   blockText(p, t, block) {
     const S = this.world.d.skills;
     if (block.kind === 'rematch') return `你剛敗在${t.name}手下，還要 ${block.rounds} 回合才能再挑戰${t.pro}。`;
-    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${S.power(t)} 遠高於你的 ${S.power(p)}，勝算不到三成。等實力接近了再來。`;
+    return `{HIR}${t.name}不可挑戰{NOR}：你曾敗在${t.pro}手下，${t.pro}的等級 ${this.world.d.leveling?.shownLevel(t) ?? S.power(t)} 遠高於你的 ${this.world.d.leveling?.shownLevel(p) ?? S.power(p)}，勝算不到三成。等實力接近了再來。`;
   },
 
   winText(p, t) {
@@ -48425,6 +48526,8 @@ __exports.default = {
     else if (t.spar?.player === a) this.endSpar(t);
     this._clearAweShock(a);
     this._clearAweShock(t);
+    // 戰鬥中暫停的相關廣播，戰後合併成一行。
+    for (const x of [a, t]) if (x.isPlayer) this.world.d.channel?.flushHeld?.(x);
   },
 
   // ---------- 切磋練功：和標了 spar 的正義人物過招 ----------
@@ -49303,7 +49406,7 @@ __exports.default = {
       if (gap > 10 && targetLevel >= 80) {
         announcedStrong = true;
         const help = killer !== player && killer?.sim ? `在模擬玩家${killer.name}相助下，` : '';
-        w.d.channel.news?.(`${player.name}（${beforeLevel} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${S.power(t)} 級）！`, '{HIC}');
+        w.d.channel.news?.(`${player.name}（${beforeLevel} 級）${help}擊敗了比自己高 ${gap} 級的${t.name}（${w.d.leveling?.shownLevel(t) ?? S.power(t)} 級）！`, '{HIC}');
       }
       this.reward(player, t, corpse, 1, { playerLevel: beforeLevel });
       w.d.team?.share(player, t);
@@ -49338,10 +49441,10 @@ __exports.default = {
     // 複數型對手不走這裡：只有比玩家高 10 級以上（弱勝強）才會公告。
     if (t instanceof Npc && !t.sim && alwaysAnnounce && !announcedStrong && killer && killer !== t) {
       const who = player instanceof Player
-        ? `${player.name}（${S.power(player)} 級）`
+        ? `${player.name}（${w.d.leveling?.shownLevel(player) ?? S.power(player)} 級）`
         : killer.sim
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
-          : `${killer.name}（${S.power(killer)} 級）`;
+          : `${killer.name}（${w.d.leveling?.shownLevel(killer) ?? S.power(killer)} 級）`;
       const label = t.master ? '師門師父' : this.isBeast(t) ? '高階野獸' : '高階高手';
       w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}');
     }
@@ -49963,8 +50066,18 @@ __exports.default = {
     return !!p && ((typeof p.level === 'number' && Number.isFinite(p.level)) || p.isPlayer === true);
   },
 
+  // U-07：畫面上一律顯示主等級；NPC 用自身等級，power 只供內部計算。
+  shownLevel(x) {
+    if (!x) return 1;
+    if (x.isPlayer) return this.levelOf(x);
+    const own = Number(x.level);
+    return Number.isFinite(own) && own > 0 ? Math.round(own) : Math.max(1, Number(this.world?.d?.skills?.power?.(x)) || 1);
+  },
+
   levelOf(p) {
     if (!p) return 1;
+    // 單機版：主等級就是 p.level，不讓武功戰力另起一套數字。
+    if (this.world?.pureLingjie && p.isPlayer && typeof p.level === 'number' && Number.isFinite(p.level) && p.level > 0) return Math.round(p.level);
     const S = this.world?.d?.skills;
     // 單一等級口徑（v101）：p.level、實戰武功 power 與法修軌取較高者，score／公告／跳級／HUD 全部共用。
     const power = S?.power && typeof p.weapon === 'function' ? Number(S.power(p)) : NaN;
@@ -50013,7 +50126,7 @@ __exports.default = {
   syncSkillsToPower(p, targetLevel, jumpHint = null) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
-    const cap = Number(S.cap(p)) || 1;
+    const cap = Number(S.cap(p, { byExp: true })) || 1;
     const beforePower = S.power(p);
     const goal = Math.min(Math.round(Number(targetLevel) || 1), cap);
     if (beforePower >= goal) return [];
@@ -50885,7 +50998,7 @@ __exports.default = {
       p.lostTo ||= {};
       p.lostTo[foe.protoId] = 1;
       lost += `\n{HIY}${C.REMATCH_ROUNDS} 回合內你不能再挑戰${foe.name}，${foe.pro}也不會主動找你。{NOR}`;
-      if (C.tooStrong(p, foe)) lost += `\n{HIR}${foe.name}的等級 ${w.d.skills.power(foe)} 遠高於你的 ${w.d.skills.power(p)}，在你變強之前會標示為「不可挑戰」。{NOR}`;
+      if (C.tooStrong(p, foe)) lost += `\n{HIR}${foe.name}的等級 ${w.d.leveling?.shownLevel(foe) ?? w.d.skills.power(foe)} 遠高於你的 ${w.d.leveling?.shownLevel(p) ?? w.d.skills.power(p)}，在你變強之前會標示為「不可挑戰」。{NOR}`;
     }
     const kname = killer ? (killer.islegacyCompanion ? killer.owner?.name : killer.name) : '不知名的力量';
     w.d.channel?.rumor(`聽說${p.name}被${kname}殺死了。`);
@@ -51675,12 +51788,17 @@ __exports.default = {
     }
     if (p.settings?.screenreader) session.data('mode', { screenreader: true });
     w.d.quest?.onLogin(p, isNew);
+    // S-09：登入時就在章節指定房間（含開局落腳處）要直接結算，不必走出去再走回來。
+    try { if (w.pureLingjie && p.room?.()) w.d.xianstory?.onEnter?.(p, p.room()); } catch (e) { w.log?.(`xianstory onLogin: ${e.message}`); }
+    // U-13：開局訊息收尾只給一件要做的事。
+    if (isNew && w.pureLingjie && w.d.service?.nextAction) p.tell(`{HIG}▶ 現在就做：{NOR}${w.d.service.nextAction(p)}\n`);
     if (isNew) {
-      w.d.channel?.system(hereLabel
-        ? `{HIG}【${hereLabel}】新人 ${p.name}(${p.id}) 踏上${hereLabel}修仙路。{NOR}`
-        : (w.pureLingjie
-          ? `{HIG}【靈界】新人 ${p.name}(${p.id}) 踏上靈界修仙路。{NOR}`
-          : `{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在天淵・貝倫，大家多多照顧！{NOR}`));
+      // 單機版只有自己，不必向自己廣播「新人」。
+      if (!w.pureLingjie) {
+        w.d.channel?.system(hereLabel
+          ? `{HIG}【${hereLabel}】新人 ${p.name}(${p.id}) 踏上${hereLabel}修仙路。{NOR}`
+          : `{HIG}【新手】新人 ${p.name}(${p.id}) 墜落在天淵・貝倫，大家多多照顧！{NOR}`);
+      }
       await this.save(p);
     }
     // v101：舊存檔武功落後於已落地等級時，登入自動補齊基本功／已激發特殊功，不必重載。
@@ -51816,6 +51934,7 @@ __exports.default = {
       cultivation: w.pureLingjie ? Math.floor(p.cultivation || 0) : null,
       atCap: w.pureLingjie ? level >= (w.d.leveling?.currentCapFor?.(p, level) || Infinity) : false,
       body,
+      feedAll: !!p.settings?.feedAll,
       lingchao: w.pureLingjie ? { active: !!w.d.nature?.lingchaoActive?.(), left: w.state.lingchao?.left || 0, bonus: w.d.nature?.lingchaoBonus?.() || 1 } : null,
       legacyArmor: p.legacyArmor ? { name: p.legacyArmor.name, hp: p.legacyArmor.hp, maxHp: p.legacyArmor.maxHp } : null,
       fighting: p.isFighting(),
@@ -51896,7 +52015,7 @@ Object.defineProperty(__exports, "migrateLegacySkills", { enumerable: true, get:
 __defs["core/daemons/rank.js"] = function (__exports, __require) {
 // RANK_D：依門派與境界給稱號；劍聖是全伺服器唯一的稱號。
 
-const { FAMILIES, NO_FAMILY_RANKS, REALMS } = __require("core/realms.js");
+const { FAMILIES, NO_FAMILY_RANKS, REALMS, realmStageOfLevel } = __require("core/realms.js");
 
 __exports.default = {
   init(world) {
@@ -51930,6 +52049,7 @@ __exports.default = {
     }
     const sects = p.sectList?.() || (p.family ? [{ family: p.family }] : []);
     if (sects.length) parts.push(`{CYN}${sects.map((s) => `${this.familyName(s.family)}${this.rankNameFor(s.family, p.realm)}`).join('、')}{NOR}`);
+    else if (this.world.pureLingjie) parts.push(`{CYN}${this.familyName(null)}${realmStageOfLevel(this.world.d.leveling.levelOf(p)).name}散修{NOR}`);
     else parts.push(`{CYN}${this.familyName(null)}${this.rankNameFor(null, p.realm)}{NOR}`);
     if (p.title) parts.push(`「${p.title}」`);
     return parts.join(' ');
@@ -52001,6 +52121,13 @@ Object.defineProperty(__exports, "WIZ_IDS", { enumerable: true, get: () => WIZ_I
 };
 __defs["core/daemons/channel.js"] = function (__exports, __require) {
 // CHANNEL_D：閒聊、謠言（匿名）、新手、國家、巫師、系統公告；頻道表情用 chat* smile。
+// 單機版（U-02）：所有廣播進頻道面板；主畫面只留與自己、同房、同門、道侶有關的訊息，
+// 每分鐘最多 3 行，戰鬥中暫停並於戰後合併；tune all 可改為全部顯示。
+const { FAMILIES } = __require("core/realms.js");
+const { strip } = __require("core/text.js");
+
+const MAIN_LINES_PER_MINUTE = 3;
+const PULSES_PER_MINUTE = 240;
 
 const CHANNELS = {
   chat: { name: '閒聊', color: '{HIC}', aliases: ['閒聊'] },
@@ -52075,12 +52202,53 @@ __exports.default = {
       if (p.blocked?.[key]) continue;
       if ((CHANNELS[key].level || 0) > (p.wiz || 0)) continue;
       if (key === 'legacyClan' && (!from || p.legacyClan !== from.legacyClan)) continue;
-      p.tell(text + '\n');
+      // 玩家親自發言（閒聊等）照常顯示；系統與謠言類走過濾。
+      if (from) p.tell(text + '\n');
+      else this.deliver(p, text);
     }
   },
 
-  system(text) {
-    for (const p of this.world.players.values()) p.tell(text + '\n');
+  // important：直接影響玩家的天象（靈潮加成）不受過濾。
+  system(text, { important = false } = {}) {
+    for (const p of this.world.players.values()) {
+      if (important) p.tell(text + '\n');
+      else this.deliver(p, text);
+    }
+  },
+
+  // 這則消息和玩家有沒有關係：提到自己、同房的人、自己的門派或道侶。
+  related(p, plain) {
+    if (plain.includes(p.name)) return true;
+    const here = p.room?.()?.livings?.() || [];
+    if (here.some((l) => l !== p && l.name && plain.includes(l.name))) return true;
+    if ((p.sectList?.() || []).some((s) => FAMILIES[s.family]?.name && plain.includes(FAMILIES[s.family].name))) return true;
+    return Object.values(p.partner?.roster || {}).some((r) => r.name && plain.includes(r.name));
+  },
+
+  deliver(p, text) {
+    if (!this.world.pureLingjie) return p.tell(text + '\n');
+    const plain = strip(text);
+    p.session?.data?.('feed', { text: plain, at: Date.now() });
+    if (p.settings?.feedAll) return p.tell(text + '\n');
+    if (!this.related(p, plain)) return undefined;
+    if (p.isFighting?.()) {
+      p.feedHeld = (p.feedHeld || 0) + 1;
+      return undefined;
+    }
+    const now = this.world.pulses;
+    p.feedTimes = (p.feedTimes || []).filter((t) => now - t < PULSES_PER_MINUTE);
+    if (p.feedTimes.length >= MAIN_LINES_PER_MINUTE) return undefined;
+    p.feedTimes.push(now);
+    this.flushHeld(p);
+    return p.tell(text + '\n');
+  },
+
+  // 戰鬥中累積的相關消息，戰後合併成一行。
+  flushHeld(p) {
+    if (!p.feedHeld || p.isFighting?.()) return;
+    const n = p.feedHeld;
+    p.feedHeld = 0;
+    p.tell(`{CYN}（戰鬥中另有 ${n} 則與你有關的江湖消息，見頻道面板）{NOR}\n`);
   },
 
   rumor(text) {
@@ -52261,7 +52429,7 @@ __exports.default = {
       ev.left = (Number(ev.left) || 0) - 1;
       if (ev.left <= 0) {
         w.state.lingchao = { active: false };
-        w.d.channel.system('{HIY}【靈潮】靈潮漸息，天地靈氣緩緩回歸平靜。{NOR}');
+        w.d.channel.system('{HIY}【靈潮】靈潮漸息，天地靈氣緩緩回歸平靜。{NOR}', { important: true });
       }
       return;
     }
@@ -52273,7 +52441,7 @@ __exports.default = {
     if (!w?.pureLingjie) return;
     const len = Math.max(1, Number(minutes ?? w.config?.lingchaoLastMin ?? 10));
     w.state.lingchao = { active: true, left: len };
-    w.d.channel.system(`{HIY}【靈潮】靈潮湧動！天地靈氣暴漲，接下來 ${len} 分鐘全界打坐與淬體效率額外 +30%——把握時機修練！{NOR}`);
+    w.d.channel.system(`{HIY}【靈潮】靈潮湧動！天地靈氣暴漲，接下來 ${len} 分鐘全界打坐與淬體效率額外 +30%——把握時機修練！{NOR}`, { important: true });
   },
 
   legacyTideTick() {
@@ -52626,7 +52794,7 @@ __exports.default = {
     };
     const checks = [];
     checks.push({ key: 'level', ok: gap === 0, text: gap === 0 ? `已達 L${cap}（${stage?.name || ''}圓滿）` : `等級需達 L${cap}（目前 L${lv}，還差 ${gap} 級）` });
-    if (nextIdx === 1) checks.push({ key: 'root', ok: this._hasAwakenedRoot(me), text: '須覺醒靈根（到世家測靈廳 linggen test）' });
+    if (nextIdx === 1) checks.push({ key: 'root', ok: this._hasAwakenedRoot(me), text: `須覺醒靈根（到${w.d.quest?.planeOf?.(me) === 'renjie' ? '太南小會坊市' : '世家測靈廳'} linggen test）` });
     if (nextIdx <= 2 && nextDef.neili) checks.push({ key: 'neili', ok: (Number(me?.maxNeili) || 0) >= nextDef.neili, text: `內力上限需達 ${nextDef.neili}（目前 ${me?.maxNeili}）——dazuo 打坐提升` });
     const pillSpec = UNIFIED_PILLS[nextIdx];
     if (pillSpec) {
@@ -52777,7 +52945,7 @@ __exports.default = {
     const pill = next.item ? me.inv.find((o) => hasRealmPill(o, next.item)) : null;
     if (next.item && !pill) {
       const mat = [...w.protos.values()].find((x) => x.pill?.effect === 'realm' && x.pill.realm === next.item);
-      lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）${mat ? `——${w.d.require.itemSource(mat.id) || '各地首領身上可能帶著'}（intel 材料 看全部）` : ''}`);
+      lacks.push(`需要突破材料（${ITEM_NAMES[next.item]}）${mat ? `——${w.d.require.itemSource(mat.id, me) || '各地首領身上可能帶著'}（intel 材料 看全部）` : ''}`);
     }
     if (me.hp < me.maxHp * 0.8) lacks.push('氣血要在八成以上');
     if (lacks.length) return me.tell(`你想要突破到{HIY}${next.name}{NOR}境界，但是：\n  ${lacks.join('\n  ')}\n`);
@@ -55108,7 +55276,8 @@ __exports.default = {
     // 不會被再戰江湖的同名房間搶走）；再看是否同一個區域。
     const here = me.room();
     const herePlanet = here ? this.planet(here.id) : null;
-    const lm = [...LANDMARKS].sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
+    // 只認目前世界真的有的地標房（單機版沒有舊世界的房間）。
+    const lm = LANDMARKS.filter(([, id]) => w.room(id)).sort((a, b) => Number(this.planet(b[1]) === herePlanet) - Number(this.planet(a[1]) === herePlanet));
     const exact = lm.find(([n]) => n === word);
     if (exact) return exact[1];
     const rooms = [...w.rooms.values()].filter((r) => r.zone !== 'ghost' && !r.floor);
@@ -55197,6 +55366,8 @@ __exports.default = {
     const w = this.world;
     if (!word) return this.listLandmarks(me);
     if (me.isFighting()) return me.tell('戰鬥中沒辦法趕路。\n');
+    // 單機版：走動就能還陽，travel 直接代勞第一步。
+    if (me.ghost && w.pureLingjie) w.d.death.revive(me);
     if (me.ghost) return me.tell('你的魂魄只能沿著迴廊往前走。\n');
     const isQuest = /^(quest|任務)$/i.test(String(word).trim());
     const plane = this._roomPlane(me);
@@ -55217,7 +55388,7 @@ __exports.default = {
         const S = w.d.service;
         const names = [...new Set(r.danger.map((id) => w.room(id)?.name))].slice(0, 4);
         const worst = Math.max(...r.danger.map((id) => S.dangerOf(id)));
-        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的實力約 ${w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。{NOR}\n`);
+        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的等級 ${w.d.leveling?.shownLevel(me) ?? w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。{NOR}\n`);
       }
       me.travelAck = null;
     }
@@ -55293,7 +55464,7 @@ __exports.default = {
       o += '{HIM}◎ 外域（天淵城中央廣場往下的傳送樞紐，portal 〈代號〉）◎{NOR}\n';
       for (const x of worlds) o += `  ${pad(x.name, 18)}${pad(x.levels || '?', 10)}${pad(`portal ${x.key}`, 18)}${x.homage ? `致敬《${x.homage}》` : ''}\n`;
     }
-    me.tell(o + `目前你的實力約 ${w.d.skills.power(me)}。\n`);
+    me.tell(o + `目前你的等級 ${w.d.leveling?.shownLevel(me) ?? w.d.skills.power(me)}。\n`);
   },
 
   recall(me) {
@@ -59387,7 +59558,7 @@ __exports.default = {
     const ch = early?.current || pendingEarly;
     if (ch && !(early?.complete === true && !ch)) {
       const hint = early?.nextStep?.hint || early?.nextHint || ch.hint || '';
-      tips.push(`① 仙界前期引導主線 第${ch.chapter}章《${ch.label || ch.name}》（${ch.levels || XIANJIE_EARLY_GROUP.levels}）：${hint}（quest 看仙界主線總覽；lingjie xianjie story early check 結算）`);
+      tips.push(`① 仙界前期引導主線 第${ch.chapter}章《${ch.label || ch.name}》（${ch.levels || XIANJIE_EARLY_GROUP.levels}）：${hint}（story 看進度）`);
     } else {
       let groups = null;
       try { groups = w.d.xianstory?.groupProgress?.(p) || null; } catch { groups = null; }
@@ -59874,10 +60045,12 @@ ${舊靈械Lines}
   },
 
   // 進入房間：跨 aura 顯示非一次性橫幅；並檢查首次情境提示。
+  // （單機版開局第一間房不播橫幅，避免蓋掉唯一的「現在就做」。）
   onEnterRoom(l, target) {
     if (!l?.isPlayer || !target) return [];
     const w = this.world;
     const aura = w.zones.get(target.zone)?.aura || 'mortal_legacyMartial';
+    if (l.lastAura === undefined && w.pureLingjie) l.lastAura = aura;
     if (l.lastAura !== aura) {
       l.lastAura = aura;
       l.tell?.('{HIC}' + this.auraBanner(aura) + '{NOR}\n');
@@ -60307,7 +60480,9 @@ __exports.default = {
       const stepTotal = steps.length;
       const nextStep = !doneCh ? (fromSnap?.steps || []).find((s) => !s.done) || null : null;
       const nextText = nextStep ? `下一步：${nextStep.desc || nextStep.hint || `步驟${nextStep.index || 1}`}` : '';
+      const travel = !doneCh && out.every((e) => e.done) ? (nextStep?.room || ch.room) : null;
       out.push({
+        ...(travel && w.room(travel) ? { travel, travelName: w.room(travel).name } : {}),
         done: doneCh, kind: 'main', world: this.worldOf(chZone), chapter: `第${ch.chapter || '?'}章`,
         title: `仙界前期主線・第${ch.chapter || '?'}章：${ch.label || ch.name || ch.id}（${ch.levels || 'L2027+'}）`,
         step: stepTotal ? (doneCh ? stepTotal : stepDone) : null, total: stepTotal || null,
@@ -61620,6 +61795,7 @@ Object.defineProperty(__exports, "POCKET_STAGE_INFO", { enumerable: true, get: (
 __defs["core/daemons/service.js"] = function (__exports, __require) {
 // SERVICE_D：旅店休息、打工賺錢、補給導航、危險區域標示與攻略流程。
 
+const { RENJIE_MAINLINE } = __require("core/content/renjie-stories.js");
 const { link } = __require("core/text.js");
 const LODGES = __require("core/content/lodges.js").default;
 const { REALMS } = __require("core/realms.js");
@@ -61630,6 +61806,43 @@ const DEADLY = 15; // 主動攻擊的怪物比你強這麼多級：危險，走�
 const RISKY = 5; // 比你強這麼多級：小心
 
 // 純靈界獨立的攻略階段：不使用任何 LEGACY 靈界、天淵城、外域、傀儡或靈潮文案。
+const RENJIE_STAGES = Object.freeze([
+  { max: 19, title: '凡人起步：鏡州七玄門', lines: [
+    '人界主線第一章從七玄門外院往神手谷；打同級野獸累積修為（hunt／travel 練功）。',
+    '太南小會坊市可 linggen test 測靈根；藥園 gather 採藥，bottle drip 催熟，alchemy 煉丹。',
+    '挑戰墨居仁前先破境練氣（L19）。',
+  ] },
+  { max: 229, title: '練氣：黃楓谷與血色禁地', lines: [
+    '人界主線第二章在越國七派；完成後獲贈築基丹，越國坊市也買得到。',
+    '拜師後向師父 learn、enable，並 ask 師父 about 任務 接師門差事。',
+  ] },
+  { max: 458, title: '築基：七派與雲夢山', lines: [
+    '以雲夢山、付家邊境的妖獸練功；懸賞 bounty 有修為與靈石。',
+    '凝金丹：主線第三章抵達天星城門時贈送，內星海坊市有售。',
+  ] },
+  { max: 665, title: '結丹：亂星海虛天殿', lines: [
+    '人界主線第三章走亂星海與虛天殿。',
+    '降塵丹：主線第四章顛鳳秘殿贈送，天南與亂星海坊市有售。',
+  ] },
+  { max: 986, title: '元嬰：重返天南與慕蘭草原', lines: [
+    '人界主線第四、五章；第五章完成贈化神丹，大晉坊市有售。',
+  ] },
+  { max: 1110, title: '化神：大晉、昆吾山與飛昇', lines: [
+    '人界主線第六章鎮壓元剎分魂，完成後於昆吾山「飛昇靈界裂隙」輸入 portal 飛昇。',
+  ] },
+]);
+
+const XIANJIE_STAGES = Object.freeze([
+  { max: 2344, title: '真仙：靈寰界與北寒仙域', lines: [
+    '仙界前期主線（story 或任務分頁）第 1–4 章給足法則晶絲；完成第 4 章後可修第一道法則。',
+    '破境金仙：晶絲 10 根＋一道法則。',
+  ] },
+  { max: 2788, title: '金仙：黑風海域與金源仙域', lines: ['金仙劍鑄坊與坊市可換裝；太乙玉仙丹是下一關破境丹。'] },
+  { max: 3455, title: '太乙：冥寒仙府與太歲仙府', lines: ['冥寒仙府九大事件給仙元石與晶絲；玄竅可由大周天星元功拓展。'] },
+  { max: 4320, title: '大羅：修羅城與天庭', lines: ['收齊三道至尊法則，L4100 起於天庭問道台斬三屍。'] },
+  { max: 4599, title: '道祖：超脫大道', lines: ['L4320 於超脫大道台通過三法合一試煉。'] },
+]);
+
 const LINGJIE_STAGES = Object.freeze([
   { max: 45, title: '邊陲小鎮：風元凡人起步', lines: [
     '跟著靈界主線前進（quest 看六章進度；travel quest 自動帶路）：先在風元大陸邊陲小鎮向長者打聽修行之路。',
@@ -61752,7 +61965,7 @@ __exports.default = {
   // 警示寫在「隔壁」：站在這裡就先告訴你哪個方向有會主動追殺、比你強的敵人（走進去才說就來不及了）
   dangerNote(p, room) {
     const w = this.world;
-    const power = w.d.skills.power(p);
+    const power = w.d.leveling?.shownLevel(p) ?? w.d.skills.power(p);
     const lines = [];
     const dangers = this.exitDangers(p, room);
     for (const [dir, lv] of Object.entries(dangers)) {
@@ -61784,7 +61997,7 @@ __exports.default = {
     const w = this.world;
     if (p.dangerAck?.room === target.id && p.dangerAck.until > w.pulses) return true;
     p.dangerAck = { room: target.id, until: w.pulses + 120 };
-    p.tell(`{HIR}⚠ 前方「${target.name}」有會主動攻擊的敵人（約 ${this.dangerOf(target.id)} 級），以你的實力（約 ${w.d.skills.power(p)}）進去很可能沒命。真的要進去，三十秒內再走一次。{NOR}\n`);
+    p.tell(`{HIR}⚠ 前方「${target.name}」有會主動攻擊的敵人（約 ${this.dangerOf(target.id)} 級），以你的等級（${w.d.leveling?.shownLevel(p) ?? w.d.skills.power(p)}）進去很可能沒命。真的要進去，三十秒內再走一次。{NOR}\n`);
     return false;
   },
 
@@ -62046,9 +62259,12 @@ __exports.default = {
       for (const s of room.spawns || []) {
         const proto = w.protos.get(s.id);
         const win = proto && fits(proto);
-        if (!win || spots.has(proto.id)) continue;
+        if (!win) continue;
+        const prev = spots.get(proto.id);
+        if (prev && (prev.live || !room.livings().some((l) => l.protoId === proto.id && !l.ghost))) continue;
         const agg = (proto.flags || []).includes('aggressive');
-        spots.set(proto.id, { room, dist, proto, n: s.max || 1, agg, win, elite: (proto.flags || []).includes('elite') });
+        const live = room.livings().some((l) => l.protoId === proto.id && !l.ghost);
+        spots.set(proto.id, { room, dist, proto, live, n: s.max || 1, agg, win, elite: (proto.flags || []).includes('elite') });
       }
     };
     const seen = new Map([[start.id, 0]]);
@@ -62065,7 +62281,8 @@ __exports.default = {
     if (spots.size < limit) {
       for (const room of w.rooms.values()) if (room.zone.startsWith(`w-${plane}-`) && !seen.has(room.id)) consider(room, null);
     }
-    const score = (x) => Math.abs(x.proto.level - L) * 2 + (x.dist ?? 60) * 0.5 + (1 - x.win) * 40 + (x.agg ? 15 : 0);
+    // 剛被打光的地點往後排，免得帶路過去卻撲空。
+    const score = (x) => Math.abs(x.proto.level - L) * 2 + (x.dist ?? 60) * 0.5 + (1 - x.win) * 40 + (x.agg ? 15 : 0) + (x.live ? 0 : 30);
     return [...spots.values()].sort((a, b) => score(a) - score(b)).slice(0, limit);
   },
 
@@ -62337,10 +62554,136 @@ __exports.default = {
     ] },
   ],
 
+  // U-03／U-13：此刻只該做的一件事（攻略第一行與開局提示共用）。
+  nextAction(p) {
+    const w = this.world;
+    const plane = String(p.room?.()?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1] || w.d.quest?.planeOf?.(p) || 'lingjie';
+    const L = w.d.leveling.levelOf(p);
+    const spot = this.pureHuntSpots(p, 1)[0];
+    const train = (why) => (spot
+      ? `${why}到「${spot.room.name}」打${spot.proto.name}練功：${link('travel 練功', 'travel 練功', 'cmd')}，再 ${link(`kill ${spot.proto.name}`, `kill ${spot.proto.name}`, 'cmd')}。`
+      : `${why}輸入 hunt 找適合的對手練功。`);
+    const run = (cmd) => link(cmd, cmd, 'cmd');
+    const goThen = (room, cmd) => (p.room()?.id === room.id ? `${run(cmd)}` : `${run(`travel ${room.name}`)}，再 ${run(cmd)}`);
+    if (p.ghost) {
+      const dir = Object.keys(p.room()?.exits || {})[0];
+      return `你還是魂魄，走一步就能還陽：${run(dir || 'look')}。`;
+    }
+    const supply = this.supplyStep(p, goThen, run);
+    if (supply) return supply;
+    // 鎖頂了就先破境（衝關失敗的調息期間先去做別的）。
+    const bt = w.d.cultivate?.breakthroughStatus?.(p);
+    const resting = (Number(p.breakthroughRest) || 0) > Date.now();
+    if (bt?.atCap && bt.next && !resting) {
+      const lack = bt.checks.find((c) => !c.ok);
+      if (!lack) return `輸入 ${run('breakthrough')} 突破到${bt.next.name}。`;
+      if (lack.key === 'hp') {
+        const inn = this.nearest(p, 'inn');
+        return inn ? `突破前先把氣血養滿：${goThen(inn.room, 'rest')}。` : `突破前先把氣血養滿（原地稍候即可回復），再 ${run('breakthrough')}。`;
+      }
+      const hall = lack.key === 'root' && w.room(plane === 'renjie' ? 'w-renjie-jingzhou/tainan-market' : 'w-lingjie-mortal/clan-root-hall');
+      if (hall) return `突破${bt.next.name}前先測靈根：${goThen(hall, 'linggen test yes')}，再 ${run('linggen pick 1')}（三枚任選）。`;
+      return `突破${bt.next.name}前還差一件事——${lack.text}。`;
+    }
+    // 新手：先拜師、再學第一門功夫（練出絕招）。
+    if (L >= 3 && L < 30) {
+      const step = this.firstLessons(p, L, goThen, run);
+      if (step) return step;
+    }
+    // 人界主線首領比自己高太多：先練功，不要直接送命。
+    if (plane === 'renjie') {
+      const chapter = RENJIE_MAINLINE.find((ch) => !(p.quests.renjieDone || []).includes(ch.id));
+      const need = Math.max(0, ...(chapter?.kills || []).map((id) => w.protos.get(id)?.level || 0));
+      if (chapter && need > L + 5) return train(`主線首領 L${need}，你目前 L${L}，先`);
+      // 夠強了：人在首領房就開打，否則直接帶路。
+      const boss = p.room()?.livings().find((l) => (chapter?.kills || []).includes(l.protoId) && !l.ghost);
+      if (boss) return `擊敗主線首領：${run(`kill ${boss.name}`)}。`;
+    }
+    const tip = (w.d.guide.next(p) || [])[0];
+    if (!tip) return train('');
+    const text = tip.replace(/^[①②③④]\s*/, '');
+    return /\{LINK=/.test(text) ? text : `${text.replace(/（quest[^）]*）$/, '')}：${run('travel quest')}。`;
+  },
+
+  // 餓了渴了先處理，否則氣血回不來。
+  supplyStep(p, goThen, run) {
+    const w = this.world;
+    for (const [key, max, flag, verb, label, kind] of [['food', 'maxFood', 'food', 'eat', '食物', 'food'], ['water', 'maxWater', 'drink', 'drink', '飲水', 'water']]) {
+      if ((Number(p[key]) || 0) >= (Number(p[max]) || 0) * 0.2) continue;
+      const own = (p.inv || []).find((it) => it[flag]);
+      if (own) return `${label}快見底了：${run(`${verb} ${own.name}`)}。`;
+      const spot = this.nearest(p, kind);
+      if (!spot) continue;
+      let item = null;
+      for (const seller of spot.room.livings()) {
+        const id = (seller.shop?.sells || []).map((ref) => w.resolveId(seller.proto.zone, ref)).find((x) => w.protos.get(x)?.[flag]);
+        if (id) { item = w.protos.get(id); break; }
+      }
+      if (item) return `${label}快見底了：${goThen(spot.room, `buy ${item.name}`)}，然後 ${run(`${verb} ${item.name}`)}。`;
+      return `${label}快見底了：${goThen(spot.room, 'fill')}。`;
+    }
+    return null;
+  },
+
+  firstLessons(p, L, goThen, run) {
+    const w = this.world;
+    const sects = p.sectList?.() || [];
+    if (!sects.length) {
+      // 五步內、現在就收得了你的入門師父。
+      const seen = new Map([[p.room().id, 0]]);
+      const queue = [p.room().id];
+      while (queue.length) {
+        const id = queue.shift();
+        const room = w.room(id);
+        const master = room.livings().find((l) => l.master && l.proto?.master?.rank !== 2 && (Number(l.proto?.master?.minLevel) || 0) <= L && !l.ghost);
+        if (master) return `拜師學功夫：${goThen(room, `bai ${master.name}`)}。`;
+        if (seen.get(id) >= 5) continue;
+        for (const to of Object.values(room.exits || {})) if (w.room(to) && !seen.has(to)) { seen.set(to, seen.get(id) + 1); queue.push(to); }
+      }
+      return null;
+    }
+    const masterId = sects[0].master || p.master;
+    const proto = masterId && w.protos.get(masterId);
+    const roomId = masterId && w.d.nav.spawnRoomOf(masterId);
+    if (!proto || !roomId) return null;
+    const special = Object.keys(proto.master?.teaches || {}).filter((id) => !w.d.skills.name(id).startsWith('基本'));
+    if (!special.length || special.some((id) => (p.skills?.[id] || 0) > 0) || (p.pot || 0) < 1) return null;
+    return `向${proto.name}學第一招：${goThen(w.room(roomId), `learn ${proto.name} ${w.d.skills.name(special[0])}`)}。`;
+  },
+
+  // U-03：攻略依目前位面與進度；第一行就是此刻能做的事。
+  pureGuide(p) {
+    const w = this.world;
+    const plane = String(p.room?.()?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1] || w.d.quest?.planeOf?.(p) || 'lingjie';
+    const L = w.d.leveling.levelOf(p);
+    const stages = plane === 'renjie' ? RENJIE_STAGES : plane === 'xianjie' ? XIANJIE_STAGES : LINGJIE_STAGES;
+    const stage = stages.find((s) => L <= s.max) || stages[stages.length - 1];
+    const idx = stages.indexOf(stage);
+    const planeName = { renjie: '人界', lingjie: '靈界', xianjie: '仙界' }[plane];
+    const tips = (w.d.guide.next(p) || []).filter((t) => !/^主線「/.test(t)).map((t) => t.replace(/^[①②③④]\s*/, ''));
+    const spot = this.huntSpots(p, 1)[0];
+    const todo = this.nextAction(p);
+    const main = (w.d.guide.next(p) || []).find((t) => t.startsWith('①'))?.replace(/^①\s*/, '');
+    if (main && main !== todo) tips.unshift(main);
+    else if (tips[0] === todo) tips.shift();
+    let out = `{HIC}◎ ${planeName}攻略｜現在就做：{NOR}${todo}\n`;
+    out += `你的境界約 L${L}（${w.d.fanren?.stageOf?.(p) || ''}），目前在「${stage.title}」階段（${idx + 1}/${stages.length}）。\n`;
+    out += stage.lines.map((l) => `  ・${l}`).join('\n') + '\n';
+    if (tips.length) out += `{HIG}其他建議：{NOR}\n${tips.map((t) => `  ・${t}`).join('\n')}\n`;
+    const inn = this.nearest(p, 'inn');
+    const food = this.nearest(p, 'food');
+    out += `{CYN}補給：{NOR}休息 ${inn ? `${inn.room.name}（${inn.dist} 步）` : '附近沒有'}　食物 ${food ? `${food.room.name}（${food.dist} 步）` : '附近沒有'}　（supply 看完整清單）\n`;
+    out += `{CYN}練功：{NOR}${spot ? `Lv${spot.proto.level} ${spot.proto.name}，${spot.room.name}${spot.dist === null ? '（跨區）' : `（${spot.dist} 步）`}　${link('travel 練功', '［前往］', 'cmd')}` : '附近沒有適合的對手'}\n`;
+    const next = stages[idx + 1];
+    if (next) out += `下一階段：${next.title}（L${stage.max + 1} 起）。\n`;
+    p.tell(out);
+  },
+
   guide(p) {
     const w = this.world;
     const pure = !!w.pureLingjie;
-    const power = pure ? (w.d.leveling?.levelOf?.(p) ?? w.d.skills.power(p)) : w.d.skills.power(p);
+    if (pure) return this.pureGuide(p);
+    const power = w.d.skills.power(p);
     const stage = this.STAGES.find((s) => power <= s.max) || this.STAGES[this.STAGES.length - 1];
     const idx = this.STAGES.indexOf(stage);
     const q = pure ? null : (w.legacyQuestData?.MAIN || [])[p.quests.main.step];
@@ -62365,6 +62708,8 @@ __exports.default = {
   },
 };
 
+Object.defineProperty(__exports, "RENJIE_STAGES", { enumerable: true, get: () => RENJIE_STAGES });
+Object.defineProperty(__exports, "XIANJIE_STAGES", { enumerable: true, get: () => XIANJIE_STAGES });
 Object.defineProperty(__exports, "LINGJIE_STAGES", { enumerable: true, get: () => LINGJIE_STAGES });
 };
 __defs["core/content/lodges.js"] = function (__exports, __require) {
@@ -62888,7 +63233,21 @@ __exports.default = {
     return null;
   },
 
-  itemSource(itemId) {
+  // 單機版的來源提示只列同一位面的房間（S-08：人界差事不再指到靈界）。
+  samePlane(p, room) {
+    if (!p || !this.world.pureLingjie) return true;
+    const planeOf = (r) => String(r?.zone || r?.id || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1] || null;
+    const here = planeOf(p.room?.());
+    const there = planeOf(room);
+    return !here || !there || here === there;
+  },
+
+  // 打不過時的建議：單機版沒有真人隊友，改指向結盟指令。
+  teamWord() {
+    return this.world.pureLingjie ? '結盟（ally）' : '組隊';
+  },
+
+  itemSource(itemId, p = null) {
     const w = this.world;
     const out = [];
     const it = w.protos.get(itemId);
@@ -62896,12 +63255,12 @@ __exports.default = {
       if (npc.kind !== 'npc') continue;
       const ref = (r) => w.resolveId(npc.zone, r);
       const room = this.roomOf(npc.id);
-      if (!room) continue;
+      if (!room || !this.samePlane(p, room)) continue;
       if ((npc.drops || []).some((d) => ref(d.item) === itemId)) out.push(`打倒${npc.name}（${room.name}）有機會掉落`);
       if ((npc.carry || []).some((c) => ref(c) === itemId) && !w.d.combat.isProtected(npc)) out.push(`${npc.name}（${room.name}）身上帶著`);
       if ((npc.shop?.sells || []).some((r) => ref(r) === itemId)) out.push(`${room.name}的${npc.name}有賣`);
     }
-    for (const room of w.rooms.values()) if ((room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);
+    for (const room of w.rooms.values()) if (this.samePlane(p, room) && (room.spawns || []).some((s) => s.kind === 'item' && s.id === itemId)) out.push(`「${room.name}」地上撿得到`);
     // 沒有掉落者、商店或地上來源時，反查劇情發放者，避免把玩家導向不存在的取得管道。
     if (!out.length) {
       const giver = this.storyItemGiver(itemId);
@@ -62921,7 +63280,7 @@ __exports.default = {
     const room = this.roomOf(targetId);
     if (room) out.push(`${proto.name}在「${room.name}」（travel ${room.id}）。`);
     const power = w.pureLingjie ? (w.d.leveling?.levelOf?.(p) ?? w.d.skills.power(p)) : w.d.skills.power(p);
-    if (proto.level && proto.level > power + 5) out.push(`${proto.name}約 ${proto.level} 級，你目前 ${power} 級——先練功（hunt 看附近適合的對手）或找人組隊（help team）。`);
+    if (proto.level && proto.level > power + 5) out.push(`${proto.name}約 ${proto.level} 級，你目前 ${power} 級——先練功（hunt 看附近適合的對手）或找人${this.teamWord()}。`);
     if (this.needs舊靈械(proto) && !p.legacyArmor) out.push(`${proto.name}是 舊靈械，步行只能造成一成傷害，要搭乘 舊靈械 去打。${this.舊靈械HowTo(p)}`);
     return out;
   },
@@ -62981,7 +63340,7 @@ __exports.default = {
         const out = [];
         const need = goal.count || 1;
         const have = p.inv.filter((o) => o.protoId === goal.item).length;
-        if (have < need) { const src = this.itemSource(goal.item); if (src) out.push(src); }
+        if (have < need) { const src = this.itemSource(goal.item, p); if (src) out.push(src); }
         if (goal.type === 'give' && goal.npc) { const r = this.roomOf(goal.npc); if (r) out.push(`交給${w.protos.get(goal.npc)?.name}（${r.name}）：give 〈物品〉 to 〈人物〉。`); }
         return out;
       }
@@ -63152,8 +63511,8 @@ __exports.default = {
     if (lvl != null) {
       const gap = lvl - power;
       parts.push(`目標 Lv${lvl}／你目前 Lv${power}${gap > 0 ? `（高 ${gap} 級）` : gap < 0 ? `（低 ${Math.abs(gap)} 級）` : '（相當）'}`);
-      if (gap > 15) parts.push('差距較大：先練功或組隊再挑戰');
-      else if (gap > 5) parts.push('建議組隊或備足丹藥');
+      if (gap > 15) parts.push(`差距較大：先練功或${this.teamWord()}再挑戰`);
+      else if (gap > 5) parts.push(`建議${this.teamWord()}或備足丹藥`);
     } else {
       parts.push(`你目前 Lv${power}（此步驟無直接戰鬥目標）`);
     }
@@ -63164,8 +63523,8 @@ __exports.default = {
       if (nums.length) {
         const hi = nums[nums.length - 1];
         parts.push(`必經敵區建議 Lv${nums[0]}–${hi}`);
-        if (hi > power + 15) parts.push('先練功或組隊再穿越');
-      } else parts.push('必經敵區（建議先練功或組隊）');
+        if (hi > power + 15) parts.push(`先練功或${this.teamWord()}再穿越`);
+      } else parts.push(`必經敵區（建議先練功或${this.teamWord()}）`);
     }
     return parts.join('；');
   },
@@ -63208,7 +63567,7 @@ __exports.default = {
       if (goal.type === 'collect') {
         const need = goal.count || 1;
         const have = p.inv.filter((o) => o.protoId === goal.item).length;
-        return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；${this.itemSource(goal.item) || '打倒掉落者或向靈界商店取得'}）`;
+        return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；${this.itemSource(goal.item, p) || '打倒掉落者或向靈界商店取得'}）`;
       }
       if (pureCmd[goal.type]) return pureCmd[goal.type];
       return '';
@@ -63224,7 +63583,7 @@ __exports.default = {
       case 'collect': {
         const need = goal.count || 1;
         const have = p.inv.filter((o) => o.protoId === goal.item).length;
-        const src = this.itemSource(goal.item) || '打倒掉落者或向商店取得';
+        const src = this.itemSource(goal.item, p) || '打倒掉落者或向商店取得';
         return `collect ${name(goal.item)} ×${need}（目前 ${have}/${need}；${src}）`;
       }
       case 'enter': return `travel ${w.room(goal.room)?.name || goal.room}（enter ${goal.room}）`;
@@ -63262,7 +63621,7 @@ __exports.default = {
         const contrib = s.family ? (p.sectForFamily?.(s.family)?.contrib ?? p.contrib ?? 0) : (p.contrib ?? 0);
         parts.push(`${famName}師門任務（師門貢獻 ${contrib}）；${s.n >= s.count ? '已達標，回師父處覆命' : '完成後回本門師父覆命'}`);
       }
-      if (ctx.bounty) parts.push('靈界懸賞：向青冥衛或懸賞發布者接案後前往；可組隊');
+      if (ctx.bounty) parts.push(`靈界懸賞：向青冥衛或懸賞發布者接案後前往；可${this.teamWord()}`);
       if (goal?.type === 'join') parts.push('尚未拜師；到靈界師門駐地向師父 bai 入門（sect／help family 查名單）');
       if (goal?.type === 'duel') {
         const who = w.protos.get(goal.target)?.name || goal.target;
@@ -63278,7 +63637,7 @@ __exports.default = {
       if (goal?.type === 'collect') {
         const need = goal.count || 1;
         const have = p.inv.filter((o) => o.protoId === goal.item).length;
-        if (have < need) parts.push(`背包目前 ${have}/${need}；${this.itemSource(goal.item) || '可打倒掉落者或向靈界商店取得'}`);
+        if (have < need) parts.push(`背包目前 ${have}/${need}；${this.itemSource(goal.item, p) || '可打倒掉落者或向靈界商店取得'}`);
       }
       if (goal?.type === 'realm') parts.push('靈界境界條件：請輸入 realm 查看當前門檻與突破所需底蘊');
       if (goal?.type === 'chapter') parts.push('依靈界六章主線進度推進');
@@ -63297,7 +63656,7 @@ __exports.default = {
       const contrib = s.family ? (p.sectForFamily?.(s.family)?.contrib ?? p.contrib ?? 0) : (p.contrib ?? 0);
       parts.push(`${famName}師門任務（師門貢獻 ${contrib}）；${s.n >= s.count ? '已達標，回師父處覆命' : '完成後回本門師父覆命'}`);
     }
-    if (ctx.bounty) parts.push('懸賞目標：向懸賞榜接案後前往；可用 舊靈械 或組隊');
+    if (ctx.bounty) parts.push(this.world.pureLingjie ? '懸賞目標：向懸賞榜接案後前往；可結盟（ally）' : '懸賞目標：向懸賞榜接案後前往；可用 舊靈械 或組隊');
     if (goal?.type === '舊靈械kill' || (goal?.target && this.needs舊靈械(w.protos.get(goal.target)))) {
       parts.push(p.legacyArmor ? '已搭乘 舊靈械；舊靈械 戰中擊毀目標' : '需先到機庫 board 搭乘 舊靈械（沒有舊識只有五成性能）');
     }
@@ -63318,7 +63677,7 @@ __exports.default = {
       const need = goal.count || 1;
       const have = p.inv.filter((o) => o.protoId === goal.item).length;
       if (have < need) {
-        const src = this.itemSource(goal.item) || '可打倒掉落者、開箱或向商店取得';
+        const src = this.itemSource(goal.item, p) || '可打倒掉落者、開箱或向商店取得';
         parts.push(`背包目前 ${have}/${need}；${src}`);
       }
     }
@@ -63362,10 +63721,10 @@ __exports.default = {
         const e = p.escort;
         const mobs = (e?.mobs || []).map((m) => Number(m.level)).filter(Number.isFinite);
         const lv = mobs.length ? Math.max(...mobs) : null;
-        level = lv != null ? `劫鏢賊 Lv${lv}／你目前 Lv${power}${lv > power + 15 ? '；差距較大：先練功或組隊' : ''}` : `你目前 Lv${power}；依路線波次迎敵`;
+        level = lv != null ? `劫鏢賊 Lv${lv}／你目前 Lv${power}${lv > power + 15 ? `；差距較大：先練功或${this.teamWord()}` : ''}` : `你目前 Lv${power}；依路線波次迎敵`;
       } else {
         const lv = Number(p.track?.level);
-        level = Number.isFinite(lv) ? `江洋大盜 Lv${lv}／你目前 Lv${power}${lv > power + 15 ? '；差距較大：先練功或組隊' : ''}` : `你目前 Lv${power}；依海捕文書線索追查`;
+        level = Number.isFinite(lv) ? `江洋大盜 Lv${lv}／你目前 Lv${power}${lv > power + 15 ? `；差距較大：先練功或${this.teamWord()}` : ''}` : `你目前 Lv${power}；依海捕文書線索追查`;
       }
       const command = entry.kind === 'escort'
         ? (p.escort?.stage === 'arrived' ? 'escort report（或 escort）回報交差' : 'escort（查看押鏢路線／回報）；travel quest 自動帶路')
@@ -64107,7 +64466,7 @@ __exports.default = {
       const steps = this.stepsTo(dist, l);
       const where = `${l.room()?.name || '？'}${l.room()?.zone !== p.room()?.zone ? `（${this.world.zones.get(l.room()?.zone)?.world?.name || this.world.zones.get(l.room()?.zone)?.name || ''}）` : ''}`;
       const ok = this.worthy(p, l) ? '' : '　{YEL}（不夠格：沒有比你高 5 級以上，或不能討伐）{NOR}';
-      L.push(`  ${pad(`${i + 1}.`, 5)}${pad(`${l.name}${n > 1 ? ` ×${n}` : ''}`, 16)}${pad(`${S.power(l)} 級`, 8)}${pad(this.stepsText(steps), 10)}${where}${ok}`);
+      L.push(`  ${pad(`${i + 1}.`, 5)}${pad(`${l.name}${n > 1 ? ` ×${n}` : ''}`, 16)}${pad(`${this.world.d.leveling.shownLevel(l)} 級`, 8)}${pad(this.stepsText(steps), 10)}${where}${ok}`);
     });
     L.push('用 ally 〈模擬玩家〉 〈編號〉 指定目標，例如 ally ' + `${this.all().find((s) => s.room() === p.room())?.ids?.[0] || '〈模擬玩家〉'} 1。`);
     return L.join('\n') + '\n';
@@ -64153,7 +64512,7 @@ __exports.default = {
       return `${target.name}是 50 級以上的高階對手或商人，模擬玩家不能挑戰。`;
     }
     const gap = S.power(target) - S.power(p);
-    if (gap < this.ALLY_GAP) return `${target.name}（${S.power(target)} 級）沒有比你（${S.power(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
+    if (gap < this.ALLY_GAP) return `${target.name}（${this.world.d.leveling.shownLevel(target)} 級）沒有比你（${this.world.d.leveling.shownLevel(p)} 級）高 ${this.ALLY_GAP} 級以上，自己來吧。`;
     if (target.dead || !target.env) return `${target.name}已經不在了，請重新 ally targets 選目標。`;
     const cur = this.alliance(p);
     if (cur && cur.sims.length >= this.MAX_ALLIES) return `你最多只能和 ${this.MAX_ALLIES} 名模擬玩家結盟。`;
@@ -64170,8 +64529,8 @@ __exports.default = {
     if (!p.followers.includes(sim)) p.followers.push(sim);
     sim.say(`討伐${target.name}？好，算我一份！${p.name}，你往哪走我就跟到哪。`);
     const steps = this.stepsText(this.stepsTo(this.distances(p), target));
-    p.tell(`{HIG}${sim.name}（${S.power(sim)} 級）答應和你結盟，討伐${target.name}（${S.power(target)} 級，在「${target.room()?.name || '？'}」，距離 ${steps}）。你打架時盟友都會出手，目標倒下後負責該目標的盟友會自動離去。{NOR}\n`);
-    this.world.d.channel?.news(`${p.name}與模擬玩家${sim.name}結盟，誓要討伐${target.name}（${S.power(target)} 級）！`, '{HIG}');
+    p.tell(`{HIG}${sim.name}（${this.world.d.leveling.shownLevel(sim)} 級）答應和你結盟，討伐${target.name}（${this.world.d.leveling.shownLevel(target)} 級，在「${target.room()?.name || '？'}」，距離 ${steps}）。你打架時盟友都會出手，目標倒下後負責該目標的盟友會自動離去。{NOR}\n`);
+    this.world.d.channel?.news(`${p.name}與模擬玩家${sim.name}結盟，誓要討伐${target.name}（${this.world.d.leveling.shownLevel(target)} 級）！`, '{HIG}');
     return null;
   },
 
@@ -64228,7 +64587,7 @@ __exports.default = {
       } else {
         p.tell(`{HIY}討伐目標${t.name}已經倒下，結盟任務完成，盟友各自回去練功了。{NOR}\n`);
       }
-      this.world.d.channel?.news(`${p.name}與模擬玩家${names}聯手討伐${t.name}（${S.power(t)} 級），任務完成！`, '{HIY}');
+      this.world.d.channel?.news(`${p.name}與模擬玩家${names}聯手討伐${t.name}（${this.world.d.leveling.shownLevel(t)} 級），任務完成！`, '{HIY}');
     }
   },
 
@@ -64272,8 +64631,8 @@ __exports.default = {
     const L = [];
     L.push(`{HIY}≡ ${t.name}（${t.ids?.[0] || ''}）的完整狀態 ≡{NOR}`);
     L.push(`門派：${sect?.name || '—'}　身分：模擬玩家　性別：${t.gender === 'female' ? '女' : '男'}　境界：${REALMS[t.realm]?.name || '凡人'}`);
-    L.push(`等級：${S.power(t)}（你 ${S.power(me)}）　勝算：${w.d.combat.winText(me, t)}　狀態：${t.isFighting() ? `正在和${t.targets.map((x) => x.name).join('、')}交手` : t.unconscious > 0 ? '昏迷' : t.ally ? '隨盟主行動' : '閒逛練功'}`);
-    L.push(t.ally ? `{HIG}結盟：與${t.ally.leader.name}結盟，討伐${t.ally.target.name}（${S.power(t.ally.target)} 級）{NOR}` : `結盟：無（ally ${t.ids?.[0] || t.name} 〈目標〉 可以邀他討伐比你高 ${this.ALLY_GAP} 級以上的敵人）`);
+    L.push(`等級：${this.world.d.leveling.shownLevel(t)}（你 ${this.world.d.leveling.shownLevel(me)}）　勝算：${w.d.combat.winText(me, t)}　狀態：${t.isFighting() ? `正在和${t.targets.map((x) => x.name).join('、')}交手` : t.unconscious > 0 ? '昏迷' : t.ally ? '隨盟主行動' : '閒逛練功'}`);
+    L.push(t.ally ? `{HIG}結盟：與${t.ally.leader.name}結盟，討伐${t.ally.target.name}（${this.world.d.leveling.shownLevel(t.ally.target)} 級）{NOR}` : `結盟：無（ally ${t.ids?.[0] || t.name} 〈目標〉 可以邀他討伐比你高 ${this.ALLY_GAP} 級以上的敵人）`);
     L.push(`氣血：${t.hp}/${t.maxHp}　精神：${t.jing}/${t.maxJing}　內力：${t.neili}/${t.maxNeili}`);
     L.push(`膂力 ${t.attrs.str}　悟性 ${t.attrs.int}　根骨 ${t.attrs.con}　身法 ${t.attrs.dex}　福緣 ${t.attrs.luck}`);
     const area = sect ? this.zonesOf(sect).map((z) => w.zones.get(z)?.world?.name || w.zones.get(z)?.name).filter(Boolean) : [];
@@ -64318,7 +64677,7 @@ __exports.default = {
       : `{HIY}「${zname}」這一區的模擬玩家 ${list.length} 名（近的在前；inspect list 看全世界，inspect 〈名字〉 查看完整狀態）：{NOR}`];
     for (const t of list) {
       const z = this.world.zones.get(t.room()?.zone);
-      L.push(`  ${pad(t.name, 8)}${pad(this.sect(t.sim?.sect)?.name || '', 14)}${pad(`${S.power(t)} 級`, 8)}${z?.world?.name || z?.name || ''}・${t.room()?.name || ''}${t.isFighting() ? '（交手中）' : ''}`);
+      L.push(`  ${pad(t.name, 8)}${pad(this.sect(t.sim?.sect)?.name || '', 14)}${pad(`${this.world.d.leveling.shownLevel(t)} 級`, 8)}${z?.world?.name || z?.name || ''}・${t.room()?.name || ''}${t.isFighting() ? '（交手中）' : ''}`);
     }
     return L.join('\n') + '\n';
   },
@@ -68698,7 +69057,7 @@ Object.defineProperty(__exports, "normalizeNpcDialogue", { enumerable: true, get
 __defs["core/commands/usr.js"] = function (__exports, __require) {
 // 使用者指令：狀態、說話、名單、說明、別名、設定、存檔、離開。
 
-const { Player } = __require("core/entity.js");
+const { Player, realmStatOf } = __require("core/entity.js");
 const { REALMS, ORIGINS } = __require("core/realms.js");
 const { fanrenStageOf } = __require("core/fanren-realms.js");
 const { bar, pad, fmtNum } = __require("core/text.js");
@@ -68751,10 +69110,11 @@ __exports.default = [
       if (titleCount.total) o += L(`區域稱號：${regionHere} 共 ${titleCount.total} 個（師門 ${titleCount.sect}＋其他 ${titleCount.story}）→ 複數型主動怪高出你 ${titleCount.total * 10} 級以內不主動出手`);
       // 顯示有效屬性（已含境界加成）；基礎值仍存在 me.attrs
       o += L(GIFTS.map(([k, n]) => `${n}：{HIW}${me.attr(k)}{NOR}`).join('　'));
-      o += L(`境界加成：${t.attrBonus ? `所有屬性 +${Math.round(t.attrBonus * 100)}%、基本功夫 +${Math.round(t.basicBonus * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（凡人）'}`);
+      const bonus = (w.pureLingjie ? realmStatOf(me.realm) : t) || t;
+      o += L(`境界加成：${bonus.attrBonus ? `所有屬性 +${Math.round(bonus.attrBonus * 100)}%、基本功夫 +${Math.round((bonus.basicBonus || 0) * 100)}%（含氣血、精神、內力、食物、飲水）` : '無（凡人）'}`);
       o += L(`氣血：${pad(`${me.hp}/${me.maxHp}`, 11)}精神：${pad(`${me.jing}/${me.maxJing}`, 11)}內力：${me.neili}/${me.maxNeili}（加力 ${me.enforce}）`);
       o += L(`等級：{HIY}${curLevel}{NOR}（當前境界上限 L${realmCap}；輸入 realm 查看破境進度）`);
-      o += L(`經驗：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
+      o += L(`${w.pureLingjie ? '閱歷' : '經驗'}：${pad(fmtNum(me.exp), 11)}潛能：${pad(`${me.pot}/${w.d.combat.potCap(me)}`, 11)}技能上限：${w.d.skills.cap(me)} 級`);
       o += L(`${coinName}：${pad(String(me.gold), 9)}存款：${pad(String(me.bank), 9)}名聲：${me.fame}`);
       const pc = (a, b) => `${Math.round((a / Math.max(1, b)) * 100)}%`;
       o += L(`食物：${bar(me.food, me.maxFood)} ${pc(me.food, me.maxFood)}　飲水：${bar(me.water, me.maxWater)} ${pc(me.water, me.maxWater)}`);
@@ -68785,7 +69145,7 @@ __exports.default = [
       let o = `{HIY}等級 ${curLevel}{NOR}　${c(me.hp, me.maxHp)}氣血 ${bar(me.hp, me.maxHp)} ${me.hp}/${me.maxHp}{NOR}　`;
       o += `${c(me.jing, me.maxJing)}精神 ${me.jing}/${me.maxJing}{NOR}　`;
       o += `{HIC}內力 ${me.neili}/${me.maxNeili}{NOR}\n`;
-      o += `食物 ${bar(me.food, me.maxFood, 6)}　飲水 ${bar(me.water, me.maxWater, 6)}　經驗 ${fmtNum(me.exp)}　潛能 ${me.pot}`;
+      o += `食物 ${bar(me.food, me.maxFood, 6)}　飲水 ${bar(me.water, me.maxWater, 6)}　${w.pureLingjie ? '閱歷' : '經驗'} ${fmtNum(me.exp)}　潛能 ${me.pot}`;
       if (!w.pureLingjie && me.legacyArmor) o += `\n{HIW}舊靈械 ${me.legacyArmor.name} 耐久 ${bar(me.legacyArmor.hp, me.legacyArmor.maxHp)} ${me.legacyArmor.hp}/${me.legacyArmor.maxHp}{NOR}`;
       me.tell(o + '\n');
     },
@@ -69014,8 +69374,12 @@ __exports.default = [
     },
   },
   {
-    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：chat、rumor、newbie、legacyClan、news（江湖動態公告）。',
+    name: 'tune', aliases: ['頻道'], free: true, usage: 'tune 〈頻道〉', help: '開關頻道：rumor（謠言）、news（江湖動態）；tune all 讓主畫面顯示全部廣播（預設只留與你有關的）。',
     fn(me, arg, w) {
+      if (w.pureLingjie && /^(all|全部)$/i.test(arg)) {
+        me.settings.feedAll = !me.settings.feedAll;
+        return me.tell(me.settings.feedAll ? '主畫面改為顯示全部廣播。\n' : '主畫面只顯示與你有關的廣播（全部仍記在頻道面板）。\n');
+      }
       if (!arg) return me.tell(`已關閉的頻道：${Object.keys(me.blocked).filter((k) => me.blocked[k]).join('、') || '無'}\n`);
       arg = w.d.channel?.index?.get(arg) || arg;
       me.blocked[arg] = !me.blocked[arg];
@@ -84045,7 +84409,7 @@ __require("web/local-fanren.js");
   let passwordMode = false;
 
   // 伺服器推來的面板資料；ready 表示已經登入（收到 vitals／room 之後才送隱藏請求）
-  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, sects: null, pocket: null, fabao: null, partner: null, puppet: null, cultivate: null, wuchang: null, shop: null, sr: false };
+  const S = { ready: false, vitals: null, roomId: null, inv: null, skills: null, quest: null, sects: null, pocket: null, fabao: null, partner: null, puppet: null, cultivate: null, wuchang: null, shop: null, feed: [], sr: false };
   // 收到資料但分頁沒在畫面上：先記著，切過去時再畫（戰鬥中每回合都有新資料，平板上重建隱藏分頁很浪費）
   const dirty = new Set();
 
@@ -84518,6 +84882,12 @@ __require("web/local-fanren.js");
     } else if (t === 'room') {
       markReady();
       onRoom(d);
+    } else if (t === 'feed') {
+      if (d?.text) {
+        S.feed.push({ text: String(d.text), at: Number(d.at) || Date.now() });
+        if (S.feed.length > FEED_MAX) S.feed.splice(0, S.feed.length - FEED_MAX);
+        paint('feed');
+      }
     } else if (t === 'inv') {
       markReady();
       S.inv = d || null;
@@ -84751,12 +85121,30 @@ __require("web/local-fanren.js");
       if (curTab === 'map') requestAnimationFrame(mapFit);
     });
   }
+  // 內容區各自捲動，捲動事件要用擷取階段接。
   side.addEventListener('scroll', () => {
     if (!pop.hidden) closePop();
-  }, { passive: true });
+  }, { passive: true, capture: true });
+
+  // U-04：手機頂欄的「⋯」選單。
+  const menuBtn = document.getElementById('menu-btn');
+  const menu = document.getElementById('tools-menu');
+  if (menuBtn && menu) {
+    const setMenu = (open) => {
+      menu.classList.toggle('open', open);
+      menuBtn.setAttribute('aria-expanded', String(open));
+    };
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMenu(!menu.classList.contains('open'));
+    });
+    document.addEventListener('click', (e) => { if (menu.classList.contains('open') && !menu.contains(e.target)) setMenu(false); });
+    menu.addEventListener('click', (e) => { if (e.target.closest('button')) setMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+  }
 
   // ---------- 分頁 ----------
-  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'map', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'shop'];
+  const ALL_TABS = ['status', 'inv', 'skills', 'quest', 'sects', 'map', 'cultivate', 'shop', 'pocket', 'partner', 'fabao', 'puppet', 'wuchang', 'feed'];
   const tabBtn = (t) => document.getElementById(`tab-${t}`);
   const tabPanel = (t) => document.getElementById(`tp-${t}`);
   const TABS = ALL_TABS.filter((t) => tabBtn(t) && tabPanel(t));
@@ -84780,6 +85168,7 @@ __require("web/local-fanren.js");
     else if (t === 'cultivate') renderCultivate();
     else if (t === 'wuchang') renderWuchang();
     else if (t === 'shop') renderShop();
+    else if (t === 'feed') renderFeed();
     else if (t === 'map') {
       mapRender();
       mapFit();
@@ -84817,6 +85206,42 @@ __require("web/local-fanren.js");
     }
     // 商店分頁只在有商人時出現；正在看的時候商人不見了，保留到切走為止（顯示「這裡沒有商人」）
     tabBtn('shop').hidden = !S.shop && curTab !== 'shop';
+    syncMore();
+  }
+
+  // U-05：少用的分頁收在「更多」裡；目前分頁在其中時保持展開。
+  let moreOpen = store.get('tabsmore') === '1';
+  function syncMore() {
+    const more = document.getElementById('tab-more');
+    if (!more) return;
+    const open = moreOpen || !!tabBtn(curTab)?.classList.contains('tab-extra');
+    $('#tabs').classList.toggle('more-open', open);
+    more.setAttribute('aria-expanded', String(open));
+    more.textContent = open ? '收合 ▴' : '更多 ▾';
+  }
+  document.getElementById('tab-more')?.addEventListener('click', () => {
+    const open = $('#tabs').classList.contains('more-open');
+    moreOpen = !open;
+    store.set('tabsmore', moreOpen ? '1' : '0');
+    // 收合時若正在看「更多」裡的分頁，退回背包。
+    if (open && tabBtn(curTab)?.classList.contains('tab-extra')) selectTab('inv');
+    else syncMore();
+  });
+
+  // U-02：廣播頻道面板（主畫面預設只留與自己有關的）。
+  const FEED_MAX = 200;
+  function renderFeed() {
+    const box = tabPanel('feed');
+    if (!box) return;
+    const all = !!S.vitals?.feedAll;
+    const clock = (at) => new Date(at).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
+    rerender(box, [
+      window.FANREN_LOCAL ? h('button', { type: 'button', class: 'wide', 'data-fk': 'feed:all', 'aria-pressed': String(all), onclick: () => send('tune all') }, `主畫面顯示全部廣播：${all ? '開' : '關'}`) : null,
+      h('p', { class: 'note' }, '主畫面預設只顯示與你、同房、同門或道侶有關的消息；全部廣播都記在這裡。'),
+      S.feed.length
+        ? h('ul', { class: 'list feed-list' }, S.feed.map((f) => h('li', null, h('span', { class: 'feed-time' }, clock(f.at)), f.text)))
+        : empty('還沒有廣播。'),
+    ]);
   }
 
   function selectTab(t, focus) {
@@ -84829,18 +85254,9 @@ __require("web/local-fanren.js");
     applyTabs();
     paintDirty();
     if (focus) tabBtn(t).focus();
-    revealPanel(t);
     if (t === 'map') requestAnimationFrame(mapFit);
     // 切到某分頁時請伺服器重送一次（隱藏指令，不印出）
     if (DATA_TABS.has(t) && panelVisible()) requestData(t);
-  }
-
-  // 側欄上方的狀態區很高：選了分頁卻看不到內容時，把側欄往下捲到至少露出一段內容
-  function revealPanel(t) {
-    if (isPhone() || t === 'status') return;
-    const top = tabPanel(t).getBoundingClientRect().top - side.getBoundingClientRect().top;
-    const want = side.clientHeight - Math.min(320, side.clientHeight * 0.55);
-    if (top > want) side.scrollTop += top - want;
   }
 
   // 快捷列的「背包」「地圖」等：手機上拉起面板並切到那個分頁
@@ -84891,7 +85307,8 @@ __require("web/local-fanren.js");
   const ACTIONS = {
     npc: (k) => [['看', `look ${k}`], ['問話', `ask ${k}`], ['打聽…', `ask ${k} about `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`], ['拜師', `bai ${k}`], ['學…', `learn ${k} `, true], ['武功', `skills ${k}`]],
     sim: (k) => [['看', `look ${k}`], ['完整狀態', `inspect ${k}`], ['結盟討伐…', `ally ${k} `, true], ['估量', `consider ${k}`], ['切磋', `fight ${k}`], ['殺', `kill ${k}`]],
-    player: (k) => [['看', `look ${k}`], ['私聊…', `tell ${k} `, true], ['切磋', `fight ${k}`], ['結拜', `swear ${k}`]],
+    // 私聊、結拜是多人版功能；單機版（window.FANREN_LOCAL）沒有其他真人，不顯示。
+    player: (k) => [['看', `look ${k}`], ['切磋', `fight ${k}`], ...(window.FANREN_LOCAL ? [] : [['私聊…', `tell ${k} `, true], ['結拜', `swear ${k}`]])],
     item: (k) => [['看', `look ${k}`], ['撿起', `get ${k}`]],
     corpse: (k) => [['看', `look ${k}`], ['拿全部', `get all from ${k}`]],
   };
@@ -85243,7 +85660,9 @@ __require("web/local-fanren.js");
         gRow('建議實力與隊伍', 'level', g.level),
         gRow('執行指令', 'command', g.command),
         gRow('前置與替代解', 'prerequisite', g.prerequisite)) : null,
-      e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null);
+      e.progress ? h('div', null, h('span', { class: 'tag on' }, `進度 ${e.progress}`)) : null,
+      // S-09：目前這一步可直接走過去，抵達／擊殺／對話會自動結算。
+      e.travel ? h('button', { type: 'button', class: 'primary wide', 'data-fk': `qgo:${e.travel}`, onclick: () => act(`travel ${e.travel}`, true) }, `前往「${e.travelName || e.travel}」`) : null);
   }
 
   function renderQuest() {

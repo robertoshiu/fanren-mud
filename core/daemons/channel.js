@@ -1,4 +1,11 @@
 // CHANNEL_D：閒聊、謠言（匿名）、新手、國家、巫師、系統公告；頻道表情用 chat* smile。
+// 單機版（U-02）：所有廣播進頻道面板；主畫面只留與自己、同房、同門、道侶有關的訊息，
+// 每分鐘最多 3 行，戰鬥中暫停並於戰後合併；tune all 可改為全部顯示。
+import { FAMILIES } from '../realms.js';
+import { strip } from '../text.js';
+
+const MAIN_LINES_PER_MINUTE = 3;
+const PULSES_PER_MINUTE = 240;
 
 export const CHANNELS = {
   chat: { name: '閒聊', color: '{HIC}', aliases: ['閒聊'] },
@@ -73,12 +80,53 @@ export default {
       if (p.blocked?.[key]) continue;
       if ((CHANNELS[key].level || 0) > (p.wiz || 0)) continue;
       if (key === 'nation' && (!from || p.nation !== from.nation)) continue;
-      p.tell(text + '\n');
+      // 玩家親自發言（閒聊等）照常顯示；系統與謠言類走過濾。
+      if (from) p.tell(text + '\n');
+      else this.deliver(p, text);
     }
   },
 
-  system(text) {
-    for (const p of this.world.players.values()) p.tell(text + '\n');
+  // important：直接影響玩家的天象（靈潮加成）不受過濾。
+  system(text, { important = false } = {}) {
+    for (const p of this.world.players.values()) {
+      if (important) p.tell(text + '\n');
+      else this.deliver(p, text);
+    }
+  },
+
+  // 這則消息和玩家有沒有關係：提到自己、同房的人、自己的門派或道侶。
+  related(p, plain) {
+    if (plain.includes(p.name)) return true;
+    const here = p.room?.()?.livings?.() || [];
+    if (here.some((l) => l !== p && l.name && plain.includes(l.name))) return true;
+    if ((p.sectList?.() || []).some((s) => FAMILIES[s.family]?.name && plain.includes(FAMILIES[s.family].name))) return true;
+    return Object.values(p.partner?.roster || {}).some((r) => r.name && plain.includes(r.name));
+  },
+
+  deliver(p, text) {
+    if (!this.world.pureLingjie) return p.tell(text + '\n');
+    const plain = strip(text);
+    p.session?.data?.('feed', { text: plain, at: Date.now() });
+    if (p.settings?.feedAll) return p.tell(text + '\n');
+    if (!this.related(p, plain)) return undefined;
+    if (p.isFighting?.()) {
+      p.feedHeld = (p.feedHeld || 0) + 1;
+      return undefined;
+    }
+    const now = this.world.pulses;
+    p.feedTimes = (p.feedTimes || []).filter((t) => now - t < PULSES_PER_MINUTE);
+    if (p.feedTimes.length >= MAIN_LINES_PER_MINUTE) return undefined;
+    p.feedTimes.push(now);
+    this.flushHeld(p);
+    return p.tell(text + '\n');
+  },
+
+  // 戰鬥中累積的相關消息，戰後合併成一行。
+  flushHeld(p) {
+    if (!p.feedHeld || p.isFighting?.()) return;
+    const n = p.feedHeld;
+    p.feedHeld = 0;
+    p.tell(`{CYN}（戰鬥中另有 ${n} 則與你有關的江湖消息，見頻道面板）{NOR}\n`);
   },
 
   rumor(text) {
