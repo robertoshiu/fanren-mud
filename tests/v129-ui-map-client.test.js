@@ -114,7 +114,7 @@ test('v129 web/client.js 靜態：總覽不殘留靈界、總覽 title 動態、
   assert.ok(client.includes('sectTab = d.here ? worldTab(d.here) : \'joined\''));
   // 5) 底部快捷列依 room.zone 前綴切換三界按鈕組
   assert.ok(client.includes('function setQuickPlane(zone)'));
-  assert.ok(client.includes('setQuickPlane(d.zone)'));
+  assert.ok(client.includes('setQuickPlane(d.area || d.zone)'));
   for (const prefix of ["z.startsWith('w-renjie-')", "z.startsWith('w-xianjie-')", "z.startsWith('w-lingjie-')"]) {
     assert.ok(client.includes(prefix), `快捷列應辨識 ${prefix}`);
   }
