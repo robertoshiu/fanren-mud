@@ -55541,7 +55541,7 @@ __exports.default = {
         const S = w.d.service;
         const names = [...new Set(r.danger.map((id) => w.room(id)?.name))].slice(0, 4);
         const worst = Math.max(...r.danger.map((id) => S.dangerOf(id)));
-        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的等級 ${w.d.leveling?.shownLevel(me) ?? w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。{NOR}\n`);
+        return me.tell(`{HIR}⚠ 這條路繞不開危險區域：${names.join('、')}（會主動攻擊的敵人約 ${worst} 級，你的等級 ${w.d.leveling?.shownLevel(me) ?? w.d.skills.power(me)}）。真的要走，一分鐘內再輸入一次同樣的 travel。${w.pureLingjie ? `替代做法：沒有安全的路線，可先 travel 練功提升到約 L${Math.max(1, worst - 4)} 再走，或先 ally 結盟。` : ''}{NOR}\n`);
       }
       me.travelAck = null;
     }
@@ -56172,7 +56172,7 @@ const { REALMS, realmIndexOfLevel } = __require("core/realms.js");
 const { RENJIE_WOMEN, RENJIE_WOMAN_BY_ID } = __require("core/content/renjie-sects.js");
 const { LINGJIE_WOMEN, LINGJIE_WOMAN_BY_ID, LINGJIE_STYLE_LABELS } = __require("core/content/lingjie-abyss.js");
 const { XIANJIE_WOMEN, XIANJIE_WOMAN_BY_ID, XIANJIE_STYLE_LABELS } = __require("core/content/xianjie-minghan.js");
-const { ADULT_PARTNER_IDS, RETIRED_PARTNER_IDS, PARTNER_PERSON_IDS, MALE_PARTNERS, BOND_TOKEN_ID } = __require("core/content/partner-roster.js");
+const { ADULT_PARTNER_IDS, RETIRED_PARTNER_IDS, PARTNER_PERSON_IDS, BOND_TOKEN_ID } = __require("core/content/partner-roster.js");
 
 const DIANFENG_TIERS = Object.freeze([
   { tier: 1, name: '培元固本', level: 20, pct: 0.06 },    // 練氣初期：開卷即可修煉
@@ -56259,7 +56259,7 @@ const V138_LINGJIE_WOMEN = Object.freeze([
   { id: 'lj-bingfeng-true', name: '冰鳳（靈界真身）', title: '真靈冰鳳', level: 1520, mul: 1.35, lingjie: true, body: '真靈鳳體', room: 'w-lingjie-tianling/ice-phoenix-peak', roots: ['ice', 'wind'], styleKey: 'ice', style: '真靈', skill: '冰鳳天域', skillTree: ['冰鳳天域', '玄霜羽盾'], passive: '冰屬性法傷與抗性 +15%', desc: '飛昇靈界後回復真靈本體之冰鳳仙子，威震天靈冰峰。' },
   { id: 'lj-baohua-avatar', name: '寶花分身', title: '魔界始祖化身', level: 1780, mul: 1.40, lingjie: true, body: '百花玄體', room: 'w-lingjie-mojie/baohua-flower-sea', roots: ['wood', 'dark'], styleKey: 'dark', style: '百花', skill: '百花玄界', skillTree: ['百花玄界', '幻花纏絲'], passive: '雙修反哺與法力上限額外提升', desc: '寶花始祖凝練之分魂化身，身懷玄天靈寶百花玄界。' },
   { id: 'lj-ye-ying', name: '葉穎', title: '大晉葉家飛昇女修', level: 940, mul: 1.18, lingjie: true, body: '玉骨靈心', room: 'w-lingjie-tianyuan/tianyuan-yeying-garden', roots: ['metal', 'water'], styleKey: 'metal', style: '世家', skill: '葉家靈劍', skillTree: ['葉家靈劍', '玉泉護脈'], passive: '破甲與飛劍命中提升', desc: '大晉葉家後人，飛昇靈界後駐足天淵別苑。' },
-  { id: 'lj-zhu-guoer', name: '朱果兒', title: '天淵火靈女徒', level: 860, mul: 1.15, lingjie: true, body: '赤火靈軀', room: 'w-lingjie-tianyuan/tianyuan-lord-hall', roots: ['fire', 'wood'], styleKey: 'fire', style: '丹火', skill: '靈炎丹心', skillTree: ['靈炎丹心', '朱果護體'], passive: '煉丹與火屬性傷害 +10%', desc: '韓立在靈界所收之火靈女弟子，生性純良而悟性極高。' },
+  { id: 'lj-zhu-guoer', name: '朱果兒', title: '天淵火靈女徒', level: 860, mul: 1.15, lingjie: true, body: '赤火靈軀', room: 'w-lingjie-tianyuan/tianyuan-disciples-court', roots: ['fire', 'wood'], styleKey: 'fire', style: '丹火', skill: '靈炎丹心', skillTree: ['靈炎丹心', '朱果護體'], passive: '煉丹與火屬性傷害 +10%', desc: '韓立在靈界所收之火靈女弟子，生性純良而悟性極高。' },
 ]);
 const V138_XIANJIE_WOMEN = Object.freeze([
   { id: 'xj-nangong-wan', name: '南宮婉（仙界重逢版）', title: '輪迴真仙', level: 3450, mul: 1.42, xianjie: true, body: '素女仙體', room: 'w-xianjie-jinyuan/nangongwan-memory-pavilion', roots: ['water', 'ice'], styleKey: 'water', style: '輪迴', skill: '素女仙輪', skillTree: ['素女仙輪', '輪迴淨心'], passive: '冰水仙法威力 +18%', desc: '飛昇仙界後於金源記憶甦醒亭與韓立重逢之南宮婉，重掌輪迴玄功。' },
@@ -56293,9 +56293,7 @@ const finalize = (list) => list.filter((w) => !retired.has(w.id)).map((w) => Obj
   ...w, adult: adults.has(w.id), personId: PARTNER_PERSON_IDS[w.id] || w.id, gender: w.gender || 'female',
 }));
 const PARTNER_WOMEN = Object.freeze(finalize([..._allRenjieWomen, ..._allLingjieWomen, ..._allXianjieWomen]));
-const PARTNER_MEN = Object.freeze(finalize(MALE_PARTNERS.map(attachRoots)));
-const PARTNER_CANDIDATES = Object.freeze([...PARTNER_WOMEN, ...PARTNER_MEN]);
-const _rawAllWomen = PARTNER_CANDIDATES;
+const _rawAllWomen = PARTNER_WOMEN;
 const planeWomen = (prefix) => PARTNER_WOMEN.filter((w) => w.id.startsWith(`${prefix}-`));
 
 const _aliasMap = {};
@@ -56347,8 +56345,8 @@ function resolvePartnerWoman(ref, p = null) {
   const raw = String(ref || '').trim();
   if (!raw) return null;
   const low = raw.toLowerCase();
-  let hits = PARTNER_CANDIDATES.filter((w) => w.id === low || w.origId === low || w.name === raw || baseName(w.name) === baseName(raw));
-  if (!hits.length) hits = PARTNER_CANDIDATES.filter((w) => baseName(w.name).includes(baseName(raw)));
+  let hits = PARTNER_WOMEN.filter((w) => w.id === low || w.origId === low || w.name === raw || baseName(w.name) === baseName(raw));
+  if (!hits.length) hits = PARTNER_WOMEN.filter((w) => baseName(w.name).includes(baseName(raw)));
   if (!hits.length) return null;
   if (hits.length === 1 || !p) return hits[0];
   const L = levelOfWorld(p);
@@ -56445,12 +56443,17 @@ __exports.default = {
   },
 
   // ── S-01 結侶流程：同房相見、好感 60、表白（可能婉拒）、信物 ──
+  // 與這位道侶相見的房間（本尊在同區別處時以本尊所在為準）。
+  homeRoom(def) {
+    return this.world?.partnerRooms?.get(def.id) || def.room;
+  },
+
   candidateAt(npc) {
     if (!npc || npc.isPartner) return null;
     const name = baseName(npc.name);
     const room = npc.home || npc.room?.()?.id;
-    return PARTNER_CANDIDATES.find((w) => baseName(w.name) === name && w.room === room)
-      || PARTNER_CANDIDATES.find((w) => baseName(w.name) === name && String(w.room).split('/')[0] === String(room || '').split('/')[0])
+    return PARTNER_WOMEN.find((w) => baseName(w.name) === name && w.room === room)
+      || PARTNER_WOMEN.find((w) => baseName(w.name) === name && String(w.room).split('/')[0] === String(room || '').split('/')[0])
       || null;
   },
 
@@ -56507,7 +56510,7 @@ __exports.default = {
     const zone = String(victim?.home || victim?.protoId || '').split('/')[0];
     if (!s?.talked || !zone) return;
     s.fought ||= {};
-    for (const def of PARTNER_CANDIDATES) {
+    for (const def of PARTNER_WOMEN) {
       if (!s.talked[def.personId] || s.roster[def.id] || String(def.room).split('/')[0] !== zone) continue;
       if ((s.fought[def.personId] || 0) >= COMBAT_AFFINITY_CAP) continue;
       s.fought[def.personId] = (s.fought[def.personId] || 0) + 2;
@@ -56528,8 +56531,9 @@ __exports.default = {
       if (owned.id !== w.id && w.level <= owned.level) return `${nm}早已與你結侶（同一位道侶，不重複計算）。\n`;
       return this.dualcult(p, w.id);
     }
-    const roomName = this.world.room(w.room)?.name || '其所在之處';
-    if (p.room?.()?.id !== w.room) return `須親至「${roomName}」與${nm}相見。${link(`travel ${w.room}`, '［前往］', 'cmd')}\n`;
+    const home = this.homeRoom(w);
+    const roomName = this.world.room(home)?.name || '其所在之處';
+    if (p.room?.()?.id !== home) return `須親至「${roomName}」與${nm}相見。${link(`travel ${home}`, '［前往］', 'cmd')}\n`;
     const affinity = this.affinityOf(p, w.personId);
     if (affinity < AFFINITY_TO_CONFESS) return `${nm}與你還不算熟稔（好感 ${affinity}/${AFFINITY_TO_CONFESS}）。多聊聊（ask）、送些禮物（give），或在這一帶並肩歷練。\n`;
     s.courtCooldown ||= {};
@@ -56880,13 +56884,13 @@ __exports.default = {
     const tier = this.tierOf(p);
     if (tier < 1) return `尚未達《顛鳳培元功》第一重（L20），無法開啟 dualcult。\n`;
     const w = resolvePartnerWoman(raw, p);
-    if (!w) return `沒有「${raw}」這位可結侶的道侶；可選：${PARTNER_CANDIDATES.map((x) => baseName(x.name)).join('、')}。\n`;
+    if (!w) return `沒有「${raw}」這位可結侶的道侶；可選：${PARTNER_WOMEN.map((x) => baseName(x.name)).join('、')}。\n`;
     if (w.requireFlag && !this._flagUnlocked(p, w.requireFlag)) {
       return `【劇情未達】${baseName(w.name)}須先完成仙界劇情事件 ${String(w.requireFlag).toUpperCase()}（lingjie xianjie minghan｜lingjie xianjie story）後方可收錄雙修。\n`;
     }
     const room = p.room?.()?.id || '';
-    if (room !== w.room && this.levelOf(p) < w.level) {
-      return `須至「${this.world?.room?.(w.room)?.name || '其所在之處'}」與${baseName(w.name)}相見，或等級達 L${w.level} 後方能收錄（目前 L${this.levelOf(p)}）。\n`;
+    if (room !== w.room && room !== this.homeRoom(w) && this.levelOf(p) < w.level) {
+      return `須至「${this.world?.room?.(this.homeRoom(w))?.name || '其所在之處'}」與${baseName(w.name)}相見，或等級達 L${w.level} 後方能收錄（目前 L${this.levelOf(p)}）。\n`;
     }
     if (s.roster[w.id]) {
       if (s.active.includes(w.id)) return `${baseName(w.name)}已在隨行雙修隊伍中（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）。\n`;
@@ -57280,9 +57284,9 @@ __exports.default = {
   styleOf(ref) {
     const raw = String(ref || '').trim();
     const low = raw.toLowerCase();
-    const byId = PARTNER_CANDIDATES.find((x) => x.id === low || x.origId === low);
-    const byName = PARTNER_CANDIDATES.filter((x) => x.name === raw || baseName(x.name) === baseName(raw));
-    const byInc = PARTNER_CANDIDATES.filter((x) => baseName(x.name).includes(baseName(raw)));
+    const byId = PARTNER_WOMEN.find((x) => x.id === low || x.origId === low);
+    const byName = PARTNER_WOMEN.filter((x) => x.name === raw || baseName(x.name) === baseName(raw));
+    const byInc = PARTNER_WOMEN.filter((x) => baseName(x.name).includes(baseName(raw)));
     const w = (byId && byId.style ? byId : null)
       || byName.find((x) => x.style)
       || byId
@@ -57328,7 +57332,7 @@ __exports.default = {
     };
     const relIds = Object.keys(s.released || {});
     const lines = [
-      `══════ 道侶雙修系統・《顛鳳培元功》（三界可結侶 ${PARTNER_CANDIDATES.length} 位，皆成年）══════`,
+      `══════ 道侶雙修系統・《顛鳳培元功》（三界可結侶 ${PARTNER_WOMEN.length} 位，皆成年）══════`,
       `  心法：${s.learned ? `已修成（第 ${Math.max(1, b.tier)} 重${b.tierName ? `・${b.tierName}` : ''}）` : '未修成（partner learn 消耗《顛鳳培元功》玉簡，需 L20+）'}${b.moSistersBonus ? '｜【墨府三嬌】共鳴 +8%' : ''}`,
       `  境界 ${L}：${b.tier ? `反哺比例 ${Math.round((DIANFENG_TIERS.find((t) => t.tier === b.tier)?.pct || 0) * 100)}%（特殊體質第 2 重起 ×1.25–1.4）` : '未達第一重 L20'}`,
       `  隨行雙修位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）：${s.active.map(nameOf).join('、') || '（空）'}｜隨行 ${b.activePct}%${b.activeCapped ? '（已達上限）' : ''}${g.count ? `｜裝備協戰 攻+${g.dmg}／甲+${g.ac}` : ''}`,
@@ -57338,7 +57342,6 @@ __exports.default = {
       `  人界雙修池（${planeWomen('rj').length} 位）：${planeWomen('rj').map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       `  靈界雙修池（${planeWomen('lj').length} 位）：${planeWomen('lj').map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       `  仙界雙修池（${planeWomen('xj').length} 位）：${planeWomen('xj').map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
-      `  男修（${PARTNER_MEN.length} 位）：${PARTNER_MEN.map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       '  結侶：親至其所在地，相談／贈禮／並肩歷練至好感 60，備同心結後 dualcult 表明心意。',
       '  指令：partner learn [yinlong]｜dualcult <女角>｜partner active/bench <女角>｜partner release <女角> station [here]|roam｜partner recall <女角>｜partner where｜partner collect。',
     ];
@@ -57551,8 +57554,6 @@ Object.defineProperty(__exports, "V138_RENJIE_WOMEN", { enumerable: true, get: (
 Object.defineProperty(__exports, "V138_LINGJIE_WOMEN", { enumerable: true, get: () => V138_LINGJIE_WOMEN });
 Object.defineProperty(__exports, "V138_XIANJIE_WOMEN", { enumerable: true, get: () => V138_XIANJIE_WOMEN });
 Object.defineProperty(__exports, "PARTNER_WOMEN", { enumerable: true, get: () => PARTNER_WOMEN });
-Object.defineProperty(__exports, "PARTNER_MEN", { enumerable: true, get: () => PARTNER_MEN });
-Object.defineProperty(__exports, "PARTNER_CANDIDATES", { enumerable: true, get: () => PARTNER_CANDIDATES });
 Object.defineProperty(__exports, "PARTNER_ID_ALIASES", { enumerable: true, get: () => PARTNER_ID_ALIASES });
 Object.defineProperty(__exports, "PARTNER_WOMAN_BY_ID", { enumerable: true, get: () => PARTNER_WOMAN_BY_ID });
 Object.defineProperty(__exports, "canonicalPartnerId", { enumerable: true, get: () => canonicalPartnerId });
@@ -57560,7 +57561,8 @@ Object.defineProperty(__exports, "resolvePartnerWoman", { enumerable: true, get:
 };
 __defs["core/content/partner-roster.js"] = function (__exports, __require) {
 // S-01 道侶名冊設定。結侶（雙修）僅限明確成年的角色：新增可結侶角色時，必須確認其為成年人並列入
-// ADULT_PARTNER_IDS，否則可達性檢查會擋下。無法明確成年者列入 RETIRED_PARTNER_IDS，只作師友。
+// ADULT_PARTNER_IDS，否則可達性檢查會擋下。以孩童或少年樣貌出場者列入 RETIRED_PARTNER_IDS，只作師友。
+// 不自行新增原創道侶；名冊只收作品原有角色。
 
 const ADULT_PARTNER_IDS = Object.freeze([
   'rj-nangong-wan', 'rj-ziling', 'rj-leshangshi', 'rj-meining', 'rj-chen-qiaoqian',
@@ -57571,13 +57573,11 @@ const ADULT_PARTNER_IDS = Object.freeze([
   'lj-bingpo-xianzi', 'lj-ziling', 'lj-yuanyao', 'lj-ying-xianzi', 'lj-lan-yao',
   'lj-liu-shuier', 'lj-lei-lan', 'lj-bingfeng-true', 'lj-baohua-avatar', 'lj-ye-ying',
   'xj-ganjiuzhen', 'xj-luyuqing', 'xj-miaofa-xianzun', 'xj-chimeng', 'xj-nangong-wan',
-  'xj-yunni', 'xj-lanyan', 'xj-qulin', 'xj-bai-suyuan', 'rj-shen-mobai',
-  'rj-yun-zhiqiu', 'rj-xiao-hanzhou', 'lj-lu-yunfan', 'lj-feng-zhige', 'xj-gu-changyuan',
-  'xj-ye-jinghong',
+  'xj-yunni', 'xj-lanyan', 'xj-qulin', 'xj-bai-suyuan', 'lj-zhu-guoer',
 ]);
 
-// 移出道侶池改為師友：原作中形象偏年幼或無法確認成年。
-const RETIRED_PARTNER_IDS = Object.freeze(['rj-baiguoer', 'rj-tian-qiner', 'lj-zhixian', 'lj-zhu-guoer', 'xj-liu-leer']);
+// 移出道侶池改為師友：原作中以孩童或少年樣貌出場（柳樂兒、白果兒、田琴兒），或查無成年形象（芝仙）。
+const RETIRED_PARTNER_IDS = Object.freeze(['rj-baiguoer', 'rj-tian-qiner', 'lj-zhixian', 'xj-liu-leer']);
 
 // 同一人物的跨界版本共用 personId，只算一位、以高位面版本升級。
 const PARTNER_PERSON_IDS = Object.freeze({
@@ -57587,23 +57587,11 @@ const PARTNER_PERSON_IDS = Object.freeze({
   'rj-bingfeng': 'bingfeng', 'lj-bingfeng-true': 'bingfeng',
 });
 
-// 男性道侶（原創角色，皆成年）。
-const MALE_PARTNERS = Object.freeze([
-  { id: 'rj-shen-mobai', name: '沈墨白', title: '太南散修符師', level: 40, mul: 1.08, gender: 'male', body: '清竹靈體', room: 'w-renjie-jingzhou/tainan-market', roots: ['water', 'wood'], desc: '太南小會擺攤的散修符師，年二十六，沉穩寡言，於繪符一道頗有天分。' },
-  { id: 'rj-yun-zhiqiu', name: '雲知秋', title: '黃楓谷靈植師兄', level: 300, mul: 1.15, gender: 'male', body: '青藤靈體', room: 'w-renjie-yueguo/huangfeng-herb-garden', roots: ['wood', 'earth'], desc: '黃楓谷照料藥園的師兄，年三十一，性情溫和而有擔當。' },
-  { id: 'rj-xiao-hanzhou', name: '蕭寒舟', title: '天南游歷劍修', level: 700, mul: 1.2, gender: 'male', body: '寒鋒劍體', room: 'w-renjie-zhengdao/tiannan-market', roots: ['ice', 'metal'], desc: '獨行天南的元嬰劍修，年逾二百，話少劍快。' },
-  { id: 'lj-lu-yunfan', name: '陸雲帆', title: '天淵巡衛統領', level: 1100, mul: 1.25, gender: 'male', lingjie: true, body: '風雷法體', room: 'w-lingjie-tianyuan/tianyuan-outer-market', roots: ['wind', 'thunder'], desc: '天淵城巡衛統領，修道千載，爽朗直率。' },
-  { id: 'lj-feng-zhige', name: '風止戈', title: '蠻荒獵妖人', level: 1600, mul: 1.3, gender: 'male', lingjie: true, body: '赤陽戰體', room: 'w-lingjie-wilds/wilds-market-camp', roots: ['fire', 'metal'], desc: '常年行走蠻荒的獵妖修士，修道逾兩千年，重信守諾。' },
-  { id: 'xj-gu-changyuan', name: '顧長淵', title: '古雲散仙', level: 2500, mul: 1.3, gender: 'male', xianjie: true, body: '玄水仙體', room: 'w-xianjie-linghuan/guyun-plain-market', roots: ['water', 'metal'], desc: '古雲平原往來的散仙，壽逾萬載，見聞廣博。' },
-  { id: 'xj-ye-jinghong', name: '葉驚鴻', title: '中土丹仙', level: 3300, mul: 1.35, gender: 'male', xianjie: true, body: '純陽仙體', room: 'w-xianjie-zhongtu/zhongtu-golden-market', roots: ['fire', 'earth'], desc: '中土仙域知名丹師，壽逾三萬載，風雅而固執。' },
-]);
-
 const BOND_TOKEN_ID = 'common/tongxin-jie';
 
 Object.defineProperty(__exports, "ADULT_PARTNER_IDS", { enumerable: true, get: () => ADULT_PARTNER_IDS });
 Object.defineProperty(__exports, "RETIRED_PARTNER_IDS", { enumerable: true, get: () => RETIRED_PARTNER_IDS });
 Object.defineProperty(__exports, "PARTNER_PERSON_IDS", { enumerable: true, get: () => PARTNER_PERSON_IDS });
-Object.defineProperty(__exports, "MALE_PARTNERS", { enumerable: true, get: () => MALE_PARTNERS });
 Object.defineProperty(__exports, "BOND_TOKEN_ID", { enumerable: true, get: () => BOND_TOKEN_ID });
 };
 __defs["core/daemons/body.js"] = function (__exports, __require) {
@@ -60264,7 +60252,7 @@ const { RENJIE_MAINLINE, renjieChapterTitle } = __require("core/content/renjie-s
 const { STORY_EVENTS, STORY_GROUPS, storyEventLabel } = __require("core/content/xianjie-stories.js");
 const { MINGHAN_EVENTS } = __require("core/content/xianjie-minghan.js");
 const XIANJIE_STORIES = __require("core/content/xianjie-stories.js");
-const { DIANFENG_TIERS, PARTNER_ACTIVE_LIMIT, PARTNER_EQUIP_SLOTS, PARTNER_CANDIDATES, PARTNER_WOMAN_BY_ID, ROOT_LABELS } = __require("core/daemons/partner.js");
+const { DIANFENG_TIERS, PARTNER_ACTIVE_LIMIT, PARTNER_EQUIP_SLOTS, PARTNER_WOMEN, PARTNER_WOMAN_BY_ID, ROOT_LABELS } = __require("core/daemons/partner.js");
 const { POCKET_ZONE_ID, POCKET_ROOMS } = __require("core/daemons/pocket.js");
 const { SANJIE_GEAR_TIER_BY_KEY } = __require("core/content/sanjie-gear.js");
 const { LINGJIE_GEAR_BANDS } = __require("core/content/lingjie-gear.js");
@@ -61269,14 +61257,14 @@ __exports.default = {
     };
     const active = s.active.map((id) => mapEntry(id, true)).filter(Boolean);
     const bench = s.bench.map((id) => mapEntry(id, false)).filter(Boolean);
-    const rosterPool = PARTNER_CANDIDATES.map((def) => ({
+    const rosterPool = PARTNER_WOMEN.map((def) => ({
       id: def.id, name: baseName(def.name), title: def.title || '',
       pool: def.xianjie ? 'xianjie' : def.lingjie ? 'lingjie' : 'renjie',
       level: def.level, mul: def.mul, body: def.body || '', room: def.room || '',
       roots: (def.roots || []).map((k) => ({ key: k, label: ROOT_LABELS[k] || k })),
       style: def.style || null, skill: def.skill || null, requireFlag: def.requireFlag || null,
       recruited: !!s.roster[def.id], active: s.active.includes(def.id),
-      gender: def.gender, affinity: Math.min(100, Number(s.affinity?.[def.personId]) || 0),
+      affinity: Math.min(100, Number(s.affinity?.[def.personId]) || 0),
     }));
     const invGear = (p.inv || []).filter((it) => it && (it.weapon || it.armor) && !it.equipped).map((it) => {
       const need = I ? I.reqRealm(it) : 0;
@@ -71026,7 +71014,7 @@ const V138_LINGJIE_ROOMS = Object.freeze([
       ['baiguoer', '白果兒', 880, 'female', '靈界女弟子', ['friendly'], 'spells',
         '天淵城外門成長起來的靈界女弟子，心性純善、勤修不輟。', { 師尊: '師尊常叮囑根基穩固最要緊。' }, []],
       ['zhuguoer', '朱果兒', 860, 'female', '火靈女弟子', ['friendly'], 'spells',
-        '與白果兒交好的火靈根女弟子，馭火精純，常向前輩請教控火之術。', { 控火: '火候貴在一個「穩」字，請道友多多指點。' }, []],
+        '與白果兒交好的火靈根女弟子，馭火精純，可納入靈界雙修名冊。', { 雙修: '火木相濟，願隨道友共參大道（partner dualcult 朱果兒）。' }, []],
     ]],
   ['w-lingjie-tianyuan', 'tianyuan-yeying-garden', '天淵葉家飛昇別苑', 'tianyuan-disciples-court', 'north', ['safe', 'indoor'],
     '大晉葉家飛昇後人葉穎落腳的別苑，庭中植有數株千年靈蘭。',
@@ -72755,7 +72743,7 @@ Object.defineProperty(__exports, "applySanjieSupplies", { enumerable: true, get:
 __defs["core/content/sanjie-partners.js"] = function (__exports, __require) {
 // S-01 結侶需「同房相見」：名冊上沒有真身的道侶在其所在地補上 NPC，並上架信物同心結。
 // 需在三界房間掛載後、NPC 對話正規化之前呼叫。
-const { PARTNER_CANDIDATES } = __require("core/daemons/partner.js");
+const { PARTNER_WOMEN } = __require("core/daemons/partner.js");
 const { BOND_TOKEN_ID } = __require("core/content/partner-roster.js");
 
 const TOKEN_KEEPERS = Object.freeze([
@@ -72783,12 +72771,18 @@ function applySanjiePartners(w, setStock) {
   }
 
   let added = 0;
-  for (const def of PARTNER_CANDIDATES) {
+  for (const def of PARTNER_WOMEN) {
     const room = w.room(def.room);
     if (!room) throw new Error(`道侶所在房間不存在：${def.id} ${def.room}`);
     const name = baseName(def.name);
-    const present = (room.spawns || []).some((s) => baseName(w.protos.get(s.id)?.name) === name);
-    if (present) continue;
+    const sameName = (r) => (r.spawns || []).some((s) => baseName(w.protos.get(s.id)?.name) === name);
+    if (sameName(room)) continue;
+    // 同區別的房間已有本尊：就在那裡相見，不另外生一個分身。
+    const elsewhere = [...w.rooms.values()].find((r) => r.zone === room.zone && sameName(r));
+    if (elsewhere) {
+      (w.partnerRooms ||= new Map()).set(def.id, elsewhere.id);
+      continue;
+    }
     const id = `${room.zone}/bond-${def.id}`;
     w.protos.set(id, {
       id, zone: room.zone, kind: 'npc', name, title: def.title, ids: [name, `bond-${def.id}`, def.id],
@@ -86843,7 +86837,7 @@ __require("web/local-fanren.js");
         h('button', { type: 'button', class: partnerPoolTab === k ? 'on' : '', onclick: () => { partnerPoolTab = k; renderPartner(); } }, lbl))),
       h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact' }, [
         h('div', { class: 'card-row' }, [
-          h('span', null, `${w.name}${w.gender === 'male' ? '♂' : '♀'}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}${!w.recruited && w.affinity ? `・好感 ${w.affinity}` : ''}）`),
+          h('span', null, `${w.name}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}${!w.recruited && w.affinity ? `・好感 ${w.affinity}` : ''}）`),
           w.recruited
             ? h('span', { class: 'note' }, w.active ? '隨行中' : '已收錄')
             : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`dualcult ${w.id}`) }, '結侶'),

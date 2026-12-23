@@ -1,6 +1,6 @@
 // S-01 結侶需「同房相見」：名冊上沒有真身的道侶在其所在地補上 NPC，並上架信物同心結。
 // 需在三界房間掛載後、NPC 對話正規化之前呼叫。
-import { PARTNER_CANDIDATES } from '../daemons/partner.js';
+import { PARTNER_WOMEN } from '../daemons/partner.js';
 import { BOND_TOKEN_ID } from './partner-roster.js';
 
 const TOKEN_KEEPERS = Object.freeze([
@@ -28,12 +28,18 @@ export function applySanjiePartners(w, setStock) {
   }
 
   let added = 0;
-  for (const def of PARTNER_CANDIDATES) {
+  for (const def of PARTNER_WOMEN) {
     const room = w.room(def.room);
     if (!room) throw new Error(`道侶所在房間不存在：${def.id} ${def.room}`);
     const name = baseName(def.name);
-    const present = (room.spawns || []).some((s) => baseName(w.protos.get(s.id)?.name) === name);
-    if (present) continue;
+    const sameName = (r) => (r.spawns || []).some((s) => baseName(w.protos.get(s.id)?.name) === name);
+    if (sameName(room)) continue;
+    // 同區別的房間已有本尊：就在那裡相見，不另外生一個分身。
+    const elsewhere = [...w.rooms.values()].find((r) => r.zone === room.zone && sameName(r));
+    if (elsewhere) {
+      (w.partnerRooms ||= new Map()).set(def.id, elsewhere.id);
+      continue;
+    }
     const id = `${room.zone}/bond-${def.id}`;
     w.protos.set(id, {
       id, zone: room.zone, kind: 'npc', name, title: def.title, ids: [name, `bond-${def.id}`, def.id],

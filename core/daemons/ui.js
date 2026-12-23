@@ -13,7 +13,7 @@ import { RENJIE_MAINLINE, renjieChapterTitle } from '../content/renjie-stories.j
 import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-stories.js';
 import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
 import * as XIANJIE_STORIES from '../content/xianjie-stories.js';
-import { DIANFENG_TIERS, PARTNER_ACTIVE_LIMIT, PARTNER_EQUIP_SLOTS, PARTNER_CANDIDATES, PARTNER_WOMAN_BY_ID, ROOT_LABELS } from './partner.js';
+import { DIANFENG_TIERS, PARTNER_ACTIVE_LIMIT, PARTNER_EQUIP_SLOTS, PARTNER_WOMEN, PARTNER_WOMAN_BY_ID, ROOT_LABELS } from './partner.js';
 import { POCKET_ZONE_ID, POCKET_ROOMS } from './pocket.js';
 import { SANJIE_GEAR_TIER_BY_KEY } from '../content/sanjie-gear.js';
 import { LINGJIE_GEAR_BANDS } from '../content/lingjie-gear.js';
@@ -1018,14 +1018,14 @@ export default {
     };
     const active = s.active.map((id) => mapEntry(id, true)).filter(Boolean);
     const bench = s.bench.map((id) => mapEntry(id, false)).filter(Boolean);
-    const rosterPool = PARTNER_CANDIDATES.map((def) => ({
+    const rosterPool = PARTNER_WOMEN.map((def) => ({
       id: def.id, name: baseName(def.name), title: def.title || '',
       pool: def.xianjie ? 'xianjie' : def.lingjie ? 'lingjie' : 'renjie',
       level: def.level, mul: def.mul, body: def.body || '', room: def.room || '',
       roots: (def.roots || []).map((k) => ({ key: k, label: ROOT_LABELS[k] || k })),
       style: def.style || null, skill: def.skill || null, requireFlag: def.requireFlag || null,
       recruited: !!s.roster[def.id], active: s.active.includes(def.id),
-      gender: def.gender, affinity: Math.min(100, Number(s.affinity?.[def.personId]) || 0),
+      affinity: Math.min(100, Number(s.affinity?.[def.personId]) || 0),
     }));
     const invGear = (p.inv || []).filter((it) => it && (it.weapon || it.armor) && !it.equipped).map((it) => {
       const need = I ? I.reqRealm(it) : 0;

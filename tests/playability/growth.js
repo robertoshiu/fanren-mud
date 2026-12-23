@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { makeWorld, newChar, goto, befriend } from '../helpers.js';
 import { strip } from '../../core/text.js';
 import { killCultivation, PURE_MAX_LEAPFROG } from '../../core/daemons/leveling.js';
-import { PARTNER_CANDIDATES, PARTNER_ACTIVE_CAP, PARTNER_PASSIVE_CAP } from '../../core/daemons/partner.js';
+import { PARTNER_WOMEN, PARTNER_ACTIVE_CAP, PARTNER_PASSIVE_CAP } from '../../core/daemons/partner.js';
 import { SANJIE_GEAR, SANJIE_WEAPON_SKILLS } from '../../core/content/sanjie-gear.js';
 import { LINGJIE_GEAR, LINGJIE_GEAR_BANDS } from '../../core/content/lingjie-gear.js';
 import { hourlyIncome } from '../../core/content/sanjie-economy.js';
@@ -177,8 +177,10 @@ test('E-01 每個鎖頂的破境丹，用該境界約 5 小時的收入買得起
 });
 
 test('S-01 所有可結侶角色皆有成年標示；任何名冊加成不超過上限', async () => {
-  assert.deepEqual(PARTNER_CANDIDATES.filter((d) => !d.adult).map((d) => d.id), []);
-  assert.ok(PARTNER_CANDIDATES.some((d) => d.gender === 'male'));
+  assert.deepEqual(PARTNER_WOMEN.filter((d) => !d.adult).map((d) => d.id), []);
+  // 名冊不含自創角色；以孩童或少年樣貌出場者不得結侶。
+  assert.deepEqual(PARTNER_WOMEN.filter((d) => ['柳樂兒', '白果兒', '田琴兒', '芝仙'].includes(d.name)), []);
+  assert.ok(PARTNER_WOMEN.some((d) => d.id === 'lj-zhu-guoer'));
   const w = makeWorld(PURE);
   const c = await newChar(w, 'vcaps', '滿冊客', '20 20 20 20', '4');
   const p = c.player;
@@ -186,8 +188,8 @@ test('S-01 所有可結侶角色皆有成年標示；任何名冊加成不超過
   w.d.leveling.setLevel(p, 4599);
   const s = PF.ensure(p);
   s.learned = true;
-  for (const def of PARTNER_CANDIDATES) {
-    if (Object.keys(s.roster).some((id) => PARTNER_CANDIDATES.find((d) => d.id === id)?.personId === def.personId)) continue;
+  for (const def of PARTNER_WOMEN) {
+    if (Object.keys(s.roster).some((id) => PARTNER_WOMEN.find((d) => d.id === id)?.personId === def.personId)) continue;
     s.roster[def.id] = { id: def.id, name: def.name, level: 4599, mul: def.mul, equip: {} };
     (s.active.length < 3 ? s.active : s.bench).push(def.id);
   }

@@ -339,7 +339,7 @@ export const V138_LINGJIE_ROOMS = Object.freeze([
       ['baiguoer', '白果兒', 880, 'female', '靈界女弟子', ['friendly'], 'spells',
         '天淵城外門成長起來的靈界女弟子，心性純善、勤修不輟。', { 師尊: '師尊常叮囑根基穩固最要緊。' }, []],
       ['zhuguoer', '朱果兒', 860, 'female', '火靈女弟子', ['friendly'], 'spells',
-        '與白果兒交好的火靈根女弟子，馭火精純，常向前輩請教控火之術。', { 控火: '火候貴在一個「穩」字，請道友多多指點。' }, []],
+        '與白果兒交好的火靈根女弟子，馭火精純，可納入靈界雙修名冊。', { 雙修: '火木相濟，願隨道友共參大道（partner dualcult 朱果兒）。' }, []],
     ]],
   ['w-lingjie-tianyuan', 'tianyuan-yeying-garden', '天淵葉家飛昇別苑', 'tianyuan-disciples-court', 'north', ['safe', 'indoor'],
     '大晉葉家飛昇後人葉穎落腳的別苑，庭中植有數株千年靈蘭。',

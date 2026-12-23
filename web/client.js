@@ -1671,7 +1671,7 @@
         h('button', { type: 'button', class: partnerPoolTab === k ? 'on' : '', onclick: () => { partnerPoolTab = k; renderPartner(); } }, lbl))),
       h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact' }, [
         h('div', { class: 'card-row' }, [
-          h('span', null, `${w.name}${w.gender === 'male' ? '♂' : '♀'}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}${!w.recruited && w.affinity ? `・好感 ${w.affinity}` : ''}）`),
+          h('span', null, `${w.name}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}${!w.recruited && w.affinity ? `・好感 ${w.affinity}` : ''}）`),
           w.recruited
             ? h('span', { class: 'note' }, w.active ? '隨行中' : '已收錄')
             : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`dualcult ${w.id}`) }, '結侶'),

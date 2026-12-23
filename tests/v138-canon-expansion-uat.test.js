@@ -107,16 +107,16 @@ test('UAT-EXP-03 六大原著劇情線（靈3＋仙3）完整推進、發獎與�
 
 test('UAT-PTN-01 雙修池 28→49 唯一前綴 ID、舊別名相容與【墨府三嬌】共鳴', async () => {
   const w = makeWorld({ pureLingjie: true });
-  assert.equal(PARTNER_WOMEN.length, 44);
+  assert.equal(PARTNER_WOMEN.length, 45);
   const ids = PARTNER_WOMEN.map((x) => x.id);
-  assert.equal(new Set(ids).size, 44, '所有可結侶女角規範 ID 必須唯一');
+  assert.equal(new Set(ids).size, 45, '所有可結侶女角規範 ID 必須唯一');
   const pools = { renjie: 0, lingjie: 0, xianjie: 0 };
   for (const x of PARTNER_WOMEN) {
     pools[x.xianjie ? 'xianjie' : x.lingjie ? 'lingjie' : 'renjie']++;
     assert.ok(w.rooms.has(x.room), `${x.id} 駐地房不存在：${x.room}`);
     assert.match(x.id, /^(rj|lj|xj)-/, `${x.id} 須含位面前綴`);
   }
-  assert.deepEqual(pools, { renjie: 24, lingjie: 11, xianjie: 9 });
+  assert.deepEqual(pools, { renjie: 24, lingjie: 12, xianjie: 9 });
   // 舊別名相容（紫靈／元瑤不再撞 ID，舊鍵仍可查詢）
   assert.equal(PARTNER_ID_ALIASES.ziling, 'rj-ziling');
   assert.equal(PARTNER_ID_ALIASES.yuanyao, 'rj-yuanyao');

@@ -208,7 +208,7 @@ test('v118 四大史詩獎勵與奇寶實效：祭雷術、混沌二氣、豹麟
 test('v118 靈界雙修深化：銀月／冰魄仙子／藍藥／櫻仙子＋紫靈魔道／元瑤鬼道流派技能樹', async () => {
   assert.equal(RENJIE_WOMEN.length, 17);
   assert.equal(LINGJIE_WOMEN.length, 6);
-  assert.equal(PARTNER_WOMEN.length, 44, '五位改為師友後的可結侶女修');
+  assert.equal(PARTNER_WOMEN.length, 45, '四位改為師友後的可結侶女修');
   assert.ok(RENJIE_WOMEN.every((w) => !/掌門$/.test(w.title || '')), '雙修女角全非掌門');
   const expect = {
     yinyue: ['銀月', 1640, 1.35, '忘情訣', '忘情天狼斬'],
@@ -265,7 +265,7 @@ test('v118 靈界雙修深化：銀月／冰魄仙子／藍藥／櫻仙子＋紫
   for (const kw of ['忘情訣', '大乘冰魄', '魔道', '鬼道', '修羅蛛', '空魚族', '銀月', '冰魄仙子', '藍藥', '櫻仙子']) assert.ok(out.includes(kw), `partner styles 含 ${kw}`);
   out = strip(await c.cmd('partner status'));
   assert.match(out, /人界雙修池（24 位）/);
-  assert.match(out, /靈界雙修池（11 位/);
+  assert.match(out, /靈界雙修池（12 位/);
   // 實戰反哺：靈界道侶確實乘進 partner.outgoingMultiplier
   assert.ok(PF.outgoingMultiplier(p, { name: '試煉傀儡' }) > 1.2);
 });

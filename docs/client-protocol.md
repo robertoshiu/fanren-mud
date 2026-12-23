@@ -177,7 +177,7 @@ actions 與對應指令（客戶端照這張表組指令）：
 - 單機版 `room.gates`：房內可點的通道（`[{ to, name, zoneName, cmd, danger }]`），畫法同 `portals`。
 - `shop.items[].inner`：`true` 表示內閣商品（需身分才賣）。
 - 單機版 `quest.entries[]` 可帶 `travel`／`travelName`：目前這一步可直接走過去，客戶端顯示「前往」按鈕。
-- `partner` 名冊含 `gender` 與好感 `affinity`。
+- `partner` 名冊含好感 `affinity`。
 
 ## feed：廣播頻道（單機版）
 

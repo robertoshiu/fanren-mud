@@ -97,7 +97,7 @@ export async function befriend(world, c, name) {
   const def = resolvePartnerWoman(name, p);
   const back = p.room()?.id;
   if (def) {
-    goto(world, p, def.room);
+    goto(world, p, world.d.partner.homeRoom(def));
     const s = world.d.partner.ensure(p);
     s.affinity ||= {};
     s.affinity[def.personId] = 100;
