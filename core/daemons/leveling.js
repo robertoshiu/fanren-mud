@@ -54,6 +54,12 @@ export function killCultivation(playerLevel, enemy, share = 1) {
 }
 export const MIN_LEAPFROG_DIFF = 10;
 export const MIN_DAMAGE_SHARE = 0.30;
+export const LEAPFROG_RATE = 0.30;
+
+// D-03：越級規則的說明文字一律由常數產生。
+export function leapfrogRuleText(pure) {
+  return `單挑高出 ≥${MIN_LEAPFROG_DIFF} 級且傷害占比 ≥${Math.round(MIN_DAMAGE_SHARE * 100)}% 可跳級（跳 ⌊等級差 × ${LEAPFROG_RATE}⌋ 級，單次最多 ${pure ? PURE_MAX_LEAPFROG : MAX_LEAPFROG} 級）`;
+}
 export const BREAKTHROUGH_BUFFER = 5;
 export const BREAKTHROUGH_BONUS_MAX = 35;
 
@@ -83,6 +89,7 @@ export function expForLevel(player, targetLevel) {
   return expForCap(targetLevel, player);
 }
 
+// 劇情里程碑只用於舊伺服器版的劇情線；單機版沒有這些劇情（主線獎勵直接給等級，見 G-07）。
 export const MILESTONES = Object.freeze({
   'w-fanren-xutian': 0.20,
   'w-fanren-yuanci': 0.25,
@@ -541,7 +548,7 @@ export default {
       return { ...resultBase, reason: 'already_claimed', alreadyClaimed: true };
     }
     // v116 3 成收斂：越級跳級幅度 = floor((目標等級 - 玩家等級) × 0.30)（不再乘傷害占比；占比僅作門檻）。
-    const rawJump = Math.min(Math.floor(diff * 0.30), this.world?.pureLingjie ? PURE_MAX_LEAPFROG : MAX_LEAPFROG);
+    const rawJump = Math.min(Math.floor(diff * LEAPFROG_RATE), this.world?.pureLingjie ? PURE_MAX_LEAPFROG : MAX_LEAPFROG);
     if (rawJump <= 0) return { ...resultBase, rawJump };
 
     const cap = realmInfo.cap;

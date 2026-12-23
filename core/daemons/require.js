@@ -52,7 +52,7 @@ export default {
   familyHowTo(p) {
     const w = this.world;
     if (w?.pureLingjie) {
-      return `拜師：靈界 22 大勢力分布八大板塊，同一世界最多可同時拜入 ${SECT_TOTAL_SLOTS - 13} 門師門（合計最多 ${SECT_TOTAL_SLOTS} 門）。輸入 sect 或 help family 查各派師父、位置與傳授武功；到師父面前 bai 〈師父〉 入門，ask 師父 about 任務 接師門任務。想換師門可先 betray〈門派名〉yes，已學武功與絕招保留。`;
+      return `拜師：靈界各勢力分布各大板塊，同一世界最多可同時拜入 ${SECT_TOTAL_SLOTS - 13} 門師門（合計最多 ${SECT_TOTAL_SLOTS} 門）。輸入 sect 或 help family 查各派師父、位置與傳授武功；到師父面前 bai 〈師父〉 入門，ask 師父 about 任務 接師門任務。想換師門可先 betray〈門派名〉yes，已學武功與絕招保留。`;
     }
     const groups = new Map();
     for (const f of Object.values(FAMILIES)) {
@@ -161,7 +161,7 @@ export default {
         case 'mhkill':
           return this.killHint(p, goal.target);
         case 'world':
-          return [(w.d.service?.worldHint?.(p) || '靈界八大板塊以傳送陣互通；travel 可前往各地').trim()];
+          return [(w.d.service?.worldHint?.(p) || '靈界各板塊以傳送陣互通；travel 可前往各地').trim()];
         case 'lines':
           return ['靈界六章主線請輸入 quest 或 stories 查看；向各章關鍵人物打聽劇情。', (w.d.service?.worldHint?.(p) || '依主線提示前往各大陸傳送陣').trim()];
         case 'fatima':

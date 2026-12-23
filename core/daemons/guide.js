@@ -60,7 +60,7 @@ export const HINTS = {
 
 // 純靈界獨立版的系統總覽與下一步：只含靈界修仙實際可用的玩法，不列任何 FSS 舊系統。
 export const PURE_LINGJIE_FEATURES = Object.freeze([
-  { id: 'lingjie-cultivate', name: '打坐・淬體・破境', min: 1, command: 'dazuo／temper／breakthrough／realm', where: '八大板塊任一靈氣充盈處', desc: '打坐累積內力與修為，淬體強化法體；修為達門檻後可破境，法體境界與等級同步成長。' },
+  { id: 'lingjie-cultivate', name: '打坐・淬體・破境', min: 1, command: 'dazuo／temper／breakthrough／realm', where: '靈界任一靈氣充盈處', desc: '打坐累積內力與修為，淬體強化法體；修為達門檻後可破境，法體境界與等級同步成長。' },
   { id: 'lingjie-sect', name: '師門拜師與師門任務', min: 1, command: 'bai〈師尊〉／ask 師父 about 任務／contribute', where: '靈界 22 大勢力駐地', desc: '每位師尊可傳本門內功、武功與絕招；同一世界最多拜入四門。師門任務可多派並行，完成可累積貢獻與師門資源。' },
   { id: 'lingjie-story', name: '靈界六章主線', min: 1, command: 'quest／stories／travel quest', where: '風元大陸至魔界聖域', desc: '由第零章邊陲凡途開始，依序走過天淵、血天蠻荒、魔劫與風元血祭；quest 可看目前章節、進度與去處。' },
   { id: 'lingjie-body', name: '法體雙修與本命法寶', min: 1, command: 'fabao／fabao equip／fabao natal／body', where: '任何地方，戰鬥中自動生效', desc: '法修與體修相輔相成；煉製法寶可入輪盤，達結丹、元嬰、化神可同時御使更多法寶，還能溫養本命法寶。' },
@@ -159,7 +159,7 @@ Object.assign(HINTS, {
   xiuxian_fabao: "修仙法寶不佔手腳兵器槽！請輸入 fabao equip 放入 6 格輪盤，戰鬥中每回合享有免費神識御寶副動作；達結丹／元嬰／化神可同時御使 1／2／3 件法寶。",
   xiuxian_deploy: "身外化身與傀儡共用 3 個獨立實體槽（嚴禁重複部署相同單位；五子同心魔以魔匣／魔幡操縱，佔 1 槽，於回合中自行施展五魔合擊）；輸入 deploy 1 天煞魔屍 即可於戰鬥中自動協戰。",
   xiuxian_pet: "神識海可常駐寄宿 2 位輔助殘靈／器靈（純被動、不受傷害），輸入 spirit bind 1 養魂木殘靈 立即生效。",
-  xiuxian_realm: "越級單挑擊殺高出 10 級以上強敵，將依等級差距平均數直接跳級！觸及境界鎖頂（458／665／986）時，輸入 realm 查看破境任務與丹藥需求。",
+  xiuxian_realm: "越級單挑擊殺高出 10 級以上強敵可直接跳級（規則見 realm）！觸及境界鎖頂（458／665／986）時，輸入 realm 查看破境任務與丹藥需求。",
   xiuxian_ascend: "你已具備偷渡靈界資格！輸入 ascend check 確認所有可攜帶的修真資產，並輸入 ascend export 產出飛昇玉簡供獨立靈界續作匯入。",
 });
 
@@ -253,7 +253,7 @@ export default {
     } else {
       const avail = (w.d.story?.available?.(p, true) || []).find(({ line, locked }) => !locked && !(p.quests.linesDone || []).includes(line.id) && !p.quests.lines?.[line.id]);
       if (avail) tips.push(`① 靈界主線下一章《${avail.line.title}》：${w.d.story.startHint(avail.line)}（quest 看六章總覽）`);
-      else tips.push('① 靈界六章主線已走完：可探索八大板塊、挑戰真靈與魔界終局（stories 可重看各大主線）。');
+      else tips.push('① 靈界六章主線已走完：可探索靈界各大板塊、挑戰真靈與魔界終局（stories 可重看各大主線）。');
     }
     const spots = w.d.service?.huntSpots?.(p, 1) || [];
     const spot = spots[0];
@@ -628,7 +628,7 @@ export default {
     const sectLines = RENJIE_SECTS.map((s) => `  ・${s.name}（${s.id}）掌門 ${s.leader}｜${s.region}`).join('\n');
     const mainLines = RENJIE_MAINLINE.map((c) => `  ${renjieChapterTitle(c)}（${c.levels}）：${c.hint || c.desc}`).join('\n');
     return `{HIY}◎ 《凡人修仙傳・人界篇》人界 13 區 26 派・六章主線 ◎{NOR}
-【疆域】13 大板塊 ${RENJIE_REGION_ROOM_TOTAL} 房（2D 羅盤）：
+【疆域】13 大板塊 {STAT:rj_rooms} 房（2D 羅盤）：
 ${zoneLines}
 【師門】人界 26 派（同一世界最多可拜入 ${RENJIE_SECT_SLOTS} 門；靈界 ${LINGJIE_SECT_SLOTS} 門、仙界 ${XIANJIE_SECT_SLOTS} 門，三界合計最多 ${SANJIE_TOTAL_SECT_SLOTS} 門）：
 ${sectLines}
@@ -649,7 +649,7 @@ ${mainLines}
     }).join('\n');
     const mhLines = MINGHAN_EVENTS.map((e) => `  Event 0${e.no}《${e.name}》（${e.levels}）`).join('\n');
     return `{HIY}◎ 《凡人修仙傳・仙界篇》仙界 16 區 17 勢力・無常盟・前期六章與三大劇情 ◎{NOR}
-【疆域】16 大仙界板塊 ${XIANJIE_ROOM_TOTAL} 房（中土為心、六環繞仙域、五異界秘境、天庭終局）：
+【疆域】16 大仙界板塊 {STAT:xj_rooms} 房（中土為心、六環繞仙域、五異界秘境、天庭終局）：
 ${regionLines}
 【師門】仙界 ${XIANJIE_SECT_COUNT} 勢力（同一世界最多可拜 ${XIANJIE_SECT_SLOTS} 門；無常盟 xian-wuchang 可持面具兼修）：
 ${sectLines}

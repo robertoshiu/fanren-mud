@@ -208,9 +208,9 @@ test('v122 指令：map atlas／renjie／lingjie／xianjie／zone／world／chec
 
   let out = strip(await c.cmd('map atlas'));
   assert.match(out, /凡人修仙・三界星圖/);
-  assert.match(out, /人界篇（下界）｜13 大板塊／246 房（實際掛載 287 房）/);
+  assert.match(out, /人界篇（下界）｜13 大板塊／287 房/); // D-01：只顯示實際房數
   assert.match(out, /靈界篇（中界）｜14 大板塊／369 房/);
-  assert.match(out, /仙界篇（至高大界）｜16 大板塊／373 房（實際掛載 459 房）/);
+  assert.match(out, /仙界篇（至高大界）｜16 大板塊／459 房/);
   assert.match(out, /天南・越國與溪國（L1–L120，26 房｜中心 \(-9,-17,0\)）/);
   assert.match(out, /太歲府與十八層古廟（L2950–L3450，20 房｜中心 \(3,2,-1\)）/);
   assert.match(out, /天庭三十六重天（L4130–L4599，18 房｜中心 \(0,0,3\)）/);
@@ -218,12 +218,12 @@ test('v122 指令：map atlas／renjie／lingjie／xianjie／zone／world／chec
 
   out = strip(await c.cmd('map renjie'));
   assert.match(out, /三界星圖・人界篇（下界）/);
-  assert.match(out, /13 大板塊／246 房｜基礎凡人界（1\.0×）/);
+  assert.match(out, /13 大板塊／287 房｜基礎凡人界（1\.0×）/);
   assert.match(out, /亂星海・外星海（L459–L920，16 房／實際 \d+ 房）｜中心 \(25,-14,0\)/);
 
   out = strip(await c.cmd('map xianjie'));
   assert.match(out, /三界星圖・仙界篇（至高大界）/);
-  assert.ok(out.includes(`16 大板塊／373 房｜真仙至高大界（${r2(xianN, renN)}× 人界・${r2(xianN, lingN)}× 靈界）`), `仙界比例字串動態算出：${out.split('\n').find((l) => l.includes('真仙至高大界')) || ''}`);
+  assert.ok(out.includes(`16 大板塊／459 房｜真仙至高大界（${r2(xianN, renN)}× 人界・${r2(xianN, lingN)}× 靈界）`), `仙界比例字串動態算出：${out.split('\n').find((l) => l.includes('真仙至高大界')) || ''}`);
   assert.match(out, /黑山仙域（L[^，]+，24 房／實際 \d+ 房）｜中心 \(-2,2,0\)/);
   assert.match(out, /北冥與無盡虛空星海（L[^，]+，16 房／實際 \d+ 房）｜中心 \(4,-1,0\)/);
 
@@ -313,8 +313,8 @@ test('v122 登入畫面與 session：三界星圖文案、三界卡片（人界�
   // 仙界狀態文案：十五大板塊 336 房
   installXianjieWorld(w);
   const out = strip(await c.cmd('lingjie xianjie'));
-  assert.match(out, /仙界十六大板塊 373 房/);
-  assert.match(out, /十六大仙界板塊（373 房/);
+  assert.match(out, /仙界 16 大板塊 459 房/);
+  assert.match(out, /仙界 16 大板塊（459 房/);
   assert.match(out, /Zone 7・太歲府與十八層古廟（L2950–L3450，20 房）/);
   assert.match(out, /Zone 15・北冥與無盡虛空星海（L2027–L4599，16 房）/);
   assert.match(out, /Zone 3・黑風海域・群島暗市（L2100–L2700，22 房）/);

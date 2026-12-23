@@ -1514,7 +1514,7 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
             <div class="realm-block">
               <h4>初始核心配置</h4>
               <ul>
-                <li>掌天瓶（綠液態）、乾糧水袋、神手谷即得跟班曲魂、可拜入 24 宗門</li>
+                <li>掌天瓶（綠液態）、乾糧水袋、神手谷即得跟班曲魂、可拜入 <b data-stat="rj_sects">34</b> 宗門</li>
               </ul>
             </div>
             <div class="realm-block is-highlight">
@@ -1561,7 +1561,7 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
             <div class="realm-block">
               <h4>初始核心配置</h4>
               <ul>
-                <li>掌天瓶（靈液態）、辟邪神雷引子、22 宗門可選（含大晉 4 人族門派）</li>
+                <li>掌天瓶（靈液態）、辟邪神雷引子、<b data-stat="lj_sects">38</b> 宗門可選（含大晉 4 人族門派）</li>
               </ul>
             </div>
             <div class="realm-block is-highlight">
@@ -2174,7 +2174,7 @@ async function resetAccount(options = {}) {
 function boot() {
   if (world) return ready;
   const storage = new BrowserStorage({ lock: ensureTabLock() });
-  // 真正獨立的《凡人修仙傳・靈界篇》單機版：只載入靈界 32 房、12 勢力、45 模擬玩家與四主線。
+  // 真正獨立的《凡人修仙傳・靈界篇》單機版：載入三界房間、各派勢力、模擬修士與主線。
   // 不載任何舊世界 zone，也不共用原版單機版的 localStorage 命名空間；純靈界天象只有靈潮湧動。
   world = createWorld({ storage, pureLingjie: true, lingjie: true, config: { lingchaoEveryMin: 60, lingchaoLastMin: 10 }, logger: (...a) => console.warn('[fanren-mud]', ...a) });
   ready = restoreState(world).then(() => {
@@ -26879,6 +26879,7 @@ const { execute } = __require("core/parser.js");
 const { ORIGINS } = __require("core/realms.js");
 const { sanitizeInput, forScreenReader } = __require("core/text.js");
 const { pureLingjieText, hideCodes } = __require("core/pure-language.js");
+const { fillStats } = __require("core/stats.js");
 
 const BANNER = `
 {HIY}            ★　星　團　群　俠　錄　★{NOR}
@@ -26920,6 +26921,7 @@ class Session {
 
   write(text) {
     if (this.closed) return;
+    if (this.world) text = fillStats(this.world, text);
     if (this.world?.pureLingjie) text = hideCodes(this.world, pureLingjieText(text));
     this.conn.send(this.player?.settings?.screenreader ? forScreenReader(text) : text);
   }
@@ -27461,6 +27463,52 @@ __exports.default = pureLingjieText;
 Object.defineProperty(__exports, "pureLingjieText", { enumerable: true, get: () => pureLingjieText });
 Object.defineProperty(__exports, "hideCodes", { enumerable: true, get: () => hideCodes });
 };
+__defs["core/stats.js"] = function (__exports, __require) {
+// D-01：文件與畫面上的數字一律由世界實際內容算出。
+// 遊戲內文字寫 {STAT:名稱}，輸出時填入；README、登入頁等靜態檔由 tools/stats.mjs 產生。
+const PLANES = [['rj', 'renjie'], ['lj', 'lingjie'], ['xj', 'xianjie']];
+
+// 尚未掛載某位面的世界（舊伺服器版）沒有房間可數時的備用值。
+const FALLBACK = { rj_rooms: 287, lj_rooms: 369, xj_rooms: 459, rj_zones: 13, lj_zones: 14, xj_zones: 16, rj_sects: 34, lj_sects: 38, xj_sects: 39, sims: 624 };
+
+function worldStats(w) {
+  const out = {};
+  const planeOf = (id) => String(id || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1] || null;
+  const rooms = {};
+  const zones = {};
+  for (const r of w.rooms.values()) {
+    const plane = planeOf(r.id);
+    if (!plane) continue;
+    rooms[plane] = (rooms[plane] || 0) + 1;
+    (zones[plane] ||= new Set()).add(r.zone);
+  }
+  const sects = {};
+  for (const p of w.protos.values()) {
+    if (!p.master || p.master.public) continue;
+    const plane = planeOf(p.id) || planeOf(w.d.nav?.spawnRoomOf?.(p.id));
+    if (plane) (sects[plane] ||= new Set()).add(p.master.family);
+  }
+  for (const [short, plane] of PLANES) {
+    out[`${short}_rooms`] = rooms[plane] || FALLBACK[`${short}_rooms`];
+    out[`${short}_zones`] = zones[plane]?.size || FALLBACK[`${short}_zones`];
+    out[`${short}_sects`] = sects[plane]?.size || FALLBACK[`${short}_sects`];
+  }
+  out.sims = w.d.sim?.all?.().length || FALLBACK.sims;
+  out.rooms = out.rj_rooms + out.lj_rooms + out.xj_rooms;
+  out.zones = out.rj_zones + out.lj_zones + out.xj_zones;
+  out.sects = out.rj_sects + out.lj_sects + out.xj_sects;
+  return out;
+}
+
+function fillStats(world, text) {
+  if (typeof text !== 'string' || !text.includes('{STAT:')) return text;
+  world.statsCache ||= worldStats(world);
+  return text.replace(/\{STAT:([a-z_]+)\}/g, (m, key) => (key in world.statsCache ? String(world.statsCache[key]) : m));
+}
+
+Object.defineProperty(__exports, "worldStats", { enumerable: true, get: () => worldStats });
+Object.defineProperty(__exports, "fillStats", { enumerable: true, get: () => fillStats });
+};
 __defs["core/pure-content.js"] = function (__exports, __require) {
 // 純靈界單機版 fanren-mud.html 的內容組裝：不 import 舊版 core/content/index.js，
 // 因此打包檔不包含任何舊世界 zone、NPC、劇情與招式。只帶靈界資料 + 必要的基礎武功與通用物品原型。
@@ -27491,16 +27539,16 @@ function pureLingjieHelp() {
   const topicList = 'guide lingjie｜guide sects｜guide lingjie_origins｜guide lingjie_factions｜guide jingzhe｜guide wash｜guide maliang';
   const index = `{HIC}◎ fanren-mud《凡人修仙傳・靈界篇》說明 ◎{NOR}
 ${topicList}
-help lingjie      純靈界總覽、三出身、境界、168 房八板塊、六大主線
-help sects        22 大拜師勢力、師尊、99 位模擬玩家與四門師承名額
+help lingjie      純靈界總覽、三出身、境界、{STAT:lj_rooms} 房 {STAT:lj_zones} 板塊、六大主線
+help sects        靈界 {STAT:lj_sects} 派、師尊與四門師承名額（全界模擬修士 {STAT:sims} 位）
 help lingjie_origins  三種開局出身比較
 help jingzhe      驚蟄十二變、真血收集與真靈法相
 help wash         雷鳴大陸・洗靈池
 help maliang      血祭魔王馬良戰前整備與接引台
-help family       22 靈界勢力名單
+help family       靈界勢力名單
 help commands     常用指令（或直接看 help）
 輸入 help 〈指令名〉 可查看單一指令用法。`;
-  const family = `{HIY}◎ 靈界 22 大拜師勢力（同一世界可同時拜入 4 門）◎{NOR}\n`
+  const family = `{HIY}◎ 靈界 {STAT:lj_sects} 派（同一世界可同時拜入 4 門；下列為主要勢力）◎{NOR}\n`
     + LINGJIE_SECTS.map((s, i) => `  ${i + 1}. ${s.name}（${s.memberCount} 名模擬玩家）｜師尊：${s.master}｜駐地：${s.home}`).join('\n');
   const commands = `{HIY}◎ fanren-mud 常用指令 ◎{NOR}
 lingjie｜realm｜realm aura｜score｜quest｜help〈主題〉｜guide〈主題〉
@@ -27515,7 +27563,7 @@ travel〈靈界地標〉｜look｜kill｜dazuo｜rest｜save｜quit`;
 
 function pureLingjieContent() {
   return {
-    zones: [], // 只有靈界八板塊；lingjie.install() 掛上 168 房。
+    zones: [], // 房間由 lingjie.install() 等掛載。
     skills: pureSkillsTable(),
     emotes: {},
     help: pureLingjieHelp(),
@@ -27533,6 +27581,7 @@ Object.defineProperty(__exports, "PURE_BASE_SKILLS", { enumerable: true, get: ()
 };
 __defs["core/content/lingjie-help.js"] = function (__exports, __require) {
 // 《凡人修仙傳・靈界篇》guide／help 主題全文。guide <主題> 與 help <主題> 共用。
+const { leapfrogRuleText } = __require("core/daemons/leveling.js");
 const { LINGJIE_BLOCKS, LINGJIE_SECTS, LINGJIE_SIM_PLAYER_COUNT, IMMORTAL_SECT_SPECS, RESERVED_IMMORTAL_PLAYER_COUNT, TOTAL_FACTIONS } = __require("core/content/lingjie-sects.js");
 const { JINGZHE_FORMS, WASH_SPIRIT_POOL, FANSHENG_NIRVANA, LINGJIE_ACTIVE_PETS, LINGJIE_UNITS, LINGJIE_SEA_PETS, LINGJIE_EXTRA_WHEEL } = __require("core/content/lingjie-forms.js");
 const { LINGJIE_STORIES } = __require("core/content/lingjie-stories.js");
@@ -27568,17 +27617,17 @@ ${originLines}
 
 【境界階梯與鎖頂】
   L1–L458 凡人～築基（本土凡人開局，靈氣 3x–5x 加速）→ L459–L665 結丹 → L666–L986 元嬰 → L987–L1110 化神（三大出身匯流、飛昇台）→ L1111–L1368 煉虛 → L1369–L1687 合體 → L1688–L2026 大乘（飛昇仙界門檻）。
-  大境界鎖頂依序 L1110／L1368／L1687／L2026；越級公式 ΔL = min(floor((Lm−Lp)/2×k),60)，傷害佔比 k≥30%。
+  大境界鎖頂依序 L1110／L1368／L1687／L2026；越級：${leapfrogRuleText(true)}。
   仙界預留：L2027–L2344 真仙／L2345–L2788 金仙／L2789–L3455 太乙／L3456–L4320 大羅／L4321–L4599 道祖（active=false，全宇宙終極上限 L4599）。
 
-【靈界 315 房・十四大板塊 2D／垂直地理（aura: spirit_rich）】
+【靈界 {STAT:lj_rooms} 房・{STAT:lj_zones} 大板塊 2D／垂直地理（aura: spirit_rich）】
 ${LINGJIE_BLOCKS.map((b) => `  ${b.index === 0 ? '板塊零' : `板塊${['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三'][b.index - 1]}`}・${b.name}（${b.levels}，中心 (${b.center.join(',')})）：${b.desc}`).join(String.fromCharCode(10))}
   風元大陸為心：人族邊陲小鎮（-18,-18,0）與大晉四宗駐地（+18,-18,0）、天淵城聖島青元百造（-6,-18,0）、天靈城與萬妖谷（+6,-18,0）；東飛靈聖城天鵬聖山（-18,-6,0）、角蚩雲城外海（-6,-6,0）；北雷鳴洗靈池（+6,-6,0）、血天十三族與血原古道（-18,+6,0）；東南靈族木族空魚（+18,-6,0）；南蠻荒真靈八族（-6,+6,0）、地淵深層七層（+6,+6,-4）；外掛廣寒界（+6,+18,+1）、冥河苦靈島（-6,+18,0）、魔界聖域前線（+18,+6,-1）。全部 (x,y,z) 座標帶互斥 0 重疊。
   板塊內以 2D 羅盤網格（地淵深層為七層立體垂直網格）互逆相連；跨板塊只走 portal 傳送陣；小地圖可切換「靈界總覽圖」。
 
-【22 大拜師勢力＋99 位全等級模擬玩家】
+【{STAT:lj_sects} 派拜師勢力＋全等級模擬玩家】
 ${sectLines}
-  合計：22 派、${LINGJIE_SIM_PLAYER_COUNT} 位靈界模擬玩家（L15–L2010）；與舊世界 222 位合計 321 位（載入後 sim.all() 驗證）；全庫重名為 0。
+  上列為主要勢力；靈界共 {STAT:lj_sects} 派，全三界模擬修士 {STAT:sims} 位。
   L1 凡人可拜七大門派：天淵外門、太一門、小極宮、大衍神宗、天魔宗、萬妖谷、化靈閣；其餘 15 門依表訂境界開放，同一靈界世界最多同時保有 4 門師承。
 
 【六大原作主線（L1–L2026，單向 requires 串聯）】
@@ -27598,8 +27647,8 @@ ${immortalLines}
 
 【導引】guide sects 二十二勢力｜guide map 2D 地理與傳送陣｜guide reset 保留帳號重置｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜guide saga 原著經典劇情｜blood／transform／wash／lingjie status／lingjie saga｜body／temper／stance 法體雙修。`,
 
-  sects: `{HIY}◎ 《凡人修仙傳・靈界篇》v2.2 22 大拜師勢力・99 位全等級模擬玩家 ◎{NOR}
-22 門分據靈界十二板塊：L1 凡人可選七大門派（天淵外門／太一門／小極宮／大衍神宗／天魔宗／萬妖谷／化靈閣）；結丹起青冥衛、百造、巨猿、血骨門，元嬰起天靈、天鵬、五光、天雷，化神起聖島、靈皇、晶族，煉虛起真靈王盟、神識秘宗，合體起青元宮與涅槃聖祖宮（含寶花／元魘支線）。99 位模擬玩家覆蓋 L15–L2010，與全庫角色零重名。
+  sects: `{HIY}◎ 《凡人修仙傳・靈界篇》靈界 {STAT:lj_sects} 派・全等級模擬玩家 ◎{NOR}
+主要勢力分據靈界各板塊：L1 凡人可選七大門派（天淵外門／太一門／小極宮／大衍神宗／天魔宗／萬妖谷／化靈閣）；結丹起青冥衛、百造、巨猿、血骨門，元嬰起天靈、天鵬、五光、天雷，化神起聖島、靈皇、晶族，煉虛起真靈王盟、神識秘宗，合體起青元宮與涅槃聖祖宮（含寶花／元魘支線）。99 位模擬玩家覆蓋 L15–L2010，與全庫角色零重名。
 ${sectLines}
 
 【如何拜師】
@@ -27698,6 +27747,805 @@ __exports.default = LINGJIE_HELP_TOPICS;
 
 Object.defineProperty(__exports, "LINGJIE_HELP_TOPICS", { enumerable: true, get: () => LINGJIE_HELP_TOPICS });
 Object.defineProperty(__exports, "LINGJIE_TOPIC_ALIASES", { enumerable: true, get: () => LINGJIE_TOPIC_ALIASES });
+};
+__defs["core/daemons/leveling.js"] = function (__exports, __require) {
+// 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
+// 所有玩家都參與等級進度；p.level 未明設（舊存檔 null）時以技能上限估算，首次跳級再落地並同步補足經驗。
+const { REALMS, UNIFIED_REALM_STAGES, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel } = __require("core/realms.js");
+const { planeSuppressionFor } = __require("core/fanren-realms.js");
+const REALM_CAPS = Object.freeze([
+  { key: 'lianqi_zhuji', name: '練氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
+  { key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期' },
+  { key: 'yuanying', name: '元嬰', min: 666, cap: 986, next: 987, nextRealm: '化神初期' },
+  { key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期' },
+  { key: 'lianxu', name: '煉虛', min: 1111, cap: 1368, next: 1369, nextRealm: '合體初期' },
+  { key: 'heti', name: '合體', min: 1369, cap: 1687, next: 1688, nextRealm: '大乘初期' },
+  { key: 'daxing', name: '大乘', min: 1688, cap: 4599, next: 4600, nextRealm: '飛昇' },
+]);
+const REALM_BRACKETS = REALM_CAPS;
+
+// 《靈界篇》現行大境界鎖頂（L2026 大乘大圓滿止）；舊 EXPORT REALM_CAPS 保留人界／舊版語意。
+// v111 靈界統一 9 階鎖頂（凡人～大乘；p.realm 0–8 與等級區間嚴格 1 對 1）。
+const LINGJIE_REALM_CAPS = Object.freeze(UNIFIED_REALM_STAGES.map((s) => Object.freeze({
+  key: s.id, name: s.name, min: s.min, cap: s.cap, next: s.next, nextRealm: s.nextRealm,
+  index: s.index, plane: 'lingjie', active: true,
+  ...(s.reservedNext ? { reservedNext: true } : {}),
+})));
+const LINGJIE_ACTIVE_CAPS = LINGJIE_REALM_CAPS;
+// 仙界五階（L2027–L4599）v114 正式開啟：active=true，index 9–13。
+const IMMORTAL_REALM_CAPS = Object.freeze([
+  { key: 'zhenxian', name: '真仙', min: 2027, cap: 2344, next: 2345, nextRealm: '金仙初期', plane: 'xianjie', active: true, index: 9 },
+  { key: 'jinxian', name: '金仙', min: 2345, cap: 2788, next: 2789, nextRealm: '太乙初期', plane: 'xianjie', active: true, index: 10 },
+  { key: 'taiyi', name: '太乙', min: 2789, cap: 3455, next: 3456, nextRealm: '大羅初期', plane: 'xianjie', active: true, index: 11 },
+  { key: 'daluo', name: '大羅', min: 3456, cap: 4320, next: 4321, nextRealm: '道祖初期', plane: 'xianjie', active: true, index: 12 },
+  { key: 'daozu', name: '道祖', min: 4321, cap: 4599, next: 4600, nextRealm: '超脫大道', plane: 'xianjie', active: true, index: 13 },
+]);
+const REALM_CAPS_FULL = Object.freeze([...LINGJIE_REALM_CAPS, ...IMMORTAL_REALM_CAPS]);
+
+const MAX_LEAPFROG = 60;
+// G-03（純靈界）：單次越級頓悟最多 9 級。
+const PURE_MAX_LEAPFROG = 9;
+// G-03：同級擊殺幾隻升一級（依自身境界）；整體快慢用 CULTIVATION_RATE 調整，不逐境界改表。
+const KILLS_PER_LEVEL = Object.freeze({
+  mortal: 1, lianqi: 1.5, zhuji: 2, jiedan: 2.5, yuanying: 2.5, huashen: 3, lianxu: 3, heti: 3,
+  daxing: 3.5, zhenxian: 3.5, jinxian: 3.5, taiyi: 4, daluo: 4, daozu: 5,
+});
+const CULTIVATION_RATE = 1;
+
+// 一次擊殺的修為百分比：低 10 級以上 0；低 5–9 級 30%；±4 級 100%；高 5–9 級 130%；高 10 級以上交給越級頓悟。
+function killCultivation(playerLevel, enemy, share = 1) {
+  const L = Math.max(1, Math.round(Number(playerLevel) || 1));
+  const diff = Math.round(Number(enemy?.level) || 0) - L;
+  const factor = diff <= -10 ? 0 : diff <= -5 ? 0.3 : diff <= 4 ? 1 : diff <= 9 ? 1.3 : 0;
+  if (!factor || !(share > 0)) return 0;
+  const rank = enemy?.rank === 'boss' ? 5 : enemy?.rank === 'elite' ? 2 : 1;
+  const summoned = enemy?.summoned ? 0.3 : 1;
+  const need = KILLS_PER_LEVEL[realmStageOfLevel(L).id] || 3;
+  return (100 / need) * factor * rank * summoned * Math.min(1, share) * CULTIVATION_RATE;
+}
+const MIN_LEAPFROG_DIFF = 10;
+const MIN_DAMAGE_SHARE = 0.30;
+const LEAPFROG_RATE = 0.30;
+
+// D-03：越級規則的說明文字一律由常數產生。
+function leapfrogRuleText(pure) {
+  return `單挑高出 ≥${MIN_LEAPFROG_DIFF} 級且傷害占比 ≥${Math.round(MIN_DAMAGE_SHARE * 100)}% 可跳級（跳 ⌊等級差 × ${LEAPFROG_RATE}⌋ 級，單次最多 ${pure ? PURE_MAX_LEAPFROG : MAX_LEAPFROG} 級）`;
+}
+const BREAKTHROUGH_BUFFER = 5;
+const BREAKTHROUGH_BONUS_MAX = 35;
+
+// 讓 p.exp 對應到的「技能上限」至少達到 target 級（與 skills.cap 的公式互為反函數）。
+// 可傳 expForCap(目標等級, 玩家) 或 expForCap(玩家, 目標等級)；未給玩家時用凡人／悟性 20 的基準曲線。
+function expForCap(a, b) {
+  let p = null;
+  let target;
+  if (a && typeof a === 'object') {
+    p = a;
+    target = Number(b);
+  } else {
+    target = Number(a);
+    p = b && typeof b === 'object' ? b : null;
+  }
+  if (!Number.isFinite(target)) return 0;
+  target = Math.max(1, Math.ceil(target));
+  const int = p ? (typeof p.attr === 'function' ? Number(p.attr('int')) : Number(p.attrs?.int)) : 20;
+  const wx = 1 + ((Number.isFinite(int) ? int : 20) - 20) * 0.01;
+  const mult = Number(REALMS[p?.realm || 0]?.mult) || 1;
+  const raw = target / Math.max(0.01, wx * mult);
+  const exp = Math.ceil((raw ** 3 - 1000) / 10 - 1e-9);
+  return Math.max(0, exp);
+}
+
+function expForLevel(player, targetLevel) {
+  return expForCap(targetLevel, player);
+}
+
+// 劇情里程碑只用於舊伺服器版的劇情線；單機版沒有這些劇情（主線獎勵直接給等級，見 G-07）。
+const MILESTONES = Object.freeze({
+  'w-fanren-xutian': 0.20,
+  'w-fanren-yuanci': 0.25,
+  'w-fanren-hulaoguai': 0.30,
+});
+
+// 丹藥推進：同時接受 item id、去 zone 前綴 id 與中文名；結金丹／降塵丹／化神丹（補天丹視為化神級）。
+const PILL_PROGRESS = Object.freeze({
+  'zhuji-dan': 0.15, 'w-fanren-human/zhuji-dan': 0.15, '結金丹': 0.15, '築基丹': 0.15,
+  'jiangchen-dan': 0.20, 'w-fanren-human/jiangchen-dan': 0.20, '降塵丹': 0.20,
+  'huashen-dan': 0.25, 'w-fanren-human/huashen-dan': 0.25, '化神丹': 0.25,
+  'butian-dan': 0.25, 'w-fanren-human/butian-dan': 0.25, '補天丹': 0.25,
+});
+
+// G-05（純靈界）：修為丹只在對應境界有效；pct＝單顆推進境界跨度比例。
+const PILL_RULES = Object.freeze({
+  'zhuji-dan': Object.freeze({ name: '築基丹', realm: 'lianqi', pct: 0.05 }),
+  'jindan-pill': Object.freeze({ name: '凝金丹', realm: 'zhuji', pct: 0.05 }),
+  'jiangchen-dan': Object.freeze({ name: '降塵丹', realm: 'jiedan', pct: 0.05 }),
+  'yuanying-dan': Object.freeze({ name: '降塵丹', realm: 'jiedan', pct: 0.05 }),
+  'huashen-dan': Object.freeze({ name: '化神丹', realm: 'yuanying', pct: 0.05 }),
+  'butian-dan': Object.freeze({ name: '補天丹', realm: 'yuanying', pct: 0.05 }),
+});
+
+const PILLS_PER_REALM = 3;
+
+function pillRuleFor(itemIdOrName) {
+  const raw = String(itemIdOrName ?? '').trim();
+  if (!raw) return null;
+  return PILL_RULES[raw.split('/').pop()] || Object.values(PILL_RULES).find((r) => raw.includes(r.name)) || null;
+}
+
+function getRealmInfo(level) {
+  const L = Number(level);
+  const n = Number.isFinite(L) ? Math.max(1, Math.round(L)) : 1;
+  return REALM_CAPS.find((r) => n >= r.min && n <= r.cap) || (n < 1 ? REALM_CAPS[0] : REALM_CAPS[REALM_CAPS.length - 1]);
+}
+
+// 靈界續作完整表（含仙界預留）；現行遊玩 L2026 止。
+function getFullRealmInfo(level) {
+  const L = Number(level);
+  const n = Number.isFinite(L) ? Math.max(1, Math.round(L)) : 1;
+  return REALM_CAPS_FULL.find((r) => n >= r.min && n <= r.cap) || (n < 1 ? REALM_CAPS_FULL[0] : REALM_CAPS_FULL[REALM_CAPS_FULL.length - 1]);
+}
+const getLingjieRealmInfo = getFullRealmInfo;
+const getLingJieRealmInfo = getFullRealmInfo;
+
+function getRealmKey(level) {
+  return getRealmInfo(level).key;
+}
+
+function getCurrentRealmCap(level) {
+  return getRealmInfo(level).cap;
+}
+
+function clamp01(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return 0;
+  return Math.max(0, Math.min(1, v));
+}
+
+function _gapLevel(x) {
+  if (typeof x === 'number') return Number.isFinite(x) ? x : 0;
+  const own = Number(x?.level);
+  if (Number.isFinite(own)) return own;
+  const proto = Number(x?.proto?.level);
+  if (Number.isFinite(proto)) return proto;
+  return 0;
+}
+
+// 小幅越級倍率：3→1.5、6→2.0、9→2.5；其餘（含 <3 或 >=10）1。
+function smallGapMultiplier(playerOrLevel, enemyOrLevel) {
+  const p = _gapLevel(playerOrLevel);
+  const e = _gapLevel(enemyOrLevel);
+  const diff = e - p;
+  if (diff >= 3 && diff <= 9) return 1.5 + (diff - 3) / 6;
+  return 1;
+}
+
+__exports.default = {
+  REALM_CAPS,
+  REALM_BRACKETS,
+  LINGJIE_REALM_CAPS,
+  LINGJIE_ACTIVE_CAPS,
+  IMMORTAL_REALM_CAPS,
+  REALM_CAPS_FULL,
+  MAX_LEAPFROG,
+  MIN_LEAPFROG_DIFF,
+  MIN_DAMAGE_SHARE,
+  BREAKTHROUGH_BUFFER,
+  BREAKTHROUGH_BONUS_MAX,
+  MILESTONES,
+  PILL_PROGRESS,
+  getRealmInfo,
+  getLingjieRealmInfo,
+  getFullRealmInfo,
+  getRealmKey,
+  getCurrentRealmCap,
+  smallGapMultiplier,
+  expForCap,
+  expForLevel,
+
+  init(world) {
+    this.world = world;
+  },
+
+  // 惰性初始化：不設定 p.level（預設 null），保持舊玩家／舊測試行為。
+  ensure(p) {
+    if (!p || typeof p !== 'object') return p;
+    if (!p.leapfrogClaimed || typeof p.leapfrogClaimed !== 'object' || Array.isArray(p.leapfrogClaimed)) p.leapfrogClaimed = {};
+    for (const k of Object.keys(p.leapfrogClaimed)) if (!Array.isArray(p.leapfrogClaimed[k])) p.leapfrogClaimed[k] = [];
+    if (!Number.isFinite(Number(p.breakthroughBonus))) p.breakthroughBonus = 0;
+    p.breakthroughBonus = Math.max(0, Math.min(BREAKTHROUGH_BONUS_MAX, Math.round(Number(p.breakthroughBonus) || 0)));
+    return p;
+  },
+
+  // 靈界續作玩家（開局、匯入或站在靈界房間）使用完整鎖頂表；舊玩家／舊測試維持舊表。
+  realmModeOf(p) {
+    if (!p) return 'legacy';
+    if (p.realmMode === 'lingjie' || p.realmMode === 'fanren-mud') return 'lingjie';
+    if (p.fanren?.lingjie?.active) return 'lingjie';
+    const zone = typeof p.room === 'function' ? p.room()?.zone : p.roomZone;
+    if (typeof zone === 'string' && zone.startsWith('w-lingjie')) return 'lingjie';
+    return 'legacy';
+  },
+
+  isLingjiePlayer(p) {
+    return this.realmModeOf(p) === 'lingjie';
+  },
+
+  realmInfoFor(p, level = this.levelOf(p)) {
+    return this.isLingjiePlayer(p) ? getFullRealmInfo(level) : getRealmInfo(level);
+  },
+
+  currentCapFor(p, level = this.levelOf(p)) {
+    return this.realmInfoFor(p, level).cap;
+  },
+
+  // v111 單一真相：靈界玩家的 p.realm（0–8）永遠由 p.level 推得；舊存檔登入自動校準。
+  _syncRealmFromLevel(p) {
+    if (!p || !this.isLingjiePlayer(p)) return p?.realm;
+    const lv = Number(p.level);
+    if (!Number.isFinite(lv)) return p.realm;
+    const idx = realmIndexOfLevel(lv);
+    if (p.realm !== idx) p.realm = idx;
+    return idx;
+  },
+
+  calibrateRealm(p) {
+    if (!p) return 0;
+    if (this.isLingjiePlayer(p)) return this._syncRealmFromLevel(p);
+    return Number(p.realm) || 0;
+  },
+
+  // 裝備需求與境界顯示共用的同一判定：靈界玩家依等級推得境界索引，其餘沿用 p.realm。
+  playerRealmIndex(p) {
+    if (!p) return 0;
+    if (this.isLingjiePlayer(p)) return realmIndexOfLevel(this.levelOf(p));
+    return Math.max(0, Math.round(Number(p.realm) || 0));
+  },
+
+  stageOfRealm(p) {
+    return realmStageByIndex(this.playerRealmIndex(p));
+  },
+
+  isActive(p) {
+    // 預設 Player 的 p.level 仍可為 null（等待第一次越級或兼容舊存檔），但不再被當成「未啟用」。
+    return !!p && ((typeof p.level === 'number' && Number.isFinite(p.level)) || p.isPlayer === true);
+  },
+
+  // U-07：畫面上一律顯示主等級；NPC 用自身等級，power 只供內部計算。
+  shownLevel(x) {
+    if (!x) return 1;
+    if (x.isPlayer) return this.levelOf(x);
+    const own = Number(x.level);
+    return Number.isFinite(own) && own > 0 ? Math.round(own) : Math.max(1, Number(this.world?.d?.skills?.power?.(x)) || 1);
+  },
+
+  levelOf(p) {
+    if (!p) return 1;
+    // 單機版：主等級就是 p.level，不讓武功戰力另起一套數字。
+    if (this.world?.pureLingjie && p.isPlayer && typeof p.level === 'number' && Number.isFinite(p.level) && p.level > 0) return Math.round(p.level);
+    const S = this.world?.d?.skills;
+    // 單一等級口徑（v101）：p.level、實戰武功 power 與法修軌取較高者，score／公告／跳級／HUD 全部共用。
+    const power = S?.power && typeof p.weapon === 'function' ? Number(S.power(p)) : NaN;
+    const fanrenLv = Number(p.fanren?.level);
+    const hasPower = Number.isFinite(power) && power > 0 ? Math.round(power) : 0;
+    const hasFanren = Number.isFinite(fanrenLv) && fanrenLv > 0 ? Math.round(fanrenLv) : 0;
+    const stored = typeof p.level === 'number' && Number.isFinite(p.level) ? Math.round(p.level) : 0;
+    // 靈界篇 p.level 是法體主等級的權威（fanren.setLevel／body.syncMain 會同步武功）；不讓殘留武功反蓋回低等測試設定。
+    if (p.fanren?.lingjie?.active && stored > 0) return Math.max(1, stored);
+    const high = Math.max(stored, hasPower, hasFanren);
+    if (this.isActive(p) && high > 0) return high;
+    if (high > 0) return high;
+    const cap = Number(S?.cap?.(p));
+    if (Number.isFinite(cap) && cap > 0) return Math.max(1, Math.floor(cap));
+    const expLevel = Math.floor(Math.cbrt((Number(p.exp) || 0) * 10 + 1000));
+    return Number.isFinite(expLevel) && expLevel > 0 ? expLevel : 1;
+  },
+
+  // 實戰越級口徑與 levelOf 完全對齊，確保 score、全服公告、realm 與越級跳級採同一基準。
+  combatLevelOf(p) {
+    return this.levelOf(p);
+  },
+
+  // 把 p.exp 補到目前 p.level 所需的技能上限經驗下限（只升不降，避免蓋掉既有的更高經驗）。
+  syncExpFloor(p) {
+    if (!p || !Number.isFinite(Number(p.level))) return Number(p?.exp) || 0;
+    const floor = expForCap(Number(p.level), p);
+    p.exp = Math.max(Number(p.exp) || 0, floor);
+    return p.exp;
+  },
+
+  // 跳級／推進後同步補齊 p.exp，讓武功技能上限與顯示等級和 p.level 一致。
+  syncExpToLevel(p, targetLevel) {
+    if (!p || !Number.isFinite(Number(targetLevel))) return 0;
+    const need = expForCap(Math.max(1, Math.round(Number(targetLevel))), p);
+    const before = Number(p.exp) || 0;
+    if (need > before) { p.exp = need; return need - before; }
+    return 0;
+  },
+
+  // 跳級／推進後同步拉升武功（雨露均霑兩階段）：
+  // 階段 0：所有已學基本功＋所有已學特殊功合併同一分配池，每次挑目前等級最低者 +1（特殊功升級同步主激發技能），
+  //         直到有限配額（jump 起、最多 4×jump 或 技能數×jump）或 S.power 達到 goal。
+  // 階段 1：若戰力仍不足，核心四類基本功（內功／輕功／招架／主攻）與各類已激發主力特殊功合併，
+  //         依最低等優先輪流補到 goal（必要時再放開至 cap），直到 S.power(p) >= goal。
+  syncSkillsToPower(p, targetLevel, jumpHint = null) {
+    const S = this.world?.d?.skills;
+    if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
+    const cap = Number(S.cap(p, { byExp: true })) || 1;
+    const beforePower = S.power(p);
+    const goal = Math.min(Math.round(Number(targetLevel) || 1), cap);
+    if (beforePower >= goal) return [];
+
+    p.skills = p.skills || {};
+    p.enabled = p.enabled || {};
+    const cats = [...new Set(['force', 'dodge', 'parry', S.attackCat(p)])];
+    const raised = new Set();
+
+    const pickLowest = (list, limit) => {
+      let pick = null;
+      let minLv = Infinity;
+      for (const entry of list) {
+        const cur = p.skills[entry.skill] || 0;
+        if (cur >= limit) continue;
+        if (cur < minLv) {
+          minLv = cur;
+          pick = entry;
+        }
+      }
+      return pick;
+    };
+
+    // 階段 0（雨露均霑）：所有已學基本功＋所有已學特殊功，最低等優先輪流 +1，直到有限配額或到達 goal。
+    const allPool = Object.keys(p.skills)
+      .filter((sk) => (p.skills[sk] || 0) > 0 && S.def?.(sk))
+      .map((sk) => ({ skill: sk, isSpecial: S.def?.(sk)?.type !== 'basic' }));
+    const jump = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
+    // 讓每門已學技能平均分到點數，但總量受 jump 與技能數控制；到達 goal 即提前停止。
+    const spreadQuota = Math.max(jump, Math.min(allPool.length * jump, jump * 4));
+    for (let i = 0; i < spreadQuota && S.power(p) < goal; i++) {
+      const pick = pickLowest(allPool, goal);
+      if (!pick) break;
+      p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
+      raised.add(pick.skill);
+      if (pick.isSpecial) {
+        for (const c of S.enabledAs?.(p, pick.skill) || []) S.syncPrimary?.(p, c);
+      }
+    }
+
+    // 核心四類：只包含真正決定 skills.power 的基本功＋每類已激發的主力特殊功（最多 4 門）
+    const coreBasicPool = cats.map((cat) => ({ skill: cat, isSpecial: false }));
+    const coreSpecialPool = [];
+    const seenSpecial = new Set();
+    for (const cat of cats) {
+      const specials = S.list(p, cat);
+      if (!specials.length) continue;
+      const top = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
+      if (!seenSpecial.has(top)) {
+        seenSpecial.add(top);
+        coreSpecialPool.push({ skill: top, isSpecial: true });
+      }
+    }
+
+    // 階段 1（保底戰力）：若雨露均霑後 S.power(p) 仍未達 goal，再補核心四類（基本功與已激發主力特殊功）到 goal，必要時才放開到 cap
+    const corePool = [...coreBasicPool, ...coreSpecialPool];
+    let guard = 0;
+    const maxSteps = Math.max(2000, corePool.length * (cap + 1));
+    while (S.power(p) < goal && guard++ < maxSteps) {
+      const pick = pickLowest(corePool, goal) || pickLowest(corePool, cap);
+      if (!pick) break;
+      p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
+      raised.add(pick.skill);
+      if (pick.isSpecial) {
+        for (const c of S.enabledAs?.(p, pick.skill) || []) S.syncPrimary?.(p, c);
+      }
+    }
+    return [...raised];
+  },
+
+  // v106：主等級推進後同步拉高丹田基礎上限與氣血／精神／內力差額。
+  // maxNeiliBase 保底 level × 10（對齊 NPC 的丹田基準），仍留空間給打坐把內力練到 forceCap 以上。
+  syncVitalsToLevel(p, level, prevMax = null) {
+    if (!p?.isPlayer) return;
+    const L = Math.max(1, Math.round(Number(level) || 1));
+    const neiliFloor = L * 10;
+    if ((p.maxNeiliBase || 0) < neiliFloor) p.maxNeiliBase = neiliFloor;
+    const afterHp = p.maxHp;
+    const afterJing = p.maxJing;
+    const afterNeili = p.maxNeili;
+    if (prevMax) {
+      if (afterHp > prevMax.hp) p.hp = Math.min(afterHp, p.hp + (afterHp - prevMax.hp));
+      if (afterJing > prevMax.jing) p.jing = Math.min(afterJing, p.jing + (afterJing - prevMax.jing));
+      if (afterNeili > prevMax.neili) p.neili = Math.min(afterNeili, p.neili + (afterNeili - prevMax.neili));
+    } else {
+      p.hp = Math.min(afterHp, Math.max(p.hp, afterHp));
+      p.jing = Math.min(afterJing, Math.max(p.jing, afterJing));
+      p.neili = Math.min(afterNeili, Math.max(p.neili, afterNeili));
+    }
+    try {
+      if (p.fanren?.slots?.some(Boolean)) {
+        this.world?.d?.fanren?.ensure?.(p);
+        this.world?.d?.fanren?.syncPuppetEntities?.(p);
+      }
+      if (p.partner?.roster && Object.keys(p.partner.roster).length) {
+        this.world?.d?.partner?.sync?.(p);
+        this.world?.d?.partner?.syncEntities?.(p);
+      }
+      this.world?.d?.renjie?.checkQuhunPrompt?.(p);
+    } catch { /* 選配 */ }
+  },
+
+  _setLevel(p, level, opts = {}) {
+    const prevMax = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
+    p.level = Math.max(1, Math.round(Number(level) || 1));
+    this._syncRealmFromLevel(p);
+    this.syncExpToLevel(p, p.level);
+    this.syncSkillsToPower(p, p.level);
+    if (!opts.fromBody) {
+      try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch { /* 選配 */ }
+    }
+    this.syncVitalsToLevel(p, p.level, prevMax);
+    return p.level;
+  },
+
+  setLevel(p, n) {
+    const v = Number(n);
+    if (!p || !Number.isFinite(v)) return null;
+    this.ensure(p);
+    return this._setLevel(p, v);
+  },
+
+  _gapLevel(x) {
+    if (typeof x === 'number') return x;
+    if (x?.isPlayer) return this.levelOf(x);
+    if (typeof x?.level === 'number' && Number.isFinite(x.level)) return x.level;
+    const own = Number(x?.level);
+    if (Number.isFinite(own)) return own;
+    if (x?.isPlayer) return this.levelOf(x);
+    const proto = Number(x?.proto?.level);
+    return Number.isFinite(proto) ? proto : 0;
+  },
+
+  smallGapMultiplier(playerOrLevel, enemyOrLevel) {
+    return smallGapMultiplier(this._gapLevel(playerOrLevel), this._gapLevel(enemyOrLevel));
+  },
+
+  _tell(p, text) {
+    p?.tell?.(`${text}\n`);
+  },
+
+  _addBreakthroughBonus(p, overflow) {
+    const add = Math.max(0, Math.round(Number(overflow) || 0)) * 2;
+    p.breakthroughBonus = Math.min(BREAKTHROUGH_BONUS_MAX, Math.max(0, Number(p.breakthroughBonus) || 0) + add);
+    return p.breakthroughBonus;
+  },
+
+  // 戰鬥／直接擊殺後結算：小幅越級經驗（非 combat 時）＋越級平均數跳級（diff>=10、傷害占比>=0.30）。
+  onEnemyDefeated(player, enemy, damageShare = 1, opts = {}) {
+    const p = player;
+    if (!p) return { leaped: false, rawJump: 0, regularExp: 0, multiplier: 1 };
+    if (damageShare && typeof damageShare === 'object') {
+      opts = damageShare;
+      damageShare = opts.share ?? 1;
+    }
+    this.ensure(p);
+    // v117 位面壓制：壓制期間下界擊殺不發放跨階經驗、不觸發越級跳級（任務／掉落／靈寵成長仍照常）。
+    try {
+      const ps = planeSuppressionFor(p);
+      if (ps?.suppressed) {
+        return {
+          leaped: false, rawJump: 0, regularExp: 0, multiplier: 1, target: this.levelOf(p),
+          capped: false, overflow: 0, realmKey: this.realmInfoFor(p, this.levelOf(p)).key,
+          reason: 'plane_suppressed', planeSuppressed: true, plane: ps.plane, effectiveLevel: ps.effectiveLevel,
+        };
+      }
+    } catch { /* 選配 */ }
+    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+    const playerLevel = Number.isFinite(Number(opts.playerLevel))
+      ? Math.max(1, Math.round(Number(opts.playerLevel)))
+      : this.combatLevelOf(p);
+    const storedLevel = p.level !== null && p.level !== undefined && Number.isFinite(Number(p.level))
+      ? Math.max(1, Math.round(Number(p.level))) : playerLevel;
+    const curLevel = storedLevel;
+    const enemyLevel = Math.max(0, Math.round(Number(enemy?.level ?? enemy?.proto?.level ?? opts.enemyLevel ?? 0)));
+    const diff = enemyLevel - playerLevel;
+    const rawShare = opts.share !== undefined ? opts.share : damageShare;
+    const share = rawShare === undefined || rawShare === null ? 1 : clamp01(rawShare);
+    const multiplier = smallGapMultiplier(playerLevel, enemyLevel);
+    const enemyId = enemy?.protoId || enemy?.id || enemy?.name || 'unknown';
+    let regularExp = 0;
+
+    // Step 1：非 combat 來源才自行加經驗；combat.reward 已處理，不重複加。
+    if (!opts.fromCombat) {
+      const S = this.world?.d?.skills;
+      const cap = S?.cap ? Number(S.cap(p)) : 1;
+      const factor = Math.max(0.1, Math.min(1.5, enemyLevel / Math.max(1, cap || 1)));
+      const rank = enemy?.rank || enemy?.proto?.rank;
+      const rankMul = rank === 'boss' ? 2 : rank === 'elite' ? 1.5 : 1;
+      const summonMul = enemy?.summoned ? 0.3 : 1;
+      regularExp = Math.round((10 + enemyLevel * enemyLevel * 1.5) * factor * share * rankMul * summonMul * multiplier);
+      if (regularExp > 0) p.exp = (Number(p.exp) || 0) + regularExp;
+    }
+
+    const realmInfo = this.realmInfoFor(p, curLevel);
+    const realmKey = realmInfo.key;
+    const claimed = Array.isArray(p.leapfrogClaimed[realmKey]) ? p.leapfrogClaimed[realmKey] : (p.leapfrogClaimed[realmKey] = []);
+    const resultBase = {
+      leaped: false, rawJump: 0, target: curLevel, capped: false, overflow: 0,
+      realmKey, regularExp, multiplier, share, diff, playerLevel, enemyLevel, enemyId,
+    };
+
+    // 情況 B：1–9 級小幅越級，明確提示（3–9 級附加經驗倍率；1–2 級告知未達跳級門檻）。
+    if (diff >= 1 && diff < MIN_LEAPFROG_DIFF) {
+      const multText = multiplier > 1
+        ? `，觸發小幅越級歷練加成（經驗 ×${Number(multiplier.toFixed(2))}）`
+        : '（10 級內小幅越級，不觸發平均數跳級）';
+      this._tell(p, `{HIC}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級）${multText}！{NOR}`);
+      return { ...resultBase, overleveled: true };
+    }
+
+    // Step 2：未達越級門檻 → 不跳級。
+    if (diff < MIN_LEAPFROG_DIFF) return resultBase;
+
+    // 情況 A-1：越級但傷害占比不足 30% → 明確告知原因（僅結算常規經驗）。
+    if (share < MIN_DAMAGE_SHARE) {
+      const pct = Math.round(share * 100);
+      this._tell(p, `【未觸發越級頓悟】你對 ${enemy?.name || '強敵'} 的傷害佔比為 ${pct}%（須達 30% 以上方可觸發等級差距平均數跳級），本次僅結算常規戰鬥經驗。`);
+      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+      return { ...resultBase, reason: 'low_share', pct };
+    }
+
+    if (claimed.includes(enemyId)) {
+      this._tell(p, `【已領取越級頓悟】你已在「${realmInfo.name}」擊敗過 ${enemy?.name || enemyId}，同一對手每個大境界只觸發一次越級跳級（越級頓悟已認領）；本次僅結算常規戰鬥經驗。`);
+      return { ...resultBase, reason: 'already_claimed', alreadyClaimed: true };
+    }
+    // v116 3 成收斂：越級跳級幅度 = floor((目標等級 - 玩家等級) × 0.30)（不再乘傷害占比；占比僅作門檻）。
+    const rawJump = Math.min(Math.floor(diff * LEAPFROG_RATE), this.world?.pureLingjie ? PURE_MAX_LEAPFROG : MAX_LEAPFROG);
+    if (rawJump <= 0) return { ...resultBase, rawJump };
+
+    const cap = realmInfo.cap;
+    const targetRaw = curLevel + rawJump;
+    claimed.push(enemyId);
+    if (targetRaw >= cap) {
+      const overflow = targetRaw - cap;
+      this._setLevel(p, cap);
+      this._addBreakthroughBonus(p, overflow);
+      this.world?.d?.login?.sendVitals?.(p);
+      this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
+      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+      return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow, expFloor: expForCap(cap, p), exp: p.exp };
+    }
+    if (targetRaw <= curLevel) {
+      this.syncExpToLevel(p, curLevel);
+      this.syncSkillsToPower(p, curLevel);
+      const capAfter = this.world?.d?.skills?.cap?.(p) ?? curLevel;
+      this.world?.d?.login?.sendVitals?.(p);
+      this._tell(p, `{HIY}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），目前進度已達 L${curLevel}（高於本次頓悟目標 L${targetRaw}，技能上限 ${capAfter} 級）！{NOR}`);
+      return { ...resultBase, leaped: false, rawJump, target: curLevel, capped: false, overflow: 0, reason: 'already_higher' };
+    }
+    const addedExp = this.syncExpToLevel(p, targetRaw);
+    const prevMaxVitals = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
+    p.level = targetRaw;
+    this.syncSkillsToPower(p, targetRaw);
+    const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
+    const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
+    p.level = finalLevel;
+    this._syncRealmFromLevel(p);
+    this.syncVitalsToLevel(p, finalLevel, prevMaxVitals);
+    const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
+    this.world?.d?.login?.sendVitals?.(p);
+    this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch { /* 提示為選配 */ }
+    return { ...resultBase, leaped: true, rawJump: finalLevel - playerLevel, target: finalLevel, capped: false, overflow: 0, expFloor: expForCap(finalLevel, p), exp: p.exp };
+  },
+
+  // 百分比推進：當前境界 min..cap 的 span×percent，至少 +1 級；不可跨境界，溢出轉破境契機。
+  advanceRealmPercent(player, percent, opts = {}) {
+    const p = player;
+    if (!p) return { from: 0, to: 0, gain: 0, capped: false, overflow: 0 };
+    this.ensure(p);
+    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+    const from = this.levelOf(p);
+    const info = this.realmInfoFor(p, from);
+    const span = info.cap - info.min;
+    const pct = Math.max(0, Math.min(0.5, Number(percent) || 0));
+    const gain = Math.max(1, Math.round(span * pct));
+    const raw = from + gain;
+    if (raw >= info.cap) {
+      const overflow = raw - info.cap;
+      this._setLevel(p, info.cap);
+      this._addBreakthroughBonus(p, overflow);
+      this.world?.d?.login?.sendVitals?.(p);
+      this._tell(p, `【大境界瓶頸鎖頂】你已達「${info.name}」大圓滿（L${info.cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
+      return { from, to: info.cap, gain, capped: true, overflow, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
+    }
+    this._setLevel(p, raw);
+    this.world?.d?.login?.sendVitals?.(p);
+    this._tell(p, `你於「${info.name}」更進一步（L${from} → L${raw}，+${gain} 級）。`);
+    return { from, to: raw, gain, capped: false, overflow: 0, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
+  },
+
+  // 完成人界大主線的百分比推進（只對已啟用 level 的玩家生效）。
+  onStoryComplete(p, storyId) {
+    this.ensure(p);
+    const pct = MILESTONES[storyId];
+    if (!Number.isFinite(pct)) return { skipped: true, reason: 'not-milestone', storyId };
+    if (!this.isActive(p)) return { skipped: true, reason: 'inactive', storyId };
+    const res = this.advanceRealmPercent(p, pct, { source: 'story', storyId });
+    return { ...res, storyId, milestone: pct };
+  },
+
+  _pillPercent(itemIdOrName) {
+    if (itemIdOrName === undefined || itemIdOrName === null) return null;
+    const raw = String(itemIdOrName).trim();
+    if (Object.prototype.hasOwnProperty.call(PILL_PROGRESS, raw)) return PILL_PROGRESS[raw];
+    const bare = raw.includes('/') ? raw.slice(raw.lastIndexOf('/') + 1) : raw;
+    if (Object.prototype.hasOwnProperty.call(PILL_PROGRESS, bare)) return PILL_PROGRESS[bare];
+    for (const [k, v] of Object.entries(PILL_PROGRESS)) {
+      if (k.includes('/')) continue;
+      if (raw.includes(k) || bare.includes(k)) return v;
+    }
+    return null;
+  },
+
+  // 回傳 null＝可服用；字串＝不能服用的原因（呼叫端不得扣丹藥）。
+  pillBlock(p, itemIdOrName) {
+    const rule = this.world?.pureLingjie ? pillRuleFor(itemIdOrName) : null;
+    if (!rule) return null;
+    const stage = realmStageOfLevel(this.levelOf(p));
+    const want = UNIFIED_REALM_STAGES.find((s) => s.id === rule.realm);
+    if (stage.index > want.index) return `藥力已不足以助你：${rule.name}只對${want.name}期修士有效。`;
+    if (stage.index < want.index) return `以你目前的修為還承受不住${rule.name}的藥力，到${want.name}期才能服用。`;
+    if ((Number(p.pillUse?.[rule.realm]) || 0) >= PILLS_PER_REALM) return `${rule.name}在${want.name}期已服滿 ${PILLS_PER_REALM} 顆，藥力積蓄難化。`;
+    return null;
+  },
+
+  // 修為累積：滿 100% 升一級；到達鎖頂即停止，提示破境。回傳實際升級數。
+  gainCultivation(p, pct, { quiet = false } = {}) {
+    if (!this.world?.pureLingjie || !p?.isPlayer || !(pct > 0)) return 0;
+    this.ensure(p);
+    const from = this.levelOf(p);
+    const cap = this.realmInfoFor(p, from).cap;
+    if (from >= cap) {
+      p.cultivation = 0;
+      p.capNotice ||= {};
+      if (!p.capNotice[cap]) {
+        p.capNotice[cap] = true;
+        this._tell(p, `{HIY}修為已達鎖頂（L${cap}），需破境才能再進。輸入 realm 查看破境條件。{NOR}`);
+      }
+      return 0;
+    }
+    let total = (Number(p.cultivation) || 0) + pct;
+    let level = from;
+    while (total >= 100 && level < cap) {
+      total -= 100;
+      level++;
+    }
+    p.cultivation = level >= cap ? 0 : total;
+    if (level > from) {
+      this._setLevel(p, level);
+      this._tell(p, `{HIG}修為精進！L${from} → L${level}${level >= cap ? '（已達鎖頂，需破境）' : ''}{NOR}`);
+      try { this.world.d.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+    } else if (!quiet) this._tell(p, `{CYN}修為 ${Math.floor(p.cultivation)}%{NOR}`);
+    this.world.d.login?.sendVitals?.(p);
+    return level - from;
+  },
+
+  // 直接給 n 級（劇情獎勵等）：不越過本境界鎖頂，溢出轉為破境底蘊。
+  advanceLevels(p, n) {
+    this.ensure(p);
+    const from = this.levelOf(p);
+    const cap = this.realmInfoFor(p, from).cap;
+    const raw = from + Math.max(0, Math.round(Number(n) || 0));
+    const to = Math.min(cap, raw);
+    if (to > from) this._setLevel(p, to);
+    if (raw > cap) this._addBreakthroughBonus(p, raw - cap);
+    this.world?.d?.login?.sendVitals?.(p);
+    return { from, to: Math.max(from, to), overflow: Math.max(0, raw - cap) };
+  },
+
+  onPill(p, itemIdOrName) {
+    this.ensure(p);
+    const rule = this.world?.pureLingjie ? pillRuleFor(itemIdOrName) : null;
+    if (rule && this.pillBlock(p, itemIdOrName)) return { skipped: true, reason: 'wrong-realm', item: itemIdOrName };
+    const pct = rule ? rule.pct : this._pillPercent(itemIdOrName);
+    if (pct === null) return { skipped: true, reason: 'unknown-pill', item: itemIdOrName };
+    if (!this.isActive(p)) return { skipped: true, reason: 'inactive', item: itemIdOrName, percent: pct };
+    if (rule) {
+      p.pillUse ||= {};
+      p.pillUse[rule.realm] = (Number(p.pillUse[rule.realm]) || 0) + 1;
+    }
+    const res = this.advanceRealmPercent(p, pct, { source: 'pill', item: itemIdOrName });
+    return { ...res, percent: pct, item: itemIdOrName };
+  },
+
+  // 破境成功「靈氣灌體」：+5 級緩衝，但不跨當前境界 cap；預設玩家沒有 p.level 時完全不動。
+  onRealmBreakthrough(p, fromLevel, toLevel) {
+    if (!p) return { skipped: true };
+    this.ensure(p);
+    const tracked = p.level !== null && p.level !== undefined && Number.isFinite(Number(p.level));
+    if (!tracked && !Number.isFinite(Number(toLevel))) return { skipped: true, reason: 'inactive' };
+    const before = this.levelOf(p);
+    const newLevel = Number.isFinite(Number(toLevel)) ? Math.round(Number(toLevel)) : before;
+    const cap = this.realmInfoFor(p, newLevel).cap;
+    const target = Math.min(cap, newLevel + BREAKTHROUGH_BUFFER);
+    this._setLevel(p, target);
+    const from = Number.isFinite(Number(fromLevel)) ? Number(fromLevel) : before;
+    const buffer = target - newLevel;
+    if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！境界穩固（L${from} → L${target}，+${buffer} 級緩衝）。`);
+    return { from, to: target, buffer, newLevel, cap };
+  },
+
+  onBreakthrough(p) {
+    if (!p) return { skipped: true };
+    this.ensure(p);
+    if (p.level === null || p.level === undefined || !Number.isFinite(Number(p.level))) return { skipped: true, reason: 'inactive' };
+    const before = this.levelOf(p);
+    const cap = this.realmInfoFor(p, before).cap;
+    const target = Math.min(cap, before + BREAKTHROUGH_BUFFER);
+    this._setLevel(p, target);
+    const buffer = target - before;
+    if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！（L${before} → L${target}，+${buffer} 級緩衝）`);
+    return { from: before, to: target, buffer, cap };
+  },
+
+  // 顯示：經驗進度、越級規則與本境界已認領名單（破境條件與執行改由 realm／breakthrough 專責）。
+  statusText(p) {
+    this.ensure(p);
+    const L = this.levelOf(p);
+    const info = this.realmInfoFor(p, L);
+    const active = this.isActive(p);
+    let o = `◎ 境界進度（${active ? '已啟用 p.level' : '未啟用（以戰力估算）'}）◎\n`;
+    o += `  等級：${L}｜境界：${info.name}（L${info.min}–L${info.cap}）\n`;
+    o += `  當前等級上限：L${info.cap}｜技能上限：${this.world?.d?.skills?.cap?.(p) ?? '—'} 級\n`;
+    o += `  破境契機（越級溢出累積）：${Number(p.breakthroughBonus) || 0}/${BREAKTHROUGH_BONUS_MAX}（突破成功率 +${Number(p.breakthroughBonus) || 0}%）\n`;
+    const claims = p.leapfrogClaimed || {};
+    const entries = Object.entries(claims).filter(([, v]) => Array.isArray(v) && v.length);
+    if (entries.length) {
+      o += '  已認領越級跳級（本境界同目標只跳一次）：\n';
+      for (const [k, list] of entries) {
+        const name = (UNIFIED_REALM_STAGES.find((r) => r.id === k) || REALM_CAPS.find((r) => r.key === k) || {}).name || k;
+        o += `    ${name}：${list.join('、')}\n`;
+      }
+    } else o += '  已認領越級跳級：尚無\n';
+    o += '  越級規則：越級差 ≥10、傷害占比 ≥30%、跳級幅度為等級差距 3 成（無條件捨去，單次最多 +60 級）；達當前鎖頂即停，溢出轉破境底蘊。\n';
+    o += '  （破境條件與執行請輸入 realm／breakthrough；本指令只管經驗進度與越級名單）\n';
+    return o;
+  },
+};
+
+Object.defineProperty(__exports, "REALM_CAPS", { enumerable: true, get: () => REALM_CAPS });
+Object.defineProperty(__exports, "REALM_BRACKETS", { enumerable: true, get: () => REALM_BRACKETS });
+Object.defineProperty(__exports, "LINGJIE_REALM_CAPS", { enumerable: true, get: () => LINGJIE_REALM_CAPS });
+Object.defineProperty(__exports, "LINGJIE_ACTIVE_CAPS", { enumerable: true, get: () => LINGJIE_ACTIVE_CAPS });
+Object.defineProperty(__exports, "IMMORTAL_REALM_CAPS", { enumerable: true, get: () => IMMORTAL_REALM_CAPS });
+Object.defineProperty(__exports, "REALM_CAPS_FULL", { enumerable: true, get: () => REALM_CAPS_FULL });
+Object.defineProperty(__exports, "MAX_LEAPFROG", { enumerable: true, get: () => MAX_LEAPFROG });
+Object.defineProperty(__exports, "PURE_MAX_LEAPFROG", { enumerable: true, get: () => PURE_MAX_LEAPFROG });
+Object.defineProperty(__exports, "KILLS_PER_LEVEL", { enumerable: true, get: () => KILLS_PER_LEVEL });
+Object.defineProperty(__exports, "CULTIVATION_RATE", { enumerable: true, get: () => CULTIVATION_RATE });
+Object.defineProperty(__exports, "killCultivation", { enumerable: true, get: () => killCultivation });
+Object.defineProperty(__exports, "MIN_LEAPFROG_DIFF", { enumerable: true, get: () => MIN_LEAPFROG_DIFF });
+Object.defineProperty(__exports, "MIN_DAMAGE_SHARE", { enumerable: true, get: () => MIN_DAMAGE_SHARE });
+Object.defineProperty(__exports, "LEAPFROG_RATE", { enumerable: true, get: () => LEAPFROG_RATE });
+Object.defineProperty(__exports, "leapfrogRuleText", { enumerable: true, get: () => leapfrogRuleText });
+Object.defineProperty(__exports, "BREAKTHROUGH_BUFFER", { enumerable: true, get: () => BREAKTHROUGH_BUFFER });
+Object.defineProperty(__exports, "BREAKTHROUGH_BONUS_MAX", { enumerable: true, get: () => BREAKTHROUGH_BONUS_MAX });
+Object.defineProperty(__exports, "expForCap", { enumerable: true, get: () => expForCap });
+Object.defineProperty(__exports, "expForLevel", { enumerable: true, get: () => expForLevel });
+Object.defineProperty(__exports, "MILESTONES", { enumerable: true, get: () => MILESTONES });
+Object.defineProperty(__exports, "PILL_PROGRESS", { enumerable: true, get: () => PILL_PROGRESS });
+Object.defineProperty(__exports, "PILL_RULES", { enumerable: true, get: () => PILL_RULES });
+Object.defineProperty(__exports, "PILLS_PER_REALM", { enumerable: true, get: () => PILLS_PER_REALM });
+Object.defineProperty(__exports, "pillRuleFor", { enumerable: true, get: () => pillRuleFor });
+Object.defineProperty(__exports, "getRealmInfo", { enumerable: true, get: () => getRealmInfo });
+Object.defineProperty(__exports, "getFullRealmInfo", { enumerable: true, get: () => getFullRealmInfo });
+Object.defineProperty(__exports, "getLingjieRealmInfo", { enumerable: true, get: () => getLingjieRealmInfo });
+Object.defineProperty(__exports, "getLingJieRealmInfo", { enumerable: true, get: () => getLingJieRealmInfo });
+Object.defineProperty(__exports, "getRealmKey", { enumerable: true, get: () => getRealmKey });
+Object.defineProperty(__exports, "getCurrentRealmCap", { enumerable: true, get: () => getCurrentRealmCap });
+Object.defineProperty(__exports, "clamp01", { enumerable: true, get: () => clamp01 });
+Object.defineProperty(__exports, "_gapLevel", { enumerable: true, get: () => _gapLevel });
+Object.defineProperty(__exports, "smallGapMultiplier", { enumerable: true, get: () => smallGapMultiplier });
 };
 __defs["core/content/lingjie-forms.js"] = function (__exports, __require) {
 // 《凡人修仙傳・靈界篇》核心資料：《驚蟄十二變》十二真靈法相、《梵聖真魔功》終極魔相、
@@ -30609,7 +31457,7 @@ const lingjieDaemon = {
       `  梵聖真魔功：${s.nirvanaThree ? '三頭六臂・涅槃三變已補全（3/3）' : '涅槃三變未補全（可至涅槃始祖殿 ask 涅槃始祖 about 梵聖真魔功）'}`,
       `  下界武道真意：${s.legacyPassive ? '已繼承（神識／體魄 +5%）' : '無'}｜丹武印記：${s.legacyMarks.length ? s.legacyMarks.map((m) => m.name).join('、') : '無'}`,
       `  本土凡人靈氣加速：×${this.cultivationMultiplier(p)}｜六大原作主線：${LINGJIE_STORY_IDS.map((id) => `${LINGJIE_STORY_META[id].title.slice(0, 8)}${p.quests?.linesDone?.includes(id) ? '✔' : p.quests?.lines?.[id] ? '…' : '○'}`).join('｜')}`,
-      `  仙界：${IMMORTAL_REALMS.map((r) => `${r.name}L${r.min}–${r.max}`).join('、')}（已開啟，突破真仙後可掛載十六大仙界板塊 373 房）｜laws: ${JSON.stringify(s.laws || [])}｜tier: immortal`,
+      `  仙界：${IMMORTAL_REALMS.map((r) => `${r.name}L${r.min}–${r.max}`).join('、')}（已開啟，突破真仙後可掛載仙界 {STAT:xj_zones} 大板塊 {STAT:xj_rooms} 房）｜laws: ${JSON.stringify(s.laws || [])}｜tier: immortal`,
       '╚══════════════════════════════════════════════════════════════╝',
       '  指令：guide sects｜guide jingzhe｜guide wash｜guide maliang｜blood list｜transform <真靈>｜wash｜fabao natal <法寶>｜lingjie forms。',
     ];
@@ -31076,7 +31924,7 @@ const lingjieDaemon = {
     const sts = xs.story || {};
     const sc = (pre) => Object.keys(sts.events || {}).filter((k) => k.startsWith(pre)).length;
     return [
-      `  當前位面：${L >= 2027 ? '仙界（xianjie）' : '靈界（lingjie）'}｜仙界十六大板塊 373 房（含黑風海域、冥寒仙府、修羅城、太歲仙府、金源仙宮廢墟、積鱗空境、北冥虛空星海）${this.world?.xianjieInstalled ? '已掛載' : '尚未掛載'}`,
+      `  當前位面：${L >= 2027 ? '仙界（xianjie）' : '靈界（lingjie）'}｜仙界 {STAT:xj_zones} 大板塊 {STAT:xj_rooms} 房（含黑風海域、冥寒仙府、修羅城、太歲仙府、金源仙宮廢墟、積鱗空境、北冥虛空星海）${this.world?.xianjieInstalled ? '已掛載' : '尚未掛載'}`,
       `  仙竅 ${xs.xianqiao}/1800｜玄竅 ${xs.xuankong}/1800（大周天星元功：${xs.xingyuan ? '已修成・上限 720+' : '未修成'}）｜法則晶絲 ${xs.silk}/10＋`,
       `  冥寒仙府九大事件：${Object.keys(xs.minghan?.events || {}).length}/9 完成｜仙界三大劇情：修羅城 ${sc('x')}/4｜金源仙宮 ${sc('j')}/5（${sts.jinyuan?.state === 'ruins' ? 'jinyuan_ruins' : 'jinyuan_intact'}）｜太歲仙府 ${sc('t')}/4（lingjie xianjie story）｜仙元石 ${xs.xianyuanShi || 0}`,
       `  三法合一：${xs.sanfa ? '已達成✔' : '未達成'}`,
@@ -31092,7 +31940,7 @@ const lingjieDaemon = {
       `  位面：仙界 active=${this.world?.d?.lingjie ? 'true' : 'true'}｜仙元石（1＝10,000 靈石）｜經驗吸收率 ×10｜仙竅／玄竅上限各 1,800`,
       ...this.xianjieProgressText(p).split('\n'),
       `  突破：L2026 大乘圓滿 → 真仙（渡飛昇雷劫＋仙竅≥36）→ 金仙（法則晶絲≥10＋法則入門）→ 太乙（太乙玉仙丹＋三衰劫）→ 大羅（玄竅≥360）→ 道祖（斬盡三屍＋三法合一）`,
-      `  十六大仙界板塊（373 房，含 v119 冥寒仙府＋v120 修羅城／太歲仙府／金源廢墟＋v122 黑山・積鱗・北冥＋v123 黑風海域＋v130 北寒冰原通道與四宗緩衝）：${installed ? '已掛載' : '未掛載（突破真仙或輸入 lingjie xianjie install 掛載）'}`,
+      `  仙界 {STAT:xj_zones} 大板塊（{STAT:xj_rooms} 房，含 v119 冥寒仙府＋v120 修羅城／太歲仙府／金源廢墟＋v122 黑山・積鱗・北冥＋v123 黑風海域＋v130 北寒冰原通道與四宗緩衝）：${installed ? '已掛載' : '未掛載（突破真仙或輸入 lingjie xianjie install 掛載）'}`,
       ...XIANJIE_REGIONS.map((r) => `    Zone ${r.zoneNo}・${r.name}（${r.levels}，${r.rooms} 房）`),
       `  17 勢力：${XIANJIE_SECTS.map((s) => s.name).join('、')}`,
       `  仙界藝術 ${XIANJIE_ART_IDS.length + 1} 門（含《大周天星元功》）、仙界奇物 ${XIANJIE_ITEM_IDS.length + 49} 件（含 v130 十七派秘笈信物）、核心角色 ${XIANJIE_CHARACTERS.length} 位、NPC ${XIANJIE_NPC_IDS.length} 位。`,
@@ -49869,796 +50717,6 @@ Object.defineProperty(__exports, "damageFactor", { enumerable: true, get: () => 
 Object.defineProperty(__exports, "bixieMultiplier", { enumerable: true, get: () => bixieMultiplier });
 Object.defineProperty(__exports, "hybridDamageReduction", { enumerable: true, get: () => hybridDamageReduction });
 };
-__defs["core/daemons/leveling.js"] = function (__exports, __require) {
-// 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
-// 所有玩家都參與等級進度；p.level 未明設（舊存檔 null）時以技能上限估算，首次跳級再落地並同步補足經驗。
-const { REALMS, UNIFIED_REALM_STAGES, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel } = __require("core/realms.js");
-const { planeSuppressionFor } = __require("core/fanren-realms.js");
-const REALM_CAPS = Object.freeze([
-  { key: 'lianqi_zhuji', name: '練氣～築基', min: 1, cap: 458, next: 459, nextRealm: '結丹初期' },
-  { key: 'jiedan', name: '結丹', min: 459, cap: 665, next: 666, nextRealm: '元嬰初期' },
-  { key: 'yuanying', name: '元嬰', min: 666, cap: 986, next: 987, nextRealm: '化神初期' },
-  { key: 'huashen', name: '化神', min: 987, cap: 1110, next: 1111, nextRealm: '煉虛初期' },
-  { key: 'lianxu', name: '煉虛', min: 1111, cap: 1368, next: 1369, nextRealm: '合體初期' },
-  { key: 'heti', name: '合體', min: 1369, cap: 1687, next: 1688, nextRealm: '大乘初期' },
-  { key: 'daxing', name: '大乘', min: 1688, cap: 4599, next: 4600, nextRealm: '飛昇' },
-]);
-const REALM_BRACKETS = REALM_CAPS;
-
-// 《靈界篇》現行大境界鎖頂（L2026 大乘大圓滿止）；舊 EXPORT REALM_CAPS 保留人界／舊版語意。
-// v111 靈界統一 9 階鎖頂（凡人～大乘；p.realm 0–8 與等級區間嚴格 1 對 1）。
-const LINGJIE_REALM_CAPS = Object.freeze(UNIFIED_REALM_STAGES.map((s) => Object.freeze({
-  key: s.id, name: s.name, min: s.min, cap: s.cap, next: s.next, nextRealm: s.nextRealm,
-  index: s.index, plane: 'lingjie', active: true,
-  ...(s.reservedNext ? { reservedNext: true } : {}),
-})));
-const LINGJIE_ACTIVE_CAPS = LINGJIE_REALM_CAPS;
-// 仙界五階（L2027–L4599）v114 正式開啟：active=true，index 9–13。
-const IMMORTAL_REALM_CAPS = Object.freeze([
-  { key: 'zhenxian', name: '真仙', min: 2027, cap: 2344, next: 2345, nextRealm: '金仙初期', plane: 'xianjie', active: true, index: 9 },
-  { key: 'jinxian', name: '金仙', min: 2345, cap: 2788, next: 2789, nextRealm: '太乙初期', plane: 'xianjie', active: true, index: 10 },
-  { key: 'taiyi', name: '太乙', min: 2789, cap: 3455, next: 3456, nextRealm: '大羅初期', plane: 'xianjie', active: true, index: 11 },
-  { key: 'daluo', name: '大羅', min: 3456, cap: 4320, next: 4321, nextRealm: '道祖初期', plane: 'xianjie', active: true, index: 12 },
-  { key: 'daozu', name: '道祖', min: 4321, cap: 4599, next: 4600, nextRealm: '超脫大道', plane: 'xianjie', active: true, index: 13 },
-]);
-const REALM_CAPS_FULL = Object.freeze([...LINGJIE_REALM_CAPS, ...IMMORTAL_REALM_CAPS]);
-
-const MAX_LEAPFROG = 60;
-// G-03（純靈界）：單次越級頓悟最多 9 級。
-const PURE_MAX_LEAPFROG = 9;
-// G-03：同級擊殺幾隻升一級（依自身境界）；整體快慢用 CULTIVATION_RATE 調整，不逐境界改表。
-const KILLS_PER_LEVEL = Object.freeze({
-  mortal: 1, lianqi: 1.5, zhuji: 2, jiedan: 2.5, yuanying: 2.5, huashen: 3, lianxu: 3, heti: 3,
-  daxing: 3.5, zhenxian: 3.5, jinxian: 3.5, taiyi: 4, daluo: 4, daozu: 5,
-});
-const CULTIVATION_RATE = 1;
-
-// 一次擊殺的修為百分比：低 10 級以上 0；低 5–9 級 30%；±4 級 100%；高 5–9 級 130%；高 10 級以上交給越級頓悟。
-function killCultivation(playerLevel, enemy, share = 1) {
-  const L = Math.max(1, Math.round(Number(playerLevel) || 1));
-  const diff = Math.round(Number(enemy?.level) || 0) - L;
-  const factor = diff <= -10 ? 0 : diff <= -5 ? 0.3 : diff <= 4 ? 1 : diff <= 9 ? 1.3 : 0;
-  if (!factor || !(share > 0)) return 0;
-  const rank = enemy?.rank === 'boss' ? 5 : enemy?.rank === 'elite' ? 2 : 1;
-  const summoned = enemy?.summoned ? 0.3 : 1;
-  const need = KILLS_PER_LEVEL[realmStageOfLevel(L).id] || 3;
-  return (100 / need) * factor * rank * summoned * Math.min(1, share) * CULTIVATION_RATE;
-}
-const MIN_LEAPFROG_DIFF = 10;
-const MIN_DAMAGE_SHARE = 0.30;
-const BREAKTHROUGH_BUFFER = 5;
-const BREAKTHROUGH_BONUS_MAX = 35;
-
-// 讓 p.exp 對應到的「技能上限」至少達到 target 級（與 skills.cap 的公式互為反函數）。
-// 可傳 expForCap(目標等級, 玩家) 或 expForCap(玩家, 目標等級)；未給玩家時用凡人／悟性 20 的基準曲線。
-function expForCap(a, b) {
-  let p = null;
-  let target;
-  if (a && typeof a === 'object') {
-    p = a;
-    target = Number(b);
-  } else {
-    target = Number(a);
-    p = b && typeof b === 'object' ? b : null;
-  }
-  if (!Number.isFinite(target)) return 0;
-  target = Math.max(1, Math.ceil(target));
-  const int = p ? (typeof p.attr === 'function' ? Number(p.attr('int')) : Number(p.attrs?.int)) : 20;
-  const wx = 1 + ((Number.isFinite(int) ? int : 20) - 20) * 0.01;
-  const mult = Number(REALMS[p?.realm || 0]?.mult) || 1;
-  const raw = target / Math.max(0.01, wx * mult);
-  const exp = Math.ceil((raw ** 3 - 1000) / 10 - 1e-9);
-  return Math.max(0, exp);
-}
-
-function expForLevel(player, targetLevel) {
-  return expForCap(targetLevel, player);
-}
-
-const MILESTONES = Object.freeze({
-  'w-fanren-xutian': 0.20,
-  'w-fanren-yuanci': 0.25,
-  'w-fanren-hulaoguai': 0.30,
-});
-
-// 丹藥推進：同時接受 item id、去 zone 前綴 id 與中文名；結金丹／降塵丹／化神丹（補天丹視為化神級）。
-const PILL_PROGRESS = Object.freeze({
-  'zhuji-dan': 0.15, 'w-fanren-human/zhuji-dan': 0.15, '結金丹': 0.15, '築基丹': 0.15,
-  'jiangchen-dan': 0.20, 'w-fanren-human/jiangchen-dan': 0.20, '降塵丹': 0.20,
-  'huashen-dan': 0.25, 'w-fanren-human/huashen-dan': 0.25, '化神丹': 0.25,
-  'butian-dan': 0.25, 'w-fanren-human/butian-dan': 0.25, '補天丹': 0.25,
-});
-
-// G-05（純靈界）：修為丹只在對應境界有效；pct＝單顆推進境界跨度比例。
-const PILL_RULES = Object.freeze({
-  'zhuji-dan': Object.freeze({ name: '築基丹', realm: 'lianqi', pct: 0.05 }),
-  'jindan-pill': Object.freeze({ name: '凝金丹', realm: 'zhuji', pct: 0.05 }),
-  'jiangchen-dan': Object.freeze({ name: '降塵丹', realm: 'jiedan', pct: 0.05 }),
-  'yuanying-dan': Object.freeze({ name: '降塵丹', realm: 'jiedan', pct: 0.05 }),
-  'huashen-dan': Object.freeze({ name: '化神丹', realm: 'yuanying', pct: 0.05 }),
-  'butian-dan': Object.freeze({ name: '補天丹', realm: 'yuanying', pct: 0.05 }),
-});
-
-const PILLS_PER_REALM = 3;
-
-function pillRuleFor(itemIdOrName) {
-  const raw = String(itemIdOrName ?? '').trim();
-  if (!raw) return null;
-  return PILL_RULES[raw.split('/').pop()] || Object.values(PILL_RULES).find((r) => raw.includes(r.name)) || null;
-}
-
-function getRealmInfo(level) {
-  const L = Number(level);
-  const n = Number.isFinite(L) ? Math.max(1, Math.round(L)) : 1;
-  return REALM_CAPS.find((r) => n >= r.min && n <= r.cap) || (n < 1 ? REALM_CAPS[0] : REALM_CAPS[REALM_CAPS.length - 1]);
-}
-
-// 靈界續作完整表（含仙界預留）；現行遊玩 L2026 止。
-function getFullRealmInfo(level) {
-  const L = Number(level);
-  const n = Number.isFinite(L) ? Math.max(1, Math.round(L)) : 1;
-  return REALM_CAPS_FULL.find((r) => n >= r.min && n <= r.cap) || (n < 1 ? REALM_CAPS_FULL[0] : REALM_CAPS_FULL[REALM_CAPS_FULL.length - 1]);
-}
-const getLingjieRealmInfo = getFullRealmInfo;
-const getLingJieRealmInfo = getFullRealmInfo;
-
-function getRealmKey(level) {
-  return getRealmInfo(level).key;
-}
-
-function getCurrentRealmCap(level) {
-  return getRealmInfo(level).cap;
-}
-
-function clamp01(n) {
-  const v = Number(n);
-  if (!Number.isFinite(v)) return 0;
-  return Math.max(0, Math.min(1, v));
-}
-
-function _gapLevel(x) {
-  if (typeof x === 'number') return Number.isFinite(x) ? x : 0;
-  const own = Number(x?.level);
-  if (Number.isFinite(own)) return own;
-  const proto = Number(x?.proto?.level);
-  if (Number.isFinite(proto)) return proto;
-  return 0;
-}
-
-// 小幅越級倍率：3→1.5、6→2.0、9→2.5；其餘（含 <3 或 >=10）1。
-function smallGapMultiplier(playerOrLevel, enemyOrLevel) {
-  const p = _gapLevel(playerOrLevel);
-  const e = _gapLevel(enemyOrLevel);
-  const diff = e - p;
-  if (diff >= 3 && diff <= 9) return 1.5 + (diff - 3) / 6;
-  return 1;
-}
-
-__exports.default = {
-  REALM_CAPS,
-  REALM_BRACKETS,
-  LINGJIE_REALM_CAPS,
-  LINGJIE_ACTIVE_CAPS,
-  IMMORTAL_REALM_CAPS,
-  REALM_CAPS_FULL,
-  MAX_LEAPFROG,
-  MIN_LEAPFROG_DIFF,
-  MIN_DAMAGE_SHARE,
-  BREAKTHROUGH_BUFFER,
-  BREAKTHROUGH_BONUS_MAX,
-  MILESTONES,
-  PILL_PROGRESS,
-  getRealmInfo,
-  getLingjieRealmInfo,
-  getFullRealmInfo,
-  getRealmKey,
-  getCurrentRealmCap,
-  smallGapMultiplier,
-  expForCap,
-  expForLevel,
-
-  init(world) {
-    this.world = world;
-  },
-
-  // 惰性初始化：不設定 p.level（預設 null），保持舊玩家／舊測試行為。
-  ensure(p) {
-    if (!p || typeof p !== 'object') return p;
-    if (!p.leapfrogClaimed || typeof p.leapfrogClaimed !== 'object' || Array.isArray(p.leapfrogClaimed)) p.leapfrogClaimed = {};
-    for (const k of Object.keys(p.leapfrogClaimed)) if (!Array.isArray(p.leapfrogClaimed[k])) p.leapfrogClaimed[k] = [];
-    if (!Number.isFinite(Number(p.breakthroughBonus))) p.breakthroughBonus = 0;
-    p.breakthroughBonus = Math.max(0, Math.min(BREAKTHROUGH_BONUS_MAX, Math.round(Number(p.breakthroughBonus) || 0)));
-    return p;
-  },
-
-  // 靈界續作玩家（開局、匯入或站在靈界房間）使用完整鎖頂表；舊玩家／舊測試維持舊表。
-  realmModeOf(p) {
-    if (!p) return 'legacy';
-    if (p.realmMode === 'lingjie' || p.realmMode === 'fanren-mud') return 'lingjie';
-    if (p.fanren?.lingjie?.active) return 'lingjie';
-    const zone = typeof p.room === 'function' ? p.room()?.zone : p.roomZone;
-    if (typeof zone === 'string' && zone.startsWith('w-lingjie')) return 'lingjie';
-    return 'legacy';
-  },
-
-  isLingjiePlayer(p) {
-    return this.realmModeOf(p) === 'lingjie';
-  },
-
-  realmInfoFor(p, level = this.levelOf(p)) {
-    return this.isLingjiePlayer(p) ? getFullRealmInfo(level) : getRealmInfo(level);
-  },
-
-  currentCapFor(p, level = this.levelOf(p)) {
-    return this.realmInfoFor(p, level).cap;
-  },
-
-  // v111 單一真相：靈界玩家的 p.realm（0–8）永遠由 p.level 推得；舊存檔登入自動校準。
-  _syncRealmFromLevel(p) {
-    if (!p || !this.isLingjiePlayer(p)) return p?.realm;
-    const lv = Number(p.level);
-    if (!Number.isFinite(lv)) return p.realm;
-    const idx = realmIndexOfLevel(lv);
-    if (p.realm !== idx) p.realm = idx;
-    return idx;
-  },
-
-  calibrateRealm(p) {
-    if (!p) return 0;
-    if (this.isLingjiePlayer(p)) return this._syncRealmFromLevel(p);
-    return Number(p.realm) || 0;
-  },
-
-  // 裝備需求與境界顯示共用的同一判定：靈界玩家依等級推得境界索引，其餘沿用 p.realm。
-  playerRealmIndex(p) {
-    if (!p) return 0;
-    if (this.isLingjiePlayer(p)) return realmIndexOfLevel(this.levelOf(p));
-    return Math.max(0, Math.round(Number(p.realm) || 0));
-  },
-
-  stageOfRealm(p) {
-    return realmStageByIndex(this.playerRealmIndex(p));
-  },
-
-  isActive(p) {
-    // 預設 Player 的 p.level 仍可為 null（等待第一次越級或兼容舊存檔），但不再被當成「未啟用」。
-    return !!p && ((typeof p.level === 'number' && Number.isFinite(p.level)) || p.isPlayer === true);
-  },
-
-  // U-07：畫面上一律顯示主等級；NPC 用自身等級，power 只供內部計算。
-  shownLevel(x) {
-    if (!x) return 1;
-    if (x.isPlayer) return this.levelOf(x);
-    const own = Number(x.level);
-    return Number.isFinite(own) && own > 0 ? Math.round(own) : Math.max(1, Number(this.world?.d?.skills?.power?.(x)) || 1);
-  },
-
-  levelOf(p) {
-    if (!p) return 1;
-    // 單機版：主等級就是 p.level，不讓武功戰力另起一套數字。
-    if (this.world?.pureLingjie && p.isPlayer && typeof p.level === 'number' && Number.isFinite(p.level) && p.level > 0) return Math.round(p.level);
-    const S = this.world?.d?.skills;
-    // 單一等級口徑（v101）：p.level、實戰武功 power 與法修軌取較高者，score／公告／跳級／HUD 全部共用。
-    const power = S?.power && typeof p.weapon === 'function' ? Number(S.power(p)) : NaN;
-    const fanrenLv = Number(p.fanren?.level);
-    const hasPower = Number.isFinite(power) && power > 0 ? Math.round(power) : 0;
-    const hasFanren = Number.isFinite(fanrenLv) && fanrenLv > 0 ? Math.round(fanrenLv) : 0;
-    const stored = typeof p.level === 'number' && Number.isFinite(p.level) ? Math.round(p.level) : 0;
-    // 靈界篇 p.level 是法體主等級的權威（fanren.setLevel／body.syncMain 會同步武功）；不讓殘留武功反蓋回低等測試設定。
-    if (p.fanren?.lingjie?.active && stored > 0) return Math.max(1, stored);
-    const high = Math.max(stored, hasPower, hasFanren);
-    if (this.isActive(p) && high > 0) return high;
-    if (high > 0) return high;
-    const cap = Number(S?.cap?.(p));
-    if (Number.isFinite(cap) && cap > 0) return Math.max(1, Math.floor(cap));
-    const expLevel = Math.floor(Math.cbrt((Number(p.exp) || 0) * 10 + 1000));
-    return Number.isFinite(expLevel) && expLevel > 0 ? expLevel : 1;
-  },
-
-  // 實戰越級口徑與 levelOf 完全對齊，確保 score、全服公告、realm 與越級跳級採同一基準。
-  combatLevelOf(p) {
-    return this.levelOf(p);
-  },
-
-  // 把 p.exp 補到目前 p.level 所需的技能上限經驗下限（只升不降，避免蓋掉既有的更高經驗）。
-  syncExpFloor(p) {
-    if (!p || !Number.isFinite(Number(p.level))) return Number(p?.exp) || 0;
-    const floor = expForCap(Number(p.level), p);
-    p.exp = Math.max(Number(p.exp) || 0, floor);
-    return p.exp;
-  },
-
-  // 跳級／推進後同步補齊 p.exp，讓武功技能上限與顯示等級和 p.level 一致。
-  syncExpToLevel(p, targetLevel) {
-    if (!p || !Number.isFinite(Number(targetLevel))) return 0;
-    const need = expForCap(Math.max(1, Math.round(Number(targetLevel))), p);
-    const before = Number(p.exp) || 0;
-    if (need > before) { p.exp = need; return need - before; }
-    return 0;
-  },
-
-  // 跳級／推進後同步拉升武功（雨露均霑兩階段）：
-  // 階段 0：所有已學基本功＋所有已學特殊功合併同一分配池，每次挑目前等級最低者 +1（特殊功升級同步主激發技能），
-  //         直到有限配額（jump 起、最多 4×jump 或 技能數×jump）或 S.power 達到 goal。
-  // 階段 1：若戰力仍不足，核心四類基本功（內功／輕功／招架／主攻）與各類已激發主力特殊功合併，
-  //         依最低等優先輪流補到 goal（必要時再放開至 cap），直到 S.power(p) >= goal。
-  syncSkillsToPower(p, targetLevel, jumpHint = null) {
-    const S = this.world?.d?.skills;
-    if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
-    const cap = Number(S.cap(p, { byExp: true })) || 1;
-    const beforePower = S.power(p);
-    const goal = Math.min(Math.round(Number(targetLevel) || 1), cap);
-    if (beforePower >= goal) return [];
-
-    p.skills = p.skills || {};
-    p.enabled = p.enabled || {};
-    const cats = [...new Set(['force', 'dodge', 'parry', S.attackCat(p)])];
-    const raised = new Set();
-
-    const pickLowest = (list, limit) => {
-      let pick = null;
-      let minLv = Infinity;
-      for (const entry of list) {
-        const cur = p.skills[entry.skill] || 0;
-        if (cur >= limit) continue;
-        if (cur < minLv) {
-          minLv = cur;
-          pick = entry;
-        }
-      }
-      return pick;
-    };
-
-    // 階段 0（雨露均霑）：所有已學基本功＋所有已學特殊功，最低等優先輪流 +1，直到有限配額或到達 goal。
-    const allPool = Object.keys(p.skills)
-      .filter((sk) => (p.skills[sk] || 0) > 0 && S.def?.(sk))
-      .map((sk) => ({ skill: sk, isSpecial: S.def?.(sk)?.type !== 'basic' }));
-    const jump = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
-    // 讓每門已學技能平均分到點數，但總量受 jump 與技能數控制；到達 goal 即提前停止。
-    const spreadQuota = Math.max(jump, Math.min(allPool.length * jump, jump * 4));
-    for (let i = 0; i < spreadQuota && S.power(p) < goal; i++) {
-      const pick = pickLowest(allPool, goal);
-      if (!pick) break;
-      p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
-      raised.add(pick.skill);
-      if (pick.isSpecial) {
-        for (const c of S.enabledAs?.(p, pick.skill) || []) S.syncPrimary?.(p, c);
-      }
-    }
-
-    // 核心四類：只包含真正決定 skills.power 的基本功＋每類已激發的主力特殊功（最多 4 門）
-    const coreBasicPool = cats.map((cat) => ({ skill: cat, isSpecial: false }));
-    const coreSpecialPool = [];
-    const seenSpecial = new Set();
-    for (const cat of cats) {
-      const specials = S.list(p, cat);
-      if (!specials.length) continue;
-      const top = specials.reduce((a, b) => ((p.skills[b] || 0) >= (p.skills[a] || 0) ? b : a));
-      if (!seenSpecial.has(top)) {
-        seenSpecial.add(top);
-        coreSpecialPool.push({ skill: top, isSpecial: true });
-      }
-    }
-
-    // 階段 1（保底戰力）：若雨露均霑後 S.power(p) 仍未達 goal，再補核心四類（基本功與已激發主力特殊功）到 goal，必要時才放開到 cap
-    const corePool = [...coreBasicPool, ...coreSpecialPool];
-    let guard = 0;
-    const maxSteps = Math.max(2000, corePool.length * (cap + 1));
-    while (S.power(p) < goal && guard++ < maxSteps) {
-      const pick = pickLowest(corePool, goal) || pickLowest(corePool, cap);
-      if (!pick) break;
-      p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
-      raised.add(pick.skill);
-      if (pick.isSpecial) {
-        for (const c of S.enabledAs?.(p, pick.skill) || []) S.syncPrimary?.(p, c);
-      }
-    }
-    return [...raised];
-  },
-
-  // v106：主等級推進後同步拉高丹田基礎上限與氣血／精神／內力差額。
-  // maxNeiliBase 保底 level × 10（對齊 NPC 的丹田基準），仍留空間給打坐把內力練到 forceCap 以上。
-  syncVitalsToLevel(p, level, prevMax = null) {
-    if (!p?.isPlayer) return;
-    const L = Math.max(1, Math.round(Number(level) || 1));
-    const neiliFloor = L * 10;
-    if ((p.maxNeiliBase || 0) < neiliFloor) p.maxNeiliBase = neiliFloor;
-    const afterHp = p.maxHp;
-    const afterJing = p.maxJing;
-    const afterNeili = p.maxNeili;
-    if (prevMax) {
-      if (afterHp > prevMax.hp) p.hp = Math.min(afterHp, p.hp + (afterHp - prevMax.hp));
-      if (afterJing > prevMax.jing) p.jing = Math.min(afterJing, p.jing + (afterJing - prevMax.jing));
-      if (afterNeili > prevMax.neili) p.neili = Math.min(afterNeili, p.neili + (afterNeili - prevMax.neili));
-    } else {
-      p.hp = Math.min(afterHp, Math.max(p.hp, afterHp));
-      p.jing = Math.min(afterJing, Math.max(p.jing, afterJing));
-      p.neili = Math.min(afterNeili, Math.max(p.neili, afterNeili));
-    }
-    try {
-      if (p.fanren?.slots?.some(Boolean)) {
-        this.world?.d?.fanren?.ensure?.(p);
-        this.world?.d?.fanren?.syncPuppetEntities?.(p);
-      }
-      if (p.partner?.roster && Object.keys(p.partner.roster).length) {
-        this.world?.d?.partner?.sync?.(p);
-        this.world?.d?.partner?.syncEntities?.(p);
-      }
-      this.world?.d?.renjie?.checkQuhunPrompt?.(p);
-    } catch { /* 選配 */ }
-  },
-
-  _setLevel(p, level, opts = {}) {
-    const prevMax = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
-    p.level = Math.max(1, Math.round(Number(level) || 1));
-    this._syncRealmFromLevel(p);
-    this.syncExpToLevel(p, p.level);
-    this.syncSkillsToPower(p, p.level);
-    if (!opts.fromBody) {
-      try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch { /* 選配 */ }
-    }
-    this.syncVitalsToLevel(p, p.level, prevMax);
-    return p.level;
-  },
-
-  setLevel(p, n) {
-    const v = Number(n);
-    if (!p || !Number.isFinite(v)) return null;
-    this.ensure(p);
-    return this._setLevel(p, v);
-  },
-
-  _gapLevel(x) {
-    if (typeof x === 'number') return x;
-    if (x?.isPlayer) return this.levelOf(x);
-    if (typeof x?.level === 'number' && Number.isFinite(x.level)) return x.level;
-    const own = Number(x?.level);
-    if (Number.isFinite(own)) return own;
-    if (x?.isPlayer) return this.levelOf(x);
-    const proto = Number(x?.proto?.level);
-    return Number.isFinite(proto) ? proto : 0;
-  },
-
-  smallGapMultiplier(playerOrLevel, enemyOrLevel) {
-    return smallGapMultiplier(this._gapLevel(playerOrLevel), this._gapLevel(enemyOrLevel));
-  },
-
-  _tell(p, text) {
-    p?.tell?.(`${text}\n`);
-  },
-
-  _addBreakthroughBonus(p, overflow) {
-    const add = Math.max(0, Math.round(Number(overflow) || 0)) * 2;
-    p.breakthroughBonus = Math.min(BREAKTHROUGH_BONUS_MAX, Math.max(0, Number(p.breakthroughBonus) || 0) + add);
-    return p.breakthroughBonus;
-  },
-
-  // 戰鬥／直接擊殺後結算：小幅越級經驗（非 combat 時）＋越級平均數跳級（diff>=10、傷害占比>=0.30）。
-  onEnemyDefeated(player, enemy, damageShare = 1, opts = {}) {
-    const p = player;
-    if (!p) return { leaped: false, rawJump: 0, regularExp: 0, multiplier: 1 };
-    if (damageShare && typeof damageShare === 'object') {
-      opts = damageShare;
-      damageShare = opts.share ?? 1;
-    }
-    this.ensure(p);
-    // v117 位面壓制：壓制期間下界擊殺不發放跨階經驗、不觸發越級跳級（任務／掉落／靈寵成長仍照常）。
-    try {
-      const ps = planeSuppressionFor(p);
-      if (ps?.suppressed) {
-        return {
-          leaped: false, rawJump: 0, regularExp: 0, multiplier: 1, target: this.levelOf(p),
-          capped: false, overflow: 0, realmKey: this.realmInfoFor(p, this.levelOf(p)).key,
-          reason: 'plane_suppressed', planeSuppressed: true, plane: ps.plane, effectiveLevel: ps.effectiveLevel,
-        };
-      }
-    } catch { /* 選配 */ }
-    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
-    const playerLevel = Number.isFinite(Number(opts.playerLevel))
-      ? Math.max(1, Math.round(Number(opts.playerLevel)))
-      : this.combatLevelOf(p);
-    const storedLevel = p.level !== null && p.level !== undefined && Number.isFinite(Number(p.level))
-      ? Math.max(1, Math.round(Number(p.level))) : playerLevel;
-    const curLevel = storedLevel;
-    const enemyLevel = Math.max(0, Math.round(Number(enemy?.level ?? enemy?.proto?.level ?? opts.enemyLevel ?? 0)));
-    const diff = enemyLevel - playerLevel;
-    const rawShare = opts.share !== undefined ? opts.share : damageShare;
-    const share = rawShare === undefined || rawShare === null ? 1 : clamp01(rawShare);
-    const multiplier = smallGapMultiplier(playerLevel, enemyLevel);
-    const enemyId = enemy?.protoId || enemy?.id || enemy?.name || 'unknown';
-    let regularExp = 0;
-
-    // Step 1：非 combat 來源才自行加經驗；combat.reward 已處理，不重複加。
-    if (!opts.fromCombat) {
-      const S = this.world?.d?.skills;
-      const cap = S?.cap ? Number(S.cap(p)) : 1;
-      const factor = Math.max(0.1, Math.min(1.5, enemyLevel / Math.max(1, cap || 1)));
-      const rank = enemy?.rank || enemy?.proto?.rank;
-      const rankMul = rank === 'boss' ? 2 : rank === 'elite' ? 1.5 : 1;
-      const summonMul = enemy?.summoned ? 0.3 : 1;
-      regularExp = Math.round((10 + enemyLevel * enemyLevel * 1.5) * factor * share * rankMul * summonMul * multiplier);
-      if (regularExp > 0) p.exp = (Number(p.exp) || 0) + regularExp;
-    }
-
-    const realmInfo = this.realmInfoFor(p, curLevel);
-    const realmKey = realmInfo.key;
-    const claimed = Array.isArray(p.leapfrogClaimed[realmKey]) ? p.leapfrogClaimed[realmKey] : (p.leapfrogClaimed[realmKey] = []);
-    const resultBase = {
-      leaped: false, rawJump: 0, target: curLevel, capped: false, overflow: 0,
-      realmKey, regularExp, multiplier, share, diff, playerLevel, enemyLevel, enemyId,
-    };
-
-    // 情況 B：1–9 級小幅越級，明確提示（3–9 級附加經驗倍率；1–2 級告知未達跳級門檻）。
-    if (diff >= 1 && diff < MIN_LEAPFROG_DIFF) {
-      const multText = multiplier > 1
-        ? `，觸發小幅越級歷練加成（經驗 ×${Number(multiplier.toFixed(2))}）`
-        : '（10 級內小幅越級，不觸發平均數跳級）';
-      this._tell(p, `{HIC}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級）${multText}！{NOR}`);
-      return { ...resultBase, overleveled: true };
-    }
-
-    // Step 2：未達越級門檻 → 不跳級。
-    if (diff < MIN_LEAPFROG_DIFF) return resultBase;
-
-    // 情況 A-1：越級但傷害占比不足 30% → 明確告知原因（僅結算常規經驗）。
-    if (share < MIN_DAMAGE_SHARE) {
-      const pct = Math.round(share * 100);
-      this._tell(p, `【未觸發越級頓悟】你對 ${enemy?.name || '強敵'} 的傷害佔比為 ${pct}%（須達 30% 以上方可觸發等級差距平均數跳級），本次僅結算常規戰鬥經驗。`);
-      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
-      return { ...resultBase, reason: 'low_share', pct };
-    }
-
-    if (claimed.includes(enemyId)) {
-      this._tell(p, `【已領取越級頓悟】你已在「${realmInfo.name}」擊敗過 ${enemy?.name || enemyId}，同一對手每個大境界只觸發一次越級跳級（越級頓悟已認領）；本次僅結算常規戰鬥經驗。`);
-      return { ...resultBase, reason: 'already_claimed', alreadyClaimed: true };
-    }
-    // v116 3 成收斂：越級跳級幅度 = floor((目標等級 - 玩家等級) × 0.30)（不再乘傷害占比；占比僅作門檻）。
-    const rawJump = Math.min(Math.floor(diff * 0.30), this.world?.pureLingjie ? PURE_MAX_LEAPFROG : MAX_LEAPFROG);
-    if (rawJump <= 0) return { ...resultBase, rawJump };
-
-    const cap = realmInfo.cap;
-    const targetRaw = curLevel + rawJump;
-    claimed.push(enemyId);
-    if (targetRaw >= cap) {
-      const overflow = targetRaw - cap;
-      this._setLevel(p, cap);
-      this._addBreakthroughBonus(p, overflow);
-      this.world?.d?.login?.sendVitals?.(p);
-      this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
-      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
-      return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow, expFloor: expForCap(cap, p), exp: p.exp };
-    }
-    if (targetRaw <= curLevel) {
-      this.syncExpToLevel(p, curLevel);
-      this.syncSkillsToPower(p, curLevel);
-      const capAfter = this.world?.d?.skills?.cap?.(p) ?? curLevel;
-      this.world?.d?.login?.sendVitals?.(p);
-      this._tell(p, `{HIY}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），目前進度已達 L${curLevel}（高於本次頓悟目標 L${targetRaw}，技能上限 ${capAfter} 級）！{NOR}`);
-      return { ...resultBase, leaped: false, rawJump, target: curLevel, capped: false, overflow: 0, reason: 'already_higher' };
-    }
-    const addedExp = this.syncExpToLevel(p, targetRaw);
-    const prevMaxVitals = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
-    p.level = targetRaw;
-    this.syncSkillsToPower(p, targetRaw);
-    const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
-    const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
-    p.level = finalLevel;
-    this._syncRealmFromLevel(p);
-    this.syncVitalsToLevel(p, finalLevel, prevMaxVitals);
-    const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
-    this.world?.d?.login?.sendVitals?.(p);
-    this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch { /* 提示為選配 */ }
-    return { ...resultBase, leaped: true, rawJump: finalLevel - playerLevel, target: finalLevel, capped: false, overflow: 0, expFloor: expForCap(finalLevel, p), exp: p.exp };
-  },
-
-  // 百分比推進：當前境界 min..cap 的 span×percent，至少 +1 級；不可跨境界，溢出轉破境契機。
-  advanceRealmPercent(player, percent, opts = {}) {
-    const p = player;
-    if (!p) return { from: 0, to: 0, gain: 0, capped: false, overflow: 0 };
-    this.ensure(p);
-    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
-    const from = this.levelOf(p);
-    const info = this.realmInfoFor(p, from);
-    const span = info.cap - info.min;
-    const pct = Math.max(0, Math.min(0.5, Number(percent) || 0));
-    const gain = Math.max(1, Math.round(span * pct));
-    const raw = from + gain;
-    if (raw >= info.cap) {
-      const overflow = raw - info.cap;
-      this._setLevel(p, info.cap);
-      this._addBreakthroughBonus(p, overflow);
-      this.world?.d?.login?.sendVitals?.(p);
-      this._tell(p, `【大境界瓶頸鎖頂】你已達「${info.name}」大圓滿（L${info.cap}），溢出的越級頓悟已轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！`);
-      return { from, to: info.cap, gain, capped: true, overflow, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
-    }
-    this._setLevel(p, raw);
-    this.world?.d?.login?.sendVitals?.(p);
-    this._tell(p, `你於「${info.name}」更進一步（L${from} → L${raw}，+${gain} 級）。`);
-    return { from, to: raw, gain, capped: false, overflow: 0, realmKey: info.key, percent: pct, ...(opts.source ? { source: opts.source } : {}) };
-  },
-
-  // 完成人界大主線的百分比推進（只對已啟用 level 的玩家生效）。
-  onStoryComplete(p, storyId) {
-    this.ensure(p);
-    const pct = MILESTONES[storyId];
-    if (!Number.isFinite(pct)) return { skipped: true, reason: 'not-milestone', storyId };
-    if (!this.isActive(p)) return { skipped: true, reason: 'inactive', storyId };
-    const res = this.advanceRealmPercent(p, pct, { source: 'story', storyId });
-    return { ...res, storyId, milestone: pct };
-  },
-
-  _pillPercent(itemIdOrName) {
-    if (itemIdOrName === undefined || itemIdOrName === null) return null;
-    const raw = String(itemIdOrName).trim();
-    if (Object.prototype.hasOwnProperty.call(PILL_PROGRESS, raw)) return PILL_PROGRESS[raw];
-    const bare = raw.includes('/') ? raw.slice(raw.lastIndexOf('/') + 1) : raw;
-    if (Object.prototype.hasOwnProperty.call(PILL_PROGRESS, bare)) return PILL_PROGRESS[bare];
-    for (const [k, v] of Object.entries(PILL_PROGRESS)) {
-      if (k.includes('/')) continue;
-      if (raw.includes(k) || bare.includes(k)) return v;
-    }
-    return null;
-  },
-
-  // 回傳 null＝可服用；字串＝不能服用的原因（呼叫端不得扣丹藥）。
-  pillBlock(p, itemIdOrName) {
-    const rule = this.world?.pureLingjie ? pillRuleFor(itemIdOrName) : null;
-    if (!rule) return null;
-    const stage = realmStageOfLevel(this.levelOf(p));
-    const want = UNIFIED_REALM_STAGES.find((s) => s.id === rule.realm);
-    if (stage.index > want.index) return `藥力已不足以助你：${rule.name}只對${want.name}期修士有效。`;
-    if (stage.index < want.index) return `以你目前的修為還承受不住${rule.name}的藥力，到${want.name}期才能服用。`;
-    if ((Number(p.pillUse?.[rule.realm]) || 0) >= PILLS_PER_REALM) return `${rule.name}在${want.name}期已服滿 ${PILLS_PER_REALM} 顆，藥力積蓄難化。`;
-    return null;
-  },
-
-  // 修為累積：滿 100% 升一級；到達鎖頂即停止，提示破境。回傳實際升級數。
-  gainCultivation(p, pct, { quiet = false } = {}) {
-    if (!this.world?.pureLingjie || !p?.isPlayer || !(pct > 0)) return 0;
-    this.ensure(p);
-    const from = this.levelOf(p);
-    const cap = this.realmInfoFor(p, from).cap;
-    if (from >= cap) {
-      p.cultivation = 0;
-      p.capNotice ||= {};
-      if (!p.capNotice[cap]) {
-        p.capNotice[cap] = true;
-        this._tell(p, `{HIY}修為已達鎖頂（L${cap}），需破境才能再進。輸入 realm 查看破境條件。{NOR}`);
-      }
-      return 0;
-    }
-    let total = (Number(p.cultivation) || 0) + pct;
-    let level = from;
-    while (total >= 100 && level < cap) {
-      total -= 100;
-      level++;
-    }
-    p.cultivation = level >= cap ? 0 : total;
-    if (level > from) {
-      this._setLevel(p, level);
-      this._tell(p, `{HIG}修為精進！L${from} → L${level}${level >= cap ? '（已達鎖頂，需破境）' : ''}{NOR}`);
-      try { this.world.d.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
-    } else if (!quiet) this._tell(p, `{CYN}修為 ${Math.floor(p.cultivation)}%{NOR}`);
-    this.world.d.login?.sendVitals?.(p);
-    return level - from;
-  },
-
-  // 直接給 n 級（劇情獎勵等）：不越過本境界鎖頂，溢出轉為破境底蘊。
-  advanceLevels(p, n) {
-    this.ensure(p);
-    const from = this.levelOf(p);
-    const cap = this.realmInfoFor(p, from).cap;
-    const raw = from + Math.max(0, Math.round(Number(n) || 0));
-    const to = Math.min(cap, raw);
-    if (to > from) this._setLevel(p, to);
-    if (raw > cap) this._addBreakthroughBonus(p, raw - cap);
-    this.world?.d?.login?.sendVitals?.(p);
-    return { from, to: Math.max(from, to), overflow: Math.max(0, raw - cap) };
-  },
-
-  onPill(p, itemIdOrName) {
-    this.ensure(p);
-    const rule = this.world?.pureLingjie ? pillRuleFor(itemIdOrName) : null;
-    if (rule && this.pillBlock(p, itemIdOrName)) return { skipped: true, reason: 'wrong-realm', item: itemIdOrName };
-    const pct = rule ? rule.pct : this._pillPercent(itemIdOrName);
-    if (pct === null) return { skipped: true, reason: 'unknown-pill', item: itemIdOrName };
-    if (!this.isActive(p)) return { skipped: true, reason: 'inactive', item: itemIdOrName, percent: pct };
-    if (rule) {
-      p.pillUse ||= {};
-      p.pillUse[rule.realm] = (Number(p.pillUse[rule.realm]) || 0) + 1;
-    }
-    const res = this.advanceRealmPercent(p, pct, { source: 'pill', item: itemIdOrName });
-    return { ...res, percent: pct, item: itemIdOrName };
-  },
-
-  // 破境成功「靈氣灌體」：+5 級緩衝，但不跨當前境界 cap；預設玩家沒有 p.level 時完全不動。
-  onRealmBreakthrough(p, fromLevel, toLevel) {
-    if (!p) return { skipped: true };
-    this.ensure(p);
-    const tracked = p.level !== null && p.level !== undefined && Number.isFinite(Number(p.level));
-    if (!tracked && !Number.isFinite(Number(toLevel))) return { skipped: true, reason: 'inactive' };
-    const before = this.levelOf(p);
-    const newLevel = Number.isFinite(Number(toLevel)) ? Math.round(Number(toLevel)) : before;
-    const cap = this.realmInfoFor(p, newLevel).cap;
-    const target = Math.min(cap, newLevel + BREAKTHROUGH_BUFFER);
-    this._setLevel(p, target);
-    const from = Number.isFinite(Number(fromLevel)) ? Number(fromLevel) : before;
-    const buffer = target - newLevel;
-    if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！境界穩固（L${from} → L${target}，+${buffer} 級緩衝）。`);
-    return { from, to: target, buffer, newLevel, cap };
-  },
-
-  onBreakthrough(p) {
-    if (!p) return { skipped: true };
-    this.ensure(p);
-    if (p.level === null || p.level === undefined || !Number.isFinite(Number(p.level))) return { skipped: true, reason: 'inactive' };
-    const before = this.levelOf(p);
-    const cap = this.realmInfoFor(p, before).cap;
-    const target = Math.min(cap, before + BREAKTHROUGH_BUFFER);
-    this._setLevel(p, target);
-    const buffer = target - before;
-    if (buffer > 0) this._tell(p, `破境成功，靈氣灌體！（L${before} → L${target}，+${buffer} 級緩衝）`);
-    return { from: before, to: target, buffer, cap };
-  },
-
-  // 顯示：經驗進度、越級規則與本境界已認領名單（破境條件與執行改由 realm／breakthrough 專責）。
-  statusText(p) {
-    this.ensure(p);
-    const L = this.levelOf(p);
-    const info = this.realmInfoFor(p, L);
-    const active = this.isActive(p);
-    let o = `◎ 境界進度（${active ? '已啟用 p.level' : '未啟用（以戰力估算）'}）◎\n`;
-    o += `  等級：${L}｜境界：${info.name}（L${info.min}–L${info.cap}）\n`;
-    o += `  當前等級上限：L${info.cap}｜技能上限：${this.world?.d?.skills?.cap?.(p) ?? '—'} 級\n`;
-    o += `  破境契機（越級溢出累積）：${Number(p.breakthroughBonus) || 0}/${BREAKTHROUGH_BONUS_MAX}（突破成功率 +${Number(p.breakthroughBonus) || 0}%）\n`;
-    const claims = p.leapfrogClaimed || {};
-    const entries = Object.entries(claims).filter(([, v]) => Array.isArray(v) && v.length);
-    if (entries.length) {
-      o += '  已認領越級跳級（本境界同目標只跳一次）：\n';
-      for (const [k, list] of entries) {
-        const name = (UNIFIED_REALM_STAGES.find((r) => r.id === k) || REALM_CAPS.find((r) => r.key === k) || {}).name || k;
-        o += `    ${name}：${list.join('、')}\n`;
-      }
-    } else o += '  已認領越級跳級：尚無\n';
-    o += '  越級規則：越級差 ≥10、傷害占比 ≥30%、跳級幅度為等級差距 3 成（無條件捨去，單次最多 +60 級）；達當前鎖頂即停，溢出轉破境底蘊。\n';
-    o += '  （破境條件與執行請輸入 realm／breakthrough；本指令只管經驗進度與越級名單）\n';
-    return o;
-  },
-};
-
-Object.defineProperty(__exports, "REALM_CAPS", { enumerable: true, get: () => REALM_CAPS });
-Object.defineProperty(__exports, "REALM_BRACKETS", { enumerable: true, get: () => REALM_BRACKETS });
-Object.defineProperty(__exports, "LINGJIE_REALM_CAPS", { enumerable: true, get: () => LINGJIE_REALM_CAPS });
-Object.defineProperty(__exports, "LINGJIE_ACTIVE_CAPS", { enumerable: true, get: () => LINGJIE_ACTIVE_CAPS });
-Object.defineProperty(__exports, "IMMORTAL_REALM_CAPS", { enumerable: true, get: () => IMMORTAL_REALM_CAPS });
-Object.defineProperty(__exports, "REALM_CAPS_FULL", { enumerable: true, get: () => REALM_CAPS_FULL });
-Object.defineProperty(__exports, "MAX_LEAPFROG", { enumerable: true, get: () => MAX_LEAPFROG });
-Object.defineProperty(__exports, "PURE_MAX_LEAPFROG", { enumerable: true, get: () => PURE_MAX_LEAPFROG });
-Object.defineProperty(__exports, "KILLS_PER_LEVEL", { enumerable: true, get: () => KILLS_PER_LEVEL });
-Object.defineProperty(__exports, "CULTIVATION_RATE", { enumerable: true, get: () => CULTIVATION_RATE });
-Object.defineProperty(__exports, "killCultivation", { enumerable: true, get: () => killCultivation });
-Object.defineProperty(__exports, "MIN_LEAPFROG_DIFF", { enumerable: true, get: () => MIN_LEAPFROG_DIFF });
-Object.defineProperty(__exports, "MIN_DAMAGE_SHARE", { enumerable: true, get: () => MIN_DAMAGE_SHARE });
-Object.defineProperty(__exports, "BREAKTHROUGH_BUFFER", { enumerable: true, get: () => BREAKTHROUGH_BUFFER });
-Object.defineProperty(__exports, "BREAKTHROUGH_BONUS_MAX", { enumerable: true, get: () => BREAKTHROUGH_BONUS_MAX });
-Object.defineProperty(__exports, "expForCap", { enumerable: true, get: () => expForCap });
-Object.defineProperty(__exports, "expForLevel", { enumerable: true, get: () => expForLevel });
-Object.defineProperty(__exports, "MILESTONES", { enumerable: true, get: () => MILESTONES });
-Object.defineProperty(__exports, "PILL_PROGRESS", { enumerable: true, get: () => PILL_PROGRESS });
-Object.defineProperty(__exports, "PILL_RULES", { enumerable: true, get: () => PILL_RULES });
-Object.defineProperty(__exports, "PILLS_PER_REALM", { enumerable: true, get: () => PILLS_PER_REALM });
-Object.defineProperty(__exports, "pillRuleFor", { enumerable: true, get: () => pillRuleFor });
-Object.defineProperty(__exports, "getRealmInfo", { enumerable: true, get: () => getRealmInfo });
-Object.defineProperty(__exports, "getFullRealmInfo", { enumerable: true, get: () => getFullRealmInfo });
-Object.defineProperty(__exports, "getLingjieRealmInfo", { enumerable: true, get: () => getLingjieRealmInfo });
-Object.defineProperty(__exports, "getLingJieRealmInfo", { enumerable: true, get: () => getLingJieRealmInfo });
-Object.defineProperty(__exports, "getRealmKey", { enumerable: true, get: () => getRealmKey });
-Object.defineProperty(__exports, "getCurrentRealmCap", { enumerable: true, get: () => getCurrentRealmCap });
-Object.defineProperty(__exports, "clamp01", { enumerable: true, get: () => clamp01 });
-Object.defineProperty(__exports, "_gapLevel", { enumerable: true, get: () => _gapLevel });
-Object.defineProperty(__exports, "smallGapMultiplier", { enumerable: true, get: () => smallGapMultiplier });
-};
 __defs["core/content/awe-shock.js"] = function (__exports, __require) {
 const AWE_SHOCK_TYPE = 'awe_shock';
 const AWE_SHOCK_ROUNDS = Object.freeze({
@@ -51480,8 +51538,9 @@ __exports.default = {
         out += `（${target.weapon ? '武器' : `防具，穿在${SLOT_NAMES[target.armor.slot]}`}：${I.stats(target)}）\n`;
         const label = I.reqLabel(target);
         if (label) out += `${I.canEquip(me, target) ? '{HIR}' : '{GRN}'}${I.reqLevel(target) ? label : `需要${label.slice(1)}境界`}才能使用。{NOR}\n`;
-        if (target.plus) out += `{HIC}強化 +${target.plus}：${I.plusText(target)}（每級武器傷害 +6%、防具護甲 +1，最多 +10）{NOR}\n`;
-        if (target.env === me && I.smithIn(me.room()) && (target.plus || 0) < 10) {
+        if (target.plus && !w.pureLingjie) out += `{HIC}強化 +${target.plus}：${I.plusText(target)}（每級武器傷害 +6%、防具護甲 +1，最多 +10）{NOR}\n`;
+        if (w.pureLingjie) { /* D-02：單機版沒有強化 */ }
+        else if (target.env === me && I.smithIn(me.room()) && (target.plus || 0) < 10) {
           const c = I.enhanceCost(target);
           out += `{CYN}在這裡強化到 +${(target.plus || 0) + 1}：${I.plusPreview(target, (target.plus || 0) + 1)}；要 ${c.gold} 靈石${c.crystals ? `＋靈汐晶 ${c.crystals} 塊` : ''}，成功率 ${Math.round(c.chance * 100)}%（enhance）{NOR}\n`;
         } else if ((target.plus || 0) < 10) out += '{CYN}可以到鐵匠那裡強化（help enhance）。{NOR}\n';
@@ -55529,7 +55588,7 @@ __exports.default = {
   areas(me) {
     const w = this.world;
     if (w.pureLingjie) {
-      let o = '{HIC}◎ 靈界區域一覽 ◎{NOR}（八大板塊，以傳送陣互通）\n';
+      let o = '{HIC}◎ 靈界區域一覽 ◎{NOR}（各板塊以傳送陣互通）\n';
       for (const z of w.zones.values()) {
         const area = (w.legacyAtlasAreas || []).find((a) => a.zone === z.id);
         o += `  ${pad(z.name, 28)}${pad(z.rooms?.length ? `${z.rooms.length} 間` : '', 8)}${area?.levels || ''}\n`;
@@ -59393,7 +59452,7 @@ const HINTS = {
 
 // 純靈界獨立版的系統總覽與下一步：只含靈界修仙實際可用的玩法，不列任何 LEGACY 舊系統。
 const PURE_LINGJIE_FEATURES = Object.freeze([
-  { id: 'lingjie-cultivate', name: '打坐・淬體・破境', min: 1, command: 'dazuo／temper／breakthrough／realm', where: '八大板塊任一靈氣充盈處', desc: '打坐累積內力與修為，淬體強化法體；修為達門檻後可破境，法體境界與等級同步成長。' },
+  { id: 'lingjie-cultivate', name: '打坐・淬體・破境', min: 1, command: 'dazuo／temper／breakthrough／realm', where: '靈界任一靈氣充盈處', desc: '打坐累積內力與修為，淬體強化法體；修為達門檻後可破境，法體境界與等級同步成長。' },
   { id: 'lingjie-sect', name: '師門拜師與師門任務', min: 1, command: 'bai〈師尊〉／ask 師父 about 任務／contribute', where: '靈界 22 大勢力駐地', desc: '每位師尊可傳本門內功、武功與絕招；同一世界最多拜入四門。師門任務可多派並行，完成可累積貢獻與師門資源。' },
   { id: 'lingjie-story', name: '靈界六章主線', min: 1, command: 'quest／stories／travel quest', where: '風元大陸至魔界聖域', desc: '由第零章邊陲凡途開始，依序走過天淵、血天蠻荒、魔劫與風元血祭；quest 可看目前章節、進度與去處。' },
   { id: 'lingjie-body', name: '法體雙修與本命法寶', min: 1, command: 'fabao／fabao equip／fabao natal／body', where: '任何地方，戰鬥中自動生效', desc: '法修與體修相輔相成；煉製法寶可入輪盤，達結丹、元嬰、化神可同時御使更多法寶，還能溫養本命法寶。' },
@@ -59492,7 +59551,7 @@ Object.assign(HINTS, {
   xiuxian_fabao: "修仙法寶不佔手腳兵器槽！請輸入 fabao equip 放入 6 格輪盤，戰鬥中每回合享有免費神識御寶副動作；達結丹／元嬰／化神可同時御使 1／2／3 件法寶。",
   xiuxian_deploy: "身外化身與傀儡共用 3 個獨立實體槽（嚴禁重複部署相同單位；五子同心魔以魔匣／魔幡操縱，佔 1 槽，於回合中自行施展五魔合擊）；輸入 deploy 1 天煞魔屍 即可於戰鬥中自動協戰。",
   xiuxian_pet: "神識海可常駐寄宿 2 位輔助殘靈／器靈（純被動、不受傷害），輸入 spirit bind 1 養魂木殘靈 立即生效。",
-  xiuxian_realm: "越級單挑擊殺高出 10 級以上強敵，將依等級差距平均數直接跳級！觸及境界鎖頂（458／665／986）時，輸入 realm 查看破境任務與丹藥需求。",
+  xiuxian_realm: "越級單挑擊殺高出 10 級以上強敵可直接跳級（規則見 realm）！觸及境界鎖頂（458／665／986）時，輸入 realm 查看破境任務與丹藥需求。",
   xiuxian_ascend: "你已具備偷渡靈界資格！輸入 ascend check 確認所有可攜帶的修真資產，並輸入 ascend export 產出飛昇玉簡供獨立靈界續作匯入。",
 });
 
@@ -59586,7 +59645,7 @@ __exports.default = {
     } else {
       const avail = (w.d.story?.available?.(p, true) || []).find(({ line, locked }) => !locked && !(p.quests.linesDone || []).includes(line.id) && !p.quests.lines?.[line.id]);
       if (avail) tips.push(`① 靈界主線下一章《${avail.line.title}》：${w.d.story.startHint(avail.line)}（quest 看六章總覽）`);
-      else tips.push('① 靈界六章主線已走完：可探索八大板塊、挑戰真靈與魔界終局（stories 可重看各大主線）。');
+      else tips.push('① 靈界六章主線已走完：可探索靈界各大板塊、挑戰真靈與魔界終局（stories 可重看各大主線）。');
     }
     const spots = w.d.service?.huntSpots?.(p, 1) || [];
     const spot = spots[0];
@@ -59961,7 +60020,7 @@ __exports.default = {
     const sectLines = RENJIE_SECTS.map((s) => `  ・${s.name}（${s.id}）掌門 ${s.leader}｜${s.region}`).join('\n');
     const mainLines = RENJIE_MAINLINE.map((c) => `  ${renjieChapterTitle(c)}（${c.levels}）：${c.hint || c.desc}`).join('\n');
     return `{HIY}◎ 《凡人修仙傳・人界篇》人界 13 區 26 派・六章主線 ◎{NOR}
-【疆域】13 大板塊 ${RENJIE_REGION_ROOM_TOTAL} 房（2D 羅盤）：
+【疆域】13 大板塊 {STAT:rj_rooms} 房（2D 羅盤）：
 ${zoneLines}
 【師門】人界 26 派（同一世界最多可拜入 ${RENJIE_SECT_SLOTS} 門；靈界 ${LINGJIE_SECT_SLOTS} 門、仙界 ${XIANJIE_SECT_SLOTS} 門，三界合計最多 ${SANJIE_TOTAL_SECT_SLOTS} 門）：
 ${sectLines}
@@ -59982,7 +60041,7 @@ ${mainLines}
     }).join('\n');
     const 舊靈械Lines = MINGHAN_EVENTS.map((e) => `  Event 0${e.no}《${e.name}》（${e.levels}）`).join('\n');
     return `{HIY}◎ 《凡人修仙傳・仙界篇》仙界 16 區 17 勢力・無常盟・前期六章與三大劇情 ◎{NOR}
-【疆域】16 大仙界板塊 ${XIANJIE_ROOM_TOTAL} 房（中土為心、六環繞仙域、五外域秘境、天庭終局）：
+【疆域】16 大仙界板塊 {STAT:xj_rooms} 房（中土為心、六環繞仙域、五外域秘境、天庭終局）：
 ${regionLines}
 【師門】仙界 ${XIANJIE_SECT_COUNT} 勢力（同一世界最多可拜 ${XIANJIE_SECT_SLOTS} 門；無常盟 xian-wuchang 可持面具兼修）：
 ${sectLines}
@@ -61963,7 +62022,7 @@ const LINGJIE_STAGES = Object.freeze([
     '主線第四章《魔劫降臨》與第五章《風元血祭》直指魔界三大始祖與魔王馬良；請備齊辟邪神雷、四寶連攜、驚蟄十二變與梵聖涅槃三變。',
     '青元宮、涅槃聖祖宮與聯軍補給營是最後整備據點；出戰前可向韓立、蟹道人、火鬍子、魔光請教備戰。',
     '打坐與淬體仍不可荒廢；靈潮湧動時效率更高，突破至大乘圓滿後可挑戰風元血祭祭壇。',
-    '主線全部完成後可繼續探索八大板塊、挑戰真靈與魔界深處，或回顧 stories 重看六章。',
+    '主線全部完成後可繼續探索靈界各大板塊、挑戰真靈與魔界深處，或回顧 stories 重看六章。',
   ] },
 ]);
 
@@ -63305,7 +63364,7 @@ __exports.default = {
   familyHowTo(p) {
     const w = this.world;
     if (w?.pureLingjie) {
-      return `拜師：靈界 22 大勢力分布八大板塊，同一世界最多可同時拜入 ${SECT_TOTAL_SLOTS - 13} 門師門（合計最多 ${SECT_TOTAL_SLOTS} 門）。輸入 sect 或 help family 查各派師父、位置與傳授武功；到師父面前 bai 〈師父〉 入門，ask 師父 about 任務 接師門任務。想換師門可先 betray〈門派名〉yes，已學武功與絕招保留。`;
+      return `拜師：靈界各勢力分布各大板塊，同一世界最多可同時拜入 ${SECT_TOTAL_SLOTS - 13} 門師門（合計最多 ${SECT_TOTAL_SLOTS} 門）。輸入 sect 或 help family 查各派師父、位置與傳授武功；到師父面前 bai 〈師父〉 入門，ask 師父 about 任務 接師門任務。想換師門可先 betray〈門派名〉yes，已學武功與絕招保留。`;
     }
     const groups = new Map();
     for (const f of Object.values(FAMILIES)) {
@@ -63414,7 +63473,7 @@ __exports.default = {
         case '舊靈械kill':
           return this.killHint(p, goal.target);
         case 'world':
-          return [(w.d.service?.worldHint?.(p) || '靈界八大板塊以傳送陣互通；travel 可前往各地').trim()];
+          return [(w.d.service?.worldHint?.(p) || '靈界各板塊以傳送陣互通；travel 可前往各地').trim()];
         case 'lines':
           return ['靈界六章主線請輸入 quest 或 stories 查看；向各章關鍵人物打聽劇情。', (w.d.service?.worldHint?.(p) || '依主線提示前往各大陸傳送陣').trim()];
         case 'legacyCompanion':
@@ -67915,7 +67974,8 @@ __exports.default = {
       const meta = R.zones();
       const quota = meta.reduce((n, m) => n + Number(R.quota(m, w) || 0), 0);
       const mounted = this.realmRooms(key).length;
-      lines.push(`${R.label}｜${meta.length} 大板塊／${quota} 房（實際掛載 ${mounted} 房）｜${R.scale}｜${realmSizeText(w, key)}`);
+      // D-01：已掛載就只寫實際房數；未掛載才用設計配額。
+      lines.push(`${R.label}｜${meta.length} 大板塊／${mounted || quota} 房｜${R.scale}｜${realmSizeText(w, key)}`);
       lines.push(`  格局：${R.view}`);
       for (const m of meta) {
         const c = R.coord(m);
@@ -67934,7 +67994,7 @@ __exports.default = {
     const meta = R.zones();
     const anyMounted = meta.some((m) => w?.zones?.has(m.zone));
     const lines = [`══════ 三界星圖・${R.label}（${R.scale}）══════`];
-    lines.push(`  ${meta.length} 大板塊／${meta.reduce((n, m) => n + Number(R.quota(m, w) || 0), 0)} 房｜${realmSizeText(w, key)}${anyMounted ? '' : '｜（尚未掛載此界）'}`);
+    lines.push(`  ${meta.length} 大板塊／${this.realmRooms(key).length || meta.reduce((n, m) => n + Number(R.quota(m, w) || 0), 0)} 房｜${realmSizeText(w, key)}${anyMounted ? '' : '｜（尚未掛載此界）'}`);
     for (const m of meta) {
       const z = w?.zones?.get(m.zone);
       const c = R.coord(m);
@@ -84009,6 +84069,7 @@ __exports.default = [
 };
 __defs["core/commands/leveling.js"] = function (__exports, __require) {
 // 境界進度指令（v99）：查看越級跳級／破境契機／大境界上限；leveling set N 供測試與除錯設定 p.level。
+const { leapfrogRuleText } = __require("core/daemons/leveling.js");
 const { fanrenStageOf } = __require("core/fanren-realms.js");
 
 __exports.default = [
@@ -84094,7 +84155,7 @@ __exports.default = [
         lines.push(`  破境條件：${cond}。`);
         lines.push(`  破境提示：達 L${info.cap} 後輸入 breakthrough。`);
       }
-      lines.push('  越級：單挑高出 ≥10 級且傷害占比 ≥30% 可跳級（ΔL=min(floor((Lm-Lp)/2×k),60)）；達當前鎖頂即停，溢出轉破境底蘊。');
+      lines.push(`  越級：${leapfrogRuleText(w.pureLingjie)}；達當前鎖頂即停，溢出轉破境底蘊。`);
       lines.push('  查看靈氣界：realm aura｜進度：leveling｜完整玩法：guide realm／guide aura。');
       return me.tell(lines.join('\n') + '\n');
     },

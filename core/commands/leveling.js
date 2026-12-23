@@ -1,4 +1,5 @@
 // 境界進度指令（v99）：查看越級跳級／破境契機／大境界上限；leveling set N 供測試與除錯設定 p.level。
+import { leapfrogRuleText } from '../daemons/leveling.js';
 import { fanrenStageOf } from '../fanren-realms.js';
 
 export default [
@@ -84,7 +85,7 @@ export default [
         lines.push(`  破境條件：${cond}。`);
         lines.push(`  破境提示：達 L${info.cap} 後輸入 breakthrough。`);
       }
-      lines.push('  越級：單挑高出 ≥10 級且傷害占比 ≥30% 可跳級（ΔL=min(floor((Lm-Lp)/2×k),60)）；達當前鎖頂即停，溢出轉破境底蘊。');
+      lines.push(`  越級：${leapfrogRuleText(w.pureLingjie)}；達當前鎖頂即停，溢出轉破境底蘊。`);
       lines.push('  查看靈氣界：realm aura｜進度：leveling｜完整玩法：guide realm／guide aura。');
       return me.tell(lines.join('\n') + '\n');
     },

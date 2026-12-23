@@ -323,6 +323,6 @@ test('v120 太歲仙府：照骨真人→鬼木×陰栝×陰墟（精炎童子 1
   assert.match(out, /太歲寶庫 ✔/);
   assert.match(out, /✔ 太歲仙府 4/);
   out = strip(await c.cmd('lingjie xianjie'));
-  assert.match(out, /仙界十六大板塊 373 房/);
+  assert.match(out, /仙界 16 大板塊 459 房/);
   assert.match(out, /仙界三大劇情：修羅城 0\/4｜金源仙宮 0\/5（jinyuan_intact）｜太歲仙府 4\/4/);
 });

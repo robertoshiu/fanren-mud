@@ -276,7 +276,7 @@ test('v114 仙界指令與 deploy 延伸：lingjie xianjie、魔光／六翼霜�
   w.d.lingjie.syncXianjie(p);
   let out = strip(await c.cmd('lingjie xianjie'));
   assert.match(out, /仙界篇/);
-  assert.match(out, /373 房/);
+  assert.match(out, /459 房/); // D-01：數字由世界實際內容算出
   assert.match(out, /17 勢力/);
   out = strip(await c.cmd('lingjie xianjie law 空間'));
   assert.match(out, /空間法則/);

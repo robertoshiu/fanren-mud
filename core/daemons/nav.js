@@ -554,7 +554,7 @@ export default {
   areas(me) {
     const w = this.world;
     if (w.pureLingjie) {
-      let o = '{HIC}◎ 靈界區域一覽 ◎{NOR}（八大板塊，以傳送陣互通）\n';
+      let o = '{HIC}◎ 靈界區域一覽 ◎{NOR}（各板塊以傳送陣互通）\n';
       for (const z of w.zones.values()) {
         const area = (w.legacyAtlasAreas || []).find((a) => a.zone === z.id);
         o += `  ${pad(z.name, 28)}${pad(z.rooms?.length ? `${z.rooms.length} 間` : '', 8)}${area?.levels || ''}\n`;

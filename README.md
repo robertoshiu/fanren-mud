@@ -1,4 +1,4 @@
-# 凡人修仙傳・靈界篇（fanren-mud）v2.5 原味精純版
+# 凡人修仙傳・三界星圖（fanren-mud）
 
 [![部署純靈界 fanren-mud 到 GitHub Pages](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml/badge.svg)](https://github.com/robertoshiu/fanren-mud/actions/workflows/pages.yml)
 
@@ -8,7 +8,13 @@
 
 **直接開啟純靈界單檔：** <https://robertoshiu.github.io/fanren-mud/fanren-mud.html>
 
-以 [fss-mud](https://github.com/robertoshiu/fss-mud) 的零相依引擎為基礎獨立發展的純血修仙文字 MUD：**8 大板塊・168 房・22 可加入門派・99 名全等級模擬玩家・法體雙修・6 大原作主線・L1 凡人～L2026 大乘圓滿**，並以純資料預留仙界 L2027–L4599。
+以 [fss-mud](https://github.com/robertoshiu/fss-mud) 的零相依引擎為基礎獨立發展的純血修仙文字 MUD，可走訪人界、靈界、仙界三個位面。
+
+<!-- stats:start -->
+現況：三界 43 區 1115 房（人界 13 區 287 房／靈界 14 區 369 房／仙界 16 區 459 房）、111 個師門（人 34／靈 38／仙 39）、624 位模擬修士。
+<!-- stats:end -->
+
+下列各版本紀錄中的數字是該版本當時的內容。
 
 > 本作是《凡人修仙傳》同人 MUD 練習作品；原作人物、地名與專有名詞屬原作所有。描述、對白、詩號以原作設定為本重寫，不整段轉錄長篇原文。
 
@@ -235,7 +241,7 @@ v2.4 的目標是讓純靈界單機版不再只是「舊引擎換皮」：所有
 ```powershell
 npm start                       # Web 終端 http://localhost:8080/、Telnet 127.0.0.1:4000
 npm run build                   # 只重新打包獨立的 dist/fanren-mud.html；原版 fss-mud.html 不觸碰
-npm test                        # 全部 708 項測試
+npm test                        # 全部測試
 node --test tests/lingjie-v21.test.js   # v2.1 專項：世界／門派／法體／生存／六主線
 node --test tests/lingjie-v22.test.js   # v2.2 專項：2D／垂直地理、總覽 payload、reset 兩段流程與 UI 產物
 node --test tests/v103-upstream-fixes.test.js tests/v103-sect.test.js tests/v103-questfix.test.js   # v2.3：上游越級／顯示／師門／劇情物修正
@@ -272,7 +278,7 @@ node --test tests/v105-arts-purity.test.js   # v2.5：獨立靈界武功表、�
 
 ## 測試與開發
 
-- `npm test`：**708 項全部通過**（既有相容回歸＋靈界 v1、v102 修補＋v2.1 六項＋v2.2 五項＋v2.3 十七項＋v2.4 九項＋v2.5 六項原味武功回歸與更新後的獨立純靈界套件）。
+- `npm test`：全部通過（既有相容回歸＋靈界 v1、v102 修補＋v2.1 六項＋v2.2 五項＋v2.3 十七項＋v2.4 九項＋v2.5 六項原味武功回歸與更新後的獨立純靈界套件）。
 - `tests/v104-purity.test.js`：入口白名單（27 daemon／10 組指令，舊 daemon 與指令含別名全不存在）、八板塊與第零～第五章 UI／日誌、LINGJIE_STAGES 與靈石收支／打工／休息、靈潮 60 分週期／10 分持續／+30% 打坐與淬體、8 張靈界懸賞與青冥衛通緝／劇情文案、guide／require 全提示、體修共鳴 HUD／vitals、dist 禁詞與舊模組零嵌入。
 - `tests/v105-arts-purity.test.js`：獨立 `lingjie-arts.js` 68 門藝術／44 位 NPC arts／22 派歸屬與擁有者表；青元三術、太一純陽訣、元磁神光等跨族禁用；217 位靈界 NPC／99 模擬玩家／師尊 runtime 藝術一致；元磁神光五行靈根／元磁玉簡／飛昇繼承三路徑與 study 防繞過；五子同心魔不在技能表與門派 arts、煉魔圖譜無 book.skill、魔匣魔幡、自動五魔合擊、替劫分擔；共享＋靈界人界相容；dist 新藝術入包、無人界武功表與舊藝術殘留。
 - `tests/v103-upstream-fixes.test.js`：越級戰前快照、cap 超前仍正確跳級、reward 不灌水、1–9 級小幅越級提示、重複認領、方案 A score／realm／hp／vitals 一致、breakthrough 門檻與 entryLevel、舊存檔登入補武功不降階、純靈界 L1→L15 武功同步與 L987 化神初期 HUD、師門分頁／搜尋／masterNames／dist 標記。

@@ -164,3 +164,18 @@ test('§7 新手只照「現在就做」行動：30 分鐘內拜師、學到招�
     Date.now = realNow;
   }
 });
+
+test('D-01 README、package.json、登入頁的數字與世界內容一致', async () => {
+  const { staleFiles } = await import('../../tools/stats.mjs');
+  assert.deepEqual(await staleFiles(), [], '請執行 node tools/stats.mjs');
+});
+
+test('D-01／D-03 說明文字不寫死數字：help 與 realm 由內容產生', async () => {
+  const w = makeWorld(PURE);
+  const c = await newChar(w, 'vstat', '查數客', '20 20 20 20', '3');
+  const help = strip(await c.cmd('help'));
+  assert.match(help, /\d{3} 房 14 板塊/);
+  assert.doesNotMatch(help, /168 房|STAT/);
+  assert.match(strip(await c.cmd('help lingjie')), /369 房/);
+  assert.match(strip(await c.cmd('realm')), /等級差 × 0\.3/);
+});
