@@ -52,7 +52,7 @@ import { installV139Sects } from './content/sanjie-v139-sects.js';
 import { applySanjieV141, setStock } from './content/sanjie-v141-shops.js';
 import { normalizeNpcDialogue } from './content/npc-dialogue.js';
 import { applySanjiePetSources } from './content/sanjie-pet-sources.js';
-import { applySanjieProse } from './content/sanjie-prose.js';
+import { applySanjieProse, applyNpcProse } from './content/sanjie-prose.js';
 import { applySanjieGates } from './content/sanjie-gates.js';
 import { applySanjiePractice } from './content/sanjie-practice.js';
 import { applySanjiePrices } from './content/sanjie-economy.js';
@@ -162,7 +162,7 @@ export function createWorld(opts = {}) {
   try { w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w); } catch (e) { w.log('v134 裝備同步失敗', e?.stack || e); }
   try { syncAllMasterBasicSkills(w); } catch (e) { w.log('師尊基本功同步失敗', e?.stack || e); }
   try { normalizeNpcDialogue(w); } catch (e) { w.log('NPC 對話正規化失敗', e?.stack || e); }
-  try { applySanjieProse(w); } catch (e) { w.log('房間描述套用失敗', e?.stack || e); }
+  try { applySanjieProse(w); applyNpcProse(w); } catch (e) { w.log('房間與人物描述套用失敗', e?.stack || e); }
   return w;
 }
 

@@ -128,3 +128,42 @@ export function applySanjieProse(w) {
   }
   return { written, composed };
 }
+
+// D-04：名字不同卻共用同一段描述（或沒有描述）的人物，各自改寫成獨有描述。
+const BEARING = [
+  '眉目沉靜，說話前總要先停一停', '指節粗大，看得出是下過苦功的人', '腰間掛著磨舊的本門玉牌，走路帶風',
+  '袖口沾著丹灰，身上有淡淡藥味', '目光銳利，打量人時毫不掩飾', '笑起來很和氣，手卻從不離開法器',
+  '鬢角微白，語氣裡有閱歷沉澱出的耐心', '背著一只舊行囊，像是隨時要遠行',
+];
+
+export function applyNpcProse(w) {
+  const groups = new Map();
+  for (const p of w.protos.values()) {
+    if (p.kind !== 'npc') continue;
+    const d = strip(p.desc || '');
+    groups.set(d, [...(groups.get(d) || []), p]);
+  }
+  let n = 0;
+  const rewritten = new Map();
+  for (const [desc, list] of groups) {
+    if (desc && new Set(list.map((p) => p.name)).size < 2) continue;
+    for (const p of list) {
+      const seed = hash(p.id);
+      const room = w.room(w.d.nav?.spawnRoomOf?.(p.id) || '')?.name;
+      const role = desc.match(/^一位(.+?)（[男女]）/)?.[1] || p.title || '';
+      const gender = p.gender === 'female' || /（女）/.test(desc) ? '她' : '他';
+      p.desc = `${p.name}${role ? `是${role}` : ''}，${pick(BEARING, seed)}。${room ? `${gender}常在${room}一帶走動。` : ''}`;
+      rewritten.set(p.id, p.desc);
+      n++;
+    }
+  }
+  // 開機時已經生成的人物（含模擬修士）持有自己的描述副本，一併更新。
+  for (const l of w.livings.values()) {
+    const next = !l.isPlayer && rewritten.get(l.protoId);
+    if (next) {
+      l.desc = next;
+      if (l.proto) l.proto.desc = next;
+    }
+  }
+  return n;
+}

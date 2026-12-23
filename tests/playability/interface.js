@@ -220,3 +220,11 @@ test('S-05 靈寵用品都有來源；四隻靈寵能用產地素材化形並穿
     wear('xianjie');
   }
 });
+
+test('D-04 名字不同的人物沒有共用描述或空白描述', () => {
+  const w = makeWorld(PURE);
+  const groups = new Map();
+  for (const p of w.protos.values()) if (p.kind === 'npc') groups.set(strip(p.desc || ''), [...(groups.get(strip(p.desc || '')) || []), p.name]);
+  assert.equal(groups.has(''), false);
+  assert.deepEqual([...groups].filter(([, names]) => new Set(names).size > 1).map(([d]) => d).slice(0, 3), []);
+});
