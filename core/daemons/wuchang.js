@@ -1,4 +1,5 @@
 // v119 仙界「無常盟面具」系統：隨時隨地神念派發青級／紅級任務、匿名秘寶交易與多面具代號切換。
+import { swallow } from '../optional.js';
 import { WUCHANG_QUESTS, WUCHANG_TRADE, XIANJIE_WOMEN } from '../content/xianjie-minghan.js';
 
 const MASK_ITEM = 'xian/wuchang-mask';
@@ -49,7 +50,7 @@ export default {
     let m = s.masks.find((x) => x.codename === codename);
     if (!m) { m = { tier, codename }; s.masks.push(m); }
     if (codename === '貉十一' && !hasInv(p, 'wuchang-mask-hou-shiyi')) {
-      try { this.world?.d?.fanren?.grantItem?.(p, MASK_HOU, 1); } catch { /* 選配 */ }
+      try { this.world?.d?.fanren?.grantItem?.(p, MASK_HOU, 1); } catch (err) { swallow('wuchang.grantMask', err); /* 選配 */ }
     }
     if (!s.active) s.active = codename;
     return m;
@@ -67,7 +68,7 @@ export default {
   },
 
   xianState(p) {
-    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch { return null; }
+    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch (err) { swallow('wuchang.xianState', err); return null; }
   },
 
   partnerDiscount(p) {
@@ -150,7 +151,7 @@ export default {
     if (!xs) return '仙界狀態尚未開啟。\n';
     if (t.price.yunshi) {
       if (!hasInv(p, 'langxian-yunshi')) return `此物需 ${t.price.yunshi} 塊琅銑雲石，你身上不足。\n`;
-      try { this.world.d.fanren?.consumeItem?.(p, YUNSHI, t.price.yunshi); } catch { /* 後續檢查 */ }
+      try { this.world.d.fanren?.consumeItem?.(p, YUNSHI, t.price.yunshi); } catch (err) { swallow('wuchang.buy', err); /* 後續檢查 */ }
     } else {
       const cost = t.price.xianyuan;
       if ((Number(xs.xianyuanShi) || 0) < cost) return `仙元石不足：需 ${cost}，目前 ${xs.xianyuanShi || 0}。\n`;
@@ -177,7 +178,7 @@ export default {
     if (!xs) return '仙界狀態尚未開啟。\n';
     xs.xianyuanShi = (Number(xs.xianyuanShi) || 0) + price;
     const name = it.name;
-    try { it.moveTo(null); } catch { /* 選配 */ }
+    try { it.moveTo(null); } catch (err) { swallow('wuchang.sell', err); /* 選配 */ }
     return `已於無常暗網拍賣【${name}】，得 ${price} 仙元石（目前 ${xs.xianyuanShi}）。\n`;
   },
 
@@ -207,7 +208,7 @@ export default {
       s.alert = (Number(s.alert) || 0) + 3;
       const xs = this.xianState(p);
       if (xs && q.rewardXianyuan) xs.xianyuanShi = (Number(xs.xianyuanShi) || 0) + q.rewardXianyuan;
-      for (const it of q.rewardItems || []) { try { this.world.d.fanren?.grantItem?.(p, it, 1); } catch { /* 選配 */ } }
+      for (const it of q.rewardItems || []) { try { this.world.d.fanren?.grantItem?.(p, it, 1); } catch (err) { swallow('wuchang.onKill', err); /* 選配 */ } }
       p.tell(`【無常盟任務完成】[${q.tier}級]${q.name}：目標${q.targetName}已伏誅；獲得 ${q.rewardXianyuan || 0} 仙元石${q.points ? `、${q.points} 積分` : ''}${(q.rewardItems || []).length ? `與${q.rewardItems.map((x) => this.world.protos.get(x)?.name || x).join('、')}` : ''}。\n`);
     }
   },

@@ -1,6 +1,7 @@
 // GUIDE_D：新手引導。重要時機第一次發生時跳出一句提示（每種只出現一次，set hints off 可關），
 // 以及 next 指令的「下一步做什麼」建議。
 
+import { swallow } from '../optional.js';
 import { REALMS } from '../realms.js';
 import { LINGJIE_HELP_TOPICS, LINGJIE_TOPIC_ALIASES } from '../content/lingjie-help.js';
 import { RENJIE_ZONE_META, RENJIE_SECTS, RENJIE_REGION_ROOM_TOTAL } from '../content/renjie-sects.js';
@@ -192,7 +193,7 @@ export default {
     try {
       const pl = w?.d?.ui?.planeOfPlayer?.(p);
       if (pl) return pl;
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('guide.planeOf', err); /* 選配 */ }
     const lo = p?.fanren?.lingjie?.origin;
     if (lo === 'renjie') return 'renjie';
     if (lo === 'xian') return 'xianjie';
@@ -303,7 +304,7 @@ export default {
     const w = this.world;
     const tips = [];
     let early = null;
-    try { early = w.d.quest?.xianjieEarlyEnsure?.(p) || w.d.xianstory?.earlyMainlineProgress?.(p) || null; } catch { early = null; }
+    try { early = w.d.quest?.xianjieEarlyEnsure?.(p) || w.d.xianstory?.earlyMainlineProgress?.(p) || null; } catch (err) { swallow('guide.xianjieNext', err); early = null; }
     const earlyDone = Array.isArray(p?.quests?.xianEarlyDone) ? p.quests.xianEarlyDone : [];
     const snapshotDone = new Set((early?.chapters || []).filter((c) => c.done).map((c) => c.id));
     const pendingEarly = XIANJIE_EARLY_MAINLINE.find((c) => !earlyDone.includes(c.id) && !snapshotDone.has(c.id)) || null;
@@ -313,7 +314,7 @@ export default {
       tips.push(`① 仙界前期引導主線 第${ch.chapter}章《${ch.label || ch.name}》（${ch.levels || XIANJIE_EARLY_GROUP.levels}）：${hint}（story 看進度）`);
     } else {
       let groups = null;
-      try { groups = w.d.xianstory?.groupProgress?.(p) || null; } catch { groups = null; }
+      try { groups = w.d.xianstory?.groupProgress?.(p) || null; } catch (err) { swallow('guide.xianjieNext', err); groups = null; }
       let ev = null;
       for (const key of Object.keys(STORY_GROUPS)) {
         const list = groups?.[key]?.events || STORY_EVENTS.filter((e) => e.group === key);
@@ -325,7 +326,7 @@ export default {
         tips.push(`① 仙界三大劇情・${grp.name} ${ev.no}《${ev.name}》（${ev.levels}）：${ev.desc || ''}（${w.room(ev.room)?.name || ev.room}；quest 看進度）`);
       } else {
         const mhDone = p?.fanren?.xianjie?.minghan?.events
-          || (() => { try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch { return {}; } })();
+          || (() => { try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch (err) { swallow('guide.xianjieNext', err); return {}; } })();
         const nextMh = MINGHAN_EVENTS.find((e) => !mhDone?.[e.id]);
         if (nextMh) tips.push(`① 仙界冥寒仙府現世 Event 0${nextMh.no}《${nextMh.name}》（${nextMh.levels}）：${nextMh.desc || ''}（${w.room(nextMh.room)?.name || nextMh.room}；quest 看進度）`);
         else tips.push('① 仙界主線已全數走完：三大劇情與冥寒仙府現世皆已完成，可探索仙界 16 區 17 勢力或挑戰天庭終局。');
@@ -826,7 +827,7 @@ ${mhLines}
     const f = p.fanren || {};
     let level = Number.isFinite(Number(p.level)) ? Number(p.level) : null;
     if (level == null) {
-      try { level = w.d.leveling?.levelOf?.(p) ?? w.d.fanren?.levelOf?.(p) ?? w.d.skills.power(p); } catch { level = w.d.skills.power(p); }
+      try { level = w.d.leveling?.levelOf?.(p) ?? w.d.fanren?.levelOf?.(p) ?? w.d.skills.power(p); } catch (err) { swallow('guide.checkHints', err); level = w.d.skills.power(p); }
     }
     const done = new Set(p.quests?.linesDone || p.quests?.done || []);
     fire('xiuxian_linggen', ['w-fanren-human/tainan-market', 'w-xiuzhen/penglai'].includes(room?.id));

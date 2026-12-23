@@ -702,12 +702,7 @@ export function applySanjieV134(w) {
   }
 
   // 2.5) v138 全三界原著擴編（人 +20→287／靈 +45→369／仙 +78→459，總計 1,115 房）
-  try {
-    const v138 = applyV138Canon(w, existingNpcNames);
-    stats.v138 = v138;
-  } catch (e) {
-    w.log?.('v138 canon expand failed', e?.stack || e);
-  }
+  stats.v138 = applyV138Canon(w, existingNpcNames);
 
   // 3) 安全區瘦身：Boss 房、師門大殿、試煉塔、冥寒劍閣、幽絡秘殿、虛天殿、墜魔谷口、藥園、擂台、祭壇全面移除 safe。
   for (const r of w.rooms.values()) {

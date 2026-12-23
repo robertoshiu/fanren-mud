@@ -1,5 +1,6 @@
 // v134 純凡人三界（人界／靈界／仙界）押鏢商隊（escort）與執法緝捕令（track）系統。
 // 不含任何舊武俠（w-xiake/*）或舊東方故事（w-eastern/*）殘留；所有路線與目標動態取自三界非安全區。
+import { swallow } from '../optional.js';
 import { Npc } from '../entity.js';
 import { DIR_NAMES } from '../text.js';
 
@@ -168,13 +169,13 @@ export const sanjieEscortDaemon = {
       const origEnter = q.onEnter.bind(q);
       q.onEnter = (p, room) => {
         const ret = origEnter(p, room);
-        try { this.onEnter(p, room); } catch { /* ignore */ }
+        try { this.onEnter(p, room); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
       const origKill = q.onKill.bind(q);
       q.onKill = (p, npc) => {
         const ret = origKill(p, npc);
-        try { this.onKill(p, npc); } catch { /* ignore */ }
+        try { this.onKill(p, npc); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
     }
@@ -287,13 +288,13 @@ export const sanjieTrackDaemon = {
       const origEnter = q.onEnter.bind(q);
       q.onEnter = (p, room) => {
         const ret = origEnter(p, room);
-        try { this.onEnter(p, room); } catch { /* ignore */ }
+        try { this.onEnter(p, room); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
       const origKill = q.onKill.bind(q);
       q.onKill = (p, npc) => {
         const ret = origKill(p, npc);
-        try { this.onKill(p, npc); } catch { /* ignore */ }
+        try { this.onKill(p, npc); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
     }
@@ -379,7 +380,7 @@ export const sanjieTrackDaemon = {
     }
     const nextId = tr.stage === 'clue' ? tr.clues[0] : tr.stage === 'hunt' ? tr.targetRoom : tr.hubRoom;
     let dir = '';
-    try { const path = w.d.nav?.findPath?.(p, p.room()?.id, nextId); if (path?.length) dir = `（往${DIR_NAMES[path[0]] || path[0]} ${path.length} 步）`; } catch { dir = ''; }
+    try { const path = w.d.nav?.findPath?.(p, p.room()?.id, nextId); if (path?.length) dir = `（往${DIR_NAMES[path[0]] || path[0]} ${path.length} 步）`; } catch (err) { swallow('sanjie-errands.status', err); dir = ''; }
     p.tell(`{HIC}◆ 緝捕中：${tr.banditName}（L${tr.level}）◆{NOR}\n  階段：${tr.stage}｜目標房：${w.room(nextId)?.name || nextId}${dir}\n`);
   },
   abandon(p) {

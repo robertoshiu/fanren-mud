@@ -2,6 +2,7 @@
 // 第二本命槽／四寶連攜、洗靈池、梵聖涅槃三變、靈界 12 勢力與 45 模擬玩家延遲載入。
 // 設計原則：所有新功能都由 fanren.lingjie.active 或 Lingjie 專屬房間觸發，舊人界測試與存檔不受影響。
 
+import { swallow } from '../optional.js';
 import {
   fanrenRealmOf, fanrenStageOf, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, activeLevelCap,
   IMMORTAL_REALMS, LINGJIE_REALMS, LINGJIE_REALM_STAGES, PLANES,
@@ -222,14 +223,14 @@ const lingjieDaemon = {
         G.checkHints = function (p) {
           const a = origHints.call(this, p) || [];
           let b = [];
-          try { b = world.d.lingjie?.checkHints?.(p) || []; } catch { b = []; }
+          try { b = world.d.lingjie?.checkHints?.(p) || []; } catch (err) { swallow('lingjie.init', err); b = []; }
           return [...new Set([...a, ...b])];
         };
         const origEnter = G.onEnterRoom;
         G.onEnterRoom = function (l, target) {
           const a = origEnter.call(this, l, target) || [];
           let b = [];
-          try { b = world.d.lingjie?.onEnterRoom?.(l, target) || []; } catch { b = []; }
+          try { b = world.d.lingjie?.onEnterRoom?.(l, target) || []; } catch (err) { swallow('lingjie.init', err); b = []; }
           return [...new Set([...a, ...b])];
         };
         G.__lingjieHintsWrapped = true;
@@ -241,7 +242,7 @@ const lingjieDaemon = {
     if (story?.onAsk && !story.__lingjieAskWrapped) {
       const prev = story.onAsk;
       story.onAsk = function (p, npc, topic) {
-        try { if (world.d.lingjie?.onAsk?.(p, npc, topic)) return true; } catch { /* 動態問答失敗退回 */ }
+        try { if (world.d.lingjie?.onAsk?.(p, npc, topic)) return true; } catch (err) { swallow('lingjie.init', err); /* 動態問答失敗退回 */ }
         return prev.call(this, p, npc, topic);
       };
       story.__lingjieAskWrapped = true;
@@ -256,7 +257,7 @@ const lingjieDaemon = {
       const origDie = combat.die;
       combat.die = function (t, killer) {
         const r = origDie.call(this, t, killer);
-        try { world.d.lingjie?.onKill?.(killer, t); } catch { /* 記錄失敗不影響戰鬥 */ }
+        try { world.d.lingjie?.onKill?.(killer, t); } catch (err) { swallow('lingjie.init', err); /* 記錄失敗不影響戰鬥 */ }
         return r;
       };
       combat.__lingjieDieWrapped = true;
@@ -302,7 +303,7 @@ const lingjieDaemon = {
     const f = F.ensure(p);
     const s = f?.lingjie || null;
     if (s?.active) {
-      try { this.syncSaga(p, s); } catch { /* 劇情同步失敗不影響主流程 */ }
+      try { this.syncSaga(p, s); } catch (err) { swallow('lingjie.ensureState', err); /* 劇情同步失敗不影響主流程 */ }
     }
     return s;
   },
@@ -353,7 +354,7 @@ const lingjieDaemon = {
     Object.assign(FAMILIES, LINGJIE_SECT_FAMILIES);
     // v110：通天靈寶原型須先於 resetZone（NPC 出生即會裝備 weapon 原型）註冊；
     // 掛載後再呼叫一次以補上首領掉落來源。
-    try { installLingjieTreasures(w); } catch (e) { w.log?.('通天靈寶注入失敗', e?.stack || e); }
+    installLingjieTreasures(w);
     const mounted = [];
     for (const zone of LINGJIE_ZONES) {
       if (w.zones.has(zone.id)) continue;
@@ -363,11 +364,11 @@ const lingjieDaemon = {
     }
     for (const zone of mounted) w.resetZone(w.zones.get(zone.id));
     // 靈界分級裝備掉落：註冊靈界法器／防具／飾品原型，並依靈界境界帶分配給靈界可擊殺怪與首領。
-    try { installLingjieLoot(w); } catch (e) { w.log?.('靈界掉落注入失敗', e?.stack || e); }
+    installLingjieLoot(w);
     // v109：七階突破丹原型、坊市販售與同帶首領掉落（否則純靈界突破流程缺材料卡死）。
-    try { installLingjieBreakthrough(w); } catch (e) { w.log?.('突破丹注入失敗', e?.stack || e); }
+    installLingjieBreakthrough(w);
     // v110：21 件原著通天靈寶／玄天之寶可裝備原型，並把玄天斬靈劍升格為終局神兵（含首領掉落來源）。
-    try { installLingjieTreasures(w); } catch (e) { w.log?.('通天靈寶注入失敗', e?.stack || e); }
+    installLingjieTreasures(w);
     // v1.26：12 大板塊正名與擴容；所有被搬房保留原 zone 舊 full id 作為 roomAliases（舊存檔 savedLocation／舊指令相容）。
     if (!w.roomAliases) w.roomAliases = new Map();
     for (const [full, targetZone] of Object.entries(LINGJIE_ROOM_MOVES)) {
@@ -390,12 +391,12 @@ const lingjieDaemon = {
     try {
       for (const [nm, rid] of LINGJIE_LANDMARK_SPECS) if (!LANDMARKS.some(([n]) => n === nm)) LANDMARKS.push([nm, rid]);
       for (const a of LINGJIE_AREA_SPECS) if (!AREAS.some((x) => x.zone === a.zone)) AREAS.push(a);
-    } catch { /* 導航可選 */ }
+    } catch (err) { swallow('lingjie.install', err); /* 導航可選 */ }
     w.lingjieSimSects = LINGJIE_SIM_SECTS;
     this.installSimProtos();
     w.lingjieInstalled = true;
     w.lingjieRoomCount = LINGJIE_ZONES.reduce((n, z) => n + Object.keys(z.rooms).length, 0);
-    try { w.d.sim?.spawnAll(); } catch { /* sim 缺省不影響世界掛載 */ }
+    try { w.d.sim?.spawnAll(); } catch (err) { swallow('lingjie.install', err); /* sim 缺省不影響世界掛載 */ }
     return true;
   },
 
@@ -589,7 +590,7 @@ const lingjieDaemon = {
         this.world.d.renjie?.ensure?.(p);
         const qh = this.world.d.renjie?.quhunInfo?.(p) || { name: '曲魂', maxHp: 800 };
         f.slots[0] = { unit: 'quhun', id: 'quhun', name: qh.name, hp: qh.maxHp, maxHp: qh.maxHp };
-      } catch { /* 曲魂選配 */ }
+      } catch (err) { swallow('lingjie.initializePlayer', err); /* 曲魂選配 */ }
       p.startRoom = 'w-renjie-jingzhou/qixuan-outer-court';
       p.recall = p.startRoom;
       s.startingGift = { origin: 'renjie', bottle: 'green', puppet: 'quhun' };
@@ -632,7 +633,7 @@ const lingjieDaemon = {
     }
     p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili;
     p.food = p.maxFood; p.water = p.maxWater;
-    if (this.world.d.body) { try { this.world.d.body.ensure(p); this.world.d.body.syncMain(p); } catch { /* 法體選配 */ } }
+    if (this.world.d.body) { try { this.world.d.body.ensure(p); this.world.d.body.syncMain(p); } catch (err) { swallow('lingjie.initializePlayer', err); /* 法體選配 */ } }
     if (msg) p.pendingIntro = msg + this.startSummary(p);
     return { ok: true, key, message: msg, state: s };
   },
@@ -786,8 +787,8 @@ const lingjieDaemon = {
 
     // 1) 先拆除外在社交／戰鬥／隊伍參照，但不更動帳號索引與登入密碼。
     p.travelling = null;
-    try { w.d.team?.leave?.(p, true); } catch { /* 選配 */ }
-    try { if (p.isFighting()) w.d.combat?.stopAll?.(p); } catch { /* 選配 */ }
+    try { w.d.team?.leave?.(p, true); } catch (err) { swallow('lingjie.performAccountReset', err); /* 選配 */ }
+    try { if (p.isFighting()) w.d.combat?.stopAll?.(p); } catch (err) { swallow('lingjie.performAccountReset', err); /* 選配 */ }
     for (const f of [...(p.followers || [])]) { if (f.leader === p) f.leader = null; }
     if (p.leader) p.leader.followers = (p.leader.followers || []).filter((x) => x !== p);
     const preserved = {
@@ -814,9 +815,9 @@ const lingjieDaemon = {
     if (target) w.d.move.teleport(p, target, null, null);
     p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili; p.food = p.maxFood; p.water = p.maxWater;
     if (session) {
-      try { w.d.login.sendVitals(p); w.d.login.sendRoom(p); w.d.ui?.push?.(p, null, true); } catch { /* UI 選配 */ }
+      try { w.d.login.sendVitals(p); w.d.login.sendRoom(p); w.d.ui?.push?.(p, null, true); } catch (err) { swallow('lingjie.performAccountReset', err); /* UI 選配 */ }
     }
-    try { await w.d.login?.save?.(p); } catch { /* 儲存失敗不應假裝成功（下方 messaging 例外時另見 world.log） */ }
+    try { await w.d.login?.save?.(p); } catch (err) { swallow('lingjie.performAccountReset', err); /* 儲存失敗不應假裝成功（下方 messaging 例外時另見 world.log） */ }
     const originName = LINGJIE_ORIGINS[key]?.name || key;
     const summary = key === 'import'
       ? '已保留帳號並清空進度，進入【待匯入本傳飛昇玉簡】狀態。請立刻貼上：ascend import <玉簡JSON>（或 lingjie import <玉簡JSON>）；HMAC 驗證通過後才會落地化神資產。'
@@ -910,7 +911,7 @@ const lingjieDaemon = {
     if (!res.ok) return `【靈界開局失敗】${res.error}\n`;
     if (p.env) this.teleportToStart(p, START_ASCENDED);
     const out = (p.env ? `${res.message}\n` : '') + this.startSummary(p);
-    try { this.world.d.login?.save?.(p); } catch { /* 存檔為選配 */ }
+    try { this.world.d.login?.save?.(p); } catch (err) { swallow('lingjie.startAscended', err); /* 存檔為選配 */ }
     return out;
   },
 
@@ -920,7 +921,7 @@ const lingjieDaemon = {
     if (!res.ok) return `【靈界開局失敗】${res.error}\n`;
     if (p.env) this.teleportToStart(p, START_LOCAL);
     const out = (p.env ? `${res.message}\n` : '') + this.startSummary(p);
-    try { this.world.d.login?.save?.(p); } catch { /* 存檔為選配 */ }
+    try { this.world.d.login?.save?.(p); } catch (err) { swallow('lingjie.startLocal', err); /* 存檔為選配 */ }
     return out;
   },
 
@@ -1079,7 +1080,7 @@ const lingjieDaemon = {
     const res = { ok: true, payload, state: s, inherited: s.inherited, message: this.importSummaryText(p) };
     p.awaitingJadeReset = false;
     if (opts.teleport && p.env) this.teleportToStart(p, START_ASCENDED);
-    try { this.world.d.login?.save?.(p); } catch { /* 存檔為選配 */ }
+    try { this.world.d.login?.save?.(p); } catch (err) { swallow('lingjie.importJade', err); /* 存檔為選配 */ }
     return res;
   },
 
@@ -1188,13 +1189,13 @@ const lingjieDaemon = {
     const id = victim.protoId || victim.id || '';
     if (id === MALIANG_ID) { s.maliangSlain = true; s.maliangSlainAt = this.world.pulses || 0; }
     if (id === LEIPENG_ID) { s.leipengSlain = true; }
-    try { this.jingzheGuideOnKill(killer, victim); } catch { /* 引導鉤子失敗不影響擊殺 */ }
-    try { this.abyssOnKill(killer, victim); } catch { /* v118 地淵擊殺紀錄失敗不影響戰鬥 */ }
-    try { this.minghanOnKill(killer, victim); } catch { /* v119 冥寒仙府事件紀錄失敗不影響戰鬥 */ }
-    try { this.silkFromBoss(killer, victim); } catch { /* 晶絲紀錄失敗不影響戰鬥 */ }
-    try { this.world.d.wuchang?.onKill?.(killer, victim); } catch { /* v119 無常盟任務紀錄失敗不影響戰鬥 */ }
-    try { this.world.d.wuchangauction?.onKill?.(killer, victim); } catch { /* v121 換寶任務擊殺進度失敗不影響戰鬥 */ }
-    try { this.world.d.xianstory?.onKill?.(killer, victim); } catch { /* v120 仙界三大劇情擊殺紀錄失敗不影響戰鬥 */ }
+    try { this.jingzheGuideOnKill(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* 引導鉤子失敗不影響擊殺 */ }
+    try { this.abyssOnKill(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* v118 地淵擊殺紀錄失敗不影響戰鬥 */ }
+    try { this.minghanOnKill(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* v119 冥寒仙府事件紀錄失敗不影響戰鬥 */ }
+    try { this.silkFromBoss(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* 晶絲紀錄失敗不影響戰鬥 */ }
+    try { this.world.d.wuchang?.onKill?.(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* v119 無常盟任務紀錄失敗不影響戰鬥 */ }
+    try { this.world.d.wuchangauction?.onKill?.(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* v121 換寶任務擊殺進度失敗不影響戰鬥 */ }
+    try { this.world.d.xianstory?.onKill?.(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* v120 仙界三大劇情擊殺紀錄失敗不影響戰鬥 */ }
     const sg = this._sagaEnsure(killer);
     if (sg) {
       const vid = String(victim.protoId || victim.id || '');
@@ -1208,7 +1209,7 @@ const lingjieDaemon = {
       if (/yuanyan-shizu/.test(vid) || nm === '元魘始祖') bump('yuanyan');
       if (/niepan-shizu/.test(vid) || nm === '涅槃始祖') bump('niepan');
       if (/minghe-qinglong/.test(vid) || nm === '冥河青龍') bump('mingheQinglong');
-      try { this.syncSaga(killer, s); } catch { /* 劇情同步失敗不影響擊殺 */ }
+      try { this.syncSaga(killer, s); } catch (err) { swallow('lingjie.onKill', err); /* 劇情同步失敗不影響擊殺 */ }
     }
     this.syncBloods(killer);
   },
@@ -1217,7 +1218,7 @@ const lingjieDaemon = {
   onAsk(p, npc, topic) {
     if (!p || !npc) return false;
     const id = typeof npc === 'string' ? npc : (npc.protoId || npc.id || '');
-    try { this.jingzheGuideOnAsk(p, npc, topic); } catch { /* 引導鉤子失敗不影響對話 */ }
+    try { this.jingzheGuideOnAsk(p, npc, topic); } catch (err) { swallow('lingjie.onAsk', err); /* 引導鉤子失敗不影響對話 */ }
     if (id !== 'w-lingjie-mojie/niepan-shizu') return false;
     if (!/梵聖真魔功|涅槃三變|三頭六臂|涅槃三变|三头六臂/.test(String(topic || ''))) return false;
     // 進行中的主線 ask 步驟也要能完成：先靜默學會，再讓 story 處理推進。
@@ -1228,7 +1229,7 @@ const lingjieDaemon = {
         const step = this.world.d.story.current(line, st);
         if (step?.goal?.type === 'ask' && step.goal.npc === id && topicMatches(topic, step.goal.topic)) activeMatch = true;
       }
-    } catch { activeMatch = false; }
+    } catch (err) { swallow('lingjie.onAsk', err); activeMatch = false; }
     if (activeMatch) return false;
     p.tell(this.learnNirvana(p));
     return true;
@@ -1270,20 +1271,17 @@ const lingjieDaemon = {
     const F = this.world.d.fanren;
     const s = this.ensureState(p);
     const f = F?.ensure?.(p);
-    let rootType = null;
-    let rootId = null;
-    try {
-      const rr = F.rootOf?.(p) || F.rootProfile?.(p)?.primary || null;
-      rootType = rr?.type || F.rootProfile(p)?.primary?.type || f?.root?.type || null;
-      rootId = rr?.id || f?.root?.id || f?.rootId || null;
-    } catch { rootType = f?.root?.type || null; rootId = f?.root?.id || f?.rootId || null; }
+    // 原本呼叫不存在的 F.rootProfile，沒有靈根時一律靜默失敗。
+    const rr = F?.rootOf?.(p) || null;
+    const rootType = rr?.type || f?.root?.type || null;
+    const rootId = rr?.id || f?.root?.id || f?.rootId || null;
     let invHas = false;
-    try { invHas = !!(F.findItemInInv(p, 'yuanci-shenguang-jade') || F.findItemInInv(p, 'wuxing-zhibao') || F.findItemInInv(p, 'yuanci-shenshan')); } catch { invHas = false; }
+    try { invHas = !!(F.findItemInInv(p, 'yuanci-shenguang-jade') || F.findItemInInv(p, 'wuxing-zhibao') || F.findItemInInv(p, 'yuanci-shenshan')); } catch (err) { swallow('lingjie.canLearnYuanci', err); invHas = false; }
     const owned = !!(f?.fabao?.owned || []).includes('yuanci-shenshan') || !!(f?.fabao?.wheel || []).some((x) => /元磁神山/.test(String(x)));
     const inherited = !!s?.yuanciInherited || (s?.origin === 'import' && owned);
     const reasons = [];
     let effRoots = null;
-    try { effRoots = this.world?.d?.partner?.effectiveRoots?.(p) || null; } catch { effRoots = null; }
+    try { effRoots = this.world?.d?.partner?.effectiveRoots?.(p) || null; } catch (err) { swallow('lingjie.canLearnYuanci', err); effRoots = null; }
     if (rootType === '五行' || ['zhen', 'wei'].includes(rootId)) reasons.push('五行靈根（真靈根／偽靈根）');
     else if (effRoots?.hasFiveElements) reasons.push('雙修隨行道侶補齊五行靈根');
     if (invHas) reasons.push('持有元磁神光玉簡／五行至寶／元磁神山');
@@ -1575,7 +1573,7 @@ const lingjieDaemon = {
   _abyssGrant(p, fullId, n = 1) {
     const key = String(fullId).split('/').pop();
     if (this._abyssInvHas(p, key)) return false;
-    try { return !!this.world.d.fanren?.grantItem?.(p, fullId, n); } catch { return false; }
+    try { return !!this.world.d.fanren?.grantItem?.(p, fullId, n); } catch (err) { swallow('lingjie._abyssGrant', err); return false; }
   },
 
   abyssOnKill(killer, victim) {
@@ -1680,7 +1678,7 @@ const lingjieDaemon = {
     }
     if (!a.baolin) {
       a.baolin = true;
-      try { this.world.d.pet?.grantBaolin?.(p); } catch { /* 靈寵選配 */ }
+      try { this.world.d.pet?.grantBaolin?.(p); } catch (err) { swallow('lingjie.abyssHuntun', err); /* 靈寵選配 */ }
       lines.push('【豹麟獸化形】返程途中豹麟獸正式化形，納入 pet 系統並支援 4 格靈寵裝備（強化先手與火雷協戰）。');
     }
     return `【地淵・鎮魔鎖終章】\n  ${lines.join('\n  ')}\n`;
@@ -1691,7 +1689,7 @@ const lingjieDaemon = {
     if (!a) return '修仙系統尚未開啟。\n';
     if (a.jilei) return '你已習得《祭雷術》上半部：辟邪神雷威力 +30%。\n';
     if (!this._abyssInvHas(p, 'jilei-shu-shang')) return '你沒有《祭雷術》上半部（地淵三層・青木妖殿擊敗青木妖王木青可得）。\n';
-    try { this.world.d.fanren?.consumeItem?.(p, 'w-lingjie-tianyuan/jilei-shu-shang', 1); } catch { /* 消耗失敗仍習得 */ }
+    try { this.world.d.fanren?.consumeItem?.(p, 'w-lingjie-tianyuan/jilei-shu-shang', 1); } catch (err) { swallow('lingjie.abyssLearnJilei', err); /* 消耗失敗仍習得 */ }
     a.jilei = true;
     return '【祭雷術・上半部】習得完成：辟邪神雷威力 +30%（對魔物、辟邪、雷屬神通傷害已套用）。\n';
   },
@@ -1787,7 +1785,7 @@ const lingjieDaemon = {
     if ((Number(t.hp) || 0) - (Number(dmg) || 0) > 0) return false;
     a.mushengUsed = true;
     t.hp = t.maxHp;
-    try { this.world.d.login?.sendVitals?.(t); } catch { /* 選配 */ }
+    try { this.world.d.login?.sendVitals?.(t); } catch (err) { swallow('lingjie.tryMushengRebirth', err); /* 選配 */ }
     if (t.room?.()) this.world.d.combat?.msg?.(t.room(), '{HIY}【木生珠・不滅之體】{NOR}$N體內生機轟然爆發，致命傷瞬息癒合，滿血再生！', t, t);
     else t.tell?.('{HIY}【木生珠・不滅之體】{NOR}致命一擊落下的瞬間，木生珠生機爆發，你滿血再生！\n');
     return true;
@@ -1942,7 +1940,7 @@ const lingjieDaemon = {
     }
     if (xd === 3 && L >= 1688 && (roomId.endsWith('/sha-temper-pool') || sg.shaTempered || p.trialPassed === 'daxing' || st.trialPassed === 'daxing')) {
       xd = 4; sg.xiedao = 4;
-      try { if (!this._sagaInvHas(p, 'xiedaoren-core')) F?.grantItem?.(p, 'w-lingjie-mojie/xiedaoren-core', 1); } catch { /* 選配 */ }
+      try { if (!this._sagaInvHas(p, 'xiedaoren-core')) F?.grantItem?.(p, 'w-lingjie-mojie/xiedaoren-core', 1); } catch (err) { swallow('lingjie.syncSaga', err); /* 選配 */ }
       notes.push('【蟹道人覺醒・四・魔劫喚醒】偽仙傀儡・蟹道人正式甦醒，可於 deploy 槽部署（免疫禁法、金色仙雷破盾）。');
     }
     if (xd === 4 && L >= 1951 && (st.maliangSlain || roomId.endsWith('/fengyuan-blood-altar') || roomId.endsWith('/mojie-ancestor-summit'))) {
@@ -1959,7 +1957,7 @@ const lingjieDaemon = {
     if (fc >= 8 && !sg.formAura) { sg.formAura = true; notes.push('《驚蟄十二訣》修成八變：解鎖「真靈威壓」——全隊真靈光環，增傷 +8%、減傷 8%。'); }
     if (fc >= 12 && !sg.formUnity) { sg.formUnity = true; notes.push('《驚蟄十二訣》修成十二變：解鎖「十二真靈合一」——法體共鳴上限 +15%。'); }
     if (notes.length) {
-      for (const n of notes) { try { p.tell?.('{HIY}' + n + '{NOR}\n'); } catch { /* 無訊息通道 */ } }
+      for (const n of notes) { try { p.tell?.('{HIY}' + n + '{NOR}\n'); } catch (err) { swallow('lingjie.syncSaga', err); /* 無訊息通道 */ } }
     }
     return sg;
   },
@@ -1971,7 +1969,7 @@ const lingjieDaemon = {
     if (sg.mingheDrunk) return '你已飲過冥河神乳，藥力早已化入經脈。\n';
     if (!this._sagaConsume(p, 'minghe-shenru', 1)) return '你沒有冥河神乳；可至冥河神乳潭擊敗冥河青龍取得。\n';
     sg.mingheDrunk = true;
-    try { this.world.d.login?.sendVitals?.(p); } catch { /* 選配 */ }
+    try { this.world.d.login?.sendVitals?.(p); } catch (err) { swallow('lingjie.drinkMinghe', err); /* 選配 */ }
     return '{HIM}你飲下冥河神乳，一股清涼直沖識海與丹田：神識與內力上限永久 +15%。{NOR}\n';
   },
   sagaText(p) {
@@ -2221,14 +2219,14 @@ const lingjieDaemon = {
   installXianjie() {
     const w = this.world;
     if (!w) return { rooms: 0, portals: 0, zones: 0 };
-    try { return installXianjieWorld(w); } catch (e) { w.log?.('仙界世界掛載失敗', e?.stack || e); return { rooms: 0, portals: 0, zones: 0, error: String(e?.message || e) }; }
+    return installXianjieWorld(w);
   },
   isXianjieInstalled() { return !!this.world?.xianjieInstalled; },
   // ── v116 人界篇（24 門派／168 房／曲魂／雙修／五色寒焰） ──────────────
   installRenjie() {
     const w = this.world;
     if (!w) return { rooms: 0, portals: 0, zones: 0 };
-    try { return installRenjieWorld(w); } catch (e) { w.log?.('人界篇世界掛載失敗', e?.stack || e); return { rooms: 0, portals: 0, zones: 0, error: String(e?.message || e) }; }
+    return installRenjieWorld(w);
   },
   isRenjieInstalled() { return !!this.world?.renjieInstalled; },
   // v124：玩家原出身位面（renjie／lingjie／xianjie）；無靈界篇出身資料的舊世界回 null。
@@ -2272,7 +2270,7 @@ const lingjieDaemon = {
     } else if (target === 'lingjie') {
       if (!ascendedLingjie) return '尚未飛昇靈界（須出身靈界、完成飛昇、化神 L987+ 或通關對應主線）。';
       if (!w.lingjieInstalled && typeof this.install === 'function') {
-        try { this.install(); } catch { /* 非純靈界共用世界可能無需掛載 */ }
+        try { this.install(); } catch (err) { swallow('lingjie.travelPlane', err); /* 非純靈界共用世界可能無需掛載 */ }
       }
       dest = w.room('w-lingjie-tianyuan/feisheng-platform') || w.room('w-lingjie-mojie/feisheng-immortal-dais');
       via = '靈界飛昇台';
@@ -2573,7 +2571,7 @@ const lingjieDaemon = {
     if (!this._hasXianItem(p, 'dazhoutian-xingyuan-gong')) {
       return '你沒有《大周天星元功》（半部）：可於冥寒仙府 Event 06 禁地門口由冷焰老祖親授，或於無常盟 mask trade 以 3000 仙元石換取。\n';
     }
-    try { this.world.d.fanren?.consumeItem?.(p, 'xian/dazhoutian-xingyuan-gong', 1); } catch { /* 消耗失敗仍修成 */ }
+    try { this.world.d.fanren?.consumeItem?.(p, 'xian/dazhoutian-xingyuan-gong', 1); } catch (err) { swallow('lingjie.learnXingyuan', err); /* 消耗失敗仍修成 */ }
     xs.xingyuan = true;
     xs.xuankong = Math.max(Number(xs.xuankong) || 0, 720);
     p.skills ||= {};
@@ -2610,9 +2608,9 @@ const lingjieDaemon = {
       if (ev.rewardXianyuan) xs.xianyuanShi = (Number(xs.xianyuanShi) || 0) + ev.rewardXianyuan;
       const got = [];
       for (const it of ev.rewardItems || []) {
-        try { this.world.d.fanren?.grantItem?.(p, it, 1); got.push(this.world.protos.get(it)?.name || it); } catch { /* 選配 */ }
+        try { this.world.d.fanren?.grantItem?.(p, it, 1); got.push(this.world.protos.get(it)?.name || it); } catch (err) { swallow('lingjie.tryCompleteMinghan', err); /* 選配 */ }
       }
-      if (ev.mask) { try { this.world.d.wuchang?.grantMask?.(p, ev.mask, '青'); } catch { /* 選配 */ } }
+      if (ev.mask) { try { this.world.d.wuchang?.grantMask?.(p, ev.mask, '青'); } catch (err) { swallow('lingjie.tryCompleteMinghan', err); /* 選配 */ } }
       if (ev.id === 'e6') mh.jinxianPuppet = true;
       if (ev.id === 'e8') mh.moguangTaiyi = true;
       done.push(ev);
@@ -2735,7 +2733,7 @@ const lingjieDaemon = {
     } else if (/yuelong-laozu|baize/.test(id) && g.charter && g.stage >= 4) {
       note = '【驚蟄引導・仙界延續】真靈仙血重鑄：已修成十二變，可於蠻荒大荒族祖庭以萬靈血池洗鍊為仙界《真靈萬象身》。';
     }
-    if (note) { try { p.tell?.(`{HIY}${note}{NOR}\n`); } catch { /* 無訊息通道 */ } }
+    if (note) { try { p.tell?.(`{HIY}${note}{NOR}\n`); } catch (err) { swallow('lingjie.jingzheGuideOnAsk', err); /* 無訊息通道 */ } }
   },
   jingzheGuideOnKill(p, victim) {
     const id = String(victim?.protoId || victim?.id || '');
@@ -2745,7 +2743,7 @@ const lingjieDaemon = {
     if (!g) return;
     if (g.step < 2) {
       g.step = 2;
-      try { p.tell?.('{HIY}【驚蟄引導 Step 02】天鵬試煉過關：白璧敗退，肉身承受力已證；下一步前往越隆大殿 ask 越隆老祖 about 驚蟄十二變總綱。{NOR}\n'); } catch { /* 無訊息通道 */ }
+      try { p.tell?.('{HIY}【驚蟄引導 Step 02】天鵬試煉過關：白璧敗退，肉身承受力已證；下一步前往越隆大殿 ask 越隆老祖 about 驚蟄十二變總綱。{NOR}\n'); } catch (err) { swallow('lingjie.jingzheGuideOnKill', err); /* 無訊息通道 */ }
     }
   },
   jingzheGuideText(p) {
@@ -2852,11 +2850,11 @@ const lingjieDaemon = {
     if (!g) return null;
     g.ascension = { stage: 3, wave: 3, memorySealed: true, meridianDamaged: true, startedAt: this.world.pulses || 0 };
     const dest = this.world.room('w-xianjie-linghuan/luopo-valley');
-    if (dest && p?.moveTo) { try { p.moveTo(dest); } catch { /* 傳送失敗保留原地 */ } }
+    if (dest && p?.moveTo) { try { p.moveTo(dest); } catch (err) { swallow('lingjie.beginAscensionStage3', err); /* 傳送失敗保留原地 */ } }
     try {
       p?.tell?.('{HIM}【飛昇通道・高升截殺與空間風暴】飛昇雷劫剛散，仙使「高升」自通道現身阻截；掌天瓶護主爆開空間裂縫，你被捲入下界靈寰界——記憶封塵、仙竅受損……{NOR}\n');
       p?.tell?.('{HIY}【靈寰界・落魄山谷甦醒】你在落魄山谷醒來（L2027 真仙初期，仙界位面）。往東出海經青狐島（狐三初遇）→ 紅月島 → 古雲大陸浮山城；至冷焰宗修習《小北斗星元功》重塑玄竅，再赴高升客棧解開記憶封塵。{NOR}\n');
-    } catch { /* 無訊息通道 */ }
+    } catch (err) { swallow('lingjie.beginAscensionStage3', err); /* 無訊息通道 */ }
     return g.ascension;
   },
   syncAscension(p) {
@@ -2868,16 +2866,16 @@ const lingjieDaemon = {
       const hasSkill = Number(p.skills?.['xiaobeidou-xingyuan-gong']) > 0;
       if (L >= 2050 || hasSkill) {
         ad.stage = 4; ad.meridianDamaged = false;
-        try { p.tell?.('{HIY}【玄竅重塑】修習《小北斗星元功》引北斗星力入體，受損仙竅徹底修復並開啟仙界玄竅！{NOR}\n'); } catch { /* 選配 */ }
+        try { p.tell?.('{HIY}【玄竅重塑】修習《小北斗星元功》引北斗星力入體，受損仙竅徹底修復並開啟仙界玄竅！{NOR}\n'); } catch (err) { swallow('lingjie.syncAscension', err); /* 選配 */ }
       }
     }
     if (ad.stage === 4 && (rid.endsWith('/fushan-inn') || rid.endsWith('/inn-cellar'))) {
       ad.memorySealed = false;
-      try { p.tell?.('{HIY}【記憶封塵解除】高升客棧陰謀被破，於地下暗窖接觸無常盟，封塵記憶盡復！往靈寰跨界飛昇台可正式踏入北寒仙域。{NOR}\n'); } catch { /* 選配 */ }
+      try { p.tell?.('{HIY}【記憶封塵解除】高升客棧陰謀被破，於地下暗窖接觸無常盟，封塵記憶盡復！往靈寰跨界飛昇台可正式踏入北寒仙域。{NOR}\n'); } catch (err) { swallow('lingjie.syncAscension', err); /* 選配 */ }
     }
     if (ad.stage >= 4 && rid.endsWith('/linghuan-dais') && L >= 2150) {
       ad.stage = 5;
-      try { p.tell?.('{HIY}【正式踏入北寒仙域】靈寰跨界飛昇台啟動，傳送至北寒傳送坪；北寒四大宗門（燭龍道、蒼流宮、伏凌宗、聖傀門）與冥寒仙府主線開啟。{NOR}\n'); } catch { /* 選配 */ }
+      try { p.tell?.('{HIY}【正式踏入北寒仙域】靈寰跨界飛昇台啟動，傳送至北寒傳送坪；北寒四大宗門（燭龍道、蒼流宮、伏凌宗、聖傀門）與冥寒仙府主線開啟。{NOR}\n'); } catch (err) { swallow('lingjie.syncAscension', err); /* 選配 */ }
     }
     return ad;
   },

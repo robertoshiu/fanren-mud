@@ -98,3 +98,44 @@ test('A-02 押鏢進度進存檔；重載後伏兵會再出現', async () => {
   fresh.d.escort.onEnter(again, room);
   assert.ok(room.livings().some((l) => l.id === again.escort.mobId), '伏兵重新出現');
 });
+
+test('A-03 被吞掉的錯誤：正式版記錄並計數，測試環境直接丟出；內容載入沒有後備', async () => {
+  const O = await import('../../core/optional.js');
+  const boom = () => { throw new Error('boom'); };
+  O.setStrict(false);
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.equal(O.optional('test.case', boom, 7), 7);
+    assert.equal(O.optional('test.case', boom, 8), 8);
+    assert.equal(O.swallowed.get('test.case').count, 2);
+  } finally {
+    console.warn = warn;
+    O.swallowed.delete('test.case');
+    O.setStrict(true);
+  }
+  assert.throws(() => O.optional('test.case', boom, 7), /boom/);
+  const fs = await import('node:fs/promises');
+  for (const file of ['core/fanren-index.js', 'core/index.js']) {
+    const src = await fs.readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(src.slice(src.indexOf('function createWorld') >= 0 ? src.indexOf('function createWorld') : 0, src.indexOf('restoreState')), /\btry\s*\{/, `${file} 內容載入不得有後備`);
+  }
+});
+
+test('A-03 嚴格模式下走一遍各出身的常用指令與面板，沒有任何被吞掉的錯誤', async () => {
+  const O = await import('../../core/optional.js');
+  O.swallowed.clear();
+  const w = makeWorld(PURE);
+  const names = [['swa', '查一', '1'], ['swb', '查二', '2 wind'], ['swc', '查三', '3'], ['swd', '查四', '4']];
+  for (const [id, name, origin] of names) {
+    const c = await newChar(w, id, name, '20 20 20 20', origin);
+    for (const cmd of ['look', 'score', 'hp', 'skills', 'quest', 'inv', 'sects', 'guide', 'hint', 'map', 'travel 練功', 'escort', 'track', 'pet', 'partner', 'dazuo', 'who', 'title', 'rank', 'save']) {
+      c.player.session.cmdTimes = [];
+      await c.cmd(cmd);
+    }
+    for (let i = 0; i < 240; i++) w.pulse();
+    w.d.ui.buildState(c.player);
+  }
+  assert.deepEqual([...O.swallowed.keys()], []);
+  assert.deepEqual(w.logs.filter((l) => /錯誤|失敗/.test(l)).slice(0, 5), []);
+});

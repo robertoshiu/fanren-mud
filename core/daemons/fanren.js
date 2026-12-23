@@ -1,6 +1,7 @@
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
+import { swallow } from '../optional.js';
 import { migrateLeakedNames } from '../save-migrate.js';
 import { link } from '../text.js';
 import { herbYears } from '../content/sanjie-gates.js';
@@ -407,7 +408,7 @@ const fanrenDaemon = {
       story.onAsk = function (p, npc, topic) {
         try {
           if (world.d.fanren?.onAsk?.(p, npc, topic)) return true;
-        } catch { /* 動態問答失敗時退回原 story */ }
+        } catch (err) { swallow('fanren.init', err); /* 動態問答失敗時退回原 story */ }
         return orig.call(this, p, npc, topic);
       };
       story.__fanrenAskWrapped = true;
@@ -431,7 +432,7 @@ const fanrenDaemon = {
             if (it.env !== before) {
               me.exp = (Number(me.exp) || 0) + bonus;
               me.tell?.(`${it.name || '丹藥'}藥力化開，修為 +${bonus}。\n`);
-              try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
+              try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch (err) { swallow('fanren.init', err); /* 選配 */ }
             }
             return r;
           }
@@ -439,14 +440,14 @@ const fanrenDaemon = {
           me.exp = (Number(me.exp) || 0) + bonus;
           const pname = it?.name || '丹藥';
           me.tell?.(`你服下${pname}，一股溫潤藥力沿經脈化開；修為 +${bonus}。\n`);
-          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
+          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch (err) { swallow('fanren.init', err); /* 選配 */ }
           world.d.login?.sendVitals?.(me);
           return;
         }
         const beforeEnv = it.env;
         const r = orig.call(this, me, it);
         if (it.env !== beforeEnv) {
-          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
+          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch (err) { swallow('fanren.init', err); /* 選配 */ }
         }
         return r;
       };
@@ -457,7 +458,7 @@ const fanrenDaemon = {
     if (origLoad && !world.__fanrenLoadWrapped) {
       world.load = (content) => {
         const out = origLoad(content);
-        try { this.installPills(); } catch { /* 忽略，ensure 時會重試 */ }
+        try { this.installPills(); } catch (err) { swallow('fanren.init', err); /* 忽略，ensure 時會重試 */ }
         return out;
       };
       world.__fanrenLoadWrapped = true;
@@ -750,7 +751,7 @@ const fanrenDaemon = {
     if (this.world?.d?.leveling?.levelOf) return this.world.d.leveling.levelOf(p);
     const S = this.world?.d?.skills;
     let sp = 0;
-    try { sp = Number(S?.power?.(p)) || 0; } catch { sp = 0; }
+    try { sp = Number(S?.power?.(p)) || 0; } catch (err) { swallow('fanren.levelOf', err); sp = 0; }
     return Math.max(1, Number(p.level) || Number(p.fanren?.level) || sp || 1);
   },
 
@@ -769,11 +770,11 @@ const fanrenDaemon = {
         this.world?.d?.leveling?.syncExpFloor?.(p);
         this.world?.d?.leveling?.syncSkillsToPower?.(p, f.level);
         this.world?.d?.leveling?.calibrateRealm?.(p);
-      } catch { /* 選配 */ }
+      } catch (err) { swallow('fanren.setLevel', err); /* 選配 */ }
     }
     // 記錄法修軌；體修由 body.temper 獨立提升，主等級=max(法修,體修)。
     if (f.lingjie?.active) {
-      try { this.world?.d?.body?.recordFaLevel?.(p, f.level); } catch { /* 選配 */ }
+      try { this.world?.d?.body?.recordFaLevel?.(p, f.level); } catch (err) { swallow('fanren.setLevel', err); /* 選配 */ }
     }
     return f.level;
   },
@@ -1154,9 +1155,9 @@ const fanrenDaemon = {
     it.moveTo(null);
     let bonus = PILL_EXP[`${FANREN_ZONE}/${r.id}`] || r.exp || 0;
     // 靈界本土凡人檔靈氣加速亦作用於丹藥修為（其他出身 1）。
-    try { bonus = Math.round(bonus * (this.world?.d?.lingjie?.expMultiplier?.(p) || 1)); } catch { /* 選配 */ }
+    try { bonus = Math.round(bonus * (this.world?.d?.lingjie?.expMultiplier?.(p) || 1)); } catch (err) { swallow('fanren.consumePill', err); /* 選配 */ }
     p.exp = (Number(p.exp) || 0) + bonus;
-    try { this.world?.d?.leveling?.onPill?.(p, r.id); } catch { /* 境界百分比推進為選配 */ }
+    try { this.world?.d?.leveling?.onPill?.(p, r.id); } catch (err) { swallow('fanren.consumePill', err); /* 境界百分比推進為選配 */ }
     return `你服下${r.name}，藥力化開、經脈溫潤——修為 +${bonus}。\n`;
   },
 
@@ -1852,7 +1853,7 @@ const fanrenDaemon = {
     this.syncPuppetEntities(p);
     this.world?.d?.ui?.push?.(p, 'puppet');
     this.world?.d?.login?.sendRoom?.(p);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch (err) { swallow('fanren.deploy', err); /* 提示為選配 */ }
     return `第 ${slot} 槽部署【${unitName}】（L${effLv}）：獨立 HP ${unitMaxHp}/${unitMaxHp}${existing ? `（替換下原先的${existing.name}${returned.length ? `，退回裝備：${returned.join('、')}` : ''}）` : ''}。${u.name === '五子同心魔' ? `五子同心魔為操縱類實體，只佔一槽；${ctrl.any ? `已以${ctrl.held.join('／')}祭煉。` : '尚未持有魔匣／魔幡或煉魔圖譜，以既有魂契暫行 deploy；尋得《五子同心魔》煉魔圖譜、魔匣或魔幡可完成祭煉加成。'}實體將在回合中自行施展五魔合擊，不屬於角色技能。` : u.id === 'quhun' ? `曲魂為人界開局常駐跟班，可 quhun upgrade 依玄骨上人劇情四階進化。` : ''}\n`;
   },
 
@@ -1895,7 +1896,7 @@ const fanrenDaemon = {
         had.push(s.kind === 'avatar' ? `【化身】${s.name}` : s.name);
         if (s.kind === 'avatar' && s.protoId) {
           this._syncAvatarSlot(p, s);
-          if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch { /* 選配 */ } }
+          if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch (err) { swallow('fanren.recall', err); /* 選配 */ } }
         } else {
           returned.push(...this._returnSlotEquip(p, s));
         }
@@ -1915,7 +1916,7 @@ const fanrenDaemon = {
     const returned = isAv ? [] : this._returnSlotEquip(p, s);
     if (isAv) {
       this._syncAvatarSlot(p, s);
-      if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch { /* 選配 */ } }
+      if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch (err) { swallow('fanren.recall', err); /* 選配 */ } }
     }
     f.slots[i] = null;
     this.syncPuppetEntities(p);
@@ -1998,7 +1999,7 @@ const fanrenDaemon = {
     }
     const old = f.pets.active;
     f.pets.active = u.name;
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('fanren.setActivePet', err); /* 提示為選配 */ }
     return `出戰靈獸已設為【${u.name}】${old && old !== u.name ? `（替換下${old}）` : ''}；同時只限 1 位。\n`;
   },
 
@@ -2022,7 +2023,7 @@ const fanrenDaemon = {
     }
     if (f.pets.sea.length >= 2) return `神識海已滿（${f.pets.sea.length}/2）；請先用 pet sea clear 或卸下其中一位，再寄宿${u.name}。\n`;
     f.pets.sea.push(u.name);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('fanren.setSeaPet', err); /* 提示為選配 */ }
     return `已將【${u.name}】寄宿神識海（${f.pets.sea.length}/2）；被動加成生效。\n`;
   },
 
@@ -2058,7 +2059,7 @@ const fanrenDaemon = {
       else if (sea.length === 0) sea.push(u.name);
       else sea.push(u.name);
       f.pets.sea = [...new Set(sea.map((x) => resolveSeaPet(x)?.name).filter(Boolean))].slice(0, 2);
-      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 選配 */ }
+      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('fanren.spirit', err); /* 選配 */ }
       return `已將【${u.name}】寄宿神識海第 ${slot} 位（${f.pets.sea.length}/2）：${f.pets.sea.join('、')}；純被動加成生效。\n`;
     }
     if (/^(unbind|卸下|解除|移除|clear|清空)$/i.test(head)) {
@@ -2131,7 +2132,7 @@ const fanrenDaemon = {
     const entry = resolveWheelEntry(id);
     if (!entry) return null;
     if (!f.fabao.owned.includes(entry.id)) f.fabao.owned.push(entry.id);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.unlockTreasure', err); /* 提示為選配 */ }
     return entry;
   },
 
@@ -2228,7 +2229,7 @@ const fanrenDaemon = {
       let extra = '';
       if (n.temper === 3) extra = ' 大庚劍陣已解鎖！';
       if (n.temper === 5) extra = ' 辟邪神雷已解鎖！';
-      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 提示為選配 */ }
+      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.fabao', err); /* 提示為選配 */ }
       return `青竹蜂雲劍溫養提升至 ${n.temper}/5（不掉落）。${extra}\n`;
     }
     if (/^(auto|自動|自动|輪轉|轮转)$/i.test(head)) {
@@ -2289,7 +2290,7 @@ const fanrenDaemon = {
       if (i < f.fabao.wheel.length) {
         const old = f.fabao.wheel[i];
         f.fabao.wheel[i] = entry.name;
-        try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 選配 */ }
+        try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.equipTreasure', err); /* 選配 */ }
         return `已將【${entry.name}】祭入法寶輪盤第 ${slot} 格${old ? `（替換下${old}）` : ''}（${f.fabao.wheel.length}/6）；依境界可同時御使 ${this.treasureStats(p).activeLimit} 件。\n`;
       }
     } else {
@@ -2297,7 +2298,7 @@ const fanrenDaemon = {
       placed = f.fabao.wheel.length + 1;
     }
     f.fabao.wheel.push(entry.name);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.equipTreasure', err); /* 選配 */ }
     return `已將【${entry.name}】祭入法寶輪盤${f.fabao.wheel.length === 6 ? '第 6 格' : ''}（${f.fabao.wheel.length}/6；本次第 ${placed} 格）；依境界可同時御使 ${this.treasureStats(p).activeLimit} 件。\n`;
   },
 
@@ -2338,7 +2339,7 @@ const fanrenDaemon = {
   hintItemAcquired(p, it) {
     if (!p?.tell || !it) return null;
     const pid = String(it.protoId || it.id || '');
-    try { this.world?.d?.renjie?.checkQuhunPrompt?.(p, pid); } catch { /* 選配 */ }
+    try { this.world?.d?.renjie?.checkQuhunPrompt?.(p, pid); } catch (err) { swallow('fanren.hintItemAcquired', err); /* 選配 */ }
     const key = shortKey(pid);
     const proto = it.proto || this.world?.protos?.get(pid) || {};
     const name = it.name || proto.name || key;

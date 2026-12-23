@@ -178,19 +178,19 @@ export function createWorld(opts = {}) {
   // 獨立續作 fanren-mud：伺服器／單機版傳 { lingjie: true } 可預載靈界篇；
   // 舊測試／舊世界預設不載入，維持既有 823 房與 222 位模擬玩家。
   if (pure || opts.lingjie === true || opts.sequel === 'fanren-mud' || opts.config?.lingjie === true) {
-    try { w.d.lingjie.install(); } catch (e) { w.log('靈界篇預載失敗', e?.stack || e); }
+    w.d.lingjie.install();
   }
   if (pure) w.prunePureLingjie();
   // v124：純靈界世界開機即掛載人界與仙界（共用非 pure 舊世界不預載，維持 823 房）。
   if (pure && w.d.lingjie?.installRenjie) {
-    try { w.d.lingjie.installRenjie(); } catch (e) { w.log('人界篇預載失敗', e?.stack || e); }
-    try { w.d.lingjie.installXianjie(); } catch (e) { w.log('仙界篇預載失敗', e?.stack || e); }
+    w.d.lingjie.installRenjie();
+    w.d.lingjie.installXianjie();
   }
   if (w.lingjieInstalled || w.renjieInstalled || w.xianjieInstalled) {
-    try { ensureTieredGear(w); } catch (e) { w.log('三界裝備補階失敗', e?.stack || e); }
-    try { applySanjieUat(w); } catch (e) { w.log('UAT 世界層套用失敗', e?.stack || e); }
+    ensureTieredGear(w);
+    applySanjieUat(w);
   }
-  try { syncAllMasterBasicSkills(w); } catch (e) { w.log('師尊基本功同步失敗', e?.stack || e); }
+  syncAllMasterBasicSkills(w);
   return w;
 }
 

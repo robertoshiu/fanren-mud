@@ -1,5 +1,6 @@
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
+import { swallow } from './optional.js';
 import { migrateLeakedNames } from './save-migrate.js';
 import { SAVE_SCHEMA } from './save-schema.js';
 import { FAMILIES, REALMS, IMMORTAL_REALMS, sectLimit } from './realms.js';
@@ -62,7 +63,7 @@ export class Obj {
         this.world.d.partner?.followPartners?.(this);
         this.world.d.fanren?.followPuppets?.(this);
         this.world.d.v138Quests?.check?.(this, 'enter', dest.id);
-      } catch { /* 選配 */ } finally {
+      } catch (err) { swallow('entity.moveTo', err); /* 選配 */ } finally {
         this._syncingCompanions = false;
       }
     }

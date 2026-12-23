@@ -1,5 +1,6 @@
 // NAV_D：尋路（path）、自動旅行（travel）、回城（recall）、區域表（areas）、星港航線（fly）。
 
+import { swallow } from '../optional.js';
 import { LANDMARKS, AREAS, ROUTES, PLANET_OF_ZONE, PLANET_NAMES, PORT_OF_PLANET } from '../content/atlas.js';
 import { RENJIE_MAINLINE } from '../content/renjie-stories.js';
 import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-stories.js';
@@ -164,8 +165,8 @@ export default {
     try {
       const q = this.world.d.quest;
       if (typeof q?.xianjieEarlyEnsure === 'function') return q.xianjieEarlyEnsure(me);
-    } catch { /* 選配 */ }
-    try { return this.world.d.xianstory?.earlyMainlineProgress?.(me) || null; } catch { return null; }
+    } catch (err) { swallow('nav.xianjieEarlyProgress', err); /* 選配 */ }
+    try { return this.world.d.xianstory?.earlyMainlineProgress?.(me) || null; } catch (err) { swallow('nav.xianjieEarlyProgress', err); return null; }
   },
 
   xianjieKillsOf(me) {
@@ -175,7 +176,7 @@ export default {
     try {
       const kills = this.world.d.xianstory?.ensure?.(me)?.early?.kills;
       if (kills && typeof kills === 'object') Object.assign(out, kills);
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('nav.xianjieKillsOf', err); /* 選配 */ }
     return out;
   },
 
@@ -205,14 +206,14 @@ export default {
     }
     // 第二階段：三大劇情高潮（修羅城／金源仙宮／太歲仙府）
     let st = null;
-    try { st = w.d.xianstory?.progress?.(me) || null; } catch { st = null; }
+    try { st = w.d.xianstory?.progress?.(me) || null; } catch (err) { swallow('nav.xianjieQuestRoom', err); st = null; }
     const events = st?.events || {};
     const ev = STORY_EVENTS.find((e) => !events[e.id]);
     if (ev && w.room(ev.room)) return ev.room;
     // 第二階段續：冥寒仙府九大事件（v119）
     let mhEvents = me?.fanren?.xianjie?.minghan?.events || null;
     if (!mhEvents) {
-      try { mhEvents = w.d.lingjie?.minghanState?.(me)?.events || null; } catch { mhEvents = null; }
+      try { mhEvents = w.d.lingjie?.minghanState?.(me)?.events || null; } catch (err) { swallow('nav.xianjieQuestRoom', err); mhEvents = null; }
     }
     const mev = MINGHAN_EVENTS.find((e) => !(mhEvents || {})[e.id]);
     return mev && w.room(mev.room) ? mev.room : null;
@@ -248,7 +249,7 @@ export default {
         }
       }
       let st = null;
-      try { st = this.world.d.xianstory?.progress?.(me) || null; } catch { st = null; }
+      try { st = this.world.d.xianstory?.progress?.(me) || null; } catch (err) { swallow('nav.questBrief', err); st = null; }
       const events = st?.events || {};
       const ev = STORY_EVENTS.find((e) => !events[e.id]);
       if (ev) {
@@ -259,7 +260,7 @@ export default {
       }
       let mhEvents = me?.fanren?.xianjie?.minghan?.events || null;
       if (!mhEvents) {
-        try { mhEvents = this.world.d.lingjie?.minghanState?.(me)?.events || null; } catch { mhEvents = null; }
+        try { mhEvents = this.world.d.lingjie?.minghanState?.(me)?.events || null; } catch (err) { swallow('nav.questBrief', err); mhEvents = null; }
       }
       const mh = mhEvents || {};
       const mev = MINGHAN_EVENTS.find((e) => !mh[e.id]);
@@ -292,7 +293,7 @@ export default {
         if (g.type === 'collect') return this.spawnRoomOf(g.item) || this.dropRoomOf(g.item);
         if (g.type === 'survive') return g.room || this.spawnRoomOf(g.target);
       }
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('nav.lingjieStoryRoom', err); /* 選配 */ }
     return null;
   },
 

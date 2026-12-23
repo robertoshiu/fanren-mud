@@ -6,6 +6,7 @@
 //
 // 技能加成：盜賊公會（thieves／kok-thieves）／精靈遊俠團／暗影議會 +敏捷；高 dex／dodge 也有幫助。
 // 開鎖工具 common/lockpick 可在王都鐵匠、揚州榮寶齋、哈斯哈軍火商買到；每次 picklock 消耗一件並提高成功率。
+import { swallow } from '../optional.js';
 
 export const LOCKPICK_ID = 'common/lockpick';
 export const TREASURE_STATE_KEY = 'treasure';
@@ -101,7 +102,7 @@ export function isThief(p) {
   for (const k of Object.keys(p.families || {})) ids.add(String(k));
   try {
     for (const s of p.sectList?.() || []) if (s?.family) ids.add(String(s.family));
-  } catch {}
+  } catch (err) { swallow('treasure.isThief', err);}
   // 也接受直接標記（例如未入門的遊俠測試角色）
   for (const f of p.flags || []) if (THIEF_FAMILIES.includes(String(f))) return true;
   return [...ids].some((id) => THIEF_FAMILIES.includes(id));

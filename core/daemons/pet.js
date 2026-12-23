@@ -1,5 +1,6 @@
 // v115 靈寵系統（pet daemon）：4 大原著靈寵跨界化形進化、4 格專屬裝備、餵養與化形台詞。
 // 資料存於 p.pets（id → 靈寵狀態）與 p.petActive；與 deploy 傀儡／跟班槽位並行（可同時 1 主戰靈寵＋1 deploy 跟班）。
+import { swallow } from '../optional.js';
 import { installPetItems, PET_ITEMS, PET_GEAR_SLOTS, PET_SLOT_NAMES, PET_EVOLVE_KEYS } from '../content/pet-items.js';
 
 export const PET_SPECIES = Object.freeze({
@@ -240,7 +241,7 @@ export default {
     if (g.error) return g.error;
     if (p.petActive === g.pet.id) return `【${g.pet.name}】已為主戰靈寵。`;
     p.petActive = g.pet.id;
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('pet.setActive', err); /* 選配 */ }
     return `主戰靈寵已設為【${g.pet.name}】（${g.pet.stage === 'xianjie' ? g.species.evolvedName : g.species.name}）；與 deploy 傀儡／跟班可同時出戰。\n`;
   },
 
@@ -297,7 +298,7 @@ export default {
     const cur = pet.slots[slot];
     if (!cur) return `該槽位（${PET_SLOT_NAMES[slot]}）目前是空的。\n`;
     pet.slots[slot] = null;
-    try { this.world?.d?.fanren?.grantItem?.(p, cur.protoId, 1); } catch { /* 選配 */ }
+    try { this.world?.d?.fanren?.grantItem?.(p, cur.protoId, 1); } catch (err) { swallow('pet.unequip', err); /* 選配 */ }
     return `已卸下「${cur.name}」回背包。\n`;
   },
 

@@ -1,3 +1,4 @@
+import { swallow } from '../optional.js';
 import { Npc } from '../entity.js';
 import { link } from '../text.js';
 import { REALMS, realmIndexOfLevel } from '../realms.js';
@@ -388,7 +389,7 @@ export default {
     try {
       const xs = this.world?.d?.lingjie?.xianState?.(p);
       return !!(xs?.minghan?.events?.[flag] || xs?.story?.events?.[flag]);
-    } catch { return false; }
+    } catch (err) { swallow('partner._flagUnlocked', err); return false; }
   },
 
   tierOf(p) {

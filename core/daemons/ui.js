@@ -1,6 +1,7 @@
 // UI_D：網頁客戶端面板的結構化資料（背包、武功、任務、商店、區域地圖）。
 // 每次指令後與心跳時比對內容簽章，有變動才推送；格式見 docs/client-protocol.md。
 
+import { swallow } from '../optional.js';
 import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
 import { REALMS, SECT_TOTAL_SLOTS } from '../realms.js';
@@ -75,7 +76,7 @@ function gearTierLabel(proto) {
 
 function planeOfPlayerIn(p, world = null) {
   let zone = '';
-  try { zone = p?.room?.()?.zone || ''; } catch { zone = ''; }
+  try { zone = p?.room?.()?.zone || ''; } catch (err) { swallow('ui.planeOfPlayerIn', err); zone = ''; }
   // v141 身處隨身空間時，以進入前的外部房間判定位面。
   if (zone === POCKET_ZONE_ID) zone = String(p?.pocket?.returnRoom || '').split('/')[0];
   const zp = planeOfZone(zone);
@@ -365,7 +366,7 @@ export default {
     const xs = w.d.xianstory;
     const groups = xs?.groupProgress?.(p) || null;
     const st = xs?.progress?.(p) || null;
-    const earlySnap = (() => { try { return w.d.quest?.xianjieEarlyEnsure?.(p) || null; } catch { return null; } })();
+    const earlySnap = (() => { try { return w.d.quest?.xianjieEarlyEnsure?.(p) || null; } catch (err) { swallow('ui.xianjieMainEntries', err); return null; } })();
     const defaultZones = { xiuluo: 'w-xianjie-huijie', jinyuan: 'w-xianjie-jinyuan', taisui: 'w-xianjie-taisui' };
     const out = [];
     // v125/v126 仙界前期主線（L2027–L2779 真仙初期）：XIANJIE_EARLY_MAINLINE 六章，
@@ -424,7 +425,7 @@ export default {
     // v126：冥寒仙府現世九大事件（v119）排在三大劇情高潮之後，與 travel quest 第二階段順序一致。
     const mhEventsDone = (() => {
       if (p.fanren?.xianjie?.minghan?.events) return p.fanren.xianjie.minghan.events;
-      try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch { return {}; }
+      try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch (err) { swallow('ui.xianjieMainEntries', err); return {}; }
     })();
     if (MINGHAN_EVENTS.length) {
       const mhTotal = MINGHAN_EVENTS.length;
@@ -534,7 +535,7 @@ export default {
     let canTravel = false;
     try {
       canTravel = !!w.d.nav?.questRoom(p);
-    } catch {
+    } catch (err) { swallow('ui.quest', err);
       canTravel = false;
     }
     // 任務本身已經列在上面，「下一步」挑別的建議（學武功、突破、去哪裡練功……）
@@ -556,7 +557,7 @@ export default {
     if (R?.entryGuide) {
       const basePush = entries.push.bind(entries);
       entries.push = (...items) => basePush(...items.map((it) => {
-        try { return R.entryGuide(p, it); } catch { return it; }
+        try { return R.entryGuide(p, it); } catch (err) { swallow('ui.quest', err); return it; }
       }));
     }
     return { entries, done, worlds: this.questWorlds(p), here: this.worldOf(p.room()?.zone), canTravel, next: tips.find((t) => !/^①/.test(t)) || null };
@@ -917,7 +918,7 @@ export default {
     let targets = new Set();
     try {
       targets = w.d.require?.questTargetRooms?.(player) || new Set();
-    } catch {
+    } catch (err) { swallow('ui.zoneMapDynamic', err);
       targets = new Set();
     }
     const S = w.d.service;
@@ -1354,7 +1355,7 @@ export default {
       let data;
       try {
         data = this.build(p, panel);
-      } catch (e) {
+      } catch (e) { swallow('ui.push', e);
         this.world.log('ui 面板錯誤', panel, e?.stack || e);
         continue;
       }

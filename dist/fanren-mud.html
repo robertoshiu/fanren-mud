@@ -1893,6 +1893,7 @@ function __require(id) { if (__cache[id]) return __cache[id]; const e = (__cache
 __defs["web/local-fanren.js"] = function (__exports, __require) {
 // 網頁外殼：在瀏覽器裡直接跑遊戲核心，存檔放在 localStorage。由 tools/bundle.mjs 打包進 dist/fanren-mud.html。
 
+const { swallow } = __require("core/optional.js");
 const { createWorld, restoreState } = __require("core/fanren-index.js");
 const { Session } = __require("core/session.js");
 const { MemoryStorage } = __require("core/storage-memory.js");
@@ -2154,7 +2155,7 @@ function roomName(id) {
       room = world.room?.(id);
     }
     return room?.name || '';
-  } catch {
+  } catch (err) { swallow('local-fanren.roomName', err);
     return '';
   }
 }
@@ -2175,7 +2176,7 @@ async function resetAccount(options = {}) {
   p.tell(res.message);
   // performAccountReset 已寫回同槽；再寫一次確保 UI 推送後的最終氣血、座標與背包一致。
   await world.d.login.save(p);
-  try { world.d.ui?.push?.(p, null, true); } catch { /* UI 選配 */ }
+  try { world.d.ui?.push?.(p, null, true); } catch (err) { swallow('local-fanren.resetAccount', err); /* UI 選配 */ }
   return res;
 }
 
@@ -2292,6 +2293,38 @@ Object.defineProperty(__exports, "roomName", { enumerable: true, get: () => room
 Object.defineProperty(__exports, "resetAccount", { enumerable: true, get: () => resetAccount });
 Object.defineProperty(__exports, "connect", { enumerable: true, get: () => connect });
 Object.defineProperty(__exports, "takeover", { enumerable: true, get: () => takeover });
+};
+__defs["core/optional.js"] = function (__exports, __require) {
+// 可缺席功能的保護（體檢規格 A-03）。
+// 正式版：第一次記錄、之後只計數，遊戲繼續；測試環境（setStrict）與開發時（FANREN_STRICT=1）直接丟出。
+// 內容載入階段不使用這裡：載入失敗就該停下來。
+const swallowed = new Map(); // 名稱 → { count, error }
+let strict = !!globalThis.process?.env?.FANREN_STRICT;
+const setStrict = (on) => { strict = !!on; };
+
+// 放在 catch 裡：記一筆被吞掉的錯誤。
+function swallow(name, error) {
+  if (strict) throw error;
+  const seen = swallowed.get(name);
+  if (seen) { seen.count++; return; }
+  swallowed.set(name, { count: 1, error: error?.stack || String(error) });
+  globalThis.console?.warn?.(`[optional:${name}]`, error?.stack || error);
+}
+
+// 包一段可有可無的呼叫；失敗時回傳 fallback。
+function optional(name, fn, fallback) {
+  try {
+    return fn();
+  } catch (e) {
+    swallow(name, e);
+    return fallback;
+  }
+}
+
+Object.defineProperty(__exports, "swallowed", { enumerable: true, get: () => swallowed });
+Object.defineProperty(__exports, "setStrict", { enumerable: true, get: () => setStrict });
+Object.defineProperty(__exports, "swallow", { enumerable: true, get: () => swallow });
+Object.defineProperty(__exports, "optional", { enumerable: true, get: () => optional });
 };
 __defs["core/fanren-index.js"] = function (__exports, __require) {
 // 純靈界獨立單機版入口（web/local-fanren.js → dist/fanren-mud.html）。
@@ -2443,27 +2476,27 @@ function createWorld(opts = {}) {
   // v124 登入穩定性：開機即掛載三界（靈界 234＋人界 168＋仙界 369 房），
   // 避免重登時 savedLocation／recall 指向尚未掛載的位面而 fallback 到靈界飛昇台。
   w.d.lingjie.install();
-  try { w.d.lingjie.installRenjie(); } catch (e) { w.log('人界篇開機掛載失敗', e?.stack || e); }
-  try { w.d.lingjie.installXianjie(); } catch (e) { w.log('仙界篇開機掛載失敗', e?.stack || e); }
+  w.d.lingjie.installRenjie();
+  w.d.lingjie.installXianjie();
   w.prunePureLingjie();
-  try { ensureTieredGear(w); } catch (e) { w.log('三界裝備補階失敗', e?.stack || e); }
-  try { applySanjieUat(w); } catch (e) { w.log('UAT 世界層套用失敗', e?.stack || e); }
-  try { applySanjieV134(w); } catch (e) { w.log('v134 世界擴編失敗', e?.stack || e); }
-  try { installV139Sects(w); purgeForbiddenAggressive(w); } catch (e) { w.log('v139 新門派安裝失敗', e?.stack || e); }
-  try { applySanjieV141(w); } catch (e) { w.log('v141 兵甲上架失敗', e?.stack || e); }
-  try { applySanjieGates(w); purgeForbiddenAggressive(w); } catch (e) { w.log('三界關卡安裝失敗', e?.stack || e); }
-  try { applySanjiePrices(w); } catch (e) { w.log('定價套用失敗', e?.stack || e); }
-  try { applySanjieSupplies(w, setStock); } catch (e) { w.log('補給與打工安裝失敗', e?.stack || e); }
-  try { applySanjiePartners(w, setStock); purgeForbiddenAggressive(w); } catch (e) { w.log('道侶安裝失敗', e?.stack || e); }
-  try { w.d.pocket?.installRooms?.(); } catch (e) { w.log('v139 隨身空間安裝失敗', e?.stack || e); }
-  try { applySanjiePractice(w); } catch (e) { w.log('練功怪安裝失敗', e?.stack || e); }
-  try { applySanjiePetSources(w); } catch (e) { w.log('靈寵用品來源安裝失敗', e?.stack || e); }
-  try { applySanjieGeometry(w); } catch (e) { w.log('路網重排失敗', e?.stack || e); }
-  try { applySanjieLevels(w); } catch (e) { w.log('區域等級帶安裝失敗', e?.stack || e); }
-  try { w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w); } catch (e) { w.log('v134 裝備同步失敗', e?.stack || e); }
-  try { syncAllMasterBasicSkills(w); } catch (e) { w.log('師尊基本功同步失敗', e?.stack || e); }
-  try { normalizeNpcDialogue(w); } catch (e) { w.log('NPC 對話正規化失敗', e?.stack || e); }
-  try { applySanjieProse(w); applyNpcProse(w); } catch (e) { w.log('房間與人物描述套用失敗', e?.stack || e); }
+  ensureTieredGear(w);
+  applySanjieUat(w);
+  applySanjieV134(w);
+  installV139Sects(w); purgeForbiddenAggressive(w);
+  applySanjieV141(w);
+  applySanjieGates(w); purgeForbiddenAggressive(w);
+  applySanjiePrices(w);
+  applySanjieSupplies(w, setStock);
+  applySanjiePartners(w, setStock); purgeForbiddenAggressive(w);
+  w.d.pocket?.installRooms?.();
+  applySanjiePractice(w);
+  applySanjiePetSources(w);
+  applySanjieGeometry(w);
+  applySanjieLevels(w);
+  w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w);
+  syncAllMasterBasicSkills(w);
+  normalizeNpcDialogue(w);
+  applySanjieProse(w); applyNpcProse(w);
   return w;
 }
 
@@ -2549,6 +2582,7 @@ Object.defineProperty(__exports, "migrateLeakedNames", { enumerable: true, get: 
 __defs["core/world.js"] = function (__exports, __require) {
 // 世界：原型註冊、實例化、排程（pulse 250ms、heart_beat 2 秒、每分鐘、zone reset）、call_out。
 
+const { swallow } = __require("core/optional.js");
 const { Room, Item, Npc, Living, Player } = __require("core/entity.js");
 const { makeRng } = __require("core/rng.js");
 const { FAMILIES } = __require("core/realms.js");
@@ -3001,7 +3035,7 @@ class World {
     try {
       const r = fn();
       if (r && typeof r.catch === 'function') r.catch((e) => this.log('非同步錯誤', e?.stack || e));
-    } catch (e) {
+    } catch (e) { swallow('world.safe', e);
       this.log('錯誤', e?.stack || e);
     }
   }
@@ -3094,6 +3128,7 @@ Object.defineProperty(__exports, "Room", { enumerable: true, get: () => Room });
 __defs["core/entity.js"] = function (__exports, __require) {
 // 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
+const { swallow } = __require("core/optional.js");
 const { migrateLeakedNames } = __require("core/save-migrate.js");
 const { SAVE_SCHEMA } = __require("core/save-schema.js");
 const { FAMILIES, REALMS, IMMORTAL_REALMS, sectLimit } = __require("core/realms.js");
@@ -3156,7 +3191,7 @@ class Obj {
         this.world.d.partner?.followPartners?.(this);
         this.world.d.fanren?.followPuppets?.(this);
         this.world.d.v138Quests?.check?.(this, 'enter', dest.id);
-      } catch { /* 選配 */ } finally {
+      } catch (err) { swallow('entity.moveTo', err); /* 選配 */ } finally {
         this._syncingCompanions = false;
       }
     }
@@ -26740,7 +26775,7 @@ function attachGearHooks(world) {
     if (typeof orig !== 'function') continue;
     L[name] = function gearHook(...args) {
       const r = orig.apply(this, args);
-      try { ensureTieredGear(world); } catch (e) { world.log?.('三界裝備補階失敗', e?.stack || e); }
+      ensureTieredGear(world);
       return r;
     };
   }
@@ -27349,6 +27384,7 @@ Object.defineProperty(__exports, "Session", { enumerable: true, get: () => Sessi
 __defs["core/parser.js"] = function (__exports, __require) {
 // 指令解析：別名展開、方向縮寫、指令／頻道／表情分派，忙碌與昏迷檢查。
 
+const { swallow } = __require("core/optional.js");
 const { DIR_ALIASES } = __require("core/text.js");
 const { Item, Living } = __require("core/entity.js");
 
@@ -27403,7 +27439,7 @@ async function runOne(world, me, line) {
     if (me.busy > 0 && !cmd.free) return me.tell('你現在正忙著，沒辦法做其他事。\n');
     try {
       await cmd.fn(me, arg, world);
-    } catch (e) {
+    } catch (e) { swallow('parser.runOne', e);
       world.log('指令錯誤', verb, e?.stack || e);
       me.tell('{HIR}發生內部錯誤，已經記錄下來了。{NOR}\n');
     }
@@ -27833,6 +27869,7 @@ Object.defineProperty(__exports, "LINGJIE_TOPIC_ALIASES", { enumerable: true, ge
 __defs["core/daemons/leveling.js"] = function (__exports, __require) {
 // 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
 // 所有玩家都參與等級進度；p.level 未明設（舊存檔 null）時以技能上限估算，首次跳級再落地並同步補足經驗。
+const { swallow } = __require("core/optional.js");
 const { REALMS, UNIFIED_REALM_STAGES, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel } = __require("core/realms.js");
 const { planeSuppressionFor } = __require("core/fanren-realms.js");
 const REALM_CAPS = Object.freeze([
@@ -28253,7 +28290,7 @@ __exports.default = {
         this.world?.d?.partner?.syncEntities?.(p);
       }
       this.world?.d?.renjie?.checkQuhunPrompt?.(p);
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('leveling.syncVitalsToLevel', err); /* 選配 */ }
   },
 
   _setLevel(p, level, opts = {}) {
@@ -28263,7 +28300,7 @@ __exports.default = {
     this.syncExpToLevel(p, p.level);
     this.syncSkillsToPower(p, p.level);
     if (!opts.fromBody) {
-      try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch { /* 選配 */ }
+      try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch (err) { swallow('leveling._setLevel', err); /* 選配 */ }
     }
     this.syncVitalsToLevel(p, p.level, prevMax);
     return p.level;
@@ -28320,8 +28357,8 @@ __exports.default = {
           reason: 'plane_suppressed', planeSuppressed: true, plane: ps.plane, effectiveLevel: ps.effectiveLevel,
         };
       }
-    } catch { /* 選配 */ }
-    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+    } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 選配 */ }
+    try { this.world?.d?.guide?.checkHints?.(p); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
     const playerLevel = Number.isFinite(Number(opts.playerLevel))
       ? Math.max(1, Math.round(Number(opts.playerLevel)))
       : this.combatLevelOf(p);
@@ -28372,7 +28409,7 @@ __exports.default = {
     if (share < MIN_DAMAGE_SHARE) {
       const pct = Math.round(share * 100);
       this._tell(p, `【未觸發越級頓悟】你對 ${enemy?.name || '強敵'} 的傷害佔比為 ${pct}%（須達 30% 以上方可觸發等級差距平均數跳級），本次僅結算常規戰鬥經驗。`);
-      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+      try { this.world?.d?.guide?.checkHints?.(p); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
       return { ...resultBase, reason: 'low_share', pct };
     }
 
@@ -28393,7 +28430,7 @@ __exports.default = {
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
-      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+      try { this.world?.d?.guide?.checkHints?.(p); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
       return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow, expFloor: expForCap(cap, p), exp: p.exp };
     }
     if (targetRaw <= curLevel) {
@@ -28416,7 +28453,7 @@ __exports.default = {
     const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
     this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
     return { ...resultBase, leaped: true, rawJump: finalLevel - playerLevel, target: finalLevel, capped: false, overflow: 0, expFloor: expForCap(finalLevel, p), exp: p.exp };
   },
 
@@ -28425,7 +28462,7 @@ __exports.default = {
     const p = player;
     if (!p) return { from: 0, to: 0, gain: 0, capped: false, overflow: 0 };
     this.ensure(p);
-    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.checkHints?.(p); } catch (err) { swallow('leveling.advanceRealmPercent', err); /* 提示為選配 */ }
     const from = this.levelOf(p);
     const info = this.realmInfoFor(p, from);
     const span = info.cap - info.min;
@@ -28506,7 +28543,7 @@ __exports.default = {
     if (level > from) {
       this._setLevel(p, level);
       this._tell(p, `{HIG}修為精進！L${from} → L${level}${level >= cap ? '（已達鎖頂，需破境）' : ''}{NOR}`);
-      try { this.world.d.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+      try { this.world.d.guide?.checkHints?.(p); } catch (err) { swallow('leveling.gainCultivation', err); /* 提示為選配 */ }
     } else if (!quiet) this._tell(p, `{CYN}修為 ${Math.floor(p.cultivation)}%{NOR}`);
     this.world.d.login?.sendVitals?.(p);
     return level - from;
@@ -29351,6 +29388,7 @@ __defs["core/daemons/lingjie.js"] = function (__exports, __require) {
 // 第二本命槽／四寶連攜、洗靈池、梵聖涅槃三變、靈界 12 勢力與 45 模擬玩家延遲載入。
 // 設計原則：所有新功能都由 fanren.lingjie.active 或 Lingjie 專屬房間觸發，舊人界測試與存檔不受影響。
 
+const { swallow } = __require("core/optional.js");
 const { fanrenRealmOf, fanrenStageOf, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, activeLevelCap, IMMORTAL_REALMS, LINGJIE_REALMS, LINGJIE_REALM_STAGES, PLANES, normalizePlane, planeSuppressionFor, planeSuppressionTag, effectiveLevelForPlane } = __require("core/fanren-realms.js");
 const { JINGZHE_FORMS, JINGZHE_FORM_BY_ID, JINGZHE_BLOOD_ITEMS, JINGZHE_ALTERNATES, resolveJingzheForm, resolveJingzheAlternate, GENERIC_TRUE_BLOOD, WASH_SPIRIT_POOL, FANSHENG_NIRVANA, LINGJIE_UNITS, LINGJIE_SEA_PETS, LINGJIE_ACTIVE_PETS, LINGJIE_EXTRA_WHEEL, IMMORTAL_RESERVED } = __require("core/content/lingjie-forms.js");
 const { LINGJIE_ZONE_IDS, LINGJIE_BLOCKS, LINGJIE_WORLD, LINGJIE_WORLD_NAME, LINGJIE_SECTS, LINGJIE_SECT_FAMILIES, LINGJIE_SECT_FORCES, LINGJIE_SECT_MASTERS, LINGJIE_SIM_SECTS, LINGJIE_SIM_PLAYERS_COUNT, LINGJIE_SIM_PLAYERS, LINGJIE_SIM_MEMBERS, IMMORTAL_SECT_SPECS, RESERVED_IMMORTAL_PLAYER_COUNT, TOTAL_FACTIONS } = __require("core/content/lingjie-sects.js");
@@ -29551,14 +29589,14 @@ const lingjieDaemon = {
         G.checkHints = function (p) {
           const a = origHints.call(this, p) || [];
           let b = [];
-          try { b = world.d.lingjie?.checkHints?.(p) || []; } catch { b = []; }
+          try { b = world.d.lingjie?.checkHints?.(p) || []; } catch (err) { swallow('lingjie.init', err); b = []; }
           return [...new Set([...a, ...b])];
         };
         const origEnter = G.onEnterRoom;
         G.onEnterRoom = function (l, target) {
           const a = origEnter.call(this, l, target) || [];
           let b = [];
-          try { b = world.d.lingjie?.onEnterRoom?.(l, target) || []; } catch { b = []; }
+          try { b = world.d.lingjie?.onEnterRoom?.(l, target) || []; } catch (err) { swallow('lingjie.init', err); b = []; }
           return [...new Set([...a, ...b])];
         };
         G.__lingjieHintsWrapped = true;
@@ -29570,7 +29608,7 @@ const lingjieDaemon = {
     if (story?.onAsk && !story.__lingjieAskWrapped) {
       const prev = story.onAsk;
       story.onAsk = function (p, npc, topic) {
-        try { if (world.d.lingjie?.onAsk?.(p, npc, topic)) return true; } catch { /* 動態問答失敗退回 */ }
+        try { if (world.d.lingjie?.onAsk?.(p, npc, topic)) return true; } catch (err) { swallow('lingjie.init', err); /* 動態問答失敗退回 */ }
         return prev.call(this, p, npc, topic);
       };
       story.__lingjieAskWrapped = true;
@@ -29585,7 +29623,7 @@ const lingjieDaemon = {
       const origDie = combat.die;
       combat.die = function (t, killer) {
         const r = origDie.call(this, t, killer);
-        try { world.d.lingjie?.onKill?.(killer, t); } catch { /* 記錄失敗不影響戰鬥 */ }
+        try { world.d.lingjie?.onKill?.(killer, t); } catch (err) { swallow('lingjie.init', err); /* 記錄失敗不影響戰鬥 */ }
         return r;
       };
       combat.__lingjieDieWrapped = true;
@@ -29631,7 +29669,7 @@ const lingjieDaemon = {
     const f = F.ensure(p);
     const s = f?.lingjie || null;
     if (s?.active) {
-      try { this.syncSaga(p, s); } catch { /* 劇情同步失敗不影響主流程 */ }
+      try { this.syncSaga(p, s); } catch (err) { swallow('lingjie.ensureState', err); /* 劇情同步失敗不影響主流程 */ }
     }
     return s;
   },
@@ -29682,7 +29720,7 @@ const lingjieDaemon = {
     Object.assign(FAMILIES, LINGJIE_SECT_FAMILIES);
     // v110：通天靈寶原型須先於 resetZone（NPC 出生即會裝備 weapon 原型）註冊；
     // 掛載後再呼叫一次以補上首領掉落來源。
-    try { installLingjieTreasures(w); } catch (e) { w.log?.('通天靈寶注入失敗', e?.stack || e); }
+    installLingjieTreasures(w);
     const mounted = [];
     for (const zone of LINGJIE_ZONES) {
       if (w.zones.has(zone.id)) continue;
@@ -29692,11 +29730,11 @@ const lingjieDaemon = {
     }
     for (const zone of mounted) w.resetZone(w.zones.get(zone.id));
     // 靈界分級裝備掉落：註冊靈界法器／防具／飾品原型，並依靈界境界帶分配給靈界可擊殺怪與首領。
-    try { installLingjieLoot(w); } catch (e) { w.log?.('靈界掉落注入失敗', e?.stack || e); }
+    installLingjieLoot(w);
     // v109：七階突破丹原型、坊市販售與同帶首領掉落（否則純靈界突破流程缺材料卡死）。
-    try { installLingjieBreakthrough(w); } catch (e) { w.log?.('突破丹注入失敗', e?.stack || e); }
+    installLingjieBreakthrough(w);
     // v110：21 件原著通天靈寶／玄天之寶可裝備原型，並把玄天斬靈劍升格為終局神兵（含首領掉落來源）。
-    try { installLingjieTreasures(w); } catch (e) { w.log?.('通天靈寶注入失敗', e?.stack || e); }
+    installLingjieTreasures(w);
     // v1.26：12 大板塊正名與擴容；所有被搬房保留原 zone 舊 full id 作為 roomAliases（舊存檔 savedLocation／舊指令相容）。
     if (!w.roomAliases) w.roomAliases = new Map();
     for (const [full, targetZone] of Object.entries(LINGJIE_ROOM_MOVES)) {
@@ -29719,12 +29757,12 @@ const lingjieDaemon = {
     try {
       for (const [nm, rid] of LINGJIE_LANDMARK_SPECS) if (!LANDMARKS.some(([n]) => n === nm)) LANDMARKS.push([nm, rid]);
       for (const a of LINGJIE_AREA_SPECS) if (!AREAS.some((x) => x.zone === a.zone)) AREAS.push(a);
-    } catch { /* 導航可選 */ }
+    } catch (err) { swallow('lingjie.install', err); /* 導航可選 */ }
     w.lingjieSimSects = LINGJIE_SIM_SECTS;
     this.installSimProtos();
     w.lingjieInstalled = true;
     w.lingjieRoomCount = LINGJIE_ZONES.reduce((n, z) => n + Object.keys(z.rooms).length, 0);
-    try { w.d.sim?.spawnAll(); } catch { /* sim 缺省不影響世界掛載 */ }
+    try { w.d.sim?.spawnAll(); } catch (err) { swallow('lingjie.install', err); /* sim 缺省不影響世界掛載 */ }
     return true;
   },
 
@@ -29918,7 +29956,7 @@ const lingjieDaemon = {
         this.world.d.renjie?.ensure?.(p);
         const qh = this.world.d.renjie?.quhunInfo?.(p) || { name: '曲魂', maxHp: 800 };
         f.slots[0] = { unit: 'quhun', id: 'quhun', name: qh.name, hp: qh.maxHp, maxHp: qh.maxHp };
-      } catch { /* 曲魂選配 */ }
+      } catch (err) { swallow('lingjie.initializePlayer', err); /* 曲魂選配 */ }
       p.startRoom = 'w-renjie-jingzhou/qixuan-outer-court';
       p.recall = p.startRoom;
       s.startingGift = { origin: 'renjie', bottle: 'green', puppet: 'quhun' };
@@ -29961,7 +29999,7 @@ const lingjieDaemon = {
     }
     p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili;
     p.food = p.maxFood; p.water = p.maxWater;
-    if (this.world.d.body) { try { this.world.d.body.ensure(p); this.world.d.body.syncMain(p); } catch { /* 法體選配 */ } }
+    if (this.world.d.body) { try { this.world.d.body.ensure(p); this.world.d.body.syncMain(p); } catch (err) { swallow('lingjie.initializePlayer', err); /* 法體選配 */ } }
     if (msg) p.pendingIntro = msg + this.startSummary(p);
     return { ok: true, key, message: msg, state: s };
   },
@@ -30115,8 +30153,8 @@ const lingjieDaemon = {
 
     // 1) 先拆除外在社交／戰鬥／隊伍參照，但不更動帳號索引與登入密碼。
     p.travelling = null;
-    try { w.d.team?.leave?.(p, true); } catch { /* 選配 */ }
-    try { if (p.isFighting()) w.d.combat?.stopAll?.(p); } catch { /* 選配 */ }
+    try { w.d.team?.leave?.(p, true); } catch (err) { swallow('lingjie.performAccountReset', err); /* 選配 */ }
+    try { if (p.isFighting()) w.d.combat?.stopAll?.(p); } catch (err) { swallow('lingjie.performAccountReset', err); /* 選配 */ }
     for (const f of [...(p.followers || [])]) { if (f.leader === p) f.leader = null; }
     if (p.leader) p.leader.followers = (p.leader.followers || []).filter((x) => x !== p);
     const preserved = {
@@ -30143,9 +30181,9 @@ const lingjieDaemon = {
     if (target) w.d.move.teleport(p, target, null, null);
     p.hp = p.maxHp; p.jing = p.maxJing; p.neili = p.maxNeili; p.food = p.maxFood; p.water = p.maxWater;
     if (session) {
-      try { w.d.login.sendVitals(p); w.d.login.sendRoom(p); w.d.ui?.push?.(p, null, true); } catch { /* UI 選配 */ }
+      try { w.d.login.sendVitals(p); w.d.login.sendRoom(p); w.d.ui?.push?.(p, null, true); } catch (err) { swallow('lingjie.performAccountReset', err); /* UI 選配 */ }
     }
-    try { await w.d.login?.save?.(p); } catch { /* 儲存失敗不應假裝成功（下方 messaging 例外時另見 world.log） */ }
+    try { await w.d.login?.save?.(p); } catch (err) { swallow('lingjie.performAccountReset', err); /* 儲存失敗不應假裝成功（下方 messaging 例外時另見 world.log） */ }
     const originName = LINGJIE_ORIGINS[key]?.name || key;
     const summary = key === 'import'
       ? '已保留帳號並清空進度，進入【待匯入本傳飛昇玉簡】狀態。請立刻貼上：ascend import <玉簡JSON>（或 lingjie import <玉簡JSON>）；HMAC 驗證通過後才會落地化神資產。'
@@ -30239,7 +30277,7 @@ const lingjieDaemon = {
     if (!res.ok) return `【靈界開局失敗】${res.error}\n`;
     if (p.env) this.teleportToStart(p, START_ASCENDED);
     const out = (p.env ? `${res.message}\n` : '') + this.startSummary(p);
-    try { this.world.d.login?.save?.(p); } catch { /* 存檔為選配 */ }
+    try { this.world.d.login?.save?.(p); } catch (err) { swallow('lingjie.startAscended', err); /* 存檔為選配 */ }
     return out;
   },
 
@@ -30249,7 +30287,7 @@ const lingjieDaemon = {
     if (!res.ok) return `【靈界開局失敗】${res.error}\n`;
     if (p.env) this.teleportToStart(p, START_LOCAL);
     const out = (p.env ? `${res.message}\n` : '') + this.startSummary(p);
-    try { this.world.d.login?.save?.(p); } catch { /* 存檔為選配 */ }
+    try { this.world.d.login?.save?.(p); } catch (err) { swallow('lingjie.startLocal', err); /* 存檔為選配 */ }
     return out;
   },
 
@@ -30408,7 +30446,7 @@ const lingjieDaemon = {
     const res = { ok: true, payload, state: s, inherited: s.inherited, message: this.importSummaryText(p) };
     p.awaitingJadeReset = false;
     if (opts.teleport && p.env) this.teleportToStart(p, START_ASCENDED);
-    try { this.world.d.login?.save?.(p); } catch { /* 存檔為選配 */ }
+    try { this.world.d.login?.save?.(p); } catch (err) { swallow('lingjie.importJade', err); /* 存檔為選配 */ }
     return res;
   },
 
@@ -30517,13 +30555,13 @@ const lingjieDaemon = {
     const id = victim.protoId || victim.id || '';
     if (id === MALIANG_ID) { s.maliangSlain = true; s.maliangSlainAt = this.world.pulses || 0; }
     if (id === LEIPENG_ID) { s.leipengSlain = true; }
-    try { this.jingzheGuideOnKill(killer, victim); } catch { /* 引導鉤子失敗不影響擊殺 */ }
-    try { this.abyssOnKill(killer, victim); } catch { /* v118 地淵擊殺紀錄失敗不影響戰鬥 */ }
-    try { this.minghanOnKill(killer, victim); } catch { /* v119 冥寒仙府事件紀錄失敗不影響戰鬥 */ }
-    try { this.silkFromBoss(killer, victim); } catch { /* 晶絲紀錄失敗不影響戰鬥 */ }
-    try { this.world.d.wuchang?.onKill?.(killer, victim); } catch { /* v119 無常盟任務紀錄失敗不影響戰鬥 */ }
-    try { this.world.d.wuchangauction?.onKill?.(killer, victim); } catch { /* v121 換寶任務擊殺進度失敗不影響戰鬥 */ }
-    try { this.world.d.xianstory?.onKill?.(killer, victim); } catch { /* v120 仙界三大劇情擊殺紀錄失敗不影響戰鬥 */ }
+    try { this.jingzheGuideOnKill(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* 引導鉤子失敗不影響擊殺 */ }
+    try { this.abyssOnKill(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* v118 地淵擊殺紀錄失敗不影響戰鬥 */ }
+    try { this.minghanOnKill(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* v119 冥寒仙府事件紀錄失敗不影響戰鬥 */ }
+    try { this.silkFromBoss(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* 晶絲紀錄失敗不影響戰鬥 */ }
+    try { this.world.d.wuchang?.onKill?.(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* v119 無常盟任務紀錄失敗不影響戰鬥 */ }
+    try { this.world.d.wuchangauction?.onKill?.(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* v121 換寶任務擊殺進度失敗不影響戰鬥 */ }
+    try { this.world.d.xianstory?.onKill?.(killer, victim); } catch (err) { swallow('lingjie.onKill', err); /* v120 仙界三大劇情擊殺紀錄失敗不影響戰鬥 */ }
     const sg = this._sagaEnsure(killer);
     if (sg) {
       const vid = String(victim.protoId || victim.id || '');
@@ -30537,7 +30575,7 @@ const lingjieDaemon = {
       if (/yuanyan-shizu/.test(vid) || nm === '元魘始祖') bump('yuanyan');
       if (/niepan-shizu/.test(vid) || nm === '涅槃始祖') bump('niepan');
       if (/minghe-qinglong/.test(vid) || nm === '冥河青龍') bump('mingheQinglong');
-      try { this.syncSaga(killer, s); } catch { /* 劇情同步失敗不影響擊殺 */ }
+      try { this.syncSaga(killer, s); } catch (err) { swallow('lingjie.onKill', err); /* 劇情同步失敗不影響擊殺 */ }
     }
     this.syncBloods(killer);
   },
@@ -30546,7 +30584,7 @@ const lingjieDaemon = {
   onAsk(p, npc, topic) {
     if (!p || !npc) return false;
     const id = typeof npc === 'string' ? npc : (npc.protoId || npc.id || '');
-    try { this.jingzheGuideOnAsk(p, npc, topic); } catch { /* 引導鉤子失敗不影響對話 */ }
+    try { this.jingzheGuideOnAsk(p, npc, topic); } catch (err) { swallow('lingjie.onAsk', err); /* 引導鉤子失敗不影響對話 */ }
     if (id !== 'w-lingjie-mojie/niepan-shizu') return false;
     if (!/梵聖真魔功|涅槃三變|三頭六臂|涅槃三变|三头六臂/.test(String(topic || ''))) return false;
     // 進行中的主線 ask 步驟也要能完成：先靜默學會，再讓 story 處理推進。
@@ -30557,7 +30595,7 @@ const lingjieDaemon = {
         const step = this.world.d.story.current(line, st);
         if (step?.goal?.type === 'ask' && step.goal.npc === id && topicMatches(topic, step.goal.topic)) activeMatch = true;
       }
-    } catch { activeMatch = false; }
+    } catch (err) { swallow('lingjie.onAsk', err); activeMatch = false; }
     if (activeMatch) return false;
     p.tell(this.learnNirvana(p));
     return true;
@@ -30599,20 +30637,17 @@ const lingjieDaemon = {
     const F = this.world.d.fanren;
     const s = this.ensureState(p);
     const f = F?.ensure?.(p);
-    let rootType = null;
-    let rootId = null;
-    try {
-      const rr = F.rootOf?.(p) || F.rootProfile?.(p)?.primary || null;
-      rootType = rr?.type || F.rootProfile(p)?.primary?.type || f?.root?.type || null;
-      rootId = rr?.id || f?.root?.id || f?.rootId || null;
-    } catch { rootType = f?.root?.type || null; rootId = f?.root?.id || f?.rootId || null; }
+    // 原本呼叫不存在的 F.rootProfile，沒有靈根時一律靜默失敗。
+    const rr = F?.rootOf?.(p) || null;
+    const rootType = rr?.type || f?.root?.type || null;
+    const rootId = rr?.id || f?.root?.id || f?.rootId || null;
     let invHas = false;
-    try { invHas = !!(F.findItemInInv(p, 'yuanci-shenguang-jade') || F.findItemInInv(p, 'wuxing-zhibao') || F.findItemInInv(p, 'yuanci-shenshan')); } catch { invHas = false; }
+    try { invHas = !!(F.findItemInInv(p, 'yuanci-shenguang-jade') || F.findItemInInv(p, 'wuxing-zhibao') || F.findItemInInv(p, 'yuanci-shenshan')); } catch (err) { swallow('lingjie.canLearnYuanci', err); invHas = false; }
     const owned = !!(f?.fabao?.owned || []).includes('yuanci-shenshan') || !!(f?.fabao?.wheel || []).some((x) => /元磁神山/.test(String(x)));
     const inherited = !!s?.yuanciInherited || (s?.origin === 'import' && owned);
     const reasons = [];
     let effRoots = null;
-    try { effRoots = this.world?.d?.partner?.effectiveRoots?.(p) || null; } catch { effRoots = null; }
+    try { effRoots = this.world?.d?.partner?.effectiveRoots?.(p) || null; } catch (err) { swallow('lingjie.canLearnYuanci', err); effRoots = null; }
     if (rootType === '五行' || ['zhen', 'wei'].includes(rootId)) reasons.push('五行靈根（真靈根／偽靈根）');
     else if (effRoots?.hasFiveElements) reasons.push('雙修隨行道侶補齊五行靈根');
     if (invHas) reasons.push('持有元磁神光玉簡／五行至寶／元磁神山');
@@ -30904,7 +30939,7 @@ const lingjieDaemon = {
   _abyssGrant(p, fullId, n = 1) {
     const key = String(fullId).split('/').pop();
     if (this._abyssInvHas(p, key)) return false;
-    try { return !!this.world.d.fanren?.grantItem?.(p, fullId, n); } catch { return false; }
+    try { return !!this.world.d.fanren?.grantItem?.(p, fullId, n); } catch (err) { swallow('lingjie._abyssGrant', err); return false; }
   },
 
   abyssOnKill(killer, victim) {
@@ -31009,7 +31044,7 @@ const lingjieDaemon = {
     }
     if (!a.baolin) {
       a.baolin = true;
-      try { this.world.d.pet?.grantBaolin?.(p); } catch { /* 靈寵選配 */ }
+      try { this.world.d.pet?.grantBaolin?.(p); } catch (err) { swallow('lingjie.abyssHuntun', err); /* 靈寵選配 */ }
       lines.push('【豹麟獸化形】返程途中豹麟獸正式化形，納入 pet 系統並支援 4 格靈寵裝備（強化先手與火雷協戰）。');
     }
     return `【地淵・鎮魔鎖終章】\n  ${lines.join('\n  ')}\n`;
@@ -31020,7 +31055,7 @@ const lingjieDaemon = {
     if (!a) return '修仙系統尚未開啟。\n';
     if (a.jilei) return '你已習得《祭雷術》上半部：辟邪神雷威力 +30%。\n';
     if (!this._abyssInvHas(p, 'jilei-shu-shang')) return '你沒有《祭雷術》上半部（地淵三層・青木妖殿擊敗青木妖王木青可得）。\n';
-    try { this.world.d.fanren?.consumeItem?.(p, 'w-lingjie-tianyuan/jilei-shu-shang', 1); } catch { /* 消耗失敗仍習得 */ }
+    try { this.world.d.fanren?.consumeItem?.(p, 'w-lingjie-tianyuan/jilei-shu-shang', 1); } catch (err) { swallow('lingjie.abyssLearnJilei', err); /* 消耗失敗仍習得 */ }
     a.jilei = true;
     return '【祭雷術・上半部】習得完成：辟邪神雷威力 +30%（對魔物、辟邪、雷屬神通傷害已套用）。\n';
   },
@@ -31116,7 +31151,7 @@ const lingjieDaemon = {
     if ((Number(t.hp) || 0) - (Number(dmg) || 0) > 0) return false;
     a.mushengUsed = true;
     t.hp = t.maxHp;
-    try { this.world.d.login?.sendVitals?.(t); } catch { /* 選配 */ }
+    try { this.world.d.login?.sendVitals?.(t); } catch (err) { swallow('lingjie.tryMushengRebirth', err); /* 選配 */ }
     if (t.room?.()) this.world.d.combat?.msg?.(t.room(), '{HIY}【木生珠・不滅之體】{NOR}$N體內生機轟然爆發，致命傷瞬息癒合，滿血再生！', t, t);
     else t.tell?.('{HIY}【木生珠・不滅之體】{NOR}致命一擊落下的瞬間，木生珠生機爆發，你滿血再生！\n');
     return true;
@@ -31271,7 +31306,7 @@ const lingjieDaemon = {
     }
     if (xd === 3 && L >= 1688 && (roomId.endsWith('/sha-temper-pool') || sg.shaTempered || p.trialPassed === 'daxing' || st.trialPassed === 'daxing')) {
       xd = 4; sg.xiedao = 4;
-      try { if (!this._sagaInvHas(p, 'xiedaoren-core')) F?.grantItem?.(p, 'w-lingjie-mojie/xiedaoren-core', 1); } catch { /* 選配 */ }
+      try { if (!this._sagaInvHas(p, 'xiedaoren-core')) F?.grantItem?.(p, 'w-lingjie-mojie/xiedaoren-core', 1); } catch (err) { swallow('lingjie.syncSaga', err); /* 選配 */ }
       notes.push('【蟹道人覺醒・四・魔劫喚醒】偽仙傀儡・蟹道人正式甦醒，可於 deploy 槽部署（免疫禁法、金色仙雷破盾）。');
     }
     if (xd === 4 && L >= 1951 && (st.maliangSlain || roomId.endsWith('/fengyuan-blood-altar') || roomId.endsWith('/mojie-ancestor-summit'))) {
@@ -31288,7 +31323,7 @@ const lingjieDaemon = {
     if (fc >= 8 && !sg.formAura) { sg.formAura = true; notes.push('《驚蟄十二訣》修成八變：解鎖「真靈威壓」——全隊真靈光環，增傷 +8%、減傷 8%。'); }
     if (fc >= 12 && !sg.formUnity) { sg.formUnity = true; notes.push('《驚蟄十二訣》修成十二變：解鎖「十二真靈合一」——法體共鳴上限 +15%。'); }
     if (notes.length) {
-      for (const n of notes) { try { p.tell?.('{HIY}' + n + '{NOR}\n'); } catch { /* 無訊息通道 */ } }
+      for (const n of notes) { try { p.tell?.('{HIY}' + n + '{NOR}\n'); } catch (err) { swallow('lingjie.syncSaga', err); /* 無訊息通道 */ } }
     }
     return sg;
   },
@@ -31300,7 +31335,7 @@ const lingjieDaemon = {
     if (sg.mingheDrunk) return '你已飲過冥河神乳，藥力早已化入經脈。\n';
     if (!this._sagaConsume(p, 'minghe-shenru', 1)) return '你沒有冥河神乳；可至冥河神乳潭擊敗冥河青龍取得。\n';
     sg.mingheDrunk = true;
-    try { this.world.d.login?.sendVitals?.(p); } catch { /* 選配 */ }
+    try { this.world.d.login?.sendVitals?.(p); } catch (err) { swallow('lingjie.drinkMinghe', err); /* 選配 */ }
     return '{HIM}你飲下冥河神乳，一股清涼直沖識海與丹田：神識與內力上限永久 +15%。{NOR}\n';
   },
   sagaText(p) {
@@ -31550,14 +31585,14 @@ const lingjieDaemon = {
   installXianjie() {
     const w = this.world;
     if (!w) return { rooms: 0, portals: 0, zones: 0 };
-    try { return installXianjieWorld(w); } catch (e) { w.log?.('仙界世界掛載失敗', e?.stack || e); return { rooms: 0, portals: 0, zones: 0, error: String(e?.message || e) }; }
+    return installXianjieWorld(w);
   },
   isXianjieInstalled() { return !!this.world?.xianjieInstalled; },
   // ── v116 人界篇（24 門派／168 房／曲魂／雙修／五色寒焰） ──────────────
   installRenjie() {
     const w = this.world;
     if (!w) return { rooms: 0, portals: 0, zones: 0 };
-    try { return installRenjieWorld(w); } catch (e) { w.log?.('人界篇世界掛載失敗', e?.stack || e); return { rooms: 0, portals: 0, zones: 0, error: String(e?.message || e) }; }
+    return installRenjieWorld(w);
   },
   isRenjieInstalled() { return !!this.world?.renjieInstalled; },
   // v124：玩家原出身位面（renjie／lingjie／xianjie）；無靈界篇出身資料的舊世界回 null。
@@ -31601,7 +31636,7 @@ const lingjieDaemon = {
     } else if (target === 'lingjie') {
       if (!ascendedLingjie) return '尚未飛昇靈界（須出身靈界、完成飛昇、化神 L987+ 或通關對應主線）。';
       if (!w.lingjieInstalled && typeof this.install === 'function') {
-        try { this.install(); } catch { /* 非純靈界共用世界可能無需掛載 */ }
+        try { this.install(); } catch (err) { swallow('lingjie.travelPlane', err); /* 非純靈界共用世界可能無需掛載 */ }
       }
       dest = w.room('w-lingjie-tianyuan/feisheng-platform') || w.room('w-lingjie-mojie/feisheng-immortal-dais');
       via = '靈界飛昇台';
@@ -31902,7 +31937,7 @@ const lingjieDaemon = {
     if (!this._hasXianItem(p, 'dazhoutian-xingyuan-gong')) {
       return '你沒有《大周天星元功》（半部）：可於冥寒仙府 Event 06 禁地門口由冷焰老祖親授，或於無常盟 mask trade 以 3000 仙元石換取。\n';
     }
-    try { this.world.d.fanren?.consumeItem?.(p, 'xian/dazhoutian-xingyuan-gong', 1); } catch { /* 消耗失敗仍修成 */ }
+    try { this.world.d.fanren?.consumeItem?.(p, 'xian/dazhoutian-xingyuan-gong', 1); } catch (err) { swallow('lingjie.learnXingyuan', err); /* 消耗失敗仍修成 */ }
     xs.xingyuan = true;
     xs.xuankong = Math.max(Number(xs.xuankong) || 0, 720);
     p.skills ||= {};
@@ -31939,9 +31974,9 @@ const lingjieDaemon = {
       if (ev.rewardXianyuan) xs.xianyuanShi = (Number(xs.xianyuanShi) || 0) + ev.rewardXianyuan;
       const got = [];
       for (const it of ev.rewardItems || []) {
-        try { this.world.d.fanren?.grantItem?.(p, it, 1); got.push(this.world.protos.get(it)?.name || it); } catch { /* 選配 */ }
+        try { this.world.d.fanren?.grantItem?.(p, it, 1); got.push(this.world.protos.get(it)?.name || it); } catch (err) { swallow('lingjie.tryCompleteMinghan', err); /* 選配 */ }
       }
-      if (ev.mask) { try { this.world.d.wuchang?.grantMask?.(p, ev.mask, '青'); } catch { /* 選配 */ } }
+      if (ev.mask) { try { this.world.d.wuchang?.grantMask?.(p, ev.mask, '青'); } catch (err) { swallow('lingjie.tryCompleteMinghan', err); /* 選配 */ } }
       if (ev.id === 'e6') mh.jinxianPuppet = true;
       if (ev.id === 'e8') mh.moguangTaiyi = true;
       done.push(ev);
@@ -32064,7 +32099,7 @@ const lingjieDaemon = {
     } else if (/yuelong-laozu|baize/.test(id) && g.charter && g.stage >= 4) {
       note = '【驚蟄引導・仙界延續】真靈仙血重鑄：已修成十二變，可於蠻荒大荒族祖庭以萬靈血池洗鍊為仙界《真靈萬象身》。';
     }
-    if (note) { try { p.tell?.(`{HIY}${note}{NOR}\n`); } catch { /* 無訊息通道 */ } }
+    if (note) { try { p.tell?.(`{HIY}${note}{NOR}\n`); } catch (err) { swallow('lingjie.jingzheGuideOnAsk', err); /* 無訊息通道 */ } }
   },
   jingzheGuideOnKill(p, victim) {
     const id = String(victim?.protoId || victim?.id || '');
@@ -32074,7 +32109,7 @@ const lingjieDaemon = {
     if (!g) return;
     if (g.step < 2) {
       g.step = 2;
-      try { p.tell?.('{HIY}【驚蟄引導 Step 02】天鵬試煉過關：白璧敗退，肉身承受力已證；下一步前往越隆大殿 ask 越隆老祖 about 驚蟄十二變總綱。{NOR}\n'); } catch { /* 無訊息通道 */ }
+      try { p.tell?.('{HIY}【驚蟄引導 Step 02】天鵬試煉過關：白璧敗退，肉身承受力已證；下一步前往越隆大殿 ask 越隆老祖 about 驚蟄十二變總綱。{NOR}\n'); } catch (err) { swallow('lingjie.jingzheGuideOnKill', err); /* 無訊息通道 */ }
     }
   },
   jingzheGuideText(p) {
@@ -32181,11 +32216,11 @@ const lingjieDaemon = {
     if (!g) return null;
     g.ascension = { stage: 3, wave: 3, memorySealed: true, meridianDamaged: true, startedAt: this.world.pulses || 0 };
     const dest = this.world.room('w-xianjie-linghuan/luopo-valley');
-    if (dest && p?.moveTo) { try { p.moveTo(dest); } catch { /* 傳送失敗保留原地 */ } }
+    if (dest && p?.moveTo) { try { p.moveTo(dest); } catch (err) { swallow('lingjie.beginAscensionStage3', err); /* 傳送失敗保留原地 */ } }
     try {
       p?.tell?.('{HIM}【飛昇通道・高升截殺與空間風暴】飛昇雷劫剛散，仙使「高升」自通道現身阻截；掌天瓶護主爆開空間裂縫，你被捲入下界靈寰界——記憶封塵、仙竅受損……{NOR}\n');
       p?.tell?.('{HIY}【靈寰界・落魄山谷甦醒】你在落魄山谷醒來（L2027 真仙初期，仙界位面）。往東出海經青狐島（狐三初遇）→ 紅月島 → 古雲大陸浮山城；至冷焰宗修習《小北斗星元功》重塑玄竅，再赴高升客棧解開記憶封塵。{NOR}\n');
-    } catch { /* 無訊息通道 */ }
+    } catch (err) { swallow('lingjie.beginAscensionStage3', err); /* 無訊息通道 */ }
     return g.ascension;
   },
   syncAscension(p) {
@@ -32197,16 +32232,16 @@ const lingjieDaemon = {
       const hasSkill = Number(p.skills?.['xiaobeidou-xingyuan-gong']) > 0;
       if (L >= 2050 || hasSkill) {
         ad.stage = 4; ad.meridianDamaged = false;
-        try { p.tell?.('{HIY}【玄竅重塑】修習《小北斗星元功》引北斗星力入體，受損仙竅徹底修復並開啟仙界玄竅！{NOR}\n'); } catch { /* 選配 */ }
+        try { p.tell?.('{HIY}【玄竅重塑】修習《小北斗星元功》引北斗星力入體，受損仙竅徹底修復並開啟仙界玄竅！{NOR}\n'); } catch (err) { swallow('lingjie.syncAscension', err); /* 選配 */ }
       }
     }
     if (ad.stage === 4 && (rid.endsWith('/fushan-inn') || rid.endsWith('/inn-cellar'))) {
       ad.memorySealed = false;
-      try { p.tell?.('{HIY}【記憶封塵解除】高升客棧陰謀被破，於地下暗窖接觸無常盟，封塵記憶盡復！往靈寰跨界飛昇台可正式踏入北寒仙域。{NOR}\n'); } catch { /* 選配 */ }
+      try { p.tell?.('{HIY}【記憶封塵解除】高升客棧陰謀被破，於地下暗窖接觸無常盟，封塵記憶盡復！往靈寰跨界飛昇台可正式踏入北寒仙域。{NOR}\n'); } catch (err) { swallow('lingjie.syncAscension', err); /* 選配 */ }
     }
     if (ad.stage >= 4 && rid.endsWith('/linghuan-dais') && L >= 2150) {
       ad.stage = 5;
-      try { p.tell?.('{HIY}【正式踏入北寒仙域】靈寰跨界飛昇台啟動，傳送至北寒傳送坪；北寒四大宗門（燭龍道、蒼流宮、伏凌宗、聖傀門）與冥寒仙府主線開啟。{NOR}\n'); } catch { /* 選配 */ }
+      try { p.tell?.('{HIY}【正式踏入北寒仙域】靈寰跨界飛昇台啟動，傳送至北寒傳送坪；北寒四大宗門（燭龍道、蒼流宮、伏凌宗、聖傀門）與冥寒仙府主線開啟。{NOR}\n'); } catch (err) { swallow('lingjie.syncAscension', err); /* 選配 */ }
     }
     return ad;
   },
@@ -39141,6 +39176,7 @@ __defs["core/daemons/fanren.js"] = function (__exports, __require) {
 // 《凡人修仙傳・人界篇》修仙專屬系統（v96）。
 // 只保存玩家進度與資料（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡），
 // 不直接修改戰鬥實體；所有效果以狀態與文字提示呈現，方便在單機與瀏覽器打包版共用。
+const { swallow } = __require("core/optional.js");
 const { migrateLeakedNames } = __require("core/save-migrate.js");
 const { link } = __require("core/text.js");
 const { herbYears } = __require("core/content/sanjie-gates.js");
@@ -39547,7 +39583,7 @@ const fanrenDaemon = {
       story.onAsk = function (p, npc, topic) {
         try {
           if (world.d.fanren?.onAsk?.(p, npc, topic)) return true;
-        } catch { /* 動態問答失敗時退回原 story */ }
+        } catch (err) { swallow('fanren.init', err); /* 動態問答失敗時退回原 story */ }
         return orig.call(this, p, npc, topic);
       };
       story.__fanrenAskWrapped = true;
@@ -39571,7 +39607,7 @@ const fanrenDaemon = {
             if (it.env !== before) {
               me.exp = (Number(me.exp) || 0) + bonus;
               me.tell?.(`${it.name || '丹藥'}藥力化開，修為 +${bonus}。\n`);
-              try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
+              try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch (err) { swallow('fanren.init', err); /* 選配 */ }
             }
             return r;
           }
@@ -39579,14 +39615,14 @@ const fanrenDaemon = {
           me.exp = (Number(me.exp) || 0) + bonus;
           const pname = it?.name || '丹藥';
           me.tell?.(`你服下${pname}，一股溫潤藥力沿經脈化開；修為 +${bonus}。\n`);
-          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
+          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch (err) { swallow('fanren.init', err); /* 選配 */ }
           world.d.login?.sendVitals?.(me);
           return;
         }
         const beforeEnv = it.env;
         const r = orig.call(this, me, it);
         if (it.env !== beforeEnv) {
-          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch { /* 選配 */ }
+          try { world.d.leveling?.onPill?.(me, it.protoId || it.name); } catch (err) { swallow('fanren.init', err); /* 選配 */ }
         }
         return r;
       };
@@ -39597,7 +39633,7 @@ const fanrenDaemon = {
     if (origLoad && !world.__fanrenLoadWrapped) {
       world.load = (content) => {
         const out = origLoad(content);
-        try { this.installPills(); } catch { /* 忽略，ensure 時會重試 */ }
+        try { this.installPills(); } catch (err) { swallow('fanren.init', err); /* 忽略，ensure 時會重試 */ }
         return out;
       };
       world.__fanrenLoadWrapped = true;
@@ -39890,7 +39926,7 @@ const fanrenDaemon = {
     if (this.world?.d?.leveling?.levelOf) return this.world.d.leveling.levelOf(p);
     const S = this.world?.d?.skills;
     let sp = 0;
-    try { sp = Number(S?.power?.(p)) || 0; } catch { sp = 0; }
+    try { sp = Number(S?.power?.(p)) || 0; } catch (err) { swallow('fanren.levelOf', err); sp = 0; }
     return Math.max(1, Number(p.level) || Number(p.fanren?.level) || sp || 1);
   },
 
@@ -39909,11 +39945,11 @@ const fanrenDaemon = {
         this.world?.d?.leveling?.syncExpFloor?.(p);
         this.world?.d?.leveling?.syncSkillsToPower?.(p, f.level);
         this.world?.d?.leveling?.calibrateRealm?.(p);
-      } catch { /* 選配 */ }
+      } catch (err) { swallow('fanren.setLevel', err); /* 選配 */ }
     }
     // 記錄法修軌；體修由 body.temper 獨立提升，主等級=max(法修,體修)。
     if (f.lingjie?.active) {
-      try { this.world?.d?.body?.recordFaLevel?.(p, f.level); } catch { /* 選配 */ }
+      try { this.world?.d?.body?.recordFaLevel?.(p, f.level); } catch (err) { swallow('fanren.setLevel', err); /* 選配 */ }
     }
     return f.level;
   },
@@ -40294,9 +40330,9 @@ const fanrenDaemon = {
     it.moveTo(null);
     let bonus = PILL_EXP[`${FANREN_ZONE}/${r.id}`] || r.exp || 0;
     // 靈界本土凡人檔靈氣加速亦作用於丹藥修為（其他出身 1）。
-    try { bonus = Math.round(bonus * (this.world?.d?.lingjie?.expMultiplier?.(p) || 1)); } catch { /* 選配 */ }
+    try { bonus = Math.round(bonus * (this.world?.d?.lingjie?.expMultiplier?.(p) || 1)); } catch (err) { swallow('fanren.consumePill', err); /* 選配 */ }
     p.exp = (Number(p.exp) || 0) + bonus;
-    try { this.world?.d?.leveling?.onPill?.(p, r.id); } catch { /* 境界百分比推進為選配 */ }
+    try { this.world?.d?.leveling?.onPill?.(p, r.id); } catch (err) { swallow('fanren.consumePill', err); /* 境界百分比推進為選配 */ }
     return `你服下${r.name}，藥力化開、經脈溫潤——修為 +${bonus}。\n`;
   },
 
@@ -40992,7 +41028,7 @@ const fanrenDaemon = {
     this.syncPuppetEntities(p);
     this.world?.d?.ui?.push?.(p, 'puppet');
     this.world?.d?.login?.sendRoom?.(p);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch (err) { swallow('fanren.deploy', err); /* 提示為選配 */ }
     return `第 ${slot} 槽部署【${unitName}】（L${effLv}）：獨立 HP ${unitMaxHp}/${unitMaxHp}${existing ? `（替換下原先的${existing.name}${returned.length ? `，退回裝備：${returned.join('、')}` : ''}）` : ''}。${u.name === '五子同心魔' ? `五子同心魔為操縱類實體，只佔一槽；${ctrl.any ? `已以${ctrl.held.join('／')}祭煉。` : '尚未持有魔匣／魔幡或煉魔圖譜，以既有魂契暫行 deploy；尋得《五子同心魔》煉魔圖譜、魔匣或魔幡可完成祭煉加成。'}實體將在回合中自行施展五魔合擊，不屬於角色技能。` : u.id === 'quhun' ? `曲魂為人界開局常駐跟班，可 quhun upgrade 依玄骨上人劇情四階進化。` : ''}\n`;
   },
 
@@ -41035,7 +41071,7 @@ const fanrenDaemon = {
         had.push(s.kind === 'avatar' ? `【化身】${s.name}` : s.name);
         if (s.kind === 'avatar' && s.protoId) {
           this._syncAvatarSlot(p, s);
-          if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch { /* 選配 */ } }
+          if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch (err) { swallow('fanren.recall', err); /* 選配 */ } }
         } else {
           returned.push(...this._returnSlotEquip(p, s));
         }
@@ -41055,7 +41091,7 @@ const fanrenDaemon = {
     const returned = isAv ? [] : this._returnSlotEquip(p, s);
     if (isAv) {
       this._syncAvatarSlot(p, s);
-      if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch { /* 選配 */ } }
+      if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch (err) { swallow('fanren.recall', err); /* 選配 */ } }
     }
     f.slots[i] = null;
     this.syncPuppetEntities(p);
@@ -41138,7 +41174,7 @@ const fanrenDaemon = {
     }
     const old = f.pets.active;
     f.pets.active = u.name;
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('fanren.setActivePet', err); /* 提示為選配 */ }
     return `出戰靈獸已設為【${u.name}】${old && old !== u.name ? `（替換下${old}）` : ''}；同時只限 1 位。\n`;
   },
 
@@ -41162,7 +41198,7 @@ const fanrenDaemon = {
     }
     if (f.pets.sea.length >= 2) return `神識海已滿（${f.pets.sea.length}/2）；請先用 pet sea clear 或卸下其中一位，再寄宿${u.name}。\n`;
     f.pets.sea.push(u.name);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('fanren.setSeaPet', err); /* 提示為選配 */ }
     return `已將【${u.name}】寄宿神識海（${f.pets.sea.length}/2）；被動加成生效。\n`;
   },
 
@@ -41198,7 +41234,7 @@ const fanrenDaemon = {
       else if (sea.length === 0) sea.push(u.name);
       else sea.push(u.name);
       f.pets.sea = [...new Set(sea.map((x) => resolveSeaPet(x)?.name).filter(Boolean))].slice(0, 2);
-      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 選配 */ }
+      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('fanren.spirit', err); /* 選配 */ }
       return `已將【${u.name}】寄宿神識海第 ${slot} 位（${f.pets.sea.length}/2）：${f.pets.sea.join('、')}；純被動加成生效。\n`;
     }
     if (/^(unbind|卸下|解除|移除|clear|清空)$/i.test(head)) {
@@ -41271,7 +41307,7 @@ const fanrenDaemon = {
     const entry = resolveWheelEntry(id);
     if (!entry) return null;
     if (!f.fabao.owned.includes(entry.id)) f.fabao.owned.push(entry.id);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.unlockTreasure', err); /* 提示為選配 */ }
     return entry;
   },
 
@@ -41368,7 +41404,7 @@ const fanrenDaemon = {
       let extra = '';
       if (n.temper === 3) extra = ' 大庚劍陣已解鎖！';
       if (n.temper === 5) extra = ' 辟邪神雷已解鎖！';
-      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 提示為選配 */ }
+      try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.fabao', err); /* 提示為選配 */ }
       return `青竹蜂雲劍溫養提升至 ${n.temper}/5（不掉落）。${extra}\n`;
     }
     if (/^(auto|自動|自动|輪轉|轮转)$/i.test(head)) {
@@ -41429,7 +41465,7 @@ const fanrenDaemon = {
       if (i < f.fabao.wheel.length) {
         const old = f.fabao.wheel[i];
         f.fabao.wheel[i] = entry.name;
-        try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 選配 */ }
+        try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.equipTreasure', err); /* 選配 */ }
         return `已將【${entry.name}】祭入法寶輪盤第 ${slot} 格${old ? `（替換下${old}）` : ''}（${f.fabao.wheel.length}/6）；依境界可同時御使 ${this.treasureStats(p).activeLimit} 件。\n`;
       }
     } else {
@@ -41437,7 +41473,7 @@ const fanrenDaemon = {
       placed = f.fabao.wheel.length + 1;
     }
     f.fabao.wheel.push(entry.name);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch { /* 選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_fabao'); } catch (err) { swallow('fanren.equipTreasure', err); /* 選配 */ }
     return `已將【${entry.name}】祭入法寶輪盤${f.fabao.wheel.length === 6 ? '第 6 格' : ''}（${f.fabao.wheel.length}/6；本次第 ${placed} 格）；依境界可同時御使 ${this.treasureStats(p).activeLimit} 件。\n`;
   },
 
@@ -41478,7 +41514,7 @@ const fanrenDaemon = {
   hintItemAcquired(p, it) {
     if (!p?.tell || !it) return null;
     const pid = String(it.protoId || it.id || '');
-    try { this.world?.d?.renjie?.checkQuhunPrompt?.(p, pid); } catch { /* 選配 */ }
+    try { this.world?.d?.renjie?.checkQuhunPrompt?.(p, pid); } catch (err) { swallow('fanren.hintItemAcquired', err); /* 選配 */ }
     const key = shortKey(pid);
     const proto = it.proto || this.world?.protos?.get(pid) || {};
     const name = it.name || proto.name || key;
@@ -42272,6 +42308,7 @@ Object.defineProperty(__exports, "installAuras", { enumerable: true, get: () => 
 __defs["core/daemons/pet.js"] = function (__exports, __require) {
 // v115 靈寵系統（pet daemon）：4 大原著靈寵跨界化形進化、4 格專屬裝備、餵養與化形台詞。
 // 資料存於 p.pets（id → 靈寵狀態）與 p.petActive；與 deploy 傀儡／跟班槽位並行（可同時 1 主戰靈寵＋1 deploy 跟班）。
+const { swallow } = __require("core/optional.js");
 const { installPetItems, PET_ITEMS, PET_GEAR_SLOTS, PET_SLOT_NAMES, PET_EVOLVE_KEYS } = __require("core/content/pet-items.js");
 
 const PET_SPECIES = Object.freeze({
@@ -42512,7 +42549,7 @@ __exports.default = {
     if (g.error) return g.error;
     if (p.petActive === g.pet.id) return `【${g.pet.name}】已為主戰靈寵。`;
     p.petActive = g.pet.id;
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch { /* 選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('pet.setActive', err); /* 選配 */ }
     return `主戰靈寵已設為【${g.pet.name}】（${g.pet.stage === 'xianjie' ? g.species.evolvedName : g.species.name}）；與 deploy 傀儡／跟班可同時出戰。\n`;
   },
 
@@ -42569,7 +42606,7 @@ __exports.default = {
     const cur = pet.slots[slot];
     if (!cur) return `該槽位（${PET_SLOT_NAMES[slot]}）目前是空的。\n`;
     pet.slots[slot] = null;
-    try { this.world?.d?.fanren?.grantItem?.(p, cur.protoId, 1); } catch { /* 選配 */ }
+    try { this.world?.d?.fanren?.grantItem?.(p, cur.protoId, 1); } catch (err) { swallow('pet.unequip', err); /* 選配 */ }
     return `已卸下「${cur.name}」回背包。\n`;
   },
 
@@ -47608,14 +47645,12 @@ function installRenjieWorld(world) {
   if (world.renjieInstalled) return { rooms: world.renjieRoomCount || RENJIE_ROOM_COUNT, portals: world.renjiePortalCount || 0, zones: RENJIE_ZONE_IDS.length };
   installRenjieItems(world);
   // v125：人界 25 派獨立功法表（RENJIE_ARTS）注入世界技能表，師尊 teachings／NPC skills 才能通過 world.validate。
-  try {
-    if (!world.content) world.content = {};
-    if (!world.content.skills) world.content.skills = {};
-    installRenjieArts(world.content.skills);
-  } catch (e) { world.log?.('人界功法注入失敗', e?.stack || e); }
+  if (!world.content) world.content = {};
+  if (!world.content.skills) world.content.skills = {};
+  installRenjieArts(world.content.skills);
   world.renjieInstalled = true;
   // v124：25 門派接入標準 sect 系統（純靈界世界由 world.validate 略過非 lj- 家族；非純世界於此註冊後 home 已存在）。
-  try { Object.assign(FAMILIES, RENJIE_SECT_FAMILIES); } catch { /* 選配 */ }
+  Object.assign(FAMILIES, RENJIE_SECT_FAMILIES);
   for (const zone of RENJIE_ZONE_DEFS) {
     if (!world.zones.has(zone.id)) world.mountZone(zone, { reset: false });
   }
@@ -49102,6 +49137,7 @@ __exports.default = {
 __defs["core/daemons/combat.js"] = function (__exports, __require) {
 // COMBAT_D：先閃避、後招架、皆失敗才命中（判定順序依北大俠客行），昏迷、死亡、屍體、獎勵。
 
+const { swallow } = __require("core/optional.js");
 const { killCultivation } = __require("core/daemons/leveling.js");
 const { Npc, Player, Item } = __require("core/entity.js");
 const { fill, pronoun, span, markMoves, resolveSpans, WEAPON_COLOR } = __require("core/text.js");
@@ -49252,7 +49288,7 @@ function bixieMultiplier(a, t) {
   if (t) {
     const w = a.world || t.world;
     let flag;
-    try { flag = w?.d?.fanren?.isBixieTarget?.(t); } catch { flag = undefined; }
+    try { flag = w?.d?.fanren?.isBixieTarget?.(t); } catch (err) { swallow('combat.bixieMultiplier', err); flag = undefined; }
     if (flag !== undefined && flag !== null) base = flag ? 1.4 : 1;
     else {
       const id = t.protoId || t.id || '';
@@ -49264,7 +49300,7 @@ function bixieMultiplier(a, t) {
   }
   // 靈界《驚蟄十二變》雷鵬法相：與辟邪神雷連動再 +25%（乘法疊乘；未展開法相為 1）。
   let form = 0;
-  try { form = a.world?.d?.lingjie?.bixieFormBonus?.(a) || 0; } catch { form = 0; }
+  try { form = a.world?.d?.lingjie?.bixieFormBonus?.(a) || 0; } catch (err) { swallow('combat.bixieMultiplier', err); form = 0; }
   return base * (1 + Math.max(0, form));
 }
 
@@ -49278,11 +49314,11 @@ function hybridDamageReduction(t) {
   if (!hybridZone) return 0;
   const F = w?.d?.fanren;
   let red;
-  try { red = F?.hybridDamageReduction?.(t); } catch { red = undefined; }
+  try { red = F?.hybridDamageReduction?.(t); } catch (err) { swallow('combat.hybridDamageReduction', err); red = undefined; }
   if (red && typeof red === 'object') red = red.reduction ?? red.percent ?? red.value;
   if (!Number.isFinite(Number(red))) {
     let mr;
-    try { mr = F?.martialResistance?.(t); } catch { mr = undefined; }
+    try { mr = F?.martialResistance?.(t); } catch (err) { swallow('combat.hybridDamageReduction', err); mr = undefined; }
     if (mr && typeof mr === 'object') mr = mr.value ?? mr.resistance ?? mr.reduction;
     if (Number.isFinite(Number(mr))) red = Math.min(0.35, Math.max(0, Number(mr) / 1000));
   }
@@ -49441,7 +49477,7 @@ __exports.default = {
     // 2. 師門任務（含多師門與舊單一欄位；舊存檔 quests 未正規化時 getter 可能拋錯，整段包 try）
     try {
       if (p.quests?.sect?.target === pid) return true;
-    } catch { /* 舊存檔 quests 未正規化 */ }
+    } catch (err) { swallow('combat.isQuestOrEventTarget', err); /* 舊存檔 quests 未正規化 */ }
     for (const q of Object.values(p.quests?.sects || {})) {
       if (q?.target === pid) return true;
     }
@@ -49686,7 +49722,7 @@ __exports.default = {
     }
     if (a.busy > 0 || a.unconscious > 0) return;
     // v118 元罡罩 3 回合倒數（護罡期間全傷減免 45% 並免疫控場）。
-    if (a.isPlayer) { try { this.world.d.lingjie?.tickAbyssTurn?.(a); } catch { /* v118 選配 */ } }
+    if (a.isPlayer) { try { this.world.d.lingjie?.tickAbyssTurn?.(a); } catch (err) { swallow('combat.round', err); /* v118 選配 */ } }
     // v117 震撼失神（awe_shock）：心神劇震、驚呆失神；無視一般物理掙脫。每回合消耗 1 回，期滿回神。
     if (a.fiveElementSeal?.rounds > 0) {
       a.fiveElementSeal.rounds--;
@@ -49725,7 +49761,7 @@ __exports.default = {
       }
     }
     // v136 六魔・賞弱：每回合戰鬥 heart_beat 觸發回復（未命中／遭閃避仍正常回復）。
-    if (a.isPlayer) { try { this.world.d.pet?.onCombatTick?.(a); } catch { /* 選配 */ } }
+    if (a.isPlayer) { try { this.world.d.pet?.onCombatTick?.(a); } catch (err) { swallow('combat.round', err); /* 選配 */ } }
     if (a instanceof Npc && a.abilities.length && this.useAbility(a, t)) return;
     this.attack(a, t);
     if (t.dead || !a.env) return;
@@ -49990,30 +50026,30 @@ __exports.default = {
     if (bixie > 1) dmg = Math.max(1, Math.round(dmg * bixie));
     // 靈界續作：驚蟄法相、梵聖涅槃三變、法體雙修等實戰增傷（非靈界玩家為 1）。
     let lingjieMult = 1;
-    try { if (w.d.lingjie?.isActive?.(a)) lingjieMult = w.d.lingjie.damageMultiplier(a, t); } catch { lingjieMult = 1; }
+    try { if (w.d.lingjie?.isActive?.(a)) lingjieMult = w.d.lingjie.damageMultiplier(a, t); } catch (err) { swallow('combat.attack', err); lingjieMult = 1; }
     if (lingjieMult !== 1) dmg = Math.max(1, Math.round(dmg * lingjieMult));
     // v2.1 法體雙修：純法修、純體修與法體共鳴的攻防加成（舊世界／未入靈界玩家為 1）。
     try {
       const bodyMult = w.d.body?.outgoingMultiplier?.(a, t, cat) || 1;
       if (bodyMult !== 1) dmg = Math.max(1, Math.round(dmg * bodyMult));
-    } catch { /* 法體模組選配 */ }
+    } catch (err) { swallow('combat.attack', err); /* 法體模組選配 */ }
     // v115 主戰靈寵：靈寵與 4 格專屬裝備的攻擊／法術大招加成（無主戰靈寵為 1）。
     try {
       const petMult = w.d.pet?.outgoingMultiplier?.(a, t, cat) || 1;
       if (petMult !== 1) dmg = Math.max(1, Math.round(dmg * petMult));
-    } catch { /* 靈寵模組選配 */ }
+    } catch (err) { swallow('combat.attack', err); /* 靈寵模組選配 */ }
     // v116 女修雙修反哺／人界跟班靈寵／噬靈天火（未啟用時皆為 1）。
     for (const key of ['partner', 'renjie', 'flame']) {
       try {
         const m = w.d[key]?.outgoingMultiplier?.(a, t, cat) || 1;
         if (Number.isFinite(m) && m > 0 && m !== 1) dmg = Math.max(1, Math.round(dmg * m));
-      } catch { /* v116 選配 */ }
+      } catch (err) { swallow('combat.attack', err); /* v116 選配 */ }
     }
     // v118 全階段傀儡：魔晶傀儡魔晶重斬／元後傀儡／紫血傀儡出戰增幅。
     try {
       const pm = w.d.fanren?.puppetOutgoingMultiplier?.(a, t, cat) || 1;
       if (Number.isFinite(pm) && pm > 0 && pm !== 1) dmg = Math.max(1, Math.round(dmg * pm));
-    } catch { /* v118 選配 */ }
+    } catch (err) { swallow('combat.attack', err); /* v118 選配 */ }
     // v135 雙修同源靈根共鳴增傷（依技能／法寶元素屬性）。
     if (a.isPlayer && w.d.partner?.rootDamageMultiplier) {
       try {
@@ -50023,7 +50059,7 @@ __exports.default = {
           const rm = w.d.partner.rootDamageMultiplier(a, elem);
           if (Number.isFinite(rm) && rm > 1) dmg = Math.max(1, Math.round(dmg * rm));
         }
-      } catch { /* 選配 */ }
+      } catch (err) { swallow('combat.attack', err); /* 選配 */ }
     }
     // v136 四魔・福貧「四魔禁制」：目標防禦下降 15%（實際傷害 +15%），結算後遞減並清除。
     if (t.debuffs?.liujiSeal?.rounds > 0) {
@@ -50054,7 +50090,7 @@ __exports.default = {
     }
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
     // v135 六極化身：四魔禁制命中觸發（六魔賞弱回復已移至 round() 每回合結算）。
-    try { w.d.pet?.onAttackEffect?.(a, t, this); } catch { /* 選配 */ }
+    try { w.d.pet?.onAttackEffect?.(a, t, this); } catch (err) { swallow('combat.attack', err); /* 選配 */ }
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
@@ -50085,7 +50121,7 @@ __exports.default = {
     if (this.isAweShocked(t)) return false;
     // v118 元罡罩開啟期間免疫多數負面控場（震撼失神／五行封禁）。
     if (t.isPlayer) {
-      try { if (this.world.d.lingjie?.immuneControl?.(t)) return false; } catch { /* v118 選配 */ }
+      try { if (this.world.d.lingjie?.immuneControl?.(t)) return false; } catch (err) { swallow('combat.applyAweShock', err); /* v118 選配 */ }
     }
     const rounds = Number(opts.rounds) || AWE_SHOCK_ROUNDS[kind] || 2;
     const label = opts.label || ({ wuxing: '五色寒焰', yuanci: '元磁神光', shiling: '噬靈天火' })[kind] || '震撼失神';
@@ -50149,7 +50185,7 @@ __exports.default = {
     const name = String(opts.special || '');
     if (sp === 'yuanci-shenguang' || /元磁神光|元磁鎮壓|元磁镇压|星辰磁爆/.test(name)) return this.triggerYuanciAwe(a, t);
     let stage = 0;
-    try { stage = Number(this.world?.d?.flame?.stageOf?.(a)) || 0; } catch { stage = 0; }
+    try { stage = Number(this.world?.d?.flame?.stageOf?.(a)) || 0; } catch (err) { swallow('combat.maybeAweShockOnAttack', err); stage = 0; }
     if (stage >= 5) return this.triggerShilingAwe(a, t);
     return false;
   },
@@ -50204,27 +50240,27 @@ __exports.default = {
       if (hr > 0) dmg = Math.max(1, Math.round(dmg * (1 - hr)));
       // 靈界續作：玄天／真龍等防禦法相與梵聖涅槃三變減傷（未展開法相為 1）。
       let taken = 1;
-      try { taken = t.world?.d?.lingjie?.combatModifiers?.(t)?.damageTakenMult || 1; } catch { taken = 1; }
+      try { taken = t.world?.d?.lingjie?.combatModifiers?.(t)?.damageTakenMult || 1; } catch (err) { swallow('combat.receiveDamage', err); taken = 1; }
       if (Number.isFinite(taken) && taken > 0 && taken < 1) dmg = Math.max(1, Math.round(dmg * taken));
       try {
         const bodyTaken = t.world?.d?.body?.incomingMultiplier?.(t, a, opts) || 1;
         if (Number.isFinite(bodyTaken) && bodyTaken > 0 && bodyTaken !== 1) dmg = Math.max(1, Math.round(dmg * bodyTaken));
-      } catch { /* 法體模組選配 */ }
+      } catch (err) { swallow('combat.receiveDamage', err); /* 法體模組選配 */ }
       try {
         const petTaken = t.world?.d?.pet?.incomingMultiplier?.(t, a, opts) || 1;
         if (Number.isFinite(petTaken) && petTaken > 0 && petTaken !== 1) dmg = Math.max(1, Math.round(dmg * petTaken));
-      } catch { /* 靈寵模組選配 */ }
+      } catch (err) { swallow('combat.receiveDamage', err); /* 靈寵模組選配 */ }
       for (const key of ['flame', 'partner', 'renjie']) {
         try {
           const m = t.world?.d?.[key]?.incomingMultiplier?.(t, a, opts) || 1;
           if (Number.isFinite(m) && m > 0 && m !== 1) dmg = Math.max(1, Math.round(dmg * m));
-        } catch { /* v116 選配 */ }
+        } catch (err) { swallow('combat.receiveDamage', err); /* v116 選配 */ }
       }
       // v118 魔晶傀儡盾牆／紫血傀儡護甲減傷。
       try {
         const pt = t.world?.d?.fanren?.puppetIncomingMultiplier?.(t, a, opts) || 1;
         if (Number.isFinite(pt) && pt > 0 && pt !== 1) dmg = Math.max(1, Math.round(dmg * pt));
-      } catch { /* v118 選配 */ }
+      } catch (err) { swallow('combat.receiveDamage', err); /* v118 選配 */ }
     }
     // 舊識共鳴代償防禦：玩家在 舊靈械 上、已蓄勢 guard，且這一擊本來會令氣血歸零時，
     // 由光盾承傷並保留 1 點氣血＋回復部分氣血（mecha.triggerGuard 會消耗共鳴與冷卻）。
@@ -50266,10 +50302,10 @@ __exports.default = {
           this.msg(t.room(), `{HIM}【紫血符爆】{NOR}${t.name}的紫血傀儡血煞符陣一震，反彈 ${refl} 點煞氣傷害！`, t, a);
           this.receiveDamage(a, refl, t, { cat: 'spells', source: 'zixue-puppet' });
         }
-      } catch { /* v118 選配 */ }
+      } catch (err) { swallow('combat.receiveDamage', err); /* v118 選配 */ }
       try {
         if (this.world.d.lingjie?.tryMushengRebirth?.(t, dmg)) return;
-      } catch { /* v118 選配 */ }
+      } catch (err) { swallow('combat.receiveDamage', err); /* v118 選配 */ }
     }
     // v99：記錄 NPC 受到的傷害占比（供越級跳級判定：需玩家傷害占比 ≥30%；友方模擬玩家計入其盟主）。
     if (t instanceof Npc) {
@@ -50420,7 +50456,7 @@ __exports.default = {
       // 殺師即叛師：非切磋（kill）擊殺己方當前門派掌門或副手／長老，自動逐出師門（傀儡／伴侶尾刀已由 creditedPlayerOf 追溯）。
       const victimFam = t.master?.family || t.proto?.master?.family;
       if (victimFam && !t.spar && player.sectForFamily?.(victimFam)) {
-        try { w.d.sect?.forceBetray?.(player, victimFam, t); } catch (e) { w.log?.('forceBetray error', e?.stack || e); }
+        try { w.d.sect?.forceBetray?.(player, victimFam, t); } catch (e) { swallow('combat._dieOutcome', e); w.log?.('forceBetray error', e?.stack || e); }
       }
       // v135 身外化身收服：已完成曲魂分魂煉化（avatarUnlocked）且擊殺任意掌門／副手，屍體可煉化為化身。
       if (victimFam && !t.spar && player.fanren?.avatarUnlocked && corpse) {
@@ -50721,7 +50757,7 @@ __exports.default = {
     exp = Math.round(exp * (w.d.nation?.expBonus(p) || 1));
     // 靈界本土凡人檔：靈界靈氣 3x–5x 加速修煉，實際套用於戰鬥經驗（其他出身／舊玩家為 1）。
     let lingjieExp = 1;
-    try { lingjieExp = w.d.lingjie?.expMultiplier?.(p) || 1; } catch { lingjieExp = 1; }
+    try { lingjieExp = w.d.lingjie?.expMultiplier?.(p) || 1; } catch (err) { swallow('combat.reward', err); lingjieExp = 1; }
     if (lingjieExp > 1) exp = Math.round(exp * lingjieExp);
     // v99／v101：小幅越級經驗倍率（3–9 級差：1.5→2.5 倍）；優先採用戰前快照或實戰等級。
     let gapMult = 1;
@@ -50737,7 +50773,7 @@ __exports.default = {
     try {
       const ps = planeSuppressionFor(p);
       if (ps?.suppressed) { planeSuppressed = true; exp = 0; }
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('combat.reward', err); /* 選配 */ }
     const pot = Math.round(exp / 2) + 1;
     p.exp += exp;
     p.pot = Math.min(this.potCap(p), p.pot + pot);
@@ -51765,6 +51801,7 @@ Object.defineProperty(__exports, "Npc", { enumerable: true, get: () => Npc });
 __defs["core/daemons/login.js"] = function (__exports, __require) {
 // LOGIN_D：新角色初始化、進入遊戲、斷線、重連、離開、存檔、狀態列資料。
 
+const { swallow } = __require("core/optional.js");
 const { REALMS } = __require("core/realms.js");
 const { fanrenStageOf } = __require("core/fanren-realms.js");
 const { RENJIE_SKILL_MIGRATION } = __require("core/content/renjie-arts.js");
@@ -51924,13 +51961,13 @@ __exports.default = {
     const needLingjie = !!p?.fanren?.lingjie?.active || originPlane === 'lingjie' || hintPlanes.has('lingjie')
       || (!originPlane && lv >= 987) || lv >= 2027 || xianState;
     if (needLingjie && !w.lingjieInstalled) {
-      try { LJ?.install?.(); } catch { /* 掛載失敗時仍容許舊區登入 */ }
+      LJ?.install?.();
     }
     if ((originPlane === 'renjie' || hintPlanes.has('renjie')) && !w.renjieInstalled) {
-      try { LJ?.installRenjie?.(); } catch { /* 人界掛載失敗時退回可用位面 */ }
+      LJ?.installRenjie?.();
     }
     if ((originPlane === 'xianjie' || hintPlanes.has('xianjie') || lv >= 2027 || xianState) && !w.xianjieInstalled) {
-      try { LJ?.installXianjie?.(); } catch { /* 仙界掛載失敗時退回可用位面 */ }
+      LJ?.installXianjie?.();
     }
     session.attach(p);
     w.addPlayer(p);
@@ -52006,7 +52043,7 @@ __exports.default = {
     if (p.settings?.screenreader) session.data('mode', { screenreader: true });
     w.d.quest?.onLogin(p, isNew);
     // S-09：登入時就在章節指定房間（含開局落腳處）要直接結算，不必走出去再走回來。
-    try { if (w.pureLingjie && p.room?.()) w.d.xianstory?.onEnter?.(p, p.room()); } catch (e) { w.log?.(`xianstory onLogin: ${e.message}`); }
+    try { if (w.pureLingjie && p.room?.()) w.d.xianstory?.onEnter?.(p, p.room()); } catch (e) { swallow('login.enter', e); w.log?.(`xianstory onLogin: ${e.message}`); }
     // U-13：開局訊息收尾只給一件要做的事。
     if (isNew && w.pureLingjie && w.d.service?.nextAction) p.tell(`{HIG}▶ 現在就做：{NOR}${w.d.service.nextAction(p)}\n`);
     if (isNew) {
@@ -52026,13 +52063,13 @@ __exports.default = {
     // v106：既有存檔登入即套用主等級的氣血／精神成長與丹田基礎上限。
     if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.syncVitalsToLevel?.(p, p.level);
     // v111：舊存檔 p.level 與 p.realm 脫鉤（如 L216 卻是凡人 0 階）登入自動校準，裝備門檻與顯示一致。
-    try { if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }
-    try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch { /* 原著劇情同步為選配 */ }
+    try { if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.calibrateRealm?.(p); } catch (err) { swallow('login.enter', err); /* 選配 */ }
+    try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch (err) { swallow('login.enter', err); /* 原著劇情同步為選配 */ }
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
     if (isNew && String(p.origin).startsWith('fanren-') && w.d.guide?.onEnterRoom) {
-      try { w.d.guide.onEnterRoom(p, room); } catch { /* 提示失敗不影響登入 */ }
+      try { w.d.guide.onEnterRoom(p, room); } catch (err) { swallow('login.enter', err); /* 提示失敗不影響登入 */ }
     }
   },
 
@@ -52049,8 +52086,8 @@ __exports.default = {
     }
     p.room()?.broadcast(`${p.name}重新連線回來了。\n`, p);
     if (p.level != null && Number.isFinite(Number(p.level))) {
-      try { w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }
-      try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch { /* 原著劇情同步為選配 */ }
+      try { w.d.leveling?.calibrateRealm?.(p); } catch (err) { swallow('login.reconnect', err); /* 選配 */ }
+      try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch (err) { swallow('login.reconnect', err); /* 原著劇情同步為選配 */ }
     }
     w.d.fanren?.syncPuppetEntities?.(p);
     w.d.partner?.syncEntities?.(p);
@@ -52690,6 +52727,7 @@ Object.defineProperty(__exports, "SHICHEN", { enumerable: true, get: () => SHICH
 __defs["core/daemons/cultivate.js"] = function (__exports, __require) {
 // 修練：打坐、吐納、運功療傷、丹藥、修真境界突破與天劫。
 
+const { swallow } = __require("core/optional.js");
 const { REALMS, fanrenStageOf, realmIndexOfLevel, UNIFIED_REALM_STAGES, ALL_REALM_STAGES } = __require("core/realms.js");
 const { RENJIE_MAINLINE } = __require("core/content/renjie-stories.js");
 
@@ -52973,13 +53011,13 @@ __exports.default = {
   _hasAwakenedRoot(me) {
     const f = me?.fanren || {};
     if (f.root || f.linggen) return true;
-    try { return !!this.world.d.lingjie?.rootProfile?.(me)?.primary; } catch { return false; }
+    try { return !!this.world.d.lingjie?.rootProfile?.(me)?.primary; } catch (err) { swallow('cultivate._hasAwakenedRoot', err); return false; }
   },
 
   _isSpiritRich(me) {
     const room = me?.room?.();
     if (room?.aura === 'spirit_rich' || room?.has?.('spirit_rich')) return true;
-    try { return this.world.d.fanren?.auraOf?.(me) === 'spirit_rich'; } catch { return false; }
+    try { return this.world.d.fanren?.auraOf?.(me) === 'spirit_rich'; } catch (err) { swallow('cultivate._isSpiritRich', err); return false; }
   },
 
   // 破境條件單一判定：realm 指令與 breakthrough 共用同一份 checks／missing。
@@ -53111,19 +53149,19 @@ __exports.default = {
           w.d.lingjie?.installXianjie?.();
           const xs = w.d.lingjie?.syncXianjie?.(me);
           if (xs && st.nextIndex === 9) { xs.trueImmortal = true; xs.xianyuanShi = Math.max(Number(xs.xianyuanShi) || 0, 1000); w.d.lingjie?.beginAscensionStage3?.(me); }
-        } catch { /* 仙界掛載失敗不影響突破 */ }
+        } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 仙界掛載失敗不影響突破 */ }
       }
       Lw.syncExpToLevel(me, me.level);
       me.breakthroughBonus = 0;
       me.trialPassed = null;
       me.fullHeal?.();
       me.food = me.maxFood; me.water = me.maxWater;
-      try { w.d.login?.sendVitals?.(me); } catch { /* 選配 */ }
+      try { w.d.login?.sendVitals?.(me); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
       const capNow = Lw.realmInfoFor(me, me.level)?.cap ?? st.cap;
       const msg = `{HIY}一聲輕響在體內迴盪，桎梏應聲而破！你突破到了「${next.name}」境界！{NOR}\n目前境界：${fanrenStageOf(me.level)}・L${me.level} / 鎖頂 L${capNow}（L${fromLevel} → L${me.level}${bodyNote}）`;
       me.tell(`${msg}\n`);
-      try { w.d.channel?.system?.(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`); } catch { /* 選配 */ }
-      try { w.d.login?.save?.(me); } catch { /* 選配 */ }
+      try { w.d.channel?.system?.(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
+      try { w.d.login?.save?.(me); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
       return msg;
     }
     const bonusNow = Math.min(35, (Number(me.breakthroughBonus) || 0) + (w.pureLingjie ? 10 : 5));
@@ -53132,7 +53170,7 @@ __exports.default = {
       me.breakthroughFails = (Number(me.breakthroughFails) || 0) + 1;
       me.breakthroughRest = Date.now() + 5 * 60 * 1000;
       pill?.moveTo(null);
-      try { w.d.login?.save?.(me); } catch { /* 選配 */ }
+      try { w.d.login?.save?.(me); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
       return say(`{HIR}真氣在${next.name}關隘前反震而回，經脈隱隱作痛（連敗 ${me.breakthroughFails} 次）。${pill ? `${pill.name}藥力耗盡；` : ''}調息 5 分鐘後可再試，破境底蘊 +10%（目前 +${bonusNow}%）。{NOR}`);
     }
     return say(`{HIR}真氣在${next.name}關隘前反震而回，經脈微微發麻，道基未損；破境底蘊累積 +5%（目前 +${bonusNow}%）。整備後可再輸入 breakthrough。{NOR}`);
@@ -53268,6 +53306,7 @@ Object.defineProperty(__exports, "ITEM_NAMES", { enumerable: true, get: () => IT
 __defs["core/daemons/quest.js"] = function (__exports, __require) {
 // QUEST_D：主線「靈界之子」、師門任務、懸賞榜；各種事件鉤子。
 
+const { swallow } = __require("core/optional.js");
 const { FAMILIES } = __require("core/realms.js");
 const { RENJIE_MAINLINE, RENJIE_BOUNTIES } = __require("core/content/renjie-stories.js");
 const XIANJIE_STORIES = __require("core/content/xianjie-stories.js");
@@ -53289,7 +53328,7 @@ function planeOfZone(zoneId) {
 
 function planeOfPlayerIn(p, world = null) {
   let zone = '';
-  try { zone = p?.room?.()?.zone || ''; } catch { zone = ''; }
+  try { zone = p?.room?.()?.zone || ''; } catch (err) { swallow('quest.planeOfPlayerIn', err); zone = ''; }
   const zp = planeOfZone(zone);
   if (zp) return zp;
   const lo = p?.fanren?.lingjie?.origin;
@@ -53627,7 +53666,7 @@ __exports.default = {
       const origLoad = world.load.bind(world);
       world.load = (content) => {
         const out = origLoad(content);
-        try { world.installLegacyMainExpansion(); } catch (e) { world.log?.(`main-expansion 安裝失敗：${e?.message || e}`); }
+        world.installLegacyMainExpansion();
         return out;
       };
     }
@@ -53642,7 +53681,7 @@ __exports.default = {
     const defs = xianjieEarlyMainline();
     if (!defs.length) return null;
     const xs = w?.d?.xianstory;
-    try { xs?.ensure?.(p); } catch { /* 選配 */ }
+    try { xs?.ensure?.(p); } catch (err) { swallow('quest.xianjieEarlyEnsure', err); /* 選配 */ }
     const q = p.quests || (p.quests = {});
     if (!Array.isArray(q.xianEarlyDone)) q.xianEarlyDone = [];
     if (q.xianjieDone && typeof q.xianjieDone === 'object' && !Array.isArray(q.xianjieDone)) {
@@ -53654,7 +53693,7 @@ __exports.default = {
       || (Array.isArray(q.xianjieDone) ? q.xianjieDone.includes(id) : !!(q.xianjieDone && q.xianjieDone[id]));
     const raw = p.fanren?.xianjie?.story?.early || null;
     let pr = null;
-    try { pr = xs?.earlyMainlineProgress?.(p) || null; } catch { pr = null; }
+    try { pr = xs?.earlyMainlineProgress?.(p) || null; } catch (err) { swallow('quest.xianjieEarlyEnsure', err); pr = null; }
     const chapters = defs.map((ch) => {
       const fromPr = pr?.chapters?.find((c) => c.id === ch.id) || null;
       const steps = (ch.steps || []).map((step, i) => {
@@ -53764,7 +53803,7 @@ __exports.default = {
     this.renjieReward(p, chapter);
     const next = this.renjieEnsure(p);
     if (next) p.tell(`{HIY}【人界主線】${next.chapter}開啟：${next.label}（${next.levels}）｜${next.hint}{NOR}\n`);
-    try { this.world.d.channel?.news?.(`${p.name}完成了人界主線「${chapter.label}」。`); } catch { /* 選配 */ }
+    try { this.world.d.channel?.news?.(`${p.name}完成了人界主線「${chapter.label}」。`); } catch (err) { swallow('quest.renjieCheckComplete', err); /* 選配 */ }
     return true;
   },
 
@@ -53921,14 +53960,14 @@ __exports.default = {
   // ---------- v124 仙界主線（STORY_EVENTS／xianstory） ----------
   xianStoryState(p) {
     const xs = this.world.d.xianstory;
-    try { return xs?.progress?.(p) || { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; } catch { return { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; }
+    try { return xs?.progress?.(p) || { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; } catch (err) { swallow('quest.xianStoryState', err); return { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; }
   },
 
   xianKillName(key) {
     try {
       const n = this.world.d.xianstory?._killName?.(key);
       if (n) return n;
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('quest.xianKillName', err); /* 選配 */ }
     return this.world.protos.get(key)?.name || key;
   },
 
@@ -54020,7 +54059,7 @@ __exports.default = {
         try {
           const r = xs?.eventReady?.(p, next);
           if (r && !r.ok) why = r.why;
-        } catch { /* 選配 */ }
+        } catch (err) { swallow('quest.availableText', err); /* 選配 */ }
         lines.push(`  ${g.name}｜下一步 ${storyEventLabel(next)}・${next.name}（${next.levels}）｜${w.room(next.room)?.name || next.room}（${next.room}）\n      條件：${this.xianEventConditionText(next)}${why ? `\n      目前未達成：${why}` : '\n      目前條件已達成，可前往結算（lingjie xianjie story event ' + next.id + '）。'}`);
       }
       if (!lines.length) return '{HIG}仙界三大劇情高潮已全部完成。{NOR}\n';
@@ -54433,7 +54472,7 @@ __exports.default = {
     this.world.d.story?.onEnter(p, room);
     if (room?.id) this.renjieRecordRoom(p, room.id);
     if (room?.id?.startsWith('w-xianjie-')) {
-      try { this.world.d.xianstory?.onEnter?.(p, room); } catch { /* 選配 */ }
+      try { this.world.d.xianstory?.onEnter?.(p, room); } catch (err) { swallow('quest.onEnter', err); /* 選配 */ }
     }
     this.checkMain(p);
     const q = this.current(p);
@@ -55131,6 +55170,7 @@ __exports.default = {
 __defs["core/daemons/nav.js"] = function (__exports, __require) {
 // NAV_D：尋路（path）、自動旅行（travel）、回城（recall）、區域表（areas）、星港航線（fly）。
 
+const { swallow } = __require("core/optional.js");
 const { LANDMARKS, AREAS, ROUTES, PLANET_OF_ZONE, PLANET_NAMES, PORT_OF_PLANET } = __require("core/content/atlas.js");
 const { RENJIE_MAINLINE } = __require("core/content/renjie-stories.js");
 const { STORY_EVENTS, STORY_GROUPS, storyEventLabel } = __require("core/content/xianjie-stories.js");
@@ -55295,8 +55335,8 @@ __exports.default = {
     try {
       const q = this.world.d.quest;
       if (typeof q?.xianjieEarlyEnsure === 'function') return q.xianjieEarlyEnsure(me);
-    } catch { /* 選配 */ }
-    try { return this.world.d.xianstory?.earlyMainlineProgress?.(me) || null; } catch { return null; }
+    } catch (err) { swallow('nav.xianjieEarlyProgress', err); /* 選配 */ }
+    try { return this.world.d.xianstory?.earlyMainlineProgress?.(me) || null; } catch (err) { swallow('nav.xianjieEarlyProgress', err); return null; }
   },
 
   xianjieKillsOf(me) {
@@ -55306,7 +55346,7 @@ __exports.default = {
     try {
       const kills = this.world.d.xianstory?.ensure?.(me)?.early?.kills;
       if (kills && typeof kills === 'object') Object.assign(out, kills);
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('nav.xianjieKillsOf', err); /* 選配 */ }
     return out;
   },
 
@@ -55336,14 +55376,14 @@ __exports.default = {
     }
     // 第二階段：三大劇情高潮（修羅城／金源仙宮／太歲仙府）
     let st = null;
-    try { st = w.d.xianstory?.progress?.(me) || null; } catch { st = null; }
+    try { st = w.d.xianstory?.progress?.(me) || null; } catch (err) { swallow('nav.xianjieQuestRoom', err); st = null; }
     const events = st?.events || {};
     const ev = STORY_EVENTS.find((e) => !events[e.id]);
     if (ev && w.room(ev.room)) return ev.room;
     // 第二階段續：冥寒仙府九大事件（v119）
     let mhEvents = me?.fanren?.xianjie?.minghan?.events || null;
     if (!mhEvents) {
-      try { mhEvents = w.d.lingjie?.minghanState?.(me)?.events || null; } catch { mhEvents = null; }
+      try { mhEvents = w.d.lingjie?.minghanState?.(me)?.events || null; } catch (err) { swallow('nav.xianjieQuestRoom', err); mhEvents = null; }
     }
     const mev = MINGHAN_EVENTS.find((e) => !(mhEvents || {})[e.id]);
     return mev && w.room(mev.room) ? mev.room : null;
@@ -55379,7 +55419,7 @@ __exports.default = {
         }
       }
       let st = null;
-      try { st = this.world.d.xianstory?.progress?.(me) || null; } catch { st = null; }
+      try { st = this.world.d.xianstory?.progress?.(me) || null; } catch (err) { swallow('nav.questBrief', err); st = null; }
       const events = st?.events || {};
       const ev = STORY_EVENTS.find((e) => !events[e.id]);
       if (ev) {
@@ -55390,7 +55430,7 @@ __exports.default = {
       }
       let mhEvents = me?.fanren?.xianjie?.minghan?.events || null;
       if (!mhEvents) {
-        try { mhEvents = this.world.d.lingjie?.minghanState?.(me)?.events || null; } catch { mhEvents = null; }
+        try { mhEvents = this.world.d.lingjie?.minghanState?.(me)?.events || null; } catch (err) { swallow('nav.questBrief', err); mhEvents = null; }
       }
       const mh = mhEvents || {};
       const mev = MINGHAN_EVENTS.find((e) => !mh[e.id]);
@@ -55423,7 +55463,7 @@ __exports.default = {
         if (g.type === 'collect') return this.spawnRoomOf(g.item) || this.dropRoomOf(g.item);
         if (g.type === 'survive') return g.room || this.spawnRoomOf(g.target);
       }
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('nav.lingjieStoryRoom', err); /* 選配 */ }
     return null;
   },
 
@@ -56254,6 +56294,7 @@ __exports.default = {
 
 };
 __defs["core/daemons/partner.js"] = function (__exports, __require) {
+const { swallow } = __require("core/optional.js");
 const { Npc } = __require("core/entity.js");
 const { link } = __require("core/text.js");
 const { REALMS, realmIndexOfLevel } = __require("core/realms.js");
@@ -56642,7 +56683,7 @@ __exports.default = {
     try {
       const xs = this.world?.d?.lingjie?.xianState?.(p);
       return !!(xs?.minghan?.events?.[flag] || xs?.story?.events?.[flag]);
-    } catch { return false; }
+    } catch (err) { swallow('partner._flagUnlocked', err); return false; }
   },
 
   tierOf(p) {
@@ -57685,6 +57726,7 @@ Object.defineProperty(__exports, "BOND_TOKEN_ID", { enumerable: true, get: () =>
 __defs["core/daemons/body.js"] = function (__exports, __require) {
 // BODY_D：v2.1 法體雙修──獨立體修八階、流派判定、法體共鳴、淬體聖地與禁法反制。
 // 與 fanren.ensure 同步狀態：p.fanren.body（舊存檔自動補齊，不影響既有數值）。
+const { swallow } = __require("core/optional.js");
 
 const BODY_STAGES = Object.freeze([
   { id: 'tongpi', name: '銅皮境', label: '凡胎鍛骨 → 銅皮境', min: 1, max: 229,
@@ -58185,7 +58227,7 @@ const bodyDaemon = {
     const before = b.tiLevel;
     b.tiLevel = clampTiLevel(b.tiLevel + gain);
     b.temperCount++;
-    try { this.world?.d?.lingjie?.noteSagaTemper?.(p, room); } catch { /* 劇情同步失敗不影響淬體 */ }
+    try { this.world?.d?.lingjie?.noteSagaTemper?.(p, room); } catch (err) { swallow('body.temper', err); /* 劇情同步失敗不影響淬體 */ }
     b.temperPoints = (b.temperPoints || 0) + gain;
     // 百脈煉寶（L459+ 體修或法修達標且持有本命法寶）：同步溫養本命法寶。
     let fabaoNote = '';
@@ -59481,6 +59523,7 @@ __defs["core/daemons/guide.js"] = function (__exports, __require) {
 // GUIDE_D：新手引導。重要時機第一次發生時跳出一句提示（每種只出現一次，set hints off 可關），
 // 以及 next 指令的「下一步做什麼」建議。
 
+const { swallow } = __require("core/optional.js");
 const { REALMS } = __require("core/realms.js");
 const { LINGJIE_HELP_TOPICS, LINGJIE_TOPIC_ALIASES } = __require("core/content/lingjie-help.js");
 const { RENJIE_ZONE_META, RENJIE_SECTS, RENJIE_REGION_ROOM_TOTAL } = __require("core/content/renjie-sects.js");
@@ -59669,7 +59712,7 @@ __exports.default = {
     try {
       const pl = w?.d?.ui?.planeOfPlayer?.(p);
       if (pl) return pl;
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('guide.planeOf', err); /* 選配 */ }
     const lo = p?.fanren?.lingjie?.origin;
     if (lo === 'renjie') return 'renjie';
     if (lo === 'xian') return 'xianjie';
@@ -59780,7 +59823,7 @@ __exports.default = {
     const w = this.world;
     const tips = [];
     let early = null;
-    try { early = w.d.quest?.xianjieEarlyEnsure?.(p) || w.d.xianstory?.earlyMainlineProgress?.(p) || null; } catch { early = null; }
+    try { early = w.d.quest?.xianjieEarlyEnsure?.(p) || w.d.xianstory?.earlyMainlineProgress?.(p) || null; } catch (err) { swallow('guide.xianjieNext', err); early = null; }
     const earlyDone = Array.isArray(p?.quests?.xianEarlyDone) ? p.quests.xianEarlyDone : [];
     const snapshotDone = new Set((early?.chapters || []).filter((c) => c.done).map((c) => c.id));
     const pendingEarly = XIANJIE_EARLY_MAINLINE.find((c) => !earlyDone.includes(c.id) && !snapshotDone.has(c.id)) || null;
@@ -59790,7 +59833,7 @@ __exports.default = {
       tips.push(`① 仙界前期引導主線 第${ch.chapter}章《${ch.label || ch.name}》（${ch.levels || XIANJIE_EARLY_GROUP.levels}）：${hint}（story 看進度）`);
     } else {
       let groups = null;
-      try { groups = w.d.xianstory?.groupProgress?.(p) || null; } catch { groups = null; }
+      try { groups = w.d.xianstory?.groupProgress?.(p) || null; } catch (err) { swallow('guide.xianjieNext', err); groups = null; }
       let ev = null;
       for (const key of Object.keys(STORY_GROUPS)) {
         const list = groups?.[key]?.events || STORY_EVENTS.filter((e) => e.group === key);
@@ -59802,7 +59845,7 @@ __exports.default = {
         tips.push(`① 仙界三大劇情・${grp.name} ${ev.no}《${ev.name}》（${ev.levels}）：${ev.desc || ''}（${w.room(ev.room)?.name || ev.room}；quest 看進度）`);
       } else {
         const mhDone = p?.fanren?.xianjie?.minghan?.events
-          || (() => { try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch { return {}; } })();
+          || (() => { try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch (err) { swallow('guide.xianjieNext', err); return {}; } })();
         const nextMh = MINGHAN_EVENTS.find((e) => !mhDone?.[e.id]);
         if (nextMh) tips.push(`① 仙界冥寒仙府現世 Event 0${nextMh.no}《${nextMh.name}》（${nextMh.levels}）：${nextMh.desc || ''}（${w.room(nextMh.room)?.name || nextMh.room}；quest 看進度）`);
         else tips.push('① 仙界主線已全數走完：三大劇情與冥寒仙府現世皆已完成，可探索仙界 16 區 17 勢力或挑戰天庭終局。');
@@ -60303,7 +60346,7 @@ ${mhLines}
     const f = p.fanren || {};
     let level = Number.isFinite(Number(p.level)) ? Number(p.level) : null;
     if (level == null) {
-      try { level = w.d.leveling?.levelOf?.(p) ?? w.d.fanren?.levelOf?.(p) ?? w.d.skills.power(p); } catch { level = w.d.skills.power(p); }
+      try { level = w.d.leveling?.levelOf?.(p) ?? w.d.fanren?.levelOf?.(p) ?? w.d.skills.power(p); } catch (err) { swallow('guide.checkHints', err); level = w.d.skills.power(p); }
     }
     const done = new Set(p.quests?.linesDone || p.quests?.done || []);
     fire('xiuxian_linggen', ['w-fanren-human/tainan-market', 'w-xiuzhen/penglai'].includes(room?.id));
@@ -60328,6 +60371,7 @@ __defs["core/daemons/ui.js"] = function (__exports, __require) {
 // UI_D：網頁客戶端面板的結構化資料（背包、武功、任務、商店、區域地圖）。
 // 每次指令後與心跳時比對內容簽章，有變動才推送；格式見 docs/client-protocol.md。
 
+const { swallow } = __require("core/optional.js");
 const { Item, Npc } = __require("core/entity.js");
 const { DIR_VEC } = __require("core/text.js");
 const { REALMS, SECT_TOTAL_SLOTS } = __require("core/realms.js");
@@ -60402,7 +60446,7 @@ function gearTierLabel(proto) {
 
 function planeOfPlayerIn(p, world = null) {
   let zone = '';
-  try { zone = p?.room?.()?.zone || ''; } catch { zone = ''; }
+  try { zone = p?.room?.()?.zone || ''; } catch (err) { swallow('ui.planeOfPlayerIn', err); zone = ''; }
   // v141 身處隨身空間時，以進入前的外部房間判定位面。
   if (zone === POCKET_ZONE_ID) zone = String(p?.pocket?.returnRoom || '').split('/')[0];
   const zp = planeOfZone(zone);
@@ -60692,7 +60736,7 @@ __exports.default = {
     const xs = w.d.xianstory;
     const groups = xs?.groupProgress?.(p) || null;
     const st = xs?.progress?.(p) || null;
-    const earlySnap = (() => { try { return w.d.quest?.xianjieEarlyEnsure?.(p) || null; } catch { return null; } })();
+    const earlySnap = (() => { try { return w.d.quest?.xianjieEarlyEnsure?.(p) || null; } catch (err) { swallow('ui.xianjieMainEntries', err); return null; } })();
     const defaultZones = { xiuluo: 'w-xianjie-huijie', jinyuan: 'w-xianjie-jinyuan', taisui: 'w-xianjie-taisui' };
     const out = [];
     // v125/v126 仙界前期主線（L2027–L2779 真仙初期）：XIANJIE_EARLY_MAINLINE 六章，
@@ -60751,7 +60795,7 @@ __exports.default = {
     // v126：冥寒仙府現世九大事件（v119）排在三大劇情高潮之後，與 travel quest 第二階段順序一致。
     const mhEventsDone = (() => {
       if (p.fanren?.xianjie?.minghan?.events) return p.fanren.xianjie.minghan.events;
-      try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch { return {}; }
+      try { return w.d.lingjie?.minghanState?.(p)?.events || {}; } catch (err) { swallow('ui.xianjieMainEntries', err); return {}; }
     })();
     if (MINGHAN_EVENTS.length) {
       const mhTotal = MINGHAN_EVENTS.length;
@@ -60861,7 +60905,7 @@ __exports.default = {
     let canTravel = false;
     try {
       canTravel = !!w.d.nav?.questRoom(p);
-    } catch {
+    } catch (err) { swallow('ui.quest', err);
       canTravel = false;
     }
     // 任務本身已經列在上面，「下一步」挑別的建議（學武功、突破、去哪裡練功……）
@@ -60883,7 +60927,7 @@ __exports.default = {
     if (R?.entryGuide) {
       const basePush = entries.push.bind(entries);
       entries.push = (...items) => basePush(...items.map((it) => {
-        try { return R.entryGuide(p, it); } catch { return it; }
+        try { return R.entryGuide(p, it); } catch (err) { swallow('ui.quest', err); return it; }
       }));
     }
     return { entries, done, worlds: this.questWorlds(p), here: this.worldOf(p.room()?.zone), canTravel, next: tips.find((t) => !/^①/.test(t)) || null };
@@ -61244,7 +61288,7 @@ __exports.default = {
     let targets = new Set();
     try {
       targets = w.d.require?.questTargetRooms?.(player) || new Set();
-    } catch {
+    } catch (err) { swallow('ui.zoneMapDynamic', err);
       targets = new Set();
     }
     const S = w.d.service;
@@ -61681,7 +61725,7 @@ __exports.default = {
       let data;
       try {
         data = this.build(p, panel);
-      } catch (e) {
+      } catch (e) { swallow('ui.push', e);
         this.world.log('ui 面板錯誤', panel, e?.stack || e);
         continue;
       }
@@ -63389,7 +63433,7 @@ function attachUatHooks(world) {
     if (typeof orig !== 'function') continue;
     L[name] = function uatHook(...args) {
       const r = orig.apply(this, args);
-      try { applySanjieUat(world); } catch (e) { world.log?.('UAT 世界層套用失敗', e?.stack || e); }
+      applySanjieUat(world);
       return r;
     };
   }
@@ -65096,6 +65140,7 @@ __defs["core/daemons/sect.js"] = function (__exports, __require) {
 // - shared 世界：人界各派（＋已 install 靈界時的 22 派）
 // - 純三界（w.pureLingjie）：人界 25 派（4 門）＋靈界 22 派（4 門）＋仙界 17 派（3 門），合計 11 門。
 
+const { swallow } = __require("core/optional.js");
 const { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, TOTAL_SECT_SLOTS, LINGJIE_WORLD_REGION, LINGJIE_SECT_SLOTS, RENJIE_WORLD_REGION, RENJIE_SECT_SLOTS, XIANJIE_WORLD_REGION, XIANJIE_SECT_SLOTS, SANJIE_TOTAL_SECT_SLOTS, isRenjieWorldRegion, normalizeSectRegion, normalizeRenjieFamilyWorlds, sectLimit } = __require("core/realms.js");
 const LODGES = __require("core/content/lodges.js").default;
 const { LINGJIE_SECT_MASTERS } = __require("core/content/lingjie-sects.js");
@@ -65763,7 +65808,7 @@ __exports.default = {
     player.tell(`{HIR}你親手格殺【${famName}】${roleLabel}【${victimName}】，欺師滅祖，即刻起逐出【${famName}】師門！{NOR}\n`);
     player.tell(`{YEL}已學得的功法、武學與絕招全數保留；你現在已恢復散修身分，可前往他派另投新師。{NOR}\n`);
     w.d.channel?.news?.(`【門派震動】${player.name} 於 ${roomName} 悍然格殺【${famName}】${victimName}，已被逐出師門！`, '{HIR}');
-    try { w.d.ui?.push?.(player); } catch { /* 選配 UI */ }
+    try { w.d.ui?.push?.(player); } catch (err) { swallow('sect.forceBetray', err); /* 選配 UI */ }
     return true;
   },
 };
@@ -66497,6 +66542,7 @@ Object.defineProperty(__exports, "HUMAN_PETS", { enumerable: true, get: () => HU
 };
 __defs["core/daemons/wuchang.js"] = function (__exports, __require) {
 // v119 仙界「無常盟面具」系統：隨時隨地神念派發青級／紅級任務、匿名秘寶交易與多面具代號切換。
+const { swallow } = __require("core/optional.js");
 const { WUCHANG_QUESTS, WUCHANG_TRADE, XIANJIE_WOMEN } = __require("core/content/xianjie-minghan.js");
 
 const MASK_ITEM = 'xian/wuchang-mask';
@@ -66547,7 +66593,7 @@ __exports.default = {
     let m = s.masks.find((x) => x.codename === codename);
     if (!m) { m = { tier, codename }; s.masks.push(m); }
     if (codename === '貉十一' && !hasInv(p, 'wuchang-mask-hou-shiyi')) {
-      try { this.world?.d?.fanren?.grantItem?.(p, MASK_HOU, 1); } catch { /* 選配 */ }
+      try { this.world?.d?.fanren?.grantItem?.(p, MASK_HOU, 1); } catch (err) { swallow('wuchang.grantMask', err); /* 選配 */ }
     }
     if (!s.active) s.active = codename;
     return m;
@@ -66565,7 +66611,7 @@ __exports.default = {
   },
 
   xianState(p) {
-    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch { return null; }
+    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch (err) { swallow('wuchang.xianState', err); return null; }
   },
 
   partnerDiscount(p) {
@@ -66648,7 +66694,7 @@ __exports.default = {
     if (!xs) return '仙界狀態尚未開啟。\n';
     if (t.price.yunshi) {
       if (!hasInv(p, 'langxian-yunshi')) return `此物需 ${t.price.yunshi} 塊琅銑雲石，你身上不足。\n`;
-      try { this.world.d.fanren?.consumeItem?.(p, YUNSHI, t.price.yunshi); } catch { /* 後續檢查 */ }
+      try { this.world.d.fanren?.consumeItem?.(p, YUNSHI, t.price.yunshi); } catch (err) { swallow('wuchang.buy', err); /* 後續檢查 */ }
     } else {
       const cost = t.price.xianyuan;
       if ((Number(xs.xianyuanShi) || 0) < cost) return `仙元石不足：需 ${cost}，目前 ${xs.xianyuanShi || 0}。\n`;
@@ -66675,7 +66721,7 @@ __exports.default = {
     if (!xs) return '仙界狀態尚未開啟。\n';
     xs.xianyuanShi = (Number(xs.xianyuanShi) || 0) + price;
     const name = it.name;
-    try { it.moveTo(null); } catch { /* 選配 */ }
+    try { it.moveTo(null); } catch (err) { swallow('wuchang.sell', err); /* 選配 */ }
     return `已於無常暗網拍賣【${name}】，得 ${price} 仙元石（目前 ${xs.xianyuanShi}）。\n`;
   },
 
@@ -66705,7 +66751,7 @@ __exports.default = {
       s.alert = (Number(s.alert) || 0) + 3;
       const xs = this.xianState(p);
       if (xs && q.rewardXianyuan) xs.xianyuanShi = (Number(xs.xianyuanShi) || 0) + q.rewardXianyuan;
-      for (const it of q.rewardItems || []) { try { this.world.d.fanren?.grantItem?.(p, it, 1); } catch { /* 選配 */ } }
+      for (const it of q.rewardItems || []) { try { this.world.d.fanren?.grantItem?.(p, it, 1); } catch (err) { swallow('wuchang.onKill', err); /* 選配 */ } }
       p.tell(`【無常盟任務完成】[${q.tier}級]${q.name}：目標${q.targetName}已伏誅；獲得 ${q.rewardXianyuan || 0} 仙元石${q.points ? `、${q.points} 積分` : ''}${(q.rewardItems || []).length ? `與${q.rewardItems.map((x) => this.world.protos.get(x)?.name || x).join('、')}` : ''}。\n`);
     }
   },
@@ -66737,6 +66783,7 @@ __defs["core/daemons/xianstory.js"] = function (__exports, __require) {
 // v120 仙界篇三大劇情高潮 daemon：修羅城大戰、金源仙宮滅門、太歲仙府。
 // 狀態存於 p.fanren.xianjie.story（xianState 惰性補齊），與 v119 冥寒仙府 event 分開。
 // 指令入口：lingjie xianjie story [event <id>|survive <回合>|jinyuan|status]。
+const { swallow } = __require("core/optional.js");
 const { STORY_EVENTS, STORY_EVENT_BY_ID, STORY_GROUPS, storyEventLabel, XIANJIE_EARLY_MAINLINE, XIANJIE_EARLY_BY_ID, XIANJIE_EARLY_BY_CHAPTER, XIANJIE_EARLY_GROUP, XIANJIE_EARLY_TOTAL, earlyChapterLabel, earlyStepConditionText } = __require("core/content/xianjie-stories.js");
 
 function defaultStory() {
@@ -66767,7 +66814,7 @@ __exports.default = {
   },
 
   xianState(p) {
-    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch { return null; }
+    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch (err) { swallow('xianstory.xianState', err); return null; }
   },
 
   levelOf(p) {
@@ -66886,12 +66933,12 @@ __exports.default = {
         try {
           this.world.d.fanren?.grantItem?.(p, it, 1);
           got.push(this.world.protos.get(it)?.name || it);
-        } catch { /* 選配 */ }
+        } catch (err) { swallow('xianstory.tryEarlyComplete', err); /* 選配 */ }
       }
       const rec = { ...ch, doneStepCount: ch.steps.length, got };
       done.push(rec);
       if (!opts.silent) {
-        try { p.tell(this.earlyDoneText([rec])); } catch { /* 選配 */ }
+        try { p.tell(this.earlyDoneText([rec])); } catch (err) { swallow('xianstory.tryEarlyComplete', err); /* 選配 */ }
       }
     }
     return done;
@@ -67047,7 +67094,7 @@ __exports.default = {
         try {
           this.world.d.fanren?.grantItem?.(p, it, 1);
           got.push(this.world.protos.get(it)?.name || it);
-        } catch { /* 選配 */ }
+        } catch (err) { swallow('xianstory.tryComplete', err); /* 選配 */ }
       }
       if (ev.group === 'jinyuan') {
         if (ev.partner === 'chimeng' || ev.id === 'j3' || ev.id === 'j4') st.jinyuan.chimeng = true;
@@ -67061,19 +67108,19 @@ __exports.default = {
           try {
             const dest = this.world.room(ev.teleport);
             if (dest) this.world.d.move?.teleport?.(p, dest);
-          } catch { /* 選配 */ }
+          } catch (err) { swallow('xianstory.tryComplete', err); /* 選配 */ }
         }
       }
       if (ev.id === 't3') {
         st.taisui.jintongDaluo = true;
-        try { this.world.d.pet?.grantDaluoShijin?.(p); } catch { /* 選配 */ }
+        try { this.world.d.pet?.grantDaluoShijin?.(p); } catch (err) { swallow('xianstory.tryComplete', err); /* 選配 */ }
       }
       if (ev.id === 't4') st.taisui.vaultOpened = true;
       done.push(ev);
       if (!opts.silent) {
         try {
           p.tell(`{HIY}【仙界劇情・${storyEventLabel(ev)} 完成】${ev.name}{NOR}：${got.length ? `獲得${got.join('、')}；` : ''}${ev.rewardXianyuan ? `仙元石 +${ev.rewardXianyuan}；` : ''}${ev.partner ? `解鎖雙修女角 ${ev.partner}；` : ''}${ev.jinyuanState === 'ruins' ? '金源仙宮場景切換為廢墟（jinyuan_ruins）；' : ''}${ev.id === 'x4' ? '魔主撕裂空間裂隙，傳送至魔域聖域；' : ''}${ev.id === 't3' ? '金童吞噬曲鱗本源，晉階大羅級噬金仙！' : ''}\n`);
-        } catch { /* 選配 */ }
+        } catch (err) { swallow('xianstory.tryComplete', err); /* 選配 */ }
       }
     }
     return done;
@@ -67085,7 +67132,7 @@ __exports.default = {
     if (!st) return [];
     const done = this.tryEarlyComplete(p);
     if (done.length) {
-      try { this.world.d.quest?.xianjieEarlyEnsure?.(p); } catch { /* 選配 */ }
+      try { this.world.d.quest?.xianjieEarlyEnsure?.(p); } catch (err) { swallow('xianstory.onEnter', err); /* 選配 */ }
     }
     return done;
   },
@@ -67101,7 +67148,7 @@ __exports.default = {
     // v125：前期引導主線擊殺追蹤（與 v120 三大高潮 kills 分開）。
     if (st.early?.kills) st.early.kills[key] = (Number(st.early.kills[key]) || 0) + 1;
     if (key === 'qulin') {
-      try { this.world.d.pet?.grantDaluoShijin?.(p); } catch { /* 選配 */ }
+      try { this.world.d.pet?.grantDaluoShijin?.(p); } catch (err) { swallow('xianstory.onKill', err); /* 選配 */ }
     }
     this.tryComplete(p);
   },
@@ -67109,13 +67156,13 @@ __exports.default = {
   _defenseText(p) {
     const xs = this.xianState(p);
     const list = [];
-    try { if (p.fanren?.lingjie?.abyss?.yuangang) list.push('元罡罩'); } catch { /* 選配 */ }
+    try { if (p.fanren?.lingjie?.abyss?.yuangang) list.push('元罡罩'); } catch (err) { swallow('xianstory._defenseText', err); /* 選配 */ }
     try {
       const lj = this.world.d.lingjie;
       if (Number(p.skills?.['shijian-jingzhi-lingyu']) > 0 || Number(xs?.laws?.shijian) > 0) list.push('時間靈域');
-    } catch { /* 選配 */ }
-    try { if (p.pets?.pet_jingyan?.stage === 'xianjie') list.push('精炎童子'); } catch { /* 選配 */ }
-    try { if (Number(p.skills?.['yuanci-shenguang']) > 0 || p.fanren?.lingjie?.yuanci) list.push('元磁神光'); } catch { /* 選配 */ }
+    } catch (err) { swallow('xianstory._defenseText', err); /* 選配 */ }
+    try { if (p.pets?.pet_jingyan?.stage === 'xianjie') list.push('精炎童子'); } catch (err) { swallow('xianstory._defenseText', err); /* 選配 */ }
+    try { if (Number(p.skills?.['yuanci-shenguang']) > 0 || p.fanren?.lingjie?.yuanci) list.push('元磁神光'); } catch (err) { swallow('xianstory._defenseText', err); /* 選配 */ }
     return list;
   },
 
@@ -67145,7 +67192,7 @@ __exports.default = {
   },
 
   petCounterMultiplier(a, t, cat) {
-    try { return this.world.d.pet?.counterMultiplier?.(a, t, cat) || 1; } catch { return 1; }
+    try { return this.world.d.pet?.counterMultiplier?.(a, t, cat) || 1; } catch (err) { swallow('xianstory.petCounterMultiplier', err); return 1; }
   },
 
   text(p) {
@@ -67242,6 +67289,7 @@ __defs["core/daemons/wuchang-auction.js"] = function (__exports, __require) {
 // v121 無常盟面具「全仙域拍賣大會與主動以物易物自動配對」daemon。
 // 六大拍賣會、T1–T6 全品項檢索、壓軸競拍／直購、黑吃黑伏擊，
 // 以及以 A 換 B（含多件 A 與仙元石補貼）四模式自動配對與神念託管換寶訂單。
+const { swallow } = __require("core/optional.js");
 const { WUCHANG_HALLS, WUCHANG_HALL_BY_ID, WUCHANG_CATALOG, CATEGORY_NAMES, TIER_NAMES, findCatalogItem, catalogForHall, catalogProtoId } = __require("core/content/wuchang-catalog.js");
 
 const MODE_LABELS = Object.freeze({
@@ -67271,7 +67319,7 @@ __exports.default = {
   },
 
   xs(p) {
-    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch { return null; }
+    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch (err) { swallow('wuchang-auction.xs', err); return null; }
   },
 
   levelOf(p) {
@@ -67311,7 +67359,7 @@ __exports.default = {
   },
 
   feeWaived(p) {
-    try { return this.W()?.partnerDiscount?.(p) < 1; } catch { return false; }
+    try { return this.W()?.partnerDiscount?.(p) < 1; } catch (err) { swallow('wuchang-auction.feeWaived', err); return false; }
   },
 
   // ── 拍賣大廳與壓軸競拍 ───────────────────────────────────────────────
@@ -67434,7 +67482,7 @@ __exports.default = {
     if (!item || item.tier < 4) return false;
     if (this.hasExtraMask(p)) return false;
     let hit = false;
-    try { hit = !!this.world.rng?.chance?.(0.2); } catch { hit = false; }
+    try { hit = !!this.world.rng?.chance?.(0.2); } catch (err) { swallow('wuchang-auction._maybeAmbush', err); hit = false; }
     if (!hit) return false;
     const s = this.ensure(p);
     if (s) s.auction.ambush = { hallId, itemId: item.id, name: item.name, tier: item.tier, at: Number(this.world.pulses) || 0 };
@@ -67456,7 +67504,7 @@ __exports.default = {
       const pool = catalogForHall(amb.hallId).filter((x) => x.id !== amb.itemId && x.tier <= amb.tier).sort((a, b) => b.baseValue - a.baseValue);
       const loot = pool[0] || null;
       if (loot) { this.world.d.fanren?.grantItem?.(p, catalogProtoId(loot), 1); lootName = loot.name; }
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('wuchang-auction.resolveAmbush', err); /* 選配 */ }
     return `【反殺黑吃黑截殺者】你早有防備，反手將埋伏的同階劫修一舉擊殺！繳獲儲物戒戰利品：仙元石 +${rewardStones}、盟內積分 +5${lootName ? `、${lootName}` : ''}。\n`;
   },
 
@@ -67486,10 +67534,10 @@ __exports.default = {
       if ((Number(xs.xianyuanShi) || 0) < amount) return `仙元石不足：出價 ${amount}，目前 ${xs.xianyuanShi || 0}。\n`;
       xs.xianyuanShi = Number(xs.xianyuanShi) - amount;
       s.auction.bids[lot.lotId] = { won: true, amount, itemId: lot.item.id, at: Number(this.world.pulses) || 0 };
-      try { this.world.d.fanren?.grantItem?.(p, catalogProtoId(lot.item), 1); } catch { /* 選配 */ }
+      try { this.world.d.fanren?.grantItem?.(p, catalogProtoId(lot.item), 1); } catch (err) { swallow('wuchang-auction.bid', err); /* 選配 */ }
       const fee = this.feeWaived(p) ? '（甘九真庇護・免手續費）' : '';
       let out = `【壓軸競拍得標】${lot.item.name}（T${lot.item.tier}・${CATEGORY_NAMES[lot.item.category]}）以 ${amount} 仙元石得標${fee}；匿名大能 ${lot.rival} 止步於 ${Math.min(amount - 1, lot.npcCeiling - 1)}。\n`;
-      try { s.alert = (Number(s.alert) || 0) + Math.max(0, Math.round((1 + lot.item.tier) * (this.feeWaived(p) ? 0.6 : 1))); } catch { /* 選配 */ }
+      try { s.alert = (Number(s.alert) || 0) + Math.max(0, Math.round((1 + lot.item.tier) * (this.feeWaived(p) ? 0.6 : 1))); } catch (err) { swallow('wuchang-auction.bid', err); /* 選配 */ }
       if (this._maybeAmbush(p, lot.item, lot.hallId)) {
         out += '{HIR}【暗網異動】高價拍下太乙以上至寶且未佩戴備用面具（貉十一）／掩息陣法，離開秘市時有黑吃黑截殺者盯上你！輸入 mask auction ambush 迎戰反殺。{NOR}\n';
       }
@@ -67527,9 +67575,9 @@ __exports.default = {
     const xs = this.xs(p);
     if ((Number(xs.xianyuanShi) || 0) < cost) return `仙元石不足：需 ${cost}${waived ? '（甘九真免手續費）' : '（含 10% 手續費）'}，目前 ${xs.xianyuanShi || 0}。\n`;
     xs.xianyuanShi = Number(xs.xianyuanShi) - cost;
-    try { this.world.d.fanren?.grantItem?.(p, catalogProtoId(item), 1); } catch { /* 選配 */ }
+    try { this.world.d.fanren?.grantItem?.(p, catalogProtoId(item), 1); } catch (err) { swallow('wuchang-auction.buy', err); /* 選配 */ }
     if (item.tier >= 4) {
-      try { s.alert = (Number(s.alert) || 0) + Math.max(0, Math.round((1 + item.tier) * (waived ? 0.6 : 1))); } catch { /* 選配 */ }
+      try { s.alert = (Number(s.alert) || 0) + Math.max(0, Math.round((1 + item.tier) * (waived ? 0.6 : 1))); } catch (err) { swallow('wuchang-auction.buy', err); /* 選配 */ }
     }
     let out = `【拍賣直購成交】以 ${cost} 仙元石購得【${item.name}】（T${item.tier}・${CATEGORY_NAMES[item.category]}）${waived ? '；甘九真庇護免手續費' : '；含 10% 匿名手續費為甘九真後備被動可免'}。\n`;
     if (this._maybeAmbush(p, item, item.halls[0])) {
@@ -67775,7 +67823,7 @@ __exports.default = {
       const it = grabbed[i];
       const item = pv.offerItems[i];
       const protoId = it.protoId || item.protoId;
-      try { it.moveTo?.(null); } catch { /* 選配 */ }
+      try { it.moveTo?.(null); } catch (err) { swallow('wuchang-auction.newOrder', err); /* 選配 */ }
       offerItems.push({ catalogId: item.catalogId, name: it.name || item.name, protoId, tier: item.tier, value: item.value, qty: 1 });
     }
     const seq = (Number(s.barter.seq) || 0) + 1;
@@ -67851,7 +67899,7 @@ __exports.default = {
     const step = order.chain[order.stageIndex];
     const item = step.item;
     const protoId = catalogProtoId(item);
-    try { this.world.d.fanren?.grantItem?.(p, protoId, 1); } catch { /* 選配 */ }
+    try { this.world.d.fanren?.grantItem?.(p, protoId, 1); } catch (err) { swallow('wuchang-auction.claim', err); /* 選配 */ }
     const gotName = this.world.protos.get(protoId)?.name || item.name;
     if (order.stageIndex < order.chain.length - 1) {
       order.stageIndex += 1;
@@ -67869,7 +67917,7 @@ __exports.default = {
     }
     if (order.affinity?.key === 'thunder-body-soul') {
       let lucky = false;
-      try { lucky = !!this.world.rng?.chance?.(0.25); } catch { lucky = false; }
+      try { lucky = !!this.world.rng?.chance?.(0.25); } catch (err) { swallow('wuchang-auction.claim', err); lucky = false; }
       if (lucky) notes.push('賣家附贈功法修煉心得（突破體悟加速）');
     }
     if (order.feeWaived) notes.push('甘九真庇護免手續費');
@@ -67886,7 +67934,7 @@ __exports.default = {
     if (order.status === 'cancelled') return `【${order.orderId}】已取消，託管物已退還。\n`;
     if (order.status !== 'in_progress') return `【${order.orderId}】已完成交割，無法取消。\n`;
     for (const off of order.offerItems || []) {
-      try { this.world.d.fanren?.grantItem?.(p, off.protoId, off.qty || 1); } catch { /* 選配 */ }
+      try { this.world.d.fanren?.grantItem?.(p, off.protoId, off.qty || 1); } catch (err) { swallow('wuchang-auction.cancel', err); /* 選配 */ }
     }
     if (order.extraStones > 0) {
       const xs = this.xs(p);
@@ -67918,7 +67966,7 @@ __exports.default = {
       if (advanced && q.objectives.every((o) => (Number(o.progress) || 0) >= o.count)) {
         try {
           p.tell(`{HIY}【無常盟換寶任務完成】${q.title}（${order.orderId}）：可輸入 mask barter claim ${order.orderId} 領取${order.mode === 'barter_chain' && order.chain.length > 1 ? '中繼寶物' : '目標物品'}【${order.target.name}】。{NOR}\n`);
-        } catch { /* 選配 */ }
+        } catch (err) { swallow('wuchang-auction.onKill', err); /* 選配 */ }
       }
     }
   },
@@ -68317,6 +68365,7 @@ __exports.default = {
 __defs["core/daemons/sanjie-errands.js"] = function (__exports, __require) {
 // v134 純凡人三界（人界／靈界／仙界）押鏢商隊（escort）與執法緝捕令（track）系統。
 // 不含任何舊武道（w-xiake/*）或舊東方故事（w-eastern/*）殘留；所有路線與目標動態取自三界非安全區。
+const { swallow } = __require("core/optional.js");
 const { Npc } = __require("core/entity.js");
 const { DIR_NAMES } = __require("core/text.js");
 
@@ -68485,13 +68534,13 @@ const sanjieEscortDaemon = {
       const origEnter = q.onEnter.bind(q);
       q.onEnter = (p, room) => {
         const ret = origEnter(p, room);
-        try { this.onEnter(p, room); } catch { /* ignore */ }
+        try { this.onEnter(p, room); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
       const origKill = q.onKill.bind(q);
       q.onKill = (p, npc) => {
         const ret = origKill(p, npc);
-        try { this.onKill(p, npc); } catch { /* ignore */ }
+        try { this.onKill(p, npc); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
     }
@@ -68604,13 +68653,13 @@ const sanjieTrackDaemon = {
       const origEnter = q.onEnter.bind(q);
       q.onEnter = (p, room) => {
         const ret = origEnter(p, room);
-        try { this.onEnter(p, room); } catch { /* ignore */ }
+        try { this.onEnter(p, room); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
       const origKill = q.onKill.bind(q);
       q.onKill = (p, npc) => {
         const ret = origKill(p, npc);
-        try { this.onKill(p, npc); } catch { /* ignore */ }
+        try { this.onKill(p, npc); } catch (err) { swallow('sanjie-errands.hook', err); /* ignore */ }
         return ret;
       };
     }
@@ -68696,7 +68745,7 @@ const sanjieTrackDaemon = {
     }
     const nextId = tr.stage === 'clue' ? tr.clues[0] : tr.stage === 'hunt' ? tr.targetRoom : tr.hubRoom;
     let dir = '';
-    try { const path = w.d.nav?.findPath?.(p, p.room()?.id, nextId); if (path?.length) dir = `（往${DIR_NAMES[path[0]] || path[0]} ${path.length} 步）`; } catch { dir = ''; }
+    try { const path = w.d.nav?.findPath?.(p, p.room()?.id, nextId); if (path?.length) dir = `（往${DIR_NAMES[path[0]] || path[0]} ${path.length} 步）`; } catch (err) { swallow('sanjie-errands.status', err); dir = ''; }
     p.tell(`{HIC}◆ 緝捕中：${tr.banditName}（L${tr.level}）◆{NOR}\n  階段：${tr.stage}｜目標房：${w.room(nextId)?.name || nextId}${dir}\n`);
   },
   abandon(p) {
@@ -68745,6 +68794,7 @@ __defs["core/commands/avatar.js"] = function (__exports, __require) {
 // 2) avatar capture <掌門名>：自同房屍體煉化已擊殺的掌門／副手為身外化身；
 // 3) avatar deploy <1-3> <化身名>：共用三格部署槽，部署期間原駐地停刷；
 // 4) avatar recall <1-3> / avatar release <名>：解除部署即刻觸發原駐地回歸重生。
+const { swallow } = __require("core/optional.js");
 
 function ensureAvatarState(p) {
   p.fanren ||= {};
@@ -68856,7 +68906,7 @@ __exports.default = [
           maxHp: 800 * qStage,
           equip: f.avatars.quhun?.equip || {},
         };
-        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         return me.tell(`{HIM}【曲魂分魂煉化成功】{NOR}一縷神識印入曲魂識海，解鎖印記「曲魂神識印記（quhun-yinji）」！\n  曲魂已記入化身名冊（第 ${qStage} 階），並正式開啟「掌門身外化身煉化」權限（avatar capture <掌門名>）。\n`);
       }
 
@@ -68882,7 +68932,7 @@ __exports.default = [
           maxHp,
           equip: {},
         };
-        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         return me.tell(`{HIM}【身外化身煉化成功】{NOR}你將【${m.name}】的殘魂煉入化身名冊！輸入 {HIW}avatar deploy 1 ${m.name}{HIM} 即可部署（部署期間原駐地停刷）。\n`);
       }
 
@@ -68900,7 +68950,7 @@ __exports.default = [
         const old = f.slots[slotIdx];
         if (old?.kind === 'avatar' && old.protoId !== av.protoId) {
           w.d?.fanren?._syncAvatarSlot?.(me, old);
-          try { if (old.protoId !== 'quhun') w.respawnProtoAtHome?.(old.protoId); } catch { /* 選配 */ }
+          try { if (old.protoId !== 'quhun') w.respawnProtoAtHome?.(old.protoId); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         } else if (old && old.kind !== 'avatar') {
           w.d?.fanren?._returnSlotEquip?.(me, old);
         }
@@ -68925,9 +68975,9 @@ __exports.default = [
           level: effLv,
           equip: av.equip && typeof av.equip === 'object' ? { ...av.equip } : {},
         };
-        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch { /* 選配 */ }
-        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
-        try { w.d?.login?.sendRoom?.(me); } catch { /* 選配 */ }
+        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.login?.sendRoom?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         return me.tell(`{HIG}已將【化身】${av.name}（L${effLv}，HP ${hp}/${maxHp}）部署至第 ${slotIdx + 1} 槽！${av.protoId !== 'quhun' ? '（部署期間原駐地停刷）' : ''}{NOR}\n`);
       }
 
@@ -68943,11 +68993,11 @@ __exports.default = [
         }
         f.slots[slotIdx] = null;
         if (slot.kind === 'avatar' && slot.protoId && slot.protoId !== 'quhun') {
-          try { w.respawnProtoAtHome?.(slot.protoId); } catch { /* 選配 */ }
+          try { w.respawnProtoAtHome?.(slot.protoId); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         }
-        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch { /* 選配 */ }
-        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
-        try { w.d?.login?.sendRoom?.(me); } catch { /* 選配 */ }
+        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.login?.sendRoom?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         return me.tell(`{CYN}已收回第 ${slotIdx + 1} 槽【${slot.kind === 'avatar' ? `化身・${slot.name}` : (slot.name || slot.unit)}】${slot.kind === 'avatar' && slot.protoId !== 'quhun' ? '，原掌門已解除鎖定並歸位駐地重生。' : '。'}{NOR}\n`);
       }
 
@@ -68966,12 +69016,12 @@ __exports.default = [
         }
         delete f.avatars[av.protoId];
         if (av.protoId !== 'quhun') {
-          try { w.respawnProtoAtHome?.(av.protoId); } catch { /* 選配 */ }
+          try { w.respawnProtoAtHome?.(av.protoId); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         }
-        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch { /* 選配 */ }
-        try { w.d?.ui?.push?.(me, 'puppet'); } catch { /* 選配 */ }
-        if (returned.length) try { w.d?.ui?.push?.(me, 'inv'); } catch { /* 選配 */ }
-        try { w.d?.login?.sendRoom?.(me); } catch { /* 選配 */ }
+        try { w.d?.fanren?.syncPuppetEntities?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.ui?.push?.(me, 'puppet'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        if (returned.length) try { w.d?.ui?.push?.(me, 'inv'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
+        try { w.d?.login?.sendRoom?.(me); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         return me.tell(`{CYN}已釋放身外化身【${av.name}】${returned.length ? `（退回裝備：${returned.join('、')}）` : ''}，原駐地重生鎖定已解除。{NOR}\n`);
       }
 
@@ -70565,12 +70615,7 @@ function applySanjieV134(w) {
   }
 
   // 2.5) v138 全三界原著擴編（人 +20→287／靈 +45→369／仙 +78→459，總計 1,115 房）
-  try {
-    const v138 = applyV138Canon(w, existingNpcNames);
-    stats.v138 = v138;
-  } catch (e) {
-    w.log?.('v138 canon expand failed', e?.stack || e);
-  }
+  stats.v138 = applyV138Canon(w, existingNpcNames);
 
   // 3) 安全區瘦身：Boss 房、師門大殿、試煉塔、冥寒劍閣、幽絡秘殿、虛天殿、墜魔谷口、藥園、擂台、祭壇全面移除 safe。
   for (const r of w.rooms.values()) {
@@ -70782,6 +70827,7 @@ __defs["core/content/sanjie-v138-canon.js"] = function (__exports, __require) {
 // v138：全三界原著最終擴編（人界 +20 → 287／靈界 +45 → 369／仙界 +78 → 459，總計 1,115 房）。
 // 全數遵循「零空殼契約」：每個新角色必配 desc/asks/attackMsgs/abilities/同階 drops；
 // 每件法寶必有實質 slot/數值或戰鬥特效；6 條新劇情線支援入房自動觸發、擊殺計數、實物獎勵與存檔持久化。
+const { swallow } = __require("core/optional.js");
 const { Room } = __require("core/entity.js");
 const { realmIndexOfLevel } = __require("core/realms.js");
 
@@ -71631,7 +71677,7 @@ function attachV138QuestHooks(w) {
               }
             }
           }
-        } catch { /* ignore */ }
+        } catch (err) { swallow('sanjie-v138-canon.killHook', err); }
         return res;
       };
       w.d.combat._v138KillWrapped = true;

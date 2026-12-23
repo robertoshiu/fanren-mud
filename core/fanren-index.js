@@ -147,27 +147,27 @@ export function createWorld(opts = {}) {
   // v124 登入穩定性：開機即掛載三界（靈界 234＋人界 168＋仙界 369 房），
   // 避免重登時 savedLocation／recall 指向尚未掛載的位面而 fallback 到靈界飛昇台。
   w.d.lingjie.install();
-  try { w.d.lingjie.installRenjie(); } catch (e) { w.log('人界篇開機掛載失敗', e?.stack || e); }
-  try { w.d.lingjie.installXianjie(); } catch (e) { w.log('仙界篇開機掛載失敗', e?.stack || e); }
+  w.d.lingjie.installRenjie();
+  w.d.lingjie.installXianjie();
   w.prunePureLingjie();
-  try { ensureTieredGear(w); } catch (e) { w.log('三界裝備補階失敗', e?.stack || e); }
-  try { applySanjieUat(w); } catch (e) { w.log('UAT 世界層套用失敗', e?.stack || e); }
-  try { applySanjieV134(w); } catch (e) { w.log('v134 世界擴編失敗', e?.stack || e); }
-  try { installV139Sects(w); purgeForbiddenAggressive(w); } catch (e) { w.log('v139 新門派安裝失敗', e?.stack || e); }
-  try { applySanjieV141(w); } catch (e) { w.log('v141 兵甲上架失敗', e?.stack || e); }
-  try { applySanjieGates(w); purgeForbiddenAggressive(w); } catch (e) { w.log('三界關卡安裝失敗', e?.stack || e); }
-  try { applySanjiePrices(w); } catch (e) { w.log('定價套用失敗', e?.stack || e); }
-  try { applySanjieSupplies(w, setStock); } catch (e) { w.log('補給與打工安裝失敗', e?.stack || e); }
-  try { applySanjiePartners(w, setStock); purgeForbiddenAggressive(w); } catch (e) { w.log('道侶安裝失敗', e?.stack || e); }
-  try { w.d.pocket?.installRooms?.(); } catch (e) { w.log('v139 隨身空間安裝失敗', e?.stack || e); }
-  try { applySanjiePractice(w); } catch (e) { w.log('練功怪安裝失敗', e?.stack || e); }
-  try { applySanjiePetSources(w); } catch (e) { w.log('靈寵用品來源安裝失敗', e?.stack || e); }
-  try { applySanjieGeometry(w); } catch (e) { w.log('路網重排失敗', e?.stack || e); }
-  try { applySanjieLevels(w); } catch (e) { w.log('區域等級帶安裝失敗', e?.stack || e); }
-  try { w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w); } catch (e) { w.log('v134 裝備同步失敗', e?.stack || e); }
-  try { syncAllMasterBasicSkills(w); } catch (e) { w.log('師尊基本功同步失敗', e?.stack || e); }
-  try { normalizeNpcDialogue(w); } catch (e) { w.log('NPC 對話正規化失敗', e?.stack || e); }
-  try { applySanjieProse(w); applyNpcProse(w); } catch (e) { w.log('房間與人物描述套用失敗', e?.stack || e); }
+  ensureTieredGear(w);
+  applySanjieUat(w);
+  applySanjieV134(w);
+  installV139Sects(w); purgeForbiddenAggressive(w);
+  applySanjieV141(w);
+  applySanjieGates(w); purgeForbiddenAggressive(w);
+  applySanjiePrices(w);
+  applySanjieSupplies(w, setStock);
+  applySanjiePartners(w, setStock); purgeForbiddenAggressive(w);
+  w.d.pocket?.installRooms?.();
+  applySanjiePractice(w);
+  applySanjiePetSources(w);
+  applySanjieGeometry(w);
+  applySanjieLevels(w);
+  w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w);
+  syncAllMasterBasicSkills(w);
+  normalizeNpcDialogue(w);
+  applySanjieProse(w); applyNpcProse(w);
   return w;
 }
 

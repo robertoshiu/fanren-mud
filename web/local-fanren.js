@@ -1,5 +1,6 @@
 // 網頁外殼：在瀏覽器裡直接跑遊戲核心，存檔放在 localStorage。由 tools/bundle.mjs 打包進 dist/fanren-mud.html。
 
+import { swallow } from '../core/optional.js';
 import { createWorld, restoreState } from '../core/fanren-index.js';
 import { Session } from '../core/session.js';
 import { MemoryStorage } from '../core/storage-memory.js';
@@ -264,7 +265,7 @@ export function roomName(id) {
       room = world.room?.(id);
     }
     return room?.name || '';
-  } catch {
+  } catch (err) { swallow('local-fanren.roomName', err);
     return '';
   }
 }
@@ -285,7 +286,7 @@ export async function resetAccount(options = {}) {
   p.tell(res.message);
   // performAccountReset 已寫回同槽；再寫一次確保 UI 推送後的最終氣血、座標與背包一致。
   await world.d.login.save(p);
-  try { world.d.ui?.push?.(p, null, true); } catch { /* UI 選配 */ }
+  try { world.d.ui?.push?.(p, null, true); } catch (err) { swallow('local-fanren.resetAccount', err); /* UI 選配 */ }
   return res;
 }
 

@@ -1,5 +1,6 @@
 // 修練：打坐、吐納、運功療傷、丹藥、修真境界突破與天劫。
 
+import { swallow } from '../optional.js';
 import { REALMS, fanrenStageOf, realmIndexOfLevel, UNIFIED_REALM_STAGES, ALL_REALM_STAGES } from '../realms.js';
 import { RENJIE_MAINLINE } from '../content/renjie-stories.js';
 
@@ -283,13 +284,13 @@ export default {
   _hasAwakenedRoot(me) {
     const f = me?.fanren || {};
     if (f.root || f.linggen) return true;
-    try { return !!this.world.d.lingjie?.rootProfile?.(me)?.primary; } catch { return false; }
+    try { return !!this.world.d.lingjie?.rootProfile?.(me)?.primary; } catch (err) { swallow('cultivate._hasAwakenedRoot', err); return false; }
   },
 
   _isSpiritRich(me) {
     const room = me?.room?.();
     if (room?.aura === 'spirit_rich' || room?.has?.('spirit_rich')) return true;
-    try { return this.world.d.fanren?.auraOf?.(me) === 'spirit_rich'; } catch { return false; }
+    try { return this.world.d.fanren?.auraOf?.(me) === 'spirit_rich'; } catch (err) { swallow('cultivate._isSpiritRich', err); return false; }
   },
 
   // 破境條件單一判定：realm 指令與 breakthrough 共用同一份 checks／missing。
@@ -421,19 +422,19 @@ export default {
           w.d.lingjie?.installXianjie?.();
           const xs = w.d.lingjie?.syncXianjie?.(me);
           if (xs && st.nextIndex === 9) { xs.trueImmortal = true; xs.xianyuanShi = Math.max(Number(xs.xianyuanShi) || 0, 1000); w.d.lingjie?.beginAscensionStage3?.(me); }
-        } catch { /* 仙界掛載失敗不影響突破 */ }
+        } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 仙界掛載失敗不影響突破 */ }
       }
       Lw.syncExpToLevel(me, me.level);
       me.breakthroughBonus = 0;
       me.trialPassed = null;
       me.fullHeal?.();
       me.food = me.maxFood; me.water = me.maxWater;
-      try { w.d.login?.sendVitals?.(me); } catch { /* 選配 */ }
+      try { w.d.login?.sendVitals?.(me); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
       const capNow = Lw.realmInfoFor(me, me.level)?.cap ?? st.cap;
       const msg = `{HIY}一聲輕響在體內迴盪，桎梏應聲而破！你突破到了「${next.name}」境界！{NOR}\n目前境界：${fanrenStageOf(me.level)}・L${me.level} / 鎖頂 L${capNow}（L${fromLevel} → L${me.level}${bodyNote}）`;
       me.tell(`${msg}\n`);
-      try { w.d.channel?.system?.(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`); } catch { /* 選配 */ }
-      try { w.d.login?.save?.(me); } catch { /* 選配 */ }
+      try { w.d.channel?.system?.(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
+      try { w.d.login?.save?.(me); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
       return msg;
     }
     const bonusNow = Math.min(35, (Number(me.breakthroughBonus) || 0) + (w.pureLingjie ? 10 : 5));
@@ -442,7 +443,7 @@ export default {
       me.breakthroughFails = (Number(me.breakthroughFails) || 0) + 1;
       me.breakthroughRest = Date.now() + 5 * 60 * 1000;
       pill?.moveTo(null);
-      try { w.d.login?.save?.(me); } catch { /* 選配 */ }
+      try { w.d.login?.save?.(me); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
       return say(`{HIR}真氣在${next.name}關隘前反震而回，經脈隱隱作痛（連敗 ${me.breakthroughFails} 次）。${pill ? `${pill.name}藥力耗盡；` : ''}調息 5 分鐘後可再試，破境底蘊 +10%（目前 +${bonusNow}%）。{NOR}`);
     }
     return say(`{HIR}真氣在${next.name}關隘前反震而回，經脈微微發麻，道基未損；破境底蘊累積 +5%（目前 +${bonusNow}%）。整備後可再輸入 breakthrough。{NOR}`);

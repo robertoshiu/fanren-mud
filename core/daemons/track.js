@@ -2,6 +2,7 @@
 // 江洋大盜；擊敗（kill）或逮捕（track capture）後回六扇門覆命，領取賞金／聲望／經驗。
 // 所有狀態存在玩家自己的 p.track（存檔持久化），每人各自一份，不互相污染；
 // 完成後有冷卻，不能重複刷。runtime 注入六扇門總捕頭與大盜原型，不改 zone 原始檔。
+import { swallow } from '../optional.js';
 import { Npc, Player } from '../entity.js';
 import { DIR_NAMES } from '../text.js';
 
@@ -139,13 +140,13 @@ export default {
       const origEnter = q.onEnter.bind(q);
       q.onEnter = (p, room) => {
         const ret = origEnter(p, room);
-        try { this.onEnter(p, room); } catch (e) { w.log('緝捕線索失敗', e?.stack || e); }
+        try { this.onEnter(p, room); } catch (e) { swallow('track.hook', e); w.log('緝捕線索失敗', e?.stack || e); }
         return ret;
       };
       const origKill = q.onKill.bind(q);
       q.onKill = (p, npc) => {
         const ret = origKill(p, npc);
-        try { this.onKill(p, npc); } catch (e) { w.log('緝捕擊殺失敗', e?.stack || e); }
+        try { this.onKill(p, npc); } catch (e) { swallow('track.hook', e); w.log('緝捕擊殺失敗', e?.stack || e); }
         return ret;
       };
     }
@@ -154,7 +155,7 @@ export default {
       const origQuest = w.d.ui.quest.bind(w.d.ui);
       w.d.ui.quest = (p) => {
         const q = origQuest(p);
-        try { this.augmentUi(p, q); } catch (e) { w.log('緝捕任務列失敗', e?.stack || e); }
+        try { this.augmentUi(p, q); } catch (e) { swallow('track.hook', e); w.log('緝捕任務列失敗', e?.stack || e); }
         return q;
       };
     }
@@ -395,7 +396,7 @@ export default {
     const room = w.room(tr.targetRoom);
     if (!room || !w.protos.has(BANDIT_ID)) return null;
     let npc;
-    try { npc = w.clone(BANDIT_ID); } catch { return null; }
+    try { npc = w.clone(BANDIT_ID); } catch (err) { swallow('track.ensureBandit', err); return null; }
     const L = Math.max(1, Math.round(Number(tr.level) || 20));
     npc.name = tr.banditName;
     npc.title = '海捕要犯';

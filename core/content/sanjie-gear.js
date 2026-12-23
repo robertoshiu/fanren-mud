@@ -771,7 +771,7 @@ export function attachGearHooks(world) {
     if (typeof orig !== 'function') continue;
     L[name] = function gearHook(...args) {
       const r = orig.apply(this, args);
-      try { ensureTieredGear(world); } catch (e) { world.log?.('三界裝備補階失敗', e?.stack || e); }
+      ensureTieredGear(world);
       return r;
     };
   }

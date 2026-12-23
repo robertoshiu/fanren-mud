@@ -1,5 +1,6 @@
 // 等級進度 daemon（v99）：越級平均數跳級＋大境界瓶頸鎖頂＋百分比推進＋破境緩衝＋小幅越級經驗倍率。
 // 所有玩家都參與等級進度；p.level 未明設（舊存檔 null）時以技能上限估算，首次跳級再落地並同步補足經驗。
+import { swallow } from '../optional.js';
 import { REALMS, UNIFIED_REALM_STAGES, realmIndexOfLevel, realmStageByIndex, realmStageOfLevel } from '../realms.js';
 import { planeSuppressionFor } from '../fanren-realms.js';
 export const REALM_CAPS = Object.freeze([
@@ -420,7 +421,7 @@ export default {
         this.world?.d?.partner?.syncEntities?.(p);
       }
       this.world?.d?.renjie?.checkQuhunPrompt?.(p);
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('leveling.syncVitalsToLevel', err); /* 選配 */ }
   },
 
   _setLevel(p, level, opts = {}) {
@@ -430,7 +431,7 @@ export default {
     this.syncExpToLevel(p, p.level);
     this.syncSkillsToPower(p, p.level);
     if (!opts.fromBody) {
-      try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch { /* 選配 */ }
+      try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch (err) { swallow('leveling._setLevel', err); /* 選配 */ }
     }
     this.syncVitalsToLevel(p, p.level, prevMax);
     return p.level;
@@ -487,8 +488,8 @@ export default {
           reason: 'plane_suppressed', planeSuppressed: true, plane: ps.plane, effectiveLevel: ps.effectiveLevel,
         };
       }
-    } catch { /* 選配 */ }
-    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+    } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 選配 */ }
+    try { this.world?.d?.guide?.checkHints?.(p); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
     const playerLevel = Number.isFinite(Number(opts.playerLevel))
       ? Math.max(1, Math.round(Number(opts.playerLevel)))
       : this.combatLevelOf(p);
@@ -539,7 +540,7 @@ export default {
     if (share < MIN_DAMAGE_SHARE) {
       const pct = Math.round(share * 100);
       this._tell(p, `【未觸發越級頓悟】你對 ${enemy?.name || '強敵'} 的傷害佔比為 ${pct}%（須達 30% 以上方可觸發等級差距平均數跳級），本次僅結算常規戰鬥經驗。`);
-      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+      try { this.world?.d?.guide?.checkHints?.(p); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
       return { ...resultBase, reason: 'low_share', pct };
     }
 
@@ -560,7 +561,7 @@ export default {
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
-      try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+      try { this.world?.d?.guide?.checkHints?.(p); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
       return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow, expFloor: expForCap(cap, p), exp: p.exp };
     }
     if (targetRaw <= curLevel) {
@@ -583,7 +584,7 @@ export default {
     const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
     this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
-    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
     return { ...resultBase, leaped: true, rawJump: finalLevel - playerLevel, target: finalLevel, capped: false, overflow: 0, expFloor: expForCap(finalLevel, p), exp: p.exp };
   },
 
@@ -592,7 +593,7 @@ export default {
     const p = player;
     if (!p) return { from: 0, to: 0, gain: 0, capped: false, overflow: 0 };
     this.ensure(p);
-    try { this.world?.d?.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+    try { this.world?.d?.guide?.checkHints?.(p); } catch (err) { swallow('leveling.advanceRealmPercent', err); /* 提示為選配 */ }
     const from = this.levelOf(p);
     const info = this.realmInfoFor(p, from);
     const span = info.cap - info.min;
@@ -673,7 +674,7 @@ export default {
     if (level > from) {
       this._setLevel(p, level);
       this._tell(p, `{HIG}修為精進！L${from} → L${level}${level >= cap ? '（已達鎖頂，需破境）' : ''}{NOR}`);
-      try { this.world.d.guide?.checkHints?.(p); } catch { /* 提示為選配 */ }
+      try { this.world.d.guide?.checkHints?.(p); } catch (err) { swallow('leveling.gainCultivation', err); /* 提示為選配 */ }
     } else if (!quiet) this._tell(p, `{CYN}修為 ${Math.floor(p.cultivation)}%{NOR}`);
     this.world.d.login?.sendVitals?.(p);
     return level - from;

@@ -3,6 +3,7 @@
 // 全部擊退後到目的地向收件人交差（escort report 或 ask 收件人 about 交差）。
 // 不改 zone 原始檔：所有劫鏢賊與蘇州收件人都在 runtime 注入；鏢車狀態存在 p.escort（quests.wuxia），
 // 下線／死亡／放棄都有明確冷卻，不能無限刷。
+import { swallow } from '../optional.js';
 import { DIR_NAMES } from '../text.js';
 import { getWuxia } from '../wuxia-state.js';
 
@@ -106,7 +107,7 @@ export default {
     const origLoad = world.load.bind(world);
     world.load = (content) => {
       const ret = origLoad(content);
-      try { this.installRuntime(); } catch (e) { world.log?.('escort installRuntime error', e?.stack || e); }
+      try { this.installRuntime(); } catch (e) { swallow('escort.init', e); world.log?.('escort installRuntime error', e?.stack || e); }
       return ret;
     };
     this.hook();
@@ -142,24 +143,24 @@ export default {
       const origEnter = q.onEnter.bind(q);
       q.onEnter = (p, room) => {
         const ret = origEnter(p, room);
-        try { this.onEnter(p, room); } catch (e) { w.log?.('escort onEnter error', e?.stack || e); }
+        try { this.onEnter(p, room); } catch (e) { swallow('escort.hook', e); w.log?.('escort onEnter error', e?.stack || e); }
         return ret;
       };
       const origKill = q.onKill.bind(q);
       q.onKill = (p, npc) => {
         const ret = origKill(p, npc);
-        try { this.onKill(p, npc); } catch (e) { w.log?.('escort onKill error', e?.stack || e); }
+        try { this.onKill(p, npc); } catch (e) { swallow('escort.hook', e); w.log?.('escort onKill error', e?.stack || e); }
         return ret;
       };
       const origAsk = q.onAsk.bind(q);
       q.onAsk = (p, npc, topic) => {
-        try { if (this.onAsk(p, npc, topic)) return true; } catch (e) { w.log?.('escort onAsk error', e?.stack || e); }
+        try { if (this.onAsk(p, npc, topic)) return true; } catch (e) { swallow('escort.hook', e); w.log?.('escort onAsk error', e?.stack || e); }
         return origAsk(p, npc, topic);
       };
       const origLogin = q.onLogin.bind(q);
       q.onLogin = (p, isNew) => {
         const ret = origLogin(p, isNew);
-        try { this.onLogin(p, isNew); } catch (e) { w.log?.('escort onLogin error', e?.stack || e); }
+        try { this.onLogin(p, isNew); } catch (e) { swallow('escort.hook', e); w.log?.('escort onLogin error', e?.stack || e); }
         return ret;
       };
     }
@@ -169,7 +170,7 @@ export default {
       const origQuest = ui.quest.bind(ui);
       ui.quest = (p) => {
         const out = origQuest(p);
-        try { this.augmentUi(p, out); } catch (e) { w.log?.('escort ui error', e?.stack || e); }
+        try { this.augmentUi(p, out); } catch (e) { swallow('escort.hook', e); w.log?.('escort ui error', e?.stack || e); }
         return out;
       };
     }
@@ -178,7 +179,7 @@ export default {
       nav.__escortHooked = true;
       const origQuestRoom = nav.questRoom.bind(nav);
       nav.questRoom = (p) => {
-        try { if (p?.escort) { const r = this.nextRoom(p); if (r) return r; } } catch { /* fall through */ }
+        try { if (p?.escort) { const r = this.nextRoom(p); if (r) return r; } } catch (err) { swallow('escort.hook', err); /* fall through */ }
         return origQuestRoom(p);
       };
     }
@@ -188,7 +189,7 @@ export default {
       const origDie = death.playerDie.bind(death);
       death.playerDie = (p, killer) => {
         const ret = origDie(p, killer);
-        try { if (p?.isPlayer) this.onPlayerDie(p); } catch (e) { w.log?.('escort death error', e?.stack || e); }
+        try { if (p?.isPlayer) this.onPlayerDie(p); } catch (e) { swallow('escort.hook', e); w.log?.('escort death error', e?.stack || e); }
         return ret;
       };
     }
@@ -197,7 +198,7 @@ export default {
       login.__escortHooked = true;
       const origQuit = login.quit.bind(login);
       login.quit = async (p, silent = false) => {
-        try { if (p?.escort) this.fail(p, '下線', { cooldown: ABANDON_COOLDOWN, prefix: '你下線後鏢車無人看守，押鏢失敗', silent: true }); } catch (e) { w.log?.('escort quit error', e?.stack || e); }
+        try { if (p?.escort) this.fail(p, '下線', { cooldown: ABANDON_COOLDOWN, prefix: '你下線後鏢車無人看守，押鏢失敗', silent: true }); } catch (e) { swallow('escort.hook', e); w.log?.('escort quit error', e?.stack || e); }
         return origQuit(p, silent);
       };
     }
@@ -235,7 +236,7 @@ export default {
     if (!room) return '目的地不存在';
     if (p.room()?.id === roomId) return `你已在「${room.name}」`;
     let dirs = null;
-    try { dirs = w.d.nav.findPath(p, p.room()?.id, roomId); } catch { dirs = null; }
+    try { dirs = w.d.nav.findPath(p, p.room()?.id, roomId); } catch (err) { swallow('escort.bearing', err); dirs = null; }
     if (!dirs?.length) return `可輸入 travel quest 自動帶路`;
     return `往${DIR_NAMES[dirs[0]] || dirs[0]}走 ${dirs.length} 步（travel quest 自動帶路）`;
   },
@@ -363,7 +364,7 @@ export default {
     if (atDest) { this.markArrived(p); return; }
     e.stage = 'escort';
     p.tell(`{HIG}這一波劫鏢賊已被擊退，鏢車安然無恙！{NOR}\n{CYN}繼續前往「${w.room(route.destination)?.name || route.destination}」——${this.bearing(p, route.destination)}。{NOR}\n`);
-    try { w.d.login?.save(p); } catch { /* ignore */ }
+    try { w.d.login?.save(p); } catch (err) { swallow('escort.mobKilled', err); /* ignore */ }
   },
 
   markArrived(p) {
@@ -377,7 +378,7 @@ export default {
     e.mobRoom = null;
     p.tell(`\n{HIG}◆ 鏢車平安抵達「${w.room(route.destination)?.name || route.destination}」！{NOR}\n` +
       `  收件人：${route.receiverName}。輸入 {HIW}escort report{NOR} 或 {HIW}ask ${route.receiverName} about 交差{NOR} 領取酬勞。\n`);
-    try { w.d.login?.save(p); } catch { /* ignore */ }
+    try { w.d.login?.save(p); } catch (err) { swallow('escort.markArrived', err); /* ignore */ }
   },
 
   calcMobLevel(p, route) {
@@ -427,7 +428,7 @@ export default {
     e.stage = 'ambush';
     p.tell(`\n{HIR}◆ 劫鏢賊現身！{NOR}（第 ${idx + 1}/${route.waves.length} 波，${mobs.length} 名，約 L${level}）\n` +
       `  {HIR}${mobs.length} 名劫鏢賊擋在「${room.name}」的鏢車前！擊退他們（kill 劫鏢賊）才能繼續前進。{NOR}\n`);
-    try { w.d.login?.save(p); } catch { /* ignore */ }
+    try { w.d.login?.save(p); } catch (err) { swallow('escort.spawnWave', err); /* ignore */ }
     return mobs;
   },
 
@@ -455,7 +456,7 @@ export default {
     if (!silent) {
       p.tell(`{YEL}${prefix || `押鏢失敗（${reason}）`}。鏢車已收回福威鏢局；${Math.ceil(cooldown / 4)} 秒後才能重新接鏢。{NOR}\n`);
     }
-    try { w.d.login?.save(p); } catch { /* ignore */ }
+    try { w.d.login?.save(p); } catch (err) { swallow('escort.fail', err); /* ignore */ }
     return true;
   },
 
@@ -500,8 +501,8 @@ export default {
       `  你把鏢單交給${route.receiverName}，對方核對無誤，當場結清酬勞：\n` +
       `  星團幣 +${r.gold}、經驗 +${r.exp}、潛能 +${Math.max(0, p.pot - before.pot)}。\n` +
       `  {CYN}（已累計完成 ${s.escortDone} 趟押鏢；${Math.ceil(ESCORT_COOLDOWN / 4)} 秒後可再接新鏢。）{NOR}\n`);
-    try { w.d.login?.save(p); } catch { /* ignore */ }
-    try { w.d.ui?.push?.(p); } catch { /* ignore */ }
+    try { w.d.login?.save(p); } catch (err) { swallow('escort.finish', err); /* ignore */ }
+    try { w.d.ui?.push?.(p); } catch (err) { swallow('escort.finish', err); /* ignore */ }
     return true;
   },
 
@@ -540,8 +541,8 @@ export default {
       `  鏢車已套好馬，收件人：{HIW}${route.receiverName}{NOR}（${w.room(route.destination)?.name || route.destination}）。\n` +
       `  {HIG}路線：${[...new Set([ESCORT_ACCEPT_ROOM, ...route.ambushRooms, route.destination])].map((id) => w.room(id)?.name || id).join(' → ')}。{NOR}\n` +
       `  途中會遇 ${route.waves.length} 波劫鏢賊；可用 {HIW}escort status{NOR} 查看、{HIW}travel quest{NOR} 帶路。\n`);
-    try { w.d.login?.save(p); } catch { /* ignore */ }
-    try { w.d.ui?.push?.(p); } catch { /* ignore */ }
+    try { w.d.login?.save(p); } catch (err) { swallow('escort.accept', err); /* ignore */ }
+    try { w.d.ui?.push?.(p); } catch (err) { swallow('escort.accept', err); /* ignore */ }
     return true;
   },
 

@@ -1,6 +1,7 @@
 // v120 仙界篇三大劇情高潮 daemon：修羅城大戰、金源仙宮滅門、太歲仙府。
 // 狀態存於 p.fanren.xianjie.story（xianState 惰性補齊），與 v119 冥寒仙府 event 分開。
 // 指令入口：lingjie xianjie story [event <id>|survive <回合>|jinyuan|status]。
+import { swallow } from '../optional.js';
 import {
   STORY_EVENTS, STORY_EVENT_BY_ID, STORY_GROUPS, storyEventLabel,
   XIANJIE_EARLY_MAINLINE, XIANJIE_EARLY_BY_ID, XIANJIE_EARLY_BY_CHAPTER, XIANJIE_EARLY_GROUP,
@@ -35,7 +36,7 @@ export default {
   },
 
   xianState(p) {
-    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch { return null; }
+    try { return this.world?.d?.lingjie?.xianState?.(p) || null; } catch (err) { swallow('xianstory.xianState', err); return null; }
   },
 
   levelOf(p) {
@@ -154,12 +155,12 @@ export default {
         try {
           this.world.d.fanren?.grantItem?.(p, it, 1);
           got.push(this.world.protos.get(it)?.name || it);
-        } catch { /* 選配 */ }
+        } catch (err) { swallow('xianstory.tryEarlyComplete', err); /* 選配 */ }
       }
       const rec = { ...ch, doneStepCount: ch.steps.length, got };
       done.push(rec);
       if (!opts.silent) {
-        try { p.tell(this.earlyDoneText([rec])); } catch { /* 選配 */ }
+        try { p.tell(this.earlyDoneText([rec])); } catch (err) { swallow('xianstory.tryEarlyComplete', err); /* 選配 */ }
       }
     }
     return done;
@@ -315,7 +316,7 @@ export default {
         try {
           this.world.d.fanren?.grantItem?.(p, it, 1);
           got.push(this.world.protos.get(it)?.name || it);
-        } catch { /* 選配 */ }
+        } catch (err) { swallow('xianstory.tryComplete', err); /* 選配 */ }
       }
       if (ev.group === 'jinyuan') {
         if (ev.partner === 'chimeng' || ev.id === 'j3' || ev.id === 'j4') st.jinyuan.chimeng = true;
@@ -329,19 +330,19 @@ export default {
           try {
             const dest = this.world.room(ev.teleport);
             if (dest) this.world.d.move?.teleport?.(p, dest);
-          } catch { /* 選配 */ }
+          } catch (err) { swallow('xianstory.tryComplete', err); /* 選配 */ }
         }
       }
       if (ev.id === 't3') {
         st.taisui.jintongDaluo = true;
-        try { this.world.d.pet?.grantDaluoShijin?.(p); } catch { /* 選配 */ }
+        try { this.world.d.pet?.grantDaluoShijin?.(p); } catch (err) { swallow('xianstory.tryComplete', err); /* 選配 */ }
       }
       if (ev.id === 't4') st.taisui.vaultOpened = true;
       done.push(ev);
       if (!opts.silent) {
         try {
           p.tell(`{HIY}【仙界劇情・${storyEventLabel(ev)} 完成】${ev.name}{NOR}：${got.length ? `獲得${got.join('、')}；` : ''}${ev.rewardXianyuan ? `仙元石 +${ev.rewardXianyuan}；` : ''}${ev.partner ? `解鎖雙修女角 ${ev.partner}；` : ''}${ev.jinyuanState === 'ruins' ? '金源仙宮場景切換為廢墟（jinyuan_ruins）；' : ''}${ev.id === 'x4' ? '魔主撕裂空間裂隙，傳送至魔域聖域；' : ''}${ev.id === 't3' ? '金童吞噬曲鱗本源，晉階大羅級噬金仙！' : ''}\n`);
-        } catch { /* 選配 */ }
+        } catch (err) { swallow('xianstory.tryComplete', err); /* 選配 */ }
       }
     }
     return done;
@@ -353,7 +354,7 @@ export default {
     if (!st) return [];
     const done = this.tryEarlyComplete(p);
     if (done.length) {
-      try { this.world.d.quest?.xianjieEarlyEnsure?.(p); } catch { /* 選配 */ }
+      try { this.world.d.quest?.xianjieEarlyEnsure?.(p); } catch (err) { swallow('xianstory.onEnter', err); /* 選配 */ }
     }
     return done;
   },
@@ -369,7 +370,7 @@ export default {
     // v125：前期引導主線擊殺追蹤（與 v120 三大高潮 kills 分開）。
     if (st.early?.kills) st.early.kills[key] = (Number(st.early.kills[key]) || 0) + 1;
     if (key === 'qulin') {
-      try { this.world.d.pet?.grantDaluoShijin?.(p); } catch { /* 選配 */ }
+      try { this.world.d.pet?.grantDaluoShijin?.(p); } catch (err) { swallow('xianstory.onKill', err); /* 選配 */ }
     }
     this.tryComplete(p);
   },
@@ -377,13 +378,13 @@ export default {
   _defenseText(p) {
     const xs = this.xianState(p);
     const list = [];
-    try { if (p.fanren?.lingjie?.abyss?.yuangang) list.push('元罡罩'); } catch { /* 選配 */ }
+    try { if (p.fanren?.lingjie?.abyss?.yuangang) list.push('元罡罩'); } catch (err) { swallow('xianstory._defenseText', err); /* 選配 */ }
     try {
       const lj = this.world.d.lingjie;
       if (Number(p.skills?.['shijian-jingzhi-lingyu']) > 0 || Number(xs?.laws?.shijian) > 0) list.push('時間靈域');
-    } catch { /* 選配 */ }
-    try { if (p.pets?.pet_jingyan?.stage === 'xianjie') list.push('精炎童子'); } catch { /* 選配 */ }
-    try { if (Number(p.skills?.['yuanci-shenguang']) > 0 || p.fanren?.lingjie?.yuanci) list.push('元磁神光'); } catch { /* 選配 */ }
+    } catch (err) { swallow('xianstory._defenseText', err); /* 選配 */ }
+    try { if (p.pets?.pet_jingyan?.stage === 'xianjie') list.push('精炎童子'); } catch (err) { swallow('xianstory._defenseText', err); /* 選配 */ }
+    try { if (Number(p.skills?.['yuanci-shenguang']) > 0 || p.fanren?.lingjie?.yuanci) list.push('元磁神光'); } catch (err) { swallow('xianstory._defenseText', err); /* 選配 */ }
     return list;
   },
 
@@ -413,7 +414,7 @@ export default {
   },
 
   petCounterMultiplier(a, t, cat) {
-    try { return this.world.d.pet?.counterMultiplier?.(a, t, cat) || 1; } catch { return 1; }
+    try { return this.world.d.pet?.counterMultiplier?.(a, t, cat) || 1; } catch (err) { swallow('xianstory.petCounterMultiplier', err); return 1; }
   },
 
   text(p) {

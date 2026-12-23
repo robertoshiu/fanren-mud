@@ -1,5 +1,6 @@
 // QUEST_D：主線「星墜之子」、師門任務、懸賞榜；各種事件鉤子。
 
+import { swallow } from '../optional.js';
 import { FAMILIES } from '../realms.js';
 import { RENJIE_MAINLINE, RENJIE_BOUNTIES } from '../content/renjie-stories.js';
 import * as XIANJIE_STORIES from '../content/xianjie-stories.js';
@@ -21,7 +22,7 @@ export function planeOfZone(zoneId) {
 
 function planeOfPlayerIn(p, world = null) {
   let zone = '';
-  try { zone = p?.room?.()?.zone || ''; } catch { zone = ''; }
+  try { zone = p?.room?.()?.zone || ''; } catch (err) { swallow('quest.planeOfPlayerIn', err); zone = ''; }
   const zp = planeOfZone(zone);
   if (zp) return zp;
   const lo = p?.fanren?.lingjie?.origin;
@@ -359,7 +360,7 @@ export default {
       const origLoad = world.load.bind(world);
       world.load = (content) => {
         const out = origLoad(content);
-        try { world.installLegacyMainExpansion(); } catch (e) { world.log?.(`main-expansion 安裝失敗：${e?.message || e}`); }
+        world.installLegacyMainExpansion();
         return out;
       };
     }
@@ -374,7 +375,7 @@ export default {
     const defs = xianjieEarlyMainline();
     if (!defs.length) return null;
     const xs = w?.d?.xianstory;
-    try { xs?.ensure?.(p); } catch { /* 選配 */ }
+    try { xs?.ensure?.(p); } catch (err) { swallow('quest.xianjieEarlyEnsure', err); /* 選配 */ }
     const q = p.quests || (p.quests = {});
     if (!Array.isArray(q.xianEarlyDone)) q.xianEarlyDone = [];
     if (q.xianjieDone && typeof q.xianjieDone === 'object' && !Array.isArray(q.xianjieDone)) {
@@ -386,7 +387,7 @@ export default {
       || (Array.isArray(q.xianjieDone) ? q.xianjieDone.includes(id) : !!(q.xianjieDone && q.xianjieDone[id]));
     const raw = p.fanren?.xianjie?.story?.early || null;
     let pr = null;
-    try { pr = xs?.earlyMainlineProgress?.(p) || null; } catch { pr = null; }
+    try { pr = xs?.earlyMainlineProgress?.(p) || null; } catch (err) { swallow('quest.xianjieEarlyEnsure', err); pr = null; }
     const chapters = defs.map((ch) => {
       const fromPr = pr?.chapters?.find((c) => c.id === ch.id) || null;
       const steps = (ch.steps || []).map((step, i) => {
@@ -496,7 +497,7 @@ export default {
     this.renjieReward(p, chapter);
     const next = this.renjieEnsure(p);
     if (next) p.tell(`{HIY}【人界主線】${next.chapter}開啟：${next.label}（${next.levels}）｜${next.hint}{NOR}\n`);
-    try { this.world.d.channel?.news?.(`${p.name}完成了人界主線「${chapter.label}」。`); } catch { /* 選配 */ }
+    try { this.world.d.channel?.news?.(`${p.name}完成了人界主線「${chapter.label}」。`); } catch (err) { swallow('quest.renjieCheckComplete', err); /* 選配 */ }
     return true;
   },
 
@@ -653,14 +654,14 @@ export default {
   // ---------- v124 仙界主線（STORY_EVENTS／xianstory） ----------
   xianStoryState(p) {
     const xs = this.world.d.xianstory;
-    try { return xs?.progress?.(p) || { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; } catch { return { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; }
+    try { return xs?.progress?.(p) || { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; } catch (err) { swallow('quest.xianStoryState', err); return { events: {}, xiuluo: {}, jinyuan: {}, taisui: {} }; }
   },
 
   xianKillName(key) {
     try {
       const n = this.world.d.xianstory?._killName?.(key);
       if (n) return n;
-    } catch { /* 選配 */ }
+    } catch (err) { swallow('quest.xianKillName', err); /* 選配 */ }
     return this.world.protos.get(key)?.name || key;
   },
 
@@ -752,7 +753,7 @@ export default {
         try {
           const r = xs?.eventReady?.(p, next);
           if (r && !r.ok) why = r.why;
-        } catch { /* 選配 */ }
+        } catch (err) { swallow('quest.availableText', err); /* 選配 */ }
         lines.push(`  ${g.name}｜下一步 ${storyEventLabel(next)}・${next.name}（${next.levels}）｜${w.room(next.room)?.name || next.room}（${next.room}）\n      條件：${this.xianEventConditionText(next)}${why ? `\n      目前未達成：${why}` : '\n      目前條件已達成，可前往結算（lingjie xianjie story event ' + next.id + '）。'}`);
       }
       if (!lines.length) return '{HIG}仙界三大劇情高潮已全部完成。{NOR}\n';
@@ -1165,7 +1166,7 @@ export default {
     this.world.d.story?.onEnter(p, room);
     if (room?.id) this.renjieRecordRoom(p, room.id);
     if (room?.id?.startsWith('w-xianjie-')) {
-      try { this.world.d.xianstory?.onEnter?.(p, room); } catch { /* 選配 */ }
+      try { this.world.d.xianstory?.onEnter?.(p, room); } catch (err) { swallow('quest.onEnter', err); /* 選配 */ }
     }
     this.checkMain(p);
     const q = this.current(p);

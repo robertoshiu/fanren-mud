@@ -1,6 +1,7 @@
 // v138：全三界原著最終擴編（人界 +20 → 287／靈界 +45 → 369／仙界 +78 → 459，總計 1,115 房）。
 // 全數遵循「零空殼契約」：每個新角色必配 desc/asks/attackMsgs/abilities/同階 drops；
 // 每件法寶必有實質 slot/數值或戰鬥特效；6 條新劇情線支援入房自動觸發、擊殺計數、實物獎勵與存檔持久化。
+import { swallow } from '../optional.js';
 import { Room } from '../entity.js';
 import { realmIndexOfLevel } from '../realms.js';
 
@@ -850,7 +851,7 @@ export function attachV138QuestHooks(w) {
               }
             }
           }
-        } catch { /* ignore */ }
+        } catch (err) { swallow('sanjie-v138-canon.killHook', err); }
         return res;
       };
       w.d.combat._v138KillWrapped = true;

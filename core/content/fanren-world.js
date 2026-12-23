@@ -325,7 +325,7 @@ const ITEM_SPECS = {
 };
 
 export function applyFanrenStoriesBridge(zone) {
-  try { applyFanrenStories(zone); } catch (e) { /* stories 模組尚在建時不阻斷世界載入 */ }
+  applyFanrenStories(zone);
 }
 
 function buildItems() {

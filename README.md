@@ -278,6 +278,7 @@ node --test tests/v105-arts-purity.test.js   # v2.5：獨立靈界武功表、�
 
 ## 測試與開發
 
+- 被吞掉的錯誤一律經 `core/optional.js`：正式版記錄並計數，測試直接丟出；開發時可用 `FANREN_STRICT=1 npm start` 讓它們浮出來。
 - `npm test`：全部通過（既有相容回歸＋靈界 v1、v102 修補＋v2.1 六項＋v2.2 五項＋v2.3 十七項＋v2.4 九項＋v2.5 六項原味武功回歸與更新後的獨立純靈界套件）。
 - `tests/v104-purity.test.js`：入口白名單（27 daemon／10 組指令，舊 daemon 與指令含別名全不存在）、八板塊與第零～第五章 UI／日誌、LINGJIE_STAGES 與靈石收支／打工／休息、靈潮 60 分週期／10 分持續／+30% 打坐與淬體、8 張靈界懸賞與青冥衛通緝／劇情文案、guide／require 全提示、體修共鳴 HUD／vitals、dist 禁詞與舊模組零嵌入。
 - `tests/v105-arts-purity.test.js`：獨立 `lingjie-arts.js` 68 門藝術／44 位 NPC arts／22 派歸屬與擁有者表；青元三術、太一純陽訣、元磁神光等跨族禁用；217 位靈界 NPC／99 模擬玩家／師尊 runtime 藝術一致；元磁神光五行靈根／元磁玉簡／飛昇繼承三路徑與 study 防繞過；五子同心魔不在技能表與門派 arts、煉魔圖譜無 book.skill、魔匣魔幡、自動五魔合擊、替劫分擔；共享＋靈界人界相容；dist 新藝術入包、無人界武功表與舊藝術殘留。

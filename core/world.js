@@ -1,5 +1,6 @@
 // 世界：原型註冊、實例化、排程（pulse 250ms、heart_beat 2 秒、每分鐘、zone reset）、call_out。
 
+import { swallow } from './optional.js';
 import { Room, Item, Npc, Living, Player } from './entity.js';
 import { makeRng } from './rng.js';
 import { FAMILIES } from './realms.js';
@@ -452,7 +453,7 @@ export class World {
     try {
       const r = fn();
       if (r && typeof r.catch === 'function') r.catch((e) => this.log('非同步錯誤', e?.stack || e));
-    } catch (e) {
+    } catch (e) { swallow('world.safe', e);
       this.log('錯誤', e?.stack || e);
     }
   }

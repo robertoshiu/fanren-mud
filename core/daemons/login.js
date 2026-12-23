@@ -1,5 +1,6 @@
 // LOGIN_D：新角色初始化、進入遊戲、斷線、重連、離開、存檔、狀態列資料。
 
+import { swallow } from '../optional.js';
 import { REALMS } from '../realms.js';
 import { fanrenStageOf } from '../fanren-realms.js';
 import { RENJIE_SKILL_MIGRATION } from '../content/renjie-arts.js';
@@ -159,13 +160,13 @@ export default {
     const needLingjie = !!p?.fanren?.lingjie?.active || originPlane === 'lingjie' || hintPlanes.has('lingjie')
       || (!originPlane && lv >= 987) || lv >= 2027 || xianState;
     if (needLingjie && !w.lingjieInstalled) {
-      try { LJ?.install?.(); } catch { /* 掛載失敗時仍容許舊區登入 */ }
+      LJ?.install?.();
     }
     if ((originPlane === 'renjie' || hintPlanes.has('renjie')) && !w.renjieInstalled) {
-      try { LJ?.installRenjie?.(); } catch { /* 人界掛載失敗時退回可用位面 */ }
+      LJ?.installRenjie?.();
     }
     if ((originPlane === 'xianjie' || hintPlanes.has('xianjie') || lv >= 2027 || xianState) && !w.xianjieInstalled) {
-      try { LJ?.installXianjie?.(); } catch { /* 仙界掛載失敗時退回可用位面 */ }
+      LJ?.installXianjie?.();
     }
     session.attach(p);
     w.addPlayer(p);
@@ -241,7 +242,7 @@ export default {
     if (p.settings?.screenreader) session.data('mode', { screenreader: true });
     w.d.quest?.onLogin(p, isNew);
     // S-09：登入時就在章節指定房間（含開局落腳處）要直接結算，不必走出去再走回來。
-    try { if (w.pureLingjie && p.room?.()) w.d.xianstory?.onEnter?.(p, p.room()); } catch (e) { w.log?.(`xianstory onLogin: ${e.message}`); }
+    try { if (w.pureLingjie && p.room?.()) w.d.xianstory?.onEnter?.(p, p.room()); } catch (e) { swallow('login.enter', e); w.log?.(`xianstory onLogin: ${e.message}`); }
     // U-13：開局訊息收尾只給一件要做的事。
     if (isNew && w.pureLingjie && w.d.service?.nextAction) p.tell(`{HIG}▶ 現在就做：{NOR}${w.d.service.nextAction(p)}\n`);
     if (isNew) {
@@ -261,13 +262,13 @@ export default {
     // v106：既有存檔登入即套用主等級的氣血／精神成長與丹田基礎上限。
     if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.syncVitalsToLevel?.(p, p.level);
     // v111：舊存檔 p.level 與 p.realm 脫鉤（如 L216 卻是凡人 0 階）登入自動校準，裝備門檻與顯示一致。
-    try { if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }
-    try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch { /* 原著劇情同步為選配 */ }
+    try { if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.calibrateRealm?.(p); } catch (err) { swallow('login.enter', err); /* 選配 */ }
+    try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch (err) { swallow('login.enter', err); /* 原著劇情同步為選配 */ }
     this.sendVitals(p);
     this.sendRoom(p);
     this.world.d.ui?.push(p, null, true);
     if (isNew && String(p.origin).startsWith('fanren-') && w.d.guide?.onEnterRoom) {
-      try { w.d.guide.onEnterRoom(p, room); } catch { /* 提示失敗不影響登入 */ }
+      try { w.d.guide.onEnterRoom(p, room); } catch (err) { swallow('login.enter', err); /* 提示失敗不影響登入 */ }
     }
   },
 
@@ -284,8 +285,8 @@ export default {
     }
     p.room()?.broadcast(`${p.name}重新連線回來了。\n`, p);
     if (p.level != null && Number.isFinite(Number(p.level))) {
-      try { w.d.leveling?.calibrateRealm?.(p); } catch { /* 選配 */ }
-      try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch { /* 原著劇情同步為選配 */ }
+      try { w.d.leveling?.calibrateRealm?.(p); } catch (err) { swallow('login.reconnect', err); /* 選配 */ }
+      try { if (p.fanren?.lingjie?.active) w.d.lingjie?.syncSaga?.(p); } catch (err) { swallow('login.reconnect', err); /* 原著劇情同步為選配 */ }
     }
     w.d.fanren?.syncPuppetEntities?.(p);
     w.d.partner?.syncEntities?.(p);
