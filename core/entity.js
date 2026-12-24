@@ -465,6 +465,7 @@ export class Player extends Living {
     this.level = typeof data.level === 'number' && Number.isFinite(data.level) ? data.level : null;
     this.cultivation = Math.max(0, Number(data.cultivation) || 0);
     this.pillUse = data.pillUse && typeof data.pillUse === 'object' ? { ...data.pillUse } : {};
+    this.trialPassed = data.trialPassed || null;
     this.soulWound = data.soulWound || null;
     this.breakthroughRest = Number(data.breakthroughRest) || 0;
     this.breakthroughFails = Number(data.breakthroughFails) || 0;
@@ -733,6 +734,7 @@ export class Player extends Living {
       pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
       cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
+      trialPassed: this.trialPassed || null, // 已渡過、尚未破境的天劫
       soulWound: this.soulWound || null, breakthroughRest: this.breakthroughRest || 0, breakthroughFails: this.breakthroughFails || 0,
       shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
       shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,

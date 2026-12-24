@@ -208,3 +208,19 @@ test('往上跨界送飛昇儀式，往下不送', async () => {
   assert.deepEqual(await run('lingjie'), [['ascend', 'lingjie', '靈界']]);
   assert.deepEqual(await run('renjie'), []);
 });
+
+test('已渡過的天劫寫入存檔：重新載入後不必再打一次', async () => {
+  const w = makeWorld(PURE);
+  const c = await newChar(w, 'viewtrial', '天劫存檔', '20 20 20 20', '2');
+  const p = c.player;
+  w.d.fanren.setLevel(p, 2026);
+  p.moveTo(w.room('w-lingjie-mojie/feisheng-immortal-dais'));
+  p.fullHeal();
+  await c.cmd('breakthrough');
+  w.d.combat.die([...p.targets][0], p);
+  w.advance(4);
+  const { Player } = await import('../core/entity.js');
+  const q = Player.fromJSON(w, JSON.parse(JSON.stringify(p.toJSON())));
+  assert.ok(q.trialPassed && q.trialPassed === p.trialPassed);
+  assert.equal(w.d.cultivate.breakthroughStatus(q).checks.find((x) => x.key === 'trial').ok, true);
+});

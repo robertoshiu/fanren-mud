@@ -3609,6 +3609,7 @@ class Player extends Living {
     this.level = typeof data.level === 'number' && Number.isFinite(data.level) ? data.level : null;
     this.cultivation = Math.max(0, Number(data.cultivation) || 0);
     this.pillUse = data.pillUse && typeof data.pillUse === 'object' ? { ...data.pillUse } : {};
+    this.trialPassed = data.trialPassed || null;
     this.soulWound = data.soulWound || null;
     this.breakthroughRest = Number(data.breakthroughRest) || 0;
     this.breakthroughFails = Number(data.breakthroughFails) || 0;
@@ -3877,6 +3878,7 @@ class Player extends Living {
       pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
       cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
+      trialPassed: this.trialPassed || null, // 已渡過、尚未破境的天劫
       soulWound: this.soulWound || null, breakthroughRest: this.breakthroughRest || 0, breakthroughFails: this.breakthroughFails || 0,
       shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
       shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
@@ -31672,7 +31674,10 @@ const lingjieDaemon = {
       via = '仙界接引台';
     }
     if (!dest) return `目標位面「${target}」尚未掛載，無法前往。`;
+    const rank = { renjie: 0, lingjie: 1, xianjie: 2 };
+    const from = String(p.room()?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1];
     w.d.move.teleport(p, dest);
+    if (from && rank[target] > rank[from]) w.d.view?.ceremony(p, { kind: 'ascend', plane: target, result: 'success', from: null, to: { lingjie: '靈界', xianjie: '仙界' }[target], level: L });
     const ps = planeSuppressionFor(p, target);
     const sup = ps.tag
       ? `｜{HIY}${ps.tag}{NOR}真實等級 L${ps.realLevel} 暫壓為實戰有效 L${ps.effectiveLevel}`
@@ -32241,7 +32246,12 @@ const lingjieDaemon = {
     if (!g) return null;
     g.ascension = { stage: 3, wave: 3, memorySealed: true, meridianDamaged: true, startedAt: this.world.pulses || 0 };
     const dest = this.world.room('w-xianjie-linghuan/luopo-valley');
-    if (dest && p?.moveTo) { try { p.moveTo(dest); } catch (err) { swallow('lingjie.beginAscensionStage3', err); /* 傳送失敗保留原地 */ } }
+    if (dest && p?.moveTo) {
+      try {
+        p.moveTo(dest);
+        this.world.d.login?.sendRoom?.(p); // 位面已換：面板、地圖與場景要跟著更新
+      } catch (err) { swallow('lingjie.beginAscensionStage3', err); /* 傳送失敗保留原地 */ }
+    }
     try {
       p?.tell?.('{HIM}【飛昇通道・高升截殺與空間風暴】飛昇雷劫剛散，仙使「高升」自通道現身阻截；掌天瓶護主爆開空間裂縫，你被捲入下界靈寰界——記憶封塵、仙竅受損……{NOR}\n');
       p?.tell?.('{HIY}【靈寰界・落魄山谷甦醒】你在落魄山谷醒來（L2027 真仙初期，仙界位面）。往東出海經青狐島（狐三初遇）→ 紅月島 → 古雲大陸浮山城；至冷焰宗修習《小北斗星元功》重塑玄竅，再赴高升客棧解開記憶封塵。{NOR}\n');
@@ -53157,7 +53167,7 @@ __exports.default = {
       room.broadcast(`{HIM}天空驟然變色，${trial.name}降臨在${me.name}面前！{NOR}\n`, me);
       me.tell(`{HIM}你運起全身功力衝擊${next.name}關隘，天地感應，${trial.name}降臨了！擊敗它才能突破！{NOR}\n`);
       w.d.combat.startFight(trial, me, 'kill');
-      w.d.view?.ceremony(me, { kind: 'trial', to: next.name, name: trial.name });
+      w.d.view?.ceremony(me, { kind: 'trial', from: st.stage?.name || null, to: next.name, name: trial.name });
       return `天劫降臨：${trial.name}`;
     }
     const pillSpec = UNIFIED_PILLS[st.nextIndex];
@@ -53207,12 +53217,12 @@ __exports.default = {
       me.tell(`${msg}\n`);
       try { w.d.channel?.system?.(`{HIY}【天象】${me.name}突破至${next.name}境界，天邊隱隱傳來一聲清鳴。{NOR}`); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
       try { w.d.login?.save?.(me); } catch (err) { swallow('cultivate._unifiedBreakthrough', err); /* 選配 */ }
-      w.d.view?.ceremony(me, { kind: st.nextIndex === 9 ? 'ascend' : 'breakthrough', result: 'success', to: next.name, level: me.level });
+      w.d.view?.ceremony(me, { kind: st.nextIndex === 9 ? 'ascend' : 'breakthrough', ...(st.nextIndex === 9 ? { plane: 'xianjie' } : {}), result: 'success', from: st.stage?.name || null, to: next.name, level: me.level });
       return msg;
     }
     const bonusNow = Math.min(35, (Number(me.breakthroughBonus) || 0) + (w.pureLingjie ? 10 : 5));
     me.breakthroughBonus = bonusNow;
-    w.d.view?.ceremony(me, { kind: 'breakthrough', result: 'fail', to: next.name, level: st.level });
+    w.d.view?.ceremony(me, { kind: 'breakthrough', result: 'fail', from: st.stage?.name || null, to: next.name, level: st.level });
     if (w.pureLingjie) {
       me.breakthroughFails = (Number(me.breakthroughFails) || 0) + 1;
       me.breakthroughRest = Date.now() + 5 * 60 * 1000;
@@ -68500,7 +68510,9 @@ __exports.default = {
   // ---------- 儀式 ----------
   // 結果已由引擎決定；畫面跳過或關閉都不影響
   ceremony(p, d) {
-    if (watching(p)) p.session.data('ceremony', { v: VIEW_VERSION, ...d });
+    if (!watching(p)) return;
+    const el = { wind: 'wind', thunder: 'thunder', ice: 'ice', dark: 'dark' }[p.fanren?.root?.id] || null;
+    p.session.data('ceremony', { v: VIEW_VERSION, el, female: p.gender === 'female', ...d });
   },
 };
 
