@@ -170,6 +170,8 @@ export function smallGapMultiplier(playerOrLevel, enemyOrLevel) {
   return 1;
 }
 
+const NOVICE_HP_LEVEL = 20; // 氣血保底適用到凡人境界的鎖頂
+
 export default {
   REALM_CAPS,
   REALM_BRACKETS,
@@ -424,7 +426,20 @@ export default {
     } catch (err) { swallow('leveling.syncVitalsToLevel', err); /* 選配 */ }
   },
 
+  // 新手氣血保底：20 級以內升級時，記住升級前的氣血上限（不含裝備），直到正常成長追上為止。
+  // 體修等級落後會失去最多 25% 的法體共鳴，新手一升級反而變弱。
+  noviceHp(p) {
+    if (!this.world?.pureLingjie || !p?.isPlayer) return null;
+    return { level: this.levelOf(p), hp: p.level > 1 ? Math.max(p.hpFloor || 0, p.hpBody()) : p.hpBody() };
+  },
+  keepNoviceHp(p, before) {
+    if (!before) return;
+    const floor = p.level <= NOVICE_HP_LEVEL ? before.hp : p.hpFloor || 0;
+    p.hpFloor = p.level > before.level && floor > p.hpBody() ? Math.round(floor) : 0;
+  },
+
   _setLevel(p, level, opts = {}) {
+    const novice = this.noviceHp(p);
     const prevMax = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
     p.level = Math.max(1, Math.round(Number(level) || 1));
     this._syncRealmFromLevel(p);
@@ -433,6 +448,7 @@ export default {
     if (!opts.fromBody) {
       try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch (err) { swallow('leveling._setLevel', err); /* 選配 */ }
     }
+    this.keepNoviceHp(p, novice);
     this.syncVitalsToLevel(p, p.level, prevMax);
     return p.level;
   },
@@ -573,6 +589,7 @@ export default {
       return { ...resultBase, leaped: false, rawJump, target: curLevel, capped: false, overflow: 0, reason: 'already_higher' };
     }
     const addedExp = this.syncExpToLevel(p, targetRaw);
+    const novice = this.noviceHp(p);
     const prevMaxVitals = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
     p.level = targetRaw;
     this.syncSkillsToPower(p, targetRaw);
@@ -580,6 +597,7 @@ export default {
     const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
     p.level = finalLevel;
     this._syncRealmFromLevel(p);
+    this.keepNoviceHp(p, novice);
     this.syncVitalsToLevel(p, finalLevel, prevMaxVitals);
     const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
