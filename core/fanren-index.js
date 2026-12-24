@@ -61,6 +61,7 @@ import { applySanjieGates } from './content/sanjie-gates.js';
 import { applySanjiePractice } from './content/sanjie-practice.js';
 import { applySanjiePrices } from './content/sanjie-economy.js';
 import { applySanjieSupplies } from './content/sanjie-supplies.js';
+import { applyMoveNames } from './content/move-names.js';
 import { applySanjiePartners } from './content/sanjie-partners.js';
 import pocket from './daemons/pocket.js';
 import pocketCmds from './commands/pocket.js';
@@ -159,6 +160,7 @@ export function createWorld(opts = {}) {
   syncAllMasterBasicSkills(w);
   normalizeNpcDialogue(w);
   applySanjieProse(w); applyNpcProse(w);
+  applyMoveNames(w);
   return w;
 }
 

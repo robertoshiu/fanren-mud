@@ -50,7 +50,7 @@ const ART_SPECS = [
   ['rj-hehuan-dafa', '合歡大法', 'spells', 'rj-hehuan', '合歡魅音', '情絲惑心', '合歡宗鎮派法術合歡大法，以魅術音律亂敵心神、奪人心志。'],
   // 11. 鬼靈門（rj-guiling）
   ['rj-wanling-zhenjing', '萬靈真經', 'force', 'rj-guiling', '萬靈歸陰', '血靈淬體', '鬼靈門鎮派心法萬靈真經，融萬靈精氣入陰元，為血靈大法根基。'],
-  ['rj-xueling-dafa', '血靈大法', 'spells', 'rj-guiling', '血靈噬魂', '血影縛靈', '鬼靈門血靈大法，以血靈之氣凝聚魔影噬魂，陰風過處神魂俱寒。'],
+  ['rj-xueling-dafa', '血靈大法', 'spells', 'rj-guiling', '血靈蝕魄', '血影縛靈', '鬼靈門血靈大法，以血靈之氣凝聚魔影噬魂，陰風過處神魂俱寒。'],
   ['rj-xueling-mosha', '血靈魔煞', 'spells', 'rj-guiling', '魔煞凝爪', '血煞席捲', '鬼靈門血靈魔煞，化血靈真元為漫天魔煞，壓制敵方靈光與血氣。'],
   // 12. 魔焰門（rj-moyan）——零五色寒焰重疊字眼（禁乾藍／風離／黑水／玄玉／陰煞）
   ['rj-moyan-zhenhuo-jue', '魔焰真火訣', 'force', 'rj-moyan', '魔焰真火', '烈焰焚魂', '魔焰門魔焰真火訣，以赤魔烈火淬煉真元，出手便是焚魂烈焰。'],
@@ -112,7 +112,7 @@ const ART_SPECS = [
   ['rj-tiansha-fanshi-jue', '天煞反噬訣', 'spells', 'rj-dajin-tianmo', '煞氣反噬', '天煞逆衝', '大晉天魔宗兇險秘術《天煞反噬訣》，引動敵方體內煞氣逆衝反噬己身。'],
   // 26. 小極宮（rj-xiaoji）
   ['rj-xiaoji-bingxin-jue', '小極冰心訣', 'force', 'rj-xiaoji', '寒髓凝冰', '冰心澄澈', '小極宮鎮派心法《小極冰心訣》，以極北寒髓溫養道心與靈元，人界冰系第一內功。'],
-  ['rj-wanzai-xuanbing-zhang', '萬載玄冰掌', 'unarmed', 'rj-xiaoji', '玄冰掌勁', '寒霜裂脈', '小極宮成名掌法《萬載玄冰掌》，掌緣凝結萬載玄冰寒氣，觸物成霜。'],
+  ['rj-wanzai-xuanbing-zhang', '萬載玄冰掌', 'unarmed', 'rj-xiaoji', '玄冰蝕骨', '寒霜裂脈', '小極宮成名掌法《萬載玄冰掌》，掌緣凝結萬載玄冰寒氣，觸物成霜。'],
   ['rj-xuanbing-ningsha-jue', '玄冰凝煞訣', 'spells', 'rj-xiaoji', '冰煞凝霜', '千里封寒', '小極宮高階法術《玄冰凝煞訣》，凝結極北冰煞冰封敵手經脈與法寶。'],
 ];
 
@@ -140,8 +140,8 @@ function buildArt(id, name, cat, owner, m1, m2, desc) {
     actions: actionsFor(name, m1, m2),
     parryMsgs: [`$n周身靈光一閃，以「${name}」的護體真氣化去這一擊。`],
     performs: {
-      [`${id}-1`]: { name: `${name}・初式`, kind: 'damage', mult: kind === 'force' ? 1.6 : 1.85, cost: 20, minLevel: 1, msg: `{HIY}$N催動「${name}」，「${m1}」破空而出，直取$n的$l！{NOR}` },
-      [`${id}-2`]: { name: `${name}・絕式`, kind: 'aoe', mult: 1.5, cost: 40, minLevel: 60, msg: `{HIY}$N周身靈光大盛，「${name}」的「${m2}」如狂潮般捲向四周，$n被逼得連退數步！{NOR}` },
+      [`${id}-1`]: { name: m1, kind: 'damage', mult: kind === 'force' ? 1.6 : 1.85, cost: 20, minLevel: 1, msg: `{HIY}$N催動「${name}」，「${m1}」破空而出，直取$n的$l！{NOR}` },
+      [`${id}-2`]: { name: m2, kind: 'aoe', mult: 1.5, cost: 40, minLevel: 60, msg: `{HIY}$N周身靈光大盛，「${name}」的「${m2}」如狂潮般捲向四周，$n被逼得連退數步！{NOR}` },
     },
   }];
 }

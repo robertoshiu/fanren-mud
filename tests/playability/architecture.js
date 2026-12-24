@@ -139,3 +139,22 @@ test('A-03 嚴格模式下走一遍各出身的常用指令與面板，沒有任
   assert.deepEqual([...O.swallowed.keys()], []);
   assert.deepEqual(w.logs.filter((l) => /錯誤|失敗/.test(l)).slice(0, 5), []);
 });
+
+test('招式名稱貼近功法：沒有「初式／絕式」與套版的一擊類名稱', () => {
+  const w = makeWorld(PURE);
+  const bad = [];
+  const TEMPLATE = /初式|絕式|仙靈一擊|本命一擊|催勁一擊|本命神通|狠手|護身靈光|撲擊|撲噬|仙域橫掃|靈域橫掃|靈域鎮壓|領域鎮壓|凶煞威壓|回元秘術/;
+  for (const [id, def] of Object.entries(w.content.skills)) {
+    for (const p of Object.values(def.performs || {})) if (TEMPLATE.test(p.name)) bad.push(`${id} ${p.name}`);
+  }
+  for (const proto of w.protos.values()) {
+    const names = [];
+    for (const a of proto.kind === 'npc' ? proto.abilities || [] : []) {
+      if (typeof a !== 'object') continue;
+      names.push(a.name);
+      if (TEMPLATE.test(`${a.name}${a.msg || ''}${a.warn || ''}`)) bad.push(`${proto.id} ${a.name}`);
+    }
+    if (new Set(names).size !== names.length) bad.push(`${proto.id} 招名重複 ${names.join('、')}`);
+  }
+  assert.deepEqual(bad.slice(0, 8), []);
+});
