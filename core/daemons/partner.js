@@ -71,17 +71,19 @@ export const YAN_RUYAN_WOMAN = Object.freeze({
   level: 115, mul: 1.25, body: '天靈根・冰心玉體',
   room: 'w-renjie-yueguo/yanyue-creek',
   roots: Object.freeze(['ice']),
+  styleKey: 'ice', style: '冰靈', skill: '玄冰劍氣',
+  skillTree: Object.freeze(['玄冰劍氣', '血靈秘術', '冰心凝霜']),
   desc: '越國燕家堡少主，單屬性冰天靈根；與《顛鳳培元功》及《引龍訣》具備極高共鳴，可隨主人飛昇並穿戴全套武器防具。',
 });
 // v138 擴編 +21 位原著雙修女角（28 → 49：人界 26、靈界 13、仙界 10）
 export const V138_RENJIE_WOMEN = Object.freeze([
-  { id: 'rj-mo-caihuan', name: '墨彩環', title: '墨府四小姐', level: 12, mul: 1.05, body: '凡塵柔心', room: 'w-renjie-jingzhou/jiayuan-mo-pavilion', roots: ['wood', 'water'], desc: '嘉元城墨居仁之女，年二十，雖無靈根卻與韓立有深厚凡塵情緣；與墨玉珠、墨鳳舞齊聚觸發【墨府三嬌】。' },
-  { id: 'rj-mo-yuzhu', name: '墨玉珠', title: '墨府三小姐', level: 18, mul: 1.05, body: '蘭心蕙質', room: 'w-renjie-jingzhou/mo-mansion', roots: ['metal', 'water'], desc: '墨府三小姐，年二十三，聰慧果決；與墨彩環、墨鳳舞齊聚觸發【墨府三嬌】。' },
-  { id: 'rj-mo-fengwu', name: '墨鳳舞', title: '墨府二小姐', level: 22, mul: 1.08, body: '英氣靈秀', room: 'w-renjie-jingzhou/mo-mansion', roots: ['fire', 'wind'], desc: '墨府二小姐，年二十五，性情颯爽；與墨彩環、墨玉珠齊聚觸發【墨府三嬌】。' },
-  { id: 'rj-xin-ruyin', name: '辛如音', title: '陣法奇才', level: 140, mul: 1.20, body: '龍吟之體・陣道靈心', room: 'w-renjie-tiannan/xinruyin-array-room', roots: ['metal', 'earth'], desc: '天生龍吟之體的陣法宗師，修復古傳送陣與顛倒五行陣之關鍵人物。' },
-  { id: 'rj-lin-yinping', name: '林銀屏', title: '突兀族聖女', level: 680, mul: 1.22, body: '突兀聖體', room: 'w-renjie-mulan/le-shangshi-tent', roots: ['wind', 'wood'], desc: '突兀族天瀾聖殿聖女，法力精純，與慕蘭法士線息息相關。' },
-  { id: 'rj-nie-ying', name: '聶盈', title: '黃楓谷師姐', level: 110, mul: 1.05, body: '青木靈體', room: 'w-renjie-yueguo/huangfeng-herb-garden', roots: ['wood', 'water'], desc: '黃楓谷女弟子，性情溫婉，擅長靈草照料與木系法術。' },
-  { id: 'rj-zhong-weiniang', name: '鐘衛娘', title: '黃楓谷劍修女徒', level: 125, mul: 1.05, body: '赤鋒劍意', room: 'w-renjie-yueguo/huangfeng-sword-pavilion', roots: ['fire', 'metal'], desc: '黃楓谷外門師姐，劍法凌厲，與韓立同門交誼甚篤。' },
+  { id: 'rj-mo-caihuan', name: '墨彩環', title: '墨府四小姐', level: 12, mul: 1.05, body: '凡塵柔心', room: 'w-renjie-jingzhou/jiayuan-mo-pavilion', roots: ['wood', 'water'], styleKey: 'wood', style: '墨府武學', skill: '墨家劍法', skillTree: ['墨家劍法', '青鋒點穴'], desc: '嘉元城墨居仁之女，年二十，雖無靈根卻與韓立有深厚凡塵情緣；與墨玉珠、墨鳳舞齊聚觸發【墨府三嬌】。' },
+  { id: 'rj-mo-yuzhu', name: '墨玉珠', title: '墨府三小姐', level: 18, mul: 1.05, body: '蘭心蕙質', room: 'w-renjie-jingzhou/mo-mansion', roots: ['metal', 'water'], styleKey: 'metal', style: '墨府家學', skill: '七玄身法', skillTree: ['七玄身法', '驚蛟劍影'], desc: '墨府三小姐，年二十三，聰慧果決；與墨彩環、墨鳳舞齊聚觸發【墨府三嬌】。' },
+  { id: 'rj-mo-fengwu', name: '墨鳳舞', title: '墨府二小姐', level: 22, mul: 1.08, body: '英氣靈秀', room: 'w-renjie-jingzhou/mo-mansion', roots: ['fire', 'wind'], styleKey: 'fire', style: '墨府武學', skill: '鳳舞雙刀', skillTree: ['鳳舞雙刀', '落英掌勁'], desc: '墨府二小姐，年二十五，性情颯爽；與墨彩環、墨玉珠齊聚觸發【墨府三嬌】。' },
+  { id: 'rj-xin-ruyin', name: '辛如音', title: '陣法奇才', level: 140, mul: 1.20, body: '龍吟之體・陣道靈心', room: 'w-renjie-tiannan/xinruyin-array-room', roots: ['metal', 'earth'], styleKey: 'metal', style: '陣法', skill: '顛倒五行陣', skillTree: ['顛倒五行陣', '古陣困靈', '陣旗引雷'], desc: '天生龍吟之體的陣法宗師，修復古傳送陣與顛倒五行陣之關鍵人物。' },
+  { id: 'rj-lin-yinping', name: '林銀屏', title: '突兀族聖女', level: 680, mul: 1.22, body: '突兀聖體', room: 'w-renjie-mulan/le-shangshi-tent', roots: ['wind', 'wood'], styleKey: 'wind', style: '天瀾聖殿', skill: '天瀾聖獸影', skillTree: ['天瀾聖獸影', '冰魄靈光', '銀屏劍陣'], desc: '突兀族天瀾聖殿聖女，法力精純，與慕蘭法士線息息相關。' },
+  { id: 'rj-nie-ying', name: '聶盈', title: '黃楓谷師姐', level: 110, mul: 1.05, body: '青木靈體', room: 'w-renjie-yueguo/huangfeng-herb-garden', roots: ['wood', 'water'], styleKey: 'wood', style: '黃楓谷', skill: '青光劍訣', skillTree: ['青光劍訣', '黃楓靈斬'], desc: '黃楓谷女弟子，性情溫婉，擅長靈草照料與木系法術。' },
+  { id: 'rj-zhong-weiniang', name: '鐘衛娘', title: '黃楓谷劍修女徒', level: 125, mul: 1.05, body: '赤鋒劍意', room: 'w-renjie-yueguo/huangfeng-sword-pavilion', roots: ['fire', 'metal'], styleKey: 'fire', style: '黃楓谷', skill: '紅拂火訣', skillTree: ['紅拂火訣', '流焰劍氣'], desc: '黃楓谷外門師姐，劍法凌厲，與韓立同門交誼甚篤。' },
   { id: 'rj-tian-qiner', name: '田琴兒', title: '落雲宗丹道弟子', level: 210, mul: 1.05, body: '溫厚靈脈', room: 'w-renjie-tiannan/luoyun-pill-pavilion', roots: ['earth', 'wood'], desc: '落雲宗藥園與丹閣女修，通曉培植靈藥與丹火溫養。' },
 ]);
 export const V138_LINGJIE_WOMEN = Object.freeze([

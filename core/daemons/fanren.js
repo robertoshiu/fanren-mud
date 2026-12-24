@@ -1272,14 +1272,35 @@ const fanrenDaemon = {
     if (ctrl.tome) base = Math.round(base * 1.05);
     if (mode === '替劫') base = Math.round(base * 0.7);
     const wuziFlameMult = Number(this.world?.d?.flame?.wuziMult?.(p)) || 1;
+    const upgraded = wuziFlameMult > 1 || !!p.wuziUpgraded;
     if (wuziFlameMult !== 1) base = Math.round(base * wuziFlameMult);
     const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
     const dmg = Math.max(1, Math.round(mitigated));
     const modeText = mode === '替劫' ? '替劫・護主反擊' : '攻伐';
     const itemText = ctrl.held.length ? `（${ctrl.held.join('／')}）` : '';
+
+    const coldPool = [
+      { name: '乾藍冰焰', color: '{HIC}', act: '張口噴出藍白乾藍冰焰，極寒凍裂護罡' },
+      { name: '風離冰焰', color: '{HIG}', act: '捲起青色風離冰焰，寒風刃火齊襲' },
+      { name: '黑水冰焰', color: '{HIB}', act: '湧出墨黑黑水冰焰，蝕骨破盾' },
+      { name: '玄玉寒焰', color: '{HIW}', act: '凝出玉白玄玉寒焰，萬年寒晶貫脈鎖身' },
+      { name: '陰煞寒焰', color: '{HIM}', act: '釋放幽紫陰煞寒焰，鬼嘯凍魂侵識' },
+      { name: '五色寒焰魔陣', color: '{HIY}', act: '各催一色寒焰交織成陣，五焰合流' },
+    ];
+    const basePool = [
+      { name: '五魔合體', color: '{HIM}', act: '五魔同心合體化作魔影，五爪合一猛撲' },
+      { name: '陰寒魔爪', color: '{HIM}', act: '齊出黑氣魔爪，陰寒煞勁撕裂護罩' },
+      { name: '五童魔嘯', color: '{HIM}', act: '五童齊發刺耳魔嘯，煞音震懾心神' },
+      ...((ctrl.mohe || ctrl.mofan) ? [{ name: '魔幡困敵', color: '{HIM}', act: '催動魔幡魔氣封鎖退路，合圍重擊' }] : []),
+    ];
+    const pool = upgraded ? coldPool : basePool;
+    const picked = w.rng?.pick ? w.rng.pick(pool) : pool[0];
+    const unitLabel = upgraded ? '五色寒焰・五子同心魔' : '五子同心魔';
+    const extraNote = wuziFlameMult > 1 ? '（五色寒焰附帶凍結 1 回合並無視 35% 護盾）' : '';
+
     return {
-      dmg, mode, index, slot, skill: wuziFlameMult > 1 ? '五色寒焰魔陣' : '五魔合擊',
-      msg: `{HIM}【${wuziFlameMult > 1 ? '五色寒焰魔陣' : '五魔合擊'}】{NOR}第 ${index + 1} 槽的「${wuziFlameMult > 1 ? '五色寒焰・五子同心魔' : '五子同心魔'}」自行踏出魔光${itemText}，五魔同心、五爪合一，以【${modeText}】之勢猛撲「${target.name}」！${wuziFlameMult > 1 ? '五色寒焰交織成陣，凍結 1 回合並無視 35% 護盾！' : ''}`,
+      dmg, mode, index, slot, skill: picked.name,
+      msg: `${picked.color}【${picked.name}】{NOR}第 ${index + 1} 槽的「${unitLabel}」自行踏出魔光${itemText}，以【${modeText}】之勢${picked.act}，直擊「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！${extraNote}`,
     };
   },
 
