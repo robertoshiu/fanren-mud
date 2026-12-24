@@ -502,15 +502,15 @@ test('v131 UAT-13 險地陣亡安全復生：同區 safe 復生點、非靈界�
   assert.match(out, /復生|還陽|心跳|呼吸|光芒/, '移動時應有還陽訊息');
 });
 
-test('v131 UAT-14 跨區高危門檻入境提示：L100 步行踏入墜魔谷顯示建議等級、主動敵人與原路退回', async () => {
+test('v131 UAT-14 跨區高危門檻入境提示：L100 踏入墜魔谷顯示建議等級、主動敵人與原路退回', async () => {
   const w = makeWorld(PURE);
   const { c, p } = await spawnChar(w, 'uatn', '測試卯', '1', 'w-renjie-tiannan/luoyun-mupeiling-spring', 100);
   const toPeak = bfsExits(w, 'w-renjie-tiannan/luoyun-mupeiling-spring', 'w-renjie-tiannan/luoyun-bailing-peak');
   assert.ok(toPeak && toPeak.length > 0, '從慕沛靈泉應有路步行到百靈峰頂');
   await walk(c, toPeak);
   assert.equal(p.room().id, 'w-renjie-tiannan/luoyun-bailing-peak');
-  const out = await c.cmd('east');
-  assert.equal(p.room().zone, 'w-renjie-zhuimo', '步行跨區進入墜魔谷');
+  const out = await c.cmd('portal 1'); // v134 起這條路是跨區傳送
+  assert.equal(p.room().zone, 'w-renjie-zhuimo', '跨區進入墜魔谷');
   assert.equal(p.room().id, 'w-renjie-zhuimo/zhuimo-valley-gate');
   assert.ok(out.includes('墜魔谷禁地'), '顯示高危板塊名');
   assert.match(out, /建議 Lv230\+/, '顯示建議等級');

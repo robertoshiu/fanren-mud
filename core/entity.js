@@ -51,12 +51,18 @@ export class Obj {
   }
 
   moveTo(dest) {
+    const from = this.env;
     if (this.env) {
       const i = this.env.inv.indexOf(this);
       if (i >= 0) this.env.inv.splice(i, 1);
     }
     this.env = dest || null;
     if (dest) dest.inv.push(this);
+    // 人物進出：通知圖形版更新場景人物
+    if (this instanceof Living) {
+      this.world?.d?.view?.touch(from);
+      this.world?.d?.view?.touch(dest);
+    }
     if (this.isPlayer && dest instanceof Room && this.world?.d && !this._syncingCompanions) {
       this._syncingCompanions = true;
       try {
@@ -459,6 +465,7 @@ export class Player extends Living {
     this.level = typeof data.level === 'number' && Number.isFinite(data.level) ? data.level : null;
     this.cultivation = Math.max(0, Number(data.cultivation) || 0);
     this.pillUse = data.pillUse && typeof data.pillUse === 'object' ? { ...data.pillUse } : {};
+    this.trialPassed = data.trialPassed || null;
     this.soulWound = data.soulWound || null;
     this.breakthroughRest = Number(data.breakthroughRest) || 0;
     this.breakthroughFails = Number(data.breakthroughFails) || 0;
@@ -706,7 +713,10 @@ export class Player extends Living {
 
   toJSON() {
     const room = this.room();
+    // 擴充模組自有的角色欄位（world.saveFields），例如圖形版的洞府與煉寶爐
+    const ext = Object.fromEntries((this.world?.saveFields || []).filter((k) => this[k] !== undefined).map((k) => [k, this[k]]));
     return {
+      ...ext,
       v: 1, schemaVersion: SAVE_SCHEMA,
       id: this.id, name: this.name, gender: this.gender, pwHash: this.pwHash,
       attrs: this.attrs, origin: this.origin, realmMode: this.realmMode, title: this.title,
@@ -724,6 +734,7 @@ export class Player extends Living {
       pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
       cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
+      trialPassed: this.trialPassed || null, // 已渡過、尚未破境的天劫
       soulWound: this.soulWound || null, breakthroughRest: this.breakthroughRest || 0, breakthroughFails: this.breakthroughFails || 0,
       shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
       shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
@@ -741,7 +752,7 @@ export class Player extends Living {
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
       'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted',
       'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket'];
-    for (const k of copy) if (data[k] !== undefined) p[k] = data[k];
+    for (const k of [...copy, ...(world.saveFields || [])]) if (data[k] !== undefined) p[k] = data[k];
     // 押鏢進度（原本沒進存檔，重新整理就消失）。
     for (const k of ['escort', 'escortCooldown', 'escortDone']) if (data[k]) p[k] = data[k];
     p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };

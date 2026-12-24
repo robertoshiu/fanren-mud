@@ -88,3 +88,19 @@ test('9.4 容量不足：只報失敗、常駐警示並可匯出', { skip }, () 
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#save-alert button')]);
   assert.match(download.suggestedFilename(), /fanren-mud-save-.*\.json/);
 }));
+
+test('9.4 登入中匯入存檔：重新載入前線上角色不得蓋掉匯入內容', { skip }, () => session(async (context) => {
+  const page = await open(context);
+  const key = await guest(page);
+  await page.evaluate(() => { const d = window.FANREN_LOCAL; window.pkg = d.exportSaveJson(); });
+  const before = await page.evaluate((k) => {
+    window.FANREN_LOCAL.importSave(window.pkg, { reload: false });
+    return localStorage.getItem(k);
+  }, key);
+  // 匯入後角色仍在活動，隨後離開頁面
+  await page.fill('#form input', 'save');
+  await page.press('#form input', 'Enter');
+  await page.evaluate(() => { window.dispatchEvent(new Event('beforeunload')); });
+  await page.waitForTimeout(400);
+  assert.equal(await stored(page, key), before);
+}));

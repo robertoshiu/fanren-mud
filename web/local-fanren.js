@@ -1,18 +1,18 @@
 // 網頁外殼：在瀏覽器裡直接跑遊戲核心，存檔放在 localStorage。由 tools/bundle.mjs 打包進 dist/fanren-mud.html。
 
 import { swallow } from '../core/optional.js';
-import { createWorld, restoreState } from '../core/fanren-index.js';
+import { edition } from './edition.js';
+import { createWorld as createCoreWorld, restoreState } from '../core/fanren-index.js';
 import { Session } from '../core/session.js';
 import { MemoryStorage } from '../core/storage-memory.js';
-import {
-  SAVE_PREFIX, buildSavePackage, serializeSavePackage, buildSaveJson, parseSavePackage,
-  mergeSaveEntries, isManagedSaveKey, isPlayerSaveKey,
-} from './save-transfer-fanren.js';
+import { makeSaveTransfer } from './save-transfer-fanren.js';
 import { createSaveStore } from './save-store-fanren.js';
-import { createTabLock, OWNER_KEY } from './tab-lock-fanren.js';
+import { createTabLock } from './tab-lock-fanren.js';
 import { SaveError } from '../core/save-schema.js';
 
-const PREFIX = SAVE_PREFIX;
+const PREFIX = edition.prefix;
+const { buildSavePackage, serializeSavePackage, parseSavePackage, mergeSaveEntries, isManagedSaveKey, isPlayerSaveKey } = makeSaveTransfer(edition.app, PREFIX);
+const createWorld = edition.createWorld || createCoreWorld;
 
 function hasLocalStorage() {
   try {
@@ -58,6 +58,7 @@ export class BrowserStorage extends MemoryStorage {
 
   async savePlayer(id, data) {
     if (!this.persistent) return super.savePlayer(id, data);
+    if (this.frozen) return undefined;
     this.assertOwner();
     this.store.write(id, data);
     this.store.setWithRoom(`${PREFIX}last`, id);
@@ -78,6 +79,7 @@ export class BrowserStorage extends MemoryStorage {
 
   async saveState(obj) {
     if (!this.persistent) return super.saveState(obj);
+    if (this.frozen) return undefined;
     this.assertOwner();
     this.store.setWithRoom(`${PREFIX}state`, JSON.stringify(obj));
   }
@@ -145,9 +147,9 @@ export function exportSaveJson() {
 // 驗證成功才覆寫角色、state、last；fanren-mud:ui:* 等偏好鍵不受影響。
 export function importSave(json, { reload = true } = {}) {
   if (!hasLocalStorage()) throw new Error('此瀏覽器不允許 localStorage，無法匯入存檔。');
-  const pkg = parseSavePackage(json); // ← 先完整驗證；這裡丟錯時尚未寫入任何東西
   assertWritable();
   const current = snapshotManagedEntries();
+  const pkg = parseSavePackage(edition.adaptImport?.(json, current) || json); // ← 先完整驗證；這裡丟錯時尚未寫入任何東西
   const next = mergeSaveEntries(current, pkg);
   const store = createSaveStore({ storage: localStorage, prefix: PREFIX });
   for (const k of Object.keys(current).filter(isPlayerSaveKey)) store.backup(k.slice(`${PREFIX}p:`.length), next[k]);
@@ -157,6 +159,8 @@ export function importSave(json, { reload = true } = {}) {
     if (first) next[`${PREFIX}last`] = first.slice(`${PREFIX}p:`.length);
   }
   writeManagedEntries(next);
+  // 匯入後到重新載入之前，線上角色不得再存檔，否則會蓋掉剛匯入的內容。
+  if (world) world.storage.frozen = true;
   const result = {
     ok: true,
     exportedAt: pkg.exportedAt,
@@ -189,7 +193,7 @@ export async function downloadSaveFile() {
   const d = new Date();
   const p2 = (n) => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
-  triggerDownload(`fanren-mud-save-${stamp}.json`, json);
+  triggerDownload(`${edition.app}-save-${stamp}.json`, json);
   return json;
 }
 
@@ -201,11 +205,11 @@ let tabLock = null;
 function ensureTabLock() {
   if (tabLock || !canReadStorage()) return tabLock;
   let channel = null;
-  try { channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('fanren-mud') : null; } catch { channel = null; }
+  try { channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(edition.app) : null; } catch { channel = null; }
   const locks = typeof navigator !== 'undefined' ? navigator.locks || null : null;
-  tabLock = createTabLock({ storage: localStorage, locks, channel });
+  tabLock = createTabLock({ storage: localStorage, locks, channel, prefix: PREFIX });
   if (typeof window !== 'undefined' && window.addEventListener) {
-    window.addEventListener('storage', (e) => { if (e.key === OWNER_KEY) tabLock.ownerChanged(); });
+    window.addEventListener('storage', (e) => { if (e.key === `${PREFIX}owner`) tabLock.ownerChanged(); });
   }
   return tabLock;
 }
@@ -233,7 +237,7 @@ export function restoreBackup(id, key) {
 export function downloadRaw(id) {
   const raw = saveStore().raw(id);
   if (raw === null) throw new Error('找不到這個角色的存檔。');
-  triggerDownload(`fanren-mud-raw-${id}.txt`, raw);
+  triggerDownload(`${edition.app}-raw-${id}.txt`, raw);
   return raw;
 }
 
@@ -295,7 +299,7 @@ function boot() {
   const storage = new BrowserStorage({ lock: ensureTabLock() });
   // 真正獨立的《凡人修仙傳・靈界篇》單機版：載入三界房間、各派勢力、模擬修士與主線。
   // 不載任何舊世界 zone，也不共用原版單機版的 localStorage 命名空間；純靈界天象只有靈潮湧動。
-  world = createWorld({ storage, pureLingjie: true, lingjie: true, config: { lingchaoEveryMin: 60, lingchaoLastMin: 10 }, logger: (...a) => console.warn('[fanren-mud]', ...a) });
+  world = createWorld({ storage, pureLingjie: true, lingjie: true, config: { lingchaoEveryMin: 60, lingchaoLastMin: 10 }, logger: (...a) => console.warn(`[${edition.app}]`, ...a) });
   ready = restoreState(world).then(() => {
     world.start();
     const save = () => { if (!tabLock || tabLock.isOwner()) world.saveAll().catch(() => {}); };
@@ -311,6 +315,7 @@ export function connect(onMessage) {
   const conn = {
     cols: 80,
     panels: true,
+    ...edition.connOptions,
     send: (text) => onMessage({ t: 'out', text }),
     data: (t, d) => onMessage({ t, d }),
     echo: (on) => onMessage({ t: 'echo', on }),
@@ -368,6 +373,7 @@ export const takeover = () => activeConn?.takeover();
 
 if (typeof window !== 'undefined') {
   window.FANREN_LOCAL = {
+    prefix: PREFIX,
     connect,
     // 登入舞台的「續行仙途」存檔橫幅：世界已 boot 時把房間 id 換成房名。
     roomName,

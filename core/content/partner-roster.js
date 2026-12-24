@@ -11,11 +11,14 @@ export const ADULT_PARTNER_IDS = Object.freeze([
   'lj-bingpo-xianzi', 'lj-ziling', 'lj-yuanyao', 'lj-ying-xianzi', 'lj-lan-yao',
   'lj-liu-shuier', 'lj-lei-lan', 'lj-bingfeng-true', 'lj-baohua-avatar', 'lj-ye-ying',
   'xj-ganjiuzhen', 'xj-luyuqing', 'xj-miaofa-xianzun', 'xj-chimeng', 'xj-nangong-wan',
-  'xj-yunni', 'xj-lanyan', 'xj-qulin', 'xj-bai-suyuan', 'lj-zhu-guoer',
+  'xj-yunni', 'xj-lanyan', 'xj-bai-suyuan', 'lj-zhu-guoer',
 ]);
 
 // 移出道侶池改為師友：原作中以孩童或少年樣貌出場（柳樂兒、白果兒、田琴兒），或查無成年形象（芝仙）。
 export const RETIRED_PARTNER_IDS = Object.freeze(['rj-baiguoer', 'rj-tian-qiner', 'lj-zhixian', 'xj-liu-leer']);
+
+// 完全移出名冊、也不作師友：曲鱗是太歲府的男性噬金仙首領，先前誤列為蠻荒女修。既有存檔載入時移除並退回裝備。
+export const REMOVED_PARTNER_IDS = Object.freeze(['xj-qulin']);
 
 // 同一人物的跨界版本共用 personId，只算一位、以高位面版本升級。
 export const PARTNER_PERSON_IDS = Object.freeze({

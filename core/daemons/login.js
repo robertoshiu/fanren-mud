@@ -450,7 +450,9 @@ export default {
         name: g.plane ? g.label : w.room(g.to)?.name || g.to, cmd: `portal ${g.plane || g.to}`,
       })),
       companions,
+      ...(p.session.conn.gfx && w.d.view ? { scene: w.d.view.scene(p) } : {}),
     });
+    w.d.view?.pushSky(p);
     this.world.d.ui?.push(p, 'map');
     this.world.d.ui?.push(p, 'shop');
   },

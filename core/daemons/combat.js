@@ -411,7 +411,7 @@ export default {
       }
       tally[kind] = { total: 0, n: 0 };
     }
-    this.msg(t.room(), text, attacker, t);
+    this.msg(t.room(), text, attacker, t, {}, { lv: 'minor' });
   },
 
   flushGuard(p) {
@@ -764,7 +764,10 @@ export default {
         p: t ? (viewer === t ? '你' : pronoun(t)) : '',
       });
       if (opts.dmg && party && viewer.settings?.numbers !== false) text += ` {WHT}(${viewer === t ? '-' : ''}${opts.dmg}){NOR}`;
-      viewer.tell(resolveSpans(text) + '\n');
+      const line = resolveSpans(text) + '\n';
+      // 圖形版：連同重要程度送出，由畫面決定逐行顯示或合併；文字內容相同
+      if (viewer.session?.conn.gfx) viewer.session.data('fightText', { text: line, level: opts.lv || (opts.big || !(opts.dmg || opts.minor) ? 'major' : 'normal') });
+      else viewer.tell(line);
     }
   },
 
@@ -838,13 +841,15 @@ export default {
       this.receiveDamage(a, back, t);
       return { result: 'reflect', dmg: back };
     }
+    const fx = { cat, sp, special: opts.special }; // 畫面事件用
     let result;
     if (!opts.noDefense && rng.random() < dodge.total) result = 'dodge';
     else if (!opts.noDefense && rng.random() < parry.total) result = 'parry';
     else result = 'hit';
 
     if (result === 'dodge') {
-      this.msg(room, `${tpl}${S.dodgeMsg(t, t.defending.dodge)}`, a, t, vars, { minor: true });
+      w.d.view?.attack(a, t, fx, 'dodge');
+      this.msg(room, `${tpl}${S.dodgeMsg(t, t.defending.dodge)}`, a, t, vars, { minor: true, big: !!opts.special });
       if (t.isPlayer && rng.chance(0.3)) this.combatGain(t, 'dodge', t.defending.dodge, (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
@@ -854,7 +859,8 @@ export default {
       const pcats = S.def(t.defending.parry)?.cats || [];
       const pw = (t.weapons?.() || []).find((x) => pcats.includes(x.weapon.skill)) || t.weapon();
       const own = S.parryMsg(t, t.defending.parry).replace(/\$w/g, span(pw ? pw.name : '雙手', WEAPON_COLOR));
-      this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true });
+      w.d.view?.attack(a, t, fx, 'parry');
+      this.msg(room, `${tpl}${own}`, a, t, vars, { minor: true, big: !!opts.special });
       if (t.isPlayer && rng.chance(0.3)) this.combatGain(t, 'parry', t.defending.parry, (1 + rng.int(3)) * S.COMBAT_MULT);
       return { result };
     }
@@ -958,7 +964,7 @@ export default {
       const ls = Number(I.bonus(a, 'lifeSteal')) || 0;
       if (ls > 0 && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil(dmg * ls));
     }
-    this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg });
+    this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg, big: !!opts.special || crit });
     // v135 六極化身：四魔禁制命中觸發（六魔賞弱回復已移至 round() 每回合結算）。
     try { w.d.pet?.onAttackEffect?.(a, t, this); } catch (err) { swallow('combat.attack', err); /* 選配 */ }
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
@@ -966,7 +972,7 @@ export default {
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
     if (a.isPlayer && rng.chance(0.25)) this.combatGain(a, cat, sp, (1 + rng.int(3)) * S.COMBAT_MULT);
     w.d.cultivate?.absorb(a, t);
-    this.receiveDamage(t, dmg, a, { crit, cat });
+    this.receiveDamage(t, dmg, a, { crit, cat, fx: { ...fx, crit } });
     if (a.isPlayer && t && !t.dead && t.env) this.maybeAweShockOnAttack(a, t, opts);
     if (a.isPlayer) w.d.jobtree?.onDealDamage?.(a, t, dmg);
     if (a.isPlayer) w.d.enchant?.onHit?.(a, t, dmg, { crit, cat });
@@ -1000,6 +1006,7 @@ export default {
       source: a?.id || null, at: this.world?.pulses || 0,
     };
     t.stunType = AWE_SHOCK_TYPE;
+    this.world.d.view?.awe(a || t, t, kind, label);
     if (kind === 'yuanci') {
       t.fiveElementSeal = { type: 'five_element_seal', rounds, at: this.world?.pulses || 0 };
     }
@@ -1147,6 +1154,7 @@ export default {
       const absorbed = this.world.d.fanren?.wuziIntercept?.(t, dmg) || 0;
       if (absorbed > 0) {
         dmg = Math.max(1, dmg - absorbed);
+        this.world.d.view?.guard(t, 'wuzi', absorbed);
         this.guard(t, '五子同心魔・替劫', absorbed, `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a);
       }
     // v116 曲魂：出戰時主動替主角承擔 30% 近戰傷害（扣曲魂實體 HP）。
@@ -1154,12 +1162,14 @@ export default {
       const qhAbsorbed = this.world.d.renjie?.quhunAbsorb?.(t, dmg) || 0;
       if (qhAbsorbed > 0) {
         dmg = Math.max(1, dmg - qhAbsorbed);
+        this.world.d.view?.guard(t, 'quhun', qhAbsorbed);
         this.guard(t, '曲魂護主', qhAbsorbed, `{HIM}【曲魂護主】{NOR}曲魂踏前一步，替「${t.name}」承擔了 ${qhAbsorbed} 點近戰傷害！`, a);
       }
       // v136 身外化身「替劫」代承傷害（最多 25%，扣減化身 HP）。
       const avAbs = this.world.d.fanren?.avatarIntercept?.(t, dmg);
       if (avAbs && avAbs.absorbed > 0) {
         dmg = Math.max(1, dmg - avAbs.absorbed);
+        this.world.d.view?.guard(t, 'avatar', avAbs.absorbed);
         this.guard(t, '化身護主', avAbs.absorbed, `{HIM}【化身護主】{NOR}【化身】${avAbs.name}橫身擋在「${t.name}」身前，替主人承受了 ${avAbs.absorbed} 點傷害！`, a);
       }
     }
@@ -1185,6 +1195,7 @@ export default {
       t.damageTotal = (Number(t.damageTotal) || 0) + dmg;
     }
     t.hp -= dmg;
+    if (a) this.world.d.view?.attack(a, t, opts.fx || { cat: opts.cat, special: opts.source ? true : null }, 'hit', dmg);
     if (t.isPlayer) this.world.d.login.sendVitals(t);
     const subdueOwner = t instanceof Npc ? (a?.isPlayer ? a : (t.spar?.player || null)) : null;
     if (subdueOwner && this.world.d.story?.isSubdueTarget?.(subdueOwner, t.protoId || t.id) && t.hp <= 0) {
@@ -1237,6 +1248,7 @@ export default {
     t.unconscious = 4;
     t.busy = 0;
     this._clearAweShock(t);
+    this.world.d.view?.down(t, a, false);
     if (room) this.msg(room, '{HIR}$n眼前一黑，腳下一個踉蹌，昏倒在地。{NOR}', a || t, t);
     for (const x of [...t.targets]) if (!this.lethal(x, t)) this.stopFight(x, t);
     if (t.isPlayer) t.tell('{HIR}你眼前一黑，什麼都不知道了……{NOR}\n');
@@ -1273,6 +1285,7 @@ export default {
       }
     }
     w.d.formation?.onDeath?.(t);
+    w.d.view?.down(t, killer, true);
     if (room) this.msg(room, '{HIR}$n慘叫一聲，倒在地上，死了。{NOR}', killer || t, t);
     this.stopAll(t);
     if (t instanceof Player) return w.d.death.playerDie(t, killer);
@@ -1350,7 +1363,7 @@ export default {
           ? `${killer.name}（模擬玩家，${killer.level || S.power(killer)} 級）`
           : `${killer.name}（${w.d.leveling?.shownLevel(killer) ?? S.power(killer)} 級）`;
       const label = t.master ? '師門師父' : this.isBeast(t) ? '高階野獸' : '高階高手';
-      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}');
+      w.d.channel.news?.(`${who}在「${room?.name || '某處'}」擊殺了${label}${t.name}（${targetLevel} 級）！`, '{HIR}', { actors: [player], room, family: killer.sim?.sect });
     }
     // 模擬玩家結盟的討伐目標倒下：任務完成、解除結盟
     w.d.sim?.onTargetDead(t, killer);
@@ -1410,6 +1423,7 @@ export default {
     const w = this.world;
     const room = a.room();
     const title = `{HIM}【${ab.name}】{NOR}`;
+    if (ab.kind !== 'damage') w.d.view?.ability(a, t, ab.name, ab.kind);
     switch (ab.kind) {
       case 'damage':
         this.attack(a, t, { mult: ab.mult || 2, tpl: `${title}${ab.msg || '$N使出全力攻向$n！'}`, special: ab.name || true });

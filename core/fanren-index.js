@@ -42,6 +42,7 @@ import wuchang from './daemons/wuchang.js';
 import xianstory from './daemons/xianstory.js';
 import wuchangauction from './daemons/wuchang-auction.js';
 import worldmap from './daemons/world-map.js';
+import view from './daemons/view.js';
 import { sanjieEscortDaemon, sanjieTrackDaemon, sanjieErrandCommands } from './daemons/sanjie-errands.js';
 import avatarCmds from './commands/avatar.js';
 import std from './commands/std.js';
@@ -113,7 +114,7 @@ export function createWorld(opts = {}) {
   w.state.lingchao ??= null;
   if (w.config.lingchaoEveryMin == null) w.config.lingchaoEveryMin = 60;
   if (w.config.lingchaoLastMin == null) w.config.lingchaoLastMin = 10;
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, where, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap, pocket, escort: sanjieEscortDaemon, track: sanjieTrackDaemon };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, where, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap, view, pocket, escort: sanjieEscortDaemon, track: sanjieTrackDaemon };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   attachGearHooks(w);
   attachUatHooks(w);

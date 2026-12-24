@@ -333,6 +333,7 @@ export class World {
       for (const z of this.zones.values()) if (sec >= z.nextReset) this.resetZone(z);
       if (sec % 90 === 0) this.respawnPractice();
     }
+    if (this.d.view) this.safe(() => this.d.view.flush());
   }
 
   // M-05：練功怪每 90 秒補滿（主線與首領房照原本的區域重置週期）。

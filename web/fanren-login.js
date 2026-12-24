@@ -12,8 +12,9 @@
   const api = window.FANREN_LOCAL || null;
   const reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
-  const SAVE_PREFIX = 'fanren-mud:p:';
-  const LAST_KEY = 'fanren-mud:last';
+  const NS = api?.prefix || 'fanren-mud:';
+  const SAVE_PREFIX = `${NS}p:`;
+  const LAST_KEY = `${NS}last`;
   const ID_RE = /^[a-z]{3,12}$/;
   const NAME_RE = /^[\u4e00-\u9fff]{2,6}$/;
   const REALMS = [

@@ -241,16 +241,16 @@ test('v120 金源仙宮滅門五事件：菩薩宴→九元觀突襲→護送赤
   assert.match(out, /流派：九元觀客卿/);
   assert.match(out, /妙法萬象陣/);
   out = strip(await c.cmd('partner styles'));
-  assert.match(out, /仙界雙修池・9 位/);
+  assert.match(out, /仙界雙修池・8 位/);
   assert.match(out, /妙法萬象陣/);
   assert.match(out, /分光三疊斬/);
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /仙界雙修池（9 位/);
+  assert.match(out, /仙界雙修池（8 位/);
   assert.match(out, /赤夢/);
   assert.match(out, /妙法仙尊/);
   // 資料層：仙界雙修池 4 位、合計 27 位；requireFlag 對應
   assert.equal(XIANJIE_WOMEN.length, 4);
-  assert.equal(PARTNER_WOMEN.length, 45, '四位改為師友後的可結侶女修');
+  assert.equal(PARTNER_WOMEN.length, 44, '四位改為師友、曲鱗移出後的可結侶女修');
   assert.equal(XIANJIE_WOMAN_BY_ID['miaofa-xianzun'].requireFlag, 'j5');
   assert.equal(XIANJIE_WOMAN_BY_ID.chimeng.requireFlag, 'j3');
   assert.ok(PARTNER_WOMAN_BY_ID['miaofa-xianzun'] && PARTNER_WOMAN_BY_ID.chimeng);

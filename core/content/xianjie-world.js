@@ -251,6 +251,7 @@ const CHAR_LEVEL = {
   miluo: 4400, moguagn: 3520, guohuang: 4420, youluo: 3650, xishatianzun: 3680, gongshujiu: 3280, liyuanjiu: 3220,
   'lunhui-dianzhu': 4480, wuyang: 3980, guhuojin: 4599, qimozi: 4150,
 };
+const CHAR_FEMALE = new Set(['yunni', 'baishuyuan', 'luyuqing', 'ziling']); // 與道侶名冊一致
 const CHAR_DROPS = {
   'lengyan-laozu': ['xian/xiaobeidou-yugjian'],
   huyan: ['xian/zhenyan-hualun-yugjian', 'xian/zhongshui-zhenlun'],
@@ -580,6 +581,7 @@ export const XIANJIE_ZONE_DEFS = Object.freeze(XIANJIE_ZONE_IDS.map((zoneId) => 
     const arts = CHAR_ARTS[cid] || [];
     const [key, def] = makeNpc(zoneId, cid, ch.name, CHAR_LEVEL[cid] || 2600, {
       title: ch.realm, desc: `${ch.name}：${ch.realm}。${ch.note}`,
+      ...(CHAR_FEMALE.has(cid) ? { gender: 'female' } : {}),
       flags: ['boss', 'main'], drops: CHAR_DROPS[cid] || [], arts,
       aliases: cid === 'bailiyan' ? ['百里炎道主'] : [],
     });

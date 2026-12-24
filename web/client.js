@@ -36,17 +36,18 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const isPhone = () => window.matchMedia('(max-width: 639px)').matches;
   const statusIsTab = () => window.matchMedia(STATUS_TAB_QUERY).matches;
+  const UI_NS = window.FSS_LOCAL?.prefix || 'fss-mud:';
   const store = {
     get(k) {
       try {
-        return localStorage.getItem(`fss-mud:ui:${k}`);
+        return localStorage.getItem(`${UI_NS}ui:${k}`);
       } catch {
         return null;
       }
     },
     set(k, v) {
       try {
-        localStorage.setItem(`fss-mud:ui:${k}`, v);
+        localStorage.setItem(`${UI_NS}ui:${k}`, v);
       } catch {}
     },
   };
@@ -576,6 +577,10 @@
     } else if (t === 'mode') onMode(d || {});
     else if (t === 'tablock') onTabLock(d || {});
     else if (t === 'save') onSaveState(d || {});
+    else if (extraTabs[t]) {
+      S[`x-${t}`] = d;
+      paint(t);
+    }
   }
 
   // ---------- 單一分頁鎖 ----------
@@ -626,10 +631,43 @@
     // 面板畫壞了也不要影響文字輸出
     try {
       onData(m.t, m.d);
+      for (const fn of listeners) fn(m.t, m.d);
     } catch (err) {
       console.error('[fss-mud] 處理資料失敗', m.t, err);
     }
   }
+
+  // ---------- 擴充介面（圖形版用）：收資料、加分頁、送指令 ----------
+  const listeners = [];
+  const extraTabs = {};
+  window.FANREN_CLIENT = {
+    h, send, act, activate: (el) => activateLink(el), openTab: (t) => openTab(t), requestData: (t) => requestData(t),
+    onData: (fn) => listeners.push(fn),
+    // render(資料) 回傳節點陣列；資料由世界的 extraPanels 提供
+    addTab({ id, label, render }) {
+      const b = h('button', { type: 'button', role: 'tab', class: 'tab tab-extra', id: `tab-${id}`, 'data-tab': id, 'aria-controls': `tp-${id}`, 'aria-selected': 'false' }, label);
+      $('#tab-feed').before(b);
+      $('#tp-feed').before(h('section', { class: 'tp', id: `tp-${id}`, role: 'tabpanel', 'aria-labelledby': `tab-${id}`, hidden: true }));
+      TABS.push(id);
+      DATA_TABS.add(id);
+      extraTabs[id] = render;
+      applyTabs();
+    },
+    // 在輸出區上方放一塊畫面
+    mount: (el) => out.before(el),
+    // 在輸出區最後接一個節點（排在目前所有文字之後）
+    append(node) {
+      flush();
+      if (!page) newPage();
+      page.appendChild(node);
+    },
+    fill(text) {
+      input.value = text;
+      if (isPhone()) setPanel(false);
+      input.focus();
+    },
+    print, toBottom, nearBottom,
+  };
 
   function setConn(on, text) {
     $('#conn').classList.toggle('on', on);
@@ -809,6 +847,7 @@
     else if (t === 'wuchang') renderWuchang();
     else if (t === 'shop') renderShop();
     else if (t === 'feed') renderFeed();
+    else if (extraTabs[t]) rerender(tabPanel(t), [extraTabs[t](S[`x-${t}`])].flat());
     else if (t === 'map') {
       mapRender();
       mapFit();
