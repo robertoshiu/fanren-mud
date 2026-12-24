@@ -305,6 +305,11 @@ export default {
 
   // ---------- 買賣：誰收這件東西 ----------
   // 當鋪什麼都收；藏經書商（bookshop）專門收購秘笈書冊；一般商店收自己有在賣的同類東西（武器鋪收武器、防具鋪收防具、藥舖收丹藥）
+  // 收購價比例：靈界功法、秘笈六成，其他四成
+  sellRatio(it) {
+    return this.world?.pureLingjie && (it?.type === 'book' || it?.book) ? 0.6 : 0.4;
+  },
+
   buyerFor(p, it) {
     const w = this.world;
     const here = p.room().livings().filter((l) => !l.isPlayer && l.unconscious <= 0);

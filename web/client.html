@@ -25,6 +25,7 @@
   <div class="tools">
     <button type="button" id="font-down" aria-label="縮小字體">A−</button>
     <button type="button" id="font-up" aria-label="放大字體">A＋</button>
+    <button type="button" id="font-face">改用等寬字體</button>
     <button type="button" id="save-export" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出存檔</button>
     <button type="button" id="save-import" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入存檔</button>
     <input type="file" id="save-file" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1">
@@ -149,14 +150,15 @@
           <button type="button" id="map-out" aria-label="縮小地圖">−</button>
           <button type="button" id="map-in" aria-label="放大地圖">＋</button>
           <button type="button" id="map-center" aria-label="回到目前位置"><span aria-hidden="true">◎</span></button>
+          <button type="button" id="map-big" aria-pressed="false">放大</button>
           <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
         </div>
       </div>
       <div class="map-wrap" id="map-wrap">
-        <svg id="map-svg" class="map-svg" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
+        <svg id="map-svg" class="map-svg" tabindex="0" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
         <p class="map-empty" id="map-empty">尚未取得地圖。</p>
       </div>
-      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。</p>
+      <p class="note map-hint" id="map-hint">兩指滑動或拖曳移動，捏合縮放；點一下看地點，點兩下走過去。<br>圖示：師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息。</p>
       <div class="map-list" id="map-list" hidden></div>
     </section>
   </aside>
