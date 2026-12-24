@@ -88020,7 +88020,10 @@ __require("web/local-fanren.js");
     }
     M.floors = rooms.length ? [...new Set(rooms.map(zOf))].sort((a, b) => a - b) : [0];
     const cur = M.byId.get(S.roomId);
-    M.viewZ = cur ? zOf(cur) : M.floors.includes(0) ? 0 : M.floors[0];
+    // 不在這張圖上（查看別區）：從房間最多的樓層看起，同數時以地面優先
+    const tally = new Map();
+    for (const r of rooms) tally.set(zOf(r), (tally.get(zOf(r)) || 0) + 1);
+    M.viewZ = cur ? zOf(cur) : [...M.floors].sort((a, b) => (tally.get(b) || 0) - (tally.get(a) || 0) || Math.abs(a) - Math.abs(b))[0];
     M.asked = null;
     paint('map');
   }
@@ -88063,6 +88066,7 @@ __require("web/local-fanren.js");
       lastScale = M.scale;
       svg.classList.toggle('zoomed', M.scale >= 1.35);
       svg.style.setProperty('--lf', `${(11 / M.scale).toFixed(2)}px`);
+      svg.style.setProperty('--us', (1 / M.scale).toFixed(3)); // 圖示要維持固定大小時用的反向倍率
     }
   }
   // 拖曳與雙指縮放時每個畫格最多更新一次（Safari 每改一次 viewBox 就重畫整張 SVG）
