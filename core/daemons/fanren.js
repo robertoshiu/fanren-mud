@@ -1373,6 +1373,65 @@ const fanrenDaemon = {
     return null;
   },
 
+  puppetAuto(p, target, combat) {
+    const f = this.ensure(p);
+    if (!f || !target || target.dead || target.unconscious > 0 || target.room() !== p.room()) return [];
+    const mode = f.avatarMode || '攻伐';
+    const formation = this.puppetFormation(p);
+    const SPECS = {
+      'tiansha-moshi': { moves: ['天煞魔拳', '古魔煞氣'], mult: 1.15, cat: 'unarmed' },
+      tiandushi: { moves: ['天都屍火', '陰屍利爪'], mult: 1.15, cat: 'spells' },
+      'dayan-gukui': { moves: ['古傀重擊', '機關飛刃'], mult: 0.95, cat: 'unarmed' },
+      'yinguang-kuilei': { moves: ['銀罡重拳', '銀芒破罡'], mult: 1.20, cat: 'unarmed' },
+      yuanhou: { moves: ['雷火弓', '金雷竹箭', '魔髓飛刀'], mult: 1.25, cat: 'spells' },
+      mojing: formation === '盾牆'
+        ? { moves: ['魔晶震盾'], mult: 0.85, cat: 'unarmed' }
+        : { moves: ['魔晶重斬'], mult: 1.30, cat: 'unarmed' },
+      'mohua-xiuluo': { moves: ['修羅魔斬', '修羅煞爪'], mult: 1.35, cat: 'blade' },
+      zixue: { moves: ['紫血符爆', '血煞符陣'], mult: 1.40, cat: 'spells' },
+      xiedaoren: { moves: ['金色電弧', '金蟹巨鉗'], mult: 1.65, cat: 'spells' },
+      shuangwugong: { moves: ['六翼寒煞斬', '極冰法則封域'], mult: 1.65, cat: 'spells' },
+      'jinxian-puppet': { moves: ['金仙破空拳', '聖傀震盪'], mult: 1.55, cat: 'unarmed' },
+      moguang: { moves: ['天魔攝魂音', '九幽煞雷'], mult: 1.80, cat: 'spells' },
+      shikoingjie: { moves: ['玄天金雷破', '聖魔裂空印'], mult: 1.95, cat: 'spells' },
+      shikongjie: { moves: ['玄天金雷破', '聖魔裂空印'], mult: 1.95, cat: 'spells' },
+    };
+    const out = [];
+    for (let i = 0; i < (f.slots || []).length; i++) {
+      const s = f.slots[i];
+      if (!s || s.kind === 'avatar') continue;
+      const uid = s.unit || s.id;
+      if (!uid || uid === 'wuzi-tongxinmo' || uid === 'quhun') continue;
+      if ((s.hp || 0) <= 0) {
+        out.push({ skip: true, unit: uid, msg: `{CYN}【傀儡】${s.name || uid}靈力耗盡，暫伏一旁休整。{NOR}` });
+        continue;
+      }
+      const u = resolveUnitEntry(uid);
+      const spec = SPECS[uid] || { moves: ['傀儡重擊'], mult: 1.0, cat: 'unarmed' };
+      const turn = ((Number(p._puppetTurnIdx) || 0) + 1) >>> 0;
+      p._puppetTurnIdx = turn;
+      const move = spec.moves[(turn - 1) % spec.moves.length];
+      const effLv = Math.max(Number(s.level) || Number(u?.minLevel) || 1, this.levelOf(p) || 1);
+      const g = this.puppetGearBonus(s);
+      let base = Math.max(70, Math.round((effLv * 1.6 + (g.dmg || 0) * 1.4) * spec.mult));
+      if (g.dmgPct > 0) base = Math.round(base * (1 + Math.min(0.5, g.dmgPct / 100)));
+      if (mode === '替劫') base = Math.round(base * 0.7);
+      const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
+      const dmg = Math.max(1, Math.round(mitigated));
+      const nm = s.name || u?.name || uid;
+      out.push({
+        unit: uid,
+        name: nm,
+        slot: i + 1,
+        cat: spec.cat,
+        skill: move,
+        dmg,
+        msg: `{HIY}【傀儡】${nm}{NOR}（第 ${i + 1} 槽・L${effLv}）催動「${move}」攻向「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！`,
+      });
+    }
+    return out;
+  },
+
   // v118：全階段傀儡譜系戰鬥掛鉤（魔晶傀儡攻防陣型／紫血傀儡反傷／元後傀儡）。
   deployedUnitIds(p) {
     const f = this.ensure(p);
@@ -1779,7 +1838,7 @@ const fanrenDaemon = {
       totalDmg += g.dmg;
       totalPct += g.dmgPct;
     }
-    if (totalDmg > 0 || totalPct > 0) m += Math.min(0.45, totalDmg * 0.001 + totalPct * 0.004);
+    if (totalDmg > 0 || totalPct > 0) m += Math.min(0.20, totalDmg * 0.001 + totalPct * 0.004);
     return m;
   },
 

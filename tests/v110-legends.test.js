@@ -11,7 +11,7 @@ const V110_ARTS = {
   blade: ['qixing-yueren-dao', 'qinglong-liekong-dao', 'xuesha-duanhun-dao', 'tianmo-zhanpo-dao'],
   whip: ['xuantian-xianteng-bian', 'huanyin-tianmo-bian', 'bingpo-hansu-bian', 'jiaochi-leilong-bian'],
   staff: ['leiluo-zhenyue-gun', 'zhenhai-xuantie-gun', 'juyuan-qingtian-gun', 'niepan-xiangmo-chu'],
-  dodge: ['leidun-fenglei-chi', 'luoyan-bu', 'tianlang-yueying-dun', 'tianmo-xueying-dun', 'wuxing-lingdun', 'kongjian-shunyi-shu'],
+  dodge: ['leidun-fenglei-chi', 'tianlang-yueying-dun', 'tianmo-xueying-dun', 'wuxing-lingdun', 'kongjian-shunyi-shu'],
   unarmed: ['baimai-lianbao-jue'],
   spells: ['sunv-lunhui-jue'],
 };
@@ -55,7 +55,8 @@ test('v110 二十門新武學：刀／鞭／棍／遁術／御寶訣／輪迴訣
   const w = pureWorld();
   const S = w.d.skills;
   const all = Object.values(V110_ARTS).flat();
-  assert.equal(all.length, 20);
+  assert.equal(all.length, 19);
+  assert.ok(S.def('rj-luoyan-bu')?.cats.includes('dodge'), '羅煙步已歸併人界 rj-luoyan-bu');
   for (const [cat, ids] of Object.entries(V110_ARTS)) {
     for (const id of ids) {
       const def = S.def(id);

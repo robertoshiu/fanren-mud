@@ -219,7 +219,7 @@ test('21 門鎮派武學＋19 心法＋21 本秘笈：註冊、2 絕招、可 st
     const d = S.def(id);
     assert.ok(d && d.type === 'special', `${id} special`);
     assert.ok(d.actions.length >= 2 && d.parryMsgs.length >= 1, `${id} 出招／招架描述`);
-    assert.equal(Object.keys(d.performs || {}).length, 2, `${id} 2 絕招`);
+    assert.equal(Object.keys(d.performs || {}).length, id === 'qingyuan-jianjue' ? 3 : 2, `${id} 絕招數`);
     for (const pf of Object.values(d.performs)) {
       assert.ok(pf.name && pf.msg.includes(`「${pf.name}」`) && pf.msg.includes('$N'), `${id} 絕招訊息`);
       assert.ok(['damage', 'multi', 'aoe', 'busy'].includes(pf.kind));

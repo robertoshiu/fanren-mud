@@ -28,7 +28,7 @@ test('v125/v130 人界功法表：25 派×（1 內功＋2 武學）76 門獨立�
   assert.ok(RENJIE_ART_IDS.length >= 75 && RENJIE_ART_IDS.length <= 100, `人界功法 ${RENJIE_ART_IDS.length} 門（≥75）`);
   assert.equal(Object.keys(RENJIE_ARTS).length, RENJIE_ART_IDS.length);
   const names = Object.values(RENJIE_ARTS).map((a) => a.name);
-  for (const need of ['長春功', '青元劍訣', '大衍訣', '大天魔功', '玄陰經', '明王訣', '小極冰心訣']) {
+  for (const need of ['長春功', '青元劍訣', '大衍決', '大天魔功', '玄陰經', '明王訣', '小極冰心訣']) {
     assert.ok(names.includes(need), `人界功法表含《${need}》`);
   }
   assert.equal(new Set(RENJIE_ART_IDS).size, RENJIE_ART_IDS.length, '功法 id 唯一');
@@ -78,7 +78,7 @@ test('v125/v133 人界 26 派師承兩階接上本派功法：rank1 教基本功
   const w = makeWorld({ seed: 125 });
   if (!w.renjieInstalled) w.d.lingjie.installRenjie();
   const S = w.d.skills;
-  for (const id of ['rj-changchun-gong', 'rj-qingyuan-jianjue', 'rj-dayan-jue', 'rj-datianmo-gong', 'rj-xuanyin-jing', 'rj-mingwang-jue', 'rj-xiaoji-bingxin-jue']) {
+  for (const id of ['rj-changchun-gong', 'qingyuan-jianjue', 'dayan-jue', 'rj-datianmo-gong', 'rj-xuanyin-jing', 'rj-mingwang-jue', 'rj-xiaoji-bingxin-jue']) {
     assert.ok(w.content.skills[id], `${id} 注入 content.skills`);
     assert.equal(S.get(id)?.name, RENJIE_ARTS[id].name, `skills.get('${id}') 可查`);
   }
@@ -126,9 +126,9 @@ test('v125/v133 人界 26 派師承兩階接上本派功法：rank1 教基本功
   assert.equal(rank2Count, 26, '26 派各一位 rank2 掌門');
   assert.ok(rank1Count >= 26, `rank1 入門師尊 ${rank1Count} 位`);
   assert.deepEqual(w.validate(), [], '世界驗證乾淨（師尊 teachings／NPC skills 皆存在）');
-  // v133 靈界 103 門藝術計數。
+  // v133 靈界 102 門藝術計數（羅煙步已歸併人界 rj-luoyan-bu）。
   const lj = await import('../core/content/lingjie-arts.js');
-  assert.equal(Object.keys(lj.LINGJIE_ARTS).length, 103, 'v133 靈界 103 門藝術');
+  assert.equal(Object.keys(lj.LINGJIE_ARTS).length, 102, 'v133 靈界 102 門藝術');
 });
 
 test('v125 人界師門差事：真拜師後向掌門 ask 任務可接、可結算；收集差事可繳交完成', async () => {

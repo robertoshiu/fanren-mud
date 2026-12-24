@@ -649,8 +649,8 @@ export default {
     }
   },
 
-  // 部署實體自動出擊：涵蓋五子同心魔（五魔合擊）與已部署的掌門「身外化身」。
-  // 攻伐模式全力出擊；替劫模式降為七成威力，並在 receiveDamage 中替主人代承部分傷害。
+  // 部署實體與隨行道侶自動出擊：依序為五子同心魔、掌門身外化身、曲魂、其餘傀儡、隨行雙修道侶。
+  // 傀儡／化身／曲魂於攻伐模式全力出擊；替劫模式降為七成威力，並在 receiveDamage 中替主人代承部分傷害。
   deployedEntityRound(a) {
     if (!a?.targets?.length) return false;
     const t = a.targets.find((x) => x && x.env && !x.dead && x.unconscious <= 0 && x.room() === a.room());
@@ -665,13 +665,56 @@ export default {
         acted = true;
       }
     }
-    // v136：已部署的掌門身外化身／煉化曲魂協戰出招。
+    // 2. 掌門身外化身
     const avList = this.world.d.fanren?.avatarAuto?.(a, t, this) || [];
     for (const av of avList) {
       if (!av || t.dead || !t.env) break;
       if (av.msg) this.msg(a.room(), av.msg, a, t);
       if (!av.skip && av.dmg > 0) {
         this.receiveDamage(t, av.dmg, a, { cat: av.cat || 'spells', source: 'avatar-entity', entity: av.protoId });
+        acted = true;
+      }
+    }
+    // 3. 曲魂 1–4 階協戰出招
+    if (!t.dead && t.env) {
+      const qh = this.world.d.renjie?.quhunAuto?.(a, t, this);
+      if (qh) {
+        if (qh.msg) this.msg(a.room(), qh.msg, a, t);
+        if (!qh.skip && qh.dmg > 0) {
+          const cat = qh.cat || 'unarmed';
+          this.receiveDamage(t, qh.dmg, a, {
+            cat, source: 'quhun-entity', entity: 'quhun',
+            ...(qh.skill ? { fx: { cat, special: qh.skill } } : {}),
+          });
+          acted = true;
+        }
+      }
+    }
+    // 4. 其餘 13 種已部署傀儡協戰出招
+    const ppList = (!t.dead && t.env) ? (this.world.d.fanren?.puppetAuto?.(a, t, this) || []) : [];
+    for (const pp of ppList) {
+      if (!pp || t.dead || !t.env) break;
+      if (pp.msg) this.msg(a.room(), pp.msg, a, t);
+      if (!pp.skip && pp.dmg > 0) {
+        const cat = pp.cat || 'unarmed';
+        this.receiveDamage(t, pp.dmg, a, {
+          cat, source: 'puppet-entity', entity: pp.unit,
+          ...(pp.skill ? { fx: { cat, special: pp.skill } } : {}),
+        });
+        acted = true;
+      }
+    }
+    // 5. 隨行雙修道侶輪番協戰
+    const ptList = (!t.dead && t.env) ? (this.world.d.partner?.partnerAuto?.(a, t, this) || []) : [];
+    for (const pt of ptList) {
+      if (!pt || t.dead || !t.env) break;
+      if (pt.msg) this.msg(a.room(), pt.msg, a, t);
+      if (!pt.skip && pt.dmg > 0) {
+        const cat = pt.cat || 'spells';
+        this.receiveDamage(t, pt.dmg, a, {
+          cat, source: 'partner-entity', entity: pt.id,
+          ...(pt.skill ? { fx: { cat, special: pt.skill } } : {}),
+        });
         acted = true;
       }
     }
@@ -1060,7 +1103,7 @@ export default {
     if (!a?.isPlayer || !t || t.dead || t.unconscious > 0) return false;
     const sp = String(opts.skill || '');
     const name = String(opts.special || '');
-    if (sp === 'yuanci-shenguang' || /元磁神光|元磁鎮壓|元磁镇压|星辰磁爆/.test(name)) return this.triggerYuanciAwe(a, t);
+    if (sp === 'yuanci-shenguang' || /元磁神光|五色元磁光|元磁神山|元磁禁錮|元磁鎮壓|元磁镇压/.test(name)) return this.triggerYuanciAwe(a, t);
     let stage = 0;
     try { stage = Number(this.world?.d?.flame?.stageOf?.(a)) || 0; } catch (err) { swallow('combat.maybeAweShockOnAttack', err); stage = 0; }
     if (stage >= 5) return this.triggerShilingAwe(a, t);

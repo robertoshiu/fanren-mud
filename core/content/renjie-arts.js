@@ -8,14 +8,13 @@
 const ART_SPECS = [
   // 1. 七玄門（rj-qixuan）：墨居仁私授《長春功》
   ['rj-zhengyang-jin', '正陽勁', 'force', 'rj-qixuan', '正陽蓄勁', '陽勁護體', '七玄門鎮派內功正陽勁，中正剛猛、固本培元，是七玄門外門與內門共通的築基武學心法。'],
-  ['rj-xiangjia-gong', '象甲功', 'unarmed', 'rj-qixuan', '象甲重拳', '鐵壁橫掃', '七玄門外門護身硬功象甲功，運勁如披象甲，拳風沉重剛猛，耐打抗擊。'],
-  ['rj-luoyan-bu', '羅煙步', 'dodge', 'rj-qixuan', '羅煙輕掠', '煙影迷蹤', '七玄門秘傳輕功羅煙步，步法輕靈如煙霞散逸，進退閃避難以捉摸。'],
-  ['rj-zhayan-jianfa', '眨眼劍法', 'sword', 'rj-qixuan', '眨眼劍光', '連眨三劍', '七玄門墨大夫一脈秘傳眨眼劍法，出劍快如眨眼，對手未及看清已連中三劍。'],
-  ['rj-changchun-gong', '長春功', 'force', 'rj-qixuan', '長春回元', '枯木逢春', '墨居仁私授修仙入門心法《長春功》，吐納長春木靈之氣、延年益壽，人界最穩健的修仙根基功法。'],
-  // 2. 黃楓谷（rj-huangfeng）
+  ['rj-xiangjia-gong', '象甲功', 'unarmed', 'rj-qixuan', '銅皮鐵骨', '象甲護體', '七玄門護身硬功象甲功，共分九層，修成後銅皮鐵骨、象甲護體，尋常刀劍難傷。'],
+  ['rj-luoyan-bu', '羅煙步', 'dodge', 'rj-qixuan', '羅煙幻影', '化煙迷蹤', '七玄門世俗輕功羅煙步，步法輕靈如羅煙散逸，進退閃避難以捉摸。'],
+  ['rj-zhayan-jianfa', '眨眼劍法', 'sword', 'rj-qixuan', '眨眼連刺', '疾影閃刺', '七玄門墨大夫一脈秘傳眨眼劍法，出劍快如眨眼，對手未及看清已連遭疾刺。'],
+  ['rj-changchun-gong', '長春功', 'force', 'rj-qixuan', '火彈術', '纏繞術', '墨居仁私授修仙入門心法《長春功》，以木屬性靈氣築基並催動火彈術、纏繞術等基礎法術，人界最穩健的修仙根基功法。'],
+  // 2. 黃楓谷（rj-huangfeng）——《青元劍訣》已與靈界青元宮統一為 qingyuan-jianjue
   ['rj-zhenyang-jue', '真陽訣', 'force', 'rj-huangfeng', '真陽吐納', '純陽運氣', '黃楓谷門人常修之正統內功真陽訣，靈力平和中正、易於進階。'],
   ['rj-sanzhuan-chongyuan-gong', '三轉重元功', 'force', 'rj-huangfeng', '重元一轉', '三轉歸元', '黃楓谷秘傳進階心法三轉重元功，將法力反覆壓縮提純三轉，大幅提升結丹與突破底蘊。'],
-  ['rj-qingyuan-jianjue', '青元劍訣', 'sword', 'rj-huangfeng', '青元劍芒', '劍影分光術', '黃楓谷青元劍訣人界傳承，含青元劍芒與劍影分光術，劍光分化層層疊浪。'],
   // 3. 掩月宗（rj-yanyue）
   ['rj-sunv-lunhui-gong', '素女輪迴功', 'force', 'rj-yanyue', '素女迴元', '輪迴映月', '掩月宗素女輪迴功，以月華素氣輪轉周身經脈，攻守圓融、心境澄明。'],
   ['rj-lunhui-shenguang', '輪迴神光', 'spells', 'rj-yanyue', '輪迴照心', '素月神光', '掩月宗鎮宗神通輪迴神光，素光一照直徹神魂，令敵心境動搖。'],
@@ -23,7 +22,7 @@ const ART_SPECS = [
   // 4. 靈獸山（rj-lingshou）
   ['rj-yushou-jue', '御獸訣', 'force', 'rj-lingshou', '百獸歸心', '靈脈交感', '靈獸山御獸訣，以神識與百獸靈脈交感，溫養真元、穩固心神。'],
   ['rj-fuling-shu', '附靈術', 'spells', 'rj-lingshou', '妖魂附體', '附靈借力', '靈獸山秘術附靈術，引契約靈獸之魂暫附己身，短期暴漲戰力與氣血。'],
-  ['rj-kuangbao-zhi-shu', '狂暴之術', 'spells', 'rj-lingshou', '獸血沸騰', '狂暴合擊', '靈獸山鎮派法術狂暴之術，催動妖獸血性狂暴猛攻，威勢駭人。'],
+  ['rj-kuangbao-zhi-shu', '狂暴之術', 'spells', 'rj-lingshou', '獸血沸騰', '靈獸狂化', '靈獸山鎮派法術狂暴之術，催動妖獸血性狂暴猛攻，威勢駭人。'],
   // 5. 越國付家（rj-fujia）
   ['rj-fujia-lingjue', '付家靈訣', 'force', 'rj-fujia', '血元納氣', '元武凝靈', '越國元武付家家傳靈訣，以宗族靈脈引氣入體，根基深沉。'],
   ['rj-xuemai-yinling-shu', '血脈引靈術', 'spells', 'rj-fujia', '血脈牽引', '祖血共鳴', '付家血脈引靈術，以血脈感應並催動靈陣與法器威力。'],
@@ -38,8 +37,8 @@ const ART_SPECS = [
   ['rj-taibai-huaqi-shou', '太白化氣手', 'unarmed', 'rj-gujian', '太白劍氣手', '化氣破鋒', '古劍門以指掌化氣為劍的太白化氣手，近身亦可截脈破兵。'],
   // 8. 百巧院（rj-baishou）
   ['rj-baishou-qianji-jue', '百巧千機訣', 'force', 'rj-baishou', '千機流轉', '巧匠鑄靈', '百巧院百巧千機訣，以靈氣驅動千機樞紐，煉器佈陣皆賴此功。'],
-  ['rj-baishou-liuhuo-zhen', '百巧流火陣', 'spells', 'rj-baishou', '流火連珠', '百巧陣列', '百巧院百巧流火陣，以陣旗引動流火連珠，兼可溫養法器、破甲焚敵。'],
-  ['rj-chiyan-konghuo-shu', '赤炎控火術', 'spells', 'rj-baishou', '赤炎凝焰', '火控千變', '百巧院赤炎控火術，精細操縱煉器與鬥法地火，灼敵而不損自身法器。'],
+  ['rj-baishou-liuhuo-zhen', '百巧流火陣', 'spells', 'rj-baishou', '流火連珠', '百巧火陣', '百巧院百巧流火陣，以陣旗引動流火連珠，兼可溫養法器、破甲焚敵。'],
+  ['rj-chiyan-konghuo-shu', '赤炎控火術', 'spells', 'rj-baishou', '赤炎凝焰', '御火焚空', '百巧院赤炎控火術，精細操縱煉器與鬥法地火，灼敵而不損自身法器。'],
   // 9. 化意門（rj-huayi）
   ['rj-huayi-dujing', '化意毒經', 'force', 'rj-huayi', '化意納毒', '毒元綿勁', '化意門鎮派內功化意毒經，將天地毒瘴化為陰柔毒元，久戰愈毒。'],
   ['rj-xuandu-wuyun-jue', '玄毒霧雲訣', 'spells', 'rj-huayi', '玄毒起霧', '毒雲罩頂', '化意門玄毒霧雲訣，放出漫天玄毒霧雲侵蝕敵手護體靈光與神魂。'],
@@ -50,7 +49,7 @@ const ART_SPECS = [
   ['rj-hehuan-dafa', '合歡大法', 'spells', 'rj-hehuan', '合歡魅音', '情絲惑心', '合歡宗鎮派法術合歡大法，以魅術音律亂敵心神、奪人心志。'],
   // 11. 鬼靈門（rj-guiling）
   ['rj-wanling-zhenjing', '萬靈真經', 'force', 'rj-guiling', '萬靈歸陰', '血靈淬體', '鬼靈門鎮派心法萬靈真經，融萬靈精氣入陰元，為血靈大法根基。'],
-  ['rj-xueling-dafa', '血靈大法', 'spells', 'rj-guiling', '血靈蝕魄', '血影縛靈', '鬼靈門血靈大法，以血靈之氣凝聚魔影噬魂，陰風過處神魂俱寒。'],
+  ['rj-xueling-dafa', '血靈大法', 'spells', 'rj-guiling', '血靈鑽', '血魔劍', '鬼靈門招牌攻伐秘術血靈大法，以血靈真元凝出血靈鑽與血魔劍，穿甲蝕魂威力絕倫。'],
   ['rj-xueling-mosha', '血靈魔煞', 'spells', 'rj-guiling', '魔煞凝爪', '血煞席捲', '鬼靈門血靈魔煞，化血靈真元為漫天魔煞，壓制敵方靈光與血氣。'],
   // 12. 魔焰門（rj-moyan）——零五色寒焰重疊字眼（禁乾藍／風離／黑水／玄玉／陰煞）
   ['rj-moyan-zhenhuo-jue', '魔焰真火訣', 'force', 'rj-moyan', '魔焰真火', '烈焰焚魂', '魔焰門魔焰真火訣，以赤魔烈火淬煉真元，出手便是焚魂烈焰。'],
@@ -72,7 +71,7 @@ const ART_SPECS = [
   ['rj-haoran-zhengqi-jue', '浩然正氣訣', 'force', 'rj-tiandao', '浩然納氣', '正氣護體', '天道盟正統心法《浩然正氣訣》，養天地浩然之氣，百邪難侵。'],
   ['rj-tianluo-zhengong', '天羅真功', 'spells', 'rj-tiandao', '天羅靈網', '正道禁法', '天道盟萬法門秘傳《天羅真功》，結天羅靈網困鎖強敵與法寶。'],
   ['rj-zhengdao-fumo-yin', '正道伏魔印', 'spells', 'rj-tiandao', '伏魔掌印', '浩然鎮邪', '天道盟正統印法《正道伏魔印》，印光剛猛如金剛伏魔，正氣所至邪祟自避。'],
-  ['rj-mingwang-jue', '明王訣', 'force', 'rj-tiandao', '明王鎮魔', '不動獅吼', '明王訣為佛門護道體修法，觀想明王法相鎮壓心魔，怒吼之下邪法自潰。'],
+  ['rj-mingwang-jue', '明王訣', 'force', 'rj-tiandao', '明王法相', '不動明王金身', '明王訣為佛門護道煉體秘訣，觀想不動明王法相凝鍊金身，鎮壓心魔、諸邪難侵。'],
   // 17. 慕蘭法士部族（rj-mulan）
   ['rj-roufeng-jue', '柔風訣', 'force', 'rj-mulan', '柔風運元', '朔風化勁', '慕蘭法士鎮派心法《柔風訣》，運氣如草原柔風綿綿無盡，兼利閃避騰挪。'],
   ['rj-hongchen-wanzhang', '紅塵萬丈', 'spells', 'rj-mulan', '紅塵幻影', '萬丈迷心', '慕蘭神師秘傳法術《紅塵萬丈》，以七情幻陣引敵沉淪紅塵幻境。'],
@@ -82,15 +81,15 @@ const ART_SPECS = [
   ['rj-taiyang-jue', '泰陽訣', 'spells', 'rj-tianxing', '泰陽照海', '日華焚陣', '天星宮正統法術《泰陽訣》，引烈日陽華化法術轟擊，克制海淵陰邪。'],
   ['rj-jinzhen-gong', '金真功', 'spells', 'rj-tianxing', '金真凝鋒', '銳金貫空', '天星宮秘傳金系功法《金真功》，凝銳金之氣成無匹金芒，破陣斬甲。'],
   // 19. 逆星盟（rj-nixing）
-  ['rj-liuji-zhenmo-gong', '六極真魔功', 'force', 'rj-nixing', '六極魔輪', '魔氣逆行', '逆星盟六道極聖鎮派心法《六極真魔功》，逆行六道魔氣、狠辣霸道。'],
-  ['rj-tuotian-mogong', '托天魔功', 'unarmed', 'rj-nixing', '托天魔勁', '魔體搬山', '逆星盟魔道體修《托天魔功》，以魔氣鍛體、力可托天，肉身堅逾精鋼。'],
-  ['rj-jieti-huaxing-shu', '解體化形術', 'spells', 'rj-nixing', '解體秘咒', '化形遁爆', '逆星盟禁忌法術《解體化形術》，以血元解體爆發十倍魔威，亦可化形逃生。'],
+  ['rj-liuji-zhenmo-gong', '六極真魔功', 'force', 'rj-nixing', '六極化身', '六極魔火', '逆星盟六道極聖所修魔界六極始祖本命神通《六極真魔功》，可顯六極化身與六極魔火，狠辣霸道。'],
+  ['rj-tuotian-mogong', '托天魔功', 'unarmed', 'rj-nixing', '托天魔相', '血焰魔掌', '逆星盟六道極聖／血焰古魔所傳煉體神通《托天魔功》，顯化托天魔相與血焰魔掌，力可托天。'],
+  ['rj-jieti-huaxing-shu', '解體化形術', 'spells', 'rj-nixing', '解體秘咒', '天魔解體', '逆星盟禁忌法術《解體化形術》，以血元解體爆發十倍魔威，亦可化形逃生。'],
   // 20. 妙音門（rj-miaoyin）
   ['rj-miaoyin-qingxin-jue', '妙音清心訣', 'force', 'rj-miaoyin', '清心琴音', '音波護體', '妙音門妙音清心訣，以琴音洗滌心神、音波凝成護體靈障。'],
   ['rj-miaoyin-tianmei-jue', '妙音天魅訣', 'spells', 'rj-miaoyin', '天魅幻音', '魅音波刃', '妙音門妙音天魅訣，音波化刃、以樂入道，擾亂敵手神識於無形。'],
   ['rj-tianyin-shehun-qu', '天音攝魂曲', 'spells', 'rj-miaoyin', '天音震魂', '攝魂餘音', '妙音門鎮派音律法術《天音攝魂曲》，曲聲入耳便攝敵神魂，防不勝防。'],
   // 21. 極陰島（rj-jiyin）——天都屍實體歸入 deploy 三槽系統
-  ['rj-xuanyin-jing', '玄陰經', 'force', 'rj-jiyin', '玄陰聚氣', '陰脈養煞', '極陰島鎮派寶典《玄陰經》，採地底極陰之氣淬骨凝元，威震亂星海魔道。'],
+  ['rj-xuanyin-jing', '玄陰經', 'force', 'rj-jiyin', '玄陰魔火', '陰魔斬', '極陰島與玄骨上人一脈至陰寶典《玄陰經》，採地底極陰之氣淬骨凝元，兼修玄陰魔火與陰魔斬。'],
   ['rj-tiandu-shihuo', '天都屍火', 'spells', 'rj-jiyin', '天都陰火', '屍火焚魂', '極陰島秘傳法術《天都屍火》，以極陰死氣催動慘綠鬼火，專灼修士神魂與護罩。'],
   ['rj-lihun-shu', '離魂術', 'spells', 'rj-jiyin', '陰風離魂', '攝魄奪神', '極陰島陰毒法術《離魂術》，強震對手魂魄使其暫時失神。'],
   // 22. 裂風妖島（rj-liefeng）
@@ -102,8 +101,7 @@ const ART_SPECS = [
   ['rj-tiansha-zhenmo-gong', '天剎真魔功', 'force', 'rj-yinluo', '天剎魔元', '煞血凝體', '陰羅宗鎮派魔典《天剎真魔功》，聚天地煞氣入魔元，威震大晉魔道。'],
   ['rj-xueluo-zhao', '血羅罩', 'spells', 'rj-yinluo', '血羅成罩', '血光反震', '陰羅宗護身法術《血羅罩》，展開厚重血色光罩，硬抗法寶猛擊。'],
   ['rj-huajie-dafa', '化劫大法', 'spells', 'rj-yinluo', '化劫轉傷', '劫氣消弭', '陰羅宗保命秘術《化劫大法》，將部分致命攻勢化散於陰煞之中。'],
-  // 24. 大衍宗（rj-dayan）
-  ['rj-dayan-jue', '大衍訣', 'force', 'rj-dayan', '大衍神識', '衍算天機', '大衍神宗大衍訣，以神識推演天機、分化千念，為傀儡與陣法之學的根本。'],
+  // 24. 大衍宗（rj-dayan）——《大衍決》已與靈界大衍神宗統一為 dayan-jue
   ['rj-jingshen-ci', '驚神刺', 'spells', 'rj-dayan', '神識化刺', '驚神穿魂', '大衍宗神識攻擊秘術《驚神刺》，將強大念力凝成無形利刺直擊敵方識海。'],
   ['rj-wugui-suoshen-dafa', '五鬼鎖神大法', 'spells', 'rj-dayan', '五鬼纏識', '鎖神困魂', '大衍宗鎮派神識陣法《五鬼鎖神大法》，驅陰念鎖住敵手神識，令其難以御寶。'],
   // 25. 大晉天魔宗（rj-dajin-tianmo）
@@ -116,16 +114,38 @@ const ART_SPECS = [
   ['rj-xuanbing-ningsha-jue', '玄冰凝煞訣', 'spells', 'rj-xiaoji', '冰煞凝霜', '千里封寒', '小極宮高階法術《玄冰凝煞訣》，凝結極北冰煞冰封敵手經脈與法寶。'],
 ];
 
-function actionsFor(name, m1, m2) {
+function actionsFor(name, moves, cat) {
+  const [m1, m2, m3] = moves;
+  const tail = m3 || m2;
+  if (cat === 'sword') {
+    return [
+      `$N手中$w一振，催動「${name}」的「${m1}」，一道劍光直取$n的$l。`,
+      `$N身形一轉，$w斜掠而出，「${name}」的「${m2}」連綿罩向$n的$l。`,
+      `$N低喝一聲，$w帶著「${name}」的「${tail}」之勢，寒芒削向$n的$l。`,
+    ];
+  }
   return [
     `$N催動「${name}」，一式「${m1}」直取$n的$l。`,
     `$N身形一轉，「${name}」的「${m2}」後發先至，重重落向$n的$l。`,
-    `$N低喝一聲，「${name}」的「${m2}」之勢鋪天蓋地，罩向$n的$l。`,
+    `$N低喝一聲，「${name}」的「${tail}」之勢鋪天蓋地，罩向$n的$l。`,
   ];
 }
 
 function buildArt(id, name, cat, owner, m1, m2, desc) {
   const kind = cat === 'force' ? 'force' : 'art';
+  const isWeapon = ['sword', 'blade', 'whip', 'staff'].includes(cat);
+  const wHint = isWeapon ? '手中$w催動' : '催動';
+  const moves = id === 'qingyuan-jianjue' ? ['護體劍盾', '劍影分光術', '青元劍芒'] : [m1, m2];
+  const performs = id === 'qingyuan-jianjue'
+    ? {
+      [`${id}-1`]: { name: moves[0], kind: 'damage', mult: 1.95, cost: 35, minLevel: 20, msg: `{HIY}$N${wHint}「${name}」，「${moves[0]}」凝盾護身並震出劍氣反擊$n的$l！{NOR}` },
+      [`${id}-2`]: { name: moves[1], kind: 'multi', hits: 3, cost: 60, minLevel: 50, msg: `{HIY}$N${wHint}「${name}」，絕招「${moves[1]}」一化三、三化九，劍影連綿斬向$n的$l！{NOR}` },
+      [`${id}-3`]: { name: moves[2], kind: 'damage', mult: 2.9, cost: 90, minLevel: 80, msg: `{HIY}$N周身青元靈光大盛，「${name}」的絕招「${moves[2]}」凝成丈許青芒，破空斬向$n的$l！{NOR}` },
+    }
+    : {
+      [`${id}-1`]: { name: m1, kind: 'damage', mult: kind === 'force' ? 1.6 : 1.85, cost: 20, minLevel: 1, msg: `{HIY}$N${wHint}「${name}」，「${m1}」破空而出，直取$n的$l！{NOR}` },
+      [`${id}-2`]: { name: m2, kind: 'aoe', mult: 1.5, cost: 40, minLevel: 60, msg: `{HIY}$N周身靈光大盛，「${name}」的「${m2}」如狂潮般捲向四周，$n被逼得連退數步！{NOR}` },
+    };
   return [id, {
     id, name,
     type: 'special',
@@ -137,22 +157,35 @@ function buildArt(id, name, cat, owner, m1, m2, desc) {
     breakthrough: 8,
     dazuo: kind === 'force' ? 1.25 : 1.15,
     desc,
-    actions: actionsFor(name, m1, m2),
+    actions: actionsFor(name, moves, cat),
     parryMsgs: [`$n周身靈光一閃，以「${name}」的護體真氣化去這一擊。`],
-    performs: {
-      [`${id}-1`]: { name: m1, kind: 'damage', mult: kind === 'force' ? 1.6 : 1.85, cost: 20, minLevel: 1, msg: `{HIY}$N催動「${name}」，「${m1}」破空而出，直取$n的$l！{NOR}` },
-      [`${id}-2`]: { name: m2, kind: 'aoe', mult: 1.5, cost: 40, minLevel: 60, msg: `{HIY}$N周身靈光大盛，「${name}」的「${m2}」如狂潮般捲向四周，$n被逼得連退數步！{NOR}` },
-    },
+    ...(cat === 'dodge' ? {
+      dodgeMsgs: [
+        `$n身形一晃，施展「${name}」的「${m1}」，輕巧避開了$N這一擊。`,
+        `$n足尖輕點，化作「${name}」的「${m2}」虛影，令$N招式落空。`,
+      ],
+    } : {}),
+    performs,
   }];
 }
 
-export const RENJIE_ARTS = Object.freeze(Object.fromEntries(
-  ART_SPECS.map(([id, name, cat, owner, m1, m2, desc]) => buildArt(id, name, cat, owner, m1, m2, desc)),
-));
+// 人界與靈界同源統一的兩門核心傳承（黃楓谷青元劍訣、大衍宗大衍決）：
+// 執行期以 lingjie-arts 定義為主並共用同一技能 ID，人界索引表保留歸屬映射供師門與模擬修士使用。
+const UNIFIED_INHERITED_SPECS = [
+  ['qingyuan-jianjue', '青元劍訣', 'sword', 'rj-huangfeng', '護體劍盾', '劍影分光術', '黃楓谷與靈界青元宮同源劍訣：四層凝護體劍盾、六層施劍影分光術、高深處斬出青元劍芒。'],
+  ['dayan-jue', '大衍決', 'force', 'rj-dayan', '寄神術', '神念化劍', '大衍神君所創分魂神識秘法，核心戰技為分魂寄神術與神念化劍壓制敵魂，並為千竹傀儡御神之基。'],
+];
+
+export const RENJIE_ARTS = Object.freeze(Object.fromEntries([
+  ...ART_SPECS.map(([id, name, cat, owner, m1, m2, desc]) => buildArt(id, name, cat, owner, m1, m2, desc)),
+  ...UNIFIED_INHERITED_SPECS.map(([id, name, cat, owner, m1, m2, desc]) => buildArt(id, name, cat, owner, m1, m2, desc)),
+]));
 export const RENJIE_ART_IDS = Object.freeze(Object.keys(RENJIE_ARTS));
-export const RENJIE_ART_MOVES = Object.freeze(Object.fromEntries(
-  ART_SPECS.map(([id, , , , m1, m2]) => [id, Object.freeze([m1, m2])]),
-));
+export const RENJIE_ART_MOVES = Object.freeze(Object.fromEntries([
+  ...ART_SPECS.map(([id, , , , m1, m2]) => [id, Object.freeze([m1, m2])]),
+  ['qingyuan-jianjue', Object.freeze(['護體劍盾', '劍影分光術', '青元劍芒'])],
+  ['dayan-jue', Object.freeze(['寄神術', '神念化劍'])],
+]));
 
 // 26 派人界師承功法配表：每派 1 鎮派內功（force）＋1 入門武學＋1 鎮派絕學。
 export const RENJIE_SECT_FORCE = Object.freeze({
@@ -179,7 +212,7 @@ export const RENJIE_SECT_FORCE = Object.freeze({
   'rj-jiyin': 'rj-xuanyin-jing',
   'rj-liefeng': 'rj-liefeng-yaodian',
   'rj-yinluo': 'rj-tiansha-zhenmo-gong',
-  'rj-dayan': 'rj-dayan-jue',
+  'rj-dayan': 'dayan-jue',
   'rj-dajin-tianmo': 'rj-datianmo-gong',
   'rj-xiaoji': 'rj-xiaoji-bingxin-jue',
 });
@@ -215,7 +248,7 @@ export const RENJIE_SECT_ENTRY = Object.freeze({
 
 export const RENJIE_SECT_ULTIMATE = Object.freeze({
   'rj-qixuan': 'rj-zhayan-jianfa',
-  'rj-huangfeng': 'rj-qingyuan-jianjue',
+  'rj-huangfeng': 'qingyuan-jianjue',
   'rj-yanyue': 'rj-lunhui-shenguang',
   'rj-lingshou': 'rj-kuangbao-zhi-shu',
   'rj-fujia': 'rj-fenxue-jinshu',
@@ -263,6 +296,9 @@ export const RENJIE_ART_OWNERS = Object.freeze(RENJIE_ART_IDS.reduce((m, id) => 
 //   - to: 新技能 ID（無損保留等級）
 //   - refund: 移除並退還對應潛能（移入 deploy 實體／法寶／異火／機緣事件系統）
 export const RENJIE_SKILL_MIGRATION = Object.freeze({
+  'rj-qingyuan-jianjue': { to: 'qingyuan-jianjue', note: '人界與靈界《青元劍訣》已合併統一' },
+  'rj-dayan-jue': { to: 'dayan-jue', note: '人界與靈界《大衍決》已合併統一' },
+  'luoyan-bu': { to: 'rj-luoyan-bu', note: '《羅煙步》已統一歸回七玄門傳承' },
   'rj-qixuan-tiequan': { to: 'rj-xiangjia-gong', note: '七玄鐵拳已正名為《象甲功》' },
   'rj-qingyuan-xinfa': { to: 'rj-zhenyang-jue', note: '黃楓谷內功已正名為《真陽訣》' },
   'rj-bixie-shenlei-jian': { refund: true, note: '辟邪神雷歸屬本命法寶系統，已退還潛能' },
@@ -342,7 +378,10 @@ export function renjieEnableForArts(artIds = []) {
 
 export function installRenjieArts(skillsObj) {
   if (!skillsObj || typeof skillsObj !== 'object') return;
-  for (const [id, def] of Object.entries(RENJIE_ARTS)) if (!skillsObj[id]) skillsObj[id] = def;
+  for (const [id, def] of Object.entries(RENJIE_ARTS)) {
+    if (!skillsObj[id]) skillsObj[id] = def;
+    else if (def.renjieOwner && !skillsObj[id].renjieOwner) skillsObj[id].renjieOwner = def.renjieOwner;
+  }
 }
 
 export default RENJIE_ARTS;
