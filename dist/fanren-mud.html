@@ -88337,7 +88337,7 @@ __require("web/local-fanren.js");
       : null;
     return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.questTarget ? ' quest-target' : ''}${hasPortal ? ' has-portal' : ''}`, 'data-id': id, 'data-teleport': hasPortal ? '1' : null },
       sv('title', null, tip),
-      ...(skin ? [skin.tile(sv, r, x, y, { cur, faint, n })] : [
+      ...(skin ? [skin.tile(sv, r, x, y, { cur, faint, n, dz: zOf(r) - M.viewZ })] : [
         sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
         cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
         sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }),
@@ -88346,8 +88346,9 @@ __require("web/local-fanren.js");
   }
 
   function stairMark(x, y, up) {
-    const cx = x + RS / 2 + 5;
-    const cy = up ? y - RS / 2 + 2 : y + RS / 2 - 2;
+    const half = skin ? skin.rim : RS / 2;
+    const cx = x + half + 5;
+    const cy = up ? y - half + 2 : y + half - 2;
     const a = 4;
     return sv('polygon', { class: 'm-stair', points: pts(up
       ? [[cx, cy - a], [cx - a, cy + a * 0.8], [cx + a, cy + a * 0.8]]
@@ -88360,10 +88361,11 @@ __require("web/local-fanren.js");
     const len = Math.hypot(v[0], v[1]);
     const ux = v[0] / len;
     const uy = v[1] / len;
-    const ex = x + ux * (RS / 2 + 12);
-    const ey = y + uy * (RS / 2 + 12);
+    const half = skin ? skin.rim : RS / 2;
+    const ex = x + ux * (half + 12);
+    const ey = y + uy * (half + 12);
     return sv('g', { class: 'm-arrow' },
-      sv('line', { x1: x + ux * (RS / 2 + 3), y1: y + uy * (RS / 2 + 3), x2: ex, y2: ey }),
+      sv('line', { x1: x + ux * (half + 3), y1: y + uy * (half + 3), x2: ex, y2: ey }),
       sv('polygon', { points: pts([[ex + ux * 5, ey + uy * 5], [ex - uy * 3.5, ey + ux * 3.5], [ex + uy * 3.5, ey - ux * 3.5]]) }));
   }
 
