@@ -87967,7 +87967,7 @@ __require("web/local-fanren.js");
   const zOf = (r) => Number(r?.z) || 0;
   // 可替換的外觀（圖形版的斜角地圖）。只換畫法：點擊、導航、清單、朗讀與排版資料都不變。
   //   at(x, y, z) → 畫面座標；reach 同時顯示上下幾層；depth(x, y, z) 繪製順序
-  //   tile(sv, room, x, y, 狀態) 房間、link(sv, a, b, 種類) 連線；island(sv, box, 板塊, 狀態)、bridge(sv, a, b, 種類) 總覽
+  //   tile(sv, room, x, y, 狀態) 房間、badges(sv, x, y, [[字, 說明]]) 設施標記、link(sv, a, b, 種類) 連線；island(sv, box, 板塊, 狀態)、bridge(sv, a, b, 種類) 總覽
   let skin = null;
   const placeOf = (r) => {
     const [x, y, n] = M.pos.get(String(r.id));
@@ -88219,7 +88219,7 @@ __require("web/local-fanren.js");
       const ptxt = arr(r.portals).map((po) => `傳送陣→${po.name || po.to}（${po.zoneName || ''}）`).join('、') || '傳送陣';
       flags.push(['傳', ptxt]);
     }
-    const badges = faint ? null : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
+    const badges = faint ? null : skin ? skin.badges(sv, x, y, flags) : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
       sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
     const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
     const portalMark = hasPortal
