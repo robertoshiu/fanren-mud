@@ -5,6 +5,7 @@ import { swallow } from '../optional.js';
 import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
 import { REALMS, SECT_TOTAL_SLOTS } from '../realms.js';
+import { biomeOf } from './view.js';
 import { isInnerStock } from '../content/sanjie-economy.js';
 import { LINGJIE_FLOOR_NAMES, LINGJIE_OVERVIEW_LABELS } from '../content/lingjie-v22-geo.js';
 import { LINGJIE_BLOCKS } from '../content/lingjie-sects.js';
@@ -689,7 +690,11 @@ export default {
       // M-06：依原作方位排格，並給「前往」用的入口房（優先安全房或傳送房）。
       const c = b.center || b.coords || [0, 0];
       const gate = list.find((r) => r.has?.('safe') && (r.portals || []).length) || list.find((r) => r.has?.('safe')) || list[0];
-      blocks.push({ id: z.id, index: index++, name: b.name, short, levels: b.levels, roomCount: list.length, bounds, box, center: [Number(c[0]) || 0, Number(c[1]) || 0], entry: gate.name });
+      // 板塊主要地貌：房數最多的一種
+      const tally = {};
+      for (const r of list) { const k = biomeOf(r.id)?.[0]; if (k) tally[k] = (tally[k] || 0) + 1; }
+      const biome = Object.keys(tally).sort((m, n) => tally[n] - tally[m] || (m < n ? -1 : 1))[0] || null;
+      blocks.push({ id: z.id, index: index++, name: b.name, short, biome, levels: b.levels, roomCount: list.length, bounds, box, center: [Number(c[0]) || 0, Number(c[1]) || 0], entry: gate.name });
       const us = rankScale(list.map((r) => Number(r.x)));
       const vs = rankScale(list.map((r) => Number(r.y)));
       for (const r of list) rooms.push({ id: r.id, zone: r.id.split('/')[0], name: r.name, x: r.x, y: r.y, z: r.z || 0, u: us.get(Number(r.x)), v: vs.get(Number(r.y)) });
@@ -894,6 +899,7 @@ export default {
         // danger：會主動攻擊的敵人最高等級（客戶端拿去和玩家實力比，畫紅框或橘框）
         return {
           id, name: r.name, x: q.x, y: q.y, z: q.z, exits: { ...r.exits },
+          ...(explicitMap ? { biome: biomeOf(id)?.[0] || null } : {}),
           ...(explicitMap ? {
             portals: (r.portals || []).map((po) => {
               const to = w.room(po.to);

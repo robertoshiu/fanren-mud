@@ -157,6 +157,7 @@ actions 與對應指令（客戶端照這張表組指令）：
 - `layout`／`box` 是預設 3 欄；client 可依畫面寬度改欄數。
 - `pocket` 是獨立的虛線區塊，不算在 `blocks` 裡。
 - `center` 是原作方位（北為 +y），client 依此排格；格子大小與欄數由 client 依地圖區實際尺寸決定，字級固定不靠縮放。
+- `blocks[].biome` 與房間的 `biome` 是地貌（見 `core/content/biome-types.js`），供圖形版上色。
 - `entry` 是「前往」用的房名（送 `travel <entry>`，走不到時由 travel 說明原因）。
 - 「查看該區地圖」送隱藏指令 `ui map <zoneId>`，回一份該區的 `map` 資料並帶 `preview: true`；`ui map` 回到目前所在區。
 
@@ -199,7 +200,7 @@ actions 與對應指令（客戶端照這張表組指令）：
 
 ## 擴充客戶端
 
-`window.FANREN_CLIENT`：`onData(fn)`、`append(node)`、`fill(text)`、`addTab({ id, label, render })`、`mount(el)`、`send`、`act`、`openTab`、`h`。分頁資料由世界的 `world.extraPanels[id](player)` 提供。
+`window.FANREN_CLIENT`：`onData(fn)`、`append(node)`、`fill(text)`、`addTab({ id, label, render })`、`mapSkin(skin)`（替換地圖畫法，`null` 還原平面圖；介面見 `web/client.js`「圖形地圖」）、`mount(el)`、`send`、`act`、`openTab`、`h`。分頁資料由世界的 `world.extraPanels[id](player)` 提供。
 
 單機版的名稱、存檔命名空間與世界入口由 `web/edition.js` 決定；其他版本在載入 `local-fanren.js` 之前呼叫 `setEdition` 即可共用同一套存檔、備份與分頁鎖。
 

@@ -667,6 +667,14 @@
       input.focus();
     },
     print, toBottom, nearBottom,
+    // 地圖外觀：null 為原本的平面圖；介面見下方「圖形地圖」的 skin
+    mapSkin(s) {
+      skin = s;
+      M.fitPending = true;
+      if (!M.data) return;
+      mapRender();
+      mapFit();
+    },
   };
 
   function setConn(on, text) {
@@ -1957,6 +1965,14 @@
   const DIR_ORDER = Object.keys(DIR_CN);
   const M = { data: null, zone: null, byId: new Map(), pos: new Map(), floors: [0], viewZ: 0, cx: 0, cy: 0, scale: 1, w: 300, h: 260, fitPending: false, asked: null, listOn: store.get('maplist') === '1', floorNames: {}, layout: '', overview: false, overviewData: null, ovKey: '', ovSel: null };
   const zOf = (r) => Number(r?.z) || 0;
+  // 可替換的外觀（圖形版的斜角地圖）。只換畫法：點擊、導航、清單、朗讀與排版資料都不變。
+  //   at(x, y, z) → 畫面座標；reach 同時顯示上下幾層；depth(x, y, z) 繪製順序
+  //   tile(sv, room, x, y, 狀態) 房間、link(sv, a, b, 種類) 連線；island(sv, box, 板塊, 狀態)、bridge(sv, a, b, 種類) 總覽
+  let skin = null;
+  const placeOf = (r) => {
+    const [x, y, n] = M.pos.get(String(r.id));
+    return skin ? [...skin.at(x, y, zOf(r)), n] : [x, y, n];
+  };
   const floorName = (z) => M.floorNames?.[String(z)] || (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
   const shortName = (s) => {
     const a = [...String(s ?? '')];
@@ -2013,7 +2029,7 @@
     let b = null;
     for (const r of M.byId.values()) {
       if (zOf(r) !== z) continue;
-      const [x, y] = M.pos.get(String(r.id));
+      const [x, y] = placeOf(r);
       if (!b) b = { x0: x, y0: y, x1: x, y1: y };
       else {
         b.x0 = Math.min(b.x0, x);
@@ -2062,8 +2078,8 @@
   // 置中在目前位置；不在地圖上就置中在這一層的中間
   function mapCenter() {
     if (M.overview && M.overviewData) return ovCenter();
-    const p = M.pos.get(S.roomId);
     const cur = M.byId.get(S.roomId);
+    const p = cur && placeOf(cur);
     // 隨身空間只有幾間房：置中整層，才看得到全部
     if (p && zOf(cur) === M.viewZ && !M.data?.pocket) {
       M.cx = p[0];
@@ -2211,9 +2227,11 @@
       : null;
     return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.questTarget ? ' quest-target' : ''}${hasPortal ? ' has-portal' : ''}`, 'data-id': id, 'data-teleport': hasPortal ? '1' : null },
       sv('title', null, tip),
-      sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
-      cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
-      sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }),
+      ...(skin ? [skin.tile(sv, r, x, y, { cur, faint, n })] : [
+        sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
+        cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
+        sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }),
+      ]),
       badges, portalMark);
   }
 
@@ -2227,7 +2245,8 @@
   }
 
   // 跨區出口：往外的短箭頭
-  function arrowMark(x, y, v) {
+  function arrowMark(x, y, dir) {
+    const v = skin ? skin.at(dir[0], dir[1], 0) : dir;
     const len = Math.hypot(v[0], v[1]);
     const ux = v[0] / len;
     const uy = v[1] / len;
@@ -2271,14 +2290,14 @@
     for (const l of arr(ov.links)) {
       const a = mid(l.a);
       const b = mid(l.b);
-      if (a && b) root.append(sv('line', { class: `ov-link${l.walk ? ' walk' : ' portal'}`, x1: a[0], y1: a[1], x2: b[0], y2: b[1] }));
+      if (a && b) root.append(skin ? skin.bridge(sv, a, b, l) : sv('line', { class: `ov-link${l.walk ? ' walk' : ' portal'}`, x1: a[0], y1: a[1], x2: b[0], y2: b[1] }));
     }
     for (const b of arr(ov.blocks)) {
       const box = g.boxes.get(b.id);
       const cur = b.id === M.zone;
       const lines = ovWrap(b.short || b.name, box.w);
       const top = 15 + lines.length * 14;
-      const dots = box.h - top > 22 ? arr(ov.rooms).filter((r) => r.zone === b.id).map((r) => {
+      const dots = !skin && box.h - top > 22 ? arr(ov.rooms).filter((r) => r.zone === b.id).map((r) => {
         const here = String(r.id) === S.roomId;
         return sv('circle', {
           class: `ov-dot${cur ? ' cur' : ''}${here ? ' here' : ''}`,
@@ -2290,7 +2309,7 @@
         'aria-label': `${b.name}（${b.levels}・${b.roomCount} 房）${cur ? '，你在這裡' : ''}`,
       },
         sv('title', null, `${b.name}（${b.levels}・${b.roomCount} 房）`),
-        sv('rect', { class: `ov-block ov-k${b.index % 8}${cur ? ' cur' : ''}${M.ovSel === b.id ? ' sel' : ''}`, x: box.x, y: box.y, width: box.w, height: box.h, rx: 8 }),
+        skin ? skin.island(sv, box, b, { cur, sel: M.ovSel === b.id, top }) : sv('rect', { class: `ov-block ov-k${b.index % 8}${cur ? ' cur' : ''}${M.ovSel === b.id ? ' sel' : ''}`, x: box.x, y: box.y, width: box.w, height: box.h, rx: 8 }),
         dots,
         lines.map((text, i) => sv('text', { class: `ov-block-name${cur ? ' cur' : ''}`, x: box.x + 5, y: box.y + 15 + i * 14 }, text)),
         sv('text', { class: 'ov-block-sub', x: box.x + 5, y: box.y + 15 + lines.length * 14 }, box.w >= 100 ? `${b.levels}・${b.roomCount}房` : b.levels)));
@@ -2378,12 +2397,15 @@
     const seen = new Set();
     let curNode = null;
     let curLabel = null;
-    for (const r of M.byId.values()) {
+    // 斜角時由遠到近畫，近的蓋住遠的
+    const order = [...M.byId.values()];
+    if (skin) { const k = (r) => { const [x, y] = M.pos.get(String(r.id)); return skin.depth(x, y, zOf(r)); }; order.sort((a, b) => k(a) - k(b)); }
+    for (const r of order) {
       const id = String(r.id);
-      const [x, y, n] = M.pos.get(id);
+      const [x, y, n] = placeOf(r);
       // 其他樓層淡淡地畫，不畫連線
       if (zOf(r) !== z) {
-        gOther.append(roomNode(r, x, y, n, true));
+        if (!skin || Math.abs(zOf(r) - z) <= skin.reach) gOther.append(roomNode(r, x, y, n, true));
         continue;
       }
       const marks = new Set();
@@ -2395,13 +2417,14 @@
           const key = id < to ? `${id}\n${to}` : `${to}\n${id}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          const [x2, y2] = M.pos.get(to);
-          gLinks.append(sv('line', { class: v ? 'm-link' : 'm-link dash', x1: x, y1: y, x2, y2 }));
+          const [x2, y2] = placeOf(t);
+          gLinks.append(skin ? skin.link(sv, [x, y], [x2, y2], v ? 'walk' : 'dash') : sv('line', { class: v ? 'm-link' : 'm-link dash', x1: x, y1: y, x2, y2 }));
         } else if (dir === 'up' || dir === 'down' || t) {
           // 上下樓：小三角
           const up = dir === 'up' || (dir !== 'down' && zOf(t) > z);
           if (marks.has(up)) continue;
           marks.add(up);
+          if (skin && t && Math.abs(zOf(t) - z) <= skin.reach) { const [x2, y2] = placeOf(t); gLinks.append(skin.link(sv, [x, y], [x2, y2], 'stair')); }
           gMarks.append(stairMark(x, y, up));
         } else if (v) gMarks.append(arrowMark(x, y, v));
         else if (!marks.has('door')) {
@@ -2410,7 +2433,7 @@
         }
       }
       const node = roomNode(r, x, y, n, false);
-      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + 3 }, shortName(r.name));
+      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + (skin ? skin.labelGap : 3) }, shortName(r.name));
       if (id === S.roomId) {
         curNode = node;
         curLabel = label;
