@@ -78,19 +78,22 @@
   const empty = (text) => h('p', { class: 'empty' }, text);
 
   // 靠空白或框線對齊的行（表格、小地圖）用等寬字；其餘敘事用書卷體
-  const TABULAR = /[^\s　] {2,}[^\s]|[\u2500-\u259F]|^[\s\-=+|*_.#]+$/;
+  const TABULAR = /[^\s　] {2,}[^\s]|[\u2500-\u259F]|^[\s\-=+|*_.#]+$|^\s*\[[^\]]*\]\s*$|^ {6,}\S/;
   const ROOM_TITLE = /^\{HIC\}([^{}]+)\{NOR\}(.*?) - $/;
 
   // {HIR}紅字{NOR}、{LINK=look boar|npc}野豬{/LINK} → HTML
   function markup(text) {
     let html = '';
     let color = ''; // 顏色可以跨行
+    // 一則訊息裡有好幾行表格時整則用等寬字，免得一行一種字體
+    const tabular = (l) => TABULAR.test(l.replace(STRIP, '').trimEnd());
+    const table = String(text).split('\n').filter(tabular).length >= 3;
     String(text).split('\n').forEach((raw, i) => {
       if (i) html += '\n';
       if (!raw) return;
       const title = raw.match(ROOM_TITLE);
       const line = title ? `${title[1]}{NOR}${title[2]}` : raw;
-      const cls = title ? 'rt' : TABULAR.test(line.replace(STRIP, '').trimStart()) ? 'mono' : '';
+      const cls = title ? 'rt' : table || tabular(line) ? 'mono' : '';
       if (cls) html += `<span class="${cls}">`;
       if (color) html += `<span class="c-${color}">`;
       let inLink = false;

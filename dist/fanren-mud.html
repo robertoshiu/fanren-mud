@@ -134,7 +134,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 .foe { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #1a1220; border-bottom: 1px solid #4a2030; font-size: 13px; }
 .foe-name { color: #ff9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 .foe-name .warn { color: var(--gold); }
-.foe-bar { flex: 1; height: 10px; background: #0d1322; border: 1px solid #3a2030; border-radius: 5px; overflow: hidden; }
+.foe-bar { flex: 1; height: 10px; background: #0f1716; border: 1px solid #3a2030; border-radius: 5px; overflow: hidden; }
 .foe-fill { background: linear-gradient(90deg, #7a1e1e, #ff5c5c); }
 .foe-pct { font-family: var(--mono); color: var(--ink); min-width: 3.5em; text-align: right; }
 
@@ -531,7 +531,7 @@ body.sr .map-hint { display: none; }
 .sub-title { margin: 10px 0 4px; font-size: 13px; color: var(--gold); }
 .guide-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--gold2); background: #1e2e2b; color: var(--gold); font-weight: 700; cursor: pointer; line-height: 1; padding: 0; }
 .guide-pop { margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--gold2); border-radius: 8px; background: #111b19; color: var(--ink); font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; }
-.fabao-card, .partner-card, .puppet-card { border: 1px solid var(--line); border-radius: 8px; background: #0d1629; padding: 8px; margin-bottom: 6px; list-style: none; }
+.fabao-card, .partner-card, .puppet-card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 8px; margin-bottom: 6px; list-style: none; }
 .partner-card.compact { padding: 5px 8px; margin-bottom: 4px; }
 .card-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .btn-group { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -86375,19 +86375,22 @@ __require("web/local-fanren.js");
   const empty = (text) => h('p', { class: 'empty' }, text);
 
   // 靠空白或框線對齊的行（表格、小地圖）用等寬字；其餘敘事用書卷體
-  const TABULAR = /[^\s　] {2,}[^\s]|[\u2500-\u259F]|^[\s\-=+|*_.#]+$/;
+  const TABULAR = /[^\s　] {2,}[^\s]|[\u2500-\u259F]|^[\s\-=+|*_.#]+$|^\s*\[[^\]]*\]\s*$|^ {6,}\S/;
   const ROOM_TITLE = /^\{HIC\}([^{}]+)\{NOR\}(.*?) - $/;
 
   // {HIR}紅字{NOR}、{LINK=look boar|npc}野豬{/LINK} → HTML
   function markup(text) {
     let html = '';
     let color = ''; // 顏色可以跨行
+    // 一則訊息裡有好幾行表格時整則用等寬字，免得一行一種字體
+    const tabular = (l) => TABULAR.test(l.replace(STRIP, '').trimEnd());
+    const table = String(text).split('\n').filter(tabular).length >= 3;
     String(text).split('\n').forEach((raw, i) => {
       if (i) html += '\n';
       if (!raw) return;
       const title = raw.match(ROOM_TITLE);
       const line = title ? `${title[1]}{NOR}${title[2]}` : raw;
-      const cls = title ? 'rt' : TABULAR.test(line.replace(STRIP, '').trimStart()) ? 'mono' : '';
+      const cls = title ? 'rt' : table || tabular(line) ? 'mono' : '';
       if (cls) html += `<span class="${cls}">`;
       if (color) html += `<span class="c-${color}">`;
       let inLink = false;
