@@ -1,5 +1,6 @@
 // 標準指令：觀察、移動、物品、裝備、飲食、跟隨。
 
+import { ITEM_CATS, catKey, isPrecious, itemCat, itemSummary, UNDO_MS } from '../content/item-cats.js';
 import { Item, Living, Player } from '../entity.js';
 import { findIn, findItem, findLiving } from '../parser.js';
 import { DIR_ALIASES, cnum, link } from '../text.js';
@@ -27,6 +28,25 @@ function takeAll(me, from, w) {
   }
   me.room().broadcast(`${me.name}從${from === me.room() ? '地上' : from.name + '裡'}撿起了一些東西。\n`, me);
   for (const it of taken) w.d.quest?.onGet(me, it);
+}
+
+// 全部丟棄（可限一類）。指定法寶或信物時視為明確要丟，只保留裝備中、鎖定與任務物品。
+function dropAll(me, w, word) {
+  const cat = word ? catKey(word) : null;
+  if (word && !cat) return me.tell(`沒有「${word}」這個分類。分類有：${ITEM_CATS.map(([, label]) => label).join('、')}。\n`);
+  const pool = me.inv.filter((o) => o instanceof Item && !o.equipped && (!cat || itemCat(w, o) === cat));
+  const asked = cat === 'treasure' || cat === 'token';
+  const go = pool.filter((o) => !o.locked && !o.has('quest') && (asked || !isPrecious(w, o)));
+  const kept = pool.length - go.length;
+  const note = kept ? `另有 ${kept} 件已鎖定或貴重的東西沒有丟。` : '';
+  if (!go.length) return me.tell(`你身上沒有可丟下的東西。${note}\n`);
+  const room = me.room();
+  for (const it of go) it.moveTo(room);
+  me.bagUndo = { kind: 'drop', items: go, room, until: Date.now() + UNDO_MS };
+  const text = `丟下了 ${go.length} 件：${itemSummary(go)}。`;
+  me.tell(`你${text}${note}（一分鐘內可用 {LINK=undo|dir}復原{/LINK} 撿回）\n`);
+  room.broadcast(`${me.name}${text}\n`, me);
+  w.d.ui?.push(me, 'inv');
 }
 
 export default [
@@ -119,13 +139,15 @@ export default [
     },
   },
   {
-    name: 'drop', aliases: ['丟'], usage: 'drop 〈物品〉|all',
-    help: '丟下身上的東西。任務物品不能丟。',
-    fn(me, arg) {
+    name: 'drop', aliases: ['丟'], usage: 'drop 〈物品〉|all [分類]',
+    help: '丟下身上的東西。任務物品不能丟。drop all 會保留裝備中、已鎖定的物品，以及法寶、信物與稀有以上的東西；drop all 材料 只丟那一類。一分鐘內可用 undo 復原。',
+    fn(me, arg, w) {
+      const m = String(arg || '').trim().match(/^(?:all|全部)(?:\s+(\S+))?$/i);
+      if (m) return dropAll(me, w, m[1]);
       if (!arg) return me.tell('你要丟什麼？\n');
       const room = me.room();
-      const list = arg === 'all' ? me.inv.filter((o) => o instanceof Item && !o.equipped && !o.locked) : [findIn(me.inv, arg, (o) => o instanceof Item)];
-      if (!list[0]) return me.tell(arg === 'all' ? '你身上沒有可丟下的東西。\n' : '你身上沒有這樣東西。\n');
+      const list = [findIn(me.inv, arg, (o) => o instanceof Item)];
+      if (!list[0]) return me.tell('你身上沒有這樣東西。\n');
       for (const it of list) {
         if (it.has('quest')) {
           me.tell(`${it.name}很重要，你捨不得丟。\n`);

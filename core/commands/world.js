@@ -1,5 +1,6 @@
 // 世界系統指令：任務、商店錢莊當鋪、法提瑪、MH、國家、社交。
 
+import { itemSummary, UNDO_MS } from '../content/item-cats.js';
 import { isInnerStock } from '../content/sanjie-economy.js';
 import { Item, Npc } from '../entity.js';
 import { findIn, findLiving } from '../parser.js';
@@ -13,9 +14,7 @@ function shopkeeper(me) {
   return me.room().livings().find((l) => l instanceof Npc && l.shop && l.unconscious <= 0) || null;
 }
 
-function sellRatio(w, it) {
-  return w?.pureLingjie && (it?.type === 'book' || it?.book) ? 0.6 : 0.4;
-}
+const sellRatio = (w, it) => w.d.service.sellRatio(it);
 
 export default [
   {
@@ -108,6 +107,56 @@ export default [
       me.gold += total;
       const n = batch.length;
       me.tell(`你把${n > 1 ? `${n}${it.unit || '個'}` : ''}${it.name}賣給${s.name}，得到 ${total} ${w.pureLingjie ? '靈石' : '星團幣'}。\n`);
+      w.d.ui?.push(me, 'inv');
+    },
+  },
+  {
+    name: 'sellmany', aliases: ['批量賣出'], usage: 'sellmany 〈物品〉 〈數量〉, …', help: '一次賣出多種東西，用逗號分隔，例如 sellmany 獸皮 5, 鐵刀 2。一分鐘內在原地可用 undo 買回。',
+    fn(me, arg, w) {
+      const S = w.d.service;
+      const taken = new Set();
+      const sold = [];
+      let total = 0;
+      let buyer = null;
+      for (const part of String(arg || '').split(/[,，]/).slice(0, 300)) {
+        const m = part.trim().match(/^(.+?)(?:\s+(\d+))?$/);
+        if (!m) continue;
+        const first = findIn(me.inv, m[1], (o) => o instanceof Item && !o.equipped && !o.locked && !taken.has(o));
+        if (!first) continue;
+        const plain = (o) => !(o.quality && o.quality !== 'common') && !o.plus;
+        const same = plain(first) ? me.inv.filter((o) => o !== first && o instanceof Item && o.protoId === first.protoId && !o.equipped && !o.locked && !taken.has(o) && plain(o)) : [];
+        for (const o of [first, ...same].slice(0, Math.max(1, Number(m[2]) || 1))) {
+          const s = o.has('quest') ? null : S.buyerFor(me, o);
+          const price = s ? Math.floor(o.value * sellRatio(w, o)) : 0;
+          if (price <= 0) continue;
+          buyer ||= s;
+          taken.add(o);
+          sold.push(o);
+          total += price;
+        }
+      }
+      if (!sold.length) return me.tell('沒有賣出任何東西：可能不在身上、已鎖定，或這裡不收。\n');
+      for (const o of sold) o.moveTo(null);
+      me.gold += total;
+      me.bagUndo = { kind: 'sell', items: sold, gold: total, room: me.room(), until: Date.now() + UNDO_MS };
+      me.tell(`你把${itemSummary(sold)}賣給${buyer.name}，共 ${sold.length} 件，得到 ${total} ${w.pureLingjie ? '靈石' : '星團幣'}。（一分鐘內可用 {LINK=undo|dir}復原{/LINK} 買回）\n`);
+      w.d.ui?.push(me, 'inv');
+    },
+  },
+  {
+    name: 'undo', aliases: ['復原'], free: true, usage: 'undo', help: '復原上一次的全部丟棄或批量賣出（一分鐘內、還在原地）。',
+    fn(me, arg, w) {
+      const u = me.bagUndo;
+      if (!u || Date.now() > u.until) return me.tell('沒有可以復原的動作（全部丟棄或批量賣出後一分鐘內有效）。\n');
+      if (me.room() !== u.room) return me.tell('你得回到原本的地方才能復原。\n');
+      const cur = w.pureLingjie ? '靈石' : '星團幣';
+      if (u.kind === 'sell' && me.gold < u.gold) return me.tell(`買回需要 ${u.gold} ${cur}，你身上不夠。\n`);
+      me.bagUndo = null;
+      // 丟在地上的可能已被撿走，只收回還在的
+      const back = u.kind === 'sell' ? u.items : u.items.filter((o) => u.room.inv.includes(o));
+      for (const o of back) o.moveTo(me);
+      if (u.kind === 'sell') me.gold -= u.gold;
+      me.tell(u.kind === 'sell' ? `你付了 ${u.gold} ${cur}，買回 ${back.length} 件東西。\n` : `你撿回了 ${back.length} 件東西${back.length < u.items.length ? '，其餘已經不在了' : ''}。\n`);
       w.d.ui?.push(me, 'inv');
     },
   },

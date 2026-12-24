@@ -14,16 +14,20 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%0A%20%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%2296%22%20fill%3D%22%230b0f1a%22%2F%3E%0A%20%20%3Cellipse%20cx%3D%22256%22%20cy%3D%22268%22%20rx%3D%22200%22%20ry%3D%2270%22%20fill%3D%22none%22%20stroke%3D%22%237fd1ff%22%20stroke-width%3D%2214%22%20stroke-opacity%3D%220.55%22%20transform%3D%22rotate(-18%20256%20268)%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M256%2092%20L296%20212%20L422%20212%20L320%20286%20L358%20408%20L256%20334%20L154%20408%20L192%20286%20L90%20212%20L216%20212%20Z%22%20fill%3D%22%23e6c36a%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%22420%22%20cy%3D%22132%22%20r%3D%2214%22%20fill%3D%22%23ffffff%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2298%22%20cy%3D%22372%22%20r%3D%229%22%20fill%3D%22%237fd1ff%22%2F%3E%0A%3C%2Fsvg%3E" type="image/svg+xml">
 <style>
 :root {
-  --bg: #0b0f1a;
-  --bg2: #111829;
-  --panel: #151d31;
-  --line: #26314d;
-  --ink: #c9d1e0;
-  --dim: #7a86a3;
-  --gold: #e6c36a;
-  --gold2: #a8873a;
-  --accent: #7fd1ff;
+  /* 墨夜鎏金：墨綠底、宣紙白字；鎏金只用在「你」與主要動作 */
+  --bg: #0d1413;
+  --bg2: #141e1c;
+  --panel: #182322;
+  --line: #2b3a37;
+  --ink: #e8e4d6;
+  --dim: #94a19a;
+  --gold: #dcb768;
+  --gold2: #9c8145;
+  --accent: #7fc4ac;
+  --danger: #e2796c;
+  --ok: #8cc79a;
   --fs: 15px;
+  --serif: "Noto Serif TC", "Songti TC", "Source Han Serif TC", "PMingLiU", serif;
   --mono: "Sarasa Mono TC", "Noto Sans Mono CJK TC", "Microsoft JhengHei Mono", "MingLiU", "Consolas", monospace;
   --sans: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
   color-scheme: dark;
@@ -35,7 +39,7 @@ body {
   height: var(--app-h, 100dvh);
   display: flex; flex-direction: column; overflow: hidden;
   background:
-    radial-gradient(1200px 600px at 80% -10%, rgba(127, 209, 255, 0.08), transparent 60%),
+    radial-gradient(1200px 600px at 80% -10%, rgba(144, 203, 183, 0.08), transparent 60%),
     radial-gradient(900px 500px at -10% 110%, rgba(230, 195, 106, 0.07), transparent 60%),
     var(--bg);
 }
@@ -47,10 +51,10 @@ body {
   padding: 10px 18px; padding-top: max(10px, env(safe-area-inset-top));
   padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right));
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(21, 29, 49, 0.95), rgba(11, 15, 26, 0.95));
+  background: linear-gradient(180deg, rgba(29, 41, 39, 0.95), rgba(15, 22, 21, 0.95));
 }
 .brand { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
-.brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3em; color: var(--gold); font-weight: 600; }
+.brand h1 { margin: 0; font-family: var(--serif); font-size: 20px; letter-spacing: 0.18em; color: var(--gold); font-weight: 600; }
 .brand .mark { color: var(--gold); text-shadow: 0 0 12px rgba(230, 195, 106, 0.8); }
 .brand .sub { color: var(--dim); font-size: 12px; letter-spacing: 0.1em; }
 .tools { display: flex; align-items: center; gap: 6px; }
@@ -69,7 +73,7 @@ body {
 .console { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 .out {
   flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  padding: 14px 18px; font-family: var(--mono); font-size: var(--fs); line-height: 1.55;
+  padding: 18px clamp(16px, 3vw, 40px); font-family: var(--serif); font-size: calc(var(--fs) * 1.12); line-height: 1.85;
   white-space: pre-wrap; overflow-wrap: anywhere;
   /* 新輸出只影響輸出區本身的排版與繪製 */
   contain: content;
@@ -77,7 +81,11 @@ body {
 /* 輸出分成約 80 行一頁；較舊的頁面捲到畫面外就不排版也不繪製（Safari 18、Chrome 85 以上，舊版瀏覽器照常顯示） */
 .out .page { contain-intrinsic-size: auto 1800px; }
 .out .page.old { content-visibility: auto; }
-.out .echo { color: var(--dim); }
+.out .echo { color: var(--dim); font-family: var(--mono); font-size: var(--fs); }
+.out .mono { font-family: var(--mono); font-size: var(--fs); line-height: 1.55; }
+.out .rt { font-size: 1.5em; font-weight: 600; letter-spacing: 0.06em; line-height: 2.1; color: var(--ink); }
+body.face-mono .out, body.face-mono .out .rt { font-family: var(--mono); font-size: var(--fs); line-height: 1.55; letter-spacing: 0; }
+body.face-mono .out .rt { color: var(--accent); }
 .out::-webkit-scrollbar { width: 10px; }
 .out::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; }
 .out a.cmd {
@@ -118,7 +126,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 
 /* 手機頂部的迷你狀態條 */
 .mini { display: none; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--bg2); }
-.mini-bar { position: relative; flex: 1; height: 16px; background: #0d1322; border: 1px solid #1d2741; border-radius: 4px; overflow: hidden; }
+.mini-bar { position: relative; flex: 1; height: 16px; background: #131c1a; border: 1px solid #273734; border-radius: 4px; overflow: hidden; }
 .mini-bar .fill { position: absolute; inset: 0 auto 0 0; }
 .mini-bar span { position: relative; display: block; font-size: 11px; line-height: 14px; text-align: center; color: #fff; text-shadow: 0 1px 2px #000; }
 
@@ -126,7 +134,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 .foe { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #1a1220; border-bottom: 1px solid #4a2030; font-size: 13px; }
 .foe-name { color: #ff9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 .foe-name .warn { color: var(--gold); }
-.foe-bar { flex: 1; height: 10px; background: #0d1322; border: 1px solid #3a2030; border-radius: 5px; overflow: hidden; }
+.foe-bar { flex: 1; height: 10px; background: #0f1716; border: 1px solid #3a2030; border-radius: 5px; overflow: hidden; }
 .foe-fill { background: linear-gradient(90deg, #7a1e1e, #ff5c5c); }
 .foe-pct { font-family: var(--mono); color: var(--ink); min-width: 3.5em; text-align: right; }
 
@@ -179,14 +187,14 @@ button:disabled { opacity: 0.28; cursor: default; }
 }
 
 /* 側欄 */
-.side { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 12px; background: rgba(17, 24, 41, 0.6); }
+.side { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 12px; background: rgba(24, 34, 32, 0.6); }
 .grip { display: none; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .who-name { color: var(--gold); font-size: 16px; letter-spacing: 0.1em; }
 .who-realm { color: var(--dim); font-size: 12px; margin-top: 2px; }
 .stat { display: grid; grid-template-columns: 34px minmax(0, 1fr) 78px; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
 .stat label { color: var(--dim); }
-.track { height: 8px; background: #0d1322; border-radius: 4px; overflow: hidden; border: 1px solid #1d2741; }
+.track { height: 8px; background: #131c1a; border-radius: 4px; overflow: hidden; border: 1px solid #273734; }
 .fill {
   display: block; height: 100%; width: 100%;
   /* 用 transform 縮放而不是改 width：只需要合成，平板上不會每格重新排版 */
@@ -219,18 +227,18 @@ button:disabled { opacity: 0.28; cursor: default; }
 /* 面板分頁：分頁列黏在側欄頂端，捲動時不會跑掉 */
 .side-head {
   position: sticky; top: 0; z-index: 3; margin: 0 -12px; padding: 8px 12px 6px;
-  background: #111829; border-bottom: 1px solid var(--line); box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.7);
+  background: #182220; border-bottom: 1px solid var(--line); box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.7);
 }
 .tabbar { display: flex; gap: 6px; align-items: stretch; }
 .tabs { flex: 1; display: flex; gap: 4px; }
 .tab { flex: 1 1 0; position: relative; padding: 6px 2px; font-size: 13px; white-space: nowrap; color: var(--dim); }
-.tab[aria-selected="true"] { color: var(--gold); border-color: var(--gold2); background: #1d2742; box-shadow: inset 0 -2px 0 var(--gold); }
+.tab[aria-selected="true"] { color: var(--gold); border-color: var(--gold2); background: #273834; box-shadow: inset 0 -2px 0 var(--gold); }
 .tab.ping::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); }
 .tab-status, .tab-close { display: none; }
 .tab-close { flex: none; width: 42px; padding: 0; color: var(--dim); }
 .side-feed {
   margin-top: 6px; padding: 6px 8px; font-family: var(--mono); font-size: 12px; line-height: 1.45; color: var(--ink);
-  white-space: pre-line; overflow-wrap: anywhere; background: #0b1120; border: 1px solid var(--line); border-left: 3px solid var(--gold2); border-radius: 6px;
+  white-space: pre-line; overflow-wrap: anywhere; background: #111a18; border: 1px solid var(--line); border-left: 3px solid var(--gold2); border-radius: 6px;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 
@@ -255,7 +263,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 .row-req.bad { color: #ff6b6b; font-weight: 600; }
 .count { font-size: 12px; color: var(--dim); font-family: var(--mono); }
 .tag { display: inline-block; padding: 0 5px; font-size: 11px; line-height: 17px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); white-space: nowrap; }
-.tag.slot { color: var(--accent); border-color: #2b4a66; }
+.tag.slot { color: var(--accent); border-color: #3b5650; }
 .tag.on { color: var(--gold); border-color: var(--gold2); }
 .tag.warn { color: #ff9a9a; border-color: #5a2630; }
 .tag.quest { color: #f79ae8; border-color: #5a2a55; }
@@ -265,7 +273,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 .tag.k-story { color: #8fb4ff; border-color: #2b3f6e; }
 .btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .btns button { flex: 1 1 auto; }
-button.primary { color: var(--gold); border-color: var(--gold2); background: #1d2742; }
+button.primary { color: var(--gold); border-color: var(--gold2); background: #273834; }
 button.wide { width: 100%; padding: 9px 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
@@ -292,12 +300,12 @@ button.wide { width: 100%; padding: 9px 10px; }
 .qguide-row { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.55; }
 .qguide-k { flex: 0 0 auto; color: var(--gold); font-weight: 700; white-space: nowrap; }
 .qguide-v { flex: 1 1 auto; color: var(--ink); overflow-wrap: anywhere; }
-.qguide-command .qguide-v { font-family: var(--mono); color: #c8f7ff; }
-.qguide-prerequisite .qguide-v { color: #d7dceb; }
+.qguide-command .qguide-v { font-family: var(--mono); color: #e8edda; }
+.qguide-prerequisite .qguide-v { color: #e3e4de; }
 .next p { margin: 0; font-size: 13px; line-height: 1.6; }
 .sect-search {
   width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 8px;
-  border: 1px solid var(--line); background: #0d1322; color: var(--ink); font-size: 13px;
+  border: 1px solid var(--line); background: #131c1a; color: var(--ink); font-size: 13px;
 }
 .sect-search:focus { outline: none; border-color: var(--gold2); }
 .sect-masters { display: flex; flex-direction: column; gap: 5px; }
@@ -313,14 +321,14 @@ button.wide { width: 100%; padding: 9px 10px; }
 .map-tools { display: flex; gap: 4px; margin-left: auto; }
 .map-tools button { flex: none; min-width: 34px; padding: 4px 8px; white-space: nowrap; }
 .map-tools button[aria-pressed="true"] { color: var(--gold); border-color: var(--gold2); }
-.map-wrap { position: relative; height: clamp(220px, 40vh, 420px); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 50%, #111a30, #090d18 80%); }
+.map-wrap { position: relative; height: clamp(220px, 40vh, 420px); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 50%, #1a2725, #0d1413 80%); }
 .map-svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .map-svg:active { cursor: grabbing; }
 .map-empty { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 13px; pointer-events: none; }
-.m-link { stroke: #3f5d8a; stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.m-link { stroke: #54756f; stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .m-link.dash { stroke-dasharray: 4 3; }
 .m-room { cursor: pointer; }
-.m-room .box { fill: #1d2a48; stroke: #7fd1ff; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.m-room .box { fill: #293c38; stroke: #90cbb7; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
 .m-room .hit { fill: transparent; }
 .m-room.cur .box { fill: var(--gold); stroke: #fff3c4; }
 /* 危險區域：紅框（遠超過你的實力）、橘框（比你強一些）；可休息的地方是綠框 */
@@ -333,7 +341,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 /* v131：含 room.portals 的傳送點房（2D 地圖 teleport 標記與菱形陣眼） */
 .m-room.has-portal .box { stroke-dasharray: 3 2; }
 .m-portal-mark { fill: #0d1b2e; stroke: #7fd1ff; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.m-badges text { font-family: var(--sans); font-size: 5.5px; font-weight: 700; fill: #d9ecff; paint-order: stroke; stroke: #08101d; stroke-width: 1.2px; stroke-linejoin: round; }
+.m-badges text { font-family: var(--sans); font-size: 5.5px; font-weight: 700; fill: #eff3e5; paint-order: stroke; stroke: #0e1715; stroke-width: 1.2px; stroke-linejoin: round; }
 .m-ring { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0.55; vector-effect: non-scaling-stroke; }
 .m-marks { pointer-events: none; }
 .m-stair { fill: var(--accent); }
@@ -342,7 +350,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 .m-labels { pointer-events: none; }
 .m-labels text {
   display: none; font-family: var(--sans); font-size: var(--lf, 11px); fill: var(--ink); text-anchor: middle; dominant-baseline: hanging;
-  paint-order: stroke; stroke: #090d18; stroke-width: calc(var(--lf, 11px) * 0.3); stroke-linejoin: round;
+  paint-order: stroke; stroke: #0d1413; stroke-width: calc(var(--lf, 11px) * 0.3); stroke-linejoin: round;
 }
 .map-svg.zoomed .m-labels text, .map-svg.named .m-labels text, .m-labels text.cur { display: inline; }
 .m-labels text.cur { fill: var(--gold); }
@@ -362,7 +370,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 /* 點選人物或物品時的動作選單 */
 .pop {
   position: fixed; z-index: 30; display: flex; flex-wrap: wrap; gap: 6px; max-width: min(320px, calc(100vw - 16px));
-  padding: 10px; background: #1a2440; border: 1px solid var(--gold2); border-radius: 12px;
+  padding: 10px; background: #243632; border: 1px solid var(--gold2); border-radius: 12px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 .pop .pop-title { flex-basis: 100%; font-size: 12px; color: var(--dim); margin-bottom: 2px; }
@@ -375,7 +383,7 @@ button.wide { width: 100%; padding: 9px 10px; }
 .c-YEL { color: #c9a227; } .c-HIY { color: #ffd866; }
 .c-BLU { color: #5b7fd6; } .c-HIB { color: #8fb4ff; }
 .c-MAG { color: #b36ad1; } .c-HIM { color: #f79ae8; }
-.c-CYN { color: #35a7b8; } .c-HIC { color: #8fe3ff; }
+.c-CYN { color: #6fb39d; } .c-HIC { color: #a5dcc8; }
 .c-WHT { color: #c8ccd4; } .c-HIW { color: #ffffff; font-weight: 600; }
 
 /* 觸控裝置：按鈕加大、顯示快捷列 */
@@ -418,13 +426,13 @@ button.wide { width: 100%; padding: 9px 10px; }
     position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: 78%;
     padding: 0 12px max(12px, env(safe-area-inset-bottom)); gap: 10px;
     border-top: 1px solid var(--gold2); border-radius: 16px 16px 0 0;
-    background: #0f1628; box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
+    background: #16211f; box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
     transform: translateY(105%); transition: transform 0.25s ease; visibility: hidden;
   }
   .side.open { transform: none; visibility: visible; }
   /* 手機上分頁列放在最上面，內容在下 */
   .grip { order: -3; display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 8px auto 0; flex: none; }
-  .side-head { order: -2; background: #0f1628; padding-top: 6px; }
+  .side-head { order: -2; background: #16211f; padding-top: 6px; }
   .tab-close { display: block; }
   .side button { min-height: 42px; }
   .map-tools button { min-width: 42px; }
@@ -450,7 +458,7 @@ body.sr .map-hint { display: none; }
 .portal-btns button.risky { border-color: #f59e0b; color: #fbbf5a; }
 
 /* v2.2 三界總覽圖；v141 緊湊格子排版（固定字級，座標單位即 SVG 單位）。 */
-.ov-block { fill: #5579a8; fill-opacity: 0.10; stroke: #49678e; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ov-block { fill: #6c918a; fill-opacity: 0.10; stroke: #5c7b75; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ov-block.cur { fill-opacity: 0.22; stroke: var(--gold); stroke-width: 2; }
 .ov-block.sel:not(.cur) { stroke: var(--accent); stroke-width: 2; fill-opacity: 0.2; }
 .ov-block.ov-k0 { fill: #62b6ff; stroke: #4e8ec2; } .ov-block.ov-k1 { fill: #e6c36a; stroke: #b39a53; }
@@ -458,21 +466,21 @@ body.sr .map-hint { display: none; }
 .ov-block.ov-k4 { fill: #ef7d7d; stroke: #b85858; } .ov-block.ov-k5 { fill: #72d7cf; stroke: #4c9e98; }
 .ov-block.ov-k6 { fill: #f0a35e; stroke: #b87843; } .ov-block.ov-k7 { fill: #d38cf2; stroke: #995eb5; }
 .ov-hit { cursor: pointer; }
-.ov-dot { fill: #7b91b4; opacity: 0.6; }
+.ov-dot { fill: #9ca18e; opacity: 0.6; }
 .ov-dot.cur { fill: #fff0c2; opacity: 0.95; }
 .ov-dot.here { fill: var(--gold); stroke: #fff3c4; stroke-width: 2; opacity: 1; }
 .ov-pocket { fill: #d38cf2; fill-opacity: 0.08; stroke: #b387d1; stroke-width: 1.5; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; }
 .ov-pocket.cur { stroke: var(--gold); fill-opacity: 0.16; }
-.ov-pk-link { stroke: #8d7bb0; stroke-width: 1.5; }
-.ov-pk-room { fill: #cfc3ee; }
+.ov-pk-link { stroke: #9a9f8c; stroke-width: 1.5; }
+.ov-pk-room { fill: #90cbb7; }
 .ov-pk-room.cur { fill: var(--gold); stroke: #fff3c4; stroke-width: 2; }
-.ov-map text { pointer-events: none; font-family: var(--sans); paint-order: stroke; stroke: #090d18; stroke-width: 3px; stroke-linejoin: round; }
+.ov-map text { pointer-events: none; font-family: var(--sans); paint-order: stroke; stroke: #0d1413; stroke-width: 3px; stroke-linejoin: round; }
 .ov-block-name { fill: var(--ink); font-size: 12px; font-weight: 700; }
 .ov-block-name.cur { fill: var(--gold); }
 .ov-block-sub { fill: var(--dim); font-size: 11px; }
 .ov-pk-label { fill: var(--ink); font-size: 11px; text-anchor: middle; }
 /* M-06：步行邊界實線、傳送連線虛線；鍵盤焦點外框。 */
-.ov-link { stroke: #8fa6c9; stroke-opacity: 0.32; stroke-width: 1.5; }
+.ov-link { stroke: #b1b6a2; stroke-opacity: 0.32; stroke-width: 1.5; }
 .ov-link.portal { stroke-dasharray: 4 4; stroke-opacity: 0.18; }
 .ov-hit:focus { outline: none; }
 .ov-hit:focus-visible .ov-block, .ov-hit:focus-visible .ov-pocket { stroke: #fff3c4; stroke-width: 2.5; }
@@ -485,15 +493,15 @@ body.sr .map-hint { display: none; }
 .shop-req { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
 
 /* v2.2 保留帳號的角色重置對話框（原生 dialog；僅單機純靈界 UI 使用）。 */
-.reset-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 0; border: 1px solid var(--gold2); border-radius: 14px; background: #111a2d; color: var(--ink); box-shadow: 0 20px 70px rgba(0, 0, 0, 0.65); }
-.reset-dialog::backdrop { background: rgba(3, 7, 16, 0.72); backdrop-filter: blur(2px); }
+.reset-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 0; border: 1px solid var(--gold2); border-radius: 14px; background: #192523; color: var(--ink); box-shadow: 0 20px 70px rgba(0, 0, 0, 0.65); }
+.reset-dialog::backdrop { background: rgba(7, 12, 11, 0.72); backdrop-filter: blur(2px); }
 .reset-dialog form { display: flex; flex-direction: column; gap: 11px; padding: 18px; }
 .reset-dialog h2 { margin: 0; color: var(--gold); font-size: 18px; letter-spacing: 0.08em; }
 .reset-dialog p { margin: 0; line-height: 1.65; font-size: 14px; }
-.reset-account-line { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #0c1425; }
+.reset-account-line { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #131e1c; }
 .reset-account-line strong { color: var(--accent); }
 .reset-field { display: flex; flex-direction: column; gap: 5px; color: var(--dim); font-size: 13px; }
-.reset-field select { width: 100%; min-height: 38px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: #0d1629; font: inherit; }
+.reset-field select { width: 100%; min-height: 38px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: #15211f; font: inherit; }
 .reset-note { color: var(--dim); font-size: 13px !important; }
 .reset-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .reset-actions button { flex: 1 1 150px; min-height: 38px; }
@@ -505,7 +513,7 @@ body.sr .map-hint { display: none; }
 .tabs { flex-wrap: wrap; }
 .tabs.tabs-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; width: 100%; }
 .tabs .tab { flex: 1 1 auto; min-width: 0; padding: 6px 4px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-.side-width-btn { flex: none; padding: 4px 6px; font-size: 11px; border-radius: 6px; border: 1px solid var(--gold2); background: #142038; color: var(--gold); cursor: pointer; white-space: nowrap; }
+.side-width-btn { flex: none; padding: 4px 6px; font-size: 11px; border-radius: 6px; border: 1px solid var(--gold2); background: #1e2e2b; color: var(--gold); cursor: pointer; white-space: nowrap; }
 .side-width-btn[aria-pressed="true"] { background: #2c2410; border-color: var(--gold); }
 .badge-lock { display: inline-block; margin-left: 4px; padding: 1px 4px; font-size: 10px; border-radius: 4px; background: rgba(240, 180, 41, 0.2); border: 1px solid rgba(240, 180, 41, 0.5); color: #ffe08a; }
 .badge-temper { display: inline-block; margin-left: 4px; padding: 1px 4px; font-size: 10px; border-radius: 4px; background: rgba(76, 217, 100, 0.16); border: 1px solid rgba(76, 217, 100, 0.45); color: #9effb0; }
@@ -515,24 +523,24 @@ body.sr .map-hint { display: none; }
   .side-width-btn { display: none; }
 }
 .companion-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.companion-btn { flex: 1 1 120px; padding: 5px 8px; border-radius: 6px; font-size: 12px; border: 1px solid var(--line); background: #0d1629; color: var(--ink); cursor: pointer; text-align: left; }
+.companion-btn { flex: 1 1 120px; padding: 5px 8px; border-radius: 6px; font-size: 12px; border: 1px solid var(--line); background: #15211f; color: var(--ink); cursor: pointer; text-align: left; }
 .companion-btn.is-puppet { border-color: #3a8fb7; color: #9be7ff; }
 .companion-btn.is-partner { border-color: #b4659f; color: #ffb8e6; }
 .subpanel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .subpanel-head .sec-title { margin: 0; }
 .sub-title { margin: 10px 0 4px; font-size: 13px; color: var(--gold); }
-.guide-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--gold2); background: #142038; color: var(--gold); font-weight: 700; cursor: pointer; line-height: 1; padding: 0; }
-.guide-pop { margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--gold2); border-radius: 8px; background: #0a1222; color: var(--ink); font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; }
-.fabao-card, .partner-card, .puppet-card { border: 1px solid var(--line); border-radius: 8px; background: #0d1629; padding: 8px; margin-bottom: 6px; list-style: none; }
+.guide-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--gold2); background: #1e2e2b; color: var(--gold); font-weight: 700; cursor: pointer; line-height: 1; padding: 0; }
+.guide-pop { margin: 6px 0 8px; padding: 8px 10px; border: 1px solid var(--gold2); border-radius: 8px; background: #111b19; color: var(--ink); font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; }
+.fabao-card, .partner-card, .puppet-card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 8px; margin-bottom: 6px; list-style: none; }
 .partner-card.compact { padding: 5px 8px; margin-bottom: 4px; }
 .card-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .btn-group { display: flex; gap: 4px; flex-wrap: wrap; }
-.mini-btn { padding: 3px 8px; border-radius: 5px; border: 1px solid var(--line); background: #182540; color: var(--ink); font-size: 12px; cursor: pointer; }
-.mini-btn.on { border-color: var(--gold); color: var(--gold); background: #222d44; }
+.mini-btn { padding: 3px 8px; border-radius: 5px; border: 1px solid var(--line); background: #233531; color: var(--ink); font-size: 12px; cursor: pointer; }
+.mini-btn.on { border-color: var(--gold); color: var(--gold); background: #2b3b38; }
 .mini-btn.upgrade-badge { border-color: #f0b429; background: #4a3308; color: #ffe08a; font-weight: 700; }
-.mini-sel { flex: 1 1 110px; min-width: 0; padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line); background: #09101f; color: var(--ink); font-size: 12px; }
+.mini-sel { flex: 1 1 110px; min-width: 0; padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line); background: #0f1917; color: var(--ink); font-size: 12px; }
 .equip-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
-.mini-chip { padding: 2px 6px; border-radius: 4px; border: 1px solid #35507d; background: #111f38; color: #b9d7ff; font-size: 11px; cursor: pointer; }
+.mini-chip { padding: 2px 6px; border-radius: 4px; border: 1px solid #496963; background: #1c2d2a; color: #e2e8d0; font-size: 11px; cursor: pointer; }
 .slot-list { list-style: none; padding: 0; margin: 6px 0 0; }
 .slot-row { display: flex; align-items: center; justify-content: space-between; padding: 3px 0; border-top: 1px dashed rgba(255,255,255,0.08); font-size: 12px; }
 .puppet-hp { margin: 5px 0 3px; height: 8px; }
@@ -540,8 +548,8 @@ body.sr .map-hint { display: none; }
 
 
 /* A-01 單一分頁鎖與存檔失敗警示（需蓋過登入舞台） */
-.tablock { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(3, 7, 16, 0.86); }
-.tablock-card { max-width: 420px; padding: 20px; border: 1px solid var(--gold2); border-radius: 14px; background: #111a2d; color: var(--ink); line-height: 1.7; }
+.tablock { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(7, 12, 11, 0.86); }
+.tablock-card { max-width: 420px; padding: 20px; border: 1px solid var(--gold2); border-radius: 14px; background: #192523; color: var(--ink); line-height: 1.7; }
 .tablock-card h2 { margin: 0 0 8px; font-size: 18px; color: var(--gold); }
 .tablock-card button { margin-top: 8px; padding: 8px 16px; }
 .save-alert { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 2900; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; border: 1px solid #e5484d; border-radius: 10px; background: #3a1418; color: #ffd7d7; }
@@ -615,7 +623,7 @@ body.sr .map-hint { display: none; }
   .menu-btn { display: inline-block; min-width: 44px; min-height: 40px; font-size: 18px; }
   .tools-menu {
     display: none; position: absolute; z-index: 30; right: 8px; top: 100%; min-width: 180px; flex-direction: column; gap: 6px; padding: 8px;
-    background: #111a2d; border: 1px solid var(--gold2); border-radius: 10px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    background: #192523; border: 1px solid var(--gold2); border-radius: 10px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
   }
   .tools-menu.open { display: flex; }
   .tools .tools-menu button { min-height: 42px; white-space: nowrap; }
@@ -635,6 +643,50 @@ body.sr .map-hint { display: none; }
   .tabs .tab, .tabs.tabs-grid .tab { min-height: 42px; }
   .chips button, .chips .panel-btn, .prompt button, .map-tools button, .inv-tabs button, .card button, .btns button { min-height: 40px; min-width: 40px; }
 }
+
+/* ---------- 背包與販賣 ---------- */
+button.primary { background: var(--gold); border-color: var(--gold); color: #1d1606; font-weight: 600; }
+button.primary:disabled { background: none; color: var(--dim); border-color: var(--line); font-weight: 400; }
+button.danger { color: var(--danger); border-color: #6b3a35; }
+.inv-head { display: flex; flex-direction: column; gap: 8px; }
+.inv-head .money { font-size: 13px; } .inv-head .money b { font-size: 16px; }
+.inv-head .btns { display: flex; gap: 8px; justify-content: flex-end; } .inv-head .btns button { flex: 0 0 auto; padding: 5px 16px; }
+.inv-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin: 10px 0 4px; }
+.inv-cats button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 4px; font-size: 13px; line-height: 1.35; border-radius: 8px; min-height: 44px; }
+.inv-cats small { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.inv-cats button.on { color: var(--gold); border-color: var(--gold2); font-weight: 600; }
+.grp { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.grp .sec-title { margin: 0; font-family: var(--serif); }
+.grp-n { color: var(--dim); font-size: 12px; } .grp button { margin-left: auto; padding: 2px 10px; font-size: 13px; }
+.shop-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.shop-mode button { min-height: 40px; } .shop-mode button.on { color: var(--gold); border-color: var(--gold2); font-weight: 600; }
+.sell-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.list .sell-row { display: flex; flex-flow: row nowrap; align-items: center; gap: 8px; padding: 7px 10px; } .sell-row.off { opacity: 0.55; }
+.sell-row label { flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.sell-row input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--gold); }
+.sell-name { flex: 1; } .sell-name .name { font-size: 14px; margin-right: 6px; } .sell-name .row-sub { display: block; }
+.step { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; font-size: 13px; } .step span { min-width: 3em; text-align: center; }
+.step button { padding: 2px 10px; }
+.sell-sum { min-width: 4.4em; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+.sell-bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.sell-bar b { display: block; color: var(--gold); font-size: 18px; font-variant-numeric: tabular-nums; } .sell-bar button { min-height: 42px; padding: 6px 22px; }
+.bag-dialog h2 { font-family: var(--serif); } .bag-dlg-list { margin: 0; padding-left: 1.3em; max-height: 32vh; overflow: auto; line-height: 1.7; font-size: 14px; }
+.bag-dialog .btns { display: flex; justify-content: flex-end; gap: 8px; } .bag-dialog .btns button { min-height: 42px; padding: 6px 18px; }
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px); padding: 10px 14px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+.toast button { color: inherit; background: none; border-color: currentColor; padding: 3px 12px; }
+
+/* ---------- 平面地圖：地名寫在格子裡 ---------- */
+.m-room .m-name { font-family: var(--sans); font-size: 12.5px; fill: var(--ink); text-anchor: middle; pointer-events: none; }
+.m-room.cur .m-name { fill: #1d1606; font-weight: 700; }
+.m-room .box { fill: #1c2a28; stroke: #587a72; }
+.m-room.inn:not(.cur) .box { stroke: var(--ok); }
+.m-room.cur .box { fill: var(--gold); stroke: #f3e2b4; }
+.m-room:hover .box { stroke: var(--gold); }
+.card-badges circle { fill: #101917; stroke: var(--gold2); stroke-width: 1; }
+.m-badges.card-badges text { font-size: 9px; text-anchor: middle; fill: #ecd9a8; stroke: none; font-weight: 400; }
+.map-svg:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+body.map-big #tp-map { position: fixed; inset: var(--bar-h, 58px) 0 0 0; z-index: 40; margin: 0; padding: 12px 16px; background: var(--bg); display: flex; flex-direction: column; }
+body.map-big #tp-map .map-wrap { flex: 1 1 0; height: auto; min-height: 0; }
 
 </style>
 <style>
@@ -1642,7 +1694,7 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
             </div>
             <div class="identity-cta">
               <button type="button" class="btn btn-ascend" id="btn-ascend">踏入仙途・人界（L1）</button>
-              <p class="identity-hint">入界後 Canvas 收起，回到文字終端 #out／#cmd 直接輸入指令修仙。</p>
+              <p class="identity-hint">入界後可以點選畫面上的文字，也可以直接輸入指令。</p>
             </div>
           </div>
         </section>
@@ -1667,6 +1719,7 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
     <div class="tools-menu" id="tools-menu">
     <button type="button" id="font-down" aria-label="縮小字體">A−</button>
     <button type="button" id="font-up" aria-label="放大字體">A＋</button>
+    <button type="button" id="font-face">改用等寬字體</button>
     <button type="button" id="save-export" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出存檔</button>
     <button type="button" id="save-import" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入存檔</button>
     <button type="button" id="reset-account" hidden title="保留帳號、角色名與存檔槽，只將角色回復初始起點">重置角色回起點</button>
@@ -1834,14 +1887,15 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
           <button type="button" id="map-in" aria-label="放大地圖">＋</button>
           <button type="button" id="map-center" aria-label="回到目前位置"><span aria-hidden="true">◎</span></button>
           <button type="button" id="map-overview" hidden aria-pressed="false" title="切換板塊總覽圖">總覽</button>
+          <button type="button" id="map-big" aria-pressed="false">放大</button>
           <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
         </div>
       </div>
       <div class="map-wrap" id="map-wrap">
-        <svg id="map-svg" class="map-svg" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
+        <svg id="map-svg" class="map-svg" tabindex="0" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
         <p class="map-empty" id="map-empty">尚未取得地圖。</p>
       </div>
-      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息／侶 道侶。<br>總覽圖：點目前板塊回到地圖，點虛線框進出隨身空間。</p>
+      <p class="note map-hint" id="map-hint">兩指滑動或拖曳移動，捏合縮放；點一下看地點，點兩下走過去。<br>圖示：師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息／侶 道侶。<br>總覽圖：點目前板塊回到地圖，點虛線框進出隨身空間。</p>
       <div class="map-list" id="map-list" hidden></div>
     </section>
   </aside>
@@ -51765,9 +51819,11 @@ __exports.default = {
     const S = w.d.service;
     if (S && me.isPlayer) {
       const can = [];
-      if (S.canRestHere(room)) can.push(`${link('rest', 'rest', 'dir')} 休息${S.restCost(me) ? `（${S.restCost(me)} 靈石）` : '（免費）'}`);
-      if (S.jobAt(room)) can.push(`${link('work', 'work', 'dir')} 打工`);
-      if (room.has('water')) can.push(`${link('fill', 'fill', 'dir')} 裝水`);
+      if (S.canRestHere(room)) can.push(`${w.pureLingjie ? link('rest', '休息', 'dir') : `${link('rest', 'rest', 'dir')} 休息`}${S.restCost(me) ? `（${S.restCost(me)} 靈石）` : '（免費）'}`);
+      // 單機版直接顯示中文動作，點擊送出的仍是英文指令
+      const does = (cmd, label) => (w.pureLingjie ? link(cmd, label, 'dir') : `${link(cmd, cmd, 'dir')} ${label}`);
+      if (S.jobAt(room)) can.push(does('work', '打工'));
+      if (room.has('water')) can.push(does('fill', '裝水'));
       if (can.length) out += `    {CYN}這裡可以：${can.join('、')}{NOR}\n`;
       out += S.dangerNote(me, room);
     }
@@ -60603,6 +60659,7 @@ const { Item, Npc } = __require("core/entity.js");
 const { DIR_VEC } = __require("core/text.js");
 const { REALMS, SECT_TOTAL_SLOTS } = __require("core/realms.js");
 const { biomeOf } = __require("core/daemons/view.js");
+const { isPrecious, itemCat } = __require("core/content/item-cats.js");
 const { isInnerStock } = __require("core/content/sanjie-economy.js");
 const { LINGJIE_FLOOR_NAMES, LINGJIE_OVERVIEW_LABELS } = __require("core/content/lingjie-v22-geo.js");
 const { LINGJIE_BLOCKS } = __require("core/content/lingjie-sects.js");
@@ -60717,7 +60774,7 @@ __exports.default = {
     const groups = new Map();
     for (const it of p.inv) {
       if (!(it instanceof Item)) continue;
-      const special = it.equipped || (it.quality && it.quality !== 'common') || it.plus;
+      const special = it.equipped || it.locked || (it.quality && it.quality !== 'common') || it.plus;
       const k = special ? `u${it.uid}` : it.protoId || `u${it.uid}`;
       const g = groups.get(k);
       if (g) g.count++;
@@ -60747,6 +60804,9 @@ __exports.default = {
         name: it.name,
         quality: it.quality || 'common',
         type: it.type || 'misc',
+        cat: itemCat(w, it),
+        precious: isPrecious(w, it),
+        price: actions.includes('sell') || (it.locked && !it.equipped && !quest && w.d.service?.buyerFor(p, it)) ? Math.floor((it.value || 0) * w.d.service.sellRatio(it)) : null, // 這裡的收購單價；null 表示不收
         slot: it.equipped || (it.weapon ? 'weapon' : it.armor?.slot || null),
         equipped: !!it.equipped,
         locked: !!it.locked,
@@ -61238,7 +61298,11 @@ __exports.default = {
   shop(p) {
     const w = this.world;
     const s = p.room().livings().find((l) => l instanceof Npc && l.shop && l.unconscious <= 0);
-    if (!s) return null;
+    if (!s) {
+      // 只收東西、沒有貨架的掌櫃
+      const buyer = p.room().livings().find((l) => l instanceof Npc && (l.has('pawn') || l.has('bookshop')) && l.unconscious <= 0);
+      return buyer ? { keeper: buyer.name, items: [] } : null;
+    }
     const I = w.d.items;
     const items = s.shop.sells
       .map((ref) => {
@@ -62306,6 +62370,57 @@ Object.defineProperty(__exports, "LOOK_PROTOS", { enumerable: true, get: () => L
 Object.defineProperty(__exports, "LOOK_PARTNERS", { enumerable: true, get: () => LOOK_PARTNERS });
 Object.defineProperty(__exports, "lookOf", { enumerable: true, get: () => lookOf });
 };
+__defs["core/content/item-cats.js"] = function (__exports, __require) {
+// 背包分類：供背包、販賣與「全部丟棄」使用。type 只有兵器、防具、丹藥、書籍等大類，
+// 法寶、信物、材料都歸在 misc，所以再依欄位與名稱細分；都不符合的算材料。
+const ITEM_CATS = [['weapon', '兵器'], ['armor', '防具'], ['treasure', '法寶'], ['pill', '丹藥飲食'], ['mat', '材料'], ['book', '功法圖譜'], ['token', '信物令牌'], ['pet', '靈寵傀儡']];
+const UNDO_MS = 60000; // 批量丟棄、賣出後可復原的時間
+const LABEL = Object.fromEntries(ITEM_CATS);
+
+function classify(p) {
+  const n = p.name || '', t = p.type;
+  if (t === 'weapon') return 'weapon';
+  if (t === 'armor') return 'armor';
+  if (t === 'pill' || t === 'food' || t === 'drink') return 'pill';
+  if (t === 'petgear' || t === 'petsupply' || p.petEgg || p.puppetCore || /傀儡|傀核|傀心|卵$|煉屍胚|仙傀|蟲進階/.test(n)) return 'pet';
+  if (t === 'book' || p.puppetTome || p.tome || /秘笈|殘頁|圖譜|圖紙|玉簡|秘卷|^《|》|銀蝌文|總綱|真解|解禁篇|金闕玉書|丹方|陣圖/.test(n)) return 'book';
+  if (p.token || p.sect || /信物|令牌|令$|請柬|玉符$|聖印$|密函|劍符$|雷印$|血玉$|坐標|座標|密鑰|兵符/.test(n)) return 'token';
+  if (/丹$|仙釀|靈液|仙液|藥散|浴粉|問道香|仙元石/.test(n)) return 'pill';
+  if (p.treasure || p.mask || p.maskTier || /鼎|幡|尺$|瓶|葫蘆|神燈|真輪|魔印|環$|刃$|鏡|魔匣|神山|翅$|飛劍|仙器|道器|靴$|胚|碑|面具|法印|雷珠|炎?珠$|罩$|寰|劍（|仙陣盤|元合五極|血刀|丹爐|遺寶|幻月牌|儀$|玉佩|劍胚|輪迴盤|鎮魔鎖|劍陣/.test(n)) return 'treasure';
+  return 'mat';
+}
+
+const cache = new Map();
+function itemCat(w, it) {
+  const id = it.protoId;
+  if (!id) return classify(it);
+  if (!cache.has(id)) cache.set(id, classify(w.protos.get(id) || it));
+  return cache.get(id);
+}
+
+// 「材料」或 mat → mat；不認得回傳 null
+const catKey = (word) => (LABEL[word] ? word : ITEM_CATS.find(([, label]) => label === word)?.[0] || null);
+const catLabel = (key) => LABEL[key] || key;
+
+// 貴重物品：批量賣出與全部丟棄時略過，要一件一件處理
+const isPrecious = (w, it) => ['treasure', 'token'].includes(itemCat(w, it)) || it.quality === 'rare' || it.quality === 'legend';
+
+// 「鐵刀×3、獸皮×14」
+function itemSummary(list, max = 8) {
+  const n = new Map();
+  for (const it of list) n.set(it.name, (n.get(it.name) || 0) + 1);
+  const all = [...n].map(([name, c]) => (c > 1 ? `${name}×${c}` : name));
+  return all.length > max ? `${all.slice(0, max).join('、')}等 ${all.length} 種` : all.join('、');
+}
+
+Object.defineProperty(__exports, "ITEM_CATS", { enumerable: true, get: () => ITEM_CATS });
+Object.defineProperty(__exports, "UNDO_MS", { enumerable: true, get: () => UNDO_MS });
+Object.defineProperty(__exports, "itemCat", { enumerable: true, get: () => itemCat });
+Object.defineProperty(__exports, "catKey", { enumerable: true, get: () => catKey });
+Object.defineProperty(__exports, "catLabel", { enumerable: true, get: () => catLabel });
+Object.defineProperty(__exports, "isPrecious", { enumerable: true, get: () => isPrecious });
+Object.defineProperty(__exports, "itemSummary", { enumerable: true, get: () => itemSummary });
+};
 __defs["core/content/sanjie-economy.js"] = function (__exports, __require) {
 // E-01 定價：以「同級每小時擊殺靈石」B(L)＝2L×51 為基準，按類別定價；跨界同名商品同價。
 // 分階兵甲的價格在 sanjie-gear.js／lingjie-gear.js（E-03）。
@@ -62952,6 +63067,11 @@ __exports.default = {
 
   // ---------- 買賣：誰收這件東西 ----------
   // 當鋪什麼都收；藏經書商（bookshop）專門收購秘笈書冊；一般商店收自己有在賣的同類東西（武器鋪收武器、防具鋪收防具、藥舖收丹藥）
+  // 收購價比例：靈界功法、秘笈六成，其他四成
+  sellRatio(it) {
+    return this.world?.pureLingjie && (it?.type === 'book' || it?.book) ? 0.6 : 0.4;
+  },
+
   buyerFor(p, it) {
     const w = this.world;
     const here = p.room().livings().filter((l) => !l.isPlayer && l.unconscious <= 0);
@@ -69636,6 +69756,7 @@ __exports.default = [
 __defs["core/commands/std.js"] = function (__exports, __require) {
 // 標準指令：觀察、移動、物品、裝備、飲食、跟隨。
 
+const { ITEM_CATS, catKey, isPrecious, itemCat, itemSummary, UNDO_MS } = __require("core/content/item-cats.js");
 const { Item, Living, Player } = __require("core/entity.js");
 const { findIn, findItem, findLiving } = __require("core/parser.js");
 const { DIR_ALIASES, cnum, link } = __require("core/text.js");
@@ -69663,6 +69784,25 @@ function takeAll(me, from, w) {
   }
   me.room().broadcast(`${me.name}從${from === me.room() ? '地上' : from.name + '裡'}撿起了一些東西。\n`, me);
   for (const it of taken) w.d.quest?.onGet(me, it);
+}
+
+// 全部丟棄（可限一類）。指定法寶或信物時視為明確要丟，只保留裝備中、鎖定與任務物品。
+function dropAll(me, w, word) {
+  const cat = word ? catKey(word) : null;
+  if (word && !cat) return me.tell(`沒有「${word}」這個分類。分類有：${ITEM_CATS.map(([, label]) => label).join('、')}。\n`);
+  const pool = me.inv.filter((o) => o instanceof Item && !o.equipped && (!cat || itemCat(w, o) === cat));
+  const asked = cat === 'treasure' || cat === 'token';
+  const go = pool.filter((o) => !o.locked && !o.has('quest') && (asked || !isPrecious(w, o)));
+  const kept = pool.length - go.length;
+  const note = kept ? `另有 ${kept} 件已鎖定或貴重的東西沒有丟。` : '';
+  if (!go.length) return me.tell(`你身上沒有可丟下的東西。${note}\n`);
+  const room = me.room();
+  for (const it of go) it.moveTo(room);
+  me.bagUndo = { kind: 'drop', items: go, room, until: Date.now() + UNDO_MS };
+  const text = `丟下了 ${go.length} 件：${itemSummary(go)}。`;
+  me.tell(`你${text}${note}（一分鐘內可用 {LINK=undo|dir}復原{/LINK} 撿回）\n`);
+  room.broadcast(`${me.name}${text}\n`, me);
+  w.d.ui?.push(me, 'inv');
 }
 
 __exports.default = [
@@ -69755,13 +69895,15 @@ __exports.default = [
     },
   },
   {
-    name: 'drop', aliases: ['丟'], usage: 'drop 〈物品〉|all',
-    help: '丟下身上的東西。任務物品不能丟。',
-    fn(me, arg) {
+    name: 'drop', aliases: ['丟'], usage: 'drop 〈物品〉|all [分類]',
+    help: '丟下身上的東西。任務物品不能丟。drop all 會保留裝備中、已鎖定的物品，以及法寶、信物與稀有以上的東西；drop all 材料 只丟那一類。一分鐘內可用 undo 復原。',
+    fn(me, arg, w) {
+      const m = String(arg || '').trim().match(/^(?:all|全部)(?:\s+(\S+))?$/i);
+      if (m) return dropAll(me, w, m[1]);
       if (!arg) return me.tell('你要丟什麼？\n');
       const room = me.room();
-      const list = arg === 'all' ? me.inv.filter((o) => o instanceof Item && !o.equipped && !o.locked) : [findIn(me.inv, arg, (o) => o instanceof Item)];
-      if (!list[0]) return me.tell(arg === 'all' ? '你身上沒有可丟下的東西。\n' : '你身上沒有這樣東西。\n');
+      const list = [findIn(me.inv, arg, (o) => o instanceof Item)];
+      if (!list[0]) return me.tell('你身上沒有這樣東西。\n');
       for (const it of list) {
         if (it.has('quest')) {
           me.tell(`${it.name}很重要，你捨不得丟。\n`);
@@ -84909,6 +85051,7 @@ Object.defineProperty(__exports, "SIM_GEAR", { enumerable: true, get: () => SIM_
 __defs["core/commands/world.js"] = function (__exports, __require) {
 // 世界系統指令：任務、商店錢莊當鋪、舊識、舊靈械、國家、社交。
 
+const { itemSummary, UNDO_MS } = __require("core/content/item-cats.js");
 const { isInnerStock } = __require("core/content/sanjie-economy.js");
 const { Item, Npc } = __require("core/entity.js");
 const { findIn, findLiving } = __require("core/parser.js");
@@ -84922,9 +85065,7 @@ function shopkeeper(me) {
   return me.room().livings().find((l) => l instanceof Npc && l.shop && l.unconscious <= 0) || null;
 }
 
-function sellRatio(w, it) {
-  return w?.pureLingjie && (it?.type === 'book' || it?.book) ? 0.6 : 0.4;
-}
+const sellRatio = (w, it) => w.d.service.sellRatio(it);
 
 __exports.default = [
   {
@@ -85017,6 +85158,56 @@ __exports.default = [
       me.gold += total;
       const n = batch.length;
       me.tell(`你把${n > 1 ? `${n}${it.unit || '個'}` : ''}${it.name}賣給${s.name}，得到 ${total} ${w.pureLingjie ? '靈石' : '靈石'}。\n`);
+      w.d.ui?.push(me, 'inv');
+    },
+  },
+  {
+    name: 'sellmany', aliases: ['批量賣出'], usage: 'sellmany 〈物品〉 〈數量〉, …', help: '一次賣出多種東西，用逗號分隔，例如 sellmany 獸皮 5, 鐵刀 2。一分鐘內在原地可用 undo 買回。',
+    fn(me, arg, w) {
+      const S = w.d.service;
+      const taken = new Set();
+      const sold = [];
+      let total = 0;
+      let buyer = null;
+      for (const part of String(arg || '').split(/[,，]/).slice(0, 300)) {
+        const m = part.trim().match(/^(.+?)(?:\s+(\d+))?$/);
+        if (!m) continue;
+        const first = findIn(me.inv, m[1], (o) => o instanceof Item && !o.equipped && !o.locked && !taken.has(o));
+        if (!first) continue;
+        const plain = (o) => !(o.quality && o.quality !== 'common') && !o.plus;
+        const same = plain(first) ? me.inv.filter((o) => o !== first && o instanceof Item && o.protoId === first.protoId && !o.equipped && !o.locked && !taken.has(o) && plain(o)) : [];
+        for (const o of [first, ...same].slice(0, Math.max(1, Number(m[2]) || 1))) {
+          const s = o.has('quest') ? null : S.buyerFor(me, o);
+          const price = s ? Math.floor(o.value * sellRatio(w, o)) : 0;
+          if (price <= 0) continue;
+          buyer ||= s;
+          taken.add(o);
+          sold.push(o);
+          total += price;
+        }
+      }
+      if (!sold.length) return me.tell('沒有賣出任何東西：可能不在身上、已鎖定，或這裡不收。\n');
+      for (const o of sold) o.moveTo(null);
+      me.gold += total;
+      me.bagUndo = { kind: 'sell', items: sold, gold: total, room: me.room(), until: Date.now() + UNDO_MS };
+      me.tell(`你把${itemSummary(sold)}賣給${buyer.name}，共 ${sold.length} 件，得到 ${total} ${w.pureLingjie ? '靈石' : '靈石'}。（一分鐘內可用 {LINK=undo|dir}復原{/LINK} 買回）\n`);
+      w.d.ui?.push(me, 'inv');
+    },
+  },
+  {
+    name: 'undo', aliases: ['復原'], free: true, usage: 'undo', help: '復原上一次的全部丟棄或批量賣出（一分鐘內、還在原地）。',
+    fn(me, arg, w) {
+      const u = me.bagUndo;
+      if (!u || Date.now() > u.until) return me.tell('沒有可以復原的動作（全部丟棄或批量賣出後一分鐘內有效）。\n');
+      if (me.room() !== u.room) return me.tell('你得回到原本的地方才能復原。\n');
+      const cur = w.pureLingjie ? '靈石' : '靈石';
+      if (u.kind === 'sell' && me.gold < u.gold) return me.tell(`買回需要 ${u.gold} ${cur}，你身上不夠。\n`);
+      me.bagUndo = null;
+      // 丟在地上的可能已被撿走，只收回還在的
+      const back = u.kind === 'sell' ? u.items : u.items.filter((o) => u.room.inv.includes(o));
+      for (const o of back) o.moveTo(me);
+      if (u.kind === 'sell') me.gold -= u.gold;
+      me.tell(u.kind === 'sell' ? `你付了 ${u.gold} ${cur}，買回 ${back.length} 件東西。\n` : `你撿回了 ${back.length} 件東西${back.length < u.items.length ? '，其餘已經不在了' : ''}。\n`);
       w.d.ui?.push(me, 'inv');
     },
   },
@@ -86493,30 +86684,46 @@ __require("web/local-fanren.js");
   }
   const empty = (text) => h('p', { class: 'empty' }, text);
 
+  // 靠空白或框線對齊的行（表格、小地圖）用等寬字；其餘敘事用書卷體
+  const TABULAR = /[^\s　] {2,}[^\s]|[\u2500-\u259F]|^[\s\-=+|*_.#]+$|^\s*\[[^\]]*\]\s*$|^ {6,}\S/;
+  const ROOM_TITLE = /^\{HIC\}([^{}]+)\{NOR\}(.*?) - $/;
+
   // {HIR}紅字{NOR}、{LINK=look boar|npc}野豬{/LINK} → HTML
   function markup(text) {
-    const parts = String(text).split(TOKENS);
     let html = '';
-    let color = false;
-    let inLink = false;
-    for (const p of parts) {
-      if (!p) continue;
-      if (p.startsWith('{LINK=')) {
-        const [cmd, kind = 'dir'] = p.slice(6, -1).split('|');
-        html += `<a class="cmd" role="button" tabindex="0" data-cmd="${esc(cmd)}" data-kind="${esc(kind)}">`;
-        inLink = true;
-      } else if (p === '{/LINK}') {
-        if (inLink) html += '</a>';
-        inLink = false;
-      } else if (/^\{[A-Z]{3}\}$/.test(p)) {
-        if (inLink) continue;
-        if (color) html += '</span>';
-        color = p !== '{NOR}';
-        if (color) html += `<span class="c-${p.slice(1, -1)}">`;
-      } else html += esc(p);
-    }
-    if (inLink) html += '</a>';
-    if (color) html += '</span>';
+    let color = ''; // 顏色可以跨行
+    // 一則訊息裡有好幾行表格時整則用等寬字，免得一行一種字體
+    const tabular = (l) => TABULAR.test(l.replace(STRIP, '').trimEnd());
+    const table = String(text).split('\n').filter(tabular).length >= 3;
+    String(text).split('\n').forEach((raw, i) => {
+      if (i) html += '\n';
+      if (!raw) return;
+      const title = raw.match(ROOM_TITLE);
+      const line = title ? `${title[1]}{NOR}${title[2]}` : raw;
+      const cls = title ? 'rt' : table || tabular(line) ? 'mono' : '';
+      if (cls) html += `<span class="${cls}">`;
+      if (color) html += `<span class="c-${color}">`;
+      let inLink = false;
+      for (const p of line.split(TOKENS)) {
+        if (!p) continue;
+        if (p.startsWith('{LINK=')) {
+          const [cmd, kind = 'dir'] = p.slice(6, -1).split('|');
+          html += `<a class="cmd" role="button" tabindex="0" data-cmd="${esc(cmd)}" data-kind="${esc(kind)}">`;
+          inLink = true;
+        } else if (p === '{/LINK}') {
+          if (inLink) html += '</a>';
+          inLink = false;
+        } else if (/^\{[A-Z]{3}\}$/.test(p)) {
+          if (inLink) continue;
+          if (color) html += '</span>';
+          color = p === '{NOR}' ? '' : p.slice(1, -1);
+          if (color) html += `<span class="c-${color}">`;
+        } else html += esc(p);
+      }
+      if (inLink) html += '</a>';
+      if (color) html += '</span>';
+      if (cls) html += '</span>';
+    });
     return html;
   }
 
@@ -86948,6 +87155,7 @@ __require("web/local-fanren.js");
     } else if (t === 'inv') {
       markReady();
       S.inv = d || null;
+      bulkDone();
       paint('inv');
       if (S.shop) paint('shop');
     } else if (t === 'skills') {
@@ -87136,6 +87344,7 @@ __require("web/local-fanren.js");
   function reportCols() {
     const probe = document.createElement('span');
     probe.textContent = 'MMMMMMMMMM';
+    probe.className = 'mono';
     probe.style.visibility = 'hidden';
     out.appendChild(probe);
     const cw = probe.getBoundingClientRect().width / 10 || 8;
@@ -87309,6 +87518,7 @@ __require("web/local-fanren.js");
     }
     // 商店分頁只在有商人時出現；正在看的時候商人不見了，保留到切走為止（顯示「這裡沒有商人」）
     tabBtn('shop').hidden = !S.shop && curTab !== 'shop';
+    if (curTab !== 'map' && document.body.classList.contains('map-big')) setMapBig(false);
     syncMore();
   }
 
@@ -87495,16 +87705,12 @@ __require("web/local-fanren.js");
   const SLOT_NAMES = { weapon: '右手', offhand: '左手', weapon_sword: '御劍', weapon_blade: '佩刀', weapon_whip: '靈鞭', weapon_staff: '靈棍', weapon_spells: '法器', weapon_unarmed: '拳套', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品一', accessory2: '飾品二' };
   const TYPE_NAMES = { weapon: '兵器', armor: '防具', food: '食物', drink: '飲品', book: '書籍', pill: '丹藥', misc: '雜物', corpse: '屍體' };
 
-  // 背包分類頁籤
-  const INV_TABS = [['all', '全部'], ['weapon', '兵器'], ['armor', '防具'], ['consume', '丹藥食物'], ['book', '秘笈書籍'], ['misc', '其他']];
+  // 背包分類（伺服器以 cat 標好；見 core/content/item-cats.js）
+  const CATS = [['weapon', '兵器'], ['armor', '防具'], ['treasure', '法寶'], ['pill', '丹藥飲食'], ['mat', '材料'], ['book', '功法圖譜'], ['token', '信物令牌'], ['pet', '靈寵傀儡']];
+  const catOf = (it) => (CATS.some(([k]) => k === it.cat) ? it.cat : 'mat');
+  const pieces = (list) => list.reduce((n, it) => n + (Number(it.count) || 1), 0);
+  const byCat = (list) => CATS.map(([k, label]) => [k, label, list.filter((it) => catOf(it) === k)]).filter((g) => g[2].length);
   let invTab = 'all';
-  function invCat(it) {
-    if (it.type === 'weapon' || it.slot === 'weapon' || it.slot === 'offhand') return 'weapon';
-    if (it.type === 'armor') return 'armor';
-    if (it.type === 'food' || it.type === 'drink' || it.type === 'pill') return 'consume';
-    if (it.type === 'book') return 'book';
-    return 'misc';
-  }
   // action → [按鈕文字, 指令, 填進輸入框]
   const ITEM_ACTIONS = {
     wield: ['持握', (k) => `wield ${k}`],
@@ -87562,40 +87768,41 @@ __require("web/local-fanren.js");
     it.req ? h('span', { class: `row-req${bad ? ' bad' : ''}` }, `需求：${it.req}${bad ? '（不符）' : ''}`) : null));
   }
 
+  const groupHead = (label, list, ...btns) => h('div', { class: 'grp' }, h('h2', { class: 'sec-title' }, label), h('span', { class: 'grp-n' }, `${pieces(list)} 件`), btns);
+
   function renderInv() {
     const box = tabPanel('inv');
     const d = S.inv;
     if (!d) return rerender(box, [empty('尚未取得背包資料。')]);
     const all = arr(d.items);
-    const counts = { all: all.length };
-    for (const it of all) counts[invCat(it)] = (counts[invCat(it)] || 0) + 1;
-    if (invTab !== 'all' && !counts[invTab]) invTab = 'all';
-    const items = invTab === 'all' ? all : all.filter((it) => invCat(it) === invTab);
-    const tabs = h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': '背包分類' },
-      INV_TABS.filter(([k]) => k === 'all' || counts[k]).map(([k, label]) => h('button', {
-        type: 'button', role: 'tab', class: k === invTab ? 'on' : '', 'aria-selected': String(k === invTab), 'data-fk': `invtab:${k}`,
-        onclick: () => { invTab = k; renderInv(); },
-      }, `${label} ${counts[k] || 0}`)));
-    const slotIdx = (s) => (SLOT_ORDER.includes(s) ? SLOT_ORDER.indexOf(s) : 99);
-    const worn = items.filter((it) => it.equipped).sort((a, b) => slotIdx(a.slot) - slotIdx(b.slot));
+    if (invTab !== 'all' && !all.some((it) => catOf(it) === invTab)) invTab = 'all';
+    const items = invTab === 'all' ? all : all.filter((it) => catOf(it) === invTab);
+    const label = CATS.find(([k]) => k === invTab)?.[1];
+    const catBtn = (k, text, list) => h('button', {
+      type: 'button', class: k === invTab ? 'on' : '', 'aria-pressed': String(k === invTab), 'data-fk': `invtab:${k}`, 'data-cat': k,
+      onclick: () => { invTab = k; renderInv(); },
+    }, h('span', null, text), h('small', null, pieces(list)));
+    const slotIdx = (x) => (SLOT_ORDER.includes(x) ? SLOT_ORDER.indexOf(x) : 99);
+    const worn = items.filter((it) => it.equipped).sort((x, y) => slotIdx(x.slot) - slotIdx(y.slot));
     const rest = items.filter((it) => !it.equipped);
     const w = Number(d.weight) || 0;
     const mw = Number(d.maxWeight) || 0;
     const heavy = mw > 0 && w / mw >= 0.9;
-    const hints = [d.canSell ? '這裡可以賣東西：東西上有「賣掉」的才收，同樣的有好幾個可以「全部賣掉」。' : '', d.canStore ? '這裡是錢莊，可以把東西存進倉庫。' : ''].filter(Boolean);
     const nodes = [
-      h('div', { class: 'card' },
+      h('div', { class: 'card inv-head' },
         h('div', { class: 'money' }, h('span', null, `${CURRENCY} `, h('b', null, fmt(d.gold))), h('span', null, '存款 ', h('b', null, fmt(d.bank)))),
         h('div', { class: 'stat' },
           h('label', null, '負重'),
           bar(w, mw, `wt${heavy ? ' heavy' : ''}`, '負重'),
           h('span', { class: `num${heavy ? ' bad' : ''}` }, `${num(w)}/${num(mw)}`)),
-        hints.map((t) => h('p', { class: 'hint' }, t))),
-      tabs,
-      h('h2', { class: 'sec-title' }, `已裝備（${worn.length}）`),
-      worn.length ? h('ul', { class: 'list' }, worn.map(itemRow)) : empty(invTab === 'all' ? '身上沒有裝備。' : '這一類沒有裝備中的東西。'),
-      h('h2', { class: 'sec-title' }, `隨身物品（${rest.length}）`),
-      rest.length ? h('ul', { class: 'list' }, rest.map(itemRow)) : empty(invTab === 'all' ? '背包是空的。' : '這一類沒有其他東西。'),
+        h('div', { class: 'btns' },
+          d.canSell ? h('button', { type: 'button', class: 'primary', 'data-fk': 'inv:sell', onclick: () => { shopMode = 'sell'; selectTab('shop', true); } }, '賣東西') : null,
+          h('button', { type: 'button', class: 'danger', 'data-fk': 'inv:dropall', disabled: rest.length ? null : '', onclick: () => confirmDropAll(rest) }, label ? `丟棄全部${label}` : '全部丟棄')),
+        d.canStore ? h('p', { class: 'hint' }, '這裡是錢莊，可以把東西存進倉庫。') : null),
+      h('div', { class: 'inv-cats', role: 'group', 'aria-label': '背包分類' }, catBtn('all', '全部', all), byCat(all).map(([k, text, list]) => catBtn(k, text, list))),
+      worn.length ? [groupHead('裝備中', worn), h('ul', { class: 'list' }, worn.map(itemRow))] : null,
+      byCat(rest).map(([, text, list]) => [groupHead(text, list), h('ul', { class: 'list' }, list.map(itemRow))]),
+      rest.length ? null : empty(label ? `身上沒有其他${label}。` : '背包是空的。'),
     ];
     if (Array.isArray(d.storage)) {
       nodes.push(
@@ -87611,6 +87818,112 @@ __require("web/local-fanren.js");
       );
     }
     rerender(box, nodes);
+  }
+
+  // 全部丟棄：先列出會丟什麼、保留什麼。規則與 core/commands/std.js 的 dropAll 相同
+  function confirmDropAll(rest) {
+    const asked = invTab === 'treasure' || invTab === 'token';
+    const go = rest.filter((it) => !it.locked && !it.quest && (asked || !it.precious));
+    const kept = rest.filter((it) => !go.includes(it));
+    const name = (it) => (it.count > 1 ? `${it.name} ×${it.count}` : String(it.name));
+    const dlg = h('dialog', { class: 'reset-dialog bag-dialog', 'aria-labelledby': 'bag-dlg-title' },
+      h('form', { method: 'dialog' },
+        h('h2', { id: 'bag-dlg-title' }, go.length ? `丟棄 ${pieces(go)} 件物品？` : '沒有可以丟棄的物品'),
+        go.length ? h('ul', { class: 'bag-dlg-list' }, go.map((it) => h('li', null, name(it)))) : null,
+        kept.length ? h('p', null, `會保留 ${pieces(kept)} 件已鎖定或貴重的東西：${kept.map(name).join('、')}`) : null,
+        go.length ? h('p', null, '東西會留在地上，一分鐘內可以復原。') : null,
+        h('div', { class: 'btns' },
+          h('button', { value: 'cancel' }, go.length ? '取消' : '知道了'),
+          go.length ? h('button', { type: 'button', class: 'danger', onclick: () => {
+            dlg.close();
+            bulk(`drop all${invTab === 'all' ? '' : ` ${invTab}`}`, `丟棄了 ${pieces(go)} 件物品`);
+          } }, `丟棄 ${pieces(go)} 件`) : null)));
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  // 批量動作：等背包真的變少了才顯示「復原」提示，指令被擋下時不會誤報
+  let bulkWait = null;
+  function bulk(cmd, text) {
+    bulkWait = { n: pieces(arr(S.inv?.items)), text, until: Date.now() + 4000 };
+    sendQuiet(cmd);
+  }
+  function bulkDone() {
+    if (!bulkWait) return;
+    const { n, text, until } = bulkWait;
+    if (pieces(arr(S.inv?.items)) < n) toast(text, '復原', () => sendQuiet('undo'));
+    else if (Date.now() < until) return;
+    bulkWait = null;
+  }
+  let toastEl = null;
+  let toastTimer = 0;
+  function toast(text, label, onclick) {
+    toastEl?.remove();
+    toastEl = h('div', { class: 'toast', role: 'status' }, h('span', null, text),
+      label ? h('button', { type: 'button', onclick: () => { toastEl.remove(); onclick(); } }, label) : null);
+    document.body.append(toastEl);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.remove(), 9000);
+  }
+
+  // 販賣：勾選、調數量、一次賣出。單價 price 由伺服器依目前的買家算好，null 表示這裡不收
+  const sellSel = new Map();
+  function sellNodes() {
+    const list = arr(S.inv?.items).filter((it) => !it.equipped && it.price > 0);
+    for (const k of [...sellSel.keys()]) {
+      const it = list.find((x) => x.key === k && !x.locked);
+      if (!it) sellSel.delete(k);
+      else sellSel.set(k, Math.min(sellSel.get(k), it.count));
+    }
+    const easy = (it) => !it.locked && !it.precious; // 可以整批選的
+    const pick = (items) => { for (const it of items) if (easy(it)) sellSel.set(it.key, it.count); renderShop(); };
+    const set = (it, n) => {
+      if (n > 0) sellSel.set(it.key, Math.min(n, it.count));
+      else sellSel.delete(it.key);
+      renderShop();
+    };
+    const row = (it) => {
+      const n = sellSel.get(it.key) || 0;
+      return h('li', { class: `card sell-row q-${qual(it.quality)}${it.locked ? ' off' : ''}` },
+        h('label', null,
+          h('input', { type: 'checkbox', checked: n > 0 ? '' : null, disabled: it.locked ? '' : null, 'data-fk': `sel:${it.key}`, onchange: (e) => set(it, e.target.checked ? it.count : 0) }),
+          h('span', { class: 'sell-name' }, h('span', { class: 'name' }, it.name),
+            it.locked ? h('span', { class: 'tag' }, '已鎖定') : it.precious ? h('span', { class: 'tag slot' }, '貴重') : null,
+            h('span', { class: 'row-sub' }, `每件 ${fmt(it.price)}`))),
+        it.count > 1 ? h('span', { class: 'step' },
+          h('button', { type: 'button', 'data-fk': `dec:${it.key}`, 'aria-label': `少賣一個${it.name}`, disabled: n ? null : '', onclick: () => set(it, n - 1) }, '−'),
+          h('span', null, `${n}/${it.count}`),
+          h('button', { type: 'button', 'data-fk': `inc:${it.key}`, 'aria-label': `多賣一個${it.name}`, disabled: it.locked || n >= it.count ? '' : null, onclick: () => set(it, n + 1) }, '＋')) : null,
+        h('span', { class: 'sell-sum' }, n ? fmt(n * it.price) : '—'));
+    };
+    if (!list.length) return [empty('身上沒有這裡願意收的東西。')];
+    const chosen = list.filter((it) => sellSel.has(it.key));
+    const n = chosen.reduce((t, it) => t + sellSel.get(it.key), 0);
+    const total = chosen.reduce((t, it) => t + sellSel.get(it.key) * it.price, 0);
+    const quick = (text, fk, items) => (items.some(easy) ? h('button', { type: 'button', 'data-fk': `q:${fk}`, onclick: () => pick(items) }, text) : null);
+    return [
+      h('div', { class: 'btns sell-quick' },
+        quick('選全部材料', 'mat', list.filter((it) => catOf(it) === 'mat')),
+        quick('選沒穿的裝備', 'gear', list.filter((it) => ['weapon', 'armor'].includes(catOf(it)))),
+        quick('全選', 'all', list),
+        h('button', { type: 'button', 'data-fk': 'q:none', disabled: n ? null : '', onclick: () => { sellSel.clear(); renderShop(); } }, '清除')),
+      byCat(list).map(([k, label, items]) => {
+        const can = items.filter(easy);
+        const full = can.length > 0 && can.every((it) => sellSel.get(it.key) === it.count);
+        return [
+          groupHead(label, items, can.length ? h('button', { type: 'button', 'data-fk': `g:${k}`, onclick: () => { if (full) { for (const it of can) sellSel.delete(it.key); renderShop(); } else pick(can); } }, full ? '取消這類' : '選這類') : null),
+          h('ul', { class: 'list' }, items.map(row)),
+        ];
+      }),
+      h('div', { class: 'sell-bar' },
+        h('div', null, h('span', { class: 'row-sub' }, n ? `已選 ${n} 件` : '勾選要賣的東西'), h('b', null, `${fmt(total)} ${CURRENCY}`)),
+        h('button', { type: 'button', class: 'primary', 'data-fk': 'sell:go', disabled: n ? null : '', onclick: () => {
+          const cmd = `sellmany ${chosen.map((it) => `${it.key} ${sellSel.get(it.key)}`).join(', ')}`;
+          sellSel.clear();
+          bulk(cmd, `賣出 ${n} 件，得到 ${fmt(total)} ${CURRENCY}`);
+        } }, '賣出')),
+    ];
   }
 
   // ---------- 武功 ----------
@@ -88318,6 +88631,8 @@ __require("web/local-fanren.js");
     S.shop = d && typeof d === 'object' ? d : null;
     if (S.shop && !had && curTab !== 'shop') tabBtn('shop').classList.add('ping');
     if (!S.shop) tabBtn('shop').classList.remove('ping');
+    if (!S.shop || !had) { sellSel.clear(); shopMode = 'buy'; }
+    if (S.shop && curTab === 'shop') requestData('inv');
     paint('shop');
     applyTabs();
   }
@@ -88328,10 +88643,21 @@ __require("web/local-fanren.js");
   let shopTab = 'all';
   const shopKind = (it) => (SHOP_TABS.some(([k]) => k === it.kind) ? it.kind : 'manual');
 
+  let shopMode = 'buy';
   function renderShop() {
     const box = tabPanel('shop');
     const d = S.shop;
     if (!d) return rerender(box, [empty('這裡沒有商人。')]);
+    const mode = arr(d.items).length ? shopMode : 'sell'; // 收購掌櫃沒有貨架，只能賣
+    const modeBtn = (k, text) => h('button', {
+      type: 'button', class: k === mode ? 'on' : '', 'aria-pressed': String(k === mode), 'data-fk': `shop:${k}`, disabled: k === 'buy' && !arr(d.items).length ? '' : null,
+      onclick: () => { shopMode = k; if (k === 'sell') requestData('inv'); renderShop(); },
+    }, text);
+    const head = [
+      h('div', { class: 'shop-mode', role: 'group', 'aria-label': '買賣' }, modeBtn('buy', '買東西'), modeBtn('sell', '賣東西')),
+      h('div', { class: 'money' }, h('span', null, mode === 'sell' ? `賣給${d.keeper || '商人'}` : `${d.keeper || '商人'}的貨架`), h('span', null, `${CURRENCY} `, h('b', null, fmt(S.vitals?.gold ?? S.inv?.gold ?? 0)))),
+    ];
+    if (mode === 'sell') return rerender(box, [head, sellNodes()]);
     const gold = S.vitals?.gold ?? S.inv?.gold;
     const all = arr(d.items);
     const keeper = d.keeper || '商人';
@@ -88349,8 +88675,7 @@ __require("web/local-fanren.js");
         onclick: () => { shopTab = k; renderShop(); },
       }, `${label} ${counts[k] || 0}`)));
     rerender(box, [
-      h('h2', { class: 'sec-title' }, h('b', null, keeper), ' 的貨架'),
-      gold != null ? h('div', { class: 'money' }, h('span', null, `身上的${CURRENCY} `, h('b', null, fmt(gold)))) : null,
+      head,
       all.length ? tabs : null,
       items.length
         ? h('ul', { class: 'list' }, items.map((it) => {
@@ -88385,14 +88710,23 @@ __require("web/local-fanren.js");
   //   at(x, y, z) → 畫面座標；reach 同時顯示上下幾層；depth(x, y, z) 繪製順序
   //   tile(sv, room, x, y, 狀態) 房間、badges(sv, x, y, [[字, 說明]]) 設施標記、link(sv, a, b, 種類) 連線；island(sv, box, 板塊, 狀態)、bridge(sv, a, b, 種類) 總覽
   let skin = null;
+  // 平面圖：三界房間間距固定為兩格，地名直接寫在格子裡；舊世界間距不一，維持小方塊
+  const CARD = { w: 74, h: 38, ky: 0.77 };
+  const cardLines = (name) => {
+    const c = [...String(name ?? '')];
+    if (c.length <= 5) return [c.join('')];
+    const k = c.length > 10 ? 5 : Math.ceil(c.length / 2);
+    const rest = c.slice(k);
+    return [c.slice(0, k).join(''), rest.length > 5 ? `${rest.slice(0, 4).join('')}…` : rest.join('')];
+  };
   const placeOf = (r) => {
     const [x, y, n] = M.pos.get(String(r.id));
-    return skin ? [...skin.at(x, y, zOf(r)), n] : [x, y, n];
+    return skin ? [...skin.at(x, y, zOf(r)), n] : [x, M.cards ? y * CARD.ky : y, n];
   };
   const floorName = (z) => M.floorNames?.[String(z)] || (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
   const shortName = (s) => {
     const a = [...String(s ?? '')];
-    return a.length > 6 ? `${a.slice(0, 5).join('')}…` : a.join('');
+    return a.length > 8 ? `${a.slice(0, 7).join('')}…` : a.join('');
   };
   const dirIdx = (d) => (DIR_ORDER.includes(d) ? DIR_ORDER.indexOf(d) : 99);
   const pts = (list) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
@@ -88416,6 +88750,7 @@ __require("web/local-fanren.js");
     M.preview = !!d?.preview;
     M.floorNames = d?.floorNames || {};
     M.layout = d?.layout || '';
+    M.cards = M.layout === 'explicit-2d' || !!d?.pocket;
     // v129：三界地圖一律帶 overview（人界 11／靈界 12／仙界 16 板塊）；切回人界／仙界或舊世界無總覽時清掉殘留的靈界總覽。
     M.overviewData = d?.overview || null;
     if (!M.overviewData) M.overview = false;
@@ -88472,7 +88807,22 @@ __require("web/local-fanren.js");
 
   let lastScale = 0;
   let viewQueued = false;
+  // 可移動的範圍：總覽圖貼齊邊緣；板塊圖讓邊上的房間也能拉到中間
+  function clampView(snug) {
+    let b;
+    if (M.overview && M.overviewData) {
+      const g = ovGeom();
+      b = { x0: -4, y0: -4, x1: g.W + 4, y1: g.H + 4 };
+      snug = true;
+    } else if ((b = mapBounds(M.viewZ))) b = { x0: b.x0 - 60, y0: b.y0 - 50, x1: b.x1 + 60, y1: b.y1 + 50 };
+    if (!b) return;
+    const lim = (v, lo, hi, size) => (!snug ? clamp(v, lo + 50, hi - 50) : hi - lo <= size ? (lo + hi) / 2 : clamp(v, lo + size / 2, hi - size / 2));
+    M.cx = lim(M.cx, b.x0, b.x1, M.w / M.scale);
+    M.cy = lim(M.cy, b.y0, b.y1, M.h / M.scale);
+  }
+
   function mapView() {
+    clampView(false);
     const vw = M.w / M.scale;
     const vh = M.h / M.scale;
     const vb = `${(M.cx - vw / 2).toFixed(1)} ${(M.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`;
@@ -88480,8 +88830,8 @@ __require("web/local-fanren.js");
     // 放大到看得清楚時才顯示每個地點的名字；字的大小維持在約 11px（縮放倍率沒變就不動樣式）
     if (M.scale !== lastScale) {
       lastScale = M.scale;
-      svg.classList.toggle('zoomed', M.scale >= 1.35);
-      svg.style.setProperty('--lf', `${(11 / M.scale).toFixed(2)}px`);
+      svg.classList.toggle('zoomed', M.scale >= (skin ? 0.8 : 1.35));
+      svg.style.setProperty('--lf', `${(12 / M.scale).toFixed(2)}px`);
       svg.style.setProperty('--us', (1 / M.scale).toFixed(3)); // 圖示要維持固定大小時用的反向倍率
     }
   }
@@ -88504,6 +88854,7 @@ __require("web/local-fanren.js");
     if (p && zOf(cur) === M.viewZ && !M.data?.pocket) {
       M.cx = p[0];
       M.cy = p[1];
+      if (M.cards) clampView(true); // 在角落時不留大片空白
       return;
     }
     const b = mapBounds(M.viewZ);
@@ -88528,8 +88879,10 @@ __require("web/local-fanren.js");
       // 第一次看到這個區域：縮放到整層大致放得下（太大的區域就維持可讀的大小，靠拖曳）
       const b = mapBounds(M.viewZ);
       if (b) {
-        const s = Math.min(M.w / (b.x1 - b.x0 + CELL * 1.6), M.h / (b.y1 - b.y0 + CELL * 1.6));
-        M.scale = clamp(s, 0.75, 1.6);
+        const pad = M.cards ? 120 : CELL * 1.6;
+        const s = Math.min(M.w / (b.x1 - b.x0 + pad), M.h / (b.y1 - b.y0 + pad));
+        // 三界地圖一開始就要看得到每格的地名；放不下的部分用移動看
+        M.scale = M.cards ? clamp(s, 1.02, 1.8) : clamp(s, 0.75, 1.6);
       }
       M.fitPending = false;
     }
@@ -88616,6 +88969,13 @@ __require("web/local-fanren.js");
     return d >= p + 15 ? ' deadly' : d >= p + 5 ? ' risky' : '';
   }
 
+  function cardNode(r, x, y, cur, faint) {
+    const lines = cardLines(r.name);
+    return sv('g', null,
+      sv('rect', { class: 'box', x: x - CARD.w / 2, y: y - CARD.h / 2, width: CARD.w, height: CARD.h, rx: 5 }),
+      faint ? null : lines.map((t, i) => sv('text', { class: 'm-name', x, y: y + (lines.length > 1 ? -2.5 + i * 14 : 4.5) }, t)));
+  }
+
   function roomNode(r, x, y, n, faint) {
     const id = String(r.id);
     const cur = id === S.roomId;
@@ -88639,26 +88999,33 @@ __require("web/local-fanren.js");
       const ptxt = arr(r.portals).map((po) => `傳送陣→${po.name || po.to}（${po.zoneName || ''}）`).join('、') || '傳送陣';
       flags.push(['傳', ptxt]);
     }
-    const badges = faint ? null : skin ? skin.badges(sv, x, y, flags) : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
+    const badges = faint ? null : skin ? skin.badges(sv, x, y, flags) : M.cards ? sv('g', { class: 'm-badges card-badges' }, flags.filter(([ch]) => ch !== '安' && ch !== '傳').slice(0, 4).map(([ch], i) => [
+      sv('circle', { cx: x - CARD.w / 2 + 6 + i * 14, cy: y - CARD.h / 2 - 3, r: 6.5 }),
+      sv('text', { x: x - CARD.w / 2 + 6 + i * 14, y: y - CARD.h / 2 }, ch)])) : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
       sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
     const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
-    const portalMark = hasPortal
+    const portalMark = hasPortal && M.cards && !skin
+      ? sv('polygon', { class: 'm-portal-mark', points: pts([[x + CARD.w / 2 - 2, y - 5], [x + CARD.w / 2 + 3, y], [x + CARD.w / 2 - 2, y + 5], [x + CARD.w / 2 - 7, y]]) })
+      : hasPortal
       ? sv('polygon', { class: 'm-portal-mark', points: pts([[x + RS / 2 + 3, y - 3], [x + RS / 2 + 7, y], [x + RS / 2 + 3, y + 3], [x + RS / 2 - 1, y]]) })
       : null;
     return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.questTarget ? ' quest-target' : ''}${hasPortal ? ' has-portal' : ''}`, 'data-id': id, 'data-teleport': hasPortal ? '1' : null },
       sv('title', null, tip),
       ...(skin ? [skin.tile(sv, r, x, y, { cur, faint, n, dz: zOf(r) - M.viewZ })] : [
+        ...(M.cards ? [cardNode(r, x, y, cur, faint)] : [
         sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
         cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
         sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }),
+        ]),
       ]),
       badges, portalMark);
   }
 
   function stairMark(x, y, up) {
     const half = skin ? skin.rim : RS / 2;
-    const cx = x + half + 5;
-    const cy = up ? y - half + 2 : y + half - 2;
+    const card = M.cards && !skin;
+    const cx = card ? x + CARD.w / 2 - 6 : x + half + 5;
+    const cy = card ? y + (up ? -CARD.h / 2 - 3 : CARD.h / 2 + 3) : up ? y - half + 2 : y + half - 2;
     const a = 4;
     return sv('polygon', { class: 'm-stair', points: pts(up
       ? [[cx, cy - a], [cx - a, cy + a * 0.8], [cx + a, cy + a * 0.8]]
@@ -88671,7 +89038,8 @@ __require("web/local-fanren.js");
     const len = Math.hypot(v[0], v[1]);
     const ux = v[0] / len;
     const uy = v[1] / len;
-    const half = skin ? skin.rim : RS / 2;
+    // 格子是長方形：依方向取到邊框的距離
+    const half = skin ? skin.rim : M.cards ? Math.min(CARD.w / 2 / (Math.abs(ux) || 1e-6), CARD.h / 2 / (Math.abs(uy) || 1e-6)) - 1 : RS / 2;
     const ex = x + ux * (half + 12);
     const ey = y + uy * (half + 12);
     return sv('g', { class: 'm-arrow' },
@@ -88819,6 +89187,7 @@ __require("web/local-fanren.js");
     const seen = new Set();
     let curNode = null;
     let curLabel = null;
+    const taken = new Set([...M.byId.values()].filter((r) => zOf(r) === z).map((r) => placeOf(r).slice(0, 2).join()));
     // 斜角時由遠到近畫，近的蓋住遠的
     const order = [...M.byId.values()];
     if (skin) { const k = (r) => { const [x, y] = M.pos.get(String(r.id)); return skin.depth(x, y, zOf(r)); }; order.sort((a, b) => k(a) - k(b)); }
@@ -88827,7 +89196,8 @@ __require("web/local-fanren.js");
       const [x, y, n] = placeOf(r);
       // 其他樓層淡淡地畫，不畫連線
       if (zOf(r) !== z) {
-        if (!skin || Math.abs(zOf(r) - z) <= skin.reach) gOther.append(roomNode(r, x, y, n, true));
+        // 格子較大：其他樓層只畫不會和這一層重疊的
+        if (skin ? Math.abs(zOf(r) - z) <= skin.reach : !M.cards || !taken.has(`${x},${y}`)) gOther.append(roomNode(r, x, y, n, true));
         continue;
       }
       const marks = new Set();
@@ -88851,11 +89221,11 @@ __require("web/local-fanren.js");
         } else if (v) gMarks.append(arrowMark(x, y, v));
         else if (!marks.has('door')) {
           marks.add('door');
-          gMarks.append(sv('circle', { class: 'm-door', cx: x - RS / 2 - 4, cy: y + RS / 2 + 4, r: 2.4 }));
+          gMarks.append(sv('circle', { class: 'm-door', cx: x - (M.cards && !skin ? CARD.w / 2 - 6 : RS / 2 + 4), cy: y + (M.cards && !skin ? CARD.h / 2 + 3 : RS / 2 + 4), r: 2.4 }));
         }
       }
       const node = roomNode(r, x, y, n, false);
-      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + (skin ? skin.labelGap : 3) }, shortName(r.name));
+      const label = M.cards && !skin ? sv('g') : sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + (skin ? skin.labelGap : 3) }, shortName(r.name));
       if (id === S.roomId) {
         curNode = node;
         curLabel = label;
@@ -88975,10 +89345,10 @@ __require("web/local-fanren.js");
     const ex = exitText(r);
     const px = portalText(r);
     if (id === S.roomId) return openPop(g, `${r.name}（你在這裡）`, [['看看四周', 'look']], ex || px ? `出口：${ex || '無'}${px ? `；${px}` : ''}` : '');
-    // 滑鼠點一下直接走；觸控先跳出名字確認，免得誤觸走遠路
+    // 先顯示地名與設施再決定要不要走，免得移動地圖時誤點走遠路；點兩下直接走過去
     const go = r.travelCmd || `travel ${id}`;
-    if (window.matchMedia('(pointer: fine)').matches) return act(go, true);
-    openPop(g, r.name, [['走過去', go, 'walk']], `${M.floors.length > 1 ? `${floorName(zOf(r))}　` : ''}${ex || ''}${px ? `；${px}` : ''}`);
+    const has = [r.hasMaster && '有師父', r.hasShop && '有商店', r.inn && '可休息', dangerClass(r) === ' deadly' ? '敵人遠強於你' : dangerClass(r) === ' risky' ? '敵人比你強' : ''].filter(Boolean).join('、');
+    openPop(g, r.name, [['走過去', go, 'walk']], `${M.floors.length > 1 ? `${floorName(zOf(r))}　` : ''}${has ? `${has}。` : ''}${ex ? `出口：${ex}` : ''}${px ? `；${px}` : ''}`);
   }
 
   const minScale = () => (M.overview ? 0.25 : 0.4);
@@ -88994,6 +89364,30 @@ __require("web/local-fanren.js");
     mapRender();
     mapView();
   }
+
+  // 以畫面上某一點為中心縮放，那一點底下的地方不會跑掉
+  function mapZoomAt(f, clientX, clientY) {
+    const r = svg.getBoundingClientRect();
+    const old = M.scale;
+    M.scale = clamp(old * f, minScale(), 3);
+    const dx = clientX - r.left - M.w / 2;
+    const dy = clientY - r.top - M.h / 2;
+    M.cx += dx / old - dx / M.scale;
+    M.cy += dy / old - dy / M.scale;
+    queueView();
+  }
+
+  function setMapBig(on) {
+    document.body.classList.toggle('map-big', on);
+    const b = document.getElementById('map-big');
+    if (!b) return;
+    b.setAttribute('aria-pressed', String(on));
+    b.textContent = on ? '縮回' : '放大';
+    M.fitPending = true;
+    requestAnimationFrame(mapFit);
+  }
+  document.getElementById('map-big')?.addEventListener('click', () => setMapBig(!document.body.classList.contains('map-big')));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('map-big')) setMapBig(false); });
 
   $('#map-in').addEventListener('click', () => mapZoom(1.25));
   $('#map-out').addEventListener('click', () => mapZoom(0.8));
@@ -89078,14 +89472,47 @@ __require("web/local-fanren.js");
       gesture.ly = p[1];
     }
   };
-  // iPad Safari 的雙指手勢會觸發整頁縮放，在地圖上攔下來交給上面的 pointer 處理
-  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) svg.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  // Mac Safari 的觸控板捏合走 gesture 事件；手機與平板的雙指已由 pointer 處理，這裡只攔下整頁縮放
+  let gestureScale = 1;
+  svg.addEventListener('gesturestart', (e) => { e.preventDefault(); gestureScale = 1; }, { passive: false });
+  svg.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    if (ptrs.size) return;
+    mapZoomAt(e.scale / gestureScale, e.clientX, e.clientY);
+    gestureScale = e.scale;
+  }, { passive: false });
+  svg.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
   svg.addEventListener('pointerup', endPtr);
   svg.addEventListener('pointercancel', endPtr);
   svg.addEventListener('wheel', (e) => {
     e.preventDefault();
-    mapZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+    // 觸控板兩指滑動與滾輪＝移動；捏合（瀏覽器回報為 ctrlKey）或按住 Ctrl／⌘ 滾動＝縮放
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? M.h : 1;
+    if (e.ctrlKey || e.metaKey) return mapZoomAt(Math.exp(-clamp(e.deltaY * unit, -50, 50) * 0.012), e.clientX, e.clientY);
+    const flip = e.shiftKey && !e.deltaX; // 滑鼠滾輪按住 Shift＝左右移動
+    M.cx += ((flip ? e.deltaY : e.deltaX) * unit) / M.scale;
+    M.cy += ((flip ? 0 : e.deltaY) * unit) / M.scale;
+    queueView();
   }, { passive: false });
+  svg.addEventListener('dblclick', (e) => {
+    const r = M.byId.get(e.target.closest?.('.m-room')?.getAttribute('data-id'));
+    if (!r || String(r.id) === S.roomId) return;
+    closePop();
+    act(r.travelCmd || `travel ${r.id}`, true);
+  });
+  // 鍵盤：方向鍵移動、+／- 縮放、0 回到目前位置
+  svg.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key];
+    if (step) {
+      M.cx += step[0] / M.scale;
+      M.cy += step[1] / M.scale;
+      queueView();
+    } else if (e.key === '+' || e.key === '=') mapZoom(1.2);
+    else if (e.key === '-') mapZoom(1 / 1.2);
+    else if (e.key === '0') $('#map-center').click();
+    else return;
+    e.preventDefault();
+  });
   if (window.ResizeObserver) {
     new ResizeObserver(() => {
       if (!mapMeasure()) return;
@@ -89165,6 +89592,15 @@ __require("web/local-fanren.js");
     store.set('fs', String(fs));
     applyFont();
   }
+  // 字體：書卷（敘事用宋體）或等寬（原本的終端機樣式）
+  const faceBtn = document.getElementById('font-face');
+  const applyFace = () => {
+    const mono = store.get('face') === 'mono';
+    document.body.classList.toggle('face-mono', mono);
+    if (faceBtn) faceBtn.textContent = mono ? '改用書卷字體' : '改用等寬字體';
+  };
+  faceBtn?.addEventListener('click', () => { store.set('face', store.get('face') === 'mono' ? 'book' : 'mono'); applyFace(); });
+  applyFace();
   $('#font-up').addEventListener('click', () => bumpFont(1));
   $('#font-down').addEventListener('click', () => bumpFont(-1));
 

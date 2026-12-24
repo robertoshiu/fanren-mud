@@ -77,30 +77,46 @@
   }
   const empty = (text) => h('p', { class: 'empty' }, text);
 
+  // 靠空白或框線對齊的行（表格、小地圖）用等寬字；其餘敘事用書卷體
+  const TABULAR = /[^\s　] {2,}[^\s]|[\u2500-\u259F]|^[\s\-=+|*_.#]+$|^\s*\[[^\]]*\]\s*$|^ {6,}\S/;
+  const ROOM_TITLE = /^\{HIC\}([^{}]+)\{NOR\}(.*?) - $/;
+
   // {HIR}紅字{NOR}、{LINK=look boar|npc}野豬{/LINK} → HTML
   function markup(text) {
-    const parts = String(text).split(TOKENS);
     let html = '';
-    let color = false;
-    let inLink = false;
-    for (const p of parts) {
-      if (!p) continue;
-      if (p.startsWith('{LINK=')) {
-        const [cmd, kind = 'dir'] = p.slice(6, -1).split('|');
-        html += `<a class="cmd" role="button" tabindex="0" data-cmd="${esc(cmd)}" data-kind="${esc(kind)}">`;
-        inLink = true;
-      } else if (p === '{/LINK}') {
-        if (inLink) html += '</a>';
-        inLink = false;
-      } else if (/^\{[A-Z]{3}\}$/.test(p)) {
-        if (inLink) continue;
-        if (color) html += '</span>';
-        color = p !== '{NOR}';
-        if (color) html += `<span class="c-${p.slice(1, -1)}">`;
-      } else html += esc(p);
-    }
-    if (inLink) html += '</a>';
-    if (color) html += '</span>';
+    let color = ''; // 顏色可以跨行
+    // 一則訊息裡有好幾行表格時整則用等寬字，免得一行一種字體
+    const tabular = (l) => TABULAR.test(l.replace(STRIP, '').trimEnd());
+    const table = String(text).split('\n').filter(tabular).length >= 3;
+    String(text).split('\n').forEach((raw, i) => {
+      if (i) html += '\n';
+      if (!raw) return;
+      const title = raw.match(ROOM_TITLE);
+      const line = title ? `${title[1]}{NOR}${title[2]}` : raw;
+      const cls = title ? 'rt' : table || tabular(line) ? 'mono' : '';
+      if (cls) html += `<span class="${cls}">`;
+      if (color) html += `<span class="c-${color}">`;
+      let inLink = false;
+      for (const p of line.split(TOKENS)) {
+        if (!p) continue;
+        if (p.startsWith('{LINK=')) {
+          const [cmd, kind = 'dir'] = p.slice(6, -1).split('|');
+          html += `<a class="cmd" role="button" tabindex="0" data-cmd="${esc(cmd)}" data-kind="${esc(kind)}">`;
+          inLink = true;
+        } else if (p === '{/LINK}') {
+          if (inLink) html += '</a>';
+          inLink = false;
+        } else if (/^\{[A-Z]{3}\}$/.test(p)) {
+          if (inLink) continue;
+          if (color) html += '</span>';
+          color = p === '{NOR}' ? '' : p.slice(1, -1);
+          if (color) html += `<span class="c-${color}">`;
+        } else html += esc(p);
+      }
+      if (inLink) html += '</a>';
+      if (color) html += '</span>';
+      if (cls) html += '</span>';
+    });
     return html;
   }
 
@@ -532,6 +548,7 @@
     } else if (t === 'inv') {
       markReady();
       S.inv = d || null;
+      bulkDone();
       paint('inv');
       if (S.shop) paint('shop');
     } else if (t === 'skills') {
@@ -720,6 +737,7 @@
   function reportCols() {
     const probe = document.createElement('span');
     probe.textContent = 'MMMMMMMMMM';
+    probe.className = 'mono';
     probe.style.visibility = 'hidden';
     out.appendChild(probe);
     const cw = probe.getBoundingClientRect().width / 10 || 8;
@@ -893,6 +911,7 @@
     }
     // 商店分頁只在有商人時出現；正在看的時候商人不見了，保留到切走為止（顯示「這裡沒有商人」）
     tabBtn('shop').hidden = !S.shop && curTab !== 'shop';
+    if (curTab !== 'map' && document.body.classList.contains('map-big')) setMapBig(false);
     syncMore();
   }
 
@@ -1079,16 +1098,12 @@
   const SLOT_NAMES = { weapon: '右手', offhand: '左手', weapon_sword: '御劍', weapon_blade: '佩刀', weapon_whip: '靈鞭', weapon_staff: '靈棍', weapon_spells: '法器', weapon_unarmed: '拳套', head: '頭部', body: '身體', hands: '手部', feet: '腳部', accessory: '飾品一', accessory2: '飾品二' };
   const TYPE_NAMES = { weapon: '兵器', armor: '防具', food: '食物', drink: '飲品', book: '書籍', pill: '丹藥', misc: '雜物', corpse: '屍體' };
 
-  // 背包分類頁籤
-  const INV_TABS = [['all', '全部'], ['weapon', '兵器'], ['armor', '防具'], ['consume', '丹藥食物'], ['book', '秘笈書籍'], ['misc', '其他']];
+  // 背包分類（伺服器以 cat 標好；見 core/content/item-cats.js）
+  const CATS = [['weapon', '兵器'], ['armor', '防具'], ['treasure', '法寶'], ['pill', '丹藥飲食'], ['mat', '材料'], ['book', '功法圖譜'], ['token', '信物令牌'], ['pet', '靈寵傀儡']];
+  const catOf = (it) => (CATS.some(([k]) => k === it.cat) ? it.cat : 'mat');
+  const pieces = (list) => list.reduce((n, it) => n + (Number(it.count) || 1), 0);
+  const byCat = (list) => CATS.map(([k, label]) => [k, label, list.filter((it) => catOf(it) === k)]).filter((g) => g[2].length);
   let invTab = 'all';
-  function invCat(it) {
-    if (it.type === 'weapon' || it.slot === 'weapon' || it.slot === 'offhand') return 'weapon';
-    if (it.type === 'armor') return 'armor';
-    if (it.type === 'food' || it.type === 'drink' || it.type === 'pill') return 'consume';
-    if (it.type === 'book') return 'book';
-    return 'misc';
-  }
   // action → [按鈕文字, 指令, 填進輸入框]
   const ITEM_ACTIONS = {
     wield: ['持握', (k) => `wield ${k}`],
@@ -1146,40 +1161,41 @@
     it.req ? h('span', { class: `row-req${bad ? ' bad' : ''}` }, `需求：${it.req}${bad ? '（不符）' : ''}`) : null));
   }
 
+  const groupHead = (label, list, ...btns) => h('div', { class: 'grp' }, h('h2', { class: 'sec-title' }, label), h('span', { class: 'grp-n' }, `${pieces(list)} 件`), btns);
+
   function renderInv() {
     const box = tabPanel('inv');
     const d = S.inv;
     if (!d) return rerender(box, [empty('尚未取得背包資料。')]);
     const all = arr(d.items);
-    const counts = { all: all.length };
-    for (const it of all) counts[invCat(it)] = (counts[invCat(it)] || 0) + 1;
-    if (invTab !== 'all' && !counts[invTab]) invTab = 'all';
-    const items = invTab === 'all' ? all : all.filter((it) => invCat(it) === invTab);
-    const tabs = h('div', { class: 'inv-tabs', role: 'tablist', 'aria-label': '背包分類' },
-      INV_TABS.filter(([k]) => k === 'all' || counts[k]).map(([k, label]) => h('button', {
-        type: 'button', role: 'tab', class: k === invTab ? 'on' : '', 'aria-selected': String(k === invTab), 'data-fk': `invtab:${k}`,
-        onclick: () => { invTab = k; renderInv(); },
-      }, `${label} ${counts[k] || 0}`)));
-    const slotIdx = (s) => (SLOT_ORDER.includes(s) ? SLOT_ORDER.indexOf(s) : 99);
-    const worn = items.filter((it) => it.equipped).sort((a, b) => slotIdx(a.slot) - slotIdx(b.slot));
+    if (invTab !== 'all' && !all.some((it) => catOf(it) === invTab)) invTab = 'all';
+    const items = invTab === 'all' ? all : all.filter((it) => catOf(it) === invTab);
+    const label = CATS.find(([k]) => k === invTab)?.[1];
+    const catBtn = (k, text, list) => h('button', {
+      type: 'button', class: k === invTab ? 'on' : '', 'aria-pressed': String(k === invTab), 'data-fk': `invtab:${k}`, 'data-cat': k,
+      onclick: () => { invTab = k; renderInv(); },
+    }, h('span', null, text), h('small', null, pieces(list)));
+    const slotIdx = (x) => (SLOT_ORDER.includes(x) ? SLOT_ORDER.indexOf(x) : 99);
+    const worn = items.filter((it) => it.equipped).sort((x, y) => slotIdx(x.slot) - slotIdx(y.slot));
     const rest = items.filter((it) => !it.equipped);
     const w = Number(d.weight) || 0;
     const mw = Number(d.maxWeight) || 0;
     const heavy = mw > 0 && w / mw >= 0.9;
-    const hints = [d.canSell ? '這裡可以賣東西：東西上有「賣掉」的才收，同樣的有好幾個可以「全部賣掉」。' : '', d.canStore ? '這裡是錢莊，可以把東西存進倉庫。' : ''].filter(Boolean);
     const nodes = [
-      h('div', { class: 'card' },
+      h('div', { class: 'card inv-head' },
         h('div', { class: 'money' }, h('span', null, `${CURRENCY} `, h('b', null, fmt(d.gold))), h('span', null, '存款 ', h('b', null, fmt(d.bank)))),
         h('div', { class: 'stat' },
           h('label', null, '負重'),
           bar(w, mw, `wt${heavy ? ' heavy' : ''}`, '負重'),
           h('span', { class: `num${heavy ? ' bad' : ''}` }, `${num(w)}/${num(mw)}`)),
-        hints.map((t) => h('p', { class: 'hint' }, t))),
-      tabs,
-      h('h2', { class: 'sec-title' }, `已裝備（${worn.length}）`),
-      worn.length ? h('ul', { class: 'list' }, worn.map(itemRow)) : empty(invTab === 'all' ? '身上沒有裝備。' : '這一類沒有裝備中的東西。'),
-      h('h2', { class: 'sec-title' }, `隨身物品（${rest.length}）`),
-      rest.length ? h('ul', { class: 'list' }, rest.map(itemRow)) : empty(invTab === 'all' ? '背包是空的。' : '這一類沒有其他東西。'),
+        h('div', { class: 'btns' },
+          d.canSell ? h('button', { type: 'button', class: 'primary', 'data-fk': 'inv:sell', onclick: () => { shopMode = 'sell'; selectTab('shop', true); } }, '賣東西') : null,
+          h('button', { type: 'button', class: 'danger', 'data-fk': 'inv:dropall', disabled: rest.length ? null : '', onclick: () => confirmDropAll(rest) }, label ? `丟棄全部${label}` : '全部丟棄')),
+        d.canStore ? h('p', { class: 'hint' }, '這裡是錢莊，可以把東西存進倉庫。') : null),
+      h('div', { class: 'inv-cats', role: 'group', 'aria-label': '背包分類' }, catBtn('all', '全部', all), byCat(all).map(([k, text, list]) => catBtn(k, text, list))),
+      worn.length ? [groupHead('裝備中', worn), h('ul', { class: 'list' }, worn.map(itemRow))] : null,
+      byCat(rest).map(([, text, list]) => [groupHead(text, list), h('ul', { class: 'list' }, list.map(itemRow))]),
+      rest.length ? null : empty(label ? `身上沒有其他${label}。` : '背包是空的。'),
     ];
     if (Array.isArray(d.storage)) {
       nodes.push(
@@ -1195,6 +1211,112 @@
       );
     }
     rerender(box, nodes);
+  }
+
+  // 全部丟棄：先列出會丟什麼、保留什麼。規則與 core/commands/std.js 的 dropAll 相同
+  function confirmDropAll(rest) {
+    const asked = invTab === 'treasure' || invTab === 'token';
+    const go = rest.filter((it) => !it.locked && !it.quest && (asked || !it.precious));
+    const kept = rest.filter((it) => !go.includes(it));
+    const name = (it) => (it.count > 1 ? `${it.name} ×${it.count}` : String(it.name));
+    const dlg = h('dialog', { class: 'reset-dialog bag-dialog', 'aria-labelledby': 'bag-dlg-title' },
+      h('form', { method: 'dialog' },
+        h('h2', { id: 'bag-dlg-title' }, go.length ? `丟棄 ${pieces(go)} 件物品？` : '沒有可以丟棄的物品'),
+        go.length ? h('ul', { class: 'bag-dlg-list' }, go.map((it) => h('li', null, name(it)))) : null,
+        kept.length ? h('p', null, `會保留 ${pieces(kept)} 件已鎖定或貴重的東西：${kept.map(name).join('、')}`) : null,
+        go.length ? h('p', null, '東西會留在地上，一分鐘內可以復原。') : null,
+        h('div', { class: 'btns' },
+          h('button', { value: 'cancel' }, go.length ? '取消' : '知道了'),
+          go.length ? h('button', { type: 'button', class: 'danger', onclick: () => {
+            dlg.close();
+            bulk(`drop all${invTab === 'all' ? '' : ` ${invTab}`}`, `丟棄了 ${pieces(go)} 件物品`);
+          } }, `丟棄 ${pieces(go)} 件`) : null)));
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  // 批量動作：等背包真的變少了才顯示「復原」提示，指令被擋下時不會誤報
+  let bulkWait = null;
+  function bulk(cmd, text) {
+    bulkWait = { n: pieces(arr(S.inv?.items)), text, until: Date.now() + 4000 };
+    sendQuiet(cmd);
+  }
+  function bulkDone() {
+    if (!bulkWait) return;
+    const { n, text, until } = bulkWait;
+    if (pieces(arr(S.inv?.items)) < n) toast(text, '復原', () => sendQuiet('undo'));
+    else if (Date.now() < until) return;
+    bulkWait = null;
+  }
+  let toastEl = null;
+  let toastTimer = 0;
+  function toast(text, label, onclick) {
+    toastEl?.remove();
+    toastEl = h('div', { class: 'toast', role: 'status' }, h('span', null, text),
+      label ? h('button', { type: 'button', onclick: () => { toastEl.remove(); onclick(); } }, label) : null);
+    document.body.append(toastEl);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.remove(), 9000);
+  }
+
+  // 販賣：勾選、調數量、一次賣出。單價 price 由伺服器依目前的買家算好，null 表示這裡不收
+  const sellSel = new Map();
+  function sellNodes() {
+    const list = arr(S.inv?.items).filter((it) => !it.equipped && it.price > 0);
+    for (const k of [...sellSel.keys()]) {
+      const it = list.find((x) => x.key === k && !x.locked);
+      if (!it) sellSel.delete(k);
+      else sellSel.set(k, Math.min(sellSel.get(k), it.count));
+    }
+    const easy = (it) => !it.locked && !it.precious; // 可以整批選的
+    const pick = (items) => { for (const it of items) if (easy(it)) sellSel.set(it.key, it.count); renderShop(); };
+    const set = (it, n) => {
+      if (n > 0) sellSel.set(it.key, Math.min(n, it.count));
+      else sellSel.delete(it.key);
+      renderShop();
+    };
+    const row = (it) => {
+      const n = sellSel.get(it.key) || 0;
+      return h('li', { class: `card sell-row q-${qual(it.quality)}${it.locked ? ' off' : ''}` },
+        h('label', null,
+          h('input', { type: 'checkbox', checked: n > 0 ? '' : null, disabled: it.locked ? '' : null, 'data-fk': `sel:${it.key}`, onchange: (e) => set(it, e.target.checked ? it.count : 0) }),
+          h('span', { class: 'sell-name' }, h('span', { class: 'name' }, it.name),
+            it.locked ? h('span', { class: 'tag' }, '已鎖定') : it.precious ? h('span', { class: 'tag slot' }, '貴重') : null,
+            h('span', { class: 'row-sub' }, `每件 ${fmt(it.price)}`))),
+        it.count > 1 ? h('span', { class: 'step' },
+          h('button', { type: 'button', 'data-fk': `dec:${it.key}`, 'aria-label': `少賣一個${it.name}`, disabled: n ? null : '', onclick: () => set(it, n - 1) }, '−'),
+          h('span', null, `${n}/${it.count}`),
+          h('button', { type: 'button', 'data-fk': `inc:${it.key}`, 'aria-label': `多賣一個${it.name}`, disabled: it.locked || n >= it.count ? '' : null, onclick: () => set(it, n + 1) }, '＋')) : null,
+        h('span', { class: 'sell-sum' }, n ? fmt(n * it.price) : '—'));
+    };
+    if (!list.length) return [empty('身上沒有這裡願意收的東西。')];
+    const chosen = list.filter((it) => sellSel.has(it.key));
+    const n = chosen.reduce((t, it) => t + sellSel.get(it.key), 0);
+    const total = chosen.reduce((t, it) => t + sellSel.get(it.key) * it.price, 0);
+    const quick = (text, fk, items) => (items.some(easy) ? h('button', { type: 'button', 'data-fk': `q:${fk}`, onclick: () => pick(items) }, text) : null);
+    return [
+      h('div', { class: 'btns sell-quick' },
+        quick('選全部材料', 'mat', list.filter((it) => catOf(it) === 'mat')),
+        quick('選沒穿的裝備', 'gear', list.filter((it) => ['weapon', 'armor'].includes(catOf(it)))),
+        quick('全選', 'all', list),
+        h('button', { type: 'button', 'data-fk': 'q:none', disabled: n ? null : '', onclick: () => { sellSel.clear(); renderShop(); } }, '清除')),
+      byCat(list).map(([k, label, items]) => {
+        const can = items.filter(easy);
+        const full = can.length > 0 && can.every((it) => sellSel.get(it.key) === it.count);
+        return [
+          groupHead(label, items, can.length ? h('button', { type: 'button', 'data-fk': `g:${k}`, onclick: () => { if (full) { for (const it of can) sellSel.delete(it.key); renderShop(); } else pick(can); } }, full ? '取消這類' : '選這類') : null),
+          h('ul', { class: 'list' }, items.map(row)),
+        ];
+      }),
+      h('div', { class: 'sell-bar' },
+        h('div', null, h('span', { class: 'row-sub' }, n ? `已選 ${n} 件` : '勾選要賣的東西'), h('b', null, `${fmt(total)} ${CURRENCY}`)),
+        h('button', { type: 'button', class: 'primary', 'data-fk': 'sell:go', disabled: n ? null : '', onclick: () => {
+          const cmd = `sellmany ${chosen.map((it) => `${it.key} ${sellSel.get(it.key)}`).join(', ')}`;
+          sellSel.clear();
+          bulk(cmd, `賣出 ${n} 件，得到 ${fmt(total)} ${CURRENCY}`);
+        } }, '賣出')),
+    ];
   }
 
   // ---------- 武功 ----------
@@ -1902,6 +2024,8 @@
     S.shop = d && typeof d === 'object' ? d : null;
     if (S.shop && !had && curTab !== 'shop') tabBtn('shop').classList.add('ping');
     if (!S.shop) tabBtn('shop').classList.remove('ping');
+    if (!S.shop || !had) { sellSel.clear(); shopMode = 'buy'; }
+    if (S.shop && curTab === 'shop') requestData('inv');
     paint('shop');
     applyTabs();
   }
@@ -1912,10 +2036,21 @@
   let shopTab = 'all';
   const shopKind = (it) => (SHOP_TABS.some(([k]) => k === it.kind) ? it.kind : 'manual');
 
+  let shopMode = 'buy';
   function renderShop() {
     const box = tabPanel('shop');
     const d = S.shop;
     if (!d) return rerender(box, [empty('這裡沒有商人。')]);
+    const mode = arr(d.items).length ? shopMode : 'sell'; // 收購掌櫃沒有貨架，只能賣
+    const modeBtn = (k, text) => h('button', {
+      type: 'button', class: k === mode ? 'on' : '', 'aria-pressed': String(k === mode), 'data-fk': `shop:${k}`, disabled: k === 'buy' && !arr(d.items).length ? '' : null,
+      onclick: () => { shopMode = k; if (k === 'sell') requestData('inv'); renderShop(); },
+    }, text);
+    const head = [
+      h('div', { class: 'shop-mode', role: 'group', 'aria-label': '買賣' }, modeBtn('buy', '買東西'), modeBtn('sell', '賣東西')),
+      h('div', { class: 'money' }, h('span', null, mode === 'sell' ? `賣給${d.keeper || '商人'}` : `${d.keeper || '商人'}的貨架`), h('span', null, `${CURRENCY} `, h('b', null, fmt(S.vitals?.gold ?? S.inv?.gold ?? 0)))),
+    ];
+    if (mode === 'sell') return rerender(box, [head, sellNodes()]);
     const gold = S.vitals?.gold ?? S.inv?.gold;
     const all = arr(d.items);
     const keeper = d.keeper || '商人';
@@ -1933,8 +2068,7 @@
         onclick: () => { shopTab = k; renderShop(); },
       }, `${label} ${counts[k] || 0}`)));
     rerender(box, [
-      h('h2', { class: 'sec-title' }, h('b', null, keeper), ' 的貨架'),
-      gold != null ? h('div', { class: 'money' }, h('span', null, `身上的${CURRENCY} `, h('b', null, fmt(gold)))) : null,
+      head,
       all.length ? tabs : null,
       items.length
         ? h('ul', { class: 'list' }, items.map((it) => {
@@ -1969,14 +2103,23 @@
   //   at(x, y, z) → 畫面座標；reach 同時顯示上下幾層；depth(x, y, z) 繪製順序
   //   tile(sv, room, x, y, 狀態) 房間、badges(sv, x, y, [[字, 說明]]) 設施標記、link(sv, a, b, 種類) 連線；island(sv, box, 板塊, 狀態)、bridge(sv, a, b, 種類) 總覽
   let skin = null;
+  // 平面圖：三界房間間距固定為兩格，地名直接寫在格子裡；舊世界間距不一，維持小方塊
+  const CARD = { w: 74, h: 38, ky: 0.77 };
+  const cardLines = (name) => {
+    const c = [...String(name ?? '')];
+    if (c.length <= 5) return [c.join('')];
+    const k = c.length > 10 ? 5 : Math.ceil(c.length / 2);
+    const rest = c.slice(k);
+    return [c.slice(0, k).join(''), rest.length > 5 ? `${rest.slice(0, 4).join('')}…` : rest.join('')];
+  };
   const placeOf = (r) => {
     const [x, y, n] = M.pos.get(String(r.id));
-    return skin ? [...skin.at(x, y, zOf(r)), n] : [x, y, n];
+    return skin ? [...skin.at(x, y, zOf(r)), n] : [x, M.cards ? y * CARD.ky : y, n];
   };
   const floorName = (z) => M.floorNames?.[String(z)] || (z === 0 ? '地面' : z > 0 ? `上 ${z} 層` : `地下 ${-z} 層`);
   const shortName = (s) => {
     const a = [...String(s ?? '')];
-    return a.length > 6 ? `${a.slice(0, 5).join('')}…` : a.join('');
+    return a.length > 8 ? `${a.slice(0, 7).join('')}…` : a.join('');
   };
   const dirIdx = (d) => (DIR_ORDER.includes(d) ? DIR_ORDER.indexOf(d) : 99);
   const pts = (list) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
@@ -2000,6 +2143,7 @@
     M.preview = !!d?.preview;
     M.floorNames = d?.floorNames || {};
     M.layout = d?.layout || '';
+    M.cards = M.layout === 'explicit-2d' || !!d?.pocket;
     // v129：三界地圖一律帶 overview（人界 11／靈界 12／仙界 16 板塊）；切回人界／仙界或舊世界無總覽時清掉殘留的靈界總覽。
     M.overviewData = d?.overview || null;
     if (!M.overviewData) M.overview = false;
@@ -2056,7 +2200,22 @@
 
   let lastScale = 0;
   let viewQueued = false;
+  // 可移動的範圍：總覽圖貼齊邊緣；板塊圖讓邊上的房間也能拉到中間
+  function clampView(snug) {
+    let b;
+    if (M.overview && M.overviewData) {
+      const g = ovGeom();
+      b = { x0: -4, y0: -4, x1: g.W + 4, y1: g.H + 4 };
+      snug = true;
+    } else if ((b = mapBounds(M.viewZ))) b = { x0: b.x0 - 60, y0: b.y0 - 50, x1: b.x1 + 60, y1: b.y1 + 50 };
+    if (!b) return;
+    const lim = (v, lo, hi, size) => (!snug ? clamp(v, lo + 50, hi - 50) : hi - lo <= size ? (lo + hi) / 2 : clamp(v, lo + size / 2, hi - size / 2));
+    M.cx = lim(M.cx, b.x0, b.x1, M.w / M.scale);
+    M.cy = lim(M.cy, b.y0, b.y1, M.h / M.scale);
+  }
+
   function mapView() {
+    clampView(false);
     const vw = M.w / M.scale;
     const vh = M.h / M.scale;
     const vb = `${(M.cx - vw / 2).toFixed(1)} ${(M.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`;
@@ -2064,8 +2223,8 @@
     // 放大到看得清楚時才顯示每個地點的名字；字的大小維持在約 11px（縮放倍率沒變就不動樣式）
     if (M.scale !== lastScale) {
       lastScale = M.scale;
-      svg.classList.toggle('zoomed', M.scale >= 1.35);
-      svg.style.setProperty('--lf', `${(11 / M.scale).toFixed(2)}px`);
+      svg.classList.toggle('zoomed', M.scale >= (skin ? 0.8 : 1.35));
+      svg.style.setProperty('--lf', `${(12 / M.scale).toFixed(2)}px`);
       svg.style.setProperty('--us', (1 / M.scale).toFixed(3)); // 圖示要維持固定大小時用的反向倍率
     }
   }
@@ -2088,6 +2247,7 @@
     if (p && zOf(cur) === M.viewZ && !M.data?.pocket) {
       M.cx = p[0];
       M.cy = p[1];
+      if (M.cards) clampView(true); // 在角落時不留大片空白
       return;
     }
     const b = mapBounds(M.viewZ);
@@ -2112,8 +2272,10 @@
       // 第一次看到這個區域：縮放到整層大致放得下（太大的區域就維持可讀的大小，靠拖曳）
       const b = mapBounds(M.viewZ);
       if (b) {
-        const s = Math.min(M.w / (b.x1 - b.x0 + CELL * 1.6), M.h / (b.y1 - b.y0 + CELL * 1.6));
-        M.scale = clamp(s, 0.75, 1.6);
+        const pad = M.cards ? 120 : CELL * 1.6;
+        const s = Math.min(M.w / (b.x1 - b.x0 + pad), M.h / (b.y1 - b.y0 + pad));
+        // 三界地圖一開始就要看得到每格的地名；放不下的部分用移動看
+        M.scale = M.cards ? clamp(s, 1.02, 1.8) : clamp(s, 0.75, 1.6);
       }
       M.fitPending = false;
     }
@@ -2200,6 +2362,13 @@
     return d >= p + 15 ? ' deadly' : d >= p + 5 ? ' risky' : '';
   }
 
+  function cardNode(r, x, y, cur, faint) {
+    const lines = cardLines(r.name);
+    return sv('g', null,
+      sv('rect', { class: 'box', x: x - CARD.w / 2, y: y - CARD.h / 2, width: CARD.w, height: CARD.h, rx: 5 }),
+      faint ? null : lines.map((t, i) => sv('text', { class: 'm-name', x, y: y + (lines.length > 1 ? -2.5 + i * 14 : 4.5) }, t)));
+  }
+
   function roomNode(r, x, y, n, faint) {
     const id = String(r.id);
     const cur = id === S.roomId;
@@ -2223,26 +2392,33 @@
       const ptxt = arr(r.portals).map((po) => `傳送陣→${po.name || po.to}（${po.zoneName || ''}）`).join('、') || '傳送陣';
       flags.push(['傳', ptxt]);
     }
-    const badges = faint ? null : skin ? skin.badges(sv, x, y, flags) : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
+    const badges = faint ? null : skin ? skin.badges(sv, x, y, flags) : M.cards ? sv('g', { class: 'm-badges card-badges' }, flags.filter(([ch]) => ch !== '安' && ch !== '傳').slice(0, 4).map(([ch], i) => [
+      sv('circle', { cx: x - CARD.w / 2 + 6 + i * 14, cy: y - CARD.h / 2 - 3, r: 6.5 }),
+      sv('text', { x: x - CARD.w / 2 + 6 + i * 14, y: y - CARD.h / 2 }, ch)])) : sv('g', { class: 'm-badges' }, flags.map(([ch], i) =>
       sv('text', { x: x - RS / 2 + 3 + (i % 2) * 7, y: y - RS / 2 + 6 + Math.floor(i / 2) * 6 }, ch)));
     const tip = `${r.name ?? id}${faint ? `（${floorName(zOf(r))}）` : ''}${dc === ' deadly' ? '（危險！）' : dc === ' risky' ? '（小心）' : ''}${flags.length ? `　${flags.map(([, t]) => t).join('、')}` : ''}`;
-    const portalMark = hasPortal
+    const portalMark = hasPortal && M.cards && !skin
+      ? sv('polygon', { class: 'm-portal-mark', points: pts([[x + CARD.w / 2 - 2, y - 5], [x + CARD.w / 2 + 3, y], [x + CARD.w / 2 - 2, y + 5], [x + CARD.w / 2 - 7, y]]) })
+      : hasPortal
       ? sv('polygon', { class: 'm-portal-mark', points: pts([[x + RS / 2 + 3, y - 3], [x + RS / 2 + 7, y], [x + RS / 2 + 3, y + 3], [x + RS / 2 - 1, y]]) })
       : null;
     return sv('g', { class: `m-room${cur ? ' cur' : ''}${faint ? ' faint' : ''}${dc}${r.inn ? ' inn' : ''}${r.questTarget ? ' quest-target' : ''}${hasPortal ? ' has-portal' : ''}`, 'data-id': id, 'data-teleport': hasPortal ? '1' : null },
       sv('title', null, tip),
       ...(skin ? [skin.tile(sv, r, x, y, { cur, faint, n, dz: zOf(r) - M.viewZ })] : [
+        ...(M.cards ? [cardNode(r, x, y, cur, faint)] : [
         sv('rect', { class: 'hit', x: x - hit / 2, y: y - hit / 2, width: hit, height: hit }),
         cur ? sv('circle', { class: 'm-ring', cx: x, cy: y, r: RS * 0.9 }) : null,
         sv('rect', { class: 'box', x: x - RS / 2, y: y - RS / 2, width: RS, height: RS, rx: 3 }),
+        ]),
       ]),
       badges, portalMark);
   }
 
   function stairMark(x, y, up) {
     const half = skin ? skin.rim : RS / 2;
-    const cx = x + half + 5;
-    const cy = up ? y - half + 2 : y + half - 2;
+    const card = M.cards && !skin;
+    const cx = card ? x + CARD.w / 2 - 6 : x + half + 5;
+    const cy = card ? y + (up ? -CARD.h / 2 - 3 : CARD.h / 2 + 3) : up ? y - half + 2 : y + half - 2;
     const a = 4;
     return sv('polygon', { class: 'm-stair', points: pts(up
       ? [[cx, cy - a], [cx - a, cy + a * 0.8], [cx + a, cy + a * 0.8]]
@@ -2255,7 +2431,8 @@
     const len = Math.hypot(v[0], v[1]);
     const ux = v[0] / len;
     const uy = v[1] / len;
-    const half = skin ? skin.rim : RS / 2;
+    // 格子是長方形：依方向取到邊框的距離
+    const half = skin ? skin.rim : M.cards ? Math.min(CARD.w / 2 / (Math.abs(ux) || 1e-6), CARD.h / 2 / (Math.abs(uy) || 1e-6)) - 1 : RS / 2;
     const ex = x + ux * (half + 12);
     const ey = y + uy * (half + 12);
     return sv('g', { class: 'm-arrow' },
@@ -2403,6 +2580,7 @@
     const seen = new Set();
     let curNode = null;
     let curLabel = null;
+    const taken = new Set([...M.byId.values()].filter((r) => zOf(r) === z).map((r) => placeOf(r).slice(0, 2).join()));
     // 斜角時由遠到近畫，近的蓋住遠的
     const order = [...M.byId.values()];
     if (skin) { const k = (r) => { const [x, y] = M.pos.get(String(r.id)); return skin.depth(x, y, zOf(r)); }; order.sort((a, b) => k(a) - k(b)); }
@@ -2411,7 +2589,8 @@
       const [x, y, n] = placeOf(r);
       // 其他樓層淡淡地畫，不畫連線
       if (zOf(r) !== z) {
-        if (!skin || Math.abs(zOf(r) - z) <= skin.reach) gOther.append(roomNode(r, x, y, n, true));
+        // 格子較大：其他樓層只畫不會和這一層重疊的
+        if (skin ? Math.abs(zOf(r) - z) <= skin.reach : !M.cards || !taken.has(`${x},${y}`)) gOther.append(roomNode(r, x, y, n, true));
         continue;
       }
       const marks = new Set();
@@ -2435,11 +2614,11 @@
         } else if (v) gMarks.append(arrowMark(x, y, v));
         else if (!marks.has('door')) {
           marks.add('door');
-          gMarks.append(sv('circle', { class: 'm-door', cx: x - RS / 2 - 4, cy: y + RS / 2 + 4, r: 2.4 }));
+          gMarks.append(sv('circle', { class: 'm-door', cx: x - (M.cards && !skin ? CARD.w / 2 - 6 : RS / 2 + 4), cy: y + (M.cards && !skin ? CARD.h / 2 + 3 : RS / 2 + 4), r: 2.4 }));
         }
       }
       const node = roomNode(r, x, y, n, false);
-      const label = sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + (skin ? skin.labelGap : 3) }, shortName(r.name));
+      const label = M.cards && !skin ? sv('g') : sv('text', { class: id === S.roomId ? 'cur' : null, x, y: y + RS / 2 + (skin ? skin.labelGap : 3) }, shortName(r.name));
       if (id === S.roomId) {
         curNode = node;
         curLabel = label;
@@ -2559,10 +2738,10 @@
     const ex = exitText(r);
     const px = portalText(r);
     if (id === S.roomId) return openPop(g, `${r.name}（你在這裡）`, [['看看四周', 'look']], ex || px ? `出口：${ex || '無'}${px ? `；${px}` : ''}` : '');
-    // 滑鼠點一下直接走；觸控先跳出名字確認，免得誤觸走遠路
+    // 先顯示地名與設施再決定要不要走，免得移動地圖時誤點走遠路；點兩下直接走過去
     const go = r.travelCmd || `travel ${id}`;
-    if (window.matchMedia('(pointer: fine)').matches) return act(go, true);
-    openPop(g, r.name, [['走過去', go, 'walk']], `${M.floors.length > 1 ? `${floorName(zOf(r))}　` : ''}${ex || ''}${px ? `；${px}` : ''}`);
+    const has = [r.hasMaster && '有師父', r.hasShop && '有商店', r.inn && '可休息', dangerClass(r) === ' deadly' ? '敵人遠強於你' : dangerClass(r) === ' risky' ? '敵人比你強' : ''].filter(Boolean).join('、');
+    openPop(g, r.name, [['走過去', go, 'walk']], `${M.floors.length > 1 ? `${floorName(zOf(r))}　` : ''}${has ? `${has}。` : ''}${ex ? `出口：${ex}` : ''}${px ? `；${px}` : ''}`);
   }
 
   const minScale = () => (M.overview ? 0.25 : 0.4);
@@ -2578,6 +2757,30 @@
     mapRender();
     mapView();
   }
+
+  // 以畫面上某一點為中心縮放，那一點底下的地方不會跑掉
+  function mapZoomAt(f, clientX, clientY) {
+    const r = svg.getBoundingClientRect();
+    const old = M.scale;
+    M.scale = clamp(old * f, minScale(), 3);
+    const dx = clientX - r.left - M.w / 2;
+    const dy = clientY - r.top - M.h / 2;
+    M.cx += dx / old - dx / M.scale;
+    M.cy += dy / old - dy / M.scale;
+    queueView();
+  }
+
+  function setMapBig(on) {
+    document.body.classList.toggle('map-big', on);
+    const b = document.getElementById('map-big');
+    if (!b) return;
+    b.setAttribute('aria-pressed', String(on));
+    b.textContent = on ? '縮回' : '放大';
+    M.fitPending = true;
+    requestAnimationFrame(mapFit);
+  }
+  document.getElementById('map-big')?.addEventListener('click', () => setMapBig(!document.body.classList.contains('map-big')));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('map-big')) setMapBig(false); });
 
   $('#map-in').addEventListener('click', () => mapZoom(1.25));
   $('#map-out').addEventListener('click', () => mapZoom(0.8));
@@ -2662,14 +2865,47 @@
       gesture.ly = p[1];
     }
   };
-  // iPad Safari 的雙指手勢會觸發整頁縮放，在地圖上攔下來交給上面的 pointer 處理
-  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) svg.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  // Mac Safari 的觸控板捏合走 gesture 事件；手機與平板的雙指已由 pointer 處理，這裡只攔下整頁縮放
+  let gestureScale = 1;
+  svg.addEventListener('gesturestart', (e) => { e.preventDefault(); gestureScale = 1; }, { passive: false });
+  svg.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    if (ptrs.size) return;
+    mapZoomAt(e.scale / gestureScale, e.clientX, e.clientY);
+    gestureScale = e.scale;
+  }, { passive: false });
+  svg.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
   svg.addEventListener('pointerup', endPtr);
   svg.addEventListener('pointercancel', endPtr);
   svg.addEventListener('wheel', (e) => {
     e.preventDefault();
-    mapZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+    // 觸控板兩指滑動與滾輪＝移動；捏合（瀏覽器回報為 ctrlKey）或按住 Ctrl／⌘ 滾動＝縮放
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? M.h : 1;
+    if (e.ctrlKey || e.metaKey) return mapZoomAt(Math.exp(-clamp(e.deltaY * unit, -50, 50) * 0.012), e.clientX, e.clientY);
+    const flip = e.shiftKey && !e.deltaX; // 滑鼠滾輪按住 Shift＝左右移動
+    M.cx += ((flip ? e.deltaY : e.deltaX) * unit) / M.scale;
+    M.cy += ((flip ? 0 : e.deltaY) * unit) / M.scale;
+    queueView();
   }, { passive: false });
+  svg.addEventListener('dblclick', (e) => {
+    const r = M.byId.get(e.target.closest?.('.m-room')?.getAttribute('data-id'));
+    if (!r || String(r.id) === S.roomId) return;
+    closePop();
+    act(r.travelCmd || `travel ${r.id}`, true);
+  });
+  // 鍵盤：方向鍵移動、+／- 縮放、0 回到目前位置
+  svg.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key];
+    if (step) {
+      M.cx += step[0] / M.scale;
+      M.cy += step[1] / M.scale;
+      queueView();
+    } else if (e.key === '+' || e.key === '=') mapZoom(1.2);
+    else if (e.key === '-') mapZoom(1 / 1.2);
+    else if (e.key === '0') $('#map-center').click();
+    else return;
+    e.preventDefault();
+  });
   if (window.ResizeObserver) {
     new ResizeObserver(() => {
       if (!mapMeasure()) return;
@@ -2749,6 +2985,15 @@
     store.set('fs', String(fs));
     applyFont();
   }
+  // 字體：書卷（敘事用宋體）或等寬（原本的終端機樣式）
+  const faceBtn = document.getElementById('font-face');
+  const applyFace = () => {
+    const mono = store.get('face') === 'mono';
+    document.body.classList.toggle('face-mono', mono);
+    if (faceBtn) faceBtn.textContent = mono ? '改用書卷字體' : '改用等寬字體';
+  };
+  faceBtn?.addEventListener('click', () => { store.set('face', store.get('face') === 'mono' ? 'book' : 'mono'); applyFace(); });
+  applyFace();
   $('#font-up').addEventListener('click', () => bumpFont(1));
   $('#font-down').addEventListener('click', () => bumpFont(-1));
 

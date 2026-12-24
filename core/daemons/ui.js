@@ -6,6 +6,7 @@ import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
 import { REALMS, SECT_TOTAL_SLOTS } from '../realms.js';
 import { biomeOf } from './view.js';
+import { isPrecious, itemCat } from '../content/item-cats.js';
 import { isInnerStock } from '../content/sanjie-economy.js';
 import { LINGJIE_FLOOR_NAMES, LINGJIE_OVERVIEW_LABELS } from '../content/lingjie-v22-geo.js';
 import { LINGJIE_BLOCKS } from '../content/lingjie-sects.js';
@@ -120,7 +121,7 @@ export default {
     const groups = new Map();
     for (const it of p.inv) {
       if (!(it instanceof Item)) continue;
-      const special = it.equipped || (it.quality && it.quality !== 'common') || it.plus;
+      const special = it.equipped || it.locked || (it.quality && it.quality !== 'common') || it.plus;
       const k = special ? `u${it.uid}` : it.protoId || `u${it.uid}`;
       const g = groups.get(k);
       if (g) g.count++;
@@ -150,6 +151,9 @@ export default {
         name: it.name,
         quality: it.quality || 'common',
         type: it.type || 'misc',
+        cat: itemCat(w, it),
+        precious: isPrecious(w, it),
+        price: actions.includes('sell') || (it.locked && !it.equipped && !quest && w.d.service?.buyerFor(p, it)) ? Math.floor((it.value || 0) * w.d.service.sellRatio(it)) : null, // 這裡的收購單價；null 表示不收
         slot: it.equipped || (it.weapon ? 'weapon' : it.armor?.slot || null),
         equipped: !!it.equipped,
         locked: !!it.locked,
@@ -641,7 +645,11 @@ export default {
   shop(p) {
     const w = this.world;
     const s = p.room().livings().find((l) => l instanceof Npc && l.shop && l.unconscious <= 0);
-    if (!s) return null;
+    if (!s) {
+      // 只收東西、沒有貨架的掌櫃
+      const buyer = p.room().livings().find((l) => l instanceof Npc && (l.has('pawn') || l.has('bookshop')) && l.unconscious <= 0);
+      return buyer ? { keeper: buyer.name, items: [] } : null;
+    }
     const I = w.d.items;
     const items = s.shop.sells
       .map((ref) => {

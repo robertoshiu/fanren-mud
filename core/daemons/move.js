@@ -126,9 +126,11 @@ export default {
     const S = w.d.service;
     if (S && me.isPlayer) {
       const can = [];
-      if (S.canRestHere(room)) can.push(`${link('rest', 'rest', 'dir')} 休息${S.restCost(me) ? `（${S.restCost(me)} 星團幣）` : '（免費）'}`);
-      if (S.jobAt(room)) can.push(`${link('work', 'work', 'dir')} 打工`);
-      if (room.has('water')) can.push(`${link('fill', 'fill', 'dir')} 裝水`);
+      if (S.canRestHere(room)) can.push(`${w.pureLingjie ? link('rest', '休息', 'dir') : `${link('rest', 'rest', 'dir')} 休息`}${S.restCost(me) ? `（${S.restCost(me)} 星團幣）` : '（免費）'}`);
+      // 單機版直接顯示中文動作，點擊送出的仍是英文指令
+      const does = (cmd, label) => (w.pureLingjie ? link(cmd, label, 'dir') : `${link(cmd, cmd, 'dir')} ${label}`);
+      if (S.jobAt(room)) can.push(does('work', '打工'));
+      if (room.has('water')) can.push(does('fill', '裝水'));
       if (can.length) out += `    {CYN}這裡可以：${can.join('、')}{NOR}\n`;
       out += S.dangerNote(me, room);
     }

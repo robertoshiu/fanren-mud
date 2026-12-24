@@ -208,7 +208,7 @@
             </div>
             <div class="identity-cta">
               <button type="button" class="btn btn-ascend" id="btn-ascend">踏入仙途・人界（L1）</button>
-              <p class="identity-hint">入界後 Canvas 收起，回到文字終端 #out／#cmd 直接輸入指令修仙。</p>
+              <p class="identity-hint">入界後可以點選畫面上的文字，也可以直接輸入指令。</p>
             </div>
           </div>
         </section>
@@ -233,6 +233,7 @@
     <div class="tools-menu" id="tools-menu">
     <button type="button" id="font-down" aria-label="縮小字體">A−</button>
     <button type="button" id="font-up" aria-label="放大字體">A＋</button>
+    <button type="button" id="font-face">改用等寬字體</button>
     <button type="button" id="save-export" hidden title="下載單機存檔 JSON（含全部角色與世界狀態）">匯出存檔</button>
     <button type="button" id="save-import" hidden title="從 JSON 檔還原單機存檔（會先驗證，再覆蓋目前存檔）">匯入存檔</button>
     <button type="button" id="reset-account" hidden title="保留帳號、角色名與存檔槽，只將角色回復初始起點">重置角色回起點</button>
@@ -400,14 +401,15 @@
           <button type="button" id="map-in" aria-label="放大地圖">＋</button>
           <button type="button" id="map-center" aria-label="回到目前位置"><span aria-hidden="true">◎</span></button>
           <button type="button" id="map-overview" hidden aria-pressed="false" title="切換板塊總覽圖">總覽</button>
+          <button type="button" id="map-big" aria-pressed="false">放大</button>
           <button type="button" id="map-listbtn" aria-pressed="false" aria-controls="map-list">清單</button>
         </div>
       </div>
       <div class="map-wrap" id="map-wrap">
-        <svg id="map-svg" class="map-svg" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
+        <svg id="map-svg" class="map-svg" tabindex="0" role="img" aria-label="尚未取得地圖" xmlns="http://www.w3.org/2000/svg"></svg>
         <p class="map-empty" id="map-empty">尚未取得地圖。</p>
       </div>
-      <p class="note map-hint" id="map-hint">拖曳移動、雙指或滾輪縮放，點地點可以自動走過去。<br>圖示：師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息／侶 道侶。<br>總覽圖：點目前板塊回到地圖，點虛線框進出隨身空間。</p>
+      <p class="note map-hint" id="map-hint">兩指滑動或拖曳移動，捏合縮放；點一下看地點，點兩下走過去。<br>圖示：師 師父／店 商店／任 任務或目前目標／安 安全區／宿 可休息／侶 道侶。<br>總覽圖：點目前板塊回到地圖，點虛線框進出隨身空間。</p>
       <div class="map-list" id="map-list" hidden></div>
     </section>
   </aside>
