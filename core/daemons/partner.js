@@ -993,8 +993,61 @@ export default {
     const g = this.totalGearBonus(a);
     let m = 1;
     if (b.totalPct) m += Math.min(0.6, (b.totalPct / 100) * 0.6);
-    if (g.dmg > 0 || g.dmgPct > 0) m += Math.min(0.45, g.dmg * 0.001 + g.dmgPct * 0.005);
+    if (g.dmg > 0 || g.dmgPct > 0) m += Math.min(0.25, g.dmg * 0.001 + g.dmgPct * 0.005);
     return m;
+  },
+
+  partnerAuto(p, target, combat) {
+    const s = this.ensure(p);
+    if (!s || (!s.learned && !s.yinlongLearned) || !s.active.length) return [];
+    if (!target || target.dead || target.unconscious > 0 || target.room() !== p.room()) return [];
+    const tier = this.tierOf(p);
+    const tierRates = { 1: 0.45, 2: 0.55, 3: 0.65, 4: 0.70, 5: 0.75 };
+    const both = !!(s.learned && s.yinlongLearned);
+    const rng = this.world?.rng;
+    const triggered = both ? true : (rng ? rng.chance(tierRates[tier] || 0.45) : true);
+    if (!triggered) return [];
+    this.sync(p);
+    const idx = (Number(p._partnerTurnIdx) || 0) % s.active.length;
+    p._partnerTurnIdx = (idx + 1) % s.active.length;
+    const picks = [{ id: s.active[idx], combo: false }];
+    if (both && s.active.length > 1 && rng?.chance?.(0.20)) {
+      picks.push({ id: s.active[(idx + 1) % s.active.length], combo: true });
+    }
+    const out = [];
+    for (const pick of picks) {
+      const wDef = PARTNER_WOMAN_BY_ID[pick.id];
+      const rec = s.roster[pick.id];
+      if (!wDef || !rec) continue;
+      const nm = baseName(wDef.name);
+      const pLv = Math.max(Number(rec.level) || wDef.level || 1, wDef.level || 1);
+      const mul = Number(rec.mul) || Number(wDef.mul) || 1;
+      const st = this.styleOf(pick.id);
+      const moves = (st?.skillTree && st.skillTree.length)
+        ? st.skillTree
+        : (st?.skill ? [st.skill] : (rec.skill ? [rec.skill] : ['雙修合擊']));
+      const mIdx = ((Number(p._partnerMoveIdx) || 0) + 1) >>> 0;
+      p._partnerMoveIdx = mIdx;
+      const move = moves[(mIdx - 1) % moves.length];
+      const g = this.gearBonusOf(rec);
+      let base = Math.max(30, Math.round((pLv * 0.45 + (g.dmg || 0) * 1.1) * mul));
+      if (g.dmgPct > 0) base = Math.round(base * (1 + Math.min(0.5, g.dmgPct / 100)));
+      const elem = this.inferElement(move) || wDef.roots?.[0] || null;
+      const rm = elem ? this.rootDamageMultiplier(p, elem) : 1;
+      if (rm > 1) base = Math.round(base * rm);
+      const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
+      const dmg = Math.max(1, Math.round(mitigated));
+      const cat = /劍|sword/i.test(move) ? 'sword' : /刀|blade/i.test(move) ? 'blade' : /拳|掌|爪|unarmed/i.test(move) ? 'unarmed' : 'spells';
+      out.push({
+        id: pick.id,
+        name: nm,
+        cat,
+        skill: move,
+        dmg,
+        msg: `{HIM}【${pick.combo ? '龍鳳和鳴・雙修合擊' : '道侶協戰'}】{NOR}${nm}（L${pLv}）身法輕掠，施展「${move}」攻向「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！`,
+      });
+    }
+    return out;
   },
 
   incomingMultiplier(t, a, opts = {}) {

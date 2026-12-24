@@ -212,6 +212,44 @@ export default {
     return Math.min(incoming, effective);
   },
 
+  quhunAuto(p, target, combat) {
+    if (!p?.isPlayer || !target || target.dead || target.unconscious > 0 || target.room() !== p.room()) return null;
+    const q = this._quhunSlot(p);
+    if (!q || !q.slot) return null;
+    const { f, idx, slot } = q;
+    if ((slot.hp || 0) <= 0) {
+      return { skip: true, msg: `{CYN}【曲魂】${slot.name || '曲魂'}煞氣耗盡，暫退一旁溫養。{NOR}` };
+    }
+    const info = this.quhunInfo(p);
+    const stageMult = ({ 1: 0.65, 2: 0.95, 3: 1.25, 4: 1.55 })[info.stage] || 0.65;
+    const stageMoves = ({
+      1: ['凡軀鐵骨', '鐵屍重拳'],
+      2: ['血煞重擊'],
+      3: ['玄陰鬼爪', '修羅鬼火'],
+      4: ['大衍傀儡陣紋', '血煞魔威'],
+    })[info.stage] || ['凡軀鐵骨'];
+    const turn = ((Number(p._quhunTurnIdx) || 0) + 1) >>> 0;
+    p._quhunTurnIdx = turn;
+    const move = stageMoves[(turn - 1) % stageMoves.length];
+    const effLv = Math.max(Number(slot.level) || 1, info.effectiveLevel || 1);
+    const g = this.world?.d?.fanren?.puppetGearBonus?.(slot) || { dmg: 0, dmgPct: 0 };
+    let base = Math.max(50, Math.round((effLv * 1.5 + (g.dmg || 0) * 1.4) * stageMult));
+    if (g.dmgPct > 0) base = Math.round(base * (1 + Math.min(0.5, g.dmgPct / 100)));
+    const mode = f?.avatarMode || slot.mode || '攻伐';
+    if (mode === '替劫') base = Math.round(base * 0.7);
+    const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
+    const dmg = Math.max(1, Math.round(mitigated));
+    const cat = info.stage >= 3 ? 'spells' : 'unarmed';
+    return {
+      dmg,
+      slot: idx + 1,
+      stage: info.stage,
+      cat,
+      skill: move,
+      msg: `{HIC}【曲魂・${info.form}】{NOR}${info.name}（第 ${idx + 1} 槽・L${effLv}）運轉「${move}」，攻向「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！`,
+    };
+  },
+
   ensurePets(p) {
     this.ensure(p);
     const w = this.world;
