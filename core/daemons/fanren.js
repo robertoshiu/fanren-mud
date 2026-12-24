@@ -1261,7 +1261,7 @@ const fanrenDaemon = {
     const { index, slot, mode } = dep;
     if (!target || target.dead || target.unconscious > 0 || target.room() !== p.room()) return null;
     if ((slot.hp || 0) <= 0) {
-      return { skip: true, msg: `{HIM}【五魔合擊】{NOR}第 ${index + 1} 槽的「五子同心魔」魔元耗盡，暫伏於魔匣中溫養。` };
+      return { skip: true, msg: `{CYN}【化身】五子同心魔魔元耗盡，暫伏於魔匣中溫養。{NOR}` };
     }
     const S = w.d.skills;
     const ctrl = this.wuziControl(p);
@@ -1295,12 +1295,13 @@ const fanrenDaemon = {
     ];
     const pool = upgraded ? coldPool : basePool;
     const picked = w.rng?.pick ? w.rng.pick(pool) : pool[0];
-    const unitLabel = upgraded ? '五色寒焰・五子同心魔' : '五子同心魔';
+    const effLv = Math.max(Number(slot.level) || 1, this.levelOf(p) || 1);
+    const upgradeTag = upgraded ? '・五色寒焰' : '';
     const extraNote = wuziFlameMult > 1 ? '（五色寒焰附帶凍結 1 回合並無視 35% 護盾）' : '';
 
     return {
       dmg, mode, index, slot, skill: picked.name,
-      msg: `${picked.color}【${picked.name}】{NOR}第 ${index + 1} 槽的「${unitLabel}」自行踏出魔光${itemText}，以【${modeText}】之勢${picked.act}，直擊「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！${extraNote}`,
+      msg: `${picked.color}【化身】五子同心魔{NOR}（第 ${index + 1} 槽・L${effLv}${upgradeTag}）自行踏出魔光${itemText}，以【${modeText}】之勢施展「${picked.name}」，${picked.act}，直擊「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！${extraNote}`,
     };
   },
 

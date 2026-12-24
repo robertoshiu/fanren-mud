@@ -649,36 +649,39 @@ export default {
     }
   },
 
-  // 部署實體與隨行道侶自動出擊：依序為五子同心魔、掌門身外化身、曲魂、其餘傀儡、隨行雙修道侶。
+  // 部署實體與隨行道侶自動出擊：第 1、2、3 槽（五子同心魔／掌門身外化身／曲魂／其餘傀儡）每回合隨機順序出擊，之後為隨行雙修道侶。
   // 傀儡／化身／曲魂於攻伐模式全力出擊；替劫模式降為七成威力，並在 receiveDamage 中替主人代承部分傷害。
   deployedEntityRound(a) {
     if (!a?.targets?.length) return false;
     const t = a.targets.find((x) => x && x.env && !x.dead && x.unconscious <= 0 && x.room() === a.room());
     if (!t) return false;
     let acted = false;
+    const slotActions = [];
     const r = this.world.d.fanren?.wuziAuto?.(a, t, this);
     if (r) {
-      if (r.msg) this.msg(a.room(), r.msg, a, t);
-      if (!r.skip && r.dmg > 0) {
-        this.receiveDamage(t, r.dmg, a, { cat: 'unarmed', source: 'deployed-entity', entity: 'wuzi-tongxinmo', fx: { cat: 'unarmed', special: r.skill } });
-        if (a.wuziUpgraded && !t.dead && t.unconscious <= 0) this.triggerWuxingAwe(a, t);
-        acted = true;
-      }
+      slotActions.push(() => {
+        if (r.msg) this.msg(a.room(), r.msg, a, t);
+        if (!r.skip && r.dmg > 0) {
+          this.receiveDamage(t, r.dmg, a, { cat: 'unarmed', source: 'deployed-entity', entity: 'wuzi-tongxinmo', fx: { cat: 'unarmed', special: r.skill } });
+          if (a.wuziUpgraded && !t.dead && t.unconscious <= 0) this.triggerWuxingAwe(a, t);
+          acted = true;
+        }
+      });
     }
-    // 2. 掌門身外化身
     const avList = this.world.d.fanren?.avatarAuto?.(a, t, this) || [];
     for (const av of avList) {
-      if (!av || t.dead || !t.env) break;
-      if (av.msg) this.msg(a.room(), av.msg, a, t);
-      if (!av.skip && av.dmg > 0) {
-        this.receiveDamage(t, av.dmg, a, { cat: av.cat || 'spells', source: 'avatar-entity', entity: av.protoId, fx: { cat: av.cat || 'spells', special: av.skill } });
-        acted = true;
-      }
+      if (!av) continue;
+      slotActions.push(() => {
+        if (av.msg) this.msg(a.room(), av.msg, a, t);
+        if (!av.skip && av.dmg > 0) {
+          this.receiveDamage(t, av.dmg, a, { cat: av.cat || 'spells', source: 'avatar-entity', entity: av.protoId, fx: { cat: av.cat || 'spells', special: av.skill } });
+          acted = true;
+        }
+      });
     }
-    // 3. 曲魂 1–4 階協戰出招
-    if (!t.dead && t.env) {
-      const qh = this.world.d.renjie?.quhunAuto?.(a, t, this);
-      if (qh) {
+    const qh = this.world.d.renjie?.quhunAuto?.(a, t, this);
+    if (qh) {
+      slotActions.push(() => {
         if (qh.msg) this.msg(a.room(), qh.msg, a, t);
         if (!qh.skip && qh.dmg > 0) {
           const cat = qh.cat || 'unarmed';
@@ -688,21 +691,30 @@ export default {
           });
           acted = true;
         }
-      }
+      });
     }
-    // 4. 其餘 13 種已部署傀儡協戰出招
-    const ppList = (!t.dead && t.env) ? (this.world.d.fanren?.puppetAuto?.(a, t, this) || []) : [];
+    const ppList = this.world.d.fanren?.puppetAuto?.(a, t, this) || [];
     for (const pp of ppList) {
-      if (!pp || t.dead || !t.env) break;
-      if (pp.msg) this.msg(a.room(), pp.msg, a, t);
-      if (!pp.skip && pp.dmg > 0) {
-        const cat = pp.cat || 'unarmed';
-        this.receiveDamage(t, pp.dmg, a, {
-          cat, source: 'puppet-entity', entity: pp.unit,
-          ...(pp.skill ? { fx: { cat, special: pp.skill } } : {}),
-        });
-        acted = true;
-      }
+      if (!pp) continue;
+      slotActions.push(() => {
+        if (pp.msg) this.msg(a.room(), pp.msg, a, t);
+        if (!pp.skip && pp.dmg > 0) {
+          const cat = pp.cat || 'unarmed';
+          this.receiveDamage(t, pp.dmg, a, {
+            cat, source: 'puppet-entity', entity: pp.unit,
+            ...(pp.skill ? { fx: { cat, special: pp.skill } } : {}),
+          });
+          acted = true;
+        }
+      });
+    }
+    for (let i = slotActions.length - 1; i > 0; i--) {
+      const j = this.world?.rng?.int ? this.world.rng.int(i + 1) : Math.floor(Math.random() * (i + 1));
+      [slotActions[i], slotActions[j]] = [slotActions[j], slotActions[i]];
+    }
+    for (const act of slotActions) {
+      if (t.dead || !t.env) break;
+      act();
     }
     // 5. 隨行雙修道侶輪番協戰
     const ptList = (!t.dead && t.env) ? (this.world.d.partner?.partnerAuto?.(a, t, this) || []) : [];

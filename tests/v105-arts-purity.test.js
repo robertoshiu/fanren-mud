@@ -335,7 +335,7 @@ test('v105 五子同心魔：技能表／門派 arts 全面移除，改為 deplo
     const beforeHp = m.hp;
     w.d.combat.round(p);
     const afterHp = m.hp;
-    assert.match(strip(combatOut), /【五魔合擊】/);
+    assert.match(strip(combatOut), /【化身】五子同心魔（第 2 槽・L\d+.*）.*施展「(?:五魔合體|陰寒魔爪|五童魔嘯|魔幡困敵|乾藍冰焰|風離冰焰|黑水冰焰|玄玉寒焰|陰煞寒焰|五色寒焰魔陣)」/);
     assert.match(strip(combatOut), /五子同心魔.*自行|五魔同心/);
     assert.ok(afterHp < beforeHp, '五魔合擊對目標造成傷害');
     assert.equal(p.skills['wuzi-tongxinmo'], undefined, '仍然沒有五子技能');
