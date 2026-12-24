@@ -3,15 +3,27 @@
 // 嚴格遵守原著功法分類鐵律與 UAT-S01（每派掌門傳授之特殊功法主分類 cats[0] 必對應基本功，且零空殼、零死招）。
 import { FAMILIES } from '../realms.js';
 
-function mkPerform(name, power = 1.25, cost = 45, cd = 3, msg = '$N催動{name}，靈光貫日直襲$n！') {
+function mkPerform(name, mult = 1.85, cost = 45, cd = 3, msg = '$N催動「{name}」，靈光貫日直襲$n！') {
   return {
-    name, minLevel: 20, power, cost, cd,
+    name, minLevel: 20, mult, cost, cd,
     msg: msg.replace('{name}', name),
-    kind: 'attack',
+    kind: 'damage',
   };
 }
 
-function mkSkill(id, name, cat, owner, desc, pfName, pfPower = 1.28, pfCost = 45, pfCd = 3) {
+function mkSkill(id, name, cat, owner, desc, pfName, pfMult = 1.85, pfCost = 45, pfCd = 3) {
+  const isWeapon = cat === 'sword' || cat === 'blade' || cat === 'whip' || cat === 'staff';
+  const actions = isWeapon
+    ? [
+      `$N手執$w運轉「${name}」，劍氣刃光如虹直取$n的$l！`,
+      `$N催動手中$w施展「${name}」心訣，寒芒凝練掃向$n的$l！`,
+      `$N身形一晃，$w化作「${name}」的「${pfName}」之勢劈向$n的$l！`,
+    ]
+    : [
+      `$N運轉「${name}」，周身靈光激盪化作「${pfName}」直取$n的$l！`,
+      `$N催動「${name}」心訣，勁道凝練掃向$n的$l！`,
+      `$N氣息一振，以「${name}」催發渾厚靈威壓向$n的$l！`,
+    ];
   return {
     id,
     def: {
@@ -22,14 +34,18 @@ function mkSkill(id, name, cat, owner, desc, pfName, pfPower = 1.28, pfCost = 45
       owner,
       desc,
       ...(cat === 'force' ? { neiliMult: 1.25, regenMult: 1.2 } : {}),
-      ...(cat === 'dodge' ? { dodgeMult: 1.2 } : {}),
+      ...(cat === 'dodge' ? {
+        dodgeMult: 1.2,
+        dodgeMsgs: [
+          `$n身形一晃，施展「${name}」的「${pfName}」化影閃避，避開了這一擊。`,
+          `$n足尖點地，「${name}」令身姿如流風折影般掠出數丈。`,
+          `$n氣息倏收，以「${name}」避實擊虛，令$N的招式盡數落空。`,
+        ],
+      } : {}),
       performs: {
-        [`${id}-pf`]: mkPerform(pfName, pfPower, pfCost, pfCd, `$N施展【${name}・${pfName}】，威勢凌厲逼向$n的$l！`),
+        [`${id}-pf`]: mkPerform(pfName, pfMult, pfCost, pfCd, `$N催動「${name}」，施展絕招「${pfName}」，威勢凌厲逼向$n的$l！`),
       },
-      moves: [
-        { msg: `$N運轉《${name}》，周身靈光激盪直取$n的$l！`, dmg: 22, hit: 8 },
-        { msg: `$N催動《${name}》心訣，勁道凝練掃向$n！`, dmg: 28, hit: 10 },
-      ],
+      actions,
     },
   };
 }
@@ -59,7 +75,7 @@ export const V139_NEW_SECT_DEFS = Object.freeze([
     ['rj-huadao-shuidun', '波影疾行步', 'dodge', '涉波遁形'],
   ]],
   ['rj-yanjia', '燕家堡', 'renjie', 'w-renjie-yueguo/yanjia-treasure-hall', '燕如天', 560, 'spells', [
-    ['rj-yanjia-lingjing', '燕氏培靈經', 'force', '家族靈脈'],
+    ['rj-yanjia-lingjing', '燕氏培靈經', 'force', '燕氏聚靈'],
     ['rj-yanjia-leishu', '燕家玄火陣', 'spells', '玄火困龍'],
     ['rj-yanjia-yingbu', '靈溪掠影步', 'dodge', '溪煙輕遁'],
   ]],
@@ -133,7 +149,7 @@ export const V139_NEW_SECT_DEFS = Object.freeze([
   ['lj-xiuluozhu', '修羅蛛族', 'lingjie', 'w-lingjie-xuetian/xiuluo-spider-nest', '修羅蛛母皇', 1590, 'spells', [
     ['lj-xiuluozhu-jing', '修羅織天經', 'force', '空間絲脈'],
     ['lj-xiuluozhu-shu', '空間毒網術', 'spells', '天羅蛛網'],
-    ['lj-xiuluozhu-dun', '裂絲空間遁', 'dodge', '瞬絲折躍'],
+    ['lj-xiuluozhu-dun', '裂絲空間遁', 'dodge', '裂絲瞬影'],
   ]],
   ['lj-jumo', '巨魔族', 'lingjie', 'w-lingjie-xuetian/blood-sea-coast', '巨魔尊主', 1630, 'unarmed', [
     ['lj-jumo-jing', '巨魔搬山經', 'force', '泰山魔軀'],
@@ -185,7 +201,7 @@ export const V139_NEW_SECT_DEFS = Object.freeze([
   ['xian-taisui-palace', '太歲仙府', 'xianjie', 'w-xianjie-taisui/wankui-corridor', '太歲守府道尊', 3480, 'spells', [
     ['xj-taisui-jing', '太歲時光經', 'force', '歲月凝晶'],
     ['xj-taisui-shu', '太歲輪轉陣', 'spells', '歲月逆轉輪'],
-    ['xj-taisui-dun', '一瞬千年遁', 'dodge', '光陰瞬移'],
+    ['xj-taisui-dun', '一瞬千年遁', 'dodge', '一念千年'],
   ]],
   ['xian-manhuang-royal', '蠻荒真靈王族', 'xianjie', 'w-xianjie-manhuang/dahuang-ancestral-square', '蠻荒靈王尊', 3560, 'unarmed', [
     ['xj-mhroyal-jing', '八荒真靈經', 'force', '萬獸王血'],
@@ -213,14 +229,14 @@ export const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-jiuyou-dun', '沉澤化淵遁', 'dodge', '潛幽無跡'],
   ]],
   ['xian-xiuluo-city', '修羅城', 'xianjie', 'w-xianjie-huijie/youluo-secret-hall', '修羅城副主', 3580, 'blade', [
-    ['xj-xiuluo-jing', '修羅戰血經', 'force', '血氣狂飆'],
+    ['xj-xiuluo-jing', '修羅戰血經', 'force', '修羅血湧'],
     ['xj-xiuluo-dao', '修羅血獄刀', 'blade', '血海斬天刃'],
     ['xj-xiuluo-dun', '血閃殺戮步', 'dodge', '血光折斬'],
   ]],
   ['xian-tianting-prison', '天庭仙獄監察使', 'xianjie', 'w-xianjie-zhongtu/jiancha-envoy-office', '仙獄首席使', 4020, 'spells', [
-    ['xj-prison-jing', '監察律令經', 'force', '法紀鎖元'],
+    ['xj-prison-jing', '監察律令經', 'force', '天庭敕令'],
     ['xj-prison-shu', '仙獄鎮魂鏈', 'spells', '天規封仙鏈'],
-    ['xj-prison-dun', '巡天金光遁', 'dodge', '御律閃現'],
+    ['xj-prison-dun', '巡天金光遁', 'dodge', '御律巡空'],
   ]],
   ['xian-suiyue-tower', '歲月塔遺脈', 'xianjie', 'w-xianjie-taisui/wankui-corridor', '歲月塔主', 3520, 'spells', [
     ['xj-suiyue-jing', '歲月浮屠經', 'force', '光陰護塔'],
@@ -239,27 +255,27 @@ export const V139_NEW_SECT_DEFS = Object.freeze([
   ]],
   ['xian-heiyou-market', '黑鼬暗市會', 'xianjie', 'w-xianjie-heifeng/heifengdao-smuggler-alley', '黑鼬總管', 2620, 'dodge', [
     ['xj-heiyou-jing', '暗市斂息經', 'force', '藏鋒隱脈'],
-    ['xj-heiyou-shu', '暗網迷蹤符', 'spells', '迷蹤絕息'],
+    ['xj-heiyou-shu', '暗市迷蹤符', 'spells', '迷蹤絕息'],
     ['xj-heiyou-dun', '黑鼬匿影步', 'dodge', '夜行遁跡'],
   ]],
   ['xian-sanxian-league', '散仙聯盟', 'xianjie', 'w-xianjie-heitu/heifeng-square', '散仙總盟老', 2840, 'spells', [
     ['xj-sanxian-jing', '混元散仙經', 'force', '百家匯元'],
-    ['xj-sanxian-shu', '諸天雜藝陣', 'spells', '萬法歸流'],
+    ['xj-sanxian-shu', '諸天萬法陣', 'spells', '萬法歸流'],
     ['xj-sanxian-dun', '逍遙遊天步', 'dodge', '散雲無定'],
   ]],
   ['xian-beiming-sea', '北冥歸墟海族', 'xianjie', 'w-xianjie-beiming/beiming-void-sea', '歸墟鯤王', 3940, 'spells', [
     ['xj-beiming-jing', '北冥歸墟經', 'force', '歸墟吞靈'],
-    ['xj-beiming-shu', '星海歸墟漩', 'spells', '黑洞漩天'],
+    ['xj-beiming-shu', '星海歸墟漩', 'spells', '歸墟漩渦'],
     ['xj-beiming-dun', '鯤躍星海遁', 'dodge', '跨星破浪'],
   ]],
   ['xian-guhuojin-guard', '古或今時間仙衛', 'xianjie', 'w-xianjie-tianting/time-origin-finale', '時間仙衛統帥', 4420, 'spells', [
     ['xj-guhuojin-jing', '大時光道經', 'force', '萬古歸真'],
     ['xj-guhuojin-shu', '歲月裁天術', 'spells', '時光剝離'],
-    ['xj-guhuojin-dun', '時間躍遷遁', 'dodge', '溯流折時'],
+    ['xj-guhuojin-dun', '光陰縮地遁', 'dodge', '光陰瞬移'],
   ]],
   ['xian-kongjian-daozu', '空間道祖一脈', 'xianjie', 'w-xianjie-zhongtu/zhongtu-teleport-city', '空間法尊', 4320, 'dodge', [
     ['xj-kongjian-jing', '太虛空間經', 'force', '界壁凝神'],
-    ['xj-kongjian-shu', '虛空摺疊陣', 'spells', '空間斷層'],
+    ['xj-kongjian-shu', '虛空摺疊陣', 'spells', '虛空裂縫'],
     ['xj-kongjian-dun', '大挪移空間遁', 'dodge', '無距瞬折'],
   ]],
   ['xian-lunhui-branch', '輪迴六道分舵', 'xianjie', 'w-xianjie-lunhui/anti-tianting-tent', '六道分舵主', 4120, 'spells', [
@@ -312,13 +328,15 @@ export const V139_MASTER_ID_MIGRATION = Object.freeze(Object.fromEntries(
 
 export function buildV139Skills() {
   const skills = {};
-  for (const [sectId, , , , , , , tuples] of V139_NEW_SECT_DEFS) {
+  for (const [sectId, , realm, , , , , tuples] of V139_NEW_SECT_DEFS) {
+    const mult = realm === 'xianjie' ? 2.4 : realm === 'lingjie' ? 2.1 : 1.85;
     for (const [skId, skName, cat, pfName] of tuples) {
       if (skills[skId]) continue;
       skills[skId] = mkSkill(
         skId, skName, cat, sectId,
         `${skName}，為本宗正統${cat === 'force' ? '心法' : cat === 'dodge' ? '遁術' : cat === 'spells' ? '法術陣道' : '兵器絕學'}。`,
         pfName,
+        mult,
       ).def;
     }
   }

@@ -96,7 +96,7 @@ export const XIANJIE_CHARACTERS = Object.freeze([
   { id: 'wuyang', name: '武陽', realm: '大羅中期 L3980', room: 'w-xianjie-lunhui/wuyang-vice-hall', note: '真言門三弟子、輪迴殿副殿主，同門暗號相認。' },
   { id: 'jiaosan', name: '蛟三', realm: '大羅中期 L3920', room: 'w-xianjie-heitu/jiaosan-secret-room', note: '輪迴殿聖女、無常盟要角，貫穿全篇引路人。' },
   { id: 'chirong', name: '赤融', realm: '太乙後期 L3100', room: 'w-xianjie-heitu/chirong-intel-pavilion', note: '無常盟情報暗閣首腦。' },
-  { id: 'guhuojin', name: '時間道祖古或今', realm: '道祖圓滿 L4599', room: 'w-xianjie-tianting/tianting-supreme-hall', note: '終局 Boss：三階段（時間靜止領域→天道同化→三法對撞）。' },
+  { id: 'guhuojin', name: '時間道祖古或今', realm: '道祖圓滿 L4599', room: 'w-xianjie-tianting/tianting-supreme-hall', note: '終局 Boss：三階段（時間靜止靈域→天道同化→三法對撞）。' },
   { id: 'qimozi', name: '奇摩子', realm: '大羅後期 L4150', room: 'w-xianjie-tianting/xianyu-stargod-hall', note: '真言門叛徒二弟子，天庭仙獄星官；20% 血量觸發吸乾時間法則斬殺。' },
   { id: 'lengyan-laozu', name: '冷焰老祖', realm: '金仙中期 L2520', room: 'w-xianjie-linghuan/lengyan-quiet-room', note: '冷焰宗宗主，傳《小北斗星元功》開啟玄竅。' },
 ]);

@@ -301,6 +301,8 @@ export default {
       if (!d.performs) continue;
       const known = (l.skills[sp] || 0) > 0 || (l.pts?.[sp] || 0) > 0;
       const mine = (!!d.family && (l.hasFamily?.(d.family) || d.family === l.family))
+        || (!!d.renjieOwner && !!l.hasFamily?.(d.renjieOwner))
+        || (!!d.lingjieFamily && !!l.hasFamily?.(d.lingjieFamily))
         || (!!d.school && !!l.hasFamily?.(d.school));
       if (!known && !mine) continue;
       const primary = d.cats[0];

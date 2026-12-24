@@ -150,7 +150,7 @@ const XIANJIE_SECT_ROWS = [
   ['xian-hui', '灰界三大勢力（九幽／黑河／廣源）', '灰界', '煞氣・空間・灰仙奪舍', '骨皇、幽絡、洗煞天尊', '太乙後期＋攜帶灰界信物', ['九幽陰煞掌', '虛合灰仙身']],
   ['xian-jiuyuan', '九元觀', '中土仙域', '玄天仙器・鎮宗陣法', '公輸久、李元究', '太乙圓滿（敵對／潛入雙路線）', ['九元鎖天陣', '玄天御寶訣']],
   ['xian-lunhui', '輪迴殿', '輪迴秘境', '輪迴法則・反天庭聯盟', '輪迴殿主、武陽、蛟三', '大羅初期＋無常盟核心任務', ['六道輪迴功', '輪迴逆光斬']],
-  ['xian-tianting', '天庭', '中土／九重天', '時間至尊法則・斬三屍', '古或今（道祖）、奇摩子', '大羅中期（效忠線或終局敵對線）', ['時間靜止領域', '天道裁決印']],
+  ['xian-tianting', '天庭', '中土／九重天', '時間至尊法則・斬三屍', '古或今（道祖）、奇摩子', '大羅中期（效忠線或終局敵對線）', ['時間靜止靈域', '天道裁決印']],
 ];
 export const IMMORTAL_SECTS = Object.freeze(XIANJIE_SECT_ROWS.map(([id, name, region, law, leader, join, arts]) => Object.freeze({
   id, name, region, law, leader, join, arts, style: law, players: 4,

@@ -22,12 +22,12 @@ test('UAT-PFM performStatus 涵蓋全系絕招且 CSS 無窄格截斷', async ()
   p.skills.force = 500; p.skills['rj-xuanyin-jing'] = 500;
   p.skills.dodge = 500; p.skills['rj-jifeng-jiubian'] = 500;
   p.skills.unarmed = 500; p.skills['rj-xiangjia-gong'] = 500;
-  p.skills.sword = 500; p.skills['rj-qingyuan-jianjue'] = 500;
+  p.skills.sword = 500; p.skills['qingyuan-jianjue'] = 500;
   p.enabled.spells = 'rj-tiandu-shihuo';
   p.enabled.force = 'rj-xuanyin-jing';
   p.enabled.dodge = 'rj-jifeng-jiubian';
   p.enabled.unarmed = 'rj-xiangjia-gong';
-  p.enabled.sword = 'rj-qingyuan-jianjue';
+  p.enabled.sword = 'qingyuan-jianjue';
 
   const list = w.d.skills.performStatus(p);
   const cats = new Set(list.map((x) => x.cat));
@@ -296,4 +296,45 @@ test('UAT-UI 推播含全修仙面板且 HTML 6x2 雙排分頁與 CSS 34% 寬度
   for (const fn of ['renderPocket', 'renderCultivate', 'renderWuchang', 'side-width-toggle']) {
     assert.ok(js.includes(fn), `client.js 缺少 ${fn}`);
   }
+});
+
+test('UAT-CANON 全特殊工夫零空殼／零死招、原著正名與三組重複功法合併', async () => {
+  const w = makeWorld({ pureLingjie: true });
+  const skills = w.content.skills || {};
+  const validKinds = new Set(['damage', 'multi', 'aoe', 'busy']);
+  let specialCount = 0;
+  let ljForceCount = 0;
+  for (const [id, def] of Object.entries(skills)) {
+    if (def.type !== 'special') continue;
+    specialCount++;
+    const pfs = Object.values(def.performs || {});
+    assert.ok(pfs.length >= 1, `${id} 不得為空殼絕招`);
+    assert.ok((def.actions || []).length >= 1, `${id} 不得缺 actions`);
+    if (id.startsWith('lj-') && id.endsWith('-force')) ljForceCount++;
+    for (const pf of pfs) {
+      assert.ok(validKinds.has(pf.kind), `${id} 絕招 ${pf.name} kind=${pf.kind} 必須為有效戰鬥類別`);
+    }
+  }
+  assert.ok(specialCount >= 400, `特殊工夫總數應 >= 400，實際 ${specialCount}`);
+  assert.equal(ljForceCount, 24, '24 項靈界內功皆已補齊絕招與招式敘述');
+
+  const pfNames = (id) => Object.values(skills[id]?.performs || {}).map((p) => p.name);
+  assert.deepEqual(pfNames('qingyuan-jianjue'), ['護體劍盾', '劍影分光術', '青元劍芒']);
+  assert.deepEqual(pfNames('bixie-shenlei'), ['辟邪雷球', '金弧電網']);
+  assert.deepEqual(pfNames('dageng-jianzhen'), ['金色劍絲', '青蓮劍陣']);
+  assert.deepEqual(pfNames('dayan-jue'), ['寄神術', '神念化劍']);
+  assert.deepEqual(pfNames('yuanci-shenguang'), ['五色元磁光', '元磁神山']);
+  assert.deepEqual(pfNames('rj-luoyan-bu'), ['羅煙幻影', '化煙迷蹤']);
+  assert.deepEqual(pfNames('zhenyan-hualun-jing'), ['真言寶輪', '光陰之絲']);
+  assert.deepEqual(pfNames('daxing-wuxing-huanshi-jue'), ['五行幻世', '五色時間靈域']);
+  assert.deepEqual(pfNames('shijian-jingzhi-lingyu'), ['時間靜止', '時間靈域']);
+  assert.equal(skills['shijian-jingzhi-lingyu'].name, '時間靜止靈域');
+  assert.deepEqual(pfNames('xj-beiming-shu'), ['歸墟漩渦']);
+  assert.deepEqual(pfNames('xj-guhuojin-dun'), ['光陰瞬移']);
+  assert.equal(skills['xj-guhuojin-dun'].name, '光陰縮地遁');
+  assert.deepEqual(pfNames('xj-kongjian-shu'), ['虛空裂縫']);
+  assert.deepEqual(pfNames('xj-prison-jing'), ['天庭敕令']);
+  assert.equal(skills['rj-qingyuan-jianjue'], undefined);
+  assert.equal(skills['rj-dayan-jue'], undefined);
+  assert.equal(skills['luoyan-bu'], undefined);
 });

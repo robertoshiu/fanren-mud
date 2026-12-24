@@ -1060,7 +1060,7 @@ export default {
     if (!a?.isPlayer || !t || t.dead || t.unconscious > 0) return false;
     const sp = String(opts.skill || '');
     const name = String(opts.special || '');
-    if (sp === 'yuanci-shenguang' || /元磁神光|元磁鎮壓|元磁镇压|星辰磁爆/.test(name)) return this.triggerYuanciAwe(a, t);
+    if (sp === 'yuanci-shenguang' || /元磁神光|五色元磁光|元磁神山|元磁禁錮|元磁鎮壓|元磁镇压/.test(name)) return this.triggerYuanciAwe(a, t);
     let stage = 0;
     try { stage = Number(this.world?.d?.flame?.stageOf?.(a)) || 0; } catch (err) { swallow('combat.maybeAweShockOnAttack', err); stage = 0; }
     if (stage >= 5) return this.triggerShilingAwe(a, t);

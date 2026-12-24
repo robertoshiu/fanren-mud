@@ -1656,8 +1656,8 @@ PERFORM_PATCHES.fanren = {
   'qingyuan-jianjue': {
     performs: {
       p2: {
-        newName: '青元劍潮',
-        msg: '{HIY}$N周身青元靈光大盛，催動「青元劍訣」的絕招「青元劍潮」，無盡劍氣如潮水般捲向四周，$n被逼得連退數步！{NOR}',
+        newName: '劍影分光術',
+        msg: '{HIY}$N手中$w催動「青元劍訣」，絕招「劍影分光術」一化三、三化九，劍影連綿斬向$n的$l！{NOR}',
       },
     },
   },

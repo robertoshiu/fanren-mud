@@ -25,7 +25,7 @@ const forbiddenOnLingjie = [
 
 test('v105 獨立武功表：每個門派／分支有原作專屬藝術，跨族禁止共用', () => {
   assert.ok(Object.keys(LINGJIE_NEW_ARTS).length >= 55, '靈界自有新武功表');
-  assert.equal(Object.keys(LINGJIE_ARTS).length, 103, '88 門靈界可用藝術（含七門本脈繼承、元磁機緣、v110 新增 20 門刀鞭棍遁與御寶武學）');
+  assert.equal(Object.keys(LINGJIE_ARTS).length, 102, '靈界可用藝術（含七門本脈繼承、元磁機緣、v110 新增刀鞭棍遁與御寶武學，羅煙步已歸併人界 rj-luoyan-bu）');
   assert.ok(Object.isFrozen(LINGJIE_SECT_ARTS));
   assert.equal(Object.keys(LINGJIE_SECT_ARTS).length, LINGJIE_SECTS.length, '22 派每派都有 arts 指派');
   // 指定門派的原作專屬招式名（使用者對照表）。

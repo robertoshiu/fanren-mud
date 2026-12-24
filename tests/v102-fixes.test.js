@@ -248,7 +248,7 @@ test('招名重更名：全部武功合併後統一 apply、核心四派／補�
   assert.equal(skills['knight-shield-bash'].performs.p1.name, '盾牆震擊');
   assert.equal(skills['holy-knight-sword'].performs.p1.name, '聖劍破曉');
   assert.equal(skills['flying-sword'].performs.wanjian.name, '萬劍朝宗');
-  assert.equal(FANREN_ARTS['qingyuan-jianjue'].performs.p2.name, '青元劍潮', '修仙武功同享更名');
+  assert.equal(FANREN_ARTS['qingyuan-jianjue'].performs.p2.name, '劍影分光術', '修仙武功同享更名');
 
   // 直接 import 的補遺武功檔亦全在統一表（無目前重名，套用後不變）；合併後一次轉換保持唯一。
   const groups = [EXTRA_SECT_ARTS, JINYONG_ARTS, FENGYUN_ARTS2, GULONG_ARTS, FANREN_ARTS];
@@ -263,7 +263,7 @@ test('招名重更名：全部武功合併後統一 apply、核心四派／補�
   const moved = w.d.skills.performsOf(loaded);
   assert.equal(moved.find((x) => x.skill === 'knight-shield-bash' && x.key === 'p1')?.name, '盾牆震擊');
   assert.equal(moved.find((x) => x.skill === 'holy-knight-sword' && x.key === 'p1')?.name, '聖劍破曉');
-  assert.equal(moved.find((x) => x.skill === 'qingyuan-jianjue' && x.key === 'p2')?.name, '青元劍潮');
+  assert.equal(moved.find((x) => x.skill === 'qingyuan-jianjue' && x.key === 'p2')?.name, '劍影分光術');
   assert.equal(JSON.stringify(loaded.toJSON()).includes('盾牆震擊'), false, '存檔不快取招名，只存武功 id');
 
   // 注入重名：validate 必須指出重複與雙方 owner；finally 還原後世界仍乾淨。

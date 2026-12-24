@@ -4,27 +4,27 @@
 // [id, 名稱, 類型, 所屬勢力, 招式1, 招式2, 描述]
 const FORCE_SPECS = [
   // 正統內功（force）
-  ['dazhoutian-xingyuan-gong', '大周天星元功', 'xian-lengyan', '大周天星力', '七百二十玄竅', '冷焰宗／仙界頂級煉體玄功，引周天星力貫通玄竅。'],
-  ['xiaobeidou-xingyuan-gong', '小北斗星元功', 'xian-lengyan', '北斗星元', '玄竅初開', '冷焰宗基礎煉體玄功，引北斗星力開啟玄竅，夜間與星穹地圖修煉速度 +40%。'],
-  ['zhenyan-hualun-jing', '真言化輪經', 'xian-zhulong', '化輪真言', '時間緩流', '燭龍道時間法則心法，以真言凝化時間法輪。'],
+  ['dazhoutian-xingyuan-gong', '大周天星元功', 'xian-lengyan', '星辰之力', '星辰法身', '冷焰宗／仙界頂級煉體玄功，引周天星力貫通玄竅。'],
+  ['xiaobeidou-xingyuan-gong', '小北斗星元功', 'xian-lengyan', '北斗星元', '北斗星罡', '冷焰宗基礎煉體玄功，引北斗星力開啟玄竅，夜間與星穹地圖修煉速度 +40%。'],
+  ['zhenyan-hualun-jing', '真言化輪經', 'xian-zhulong', '真言寶輪', '光陰之絲', '燭龍道時間法則心法，以真言凝化時間法輪。'],
   ['minghan-xuanbing-jue', '蒼流玄冰訣', 'xian-cangliu', '蒼流封天', '玄冰鎖脈', '蒼流宮寒冰法則心法，引冥寒玄冰之氣凍結法則與經脈。'],
   ['fuling-xuansha-jianjue', '伏凌玄煞經', 'xian-fuling', '玄煞凝元', '冰鎖九幽', '伏凌宗寒煞道統心法《伏凌玄煞經》，以玄煞仙元奠定皓月劍道根基。'],
   ['wankui-yushen-jue', '萬傀御神訣', 'xian-shengkui', '萬傀聽令', '御神傀陣', '聖傀門仙傀煉製與神識馭傀心法，可驅千傀合擊。'],
   ['wanqiao-kongji-shu', '萬竅空寂術', 'xian-wuchang', '萬竅斂息', '空寂無痕', '無常盟秘傳心法《萬竅空寂術》，斂閉周身仙竅氣息，隱匿暗殺根基。'],
   ['jinyuan-fenguang-jianjue', '金源仙經', 'xian-jinyuan', '金源凝氣', '金源三疊', '金源仙宮金系核心心法《金源仙經》，為分光劍與破霄印之根本。'],
   ['zidian-xinjing', '紫電心經', 'xian-xiaoyao', '紫電蓄勢', '雷電歸元', '逍遙宮正統心法《紫電心經》，以紫電仙元催動流雲劍陣。'],
-  ['tiansha-zhenyugong', '天煞鎮獄功', 'xian-xuancheng', '鎮獄玄煞', '玄煞晶脈', '玄城鎮派頂級煉體內功《天煞鎮獄功》，吞噬煞氣開啟玄竅。'],
+  ['tiansha-zhenyugong', '天煞鎮獄功', 'xian-xuancheng', '玄煞之力', '鎮獄魔相', '玄城鎮派頂級煉體內功《天煞鎮獄功》，吞噬煞氣開啟玄竅。'],
   ['yingang-kongjian-jue', '銀罡空間訣', 'xian-shijia', '銀罡裂空', '聖魔空間斬', '石家空間法則秘傳，裂空切界、封鎖傳送。'],
-  ['zhenling-wanxiang-shen', '真靈萬象身', 'xian-dahuang', '萬象真靈', '八荒鎮世吼', '大荒族真靈血脈覺醒之法，肉身化真靈萬象。'],
+  ['zhenling-wanxiang-shen', '真靈萬象身', 'xian-dahuang', '萬象真靈', '八荒靈威', '大荒族真靈血脈覺醒之法，肉身化真靈萬象。'],
   ['jiuwei-tianhu-meiyu', '九尾天狐真經', 'xian-tianhu', '天狐納魅', '幻月歸心', '天狐族根本心法《九尾天狐真經》，修煉魅惑仙元以展開天狐魅域。'],
-  ['daxing-wuxing-huanshi-jue', '大五行幻世訣', 'xian-zhenyan', '五行時間', '真言寶輪', '真言門終極心法：合木火土金水五部時間真經，展開大羅級五行時間靈域。'],
-  ['dongyi-kurong-jing', '東乙枯榮經', 'xian-zhenyan', '枯榮木陣', '東乙神木', '真言門大弟子木延所修木行時間真經，主生機掠奪與枯榮減益。'],
-  ['duanshi-liuhuo-ji', '斷時流火集', 'xian-zhenyan', '斷時流火', '光陰燃爆', '二弟子奇摩子所修火行時間真經，燃燒光陰造成高爆發真傷。'],
-  ['huanchen-baodian', '幻辰寶典', 'xian-zhenyan', '幻辰土金', '金行破甲', '三弟子武陽（土）／四弟子金元子（金）所修土金雙行時間真經。'],
-  ['shuiyan-sishi-jue', '水衍四時訣', 'xian-zhenyan', '水衍四時', '光陰之水', '五弟子禾澤所修水行時間真經，光陰之水延緩敵方回合。'],
+  ['daxing-wuxing-huanshi-jue', '大五行幻世訣', 'xian-zhenyan', '五行幻世', '五色時間靈域', '真言門終極心法：合木火土金水五部時間真經，展開大羅級五行時間靈域。'],
+  ['dongyi-kurong-jing', '東乙枯榮經', 'xian-zhenyan', '枯榮歲月', '木行時間靈域', '真言門大弟子木延所修木行時間真經，主生機掠奪與枯榮減益。'],
+  ['duanshi-liuhuo-ji', '斷時流火集', 'xian-zhenyan', '斷時流火', '焚時流火', '二弟子奇摩子所修火行時間真經，燃燒光陰造成高爆發真傷。'],
+  ['huanchen-baodian', '幻辰寶典', 'xian-zhenyan', '土金幻辰', '重山金芒', '三弟子武陽（土）／四弟子金元子（金）所修土金雙行時間真經。'],
+  ['shuiyan-sishi-jue', '水衍四時訣', 'xian-zhenyan', '四時真水', '時間長河', '五弟子禾澤所修水行時間真經，光陰之水延緩敵方回合。'],
   ['xuhe-huixian-shen', '虛合灰仙身', 'xian-hui', '虛合灰元', '虛合真身', '灰界鎮派心法《虛合灰仙身》，魔光奪舍虛合族大羅灰仙肉身所成戰體。'],
   ['jiuyuan-guanxiang-jing', '九元觀想經', 'xian-jiuyuan', '九元觀想', '神魂凝元', '九元觀鎮宗內功《九元觀想經》，觀想九元天象凝練仙元與神識。'],
-  ['liudao-lunhui-gong', '六道輪迴功', 'xian-lunhui', '六道輪轉', '輪迴重塑', '輪迴殿主秘傳輪迴法則心法，死劫可重塑回生。'],
+  ['liudao-lunhui-gong', '六道輪迴功', 'xian-lunhui', '六道輪迴盤', '六道神光', '輪迴殿主秘傳輪迴法則心法，死劫可重塑回生。'],
   ['suiyue-tianting-zhenjing', '歲月天庭真經', 'xian-tianting', '歲月長河', '天庭帝威', '天庭正統無上心法《歲月天庭真經》，執掌光陰法則與萬界氣運。'],
 ];
 
@@ -69,7 +69,7 @@ const ART_SPECS = [
   ['bahuang-zhenshi-hou', '八荒鎮世吼', 'spells', 'xian-dahuang', '八荒震吼', '真靈鎮世', '大荒族真靈吼聲震懾群敵。'],
   ['zhenling-zhenhuang-quan', '真靈鎮荒拳', 'unarmed', 'xian-dahuang', '真靈鎮荒', '八荒崩山', '大荒族真靈鎮荒拳，拳鎮八荒。'],
   // 天狐族
-  ['jiuwei-tianhu-meiyu-shu', '九尾天狐魅域', 'spells', 'xian-tianhu', '天狐魅域', '幻月迷魂', '天狐族幻魅法則領域《九尾天狐魅域》，九尾展開成魅域惑敵神魂。'],
+  ['jiuwei-tianhu-meiyu-shu', '九尾天狐魅域', 'spells', 'xian-tianhu', '天狐魅域', '幻月迷魂', '天狐族幻魅法則靈域《九尾天狐魅域》，九尾展開成魅域惑敵神魂。'],
   ['qinghu-huanshen-zhen', '天狐迷靈大法', 'spells', 'xian-tianhu', '迷靈幻影', '九尾迷魂', '天狐族鎮族幻術《天狐迷靈大法》，惑亂敵人神識。'],
   ['tianhu-huanyue-wu', '天狐幻月舞', 'spells', 'xian-tianhu', '幻月迷蹤', '九尾攝魂', '天狐族幻月舞，惑敵神魂。'],
   // 真言門
@@ -78,19 +78,26 @@ const ART_SPECS = [
   ['jiuyou-yinsha-zhang', '九幽陰煞掌', 'unarmed', 'xian-hui', '九幽陰煞', '陰煞噬魂', '灰界九幽域煞氣掌法，可傷神魂與肉身。'],
   ['huijie-shihun-zhi', '九幽魔瞳', 'spells', 'xian-hui', '魔瞳攝魂', '九幽凝視', '灰界秘傳瞳術《九幽魔瞳》，直視敵魂蝕散神識。'],
   // 九元觀（jiuyuan-suotian-zhen 修正為 spells！）
-  ['jiuyuan-suotian-zhen', '九元鎖天陣', 'spells', 'xian-jiuyuan', '鎖天困陣', '陣眼崩解', '九元觀鎮宗陣法《九元鎖天陣》，困鎖對手行動與空間傳送。'],
-  ['jiuyuan-zhentian-yin', '九元鎮天印', 'spells', 'xian-jiuyuan', '鎖天印', '九元鎮界', '九元觀鎮天印，封鎖天穹。'],
+  ['jiuyuan-suotian-zhen', '九元鎖天陣', 'spells', 'xian-jiuyuan', '鎖天困陣', '九元鎖空', '九元觀鎮宗陣法《九元鎖天陣》，困鎖對手行動與空間傳送。'],
+  ['jiuyuan-zhentian-yin', '九元鎮天印', 'spells', 'xian-jiuyuan', '鎮天仙印', '九元鎮界', '九元觀鎮天印，封鎖天穹。'],
   ['xuantian-yubao-jue', '玄天御寶訣', 'spells', 'xian-jiuyuan', '御寶鎖天', '玄天寶輪', '九元觀玄天仙器御使之法。'],
   // 輪迴殿（維持不變）
   ['lunhui-niguang-zhan', '輪迴逆光斬', 'sword', 'xian-lunhui', '逆光一斬', '輪迴斷業', '輪迴殿逆光之劍，斬斷因果。'],
   ['liudao-lunzhuan-yin', '六道輪轉印', 'spells', 'xian-lunhui', '六道鎖魂', '輪迴業火', '輪迴殿六道輪轉印，業火焚魂。'],
   // 天庭（shijian-jingzhi-lingyu 修正為 spells！）
-  ['shijian-jingzhi-lingyu', '時間靜止領域', 'spells', 'xian-tianting', '時間靜止', '靜止領域', '天庭時間至尊法則領域《時間靜止領域》，凝固萬物光陰。'],
-  ['tiandao-caijue-yin', '天道裁決印', 'spells', 'xian-tianting', '天道裁決', '時間鎮壓', '天庭時間至尊裁決印法。'],
+  ['shijian-jingzhi-lingyu', '時間靜止靈域', 'spells', 'xian-tianting', '時間靜止', '時間靈域', '天庭時間至尊法則靈域《時間靜止靈域》，凝固萬物光陰。'],
+  ['tiandao-caijue-yin', '天道裁決印', 'spells', 'xian-tianting', '天道裁決', '光陰鎮壓', '天庭時間至尊裁決印法。'],
   ['tianting-zhenshi-lei', '道神印', 'spells', 'xian-tianting', '道神鎮界', '天道罰印', '天庭無上道祖印法《道神印》，代天行罰。'],
 ];
 
-function actionsFor(name, m1, m2) {
+function actionsFor(name, m1, m2, cat) {
+  if (cat === 'sword' || cat === 'blade' || cat === 'whip' || cat === 'staff') {
+    return [
+      `$N手執$w靈光一凝，使出「${name}」的「${m1}」，直取$n的$l。`,
+      `$N手中$w一振，「${name}」的「${m2}」後發先至，重重落向$n的$l。`,
+      `$N低喝一聲，催動$w施展「${name}」，「${m2}」之勢鋪天蓋地罩向$n的$l。`,
+    ];
+  }
   return [
     `$N靈光一凝，使出「${name}」的「${m1}」，直取$n的$l。`,
     `$N身形一動，「${name}」的「${m2}」後發先至，重重落向$n的$l。`,
@@ -111,7 +118,14 @@ function buildArt(id, name, cat, owner, m1, m2, desc, kind = 'art') {
     breakthrough: 18,
     dazuo: kind === 'force' ? 1.4 : 1.3,
     desc,
-    actions: actionsFor(name, m1, m2),
+    actions: actionsFor(name, m1, m2, cat),
+    ...(cat === 'dodge' ? {
+      dodgeMsgs: [
+        `$n足踏「${name}」，身形如幻影般一晃，輕易避開這一擊。`,
+        `$n施展「${name}」的「${m1}」，原地只留下一道殘影。`,
+        `$n身法倏忽微動，「${name}」令這一擊頓時落空。`,
+      ],
+    } : {}),
     parryMsgs: [`$n周身仙靈光一閃，以「${name}」的護體真氣化去這一擊。`],
     performs: {
       [`${id}-1`]: { name: m1, kind: 'damage', mult: kind === 'force' ? 2.2 : 3.0, cost: 80, minLevel: 2100, msg: `{HIY}$N催動「${name}」，絕招「${m1}」破空而出，仙靈之力直取$n的$l！{NOR}` },

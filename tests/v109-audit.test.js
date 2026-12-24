@@ -102,13 +102,14 @@ test('v109 命名衝突：心法、招式、秘笈 ids、perform 鍵與重複物
   }
   assert.equal(artNames.has('太一純陽訣'), true, '太一純陽訣仍是藝術名');
   // 招式名不再等於武功名／秘笈裸名。
-  assert.equal(S.def('bixie-shenlei').performs['bixie-shenlei-1'].name, '辟邪雷動');
-  assert.equal(S.def('dageng-jianzhen').performs['dageng-jianzhen-1'].name, '大庚劍網');
-  assert.equal(S.def('yuanci-shenguang').performs['yuanci-shenguang-1'].name, '元磁鎮壓');
+  assert.equal(S.def('bixie-shenlei').performs['bixie-shenlei-1'].name, '辟邪雷球');
+  assert.equal(S.def('dageng-jianzhen').performs['dageng-jianzhen-1'].name, '金色劍絲');
+  assert.equal(S.def('yuanci-shenguang').performs['yuanci-shenguang-1'].name, '五色元磁光');
   // 每門藝術的 perform 鍵改為獨立鍵（不再全部 p1／p2），同類別不撞號。
   const seenKeys = new Set();
   for (const [id, def] of Object.entries(LINGJIE_ARTS)) {
-    assert.deepEqual(Object.keys(def.performs).sort(), [`${id}-1`, `${id}-2`], `${id} 使用獨立絕招鍵`);
+    const expectedKeys = id === 'qingyuan-jianjue' ? [`${id}-1`, `${id}-2`, `${id}-3`] : [`${id}-1`, `${id}-2`];
+    assert.deepEqual(Object.keys(def.performs).sort(), expectedKeys, `${id} 使用獨立絕招鍵`);
     for (const k of Object.keys(def.performs)) {
       const full = `${def.cats[0]}.${k}`;
       assert.equal(seenKeys.has(full), false, `絕招鍵 ${full} 唯一`);

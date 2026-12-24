@@ -59,34 +59,43 @@ export const LINGJIE_WORLD = Object.freeze({
 
 // 22 可加入門派各一門內功；另保留寶花、元魘兩門分支內功供涅槃聖祖宮三殿師尊傳授（不增加可拜師門派數）。
 const FORCE_SPECS = [
-  ['lj-tianyuan-outer-force', '天淵外門引氣訣', 'lj-tianyuan-outer', 12, '天淵外門由凡入修的引氣根基，法體兼修第一課。'],
-  ['lj-taiyi-force', '太一化清經', 'lj-taiyi', 15, '靈界太一門化清純陽心法，新手最穩健的正道法體入門。'],
-  ['lj-xiaoji-force', '寒髓玄冰真經', 'lj-xiaoji', 15, '小極宮寒髓玄冰心法，以極寒護體與水冰法術控場。'],
-  ['lj-dayan-force', '大衍神識訣', 'lj-dayan', 15, '大衍神宗神識推演與千竹傀儡煉製心法。'],
-  ['lj-tianmo-force', '天魔煉體訣', 'lj-tianmo', 15, '天魔宗煞氣鍛骨入門，為梵聖真魔功打下魔道體修根基。'],
-  ['lj-wanyaogu-force', '萬妖血脈訣', 'lj-wanyaogu', 14, '萬妖谷妖血淬體與妖族法術入門心法。'],
-  ['lj-hualingge-force', '化靈五行心法', 'lj-hualingge', 15, '靈族化靈閣五行吐納與低階靈修純法入門。'],
-  ['lj-qingming-force', '青冥巡天訣', 'lj-qingmingwei', 16, '青冥衛巡守天淵城、以雷風靈氣淬鍊神識的入門內功。'],
-  ['lj-qianji-force', '百造千機訣', 'lj-baizao', 15, '百造山千機閣以神識御器、溫養傀儡的匠道內功。'],
-  ['lj-juyuan-force', '慶猿山嶽戰體訣', 'lj-juyuan', 18, '巨猿慶猿聖族以肉身體魄承載天地之力的戰體功法。'],
-  ['lj-xuegumen-force', '血骨煉體經', 'lj-xuegumen', 19, '血骨門以妖血鍛骨煉臟的血道體修心法。'],
-  ['lj-tianling-force', '天靈妖聖典', 'lj-tianling', 21, '天靈城妖族聖殿化形法體雙修根本典籍。'],
-  ['lj-tianpeng-force', '扶搖風雷經', 'lj-tianpeng', 20, '天鵬聖族效鯤鵬摶風、御風雷極速的內功。'],
-  ['lj-wuguang-force', '五光破法訣', 'lj-wuguang', 20, '五光聖族五行破法與五色神光流轉心法。'],
-  ['lj-tianlei-force', '九霄天雷典', 'lj-tianlei', 23, '雷鳴天雷宗引九霄雷霆入體，雷靈根炮台的根本內功。'],
-  ['lj-shengdao-force', '聖島護道經', 'lj-shengdao', 21, '人族聖島長老會的正統護道法修心法。'],
-  ['lj-linghuang-force', '靈皇五行本源經', 'lj-linghuang', 23, '靈皇聖殿五行本源正宗，靈族高真元法術炮台根基。'],
-  ['lj-tianyun-force', '天雲晶陣訣', 'lj-tianyun', 22, '天雲十三族晶族陣法、晶源與神識共鳴心法。'],
-  ['lj-zhenling-force', '八荒真靈契', 'lj-zhenling', 22, '八荒山真靈王盟與真靈訂契、融合真血的傳承心法。'],
-  ['lj-shenshi-force', '幻月天外神識訣', 'lj-shenshi', 25, '天外神識秘宗專修神識海、幻術破防與雙神識寄宿增幅。'],
-  ['lj-qingyuan-force', '大乘青元經', 'lj-qingyuan', 24, '青元宮直傳的浩然青元心法，溫養七十二口本命飛劍。'],
-  ['lj-niepan-force', '梵聖涅槃經', 'lj-niepan', 26, '涅槃聖祖宮根本魔典，直指本脈梵聖涅槃三變與三頭六臂。'],
-  ['lj-baohua-force', '玄天寶花仙藤訣', 'lj-niepan', 21, '寶花始祖一脈分支：以玄天仙藤生機馭靈植、催熟毒傷。'],
-  ['lj-yuanyan-force', '元魘三首魔典', 'lj-niepan', 22, '元魘始祖一脈分支：暗靈根魔器流與三首魔蛟之力。'],
+  ['lj-tianyuan-outer-force', '天淵外門引氣訣', 'lj-tianyuan-outer', 12, '外門引氣', '外門護體氣', '天淵外門由凡入修的引氣根基，法體兼修第一課。'],
+  ['lj-taiyi-force', '太一化清經', 'lj-taiyi', 15, '化清純陽氣', '太一靈光罩', '靈界太一門化清純陽心法，新手最穩健的正道法體入門。'],
+  ['lj-xiaoji-force', '寒髓玄冰真經', 'lj-xiaoji', 15, '寒髓凍脈', '玄冰真元盾', '小極宮寒髓玄冰心法，以極寒護體與水冰法術控場。'],
+  ['lj-dayan-force', '大衍神識訣', 'lj-dayan', 15, '神識威壓', '千竹念絲', '大衍神宗神識推演與千竹傀儡煉製心法。'],
+  ['lj-tianmo-force', '天魔煉體訣', 'lj-tianmo', 15, '魔煞鍛骨', '天魔戰體', '天魔宗煞氣鍛骨入門，為梵聖真魔功打下魔道體修根基。'],
+  ['lj-wanyaogu-force', '萬妖血脈訣', 'lj-wanyaogu', 14, '妖血沸湧', '萬妖共鳴', '萬妖谷妖血淬體與妖族法術入門心法。'],
+  ['lj-hualingge-force', '化靈五行心法', 'lj-hualingge', 15, '五行吐納', '化靈護元', '靈族化靈閣五行吐納與低階靈修純法入門。'],
+  ['lj-qingming-force', '青冥巡天訣', 'lj-qingmingwei', 16, '青冥風雷氣', '巡天破邪光', '青冥衛巡守天淵城、以雷風靈氣淬鍊神識的入門內功。'],
+  ['lj-qianji-force', '百造千機訣', 'lj-baizao', 15, '千機御器', '神識溫傀', '百造山千機閣以神識御器、溫養傀儡的匠道內功。'],
+  ['lj-juyuan-force', '慶猿山嶽戰體訣', 'lj-juyuan', 18, '慶猿戰氣', '山嶽法體', '巨猿慶猿聖族以肉身體魄承載天地之力的戰體功法。'],
+  ['lj-xuegumen-force', '血骨煉體經', 'lj-xuegumen', 19, '妖血淬臟', '血骨不滅氣', '血骨門以妖血鍛骨煉臟的血道體修心法。'],
+  ['lj-tianling-force', '天靈妖聖典', 'lj-tianling', 21, '妖聖化靈氣', '天靈歸元', '天靈城妖族聖殿化形法體雙修根本典籍。'],
+  ['lj-tianpeng-force', '扶搖風雷經', 'lj-tianpeng', 20, '扶搖禦風', '風雷淬羽', '天鵬聖族效鯤鵬摶風、御風雷極速的內功。'],
+  ['lj-wuguang-force', '五光破法訣', 'lj-wuguang', 20, '五光流轉', '破法靈元', '五光聖族五行破法與五色神光流轉心法。'],
+  ['lj-tianlei-force', '九霄天雷典', 'lj-tianlei', 23, '雷元灌體', '九霄雷盾', '雷鳴天雷宗引九霄雷霆入體，雷靈根炮台的根本內功。'],
+  ['lj-shengdao-force', '聖島護道經', 'lj-shengdao', 21, '聖島正氣', '護道金鐘', '人族聖島長老會的正統護道法修心法。'],
+  ['lj-linghuang-force', '靈皇五行本源經', 'lj-linghuang', 23, '五行本源氣', '靈皇真元潮', '靈皇聖殿五行本源正宗，靈族高真元法術炮台根基。'],
+  ['lj-tianyun-force', '天雲晶陣訣', 'lj-tianyun', 22, '晶源共鳴', '天雲護陣氣', '天雲十三族晶族陣法、晶源與神識共鳴心法。'],
+  ['lj-zhenling-force', '八荒真靈契', 'lj-zhenling', 22, '真靈血契', '八荒合靈', '八荒山真靈王盟與真靈訂契、融合真血的傳承心法。'],
+  ['lj-shenshi-force', '幻月天外神識訣', 'lj-shenshi', 25, '雙識共鳴', '神識海潮', '天外神識秘宗專修神識海、幻術破防與雙神識寄宿增幅。'],
+  ['lj-qingyuan-force', '大乘青元經', 'lj-qingyuan', 24, '浩然青元氣', '青元養劍訣', '青元宮直傳的浩然青元心法，溫養七十二口本命飛劍。'],
+  ['lj-niepan-force', '梵聖涅槃經', 'lj-niepan', 26, '魔氣涅槃', '梵聖金剛氣', '涅槃聖祖宮根本魔典，直指本脈梵聖涅槃三變與三頭六臂。'],
+  ['lj-baohua-force', '玄天寶花仙藤訣', 'lj-niepan', 21, '仙藤生機', '寶花毒元', '寶花始祖一脈分支：以玄天仙藤生機馭靈植、催熟毒傷。'],
+  ['lj-yuanyan-force', '元魘三首魔典', 'lj-niepan', 22, '暗靈魔元', '三首魔威', '元魘始祖一脈分支：暗靈根魔器流與三首魔蛟之力。'],
 ];
 
-export const LINGJIE_SECT_FORCES = Object.fromEntries(FORCE_SPECS.map(([id, name, family, breakthrough, desc]) => [id, {
+export const LINGJIE_SECT_FORCES = Object.fromEntries(FORCE_SPECS.map(([id, name, family, breakthrough, m1, m2, desc]) => [id, {
   name, type: 'special', cats: ['force'], family, breakthrough, dazuo: 1.35, desc,
+  actions: [
+    `$N運轉「${name}」，周身靈力激盪化作「${m1}」，直壓$n的$l。`,
+    `$N口吐玄訣，催動「${name}」護體真元，「${m2}」如潮汐般湧向$n的$l。`,
+    `$N丹田氣海轟鳴，「${name}」靈壓貫日，重重震向$n的$l。`,
+  ],
+  performs: {
+    [`${id}-1`]: { name: m1, kind: 'damage', mult: 2.0, cost: 50, minLevel: 680, msg: `{HIY}$N全力運轉「${name}」，絕招「${m1}」真元貫湧，直擊$n的$l！{NOR}` },
+    [`${id}-2`]: { name: m2, kind: 'aoe', mult: 1.75, cost: 75, minLevel: 760, msg: `{HIY}$N靈光大盛，「${name}」的「${m2}」向四周席捲而出，$n被雄渾氣浪震退數步！{NOR}` },
+  },
 }]));
 
 const ranks = (first, second, third, fourth, fifth, sixth) => [first, second, third, fourth, fifth, sixth];
