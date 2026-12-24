@@ -542,6 +542,7 @@ const bodyDaemon = {
     const localSites = this.sitesFor(p);
     const progressText = idx >= BODY_STAGES.length - 1 ? '已達體修最高階' : `下一階：${BODY_STAGES[idx + 1].name}（L${BODY_STAGES[idx + 1].min}）`;
     let o = `{HIY}◎ 法體雙修・體修八階（${pLabel}） ◎{NOR}\n`;
+    if (p.title) o += `  稱號：{HIY}【${p.title}】{NOR}${p.name || ''}${Array.isArray(p.titles) && p.titles.length > 1 ? `（另有 ${p.titles.length - 1} 個稱號；title 切換）` : ''}\n`;
     o += `  主等級 L${this.faLevel(p)}（法修軌，僅由打怪／越級跳級／破境推進）｜體修 L${b.tiLevel}（獨立鍛鍊，不覆寫主等級）\n`;
     o += `  體修境界：{HIG}${stage.label}{NOR}（第 ${idx + 1}/${BODY_STAGES.length} 階）｜${progressText}\n`;
     o += `  被動：${stage.passive}\n`;

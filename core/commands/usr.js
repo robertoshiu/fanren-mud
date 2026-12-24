@@ -1,7 +1,8 @@
 // 使用者指令：狀態、說話、名單、說明、別名、設定、存檔、離開。
 
 import { Player, realmStatOf } from '../entity.js';
-import { REALMS, ORIGINS } from '../realms.js';
+import { REALMS, ORIGINS, FAMILIES } from '../realms.js';
+import { sectTitleHoldings, SECT_TITLE_PERKS } from '../content/sect-titles.js';
 import { fanrenStageOf } from '../fanren-realms.js';
 import { bar, pad, fmtNum } from '../text.js';
 import { WIZ_NAMES } from '../daemons/rank.js';
@@ -75,9 +76,40 @@ export default [
         const nation = me.nation ? w.state.nations[me.nation] : null;
         o += L(`國家：${nation ? `${nation.name}（${nation.members[me.id]}）` : '無'}　配偶：${me.spouse?.name || '無'}　結拜：${me.sworn.length ? me.sworn.map((s) => s.name).join('、') : '無'}`);
       }
-      if (me.titles.length) o += L(`稱號：${me.titles.join('、')}`);
+      if (me.titles.length) {
+        const others = me.titles.filter((t) => t !== me.title);
+        o += L(`稱號：${me.title ? `{HIY}【${me.title}】{NOR}（顯示中）` : '（未顯示；title 〈稱號〉 切換）'}${others.length ? `　${me.title ? '其他：' : ''}${others.join('、')}` : ''}`);
+      }
+      const held = sectTitleHoldings(me, (f) => FAMILIES[f]?.name);
+      if (held.length) o += L(`師門稱號：{HIY}${held.map((h) => `【${h.title}】`).join('')}{NOR}　特權：同門模擬玩家自動結盟助陣、隨地兌換本門丹藥秘笈（${Math.round(SECT_TITLE_PERKS.discount * 10)} 折）`);
       o += ' ─────────────────────────────────────────\n';
       me.tell(o);
+    },
+  },
+  {
+    name: 'title', aliases: ['titles', '稱號', 'chenghao'], free: true, usage: 'title｜title 〈稱號〉｜title none',
+    help: '列出你擁有的稱號；title 〈稱號〉 切換名字旁顯示的稱號（score、who、狀態欄都會顯示）；title none 不顯示稱號。',
+    fn(me, arg, w) {
+      me.titles ||= [];
+      const word = String(arg || '').trim();
+      if (!word) {
+        if (!me.titles.length) return me.tell('你還沒有任何稱號。師門貢獻達 30 點可在師父面前 contribute exchange 稱號 換取本門專屬師門稱號。\n');
+        const held = new Set(sectTitleHoldings(me, (f) => FAMILIES[f]?.name).map((h) => h.title));
+        let o = '{HIY}◎ 你的稱號 ◎{NOR}\n';
+        me.titles.forEach((t, i) => { o += `  ${pad(`${i + 1}.`, 4)}${t === me.title ? '{HIY}' : ''}${t}${t === me.title ? '（顯示中）{NOR}' : ''}${held.has(t) ? '　{HIG}〔師門稱號・特權生效〕{NOR}' : ''}\n`; });
+        o += '用 title 〈稱號或編號〉 切換顯示；title none 隱藏。\n';
+        return me.tell(o);
+      }
+      if (/^(none|off|clear|無|不顯示|隱藏)$/i.test(word)) {
+        me.title = '';
+        me.tell('你不再於名字旁顯示稱號。\n');
+        return w.d.login?.sendVitals?.(me);
+      }
+      const pick = /^\d+$/.test(word) ? me.titles[Number(word) - 1] : (me.titles.find((t) => t === word) || me.titles.find((t) => t.includes(word)));
+      if (!pick) return me.tell(`你沒有「${word}」這個稱號。輸入 title 看看你擁有的稱號。\n`);
+      me.title = pick;
+      me.tell(`{HIG}你將顯示稱號切換為「${pick}」。{NOR}\n`);
+      return w.d.login?.sendVitals?.(me);
     },
   },
   {

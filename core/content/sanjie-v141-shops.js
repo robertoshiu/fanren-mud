@@ -1,10 +1,10 @@
-// v141 三界兵甲上架：讓每個位面的坊市都買得到對應境界的 6 系武器與 4 部位防具。
+// v141 三界兵甲上架：讓每個位面的坊市都買得到對應境界的 6 系武器與 5 部位防具（含護手）。
 // 只改商店貨架與新增掌櫃（不新增房間、不改裝備原型）。需在三界掛載、裝備原型就緒後呼叫一次。
 import { MORTAL_T0_GEAR_LIST, SANJIE_GEAR_TIER_BY_KEY, SANJIE_WEAPON_SKILLS, installGearItems } from './sanjie-gear.js';
 
 const rj = (...tiers) => tiers.flatMap((n) => SANJIE_GEAR_TIER_BY_KEY[`rj-t${n}`].itemIds);
 const xian = (n) => SANJIE_GEAR_TIER_BY_KEY[`x${n}`].itemIds;
-const LJ_PARTS = Object.freeze([...SANJIE_WEAPON_SKILLS, 'robe', 'crown', 'boots', 'belt']);
+const LJ_PARTS = Object.freeze([...SANJIE_WEAPON_SKILLS, 'robe', 'crown', 'boots', 'gauntlets', 'belt']);
 const lj = (...bands) => bands.flatMap((b) => LJ_PARTS.map((part) => `w-lingjie-gear/lj-gear-${b}-${part}`));
 const MORTAL = Object.freeze([
   'common/knuckles', 'common/iron-blade', 'common/wand', 'common/steel-sword', 'common/robe',
