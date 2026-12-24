@@ -127,15 +127,29 @@ export default {
     return fx.special && fx.cat === 'sword' && n?.unlocked ? Math.min(MAX_SWORDS, Number(n.count) || 0) : 0;
   },
 
-  attack(a, t, fx, result, dmg = 0) {
-    const swords = this.swordsOf(a, fx);
+  // 協戰的傀儡、化身、道侶在房間裡的角色；entity 為部署代號或道侶代號
+  companionOf(p, entity) {
+    if (!entity || !p?.isPlayer) return null;
+    const here = (l) => l.env && l.room() === p.room();
+    return (p.puppetNpcs || []).find((l) => here(l) && (l.puppetUnit === entity || l.ids?.includes(entity)))
+      || (p.partnerNpcs || []).find((l) => here(l) && l.partnerId === entity) || null;
+  },
+
+  // entity：由同伴代打時的代號。ally 事件由同伴出招，招式名只是提示，不算主角的大招
+  attack(a, t, fx, result, dmg = 0, entity = null) {
+    const swords = entity ? 0 : this.swordsOf(a, fx);
+    const by = this.companionOf(a, entity);
     this.emit(a, t, (ref) => ({
-      t: 'attack', from: ref(a), to: ref(t), cat: fx.cat || 'unarmed', el: this.elementOf(fx.sp, fx.special), skill: this.skillName(fx.sp, fx.special),
-      result, dmg, big: !!fx.special, crit: !!fx.crit, left: pct(Math.max(0, t.hp), t.maxHp),
+      t: 'attack', from: ref(by || a), to: ref(t), cat: fx.cat || 'unarmed', el: this.elementOf(fx.sp, fx.special), skill: this.skillName(fx.sp, fx.special),
+      result, dmg, big: !!fx.special && !by, crit: !!fx.crit, left: pct(Math.max(0, t.hp), t.maxHp),
+      ...(by ? { ally: true } : {}),
       ...(swords > 1 ? { swords } : {}),
     }));
   },
-  guard(t, by, dmg) { this.emit(t, t, (ref) => ({ t: 'guard', from: by, to: ref(t), dmg })); },
+  guard(t, by, dmg) {
+    const c = this.companionOf(t, by === 'wuzi' ? 'wuzi-tongxinmo' : by);
+    this.emit(t, t, (ref) => ({ t: 'guard', from: c ? ref(c) : by, to: ref(t), dmg }));
+  },
   ability(a, t, name, kind) { this.emit(a, t, (ref) => ({ t: 'ability', from: ref(a), to: ref(t), skill: name, kind, left: pct(a.hp, a.maxHp) })); },
   awe(a, t, kind, label) { this.emit(a, t, (ref) => ({ t: 'awe', from: ref(a), to: ref(t), kind, skill: label })); },
   down(t, a, dead) { this.emit(a || t, t, (ref) => ({ t: 'down', to: ref(t), dead: !!dead })); },
@@ -148,7 +162,7 @@ export default {
     const merged = new Map();
     for (const e of events) {
       if (keep(e)) { out.push(e); continue; }
-      const k = `${e.from}|${e.to}|${e.result}`;
+      const k = `${e.from}|${e.to}|${e.result}|${e.ally ? e.skill : ''}`;
       const m = merged.get(k);
       if (!m) { const c = { ...e, n: 1 }; merged.set(k, c); out.push(c); } else { m.dmg += e.dmg; m.left = e.left; m.n++; }
     }

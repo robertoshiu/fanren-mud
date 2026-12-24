@@ -1278,7 +1278,7 @@ const fanrenDaemon = {
     const modeText = mode === '替劫' ? '替劫・護主反擊' : '攻伐';
     const itemText = ctrl.held.length ? `（${ctrl.held.join('／')}）` : '';
     return {
-      dmg, mode, index, slot,
+      dmg, mode, index, slot, skill: wuziFlameMult > 1 ? '五色寒焰魔陣' : '五魔合擊',
       msg: `{HIM}【${wuziFlameMult > 1 ? '五色寒焰魔陣' : '五魔合擊'}】{NOR}第 ${index + 1} 槽的「${wuziFlameMult > 1 ? '五色寒焰・五子同心魔' : '五子同心魔'}」自行踏出魔光${itemText}，五魔同心、五爪合一，以【${modeText}】之勢猛撲「${target.name}」！${wuziFlameMult > 1 ? '五色寒焰交織成陣，凍結 1 回合並無視 35% 護盾！' : ''}`,
     };
   },
@@ -1351,6 +1351,7 @@ const fanrenDaemon = {
         name: s.name,
         slot: i + 1,
         cat,
+        skill: skillName,
         dmg,
         msg: `{HIC}【化身】${s.name}{NOR}（第 ${i + 1} 槽・L${effLv}）運轉「${skillName}」，化出靈光直擊「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！`,
       });
