@@ -75,7 +75,7 @@ node tests/browser/play.cjs
 npm run check-core
 ```
 
-改到 `fanren-mud` 時，先在該 repo 跑 `npm test`。圖形層上限 700 KB，打包時自動檢查；目前約 253 KB。
+改到 `fanren-mud` 時，先在該 repo 跑 `npm test`。圖形層上限 700 KB，打包時自動檢查；目前約 340 KB（含階段七的 3D）。
 
 ## 7. 交付驗收
 
