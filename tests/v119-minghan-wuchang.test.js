@@ -299,7 +299,7 @@ test('v119 冥寒仙府現世九大事件鏈：Event 01–09 條件、獎勵、�
 
 test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門）事件解鎖、流派技能樹與反哺', async () => {
   assert.equal(XIANJIE_WOMEN.length, 4, 'v119 甘九真／陸雨晴＋v120 妙法仙尊／赤夢');
-  assert.equal(PARTNER_WOMEN.length, 45, '四位改為師友後的可結侶女修');
+  assert.equal(PARTNER_WOMEN.length, 44, '四位改為師友、曲鱗移出後的可結侶女修');
   for (const id of ['ganjiuzhen', 'luyuqing']) {
     const wm = XIANJIE_WOMAN_BY_ID[id];
     assert.ok(wm && PARTNER_WOMAN_BY_ID[id]);
@@ -346,7 +346,7 @@ test('v119 仙界雙修女角：甘九真（蛟三）與陸雨晴（皆非掌門
   out = strip(await c.cmd('partner style 陸雨晴'));
   assert.match(out, /冥寒冰蓮陣/);
   out = strip(await c.cmd('partner status'));
-  assert.match(out, /仙界雙修池（9 位/);
+  assert.match(out, /仙界雙修池（8 位/);
   assert.match(out, /甘九真/);
   assert.match(out, /陸雨晴/);
   // 甘九真後備被動：天庭警戒值累積 -40%（未來 economy 以 partnerDiscount 呈現）

@@ -6,7 +6,7 @@ import { RENJIE_WOMEN, RENJIE_WOMAN_BY_ID } from '../content/renjie-sects.js';
 import { LINGJIE_WOMEN, LINGJIE_WOMAN_BY_ID, LINGJIE_STYLE_LABELS } from '../content/lingjie-abyss.js';
 import { XIANJIE_WOMEN, XIANJIE_WOMAN_BY_ID, XIANJIE_STYLE_LABELS } from '../content/xianjie-minghan.js';
 import {
-  ADULT_PARTNER_IDS, RETIRED_PARTNER_IDS, PARTNER_PERSON_IDS,
+  ADULT_PARTNER_IDS, RETIRED_PARTNER_IDS, REMOVED_PARTNER_IDS, PARTNER_PERSON_IDS,
 } from '../content/partner-roster.js';
 
 export const DIANFENG_TIERS = Object.freeze([
@@ -63,7 +63,7 @@ const WOMAN_ROOTS_BY_KEY = Object.freeze({
   '鐘衛娘': ['fire', 'metal'], '田琴兒': ['earth', 'wood'],
   '柳水兒': ['ice', 'water'], '雷蘭': ['thunder', 'wind'], '芝仙': ['wood', 'earth'],
   '冰鳳': ['ice', 'wind'], '寶花分身': ['wood', 'dark'], '葉穎': ['metal', 'water'], '朱果兒': ['fire', 'wood'],
-  '雲霓': ['water', 'fire'], '藍顏': ['metal', 'wood', 'water'], '曲鱗': ['earth', 'water'],
+  '雲霓': ['water', 'fire'], '藍顏': ['metal', 'wood', 'water'],
   '白素媛': ['ice', 'water'], '柳樂兒': ['wind', 'fire'],
 });
 export const YAN_RUYAN_WOMAN = Object.freeze({
@@ -97,7 +97,6 @@ export const V138_XIANJIE_WOMEN = Object.freeze([
   { id: 'xj-nangong-wan', name: '南宮婉（仙界重逢版）', title: '輪迴真仙', level: 3450, mul: 1.42, xianjie: true, body: '素女仙體', room: 'w-xianjie-jinyuan/nangongwan-memory-pavilion', roots: ['water', 'ice'], styleKey: 'water', style: '輪迴', skill: '素女仙輪', skillTree: ['素女仙輪', '輪迴淨心'], passive: '冰水仙法威力 +18%', desc: '飛昇仙界後於金源記憶甦醒亭與韓立重逢之南宮婉，重掌輪迴玄功。' },
   { id: 'xj-yunni', name: '雲霓', title: '燭龍道副道主', level: 2860, mul: 1.30, xianjie: true, body: '流雲仙體', room: 'w-xianjie-beihan/yunni-pavilion', roots: ['water', 'fire'], styleKey: 'water', style: '燭龍', skill: '流雲真輪', skillTree: ['流雲真輪', '雲水雙化'], passive: '法力恢復速度 +12%', desc: '北寒燭龍道副道主，執掌宗門庶務且慧眼識英才。' },
   { id: 'xj-lanyan', name: '藍顏', title: '真言傳承女仙', level: 2780, mul: 1.32, xianjie: true, body: '真言靈眸', room: 'w-xianjie-beihan/lanyan-quiet-room', roots: ['metal', 'wood', 'water'], styleKey: 'metal', style: '真言', skill: '藍顏時光印', skillTree: ['藍顏時光印', '真言定身'], passive: '時間與五行術法威力提升', desc: '真言門核心女修，引導韓立追尋東乙神木與幻辰沙秘辛。' },
-  { id: 'xj-qulin', name: '曲鱗', title: '蠻荒大荒女修', level: 3120, mul: 1.30, xianjie: true, body: '天鱗仙軀', room: 'w-xianjie-manhuang/dahuang-ancestral-square', roots: ['earth', 'water'], styleKey: 'earth', style: '蠻荒', skill: '天鱗護體', skillTree: ['天鱗護體', '荒潮破甲'], passive: '防禦減傷 +10%', desc: '蠻荒八荒出身之高階女仙，擅長防禦與水土複合大道。' },
   { id: 'xj-bai-suyuan', name: '白素媛', title: '北寒玄冰仙子', level: 2640, mul: 1.28, xianjie: true, body: '寒泉仙體', room: 'w-xianjie-beihan/baishuyuan-spring', roots: ['ice', 'water'], styleKey: 'ice', style: '玄冰', skill: '素媛寒域', skillTree: ['素媛寒域', '冰鏡護心'], passive: '冰屬性抗性與控場提升', desc: '隱居北寒靈泉之女仙，精於玄冰陣法與寒系術法。' },
   { id: 'xj-liu-leer', name: '柳樂兒', title: '青狐族靈女', level: 2280, mul: 1.30, xianjie: true, body: '青狐仙脈', room: 'w-xianjie-linghuan/liuleer-courtyard', roots: ['wind', 'fire'], styleKey: 'wind', style: '青狐', skill: '青狐幻月', skillTree: ['青狐幻月', '九尾迷煙'], passive: '閃避與暴擊率提升', desc: '韓立初入靈寰仙界所照拂之青狐族少女，情深義重。' },
 ]);
@@ -249,6 +248,7 @@ export default {
     for (const [rawId, rec] of Object.entries(s.roster)) {
       const cid = canonicalPartnerId(rawId);
       if (RETIRED_PARTNER_IDS.includes(cid)) { drop.push([rawId, rec, true]); continue; }
+      if (REMOVED_PARTNER_IDS.includes(cid)) { drop.push([rawId, rec, false, true]); continue; }
       const def = PARTNER_WOMAN_BY_ID[cid];
       if (!def) continue;
       const cur = best.get(def.personId);
@@ -259,7 +259,8 @@ export default {
     if (!drop.length) return;
     const I = this.world?.d?.items;
     const names = [];
-    for (const [rawId, rec, isRetired] of drop) {
+    const removed = [];
+    for (const [rawId, rec, isRetired, isRemoved] of drop) {
       for (const snap of Object.values(rec?.equip || {})) {
         const it = I?.fromJSON?.(snap);
         if (it) { it.equipped = null; it.moveTo(p); }
@@ -267,7 +268,9 @@ export default {
       delete s.roster[rawId];
       if (s.released) delete s.released[rawId];
       if (isRetired) names.push(rec?.name || rawId);
+      if (isRemoved) removed.push(rec?.name || rawId);
     }
+    if (removed.length) p.tell?.(`{CYN}${removed.join('、')}不再列入道侶名冊；身上裝備已退回背包。{NOR}\n`);
     if (names.length) {
       s.mentors = [...new Set([...(s.mentors || []), ...names])];
       p.tell?.(`{CYN}${names.join('、')}改為師友，不再列入道侶名冊；身上裝備已退回背包。{NOR}\n`);
