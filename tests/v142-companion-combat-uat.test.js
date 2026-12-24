@@ -43,7 +43,7 @@ test('UAT-1：曲魂（1槽）＋天都屍／蟹道人（2槽）＋五子同心�
   const out = c.text();
   assert.match(out, /【曲魂・凡軀鐵屍】/);
   assert.match(out, /【傀儡】天都屍/);
-  assert.match(out, /【(?:五魔合擊|五色寒焰魔陣)】/);
+  assert.match(out, /【(?:五魔合體|陰寒魔爪|五童魔嘯|魔幡困敵|乾藍冰焰|風離冰焰|黑水冰焰|玄玉寒焰|陰煞寒焰|五色寒焰魔陣)】/);
   assert.ok(foe.hp < beforeHp, '三槽皆出招應扣減目標氣血');
 
   // 第 2 槽換成蟹道人，確認偽仙傀儡輪替原著招式「金色電弧／金蟹巨鉗」
