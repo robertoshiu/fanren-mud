@@ -191,6 +191,8 @@ export default {
   // ---------- 儀式 ----------
   // 結果已由引擎決定；畫面跳過或關閉都不影響
   ceremony(p, d) {
-    if (watching(p)) p.session.data('ceremony', { v: VIEW_VERSION, ...d });
+    if (!watching(p)) return;
+    const el = { wind: 'wind', thunder: 'thunder', ice: 'ice', dark: 'dark' }[p.fanren?.root?.id] || null;
+    p.session.data('ceremony', { v: VIEW_VERSION, el, female: p.gender === 'female', ...d });
   },
 };

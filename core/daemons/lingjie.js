@@ -2281,7 +2281,10 @@ const lingjieDaemon = {
       via = '仙界接引台';
     }
     if (!dest) return `目標位面「${target}」尚未掛載，無法前往。`;
+    const rank = { renjie: 0, lingjie: 1, xianjie: 2 };
+    const from = String(p.room()?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1];
     w.d.move.teleport(p, dest);
+    if (from && rank[target] > rank[from]) w.d.view?.ceremony(p, { kind: 'ascend', plane: target, result: 'success', from: null, to: { lingjie: '靈界', xianjie: '仙界' }[target], level: L });
     const ps = planeSuppressionFor(p, target);
     const sup = ps.tag
       ? `｜{HIY}${ps.tag}{NOR}真實等級 L${ps.realLevel} 暫壓為實戰有效 L${ps.effectiveLevel}`
@@ -2850,7 +2853,12 @@ const lingjieDaemon = {
     if (!g) return null;
     g.ascension = { stage: 3, wave: 3, memorySealed: true, meridianDamaged: true, startedAt: this.world.pulses || 0 };
     const dest = this.world.room('w-xianjie-linghuan/luopo-valley');
-    if (dest && p?.moveTo) { try { p.moveTo(dest); } catch (err) { swallow('lingjie.beginAscensionStage3', err); /* 傳送失敗保留原地 */ } }
+    if (dest && p?.moveTo) {
+      try {
+        p.moveTo(dest);
+        this.world.d.login?.sendRoom?.(p); // 位面已換：面板、地圖與場景要跟著更新
+      } catch (err) { swallow('lingjie.beginAscensionStage3', err); /* 傳送失敗保留原地 */ }
+    }
     try {
       p?.tell?.('{HIM}【飛昇通道・高升截殺與空間風暴】飛昇雷劫剛散，仙使「高升」自通道現身阻截；掌天瓶護主爆開空間裂縫，你被捲入下界靈寰界——記憶封塵、仙竅受損……{NOR}\n');
       p?.tell?.('{HIY}【靈寰界・落魄山谷甦醒】你在落魄山谷醒來（L2027 真仙初期，仙界位面）。往東出海經青狐島（狐三初遇）→ 紅月島 → 古雲大陸浮山城；至冷焰宗修習《小北斗星元功》重塑玄竅，再赴高升客棧解開記憶封塵。{NOR}\n');

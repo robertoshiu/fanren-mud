@@ -166,3 +166,45 @@ test('飛劍數量：只有解鎖本命飛劍的人出劍招大招時才帶，�
   assert.equal(V.swordsOf(p, { cat: 'spells', special: '烈陽訣' }), 0);
   assert.equal(V.swordsOf(w.clone(WOLF), { cat: 'sword', special: 'x' }), 0);
 });
+
+test('儀式：天劫、破境成敗、飛昇各送一次；結果先定、飛昇後房間資料立即更新', async () => {
+  const w = makeWorld(PURE);
+  const c = gfx(await newChar(w, 'viewrite', '儀式測試', '20 20 20 20', '2'));
+  const p = c.player;
+  w.d.fanren.setLevel(p, 2026);
+  p.fanren.lingjie.maliangSlain = true;
+  p.moveTo(w.room('w-lingjie-mojie/feisheng-immortal-dais'));
+  p.fullHeal();
+  const got = (t) => c.data.filter((d) => d.type === t).map((d) => d.obj);
+  c.data.length = 0;
+  await c.cmd('breakthrough');
+  assert.deepEqual(got('ceremony').map((x) => [x.kind, x.from, x.to]), [['trial', '大乘', '真仙']]);
+  w.d.combat.die([...p.targets][0], p);
+  w.advance(4);
+  p.fullHeal();
+  // 失敗
+  const chance = w.rng.chance;
+  w.rng.chance = () => false;
+  c.data.length = 0;
+  await c.cmd('breakthrough');
+  w.rng.chance = chance;
+  assert.deepEqual(got('ceremony').map((x) => [x.kind, x.result]), [['breakthrough', 'fail']]);
+  assert.equal(w.d.leveling.levelOf(p), 2026);
+  // 成功：飛昇
+  p.breakthroughRest = 0; p.breakthroughFails = 3; p.fullHeal();
+  c.data.length = 0;
+  await c.cmd('breakthrough');
+  const asc = got('ceremony');
+  assert.deepEqual(asc.map((x) => [x.kind, x.plane, x.level]), [['ascend', 'xianjie', 2027]]);
+  assert.equal(p.room().id, 'w-xianjie-linghuan/luopo-valley');
+  assert.equal(got('room').at(-1)?.id, p.room().id, '飛昇後必須重送房間資料');
+});
+
+test('往上跨界送飛昇儀式，往下不送', async () => {
+  const w = makeWorld(PURE);
+  const c = gfx(await newChar(w, 'viewplane', '跨界測試', '20 20 20 20', '1'));
+  w.d.fanren.setLevel(c.player, 1000);
+  const run = async (to) => { c.data.length = 0; await c.cmd(`travel plane ${to}`); return c.data.filter((d) => d.type === 'ceremony').map((d) => [d.obj.kind, d.obj.plane, d.obj.to]); };
+  assert.deepEqual(await run('lingjie'), [['ascend', 'lingjie', '靈界']]);
+  assert.deepEqual(await run('renjie'), []);
+});

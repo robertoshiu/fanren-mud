@@ -195,7 +195,7 @@ actions 與對應指令（客戶端照這張表組指令）：
   `from`／`to` 為 `me` 或 `@uid`。每則最多 24 個事件，超過時合併普通攻擊。
 
 - **fightText**：戰鬥敘述改走這裡，不再混在一般文字中。`{ text, level }`，`level` 為 `major`（大招、暴擊、擊倒）／`normal`（普通攻防）／`minor`（護主等）。
-- **ceremony**：`{ v, kind, result, to, level }`，`kind` 為 `trial`／`breakthrough`／`ascend`。結果已決定並存檔後才送。
+- **ceremony**：`{ v, kind, result, from, to, level, el, female, plane }`。`kind` 為 `trial`（天劫降臨）／`breakthrough`／`ascend`；`from`、`to` 是境界名稱；`plane` 只有飛昇或往上跨界時才有（`lingjie`／`xianjie`）；`el` 為 `wind`／`thunder`／`ice`／`dark` 或 null（五行與天靈根）。結果已決定並存檔後才送。
 
 ## 擴充客戶端
 
