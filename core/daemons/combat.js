@@ -660,7 +660,7 @@ export default {
     if (r) {
       if (r.msg) this.msg(a.room(), r.msg, a, t);
       if (!r.skip && r.dmg > 0) {
-        this.receiveDamage(t, r.dmg, a, { cat: 'unarmed', source: 'deployed-entity', entity: 'wuzi-tongxinmo' });
+        this.receiveDamage(t, r.dmg, a, { cat: 'unarmed', source: 'deployed-entity', entity: 'wuzi-tongxinmo', fx: { cat: 'unarmed', special: r.skill } });
         if (a.wuziUpgraded && !t.dead && t.unconscious <= 0) this.triggerWuxingAwe(a, t);
         acted = true;
       }
@@ -671,7 +671,7 @@ export default {
       if (!av || t.dead || !t.env) break;
       if (av.msg) this.msg(a.room(), av.msg, a, t);
       if (!av.skip && av.dmg > 0) {
-        this.receiveDamage(t, av.dmg, a, { cat: av.cat || 'spells', source: 'avatar-entity', entity: av.protoId });
+        this.receiveDamage(t, av.dmg, a, { cat: av.cat || 'spells', source: 'avatar-entity', entity: av.protoId, fx: { cat: av.cat || 'spells', special: av.skill } });
         acted = true;
       }
     }
@@ -1238,7 +1238,7 @@ export default {
       t.damageTotal = (Number(t.damageTotal) || 0) + dmg;
     }
     t.hp -= dmg;
-    if (a) this.world.d.view?.attack(a, t, opts.fx || { cat: opts.cat, special: opts.source ? true : null }, 'hit', dmg);
+    if (a) this.world.d.view?.attack(a, t, opts.fx || { cat: opts.cat, special: opts.source ? true : null }, 'hit', dmg, opts.entity);
     if (t.isPlayer) this.world.d.login.sendVitals(t);
     const subdueOwner = t instanceof Npc ? (a?.isPlayer ? a : (t.spar?.player || null)) : null;
     if (subdueOwner && this.world.d.story?.isSubdueTarget?.(subdueOwner, t.protoId || t.id) && t.hp <= 0) {

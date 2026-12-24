@@ -224,3 +224,35 @@ test('已渡過的天劫寫入存檔：重新載入後不必再打一次', async
   assert.ok(q.trialPassed && q.trialPassed === p.trialPassed);
   assert.equal(w.d.cultivate.breakthroughStatus(q).checks.find((x) => x.key === 'trial').ok, true);
 });
+
+test('協戰：曲魂、傀儡、道侶的傷害由他們自己出招，不算主角的招式；人不在場時退回主角', async () => {
+  const w = makeWorld(PURE);
+  const c = gfx(await newChar(w, 'viewally', '協戰測試', '20 20 20 20', '3'));
+  const p = c.player;
+  w.d.leveling.setLevel(p, 1950);
+  p.moveTo(w.room('w-renjie-jingzhou/luori-cliff'));
+  await c.cmd('deploy 1 曲魂');
+  await c.cmd('deploy 2 天都屍');
+  w.d.fanren.grantItem(p, 'wuzi-tongxinmo-manual', 1);
+  await c.cmd('deploy 3 五子同心魔');
+  const foe = w.clone(WOLF);
+  foe.bonusHp = 9e6; foe.hp = 9e6;
+  foe.moveTo(p.room());
+  w.d.combat.startFight(p, foe, 'kill');
+  const by = (unit) => `@${p.puppetNpcs.find((l) => l.puppetUnit === unit).uid}`;
+  const events = (run) => { c.data.length = 0; run(); w.d.view.flush(); return c.data.filter((d) => d.type === 'combat').flatMap((d) => d.obj.events).filter((e) => e.ally); };
+  const evs = events(() => w.d.combat.deployedEntityRound(p));
+  const units = p.puppetNpcs.map((l) => l.puppetUnit);
+  assert.deepEqual([...new Set(evs.map((e) => e.from))].sort(), units.map(by).sort());
+  for (const e of evs) assert.ok(e.skill && !e.big && !e.swords && e.dmg > 0 && e.to === `@${foe.uid}`, JSON.stringify(e));
+  // 場景裡找得到每一位出招的同伴
+  const refs = w.d.view.scene(p).actors.map((a) => a.ref);
+  assert.ok(evs.every((e) => refs.includes(e.from)));
+  // 道侶
+  const npc = { env: p.room(), room: () => p.room(), partnerId: 'x-test', uid: 987654, owner: p };
+  p.partnerNpcs = [npc];
+  const hit = (entity) => events(() => w.d.combat.receiveDamage(foe, 5, p, { cat: 'sword', source: 'partner-entity', entity, fx: { cat: 'sword', special: '冰鳳寒息' } }));
+  assert.equal(hit('x-test')[0].from, '@987654');
+  assert.equal(hit('不在場').length, 0);
+  p.partnerNpcs = [];
+});
