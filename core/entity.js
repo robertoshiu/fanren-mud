@@ -277,22 +277,29 @@ export class Living extends Obj {
     return this.world.d.skills.eff(this, cat);
   }
 
+  // 玩家的氣血上限，不含走火入魔的減損；gear 為裝備加成
+  hpBody(gear = 0) {
+    // 以基礎根骨＋基礎內功（不含境界加成）算出凡人基準，再乘境界倍率；
+    // 這樣練氣／築基／金丹／元嬰／化神剛好是 +20%／+30%／+50%／+70%／+90%。
+    const S = this.world.d.skills;
+    const baseForce = S?.baseEff ? S.baseEff(this, 'force') : Math.floor((this.skills.force || 0) / 2);
+    // v106：主等級啟用後每級氣血 +8（對齊 NPC）；p.level === null 的舊角色／舊測試公式不變。
+    const levelHp = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 8 : 0;
+    let v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + levelHp + this.bonusHp + gear) * this.realmFactor;
+    v *= this.world.d?.jobtree?.maxHpMult?.(this) || 1;
+    v *= this.world.d?.body?.maxHpMult?.(this) || 1;
+    return v * (Number(this.world.d?.lingjie?.sagaHpMult?.(this)) || 1);
+  }
+
   get maxHp() {
     let v;
     if (this.isPlayer) {
-      // 玩家的氣血：以基礎根骨＋基礎內功（不含境界加成）算出凡人基準，再乘境界倍率；
-      // 這樣練氣／築基／金丹／元嬰／化神剛好是 +20%／+30%／+50%／+70%／+90%。
-      const S = this.world.d.skills;
-      const baseForce = S?.baseEff ? S.baseEff(this, 'force') : Math.floor((this.skills.force || 0) / 2);
-      // v106：主等級啟用後每級氣血 +8（對齊 NPC）；p.level === null 的舊角色／舊測試公式不變。
-      const levelHp = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 8 : 0;
-      v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + levelHp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0)) * this.realmFactor;
+      v = this.hpBody(this.world.d.items?.bonus(this, 'hp') || 0);
+      // 新手保底：低等級升級時體修落後而失去法體共鳴，氣血上限不會比升級前少（見 leveling.keepNoviceHp）
+      if (this.hpFloor && this.level > 1) v += Math.max(0, this.hpFloor - this.hpBody());
     } else {
       v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
     }
-    if (this.isPlayer) v *= this.world.d?.jobtree?.maxHpMult?.(this) || 1;
-    if (this.isPlayer) v *= this.world.d?.body?.maxHpMult?.(this) || 1;
-    if (this.isPlayer) v *= Number(this.world.d?.lingjie?.sagaHpMult?.(this)) || 1;
     if (this.deviation > 0) v = Math.floor(v * 0.8);
     return Math.max(1, Math.round(v));
   }
@@ -466,6 +473,7 @@ export class Player extends Living {
     this.cultivation = Math.max(0, Number(data.cultivation) || 0);
     this.pillUse = data.pillUse && typeof data.pillUse === 'object' ? { ...data.pillUse } : {};
     this.trialPassed = data.trialPassed || null;
+    this.hpFloor = Number(data.hpFloor) > 0 ? Number(data.hpFloor) : 0;
     this.soulWound = data.soulWound || null;
     this.breakthroughRest = Number(data.breakthroughRest) || 0;
     this.breakthroughFails = Number(data.breakthroughFails) || 0;
@@ -735,6 +743,7 @@ export class Player extends Living {
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
       cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
       trialPassed: this.trialPassed || null, // 已渡過、尚未破境的天劫
+      ...(this.hpFloor ? { hpFloor: this.hpFloor } : {}), // 新手氣血保底，追上後就不存
       soulWound: this.soulWound || null, breakthroughRest: this.breakthroughRest || 0, breakthroughFails: this.breakthroughFails || 0,
       shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
       shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
