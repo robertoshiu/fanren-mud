@@ -40,7 +40,9 @@ npm run build
 - 改動任何地貌後執行 `node tools/biome-sheet.cjs 〈輸出資料夾〉`，並親眼看過截圖。
 - 已知可再改善：營帳、石碑等地標在虛空的窄畫面上偏淡；洞府「甬道」型各房差異較小；約 15 房敘述太少，地貌為合理推測。
 
-## 4. 階段五：浮空島總覽與斜角地圖
+## 4. 階段五：浮空島總覽與斜角地圖（已完成，2026-12-24 驗收）
+
+> 做法：`web/client.js` 提供 `mapSkin` 外觀接口，圖形版 `gfx/map-skin.js`、`gfx/map-motifs.js` 只換畫法；檢查工具為 `tools/map-sheet.cjs`。舊的 `gfx/iso/` 已刪除。
 
 - 規格第 7 節。地圖在文字版 `web/client.js`，以 SVG 繪製；**維持 SVG**，不改 Canvas。
 - 體檢書 M-06 已在 v155 完成：板塊依原作方位排格、三種視窗整張可見、有連線與「前往」。本階段**只加浮空島外觀與斜角選項**，不重做排版；資料用現有的 `overview.blocks`、`links`、`center`。
