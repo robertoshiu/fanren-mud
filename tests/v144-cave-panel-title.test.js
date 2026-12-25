@@ -143,3 +143,16 @@ test('v144 洞府分頁按鈕送出的指令都存在，cave 子指令都認得'
   assert.ok(subs.size >= 11, [...subs].join());
   for (const sub of subs) assert.doesNotMatch(await c.cmd(`cave ${sub}`), /未知的 cave 子指令/, sub);
 });
+
+test('v144 圖形資料：人形角色帶慣用兵器類別，妖獸不帶', async () => {
+  const w = makeWorld(PURE);
+  const { p } = await owner(w);
+  const CATS = ['sword', 'blade', 'whip', 'staff', 'unarmed', 'spells'];
+  const seen = new Set();
+  for (const l of w.livings) {
+    if (!l.env || l === p) continue;
+    const a = w.d.view.actor(l, p);
+    if (a.shape === 'human') { assert.ok(CATS.includes(a.arm), `${a.name} ${a.arm}`); seen.add(a.arm); } else assert.equal(a.arm, undefined);
+  }
+  assert.ok(seen.size >= 4, [...seen].join());
+});
