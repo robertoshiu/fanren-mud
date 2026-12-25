@@ -25,6 +25,30 @@ export default {
     return this.rankNameFor(p.family, p.realm);
   },
 
+  // 門派名＋階位：多數三界門派的階位本身就帶門派名（天星宮內門弟子），直接相接會變成「天星宮天星宮內門弟子」。
+  // 門派名（或去掉括號註記的名稱）的結尾與階位的開頭重疊時合併重疊部分：
+  //   天星宮＋天星宮內門弟子→天星宮內門弟子；大晉天魔宗＋天魔宗內門弟子→大晉天魔宗內門弟子；天淵外門＋外門弟子→天淵外門弟子。
+  sectRankLabel(family, realm) {
+    const name = this.familyName(family);
+    const rank = this.rankNameFor(family, realm);
+    if (!family) return `${name}${rank}`;
+    const bare = name.replace(/（[^）]*）/g, '');
+    const merge = (base) => {
+      for (let k = Math.min(base.length, rank.length); k >= 2; k--) if (base.endsWith(rank.slice(0, k))) return `${base}${rank.slice(k)}`;
+      return null;
+    };
+    for (const base of [...new Set([name, bare])]) {
+      const hit = merge(base);
+      if (hit) return hit;
+    }
+    // 複合名（百造山／千機閣、雷鳴・天雷宗）：階位以其中一段開頭時，直接用那一段接階位。
+    for (const seg of bare.split(/[／・]/).filter((x) => x.length >= 2)) {
+      const hit = merge(seg);
+      if (hit) return hit;
+    }
+    return `${name}${rank}`;
+  },
+
   title(p) {
     const parts = [];
     if (this.world.state.kensei === p.id) parts.push('{HIY}【劍聖】{NOR}');
@@ -34,7 +58,7 @@ export default {
       if (n) parts.push(`{HIG}${n.name}${n.members[p.id] || '國民'}{NOR}`);
     }
     const sects = p.sectList?.() || (p.family ? [{ family: p.family }] : []);
-    if (sects.length) parts.push(`{CYN}${sects.map((s) => `${this.familyName(s.family)}${this.rankNameFor(s.family, p.realm)}`).join('、')}{NOR}`);
+    if (sects.length) parts.push(`{CYN}${sects.map((s) => this.sectRankLabel(s.family, p.realm)).join('、')}{NOR}`);
     else if (this.world.pureLingjie) parts.push(`{CYN}${this.familyName(null)}${realmStageOfLevel(this.world.d.leveling.levelOf(p)).name}散修{NOR}`);
     else parts.push(`{CYN}${this.familyName(null)}${this.rankNameFor(null, p.realm)}{NOR}`);
     if (p.title) parts.push(`「${p.title}」`);

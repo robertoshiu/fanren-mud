@@ -800,6 +800,14 @@ button.who-name:hover { background: rgba(220, 183, 104, 0.12); }
 @keyframes tr-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .title-rite.still * { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 
+/* 狀態區名字下方的全部稱號（點選佩戴） */
+.who-titles { flex: 1 0 100%; order: 5; display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; max-height: 4.6em; overflow-y: auto; overscroll-behavior: contain; }
+.who-titles[hidden] { display: none; }
+.title-chip { font: inherit; font-size: 11px; line-height: 1.35; padding: 1px 7px; min-height: 0 !important; min-width: 0 !important; border-radius: 999px; border: 1px solid #3a4a46; background: rgba(19, 28, 26, 0.7); color: var(--dim); cursor: pointer; white-space: nowrap; }
+.title-chip:hover { color: var(--gold); border-color: var(--gold2); }
+.title-chip.worn { color: #1b1608; background: var(--gold); border-color: var(--gold); font-weight: 600; }
+.side-status.slim .who-titles { max-height: 1.7em; }
+
 </style>
 <style>
 /* ============================================================
@@ -1948,6 +1956,7 @@ fieldset.field-group { margin: 0; padding: 0; border: 0; }
       <div class="panel who">
         <button type="button" id="who-name" class="who-name">—</button>
         <div id="who-realm" class="who-realm"></div>
+        <div id="who-titles" class="who-titles" role="group" aria-label="已獲稱號（點選佩戴）" hidden></div>
         <button type="button" id="status-fold" class="status-fold" aria-expanded="true" aria-controls="tp-status" title="精簡或展開狀態區，把高度讓給下面的分頁">精簡 ▴</button>
       </div>
       <div class="panel vitals">
@@ -52368,7 +52377,8 @@ __defs["core/daemons/login.js"] = function (__exports, __require) {
 // LOGIN_D：新角色初始化、進入遊戲、斷線、重連、離開、存檔、狀態列資料。
 
 const { swallow } = __require("core/optional.js");
-const { REALMS } = __require("core/realms.js");
+const { REALMS, FAMILIES } = __require("core/realms.js");
+const { migrateLegacySectTitles } = __require("core/content/sect-titles.js");
 const { fanrenStageOf } = __require("core/fanren-realms.js");
 const { RENJIE_SKILL_MIGRATION } = __require("core/content/renjie-arts.js");
 
@@ -52539,6 +52549,10 @@ __exports.default = {
     w.addPlayer(p);
     // 定點洞府是動態掛接的房間：先重建，存檔位置在洞府內時才找得到房間。
     w.d.cave?.onLogin?.(p);
+    // 舊版「某某薪火傳人」稱號換成新版專屬師門稱號。
+    if (migrateLegacySectTitles(p, (f) => FAMILIES[f]?.name)) {
+      p.tell?.(`{HIY}【稱號更新】你的舊版師門稱號已換成本門專屬稱號（${p.titles.join('、')}）；輸入 title 可切換佩戴。{NOR}\n`);
+    }
     let room = null;
     if (p.ghost) {
       const ghostRoom = w.room('ghost/entry');
@@ -52843,115 +52857,6 @@ __exports.default = {
 
 Object.defineProperty(__exports, "migrateLegacySkills", { enumerable: true, get: () => migrateLegacySkills });
 };
-__defs["core/daemons/rank.js"] = function (__exports, __require) {
-// RANK_D：依門派與境界給稱號；劍聖是全伺服器唯一的稱號。
-
-const { FAMILIES, NO_FAMILY_RANKS, REALMS, realmStageOfLevel } = __require("core/realms.js");
-const { sectContribTitle } = __require("core/content/sect-titles.js");
-
-__exports.default = {
-  init(world) {
-    this.world = world;
-  },
-
-  familyName(f) {
-    return FAMILIES[f]?.name || '無門無派';
-  },
-
-  rankNameFor(family, realm) {
-    const list = FAMILIES[family]?.ranks || NO_FAMILY_RANKS;
-    const r = Math.max(0, realm || 0);
-    // 門派 ranks 目前有六個稱號（凡人～化神）；煉虛／合體／大乘沿用高階通用的修真尊號，
-    // 無門無派的 NO_FAMILY_RANKS 則已直接列到九階。
-    if (r >= list.length) return HIGH_REALM_RANKS[r - list.length] || list[list.length - 1];
-    return list[r];
-  },
-
-  rankName(p) {
-    return this.rankNameFor(p.family, p.realm);
-  },
-
-  title(p) {
-    const parts = [];
-    if (this.world.state.kensei === p.id) parts.push('{HIY}【劍聖】{NOR}');
-    else if (p.wiz >= 1) parts.push(`{HIM}【${WIZ_NAMES[p.wiz]}】{NOR}`);
-    if (p.nation) {
-      const n = this.world.state.nations[p.nation];
-      if (n) parts.push(`{HIG}${n.name}${n.members[p.id] || '國民'}{NOR}`);
-    }
-    const sects = p.sectList?.() || (p.family ? [{ family: p.family }] : []);
-    if (sects.length) parts.push(`{CYN}${sects.map((s) => `${this.familyName(s.family)}${this.rankNameFor(s.family, p.realm)}`).join('、')}{NOR}`);
-    else if (this.world.pureLingjie) parts.push(`{CYN}${this.familyName(null)}${realmStageOfLevel(this.world.d.leveling.levelOf(p)).name}散修{NOR}`);
-    else parts.push(`{CYN}${this.familyName(null)}${this.rankNameFor(null, p.realm)}{NOR}`);
-    if (p.title) parts.push(`「${p.title}」`);
-    return parts.join(' ');
-  },
-
-  // 玩家在某一區域實際擁有的稱號：每個師門一個稱號（例如「天下會幫主」），
-  // 加上在該區劇情線／主線／試煉塔拿到的稱號。用於區域稱號的複數型主動怪威懾。
-  regionOfZone(zoneId) {
-    return this.world.zones.get(zoneId)?.world?.name || '靈界';
-  },
-
-  // v131：三界板塊的稱號歸屬大界（人界篇／靈界篇／仙界篇），讓同區師門稱號可威懾主動怪（UAT-11）。
-  titleRegionOf(room) {
-    const z = String(room?.zone || '');
-    if (z.startsWith('w-renjie-')) return '凡人修仙傳・人界篇';
-    if (z.startsWith('w-lingjie-')) return '凡人修仙傳・靈界篇';
-    if (z.startsWith('w-xianjie-')) return '凡人修仙傳・仙界篇';
-    return this.world.d.ui?.worldOf?.(z) || this.regionOfZone(z);
-  },
-
-  titlesOfRegion(region) {
-    const titles = new Set();
-    if (region === '靈界') {
-      titles.add('靈界之子');
-      titles.add('萬界行者');
-      titles.add('登塔者');
-    }
-    const story = this.world.d.story;
-    if (story?.lines) {
-      for (const line of story.lines.values()) {
-        if (this.regionOfZone(line.zone) !== region) continue;
-        for (const st of line.steps || []) if (st.reward?.title) titles.add(st.reward.title);
-      }
-    }
-    return titles;
-  },
-
-  titleCountInRegion(p, region) {
-    const sects = p.sectsInRegion?.(region) || (p.family && FAMILIES[p.family]?.world === region ? [{ family: p.family }] : []);
-    const owned = new Set([...(p.titles || []), ...(p.title ? [p.title] : [])]);
-    let story = 0;
-    if (owned.size) {
-      const regional = this.titlesOfRegion(region);
-      const familyNames = sects.map((s) => FAMILIES[s.family]?.name).filter(Boolean);
-      const contribTitles = new Set(sects.map((s) => sectContribTitle(s.family, FAMILIES[s.family]?.name)));
-      for (const t of owned) if (regional.has(t) || contribTitles.has(t) || familyNames.some((n) => t.startsWith(n))) story++;
-    }
-    return { sect: sects.length, story, total: sects.length + story };
-  },
-
-  // 每 1 個區域稱號：複數型主動怪高出玩家 10 級以內不主動出手；2 個 → 20 級，依此類推。
-  aggroTitleGap(p, region) {
-    return this.titleCountInRegion(p, region).total * 10;
-  },
-
-  realmName(p) {
-    return REALMS[p.realm || 0].name;
-  },
-};
-
-// 煉虛／合體／大乘的通用高階稱號（各門派沿用；避免新境界在 score／title 出現 undefined）。
-const HIGH_REALM_RANKS = ['煉虛宗師', '合體至尊', '大乘仙人'];
-
-const WIZ_NAMES = ['玩家', '仙人', '見習巫師', '巫師', '大巫師', '天神'];
-const WIZ_IDS = ['(player)', '(immortal)', '(apprentice)', '(wizard)', '(arch)', '(admin)'];
-
-Object.defineProperty(__exports, "HIGH_REALM_RANKS", { enumerable: true, get: () => HIGH_REALM_RANKS });
-Object.defineProperty(__exports, "WIZ_NAMES", { enumerable: true, get: () => WIZ_NAMES });
-Object.defineProperty(__exports, "WIZ_IDS", { enumerable: true, get: () => WIZ_IDS });
-};
 __defs["core/content/sect-titles.js"] = function (__exports, __require) {
 // 三界 111 門派（含 19 個人界舊鍵 fr-* 別名）獨一無二的師門專屬稱號。
 // 以師門貢獻（contribute exchange 稱號）兌換；持有本門稱號且仍是本門弟子時享有「師門稱號特權」：
@@ -53090,6 +52995,31 @@ function sectContribTitle(family, fallbackName = null) {
   return `${fallbackName || family || '無門'}薪火傳人`;
 }
 
+// 舊版統一稱號「某某薪火傳人」→ 新版專屬稱號（舊存檔已兌換過的稱號自動換新；佩戴中的一併換掉）。
+// nameOf(familyId) 回傳門派顯示名。回傳換掉的數量。
+function migrateLegacySectTitles(p, nameOf = () => null) {
+  if (!p || !Array.isArray(p.titles) || !p.titles.length) return 0;
+  const legacy = new Map();
+  for (const [family, title] of Object.entries(SECT_CONTRIB_TITLES)) {
+    const name = nameOf(family);
+    if (!name) continue;
+    legacy.set(`${name}薪火傳人`, title);
+    const bare = name.replace(/（[^）]*）/g, '');
+    if (bare !== name) legacy.set(`${bare}薪火傳人`, title);
+  }
+  let n = 0;
+  const out = [];
+  for (const t of p.titles) {
+    const next = legacy.get(t) || t;
+    if (next !== t) n++;
+    if (!out.includes(next)) out.push(next);
+  }
+  if (!n) return 0;
+  p.titles = out;
+  if (legacy.has(p.title)) p.title = legacy.get(p.title);
+  return n;
+}
+
 // 玩家是否持有某門派的師門稱號且仍是該派弟子（叛出師門即失去特權，稱號本身保留）。
 function holdsSectTitle(p, family, fallbackName = null) {
   if (!p || !family) return false;
@@ -53110,8 +53040,142 @@ function sectTitleHoldings(p, nameOf = () => null) {
 Object.defineProperty(__exports, "SECT_CONTRIB_TITLES", { enumerable: true, get: () => SECT_CONTRIB_TITLES });
 Object.defineProperty(__exports, "SECT_TITLE_PERKS", { enumerable: true, get: () => SECT_TITLE_PERKS });
 Object.defineProperty(__exports, "sectContribTitle", { enumerable: true, get: () => sectContribTitle });
+Object.defineProperty(__exports, "migrateLegacySectTitles", { enumerable: true, get: () => migrateLegacySectTitles });
 Object.defineProperty(__exports, "holdsSectTitle", { enumerable: true, get: () => holdsSectTitle });
 Object.defineProperty(__exports, "sectTitleHoldings", { enumerable: true, get: () => sectTitleHoldings });
+};
+__defs["core/daemons/rank.js"] = function (__exports, __require) {
+// RANK_D：依門派與境界給稱號；劍聖是全伺服器唯一的稱號。
+
+const { FAMILIES, NO_FAMILY_RANKS, REALMS, realmStageOfLevel } = __require("core/realms.js");
+const { sectContribTitle } = __require("core/content/sect-titles.js");
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+  },
+
+  familyName(f) {
+    return FAMILIES[f]?.name || '無門無派';
+  },
+
+  rankNameFor(family, realm) {
+    const list = FAMILIES[family]?.ranks || NO_FAMILY_RANKS;
+    const r = Math.max(0, realm || 0);
+    // 門派 ranks 目前有六個稱號（凡人～化神）；煉虛／合體／大乘沿用高階通用的修真尊號，
+    // 無門無派的 NO_FAMILY_RANKS 則已直接列到九階。
+    if (r >= list.length) return HIGH_REALM_RANKS[r - list.length] || list[list.length - 1];
+    return list[r];
+  },
+
+  rankName(p) {
+    return this.rankNameFor(p.family, p.realm);
+  },
+
+  // 門派名＋階位：多數三界門派的階位本身就帶門派名（天星宮內門弟子），直接相接會變成「天星宮天星宮內門弟子」。
+  // 門派名（或去掉括號註記的名稱）的結尾與階位的開頭重疊時合併重疊部分：
+  //   天星宮＋天星宮內門弟子→天星宮內門弟子；大晉天魔宗＋天魔宗內門弟子→大晉天魔宗內門弟子；天淵外門＋外門弟子→天淵外門弟子。
+  sectRankLabel(family, realm) {
+    const name = this.familyName(family);
+    const rank = this.rankNameFor(family, realm);
+    if (!family) return `${name}${rank}`;
+    const bare = name.replace(/（[^）]*）/g, '');
+    const merge = (base) => {
+      for (let k = Math.min(base.length, rank.length); k >= 2; k--) if (base.endsWith(rank.slice(0, k))) return `${base}${rank.slice(k)}`;
+      return null;
+    };
+    for (const base of [...new Set([name, bare])]) {
+      const hit = merge(base);
+      if (hit) return hit;
+    }
+    // 複合名（百造山／千機閣、雷鳴・天雷宗）：階位以其中一段開頭時，直接用那一段接階位。
+    for (const seg of bare.split(/[／・]/).filter((x) => x.length >= 2)) {
+      const hit = merge(seg);
+      if (hit) return hit;
+    }
+    return `${name}${rank}`;
+  },
+
+  title(p) {
+    const parts = [];
+    if (this.world.state.kensei === p.id) parts.push('{HIY}【劍聖】{NOR}');
+    else if (p.wiz >= 1) parts.push(`{HIM}【${WIZ_NAMES[p.wiz]}】{NOR}`);
+    if (p.nation) {
+      const n = this.world.state.nations[p.nation];
+      if (n) parts.push(`{HIG}${n.name}${n.members[p.id] || '國民'}{NOR}`);
+    }
+    const sects = p.sectList?.() || (p.family ? [{ family: p.family }] : []);
+    if (sects.length) parts.push(`{CYN}${sects.map((s) => this.sectRankLabel(s.family, p.realm)).join('、')}{NOR}`);
+    else if (this.world.pureLingjie) parts.push(`{CYN}${this.familyName(null)}${realmStageOfLevel(this.world.d.leveling.levelOf(p)).name}散修{NOR}`);
+    else parts.push(`{CYN}${this.familyName(null)}${this.rankNameFor(null, p.realm)}{NOR}`);
+    if (p.title) parts.push(`「${p.title}」`);
+    return parts.join(' ');
+  },
+
+  // 玩家在某一區域實際擁有的稱號：每個師門一個稱號（例如「天下會幫主」），
+  // 加上在該區劇情線／主線／試煉塔拿到的稱號。用於區域稱號的複數型主動怪威懾。
+  regionOfZone(zoneId) {
+    return this.world.zones.get(zoneId)?.world?.name || '靈界';
+  },
+
+  // v131：三界板塊的稱號歸屬大界（人界篇／靈界篇／仙界篇），讓同區師門稱號可威懾主動怪（UAT-11）。
+  titleRegionOf(room) {
+    const z = String(room?.zone || '');
+    if (z.startsWith('w-renjie-')) return '凡人修仙傳・人界篇';
+    if (z.startsWith('w-lingjie-')) return '凡人修仙傳・靈界篇';
+    if (z.startsWith('w-xianjie-')) return '凡人修仙傳・仙界篇';
+    return this.world.d.ui?.worldOf?.(z) || this.regionOfZone(z);
+  },
+
+  titlesOfRegion(region) {
+    const titles = new Set();
+    if (region === '靈界') {
+      titles.add('靈界之子');
+      titles.add('萬界行者');
+      titles.add('登塔者');
+    }
+    const story = this.world.d.story;
+    if (story?.lines) {
+      for (const line of story.lines.values()) {
+        if (this.regionOfZone(line.zone) !== region) continue;
+        for (const st of line.steps || []) if (st.reward?.title) titles.add(st.reward.title);
+      }
+    }
+    return titles;
+  },
+
+  titleCountInRegion(p, region) {
+    const sects = p.sectsInRegion?.(region) || (p.family && FAMILIES[p.family]?.world === region ? [{ family: p.family }] : []);
+    const owned = new Set([...(p.titles || []), ...(p.title ? [p.title] : [])]);
+    let story = 0;
+    if (owned.size) {
+      const regional = this.titlesOfRegion(region);
+      const familyNames = sects.map((s) => FAMILIES[s.family]?.name).filter(Boolean);
+      const contribTitles = new Set(sects.map((s) => sectContribTitle(s.family, FAMILIES[s.family]?.name)));
+      for (const t of owned) if (regional.has(t) || contribTitles.has(t) || familyNames.some((n) => t.startsWith(n))) story++;
+    }
+    return { sect: sects.length, story, total: sects.length + story };
+  },
+
+  // 每 1 個區域稱號：複數型主動怪高出玩家 10 級以內不主動出手；2 個 → 20 級，依此類推。
+  aggroTitleGap(p, region) {
+    return this.titleCountInRegion(p, region).total * 10;
+  },
+
+  realmName(p) {
+    return REALMS[p.realm || 0].name;
+  },
+};
+
+// 煉虛／合體／大乘的通用高階稱號（各門派沿用；避免新境界在 score／title 出現 undefined）。
+const HIGH_REALM_RANKS = ['煉虛宗師', '合體至尊', '大乘仙人'];
+
+const WIZ_NAMES = ['玩家', '仙人', '見習巫師', '巫師', '大巫師', '天神'];
+const WIZ_IDS = ['(player)', '(immortal)', '(apprentice)', '(wizard)', '(arch)', '(admin)'];
+
+Object.defineProperty(__exports, "HIGH_REALM_RANKS", { enumerable: true, get: () => HIGH_REALM_RANKS });
+Object.defineProperty(__exports, "WIZ_NAMES", { enumerable: true, get: () => WIZ_NAMES });
+Object.defineProperty(__exports, "WIZ_IDS", { enumerable: true, get: () => WIZ_IDS });
 };
 __defs["core/daemons/channel.js"] = function (__exports, __require) {
 // CHANNEL_D：閒聊、謠言（匿名）、新手、國家、巫師、系統公告；頻道表情用 chat* smile。
@@ -89243,6 +89307,30 @@ __require("web/local-fanren.js");
     return h('div', attrs, fill);
   }
 
+  // 狀態區名字下方列出全部稱號：佩戴中的排最前並高亮，點選即佩戴；再點一次佩戴中的則卸下。
+  let titleSig = '';
+  function renderTitleChips(d) {
+    const box = $('#who-titles');
+    if (!box) return;
+    const list = arr(d.titles);
+    const sig = `${d.title || ''}|${list.join('|')}`;
+    if (sig === titleSig) return;
+    titleSig = sig;
+    box.hidden = list.length === 0;
+    const ordered = d.title && list.includes(d.title) ? [d.title, ...list.filter((t) => t !== d.title)] : list;
+    box.replaceChildren(...ordered.map((t) => {
+      const worn = t === d.title;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `title-chip${worn ? ' worn' : ''}`;
+      b.textContent = t;
+      b.setAttribute('aria-pressed', String(worn));
+      b.title = worn ? `佩戴中：${t}（點一下卸下）` : `點一下佩戴「${t}」`;
+      b.addEventListener('click', () => send(worn ? 'title none' : `title ${t}`));
+      return b;
+    }));
+  }
+
   function onVitals(d) {
     const wasFighting = !!S.vitals?.fighting;
     const oldGold = S.vitals?.gold;
@@ -89253,6 +89341,7 @@ __require("web/local-fanren.js");
     const whoNameEl = $('#who-name');
     setText(whoNameEl, d.title ? `【${d.title}】${d.name || '—'}` : (d.name || '—'));
     if (whoNameEl) whoNameEl.title = arr(d.titles).length ? `已獲稱號：${arr(d.titles).join('、')}（點此開啟稱號匣）` : (d.title || '');
+    renderTitleChips(d);
     setText($('#lv'), String(d.power ?? '—'));
     setText($('#who-realm'), `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`);
     setStat('hp', d.hp, d.maxHp);

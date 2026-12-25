@@ -176,3 +176,43 @@ test('v142 三界／靈界／凡人 T0 防具補齊護手；第二件防具四�
   assert.match(strip(await c.cmd('list')), /精鐵手套/);
   assert.match(strip(await c.cmd('buy 精鐵手套')), /精鐵手套/);
 });
+
+test('v142 門派階位不再重複門派名；舊版「薪火傳人」稱號登入時換成專屬稱號', async () => {
+  const w = makeWorld(PURE);
+  const R = w.d.rank;
+  assert.equal(R.sectRankLabel('rj-tianxing', 2), '天星宮內門弟子');
+  assert.equal(R.sectRankLabel('fr-tianmo', 2), '大晉天魔宗內門弟子');
+  assert.equal(R.sectRankLabel('lj-tianyuan-outer', 2), '天淵外門弟子');
+  assert.equal(R.sectRankLabel('lj-baizao', 2), '百造山匠師');
+  for (const s of w.d.sect.all().filter((x) => /^(rj|lj|xian)-/.test(x.id))) {
+    for (let realm = 0; realm < 6; realm++) {
+      const label = R.sectRankLabel(s.id, realm);
+      const name = s.name.replace(/（[^）]*）/g, '');
+      assert.ok(!label.includes(`${name}${name}`), `${s.id} 階位「${label}」重複門派名`);
+    }
+  }
+  const c = await newChar(w, 'rankdup', '星宮客', '20 20 20 20', '1');
+  const p = c.player;
+  w.d.leveling.setLevel(p, 300);
+  p.setSect(FAMILIES['rj-tianxing'].world, 'rj-tianxing', w.d.sect.get('rj-tianxing').master, 50);
+  const sc = strip(await c.cmd('score'));
+  assert.doesNotMatch(sc, /天星宮天星宮/);
+  assert.match(sc, /天星宮\S*弟子/);
+
+  // 舊存檔：已兌換的「天星宮薪火傳人」登入後換成「亂星天星聖使」，佩戴中的也換掉，師門稱號特權隨之生效。
+  p.titles = ['天星宮薪火傳人', '登塔者'];
+  p.title = '天星宮薪火傳人';
+  const saved = JSON.parse(JSON.stringify(p.toJSON()));
+  const w2 = makeWorld(PURE);
+  const { Player } = await import('../core/entity.js');
+  const q = Player.fromJSON(w2, saved);
+  const c2 = (await import('./helpers.js')).makeClient(w2);
+  await w2.d.login.enter(q, c2.s, false);
+  assert.deepEqual(q.titles, ['亂星天星聖使', '登塔者']);
+  assert.equal(q.title, '亂星天星聖使');
+  assert.match(c2.text(), /稱號更新/);
+  assert.ok(holdsSectTitle(q, 'rj-tianxing', FAMILIES['rj-tianxing'].name));
+  w2.d.login.sendVitals(q);
+  const vit = c2.data.filter((d) => d.type === 'vitals').pop()?.obj;
+  assert.deepEqual(vit.titles, ['亂星天星聖使', '登塔者'], '狀態欄拿得到全部稱號');
+});
