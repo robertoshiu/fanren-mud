@@ -26,46 +26,35 @@
   <div class="stage-scroll" id="stage-scroll">
     <div class="stage-inner">
 
-      <header class="stage-top">
-        <div class="stage-brand">
-          <span class="seal" aria-hidden="true">凡</span>
-          <div class="stage-heading">
-            <p class="stage-kicker">凡人修仙傳・獨立單機版</p>
-            <h1 class="stage-title">凡人修仙・三界星圖</h1>
-            <p class="stage-sub">三界 43 區・1,115 房：人界 13 區 287 房／靈界 14 區 369 房／仙界 16 區 459 房</p>
+      <header class="hero" id="stage-hero">
+        <div class="stage-heading">
+          <p class="stage-kicker"><span class="seal" aria-hidden="true">凡</span>凡人修仙傳・獨立單機版</p>
+          <h1 class="stage-title"><span class="sr-title">凡人修仙・三界星圖</span><span aria-hidden="true">凡人修仙<small>三界星圖</small></span></h1>
+          <p class="stage-verse">一介凡人，一只小瓶，問道三界。</p>
+        </div>
+        <div class="hero-entry">
+          <section class="continue-banner" id="save-continue-banner" hidden aria-labelledby="continue-title">
+            <div class="continue-head">
+              <h2 id="continue-title">續行仙途</h2>
+              <p>從上次離開的地方繼續。</p>
+            </div>
+            <div class="continue-list" id="continue-list"></div>
+          </section>
+          <div class="hero-cta">
+            <button type="button" class="btn btn-ascend" id="hero-start">踏上仙途</button>
+            <button type="button" class="btn btn-ghost" id="btn-guest">一鍵遊客試玩</button>
+            <button type="button" class="hero-link" id="hero-account">輸入道號或匯入存檔</button>
           </div>
         </div>
-        <form class="account-bar" id="login-form" novalidate autocomplete="off" aria-label="帳號列">
-          <div class="acct-field">
-            <label for="login-id">道號（3–12 位小寫英文字母）</label>
-            <input class="field" id="login-id" name="login-id" type="text" inputmode="latin" maxlength="12" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="例：hanli" aria-describedby="acct-hint">
-          </div>
-          <div class="acct-actions">
-            <button type="submit" class="btn btn-gold" id="btn-login">登入</button>
-            <button type="button" class="btn btn-jade" id="btn-register">註冊新角色</button>
-            <button type="button" class="btn btn-ghost" id="btn-guest">一鍵遊客試玩</button>
-            <button type="button" class="btn btn-ghost" id="btn-import-save">匯入存檔</button>
-            <button type="button" class="btn btn-ghost" id="btn-restore-backup">還原備份</button>
-          </div>
-          <p class="acct-hint" id="acct-hint">單機存檔只存在此瀏覽器、免密碼；既有道號按「登入」，新角色填好下方玉牌按「踏入仙途」。</p>
-        </form>
       </header>
 
-      <section class="continue-banner" id="save-continue-banner" hidden aria-labelledby="continue-title">
-        <div class="continue-head">
-          <h2 id="continue-title">續行仙途</h2>
-          <p>偵測到本瀏覽器已有存檔，一鍵接回上次的位面、境界與隨行雙修道侶。</p>
-        </div>
-        <div class="continue-list" id="continue-list"></div>
-      </section>
-
       <p class="stage-status" id="login-status" role="status" aria-live="polite" data-tone="info"></p>
-      <div class="save-recovery" id="save-recovery" hidden></div>
 
       <main class="stage-main">
         <div class="cards-intro">
           <h2 id="realm-cards-title">三界開局星圖</h2>
-          <p>擇一界踏入仙途：每張卡片即該界初始境界、起點、核心配置與專屬亮點；選定後在下方玉牌落印中文道號。<span class="hint-key">（← → 可切換三界）</span></p>
+          <p>選一界作為起點，之後三界都能走遍。<span class="hint-key">（← → 可切換三界）</span></p>
+          <p class="stage-sub">三界 43 區・1,115 房：人界 13 區 287 房／靈界 14 區 369 房／仙界 16 區 459 房</p>
         </div>
 
         <div class="realm-cards" id="realm-cards" role="group" aria-labelledby="realm-cards-title" data-active="renjie">
@@ -85,18 +74,21 @@
               <div><dt>初始境界</dt><dd>凡人／練氣一層（L1）</dd></div>
               <div><dt>起點</dt><dd>天南越國・七玄門外院</dd></div>
             </dl>
-            <div class="realm-block">
-              <h4>初始核心配置</h4>
-              <ul>
-                <li>掌天瓶（綠液態）、乾糧水袋、神手谷即得跟班曲魂、可拜入 <b data-stat="rj_sects">34</b> 宗門</li>
-              </ul>
-            </div>
-            <div class="realm-block is-highlight">
-              <h4>專屬開局體驗亮點</h4>
-              <ul>
-                <li>完整歷練血色禁地、虛天殿奪鼎、女修《顛鳳培元功》雙修、大晉昆吾山鎮元剎，一路飛昇靈界與仙界</li>
-              </ul>
-            </div>
+            <details class="realm-more">
+              <summary>開局配置與亮點</summary>
+              <div class="realm-block">
+                <h4>初始核心配置</h4>
+                <ul>
+                  <li>掌天瓶（綠液態）、乾糧水袋、神手谷即得跟班曲魂、可拜入 <b data-stat="rj_sects">34</b> 宗門</li>
+                </ul>
+              </div>
+              <div class="realm-block is-highlight">
+                <h4>專屬開局體驗亮點</h4>
+                <ul>
+                  <li>完整歷練血色禁地、虛天殿奪鼎、女修《顛鳳培元功》雙修、大晉昆吾山鎮元剎，一路飛昇靈界與仙界</li>
+                </ul>
+              </div>
+            </details>
           </article>
 
           <article class="realm-card" data-realm="lingjie" data-tone="ling">
@@ -132,18 +124,21 @@
               </div>
               <div><dt>起點</dt><dd>風元大陸・天淵城外城</dd></div>
             </dl>
-            <div class="realm-block">
-              <h4>初始核心配置</h4>
-              <ul>
-                <li>掌天瓶（靈液態）、辟邪神雷引子、<b data-stat="lj_sects">38</b> 宗門可選（含大晉 4 人族門派）</li>
-              </ul>
-            </div>
-            <div class="realm-block is-highlight">
-              <h4>專屬開局體驗亮點</h4>
-              <ul>
-                <li>直接體驗地淵四大妖王、《驚蟄十二變》、廣寒界蟹道人覺醒、冥河苦靈島、銀月／冰魄雙修與魔劫大戰，渡劫飛昇仙界</li>
-              </ul>
-            </div>
+            <details class="realm-more">
+              <summary>開局配置與亮點</summary>
+              <div class="realm-block">
+                <h4>初始核心配置</h4>
+                <ul>
+                  <li>掌天瓶（靈液態）、辟邪神雷引子、<b data-stat="lj_sects">38</b> 宗門可選（含大晉 4 人族門派）</li>
+                </ul>
+              </div>
+              <div class="realm-block is-highlight">
+                <h4>專屬開局體驗亮點</h4>
+                <ul>
+                  <li>直接體驗地淵四大妖王、《驚蟄十二變》、廣寒界蟹道人覺醒、冥河苦靈島、銀月／冰魄雙修與魔劫大戰，渡劫飛昇仙界</li>
+                </ul>
+              </div>
+            </details>
           </article>
 
           <article class="realm-card" data-realm="xianjie" data-tone="xian">
@@ -161,26 +156,44 @@
               <div><dt>初始境界</dt><dd>真仙初期（L2027）</dd></div>
               <div><dt>起點</dt><dd>靈寰界・落魄山谷</dd></div>
             </dl>
-            <div class="realm-block">
-              <h4>初始核心配置</h4>
-              <ul>
-                <li>掌天瓶（解封態）、青竹蜂雲劍、300 仙元石、無常盟面具線索</li>
-              </ul>
-            </div>
-            <div class="realm-block is-highlight">
-              <h4>專屬開局體驗亮點</h4>
-              <ul>
-                <li>直接體驗無常盟面具全仙域拍賣與以物易物、黑風海域與冥寒仙府、修羅城雙道祖圍殺、太歲府與大羅道祖終局；可隨時逆向回溯靈／人界（修為自動壓制）</li>
-              </ul>
-            </div>
+            <details class="realm-more">
+              <summary>開局配置與亮點</summary>
+              <div class="realm-block">
+                <h4>初始核心配置</h4>
+                <ul>
+                  <li>掌天瓶（解封態）、青竹蜂雲劍、300 仙元石、無常盟面具線索</li>
+                </ul>
+              </div>
+              <div class="realm-block is-highlight">
+                <h4>專屬開局體驗亮點</h4>
+                <ul>
+                  <li>直接體驗無常盟面具全仙域拍賣與以物易物、黑風海域與冥寒仙府、修羅城雙道祖圍殺、太歲府與大羅道祖終局；可隨時逆向回溯靈／人界（修為自動壓制）</li>
+                </ul>
+              </div>
+            </details>
           </article>
 
         </div>
 
+        <form class="account-bar" id="login-form" novalidate autocomplete="off" aria-label="帳號列">
+          <div class="acct-field">
+            <label for="login-id">道號（3–12 位小寫英文字母）</label>
+            <input class="field" id="login-id" name="login-id" type="text" inputmode="latin" maxlength="12" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="例：hanli" aria-describedby="acct-hint">
+          </div>
+          <div class="acct-actions">
+            <button type="submit" class="btn btn-gold" id="btn-login">登入</button>
+            <button type="button" class="btn btn-jade" id="btn-register">註冊新角色</button>
+            <button type="button" class="btn btn-ghost" id="btn-import-save">匯入存檔</button>
+            <button type="button" class="btn btn-ghost" id="btn-restore-backup">還原備份</button>
+          </div>
+          <p class="acct-hint" id="acct-hint">新角色：自取一個英文道號，再填下方玉牌。已有角色：輸入道號按「登入」。存檔只在這個瀏覽器，免密碼。</p>
+        </form>
+        <div class="save-recovery" id="save-recovery" hidden></div>
+
         <section class="identity" id="identity-panel" aria-labelledby="identity-title">
           <div class="identity-head">
             <h2 id="identity-title">身分玉牌・新角色</h2>
-            <p>英文道號在上方帳號列輸入；此處落印中文道號、性別與天賦，選定星圖卡片後按「踏入仙途」。</p>
+            <p>填好中文道號、性別與天賦，就能踏入仙途。</p>
           </div>
           <div class="identity-row">
             <div class="field-group">

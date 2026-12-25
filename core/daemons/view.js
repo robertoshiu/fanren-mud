@@ -62,6 +62,7 @@ export default {
       ref: this.refOf(l, p), name: l.name, shape, female: l.gender === 'female',
       ...(shape === 'human' ? { arm: this.world.d.skills.attackCat(l) } : {}), // 慣用的武功類別，畫面據此決定手持兵器與架式
       ...(look ? { look } : {}),
+      ...(l.rank && l.title ? { title: String(l.title).slice(0, 24) } : {}), // 首領與菁英的頭銜，登場時使用
       rank: l.rank || null, level: l.level || null, kind: l.isPlayer ? 'player' : l.isPuppet ? 'puppet' : l.isPartner ? 'partner' : l.sim ? 'sim' : 'npc',
       hostile: !!(l.targets?.includes(p) || l.has?.('aggressive')), cmd: `look @${l.uid}`,
     };
