@@ -210,7 +210,8 @@ test('UAT-S01 全三界 65 派師尊基本功不變量全檢（CI 門禁）', ()
 test('UAT-S02 重災區師門實學端對端驗證（靈獸山／陰羅宗／極陰島／七玄門／慕蘭／太真／太一）', async () => {
   const w = pureWorld();
   const cases = [
-    ['w-renjie-yueguo/lingshou-ancient-forest', '鍾靈道', 'rj-fuling-shu'],
+    ['w-renjie-yueguo/lingshou-ancient-forest', '靈獸大長老', 'rj-fuling-shu'],
+    ['w-renjie-yueguo/huangfeng-gate', '鍾靈道', 'rj-zhenyang-jue'],
     ['w-renjie-dajin/yinluo-main-hall', '鬼面老者', 'rj-xueluo-zhao'],
     ['w-renjie-waixinghai/jiyin-island', '烏醜', 'rj-lihun-shu'],
     ['w-renjie-jingzhou/qixuan-outer-court', '馬榮', 'rj-xiangjia-gong'],
@@ -218,10 +219,10 @@ test('UAT-S02 重災區師門實學端對端驗證（靈獸山／陰羅宗／極
     ['w-renjie-zhengdao/taiyi-gate', '赤陽上人', 'rj-taie-chunyang-jian'],
     ['w-renjie-dajin/dajin-sword-hall', '玄青子', 'rj-taiyi-xuanyuan-jian'],
   ];
-  const ids = ['uatsaa', 'uatsbb', 'uatscc', 'uatsdd', 'uatsee', 'uatsff', 'uatsgg'];
+  const ids = ['uatsaa', 'uatshh', 'uatsbb', 'uatscc', 'uatsdd', 'uatsee', 'uatsff', 'uatsgg'];
   for (let i = 0; i < cases.length; i++) {
     const [roomId, masterName, artId] = cases[i];
-    const c = await mkChar(w, ids[i], `實學${['甲','乙','丙','丁','戊','己','庚'][i]}`);
+    const c = await mkChar(w, ids[i], `實學${['甲','乙','丙','丁','戊','己','庚','辛'][i]}`);
     const p = c.player;
     assert.ok(p, `角色 ${ids[i]} 建立失敗`);
     w.d.leveling.setLevel(p, 950);

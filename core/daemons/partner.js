@@ -60,7 +60,7 @@ const WOMAN_ROOTS_BY_KEY = Object.freeze({
   ganjiuzhen: ['dark', 'earth'], '甘九真': ['dark', 'earth'],
   '墨彩環': ['wood', 'water'], '墨玉珠': ['metal', 'water'], '墨鳳舞': ['fire', 'wind'],
   '辛如音': ['metal', 'earth'], '林銀屏': ['wind', 'wood'], '聶盈': ['wood', 'water'],
-  '鐘衛娘': ['fire', 'metal'], '田琴兒': ['earth', 'wood'],
+  '鍾衛娘': ['fire', 'metal'], '鐘衛娘': ['fire', 'metal'], '田琴兒': ['earth', 'wood'],
   '柳水兒': ['ice', 'water'], '雷蘭': ['thunder', 'wind'], '芝仙': ['wood', 'earth'],
   '冰鳳': ['ice', 'wind'], '寶花分身': ['wood', 'dark'], '葉穎': ['metal', 'water'], '朱果兒': ['fire', 'wood'],
   '雲霓': ['water', 'fire'], '藍顏': ['metal', 'wood', 'water'],
@@ -83,7 +83,7 @@ export const V138_RENJIE_WOMEN = Object.freeze([
   { id: 'rj-xin-ruyin', name: '辛如音', title: '陣法奇才', level: 140, mul: 1.20, body: '龍吟之體・陣道靈心', room: 'w-renjie-tiannan/xinruyin-array-room', roots: ['metal', 'earth'], styleKey: 'metal', style: '陣法', skill: '顛倒五行陣', skillTree: ['顛倒五行陣', '古陣困靈', '陣旗引雷'], desc: '天生龍吟之體的陣法宗師，修復古傳送陣與顛倒五行陣之關鍵人物。' },
   { id: 'rj-lin-yinping', name: '林銀屏', title: '突兀族聖女', level: 680, mul: 1.22, body: '突兀聖體', room: 'w-renjie-mulan/le-shangshi-tent', roots: ['wind', 'wood'], styleKey: 'wind', style: '天瀾聖殿', skill: '天瀾聖獸影', skillTree: ['天瀾聖獸影', '冰魄靈光', '銀屏劍陣'], desc: '突兀族天瀾聖殿聖女，法力精純，與慕蘭法士線息息相關。' },
   { id: 'rj-nie-ying', name: '聶盈', title: '黃楓谷師姐', level: 110, mul: 1.05, body: '青木靈體', room: 'w-renjie-yueguo/huangfeng-herb-garden', roots: ['wood', 'water'], styleKey: 'wood', style: '黃楓谷', skill: '青光劍訣', skillTree: ['青光劍訣', '黃楓靈斬'], desc: '黃楓谷女弟子，性情溫婉，擅長靈草照料與木系法術。' },
-  { id: 'rj-zhong-weiniang', name: '鐘衛娘', title: '黃楓谷劍修女徒', level: 125, mul: 1.05, body: '赤鋒劍意', room: 'w-renjie-yueguo/huangfeng-sword-pavilion', roots: ['fire', 'metal'], styleKey: 'fire', style: '黃楓谷', skill: '紅拂火訣', skillTree: ['紅拂火訣', '流焰劍氣'], desc: '黃楓谷外門師姐，劍法凌厲，與韓立同門交誼甚篤。' },
+  { id: 'rj-zhong-weiniang', name: '鍾衛娘', title: '黃楓谷劍修女徒', level: 125, mul: 1.05, body: '赤鋒劍意', room: 'w-renjie-yueguo/huangfeng-sword-pavilion', roots: ['fire', 'metal'], styleKey: 'fire', style: '黃楓谷', skill: '紅拂火訣', skillTree: ['紅拂火訣', '流焰劍氣'], desc: '黃楓谷李化元門下女弟子，劍法凌厲，與韓立同門交誼甚篤。' },
   { id: 'rj-tian-qiner', name: '田琴兒', title: '落雲宗丹道弟子', level: 210, mul: 1.05, body: '溫厚靈脈', room: 'w-renjie-tiannan/luoyun-pill-pavilion', roots: ['earth', 'wood'], desc: '落雲宗藥園與丹閣女修，通曉培植靈藥與丹火溫養。' },
 ]);
 export const V138_LINGJIE_WOMEN = Object.freeze([
@@ -93,7 +93,7 @@ export const V138_LINGJIE_WOMEN = Object.freeze([
   { id: 'lj-bingfeng-true', name: '冰鳳（靈界真身）', title: '真靈冰鳳', level: 1520, mul: 1.35, lingjie: true, body: '真靈鳳體', room: 'w-lingjie-tianling/ice-phoenix-peak', roots: ['ice', 'wind'], styleKey: 'ice', style: '真靈', skill: '冰鳳天域', skillTree: ['冰鳳天域', '玄霜羽盾'], passive: '冰屬性法傷與抗性 +15%', desc: '飛昇靈界後回復真靈本體之冰鳳仙子，威震天靈冰峰。' },
   { id: 'lj-baohua-avatar', name: '寶花分身', title: '魔界始祖化身', level: 1780, mul: 1.40, lingjie: true, body: '百花玄體', room: 'w-lingjie-mojie/baohua-flower-sea', roots: ['wood', 'dark'], styleKey: 'dark', style: '百花', skill: '百花玄界', skillTree: ['百花玄界', '幻花纏絲'], passive: '雙修反哺與法力上限額外提升', desc: '寶花始祖凝練之分魂化身，身懷玄天靈寶百花玄界。' },
   { id: 'lj-ye-ying', name: '葉穎', title: '大晉葉家飛昇女修', level: 940, mul: 1.18, lingjie: true, body: '玉骨靈心', room: 'w-lingjie-tianyuan/tianyuan-yeying-garden', roots: ['metal', 'water'], styleKey: 'metal', style: '世家', skill: '葉家靈劍', skillTree: ['葉家靈劍', '玉泉護脈'], passive: '破甲與飛劍命中提升', desc: '大晉葉家後人，飛昇靈界後駐足天淵別苑。' },
-  { id: 'lj-zhu-guoer', name: '朱果兒', title: '天淵火靈女徒', level: 860, mul: 1.15, lingjie: true, body: '赤火靈軀', room: 'w-lingjie-tianyuan/tianyuan-disciples-court', roots: ['fire', 'wood'], styleKey: 'fire', style: '丹火', skill: '靈炎丹心', skillTree: ['靈炎丹心', '朱果護體'], passive: '煉丹與火屬性傷害 +10%', desc: '韓立在靈界所收之火靈女弟子，生性純良而悟性極高。' },
+  { id: 'lj-zhu-guoer', name: '朱果兒', title: '小靈天《素女輪迴功》女修', level: 860, mul: 1.15, lingjie: true, body: '赤火靈軀', room: 'w-lingjie-tianyuan/tianyuan-disciples-court', roots: ['fire', 'wood'], styleKey: 'fire', style: '丹火', skill: '靈炎丹心', skillTree: ['靈炎丹心', '朱果護體'], passive: '煉丹與火屬性傷害 +10%', desc: '出身小靈天、曾受南宮婉指點修習《素女輪迴功》的女修，自萬奴塔獲救後隨韓立一行歷練，生性純良而悟性極高。' },
 ]);
 export const V138_XIANJIE_WOMEN = Object.freeze([
   { id: 'xj-nangong-wan', name: '南宮婉（仙界重逢版）', title: '輪迴真仙', level: 3450, mul: 1.42, xianjie: true, body: '素女仙體', room: 'w-xianjie-jinyuan/nangongwan-memory-pavilion', roots: ['water', 'ice'], styleKey: 'water', style: '輪迴', skill: '素女仙輪', skillTree: ['素女仙輪', '輪迴淨心'], passive: '冰水仙法威力 +18%', desc: '飛昇仙界後於金源記憶甦醒亭與韓立重逢之南宮婉，重掌輪迴玄功。' },
@@ -177,9 +177,10 @@ function normalizeEquipSlot(raw) {
 export function resolvePartnerWoman(ref, p = null) {
   const raw = String(ref || '').trim();
   if (!raw) return null;
-  const low = raw.toLowerCase();
-  let hits = PARTNER_WOMEN.filter((w) => w.id === low || w.origId === low || w.name === raw || baseName(w.name) === baseName(raw));
-  if (!hits.length) hits = PARTNER_WOMEN.filter((w) => baseName(w.name).includes(baseName(raw)));
+  const norm = raw === '鐘衛娘' ? '鍾衛娘' : raw;
+  const low = norm.toLowerCase();
+  let hits = PARTNER_WOMEN.filter((w) => w.id === low || w.origId === low || w.name === norm || baseName(w.name) === baseName(norm));
+  if (!hits.length) hits = PARTNER_WOMEN.filter((w) => baseName(w.name).includes(baseName(norm)));
   if (!hits.length) return null;
   if (hits.length === 1 || !p) return hits[0];
   const L = levelOfWorld(p);

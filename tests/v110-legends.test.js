@@ -16,12 +16,12 @@ const V110_ARTS = {
   spells: ['sunv-lunhui-jue'],
 };
 
-test('v110 十四位原著角色：青元子、銀月、紫靈、冰魄仙子、青龍上人、雷羅、金悅大長老、碧影、六極聖祖、呼慶雷、螟蟲之母、南宮婉、車老妖、七妙真人皆在靈界', () => {
+test('v110 十四位原著角色：青元子、銀月、紫靈、冰魄仙子、青龍上人、雷羅、金悅仙子、碧影、六極聖祖、呼慶雷、螟蟲之母、南宮婉、車老妖、七妙真人皆在靈界', () => {
   const w = pureWorld();
   assert.equal(LINGJIE_LEGENDS.length, 14);
   assert.equal(LINGJIE_LEGEND_NPC_IDS.length, 14);
   const names = LINGJIE_LEGENDS.map((d) => d.name);
-  for (const n of ['青元子', '銀月', '紫靈', '冰魄仙子', '青龍上人', '雷羅', '金悅大長老', '碧影', '六極聖祖', '呼慶雷', '螟蟲之母', '南宮婉', '車老妖', '七妙真人']) {
+  for (const n of ['青元子', '銀月', '紫靈', '冰魄仙子', '青龍上人', '雷羅', '金悅仙子', '碧影', '六極聖祖', '呼慶雷', '螟蟲之母', '南宮婉', '車老妖', '七妙真人']) {
     assert.ok(names.includes(n), `含 ${n}`);
   }
   for (const def of LINGJIE_LEGENDS) {

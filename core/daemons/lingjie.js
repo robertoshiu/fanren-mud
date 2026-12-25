@@ -1204,7 +1204,7 @@ const lingjieDaemon = {
       const bump = (key) => { k[key] = (Number(k[key]) || 0) + 1; };
       if (/heifeng-yaowang/.test(vid) || nm === '黑鳳妖王') bump('heifeng');
       if (/liuji-fenshen/.test(vid) || nm === '六極分身') bump('liujiFenshen');
-      if (/liuji-shizu/.test(vid) || nm === '六極始祖') bump('liujiShizu');
+      if (/liuji-shizu/.test(vid) || nm === '六極始祖' || nm === '六極始祖法相') bump('liujiShizu');
       if (/blood-light-sage/.test(vid) || nm === '血光聖祖') bump('xueguang');
       if (/yuanyan-shizu/.test(vid) || nm === '元魘始祖') bump('yuanyan');
       if (/niepan-shizu/.test(vid) || nm === '涅槃始祖') bump('niepan');
@@ -2724,7 +2724,7 @@ const lingjieDaemon = {
     const g = this.jingzheGuide(p);
     if (!g) return;
     let note = '';
-    if (/jinyue-xianzi/.test(id)) {
+    if (/jinyue(?:-xianzi)?/.test(id)) {
       if (g.step < 1) { g.step = 1; note = '【驚蟄引導 Step 01】初聞真靈變：人族亦可藉真靈精血修習飛靈秘術。下一步：前往天鵬試煉台，向白璧討教（或完成試煉）並向雷蘭請益。'; }
     } else if (/leilan/.test(id)) {
       if (g.step < 2) { g.step = 2; note = '【驚蟄引導 Step 02】天鵬試煉考驗：天鵬雙聖已認可你的肉身承受力。下一步：持天鵬試煉憑證至飛靈聖城越隆大殿，ask 越隆老祖 about 驚蟄十二變總綱。'; }

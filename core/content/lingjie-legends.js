@@ -137,18 +137,23 @@ export const LINGJIE_LEGENDS = Object.freeze([
   },
   {
     zone: 'w-lingjie-fengyuan-clans', room: 'tianpeng-hall', spawnZone: 'w-lingjie-feiling', key: 'jinyue',
-    name: '金悅大長老', title: '天鵬聖族大長老・風雷遁術宗師', level: 1650, gender: 'male',
-    flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-tianpeng', force: 'lj-tianpeng-force', cat: 'unarmed',
+    name: '金悅仙子', title: '天鵬聖族大長老・風雷遁術宗師', level: 1650, gender: 'female',
+    aliases: ['金悅', '金悅大長老', '金悅仙子'],
+    flags: ['spar', 'main', 'guide', 'sect-master'], masterFamily: 'lj-tianpeng', force: 'lj-tianpeng-force', cat: 'unarmed',
     weapon: 'w-lingjie-treasure/zhenlei-gu',
-    desc: '金悅大長老年紀已極老，背後的風雷羽翅卻仍燦爛如新。他拄杖立於天鵬聖殿前，說話慢悠悠，講到風雷遁術時眼中金光一閃，像是又回到昔年追電逐風的年代。',
+    desc: '金悅仙子一襲赤金羽衣、神態沉靜，乃飛靈天鵬一族大長老，背後天鵬雙翼雖收斂卻仍隱隱透出風雷之聲；她既掌天鵬聖殿風雷遁術傳承，亦於金悅閣指點後輩天鵬試煉與廣寒界情報。',
     asks: {
       '金悅|天鵬|風雷遁': '天鵬一族以速度立族；雷遁・風雷翅便是把速度練成殺法的法門。',
+      '天鵬|天鵬聖羽|試煉|驚蟄|十二變': '天鵬試煉台由少主白璧與聖女雷蘭駐守；勝過白璧便得天鵬認可，可兌換天鵬聖羽，亦是《驚蟄十二訣》游天鯤鵬變的真靈引子。',
+      '廣寒界|廣寒令|魚店主': '欲入廣寒界，先到雷鳴坊市找五光族魚店主換一枚廣寒令；廣寒古傀儡殿裡沉睡的黃金蟹傀儡，可是上古仙界偽仙殘骸。',
+      '聯軍|魔劫|聯軍路線': '越隆老祖已分派各支備戰；你若有志，先於天鵬試煉台一戰，再隨我等共赴魔劫。',
       '拜師|天鵬聖殿': '入我天鵬聖殿，風雷羽刃、天鵬裂空爪與雷遁・風雷翅，都可逐一傳你。',
       '角蚩|海域': '角蚩一族與我天鵬向來互有摩擦，但面對魔劫，誰也顧不上舊怨了。',
     },
     drops: [
       { item: 'w-lingjie-gear/lj-gear-heti-unarmed', chance: 0.9 },
       { item: 'w-lingjie-wilds/leipeng-zhenyu', chance: 0.4 },
+      { item: 'w-lingjie-fengyuan-clans/tianpeng-feather', chance: 0.6 },
     ],
   },
   {
@@ -175,8 +180,8 @@ export const LINGJIE_LEGENDS = Object.freeze([
   },
   {
     zone: 'w-lingjie-mojie', room: 'six-extremes-altar', key: 'liuji-shengzu',
-    name: '六極聖祖', title: '六極聖祖真身・魔界大乘', level: 2005, gender: 'male',
-    aliases: ['六極聖祖真身'],
+    name: '六極聖祖', title: '六極聖祖真身・魔界大乘', level: 2005, gender: 'female',
+    aliases: ['六極始祖', '六極聖祖真身'],
     flags: ['boss', 'spar', 'main'], cat: 'unarmed', weapon: 'w-lingjie-treasure/wanling-fulong-bian',
     desc: '六極聖祖真身自六極魔壇的魔光中走出，六臂各結魔印，每一隻手掌上都浮著一團深紫近黑的魔焰。魔界六極之力的本尊，連呼吸都帶著崩壞的味道。',
     asks: {

@@ -223,7 +223,7 @@ const CHAR_ROOMS = {
   'w-xianjie-beihan': [
     ['bailiyan', 'bailiyan-peak'], ['huyan', 'huyan-cave'], ['yunni', 'yunni-pavilion'], ['xiongshan', 'xiongshan-hall'],
     ['baishuyuan', 'baishuyuan-spring'], ['baifengyi', 'shengkui-beihan-post'], ['luoqinghai', 'cangliu-coldmarrow-hall'],
-    ['luyuqing', 'beihan-palace-outer'], ['yinchengquan', 'fuling-sword-square'],
+    ['luyuqing', 'beihan-palace-outer'], ['fuling-laozu', 'fuling-sword-square'],
   ],
   'w-xianjie-minghan': [['wushengdaoren', 'wusheng-main-hall'], ['moyugray', 'taiyi-seal-cave']],
   'w-xianjie-heitu': [['jiaosan', 'jiaosan-secret-room'], ['chirong', 'chirong-intel-pavilion']],
@@ -245,7 +245,7 @@ const CHAR_ROOMS = {
 };
 const CHAR_LEVEL = {
   husan: 3050, 'lengyan-laozu': 2520, bailiyan: 2788, huyan: 2680, yunni: 2560, xiongshan: 2650, baishuyuan: 2240,
-  baifengyi: 2710, luoqinghai: 2880, wushengdaoren: 3400, luyuqing: 2520, moyugray: 3120, yinchengquan: 2920,
+  baifengyi: 2710, luoqinghai: 2880, wushengdaoren: 3400, luyuqing: 2520, moyugray: 3120, 'fuling-laozu': 2920,
   jiaosan: 3920, chirong: 3100, dongfangbai: 3620, ziling: 2860, shichuankong: 3580, shikongjie: 4260,
   guqianxun: 3410, ekuai: 3440, baize: 4380, yuemiao: 4200, liuqi: 4080, muyan: 4000, jinyuanzi: 4000, heze: 4050,
   miluo: 4400, moguagn: 3520, guohuang: 4420, youluo: 3650, xishatianzun: 3680, gongshujiu: 3280, liyuanjiu: 3220,
@@ -285,7 +285,7 @@ const CHAR_ARTS = {
   baishuyuan: ['zhenyan-hualun-jing', 'cangliu-kunlong-zhen'], baifengyi: ['wankui-yushen-jue', 'qiankui-heji-zhen'],
   luoqinghai: ['minghan-xuanbing-jue', 'cangliu-kunlong-zhen'], wushengdaoren: ['daxing-wuxing-huanshi-jue', 'zhenyan-baolun-wuxing-lingyu'],
   luyuqing: ['minghan-xuanbing-jue', 'cangliu-kunlong-zhen'], moyugray: ['xuhe-huixian-shen', 'jiuyou-yinsha-zhang'],
-  yinchengquan: ['fuling-xuansha-jianjue', 'jiuyou-bingsuo-zhen'], dongfangbai: ['jinyuan-fenguang-jianjue', 'pusa-yin'],
+  'fuling-laozu': ['fuling-xuansha-jianjue', 'jiuyou-bingsuo-zhen'], dongfangbai: ['jinyuan-fenguang-jianjue', 'pusa-yin'],
   ziling: ['xiaoyao-liuyun-jianzhen', 'zidian-xinjing'], shichuankong: ['yingang-kongjian-jue', 'shengmo-liekong-zhan'],
   shikongjie: ['yingang-kongjian-jue', 'shengmo-liekong-zhan', 'xuantian-jinlei-po', 'shengmo-liekong-yin'],
   guqianxun: ['xuansha-potian-zhua', 'xuancheng-xuesha-dun'], ekuai: ['wankui-yushen-jue', 'qiankui-heji-zhen'],
@@ -302,7 +302,7 @@ const CHAR_ARTS = {
 };
 // 17 仙界家族的代表師尊者（既有核心角色，掛 master.family 即入 w.d.sect 師門譜系）。
 const CHAR_MASTER = {
-  'lengyan-laozu': 'xian-lengyan', bailiyan: 'xian-zhulong', luoqinghai: 'xian-cangliu', yinchengquan: 'xian-fuling',
+  'lengyan-laozu': 'xian-lengyan', bailiyan: 'xian-zhulong', luoqinghai: 'xian-cangliu', 'fuling-laozu': 'xian-fuling',
   baifengyi: 'xian-shengkui', jiaosan: 'xian-wuchang', dongfangbai: 'xian-jinyuan', ziling: 'xian-xiaoyao',
   guqianxun: 'xian-xuancheng', shichuankong: 'xian-shijia', baize: 'xian-dahuang', liuqi: 'xian-tianhu',
   muyan: 'xian-zhenyan', moguagn: 'xian-hui', gongshujiu: 'xian-jiuyuan', 'lunhui-dianzhu': 'xian-lunhui', guhuojin: 'xian-tianting',

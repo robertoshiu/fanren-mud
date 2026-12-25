@@ -26,6 +26,7 @@ const SECT_DEFS = [
       { name: '李化元', level: 520, room: 'w-renjie-yueguo/yuelu-hall', title: '黃楓谷外殿師尊' },
       { name: '雷萬鶴', level: 530, room: 'w-renjie-yueguo/huangfeng-sword-pavilion', title: '黃楓谷劍閣長老' },
       { name: '紅拂', level: 540, room: 'w-renjie-yueguo/hongfu-cave', title: '黃楓谷結丹長老' },
+      { name: '鍾靈道', level: 550, room: 'w-renjie-yueguo/huangfeng-gate', title: '黃楓谷代掌門' },
     ],
   },
   {
@@ -41,7 +42,7 @@ const SECT_DEFS = [
     arts: ['御獸訣', '附靈術', '狂暴之術'],
     rank2: { name: '鍾吾長老', level: 510, room: 'w-renjie-yueguo/lingshou-main-hall', title: '靈獸山掌門' },
     rank1: [
-      { name: '鍾靈道', level: 540, room: 'w-renjie-yueguo/lingshou-ancient-forest', title: '靈獸山副掌門' },
+      { name: '靈獸大長老', level: 540, room: 'w-renjie-yueguo/lingshou-ancient-forest', title: '靈獸山副掌門' },
     ],
   },
   {
@@ -86,7 +87,7 @@ const SECT_DEFS = [
     rank2: { name: '王天古', level: 740, room: 'w-renjie-modao/guiling-abyss', title: '鬼靈門掌門' },
     rank1: [
       { name: '王蟬', level: 620, room: 'w-renjie-modao/guiling-main-hall', title: '鬼靈門少門主' },
-      { name: '鍾衛娘', level: 580, room: 'w-renjie-modao/guiling-gate', title: '鬼靈門山門師尊' },
+      { name: '王天勝', level: 680, room: 'w-renjie-modao/guiling-gate', title: '鬼靈門長老' },
     ],
   },
   {

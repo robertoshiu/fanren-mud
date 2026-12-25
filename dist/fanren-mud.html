@@ -23750,7 +23750,7 @@ const XIANJIE_SECT_ROWS = [
   ['xian-lengyan', '冷焰宗', '靈寰界・古雲大陸', '星辰玄竅煉體', '冷焰老祖', '真仙初期（L2027）', ['小北斗星元功', '北斗碎星拳']],
   ['xian-zhulong', '燭龍道', '北寒仙域', '時間入門・重水劍陣', '道主百里炎；副道主呼言道人、雲霓、熊山', '真仙中期（L2100）', ['真言化輪經', '重水真輪劍陣']],
   ['xian-cangliu', '蒼流宮', '北寒仙域', '寒冰法則・仙府陣道', '洛青海', '真仙後期（L2200）', ['冥寒玄冰訣', '蒼流困龍陣']],
-  ['xian-fuling', '伏凌宗', '北寒仙域', '寒煞劍道・冥寒奪寶', '陰丞全', '真仙後期（L2200）', ['伏凌玄煞劍訣', '九幽冰鎖陣']],
+  ['xian-fuling', '伏凌宗', '北寒仙域', '寒煞劍道・冥寒奪寶', '伏凌老祖', '真仙後期（L2200）', ['伏凌玄煞劍訣', '九幽冰鎖陣']],
   ['xian-shengkui', '聖傀門', '北寒仙域／積鱗空境傀城', '仙傀煉製・傀儡法則', '副門主白奉義、厄膾', '真仙圓滿～金仙後期', ['萬傀御神訣', '千傀合擊陣']],
   ['xian-wuchang', '無常盟', '黑土仙域（跨界暗網）', '暗殺・情報・輪迴外圍', '蛟三、赤融', '取得無常面具即可加入（可兼修）', ['無常匿影步', '九幽索命刺']],
   ['xian-jinyuan', '金源仙宮', '金源仙域', '金系仙劍・仙宮秘術', '東方白', '金仙中期（L2460）', ['金源分光劍訣', '菩薩印']],
@@ -24395,7 +24395,7 @@ const SECT_SPECS = [
     arts: [...LINGJIE_SECT_ARTS['lj-xuegumen']], sims: [['血光道人', 'm'], ['枯骨', 'm'], ['六足', 'm'], ['花影', 'f']],
     simLevels: [500, 1650], manual: lingjieManualId(LINGJIE_SECT_ARTS['lj-xuegumen'][0]), weapon: 'common/iron-blade' },
   { id: 'lj-tianling', name: '天靈城・妖族聖殿', block: 'block12', force: 'lj-tianling-force', minLevel: 666,
-    home: 'w-lingjie-tianling/tianling-palace', cat: 'spells', master: 'tianling-master', masterName: '冰鳳聖主・敖嘯',
+    home: 'w-lingjie-tianling/tianling-palace', cat: 'spells', master: 'tianling-master', masterName: '敖嘯老祖',
     roots: ['不限'], style: '化形法體雙修', feature: '妖族天靈城最高聖殿，由敖嘯老祖與冰鳳共同鎮守，傳妖聖化形法體雙修之道，與萬妖谷、天狼古原相連。',
     ranks: ranks('妖城侍者', '天靈妖衛', '天靈妖將', '天靈聖使', '天靈聖長老', '天靈聖主'),
   arts: [...LINGJIE_SECT_ARTS['lj-tianling']], sims: [['冰羽侍兒', 'f'], ['狼族少主', 'm'], ['霜月妖女', 'f'], ['天狼侍', 'm']],
@@ -30810,7 +30810,7 @@ const lingjieDaemon = {
       const bump = (key) => { k[key] = (Number(k[key]) || 0) + 1; };
       if (/heifeng-yaowang/.test(vid) || nm === '黑鳳妖王') bump('heifeng');
       if (/liuji-fenshen/.test(vid) || nm === '六極分身') bump('liujiFenshen');
-      if (/liuji-shizu/.test(vid) || nm === '六極始祖') bump('liujiShizu');
+      if (/liuji-shizu/.test(vid) || nm === '六極始祖' || nm === '六極始祖法相') bump('liujiShizu');
       if (/blood-light-sage/.test(vid) || nm === '血光聖祖') bump('xueguang');
       if (/yuanyan-shizu/.test(vid) || nm === '元魘始祖') bump('yuanyan');
       if (/niepan-shizu/.test(vid) || nm === '涅槃始祖') bump('niepan');
@@ -32330,7 +32330,7 @@ const lingjieDaemon = {
     const g = this.jingzheGuide(p);
     if (!g) return;
     let note = '';
-    if (/jinyue-xianzi/.test(id)) {
+    if (/jinyue(?:-xianzi)?/.test(id)) {
       if (g.step < 1) { g.step = 1; note = '【驚蟄引導 Step 01】初聞真靈變：人族亦可藉真靈精血修習飛靈秘術。下一步：前往天鵬試煉台，向白璧討教（或完成試煉）並向雷蘭請益。'; }
     } else if (/leilan/.test(id)) {
       if (g.step < 2) { g.step = 2; note = '【驚蟄引導 Step 02】天鵬試煉考驗：天鵬雙聖已認可你的肉身承受力。下一步：持天鵬試煉憑證至飛靈聖城越隆大殿，ask 越隆老祖 about 驚蟄十二變總綱。'; }
@@ -33911,7 +33911,7 @@ const SERVICE_TABLE = {
     ['tianling-border-guard', '人妖界碑守衛', 650, 'spar,guide', 'male', '人妖兩族共同派出的界碑守衛。', {}],
     ['yinlang-yaoshuai', '銀狼妖帥', 690, 'sect-master,spar', 'male', '萬妖谷谷主銀狼妖帥，收人族與妖族弟子，主修妖血淬體。', { masterFamily: 'lj-wanyaogu', force: 'lj-wanyaogu-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/yinlang-yaoshuai']], weapon: 'common/knuckles' }],
     ['tianling-merchant', '天靈妖市掌櫃', 520, 'nokill,shopkeeper,pawn,bookshop', 'female', '妖市掌櫃售賣妖血與補給，也收購各族戰利品與功法秘笈（秘笈六成價）。', { shop: ['lingmi-cake', 'lingquan-gourd', 'low-demon-blood', 'mid-demon-blood', 'common/salve', 'lingmu-jing', 'xuantie-jing'] }],
-    ['tianling-master', '冰鳳聖主・敖嘯', 1850, 'sect-master,spar,main', 'female', '天靈城妖族聖殿之主，人稱冰鳳聖主，與敖嘯老祖共掌天靈聖殿，化形法體雙修。', { masterFamily: 'lj-tianling', force: 'lj-tianling-force', arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/tianling-master']] }],
+    ['tianling-master', '敖嘯老祖', 1850, 'sect-master,spar,main', 'male', '天靈城妖族聖殿之主、真龍一族大乘敖嘯老祖，與冰鳳仙子共掌天靈聖殿，化形法體雙修。', { masterFamily: 'lj-tianling', force: 'lj-tianling-force', aliases: ['敖嘯', '敖嘯老祖', '天靈聖主'], arts: [...LINGJIE_NPC_ARTS['w-lingjie-tianyuan/tianling-master']] }],
     ['yaoxue-pool-guardian', '妖血淬體潭守衛', 880, 'nokill,guide', 'male', '妖血淬體潭守衛熟知妖血淬體之法。', {}],
     ['diyuan-camp-captain', '地淵營地統領', 980, 'spar,guide', 'male', '地淵入口營地統領，負責分派巡邏。', {}],
     ['minghe-ferryman', '冥河渡者', 1050, 'nokill,guide', 'male', '冥河岸邊擺渡的灰袍老者。', {}],
@@ -34850,17 +34850,6 @@ const SAGA_NPCS = Object.freeze({
       },
       drops: [{ item: 'w-lingjie-fengyuan-clans/yuelong-seal', chance: 0.6 }],
     }),
-    npc(FE, 'jinyue-xianzi', {
-      name: '金悅仙子', title: '天鵬聖族・金悅閣主', level: 1180, gender: 'female',
-      flags: ['spar', 'guide'], cat: 'sword', weapon: 'common/steel-sword',
-      desc: '金悅仙子立在飛靈聖城西廂的金悅閣前，一襲赤金羽衣隨風輕振，眉眼明麗而英氣逼人，背後天鵬雙翼雖收斂卻仍隱隱透出風雷之聲。',
-      asks: {
-        '天鵬|天鵬聖羽|試煉': '天鵬試煉台由少主白璧與聖女雷蘭駐守；勝過白璧便得天鵬認可，可兌換天鵬聖羽。那根聖羽既是飾品，也是《驚蟄十二訣》游天鯤鵬變的真靈材料。',
-        '廣寒界|廣寒令|魚店主': '欲入廣寒界，先到雷鳴坊市找五光族魚店主換一枚廣寒令；廣寒古傀儡殿裡沉睡的黃金蟹傀儡，可是上古仙界偽仙殘骸。',
-        '聯軍|魔劫|聯軍路線': '越隆老祖已分派各支備戰；你若有志，先於天鵬試煉台一戰，再隨我等共赴魔劫。',
-      },
-      drops: [{ item: 'w-lingjie-fengyuan-clans/tianpeng-feather', chance: 0.6 }],
-    }),
     npc(FE, 'baibi', {
       name: '白璧', title: '天鵬聖族少主', level: 1050, gender: 'male',
       flags: ['spar', 'main'], cat: 'staff', weapon: 'w-lingjie-fengyuan-clans/tianpeng-spear',
@@ -34935,7 +34924,7 @@ const SAGA_NPCS = Object.freeze({
       drops: [{ item: 'w-lingjie-fengyuan-clans/wuse-peacock-feather', chance: 0.5 }],
     }),
     npc(X, 'liuji-fenshen', {
-      name: '六極分身', title: '六極始祖魔念分身', level: 1550, gender: 'male',
+      name: '六極分身', title: '六極始祖魔念分身', level: 1550, gender: 'female',
       flags: ['boss', 'spar', 'main'], cat: 'spells', weapon: 'common/wand',
       desc: '六極分身周身裹著深紫魔霧，六道魔光自其肩後一一亮起，面容與六極始祖本尊如出一轍，只是雙眸少了幾分真身的沉靜、多了貪婪與殺意。',
       asks: {
@@ -34947,9 +34936,10 @@ const SAGA_NPCS = Object.freeze({
   ]),
   [MJ]: Object.freeze([
     npc(MJ, 'liuji-shizu', {
-      name: '六極始祖', title: '魔界六極魔天壇主・始祖魔尊', level: 1890, gender: 'male',
+      name: '六極始祖法相', title: '魔界六極魔天壇・始祖法相', level: 1890, gender: 'female',
+      aliases: ['六極始祖', '六極始祖法相', 'liuji-shizu'],
       flags: ['boss', 'spar', 'main', 'leader'], cat: 'spells', weapon: 'common/wand',
-      desc: '六極始祖坐落六極魔天壇的中央魔座，六臂各結魔印，周身六色魔光循環相生。他比壇上魔影凝實百倍，一呼一吸都令整座魔壇靈氣倒流。',
+      desc: '六極始祖法相坐落六極魔天壇的中央魔座，六臂各結魔印，周身六色魔光循環相生。她比壇上魔影凝實百倍，一呼一吸都令整座魔壇靈氣倒流。',
       asks: {
         '六極|始祖|決戰': '單挑吾？膽量可嘉。只是六極真魔幻界一開，你連自己是誰都記不清。',
         '魔幡|六極魔幡|魔界': '六極魔幡乃本座法器，以六極魔霧干擾敵手命中，並震盪神識；想要，就從本座掌中奪。',
@@ -34994,8 +34984,8 @@ const SAGA_ROOMS = Object.freeze({
     roomSpec('tianpeng-trial-ground', '天鵬試煉台', 'safe,outdoor', ['baibi', 'leilan'],
       '天鵬聖殿東側的試煉台，白玉台面刻滿風雷羽紋；天鵬少主白璧與聖女雷蘭駐守於此，考驗前來求取天鵬族認可的修士。', [7, -6],
       { '地勢': '試煉台嵌於天鵬聖殿東崖，台下罡風呼嘯，正是練風雷身法之處。', '傳聞': '勝過白璧可贏得天鵬族認可，換取天鵬聖羽與天鵬槍、紫霄劍。' }),
-    roomSpec('jinyue-pavilion', '金悅閣', 'safe,city,inn', ['jinyue-xianzi'],
-      '飛靈聖城西廂的金悅閣，赤金羽飾映著日光；天鵬族金悅仙子居於此處，常為來客指點飛靈結盟、天鵬聖羽與廣寒界情報。', [5, -6],
+    roomSpec('jinyue-pavilion', '金悅閣', 'safe,city,inn', ['jinyue'],
+      '飛靈聖城西廂的金悅閣，赤金羽飾映著日光；天鵬族大長老金悅仙子居於此處，常為來客指點飛靈結盟、天鵬聖羽與廣寒界情報。', [5, -6],
       { '地勢': '金悅閣坐落飛靈聖城西廂，與天鵬聖殿隔庭相望，閣前風鈴常有雷音。', '傳聞': '金悅仙子發布地淵結盟與蠻荒引薦線，亦打聽廣寒界動向。' }),
   ]),
   [L]: Object.freeze([
@@ -35321,7 +35311,7 @@ const ABYSS_NPCS = Object.freeze({
       drops: [DROP.salve],
     }),
     npc(T, 'qingyuan-zi', {
-      name: '青元子', title: '青元劍訣祖師・大乘渡劫', level: 1880, aliases: ['青元子', 'qingyuan-zi'],
+      name: '青元子（渡劫）', title: '青元劍訣祖師・大乘渡劫', level: 1880, aliases: ['青元子', '青元子（渡劫）', 'qingyuan-zi'],
       flags: ['boss', 'spar', 'main'],
       desc: '冥河青元渡劫台上，青元子白衣負劍，引動大乘天劫。黃元子、不滅天尊與三全道人趁機尋仇圍殺；你若強勢介入，他可聯手斬殺二敵。',
       asks: { '渡劫|青元劍訣': '大乘天劫引來三位仇家，你若助我斬了黃元子與不滅天尊，青元宮永記此情。', '黃元子|不滅天尊|三全道人': '三名大乘強敵皆為舊仇；三全道人膽小，見勢不妙必遁。' },
@@ -35350,7 +35340,7 @@ const ABYSS_NPCS = Object.freeze({
       drops: [DROP.salve],
     }),
     npc(T, 'bingpo-xianzi', {
-      name: '冰魄仙子', title: '小極宮遺脈・大乘冰魄', level: 1820, gender: 'female', aliases: ['冰魄仙子', '冰魄', 'bingpo-xianzi'],
+      name: '冰魄仙子（大乘）', title: '小極宮遺脈・大乘冰魄', level: 1820, gender: 'female', aliases: ['冰魄仙子', '冰魄仙子（大乘）', '冰魄', 'bingpo-xianzi'],
       flags: ['guide', 'spar'],
       desc: '冰魄仙子立在冰鳳雪峰之巔，一襲素白羽衣映著乾藍冰焰。她得奇遇進階大乘期，與虛天鼎本源共鳴，仍非小極宮掌門。',
       asks: { '乾藍冰焰|虛天鼎': '乾藍冰焰與虛天鼎本源同源；你我若能共鳴，《顛鳳培元功》反哺可再增四成。', '天鼎冰魄域|小極宮': '小極宮舊脈已散，我以大乘冰魄開創天鼎冰魄域，凍結敵方一回合。' },
@@ -35451,8 +35441,9 @@ const ABYSS_NPCS = Object.freeze({
       drops: [DROP.salve],
     }),
     npc(MJ, 'biying', {
-      name: '碧影', title: '碧影之約・靈界萬族擂主', level: 1880, flags: ['boss', 'spar', 'main', 'leader'],
-      desc: '碧影強者擂台上，碧影周身清光如鏡，主持靈界萬族「強者之戰」擂台；奪得頭名者，可得流傳自仙界的元罡罩。',
+      name: '碧影尊者', title: '碧影之約・靈界萬族擂主', level: 1880, aliases: ['碧影', '碧影尊者', 'biying'],
+      flags: ['boss', 'spar', 'main', 'leader'],
+      desc: '碧影強者擂台上，碧影尊者周身清光如鏡，主持靈界萬族「強者之戰」擂台；奪得頭名者，可得流傳自仙界的元罡罩。',
       asks: { '元罡罩|擂台|強者之戰': '連克凶司王與佛骨王，擂台頭名便歸你；獎勵是仙界流傳的元罡罩。' },
       drops: [DROP.yuangang],
     }),
@@ -35791,7 +35782,7 @@ const NEW_ROOMS = Object.freeze({
       '天鵬聖山半腰的翎羽台，台面散落著天鵬換羽時遺落金翎，風起時翎羽嗡鳴如雷；天鵬族青年在此比試御風之術，勝者可獲長老贈羽。'],
     ['yuelong-courtyard', '越隆別院', 'safe,city,inn', 'w-lingjie-fengyuan-clans/yuelong-laozu',
       '飛靈聖城越隆大殿旁的別院，院中植著千年靈槐，清泉繞階；越隆老祖閉關之餘常在此點撥後輩，院中侍者備有靈茶與客房供遠來修士歇腳。'],
-    ['jinyue-garden', '金悅靈園', 'safe,outdoor', 'w-lingjie-fengyuan-clans/jinyue-xianzi,w-lingjie-fengyuan-clans/feiling-merchant',
+    ['jinyue-garden', '金悅靈園', 'safe,outdoor', 'w-lingjie-fengyuan-clans/jinyue,w-lingjie-fengyuan-clans/feiling-merchant',
       '金悅仙子打理的金悅靈園，園內遍植靈桂與雷紋藤，花瓣落處流淌淡金雷光；仙子於園中傳授遁術與雷法，亦與來客交換珍稀靈材。'],
   ],
   'w-lingjie-fengyuan-clans': [
@@ -37199,18 +37190,23 @@ const LINGJIE_LEGENDS = Object.freeze([
   },
   {
     zone: 'w-lingjie-fengyuan-clans', room: 'tianpeng-hall', spawnZone: 'w-lingjie-feiling', key: 'jinyue',
-    name: '金悅大長老', title: '天鵬聖族大長老・風雷遁術宗師', level: 1650, gender: 'male',
-    flags: ['spar', 'main', 'sect-master'], masterFamily: 'lj-tianpeng', force: 'lj-tianpeng-force', cat: 'unarmed',
+    name: '金悅仙子', title: '天鵬聖族大長老・風雷遁術宗師', level: 1650, gender: 'female',
+    aliases: ['金悅', '金悅大長老', '金悅仙子'],
+    flags: ['spar', 'main', 'guide', 'sect-master'], masterFamily: 'lj-tianpeng', force: 'lj-tianpeng-force', cat: 'unarmed',
     weapon: 'w-lingjie-treasure/zhenlei-gu',
-    desc: '金悅大長老年紀已極老，背後的風雷羽翅卻仍燦爛如新。他拄杖立於天鵬聖殿前，說話慢悠悠，講到風雷遁術時眼中金光一閃，像是又回到昔年追電逐風的年代。',
+    desc: '金悅仙子一襲赤金羽衣、神態沉靜，乃飛靈天鵬一族大長老，背後天鵬雙翼雖收斂卻仍隱隱透出風雷之聲；她既掌天鵬聖殿風雷遁術傳承，亦於金悅閣指點後輩天鵬試煉與廣寒界情報。',
     asks: {
       '金悅|天鵬|風雷遁': '天鵬一族以速度立族；雷遁・風雷翅便是把速度練成殺法的法門。',
+      '天鵬|天鵬聖羽|試煉|驚蟄|十二變': '天鵬試煉台由少主白璧與聖女雷蘭駐守；勝過白璧便得天鵬認可，可兌換天鵬聖羽，亦是《驚蟄十二訣》游天鯤鵬變的真靈引子。',
+      '廣寒界|廣寒令|魚店主': '欲入廣寒界，先到雷鳴坊市找五光族魚店主換一枚廣寒令；廣寒古傀儡殿裡沉睡的黃金蟹傀儡，可是上古仙界偽仙殘骸。',
+      '聯軍|魔劫|聯軍路線': '越隆老祖已分派各支備戰；你若有志，先於天鵬試煉台一戰，再隨我等共赴魔劫。',
       '拜師|天鵬聖殿': '入我天鵬聖殿，風雷羽刃、天鵬裂空爪與雷遁・風雷翅，都可逐一傳你。',
       '角蚩|海域': '角蚩一族與我天鵬向來互有摩擦，但面對魔劫，誰也顧不上舊怨了。',
     },
     drops: [
       { item: 'w-lingjie-gear/lj-gear-heti-unarmed', chance: 0.9 },
       { item: 'w-lingjie-wilds/leipeng-zhenyu', chance: 0.4 },
+      { item: 'w-lingjie-fengyuan-clans/tianpeng-feather', chance: 0.6 },
     ],
   },
   {
@@ -37237,8 +37233,8 @@ const LINGJIE_LEGENDS = Object.freeze([
   },
   {
     zone: 'w-lingjie-mojie', room: 'six-extremes-altar', key: 'liuji-shengzu',
-    name: '六極聖祖', title: '六極聖祖真身・魔界大乘', level: 2005, gender: 'male',
-    aliases: ['六極聖祖真身'],
+    name: '六極聖祖', title: '六極聖祖真身・魔界大乘', level: 2005, gender: 'female',
+    aliases: ['六極始祖', '六極聖祖真身'],
     flags: ['boss', 'spar', 'main'], cat: 'unarmed', weapon: 'w-lingjie-treasure/wanling-fulong-bian',
     desc: '六極聖祖真身自六極魔壇的魔光中走出，六臂各結魔印，每一隻手掌上都浮著一團深紫近黑的魔焰。魔界六極之力的本尊，連呼吸都帶著崩壞的味道。',
     asks: {
@@ -43490,7 +43486,7 @@ const CHAR_ROOMS = {
   'w-xianjie-beihan': [
     ['bailiyan', 'bailiyan-peak'], ['huyan', 'huyan-cave'], ['yunni', 'yunni-pavilion'], ['xiongshan', 'xiongshan-hall'],
     ['baishuyuan', 'baishuyuan-spring'], ['baifengyi', 'shengkui-beihan-post'], ['luoqinghai', 'cangliu-coldmarrow-hall'],
-    ['luyuqing', 'beihan-palace-outer'], ['yinchengquan', 'fuling-sword-square'],
+    ['luyuqing', 'beihan-palace-outer'], ['fuling-laozu', 'fuling-sword-square'],
   ],
   'w-xianjie-minghan': [['wushengdaoren', 'wusheng-main-hall'], ['moyugray', 'taiyi-seal-cave']],
   'w-xianjie-heitu': [['jiaosan', 'jiaosan-secret-room'], ['chirong', 'chirong-intel-pavilion']],
@@ -43512,7 +43508,7 @@ const CHAR_ROOMS = {
 };
 const CHAR_LEVEL = {
   husan: 3050, 'lengyan-laozu': 2520, bailiyan: 2788, huyan: 2680, yunni: 2560, xiongshan: 2650, baishuyuan: 2240,
-  baifengyi: 2710, luoqinghai: 2880, wushengdaoren: 3400, luyuqing: 2520, moyugray: 3120, yinchengquan: 2920,
+  baifengyi: 2710, luoqinghai: 2880, wushengdaoren: 3400, luyuqing: 2520, moyugray: 3120, 'fuling-laozu': 2920,
   jiaosan: 3920, chirong: 3100, dongfangbai: 3620, ziling: 2860, shichuankong: 3580, shikongjie: 4260,
   guqianxun: 3410, ekuai: 3440, baize: 4380, yuemiao: 4200, liuqi: 4080, muyan: 4000, jinyuanzi: 4000, heze: 4050,
   miluo: 4400, moguagn: 3520, guohuang: 4420, youluo: 3650, xishatianzun: 3680, gongshujiu: 3280, liyuanjiu: 3220,
@@ -43552,7 +43548,7 @@ const CHAR_ARTS = {
   baishuyuan: ['zhenyan-hualun-jing', 'cangliu-kunlong-zhen'], baifengyi: ['wankui-yushen-jue', 'qiankui-heji-zhen'],
   luoqinghai: ['minghan-xuanbing-jue', 'cangliu-kunlong-zhen'], wushengdaoren: ['daxing-wuxing-huanshi-jue', 'zhenyan-baolun-wuxing-lingyu'],
   luyuqing: ['minghan-xuanbing-jue', 'cangliu-kunlong-zhen'], moyugray: ['xuhe-huixian-shen', 'jiuyou-yinsha-zhang'],
-  yinchengquan: ['fuling-xuansha-jianjue', 'jiuyou-bingsuo-zhen'], dongfangbai: ['jinyuan-fenguang-jianjue', 'pusa-yin'],
+  'fuling-laozu': ['fuling-xuansha-jianjue', 'jiuyou-bingsuo-zhen'], dongfangbai: ['jinyuan-fenguang-jianjue', 'pusa-yin'],
   ziling: ['xiaoyao-liuyun-jianzhen', 'zidian-xinjing'], shichuankong: ['yingang-kongjian-jue', 'shengmo-liekong-zhan'],
   shikongjie: ['yingang-kongjian-jue', 'shengmo-liekong-zhan', 'xuantian-jinlei-po', 'shengmo-liekong-yin'],
   guqianxun: ['xuansha-potian-zhua', 'xuancheng-xuesha-dun'], ekuai: ['wankui-yushen-jue', 'qiankui-heji-zhen'],
@@ -43569,7 +43565,7 @@ const CHAR_ARTS = {
 };
 // 17 仙界家族的代表師尊者（既有核心角色，掛 master.family 即入 w.d.sect 師門譜系）。
 const CHAR_MASTER = {
-  'lengyan-laozu': 'xian-lengyan', bailiyan: 'xian-zhulong', luoqinghai: 'xian-cangliu', yinchengquan: 'xian-fuling',
+  'lengyan-laozu': 'xian-lengyan', bailiyan: 'xian-zhulong', luoqinghai: 'xian-cangliu', 'fuling-laozu': 'xian-fuling',
   baifengyi: 'xian-shengkui', jiaosan: 'xian-wuchang', dongfangbai: 'xian-jinyuan', ziling: 'xian-xiaoyao',
   guqianxun: 'xian-xuancheng', shichuankong: 'xian-shijia', baize: 'xian-dahuang', liuqi: 'xian-tianhu',
   muyan: 'xian-zhenyan', moguagn: 'xian-hui', gongshujiu: 'xian-jiuyuan', 'lunhui-dianzhu': 'xian-lunhui', guhuojin: 'xian-tianting',
@@ -44042,7 +44038,8 @@ const XIANJIE_CHARACTERS = Object.freeze([
   { id: 'wushengdaoren', name: '無生道人（陸雲）', realm: '太乙圓滿殘念 L3400', room: 'w-xianjie-minghan/wusheng-main-hall', note: '冥寒仙君本尊；通過試煉得無生冥寒令與《大五行幻世訣》殘頁。' },
   { id: 'luyuqing', name: '陸雨晴', realm: '金仙中期 L2520', room: 'w-xianjie-beihan/beihan-palace-outer', note: '無生道人後人，持有冥寒仙府開啟線索。' },
   { id: 'moyugray', name: '太乙灰仙墨雨', realm: '太乙中期 L3120', room: 'w-xianjie-minghan/taiyi-seal-cave', note: '潛伏冥寒仙府深處的灰界強者，擅陰煞與空間侵蝕。' },
-  { id: 'yinchengquan', name: '陰丞全', realm: '太乙初期 L2920', room: 'w-xianjie-beihan/fuling-sword-square', note: '伏凌宗太乙境強者，冥寒仙府內外截殺奪寶宿敵。' },
+  { id: 'fuling-laozu', name: '伏凌老祖', realm: '太乙初期 L2920', room: 'w-xianjie-beihan/fuling-sword-square', note: '伏凌宗太乙境太上長老，統御封天都、方磐與重鑾，冥寒仙府奪寶宿敵之幕後巨擘。' },
+  { id: 'yinchengquan-daozu', name: '陰丞全', realm: '道祖初期 L4440', room: 'w-xianjie-huijie/xiuluo-space-rift-altar', note: '灰界九幽域鬼魅法則道祖，修羅城封城追殺戰雙道祖之一。' },
   { id: 'dongfangbai', name: '東方白', realm: '大羅初期 L3620', room: 'w-xianjie-jinyuan/dongfangbai-hall', note: '金源仙宮主，主持菩薩宴並開放小金源仙域資格。' },
   { id: 'ziling', name: '紫靈', realm: '太乙初期 L2860', room: 'w-xianjie-jinyuan/xiaoyao-inner-hall', note: '逍遙宮核心宮主，靈界故人重逢線。' },
   { id: 'shichuankong', name: '石穿空', realm: '大羅初期 L3580', room: 'w-xianjie-moyu/shichuankong-arena', note: '聖域十三皇子，精修空間法則，結拜共闖積鱗空境。' },
@@ -44131,7 +44128,7 @@ const XIANJIE_SECT_FOUNDERS = Object.freeze({
   'xian-lengyan': Object.freeze({ id: 'w-xianjie-linghuan/lengyan-laozu', name: '冷焰老祖', room: 'w-xianjie-linghuan/lengyan-quiet-room' }),
   'xian-zhulong': Object.freeze({ id: 'w-xianjie-beihan/bailiyan', name: '百里炎', room: 'w-xianjie-beihan/bailiyan-peak' }),
   'xian-cangliu': Object.freeze({ id: 'w-xianjie-beihan/luoqinghai', name: '洛青海', room: 'w-xianjie-beihan/cangliu-coldmarrow-hall' }),
-  'xian-fuling': Object.freeze({ id: 'w-xianjie-beihan/yinchengquan', name: '陰丞全', room: 'w-xianjie-beihan/fuling-sword-square' }),
+  'xian-fuling': Object.freeze({ id: 'w-xianjie-beihan/fuling-laozu', name: '伏凌老祖', room: 'w-xianjie-beihan/fuling-sword-square' }),
   'xian-shengkui': Object.freeze({ id: 'w-xianjie-beihan/baifengyi', name: '白奉義', room: 'w-xianjie-beihan/shengkui-beihan-post' }),
   'xian-wuchang': Object.freeze({ id: 'w-xianjie-heitu/jiaosan', name: '蛟三', room: 'w-xianjie-heitu/jiaosan-secret-room' }),
   'xian-jinyuan': Object.freeze({ id: 'w-xianjie-jinyuan/dongfangbai', name: '東方白', room: 'w-xianjie-jinyuan/dongfangbai-hall' }),
@@ -48053,6 +48050,7 @@ const SECT_DEFS = [
       { name: '李化元', level: 520, room: 'w-renjie-yueguo/yuelu-hall', title: '黃楓谷外殿師尊' },
       { name: '雷萬鶴', level: 530, room: 'w-renjie-yueguo/huangfeng-sword-pavilion', title: '黃楓谷劍閣長老' },
       { name: '紅拂', level: 540, room: 'w-renjie-yueguo/hongfu-cave', title: '黃楓谷結丹長老' },
+      { name: '鍾靈道', level: 550, room: 'w-renjie-yueguo/huangfeng-gate', title: '黃楓谷代掌門' },
     ],
   },
   {
@@ -48068,7 +48066,7 @@ const SECT_DEFS = [
     arts: ['御獸訣', '附靈術', '狂暴之術'],
     rank2: { name: '鍾吾長老', level: 510, room: 'w-renjie-yueguo/lingshou-main-hall', title: '靈獸山掌門' },
     rank1: [
-      { name: '鍾靈道', level: 540, room: 'w-renjie-yueguo/lingshou-ancient-forest', title: '靈獸山副掌門' },
+      { name: '靈獸大長老', level: 540, room: 'w-renjie-yueguo/lingshou-ancient-forest', title: '靈獸山副掌門' },
     ],
   },
   {
@@ -48113,7 +48111,7 @@ const SECT_DEFS = [
     rank2: { name: '王天古', level: 740, room: 'w-renjie-modao/guiling-abyss', title: '鬼靈門掌門' },
     rank1: [
       { name: '王蟬', level: 620, room: 'w-renjie-modao/guiling-main-hall', title: '鬼靈門少門主' },
-      { name: '鍾衛娘', level: 580, room: 'w-renjie-modao/guiling-gate', title: '鬼靈門山門師尊' },
+      { name: '王天勝', level: 680, room: 'w-renjie-modao/guiling-gate', title: '鬼靈門長老' },
     ],
   },
   {
@@ -56928,7 +56926,7 @@ const WOMAN_ROOTS_BY_KEY = Object.freeze({
   ganjiuzhen: ['dark', 'earth'], '甘九真': ['dark', 'earth'],
   '墨彩環': ['wood', 'water'], '墨玉珠': ['metal', 'water'], '墨鳳舞': ['fire', 'wind'],
   '辛如音': ['metal', 'earth'], '林銀屏': ['wind', 'wood'], '聶盈': ['wood', 'water'],
-  '鐘衛娘': ['fire', 'metal'], '田琴兒': ['earth', 'wood'],
+  '鍾衛娘': ['fire', 'metal'], '鐘衛娘': ['fire', 'metal'], '田琴兒': ['earth', 'wood'],
   '柳水兒': ['ice', 'water'], '雷蘭': ['thunder', 'wind'], '芝仙': ['wood', 'earth'],
   '冰鳳': ['ice', 'wind'], '寶花分身': ['wood', 'dark'], '葉穎': ['metal', 'water'], '朱果兒': ['fire', 'wood'],
   '雲霓': ['water', 'fire'], '藍顏': ['metal', 'wood', 'water'],
@@ -56951,7 +56949,7 @@ const V138_RENJIE_WOMEN = Object.freeze([
   { id: 'rj-xin-ruyin', name: '辛如音', title: '陣法奇才', level: 140, mul: 1.20, body: '龍吟之體・陣道靈心', room: 'w-renjie-tiannan/xinruyin-array-room', roots: ['metal', 'earth'], styleKey: 'metal', style: '陣法', skill: '顛倒五行陣', skillTree: ['顛倒五行陣', '古陣困靈', '陣旗引雷'], desc: '天生龍吟之體的陣法宗師，修復古傳送陣與顛倒五行陣之關鍵人物。' },
   { id: 'rj-lin-yinping', name: '林銀屏', title: '突兀族聖女', level: 680, mul: 1.22, body: '突兀聖體', room: 'w-renjie-mulan/le-shangshi-tent', roots: ['wind', 'wood'], styleKey: 'wind', style: '天瀾聖殿', skill: '天瀾聖獸影', skillTree: ['天瀾聖獸影', '冰魄靈光', '銀屏劍陣'], desc: '突兀族天瀾聖殿聖女，法力精純，與慕蘭法士線息息相關。' },
   { id: 'rj-nie-ying', name: '聶盈', title: '黃楓谷師姐', level: 110, mul: 1.05, body: '青木靈體', room: 'w-renjie-yueguo/huangfeng-herb-garden', roots: ['wood', 'water'], styleKey: 'wood', style: '黃楓谷', skill: '青光劍訣', skillTree: ['青光劍訣', '黃楓靈斬'], desc: '黃楓谷女弟子，性情溫婉，擅長靈草照料與木系法術。' },
-  { id: 'rj-zhong-weiniang', name: '鐘衛娘', title: '黃楓谷劍修女徒', level: 125, mul: 1.05, body: '赤鋒劍意', room: 'w-renjie-yueguo/huangfeng-sword-pavilion', roots: ['fire', 'metal'], styleKey: 'fire', style: '黃楓谷', skill: '紅拂火訣', skillTree: ['紅拂火訣', '流焰劍氣'], desc: '黃楓谷外門師姐，劍法凌厲，與韓立同門交誼甚篤。' },
+  { id: 'rj-zhong-weiniang', name: '鍾衛娘', title: '黃楓谷劍修女徒', level: 125, mul: 1.05, body: '赤鋒劍意', room: 'w-renjie-yueguo/huangfeng-sword-pavilion', roots: ['fire', 'metal'], styleKey: 'fire', style: '黃楓谷', skill: '紅拂火訣', skillTree: ['紅拂火訣', '流焰劍氣'], desc: '黃楓谷李化元門下女弟子，劍法凌厲，與韓立同門交誼甚篤。' },
   { id: 'rj-tian-qiner', name: '田琴兒', title: '落雲宗丹道弟子', level: 210, mul: 1.05, body: '溫厚靈脈', room: 'w-renjie-tiannan/luoyun-pill-pavilion', roots: ['earth', 'wood'], desc: '落雲宗藥園與丹閣女修，通曉培植靈藥與丹火溫養。' },
 ]);
 const V138_LINGJIE_WOMEN = Object.freeze([
@@ -56961,7 +56959,7 @@ const V138_LINGJIE_WOMEN = Object.freeze([
   { id: 'lj-bingfeng-true', name: '冰鳳（靈界真身）', title: '真靈冰鳳', level: 1520, mul: 1.35, lingjie: true, body: '真靈鳳體', room: 'w-lingjie-tianling/ice-phoenix-peak', roots: ['ice', 'wind'], styleKey: 'ice', style: '真靈', skill: '冰鳳天域', skillTree: ['冰鳳天域', '玄霜羽盾'], passive: '冰屬性法傷與抗性 +15%', desc: '飛昇靈界後回復真靈本體之冰鳳仙子，威震天靈冰峰。' },
   { id: 'lj-baohua-avatar', name: '寶花分身', title: '魔界始祖化身', level: 1780, mul: 1.40, lingjie: true, body: '百花玄體', room: 'w-lingjie-mojie/baohua-flower-sea', roots: ['wood', 'dark'], styleKey: 'dark', style: '百花', skill: '百花玄界', skillTree: ['百花玄界', '幻花纏絲'], passive: '雙修反哺與法力上限額外提升', desc: '寶花始祖凝練之分魂化身，身懷玄天靈寶百花玄界。' },
   { id: 'lj-ye-ying', name: '葉穎', title: '大晉葉家飛昇女修', level: 940, mul: 1.18, lingjie: true, body: '玉骨靈心', room: 'w-lingjie-tianyuan/tianyuan-yeying-garden', roots: ['metal', 'water'], styleKey: 'metal', style: '世家', skill: '葉家靈劍', skillTree: ['葉家靈劍', '玉泉護脈'], passive: '破甲與飛劍命中提升', desc: '大晉葉家後人，飛昇靈界後駐足天淵別苑。' },
-  { id: 'lj-zhu-guoer', name: '朱果兒', title: '天淵火靈女徒', level: 860, mul: 1.15, lingjie: true, body: '赤火靈軀', room: 'w-lingjie-tianyuan/tianyuan-disciples-court', roots: ['fire', 'wood'], styleKey: 'fire', style: '丹火', skill: '靈炎丹心', skillTree: ['靈炎丹心', '朱果護體'], passive: '煉丹與火屬性傷害 +10%', desc: '韓立在靈界所收之火靈女弟子，生性純良而悟性極高。' },
+  { id: 'lj-zhu-guoer', name: '朱果兒', title: '小靈天《素女輪迴功》女修', level: 860, mul: 1.15, lingjie: true, body: '赤火靈軀', room: 'w-lingjie-tianyuan/tianyuan-disciples-court', roots: ['fire', 'wood'], styleKey: 'fire', style: '丹火', skill: '靈炎丹心', skillTree: ['靈炎丹心', '朱果護體'], passive: '煉丹與火屬性傷害 +10%', desc: '出身小靈天、曾受南宮婉指點修習《素女輪迴功》的女修，自萬奴塔獲救後隨韓立一行歷練，生性純良而悟性極高。' },
 ]);
 const V138_XIANJIE_WOMEN = Object.freeze([
   { id: 'xj-nangong-wan', name: '南宮婉（仙界重逢版）', title: '輪迴真仙', level: 3450, mul: 1.42, xianjie: true, body: '素女仙體', room: 'w-xianjie-jinyuan/nangongwan-memory-pavilion', roots: ['water', 'ice'], styleKey: 'water', style: '輪迴', skill: '素女仙輪', skillTree: ['素女仙輪', '輪迴淨心'], passive: '冰水仙法威力 +18%', desc: '飛昇仙界後於金源記憶甦醒亭與韓立重逢之南宮婉，重掌輪迴玄功。' },
@@ -57045,9 +57043,10 @@ function normalizeEquipSlot(raw) {
 function resolvePartnerWoman(ref, p = null) {
   const raw = String(ref || '').trim();
   if (!raw) return null;
-  const low = raw.toLowerCase();
-  let hits = PARTNER_WOMEN.filter((w) => w.id === low || w.origId === low || w.name === raw || baseName(w.name) === baseName(raw));
-  if (!hits.length) hits = PARTNER_WOMEN.filter((w) => baseName(w.name).includes(baseName(raw)));
+  const norm = raw === '鐘衛娘' ? '鍾衛娘' : raw;
+  const low = norm.toLowerCase();
+  let hits = PARTNER_WOMEN.filter((w) => w.id === low || w.origId === low || w.name === norm || baseName(w.name) === baseName(norm));
+  if (!hits.length) hits = PARTNER_WOMEN.filter((w) => baseName(w.name).includes(baseName(norm)));
   if (!hits.length) return null;
   if (hits.length === 1 || !p) return hits[0];
   const L = levelOfWorld(p);
@@ -72227,8 +72226,8 @@ const V138_LINGJIE_ROOMS = Object.freeze([
         { 雙修: '若道友誠心相邀，水兒願同行歷練（partner dualcult 柳水兒）。' }, []],
       ['baiguoer', '白果兒', 880, 'female', '靈界女弟子', ['friendly'], 'spells',
         '天淵城外門成長起來的靈界女弟子，心性純善、勤修不輟。', { 師尊: '師尊常叮囑根基穩固最要緊。' }, []],
-      ['zhuguoer', '朱果兒', 860, 'female', '火靈女弟子', ['friendly'], 'spells',
-        '與白果兒交好的火靈根女弟子，馭火精純，可納入靈界雙修名冊。', { 雙修: '火木相濟，願隨道友共參大道（partner dualcult 朱果兒）。' }, []],
+      ['zhuguoer', '朱果兒', 860, 'female', '小靈天女修', ['friendly'], 'spells',
+        '出身小靈天、曾受南宮婉指點《素女輪迴功》的火木靈修，獲救後隨天淵別院眾人論道，可納入靈界雙修名冊。', { 雙修: '火木相濟，願隨道友共參大道（partner dualcult 朱果兒）。' }, []],
     ]],
   ['w-lingjie-tianyuan', 'tianyuan-yeying-garden', '天淵葉家飛昇別苑', 'tianyuan-disciples-court', 'north', ['safe', 'indoor'],
     '大晉葉家飛昇後人葉穎落腳的別苑，庭中植有數株千年靈蘭。',

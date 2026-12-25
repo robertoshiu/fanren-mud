@@ -124,7 +124,7 @@ export const ABYSS_NPCS = Object.freeze({
       drops: [DROP.salve],
     }),
     npc(T, 'qingyuan-zi', {
-      name: '青元子', title: '青元劍訣祖師・大乘渡劫', level: 1880, aliases: ['青元子', 'qingyuan-zi'],
+      name: '青元子（渡劫）', title: '青元劍訣祖師・大乘渡劫', level: 1880, aliases: ['青元子', '青元子（渡劫）', 'qingyuan-zi'],
       flags: ['boss', 'spar', 'main'],
       desc: '冥河青元渡劫台上，青元子白衣負劍，引動大乘天劫。黃元子、不滅天尊與三全道人趁機尋仇圍殺；你若強勢介入，他可聯手斬殺二敵。',
       asks: { '渡劫|青元劍訣': '大乘天劫引來三位仇家，你若助我斬了黃元子與不滅天尊，青元宮永記此情。', '黃元子|不滅天尊|三全道人': '三名大乘強敵皆為舊仇；三全道人膽小，見勢不妙必遁。' },
@@ -153,7 +153,7 @@ export const ABYSS_NPCS = Object.freeze({
       drops: [DROP.salve],
     }),
     npc(T, 'bingpo-xianzi', {
-      name: '冰魄仙子', title: '小極宮遺脈・大乘冰魄', level: 1820, gender: 'female', aliases: ['冰魄仙子', '冰魄', 'bingpo-xianzi'],
+      name: '冰魄仙子（大乘）', title: '小極宮遺脈・大乘冰魄', level: 1820, gender: 'female', aliases: ['冰魄仙子', '冰魄仙子（大乘）', '冰魄', 'bingpo-xianzi'],
       flags: ['guide', 'spar'],
       desc: '冰魄仙子立在冰鳳雪峰之巔，一襲素白羽衣映著乾藍冰焰。她得奇遇進階大乘期，與虛天鼎本源共鳴，仍非小極宮掌門。',
       asks: { '乾藍冰焰|虛天鼎': '乾藍冰焰與虛天鼎本源同源；你我若能共鳴，《顛鳳培元功》反哺可再增四成。', '天鼎冰魄域|小極宮': '小極宮舊脈已散，我以大乘冰魄開創天鼎冰魄域，凍結敵方一回合。' },
@@ -254,8 +254,9 @@ export const ABYSS_NPCS = Object.freeze({
       drops: [DROP.salve],
     }),
     npc(MJ, 'biying', {
-      name: '碧影', title: '碧影之約・靈界萬族擂主', level: 1880, flags: ['boss', 'spar', 'main', 'leader'],
-      desc: '碧影強者擂台上，碧影周身清光如鏡，主持靈界萬族「強者之戰」擂台；奪得頭名者，可得流傳自仙界的元罡罩。',
+      name: '碧影尊者', title: '碧影之約・靈界萬族擂主', level: 1880, aliases: ['碧影', '碧影尊者', 'biying'],
+      flags: ['boss', 'spar', 'main', 'leader'],
+      desc: '碧影強者擂台上，碧影尊者周身清光如鏡，主持靈界萬族「強者之戰」擂台；奪得頭名者，可得流傳自仙界的元罡罩。',
       asks: { '元罡罩|擂台|強者之戰': '連克凶司王與佛骨王，擂台頭名便歸你；獎勵是仙界流傳的元罡罩。' },
       drops: [DROP.yuangang],
     }),

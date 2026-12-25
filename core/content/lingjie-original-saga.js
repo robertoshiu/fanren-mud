@@ -102,17 +102,6 @@ export const SAGA_NPCS = Object.freeze({
       },
       drops: [{ item: 'w-lingjie-fengyuan-clans/yuelong-seal', chance: 0.6 }],
     }),
-    npc(FE, 'jinyue-xianzi', {
-      name: '金悅仙子', title: '天鵬聖族・金悅閣主', level: 1180, gender: 'female',
-      flags: ['spar', 'guide'], cat: 'sword', weapon: 'common/steel-sword',
-      desc: '金悅仙子立在飛靈聖城西廂的金悅閣前，一襲赤金羽衣隨風輕振，眉眼明麗而英氣逼人，背後天鵬雙翼雖收斂卻仍隱隱透出風雷之聲。',
-      asks: {
-        '天鵬|天鵬聖羽|試煉': '天鵬試煉台由少主白璧與聖女雷蘭駐守；勝過白璧便得天鵬認可，可兌換天鵬聖羽。那根聖羽既是飾品，也是《驚蟄十二訣》游天鯤鵬變的真靈材料。',
-        '廣寒界|廣寒令|魚店主': '欲入廣寒界，先到雷鳴坊市找五光族魚店主換一枚廣寒令；廣寒古傀儡殿裡沉睡的黃金蟹傀儡，可是上古仙界偽仙殘骸。',
-        '聯軍|魔劫|聯軍路線': '越隆老祖已分派各支備戰；你若有志，先於天鵬試煉台一戰，再隨我等共赴魔劫。',
-      },
-      drops: [{ item: 'w-lingjie-fengyuan-clans/tianpeng-feather', chance: 0.6 }],
-    }),
     npc(FE, 'baibi', {
       name: '白璧', title: '天鵬聖族少主', level: 1050, gender: 'male',
       flags: ['spar', 'main'], cat: 'staff', weapon: 'w-lingjie-fengyuan-clans/tianpeng-spear',
@@ -187,7 +176,7 @@ export const SAGA_NPCS = Object.freeze({
       drops: [{ item: 'w-lingjie-fengyuan-clans/wuse-peacock-feather', chance: 0.5 }],
     }),
     npc(X, 'liuji-fenshen', {
-      name: '六極分身', title: '六極始祖魔念分身', level: 1550, gender: 'male',
+      name: '六極分身', title: '六極始祖魔念分身', level: 1550, gender: 'female',
       flags: ['boss', 'spar', 'main'], cat: 'spells', weapon: 'common/wand',
       desc: '六極分身周身裹著深紫魔霧，六道魔光自其肩後一一亮起，面容與六極始祖本尊如出一轍，只是雙眸少了幾分真身的沉靜、多了貪婪與殺意。',
       asks: {
@@ -199,9 +188,10 @@ export const SAGA_NPCS = Object.freeze({
   ]),
   [MJ]: Object.freeze([
     npc(MJ, 'liuji-shizu', {
-      name: '六極始祖', title: '魔界六極魔天壇主・始祖魔尊', level: 1890, gender: 'male',
+      name: '六極始祖法相', title: '魔界六極魔天壇・始祖法相', level: 1890, gender: 'female',
+      aliases: ['六極始祖', '六極始祖法相', 'liuji-shizu'],
       flags: ['boss', 'spar', 'main', 'leader'], cat: 'spells', weapon: 'common/wand',
-      desc: '六極始祖坐落六極魔天壇的中央魔座，六臂各結魔印，周身六色魔光循環相生。他比壇上魔影凝實百倍，一呼一吸都令整座魔壇靈氣倒流。',
+      desc: '六極始祖法相坐落六極魔天壇的中央魔座，六臂各結魔印，周身六色魔光循環相生。她比壇上魔影凝實百倍，一呼一吸都令整座魔壇靈氣倒流。',
       asks: {
         '六極|始祖|決戰': '單挑吾？膽量可嘉。只是六極真魔幻界一開，你連自己是誰都記不清。',
         '魔幡|六極魔幡|魔界': '六極魔幡乃本座法器，以六極魔霧干擾敵手命中，並震盪神識；想要，就從本座掌中奪。',
@@ -246,8 +236,8 @@ export const SAGA_ROOMS = Object.freeze({
     roomSpec('tianpeng-trial-ground', '天鵬試煉台', 'safe,outdoor', ['baibi', 'leilan'],
       '天鵬聖殿東側的試煉台，白玉台面刻滿風雷羽紋；天鵬少主白璧與聖女雷蘭駐守於此，考驗前來求取天鵬族認可的修士。', [7, -6],
       { '地勢': '試煉台嵌於天鵬聖殿東崖，台下罡風呼嘯，正是練風雷身法之處。', '傳聞': '勝過白璧可贏得天鵬族認可，換取天鵬聖羽與天鵬槍、紫霄劍。' }),
-    roomSpec('jinyue-pavilion', '金悅閣', 'safe,city,inn', ['jinyue-xianzi'],
-      '飛靈聖城西廂的金悅閣，赤金羽飾映著日光；天鵬族金悅仙子居於此處，常為來客指點飛靈結盟、天鵬聖羽與廣寒界情報。', [5, -6],
+    roomSpec('jinyue-pavilion', '金悅閣', 'safe,city,inn', ['jinyue'],
+      '飛靈聖城西廂的金悅閣，赤金羽飾映著日光；天鵬族大長老金悅仙子居於此處，常為來客指點飛靈結盟、天鵬聖羽與廣寒界情報。', [5, -6],
       { '地勢': '金悅閣坐落飛靈聖城西廂，與天鵬聖殿隔庭相望，閣前風鈴常有雷音。', '傳聞': '金悅仙子發布地淵結盟與蠻荒引薦線，亦打聽廣寒界動向。' }),
   ]),
   [L]: Object.freeze([

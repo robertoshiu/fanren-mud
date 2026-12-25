@@ -8,10 +8,10 @@ import { JINGZHE_FORMS } from '../core/content/lingjie-forms.js';
 const pureWorld = (seed = 42) => makeWorld({ pureLingjie: true, seed });
 const mk = (w, id = 'vsaga') => newChar(w, id, '劇情修士', '20 20 20 20', '3');
 
-test('v113 原著經典劇情：25 房（共 315 房）、10 新角色、15 件新道具皆有來源且世界驗證乾淨', () => {
+test('v113 原著經典劇情：25 房（共 315 房）、9 新角色、15 件新道具皆有來源且世界驗證乾淨', () => {
 assert.equal(LINGJIE_ROOM_COUNT, 315);
   assert.equal(SAGA_ROOM_IDS.length, 25);
-  assert.equal(SAGA_NPC_IDS.length, 10);
+  assert.equal(SAGA_NPC_IDS.length, 9);
   assert.equal(SAGA_ITEM_IDS.length, 15);
   const w = pureWorld();
 assert.equal(w.rooms.size, 1115, '三界預載');

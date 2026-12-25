@@ -169,7 +169,7 @@ const SECT_SPECS = [
     arts: [...LINGJIE_SECT_ARTS['lj-xuegumen']], sims: [['血光道人', 'm'], ['枯骨', 'm'], ['六足', 'm'], ['花影', 'f']],
     simLevels: [500, 1650], manual: lingjieManualId(LINGJIE_SECT_ARTS['lj-xuegumen'][0]), weapon: 'common/iron-blade' },
   { id: 'lj-tianling', name: '天靈城・妖族聖殿', block: 'block12', force: 'lj-tianling-force', minLevel: 666,
-    home: 'w-lingjie-tianling/tianling-palace', cat: 'spells', master: 'tianling-master', masterName: '冰鳳聖主・敖嘯',
+    home: 'w-lingjie-tianling/tianling-palace', cat: 'spells', master: 'tianling-master', masterName: '敖嘯老祖',
     roots: ['不限'], style: '化形法體雙修', feature: '妖族天靈城最高聖殿，由敖嘯老祖與冰鳳共同鎮守，傳妖聖化形法體雙修之道，與萬妖谷、天狼古原相連。',
     ranks: ranks('妖城侍者', '天靈妖衛', '天靈妖將', '天靈聖使', '天靈聖長老', '天靈聖主'),
   arts: [...LINGJIE_SECT_ARTS['lj-tianling']], sims: [['冰羽侍兒', 'f'], ['狼族少主', 'm'], ['霜月妖女', 'f'], ['天狼侍', 'm']],

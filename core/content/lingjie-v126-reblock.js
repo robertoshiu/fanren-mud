@@ -127,7 +127,7 @@ const NEW_ROOMS = Object.freeze({
       '天鵬聖山半腰的翎羽台，台面散落著天鵬換羽時遺落金翎，風起時翎羽嗡鳴如雷；天鵬族青年在此比試御風之術，勝者可獲長老贈羽。'],
     ['yuelong-courtyard', '越隆別院', 'safe,city,inn', 'w-lingjie-fengyuan-clans/yuelong-laozu',
       '飛靈聖城越隆大殿旁的別院，院中植著千年靈槐，清泉繞階；越隆老祖閉關之餘常在此點撥後輩，院中侍者備有靈茶與客房供遠來修士歇腳。'],
-    ['jinyue-garden', '金悅靈園', 'safe,outdoor', 'w-lingjie-fengyuan-clans/jinyue-xianzi,w-lingjie-fengyuan-clans/feiling-merchant',
+    ['jinyue-garden', '金悅靈園', 'safe,outdoor', 'w-lingjie-fengyuan-clans/jinyue,w-lingjie-fengyuan-clans/feiling-merchant',
       '金悅仙子打理的金悅靈園，園內遍植靈桂與雷紋藤，花瓣落處流淌淡金雷光；仙子於園中傳授遁術與雷法，亦與來客交換珍稀靈材。'],
   ],
   'w-lingjie-fengyuan-clans': [

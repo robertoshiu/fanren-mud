@@ -24,7 +24,7 @@ test('v115 驚蟄十二變引導任務鏈：金悅→天鵬試煉白璧／雷蘭
   assert.match(out, /越隆老祖/);
 
   // Step 01 金悅仙子
-  LJ.onAsk(p, 'w-lingjie-fengyuan-clans/jinyue-xianzi', '驚蟄十二變');
+  LJ.onAsk(p, 'w-lingjie-fengyuan-clans/jinyue', '驚蟄十二變');
   let g = LJ.jingzheGuide(p);
   assert.ok(g.step >= 1);
   // Step 02 擊敗白璧 / 請益雷蘭
