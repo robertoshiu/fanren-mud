@@ -61020,7 +61020,7 @@ function planeOfPlayerIn(p, world = null) {
   // v141 身處隨身空間時，以進入前的外部房間判定位面。
   if (zone === POCKET_ZONE_ID) zone = String(p?.pocket?.returnRoom || '').split('/')[0];
   // 定點洞府／原著洞府：以掛接的野外格判定位面。
-  if (zone === 'w-cave-abode' || zone === 'w-canon-caves') zone = p?.room?.()?.anchorZone || zone;
+  if (zone === 'w-cave-abode' || zone === 'w-canon-caves' || zone === 'w-ruin-caves') zone = p?.room?.()?.anchorZone || zone;
   const zp = planeOfZone(zone);
   if (zp) return zp;
   const lo = p?.fanren?.lingjie?.origin;
@@ -86548,17 +86548,59 @@ __defs["core/daemons/cave-abode.js"] = function (__exports, __require) {
 //   6. 洞府倉庫收繳：侵入者於洞府內伏誅，屍身物品與靈石自動收歸洞府倉庫（cave vault／cave claim）。
 //   7. 補遺：靈脈打坐加成、洞府渡劫減傷與破境加成、玉簡歸洞、賓客名單、強化禁制大陣、遷洞、散修闖洞演練。
 //
-// 二、三界 12 座原著人物／妖獸專屬洞府（人界 4、靈界 4、仙界 4）：
+// 二、三界 47 座專屬洞府（35 座原著人物／妖獸＋12 座奇人／古修／異獸；人界 17、靈界 16、仙界 14）：
 //   掛接於原著人物常駐地的上／下方向，具等級隱匿、禁制大陣與守衛主動攻擊；
 //   原著人物每 10 分鐘以 1/5 機率坐鎮洞府、4/5 留在常駐點（只移動唯一活體，並鎖住常駐點重生，嚴格互斥）。
 //   擊敗守衛及坐鎮本尊後可 cave loot 開啟藏寶陣，取得對應位面的法寶、丹藥、秘笈與靈石。
+//
+// 三、三界 9 座無主古修遺跡（人界、靈界、仙界各 3）：
+//   不綁定現世 NPC，開機與每 20 分鐘於對應位面的野外（非安全區、非人物常駐地、上或下方向空著）隨機掛接秘徑；
+//   洞內有玩家時該座本輪不搬。清除玄關上古殘傀後於坐化藏寶室 cave loot，每輪只能領一次（輪換後重置）。
+//   cave ruins [人界|靈界|仙界] 打探各遺跡的區域傳聞與遺寶狀態。
 
 const { Room, Npc } = __require("core/entity.js");
 const { DIR_NAMES } = __require("core/text.js");
+const { makeRng } = __require("core/rng.js");
 
 const CAVE_ZONE_ID = 'w-cave-abode';
 const CANON_CAVE_ZONE_ID = 'w-canon-caves';
 const CANON_CAVE_CHANCE = 0.2; // 1/5 機率在洞府，4/5 在常駐點（嚴格互斥）
+const RUIN_CAVE_ZONE_ID = 'w-ruin-caves';
+const RUIN_ROTATE_MIN = 20; // 無主古修遺跡每 20 分鐘於野外重新掛接
+
+// 三界 9 座「無主古修遺跡洞府」（不綁定現世 NPC，於各對應位面野外隨機輪換現身）
+const ANCIENT_RUIN_CAVES = Object.freeze([
+  // ── 人界 3 座 ──
+  { id: 'ruin-renjie-cangkun', realm: '人界', zonePrefix: 'w-renjie-', name: '蒼坤上人古修遺窟', detectLevel: 260, wardPower: 300, arrayPower: 340,
+    guardName: '蒼坤古陣青銅殘傀', guardLevel: 320,
+    rewards: { treasure: 'renjie/hanbing-jian', pill: 'common/jindan-pill', manual: 'w-fanren-human/dayan-jue-manual', gold: 4200 } },
+  { id: 'ruin-renjie-xuejin', realm: '人界', zonePrefix: 'w-renjie-', name: '太古血禁秘洞', detectLevel: 480, wardPower: 530, arrayPower: 580,
+    guardName: '血禁石室機關妖傀', guardLevel: 540,
+    rewards: { treasure: 'renjie/sj-rj-t3-unarmed', pill: 'common/yuanying-dan', manual: 'w-fanren-human/qingyuan-jianjue-manual', gold: 5600 } },
+  { id: 'ruin-renjie-swordtomb', realm: '人界', zonePrefix: 'w-renjie-', name: '古劍修坐化石府', detectLevel: 720, wardPower: 780, arrayPower: 840,
+    guardName: '劍塚殘靈護道傀', guardLevel: 780,
+    rewards: { treasure: 'renjie/sj-rj-t4-whip', pill: 'common/huashen-dan', manual: 'w-fanren-human/dageng-jianzhen-manual', gold: 7800 } },
+  // ── 靈界 3 座 ──
+  { id: 'ruin-lingjie-zhenling', realm: '靈界', zonePrefix: 'w-lingjie-', name: '上古真靈古修殘殿', detectLevel: 1180, wardPower: 1280, arrayPower: 1360,
+    guardName: '真靈石殿金甲古傀', guardLevel: 1260,
+    rewards: { treasure: 'w-lingjie-gear/lj-gear-lianxu-unarmed', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/qianzhu-kuilei-shu-manual', gold: 15500 } },
+  { id: 'ruin-lingjie-arraysect', realm: '靈界', zonePrefix: 'w-lingjie-', name: '太初陣宗失落洞府', detectLevel: 1450, wardPower: 1560, arrayPower: 1650,
+    guardName: '太初陣宗星紋殘傀', guardLevel: 1540,
+    rewards: { treasure: 'w-lingjie-treasure/potian-chui', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/qingming-zhanmo-jian-manual', gold: 19000 } },
+  { id: 'ruin-lingjie-danzun', realm: '靈界', zonePrefix: 'w-lingjie-', name: '古丹尊爐火秘府', detectLevel: 1680, wardPower: 1800, arrayPower: 1890,
+    guardName: '丹尊地火護鼎傀', guardLevel: 1780,
+    rewards: { treasure: 'w-lingjie-treasure/xueyu-xiuluo-dao', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/baohua-xuantian-xianteng-manual', gold: 23500 } },
+  // ── 仙界 3 座 ──
+  { id: 'ruin-xianjie-taiyi', realm: '仙界', zonePrefix: 'w-xianjie-', name: '太乙古仙坐化殘府', detectLevel: 2400, wardPower: 2580, arrayPower: 2720,
+    guardName: '太乙仙府玄金殘傀', guardLevel: 2550,
+    rewards: { treasure: 'xian/sj-x1-spells', pill: 'xian/xianyuan-shi-sui', manual: 'xian/dongyi-kurong-yugjian', gold: 36000 } },
+  { id: 'ruin-xianjie-suiyue', realm: '仙界', zonePrefix: 'w-xianjie-', name: '歲月古宗時光遺殿', detectLevel: 3150, wardPower: 3360, arrayPower: 3540,
+    guardName: '歲月古殿守時仙傀', guardLevel: 3320,
+    rewards: { treasure: 'xian/sj-x2-staff', pill: 'xian/wc-pill-jinhun-dan', manual: 'xian/duanshi-liuhuo-yugjian', gold: 49000 } },
+  { id: 'ruin-xianjie-daozu', realm: '仙界', zonePrefix: 'w-xianjie-', name: '道祖試劍殘窟', detectLevel: 3750, wardPower: 3980, arrayPower: 4180,
+    guardName: '太古試劍無面仙傀', guardLevel: 3920,
+    rewards: { treasure: 'xian/sj-x4-sword', pill: 'xian/wc-pill-susha-dan', manual: 'xian/zhenyan-hualun-yugjian', gold: 66000 } },
+]);
 const CAVE_OPEN_LEVEL = 230; // 築基初期
 const CANON_ROTATE_MIN = 10; // 原著人物每 10 分鐘重新擲一次坐鎮位置
 const GUARD_RESPAWN_MIN = 10; // 守衛陣亡後 10 分鐘重新凝聚
@@ -86598,59 +86640,201 @@ const CAVE_TIERS = Object.freeze({
 const CAVE_ROOM_KEYS = Object.freeze(['gate', 'hall', 'vault', 'yard', 'alchemy', 'chamber', 'array_core', 'time_tower', 'puppet_hall', 'immortal_spring']);
 const PLANE_TIER = Object.freeze({ renjie: 1, lingjie: 2, xianjie: 3 });
 
-// 三界 12 座專屬洞府（全數綁定真實 protoId、真實常駐房與真實法寶／丹藥／秘笈）
+// 三界 47 座專屬洞府：35 座原著人物／妖獸洞府（category: 'canon'）＋ 12 座奇人／古修／異獸洞府（category: 'original'）。
+// 全數綁定真實 protoId、常駐房（anchorRoom，本尊的家）與真實法寶／丹藥／秘笈；1/5 機率坐鎮洞府、與常駐點嚴格互斥。
+// 常駐房上下都被佔用時，以 entranceRoom 指定秘徑掛接的相鄰野外格（本尊的家不變）。
 const CANON_CAVES = Object.freeze([
-  // ── 人界 4 座 ──
-  { id: 'renjie-hulaoguai', realm: '人界', kind: 'human', ownerProto: 'w-renjie-dajin/rj-dajin-tianmo-master', ownerName: '呼老怪',
+  // ══════════ 人界 17 座（原著 13＋奇人異獸 4）══════════
+  { id: 'renjie-yuancha', realm: '人界', category: 'canon', kind: 'human', ownerProto: 'w-renjie-kunwu/yuancha-fenhun', ownerName: '元剎聖祖分魂',
+    anchorRoom: 'w-renjie-kunwu/kunwu-zhenmo-altar', entranceRoom: 'w-renjie-kunwu/kunwu-zhenmo-floor9', caveName: '昆吾鎮魔聖祖密窟', detectLevel: 900, wardPower: 980, arrayPower: 1040,
+    guardName: '鎮魔塔古魔禁衛', guardLevel: 950,
+    rewards: { treasure: 'renjie/sj-rj-t4-whip', pill: 'common/huashen-dan', manual: 'w-fanren-human/fansheng-zhenmo-manual', gold: 9500 } },
+  { id: 'renjie-hulaoguai', realm: '人界', category: 'canon', kind: 'human', ownerProto: 'w-renjie-dajin/rj-dajin-tianmo-master', ownerName: '呼老怪',
     anchorRoom: 'w-renjie-dajin/tianmo-demon-domain', caveName: '天魔化神密窟', detectLevel: 850, wardPower: 920, arrayPower: 980,
     guardName: '天魔宗護窟魔傀', guardLevel: 900,
     rewards: { treasure: 'renjie/sj-rj-t4-whip', pill: 'common/huashen-dan', manual: 'w-fanren-human/fansheng-zhenmo-manual', gold: 8000 } },
-  { id: 'renjie-weiwuya', realm: '人界', kind: 'human', ownerProto: 'w-renjie-modao/rj-huayi-master', ownerName: '魏無涯',
+  { id: 'renjie-fenglaoguai', realm: '人界', category: 'canon', kind: 'human', ownerProto: 'w-renjie-dajin/feng-laoguai', ownerName: '風老怪',
+    anchorRoom: 'w-renjie-dajin/feng-laoguai-pavilion', caveName: '風老怪隱世秘洞', detectLevel: 840, wardPower: 910, arrayPower: 960,
+    guardName: '大晉正道護洞劍傀', guardLevel: 890,
+    rewards: { treasure: 'renjie/hanbing-jian', pill: 'common/huashen-dan', manual: 'w-fanren-human/qingyuan-jianjue-manual', gold: 7800 } },
+  { id: 'renjie-bailaoguai', realm: '人界', category: 'canon', kind: 'human', ownerProto: 'w-renjie-dajin/rj-taiyi-mortal-master', ownerName: '白老怪',
+    anchorRoom: 'w-renjie-dajin/dajin-zhenguo-tower', caveName: '太一鎮國地宮秘府', detectLevel: 830, wardPower: 900, arrayPower: 950,
+    guardName: '太一門鎮塔金傀', guardLevel: 880,
+    rewards: { treasure: 'renjie/sj-rj-t3-unarmed', pill: 'common/huashen-dan', manual: 'w-fanren-human/taiyi-chunyang-manual', gold: 7600 } },
+  { id: 'renjie-hanli-sr', realm: '人界', category: 'canon', kind: 'human', ownerProto: 'w-renjie-beiji/rj-xiaoji-master', ownerName: '寒驪上人',
+    anchorRoom: 'w-renjie-beiji/xiaoji-hanli-dais', caveName: '小極宮玄冰秘窟', detectLevel: 780, wardPower: 850, arrayPower: 900,
+    guardName: '小極宮寒髓冰傀', guardLevel: 840,
+    rewards: { treasure: 'renjie/hanbing-jian', pill: 'common/yuanying-dan', manual: 'w-fanren-human/hansui-xuanbing-manual', gold: 7000 } },
+  { id: 'renjie-weiwuya', realm: '人界', category: 'canon', kind: 'human', ownerProto: 'w-renjie-modao/rj-huayi-master', ownerName: '魏無涯',
     anchorRoom: 'w-renjie-modao/huayi-weiwuya-cliff', caveName: '化意魔尊洞府', detectLevel: 760, wardPower: 830, arrayPower: 880,
     guardName: '化意門毒瘴傀儡', guardLevel: 820,
     rewards: { treasure: 'renjie/hanbing-jian', pill: 'common/yuanying-dan', manual: 'w-fanren-human/dayan-jue-manual', gold: 6500 } },
-  { id: 'renjie-chelaoyao', realm: '人界', kind: 'beast', ownerProto: 'w-renjie-dajin/che-laoyao', ownerName: '車老妖',
+  { id: 'renjie-xuangu', realm: '人界', category: 'canon', kind: 'human', ownerProto: 'w-renjie-waixinghai/xuan-gu', ownerName: '玄骨上人',
+    anchorRoom: 'w-renjie-waixinghai/jiyin-island', caveName: '玄骨古修陰火秘窟', detectLevel: 650, wardPower: 710, arrayPower: 760,
+    guardName: '玄魂煉屍護衛', guardLevel: 700,
+    rewards: { treasure: 'renjie/sj-rj-t2-blade', pill: 'common/yuanying-dan', manual: 'w-fanren-human/dayan-jue-manual', gold: 5600 } },
+  { id: 'renjie-jiyin', realm: '人界', category: 'canon', kind: 'human', ownerProto: 'w-renjie-waixinghai/rj-jiyin-master', ownerName: '極陰祖師',
+    anchorRoom: 'w-renjie-waixinghai/jiyin-prison-chamber', caveName: '極陰天都屍洞府', detectLevel: 640, wardPower: 700, arrayPower: 750,
+    guardName: '極陰玄陰天都屍', guardLevel: 690,
+    rewards: { treasure: 'renjie/sj-rj-t4-whip', pill: 'common/yuanying-dan', manual: 'w-fanren-human/fansheng-zhenmo-manual', gold: 5500 } },
+  { id: 'renjie-wangtiangu', realm: '人界', category: 'canon', kind: 'human', ownerProto: 'w-renjie-modao/rj-guiling-master', ownerName: '王天古',
+    anchorRoom: 'w-renjie-modao/guiling-abyss', caveName: '鬼靈門血煞洞府', detectLevel: 600, wardPower: 660, arrayPower: 710,
+    guardName: '鬼靈門煉屍金衛', guardLevel: 650,
+    rewards: { treasure: 'renjie/sj-rj-t2-blade', pill: 'common/jindan-pill', manual: 'w-fanren-human/bixie-shenlei-manual', gold: 5200 } },
+  { id: 'renjie-chelaoyao', realm: '人界', category: 'canon', kind: 'beast', ownerProto: 'w-renjie-dajin/che-laoyao', ownerName: '車老妖',
     anchorRoom: 'w-renjie-dajin/wanyao-valley', caveName: '萬妖老祖秘窟', detectLevel: 840, wardPower: 900, arrayPower: 950,
     guardName: '萬妖谷護窟化形妖將', guardLevel: 880,
     rewards: { treasure: 'renjie/sj-rj-t3-unarmed', pill: 'common/huashen-dan', manual: 'w-fanren-human/bixie-shenlei-manual', gold: 7500 } },
-  { id: 'renjie-jinjiaowang', realm: '人界', kind: 'beast', ownerProto: 'w-renjie-waixinghai/jinjiaowang', ownerName: '金蛟王',
+  { id: 'renjie-bingfeng', realm: '人界', category: 'canon', kind: 'beast', ownerProto: 'w-renjie-beiji/woman-bingfeng', ownerName: '冰鳳',
+    anchorRoom: 'w-renjie-beiji/xiaoji-frost-pool', caveName: '北極寒潭冰鳳仙窟', detectLevel: 790, wardPower: 860, arrayPower: 910,
+    guardName: '寒潭玄冰妖衛', guardLevel: 850,
+    rewards: { treasure: 'renjie/hanbing-jian', pill: 'common/huashen-dan', manual: 'w-fanren-human/hansui-xuanbing-manual', gold: 7200 } },
+  { id: 'renjie-jinjiaowang', realm: '人界', category: 'canon', kind: 'beast', ownerProto: 'w-renjie-waixinghai/jinjiaowang', ownerName: '金蛟王',
     anchorRoom: 'w-renjie-waixinghai/jinjiao-cave', caveName: '金蛟海淵妖府', detectLevel: 750, wardPower: 820, arrayPower: 870,
     guardName: '外星海蛟鱗妖衛', guardLevel: 810,
     rewards: { treasure: 'renjie/sj-rj-t2-blade', pill: 'common/yuanying-dan', manual: 'w-fanren-human/qingyuan-jianjue-manual', gold: 6200 } },
-  // ── 靈界 4 座 ──
-  { id: 'lingjie-maliang', realm: '靈界', kind: 'human', ownerProto: 'w-lingjie-mojie/maliang', ownerName: '馬良',
+  { id: 'renjie-huojiaowang', realm: '人界', category: 'canon', kind: 'beast', ownerProto: 'w-renjie-waixinghai/huojiaowang', ownerName: '火蛟王',
+    anchorRoom: 'w-renjie-waixinghai/huojiao-volcano', caveName: '赤炎火山火蛟妖洞', detectLevel: 740, wardPower: 810, arrayPower: 860,
+    guardName: '赤炎熔岩蛟衛', guardLevel: 800,
+    rewards: { treasure: 'renjie/sj-rj-t3-unarmed', pill: 'common/yuanying-dan', manual: 'w-fanren-human/taiyi-chunyang-manual', gold: 6000 } },
+  { id: 'renjie-orig-stormeye', realm: '人界', category: 'original', kind: 'beast', ownerProto: 'w-renjie-kunwu/stormeye-space-beast', ownerName: '暴風眼空間獸',
+    anchorRoom: 'w-renjie-kunwu/space-node-storm-eye', caveName: '昆吾空間裂縫秘窟', detectLevel: 800, wardPower: 870, arrayPower: 920,
+    guardName: '虛空風刃異獸', guardLevel: 850,
+    rewards: { treasure: 'renjie/sj-rj-t4-whip', pill: 'common/huashen-dan', manual: 'w-fanren-human/dageng-jianzhen-manual', gold: 7400 } },
+  { id: 'renjie-orig-yecha', realm: '人界', category: 'original', kind: 'human', ownerProto: 'w-renjie-kunwu/yinchi-yecha', ownerName: '銀翅夜叉',
+    anchorRoom: 'w-renjie-kunwu/kunwu-silverwing-stone-forest', caveName: '昆吾煞骨夜叉石府', detectLevel: 760, wardPower: 825, arrayPower: 875,
+    guardName: '銀煞煉屍衛', guardLevel: 815,
+    rewards: { treasure: 'renjie/sj-rj-t2-blade', pill: 'common/yuanying-dan', manual: 'w-fanren-human/fansheng-zhenmo-manual', gold: 6600 } },
+  { id: 'renjie-orig-crab', realm: '人界', category: 'original', kind: 'beast', ownerProto: 'w-renjie-wubianhai/tide-cave-crab-demon', ownerName: '潮穴巨蟹妖',
+    anchorRoom: 'w-renjie-wubianhai/wubian-tide-cave', caveName: '無邊海潮淵妖窟', detectLevel: 690, wardPower: 750, arrayPower: 800,
+    guardName: '深海玄甲蟹衛', guardLevel: 740,
+    rewards: { treasure: 'renjie/sj-rj-t3-unarmed', pill: 'common/yuanying-dan', manual: 'w-fanren-human/hansui-xuanbing-manual', gold: 5800 } },
+  { id: 'renjie-orig-bone', realm: '人界', category: 'original', kind: 'beast', ownerProto: 'w-renjie-wubianhai/yinming-bone-ossuary', ownerName: '陰冥骨原骨妖',
+    anchorRoom: 'w-renjie-wubianhai/yinming-bone-waste', caveName: '陰冥白骨古修洞府', detectLevel: 750, wardPower: 815, arrayPower: 865,
+    guardName: '陰冥白骨煞傀', guardLevel: 805,
+    rewards: { treasure: 'renjie/sj-rj-t4-whip', pill: 'common/huashen-dan', manual: 'w-fanren-human/dayan-jue-manual', gold: 6400 } },
+  // ══════════ 靈界 16 座（原著 12＋奇人異獸 4）══════════
+  { id: 'lingjie-maliang', realm: '靈界', category: 'canon', kind: 'human', ownerProto: 'w-lingjie-mojie/maliang', ownerName: '馬良',
     anchorRoom: 'w-lingjie-mojie/fengyuan-blood-altar', caveName: '血祭魔王秘殿', detectLevel: 1750, wardPower: 1880, arrayPower: 1960,
     guardName: '真仙血傀衛', guardLevel: 1850,
     rewards: { treasure: 'w-lingjie-treasure/xueyu-xiuluo-dao', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/tianmo-shanti-jue-manual', gold: 25000 } },
-  { id: 'lingjie-liuji', realm: '靈界', kind: 'human', ownerProto: 'w-lingjie-mojie/liuji-shengzu', ownerName: '六極聖祖',
+  { id: 'lingjie-huqinglei', realm: '靈界', category: 'canon', kind: 'human', ownerProto: 'w-lingjie-mojie/huqinglei', ownerName: '呼慶雷',
+    anchorRoom: 'w-lingjie-mojie/blood-light-sea', caveName: '血光魔海秘窟', detectLevel: 1730, wardPower: 1860, arrayPower: 1940,
+    guardName: '血海魔煞禁衛', guardLevel: 1830,
+    rewards: { treasure: 'w-lingjie-treasure/xueyu-xiuluo-dao', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/tianmo-shanti-jue-manual', gold: 24000 } },
+  { id: 'lingjie-liuji', realm: '靈界', category: 'canon', kind: 'human', ownerProto: 'w-lingjie-mojie/liuji-shengzu', ownerName: '六極聖祖',
     anchorRoom: 'w-lingjie-mojie/six-extremes-altar', caveName: '六極聖魔洞府', detectLevel: 1720, wardPower: 1840, arrayPower: 1920,
     guardName: '六極魔焰守衛', guardLevel: 1820,
     rewards: { treasure: 'w-lingjie-treasure/potian-chui', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/qingming-zhanmo-jian-manual', gold: 23000 } },
-  { id: 'lingjie-mingchong', realm: '靈界', kind: 'beast', ownerProto: 'w-lingjie-wilds/mingchong-zhimu', ownerName: '螟蟲之母',
+  { id: 'lingjie-yuanyan', realm: '靈界', category: 'canon', kind: 'human', ownerProto: 'w-lingjie-mojie/yuanyan-shizu', ownerName: '元魘始祖',
+    anchorRoom: 'w-lingjie-mojie/yuanyan-domain', caveName: '元魘魔域黑煞秘府', detectLevel: 1640, wardPower: 1760, arrayPower: 1840,
+    guardName: '元魘魔靈衛', guardLevel: 1740,
+    rewards: { treasure: 'w-lingjie-treasure/potian-chui', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/niepan-xiangmo-chu-manual', gold: 21500 } },
+  { id: 'lingjie-tuntian', realm: '靈界', category: 'canon', kind: 'human', ownerProto: 'w-lingjie-fengyuan-clans/tuntian-shizu', ownerName: '吞天聖祖',
+    anchorRoom: 'w-lingjie-lingzu/mumian-tree-core', caveName: '木棉樹心吞天古窟', detectLevel: 1660, wardPower: 1780, arrayPower: 1860,
+    guardName: '木族靈藤古衛', guardLevel: 1760,
+    rewards: { treasure: 'w-lingjie-gear/lj-gear-heti-whip', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/baohua-xuantian-xianteng-manual', gold: 22000 } },
+  { id: 'lingjie-xueguang', realm: '靈界', category: 'canon', kind: 'human', ownerProto: 'w-lingjie-mojie/xueguang-fenshen', ownerName: '血光聖祖分神',
+    anchorRoom: 'w-lingjie-mojie/yitian-caiguang-tower', caveName: '倚天彩光塔秘室', detectLevel: 1460, wardPower: 1580, arrayPower: 1650,
+    guardName: '彩光魔影守衛', guardLevel: 1560,
+    rewards: { treasure: 'w-lingjie-treasure/xueyu-xiuluo-dao', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/qingming-zhanmo-jian-manual', gold: 18500 } },
+  { id: 'lingjie-huoxuzi', realm: '靈界', category: 'canon', kind: 'human', ownerProto: 'w-lingjie-mojie/huoxuzi', ownerName: '火須子',
+    anchorRoom: 'w-lingjie-mojie/majie-frontline', caveName: '赤焰大乘戰地洞府', detectLevel: 1600, wardPower: 1710, arrayPower: 1790,
+    guardName: '火須赤炎靈傀', guardLevel: 1700,
+    rewards: { treasure: 'w-lingjie-treasure/potian-chui', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/qianzhu-kuilei-shu-manual', gold: 20500 } },
+  { id: 'lingjie-mingchong', realm: '靈界', category: 'canon', kind: 'beast', ownerProto: 'w-lingjie-wilds/mingchong-zhimu', ownerName: '螟蟲之母',
     anchorRoom: 'w-lingjie-wilds/miasma-swamp-deep', caveName: '螟蟲萬毒母巢', detectLevel: 1740, wardPower: 1860, arrayPower: 1940,
     guardName: '噬靈毒螟蟲衛', guardLevel: 1840,
     rewards: { treasure: 'w-lingjie-gear/lj-gear-heti-whip', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/wanyao-shouwang-bian-manual', gold: 24000 } },
-  { id: 'lingjie-shanyue', realm: '靈界', kind: 'beast', ownerProto: 'w-lingjie-wilds/shanyue-juyuan', ownerName: '山嶽巨猿',
+  { id: 'lingjie-shanyue', realm: '靈界', category: 'canon', kind: 'beast', ownerProto: 'w-lingjie-wilds/shanyue-juyuan', ownerName: '山嶽巨猿',
     anchorRoom: 'w-lingjie-wilds/bahuang-ape-ridge', caveName: '巨猿真靈石府', detectLevel: 1620, wardPower: 1740, arrayPower: 1810,
     guardName: '慶猿金剛石衛', guardLevel: 1720,
     rewards: { treasure: 'w-lingjie-gear/lj-gear-lianxu-unarmed', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/qianzhu-kuilei-shu-manual', gold: 20000 } },
-  // ── 仙界 4 座 ──
-  { id: 'xianjie-guohuang', realm: '仙界', kind: 'human', ownerProto: 'w-xianjie-huijie/guohuang', ownerName: '骨皇',
-    anchorRoom: 'w-xianjie-huijie/guhuang-bone-throne', caveName: '灰界白骨仙窟', detectLevel: 3800, wardPower: 4050, arrayPower: 4250,
-    guardName: '白骨仙傀禁衛', guardLevel: 4000,
-    rewards: { treasure: 'xian/sj-x4-sword', pill: 'xian/wc-pill-jinhun-dan', manual: 'xian/zhenyan-hualun-yugjian', gold: 65000 } },
-  { id: 'xianjie-fengqingshui', realm: '仙界', kind: 'human', ownerProto: 'w-xianjie-huijie/fengqingshui', ownerName: '馮清水',
+  { id: 'lingjie-xiuluozhu', realm: '靈界', category: 'canon', kind: 'beast', ownerProto: 'w-lingjie-mojie/xiuluozhu-zuzhu', ownerName: '修羅蛛族主',
+    anchorRoom: 'w-lingjie-xuetian/xiuluo-spider-nest', caveName: '修羅蛛聖絲妖府', detectLevel: 1580, wardPower: 1700, arrayPower: 1780,
+    guardName: '修羅血蛛衛', guardLevel: 1680,
+    rewards: { treasure: 'w-lingjie-gear/lj-gear-heti-whip', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/xuantian-xianteng-bian-manual', gold: 19500 } },
+  { id: 'lingjie-leipeng', realm: '靈界', category: 'canon', kind: 'beast', ownerProto: 'w-lingjie-wilds/leipeng', ownerName: '雷鵬',
+    anchorRoom: 'w-lingjie-wilds/leipeng-nest', caveName: '雷鵬神禽絕壁古巢', detectLevel: 1340, wardPower: 1450, arrayPower: 1520,
+    guardName: '天鵬風雷羽衛', guardLevel: 1420,
+    rewards: { treasure: 'w-lingjie-gear/lj-gear-lianxu-unarmed', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/wanyao-shouwang-bian-manual', gold: 16500 } },
+  { id: 'lingjie-qinglong', realm: '靈界', category: 'canon', kind: 'beast', ownerProto: 'w-lingjie-tianyuan/minghe-qinglong', ownerName: '冥河青龍',
+    anchorRoom: 'w-lingjie-minghe/minghe-shenru-cave', caveName: '冥河神乳青龍秘窟', detectLevel: 1120, wardPower: 1220, arrayPower: 1290,
+    guardName: '冥河鱗甲龍衛', guardLevel: 1200,
+    rewards: { treasure: 'w-lingjie-treasure/potian-chui', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/qingming-zhanmo-jian-manual', gold: 14000 } },
+  { id: 'lingjie-orig-demongold', realm: '靈界', category: 'original', kind: 'beast', ownerProto: 'w-lingjie-mojie/ancient-demon-commander', ownerName: '古魔統領',
+    anchorRoom: 'w-lingjie-mojie/demon-gold-deep', caveName: '魔金山脈古魔軍械窟', detectLevel: 1600, wardPower: 1720, arrayPower: 1800,
+    guardName: '魔金重甲傀衛', guardLevel: 1700,
+    rewards: { treasure: 'w-lingjie-treasure/xueyu-xiuluo-dao', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/tianmo-shanti-jue-manual', gold: 20500 } },
+  { id: 'lingjie-orig-shaqi', realm: '靈界', category: 'original', kind: 'beast', ownerProto: 'w-lingjie-mojie/sha-qi-wraith', ownerName: '洗煞池煞魂',
+    anchorRoom: 'w-lingjie-mojie/sha-temper-outer', caveName: '洗煞古修淬煞陰窟', detectLevel: 1500, wardPower: 1610, arrayPower: 1690,
+    guardName: '玄煞靈屍守衛', guardLevel: 1590,
+    rewards: { treasure: 'w-lingjie-gear/lj-gear-heti-whip', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/niepan-xiangmo-chu-manual', gold: 18800 } },
+  { id: 'lingjie-orig-abyss', realm: '靈界', category: 'original', kind: 'beast', ownerProto: 'w-lingjie-diyuan/minghe-abyss-beast', ownerName: '冥河深淵陰獸',
+    anchorRoom: 'w-lingjie-diyuan/diyuan-minghe-abyss', caveName: '地淵七層冥獸古穴', detectLevel: 1480, wardPower: 1590, arrayPower: 1660,
+    guardName: '地淵冥煞異獸', guardLevel: 1560,
+    rewards: { treasure: 'w-lingjie-gear/lj-gear-lianxu-unarmed', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/wanyao-shouwang-bian-manual', gold: 18200 } },
+  { id: 'lingjie-orig-stoneking', realm: '靈界', category: 'original', kind: 'human', ownerProto: 'w-lingjie-tianyuan/liuzu-yaowang', ownerName: '陰靈石王',
+    anchorRoom: 'w-lingjie-diyuan/diyuan-yinling-hall', caveName: '地淵四層陰靈石府', detectLevel: 1420, wardPower: 1530, arrayPower: 1600,
+    guardName: '陰靈石傀戰將', guardLevel: 1500,
+    rewards: { treasure: 'w-lingjie-treasure/potian-chui', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/qianzhu-kuilei-shu-manual', gold: 17500 } },
+  // ══════════ 仙界 14 座（原著 10＋奇人異獸 4）══════════
+  { id: 'xianjie-fengqingshui', realm: '仙界', category: 'canon', kind: 'human', ownerProto: 'w-xianjie-huijie/fengqingshui', ownerName: '馮清水',
     anchorRoom: 'w-xianjie-huijie/xiuluo-space-rift-altar', caveName: '修羅裂隙仙府', detectLevel: 3850, wardPower: 4100, arrayPower: 4300,
     guardName: '修羅血域仙傀', guardLevel: 4050,
     rewards: { treasure: 'xian/yingang-liekong-ren', pill: 'xian/wc-pill-susha-dan', manual: 'xian/huanchen-baodian-yugjian', gold: 68000 } },
-  { id: 'xianjie-gangfeng', realm: '仙界', kind: 'beast', ownerProto: 'w-xianjie-tianting/gangfeng-beast', ownerName: '九天罡風獸',
+  { id: 'xianjie-guohuang', realm: '仙界', category: 'canon', kind: 'human', ownerProto: 'w-xianjie-huijie/guohuang', ownerName: '骨皇',
+    anchorRoom: 'w-xianjie-huijie/guhuang-bone-throne', caveName: '灰界白骨仙窟', detectLevel: 3800, wardPower: 4050, arrayPower: 4250,
+    guardName: '白骨仙傀禁衛', guardLevel: 4000,
+    rewards: { treasure: 'xian/sj-x4-sword', pill: 'xian/wc-pill-jinhun-dan', manual: 'xian/zhenyan-hualun-yugjian', gold: 65000 } },
+  { id: 'xianjie-shikongjie', realm: '仙界', category: 'canon', kind: 'human', ownerProto: 'w-xianjie-moyu/shikongjie', ownerName: '魔君石空解',
+    anchorRoom: 'w-xianjie-moyu/shikongjie-altar', caveName: '魔域三皇子秘殿', detectLevel: 3680, wardPower: 3920, arrayPower: 4120,
+    guardName: '聖魔皇族禁衛', guardLevel: 3860,
+    rewards: { treasure: 'xian/yingang-liekong-ren', pill: 'xian/wc-pill-susha-dan', manual: 'xian/duanshi-liuhuo-yugjian', gold: 60000 } },
+  { id: 'xianjie-jinyuanzi', realm: '仙界', category: 'canon', kind: 'human', ownerProto: 'w-xianjie-manhuang/jinyuanzi', ownerName: '金元子',
+    anchorRoom: 'w-xianjie-manhuang/jinyuan-revenge-stele', caveName: '蠻荒金元古仙洞府', detectLevel: 3450, wardPower: 3680, arrayPower: 3860,
+    guardName: '金元仙陣石傀', guardLevel: 3620,
+    rewards: { treasure: 'xian/sj-x4-sword', pill: 'xian/wc-pill-jinhun-dan', manual: 'xian/xiaobeidou-yugjian', gold: 54000 } },
+  { id: 'xianjie-yinchengquan', realm: '仙界', category: 'canon', kind: 'human', ownerProto: 'w-xianjie-beihan/yinchengquan', ownerName: '陰丞全',
+    anchorRoom: 'w-xianjie-beihan/fuling-sword-square', caveName: '伏凌宗玄煞劍窟', detectLevel: 2520, wardPower: 2700, arrayPower: 2850,
+    guardName: '伏凌玄煞劍傀', guardLevel: 2660,
+    rewards: { treasure: 'xian/sj-x2-staff', pill: 'xian/xianyuan-shi-sui', manual: 'xian/dongyi-kurong-yugjian', gold: 38000 } },
+  { id: 'xianjie-huyan', realm: '仙界', category: 'canon', kind: 'human', ownerProto: 'w-xianjie-beihan/huyan', ownerName: '呼言道人',
+    anchorRoom: 'w-xianjie-beihan/huyan-cave', caveName: '燭龍道呼言仙洞', detectLevel: 2320, wardPower: 2480, arrayPower: 2620,
+    guardName: '燭龍道丹房仙傀', guardLevel: 2450,
+    rewards: { treasure: 'xian/sj-x1-spells', pill: 'xian/wc-pill-jinhun-dan', manual: 'xian/xiaobeidou-yugjian', gold: 34000 } },
+  { id: 'xianjie-gangfeng', realm: '仙界', category: 'canon', kind: 'beast', ownerProto: 'w-xianjie-tianting/gangfeng-beast', ownerName: '九天罡風獸',
     anchorRoom: 'w-xianjie-tianting/nine-heaven-gangfeng-gate', caveName: '罡風太古獸窟', detectLevel: 3650, wardPower: 3880, arrayPower: 4080,
     guardName: '太古罡風獸衛', guardLevel: 3820,
     rewards: { treasure: 'xian/sj-x2-staff', pill: 'xian/xianyuan-shi-sui', manual: 'xian/xiaobeidou-yugjian', gold: 58000 } },
-  { id: 'xianjie-xuansha', realm: '仙界', kind: 'beast', ownerProto: 'w-xianjie-jilin/v126-xuansha-crystal-vein', ownerName: '晶煞巨獸',
+  { id: 'xianjie-qinghudaluo', realm: '仙界', category: 'canon', kind: 'beast', ownerProto: 'w-xianjie-minghan/qinghu-daluo', ownerName: '青狐族大羅',
+    anchorRoom: 'w-xianjie-minghan/minghan-abyss-bottom', caveName: '冥寒深淵青狐仙窟', detectLevel: 3280, wardPower: 3500, arrayPower: 3680,
+    guardName: '青狐幻月仙衛', guardLevel: 3440,
+    rewards: { treasure: 'xian/yingang-liekong-ren', pill: 'xian/wc-pill-susha-dan', manual: 'xian/huanchen-baodian-yugjian', gold: 50000 } },
+  { id: 'xianjie-xuansha', realm: '仙界', category: 'canon', kind: 'beast', ownerProto: 'w-xianjie-jilin/v126-xuansha-crystal-vein', ownerName: '晶煞巨獸',
     anchorRoom: 'w-xianjie-jilin/xuansha-crystal-vein', caveName: '玄煞晶窟獸殿', detectLevel: 2800, wardPower: 2980, arrayPower: 3120,
     guardName: '玄煞晶脈煞衛', guardLevel: 2950,
     rewards: { treasure: 'xian/sj-x1-spells', pill: 'xian/xianyuan-shi-sui', manual: 'xian/dongyi-kurong-yugjian', gold: 42000 } },
+  { id: 'xianjie-tortoise', realm: '仙界', category: 'canon', kind: 'beast', ownerProto: 'w-xianjie-linghuan/qinghu-spring-tortoise', ownerName: '青狐靈泉龜',
+    anchorRoom: 'w-xianjie-linghuan/qinghu-spring-cave', caveName: '靈寰青狐泉底玄洞', detectLevel: 1900, wardPower: 2040, arrayPower: 2150,
+    guardName: '靈泉玄甲龜衛', guardLevel: 2000,
+    rewards: { treasure: 'xian/sj-x1-spells', pill: 'xian/xianyuan-shi-sui', manual: 'xian/dongyi-kurong-yugjian', gold: 28000 } },
+  { id: 'xianjie-orig-jiexiu', realm: '仙界', category: 'original', kind: 'human', ownerProto: 'w-xianjie-tianting/wc-jiexiu-t6', ownerName: '道祖截胡劫修',
+    anchorRoom: 'w-xianjie-tianting/xianyu-no-law-corridor', caveName: '仙獄亡命劫修秘穴', detectLevel: 3980, wardPower: 4220, arrayPower: 4450,
+    guardName: '仙獄禁法血衛', guardLevel: 4180,
+    rewards: { treasure: 'xian/sj-x4-sword', pill: 'xian/wc-pill-jinhun-dan', manual: 'xian/zhenyan-hualun-yugjian', gold: 72000 } },
+  { id: 'xianjie-orig-timesource', realm: '仙界', category: 'original', kind: 'human', ownerProto: 'w-xianjie-tianting/time-source-spirit', ownerName: '時間本源海時靈',
+    anchorRoom: 'w-xianjie-tianting/time-source-sea', caveName: '歲月殘修時光秘府', detectLevel: 3700, wardPower: 3940, arrayPower: 4140,
+    guardName: '歲月流沙古傀', guardLevel: 3880,
+    rewards: { treasure: 'xian/yingang-liekong-ren', pill: 'xian/wc-pill-susha-dan', manual: 'xian/duanshi-liuhuo-yugjian', gold: 62000 } },
+  { id: 'xianjie-orig-gourd', realm: '仙界', category: 'original', kind: 'human', ownerProto: 'w-xianjie-zhongtu/v126-xuantian-gourd-vault', ownerName: '玄天葫蘆秘庫古傀',
+    anchorRoom: 'w-xianjie-zhongtu/xuantian-gourd-vault', caveName: '中土玄天古修藏寶窟', detectLevel: 3020, wardPower: 3220, arrayPower: 3380,
+    guardName: '玄天器靈禁衛', guardLevel: 3180,
+    rewards: { treasure: 'xian/sj-x2-staff', pill: 'xian/xianyuan-shi-sui', manual: 'xian/huanchen-baodian-yugjian', gold: 46000 } },
+  { id: 'xianjie-orig-lunhui', realm: '仙界', category: 'original', kind: 'human', ownerProto: 'w-xianjie-lunhui/lunhui-law-elder', ownerName: '輪迴法則碑林老者',
+    anchorRoom: 'w-xianjie-lunhui/lunhui-law-steles', caveName: '輪迴散仙法則隱窟', detectLevel: 3260, wardPower: 3480, arrayPower: 3650,
+    guardName: '輪迴石碑守靈', guardLevel: 3420,
+    rewards: { treasure: 'xian/sj-x4-sword', pill: 'xian/wc-pill-jinhun-dan', manual: 'xian/zhenyan-hualun-yugjian', gold: 52000 } },
 ]);
 
 // 舊圖形版 16×16 格網洞府的設施造價：舊存檔遷移時退回一半與儲備靈石。
@@ -86691,7 +86875,11 @@ __exports.default = {
     world.caveRooms ||= new Map();
     this.playerCaves = new Map();
     this.canonStates = new Map();
+    this.ruinStates = new Map();
     this._canonInstalled = false;
+    this._ruinsInstalled = false;
+    // 遺跡選址用獨立亂數：開機時不消耗世界亂數，結果可重現。
+    this.ruinRng = makeRng(20261225);
     this._minTicks = 0;
   },
 
@@ -86738,7 +86926,7 @@ __exports.default = {
     if (!room) return { ok: false, reason: '目前位置無效，無法開闢洞府。' };
     if (room.has?.('safe') || room.has?.('city')) return { ok: false, reason: '安全區與城鎮重地靈脈已定，只能在野外開闢洞府。' };
     if (room.has?.('shop') || room.has?.('sect')) return { ok: false, reason: '門派駐地與商家之地不宜開闢洞府，請另尋野外靈地。' };
-    if ([CAVE_ZONE_ID, CANON_CAVE_ZONE_ID, 'w-pocket-space'].includes(room.zone) || room.caveOwner || room.canonCaveId || w.pocketRooms?.has?.(room.id)) {
+    if ([CAVE_ZONE_ID, CANON_CAVE_ZONE_ID, RUIN_CAVE_ZONE_ID, 'w-pocket-space'].includes(room.zone) || room.caveOwner || room.canonCaveId || room.ruinCaveId || w.pocketRooms?.has?.(room.id)) {
       return { ok: false, reason: '不能在洞府或芥子空間內部重複開闢洞府。' };
     }
     if (!w.rooms.has(room.id)) return { ok: false, reason: '此地不是世界地圖上的定點野外，無法開闢洞府。' };
@@ -87203,10 +87391,11 @@ __exports.default = {
   // 侵入者踏入洞府房間：護衛立即主動開戰。
   onEnterRoom(mover, room) {
     const w = this.world;
-    if (!room || !mover || mover.caveGuardOwner || mover.canonGuard || mover.isCompanion || mover.dead) return;
+    if (!room || !mover || mover.caveGuardOwner || mover.canonGuard || mover.ruinGuard || mover.isCompanion || mover.dead) return;
     const isPlayerCave = !!room.caveOwner;
     const isCanonCave = !!room.canonCaveId;
-    if (!isPlayerCave && !isCanonCave) return;
+    const isRuinCave = !!room.ruinCaveId;
+    if (!isPlayerCave && !isCanonCave && !isRuinCave) return;
     if ((mover.wiz || 0) >= 2) return;
     if (isPlayerCave) {
       if (mover.owner?.id === room.caveOwner || mover.ownerPlayer?.id === room.caveOwner || mover.ally?.leader?.id === room.caveOwner) return;
@@ -87216,9 +87405,12 @@ __exports.default = {
     for (const l of room.livings()) {
       if (l === mover || l.isFighting?.() || l.unconscious > 0) continue;
       const isGuard = (isPlayerCave && l.caveGuardOwner === room.caveOwner)
-        || (isCanonCave && (l.canonGuard === room.canonCaveId || l.canonCaveHost === room.canonCaveId));
+        || (isCanonCave && (l.canonGuard === room.canonCaveId || l.canonCaveHost === room.canonCaveId))
+        || (isRuinCave && l.ruinGuard === room.ruinCaveId);
       if (!isGuard) continue;
-      room.broadcast(`{HIR}${l.name}冷喝一聲：「何方宵小竟敢擅闖洞府！」隨即主動撲殺向${mover.name}！{NOR}\n`);
+      room.broadcast(isRuinCave
+        ? `{HIR}${l.name}眼中靈火驟燃，無聲啟動上古殺陣，主動撲殺向${mover.name}！{NOR}\n`
+        : `{HIR}${l.name}冷喝一聲：「何方宵小竟敢擅闖洞府！」隨即主動撲殺向${mover.name}！{NOR}\n`);
       w.d.combat?.startFight?.(l, mover, 'kill');
     }
   },
@@ -87338,8 +87530,9 @@ __exports.default = {
     const w = this.world;
     if (this._canonInstalled) return this.canonStates.size;
     for (const def of CANON_CAVES) {
-      const anchor = w.room(def.anchorRoom);
-      if (!anchor || !w.protos.has(def.ownerProto)) continue;
+      const home = w.room(def.anchorRoom); // 本尊的家（常駐點）
+      const anchor = w.room(def.entranceRoom || def.anchorRoom); // 秘徑掛接的野外格
+      if (!home || !anchor || !w.protos.has(def.ownerProto)) continue;
       const freeDirs = ['up', 'down'].filter((d) => !anchor.exits?.[d] && !anchor.caveExits?.[d]);
       if (!freeDirs.length) continue;
       // 方位依洞府 id 固定（不消耗世界亂數，開機結果可重現）。
@@ -87362,13 +87555,154 @@ __exports.default = {
       w.caveRooms.set(entranceId, gate);
       w.caveRooms.set(innerId, inner);
       anchor.caveExits = { ...(anchor.caveExits || {}), [dir]: entranceId };
-      const st = { def, dir, anchorRoomId: anchor.id, entranceId, innerId, inCave: false, guardNpc: null, guardRespawnAt: 0, lastLootByPlayer: new Map() };
+      const st = { def, dir, anchorRoomId: home.id, entranceAnchorId: anchor.id, entranceId, innerId, inCave: false, guardNpc: null, guardRespawnAt: 0, lastLootByPlayer: new Map() };
       this.canonStates.set(def.id, st);
       this.spawnCanonGuard(st);
     }
     // 開機時本尊一律在常駐點；之後每 CANON_ROTATE_MIN 分鐘才擲 1/5 坐鎮洞府。
     this._canonInstalled = true;
+    this.installRuinCaves();
     return this.canonStates.size;
+  },
+
+  // ---------- 三界無主古修遺跡（野外隨機輪換） ----------
+  // 候選野外格：對應位面、在世界地圖上、非安全／城鎮、上或下方向空著（含其他洞府秘徑）、沒有人物常駐。
+  ruinCandidates(zonePrefix, exclude = new Set()) {
+    const w = this.world;
+    const out = [];
+    for (const r of w.rooms.values()) {
+      if (!r.zone?.startsWith(zonePrefix) || exclude.has(r.id)) continue;
+      if (r.has?.('safe') || r.has?.('city') || w.noviceRooms?.has?.(r.id)) continue;
+      if (Object.keys(r.caveExits || {}).length) continue; // 已有其他洞府秘徑的野外格不再疊遺跡
+      const freeDirs = ['up', 'down'].filter((d) => !r.exits?.[d] && !r.caveExits?.[d]);
+      if (!freeDirs.length) continue;
+      const charNpc = (r.spawns || []).some((sp) => {
+        if (sp.kind && sp.kind !== 'npc') return false;
+        const pr = w.protos.get(sp.id);
+        return pr && pr.kind === 'npc' && !isNonCharacterNpc(pr);
+      });
+      if (charNpc) continue;
+      out.push({ room: r, freeDirs });
+    }
+    return out;
+  },
+
+  pickRuinSite(zonePrefix, exclude) {
+    const pool = this.ruinCandidates(zonePrefix, exclude);
+    if (!pool.length) return null;
+    const pick = this.ruinRng.pick(pool);
+    return { room: pick.room, dir: this.ruinRng.pick(pick.freeDirs) };
+  },
+
+  attachRuin(st, anchor, dir) {
+    const w = this.world;
+    const gate = w.caveRooms.get(st.entranceId);
+    for (const d of ['up', 'down']) if (gate.exits[d]) delete gate.exits[d];
+    gate.exits[OPPOSITE_VERT[dir]] = anchor.id;
+    gate.anchorZone = anchor.zone;
+    const inner = w.caveRooms.get(st.innerId);
+    if (inner) inner.anchorZone = anchor.zone;
+    anchor.caveExits = { ...(anchor.caveExits || {}), [dir]: st.entranceId };
+    Object.assign(st, { anchorRoomId: anchor.id, dir, looted: false });
+    this.spawnRuinGuard(st);
+  },
+
+  detachRuin(st) {
+    const old = this.world.room(st.anchorRoomId);
+    if (old?.caveExits?.[st.dir] === st.entranceId) delete old.caveExits[st.dir];
+  },
+
+  installRuinCaves() {
+    const w = this.world;
+    if (this._ruinsInstalled) return this.ruinStates.size;
+    const used = new Set();
+    for (const def of ANCIENT_RUIN_CAVES) {
+      const site = this.pickRuinSite(def.zonePrefix, used);
+      if (!site) continue;
+      used.add(site.room.id);
+      const entranceId = `${RUIN_CAVE_ZONE_ID}/${def.id}-gate`;
+      const innerId = `${RUIN_CAVE_ZONE_ID}/${def.id}-inner`;
+      const gate = new Room(w, {
+        id: entranceId, zone: RUIN_CAVE_ZONE_ID, name: `${def.name}・殘破玄關`, flags: ['indoor', 'ruin_cave'],
+        exits: { north: innerId }, spawns: [],
+        desc: `塵封萬載的無主古修遺跡【${def.name}】玄關，石壁刻滿斑駁禁紋，上古殘傀正於暗影中靜立守候。`,
+      });
+      Object.assign(gate, { ruinCaveId: def.id, caveEntrance: true, detectLevel: def.detectLevel, wardPower: def.wardPower, arrayPower: def.arrayPower });
+      const inner = new Room(w, {
+        id: innerId, zone: RUIN_CAVE_ZONE_ID, name: `${def.name}・坐化藏寶室`, flags: ['indoor', 'ruin_cave'],
+        exits: { south: entranceId }, spawns: [],
+        desc: '古修坐化遺蛻與藏寶玉案所在之密室，殘留的古陣靈光護持著法寶、丹藥與失傳玉簡（清除玄關殘傀後可輸入 cave loot 開啟）。',
+      });
+      Object.assign(inner, { ruinCaveId: def.id, ruinInner: true });
+      w.caveRooms.set(entranceId, gate);
+      w.caveRooms.set(innerId, inner);
+      const st = { def, entranceId, innerId, anchorRoomId: null, dir: null, looted: false, guardNpc: null };
+      this.ruinStates.set(def.id, st);
+      this.attachRuin(st, site.room, site.dir);
+    }
+    this._ruinsInstalled = true;
+    return this.ruinStates.size;
+  },
+
+  spawnRuinGuard(st) {
+    const w = this.world;
+    const gate = w.caveRooms.get(st.entranceId);
+    if (!gate) return null;
+    if (st.guardNpc?.env && !st.guardNpc.dead) {
+      if (st.guardNpc.isFighting?.()) return st.guardNpc;
+      w.removeLiving(st.guardNpc);
+    }
+    const def = st.def;
+    const guard = new Npc(w, {
+      id: null, name: def.guardName, ids: [def.guardName, 'guard', '殘傀', '守衛'], title: '古修遺陣殘傀',
+      level: def.guardLevel, hp: Math.max(3500, def.guardLevel * 38), gender: 'none', flags: ['nosave', 'ruin_guard', 'machine'],
+      desc: `鎮守無主古修遺跡【${def.name}】的上古機關殘傀，見生人闖入即刻啟動殺伐程序。`,
+    });
+    guard.ruinGuard = def.id;
+    guard.home = st.entranceId;
+    w.livings.add(guard);
+    guard.moveTo(gate);
+    st.guardNpc = guard;
+    return guard;
+  },
+
+  // 野外隨機輪換：洞內有玩家的那一座本輪不搬；搬遷後遺寶與殘傀重置。
+  rotateRuinCaves() {
+    const w = this.world;
+    const used = new Set([...this.ruinStates.values()].map((st) => st.anchorRoomId));
+    let moved = 0;
+    for (const st of this.ruinStates.values()) {
+      const rooms = [w.caveRooms.get(st.entranceId), w.caveRooms.get(st.innerId)];
+      if (rooms.some((r) => r?.livings().some((l) => l.isPlayer))) continue;
+      const site = this.pickRuinSite(st.def.zonePrefix, used);
+      if (!site) continue;
+      this.detachRuin(st);
+      used.delete(st.anchorRoomId);
+      used.add(site.room.id);
+      this.attachRuin(st, site.room, site.dir);
+      moved++;
+    }
+    return moved;
+  },
+
+  lootRuin(p, room) {
+    const w = this.world;
+    const st = this.ruinStates.get(room.ruinCaveId);
+    if (!st) return { ok: false, msg: '此古修遺跡寶陣已失效。' };
+    if (st.guardNpc?.env && !st.guardNpc.dead && st.guardNpc.hp > 0) return { ok: false, msg: `玄關的【${st.def.guardName}】尚未清除，殘陣靈光仍緊鎖藏寶玉案！` };
+    if (st.looted) return { ok: false, msg: '這座古修遺跡的遺寶已被搜刮一空，須待靈脈移轉後到野外另尋新遺跡。' };
+    st.looted = true;
+    const got = [];
+    for (const pid of [st.def.rewards.treasure, st.def.rewards.pill, st.def.rewards.manual]) {
+      if (!pid || !w.protos.has(pid)) continue;
+      const it = w.clone(pid);
+      it.moveTo(p);
+      got.push(it.name);
+    }
+    const gold = st.def.rewards.gold || 4000;
+    p.gold = (p.gold || 0) + gold;
+    w.d.ui?.push?.(p, 'inv');
+    return { ok: true, items: got, gold, msg: `{HIY}【開啟古修遺跡・${st.def.name}】石匣應聲而開！你獲得古修遺寶：${got.join('、')}，以及 ${gold} 靈石！{NOR}` };
   },
 
   spawnCanonGuard(st) {
@@ -87428,7 +87762,8 @@ __exports.default = {
   lootCanonCave(p) {
     const w = this.world;
     const room = p.room();
-    if (!room?.canonInner || !room.canonCaveId) return { ok: false, msg: '你必須身處原著人物或妖獸洞府的【藏寶密室】才能開啟寶陣。' };
+    if (room?.ruinInner && room.ruinCaveId) return this.lootRuin(p, room);
+    if (!room?.canonInner || !room.canonCaveId) return { ok: false, msg: '你必須身處原著／奇人洞府的【藏寶密室】或古修遺跡的【坐化藏寶室】才能開啟寶陣。' };
     const st = this.canonStates.get(room.canonCaveId);
     if (!st) return { ok: false, msg: '此洞府寶陣已失效。' };
     if (room.livings().some((l) => l.protoId === st.def.ownerProto && !l.dead && l.hp > 0)) {
@@ -87487,6 +87822,7 @@ __exports.default = {
     const w = this.world;
     this._minTicks = (this._minTicks || 0) + 1;
     if (this._canonInstalled && this._minTicks % CANON_ROTATE_MIN === 0) this.rotateCanonPresence();
+    if (this._ruinsInstalled && this._minTicks % RUIN_ROTATE_MIN === 0) this.rotateRuinCaves();
     if (this._minTicks % GUARD_RESPAWN_MIN === 0) {
       for (const st of this.canonStates.values()) if (!this.canonGuardAlive(st)) this.spawnCanonGuard(st);
       for (const p of w.players.values()) if (p.cave?.established) this.syncPlayerGuards(p);
@@ -87497,6 +87833,8 @@ __exports.default = {
 Object.defineProperty(__exports, "CAVE_ZONE_ID", { enumerable: true, get: () => CAVE_ZONE_ID });
 Object.defineProperty(__exports, "CANON_CAVE_ZONE_ID", { enumerable: true, get: () => CANON_CAVE_ZONE_ID });
 Object.defineProperty(__exports, "CANON_CAVE_CHANCE", { enumerable: true, get: () => CANON_CAVE_CHANCE });
+Object.defineProperty(__exports, "RUIN_CAVE_ZONE_ID", { enumerable: true, get: () => RUIN_CAVE_ZONE_ID });
+Object.defineProperty(__exports, "ANCIENT_RUIN_CAVES", { enumerable: true, get: () => ANCIENT_RUIN_CAVES });
 Object.defineProperty(__exports, "CAVE_OPEN_LEVEL", { enumerable: true, get: () => CAVE_OPEN_LEVEL });
 Object.defineProperty(__exports, "CAVE_TIERS", { enumerable: true, get: () => CAVE_TIERS });
 Object.defineProperty(__exports, "CAVE_ROOM_KEYS", { enumerable: true, get: () => CAVE_ROOM_KEYS });
@@ -87518,7 +87856,8 @@ function statusText(me, w) {
       + `開闢門檻：築基初期 L${CAVE_OPEN_LEVEL}+；於非安全區、非城鎮／門派／人物常駐地的野外（可有妖獸、靈脈石碑等非人物）輸入：\n`
       + '  cave open [洞府名]  — 隨機於此地「上／下」方向掛接洞府：人界一階 4 房、靈界二階 7 房、仙界三階 10 房\n'
       + `  費用：一階 ${CAVE_TIERS[1].cost}、二階 +${CAVE_TIERS[2].cost}、三階 +${CAVE_TIERS[3].cost} 靈石\n`
-      + '  cave npcs           — 三界 12 座原著人物／妖獸專屬洞府情報\n';
+      + '  cave npcs           — 三界 47 座原著人物／奇人／妖獸洞府情報（cave npcs 人界|原著…篩選）\n'
+      + '  cave ruins          — 9 座野外輪換的無主古修遺跡傳聞\n';
   }
   const def = D.calcDefense(me);
   const info = CAVE_TIERS[c.tier] || CAVE_TIERS[1];
@@ -87531,14 +87870,14 @@ function statusText(me, w) {
     + `洞府倉庫：${c.storehouse.items.length} 件戰利品、${c.storehouse.gold} 靈石（cave claim 領取）｜已斬侵入者 ${c.stats.intrudersSlain || 0}\n`
     + `賓客名單：${c.whitelist.length ? c.whitelist.join('、') : '無'}\n`
     + `駐守護衛：\n${guards}\n`
-    + '指令：cave return｜cave upgrade｜cave fortify ward|array｜cave guard partner|puppet <名> [房]｜cave unguard <名>｜cave vault｜cave claim｜cave invite|ban <人>｜cave relocate｜cave raid｜cave npcs\n';
+    + '指令：cave return｜cave upgrade｜cave fortify ward|array｜cave guard partner|puppet <名> [房]｜cave unguard <名>｜cave vault｜cave claim｜cave invite|ban <人>｜cave relocate｜cave raid｜cave npcs｜cave ruins\n';
 }
 
 __exports.default = [
   {
     name: 'cave', aliases: ['dongfu', '洞府'], free: true,
-    usage: 'cave [open [名]|return|upgrade|fortify ward|array|guard partner|puppet <名> [房]|unguard <名>|vault|claim|invite <人>|ban <人>|relocate|raid|npcs|loot]',
-    help: '野外定點大洞府：築基 L230 起於野外 cave open 開闢（隨機掛接上／下方向；人界 4 房、靈界 7 房、仙界 10 房）。入口對等級不足的外人隱匿，闖入須破護洞禁制與護府大陣，護衛見侵入者主動開戰，伏誅者戰利品自動入洞府倉庫（cave claim）。cave return 玉簡歸洞、cave guard 調派後備道侶或已部署傀儡守洞、cave fortify 強化禁制大陣、cave relocate 遷洞、cave raid 演練散修闖洞；洞內打坐、渡劫有加成。cave npcs 查看三界 12 座原著人物／妖獸洞府，擊敗守衛與坐鎮本尊後於藏寶密室 cave loot。',
+    usage: 'cave [open [名]|return|upgrade|fortify ward|array|guard partner|puppet <名> [房]|unguard <名>|vault|claim|invite <人>|ban <人>|relocate|raid|npcs [人界|靈界|仙界|原著|非原著]|ruins [人界|靈界|仙界]|loot]',
+    help: '野外定點大洞府：築基 L230 起於野外 cave open 開闢（隨機掛接上／下方向；人界 4 房、靈界 7 房、仙界 10 房）。入口對等級不足的外人隱匿，闖入須破護洞禁制與護府大陣，護衛見侵入者主動開戰，伏誅者戰利品自動入洞府倉庫（cave claim）。cave return 玉簡歸洞、cave guard 調派後備道侶或已部署傀儡守洞、cave fortify 強化禁制大陣、cave relocate 遷洞、cave raid 演練散修闖洞；洞內打坐、渡劫有加成。cave npcs 查看三界 47 座原著人物、奇人與妖獸洞府（可依位面／原著篩選），擊敗守衛與坐鎮本尊後於藏寶密室 cave loot；cave ruins 打探 9 座在野外輪換的無主古修遺跡。',
     fn(me, arg, w) {
       const D = w.d.cave;
       if (!D) return me.tell('洞府系統尚未啟用。\n');
@@ -87570,13 +87909,33 @@ __exports.default = [
       if (['claim', '領取'].includes(sub)) return say(D.claimVault(me));
       if (['raid', 'drill', '演練'].includes(sub)) return say(D.simulateRaid(me));
       if (['loot', '奪寶'].includes(sub)) return say(D.lootCanonCave(me));
-      if (['npcs', 'canon', '原著'].includes(sub)) {
-        const lines = [...D.canonStates.values()].map((st) => {
+      if (['npcs', 'canon', '原著洞府'].includes(sub)) {
+        const f = parts[1] || '';
+        const realm = { 人界: '人界', 靈界: '靈界', 仙界: '仙界', renjie: '人界', lingjie: '靈界', xianjie: '仙界' }[f] || null;
+        const cat = { 原著: 'canon', canon: 'canon', 非原著: 'original', 奇人: 'original', original: 'original' }[f] || null;
+        const lines = [...D.canonStates.values()]
+          .filter((st) => (!realm || st.def.realm === realm) && (!cat || st.def.category === cat))
+          .map((st) => {
+            const entrance = w.room(st.entranceAnchorId || st.anchorRoomId);
+            const where = st.inCave ? '{HIR}【坐鎮洞府】{NOR}' : '{HIG}【駐守常駐點】{NOR}';
+            const tag = st.def.category === 'original' ? '奇人異獸' : '原著';
+            return `  [${st.def.realm}・${tag}・${st.def.kind === 'beast' ? '妖獸' : '修士'}] ${st.def.ownerName}——${st.def.caveName}（入口：${entrance?.name || st.entranceAnchorId}・${DIR_NAMES[st.dir] || st.dir}｜需 L${st.def.detectLevel}）${where}`;
+          });
+        return me.tell(`{HIC}◎ 三界專屬洞府總覽（${lines.length} 座｜每 10 分鐘 1/5 機率坐鎮洞府，與常駐點嚴格互斥；cave npcs 人界|靈界|仙界|原著|非原著 篩選）◎{NOR}\n${lines.join('\n') || '  （無符合條件的洞府）'}\n`);
+      }
+      if (['ruins', 'ruin', '遺跡'].includes(sub)) {
+        const f = parts[1] || '';
+        const realm = { 人界: '人界', 靈界: '靈界', 仙界: '仙界', renjie: '人界', lingjie: '靈界', xianjie: '仙界' }[f] || null;
+        const lines = [...D.ruinStates.values()].filter((st) => !realm || st.def.realm === realm).map((st) => {
           const anchor = w.room(st.anchorRoomId);
-          const where = st.inCave ? '{HIR}【坐鎮洞府】{NOR}' : '{HIG}【駐守常駐點】{NOR}';
-          return `  [${st.def.realm}・${st.def.kind === 'beast' ? '妖獸' : '修士'}] ${st.def.ownerName}——${st.def.caveName}（入口：${anchor?.name || st.anchorRoomId}・${DIR_NAMES[st.dir] || st.dir}｜需 L${st.def.detectLevel}）${where}`;
+          const region = w.d.ui?.worldOf?.(anchor?.zone) || w.zones.get(anchor?.zone)?.name || '未知野外';
+          const status = st.looted ? '{WHT}【已搜刮・待輪換】{NOR}' : '{HIY}【遺寶尚存】{NOR}';
+          const where = (me.wiz || 0) >= 2
+            ? `（${anchor?.name}・${DIR_NAMES[st.dir] || st.dir}）`
+            : `（傳聞現身於【${region}】一帶野外，需 L${st.def.detectLevel} 方可察覺上下隱匿洞口）`;
+          return `  [${st.def.realm}] ${st.def.name} ${where} ${status}`;
         });
-        return me.tell(`{HIC}◎ 三界原著人物／妖獸專屬洞府（每 10 分鐘 1/5 機率坐鎮洞府，與常駐點嚴格互斥）◎{NOR}\n${lines.join('\n') || '  （尚未載入）'}\n`);
+        return me.tell(`{HIC}◎ 三界無主古修遺跡傳聞（${lines.length} 座｜每 20 分鐘於野外移轉，不綁定現世 NPC）◎{NOR}\n${lines.join('\n') || '  （暫無遺跡傳聞）'}\n`);
       }
       return me.tell(`未知的 cave 子指令。\n${statusText(me, w)}`);
     },

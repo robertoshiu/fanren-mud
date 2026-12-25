@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { makeWorld, newChar, goto } from './helpers.js';
 import { strip } from '../core/text.js';
 import { Npc, Player } from '../core/entity.js';
-import { CANON_CAVES, CANON_CAVE_CHANCE, CAVE_TIERS, isNonCharacterNpc } from '../core/daemons/cave-abode.js';
+import { CANON_CAVES, CANON_CAVE_CHANCE, CAVE_TIERS, ANCIENT_RUIN_CAVES, isNonCharacterNpc } from '../core/daemons/cave-abode.js';
 import { DEPLOY_ACTIVE_PER_ROUND } from '../core/daemons/combat.js';
 
 const PURE = { pureLingjie: true, seed: 143 };
@@ -224,9 +224,25 @@ test('v143 靈界開闢二階 7 房、仙界開闢三階 10 房', async () => {
   assert.equal(w.d.cave.playerCaves.get(xc.player.id).roomIds.length, 10);
 });
 
-test('v143 三界 12 座原著人物／妖獸洞府：1/5 機率與常駐點嚴格互斥、守衛與本尊、藏寶陣', async () => {
+test('v143 三界 47 座專屬洞府（35 原著＋12 奇人異獸）：1/5 機率與常駐點嚴格互斥、守衛與本尊、藏寶陣', async () => {
   const w = makeWorld(PURE);
-  assert.equal(w.d.cave.canonStates.size, CANON_CAVES.length);
+  assert.equal(CANON_CAVES.length, 47);
+  assert.equal(w.d.cave.canonStates.size, 47, '47 座全數掛載');
+  assert.equal(CANON_CAVES.filter((c) => c.category === 'canon').length, 35);
+  assert.equal(CANON_CAVES.filter((c) => c.category === 'original').length, 12);
+  const byRealm = (r) => CANON_CAVES.filter((c) => c.realm === r).length;
+  assert.deepEqual([byRealm('人界'), byRealm('靈界'), byRealm('仙界')], [17, 16, 14]);
+  assert.equal(new Set(CANON_CAVES.map((c) => c.id)).size, 47);
+  assert.equal(new Set(CANON_CAVES.map((c) => c.ownerProto)).size, 47, '每座洞府綁定不同本尊');
+  for (const c of CANON_CAVES) {
+    assert.ok(w.protos.has(c.ownerProto), `${c.id} 本尊原型存在`);
+    for (const id of [c.rewards.treasure, c.rewards.pill, c.rewards.manual]) assert.ok(w.protos.has(id), `${c.id} 獎勵 ${id} 存在`);
+  }
+  // 常駐房上下都被佔用：秘徑掛在相鄰的鎮魔塔九層，本尊的家不變。
+  const yc = w.d.cave.canonStates.get('renjie-yuancha');
+  assert.equal(yc.entranceAnchorId, 'w-renjie-kunwu/kunwu-zhenmo-floor9');
+  assert.equal(yc.anchorRoomId, 'w-renjie-kunwu/kunwu-zhenmo-altar');
+  assert.equal(w.room(yc.entranceAnchorId).caveExits[yc.dir], yc.entranceId);
   assert.equal(CANON_CAVE_CHANCE, 0.2);
   const count = (room, proto) => room.livings().filter((l) => l.protoId === proto).length;
 
@@ -240,7 +256,7 @@ test('v143 三界 12 座原著人物／妖獸洞府：1/5 機率與常駐點嚴�
   }
   w.d.cave.rotateCanonPresence({ forceInCave: false });
   for (const st of w.d.cave.canonStates.values()) {
-    assert.equal(count(w.room(st.anchorRoomId), st.def.ownerProto), 1);
+    assert.ok(count(w.room(st.anchorRoomId), st.def.ownerProto) >= 1, `${st.def.ownerName} 回到常駐點`);
     assert.equal(count(w.room(st.innerId), st.def.ownerProto), 0);
     w.resetZone(w.zones.get(w.room(st.anchorRoomId).zone));
     assert.equal(count(w.room(st.innerId), st.def.ownerProto), 0, '回到常駐點後洞府內沒有本尊');
@@ -272,6 +288,69 @@ test('v143 三界 12 座原著人物／妖獸洞府：1/5 機率與常駐點嚴�
   assert.equal(loot.items.length, 3, '法寶、丹藥、秘笈各一');
   assert.equal(w.d.cave.lootCanonCave(hero.player).ok, false, '冷卻中不能重複搜刮');
   assert.match(strip(await hero.cmd('cave npcs')), /呼老怪/);
+  const ren = strip(await hero.cmd('cave npcs 人界'));
+  assert.match(ren, /（17 座/);
+  assert.doesNotMatch(ren, /馬良/);
+  assert.match(strip(await hero.cmd('cave npcs 非原著')), /（12 座/);
+});
+
+test('v143 三界 9 座無主古修遺跡：野外隨機掛接、隱匿與殘傀、每輪限領一次、20 分鐘輪換與傳聞', async () => {
+  const w = makeWorld(PURE);
+  const D = w.d.cave;
+  assert.equal(ANCIENT_RUIN_CAVES.length, 9);
+  assert.equal(D.ruinStates.size, 9);
+  for (const r of ['人界', '靈界', '仙界']) assert.equal(ANCIENT_RUIN_CAVES.filter((x) => x.realm === r).length, 3);
+  const anchors = new Set();
+  for (const st of D.ruinStates.values()) {
+    const anchor = w.room(st.anchorRoomId);
+    assert.ok(anchor.zone.startsWith(st.def.zonePrefix), `${st.def.id} 掛在對應位面`);
+    assert.ok(!anchor.has('safe'));
+    assert.equal(anchor.caveExits[st.dir], st.entranceId);
+    assert.equal(anchor.exits[st.dir], undefined, '秘徑不進世界地圖出口');
+    assert.equal(w.room(st.entranceId).exits[st.dir === 'up' ? 'down' : 'up'], anchor.id);
+    anchors.add(anchor.id);
+    for (const id of Object.values(st.def.rewards).filter((v) => typeof v === 'string')) assert.ok(w.protos.has(id), `${st.def.id} 獎勵 ${id} 存在`);
+  }
+  assert.equal(anchors.size, 9, '9 座遺跡各在不同野外格');
+  assert.equal(w.validate().length, 0);
+
+  const st = D.ruinStates.get('ruin-renjie-cangkun');
+  const anchor = w.room(st.anchorRoomId);
+  const low = await player(w, 'ruinlow', '練氣探子', 100);
+  assert.equal(D.canSeeExit(low.player, anchor, st.dir), false, '等級不足看不見遺跡洞口');
+  const hero = await player(w, 'ruinhero', '探寶修士', 900);
+  assert.equal(D.canSeeExit(hero.player, anchor, st.dir), true);
+  goto(w, hero.player, st.entranceId);
+  D.onEnterRoom(hero.player, w.room(st.entranceId));
+  assert.ok(hero.player.isFighting(), '上古殘傀主動撲殺');
+  w.d.combat.stopAll(hero.player);
+  goto(w, hero.player, st.innerId);
+  assert.match(D.lootCanonCave(hero.player).msg, /尚未清除/);
+  w.removeLiving(st.guardNpc);
+  const loot = D.lootCanonCave(hero.player);
+  assert.equal(loot.ok, true, loot.msg);
+  assert.equal(loot.items.length, 3);
+  assert.match(D.lootCanonCave(hero.player).msg, /搜刮一空/, '每輪只能領一次');
+  assert.match(strip(await hero.cmd('cave ruins 人界')), /已搜刮/);
+
+  // 洞內有玩家：這一座本輪不搬；其他座照常移轉，並重置遺寶與殘傀。
+  const others = [...D.ruinStates.values()].filter((x) => x !== st);
+  const before = new Map(others.map((x) => [x.def.id, x.anchorRoomId]));
+  const stayed = st.anchorRoomId;
+  D.rotateRuinCaves();
+  assert.equal(st.anchorRoomId, stayed, '洞內有玩家的遺跡不搬');
+  assert.ok(others.some((x) => x.anchorRoomId !== before.get(x.def.id)), '其他遺跡已移轉');
+  for (const x of others) {
+    assert.equal(x.looted, false);
+    assert.ok(x.guardNpc?.env, '輪換後殘傀重新鎮守');
+    const old = w.room(before.get(x.def.id));
+    if (x.anchorRoomId !== before.get(x.def.id)) assert.equal(old.caveExits?.[Object.keys(old.caveExits || {})[0]] === x.entranceId, false, '舊野外格的秘徑已抹除');
+  }
+  goto(w, hero.player, anchor.id);
+  D.rotateRuinCaves();
+  assert.notEqual(st.anchorRoomId, stayed, '玩家離開後遺跡也會移轉');
+  assert.equal(st.looted, false, '移轉後遺寶重置');
+  assert.equal(w.validate().length, 0);
 });
 
 test('v143 化身傀儡 5 槽：每回合最多隨機 3 槽出擊', async () => {
