@@ -508,9 +508,7 @@
         btn.type = 'button';
         btn.className = `companion-btn ${cp.kind === 'partner' ? 'is-partner' : 'is-puppet'}`;
         btn.dataset.cmd = cp.cmd || `look ${cp.id}`;
-        btn.textContent = cp.kind === 'puppet'
-          ? `${cp.label} [HP ${cp.pct}%]`
-          : `${cp.label} [L${cp.level}]`;
+        btn.textContent = cp.title ? `【${cp.title}】${cp.label}` : cp.label;
         btn.title = `點擊查看${cp.name}詳情與裝備`;
         btn.addEventListener('click', () => {
           send(btn.dataset.cmd);

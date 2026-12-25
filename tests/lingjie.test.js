@@ -408,9 +408,9 @@ test('本傳 HMAC 飛昇玉簡匯入：全額繼承資產、下界武道真意 +
   assert.deepEqual([...p.fanren.fabao.wheel], ['虛天鼎', '風雷翅', '乾藍冰焰']);
   assert.ok(p.fanren.fabao.owned.includes('yuanci-shenshan'));
   assert.ok(p.fanren.fabao.owned.includes('ganlan-bingyan'));
-  assert.deepEqual(p.fanren.slots.map((s) => s?.unit), ['tiansha-moshi', 'wuzi-tongxinmo', 'yinguang-kuilei']);
+  assert.deepEqual(p.fanren.slots.map((s) => s?.unit), ['tiansha-moshi', 'wuzi-tongxinmo', 'yinguang-kuilei', undefined, undefined]);
   assert.deepEqual(p.fanren.slots.map((s) => s?.hp), p.fanren.slots.map((s) => s?.maxHp));
-  assert.deepEqual(p.fanren.slots.map((s) => s?.hp), [16518, 16158, 16968]);
+  assert.deepEqual(p.fanren.slots.map((s) => s?.hp), [16518, 16158, 16968, undefined, undefined]);
   assert.equal(p.fanren.pets.active, '啼魂獸');
   assert.ok(p.fanren.pets.sea.includes('大衍神君神念碎片'));
   assert.ok(p.fanren.pets.sea.includes('銀月（靈界完全體）'), '銀月分魂覺醒靈界完全體');

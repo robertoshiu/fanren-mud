@@ -2480,6 +2480,8 @@ const levelingCmds = __require("core/commands/leveling.js").default;
 const lingjieCmds = __require("core/commands/lingjie.js").default;
 const bodyCmds = __require("core/commands/body.js").default;
 const sectCmds = __require("core/commands/sect.js").default;
+const cave = __require("core/daemons/cave-abode.js").default;
+const caveCmds = __require("core/commands/cave.js").default;
 
 // 共享指令檔仍含舊世界指令（供 fanren-mud 共用核心使用）；純靈界入口在註冊時整批排除，
 // 讓 fatima／attend／board／nation 等不存在、也無法從純靈界介面呼叫。
@@ -2522,11 +2524,11 @@ function createWorld(opts = {}) {
   w.state.lingchao ??= null;
   if (w.config.lingchaoEveryMin == null) w.config.lingchaoEveryMin = 60;
   if (w.config.lingchaoLastMin == null) w.config.lingchaoLastMin = 10;
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, where, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap, view, pocket, escort: sanjieEscortDaemon, track: sanjieTrackDaemon };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, where, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap, view, pocket, cave, escort: sanjieEscortDaemon, track: sanjieTrackDaemon };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   attachGearHooks(w);
   attachUatHooks(w);
-  const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds, sanjieErrandCommands, avatarCmds, pocketCmds];
+  const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds, sanjieErrandCommands, avatarCmds, pocketCmds, caveCmds];
   for (const list of commandLists) {
     const safe = list.filter((c) => !PURE_BLOCKED_CMDS.has(c.name))
       .map((c) => ({ ...c, aliases: (c.aliases || []).filter((a) => !PURE_BLOCKED_ALIASES.has(a)) }));
@@ -2568,6 +2570,8 @@ function createWorld(opts = {}) {
   normalizeNpcDialogue(w);
   applySanjieProse(w); applyNpcProse(w);
   applyMoveNames(w);
+  // 三界 12 座原著人物／妖獸專屬洞府：掛接於常駐點的上／下方向（需在所有房間與 NPC 原型就緒後）。
+  w.d.cave?.installCanonCaves?.();
   return w;
 }
 
@@ -2683,6 +2687,7 @@ class World {
     this.zones = new Map();
     this.rooms = new Map();
     this.pocketRooms = new Map();
+    this.caveRooms = new Map(); // 動態掛接的洞府房間（玩家定點洞府、原著人物洞府）
     this.roomAliases = new Map();
     this.livings = new Set();
     this.players = new Map();
@@ -2787,7 +2792,7 @@ class World {
     const problems = [];
     const pure = this.pureLingjie === true;
     for (const room of this.rooms.values()) {
-      for (const [dir, to] of Object.entries(room.exits)) if (!this.rooms.has(to)) problems.push(`${room.id} 出口 ${dir} → ${to} 不存在`);
+      for (const [dir, to] of Object.entries(room.exits)) if (!this.rooms.has(to) && !this.caveRooms.has(to)) problems.push(`${room.id} 出口 ${dir} → ${to} 不存在`);
       for (const s of room.spawns) if (!this.protos.has(s.id)) problems.push(`${room.id} spawn ${s.id} 不存在`);
     }
     const skills = this.content.skills || {};
@@ -2928,7 +2933,7 @@ class World {
   }
 
   room(id) {
-    return this.rooms.get(id) || this.rooms.get(this.roomAliases.get(id)) || this.pocketRooms?.get(id) || null;
+    return this.rooms.get(id) || this.rooms.get(this.roomAliases.get(id)) || this.pocketRooms?.get(id) || this.caveRooms?.get(id) || null;
   }
 
   // 移除一個活物（死亡、下線）
@@ -3022,6 +3027,7 @@ class World {
   minute() {
     this.safe(() => this.d.life.minute());
     this.safe(() => this.d.nature.minute());
+    this.safe(() => this.d.cave?.minute?.());
     if (this.zones.has('sim')) this.safe(() => this.d.sim?.minute());
     const m = this.pulses / PULSES_PER_MIN;
     if (m % this.config.autosaveMin === 0) this.safe(() => this.saveAll());
@@ -3087,6 +3093,7 @@ class World {
         if (!this.protos.has(s.id)) continue;
         if (s.kind === 'npc') {
           if (this.isAvatarDeployed(s.id)) continue;
+          if (this.d?.cave?.isCanonInCave?.(s.id)) continue; // 原著人物正坐鎮專屬洞府：常駐點不重生
           let n = 0;
           for (const l of this.livings) if (l.protoId === s.id && l.home === room.id && l.env) n++;
           const max = s.max + this.extraSpawn(s.id, zone);
@@ -3938,7 +3945,7 @@ class Player extends Living {
       spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
       recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, fanren: this.fanren || null, advClass: this.advClass, tower: this.tower,
       partner: this.partner || null, quhun: this.quhun || null, renjiePets: this.renjiePets || null,
-      pocket: this.pocket || null,
+      pocket: this.pocket || null, cave: this.cave || null,
       pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
       cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
@@ -3960,7 +3967,7 @@ class Player extends Living {
     const p = new Player(world, data);
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
       'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted',
-      'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket'];
+      'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket', 'cave'];
     for (const k of [...copy, ...(world.saveFields || [])]) if (data[k] !== undefined) p[k] = data[k];
     // 押鏢進度（原本沒進存檔，重新整理就消失）。
     for (const k of ['escort', 'escortCooldown', 'escortDone']) if (data[k]) p[k] = data[k];
@@ -27895,7 +27902,7 @@ lingjie｜realm｜realm aura｜score｜quest｜help〈主題〉｜guide〈主題
 bai〈師尊〉｜skills〈師尊〉｜learn｜enable｜quest cancel〈門派名〉
 blood list｜blood absorb〈真靈〉｜transform〈真靈〉｜transform off
 wash｜wash purify｜wash awaken〈wind|thunder|ice|dark〉
-deploy 1|2|3〈傀儡〉｜pet active〈靈獸〉｜pet sea〈靈獸〉｜spirit bind〈1|2〉〈靈獸〉
+deploy 1–5〈傀儡〉｜pet active〈靈獸〉｜pet sea〈靈獸〉｜spirit bind〈1|2〉〈靈獸〉
 fabao｜fabao equip〈法寶〉｜fabao natal〈法寶〉｜nirvana learn
 travel〈靈界地標〉｜look｜kill｜dazuo｜rest｜save｜quit`;
   return { ...LINGJIE_HELP_TOPICS, index, family, commands };
@@ -31362,7 +31369,7 @@ const lingjieDaemon = {
       `   鎮魔鎖 ${mark(a.zhenmo || this._abyssInvHas(p, 'zhenmo-suo'))}｜混沌二氣 ${mark(a.huntun || this._abyssInvHas(p, 'huntun-erqi'))}｜紫言鼎 ${mark(a.ziyan || this._abyssInvHas(p, 'ziyan-ding'))}｜木生珠 ${mark(a.musheng)}（${a.mushengUsed ? '已觸發' : '待觸發'}）`,
       `   元罡罩 ${mark(a.yuangang)}（${a.yuangangRounds > 0 ? `護罡中 ${a.yuangangRounds} 回合` : '未開啟'}）｜《祭雷術》上半部 ${mark(a.jilei)}｜豹麟獸化形 ${mark(a.baolin)}｜青鸞真血 ${mark(a.qingluanBlood)}`,
       '  【全階段傀儡】',
-      '   deploy 1|2|3 元後傀儡（L666+）／魔晶傀儡（L987+，切換【魔晶重斬】／【魔晶盾牆】）／紫血傀儡（L1300+，反彈 20% 煞氣）／蟹道人（L1940）。',
+      '   deploy 1–5 元後傀儡（L666+）／魔晶傀儡（L987+，切換【魔晶重斬】／【魔晶盾牆】）／紫血傀儡（L1300+，反彈 20% 煞氣）／蟹道人（L1940）。',
       '  指令：lingjie abyss｜lingjie abyss huntun｜jilei｜musheng｜yuangang｜qingluan｜formation <重斬|盾牆>。',
     ];
     return lines.join('\n') + '\n';
@@ -39513,7 +39520,7 @@ const PILL_EXP = Object.freeze({
 // ---------- 化身／傀儡 ----------
 const UNITS = indexById([
   { id: 'tiansha-moshi', name: '天煞魔屍', maxHp: 6000, tier: '第二元嬰', role: '天煞魔屍', desc: '以天煞魔屍核心煉成的第二元嬰化身，血厚力沉；五子同心魔之外可獨立出戰，佔一槽。' },
-  { id: 'tiandushi', name: '天都屍', maxHp: 5800, tier: '元嬰', role: '天都屍', desc: '極陰島秘傳操縱類屍傀：取得《天都屍》煉製圖譜或擊敗極陰祖師掉落後，可 deploy <1-3> 天都屍 部署出戰（佔 1 槽，與五子同心魔共用三槽傀儡機制），不是師門武學技能。' },
+  { id: 'tiandushi', name: '天都屍', maxHp: 5800, tier: '元嬰', role: '天都屍', desc: '極陰島秘傳操縱類屍傀：取得《天都屍》煉製圖譜或擊敗極陰祖師掉落後，可 deploy <1-5> 天都屍 部署出戰（佔 1 槽，與五子同心魔共用五槽傀儡機制），不是師門武學技能。' },
   { id: 'wuzi-tongxinmo', name: '五子同心魔', maxHp: 5200, tier: '元嬰', role: '五子同心魔', desc: '操縱類實體道具：以五子魔匣溫養、魔幡號令，deploy 出場後只佔 1 個獨立實體槽，不可拆作兩隻或重複佔槽；實體會依攻伐／替劫模式在回合中自行施展「五魔合擊」，不是角色可修煉的法術技能。' },
   { id: 'dayan-gukui', name: '大衍古傀', maxHp: 4200, tier: '元嬰', role: '大衍古傀', desc: '大衍神君遺留的古傀儡，防禦沉穩，適合前排牽制。' },
   { id: 'yinguang-kuilei', name: '銀罡傀儡', maxHp: 7000, tier: '元嬰後期', role: '銀罡傀儡', desc: '元嬰後期銀罡傀儡，以銀罡精鐵鑄成，血量高達七千。' },
@@ -39539,7 +39546,7 @@ const SEA_PETS = indexById([
   { id: 'qingzhu-jianling', name: '青竹劍靈雛形', desc: '青竹蜂雲劍的劍靈雛形，本命劍威力 +12%。', bonus: { natalSword: 12 } },
   { id: 'xin-ruyin', name: '辛如音陣道靈印', desc: '辛如音陣道靈印，識陣閃避 +8%。', bonus: { arrayDodge: 8 } },
   { id: 'quhun-yinji', name: '曲魂神識印記', desc: '曲魂神識印記，物抗 +10%。', bonus: { physicalResist: 10 } },
-  { id: 'dayan-shennian', name: '大衍神君神念碎片', desc: '大衍神君神念碎片，神識 +25%；三槽傀儡攻防 +15%。', bonus: { shenshi: 25, puppet: 15 } },
+  { id: 'dayan-shennian', name: '大衍神君神念碎片', desc: '大衍神君神念碎片，神識 +25%；五槽傀儡攻防 +15%。', bonus: { shenshi: 25, puppet: 15 } },
   { id: 'xuangu-canhun', name: '玄骨殘魂', desc: '玄骨殘魂，鬼魔傷 +20%；受雷傷 +10%。', bonus: { ghostDamage: 20, thunderTaken: 10 } },
   { id: 'yinyue', name: '銀月（玲瓏妖妃分魂）', aliases: ['銀月', '银月', '玲瓏妖妃分魂', '玲珑妖妃分魂', 'yinyue'], desc: '銀月（玲瓏妖妃分魂）寄於神識海，法寶輪盤威力 +18%，並提供破弱點提示。', bonus: { fabao: 18, weakpointHint: 1 } },
 ]);
@@ -39923,9 +39930,9 @@ const fanrenDaemon = {
     if (!f.bottle || typeof f.bottle !== 'object') f.bottle = { liquid: 0, lastPulse: 0 };
     f.bottle.liquid = Math.max(0, Math.min(BOTTLE_CAP, Math.floor(asNumber(f.bottle.liquid, 0))));
     f.bottle.lastPulse = Math.max(0, Math.floor(asNumber(f.bottle.lastPulse, 0)));
-    if (!Array.isArray(f.slots)) f.slots = [null, null, null];
-    while (f.slots.length < 3) f.slots.push(null);
-    f.slots = f.slots.slice(0, 3).map((s) => {
+    if (!Array.isArray(f.slots)) f.slots = [null, null, null, null, null];
+    while (f.slots.length < 5) f.slots.push(null);
+    f.slots = f.slots.slice(0, 5).map((s) => {
       if (!s || typeof s !== 'object') return null;
       if (s.kind === 'avatar' && s.protoId) {
         const av = f.avatars?.[s.protoId] || null;
@@ -40611,13 +40618,13 @@ const fanrenDaemon = {
     return `你以丹爐運轉靈火，${r.materials.map((m) => `${this.itemName(m.key)}×${m.count * count}`).join('、')} 逐一化開，藥香盈室——煉成${r.name}×${count}！（${out.length} 顆入手）\n`;
   },
 
-  // ---------- 化身／傀儡 3 槽 ----------
+  // ---------- 化身／傀儡 5 槽（每回合隨機 3 槽出擊）----------
   deployText(p) {
     const f = this.ensure(p);
     const units = this.unitChoices(p);
     const lines = [
-      '【化身／傀儡部署】deploy <1|2|3> <傀儡>（或 deploy <傀儡> <1|2|3>）；recall <1|2|3|all> 收回。',
-      '  模式：avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>，預設攻伐）；avatar 查看 3 槽與模式。',
+      '【化身／傀儡部署】deploy <1|2|3|4|5> <傀儡>（或 deploy <傀儡> <1|2|3|4|5>）；recall <1|2|3|4|5|all> 收回。',
+      '  模式：avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>，預設攻伐）；avatar 查看 5 槽與模式。',
       '  可部署傀儡：' + units.map((u) => `${u.name}（${u.id}，HP ${u.maxHp}${u.minLevel ? `，L${u.minLevel}+` : ''}）`).join('、'),
       '  同一傀儡嚴格唯一：同一 unit 不可同時佔兩槽；五子同心魔為操縱類實體，以魔匣／魔幡或《煉魔圖譜》祭煉解鎖，只佔一槽，於回合中自動施展五魔合擊。',
     ];
@@ -40627,7 +40634,7 @@ const fanrenDaemon = {
 
   slotsText(p) {
     const f = this.ensure(p);
-    const lines = ['【化身槽】三槽獨立血量（不壓縮戰陣，資料／槽位呈現）：'];
+    const lines = ['【化身槽】五槽獨立血量（每回合隨機 3 槽出擊）（不壓縮戰陣，資料／槽位呈現）：'];
     f.slots.forEach((s, i) => {
       if (!s) { lines.push(`  第 ${i + 1} 槽：空 — 可用 deploy ${i + 1} <傀儡> 部署。`); return; }
       const pct = Math.round((s.hp / s.maxHp) * 100);
@@ -40638,7 +40645,7 @@ const fanrenDaemon = {
     return lines.join('\n') + '\n';
   },
 
-  // daemon 端 slots 入口；亦接受 slots recall <1|2|3|all>。
+  // daemon 端 slots 入口；亦接受 slots recall <1|2|3|4|5|all>。
   slots(p, arg) {
     { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     const raw = String(arg || '').trim();
@@ -40649,7 +40656,7 @@ const fanrenDaemon = {
 
   puppetPassiveHint(p) {
     const ps = this.passive(p);
-    return ps.puppet > 0 ? `大衍神君神念碎片：三槽傀儡攻防 +${ps.puppet}%。` : '神識海可寄宿大衍神君神念碎片，令三槽傀儡攻防 +15%。';
+    return ps.puppet > 0 ? `大衍神君神念碎片：五槽傀儡攻防 +${ps.puppet}%。` : '神識海可寄宿大衍神君神念碎片，令五槽傀儡攻防 +15%。';
   },
 
   // v2.5：五子同心魔＝「操縱類實體道具」，不是法術技能。魔匣／魔幡是實體媒介，
@@ -40940,7 +40947,7 @@ const fanrenDaemon = {
   _resolvePuppetSlot(p, ref) {
     const f = this.ensure(p);
     const raw = String(ref || '').trim();
-    if (/^[1-3]$/.test(raw)) {
+    if (/^[1-5]$/.test(raw)) {
       const idx = Number(raw) - 1;
       return f.slots[idx] ? { f, idx, slot: f.slots[idx] } : null;
     }
@@ -40974,7 +40981,7 @@ const fanrenDaemon = {
   equipPuppet(p, slotRef, itemRef) {
     const f = this.ensure(p);
     const target = this._resolvePuppetSlot(p, slotRef);
-    if (!target) return { ok: false, error: `找不到已部署的傀儡或化身「${slotRef}」；先 deploy 部署至第 1–3 槽。` };
+    if (!target) return { ok: false, error: `找不到已部署的傀儡或化身「${slotRef}」；先 deploy 部署至第 1–5 槽。` };
     const { idx, slot } = target;
     const rawItem = String(itemRef || '').trim();
     let it = null;
@@ -41174,9 +41181,13 @@ const fanrenDaemon = {
       const ids = isAv
         ? [s.protoId || s.unit, s.name, dispName, 'avatar', '化身', 'puppet', '傀儡', `puppet-${idx + 1}`]
         : [s.unit, s.name, 'puppet', '傀儡', `puppet-${idx + 1}`];
+      const unitEntry = !isAv ? resolveUnitEntry(s.unit) : null;
+      const roomTitle = isAv
+        ? (w.protos?.get?.(s.protoId)?.title || '身外化身')
+        : (unitEntry?.role && unitEntry.role !== unitEntry.name ? unitEntry.role : (unitEntry?.tier ? `${unitEntry.tier}傀儡` : '護道傀儡'));
       if (!npc) {
         npc = new Npc(w, {
-          id: null, name: dispName,
+          id: null, name: dispName, title: roomTitle,
           ids,
           gender: 'male', level: s.level || this.levelOf(p),
           flags: ['nosave', 'nokill', 'companion'],
@@ -41198,6 +41209,7 @@ const fanrenDaemon = {
         npc.moveTo(room);
       } else {
         npc.name = dispName;
+        npc.title = roomTitle;
         npc.ids = ids;
         npc.isAvatar = isAv;
         npc.level = s.level || this.levelOf(p);
@@ -41265,7 +41277,7 @@ const fanrenDaemon = {
       if (!t) return `找不到已部署的傀儡「${rest}」。\n`;
       return this.inspectPuppetText(p, t.idx);
     }
-    return '用法：puppet [status]｜puppet equip <槽|名> <裝備>｜puppet unequip <槽|名> <部位|all>｜puppet repair <槽|名|all>｜puppet deploy <1-3> <傀儡>｜puppet recall <1-3|all>｜puppet mode <攻伐|替劫>。\n';
+    return '用法：puppet [status]｜puppet equip <槽|名> <裝備>｜puppet unequip <槽|名> <部位|all>｜puppet repair <槽|名|all>｜puppet deploy <1-5> <傀儡>｜puppet recall <1-5|all>｜puppet mode <攻伐|替劫>。\n';
   },
 
   puppetOutgoingMultiplier(a, t, cat) {
@@ -41327,9 +41339,9 @@ const fanrenDaemon = {
     if (/^(mode|模式|avatar|化身模式)$/i.test(parts[0])) return this.avatar(p, parts.slice(1).join(' '));
     let slot = null;
     let unitStr = '';
-    if (/^[1-3]$/.test(parts[0])) { slot = Number(parts[0]); unitStr = parts.slice(1).join(' '); }
-    else if (parts.length >= 2 && /^[1-3]$/.test(parts[parts.length - 1])) { slot = Number(parts[parts.length - 1]); unitStr = parts.slice(0, -1).join(' '); }
-    if (!slot) return `用法：deploy <1|2|3> <傀儡名>（如 deploy 1 天煞魔屍；deploy 2 五子同心魔）。\n${this.deployText(p)}`;
+    if (/^[1-5]$/.test(parts[0])) { slot = Number(parts[0]); unitStr = parts.slice(1).join(' '); }
+    else if (parts.length >= 2 && /^[1-5]$/.test(parts[parts.length - 1])) { slot = Number(parts[parts.length - 1]); unitStr = parts.slice(0, -1).join(' '); }
+    if (!slot) return `用法：deploy <1|2|3|4|5> <傀儡名>（如 deploy 1 天煞魔屍；deploy 2 五子同心魔）。\n${this.deployText(p)}`;
     if (!unitStr) return `請指定要放入第 ${slot} 槽的傀儡；可選：${this.unitChoices(p).map((u) => u.name).join('、')}。\n${this.deployText(p)}`;
     const u = resolveUnitEntry(unitStr);
     if (!u) return `沒有「${unitStr}」這種傀儡；可部署：${this.unitChoices(p).map((x) => `${x.name}（${x.id}）`).join('、')}。\n`;
@@ -41344,8 +41356,8 @@ const fanrenDaemon = {
     const idx = slot - 1;
     const existing = f.slots[idx];
     const other = f.slots.findIndex((s, i) => i !== idx && s && (s.unit === u.id || s.name === u.name));
-    if (other >= 0) return `【槽位衝突】槽位 ${other + 1} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
-    if (existing && existing.unit === u.id) return `【槽位衝突】槽位 ${slot} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
+    if (other >= 0) return `【槽位衝突】槽位 ${other + 1} 已部署「${u.name}」。化身與傀儡 5 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
+    if (existing && existing.unit === u.id) return `【槽位衝突】槽位 ${slot} 已部署「${u.name}」。化身與傀儡 5 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
     const returned = existing ? this._returnSlotEquip(p, existing) : [];
     const ctrl = u.id === 'wuzi-tongxinmo' ? this.wuziControl(p) : null;
     const unitName = qh?.name || u.name;
@@ -41368,10 +41380,10 @@ const fanrenDaemon = {
     const lines = [
       '【化身模式】',
       `  目前模式：${mode}（avatar mode 攻伐|替劫；預設攻伐；五子同心魔攻伐時全力出擊，替劫時減傷護主並代承部分傷害）。`,
-      '  3 槽獨立實體（每槽獨立 HP、同步主人等級、可穿裝備與修復）：',
+      '  5 槽獨立實體（每回合隨機 3 槽出擊；每槽獨立 HP、同步主人等級、可穿裝備與修復）：',
     ];
     f.slots.forEach((s, i) => lines.push(`    第 ${i + 1} 槽：${s ? `${s.name} L${s.level || this.levelOf(p)} HP ${s.hp}/${s.maxHp}` : '（空）'}`));
-    lines.push('  用法：avatar｜avatar mode <攻伐|替劫>｜puppet equip/unequip/repair｜deploy <1-3> <單位>｜deploy recall <1-3|all>。');
+    lines.push('  用法：avatar｜avatar mode <攻伐|替劫>｜puppet equip/unequip/repair｜deploy <1-5> <單位>｜deploy recall <1-5|all>。');
     return lines.join('\n') + '\n';
   },
 
@@ -41384,15 +41396,15 @@ const fanrenDaemon = {
     if (/^(攻伐|替劫)$/.test(val)) {
       f.avatarMode = val;
       this.world?.d?.ui?.push?.(p, 'puppet');
-      return `已將化身模式設為【${val}】（avatarMode=${val}）；3 槽與 deploy 行為不變。輸入 avatar 查看三槽與模式。\n`;
+      return `已將化身模式設為【${val}】（avatarMode=${val}）；5 槽與 deploy 行為不變。輸入 avatar 查看五槽與模式。\n`;
     }
-    return `用法：avatar（查看三槽與模式）｜avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）。\n`;
+    return `用法：avatar（查看五槽與模式）｜avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）。\n`;
   },
 
   recall(p, arg) {
     const f = this.ensure(p);
     const raw = String(arg || '').trim();
-    if (!raw) return `請指定要收回的槽位：recall <1|2|3|all>。\n`;
+    if (!raw) return `請指定要收回的槽位：recall <1|2|3|4|5|all>。\n`;
     if (/^(all|全部|所有|\*)$/i.test(raw)) {
       const had = [];
       const returned = [];
@@ -41406,14 +41418,14 @@ const fanrenDaemon = {
           returned.push(...this._returnSlotEquip(p, s));
         }
       }
-      f.slots = [null, null, null];
+      f.slots = [null, null, null, null, null];
       this.syncPuppetEntities(p);
       this.world?.d?.ui?.push?.(p, 'puppet');
       if (returned.length) this.world?.d?.ui?.push?.(p, 'inv');
       this.world?.d?.login?.sendRoom?.(p);
-      return had.length ? `已收回全部化身：${had.join('、')}${returned.length ? `（已退回裝備：${returned.join('、')}）` : ''}。\n` : '三槽皆空，沒有可收回的化身。\n';
+      return had.length ? `已收回全部化身：${had.join('、')}${returned.length ? `（已退回裝備：${returned.join('、')}）` : ''}。\n` : '五槽皆空，沒有可收回的化身。\n';
     }
-    if (!/^[1-3]$/.test(raw)) return `槽位只能是 1、2、3 或 all；recall <1|2|3|all>。\n`;
+    if (!/^[1-5]$/.test(raw)) return `槽位只能是 1–5 或 all；recall <1|2|3|4|5|all>。\n`;
     const i = Number(raw) - 1;
     const s = f.slots[i];
     if (!s) return `第 ${i + 1} 槽是空的，沒有化身可收回。\n`;
@@ -49661,6 +49673,9 @@ function hybridDamageReduction(t) {
   return Math.max(0, Math.min(0.9, r));
 }
 
+// 化身／傀儡 5 槽中每回合隨機出擊的槽數。
+const DEPLOY_ACTIVE_PER_ROUND = 3;
+
 __exports.default = {
   LEVEL_DIFF_CLAMP,
   MAX_HIT_DAMAGE,
@@ -50113,7 +50128,7 @@ __exports.default = {
     }
   },
 
-  // 部署實體與隨行道侶自動出擊：第 1、2、3 槽（五子同心魔／掌門身外化身／曲魂／其餘傀儡）每回合隨機順序出擊，之後為隨行雙修道侶。
+  // 部署實體與隨行道侶自動出擊：第 1–5 槽（五子同心魔／掌門身外化身／曲魂／其餘傀儡）每回合隨機取 3 槽出擊，之後為隨行雙修道侶（5 槽隨機 2 位）。
   // 傀儡／化身／曲魂於攻伐模式全力出擊；替劫模式降為七成威力，並在 receiveDamage 中替主人代承部分傷害。
   deployedEntityRound(a) {
     if (!a?.targets?.length) return false;
@@ -50172,11 +50187,12 @@ __exports.default = {
         }
       });
     }
+    // 5 槽隨機洗牌，每回合隨機取最多 3 槽出擊（DEPLOY_ACTIVE_PER_ROUND）
     for (let i = slotActions.length - 1; i > 0; i--) {
       const j = this.world?.rng?.int ? this.world.rng.int(i + 1) : Math.floor(Math.random() * (i + 1));
       [slotActions[i], slotActions[j]] = [slotActions[j], slotActions[i]];
     }
-    for (const act of slotActions) {
+    for (const act of slotActions.slice(0, DEPLOY_ACTIVE_PER_ROUND)) {
       if (t.dead || !t.env) break;
       act();
     }
@@ -51142,6 +51158,8 @@ __exports.default = {
     // 掉落的兵器護具依怪物階級擲品質：精良 1 個詞綴、稀有 2 個、傳說 3 個（召喚物不掉好東西）
     if (w.d.items && !t.summoned) for (const it of c.inv) if (w.d.items.isGear(it) && it.quality === 'common') w.d.items.applyQuality(it, w.d.items.rollQuality(rank));
     if (w.state.comet?.active && w.protos.has('common/comet-crystal') && w.rng.chance(0.15)) w.clone('common/comet-crystal').moveTo(c);
+    // 洞府內伏誅的侵入者：屍身物品與靈石收歸洞府倉庫；洞府護衛陣亡則排定重新凝聚。
+    w.d.cave?.onCorpseCreated?.(t, c, t.room());
     w.callOut(() => {
       if (!c.env) return;
       c.env.broadcast?.(`${c.name}化成了一堆塵土，隨風散去。\n`);
@@ -51246,6 +51264,7 @@ Object.defineProperty(__exports, "levelFactor", { enumerable: true, get: () => l
 Object.defineProperty(__exports, "damageFactor", { enumerable: true, get: () => damageFactor });
 Object.defineProperty(__exports, "bixieMultiplier", { enumerable: true, get: () => bixieMultiplier });
 Object.defineProperty(__exports, "hybridDamageReduction", { enumerable: true, get: () => hybridDamageReduction });
+Object.defineProperty(__exports, "DEPLOY_ACTIVE_PER_ROUND", { enumerable: true, get: () => DEPLOY_ACTIVE_PER_ROUND });
 };
 __defs["core/content/awe-shock.js"] = function (__exports, __require) {
 const AWE_SHOCK_TYPE = 'awe_shock';
@@ -51783,7 +51802,8 @@ __exports.default = {
     const w = this.world;
     const room = me.room();
     if (!room) return;
-    const to = room.exits[dir];
+    // 洞府秘徑不在世界地圖的出口裡（room.caveExits），可否看見／進入由洞府系統判定。
+    const to = room.exits[dir] || room.caveExits?.[dir];
     if (!to) return me.tell('這個方向沒有出路。\n');
     const target = w.room(to);
     if (!target) return me.tell('那個方向似乎還沒有開放。\n');
@@ -51794,6 +51814,7 @@ __exports.default = {
       return me.tell(`一股無形的力量把你擋了回來——你還沒有擊敗第${cnum(target.floor - 1)}層的守關者。\n`);
     }
     if (me.isPlayer && me.food <= 0 && me.water <= 0 && w.rng.chance(0.3)) return me.tell('你又餓又渴，兩腿發軟，一步也邁不動。請先用 eat 吃東西、drink 喝水，或輸入 supply 查最近的補給處。\n');
+    if (me.isPlayer && w.d.cave && !w.d.cave.tryEnterCave(me, room, target, dir)) return;
     if (me.isPlayer && w.d.service && !w.d.service.confirmEnter(me, target)) return;
     this.moveLiving(me, target, dir);
   },
@@ -51831,6 +51852,7 @@ __exports.default = {
       }
     }
     w.d.life?.checkAggro(target, l);
+    w.d.cave?.onEnterRoom?.(l, target);
   },
 
   // 直接傳送（復活、巫師 goto、召喚）
@@ -51904,15 +51926,15 @@ __exports.default = {
       if (can.length) out += `    {CYN}這裡可以：${can.join('、')}{NOR}\n`;
       out += S.dangerNote(me, room);
     }
-    const exits = Object.keys(room.exits);
+    const exits = w.d.cave ? w.d.cave.visibleExits(me, room) : Object.keys(room.exits);
     const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
     const zoneLabel = (zid) => w.d.ui?.worldOf?.(zid) || w.zones.get(zid)?.name || '';
     // U-08：單機版出口顯示中文（點擊送出的仍是英文指令，手打英文照樣有效）。
     const dirText = (d) => (w.pureLingjie ? DIR_NAMES[d] || d : d);
     const exitLabel = (d) => {
-      const to = w.room(room.exits[d]);
+      const to = w.room(room.exits[d] || room.caveExits?.[d]);
       if (!to || to.zone === room.zone) return link(d, dirText(d), 'dir');
-      const zn = zoneLabel(to.zone);
+      const zn = to.caveEntrance ? '' : zoneLabel(to.zone); // 洞府秘徑只顯示洞府名
       return `${link(d, dirText(d), 'dir')}→${to.name}${zn ? `【${zn}】` : ''}`;
     };
     const exitText = (d) => {
@@ -51971,18 +51993,18 @@ __exports.default = {
   // viewer 有值時，可攻擊的 NPC 名字依難度上色（綠＝輕鬆、黃＝相當、紅＝危險、紫＝別碰）
   livingLine(l, linked = false, viewer = null, mark = null) {
     const w = this.world;
+    // 化身／傀儡／道侶：房間內顯示稱號（不再列 HP 與等級；look 個別查看仍有完整數值）。
     if (l.isPuppet && l.owner) {
-      const slot = l.owner.fanren?.slots?.[l.puppetSlot];
-      const pct = slot ? Math.max(0, Math.min(100, Math.round((slot.hp / Math.max(1, slot.maxHp)) * 100))) : 100;
       const disp = `〈${l.owner.name}〉的${l.name}`;
-      const tag = l.isAvatar ? '化身' : '傀儡';
+      const title = l.title || (l.isAvatar ? '身外化身' : '護道傀儡');
       const body = linked ? link(`look ${l.ids?.[0] || l.name}`, disp, 'npc') : disp;
-      return `{HIC}${body}{NOR} {CYN}[${tag} HP ${pct}%]{NOR}`;
+      return `{CYN}【${title}】{NOR}{HIC}${body}{NOR}`;
     }
     if (l.isPartner && l.owner) {
       const disp = `〈${l.owner.name}〉的道侶・${l.name}`;
+      const title = l.title || '雙修道侶';
       const body = linked ? link(`look ${l.partnerId || l.name}`, disp, 'npc') : disp;
-      return `{HIM}${body}{NOR} {MAG}[道侶 L${l.level || 1}]{NOR}`;
+      return `{MAG}【${title}】{NOR}{HIM}${body}{NOR}`;
     }
     let s = '';
     if (l.mech) s += `{HIW}【${l.mech.name}】{NOR}`;
@@ -52165,9 +52187,9 @@ __exports.default = {
     const S = w.d.service;
     const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
     const zoneLabel = (zid) => w.d.ui?.worldOf?.(zid) || w.zones.get(zid)?.name || '';
-    const list = DIRS.filter((d) => room.exits[d]).map((d) => {
-      const to = w.room(room.exits[d]);
-      const cross = to && to.zone !== room.zone;
+    const list = DIRS.filter((d) => room.exits[d] || (w.d.cave && room.caveExits?.[d] && w.d.cave.canSeeExit(me, room, d))).map((d) => {
+      const to = w.room(room.exits[d] || room.caveExits?.[d]);
+      const cross = to && to.zone !== room.zone && !to.caveEntrance;
       const zn = cross ? zoneLabel(to.zone) : '';
       const lv = danger[d];
       const mark = lv === 'deadly' ? ' {HIR}⚠{NOR}' : lv === 'risky' ? ' {YEL}⚠{NOR}' : '';
@@ -52376,6 +52398,8 @@ __exports.default = {
     }
     session.attach(p);
     w.addPlayer(p);
+    // 定點洞府是動態掛接的房間：先重建，存檔位置在洞府內時才找得到房間。
+    w.d.cave?.onLogin?.(p);
     let room = null;
     if (p.ghost) {
       const ghostRoom = w.room('ghost/entry');
@@ -52635,20 +52659,25 @@ __exports.default = {
       const isAv = s.kind === 'avatar';
       const dispName = isAv && !String(s.name || '').startsWith('【化身】') ? `【化身】${s.name}` : s.name;
       const ref = isAv ? (s.protoId || s.unit) : s.unit;
-      companions.push({ kind: isAv ? 'avatar' : 'puppet', id: ref, name: dispName, label: `〈${p.name}〉的${dispName}`, hp: s.hp, maxHp: s.maxHp, pct, level: s.level || 1, cmd: `look ${ref}` });
+      const slotIdx = (p.fanren.slots || []).indexOf(s);
+      const npcObj = (p.puppetNpcs || []).find((x) => x.puppetSlot === slotIdx);
+      const title = npcObj?.title || (isAv ? (w.protos?.get?.(s.protoId)?.title || '身外化身') : '護道傀儡');
+      companions.push({ kind: isAv ? 'avatar' : 'puppet', id: ref, name: dispName, title, label: `〈${p.name}〉的${dispName}`, hp: s.hp, maxHp: s.maxHp, pct, level: s.level || 1, cmd: `look ${ref}` });
     }
     for (const id of (p.partner?.active || [])) {
       const rec = p.partner?.roster?.[id];
       if (!rec) continue;
-      companions.push({ kind: 'partner', id, name: rec.name, label: `〈${p.name}〉的道侶・${rec.name}`, level: rec.level || 1, cmd: `look ${id}` });
+      const npcObj = (p.partnerNpcs || []).find((x) => x.partnerId === id);
+      const title = npcObj?.title || '雙修道侶';
+      companions.push({ kind: 'partner', id, name: rec.name, title, label: `〈${p.name}〉的道侶・${rec.name}`, level: rec.level || 1, cmd: `look ${id}` });
     }
     p.session.data('room', {
       id: room.id, num: this.roomNum(room.id), name: room.name, zone: w.zones.get(room.zone)?.name, area: room.zone,
       quick: w.pureLingjie ? S?.quickContext?.(p, room) || null : null,
       block: w.d.ui?.worldOf?.(room.zone) || null,
       safe: !!room.has?.('safe'),
-      exits: Object.keys(room.exits),
-      exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
+      exits: w.d.cave ? w.d.cave.visibleExits(p, room) : Object.keys(room.exits),
+      exitMap: Object.fromEntries((w.d.cave ? w.d.cave.visibleExits(p, room) : Object.keys(room.exits)).map((d) => [d, this.roomNum(room.exits[d] || room.caveExits?.[d])])),
       danger: S?.exitDangers(p, room) || {},
       portals,
       // S-06：飛昇裂隙、接引台、區域古陣等出口（跨位面者 to 為 null）。
@@ -53411,7 +53440,8 @@ __exports.default = {
       // v136：《引龍訣》＋同源靈根共鳴打坐修為轉化加成；v138：同房駐地放飛道侶額外 +5% 洞府靈氣。
       const partnerBonus = (Number(w.d.partner?.cultivateRateBonus?.(me)) || 0)
         + (Number(w.d.partner?.stationedAuraBonus?.(me)) || 0)
-        + (Number(w.d.pocket?.auraBonus?.(me)) || 0);
+        + (Number(w.d.pocket?.auraBonus?.(me)) || 0)
+        + (Number(w.d.cave?.auraBonus?.(me)) || 0);
       const partnerRate = 1 + Math.max(0, partnerBonus);
       const gain = Math.max(1, Math.round(n * (0.5 + S.eff(me, 'force') / 100) * mult * aura * lingchao * partnerRate));
       me.neili += gain;
@@ -53684,13 +53714,15 @@ __exports.default = {
       trial.moveTo(room);
       room.broadcast(`{HIM}天空驟然變色，${trial.name}降臨在${me.name}面前！{NOR}\n`, me);
       me.tell(`{HIM}你運起全身功力衝擊${next.name}關隘，天地感應，${trial.name}降臨了！擊敗它才能突破！{NOR}\n`);
+      w.d.cave?.weakenTribulation?.(me, trial);
       w.d.combat.startFight(trial, me, 'kill');
       w.d.view?.ceremony(me, { kind: 'trial', from: st.stage?.name || null, to: next.name, name: trial.name });
       return `天劫降臨：${trial.name}`;
     }
     const pillSpec = UNIFIED_PILLS[st.nextIndex];
     const pill = pillSpec ? this._findPill(me, pillSpec) : null;
-    let chance = 0.6 + ((Number(me.attr?.('con')) || 20) + (Number(me.attr?.('luck')) || 20) - 40) / 100 + (Number(me.breakthroughBonus) || 0) / 100;
+    let chance = 0.6 + ((Number(me.attr?.('con')) || 20) + (Number(me.attr?.('luck')) || 20) - 40) / 100 + (Number(me.breakthroughBonus) || 0) / 100
+      + (Number(w.d.cave?.breakthroughBonus?.(me)) || 0);
     let bodyNote = '';
     if (st.nextIndex === 8) {
       const bm = w.d.body?.modifiers?.(me) || {};
@@ -53791,13 +53823,15 @@ __exports.default = {
       trial.moveTo(room);
       room.broadcast(`{HIM}天空驟然變色，${trial.name}降臨在${me.name}面前！{NOR}\n`, me);
       me.tell(`{HIM}你運起全身功力衝擊${next.name}關隘，天地感應，${trial.name}降臨了！擊敗它才能突破！{NOR}\n`);
+      w.d.cave?.weakenTribulation?.(me, trial);
       w.d.combat.startFight(trial, me, 'kill');
       return;
     }
 
     const S = w.d.skills;
     // 突破成功率吃有效根骨與福緣（玩家依境界加成）
-    let chance = 0.6 + (me.attr('con') + me.attr('luck') - 40) / 100 - me.realm * 0.05 + (S.forceBest(me, 'breakthrough', 0) * S.forceSynergy(me)) / 100 + (Number(me.breakthroughBonus) || 0) / 100;
+    let chance = 0.6 + (me.attr('con') + me.attr('luck') - 40) / 100 - me.realm * 0.05 + (S.forceBest(me, 'breakthrough', 0) * S.forceSynergy(me)) / 100 + (Number(me.breakthroughBonus) || 0) / 100
+      + (Number(w.d.cave?.breakthroughBonus?.(me)) || 0);
     chance = Math.max(0.05, Math.min(0.95, chance));
     if (pill) pill.moveTo(null);
     me.trialPassed = null;
@@ -56893,7 +56927,9 @@ const DIANFENG_MIN_LEVEL = 20;          // 《顛鳳培元功》修煉門檻（�
 const DIANFENG_SPECIAL_BODY_TIER = 2;   // 築基起，特殊體質倍率才生效
 const DIANFENG_BENCH_AURA_TIER = 5;     // 化神起，後備光環 ×1.30
 const DIANFENG_BENCH_AURA_MUL = 1.30;
-const PARTNER_ACTIVE_LIMIT = 3;
+const PARTNER_ACTIVE_LIMIT = 5;
+// 5 槽隨行道侶中每回合隨機出擊的人數。
+const PARTNER_STRIKES_PER_ROUND = 2;
 // S-01 反哺上限（%）：隨行合計；後備與放飛合計。
 const PARTNER_ACTIVE_CAP = 45;
 const PARTNER_PASSIVE_CAP = 15;
@@ -57100,7 +57136,8 @@ __exports.default = {
       };
     }
     s.released = newReleased;
-    const releasedIds = new Set(Object.keys(s.released));
+    // 派駐洞府守洞的道侶視同放飛：不在隨行與後備欄裡。
+    const releasedIds = new Set([...Object.keys(s.released), ...(this.world?.d?.cave?.guardIds?.(p) || [])]);
     s.active = [...new Set(s.active.map(canonicalPartnerId).filter((id) => s.roster[id] && !releasedIds.has(id)))].slice(0, PARTNER_ACTIVE_LIMIT);
     const activeSet = new Set(s.active);
     s.bench = [...new Set(s.bench.map(canonicalPartnerId).filter((id) => s.roster[id] && !activeSet.has(id) && !releasedIds.has(id)))];
@@ -57404,7 +57441,7 @@ __exports.default = {
       let npc = p.partnerNpcs.find((x) => x.partnerId === id);
       if (!npc) {
         npc = new Npc(w, {
-          id: null, name: disp,
+          id: null, name: disp, title: def.title || '雙修道侶',
           ids: [id, def.origId || id, nm, 'partner', '道侶', `partner-${id}`],
           gender: def.gender || 'female', level: rec.level || def.level,
           flags: ['nosave', 'nokill', 'companion'],
@@ -57423,6 +57460,7 @@ __exports.default = {
         w.livings.add(npc);
       } else {
         npc.name = disp;
+        npc.title = def.title || '雙修道侶';
         npc.level = rec.level || def.level;
         npc.desc = rel
           ? `${p.name}的放飛道侶・${nm}（${rel.mode === 'roam' ? '遊歷採集中' : '洞府駐守中'}，${def.title || '道侶'}）。`
@@ -57878,12 +57916,13 @@ __exports.default = {
     const triggered = both ? true : (rng ? rng.chance(tierRates[tier] || 0.45) : true);
     if (!triggered) return [];
     this.sync(p);
-    const idx = (Number(p._partnerTurnIdx) || 0) % s.active.length;
-    p._partnerTurnIdx = (idx + 1) % s.active.length;
-    const picks = [{ id: s.active[idx], combo: false }];
-    if (both && s.active.length > 1 && rng?.chance?.(0.20)) {
-      picks.push({ id: s.active[(idx + 1) % s.active.length], combo: true });
+    // 5 槽隨行道侶每回合隨機取最多 2 位出擊（第二位為合擊）
+    const pool = s.active.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = rng?.int ? rng.int(i + 1) : Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
     }
+    const picks = pool.slice(0, PARTNER_STRIKES_PER_ROUND).map((id, k) => ({ id, combo: k > 0 }));
     const out = [];
     for (const pick of picks) {
       const wDef = PARTNER_WOMAN_BY_ID[pick.id];
@@ -58191,6 +58230,7 @@ Object.defineProperty(__exports, "DIANFENG_SPECIAL_BODY_TIER", { enumerable: tru
 Object.defineProperty(__exports, "DIANFENG_BENCH_AURA_TIER", { enumerable: true, get: () => DIANFENG_BENCH_AURA_TIER });
 Object.defineProperty(__exports, "DIANFENG_BENCH_AURA_MUL", { enumerable: true, get: () => DIANFENG_BENCH_AURA_MUL });
 Object.defineProperty(__exports, "PARTNER_ACTIVE_LIMIT", { enumerable: true, get: () => PARTNER_ACTIVE_LIMIT });
+Object.defineProperty(__exports, "PARTNER_STRIKES_PER_ROUND", { enumerable: true, get: () => PARTNER_STRIKES_PER_ROUND });
 Object.defineProperty(__exports, "PARTNER_ACTIVE_CAP", { enumerable: true, get: () => PARTNER_ACTIVE_CAP });
 Object.defineProperty(__exports, "PARTNER_PASSIVE_CAP", { enumerable: true, get: () => PARTNER_PASSIVE_CAP });
 Object.defineProperty(__exports, "PARTNER_BENCH_PASSIVE", { enumerable: true, get: () => PARTNER_BENCH_PASSIVE });
@@ -60193,7 +60233,7 @@ const XIUXIAN_TOPICS = {
   linggen: "【靈根玩法】\n取得：凡人太南小會坊市（tainan-market）輸入 linggen test [root]；或至 w-xiuzhen/penglai 醉仙亭 ask 書中仙 about 靈根（詩詞全對，免跑太南小會，純度 110%、附 1 次免費重選）；已有靈根者可 ask 書中仙 about 洗脈（純度 +5%～8%，得雷鳴大陸・洗靈池線索）。\n查詢：linggen／linggen list；重選：再向書中仙 ask 靈根（免費 reroll）。\n靈根：偽靈根 0.65x（五行零排斥）、真靈根 1.1x、天靈根 2.0x、風靈根 1.6x、雷靈根 1.7x、冰靈根 1.6x、暗靈根 1.6x。純度影響成長；純武道諸界不可測靈根（請往 w-xiuzhen、w-pili、w-fanren-human）。",
   bottle: "【掌天瓶與煉丹】\nbottle 看綠液（每 240 pulses 約 1 分鐘凝聚 1 滴，上限 120）；bottle collect 立即結算。\nbottle drip 100／bottle drip 1000：消耗 1 滴綠液＋1 株未催熟靈草，催熟為百年／千年靈草；bottle drip 靈草（或 bottle drip 千年）會自動選背包未催熟靈草，默認百年。\nalchemy 列丹方與材料；alchemy <丹名> 煉製：zhuji-dan 築基丹（百年靈草1＋綠液1）、jiangchen-dan 降塵丹（千年靈草1＋綠液1）、butian-dan 補天丹（千年靈草2＋綠液2）。alchemy use <丹名> 或 eat <丹名> 服用；結金丹／降塵丹／化神丹另推進當前境界 15%–25%（受瓶頸鎖頂）。\n材料：tainan-market／baicao-garden／w-xiuzhen 百藥園；靈草可於凡人人界與金庸修真錄採集或商店購買；掌天瓶在凡人人界與 w-xiuzhen／w-pili 可用。",
   fabao: "【法寶輪盤與本命青竹蜂雲劍】\nfabao 看本命、溫養、6 格輪盤與 autoOrder；本命青竹蜂雲劍 72 口（溫養 0–5，不掉落；溫養 3 解鎖大庚劍陣、5 解鎖辟邪神雷；對魔修與五子同心魔 +40%）。\nfabao temper 溫養一級。fabao equip [1-6] <法寶>：指定槽位放入／替換（不重複同一法寶）；fabao equip <法寶> 自動找空槽；fabao unequip <法寶> 卸下。可祭法寶：虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺。取得地點：虛天殿寶光閣（虛天鼎）、外星海風希洞府（風雷翅）、元磁山秘殿（元磁神山）、小極宮寒驪大殿／虛天殿（乾藍冰焰）、大晉／墜魔谷（山河珠、平天尺）；未持有時 fabao equip 會提示可取得地點與 guide fabao。\nfabao auto on|off；fabao auto 虛天鼎,風雷翅 或 fabao auto 1,2,3 設定順序（不存在者略過）。\n依境界同時御使：結丹 1／元嬰 2／化神 3 件；每回合享 1 次「神識御寶」免費副動作。法寶不佔手腳兵器槽。辟邪神雷對苦境棄天帝本體（L900）與異度魔界 +40% 破魔。純武道諸界（w-xiake 等）輪盤封印；請往 w-xiuzhen、w-pili 或凡人人界。",
-  deploy: "【化身與傀儡 3 槽】\ndeploy 看可部署清單；deploy <1|2|3> <單位>（或 deploy <單位> <槽位>）部署；deploy recall <1|2|3|all>（或 slots recall）收回；slots 看三槽獨立 HP。\n可部署：天煞魔屍（HP 6000）、五子同心魔（HP 5200，單一操縱類實體：以五子魔匣／魔幡或《五子同心魔》煉魔圖譜祭煉解鎖，只佔 1 槽，於回合中由實體自行施展「五魔合擊」，不是角色法術技能）、大衍古傀（HP 4200）、銀罡傀儡（HP 7000）。\n嚴格唯一槽位：同一單位不可佔兩槽；重複時回【槽位衝突】。avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）切換模式，預設攻伐；五子同心魔攻伐時全力五魔合擊，替劫時護主代承部分傷害；avatar 無參顯示 3 槽與模式。純武道界不可部署；請往 w-xiuzhen、w-pili、w-fanren-human。神識海寄宿「大衍神君神念碎片」可使三槽傀儡攻防 +15%。",
+  deploy: "【化身與傀儡 5 槽（每回合隨機 3 槽出擊）】\ndeploy 看可部署清單；deploy <1|2|3|4|5> <單位>（或 deploy <單位> <槽位>）部署；deploy recall <1|2|3|4|5|all>（或 slots recall）收回；slots 看五槽獨立 HP。\n可部署：天煞魔屍（HP 6000）、五子同心魔（HP 5200，單一操縱類實體：以五子魔匣／魔幡或《五子同心魔》煉魔圖譜祭煉解鎖，只佔 1 槽，於回合中由實體自行施展「五魔合擊」，不是角色法術技能）、大衍古傀（HP 4200）、銀罡傀儡（HP 7000）。\n嚴格唯一槽位：同一單位不可佔兩槽；重複時回【槽位衝突】。avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）切換模式，預設攻伐；五子同心魔攻伐時全力五魔合擊，替劫時護主代承部分傷害；avatar 無參顯示 5 槽與模式。純武道界不可部署；請往 w-xiuzhen、w-pili、w-fanren-human。神識海寄宿「大衍神君神念碎片」可使五槽傀儡攻防 +15%。",
   pet: "【靈獸與神識海】\n出戰（限 1）：pet summon <靈獸> 或 pet <靈獸>／pet active <靈獸>；可選 噬金蟲群、啼魂獸、豹麟獸；pet none 卸下。\n神識海（最多 2，純被動、不受傷害，不佔場上實體）：spirit bind <1|2> <殘靈> 設定第 1／2 位；spirit unbind <1|2|all>；spirit 查看。可選 養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；各有被動加成。pet sea <名> 與 spirit bind 共用同一份神識海；出戰寵不可放入神識海，第 3 位會被拒。純武道諸界封印。",
   aura: "【三級靈氣與跨界權限】\nmortal_wuxia 純武道（w-xiake、w-jianghu、w-fengyun、w-eastern、w-dream、w-kok、w-lost）：關閉修仙系統，只留武學招式／內功／兵器；法寶輪盤、3 槽化身、靈根、掌天瓶暫封印。\nxiuzhen_hybrid 丹武中轉（w-xiuzhen 金庸修真錄；靈界等）：武學與修仙全面互通；w-xiuzhen 內既有內功總修為 ×15% 折算「武道真元抗性」，受擊減傷最多 35%；可 ask 書中仙 about 靈根／洗脈（醉仙亭）。\npili_high_martial 苦境高武先天（w-pili）：武學、三教先天神通與修仙法寶、3 槽化身全面互通；不強塞凡人 19 派；辟邪神雷對棄天帝本體（L900）／異度魔界 +40%。\nmortal_thin 凡人人界（w-fanren-human）：完整修仙（19 派、掌天瓶、三大主線、化神飛昇）；完整《驚蟄十二變》須飛昇靈界（spirit_rich）方能啟用；真靈古羽／精血殘片留背包。\nspirit_rich 靈界淨土（獨立續作）：全開，含完整驚蟄十二變。\n指令：realm aura 顯示目前 aura 與權限；跨界時會出現【靈氣界】橫幅；純武道被阻時會提示前往「金庸修真錄」「苦境武林」或「凡人人界」。w-xiuzhen=xiuzhen_hybrid、w-pili=pili_high_martial、w-fanren-human=mortal_thin。",
   realm: "【境界、越級跳級與瓶頸鎖頂】\nrealm（或 境界）顯示目前等級、境界（結丹 L459／元嬰 L666／化神 L987）、當前 cap、next、breakthroughBonus、leapfrogClaimed 摘要與破境提示；realm aura 顯示目前靈氣界與權限。\n單一等級口徑：等級＝max(p.level、實戰武功 skills.power、法修軌 fanren.level)；score／hp／realm／HUD 與越級判定全部共用，不再被技能上限或高額經驗誤導。跳級、破境與丹藥推進後同步補足 p.exp 至該級技能上限經驗下限，並把已學基本功與已激發特殊功拉升至目標戰力。\n大境界 cap：練氣～築基 458→459；結丹 665→666；元嬰 986→987；化神 1110→1111（靈界煉虛）；煉虛 1368→1369；合體 1687→1688；大乘 4599→4600（靈界篇現行只到 2026→2027，仙界 2027–4599 資料預留）。\n越級跳級：戰鬥結算前先快照戰前等級；擊殺高出自身 ≥10 級之敵人，傷害占比 k≥30%，ΔL=min(floor((Lm-Lp)/2×k),60)；單挑 k=1；組隊／NPC 助戰 k=自身傷害占比（舊識／靈寵／靈寵／傀儡的傷害計入其玩家主人，不歸 other）；<30% 不跳。同一具名對手在每個大境界只觸發 1 次（leapfrogClaimed[境界]），重複時提示【已領取越級頓悟】，不再靜默。\n瓶頸鎖頂：目標等級不得跨大境界；觸及 cap 強制鎖在該境界大圓滿，overflow 轉 breakthroughBonus=min(35, +overflow×2)；達 cap 後請輸入 breakthrough，備齊丹藥／結金丹／降塵丹／化神丹或完成試煉；突破須達該階等級門檻（例如築基 L229、結丹 L458）。\n破境：breakthrough 成功率受根骨、福緣、breakthroughBonus（≤+35%）影響；成功破入新大境界贈 +5 級靈氣灌體緩衝（例 666→671，受 cap 保護）；舊存檔若未落地等級不憑空跳級，登入會自動補齊落後武功。\n百分比推進：主線 w-fanren-xutian +20%、w-fanren-yuanci +25%、w-fanren-hulaoguai +30%；丹藥 結金丹 15%／降塵丹 20%／化神丹、補天丹 25%（受 cap 鎖頂）；p.level=null 預設玩家亦同。\n小幅越級：擊殺高 1–9 級敵人顯示【越級成功】，3–9 級經驗 ×1.5～×2.5；高出 10 級以上改觸發跳級（經驗倍率回 1，由頓悟跳級取代）。首次達 L450 或首次跳級會提示 realm；輸入 guide realm 可重看。",
@@ -60775,7 +60815,7 @@ ${mhLines}
   ・人界：曲魂（4 階進化）→ 大衍古傀（大晉・千竹教／大衍宗）→ 銀罡傀儡／天煞魔屍／五子同心魔（操縱類實體，以魔匣／魔幡／煉魔圖譜祭煉，不是技能書）。
   ・靈界：魔晶傀儡（地淵／魔劫，支援重斬／盾牆陣型）→ 蟹道人（雷鳴／真靈高階偽仙傀儡）。
   ・仙界：金仙傀儡／聖傀門高階仙傀（北寒・聖傀門／冥寒仙府 Event 06）。
-【神識海被動】寄宿「大衍神君神念碎片」（spirit bind）可令三槽傀儡攻防額外 +15%。
+【神識海被動】寄宿「大衍神君神念碎片」（spirit bind）可令五槽傀儡攻防額外 +15%。
 `;
     }
     return '';
@@ -60978,6 +61018,8 @@ function planeOfPlayerIn(p, world = null) {
   try { zone = p?.room?.()?.zone || ''; } catch (err) { swallow('ui.planeOfPlayerIn', err); zone = ''; }
   // v141 身處隨身空間時，以進入前的外部房間判定位面。
   if (zone === POCKET_ZONE_ID) zone = String(p?.pocket?.returnRoom || '').split('/')[0];
+  // 定點洞府／原著洞府：以掛接的野外格判定位面。
+  if (zone === 'w-cave-abode' || zone === 'w-canon-caves') zone = p?.room?.()?.anchorZone || zone;
   const zp = planeOfZone(zone);
   if (zp) return zp;
   const lo = p?.fanren?.lingjie?.origin;
@@ -62235,6 +62277,7 @@ __exports.default = {
     if (panel === 'wuchang') return this.wuchang(p);
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
+    if (panel === 'cave' && this.world.d.cave) return this.world.d.cave.snapshot(p);
     return this.world.extraPanels?.[panel]?.(p) ?? null; // 擴充模組的面板
   },
 
@@ -69802,8 +69845,8 @@ __defs["core/commands/avatar.js"] = function (__exports, __require) {
 // v135 身外化身指令（avatar）：
 // 1) avatar refine 曲魂：分魂煉化曲魂入化身名冊，解鎖 quhun-yinji 印記與 avatar capture 權限；
 // 2) avatar capture <掌門名>：自同房屍體煉化已擊殺的掌門／副手為身外化身；
-// 3) avatar deploy <1-3> <化身名>：共用三格部署槽，部署期間原駐地停刷；
-// 4) avatar recall <1-3> / avatar release <名>：解除部署即刻觸發原駐地回歸重生。
+// 3) avatar deploy <1-5> <化身名>：共用五格部署槽，部署期間原駐地停刷；
+// 4) avatar recall <1-5> / avatar release <名>：解除部署即刻觸發原駐地回歸重生。
 const { swallow } = __require("core/optional.js");
 
 function ensureAvatarState(p) {
@@ -69835,8 +69878,8 @@ __exports.default = [
     name: 'avatar',
     aliases: ['化身', '身外化身'],
     free: true,
-    usage: 'avatar [status|refine 曲魂|capture <掌門名>|deploy <1-3> <名>|recall <1-3>|equip <槽|名> <裝備>|unequip <槽|名> <部位|all>|heal <槽|名|all>|release <名>]',
-    help: '身外化身系統：先達 L230+ 並習得《大衍決》或《玄陰經》（或持有《玄陰煉屍秘卷》／分魂玉簡）執行 avatar refine 曲魂；之後擊殺掌門可 avatar capture <名> 收服為身外化身，並共用三格部署槽。部署期間原駐地停刷、房間顯示【化身】<掌門名> 並可協戰／穿裝／回血，解除部署即刻歸位重生。',
+    usage: 'avatar [status|refine 曲魂|capture <掌門名>|deploy <1-5> <名>|recall <1-5>|equip <槽|名> <裝備>|unequip <槽|名> <部位|all>|heal <槽|名|all>|release <名>]',
+    help: '身外化身系統：先達 L230+ 並習得《大衍決》或《玄陰經》（或持有《玄陰煉屍秘卷》／分魂玉簡）執行 avatar refine 曲魂；之後擊殺掌門可 avatar capture <名> 收服為身外化身，並共用五格部署槽。部署期間原駐地停刷、房間顯示【化身】<掌門名> 並可協戰／穿裝／回血，解除部署即刻歸位重生。',
     fn(me, arg, w) {
       const f = ensureAvatarState(me);
       const raw = String(arg || '').trim();
@@ -69849,11 +69892,11 @@ __exports.default = [
         const lines = [
           `{HIM}══════ 身外化身名冊（${f.avatarUnlocked ? '已開啟掌門煉化權限' : '未開啟：請先 avatar refine 曲魂'}）══════{NOR}`,
           `  已煉化化身（${list.length}）：${list.map((a) => `【化身】${a.name}(L${Math.max(a.baseLevel || 1, w.d?.fanren?.levelOf?.(me) || 1)} HP ${a.hp}/${a.maxHp})`).join('、') || '（空）'}`,
-          `  三格部署槽：${[0, 1, 2].map((i) => {
+          `  五格部署槽（每回合隨機 3 槽出擊）：${[0, 1, 2, 3, 4].map((i) => {
             const s = f.slots[i];
             return `[${i + 1}] ${s ? (s.kind === 'avatar' ? `【化身】${s.name}(HP ${s.hp}/${s.maxHp})` : s.name || s.unit) : '空'}`;
           }).join(' ｜ ')}`,
-          '  指令：avatar refine 曲魂｜avatar capture <掌門名>｜avatar deploy <1-3> <名>｜avatar recall <1-3>｜avatar equip/unequip/heal｜avatar release <名>',
+          '  指令：avatar refine 曲魂｜avatar capture <掌門名>｜avatar deploy <1-5> <名>｜avatar recall <1-5>｜avatar equip/unequip/heal｜avatar release <名>',
         ];
         return me.tell(lines.join('\n') + '\n');
       }
@@ -69949,8 +69992,8 @@ __exports.default = [
       if (/^(deploy|部署|出戰)$/i.test(head)) {
         const slotIdx = Number(parts[1]) - 1;
         const nameRef = parts.slice(2).join(' ').trim();
-        if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 2 || !nameRef) {
-          return me.tell('用法：avatar deploy <1-3> <化身名>\n');
+        if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 4 || !nameRef) {
+          return me.tell('用法：avatar deploy <1-5> <化身名>\n');
         }
         const av = findAvatarByRef(f, nameRef);
         if (!av) return me.tell(`化身名冊中找不到「${nameRef}」。\n`);
@@ -69993,7 +70036,7 @@ __exports.default = [
 
       if (/^(recall|收回|解除)$/i.test(head)) {
         const slotIdx = Number(parts[1]) - 1;
-        if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 2) return me.tell('用法：avatar recall <1-3>\n');
+        if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 4) return me.tell('用法：avatar recall <1-5>\n');
         const slot = f.slots[slotIdx];
         if (!slot) return me.tell(`第 ${slotIdx + 1} 槽目前為空。\n`);
         if (slot.kind === 'avatar' && slot.protoId) {
@@ -70015,7 +70058,7 @@ __exports.default = [
         const av = findAvatarByRef(f, rest);
         if (!av) return me.tell(`化身名冊中找不到「${rest}」。\n`);
         const returned = [];
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < f.slots.length; i++) {
           if (f.slots[i]?.kind === 'avatar' && f.slots[i].protoId === av.protoId) {
             if (w.d?.fanren?._returnSlotEquip) returned.push(...w.d.fanren._returnSlotEquip(me, f.slots[i]));
             f.slots[i] = null;
@@ -70035,7 +70078,7 @@ __exports.default = [
         return me.tell(`{CYN}已釋放身外化身【${av.name}】${returned.length ? `（退回裝備：${returned.join('、')}）` : ''}，原駐地重生鎖定已解除。{NOR}\n`);
       }
 
-      return me.tell('用法：avatar [status|refine 曲魂|capture <掌門名>|deploy <1-3> <名>|recall <1-3>|equip <槽|名> <裝備>|unequip <槽|名> <部位|all>|heal <槽|名|all>|release <名>]\n');
+      return me.tell('用法：avatar [status|refine 曲魂|capture <掌門名>|deploy <1-5> <名>|recall <1-5>|equip <槽|名> <裝備>|unequip <槽|名> <部位|all>|heal <槽|名|all>|release <名>]\n');
     },
   },
 ];
@@ -86047,8 +86090,8 @@ __exports.default = [
   },
   {
     name: 'deploy', aliases: ['化身', '傀儡'], free: true,
-    usage: 'deploy [<1|2|3> <單位>|recall <1|2|3|all>|mode <攻伐|替劫>|list]',
-    help: '部署化身／傀儡到三槽之一（slot 1–3）：deploy 1 天煞魔屍、deploy 2 五子同心魔、deploy 3 大衍古傀、deploy 1 銀罡傀儡。各槽獨立 HP、同一 unit 不可佔兩槽；五子同心魔為魔匣／魔幡操縱類實體，只佔一槽，於回合中自行施展五魔合擊（不是角色法術）。deploy recall <1|2|3|all> 收回；deploy 不帶參數看可部署清單；deploy mode <攻伐|替劫> 或 avatar mode <攻伐|替劫>。完整玩法：guide deploy。',
+    usage: 'deploy [<1|2|3|4|5> <單位>|recall <1|2|3|4|5|all>|mode <攻伐|替劫>|list]',
+    help: '部署化身／傀儡到五槽之一（slot 1–5；戰鬥每回合隨機 3 槽出擊）：deploy 1 天煞魔屍、deploy 2 五子同心魔、deploy 3 大衍古傀、deploy 1 銀罡傀儡。各槽獨立 HP、同一 unit 不可佔兩槽；五子同心魔為魔匣／魔幡操縱類實體，只佔一槽，於回合中自行施展五魔合擊（不是角色法術）。deploy recall <1|2|3|4|5|all> 收回；deploy 不帶參數看可部署清單；deploy mode <攻伐|替劫> 或 avatar mode <攻伐|替劫>。完整玩法：guide deploy。',
     fn(me, arg, w) {
       { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
@@ -86360,7 +86403,7 @@ __exports.default = [
   {
     name: 'dualcult', aliases: ['收錄女修', '收录女修'], free: true,
     usage: 'dualcult <女角名／id>',
-    help: '收錄道侶隨行作戰（需已 partner learn 且達 L20）：親至對方所在地，或自身等級達到對方等級即可。超過 3 人自動轉入後備欄。',
+    help: '收錄道侶隨行作戰（需已 partner learn 且達 L20）：親至對方所在地，或自身等級達到對方等級即可。超過 5 人自動轉入後備欄（5 位隨行中每回合隨機 2 位出擊）。',
     fn(me, arg, w) {
       const P = w.d.partner;
       if (!P) return me.tell('雙修系統尚未開啟。\n');
@@ -86483,6 +86526,1039 @@ __exports.default = [
       }
 
       return me.tell(`找不到「${raw}」對應的世界、門派或師父。輸入 {LINK=sect|cmd}sect{/LINK} 查看總覽。\n`);
+    },
+  },
+];
+
+
+};
+__defs["core/daemons/cave-abode.js"] = function (__exports, __require) {
+// CAVE_D：玩家定點野外大洞府 ＋ 三界中高階人物／妖獸專屬洞府（1/5 機率與常駐點互斥現身）。
+//
+// 一、玩家定點野外大洞府（比隨身芥子空間更大的定點洞府；取代圖形版舊 16×16 格網）：
+//   1. 選址：築基初期（L230）起；非安全區／城鎮、非洞府或芥子空間內部；禁止人物角色常駐地，
+//      但允許有常駐功能的非人物 NPC（妖獸、機關、傀儡、靈脈點／功能物件）之野外格。
+//   2. 動態掛接：隨機擇一尚未被佔用的上（up）／下（down）方向掛接洞府玄關，玄關反向連回原野外格。
+//      秘徑記在野外格的 room.caveExits（不進世界地圖的 exits），不影響地圖拓撲檢核與尋路。
+//      洞府階級依開闢位面：人界一階 4 房／靈界二階 7 房／仙界三階 10 房（人界洞府可依修為升階）。
+//   3. 等級隱匿出口：非洞主、非賓客且等級未達隱匿門檻者，look／exits／房間封包都看不到入口，也無法進入。
+//   4. 禁制＋大陣雙重考驗：看得見入口的外人闖入，須依序通過「護洞禁制」與「護府大陣」，失敗被震退扣氣血。
+//   5. 房間護衛主動攻擊：洞府護衛（預設靈傀、調派的後備道侶、傀儡）見侵入者踏入即主動開戰。
+//   6. 洞府倉庫收繳：侵入者於洞府內伏誅，屍身物品與靈石自動收歸洞府倉庫（cave vault／cave claim）。
+//   7. 補遺：靈脈打坐加成、洞府渡劫減傷與破境加成、玉簡歸洞、賓客名單、強化禁制大陣、遷洞、散修闖洞演練。
+//
+// 二、三界 12 座原著人物／妖獸專屬洞府（人界 4、靈界 4、仙界 4）：
+//   掛接於原著人物常駐地的上／下方向，具等級隱匿、禁制大陣與守衛主動攻擊；
+//   原著人物每 10 分鐘以 1/5 機率坐鎮洞府、4/5 留在常駐點（只移動唯一活體，並鎖住常駐點重生，嚴格互斥）。
+//   擊敗守衛及坐鎮本尊後可 cave loot 開啟藏寶陣，取得對應位面的法寶、丹藥、秘笈與靈石。
+
+const { Room, Npc } = __require("core/entity.js");
+const { DIR_NAMES } = __require("core/text.js");
+
+const CAVE_ZONE_ID = 'w-cave-abode';
+const CANON_CAVE_ZONE_ID = 'w-canon-caves';
+const CANON_CAVE_CHANCE = 0.2; // 1/5 機率在洞府，4/5 在常駐點（嚴格互斥）
+const CAVE_OPEN_LEVEL = 230; // 築基初期
+const CANON_ROTATE_MIN = 10; // 原著人物每 10 分鐘重新擲一次坐鎮位置
+const GUARD_RESPAWN_MIN = 10; // 守衛陣亡後 10 分鐘重新凝聚
+const LOOT_COOLDOWN_PULSES = 1200; // 同一玩家 5 分鐘內不能重複搜刮同一藏寶陣
+const BREACH_GRACE_PULSES = 300; // 破陣後 75 秒內進出不必再破一次
+
+const CAVE_TIERS = Object.freeze({
+  1: Object.freeze({
+    tier: 1, name: '靈脈洞府', minLevel: CAVE_OPEN_LEVEL, cost: 3000, roomCount: 4,
+    auraBonus: 0.08, tribulationReduce: 0.10, baseDetectDelta: 15,
+    rooms: Object.freeze([
+      { key: 'gate', name: '洞府玄關', desc: '石門內側靈紋流轉，左右矗立青銅陣柱，乃整座洞府迎敵阻煞之第一道門戶。', exits: { north: 'hall', east: 'vault', west: 'yard' } },
+      { key: 'hall', name: '聚靈閉關室', desc: '地底靈脈匯聚於殿心玉台，清氣如霧、靈壓醇厚，在此打坐閉關事半功倍。', exits: { south: 'gate' } },
+      { key: 'vault', name: '藏寶石庫', desc: '以玄鐵禁紋封存的藏寶石庫，凡闖陣伏誅者之遺物皆由大陣自動收攝於此。', exits: { west: 'gate' } },
+      { key: 'yard', name: '靈獸護院', desc: '青石鋪地、古陣暗藏，乃護府靈傀、道侶與妖獸護衛巡守駐紮之所。', exits: { east: 'gate' } },
+    ]),
+  }),
+  2: Object.freeze({
+    tier: 2, name: '洞天福地', minLevel: 600, cost: 18000, roomCount: 7,
+    auraBonus: 0.14, tribulationReduce: 0.18, baseDetectDelta: 25,
+    extraRooms: Object.freeze([
+      { key: 'alchemy', name: '天火煉丹房', desc: '地火靈眼被七星陣盤鎖於爐底，丹香與鍛靈之氣交織不絕。', exits: { south: 'vault' }, linkFrom: { key: 'vault', dir: 'north' } },
+      { key: 'chamber', name: '百草靈藥圃', desc: '靈泉環繞的藥圃中百草吐納靈氣，亦是洞主與道侶靜修雙修之所。', exits: { south: 'hall' }, linkFrom: { key: 'hall', dir: 'north' } },
+      { key: 'array_core', name: '護府陣樞', desc: '十二面陣旗懸空旋轉，統御整座洞府的護洞禁制與護府大陣中樞。', exits: { south: 'yard' }, linkFrom: { key: 'yard', dir: 'north' } },
+    ]),
+  }),
+  3: Object.freeze({
+    tier: 3, name: '仙脈洞天', minLevel: 2027, cost: 80000, roomCount: 10,
+    auraBonus: 0.22, tribulationReduce: 0.28, baseDetectDelta: 35,
+    extraRooms: Object.freeze([
+      { key: 'time_tower', name: '渡劫法台', desc: '摹刻時間法則紋路的玄玉法台，台上靈氣化液，渡劫破境之威壓大減。', exits: { south: 'chamber' }, linkFrom: { key: 'chamber', dir: 'north' } },
+      { key: 'puppet_hall', name: '大衍傀儡庫', desc: '玉柱林立、煞氣森嚴，專供高階化身與傀儡戰陣演練與待命出擊。', exits: { south: 'array_core' }, linkFrom: { key: 'array_core', dir: 'north' } },
+      { key: 'immortal_spring', name: '太虛靈泉', desc: '一汪仙元靈泉自石髓湧出，滋養神識與肉身，靈光直透九霄。', exits: { south: 'alchemy' }, linkFrom: { key: 'alchemy', dir: 'north' } },
+    ]),
+  }),
+});
+const CAVE_ROOM_KEYS = Object.freeze(['gate', 'hall', 'vault', 'yard', 'alchemy', 'chamber', 'array_core', 'time_tower', 'puppet_hall', 'immortal_spring']);
+const PLANE_TIER = Object.freeze({ renjie: 1, lingjie: 2, xianjie: 3 });
+
+// 三界 12 座專屬洞府（全數綁定真實 protoId、真實常駐房與真實法寶／丹藥／秘笈）
+const CANON_CAVES = Object.freeze([
+  // ── 人界 4 座 ──
+  { id: 'renjie-hulaoguai', realm: '人界', kind: 'human', ownerProto: 'w-renjie-dajin/rj-dajin-tianmo-master', ownerName: '呼老怪',
+    anchorRoom: 'w-renjie-dajin/tianmo-demon-domain', caveName: '天魔化神密窟', detectLevel: 850, wardPower: 920, arrayPower: 980,
+    guardName: '天魔宗護窟魔傀', guardLevel: 900,
+    rewards: { treasure: 'renjie/sj-rj-t4-whip', pill: 'common/huashen-dan', manual: 'w-fanren-human/fansheng-zhenmo-manual', gold: 8000 } },
+  { id: 'renjie-weiwuya', realm: '人界', kind: 'human', ownerProto: 'w-renjie-modao/rj-huayi-master', ownerName: '魏無涯',
+    anchorRoom: 'w-renjie-modao/huayi-weiwuya-cliff', caveName: '化意魔尊洞府', detectLevel: 760, wardPower: 830, arrayPower: 880,
+    guardName: '化意門毒瘴傀儡', guardLevel: 820,
+    rewards: { treasure: 'renjie/hanbing-jian', pill: 'common/yuanying-dan', manual: 'w-fanren-human/dayan-jue-manual', gold: 6500 } },
+  { id: 'renjie-chelaoyao', realm: '人界', kind: 'beast', ownerProto: 'w-renjie-dajin/che-laoyao', ownerName: '車老妖',
+    anchorRoom: 'w-renjie-dajin/wanyao-valley', caveName: '萬妖老祖秘窟', detectLevel: 840, wardPower: 900, arrayPower: 950,
+    guardName: '萬妖谷護窟化形妖將', guardLevel: 880,
+    rewards: { treasure: 'renjie/sj-rj-t3-unarmed', pill: 'common/huashen-dan', manual: 'w-fanren-human/bixie-shenlei-manual', gold: 7500 } },
+  { id: 'renjie-jinjiaowang', realm: '人界', kind: 'beast', ownerProto: 'w-renjie-waixinghai/jinjiaowang', ownerName: '金蛟王',
+    anchorRoom: 'w-renjie-waixinghai/jinjiao-cave', caveName: '金蛟海淵妖府', detectLevel: 750, wardPower: 820, arrayPower: 870,
+    guardName: '外星海蛟鱗妖衛', guardLevel: 810,
+    rewards: { treasure: 'renjie/sj-rj-t2-blade', pill: 'common/yuanying-dan', manual: 'w-fanren-human/qingyuan-jianjue-manual', gold: 6200 } },
+  // ── 靈界 4 座 ──
+  { id: 'lingjie-maliang', realm: '靈界', kind: 'human', ownerProto: 'w-lingjie-mojie/maliang', ownerName: '馬良',
+    anchorRoom: 'w-lingjie-mojie/fengyuan-blood-altar', caveName: '血祭魔王秘殿', detectLevel: 1750, wardPower: 1880, arrayPower: 1960,
+    guardName: '真仙血傀衛', guardLevel: 1850,
+    rewards: { treasure: 'w-lingjie-treasure/xueyu-xiuluo-dao', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/tianmo-shanti-jue-manual', gold: 25000 } },
+  { id: 'lingjie-liuji', realm: '靈界', kind: 'human', ownerProto: 'w-lingjie-mojie/liuji-shengzu', ownerName: '六極聖祖',
+    anchorRoom: 'w-lingjie-mojie/six-extremes-altar', caveName: '六極聖魔洞府', detectLevel: 1720, wardPower: 1840, arrayPower: 1920,
+    guardName: '六極魔焰守衛', guardLevel: 1820,
+    rewards: { treasure: 'w-lingjie-treasure/potian-chui', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/qingming-zhanmo-jian-manual', gold: 23000 } },
+  { id: 'lingjie-mingchong', realm: '靈界', kind: 'beast', ownerProto: 'w-lingjie-wilds/mingchong-zhimu', ownerName: '螟蟲之母',
+    anchorRoom: 'w-lingjie-wilds/miasma-swamp-deep', caveName: '螟蟲萬毒母巢', detectLevel: 1740, wardPower: 1860, arrayPower: 1940,
+    guardName: '噬靈毒螟蟲衛', guardLevel: 1840,
+    rewards: { treasure: 'w-lingjie-gear/lj-gear-heti-whip', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/wanyao-shouwang-bian-manual', gold: 24000 } },
+  { id: 'lingjie-shanyue', realm: '靈界', kind: 'beast', ownerProto: 'w-lingjie-wilds/shanyue-juyuan', ownerName: '山嶽巨猿',
+    anchorRoom: 'w-lingjie-wilds/bahuang-ape-ridge', caveName: '巨猿真靈石府', detectLevel: 1620, wardPower: 1740, arrayPower: 1810,
+    guardName: '慶猿金剛石衛', guardLevel: 1720,
+    rewards: { treasure: 'w-lingjie-gear/lj-gear-lianxu-unarmed', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/qianzhu-kuilei-shu-manual', gold: 20000 } },
+  // ── 仙界 4 座 ──
+  { id: 'xianjie-guohuang', realm: '仙界', kind: 'human', ownerProto: 'w-xianjie-huijie/guohuang', ownerName: '骨皇',
+    anchorRoom: 'w-xianjie-huijie/guhuang-bone-throne', caveName: '灰界白骨仙窟', detectLevel: 3800, wardPower: 4050, arrayPower: 4250,
+    guardName: '白骨仙傀禁衛', guardLevel: 4000,
+    rewards: { treasure: 'xian/sj-x4-sword', pill: 'xian/wc-pill-jinhun-dan', manual: 'xian/zhenyan-hualun-yugjian', gold: 65000 } },
+  { id: 'xianjie-fengqingshui', realm: '仙界', kind: 'human', ownerProto: 'w-xianjie-huijie/fengqingshui', ownerName: '馮清水',
+    anchorRoom: 'w-xianjie-huijie/xiuluo-space-rift-altar', caveName: '修羅裂隙仙府', detectLevel: 3850, wardPower: 4100, arrayPower: 4300,
+    guardName: '修羅血域仙傀', guardLevel: 4050,
+    rewards: { treasure: 'xian/yingang-liekong-ren', pill: 'xian/wc-pill-susha-dan', manual: 'xian/huanchen-baodian-yugjian', gold: 68000 } },
+  { id: 'xianjie-gangfeng', realm: '仙界', kind: 'beast', ownerProto: 'w-xianjie-tianting/gangfeng-beast', ownerName: '九天罡風獸',
+    anchorRoom: 'w-xianjie-tianting/nine-heaven-gangfeng-gate', caveName: '罡風太古獸窟', detectLevel: 3650, wardPower: 3880, arrayPower: 4080,
+    guardName: '太古罡風獸衛', guardLevel: 3820,
+    rewards: { treasure: 'xian/sj-x2-staff', pill: 'xian/xianyuan-shi-sui', manual: 'xian/xiaobeidou-yugjian', gold: 58000 } },
+  { id: 'xianjie-xuansha', realm: '仙界', kind: 'beast', ownerProto: 'w-xianjie-jilin/v126-xuansha-crystal-vein', ownerName: '晶煞巨獸',
+    anchorRoom: 'w-xianjie-jilin/xuansha-crystal-vein', caveName: '玄煞晶窟獸殿', detectLevel: 2800, wardPower: 2980, arrayPower: 3120,
+    guardName: '玄煞晶脈煞衛', guardLevel: 2950,
+    rewards: { treasure: 'xian/sj-x1-spells', pill: 'xian/xianyuan-shi-sui', manual: 'xian/dongyi-kurong-yugjian', gold: 42000 } },
+]);
+
+// 舊圖形版 16×16 格網洞府的設施造價：舊存檔遷移時退回一半與儲備靈石。
+const LEGACY_FACILITY_COST = Object.freeze({ path: 80, array: 500, garden: 300, alchemy: 800, puppet: 900, ward: 600 });
+
+const OPPOSITE_VERT = Object.freeze({ up: 'down', down: 'up' });
+const RAIDER_NAMES = Object.freeze(['貪財散修・黑風子', '魔道劫修・血手老道', '流竄奪寶修・陰煞散人']);
+
+function levelOf(world, p) {
+  const raw = world?.d?.leveling?.levelOf?.(p) ?? p?.level;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.max(1, Math.round(n)) : 1;
+}
+
+function planeOfZone(zone) {
+  const z = String(zone || '');
+  if (z.startsWith('w-xianjie')) return 'xianjie';
+  if (z.startsWith('w-lingjie')) return 'lingjie';
+  if (z.startsWith('w-renjie') || z.startsWith('w-fanren')) return 'renjie';
+  return null;
+}
+
+// 判斷 NPC 原型或活體是否屬於「非人物 NPC」（妖獸、機關、傀儡、靈脈點／功能物件）
+function isNonCharacterNpc(npcOrProto) {
+  if (!npcOrProto) return true;
+  const p = npcOrProto.proto || npcOrProto;
+  const flags = p.flags instanceof Set ? [...p.flags] : (p.flags || []);
+  if (['animal', 'machine', 'beast', 'non_human', 'functional_object'].some((f) => flags.includes(f))) return true;
+  if (p.gender === 'none') return true;
+  if (p.beast || p.isBeast || p.nonHuman || p.functionalObject || p.monster) return true;
+  if (p.master || p.shop || p.isPartner || p.sim) return false;
+  return /妖獸|靈獸|石碑|靈脈|陣盤|機關|傀儡|祭壇|古樹|石像|巨猿|毒蟲|妖蟒|火蛟|金蛟|罡風獸|煞獸|野狼|山虎|青狐|妖禽|骨妖/.test(String(p.name || ''));
+}
+
+__exports.default = {
+  init(world) {
+    this.world = world;
+    world.caveRooms ||= new Map();
+    this.playerCaves = new Map();
+    this.canonStates = new Map();
+    this._canonInstalled = false;
+    this._minTicks = 0;
+  },
+
+  // ---------- 資料 ----------
+  freshData() {
+    return {
+      established: false, tier: 0, name: '', anchorRoomId: null, attachDir: null,
+      wardLevel: 1, arrayLevel: 1, detectLevel: CAVE_OPEN_LEVEL,
+      whitelist: [], guards: [], storehouse: { items: [], gold: 0 },
+      stats: { raidsRepelled: 0, intrudersSlain: 0 },
+    };
+  },
+
+  ensureData(p) {
+    if (!p) return null;
+    let c = p.cave;
+    // 舊圖形版 16×16 格網洞府（有 grid 沒有 established）：設施退回一半造價並併入儲備，改為尚未開闢的新式洞府。
+    if (c && typeof c === 'object' && !('established' in c) && Array.isArray(c.grid)) {
+      let refund = Math.max(0, Math.round(Number(c.reserve) || 0));
+      for (const row of c.grid) for (const cell of row || []) if (LEGACY_FACILITY_COST[cell]) refund += Math.round(LEGACY_FACILITY_COST[cell] * 0.5);
+      p.gold = (Number(p.gold) || 0) + refund;
+      p.cave = c = { ...this.freshData(), legacyRefund: refund };
+      p.tell?.(`{HIY}【洞府改制】舊版格網洞府已改為「定點野外大洞府」：原有設施折價與洞府儲備共 ${refund} 靈石已退回你身上。於野外輸入 cave open 即可重新開闢。{NOR}\n`);
+    }
+    if (!c || typeof c !== 'object' || Array.isArray(c)) p.cave = c = this.freshData();
+    const base = this.freshData();
+    for (const k of Object.keys(base)) if (c[k] === undefined) c[k] = base[k];
+    if (!Array.isArray(c.whitelist)) c.whitelist = [];
+    if (!Array.isArray(c.guards)) c.guards = [];
+    if (!c.storehouse || typeof c.storehouse !== 'object') c.storehouse = { items: [], gold: 0 };
+    if (!Array.isArray(c.storehouse.items)) c.storehouse.items = [];
+    c.storehouse.gold = Math.max(0, Number(c.storehouse.gold) || 0);
+    if (!c.stats || typeof c.stats !== 'object') c.stats = { raidsRepelled: 0, intrudersSlain: 0 };
+    return c;
+  },
+
+  tierInfo(c) {
+    return CAVE_TIERS[c?.tier] || CAVE_TIERS[1];
+  },
+
+  // ---------- 選址 ----------
+  canEstablishHere(p, room) {
+    const w = this.world;
+    if (!room) return { ok: false, reason: '目前位置無效，無法開闢洞府。' };
+    if (room.has?.('safe') || room.has?.('city')) return { ok: false, reason: '安全區與城鎮重地靈脈已定，只能在野外開闢洞府。' };
+    if (room.has?.('shop') || room.has?.('sect')) return { ok: false, reason: '門派駐地與商家之地不宜開闢洞府，請另尋野外靈地。' };
+    if ([CAVE_ZONE_ID, CANON_CAVE_ZONE_ID, 'w-pocket-space'].includes(room.zone) || room.caveOwner || room.canonCaveId || w.pocketRooms?.has?.(room.id)) {
+      return { ok: false, reason: '不能在洞府或芥子空間內部重複開闢洞府。' };
+    }
+    if (!w.rooms.has(room.id)) return { ok: false, reason: '此地不是世界地圖上的定點野外，無法開闢洞府。' };
+    if ([...this.playerCaves.values()].some((pc) => pc.anchorRoomId === room.id && pc.ownerId !== p.id)) {
+      return { ok: false, reason: '此地靈脈已被他人開闢洞府。' };
+    }
+    const checkList = [];
+    for (const l of room.livings()) {
+      if (l === p || l.isPlayer || l.owner || l.isCompanion || l.caveGuardOwner) continue;
+      checkList.push(l);
+    }
+    for (const s of room.spawns || []) {
+      if (s.kind && s.kind !== 'npc') continue;
+      const pr = w.protos.get(s.id);
+      if (pr && pr.kind === 'npc') checkList.push(pr);
+    }
+    for (const npc of checkList) {
+      if (!isNonCharacterNpc(npc)) return { ok: false, reason: `此地為人物角色「${npc.name}」的常駐之地，只能在非人物駐地的野外開設洞府。` };
+    }
+    const freeDirs = ['up', 'down'].filter((d) => !room.exits?.[d] && !room.caveExits?.[d]);
+    if (!freeDirs.length) return { ok: false, reason: '此地「上」「下」兩向皆已被其他通道佔用，請另尋野外靈地。' };
+    return { ok: true, freeDirs };
+  },
+
+  calcDefense(p) {
+    const c = this.ensureData(p);
+    const info = this.tierInfo(c);
+    const ownerLv = levelOf(this.world, p);
+    // 每多一重禁制，隱匿門檻固定再提高 15 級（不會被階級下限吃掉）。
+    const detectLevel = Math.max(info.minLevel, Math.round(ownerLv * 0.75 + info.baseDetectDelta)) + (c.wardLevel - 1) * 15;
+    const wardPower = Math.round(ownerLv * 0.85 + c.wardLevel * 35 + c.tier * 40);
+    const arrayPower = Math.round(ownerLv * 0.95 + c.arrayLevel * 45 + c.tier * 60);
+    c.detectLevel = detectLevel;
+    return { detectLevel, wardPower, arrayPower };
+  },
+
+  roomDefs(tier) {
+    const defs = CAVE_TIERS[1].rooms.map((r) => ({ ...r, exits: { ...r.exits } }));
+    for (const t of [2, 3]) {
+      if (tier < t) break;
+      for (const er of CAVE_TIERS[t].extraRooms) {
+        defs.push({ ...er, exits: { ...er.exits } });
+        const parent = defs.find((x) => x.key === er.linkFrom.key);
+        if (parent) parent.exits[er.linkFrom.dir] = er.key;
+      }
+    }
+    return defs;
+  },
+
+  roomId(ownerId, key) {
+    return `${CAVE_ZONE_ID}/p-${ownerId}-${key}`;
+  },
+
+  // 依洞府資料（重新）建立房間並掛接到野外格；冪等，可在登入、升階、遷洞時反覆呼叫。
+  buildPlayerCaveRooms(p) {
+    const w = this.world;
+    const c = this.ensureData(p);
+    if (!c.established || !c.anchorRoomId || !c.attachDir) return null;
+    const anchor = w.room(c.anchorRoomId);
+    if (!anchor) return null;
+    const defStats = this.calcDefense(p);
+    const backDir = OPPOSITE_VERT[c.attachDir];
+    const caveName = c.name || `${p.name}之洞府`;
+    const roomIds = [];
+    for (const d of this.roomDefs(c.tier)) {
+      const rid = this.roomId(p.id, d.key);
+      roomIds.push(rid);
+      const exits = Object.fromEntries(Object.entries(d.exits).map(([dir, key]) => [dir, this.roomId(p.id, key)]));
+      if (d.key === 'gate') exits[backDir] = anchor.id;
+      let room = w.caveRooms.get(rid);
+      if (!room) {
+        room = new Room(w, { id: rid, zone: CAVE_ZONE_ID, name: `${caveName}・${d.name}`, flags: ['indoor', 'spirit_rich', 'cave_abode'], exits, spawns: [], desc: d.desc });
+        w.caveRooms.set(rid, room);
+      } else {
+        room.name = `${caveName}・${d.name}`;
+        room.exits = exits;
+      }
+      room.aura = 'spirit_rich';
+      room.anchorZone = anchor.zone;
+      room.caveOwner = p.id;
+      room.caveKey = d.key;
+      room.caveTier = c.tier;
+      room.caveEntrance = d.key === 'gate';
+      room.detectLevel = defStats.detectLevel;
+      room.wardPower = defStats.wardPower;
+      room.arrayPower = defStats.arrayPower;
+    }
+    anchor.caveExits = { ...(anchor.caveExits || {}), [c.attachDir]: this.roomId(p.id, 'gate') };
+    this.playerCaves.set(p.id, { ownerId: p.id, anchorRoomId: anchor.id, attachDir: c.attachDir, roomIds, gateId: this.roomId(p.id, 'gate') });
+    this.syncPlayerGuards(p);
+    return this.roomId(p.id, 'gate');
+  },
+
+  detachPlayerCave(p) {
+    const w = this.world;
+    const c = this.ensureData(p);
+    if (c.anchorRoomId && c.attachDir) {
+      const oldAnchor = w.room(c.anchorRoomId);
+      if (oldAnchor?.caveExits?.[c.attachDir] === this.roomId(p.id, 'gate')) delete oldAnchor.caveExits[c.attachDir];
+    }
+    this.playerCaves.delete(p.id);
+  },
+
+  // 登入時重建洞府（存檔只記資料，房間是動態掛接的）。
+  onLogin(p) {
+    const c = this.ensureData(p);
+    if (c.established) this.buildPlayerCaveRooms(p);
+  },
+
+  // ---------- 開闢／升階／遷洞 ----------
+  establish(p, customName = '') {
+    const w = this.world;
+    const c = this.ensureData(p);
+    if (c.established) return { ok: false, msg: '你已開闢定點洞府；若想更換地點，請至新的野外格使用 cave relocate。' };
+    const lv = levelOf(w, p);
+    if (lv < CAVE_OPEN_LEVEL) return { ok: false, msg: `開闢野外定點洞府需達築基初期（L${CAVE_OPEN_LEVEL}）；你目前 L${lv}。` };
+    const room = p.room();
+    const site = this.canEstablishHere(p, room);
+    if (!site.ok) return { ok: false, msg: site.reason };
+    // 依位面決定開闢階級（人界一階／靈界二階／仙界三階），且不超過修為允許的階級。
+    const planeTier = PLANE_TIER[planeOfZone(room.zone)] || 1;
+    let tier = 1;
+    while (tier < planeTier && lv >= CAVE_TIERS[tier + 1].minLevel) tier++;
+    let cost = 0;
+    for (let t = 1; t <= tier; t++) cost += CAVE_TIERS[t].cost;
+    if ((p.gold || 0) < cost) return { ok: false, msg: `於此開闢${CAVE_TIERS[tier].name}需消耗 ${cost} 靈石（目前持有 ${p.gold || 0}）。` };
+    p.gold -= cost;
+    const dir = w.rng.pick(site.freeDirs);
+    Object.assign(c, {
+      established: true, tier, name: (String(customName || '').trim() || `${p.name}${CAVE_TIERS[tier].name}`).slice(0, 18),
+      anchorRoomId: room.id, attachDir: dir, wardLevel: 1, arrayLevel: 1,
+    });
+    if (!c.guards.some((g) => g.kind === 'default')) {
+      c.guards.push({ kind: 'default', id: `default-guard-${p.id}`, name: '護府青銅靈傀', title: '洞府守衛', roomKey: 'gate', level: Math.max(CAVE_OPEN_LEVEL, lv) });
+    }
+    const gateId = this.buildPlayerCaveRooms(p);
+    w.d.login?.sendRoom?.(p);
+    w.d.ui?.push?.(p, 'cave');
+    const info = CAVE_TIERS[tier];
+    return {
+      ok: true, dir, gateId,
+      msg: `{HIG}靈光破石！你在【${room.name}】開闢了定點洞府「${c.name}」（${info.name}・${info.roomCount} 房，花費 ${cost} 靈石）！{NOR}\n`
+        + `洞府入口隱匿於此地【${DIR_NAMES[dir] || dir}（${dir}）】方向（修為低於 L${c.detectLevel} 的外人完全看不見此出口）。\n`
+        + `已佈下護洞禁制、護府大陣與 1 尊護府青銅靈傀；輸入 ${dir} 進入洞府，cave guard 調派後備道侶／傀儡駐守，cave 查看全貌。`,
+    };
+  },
+
+  relocate(p) {
+    const w = this.world;
+    const c = this.ensureData(p);
+    if (!c.established) return { ok: false, msg: '你尚未開闢洞府，請先用 cave open 開闢。' };
+    if (p.room()?.caveOwner === p.id) return { ok: false, msg: '請先走到要遷往的野外格，再輸入 cave relocate。' };
+    const room = p.room();
+    const site = this.canEstablishHere(p, room);
+    if (!site.ok) return { ok: false, msg: site.reason };
+    if (room.id === c.anchorRoomId) return { ok: false, msg: '洞府本就開在此地。' };
+    // 飛昇新位面後遷洞可順勢升至該位面的階級（補足升階費用）。
+    const lv = levelOf(w, p);
+    const planeTier = PLANE_TIER[planeOfZone(room.zone)] || 1;
+    let tier = c.tier;
+    while (tier < planeTier && lv >= CAVE_TIERS[tier + 1].minLevel) tier++;
+    let cost = 2000 * c.tier;
+    for (let t = c.tier + 1; t <= tier; t++) cost += CAVE_TIERS[t].cost;
+    if ((p.gold || 0) < cost) return { ok: false, msg: `遷徙洞府靈脈需消耗 ${cost} 靈石（目前持有 ${p.gold || 0}）。` };
+    // 洞內的人先送回原野外格，避免被困在拆除的房間裡。
+    const oldAnchor = w.room(c.anchorRoomId);
+    p.gold -= cost;
+    this.detachPlayerCave(p);
+    for (const rid of this.roomDefs(c.tier).map((d) => this.roomId(p.id, d.key))) {
+      const r = w.caveRooms.get(rid);
+      for (const l of [...(r?.livings() || [])]) if (!l.caveGuardOwner && oldAnchor) l.moveTo(oldAnchor);
+    }
+    const dir = w.rng.pick(site.freeDirs);
+    const upgraded = tier > c.tier;
+    Object.assign(c, { anchorRoomId: room.id, attachDir: dir, tier });
+    this.buildPlayerCaveRooms(p);
+    w.d.login?.sendRoom?.(p);
+    w.d.ui?.push?.(p, 'cave');
+    return {
+      ok: true, dir,
+      msg: `{HIC}地脈移轉！你將「${c.name}」連同倉庫與護衛遷至【${room.name}】的【${DIR_NAMES[dir] || dir}（${dir}）】方向，原處隱匿通道已徹底抹除（花費 ${cost} 靈石）。${upgraded ? `新靈脈品級更高，洞府晉升為【${CAVE_TIERS[tier].name}】！` : ''}{NOR}`,
+    };
+  },
+
+  upgrade(p) {
+    const c = this.ensureData(p);
+    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+    if (c.tier >= 3) return { ok: false, msg: '你的洞府已臻至三階【仙脈洞天】（10 房），無須再升。' };
+    const next = CAVE_TIERS[c.tier + 1];
+    const lv = levelOf(this.world, p);
+    if (lv < next.minLevel) return { ok: false, msg: `擴建至【${next.name}】需修為達 L${next.minLevel} 以上（目前 L${lv}）。` };
+    if ((p.gold || 0) < next.cost) return { ok: false, msg: `擴建至【${next.name}】需消耗 ${next.cost} 靈石（目前持有 ${p.gold || 0}）。` };
+    p.gold -= next.cost;
+    c.tier = next.tier;
+    this.buildPlayerCaveRooms(p);
+    this.world.d.ui?.push?.(p, 'cave');
+    return { ok: true, msg: `{HIY}洞天拓界！洞府晉升為【${next.name}】（共 ${next.roomCount} 房，靈脈打坐 +${Math.round(next.auraBonus * 100)}%、洞府渡劫減傷 ${Math.round(next.tribulationReduce * 100)}%）。{NOR}` };
+  },
+
+  fortify(p, target) {
+    const c = this.ensureData(p);
+    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+    const kind = ['array', '大陣'].includes(target) ? 'array' : ['ward', '禁制'].includes(target) ? 'ward' : null;
+    if (!kind) return { ok: false, msg: '用法：cave fortify ward（強化護洞禁制）或 cave fortify array（強化護府大陣）。' };
+    const cur = kind === 'ward' ? c.wardLevel : c.arrayLevel;
+    if (cur >= 10) return { ok: false, msg: `${kind === 'ward' ? '護洞禁制' : '護府大陣'}已達最高 10 重。` };
+    const cost = 1500 * cur;
+    if ((p.gold || 0) < cost) return { ok: false, msg: `強化至第 ${cur + 1} 重需消耗 ${cost} 靈石（目前持有 ${p.gold || 0}）。` };
+    p.gold -= cost;
+    if (kind === 'ward') c.wardLevel++;
+    else c.arrayLevel++;
+    this.buildPlayerCaveRooms(p);
+    this.world.d.ui?.push?.(p, 'cave');
+    const def = this.calcDefense(p);
+    return { ok: true, msg: `{HIC}${kind === 'ward' ? '護洞禁制' : '護府大陣'}已強化至第 ${cur + 1} 重！（隱匿門檻 L${def.detectLevel}｜禁制 ${def.wardPower}｜大陣 ${def.arrayPower}）{NOR}` };
+  },
+
+  returnToCave(p) {
+    const w = this.world;
+    const c = this.ensureData(p);
+    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+    if (p.isFighting?.()) return { ok: false, msg: '戰鬥中無法催動洞府玉簡歸洞。' };
+    if (p.ghost) return { ok: false, msg: '魂魄之身無法催動洞府玉簡。' };
+    const gate = w.room(this.buildPlayerCaveRooms(p) || '');
+    if (!gate) return { ok: false, msg: '洞府靈脈連線異常（原野外格已不存在），請到新的野外格 cave relocate。' };
+    w.d.move.teleport(p, gate, `${p.name}捏碎洞府玉簡，化作一道遁光憑空消逝。\n`, `一道靈光落於玄關，${p.name}憑洞府玉簡歸返洞府。\n`);
+    w.d.fanren?.followPuppets?.(p);
+    w.d.partner?.followPartners?.(p);
+    w.d.move.look?.(p);
+    w.d.login?.sendRoom?.(p);
+    return { ok: true, msg: '' };
+  },
+
+  invite(p, nameOrId) {
+    const c = this.ensureData(p);
+    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+    const key = String(nameOrId || '').trim();
+    if (!key) return { ok: false, msg: '用法：cave invite <玩家名或 ID>' };
+    if (!c.whitelist.includes(key)) c.whitelist.push(key);
+    return { ok: true, msg: `已將「${key}」列入洞府賓客名單：對方持玉牌可直接看見入口、直入洞府，不受禁制大陣與護衛攻擊。` };
+  },
+
+  ban(p, nameOrId) {
+    const c = this.ensureData(p);
+    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+    const key = String(nameOrId || '').trim();
+    const before = c.whitelist.length;
+    c.whitelist = c.whitelist.filter((x) => x !== key);
+    return { ok: true, msg: c.whitelist.length < before ? `已將「${key}」移出洞府賓客名單。` : `賓客名單中未見「${key}」。` };
+  },
+
+  isWelcome(viewer, ownerId) {
+    if (!viewer || !ownerId) return false;
+    if (viewer.id === ownerId) return true;
+    const owner = this.world.players.get(ownerId);
+    const wl = owner?.cave?.whitelist || this._offlineWhitelist?.get?.(ownerId) || [];
+    return wl.includes(viewer.id) || wl.includes(viewer.name);
+  },
+
+  // ---------- 護衛 ----------
+  assignGuard(p, kind, query, roomKey = 'gate') {
+    const w = this.world;
+    const c = this.ensureData(p);
+    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+    const room = w.caveRooms.get(this.roomId(p.id, roomKey));
+    if (!room) return { ok: false, msg: `洞府內沒有代號「${roomKey}」的房間（可用：${this.roomDefs(c.tier).map((d) => d.key).join('、')}）。` };
+    const q = String(query || '').trim();
+    if (!q) return { ok: false, msg: '請指定要派駐的後備道侶或傀儡。' };
+
+    if (kind === 'partner' || kind === '道侶') {
+      const ps = w.d.partner?.ensure?.(p) || p.partner;
+      const bench = ps?.bench || [];
+      const roster = ps?.roster || {};
+      const matchId = bench.find((id) => id === q || roster[id]?.name === q || String(roster[id]?.name || '').includes(q));
+      if (!matchId) return { ok: false, msg: `後備道侶名單中找不到「${q}」（只有後備欄的道侶可派駐守洞；隨行出戰者請先 partner bench 轉入後備）。` };
+      const rec = roster[matchId];
+      ps.bench = bench.filter((id) => id !== matchId);
+      c.guards.push({ kind: 'partner', id: matchId, name: rec.name, title: rec.title || w.d.partner?.styleOf?.(matchId)?.title || '護府道侶', roomKey, level: Math.max(levelOf(w, p), Number(rec.level) || 100) });
+      this.syncPlayerGuards(p);
+      w.d.ui?.push?.(p, 'cave');
+      return { ok: true, msg: `{HIM}已將後備道侶【${rec.name}】派駐至「${room.name}」擔任護衛，外敵踏入即主動迎戰。（cave unguard ${rec.name} 可撤回後備欄）{NOR}` };
+    }
+
+    if (kind === 'puppet' || kind === '傀儡') {
+      // 只派駐「已部署」的傀儡：從化身槽撤下改為駐守（騰出槽位可再部署其他傀儡），保證是合法取得的傀儡。
+      const f = w.d.fanren?.ensure?.(p) || p.fanren || {};
+      const slots = f.slots || [];
+      const idx = /^[1-5]$/.test(q) ? Number(q) - 1 : slots.findIndex((s) => s && (s.unit === q || s.name === q || String(s.name || '').includes(q)));
+      const slot = idx >= 0 ? slots[idx] : null;
+      if (!slot) return { ok: false, msg: `化身槽中找不到已部署的傀儡「${q}」（先 deploy 部署，再以 cave guard puppet <槽位或名稱> 調派守洞）。` };
+      if (slot.kind === 'avatar') return { ok: false, msg: '掌門身外化身不能留守洞府；只有傀儡可派駐。' };
+      if (slot.unit === 'quhun') return { ok: false, msg: '曲魂與你神魂相連，不能離身守洞。' };
+      slots[idx] = null;
+      w.d.fanren?.syncPuppetEntities?.(p);
+      const entry = w.d.fanren?.resolveUnitEntry?.(slot.unit);
+      c.guards.push({ kind: 'puppet', id: `${slot.unit}-${w.pulses}`, unit: slot.unit, slot: { ...slot }, name: slot.name || entry?.name || slot.unit, title: entry?.tier ? `${entry.tier}護府傀儡` : '護府傀儡', roomKey, level: Math.max(levelOf(w, p), Number(slot.level) || 100) });
+      this.syncPlayerGuards(p);
+      w.d.ui?.push?.(p, 'puppet');
+      w.d.ui?.push?.(p, 'cave');
+      w.d.login?.sendRoom?.(p);
+      return { ok: true, msg: `{HIC}已將第 ${idx + 1} 槽的傀儡【${slot.name || slot.unit}】撤下，派駐至「${room.name}」擔任護衛，外敵踏入即主動攻擊。（第 ${idx + 1} 槽已空出，可再 deploy 其他傀儡）{NOR}` };
+    }
+    return { ok: false, msg: '用法：cave guard partner <後備道侶> [房間代號]｜cave guard puppet <槽位或傀儡名> [房間代號]' };
+  },
+
+  removeGuard(p, query) {
+    const w = this.world;
+    const c = this.ensureData(p);
+    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+    const q = String(query || '').trim();
+    const idx = c.guards.findIndex((g) => g.kind !== 'default' && (g.id === q || g.name === q || String(g.name).includes(q)));
+    if (idx < 0) return { ok: false, msg: `洞府護衛中找不到可撤回的「${q}」。` };
+    const g = c.guards[idx];
+    if (g.kind === 'puppet') {
+      const f = w.d.fanren?.ensure?.(p) || p.fanren;
+      const free = (f?.slots || []).findIndex((s) => !s);
+      if (free < 0) return { ok: false, msg: `化身五槽已滿，請先 recall 空出一槽，才能把傀儡【${g.name}】撤回出戰。` };
+      f.slots[free] = { ...(g.slot || { unit: g.unit, name: g.name }) };
+      w.d.fanren?.syncPuppetEntities?.(p);
+      w.d.ui?.push?.(p, 'puppet');
+    } else if (g.kind === 'partner') {
+      const ps = w.d.partner?.ensure?.(p) || p.partner;
+      if (ps) {
+        ps.bench ||= [];
+        if (!ps.bench.includes(g.id)) ps.bench.push(g.id);
+      }
+    }
+    c.guards.splice(idx, 1);
+    this.syncPlayerGuards(p);
+    w.d.ui?.push?.(p, 'cave');
+    return { ok: true, msg: `已將【${g.name}】撤回${g.kind === 'partner' ? '後備道侶欄' : '化身槽'}。` };
+  },
+
+  guardIds(p) {
+    return new Set((p?.cave?.guards || []).filter((g) => g.kind === 'partner').map((g) => g.id));
+  },
+
+  syncPlayerGuards(p) {
+    const w = this.world;
+    const c = this.ensureData(p);
+    const want = new Set(c.guards.map((g) => g.id));
+    for (const l of [...w.livings]) {
+      if (l.caveGuardOwner !== p.id) continue;
+      const g = c.guards.find((x) => x.id === l.caveGuardId);
+      const home = g ? w.caveRooms.get(this.roomId(p.id, g.roomKey || 'gate')) : null;
+      if (!want.has(l.caveGuardId) || !home) { if (!l.isFighting?.()) w.removeLiving(l); continue; }
+      if (l.room() !== home && !l.isFighting?.()) l.moveTo(home);
+    }
+    const now = w.pulses;
+    for (const g of c.guards) {
+      const room = w.caveRooms.get(this.roomId(p.id, g.roomKey || 'gate'));
+      if (!room) continue;
+      if ([...w.livings].some((l) => l.caveGuardOwner === p.id && l.caveGuardId === g.id && l.env)) continue;
+      if ((Number(g.respawnAt) || 0) > now) continue;
+      const lv = Math.max(CAVE_OPEN_LEVEL, Number(g.level) || levelOf(w, p));
+      const npc = new Npc(w, {
+        id: null, name: g.name, ids: [g.name, 'guard', '護衛', `cave-guard-${g.id}`],
+        title: g.title || (g.kind === 'partner' ? '護府道侶' : g.kind === 'puppet' ? '護府傀儡' : '洞府守衛'),
+        level: lv, hp: Math.max(2000, lv * 45), gender: g.kind === 'partner' ? 'female' : 'none',
+        flags: ['nosave', 'cave_guard'],
+        desc: `駐守於${p.name}洞府「${room.name}」的${g.kind === 'partner' ? '道侶護衛' : '護府傀儡'}，見侵入者即毫不留情地主動攻殺。`,
+      });
+      npc.caveGuardOwner = p.id;
+      npc.caveGuardId = g.id;
+      npc.caveGuardKind = g.kind;
+      npc.ownerPlayer = w.players.get(p.id) || null; // 擊殺記在洞主頭上
+      npc.home = room.id;
+      w.livings.add(npc);
+      npc.moveTo(room);
+    }
+  },
+
+  // ---------- 隱匿出口與闖洞 ----------
+  canSeeExit(viewer, fromRoom, dir) {
+    const w = this.world;
+    if (fromRoom?.exits?.[dir]) return true; // 一般出口
+    const toId = fromRoom?.caveExits?.[dir];
+    if (!toId) return false;
+    const target = w.room(toId);
+    if (!target || !target.caveEntrance) return true;
+    if (!viewer || !viewer.isPlayer) return true;
+    if ((viewer.wiz || 0) >= 2) return true;
+    if (target.caveOwner && this.isWelcome(viewer, target.caveOwner)) return true;
+    return levelOf(w, viewer) >= (target.detectLevel || CAVE_OPEN_LEVEL);
+  },
+
+  // 一般出口＋看得見的洞府秘徑。
+  visibleExits(viewer, room) {
+    const out = Object.keys(room?.exits || {});
+    for (const d of Object.keys(room?.caveExits || {})) if (!out.includes(d) && this.canSeeExit(viewer, room, d)) out.push(d);
+    return out;
+  },
+
+  tryEnterCave(me, fromRoom, target) {
+    const w = this.world;
+    if (!target || !target.caveEntrance || !me?.isPlayer) return true;
+    if ((me.wiz || 0) >= 2) return true;
+    if (target.caveOwner && this.isWelcome(me, target.caveOwner)) {
+      if (me.id !== target.caveOwner) me.tell('{HIC}洞府玉牌微亮，護洞禁制與大陣為你分開一條通道。{NOR}\n');
+      return true;
+    }
+    const lv = levelOf(w, me);
+    if (lv < (target.detectLevel || CAVE_OPEN_LEVEL)) {
+      me.tell('這個方向沒有出路。\n');
+      return false;
+    }
+    me._caveBreached ||= {};
+    if ((me._caveBreached[target.id] || 0) > w.pulses) return true;
+    const alarm = (text) => {
+      const owner = target.caveOwner ? w.players.get(target.caveOwner) : null;
+      if (owner && owner !== me) owner.tell(`{HIR}【神識警報】${text}{NOR}\n`);
+    };
+    const wardPower = target.wardPower || 150;
+    const spiritScore = Math.round(lv + (Number(me.maxNeili) || 0) / 80 + w.rng.range(-15, 25));
+    if (spiritScore < wardPower) {
+      const dmg = Math.max(15, Math.round((me.maxHp || 200) * 0.15));
+      me.hp = Math.max(1, (me.hp || 100) - dmg);
+      me.tell(`{HIR}【護洞禁制反噬】你剛觸及洞口禁紋，一道禁光轟然炸開（神識破禁 ${spiritScore} < 禁制 ${wardPower}），將你震退並震傷 ${dmg} 點氣血！{NOR}\n`);
+      fromRoom.broadcast(`${me.name}試圖硬闖隱匿洞口，卻遭護洞禁制震退！\n`, me);
+      alarm(`${me.name}（L${lv}）觸動了你洞府的護洞禁制，已被禁光震退。`);
+      w.d.login?.sendVitals?.(me);
+      return false;
+    }
+    me.tell(`{HIY}【破除禁制】你催動神識撕開洞口第一道護洞禁制（${spiritScore} ≥ ${wardPower}）！{NOR}\n`);
+    const arrayPower = target.arrayPower || 200;
+    const breakScore = Math.round(lv * 1.15 + (Number(me.maxHp) || 0) / 150 + w.rng.range(-15, 30));
+    if (breakScore < arrayPower) {
+      const dmg = Math.max(25, Math.round((me.maxHp || 200) * 0.20));
+      me.hp = Math.max(1, (me.hp || 100) - dmg);
+      me.busy = Math.max(Number(me.busy) || 0, 2); // 短暫僵直
+      me.tell(`{HIR}【護府大陣反擊】禁制後雷火劍陣驟起（破陣戰力 ${breakScore} < 大陣 ${arrayPower}），萬道靈光將你逼退，造成 ${dmg} 點傷害並封靈僵直片刻！{NOR}\n`);
+      fromRoom.broadcast(`${me.name}雖破開禁制，卻被洞內護府大陣的劍雷逼退回原處！\n`, me);
+      alarm(`${me.name}（L${lv}）破開了禁制，但被護府大陣逼退。`);
+      w.d.login?.sendVitals?.(me);
+      return false;
+    }
+    me._caveBreached[target.id] = w.pulses + BREACH_GRACE_PULSES;
+    me.tell(`{HIG}【強破大陣】你硬撼雷火劍陣，破開護府大陣（${breakScore} ≥ ${arrayPower}），踏入洞府！{NOR}\n`);
+    alarm(`${me.name}（L${lv}）已破開禁制與大陣，闖入你的洞府！`);
+    return true;
+  },
+
+  // 侵入者踏入洞府房間：護衛立即主動開戰。
+  onEnterRoom(mover, room) {
+    const w = this.world;
+    if (!room || !mover || mover.caveGuardOwner || mover.canonGuard || mover.isCompanion || mover.dead) return;
+    const isPlayerCave = !!room.caveOwner;
+    const isCanonCave = !!room.canonCaveId;
+    if (!isPlayerCave && !isCanonCave) return;
+    if ((mover.wiz || 0) >= 2) return;
+    if (isPlayerCave) {
+      if (mover.owner?.id === room.caveOwner || mover.ownerPlayer?.id === room.caveOwner || mover.ally?.leader?.id === room.caveOwner) return;
+      if (this.isWelcome(mover, room.caveOwner)) return;
+      if (!mover.isPlayer && !mover.caveRaider) return; // 只對闖入者（玩家、劫修）出手，不打路過的一般 NPC
+    } else if (!mover.isPlayer) return;
+    for (const l of room.livings()) {
+      if (l === mover || l.isFighting?.() || l.unconscious > 0) continue;
+      const isGuard = (isPlayerCave && l.caveGuardOwner === room.caveOwner)
+        || (isCanonCave && (l.canonGuard === room.canonCaveId || l.canonCaveHost === room.canonCaveId));
+      if (!isGuard) continue;
+      room.broadcast(`{HIR}${l.name}冷喝一聲：「何方宵小竟敢擅闖洞府！」隨即主動撲殺向${mover.name}！{NOR}\n`);
+      w.d.combat?.startFight?.(l, mover, 'kill');
+    }
+  },
+
+  // 侵入者於洞府內伏誅：屍身物品與靈石收歸洞府倉庫（combat.makeCorpse 結尾呼叫）。
+  onCorpseCreated(victim, corpse, room) {
+    const w = this.world;
+    if (victim?.caveGuardOwner) {
+      // 護衛陣亡：GUARD_RESPAWN_MIN 分鐘後才重新凝聚。
+      const ownerData = w.players.get(victim.caveGuardOwner)?.cave;
+      const g = ownerData?.guards?.find?.((x) => x.id === victim.caveGuardId);
+      if (g) g.respawnAt = w.pulses + GUARD_RESPAWN_MIN * 240;
+      return;
+    }
+    if (!room || !room.caveOwner || !victim || !corpse || victim.isPlayer) return;
+    if (victim.isCompanion) return;
+    const owner = w.players.get(room.caveOwner);
+    const store = owner ? this.ensureData(owner).storehouse : null;
+    if (!store) return;
+    const seized = [];
+    for (const it of [...(corpse.inv || [])]) {
+      if (!it.protoId) continue;
+      seized.push({ id: it.protoId, name: it.name });
+      it.moveTo(null);
+    }
+    const goldDrop = Math.max(50, Math.round((victim.level || 50) * 12)) + Math.max(0, Number(victim.gold) || 0);
+    victim.gold = 0;
+    store.items.push(...seized);
+    store.gold += goldDrop;
+    const c = this.ensureData(owner);
+    c.stats.intrudersSlain = (c.stats.intrudersSlain || 0) + 1;
+    if (victim.caveRaider) c.stats.raidsRepelled = (c.stats.raidsRepelled || 0) + 1;
+    room.broadcast(`{HIY}【洞府倉庫收繳】護府禁制捲起一道靈光，將${victim.name}遺落的 ${seized.length} 件物品與 ${goldDrop} 靈石盡數收入洞府倉庫！{NOR}\n`);
+    owner.tell(`{HIY}【洞府傳訊】侵入者「${victim.name}」已伏誅於你的洞府，戰利品（${seized.length} 件、${goldDrop} 靈石）已存入洞府倉庫（cave claim 領取）。{NOR}\n`);
+    w.d.ui?.push?.(owner, 'cave');
+  },
+
+  claimVault(p) {
+    const w = this.world;
+    const c = this.ensureData(p);
+    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+    const items = c.storehouse.items || [];
+    const gold = c.storehouse.gold || 0;
+    if (!items.length && gold <= 0) return { ok: false, msg: '洞府倉庫空空如也，尚未收繳任何侵入者戰利品。' };
+    const names = [];
+    for (const rec of items) {
+      if (!w.protos.has(rec.id)) continue;
+      const it = w.clone(rec.id);
+      it.moveTo(p);
+      names.push(it.name);
+    }
+    if (gold > 0) p.gold = (p.gold || 0) + gold;
+    c.storehouse.items = [];
+    c.storehouse.gold = 0;
+    w.d.ui?.push?.(p, 'cave');
+    w.d.ui?.push?.(p, 'inv');
+    return {
+      ok: true, count: names.length, gold,
+      msg: `{HIG}你開啟洞府倉庫禁制，取出 ${names.length} 件戰利品${names.length ? `（${names.slice(0, 8).join('、')}${names.length > 8 ? '…' : ''}）` : ''}與 ${gold} 靈石！{NOR}`,
+    };
+  },
+
+  // 單機探府事件：散修劫修闖入玄關，與護衛實戰；伏誅後戰利品自動入庫。
+  simulateRaid(p, opts = {}) {
+    const w = this.world;
+    const c = this.ensureData(p);
+    if (!c.established) return { ok: false, msg: '請先用 cave open 開闢洞府，再演練散修來襲。' };
+    const gate = w.room(this.buildPlayerCaveRooms(p) || '');
+    if (!gate) return { ok: false, msg: '洞府房間未就緒。' };
+    const lv = Math.max(80, Math.round(levelOf(w, p) * (opts.ratio || 0.85)));
+    const raider = new Npc(w, {
+      id: null, name: w.rng.pick(RAIDER_NAMES), ids: ['raider', '劫修', '散修'], title: '闖洞劫修',
+      level: lv, hp: Math.max(1200, lv * 22),
+      drops: [{ item: 'common/neili-pill', chance: 1 }, { item: 'common/lingxi-crystal', chance: 1 }].filter((d) => w.protos.has(d.item)),
+      flags: ['nosave'],
+      desc: '窺伺洞府靈脈與藏寶的散修侵入者。',
+    });
+    raider.caveRaider = true;
+    w.livings.add(raider);
+    raider.moveTo(gate);
+    gate.broadcast(`{HIR}【外敵來襲】${raider.name}（L${lv}）強行突破外圍陣紋，闖入了洞府玄關！{NOR}\n`);
+    this.onEnterRoom(raider, gate);
+    return { ok: true, raider, msg: `{HIY}警報！${raider.name}（L${lv}）已闖入「${gate.name}」，洞府護衛已自動迎敵！可用 cave return 回洞助戰，擊殺後戰利品自動入庫。{NOR}` };
+  },
+
+  // ---------- 修煉與渡劫紅利 ----------
+  inOwnCave(p) {
+    const room = p?.room?.();
+    return !!(room && room.caveOwner && room.caveOwner === p.id);
+  },
+
+  auraBonus(p) {
+    return this.inOwnCave(p) ? this.tierInfo(p.cave).auraBonus : 0;
+  },
+
+  tribulationReduction(p) {
+    return this.inOwnCave(p) ? this.tierInfo(p.cave).tribulationReduce : 0;
+  },
+
+  breakthroughBonus(p) {
+    return this.inOwnCave(p) ? this.tierInfo(p.cave).tribulationReduce / 2 : 0;
+  },
+
+  // 在自家洞府渡劫：護府大陣分攤雷劫，天劫化身氣血與威力依階級削減。
+  weakenTribulation(p, trial) {
+    const red = this.tribulationReduction(p);
+    if (!red || !trial) return 0;
+    trial.fixedHp = Math.max(1, Math.round(trial.maxHp * (1 - red)));
+    trial.hp = trial.maxHp;
+    trial.dmgBonus = Math.round((Number(trial.dmgBonus) || 0) * (1 - red));
+    p.tell?.(`{HIC}【護府渡劫】洞府護府大陣升起，替你分攤 ${Math.round(red * 100)}% 雷劫之威！{NOR}\n`);
+    return red;
+  },
+
+  // ---------- 三界原著人物／妖獸專屬洞府 ----------
+  installCanonCaves() {
+    const w = this.world;
+    if (this._canonInstalled) return this.canonStates.size;
+    for (const def of CANON_CAVES) {
+      const anchor = w.room(def.anchorRoom);
+      if (!anchor || !w.protos.has(def.ownerProto)) continue;
+      const freeDirs = ['up', 'down'].filter((d) => !anchor.exits?.[d] && !anchor.caveExits?.[d]);
+      if (!freeDirs.length) continue;
+      // 方位依洞府 id 固定（不消耗世界亂數，開機結果可重現）。
+      const dir = freeDirs[[...def.id].reduce((h, ch) => h + ch.codePointAt(0), 0) % freeDirs.length];
+      const entranceId = `${CANON_CAVE_ZONE_ID}/${def.id}-gate`;
+      const innerId = `${CANON_CAVE_ZONE_ID}/${def.id}-inner`;
+      const gate = new Room(w, {
+        id: entranceId, zone: CANON_CAVE_ZONE_ID, name: `${def.caveName}・外殿`, flags: ['indoor', 'canon_cave'],
+        exits: { [OPPOSITE_VERT[dir]]: anchor.id, north: innerId }, spawns: [],
+        desc: `此處乃${def.realm}${def.ownerName}於野外隱匿開闢之【${def.caveName}】外殿，四周禁紋密布、煞氣凜然。`,
+      });
+      Object.assign(gate, { canonCaveId: def.id, caveEntrance: true, detectLevel: def.detectLevel, wardPower: def.wardPower, arrayPower: def.arrayPower });
+      const inner = new Room(w, {
+        id: innerId, zone: CANON_CAVE_ZONE_ID, name: `${def.caveName}・藏寶密室`, flags: ['indoor', 'canon_cave'],
+        exits: { south: entranceId }, spawns: [],
+        desc: `${def.ownerName}閉關與藏寶之核心密室，中央玉台封存著法寶、靈丹與上古秘笈（擊敗守衛與坐鎮本尊後可輸入 cave loot 開啟）。`,
+      });
+      Object.assign(inner, { canonCaveId: def.id, canonInner: true, anchorZone: anchor.zone });
+      gate.anchorZone = anchor.zone;
+      w.caveRooms.set(entranceId, gate);
+      w.caveRooms.set(innerId, inner);
+      anchor.caveExits = { ...(anchor.caveExits || {}), [dir]: entranceId };
+      const st = { def, dir, anchorRoomId: anchor.id, entranceId, innerId, inCave: false, guardNpc: null, guardRespawnAt: 0, lastLootByPlayer: new Map() };
+      this.canonStates.set(def.id, st);
+      this.spawnCanonGuard(st);
+    }
+    // 開機時本尊一律在常駐點；之後每 CANON_ROTATE_MIN 分鐘才擲 1/5 坐鎮洞府。
+    this._canonInstalled = true;
+    return this.canonStates.size;
+  },
+
+  spawnCanonGuard(st) {
+    const w = this.world;
+    const gate = w.room(st.entranceId);
+    if (!gate) return null;
+    if (st.guardNpc && st.guardNpc.env && !st.guardNpc.dead) return st.guardNpc;
+    const def = st.def;
+    const guard = new Npc(w, {
+      id: null, name: def.guardName, ids: [def.guardName, 'guard', '護衛', '守衛'], title: `${def.caveName}護衛`,
+      level: def.guardLevel, hp: Math.max(4000, def.guardLevel * 40), gender: 'none', flags: ['nosave', 'canon_guard'],
+      desc: `鎮守${def.ownerName}洞府外殿的強力守衛。`,
+    });
+    guard.canonGuard = def.id;
+    guard.home = st.entranceId;
+    w.livings.add(guard);
+    guard.moveTo(gate);
+    st.guardNpc = guard;
+    return guard;
+  },
+
+  canonGuardAlive(st) {
+    const g = st?.guardNpc;
+    return !!(g && g.env && !g.dead && g.hp > 0);
+  },
+
+  isCanonInCave(protoId) {
+    for (const st of this.canonStates.values()) if (st.def.ownerProto === protoId && st.inCave) return true;
+    return false;
+  },
+
+  // 1/5 坐鎮洞府、4/5 留在常駐點：只移動唯一活體實例，戰鬥中不搬移；坐鎮期間常駐點不重生（world.resetZone 檢查）。
+  rotateCanonPresence(opts = {}) {
+    const w = this.world;
+    const chance = opts.chance ?? CANON_CAVE_CHANCE;
+    for (const st of this.canonStates.values()) {
+      const homeRoom = w.room(st.anchorRoomId);
+      const innerRoom = w.room(st.innerId);
+      if (!homeRoom || !innerRoom) continue;
+      const instances = [...w.livings].filter((l) => l.protoId === st.def.ownerProto && !l.isCompanion && !l.dead && l.env);
+      if (instances.some((l) => l.isFighting?.())) continue;
+      if (w.isAvatarDeployed?.(st.def.ownerProto)) { st.inCave = false; continue; }
+      const toCave = typeof opts.forceInCave === 'boolean' ? opts.forceInCave : w.rng.chance(chance);
+      st.inCave = toCave;
+      const dest = toCave ? innerRoom : homeRoom;
+      for (let i = 1; i < instances.length; i++) w.removeLiving(instances[i]);
+      let live = instances[0] || null;
+      // 原本就被擊殺、尚未重生的：留在常駐點時交給 resetZone 正常重生；坐鎮洞府時才在密室凝聚。
+      if (!live && toCave && w.protos.has(st.def.ownerProto)) live = w.clone(st.def.ownerProto);
+      if (!live) continue;
+      live.home = homeRoom.id; // home 永遠記常駐點，resetZone 才不會在本尊坐鎮洞府時多生一隻
+      live.canonCaveHost = toCave ? st.def.id : null;
+      if (live.env !== dest) live.moveTo(dest);
+    }
+  },
+
+  lootCanonCave(p) {
+    const w = this.world;
+    const room = p.room();
+    if (!room?.canonInner || !room.canonCaveId) return { ok: false, msg: '你必須身處原著人物或妖獸洞府的【藏寶密室】才能開啟寶陣。' };
+    const st = this.canonStates.get(room.canonCaveId);
+    if (!st) return { ok: false, msg: '此洞府寶陣已失效。' };
+    if (room.livings().some((l) => l.protoId === st.def.ownerProto && !l.dead && l.hp > 0)) {
+      return { ok: false, msg: `【${st.def.ownerName}】正坐鎮密室之中！必須先將其擊敗才能開啟洞府藏寶陣！` };
+    }
+    if (this.canonGuardAlive(st)) return { ok: false, msg: `外殿的【${st.def.guardName}】仍以神識牽動寶陣，先擊敗守衛才能開啟藏寶陣。` };
+    const last = st.lastLootByPlayer.get(p.id) ?? -Infinity;
+    if (w.pulses - last < LOOT_COOLDOWN_PULSES) return { ok: false, msg: '藏寶玉台已被你搜刮一空，需待靈陣重新聚寶後方可再取。' };
+    st.lastLootByPlayer.set(p.id, w.pulses);
+    const got = [];
+    for (const pid of [st.def.rewards.treasure, st.def.rewards.pill, st.def.rewards.manual]) {
+      if (!pid || !w.protos.has(pid)) continue;
+      const it = w.clone(pid);
+      it.moveTo(p);
+      got.push(it.name);
+    }
+    const gold = st.def.rewards.gold || 5000;
+    p.gold = (p.gold || 0) + gold;
+    w.d.ui?.push?.(p, 'inv');
+    return { ok: true, items: got, gold, msg: `{HIY}【開啟${st.def.caveName}藏寶陣】靈光大盛！你從密室玉台奪得：${got.join('、')}，以及 ${gold} 靈石！{NOR}` };
+  },
+
+  // ---------- 面板快照 ----------
+  snapshot(p) {
+    const w = this.world;
+    const c = this.ensureData(p);
+    const info = this.tierInfo(c);
+    const anchor = c.anchorRoomId ? w.room(c.anchorRoomId) : null;
+    const def = c.established ? this.calcDefense(p) : null;
+    const here = p.room?.();
+    const site = !c.established && here ? this.canEstablishHere(p, here) : null;
+    const ps = p.partner || {};
+    return {
+      established: !!c.established, unlocked: !!c.established, openLevel: CAVE_OPEN_LEVEL, level: levelOf(w, p),
+      canOpenHere: !!site?.ok, siteReason: site && !site.ok ? site.reason : '',
+      name: c.name, tier: c.tier, tierName: c.established ? info.name : '', roomCount: c.established ? info.roomCount : 0,
+      nextTier: c.established && c.tier < 3 ? { name: CAVE_TIERS[c.tier + 1].name, minLevel: CAVE_TIERS[c.tier + 1].minLevel, cost: CAVE_TIERS[c.tier + 1].cost } : null,
+      anchorName: anchor?.name || '', attachDir: c.attachDir, attachDirName: DIR_NAMES[c.attachDir] || c.attachDir || '',
+      inCave: this.inOwnCave(p),
+      detectLevel: def?.detectLevel || 0, wardLevel: c.wardLevel, arrayLevel: c.arrayLevel, wardPower: def?.wardPower || 0, arrayPower: def?.arrayPower || 0,
+      fortifyCost: { ward: 1500 * c.wardLevel, array: 1500 * c.arrayLevel },
+      auraBonus: c.established ? info.auraBonus : 0, tribulationReduce: c.established ? info.tribulationReduce : 0,
+      rooms: c.established ? this.roomDefs(c.tier).map((d) => ({ key: d.key, name: d.name })) : [],
+      guards: c.guards.map((g) => ({
+        id: g.id, kind: g.kind, name: g.name, title: g.title, roomKey: g.roomKey, level: g.level,
+        alive: [...w.livings].some((l) => l.caveGuardOwner === p.id && l.caveGuardId === g.id && l.env),
+      })),
+      benchPartners: (ps.bench || []).map((id) => ({ id, name: ps.roster?.[id]?.name || id })),
+      deployedPuppets: (p.fanren?.slots || []).map((s, i) => (s && s.kind !== 'avatar' && s.unit !== 'quhun' ? { slot: i + 1, name: s.name || s.unit } : null)).filter(Boolean),
+      vault: { items: c.storehouse.items.map((x) => x.name), gold: c.storehouse.gold },
+      whitelist: [...c.whitelist], stats: { ...c.stats },
+    };
+  },
+
+  minute() {
+    const w = this.world;
+    this._minTicks = (this._minTicks || 0) + 1;
+    if (this._canonInstalled && this._minTicks % CANON_ROTATE_MIN === 0) this.rotateCanonPresence();
+    if (this._minTicks % GUARD_RESPAWN_MIN === 0) {
+      for (const st of this.canonStates.values()) if (!this.canonGuardAlive(st)) this.spawnCanonGuard(st);
+      for (const p of w.players.values()) if (p.cave?.established) this.syncPlayerGuards(p);
+    }
+  },
+};
+
+Object.defineProperty(__exports, "CAVE_ZONE_ID", { enumerable: true, get: () => CAVE_ZONE_ID });
+Object.defineProperty(__exports, "CANON_CAVE_ZONE_ID", { enumerable: true, get: () => CANON_CAVE_ZONE_ID });
+Object.defineProperty(__exports, "CANON_CAVE_CHANCE", { enumerable: true, get: () => CANON_CAVE_CHANCE });
+Object.defineProperty(__exports, "CAVE_OPEN_LEVEL", { enumerable: true, get: () => CAVE_OPEN_LEVEL });
+Object.defineProperty(__exports, "CAVE_TIERS", { enumerable: true, get: () => CAVE_TIERS });
+Object.defineProperty(__exports, "CAVE_ROOM_KEYS", { enumerable: true, get: () => CAVE_ROOM_KEYS });
+Object.defineProperty(__exports, "CANON_CAVES", { enumerable: true, get: () => CANON_CAVES });
+Object.defineProperty(__exports, "isNonCharacterNpc", { enumerable: true, get: () => isNonCharacterNpc });
+};
+__defs["core/commands/cave.js"] = function (__exports, __require) {
+// 洞府指令：cave（開闢、歸洞、升階、強化禁制／大陣、調派後備道侶／傀儡護衛、倉庫、賓客、遷洞、演練、原著洞府情報與奪寶）。
+const { CAVE_TIERS, CAVE_OPEN_LEVEL, CAVE_ROOM_KEYS } = __require("core/daemons/cave-abode.js");
+const { DIR_NAMES } = __require("core/text.js");
+
+const ROOM_KEYS = new Set(CAVE_ROOM_KEYS);
+
+function statusText(me, w) {
+  const D = w.d.cave;
+  const c = D.ensureData(me);
+  if (!c.established) {
+    return '{HIC}◎ 野外定點大洞府（尚未開闢）◎{NOR}\n'
+      + `開闢門檻：築基初期 L${CAVE_OPEN_LEVEL}+；於非安全區、非城鎮／門派／人物常駐地的野外（可有妖獸、靈脈石碑等非人物）輸入：\n`
+      + '  cave open [洞府名]  — 隨機於此地「上／下」方向掛接洞府：人界一階 4 房、靈界二階 7 房、仙界三階 10 房\n'
+      + `  費用：一階 ${CAVE_TIERS[1].cost}、二階 +${CAVE_TIERS[2].cost}、三階 +${CAVE_TIERS[3].cost} 靈石\n`
+      + '  cave npcs           — 三界 12 座原著人物／妖獸專屬洞府情報\n';
+  }
+  const def = D.calcDefense(me);
+  const info = CAVE_TIERS[c.tier] || CAVE_TIERS[1];
+  const anchor = w.room(c.anchorRoomId);
+  const guards = c.guards.map((g) => `  ・[${g.roomKey}] 【${g.title}】${g.name}（L${g.level}）`).join('\n') || '  （無）';
+  return `{HIC}◎ ${c.name}（${info.name}・${info.roomCount} 房）◎{NOR}\n`
+    + `選址：${anchor?.name || c.anchorRoomId}（入口：${DIR_NAMES[c.attachDir] || c.attachDir}）｜房間：${D.roomDefs(c.tier).map((d) => `${d.name}(${d.key})`).join('、')}\n`
+    + `隱匿門檻 L${def.detectLevel}（低於此等之外人看不見入口）｜護洞禁制第 ${c.wardLevel} 重（${def.wardPower}）｜護府大陣第 ${c.arrayLevel} 重（${def.arrayPower}）\n`
+    + `靈脈：洞內打坐 +${Math.round(info.auraBonus * 100)}%｜洞內渡劫減傷 ${Math.round(info.tribulationReduce * 100)}%、破境成功率 +${Math.round(info.tribulationReduce * 50)}%\n`
+    + `洞府倉庫：${c.storehouse.items.length} 件戰利品、${c.storehouse.gold} 靈石（cave claim 領取）｜已斬侵入者 ${c.stats.intrudersSlain || 0}\n`
+    + `賓客名單：${c.whitelist.length ? c.whitelist.join('、') : '無'}\n`
+    + `駐守護衛：\n${guards}\n`
+    + '指令：cave return｜cave upgrade｜cave fortify ward|array｜cave guard partner|puppet <名> [房]｜cave unguard <名>｜cave vault｜cave claim｜cave invite|ban <人>｜cave relocate｜cave raid｜cave npcs\n';
+}
+
+__exports.default = [
+  {
+    name: 'cave', aliases: ['dongfu', '洞府'], free: true,
+    usage: 'cave [open [名]|return|upgrade|fortify ward|array|guard partner|puppet <名> [房]|unguard <名>|vault|claim|invite <人>|ban <人>|relocate|raid|npcs|loot]',
+    help: '野外定點大洞府：築基 L230 起於野外 cave open 開闢（隨機掛接上／下方向；人界 4 房、靈界 7 房、仙界 10 房）。入口對等級不足的外人隱匿，闖入須破護洞禁制與護府大陣，護衛見侵入者主動開戰，伏誅者戰利品自動入洞府倉庫（cave claim）。cave return 玉簡歸洞、cave guard 調派後備道侶或已部署傀儡守洞、cave fortify 強化禁制大陣、cave relocate 遷洞、cave raid 演練散修闖洞；洞內打坐、渡劫有加成。cave npcs 查看三界 12 座原著人物／妖獸洞府，擊敗守衛與坐鎮本尊後於藏寶密室 cave loot。',
+    fn(me, arg, w) {
+      const D = w.d.cave;
+      if (!D) return me.tell('洞府系統尚未啟用。\n');
+      const parts = String(arg || '').trim().split(/\s+/).filter(Boolean);
+      const sub = (parts[0] || '').toLowerCase();
+      const say = (res) => { if (res?.msg) me.tell(`${res.msg}\n`); };
+      if (!sub || ['status', 'info', '狀態'].includes(sub)) return me.tell(statusText(me, w));
+      if (['open', 'create', '開闢'].includes(sub)) return say(D.establish(me, parts.slice(1).join(' ')));
+      if (['return', 'home', '歸洞', '回府'].includes(sub)) return say(D.returnToCave(me));
+      if (['upgrade', '升階', '擴建'].includes(sub)) return say(D.upgrade(me));
+      if (['fortify', '強化'].includes(sub)) return say(D.fortify(me, parts[1]));
+      if (['relocate', 'move', '遷洞'].includes(sub)) return say(D.relocate(me));
+      if (['invite', '邀請'].includes(sub)) return say(D.invite(me, parts.slice(1).join(' ')));
+      if (['ban', '逐客'].includes(sub)) return say(D.ban(me, parts.slice(1).join(' ')));
+      if (['guard', '護衛', '駐守'].includes(sub)) {
+        const last = parts[parts.length - 1];
+        const hasRoom = parts.length >= 4 && ROOM_KEYS.has(last);
+        const roomKey = hasRoom ? last : 'gate';
+        const name = (hasRoom ? parts.slice(2, -1) : parts.slice(2)).join(' ');
+        return say(D.assignGuard(me, parts[1], name, roomKey));
+      }
+      if (['unguard', '撤回'].includes(sub)) return say(D.removeGuard(me, parts.slice(1).join(' ')));
+      if (['vault', 'storehouse', '倉庫'].includes(sub)) {
+        const c = D.ensureData(me);
+        if (!c.established) return me.tell('你尚未開闢洞府。\n');
+        const list = c.storehouse.items.map((it, i) => `  ${i + 1}. ${it.name}`).join('\n') || '  （暫無物品）';
+        return me.tell(`{HIY}◎ 洞府倉庫（收繳侵入者戰利品）◎{NOR}\n靈石：${c.storehouse.gold}\n${list}\n輸入 cave claim 一鍵領取。\n`);
+      }
+      if (['claim', '領取'].includes(sub)) return say(D.claimVault(me));
+      if (['raid', 'drill', '演練'].includes(sub)) return say(D.simulateRaid(me));
+      if (['loot', '奪寶'].includes(sub)) return say(D.lootCanonCave(me));
+      if (['npcs', 'canon', '原著'].includes(sub)) {
+        const lines = [...D.canonStates.values()].map((st) => {
+          const anchor = w.room(st.anchorRoomId);
+          const where = st.inCave ? '{HIR}【坐鎮洞府】{NOR}' : '{HIG}【駐守常駐點】{NOR}';
+          return `  [${st.def.realm}・${st.def.kind === 'beast' ? '妖獸' : '修士'}] ${st.def.ownerName}——${st.def.caveName}（入口：${anchor?.name || st.anchorRoomId}・${DIR_NAMES[st.dir] || st.dir}｜需 L${st.def.detectLevel}）${where}`;
+        });
+        return me.tell(`{HIC}◎ 三界原著人物／妖獸專屬洞府（每 10 分鐘 1/5 機率坐鎮洞府，與常駐點嚴格互斥）◎{NOR}\n${lines.join('\n') || '  （尚未載入）'}\n`);
+      }
+      return me.tell(`未知的 cave 子指令。\n${statusText(me, w)}`);
     },
   },
 ];
@@ -87506,9 +88582,7 @@ __require("web/local-fanren.js");
         btn.type = 'button';
         btn.className = `companion-btn ${cp.kind === 'partner' ? 'is-partner' : 'is-puppet'}`;
         btn.dataset.cmd = cp.cmd || `look ${cp.id}`;
-        btn.textContent = cp.kind === 'puppet'
-          ? `${cp.label} [HP ${cp.pct}%]`
-          : `${cp.label} [L${cp.level}]`;
+        btn.textContent = cp.title ? `【${cp.title}】${cp.label}` : cp.label;
         btn.title = `點擊查看${cp.name}詳情與裝備`;
         btn.addEventListener('click', () => {
           send(btn.dataset.cmd);

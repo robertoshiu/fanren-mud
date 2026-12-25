@@ -25,7 +25,9 @@ export const DIANFENG_MIN_LEVEL = 20;          // 《顛鳳培元功》修煉門
 export const DIANFENG_SPECIAL_BODY_TIER = 2;   // 築基起，特殊體質倍率才生效
 export const DIANFENG_BENCH_AURA_TIER = 5;     // 化神起，後備光環 ×1.30
 export const DIANFENG_BENCH_AURA_MUL = 1.30;
-export const PARTNER_ACTIVE_LIMIT = 3;
+export const PARTNER_ACTIVE_LIMIT = 5;
+// 5 槽隨行道侶中每回合隨機出擊的人數。
+export const PARTNER_STRIKES_PER_ROUND = 2;
 // S-01 反哺上限（%）：隨行合計；後備與放飛合計。
 export const PARTNER_ACTIVE_CAP = 45;
 export const PARTNER_PASSIVE_CAP = 15;
@@ -232,7 +234,8 @@ export default {
       };
     }
     s.released = newReleased;
-    const releasedIds = new Set(Object.keys(s.released));
+    // 派駐洞府守洞的道侶視同放飛：不在隨行與後備欄裡。
+    const releasedIds = new Set([...Object.keys(s.released), ...(this.world?.d?.cave?.guardIds?.(p) || [])]);
     s.active = [...new Set(s.active.map(canonicalPartnerId).filter((id) => s.roster[id] && !releasedIds.has(id)))].slice(0, PARTNER_ACTIVE_LIMIT);
     const activeSet = new Set(s.active);
     s.bench = [...new Set(s.bench.map(canonicalPartnerId).filter((id) => s.roster[id] && !activeSet.has(id) && !releasedIds.has(id)))];
@@ -536,7 +539,7 @@ export default {
       let npc = p.partnerNpcs.find((x) => x.partnerId === id);
       if (!npc) {
         npc = new Npc(w, {
-          id: null, name: disp,
+          id: null, name: disp, title: def.title || '雙修道侶',
           ids: [id, def.origId || id, nm, 'partner', '道侶', `partner-${id}`],
           gender: def.gender || 'female', level: rec.level || def.level,
           flags: ['nosave', 'nokill', 'companion'],
@@ -555,6 +558,7 @@ export default {
         w.livings.add(npc);
       } else {
         npc.name = disp;
+        npc.title = def.title || '雙修道侶';
         npc.level = rec.level || def.level;
         npc.desc = rel
           ? `${p.name}的放飛道侶・${nm}（${rel.mode === 'roam' ? '遊歷採集中' : '洞府駐守中'}，${def.title || '道侶'}）。`
@@ -1010,12 +1014,13 @@ export default {
     const triggered = both ? true : (rng ? rng.chance(tierRates[tier] || 0.45) : true);
     if (!triggered) return [];
     this.sync(p);
-    const idx = (Number(p._partnerTurnIdx) || 0) % s.active.length;
-    p._partnerTurnIdx = (idx + 1) % s.active.length;
-    const picks = [{ id: s.active[idx], combo: false }];
-    if (both && s.active.length > 1 && rng?.chance?.(0.20)) {
-      picks.push({ id: s.active[(idx + 1) % s.active.length], combo: true });
+    // 5 槽隨行道侶每回合隨機取最多 2 位出擊（第二位為合擊）
+    const pool = s.active.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = rng?.int ? rng.int(i + 1) : Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
     }
+    const picks = pool.slice(0, PARTNER_STRIKES_PER_ROUND).map((id, k) => ({ id, combo: k > 0 }));
     const out = [];
     for (const pick of picks) {
       const wDef = PARTNER_WOMAN_BY_ID[pick.id];

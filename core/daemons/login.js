@@ -170,6 +170,8 @@ export default {
     }
     session.attach(p);
     w.addPlayer(p);
+    // 定點洞府是動態掛接的房間：先重建，存檔位置在洞府內時才找得到房間。
+    w.d.cave?.onLogin?.(p);
     let room = null;
     if (p.ghost) {
       const ghostRoom = w.room('ghost/entry');
@@ -429,20 +431,25 @@ export default {
       const isAv = s.kind === 'avatar';
       const dispName = isAv && !String(s.name || '').startsWith('【化身】') ? `【化身】${s.name}` : s.name;
       const ref = isAv ? (s.protoId || s.unit) : s.unit;
-      companions.push({ kind: isAv ? 'avatar' : 'puppet', id: ref, name: dispName, label: `〈${p.name}〉的${dispName}`, hp: s.hp, maxHp: s.maxHp, pct, level: s.level || 1, cmd: `look ${ref}` });
+      const slotIdx = (p.fanren.slots || []).indexOf(s);
+      const npcObj = (p.puppetNpcs || []).find((x) => x.puppetSlot === slotIdx);
+      const title = npcObj?.title || (isAv ? (w.protos?.get?.(s.protoId)?.title || '身外化身') : '護道傀儡');
+      companions.push({ kind: isAv ? 'avatar' : 'puppet', id: ref, name: dispName, title, label: `〈${p.name}〉的${dispName}`, hp: s.hp, maxHp: s.maxHp, pct, level: s.level || 1, cmd: `look ${ref}` });
     }
     for (const id of (p.partner?.active || [])) {
       const rec = p.partner?.roster?.[id];
       if (!rec) continue;
-      companions.push({ kind: 'partner', id, name: rec.name, label: `〈${p.name}〉的道侶・${rec.name}`, level: rec.level || 1, cmd: `look ${id}` });
+      const npcObj = (p.partnerNpcs || []).find((x) => x.partnerId === id);
+      const title = npcObj?.title || '雙修道侶';
+      companions.push({ kind: 'partner', id, name: rec.name, title, label: `〈${p.name}〉的道侶・${rec.name}`, level: rec.level || 1, cmd: `look ${id}` });
     }
     p.session.data('room', {
       id: room.id, num: this.roomNum(room.id), name: room.name, zone: w.zones.get(room.zone)?.name, area: room.zone,
       quick: w.pureLingjie ? S?.quickContext?.(p, room) || null : null,
       block: w.d.ui?.worldOf?.(room.zone) || null,
       safe: !!room.has?.('safe'),
-      exits: Object.keys(room.exits),
-      exitMap: Object.fromEntries(Object.entries(room.exits).map(([d, to]) => [d, this.roomNum(to)])),
+      exits: w.d.cave ? w.d.cave.visibleExits(p, room) : Object.keys(room.exits),
+      exitMap: Object.fromEntries((w.d.cave ? w.d.cave.visibleExits(p, room) : Object.keys(room.exits)).map((d) => [d, this.roomNum(room.exits[d] || room.caveExits?.[d])])),
       danger: S?.exitDangers(p, room) || {},
       portals,
       // S-06：飛昇裂隙、接引台、區域古陣等出口（跨位面者 to 為 null）。

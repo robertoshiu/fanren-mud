@@ -112,7 +112,8 @@ test('v136 UAT-2 掌門化身實戰＋房間外顯：deploy 王天古、look、e
   assert.ok(avNpc, '房間 livings() 含王天古化身實體');
   assert.equal(avNpc.name, '【化身】王天古');
   const lookOut = strip(await c.cmd('look'));
-  assert.match(lookOut, /【化身】王天古.*\[化身 HP/, `look 應外顯【化身】王天古：${lookOut}`);
+  assert.match(lookOut, /【.+】.*【化身】王天古/, `look 應以稱號外顯【化身】王天古：${lookOut}`);
+  assert.doesNotMatch(lookOut, /【化身】王天古.*\[化身 HP/, '房間內不再列化身 HP');
 
   // sendRoom companions 含 avatar 項目
   let lastRoomPayload = null;

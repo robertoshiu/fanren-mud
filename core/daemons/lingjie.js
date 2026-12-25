@@ -1756,7 +1756,7 @@ const lingjieDaemon = {
       `   鎮魔鎖 ${mark(a.zhenmo || this._abyssInvHas(p, 'zhenmo-suo'))}｜混沌二氣 ${mark(a.huntun || this._abyssInvHas(p, 'huntun-erqi'))}｜紫言鼎 ${mark(a.ziyan || this._abyssInvHas(p, 'ziyan-ding'))}｜木生珠 ${mark(a.musheng)}（${a.mushengUsed ? '已觸發' : '待觸發'}）`,
       `   元罡罩 ${mark(a.yuangang)}（${a.yuangangRounds > 0 ? `護罡中 ${a.yuangangRounds} 回合` : '未開啟'}）｜《祭雷術》上半部 ${mark(a.jilei)}｜豹麟獸化形 ${mark(a.baolin)}｜青鸞真血 ${mark(a.qingluanBlood)}`,
       '  【全階段傀儡】',
-      '   deploy 1|2|3 元後傀儡（L666+）／魔晶傀儡（L987+，切換【魔晶重斬】／【魔晶盾牆】）／紫血傀儡（L1300+，反彈 20% 煞氣）／蟹道人（L1940）。',
+      '   deploy 1–5 元後傀儡（L666+）／魔晶傀儡（L987+，切換【魔晶重斬】／【魔晶盾牆】）／紫血傀儡（L1300+，反彈 20% 煞氣）／蟹道人（L1940）。',
       '  指令：lingjie abyss｜lingjie abyss huntun｜jilei｜musheng｜yuangang｜qingluan｜formation <重斬|盾牆>。',
     ];
     return lines.join('\n') + '\n';

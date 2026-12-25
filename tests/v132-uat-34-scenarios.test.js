@@ -122,7 +122,8 @@ test('UAT-06～UAT-10 傀儡穿脫裝／三途徑回血／傀儡與道侶房間�
   assert.ok(curRoom.livings().some((l) => l.isPuppet && l.owner === p), '傀儡跟隨進入新房');
   assert.ok(curRoom.livings().some((l) => l.isPartner && l.owner === p), '道侶跟隨進入新房');
   const lookOut = await c.cmd('look');
-  assert.ok(lookOut.includes('〈測試六〉的曲魂') && lookOut.includes('[傀儡 HP'), 'look 顯示傀儡名與 HP');
+  assert.ok(lookOut.includes('〈測試六〉的曲魂') && /【[^】]+】\{?[A-Z]*\}?〈測試六〉的曲魂|【[^】]+】〈測試六〉的曲魂/.test(lookOut), 'look 以稱號顯示傀儡名');
+  assert.ok(!lookOut.includes('[傀儡 HP'), 'look 房間內不再列傀儡 HP');
   assert.ok(lookOut.includes('〈測試六〉的道侶・慕沛靈'), 'look 顯示道侶名與稱號');
   const lookPuppet = await c.cmd('look quhun');
   assert.ok(lookPuppet.includes('傀儡詳情') && lookPuppet.includes(sword.name), 'look 傀儡顯示裝備詳情');

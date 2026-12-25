@@ -88,8 +88,8 @@ export default [
   },
   {
     name: 'deploy', aliases: ['化身', '傀儡'], free: true,
-    usage: 'deploy [<1|2|3> <單位>|recall <1|2|3|all>|mode <攻伐|替劫>|list]',
-    help: '部署化身／傀儡到三槽之一（slot 1–3）：deploy 1 天煞魔屍、deploy 2 五子同心魔、deploy 3 大衍古傀、deploy 1 銀罡傀儡。各槽獨立 HP、同一 unit 不可佔兩槽；五子同心魔為魔匣／魔幡操縱類實體，只佔一槽，於回合中自行施展五魔合擊（不是角色法術）。deploy recall <1|2|3|all> 收回；deploy 不帶參數看可部署清單；deploy mode <攻伐|替劫> 或 avatar mode <攻伐|替劫>。完整玩法：guide deploy。',
+    usage: 'deploy [<1|2|3|4|5> <單位>|recall <1|2|3|4|5|all>|mode <攻伐|替劫>|list]',
+    help: '部署化身／傀儡到五槽之一（slot 1–5；戰鬥每回合隨機 3 槽出擊）：deploy 1 天煞魔屍、deploy 2 五子同心魔、deploy 3 大衍古傀、deploy 1 銀罡傀儡。各槽獨立 HP、同一 unit 不可佔兩槽；五子同心魔為魔匣／魔幡操縱類實體，只佔一槽，於回合中自行施展五魔合擊（不是角色法術）。deploy recall <1|2|3|4|5|all> 收回；deploy 不帶參數看可部署清單；deploy mode <攻伐|替劫> 或 avatar mode <攻伐|替劫>。完整玩法：guide deploy。',
     fn(me, arg, w) {
       { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;

@@ -160,7 +160,7 @@ test('v96 煉丹：三種丹方材料／產出、alchemy 列表、alchemy use �
 
 test('v96 三槽化身：正規部署、獨立 HP、同 unit 不可重複、recall、五子單一實體與指令', async () => {
   const { w, c, p, D } = await setup();
-  assert.deepEqual(p.fanren.slots, [null, null, null]);
+  assert.deepEqual(p.fanren.slots, [null, null, null, null, null]);
   let out = D.deploy(p, '1 天煞魔屍');
   assert.match(out, /天煞魔屍/);
   assert.equal(p.fanren.slots[0].unit, 'tiansha-moshi');
@@ -200,7 +200,7 @@ test('v96 三槽化身：正規部署、獨立 HP、同 unit 不可重複、reca
   D.deploy(p, '1 銀罡傀儡');
   assert.equal(p.fanren.slots[0].hp, 7000);
   D.recall(p, 'all');
-  assert.deepEqual(p.fanren.slots, [null, null, null]);
+  assert.deepEqual(p.fanren.slots, [null, null, null, null, null]);
 
   // 指令：deploy 無參看可部署、deploy 帶槽、slots、deploy recall
   assert.match(String(await c.cmd('deploy')), /天煞魔屍|五子同心魔/);
@@ -212,7 +212,7 @@ test('v96 三槽化身：正規部署、獨立 HP、同 unit 不可重複、reca
   assert.match(out, /收回/);
   assert.equal(p.fanren.slots[1], null);
   // 錯誤槽位／不存在單位
-  assert.match(D.deploy(p, '4 天煞魔屍'), /用法|1\|2\|3/);
+  assert.match(D.deploy(p, '6 天煞魔屍'), /用法|1\|2\|3/);
   assert.match(D.deploy(p, '1 不存在傀儡'), /沒有/);
 });
 
@@ -456,7 +456,7 @@ test('v96 飛昇玉簡 payload：白名單、keptTitle、legacyPassive、武俠�
   assert.equal(payload.treasures.ganlan, true);
   assert.equal(payload.treasures.fenglei, true);
   assert.equal(payload.treasures.yuanci, true, '背包有五行至寶／元磁玉簡');
-  assert.deepEqual(payload.puppets.map((s) => (s ? s.unit : null)), ['tiansha-moshi', 'wuzi-tongxinmo', 'dayan-gukui']);
+  assert.deepEqual(payload.puppets.map((s) => (s ? s.unit : null)), ['tiansha-moshi', 'wuzi-tongxinmo', 'dayan-gukui', null, null]);
   assert.equal(payload.puppets[0].hp, 6000);
   assert.deepEqual(payload.pets, { active: '噬金蟲群', sea: ['養魂木殘靈', '大衍神君神念碎片'] });
   assert.deepEqual(payload.spiritItems, ['zhenling-gu-yu', 'jingxue-canpian', 'wuse-kongque-xue']);
@@ -591,7 +591,7 @@ test('v96 存檔：toJSON/Player.fromJSON 保存 fanren，舊存檔無此欄可 
   assert.equal(p3.fanren, null);
   const f3 = w.d.fanren.ensure(p3);
   assert.ok(f3);
-  assert.deepEqual(f3.slots, [null, null, null]);
+  assert.deepEqual(f3.slots, [null, null, null, null, null]);
   assert.deepEqual(f3.pets, { active: null, sea: [] });
   assert.equal(f3.fabao.natal.name, '青竹蜂雲劍');
   assert.equal(f3.bottle.liquid, 0);

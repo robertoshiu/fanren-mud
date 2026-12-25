@@ -45,7 +45,7 @@ lingjie｜realm｜realm aura｜score｜quest｜help〈主題〉｜guide〈主題
 bai〈師尊〉｜skills〈師尊〉｜learn｜enable｜quest cancel〈門派名〉
 blood list｜blood absorb〈真靈〉｜transform〈真靈〉｜transform off
 wash｜wash purify｜wash awaken〈wind|thunder|ice|dark〉
-deploy 1|2|3〈傀儡〉｜pet active〈靈獸〉｜pet sea〈靈獸〉｜spirit bind〈1|2〉〈靈獸〉
+deploy 1–5〈傀儡〉｜pet active〈靈獸〉｜pet sea〈靈獸〉｜spirit bind〈1|2〉〈靈獸〉
 fabao｜fabao equip〈法寶〉｜fabao natal〈法寶〉｜nirvana learn
 travel〈靈界地標〉｜look｜kill｜dazuo｜rest｜save｜quit`;
   return { ...LINGJIE_HELP_TOPICS, index, family, commands };

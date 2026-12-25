@@ -13,7 +13,8 @@ export default {
     const w = this.world;
     const room = me.room();
     if (!room) return;
-    const to = room.exits[dir];
+    // 洞府秘徑不在世界地圖的出口裡（room.caveExits），可否看見／進入由洞府系統判定。
+    const to = room.exits[dir] || room.caveExits?.[dir];
     if (!to) return me.tell('這個方向沒有出路。\n');
     const target = w.room(to);
     if (!target) return me.tell('那個方向似乎還沒有開放。\n');
@@ -24,6 +25,7 @@ export default {
       return me.tell(`一股無形的力量把你擋了回來——你還沒有擊敗第${cnum(target.floor - 1)}層的守關者。\n`);
     }
     if (me.isPlayer && me.food <= 0 && me.water <= 0 && w.rng.chance(0.3)) return me.tell('你又餓又渴，兩腿發軟，一步也邁不動。請先用 eat 吃東西、drink 喝水，或輸入 supply 查最近的補給處。\n');
+    if (me.isPlayer && w.d.cave && !w.d.cave.tryEnterCave(me, room, target, dir)) return;
     if (me.isPlayer && w.d.service && !w.d.service.confirmEnter(me, target)) return;
     this.moveLiving(me, target, dir);
   },
@@ -61,6 +63,7 @@ export default {
       }
     }
     w.d.life?.checkAggro(target, l);
+    w.d.cave?.onEnterRoom?.(l, target);
   },
 
   // 直接傳送（復活、巫師 goto、召喚）
@@ -134,15 +137,15 @@ export default {
       if (can.length) out += `    {CYN}這裡可以：${can.join('、')}{NOR}\n`;
       out += S.dangerNote(me, room);
     }
-    const exits = Object.keys(room.exits);
+    const exits = w.d.cave ? w.d.cave.visibleExits(me, room) : Object.keys(room.exits);
     const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
     const zoneLabel = (zid) => w.d.ui?.worldOf?.(zid) || w.zones.get(zid)?.name || '';
     // U-08：單機版出口顯示中文（點擊送出的仍是英文指令，手打英文照樣有效）。
     const dirText = (d) => (w.pureLingjie ? DIR_NAMES[d] || d : d);
     const exitLabel = (d) => {
-      const to = w.room(room.exits[d]);
+      const to = w.room(room.exits[d] || room.caveExits?.[d]);
       if (!to || to.zone === room.zone) return link(d, dirText(d), 'dir');
-      const zn = zoneLabel(to.zone);
+      const zn = to.caveEntrance ? '' : zoneLabel(to.zone); // 洞府秘徑只顯示洞府名
       return `${link(d, dirText(d), 'dir')}→${to.name}${zn ? `【${zn}】` : ''}`;
     };
     const exitText = (d) => {
@@ -201,18 +204,18 @@ export default {
   // viewer 有值時，可攻擊的 NPC 名字依難度上色（綠＝輕鬆、黃＝相當、紅＝危險、紫＝別碰）
   livingLine(l, linked = false, viewer = null, mark = null) {
     const w = this.world;
+    // 化身／傀儡／道侶：房間內顯示稱號（不再列 HP 與等級；look 個別查看仍有完整數值）。
     if (l.isPuppet && l.owner) {
-      const slot = l.owner.fanren?.slots?.[l.puppetSlot];
-      const pct = slot ? Math.max(0, Math.min(100, Math.round((slot.hp / Math.max(1, slot.maxHp)) * 100))) : 100;
       const disp = `〈${l.owner.name}〉的${l.name}`;
-      const tag = l.isAvatar ? '化身' : '傀儡';
+      const title = l.title || (l.isAvatar ? '身外化身' : '護道傀儡');
       const body = linked ? link(`look ${l.ids?.[0] || l.name}`, disp, 'npc') : disp;
-      return `{HIC}${body}{NOR} {CYN}[${tag} HP ${pct}%]{NOR}`;
+      return `{CYN}【${title}】{NOR}{HIC}${body}{NOR}`;
     }
     if (l.isPartner && l.owner) {
       const disp = `〈${l.owner.name}〉的道侶・${l.name}`;
+      const title = l.title || '雙修道侶';
       const body = linked ? link(`look ${l.partnerId || l.name}`, disp, 'npc') : disp;
-      return `{HIM}${body}{NOR} {MAG}[道侶 L${l.level || 1}]{NOR}`;
+      return `{MAG}【${title}】{NOR}{HIM}${body}{NOR}`;
     }
     let s = '';
     if (l.mech) s += `{HIW}【${l.mech.name}】{NOR}`;
@@ -395,9 +398,9 @@ export default {
     const S = w.d.service;
     const danger = me.isPlayer && S ? S.exitDangers(me, room) : {};
     const zoneLabel = (zid) => w.d.ui?.worldOf?.(zid) || w.zones.get(zid)?.name || '';
-    const list = DIRS.filter((d) => room.exits[d]).map((d) => {
-      const to = w.room(room.exits[d]);
-      const cross = to && to.zone !== room.zone;
+    const list = DIRS.filter((d) => room.exits[d] || (w.d.cave && room.caveExits?.[d] && w.d.cave.canSeeExit(me, room, d))).map((d) => {
+      const to = w.room(room.exits[d] || room.caveExits?.[d]);
+      const cross = to && to.zone !== room.zone && !to.caveEntrance;
       const zn = cross ? zoneLabel(to.zone) : '';
       const lv = danger[d];
       const mark = lv === 'deadly' ? ' {HIR}⚠{NOR}' : lv === 'risky' ? ' {YEL}⚠{NOR}' : '';

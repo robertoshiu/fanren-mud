@@ -90,7 +90,7 @@ export const PILL_EXP = Object.freeze({
 // ---------- 化身／傀儡 ----------
 export const UNITS = indexById([
   { id: 'tiansha-moshi', name: '天煞魔屍', maxHp: 6000, tier: '第二元嬰', role: '天煞魔屍', desc: '以天煞魔屍核心煉成的第二元嬰化身，血厚力沉；五子同心魔之外可獨立出戰，佔一槽。' },
-  { id: 'tiandushi', name: '天都屍', maxHp: 5800, tier: '元嬰', role: '天都屍', desc: '極陰島秘傳操縱類屍傀：取得《天都屍》煉製圖譜或擊敗極陰祖師掉落後，可 deploy <1-3> 天都屍 部署出戰（佔 1 槽，與五子同心魔共用三槽傀儡機制），不是師門武學技能。' },
+  { id: 'tiandushi', name: '天都屍', maxHp: 5800, tier: '元嬰', role: '天都屍', desc: '極陰島秘傳操縱類屍傀：取得《天都屍》煉製圖譜或擊敗極陰祖師掉落後，可 deploy <1-5> 天都屍 部署出戰（佔 1 槽，與五子同心魔共用五槽傀儡機制），不是師門武學技能。' },
   { id: 'wuzi-tongxinmo', name: '五子同心魔', maxHp: 5200, tier: '元嬰', role: '五子同心魔', desc: '操縱類實體道具：以五子魔匣溫養、魔幡號令，deploy 出場後只佔 1 個獨立實體槽，不可拆作兩隻或重複佔槽；實體會依攻伐／替劫模式在回合中自行施展「五魔合擊」，不是角色可修煉的法術技能。' },
   { id: 'dayan-gukui', name: '大衍古傀', maxHp: 4200, tier: '元嬰', role: '大衍古傀', desc: '大衍神君遺留的古傀儡，防禦沉穩，適合前排牽制。' },
   { id: 'yinguang-kuilei', name: '銀罡傀儡', maxHp: 7000, tier: '元嬰後期', role: '銀罡傀儡', desc: '元嬰後期銀罡傀儡，以銀罡精鐵鑄成，血量高達七千。' },
@@ -116,7 +116,7 @@ export const SEA_PETS = indexById([
   { id: 'qingzhu-jianling', name: '青竹劍靈雛形', desc: '青竹蜂雲劍的劍靈雛形，本命劍威力 +12%。', bonus: { natalSword: 12 } },
   { id: 'xin-ruyin', name: '辛如音陣道靈印', desc: '辛如音陣道靈印，識陣閃避 +8%。', bonus: { arrayDodge: 8 } },
   { id: 'quhun-yinji', name: '曲魂神識印記', desc: '曲魂神識印記，物抗 +10%。', bonus: { physicalResist: 10 } },
-  { id: 'dayan-shennian', name: '大衍神君神念碎片', desc: '大衍神君神念碎片，神識 +25%；三槽傀儡攻防 +15%。', bonus: { shenshi: 25, puppet: 15 } },
+  { id: 'dayan-shennian', name: '大衍神君神念碎片', desc: '大衍神君神念碎片，神識 +25%；五槽傀儡攻防 +15%。', bonus: { shenshi: 25, puppet: 15 } },
   { id: 'xuangu-canhun', name: '玄骨殘魂', desc: '玄骨殘魂，鬼魔傷 +20%；受雷傷 +10%。', bonus: { ghostDamage: 20, thunderTaken: 10 } },
   { id: 'yinyue', name: '銀月（玲瓏妖妃分魂）', aliases: ['銀月', '银月', '玲瓏妖妃分魂', '玲珑妖妃分魂', 'yinyue'], desc: '銀月（玲瓏妖妃分魂）寄於神識海，法寶輪盤威力 +18%，並提供破弱點提示。', bonus: { fabao: 18, weakpointHint: 1 } },
 ]);
@@ -500,9 +500,9 @@ const fanrenDaemon = {
     if (!f.bottle || typeof f.bottle !== 'object') f.bottle = { liquid: 0, lastPulse: 0 };
     f.bottle.liquid = Math.max(0, Math.min(BOTTLE_CAP, Math.floor(asNumber(f.bottle.liquid, 0))));
     f.bottle.lastPulse = Math.max(0, Math.floor(asNumber(f.bottle.lastPulse, 0)));
-    if (!Array.isArray(f.slots)) f.slots = [null, null, null];
-    while (f.slots.length < 3) f.slots.push(null);
-    f.slots = f.slots.slice(0, 3).map((s) => {
+    if (!Array.isArray(f.slots)) f.slots = [null, null, null, null, null];
+    while (f.slots.length < 5) f.slots.push(null);
+    f.slots = f.slots.slice(0, 5).map((s) => {
       if (!s || typeof s !== 'object') return null;
       if (s.kind === 'avatar' && s.protoId) {
         const av = f.avatars?.[s.protoId] || null;
@@ -1188,13 +1188,13 @@ const fanrenDaemon = {
     return `你以丹爐運轉靈火，${r.materials.map((m) => `${this.itemName(m.key)}×${m.count * count}`).join('、')} 逐一化開，藥香盈室——煉成${r.name}×${count}！（${out.length} 顆入手）\n`;
   },
 
-  // ---------- 化身／傀儡 3 槽 ----------
+  // ---------- 化身／傀儡 5 槽（每回合隨機 3 槽出擊）----------
   deployText(p) {
     const f = this.ensure(p);
     const units = this.unitChoices(p);
     const lines = [
-      '【化身／傀儡部署】deploy <1|2|3> <傀儡>（或 deploy <傀儡> <1|2|3>）；recall <1|2|3|all> 收回。',
-      '  模式：avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>，預設攻伐）；avatar 查看 3 槽與模式。',
+      '【化身／傀儡部署】deploy <1|2|3|4|5> <傀儡>（或 deploy <傀儡> <1|2|3|4|5>）；recall <1|2|3|4|5|all> 收回。',
+      '  模式：avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>，預設攻伐）；avatar 查看 5 槽與模式。',
       '  可部署傀儡：' + units.map((u) => `${u.name}（${u.id}，HP ${u.maxHp}${u.minLevel ? `，L${u.minLevel}+` : ''}）`).join('、'),
       '  同一傀儡嚴格唯一：同一 unit 不可同時佔兩槽；五子同心魔為操縱類實體，以魔匣／魔幡或《煉魔圖譜》祭煉解鎖，只佔一槽，於回合中自動施展五魔合擊。',
     ];
@@ -1204,7 +1204,7 @@ const fanrenDaemon = {
 
   slotsText(p) {
     const f = this.ensure(p);
-    const lines = ['【化身槽】三槽獨立血量（不壓縮戰陣，資料／槽位呈現）：'];
+    const lines = ['【化身槽】五槽獨立血量（每回合隨機 3 槽出擊）（不壓縮戰陣，資料／槽位呈現）：'];
     f.slots.forEach((s, i) => {
       if (!s) { lines.push(`  第 ${i + 1} 槽：空 — 可用 deploy ${i + 1} <傀儡> 部署。`); return; }
       const pct = Math.round((s.hp / s.maxHp) * 100);
@@ -1215,7 +1215,7 @@ const fanrenDaemon = {
     return lines.join('\n') + '\n';
   },
 
-  // daemon 端 slots 入口；亦接受 slots recall <1|2|3|all>。
+  // daemon 端 slots 入口；亦接受 slots recall <1|2|3|4|5|all>。
   slots(p, arg) {
     { const __guard = this.systemGuard(p); if (__guard) return __guard; }
     const raw = String(arg || '').trim();
@@ -1226,7 +1226,7 @@ const fanrenDaemon = {
 
   puppetPassiveHint(p) {
     const ps = this.passive(p);
-    return ps.puppet > 0 ? `大衍神君神念碎片：三槽傀儡攻防 +${ps.puppet}%。` : '神識海可寄宿大衍神君神念碎片，令三槽傀儡攻防 +15%。';
+    return ps.puppet > 0 ? `大衍神君神念碎片：五槽傀儡攻防 +${ps.puppet}%。` : '神識海可寄宿大衍神君神念碎片，令五槽傀儡攻防 +15%。';
   },
 
   // v2.5：五子同心魔＝「操縱類實體道具」，不是法術技能。魔匣／魔幡是實體媒介，
@@ -1517,7 +1517,7 @@ const fanrenDaemon = {
   _resolvePuppetSlot(p, ref) {
     const f = this.ensure(p);
     const raw = String(ref || '').trim();
-    if (/^[1-3]$/.test(raw)) {
+    if (/^[1-5]$/.test(raw)) {
       const idx = Number(raw) - 1;
       return f.slots[idx] ? { f, idx, slot: f.slots[idx] } : null;
     }
@@ -1551,7 +1551,7 @@ const fanrenDaemon = {
   equipPuppet(p, slotRef, itemRef) {
     const f = this.ensure(p);
     const target = this._resolvePuppetSlot(p, slotRef);
-    if (!target) return { ok: false, error: `找不到已部署的傀儡或化身「${slotRef}」；先 deploy 部署至第 1–3 槽。` };
+    if (!target) return { ok: false, error: `找不到已部署的傀儡或化身「${slotRef}」；先 deploy 部署至第 1–5 槽。` };
     const { idx, slot } = target;
     const rawItem = String(itemRef || '').trim();
     let it = null;
@@ -1751,9 +1751,13 @@ const fanrenDaemon = {
       const ids = isAv
         ? [s.protoId || s.unit, s.name, dispName, 'avatar', '化身', 'puppet', '傀儡', `puppet-${idx + 1}`]
         : [s.unit, s.name, 'puppet', '傀儡', `puppet-${idx + 1}`];
+      const unitEntry = !isAv ? resolveUnitEntry(s.unit) : null;
+      const roomTitle = isAv
+        ? (w.protos?.get?.(s.protoId)?.title || '身外化身')
+        : (unitEntry?.role && unitEntry.role !== unitEntry.name ? unitEntry.role : (unitEntry?.tier ? `${unitEntry.tier}傀儡` : '護道傀儡'));
       if (!npc) {
         npc = new Npc(w, {
-          id: null, name: dispName,
+          id: null, name: dispName, title: roomTitle,
           ids,
           gender: 'male', level: s.level || this.levelOf(p),
           flags: ['nosave', 'nokill', 'companion'],
@@ -1775,6 +1779,7 @@ const fanrenDaemon = {
         npc.moveTo(room);
       } else {
         npc.name = dispName;
+        npc.title = roomTitle;
         npc.ids = ids;
         npc.isAvatar = isAv;
         npc.level = s.level || this.levelOf(p);
@@ -1842,7 +1847,7 @@ const fanrenDaemon = {
       if (!t) return `找不到已部署的傀儡「${rest}」。\n`;
       return this.inspectPuppetText(p, t.idx);
     }
-    return '用法：puppet [status]｜puppet equip <槽|名> <裝備>｜puppet unequip <槽|名> <部位|all>｜puppet repair <槽|名|all>｜puppet deploy <1-3> <傀儡>｜puppet recall <1-3|all>｜puppet mode <攻伐|替劫>。\n';
+    return '用法：puppet [status]｜puppet equip <槽|名> <裝備>｜puppet unequip <槽|名> <部位|all>｜puppet repair <槽|名|all>｜puppet deploy <1-5> <傀儡>｜puppet recall <1-5|all>｜puppet mode <攻伐|替劫>。\n';
   },
 
   puppetOutgoingMultiplier(a, t, cat) {
@@ -1904,9 +1909,9 @@ const fanrenDaemon = {
     if (/^(mode|模式|avatar|化身模式)$/i.test(parts[0])) return this.avatar(p, parts.slice(1).join(' '));
     let slot = null;
     let unitStr = '';
-    if (/^[1-3]$/.test(parts[0])) { slot = Number(parts[0]); unitStr = parts.slice(1).join(' '); }
-    else if (parts.length >= 2 && /^[1-3]$/.test(parts[parts.length - 1])) { slot = Number(parts[parts.length - 1]); unitStr = parts.slice(0, -1).join(' '); }
-    if (!slot) return `用法：deploy <1|2|3> <傀儡名>（如 deploy 1 天煞魔屍；deploy 2 五子同心魔）。\n${this.deployText(p)}`;
+    if (/^[1-5]$/.test(parts[0])) { slot = Number(parts[0]); unitStr = parts.slice(1).join(' '); }
+    else if (parts.length >= 2 && /^[1-5]$/.test(parts[parts.length - 1])) { slot = Number(parts[parts.length - 1]); unitStr = parts.slice(0, -1).join(' '); }
+    if (!slot) return `用法：deploy <1|2|3|4|5> <傀儡名>（如 deploy 1 天煞魔屍；deploy 2 五子同心魔）。\n${this.deployText(p)}`;
     if (!unitStr) return `請指定要放入第 ${slot} 槽的傀儡；可選：${this.unitChoices(p).map((u) => u.name).join('、')}。\n${this.deployText(p)}`;
     const u = resolveUnitEntry(unitStr);
     if (!u) return `沒有「${unitStr}」這種傀儡；可部署：${this.unitChoices(p).map((x) => `${x.name}（${x.id}）`).join('、')}。\n`;
@@ -1921,8 +1926,8 @@ const fanrenDaemon = {
     const idx = slot - 1;
     const existing = f.slots[idx];
     const other = f.slots.findIndex((s, i) => i !== idx && s && (s.unit === u.id || s.name === u.name));
-    if (other >= 0) return `【槽位衝突】槽位 ${other + 1} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
-    if (existing && existing.unit === u.id) return `【槽位衝突】槽位 ${slot} 已部署「${u.name}」。化身與傀儡 3 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
+    if (other >= 0) return `【槽位衝突】槽位 ${other + 1} 已部署「${u.name}」。化身與傀儡 5 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
+    if (existing && existing.unit === u.id) return `【槽位衝突】槽位 ${slot} 已部署「${u.name}」。化身與傀儡 5 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
     const returned = existing ? this._returnSlotEquip(p, existing) : [];
     const ctrl = u.id === 'wuzi-tongxinmo' ? this.wuziControl(p) : null;
     const unitName = qh?.name || u.name;
@@ -1945,10 +1950,10 @@ const fanrenDaemon = {
     const lines = [
       '【化身模式】',
       `  目前模式：${mode}（avatar mode 攻伐|替劫；預設攻伐；五子同心魔攻伐時全力出擊，替劫時減傷護主並代承部分傷害）。`,
-      '  3 槽獨立實體（每槽獨立 HP、同步主人等級、可穿裝備與修復）：',
+      '  5 槽獨立實體（每回合隨機 3 槽出擊；每槽獨立 HP、同步主人等級、可穿裝備與修復）：',
     ];
     f.slots.forEach((s, i) => lines.push(`    第 ${i + 1} 槽：${s ? `${s.name} L${s.level || this.levelOf(p)} HP ${s.hp}/${s.maxHp}` : '（空）'}`));
-    lines.push('  用法：avatar｜avatar mode <攻伐|替劫>｜puppet equip/unequip/repair｜deploy <1-3> <單位>｜deploy recall <1-3|all>。');
+    lines.push('  用法：avatar｜avatar mode <攻伐|替劫>｜puppet equip/unequip/repair｜deploy <1-5> <單位>｜deploy recall <1-5|all>。');
     return lines.join('\n') + '\n';
   },
 
@@ -1961,15 +1966,15 @@ const fanrenDaemon = {
     if (/^(攻伐|替劫)$/.test(val)) {
       f.avatarMode = val;
       this.world?.d?.ui?.push?.(p, 'puppet');
-      return `已將化身模式設為【${val}】（avatarMode=${val}）；3 槽與 deploy 行為不變。輸入 avatar 查看三槽與模式。\n`;
+      return `已將化身模式設為【${val}】（avatarMode=${val}）；5 槽與 deploy 行為不變。輸入 avatar 查看五槽與模式。\n`;
     }
-    return `用法：avatar（查看三槽與模式）｜avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）。\n`;
+    return `用法：avatar（查看五槽與模式）｜avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）。\n`;
   },
 
   recall(p, arg) {
     const f = this.ensure(p);
     const raw = String(arg || '').trim();
-    if (!raw) return `請指定要收回的槽位：recall <1|2|3|all>。\n`;
+    if (!raw) return `請指定要收回的槽位：recall <1|2|3|4|5|all>。\n`;
     if (/^(all|全部|所有|\*)$/i.test(raw)) {
       const had = [];
       const returned = [];
@@ -1983,14 +1988,14 @@ const fanrenDaemon = {
           returned.push(...this._returnSlotEquip(p, s));
         }
       }
-      f.slots = [null, null, null];
+      f.slots = [null, null, null, null, null];
       this.syncPuppetEntities(p);
       this.world?.d?.ui?.push?.(p, 'puppet');
       if (returned.length) this.world?.d?.ui?.push?.(p, 'inv');
       this.world?.d?.login?.sendRoom?.(p);
-      return had.length ? `已收回全部化身：${had.join('、')}${returned.length ? `（已退回裝備：${returned.join('、')}）` : ''}。\n` : '三槽皆空，沒有可收回的化身。\n';
+      return had.length ? `已收回全部化身：${had.join('、')}${returned.length ? `（已退回裝備：${returned.join('、')}）` : ''}。\n` : '五槽皆空，沒有可收回的化身。\n';
     }
-    if (!/^[1-3]$/.test(raw)) return `槽位只能是 1、2、3 或 all；recall <1|2|3|all>。\n`;
+    if (!/^[1-5]$/.test(raw)) return `槽位只能是 1–5 或 all；recall <1|2|3|4|5|all>。\n`;
     const i = Number(raw) - 1;
     const s = f.slots[i];
     if (!s) return `第 ${i + 1} 槽是空的，沒有化身可收回。\n`;

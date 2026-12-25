@@ -104,7 +104,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
 
 function RENJIE_ZONES_COUNT_FOR_TEST() { return RENJIE_ZONE_IDS.length; }
 
-test('v116 雙修《顛鳳培元功》：五重反哺、3 人隨行、後備 30% 與輪換', async () => {
+test('v116 雙修《顛鳳培元功》：五重反哺、5 人隨行、後備 30% 與輪換', async () => {
   const w = pureWorld();
   const c = await newChar(w, 'vpartner', '雙修測試', '20 20 20 20', '3');
   const p = c.player;
@@ -113,7 +113,7 @@ test('v116 雙修《顛鳳培元功》：五重反哺、3 人隨行、後備 30%
   LJ.installRenjie();
   assert.deepEqual(DIANFENG_TIERS.map((t) => t.pct), [0.06, 0.12, 0.18, 0.25, 0.35]);
   assert.deepEqual(DIANFENG_TIERS.map((t) => t.level), [20, 230, 459, 666, 987]);
-  assert.equal(PARTNER_ACTIVE_LIMIT, 3);
+  assert.equal(PARTNER_ACTIVE_LIMIT, 5);
   assert.equal(PARTNER_BENCH_PASSIVE, 0.30);
 
   Lw.setLevel(p, 19);
@@ -146,26 +146,26 @@ test('v116 雙修《顛鳳培元功》：五重反哺、3 人隨行、後備 30%
   goto(w, p, 'w-renjie-yueguo/yanyue-nangong-hall');
   out = (await befriend(w, c, '南宮婉'));
   assert.match(out, /已與【南宮婉】.*非掌門.*雙修結侶/);
-  assert.match(out, /隨行出戰位（1\/3）/);
+  assert.match(out, /隨行出戰位（1\/5）/);
   assert.equal(p.partner.active.length, 1);
   assert.equal(p.partner.roster['rj-nangong-wan'].level, 860);
   b = PF.bonus(p);
   assert.equal(b.tier, 2);
   assert.equal(b.activePct, 15.6, '築基第二重 12% × 南宮婉 1.3（開啟特殊體質倍率）');
 
-  // 升級至道侶圓滿（L987）並收錄 4 人：3 隨行 + 1 後備
+  // 升級至道侶圓滿（L987）並收錄 6 人：5 隨行 + 1 後備
   Lw.setLevel(p, 987);
-  for (const id of ['ziling', 'leshangshi', 'meining']) {
+  for (const id of ['ziling', 'leshangshi', '冰鳳', '凌玉靈', 'meining']) {
     out = (await befriend(w, c, `${id}`));
     assert.match(out, /雙修結侶/);
   }
-  assert.equal(p.partner.active.length, 3);
+  assert.equal(p.partner.active.length, 5);
   assert.deepEqual(p.partner.bench, ['rj-meining']);
   b = PF.bonus(p);
   assert.equal(b.tier, 5);
   assert.equal(b.tierName, '道侶圓滿');
   // S-01：隨行封頂 45%、後備與放飛共 15%。
-  assert.equal(b.activeRawPct, 133, '35% × (南宮婉1.3 + 紫靈1.25 + 樂上師1.25)');
+  assert.equal(b.activeRawPct, 220.5, '35% × (南宮婉1.3 + 紫靈1.25 + 樂上師1.25 + 冰鳳1.35 + 凌玉靈1.15)');
   assert.equal(b.activePct, 45);
   assert.equal(b.passiveRawPct, 19.11, '梅凝 35% × 0.30 × 1.4 × 1.30（道侶圓滿後備 ×1.3）');
   assert.equal(b.benchPct, 15);
@@ -178,13 +178,13 @@ test('v116 雙修《顛鳳培元功》：五重反哺、3 人隨行、後備 30%
   out = strip(await c.cmd('partner active meining'));
   assert.match(out, /已設為【梅凝】/);
   assert.match(out, /南宮婉 替換轉入後備欄/);
-  assert.equal(p.partner.active.length, 3);
+  assert.equal(p.partner.active.length, 5);
   assert.ok(p.partner.bench.includes('rj-nangong-wan'));
   assert.ok(p.partner.active.includes('rj-meining'));
   // 手動轉後備
   out = strip(await c.cmd('partner bench 紫靈'));
   assert.match(out, /替換轉入後備欄/);
-  assert.equal(p.partner.active.length, 2);
+  assert.equal(p.partner.active.length, 4);
   assert.ok(p.partner.bench.includes('rj-ziling'));
   out = strip(await c.cmd('partner status'));
   assert.match(out, /道侶雙修系統・《顛鳳培元功》/);

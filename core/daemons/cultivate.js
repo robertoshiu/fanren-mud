@@ -112,7 +112,8 @@ export default {
       // v136：《引龍訣》＋同源靈根共鳴打坐修為轉化加成；v138：同房駐地放飛道侶額外 +5% 洞府靈氣。
       const partnerBonus = (Number(w.d.partner?.cultivateRateBonus?.(me)) || 0)
         + (Number(w.d.partner?.stationedAuraBonus?.(me)) || 0)
-        + (Number(w.d.pocket?.auraBonus?.(me)) || 0);
+        + (Number(w.d.pocket?.auraBonus?.(me)) || 0)
+        + (Number(w.d.cave?.auraBonus?.(me)) || 0);
       const partnerRate = 1 + Math.max(0, partnerBonus);
       const gain = Math.max(1, Math.round(n * (0.5 + S.eff(me, 'force') / 100) * mult * aura * lingchao * partnerRate));
       me.neili += gain;
@@ -385,13 +386,15 @@ export default {
       trial.moveTo(room);
       room.broadcast(`{HIM}天空驟然變色，${trial.name}降臨在${me.name}面前！{NOR}\n`, me);
       me.tell(`{HIM}你運起全身功力衝擊${next.name}關隘，天地感應，${trial.name}降臨了！擊敗它才能突破！{NOR}\n`);
+      w.d.cave?.weakenTribulation?.(me, trial);
       w.d.combat.startFight(trial, me, 'kill');
       w.d.view?.ceremony(me, { kind: 'trial', from: st.stage?.name || null, to: next.name, name: trial.name });
       return `天劫降臨：${trial.name}`;
     }
     const pillSpec = UNIFIED_PILLS[st.nextIndex];
     const pill = pillSpec ? this._findPill(me, pillSpec) : null;
-    let chance = 0.6 + ((Number(me.attr?.('con')) || 20) + (Number(me.attr?.('luck')) || 20) - 40) / 100 + (Number(me.breakthroughBonus) || 0) / 100;
+    let chance = 0.6 + ((Number(me.attr?.('con')) || 20) + (Number(me.attr?.('luck')) || 20) - 40) / 100 + (Number(me.breakthroughBonus) || 0) / 100
+      + (Number(w.d.cave?.breakthroughBonus?.(me)) || 0);
     let bodyNote = '';
     if (st.nextIndex === 8) {
       const bm = w.d.body?.modifiers?.(me) || {};
@@ -492,13 +495,15 @@ export default {
       trial.moveTo(room);
       room.broadcast(`{HIM}天空驟然變色，${trial.name}降臨在${me.name}面前！{NOR}\n`, me);
       me.tell(`{HIM}你運起全身功力衝擊${next.name}關隘，天地感應，${trial.name}降臨了！擊敗它才能突破！{NOR}\n`);
+      w.d.cave?.weakenTribulation?.(me, trial);
       w.d.combat.startFight(trial, me, 'kill');
       return;
     }
 
     const S = w.d.skills;
     // 突破成功率吃有效根骨與福緣（玩家依境界加成）
-    let chance = 0.6 + (me.attr('con') + me.attr('luck') - 40) / 100 - me.realm * 0.05 + (S.forceBest(me, 'breakthrough', 0) * S.forceSynergy(me)) / 100 + (Number(me.breakthroughBonus) || 0) / 100;
+    let chance = 0.6 + (me.attr('con') + me.attr('luck') - 40) / 100 - me.realm * 0.05 + (S.forceBest(me, 'breakthrough', 0) * S.forceSynergy(me)) / 100 + (Number(me.breakthroughBonus) || 0) / 100
+      + (Number(w.d.cave?.breakthroughBonus?.(me)) || 0);
     chance = Math.max(0.05, Math.min(0.95, chance));
     if (pill) pill.moveTo(null);
     me.trialPassed = null;

@@ -73,6 +73,8 @@ import levelingCmds from './commands/leveling.js';
 import lingjieCmds from './commands/lingjie.js';
 import bodyCmds from './commands/body.js';
 import sectCmds from './commands/sect.js';
+import cave from './daemons/cave-abode.js';
+import caveCmds from './commands/cave.js';
 
 // 共享指令檔仍含舊世界指令（供 fss-mud 共用核心使用）；純靈界入口在註冊時整批排除，
 // 讓 fatima／attend／board／nation 等不存在、也無法從純靈界介面呼叫。
@@ -115,11 +117,11 @@ export function createWorld(opts = {}) {
   w.state.lingchao ??= null;
   if (w.config.lingchaoEveryMin == null) w.config.lingchaoEveryMin = 60;
   if (w.config.lingchaoLastMin == null) w.config.lingchaoLastMin = 10;
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, where, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap, view, pocket, escort: sanjieEscortDaemon, track: sanjieTrackDaemon };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, social, nav, where, team, story, items, guide, ui, service, require, sim, fanren, leveling, lingjie, body, sect, pet, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap, view, pocket, cave, escort: sanjieEscortDaemon, track: sanjieTrackDaemon };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   attachGearHooks(w);
   attachUatHooks(w);
-  const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds, sanjieErrandCommands, avatarCmds, pocketCmds];
+  const commandLists = [std, usr, skillCmds, worldCmds, navCmds, fanrenCmds, levelingCmds, lingjieCmds, bodyCmds, sectCmds, sanjieErrandCommands, avatarCmds, pocketCmds, caveCmds];
   for (const list of commandLists) {
     const safe = list.filter((c) => !PURE_BLOCKED_CMDS.has(c.name))
       .map((c) => ({ ...c, aliases: (c.aliases || []).filter((a) => !PURE_BLOCKED_ALIASES.has(a)) }));
@@ -161,6 +163,8 @@ export function createWorld(opts = {}) {
   normalizeNpcDialogue(w);
   applySanjieProse(w); applyNpcProse(w);
   applyMoveNames(w);
+  // 三界 12 座原著人物／妖獸專屬洞府：掛接於常駐點的上／下方向（需在所有房間與 NPC 原型就緒後）。
+  w.d.cave?.installCanonCaves?.();
   return w;
 }
 
