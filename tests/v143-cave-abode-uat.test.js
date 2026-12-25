@@ -246,8 +246,31 @@ test('v143 三界 47 座專屬洞府（35 原著＋12 奇人異獸）：1/5 機�
   assert.equal(CANON_CAVE_CHANCE, 0.2);
   const count = (room, proto) => room.livings().filter((l) => l.protoId === proto).length;
 
+  // 非唯一的妖獸怪物（多隻生成）：洞府常駐一隻，常駐點照常生成，不互斥。
+  const shared = [...w.d.cave.canonStates.values()].filter((st) => !st.unique);
+  assert.deepEqual(shared.map((st) => st.def.ownerName).sort(), ['九天罡風獸', '晶煞巨獸', '暴風眼空間獸', '潮穴巨蟹妖'].sort());
+  // 有名有姓的掌門即使資料上出現在多處，仍是唯一角色、與常駐點互斥。
+  assert.equal(w.d.cave.canonStates.get('lingjie-yuanyan').unique, true);
+  assert.equal(w.d.cave.canonStates.get('lingjie-shanyue').unique, true);
+  const uniques = [...w.d.cave.canonStates.values()].filter((st) => st.unique);
+  for (const rot of [true, false]) {
+    w.d.cave.rotateCanonPresence({ forceInCave: rot });
+    for (const st of shared) {
+      const home = w.room(st.anchorRoomId);
+      w.resetZone(w.zones.get(home.zone));
+      assert.equal(count(w.room(st.innerId), st.def.ownerProto), 1, `${st.def.ownerName} 洞府常駐一隻`);
+      assert.ok(count(home, st.def.ownerProto) >= 1, `${st.def.ownerName} 常駐點照常生成`);
+      assert.equal(w.d.cave.isCanonInCave(st.def.ownerProto), false, '不鎖常駐點重生');
+    }
+  }
+  // 非唯一妖獸的洞府本尊被擊殺後，下次輪換重新凝聚。
+  const sh = shared[0];
+  w.removeLiving(w.room(sh.innerId).livings().find((l) => l.protoId === sh.def.ownerProto));
+  w.d.cave.rotateCanonPresence();
+  assert.equal(count(w.room(sh.innerId), sh.def.ownerProto), 1);
+
   w.d.cave.rotateCanonPresence({ forceInCave: true });
-  for (const st of w.d.cave.canonStates.values()) {
+  for (const st of uniques) {
     const home = w.room(st.anchorRoomId);
     assert.equal(count(home, st.def.ownerProto), 0, `${st.def.ownerName} 坐鎮洞府時常駐點沒有本尊`);
     assert.equal(count(w.room(st.innerId), st.def.ownerProto), 1);
@@ -255,7 +278,7 @@ test('v143 三界 47 座專屬洞府（35 原著＋12 奇人異獸）：1/5 機�
     assert.equal(count(home, st.def.ownerProto), 0, 'resetZone 不在常駐點多生一隻');
   }
   w.d.cave.rotateCanonPresence({ forceInCave: false });
-  for (const st of w.d.cave.canonStates.values()) {
+  for (const st of uniques) {
     assert.ok(count(w.room(st.anchorRoomId), st.def.ownerProto) >= 1, `${st.def.ownerName} 回到常駐點`);
     assert.equal(count(w.room(st.innerId), st.def.ownerProto), 0);
     w.resetZone(w.zones.get(w.room(st.anchorRoomId).zone));
@@ -264,9 +287,9 @@ test('v143 三界 47 座專屬洞府（35 原著＋12 奇人異獸）：1/5 機�
   let hits = 0;
   for (let i = 0; i < 400; i++) {
     w.d.cave.rotateCanonPresence();
-    for (const st of w.d.cave.canonStates.values()) if (st.inCave) hits++;
+    for (const st of uniques) if (st.inCave) hits++;
   }
-  const rate = hits / (400 * w.d.cave.canonStates.size);
+  const rate = hits / (400 * uniques.length);
   assert.ok(rate > 0.16 && rate < 0.24, `坐鎮洞府機率約 1/5（實得 ${rate}）`);
 
   // 闖原著洞府：等級隱匿、守衛主動攻擊、守衛與本尊在時不能開寶陣。

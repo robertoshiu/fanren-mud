@@ -13,6 +13,7 @@
 //   7. 補遺：靈脈打坐加成、洞府渡劫減傷與破境加成、玉簡歸洞、賓客名單、強化禁制大陣、遷洞、散修闖洞演練。
 //
 // 二、三界 47 座專屬洞府（35 座原著人物／妖獸＋12 座奇人／古修／異獸；人界 17、靈界 16、仙界 14）：
+//   全世界只生成一隻的唯一角色才與常駐點互斥；會多隻生成的妖獸怪物則洞府內另有一隻常駐、常駐點照常生成。
 //   掛接於原著人物常駐地的上／下方向，具等級隱匿、禁制大陣與守衛主動攻擊；
 //   原著人物每 10 分鐘以 1/5 機率坐鎮洞府、4/5 留在常駐點（只移動唯一活體，並鎖住常駐點重生，嚴格互斥）。
 //   擊敗守衛及坐鎮本尊後可 cave loot 開啟藏寶陣，取得對應位面的法寶、丹藥、秘笈與靈石。
@@ -1019,12 +1020,15 @@ export default {
       w.caveRooms.set(entranceId, gate);
       w.caveRooms.set(innerId, inner);
       anchor.caveExits = { ...(anchor.caveExits || {}), [dir]: entranceId };
-      const st = { def, dir, anchorRoomId: home.id, entranceAnchorId: anchor.id, entranceId, innerId, inCave: false, guardNpc: null, guardRespawnAt: 0, lastLootByPlayer: new Map() };
+      const unique = this.isUniqueOwner(def.ownerProto) || !this.isMonsterOwner(def);
+      const st = { def, dir, anchorRoomId: home.id, entranceAnchorId: anchor.id, entranceId, innerId, unique, inCave: !unique, guardNpc: null, guardRespawnAt: 0, lastLootByPlayer: new Map() };
       this.canonStates.set(def.id, st);
       this.spawnCanonGuard(st);
     }
-    // 開機時本尊一律在常駐點；之後每 CANON_ROTATE_MIN 分鐘才擲 1/5 坐鎮洞府。
+    // 開機時唯一本尊一律在常駐點，之後每 CANON_ROTATE_MIN 分鐘才擲 1/5 坐鎮洞府；
+    // 非唯一的妖獸怪物則洞府內另有一隻常駐坐鎮，不影響常駐點的生成。
     this._canonInstalled = true;
+    for (const st of this.canonStates.values()) if (!st.unique) this.ensureResidentHost(st);
     this.installRuinCaves();
     return this.canonStates.size;
   },
@@ -1193,8 +1197,48 @@ export default {
     return !!(g && g.env && !g.dead && g.hp > 0);
   },
 
+  // 唯一角色：全世界只生成一隻（各房 spawn 數合計為 1，且不會因低階區多生一隻）。
+  // 非唯一的妖獸怪物不與常駐點互斥：洞府內另有一隻常駐坐鎮。
+  isUniqueOwner(protoId) {
+    const w = this.world;
+    let total = 0;
+    for (const z of w.zones.values()) {
+      for (const r of z.rooms || []) {
+        for (const sp of r.spawns || []) {
+          if (sp.id !== protoId) continue;
+          total += (Number(sp.max) || 1) + (Number(w.extraSpawn?.(protoId, z)) || 0);
+        }
+      }
+    }
+    return total <= 1;
+  },
+
+  // 妖獸怪物類型：非師父、非門派掌門、非主線人物，且為妖獸／機關／無性別之物。
+  // 有名有姓的人物即使資料上出現在多處，也照唯一角色處理（與常駐點互斥）。
+  isMonsterOwner(def) {
+    const p = this.world.protos.get(def.ownerProto);
+    if (!p) return false;
+    const flags = p.flags || [];
+    if (p.master || flags.includes('sect-master') || flags.includes('main') || p.shop) return false;
+    return def.kind === 'beast' || isNonCharacterNpc(p);
+  },
+
+  // 非唯一妖獸：洞府密室常駐一隻（home 記在密室，不佔常駐點的生成名額）；被擊殺後於下次輪換重新凝聚。
+  ensureResidentHost(st) {
+    const w = this.world;
+    const inner = w.room(st.innerId);
+    if (!inner || !w.protos.has(st.def.ownerProto)) return null;
+    let host = inner.livings().find((l) => l.protoId === st.def.ownerProto && !l.dead && l.canonCaveHost === st.def.id);
+    if (host) return host;
+    host = w.clone(st.def.ownerProto);
+    host.home = inner.id;
+    host.canonCaveHost = st.def.id;
+    host.moveTo(inner);
+    return host;
+  },
+
   isCanonInCave(protoId) {
-    for (const st of this.canonStates.values()) if (st.def.ownerProto === protoId && st.inCave) return true;
+    for (const st of this.canonStates.values()) if (st.unique && st.def.ownerProto === protoId && st.inCave) return true;
     return false;
   },
 
@@ -1203,6 +1247,7 @@ export default {
     const w = this.world;
     const chance = opts.chance ?? CANON_CAVE_CHANCE;
     for (const st of this.canonStates.values()) {
+      if (!st.unique) { this.ensureResidentHost(st); continue; } // 非唯一妖獸：洞府與常駐點並存
       const homeRoom = w.room(st.anchorRoomId);
       const innerRoom = w.room(st.innerId);
       if (!homeRoom || !innerRoom) continue;

@@ -73,11 +73,11 @@ export default [
           .filter((st) => (!realm || st.def.realm === realm) && (!cat || st.def.category === cat))
           .map((st) => {
             const entrance = w.room(st.entranceAnchorId || st.anchorRoomId);
-            const where = st.inCave ? '{HIR}【坐鎮洞府】{NOR}' : '{HIG}【駐守常駐點】{NOR}';
+            const where = !st.unique ? '{HIY}【洞府常駐・常駐點亦有】{NOR}' : st.inCave ? '{HIR}【坐鎮洞府】{NOR}' : '{HIG}【駐守常駐點】{NOR}';
             const tag = st.def.category === 'original' ? '奇人異獸' : '原著';
             return `  [${st.def.realm}・${tag}・${st.def.kind === 'beast' ? '妖獸' : '修士'}] ${st.def.ownerName}——${st.def.caveName}（入口：${entrance?.name || st.entranceAnchorId}・${DIR_NAMES[st.dir] || st.dir}｜需 L${st.def.detectLevel}）${where}`;
           });
-        return me.tell(`{HIC}◎ 三界專屬洞府總覽（${lines.length} 座｜每 10 分鐘 1/5 機率坐鎮洞府，與常駐點嚴格互斥；cave npcs 人界|靈界|仙界|原著|非原著 篩選）◎{NOR}\n${lines.join('\n') || '  （無符合條件的洞府）'}\n`);
+        return me.tell(`{HIC}◎ 三界專屬洞府總覽（${lines.length} 座｜唯一角色每 10 分鐘 1/5 機率坐鎮洞府、與常駐點互斥，非唯一妖獸洞府常駐；cave npcs 人界|靈界|仙界|原著|非原著 篩選）◎{NOR}\n${lines.join('\n') || '  （無符合條件的洞府）'}\n`);
       }
       if (['ruins', 'ruin', '遺跡'].includes(sub)) {
         const f = parts[1] || '';
