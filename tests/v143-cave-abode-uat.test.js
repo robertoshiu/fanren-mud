@@ -137,6 +137,15 @@ test('v143 定點野外洞府：選址、上下掛接、等級隱匿出口、禁
   assert.equal(w.d.cave.weakenTribulation(owner, trial), CAVE_TIERS[1].tribulationReduce);
   assert.ok(trial.maxHp < before);
   assert.match(strip(await oc.cmd('cave')), /青元秘窟/);
+
+  // 角色重置：洞府秘徑、房間與護衛一併拆除。
+  const gateId = res.gateId;
+  assert.equal(w.d.cave.dismantle(owner), true);
+  assert.equal(w.room(gateId), null);
+  assert.equal(wild.caveExits[res.dir], undefined);
+  assert.equal([...w.livings].some((l) => l.caveGuardOwner === owner.id), false);
+  assert.ok(owner.room() && !owner.room().caveOwner, '洞內的人送回野外格');
+  assert.equal(owner.cave.established, false);
 });
 
 test('v143 洞府護衛調派（後備道侶／已部署傀儡）、升階、強化、遷洞、存檔重建與舊格網洞府退費', async () => {

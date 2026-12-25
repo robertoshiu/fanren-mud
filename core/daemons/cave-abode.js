@@ -306,6 +306,25 @@ export default {
     this.playerCaves.delete(p.id);
   },
 
+  // 角色重置：拆除洞府（秘徑、房間、護衛），洞內的人送回原野外格。
+  dismantle(p) {
+    const w = this.world;
+    const c = p?.cave;
+    if (!c?.established) return false;
+    const anchor = c.anchorRoomId ? w.room(c.anchorRoomId) : null;
+    this.detachPlayerCave(p);
+    for (const l of [...w.livings]) if (l.caveGuardOwner === p.id) w.removeLiving(l);
+    for (const key of CAVE_ROOM_KEYS) {
+      const rid = this.roomId(p.id, key);
+      const room = w.caveRooms.get(rid);
+      if (!room) continue;
+      for (const l of [...room.livings()]) if (anchor) l.moveTo(anchor);
+      w.caveRooms.delete(rid);
+    }
+    p.cave = this.freshData();
+    return true;
+  },
+
   // 登入時重建洞府（存檔只記資料，房間是動態掛接的）。
   onLogin(p) {
     const c = this.ensureData(p);

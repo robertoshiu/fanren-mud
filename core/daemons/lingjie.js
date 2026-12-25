@@ -789,6 +789,7 @@ const lingjieDaemon = {
     p.travelling = null;
     try { w.d.team?.leave?.(p, true); } catch (err) { swallow('lingjie.performAccountReset', err); /* 選配 */ }
     try { if (p.isFighting()) w.d.combat?.stopAll?.(p); } catch (err) { swallow('lingjie.performAccountReset', err); /* 選配 */ }
+    try { w.d.cave?.dismantle?.(p); } catch (err) { swallow('lingjie.performAccountReset', err); /* 選配 */ }
     for (const f of [...(p.followers || [])]) { if (f.leader === p) f.leader = null; }
     if (p.leader) p.leader.followers = (p.leader.followers || []).filter((x) => x !== p);
     const preserved = {
