@@ -311,7 +311,7 @@ export default [
         if (data) me.session?.data?.('map', { ...data, preview: true });
         return;
       }
-      const panel = ['inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'pocket', 'cultivate', 'wuchang', 'shop', 'map', ...Object.keys(w.extraPanels || {})].includes(arg) ? arg : null;
+      const panel = ['inv', 'skills', 'quest', 'sects', 'fabao', 'partner', 'puppet', 'pocket', 'cultivate', 'wuchang', 'cave', 'caveintel', 'titles', 'shop', 'map', ...Object.keys(w.extraPanels || {})].includes(arg) ? arg : null;
       w.d.ui.push(me, panel, true);
     },
   },

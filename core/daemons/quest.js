@@ -526,8 +526,6 @@ export default {
       if (items.length) got.push(`${items[0].name}×${items.length}`);
     }
     if (r.title) {
-      p.titles ||= [];
-      if (!p.titles.includes(r.title)) p.titles.push(r.title);
       got.push(`稱號「${r.title}」`);
     }
     const q = this.renjieState(p);
@@ -535,6 +533,7 @@ export default {
     q.gateGifts[`${chapter.id}:reward`] = true;
     const levelText = lv.to > lv.from ? `修為 L${lv.from} → L${lv.to}` : '修為已達鎖頂';
     p.tell(`{HIY}【章節獎勵】${levelText}${lv.overflow ? `（溢出 ${lv.overflow} 轉為破境底蘊）` : ''}、潛能 ${r.pot}、靈石 ${r.gold}${got.length ? `、${got.join('、')}` : ''}。{NOR}\n`);
+    if (r.title) this.world.d.title.grant(p, r.title, { source: `人界主線・${chapter.chapter || '圓滿'}`, wear: !p.title });
     if (chapter.id === 'rj-dajin-kunwu-ascend') p.tell('{HIC}人界六章圓滿：可於昆吾山「飛昇靈界裂隙」輸入 portal 飛昇靈界。{NOR}\n');
   },
 
@@ -917,9 +916,7 @@ export default {
     if (r.pot) p.pot = Math.min(w.d.combat.potCap(p), p.pot + r.pot);
     if (r.gold) p.gold += r.gold;
     for (const id of r.items || []) if (w.protos.has(id)) w.clone(id).moveTo(p);
-    if (r.title && !p.titles.includes(r.title)) {
-      p.titles.push(r.title);
-      p.title = r.title;
+    if (r.title && w.d.title.grant(p, r.title, { source: `主線・${q.title}` })) {
       w.d.channel.system(`{HIY}【星團】${p.name}完成了主線「${q.title}」，獲得稱號「${r.title}」！{NOR}`);
     } else w.d.channel.news?.(`${p.name}完成了主線任務「${q.title}」。`);
     p.tell(`{HIG}獎勵：${[r.exp && `${r.exp} 點經驗`, r.pot && `${r.pot} 點潛能`, r.gold && `${r.gold} 星團幣`, ...(r.items || []).map((i) => w.protos.get(i)?.name), r.title && `稱號「${r.title}」`].filter(Boolean).join('、')}{NOR}\n`);

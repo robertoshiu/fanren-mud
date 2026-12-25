@@ -21,7 +21,7 @@ import { POCKET_ZONE_ID, POCKET_ROOMS } from './pocket.js';
 import { SANJIE_GEAR_TIER_BY_KEY } from '../content/sanjie-gear.js';
 import { LINGJIE_GEAR_BANDS } from '../content/lingjie-gear.js';
 
-const PANELS = ['inv', 'skills', 'quest', 'sects', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'shop', 'map'];
+const PANELS = ['inv', 'skills', 'quest', 'sects', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'cave', 'shop', 'map'];
 // 純靈界任務面板的十一個板塊分類（依規格 v2.1 十一大板塊；與世界觀／板塊傳送一致）。
 export const LINGJIE_QUEST_WORLDS = Object.freeze(LINGJIE_BLOCKS.map((b) => Object.freeze({ zone: b.zone, name: b.name })));
 const LINGJIE_QUEST_WORLD_BY_ZONE = Object.fromEntries(LINGJIE_QUEST_WORLDS.map((x) => [x.zone, x.name]));
@@ -1341,6 +1341,9 @@ export default {
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
     if (panel === 'cave' && this.world.d.cave) return this.world.d.cave.snapshot(p);
+    // 只在客戶端要求時才送（ui caveintel／ui titles），不列入 PANELS 的例行推送。
+    if (panel === 'caveintel') return this.world.d.cave?.intel(p) ?? null;
+    if (panel === 'titles') return this.world.d.title?.list(p) ?? null;
     return this.world.extraPanels?.[panel]?.(p) ?? null; // 擴充模組的面板
   },
 

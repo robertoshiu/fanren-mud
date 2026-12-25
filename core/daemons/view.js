@@ -40,14 +40,16 @@ export default {
     const room = p.room?.();
     if (!room) return null;
     const pocket = room.zone === 'w-pocket-space';
-    const [biome, feature] = biomeOf(room.id) || [pocket ? 'grove' : 'mountain', null];
-    const zone = pocket ? String(p.pocket?.returnRoom || '') : room.zone;
+    // 洞府與遺跡是動態掛接的房間，不在地貌表與房號表裡：畫成洞窟，靈氣跟著入口所在位面。
+    const cavern = !pocket && !!room.anchorZone;
+    const [biome, feature] = biomeOf(room.id) || [pocket ? 'grove' : cavern ? 'cave' : 'mountain', null];
+    const zone = pocket ? String(p.pocket?.returnRoom || '') : room.anchorZone || room.zone;
     return {
       v: VIEW_VERSION, biome, feature,
       indoor: !room.outdoor && (!!room.has?.('indoor') || biome === 'cave'),
       qi: zone.startsWith('w-xianjie') ? 'xian' : zone.startsWith('w-renjie') ? 'thin' : 'rich',
       tone: biome === 'demon' ? 'blood' : biome === 'ice' ? 'ice' : biome === 'volcano' ? 'fire' : null,
-      seed: this.world.d.login.roomNum(room.id),
+      seed: this.world.d.login.roomNum(room.id) || [...room.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 100003, 7),
       me: { female: p.gender === 'female', weapon: this.world.d.skills.attackCat(p) },
       actors: room.livings().filter((l) => l !== p && !l.dead).slice(0, 24).map((l) => this.actor(l, p)),
     };
@@ -55,8 +57,10 @@ export default {
 
   actor(l, p) {
     const look = lookOf(l);
+    const shape = l.isPuppet && !l.isAvatar ? 'golem' : shapeOf(l);
     return {
-      ref: this.refOf(l, p), name: l.name, shape: l.isPuppet && !l.isAvatar ? 'golem' : shapeOf(l), female: l.gender === 'female',
+      ref: this.refOf(l, p), name: l.name, shape, female: l.gender === 'female',
+      ...(shape === 'human' ? { arm: this.world.d.skills.attackCat(l) } : {}), // 慣用的武功類別，畫面據此決定手持兵器與架式
       ...(look ? { look } : {}),
       rank: l.rank || null, level: l.level || null, kind: l.isPlayer ? 'player' : l.isPuppet ? 'puppet' : l.isPartner ? 'partner' : l.sim ? 'sim' : 'npc',
       hostile: !!(l.targets?.includes(p) || l.has?.('aggressive')), cmd: `look @${l.uid}`,

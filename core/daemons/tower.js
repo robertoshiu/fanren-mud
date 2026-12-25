@@ -38,9 +38,7 @@ export default {
       got.push(`${w.protos.get(id).name}${count > 1 ? ` ×${count}` : ''}`);
     }
     p.tell(`{HIY}◆ 你通過了試煉塔第 ${n} 層！首次通關獎勵：${got.join('、')}。{NOR}\n${n < 45 ? '往上的石階亮了起來。\n' : ''}`);
-    if (n === 45 && !p.titles.includes('登塔者')) {
-      p.titles.push('登塔者');
-      p.title = '登塔者';
+    if (n === 45 && w.d.title.grant(p, '登塔者', { source: '星辰試煉塔' })) {
       p.tell('{HIY}你站上了塔頂，整個究加太陽星團就在腳下。你獲得了稱號「登塔者」！{NOR}\n');
     }
     if (n % 5 === 0) w.d.channel.system(`{HIY}【試煉塔】${p.name}攻上了星辰試煉塔第 ${n} 層！{NOR}`);

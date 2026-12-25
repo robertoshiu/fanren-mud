@@ -120,7 +120,7 @@ export default {
       const cap = this.forceCap(me);
       let msg = `你將 ${n} 點氣血化為 ${gain} 點內力`;
       if (lingchao > 1) msg += `，{HIY}靈潮湧動令天地靈氣額外充沛（打坐效率 +30%）{NOR}`;
-      if (partnerRate > 1) msg += `，{HIM}《引龍訣》／同源靈根共鳴令修為轉化 +${Math.round((partnerRate - 1) * 100)}%{NOR}`;
+      if (partnerRate > 1) msg += `，{HIM}${w.d.cave?.auraBonus?.(me) ? '洞府靈脈與同修共鳴' : '《引龍訣》／同源靈根共鳴'}令修為轉化 +${Math.round((partnerRate - 1) * 100)}%{NOR}`;
       if (me.neili > me.maxNeili) {
         const baseMax = me.maxNeiliBase;
         if (baseMax < cap) {

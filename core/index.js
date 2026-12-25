@@ -29,6 +29,7 @@ import social from './daemons/social.js';
 import nav from './daemons/nav.js';
 import team from './daemons/team.js';
 import tower from './daemons/tower.js';
+import title from './daemons/title.js';
 import story from './daemons/story.js';
 import items from './daemons/items.js';
 import guide from './daemons/guide.js';
@@ -124,7 +125,7 @@ export function createWorld(opts = {}) {
   w.legacyExtraFamilyDesc = EXTRA_FAMILY_DESC;
   w.legacyMainQuests = MAIN;
   w.legacySimSects = SIM_SECTS;
-  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, where, team, tower, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, lingjie, body, sect, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap };
+  const daemons = { skills, combat, life, death, move, login, rank, channel, emote, nature, cultivate, quest, fatima, mecha, nation, social, nav, where, team, tower, title, story, items, guide, ui, service, require, sim, shikigami, track, wuxia, escort, jobtree, enchant, formation, treasure, weilu, fanren, leveling, lingjie, body, sect, partner, flame, renjie, wuchang, xianstory, wuchangauction, worldmap };
   for (const [name, d] of Object.entries(daemons)) w.registerDaemon(name, Object.create(d));
   attachGearHooks(w);
   attachUatHooks(w);

@@ -595,7 +595,8 @@ const fanrenDaemon = {
   // ---------- v98：全本傳三級 aura／丹武中轉／書中仙 ----------
   auraOf(p) {
     const room = p?.room?.();
-    const zone = room?.zone || (room?.id ? String(room.id).split('/')[0] : '');
+    // 洞府房間（自家、專屬、遺跡）沿用入口所在位面的靈氣規則，否則會被當成純武俠界而封住法寶與傀儡。
+    const zone = room?.anchorZone || room?.zone || (room?.id ? String(room.id).split('/')[0] : '');
     const z = zone ? this.world?.zones?.get?.(zone) : null;
     // 未列於 installAuras 的星團小區（village/common 等）沿用純武俠 fallback，
     // 與規格「auraOf fallback mortal_wuxia」一致；已安裝的 capital 等仍有 xiuzhen_hybrid。

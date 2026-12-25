@@ -802,7 +802,7 @@ ${mhLines}
   onEnterRoom(l, target) {
     if (!l?.isPlayer || !target) return [];
     const w = this.world;
-    const aura = w.zones.get(target.zone)?.aura || 'mortal_wuxia';
+    const aura = w.zones.get(target.anchorZone || target.zone)?.aura || 'mortal_wuxia';
     if (l.lastAura === undefined && w.pureLingjie) l.lastAura = aura;
     if (l.lastAura !== aura) {
       l.lastAura = aura;
