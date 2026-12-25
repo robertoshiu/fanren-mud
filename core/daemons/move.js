@@ -224,8 +224,9 @@ export default {
     const title = l instanceof Player ? w.d.rank.title(l) : l.title;
     if (title) s += `${title} `;
     const name = linked ? link(`look ${this.keyword(l)}`, l.short(), l instanceof Player ? 'player' : l.sim ? 'sim' : 'npc') : l.short();
-    const color = viewer && !(l instanceof Player) && !w.d.combat.isProtected(l) && !l.isFatima && !l.isCompanion ? w.d.combat.diffColor(viewer, l) : '';
-    s += color ? `${color}${name}{NOR}` : name;
+    const mine = !!l.caveGuardOwner && l.caveGuardOwner === viewer?.id; // 自家洞府的護衛不以敵人標示
+    const color = viewer && !mine && !(l instanceof Player) && !w.d.combat.isProtected(l) && !l.isFatima && !l.isCompanion ? w.d.combat.diffColor(viewer, l) : '';
+    s += mine ? `{HIC}${name}{NOR}` : color ? `${color}${name}{NOR}` : name;
     if (mark) s += ` ${[...mark].map((ch) => ch === '!' ? '{YEL}!{NOR}' : '{HIG}?{NOR}').join('')}`;
     // 可以打的 NPC 標出等級；剛輸給他或打不過的另外標記
     if (color && l.level) {

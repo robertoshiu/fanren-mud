@@ -344,12 +344,10 @@ export default {
       w.clone(id).moveTo(p);
       got.push(w.protos.get(id).name);
     }
-    if (r.title && !p.titles.includes(r.title)) {
-      p.titles.push(r.title);
-      p.title = r.title;
-      got.push(`稱號「${r.title}」`);
-    }
+    const newTitle = r.title && !p.titles.includes(r.title);
+    if (newTitle) got.push(`稱號「${r.title}」`);
     if (got.length) p.tell(`{HIG}獎勵：${got.join('、')}{NOR}\n`);
+    if (newTitle) w.d.title.grant(p, r.title, { source: `劇情・${line.title}` });
     st.step++;
     st.n = 0;
     if (st.step >= line.steps.length) {

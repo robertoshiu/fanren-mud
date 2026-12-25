@@ -12,6 +12,7 @@ import {
 import { NPC_ARTS } from '../content/related-arts.js';
 import { SECT_ITEMS } from '../content/sect-items.js';
 import { sectContribTitle, holdsSectTitle, sectTitleHoldings, SECT_TITLE_PERKS } from '../content/sect-titles.js';
+import { SECT_TITLE_PERK_TEXT } from '../daemons/title.js';
 
 // 師門貢獻的實際用途：二階掌門收徒門檻、貢獻兌換與專屬稱號。
 export const SECT_CONTRIB = Object.freeze({ rank2: 20, manual: 12, token: 8, comet: 6, title: 30 });
@@ -615,11 +616,9 @@ export default [
       if (mem.contrib < total) return me.tell(`你的${fam?.name || family}師門貢獻只有 ${mem.contrib} 點，兌換${entry.name}${n > 1 ? ` ×${n}` : ''}需要 ${total} 點。多接師門任務、向本門出力吧。\n`);
       if (!me.addSectContrib(family, -total)) return me.tell('兌換失敗：找不到你的師門紀錄。\n');
       if (entry.key === 'title') {
-        me.titles ||= [];
-        me.titles.push(title);
-        me.title = title;
         me.tell(`{HIG}你以 ${entry.cost} 點師門貢獻換得${fam?.name || family}專屬師門稱號「${title}」。{NOR}\n`);
         me.tell(`{HIY}師門稱號特權已開啟：同門模擬玩家見你交手會自動結盟助陣；不必回師父面前即可直接兌換本門丹藥／秘笈，且一律八折；可兌換本門全部秘笈。（title 可切換顯示的稱號）{NOR}\n`);
+        w.d.title.grant(me, title, { source: `${fam?.name || family}・師門專屬稱號`, perk: SECT_TITLE_PERK_TEXT });
         w.d.channel?.news?.(`${me.name}獲${fam?.name || family}授予師門專屬稱號「${title}」！`, '{HIY}');
       } else {
         let got = null;

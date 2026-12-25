@@ -198,9 +198,20 @@ actions 與對應指令（客戶端照這張表組指令）：
 - **fightText**：戰鬥敘述改走這裡，不再混在一般文字中。`{ text, level }`，`level` 為 `major`（大招、暴擊、擊倒）／`normal`（普通攻防）／`minor`（護主等）。
 - **ceremony**：`{ v, kind, result, from, to, level, el, female, plane }`。`kind` 為 `trial`（天劫降臨）／`breakthrough`／`ascend`；`from`、`to` 是境界名稱；`plane` 只有飛昇或往上跨界時才有（`lingjie`／`xianjie`）；`el` 為 `wind`／`thunder`／`ice`／`dark` 或 null（五行與天靈根）。結果已決定並存檔後才送。
 
+## cave／caveintel：洞府
+
+- **cave**：`ui cave` 與例行推送。未開闢時看 `canOpenHere`、`siteReason`、`openPlan { tier, cost, name, roomCount }`、`nearSite { id, name, steps }`；已開闢時有 `rooms[] { key, name, desc, x, y }`（x 往東、y 往南）、`hereKey`、`guards[]`（`alive`、`fighting`、`backMin`）、`vault`、`nextTier`、`relocate { ok, cost, reason }`、`gold`。
+- **caveintel**：只在 `ui caveintel` 時送。`{ level, plane, caves[], ruins[] }`，內容與 `cave npcs`、`cave ruins` 相同。
+- `room.quick.add[]` 可帶 `tab` 取代 `cmd`：點了打開該分頁，不送指令。
+
+## title／titles：稱號
+
+- **title**：獲得新稱號時送一次 `{ title, theme, lore, source, perk, worn, name }`；稱號已經發放，客戶端只負責演出。`theme` 見 `core/content/title-lore.js` 的 `TITLE_THEMES`。
+- **titles**：只在 `ui titles` 時送。`{ active, titles[] { title, theme, lore, worn, perk } }`。
+
 ## 擴充客戶端
 
-`window.FANREN_CLIENT`：`onData(fn)`、`append(node)`、`fill(text)`、`addTab({ id, label, render })`、`mapSkin(skin)`（替換地圖畫法，`null` 還原平面圖；介面見 `web/client.js`「圖形地圖」）、`mount(el)`、`send`、`act`、`openTab`、`h`。分頁資料由世界的 `world.extraPanels[id](player)` 提供。
+`window.FANREN_CLIENT`：`onData(fn)`、`append(node)`、`fill(text)`、`addTab({ id, label, render, after })`（`after`：排進常用分頁，`gate(id, true)` 之前仍收在「更多」）、`badge(id, 說明)`、`repaint(id)`、`quiet(指令)`、`ui`（`bar`、`fold`、`confirmBtn`、`toast` 等共用元件）、`mapSkin(skin)`（替換地圖畫法，`null` 還原平面圖；介面見 `web/client.js`「圖形地圖」）、`mount(el)`、`send`、`act`、`openTab`、`h`。分頁資料由世界的 `world.extraPanels[id](player)` 提供。
 
 單機版的名稱、存檔命名空間與世界入口由 `web/edition.js` 決定；其他版本在載入 `local-fanren.js` 之前呼叫 `setEdition` 即可共用同一套存檔、備份與分頁鎖。
 

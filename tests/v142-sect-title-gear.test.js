@@ -47,7 +47,11 @@ test('v142 兌換師門稱號：名字旁與狀態顯示、title 切換、隨地
   const list = strip(await c.cmd('contribute exchange'));
   assert.match(list, new RegExp(title));
   assert.match(list, /本門丹藥/);
+  c.conn.panels = true;
   const got = strip(await c.cmd('contribute exchange 稱號'));
+  const rite = c.data.find((d) => d.type === 'title')?.obj;
+  assert.equal(rite?.title, title, '兌換後送出敕封演出');
+  assert.ok(rite.lore && rite.perk && rite.worn && rite.source.endsWith('師門專屬稱號'));
   assert.match(got, new RegExp(`「${title}」`));
   assert.match(got, /師門稱號特權/);
   assert.ok(p.titles.includes(title));

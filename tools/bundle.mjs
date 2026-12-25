@@ -96,9 +96,9 @@ export async function buildFanrenPage() {
   // 純靈界交付檔固定使用 LF，確保 Windows 工作區、Linux Actions runner 與 git blob 位元組一致。
   const js = (await bundle('web/local-fanren.js')).replace(/\r\n/g, '\n');
   const read = async (f) => (await fs.readFile(path.join(ROOT, f), 'utf8')).replace(/\r\n/g, '\n');
-  const [html, css, rawClient, icon, loginCss, loginJs] = await Promise.all([
+  const [html, css, rawClient, icon, loginCss, loginJs, caveJs, titleJs] = await Promise.all([
     read('web/fanren.html'), read('web/client.css'), read('web/client.js'), read('web/icon.svg'),
-    read('web/fanren-login.css'), read('web/fanren-login.js'),
+    read('web/fanren-login.css'), read('web/fanren-login.js'), read('web/cave-panel.js'), read('web/title-rite.js'),
   ]);
   // 客戶端只做最小命名空間轉換：純靈界版使用 fanren-mud: 儲存與 window.FANREN_LOCAL，不碰 fss-mud 存檔。
   const client = rawClient.replaceAll('FSS_LOCAL', 'FANREN_LOCAL').replaceAll('fss-mud', 'fanren-mud');
@@ -109,8 +109,11 @@ export async function buildFanrenPage() {
     .replace('<link rel="stylesheet" href="fanren-login.css">', () => `<style>\n${loginCss}\n</style>`)
     .replace('<link rel="icon" href="icon.svg" type="image/svg+xml">', () => `<link rel="icon" href="${iconUri}" type="image/svg+xml">`)
     .replace('<script src="client.js"></script>', () => `<script>\n${safe(js)}\n</script>\n<script>\n${safe(client)}\n</script>`)
+    .replace('<script src="cave-panel.js"></script>', () => `<script>\n${safe(caveJs)}\n</script>`)
+    .replace('<script src="title-rite.js"></script>', () => `<script>\n${safe(titleJs)}\n</script>`)
     .replace('<script src="fanren-login.js"></script>', () => `<script>\n${safe(loginJs)}\n</script>`);
   if (page.includes('src="client.js"') || page.includes('href="client.css"')
+    || page.includes('src="cave-panel.js"') || page.includes('src="title-rite.js"')
     || page.includes('src="fanren-login.js"') || page.includes('href="fanren-login.css"')) {
     throw new Error('內嵌失敗：fanren.html 的標籤和打包器預期的不一樣');
   }

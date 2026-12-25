@@ -26,14 +26,14 @@ function statusText(me, w) {
     + `洞府倉庫：${c.storehouse.items.length} 件戰利品、${c.storehouse.gold} 靈石（cave claim 領取）｜已斬侵入者 ${c.stats.intrudersSlain || 0}\n`
     + `賓客名單：${c.whitelist.length ? c.whitelist.join('、') : '無'}\n`
     + `駐守護衛：\n${guards}\n`
-    + '指令：cave return｜cave upgrade｜cave fortify ward|array｜cave guard partner|puppet <名> [房]｜cave unguard <名>｜cave vault｜cave claim｜cave invite|ban <人>｜cave relocate｜cave raid｜cave npcs｜cave ruins\n';
+    + '指令：cave return [房]｜cave leave｜cave upgrade｜cave fortify ward|array｜cave guard partner|puppet <名> [房]｜cave unguard <名>｜cave vault｜cave claim｜cave invite|ban <人>｜cave relocate｜cave raid｜cave npcs｜cave ruins\n';
 }
 
 export default [
   {
     name: 'cave', aliases: ['dongfu', '洞府'], free: true,
-    usage: 'cave [open [名]|return|upgrade|fortify ward|array|guard partner|puppet <名> [房]|unguard <名>|vault|claim|invite <人>|ban <人>|relocate|raid|npcs [人界|靈界|仙界|原著|非原著]|ruins [人界|靈界|仙界]|loot]',
-    help: '野外定點大洞府：築基 L230 起於野外 cave open 開闢（隨機掛接上／下方向；人界 4 房、靈界 7 房、仙界 10 房）。入口對等級不足的外人隱匿，闖入須破護洞禁制與護府大陣，護衛見侵入者主動開戰，伏誅者戰利品自動入洞府倉庫（cave claim）。cave return 玉簡歸洞、cave guard 調派後備道侶或已部署傀儡守洞、cave fortify 強化禁制大陣、cave relocate 遷洞、cave raid 演練散修闖洞；洞內打坐、渡劫有加成。cave npcs 查看三界 47 座原著人物、奇人與妖獸洞府（可依位面／原著篩選），擊敗守衛與坐鎮本尊後於藏寶密室 cave loot；cave ruins 打探 9 座在野外輪換的無主古修遺跡。',
+    usage: 'cave [open [名]|return [房]|leave|upgrade|fortify ward|array|guard partner|puppet <名> [房]|unguard <名>|vault|claim|invite <人>|ban <人>|relocate|raid|npcs [人界|靈界|仙界|原著|非原著]|ruins [人界|靈界|仙界]|loot]',
+    help: '野外定點大洞府：築基 L230 起於野外 cave open 開闢（隨機掛接上／下方向；人界 4 房、靈界 7 房、仙界 10 房）。入口對等級不足的外人隱匿，闖入須破護洞禁制與護府大陣，護衛見侵入者主動開戰，伏誅者戰利品自動入洞府倉庫（cave claim）。cave return 〈房〉玉簡歸洞並直達指定房間、cave leave 出洞、cave guard 調派後備道侶或已部署傀儡守洞、cave fortify 強化禁制大陣、cave relocate 遷洞、cave raid 演練散修闖洞；洞內打坐、渡劫有加成。cave npcs 查看三界 47 座原著人物、奇人與妖獸洞府（可依位面／原著篩選），擊敗守衛與坐鎮本尊後於藏寶密室 cave loot；cave ruins 打探 9 座在野外輪換的無主古修遺跡。',
     fn(me, arg, w) {
       const D = w.d.cave;
       if (!D) return me.tell('洞府系統尚未啟用。\n');
@@ -42,7 +42,8 @@ export default [
       const say = (res) => { if (res?.msg) me.tell(`${res.msg}\n`); };
       if (!sub || ['status', 'info', '狀態'].includes(sub)) return me.tell(statusText(me, w));
       if (['open', 'create', '開闢'].includes(sub)) return say(D.establish(me, parts.slice(1).join(' ')));
-      if (['return', 'home', '歸洞', '回府'].includes(sub)) return say(D.returnToCave(me));
+      if (['return', 'home', 'go', '歸洞', '回府', '前往'].includes(sub)) return say(D.returnToCave(me, parts.slice(1).join(' ') || 'gate'));
+      if (['leave', 'out', '出洞'].includes(sub)) return say(D.leaveCave(me));
       if (['upgrade', '升階', '擴建'].includes(sub)) return say(D.upgrade(me));
       if (['fortify', '強化'].includes(sub)) return say(D.fortify(me, parts[1]));
       if (['relocate', 'move', '遷洞'].includes(sub)) return say(D.relocate(me));

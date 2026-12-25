@@ -151,7 +151,7 @@
   }
 
   // U-13：朗讀只限重要訊息（螢幕閱讀器模式下整個輸出區改為逐段朗讀）。
-  const IMPORTANT = /⚠|▶|突破|完成】|你倒下|還陽|神魂|快見底|不足以|失敗/;
+  const IMPORTANT = /⚠|▶|突破|完成】|敕　封|你倒下|還陽|神魂|快見底|不足以|失敗/;
   function announce(text) {
     const live = document.getElementById('sr-live');
     if (!live || S.sr) return;
@@ -206,21 +206,30 @@
   }
 
   // 手機面板蓋住輸出區時，把最新的幾行回應顯示在分頁列下方，連續操作也看得到結果
+  // 桌機：在右側面板按了按鈕後的一秒內，把結果的頭幾行浮在面板底部，眼睛不必來回找。
   let feedLines = [];
   let feedTimer = 0;
+  let panelActAt = -Infinity;
   function feedPush(text) {
-    if (!isPhone() || !side.classList.contains('open')) return;
+    const phone = isPhone();
+    if (phone ? !side.classList.contains('open') : performance.now() - panelActAt > 1000) return;
     const lines = String(text).replace(STRIP, '').split('\n').map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return;
-    feedLines = feedLines.concat(lines).slice(-3);
+    feedLines = phone ? feedLines.concat(lines).slice(-3) : feedLines.concat(lines).slice(0, 3);
     feed.textContent = feedLines.join('\n');
     feed.hidden = false;
     clearTimeout(feedTimer);
     feedTimer = setTimeout(() => {
       feed.hidden = true;
       feedLines = [];
-    }, 8000);
+    }, phone ? 8000 : 5000);
   }
+  side.addEventListener('click', (e) => {
+    if (isPhone() || !e.target.closest('.tp:not(.tp-map) button')) return;
+    panelActAt = performance.now();
+    feedLines = [];
+    feed.hidden = true;
+  }, true);
 
   const ratio = (cur, max) => (max > 0 ? Math.max(0, Math.min(1, cur / max)) : 0);
   // 血條用 transform 縮放（只需要合成，不必重新排版）；數值沒變就不寫，免得 Safari 重算版面
@@ -237,12 +246,13 @@
   function setStat(k, cur, max) {
     if (!statEls.has(k)) {
       const el = document.querySelector(`.stat[data-k="${k}"]`);
-      statEls.set(k, el && { fill: el.querySelector('.fill'), num: el.querySelector('.num') });
+      statEls.set(k, el && { box: el, fill: el.querySelector('.fill'), num: el.querySelector('.num') });
     }
     const e = statEls.get(k);
     if (!e) return;
     setFill(e.fill, cur, max);
     setText(e.num, `${cur}/${max}`);
+    e.box.classList.toggle('low', max > 0 && cur < max * 0.25);
   }
 
   // 面板裡的進度條；有 label 時是給螢幕閱讀器的 progressbar，沒有時純裝飾
@@ -266,7 +276,7 @@
     if (oldPower !== undefined && d.power !== oldPower && M.data) paint('map');
     const whoNameEl = $('#who-name');
     setText(whoNameEl, d.title ? `【${d.title}】${d.name || '—'}` : (d.name || '—'));
-    if (whoNameEl) whoNameEl.title = arr(d.titles).length ? `已獲稱號：${arr(d.titles).join('、')}（輸入 title 切換）` : (d.title || '');
+    if (whoNameEl) whoNameEl.title = arr(d.titles).length ? `已獲稱號：${arr(d.titles).join('、')}（點此開啟稱號匣）` : (d.title || '');
     setText($('#lv'), String(d.power ?? '—'));
     setText($('#who-realm'), `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`);
     setStat('hp', d.hp, d.maxHp);
@@ -461,7 +471,7 @@
     chips.querySelectorAll('[data-plane][data-cmd]').forEach((b) => { b.hidden = b.dataset.plane !== plane || hide.has(b.dataset.cmd); });
     if (!box) return;
     box.replaceChildren(...arr(quick?.add).map((a) => h('button', {
-      type: 'button', class: 'ctx', onclick: () => { send(a.cmd); if (isPhone()) setPanel(false); },
+      type: 'button', class: 'ctx', onclick: () => { if (a.tab) return openTab(a.tab); send(a.cmd); if (isPhone()) setPanel(false); },
     }, a.label)));
   }
 
@@ -660,16 +670,40 @@
   window.FANREN_CLIENT = {
     h, send, act, activate: (el) => activateLink(el), openTab: (t) => openTab(t), requestData: (t) => requestData(t),
     onData: (fn) => listeners.push(fn),
-    // render(資料) 回傳節點陣列；資料由世界的 extraPanels 提供
-    addTab({ id, label, render }) {
-      const b = h('button', { type: 'button', role: 'tab', class: 'tab tab-extra', id: `tab-${id}`, 'data-tab': id, 'aria-controls': `tp-${id}`, 'aria-selected': 'false' }, label);
-      $('#tab-feed').before(b);
+    // render(資料) 回傳節點陣列；資料由世界的 extraPanels 提供。
+    // after：排在哪個常用分頁之後（省略則收在「更多」）；常用分頁在 gate(id, true) 之前仍收在「更多」。
+    addTab({ id, label, render, after }) {
+      const main = after && tabBtn(after);
+      const b = h('button', { type: 'button', role: 'tab', class: `tab ${main ? 'tab-late' : 'tab-extra'}`, id: `tab-${id}`, 'data-tab': id, 'aria-controls': `tp-${id}`, 'aria-selected': 'false' }, label);
+      if (main) main.after(b); else $('#tab-feed').before(b);
       $('#tp-feed').before(h('section', { class: 'tp', id: `tp-${id}`, role: 'tabpanel', 'aria-labelledby': `tab-${id}`, hidden: true }));
-      TABS.push(id);
+      if (main) TABS.splice(TABS.indexOf(after) + 1, 0, id); else TABS.push(id);
       DATA_TABS.add(id);
       extraTabs[id] = render;
+      if (savedTab === id) { curTab = id; lastDataTab = id; dirty.add(id); }
       applyTabs();
+      if (S.ready) paintDirty();
     },
+    gate(id, open) {
+      const b = tabBtn(id);
+      if (!b || b.classList.contains('unlocked') === !!open) return;
+      b.classList.toggle('unlocked', !!open);
+      syncMore();
+    },
+    // 分頁上的小紅點；text 說明原因（空字串＝取消）
+    badge(id, text) {
+      const b = tabBtn(id);
+      if (!b || (b.dataset.note || '') === text) return;
+      b.dataset.note = text;
+      b.classList.toggle('has-note', !!text);
+      b.title = text;
+      if (text) b.setAttribute('aria-label', `${b.textContent.trim()}（${text}）`); else b.removeAttribute('aria-label');
+      syncMore();
+    },
+    repaint: (t) => paint(t),
+    quiet: (cmd) => sendQuiet(cmd),
+    get vitals() { return S.vitals; },
+    ui: { bar, empty, fmt, store, fold: (...a) => fold(...a), confirmBtn: (...a) => confirmBtn(...a), toast: (...a) => toast(...a) },
     // 在輸出區上方放一塊畫面
     mount: (el) => out.before(el),
     // 在輸出區最後接一個節點（排在目前所有文字之後）
@@ -812,7 +846,7 @@
   if (layoutEl && sideWidthBtn) {
     const applySideWidth = (wide) => {
       layoutEl.classList.toggle('side-wide', !!wide);
-      sideWidthBtn.textContent = wide ? '44%' : '34%';
+      sideWidthBtn.textContent = wide ? '縮窄' : '加寬';
       sideWidthBtn.setAttribute('aria-pressed', String(!!wide));
     };
     let isWide = store.get('sidewide') === '1';
@@ -822,6 +856,22 @@
       store.set('sidewide', isWide ? '1' : '0');
       applySideWidth(isWide);
       reportCols();
+      if (curTab === 'map') requestAnimationFrame(mapFit);
+    });
+  }
+  // 狀態區可精簡成兩列，把高度讓給下面的分頁（桌機與平板）。
+  const statusBtn = document.getElementById('status-fold');
+  if (statusBtn) {
+    const apply = (slim) => {
+      $('#tp-status').classList.toggle('slim', slim);
+      statusBtn.textContent = slim ? '展開 ▾' : '精簡 ▴';
+      statusBtn.setAttribute('aria-expanded', String(!slim));
+    };
+    apply(store.get('statusslim') === '1');
+    statusBtn.addEventListener('click', () => {
+      const slim = !$('#tp-status').classList.contains('slim');
+      store.set('statusslim', slim ? '1' : '0');
+      apply(slim);
       if (curTab === 'map') requestAnimationFrame(mapFit);
     });
   }
@@ -854,9 +904,23 @@
   const TABS = ALL_TABS.filter((t) => tabBtn(t) && tabPanel(t));
   const DATA_TABS = new Set(['inv', 'skills', 'quest', 'sects', 'pocket', 'partner', 'fabao', 'puppet', 'cultivate', 'wuchang', 'shop', 'map'].filter((t) => tabBtn(t)));
   const tabShown = (t) => curTab === t && panelVisible();
+  // 伺服器每回合都會推新資料。手指還按著、或下拉選單開著時先不重畫，否則按鈕在放開前就被換掉，點了沒反應。
+  let pressing = false;
+  let composing = false; // 注音、拼音選字中
+  side.addEventListener('compositionstart', () => { composing = true; });
+  side.addEventListener('compositionend', () => { composing = false; });
+  const choosing = () => composing || (document.activeElement?.tagName === 'SELECT' && side.contains(document.activeElement));
+  side.addEventListener('pointerdown', () => { pressing = true; }, true);
+  const released = () => {
+    if (pressing) setTimeout(() => { pressing = false; paintDirty(); }, 80);
+  };
+  window.addEventListener('pointerup', released, true);
+  window.addEventListener('pointercancel', released, true);
+  window.addEventListener('blur', released);
+  side.addEventListener('focusout', (e) => { if (e.target.tagName === 'SELECT') setTimeout(() => { if (!pressing) paintDirty(); }, 80); });
   function paint(t) {
     if (!tabPanel(t)) return;
-    if (!tabShown(t)) {
+    if (!tabShown(t) || (t !== 'map' && (pressing || choosing()))) {
       dirty.add(t);
       return;
     }
@@ -883,6 +947,7 @@
     if (dirty.has(curTab)) paint(curTab);
   }
   let curTab = store.get('tab');
+  const savedTab = curTab; // 擴充分頁稍後才加進來，記住上次停在哪一頁
   if (!TABS.includes(curTab) || curTab === 'shop') curTab = statusIsTab() ? 'status' : 'inv';
   let lastDataTab = DATA_TABS.has(curTab) ? curTab : 'inv';
 
@@ -915,14 +980,17 @@
     syncMore();
   }
 
+  const inMore = (t) => { const c = tabBtn(t)?.classList; return !!c && (c.contains('tab-extra') || (c.contains('tab-late') && !c.contains('unlocked'))); };
   // U-05：少用的分頁收在「更多」裡；目前分頁在其中時保持展開。
   let moreOpen = store.get('tabsmore') === '1';
   function syncMore() {
     const more = document.getElementById('tab-more');
     if (!more) return;
-    const open = moreOpen || !!tabBtn(curTab)?.classList.contains('tab-extra');
+    const open = moreOpen || inMore(curTab);
     $('#tabs').classList.toggle('more-open', open);
     more.setAttribute('aria-expanded', String(open));
+    for (const b of document.querySelectorAll('#tabs .tab-late')) b.hidden = !open && !b.classList.contains('unlocked');
+    more.classList.toggle('has-note', !open && TABS.some((t) => inMore(t) && tabBtn(t).classList.contains('has-note')));
     more.textContent = open ? '收合 ▴' : '更多 ▾';
   }
   document.getElementById('tab-more')?.addEventListener('click', () => {
@@ -930,7 +998,7 @@
     moreOpen = !open;
     store.set('tabsmore', moreOpen ? '1' : '0');
     // 收合時若正在看「更多」裡的分頁，退回背包。
-    if (open && tabBtn(curTab)?.classList.contains('tab-extra')) selectTab('inv');
+    if (open && inMore(curTab)) selectTab('inv');
     else syncMore();
   });
 
@@ -959,6 +1027,7 @@
     tabBtn(t).classList.remove('ping');
     applyTabs();
     paintDirty();
+    if (isPhone()) tabBtn(t).scrollIntoView({ inline: 'center', block: 'nearest' });
     if (focus) tabBtn(t).focus();
     if (t === 'map') requestAnimationFrame(mapFit);
     // 切到某分頁時請伺服器重送一次（隱藏指令，不印出）
@@ -991,13 +1060,73 @@
   // 重畫分頁內容；焦點原本在裡面的話，畫完放回同一個按鈕（伺服器在每個動作後都會推新資料）
   function rerender(box, nodes) {
     const a = document.activeElement;
-    const fk = a && a !== document.body && box.contains(a) ? a.getAttribute('data-fk') : null;
     const had = a && a !== document.body && box.contains(a);
+    const fk = had ? a.getAttribute('data-fk') : null;
+    // 沒有 data-fk 的按鈕以「同樣文字的第幾個」認回來
+    const twins = (text) => [...box.querySelectorAll('button')].filter((x) => x.textContent === text);
+    const text = had && !fk && a.tagName === 'BUTTON' ? a.textContent : null;
+    const nth = text == null ? -1 : twins(text).indexOf(a);
+    const caret = had && a.tagName === 'INPUT' && /^(text|search)$/.test(a.type) ? [a.selectionStart, a.selectionEnd] : null;
+    // 下拉選單選到一半的值也要留著
+    const sels = (k) => box.querySelectorAll(k);
+    const kept = new Map([...sels('select[aria-label]')].map((x) => [x.getAttribute('aria-label'), x.value]));
     box.replaceChildren(...nodes.flat(Infinity).filter((n) => n != null && n !== false));
+    for (const x of sels('select[aria-label]')) {
+      const v = kept.get(x.getAttribute('aria-label'));
+      if (v != null && [...x.options].some((o) => o.value === v)) x.value = v;
+    }
     if (!had) return;
-    const el = fk ? [...box.querySelectorAll('[data-fk]')].find((x) => x.getAttribute('data-fk') === fk) : null;
-    if (el && !el.disabled) el.focus({ preventScroll: true });
+    const el = fk ? [...box.querySelectorAll('[data-fk]')].find((x) => x.getAttribute('data-fk') === fk) : text != null ? twins(text)[nth] : null;
+    if (el && !el.disabled) {
+      el.focus({ preventScroll: true });
+      if (caret && el.tagName === 'INPUT') el.setSelectionRange(...caret);
+    }
     else if (box.id && box.id.startsWith('tp-')) tabBtn(box.id.slice(3))?.focus({ preventScroll: true });
+  }
+
+  // 可摺疊的區塊；開合狀態記在瀏覽器（只記與預設不同的）
+  const flipped = new Set(String(store.get('folds') || '').split(',').filter(Boolean));
+  function fold(key, title, kids, { open = true, note = '' } = {}) {
+    const body = h('div', { class: 'fold-body' }, kids);
+    const head = h('button', { type: 'button', class: 'fold-head', 'data-fk': `fold:${key}` }, h('span', { class: 'fold-title' }, title), note ? h('span', { class: 'fold-note' }, note) : null);
+    const apply = () => {
+      const on = flipped.has(key) ? !open : open;
+      body.hidden = !on;
+      head.setAttribute('aria-expanded', String(on));
+    };
+    head.addEventListener('click', () => {
+      if (!flipped.delete(key)) flipped.add(key);
+      store.set('folds', [...flipped].join(','));
+      apply();
+    });
+    apply();
+    return h('section', { class: 'fold' }, head, body);
+  }
+
+  // 花大錢或無法復原的動作：第一下改成確認字樣，四秒內再按一次才送出
+  let armed = null;
+  let armTimer = 0;
+  function disarm() {
+    armed = null;
+    for (const x of side.querySelectorAll('.armed')) x.relabel();
+  }
+  function confirmBtn(label, sure, cmd, { walk, ...props } = {}) {
+    const b = h('button', { type: 'button', class: 'mini-btn', 'data-fk': `c:${cmd}`, ...props });
+    b.relabel = () => {
+      b.textContent = armed === cmd ? sure : label;
+      b.classList.toggle('armed', armed === cmd);
+    };
+    b.addEventListener('click', () => {
+      clearTimeout(armTimer);
+      const go = armed === cmd;
+      disarm();
+      if (go) return act(cmd, walk);
+      armed = cmd;
+      b.relabel();
+      armTimer = setTimeout(disarm, 4000);
+    });
+    b.relabel();
+    return b;
   }
 
   // 停用的按鈕旁邊加一行說明
@@ -1750,6 +1879,7 @@
   }
 
   let partnerPoolTab = 'all';
+  let partnerFind = '';
   const REL_MODE_LABEL = { pocket: '空間', station: '駐地', roam: '漫遊' };
   function renderPartner() {
     const box = tabPanel('partner');
@@ -1760,7 +1890,9 @@
     const bench = arr(d.bench);
     const released = arr(d.released);
     const invGear = arr(d.invGear);
-    const pool = arr(d.pool).filter((w) => partnerPoolTab === 'all' || w.pool === partnerPoolTab);
+    const q = partnerFind.trim();
+    const pool = arr(d.pool).filter((w) => (partnerPoolTab === 'all' || w.pool === partnerPoolTab)
+      && (!q || `${w.name}${w.style || ''}${arr(w.roots).map((r) => r.label).join('')}`.includes(q)));
     const makeEquipUI = (w) => {
       const sel = invGear.length
         ? h('select', { class: 'mini-sel', 'aria-label': `給${w.name}穿戴裝備` },
@@ -1822,12 +1954,9 @@
             h('span', { class: 'mini-chip' }, `${r.label} ×${r.count}（+${r.bonusPct}%）`)))
           : h('p', { class: 'note' }, '尚無重複同源靈根共鳴。'),
       ]) : null,
-      h('h3', { class: 'sub-title' }, `隨行道侶（${active.length}/${d.activeLimit || 3}・100% 反哺）`),
-      active.length ? h('ul', { class: 'list' }, active.map((w) => renderCard(w, true))) : empty('尚未指派隨行道侶。'),
-      h('h3', { class: 'sub-title' }, `後備欄（${bench.length}・30% 被動）`),
-      bench.length ? h('ul', { class: 'list' }, bench.map((w) => renderCard(w, false))) : empty('後備欄為空。'),
-      h('h3', { class: 'sub-title' }, `放飛道侶（${released.length}・15% 遠程心印）`),
-      released.length ? h('ul', { class: 'list' }, released.map((rel) => h('li', { class: 'partner-card compact' }, [
+      fold('pt-active', `隨行道侶（${active.length}/${d.activeLimit || 3}）`, active.length ? h('ul', { class: 'list' }, active.map((w) => renderCard(w, true))) : empty('尚未指派隨行道侶。'), { note: '100% 反哺' }),
+      fold('pt-bench', `後備欄（${bench.length}）`, bench.length ? h('ul', { class: 'list' }, bench.map((w) => renderCard(w, false))) : empty('後備欄為空。'), { note: '30% 被動' }),
+      fold('pt-free', `放飛道侶（${released.length}）`, released.length ? h('ul', { class: 'list' }, released.map((rel) => h('li', { class: 'partner-card compact' }, [
         h('div', { class: 'card-row' }, [
           h('span', null, `${rel.name}〔${REL_MODE_LABEL[rel.mode] || rel.mode}〕・${rel.roomName}${rel.pendingLootCount ? `（待領 ${rel.pendingLootCount}）` : ''}`),
           h('div', { class: 'btn-group' }, [
@@ -1835,19 +1964,24 @@
             h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner recall ${rel.id}`) }, '召回'),
           ].filter(Boolean)),
         ]),
-      ]))) : empty('尚無放飛道侶。'),
-      h('h3', { class: 'sub-title' }, `三界可結侶道侶（${arr(d.pool).length}，皆成年）`),
-      h('p', { class: 'note' }, '親至對方所在地，或自身等級達到對方等級後即可收錄。'),
-      h('div', { class: 'inv-tabs' }, [['all', '全部'], ['renjie', '人界'], ['lingjie', '靈界'], ['xianjie', '仙界']].map(([k, lbl]) =>
-        h('button', { type: 'button', class: partnerPoolTab === k ? 'on' : '', onclick: () => { partnerPoolTab = k; renderPartner(); } }, lbl))),
-      h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact' }, [
-        h('div', { class: 'card-row' }, [
-          h('span', null, `${w.name}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}）`),
-          w.recruited
-            ? h('span', { class: 'note' }, w.active ? '隨行中' : '已收錄')
-            : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`dualcult ${w.id}`) }, '結侶'),
-        ]),
-      ]))),
+      ]))) : empty('尚無放飛道侶。'), { note: '15% 遠程心印' }),
+      fold('pt-pool', `三界可結侶道侶（${arr(d.pool).length}，皆成年）`, [
+        h('p', { class: 'note' }, '親至對方所在地，或自身等級達到對方等級後即可收錄。'),
+        h('input', {
+          type: 'search', class: 'sect-search', 'data-fk': 'pt-find', placeholder: '找名字、流派或靈根', 'aria-label': '搜尋道侶', value: partnerFind,
+          oninput: (e) => { partnerFind = e.target.value; if (!e.isComposing) renderPartner(); }, oncompositionend: () => renderPartner(),
+        }),
+        h('div', { class: 'inv-tabs' }, [['all', '全部'], ['renjie', '人界'], ['lingjie', '靈界'], ['xianjie', '仙界']].map(([k, lbl]) =>
+          h('button', { type: 'button', class: partnerPoolTab === k ? 'on' : '', onclick: () => { partnerPoolTab = k; renderPartner(); } }, lbl))),
+        pool.length ? h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact' }, [
+          h('div', { class: 'card-row' }, [
+            h('span', null, `${w.name}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}）`),
+            w.recruited
+              ? h('span', { class: 'note' }, w.active ? '隨行中' : '已收錄')
+              : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`dualcult ${w.id}`) }, '結侶'),
+          ]),
+        ]))) : empty('沒有符合的道侶。'),
+      ]),
     ].filter(Boolean));
   }
 
@@ -1862,7 +1996,7 @@
     const avatars = arr(d.avatars);
     const firstEmpty = (slots.find((x) => x.empty)?.slot) || 1;
     rerender(box, [
-      panelHeader('傀儡＆身外化身・三槽同步與修復', 'puppet', d.guide, renderPuppet),
+      panelHeader(`傀儡＆身外化身・${slots.length} 槽同步與修復`, 'puppet', d.guide, renderPuppet),
       guideBox('puppet', d.guide),
       d.pet?.active ? h('div', { class: 'puppet-card' }, [
         h('p', { class: 'note' }, `【輔助化身】${d.pet.active.name}${d.pet.active.isLiuji ? '（六魔全效啟用中）' : ''}｜已收錄靈寵 ${d.pet.count || 0} 隻`),
@@ -1907,8 +2041,7 @@
               h('button', { type: 'button', class: 'mini-btn', onclick: () => send(recallCmd) }, '收回'),
             ].filter(Boolean)),
           ]),
-          h('div', { class: 'track puppet-hp', role: 'progressbar', 'aria-valuenow': String(s.pct), 'aria-valuemin': '0', 'aria-valuemax': '100' },
-            h('i', { class: 'fill hp', style: `width:${s.pct}%` })),
+          bar(s.hp, s.maxHp, 'hp', `${s.name}氣血`),
           h('p', { class: 'note' }, `HP ${s.hp}/${s.maxHp}（${s.pct}%）${s.gear?.count ? `｜攻+${s.gear.dmg}／甲+${s.gear.ac}` : ''}`),
           qNext ? h('div', { class: 'quhun-box' }, [
             h('p', { class: 'note' }, `曲魂下一階：${qNext.name}（L${qNext.minLevel}${qNext.missing?.length ? `・缺：${qNext.missing.map((m) => `${m.name}[${m.source}]`).join('、')}` : ''}）`),
@@ -1936,7 +2069,7 @@
             av.deployed
               ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`avatar recall ${av.deployedSlot}`) }, `收回(${av.deployedSlot})`)
               : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`avatar deploy ${firstEmpty} ${av.name}`) }, '部署'),
-            av.protoId !== 'quhun' ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`avatar release ${av.name}`) }, '釋放') : null,
+            av.protoId !== 'quhun' ? confirmBtn('釋放', '確定釋放？', `avatar release ${av.name}`) : null,
           ].filter(Boolean)),
         ]),
       ]))) : empty('尚未煉化任何身外化身。'),
