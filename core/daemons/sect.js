@@ -12,6 +12,7 @@ import {
 } from '../realms.js';
 import LODGES from '../content/lodges.js';
 import { LINGJIE_SECT_MASTERS } from '../content/lingjie-sects.js';
+import { sectContribTitle } from '../content/sect-titles.js';
 
 export const SECT_CONTRIB_COSTS = Object.freeze({ rank2: 20, manual: 12, token: 8, comet: 6, title: 30 });
 
@@ -323,7 +324,7 @@ export default {
         rank2,
         skills: [...skillMap.values()].sort((a, b) => Number(b.isFamilyForce) - Number(a.isFamilyForce) || a.rankRequired - b.rankRequired),
         items: { manual, token, gear, all: itemsAll },
-        title: `${fam.name}薪火傳人`,
+        title: sectContribTitle(id, fam.name),
         limit: sectLimit(worldName),
         isLingjie: isLingjieFamily(id),
       };

@@ -48,12 +48,12 @@ function corpseHasTierGear(w, corpse, plane, level) {
   });
 }
 
-test('v130 裝備階梯表：人界 T1–T5＋仙界 X1–X5 共 10 階 100 件，數值區間、id／名唯一且不撞既有 proto、無禁用字', () => {
+test('v130 裝備階梯表：人界 T1–T5＋仙界 X1–X5 共 10 階 110 件，數值區間、id／名唯一且不撞既有 proto、無禁用字', () => {
   assert.equal(SANJIE_TIER_COUNT, 10, '10 階齊全');
   assert.equal(SANJIE_GEAR_TIERS_BY_PLANE.renjie.length, 5, '人界 5 階');
   assert.equal(SANJIE_GEAR_TIERS_BY_PLANE.xianjie.length, 5, '仙界 5 階');
-  assert.equal(SANJIE_GEAR_COUNT, 100, '每階 6 武器＋4 防具＝100 件');
-  assert.equal(SANJIE_GEAR_IDS.length, 100);
+  assert.equal(SANJIE_GEAR_COUNT, 110, '每階 6 武器＋5 防具（含護手）＝110 件');
+  assert.equal(SANJIE_GEAR_IDS.length, 110);
   const expectRange = {
     'rj-t1': [1, 229, 16, 32, 8, 14], 'rj-t2': [230, 458, 38, 65, 16, 24],
     'rj-t3': [459, 665, 75, 115, 26, 36], 'rj-t4': [666, 986, 125, 175, 38, 50],
@@ -86,7 +86,7 @@ test('v130 裝備階梯表：人界 T1–T5＋仙界 X1–X5 共 10 階 100 件�
       assert.equal(def.armor.slot, slot, `${id} slot`);
       assert.ok(def.armor.ac >= aLo && def.armor.ac <= aHi, `${id} 護甲 ${def.armor.ac} 落在 ${aLo}–${aHi}`);
     }
-    assert.equal(tier.itemIds.length, 10, `${tier.key} 每階 10 件`);
+    assert.equal(tier.itemIds.length, 11, `${tier.key} 每階 11 件`);
   }
   // 階梯查表：未滿下限取首階、超上限取末階。
   assert.equal(tierForLevel('renjie', 1).key, 'rj-t1');

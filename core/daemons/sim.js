@@ -9,7 +9,8 @@ import { NOVICE_SIM_CAP } from '../content/sanjie-levels.js';
 import { Npc } from '../entity.js';
 import { makeRng } from '../rng.js';
 import { pad } from '../text.js';
-import { REALMS } from '../realms.js';
+import { REALMS, FAMILIES } from '../realms.js';
+import { holdsSectTitle, sectContribTitle, SECT_TITLE_PERKS } from '../content/sect-titles.js';
 // v126/v127：三界（人界 25 派 88 位＋靈界 22 派 84 位＋仙界 17 派 62 位）模擬玩家總表，於純三界世界啟用。
 import { SANJIE_SIM_SECTS, SANJIE_ZONE_FALLBACKS, SANJIE_SIM_PLAYER_COUNT } from '../content/sanjie-sim.js';
 import {
@@ -474,6 +475,7 @@ export default {
     const sect = this.sect(npc.sim?.sect);
     if (!room || !sect) return;
     if (npc.ally) return this.allyAct(npc, room);
+    if (this.sectmateAssist(npc, room)) return;
     const plane = sect.sanjie ? this.planeOf(sect) : null;
     if (!this.shouldDrive(npc, sect)) {
       if (plane && plane in this._skipCounts) this._skipCounts[plane]++;
@@ -863,6 +865,34 @@ export default {
       joined = true;
     }
     if (joined) room.broadcast(`${npc.name}大喝一聲：「${leader.name}，我來助你！」搶上前去。\n`, npc);
+  },
+
+  // ---------- 師門稱號特權：同門模擬玩家自動結盟助陣 ----------
+  // 持有本門專屬師門稱號（且仍是本門弟子）的玩家在同房交手時，同門模擬修士不看等級差、自動結盟出手，
+  // 討伐目標為玩家眼前的對手；每位玩家最多 SECT_TITLE_PERKS.maxSectAllies 名同門助陣（計入結盟上限 4 名）。
+  sectmateAssist(npc, room) {
+    const fam = npc.sim?.sect;
+    if (!fam || npc.ally || npc.unconscious > 0 || npc.hp < npc.maxHp * 0.3) return false;
+    const famName = FAMILIES[fam]?.name || this.sect(fam)?.name || null;
+    for (const p of room.livings()) {
+      if (!p.isPlayer || p.ghost || !p.isFighting()) continue;
+      if (!holdsSectTitle(p, fam, famName)) continue;
+      const foe = (p.targets || []).find((t) => t !== npc && !t.dead && t.env && t.room() === room
+        && !t.isPlayer && !t.sim && !this.world.d.combat.isProtected(t));
+      if (!foe) continue;
+      const cur = this.alliance(p);
+      if (cur && cur.sims.length >= this.MAX_ALLIES) continue;
+      if ((cur?.sims || []).filter((s) => s.ally?.sect).length >= SECT_TITLE_PERKS.maxSectAllies) continue;
+      const title = sectContribTitle(fam, famName);
+      npc.ally = { leader: p, target: foe, sect: true };
+      npc.leader = p;
+      if (!p.followers.includes(npc)) p.followers.push(npc);
+      npc.say?.(`${title}在此，同門豈能袖手！${p.name}道友，我來助你！`);
+      p.tell(`{HIG}【同門助陣】${famName || ''}同門模擬修士${npc.name}（${this.world.d.leveling.shownLevel(npc)} 級）認出你的師門稱號「${title}」，自動與你結盟，一同討伐${foe.name}。{NOR}\n`);
+      this.world.d.combat.startFight(npc, foe, 'kill');
+      return true;
+    }
+    return false;
   },
 
   // ---------- inspect：完整狀態與可掉落物品 ----------

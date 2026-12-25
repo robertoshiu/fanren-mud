@@ -264,7 +264,9 @@
     S.vitals = d;
     // 實力變了，地圖上的危險框也要重畫
     if (oldPower !== undefined && d.power !== oldPower && M.data) paint('map');
-    setText($('#who-name'), d.name || '—');
+    const whoNameEl = $('#who-name');
+    setText(whoNameEl, d.title ? `【${d.title}】${d.name || '—'}` : (d.name || '—'));
+    if (whoNameEl) whoNameEl.title = arr(d.titles).length ? `已獲稱號：${arr(d.titles).join('、')}（輸入 title 切換）` : (d.title || '');
     setText($('#lv'), String(d.power ?? '—'));
     setText($('#who-realm'), `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`);
     setStat('hp', d.hp, d.maxHp);

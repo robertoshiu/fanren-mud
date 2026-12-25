@@ -190,7 +190,7 @@ button:disabled { opacity: 0.28; cursor: default; }
 .side { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 12px; background: rgba(24, 34, 32, 0.6); }
 .grip { display: none; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
-.who-name { color: var(--gold); font-size: 16px; letter-spacing: 0.1em; }
+.who-name { color: var(--gold); font-size: 16px; letter-spacing: 0.1em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who-realm { color: var(--dim); font-size: 12px; margin-top: 2px; }
 .stat { display: grid; grid-template-columns: 34px minmax(0, 1fr) 78px; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
 .stat label { color: var(--dim); }
@@ -26211,8 +26211,8 @@ Object.defineProperty(__exports, "xianjieFamilyForArt", { enumerable: true, get:
 __defs["core/content/sanjie-gear.js"] = function (__exports, __require) {
 // v130《凡人修仙傳》三界裝備階梯池＋自動配裝／掉落補齊。
 // 人界 5 階（T1 凡人／練氣～T5 化神）與仙界 5 階（X1 真仙～X5 道祖）：
-// 每階 6 類武器（劍／刀／法器／拳套／棍／鞭）＋4 件防具（身甲・護冠・仙履・佩飾），共 100 件。
-// 靈界沿用既有 LINGJIE_GEAR 七境界帶 70 件；另補靈界補氣丹「靈元丹」供掉落與補藥分流。
+// 每階 6 類武器（劍／刀／法器／拳套／棍／鞭）＋5 件防具（身甲・護冠・仙履・護手・佩飾），共 110 件。
+// 靈界沿用既有 LINGJIE_GEAR 八境界帶 88 件；另補靈界補氣丹「靈元丹」供掉落與補藥分流。
 // 本檔不 import 任何入口（fanren-index／index），可安全被 sim.js／combat.js／入口共用。
 
 const { LINGJIE_GEAR, LINGJIE_GEAR_BANDS, lingjieGearBand } = __require("core/content/lingjie-gear.js");
@@ -26231,9 +26231,9 @@ const LINGYUAN_DAN = Object.freeze({
 });
 
 const WEAPON_UNIT = Object.freeze({ sword: '柄', blade: '把', spells: '支', unarmed: '副', staff: '根', whip: '條' });
-const ARMOR_UNIT = Object.freeze({ body: '件', head: '頂', feet: '雙', accessory: '件' });
+const ARMOR_UNIT = Object.freeze({ body: '件', head: '頂', feet: '雙', hands: '雙', accessory: '件' });
 const SANJIE_WEAPON_SKILLS = Object.freeze(['sword', 'blade', 'spells', 'unarmed', 'staff', 'whip']);
-const SANJIE_ARMOR_SLOTS = Object.freeze(['body', 'head', 'feet', 'accessory']);
+const SANJIE_ARMOR_SLOTS = Object.freeze(['body', 'head', 'feet', 'hands', 'accessory']);
 
 // 10 階表（人界 T1–T5、仙界 X1–X5）；weapons: [skill, 名稱, damage]、armors: [slot, 名稱, ac]。
 const TIER_SPECS = Object.freeze([
@@ -26253,6 +26253,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '青布道袍', 10]),
       Object.freeze(['head', '鐵木護冠', 9]),
       Object.freeze(['feet', '清風布靴', 8]),
+      Object.freeze(['hands', '精鐵手套', 9]),
       Object.freeze(['accessory', '精鐵護腕', 11]),
     ]),
   }),
@@ -26271,6 +26272,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '靈蠶法衣', 18]),
       Object.freeze(['head', '寒玉髮冠', 16]),
       Object.freeze(['feet', '清風靴', 17]),
+      Object.freeze(['hands', '靈蠶護手', 17]),
       Object.freeze(['accessory', '玄鐵護腕', 20]),
     ]),
   }),
@@ -26289,6 +26291,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '玄金法袍', 28]),
       Object.freeze(['head', '定風珠冠', 26]),
       Object.freeze(['feet', '踏雲靈靴', 27]),
+      Object.freeze(['hands', '玄金護手', 28]),
       Object.freeze(['accessory', '星宮護心鏡', 30]),
     ]),
   }),
@@ -26307,6 +26310,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '天蠶冰甲', 42]),
       Object.freeze(['head', '虛天玄冠', 40]),
       Object.freeze(['feet', '虛天踏雲履', 38]),
+      Object.freeze(['hands', '古寶玄絲手套', 40]),
       Object.freeze(['accessory', '古寶玄玉珮', 44]),
     ]),
   }),
@@ -26325,6 +26329,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '化神金縷衣', 58]),
       Object.freeze(['head', '化神金冠', 54]),
       Object.freeze(['feet', '化神踏虛履', 52]),
+      Object.freeze(['hands', '化神玄金護手', 55]),
       Object.freeze(['accessory', '化神護心鏡', 60]),
     ]),
   }),
@@ -26344,6 +26349,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '靈寰仙袍', 58]),
       Object.freeze(['head', '星元法冠', 56]),
       Object.freeze(['feet', '真仙雲履', 57]),
+      Object.freeze(['hands', '真仙玉紋護手', 58]),
       Object.freeze(['accessory', '真仙護心鏡', 60]),
     ]),
   }),
@@ -26362,6 +26368,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '北寒仙甲', 78]),
       Object.freeze(['head', '金仙道冠', 74]),
       Object.freeze(['feet', '金仙道履', 76]),
+      Object.freeze(['hands', '金仙寒鐵護手', 76]),
       Object.freeze(['accessory', '金仙護心鏡', 80]),
     ]),
   }),
@@ -26380,6 +26387,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '太歲玄冥仙甲', 100]),
       Object.freeze(['head', '太乙星斗冠', 96]),
       Object.freeze(['feet', '太乙踏仙履', 98]),
+      Object.freeze(['hands', '太乙星辰護手', 99]),
       Object.freeze(['accessory', '太乙護心鏡', 104]),
     ]),
   }),
@@ -26398,6 +26406,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '輪迴玄金袍', 126]),
       Object.freeze(['head', '九元鎮仙冠', 122]),
       Object.freeze(['feet', '大羅步虛履', 124]),
+      Object.freeze(['hands', '大羅玄金護手', 125]),
       Object.freeze(['accessory', '九元護心鏡', 128]),
     ]),
   }),
@@ -26416,6 +26425,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '天庭紫微神甲', 158]),
       Object.freeze(['head', '時間法則玉冠', 150]),
       Object.freeze(['feet', '混沌步虛履', 152]),
+      Object.freeze(['hands', '混沌法則護手', 154]),
       Object.freeze(['accessory', '混沌道祖珮', 156]),
     ]),
   }),
@@ -26448,6 +26458,7 @@ const MORTAL_T0_GEAR = Object.freeze((() => {
     ['body', '麻布道袍', 4],
     ['head', '青布頭巾', 2],
     ['feet', '粗麻草履', 2],
+    ['hands', '粗布手套', 2],
     ['accessory', '粗布護腕', 2],
   ];
   const req = Object.freeze({ realm: 0 });
@@ -26510,7 +26521,7 @@ for (const spec of TIER_SPECS) {
       unit: ARMOR_UNIT[slot], type: 'armor', weight: 2, value: Math.round(spec.value * 0.8),
       dropLevel: spec.max, tierKey: spec.key, tierNo: spec.tier, gearPlane: spec.plane, req,
       armor: Object.freeze({ slot, ac }),
-      desc: `${levelNote}護具「${name}」，${slot === 'body' ? '護身甲袍以靈蠶絲線與仙礦薄片層疊織就' : slot === 'head' ? '護冠以聚靈玉料溫養神識' : slot === 'feet' ? '仙履輕盈，踏雲乘風如履平地' : '佩飾懸於腰間，暗暗穩固周身靈氣'}。`,
+      desc: `${levelNote}護具「${name}」，${slot === 'body' ? '護身甲袍以靈蠶絲線與仙礦薄片層疊織就' : slot === 'head' ? '護冠以聚靈玉料溫養神識' : slot === 'feet' ? '仙履輕盈，踏雲乘風如履平地' : slot === 'hands' ? '護手以靈蠶絲與玄金細鱗編就，掐訣運掌靈力不散' : '佩飾懸於腰間，暗暗穩固周身靈氣'}。`,
     }));
   }
   TIERS.push(Object.freeze({
@@ -26553,9 +26564,12 @@ function tierForLevel(plane, level) {
   return list.find((t) => L >= t.min && L <= t.max) || (L < list[0].min ? list[0] : list[list.length - 1]);
 }
 
-// 依 (plane, level, weaponSkill) 配 1 武器＋1–2 防具：
+// 依 (plane, level, weaponSkill) 配 1 武器＋2 防具（身甲＋依等級在頭／腳／手／飾品四槽輪替的第二件）：
 // - renjie/xianjie：新階梯池（絕對 proto id，如 renjie/sj-rj-t3-sword、xian/sj-x3-body）
 // - lingjie：沿用既有 LINGJIE_GEAR 七境界帶（w-lingjie-gear/lj-gear-<band>-<skill>）
+// 第二件防具四槽輪替（舊版寫死 L%2 頭／腳，護手與飾品永遠配不到一般戰鬥怪）。
+const SECOND_ARMOR_SLOTS = Object.freeze(['head', 'feet', 'hands', 'accessory']);
+const SECOND_LINGJIE_ARMORS = Object.freeze(['crown', 'boots', 'gauntlets', 'belt']);
 function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
   const L = Math.max(1, Math.round(Number(level) || 1));
   const skill = gearWeaponSkill(weaponSkill);
@@ -26563,7 +26577,7 @@ function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
     if (L <= 50 && opts.allowMortalT0) {
       const weapon = `${MORTAL_T0_ZONE}/mortal-t0-${skill}`;
       const body = `${MORTAL_T0_ZONE}/mortal-t0-body`;
-      const second = L % 2 ? `${MORTAL_T0_ZONE}/mortal-t0-feet` : `${MORTAL_T0_ZONE}/mortal-t0-head`;
+      const second = `${MORTAL_T0_ZONE}/mortal-t0-${SECOND_ARMOR_SLOTS[L % 4]}`;
       const armors = [body, second];
       const wdef = MORTAL_T0_GEAR[weapon] || null;
       return Object.freeze({
@@ -26580,7 +26594,7 @@ function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
     const base = `w-lingjie-gear/lj-gear-${band.key}`;
     const weapon = `${base}-${skill}`;
     const body = `${base}-robe`;
-    const second = L % 2 ? `${base}-boots` : `${base}-crown`;
+    const second = `${base}-${SECOND_LINGJIE_ARMORS[L % 4]}`;
     const armors = [body, second];
     const wdef = LINGJIE_GEAR[`lj-gear-${band.key}-${skill}`];
     return Object.freeze({
@@ -26597,7 +26611,7 @@ function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
   if (!tier) return null;
   const weapon = tier.weapons[skill] || tier.weapons.sword;
   const body = tier.armors.body;
-  const second = L % 2 ? tier.armors.feet : tier.armors.head;
+  const second = tier.armors[SECOND_ARMOR_SLOTS[L % 4]] || tier.armors.head;
   const armors = [body, second];
   return Object.freeze({
     plane, level: L, skill, tierKey: tier.key, tierMin: tier.min, tierMax: tier.max,
@@ -26670,7 +26684,7 @@ function installGearItems(world, planes = ALL_PLANES) {
 // ---------- 非模擬 NPC 自動配裝／掉落補齊（冪等） ----------
 const GEAR_CHANCE = Object.freeze({ boss: 0.9, main: 0.85, elite: 0.65, normal: 0.35 });
 const PLAYER_GEAR_SKILLS = SANJIE_WEAPON_SKILLS;
-const LINGJIE_CLASSES = Object.freeze(['sword', 'blade', 'unarmed', 'spells', 'whip', 'staff', 'robe', 'crown', 'boots', 'belt']);
+const LINGJIE_CLASSES = Object.freeze(['sword', 'blade', 'unarmed', 'spells', 'whip', 'staff', 'robe', 'crown', 'boots', 'gauntlets', 'belt']);
 const LINGJIE_BAND_ORDER = Object.freeze(['lianqi', 'lianqi_zhuji', 'jiedan', 'yuanying', 'huashen', 'lianxu', 'heti', 'daxing']);
 
 const isShopNpc = (p) => !!(p.shop || (p.flags || []).includes('shopkeeper'));
@@ -26769,7 +26783,7 @@ function replaceMortalOverTierRef(ref, level) {
   const m = s.match(/^w-lingjie-gear\/lj-gear-(?:lianqi|lianqi_zhuji)-(.+)$/);
   if (!m) return ref;
   const cls = m[1];
-  const map = { robe: 'body', crown: 'head', boots: 'feet', belt: 'accessory' };
+  const map = { robe: 'body', crown: 'head', boots: 'feet', gauntlets: 'hands', belt: 'accessory' };
   const target = map[cls] || cls;
   return `${MORTAL_T0_ZONE}/mortal-t0-${target}`;
 }
@@ -26856,7 +26870,7 @@ function ensureTieredGear(world) {
         p.weapon = gear.weapon;
         s.weapon++;
       }
-      // 防具：空或全 common/* → 補 1–2 件（body＋head/feet）
+      // 防具：空或全 common/* → 補 2 件（body＋head/feet/hands/accessory 輪替）
       if (wearNeedsFix) {
         p.wear = gear.armors.slice();
         s.armor += p.wear.length;
@@ -27021,7 +27035,7 @@ Object.defineProperty(__exports, "attachGearHooks", { enumerable: true, get: () 
 };
 __defs["core/content/lingjie-gear.js"] = function (__exports, __require) {
 // 靈界分級裝備：依靈界八大境界帶（練氣、築基、結丹、元嬰、化神、煉虛、合體、大乘）
-// 產生法器（六類攻擊武功各一）、防具（法袍／玉冠／法靴）與飾品（玉帶）。
+// 產生法器（六類攻擊武功各一）、防具（法袍／玉冠／法靴／護手）與飾品（玉帶）。
 // 由 installLingjieLoot(world) 注入靈界可擊殺怪的 drops，讓打怪同樣會掉符合等級的裝備。
 // 刻意不沿用 level-loot.js（那套依賴人界 SECT_GEAR），純靈界單機版沒有那些人界裝備原型。
 
@@ -27052,11 +27066,12 @@ const WEAPON_TYPES = Object.freeze([
   { key: 'whip', label: '縛靈長鞭', unit: '條' },
   { key: 'staff', label: '鎮岳靈棍', unit: '根' },
 ]);
-// 防具與飾品（護甲值見 BAND_AC，順序：法袍、玉冠、法靴、玉帶）。
+// 防具與飾品（護甲值見 BAND_AC，順序：法袍、玉冠、法靴、護手、玉帶）。
 const ARMOR_TYPES = Object.freeze([
   { key: 'robe', label: '靈紋法袍', unit: '件', slot: 'body' },
   { key: 'crown', label: '聚靈玉冠', unit: '頂', slot: 'head' },
   { key: 'boots', label: '踏雲法靴', unit: '雙', slot: 'feet' },
+  { key: 'gauntlets', label: '靈紋護手', unit: '雙', slot: 'hands' },
   { key: 'belt', label: '納靈玉帶', unit: '條', slot: 'accessory' },
 ]);
 
@@ -27069,8 +27084,8 @@ const BAND_DAMAGE = Object.freeze({
   lianqi: 21, lianqi_zhuji: 46, jiedan: 87, yuanying: 138, huashen: 200, lianxu: 225, heti: 255, daxing: 290,
 });
 const BAND_AC = Object.freeze({
-  lianqi: [10, 9, 8, 11], lianqi_zhuji: [18, 16, 17, 20], jiedan: [28, 26, 27, 30], yuanying: [42, 40, 38, 44],
-  huashen: [58, 54, 52, 60], lianxu: [64, 60, 57, 66], heti: [71, 66, 63, 73], daxing: [78, 73, 70, 80],
+  lianqi: [10, 9, 8, 9, 11], lianqi_zhuji: [18, 16, 17, 17, 20], jiedan: [28, 26, 27, 27, 30], yuanying: [42, 40, 38, 40, 44],
+  huashen: [58, 54, 52, 55, 60], lianxu: [64, 60, 57, 61, 66], heti: [71, 66, 63, 67, 73], daxing: [78, 73, 70, 74, 80],
 });
 const BAND_REQ_REALM = Object.freeze({
   lianqi: 1, lianqi_zhuji: 2, jiedan: 3, yuanying: 4, huashen: 5, lianxu: 6, heti: 7, daxing: 8,
@@ -42312,13 +42327,13 @@ Object.defineProperty(__exports, "PLANE_LABELS", { enumerable: true, get: () => 
 Object.defineProperty(__exports, "applySanjieGates", { enumerable: true, get: () => applySanjieGates });
 };
 __defs["core/content/sanjie-v141-shops.js"] = function (__exports, __require) {
-// v141 三界兵甲上架：讓每個位面的坊市都買得到對應境界的 6 系武器與 4 部位防具。
+// v141 三界兵甲上架：讓每個位面的坊市都買得到對應境界的 6 系武器與 5 部位防具（含護手）。
 // 只改商店貨架與新增掌櫃（不新增房間、不改裝備原型）。需在三界掛載、裝備原型就緒後呼叫一次。
 const { MORTAL_T0_GEAR_LIST, SANJIE_GEAR_TIER_BY_KEY, SANJIE_WEAPON_SKILLS, installGearItems } = __require("core/content/sanjie-gear.js");
 
 const rj = (...tiers) => tiers.flatMap((n) => SANJIE_GEAR_TIER_BY_KEY[`rj-t${n}`].itemIds);
 const xian = (n) => SANJIE_GEAR_TIER_BY_KEY[`x${n}`].itemIds;
-const LJ_PARTS = Object.freeze([...SANJIE_WEAPON_SKILLS, 'robe', 'crown', 'boots', 'belt']);
+const LJ_PARTS = Object.freeze([...SANJIE_WEAPON_SKILLS, 'robe', 'crown', 'boots', 'gauntlets', 'belt']);
 const lj = (...bands) => bands.flatMap((b) => LJ_PARTS.map((part) => `w-lingjie-gear/lj-gear-${b}-${part}`));
 const MORTAL = Object.freeze([
   'common/knuckles', 'common/iron-blade', 'common/wand', 'common/steel-sword', 'common/robe',
@@ -52571,8 +52586,9 @@ __exports.default = {
         resonance: !!mod.resonance, resonanceBonus: Number(mod.resonanceBonus) || 1,
       };
     }
+    const activeTitle = p.title || '';
     p.session.data('vitals', {
-      name: p.name, hp: p.hp, maxHp: p.maxHp, jing: p.jing, maxJing: p.maxJing,
+      name: p.name, title: activeTitle, titles: Array.isArray(p.titles) ? p.titles.slice() : [], hp: p.hp, maxHp: p.maxHp, jing: p.jing, maxJing: p.maxJing,
       neili: p.neili, maxNeili: p.maxNeili, food: p.food, maxFood: p.maxFood, water: p.water, maxWater: p.maxWater,
       exp: p.exp, pot: p.pot, gold: p.gold, realm: fanrenStageOf(level), power: level,
       cultivation: w.pureLingjie ? Math.floor(p.cultivation || 0) : null,
@@ -52663,6 +52679,7 @@ __defs["core/daemons/rank.js"] = function (__exports, __require) {
 // RANK_D：依門派與境界給稱號；劍聖是全伺服器唯一的稱號。
 
 const { FAMILIES, NO_FAMILY_RANKS, REALMS, realmStageOfLevel } = __require("core/realms.js");
+const { sectContribTitle } = __require("core/content/sect-titles.js");
 
 __exports.default = {
   init(world) {
@@ -52741,7 +52758,8 @@ __exports.default = {
     if (owned.size) {
       const regional = this.titlesOfRegion(region);
       const familyNames = sects.map((s) => FAMILIES[s.family]?.name).filter(Boolean);
-      for (const t of owned) if (regional.has(t) || familyNames.some((n) => t.startsWith(n))) story++;
+      const contribTitles = new Set(sects.map((s) => sectContribTitle(s.family, FAMILIES[s.family]?.name)));
+      for (const t of owned) if (regional.has(t) || contribTitles.has(t) || familyNames.some((n) => t.startsWith(n))) story++;
     }
     return { sect: sects.length, story, total: sects.length + story };
   },
@@ -52765,6 +52783,167 @@ const WIZ_IDS = ['(player)', '(immortal)', '(apprentice)', '(wizard)', '(arch)',
 Object.defineProperty(__exports, "HIGH_REALM_RANKS", { enumerable: true, get: () => HIGH_REALM_RANKS });
 Object.defineProperty(__exports, "WIZ_NAMES", { enumerable: true, get: () => WIZ_NAMES });
 Object.defineProperty(__exports, "WIZ_IDS", { enumerable: true, get: () => WIZ_IDS });
+};
+__defs["core/content/sect-titles.js"] = function (__exports, __require) {
+// 三界 111 門派（含 19 個人界舊鍵 fr-* 別名）獨一無二的師門專屬稱號。
+// 以師門貢獻（contribute exchange 稱號）兌換；持有本門稱號且仍是本門弟子時享有「師門稱號特權」：
+//   ・同門模擬玩家自動結盟助陣（你交手時，同房的同門模擬修士自動結盟出手）
+//   ・不必回師父面前，隨地 contribute exchange 兌換本門丹藥／秘笈，且八折
+//   ・可兌換本門全部秘笈（不只鎮派內功）
+// 非三界舊門派沿用 `${famName}薪火傳人` 以維持相容。
+
+const SECT_CONTRIB_TITLES = Object.freeze({
+  // ── 人界 34 派（含 fr-* 舊鍵別名）──
+  'rj-huangfeng': '黃楓青元劍子', 'fr-huangfeng': '黃楓青元劍子',
+  'rj-yanyue': '素女掩月仙尊', 'fr-yanyue': '素女掩月仙尊',
+  'rj-lingshou': '萬獸靈脈真傳', 'fr-lingshou': '萬獸靈脈真傳',
+  'rj-luoyun': '落雲青冥劍主', 'fr-luoyun': '落雲青冥劍主',
+  'rj-huayi': '化意神念真傳', 'fr-huayi': '化意神念真傳',
+  'rj-gujian': '古劍通玄劍尊', 'fr-gujian': '古劍通玄劍尊',
+  'rj-hehuan': '紅塵合歡魔主', 'fr-hehuan': '紅塵合歡魔主',
+  'rj-guiling': '幽冥鬼靈少主', 'fr-guiling': '幽冥鬼靈少主',
+  'rj-moyan': '焚天魔焰煞尊', 'fr-moyan': '焚天魔焰煞尊',
+  'rj-yuling': '御靈驅妖使者', 'fr-yuling': '御靈驅妖使者',
+  'rj-taizhen': '太真玉清道子',
+  'rj-taiyi-mortal': '太一純陽真傳', 'fr-taiyi': '太一純陽真傳',
+  'rj-tiandao': '天道萬法盟使', 'fr-wanfa': '天道萬法盟使',
+  'rj-baishou': '百巧天工奇師',
+  'rj-tianxing': '亂星天星聖使', 'fr-tianxing': '亂星天星聖使',
+  'rj-nixing': '六道逆星魔君', 'fr-nixing': '六道逆星魔君',
+  'rj-miaoyin': '天籟妙音仙使', 'fr-miaoyin': '天籟妙音仙使',
+  'rj-yinluo': '陰羅攝魂魔尊', 'fr-yinluo': '陰羅攝魂魔尊',
+  'rj-xiaoji': '北極寒驪冰尊', 'fr-xiaoji': '北極寒驪冰尊',
+  'rj-dayan': '大衍千竹傀師', 'fr-dayan': '大衍千竹傀師',
+  'rj-dajin-tianmo': '大晉天魔聖子', 'fr-tianmo': '大晉天魔聖子',
+  'rj-qixuan': '七玄墨脈劍客',
+  'rj-mulan': '慕蘭草原聖法士',
+  'rj-jiyin': '極陰玄骨魔尊',
+  'rj-liefeng': '裂風碧焰妖尊',
+  'rj-fujia': '越國付氏靈脈主',
+  'rj-qingxu': '清虛太極道尊',
+  'rj-jujian': '巨劍破嶽劍聖',
+  'rj-tianque': '天闕鎮岳堡主',
+  'rj-huadao': '化刀斷水刀尊',
+  'rj-yanjia': '燕堡鬼道真傳',
+  'rj-tiansha': '天煞鎮魔狂尊',
+  'rj-tuwu': '突兀聖禽大法師',
+  'rj-yejia-mortal': '大晉天瀾葉氏尊',
+
+  // ── 靈界 38 派 ──
+  'lj-tianyuan-outer': '天淵鎮界靈使',
+  'lj-taiyi': '靈界太一純陽尊',
+  'lj-xiaoji': '靈界玄冰聖宮使',
+  'lj-dayan': '大衍神念天師',
+  'lj-tianmo': '靈界天魔噬魂尊',
+  'lj-wanyaogu': '萬妖谷真靈妖尊',
+  'lj-hualingge': '化靈天幕聖使',
+  'lj-qingmingwei': '青冥衛鎮天統領',
+  'lj-baizao': '百造千機神匠',
+  'lj-juyuan': '山嶽巨猿聖皇',
+  'lj-xuegumen': '血骨噬魂魔君',
+  'lj-tianling': '天靈妖殿聖主',
+  'lj-tianpeng': '金翅天鵬聖子',
+  'lj-wuguang': '五色孔雀神使',
+  'lj-tianlei': '九天紫霄雷尊',
+  'lj-shengdao': '人族聖島大長老',
+  'lj-linghuang': '靈皇玉座巡天使',
+  'lj-tianyun': '天雲玄晶聖使',
+  'lj-zhenling': '八荒真靈盟主',
+  'lj-shenshi': '太虛神識天尊',
+  'lj-qingyuan': '青元辟邪劍尊',
+  'lj-niepan': '梵聖涅槃魔祖',
+  'lj-qinglong': '七靈青龍海尊',
+  'lj-longjia': '隴氏真龍世子',
+  'lj-yejia-lj': '靈界葉氏天機主',
+  'lj-tianying': '天鷹破空統領',
+  'lj-diyuan-demon': '地淵萬妖鬼王',
+  'lj-jiaochi': '角蚩血海戰皇',
+  'lj-haiwang': '滄瀾海王聖使',
+  'lj-yecha': '幽冥夜叉鬼皇',
+  'lj-muzu': '青木玄藤聖使',
+  'lj-yingzu': '永夜無影暗尊',
+  'lj-xiuluozhu': '修羅織網魔皇',
+  'lj-jumo': '崩天巨魔戰尊',
+  'lj-chirong': '赤融焚焰炎皇',
+  'lj-fuyou': '蜉蝣御風聖師',
+  'lj-liuji-hall': '六極真魔聖使',
+  'lj-xueguang-minggu': '血光瞑骨魔主',
+
+  // ── 仙界 39 派 ──
+  'xian-lengyan': '冷焰焚仙真君',
+  'xian-zhulong': '燭龍金仙真傳',
+  'xian-cangliu': '蒼流寒髓仙尊',
+  'xian-fuling': '伏凌劍海仙君',
+  'xian-shengkui': '聖傀天工仙師',
+  'xian-wuchang': '無常隱面仙使',
+  'xian-jinyuan': '金源分光劍尊',
+  'xian-xiaoyao': '逍遙御風仙君',
+  'xian-xuancheng': '玄城鎮獄仙主',
+  'xian-shijia': '聖域石氏魔尊',
+  'xian-dahuang': '大荒血脈真王',
+  'xian-tianhu': '九尾天狐聖主',
+  'xian-zhenyan': '真言時光傳承者',
+  'xian-hui': '灰界九幽冥尊',
+  'xian-jiuyuan': '九元掌天仙尊',
+  'xian-lunhui': '六道輪迴渡厄使',
+  'xian-tianting': '九天巡察仙君',
+  'xian-beihan-palace': '北寒冰淵仙君',
+  'xian-heishan-palace': '黑山玄嶽仙尊',
+  'xian-qinghu': '青狐幻月仙使',
+  'xian-baizao-xj': '仙界百造神匠',
+  'xian-taisui-palace': '太歲青銅古尊',
+  'xian-manhuang-royal': '蠻荒萬靈聖皇',
+  'xian-tiangui': '天鬼噬仙魔尊',
+  'xian-linghuan-sect': '靈寰玉宇仙君',
+  'xian-mozhu-domain': '聖域魔主親衛',
+  'xian-jiuyou-domain': '九幽寒淵冥君',
+  'xian-xiuluo-city': '修羅血獄城主',
+  'xian-tianting-prison': '天庭仙獄執法使',
+  'xian-suiyue-tower': '歲月長河守塔人',
+  'xian-wusheng-sword': '無生斬道劍仙',
+  'xian-minghan-alliance': '冥寒破禁仙客',
+  'xian-heiyou-market': '黑鼬暗市金主',
+  'xian-sanxian-league': '逍遙散仙盟主',
+  'xian-beiming-sea': '北冥歸墟海皇',
+  'xian-guhuojin-guard': '太初時間仙衛',
+  'xian-kongjian-daozu': '虛空道祖真傳',
+  'xian-lunhui-branch': '輪迴暗夜引渡使',
+  'xian-manhuang-altar': '蠻荒血祀大祭司',
+});
+
+// 師門稱號特權的數值。
+const SECT_TITLE_PERKS = Object.freeze({
+  discount: 0.8, // 稱號持有者兌換本門物品八折（無條件進位，至少 1 點）
+  maxSectAllies: 2, // 同門模擬玩家自動結盟助陣的人數上限（另計入結盟總上限 4 名）
+});
+
+function sectContribTitle(family, fallbackName = null) {
+  if (family && SECT_CONTRIB_TITLES[family]) return SECT_CONTRIB_TITLES[family];
+  return `${fallbackName || family || '無門'}薪火傳人`;
+}
+
+// 玩家是否持有某門派的師門稱號且仍是該派弟子（叛出師門即失去特權，稱號本身保留）。
+function holdsSectTitle(p, family, fallbackName = null) {
+  if (!p || !family) return false;
+  const member = typeof p.sectForFamily === 'function' ? p.sectForFamily(family) : (p.family === family ? p : null);
+  if (!member) return false;
+  const titles = Array.isArray(p.titles) ? p.titles : [];
+  return titles.includes(sectContribTitle(family, fallbackName));
+}
+
+// 玩家目前享有特權的師門（[{ family, title }]，依拜師順序）。
+function sectTitleHoldings(p, nameOf = () => null) {
+  const sects = typeof p?.sectList === 'function' ? p.sectList() : (p?.family ? [{ family: p.family }] : []);
+  return sects
+    .filter((s) => holdsSectTitle(p, s.family, nameOf(s.family)))
+    .map((s) => ({ family: s.family, title: sectContribTitle(s.family, nameOf(s.family)) }));
+}
+
+Object.defineProperty(__exports, "SECT_CONTRIB_TITLES", { enumerable: true, get: () => SECT_CONTRIB_TITLES });
+Object.defineProperty(__exports, "SECT_TITLE_PERKS", { enumerable: true, get: () => SECT_TITLE_PERKS });
+Object.defineProperty(__exports, "sectContribTitle", { enumerable: true, get: () => sectContribTitle });
+Object.defineProperty(__exports, "holdsSectTitle", { enumerable: true, get: () => holdsSectTitle });
+Object.defineProperty(__exports, "sectTitleHoldings", { enumerable: true, get: () => sectTitleHoldings });
 };
 __defs["core/daemons/channel.js"] = function (__exports, __require) {
 // CHANNEL_D：閒聊、謠言（匿名）、新手、國家、巫師、系統公告；頻道表情用 chat* smile。
@@ -58615,6 +58794,7 @@ const bodyDaemon = {
     const localSites = this.sitesFor(p);
     const progressText = idx >= BODY_STAGES.length - 1 ? '已達體修最高階' : `下一階：${BODY_STAGES[idx + 1].name}（L${BODY_STAGES[idx + 1].min}）`;
     let o = `{HIY}◎ 法體雙修・體修八階（${pLabel}） ◎{NOR}\n`;
+    if (p.title) o += `  稱號：{HIY}【${p.title}】{NOR}${p.name || ''}${Array.isArray(p.titles) && p.titles.length > 1 ? `（另有 ${p.titles.length - 1} 個稱號；title 切換）` : ''}\n`;
     o += `  主等級 L${this.faLevel(p)}（法修軌，僅由打怪／越級跳級／破境推進）｜體修 L${b.tiLevel}（獨立鍛鍊，不覆寫主等級）\n`;
     o += `  體修境界：{HIG}${stage.label}{NOR}（第 ${idx + 1}/${BODY_STAGES.length} 階）｜${progressText}\n`;
     o += `  被動：${stage.passive}\n`;
@@ -64867,7 +65047,8 @@ const { NOVICE_SIM_CAP } = __require("core/content/sanjie-levels.js");
 const { Npc } = __require("core/entity.js");
 const { makeRng } = __require("core/rng.js");
 const { pad } = __require("core/text.js");
-const { REALMS } = __require("core/realms.js");
+const { REALMS, FAMILIES } = __require("core/realms.js");
+const { holdsSectTitle, sectContribTitle, SECT_TITLE_PERKS } = __require("core/content/sect-titles.js");
 // v126/v127：三界（人界 25 派 88 位＋靈界 22 派 84 位＋仙界 17 派 62 位）模擬玩家總表，於純三界世界啟用。
 const { SANJIE_SIM_SECTS, SANJIE_ZONE_FALLBACKS, SANJIE_SIM_PLAYER_COUNT } = __require("core/content/sanjie-sim.js");
 const { installGearItems, pickGearFor, gearWeaponSkill, SANJIE_PLANE_PILLS } = __require("core/content/sanjie-gear.js");
@@ -65330,6 +65511,7 @@ __exports.default = {
     const sect = this.sect(npc.sim?.sect);
     if (!room || !sect) return;
     if (npc.ally) return this.allyAct(npc, room);
+    if (this.sectmateAssist(npc, room)) return;
     const plane = sect.sanjie ? this.planeOf(sect) : null;
     if (!this.shouldDrive(npc, sect)) {
       if (plane && plane in this._skipCounts) this._skipCounts[plane]++;
@@ -65721,6 +65903,34 @@ __exports.default = {
     if (joined) room.broadcast(`${npc.name}大喝一聲：「${leader.name}，我來助你！」搶上前去。\n`, npc);
   },
 
+  // ---------- 師門稱號特權：同門模擬玩家自動結盟助陣 ----------
+  // 持有本門專屬師門稱號（且仍是本門弟子）的玩家在同房交手時，同門模擬修士不看等級差、自動結盟出手，
+  // 討伐目標為玩家眼前的對手；每位玩家最多 SECT_TITLE_PERKS.maxSectAllies 名同門助陣（計入結盟上限 4 名）。
+  sectmateAssist(npc, room) {
+    const fam = npc.sim?.sect;
+    if (!fam || npc.ally || npc.unconscious > 0 || npc.hp < npc.maxHp * 0.3) return false;
+    const famName = FAMILIES[fam]?.name || this.sect(fam)?.name || null;
+    for (const p of room.livings()) {
+      if (!p.isPlayer || p.ghost || !p.isFighting()) continue;
+      if (!holdsSectTitle(p, fam, famName)) continue;
+      const foe = (p.targets || []).find((t) => t !== npc && !t.dead && t.env && t.room() === room
+        && !t.isPlayer && !t.sim && !this.world.d.combat.isProtected(t));
+      if (!foe) continue;
+      const cur = this.alliance(p);
+      if (cur && cur.sims.length >= this.MAX_ALLIES) continue;
+      if ((cur?.sims || []).filter((s) => s.ally?.sect).length >= SECT_TITLE_PERKS.maxSectAllies) continue;
+      const title = sectContribTitle(fam, famName);
+      npc.ally = { leader: p, target: foe, sect: true };
+      npc.leader = p;
+      if (!p.followers.includes(npc)) p.followers.push(npc);
+      npc.say?.(`${title}在此，同門豈能袖手！${p.name}道友，我來助你！`);
+      p.tell(`{HIG}【同門助陣】${famName || ''}同門模擬修士${npc.name}（${this.world.d.leveling.shownLevel(npc)} 級）認出你的師門稱號「${title}」，自動與你結盟，一同討伐${foe.name}。{NOR}\n`);
+      this.world.d.combat.startFight(npc, foe, 'kill');
+      return true;
+    }
+    return false;
+  },
+
   // ---------- inspect：完整狀態與可掉落物品 ----------
   statusText(t, me) {
     const w = this.world;
@@ -65905,6 +66115,7 @@ const { swallow } = __require("core/optional.js");
 const { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, TOTAL_SECT_SLOTS, LINGJIE_WORLD_REGION, LINGJIE_SECT_SLOTS, RENJIE_WORLD_REGION, RENJIE_SECT_SLOTS, XIANJIE_WORLD_REGION, XIANJIE_SECT_SLOTS, SANJIE_TOTAL_SECT_SLOTS, isRenjieWorldRegion, normalizeSectRegion, normalizeRenjieFamilyWorlds, sectLimit } = __require("core/realms.js");
 const LODGES = __require("core/content/lodges.js").default;
 const { LINGJIE_SECT_MASTERS } = __require("core/content/lingjie-sects.js");
+const { sectContribTitle } = __require("core/content/sect-titles.js");
 
 const SECT_CONTRIB_COSTS = Object.freeze({ rank2: 20, manual: 12, token: 8, comet: 6, title: 30 });
 
@@ -66216,7 +66427,7 @@ __exports.default = {
         rank2,
         skills: [...skillMap.values()].sort((a, b) => Number(b.isFamilyForce) - Number(a.isFamilyForce) || a.rankRequired - b.rankRequired),
         items: { manual, token, gear, all: itemsAll },
-        title: `${fam.name}薪火傳人`,
+        title: sectContribTitle(id, fam.name),
         limit: sectLimit(worldName),
         isLingjie: isLingjieFamily(id),
       };
@@ -70339,7 +70550,8 @@ __defs["core/commands/usr.js"] = function (__exports, __require) {
 // 使用者指令：狀態、說話、名單、說明、別名、設定、存檔、離開。
 
 const { Player, realmStatOf } = __require("core/entity.js");
-const { REALMS, ORIGINS } = __require("core/realms.js");
+const { REALMS, ORIGINS, FAMILIES } = __require("core/realms.js");
+const { sectTitleHoldings, SECT_TITLE_PERKS } = __require("core/content/sect-titles.js");
 const { fanrenStageOf } = __require("core/fanren-realms.js");
 const { bar, pad, fmtNum } = __require("core/text.js");
 const { WIZ_NAMES } = __require("core/daemons/rank.js");
@@ -70413,9 +70625,40 @@ __exports.default = [
         const nation = me.nation ? w.state.nations[me.nation] : null;
         o += L(`國家：${nation ? `${nation.name}（${nation.members[me.id]}）` : '無'}　配偶：${me.spouse?.name || '無'}　結拜：${me.sworn.length ? me.sworn.map((s) => s.name).join('、') : '無'}`);
       }
-      if (me.titles.length) o += L(`稱號：${me.titles.join('、')}`);
+      if (me.titles.length) {
+        const others = me.titles.filter((t) => t !== me.title);
+        o += L(`稱號：${me.title ? `{HIY}【${me.title}】{NOR}（顯示中）` : '（未顯示；title 〈稱號〉 切換）'}${others.length ? `　${me.title ? '其他：' : ''}${others.join('、')}` : ''}`);
+      }
+      const held = sectTitleHoldings(me, (f) => FAMILIES[f]?.name);
+      if (held.length) o += L(`師門稱號：{HIY}${held.map((h) => `【${h.title}】`).join('')}{NOR}　特權：同門模擬玩家自動結盟助陣、隨地兌換本門丹藥秘笈（${Math.round(SECT_TITLE_PERKS.discount * 10)} 折）`);
       o += ' ─────────────────────────────────────────\n';
       me.tell(o);
+    },
+  },
+  {
+    name: 'title', aliases: ['titles', '稱號', 'chenghao'], free: true, usage: 'title｜title 〈稱號〉｜title none',
+    help: '列出你擁有的稱號；title 〈稱號〉 切換名字旁顯示的稱號（score、who、狀態欄都會顯示）；title none 不顯示稱號。',
+    fn(me, arg, w) {
+      me.titles ||= [];
+      const word = String(arg || '').trim();
+      if (!word) {
+        if (!me.titles.length) return me.tell('你還沒有任何稱號。師門貢獻達 30 點可在師父面前 contribute exchange 稱號 換取本門專屬師門稱號。\n');
+        const held = new Set(sectTitleHoldings(me, (f) => FAMILIES[f]?.name).map((h) => h.title));
+        let o = '{HIY}◎ 你的稱號 ◎{NOR}\n';
+        me.titles.forEach((t, i) => { o += `  ${pad(`${i + 1}.`, 4)}${t === me.title ? '{HIY}' : ''}${t}${t === me.title ? '（顯示中）{NOR}' : ''}${held.has(t) ? '　{HIG}〔師門稱號・特權生效〕{NOR}' : ''}\n`; });
+        o += '用 title 〈稱號或編號〉 切換顯示；title none 隱藏。\n';
+        return me.tell(o);
+      }
+      if (/^(none|off|clear|無|不顯示|隱藏)$/i.test(word)) {
+        me.title = '';
+        me.tell('你不再於名字旁顯示稱號。\n');
+        return w.d.login?.sendVitals?.(me);
+      }
+      const pick = /^\d+$/.test(word) ? me.titles[Number(word) - 1] : (me.titles.find((t) => t === word) || me.titles.find((t) => t.includes(word)));
+      if (!pick) return me.tell(`你沒有「${word}」這個稱號。輸入 title 看看你擁有的稱號。\n`);
+      me.title = pick;
+      me.tell(`{HIG}你將顯示稱號切換為「${pick}」。{NOR}\n`);
+      return w.d.login?.sendVitals?.(me);
     },
   },
   {
@@ -74272,10 +74515,11 @@ __defs["core/commands/skill.js"] = function (__exports, __require) {
 
 const { Item, Npc, Player } = __require("core/entity.js");
 const { findIn, findLiving } = __require("core/parser.js");
-const { pad, link } = __require("core/text.js");
+const { pad, link, width: textWidth } = __require("core/text.js");
 const { FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit, normalizeSectRegion, isRenjieWorldRegion, normalizeRenjieFamilyWorlds, LINGJIE_WORLD_REGION, LINGJIE_SECT_SLOTS, RENJIE_WORLD_REGION, XIANJIE_WORLD_REGION, TOTAL_SECT_SLOTS } = __require("core/realms.js");
 const { NPC_ARTS } = __require("core/content/related-arts.js");
 const { SECT_ITEMS } = __require("core/content/sect-items.js");
+const { sectContribTitle, holdsSectTitle, sectTitleHoldings, SECT_TITLE_PERKS } = __require("core/content/sect-titles.js");
 
 // 師門貢獻的實際用途：二階掌門收徒門檻、貢獻兌換與專屬稱號。
 const SECT_CONTRIB = Object.freeze({ rank2: 20, manual: 12, token: 8, comet: 6, title: 30 });
@@ -74307,7 +74551,35 @@ function familyItemId(w, family, kind) {
 }
 
 function contribTitle(family) {
-  return `${FAMILIES[family]?.name || family}薪火傳人`;
+  return sectContribTitle(family, FAMILIES[family]?.name);
+}
+
+// 師門丹藥：依門派所屬位面挑選可兌換的丹藥（貢獻點數）；原型不存在的自動略過。
+const SECT_PILLS = Object.freeze({
+  renjie: [['renjie/liaoshang-dan', 3], ['renjie/huiling-dan', 3], ['renjie/juling-san', 2], ['renjie/peiyuan-dan', 5]],
+  lingjie: [['renjie/liaoshang-dan', 3], ['w-lingjie-pill/lingyuan-dan', 6], ['w-lingjie-mortal/bigu-pill', 4], ['common/anshen-dan', 4]],
+  xianjie: [['renjie/liaoshang-dan', 3], ['w-lingjie-pill/lingyuan-dan', 5], ['common/anshen-dan', 4], ['w-lingjie-mortal/bigu-pill', 4]],
+  legacy: [['common/salve', 1], ['common/neili-pill', 1]],
+});
+
+function familyPlane(family) {
+  const f = String(family || '');
+  if (f.startsWith('rj-') || f.startsWith('fr-')) return 'renjie';
+  if (f.startsWith('lj-')) return 'lingjie';
+  if (f.startsWith('xian-')) return 'xianjie';
+  return 'legacy';
+}
+
+function roomPlane(room) {
+  const z = String(room?.zone || '');
+  if (z.startsWith('w-renjie') || z.startsWith('w-fanren')) return 'renjie';
+  if (z.startsWith('w-lingjie')) return 'lingjie';
+  if (z.startsWith('w-xianjie')) return 'xianjie';
+  return 'legacy';
+}
+
+function titleHoldings(me) {
+  return sectTitleHoldings(me, (f) => FAMILIES[f]?.name);
 }
 
 function primaryCat(def, id) {
@@ -74754,7 +75026,7 @@ __exports.default = [
     },
   },
   {
-    name: 'contribute', aliases: ['contrib', 'gongxian', '貢獻', '奉獻'], free: true, usage: 'contribute｜contribute exchange [秘笈|信物|碎晶|稱號]', help: '查看師門貢獻的用途；在本門師父面前可用貢獻兌換本派秘笈（12）、信物（8）、靈晶材料（6）或專屬稱號（30）。師門貢獻達 20 也是拜二階掌門的門檻。',
+    name: 'contribute', aliases: ['contrib', 'gongxian', '貢獻', '奉獻'], free: true, usage: 'contribute｜contribute exchange [秘笈|丹藥名 [數量]|信物|碎晶|稱號]', help: '查看師門貢獻的用途；在本門師父面前可用貢獻兌換本派秘笈（12）、本門丹藥（2–6）、信物（8）、靈晶材料（6）或專屬師門稱號（30）。持有本門師門稱號後：同門模擬玩家自動結盟助陣、隨地直接兌換本門丹藥秘笈且八折、可換本門全部秘笈。師門貢獻達 20 也是拜二階掌門的門檻。',
     fn(me, arg, w) {
       const sects = me.sectList?.() || [];
       if (!sects.length) return me.tell('你還沒有拜入任何師門，沒有師門貢獻。先到各地找師父 bai 入門吧。\n');
@@ -74772,18 +75044,32 @@ __exports.default = [
         }
         o += '\n用途：\n';
         o += `  ・二階掌門收徒：師門貢獻達 ${SECT_CONTRIB.rank2} 點，且經驗足夠，即可 bai 本派掌門成為親傳弟子，解鎖掌門的高階武功。\n`;
-        o += `  ・在本門師父面前 contribute exchange：本派秘笈 ${SECT_CONTRIB.manual} 點、本派信物 ${SECT_CONTRIB.token} 點、${crystalLabel} ${SECT_CONTRIB.comet} 點、專屬稱號 ${SECT_CONTRIB.title} 點。\n`;
-        o += '  ・contribute exchange 看本門可兌換的清單；contribute exchange manual 換秘笈（也可打 秘笈／信物／碎晶／稱號）。\n';
+        o += `  ・在本門師父面前 contribute exchange：本派秘笈 ${SECT_CONTRIB.manual} 點、本門丹藥 2–6 點、本派信物 ${SECT_CONTRIB.token} 點、${crystalLabel} ${SECT_CONTRIB.comet} 點、專屬師門稱號 ${SECT_CONTRIB.title} 點。\n`;
+        o += '  ・contribute exchange 看本門可兌換的清單；contribute exchange manual 換秘笈（也可打 秘笈／丹藥名 數量／信物／碎晶／稱號）。\n';
+        o += `  ・{HIY}師門稱號特權{NOR}（持有本門專屬稱號且仍是本門弟子）：同門模擬玩家見你交手會自動結盟助陣（最多 ${SECT_TITLE_PERKS.maxSectAllies} 名）；不必回師父面前即可直接兌換本門丹藥／秘笈，且一律 ${Math.round(SECT_TITLE_PERKS.discount * 10)} 折；可兌換本門全部秘笈。\n`;
+        const held = titleHoldings(me);
+        if (held.length) o += `  {HIG}你目前享有特權的師門稱號：${held.map((h) => `${FAMILIES[h.family]?.name || h.family}「${h.title}」`).join('、')}{NOR}\n`;
         return me.tell(o);
       }
       const npc = me.room()?.livings().find((l) => l instanceof Npc && l.master && !l.master.public && me.sectForFamily(l.master.family));
-      if (!npc) return me.tell('兌換師門貢獻要站在本門師父面前（先到本派師父的房間）。\n');
-      const family = npc.master.family;
+      let family = npc?.master.family || null;
+      if (!family) {
+        // 師門稱號特權：不在師父面前也能直接兌換（優先挑與所在位面同界的師門）。
+        const held = titleHoldings(me);
+        if (!held.length) return me.tell('兌換師門貢獻要站在本門師父面前（先到本派師父的房間）。持有本門專屬師門稱號後即可隨地直接兌換。\n');
+        const here = roomPlane(me.room());
+        family = (held.find((h) => familyPlane(h.family) === here) || held[0]).family;
+      }
       const fam = FAMILIES[family];
       const mem = me.sectForFamily(family);
       if (!mem) return me.tell('你不是本門弟子，不能兌換本門的東西。\n');
-      const manualId = familyItemId(w, family, 'manual');
-      const tokenId = familyItemId(w, family, 'token');
+      const privileged = holdsSectTitle(me, family, fam?.name);
+      const price = (cost) => (privileged ? Math.max(1, Math.ceil(cost * SECT_TITLE_PERKS.discount)) : cost);
+      // 三界門派的秘笈／信物不在舊 SECT_ITEMS 表：退回師門總表（w.d.sect）整理出的本門秘笈與信物。
+      const sectIdx = w.d.sect?.get?.(family) || null;
+      const idxItem = (x) => (x?.id && w.protos.has(x.id) ? x.id : null);
+      const manualId = familyItemId(w, family, 'manual') || idxItem(sectIdx?.items?.manual);
+      const tokenId = familyItemId(w, family, 'token') || idxItem(sectIdx?.items?.token);
       const pureMat = !!w.pureLingjie;
       const cometId = pureMat ? 'common/lingxi-crystal' : 'common/comet-crystal';
       const crystalLabel = pureMat ? '靈汐晶' : '靈汐晶';
@@ -74800,31 +75086,58 @@ __exports.default = [
           : 'w-lingjie-mortal/wood-puppet-core';
         if (w.protos.has(coreId)) catalog.push({ key: 'puppet', label: '傀儡核心', names: ['puppet', 'core', '傀儡', '靈心', '核心', '銀罡', '木傀'], item: coreId, cost: 15, name: w.protos.get(coreId)?.name || coreId });
       }
-      if (!me.titles?.includes(title)) catalog.push({ key: 'title', label: '專屬稱號', names: ['title', '稱號', '薪火', '傳人'], item: null, cost: SECT_CONTRIB.title, name: title });
+      // 本門丹藥（所有弟子在師父面前可換；稱號持有者隨地可換）。
+      for (const [pillId, cost] of SECT_PILLS[familyPlane(family)] || []) {
+        const proto = w.protos.get(pillId);
+        if (!proto) continue;
+        catalog.push({ key: `pill:${pillId}`, label: '本門丹藥', names: [proto.name, pillId.split('/').pop()], item: pillId, cost, name: proto.name, stack: true });
+      }
+      // 稱號持有者：可兌換本門全部秘笈（鎮派秘笈以外的其餘本門秘笈）。
+      if (privileged) {
+        const books = (sectIdx?.items?.all || []).filter((x) => x.type === 'book' && x.id !== manualId && w.protos.has(x.id));
+        for (const b of books) {
+          const bare = String(b.name || '').replace(/[《》]/g, '').replace(/(宗門)?秘笈$|玉簡$/, '').trim();
+          catalog.push({ key: `manual:${b.id}`, label: '本門秘笈', names: [b.name, bare, b.id.split('/').pop()].filter(Boolean), item: b.id, cost: SECT_CONTRIB.manual, name: b.name });
+        }
+      }
+      if (!me.titles?.includes(title)) catalog.push({ key: 'title', label: '專屬稱號', names: ['title', '稱號', '薪火', '傳人', title], item: null, cost: SECT_CONTRIB.title, name: title });
+      for (const e of catalog) if (e.key !== 'title') e.cost = price(e.cost);
 
-      const word = words.slice(1).join(' ').trim();
+      const rest = words.slice(1);
+      let qty = 1;
+      if (rest.length > 1 && /^\d+$/.test(rest[rest.length - 1])) qty = Math.max(1, Math.min(20, Number(rest.pop())));
+      const word = rest.join(' ').trim();
       if (!word) {
-        let o = `{HIY}${fam?.name || family}師門貢獻：${mem.contrib} 點{NOR}\n`;
-        for (const e of catalog) o += `  ${pad(e.label, 10)}${pad(e.name, 18)}需要 ${pad(String(e.cost), 3)} 點${mem.contrib >= e.cost ? '' : '（貢獻不足）'}\n`;
-        o += '用法：contribute exchange 〈項目〉（例如 contribute exchange manual、contribute exchange 稱號）。\n';
+        let o = `{HIY}${fam?.name || family}師門貢獻：${mem.contrib} 點{NOR}${privileged ? `　{HIG}【${title}】師門稱號特權：${Math.round(SECT_TITLE_PERKS.discount * 10)} 折${npc ? '' : '・隨地兌換'}{NOR}` : ''}\n`;
+        for (const e of catalog) o += `  ${pad(e.label, 10)}${pad(e.name, Math.max(18, ...catalog.map((x) => textWidth(x.name) + 2)))}需要 ${pad(String(e.cost), 3)} 點${mem.contrib >= e.cost ? '' : '（貢獻不足）'}\n`;
+        o += '用法：contribute exchange 〈項目〉 [數量]（例如 contribute exchange manual、contribute exchange 療傷丹 3、contribute exchange 稱號）。\n';
+        if (!privileged) o += `持有本門專屬師門稱號「${title}」後：同門模擬玩家自動結盟助陣、隨地兌換且八折、可換本門全部秘笈。\n`;
         return me.tell(o);
       }
-      const entry = catalog.find((e) => e.names.some((n) => n.toLowerCase() === word.toLowerCase() || word.includes(n)));
+      const lw = word.toLowerCase();
+      const entry = catalog.find((e) => e.names.some((n) => n.toLowerCase() === lw || word.includes(n)))
+        || (word.length >= 2 ? catalog.find((e) => e.names.some((n) => n.length >= 2 && n.includes(word))) : null);
       if (!entry) return me.tell(`本門沒有「${word}」可以兌換。可用：${catalog.map((e) => `${e.label}(${e.names[0]})`).join('、')}。\n`);
-      if (mem.contrib < entry.cost) return me.tell(`你的${fam?.name || family}師門貢獻只有 ${mem.contrib} 點，兌換${entry.label}需要 ${entry.cost} 點。多接師門任務、向本門出力吧。\n`);
-      if (!me.addSectContrib(family, -entry.cost)) return me.tell('兌換失敗：找不到你的師門紀錄。\n');
+      const n = entry.stack ? qty : 1;
+      const total = entry.cost * n;
+      if (mem.contrib < total) return me.tell(`你的${fam?.name || family}師門貢獻只有 ${mem.contrib} 點，兌換${entry.name}${n > 1 ? ` ×${n}` : ''}需要 ${total} 點。多接師門任務、向本門出力吧。\n`);
+      if (!me.addSectContrib(family, -total)) return me.tell('兌換失敗：找不到你的師門紀錄。\n');
       if (entry.key === 'title') {
         me.titles ||= [];
         me.titles.push(title);
         me.title = title;
-        me.tell(`{HIG}你以 ${entry.cost} 點師門貢獻換得${fam?.name || family}專屬稱號「${title}」。{NOR}\n`);
+        me.tell(`{HIG}你以 ${entry.cost} 點師門貢獻換得${fam?.name || family}專屬師門稱號「${title}」。{NOR}\n`);
+        me.tell(`{HIY}師門稱號特權已開啟：同門模擬玩家見你交手會自動結盟助陣；不必回師父面前即可直接兌換本門丹藥／秘笈，且一律八折；可兌換本門全部秘笈。（title 可切換顯示的稱號）{NOR}\n`);
+        w.d.channel?.news?.(`${me.name}獲${fam?.name || family}授予師門專屬稱號「${title}」！`, '{HIY}');
       } else {
         let got = null;
         if (entry.item && w.protos.has(entry.item)) {
-          got = w.clone(entry.item);
-          got.moveTo(me);
+          for (let i = 0; i < n; i++) {
+            got = w.clone(entry.item);
+            got.moveTo(me);
+          }
         }
-        me.tell(`{HIG}你以 ${entry.cost} 點師門貢獻兌換了${entry.name}，剩下的貢獻為 ${me.sectForFamily(family)?.contrib || 0} 點。{NOR}\n`);
+        me.tell(`{HIG}你以 ${total} 點師門貢獻兌換了${entry.name}${n > 1 ? ` ×${n}` : ''}，剩下的貢獻為 ${me.sectForFamily(family)?.contrib || 0} 點。{NOR}\n`);
         if (got) w.d.fanren?.hintItemAcquired?.(me, got);
       }
     },
@@ -86949,7 +87262,9 @@ __require("web/local-fanren.js");
     S.vitals = d;
     // 實力變了，地圖上的危險框也要重畫
     if (oldPower !== undefined && d.power !== oldPower && M.data) paint('map');
-    setText($('#who-name'), d.name || '—');
+    const whoNameEl = $('#who-name');
+    setText(whoNameEl, d.title ? `【${d.title}】${d.name || '—'}` : (d.name || '—'));
+    if (whoNameEl) whoNameEl.title = arr(d.titles).length ? `已獲稱號：${arr(d.titles).join('、')}（輸入 title 切換）` : (d.title || '');
     setText($('#lv'), String(d.power ?? '—'));
     setText($('#who-realm'), `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`);
     setStat('hp', d.hp, d.maxHp);

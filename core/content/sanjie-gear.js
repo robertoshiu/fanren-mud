@@ -1,7 +1,7 @@
 // v130《凡人修仙傳》三界裝備階梯池＋自動配裝／掉落補齊。
 // 人界 5 階（T1 凡人／練氣～T5 化神）與仙界 5 階（X1 真仙～X5 道祖）：
-// 每階 6 類武器（劍／刀／法器／拳套／棍／鞭）＋4 件防具（身甲・護冠・仙履・佩飾），共 100 件。
-// 靈界沿用既有 LINGJIE_GEAR 七境界帶 70 件；另補靈界補氣丹「靈元丹」供掉落與補藥分流。
+// 每階 6 類武器（劍／刀／法器／拳套／棍／鞭）＋5 件防具（身甲・護冠・仙履・護手・佩飾），共 110 件。
+// 靈界沿用既有 LINGJIE_GEAR 八境界帶 88 件；另補靈界補氣丹「靈元丹」供掉落與補藥分流。
 // 本檔不 import 任何入口（fanren-index／index），可安全被 sim.js／combat.js／入口共用。
 
 import { LINGJIE_GEAR, LINGJIE_GEAR_BANDS, lingjieGearBand } from './lingjie-gear.js';
@@ -20,9 +20,9 @@ export const LINGYUAN_DAN = Object.freeze({
 });
 
 const WEAPON_UNIT = Object.freeze({ sword: '柄', blade: '把', spells: '支', unarmed: '副', staff: '根', whip: '條' });
-const ARMOR_UNIT = Object.freeze({ body: '件', head: '頂', feet: '雙', accessory: '件' });
+const ARMOR_UNIT = Object.freeze({ body: '件', head: '頂', feet: '雙', hands: '雙', accessory: '件' });
 export const SANJIE_WEAPON_SKILLS = Object.freeze(['sword', 'blade', 'spells', 'unarmed', 'staff', 'whip']);
-export const SANJIE_ARMOR_SLOTS = Object.freeze(['body', 'head', 'feet', 'accessory']);
+export const SANJIE_ARMOR_SLOTS = Object.freeze(['body', 'head', 'feet', 'hands', 'accessory']);
 
 // 10 階表（人界 T1–T5、仙界 X1–X5）；weapons: [skill, 名稱, damage]、armors: [slot, 名稱, ac]。
 const TIER_SPECS = Object.freeze([
@@ -42,6 +42,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '青布道袍', 10]),
       Object.freeze(['head', '鐵木護冠', 9]),
       Object.freeze(['feet', '清風布靴', 8]),
+      Object.freeze(['hands', '精鐵手套', 9]),
       Object.freeze(['accessory', '精鐵護腕', 11]),
     ]),
   }),
@@ -60,6 +61,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '靈蠶法衣', 18]),
       Object.freeze(['head', '寒玉髮冠', 16]),
       Object.freeze(['feet', '清風靴', 17]),
+      Object.freeze(['hands', '靈蠶護手', 17]),
       Object.freeze(['accessory', '玄鐵護腕', 20]),
     ]),
   }),
@@ -78,6 +80,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '玄金法袍', 28]),
       Object.freeze(['head', '定風珠冠', 26]),
       Object.freeze(['feet', '踏雲靈靴', 27]),
+      Object.freeze(['hands', '玄金護手', 28]),
       Object.freeze(['accessory', '星宮護心鏡', 30]),
     ]),
   }),
@@ -96,6 +99,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '天蠶冰甲', 42]),
       Object.freeze(['head', '虛天玄冠', 40]),
       Object.freeze(['feet', '虛天踏雲履', 38]),
+      Object.freeze(['hands', '古寶玄絲手套', 40]),
       Object.freeze(['accessory', '古寶玄玉珮', 44]),
     ]),
   }),
@@ -114,6 +118,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '化神金縷衣', 58]),
       Object.freeze(['head', '化神金冠', 54]),
       Object.freeze(['feet', '化神踏虛履', 52]),
+      Object.freeze(['hands', '化神玄金護手', 55]),
       Object.freeze(['accessory', '化神護心鏡', 60]),
     ]),
   }),
@@ -133,6 +138,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '靈寰仙袍', 58]),
       Object.freeze(['head', '星元法冠', 56]),
       Object.freeze(['feet', '真仙雲履', 57]),
+      Object.freeze(['hands', '真仙玉紋護手', 58]),
       Object.freeze(['accessory', '真仙護心鏡', 60]),
     ]),
   }),
@@ -151,6 +157,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '北寒仙甲', 78]),
       Object.freeze(['head', '金仙道冠', 74]),
       Object.freeze(['feet', '金仙道履', 76]),
+      Object.freeze(['hands', '金仙寒鐵護手', 76]),
       Object.freeze(['accessory', '金仙護心鏡', 80]),
     ]),
   }),
@@ -169,6 +176,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '太歲玄冥仙甲', 100]),
       Object.freeze(['head', '太乙星斗冠', 96]),
       Object.freeze(['feet', '太乙踏仙履', 98]),
+      Object.freeze(['hands', '太乙星辰護手', 99]),
       Object.freeze(['accessory', '太乙護心鏡', 104]),
     ]),
   }),
@@ -187,6 +195,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '輪迴玄金袍', 126]),
       Object.freeze(['head', '九元鎮仙冠', 122]),
       Object.freeze(['feet', '大羅步虛履', 124]),
+      Object.freeze(['hands', '大羅玄金護手', 125]),
       Object.freeze(['accessory', '九元護心鏡', 128]),
     ]),
   }),
@@ -205,6 +214,7 @@ const TIER_SPECS = Object.freeze([
       Object.freeze(['body', '天庭紫微神甲', 158]),
       Object.freeze(['head', '時間法則玉冠', 150]),
       Object.freeze(['feet', '混沌步虛履', 152]),
+      Object.freeze(['hands', '混沌法則護手', 154]),
       Object.freeze(['accessory', '混沌道祖珮', 156]),
     ]),
   }),
@@ -237,6 +247,7 @@ export const MORTAL_T0_GEAR = Object.freeze((() => {
     ['body', '麻布道袍', 4],
     ['head', '青布頭巾', 2],
     ['feet', '粗麻草履', 2],
+    ['hands', '粗布手套', 2],
     ['accessory', '粗布護腕', 2],
   ];
   const req = Object.freeze({ realm: 0 });
@@ -299,7 +310,7 @@ for (const spec of TIER_SPECS) {
       unit: ARMOR_UNIT[slot], type: 'armor', weight: 2, value: Math.round(spec.value * 0.8),
       dropLevel: spec.max, tierKey: spec.key, tierNo: spec.tier, gearPlane: spec.plane, req,
       armor: Object.freeze({ slot, ac }),
-      desc: `${levelNote}護具「${name}」，${slot === 'body' ? '護身甲袍以靈蠶絲線與仙礦薄片層疊織就' : slot === 'head' ? '護冠以聚靈玉料溫養神識' : slot === 'feet' ? '仙履輕盈，踏雲乘風如履平地' : '佩飾懸於腰間，暗暗穩固周身靈氣'}。`,
+      desc: `${levelNote}護具「${name}」，${slot === 'body' ? '護身甲袍以靈蠶絲線與仙礦薄片層疊織就' : slot === 'head' ? '護冠以聚靈玉料溫養神識' : slot === 'feet' ? '仙履輕盈，踏雲乘風如履平地' : slot === 'hands' ? '護手以靈蠶絲與玄金細鱗編就，掐訣運掌靈力不散' : '佩飾懸於腰間，暗暗穩固周身靈氣'}。`,
     }));
   }
   TIERS.push(Object.freeze({
@@ -342,9 +353,12 @@ export function tierForLevel(plane, level) {
   return list.find((t) => L >= t.min && L <= t.max) || (L < list[0].min ? list[0] : list[list.length - 1]);
 }
 
-// 依 (plane, level, weaponSkill) 配 1 武器＋1–2 防具：
+// 依 (plane, level, weaponSkill) 配 1 武器＋2 防具（身甲＋依等級在頭／腳／手／飾品四槽輪替的第二件）：
 // - renjie/xianjie：新階梯池（絕對 proto id，如 renjie/sj-rj-t3-sword、xian/sj-x3-body）
 // - lingjie：沿用既有 LINGJIE_GEAR 七境界帶（w-lingjie-gear/lj-gear-<band>-<skill>）
+// 第二件防具四槽輪替（舊版寫死 L%2 頭／腳，護手與飾品永遠配不到一般戰鬥怪）。
+const SECOND_ARMOR_SLOTS = Object.freeze(['head', 'feet', 'hands', 'accessory']);
+const SECOND_LINGJIE_ARMORS = Object.freeze(['crown', 'boots', 'gauntlets', 'belt']);
 export function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
   const L = Math.max(1, Math.round(Number(level) || 1));
   const skill = gearWeaponSkill(weaponSkill);
@@ -352,7 +366,7 @@ export function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
     if (L <= 50 && opts.allowMortalT0) {
       const weapon = `${MORTAL_T0_ZONE}/mortal-t0-${skill}`;
       const body = `${MORTAL_T0_ZONE}/mortal-t0-body`;
-      const second = L % 2 ? `${MORTAL_T0_ZONE}/mortal-t0-feet` : `${MORTAL_T0_ZONE}/mortal-t0-head`;
+      const second = `${MORTAL_T0_ZONE}/mortal-t0-${SECOND_ARMOR_SLOTS[L % 4]}`;
       const armors = [body, second];
       const wdef = MORTAL_T0_GEAR[weapon] || null;
       return Object.freeze({
@@ -369,7 +383,7 @@ export function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
     const base = `w-lingjie-gear/lj-gear-${band.key}`;
     const weapon = `${base}-${skill}`;
     const body = `${base}-robe`;
-    const second = L % 2 ? `${base}-boots` : `${base}-crown`;
+    const second = `${base}-${SECOND_LINGJIE_ARMORS[L % 4]}`;
     const armors = [body, second];
     const wdef = LINGJIE_GEAR[`lj-gear-${band.key}-${skill}`];
     return Object.freeze({
@@ -386,7 +400,7 @@ export function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
   if (!tier) return null;
   const weapon = tier.weapons[skill] || tier.weapons.sword;
   const body = tier.armors.body;
-  const second = L % 2 ? tier.armors.feet : tier.armors.head;
+  const second = tier.armors[SECOND_ARMOR_SLOTS[L % 4]] || tier.armors.head;
   const armors = [body, second];
   return Object.freeze({
     plane, level: L, skill, tierKey: tier.key, tierMin: tier.min, tierMax: tier.max,
@@ -459,7 +473,7 @@ export function installGearItems(world, planes = ALL_PLANES) {
 // ---------- 非模擬 NPC 自動配裝／掉落補齊（冪等） ----------
 const GEAR_CHANCE = Object.freeze({ boss: 0.9, main: 0.85, elite: 0.65, normal: 0.35 });
 const PLAYER_GEAR_SKILLS = SANJIE_WEAPON_SKILLS;
-const LINGJIE_CLASSES = Object.freeze(['sword', 'blade', 'unarmed', 'spells', 'whip', 'staff', 'robe', 'crown', 'boots', 'belt']);
+const LINGJIE_CLASSES = Object.freeze(['sword', 'blade', 'unarmed', 'spells', 'whip', 'staff', 'robe', 'crown', 'boots', 'gauntlets', 'belt']);
 const LINGJIE_BAND_ORDER = Object.freeze(['lianqi', 'lianqi_zhuji', 'jiedan', 'yuanying', 'huashen', 'lianxu', 'heti', 'daxing']);
 
 const isShopNpc = (p) => !!(p.shop || (p.flags || []).includes('shopkeeper'));
@@ -558,7 +572,7 @@ function replaceMortalOverTierRef(ref, level) {
   const m = s.match(/^w-lingjie-gear\/lj-gear-(?:lianqi|lianqi_zhuji)-(.+)$/);
   if (!m) return ref;
   const cls = m[1];
-  const map = { robe: 'body', crown: 'head', boots: 'feet', belt: 'accessory' };
+  const map = { robe: 'body', crown: 'head', boots: 'feet', gauntlets: 'hands', belt: 'accessory' };
   const target = map[cls] || cls;
   return `${MORTAL_T0_ZONE}/mortal-t0-${target}`;
 }
@@ -645,7 +659,7 @@ export function ensureTieredGear(world) {
         p.weapon = gear.weapon;
         s.weapon++;
       }
-      // 防具：空或全 common/* → 補 1–2 件（body＋head/feet）
+      // 防具：空或全 common/* → 補 2 件（body＋head/feet/hands/accessory 輪替）
       if (wearNeedsFix) {
         p.wear = gear.armors.slice();
         s.armor += p.wear.length;

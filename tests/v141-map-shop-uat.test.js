@@ -11,7 +11,7 @@ import { Player } from '../core/entity.js';
 const PURE = { pureLingjie: true, seed: 141 };
 const rjIds = (n) => SANJIE_GEAR_TIER_BY_KEY[`rj-t${n}`].itemIds;
 const xIds = (n) => SANJIE_GEAR_TIER_BY_KEY[`x${n}`].itemIds;
-const ljIds = (band) => [...SANJIE_WEAPON_SKILLS, 'robe', 'crown', 'boots', 'belt'].map((part) => `w-lingjie-gear/lj-gear-${band}-${part}`);
+const ljIds = (band) => [...SANJIE_WEAPON_SKILLS, 'robe', 'crown', 'boots', 'gauntlets', 'belt'].map((part) => `w-lingjie-gear/lj-gear-${band}-${part}`);
 
 // 實際在坊市「list／buy」得到的掌櫃：每房只有第一位商人有效（與 ui.shop／shop 指令一致）。
 function reachableShops(w) {
@@ -93,9 +93,9 @@ test('v141 商店面板：分類、階位與境界需求；新掌櫃買得到武
   p.gold = 1e9;
   p.moveTo(w.room('w-renjie-jingzhou/tainan-market'));
   const shop = w.d.ui.shop(p);
-  assert.equal(shop.items.length, 10);
+  assert.equal(shop.items.length, 11);
   assert.equal(shop.items.filter((i) => i.kind === 'weapon').length, 6);
-  assert.equal(shop.items.filter((i) => i.kind === 'armor').length, 4);
+  assert.equal(shop.items.filter((i) => i.kind === 'armor').length, 5);
   for (const it of shop.items) assert.ok(it.tier && it.reqText, `${it.name} 應標示階位與境界`);
   await c.cmd('buy 青鋒鐵劍');
   await c.cmd('buy 青布道袍');

@@ -2,7 +2,7 @@
 
 import { Item, Npc, Player } from '../entity.js';
 import { findIn, findLiving } from '../parser.js';
-import { pad, link } from '../text.js';
+import { pad, link, width as textWidth } from '../text.js';
 import {
   FAMILIES, EXTRA_SECT_WORLDS, SECT_TOTAL_SLOTS, sectLimit, normalizeSectRegion,
   isRenjieWorldRegion, normalizeRenjieFamilyWorlds,
@@ -11,6 +11,7 @@ import {
 } from '../realms.js';
 import { NPC_ARTS } from '../content/related-arts.js';
 import { SECT_ITEMS } from '../content/sect-items.js';
+import { sectContribTitle, holdsSectTitle, sectTitleHoldings, SECT_TITLE_PERKS } from '../content/sect-titles.js';
 
 // 師門貢獻的實際用途：二階掌門收徒門檻、貢獻兌換與專屬稱號。
 export const SECT_CONTRIB = Object.freeze({ rank2: 20, manual: 12, token: 8, comet: 6, title: 30 });
@@ -42,7 +43,35 @@ function familyItemId(w, family, kind) {
 }
 
 function contribTitle(family) {
-  return `${FAMILIES[family]?.name || family}薪火傳人`;
+  return sectContribTitle(family, FAMILIES[family]?.name);
+}
+
+// 師門丹藥：依門派所屬位面挑選可兌換的丹藥（貢獻點數）；原型不存在的自動略過。
+const SECT_PILLS = Object.freeze({
+  renjie: [['renjie/liaoshang-dan', 3], ['renjie/huiling-dan', 3], ['renjie/juling-san', 2], ['renjie/peiyuan-dan', 5]],
+  lingjie: [['renjie/liaoshang-dan', 3], ['w-lingjie-pill/lingyuan-dan', 6], ['w-lingjie-mortal/bigu-pill', 4], ['common/anshen-dan', 4]],
+  xianjie: [['renjie/liaoshang-dan', 3], ['w-lingjie-pill/lingyuan-dan', 5], ['common/anshen-dan', 4], ['w-lingjie-mortal/bigu-pill', 4]],
+  legacy: [['common/salve', 1], ['common/neili-pill', 1]],
+});
+
+function familyPlane(family) {
+  const f = String(family || '');
+  if (f.startsWith('rj-') || f.startsWith('fr-')) return 'renjie';
+  if (f.startsWith('lj-')) return 'lingjie';
+  if (f.startsWith('xian-')) return 'xianjie';
+  return 'legacy';
+}
+
+function roomPlane(room) {
+  const z = String(room?.zone || '');
+  if (z.startsWith('w-renjie') || z.startsWith('w-fanren')) return 'renjie';
+  if (z.startsWith('w-lingjie')) return 'lingjie';
+  if (z.startsWith('w-xianjie')) return 'xianjie';
+  return 'legacy';
+}
+
+function titleHoldings(me) {
+  return sectTitleHoldings(me, (f) => FAMILIES[f]?.name);
 }
 
 function primaryCat(def, id) {
@@ -489,7 +518,7 @@ export default [
     },
   },
   {
-    name: 'contribute', aliases: ['contrib', 'gongxian', '貢獻', '奉獻'], free: true, usage: 'contribute｜contribute exchange [秘笈|信物|碎晶|稱號]', help: '查看師門貢獻的用途；在本門師父面前可用貢獻兌換本派秘笈（12）、信物（8）、靈晶材料（6）或專屬稱號（30）。師門貢獻達 20 也是拜二階掌門的門檻。',
+    name: 'contribute', aliases: ['contrib', 'gongxian', '貢獻', '奉獻'], free: true, usage: 'contribute｜contribute exchange [秘笈|丹藥名 [數量]|信物|碎晶|稱號]', help: '查看師門貢獻的用途；在本門師父面前可用貢獻兌換本派秘笈（12）、本門丹藥（2–6）、信物（8）、靈晶材料（6）或專屬師門稱號（30）。持有本門師門稱號後：同門模擬玩家自動結盟助陣、隨地直接兌換本門丹藥秘笈且八折、可換本門全部秘笈。師門貢獻達 20 也是拜二階掌門的門檻。',
     fn(me, arg, w) {
       const sects = me.sectList?.() || [];
       if (!sects.length) return me.tell('你還沒有拜入任何師門，沒有師門貢獻。先到各地找師父 bai 入門吧。\n');
@@ -507,18 +536,32 @@ export default [
         }
         o += '\n用途：\n';
         o += `  ・二階掌門收徒：師門貢獻達 ${SECT_CONTRIB.rank2} 點，且經驗足夠，即可 bai 本派掌門成為親傳弟子，解鎖掌門的高階武功。\n`;
-        o += `  ・在本門師父面前 contribute exchange：本派秘笈 ${SECT_CONTRIB.manual} 點、本派信物 ${SECT_CONTRIB.token} 點、${crystalLabel} ${SECT_CONTRIB.comet} 點、專屬稱號 ${SECT_CONTRIB.title} 點。\n`;
-        o += '  ・contribute exchange 看本門可兌換的清單；contribute exchange manual 換秘笈（也可打 秘笈／信物／碎晶／稱號）。\n';
+        o += `  ・在本門師父面前 contribute exchange：本派秘笈 ${SECT_CONTRIB.manual} 點、本門丹藥 2–6 點、本派信物 ${SECT_CONTRIB.token} 點、${crystalLabel} ${SECT_CONTRIB.comet} 點、專屬師門稱號 ${SECT_CONTRIB.title} 點。\n`;
+        o += '  ・contribute exchange 看本門可兌換的清單；contribute exchange manual 換秘笈（也可打 秘笈／丹藥名 數量／信物／碎晶／稱號）。\n';
+        o += `  ・{HIY}師門稱號特權{NOR}（持有本門專屬稱號且仍是本門弟子）：同門模擬玩家見你交手會自動結盟助陣（最多 ${SECT_TITLE_PERKS.maxSectAllies} 名）；不必回師父面前即可直接兌換本門丹藥／秘笈，且一律 ${Math.round(SECT_TITLE_PERKS.discount * 10)} 折；可兌換本門全部秘笈。\n`;
+        const held = titleHoldings(me);
+        if (held.length) o += `  {HIG}你目前享有特權的師門稱號：${held.map((h) => `${FAMILIES[h.family]?.name || h.family}「${h.title}」`).join('、')}{NOR}\n`;
         return me.tell(o);
       }
       const npc = me.room()?.livings().find((l) => l instanceof Npc && l.master && !l.master.public && me.sectForFamily(l.master.family));
-      if (!npc) return me.tell('兌換師門貢獻要站在本門師父面前（先到本派師父的房間）。\n');
-      const family = npc.master.family;
+      let family = npc?.master.family || null;
+      if (!family) {
+        // 師門稱號特權：不在師父面前也能直接兌換（優先挑與所在位面同界的師門）。
+        const held = titleHoldings(me);
+        if (!held.length) return me.tell('兌換師門貢獻要站在本門師父面前（先到本派師父的房間）。持有本門專屬師門稱號後即可隨地直接兌換。\n');
+        const here = roomPlane(me.room());
+        family = (held.find((h) => familyPlane(h.family) === here) || held[0]).family;
+      }
       const fam = FAMILIES[family];
       const mem = me.sectForFamily(family);
       if (!mem) return me.tell('你不是本門弟子，不能兌換本門的東西。\n');
-      const manualId = familyItemId(w, family, 'manual');
-      const tokenId = familyItemId(w, family, 'token');
+      const privileged = holdsSectTitle(me, family, fam?.name);
+      const price = (cost) => (privileged ? Math.max(1, Math.ceil(cost * SECT_TITLE_PERKS.discount)) : cost);
+      // 三界門派的秘笈／信物不在舊 SECT_ITEMS 表：退回師門總表（w.d.sect）整理出的本門秘笈與信物。
+      const sectIdx = w.d.sect?.get?.(family) || null;
+      const idxItem = (x) => (x?.id && w.protos.has(x.id) ? x.id : null);
+      const manualId = familyItemId(w, family, 'manual') || idxItem(sectIdx?.items?.manual);
+      const tokenId = familyItemId(w, family, 'token') || idxItem(sectIdx?.items?.token);
       const pureMat = !!w.pureLingjie;
       const cometId = pureMat ? 'common/lingxi-crystal' : 'common/comet-crystal';
       const crystalLabel = pureMat ? '靈汐晶' : '彗星碎晶';
@@ -535,31 +578,58 @@ export default [
           : 'w-lingjie-mortal/wood-puppet-core';
         if (w.protos.has(coreId)) catalog.push({ key: 'puppet', label: '傀儡核心', names: ['puppet', 'core', '傀儡', '靈心', '核心', '銀罡', '木傀'], item: coreId, cost: 15, name: w.protos.get(coreId)?.name || coreId });
       }
-      if (!me.titles?.includes(title)) catalog.push({ key: 'title', label: '專屬稱號', names: ['title', '稱號', '薪火', '傳人'], item: null, cost: SECT_CONTRIB.title, name: title });
+      // 本門丹藥（所有弟子在師父面前可換；稱號持有者隨地可換）。
+      for (const [pillId, cost] of SECT_PILLS[familyPlane(family)] || []) {
+        const proto = w.protos.get(pillId);
+        if (!proto) continue;
+        catalog.push({ key: `pill:${pillId}`, label: '本門丹藥', names: [proto.name, pillId.split('/').pop()], item: pillId, cost, name: proto.name, stack: true });
+      }
+      // 稱號持有者：可兌換本門全部秘笈（鎮派秘笈以外的其餘本門秘笈）。
+      if (privileged) {
+        const books = (sectIdx?.items?.all || []).filter((x) => x.type === 'book' && x.id !== manualId && w.protos.has(x.id));
+        for (const b of books) {
+          const bare = String(b.name || '').replace(/[《》]/g, '').replace(/(宗門)?秘笈$|玉簡$/, '').trim();
+          catalog.push({ key: `manual:${b.id}`, label: '本門秘笈', names: [b.name, bare, b.id.split('/').pop()].filter(Boolean), item: b.id, cost: SECT_CONTRIB.manual, name: b.name });
+        }
+      }
+      if (!me.titles?.includes(title)) catalog.push({ key: 'title', label: '專屬稱號', names: ['title', '稱號', '薪火', '傳人', title], item: null, cost: SECT_CONTRIB.title, name: title });
+      for (const e of catalog) if (e.key !== 'title') e.cost = price(e.cost);
 
-      const word = words.slice(1).join(' ').trim();
+      const rest = words.slice(1);
+      let qty = 1;
+      if (rest.length > 1 && /^\d+$/.test(rest[rest.length - 1])) qty = Math.max(1, Math.min(20, Number(rest.pop())));
+      const word = rest.join(' ').trim();
       if (!word) {
-        let o = `{HIY}${fam?.name || family}師門貢獻：${mem.contrib} 點{NOR}\n`;
-        for (const e of catalog) o += `  ${pad(e.label, 10)}${pad(e.name, 18)}需要 ${pad(String(e.cost), 3)} 點${mem.contrib >= e.cost ? '' : '（貢獻不足）'}\n`;
-        o += '用法：contribute exchange 〈項目〉（例如 contribute exchange manual、contribute exchange 稱號）。\n';
+        let o = `{HIY}${fam?.name || family}師門貢獻：${mem.contrib} 點{NOR}${privileged ? `　{HIG}【${title}】師門稱號特權：${Math.round(SECT_TITLE_PERKS.discount * 10)} 折${npc ? '' : '・隨地兌換'}{NOR}` : ''}\n`;
+        for (const e of catalog) o += `  ${pad(e.label, 10)}${pad(e.name, Math.max(18, ...catalog.map((x) => textWidth(x.name) + 2)))}需要 ${pad(String(e.cost), 3)} 點${mem.contrib >= e.cost ? '' : '（貢獻不足）'}\n`;
+        o += '用法：contribute exchange 〈項目〉 [數量]（例如 contribute exchange manual、contribute exchange 療傷丹 3、contribute exchange 稱號）。\n';
+        if (!privileged) o += `持有本門專屬師門稱號「${title}」後：同門模擬玩家自動結盟助陣、隨地兌換且八折、可換本門全部秘笈。\n`;
         return me.tell(o);
       }
-      const entry = catalog.find((e) => e.names.some((n) => n.toLowerCase() === word.toLowerCase() || word.includes(n)));
+      const lw = word.toLowerCase();
+      const entry = catalog.find((e) => e.names.some((n) => n.toLowerCase() === lw || word.includes(n)))
+        || (word.length >= 2 ? catalog.find((e) => e.names.some((n) => n.length >= 2 && n.includes(word))) : null);
       if (!entry) return me.tell(`本門沒有「${word}」可以兌換。可用：${catalog.map((e) => `${e.label}(${e.names[0]})`).join('、')}。\n`);
-      if (mem.contrib < entry.cost) return me.tell(`你的${fam?.name || family}師門貢獻只有 ${mem.contrib} 點，兌換${entry.label}需要 ${entry.cost} 點。多接師門任務、向本門出力吧。\n`);
-      if (!me.addSectContrib(family, -entry.cost)) return me.tell('兌換失敗：找不到你的師門紀錄。\n');
+      const n = entry.stack ? qty : 1;
+      const total = entry.cost * n;
+      if (mem.contrib < total) return me.tell(`你的${fam?.name || family}師門貢獻只有 ${mem.contrib} 點，兌換${entry.name}${n > 1 ? ` ×${n}` : ''}需要 ${total} 點。多接師門任務、向本門出力吧。\n`);
+      if (!me.addSectContrib(family, -total)) return me.tell('兌換失敗：找不到你的師門紀錄。\n');
       if (entry.key === 'title') {
         me.titles ||= [];
         me.titles.push(title);
         me.title = title;
-        me.tell(`{HIG}你以 ${entry.cost} 點師門貢獻換得${fam?.name || family}專屬稱號「${title}」。{NOR}\n`);
+        me.tell(`{HIG}你以 ${entry.cost} 點師門貢獻換得${fam?.name || family}專屬師門稱號「${title}」。{NOR}\n`);
+        me.tell(`{HIY}師門稱號特權已開啟：同門模擬玩家見你交手會自動結盟助陣；不必回師父面前即可直接兌換本門丹藥／秘笈，且一律八折；可兌換本門全部秘笈。（title 可切換顯示的稱號）{NOR}\n`);
+        w.d.channel?.news?.(`${me.name}獲${fam?.name || family}授予師門專屬稱號「${title}」！`, '{HIY}');
       } else {
         let got = null;
         if (entry.item && w.protos.has(entry.item)) {
-          got = w.clone(entry.item);
-          got.moveTo(me);
+          for (let i = 0; i < n; i++) {
+            got = w.clone(entry.item);
+            got.moveTo(me);
+          }
         }
-        me.tell(`{HIG}你以 ${entry.cost} 點師門貢獻兌換了${entry.name}，剩下的貢獻為 ${me.sectForFamily(family)?.contrib || 0} 點。{NOR}\n`);
+        me.tell(`{HIG}你以 ${total} 點師門貢獻兌換了${entry.name}${n > 1 ? ` ×${n}` : ''}，剩下的貢獻為 ${me.sectForFamily(family)?.contrib || 0} 點。{NOR}\n`);
         if (got) w.d.fanren?.hintItemAcquired?.(me, got);
       }
     },

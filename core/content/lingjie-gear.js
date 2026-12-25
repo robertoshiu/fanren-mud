@@ -1,5 +1,5 @@
 // 靈界分級裝備：依靈界八大境界帶（練氣、築基、結丹、元嬰、化神、煉虛、合體、大乘）
-// 產生法器（六類攻擊武功各一）、防具（法袍／玉冠／法靴）與飾品（玉帶）。
+// 產生法器（六類攻擊武功各一）、防具（法袍／玉冠／法靴／護手）與飾品（玉帶）。
 // 由 installLingjieLoot(world) 注入靈界可擊殺怪的 drops，讓打怪同樣會掉符合等級的裝備。
 // 刻意不沿用 level-loot.js（那套依賴人界 SECT_GEAR），純靈界單機版沒有那些人界裝備原型。
 
@@ -30,11 +30,12 @@ const WEAPON_TYPES = Object.freeze([
   { key: 'whip', label: '縛靈長鞭', unit: '條' },
   { key: 'staff', label: '鎮岳靈棍', unit: '根' },
 ]);
-// 防具與飾品（護甲值見 BAND_AC，順序：法袍、玉冠、法靴、玉帶）。
+// 防具與飾品（護甲值見 BAND_AC，順序：法袍、玉冠、法靴、護手、玉帶）。
 const ARMOR_TYPES = Object.freeze([
   { key: 'robe', label: '靈紋法袍', unit: '件', slot: 'body' },
   { key: 'crown', label: '聚靈玉冠', unit: '頂', slot: 'head' },
   { key: 'boots', label: '踏雲法靴', unit: '雙', slot: 'feet' },
+  { key: 'gauntlets', label: '靈紋護手', unit: '雙', slot: 'hands' },
   { key: 'belt', label: '納靈玉帶', unit: '條', slot: 'accessory' },
 ]);
 
@@ -47,8 +48,8 @@ const BAND_DAMAGE = Object.freeze({
   lianqi: 21, lianqi_zhuji: 46, jiedan: 87, yuanying: 138, huashen: 200, lianxu: 225, heti: 255, daxing: 290,
 });
 const BAND_AC = Object.freeze({
-  lianqi: [10, 9, 8, 11], lianqi_zhuji: [18, 16, 17, 20], jiedan: [28, 26, 27, 30], yuanying: [42, 40, 38, 44],
-  huashen: [58, 54, 52, 60], lianxu: [64, 60, 57, 66], heti: [71, 66, 63, 73], daxing: [78, 73, 70, 80],
+  lianqi: [10, 9, 8, 9, 11], lianqi_zhuji: [18, 16, 17, 17, 20], jiedan: [28, 26, 27, 27, 30], yuanying: [42, 40, 38, 40, 44],
+  huashen: [58, 54, 52, 55, 60], lianxu: [64, 60, 57, 61, 66], heti: [71, 66, 63, 67, 73], daxing: [78, 73, 70, 74, 80],
 });
 const BAND_REQ_REALM = Object.freeze({
   lianqi: 1, lianqi_zhuji: 2, jiedan: 3, yuanying: 4, huashen: 5, lianxu: 6, heti: 7, daxing: 8,

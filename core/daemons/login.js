@@ -380,8 +380,9 @@ export default {
         resonance: !!mod.resonance, resonanceBonus: Number(mod.resonanceBonus) || 1,
       };
     }
+    const activeTitle = p.title || '';
     p.session.data('vitals', {
-      name: p.name, hp: p.hp, maxHp: p.maxHp, jing: p.jing, maxJing: p.maxJing,
+      name: p.name, title: activeTitle, titles: Array.isArray(p.titles) ? p.titles.slice() : [], hp: p.hp, maxHp: p.maxHp, jing: p.jing, maxJing: p.maxJing,
       neili: p.neili, maxNeili: p.maxNeili, food: p.food, maxFood: p.maxFood, water: p.water, maxWater: p.maxWater,
       exp: p.exp, pot: p.pot, gold: p.gold, realm: fanrenStageOf(level), power: level,
       cultivation: w.pureLingjie ? Math.floor(p.cultivation || 0) : null,

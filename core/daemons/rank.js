@@ -1,6 +1,7 @@
 // RANK_D：依門派與境界給稱號；劍聖是全伺服器唯一的稱號。
 
 import { FAMILIES, NO_FAMILY_RANKS, REALMS, realmStageOfLevel } from '../realms.js';
+import { sectContribTitle } from '../content/sect-titles.js';
 
 export default {
   init(world) {
@@ -79,7 +80,8 @@ export default {
     if (owned.size) {
       const regional = this.titlesOfRegion(region);
       const familyNames = sects.map((s) => FAMILIES[s.family]?.name).filter(Boolean);
-      for (const t of owned) if (regional.has(t) || familyNames.some((n) => t.startsWith(n))) story++;
+      const contribTitles = new Set(sects.map((s) => sectContribTitle(s.family, FAMILIES[s.family]?.name)));
+      for (const t of owned) if (regional.has(t) || contribTitles.has(t) || familyNames.some((n) => t.startsWith(n))) story++;
     }
     return { sect: sects.length, story, total: sects.length + story };
   },
