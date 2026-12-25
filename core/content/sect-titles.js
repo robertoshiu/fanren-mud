@@ -135,6 +135,31 @@ export function sectContribTitle(family, fallbackName = null) {
   return `${fallbackName || family || '無門'}薪火傳人`;
 }
 
+// 舊版統一稱號「某某薪火傳人」→ 新版專屬稱號（舊存檔已兌換過的稱號自動換新；佩戴中的一併換掉）。
+// nameOf(familyId) 回傳門派顯示名。回傳換掉的數量。
+export function migrateLegacySectTitles(p, nameOf = () => null) {
+  if (!p || !Array.isArray(p.titles) || !p.titles.length) return 0;
+  const legacy = new Map();
+  for (const [family, title] of Object.entries(SECT_CONTRIB_TITLES)) {
+    const name = nameOf(family);
+    if (!name) continue;
+    legacy.set(`${name}薪火傳人`, title);
+    const bare = name.replace(/（[^）]*）/g, '');
+    if (bare !== name) legacy.set(`${bare}薪火傳人`, title);
+  }
+  let n = 0;
+  const out = [];
+  for (const t of p.titles) {
+    const next = legacy.get(t) || t;
+    if (next !== t) n++;
+    if (!out.includes(next)) out.push(next);
+  }
+  if (!n) return 0;
+  p.titles = out;
+  if (legacy.has(p.title)) p.title = legacy.get(p.title);
+  return n;
+}
+
 // 玩家是否持有某門派的師門稱號且仍是該派弟子（叛出師門即失去特權，稱號本身保留）。
 export function holdsSectTitle(p, family, fallbackName = null) {
   if (!p || !family) return false;

@@ -267,6 +267,30 @@
     return h('div', attrs, fill);
   }
 
+  // 狀態區名字下方列出全部稱號：佩戴中的排最前並高亮，點選即佩戴；再點一次佩戴中的則卸下。
+  let titleSig = '';
+  function renderTitleChips(d) {
+    const box = $('#who-titles');
+    if (!box) return;
+    const list = arr(d.titles);
+    const sig = `${d.title || ''}|${list.join('|')}`;
+    if (sig === titleSig) return;
+    titleSig = sig;
+    box.hidden = list.length === 0;
+    const ordered = d.title && list.includes(d.title) ? [d.title, ...list.filter((t) => t !== d.title)] : list;
+    box.replaceChildren(...ordered.map((t) => {
+      const worn = t === d.title;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `title-chip${worn ? ' worn' : ''}`;
+      b.textContent = t;
+      b.setAttribute('aria-pressed', String(worn));
+      b.title = worn ? `佩戴中：${t}（點一下卸下）` : `點一下佩戴「${t}」`;
+      b.addEventListener('click', () => send(worn ? 'title none' : `title ${t}`));
+      return b;
+    }));
+  }
+
   function onVitals(d) {
     const wasFighting = !!S.vitals?.fighting;
     const oldGold = S.vitals?.gold;
@@ -277,6 +301,7 @@
     const whoNameEl = $('#who-name');
     setText(whoNameEl, d.title ? `【${d.title}】${d.name || '—'}` : (d.name || '—'));
     if (whoNameEl) whoNameEl.title = arr(d.titles).length ? `已獲稱號：${arr(d.titles).join('、')}（點此開啟稱號匣）` : (d.title || '');
+    renderTitleChips(d);
     setText($('#lv'), String(d.power ?? '—'));
     setText($('#who-realm'), `${d.realm || ''}${d.fighting ? '・戰鬥中' : ''}`);
     setStat('hp', d.hp, d.maxHp);

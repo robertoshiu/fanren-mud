@@ -1,7 +1,8 @@
 // LOGIN_D：新角色初始化、進入遊戲、斷線、重連、離開、存檔、狀態列資料。
 
 import { swallow } from '../optional.js';
-import { REALMS } from '../realms.js';
+import { REALMS, FAMILIES } from '../realms.js';
+import { migrateLegacySectTitles } from '../content/sect-titles.js';
 import { fanrenStageOf } from '../fanren-realms.js';
 import { RENJIE_SKILL_MIGRATION } from '../content/renjie-arts.js';
 
@@ -172,6 +173,10 @@ export default {
     w.addPlayer(p);
     // 定點洞府是動態掛接的房間：先重建，存檔位置在洞府內時才找得到房間。
     w.d.cave?.onLogin?.(p);
+    // 舊版「某某薪火傳人」稱號換成新版專屬師門稱號。
+    if (migrateLegacySectTitles(p, (f) => FAMILIES[f]?.name)) {
+      p.tell?.(`{HIY}【稱號更新】你的舊版師門稱號已換成本門專屬稱號（${p.titles.join('、')}）；輸入 title 可切換佩戴。{NOR}\n`);
+    }
     let room = null;
     if (p.ghost) {
       const ghostRoom = w.room('ghost/entry');
