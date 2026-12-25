@@ -1,8 +1,8 @@
 // v135 身外化身指令（avatar）：
 // 1) avatar refine 曲魂：分魂煉化曲魂入化身名冊，解鎖 quhun-yinji 印記與 avatar capture 權限；
 // 2) avatar capture <掌門名>：自同房屍體煉化已擊殺的掌門／副手為身外化身；
-// 3) avatar deploy <1-3> <化身名>：共用三格部署槽，部署期間原駐地停刷；
-// 4) avatar recall <1-3> / avatar release <名>：解除部署即刻觸發原駐地回歸重生。
+// 3) avatar deploy <1-5> <化身名>：共用五格部署槽，部署期間原駐地停刷；
+// 4) avatar recall <1-5> / avatar release <名>：解除部署即刻觸發原駐地回歸重生。
 import { swallow } from '../optional.js';
 
 function ensureAvatarState(p) {
@@ -34,8 +34,8 @@ export default [
     name: 'avatar',
     aliases: ['化身', '身外化身'],
     free: true,
-    usage: 'avatar [status|refine 曲魂|capture <掌門名>|deploy <1-3> <名>|recall <1-3>|equip <槽|名> <裝備>|unequip <槽|名> <部位|all>|heal <槽|名|all>|release <名>]',
-    help: '身外化身系統：先達 L230+ 並習得《大衍決》或《玄陰經》（或持有《玄陰煉屍秘卷》／分魂玉簡）執行 avatar refine 曲魂；之後擊殺掌門可 avatar capture <名> 收服為身外化身，並共用三格部署槽。部署期間原駐地停刷、房間顯示【化身】<掌門名> 並可協戰／穿裝／回血，解除部署即刻歸位重生。',
+    usage: 'avatar [status|refine 曲魂|capture <掌門名>|deploy <1-5> <名>|recall <1-5>|equip <槽|名> <裝備>|unequip <槽|名> <部位|all>|heal <槽|名|all>|release <名>]',
+    help: '身外化身系統：先達 L230+ 並習得《大衍決》或《玄陰經》（或持有《玄陰煉屍秘卷》／分魂玉簡）執行 avatar refine 曲魂；之後擊殺掌門可 avatar capture <名> 收服為身外化身，並共用五格部署槽。部署期間原駐地停刷、房間顯示【化身】<掌門名> 並可協戰／穿裝／回血，解除部署即刻歸位重生。',
     fn(me, arg, w) {
       const f = ensureAvatarState(me);
       const raw = String(arg || '').trim();
@@ -48,11 +48,11 @@ export default [
         const lines = [
           `{HIM}══════ 身外化身名冊（${f.avatarUnlocked ? '已開啟掌門煉化權限' : '未開啟：請先 avatar refine 曲魂'}）══════{NOR}`,
           `  已煉化化身（${list.length}）：${list.map((a) => `【化身】${a.name}(L${Math.max(a.baseLevel || 1, w.d?.fanren?.levelOf?.(me) || 1)} HP ${a.hp}/${a.maxHp})`).join('、') || '（空）'}`,
-          `  三格部署槽：${[0, 1, 2].map((i) => {
+          `  五格部署槽（每回合隨機 3 槽出擊）：${[0, 1, 2, 3, 4].map((i) => {
             const s = f.slots[i];
             return `[${i + 1}] ${s ? (s.kind === 'avatar' ? `【化身】${s.name}(HP ${s.hp}/${s.maxHp})` : s.name || s.unit) : '空'}`;
           }).join(' ｜ ')}`,
-          '  指令：avatar refine 曲魂｜avatar capture <掌門名>｜avatar deploy <1-3> <名>｜avatar recall <1-3>｜avatar equip/unequip/heal｜avatar release <名>',
+          '  指令：avatar refine 曲魂｜avatar capture <掌門名>｜avatar deploy <1-5> <名>｜avatar recall <1-5>｜avatar equip/unequip/heal｜avatar release <名>',
         ];
         return me.tell(lines.join('\n') + '\n');
       }
@@ -148,8 +148,8 @@ export default [
       if (/^(deploy|部署|出戰)$/i.test(head)) {
         const slotIdx = Number(parts[1]) - 1;
         const nameRef = parts.slice(2).join(' ').trim();
-        if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 2 || !nameRef) {
-          return me.tell('用法：avatar deploy <1-3> <化身名>\n');
+        if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 4 || !nameRef) {
+          return me.tell('用法：avatar deploy <1-5> <化身名>\n');
         }
         const av = findAvatarByRef(f, nameRef);
         if (!av) return me.tell(`化身名冊中找不到「${nameRef}」。\n`);
@@ -192,7 +192,7 @@ export default [
 
       if (/^(recall|收回|解除)$/i.test(head)) {
         const slotIdx = Number(parts[1]) - 1;
-        if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 2) return me.tell('用法：avatar recall <1-3>\n');
+        if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 4) return me.tell('用法：avatar recall <1-5>\n');
         const slot = f.slots[slotIdx];
         if (!slot) return me.tell(`第 ${slotIdx + 1} 槽目前為空。\n`);
         if (slot.kind === 'avatar' && slot.protoId) {
@@ -214,7 +214,7 @@ export default [
         const av = findAvatarByRef(f, rest);
         if (!av) return me.tell(`化身名冊中找不到「${rest}」。\n`);
         const returned = [];
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < f.slots.length; i++) {
           if (f.slots[i]?.kind === 'avatar' && f.slots[i].protoId === av.protoId) {
             if (w.d?.fanren?._returnSlotEquip) returned.push(...w.d.fanren._returnSlotEquip(me, f.slots[i]));
             f.slots[i] = null;
@@ -234,7 +234,7 @@ export default [
         return me.tell(`{CYN}已釋放身外化身【${av.name}】${returned.length ? `（退回裝備：${returned.join('、')}）` : ''}，原駐地重生鎖定已解除。{NOR}\n`);
       }
 
-      return me.tell('用法：avatar [status|refine 曲魂|capture <掌門名>|deploy <1-3> <名>|recall <1-3>|equip <槽|名> <裝備>|unequip <槽|名> <部位|all>|heal <槽|名|all>|release <名>]\n');
+      return me.tell('用法：avatar [status|refine 曲魂|capture <掌門名>|deploy <1-5> <名>|recall <1-5>|equip <槽|名> <裝備>|unequip <槽|名> <部位|all>|heal <槽|名|all>|release <名>]\n');
     },
   },
 ];

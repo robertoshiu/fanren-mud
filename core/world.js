@@ -30,6 +30,7 @@ export class World {
     this.zones = new Map();
     this.rooms = new Map();
     this.pocketRooms = new Map();
+    this.caveRooms = new Map(); // 動態掛接的洞府房間（玩家定點洞府、原著人物洞府）
     this.roomAliases = new Map();
     this.livings = new Set();
     this.players = new Map();
@@ -134,7 +135,7 @@ export class World {
     const problems = [];
     const pure = this.pureLingjie === true;
     for (const room of this.rooms.values()) {
-      for (const [dir, to] of Object.entries(room.exits)) if (!this.rooms.has(to)) problems.push(`${room.id} 出口 ${dir} → ${to} 不存在`);
+      for (const [dir, to] of Object.entries(room.exits)) if (!this.rooms.has(to) && !this.caveRooms.has(to)) problems.push(`${room.id} 出口 ${dir} → ${to} 不存在`);
       for (const s of room.spawns) if (!this.protos.has(s.id)) problems.push(`${room.id} spawn ${s.id} 不存在`);
     }
     const skills = this.content.skills || {};
@@ -275,7 +276,7 @@ export class World {
   }
 
   room(id) {
-    return this.rooms.get(id) || this.rooms.get(this.roomAliases.get(id)) || this.pocketRooms?.get(id) || null;
+    return this.rooms.get(id) || this.rooms.get(this.roomAliases.get(id)) || this.pocketRooms?.get(id) || this.caveRooms?.get(id) || null;
   }
 
   // 移除一個活物（死亡、下線）
@@ -369,6 +370,7 @@ export class World {
   minute() {
     this.safe(() => this.d.life.minute());
     this.safe(() => this.d.nature.minute());
+    this.safe(() => this.d.cave?.minute?.());
     if (this.zones.has('sim')) this.safe(() => this.d.sim?.minute());
     const m = this.pulses / PULSES_PER_MIN;
     if (m % this.config.autosaveMin === 0) this.safe(() => this.saveAll());
@@ -434,6 +436,7 @@ export class World {
         if (!this.protos.has(s.id)) continue;
         if (s.kind === 'npc') {
           if (this.isAvatarDeployed(s.id)) continue;
+          if (this.d?.cave?.isCanonInCave?.(s.id)) continue; // 原著人物正坐鎮專屬洞府：常駐點不重生
           let n = 0;
           for (const l of this.livings) if (l.protoId === s.id && l.home === room.id && l.env) n++;
           const max = s.max + this.extraSpawn(s.id, zone);

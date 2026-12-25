@@ -81,6 +81,8 @@ function planeOfPlayerIn(p, world = null) {
   try { zone = p?.room?.()?.zone || ''; } catch (err) { swallow('ui.planeOfPlayerIn', err); zone = ''; }
   // v141 身處隨身空間時，以進入前的外部房間判定位面。
   if (zone === POCKET_ZONE_ID) zone = String(p?.pocket?.returnRoom || '').split('/')[0];
+  // 定點洞府／原著洞府：以掛接的野外格判定位面。
+  if (zone === 'w-cave-abode' || zone === 'w-canon-caves' || zone === 'w-ruin-caves') zone = p?.room?.()?.anchorZone || zone;
   const zp = planeOfZone(zone);
   if (zp) return zp;
   const lo = p?.fanren?.lingjie?.origin;
@@ -1338,6 +1340,7 @@ export default {
     if (panel === 'wuchang') return this.wuchang(p);
     if (panel === 'shop') return this.shop(p);
     if (panel === 'map') return this.map(p);
+    if (panel === 'cave' && this.world.d.cave) return this.world.d.cave.snapshot(p);
     return this.world.extraPanels?.[panel]?.(p) ?? null; // 擴充模組的面板
   },
 

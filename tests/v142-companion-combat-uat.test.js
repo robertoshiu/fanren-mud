@@ -69,7 +69,7 @@ test('UAT-1：曲魂（1槽）＋天都屍／蟹道人（2槽）＋五子同心�
   assert.ok(dmgTaken <= 700, `主角承傷應因曲魂擋傷降低（實傷 ${dmgTaken}）`);
 });
 
-test('UAT-2：隨行 3 位道侶每回合輪替出手最多 1 次，後備與放飛道侶不出手', async () => {
+test('UAT-2：隨行 5 位道侶每回合隨機出手最多 2 次，後備與放飛道侶不出手', async () => {
   const w = makeWorld({ pureLingjie: true });
   const c = await newChar(w, 'uattwo', '協戰二號', '20 20 20 20', '3');
   const p = c.player;
@@ -79,8 +79,10 @@ test('UAT-2：隨行 3 位道侶每回合輪替出手最多 1 次，後備與放
   await befriend(w, c, '南宮婉');
   await befriend(w, c, '紫靈');
   await befriend(w, c, '銀月');
-  await befriend(w, c, '梅凝');   // 第 4 位進後備欄
-  await befriend(w, c, '陳巧倩'); // 第 5 位進後備欄
+  await befriend(w, c, '冰鳳');
+  await befriend(w, c, '凌玉靈'); // 5 位隨行
+  await befriend(w, c, '梅凝');   // 第 6 位進後備欄
+  await befriend(w, c, '陳巧倩'); // 第 7 位進後備欄
   const relRes = await c.cmd('partner release 陳巧倩 station here');
   assert.match(relRes, /放飛駐守/);
 
@@ -93,14 +95,14 @@ test('UAT-2：隨行 3 位道侶每回合輪替出手最多 1 次，後備與放
     w.d.combat.deployedEntityRound(p);
     const out = c.text();
     const lines = out.split('\n').filter((l) => l.includes('【道侶協戰】'));
-    assert.ok(lines.length <= 1, `第 ${i + 1} 回合不得洗版（實際出手 ${lines.length} 次）`);
+    assert.ok(lines.length <= 2, `第 ${i + 1} 回合最多 2 位出手（實際出手 ${lines.length} 次）`);
     assert.equal(out.includes('梅凝'), false, '後備道侶梅凝不得出手');
     assert.equal(out.includes('陳巧倩'), false, '放飛道侶陳巧倩不得出手');
-    if (lines.length === 1) hitters.push(lines[0]);
+    hitters.push(...lines);
   }
   assert.ok(hitters.length >= 3, `12 回合內應多次觸發道侶協戰（實際 ${hitters.length} 次）`);
-  const seenNames = new Set(['南宮婉', '紫靈', '銀月'].filter((n) => hitters.some((h) => h.includes(n))));
-  assert.equal(seenNames.size, 3, `三位隨行道侶應輪番出手（實際登場：${[...seenNames].join('、')}）`);
+  const seenNames = new Set(['南宮婉', '紫靈', '銀月', '冰鳳', '凌玉靈'].filter((n) => hitters.some((h) => h.includes(n))));
+  assert.ok(seenNames.size >= 3, `5 位隨行道侶應隨機輪番出手（實際登場：${[...seenNames].join('、')}）`);
 
   // 修成《引龍訣》後每回合 100% 必有道侶出手
   p.partner.yinlongLearned = true;

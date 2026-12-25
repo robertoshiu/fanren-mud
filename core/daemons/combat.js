@@ -197,6 +197,9 @@ export function hybridDamageReduction(t) {
   return Math.max(0, Math.min(0.9, r));
 }
 
+// 化身／傀儡 5 槽中每回合隨機出擊的槽數。
+export const DEPLOY_ACTIVE_PER_ROUND = 3;
+
 export default {
   LEVEL_DIFF_CLAMP,
   MAX_HIT_DAMAGE,
@@ -649,7 +652,7 @@ export default {
     }
   },
 
-  // 部署實體與隨行道侶自動出擊：第 1、2、3 槽（五子同心魔／掌門身外化身／曲魂／其餘傀儡）每回合隨機順序出擊，之後為隨行雙修道侶。
+  // 部署實體與隨行道侶自動出擊：第 1–5 槽（五子同心魔／掌門身外化身／曲魂／其餘傀儡）每回合隨機取 3 槽出擊，之後為隨行雙修道侶（5 槽隨機 2 位）。
   // 傀儡／化身／曲魂於攻伐模式全力出擊；替劫模式降為七成威力，並在 receiveDamage 中替主人代承部分傷害。
   deployedEntityRound(a) {
     if (!a?.targets?.length) return false;
@@ -708,11 +711,12 @@ export default {
         }
       });
     }
+    // 5 槽隨機洗牌，每回合隨機取最多 3 槽出擊（DEPLOY_ACTIVE_PER_ROUND）
     for (let i = slotActions.length - 1; i > 0; i--) {
       const j = this.world?.rng?.int ? this.world.rng.int(i + 1) : Math.floor(Math.random() * (i + 1));
       [slotActions[i], slotActions[j]] = [slotActions[j], slotActions[i]];
     }
-    for (const act of slotActions) {
+    for (const act of slotActions.slice(0, DEPLOY_ACTIVE_PER_ROUND)) {
       if (t.dead || !t.env) break;
       act();
     }
@@ -1678,6 +1682,8 @@ export default {
     // 掉落的兵器護具依怪物階級擲品質：精良 1 個詞綴、稀有 2 個、傳說 3 個（召喚物不掉好東西）
     if (w.d.items && !t.summoned) for (const it of c.inv) if (w.d.items.isGear(it) && it.quality === 'common') w.d.items.applyQuality(it, w.d.items.rollQuality(rank));
     if (w.state.comet?.active && w.protos.has('common/comet-crystal') && w.rng.chance(0.15)) w.clone('common/comet-crystal').moveTo(c);
+    // 洞府內伏誅的侵入者：屍身物品與靈石收歸洞府倉庫；洞府護衛陣亡則排定重新凝聚。
+    w.d.cave?.onCorpseCreated?.(t, c, t.room());
     w.callOut(() => {
       if (!c.env) return;
       c.env.broadcast?.(`${c.name}化成了一堆塵土，隨風散去。\n`);
