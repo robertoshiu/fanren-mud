@@ -115,6 +115,7 @@
     }
     if (box.children.length === 1) box.append(el('p', '', '找不到可用的備份；可下載原始資料，或從先前匯出的檔案「匯入存檔」。'));
     box.hidden = false;
+    box.scrollIntoView({ block: 'nearest' });
   }
 
   function loadSave(id) {
@@ -210,6 +211,7 @@
   }
 
   function roomLabel(id) {
+    if (String(id).startsWith('w-cave-abode/')) return '自己的洞府';
     if (!id) return '未知之地';
     try {
       if (api && typeof api.roomName === 'function') {
@@ -425,7 +427,7 @@
     if (els.idInput) els.idInput.value = id;
     if (!ID_RE.test(id)) {
       markInvalid(els.idInput, true);
-      setStatus('請先在帳號列填入道號：3–12 位小寫英文字母（例：hanli）。', 'error');
+      setStatus('請先填入英文道號：3–12 位小寫英文字母（例：hanli）。', 'error');
       if (els.idInput) els.idInput.focus();
       return;
     }
@@ -446,7 +448,7 @@
     if (els.nameInput) els.nameInput.value = name;
     if (!NAME_RE.test(name)) {
       markInvalid(els.nameInput, true);
-      setStatus('請在下方身分玉牌填入中文道號：2–6 個漢字。', 'error');
+      setStatus('請在身分玉牌填入中文道號：2–6 個漢字。', 'error');
       if (els.nameInput) els.nameInput.focus();
       return;
     }
@@ -611,6 +613,23 @@
     }
     if (els.registerBtn) els.registerBtn.addEventListener('click', startCreate);
     if (els.guestBtn) els.guestBtn.addEventListener('click', playAsGuest);
+    document.getElementById('hero-start')?.addEventListener('click', () => {
+      reveal(els.cardsWrap);
+      els.cards.find((c) => c.dataset.realm === activeRealm)?.querySelector('.realm-pick')?.focus({ preventScroll: true });
+    });
+    document.getElementById('hero-account')?.addEventListener('click', () => { reveal(els.form); els.idInput?.focus({ preventScroll: true }); });
+    // 往下捲時把開場畫壓暗，表單才好讀
+    const scroller = document.getElementById('stage-scroll');
+    const dim = () => stage.style.setProperty('--sunk', Math.min(1, scroller.scrollTop / Math.max(1, scroller.clientHeight * 0.6)).toFixed(3));
+    scroller?.addEventListener('scroll', dim, { passive: true });
+  }
+
+  // 平順捲到指定區塊（系統要求減少動態時直接跳到）
+  function reveal(node) {
+    const box = document.getElementById('stage-scroll');
+    if (!node || !box) return;
+    const top = node.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - (node === els.cardsWrap ? 64 : 24);
+    box.scrollTo({ top, behavior: reduceMQ?.matches ? 'auto' : 'smooth' });
   }
 
   function bindCards() {
@@ -620,6 +639,7 @@
       if (!card) return;
       if (e.target.closest('.opt, .realm-root')) return;
       selectRealm(card.dataset.realm);
+      if (e.target.closest('.realm-more')) return; // 展開細節時焦點留在原處
       const pick = $('.realm-pick', card);
       if (pick && document.activeElement !== pick) pick.focus({ preventScroll: true });
     });
@@ -1682,12 +1702,13 @@
     paintGift(false);
     sky.resize();
     sky.start();
+    window.FANREN_LOGIN = { sky, stage }; // 圖形版用自己的開場畫取代這塊畫布
     requestAnimationFrame(() => {
       try {
         const first = els.banner && !els.banner.hidden && els.continueList
           ? els.continueList.querySelector('.continue-go')
           : null;
-        const target = first || els.idInput;
+        const target = first || document.getElementById('hero-start');
         if (target) target.focus({ preventScroll: true });
       } catch { /* 舊瀏覽器不支援 preventScroll */ }
     });
