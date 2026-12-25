@@ -592,19 +592,57 @@ function defaultLevelForZone(zoneId) {
   return 4350;
 }
 
-function buildGearRef(plane, lvl) {
+const V134_SECOND_SLOTS = Object.freeze(['head', 'feet', 'hands', 'accessory']);
+const V134_LJ_SECOND_SLOTS = Object.freeze(['crown', 'boots', 'gauntlets', 'belt']);
+
+function buildGearRef(plane, lvl, slotIdx = 0) {
+  const idx = Math.max(0, Math.round(Number(slotIdx) || 0)) % 4;
   if (plane === 'renjie') {
-    if (lvl <= 19) return ['w-mortal-gear/mortal-t0-sword', 'w-mortal-gear/mortal-t0-body'];
+    if (lvl <= 19) {
+      return [
+        'w-mortal-gear/mortal-t0-sword',
+        'w-mortal-gear/mortal-t0-body',
+        `w-mortal-gear/mortal-t0-${V134_SECOND_SLOTS[idx]}`,
+        'w-mortal-gear/mortal-t0-hands',
+        'w-mortal-gear/mortal-t0-accessory',
+      ];
+    }
     const t = lvl < 230 ? 'rj-t1' : lvl < 459 ? 'rj-t2' : lvl < 666 ? 'rj-t3' : lvl < 860 ? 'rj-t4' : 'rj-t5';
-    return [`renjie/sj-${t}-sword`, `renjie/sj-${t}-body`];
+    return [
+      `renjie/sj-${t}-sword`,
+      `renjie/sj-${t}-body`,
+      `renjie/sj-${t}-${V134_SECOND_SLOTS[idx]}`,
+      `renjie/sj-${t}-hands`,
+      `renjie/sj-${t}-accessory`,
+    ];
   }
   if (plane === 'lingjie') {
-    if (lvl <= 50) return ['w-mortal-gear/mortal-t0-sword', 'w-mortal-gear/mortal-t0-body'];
+    if (lvl <= 50) {
+      return [
+        'w-mortal-gear/mortal-t0-sword',
+        'w-mortal-gear/mortal-t0-body',
+        `w-mortal-gear/mortal-t0-${V134_SECOND_SLOTS[idx]}`,
+        'w-mortal-gear/mortal-t0-hands',
+        'w-mortal-gear/mortal-t0-accessory',
+      ];
+    }
     const b = lvl < 230 ? 'lianqi' : lvl < 459 ? 'lianqi_zhuji' : lvl < 666 ? 'jiedan' : lvl < 987 ? 'yuanying' : lvl < 1111 ? 'huashen' : lvl < 1369 ? 'lianxu' : lvl < 1688 ? 'heti' : 'daxing';
-    return [`w-lingjie-gear/lj-gear-${b}-sword`, `w-lingjie-gear/lj-gear-${b}-robe`];
+    return [
+      `w-lingjie-gear/lj-gear-${b}-sword`,
+      `w-lingjie-gear/lj-gear-${b}-robe`,
+      `w-lingjie-gear/lj-gear-${b}-${V134_LJ_SECOND_SLOTS[idx]}`,
+      `w-lingjie-gear/lj-gear-${b}-gauntlets`,
+      `w-lingjie-gear/lj-gear-${b}-belt`,
+    ];
   }
   const x = lvl < 2500 ? 'x1' : lvl < 3000 ? 'x2' : lvl < 3500 ? 'x3' : lvl < 4000 ? 'x4' : 'x5';
-  return [`xian/sj-${x}-sword`, `xian/sj-${x}-body`];
+  return [
+    `xian/sj-${x}-sword`,
+    `xian/sj-${x}-body`,
+    `xian/sj-${x}-${V134_SECOND_SLOTS[idx]}`,
+    `xian/sj-${x}-hands`,
+    `xian/sj-${x}-accessory`,
+  ];
 }
 
 export function applySanjieV134(w) {
@@ -754,6 +792,7 @@ export function applySanjieV134(w) {
     }
     return `遊方散修${nameSeq++}`;
   };
+  let v134SimIdx = 0;
   for (const z of w.zones.values()) {
     if (!String(z.id).startsWith('w-renjie-') && !String(z.id).startsWith('w-lingjie-') && !String(z.id).startsWith('w-xianjie-')) continue;
     const plane = String(z.id).startsWith('w-renjie-') ? 'renjie' : String(z.id).startsWith('w-lingjie-') ? 'lingjie' : 'xianjie';
@@ -769,10 +808,19 @@ export function applySanjieV134(w) {
       const lv = Math.max(10, baseLv + (i - 1) * (plane === 'xianjie' ? 40 : 18));
       const nm = pickUniqueSimName();
       const simId = `sim/v134-${z.id}-${i + 1}`;
-      const [wpId, arId] = buildGearRef(plane, lv);
+      const [wpId, arId, secondArId, handsId, accId] = buildGearRef(plane, lv, v134SimIdx++);
+      const wear = [arId, secondArId].filter((id) => id && w.protos.has(id));
       const drops = [];
-      if (w.protos.has(wpId)) drops.push({ item: wpId, chance: 0.9 });
-      if (w.protos.has(arId)) drops.push({ item: arId, chance: 0.85 });
+      const seenDrop = new Set();
+      const pushDrop = (id, ch) => {
+        if (!id || seenDrop.has(id) || !w.protos.has(id)) return;
+        seenDrop.add(id);
+        drops.push({ item: id, chance: ch });
+      };
+      pushDrop(wpId, 0.9);
+      for (const wid of wear) pushDrop(wid, 0.85);
+      pushDrop(handsId, 0.5);
+      pushDrop(accId, 0.5);
       const proto = {
         id: simId,
         zone: z.id,
@@ -787,7 +835,7 @@ export function applySanjieV134(w) {
         skills: { sword: lv, force: lv, dodge: Math.max(10, Math.round(lv * 0.9)), parry: Math.max(10, Math.round(lv * 0.9)) },
         enable: { sword: 'sword', force: 'force', parry: 'sword' },
         weapon: w.protos.has(wpId) ? wpId : undefined,
-        wear: w.protos.has(arId) ? [arId] : [],
+        wear,
         drops,
         attackMsgs: [
           `$N拔劍一振，劍光化作匹練直刺$n的$l！`,

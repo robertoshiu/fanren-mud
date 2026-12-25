@@ -359,14 +359,34 @@ export function tierForLevel(plane, level) {
 // 第二件防具四槽輪替（舊版寫死 L%2 頭／腳，護手與飾品永遠配不到一般戰鬥怪）。
 const SECOND_ARMOR_SLOTS = Object.freeze(['head', 'feet', 'hands', 'accessory']);
 const SECOND_LINGJIE_ARMORS = Object.freeze(['crown', 'boots', 'gauntlets', 'belt']);
+
+export function slotArmorIdsFor(plane, level, opts = {}) {
+  const L = Math.max(1, Math.round(Number(level) || 1));
+  if (plane === 'lingjie') {
+    if (L <= 50 && opts.allowMortalT0) {
+      return {
+        hands: `${MORTAL_T0_ZONE}/mortal-t0-hands`,
+        accessory: `${MORTAL_T0_ZONE}/mortal-t0-accessory`,
+      };
+    }
+    const band = lingjieGearBand(L);
+    const base = `w-lingjie-gear/lj-gear-${band.key}`;
+    return { hands: `${base}-gauntlets`, accessory: `${base}-belt` };
+  }
+  const tier = tierForLevel(plane, L);
+  if (!tier) return { hands: null, accessory: null };
+  return { hands: tier.armors.hands || null, accessory: tier.armors.accessory || null };
+}
+
 export function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
   const L = Math.max(1, Math.round(Number(level) || 1));
+  const slotIdx = Math.max(0, Math.round(Number(opts.slotIndex ?? L) || 0));
   const skill = gearWeaponSkill(weaponSkill);
   if (plane === 'lingjie') {
     if (L <= 50 && opts.allowMortalT0) {
       const weapon = `${MORTAL_T0_ZONE}/mortal-t0-${skill}`;
       const body = `${MORTAL_T0_ZONE}/mortal-t0-body`;
-      const second = `${MORTAL_T0_ZONE}/mortal-t0-${SECOND_ARMOR_SLOTS[L % 4]}`;
+      const second = `${MORTAL_T0_ZONE}/mortal-t0-${SECOND_ARMOR_SLOTS[slotIdx % 4]}`;
       const armors = [body, second];
       const wdef = MORTAL_T0_GEAR[weapon] || null;
       return Object.freeze({
@@ -383,7 +403,7 @@ export function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
     const base = `w-lingjie-gear/lj-gear-${band.key}`;
     const weapon = `${base}-${skill}`;
     const body = `${base}-robe`;
-    const second = `${base}-${SECOND_LINGJIE_ARMORS[L % 4]}`;
+    const second = `${base}-${SECOND_LINGJIE_ARMORS[slotIdx % 4]}`;
     const armors = [body, second];
     const wdef = LINGJIE_GEAR[`lj-gear-${band.key}-${skill}`];
     return Object.freeze({
@@ -400,7 +420,7 @@ export function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
   if (!tier) return null;
   const weapon = tier.weapons[skill] || tier.weapons.sword;
   const body = tier.armors.body;
-  const second = tier.armors[SECOND_ARMOR_SLOTS[L % 4]] || tier.armors.head;
+  const second = tier.armors[SECOND_ARMOR_SLOTS[slotIdx % 4]] || tier.armors.head;
   const armors = [body, second];
   return Object.freeze({
     plane, level: L, skill, tierKey: tier.key, tierMin: tier.min, tierMax: tier.max,
@@ -647,7 +667,7 @@ export function ensureTieredGear(world) {
       });
     }
     const skill = primarySkillOf(w, p);
-    const gear = pickGearFor(plane, level, skill, { allowMortalT0: true });
+    const gear = pickGearFor(plane, level, skill, { allowMortalT0: true, slotIndex: idx });
     if (!gear) continue;
     const chance = gearDropChance(p);
     const wear = Array.isArray(p.wear) ? p.wear : [];
@@ -690,6 +710,11 @@ export function ensureTieredGear(world) {
         const aid = w.resolveId(p.zone || 'common', ref);
         if (addDrop(w, p, aid, chance)) s.drops++;
       }
+      // 確保三界／靈界所有戰鬥怪皆有同階護手（hands）與飾品（accessory）掉落來源，不受等級奇偶／4 的倍數影響。
+      const { hands, accessory } = slotArmorIdsFor(plane, level, { allowMortalT0: true });
+      const extraChance = chance >= 0.65 ? chance : Math.round(chance * 0.8 * 100) / 100;
+      if (hands && addDrop(w, p, hands, extraChance)) s.drops++;
+      if (accessory && addDrop(w, p, accessory, extraChance)) s.drops++;
       // 若此 NPC 仍無任何非 common 裝備在 weapon/wear/drops（保險），補一件同階防具 drop。
       const hasGear = (() => {
         if (p.weapon && !isCommonRef(p.weapon) && w.protos.has(w.resolveId(p.zone || 'common', p.weapon))) {

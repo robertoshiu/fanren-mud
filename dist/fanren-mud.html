@@ -26724,14 +26724,34 @@ function tierForLevel(plane, level) {
 // 第二件防具四槽輪替（舊版寫死 L%2 頭／腳，護手與飾品永遠配不到一般戰鬥怪）。
 const SECOND_ARMOR_SLOTS = Object.freeze(['head', 'feet', 'hands', 'accessory']);
 const SECOND_LINGJIE_ARMORS = Object.freeze(['crown', 'boots', 'gauntlets', 'belt']);
+
+function slotArmorIdsFor(plane, level, opts = {}) {
+  const L = Math.max(1, Math.round(Number(level) || 1));
+  if (plane === 'lingjie') {
+    if (L <= 50 && opts.allowMortalT0) {
+      return {
+        hands: `${MORTAL_T0_ZONE}/mortal-t0-hands`,
+        accessory: `${MORTAL_T0_ZONE}/mortal-t0-accessory`,
+      };
+    }
+    const band = lingjieGearBand(L);
+    const base = `w-lingjie-gear/lj-gear-${band.key}`;
+    return { hands: `${base}-gauntlets`, accessory: `${base}-belt` };
+  }
+  const tier = tierForLevel(plane, L);
+  if (!tier) return { hands: null, accessory: null };
+  return { hands: tier.armors.hands || null, accessory: tier.armors.accessory || null };
+}
+
 function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
   const L = Math.max(1, Math.round(Number(level) || 1));
+  const slotIdx = Math.max(0, Math.round(Number(opts.slotIndex ?? L) || 0));
   const skill = gearWeaponSkill(weaponSkill);
   if (plane === 'lingjie') {
     if (L <= 50 && opts.allowMortalT0) {
       const weapon = `${MORTAL_T0_ZONE}/mortal-t0-${skill}`;
       const body = `${MORTAL_T0_ZONE}/mortal-t0-body`;
-      const second = `${MORTAL_T0_ZONE}/mortal-t0-${SECOND_ARMOR_SLOTS[L % 4]}`;
+      const second = `${MORTAL_T0_ZONE}/mortal-t0-${SECOND_ARMOR_SLOTS[slotIdx % 4]}`;
       const armors = [body, second];
       const wdef = MORTAL_T0_GEAR[weapon] || null;
       return Object.freeze({
@@ -26748,7 +26768,7 @@ function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
     const base = `w-lingjie-gear/lj-gear-${band.key}`;
     const weapon = `${base}-${skill}`;
     const body = `${base}-robe`;
-    const second = `${base}-${SECOND_LINGJIE_ARMORS[L % 4]}`;
+    const second = `${base}-${SECOND_LINGJIE_ARMORS[slotIdx % 4]}`;
     const armors = [body, second];
     const wdef = LINGJIE_GEAR[`lj-gear-${band.key}-${skill}`];
     return Object.freeze({
@@ -26765,7 +26785,7 @@ function pickGearFor(plane, level, weaponSkill = 'sword', opts = {}) {
   if (!tier) return null;
   const weapon = tier.weapons[skill] || tier.weapons.sword;
   const body = tier.armors.body;
-  const second = tier.armors[SECOND_ARMOR_SLOTS[L % 4]] || tier.armors.head;
+  const second = tier.armors[SECOND_ARMOR_SLOTS[slotIdx % 4]] || tier.armors.head;
   const armors = [body, second];
   return Object.freeze({
     plane, level: L, skill, tierKey: tier.key, tierMin: tier.min, tierMax: tier.max,
@@ -27012,7 +27032,7 @@ function ensureTieredGear(world) {
       });
     }
     const skill = primarySkillOf(w, p);
-    const gear = pickGearFor(plane, level, skill, { allowMortalT0: true });
+    const gear = pickGearFor(plane, level, skill, { allowMortalT0: true, slotIndex: idx });
     if (!gear) continue;
     const chance = gearDropChance(p);
     const wear = Array.isArray(p.wear) ? p.wear : [];
@@ -27055,6 +27075,11 @@ function ensureTieredGear(world) {
         const aid = w.resolveId(p.zone || 'common', ref);
         if (addDrop(w, p, aid, chance)) s.drops++;
       }
+      // 確保三界／靈界所有戰鬥怪皆有同階護手（hands）與飾品（accessory）掉落來源，不受等級奇偶／4 的倍數影響。
+      const { hands, accessory } = slotArmorIdsFor(plane, level, { allowMortalT0: true });
+      const extraChance = chance >= 0.65 ? chance : Math.round(chance * 0.8 * 100) / 100;
+      if (hands && addDrop(w, p, hands, extraChance)) s.drops++;
+      if (accessory && addDrop(w, p, accessory, extraChance)) s.drops++;
       // 若此 NPC 仍無任何非 common 裝備在 weapon/wear/drops（保險），補一件同階防具 drop。
       const hasGear = (() => {
         if (p.weapon && !isCommonRef(p.weapon) && w.protos.has(w.resolveId(p.zone || 'common', p.weapon))) {
@@ -27177,6 +27202,7 @@ Object.defineProperty(__exports, "SANJIE_GEAR_TIERS_BY_PLANE", { enumerable: tru
 Object.defineProperty(__exports, "SANJIE_TIER_COUNT", { enumerable: true, get: () => SANJIE_TIER_COUNT });
 Object.defineProperty(__exports, "gearWeaponSkill", { enumerable: true, get: () => gearWeaponSkill });
 Object.defineProperty(__exports, "tierForLevel", { enumerable: true, get: () => tierForLevel });
+Object.defineProperty(__exports, "slotArmorIdsFor", { enumerable: true, get: () => slotArmorIdsFor });
 Object.defineProperty(__exports, "pickGearFor", { enumerable: true, get: () => pickGearFor });
 Object.defineProperty(__exports, "SANJIE_PLANE_PILLS", { enumerable: true, get: () => SANJIE_PLANE_PILLS });
 Object.defineProperty(__exports, "SANJIE_RANDOM_PILLS", { enumerable: true, get: () => SANJIE_RANDOM_PILLS });
@@ -27276,7 +27302,7 @@ const LINGJIE_GEAR = Object.freeze((() => {
 const LINGJIE_GEAR_CHANCE = 0.45; // 一般怪 45%（非首領在 combat.js 再乘 1.5）
 const LINGJIE_BOSS_GEAR_CHANCE = 0.95; // 菁英／首領 95%
 
-const isBossProto = (p) => (p.flags || []).some((f) => f === 'boss' || f === 'leader' || f === 'elite');
+const isBossProto = (p) => p.rank === 'boss' || p.rank === 'elite' || (p.flags || []).some((f) => f === 'boss' || f === 'leader' || f === 'elite');
 
 // 靈界分級掉落注入（shared 與純靈界單機版共用）：
 // 1) 先把 LINGJIE_GEAR 的裝備原型放進 world.protos；
@@ -42532,6 +42558,7 @@ const V141_RACKS = Object.freeze({
   // 人界
   'w-renjie-jingzhou/jiayuan-smith': MORTAL,
   'w-renjie-jingzhou/tainan-armorer': rj(1),
+  'w-renjie-yueguo/yueguo-market-steward': rj(1, 2),
   'w-renjie-yueguo/qipai-armorer': rj(1, 2),
   'w-renjie-tiannan/yunmeng-market-steward': rj(2, 3),
   'w-renjie-zhengdao/tiannan-market-steward': rj(2, 3),
@@ -42564,24 +42591,39 @@ const V141_RACKS = Object.freeze({
   'w-lingjie-guanghan/guanghan-relic-peddler': lj('daxing'),
   // 仙界
   'w-xianjie-linghuan/guyun-market-steward': xian(1),
+  'w-xianjie-linghuan/v126-fushan-west-street': xian(1),
   'w-xianjie-heifeng/heifeng-reef-market-steward': xian(1),
   'w-xianjie-heifeng/heifengdao-auction-crier': xian(1),
+  'w-xianjie-heifeng/heifengdao-smuggler': xian(1),
+  'w-xianjie-heifeng/v126-wumeng-shore-shop': xian(1),
+  'w-xianjie-heifeng/v126-heifengdao-treasure-house': xian(1),
   'w-xianjie-beihan/v126-bingpo-market': xian(2),
+  'w-xianjie-beihan/shutian-auction-steward': xian(2),
   'w-xianjie-heishan/jukun-market-steward': xian(2),
   'w-xianjie-heishan/heishan-market-steward': xian(2),
+  'w-xianjie-heishan/v126-jukun-yukun-tower': xian(2),
   'w-xianjie-minghan/minghan-outer-steward': xian(2),
+  'w-xianjie-jinyuan/jinyuan-market-steward': xian(3),
+  'w-xianjie-jinyuan/jinyuan-city-steward': xian(3),
   'w-xianjie-jinyuan/jinyuan-forge-smith': xian(3),
   'w-xianjie-taisui/taisui-market-steward': xian(3),
+  'w-xianjie-heitu/wuchang-steward': xian(2),
+  'w-xianjie-heitu/guyun-cross-steward': xian(2),
   'w-xianjie-heitu/v126-wanbao-tower': xian(3),
   'w-xianjie-heitu/baizao-forge-smith': xian(3),
+  'w-xianjie-heitu/v126-heitu-mask-broker-gallery': xian(3),
   'w-xianjie-manhuang/manhuang-market-steward': xian(3),
   'w-xianjie-moyu/moyu-market-steward': xian(4),
   'w-xianjie-jilin/jilin-mineral-steward': xian(4),
+  'w-xianjie-jilin/jilin-ship-steward': xian(4),
   'w-xianjie-huijie/v126-xuedi-market': xian(4),
   'w-xianjie-huijie/guangyuan-steward': xian(4),
+  'w-xianjie-huijie/qizhen-appraiser': xian(4),
   'w-xianjie-lunhui/lunhui-return-steward': xian(4),
   'w-xianjie-zhongtu/zhongtu-market-steward': xian(5),
+  'w-xianjie-zhongtu/zhongtu-west-steward': xian(4),
   'w-xianjie-zhongtu/zhongtu-auctioneer': xian(5),
+  'w-xianjie-zhongtu/v126-wuchang-sky-headquarters': xian(5),
   'w-xianjie-tianting/tianting-supply-officer': xian(5),
   'w-xianjie-beiming/beiming-lighthouse-steward': xian(5),
 });
@@ -66782,7 +66824,7 @@ const { REALMS, FAMILIES } = __require("core/realms.js");
 const { holdsSectTitle, sectContribTitle, SECT_TITLE_PERKS } = __require("core/content/sect-titles.js");
 // v126/v127：三界（人界 25 派 88 位＋靈界 22 派 84 位＋仙界 17 派 62 位）模擬玩家總表，於純三界世界啟用。
 const { SANJIE_SIM_SECTS, SANJIE_ZONE_FALLBACKS, SANJIE_SIM_PLAYER_COUNT } = __require("core/content/sanjie-sim.js");
-const { installGearItems, pickGearFor, gearWeaponSkill, SANJIE_PLANE_PILLS } = __require("core/content/sanjie-gear.js");
+const { installGearItems, pickGearFor, slotArmorIdsFor, gearWeaponSkill, SANJIE_PLANE_PILLS } = __require("core/content/sanjie-gear.js");
 // 舊靈界／人界模擬玩家內容由共用入口 core/index.js 注入 world.legacySimSects；
 // 純靈界入口不載入該檔，只使用 lingjie.install 掛上的 99 位靈界模擬玩家。
 
@@ -67014,6 +67056,7 @@ __exports.default = {
     const realms = [...new Set(sects.map((s) => s.realm))];
     installGearItems(w, realms);
     let n = 0;
+    let simIdx = 0;
     for (const sect of sects) {
       const protoSkills = {};
       for (const [k, v] of Object.entries(sect.skills || {})) if (skills[k]) protoSkills[k] = v;
@@ -67026,15 +67069,18 @@ __exports.default = {
       for (const m of sect.members) {
         const id = `sim/${sect.id}-${m.key}`;
         const eng = String(m.eng || '').toLowerCase();
-        // v130：依 (位面, 等級, 主修武功) 從裝備階梯配 1 武器＋1–2 防具（人界 T1–T5／靈界既有分級池／仙界 X1–X5）。
-        const gear = pickGearFor(plane, m.level, skill);
+        // v130：依 (位面, 等級, 主修武功) 從裝備階梯配 1 武器＋2 防具（四槽均勻輪替），並補入護手／飾品掉落。
+        const gear = pickGearFor(plane, m.level, skill, { slotIndex: simIdx++ });
         const weaponId = gear?.weapon && has(gear.weapon) ? gear.weapon : (has(sect.weapon) ? sect.weapon : null);
         const wear = (gear?.armors || []).filter(has);
+        const extra = slotArmorIdsFor(plane, m.level);
+        const extraDropIds = [extra.hands, extra.accessory].filter((eid) => eid && !wear.includes(eid) && has(eid));
         const drops = [
           ...(sect.manual ? [{ item: sect.manual, chance: 0.2 }] : []),
           ...(sect.bonusDrops || []),
           ...(weaponId ? [{ item: weaponId, chance: 0.35 }] : []),
           ...wear.map((wid) => ({ item: wid, chance: 0.25 })),
+          ...extraDropIds.map((eid) => ({ item: eid, chance: 0.25 })),
           ...planePills,
         ].filter((d) => has(d.item));
         const proto = {
@@ -73504,19 +73550,57 @@ function defaultLevelForZone(zoneId) {
   return 4350;
 }
 
-function buildGearRef(plane, lvl) {
+const V134_SECOND_SLOTS = Object.freeze(['head', 'feet', 'hands', 'accessory']);
+const V134_LJ_SECOND_SLOTS = Object.freeze(['crown', 'boots', 'gauntlets', 'belt']);
+
+function buildGearRef(plane, lvl, slotIdx = 0) {
+  const idx = Math.max(0, Math.round(Number(slotIdx) || 0)) % 4;
   if (plane === 'renjie') {
-    if (lvl <= 19) return ['w-mortal-gear/mortal-t0-sword', 'w-mortal-gear/mortal-t0-body'];
+    if (lvl <= 19) {
+      return [
+        'w-mortal-gear/mortal-t0-sword',
+        'w-mortal-gear/mortal-t0-body',
+        `w-mortal-gear/mortal-t0-${V134_SECOND_SLOTS[idx]}`,
+        'w-mortal-gear/mortal-t0-hands',
+        'w-mortal-gear/mortal-t0-accessory',
+      ];
+    }
     const t = lvl < 230 ? 'rj-t1' : lvl < 459 ? 'rj-t2' : lvl < 666 ? 'rj-t3' : lvl < 860 ? 'rj-t4' : 'rj-t5';
-    return [`renjie/sj-${t}-sword`, `renjie/sj-${t}-body`];
+    return [
+      `renjie/sj-${t}-sword`,
+      `renjie/sj-${t}-body`,
+      `renjie/sj-${t}-${V134_SECOND_SLOTS[idx]}`,
+      `renjie/sj-${t}-hands`,
+      `renjie/sj-${t}-accessory`,
+    ];
   }
   if (plane === 'lingjie') {
-    if (lvl <= 50) return ['w-mortal-gear/mortal-t0-sword', 'w-mortal-gear/mortal-t0-body'];
+    if (lvl <= 50) {
+      return [
+        'w-mortal-gear/mortal-t0-sword',
+        'w-mortal-gear/mortal-t0-body',
+        `w-mortal-gear/mortal-t0-${V134_SECOND_SLOTS[idx]}`,
+        'w-mortal-gear/mortal-t0-hands',
+        'w-mortal-gear/mortal-t0-accessory',
+      ];
+    }
     const b = lvl < 230 ? 'lianqi' : lvl < 459 ? 'lianqi_zhuji' : lvl < 666 ? 'jiedan' : lvl < 987 ? 'yuanying' : lvl < 1111 ? 'huashen' : lvl < 1369 ? 'lianxu' : lvl < 1688 ? 'heti' : 'daxing';
-    return [`w-lingjie-gear/lj-gear-${b}-sword`, `w-lingjie-gear/lj-gear-${b}-robe`];
+    return [
+      `w-lingjie-gear/lj-gear-${b}-sword`,
+      `w-lingjie-gear/lj-gear-${b}-robe`,
+      `w-lingjie-gear/lj-gear-${b}-${V134_LJ_SECOND_SLOTS[idx]}`,
+      `w-lingjie-gear/lj-gear-${b}-gauntlets`,
+      `w-lingjie-gear/lj-gear-${b}-belt`,
+    ];
   }
   const x = lvl < 2500 ? 'x1' : lvl < 3000 ? 'x2' : lvl < 3500 ? 'x3' : lvl < 4000 ? 'x4' : 'x5';
-  return [`xian/sj-${x}-sword`, `xian/sj-${x}-body`];
+  return [
+    `xian/sj-${x}-sword`,
+    `xian/sj-${x}-body`,
+    `xian/sj-${x}-${V134_SECOND_SLOTS[idx]}`,
+    `xian/sj-${x}-hands`,
+    `xian/sj-${x}-accessory`,
+  ];
 }
 
 function applySanjieV134(w) {
@@ -73666,6 +73750,7 @@ function applySanjieV134(w) {
     }
     return `遊方散修${nameSeq++}`;
   };
+  let v134SimIdx = 0;
   for (const z of w.zones.values()) {
     if (!String(z.id).startsWith('w-renjie-') && !String(z.id).startsWith('w-lingjie-') && !String(z.id).startsWith('w-xianjie-')) continue;
     const plane = String(z.id).startsWith('w-renjie-') ? 'renjie' : String(z.id).startsWith('w-lingjie-') ? 'lingjie' : 'xianjie';
@@ -73681,10 +73766,19 @@ function applySanjieV134(w) {
       const lv = Math.max(10, baseLv + (i - 1) * (plane === 'xianjie' ? 40 : 18));
       const nm = pickUniqueSimName();
       const simId = `sim/v134-${z.id}-${i + 1}`;
-      const [wpId, arId] = buildGearRef(plane, lv);
+      const [wpId, arId, secondArId, handsId, accId] = buildGearRef(plane, lv, v134SimIdx++);
+      const wear = [arId, secondArId].filter((id) => id && w.protos.has(id));
       const drops = [];
-      if (w.protos.has(wpId)) drops.push({ item: wpId, chance: 0.9 });
-      if (w.protos.has(arId)) drops.push({ item: arId, chance: 0.85 });
+      const seenDrop = new Set();
+      const pushDrop = (id, ch) => {
+        if (!id || seenDrop.has(id) || !w.protos.has(id)) return;
+        seenDrop.add(id);
+        drops.push({ item: id, chance: ch });
+      };
+      pushDrop(wpId, 0.9);
+      for (const wid of wear) pushDrop(wid, 0.85);
+      pushDrop(handsId, 0.5);
+      pushDrop(accId, 0.5);
       const proto = {
         id: simId,
         zone: z.id,
@@ -73699,7 +73793,7 @@ function applySanjieV134(w) {
         skills: { sword: lv, force: lv, dodge: Math.max(10, Math.round(lv * 0.9)), parry: Math.max(10, Math.round(lv * 0.9)) },
         enable: { sword: 'sword', force: 'force', parry: 'sword' },
         weapon: w.protos.has(wpId) ? wpId : undefined,
-        wear: w.protos.has(arId) ? [arId] : [],
+        wear,
         drops,
         attackMsgs: [
           `$N拔劍一振，劍光化作匹練直刺$n的$l！`,

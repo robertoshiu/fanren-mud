@@ -14,7 +14,7 @@ import { holdsSectTitle, sectContribTitle, SECT_TITLE_PERKS } from '../content/s
 // v126/v127：三界（人界 25 派 88 位＋靈界 22 派 84 位＋仙界 17 派 62 位）模擬玩家總表，於純三界世界啟用。
 import { SANJIE_SIM_SECTS, SANJIE_ZONE_FALLBACKS, SANJIE_SIM_PLAYER_COUNT } from '../content/sanjie-sim.js';
 import {
-  installGearItems, pickGearFor, gearWeaponSkill, SANJIE_PLANE_PILLS,
+  installGearItems, pickGearFor, slotArmorIdsFor, gearWeaponSkill, SANJIE_PLANE_PILLS,
 } from '../content/sanjie-gear.js';
 // 舊星團／人界模擬玩家內容由共用入口 core/index.js 注入 world.legacySimSects；
 // 純靈界入口不載入該檔，只使用 lingjie.install 掛上的 99 位靈界模擬玩家。
@@ -247,6 +247,7 @@ export default {
     const realms = [...new Set(sects.map((s) => s.realm))];
     installGearItems(w, realms);
     let n = 0;
+    let simIdx = 0;
     for (const sect of sects) {
       const protoSkills = {};
       for (const [k, v] of Object.entries(sect.skills || {})) if (skills[k]) protoSkills[k] = v;
@@ -259,15 +260,18 @@ export default {
       for (const m of sect.members) {
         const id = `sim/${sect.id}-${m.key}`;
         const eng = String(m.eng || '').toLowerCase();
-        // v130：依 (位面, 等級, 主修武功) 從裝備階梯配 1 武器＋1–2 防具（人界 T1–T5／靈界既有分級池／仙界 X1–X5）。
-        const gear = pickGearFor(plane, m.level, skill);
+        // v130：依 (位面, 等級, 主修武功) 從裝備階梯配 1 武器＋2 防具（四槽均勻輪替），並補入護手／飾品掉落。
+        const gear = pickGearFor(plane, m.level, skill, { slotIndex: simIdx++ });
         const weaponId = gear?.weapon && has(gear.weapon) ? gear.weapon : (has(sect.weapon) ? sect.weapon : null);
         const wear = (gear?.armors || []).filter(has);
+        const extra = slotArmorIdsFor(plane, m.level);
+        const extraDropIds = [extra.hands, extra.accessory].filter((eid) => eid && !wear.includes(eid) && has(eid));
         const drops = [
           ...(sect.manual ? [{ item: sect.manual, chance: 0.2 }] : []),
           ...(sect.bonusDrops || []),
           ...(weaponId ? [{ item: weaponId, chance: 0.35 }] : []),
           ...wear.map((wid) => ({ item: wid, chance: 0.25 })),
+          ...extraDropIds.map((eid) => ({ item: eid, chance: 0.25 })),
           ...planePills,
         ].filter((d) => has(d.item));
         const proto = {

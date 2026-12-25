@@ -86,7 +86,7 @@ export const LINGJIE_GEAR = Object.freeze((() => {
 export const LINGJIE_GEAR_CHANCE = 0.45; // 一般怪 45%（非首領在 combat.js 再乘 1.5）
 export const LINGJIE_BOSS_GEAR_CHANCE = 0.95; // 菁英／首領 95%
 
-const isBossProto = (p) => (p.flags || []).some((f) => f === 'boss' || f === 'leader' || f === 'elite');
+const isBossProto = (p) => p.rank === 'boss' || p.rank === 'elite' || (p.flags || []).some((f) => f === 'boss' || f === 'leader' || f === 'elite');
 
 // 靈界分級掉落注入（shared 與純靈界單機版共用）：
 // 1) 先把 LINGJIE_GEAR 的裝備原型放進 world.protos；
