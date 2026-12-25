@@ -1951,6 +1951,7 @@
         ]),
       ]),
       h('p', { class: 'note' }, `${w.title}${w.style ? `｜流派：${w.style}` : ''}｜反哺 +${w.pct}%${arr(w.roots).length ? `｜靈根：${arr(w.roots).map((r) => r.label).join('・')}` : ''}`),
+      h('p', { class: 'note' }, `HP ${w.hp || 0}/${w.maxHp || 0}｜攻 ${w.atk || 0}／防 ${w.def || 0}（等級同步玩家八成）`),
       w.skill ? h('p', { class: 'note' }, `主動：${w.skill}${w.passive ? `｜後備：${w.passive}` : ''}`) : null,
       w.gear?.count ? h('p', { class: 'note' }, `裝備加成：攻+${w.gear.dmg}／甲+${w.gear.ac}`) : null,
       makeEquipUI(w),
@@ -2021,7 +2022,7 @@
     const avatars = arr(d.avatars);
     const firstEmpty = (slots.find((x) => x.empty)?.slot) || 1;
     rerender(box, [
-      panelHeader(`傀儡＆身外化身・${slots.length} 槽同步與修復`, 'puppet', d.guide, renderPuppet),
+      panelHeader('傀儡＆身外化身・五槽數值狀態（玩家九成）', 'puppet', d.guide, renderPuppet),
       guideBox('puppet', d.guide),
       d.pet?.active ? h('div', { class: 'puppet-card' }, [
         h('p', { class: 'note' }, `【輔助化身】${d.pet.active.name}${d.pet.active.isLiuji ? '（六魔全效啟用中）' : ''}｜已收錄靈寵 ${d.pet.count || 0} 隻`),
@@ -2067,7 +2068,8 @@
             ].filter(Boolean)),
           ]),
           bar(s.hp, s.maxHp, 'hp', `${s.name}氣血`),
-          h('p', { class: 'note' }, `HP ${s.hp}/${s.maxHp}（${s.pct}%）${s.gear?.count ? `｜攻+${s.gear.dmg}／甲+${s.gear.ac}` : ''}`),
+          h('p', { class: 'note' }, `HP ${s.hp}/${s.maxHp}（${s.pct}%）｜攻 ${s.atk || 0}／防 ${s.def || 0}${s.gear?.count ? `（裝攻+${s.gear.dmg}／甲+${s.gear.ac}）` : ''}`),
+          s.skills?.length ? h('p', { class: 'note' }, `絕學：${s.skills.join('、')}`) : null,
           qNext ? h('div', { class: 'quhun-box' }, [
             h('p', { class: 'note' }, `曲魂下一階：${qNext.name}（L${qNext.minLevel}${qNext.missing?.length ? `・缺：${qNext.missing.map((m) => `${m.name}[${m.source}]`).join('、')}` : ''}）`),
             qNext.canUpgrade ? h('button', { type: 'button', class: 'mini-btn upgrade-badge', onclick: () => send('quhun upgrade') }, '可進階') : null,

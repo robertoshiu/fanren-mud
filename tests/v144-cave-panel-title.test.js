@@ -17,7 +17,7 @@ async function owner(w, level = 700) {
   p.hp = p.maxHp;
   return { c, p };
 }
-const wild = (w, p) => [...w.rooms.values()].find((r) => r.zone.startsWith('w-renjie-') && r.id !== p.cave?.anchorRoomId && w.d.cave.canEstablishHere(p, r).ok);
+const wild = (w, p) => [...w.rooms.values()].find((r) => r.zone.startsWith('w-renjie-') && !(p.cave?.list || []).some((c) => c.anchorRoomId === r.id) && w.d.cave.canEstablishHere(p, r).ok);
 
 test('v144 洞府面板：開闢前的條件、費用與最近靈地；路過的散修不擋選址', async () => {
   const w = makeWorld(PURE);
@@ -56,7 +56,7 @@ test('v144 洞府指令：直達房間、出洞、只顯示一次房間；平面
   await c.cmd('cave leave');
   assert.equal(p.room().id, anchor.id);
   assert.match(await c.cmd('cave leave'), /不在自己的洞府/);
-  p.cave.tier = 3;
+  w.d.cave.resolveCave(p).tier = 3;
   w.d.cave.buildPlayerCaveRooms(p);
   const pos = new Map(w.d.cave.snapshot(p).rooms.map((r) => [r.key, r]));
   assert.equal(pos.size, 10);
@@ -88,15 +88,16 @@ test('v144 洞府面板：遷洞條件、護衛歸位時間、情報只在要求
   await c.cmd('cave relocate');
   assert.equal(gold - p.gold, s.relocate.cost, '面板標示的費用就是實際費用');
   // 上次開機留下的重生時間不會讓護衛一直缺席
-  p.cave.guards[0].respawnAt = 999999;
+  const curCave = w.d.cave.resolveCave(p);
+  curCave.guards[0].respawnAt = 999999;
   w.d.cave.onLogin(p);
-  assert.ok(p.cave.guards[0].respawnAt <= w.pulses + 2400);
+  assert.ok(curCave.guards[0].respawnAt <= w.pulses + 2400);
   c.data.length = 0;
   await c.cmd('look');
   assert.ok(!c.data.some((d) => d.type === 'caveintel' || d.type === 'titles'));
   await c.cmd('ui caveintel');
   const intel = c.data.find((d) => d.type === 'caveintel').obj;
-  assert.equal(intel.caves.length, 47);
+  assert.equal(intel.caves.length, 49);
   assert.equal(intel.ruins.length, 9);
   assert.ok(intel.caves.every((x) => w.room(x.entranceId) && x.owner));
 });

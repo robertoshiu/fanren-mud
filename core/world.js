@@ -437,9 +437,14 @@ export class World {
         if (s.kind === 'npc') {
           if (this.isAvatarDeployed(s.id)) continue;
           if (this.d?.cave?.isCanonInCave?.(s.id)) continue; // 原著人物正坐鎮專屬洞府：常駐點不重生
+          const pr = this.protos.get(s.id);
+          const isUniqueMaster = Boolean(pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader'));
           let n = 0;
-          for (const l of this.livings) if (l.protoId === s.id && l.home === room.id && l.env) n++;
-          const max = s.max + this.extraSpawn(s.id, zone);
+          for (const l of this.livings) {
+            if (l.protoId !== s.id || !l.env || l.puppetOwner || l.isCompanion) continue;
+            if (isUniqueMaster || l.home === room.id) n++;
+          }
+          const max = isUniqueMaster ? 1 : (s.max + this.extraSpawn(s.id, zone));
           for (; n < max; n++) {
             const npc = this.clone(s.id);
             npc.home = room.id;

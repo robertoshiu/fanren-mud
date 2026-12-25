@@ -55,7 +55,7 @@ assert.equal(w.rooms.size, 1115, '三界預載');
     const q = [ids[0]];
     while (q.length) {
       const room = w.room(q.shift());
-      assert.ok(room.livings().length >= 1, `${room.id} 有生怪`);
+      assert.ok(room.livings().length >= 1 || ((room.spawns || []).length >= 1 && room.spawns.every((sp) => { const pr = w.protos.get(sp.id); return Boolean(pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader')); })), `${room.id} 有生怪`);
       for (const [dir, to] of Object.entries(room.exits)) {
         if (room.borders?.has(dir)) continue; // M-03 步行邊界
         assert.equal(w.room(to).zone, z.id, `${room.id} → ${to} 普通出口同板塊`);
@@ -117,7 +117,9 @@ test('v2.1 22 門派：id、入門門檻、師尊、領地與模擬玩家員額�
   let out = strip(await c.cmd('bai 太一純陽接引執事'));
   assert.match(out, /太一純陽接引執事|太一門/);
   assert.ok(p.sectForFamily('lj-taiyi'), 'L1 可拜太一門');
-  goto(w, p, 'w-lingjie-leiming/tianlei-temple');
+  const lg = [...w.livings].find((l) => l.protoId === 'w-lingjie-leiming/leigang-zunzhe' && l.env);
+  assert.ok(lg, '雷罡尊者全圖唯一存在');
+  goto(w, p, lg.env.id);
   out = strip(await c.cmd('bai 雷罡尊者'));
   assert.match(out, /入門需 L666/);
   assert.equal(p.sectForFamily('lj-tianlei'), null);

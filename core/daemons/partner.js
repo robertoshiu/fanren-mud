@@ -366,16 +366,17 @@ export default {
     return true;
   },
 
-  // 解除已收錄道侶位面鎖頂：凡已收錄者皆隨主人跨界飛昇同步成長至 L4599。
+  // 道侶等級統一同步為玩家八成（上限 L4599）
   sync(p) {
     const s = this.ensure(p);
     if (!s) return;
     const L = this.levelOf(p);
+    const syncLv = Math.max(1, Math.min(4599, Math.floor(L * 0.8)));
     for (const id of Object.keys(s.roster)) {
       const w = PARTNER_WOMAN_BY_ID[id];
       const rec = s.roster[id];
       if (!w || !rec) continue;
-      rec.level = Math.max(w.level, Math.min(4599, L));
+      rec.level = syncLv;
     }
   },
 
@@ -654,7 +655,7 @@ export default {
     }
     const styleSrc = LINGJIE_WOMAN_BY_ID[w.id] || w;
     s.roster[w.id] = {
-      id: w.id, name: baseName(w.name), baseLevel: w.level, level: Math.max(w.level, this.levelOf(p)),
+      id: w.id, name: baseName(w.name), baseLevel: w.level, level: Math.max(1, Math.floor((this.levelOf(p) || 1) * 0.8)),
       mul: w.mul, special: !!w.special, body: w.body,
       style: styleSrc.style || null, styleKey: styleSrc.styleKey || null,
       skill: styleSrc.skill || null, pool: w.lingjie ? 'lingjie' : w.xianjie ? 'xianjie' : 'renjie',
@@ -1028,7 +1029,7 @@ export default {
       const rec = s.roster[pick.id];
       if (!wDef || !rec) continue;
       const nm = baseName(wDef.name);
-      const pLv = Math.max(Number(rec.level) || wDef.level || 1, wDef.level || 1);
+      const pLv = Math.max(1, Number(rec.level) || Math.floor((this.levelOf(p) || 1) * 0.8));
       const mul = Number(rec.mul) || Number(wDef.mul) || 1;
       const st = this.styleOf(pick.id);
       const moves = (st?.skillTree && st.skillTree.length)

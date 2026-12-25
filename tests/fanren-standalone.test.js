@@ -269,7 +269,9 @@ test('純靈界師承自給自足：四門並修、第五門拒絕，師尊能�
     }
   }
   assert.equal(p.sectList().length, 4);
-  goto(w, p, 'w-lingjie-wilds/bahuang-zhenling-palace');
+  const ym = [...w.livings].find((l) => l.protoId === 'w-lingjie-wilds/yuemiao' && l.env);
+  assert.ok(ym, '岳冕全圖唯一存在');
+  goto(w, p, ym.env.id);
   const fifth = await c.cmd('bai 岳冕');
   assert.match(fifth, /最多可同時拜 4 個師門/);
   assert.equal(p.sectForFamily('lj-tianpeng'), null);

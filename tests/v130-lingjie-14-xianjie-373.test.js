@@ -97,7 +97,7 @@ test('v130 靈界 14 板塊／315 房：配額列表、BFS 315/315、新房與�
       assert.equal(r.aura, 'spirit_rich');
       assert.ok(r.desc.length > 30, `${r.id} 描述充足`);
       assert.ok(Object.keys(r.details || {}).length >= 2, `${r.id} 細節充足`);
-      assert.ok((r.spawns || []).length >= 1 && r.livings().length >= 1, `${r.id} 有生怪且實際生成`);
+      assert.ok((r.spawns || []).length >= 1 && (r.livings().length >= 1 || r.spawns.every((sp) => { const pr = w.protos.get(sp.id); return Boolean(pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader')); })), `${r.id} 有生怪且實際生成`);
       assert.ok(Object.keys(r.exits || {}).length >= 1, `${r.id} 有出口`);
     }
   }

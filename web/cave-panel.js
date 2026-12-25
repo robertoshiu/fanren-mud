@@ -12,6 +12,7 @@
   let view = 'mine';
   let pick = null; // 平面圖上選中的房間
   let nameDraft = '';
+  let renameDraft = '';
   let guestDraft = '';
   let intel = null;
   let intelKind = 'caves';
@@ -26,36 +27,68 @@
   const tile = (label, value, tip) => h('div', { class: 'cave-tile', title: tip }, h('b', null, value), h('span', null, label));
   const step = (ok, text, more) => h('li', { class: ok ? 'ok' : 'no' }, h('span', { class: 'mark', 'aria-hidden': 'true' }, ok ? '✓' : '○'), h('span', null, text, more ? h('small', null, more) : null), h('span', { class: 'sr-only' }, ok ? '已符合' : '未符合'));
 
-  // ---------- 尚未開闢 ----------
+  // ---------- 尚未開闢／加闢新洞 ----------
   function openCard(d) {
     const plan = d.openPlan || { cost: 0, name: '', roomCount: 4 };
     const levelOk = d.level >= d.openLevel;
     const goldOk = d.gold >= plan.cost;
     const ready = levelOk && goldOk && d.canOpenHere && !d.fighting;
+    const maxR = d.maxPerRealm || 3;
+    const br = d.byRealm || { 人界: 0, 靈界: 0, 仙界: 0 };
     return h('div', { class: 'card cave-open' },
-      h('div', { class: 'row-main' }, h('span', { class: 'name' }, '開闢你的洞府'), h('span', { class: 'tag slot' }, '人界 4 房・靈界 7 房・仙界 10 房')),
-      h('p', { class: 'note' }, '在野外藏一處只有你和賓客看得見的居所：洞內打坐更快、渡劫更穩，還有護衛替你看家。'),
+      h('div', { class: 'row-main' }, h('span', { class: 'name' }, d.established ? `再開闢洞府（${d.hereRealm || ''} ${(br[d.hereRealm] || 0)}/${maxR}）` : '開闢你的洞府'), h('span', { class: 'tag slot' }, `每界最多 ${maxR} 座・人界 4 / 靈界 7 / 仙界 10 房`)),
+      h('p', { class: 'note' }, '在野外藏一處只有你和賓客看得見的居所：洞內打坐更快、渡劫更穩，還有護衛替你看家（傀儡九成／道侶八成同步）。'),
       h('ul', { class: 'cave-steps' },
         step(levelOk, `修為 L${d.openLevel}（築基）`, levelOk ? '' : `目前 L${d.level}，還差 ${d.openLevel - d.level} 級`),
         step(goldOk, `靈石 ${fmt(plan.cost)}`, goldOk ? `持有 ${fmt(d.gold)}` : lack(d.gold, plan.cost)),
-        step(d.canOpenHere, d.canOpenHere ? `「${d.hereName}」是可開闢的靈地` : '站在野外靈地', d.canOpenHere ? '' : d.siteReason)),
+        step(d.canOpenHere, d.canOpenHere ? `「${d.hereName}${d.hereZoneName ? `（${d.hereZoneName}）` : ''}」是可開闢的靈地` : '站在野外靈地', d.canOpenHere ? '' : d.siteReason)),
       !d.canOpenHere && d.nearSite ? h('div', { class: 'btns' }, btn(`前往最近靈地・${d.nearSite.name}（${d.nearSite.steps} 步）`, `travel ${d.nearSite.id}`, { walk: true, class: 'mini-btn on' })) : null,
       h('div', { class: 'cave-line' },
         h('input', { type: 'text', maxlength: 18, class: 'cave-input', 'data-fk': 'cave-name', 'aria-label': '洞府名稱', placeholder: '洞府名稱（可留空）', value: nameDraft, oninput: (e) => { nameDraft = e.target.value; } }),
         h('button', { type: 'button', class: 'primary', 'data-fk': 'cave-open', disabled: !ready, onclick: () => { act(`cave open ${nameDraft.trim()}`.trim()); nameDraft = ''; } }, ready ? `開闢（${fmt(plan.cost)} 靈石）` : '條件未齊')));
   }
 
+  function cavesBar(d) {
+    const caves = d.caves || [];
+    if (!caves.length) return null;
+    const maxR = d.maxPerRealm || 3;
+    const br = d.byRealm || { 人界: 0, 靈界: 0, 仙界: 0 };
+    return h('div', { class: 'card cave-list-bar' },
+      h('div', { class: 'row-main' },
+        h('span', { class: 'name' }, `三界洞府（${caves.length} 座）`),
+        h('span', { class: 'note' }, `人界 ${br['人界'] || 0}/${maxR}｜靈界 ${br['靈界'] || 0}/${maxR}｜仙界 ${br['仙界'] || 0}/${maxR}`)),
+      h('div', { class: 'btns' }, caves.map((c) => h('button', {
+        type: 'button',
+        class: `mini-btn${c.active ? ' on' : ''}`,
+        'data-fk': `cave-sel:${c.id}`,
+        onclick: () => { if (!c.active) act(`cave select ${c.id}`); },
+      }, `${c.index}. [${c.realm}・${c.zoneName}] ${c.name}`))));
+  }
+
   // ---------- 我的洞府 ----------
   function headCard(d) {
     const here = d.rooms.find((r) => r.key === d.hereKey);
     const up = d.guards.filter((g) => g.alive).length;
+    const doRename = () => {
+      const n = renameDraft.trim();
+      if (!n) return;
+      renameDraft = '';
+      act(`cave rename ${d.activeId || 1} ${n}`);
+    };
     return h('div', { class: `card cave-head${d.inCave ? ' in' : ''}` },
-      h('div', { class: 'row-main' }, h('span', { class: 'name' }, d.name), h('span', { class: 'tag slot' }, `${d.tier} 階・${d.tierName}`), h('span', { class: `tag${d.inCave ? ' on' : ''}` }, here ? `身在${here.name}` : '在外')),
+      h('div', { class: 'row-main' },
+        h('span', { class: 'name' }, d.name),
+        h('span', { class: 'tag slot' }, `${d.realm || ''}・${d.zoneName || '未知區域'}`),
+        h('span', { class: 'tag slot' }, `${d.tier} 階・${d.tierName}`),
+        h('span', { class: `tag${d.inCave ? ' on' : ''}` }, here ? `身在${here.name}` : '在外')),
       h('div', { class: 'cave-tiles' },
         tile('打坐', `+${pct(d.auraBonus)}`, '在洞府任何一間打坐都有加成'),
         tile('天劫', `−${pct(d.tribulationReduce)}`, `在洞府內渡劫，天劫削弱；破境成功率另 +${pct(d.tribulationReduce / 2)}`),
         tile('隱匿', `L${d.detectLevel}`, `低於 L${d.detectLevel} 的外人看不見入口`),
         tile('守衛', `${up}/${d.guards.length}`, `斬殺侵入者 ${d.stats.intrudersSlain || 0} 名`)),
+      h('div', { class: 'cave-line' },
+        h('input', { type: 'text', maxlength: 18, class: 'cave-input', 'data-fk': 'cave-rename-input', 'aria-label': '洞府新名稱', placeholder: '輸入新洞府名稱…', value: renameDraft, oninput: (e) => { renameDraft = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) doRename(); } }),
+        h('button', { type: 'button', class: 'mini-btn', 'data-fk': 'cave-rename', onclick: doRename }, '改名')),
       h('div', { class: 'btns' }, d.inCave
         ? [btn('打坐', 'dazuo auto', { class: 'primary', disabled: d.fighting }), btn('嘗試突破', 'breakthrough', { disabled: d.fighting }), btn('出洞', 'cave leave', { disabled: d.fighting })]
         : btn('玉簡歸洞', 'cave return', { class: 'primary', disabled: d.fighting, title: d.fighting ? '戰鬥中無法歸洞' : '從任何地方直接回到玄關' })));
@@ -124,7 +157,7 @@
 
   const guardRow = (g) => h('li', null,
     h('span', { class: `dot${g.alive ? '' : ' off'}`, 'aria-hidden': 'true' }),
-    h('span', { class: 'who' }, g.name, h('small', null, `${KIND[g.kind] || '護衛'}・L${g.level}`)),
+    h('span', { class: 'who' }, g.name, h('small', null, `${KIND[g.kind] || '護衛'}・L${g.level}（${g.kind === 'partner' ? '八成' : '九成'}）`)),
     h('span', { class: 'note' }, g.fighting ? '交戰中' : g.alive ? '在崗' : `${g.backMin} 分鐘後歸位`),
     g.kind === 'default' ? null : btn('撤回', `cave unguard ${g.name}`));
 
@@ -179,7 +212,10 @@
     if (!pick || ![...d.rooms, ...(d.nextTier?.rooms || [])].some((r) => r.key === pick)) pick = d.hereKey || 'gate';
     const loot = d.vault.items.length || d.vault.gold;
     const down = d.guards.filter((g) => !g.alive).length;
+    const realmCnt = d.byRealm?.[d.hereRealm] || 0;
+    const maxR = d.maxPerRealm || 3;
     return [
+      cavesBar(d),
       headCard(d),
       loot ? vaultCard(d) : null,
       fold('cave-plan', '洞府平面圖', plan(d), { note: '點一下看房間，點兩下前往' }),
@@ -188,6 +224,7 @@
       fold('cave-tier', '擴建', expand(d), { open: !!d.nextTier && d.level >= d.nextTier.minLevel, note: d.nextTier ? `下一階 L${d.nextTier.minLevel}` : '已至最高階' }),
       fold('cave-guests', `賓客（${d.whitelist.length}）`, guests(d), { open: false }),
       fold('cave-move', '遷洞與演練', moving(d), { open: false }),
+      realmCnt < maxR ? fold('cave-open-more', `再開闢一處洞府（${d.hereRealm || ''} ${realmCnt}/${maxR}）`, openCard(d), { open: false, note: d.canOpenHere ? `「${d.hereName}」可開闢` : '走到野外可再闢' }) : null,
       loot ? null : vaultCard(d),
     ];
   }

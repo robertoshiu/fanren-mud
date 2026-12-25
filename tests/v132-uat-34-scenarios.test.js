@@ -253,11 +253,11 @@ test('UAT-23～UAT-29 傀儡／道侶同步成長、道侶穿裝門檻防呆與�
   w.clone('renjie/dianfeng-peiyuan-gong-yujian')?.moveTo(p);
   await c.cmd('partner learn');
   await befriend(w, c, 'mupeiling');
-  assert.equal(p.partner.roster['rj-mupeiling'].level, 2500, '人界道侶隨主人飛昇仙界同步達 L2500');
+  assert.equal(p.partner.roster['rj-mupeiling'].level, 2000, '人界道侶隨主人飛昇仙界同步達玩家八成（L2000）');
 
-  // UAT-25 & UAT-26 道侶穿裝與境界防呆（在慕沛靈駐地收錄；L250 主人穿 T2 成功、穿 T4 金丹/元嬰裝被阻擋）
+  // UAT-25 & UAT-26 道侶穿裝與境界防呆（在慕沛靈駐地收錄；L290 主人使道侶達 L232，穿 T2 成功、穿 T4 金丹/元嬰裝被阻擋）
   // M-02：菡雲芝依體檢規格移到靈獸山獸門（原太南小會坊市的新手區）。
-  const p2 = (await spawnChar(w, 'uatf', '測試配裝', '1', 'w-renjie-yueguo/lingshou-beast-gate', 250)).p;
+  const p2 = (await spawnChar(w, 'uatf', '測試配裝', '1', 'w-renjie-yueguo/lingshou-beast-gate', 290)).p;
   w.clone('renjie/dianfeng-peiyuan-gong-yujian')?.moveTo(p2);
   w.d.partner.learnDianfeng(p2);
   w.d.partner.dualcult(p2, 'hanyunzhi');

@@ -284,16 +284,16 @@ test('v118 全階段傀儡：元後／魔晶（攻防陣型）／紫血（反彈
   const F = w.d.fanren, Lw = w.d.leveling, C = w.d.combat;
   Lw.setLevel(p, 700);
   let out = strip(await c.cmd('deploy 1 元後傀儡'));
-  assert.match(out, /第 1 槽部署【元後傀儡】（L700）：獨立 HP \d+\/\d+/);
+  assert.match(out, /第 1 槽部署【元後傀儡】（L630）：獨立 HP \d+\/\d+/);
   out = strip(await c.cmd('deploy 2 魔晶傀儡'));
   assert.match(out, /境界不足.*L987/);
   assert.equal(F.ensure(p).slots[1], null);
 
   Lw.setLevel(p, 1400);
   out = strip(await c.cmd('deploy 2 魔晶傀儡'));
-  assert.match(out, /第 2 槽部署【魔晶傀儡】（L1400）：獨立 HP \d+\/\d+/);
+  assert.match(out, /第 2 槽部署【魔晶傀儡】（L1260）：獨立 HP \d+\/\d+/);
   out = strip(await c.cmd('deploy 3 紫血傀儡'));
-  assert.match(out, /第 3 槽部署【紫血傀儡】（L1400）：獨立 HP \d+\/\d+/);
+  assert.match(out, /第 3 槽部署【紫血傀儡】（L1260）：獨立 HP \d+\/\d+/);
   assert.deepEqual(F.deployedUnitIds(p), ['yuanhou', 'mojing', 'zixue']);
 
   // 魔晶傀儡攻防陣型

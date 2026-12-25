@@ -6,7 +6,7 @@ import LODGES from '../content/lodges.js';
 import { REALMS } from '../realms.js';
 import JOBS from '../content/jobs.js';
 import { zoneMetaOf } from '../content/sanjie-uat.js';
-import { CAVE_OPEN_LEVEL } from './cave-abode.js';
+import { CAVE_OPEN_LEVEL, MAX_CAVES_PER_REALM, realmOfRoom } from './cave-abode.js';
 
 const DEADLY = 15; // 主動攻擊的怪物比你強這麼多級：危險，走進去前要再確認
 const RISKY = 5; // 比你強這麼多級：小心
@@ -877,15 +877,20 @@ export default {
   // 洞府相關的快捷鈕；tab 表示打開右側分頁，不直接送指令（開闢要花靈石，先讓玩家看清楚）。
   caveChips(p, room, living) {
     const C = this.world.d.cave;
-    const c = p.cave;
-    if (!C || !c) return [];
-    if (C.inOwnCave(p)) {
-      const vault = c.storehouse?.items?.length || c.storehouse?.gold;
+    const data = C?.ensureData?.(p);
+    if (!C || !data) return [];
+    const cur = C.currentCave(p);
+    if (cur) {
+      const vault = cur.storehouse?.items?.length || cur.storehouse?.gold;
       return [{ label: '打坐', cmd: 'dazuo auto' }, vault ? { label: '領取倉庫', cmd: 'cave claim' } : null, { label: '出洞', cmd: 'cave leave' }].filter(Boolean);
     }
     if ((room.canonInner || room.ruinInner) && !living.some((l) => l.canonCaveHost || l.canonGuard || l.ruinGuard)) return [{ label: '開啟藏寶陣', cmd: 'cave loot' }];
-    if (c.established && c.anchorRoomId === room.id) return [{ label: '進洞府', cmd: 'cave return' }];
-    if (!c.established && this.world.d.leveling.levelOf(p) >= CAVE_OPEN_LEVEL && C.canEstablishHere(p, room).ok) return [{ label: '此地可開闢洞府', tab: 'cave' }];
+    const atCave = data.list.find((x) => x.anchorRoomId === room.id);
+    if (atCave) return [{ label: '進洞府', cmd: `cave return ${atCave.id}` }];
+    if (this.world.d.leveling.levelOf(p) >= CAVE_OPEN_LEVEL && C.canEstablishHere(p, room).ok) {
+      const realm = realmOfRoom(room);
+      if (data.list.filter((x) => x.realm === realm).length < MAX_CAVES_PER_REALM) return [{ label: '此地可開闢洞府', tab: 'cave' }];
+    }
     return [];
   },
 

@@ -148,7 +148,7 @@ test('v116 雙修《顛鳳培元功》：五重反哺、5 人隨行、後備 30%
   assert.match(out, /已與【南宮婉】.*非掌門.*雙修結侶/);
   assert.match(out, /隨行出戰位（1\/5）/);
   assert.equal(p.partner.active.length, 1);
-  assert.equal(p.partner.roster['rj-nangong-wan'].level, 860);
+  assert.equal(p.partner.roster['rj-nangong-wan'].level, Math.floor(230 * 0.8));
   b = PF.bonus(p);
   assert.equal(b.tier, 2);
   assert.equal(b.activePct, 15.6, '築基第二重 12% × 南宮婉 1.3（開啟特殊體質倍率）');

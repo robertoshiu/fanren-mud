@@ -1041,11 +1041,15 @@ export default {
       const mul = b.tier >= 2 ? (Number(rec.mul) || Number(def.mul) || 1) : 1;
       const pct = tierInfo ? Math.round(tierInfo.pct * 100 * mul * (isActive ? 1 : 0.30) * 10) / 10 : 0;
       const g = P.gearBonusOf?.(rec) || { dmg: 0, ac: 0, count: 0 };
+      const effLv = Math.max(1, Math.floor((w.d.leveling?.levelOf?.(p) || p.level || 1) * 0.8));
+      const maxHp = Math.max(300, Math.round(effLv * 24 + (g.ac || 0) * 8));
+      const atk = Math.max(30, Math.round(effLv * 2.1 + (g.dmg || 0) * 1.5));
+      const defStat = Math.max(15, Math.round(effLv * 1.1 + (g.ac || 0) * 1.4));
       const roots = (def.roots || []).map((k) => ({ key: k, label: ROOT_LABELS[k] || k }));
       return {
         id, name: baseName(def.name), title: def.title || '道侶',
         pool: def.xianjie ? 'xianjie' : def.lingjie ? 'lingjie' : 'renjie',
-        level: rec.level || def.level, mul: def.mul, body: def.body || '',
+        level: effLv, hp: maxHp, maxHp, atk, def: defStat, mul: def.mul, body: def.body || '',
         roots,
         style: style?.style || null, skill: style?.skill || null, skillTree: style?.skillTree || [],
         passive: style?.passive || null, pct, equip, gear: g, active: isActive,
@@ -1159,12 +1163,23 @@ export default {
       for (const sl of eqLabels) equip[sl] = s.equip?.[sl] ? { name: s.equip[sl].name, slot: sl } : null;
       const g = F.puppetGearBonus?.(s) || { dmg: 0, ac: 0, count: 0 };
       const isQuhun = s.unit === 'quhun' && !isAv;
+      const effLv = F.puppetLevelFor ? F.puppetLevelFor(p) : Math.max(1, Math.floor((F.levelOf(p) || 1) * 0.9));
+      const BASIC_SK = new Set(['force', 'dodge', 'parry', 'unarmed', 'sword', 'blade', 'staff', 'whip', 'spells', 'literate']);
+      const protoSk = isAv ? (w.protos?.get?.(s.protoId)?.skills || {}) : {};
+      const mergedSk = isAv ? { ...protoSk, ...(s.skills || {}) } : {};
+      const sigSkills = isAv
+        ? Object.entries(mergedSk).filter(([k, v]) => !BASIC_SK.has(k) && Number(v) > 0)
+            .sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 3)
+            .map(([k]) => w.d.skills?.name?.(k) || k)
+        : [];
+      const atk = Math.max(50, Math.round(effLv * 2.6 + (g.dmg || 0) * 1.6));
+      const defStat = Math.max(20, Math.round(effLv * 1.4 + (g.ac || 0) * 1.5));
       return {
         slot: i + 1, empty: false, unit: s.unit, protoId: s.protoId || null,
         kind: isAv ? 'avatar' : (s.kind || 'puppet'), isAvatar: isAv,
         name: isAv && !String(s.name || '').startsWith('【化身】') ? `【化身】${s.name}` : s.name,
         rawName: s.name,
-        level: s.level || F.levelOf(p), hp: s.hp, maxHp: s.maxHp, pct,
+        level: effLv, hp: s.hp, maxHp: s.maxHp, pct, atk, def: defStat, skills: sigSkills,
         repairCost: F.repairCostOf?.(p, s) || 0,
         equip, gear: g, isQuhun,
         quhun: isQuhun && R ? { info: R.quhunInfo(p), next: R.quhunNextInfo(p) } : null,
@@ -1172,7 +1187,7 @@ export default {
     });
     const avatars = Object.values(f.avatars || {}).filter(Boolean).map((av) => {
       const deployedIdx = f.slots.findIndex((s) => s && s.kind === 'avatar' && s.protoId === av.protoId);
-      const effLv = Math.max(Number(av.baseLevel) || 1, F.levelOf(p) || 1);
+      const effLv = F.puppetLevelFor ? F.puppetLevelFor(p) : Math.max(1, Math.floor((F.levelOf(p) || 1) * 0.9));
       const equip = {};
       for (const sl of eqLabels) equip[sl] = av.equip?.[sl] ? { name: av.equip[sl].name, slot: sl } : null;
       const g = F.puppetGearBonus?.({ equip: av.equip }) || { dmg: 0, ac: 0, count: 0 };

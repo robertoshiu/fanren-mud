@@ -1,6 +1,7 @@
 // WHERE_D：人物／地點／高階法寶物品三合一查詢（啟動期反向索引＋即時動態位置）。
 import { PARTNER_WOMEN } from './partner.js';
 import { TEMPER_SITES } from './body.js';
+import { CANON_CAVES, ANCIENT_RUIN_CAVES } from './cave-abode.js';
 
 const PLANE_LABELS = { renjie: '人界', lingjie: '靈界', xianjie: '仙界' };
 const PLANE_ASCEND = {
@@ -338,14 +339,19 @@ export default {
       let bestPlane = 'other';
       let samePlane = 0;
 
+      const zoneOfRoom = (rid) => {
+        const rm = rid ? w.room(rid) : null;
+        return rm ? (w.zones?.get?.(rm.zone)?.name || rm.zone || '') : '';
+      };
       if (drops.length) {
         const sortedDrops = [...drops].sort((a, b) => (b.plane === playerPlane ? 1 : 0) - (a.plane === playerPlane ? 1 : 0));
         const d0 = sortedDrops[0];
         bestRoomId = d0.roomId;
         bestPlane = d0.plane;
         samePlane = d0.plane === playerPlane ? 1 : 0;
-        for (const d of sortedDrops.slice(0, 2)) {
-          sources.push(`掉落：${d.npcName}(L${d.level})＠${d.roomName}`);
+        for (const d of sortedDrops.slice(0, 3)) {
+          const zn = zoneOfRoom(d.roomId);
+          sources.push(`擊殺掉落：${d.npcName}(L${d.level})＠${d.roomName}${zn ? `【${zn}】` : ''}`);
         }
       }
       if (shops.length) {
@@ -356,7 +362,31 @@ export default {
           bestPlane = s0.plane;
           samePlane = s0.plane === playerPlane ? 1 : 0;
         }
-        sources.push(`商店：${s0.npcName}＠${s0.roomName}`);
+        const zn = zoneOfRoom(s0.roomId);
+        const priceStr = proto.value ? `・${proto.value}靈石` : '';
+        sources.push(`坊市購得：${s0.npcName}＠${s0.roomName}${zn ? `【${zn}】` : ''}${priceStr}`);
+      }
+      // 三界專屬洞府獎勵來源（49 座原著／奇人洞府）
+      for (const cc of CANON_CAVES) {
+        if ([cc.rewards?.treasure, cc.rewards?.pill, cc.rewards?.manual].includes(proto.id)) {
+          const rm = w.room(cc.anchorRoom);
+          const zn = rm ? (w.zones?.get?.(rm.zone)?.name || '') : '';
+          if (!bestRoomId && rm) {
+            bestRoomId = rm.id;
+            bestPlane = planeOfRoom(rm);
+            samePlane = bestPlane === playerPlane ? 1 : 0;
+          }
+          sources.push(`洞府奪寶：${cc.ownerName}「${cc.caveName}」(需L${cc.detectLevel})＠${rm?.name || cc.anchorRoom}${zn ? `【${zn}】` : ''}`);
+        }
+      }
+      // 三界無主古修遺跡獎勵來源（9 座輪換遺跡）
+      for (const rc of ANCIENT_RUIN_CAVES) {
+        if ([rc.rewards?.treasure, rc.rewards?.pill, rc.rewards?.manual].includes(proto.id)) {
+          const st = w.d.cave?.ruinStates?.get?.(rc.id);
+          const rm = st ? w.room(st.anchorRoomId) : null;
+          const zn = rm ? (w.zones?.get?.(rm.zone)?.name || '') : rc.realm;
+          sources.push(`古修遺跡：${rc.name}(需L${rc.detectLevel})＠${zn}野外隨機輪換`);
+        }
       }
       if (!sources.length) {
         sources.push('圖鑑原型（活動／任務／拍賣場或特殊機緣取得）');

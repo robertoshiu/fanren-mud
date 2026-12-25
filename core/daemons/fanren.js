@@ -508,9 +508,8 @@ const fanrenDaemon = {
         const av = f.avatars?.[s.protoId] || null;
         const equip = s.equip && typeof s.equip === 'object' && !Array.isArray(s.equip) ? s.equip : (av?.equip || {});
         const baseLv = Math.max(1, Math.floor(asNumber(s.baseLevel ?? av?.baseLevel, 1)));
-        const effLv = Math.max(baseLv, this.levelOf(p) || 1);
-        const baseMaxHp = Math.max(1, Math.floor(asNumber(s.maxHp ?? av?.maxHp, effLv * 20)));
-        const maxHp = Math.max(baseMaxHp, this.avatarScaledMaxHp(p, { ...s, baseLevel: baseLv, equip }, effLv, equip));
+        const effLv = this.puppetLevelFor(p);
+        const maxHp = this.avatarScaledMaxHp(p, { ...s, baseLevel: baseLv, equip }, effLv, equip);
         const prevHp = Math.floor(asNumber(s.hp ?? av?.hp, maxHp));
         const hp = Math.max(0, Math.min(maxHp, prevHp));
         return {
@@ -534,7 +533,7 @@ const fanrenDaemon = {
       if (!u) return null;
       const qh = u.id === 'quhun' ? this.world?.d?.renjie?.quhunInfo?.(p) : null;
       const equip = s.equip && typeof s.equip === 'object' && !Array.isArray(s.equip) ? s.equip : {};
-      const effLv = Math.max(u.minLevel || 1, qh?.effectiveLevel || this.levelOf(p) || 1);
+      const effLv = this.puppetLevelFor(p);
       const baseMaxHp = Math.max(1, Math.floor(asNumber(s.maxHp, qh?.maxHp || u.maxHp)));
       const maxHp = Math.max(baseMaxHp, this.puppetScaledMaxHp(p, u, effLv, equip));
       const prevHp = Math.floor(asNumber(s.hp, maxHp));
@@ -754,6 +753,11 @@ const fanrenDaemon = {
     let sp = 0;
     try { sp = Number(S?.power?.(p)) || 0; } catch (err) { swallow('fanren.levelOf', err); sp = 0; }
     return Math.max(1, Number(p.level) || Number(p.fanren?.level) || sp || 1);
+  },
+
+  // 傀儡／身外化身等級統一同步為玩家九成
+  puppetLevelFor(p) {
+    return Math.max(1, Math.floor((this.levelOf(p) || 1) * 0.9));
   },
 
   realmOfLevel(level) {
@@ -1296,7 +1300,7 @@ const fanrenDaemon = {
     ];
     const pool = upgraded ? coldPool : basePool;
     const picked = w.rng?.pick ? w.rng.pick(pool) : pool[0];
-    const effLv = Math.max(Number(slot.level) || 1, this.levelOf(p) || 1);
+    const effLv = this.puppetLevelFor(p);
     const upgradeTag = upgraded ? '・五色寒焰' : '';
     const extraNote = wuziFlameMult > 1 ? '（五色寒焰附帶凍結 1 回合並無視 35% 護盾）' : '';
 
@@ -1357,18 +1361,27 @@ const fanrenDaemon = {
         out.push({ skip: true, protoId: s.protoId, msg: `{CYN}【化身】${s.name}真元耗盡，暫退回神識海溫養。{NOR}` });
         continue;
       }
-      const effLv = Math.max(Number(s.level) || Number(s.baseLevel) || 1, this.levelOf(p) || 1);
-      const skillEntries = Object.entries(s.skills || {}).filter(([, v]) => Number(v) > 0);
-      const topSkill = skillEntries.sort((a, b) => Number(b[1]) - Number(a[1]))[0];
-      const topSkillLv = topSkill ? Number(topSkill[1]) : effLv;
+      const effLv = this.puppetLevelFor(p);
+      const BASIC_SKILLS = new Set(['force', 'dodge', 'parry', 'unarmed', 'sword', 'blade', 'staff', 'whip', 'spells', 'literate']);
+      const protoSkills = this.world?.protos?.get?.(s.protoId)?.skills || {};
+      const mergedSkills = { ...protoSkills, ...(s.skills || {}) };
+      const allEntries = Object.entries(mergedSkills).filter(([, v]) => Number(v) > 0);
+      const specialEntries = allEntries.filter(([k]) => !BASIC_SKILLS.has(k));
+      const pool = (specialEntries.length ? specialEntries : allEntries).sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 3);
+      const chosen = pool.length ? (this.world?.rng?.pick ? this.world.rng.pick(pool) : pool[0]) : null;
+      const topSkillLv = chosen ? Math.min(effLv, Number(chosen[1]) || effLv) : effLv;
       const g = this.puppetGearBonus(s);
       let base = Math.max(80, Math.round(effLv * 2.2 + topSkillLv * 1.1 + g.dmg * 1.6));
       if (g.dmgPct > 0) base = Math.round(base * (1 + Math.min(0.6, g.dmgPct / 100)));
       if (mode === '替劫') base = Math.round(base * 0.7);
       const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
       const dmg = Math.max(1, Math.round(mitigated));
-      const skillName = topSkill ? (this.world?.d?.skills?.name?.(topSkill[0]) || topSkill[0]) : '護身法術';
-      const cat = this.world?.d?.skills?.def?.(topSkill?.[0])?.cats?.[0] || 'spells';
+      const skDef = chosen ? this.world?.d?.skills?.def?.(chosen[0]) : null;
+      const artName = chosen ? (this.world?.d?.skills?.name?.(chosen[0]) || chosen[0]) : '護身法術';
+      const perfList = Object.values(skDef?.performs || {}).map((pf) => pf?.name).filter(Boolean);
+      const perfName = perfList.length ? (this.world?.rng?.pick ? this.world.rng.pick(perfList) : perfList[0]) : '';
+      const skillName = perfName ? `${artName}・${perfName}` : artName;
+      const cat = skDef?.cats?.[0] || 'spells';
       out.push({
         protoId: s.protoId,
         name: s.name,
@@ -1435,7 +1448,7 @@ const fanrenDaemon = {
       const turn = ((Number(p._puppetTurnIdx) || 0) + 1) >>> 0;
       p._puppetTurnIdx = turn;
       const move = spec.moves[(turn - 1) % spec.moves.length];
-      const effLv = Math.max(Number(s.level) || Number(u?.minLevel) || 1, this.levelOf(p) || 1);
+      const effLv = this.puppetLevelFor(p);
       const g = this.puppetGearBonus(s);
       let base = Math.max(70, Math.round((effLv * 1.6 + (g.dmg || 0) * 1.4) * spec.mult));
       if (g.dmgPct > 0) base = Math.round(base * (1 + Math.min(0.5, g.dmgPct / 100)));
@@ -1609,7 +1622,8 @@ const fanrenDaemon = {
     if (/^(all|全部)$/.test(raw)) {
       const names = this._returnSlotEquip(p, slot);
       const u = isAv ? null : resolveUnitEntry(slot.unit || slot.id);
-      slot.maxHp = isAv ? this.avatarScaledMaxHp(p, slot, slot.level || this.levelOf(p), slot.equip) : this.puppetScaledMaxHp(p, u, slot.level || this.levelOf(p), slot.equip);
+      const effLv = this.puppetLevelFor(p);
+      slot.maxHp = isAv ? this.avatarScaledMaxHp(p, slot, effLv, slot.equip) : this.puppetScaledMaxHp(p, u, effLv, slot.equip);
       slot.hp = Math.min(slot.hp, slot.maxHp);
       if (isAv) this._syncAvatarSlot(p, slot);
       this.syncPuppetEntities(p);
@@ -1627,7 +1641,8 @@ const fanrenDaemon = {
     delete slot.equip[part];
     if (it) { it.equipped = null; it.moveTo?.(p); }
     const u = isAv ? null : resolveUnitEntry(slot.unit || slot.id);
-    slot.maxHp = isAv ? this.avatarScaledMaxHp(p, slot, slot.level || this.levelOf(p), slot.equip) : this.puppetScaledMaxHp(p, u, slot.level || this.levelOf(p), slot.equip);
+    const effLv = this.puppetLevelFor(p);
+    slot.maxHp = isAv ? this.avatarScaledMaxHp(p, slot, effLv, slot.equip) : this.puppetScaledMaxHp(p, u, effLv, slot.equip);
     slot.hp = Math.min(slot.hp, slot.maxHp);
     if (isAv) this._syncAvatarSlot(p, slot);
     this.syncPuppetEntities(p);
@@ -1747,7 +1762,7 @@ const fanrenDaemon = {
       const dispName = isAv && !String(s.name || '').startsWith('【化身】') ? `【化身】${s.name}` : s.name;
       const pct = Math.max(0, Math.min(100, Math.round((s.hp / Math.max(1, s.maxHp)) * 100)));
       const desc = isAv
-        ? `${p.name}的身外化身・${dispName}（第 ${idx + 1} 槽，L${s.level || this.levelOf(p)}，HP ${pct}%）。`
+        ? `${p.name}的身外化身・${dispName}（第 ${idx + 1} 槽，L${s.level || this.puppetLevelFor(p)}，HP ${pct}%）。`
         : `${p.name}的部署傀儡・${dispName}（第 ${idx + 1} 槽，HP ${pct}%）。`;
       const ids = isAv
         ? [s.protoId || s.unit, s.name, dispName, 'avatar', '化身', 'puppet', '傀儡', `puppet-${idx + 1}`]
@@ -1760,7 +1775,7 @@ const fanrenDaemon = {
         npc = new Npc(w, {
           id: null, name: dispName, title: roomTitle,
           ids,
-          gender: 'male', level: s.level || this.levelOf(p),
+          gender: 'male', level: s.level || this.puppetLevelFor(p),
           flags: ['nosave', 'nokill', 'companion'],
           desc,
         });
@@ -1783,7 +1798,7 @@ const fanrenDaemon = {
         npc.title = roomTitle;
         npc.ids = ids;
         npc.isAvatar = isAv;
-        npc.level = s.level || this.levelOf(p);
+        npc.level = s.level || this.puppetLevelFor(p);
         npc.hp = Math.max(1, s.hp);
         npc.desc = desc;
         if (npc.room() !== room) npc.moveTo(room);
@@ -1809,7 +1824,7 @@ const fanrenDaemon = {
     const eqLines = Object.entries(labels).map(([k, lbl]) => `    ${lbl}：${s.equip?.[k]?.name || '（空）'}`);
     return [
       `{HIC}◎ ${isAv ? '身外化身' : '傀儡'}詳情：${dispName}（第 ${idx + 1} 槽）◎{NOR}`,
-      `  歸屬：${p.name}的${isAv ? '身外化身' : '傀儡'}｜同步等級：L${s.level || this.levelOf(p)}｜HP：${s.hp}/${s.maxHp}（${pct}%）`,
+      `  歸屬：${p.name}的${isAv ? '身外化身' : '傀儡'}｜同步等級：L${s.level || this.puppetLevelFor(p)}｜HP：${s.hp}/${s.maxHp}（${pct}%）`,
       `  模式：${mode}${s.unit === 'mojing' ? `｜陣型：${this.puppetFormation(p)}` : ''}｜裝備加成：攻+${g.dmg}／甲+${g.ac}`,
       '  穿戴裝備：',
       ...eqLines,
@@ -1932,7 +1947,7 @@ const fanrenDaemon = {
     const returned = existing ? this._returnSlotEquip(p, existing) : [];
     const ctrl = u.id === 'wuzi-tongxinmo' ? this.wuziControl(p) : null;
     const unitName = qh?.name || u.name;
-    const effLv = Math.max(u.minLevel || 1, qh?.effectiveLevel || this.levelOf(p) || 1);
+    const effLv = this.puppetLevelFor(p);
     const unitMaxHp = this.puppetScaledMaxHp(p, u, effLv, {});
     f.slots[idx] = {
       unit: u.id, id: u.id, name: unitName, level: effLv, hp: unitMaxHp, maxHp: unitMaxHp, equip: {},
@@ -1951,9 +1966,9 @@ const fanrenDaemon = {
     const lines = [
       '【化身模式】',
       `  目前模式：${mode}（avatar mode 攻伐|替劫；預設攻伐；五子同心魔攻伐時全力出擊，替劫時減傷護主並代承部分傷害）。`,
-      '  5 槽獨立實體（每回合隨機 3 槽出擊；每槽獨立 HP、同步主人等級、可穿裝備與修復）：',
+      '  5 槽獨立實體（每回合隨機 3 槽出擊；每槽獨立 HP、同步主人九成等級、可穿裝備與修復）：',
     ];
-    f.slots.forEach((s, i) => lines.push(`    第 ${i + 1} 槽：${s ? `${s.name} L${s.level || this.levelOf(p)} HP ${s.hp}/${s.maxHp}` : '（空）'}`));
+    f.slots.forEach((s, i) => lines.push(`    第 ${i + 1} 槽：${s ? `${s.name} L${s.level || this.puppetLevelFor(p)} HP ${s.hp}/${s.maxHp}` : '（空）'}`));
     lines.push('  用法：avatar｜avatar mode <攻伐|替劫>｜puppet equip/unequip/repair｜deploy <1-5> <單位>｜deploy recall <1-5|all>。');
     return lines.join('\n') + '\n';
   },

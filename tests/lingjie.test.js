@@ -410,7 +410,7 @@ test('本傳 HMAC 飛昇玉簡匯入：全額繼承資產、下界武道真意 +
   assert.ok(p.fanren.fabao.owned.includes('ganlan-bingyan'));
   assert.deepEqual(p.fanren.slots.map((s) => s?.unit), ['tiansha-moshi', 'wuzi-tongxinmo', 'yinguang-kuilei', undefined, undefined]);
   assert.deepEqual(p.fanren.slots.map((s) => s?.hp), p.fanren.slots.map((s) => s?.maxHp));
-  assert.deepEqual(p.fanren.slots.map((s) => s?.hp), [16518, 16158, 16968, undefined, undefined]);
+  assert.deepEqual(p.fanren.slots.map((s) => s?.hp), [15132, 14772, 15582, undefined, undefined]);
   assert.equal(p.fanren.pets.active, '啼魂獸');
   assert.ok(p.fanren.pets.sea.includes('大衍神君神念碎片'));
   assert.ok(p.fanren.pets.sea.includes('銀月（靈界完全體）'), '銀月分魂覺醒靈界完全體');
@@ -530,7 +530,7 @@ test('三槽傀儡／靈獸神識海／第二本命槽四寶連攜：唯一性�
   F.setLevel(p, 1940);
   out = F.deploy(p, '3 蟹道人');
   assert.match(out, /蟹道人/);
-  assert.equal(p.fanren.slots[2].maxHp, 62622);
+  assert.equal(p.fanren.slots[2].maxHp, 57798);
   F.setLevel(p, 1688);
   assert.match(F.setActivePet(p, '火須子'), /火須子/);
   assert.equal(p.fanren.pets.active, '火須子');

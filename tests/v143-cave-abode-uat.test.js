@@ -55,8 +55,8 @@ test('v143 定點野外洞府：選址、上下掛接、等級隱匿出口、禁
   assert.equal(wild.caveExits[res.dir], gate.id);
   assert.equal(wild.exits[res.dir], undefined, '秘徑不進世界地圖出口');
   assert.equal(gate.exits[back], wild.id);
-  assert.equal(owner.cave.tier, 1);
-  assert.equal(w.d.cave.playerCaves.get(owner.id).roomIds.length, 4, '人界一階 4 房');
+  assert.equal(w.d.cave.resolveCave(owner).tier, 1);
+  assert.equal(w.d.cave.playerCaves.get(`${owner.id}:c1`).roomIds.length, 4, '人界一階 4 房');
   assert.equal(w.validate().length, 0, '動態掛接後世界驗證仍無錯誤');
 
   // 低等外人：look／exits／房間封包都看不到入口，也走不進去。
@@ -118,14 +118,15 @@ test('v143 定點野外洞府：選址、上下掛接、等級隱匿出口、禁
   assert.ok(raid.raider.isFighting(), '護衛已與闖洞劫修交手');
   raid.raider.hp = 1;
   w.d.combat.die(raid.raider, raid.raider.targets[0]);
-  assert.ok(owner.cave.storehouse.items.length >= 1, '劫修遺物入倉庫');
-  assert.ok(owner.cave.storehouse.gold > 0);
-  assert.equal(owner.cave.stats.raidsRepelled, 1);
+  const ownerCave = w.d.cave.resolveCave(owner);
+  assert.ok(ownerCave.storehouse.items.length >= 1, '劫修遺物入倉庫');
+  assert.ok(ownerCave.storehouse.gold > 0);
+  assert.equal(ownerCave.stats.raidsRepelled, 1);
   const goldBefore = owner.gold;
   const claim = w.d.cave.claimVault(owner);
   assert.equal(claim.ok, true);
   assert.ok(owner.gold > goldBefore);
-  assert.equal(owner.cave.storehouse.items.length, 0);
+  assert.equal(ownerCave.storehouse.items.length, 0);
 
   // 玉簡歸洞、洞內打坐加成、渡劫減傷。
   goto(w, owner, [...w.rooms.values()].find((r) => r.has('safe')).id);
@@ -145,7 +146,7 @@ test('v143 定點野外洞府：選址、上下掛接、等級隱匿出口、禁
   assert.equal(wild.caveExits[res.dir], undefined);
   assert.equal([...w.livings].some((l) => l.caveGuardOwner === owner.id), false);
   assert.ok(owner.room() && !owner.room().caveOwner, '洞內的人送回野外格');
-  assert.equal(owner.cave.established, false);
+  assert.equal(owner.cave.list.length, 0);
 });
 
 test('v143 洞府護衛調派（後備道侶／已部署傀儡）、升階、強化、遷洞、存檔重建與舊格網洞府退費', async () => {
@@ -155,7 +156,7 @@ test('v143 洞府護衛調派（後備道侶／已部署傀儡）、升階、強
   goto(w, p, wildRoom(w, p, 'w-renjie-').id);
   assert.equal(w.d.cave.establish(p).ok, true);
 
-  // 後備道侶守洞：從後備欄移出，不會被 partner ensure 放回。
+  // 後備道侶守洞（同步玩家八成）：從後備欄移出，不會被 partner ensure 放回。
   const ps = w.d.partner.ensure(p);
   ps.learned = true;
   ps.roster['rj-nangong-wan'] = { id: 'rj-nangong-wan', name: '南宮婉', level: 860 };
@@ -163,21 +164,25 @@ test('v143 洞府護衛調派（後備道侶／已部署傀儡）、升階、強
   assert.match(w.d.cave.assignGuard(p, 'partner', '南宮婉', 'yard').msg, /派駐/);
   w.d.partner.ensure(p);
   assert.equal(ps.bench.includes('rj-nangong-wan'), false);
-  assert.ok(w.room(w.d.cave.roomId(p.id, 'yard')).livings().some((l) => l.caveGuardOwner === p.id && l.name === '南宮婉'));
+  const ngGuard = w.room(w.d.cave.roomId(p.id, 'yard')).livings().find((l) => l.caveGuardOwner === p.id && l.name === '南宮婉');
+  assert.ok(ngGuard);
+  assert.equal(ngGuard.level, Math.floor(700 * 0.8), '道侶護衛同步為玩家八成');
 
-  // 已部署傀儡守洞：騰出槽位；撤回時放回空槽。
+  // 已部署傀儡守洞（同步玩家九成）：騰出槽位；撤回時放回空槽。
   goto(w, p, 'w-lingjie-tianyuan/tianyuan-elder-hall');
   assert.match(strip(await oc.cmd('deploy 2 銀罡傀儡')), /銀罡傀儡/);
   goto(w, p, w.d.cave.roomId(p.id, 'gate'));
   assert.match(w.d.cave.assignGuard(p, 'puppet', '2', 'gate').msg, /撤下/);
   assert.equal(p.fanren.slots[1], null);
+  const pupGuard = w.room(w.d.cave.roomId(p.id, 'gate')).livings().find((l) => l.caveGuardOwner === p.id && l.caveGuardKind === 'puppet');
+  assert.equal(pupGuard.level, Math.floor(700 * 0.9), '傀儡護衛同步為玩家九成');
   assert.match(w.d.cave.removeGuard(p, '銀罡傀儡').msg, /撤回化身槽/);
   assert.ok(p.fanren.slots.some((s) => s?.unit === 'yinguang-kuilei'));
   assert.match(w.d.cave.assignGuard(p, 'puppet', '曲魂').msg, /找不到|不能離身/);
 
   // 升階 7 房、強化禁制。
   assert.equal(w.d.cave.upgrade(p).ok, true);
-  assert.equal(w.d.cave.playerCaves.get(p.id).roomIds.length, 7);
+  assert.equal(w.d.cave.playerCaves.get(`${p.id}:c1`).roomIds.length, 7);
   const det0 = w.d.cave.calcDefense(p).detectLevel;
   assert.equal(w.d.cave.fortify(p, 'ward').ok, true);
   assert.ok(w.d.cave.calcDefense(p).detectLevel > det0);
@@ -185,29 +190,31 @@ test('v143 洞府護衛調派（後備道侶／已部署傀儡）、升階、強
   // 存檔與重建：存檔帶洞府資料；新世界登入時重新掛接，洞內存檔位置仍可回到洞府。
   w.d.cave.returnToCave(p);
   const saved = JSON.parse(JSON.stringify(p.toJSON()));
-  assert.equal(saved.cave.established, true);
+  assert.equal(saved.cave.list.length, 1);
   assert.equal(saved.location, w.d.cave.roomId(p.id, 'gate'));
   const w2 = makeWorld(PURE);
   const p2 = Player.fromJSON(w2, saved);
   w2.d.cave.onLogin(p2);
   assert.ok(w2.room(saved.location), '洞府房間已在新世界重建');
-  assert.equal(w2.room(saved.cave.anchorRoomId).caveExits[saved.cave.attachDir], w2.d.cave.roomId(p.id, 'gate'));
+  const c2 = w2.d.cave.resolveCave(p2);
+  assert.equal(w2.room(c2.anchorRoomId).caveExits[c2.attachDir], w2.d.cave.roomId(p.id, 'gate'));
 
   // 遷洞：原處通道抹除、新處掛接。
-  const oldAnchor = w.room(p.cave.anchorRoomId);
-  const oldDir = p.cave.attachDir;
+  const curCave = w.d.cave.resolveCave(p);
+  const oldAnchor = w.room(curCave.anchorRoomId);
+  const oldDir = curCave.attachDir;
   const next = [...w.rooms.values()].find((r) => r !== oldAnchor && r.zone.startsWith('w-renjie-') && w.d.cave.canEstablishHere(p, r).ok);
   goto(w, p, next.id);
   assert.equal(w.d.cave.relocate(p).ok, true);
   assert.equal(oldAnchor.caveExits[oldDir], undefined);
-  assert.equal(next.caveExits[p.cave.attachDir], w.d.cave.roomId(p.id, 'gate'));
+  assert.equal(next.caveExits[curCave.attachDir], w.d.cave.roomId(p.id, 'gate'));
 
   // 舊圖形版 16×16 格網洞府：退回一半設施造價與儲備。
   const legacy = await player(w, 'cavelegacy', '舊洞主', 300, 0);
   legacy.player.cave = { unlocked: true, tier: 1, reserve: 200, grid: [['array', 'ward', null], ['path']] };
   w.d.cave.ensureData(legacy.player);
   assert.equal(legacy.player.gold, 200 + 250 + 300 + 40);
-  assert.equal(legacy.player.cave.established, false);
+  assert.equal(legacy.player.cave.list.length, 0);
 });
 
 test('v143 靈界開闢二階 7 房、仙界開闢三階 10 房', async () => {
@@ -215,25 +222,25 @@ test('v143 靈界開闢二階 7 房、仙界開闢三階 10 房', async () => {
   const lc = await player(w, 'caveling', '靈界修士', 1200);
   goto(w, lc.player, wildRoom(w, lc.player, 'w-lingjie-').id);
   assert.equal(w.d.cave.establish(lc.player).ok, true);
-  assert.equal(lc.player.cave.tier, 2);
-  assert.equal(w.d.cave.playerCaves.get(lc.player.id).roomIds.length, 7);
+  assert.equal(w.d.cave.resolveCave(lc.player).tier, 2);
+  assert.equal(w.d.cave.playerCaves.get(`${lc.player.id}:c1`).roomIds.length, 7);
   const xc = await player(w, 'cavexian', '仙界真仙', 2100);
   goto(w, xc.player, wildRoom(w, xc.player, 'w-xianjie-').id);
   assert.equal(w.d.cave.establish(xc.player).ok, true);
-  assert.equal(xc.player.cave.tier, 3);
-  assert.equal(w.d.cave.playerCaves.get(xc.player.id).roomIds.length, 10);
+  assert.equal(w.d.cave.resolveCave(xc.player).tier, 3);
+  assert.equal(w.d.cave.playerCaves.get(`${xc.player.id}:c1`).roomIds.length, 10);
 });
 
-test('v143 三界 47 座專屬洞府（35 原著＋12 奇人異獸）：1/5 機率與常駐點嚴格互斥、守衛與本尊、藏寶陣', async () => {
+test('v143 三界 49 座專屬洞府（37 原著＋12 奇人異獸）：1/5 機率與常駐點嚴格互斥、守衛與本尊、藏寶陣', async () => {
   const w = makeWorld(PURE);
-  assert.equal(CANON_CAVES.length, 47);
-  assert.equal(w.d.cave.canonStates.size, 47, '47 座全數掛載');
-  assert.equal(CANON_CAVES.filter((c) => c.category === 'canon').length, 35);
+  assert.equal(CANON_CAVES.length, 49);
+  assert.equal(w.d.cave.canonStates.size, 49, '49 座全數掛載');
+  assert.equal(CANON_CAVES.filter((c) => c.category === 'canon').length, 37);
   assert.equal(CANON_CAVES.filter((c) => c.category === 'original').length, 12);
   const byRealm = (r) => CANON_CAVES.filter((c) => c.realm === r).length;
-  assert.deepEqual([byRealm('人界'), byRealm('靈界'), byRealm('仙界')], [17, 16, 14]);
-  assert.equal(new Set(CANON_CAVES.map((c) => c.id)).size, 47);
-  assert.equal(new Set(CANON_CAVES.map((c) => c.ownerProto)).size, 47, '每座洞府綁定不同本尊');
+  assert.deepEqual([byRealm('人界'), byRealm('靈界'), byRealm('仙界')], [17, 18, 14]);
+  assert.equal(new Set(CANON_CAVES.map((c) => c.id)).size, 49);
+  assert.equal(new Set(CANON_CAVES.map((c) => c.ownerProto)).size, 49, '每座洞府綁定不同本尊');
   for (const c of CANON_CAVES) {
     assert.ok(w.protos.has(c.ownerProto), `${c.id} 本尊原型存在`);
     for (const id of [c.rewards.treasure, c.rewards.pill, c.rewards.manual]) assert.ok(w.protos.has(id), `${c.id} 獎勵 ${id} 存在`);
@@ -403,4 +410,96 @@ test('v143 化身傀儡 5 槽：每回合最多隨機 3 槽出擊', async () => 
     assert.ok(strikes <= DEPLOY_ACTIVE_PER_ROUND, `第 ${i + 1} 回合出擊 ${strikes} 槽（上限 3）`);
   }
   assert.equal(DEPLOY_ACTIVE_PER_ROUND, 3);
+});
+
+test('v145 回歸：三界每界 3 洞府與改名切換／區域顯示／舊存檔遷移／護衛動態同步、掌門單例、化身絕學、法寶詳查與面板數值', async () => {
+  const w = makeWorld(PURE);
+
+  // 1. 掌門／宗主全圖嚴格單例（即使有多個 spawn，resetZone 也不會生成複數）
+  const masters = [...w.livings].filter((l) => {
+    const pr = w.protos.get(l.protoId);
+    return l.env && !l.puppetOwner && (pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader'));
+  });
+  const byProto = new Map();
+  for (const m of masters) byProto.set(m.protoId, (byProto.get(m.protoId) || 0) + 1);
+  for (const z of w.zones.values()) w.resetZone(z);
+  const mastersAfter = [...w.livings].filter((l) => {
+    const pr = w.protos.get(l.protoId);
+    return l.env && !l.puppetOwner && (pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader'));
+  });
+  const byProtoAfter = new Map();
+  for (const m of mastersAfter) byProtoAfter.set(m.protoId, (byProtoAfter.get(m.protoId) || 0) + 1);
+  for (const [pid, cnt] of byProtoAfter) assert.equal(cnt, 1, `掌門／宗主 ${pid} 全圖唯一（實得 ${cnt}）`);
+  assert.ok(byProto.size >= 5);
+
+  // 2. 傀儡九成等級與煉化掌門絕學出招 + performs 招名
+  const c = await player(w, 'regmulti', '極限韓立', 1500);
+  const p = c.player;
+  assert.equal(w.d.fanren.puppetLevelFor(p), Math.floor(1500 * 0.9));
+  const f = w.d.fanren.ensure(p);
+  const liProto = [...w.protos.values()].find((pr) => pr.kind === 'npc' && (pr.master || (pr.flags || []).includes('sect-master')) && Object.keys(pr.skills || {}).some((k) => !['force', 'dodge', 'parry', 'unarmed', 'sword', 'blade', 'staff', 'whip', 'spells', 'literate'].includes(k)));
+  assert.ok(liProto, '找得到帶專屬絕學的掌門原型');
+  f.slots[0] = { kind: 'avatar', unit: 'avatar-test', protoId: liProto.id, name: liProto.name, baseLevel: liProto.level || 500, level: 1350, hp: 50000, maxHp: 50000, skills: { ...(liProto.skills || {}), sword: 1500 }, equip: {} };
+  const foe = new Npc(w, { id: null, name: '試招木偶', level: 1000, hp: 1_000_000 });
+  w.livings.add(foe);
+  foe.moveTo(p.room());
+  const avRes = w.d.fanren.avatarAuto(p, foe, w.d.combat);
+  assert.ok(Array.isArray(avRes) && avRes[0] && avRes[0].dmg > 0);
+  assert.doesNotMatch(avRes[0].skill, /^基本|^護身法術$/, `化身改用專屬絕學：${avRes[0].skill}`);
+
+  // 3. UI 面板數值：傀儡九成 + 攻防 + 絕學、道侶八成 + HP/攻/防
+  const ps = w.d.partner.ensure(p);
+  ps.learned = true;
+  ps.roster['rj-nangong-wan'] = { id: 'rj-nangong-wan', name: '南宮婉', level: 100 };
+  ps.active = ['rj-nangong-wan'];
+  w.d.partner.sync(p);
+  assert.equal(ps.roster['rj-nangong-wan'].level, Math.floor(1500 * 0.8));
+  const partnerSnap = w.d.ui.partner(p);
+  const ngCard = partnerSnap.active.find((x) => x.id === 'rj-nangong-wan');
+  assert.equal(ngCard.level, Math.floor(1500 * 0.8));
+  assert.ok(ngCard.maxHp > 0 && ngCard.atk > 0 && ngCard.def > 0);
+  const puppetSnap = w.d.ui.puppet(p);
+  assert.equal(puppetSnap.slots[0].level, Math.floor(1500 * 0.9));
+  assert.ok(puppetSnap.slots[0].atk > 0 && puppetSnap.slots[0].def > 0 && puppetSnap.slots[0].skills.length > 0);
+
+  // 4. where 詳查：包含洞府奪寶／古修遺跡／區域【...】
+  await c.cmd('where 斬靈');
+  const whereOut = strip(await c.cmd('where 破天錘'));
+  assert.match(whereOut, /洞府奪寶.*苦靈斬靈黑鳳妖府|坊市購得|擊殺掉落/);
+
+  // 5. 多洞府：人界可開闢 3 座、第 4 座受限；改名、切換、顯示區域與升級後踏入即時同步護衛等級
+  const wilds = [...w.rooms.values()].filter((r) => r.zone.startsWith('w-renjie-') && w.d.cave.canEstablishHere(p, r).ok && r.livings().every((l) => isNonCharacterNpc(l)));
+  assert.ok(wilds.length >= 4);
+  for (let i = 0; i < 3; i++) {
+    goto(w, p, wilds[i].id);
+    const r = w.d.cave.establish(p, `人界洞府${i + 1}`);
+    assert.equal(r.ok, true, r.msg);
+  }
+  goto(w, p, wilds[3].id);
+  assert.equal(w.d.cave.establish(p, '人界第四座').ok, false, '人界上限 3 座');
+  assert.match(strip(await c.cmd('cave rename 2 落雲靈居')), /落雲靈居/);
+  assert.match(strip(await c.cmd('cave select 2')), /落雲靈居/);
+  const listText = strip(await c.cmd('cave list'));
+  assert.match(listText, /人界 3\/3/);
+  assert.match(listText, /落雲靈居/);
+
+  // 舊單洞府存檔自動遷移 + 玩家升級後踏入洞府即時同步護衛九成等級
+  w.d.leveling.setLevel(p, 1600);
+  const intr = await player(w, 'intrsync', '探測闖客', 1700);
+  const c2 = w.d.cave.resolveCave(p, 'c2');
+  const gate2 = w.room(w.d.cave.roomId(p.id, 'gate', c2.id));
+  gate2.wardPower = 1;
+  gate2.arrayPower = 1;
+  goto(w, intr.player, c2.anchorRoomId);
+  await intr.cmd(c2.attachDir);
+  const guard2 = gate2.livings().find((l) => l.caveGuardOwner === p.id);
+  assert.equal(guard2.level, Math.floor(1600 * 0.9), '有人踏入時護衛等級即時同步為九成');
+  w.d.combat.stopAll(intr.player);
+
+  const legPlayer = (await player(w, 'legsingle', '單洞舊客', 500)).player;
+  legPlayer.cave = { established: true, tier: 1, name: '舊單洞', anchorRoomId: wilds[3].id, attachDir: 'up', wardLevel: 1, arrayLevel: 1, detectLevel: 230, whitelist: [], guards: [], storehouse: { items: [], gold: 100 }, stats: { raidsRepelled: 0, intrudersSlain: 0 } };
+  const mig = w.d.cave.ensureData(legPlayer);
+  assert.equal(mig.list.length, 1);
+  assert.equal(mig.list[0].name, '舊單洞');
+  assert.equal(mig.list[0].storehouse.gold, 100);
 });

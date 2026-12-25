@@ -123,7 +123,7 @@ test('v126 搬遷別名與 33 間新房：所有歷史舊 full id 經 roomAliase
     const r = w.room(id);
     assert.ok(r && r.id === id, `新房 ${id} 可解析`);
     assert.equal(r.zone, zone);
-    assert.ok((r.spawns || []).length >= 1 && (r.livings?.() || []).length >= 1, `${id} 有生怪且已生成`);
+    assert.ok((r.spawns || []).length >= 1 && ((r.livings?.() || []).length >= 1 || r.spawns.every((sp) => { const pr = w.protos.get(sp.id); return Boolean(pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader')); })), `${id} 有生怪且已生成`);
     assert.ok(Object.keys(r.exits || {}).length >= 1, `${id} 有出口`);
   }
   assert.deepEqual(byBlock, {

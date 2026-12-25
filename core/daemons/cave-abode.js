@@ -1,18 +1,20 @@
-// CAVE_D：玩家定點野外大洞府 ＋ 三界中高階人物／妖獸專屬洞府（1/5 機率與常駐點互斥現身）。
+// CAVE_D：玩家三界多洞府（每界最多 3 座、共 9 座同時管理，可改名、顯示所在區域，護衛傀儡九成／道侶八成同步）
+//       ＋ 三界 49 座原著／奇人／妖獸專屬洞府（1/5 機率與常駐點嚴格互斥）
+//       ＋ 三界 9 座無主古修遺跡洞府（野外隨機輪換）。
 //
 // 一、玩家定點野外大洞府（比隨身芥子空間更大的定點洞府；取代圖形版舊 16×16 格網）：
-//   1. 選址：築基初期（L230）起；非安全區／城鎮、非洞府或芥子空間內部；禁止人物角色常駐地，
-//      但允許有常駐功能的非人物 NPC（妖獸、機關、傀儡、靈脈點／功能物件）之野外格。
+//   1. 選址：築基初期（L230）起，人界／靈界／仙界各可開闢最多 3 座（共 9 座）；非安全區／城鎮、非洞府或芥子空間內部；
+//      禁止人物角色常駐地，但允許有常駐功能的非人物 NPC（妖獸、機關、傀儡、靈脈點／功能物件）之野外格。
 //   2. 動態掛接：隨機擇一尚未被佔用的上（up）／下（down）方向掛接洞府玄關，玄關反向連回原野外格。
 //      秘徑記在野外格的 room.caveExits（不進世界地圖的 exits），不影響地圖拓撲檢核與尋路。
 //      洞府階級依開闢位面：人界一階 4 房／靈界二階 7 房／仙界三階 10 房（人界洞府可依修為升階）。
 //   3. 等級隱匿出口：非洞主、非賓客且等級未達隱匿門檻者，look／exits／房間封包都看不到入口，也無法進入。
 //   4. 禁制＋大陣雙重考驗：看得見入口的外人闖入，須依序通過「護洞禁制」與「護府大陣」，失敗被震退扣氣血。
-//   5. 房間護衛主動攻擊：洞府護衛（預設靈傀、調派的後備道侶、傀儡）見侵入者踏入即主動開戰。
+//   5. 房間護衛主動攻擊：洞府護衛（預設靈傀九成、道侶八成、傀儡九成）見侵入者踏入即主動開戰並即時同步等級。
 //   6. 洞府倉庫收繳：侵入者於洞府內伏誅，屍身物品與靈石自動收歸洞府倉庫（cave vault／cave claim）。
-//   7. 補遺：靈脈打坐加成、洞府渡劫減傷與破境加成、玉簡歸洞、賓客名單、強化禁制大陣、遷洞、散修闖洞演練。
+//   7. 補遺：多洞府切換／更名、靈脈打坐加成、洞府渡劫減傷與破境加成、玉簡歸洞、賓客名單、強化禁制大陣、遷洞、散修闖洞演練。
 //
-// 二、三界 47 座專屬洞府（35 座原著人物／妖獸＋12 座奇人／古修／異獸；人界 17、靈界 16、仙界 14）：
+// 二、三界 49 座專屬洞府（37 座原著人物／妖獸＋12 座奇人／古修／異獸；人界 17、靈界 18、仙界 14）：
 //   全世界只生成一隻的唯一角色才與常駐點互斥；會多隻生成的妖獸怪物則洞府內另有一隻常駐、常駐點照常生成。
 //   掛接於原著人物常駐地的上／下方向，具等級隱匿、禁制大陣與守衛主動攻擊；
 //   原著人物每 10 分鐘以 1/5 機率坐鎮洞府、4/5 留在常駐點（只移動唯一活體，並鎖住常駐點重生，嚴格互斥）。
@@ -30,6 +32,7 @@ import { makeRng } from '../rng.js';
 export const CAVE_ZONE_ID = 'w-cave-abode';
 export const CANON_CAVE_ZONE_ID = 'w-canon-caves';
 export const CANON_CAVE_CHANCE = 0.2; // 1/5 機率在洞府，4/5 在常駐點（嚴格互斥）
+export const MAX_CAVES_PER_REALM = 3; // 人界／靈界／仙界各可開闢 3 座洞府同時管理
 export const RUIN_CAVE_ZONE_ID = 'w-ruin-caves';
 const RUIN_ROTATE_MIN = 20; // 無主古修遺跡每 20 分鐘於野外重新掛接
 
@@ -110,7 +113,7 @@ const ROOM_POS = Object.freeze({
 const SITE_SEARCH_LIMIT = 400; // 找最近靈地時最多看幾間房
 const PLANE_TIER = Object.freeze({ renjie: 1, lingjie: 2, xianjie: 3 });
 
-// 三界 47 座專屬洞府：35 座原著人物／妖獸洞府（category: 'canon'）＋ 12 座奇人／古修／異獸洞府（category: 'original'）。
+// 三界 49 座專屬洞府：37 座原著人物／妖獸洞府（category: 'canon'）＋ 12 座奇人／古修／異獸洞府（category: 'original'）。
 // 全數綁定真實 protoId、常駐房（anchorRoom，本尊的家）與真實法寶／丹藥／秘笈；1/5 機率坐鎮洞府、與常駐點嚴格互斥。
 // 常駐房上下都被佔用時，以 entranceRoom 指定秘徑掛接的相鄰野外格（本尊的家不變）。
 export const CANON_CAVES = Object.freeze([
@@ -183,7 +186,7 @@ export const CANON_CAVES = Object.freeze([
     anchorRoom: 'w-renjie-wubianhai/yinming-bone-waste', caveName: '陰冥白骨古修洞府', detectLevel: 750, wardPower: 815, arrayPower: 865,
     guardName: '陰冥白骨煞傀', guardLevel: 805,
     rewards: { treasure: 'renjie/sj-rj-t4-whip', pill: 'common/huashen-dan', manual: 'w-fanren-human/dayan-jue-manual', gold: 6400 } },
-  // ══════════ 靈界 16 座（原著 12＋奇人異獸 4）══════════
+  // ══════════ 靈界 18 座（原著 14＋奇人異獸 4）══════════
   { id: 'lingjie-maliang', realm: '靈界', category: 'canon', kind: 'human', ownerProto: 'w-lingjie-mojie/maliang', ownerName: '馬良',
     anchorRoom: 'w-lingjie-mojie/fengyuan-blood-altar', caveName: '血祭魔王秘殿', detectLevel: 1750, wardPower: 1880, arrayPower: 1960,
     guardName: '真仙血傀衛', guardLevel: 1850,
@@ -232,6 +235,14 @@ export const CANON_CAVES = Object.freeze([
     anchorRoom: 'w-lingjie-minghe/minghe-shenru-cave', caveName: '冥河神乳青龍秘窟', detectLevel: 1120, wardPower: 1220, arrayPower: 1290,
     guardName: '冥河鱗甲龍衛', guardLevel: 1200,
     rewards: { treasure: 'w-lingjie-treasure/potian-chui', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/qingming-zhanmo-jian-manual', gold: 14000 } },
+  { id: 'lingjie-heifeng', realm: '靈界', category: 'canon', kind: 'beast', ownerProto: 'w-lingjie-xuetian/heifeng-yaowang', ownerName: '黑鳳妖王',
+    anchorRoom: 'w-lingjie-minghe/kuling-sword-valley', caveName: '苦靈斬靈黑鳳妖府', detectLevel: 1470, wardPower: 1580, arrayPower: 1660,
+    guardName: '黑鳳玄羽妖衛', guardLevel: 1550,
+    rewards: { treasure: 'w-lingjie-treasure/potian-chui', pill: 'w-lingjie-tianyuan/diyuan-yaodan', manual: 'w-lingjie-art/qingming-zhanmo-jian-manual', gold: 18500 } },
+  { id: 'lingjie-heiyu', realm: '靈界', category: 'canon', kind: 'human', ownerProto: 'w-lingjie-mojie/heiyu-shangren', ownerName: '黑雨上人',
+    anchorRoom: 'w-lingjie-xuetian/huangquan-earthfire', caveName: '黃泉地火黑雨魔府', detectLevel: 1520, wardPower: 1630, arrayPower: 1710,
+    guardName: '黃泉魔雨禁衛', guardLevel: 1600,
+    rewards: { treasure: 'w-lingjie-treasure/xueyu-xiuluo-dao', pill: 'w-lingjie-pill/lingyuan-dan', manual: 'w-lingjie-art/tianmo-shanti-jue-manual', gold: 19500 } },
   { id: 'lingjie-orig-demongold', realm: '靈界', category: 'original', kind: 'beast', ownerProto: 'w-lingjie-mojie/ancient-demon-commander', ownerName: '古魔統領',
     anchorRoom: 'w-lingjie-mojie/demon-gold-deep', caveName: '魔金山脈古魔軍械窟', detectLevel: 1600, wardPower: 1720, arrayPower: 1800,
     guardName: '魔金重甲傀衛', guardLevel: 1700,
@@ -329,6 +340,13 @@ function planeOfZone(zone) {
   return null;
 }
 
+export function realmOfRoom(room) {
+  const id = String(room?.anchorZone || room?.zone || room?.id || '');
+  if (id.startsWith('w-xianjie')) return '仙界';
+  if (id.startsWith('w-lingjie')) return '靈界';
+  return '人界';
+}
+
 // 判斷 NPC 原型或活體是否屬於「非人物 NPC」（妖獸、機關、傀儡、靈脈點／功能物件）
 export function isNonCharacterNpc(npcOrProto) {
   if (!npcOrProto) return true;
@@ -357,35 +375,132 @@ export default {
 
   // ---------- 資料 ----------
   freshData() {
-    return {
-      established: false, tier: 0, name: '', anchorRoomId: null, attachDir: null,
-      wardLevel: 1, arrayLevel: 1, detectLevel: CAVE_OPEN_LEVEL,
-      whitelist: [], guards: [], storehouse: { items: [], gold: 0 },
-      stats: { raidsRepelled: 0, intrudersSlain: 0 },
-    };
+    return { list: [], activeId: null, seq: 0 };
+  },
+
+  // 洞府護衛等級：傀儡／預設靈傀九成、道侶八成
+  guardLevelFor(p, kind) {
+    const lv = levelOf(this.world, p);
+    return kind === 'partner'
+      ? Math.max(1, Math.floor(lv * 0.8))
+      : Math.max(1, Math.floor(lv * 0.9));
   },
 
   ensureData(p) {
     if (!p) return null;
     let c = p.cave;
     // 舊圖形版 16×16 格網洞府（有 grid 沒有 established）：設施退回一半造價並併入儲備，改為尚未開闢的新式洞府。
-    if (c && typeof c === 'object' && !('established' in c) && Array.isArray(c.grid)) {
+    if (c && typeof c === 'object' && !('established' in c) && !Array.isArray(c.list) && Array.isArray(c.grid)) {
       let refund = Math.max(0, Math.round(Number(c.reserve) || 0));
       for (const row of c.grid) for (const cell of row || []) if (LEGACY_FACILITY_COST[cell]) refund += Math.round(LEGACY_FACILITY_COST[cell] * 0.5);
       p.gold = (Number(p.gold) || 0) + refund;
       p.cave = c = { ...this.freshData(), legacyRefund: refund };
       p.tell?.(`{HIY}【洞府改制】舊版格網洞府已改為「定點野外大洞府」：原有設施折價與洞府儲備共 ${refund} 靈石已退回你身上。於野外輸入 cave open 即可重新開闢。{NOR}\n`);
     }
-    if (!c || typeof c !== 'object' || Array.isArray(c)) p.cave = c = this.freshData();
-    const base = this.freshData();
-    for (const k of Object.keys(base)) if (c[k] === undefined) c[k] = base[k];
-    if (!Array.isArray(c.whitelist)) c.whitelist = [];
-    if (!Array.isArray(c.guards)) c.guards = [];
-    if (!c.storehouse || typeof c.storehouse !== 'object') c.storehouse = { items: [], gold: 0 };
-    if (!Array.isArray(c.storehouse.items)) c.storehouse.items = [];
-    c.storehouse.gold = Math.max(0, Number(c.storehouse.gold) || 0);
-    if (!c.stats || typeof c.stats !== 'object') c.stats = { raidsRepelled: 0, intrudersSlain: 0 };
+    if (!c || typeof c !== 'object' || Array.isArray(c)) {
+      p.cave = c = this.freshData();
+    } else if (!Array.isArray(c.list)) {
+      const legacy = c;
+      const list = [];
+      if (legacy.established && legacy.anchorRoomId) {
+        const anchor = this.world?.room?.(legacy.anchorRoomId);
+        const zoneName = this.world?.zones?.get?.(anchor?.zone)?.name || '未知區域';
+        list.push({
+          id: 'c1',
+          realm: realmOfRoom(anchor || { id: legacy.anchorRoomId }),
+          name: legacy.name || `${p.name}靈脈洞府`,
+          zoneName,
+          anchorRoomId: legacy.anchorRoomId,
+          attachDir: legacy.attachDir || null,
+          tier: legacy.tier || 1,
+          wardLevel: legacy.wardLevel || 1,
+          arrayLevel: legacy.arrayLevel || 1,
+          detectLevel: legacy.detectLevel || CAVE_OPEN_LEVEL,
+          whitelist: Array.isArray(legacy.whitelist) ? legacy.whitelist : [],
+          guards: Array.isArray(legacy.guards) ? legacy.guards : [],
+          storehouse: legacy.storehouse && typeof legacy.storehouse === 'object'
+            ? { items: Array.isArray(legacy.storehouse.items) ? legacy.storehouse.items : [], gold: Math.max(0, Number(legacy.storehouse.gold) || 0) }
+            : { items: [], gold: 0 },
+          stats: legacy.stats && typeof legacy.stats === 'object'
+            ? { raidsRepelled: Number(legacy.stats.raidsRepelled) || 0, intrudersSlain: Number(legacy.stats.intrudersSlain) || 0 }
+            : { raidsRepelled: 0, intrudersSlain: 0 },
+        });
+      }
+      p.cave = c = {
+        list,
+        activeId: list[0]?.id || null,
+        seq: list.length,
+        ...(legacy.legacyRefund ? { legacyRefund: legacy.legacyRefund } : {}),
+      };
+    }
+    if (!Array.isArray(c.list)) c.list = [];
+    if (!Number.isInteger(c.seq) || c.seq < c.list.length) c.seq = c.list.length;
+    for (let i = 0; i < c.list.length; i++) {
+      const rec = c.list[i];
+      if (!rec.id) rec.id = `c${i + 1}`;
+      if (!rec.realm) rec.realm = realmOfRoom(this.world?.room?.(rec.anchorRoomId) || { id: rec.anchorRoomId });
+      if (!rec.zoneName) {
+        const anchor = rec.anchorRoomId ? this.world?.room?.(rec.anchorRoomId) : null;
+        rec.zoneName = this.world?.zones?.get?.(anchor?.zone)?.name || '未知區域';
+      }
+      rec.tier = Number(rec.tier) || 1;
+      rec.wardLevel = Number(rec.wardLevel) || 1;
+      rec.arrayLevel = Number(rec.arrayLevel) || 1;
+      rec.detectLevel = Number(rec.detectLevel) || CAVE_OPEN_LEVEL;
+      if (!Array.isArray(rec.whitelist)) rec.whitelist = [];
+      if (!Array.isArray(rec.guards)) rec.guards = [];
+      if (!rec.storehouse || typeof rec.storehouse !== 'object') rec.storehouse = { items: [], gold: 0 };
+      if (!Array.isArray(rec.storehouse.items)) rec.storehouse.items = [];
+      rec.storehouse.gold = Math.max(0, Number(rec.storehouse.gold) || 0);
+      if (!rec.stats || typeof rec.stats !== 'object') rec.stats = { raidsRepelled: 0, intrudersSlain: 0 };
+    }
+    if (!c.activeId || !c.list.some((x) => x.id === c.activeId)) c.activeId = c.list[0]?.id || null;
     return c;
+  },
+
+  findCaveMatch(p, selector) {
+    const data = this.ensureData(p);
+    if (!data?.list?.length) return null;
+    const s = String(selector ?? '').trim();
+    if (!s) return null;
+    const idx = Number(s);
+    if (Number.isInteger(idx) && idx >= 1 && idx <= data.list.length) return data.list[idx - 1];
+    return data.list.find((c) => c.id === s || c.name === s || c.name.includes(s)) || null;
+  },
+
+  resolveCave(p, selector = null) {
+    const data = this.ensureData(p);
+    if (!data?.list?.length) return null;
+    if (selector !== null && selector !== undefined && String(selector).trim() !== '') {
+      return this.findCaveMatch(p, selector);
+    }
+    const curRoom = p.room?.();
+    if (curRoom && curRoom.caveOwner === p.id && curRoom.caveId) {
+      const inside = data.list.find((c) => c.id === curRoom.caveId);
+      if (inside) return inside;
+    }
+    return data.list.find((c) => c.id === data.activeId) || data.list[0] || null;
+  },
+
+  renameCave(p, selector, newName) {
+    const c = this.resolveCave(p, selector);
+    if (!c) return { ok: false, msg: '找不到指定的洞府。' };
+    const clean = String(newName || '').trim().slice(0, 18);
+    if (!clean) return { ok: false, msg: '用法：cave rename <洞府編號|舊名> <新名稱>' };
+    const oldName = c.name;
+    c.name = clean;
+    this.buildPlayerCaveRooms(p, c);
+    this.world.d.ui?.push?.(p, 'cave');
+    return { ok: true, msg: `{HIC}已將洞府「${oldName}」更名為「${clean}」（所在：${c.realm}・${c.zoneName}）。{NOR}` };
+  },
+
+  selectCave(p, selector) {
+    const data = this.ensureData(p);
+    const c = this.resolveCave(p, selector);
+    if (!c) return { ok: false, msg: '找不到指定的洞府。' };
+    data.activeId = c.id;
+    this.world.d.ui?.push?.(p, 'cave');
+    return { ok: true, msg: `已切換目前管理的洞府為：【${c.name}】（${c.realm}・${c.zoneName}）。` };
   },
 
   tierInfo(c) {
@@ -393,7 +508,7 @@ export default {
   },
 
   // ---------- 選址 ----------
-  canEstablishHere(p, room) {
+  canEstablishHere(p, room, excludeCaveId = null) {
     const w = this.world;
     if (!room) return { ok: false, reason: '目前位置無效，無法開闢洞府。' };
     if (room.has?.('safe') || room.has?.('city')) return { ok: false, reason: '安全區與城鎮重地靈脈已定，只能在野外開闢洞府。' };
@@ -402,8 +517,8 @@ export default {
       return { ok: false, reason: '不能在洞府或芥子空間內部重複開闢洞府。' };
     }
     if (!w.rooms.has(room.id)) return { ok: false, reason: '此地不是世界地圖上的定點野外，無法開闢洞府。' };
-    if ([...this.playerCaves.values()].some((pc) => pc.anchorRoomId === room.id && pc.ownerId !== p.id)) {
-      return { ok: false, reason: '此地靈脈已被他人開闢洞府。' };
+    if ([...this.playerCaves.values()].some((pc) => pc.anchorRoomId === room.id && !(pc.ownerId === p.id && pc.caveId === excludeCaveId))) {
+      return { ok: false, reason: '此地靈脈已被開闢為洞府。' };
     }
     const checkList = [];
     for (const l of room.livings()) {
@@ -423,8 +538,9 @@ export default {
     return { ok: true, freeDirs };
   },
 
-  calcDefense(p) {
-    const c = this.ensureData(p);
+  calcDefense(p, cave = null) {
+    const c = cave || this.resolveCave(p);
+    if (!c) return { detectLevel: CAVE_OPEN_LEVEL, wardPower: 0, arrayPower: 0 };
     const info = this.tierInfo(c);
     const ownerLv = levelOf(this.world, p);
     // 每多一重禁制，隱匿門檻固定再提高 15 級（不會被階級下限吃掉）。
@@ -448,173 +564,223 @@ export default {
     return defs;
   },
 
-  roomId(ownerId, key) {
-    return `${CAVE_ZONE_ID}/p-${ownerId}-${key}`;
+  roomId(ownerId, key, caveId = 'c1') {
+    const cid = caveId || 'c1';
+    return cid === 'c1' ? `${CAVE_ZONE_ID}/p-${ownerId}-${key}` : `${CAVE_ZONE_ID}/p-${ownerId}-${cid}-${key}`;
   },
 
-  // 依洞府資料（重新）建立房間並掛接到野外格；冪等，可在登入、升階、遷洞時反覆呼叫。
-  buildPlayerCaveRooms(p) {
+  // 依洞府資料（重新）建立房間並掛接到野外格；冪等，可在登入、升階、遷洞、改名時反覆呼叫。
+  buildPlayerCaveRooms(p, targetCave = null) {
     const w = this.world;
-    const c = this.ensureData(p);
-    if (!c.established || !c.anchorRoomId || !c.attachDir) return null;
-    const anchor = w.room(c.anchorRoomId);
-    if (!anchor) return null;
-    const defStats = this.calcDefense(p);
-    const backDir = OPPOSITE_VERT[c.attachDir];
-    const caveName = c.name || `${p.name}之洞府`;
-    const roomIds = [];
-    for (const d of this.roomDefs(c.tier)) {
-      const rid = this.roomId(p.id, d.key);
-      roomIds.push(rid);
-      const exits = Object.fromEntries(Object.entries(d.exits).map(([dir, key]) => [dir, this.roomId(p.id, key)]));
-      if (d.key === 'gate') exits[backDir] = anchor.id;
-      let room = w.caveRooms.get(rid);
-      if (!room) {
-        room = new Room(w, { id: rid, zone: CAVE_ZONE_ID, name: `${caveName}・${d.name}`, flags: ['indoor', 'spirit_rich', 'cave_abode'], exits, spawns: [], desc: d.desc });
-        w.caveRooms.set(rid, room);
-      } else {
-        room.name = `${caveName}・${d.name}`;
-        room.exits = exits;
+    const data = this.ensureData(p);
+    const caves = targetCave ? [targetCave] : data.list;
+    let firstGateId = null;
+    for (const c of caves) {
+      if (!c?.anchorRoomId || !c?.attachDir) continue;
+      const anchor = w.room(c.anchorRoomId);
+      if (!anchor) continue;
+      if (!c.realm) c.realm = realmOfRoom(anchor);
+      if (!c.zoneName || c.zoneName === '未知區域') c.zoneName = w.zones?.get?.(anchor.zone)?.name || '未知區域';
+      const defStats = this.calcDefense(p, c);
+      const backDir = OPPOSITE_VERT[c.attachDir];
+      const caveName = c.name || `${p.name}之洞府`;
+      const roomIds = [];
+      for (const d of this.roomDefs(c.tier)) {
+        const rid = this.roomId(p.id, d.key, c.id);
+        roomIds.push(rid);
+        const exits = Object.fromEntries(Object.entries(d.exits).map(([dir, key]) => [dir, this.roomId(p.id, key, c.id)]));
+        if (d.key === 'gate') exits[backDir] = anchor.id;
+        let room = w.caveRooms.get(rid);
+        if (!room) {
+          room = new Room(w, { id: rid, zone: CAVE_ZONE_ID, name: `${caveName}・${d.name}`, flags: ['indoor', 'spirit_rich', 'cave_abode'], exits, spawns: [], desc: d.desc });
+          w.caveRooms.set(rid, room);
+        } else {
+          room.name = `${caveName}・${d.name}`;
+          room.exits = exits;
+        }
+        room.aura = 'spirit_rich';
+        room.anchorZone = anchor.zone;
+        room.caveOwner = p.id;
+        room.caveId = c.id;
+        room.caveKey = d.key;
+        room.caveTier = c.tier;
+        room.caveEntrance = d.key === 'gate';
+        room.detectLevel = defStats.detectLevel;
+        room.wardPower = defStats.wardPower;
+        room.arrayPower = defStats.arrayPower;
       }
-      room.aura = 'spirit_rich';
-      room.anchorZone = anchor.zone;
-      room.caveOwner = p.id;
-      room.caveKey = d.key;
-      room.caveTier = c.tier;
-      room.caveEntrance = d.key === 'gate';
-      room.detectLevel = defStats.detectLevel;
-      room.wardPower = defStats.wardPower;
-      room.arrayPower = defStats.arrayPower;
+      const gateId = this.roomId(p.id, 'gate', c.id);
+      anchor.caveExits = { ...(anchor.caveExits || {}), [c.attachDir]: gateId };
+      this.playerCaves.set(`${p.id}:${c.id}`, {
+        ownerId: p.id, caveId: c.id, realm: c.realm, zoneName: c.zoneName,
+        anchorRoomId: anchor.id, attachDir: c.attachDir, roomIds, gateId,
+      });
+      this.syncPlayerGuards(p, c);
+      if (!firstGateId || c.id === data.activeId) firstGateId = gateId;
     }
-    anchor.caveExits = { ...(anchor.caveExits || {}), [c.attachDir]: this.roomId(p.id, 'gate') };
-    this.playerCaves.set(p.id, { ownerId: p.id, anchorRoomId: anchor.id, attachDir: c.attachDir, roomIds, gateId: this.roomId(p.id, 'gate') });
-    this.syncPlayerGuards(p);
-    return this.roomId(p.id, 'gate');
+    return firstGateId;
   },
 
-  detachPlayerCave(p) {
+  detachPlayerCave(p, targetCave = null) {
     const w = this.world;
-    const c = this.ensureData(p);
-    if (c.anchorRoomId && c.attachDir) {
-      const oldAnchor = w.room(c.anchorRoomId);
-      if (oldAnchor?.caveExits?.[c.attachDir] === this.roomId(p.id, 'gate')) delete oldAnchor.caveExits[c.attachDir];
+    const data = this.ensureData(p);
+    const caves = targetCave ? [targetCave] : data.list;
+    for (const c of caves) {
+      if (c?.anchorRoomId && c?.attachDir) {
+        const oldAnchor = w.room(c.anchorRoomId);
+        const gateId = this.roomId(p.id, 'gate', c.id);
+        if (oldAnchor?.caveExits?.[c.attachDir] === gateId) delete oldAnchor.caveExits[c.attachDir];
+      }
+      if (c?.id) this.playerCaves.delete(`${p.id}:${c.id}`);
     }
-    this.playerCaves.delete(p.id);
   },
 
   // 角色重置：拆除洞府（秘徑、房間、護衛），洞內的人送回原野外格。
   dismantle(p) {
     const w = this.world;
-    const c = p?.cave;
-    if (!c?.established) return false;
-    const anchor = c.anchorRoomId ? w.room(c.anchorRoomId) : null;
-    this.detachPlayerCave(p);
-    for (const l of [...w.livings]) if (l.caveGuardOwner === p.id) w.removeLiving(l);
-    for (const key of CAVE_ROOM_KEYS) {
-      const rid = this.roomId(p.id, key);
-      const room = w.caveRooms.get(rid);
-      if (!room) continue;
-      for (const l of [...room.livings()]) if (anchor) l.moveTo(anchor);
-      w.caveRooms.delete(rid);
+    const data = this.ensureData(p);
+    if (!data?.list?.length) return false;
+    for (const c of data.list) {
+      const anchor = c.anchorRoomId ? w.room(c.anchorRoomId) : null;
+      this.detachPlayerCave(p, c);
+      for (const key of CAVE_ROOM_KEYS) {
+        const rid = this.roomId(p.id, key, c.id);
+        const room = w.caveRooms.get(rid);
+        if (!room) continue;
+        for (const l of [...room.livings()]) if (!l.caveGuardOwner && anchor) l.moveTo(anchor);
+        w.caveRooms.delete(rid);
+      }
     }
+    for (const l of [...w.livings]) if (l.caveGuardOwner === p.id) w.removeLiving(l);
     p.cave = this.freshData();
     return true;
   },
 
   // 登入時重建洞府（存檔只記資料，房間是動態掛接的）。
   onLogin(p) {
-    const c = this.ensureData(p);
+    const data = this.ensureData(p);
     // respawnAt 以本次開機的脈動計；重開遊戲後脈動歸零，超出一輪的舊值要收回，護衛才不會久久不歸。
     const latest = this.world.pulses + GUARD_RESPAWN_MIN * 240;
-    for (const g of c.guards) if (g.respawnAt > latest) g.respawnAt = latest;
-    if (c.established) this.buildPlayerCaveRooms(p);
+    for (const c of data.list) {
+      for (const g of c.guards) if (g.respawnAt > latest) g.respawnAt = latest;
+    }
+    if (data.list.length) this.buildPlayerCaveRooms(p);
   },
 
   // ---------- 開闢／升階／遷洞 ----------
   establish(p, customName = '') {
     const w = this.world;
-    const c = this.ensureData(p);
-    if (c.established) return { ok: false, msg: '你已開闢定點洞府；若想更換地點，請至新的野外格使用 cave relocate。' };
+    const data = this.ensureData(p);
     const lv = levelOf(w, p);
     if (lv < CAVE_OPEN_LEVEL) return { ok: false, msg: `開闢野外定點洞府需達築基初期（L${CAVE_OPEN_LEVEL}）；你目前 L${lv}。` };
     const room = p.room();
+    const realm = realmOfRoom(room);
+    const realmCount = data.list.filter((x) => x.realm === realm).length;
+    if (realmCount >= MAX_CAVES_PER_REALM) {
+      return { ok: false, msg: `你在【${realm}】已開闢 ${MAX_CAVES_PER_REALM} 座洞府（上限已滿）；請改往其他界域開闢，或先用 cave relocate 遷洞。` };
+    }
     const site = this.canEstablishHere(p, room);
     if (!site.ok) return { ok: false, msg: site.reason };
     const { tier, cost } = this.openPlan(p, room);
     if ((p.gold || 0) < cost) return { ok: false, msg: `於此開闢${CAVE_TIERS[tier].name}需消耗 ${cost} 靈石（目前持有 ${p.gold || 0}）。` };
     p.gold -= cost;
     const dir = w.rng.pick(site.freeDirs);
-    Object.assign(c, {
-      established: true, tier, name: (String(customName || '').trim() || `${p.name}${CAVE_TIERS[tier].name}`).slice(0, 18),
-      anchorRoomId: room.id, attachDir: dir, wardLevel: 1, arrayLevel: 1,
-    });
-    if (!c.guards.some((g) => g.kind === 'default')) {
-      c.guards.push({ kind: 'default', id: `default-guard-${p.id}`, name: '護府青銅靈傀', title: '洞府守衛', roomKey: 'gate', level: Math.max(CAVE_OPEN_LEVEL, lv) });
-    }
-    const gateId = this.buildPlayerCaveRooms(p);
+    const cid = `c${++data.seq}`;
+    const zoneName = w.zones?.get?.(room.zone)?.name || '未知區域';
+    const defaultName = `${p.name}${realm}${CAVE_TIERS[tier].name}${realmCount ? `#${realmCount + 1}` : ''}`;
+    const rec = {
+      id: cid,
+      realm,
+      name: (String(customName || '').trim() || defaultName).slice(0, 18),
+      zoneName,
+      anchorRoomId: room.id,
+      attachDir: dir,
+      tier,
+      wardLevel: 1,
+      arrayLevel: 1,
+      detectLevel: CAVE_OPEN_LEVEL,
+      whitelist: [],
+      guards: [{
+        kind: 'default', id: `default-guard-${p.id}-${cid}`, name: '護府青銅靈傀',
+        title: '洞府守衛', roomKey: 'gate', level: this.guardLevelFor(p, 'default'),
+      }],
+      storehouse: { items: [], gold: 0 },
+      stats: { raidsRepelled: 0, intrudersSlain: 0 },
+    };
+    data.list.push(rec);
+    data.activeId = cid;
+    const gateId = this.buildPlayerCaveRooms(p, rec);
     w.d.login?.sendRoom?.(p);
     w.d.ui?.push?.(p, 'cave');
     const info = CAVE_TIERS[tier];
     return {
-      ok: true, dir, gateId,
-      msg: `{HIG}靈光破石！你在【${room.name}】開闢了定點洞府「${c.name}」（${info.name}・${info.roomCount} 房，花費 ${cost} 靈石）！{NOR}\n`
-        + `洞府入口隱匿於此地【${DIR_NAMES[dir] || dir}（${dir}）】方向（修為低於 L${c.detectLevel} 的外人完全看不見此出口）。\n`
-        + `已佈下護洞禁制、護府大陣與 1 尊護府青銅靈傀；輸入 ${dir} 進入洞府，cave guard 調派後備道侶／傀儡駐守，cave 查看全貌。`,
+      ok: true, dir, gateId, caveId: cid,
+      msg: `{HIG}靈光破石！你在【${realm}・${zoneName}・${room.name}】開闢了第 ${realmCount + 1}/${MAX_CAVES_PER_REALM} 座洞府「${rec.name}」（${info.name}・${info.roomCount} 房，花費 ${cost} 靈石）！{NOR}\n`
+        + `洞府入口隱匿於此地【${DIR_NAMES[dir] || dir}（${dir}）】方向（修為低於 L${rec.detectLevel} 的外人完全看不見此出口）。\n`
+        + `已佈下護洞禁制、護府大陣與 1 尊護府青銅靈傀（L${rec.guards[0].level}）；輸入 ${dir} 進入洞府，cave rename 可更名，cave 查看全貌。`,
     };
   },
 
-  relocate(p) {
+  relocate(p, selector = null) {
     const w = this.world;
-    const c = this.ensureData(p);
-    if (!c.established) return { ok: false, msg: '你尚未開闢洞府，請先用 cave open 開闢。' };
+    const c = this.resolveCave(p, selector);
+    if (!c) return { ok: false, msg: '你尚未開闢洞府，請先用 cave open 開闢。' };
     if (p.room()?.caveOwner === p.id) return { ok: false, msg: '請先走到要遷往的野外格，再輸入 cave relocate。' };
     const room = p.room();
-    const site = this.canEstablishHere(p, room);
-    if (!site.ok) return { ok: false, msg: site.reason };
     if (room.id === c.anchorRoomId) return { ok: false, msg: '洞府本就開在此地。' };
+    const targetRealm = realmOfRoom(room);
+    if (targetRealm !== c.realm) {
+      const data = this.ensureData(p);
+      if (data.list.filter((x) => x.realm === targetRealm && x.id !== c.id).length >= MAX_CAVES_PER_REALM) {
+        return { ok: false, msg: `你在【${targetRealm}】已有 ${MAX_CAVES_PER_REALM} 座洞府，無法再遷入該界。` };
+      }
+    }
+    const site = this.canEstablishHere(p, room, c.id);
+    if (!site.ok) return { ok: false, msg: site.reason };
     // 飛昇新位面後遷洞可順勢升至該位面的階級（補足升階費用）。
-    const { tier, cost } = this.relocatePlan(p, room);
+    const { tier, cost } = this.relocatePlan(p, room, c);
     if ((p.gold || 0) < cost) return { ok: false, msg: `遷徙洞府靈脈需消耗 ${cost} 靈石（目前持有 ${p.gold || 0}）。` };
     // 洞內的人先送回原野外格，避免被困在拆除的房間裡。
     const oldAnchor = w.room(c.anchorRoomId);
     p.gold -= cost;
-    this.detachPlayerCave(p);
-    for (const rid of this.roomDefs(c.tier).map((d) => this.roomId(p.id, d.key))) {
+    this.detachPlayerCave(p, c);
+    for (const rid of this.roomDefs(c.tier).map((d) => this.roomId(p.id, d.key, c.id))) {
       const r = w.caveRooms.get(rid);
       for (const l of [...(r?.livings() || [])]) if (!l.caveGuardOwner && oldAnchor) l.moveTo(oldAnchor);
     }
     const dir = w.rng.pick(site.freeDirs);
     const upgraded = tier > c.tier;
-    Object.assign(c, { anchorRoomId: room.id, attachDir: dir, tier });
-    this.buildPlayerCaveRooms(p);
+    const zoneName = w.zones?.get?.(room.zone)?.name || '未知區域';
+    Object.assign(c, { anchorRoomId: room.id, attachDir: dir, tier, realm: targetRealm, zoneName });
+    this.buildPlayerCaveRooms(p, c);
     w.d.login?.sendRoom?.(p);
     w.d.ui?.push?.(p, 'cave');
     return {
       ok: true, dir,
-      msg: `{HIC}地脈移轉！你將「${c.name}」連同倉庫與護衛遷至【${room.name}】的【${DIR_NAMES[dir] || dir}（${dir}）】方向，原處隱匿通道已徹底抹除（花費 ${cost} 靈石）。${upgraded ? `新靈脈品級更高，洞府晉升為【${CAVE_TIERS[tier].name}】！` : ''}{NOR}`,
+      msg: `{HIC}地脈移轉！你將「${c.name}」連同倉庫與護衛遷至【${targetRealm}・${zoneName}・${room.name}】的【${DIR_NAMES[dir] || dir}（${dir}）】方向，原處隱匿通道已徹底抹除（花費 ${cost} 靈石）。${upgraded ? `新靈脈品級更高，洞府晉升為【${CAVE_TIERS[tier].name}】！` : ''}{NOR}`,
     };
   },
 
-  upgrade(p) {
-    const c = this.ensureData(p);
-    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
-    if (c.tier >= 3) return { ok: false, msg: '你的洞府已臻至三階【仙脈洞天】（10 房），無須再升。' };
+  upgrade(p, selector = null) {
+    const c = this.resolveCave(p, selector);
+    if (!c) return { ok: false, msg: '你尚未開闢洞府。' };
+    if (c.tier >= 3) return { ok: false, msg: `「${c.name}」已臻至三階【仙脈洞天】（10 房），無須再升。` };
     const next = CAVE_TIERS[c.tier + 1];
     const lv = levelOf(this.world, p);
     if (lv < next.minLevel) return { ok: false, msg: `擴建至【${next.name}】需修為達 L${next.minLevel} 以上（目前 L${lv}）。` };
     if ((p.gold || 0) < next.cost) return { ok: false, msg: `擴建至【${next.name}】需消耗 ${next.cost} 靈石（目前持有 ${p.gold || 0}）。` };
     p.gold -= next.cost;
     c.tier = next.tier;
-    this.buildPlayerCaveRooms(p);
+    this.buildPlayerCaveRooms(p, c);
     this.world.d.ui?.push?.(p, 'cave');
-    return { ok: true, msg: `{HIY}洞天拓界！洞府晉升為【${next.name}】（共 ${next.roomCount} 房，靈脈打坐 +${Math.round(next.auraBonus * 100)}%、洞府渡劫減傷 ${Math.round(next.tribulationReduce * 100)}%）。{NOR}` };
+    return { ok: true, msg: `{HIY}洞天拓界！「${c.name}」晉升為【${next.name}】（共 ${next.roomCount} 房，靈脈打坐 +${Math.round(next.auraBonus * 100)}%、洞府渡劫減傷 ${Math.round(next.tribulationReduce * 100)}%）。{NOR}` };
   },
 
-  fortify(p, target) {
-    const c = this.ensureData(p);
-    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+  fortify(p, target, selector = null) {
+    const c = this.resolveCave(p, selector);
+    if (!c) return { ok: false, msg: '你尚未開闢洞府。' };
     const kind = ['array', '大陣'].includes(target) ? 'array' : ['ward', '禁制'].includes(target) ? 'ward' : null;
-    if (!kind) return { ok: false, msg: '用法：cave fortify ward（強化護洞禁制）或 cave fortify array（強化護府大陣）。' };
+    if (!kind) return { ok: false, msg: '用法：cave fortify ward [洞府編號]（強化護洞禁制）或 cave fortify array [洞府編號]（強化護府大陣）。' };
     const cur = kind === 'ward' ? c.wardLevel : c.arrayLevel;
     if (cur >= 10) return { ok: false, msg: `${kind === 'ward' ? '護洞禁制' : '護府大陣'}已達最高 10 重。` };
     const cost = 1500 * cur;
@@ -622,28 +788,36 @@ export default {
     p.gold -= cost;
     if (kind === 'ward') c.wardLevel++;
     else c.arrayLevel++;
-    this.buildPlayerCaveRooms(p);
+    this.buildPlayerCaveRooms(p, c);
     this.world.d.ui?.push?.(p, 'cave');
-    const def = this.calcDefense(p);
-    return { ok: true, msg: `{HIC}${kind === 'ward' ? '護洞禁制' : '護府大陣'}已強化至第 ${cur + 1} 重！（隱匿門檻 L${def.detectLevel}｜禁制 ${def.wardPower}｜大陣 ${def.arrayPower}）{NOR}` };
+    const def = this.calcDefense(p, c);
+    return { ok: true, msg: `{HIC}【${c.name}】${kind === 'ward' ? '護洞禁制' : '護府大陣'}已強化至第 ${cur + 1} 重！（隱匿門檻 L${def.detectLevel}｜禁制 ${def.wardPower}｜大陣 ${def.arrayPower}）{NOR}` };
   },
 
-  // roomKey：直接落在洞府的某一間（省略時為玄關）。
-  returnToCave(p, roomKey = 'gate') {
+  // arg1 可為房間代號（如 chamber）或洞府選擇器（如 2 / 名稱）；若 arg1 為洞府則 arg2 為房間代號。
+  returnToCave(p, arg1 = 'gate', arg2 = null) {
     const w = this.world;
-    const c = this.ensureData(p);
-    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+    const data = this.ensureData(p);
+    if (!data.list.length) return { ok: false, msg: '你尚未開闢洞府。' };
+    let c = this.resolveCave(p);
+    let roomKey = arg1 || 'gate';
+    const matchedCave = arg1 && arg1 !== 'gate' ? this.findCaveMatch(p, arg1) : null;
+    if (matchedCave && (!this.findRoomDef(c, arg1) || arg2)) {
+      c = matchedCave;
+      roomKey = arg2 || 'gate';
+    }
     const def = this.findRoomDef(c, roomKey);
-    if (!def) return { ok: false, msg: `洞府內沒有「${roomKey}」這間房（可用：${this.roomDefs(c.tier).map((d) => `${d.name}(${d.key})`).join('、')}）。` };
+    if (!def) return { ok: false, msg: `洞府內沒有「${roomKey}」這間房（【${c.name}】可用：${this.roomDefs(c.tier).map((d) => `${d.name}(${d.key})`).join('、')}）。` };
     if (p.isFighting?.()) return { ok: false, msg: '戰鬥中無法催動洞府玉簡歸洞。' };
     if (p.ghost) return { ok: false, msg: '魂魄之身無法催動洞府玉簡。' };
     const inside = this.inOwnCave(p);
-    if (!this.buildPlayerCaveRooms(p)) return { ok: false, msg: '洞府靈脈連線異常（原野外格已不存在），請到新的野外格 cave relocate。' };
-    const room = w.room(this.roomId(p.id, def.key));
-    if (p.room() === room) return { ok: false, msg: `你已經在${def.name}了。` };
+    if (!this.buildPlayerCaveRooms(p, c)) return { ok: false, msg: '洞府靈脈連線異常（原野外格已不存在），請到新的野外格 cave relocate。' };
+    data.activeId = c.id;
+    const room = w.room(this.roomId(p.id, def.key, c.id));
+    if (p.room() === room) return { ok: false, msg: `你已經在${c.name}・${def.name}了。` };
     // teleport 會自行帶上隨行者、顯示房間並更新面板。
     if (inside) w.d.move.teleport(p, room, `${p.name}沿著靈紋小徑往${def.name}去了。\n`, `${p.name}走了過來。\n`);
-    else w.d.move.teleport(p, room, `${p.name}捏碎洞府玉簡，化作一道遁光憑空消逝。\n`, `一道靈光落於${def.name}，${p.name}憑洞府玉簡歸返洞府。\n`);
+    else w.d.move.teleport(p, room, `${p.name}捏碎洞府玉簡，化作一道遁光憑空消逝。\n`, `一道靈光落於${def.name}，${p.name}憑洞府玉簡歸返【${c.name}】。\n`);
     w.d.ui?.push?.(p, 'cave');
     return { ok: true, msg: '' };
   },
@@ -654,7 +828,9 @@ export default {
     if (!this.inOwnCave(p)) return { ok: false, msg: '你不在自己的洞府裡。' };
     if (p.isFighting?.()) return { ok: false, msg: '戰鬥中無法出洞。' };
     if (p.ghost) return { ok: false, msg: '魂魄之身無法催動陣門。' };
-    const anchor = w.room(p.cave.anchorRoomId);
+    const cur = p.room();
+    const c = this.resolveCave(p, cur?.caveId);
+    const anchor = w.room(c?.anchorRoomId);
     if (!anchor) return { ok: false, msg: '入口所在的野外格已不存在，請以 travel 前往他處。' };
     w.d.move.teleport(p, anchor, `${p.name}推開陣門，出洞去了。\n`, `石壁靈光一閃，${p.name}從隱匿洞口走了出來。\n`);
     w.d.ui?.push?.(p, 'cave');
@@ -680,14 +856,15 @@ export default {
   },
 
   // 遷洞費用與新階級。
-  relocatePlan(p, room) {
-    const c = p.cave;
+  relocatePlan(p, room, cave = null) {
+    const c = cave || this.resolveCave(p);
+    const baseTier = c?.tier || 1;
     const lv = levelOf(this.world, p);
     const planeTier = PLANE_TIER[planeOfZone(room?.zone)] || 1;
-    let tier = c.tier;
+    let tier = baseTier;
     while (tier < planeTier && lv >= CAVE_TIERS[tier + 1].minLevel) tier++;
-    let cost = 2000 * c.tier;
-    for (let t = c.tier + 1; t <= tier; t++) cost += CAVE_TIERS[t].cost;
+    let cost = 2000 * baseTier;
+    for (let t = baseTier + 1; t <= tier; t++) cost += CAVE_TIERS[t].cost;
     return { tier, cost };
   },
 
@@ -696,7 +873,7 @@ export default {
     const w = this.world;
     const from = p.room?.();
     if (!from || !w.rooms.has(from.id)) return null;
-    const key = `${from.id}|${levelOf(w, p)}`;
+    const key = `${from.id}|${levelOf(w, p)}|${this.playerCaves.size}`;
     if (p._caveSite?.key === key) return p._caveSite.site;
     let site = null;
     const seen = new Map([[from.id, 0]]);
@@ -714,40 +891,46 @@ export default {
     return site;
   },
 
-  invite(p, nameOrId) {
-    const c = this.ensureData(p);
-    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+  invite(p, nameOrId, selector = null) {
+    const c = this.resolveCave(p, selector);
+    if (!c) return { ok: false, msg: '你尚未開闢洞府。' };
     const key = String(nameOrId || '').trim();
     if (!key) return { ok: false, msg: '用法：cave invite <玩家名或 ID>' };
     if (!c.whitelist.includes(key)) c.whitelist.push(key);
     this.world.d.ui?.push?.(p, 'cave');
-    return { ok: true, msg: `已將「${key}」列入洞府賓客名單：對方持玉牌可直接看見入口、直入洞府，不受禁制大陣與護衛攻擊。` };
+    return { ok: true, msg: `已將「${key}」列入【${c.name}】賓客名單：對方持玉牌可直接看見入口、直入洞府，不受禁制大陣與護衛攻擊。` };
   },
 
-  ban(p, nameOrId) {
-    const c = this.ensureData(p);
-    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+  ban(p, nameOrId, selector = null) {
+    const c = this.resolveCave(p, selector);
+    if (!c) return { ok: false, msg: '你尚未開闢洞府。' };
     const key = String(nameOrId || '').trim();
     const before = c.whitelist.length;
     c.whitelist = c.whitelist.filter((x) => x !== key);
     this.world.d.ui?.push?.(p, 'cave');
-    return { ok: true, msg: c.whitelist.length < before ? `已將「${key}」移出洞府賓客名單。` : `賓客名單中未見「${key}」。` };
+    return { ok: true, msg: c.whitelist.length < before ? `已將「${key}」移出【${c.name}】賓客名單。` : `賓客名單中未見「${key}」。` };
   },
 
-  isWelcome(viewer, ownerId) {
+  isWelcome(viewer, ownerId, caveId = null) {
     if (!viewer || !ownerId) return false;
     if (viewer.id === ownerId) return true;
     const owner = this.world.players.get(ownerId);
-    const wl = owner?.cave?.whitelist || this._offlineWhitelist?.get?.(ownerId) || [];
+    if (owner) {
+      const data = this.ensureData(owner);
+      const c = caveId ? data.list.find((x) => x.id === caveId) : this.resolveCave(owner);
+      const wl = c?.whitelist || [];
+      if (wl.includes(viewer.id) || wl.includes(viewer.name)) return true;
+    }
+    const wl = this._offlineWhitelist?.get?.(ownerId) || [];
     return wl.includes(viewer.id) || wl.includes(viewer.name);
   },
 
   // ---------- 護衛 ----------
-  assignGuard(p, kind, query, roomKey = 'gate') {
+  assignGuard(p, kind, query, roomKey = 'gate', selector = null) {
     const w = this.world;
-    const c = this.ensureData(p);
-    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
-    const room = w.caveRooms.get(this.roomId(p.id, roomKey));
+    const c = this.resolveCave(p, selector);
+    if (!c) return { ok: false, msg: '你尚未開闢洞府。' };
+    const room = w.caveRooms.get(this.roomId(p.id, roomKey, c.id));
     if (!room) return { ok: false, msg: `洞府內沒有代號「${roomKey}」的房間（可用：${this.roomDefs(c.tier).map((d) => d.key).join('、')}）。` };
     const q = String(query || '').trim();
     if (!q) return { ok: false, msg: '請指定要派駐的後備道侶或傀儡。' };
@@ -760,10 +943,11 @@ export default {
       if (!matchId) return { ok: false, msg: `後備道侶名單中找不到「${q}」（只有後備欄的道侶可派駐守洞；隨行出戰者請先 partner bench 轉入後備）。` };
       const rec = roster[matchId];
       ps.bench = bench.filter((id) => id !== matchId);
-      c.guards.push({ kind: 'partner', id: matchId, name: rec.name, title: rec.title || w.d.partner?.styleOf?.(matchId)?.title || '護府道侶', roomKey, level: Math.max(levelOf(w, p), Number(rec.level) || 100) });
-      this.syncPlayerGuards(p);
+      const guardLv = this.guardLevelFor(p, 'partner');
+      c.guards.push({ kind: 'partner', id: matchId, name: rec.name, title: rec.title || w.d.partner?.styleOf?.(matchId)?.title || '護府道侶', roomKey, level: guardLv });
+      this.syncPlayerGuards(p, c);
       w.d.ui?.push?.(p, 'cave');
-      return { ok: true, msg: `{HIM}已將後備道侶【${rec.name}】派駐至「${room.name}」擔任護衛，外敵踏入即主動迎戰。（cave unguard ${rec.name} 可撤回後備欄）{NOR}` };
+      return { ok: true, msg: `{HIM}已將後備道侶【${rec.name}】（L${guardLv}／八成）派駐至「${room.name}」擔任護衛，外敵踏入即主動迎戰。（cave unguard ${rec.name} 可撤回後備欄）{NOR}` };
     }
 
     if (kind === 'puppet' || kind === '傀儡') {
@@ -778,23 +962,31 @@ export default {
       slots[idx] = null;
       w.d.fanren?.syncPuppetEntities?.(p);
       const entry = w.d.fanren?.resolveUnitEntry?.(slot.unit);
-      c.guards.push({ kind: 'puppet', id: `${slot.unit}-${w.pulses}`, unit: slot.unit, slot: { ...slot }, name: slot.name || entry?.name || slot.unit, title: entry?.tier ? `${entry.tier}護府傀儡` : '護府傀儡', roomKey, level: Math.max(levelOf(w, p), Number(slot.level) || 100) });
-      this.syncPlayerGuards(p);
+      const guardLv = this.guardLevelFor(p, 'puppet');
+      c.guards.push({ kind: 'puppet', id: `${slot.unit}-${w.pulses}`, unit: slot.unit, slot: { ...slot }, name: slot.name || entry?.name || slot.unit, title: entry?.tier ? `${entry.tier}護府傀儡` : '護府傀儡', roomKey, level: guardLv });
+      this.syncPlayerGuards(p, c);
       w.d.ui?.push?.(p, 'puppet');
       w.d.ui?.push?.(p, 'cave');
       w.d.login?.sendRoom?.(p);
-      return { ok: true, msg: `{HIC}已將第 ${idx + 1} 槽的傀儡【${slot.name || slot.unit}】撤下，派駐至「${room.name}」擔任護衛，外敵踏入即主動攻擊。（第 ${idx + 1} 槽已空出，可再 deploy 其他傀儡）{NOR}` };
+      return { ok: true, msg: `{HIC}已將第 ${idx + 1} 槽的傀儡【${slot.name || slot.unit}】（L${guardLv}／九成）撤下，派駐至「${room.name}」擔任護衛，外敵踏入即主動攻擊。（第 ${idx + 1} 槽已空出，可再 deploy 其他傀儡）{NOR}` };
     }
     return { ok: false, msg: '用法：cave guard partner <後備道侶> [房間代號]｜cave guard puppet <槽位或傀儡名> [房間代號]' };
   },
 
-  removeGuard(p, query) {
+  removeGuard(p, query, selector = null) {
     const w = this.world;
-    const c = this.ensureData(p);
-    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+    const data = this.ensureData(p);
+    if (!data.list.length) return { ok: false, msg: '你尚未開闢洞府。' };
     const q = String(query || '').trim();
-    const idx = c.guards.findIndex((g) => g.kind !== 'default' && (g.id === q || g.name === q || String(g.name).includes(q)));
-    if (idx < 0) return { ok: false, msg: `洞府護衛中找不到可撤回的「${q}」。` };
+    const first = this.resolveCave(p, selector);
+    const searchOrder = first ? [first, ...data.list.filter((x) => x.id !== first.id)] : data.list;
+    let c = null;
+    let idx = -1;
+    for (const cand of searchOrder) {
+      const i = cand.guards.findIndex((g) => g.kind !== 'default' && (g.id === q || g.name === q || String(g.name).includes(q)));
+      if (i >= 0) { c = cand; idx = i; break; }
+    }
+    if (!c || idx < 0) return { ok: false, msg: `洞府護衛中找不到可撤回的「${q}」。` };
     const g = c.guards[idx];
     if (g.kind === 'puppet') {
       const f = w.d.fanren?.ensure?.(p) || p.fanren;
@@ -811,47 +1003,63 @@ export default {
       }
     }
     c.guards.splice(idx, 1);
-    this.syncPlayerGuards(p);
+    this.syncPlayerGuards(p, c);
     w.d.ui?.push?.(p, 'cave');
-    return { ok: true, msg: `已將【${g.name}】撤回${g.kind === 'partner' ? '後備道侶欄' : '化身槽'}。` };
+    return { ok: true, msg: `已將【${g.name}】自「${c.name}」撤回${g.kind === 'partner' ? '後備道侶欄' : '化身槽'}。` };
   },
 
   guardIds(p) {
-    return new Set((p?.cave?.guards || []).filter((g) => g.kind === 'partner').map((g) => g.id));
+    const data = this.ensureData(p);
+    const ids = new Set();
+    for (const c of data?.list || []) {
+      for (const g of c.guards || []) if (g.kind === 'partner') ids.add(g.id);
+    }
+    return ids;
   },
 
-  syncPlayerGuards(p) {
+  syncPlayerGuards(p, targetCave = null) {
     const w = this.world;
-    const c = this.ensureData(p);
-    const want = new Set(c.guards.map((g) => g.id));
-    for (const l of [...w.livings]) {
-      if (l.caveGuardOwner !== p.id) continue;
-      const g = c.guards.find((x) => x.id === l.caveGuardId);
-      const home = g ? w.caveRooms.get(this.roomId(p.id, g.roomKey || 'gate')) : null;
-      if (!want.has(l.caveGuardId) || !home) { if (!l.isFighting?.()) w.removeLiving(l); continue; }
-      if (l.room() !== home && !l.isFighting?.()) l.moveTo(home);
-    }
+    const data = this.ensureData(p);
+    const caves = targetCave ? [targetCave] : data.list;
     const now = w.pulses;
-    for (const g of c.guards) {
-      const room = w.caveRooms.get(this.roomId(p.id, g.roomKey || 'gate'));
-      if (!room) continue;
-      if ([...w.livings].some((l) => l.caveGuardOwner === p.id && l.caveGuardId === g.id && l.env)) continue;
-      if ((Number(g.respawnAt) || 0) > now) continue;
-      const lv = Math.max(CAVE_OPEN_LEVEL, Number(g.level) || levelOf(w, p));
-      const npc = new Npc(w, {
-        id: null, name: g.name, ids: [g.name, 'guard', '護衛', `cave-guard-${g.id}`],
-        title: g.title || (g.kind === 'partner' ? '護府道侶' : g.kind === 'puppet' ? '護府傀儡' : '洞府守衛'),
-        level: lv, hp: Math.max(2000, lv * 45), gender: g.kind === 'partner' ? 'female' : 'none',
-        flags: ['nosave', 'cave_guard'],
-        desc: `駐守於${p.name}洞府「${room.name}」的${g.kind === 'partner' ? '道侶護衛' : '護府傀儡'}，見侵入者即毫不留情地主動攻殺。`,
-      });
-      npc.caveGuardOwner = p.id;
-      npc.caveGuardId = g.id;
-      npc.caveGuardKind = g.kind;
-      npc.ownerPlayer = w.players.get(p.id) || null; // 擊殺記在洞主頭上
-      npc.home = room.id;
-      w.livings.add(npc);
-      npc.moveTo(room);
+    for (const c of caves) {
+      if (!c) continue;
+      for (const g of c.guards) g.level = this.guardLevelFor(p, g.kind);
+      const want = new Set(c.guards.map((g) => g.id));
+      for (const l of [...w.livings]) {
+        if (l.caveGuardOwner !== p.id || (l.caveId && l.caveId !== c.id)) continue;
+        const g = c.guards.find((x) => x.id === l.caveGuardId);
+        const home = g ? w.caveRooms.get(this.roomId(p.id, g.roomKey || 'gate', c.id)) : null;
+        if (!want.has(l.caveGuardId) || !home) { if (!l.isFighting?.()) w.removeLiving(l); continue; }
+        l.level = g.level;
+        const scaledHp = Math.max(2000, g.level * 45);
+        l.fixedHp = scaledHp;
+        if (!l.isFighting?.()) l.hp = scaledHp;
+        else if (l.hp > scaledHp) l.hp = scaledHp;
+        if (l.room() !== home && !l.isFighting?.()) l.moveTo(home);
+      }
+      for (const g of c.guards) {
+        const room = w.caveRooms.get(this.roomId(p.id, g.roomKey || 'gate', c.id));
+        if (!room) continue;
+        if ([...w.livings].some((l) => l.caveGuardOwner === p.id && (!l.caveId || l.caveId === c.id) && l.caveGuardId === g.id && l.env)) continue;
+        if ((Number(g.respawnAt) || 0) > now) continue;
+        const lv = g.level;
+        const npc = new Npc(w, {
+          id: null, name: g.name, ids: [g.name, 'guard', '護衛', `cave-guard-${g.id}`],
+          title: g.title || (g.kind === 'partner' ? '護府道侶' : g.kind === 'puppet' ? '護府傀儡' : '洞府守衛'),
+          level: lv, hp: Math.max(2000, lv * 45), gender: g.kind === 'partner' ? 'female' : 'none',
+          flags: ['nosave', 'cave_guard'],
+          desc: `駐守於${p.name}洞府「${room.name}」的${g.kind === 'partner' ? '道侶護衛' : '護府傀儡'}，見侵入者即毫不留情地主動攻殺。`,
+        });
+        npc.caveGuardOwner = p.id;
+        npc.caveId = c.id;
+        npc.caveGuardId = g.id;
+        npc.caveGuardKind = g.kind;
+        npc.ownerPlayer = w.players.get(p.id) || null; // 擊殺記在洞主頭上
+        npc.home = room.id;
+        w.livings.add(npc);
+        npc.moveTo(room);
+      }
     }
   },
 
@@ -865,7 +1073,7 @@ export default {
     if (!target || !target.caveEntrance) return true;
     if (!viewer || !viewer.isPlayer) return true;
     if ((viewer.wiz || 0) >= 2) return true;
-    if (target.caveOwner && this.isWelcome(viewer, target.caveOwner)) return true;
+    if (target.caveOwner && this.isWelcome(viewer, target.caveOwner, target.caveId)) return true;
     return levelOf(w, viewer) >= (target.detectLevel || CAVE_OPEN_LEVEL);
   },
 
@@ -880,7 +1088,7 @@ export default {
     const w = this.world;
     if (!target || !target.caveEntrance || !me?.isPlayer) return true;
     if ((me.wiz || 0) >= 2) return true;
-    if (target.caveOwner && this.isWelcome(me, target.caveOwner)) {
+    if (target.caveOwner && this.isWelcome(me, target.caveOwner, target.caveId)) {
       if (me.id !== target.caveOwner) me.tell('{HIC}洞府玉牌微亮，護洞禁制與大陣為你分開一條通道。{NOR}\n');
       return true;
     }
@@ -925,7 +1133,7 @@ export default {
     return true;
   },
 
-  // 侵入者踏入洞府房間：護衛立即主動開戰。
+  // 侵入者踏入洞府房間：即時同步護衛等級並主動開戰。
   onEnterRoom(mover, room) {
     const w = this.world;
     if (!room || !mover || mover.caveGuardOwner || mover.canonGuard || mover.ruinGuard || mover.isCompanion || mover.dead) return;
@@ -933,15 +1141,22 @@ export default {
     const isCanonCave = !!room.canonCaveId;
     const isRuinCave = !!room.ruinCaveId;
     if (!isPlayerCave && !isCanonCave && !isRuinCave) return;
+    if (isPlayerCave) {
+      const owner = w.players.get(room.caveOwner);
+      if (owner) {
+        const c = this.resolveCave(owner, room.caveId);
+        if (c) this.syncPlayerGuards(owner, c);
+      }
+    }
     if ((mover.wiz || 0) >= 2) return;
     if (isPlayerCave) {
       if (mover.owner?.id === room.caveOwner || mover.ownerPlayer?.id === room.caveOwner || mover.ally?.leader?.id === room.caveOwner) return;
-      if (this.isWelcome(mover, room.caveOwner)) return;
+      if (this.isWelcome(mover, room.caveOwner, room.caveId)) return;
       if (!mover.isPlayer && !mover.caveRaider) return; // 只對闖入者（玩家、劫修）出手，不打路過的一般 NPC
     } else if (!mover.isPlayer) return;
     for (const l of room.livings()) {
       if (l === mover || l.isFighting?.() || l.unconscious > 0) continue;
-      const isGuard = (isPlayerCave && l.caveGuardOwner === room.caveOwner)
+      const isGuard = (isPlayerCave && l.caveGuardOwner === room.caveOwner && (!l.caveId || !room.caveId || l.caveId === room.caveId))
         || (isCanonCave && (l.canonGuard === room.canonCaveId || l.canonCaveHost === room.canonCaveId))
         || (isRuinCave && l.ruinGuard === room.ruinCaveId);
       if (!isGuard) continue;
@@ -957,15 +1172,18 @@ export default {
     const w = this.world;
     if (victim?.caveGuardOwner) {
       // 護衛陣亡：GUARD_RESPAWN_MIN 分鐘後才重新凝聚。
-      const ownerData = w.players.get(victim.caveGuardOwner)?.cave;
-      const g = ownerData?.guards?.find?.((x) => x.id === victim.caveGuardId);
+      const owner = w.players.get(victim.caveGuardOwner);
+      const data = owner ? this.ensureData(owner) : null;
+      const c = data?.list?.find((x) => x.id === victim.caveId) || data?.list?.[0];
+      const g = c?.guards?.find?.((x) => x.id === victim.caveGuardId);
       if (g) g.respawnAt = w.pulses + GUARD_RESPAWN_MIN * 240;
       return;
     }
     if (!room || !room.caveOwner || !victim || !corpse || victim.isPlayer) return;
     if (victim.isCompanion) return;
     const owner = w.players.get(room.caveOwner);
-    const store = owner ? this.ensureData(owner).storehouse : null;
+    const c = owner ? this.resolveCave(owner, room.caveId) : null;
+    const store = c?.storehouse || null;
     if (!store) return;
     const seized = [];
     for (const it of [...(corpse.inv || [])]) {
@@ -977,21 +1195,20 @@ export default {
     victim.gold = 0;
     store.items.push(...seized);
     store.gold += goldDrop;
-    const c = this.ensureData(owner);
     c.stats.intrudersSlain = (c.stats.intrudersSlain || 0) + 1;
     if (victim.caveRaider) c.stats.raidsRepelled = (c.stats.raidsRepelled || 0) + 1;
-    room.broadcast(`{HIY}【洞府倉庫收繳】護府禁制捲起一道靈光，將${victim.name}遺落的 ${seized.length} 件物品與 ${goldDrop} 靈石盡數收入洞府倉庫！{NOR}\n`);
-    owner.tell(`{HIY}【洞府傳訊】侵入者「${victim.name}」已伏誅於你的洞府，戰利品（${seized.length} 件、${goldDrop} 靈石）已存入洞府倉庫（cave claim 領取）。{NOR}\n`);
+    room.broadcast(`{HIY}【洞府倉庫收繳】護府禁制捲起一道靈光，將${victim.name}遺落的 ${seized.length} 件物品與 ${goldDrop} 靈石盡數收入【${c.name}】倉庫！{NOR}\n`);
+    owner.tell(`{HIY}【洞府傳訊】侵入者「${victim.name}」已伏誅於你的洞府【${c.name}】，戰利品（${seized.length} 件、${goldDrop} 靈石）已存入洞府倉庫（cave claim 領取）。{NOR}\n`);
     w.d.ui?.push?.(owner, 'cave');
   },
 
-  claimVault(p) {
+  claimVault(p, selector = null) {
     const w = this.world;
-    const c = this.ensureData(p);
-    if (!c.established) return { ok: false, msg: '你尚未開闢洞府。' };
+    const c = this.resolveCave(p, selector);
+    if (!c) return { ok: false, msg: '你尚未開闢洞府。' };
     const items = c.storehouse.items || [];
     const gold = c.storehouse.gold || 0;
-    if (!items.length && gold <= 0) return { ok: false, msg: '洞府倉庫空空如也，尚未收繳任何侵入者戰利品。' };
+    if (!items.length && gold <= 0) return { ok: false, msg: `「${c.name}」洞府倉庫空空如也，尚未收繳任何侵入者戰利品。` };
     const names = [];
     for (const rec of items) {
       if (!w.protos.has(rec.id)) continue;
@@ -1006,16 +1223,17 @@ export default {
     w.d.ui?.push?.(p, 'inv');
     return {
       ok: true, count: names.length, gold,
-      msg: `{HIG}你開啟洞府倉庫禁制，取出 ${names.length} 件戰利品${names.length ? `（${names.slice(0, 8).join('、')}${names.length > 8 ? '…' : ''}）` : ''}與 ${gold} 靈石！{NOR}`,
+      msg: `{HIG}你開啟【${c.name}】洞府倉庫禁制，取出 ${names.length} 件戰利品${names.length ? `（${names.slice(0, 8).join('、')}${names.length > 8 ? '…' : ''}）` : ''}與 ${gold} 靈石！{NOR}`,
     };
   },
 
   // 單機探府事件：散修劫修闖入玄關，與護衛實戰；伏誅後戰利品自動入庫。
-  simulateRaid(p, opts = {}) {
+  simulateRaid(p, optsOrSelector = {}) {
     const w = this.world;
-    const c = this.ensureData(p);
-    if (!c.established) return { ok: false, msg: '請先用 cave open 開闢洞府，再演練散修來襲。' };
-    const gate = w.room(this.buildPlayerCaveRooms(p) || '');
+    const opts = typeof optsOrSelector === 'string' ? { selector: optsOrSelector } : (optsOrSelector || {});
+    const c = this.resolveCave(p, opts.selector || null);
+    if (!c) return { ok: false, msg: '請先用 cave open 開闢洞府，再演練散修來襲。' };
+    const gate = w.room(this.buildPlayerCaveRooms(p, c) || '');
     if (!gate) return { ok: false, msg: '洞府房間未就緒。' };
     const lv = Math.max(80, Math.round(levelOf(w, p) * (opts.ratio || 0.85)));
     const raider = new Npc(w, {
@@ -1034,21 +1252,30 @@ export default {
   },
 
   // ---------- 修煉與渡劫紅利 ----------
-  inOwnCave(p) {
+  currentCave(p) {
     const room = p?.room?.();
-    return !!(room && room.caveOwner && room.caveOwner === p.id);
+    if (!room || !room.caveOwner || room.caveOwner !== p.id) return null;
+    const data = this.ensureData(p);
+    return data?.list?.find((c) => c.id === room.caveId) || data?.list?.[0] || null;
+  },
+
+  inOwnCave(p) {
+    return !!this.currentCave(p);
   },
 
   auraBonus(p) {
-    return this.inOwnCave(p) ? this.tierInfo(p.cave).auraBonus : 0;
+    const c = this.currentCave(p);
+    return c ? this.tierInfo(c).auraBonus : 0;
   },
 
   tribulationReduction(p) {
-    return this.inOwnCave(p) ? this.tierInfo(p.cave).tribulationReduce : 0;
+    const c = this.currentCave(p);
+    return c ? this.tierInfo(c).tribulationReduce : 0;
   },
 
   breakthroughBonus(p) {
-    return this.inOwnCave(p) ? this.tierInfo(p.cave).tribulationReduce / 2 : 0;
+    const c = this.currentCave(p);
+    return c ? this.tierInfo(c).tribulationReduce / 2 : 0;
   },
 
   // 在自家洞府渡劫：護府大陣分攤雷劫，天劫化身氣血與威力依階級削減。
@@ -1370,48 +1597,74 @@ export default {
   // ---------- 面板快照 ----------
   snapshot(p) {
     const w = this.world;
-    const c = this.ensureData(p);
-    const info = this.tierInfo(c);
-    const anchor = c.anchorRoomId ? w.room(c.anchorRoomId) : null;
-    const def = c.established ? this.calcDefense(p) : null;
+    const data = this.ensureData(p);
+    const c = this.resolveCave(p);
+    const established = data.list.length > 0;
+    const byRealm = { 人界: 0, 靈界: 0, 仙界: 0 };
+    for (const x of data.list) byRealm[x.realm] = (byRealm[x.realm] || 0) + 1;
+    const info = c ? this.tierInfo(c) : CAVE_TIERS[1];
+    const anchor = c?.anchorRoomId ? w.room(c.anchorRoomId) : null;
+    const def = c ? this.calcDefense(p, c) : null;
     const here = p.room?.();
     const lv = levelOf(w, p);
     const inCave = this.inOwnCave(p);
+    const hereRealm = realmOfRoom(here);
+    const hereZoneName = w.zones?.get?.(here?.zone)?.name || '';
+    const realmCanOpen = (byRealm[hereRealm] || 0) < MAX_CAVES_PER_REALM;
     const site = !inCave && here ? this.canEstablishHere(p, here) : null;
     const ps = p.partner || {};
-    const plan = !c.established && here ? this.openPlan(p, here) : null;
-    const next = c.established && c.tier < 3 ? CAVE_TIERS[c.tier + 1] : null;
-    const moved = c.established && site?.ok && here.id !== c.anchorRoomId;
+    const plan = here ? this.openPlan(p, here) : null;
+    const next = c && c.tier < 3 ? CAVE_TIERS[c.tier + 1] : null;
+    const moved = !!(c && site?.ok && here?.id !== c.anchorRoomId && (realmOfRoom(here) === c.realm || (byRealm[hereRealm] || 0) < MAX_CAVES_PER_REALM));
     const living = new Map();
-    if (c.established) for (const l of w.livings) if (l.caveGuardOwner === p.id && l.env) living.set(l.caveGuardId, l);
+    if (c) for (const l of w.livings) if (l.caveGuardOwner === p.id && (!l.caveId || l.caveId === c.id) && l.env) living.set(l.caveGuardId, l);
     const roomView = (d) => ({ key: d.key, name: d.name, desc: d.desc, x: ROOM_POS[d.key][0], y: ROOM_POS[d.key][1] });
+    const canOpenHere = !inCave && !!site?.ok && realmCanOpen;
+    const siteReason = !realmCanOpen ? `你在【${hereRealm}】已達 ${MAX_CAVES_PER_REALM} 座洞府上限` : (site && !site.ok ? site.reason : '');
+    const anchorZoneName = c?.zoneName || w.zones?.get?.(anchor?.zone)?.name || '';
     return {
-      established: !!c.established, unlocked: !!c.established, openLevel: CAVE_OPEN_LEVEL, level: lv, gold: Math.max(0, Number(p.gold) || 0),
-      canOpenHere: !c.established && !!site?.ok, siteReason: site && !site.ok ? site.reason : '',
+      established, unlocked: established, openLevel: CAVE_OPEN_LEVEL, level: lv, gold: Math.max(0, Number(p.gold) || 0),
+      maxPerRealm: MAX_CAVES_PER_REALM, byRealm, hereRealm, hereZoneName,
+      canOpenHere, siteReason,
       hereName: here?.name || '', fighting: !!p.isFighting?.(),
       openPlan: plan ? { ...plan, name: CAVE_TIERS[plan.tier].name, roomCount: CAVE_TIERS[plan.tier].roomCount } : null,
-      nearSite: !c.established && !site?.ok && lv >= CAVE_OPEN_LEVEL ? this.nearestSite(p) : null,
-      relocate: c.established ? {
-        ok: !!moved, cost: this.relocatePlan(p, here).cost,
-        reason: moved ? '' : inCave ? '先出洞，走到新的野外格再遷洞' : here?.id === c.anchorRoomId ? '洞府就開在此地' : site?.reason || '',
+      nearSite: !established && !site?.ok && lv >= CAVE_OPEN_LEVEL ? this.nearestSite(p) : null,
+      relocate: c ? {
+        ok: moved, cost: this.relocatePlan(p, here, c).cost,
+        reason: moved ? '' : inCave ? '先出洞，走到新的野外格再遷洞' : here?.id === c.anchorRoomId ? '洞府就開在此地' : (!realmCanOpen && hereRealm !== c.realm ? `目標界域【${hereRealm}】已滿 ${MAX_CAVES_PER_REALM} 座洞府` : site?.reason || ''),
       } : null,
-      name: c.name, tier: c.tier, tierName: c.established ? info.name : '', roomCount: c.established ? info.roomCount : 0,
+      activeId: c?.id || null,
+      caves: data.list.map((x, idx) => {
+        const anc = x.anchorRoomId ? w.room(x.anchorRoomId) : null;
+        const ti = this.tierInfo(x);
+        return {
+          id: x.id, index: idx + 1, name: x.name, realm: x.realm,
+          zoneName: x.zoneName || w.zones?.get?.(anc?.zone)?.name || '未知區域',
+          tier: x.tier, tierName: ti.name, roomCount: ti.roomCount,
+          anchorId: x.anchorRoomId, anchorName: anc?.name || x.anchorRoomId || '',
+          attachDir: x.attachDir, attachDirName: DIR_NAMES[x.attachDir] || x.attachDir || '',
+          active: x.id === c?.id, guardCount: (x.guards || []).length,
+          vaultItems: (x.storehouse?.items || []).length, vaultGold: x.storehouse?.gold || 0,
+        };
+      }),
+      name: c?.name || '', realm: c?.realm || '', zoneName: anchorZoneName,
+      tier: c?.tier || 0, tierName: c ? info.name : '', roomCount: c ? info.roomCount : 0,
       nextTier: next ? { name: next.name, minLevel: next.minLevel, cost: next.cost, roomCount: next.roomCount, auraBonus: next.auraBonus, tribulationReduce: next.tribulationReduce, rooms: next.extraRooms.map(roomView) } : null,
-      anchorId: c.anchorRoomId, anchorName: anchor?.name || '', attachDir: c.attachDir, attachDirName: DIR_NAMES[c.attachDir] || c.attachDir || '',
+      anchorId: c?.anchorRoomId || null, anchorName: anchor?.name || '', attachDir: c?.attachDir || null, attachDirName: DIR_NAMES[c?.attachDir] || c?.attachDir || '',
       inCave, hereKey: inCave ? here.caveKey : null,
-      detectLevel: def?.detectLevel || 0, wardLevel: c.wardLevel, arrayLevel: c.arrayLevel, wardPower: def?.wardPower || 0, arrayPower: def?.arrayPower || 0,
-      fortifyCost: { ward: 1500 * c.wardLevel, array: 1500 * c.arrayLevel },
-      auraBonus: c.established ? info.auraBonus : 0, tribulationReduce: c.established ? info.tribulationReduce : 0,
-      rooms: c.established ? this.roomDefs(c.tier).map(roomView) : [],
-      guards: c.guards.map((g) => ({
+      detectLevel: def?.detectLevel || 0, wardLevel: c?.wardLevel || 1, arrayLevel: c?.arrayLevel || 1, wardPower: def?.wardPower || 0, arrayPower: def?.arrayPower || 0,
+      fortifyCost: { ward: 1500 * (c?.wardLevel || 1), array: 1500 * (c?.arrayLevel || 1) },
+      auraBonus: c ? info.auraBonus : 0, tribulationReduce: c ? info.tribulationReduce : 0,
+      rooms: c ? this.roomDefs(c.tier).map(roomView) : [],
+      guards: (c?.guards || []).map((g) => ({
         id: g.id, kind: g.kind, name: g.name, title: g.title, roomKey: g.roomKey, level: g.level,
         alive: living.has(g.id), fighting: !!living.get(g.id)?.isFighting?.(),
         backMin: living.has(g.id) ? 0 : Math.max(1, Math.ceil(((Number(g.respawnAt) || 0) - w.pulses) / 240)),
       })),
       benchPartners: (ps.bench || []).map((id) => ({ id, name: ps.roster?.[id]?.name || id })),
       deployedPuppets: (p.fanren?.slots || []).map((s, i) => (s && s.kind !== 'avatar' && s.unit !== 'quhun' ? { slot: i + 1, name: s.name || s.unit } : null)).filter(Boolean),
-      vault: { items: c.storehouse.items.map((x) => x.name), gold: c.storehouse.gold },
-      whitelist: [...c.whitelist], stats: { ...c.stats },
+      vault: { items: (c?.storehouse?.items || []).map((x) => x.name), gold: c?.storehouse?.gold || 0 },
+      whitelist: [...(c?.whitelist || [])], stats: { ...(c?.stats || { raidsRepelled: 0, intrudersSlain: 0 }) },
     };
   },
 
@@ -1445,7 +1698,7 @@ export default {
     if (this._ruinsInstalled && this._minTicks % RUIN_ROTATE_MIN === 0) this.rotateRuinCaves();
     if (this._minTicks % GUARD_RESPAWN_MIN === 0) {
       for (const st of this.canonStates.values()) if (!this.canonGuardAlive(st)) this.spawnCanonGuard(st);
-      for (const p of w.players.values()) if (p.cave?.established) this.syncPlayerGuards(p);
+      for (const p of w.players.values()) if (this.ensureData(p).list.length) this.syncPlayerGuards(p);
     }
   },
 };

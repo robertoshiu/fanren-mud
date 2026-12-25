@@ -47,7 +47,7 @@ export default [
         const list = Object.values(f.avatars);
         const lines = [
           `{HIM}══════ 身外化身名冊（${f.avatarUnlocked ? '已開啟掌門煉化權限' : '未開啟：請先 avatar refine 曲魂'}）══════{NOR}`,
-          `  已煉化化身（${list.length}）：${list.map((a) => `【化身】${a.name}(L${Math.max(a.baseLevel || 1, w.d?.fanren?.levelOf?.(me) || 1)} HP ${a.hp}/${a.maxHp})`).join('、') || '（空）'}`,
+          `  已煉化化身（${list.length}）：${list.map((a) => `【化身】${a.name}(L${w.d?.fanren?.puppetLevelFor ? w.d.fanren.puppetLevelFor(me) : Math.max(1, Math.floor((w.d?.fanren?.levelOf?.(me) || me.level || 1) * 0.9))} HP ${a.hp}/${a.maxHp})`).join('、') || '（空）'}`,
           `  五格部署槽（每回合隨機 3 槽出擊）：${[0, 1, 2, 3, 4].map((i) => {
             const s = f.slots[i];
             return `[${i + 1}] ${s ? (s.kind === 'avatar' ? `【化身】${s.name}(HP ${s.hp}/${s.maxHp})` : s.name || s.unit) : '空'}`;
@@ -163,10 +163,12 @@ export default [
         } else if (old && old.kind !== 'avatar') {
           w.d?.fanren?._returnSlotEquip?.(me, old);
         }
-        const effLv = Math.max(Number(av.baseLevel) || 1, Number(w.d?.fanren?.levelOf?.(me) || me.level || 1));
+        const effLv = w.d?.fanren?.puppetLevelFor
+          ? w.d.fanren.puppetLevelFor(me)
+          : Math.max(1, Math.floor((Number(w.d?.fanren?.levelOf?.(me) || me.level || 1)) * 0.9));
         const maxHp = w.d?.fanren?.avatarScaledMaxHp
-          ? Math.max(Number(av.maxHp) || 1000, w.d.fanren.avatarScaledMaxHp(me, av, effLv, av.equip || {}))
-          : Math.max(1000, Number(av.maxHp) || effLv * 20);
+          ? w.d.fanren.avatarScaledMaxHp(me, av, effLv, av.equip || {})
+          : Math.max(1000, effLv * 20);
         const hp = Math.max(0, Math.min(maxHp, Number.isFinite(Number(av.hp)) ? Number(av.hp) : maxHp));
         f.slots[slotIdx] = {
           kind: 'avatar',
