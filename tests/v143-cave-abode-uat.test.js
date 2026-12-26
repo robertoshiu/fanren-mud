@@ -255,10 +255,7 @@ test('v143 三界 49 座專屬洞府（37 原著＋12 奇人異獸）：1/5 機�
 
   // 非唯一的妖獸怪物（多隻生成）：洞府常駐一隻，常駐點照常生成，不互斥。
   const shared = [...w.d.cave.canonStates.values()].filter((st) => !st.unique);
-  assert.deepEqual(shared.map((st) => st.def.ownerName).sort(), [
-    '九天罡風獸', '晶煞巨獸', '暴風眼空間獸', '潮穴巨蟹妖', '冥河深淵陰獸', '古魔統領', '洗煞池煞魂',
-    '火蛟王', '金蛟王', '陰冥骨原骨妖', '雷鵬', '青狐靈泉龜',
-  ].sort());
+  assert.deepEqual(shared.map((st) => st.def.ownerName).sort(), ['九天罡風獸', '晶煞巨獸', '暴風眼空間獸', '潮穴巨蟹妖'].sort());
   // 有名有姓的掌門即使資料上出現在多處，仍是唯一角色、與常駐點互斥。
   assert.equal(w.d.cave.canonStates.get('lingjie-yuanyan').unique, true);
   assert.equal(w.d.cave.canonStates.get('lingjie-shanyue').unique, true);

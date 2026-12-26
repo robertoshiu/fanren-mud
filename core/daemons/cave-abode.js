@@ -1318,7 +1318,7 @@ export default {
       w.caveRooms.set(entranceId, gate);
       w.caveRooms.set(innerId, inner);
       anchor.caveExits = { ...(anchor.caveExits || {}), [dir]: entranceId };
-      const unique = this.isUniqueOwner(def.ownerProto) || !(this.isMonsterOwner(def) || w.beastFloor(def.ownerProto));
+      const unique = this.isUniqueOwner(def.ownerProto) || !this.isMonsterOwner(def);
       const st = { def, dir, anchorRoomId: home.id, entranceAnchorId: anchor.id, entranceId, innerId, unique, inCave: !unique, guardNpc: null, guardRespawnAt: 0, lastLootByPlayer: new Map() };
       this.canonStates.set(def.id, st);
       this.spawnCanonGuard(st);
@@ -1533,6 +1533,10 @@ export default {
     host.canonCaveHost = st.def.id;
     host.moveTo(inner);
     return host;
+  },
+
+  isCanonOwner(protoId) {
+    return CANON_CAVES.some((c) => c.ownerProto === protoId);
   },
 
   isCanonInCave(protoId) {

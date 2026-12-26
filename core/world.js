@@ -343,7 +343,7 @@ export class World {
     for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
     for (const room of this.rooms.values()) {
       for (const s of room.spawns || []) {
-        if (!s.practice || !this.protos.has(s.id)) continue;
+        if (!s.practice || !this.protos.has(s.id) || this.isApexBeast(s.id)) continue;
         for (let n = count.get(`${s.id}|${room.id}`) || 0, max = Math.max(s.max, this.beastFloor(s.id)); n < max; n++) {
           const npc = this.clone(s.id);
           npc.home = room.id;
@@ -398,16 +398,27 @@ export class World {
     return monster ? 1 : 0;
   }
 
-  // 三界妖獸保底：任務、懸賞與事件要打的妖獸每個生成點一定有複數隻。
-  // 不主動攻擊的小怪 3 隻；主動攻擊、菁英、首領 2 隻。人物、師長、商人、嚮導不在此列。
-  beastFloor(protoId) {
+  // 三界的妖獸（含傀儡等非人之物）；人物、師長、商人、嚮導不算。
+  isWildBeast(protoId) {
     const p = this.protos.get(protoId);
-    if (!p || p.kind !== 'npc' || !/^w-(renjie|lingjie|xianjie|fanren)-/.test(String(protoId))) return 0;
+    if (!p || p.kind !== 'npc' || !/^w-(renjie|lingjie|xianjie|fanren)-/.test(String(protoId))) return false;
     const f = p.flags || [];
-    if (!(['animal', 'beast', 'machine'].some((x) => f.includes(x)) || p.gender === 'none' || p.monster)) return 0;
-    if (p.master || p.shop || ['guide', 'sect-master', 'leader', 'shopkeeper'].some((x) => f.includes(x))) return 0;
-    if (this.d.combat.isProtected(p)) return 0;
-    return ['aggressive', 'elite', 'boss'].some((x) => f.includes(x)) ? 2 : 3;
+    if (!(['animal', 'beast', 'machine'].some((x) => f.includes(x)) || p.gender === 'none' || p.monster)) return false;
+    if (p.master || p.shop || ['guide', 'sect-master', 'leader', 'shopkeeper'].some((x) => f.includes(x))) return false;
+    return !this.d.combat.isProtected(p);
+  }
+
+  // 頂級妖獸（首領）：和劇情人物一樣，全世界只有一隻。
+  isApexBeast(protoId) {
+    return this.isWildBeast(protoId) && (this.protos.get(protoId).flags || []).includes('boss');
+  }
+
+  // 一般妖獸保底：任務、懸賞與事件要打的每個生成點一定有複數隻。
+  // 不主動攻擊的 3 隻；主動攻擊、菁英 2 隻。首領與有專屬洞府的妖獸不加量。
+  beastFloor(protoId) {
+    if (!this.isWildBeast(protoId) || this.isApexBeast(protoId) || this.d.cave?.isCanonOwner?.(protoId)) return 0;
+    const f = this.protos.get(protoId).flags || [];
+    return ['aggressive', 'elite'].some((x) => f.includes(x)) ? 2 : 3;
   }
 
   // 一個生成點應有的 NPC 數量。
@@ -415,8 +426,36 @@ export class World {
     return Math.max((Number(s.max) || 1) + this.extraSpawn(s.id, zone), this.beastFloor(s.id));
   }
 
-  // 開機掛載完所有內容後補齊妖獸（掛載途中才補上旗標的原型，第一次生成時可能還不算妖獸）。只補不刪。
+  // 頂級妖獸撤走分身後空下來的房間，改放同區一般妖獸：優先不主動攻擊、等級不高於首領且最接近者。
+  standInBeast(room, apexId) {
+    const top = this.protos.get(apexId).level || 0;
+    const rank = (id) => {
+      const p = this.protos.get(id);
+      return [(p.flags || []).includes('aggressive') ? 1 : 0, (p.level || 0) > top ? 1 : 0, Math.abs((p.level || 0) - top)];
+    };
+    const pool = [...this.rooms.values()].filter((r) => r.zone === room.zone).flatMap((r) => (r.spawns || []).map((s) => s.id)).filter((id) => this.beastFloor(id));
+    return pool.sort((a, b) => rank(a).reduce((d, v, i) => d || v - rank(b)[i], 0))[0] || null;
+  }
+
+  // 開機掛載完所有內容後校正妖獸（掛載途中才補上旗標的原型，第一次生成時可能還認不出來）：
+  // 一般妖獸補足數量；頂級妖獸收成一隻，留在任務導航指向的巢穴。
   fillBeasts() {
+    const apex = new Set([...this.rooms.values()].flatMap((r) => (r.spawns || []).map((s) => s.id)).filter((id) => this.isApexBeast(id)));
+    for (const id of apex) {
+      const home = this.room(this.d.nav.spawnRoomOf(id));
+      for (const room of this.rooms.values()) {
+        if (room === home || !(room.spawns || []).some((s) => s.id === id)) continue;
+        room.spawns = room.spawns.filter((s) => s.id !== id);
+        if (room.spawns.some((s) => s.kind === 'npc')) continue;
+        const standIn = this.standInBeast(room, id);
+        if (standIn) room.spawns.push({ id: standIn, kind: 'npc', max: 1 });
+      }
+      const all = [...this.livings].filter((l) => l.protoId === id && l.env && !l.puppetOwner && !l.isCompanion);
+      const keep = all.find((l) => l.env === home) || this.clone(id);
+      for (const l of all) if (l !== keep) this.removeLiving(l);
+      keep.home = home.id;
+      if (keep.env !== home) keep.moveTo(home);
+    }
     const count = new Map();
     for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
     for (const room of this.rooms.values()) {
@@ -472,12 +511,14 @@ export class World {
           if (this.d?.cave?.isCanonInCave?.(s.id)) continue; // 原著人物正坐鎮專屬洞府：常駐點不重生
           const pr = this.protos.get(s.id);
           const isUniqueMaster = Boolean((pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader')) && !(pr?.flags || []).includes('guide') && !(pr?.flags || []).includes('animal'));
+          const isApex = this.isApexBeast(s.id);
+          const isUnique = isUniqueMaster || isApex;
           let n = 0;
           for (const l of this.livings) {
             if (l.protoId !== s.id || !l.env || l.puppetOwner || l.isCompanion) continue;
-            if (isUniqueMaster || l.home === room.id) n++;
+            if (isUnique || l.home === room.id) n++;
           }
-          const max = isUniqueMaster ? 1 : this.spawnMax(s, zone);
+          const max = isUnique ? 1 : this.spawnMax(s, zone);
           for (; n < max; n++) {
             const npc = this.clone(s.id);
             npc.home = room.id;

@@ -1,4 +1,4 @@
-// v147：三界妖獸每個生成點固定複數隻（重生後亦同）；身在洞府內也能切換管理其他洞府。
+// v147：三界一般妖獸每個生成點固定複數隻、首領妖獸全世界一隻（重生後亦同）；身在洞府內也能切換管理其他洞府。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, newChar } from './helpers.js';
@@ -6,7 +6,7 @@ import { strip } from '../core/text.js';
 
 const PURE = { pureLingjie: true, seed: 147 };
 
-test('v147 妖獸保底：開機與重生後每個生成點都是複數隻', () => {
+test('v147 妖獸數量：一般妖獸複數、頂級妖獸單獨一隻（開機與重生後皆同）', () => {
   const w = makeWorld(PURE);
   const short = () => {
     const count = new Map();
@@ -21,16 +21,32 @@ test('v147 妖獸保底：開機與重生後每個生成點都是複數隻', () 
     }
     return out;
   };
-  // 任務／事件常打的幾種：小怪 3、主動攻擊或首領 2
+  // 一般妖獸：不主動攻擊 3、主動攻擊 2
   assert.equal(w.beastFloor('w-lingjie-mortal/young-spirit-rat'), 3);
-  assert.equal(w.beastFloor('w-lingjie-mortal/medicine-valley-python'), 2);
   assert.equal(w.beastFloor('w-lingjie-mortal/spirit-boar'), 2);
+  const apex = [
+    'w-renjie-waixinghai/jinjiaowang', 'w-renjie-waixinghai/huojiaowang', 'w-lingjie-wilds/leipeng',
+    'w-lingjie-mortal/medicine-valley-python', 'w-lingjie-tianyuan/ice-phoenix-echo', 'w-lingjie-leiming/guanghan-gold-puppet',
+  ];
+  const apexCounts = () => apex.map((id) => [...w.livings].filter((l) => l.protoId === id && l.env).length);
+  for (const id of apex) assert.ok(w.isApexBeast(id), id);
+  assert.deepEqual(apexCounts(), apex.map(() => 1), '開機：頂級妖獸各一隻');
+  const extraApex = () => [...w.protos.keys()].filter((id) => w.isApexBeast(id) && [...w.livings].filter((l) => l.protoId === id && l.env).length > 1);
+  assert.deepEqual(extraApex(), [], '全世界沒有任何首領妖獸出現第二隻');
+  // 撤走分身的房間改放一般妖獸，不留空房
+  for (const key of ['w-lingjie-guanghan/guanghan-puppet-hall', 'w-lingjie-guanghan/guanghan-moon-pool', 'w-lingjie-mojie/mojie-xueguang-sea', 'w-lingjie-tianling/tianling-ancestral-tower']) {
+    assert.ok(w.room(key).livings().some((l) => w.beastFloor(l.protoId)), key);
+  }
   assert.equal(w.beastFloor('w-lingjie-tianyuan/han-zhixian'), 0, '嚮導不是妖獸目標');
   assert.deepEqual(short(), [], '開機');
 
-  for (const l of [...w.livings]) if (l.home && w.beastFloor(l.protoId)) w.removeLiving(l);
+  for (const l of [...w.livings]) if (l.home && (w.beastFloor(l.protoId) || w.isApexBeast(l.protoId))) w.removeLiving(l);
   for (const z of w.zones.values()) w.resetZone(z);
   assert.deepEqual(short(), [], '全部擊殺後重生');
+  for (const z of w.zones.values()) w.resetZone(z);
+  assert.deepEqual(apexCounts(), apex.map(() => 1), '重生：頂級妖獸仍各一隻');
+  assert.deepEqual(extraApex(), []);
+  for (const id of apex) assert.equal([...w.livings].find((l) => l.protoId === id && l.env).env.id, w.d.nav.spawnRoomOf(id), `${id} 在任務導航指向的巢穴`);
 });
 
 test('v147 洞府切換：身在甲洞也能切到乙洞管理、歸洞與出洞', async () => {

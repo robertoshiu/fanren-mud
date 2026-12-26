@@ -1622,7 +1622,7 @@ export default {
     // pool 空時取 min<=power 中 min 最大者（不再固定退回 village/wild-boar）。
     const pick = pool.length ? w.rng.pick(pool) : (all.filter((t) => t.min <= rank).sort((a, b) => b.min - a.min)[0] || all[0]);
     if (!pick) return npc.say('最近天下太平，沒什麼事要你辦。');
-    const count = pick.count ?? (2 + w.rng.int(3));
+    const count = pick.count ?? (w.isApexBeast(pick.target) ? 1 : 2 + w.rng.int(3)); // 頂級妖獸只有一隻
     const created = this.setSectQuest(p, { target: pick.target, name: pick.name, count, n: 0, family, giver: npc.protoId, ...(pick.unit ? { unit: pick.unit } : {}), ...(pick.verb ? { verb: pick.verb } : {}) });
     npc.say(`${FAMILIES[family].name}有一件師門任務委託：${pick.name}${pick.verb ? '近來在江湖上橫行' : '為害鄉里'}。你去${pick.verb || '除掉'} ${count} ${pick.unit || '隻'}${pick.name}，回來向我覆命。`);
     p.tell(w.d.require.text(w.d.require.sectHints(p, created)));
