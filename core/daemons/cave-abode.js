@@ -1,5 +1,5 @@
 // CAVE_D：玩家三界多洞府（每界最多 3 座、共 9 座同時管理，可改名、顯示所在區域，護衛傀儡九成／道侶八成同步）
-//       ＋ 三界 49 座原著／奇人／妖獸專屬洞府（1/5 機率與常駐點嚴格互斥）
+//       ＋ 三界 49 座原著／奇人／妖獸專屬洞府（自家洞府 10%、外出闖洞 10%、常駐點 80%，嚴格互斥）
 //       ＋ 三界 9 座無主古修遺跡洞府（野外隨機輪換）。
 //
 // 一、玩家定點野外大洞府（比隨身芥子空間更大的定點洞府；取代圖形版舊 16×16 格網）：
@@ -17,7 +17,7 @@
 // 二、三界 49 座專屬洞府（37 座原著人物／妖獸＋12 座奇人／古修／異獸；人界 17、靈界 18、仙界 14）：
 //   全世界只生成一隻的唯一角色才與常駐點互斥；會多隻生成的妖獸怪物則洞府內另有一隻常駐、常駐點照常生成。
 //   掛接於原著人物常駐地的上／下方向，具等級隱匿、禁制大陣與守衛主動攻擊；
-//   原著人物每 10 分鐘以 1/5 機率坐鎮洞府、4/5 留在常駐點（只移動唯一活體，並鎖住常駐點重生，嚴格互斥）。
+//   原著人物每 10 分鐘以 10% 機率坐鎮自家洞府、10% 出外闖洞、80% 留在常駐點（只移動唯一活體，並鎖住常駐點重生，嚴格互斥）。
 //   擊敗守衛及坐鎮本尊後可 cave loot 開啟藏寶陣，取得對應位面的法寶、丹藥、秘笈與靈石。
 //
 // 三、三界 9 座無主古修遺跡（人界、靈界、仙界各 3）：
@@ -33,8 +33,8 @@ import { resolveUnitEntry } from './fanren.js';
 
 export const CAVE_ZONE_ID = 'w-cave-abode';
 export const CANON_CAVE_ZONE_ID = 'w-canon-caves';
-export const CANON_CAVE_CHANCE = 0.2; // 1/5 機率在洞府，4/5 在常駐點（嚴格互斥）
-export const CANON_RAID_CHANCE = 0.2; // 唯一劇情角色 1/5 機率出外闖別人的洞府（其餘 3/5 留常駐點）
+export const CANON_CAVE_CHANCE = 0.1; // 坐鎮自家洞府（與常駐點嚴格互斥）
+export const CANON_RAID_CHANCE = 0.1; // 唯一劇情角色出外闖別人的洞府（其餘 80% 留常駐點）
 const RAIDER_LOOT_LIMIT = 30; // 專屬洞府／遺跡藏寶陣最多累積的闖洞遺寶件數
 export const MAX_CAVES_PER_REALM = 3; // 人界／靈界／仙界各可開闢 3 座洞府同時管理
 export const RUIN_CAVE_ZONE_ID = 'w-ruin-caves';
@@ -118,7 +118,7 @@ const SITE_SEARCH_LIMIT = 400; // 找最近靈地時最多看幾間房
 const PLANE_TIER = Object.freeze({ renjie: 1, lingjie: 2, xianjie: 3 });
 
 // 三界 49 座專屬洞府：37 座原著人物／妖獸洞府（category: 'canon'）＋ 12 座奇人／古修／異獸洞府（category: 'original'）。
-// 全數綁定真實 protoId、常駐房（anchorRoom，本尊的家）與真實法寶／丹藥／秘笈；1/5 機率坐鎮洞府、與常駐點嚴格互斥。
+// 全數綁定真實 protoId、常駐房（anchorRoom，本尊的家）與真實法寶／丹藥／秘笈；10% 機率坐鎮洞府、與常駐點嚴格互斥。
 // 常駐房上下都被佔用時，以 entranceRoom 指定秘徑掛接的相鄰野外格（本尊的家不變）。
 export const CANON_CAVES = Object.freeze([
   // ══════════ 人界 17 座（原著 13＋奇人異獸 4）══════════
@@ -1493,7 +1493,7 @@ export default {
       this.canonStates.set(def.id, st);
       this.spawnCanonGuard(st);
     }
-    // 開機時唯一本尊一律在常駐點，之後每 CANON_ROTATE_MIN 分鐘才擲 1/5 坐鎮洞府；
+    // 開機時唯一本尊一律在常駐點，之後每 CANON_ROTATE_MIN 分鐘才擲 10% 坐鎮洞府；
     // 非唯一的妖獸怪物則洞府內另有一隻常駐坐鎮，不影響常駐點的生成。
     this._canonInstalled = true;
     for (const st of this.canonStates.values()) if (!st.unique) this.ensureResidentHost(st);
@@ -1755,7 +1755,7 @@ export default {
     return { attempted: true, breached: true, target: goal };
   },
 
-  // 唯一本尊三種去處（嚴格互斥，只移動唯一活體，戰鬥中不搬移）：3/5 常駐點、1/5 坐鎮自家洞府、1/5 出外闖洞。
+  // 唯一本尊三種去處（嚴格互斥，只移動唯一活體，戰鬥中不搬移）：80% 常駐點、10% 坐鎮自家洞府、10% 出外闖洞。
   // 後兩者期間常駐點不重生（world.resetZone 檢查 isCanonInCave）。
   rotateCanonPresence(opts = {}) {
     const w = this.world;

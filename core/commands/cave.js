@@ -104,7 +104,7 @@ export default [
             const tag = st.def.category === 'original' ? '奇人異獸' : '原著';
             return `  [${st.def.realm}・${zName}・${tag}・${st.def.kind === 'beast' ? '妖獸' : '修士'}] ${st.def.ownerName}——${st.def.caveName}（入口：${entrance?.name || st.entranceAnchorId}・${DIR_NAMES[st.dir] || st.dir}｜需 L${st.def.detectLevel}）${where}`;
           });
-        return me.tell(`{HIC}◎ 三界專屬洞府總覽（${lines.length} 座｜唯一角色每 10 分鐘 1/5 機率坐鎮洞府、與常駐點互斥，非唯一妖獸洞府常駐；cave npcs 人界|靈界|仙界|原著|非原著 篩選）◎{NOR}\n${lines.join('\n') || '  （無符合條件的洞府）'}\n`);
+        return me.tell(`{HIC}◎ 三界專屬洞府總覽（${lines.length} 座｜唯一角色每 10 分鐘 80% 在常駐點、10% 坐鎮洞府、10% 出外闖洞，非唯一妖獸洞府常駐；cave npcs 人界|靈界|仙界|原著|非原著 篩選）◎{NOR}\n${lines.join('\n') || '  （無符合條件的洞府）'}\n`);
       }
       if (['ruins', 'ruin', '遺跡'].includes(sub)) {
         const f = parts[1] || '';
