@@ -1397,7 +1397,7 @@ export default {
       if (player.settings?.autoloot && player.room() === room) this.loot(player, corpse, true);
       // 殺師即叛師：非切磋（kill）擊殺己方當前門派掌門或副手／長老，自動逐出師門（傀儡／伴侶尾刀已由 creditedPlayerOf 追溯）。
       const victimFam = t.master?.family || t.proto?.master?.family;
-      if (victimFam && !t.spar && player.sectForFamily?.(victimFam)) {
+      if (victimFam && !t.spar && !killer?.caveGuardOwner && player.sectForFamily?.(victimFam)) { // 洞府護衛自衛不算叛師
         try { w.d.sect?.forceBetray?.(player, victimFam, t); } catch (e) { swallow('combat._dieOutcome', e); w.log?.('forceBetray error', e?.stack || e); }
       }
       // v135 身外化身收服：已完成曲魂分魂煉化（avatarUnlocked）且擊殺任意掌門／副手，屍體可煉化為化身。

@@ -479,6 +479,13 @@ export default {
     const sect = this.sect(npc.sim?.sect);
     if (!room || !sect) return;
     if (npc.ally) return this.allyAct(npc, room);
+    // 闖進玩家洞府的模擬玩家脫戰後退回洞外。
+    if (room.caveOwner) {
+      const post = this.world.d.cave?.playerCaves.get(`${room.caveOwner}:${room.caveId}`);
+      const out = this.world.room(post?.anchorRoomId);
+      if (out) this.world.d.move.moveLiving(npc, out, 'out', { silent: true });
+      return;
+    }
     if (this.sectmateAssist(npc, room)) return;
     const plane = sect.sanjie ? this.planeOf(sect) : null;
     if (!this.shouldDrive(npc, sect)) {
@@ -525,7 +532,21 @@ export default {
     return ok.reduce((a, b) => (S.power(b) > S.power(a) ? b : a));
   },
 
+  // 路過玩家洞府秘徑：修為看得穿隱匿、非賓客時，四分之一機率強闖（禁制與大陣由洞府系統判定）。
+  tryCaveRaid(npc, room) {
+    const C = this.world.d.cave;
+    if (!C || npc.ally || !room.caveExits) return false;
+    const open = Object.entries(room.caveExits)
+      .map(([dir, to]) => [dir, this.world.room(to)])
+      .filter(([, rm]) => rm?.caveOwner && this.world.players.has(rm.caveOwner) && (npc.level || 1) >= (rm.detectLevel || 0) && !C.isWelcome(npc, rm.caveOwner, rm.caveId));
+    if (!open.length || !this.rng.chance(0.25)) return false;
+    const [dir, gate] = this.rng.pick(open);
+    if (C.tryEnterCave(npc, room, gate, dir)) this.world.d.move.moveLiving(npc, gate, dir);
+    return true;
+  },
+
   wander(npc, sect, room) {
+    if (this.tryCaveRaid(npc, room)) return;
     const opts = Object.entries(room.exits)
       .map(([dir, to]) => [dir, this.world.room(to)])
       .filter(([, rm]) => rm && this.inRegion(sect, rm) && this.allowedRoom(rm, npc.level));

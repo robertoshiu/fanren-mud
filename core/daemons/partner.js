@@ -674,12 +674,20 @@ export default {
     return `已與【${baseName(w.name)}】（${w.title}，非掌門${styleTag}）雙修結侶！收錄至${where}；${appear}《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.06) * 100)}%，體質加乘 ×${w.mul}。\n`;
   },
 
+  // 派駐洞府守衛中的道侶不能同時隨行、待命或放飛。
+  guardedNotice(p, w) {
+    const posted = this.world?.d?.cave?.findGuardAssignment?.(p, 'partner', w.id);
+    return posted ? `「${baseName(w.name)}」目前派駐於洞府【${posted.cave.name}】擔任護衛，請先輸入 cave unguard ${baseName(w.name)} 撤回。` : null;
+  },
+
   setActive(p, ref = '') {
     const s = this.ensure(p);
     if (!s) return '';
     const w = resolvePartnerWoman(ref, p);
     if (!w || !s.roster[w.id]) return `尚未收錄「${ref}」；先輸入 dualcult ${ref} 或 partner list 查看名冊。\n`;
     if (s.active.includes(w.id)) return `${baseName(w.name)}已在隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）。\n`;
+    const posted = this.guardedNotice(p, w);
+    if (posted) return `${posted}\n`;
     s.bench = s.bench.filter((id) => id !== w.id);
     if (s.released?.[w.id]) delete s.released[w.id];
     let swapped = null;
@@ -698,6 +706,8 @@ export default {
     const w = resolvePartnerWoman(ref, p);
     if (!w || !s.roster[w.id]) return `尚未收錄「${ref}」。\n`;
     if (s.bench.includes(w.id)) return `${baseName(w.name)}已在後備欄（背景被動 30%）。\n`;
+    const posted = this.guardedNotice(p, w);
+    if (posted) return `${posted}\n`;
     s.active = s.active.filter((id) => id !== w.id);
     if (s.released?.[w.id]) delete s.released[w.id];
     if (!s.bench.includes(w.id)) s.bench.push(w.id);
@@ -719,6 +729,8 @@ export default {
     if (!s) return { ok: false, error: '只有修士本人能放飛道侶。' };
     const w = resolvePartnerWoman(ref, p);
     if (!w || !s.roster[w.id]) return { ok: false, error: `尚未收錄「${ref}」。` };
+    const posted = this.guardedNotice(p, w);
+    if (posted) return { ok: false, error: posted };
     const isPocket = /^(pocket|空間|空间|洞天|芥子|花枝)$/i.test(String(modeRaw || ''));
     const isRoam = !isPocket && /^(roam|漫遊|漫游|遊歷|游历)$/i.test(String(modeRaw || ''));
     const mode = isPocket ? 'pocket' : isRoam ? 'roam' : 'station';

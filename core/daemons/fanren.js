@@ -1935,14 +1935,11 @@ const fanrenDaemon = {
     if (!unitStr) return `請指定要放入第 ${slot} 槽的傀儡；可選：${this.unitChoices(p).map((u) => u.name).join('、')}。\n${this.deployText(p)}`;
     const u = resolveUnitEntry(unitStr);
     if (!u) return `沒有「${unitStr}」這種傀儡；可部署：${this.unitChoices(p).map((x) => `${x.name}（${x.id}）`).join('、')}。\n`;
+    const posted = this.world?.d?.cave?.findGuardAssignment?.(p, 'puppet', u.id);
+    if (posted) return `「${posted.guard.name}」目前派駐於洞府【${posted.cave.name}】擔任護衛，無法同時部署隨行；請先輸入 cave unguard ${posted.guard.name} 撤回。\n`;
     const qh = u.id === 'quhun' ? this.world?.d?.renjie?.quhunInfo?.(p) : null;
-    const sagaUnlock = u.id === 'xiedaoren' && (Number(this.world?.d?.lingjie?.sagaXiedaoStage?.(p)) || 0) >= 4;
-    if (u.minLevel && this.levelOf(p) < u.minLevel && !sagaUnlock) {
-      return `【境界不足】「${u.name}」須達 L${u.minLevel} 方能煉製部署（目前 L${this.levelOf(p)}）${u.id === 'xiedaoren' ? '；蟹道人為偽仙傀儡王牌，L1940 解鎖（五階覺醒至第四階可提前部署）。' : '。'}\n`;
-    }
-    if (u.id === 'jinxian-puppet' && !this.world?.d?.lingjie?.hasJinxianPuppet?.(p)) {
-      return '【尚未取得】金仙傀儡須完成仙界冥寒仙府 Event 06（聖傀門禁地門口滅重鑾奪金仙傀儡核心）後方可部署。\n';
-    }
+    const locked = this.unitLockReason(p, u);
+    if (locked) return `${locked}\n`;
     const idx = slot - 1;
     const existing = f.slots[idx];
     const other = f.slots.findIndex((s, i) => i !== idx && s && (s.unit === u.id || s.name === u.name));
@@ -1962,6 +1959,18 @@ const fanrenDaemon = {
     this.world?.d?.login?.sendRoom?.(p);
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch (err) { swallow('fanren.deploy', err); /* 提示為選配 */ }
     return `第 ${slot} 槽部署【${unitName}】（L${effLv}）：獨立 HP ${unitMaxHp}/${unitMaxHp}${existing ? `（替換下原先的${existing.name}${returned.length ? `，退回裝備：${returned.join('、')}` : ''}）` : ''}。${u.name === '五子同心魔' ? `五子同心魔為操縱類實體，只佔一槽；${ctrl.any ? `已以${ctrl.held.join('／')}祭煉。` : '尚未持有魔匣／魔幡或煉魔圖譜，以既有魂契暫行 deploy；尋得《五子同心魔》煉魔圖譜、魔匣或魔幡可完成祭煉加成。'}實體將在回合中自行施展五魔合擊，不屬於角色技能。` : u.id === 'quhun' ? `曲魂為人界開局常駐跟班，可 quhun upgrade 依玄骨上人劇情四階進化。` : ''}\n`;
+  },
+
+  // 傀儡解鎖條件（部署隨行與派駐洞府共用）；可用回傳 null。
+  unitLockReason(p, u) {
+    const sagaUnlock = u.id === 'xiedaoren' && (Number(this.world?.d?.lingjie?.sagaXiedaoStage?.(p)) || 0) >= 4;
+    if (u.minLevel && this.levelOf(p) < u.minLevel && !sagaUnlock) {
+      return `【境界不足】「${u.name}」須達 L${u.minLevel} 方能煉製部署（目前 L${this.levelOf(p)}）${u.id === 'xiedaoren' ? '；蟹道人為偽仙傀儡王牌，L1940 解鎖（五階覺醒至第四階可提前部署）。' : '。'}`;
+    }
+    if (u.id === 'jinxian-puppet' && !this.world?.d?.lingjie?.hasJinxianPuppet?.(p)) {
+      return '【尚未取得】金仙傀儡須完成仙界冥寒仙府 Event 06（聖傀門禁地門口滅重鑾奪金仙傀儡核心）後方可部署。';
+    }
+    return null;
   },
 
   avatarText(p) {

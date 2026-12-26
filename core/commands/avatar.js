@@ -161,6 +161,8 @@ export default [
         }
         const av = findAvatarByRef(f, nameRef);
         if (!av) return me.tell(`化身名冊中找不到「${nameRef}」。\n`);
+        const posted = w.d?.cave?.findGuardAssignment?.(me, 'avatar', av.protoId);
+        if (posted) return me.tell(`「${av.name}」目前派駐於洞府【${posted.cave.name}】擔任護衛，無法同時部署隨行；請先輸入 cave unguard ${av.name} 撤回。\n`);
         if (f.slots.some((s, i) => i !== slotIdx && s && s.kind === 'avatar' && s.protoId === av.protoId)) {
           return me.tell(`【${av.name}】已在其他部署槽中。\n`);
         }
@@ -223,6 +225,8 @@ export default [
       if (/^(release|釋放)$/i.test(head)) {
         const av = findAvatarByRef(f, rest);
         if (!av) return me.tell(`化身名冊中找不到「${rest}」。\n`);
+        const posted = w.d?.cave?.findGuardAssignment?.(me, 'avatar', av.protoId);
+        if (posted) return me.tell(`「${av.name}」正在洞府【${posted.cave.name}】守衛，請先輸入 cave unguard ${av.name} 撤回再釋放。\n`);
         const returned = [];
         for (let i = 0; i < f.slots.length; i++) {
           if (f.slots[i]?.kind === 'avatar' && f.slots[i].protoId === av.protoId) {

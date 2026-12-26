@@ -28,10 +28,14 @@
 import { Room, Npc } from '../entity.js';
 import { DIR_NAMES } from '../text.js';
 import { makeRng } from '../rng.js';
+import { swallow } from '../optional.js';
+import { resolveUnitEntry } from './fanren.js';
 
 export const CAVE_ZONE_ID = 'w-cave-abode';
 export const CANON_CAVE_ZONE_ID = 'w-canon-caves';
 export const CANON_CAVE_CHANCE = 0.2; // 1/5 機率在洞府，4/5 在常駐點（嚴格互斥）
+export const CANON_RAID_CHANCE = 0.2; // 唯一劇情角色 1/5 機率出外闖別人的洞府（其餘 3/5 留常駐點）
+const RAIDER_LOOT_LIMIT = 30; // 專屬洞府／遺跡藏寶陣最多累積的闖洞遺寶件數
 export const MAX_CAVES_PER_REALM = 3; // 人界／靈界／仙界各可開闢 3 座洞府同時管理
 export const RUIN_CAVE_ZONE_ID = 'w-ruin-caves';
 const RUIN_ROTATE_MIN = 20; // 無主古修遺跡每 20 分鐘於野外重新掛接
@@ -661,6 +665,7 @@ export default {
     for (const c of data.list) {
       for (const g of c.guards) if (g.respawnAt > latest) g.respawnAt = latest;
     }
+    this.dropDoubledGuards(p);
     if (data.list.length) this.buildPlayerCaveRooms(p);
   },
 
@@ -923,6 +928,31 @@ export default {
   },
 
   // ---------- 護衛 ----------
+  // 跨所有洞府查派駐紀錄：護衛與隨行互斥，同一單位也只能守一座洞府。kind：partner｜puppet｜avatar。
+  findGuardAssignment(p, kind, idOrName) {
+    const key = String(idOrName || '').trim();
+    if (!key) return null;
+    for (const c of this.ensureData(p)?.list || []) {
+      for (const g of c.guards) {
+        if (g.kind !== kind) continue;
+        if ((g.unit || g.id) === key || g.name === key) return { cave: c, guard: g };
+      }
+    }
+    return null;
+  },
+
+  // 目前可調派去守洞的傀儡與化身（已解鎖、未隨行、未派駐）。
+  guardChoices(p) {
+    const F = this.world.d.fanren;
+    const f = F?.ensure?.(p) || p.fanren || {};
+    const slots = (f.slots || []).filter(Boolean);
+    const units = (F?.unitChoices?.(p) || []).filter((u) => u.id !== 'quhun' && !F.unitLockReason(p, u)
+      && !slots.some((s) => s.kind !== 'avatar' && (s.unit || s.id) === u.id) && !this.findGuardAssignment(p, 'puppet', u.id));
+    const avatars = Object.values(f.avatars || {}).filter((av) => av && av.protoId !== 'quhun'
+      && !slots.some((s) => s.kind === 'avatar' && s.protoId === av.protoId) && !this.findGuardAssignment(p, 'avatar', av.protoId));
+    return { units: units.map((u) => ({ id: u.id, name: u.name })), avatars: avatars.map((av) => ({ id: av.protoId, name: av.name })) };
+  },
+
   assignGuard(p, kind, query, roomKey = 'gate', selector = null) {
     const w = this.world;
     const c = this.resolveCave(p, selector);
@@ -930,44 +960,83 @@ export default {
     const room = w.caveRooms.get(this.roomId(p.id, roomKey, c.id));
     if (!room) return { ok: false, msg: `洞府內沒有代號「${roomKey}」的房間（可用：${this.roomDefs(c.tier).map((d) => d.key).join('、')}）。` };
     const q = String(query || '').trim();
-    if (!q) return { ok: false, msg: '請指定要派駐的後備道侶或傀儡。' };
+    if (!q) return { ok: false, msg: '請指定要派駐的後備道侶、傀儡或化身。' };
+    const taken = (name, post) => ({ ok: false, msg: `【${name}】已在洞府「${post.cave.name}」擔任護衛，不可重複派駐。` });
 
     if (kind === 'partner' || kind === '道侶') {
       const ps = w.d.partner?.ensure?.(p) || p.partner;
       const bench = ps?.bench || [];
       const roster = ps?.roster || {};
-      const matchId = bench.find((id) => id === q || roster[id]?.name === q || String(roster[id]?.name || '').includes(q));
-      if (!matchId) return { ok: false, msg: `後備道侶名單中找不到「${q}」（只有後備欄的道侶可派駐守洞；隨行出戰者請先 partner bench 轉入後備）。` };
+      const hit = (id) => id === q || roster[id]?.name === q || String(roster[id]?.name || '').includes(q);
+      const matchId = bench.find(hit);
+      if (!matchId) {
+        const postedId = Object.keys(roster).find(hit);
+        const post = postedId && this.findGuardAssignment(p, 'partner', postedId);
+        if (post) return taken(post.guard.name, post);
+        return { ok: false, msg: `後備道侶名單中找不到「${q}」（只有後備欄的道侶可派駐守洞；隨行出戰者請先 partner bench 轉入後備）。` };
+      }
       const rec = roster[matchId];
       ps.bench = bench.filter((id) => id !== matchId);
       const guardLv = this.guardLevelFor(p, 'partner');
       c.guards.push({ kind: 'partner', id: matchId, name: rec.name, title: rec.title || w.d.partner?.styleOf?.(matchId)?.title || '護府道侶', roomKey, level: guardLv });
       this.syncPlayerGuards(p, c);
+      w.d.ui?.push?.(p, 'partner');
       w.d.ui?.push?.(p, 'cave');
       return { ok: true, msg: `{HIM}已將後備道侶【${rec.name}】（L${guardLv}／八成）派駐至「${room.name}」擔任護衛，外敵踏入即主動迎戰。（cave unguard ${rec.name} 可撤回後備欄）{NOR}` };
     }
 
-    if (kind === 'puppet' || kind === '傀儡') {
-      // 只派駐「已部署」的傀儡：從化身槽撤下改為駐守（騰出槽位可再部署其他傀儡），保證是合法取得的傀儡。
-      const f = w.d.fanren?.ensure?.(p) || p.fanren || {};
-      const slots = f.slots || [];
-      const idx = /^[1-5]$/.test(q) ? Number(q) - 1 : slots.findIndex((s) => s && (s.unit === q || s.name === q || String(s.name || '').includes(q)));
-      const slot = idx >= 0 ? slots[idx] : null;
-      if (!slot) return { ok: false, msg: `化身槽中找不到已部署的傀儡「${q}」（先 deploy 部署，再以 cave guard puppet <槽位或名稱> 調派守洞）。` };
-      if (slot.kind === 'avatar') return { ok: false, msg: '掌門身外化身不能留守洞府；只有傀儡可派駐。' };
-      if (slot.unit === 'quhun') return { ok: false, msg: '曲魂與你神魂相連，不能離身守洞。' };
-      slots[idx] = null;
-      w.d.fanren?.syncPuppetEntities?.(p);
-      const entry = w.d.fanren?.resolveUnitEntry?.(slot.unit);
-      const guardLv = this.guardLevelFor(p, 'puppet');
-      c.guards.push({ kind: 'puppet', id: `${slot.unit}-${w.pulses}`, unit: slot.unit, slot: { ...slot }, name: slot.name || entry?.name || slot.unit, title: entry?.tier ? `${entry.tier}護府傀儡` : '護府傀儡', roomKey, level: guardLv });
-      this.syncPlayerGuards(p, c);
-      w.d.ui?.push?.(p, 'puppet');
-      w.d.ui?.push?.(p, 'cave');
-      w.d.login?.sendRoom?.(p);
-      return { ok: true, msg: `{HIC}已將第 ${idx + 1} 槽的傀儡【${slot.name || slot.unit}】（L${guardLv}／九成）撤下，派駐至「${room.name}」擔任護衛，外敵踏入即主動攻擊。（第 ${idx + 1} 槽已空出，可再 deploy 其他傀儡）{NOR}` };
+    if (!['puppet', '傀儡', 'avatar', '化身'].includes(kind)) {
+      return { ok: false, msg: '用法：cave guard partner <後備道侶> [房間代號]｜cave guard puppet <傀儡名> [房間代號]｜cave guard avatar <化身名> [房間代號]' };
     }
-    return { ok: false, msg: '用法：cave guard partner <後備道侶> [房間代號]｜cave guard puppet <槽位或傀儡名> [房間代號]' };
+    const F = w.d.fanren;
+    const blocked = F?.systemGuard?.(p);
+    if (blocked) return { ok: false, msg: String(blocked).trim() };
+    const f = F?.ensure?.(p) || p.fanren || {};
+    const slots = f.slots || [];
+    const recallFirst = (i) => ({ ok: false, msg: `第 ${i + 1} 槽的【${slots[i].name || slots[i].unit}】正在隨行出戰，請先 deploy recall ${i + 1} 收回再派駐洞府。` });
+    if (/^[1-5]$/.test(q)) return slots[Number(q) - 1] ? recallFirst(Number(q) - 1) : { ok: false, msg: '請以名稱指定要派駐的傀儡或化身。' };
+    if (/曲魂|quhun/i.test(q)) return { ok: false, msg: '曲魂與你神魂相連，不能離身守洞。' };
+
+    const wantAvatar = kind === 'avatar' || kind === '化身';
+    const unit = wantAvatar ? null : (resolveUnitEntry(q) || (F?.unitChoices?.(p) || []).find((u) => q.length >= 2 && u.name.includes(q)) || null);
+    const avatar = unit ? null : Object.values(f.avatars || {}).find((av) => av && av.protoId !== 'quhun' && (av.protoId === q || av.name === q || (q.length >= 2 && String(av.name || '').includes(q))));
+    if (!unit && !avatar) return { ok: false, msg: `找不到可調派的傀儡或化身「${q}」。` };
+    const guardKind = avatar ? 'avatar' : 'puppet';
+    const id = avatar ? avatar.protoId : unit.id;
+    const name = avatar ? avatar.name : unit.name;
+    const active = slots.findIndex((s) => s && (avatar ? s.kind === 'avatar' && s.protoId === id : s.kind !== 'avatar' && (s.unit || s.id) === id));
+    if (active >= 0) return recallFirst(active);
+    const post = this.findGuardAssignment(p, guardKind, id);
+    if (post) return taken(name, post);
+    const locked = unit ? F?.unitLockReason?.(p, unit) : null;
+    if (locked) return { ok: false, msg: locked };
+
+    const guardLv = this.guardLevelFor(p, guardKind);
+    c.guards.push({ kind: guardKind, id, ...(unit ? { unit: id } : {}), name, title: avatar ? '護府化身' : (unit.tier ? `${unit.tier}護府傀儡` : '護府傀儡'), roomKey, level: guardLv });
+    // 化身離開原駐地：撤下仍在場上的本尊，解除派駐前不重生。
+    if (avatar) for (const l of [...w.livings]) if (l.protoId === id && !l.isCompanion && !l.isFighting?.()) w.removeLiving(l);
+    this.syncPlayerGuards(p, c);
+    w.d.ui?.push?.(p, 'puppet');
+    w.d.ui?.push?.(p, 'cave');
+    w.d.login?.sendRoom?.(p);
+    return { ok: true, msg: `{HIC}已將${avatar ? '化身' : '傀儡'}【${name}】（L${guardLv}／九成）派駐至「${room.name}」擔任護衛，外敵踏入即主動攻擊。（cave unguard ${name} 可撤回）{NOR}` };
+  },
+
+  // 撤下一名護衛的善後：舊存檔傀儡身上的裝備退回背包、道侶回後備欄、化身本尊歸位。
+  releaseGuard(p, g) {
+    const w = this.world;
+    if (g.kind === 'puppet' && g.slot) {
+      w.d.fanren?._returnSlotEquip?.(p, g.slot);
+      w.d.ui?.push?.(p, 'inv');
+    } else if (g.kind === 'partner') {
+      const ps = w.d.partner?.ensure?.(p) || p.partner;
+      if (ps && !ps.active?.includes(g.id)) {
+        ps.bench ||= [];
+        if (!ps.bench.includes(g.id)) ps.bench.push(g.id);
+      }
+    } else if (g.kind === 'avatar') {
+      try { w.respawnProtoAtHome?.(g.id); } catch (err) { swallow('cave.releaseGuard', err); /* 選配 */ }
+    }
   },
 
   removeGuard(p, query, selector = null) {
@@ -980,29 +1049,40 @@ export default {
     let c = null;
     let idx = -1;
     for (const cand of searchOrder) {
-      const i = cand.guards.findIndex((g) => g.kind !== 'default' && (g.id === q || g.name === q || String(g.name).includes(q)));
+      const i = cand.guards.findIndex((g) => g.kind !== 'default' && (g.id === q || g.unit === q || g.name === q || (q.length >= 2 && String(g.name).includes(q))));
       if (i >= 0) { c = cand; idx = i; break; }
     }
-    if (!c || idx < 0) return { ok: false, msg: `洞府護衛中找不到可撤回的「${q}」。` };
-    const g = c.guards[idx];
-    if (g.kind === 'puppet') {
-      const f = w.d.fanren?.ensure?.(p) || p.fanren;
-      const free = (f?.slots || []).findIndex((s) => !s);
-      if (free < 0) return { ok: false, msg: `化身五槽已滿，請先 recall 空出一槽，才能把傀儡【${g.name}】撤回出戰。` };
-      f.slots[free] = { ...(g.slot || { unit: g.unit, name: g.name }) };
-      w.d.fanren?.syncPuppetEntities?.(p);
-      w.d.ui?.push?.(p, 'puppet');
-    } else if (g.kind === 'partner') {
-      const ps = w.d.partner?.ensure?.(p) || p.partner;
-      if (ps) {
-        ps.bench ||= [];
-        if (!ps.bench.includes(g.id)) ps.bench.push(g.id);
-      }
-    }
-    c.guards.splice(idx, 1);
+    if (!c) return { ok: false, msg: `洞府護衛中找不到可撤回的「${q}」。` };
+    const [g] = c.guards.splice(idx, 1);
+    this.releaseGuard(p, g);
     this.syncPlayerGuards(p, c);
+    w.d.ui?.push?.(p, 'puppet');
     w.d.ui?.push?.(p, 'cave');
-    return { ok: true, msg: `已將【${g.name}】自「${c.name}」撤回${g.kind === 'partner' ? '後備道侶欄' : '化身槽'}。` };
+    const dest = g.kind === 'partner' ? '後備道侶欄' : g.kind === 'avatar' ? '化身名冊' : '傀儡庫';
+    return { ok: true, msg: `已將【${g.name}】自「${c.name}」撤回${dest}。` };
+  },
+
+  // 舊存檔可能同一單位既隨行又守洞、或重複守多座：登入時只留一份。
+  dropDoubledGuards(p) {
+    const slots = (p.fanren?.slots || []).filter(Boolean);
+    const seen = new Set();
+    for (const c of this.ensureData(p).list) {
+      c.guards = c.guards.filter((g) => {
+        if (g.kind === 'default') return true;
+        const id = g.unit || g.id;
+        const key = `${g.kind}:${id}`;
+        const active = g.kind === 'puppet' ? slots.some((s) => s.kind !== 'avatar' && (s.unit || s.id) === id)
+          : g.kind === 'avatar' && slots.some((s) => s.kind === 'avatar' && s.protoId === id);
+        if (!seen.has(key) && !active) {
+          seen.add(key);
+          if (g.kind === 'partner' && p.partner?.released) delete p.partner.released[g.id];
+          return true;
+        }
+        if (g.kind === 'puppet' && g.slot) this.world.d.fanren?._returnSlotEquip?.(p, g.slot);
+        p.tell?.(`{YEL}【洞府護衛整理】「${g.name}」同時掛在隨行或多座洞府，已自「${c.name}」撤下。{NOR}\n`);
+        return false;
+      });
+    }
   },
 
   guardIds(p) {
@@ -1043,10 +1123,10 @@ export default {
         const lv = g.level;
         const npc = new Npc(w, {
           id: null, name: g.name, ids: [g.name, 'guard', '護衛', `cave-guard-${g.id}`],
-          title: g.title || (g.kind === 'partner' ? '護府道侶' : g.kind === 'puppet' ? '護府傀儡' : '洞府守衛'),
+          title: g.title || (g.kind === 'partner' ? '護府道侶' : g.kind === 'puppet' ? '護府傀儡' : g.kind === 'avatar' ? '護府化身' : '洞府守衛'),
           level: lv, hp: Math.max(2000, lv * 45), gender: g.kind === 'partner' ? 'female' : 'none',
           flags: ['nosave', 'cave_guard'],
-          desc: `駐守於${p.name}洞府「${room.name}」的${g.kind === 'partner' ? '道侶護衛' : '護府傀儡'}，見侵入者即毫不留情地主動攻殺。`,
+          desc: `駐守於${p.name}洞府「${room.name}」的${g.kind === 'partner' ? '道侶護衛' : g.kind === 'avatar' ? '身外化身' : '護府傀儡'}，見侵入者即毫不留情地主動攻殺。`,
         });
         npc.caveGuardOwner = p.id;
         npc.caveId = c.id;
@@ -1083,7 +1163,8 @@ export default {
 
   tryEnterCave(me, fromRoom, target) {
     const w = this.world;
-    if (!target || !target.caveEntrance || !me?.isPlayer) return true;
+    // 真人玩家、遊走模擬玩家與出外闖洞的劇情角色都要過禁制與大陣。
+    if (!target || !target.caveEntrance || !(me?.isPlayer || me?.sim || me?.canonRaiding)) return true;
     // 從外面走進自家洞府：選中這一座（在洞內走動不覆蓋玩家手動切換的選擇）。
     if (target.caveOwner === me.id && fromRoom?.caveId !== target.caveId) this.ensureData(me).activeId = target.caveId;
     if ((me.wiz || 0) >= 2) return true;
@@ -1091,6 +1172,7 @@ export default {
       if (me.id !== target.caveOwner) me.tell('{HIC}洞府玉牌微亮，護洞禁制與大陣為你分開一條通道。{NOR}\n');
       return true;
     }
+    if (target.caveOwner && me.ally?.leader?.id === target.caveOwner) return true;
     const lv = levelOf(w, me);
     if (lv < (target.detectLevel || CAVE_OPEN_LEVEL)) {
       me.tell('這個方向沒有出路。\n');
@@ -1110,7 +1192,8 @@ export default {
       me.tell(`{HIR}【護洞禁制反噬】你剛觸及洞口禁紋，一道禁光轟然炸開（神識破禁 ${spiritScore} < 禁制 ${wardPower}），將你震退並震傷 ${dmg} 點氣血！{NOR}\n`);
       fromRoom.broadcast(`${me.name}試圖硬闖隱匿洞口，卻遭護洞禁制震退！\n`, me);
       alarm(`${me.name}（L${lv}）觸動了你洞府的護洞禁制，已被禁光震退。`);
-      w.d.login?.sendVitals?.(me);
+      if (me.isPlayer) w.d.login?.sendVitals?.(me);
+      else this.forfeitRaider(me, target, '護洞禁制震退');
       return false;
     }
     me.tell(`{HIY}【破除禁制】你催動神識撕開洞口第一道護洞禁制（${spiritScore} ≥ ${wardPower}）！{NOR}\n`);
@@ -1123,7 +1206,8 @@ export default {
       me.tell(`{HIR}【護府大陣反擊】禁制後雷火劍陣驟起（破陣戰力 ${breakScore} < 大陣 ${arrayPower}），萬道靈光將你逼退，造成 ${dmg} 點傷害並封靈僵直片刻！{NOR}\n`);
       fromRoom.broadcast(`${me.name}雖破開禁制，卻被洞內護府大陣的劍雷逼退回原處！\n`, me);
       alarm(`${me.name}（L${lv}）破開了禁制，但被護府大陣逼退。`);
-      w.d.login?.sendVitals?.(me);
+      if (me.isPlayer) w.d.login?.sendVitals?.(me);
+      else this.forfeitRaider(me, target, '護府大陣逼退');
       return false;
     }
     me._caveBreached[target.id] = w.pulses + BREACH_GRACE_PULSES;
@@ -1151,8 +1235,9 @@ export default {
     if (isPlayerCave) {
       if (mover.owner?.id === room.caveOwner || mover.ownerPlayer?.id === room.caveOwner || mover.ally?.leader?.id === room.caveOwner) return;
       if (this.isWelcome(mover, room.caveOwner, room.caveId)) return;
-      if (!mover.isPlayer && !mover.caveRaider) return; // 只對闖入者（玩家、劫修）出手，不打路過的一般 NPC
-    } else if (!mover.isPlayer) return;
+      // 只對闖入者（玩家、劫修、模擬玩家、闖洞劇情角色）出手，不打路過的一般 NPC
+      if (!mover.isPlayer && !mover.caveRaider && !mover.sim && !mover.canonRaiding) return;
+    } else if (!mover.isPlayer && !mover.canonRaiding) return;
     for (const l of room.livings()) {
       if (l === mover || l.isFighting?.() || l.unconscious > 0) continue;
       const isGuard = (isPlayerCave && l.caveGuardOwner === room.caveOwner && (!l.caveId || !room.caveId || l.caveId === room.caveId))
@@ -1164,6 +1249,79 @@ export default {
         : `{HIR}${l.name}冷喝一聲：「何方宵小竟敢擅闖洞府！」隨即主動撲殺向${mover.name}！{NOR}\n`);
       w.d.combat?.startFight?.(l, mover, 'kill');
     }
+  },
+
+  // 闖關者「所有會掉落的東西」：身上（或屍身）可掉落物品，加上原型掉落表全數。同一個體只交一次。
+  collectForfeit(raider, items) {
+    const w = this.world;
+    const seized = [];
+    const seen = new Set();
+    for (const it of [...items]) {
+      if (!it.protoId || it.has?.('nodrop') || it.has?.('quest')) continue;
+      seized.push({ id: it.protoId, name: it.name });
+      seen.add(it.protoId);
+      if (it.equipped && raider.equip) delete raider.equip[it.equipped]; // 穿戴中的也交出，不能留在手上
+      it.equipped = null;
+      it.moveTo(null);
+    }
+    if (raider.forfeited) return seized;
+    raider.forfeited = true;
+    const proto = w.protos.get(raider.protoId) || raider.proto;
+    for (const d of [...(proto?.drops || []), ...(raider.drops || [])]) {
+      const ref = typeof d === 'string' ? d : d?.item;
+      if (!ref) continue;
+      const id = w.resolveId(proto?.zone || 'common', ref);
+      const item = w.protos.get(id);
+      const flags = item?.flags || [];
+      if (!item || seen.has(id) || flags.includes('nodrop') || flags.includes('quest')) continue;
+      seen.add(id);
+      seized.push({ id, name: item.name });
+    }
+    return seized;
+  },
+
+  // 戰利品入庫：玩家洞府進倉庫；專屬洞府與遺跡併入藏寶陣，開寶時一起拿走。回傳洞府名稱。
+  storeForfeit(room, items, gold) {
+    if (room.caveOwner) {
+      const owner = this.world.players.get(room.caveOwner);
+      const c = owner ? this.ensureData(owner).list.find((x) => x.id === room.caveId) : null;
+      if (!c) return null;
+      c.storehouse.items.push(...items);
+      c.storehouse.gold += gold;
+      this.world.d.ui?.push?.(owner, 'cave');
+      return { owner, cave: c, name: c.name };
+    }
+    const st = room.canonCaveId ? this.canonStates.get(room.canonCaveId) : this.ruinStates.get(room.ruinCaveId);
+    if (!st) return null;
+    st.raiderLoot ||= { items: [], gold: 0 };
+    st.raiderLoot.items = [...st.raiderLoot.items, ...items].slice(-RAIDER_LOOT_LIMIT);
+    st.raiderLoot.gold += gold;
+    return { name: st.def.caveName || st.def.name };
+  },
+
+  // 模擬玩家或劇情角色被禁制／大陣擋下：留下所有會掉落的東西。
+  forfeitRaider(raider, room, reason) {
+    if (!raider.sim && !raider.canonRaiding) return;
+    if (raider.forfeited) return;
+    const items = this.collectForfeit(raider, raider.inv || []);
+    const gold = Math.max(50, Math.round((raider.level || 50) * 12));
+    const stored = this.storeForfeit(room, items, gold);
+    if (!stored?.cave) return;
+    stored.cave.stats.raidsRepelled = (stored.cave.stats.raidsRepelled || 0) + 1;
+    stored.owner.tell(`{HIY}【洞府禁陣收繳】闖洞者「${raider.name}」（L${raider.level || 1}）遭【${stored.name}】${reason}，留下 ${items.length} 件物品與 ${gold} 靈石（cave claim 領取）。{NOR}\n`);
+  },
+
+  takeRaiderLoot(st, p, got) {
+    const loot = st.raiderLoot;
+    if (!loot) return 0;
+    for (const rec of loot.items) {
+      if (!this.world.protos.has(rec.id)) continue;
+      const it = this.world.clone(rec.id);
+      it.moveTo(p);
+      got.push(`${it.name}（闖洞遺寶）`);
+    }
+    st.raiderLoot = null;
+    return loot.gold;
   },
 
   // 侵入者於洞府內伏誅：屍身物品與靈石收歸洞府倉庫（combat.makeCorpse 結尾呼叫）。
@@ -1178,17 +1336,29 @@ export default {
       if (g) g.respawnAt = w.pulses + GUARD_RESPAWN_MIN * 240;
       return;
     }
-    if (!room || !room.caveOwner || !victim || !corpse || victim.isPlayer) return;
+    if (!room || !victim || !corpse || victim.isPlayer) return;
     if (victim.isCompanion) return;
+    if (!room.caveOwner) {
+      // 劇情角色死在別人的專屬洞府或遺跡：遺物併入該洞藏寶陣。
+      if (!victim.canonRaiding || !(room.canonCaveId || room.ruinCaveId)) return;
+      const items = this.collectForfeit(victim, corpse.inv || []);
+      const gold = Math.max(50, Math.round((victim.level || 50) * 12));
+      const stored = this.storeForfeit(room, items, gold);
+      if (stored) room.broadcast(`{HIY}【洞府遺寶】闖洞伏誅的${victim.name}留下 ${items.length} 件物品與 ${gold} 靈石，盡沒入「${stored.name}」藏寶陣。{NOR}\n`);
+      return;
+    }
     const owner = w.players.get(room.caveOwner);
     const c = owner ? this.resolveCave(owner, room.caveId) : null;
     const store = c?.storehouse || null;
     if (!store) return;
-    const seized = [];
-    for (const it of [...(corpse.inv || [])]) {
-      if (!it.protoId) continue;
-      seized.push({ id: it.protoId, name: it.name });
-      it.moveTo(null);
+    let seized = [];
+    if (victim.sim || victim.canonRaiding) seized = this.collectForfeit(victim, corpse.inv || []);
+    else {
+      for (const it of [...(corpse.inv || [])]) {
+        if (!it.protoId) continue;
+        seized.push({ id: it.protoId, name: it.name });
+        it.moveTo(null);
+      }
     }
     const goldDrop = Math.max(50, Math.round((victim.level || 50) * 12)) + Math.max(0, Number(victim.gold) || 0);
     victim.gold = 0;
@@ -1465,7 +1635,7 @@ export default {
       it.moveTo(p);
       got.push(it.name);
     }
-    const gold = st.def.rewards.gold || 4000;
+    const gold = (st.def.rewards.gold || 4000) + this.takeRaiderLoot(st, p, got);
     p.gold = (p.gold || 0) + gold;
     w.d.ui?.push?.(p, 'inv');
     return { ok: true, items: got, gold, msg: `{HIY}【開啟古修遺跡・${st.def.name}】石匣應聲而開！你獲得古修遺寶：${got.join('、')}，以及 ${gold} 靈石！{NOR}` };
@@ -1540,32 +1710,91 @@ export default {
   },
 
   isCanonInCave(protoId) {
-    for (const st of this.canonStates.values()) if (st.unique && st.def.ownerProto === protoId && st.inCave) return true;
+    for (const st of this.canonStates.values()) if (st.unique && st.def.ownerProto === protoId && (st.inCave || st.raiding)) return true;
     return false;
   },
 
-  // 1/5 坐鎮洞府、4/5 留在常駐點：只移動唯一活體實例，戰鬥中不搬移；坐鎮期間常駐點不重生（world.resetZone 檢查）。
+  // 同位面、修為看得見入口的其他洞府：玩家洞府（洞主在線）、其他專屬洞府、古修遺跡。有玩家洞府時一半機率去踢館。
+  pickRaidTarget(st, level) {
+    const w = this.world;
+    const realm = st.def.realm;
+    const seen = (gate) => gate && level >= (gate.detectLevel || CAVE_OPEN_LEVEL);
+    const players = [];
+    for (const rec of this.playerCaves.values()) {
+      const owner = w.players.get(rec.ownerId);
+      const c = owner ? this.ensureData(owner).list.find((x) => x.id === rec.caveId) : null;
+      const gate = w.caveRooms.get(rec.gateId);
+      const anchor = w.room(rec.anchorRoomId);
+      if (c?.realm === realm && anchor && seen(gate)) players.push({ anchor, gate, dir: rec.attachDir });
+    }
+    const others = [];
+    for (const o of this.canonStates.values()) {
+      const gate = w.caveRooms.get(o.entranceId);
+      const anchor = w.room(o.entranceAnchorId);
+      if (o !== st && o.def.realm === realm && anchor && seen(gate)) others.push({ anchor, gate, dir: o.dir });
+    }
+    for (const o of this.ruinStates.values()) {
+      const gate = w.caveRooms.get(o.entranceId);
+      const anchor = w.room(o.anchorRoomId);
+      if (o.def.realm === realm && anchor && seen(gate)) others.push({ anchor, gate, dir: o.dir });
+    }
+    if (players.length && (!others.length || w.rng.chance(0.5))) return w.rng.pick(players);
+    return others.length ? w.rng.pick(others) : null;
+  },
+
+  // 劇情角色闖洞：過禁制與大陣，闖得進去就遭護衛圍攻；擋下則留下身上所有會掉落的東西、回常駐點。
+  attemptCanonRaid(st, live, target = null) {
+    const w = this.world;
+    const goal = target || this.pickRaidTarget(st, live.level || st.def.guardLevel);
+    if (!goal) return { attempted: false, breached: false };
+    live.canonRaiding = st.def.id;
+    live.canonCaveHost = null;
+    if (!this.tryEnterCave(live, goal.anchor, goal.gate, goal.dir)) return { attempted: true, breached: false };
+    st.raiding = true;
+    w.d.move.moveLiving(live, goal.gate, goal.dir, { silent: true });
+    return { attempted: true, breached: true, target: goal };
+  },
+
+  // 唯一本尊三種去處（嚴格互斥，只移動唯一活體，戰鬥中不搬移）：3/5 常駐點、1/5 坐鎮自家洞府、1/5 出外闖洞。
+  // 後兩者期間常駐點不重生（world.resetZone 檢查 isCanonInCave）。
   rotateCanonPresence(opts = {}) {
     const w = this.world;
     const chance = opts.chance ?? CANON_CAVE_CHANCE;
+    const raidChance = opts.raidChance ?? CANON_RAID_CHANCE;
     for (const st of this.canonStates.values()) {
       if (!st.unique) { this.ensureResidentHost(st); continue; } // 非唯一妖獸：洞府與常駐點並存
       const homeRoom = w.room(st.anchorRoomId);
       const innerRoom = w.room(st.innerId);
       if (!homeRoom || !innerRoom) continue;
       const instances = [...w.livings].filter((l) => l.protoId === st.def.ownerProto && !l.isCompanion && !l.dead && l.env);
-      if (instances.some((l) => l.isFighting?.())) continue;
-      if (w.isAvatarDeployed?.(st.def.ownerProto)) { st.inCave = false; continue; }
-      const toCave = typeof opts.forceInCave === 'boolean' ? opts.forceInCave : w.rng.chance(chance);
+      // 和玩家（或其隨行）交手中不搬移；只和洞府護衛纏鬥則照常抽身返回。
+      if (instances.some((l) => l.targets?.some((t) => t.isPlayer || t.owner || t.isCompanion))) continue;
+      for (const l of instances) if (l.isFighting?.()) w.d.combat?.stopAll?.(l);
+      if (w.isAvatarDeployed?.(st.def.ownerProto)) { st.inCave = false; st.raiding = false; continue; }
+      const forced = typeof opts.forceInCave === 'boolean';
+      const toCave = forced ? opts.forceInCave : !opts.forceRaid && w.rng.chance(chance);
+      const toRaid = !forced && !toCave && (opts.forceRaid || (chance < 1 && w.rng.chance(raidChance / (1 - chance))));
       st.inCave = toCave;
-      const dest = toCave ? innerRoom : homeRoom;
+      st.raiding = false;
       for (let i = 1; i < instances.length; i++) w.removeLiving(instances[i]);
       let live = instances[0] || null;
       // 原本就被擊殺、尚未重生的：留在常駐點時交給 resetZone 正常重生；坐鎮洞府時才在密室凝聚。
       if (!live && toCave && w.protos.has(st.def.ownerProto)) live = w.clone(st.def.ownerProto);
       if (!live) continue;
-      live.home = homeRoom.id; // home 永遠記常駐點，resetZone 才不會在本尊坐鎮洞府時多生一隻
+      live.home = homeRoom.id; // home 永遠記常駐點，resetZone 才不會在本尊離開時多生一隻
+      if (toRaid) {
+        const res = this.attemptCanonRaid(st, live);
+        if (res.breached) continue;
+        if (res.attempted) {
+          // 被擋下、留光東西後回常駐點整備：換回裝備齊全的本尊，下次闖洞才又有東西可掉。
+          w.removeLiving(live);
+          live = w.clone(st.def.ownerProto);
+          live.home = homeRoom.id;
+        }
+      }
+      live.canonRaiding = null;
       live.canonCaveHost = toCave ? st.def.id : null;
+      const dest = toCave ? innerRoom : homeRoom;
       if (live.env !== dest) live.moveTo(dest);
     }
   },
@@ -1591,7 +1820,7 @@ export default {
       it.moveTo(p);
       got.push(it.name);
     }
-    const gold = st.def.rewards.gold || 5000;
+    const gold = (st.def.rewards.gold || 5000) + this.takeRaiderLoot(st, p, got);
     p.gold = (p.gold || 0) + gold;
     w.d.ui?.push?.(p, 'inv');
     return { ok: true, items: got, gold, msg: `{HIY}【開啟${st.def.caveName}藏寶陣】靈光大盛！你從密室玉台奪得：${got.join('、')}，以及 ${gold} 靈石！{NOR}` };
@@ -1666,7 +1895,7 @@ export default {
         backMin: living.has(g.id) ? 0 : Math.max(1, Math.ceil(((Number(g.respawnAt) || 0) - w.pulses) / 240)),
       })),
       benchPartners: (ps.bench || []).map((id) => ({ id, name: ps.roster?.[id]?.name || id })),
-      deployedPuppets: (p.fanren?.slots || []).map((s, i) => (s && s.kind !== 'avatar' && s.unit !== 'quhun' ? { slot: i + 1, name: s.name || s.unit } : null)).filter(Boolean),
+      guardChoices: this.guardChoices(p),
       vault: { items: (c?.storehouse?.items || []).map((x) => x.name), gold: c?.storehouse?.gold || 0 },
       whitelist: [...(c?.whitelist || [])], stats: { ...(c?.stats || { raidsRepelled: 0, intrudersSlain: 0 }) },
     };

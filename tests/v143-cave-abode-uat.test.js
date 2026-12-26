@@ -168,16 +168,18 @@ test('v143 洞府護衛調派（後備道侶／已部署傀儡）、升階、強
   assert.ok(ngGuard);
   assert.equal(ngGuard.level, Math.floor(700 * 0.8), '道侶護衛同步為玩家八成');
 
-  // 已部署傀儡守洞（同步玩家九成）：騰出槽位；撤回時放回空槽。
+  // 傀儡守洞（同步玩家九成）：隨行中的要先收回；撤回後回到傀儡庫，可再部署。
   goto(w, p, 'w-lingjie-tianyuan/tianyuan-elder-hall');
   assert.match(strip(await oc.cmd('deploy 2 銀罡傀儡')), /銀罡傀儡/);
   goto(w, p, w.d.cave.roomId(p.id, 'gate'));
-  assert.match(w.d.cave.assignGuard(p, 'puppet', '2', 'gate').msg, /撤下/);
-  assert.equal(p.fanren.slots[1], null);
+  assert.match(w.d.cave.assignGuard(p, 'puppet', '2', 'gate').msg, /隨行出戰/);
+  assert.match(w.d.cave.assignGuard(p, 'puppet', '銀罡傀儡', 'gate').msg, /隨行出戰/);
+  await oc.cmd('deploy recall 2');
+  assert.match(w.d.cave.assignGuard(p, 'puppet', '銀罡傀儡', 'gate').msg, /派駐/);
   const pupGuard = w.room(w.d.cave.roomId(p.id, 'gate')).livings().find((l) => l.caveGuardOwner === p.id && l.caveGuardKind === 'puppet');
   assert.equal(pupGuard.level, Math.floor(700 * 0.9), '傀儡護衛同步為玩家九成');
-  assert.match(w.d.cave.removeGuard(p, '銀罡傀儡').msg, /撤回化身槽/);
-  assert.ok(p.fanren.slots.some((s) => s?.unit === 'yinguang-kuilei'));
+  assert.match(w.d.cave.removeGuard(p, '銀罡傀儡').msg, /撤回傀儡庫/);
+  assert.match(strip(await oc.cmd('deploy 2 銀罡傀儡')), /部署【銀罡傀儡】/);
   assert.match(w.d.cave.assignGuard(p, 'puppet', '曲魂').msg, /找不到|不能離身/);
 
   // 升階 7 房、強化禁制。
