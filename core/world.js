@@ -370,6 +370,7 @@ export class World {
       if (!l.env) continue;
       this.safe(() => this.d.life.heartBeat(l));
       if (l.isPlayer) this.safe(() => this.d.partner?.tickReleased?.(l));
+      if (l.isPlayer) this.safe(() => this.d.cave?.followOwnerLevel?.(l));
     }
   }
 

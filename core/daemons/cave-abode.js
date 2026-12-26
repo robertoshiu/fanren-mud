@@ -1094,7 +1094,21 @@ export default {
     return ids;
   },
 
+  // 洞主升級（或降級）後，護衛與洞口禁制立刻跟上；每次心跳由 world 呼叫。
+  followOwnerLevel(p) {
+    const lv = levelOf(this.world, p);
+    const changed = p._caveLevel !== lv;
+    if (!changed && !p._guardsPending) return;
+    if (!this.ensureData(p).list.length) return;
+    if (changed) this.buildPlayerCaveRooms(p); // 隱匿門檻、禁制、大陣同樣依洞主等級
+    p._caveLevel = lv;
+    p._guardsPending = !this.syncPlayerGuards(p); // 交戰中的護衛打完再換
+    this.world.d.ui?.push?.(p, 'cave');
+  },
+
+  // 回傳 false 代表有護衛正在交戰、尚未換成新等級。
   syncPlayerGuards(p, targetCave = null) {
+    let current = true;
     const w = this.world;
     const data = this.ensureData(p);
     const caves = targetCave ? [targetCave] : data.list;
@@ -1108,7 +1122,12 @@ export default {
         const g = c.guards.find((x) => x.id === l.caveGuardId);
         const home = g ? w.caveRooms.get(this.roomId(p.id, g.roomKey || 'gate', c.id)) : null;
         if (!want.has(l.caveGuardId) || !home) { if (!l.isFighting?.()) w.removeLiving(l); continue; }
-        l.level = g.level;
+        // 武功、傷害、內力、境界都在生成時依等級算好：等級變了就重新凝聚一尊（下面補生），只改等級數字不會變強。
+        if (l.level !== g.level) {
+          if (l.isFighting?.()) current = false;
+          else w.removeLiving(l);
+          continue;
+        }
         const scaledHp = Math.max(2000, g.level * 45);
         l.fixedHp = scaledHp;
         if (!l.isFighting?.()) l.hp = scaledHp;
@@ -1138,6 +1157,7 @@ export default {
         npc.moveTo(room);
       }
     }
+    return current;
   },
 
   // ---------- 隱匿出口與闖洞 ----------
