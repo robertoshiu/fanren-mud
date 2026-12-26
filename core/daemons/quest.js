@@ -764,11 +764,22 @@ export default {
   // 取得（必要時遷移）按師門分組的任務表。
   sectMap(p) {
     if (!p.quests) p.quests = { main: { step: 0, progress: {} }, sect: null, bounty: null, done: [] };
-    if (typeof p.ensureQuestSects === 'function') return p.ensureQuestSects();
-    const q = p.quests;
-    if (!q.sects || typeof q.sects !== 'object' || Array.isArray(q.sects)) q.sects = {};
-    if (q.sect && typeof q.sect === 'object' && q.sect.family && !q.sects[q.sect.family]) q.sects[q.sect.family] = q.sect;
-    return q.sects;
+    let sects;
+    if (typeof p.ensureQuestSects === 'function') sects = p.ensureQuestSects();
+    else {
+      const q = p.quests;
+      if (!q.sects || typeof q.sects !== 'object' || Array.isArray(q.sects)) q.sects = {};
+      if (q.sect && typeof q.sect === 'object' && q.sect.family && !q.sects[q.sect.family]) q.sects[q.sect.family] = q.sect;
+      sects = q.sects;
+    }
+    // 舊存檔裡「討伐 3 名某首領」的任務收成 1 名。
+    for (const s of Object.values(sects)) {
+      if (s && (!s.kind || s.kind === 'kill') && s.count > 1 && this.world.isSingular(s.target)) {
+        s.count = 1;
+        s.n = Math.min(s.n || 0, 1);
+      }
+    }
+    return sects;
   },
 
   sectQuestList(p) {
@@ -1622,7 +1633,7 @@ export default {
     // pool 空時取 min<=power 中 min 最大者（不再固定退回 village/wild-boar）。
     const pick = pool.length ? w.rng.pick(pool) : (all.filter((t) => t.min <= rank).sort((a, b) => b.min - a.min)[0] || all[0]);
     if (!pick) return npc.say('最近天下太平，沒什麼事要你辦。');
-    const count = pick.count ?? (w.isApexBeast(pick.target) ? 1 : 2 + w.rng.int(3)); // 頂級妖獸只有一隻
+    const count = w.isSingular(pick.target) ? 1 : (pick.count ?? 2 + w.rng.int(3)); // 首領只有一位
     const created = this.setSectQuest(p, { target: pick.target, name: pick.name, count, n: 0, family, giver: npc.protoId, ...(pick.unit ? { unit: pick.unit } : {}), ...(pick.verb ? { verb: pick.verb } : {}) });
     npc.say(`${FAMILIES[family].name}有一件師門任務委託：${pick.name}${pick.verb ? '近來在江湖上橫行' : '為害鄉里'}。你去${pick.verb || '除掉'} ${count} ${pick.unit || '隻'}${pick.name}，回來向我覆命。`);
     p.tell(w.d.require.text(w.d.require.sectHints(p, created)));
