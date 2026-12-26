@@ -11,6 +11,7 @@ import { fanrenRealmOf, fanrenStageOf, planeSuppressionFor } from '../fanren-rea
 import { AURAS, AURA_RULES, auraForZone } from '../content/aura.js';
 import { LINGJIE_ACTIVE_PETS, LINGJIE_SEA_PETS, LINGJIE_UNITS, LINGJIE_EXTRA_WHEEL } from '../content/lingjie-forms.js';
 import { WUZI_PUPPET_TOME } from '../content/wuzi-tome.js';
+import { FABAO_EFFECTS, DAGENG_ARRAY, effectText } from '../content/fabao-effects.js';
 import { resolvePetSpecies } from './pet.js';
 
 export const FANREN_ZONE = 'w-fanren-human';
@@ -1307,7 +1308,7 @@ const fanrenDaemon = {
     const picked = w.rng?.pick ? w.rng.pick(pool) : pool[0];
     const effLv = this.puppetLevelFor(p);
     const upgradeTag = upgraded ? '・五色寒焰' : '';
-    const extraNote = wuziFlameMult > 1 ? '（五色寒焰附帶凍結 1 回合並無視 35% 護盾）' : '';
+    const extraNote = wuziFlameMult > 1 ? '（五色寒焰：傷害 +50%）' : '';
 
     return {
       dmg, mode, index, slot, skill: picked.name,
@@ -2260,6 +2261,122 @@ const fanrenDaemon = {
     return false;
   },
 
+  // ---------- 神識御寶：法寶實戰 ----------
+  // 預設自動出手；只有玩家下過 fabao auto off 才停。
+  fabaoAuto(p) {
+    const fab = this.ensure(p).fabao;
+    return fab.autoSet ? !!fab.auto : true;
+  },
+
+  // 目前可出手的法寶：輪盤前 N 件（N 依境界，有設定順序者依序），外加本命大庚劍陣。
+  combatTreasures(p) {
+    const st = this.treasureStats(p);
+    if (!st.activeLimit) return [];
+    const fab = this.ensure(p).fabao;
+    const order = [...(fab.autoOrder || []).filter((n) => fab.wheel.includes(n)), ...fab.wheel];
+    const list = [...new Set(order)].map((n) => resolveWheelEntry(n))
+      .filter((e) => e && FABAO_EFFECTS[e.id] && this.ownsTreasure(p, e) && !(e.minLevel && this.levelOf(p) < e.minLevel))
+      .slice(0, st.activeLimit)
+      .map((e) => ({ id: e.id, name: e.name, effect: FABAO_EFFECTS[e.id] }));
+    const natal = fab.natal;
+    if (natal.unlocked && natal.temper >= 3) {
+      list.push({ id: 'natal', name: DAGENG_ARRAY.name, effect: { type: 'strike', mult: DAGENG_ARRAY.base + DAGENG_ARRAY.perTemper * (natal.temper - 3), cd: DAGENG_ARRAY.cd } });
+    }
+    return list;
+  },
+
+  // 法寶傷害加成：神識海銀月、梵聖涅槃三變、第二本命靈寶、大乘四寶齊出。
+  fabaoBonus(p) {
+    let pct = Number(this.passive(p)?.fabao) || 0;
+    if (p.fanren?.lingjie?.nirvanaThree) pct += 10;
+    if (p.fanren?.fabao?.natal2) pct += 15;
+    if (this.treasureStats(p).activeLimit >= 4 && this.ensure(p).fabao.wheel.length >= 4) pct += 20;
+    return 1 + pct / 100;
+  },
+
+  treasureCooldown(p, id) {
+    return Math.max(0, Math.ceil(((p._fabaoCd?.[id] || 0) - this.world.pulses) / 8));
+  },
+
+  // 護體與回復類在用不上時不出手，輪給下一件。
+  treasureUseful(p, action) {
+    const e = action.effect;
+    if (e.type === 'ward') return !(p._fabaoWard?.until > this.world.pulses);
+    if (e.type === 'restore') return (e.hp && p.hp < p.maxHp * 0.85) || (e.neili && p.neili < p.maxNeili * 0.7);
+    if (e.type === 'haste') return Object.values(p.cooldowns || {}).some((t) => t > this.world.pulses);
+    return true;
+  },
+
+  fireTreasure(p, t, action, combat) {
+    const w = this.world;
+    const e = action.effect;
+    const room = p.room();
+    const say = (text) => combat.msg(room, `{HIY}【神識御寶】{NOR}${text}`, p, t);
+    (p._fabaoCd ||= {})[action.id] = w.pulses + e.cd * 8;
+    p._fabaoAt = w.pulses;
+    if (e.type === 'ward') {
+      p._fabaoWard = { until: w.pulses + e.rounds * 8, reduce: e.reduce, name: action.name };
+      say(`$N祭出【${action.name}】，寶光護住周身（減傷 ${Math.round(e.reduce * 100)}%）。`);
+      return;
+    }
+    if (e.type === 'restore') {
+      if (e.hp) p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * e.hp));
+      if (e.neili) p.neili = Math.min(p.maxNeili, p.neili + Math.round(p.maxNeili * e.neili));
+      say(`$N催動【${action.name}】，靈氣反哺己身（${e.hp ? '氣血' : '內力'}回復）。`);
+      w.d.login?.sendVitals?.(p);
+      return;
+    }
+    if (e.type === 'haste') {
+      for (const k of Object.keys(p.cooldowns || {})) p.cooldowns[k] -= e.rounds * 8;
+      say(`$N點燃【${action.name}】，歲月流轉，絕招冷卻縮短。`);
+      return;
+    }
+    const power = Math.max(1, Number(w.d.skills.power(p)) || 1);
+    const dmg = combat.mitigate(Math.round((power * 0.8 + 50) * e.mult * this.fabaoBonus(p)), t); // 量測約佔玩家輸出 15～35%
+    const sealed = e.type === 'seal' && w.rng.chance(t.rank === 'boss' ? 0.4 : 1);
+    if (sealed) t.busy = Math.max(Number(t.busy) || 0, 1);
+    say(`$N祭出【${action.name}】轟向$n，造成 {HIR}${dmg}{NOR} 點傷害${sealed ? '，並將其鎮住一回合' : ''}！`);
+    combat.receiveDamage(t, dmg, p, { cat: 'spells', source: 'fabao', fx: { cat: 'spells', special: action.name } });
+  },
+
+  // 玩家回合結束時由戰鬥系統呼叫：每回合至多一次。
+  treasureRound(p, combat) {
+    if (!p?.isPlayer || p.ghost || !this.fabaoAuto(p) || !this.canUseSystems(p)) return false;
+    if (p._fabaoAt !== undefined && this.world.pulses - p._fabaoAt < 8) return false;
+    const t = p.targets.find((x) => x && x.env && !x.dead && x.unconscious <= 0 && x.room() === p.room());
+    if (!t) return false;
+    const list = this.combatTreasures(p);
+    for (let i = 0; i < list.length; i++) {
+      const idx = ((p._fabaoNext || 0) + i) % list.length;
+      const action = list[idx];
+      if (this.treasureCooldown(p, action.id) || !this.treasureUseful(p, action)) continue;
+      p._fabaoNext = idx + 1;
+      this.fireTreasure(p, t, action, combat);
+      return true;
+    }
+    return false;
+  },
+
+  // fabao use <法寶>：手動指定本回合出哪一件。
+  useTreasure(p, name) {
+    const list = this.combatTreasures(p);
+    const raw = String(name || '').trim();
+    const action = list.find((a) => a.name === raw || a.id === raw || resolveWheelEntry(raw)?.id === a.id);
+    if (!action) return `「${raw || '？'}」目前不能出手。可出手：${list.map((a) => a.name).join('、') || '（無：須結丹以上並將持有的法寶祭入輪盤）'}。\n`;
+    const t = p.targets.find((x) => x && x.env && !x.dead && x.unconscious <= 0 && x.room() === p.room());
+    if (!t) return '沒有交手中的對手。\n';
+    if (p._fabaoAt !== undefined && this.world.pulses - p._fabaoAt < 8) return '這一回合已經御使過法寶了。\n';
+    const left = this.treasureCooldown(p, action.id);
+    if (left) return `${action.name}還要 ${left} 回合才能再出手。\n`;
+    this.fireTreasure(p, t, action, this.world.d.combat);
+    return '';
+  },
+
+  fabaoIncomingMultiplier(t) {
+    const g = t?.isPlayer ? t._fabaoWard : null;
+    return g && g.until > this.world.pulses ? 1 - g.reduce : 1;
+  },
+
   ownsTreasure(p, entry) {
     return this.ensure(p).fabao.owned.includes(entry.id) || this.hasTreasureItem(p, entry);
   },
@@ -2310,7 +2427,12 @@ const fanrenDaemon = {
       `【第二本命槽（本命槽 ${n2 ? 2 : 1}/2）】`,
       `  ${n2 ? `${n2.name}（${n2.tier === 'immortal' ? '仙器預留' : '玄天靈寶'}）` : '（空）— 大乘可於此溫養本命玄天靈寶；fabao natal <法寶> 設置、fabao natal clear 卸下。'}`,
       '【法寶輪盤（6 格）】',
-      ...Array.from({ length: 6 }, (_, i) => `  第 ${i + 1} 格：${f.fabao.wheel[i] || '（空）'}`),
+      ...Array.from({ length: 6 }, (_, i) => {
+        const nm = f.fabao.wheel[i];
+        const e = nm ? FABAO_EFFECTS[resolveWheelEntry(nm)?.id] : null;
+        return `  第 ${i + 1} 格：${nm ? `${nm}（${effectText(e)}）` : '（空）'}`;
+      }),
+      `  戰鬥：自動御使${this.fabaoAuto(p) ? '開啟' : '關閉'}；每回合一次，本回合可出手：${this.combatTreasures(p).map((a) => a.name).join('、') || '（無）'}。手動：fabao use <法寶>。`,
       `  目前已祭出 ${f.fabao.wheel.length}/6 件；依境界可同時御使 ${st.activeLimit} 件（結丹 1／元嬰 2／化神～合體 3／大乘 4 寶連攜；目前 ${st.realm}）。`,
       `  自動輪轉（auto）：${f.fabao.auto ? '開啟' : '關閉'}；autoOrder：${(f.fabao.autoOrder || []).length ? f.fabao.autoOrder.join(' → ') : '（未設定）'}；每回合免費副動作／連攜只以狀態與說明呈現，不改戰鬥。`,
       '  可祭出：' + choices.map((w) => w.name).join('、') + '（需持有對應靈寶或已解鎖 progress）。',
@@ -2330,7 +2452,7 @@ const fanrenDaemon = {
     const rest = parts.slice(1).join(' ').trim();
     if (/^(list|列表|可祭出|help|說明)$/i.test(head)) {
       const list = this.wheelChoices(p).map((w) => ({ w, held: this.ownsTreasure(p, w) })).sort((a, b) => b.held - a.held);
-      return '【法寶輪盤可祭出清單】（★＝持有）\n' + list.map(({ w, held }) => `  ${held ? '★' : ' '} ${w.id}（${w.name}）｜${w.desc}`).join('\n') + '\n';
+      return '【法寶輪盤可祭出清單】（★＝持有）\n' + list.map(({ w, held }) => `  ${held ? '★' : ' '} ${w.id}（${w.name}）｜${w.desc}｜出手：${effectText(FABAO_EFFECTS[w.id])}`).join('\n') + '\n';
     }
     if (/^(natal|本命|第二本命|natal2)$/i.test(head)) {
       if (!rest || /^(clear|off|none|卸下|清空)$/i.test(rest)) {
@@ -2356,9 +2478,9 @@ const fanrenDaemon = {
     }
     if (/^(auto|自動|自动|輪轉|轮转)$/i.test(head)) {
       const v = rest.toLowerCase();
-      if (!v) return `法寶自動輪轉目前為 ${f.fabao.auto ? '開啟' : '關閉'}；autoOrder：${(f.fabao.autoOrder || []).join(' → ') || '（未設定）'}；用法 fabao auto on|off 或 fabao auto 虛天鼎,風雷翅／fabao auto 1,2,3。\n`;
-      if (/^(on|開|开|true|1|啟用|启用)$/i.test(v)) { f.fabao.auto = true; return '法寶輪盤自動輪轉已開啟（只影響狀態與說明，不改戰鬥）。\n'; }
-      if (/^(off|關|关|false|0|停用|關閉|关闭)$/i.test(v)) { f.fabao.auto = false; return '法寶輪盤自動輪轉已關閉。\n'; }
+      if (!v) return `法寶自動輪轉目前為 ${this.fabaoAuto(p) ? '開啟' : '關閉'}；autoOrder：${(f.fabao.autoOrder || []).join(' → ') || '（未設定）'}；用法 fabao auto on|off 或 fabao auto 虛天鼎,風雷翅／fabao auto 1,2,3。\n`;
+      if (/^(on|開|开|true|1|啟用|启用)$/i.test(v)) { f.fabao.auto = true; f.fabao.autoSet = true; return '法寶輪盤自動御使已開啟：戰鬥中每回合自動出手一件。\n'; }
+      if (/^(off|關|关|false|0|停用|關閉|关闭)$/i.test(v)) { f.fabao.auto = false; f.fabao.autoSet = true; return '法寶輪盤自動御使已關閉；戰鬥中改用 fabao use <法寶> 手動出手。\n'; }
       const resolved = [];
       for (const tok of rest.split(/[,，、\s]+/).map((x) => x.trim()).filter(Boolean)) {
         let e = resolveWheelEntry(tok);
@@ -2372,6 +2494,7 @@ const fanrenDaemon = {
       f.fabao.autoOrder = resolved;
       return `法寶輪盤自動輪轉順序已設為：${resolved.join(' → ')}（auto ${f.fabao.auto ? '開啟' : '關閉'}；不存在的法寶已略過）。\n`;
     }
+    if (/^(use|御使|催動|催动)$/i.test(head)) return this.useTreasure(p, rest);
     if (/^(equip|裝備|装备|祭出|裝配|装配|裝備法寶)$/i.test(head)) {
       if (!rest) return '用法：fabao equip [1-6] <法寶名>（可祭出的法寶見 fabao list）；未指定槽位會自動找空槽。\n';
       const m = rest.match(/^([1-6])\s+(.+)$/);

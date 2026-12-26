@@ -297,7 +297,7 @@ test('v116 五色寒焰→噬靈天火五階、五行補靈根、元合五極山
   }
   assert.equal(p.coldFlames.length, 5);
   out = strip(await c.cmd('refine puppet wuzi wuse-hanyan'));
-  assert.match(out, /五色寒焰・五子同心魔.*全屬性 \+50%/);
+  assert.match(out, /五色寒焰・五子同心魔.*傷害 \+50%/);
   assert.equal(p.wuziUpgraded, true);
   assert.equal(FL.wuziMult(p), 1.5);
   out = strip(await c.cmd('flame'));

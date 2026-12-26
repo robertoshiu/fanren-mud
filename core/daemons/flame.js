@@ -53,8 +53,71 @@ function resolveRootPill(ref) {
   return FIVE_ROOTS.find((r) => shortKey(r.pill) === sk || r.pill === raw || r.pillName === raw || r.name === raw || r.key === raw.toLowerCase()) || null;
 }
 
+// 五子同心魔的祭煉道具：原本沒有任何取得途徑，隨五子同心魔由同一首領掉落。
+const WUZI_RELICS = Object.freeze(['w-lingjie-mojie/wuzi-mohe', 'w-lingjie-mojie/wuzi-mofan', 'w-fanren-human/wuzi-tongxinmo-manual']);
+
 export default {
   init(world) { this.world = world; },
+
+  installWuziRelics() {
+    const w = this.world;
+    for (const npc of w.protos.values()) {
+      if (npc.kind !== 'npc' || !(npc.drops || []).some((d) => w.resolveId(npc.zone, d.item) === 'renjie/wuzi-tongxin-mo')) continue;
+      const have = new Set(npc.drops.map((d) => w.resolveId(npc.zone, d.item)));
+      npc.drops = [...npc.drops, ...WUZI_RELICS.filter((id) => w.protos.has(id) && !have.has(id)).map((item) => ({ item, chance: 0.6 }))];
+    }
+  },
+
+  // 物品的實際取得途徑（依目前世界的掉落與貨架），導引用。
+  sourcesOf(itemId, limit = 3) {
+    const w = this.world;
+    const roomOf = new Map();
+    for (const r of w.rooms.values()) for (const s of r.spawns || []) if (!roomOf.has(s.id)) roomOf.set(s.id, r.name);
+    const drops = [];
+    const shops = [];
+    for (const n of w.protos.values()) {
+      if (n.kind !== 'npc' || !roomOf.has(n.id)) continue;
+      if ((n.drops || []).some((d) => w.resolveId(n.zone, d.item) === itemId)) drops.push(`擊敗 ${n.name}（L${n.level}・${roomOf.get(n.id)}）`);
+      if ((n.shop?.sells || []).some((x) => w.resolveId(n.zone, typeof x === 'string' ? x : x.item) === itemId)) shops.push(`向 ${n.name} 購買（${roomOf.get(n.id)}）`);
+    }
+    return [...drops, ...shops].slice(0, limit).join('；') || '目前沒有固定來源';
+  },
+
+  itemLabel(id) {
+    return this.world.protos.get(id)?.name || shortKey(id);
+  },
+
+  wuziGuide(p) {
+    this.ensure(p);
+    const F = this.world.d.fanren;
+    const owned = this._has(p, 'renjie/wuzi-tongxin-mo');
+    const deployed = !!F?.wuziDeployed?.(p);
+    const ctrl = F?.wuziControl?.(p) || {};
+    const have = p.coldFlames.length;
+    const mark = (ok) => (ok ? '{HIG}✔{NOR}' : '○');
+    const lines = [
+      '{HIM}══════ 五子同心魔・五色寒焰魔陣 進階指引 ══════{NOR}',
+      `${mark(owned || deployed)} ① 讓五子同心魔就位：部署中或持有魔寶其一即可`,
+      `     部署：deploy <1-5> 五子同心魔（佔 1 槽，戰鬥中自行出擊）${deployed ? '——已部署' : ''}`,
+      `     魔寶：${owned ? '已持有' : this.sourcesOf('renjie/wuzi-tongxin-mo')}`,
+      `${mark(have >= 5 || p.wuziUpgraded)} ② 收集五色寒焰（${have}/5）：拿到火種後逐一輸入 flame absorb <寒焰名>`,
+    ];
+    for (const f of COLD_FLAMES) {
+      const done = p.coldFlames.includes(f.key);
+      const held = !done && this._has(p, f.id);
+      lines.push(`     ${mark(done)} ${f.name}${done ? '（已收）' : held ? `——背包裡有火種，輸入 flame absorb ${f.name}` : `——${this.sourcesOf(f.id)}`}`);
+    }
+    lines.push(
+      `${mark(p.wuziUpgraded)} ③ 升級：refine puppet wuzi wuse-hanyan${p.wuziUpgraded ? '（已完成）' : ''}`,
+      '④ 升級後效果：五子同心魔傷害 +50%；命中魔道或 L986 以下的對手時觸發「五色寒焰」震撼失神 2 回合。',
+      `選用祭煉（持有即生效）：五子魔匣 +8%${ctrl.mohe ? '✔' : ''}、五子魔幡 +5%${ctrl.mofan ? '✔' : ''}、煉魔圖譜 +5%${ctrl.tome ? '✔' : ''}——${this.sourcesOf('w-lingjie-mojie/wuzi-mohe')}`,
+    );
+    const next = p.wuziUpgraded ? '已完成進階。' : !(owned || deployed) ? '先 deploy 五子同心魔，或取得魔寶。'
+      : have < 5 ? (() => { const f = COLD_FLAMES.find((x) => !p.coldFlames.includes(x.key)); return this._has(p, f.id) ? `flame absorb ${f.name}` : `取得${f.name}火種：${this.sourcesOf(f.id, 1)}`; })()
+        : 'refine puppet wuzi wuse-hanyan';
+    lines.push(`{HIY}下一步：${next}{NOR}`);
+    return `${lines.join('\n')}\n`;
+  },
 
   ensure(p) {
     if (!p || !p.isPlayer) return null;
@@ -102,9 +165,11 @@ export default {
     const used = this._consume(p, flame.id, 1);
     if (!used) return { ok: false, error: `煉化【${flame.name}】火種失敗（火種不足）。` };
     p.coldFlames.push(flame.key);
+    // 火種煉掉了，乾藍冰焰仍可祭入法寶輪盤。
+    if (flame.key === 'qianlan') this.world.d.fanren?.unlockTreasure?.(p, '乾藍冰焰');
     const fl = p.flames;
     if (flame.key === 'qianlan') { fl.has.qianlan = true; if (fl.stage < 1) fl.stage = 1; }
-    return { ok: true, key: flame.key, count: p.coldFlames.length, text: `已收取【${flame.name}】火種入五色寒焰收集冊（${p.coldFlames.length}/5）。${p.coldFlames.length >= 5 ? '五焰齊備！可 refine puppet wuzi wuse-hanyan 升級五子同心魔。' : ''}` };
+    return { ok: true, key: flame.key, count: p.coldFlames.length, text: `已收取【${flame.name}】火種入五色寒焰收集冊（${p.coldFlames.length}/5）。${p.coldFlames.length >= 5 ? '五焰齊備！可 refine puppet wuzi wuse-hanyan 升級五子同心魔。' : '（完整步驟：guide wuzi）'}` };
   },
 
   hasShuangwugong(p) {
@@ -201,7 +266,7 @@ export default {
     const hasWuzi = this._has(p, 'renjie/wuzi-tongxin-mo') || !!F?.wuziDeployed?.(p);
     if (!hasWuzi) return { ok: false, error: '須持有或已 deploy【五子同心魔】（renjie/wuzi-tongxin-mo；大晉陰羅宗乾老魔）。' };
     p.wuziUpgraded = true;
-    return { ok: true, text: '已將五色寒焰分別祭入五子同心魔：升級為【五色寒焰・五子同心魔】（全屬性 +50%，無懼普通火系克制）！專屬戰技【五色寒焰魔陣】：凍結 1 回合＋無視 35% 護盾＋神魂灼燒。' };
+    return { ok: true, text: '已將五色寒焰分別祭入五子同心魔：升級為【五色寒焰・五子同心魔】！五子同心魔傷害 +50%，命中魔道或 L986 以下對手時觸發「五色寒焰」震撼失神 2 回合。' };
   },
 
   forgeMountain(p, ref) {
@@ -218,6 +283,8 @@ export default {
       return { ok: false, error: `煉製【${m.name}】尚缺材料：${names.join('、')}。` };
     }
     for (const mat of m.materials) this._consume(p, mat, 1);
+    // 元磁神山煉成極山後仍可祭入法寶輪盤。
+    if (m.id === 'yuanci-jishan') this.world.d.fanren?.unlockTreasure?.(p, '元磁神山');
     p.fiveMountains.push(m.id);
     return { ok: true, id: m.id, count: p.fiveMountains.length, text: `已煉成【${m.name}】（${p.fiveMountains.length}/5）：${m.desc}` };
   },
@@ -258,7 +325,7 @@ export default {
       lines.push(`  ${p.fiveRoots[r.key] ? '✔' : '○'} ${r.name}靈根：${p.fiveRoots[r.key] ? `已補全（${r.effect}）` : `缺——服用【${r.pillName}】（${r.pill}，consume ${shortKey(r.pill)}）`}`);
     }
     const missing = FIVE_ROOTS.filter((r) => !p.fiveRoots[r.key]).length;
-    lines.push(`  狀態：${missing ? `尚缺 ${missing} 行靈根；元磁神光須五行靈根俱全並持有元磁神山。` : '五行俱全！'}`);
+    lines.push(`  狀態：${missing ? `尚缺 ${missing} 行靈根；五行俱全即可參悟元磁神光（完整步驟：guide yuanci）。` : '五行俱全！可輸入 lingjie yuanci learn 參悟元磁神光。'}`);
     return lines.join('\n') + '\n';
   },
 
@@ -274,7 +341,7 @@ export default {
     const lines = [
       '══════ 火焰體系・五色寒焰／噬靈天火 ══════',
       `  五色寒焰（${p.coldFlames.length}/5）：${COLD_FLAMES.map((f) => `${p.coldFlames.includes(f.key) ? '✔' : '○'}${f.name}`).join('、')}`,
-      `  五子同心魔：${p.wuziUpgraded ? '✔ 五色寒焰・五子同心魔（全屬性 +50%，五色寒焰魔陣）' : '○ 尚未升級（集齊五焰後 refine puppet wuzi wuse-hanyan）'}`,
+      `  五子同心魔：${p.wuziUpgraded ? '✔ 五色寒焰・五子同心魔（傷害 +50%，五色寒焰震撼）' : '○ 尚未升級（完整步驟：guide wuzi）'}`,
       `  大火焰五階（目前第 ${stage} 階）：${FIRE_STAGES.map((f) => `${fl.has[f.key] ? '✔' : '○'}${f.name}`).join(' → ')}`,
       `  太陰真火吸納萬年玄玉：${fl.taiyinBoosted ? '✔ 已壯大' : '○ 未吸收'}｜附魔：${fl.infuse ? `${fl.infuse.weapon}（第 ${fl.infuse.stage} 階）` : '未附魔'}`,
       `  五行靈根：${FIVE_ROOTS.map((r) => `${p.fiveRoots[r.key] ? '✔' : '○'}${r.name}`).join(' ')}｜${p.fiveRoots.jin && p.fiveRoots.mu && p.fiveRoots.shui && p.fiveRoots.huo && p.fiveRoots.tu ? '五行俱全' : '尚有缺口（consume <補根奇物>）'}`,
