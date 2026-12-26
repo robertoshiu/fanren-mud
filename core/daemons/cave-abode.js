@@ -941,16 +941,18 @@ export default {
     return null;
   },
 
-  // 目前可調派去守洞的傀儡與化身（已解鎖、未隨行、未派駐）。
+  // 目前可調派去守洞的傀儡與化身（已解鎖、未派駐）。隨行中的也列出並帶槽號：派駐時自動收回。
   guardChoices(p) {
     const F = this.world.d.fanren;
     const f = F?.ensure?.(p) || p.fanren || {};
     const slots = (f.slots || []).filter(Boolean);
-    const units = (F?.unitChoices?.(p) || []).filter((u) => u.id !== 'quhun' && !F.unitLockReason(p, u)
-      && !slots.some((s) => s.kind !== 'avatar' && (s.unit || s.id) === u.id) && !this.findGuardAssignment(p, 'puppet', u.id));
-    const avatars = Object.values(f.avatars || {}).filter((av) => av && av.protoId !== 'quhun'
-      && !slots.some((s) => s.kind === 'avatar' && s.protoId === av.protoId) && !this.findGuardAssignment(p, 'avatar', av.protoId));
-    return { units: units.map((u) => ({ id: u.id, name: u.name })), avatars: avatars.map((av) => ({ id: av.protoId, name: av.name })) };
+    const slotOf = (match) => { const i = (f.slots || []).findIndex((x) => x && match(x)); return i < 0 ? {} : { slot: i + 1 }; };
+    const units = (F?.unitChoices?.(p) || []).filter((u) => u.id !== 'quhun' && !F.unitLockReason(p, u) && !this.findGuardAssignment(p, 'puppet', u.id));
+    const avatars = Object.values(f.avatars || {}).filter((av) => av && av.protoId !== 'quhun' && !this.findGuardAssignment(p, 'avatar', av.protoId));
+    return {
+      units: units.map((u) => ({ id: u.id, name: u.name, ...slotOf((s) => s.kind !== 'avatar' && (s.unit || s.id) === u.id) })),
+      avatars: avatars.map((av) => ({ id: av.protoId, name: av.name, ...slotOf((s) => s.kind === 'avatar' && s.protoId === av.protoId) })),
+    };
   },
 
   assignGuard(p, kind, query, roomKey = 'gate', selector = null) {
@@ -991,25 +993,31 @@ export default {
     const F = w.d.fanren;
     const blocked = F?.systemGuard?.(p);
     if (blocked) return { ok: false, msg: String(blocked).trim() };
-    const f = F?.ensure?.(p) || p.fanren || {};
-    const slots = f.slots || [];
-    const recallFirst = (i) => ({ ok: false, msg: `第 ${i + 1} 槽的【${slots[i].name || slots[i].unit}】正在隨行出戰，請先 deploy recall ${i + 1} 收回再派駐洞府。` });
-    if (/^[1-5]$/.test(q)) return slots[Number(q) - 1] ? recallFirst(Number(q) - 1) : { ok: false, msg: '請以名稱指定要派駐的傀儡或化身。' };
-    if (/曲魂|quhun/i.test(q)) return { ok: false, msg: '曲魂與你神魂相連，不能離身守洞。' };
+    let f = F?.ensure?.(p) || p.fanren || {};
+    // 指定槽號＝把那一槽調去守洞。
+    const numbered = /^[1-5]$/.test(q) ? (f.slots || [])[Number(q) - 1] : null;
+    if (/^[1-5]$/.test(q) && !numbered) return { ok: false, msg: `第 ${q} 槽是空的；請以名稱指定要派駐的傀儡或化身。` };
+    const word = numbered ? String(numbered.kind === 'avatar' ? numbered.protoId : numbered.unit || numbered.id) : q;
+    if (/曲魂|quhun/i.test(word)) return { ok: false, msg: '曲魂與你神魂相連，不能離身守洞。' };
 
-    const wantAvatar = kind === 'avatar' || kind === '化身';
-    const unit = wantAvatar ? null : (resolveUnitEntry(q) || (F?.unitChoices?.(p) || []).find((u) => q.length >= 2 && u.name.includes(q)) || null);
-    const avatar = unit ? null : Object.values(f.avatars || {}).find((av) => av && av.protoId !== 'quhun' && (av.protoId === q || av.name === q || (q.length >= 2 && String(av.name || '').includes(q))));
+    const wantAvatar = kind === 'avatar' || kind === '化身' || numbered?.kind === 'avatar';
+    const unit = wantAvatar ? null : (resolveUnitEntry(word) || (F?.unitChoices?.(p) || []).find((u) => word.length >= 2 && u.name.includes(word)) || null);
+    const avatar = unit ? null : Object.values(f.avatars || {}).find((av) => av && av.protoId !== 'quhun' && (av.protoId === word || av.name === word || (word.length >= 2 && String(av.name || '').includes(word))));
     if (!unit && !avatar) return { ok: false, msg: `找不到可調派的傀儡或化身「${q}」。` };
     const guardKind = avatar ? 'avatar' : 'puppet';
     const id = avatar ? avatar.protoId : unit.id;
     const name = avatar ? avatar.name : unit.name;
-    const active = slots.findIndex((s) => s && (avatar ? s.kind === 'avatar' && s.protoId === id : s.kind !== 'avatar' && (s.unit || s.id) === id));
-    if (active >= 0) return recallFirst(active);
     const post = this.findGuardAssignment(p, guardKind, id);
     if (post) return taken(name, post);
     const locked = unit ? F?.unitLockReason?.(p, unit) : null;
     if (locked) return { ok: false, msg: locked };
+    // 隨行中的先收回再派駐（傀儡裝備退回背包、化身裝備留在名冊），同一單位不會兩邊都在。
+    const active = (f.slots || []).findIndex((s) => s && (avatar ? s.kind === 'avatar' && s.protoId === id : s.kind !== 'avatar' && (s.unit || s.id) === id));
+    let recalled = '';
+    if (active >= 0) {
+      F.recall(p, String(active + 1));
+      recalled = `已自隨行第 ${active + 1} 槽收回。`;
+    }
 
     const guardLv = this.guardLevelFor(p, guardKind);
     c.guards.push({ kind: guardKind, id, ...(unit ? { unit: id } : {}), name, title: avatar ? '護府化身' : (unit.tier ? `${unit.tier}護府傀儡` : '護府傀儡'), roomKey, level: guardLv });
@@ -1019,7 +1027,7 @@ export default {
     w.d.ui?.push?.(p, 'puppet');
     w.d.ui?.push?.(p, 'cave');
     w.d.login?.sendRoom?.(p);
-    return { ok: true, msg: `{HIC}已將${avatar ? '化身' : '傀儡'}【${name}】（L${guardLv}／九成）派駐至「${room.name}」擔任護衛，外敵踏入即主動攻擊。（cave unguard ${name} 可撤回）{NOR}` };
+    return { ok: true, msg: `{HIC}${recalled}已將${avatar ? '化身' : '傀儡'}【${name}】（L${guardLv}／九成）派駐至「${room.name}」擔任護衛，外敵踏入即主動攻擊。（cave unguard ${name} 可撤回）{NOR}` };
   },
 
   // 撤下一名護衛的善後：舊存檔傀儡身上的裝備退回背包、道侶回後備欄、化身本尊歸位。

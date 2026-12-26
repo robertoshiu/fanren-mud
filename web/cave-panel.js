@@ -143,8 +143,8 @@
     const guards = d.guards.filter((g) => g.roomKey === r.key);
     const hands = [
       ...(d.benchPartners || []).map((x) => btn(`道侶・${x.name}`, `cave guard partner ${x.name} ${r.key}`)),
-      ...(d.guardChoices?.avatars || []).map((x) => btn(`化身・${x.name}`, `cave guard avatar ${x.name} ${r.key}`)),
-      ...(d.guardChoices?.units || []).map((x) => btn(`傀儡・${x.name}`, `cave guard puppet ${x.name} ${r.key}`)),
+      ...(d.guardChoices?.avatars || []).map((x) => btn(`化身・${x.name}${x.slot ? '（隨行中）' : ''}`, `cave guard avatar ${x.name} ${r.key}`, { title: x.slot ? `自第 ${x.slot} 槽收回並派駐` : '' })),
+      ...(d.guardChoices?.units || []).map((x) => btn(`傀儡・${x.name}${x.slot ? '（隨行中）' : ''}`, `cave guard puppet ${x.name} ${r.key}`, { title: x.slot ? `自第 ${x.slot} 槽收回並派駐，裝備退回背包` : '' })),
     ];
     return h('div', { class: 'card plan-info' },
       h('div', { class: 'row-main' }, h('span', { class: 'name' }, r.name),
@@ -152,7 +152,7 @@
       h('p', { class: 'note' }, r.desc),
       guards.length ? h('ul', { class: 'cave-guards' }, guards.map(guardRow)) : null,
       h('div', { class: 'cave-assign' }, h('span', { class: 'note' }, '派人駐守這間：'),
-        hands.length ? h('div', { class: 'btns' }, hands) : h('div', { class: 'btns' }, h('span', { class: 'note' }, '後備道侶、未隨行的傀儡與化身可以守洞，目前都沒有。'),
+        hands.length ? h('div', { class: 'btns' }, hands) : h('div', { class: 'btns' }, h('span', { class: 'note' }, '後備道侶、傀儡與化身可以守洞，目前都沒有。'),
           h('button', { type: 'button', class: 'mini-btn', onclick: () => client.openTab('partner') }, '看道侶'), h('button', { type: 'button', class: 'mini-btn', onclick: () => client.openTab('puppet') }, '看傀儡'))));
   }
 

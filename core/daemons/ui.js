@@ -978,7 +978,7 @@ export default {
       const owned = f.fabao.owned.includes(c.id) || !!F.hasTreasureItem?.(p, c);
       const equipped = f.fabao.wheel.includes(c.name);
       return { id: c.id, name: c.name, desc: c.desc || '', owned, equipped };
-    });
+    }).sort((a, b) => (b.equipped - a.equipped) || (b.owned - a.owned)); // 身上有的排最前面
     const temperMats = (p.inv || [])
       .filter((it) => it && !it.equipped && !it.locked && !it.weapon && !it.armor && !it.fabao && (it.temperValue || /藥散|妖血|天雷晶|淬體|仙元石碎塊/.test(it.name || '')))
       .map((it) => ({

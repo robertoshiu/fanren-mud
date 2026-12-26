@@ -160,11 +160,11 @@ const PASSIVE_ALIASES = {
 // ---------- 法寶 ----------
 export const NATAL = Object.freeze({ name: '青竹蜂雲劍', count: 72, temper: 0, unlocked: false });
 export const WHEEL = indexById([
-  { id: 'xutian-ding', name: '虛天鼎', item: 'xu-tian-ding', extraItems: ['xutian-ding'], desc: '虛天鼎：可煉丹、困敵、鎮壓氣運；輪盤第一格。' },
+  { id: 'xutian-ding', name: '虛天鼎', item: 'xu-tian-ding', extraItems: ['xutian-ding', 'xutian-ding-qianlan'], desc: '虛天鼎：可煉丹、困敵、鎮壓氣運；輪盤第一格。' },
   { id: 'fenglei-chi', name: '風雷翅', item: 'fenglei-chi', desc: '風雷翅：遁速奇快，風靈根催動更添威勢。' },
-  { id: 'yuanci-shenshan', name: '元磁神山', item: 'yuanci-shenguang-jade', extraItems: ['wuxing-zhibao'], desc: '元磁神山：以元磁神光玉簡溫養，可鎮壓五行。' },
-  { id: 'ganlan-bingyan', name: '乾藍冰焰', item: 'ganlan-bingyan', desc: '乾藍冰焰：至寒控場，冰靈根御使更佳。' },
-  { id: 'shanhe-zhu', name: '山河珠', item: 'wuxing-zhibao', desc: '山河珠：五行至寶凝成的空間法寶。' },
+  { id: 'yuanci-shenshan', name: '元磁神山', item: 'yuanci-shenguang-jade', extraItems: ['wuxing-zhibao', 'yuanci-shenshan'], desc: '元磁神山：以元磁神光玉簡溫養，可鎮壓五行。' },
+  { id: 'ganlan-bingyan', name: '乾藍冰焰', item: 'ganlan-bingyan', extraItems: ['qianlan-bingyan'], desc: '乾藍冰焰：至寒控場，冰靈根御使更佳。' },
+  { id: 'shanhe-zhu', name: '山河珠', item: 'wuxing-zhibao', extraItems: ['shanhe-zhu'], desc: '山河珠：五行至寶凝成的空間法寶。' },
   { id: 'pingtian-chi', name: '平天尺', item: 'pingtian-chi', desc: '平天尺：量天測地、鎮壓氣機的尺形法寶。' },
 ]);
 
@@ -173,7 +173,8 @@ const WHEEL_ALIASES = {
   'fenglei-chi': 'fenglei-chi', 風雷翅: 'fenglei-chi', 风雷翅: 'fenglei-chi',
   'yuanci-shenshan': 'yuanci-shenshan', 'yuanci-shenguang-jade': 'yuanci-shenshan', 元磁神山: 'yuanci-shenshan', 元磁: 'yuanci-shenshan',
   'ganlan-bingyan': 'ganlan-bingyan', 乾藍冰焰: 'ganlan-bingyan', 干蓝冰焰: 'ganlan-bingyan', 乾藍: 'ganlan-bingyan', 乾蓝冰焰: 'ganlan-bingyan',
-  'shanhe-zhu': 'shanhe-zhu', 山河珠: 'shanhe-zhu', 山河: 'shanhe-zhu',
+  'shanhe-zhu': 'shanhe-zhu', 山河珠: 'shanhe-zhu', 山河: 'shanhe-zhu', '通天靈寶・山河珠': 'shanhe-zhu',
+  '虛天鼎（乾藍進階態）': 'xutian-ding', 乾藍冰焰火種: 'ganlan-bingyan',
   'pingtian-chi': 'pingtian-chi', 平天尺: 'pingtian-chi', 平天: 'pingtian-chi',
 };
 
@@ -2259,6 +2260,10 @@ const fanrenDaemon = {
     return false;
   },
 
+  ownsTreasure(p, entry) {
+    return this.ensure(p).fabao.owned.includes(entry.id) || this.hasTreasureItem(p, entry);
+  },
+
   treasureStats(p) {
     const f = this.ensure(p);
     const L = this.levelOf(p);
@@ -2324,7 +2329,8 @@ const fanrenDaemon = {
     const head = parts[0];
     const rest = parts.slice(1).join(' ').trim();
     if (/^(list|列表|可祭出|help|說明)$/i.test(head)) {
-      return '【法寶輪盤可祭出清單】\n' + this.wheelChoices(p).map((w) => `  ${w.id}（${w.name}）｜${w.desc}`).join('\n') + '\n';
+      const list = this.wheelChoices(p).map((w) => ({ w, held: this.ownsTreasure(p, w) })).sort((a, b) => b.held - a.held);
+      return '【法寶輪盤可祭出清單】（★＝持有）\n' + list.map(({ w, held }) => `  ${held ? '★' : ' '} ${w.id}（${w.name}）｜${w.desc}`).join('\n') + '\n';
     }
     if (/^(natal|本命|第二本命|natal2)$/i.test(head)) {
       if (!rest || /^(clear|off|none|卸下|清空)$/i.test(rest)) {
@@ -2367,7 +2373,7 @@ const fanrenDaemon = {
       return `法寶輪盤自動輪轉順序已設為：${resolved.join(' → ')}（auto ${f.fabao.auto ? '開啟' : '關閉'}；不存在的法寶已略過）。\n`;
     }
     if (/^(equip|裝備|装备|祭出|裝配|装配|裝備法寶)$/i.test(head)) {
-      if (!rest) return '用法：fabao equip [1-6] <法寶名>（虛天鼎／風雷翅／元磁神山／乾藍冰焰／山河珠／平天尺／玄天斬靈劍）；未指定槽位會自動找空槽。\n';
+      if (!rest) return '用法：fabao equip [1-6] <法寶名>（可祭出的法寶見 fabao list）；未指定槽位會自動找空槽。\n';
       const m = rest.match(/^([1-6])\s+(.+)$/);
       if (m) return this.equipTreasure(p, m[2].trim(), Number(m[1]));
       return this.equipTreasure(p, rest);
@@ -2383,7 +2389,10 @@ const fanrenDaemon = {
   equipTreasure(p, name, slot = null) {
     const f = this.ensure(p);
     const entry = resolveWheelEntry(name);
-    if (!entry) return `沒有「${name}」這件法寶。可選：${this.wheelChoices(p).map((w) => w.name).join('、')}。\n`;
+    if (!entry) {
+      const held = this.wheelChoices(p).filter((w) => this.ownsTreasure(p, w)).map((w) => w.name);
+      return `沒有「${name}」這件法寶。你目前可祭出：${held.join('、') || '（尚無）'}；全部清單見 fabao list。\n`;
+    }
     if (entry.minLevel && this.levelOf(p) < entry.minLevel) {
       return `【境界不足】${entry.name} 須達 L${entry.minLevel} 方能祭入輪盤（目前 L${this.levelOf(p)}）。\n`;
     }
@@ -2394,7 +2403,9 @@ const fanrenDaemon = {
       const need = entry.item ? `${this.itemName(entry.item)}（${entry.item}）` : '對應靈寶';
       const where = entry.id === 'xuantian-zhanling'
         ? '玄天斬靈劍為終局玄天靈寶，須達大乘（L1688+）並於魔劫終局取得或由玄天劍靈認主。'
-        : '虛天殿寶光閣（虛天鼎）、外星海風希洞府（風雷翅）、元磁山秘殿（元磁神山）、小極宮寒驪大殿／虛天殿（乾藍冰焰）、大晉／墜魔谷（山河珠、平天尺）。';
+        : WHEEL.some((x) => x.id === entry.id)
+          ? '虛天殿寶光閣（虛天鼎）、外星海風希洞府（風雷翅）、元磁山秘殿（元磁神山）、小極宮寒驪大殿／虛天殿（乾藍冰焰）、大晉／墜魔谷（山河珠、平天尺）。'
+          : `輸入 where ${entry.name} 查掉落與販售地點。`;
       return `你尚未持有或解鎖${entry.name}（需 ${need}，或先透過劇情解鎖 progress）；無法祭入輪盤。\n  可取得地點：${where}\n  輸入 guide fabao 查看法寶玩法與取得方式。\n`;
     }
     const hasSlot = Number.isInteger(slot);
