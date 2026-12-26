@@ -41,13 +41,13 @@ function statusText(me, w, selector = null) {
     + `洞府倉庫：${c.storehouse.items.length} 件戰利品、${c.storehouse.gold} 靈石（cave claim 領取）｜已斬侵入者 ${c.stats.intrudersSlain || 0}\n`
     + `賓客名單：${c.whitelist.length ? c.whitelist.join('、') : '無'}\n`
     + `駐守護衛：\n${guards}\n`
-    + '指令：cave open [名]｜cave select <編號|名>｜cave rename <編號|舊名> <新名>｜cave return [房|編號]｜cave leave｜cave upgrade [編號]｜cave fortify ward|array [編號]｜cave guard partner|puppet <名> [房]｜cave unguard <名>｜cave vault [編號]｜cave claim [編號]｜cave invite|ban <人>｜cave relocate [編號]｜cave raid [編號]｜cave npcs｜cave ruins\n';
+    + '指令：cave open [名]｜cave select <編號|名>｜cave rename <編號|舊名> <新名>｜cave return [房|編號]｜cave leave｜cave upgrade [編號]｜cave fortify ward|array [編號]｜cave guard partner|puppet|avatar <名> [房]｜cave unguard <名>｜cave vault [編號]｜cave claim [編號]｜cave invite|ban <人>｜cave relocate [編號]｜cave raid [編號]｜cave npcs｜cave ruins\n';
 }
 
 export default [
   {
     name: 'cave', aliases: ['dongfu', '洞府'], free: true,
-    usage: 'cave [open [名]|list|select <編號|名>|rename [編號|舊名] <新名>|return [房|編號]|leave|upgrade [編號]|fortify ward|array [編號]|guard partner|puppet <名> [房]|unguard <名>|vault [編號]|claim [編號]|invite <人>|ban <人>|relocate [編號]|raid [編號]|npcs [人界|靈界|仙界|原著|非原著]|ruins [人界|靈界|仙界]|loot]',
+    usage: 'cave [open [名]|list|select <編號|名>|rename [編號|舊名] <新名>|return [房|編號]|leave|upgrade [編號]|fortify ward|array [編號]|guard partner|puppet|avatar <名> [房]|unguard <名>|vault [編號]|claim [編號]|invite <人>|ban <人>|relocate [編號]|raid [編號]|npcs [人界|靈界|仙界|原著|非原著]|ruins [人界|靈界|仙界]|loot]',
     help: '三界多洞府：築基 L230 起於野外 cave open 開闢（人界／靈界／仙界各可開闢 3 座，共 9 座；隨機掛接上／下方向；人界 4 房、靈界 7 房、仙界 10 房）。支援 cave list 查看列表與所在區域、cave select 切換、cave rename 改名；護衛依玩家等級動態同步（傀儡九成／道侶八成）。入口對等級不足的外人隱匿，闖入須破護洞禁制與護府大陣，伏誅者戰利品自動入洞府倉庫（cave claim）。cave npcs 查看三界 49 座原著人物、奇人與妖獸洞府（可依位面／原著篩選），cave ruins 打探 9 座野外輪換無主古修遺跡。',
     fn(me, arg, w) {
       const D = w.d.cave;
@@ -104,7 +104,7 @@ export default [
             const tag = st.def.category === 'original' ? '奇人異獸' : '原著';
             return `  [${st.def.realm}・${zName}・${tag}・${st.def.kind === 'beast' ? '妖獸' : '修士'}] ${st.def.ownerName}——${st.def.caveName}（入口：${entrance?.name || st.entranceAnchorId}・${DIR_NAMES[st.dir] || st.dir}｜需 L${st.def.detectLevel}）${where}`;
           });
-        return me.tell(`{HIC}◎ 三界專屬洞府總覽（${lines.length} 座｜唯一角色每 10 分鐘 1/5 機率坐鎮洞府、與常駐點互斥，非唯一妖獸洞府常駐；cave npcs 人界|靈界|仙界|原著|非原著 篩選）◎{NOR}\n${lines.join('\n') || '  （無符合條件的洞府）'}\n`);
+        return me.tell(`{HIC}◎ 三界專屬洞府總覽（${lines.length} 座｜唯一角色每 10 分鐘 80% 在常駐點、10% 坐鎮洞府、10% 出外闖洞，非唯一妖獸洞府常駐；cave npcs 人界|靈界|仙界|原著|非原著 篩選）◎{NOR}\n${lines.join('\n') || '  （無符合條件的洞府）'}\n`);
       }
       if (['ruins', 'ruin', '遺跡'].includes(sub)) {
         const f = parts[1] || '';

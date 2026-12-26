@@ -486,19 +486,16 @@ export class World {
 
   // v135 唯一性駐地停刷鎖定：若某掌門 protoId 已被在線玩家部署為身外化身，跳過原駐地重生。
   isAvatarDeployed(protoId) {
-    if (!protoId) return false;
-    for (const p of this.players?.values?.() || []) {
-      const slots = p?.fanren?.slots;
-      if (Array.isArray(slots) && slots.some((s) => s && s.kind === 'avatar' && s.protoId === protoId)) return true;
-    }
-    return false;
+    return !!this.findAvatarOwner(protoId);
   }
 
+  // 化身隨行出戰或派駐洞府守衛，都算離開原駐地。
   findAvatarOwner(protoId) {
     if (!protoId) return null;
     for (const p of this.players?.values?.() || []) {
       const slots = p?.fanren?.slots;
       if (Array.isArray(slots) && slots.some((s) => s && s.kind === 'avatar' && s.protoId === protoId)) return p;
+      if (p?.cave?.list?.some((c) => (c.guards || []).some((g) => g.kind === 'avatar' && g.id === protoId))) return p;
     }
     return null;
   }

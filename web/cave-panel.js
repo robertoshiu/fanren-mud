@@ -6,7 +6,7 @@
   const { h, act, ui } = client;
   const { fold, confirmBtn, empty, fmt } = ui;
   const pct = (x) => `${Math.round((Number(x) || 0) * 100)}%`;
-  const KIND = { default: '靈傀', partner: '道侶', puppet: '傀儡' };
+  const KIND = { default: '靈傀', partner: '道侶', puppet: '傀儡', avatar: '化身' };
   const MAX_LEVEL = 10; // 禁制與大陣的重數上限
   // 畫面狀態（不進存檔）
   let view = 'mine';
@@ -143,7 +143,8 @@
     const guards = d.guards.filter((g) => g.roomKey === r.key);
     const hands = [
       ...(d.benchPartners || []).map((x) => btn(`道侶・${x.name}`, `cave guard partner ${x.name} ${r.key}`)),
-      ...(d.deployedPuppets || []).map((x) => btn(`傀儡・${x.name}`, `cave guard puppet ${x.slot} ${r.key}`, { title: `第 ${x.slot} 槽，派駐後該槽空出` })),
+      ...(d.guardChoices?.avatars || []).map((x) => btn(`化身・${x.name}`, `cave guard avatar ${x.name} ${r.key}`)),
+      ...(d.guardChoices?.units || []).map((x) => btn(`傀儡・${x.name}`, `cave guard puppet ${x.name} ${r.key}`)),
     ];
     return h('div', { class: 'card plan-info' },
       h('div', { class: 'row-main' }, h('span', { class: 'name' }, r.name),
@@ -151,7 +152,7 @@
       h('p', { class: 'note' }, r.desc),
       guards.length ? h('ul', { class: 'cave-guards' }, guards.map(guardRow)) : null,
       h('div', { class: 'cave-assign' }, h('span', { class: 'note' }, '派人駐守這間：'),
-        hands.length ? h('div', { class: 'btns' }, hands) : h('div', { class: 'btns' }, h('span', { class: 'note' }, '後備道侶與已部署的傀儡可以守洞，目前都沒有。'),
+        hands.length ? h('div', { class: 'btns' }, hands) : h('div', { class: 'btns' }, h('span', { class: 'note' }, '後備道侶、未隨行的傀儡與化身可以守洞，目前都沒有。'),
           h('button', { type: 'button', class: 'mini-btn', onclick: () => client.openTab('partner') }, '看道侶'), h('button', { type: 'button', class: 'mini-btn', onclick: () => client.openTab('puppet') }, '看傀儡'))));
   }
 

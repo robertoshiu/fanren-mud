@@ -1,12 +1,12 @@
 // v143：定點野外大洞府（選址／上下掛接／隱匿出口／禁制大陣／護衛主動攻擊／倉庫收繳／存檔重建）、
-// 三界 12 座原著人物／妖獸專屬洞府（1/5 機率與常駐點互斥）、化身傀儡 5 槽隨機 3 出擊。
+// 三界 12 座原著人物／妖獸專屬洞府（10% 坐鎮、與常駐點互斥）、化身傀儡 5 槽隨機 3 出擊。
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeWorld, newChar, goto } from './helpers.js';
 import { strip } from '../core/text.js';
 import { Npc, Player } from '../core/entity.js';
-import { CANON_CAVES, CANON_CAVE_CHANCE, CAVE_TIERS, ANCIENT_RUIN_CAVES, isNonCharacterNpc } from '../core/daemons/cave-abode.js';
+import { CANON_CAVES, CANON_CAVE_CHANCE, CANON_RAID_CHANCE, CAVE_TIERS, ANCIENT_RUIN_CAVES, isNonCharacterNpc } from '../core/daemons/cave-abode.js';
 import { DEPLOY_ACTIVE_PER_ROUND } from '../core/daemons/combat.js';
 
 const PURE = { pureLingjie: true, seed: 143 };
@@ -168,16 +168,18 @@ test('v143 洞府護衛調派（後備道侶／已部署傀儡）、升階、強
   assert.ok(ngGuard);
   assert.equal(ngGuard.level, Math.floor(700 * 0.8), '道侶護衛同步為玩家八成');
 
-  // 已部署傀儡守洞（同步玩家九成）：騰出槽位；撤回時放回空槽。
+  // 傀儡守洞（同步玩家九成）：隨行中的要先收回；撤回後回到傀儡庫，可再部署。
   goto(w, p, 'w-lingjie-tianyuan/tianyuan-elder-hall');
   assert.match(strip(await oc.cmd('deploy 2 銀罡傀儡')), /銀罡傀儡/);
   goto(w, p, w.d.cave.roomId(p.id, 'gate'));
-  assert.match(w.d.cave.assignGuard(p, 'puppet', '2', 'gate').msg, /撤下/);
-  assert.equal(p.fanren.slots[1], null);
+  assert.match(w.d.cave.assignGuard(p, 'puppet', '2', 'gate').msg, /隨行出戰/);
+  assert.match(w.d.cave.assignGuard(p, 'puppet', '銀罡傀儡', 'gate').msg, /隨行出戰/);
+  await oc.cmd('deploy recall 2');
+  assert.match(w.d.cave.assignGuard(p, 'puppet', '銀罡傀儡', 'gate').msg, /派駐/);
   const pupGuard = w.room(w.d.cave.roomId(p.id, 'gate')).livings().find((l) => l.caveGuardOwner === p.id && l.caveGuardKind === 'puppet');
   assert.equal(pupGuard.level, Math.floor(700 * 0.9), '傀儡護衛同步為玩家九成');
-  assert.match(w.d.cave.removeGuard(p, '銀罡傀儡').msg, /撤回化身槽/);
-  assert.ok(p.fanren.slots.some((s) => s?.unit === 'yinguang-kuilei'));
+  assert.match(w.d.cave.removeGuard(p, '銀罡傀儡').msg, /撤回傀儡庫/);
+  assert.match(strip(await oc.cmd('deploy 2 銀罡傀儡')), /部署【銀罡傀儡】/);
   assert.match(w.d.cave.assignGuard(p, 'puppet', '曲魂').msg, /找不到|不能離身/);
 
   // 升階 7 房、強化禁制。
@@ -231,7 +233,7 @@ test('v143 靈界開闢二階 7 房、仙界開闢三階 10 房', async () => {
   assert.equal(w.d.cave.playerCaves.get(`${xc.player.id}:c1`).roomIds.length, 10);
 });
 
-test('v143 三界 49 座專屬洞府（37 原著＋12 奇人異獸）：1/5 機率與常駐點嚴格互斥、守衛與本尊、藏寶陣', async () => {
+test('v143 三界 49 座專屬洞府（37 原著＋12 奇人異獸）：10% 坐鎮、與常駐點嚴格互斥、守衛與本尊、藏寶陣', async () => {
   const w = makeWorld(PURE);
   assert.equal(CANON_CAVES.length, 49);
   assert.equal(w.d.cave.canonStates.size, 49, '49 座全數掛載');
@@ -250,7 +252,8 @@ test('v143 三界 49 座專屬洞府（37 原著＋12 奇人異獸）：1/5 機�
   assert.equal(yc.entranceAnchorId, 'w-renjie-kunwu/kunwu-zhenmo-floor9');
   assert.equal(yc.anchorRoomId, 'w-renjie-kunwu/kunwu-zhenmo-altar');
   assert.equal(w.room(yc.entranceAnchorId).caveExits[yc.dir], yc.entranceId);
-  assert.equal(CANON_CAVE_CHANCE, 0.2);
+  assert.equal(CANON_CAVE_CHANCE, 0.1);
+  assert.equal(CANON_RAID_CHANCE, 0.1);
   const count = (room, proto) => room.livings().filter((l) => l.protoId === proto).length;
 
   // 非唯一的妖獸怪物（多隻生成）：洞府常駐一隻，常駐點照常生成，不互斥。
@@ -297,7 +300,7 @@ test('v143 三界 49 座專屬洞府（37 原著＋12 奇人異獸）：1/5 機�
     for (const st of uniques) if (st.inCave) hits++;
   }
   const rate = hits / (400 * uniques.length);
-  assert.ok(rate > 0.16 && rate < 0.24, `坐鎮洞府機率約 1/5（實得 ${rate}）`);
+  assert.ok(rate > 0.08 && rate < 0.12, `坐鎮洞府機率約 10%（實得 ${rate}）`);
 
   // 闖原著洞府：等級隱匿、守衛主動攻擊、守衛與本尊在時不能開寶陣。
   w.d.cave.rotateCanonPresence({ forceInCave: false });
