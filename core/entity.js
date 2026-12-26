@@ -436,6 +436,8 @@ export class Npc extends Living {
   }
 }
 
+const FLAME_FIELDS = ['coldFlames', 'wuziUpgraded', 'flames', 'fiveRoots', 'fiveMountains', 'yuanheWujishan'];
+
 export class Player extends Living {
   constructor(world, data = {}) {
     super(world, { name: data.name, ids: [data.id, data.name], gender: data.gender });
@@ -739,6 +741,8 @@ export class Player extends Living {
       recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, fanren: this.fanren || null, advClass: this.advClass, tower: this.tower,
       partner: this.partner || null, quhun: this.quhun || null, renjiePets: this.renjiePets || null,
       pocket: this.pocket || null, cave: this.cave || null,
+      // 火焰體系與元磁一線的進度（寒焰收集、五子升級、五行靈根、極山）。
+      ...Object.fromEntries(FLAME_FIELDS.filter((k) => this[k] !== undefined).map((k) => [k, this[k]])),
       pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
       cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
@@ -760,7 +764,7 @@ export class Player extends Living {
     const p = new Player(world, data);
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
       'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted',
-      'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket', 'cave'];
+      'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket', 'cave', ...FLAME_FIELDS];
     for (const k of [...copy, ...(world.saveFields || [])]) if (data[k] !== undefined) p[k] = data[k];
     // 押鏢進度（原本沒進存檔，重新整理就消失）。
     for (const k of ['escort', 'escortCooldown', 'escortDone']) if (data[k]) p[k] = data[k];

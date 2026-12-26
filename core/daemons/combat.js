@@ -645,6 +645,9 @@ export default {
     // v2.5：五子同心魔是 deploy 的操縱類實體，由實體本身在主人回合中自行施展五魔合擊；
     // 它不佔用角色技能表、不靠角色武器，也不依賴角色是否學過任何「五子同心魔」技能。
     if (a instanceof Player && !a.unconscious && !a.dead && a.env && a.targets.length) this.deployedEntityRound(a);
+    if (a instanceof Player && !a.unconscious && !a.dead && a.env && a.targets.length) {
+      try { this.world.d.fanren?.treasureRound?.(a, this); } catch (err) { swallow('combat.round', err); /* 法寶選配 */ }
+    }
     // 撐招檢定：玩家在自己的回合結束時仍站著、且對手仍在場，才計入一回合。
     if (a instanceof Player && !a.unconscious && !a.dead && a.env) {
       const live = a.targets.filter((x) => x && !x.dead && x.env);
@@ -1192,6 +1195,11 @@ export default {
           if (Number.isFinite(m) && m > 0 && m !== 1) dmg = Math.max(1, Math.round(dmg * m));
         } catch (err) { swallow('combat.receiveDamage', err); /* v116 選配 */ }
       }
+      // 法寶護體（虛天鼎、風雷翅等出手後數回合）。
+      try {
+        const ft = t.world?.d?.fanren?.fabaoIncomingMultiplier?.(t) || 1;
+        if (ft > 0 && ft < 1) dmg = Math.max(1, Math.round(dmg * ft));
+      } catch (err) { swallow('combat.receiveDamage', err); /* 法寶選配 */ }
       // v118 魔晶傀儡盾牆／紫血傀儡護甲減傷。
       try {
         const pt = t.world?.d?.fanren?.puppetIncomingMultiplier?.(t, a, opts) || 1;

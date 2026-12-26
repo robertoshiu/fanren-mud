@@ -159,6 +159,7 @@ export function createWorld(opts = {}) {
   applySanjiePetSources(w);
   applySanjieGeometry(w);
   applySanjieLevels(w);
+  w.d.flame.installWuziRelics(); // 要在掉落同步之前
   w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w);
   syncAllMasterBasicSkills(w);
   normalizeNpcDialogue(w);

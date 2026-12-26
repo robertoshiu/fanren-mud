@@ -2,6 +2,7 @@
 // 第二本命槽／四寶連攜、洗靈池、梵聖涅槃三變、靈界 12 勢力與 45 模擬玩家延遲載入。
 // 設計原則：所有新功能都由 fanren.lingjie.active 或 Lingjie 專屬房間觸發，舊人界測試與存檔不受影響。
 
+import { FIVE_ROOTS, FIVE_MOUNTAINS } from './flame.js';
 import { swallow } from '../optional.js';
 import {
   fanrenRealmOf, fanrenStageOf, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP, activeLevelCap,
@@ -1288,6 +1289,8 @@ const lingjieDaemon = {
     if (invHas) reasons.push('持有元磁神光玉簡／五行至寶／元磁神山');
     if (owned) reasons.push('持有元磁神山');
     if (inherited) reasons.push('本傳天星宮飛昇繼承');
+    if (p.fiveRoots && Object.values(p.fiveRoots).every(Boolean)) reasons.push('服用五行奇物補齊五行靈根');
+    if (p.yuanheWujishan || p.fiveMountains?.includes('yuanci-jishan')) reasons.push('已煉成元磁極山');
     if (!reasons.length) {
       const missText = effRoots?.missingFive?.length ? `（目前尚缺五行：${effRoots.missingFive.join('、')}）` : '';
       return {
@@ -1317,16 +1320,53 @@ const lingjieDaemon = {
       '  注意：元磁神光只屬於你的靈根／機緣，不會被列入或傳給任何靈界門派、師尊、模擬玩家或 NPC。',
     ].join('\n') + '\n';
   },
+  // 元磁神光修煉指引：依目前進度打勾並給下一步。
   yuanciText(p) {
+    const w = this.world;
     const chk = this.canLearnYuanci(p);
-    const learned = (Number(p?.skills?.['yuanci-shenguang']) || 0) > 0;
-    return [
-      '【元磁神光・機緣秘術】',
-      `  狀態：${learned ? '已參悟（元磁神光）' : chk.ok ? '可開啟機緣' : '尚未滿足機緣'}`,
-      `  目前條件：${chk.ok ? chk.reasons.join('；') : chk.reason}`,
-      '  取得方式：五行靈根／持有元磁神山或元磁神光玉簡／本傳天星宮飛昇繼承，三者之一。',
-      `  ${learned ? '已習得；不屬於任何常規門派 arts。' : '輸入 lingjie yuanci 參悟；不會由任何門派師父傳授。'}`,
-    ].join('\n') + '\n';
+    const skill = 'yuanci-shenguang';
+    const lv = Number(p?.skills?.[skill]) || 0;
+    const learned = lv > 0;
+    const FL = w.d.flame;
+    FL?.ensure?.(p);
+    const mark = (ok) => (ok ? '{HIG}✔{NOR}' : '○');
+    const lines = [
+      '{HIC}══════ 元磁神光・修煉指引 ══════{NOR}',
+      `${mark(learned || chk.ok)} ① 機緣（下列任一）：${chk.ok ? `已符合——${chk.reasons.join('；')}` : '尚未符合'}`,
+    ];
+    if (!learned && !chk.ok) {
+      lines.push(
+        `     甲、持有元磁神山：${FL?.sourcesOf?.('renjie/yuanci-shenshan')}`,
+        '     乙、服用五行奇物補齊靈根（consume <名稱>；進度 consume check）：',
+        ...FIVE_ROOTS.map((r) => `        ${mark(p.fiveRoots?.[r.key])} ${r.name}：${r.pillName}——${p.fiveRoots?.[r.key] ? '已服用' : FL?.sourcesOf?.(r.pill, 2)}`),
+        `     丙、出身即五行靈根（真靈根／偽靈根），或雙修隨行道侶補齊五行${chk.missingFive?.length ? `（目前缺 ${chk.missingFive.join('、')}）` : ''}。`,
+      );
+    }
+    const enabled = p?.enabled?.spells === skill;
+    lines.push(
+      `${mark(learned)} ② 參悟：lingjie yuanci learn${learned ? `（已習得，目前 ${lv} 級）` : '（不需師父）'}`,
+      `${mark(enabled)} ③ 激發：enable spells ${skill}`,
+      `${mark(lv >= 80)} ④ 修煉：practice spells <次數>（要在非安全區；基本法術須高於元磁神光，且受經驗上限）`,
+      '⑤ 絕招（戰鬥中 perform <代號>）：',
+    );
+    const def = w.d.skills.defs?.[skill] || {};
+    const shown = w.d.skills.performsOf(p).filter((x) => x.skill === skill);
+    for (const [key, pf] of Object.entries(def.performs || {})) {
+      const mine = shown.find((x) => x.key === key);
+      lines.push(`     ${mark(lv >= (pf.minLevel || 0))} ${pf.name}（${pf.minLevel || 0} 級）：perform ${mine?.displayKey || `spells.${key}`}`);
+    }
+    lines.push('     施展元磁神光可令對手震撼失神並封禁五行 3 回合。', '⑥ 進階（選修）：');
+    const jishan = FIVE_MOUNTAINS.find((m) => m.id === 'yuanci-jishan');
+    lines.push(`     ${mark(p.fiveMountains?.includes('yuanci-jishan'))} 元磁極山（受法術傷害 -30%）：refine fabao 元磁極山`);
+    for (const mat of jishan.materials) lines.push(`        ${FL?.itemLabel?.(mat)}——${FL?.sourcesOf?.(mat, 2)}`);
+    lines.push(`     ${mark(p.yuanheWujishan)} 元合五極山（五座極山＋《玄天煉器術》＋L1550）：refine fabao 看各山材料，再 refine fabao yuanhe-wujishan`);
+    const next = !learned && !chk.ok ? `取得元磁神山：${FL?.sourcesOf?.('renjie/yuanci-shenshan', 1)}`
+      : !learned ? 'lingjie yuanci learn'
+        : !enabled ? `enable spells ${skill}`
+          : lv < 80 ? '到非安全區 practice spells 10，練到 80 級解鎖全部絕招（也可邊打邊用 perform）。'
+            : p.fiveMountains?.includes('yuanci-jishan') ? '元磁一線已修成；可續煉其餘極山。' : '收集材料煉成元磁極山：refine fabao 元磁極山';
+    lines.push(`{HIY}下一步：${next}{NOR}`);
+    return `${lines.join('\n')}\n`;
   },
   nirvanaText(p) {
     const s = this.ensureState(p);

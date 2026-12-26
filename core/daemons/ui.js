@@ -1,6 +1,7 @@
 // UI_D：網頁客戶端面板的結構化資料（背包、武功、任務、商店、區域地圖）。
 // 每次指令後與心跳時比對內容簽章，有變動才推送；格式見 docs/client-protocol.md。
 
+import { FABAO_EFFECTS, effectText } from '../content/fabao-effects.js';
 import { swallow } from '../optional.js';
 import { Item, Npc } from '../entity.js';
 import { DIR_VEC } from '../text.js';
@@ -977,8 +978,8 @@ export default {
     const choices = (F.wheelChoices?.(p) || []).map((c) => {
       const owned = f.fabao.owned.includes(c.id) || !!F.hasTreasureItem?.(p, c);
       const equipped = f.fabao.wheel.includes(c.name);
-      return { id: c.id, name: c.name, desc: c.desc || '', owned, equipped };
-    });
+      return { id: c.id, name: c.name, desc: `${c.desc || ''}｜出手：${effectText(FABAO_EFFECTS[c.id])}`, owned, equipped };
+    }).sort((a, b) => (b.equipped - a.equipped) || (b.owned - a.owned)); // 身上有的排最前面
     const temperMats = (p.inv || [])
       .filter((it) => it && !it.equipped && !it.locked && !it.weapon && !it.armor && !it.fabao && (it.temperValue || /藥散|妖血|天雷晶|淬體|仙元石碎塊/.test(it.name || '')))
       .map((it) => ({
@@ -1009,7 +1010,7 @@ export default {
       used: f.fabao.wheel.length,
       wheelLimit: 6,
       activeLimit: st.activeLimit,
-      auto: !!f.fabao.auto,
+      auto: F.fabaoAuto?.(p) ?? !!f.fabao.auto,
       autoOrder: [...(f.fabao.autoOrder || [])],
       choices,
       temperMats,

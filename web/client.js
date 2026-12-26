@@ -1890,6 +1890,9 @@
         ]),
         arr(fl.owned).length ? h('p', { class: 'note' }, `已收錄：${arr(fl.owned).join('、')}`) : h('p', { class: 'note' }, '尚未收錄異火或靈火。'),
       ]) : null,
+      h('div', { class: 'btns' },
+        h('button', { type: 'button', class: 'mini-btn', onclick: () => send('guide wuzi') }, '五子同心魔指引'),
+        h('button', { type: 'button', class: 'mini-btn', onclick: () => send('guide yuanci') }, '元磁神光指引')),
       h('h3', { class: 'sub-title' }, '可入輪盤法寶'),
       h('ul', { class: 'list' }, choices.map((c) => h('li', { class: 'fabao-card' }, [
         h('div', { class: 'card-row' }, [
@@ -2134,8 +2137,9 @@
         h('p', { class: 'note' }, yc.learned
           ? '已習得《元磁神光》。'
           : yc.hasFiveElements
-            ? '五行靈根齊全，無反噬條件已達成（可前往元磁神山參悟）。'
-            : `尚缺靈根：${arr(yc.missingFive).length ? arr(yc.missingFive).join('、') : '需補齊金木水火土'}（可透過隨行雙修道侶補全）。`),
+            ? '五行靈根齊全，可直接參悟（lingjie yuanci learn）。'
+            : `尚缺靈根：${arr(yc.missingFive).length ? arr(yc.missingFive).join('、') : '需補齊金木水火土'}（雙修道侶、五行奇物或元磁神山皆可開機緣）。`),
+        h('div', { class: 'btns' }, h('button', { type: 'button', class: 'mini-btn', onclick: () => send('guide yuanci') }, '修煉指引')),
       ]),
       h('div', { class: 'fabao-card' }, [
         h('b', null, `傀儡陣型：${fmtForm}`),

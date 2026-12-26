@@ -132,8 +132,8 @@ export default [
   },
   {
     name: 'fabao', aliases: ['法寶', '法宝', '本命法寶', '本命法宝'], free: true,
-    usage: 'fabao [status|temper|equip [1-6] <法寶>|unequip <法寶>|auto on|off|順序|list]',
-    help: '本命法寶青竹蜂雲劍（72 口，溫養 0–5；3 解鎖大庚劍陣、5 解鎖辟邪神雷、對魔修／五子 +40%）與六格法寶輪盤（虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺）。fabao temper 溫養一級；fabao equip [1-6] <法寶> 指定槽位放入／替換（或 fabao equip <法寶> 自動找空槽；不重複同一法寶）；fabao auto on|off 或 fabao auto 虛天鼎,風雷翅／1,2,3；依境界可同時御使：結丹1／元嬰2／化神3。完整玩法：guide fabao。',
+    usage: 'fabao [status|temper|equip [1-6] <法寶>|unequip <法寶>|use <法寶>|auto on|off|順序|list]',
+    help: '本命法寶青竹蜂雲劍（72 口，溫養 0–5；3 解鎖大庚劍陣、5 解鎖辟邪神雷、對魔修／五子 +40%）與六格法寶輪盤（虛天鼎、風雷翅、元磁神山、乾藍冰焰、山河珠、平天尺）。fabao temper 溫養一級；fabao equip [1-6] <法寶> 指定槽位放入／替換（或 fabao equip <法寶> 自動找空槽；不重複同一法寶）；fabao auto on|off 或 fabao auto 虛天鼎,風雷翅／1,2,3；戰鬥中每回合自動出手一件（結丹1／元嬰2／化神3／大乘4 件輪流），fabao auto off 後用 fabao use 手動。完整玩法：guide fabao。',
     fn(me, arg, w) {
       { const __F = w.d.fanren; const __g = __F?.systemGuard?.(me); if (__g) return me.tell(__g); }
       const F = w.d.fanren;
