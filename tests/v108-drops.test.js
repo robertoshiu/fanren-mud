@@ -83,7 +83,7 @@ test('v108 掉裝率提高、首領／精英保底與靈石', async () => {
   const c = await newChar(w, 'vguarantee', '保底測試', '20 20 20 20', '3');
   const p = c.player;
   goto(w, p, 'w-lingjie-mortal/low-spirit-mine');
-  const boss = w.clone('w-lingjie-mortal/lingkuang-shikui');
+  const boss = w.clone('w-lingjie-tianyuan/minghe-beast');
   assert.equal(boss.rank, 'boss');
   assert.ok((boss.drops || []).some((d) => String(d.item).includes('w-lingjie-gear/')), '首領身上有靈界裝備池');
   boss.moveTo(p.room());

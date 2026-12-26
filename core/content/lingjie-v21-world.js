@@ -267,7 +267,7 @@ const MOB_TABLE = {
     ['wood-spirit-butterfly', '青木靈蝶', 72, 'animal'], ['fire-spirit-sparrow', '赤炎靈雀', 150, 'animal'],
     ['earth-spirit-turtle', '厚土靈龜', 260, 'animal'], ['metal-spirit-tiger', '庚金靈虎', 390, 'animal'],
     ['five-element-wood-spirit', '五行木靈', 580, 'animal'], ['spirit-stone-guardian', '靈石母礦守衛', 900, 'elite'],
-    ['lingwei-warrior', '靈衛校場精銳', 1150, 'spar'], ['five-elements-trial-spirit', '五行試煉靈', 1320, 'boss,spar'],
+    ['lingwei-warrior', '靈衛校場精銳', 1150, 'spar'], ['five-elements-trial-spirit', '五行試煉靈', 1320, 'animal,spar,passive'],
     ['xuantian-altar-keeper', '玄天祭壇守衛', 1750, 'boss,spar'],
   ],
   'w-lingjie-wilds': [

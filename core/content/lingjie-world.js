@@ -408,7 +408,7 @@ npcAdd('w-lingjie-mortal', 'mine-guard', {
   drops: [{ item: 'common/lingxi-crystal', chance: 0.15 }, { item: 'common/neili-pill', chance: 0.3 }],
 });
 npcAdd('w-lingjie-mortal', 'lingkuang-shikui', {
-  name: '靈礦石傀', title: '低階靈礦異變石傀', level: 560, gender: 'none', flags: ['boss', 'animal', 'spar'],
+  name: '靈礦石傀', title: '低階靈礦異變石傀', level: 560, gender: 'none', flags: ['animal', 'spar', 'passive'],
   desc: '一具由靈礦石與廢棄陣盤拼成的石傀，胸腔中靈石核脈一明一暗，粗壯石臂上佈滿靈晶尖刺。',
   cat: 'unarmed', weapon: 'common/knuckles',
   abilities: ABILITY_SET('靈礦石傀', 560), drops: [

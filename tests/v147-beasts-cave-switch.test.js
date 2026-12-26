@@ -38,6 +38,11 @@ test('v147 妖獸數量：一般妖獸複數、頂級妖獸單獨一隻（開機
     assert.ok(w.room(key).livings().some((l) => w.beastFloor(l.protoId)), key);
   }
   assert.equal(w.beastFloor('w-lingjie-tianyuan/han-zhixian'), 0, '嚮導不是妖獸目標');
+  // 懸賞要打兩隻的靈礦石傀、五行試煉靈是一般妖獸
+  for (const id of ['w-lingjie-mortal/lingkuang-shikui', 'w-lingjie-lingzu/five-elements-trial-spirit']) {
+    assert.equal(w.isApexBeast(id), false, id);
+    assert.equal(w.beastFloor(id), 3, id);
+  }
   assert.deepEqual(short(), [], '開機');
 
   for (const l of [...w.livings]) if (l.home && (w.beastFloor(l.protoId) || w.isApexBeast(l.protoId))) w.removeLiving(l);

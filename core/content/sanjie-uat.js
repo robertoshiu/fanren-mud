@@ -245,6 +245,7 @@ export function markSanjieAggressive(w) {
         if (!p.level || p.level < 1) continue;
         if (f.includes('guard') || f.includes('boss') || f.includes('main') || f.includes('elite')) continue;
         if (f.includes('nokill') || f.includes('unique') || f.includes('singular') || f.includes('renjie-woman')) continue;
+        if (f.includes('passive')) continue; // 指定不主動攻擊（原首領改為一般妖獸者，不參與分配以免洗掉別人的名額）
         if (w.d.combat?.isProtected?.(p)) continue;
         if (AGG_NAME_SKIP.test(p.name || '')) continue;
         if (!AGG_NAME_OK.test(p.name || '') && !(f.includes('animal') || f.includes('mob'))) continue;

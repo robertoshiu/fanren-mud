@@ -33251,7 +33251,7 @@ npcAdd('w-lingjie-mortal', 'mine-guard', {
   drops: [{ item: 'common/lingxi-crystal', chance: 0.15 }, { item: 'common/neili-pill', chance: 0.3 }],
 });
 npcAdd('w-lingjie-mortal', 'lingkuang-shikui', {
-  name: '靈礦石傀', title: '低階靈礦異變石傀', level: 560, gender: 'none', flags: ['boss', 'animal', 'spar'],
+  name: '靈礦石傀', title: '低階靈礦異變石傀', level: 560, gender: 'none', flags: ['animal', 'spar', 'passive'],
   desc: '一具由靈礦石與廢棄陣盤拼成的石傀，胸腔中靈石核脈一明一暗，粗壯石臂上佈滿靈晶尖刺。',
   cat: 'unarmed', weapon: 'common/knuckles',
   abilities: ABILITY_SET('靈礦石傀', 560), drops: [
@@ -34123,7 +34123,7 @@ const MOB_TABLE = {
     ['wood-spirit-butterfly', '青木靈蝶', 72, 'animal'], ['fire-spirit-sparrow', '赤炎靈雀', 150, 'animal'],
     ['earth-spirit-turtle', '厚土靈龜', 260, 'animal'], ['metal-spirit-tiger', '庚金靈虎', 390, 'animal'],
     ['five-element-wood-spirit', '五行木靈', 580, 'animal'], ['spirit-stone-guardian', '靈石母礦守衛', 900, 'elite'],
-    ['lingwei-warrior', '靈衛校場精銳', 1150, 'spar'], ['five-elements-trial-spirit', '五行試煉靈', 1320, 'boss,spar'],
+    ['lingwei-warrior', '靈衛校場精銳', 1150, 'spar'], ['five-elements-trial-spirit', '五行試煉靈', 1320, 'animal,spar,passive'],
     ['xuantian-altar-keeper', '玄天祭壇守衛', 1750, 'boss,spar'],
   ],
   'w-lingjie-wilds': [
@@ -54608,7 +54608,7 @@ const PURE_LINGJIE_SECT_TARGETS = [
   { target: 'w-lingjie-mortal/corrupted-mine-golem', name: '腐化礦傀', min: 340, max: 660, unit: '具', verb: '摧毀', groups: ['human-outer', 'tianyuan'] },
   { target: 'w-lingjie-mortal/qing-fur-wolf', name: '青毛靈狼', min: 400, max: 700, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
   { target: 'w-lingjie-mortal/striped-spirit-leopard', name: '斑紋靈豹', min: 440, max: 760, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
-  { target: 'w-lingjie-mortal/lingkuang-shikui', name: '靈礦石傀', min: 450, max: 780, count: 1, unit: '具', verb: '清剿', groups: ['human-outer', 'tianyuan'] },
+  { target: 'w-lingjie-mortal/lingkuang-shikui', name: '靈礦石傀', min: 450, max: 780, unit: '具', verb: '清剿', groups: ['human-outer', 'tianyuan'] },
   { target: 'w-lingjie-mortal/iron-back-bear', name: '鐵背妖熊', min: 520, max: 860, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
   { target: 'w-lingjie-mortal/spirit-wolf', name: '靈紋妖狼', min: 500, max: 860, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
   { target: 'w-lingjie-mortal/spirit-boar', name: '靈甲野豬', min: 540, max: 920, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
@@ -54632,7 +54632,7 @@ const PURE_LINGJIE_SECT_TARGETS = [
   { target: 'w-lingjie-lingzu/five-element-wood-spirit', name: '五行木靈', min: 450, max: 900, unit: '具', verb: '平定', groups: ['spirit'] },
   { target: 'w-lingjie-lingzu/spirit-stone-guardian', name: '靈石母礦守衛', min: 760, max: 1200, unit: '具', verb: '校驗', groups: ['spirit'] },
   { target: 'w-lingjie-lingzu/lingwei-warrior', name: '靈衛校場精銳', min: 980, max: 1450, unit: '名', verb: '切磋', groups: ['spirit'] },
-  { target: 'w-lingjie-lingzu/five-elements-trial-spirit', name: '五行試煉靈', min: 1150, max: 1700, count: 1, unit: '尊', verb: '平定', groups: ['spirit'] },
+  { target: 'w-lingjie-lingzu/five-elements-trial-spirit', name: '五行試煉靈', min: 1150, max: 1700, unit: '尊', verb: '平定', groups: ['spirit'] },
   { target: 'w-lingjie-lingzu/xuantian-altar-keeper', name: '玄天祭壇守衛', min: 1550, max: 2026, count: 1, unit: '尊', verb: '討伐', groups: ['spirit'] },
 
   // ── 天淵城（青冥衛／百造山／人族聖島） ──
@@ -66653,6 +66653,7 @@ function markSanjieAggressive(w) {
         if (!p.level || p.level < 1) continue;
         if (f.includes('guard') || f.includes('boss') || f.includes('main') || f.includes('elite')) continue;
         if (f.includes('nokill') || f.includes('unique') || f.includes('singular') || f.includes('renjie-woman')) continue;
+        if (f.includes('passive')) continue; // 指定不主動攻擊（原首領改為一般妖獸者，不參與分配以免洗掉別人的名額）
         if (w.d.combat?.isProtected?.(p)) continue;
         if (AGG_NAME_SKIP.test(p.name || '')) continue;
         if (!AGG_NAME_OK.test(p.name || '') && !(f.includes('animal') || f.includes('mob'))) continue;
