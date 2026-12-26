@@ -164,6 +164,7 @@ export function createWorld(opts = {}) {
   normalizeNpcDialogue(w);
   applySanjieProse(w); applyNpcProse(w);
   applyMoveNames(w);
+  w.fillBeasts();
   // 三界 12 座原著人物／妖獸專屬洞府：掛接於常駐點的上／下方向（需在所有房間與 NPC 原型就緒後）。
   w.d.cave?.installCanonCaves?.();
   return w;

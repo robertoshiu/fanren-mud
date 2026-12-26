@@ -256,9 +256,8 @@ test('UAT-W01～W06 where 空參數／人物／地點／法寶反向索引／跨
   assert.match(strip(await c.cmd('where 至陽上人')), /至陽靜室/);
   assert.match(strip(await c.cmd('where 白老怪')), /大晉鎮國塔/);
   assert.match(strip(await c.cmd('where 南宮婉')), /南宮婉靜居/);
-  // 模擬擊殺金蛟王 → 重生中
-  const jinjiao = [...w.livings].find((l) => l.name === '金蛟王');
-  if (jinjiao) w.livings.delete(jinjiao);
+  // 模擬把金蛟王全部擊殺（妖獸每處不只一隻）→ 重生中
+  for (const l of [...w.livings]) if (l.name === '金蛟王') w.livings.delete(l);
   const deadBoss = strip(await c.cmd('where 金蛟王'));
   assert.match(deadBoss, /金蛟王秘窟/);
   assert.match(deadBoss, /重生中/);

@@ -344,7 +344,7 @@ export class World {
     for (const room of this.rooms.values()) {
       for (const s of room.spawns || []) {
         if (!s.practice || !this.protos.has(s.id)) continue;
-        for (let n = count.get(`${s.id}|${room.id}`) || 0; n < s.max; n++) {
+        for (let n = count.get(`${s.id}|${room.id}`) || 0, max = Math.max(s.max, this.beastFloor(s.id)); n < max; n++) {
           const npc = this.clone(s.id);
           npc.home = room.id;
           npc.moveTo(room);
@@ -398,6 +398,39 @@ export class World {
     return monster ? 1 : 0;
   }
 
+  // 三界妖獸保底：任務、懸賞與事件要打的妖獸每個生成點一定有複數隻。
+  // 不主動攻擊的小怪 3 隻；主動攻擊、菁英、首領 2 隻。人物、師長、商人、嚮導不在此列。
+  beastFloor(protoId) {
+    const p = this.protos.get(protoId);
+    if (!p || p.kind !== 'npc' || !/^w-(renjie|lingjie|xianjie|fanren)-/.test(String(protoId))) return 0;
+    const f = p.flags || [];
+    if (!(['animal', 'beast', 'machine'].some((x) => f.includes(x)) || p.gender === 'none' || p.monster)) return 0;
+    if (p.master || p.shop || ['guide', 'sect-master', 'leader', 'shopkeeper'].some((x) => f.includes(x))) return 0;
+    if (this.d.combat.isProtected(p)) return 0;
+    return ['aggressive', 'elite', 'boss'].some((x) => f.includes(x)) ? 2 : 3;
+  }
+
+  // 一個生成點應有的 NPC 數量。
+  spawnMax(s, zone) {
+    return Math.max((Number(s.max) || 1) + this.extraSpawn(s.id, zone), this.beastFloor(s.id));
+  }
+
+  // 開機掛載完所有內容後補齊妖獸（掛載途中才補上旗標的原型，第一次生成時可能還不算妖獸）。只補不刪。
+  fillBeasts() {
+    const count = new Map();
+    for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
+    for (const room of this.rooms.values()) {
+      for (const s of room.spawns || []) {
+        if (!this.beastFloor(s.id)) continue;
+        for (let n = count.get(`${s.id}|${room.id}`) || 0, max = this.spawnMax(s, this.zones.get(room.zone)); n < max; n++) {
+          const npc = this.clone(s.id);
+          npc.home = room.id;
+          npc.moveTo(room);
+        }
+      }
+    }
+  }
+
   // v135 唯一性駐地停刷鎖定：若某掌門 protoId 已被在線玩家部署為身外化身，跳過原駐地重生。
   isAvatarDeployed(protoId) {
     if (!protoId) return false;
@@ -444,7 +477,7 @@ export class World {
             if (l.protoId !== s.id || !l.env || l.puppetOwner || l.isCompanion) continue;
             if (isUniqueMaster || l.home === room.id) n++;
           }
-          const max = isUniqueMaster ? 1 : (s.max + this.extraSpawn(s.id, zone));
+          const max = isUniqueMaster ? 1 : this.spawnMax(s, zone);
           for (; n < max; n++) {
             const npc = this.clone(s.id);
             npc.home = room.id;

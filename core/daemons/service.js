@@ -882,7 +882,7 @@ export default {
     const cur = C.currentCave(p);
     if (cur) {
       const vault = cur.storehouse?.items?.length || cur.storehouse?.gold;
-      return [{ label: '打坐', cmd: 'dazuo auto' }, vault ? { label: '領取倉庫', cmd: 'cave claim' } : null, { label: '出洞', cmd: 'cave leave' }].filter(Boolean);
+      return [{ label: '打坐', cmd: 'dazuo auto' }, vault ? { label: '領取倉庫', cmd: `cave claim ${cur.id}` } : null, { label: '出洞', cmd: 'cave leave' }].filter(Boolean);
     }
     if ((room.canonInner || room.ruinInner) && !living.some((l) => l.canonCaveHost || l.canonGuard || l.ruinGuard)) return [{ label: '開啟藏寶陣', cmd: 'cave loot' }];
     const atCave = data.list.find((x) => x.anchorRoomId === room.id);
