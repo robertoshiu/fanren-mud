@@ -465,19 +465,16 @@ export default {
     if (!s) return null;
     const idx = Number(s);
     if (Number.isInteger(idx) && idx >= 1 && idx <= data.list.length) return data.list[idx - 1];
-    return data.list.find((c) => c.id === s || c.name === s || c.name.includes(s)) || null;
+    // 完全相符優先：否則「青洞」會被排在前面的「青洞二號」攔走。
+    return data.list.find((c) => c.id === s) || data.list.find((c) => c.name === s) || data.list.find((c) => c.name.includes(s)) || null;
   },
 
+  // 未指定時一律回傳「目前選中」的洞府：走進自家洞府會自動選中那一座，之後仍可用 cave select 切到別座管理。
   resolveCave(p, selector = null) {
     const data = this.ensureData(p);
     if (!data?.list?.length) return null;
     if (selector !== null && selector !== undefined && String(selector).trim() !== '') {
       return this.findCaveMatch(p, selector);
-    }
-    const curRoom = p.room?.();
-    if (curRoom && curRoom.caveOwner === p.id && curRoom.caveId) {
-      const inside = data.list.find((c) => c.id === curRoom.caveId);
-      if (inside) return inside;
     }
     return data.list.find((c) => c.id === data.activeId) || data.list[0] || null;
   },
@@ -810,7 +807,7 @@ export default {
     if (!def) return { ok: false, msg: `洞府內沒有「${roomKey}」這間房（【${c.name}】可用：${this.roomDefs(c.tier).map((d) => `${d.name}(${d.key})`).join('、')}）。` };
     if (p.isFighting?.()) return { ok: false, msg: '戰鬥中無法催動洞府玉簡歸洞。' };
     if (p.ghost) return { ok: false, msg: '魂魄之身無法催動洞府玉簡。' };
-    const inside = this.inOwnCave(p);
+    const inside = this.currentCave(p)?.id === c.id; // 換到另一座洞府算玉簡遁行，不是在洞內走路
     if (!this.buildPlayerCaveRooms(p, c)) return { ok: false, msg: '洞府靈脈連線異常（原野外格已不存在），請到新的野外格 cave relocate。' };
     data.activeId = c.id;
     const room = w.room(this.roomId(p.id, def.key, c.id));
@@ -1087,6 +1084,8 @@ export default {
   tryEnterCave(me, fromRoom, target) {
     const w = this.world;
     if (!target || !target.caveEntrance || !me?.isPlayer) return true;
+    // 從外面走進自家洞府：選中這一座（在洞內走動不覆蓋玩家手動切換的選擇）。
+    if (target.caveOwner === me.id && fromRoom?.caveId !== target.caveId) this.ensureData(me).activeId = target.caveId;
     if ((me.wiz || 0) >= 2) return true;
     if (target.caveOwner && this.isWelcome(me, target.caveOwner, target.caveId)) {
       if (me.id !== target.caveOwner) me.tell('{HIC}洞府玉牌微亮，護洞禁制與大陣為你分開一條通道。{NOR}\n');
@@ -1505,7 +1504,7 @@ export default {
       for (const r of z.rooms || []) {
         for (const sp of r.spawns || []) {
           if (sp.id !== protoId) continue;
-          total += (Number(sp.max) || 1) + (Number(w.extraSpawn?.(protoId, z)) || 0);
+          total += w.spawnMax(sp, z);
         }
       }
     }
@@ -1534,6 +1533,10 @@ export default {
     host.canonCaveHost = st.def.id;
     host.moveTo(inner);
     return host;
+  },
+
+  isCanonOwner(protoId) {
+    return CANON_CAVES.some((c) => c.ownerProto === protoId);
   },
 
   isCanonInCave(protoId) {
@@ -1607,11 +1610,12 @@ export default {
     const def = c ? this.calcDefense(p, c) : null;
     const here = p.room?.();
     const lv = levelOf(w, p);
-    const inCave = this.inOwnCave(p);
+    const standing = this.currentCave(p);
+    const inCave = !!standing && standing.id === c?.id; // 身在「面板正在看的這一座」
     const hereRealm = realmOfRoom(here);
     const hereZoneName = w.zones?.get?.(here?.zone)?.name || '';
     const realmCanOpen = (byRealm[hereRealm] || 0) < MAX_CAVES_PER_REALM;
-    const site = !inCave && here ? this.canEstablishHere(p, here) : null;
+    const site = !standing && here ? this.canEstablishHere(p, here) : null;
     const ps = p.partner || {};
     const plan = here ? this.openPlan(p, here) : null;
     const next = c && c.tier < 3 ? CAVE_TIERS[c.tier + 1] : null;
@@ -1619,7 +1623,7 @@ export default {
     const living = new Map();
     if (c) for (const l of w.livings) if (l.caveGuardOwner === p.id && (!l.caveId || l.caveId === c.id) && l.env) living.set(l.caveGuardId, l);
     const roomView = (d) => ({ key: d.key, name: d.name, desc: d.desc, x: ROOM_POS[d.key][0], y: ROOM_POS[d.key][1] });
-    const canOpenHere = !inCave && !!site?.ok && realmCanOpen;
+    const canOpenHere = !standing && !!site?.ok && realmCanOpen;
     const siteReason = !realmCanOpen ? `你在【${hereRealm}】已達 ${MAX_CAVES_PER_REALM} 座洞府上限` : (site && !site.ok ? site.reason : '');
     const anchorZoneName = c?.zoneName || w.zones?.get?.(anchor?.zone)?.name || '';
     return {
@@ -1631,7 +1635,7 @@ export default {
       nearSite: !established && !site?.ok && lv >= CAVE_OPEN_LEVEL ? this.nearestSite(p) : null,
       relocate: c ? {
         ok: moved, cost: this.relocatePlan(p, here, c).cost,
-        reason: moved ? '' : inCave ? '先出洞，走到新的野外格再遷洞' : here?.id === c.anchorRoomId ? '洞府就開在此地' : (!realmCanOpen && hereRealm !== c.realm ? `目標界域【${hereRealm}】已滿 ${MAX_CAVES_PER_REALM} 座洞府` : site?.reason || ''),
+        reason: moved ? '' : standing ? '先出洞，走到新的野外格再遷洞' : here?.id === c.anchorRoomId ? '洞府就開在此地' : (!realmCanOpen && hereRealm !== c.realm ? `目標界域【${hereRealm}】已滿 ${MAX_CAVES_PER_REALM} 座洞府` : site?.reason || ''),
       } : null,
       activeId: c?.id || null,
       caves: data.list.map((x, idx) => {
@@ -1643,7 +1647,7 @@ export default {
           tier: x.tier, tierName: ti.name, roomCount: ti.roomCount,
           anchorId: x.anchorRoomId, anchorName: anc?.name || x.anchorRoomId || '',
           attachDir: x.attachDir, attachDirName: DIR_NAMES[x.attachDir] || x.attachDir || '',
-          active: x.id === c?.id, guardCount: (x.guards || []).length,
+          active: x.id === c?.id, here: x.id === standing?.id, guardCount: (x.guards || []).length,
           vaultItems: (x.storehouse?.items || []).length, vaultGold: x.storehouse?.gold || 0,
         };
       }),
@@ -1651,7 +1655,7 @@ export default {
       tier: c?.tier || 0, tierName: c ? info.name : '', roomCount: c ? info.roomCount : 0,
       nextTier: next ? { name: next.name, minLevel: next.minLevel, cost: next.cost, roomCount: next.roomCount, auraBonus: next.auraBonus, tribulationReduce: next.tribulationReduce, rooms: next.extraRooms.map(roomView) } : null,
       anchorId: c?.anchorRoomId || null, anchorName: anchor?.name || '', attachDir: c?.attachDir || null, attachDirName: DIR_NAMES[c?.attachDir] || c?.attachDir || '',
-      inCave, hereKey: inCave ? here.caveKey : null,
+      inCave, inAnyCave: !!standing, standingName: standing?.name || '', hereKey: inCave ? here.caveKey : null,
       detectLevel: def?.detectLevel || 0, wardLevel: c?.wardLevel || 1, arrayLevel: c?.arrayLevel || 1, wardPower: def?.wardPower || 0, arrayPower: def?.arrayPower || 0,
       fortifyCost: { ward: 1500 * (c?.wardLevel || 1), array: 1500 * (c?.arrayLevel || 1) },
       auraBonus: c ? info.auraBonus : 0, tribulationReduce: c ? info.tribulationReduce : 0,

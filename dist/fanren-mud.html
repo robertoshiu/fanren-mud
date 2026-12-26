@@ -2717,6 +2717,7 @@ function createWorld(opts = {}) {
   normalizeNpcDialogue(w);
   applySanjieProse(w); applyNpcProse(w);
   applyMoveNames(w);
+  w.fillBeasts();
   // 三界 12 座原著人物／妖獸專屬洞府：掛接於常駐點的上／下方向（需在所有房間與 NPC 原型就緒後）。
   w.d.cave?.installCanonCaves?.();
   return w;
@@ -3147,8 +3148,8 @@ class World {
     for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
     for (const room of this.rooms.values()) {
       for (const s of room.spawns || []) {
-        if (!s.practice || !this.protos.has(s.id)) continue;
-        for (let n = count.get(`${s.id}|${room.id}`) || 0; n < s.max; n++) {
+        if (!s.practice || !this.protos.has(s.id) || this.isApexBeast(s.id)) continue;
+        for (let n = count.get(`${s.id}|${room.id}`) || 0, max = Math.max(s.max, this.beastFloor(s.id)); n < max; n++) {
           const npc = this.clone(s.id);
           npc.home = room.id;
           npc.moveTo(room);
@@ -3202,6 +3203,78 @@ class World {
     return monster ? 1 : 0;
   }
 
+  // 三界的妖獸（含傀儡等非人之物）；人物、師長、商人、嚮導不算。
+  isWildBeast(protoId) {
+    const p = this.protos.get(protoId);
+    if (!p || p.kind !== 'npc' || !/^w-(renjie|lingjie|xianjie|fanren)-/.test(String(protoId))) return false;
+    const f = p.flags || [];
+    if (!(['animal', 'beast', 'machine'].some((x) => f.includes(x)) || p.gender === 'none' || p.monster)) return false;
+    if (p.master || p.shop || ['guide', 'sect-master', 'leader', 'shopkeeper'].some((x) => f.includes(x))) return false;
+    return !this.d.combat.isProtected(p);
+  }
+
+  // 頂級妖獸（首領）：和劇情人物一樣，全世界只有一隻。
+  isApexBeast(protoId) {
+    return this.isWildBeast(protoId) && (this.protos.get(protoId).flags || []).includes('boss');
+  }
+
+  // 一般妖獸保底：任務、懸賞與事件要打的每個生成點一定有複數隻。
+  // 不主動攻擊的 3 隻；主動攻擊、菁英 2 隻。首領與有專屬洞府的妖獸不加量。
+  beastFloor(protoId) {
+    if (!this.isWildBeast(protoId) || this.isApexBeast(protoId) || this.d.cave?.isCanonOwner?.(protoId)) return 0;
+    const f = this.protos.get(protoId).flags || [];
+    return ['aggressive', 'elite'].some((x) => f.includes(x)) ? 2 : 3;
+  }
+
+  // 一個生成點應有的 NPC 數量。
+  spawnMax(s, zone) {
+    return Math.max((Number(s.max) || 1) + this.extraSpawn(s.id, zone), this.beastFloor(s.id));
+  }
+
+  // 頂級妖獸撤走分身後空下來的房間，改放同區一般妖獸：優先不主動攻擊、等級不高於首領且最接近者。
+  standInBeast(room, apexId) {
+    const top = this.protos.get(apexId).level || 0;
+    const rank = (id) => {
+      const p = this.protos.get(id);
+      return [(p.flags || []).includes('aggressive') ? 1 : 0, (p.level || 0) > top ? 1 : 0, Math.abs((p.level || 0) - top)];
+    };
+    const pool = [...this.rooms.values()].filter((r) => r.zone === room.zone).flatMap((r) => (r.spawns || []).map((s) => s.id)).filter((id) => this.beastFloor(id));
+    return pool.sort((a, b) => rank(a).reduce((d, v, i) => d || v - rank(b)[i], 0))[0] || null;
+  }
+
+  // 開機掛載完所有內容後校正妖獸（掛載途中才補上旗標的原型，第一次生成時可能還認不出來）：
+  // 一般妖獸補足數量；頂級妖獸收成一隻，留在任務導航指向的巢穴。
+  fillBeasts() {
+    const apex = new Set([...this.rooms.values()].flatMap((r) => (r.spawns || []).map((s) => s.id)).filter((id) => this.isApexBeast(id)));
+    for (const id of apex) {
+      const home = this.room(this.d.nav.spawnRoomOf(id));
+      for (const room of this.rooms.values()) {
+        if (room === home || !(room.spawns || []).some((s) => s.id === id)) continue;
+        room.spawns = room.spawns.filter((s) => s.id !== id);
+        if (room.spawns.some((s) => s.kind === 'npc')) continue;
+        const standIn = this.standInBeast(room, id);
+        if (standIn) room.spawns.push({ id: standIn, kind: 'npc', max: 1 });
+      }
+      const all = [...this.livings].filter((l) => l.protoId === id && l.env && !l.puppetOwner && !l.isCompanion);
+      const keep = all.find((l) => l.env === home) || this.clone(id);
+      for (const l of all) if (l !== keep) this.removeLiving(l);
+      keep.home = home.id;
+      if (keep.env !== home) keep.moveTo(home);
+    }
+    const count = new Map();
+    for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
+    for (const room of this.rooms.values()) {
+      for (const s of room.spawns || []) {
+        if (!this.beastFloor(s.id)) continue;
+        for (let n = count.get(`${s.id}|${room.id}`) || 0, max = this.spawnMax(s, this.zones.get(room.zone)); n < max; n++) {
+          const npc = this.clone(s.id);
+          npc.home = room.id;
+          npc.moveTo(room);
+        }
+      }
+    }
+  }
+
   // v135 唯一性駐地停刷鎖定：若某掌門 protoId 已被在線玩家部署為身外化身，跳過原駐地重生。
   isAvatarDeployed(protoId) {
     if (!protoId) return false;
@@ -3243,12 +3316,14 @@ class World {
           if (this.d?.cave?.isCanonInCave?.(s.id)) continue; // 原著人物正坐鎮專屬洞府：常駐點不重生
           const pr = this.protos.get(s.id);
           const isUniqueMaster = Boolean((pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader')) && !(pr?.flags || []).includes('guide') && !(pr?.flags || []).includes('animal'));
+          const isApex = this.isApexBeast(s.id);
+          const isUnique = isUniqueMaster || isApex;
           let n = 0;
           for (const l of this.livings) {
             if (l.protoId !== s.id || !l.env || l.puppetOwner || l.isCompanion) continue;
-            if (isUniqueMaster || l.home === room.id) n++;
+            if (isUnique || l.home === room.id) n++;
           }
-          const max = isUniqueMaster ? 1 : (s.max + this.extraSpawn(s.id, zone));
+          const max = isUnique ? 1 : this.spawnMax(s, zone);
           for (; n < max; n++) {
             const npc = this.clone(s.id);
             npc.home = room.id;
@@ -33176,7 +33251,7 @@ npcAdd('w-lingjie-mortal', 'mine-guard', {
   drops: [{ item: 'common/lingxi-crystal', chance: 0.15 }, { item: 'common/neili-pill', chance: 0.3 }],
 });
 npcAdd('w-lingjie-mortal', 'lingkuang-shikui', {
-  name: '靈礦石傀', title: '低階靈礦異變石傀', level: 560, gender: 'none', flags: ['boss', 'animal', 'spar'],
+  name: '靈礦石傀', title: '低階靈礦異變石傀', level: 560, gender: 'none', flags: ['animal', 'spar', 'passive'],
   desc: '一具由靈礦石與廢棄陣盤拼成的石傀，胸腔中靈石核脈一明一暗，粗壯石臂上佈滿靈晶尖刺。',
   cat: 'unarmed', weapon: 'common/knuckles',
   abilities: ABILITY_SET('靈礦石傀', 560), drops: [
@@ -34048,7 +34123,7 @@ const MOB_TABLE = {
     ['wood-spirit-butterfly', '青木靈蝶', 72, 'animal'], ['fire-spirit-sparrow', '赤炎靈雀', 150, 'animal'],
     ['earth-spirit-turtle', '厚土靈龜', 260, 'animal'], ['metal-spirit-tiger', '庚金靈虎', 390, 'animal'],
     ['five-element-wood-spirit', '五行木靈', 580, 'animal'], ['spirit-stone-guardian', '靈石母礦守衛', 900, 'elite'],
-    ['lingwei-warrior', '靈衛校場精銳', 1150, 'spar'], ['five-elements-trial-spirit', '五行試煉靈', 1320, 'boss,spar'],
+    ['lingwei-warrior', '靈衛校場精銳', 1150, 'spar'], ['five-elements-trial-spirit', '五行試煉靈', 1320, 'animal,spar,passive'],
     ['xuantian-altar-keeper', '玄天祭壇守衛', 1750, 'boss,spar'],
   ],
   'w-lingjie-wilds': [
@@ -54533,7 +54608,7 @@ const PURE_LINGJIE_SECT_TARGETS = [
   { target: 'w-lingjie-mortal/corrupted-mine-golem', name: '腐化礦傀', min: 340, max: 660, unit: '具', verb: '摧毀', groups: ['human-outer', 'tianyuan'] },
   { target: 'w-lingjie-mortal/qing-fur-wolf', name: '青毛靈狼', min: 400, max: 700, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
   { target: 'w-lingjie-mortal/striped-spirit-leopard', name: '斑紋靈豹', min: 440, max: 760, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
-  { target: 'w-lingjie-mortal/lingkuang-shikui', name: '靈礦石傀', min: 450, max: 780, count: 1, unit: '具', verb: '清剿', groups: ['human-outer', 'tianyuan'] },
+  { target: 'w-lingjie-mortal/lingkuang-shikui', name: '靈礦石傀', min: 450, max: 780, unit: '具', verb: '清剿', groups: ['human-outer', 'tianyuan'] },
   { target: 'w-lingjie-mortal/iron-back-bear', name: '鐵背妖熊', min: 520, max: 860, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
   { target: 'w-lingjie-mortal/spirit-wolf', name: '靈紋妖狼', min: 500, max: 860, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
   { target: 'w-lingjie-mortal/spirit-boar', name: '靈甲野豬', min: 540, max: 920, unit: '頭', verb: '獵殺', groups: ['human-outer', 'demon'] },
@@ -54557,7 +54632,7 @@ const PURE_LINGJIE_SECT_TARGETS = [
   { target: 'w-lingjie-lingzu/five-element-wood-spirit', name: '五行木靈', min: 450, max: 900, unit: '具', verb: '平定', groups: ['spirit'] },
   { target: 'w-lingjie-lingzu/spirit-stone-guardian', name: '靈石母礦守衛', min: 760, max: 1200, unit: '具', verb: '校驗', groups: ['spirit'] },
   { target: 'w-lingjie-lingzu/lingwei-warrior', name: '靈衛校場精銳', min: 980, max: 1450, unit: '名', verb: '切磋', groups: ['spirit'] },
-  { target: 'w-lingjie-lingzu/five-elements-trial-spirit', name: '五行試煉靈', min: 1150, max: 1700, count: 1, unit: '尊', verb: '平定', groups: ['spirit'] },
+  { target: 'w-lingjie-lingzu/five-elements-trial-spirit', name: '五行試煉靈', min: 1150, max: 1700, unit: '尊', verb: '平定', groups: ['spirit'] },
   { target: 'w-lingjie-lingzu/xuantian-altar-keeper', name: '玄天祭壇守衛', min: 1550, max: 2026, count: 1, unit: '尊', verb: '討伐', groups: ['spirit'] },
 
   // ── 天淵城（青冥衛／百造山／人族聖島） ──
@@ -55979,7 +56054,7 @@ __exports.default = {
     // pool 空時取 min<=power 中 min 最大者（不再固定退回 village/wild-boar）。
     const pick = pool.length ? w.rng.pick(pool) : (all.filter((t) => t.min <= rank).sort((a, b) => b.min - a.min)[0] || all[0]);
     if (!pick) return npc.say('最近天下太平，沒什麼事要你辦。');
-    const count = pick.count ?? (2 + w.rng.int(3));
+    const count = pick.count ?? (w.isApexBeast(pick.target) ? 1 : 2 + w.rng.int(3)); // 頂級妖獸只有一隻
     const created = this.setSectQuest(p, { target: pick.target, name: pick.name, count, n: 0, family, giver: npc.protoId, ...(pick.unit ? { unit: pick.unit } : {}), ...(pick.verb ? { verb: pick.verb } : {}) });
     npc.say(`${FAMILIES[family].name}有一件師門任務委託：${pick.name}${pick.verb ? '近來在江湖上橫行' : '為害鄉里'}。你去${pick.verb || '除掉'} ${count} ${pick.unit || '隻'}${pick.name}，回來向我覆命。`);
     p.tell(w.d.require.text(w.d.require.sectHints(p, created)));
@@ -59812,19 +59887,16 @@ __exports.default = {
     if (!s) return null;
     const idx = Number(s);
     if (Number.isInteger(idx) && idx >= 1 && idx <= data.list.length) return data.list[idx - 1];
-    return data.list.find((c) => c.id === s || c.name === s || c.name.includes(s)) || null;
+    // 完全相符優先：否則「青洞」會被排在前面的「青洞二號」攔走。
+    return data.list.find((c) => c.id === s) || data.list.find((c) => c.name === s) || data.list.find((c) => c.name.includes(s)) || null;
   },
 
+  // 未指定時一律回傳「目前選中」的洞府：走進自家洞府會自動選中那一座，之後仍可用 cave select 切到別座管理。
   resolveCave(p, selector = null) {
     const data = this.ensureData(p);
     if (!data?.list?.length) return null;
     if (selector !== null && selector !== undefined && String(selector).trim() !== '') {
       return this.findCaveMatch(p, selector);
-    }
-    const curRoom = p.room?.();
-    if (curRoom && curRoom.caveOwner === p.id && curRoom.caveId) {
-      const inside = data.list.find((c) => c.id === curRoom.caveId);
-      if (inside) return inside;
     }
     return data.list.find((c) => c.id === data.activeId) || data.list[0] || null;
   },
@@ -60157,7 +60229,7 @@ __exports.default = {
     if (!def) return { ok: false, msg: `洞府內沒有「${roomKey}」這間房（【${c.name}】可用：${this.roomDefs(c.tier).map((d) => `${d.name}(${d.key})`).join('、')}）。` };
     if (p.isFighting?.()) return { ok: false, msg: '戰鬥中無法催動洞府玉簡歸洞。' };
     if (p.ghost) return { ok: false, msg: '魂魄之身無法催動洞府玉簡。' };
-    const inside = this.inOwnCave(p);
+    const inside = this.currentCave(p)?.id === c.id; // 換到另一座洞府算玉簡遁行，不是在洞內走路
     if (!this.buildPlayerCaveRooms(p, c)) return { ok: false, msg: '洞府靈脈連線異常（原野外格已不存在），請到新的野外格 cave relocate。' };
     data.activeId = c.id;
     const room = w.room(this.roomId(p.id, def.key, c.id));
@@ -60434,6 +60506,8 @@ __exports.default = {
   tryEnterCave(me, fromRoom, target) {
     const w = this.world;
     if (!target || !target.caveEntrance || !me?.isPlayer) return true;
+    // 從外面走進自家洞府：選中這一座（在洞內走動不覆蓋玩家手動切換的選擇）。
+    if (target.caveOwner === me.id && fromRoom?.caveId !== target.caveId) this.ensureData(me).activeId = target.caveId;
     if ((me.wiz || 0) >= 2) return true;
     if (target.caveOwner && this.isWelcome(me, target.caveOwner, target.caveId)) {
       if (me.id !== target.caveOwner) me.tell('{HIC}洞府玉牌微亮，護洞禁制與大陣為你分開一條通道。{NOR}\n');
@@ -60852,7 +60926,7 @@ __exports.default = {
       for (const r of z.rooms || []) {
         for (const sp of r.spawns || []) {
           if (sp.id !== protoId) continue;
-          total += (Number(sp.max) || 1) + (Number(w.extraSpawn?.(protoId, z)) || 0);
+          total += w.spawnMax(sp, z);
         }
       }
     }
@@ -60881,6 +60955,10 @@ __exports.default = {
     host.canonCaveHost = st.def.id;
     host.moveTo(inner);
     return host;
+  },
+
+  isCanonOwner(protoId) {
+    return CANON_CAVES.some((c) => c.ownerProto === protoId);
   },
 
   isCanonInCave(protoId) {
@@ -60954,11 +61032,12 @@ __exports.default = {
     const def = c ? this.calcDefense(p, c) : null;
     const here = p.room?.();
     const lv = levelOf(w, p);
-    const inCave = this.inOwnCave(p);
+    const standing = this.currentCave(p);
+    const inCave = !!standing && standing.id === c?.id; // 身在「面板正在看的這一座」
     const hereRealm = realmOfRoom(here);
     const hereZoneName = w.zones?.get?.(here?.zone)?.name || '';
     const realmCanOpen = (byRealm[hereRealm] || 0) < MAX_CAVES_PER_REALM;
-    const site = !inCave && here ? this.canEstablishHere(p, here) : null;
+    const site = !standing && here ? this.canEstablishHere(p, here) : null;
     const ps = p.partner || {};
     const plan = here ? this.openPlan(p, here) : null;
     const next = c && c.tier < 3 ? CAVE_TIERS[c.tier + 1] : null;
@@ -60966,7 +61045,7 @@ __exports.default = {
     const living = new Map();
     if (c) for (const l of w.livings) if (l.caveGuardOwner === p.id && (!l.caveId || l.caveId === c.id) && l.env) living.set(l.caveGuardId, l);
     const roomView = (d) => ({ key: d.key, name: d.name, desc: d.desc, x: ROOM_POS[d.key][0], y: ROOM_POS[d.key][1] });
-    const canOpenHere = !inCave && !!site?.ok && realmCanOpen;
+    const canOpenHere = !standing && !!site?.ok && realmCanOpen;
     const siteReason = !realmCanOpen ? `你在【${hereRealm}】已達 ${MAX_CAVES_PER_REALM} 座洞府上限` : (site && !site.ok ? site.reason : '');
     const anchorZoneName = c?.zoneName || w.zones?.get?.(anchor?.zone)?.name || '';
     return {
@@ -60978,7 +61057,7 @@ __exports.default = {
       nearSite: !established && !site?.ok && lv >= CAVE_OPEN_LEVEL ? this.nearestSite(p) : null,
       relocate: c ? {
         ok: moved, cost: this.relocatePlan(p, here, c).cost,
-        reason: moved ? '' : inCave ? '先出洞，走到新的野外格再遷洞' : here?.id === c.anchorRoomId ? '洞府就開在此地' : (!realmCanOpen && hereRealm !== c.realm ? `目標界域【${hereRealm}】已滿 ${MAX_CAVES_PER_REALM} 座洞府` : site?.reason || ''),
+        reason: moved ? '' : standing ? '先出洞，走到新的野外格再遷洞' : here?.id === c.anchorRoomId ? '洞府就開在此地' : (!realmCanOpen && hereRealm !== c.realm ? `目標界域【${hereRealm}】已滿 ${MAX_CAVES_PER_REALM} 座洞府` : site?.reason || ''),
       } : null,
       activeId: c?.id || null,
       caves: data.list.map((x, idx) => {
@@ -60990,7 +61069,7 @@ __exports.default = {
           tier: x.tier, tierName: ti.name, roomCount: ti.roomCount,
           anchorId: x.anchorRoomId, anchorName: anc?.name || x.anchorRoomId || '',
           attachDir: x.attachDir, attachDirName: DIR_NAMES[x.attachDir] || x.attachDir || '',
-          active: x.id === c?.id, guardCount: (x.guards || []).length,
+          active: x.id === c?.id, here: x.id === standing?.id, guardCount: (x.guards || []).length,
           vaultItems: (x.storehouse?.items || []).length, vaultGold: x.storehouse?.gold || 0,
         };
       }),
@@ -60998,7 +61077,7 @@ __exports.default = {
       tier: c?.tier || 0, tierName: c ? info.name : '', roomCount: c ? info.roomCount : 0,
       nextTier: next ? { name: next.name, minLevel: next.minLevel, cost: next.cost, roomCount: next.roomCount, auraBonus: next.auraBonus, tribulationReduce: next.tribulationReduce, rooms: next.extraRooms.map(roomView) } : null,
       anchorId: c?.anchorRoomId || null, anchorName: anchor?.name || '', attachDir: c?.attachDir || null, attachDirName: DIR_NAMES[c?.attachDir] || c?.attachDir || '',
-      inCave, hereKey: inCave ? here.caveKey : null,
+      inCave, inAnyCave: !!standing, standingName: standing?.name || '', hereKey: inCave ? here.caveKey : null,
       detectLevel: def?.detectLevel || 0, wardLevel: c?.wardLevel || 1, arrayLevel: c?.arrayLevel || 1, wardPower: def?.wardPower || 0, arrayPower: def?.arrayPower || 0,
       fortifyCost: { ward: 1500 * (c?.wardLevel || 1), array: 1500 * (c?.arrayLevel || 1) },
       auraBonus: c ? info.auraBonus : 0, tribulationReduce: c ? info.tribulationReduce : 0,
@@ -66174,7 +66253,7 @@ __exports.default = {
     const cur = C.currentCave(p);
     if (cur) {
       const vault = cur.storehouse?.items?.length || cur.storehouse?.gold;
-      return [{ label: '打坐', cmd: 'dazuo auto' }, vault ? { label: '領取倉庫', cmd: 'cave claim' } : null, { label: '出洞', cmd: 'cave leave' }].filter(Boolean);
+      return [{ label: '打坐', cmd: 'dazuo auto' }, vault ? { label: '領取倉庫', cmd: `cave claim ${cur.id}` } : null, { label: '出洞', cmd: 'cave leave' }].filter(Boolean);
     }
     if ((room.canonInner || room.ruinInner) && !living.some((l) => l.canonCaveHost || l.canonGuard || l.ruinGuard)) return [{ label: '開啟藏寶陣', cmd: 'cave loot' }];
     const atCave = data.list.find((x) => x.anchorRoomId === room.id);
@@ -66574,6 +66653,7 @@ function markSanjieAggressive(w) {
         if (!p.level || p.level < 1) continue;
         if (f.includes('guard') || f.includes('boss') || f.includes('main') || f.includes('elite')) continue;
         if (f.includes('nokill') || f.includes('unique') || f.includes('singular') || f.includes('renjie-woman')) continue;
+        if (f.includes('passive')) continue; // 指定不主動攻擊（原首領改為一般妖獸者，不參與分配以免洗掉別人的名額）
         if (w.d.combat?.isProtected?.(p)) continue;
         if (AGG_NAME_SKIP.test(p.name || '')) continue;
         if (!AGG_NAME_OK.test(p.name || '') && !(f.includes('animal') || f.includes('mob'))) continue;
@@ -93085,8 +93165,8 @@ __require("web/local-fanren.js");
         type: 'button',
         class: `mini-btn${c.active ? ' on' : ''}`,
         'data-fk': `cave-sel:${c.id}`,
-        onclick: () => { if (!c.active) act(`cave select ${c.id}`); },
-      }, `${c.index}. [${c.realm}・${c.zoneName}] ${c.name}`))));
+        onclick: () => { if (!c.active) { pick = null; renameDraft = ''; act(`cave select ${c.id}`); } },
+      }, `${c.index}. [${c.realm}・${c.zoneName}] ${c.name}${c.here ? '（你在此）' : ''}`))));
   }
 
   // ---------- 我的洞府 ----------
@@ -93104,7 +93184,7 @@ __require("web/local-fanren.js");
         h('span', { class: 'name' }, d.name),
         h('span', { class: 'tag slot' }, `${d.realm || ''}・${d.zoneName || '未知區域'}`),
         h('span', { class: 'tag slot' }, `${d.tier} 階・${d.tierName}`),
-        h('span', { class: `tag${d.inCave ? ' on' : ''}` }, here ? `身在${here.name}` : '在外')),
+        h('span', { class: `tag${d.inCave ? ' on' : ''}` }, here ? `身在${here.name}` : d.inAnyCave ? `身在${d.standingName}` : '在外')),
       h('div', { class: 'cave-tiles' },
         tile('打坐', `+${pct(d.auraBonus)}`, '在洞府任何一間打坐都有加成'),
         tile('天劫', `−${pct(d.tribulationReduce)}`, `在洞府內渡劫，天劫削弱；破境成功率另 +${pct(d.tribulationReduce / 2)}`),
@@ -93115,7 +93195,7 @@ __require("web/local-fanren.js");
         h('button', { type: 'button', class: 'mini-btn', 'data-fk': 'cave-rename', onclick: doRename }, '改名')),
       h('div', { class: 'btns' }, d.inCave
         ? [btn('打坐', 'dazuo auto', { class: 'primary', disabled: d.fighting }), btn('嘗試突破', 'breakthrough', { disabled: d.fighting }), btn('出洞', 'cave leave', { disabled: d.fighting })]
-        : btn('玉簡歸洞', 'cave return', { class: 'primary', disabled: d.fighting, title: d.fighting ? '戰鬥中無法歸洞' : '從任何地方直接回到玄關' })));
+        : [btn('玉簡歸洞', 'cave return', { class: 'primary', disabled: d.fighting, title: d.fighting ? '戰鬥中無法歸洞' : '從任何地方直接回到這座洞府的玄關' }), d.inAnyCave ? btn('出洞', 'cave leave', { disabled: d.fighting }) : null]));
   }
 
   function vaultCard(d) {

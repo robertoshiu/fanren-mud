@@ -499,7 +499,7 @@ test('v145 回歸：三界每界 3 洞府與改名切換／區域顯示／舊存
   assert.equal(mig.list[0].storehouse.gold, 100);
 });
 
-test('v146 回歸：人界 14 坊市秘笈、引龍訣掉落與指引、低階 2x 任務怪、曲魂煉化與 1-5 槽、掌門全掉自身秘笈與二把手必掉二選一', async () => {
+test('v146 回歸：人界 14 坊市秘笈、引龍訣掉落與指引、任務妖獸複數、曲魂煉化與 1-5 槽、掌門全掉自身秘笈與二把手必掉二選一', async () => {
   const w = makeWorld(PURE);
 
   // 1. 人界 14 處坊市／行商皆售有秘笈／玉簡
@@ -528,14 +528,14 @@ test('v146 回歸：人界 14 坊市秘笈、引龍訣掉落與指引、低階 2
   assert.equal(errYin.ok, false);
   assert.match(errYin.error, /雲露老魔.*合歡老魔.*18,000/);
 
-  // 3. 低階含 spar 任務野獸恢復 2 隻生成（如「落日峰青毛狼」）
+  // 3. 低階含 spar 任務野獸複數生成（如「落日峰青毛狼」）
   const wolfProto = w.protos.get('w-renjie-jingzhou/luori-blue-wolf');
   assert.ok(wolfProto, '落日峰青毛狼存在');
   const wolfZone = w.zones.get('w-renjie-jingzhou');
   assert.equal(w.extraSpawn(wolfProto.id, wolfZone), 1);
   const wolfRooms = [...w.rooms.values()].filter((r) => (r.spawns || []).some((s) => s.id === wolfProto.id));
   assert.ok(wolfRooms.length >= 1);
-  assert.equal(wolfRooms[0].livings().filter((l) => l.protoId === wolfProto.id).length, 2, '落日峰青毛狼每房 2 隻');
+  assert.equal(wolfRooms[0].livings().filter((l) => l.protoId === wolfProto.id).length, 3, '落日峰青毛狼每房 3 隻');
 
   // 4. 血煉曲魂煉化與收回／部署 1-5 槽、舊存檔修復、ui.puppet 綁定
   w.d.fanren.deploy(p, '1 quhun');

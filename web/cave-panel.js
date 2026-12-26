@@ -61,8 +61,8 @@
         type: 'button',
         class: `mini-btn${c.active ? ' on' : ''}`,
         'data-fk': `cave-sel:${c.id}`,
-        onclick: () => { if (!c.active) act(`cave select ${c.id}`); },
-      }, `${c.index}. [${c.realm}・${c.zoneName}] ${c.name}`))));
+        onclick: () => { if (!c.active) { pick = null; renameDraft = ''; act(`cave select ${c.id}`); } },
+      }, `${c.index}. [${c.realm}・${c.zoneName}] ${c.name}${c.here ? '（你在此）' : ''}`))));
   }
 
   // ---------- 我的洞府 ----------
@@ -80,7 +80,7 @@
         h('span', { class: 'name' }, d.name),
         h('span', { class: 'tag slot' }, `${d.realm || ''}・${d.zoneName || '未知區域'}`),
         h('span', { class: 'tag slot' }, `${d.tier} 階・${d.tierName}`),
-        h('span', { class: `tag${d.inCave ? ' on' : ''}` }, here ? `身在${here.name}` : '在外')),
+        h('span', { class: `tag${d.inCave ? ' on' : ''}` }, here ? `身在${here.name}` : d.inAnyCave ? `身在${d.standingName}` : '在外')),
       h('div', { class: 'cave-tiles' },
         tile('打坐', `+${pct(d.auraBonus)}`, '在洞府任何一間打坐都有加成'),
         tile('天劫', `−${pct(d.tribulationReduce)}`, `在洞府內渡劫，天劫削弱；破境成功率另 +${pct(d.tribulationReduce / 2)}`),
@@ -91,7 +91,7 @@
         h('button', { type: 'button', class: 'mini-btn', 'data-fk': 'cave-rename', onclick: doRename }, '改名')),
       h('div', { class: 'btns' }, d.inCave
         ? [btn('打坐', 'dazuo auto', { class: 'primary', disabled: d.fighting }), btn('嘗試突破', 'breakthrough', { disabled: d.fighting }), btn('出洞', 'cave leave', { disabled: d.fighting })]
-        : btn('玉簡歸洞', 'cave return', { class: 'primary', disabled: d.fighting, title: d.fighting ? '戰鬥中無法歸洞' : '從任何地方直接回到玄關' })));
+        : [btn('玉簡歸洞', 'cave return', { class: 'primary', disabled: d.fighting, title: d.fighting ? '戰鬥中無法歸洞' : '從任何地方直接回到這座洞府的玄關' }), d.inAnyCave ? btn('出洞', 'cave leave', { disabled: d.fighting }) : null]));
   }
 
   function vaultCard(d) {
