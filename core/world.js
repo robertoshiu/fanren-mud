@@ -14,6 +14,12 @@ const PULSES_PER_MIN = 240;
 // v94：全服模擬玩家固定 222 位；啟動與 validate 都據此驗收。
 export const EXPECTED_SIM_PLAYERS = 222;
 
+// 同一人物被寫在多處時，留在劇情指定的所在（其餘留在任務導航指向的第一處）。
+const SINGULAR_HOMES = Object.freeze({
+  'w-lingjie-wilds/yinyue': 'w-lingjie-wilds/bahuang-tianlang-steppe', // 道侶劇情的天狼月原
+  'w-lingjie-fengyuan-clans/jinyue': 'w-lingjie-feiling/jinyue-pavilion', // 驚蟄引導指的金悅閣
+});
+
 export class World {
   constructor({ storage, seed, config = {}, logger, pureLingjie = false } = {}) {
     this.storage = storage;
@@ -343,7 +349,7 @@ export class World {
     for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
     for (const room of this.rooms.values()) {
       for (const s of room.spawns || []) {
-        if (!s.practice || !this.protos.has(s.id) || this.isApexBeast(s.id)) continue;
+        if (!s.practice || !this.protos.has(s.id) || this.isSingular(s.id)) continue;
         for (let n = count.get(`${s.id}|${room.id}`) || 0, max = Math.max(s.max, this.beastFloor(s.id)); n < max; n++) {
           const npc = this.clone(s.id);
           npc.home = room.id;
@@ -408,9 +414,16 @@ export class World {
     return !this.d.combat.isProtected(p);
   }
 
-  // 頂級妖獸（首領）：和劇情人物一樣，全世界只有一隻。
+  // 獨一無二者：三界的首領與主線人物（含頂級妖獸），全世界只有一位，任務也只要求討伐一次。
+  isSingular(protoId) {
+    const p = this.protos.get(protoId);
+    if (!p || p.kind !== 'npc' || !/^w-(renjie|lingjie|xianjie|fanren)-/.test(String(protoId))) return false;
+    return (p.flags || []).some((f) => f === 'boss' || f === 'main' || f === 'final-boss');
+  }
+
+  // 頂級妖獸：獨一無二的妖獸。
   isApexBeast(protoId) {
-    return this.isWildBeast(protoId) && (this.protos.get(protoId).flags || []).includes('boss');
+    return this.isSingular(protoId) && this.isWildBeast(protoId);
   }
 
   // 一般妖獸保底：任務、懸賞與事件要打的每個生成點一定有複數隻。
@@ -438,11 +451,12 @@ export class World {
   }
 
   // 開機掛載完所有內容後校正妖獸（掛載途中才補上旗標的原型，第一次生成時可能還認不出來）：
-  // 一般妖獸補足數量；頂級妖獸收成一隻，留在任務導航指向的巢穴。
+  // 一般妖獸補足數量；首領（人物與頂級妖獸）收成一位，留在任務導航指向的所在。
   fillBeasts() {
-    const apex = new Set([...this.rooms.values()].flatMap((r) => (r.spawns || []).map((s) => s.id)).filter((id) => this.isApexBeast(id)));
+    const apex = new Set([...this.rooms.values()].flatMap((r) => (r.spawns || []).map((s) => s.id)).filter((id) => this.isSingular(id)));
     for (const id of apex) {
-      const home = this.room(this.d.nav.spawnRoomOf(id));
+      const preferred = this.room(SINGULAR_HOMES[id] || '');
+      const home = preferred?.spawns?.some((s) => s.id === id) ? preferred : this.room(this.d.nav.spawnRoomOf(id));
       for (const room of this.rooms.values()) {
         if (room === home || !(room.spawns || []).some((s) => s.id === id)) continue;
         room.spawns = room.spawns.filter((s) => s.id !== id);
@@ -511,8 +525,7 @@ export class World {
           if (this.d?.cave?.isCanonInCave?.(s.id)) continue; // 原著人物正坐鎮專屬洞府：常駐點不重生
           const pr = this.protos.get(s.id);
           const isUniqueMaster = Boolean((pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader')) && !(pr?.flags || []).includes('guide') && !(pr?.flags || []).includes('animal'));
-          const isApex = this.isApexBeast(s.id);
-          const isUnique = isUniqueMaster || isApex;
+          const isUnique = isUniqueMaster || this.isSingular(s.id);
           let n = 0;
           for (const l of this.livings) {
             if (l.protoId !== s.id || !l.env || l.puppetOwner || l.isCompanion) continue;

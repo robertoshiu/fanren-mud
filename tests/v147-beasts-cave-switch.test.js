@@ -97,3 +97,20 @@ test('v147 洞府切換：身在甲洞也能切到乙洞管理、歸洞與出洞
   await c.cmd('cave return');
   assert.equal(p.room().caveId, b.id);
 });
+
+test('v147 劇情人物獨一無二：世界上只有一位，師門任務只要求討伐一次（含舊存檔）', async () => {
+  const w = makeWorld(PURE);
+  const wan = 'w-renjie-waixinghai/wan-tianming';
+  assert.ok(w.isSingular(wan));
+  const many = [...w.protos.keys()].filter((id) => w.isSingular(id) && [...w.livings].filter((l) => l.protoId === id && l.env).length > 1);
+  assert.deepEqual(many, []);
+  for (const [id, room] of [['w-lingjie-wilds/yinyue', 'w-lingjie-wilds/bahuang-tianlang-steppe'], ['w-lingjie-fengyuan-clans/jinyue', 'w-lingjie-feiling/jinyue-pavilion']]) {
+    assert.deepEqual([...w.livings].filter((l) => l.protoId === id && l.env).map((l) => l.env.id), [room]);
+    assert.equal(w.d.nav.spawnRoomOf(id), room);
+  }
+  const c = await newChar(w, 'singular', '獨一');
+  const p = c.player;
+  w.d.quest.setSectQuest(p, { target: wan, name: '萬天明', count: 3, n: 2, family: 'rj-test' });
+  const s = w.d.quest.sectQuestOf(p, 'rj-test');
+  assert.deepEqual([s.count, s.n], [1, 1]);
+});
