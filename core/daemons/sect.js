@@ -287,7 +287,11 @@ export default {
         value: it.value || 0,
         bookSkill: it.book?.skill || null,
       }));
-      const manual = itemsAll.find((x) => x.type === 'book' && x.bookSkill === fam.force)
+      const isGen = (x) => !!w.protos.get(x.id)?._generatedManual;
+      const manual = itemsAll.find((x) => x.type === 'book' && x.bookSkill === fam.force && !isGen(x))
+        || itemsAll.find((x) => x.type === 'book' && masterDropIds.has(x.id) && !isGen(x))
+        || itemsAll.find((x) => x.type === 'book' && !isGen(x))
+        || itemsAll.find((x) => x.type === 'book' && x.bookSkill === fam.force)
         || itemsAll.find((x) => x.type === 'book' && masterDropIds.has(x.id))
         || itemsAll.find((x) => x.type === 'book')
         || null;

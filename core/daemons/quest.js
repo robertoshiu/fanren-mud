@@ -1407,7 +1407,7 @@ export default {
       const pr = w.protos.get(s.id);
       return pr?.kind === 'npc' && (pr.shop?.sells || []).some((ref) => {
         const it = w.protos.get(w.resolveId(pr.zone, ref));
-        return it && !it.weapon && !it.armor && !it.food && !it.drink;
+        return it && !it.weapon && !it.armor && !it.food && !it.drink && it.type !== 'book';
       });
     });
     if (room && isShop(room)) return room.id;

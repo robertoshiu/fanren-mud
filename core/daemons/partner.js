@@ -1151,7 +1151,7 @@ export default {
     const L = this.levelOf(p);
     if (L < 230) return { ok: false, error: `《引龍訣》須達築基初期（L230+），目前 L${L}。` };
     if (!F?.findItemInInv?.(p, YINLONG_MANUAL) && !F?.findItemInInv?.(p, 'yinlong-jue-yujian') && !F?.findItemInInv?.(p, '引龍訣玉簡')) {
-      return { ok: false, error: '你身上沒有《引龍訣》玉簡；可於燕家堡、合歡宗或魔道秘市取得。' };
+      return { ok: false, error: '你身上沒有《引龍訣》玉簡；取得方式：① 擊殺合歡宗顛鳳秘殿「雲露老魔」或合歡密室「合歡老魔」掉落；② 於魔道六宗「黑煞暗市掌櫃」或「大晉坊市掌櫃」花費 18,000 靈石購得，取得後輸入 partner learn yinlong 修習。' };
     }
     F.consumeItem?.(p, YINLONG_MANUAL, 1);
     s.yinlongLearned = true;

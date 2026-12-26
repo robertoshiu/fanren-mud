@@ -337,8 +337,11 @@ export function attachUatHooks(world) {
   for (const name of ['install', 'installRenjie', 'installXianjie']) {
     const orig = L[name];
     if (typeof orig !== 'function') continue;
+    const flag = name === 'install' ? 'lingjieInstalled' : name === 'installRenjie' ? 'renjieInstalled' : 'xianjieInstalled';
     L[name] = function uatHook(...args) {
+      const wasInstalled = !!world[flag];
       const r = orig.apply(this, args);
+      if (wasInstalled || !world[flag]) return r;
       applySanjieUat(world);
       return r;
     };

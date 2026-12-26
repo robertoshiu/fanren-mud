@@ -79,6 +79,14 @@ const ENTITY_HINTS = [
     source: '傀儡實體（deploy 1-3 五子同心魔）：大晉陰羅宗乾老魔掉落《五子同心魔》；靈界魔界可得五子魔匣／魔幡祭煉。',
   },
   {
+    key: 'yinlong-jue-yujian',
+    name: '《引龍訣》玉簡',
+    aliases: ['引龍訣', '引龙诀', '引龍訣玉簡', 'yinlong', 'yinlong-jue-yujian'],
+    plane: 'renjie',
+    roomId: 'w-renjie-modao/hehuan-secret-hall',
+    source: '① 擊殺合歡宗顛鳳秘殿「雲露老魔」(L860)或合歡老魔密室「合歡老魔」掉落（45%）；② 於魔道六宗「黑煞暗市掌櫃」或「大晉坊市掌櫃」以 18,000 靈石購買；達 L230+ 後輸入 partner learn yinlong 修習。',
+  },
+  {
     key: 'tiandushi',
     name: '天都屍',
     aliases: ['天都屍', '天都尸', 'tiandushi', '天都屍圖譜', '天都屍煉製圖譜'],

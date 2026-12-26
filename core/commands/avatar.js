@@ -11,8 +11,8 @@ function ensureAvatarState(p) {
   if (!p.fanren.avatars || typeof p.fanren.avatars !== 'object' || Array.isArray(p.fanren.avatars)) {
     p.fanren.avatars = {};
   }
-  if (!Array.isArray(p.fanren.slots)) p.fanren.slots = [null, null, null];
-  while (p.fanren.slots.length < 3) p.fanren.slots.push(null);
+  if (!Array.isArray(p.fanren.slots)) p.fanren.slots = [null, null, null, null, null];
+  while (p.fanren.slots.length < 5) p.fanren.slots.push(null);
   return p.fanren;
 }
 
@@ -99,21 +99,25 @@ export default [
         if (!hasItem && (L < 230 || !hasArt)) {
           return me.tell(`分魂煉化曲魂需滿足二擇一：A) L230+ 且習得《大衍決》／《玄陰經》（目前 L${L}）；B) 持有《玄陰煉屍秘卷》或分魂玉簡。\n`);
         }
-        const qStage = Number(me.quhun?.stage) || 1;
+        const qInfo = w.d?.renjie?.quhunInfo?.(me);
+        const qStage = Number(qInfo?.stage || me.quhun?.stage) || 1;
+        const qName = qInfo?.name || '曲魂';
+        const qMaxHp = qInfo?.maxHp || 800 * qStage;
         f.avatarUnlocked = true;
         me.marks ||= {};
         me.marks['quhun-yinji'] = true;
+        // 僅記錄神識印記與進階狀態，不覆蓋或複製已部署的進階曲魂（血煞曲魂等）
         f.avatars.quhun = {
           protoId: 'quhun',
-          name: '曲魂',
+          name: qName,
           homeRoom: null,
           family: null,
-          skills: { '凡軀鐵骨': Math.max(10, qStage * 50) },
+          skills: { [qInfo?.form || '凡軀鐵骨']: Math.max(10, qStage * 50) },
           baseLevel: Math.max(L, 1),
           stage: qStage,
-          hp: f.avatars.quhun?.hp || 800 * qStage,
-          maxHp: 800 * qStage,
-          equip: f.avatars.quhun?.equip || {},
+          hp: qMaxHp,
+          maxHp: qMaxHp,
+          equip: {},
         };
         try { w.d?.ui?.push?.(me, 'puppet'); } catch (err) { swallow('avatar.fn', err); /* 選配 */ }
         return me.tell(`{HIM}【曲魂分魂煉化成功】{NOR}一縷神識印入曲魂識海，解鎖印記「曲魂神識印記（quhun-yinji）」！\n  曲魂已記入化身名冊（第 ${qStage} 階），並正式開啟「掌門身外化身煉化」權限（avatar capture <掌門名>）。\n`);
@@ -150,6 +154,10 @@ export default [
         const nameRef = parts.slice(2).join(' ').trim();
         if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 4 || !nameRef) {
           return me.tell('用法：avatar deploy <1-5> <化身名>\n');
+        }
+        // 曲魂（含血煞曲魂／玄陰曲魂／化神曲魂）統一走進階傀儡部署，避免覆蓋進階形態
+        if (/曲魂|quhun/i.test(nameRef)) {
+          return me.tell(w.d.fanren.deploy(me, `${slotIdx + 1} quhun`));
         }
         const av = findAvatarByRef(f, nameRef);
         if (!av) return me.tell(`化身名冊中找不到「${nameRef}」。\n`);

@@ -415,18 +415,13 @@ test('v143 化身傀儡 5 槽：每回合最多隨機 3 槽出擊', async () => 
 test('v145 回歸：三界每界 3 洞府與改名切換／區域顯示／舊存檔遷移／護衛動態同步、掌門單例、化身絕學、法寶詳查與面板數值', async () => {
   const w = makeWorld(PURE);
 
-  // 1. 掌門／宗主全圖嚴格單例（即使有多個 spawn，resetZone 也不會生成複數）
-  const masters = [...w.livings].filter((l) => {
-    const pr = w.protos.get(l.protoId);
-    return l.env && !l.puppetOwner && (pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader'));
-  });
+  // 1. 掌門／宗主全圖嚴格單例（即使有多個 spawn，resetZone 也不會生成複數；guide 與 animal 不列入單例）
+  const isUniqueProto = (pr) => Boolean((pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader')) && !(pr?.flags || []).includes('guide') && !(pr?.flags || []).includes('animal'));
+  const masters = [...w.livings].filter((l) => l.env && !l.puppetOwner && isUniqueProto(w.protos.get(l.protoId)));
   const byProto = new Map();
   for (const m of masters) byProto.set(m.protoId, (byProto.get(m.protoId) || 0) + 1);
   for (const z of w.zones.values()) w.resetZone(z);
-  const mastersAfter = [...w.livings].filter((l) => {
-    const pr = w.protos.get(l.protoId);
-    return l.env && !l.puppetOwner && (pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader'));
-  });
+  const mastersAfter = [...w.livings].filter((l) => l.env && !l.puppetOwner && isUniqueProto(w.protos.get(l.protoId)));
   const byProtoAfter = new Map();
   for (const m of mastersAfter) byProtoAfter.set(m.protoId, (byProtoAfter.get(m.protoId) || 0) + 1);
   for (const [pid, cnt] of byProtoAfter) assert.equal(cnt, 1, `掌門／宗主 ${pid} 全圖唯一（實得 ${cnt}）`);
@@ -502,4 +497,108 @@ test('v145 回歸：三界每界 3 洞府與改名切換／區域顯示／舊存
   assert.equal(mig.list.length, 1);
   assert.equal(mig.list[0].name, '舊單洞');
   assert.equal(mig.list[0].storehouse.gold, 100);
+});
+
+test('v146 回歸：人界 14 坊市秘笈、引龍訣掉落與指引、低階 2x 任務怪、曲魂煉化與 1-5 槽、掌門全掉自身秘笈與二把手必掉二選一', async () => {
+  const w = makeWorld(PURE);
+
+  // 1. 人界 14 處坊市／行商皆售有秘笈／玉簡
+  const keeperExpect = [
+    ['w-renjie-yueguo/yueguo-market-steward', 'w-fanren-human/qingyuan-jianjue-manual'],
+    ['w-renjie-jingzhou/tainan-armorer', 'w-fanren-human/taiyi-chunyang-manual'],
+    ['w-renjie-modao/modao-dark-market-steward', 'renjie/yinlong-jue-yujian'],
+    ['w-renjie-dajin/dajin-market-steward', 'renjie/yinlong-jue-yujian'],
+    ['w-renjie-wubianhai/wubian-ferry-trader', 'renjie/dayan-jue-yujian'],
+  ];
+  for (const [kId, mId] of keeperExpect) {
+    const kp = w.protos.get(kId);
+    assert.ok(kp?.shop?.sells?.some((ref) => w.resolveId(kp.zone, ref) === mId), `${kId} 上架 ${mId}`);
+  }
+
+  // 2. 《引龍訣》玉簡掉落、ask 引龍訣、where 引龍訣、partner learn yinlong 錯誤指引
+  for (const bossId of ['w-renjie-modao/rj-hehuan-rank1-1', 'w-renjie-modao/rj-hehuan-master']) {
+    const bp = w.protos.get(bossId);
+    assert.ok(bp.drops.some((d) => (typeof d === 'string' ? d : d.item) === 'renjie/yinlong-jue-yujian' && d.chance === 0.45), `${bossId} 45% 掉引龍訣`);
+    assert.match(bp.ask?.['引龍訣'] || '', /黑煞暗市掌櫃.*18,000/);
+  }
+  const c = await player(w, 'yinlongchk', '測試修士', 400);
+  const p = c.player;
+  assert.match(strip(await c.cmd('where 引龍訣')), /黑煞暗市掌櫃.*大晉坊市掌櫃/);
+  const errYin = w.d.partner.learnYinlong(p);
+  assert.equal(errYin.ok, false);
+  assert.match(errYin.error, /雲露老魔.*合歡老魔.*18,000/);
+
+  // 3. 低階含 spar 任務野獸恢復 2 隻生成（如「落日峰青毛狼」）
+  const wolfProto = w.protos.get('w-renjie-jingzhou/luori-blue-wolf');
+  assert.ok(wolfProto, '落日峰青毛狼存在');
+  const wolfZone = w.zones.get('w-renjie-jingzhou');
+  assert.equal(w.extraSpawn(wolfProto.id, wolfZone), 1);
+  const wolfRooms = [...w.rooms.values()].filter((r) => (r.spawns || []).some((s) => s.id === wolfProto.id));
+  assert.ok(wolfRooms.length >= 1);
+  assert.equal(wolfRooms[0].livings().filter((l) => l.protoId === wolfProto.id).length, 2, '落日峰青毛狼每房 2 隻');
+
+  // 4. 血煉曲魂煉化與收回／部署 1-5 槽、舊存檔修復、ui.puppet 綁定
+  w.d.fanren.deploy(p, '1 quhun');
+  p.quhun = { stage: 2 }; // 進階血煞曲魂
+  w.d.fanren.ensure(p);
+  p.skills['rj-dayan-jue'] = 100;
+  const refMsg = strip(await c.cmd('avatar refine 曲魂'));
+  assert.match(refMsg, /曲魂分魂煉化成功/);
+  assert.equal(p.fanren.avatars.quhun.stage, 2);
+  assert.equal(p.fanren.avatars.quhun.name, w.d.renjie.quhunInfo(p).name);
+  // avatar recall 4 與 avatar deploy 4 曲魂 走進階傀儡部署
+  await c.cmd('deploy recall 1');
+  const avDepOut = strip(await c.cmd('avatar deploy 4 曲魂'));
+  assert.match(avDepOut, /第 4 槽部署/);
+  assert.equal(p.fanren.slots[3].unit, 'quhun');
+  assert.notEqual(p.fanren.slots[3].kind, 'avatar');
+  assert.match(strip(await c.cmd('avatar recall 4')), /已收回第 4 槽/);
+  assert.equal(p.fanren.slots[3], null);
+  // ui.puppet 綁定進階名稱與已部署槽位；舊存檔 kind === 'avatar' && protoId === 'quhun' 自動轉回傀儡
+  p.fanren.slots[4] = { kind: 'avatar', unit: 'quhun', id: 'quhun', protoId: 'quhun', name: '曲魂', level: 300, hp: 500, maxHp: 500, equip: {} };
+  w.d.fanren.ensure(p);
+  assert.equal(p.fanren.slots[4].kind, 'puppet');
+  assert.equal(p.fanren.slots[4].unit, 'quhun');
+  const pupUi = w.d.ui.puppet(p);
+  const qhAv = pupUi.avatars.find((a) => a.protoId === 'quhun');
+  assert.equal(qhAv.name, w.d.renjie.quhunInfo(p).name);
+  assert.equal(qhAv.deployedSlot, 5);
+
+  // 5. 掌門被擊殺必掉所有自身功法秘笈；二把手被擊殺必掉門派兩種功法其中一本
+  const masterSamples = [
+    'w-renjie-yueguo/rj-yanyue-master',
+    'w-renjie-yueguo/rj-qingxu-master',
+    'w-lingjie-mortal/taiyi-elder',
+    'w-xianjie-zhongtu/gongshujiu',
+  ];
+  for (const mId of masterSamples) {
+    const mp = w.protos.get(mId);
+    assert.ok(mp?._masterManualDrops?.length >= 2, `${mId} 具備全部自身功法秘笈 (${mp?._masterManualDrops?.length})`);
+    const npc = w.clone(mId);
+    const corpse = w.d.combat.makeCorpse(npc);
+    const droppedBookIds = new Set(corpse.inv.filter((it) => it.type === 'book').map((it) => it.protoId));
+    for (const reqId of mp._masterManualDrops) {
+      assert.ok(droppedBookIds.has(reqId), `掌門 ${mId} 擊殺必掉自身功法秘笈 ${reqId}`);
+    }
+  }
+  const viceSamples = [
+    'w-renjie-yueguo/rj-huangfeng-leader',
+    'w-renjie-yueguo/rj-yanyue-leader',
+    'w-renjie-modao/rj-hehuan-rank1-1',
+    'w-lingjie-mortal/taiyi-gate-disciple',
+    'w-xianjie-beihan/zhulong-jieyin-zhishi',
+  ];
+  for (const vId of viceSamples) {
+    const vp = w.protos.get(vId);
+    assert.equal(vp?._viceMasterManualPool?.length, 2, `${vId} 門派二把手具 2 本核心功法池`);
+    const seen = new Set();
+    for (let k = 0; k < 20; k++) {
+      const npc = w.clone(vId);
+      const corpse = w.d.combat.makeCorpse(npc);
+      const hits = corpse.inv.filter((it) => vp._viceMasterManualPool.includes(it.protoId));
+      assert.equal(hits.length, 1, `二把手 ${vId} 每次擊殺嚴格必掉門派兩種功法其中一本（實得 ${hits.length}）`);
+      seen.add(hits[0].protoId);
+    }
+    assert.equal(seen.size, 2, `二把手 ${vId} 多次擊殺可分別掉出兩本門派功法`);
+  }
 });

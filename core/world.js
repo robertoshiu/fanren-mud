@@ -384,12 +384,12 @@ export class World {
 
   extraSpawn(protoId, zone) {
     const p = this.protos.get(protoId);
-    if (!p?.level || !this.isLowZone(zone)) return 0;
+    if (!p?.level || (!this.isLowZone(zone) && p.level > 60)) return 0;
     // 主線指定要打的那一隻不加（例如墜落地點的晶化野獸），免得新手被兩隻圍毆
     if ((this.legacyMainQuests || []).some((q) => q.goal?.target === protoId)) return 0;
     const f = p.flags || [];
     // 只加不主動攻擊的「怪物」：野獸、機械、非人的東西；師父、會說話的人物、商人、試煉塔的關卡都不加
-    if (['boss', 'elite', 'shopkeeper', 'spar', 'guard', 'tower'].some((x) => f.includes(x))) return 0;
+    if (['boss', 'elite', 'shopkeeper', 'guard', 'tower'].some((x) => f.includes(x))) return 0;
     if (this.d.combat.isProtected(p)) return 0;
     if (p.master || p.shop || p.ask) return 0;
     // 主動攻擊的不加：成群的主動怪多一隻，同等級的玩家就打不過了
@@ -438,7 +438,7 @@ export class World {
           if (this.isAvatarDeployed(s.id)) continue;
           if (this.d?.cave?.isCanonInCave?.(s.id)) continue; // 原著人物正坐鎮專屬洞府：常駐點不重生
           const pr = this.protos.get(s.id);
-          const isUniqueMaster = Boolean(pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader'));
+          const isUniqueMaster = Boolean((pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader')) && !(pr?.flags || []).includes('guide') && !(pr?.flags || []).includes('animal'));
           let n = 0;
           for (const l of this.livings) {
             if (l.protoId !== s.id || !l.env || l.puppetOwner || l.isCompanion) continue;

@@ -1624,9 +1624,29 @@ export default {
     }
     // 一般怪物的掉落機率提高五成；模擬玩家照表定機率（秘笈 20%、信物 15%）；另外有機會掉一份藥
     const dropMult = rank ? 1 : (t.sim ? 1 : 1.5);
+    const vicePool = Array.isArray(t.proto?._viceMasterManualPool)
+      ? t.proto._viceMasterManualPool.filter((id) => w.protos.has(id))
+      : null;
+    const viceSet = vicePool?.length ? new Set(vicePool) : null;
     for (const d of liveDrops) {
       const id = w.resolveId(t.proto?.zone || 'common', d.item);
+      if (viceSet && viceSet.has(id)) continue;
       if (w.protos.has(id) && w.rng.chance(Math.min(1, (d.chance ?? 1) * dropMult))) w.clone(id).moveTo(c);
+    }
+    // 掌門被擊殺必掉所有自身功法秘笈
+    if (Array.isArray(t.proto?._masterManualDrops)) {
+      const haveManuals = new Set(c.inv.map((it) => it.protoId).filter(Boolean));
+      for (const id of t.proto._masterManualDrops) {
+        if (w.protos.has(id) && !haveManuals.has(id)) {
+          w.clone(id).moveTo(c);
+          haveManuals.add(id);
+        }
+      }
+    }
+    // 二把手被擊殺必掉門派兩種功法其中一本
+    if (vicePool?.length) {
+      const chosenManual = w.rng.pick(vicePool);
+      if (w.protos.has(chosenManual)) w.clone(chosenManual).moveTo(c);
     }
     if (!t.summoned && t.level && w.rng.chance(0.12)) {
       // v130：補藥依位面分流——人界沿用金創藥／回氣丹；靈界改靈元丹；仙界改仙元石碎塊／仙丹。

@@ -504,6 +504,10 @@ const fanrenDaemon = {
     while (f.slots.length < 5) f.slots.push(null);
     f.slots = f.slots.slice(0, 5).map((s) => {
       if (!s || typeof s !== 'object') return null;
+      // 修復舊存檔誤將曲魂存為一般化身的問題：自動轉回進階曲魂傀儡並保留裝備與階數
+      if (s.kind === 'avatar' && s.protoId === 'quhun') {
+        s = { ...s, kind: 'puppet', unit: 'quhun', id: 'quhun' };
+      }
       if (s.kind === 'avatar' && s.protoId) {
         const av = f.avatars?.[s.protoId] || null;
         const equip = s.equip && typeof s.equip === 'object' && !Array.isArray(s.equip) ? s.equip : (av?.equip || {});

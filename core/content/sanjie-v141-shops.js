@@ -190,6 +190,24 @@ function installKeeper(w, spec) {
   return proto;
 }
 
+// 人界坊市／行商秘笈與玉簡上架（避免各處坊市秘笈欄僅餘黃紙符籙）
+const V141_MANUALS = Object.freeze({
+  'w-renjie-yueguo/yueguo-market-steward': ['w-fanren-human/qingyuan-jianjue-manual', 'w-fanren-human/taiyi-chunyang-manual'],
+  'w-renjie-jingzhou/tainan-armorer': ['w-fanren-human/qingyuan-jianjue-manual', 'w-fanren-human/taiyi-chunyang-manual'],
+  'w-renjie-yueguo/qipai-armorer': ['w-fanren-human/qingyuan-jianjue-manual', 'w-fanren-human/taiyi-chunyang-manual'],
+  'w-renjie-tiannan/yunmeng-market-steward': ['w-fanren-human/qingyuan-jianjue-manual', 'w-fanren-human/dayan-jue-manual', 'w-fanren-human/hansui-xuanbing-manual'],
+  'w-renjie-zhengdao/tiannan-market-steward': ['w-fanren-human/qingyuan-jianjue-manual', 'w-fanren-human/dayan-jue-manual', 'w-fanren-human/taiyi-chunyang-manual'],
+  'w-renjie-modao/modao-dark-market-steward': ['renjie/yinlong-jue-yujian', 'w-fanren-human/fansheng-zhenmo-manual', 'renjie/xuanyin-jing-yujian', 'renjie/tuotian-mogong-yujian'],
+  'w-renjie-zhuimo/zhuimo-ancient-trader': ['w-fanren-human/dayan-jue-manual', 'w-fanren-human/bixie-shenlei-manual'],
+  'w-renjie-mulan/mulan-border-trader': ['w-fanren-human/dayan-jue-manual', 'w-fanren-human/hansui-xuanbing-manual', 'w-fanren-human/bixie-shenlei-manual'],
+  'w-renjie-neixinghai/tianxing-market-steward': ['w-fanren-human/bixie-shenlei-manual', 'w-fanren-human/dageng-jianzhen-manual', 'renjie/dayan-jue-yujian', 'renjie/sunv-lunhui-gong-yujian'],
+  'w-renjie-waixinghai/waixing-auction-steward': ['w-fanren-human/bixie-shenlei-manual', 'w-fanren-human/dageng-jianzhen-manual', 'renjie/xuanyin-jing-yujian'],
+  'w-renjie-dajin/dajin-market-steward': ['renjie/yinlong-jue-yujian', 'w-fanren-human/fansheng-zhenmo-manual', 'w-fanren-human/dageng-jianzhen-manual', 'renjie/qingyuan-jianjue-yujian'],
+  'w-renjie-beiji/beiji-ice-trader': ['w-fanren-human/hansui-xuanbing-manual', 'w-fanren-human/bixie-shenlei-manual', 'renjie/sunv-lunhui-gong-yujian'],
+  'w-renjie-kunwu/wubian-dock-merchant': ['w-fanren-human/fansheng-zhenmo-manual', 'w-fanren-human/dageng-jianzhen-manual', 'w-fanren-human/bixie-shenlei-manual'],
+  'w-renjie-wubianhai/wubian-ferry-trader': ['w-fanren-human/fansheng-zhenmo-manual', 'w-fanren-human/dageng-jianzhen-manual', 'renjie/dayan-jue-yujian'],
+});
+
 export function applySanjieV141(w) {
   if (!w?.protos || !w?.rooms || w._v141Applied) return { skipped: true };
   w._v141Applied = true;
@@ -214,7 +232,7 @@ export function applySanjieV141(w) {
       });
     }
     const have = new Set(sells.map(idOf));
-    for (const id of V141_RACKS[proto.id] || []) {
+    for (const id of [...(V141_RACKS[proto.id] || []), ...(V141_MANUALS[proto.id] || [])]) {
       if (!w.protos.has(id)) { stats.missing.push(id); continue; }
       if (!have.has(id)) { sells.push(id); have.add(id); stats.stocked++; }
     }
@@ -225,7 +243,141 @@ export function applySanjieV141(w) {
   if (auction?.ask) {
     auction.ask = Object.fromEntries(Object.entries(auction.ask).map(([k, v]) => [k, String(v).replace('化神過渡套裝', '元嬰至煉虛兵甲')]));
   }
+  // 合歡宗顛鳳秘殿（雲露老魔）與合歡老魔密室（合歡老魔）實裝《引龍訣》玉簡掉落與詢問指引
+  for (const bossId of ['w-renjie-modao/rj-hehuan-rank1-1', 'w-renjie-modao/rj-hehuan-master']) {
+    const bp = w.protos.get(bossId);
+    if (!bp) continue;
+    bp.drops ||= [];
+    if (!bp.drops.some((d) => (typeof d === 'string' ? d : d?.item) === 'renjie/yinlong-jue-yujian')) {
+      bp.drops.push({ item: 'renjie/yinlong-jue-yujian', chance: 0.45 });
+    }
+    bp.ask = {
+      ...(bp.ask || {}),
+      引龍訣: '《引龍訣》乃合歡宗鎮殿秘傳採補玉簡！想奪玉簡，唯有在此殿擊敗老夫奪取（或前往黑煞暗市掌櫃處以 18,000 靈石購得），到手後輸入 partner learn yinlong 即可修習。',
+    };
+  }
+  applyMasterManualDrops(w);
   return stats;
+}
+
+const BASIC_SKILLS = new Set(['force', 'dodge', 'parry', 'unarmed', 'sword', 'blade', 'staff', 'whip', 'spells', 'literate']);
+
+export function applyMasterManualDrops(w) {
+  if (!w?.protos) return;
+  const skills = w.content?.skills || {};
+  const bookBySkill = new Map();
+  const addBook = (b) => {
+    const sk = b?.book?.skill;
+    if (!sk) return;
+    if (!bookBySkill.has(sk)) bookBySkill.set(sk, []);
+    const arr = bookBySkill.get(sk);
+    if (!arr.some((x) => x.id === b.id)) arr.push(b);
+  };
+  for (const p of w.protos.values()) {
+    if (p?.kind === 'item' && (p.type === 'book' || p.book) && p.book?.skill) addBook(p);
+  }
+
+  const pickOrCreateManual = (skId, zoneHint, preferredIds) => {
+    const def = skills[skId];
+    if (!def || def.type === 'basic' || BASIC_SKILLS.has(skId)) return null;
+    const cands = bookBySkill.get(skId) || [];
+    if (cands.length) {
+      const pref = cands.find((b) => preferredIds.has(b.id));
+      if (pref) return pref;
+      const sectBook = cands.find((b) => /\/(rj-|v130-)|^w-(lingjie-art|fanren-human)\//.test(b.id));
+      return sectBook || cands[0];
+    }
+    const z = String(zoneHint || '');
+    const itemZone = z.startsWith('w-xianjie') ? 'xian' : z.startsWith('w-lingjie') ? 'w-lingjie-art' : 'renjie';
+    const itemId = `${itemZone}/${skId}-manual`;
+    if (!w.protos.has(itemId)) {
+      const skName = def.name || skId;
+      const item = {
+        id: itemId,
+        kind: 'item',
+        zone: itemZone,
+        name: `《${skName}》秘笈`,
+        ids: [`${skId} manual`, `${skId}-manual`, `${skName}秘笈`, `《${skName}》秘笈`],
+        unit: '冊',
+        type: 'book',
+        book: { skill: skId, max: itemZone === 'xian' ? 4500 : itemZone === 'w-lingjie-art' ? 1500 : 1110 },
+        value: itemZone === 'xian' ? 360000 : itemZone === 'w-lingjie-art' ? 80000 : 28000,
+        weight: 1,
+        desc: `記載「${skName}」修練法門的宗門秘笈，study 可修習${skName}。`,
+        _generatedManual: true,
+      };
+      w.protos.set(itemId, item);
+      addBook(item);
+    }
+    return w.protos.get(itemId);
+  };
+
+  const mastersByFam = new Map();
+  for (const p of w.protos.values()) {
+    if (p?.kind !== 'npc' || !p.master?.family || p.master.public || p.sim) continue;
+    const fid = p.master.family;
+    if (!mastersByFam.has(fid)) mastersByFam.set(fid, []);
+    mastersByFam.get(fid).push(p);
+  }
+
+  for (const [, list] of mastersByFam) {
+    const hasRank2 = list.some((m) => m.master.rank === 2);
+    const topMaster = list.find((m) => m.master.rank === 2) || list[0];
+    const preferredIds = new Set();
+    for (const m of list) {
+      for (const d of m.drops || []) {
+        const id = w.resolveId(m.zone || 'common', typeof d === 'string' ? d : d?.item);
+        const it = id ? w.protos.get(id) : null;
+        if (it?.type === 'book' || it?.book) preferredIds.add(id);
+      }
+    }
+
+    for (const mp of list) {
+      const isSectMaster = hasRank2 ? mp.master.rank === 2 : true;
+      mp.drops = (mp.drops || []).map((d) => (typeof d === 'string' ? { item: d, chance: 1 } : { ...d }));
+      if (isSectMaster) {
+        const ownSkills = [...new Set([...Object.keys(mp.master.teaches || {}), ...Object.keys(mp.skills || {})])]
+          .filter((sk) => !BASIC_SKILLS.has(sk) && skills[sk] && skills[sk].type !== 'basic');
+        const manualIds = [];
+        for (const sk of ownSkills) {
+          const bk = pickOrCreateManual(sk, mp.zone, preferredIds);
+          if (bk && !manualIds.includes(bk.id)) manualIds.push(bk.id);
+        }
+        for (const mid of manualIds) {
+          const existing = mp.drops.find((d) => w.resolveId(mp.zone || 'common', d.item) === mid);
+          if (existing) existing.chance = 1;
+          else mp.drops.push({ item: mid, chance: 1 });
+        }
+        mp._masterManualDrops = manualIds;
+        delete mp._viceMasterManualPool;
+      } else {
+        const ownSks = [...new Set([...Object.keys(mp.master.teaches || {}), ...Object.keys(mp.skills || {})])]
+          .filter((sk) => !BASIC_SKILLS.has(sk) && skills[sk] && skills[sk].type !== 'basic');
+        const topSks = [...new Set([...Object.keys(topMaster.master.teaches || {}), ...Object.keys(topMaster.skills || {})])]
+          .filter((sk) => !BASIC_SKILLS.has(sk) && skills[sk] && skills[sk].type !== 'basic');
+        const merged = [...new Set([...ownSks, ...topSks])];
+        // 優先排入內功（force）與第一門特殊功法，湊齊門派兩種核心功法
+        const isForceSk = (sk) => sk.endsWith('-force') || (skills[sk]?.cats || []).includes('force');
+        const ordered = [...merged.filter(isForceSk), ...merged.filter((sk) => !isForceSk(sk))];
+        const vicePool = [];
+        for (const sk of ordered) {
+          const bk = pickOrCreateManual(sk, mp.zone || topMaster.zone, preferredIds);
+          if (bk && !vicePool.includes(bk.id)) vicePool.push(bk.id);
+          if (vicePool.length >= 2) break;
+        }
+        mp._viceMasterManualPool = vicePool;
+        delete mp._masterManualDrops;
+        for (const mid of vicePool) {
+          if (!mp.drops.some((d) => w.resolveId(mp.zone || 'common', d.item) === mid)) {
+            mp.drops.push({ item: mid, chance: 0.5 });
+          }
+        }
+      }
+      for (const l of w.livings) {
+        if (l.proto === mp || l.protoId === mp.id) l.drops = mp.drops.map((d) => ({ ...d }));
+      }
+    }
+  }
 }
 
 export default applySanjieV141;

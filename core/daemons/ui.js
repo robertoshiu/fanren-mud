@@ -1186,16 +1186,26 @@ export default {
       };
     });
     const avatars = Object.values(f.avatars || {}).filter(Boolean).map((av) => {
-      const deployedIdx = f.slots.findIndex((s) => s && s.kind === 'avatar' && s.protoId === av.protoId);
+      const isQuhunAv = av.protoId === 'quhun';
+      const deployedIdx = isQuhunAv
+        ? f.slots.findIndex((s) => s && (s.unit === 'quhun' || s.protoId === 'quhun'))
+        : f.slots.findIndex((s) => s && s.kind === 'avatar' && s.protoId === av.protoId);
+      const depSlot = deployedIdx >= 0 ? f.slots[deployedIdx] : null;
+      const qhInfo = isQuhunAv && R ? R.quhunInfo(p) : null;
       const effLv = F.puppetLevelFor ? F.puppetLevelFor(p) : Math.max(1, Math.floor((F.levelOf(p) || 1) * 0.9));
+      const srcEquip = (isQuhunAv && depSlot?.equip) ? depSlot.equip : (av.equip || {});
       const equip = {};
-      for (const sl of eqLabels) equip[sl] = av.equip?.[sl] ? { name: av.equip[sl].name, slot: sl } : null;
-      const g = F.puppetGearBonus?.({ equip: av.equip }) || { dmg: 0, ac: 0, count: 0 };
-      const hp = Number.isFinite(Number(av.hp)) ? Number(av.hp) : (Number(av.maxHp) || effLv * 20);
-      const maxHp = Math.max(1, Number(av.maxHp) || effLv * 20);
+      for (const sl of eqLabels) equip[sl] = srcEquip[sl] ? { name: srcEquip[sl].name, slot: sl } : null;
+      const g = F.puppetGearBonus?.({ equip: srcEquip }) || { dmg: 0, ac: 0, count: 0 };
+      const maxHp = isQuhunAv
+        ? Math.max(1, Number(depSlot?.maxHp || qhInfo?.maxHp || av.maxHp || effLv * 20))
+        : Math.max(1, Number(av.maxHp) || effLv * 20);
+      const hp = isQuhunAv
+        ? (depSlot ? Number(depSlot.hp) : maxHp)
+        : (Number.isFinite(Number(av.hp)) ? Number(av.hp) : maxHp);
       return {
         protoId: av.protoId,
-        name: av.name,
+        name: (isQuhunAv && qhInfo?.name) ? qhInfo.name : av.name,
         baseLevel: Number(av.baseLevel) || 1,
         level: effLv,
         hp, maxHp,
