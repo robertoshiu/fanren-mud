@@ -880,6 +880,20 @@ export default {
     const q = legacy ? this.current(p) : null;
     if (plane === 'renjie') {
       o += this.renjieLog(p);
+      const zmLine = w.d.story?.lines?.get('w-renjie-zhuimo-bloodflame');
+      if (zmLine) {
+        const zmDone = (p.quests.linesDone || []).includes(zmLine.id);
+        const zmSt = p.quests.lines?.[zmLine.id];
+        o += '{HIY}【人界副本劇情】{NOR}\n';
+        if (zmDone) o += `  {HIG}✔ ${zmLine.title}（已完成）{NOR}\n`;
+        else if (zmSt) {
+          const step = w.d.story.current(zmLine, zmSt);
+          o += `  {HIY}▶ ${zmLine.title}（進行中 ${zmSt.step + 1}/${zmLine.steps.length}）{NOR}\n`;
+          if (step) o += `      ${step.title}：${step.desc}\n`;
+        } else {
+          o += `  ○ ${zmLine.title}（${zmLine.levels}｜可接取：${w.d.story.startHint(zmLine)}）\n`;
+        }
+      }
     } else if (plane === 'xianjie') {
       o += this.xianLog(p);
     } else if (w.pureLingjie || plane === 'lingjie') {

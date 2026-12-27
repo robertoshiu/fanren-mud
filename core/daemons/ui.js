@@ -516,7 +516,8 @@ export default {
     }
     const b = p.quests.bounty;
     if (b) entries.push({ kind: 'bounty', world: this.worldOf(w.protos.get(b.target)?.zone), title: '懸賞', step: null, total: null, desc: [b.text, ...(b.n < b.count ? w.d.require.bountyHints(p, b) : [])].join('　▸ '), progress: `${b.n}/${b.count}`, guide: R?.questGuide?.(p, { type: 'kill', target: b.target, count: b.count }, { kind: 'bounty', bounty: b }) });
-    if (!pureEntries) for (const [line, st] of w.d.story?.active(p) || []) {
+    for (const [line, st] of w.d.story?.active(p) || []) {
+      if (pureEntries && (LINGJIE_MAIN_IDS.includes(line.id) || !String(line.zone || '').startsWith(`w-${plane}-`))) continue;
       const world = this.worldOf(line.zone);
       const step = w.d.story.current(line, st);
       if (!step) {
@@ -553,8 +554,9 @@ export default {
     const tips = w.d.guide ? w.d.guide.next(p) : [];
     // 還沒接的劇情與支線（所有世界）：從誰開始、在哪裡、可得什麼裝備；網頁版依世界分頁
     // 純靈界：六章主線已在 pureMainEntries 統一呈現（未開始／進行中在 entries，完成在 done），
-    // 不再把六條主線當成一般「可接支線」重複塞入。
-    if (!pureEntries) for (const { line, locked, gear } of w.d.story?.available(p, true) || []) {
+    // 不再把六條主線當成一般「可接支線」重複塞入；但本界獨立副本劇情（如墜魔谷）須顯示。
+    for (const { line, locked, gear } of w.d.story?.available(p, true) || []) {
+      if (pureEntries && (LINGJIE_MAIN_IDS.includes(line.id) || !String(line.zone || '').startsWith(`w-${plane}-`))) continue;
       entries.push({ kind: 'side', world: this.worldOf(line.zone), title: `${line.title}（${w.d.story.levelsOf(line)}）`, step: null, total: null, desc: [`${w.d.story.startHint(line)}${gear.length ? `；可得 ${gear.map((g) => g.name).join('、')}` : ''}`, ...(locked ? w.d.require.storyLock(p, line) : [])].join('　▸ '), progress: null });
     }
     // 已完成：共享舊世界列 FSS 主線各步；純靈界列六章主線已章與其他完成的劇情線。
@@ -1137,6 +1139,7 @@ export default {
     const pets = p?.pets && typeof p.pets === 'object' ? p.pets : {};
     const active = activeId ? pets[activeId] || null : null;
     const liuji = pets.pet_liuji || null;
+    const renjie = this.world.d.renjie?.humanPetsSnapshot?.(p) || null;
     return {
       activeId,
       active: active ? {
@@ -1154,6 +1157,8 @@ export default {
       } : null,
       count: Object.keys(pets).length,
       canCondenseLiuji: !!P?.condenseLiuji,
+      renjie,
+      guide: this.world.d.guide?.sanjieTopicText?.('pet') || '',
     };
   },
 
@@ -1227,8 +1232,16 @@ export default {
         deployedSlot: deployedIdx >= 0 ? deployedIdx + 1 : null,
         equip, gear: g,
         skills: { ...(av.skills || {}) },
+        isBeast: !!av.isBeast,
+        ...(av.protoId === 'zhixian' ? { cultivating: av.cultivating !== false, cultivateCycles: Number(av.cultivateCycles) || 0 } : {}),
       };
     });
+    const hasJiuquLingshen = (p.inv || []).some((it) => it && (
+      it.protoId === 'renjie/jiuqu-lingshen'
+      || /九曲靈參|九曲灵参|芝仙之軀|芝仙之躯|jiuqu-lingshen/.test(`${it.name || ''} ${(it.ids || []).join(' ')}`)
+    ));
+    const hasZhixian = !!f.avatars?.zhixian;
+    const zhixianCultivating = hasZhixian && f.avatars.zhixian.cultivating !== false;
     const choices = (F.unitChoices?.(p) || []).map((u) => {
       const deployed = f.slots.some((s) => s?.unit === u.id && s?.kind !== 'avatar');
       return {
@@ -1249,6 +1262,9 @@ export default {
     return {
       avatarMode: f.avatarMode || '攻伐',
       avatarUnlocked: !!f.avatarUnlocked,
+      hasJiuquLingshen,
+      hasZhixian,
+      zhixianCultivating,
       avatars,
       pet: this.pet(p),
       formation: F.puppetFormation?.(p) || '重斬',

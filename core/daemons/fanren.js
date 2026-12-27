@@ -95,6 +95,7 @@ export const UNITS = indexById([
   { id: 'wuzi-tongxinmo', name: '五子同心魔', maxHp: 5200, tier: '元嬰', role: '五子同心魔', desc: '操縱類實體道具：以五子魔匣溫養、魔幡號令，deploy 出場後只佔 1 個獨立實體槽，不可拆作兩隻或重複佔槽；實體會依攻伐／替劫模式在回合中自行施展「五魔合擊」，不是角色可修煉的法術技能。' },
   { id: 'dayan-gukui', name: '大衍古傀', maxHp: 4200, tier: '元嬰', role: '大衍古傀', desc: '大衍神君遺留的古傀儡，防禦沉穩，適合前排牽制。' },
   { id: 'yinguang-kuilei', name: '銀罡傀儡', maxHp: 7000, tier: '元嬰後期', role: '銀罡傀儡', desc: '元嬰後期銀罡傀儡，以銀罡精鐵鑄成，血量高達七千。' },
+  { id: 'guiling', name: '圭靈', maxHp: 9800, tier: '十級妖獸傀儡', role: '玄岩龜重盾傀儡', minLevel: 666, desc: '本體為玄岩龜的土屬性十級妖獸，可直接收為傀儡（於墜魔谷深礦 puppet recruit 圭靈）；防禦力極高，能硬扛高強度攻勢，常駐減傷 18% 並主動替主人硬扛 30%–40% 傷害。' },
 ]);
 
 const UNIT_ALIASES = {
@@ -105,6 +106,7 @@ const UNIT_ALIASES = {
   '五色寒焰五子同心魔': 'wuzi-tongxinmo', '五色冰焰五子同心魔': 'wuzi-tongxinmo', '五色冰焰魔': 'wuzi-tongxinmo',
   'dayan-gukui': 'dayan-gukui', 大衍古傀: 'dayan-gukui', 大衍: 'dayan-gukui',
   'yinguang-kuilei': 'yinguang-kuilei', 銀罡傀儡: 'yinguang-kuilei', 银罡傀儡: 'yinguang-kuilei', 銀罡: 'yinguang-kuilei', 银罡: 'yinguang-kuilei',
+  guiling: 'guiling', 圭靈: 'guiling', 圭灵: 'guiling', 玄岩龜: 'guiling', 玄岩龟: 'guiling',
 };
 
 // ---------- 靈獸 ----------
@@ -535,6 +537,7 @@ const fanrenDaemon = {
           skills: { ...(av?.skills || {}), ...(s.skills || {}) },
           homeRoom: s.homeRoom ?? av?.homeRoom ?? null,
           family: s.family ?? av?.family ?? null,
+          isBeast: !!(s.isBeast || av?.isBeast),
           mode: s.mode || f.avatarMode || '攻伐',
         };
       }
@@ -556,6 +559,9 @@ const fanrenDaemon = {
       };
     });
     f.avatarMode = f.avatarMode === '替劫' ? '替劫' : '攻伐';
+    if (!f.recruitedPuppets || typeof f.recruitedPuppets !== 'object' || Array.isArray(f.recruitedPuppets)) {
+      f.recruitedPuppets = {};
+    }
     if (!f.pets || typeof f.pets !== 'object') f.pets = { active: null, sea: [] };
     const active = resolveActivePet(f.pets.active);
     f.pets.active = active ? active.name : null;
@@ -1361,12 +1367,22 @@ const fanrenDaemon = {
       name: slot.name || prev?.name || slot.protoId,
       homeRoom: slot.homeRoom ?? prev?.homeRoom ?? null,
       family: slot.family ?? prev?.family ?? null,
+      isBeast: !!(slot.isBeast || prev?.isBeast),
       skills: { ...(prev?.skills || {}), ...(slot.skills || {}) },
       baseLevel: Number(slot.baseLevel ?? prev?.baseLevel ?? slot.level) || 1,
       hp: Math.max(0, Number(slot.hp) || 0),
       maxHp: Math.max(1, Number(slot.maxHp) || 1000),
       equip: slot.equip && typeof slot.equip === 'object' ? { ...slot.equip } : {},
     };
+  },
+
+  // v154：芝仙（九曲靈參化身）操縱修煉加成：擁有且啟修 +25%，同時部署隨行 +35%。
+  zhixianCultivateBonus(p) {
+    const f = p?.fanren;
+    const av = f?.avatars?.zhixian;
+    if (!av || av.cultivating === false) return 0;
+    const deployed = Array.isArray(f.slots) && f.slots.some((s) => s && s.kind === 'avatar' && s.protoId === 'zhixian' && (s.hp || 0) > 0);
+    return deployed ? 0.35 : 0.25;
   },
 
   avatarAuto(p, target, combat) {
@@ -1383,7 +1399,8 @@ const fanrenDaemon = {
       }
       const effLv = this.puppetLevelFor(p);
       const BASIC_SKILLS = new Set(['force', 'dodge', 'parry', 'unarmed', 'sword', 'blade', 'staff', 'whip', 'spells', 'literate']);
-      const protoSkills = this.world?.protos?.get?.(s.protoId)?.skills || {};
+      const proto = this.world?.protos?.get?.(s.protoId) || null;
+      const protoSkills = proto?.skills || {};
       const mergedSkills = { ...protoSkills, ...(s.skills || {}) };
       const allEntries = Object.entries(mergedSkills).filter(([, v]) => Number(v) > 0);
       const specialEntries = allEntries.filter(([k]) => !BASIC_SKILLS.has(k));
@@ -1396,12 +1413,26 @@ const fanrenDaemon = {
       if (mode === '替劫') base = Math.round(base * 0.7);
       const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
       const dmg = Math.max(1, Math.round(mitigated));
-      const skDef = chosen ? this.world?.d?.skills?.def?.(chosen[0]) : null;
-      const artName = chosen ? (this.world?.d?.skills?.name?.(chosen[0]) || chosen[0]) : '護身法術';
-      const perfList = Object.values(skDef?.performs || {}).map((pf) => pf?.name).filter(Boolean);
-      const perfName = perfList.length ? (this.world?.rng?.pick ? this.world.rng.pick(perfList) : perfList[0]) : '';
-      const skillName = perfName ? `${artName}・${perfName}` : artName;
-      const cat = skDef?.cats?.[0] || 'spells';
+      let skillName = '護身法術';
+      let cat = 'spells';
+      let extraNote = '';
+      if (s.protoId === 'zhixian') {
+        const zMoves = ['九曲木靈光', '參王生機訣', '青木靈藤陣'];
+        skillName = this.world?.rng?.pick ? this.world.rng.pick(zMoves) : zMoves[0];
+        const healAmt = Math.max(10, Math.round((Number(p.maxHp) || 100) * 0.03));
+        p.hp = Math.min(Number(p.maxHp) || p.hp + healAmt, (Number(p.hp) || 0) + healAmt);
+        extraNote = `，並以生機反哺主人氣血 +${healAmt}`;
+      } else if (!specialEntries.length && Array.isArray(proto?.abilities) && proto.abilities.length) {
+        const ab = this.world?.rng?.pick ? this.world.rng.pick(proto.abilities) : proto.abilities[0];
+        skillName = ab?.name || '妖獸本命神通';
+      } else {
+        const skDef = chosen ? this.world?.d?.skills?.def?.(chosen[0]) : null;
+        const artName = chosen ? (this.world?.d?.skills?.name?.(chosen[0]) || chosen[0]) : '護身法術';
+        const perfList = Object.values(skDef?.performs || {}).map((pf) => pf?.name).filter(Boolean);
+        const perfName = perfList.length ? (this.world?.rng?.pick ? this.world.rng.pick(perfList) : perfList[0]) : '';
+        skillName = perfName ? `${artName}・${perfName}` : artName;
+        cat = skDef?.cats?.[0] || 'spells';
+      }
       out.push({
         protoId: s.protoId,
         name: s.name,
@@ -1409,7 +1440,7 @@ const fanrenDaemon = {
         cat,
         skill: skillName,
         dmg,
-        msg: `{HIC}【化身】${s.name}{NOR}（第 ${i + 1} 槽・L${effLv}）運轉「${skillName}」，化出靈光直擊「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！`,
+        msg: `{HIC}【化身】${s.name}{NOR}（第 ${i + 1} 槽・L${effLv}）運轉「${skillName}」，化出靈光直擊「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害${extraNote}！`,
       });
     }
     return out;
@@ -1440,6 +1471,7 @@ const fanrenDaemon = {
       tiandushi: { moves: ['天都屍火', '陰屍利爪'], mult: 1.15, cat: 'spells' },
       'dayan-gukui': { moves: ['古傀重擊', '機關飛刃'], mult: 0.95, cat: 'unarmed' },
       'yinguang-kuilei': { moves: ['銀罡重拳', '銀芒破罡'], mult: 1.20, cat: 'unarmed' },
+      guiling: { moves: ['玄岩龜甲撞', '玄黃厚土壓', '山岳鎮靈壁'], mult: 1.05, cat: 'unarmed' },
       yuanhou: { moves: ['雷火弓', '金雷竹箭', '魔髓飛刀'], mult: 1.25, cat: 'spells' },
       mojing: formation === '盾牆'
         ? { moves: ['魔晶震盾'], mult: 0.85, cat: 'unarmed' }
@@ -1744,6 +1776,15 @@ const fanrenDaemon = {
       this.syncPuppetEntities(p);
       this.world?.d?.ui?.push?.(p, 'puppet');
     }
+    // v154：芝仙化身（九曲靈參）啟修時，脫戰每心跳額外反哺少量內力與潛能。
+    if (f.avatars?.zhixian && f.avatars.zhixian.cultivating !== false) {
+      const mpMax = Number(p.maxNeili) || 0;
+      if (mpMax > 0 && Number.isFinite(p.neili) && p.neili < mpMax) {
+        p.neili = Math.min(mpMax, p.neili + Math.max(1, Math.round(mpMax * 0.02)));
+      }
+      const potCap = this.world?.d?.combat?.potCap ? this.world.d.combat.potCap(p) : (Number(p.pot) || 0) + 2;
+      if (Number.isFinite(p.pot) && p.pot < potCap) p.pot = Math.min(potCap, p.pot + 2);
+    }
     return changed;
   },
 
@@ -1883,7 +1924,42 @@ const fanrenDaemon = {
       if (!t) return `找不到已部署的傀儡「${rest}」。\n`;
       return this.inspectPuppetText(p, t.idx);
     }
-    return '用法：puppet [status]｜puppet equip <槽|名> <裝備>｜puppet unequip <槽|名> <部位|all>｜puppet repair <槽|名|all>｜puppet deploy <1-5> <傀儡>｜puppet recall <1-5|all>｜puppet mode <攻伐|替劫>。\n';
+    if (/^(recruit|收服|收為傀儡|收为傀儡|tame)$/i.test(head)) {
+      return this.recruitPuppet(p, rest);
+    }
+    return '用法：puppet [status]｜puppet recruit 圭靈｜puppet equip <槽|名> <裝備>｜puppet unequip <槽|名> <部位|all>｜puppet repair <槽|名|all>｜puppet deploy <1-5> <傀儡>｜puppet recall <1-5|all>｜puppet mode <攻伐|替劫>。\n';
+  },
+
+  recruitPuppet(p, ref = '') {
+    const f = this.ensure(p);
+    const raw = String(ref || '').trim();
+    if (!/圭靈|圭灵|玄岩龜|玄岩龟|guiling/i.test(raw)) {
+      return `目前可直接收為傀儡的妖獸為「圭靈」（玄岩龜・十級土屬性妖獸，墜魔谷深礦 w-renjie-zhuimo/zhuimo-abyss-mine）。用法：puppet recruit 圭靈。\n`;
+    }
+    f.recruitedPuppets ||= {};
+    p.marks ||= {};
+    if (f.recruitedPuppets.guiling || p.marks['puppet-guiling']) {
+      return '【圭靈】已在你的傀儡名冊中！可輸入 deploy <1-5> 圭靈 部署出戰（常駐減傷 18%＋硬扛 30%–40% 傷害）。\n';
+    }
+    const L = this.levelOf(p);
+    if (L < 666) {
+      return `【境界不足】收服十級土屬性妖獸【圭靈】為傀儡須達元嬰期（L666+），目前 L${L}。\n`;
+    }
+    const room = p.room?.();
+    const glLive = (room?.livings?.() || []).find((x) => x && !x.isPlayer && (x.protoId === 'w-renjie-zhuimo/gui-ling' || x.name === '圭靈'));
+    const glCorpse = (room?.inv || []).find((it) => it && it.type === 'corpse' && (it.protoId === 'w-renjie-zhuimo/gui-ling' || String(it.name || '').includes('圭靈') || String(it.capturableMaster?.name || '').includes('圭靈')));
+    const slain = !!p.quests?.renjieSlain?.['w-renjie-zhuimo/gui-ling'];
+    const inMine = room?.id === 'w-renjie-zhuimo/zhuimo-abyss-mine';
+    if (!glLive && !glCorpse && !slain && !inMine) {
+      return '請前往墜魔谷深礦（w-renjie-zhuimo/zhuimo-abyss-mine）面見【圭靈】（玄岩龜），再輸入 puppet recruit 圭靈 將其直接收為傀儡。\n';
+    }
+    f.recruitedPuppets.guiling = true;
+    p.marks['puppet-guiling'] = true;
+    if (glLive) {
+      try { p.stopFight?.(glLive); glLive.stopFight?.(p); this.world?.d?.combat?.stopFight?.(p, glLive); } catch (err) { swallow('fanren.recruitPuppet', err); }
+    }
+    try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch (err) { swallow('fanren.recruitPuppet', err); }
+    return '{HIY}【收為傀儡・圭靈】{NOR}你以大衍神識烙印玄岩龜甲，成功將十級土屬性妖獸【圭靈】直接收為護體重甲傀儡！可輸入 {HIW}deploy <1-5> 圭靈{NOR} 部署出戰（防禦極高，常駐減傷 18% 並硬扛 30%–40% 攻勢）。\n';
   },
 
   puppetOutgoingMultiplier(a, t, cat) {
@@ -1913,6 +1989,7 @@ const fanrenDaemon = {
     let m = 1;
     if (ids.includes('mojing') && this.puppetFormation(t) === '盾牆') m *= 0.88;
     if (ids.includes('zixue')) m *= 0.95;
+    if (ids.includes('guiling')) m *= 0.82;
     let totalAc = 0;
     let totalWard = 0;
     for (const s of f.slots) {
@@ -1923,6 +2000,20 @@ const fanrenDaemon = {
     }
     if (totalAc > 0 || totalWard > 0) m *= Math.max(0.7, 1 - Math.min(0.25, totalAc * 0.0012 + totalWard * 0.004));
     return m;
+  },
+
+  // v154：圭靈（玄岩龜・土屬性十級妖獸）重盾承傷，替主人硬扛 30%（替劫模式 40%）攻勢。
+  guilingAbsorb(p, incoming) {
+    if (!p?.isPlayer) return 0;
+    const f = this.ensure(p);
+    const dmg = Math.max(0, Math.round(Number(incoming) || 0));
+    if (dmg <= 0) return 0;
+    const slot = (f.slots || []).find((s) => s && s.kind !== 'avatar' && s.unit === 'guiling' && (s.hp || 0) > 0);
+    if (!slot) return 0;
+    const ratio = (f.avatarMode || '攻伐') === '替劫' ? 0.40 : 0.30;
+    const want = Math.max(1, Math.min(slot.hp, Math.round(dmg * ratio)));
+    slot.hp -= want;
+    return want;
   },
 
   // 紫血傀儡內嵌血煞符陣：遭攻擊反彈 20% 煞氣傷害。
@@ -1986,6 +2077,9 @@ const fanrenDaemon = {
     if (u.id === 'jinxian-puppet' && !this.world?.d?.lingjie?.hasJinxianPuppet?.(p)) {
       return '【尚未取得】金仙傀儡須完成仙界冥寒仙府 Event 06（聖傀門禁地門口滅重鑾奪金仙傀儡核心）後方可部署。';
     }
+    if (u.id === 'guiling' && !this.ensure(p).recruitedPuppets?.guiling && !p.marks?.['puppet-guiling']) {
+      return '【尚未收服】圭靈（玄岩龜・十級妖獸）棲息於墜魔谷深礦（w-renjie-zhuimo/zhuimo-abyss-mine），可前往直接輸入 puppet recruit 圭靈 收為護體重甲傀儡（須元嬰期 L666+）。';
+    }
     return null;
   },
 
@@ -2028,7 +2122,7 @@ const fanrenDaemon = {
         had.push(s.kind === 'avatar' ? `【化身】${s.name}` : s.name);
         if (s.kind === 'avatar' && s.protoId) {
           this._syncAvatarSlot(p, s);
-          if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch (err) { swallow('fanren.recall', err); /* 選配 */ } }
+          if (s.protoId !== 'quhun' && s.protoId !== 'zhixian') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch (err) { swallow('fanren.recall', err); /* 選配 */ } }
         } else {
           returned.push(...this._returnSlotEquip(p, s));
         }
@@ -2048,7 +2142,7 @@ const fanrenDaemon = {
     const returned = isAv ? [] : this._returnSlotEquip(p, s);
     if (isAv) {
       this._syncAvatarSlot(p, s);
-      if (s.protoId !== 'quhun') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch (err) { swallow('fanren.recall', err); /* 選配 */ } }
+      if (s.protoId !== 'quhun' && s.protoId !== 'zhixian') { try { this.world?.respawnProtoAtHome?.(s.protoId); } catch (err) { swallow('fanren.recall', err); /* 選配 */ } }
     }
     f.slots[i] = null;
     this.syncPuppetEntities(p);
@@ -2222,11 +2316,24 @@ const fanrenDaemon = {
     if (rjPet) return rjPet;
     const PD = this.world?.d?.pet;
     if (PD) {
-      if (!raw) return PD.statusText(p);
+      if (!raw) {
+        if (this.world?.renjieInstalled && this.world?.d?.renjie?.humanPetsText) {
+          return `${this.world.d.renjie.humanPetsText(p)}\n${PD.statusText(p)}`;
+        }
+        return PD.statusText(p);
+      }
       const p0 = raw.split(/\s+/);
       const head0 = (p0[0] || '').toLowerCase();
       const rest0 = raw.slice(p0[0]?.length || 0).trim();
-      if (/^(status|狀態|状态|list|列表|equip|裝備|装备|穿戴|unequip|卸下|解除裝備|feed|餵養|喂养|喂|evolve|化形|進化|进化|tame|收服|rest|休息|收回靈寵)$/.test(head0)) {
+      if (/^(rest|休息|收回靈寵|休整)$/.test(head0)) {
+        const msgs = [];
+        if (this.world?.renjieInstalled && p.renjiePetActive && this.world?.d?.renjie?.restHumanPet) {
+          msgs.push(this.world.d.renjie.restHumanPet(p).trim());
+        }
+        if (p.petActive || !msgs.length) msgs.push(PD.command(p, raw).trim());
+        return msgs.join('\n') + '\n';
+      }
+      if (/^(status|狀態|状态|list|列表|equip|裝備|装备|穿戴|unequip|卸下|解除裝備|feed|餵養|喂养|喂|evolve|化形|進化|进化|tame|收服)$/.test(head0)) {
         return PD.command(p, raw);
       }
       if (/^(active|出戰|出战|summon|召喚|召唤)$/.test(head0) && resolvePetSpecies(rest0)) return PD.command(p, `active ${rest0}`);

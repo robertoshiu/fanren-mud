@@ -430,10 +430,43 @@ export const ABYSS_FOUR_KINGS = Object.freeze([
 
 // 四大史詩主線
 export const ABYSS_STORIES = Object.freeze([
-  { id: 'zhenmo', name: '鎮魔鎖・車騎恭・倚天之戰', levels: 'L1380–L1650', steps: ['得鎮魔鎖・識車騎恭', '倚天之戰・破彩光塔', '黃泉地火・混沌二氣', '雙重雷陣遁逃・豹麟獸化形'] },
-  { id: 'tianyuan', name: '重返天淵・冰鳳元陰與青鸞真血', levels: 'L1580–L1740', steps: ['滅青龍上人', '冰鳳元陰・青鸞真血', '正面重創凌源聖祖化身'] },
-  { id: 'minghe', name: '冥河青元子渡劫・木族木棉城', levels: 'L1688–L1860', steps: ['助青元子斬黃元子與不滅天尊', '奪保命神珠木生珠', '木族覆滅・吞天聖祖突襲'] },
-  { id: 'biying', name: '碧影之約・強者之戰與元罡罩', levels: 'L1760–L1920', steps: ['斬凶司王', '敗佛骨王破其金身', '奪仙界防禦秘術元罡罩'] },
+  {
+    id: 'zhenmo', name: '鎮魔鎖・車騎恭・倚天之戰', levels: 'L1380–L1650',
+    steps: ['得鎮魔鎖・識車騎恭', '倚天之戰・破彩光塔', '黃泉地火・混沌二氣', '雙重雷陣遁逃・豹麟獸化形'],
+    objectives: [
+      { room: '倚天城彩光塔（w-lingjie-mojie/yitian-caiguang-tower）', npc: '陽剎', action: '擊殺陽剎奪取鎮魔鎖並問計車騎恭' },
+      { room: '倚天城彩光塔（w-lingjie-mojie/yitian-caiguang-tower）', npc: '血光聖祖分神', action: '斬陰剎、擊退血光聖祖分神奪紫言鼎' },
+      { room: '黃泉地火之地（w-lingjie-mojie/huangquan-earthfire）', npc: '黃粱石靈', action: '擊敗黃粱石靈抽取混沌二氣（lingjie abyss huntun）' },
+      { room: '黃泉地火之地（w-lingjie-mojie/huangquan-earthfire）', npc: '元剎化身', action: '突圍雙路追殺並喚醒豹麟獸化形' },
+    ],
+  },
+  {
+    id: 'tianyuan', name: '重返天淵・冰鳳元陰與青鸞真血', levels: 'L1580–L1740',
+    steps: ['滅青龍上人', '冰鳳元陰・青鸞真血', '正面重創凌源聖祖化身'],
+    objectives: [
+      { room: '冥河神乳潭（w-lingjie-tianyuan/minghe-qingyuan-dais）', npc: '冥河青龍', action: '擊敗青龍上人／冥河青龍取得冥河神乳' },
+      { room: '冰鳳雪峰（w-lingjie-tianling/ice-phoenix-peak）', npc: '冰魄仙子（大乘）', action: 'L1580+ 執行 lingjie abyss qingluan 得冰鳳元陰與青鸞真血' },
+      { room: '冰鳳雪峰（w-lingjie-tianling/ice-phoenix-peak）', npc: '凌源聖祖化身', action: '正面重創凌源聖祖化身' },
+    ],
+  },
+  {
+    id: 'minghe', name: '冥河青元子渡劫・木族木棉城', levels: 'L1688–L1860',
+    steps: ['助青元子斬黃元子與不滅天尊', '奪保命神珠木生珠', '木族覆滅・吞天聖祖突襲'],
+    objectives: [
+      { room: '冥河青元渡劫台（w-lingjie-tianyuan/minghe-qingyuan-dais）', npc: '黃元子／不滅天尊', action: '助青元子斬殺黃元子與不滅天尊' },
+      { room: '木棉聖樹核心（w-lingjie-fengyuan-clans/mumian-tree-core）', npc: '木族族主', action: '擊敗木族族主奪取木生珠並執行 lingjie abyss musheng' },
+      { room: '木棉聖樹核心（w-lingjie-fengyuan-clans/mumian-tree-core）', npc: '吞天聖祖', action: '迎戰突襲的吞天聖祖' },
+    ],
+  },
+  {
+    id: 'biying', name: '碧影之約・強者之戰與元罡罩', levels: 'L1760–L1920',
+    steps: ['斬凶司王', '敗佛骨王破其金身', '奪仙界防禦秘術元罡罩'],
+    objectives: [
+      { room: '碧影強者擂台（w-lingjie-mojie/biying-arena）', npc: '凶司王', action: '於強者擂台擊敗凶司王' },
+      { room: '碧影強者擂台（w-lingjie-mojie/biying-arena）', npc: '佛骨王', action: '於強者擂台擊破佛骨王金身' },
+      { room: '碧影強者擂台（w-lingjie-mojie/biying-arena）', npc: '碧影尊者', action: '奪取元罡罩並執行 lingjie abyss yuangang 開啟護罡' },
+    ],
+  },
 ]);
 
 // 靈界雙修池（6 位，全非掌門）；紫靈／元瑤沿用 RENJIE_WOMEN 同名 id，partner daemon 依等級與所在地選用。

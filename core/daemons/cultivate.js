@@ -109,11 +109,12 @@ export default {
       const aura = Number(w.d.lingjie?.cultivationMultiplier?.(me)) || 1;
       // 純靈界靈潮湧動：打坐吸收靈氣與丹田上限成長效率額外 +30%。
       const lingchao = w.pureLingjie ? (Number(w.d.nature?.lingchaoBonus?.()) || 1) : 1;
-      // v136：《引龍訣》＋同源靈根共鳴打坐修為轉化加成；v138：同房駐地放飛道侶額外 +5% 洞府靈氣。
+      const zhixianBonus = Number(w.d.fanren?.zhixianCultivateBonus?.(me)) || 0;
       const partnerBonus = (Number(w.d.partner?.cultivateRateBonus?.(me)) || 0)
         + (Number(w.d.partner?.stationedAuraBonus?.(me)) || 0)
         + (Number(w.d.pocket?.auraBonus?.(me)) || 0)
-        + (Number(w.d.cave?.auraBonus?.(me)) || 0);
+        + (Number(w.d.cave?.auraBonus?.(me)) || 0)
+        + zhixianBonus;
       const partnerRate = 1 + Math.max(0, partnerBonus);
       const gain = Math.max(1, Math.round(n * (0.5 + S.eff(me, 'force') / 100) * mult * aura * lingchao * partnerRate));
       me.neili += gain;
@@ -121,6 +122,7 @@ export default {
       let msg = `你將 ${n} 點氣血化為 ${gain} 點內力`;
       if (lingchao > 1) msg += `，{HIY}靈潮湧動令天地靈氣額外充沛（打坐效率 +30%）{NOR}`;
       if (partnerRate > 1) msg += `，{HIM}${w.d.cave?.auraBonus?.(me) ? '洞府靈脈與同修共鳴' : '《引龍訣》／同源靈根共鳴'}令修為轉化 +${Math.round((partnerRate - 1) * 100)}%{NOR}`;
+      if (zhixianBonus > 0) msg += `，{HIG}芝仙化身（九曲靈參）操縱修煉反哺 +${Math.round(zhixianBonus * 100)}%{NOR}`;
       if (me.neili > me.maxNeili) {
         const baseMax = me.maxNeiliBase;
         if (baseMax < cap) {

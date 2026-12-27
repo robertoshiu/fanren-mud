@@ -740,7 +740,7 @@ export class Player extends Living {
       quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan, mhTune: this.mhTune,
       spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
       recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, fanren: this.fanren || null, advClass: this.advClass, tower: this.tower,
-      partner: this.partner || null, quhun: this.quhun || null, renjiePets: this.renjiePets || null,
+      partner: this.partner || null, quhun: this.quhun || null, renjiePets: this.renjiePets || null, renjiePetActive: this.renjiePetActive || null,
       pocket: this.pocket || null, cave: this.cave || null,
       // 火焰體系與元磁一線的進度（寒焰收集、五子升級、五行靈根、極山）。
       ...Object.fromEntries(FLAME_FIELDS.filter((k) => this[k] !== undefined).map((k) => [k, this[k]])),
@@ -765,7 +765,7 @@ export class Player extends Living {
     const p = new Player(world, data);
     const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
       'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted',
-      'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket', 'cave', ...FLAME_FIELDS];
+      'partner', 'quhun', 'renjiePets', 'renjiePetActive', 'pets', 'petActive', 'betrayedSects', 'pocket', 'cave', ...FLAME_FIELDS];
     for (const k of [...copy, ...(world.saveFields || [])]) if (data[k] !== undefined) p[k] = data[k];
     // 押鏢進度（原本沒進存檔，重新整理就消失）。
     for (const k of ['escort', 'escortCooldown', 'escortDone']) if (data[k]) p[k] = data[k];

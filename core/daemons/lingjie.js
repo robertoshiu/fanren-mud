@@ -1791,7 +1791,10 @@ const lingjieDaemon = {
         const st = stOf[s.id] || [];
         const done = st.filter(Boolean).length;
         const num = { zhenmo: '①', tianyuan: '②', minghe: '③', biying: '④' }[s.id];
-        return `   ${num} ${s.name}（${s.levels}）${done}/${s.steps.length}：${s.steps.map((t, i) => `${mark(st[i])}${t}`).join('　')}`;
+        const nextIdx = st.findIndex((x) => !x);
+        const obj = nextIdx >= 0 && Array.isArray(s.objectives) ? s.objectives[nextIdx] : null;
+        const head = `   ${num} ${s.name}（${s.levels}）${done}/${s.steps.length}：${s.steps.map((t, i) => `${mark(st[i])}${t}`).join('　')}`;
+        return obj ? `${head}\n      ↳ 下一步：${obj.room}｜目標：${obj.npc}｜${obj.action}` : head;
       }),
       '  【奇寶與秘術】',
       `   鎮魔鎖 ${mark(a.zhenmo || this._abyssInvHas(p, 'zhenmo-suo'))}｜混沌二氣 ${mark(a.huntun || this._abyssInvHas(p, 'huntun-erqi'))}｜紫言鼎 ${mark(a.ziyan || this._abyssInvHas(p, 'ziyan-ding'))}｜木生珠 ${mark(a.musheng)}（${a.mushengUsed ? '已觸發' : '待觸發'}）`,

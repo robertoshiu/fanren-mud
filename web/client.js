@@ -2030,6 +2030,28 @@
       d.pet?.active ? h('div', { class: 'puppet-card' }, [
         h('p', { class: 'note' }, `【輔助化身】${d.pet.active.name}${d.pet.active.isLiuji ? '（六魔全效啟用中）' : ''}｜已收錄靈寵 ${d.pet.count || 0} 隻`),
       ]) : null,
+      d.pet?.renjie ? fold('rj-pets', `人界靈寵（${arr(d.pet.renjie.pets).filter((x) => x.owned).length}/${arr(d.pet.renjie.pets).length}｜${d.pet.renjie.activeName ? `出戰：${d.pet.renjie.activeName}` : '未啟用'}）`, [
+        h('div', { class: 'card-row' }, [
+          h('p', { class: 'note' }, '達門檻或持靈寵卵自動收服（亦可點擊收服）；啟用後可於戰鬥中觸發專屬主動神通與增傷。'),
+          h('div', { class: 'btn-group' }, [
+            d.pet.renjie.activeKey ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pet renjie rest') }, '休整') : null,
+            h('button', { type: 'button', class: 'mini-btn', onclick: () => send('guide pet') }, '靈寵導引'),
+          ].filter(Boolean)),
+        ]),
+        h('ul', { class: 'list' }, arr(d.pet.renjie.pets).map((rp) => h('li', { class: 'puppet-card compact' }, [
+          h('div', { class: 'card-row' }, [
+            h('span', null, `${rp.active ? '★' : rp.owned ? '✔' : '○'} ${rp.name}（${rp.active ? '出戰中' : rp.owned ? '已收服' : `未收服・L${rp.minLevel}+`}）`),
+            h('div', { class: 'btn-group' }, [
+              rp.active
+                ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pet renjie rest') }, '休整')
+                : rp.owned
+                  ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`pet active ${rp.name}`) }, '出戰')
+                  : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`pet tame ${rp.name}`) }, '收服'),
+            ]),
+          ]),
+          h('p', { class: 'note' }, `被動：${rp.bonus}｜神通【${rp.skillName}】：${rp.skillDesc}${rp.owned ? '' : `（出處：${rp.where}）`}`),
+        ]))),
+      ]) : null,
       h('div', { class: 'puppet-card' }, [
         h('div', { class: 'card-row' }, [
           h('span', null, `模式：${d.avatarMode}｜陣型：${d.formation}`),
@@ -2090,12 +2112,19 @@
           ]) : null,
         ].filter(Boolean));
       })),
-      h('h3', { class: 'sub-title' }, `身外化身名冊（${avatars.length}｜${d.avatarUnlocked ? '已開啟掌門煉化' : '未開啟'}）`),
-      !d.avatarUnlocked ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('avatar refine 曲魂') }, '分魂煉化曲魂') : null,
+      h('h3', { class: 'sub-title' }, `身外化身名冊（${avatars.length}｜${d.avatarUnlocked ? '已開啟掌門／十級妖獸煉化' : '未開啟'}）`),
+      h('div', { class: 'btn-group' }, [
+        !d.avatarUnlocked ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('avatar refine 曲魂') }, '分魂煉化曲魂') : null,
+        d.hasJiuquLingshen && !d.hasZhixian ? h('button', { type: 'button', class: 'mini-btn upgrade-badge', onclick: () => send('avatar refine 芝仙') }, '煉製芝仙化身') : null,
+        d.hasZhixian ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('avatar cultivate') }, '操縱修煉') : null,
+      ].filter(Boolean)),
       avatars.length ? h('ul', { class: 'list' }, avatars.map((av) => h('li', { class: 'puppet-card compact' }, [
         h('div', { class: 'card-row' }, [
-          h('span', null, `【化身】${av.name}（L${av.level}・HP ${av.hp}/${av.maxHp}）`),
+          h('span', null, `【化身】${av.name}（L${av.level}・HP ${av.hp}/${av.maxHp}${av.protoId === 'zhixian' ? (av.cultivating !== false ? '・操縱修煉中' : '・已暫停') : ''}）`),
           h('div', { class: 'btn-group' }, [
+            av.protoId === 'zhixian'
+              ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`avatar cultivate ${av.cultivating !== false ? 'off' : 'on'}`) }, av.cultivating !== false ? '停修' : '啟修')
+              : null,
             av.deployed
               ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`avatar recall ${av.deployedSlot}`) }, `收回(${av.deployedSlot})`)
               : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`avatar deploy ${firstEmpty} ${av.name}`) }, '部署'),

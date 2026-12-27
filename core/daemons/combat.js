@@ -1029,6 +1029,8 @@ export default {
     this.msg(room, `${tpl}${crit ? '{HIY}【暴擊】{NOR}' : ''}${released ? `{HIY}【挪移之力 +${released}】{NOR}` : ''}${this.hitText(dmg, t)}${t.guard > 0 ? '（防禦擋下了一半的力道）' : ''}`, a, t, vars, { dmg, big: !!opts.special || crit });
     // v135 六極化身：四魔禁制命中觸發（六魔賞弱回復已移至 round() 每回合結算）。
     try { w.d.pet?.onAttackEffect?.(a, t, this); } catch (err) { swallow('combat.attack', err); /* 選配 */ }
+    // v154 人界靈寵：出戰中的人界原著靈寵主動觸發神通。
+    try { w.d.renjie?.humanPetAttack?.(a, t, this); } catch (err) { swallow('combat.renjiePet', err); /* 選配 */ }
     if (stored) this.msg(room, `{HIC}$n運起「乾坤大挪移」，將七成力道（${stored}）卸開、蓄在掌中，只受了三成。{NOR}`, a, t);
     const leech = I?.bonus(a, 'leech') || 0;
     if (leech && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.ceil((dmg * leech) / 100));
@@ -1240,6 +1242,13 @@ export default {
         this.world.d.view?.guard(t, 'avatar', avAbs.absorbed);
         this.guard(t, '化身護主', avAbs.absorbed, `{HIM}【化身護主】{NOR}【化身】${avAbs.name}橫身擋在「${t.name}」身前，替主人承受了 ${avAbs.absorbed} 點傷害！`, a);
       }
+      // v154 圭靈（玄岩龜・土屬性十級妖獸）：防禦極高，替主人硬扛 30%–40% 攻勢。
+      const glAbs = this.world.d.fanren?.guilingAbsorb?.(t, dmg) || 0;
+      if (glAbs > 0) {
+        dmg = Math.max(1, dmg - glAbs);
+        this.world.d.view?.guard?.(t, 'puppet', glAbs);
+        this.guard(t, '圭靈・玄岩龜甲', glAbs, `{HIY}【圭靈・玄岩龜甲】{NOR}圭靈化出玄岩巨龜虛影，替「${t.name}」硬扛了 {HIC}${glAbs}{NOR} 點攻勢！`, a);
+      }
     }
     }
     // v118：紫血傀儡反彈 20% 煞氣傷害；木生珠「不滅之體」致命傷免死一次（滿血再生）。
@@ -1367,6 +1376,19 @@ export default {
     }
   },
 
+  isTier10DemonBeast(t) {
+    if (!t || t.isPlayer) return false;
+    if (t.has?.('tier10_beast')) return true;
+    if (Array.isArray(t.flags) && t.flags.includes('tier10_beast')) return true;
+    if (t.flags instanceof Set && t.flags.has('tier10_beast')) return true;
+    const pid = t.protoId || t.id;
+    const proto = pid ? this.world?.protos?.get?.(pid) : (t.proto || null);
+    if (Array.isArray(proto?.flags) && proto.flags.includes('tier10_beast')) return true;
+    if (proto?.flags instanceof Set && proto.flags.has('tier10_beast')) return true;
+    if (proto?.tier === '十級妖獸' || t.tier === '十級妖獸') return true;
+    return /十級(化形)?(妖獸|大妖|妖王|真靈)/.test(String(t.title || proto?.title || ''));
+  },
+
   // die() 的屍體與獎勵結算（獨立成方法，讓呼叫端以 try/finally 保證 removeLiving）。
   _dieOutcome(t, killer, room) {
     const w = this.world;
@@ -1409,17 +1431,23 @@ export default {
       if (victimFam && !t.spar && !killer?.caveGuardOwner && player.sectForFamily?.(victimFam)) { // 洞府護衛自衛不算叛師
         try { w.d.sect?.forceBetray?.(player, victimFam, t); } catch (e) { swallow('combat._dieOutcome', e); w.log?.('forceBetray error', e?.stack || e); }
       }
-      // v135 身外化身收服：已完成曲魂分魂煉化（avatarUnlocked）且擊殺任意掌門／副手，屍體可煉化為化身。
-      if (victimFam && !t.spar && player.fanren?.avatarUnlocked && corpse) {
+      // v135 身外化身收服：已完成曲魂分魂煉化（avatarUnlocked）且擊殺任意掌門／副手，或 v154 十級妖獸，屍體可煉化為化身。
+      const isTier10Beast = this.isTier10DemonBeast(t);
+      if ((victimFam || isTier10Beast) && !t.spar && player.fanren?.avatarUnlocked && corpse) {
         corpse.capturableMaster = {
           protoId: t.protoId || t.id,
           name: t.name,
           homeRoom: t.home || w.d.nav?.spawnRoomOf?.(t.protoId) || room?.id || null,
-          family: victimFam,
+          family: victimFam || (isTier10Beast ? '十級妖獸' : null),
+          isBeast: isTier10Beast,
           skills: { ...(t.skills || t.proto?.skills || {}) },
           level: Number(t.level || t.proto?.level || 1),
         };
-        player.tell(`{HIM}【分魂可煉】${t.name}剛隕落，殘魂未散！可輸入 {HIW}avatar capture ${t.name}{HIM} 將其煉為身外化身。{NOR}\n`);
+        if (isTier10Beast) {
+          player.tell(`{HIM}【十級妖獸分魂可煉】${t.name}剛隕落，十級妖魂未散！可輸入 {HIW}avatar capture ${t.name}{HIM} 將其煉為身外化身。{NOR}\n`);
+        } else {
+          player.tell(`{HIM}【分魂可煉】${t.name}剛隕落，殘魂未散！可輸入 {HIW}avatar capture ${t.name}{HIM} 將其煉為身外化身。{NOR}\n`);
+        }
       }
     }
     // 80 級以上非複數型對手一律公告（包含比玩家低、人物、Boss、師門師父與非野獸怪物）；已由「以弱勝強」公告者不重複。

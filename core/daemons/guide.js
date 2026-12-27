@@ -78,8 +78,8 @@ export const PURE_RENJIE_FEATURES = Object.freeze([
   { id: 'renjie-sect', name: '人界師門與師門任務', min: 1, command: 'bai〈師尊〉／ask 師父 about 任務／contribute', where: '人界 13 區 26 派駐地', desc: '人界同一世界最多拜入四門；不同師門可同時各接 1 件師門任務，累積貢獻兌換秘笈、信物、靈石與稱號。' },
   { id: 'renjie-story', name: '人界六章主線（L1–L1110）', min: 1, command: 'quest／stories／travel quest', where: '越國七玄門→黃楓谷→亂星海→天南魔道→慕蘭草原→大晉昆吾山', desc: '由鏡州七玄門起步，經黃楓谷血色禁地、天星城虛天殿、魔道六宗墜魔谷、慕蘭草原，至大晉昆吾山鎮魔塔與空間節點飛昇裂隙。' },
   { id: 'renjie-fabao', name: '法寶輪盤與本命法寶', min: 1, command: 'fabao／fabao equip／fabao natal', where: '任何地方，戰鬥中自動生效', desc: '法修與體修相輔相成；達結丹、元嬰、化神可同時御使更多法寶，並可溫養本命法寶。' },
-  { id: 'renjie-deploy', name: '三槽化身與傀儡', min: 1, command: 'deploy／avatar mode／slots', where: '戰鬥與神識海', desc: '以神識操控傀儡與化身三槽協戰；同一單位不可重複佔槽。' },
-  { id: 'renjie-pet', name: '靈獸與神識海', min: 1, command: 'pet／spirit bind', where: '戰鬥與神識海', desc: '出戰靈獸一位、神識海寄宿兩位殘靈，提供被動加成。' },
+  { id: 'renjie-deploy', name: '五槽化身與傀儡', min: 1, command: 'deploy／avatar／puppet recruit 圭靈', where: '戰鬥、墜魔谷與神識海', desc: '以神識操控傀儡與化身五槽協戰；擊殺掌門與十級妖獸皆可煉為化身，圭靈可直接收為重甲傀儡，芝仙化身可操縱修煉反哺修為。' },
+  { id: 'renjie-pet', name: '人界靈寵與神識海', min: 1, command: 'pet／pet active <靈寵>／guide pet／spirit bind', where: '戰鬥與神識海', desc: '5 大原著人界靈寵可收服並啟用出戰觸發主動神通與增傷（輸入 guide pet 看啟用導引）；另有神識海寄宿兩位殘靈。' },
   { id: 'renjie-ascend', name: '空間節點飛昇靈界', min: 850, command: 'quest／travel 飛昇裂隙', where: '昆吾山鎮魔塔底與空間節點暴風眼', desc: '完成人界六章主線、鎮壓元剎分魂後，於飛昇裂隙取得飛昇玉簡前往靈界。' },
 ]);
 
@@ -635,7 +635,11 @@ ${zoneLines}
 ${sectLines}
 【六章主線（L1–L1110）】
 ${mainLines}
-【指令】guide sects 看人界 26 派師門｜guide xianjie 看仙界｜guide lingjie 看靈界｜quest 看六章進度｜travel quest 自動帶路｜bai〈師尊〉拜師。
+【人界特色系統與副本】
+  ・人界靈寵：5 大原著靈寵可啟用出戰觸發主動神通（pet｜pet active <靈寵>｜guide pet）。
+  ・墜魔谷副本劇情：於墜魔谷古市向「南隴侯」打聽「墜魔谷／血焰」，歷經血焰被囚、分魂奪舍蒼坤、釣魚布局、兩隊入谷與主魂奪舍南隴侯終戰，得【九曲靈參（芝仙之軀）】。
+  ・十級妖獸化身＆圭靈傀儡：完成 avatar refine 曲魂 後，擊殺掌門或十級妖獸（木魁、獅禽獸、圭靈等）皆可 avatar capture 煉成化身；墜魔谷深礦之圭靈可 puppet recruit 圭靈 直接收為重甲傀儡；九曲靈參可 avatar refine 芝仙 操縱修煉反哺修為（avatar cultivate）。
+【指令】guide sects 看人界 26 派師門｜guide pet 看人界靈寵｜guide puppet 看化身與傀儡｜guide xianjie 看仙界｜guide lingjie 看靈界｜quest 看進度｜travel quest 自動帶路｜bai〈師尊〉拜師。
 `;
   },
 
@@ -708,26 +712,54 @@ ${mhLines}
 【常用指令】partner｜partner learn｜dualcult <女角>｜partner active/bench <女角>｜partner styles｜partner equip/unequip。
 `;
     }
+    if (key === 'pet' || key === 'renjie-pet') {
+      return `{HIY}◎ 人界靈寵與跨界靈獸完整導引（啟用教學・主動神通・神識海分工） ◎{NOR}
+【人界靈寵三步驟啟用教學】
+  1. 收服解鎖：達境界門檻或持有對應靈寵卵時自動收錄，亦可輸入 pet tame <靈寵名> 主動收服。
+  2. 啟用出戰：輸入 pet active <靈寵名>（如 pet active 血玉蜘蛛），將該靈寵設為當前出戰靈寵；未啟用前不會觸發主動神通與 1.08× 出戰協同！
+  3. 實戰與休整：出戰靈寵每回合攻擊有機率觸發專屬主動神通；輸入 pet rest（或 pet renjie rest）可暫時休整，pet 查看全部靈寵與狀態。
+【人界 5 大原著靈寵詳表】
+  ・血玉蜘蛛（L400+ 或 血玉蜘蛛卵｜亂星海拍賣會／虛天殿前置）
+    被動：吐出「血玉寒絲」破禁定身（對鬼物減傷 8%）｜神通【血玉寒絲】：額外傷害並有機率定身破禁 1 回合。
+  ・噬金蟲（L450+｜亂星海魁星島古修遺物孵育）
+    被動：吞噬敵方法寶靈光與護盾｜神通【萬蟲噬盾】：無視防禦的穿透真傷。
+  ・啼魂獸（L550+｜亂星海秘市／鬼霧事件覺醒）
+    被動：對玄骨、王蟬、元剎分魂、血焰等鬼道陰魂享 1.5× 神魂克制｜神通【啼魂攝魄】：對鬼道陰魂額外暴漲。
+  ・六翼霜蚣（L750+ 或 六翼霜蚣卵｜大晉北極冰原／小極宮秘境）
+    被動：對鬼物減傷 8%，並強化五色寒焰共鳴｜神通【六翼寒煞】：寒傷並遲滯敵方行動 1 回合。
+  ・銀月（L860+｜黃楓谷古寶／慕蘭大戰覺醒）
+    被動：附身主角法寶提升全技能威力 +15%，墜魔谷／昆吾山隱藏引路｜神通【銀月狼影】：額外傷害並反哺內力。
+  ※ 每收錄 1 隻人界靈寵額外 +3% 攻擊加成，啟用出戰再享 ×1.08 協同增傷！
+【三套靈寵系統分工】
+  ・人界靈寵（本頁）：pet｜pet active <名>｜pet tame <名>｜pet status <名>｜pet rest（圖形面板「傀儡／化身」頁亦有快捷按鈕）。
+  ・靈／仙界跨界化形靈寵（精炎火鳥／噬金蟲王／啼魂獸／六翼霜蚣／豹麟獸／六極化身）：pet equip／feed／evolve。
+  ・神識海寄宿殘靈（養魂木／大衍神君神念／銀月分魂等）：spirit bind <1|2> <殘靈>。
+`;
+    }
     if (key === 'puppet' || key === 'quhun') {
-      return `{HIY}◎ 三界傀儡與曲魂導引（三槽同步・裝備修復・四階進化路線） ◎{NOR}
-【三槽部署與唯一性規則】
-  ・共 3 個獨立槽位，同一型號傀儡不可重複佔兩槽；所有已部署傀儡隨主人同步成長（effectiveLevel = max(基礎等級, 主人等級)），HP 與攻防等比縮放，絕不因飛昇過氣。
-  ・房間實體化：出場傀儡跟隨移動，於 look 與房間人物區顯示名稱／HP%，點擊可查看屬性，kill 自動略過己方傀儡。
+      return `{HIY}◎ 三界傀儡與身外化身導引（五槽同步・十級妖獸煉化・芝仙操縱修煉） ◎{NOR}
+【五槽部署與唯一性規則】
+  ・共 5 個獨立槽位，同一型號傀儡不可重複佔兩槽；所有已部署傀儡／化身隨主人同步成長（effectiveLevel），HP 與攻防等比縮放，絕不因飛昇過氣。
+  ・房間實體化：出場傀儡／化身跟隨移動，於 look 與房間人物區顯示名稱，點擊可查看屬性，kill 自動略過己方單位。
 【攻伐／替劫模式與陣型】
   ・攻伐（預設）：全力出擊（五子同心魔於回合中自行施展五魔合擊）。
-  ・替劫：降為七成輸出並以傀儡獨立 HP 最多代主人承受 35% 傷害。
+  ・替劫：降為七成輸出並以傀儡／化身獨立 HP 代主人承受傷害。
   ・魔晶傀儡陣型：lingjie abyss formation <重斬|盾牆>（重斬 +10% 傷／盾牆 -12% 承傷）。
+【十級妖獸化身、圭靈直收傀儡與芝仙化身】
+  ・十級妖獸皆可煉化身：完成 avatar refine 曲魂 後，擊殺掌門或任何十級妖獸（木魁、獅禽獸、圭靈、金蛟王、冰鳳等），即可 avatar capture <名> 煉成身外化身！
+  ・圭靈（直接收為傀儡）：墜魔谷深礦的土屬性十級玄岩龜妖獸，L666+ 前往輸入 puppet recruit 圭靈 可直接收為重甲傀儡（deploy <1-5> 圭靈，常駐減傷 18%＋硬扛 30%–40% 傷害）。
+  ・芝仙化身（操縱修煉）：擊敗墜魔谷木魁或完成墜魔谷副本劇情獲得【九曲靈參（芝仙之軀）】，執行 avatar refine 芝仙 煉成身外化身；擁有時打坐修為 +25%（部署時 +35%），並可用 avatar cultivate 操縱修煉反哺內力／潛能／經驗！
 【傀儡裝備穿脫與 HP 恢復三途徑】
   ・給裝備：puppet equip <槽|名> <裝備>｜卸裝備：puppet unequip <槽|名> <部位|all>（支援武器＋身甲＋頭冠＋靴履＋護手＋飾品 6 槽；收回 recall 時裝備自動退回背包，0 吞裝）。
-  ・恢復 HP：① 脫戰自然緩回（每心跳 8%）；② 安全區／打坐快速修復（20%）；③ 主動修復 puppet repair <槽|名|all>（優先消耗療傷丹／靈元丹，否則消耗靈石／仙元石立即補滿）。
+  ・恢復 HP：① 脫戰自然緩回（每心跳 8%）；② 安全區／打坐快速修復（20%）；③ 主動修復 puppet repair <槽|名|all>（或 avatar heal）。
 【曲魂 4 階進化表（輸入 quhun／quhun upgrade）】
   ・第 1 階【曲魂・凡軀鐵屍】（L1+，1.0×）：技能【七玄鐵拳】，主動承傷 30%。
   ・第 2 階【血煉曲魂・血煉築基】（L250+，1.25×）：解鎖【血煞重擊】。
-  ・第 3 階【玄骨煞妖曲魂・玄骨煞妖】（L500+，1.55×）：需《玄陰煉屍秘卷》（外星海極陰島／玄骨上人）＋煞妖丹（亂星海高階妖獸／萬寶樓）＋玄陰鬼火（外星海極陰島／玄骨上人）；解鎖【玄陰鬼爪／修羅鬼火盾／玄魂替死】。
+  ・第 3 階【玄骨煞妖曲魂・玄骨煞妖】（L500+，1.55×）：需《玄陰煉屍秘卷》＋煞妖丹＋玄陰鬼火；解鎖【玄陰鬼爪／修羅鬼火盾／玄魂替死】。
   ・第 4 階【血煞魔屍曲魂・血煞元嬰】（L750+，1.90×）：解鎖【大衍傀儡陣紋／血煞魔威】。
 【全三界傀儡進階路線圖】
-  ・人界：曲魂（4 階進化）→ 大衍古傀（大晉・千竹教／大衍宗）→ 銀罡傀儡／天煞魔屍／五子同心魔（操縱類實體，以魔匣／魔幡／煉魔圖譜祭煉，不是技能書）。
-  ・靈界：魔晶傀儡（地淵／魔劫，支援重斬／盾牆陣型）→ 蟹道人（雷鳴／真靈高階偽仙傀儡）。
+  ・人界：曲魂（4 階進化）→ 大衍古傀 → 銀罡傀儡／天煞魔屍／五子同心魔（操縱類實體，以魔匣／魔幡／煉魔圖譜祭煉，不是技能書）／圭靈（玄岩龜重甲傀儡）。
+  ・靈界：魔晶傀儡（重斬／盾牆陣型）→ 蟹道人（偽仙傀儡）。
   ・仙界：金仙傀儡／聖傀門高階仙傀（北寒・聖傀門／冥寒仙府 Event 06）。
 【神識海被動】寄宿「大衍神君神念碎片」（spirit bind）可令五槽傀儡攻防額外 +15%。
 `;
@@ -755,6 +787,7 @@ ${mhLines}
       if (/^(xianjie|仙界|仙界篇)$/i.test(low)) { this.checkHints?.(p); return this.xianjieTopic(p); }
       if (/^(fabao|法寶|法宝|本命法寶|本命法宝|輪盤|轮盘)$/i.test(low)) { this.checkHints?.(p); return this.sanjieTopicText('fabao'); }
       if (/^(partner|雙修|双修|道侶|道侣|女修|顛鳳|颠凤)$/i.test(low)) { this.checkHints?.(p); return this.sanjieTopicText('partner'); }
+      if (/^(pet|pets|靈寵|灵宠|人界靈寵|人界灵宠|靈獸|灵兽)$/i.test(low)) { this.checkHints?.(p); return this.sanjieTopicText('pet'); }
       if (/^(puppet|傀儡|操縱實體|人偶)$/i.test(low)) { this.checkHints?.(p); return this.sanjieTopicText('puppet'); }
       if (/^(quhun|曲魂)$/i.test(low)) { this.checkHints?.(p); return this.sanjieTopicText('quhun'); }
     }
@@ -770,12 +803,12 @@ ${mhLines}
       if (/^(next|下一步)$/i.test(low)) return this.pureNext(p).join('\n');
       if (/^(realm|境界)$/i.test(low)) return `【${planeLabel}境界】\n${w.d.leveling?.statusText?.(p) || ''}\n（完整數值：realm；法體雙修：body；破境：breakthrough）\n`;
       if (/^(aura|靈氣|灵气|權限|权限)$/i.test(low)) {
-        if (plane === 'renjie') return '【人界靈氣】\n凡人界 aura＝mortal_thin（靈氣稀薄但完整修仙）：靈根、掌天瓶、法寶輪盤與三槽化身可用；完整《驚蟄十二變》須飛昇靈界後啟用。\n（即時狀態：realm aura；查看境界：realm；法體雙修：body）\n';
+        if (plane === 'renjie') return '【人界靈氣】\n凡人界 aura＝mortal_thin（靈氣稀薄但完整修仙）：靈根、掌天瓶、法寶輪盤與五槽化身可用；完整《驚蟄十二變》須飛昇靈界後啟用。\n（即時狀態：realm aura；查看境界：realm；法體雙修：body）\n';
         if (plane === 'xianjie') return '【仙界靈氣】\n仙界 aura＝xian_qi（仙靈之氣）：真仙至道祖五階、仙元石、仙器與無常盟暗網全面開啟。\n（即時狀態：realm aura；查看境界：realm；主線：quest）\n';
         return '【靈界靈氣】\n靈界八板塊靈氣充盈，aura＝spirit_rich（靈界淨土）：靈根吸納、掌天瓶、法寶輪盤、傀儡、靈獸神識海與完整《驚蟄十二變》全面開啟。\n（即時狀態：realm aura；查看境界：realm；法體雙修：body）\n';
       }
       if (/^(deploy|化身)$/i.test(low)) return this.sanjieTopicText('puppet');
-      p?.tell?.('{CYN}（未知主題；三界版可用：guide renjie／xianjie／lingjie／sects／fabao／wuzi／yuanci／partner／puppet／quhun／features／next／realm／aura／deploy；靈界續作另見 jingzhe／wash／maliang）{NOR}\n');
+      p?.tell?.('{CYN}（未知主題；三界版可用：guide renjie／xianjie／lingjie／sects／pet／fabao／wuzi／yuanci／partner／puppet／quhun／features／next／realm／aura／deploy；靈界續作另見 jingzhe／wash／maliang）{NOR}\n');
       return null;
     }
     const key = XIUXIAN_TOPICS[low] ? low : (alias[raw] || alias[low] || low);

@@ -12,11 +12,11 @@ export const QUHUN_MAT_SOURCES = Object.freeze({
 });
 
 export const HUMAN_PETS = Object.freeze([
-  { key: 'xueyu-zhizhu', id: 'renjie_pet_xueyu', name: '血玉蜘蛛', aliases: ['血玉蜘蛛', '雙蛛', '双蛛', '血玉絲', 'xueyu-zhizhu'], minLevel: 400, egg: 'renjie/xueyu-zhizhu-luan', where: '亂星海拍賣會／虛天殿前置', bonus: '吐出「血玉寒絲」破禁並定身 Boss（虛天殿拉取虛天鼎必備）' },
-  { key: 'shijin', id: 'renjie_pet_shijin', name: '噬金蟲', aliases: ['噬金蟲', '噬金虫', '噬金蟲群', '噬金虫群', 'shijin'], minLevel: 450, where: '亂星海魁星島古修遺物孵育', bonus: '無視防禦吞噬敵方法寶靈光與護盾（仙界進階金童）' },
-  { key: 'tihun', id: 'renjie_pet_tihun', name: '啼魂獸', aliases: ['啼魂獸', '啼魂兽', '啼魂', 'tihun'], minLevel: 550, where: '亂星海秘市／鬼霧事件覺醒', bonus: '專克鬼道與陰魂——對玄骨、王蟬、元剎分魂享 1.5x 神魂克制' },
-  { key: 'liuyi-shuangwugong', id: 'renjie_pet_shuangwugong', name: '六翼霜蚣', aliases: ['六翼霜蚣', '六翼霜蜈', '霜蚣', 'liuyi-shuangwugong'], minLevel: 750, egg: 'renjie/liuyi-shuangwugong-luan', where: '大晉北極冰原／小極宮秘境', bonus: '【六翼寒煞斬】凍結敵方行動 1 回合（延續至靈界／仙界）' },
-  { key: 'yinyue', id: 'renjie_pet_yinyue', name: '銀月', aliases: ['銀月', '银月', '雪靈狐', '雪灵狐', '器靈', '器灵', 'yinyue'], minLevel: 860, where: '黃楓谷古寶／慕蘭大戰覺醒', bonus: '附身主角法寶提升全技能威力 +15%，墜魔谷／昆吾山隱藏引路' },
+  { key: 'xueyu-zhizhu', id: 'renjie_pet_xueyu', name: '血玉蜘蛛', aliases: ['血玉蜘蛛', '雙蛛', '双蛛', '血玉絲', 'xueyu-zhizhu'], minLevel: 400, egg: 'renjie/xueyu-zhizhu-luan', where: '亂星海拍賣會／虛天殿前置', bonus: '吐出「血玉寒絲」破禁並定身 Boss（虛天殿拉取虛天鼎必備）', skillName: '血玉寒絲', skillDesc: '吐出血玉寒絲造成額外傷害並有機率定身破禁 1 回合', skillKind: 'bind' },
+  { key: 'shijin', id: 'renjie_pet_shijin', name: '噬金蟲', aliases: ['噬金蟲', '噬金虫', '噬金蟲群', '噬金虫群', 'shijin'], minLevel: 450, where: '亂星海魁星島古修遺物孵育', bonus: '無視防禦吞噬敵方法寶靈光與護盾（仙界進階金童）', skillName: '萬蟲噬盾', skillDesc: '群蟲啃蝕護罩，造成無視防禦的穿透真傷', skillKind: 'pierce' },
+  { key: 'tihun', id: 'renjie_pet_tihun', name: '啼魂獸', aliases: ['啼魂獸', '啼魂兽', '啼魂', 'tihun'], minLevel: 550, where: '亂星海秘市／鬼霧事件覺醒', bonus: '專克鬼道與陰魂——對玄骨、王蟬、元剎分魂享 1.5x 神魂克制', skillName: '啼魂攝魄', skillDesc: '攝魂長嘯重創神魂，對鬼物陰魂與古魔殘魂傷害額外暴漲', skillKind: 'soul' },
+  { key: 'liuyi-shuangwugong', id: 'renjie_pet_shuangwugong', name: '六翼霜蚣', aliases: ['六翼霜蚣', '六翼霜蜈', '霜蚣', 'liuyi-shuangwugong'], minLevel: 750, egg: 'renjie/liuyi-shuangwugong-luan', where: '大晉北極冰原／小極宮秘境', bonus: '【六翼寒煞斬】凍結敵方行動 1 回合（延續至靈界／仙界）', skillName: '六翼寒煞', skillDesc: '噴吐極寒霜煞造成額外寒傷並遲滯敵人行動 1 回合', skillKind: 'frost' },
+  { key: 'yinyue', id: 'renjie_pet_yinyue', name: '銀月', aliases: ['銀月', '银月', '雪靈狐', '雪灵狐', '器靈', '器灵', 'yinyue'], minLevel: 860, where: '黃楓谷古寶／慕蘭大戰覺醒', bonus: '附身主角法寶提升全技能威力 +15%，墜魔谷／昆吾山隱藏引路', skillName: '銀月狼影', skillDesc: '器靈現身斬出銀月狼影並反哺少量內力', skillKind: 'lunar' },
 ]);
 
 function resolveHumanPet(ref) {
@@ -40,6 +40,7 @@ export default {
     p.quhun.stage = Math.max(1, Math.min(4, Math.floor(Number(p.quhun.stage) || 1)));
     if (!p.quhun.prompted || typeof p.quhun.prompted !== 'object') p.quhun.prompted = {};
     if (!p.renjiePets || typeof p.renjiePets !== 'object' || Array.isArray(p.renjiePets)) p.renjiePets = {};
+    if (p.renjiePetActive === undefined) p.renjiePetActive = null;
     return p;
   },
 
@@ -250,20 +251,54 @@ export default {
     };
   },
 
-  ensurePets(p) {
+  humanPetsSnapshot(p) {
+    // 只讀快照：絕不寫入或修改玩家存檔（維持 A-02 存檔純淨）。
+    const pets = p?.renjiePets && typeof p.renjiePets === 'object' && !Array.isArray(p.renjiePets) ? p.renjiePets : {};
+    const activeKey = p?.renjiePetActive && pets[p.renjiePetActive] ? p.renjiePetActive : null;
+    const activeDef = activeKey ? HUMAN_PETS.find((s) => s.key === activeKey) || null : null;
+    return {
+      activeKey,
+      activeName: activeDef ? activeDef.name : null,
+      count: Object.keys(pets).length,
+      pets: HUMAN_PETS.map((s) => ({
+        key: s.key,
+        id: s.id,
+        name: s.name,
+        minLevel: s.minLevel,
+        egg: s.egg || null,
+        where: s.where,
+        bonus: s.bonus,
+        skillName: s.skillName,
+        skillDesc: s.skillDesc,
+        owned: !!pets[s.key],
+        active: activeKey === s.key,
+      })),
+    };
+  },
+
+  ensurePets(p, opts = {}) {
     this.ensure(p);
     const w = this.world;
     if (!w?.renjieInstalled) return p.renjiePets;
     const F = w.d?.fanren;
     const L = this.levelOf(p);
+    const silent = !!opts.silent;
     for (const s of HUMAN_PETS) {
       if (p.renjiePets[s.key]) continue;
       if (s.egg && F?.findItemInInv?.(p, s.egg)) {
         F.consumeItem(p, s.egg, 1);
         p.renjiePets[s.key] = { key: s.key, name: s.name, level: L, from: s.egg, at: Date.now() };
+        if (!silent && p.tell && p.isPlayer) {
+          p.tell(`{HIY}【人界靈寵解鎖】{NOR}已收錄人界靈寵【${s.name}】（${s.bonus}）！輸入 {HIW}pet active ${s.name}{NOR} 啟用出戰，或 {HIW}guide pet{NOR} 查看靈寵導引。\n`);
+        }
         continue;
       }
-      if (L >= s.minLevel) p.renjiePets[s.key] = { key: s.key, name: s.name, level: L, from: s.where, at: Date.now() };
+      if (L >= s.minLevel) {
+        p.renjiePets[s.key] = { key: s.key, name: s.name, level: L, from: s.where, at: Date.now() };
+        if (!silent && p.tell && p.isPlayer) {
+          p.tell(`{HIY}【人界靈寵解鎖】{NOR}已收錄人界靈寵【${s.name}】（${s.bonus}）！輸入 {HIW}pet active ${s.name}{NOR} 啟用出戰，或 {HIW}guide pet{NOR} 查看靈寵導引。\n`);
+        }
+      }
     }
     return p.renjiePets;
   },
@@ -271,17 +306,63 @@ export default {
   _resolveHumanPet(ref) {
     const raw = String(ref || '').trim();
     if (!raw) return null;
-    const headless = raw.replace(/^(tame|收服|active|出戰|出战|status|狀態|状态)\s*/i, '').trim();
+    const headless = raw.replace(/^(tame|收服|收|active|出戰|出战|summon|召喚|召唤|deploy|status|狀態|状态)\s*/i, '').trim();
     return resolveHumanPet(headless) || resolveHumanPet(raw);
+  },
+
+  humanPetDetailText(p, s) {
+    const got = !!p.renjiePets?.[s.key];
+    const isActive = got && p.renjiePetActive === s.key;
+    const lines = [
+      `【人界靈寵・${s.name}】${isActive ? '★ 出戰中' : got ? '✔ 已收服（待啟用）' : '○ 尚未收服'}`,
+      `  來源／條件：${s.where}（L${s.minLevel}+${s.egg ? `，或 ${s.egg}` : ''}）`,
+      `  被動加成：${s.bonus}`,
+      `  主動神通：【${s.skillName}】${s.skillDesc}`,
+      isActive
+        ? '  提示：輸入 pet rest 可暫時休整；guide pet 查看完整人界靈寵導引。'
+        : got
+          ? `  啟用：輸入 pet active ${s.name} 立即出戰觸發實戰神通（guide pet 看詳情）。`
+          : `  收服：達門檻或持靈寵卵自動收服，亦可直接輸入 pet tame ${s.name}；詳見 guide pet。`,
+    ];
+    return lines.join('\n') + '\n';
+  },
+
+  setActiveHumanPet(p, ref = '') {
+    this.ensurePets(p);
+    const s = this._resolveHumanPet(ref);
+    if (!s) return `沒有「${ref}」這種人界靈寵；可選：${HUMAN_PETS.map((x) => x.name).join('、')}。\n`;
+    if (!p.renjiePets[s.key]) {
+      return `尚未收服【${s.name}】——${s.where}（達 L${s.minLevel}+${s.egg ? ` 或持 ${s.egg}` : ''} 自動解鎖，亦可輸入 pet tame ${s.name} 收服；詳見 guide pet）。\n`;
+    }
+    p.renjiePetActive = s.key;
+    try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+    return `{HIY}【人界靈寵出戰】{NOR}已啟用【${s.name}】出戰（被動：${s.bonus}；主動神通：${s.skillName}——${s.skillDesc}）。輸入 pet rest 可暫時休整。\n`;
+  },
+
+  restHumanPet(p) {
+    this.ensure(p);
+    if (!p.renjiePetActive) return '目前沒有出戰中的人界靈寵。\n';
+    const prev = HUMAN_PETS.find((s) => s.key === p.renjiePetActive)?.name || p.renjiePetActive;
+    p.renjiePetActive = null;
+    try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+    return `已讓人界靈寵【${prev}】暫時休整。\n`;
   },
 
   tamePet(p, ref = '') {
     this.ensure(p);
     const s = this._resolveHumanPet(ref);
     if (!s) return `沒有「${ref}」這種人界靈寵；可選：${HUMAN_PETS.map((x) => x.name).join('、')}。\n`;
-    if (p.renjiePets[s.key]) return `【${s.name}】已在你的靈寵名冊中。\n`;
+    if (p.renjiePets[s.key]) return `【${s.name}】已在你的靈寵名冊中。輸入 pet active ${s.name} 可設為出戰（guide pet 查看導引）。\n`;
     p.renjiePets[s.key] = { key: s.key, name: s.name, level: this.levelOf(p), from: '收服', at: Date.now() };
-    return `已收服人界靈寵【${s.name}】（${s.where}）：${s.bonus}。\n`;
+    let extra = '';
+    if (!p.renjiePetActive) {
+      p.renjiePetActive = s.key;
+      extra = `並已自動啟用出戰（主動神通：【${s.skillName}】——${s.skillDesc}）`;
+    } else {
+      extra = `輸入 pet active ${s.name} 可切換出戰`;
+    }
+    try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+    return `已收服人界靈寵【${s.name}】（${s.where}）：${s.bonus}；${extra}。（詳見 guide pet）\n`;
   },
 
   petCommand(p, raw) {
@@ -291,42 +372,61 @@ export default {
     if (!this.world?.renjieInstalled) return null;
     const low = text.toLowerCase();
     if (/^(renjie|人界靈寵|人界灵宠|pets|靈寵名冊|灵宠名册)$/i.test(text)) return this.humanPetsText(p);
+    if (/^(renjie|人界靈寵|人界灵宠)\s+(rest|休息|收回|休整)$/i.test(text)) return this.restHumanPet(p);
     const parts = text.split(/\s+/);
     const head = parts[0].toLowerCase();
     const rest = parts.slice(1).join(' ').trim();
-    // v125：只有人界靈寵子指令（tame／收服／收／status／狀態／active）或單獨輸入靈寵名才攔截；
+    // v125：只有人界靈寵子指令（tame／收服／收／status／狀態／active／summon／deploy）或單獨輸入靈寵名才攔截；
     // pet equip／feed／evolve／rename／unequip 等一律交回 pet.js（例如 pet equip 噬金蟲王 巨鼠尾骨）。
-    const exactPet = HUMAN_PETS.some((s) => s.aliases.some((a) => a.toLowerCase() === low) || s.key === low || s.id === low);
-    if (exactPet) return this.humanPetsText(p);
+    const exactDef = HUMAN_PETS.find((s) => s.aliases.some((a) => a.toLowerCase() === low) || s.key === low || s.id === low);
+    if (exactDef) {
+      this.ensurePets(p);
+      return this.humanPetDetailText(p, exactDef);
+    }
     if (/^(tame|收服|收)$/i.test(head)) {
       if (!rest) return this.humanPetsText(p);
       return this._resolveHumanPet(rest) ? this.tamePet(p, rest) : null;
     }
-    if (/^(active|出戰|出战|status|狀態|状态)$/i.test(head)) {
+    if (/^(active|出戰|出战|summon|召喚|召唤|deploy)$/i.test(head)) {
       if (!rest) return null;
       const s = this._resolveHumanPet(rest);
       if (!s) return null;
-      if (!p.renjiePets[s.key]) return `尚未收服【${s.name}】${s.egg ? `（${s.where}；L${s.minLevel}+ 或靈寵卵）` : `（L${s.minLevel}+，${s.where}）`}。\n`;
-      return `【${s.name}】已收服：${s.bonus}。\n`;
+      return this.setActiveHumanPet(p, rest);
+    }
+    if (/^(status|狀態|状态)$/i.test(head)) {
+      if (!rest) return null;
+      const s = this._resolveHumanPet(rest);
+      if (!s) return null;
+      this.ensurePets(p);
+      return this.humanPetDetailText(p, s);
     }
     return null;
   },
 
   humanPetsText(p) {
     this.ensurePets(p);
-    const lines = ['══════ 人界靈寵（5 大原著靈寵）══════'];
+    const activeDef = p.renjiePetActive && p.renjiePets?.[p.renjiePetActive]
+      ? HUMAN_PETS.find((s) => s.key === p.renjiePetActive)
+      : null;
+    const lines = [
+      '══════ 人界靈寵（5 大原著靈寵）══════',
+      `  當前出戰人界靈寵：${activeDef ? `★【${activeDef.name}】（主動神通：【${activeDef.skillName}】）` : '（未啟用——請輸入 pet active <靈寵名>）'}`,
+    ];
     for (const s of HUMAN_PETS) {
       const got = !!p.renjiePets[s.key];
-      lines.push(`  ${got ? '✔' : '○'} ${s.name}：${got ? s.bonus : `尚未收服——${s.where}（L${s.minLevel}+${s.egg ? `，或 ${s.egg}` : ''}）`}`);
+      const act = got && p.renjiePetActive === s.key;
+      const mark = act ? '★' : got ? '✔' : '○';
+      lines.push(`  ${mark} ${s.name}：${got ? `${s.bonus}｜主動神通【${s.skillName}】` : `尚未收服——${s.where}（L${s.minLevel}+${s.egg ? `，或 ${s.egg}` : ''}）｜神通【${s.skillName}】`}`);
     }
-    lines.push('  指令：pet tame <靈寵>｜pet status <靈寵>｜pet 人界靈寵。');
+    lines.push('  啟用教學：1) 達門檻或持靈寵卵自動收服（亦可 pet tame <靈寵>）；2) pet active <靈寵> 啟用出戰觸發實戰神通；3) pet rest 休整；詳見 guide pet。');
     return lines.join('\n') + '\n';
   },
 
   humanPetBonus(p) {
-    const pets = this.ensurePets(p) || {};
+    const pets = this.ensurePets(p, { silent: !p?.room?.() }) || {};
     return {
       count: Object.keys(pets).length,
+      activeKey: p.renjiePetActive && pets[p.renjiePetActive] ? p.renjiePetActive : null,
       xueyu: !!pets['xueyu-zhizhu'],
       shijin: !!pets.shijin,
       tihun: !!pets.tihun,
@@ -337,7 +437,58 @@ export default {
 
   isGhostTarget(t) {
     const text = `${t?.name || ''} ${t?.title || ''} ${t?.protoId || ''}`;
-    return /玄骨|王蟬|王蝉|元剎|元刹|陰魂|阴魂|鬼|煞|魔魂|ghost|tihun/i.test(text);
+    return /玄骨|王蟬|王蝉|元剎|元刹|陰魂|阴魂|鬼|煞|魔魂|ghost|tihun|血焰/i.test(text);
+  },
+
+  humanPetAttack(a, t, combat) {
+    if (!a?.isPlayer || !this.world?.renjieInstalled || !t || t.dead || t.unconscious > 0) return false;
+    const key = a.renjiePetActive;
+    if (!key || !a.renjiePets?.[key]) return false;
+    const s = HUMAN_PETS.find((x) => x.key === key);
+    if (!s) return false;
+    const rng = this.world?.rng;
+    if (rng?.chance ? !rng.chance(0.28) : Math.random() >= 0.28) return false;
+    const L = this.levelOf(a);
+    const room = a.room?.();
+    let dmg = Math.max(45, Math.round(L * 1.45));
+    let extraNote = '';
+    if (key === 'xueyu-zhizhu') {
+      dmg = Math.round(dmg * 1.05);
+      if (rng?.chance ? rng.chance(0.5) : Math.random() < 0.5) {
+        t.busy = Math.max(Number(t.busy) || 0, 1);
+        extraNote = '，寒絲定身破禁 1 回合';
+      }
+    } else if (key === 'shijin') {
+      dmg = Math.round(dmg * 1.15);
+      extraNote = '（無視防禦穿透真傷）';
+    } else if (key === 'tihun') {
+      if (this.isGhostTarget(t)) {
+        dmg = Math.round(dmg * 1.6);
+        extraNote = '（神魂克制暴漲！）';
+      }
+    } else if (key === 'liuyi-shuangwugong') {
+      dmg = Math.round(dmg * 1.1);
+      t.busy = Math.max(Number(t.busy) || 0, 1);
+      extraNote = '，霜煞遲滯敵方 1 回合';
+    } else if (key === 'yinyue') {
+      dmg = Math.round(dmg * 1.12);
+      const mpMax = Number(a.maxNeili) || 0;
+      if (mpMax > 0 && Number.isFinite(a.neili)) {
+        const gain = Math.max(10, Math.round(mpMax * 0.03));
+        a.neili = Math.min(mpMax, (Number(a.neili) || 0) + gain);
+        extraNote = `，反哺內力 +${gain}`;
+      }
+    }
+    const finalDmg = key === 'shijin'
+      ? Math.max(1, dmg)
+      : Math.max(1, Math.round(combat?.mitigate ? combat.mitigate(dmg, t) : dmg));
+    const msg = `{HIY}【人界靈寵・${s.name}】{NOR}催動「${s.skillName}」襲向「${t.name}」，造成 {HIR}${finalDmg}{NOR} 點傷害${extraNote}！`;
+    if (combat?.msg && room) combat.msg(room, msg, a, t);
+    else a.tell?.(msg + '\n');
+    if (combat?.receiveDamage) {
+      combat.receiveDamage(t, finalDmg, a, { cat: 'spells', source: 'renjie-pet', entity: key, ...(key === 'shijin' ? { ignoreArmor: true } : {}) });
+    }
+    return true;
   },
 
   outgoingMultiplier(a, t, cat) {
@@ -350,6 +501,7 @@ export default {
     const q = this.quhunInfo(a);
     if (this.quhunDeployed(a) && q.stage > 1) mult *= 1 + 0.05 * (q.stage - 1);
     if (b.count) mult *= 1 + 0.03 * b.count;
+    if (b.activeKey) mult *= 1.08;
     if (b.yinyue) mult *= 1.15;
     if (b.tihun && this.isGhostTarget(t)) mult *= 1.5;
     return mult;
