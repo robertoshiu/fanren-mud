@@ -670,7 +670,7 @@ test('v131 UAT-17 全三界連通性與安全房健檢：audit.ok、人界陸路
   const au = w.d.worldmap.audit();
   assert.equal(au.ok, true, 'worldmap.audit().ok === true');
   assert.deepEqual(au.errors, [], '0 不對稱出口、0 不對稱傳送陣、0 孤立房');
-  assert.equal(w.rooms.size, 1115, '全三界 1115 房');
+  assert.equal(w.rooms.size, 1372, '全三界 1372 房');
   const sanjieZones = [...w.zones.values()].filter((z) => /^w-(renjie|lingjie|xianjie)-/.test(z.id));
   assert.equal(sanjieZones.length, 43, '全三界 43 板塊');
 
@@ -681,7 +681,7 @@ test('v131 UAT-17 全三界連通性與安全房健檢：audit.ok、人界陸路
   for (const zid of RENJIE_LAND_ZONES) {
     for (const r of w.zones.get(zid).rooms) landRooms.add(r.id);
   }
-  assert.equal(landRooms.size, 229, '人界陸路 10 區共 214 房（v134 擴編後）');
+  assert.equal(landRooms.size, 274, '人界陸路 10 區共 274 房（v153 擴編後）');
   const start = [...landRooms][0];
   const seen = new Set([start]);
   const q = [start];

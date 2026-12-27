@@ -7,6 +7,7 @@
 // 6) 模擬玩家擴編至 ≥ 380 位，43 板塊零空城（每板塊 ≥ 4 位且必掉同階裝備）。
 import { Room, Npc } from '../entity.js';
 import { applyV138Canon } from './sanjie-v138-canon.js';
+import { applyV153Canon } from './sanjie-v153-canon.js';
 
 const OPP_DIR = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' };
 const DIR_VEC = { east: [1, 0], west: [-1, 0], north: [0, 1], south: [0, -1], up: [0, 0], down: [0, 0] };
@@ -741,6 +742,8 @@ export function applySanjieV134(w) {
 
   // 2.5) v138 全三界原著擴編（人 +20→287／靈 +45→369／仙 +78→459，總計 1,115 房）
   stats.v138 = applyV138Canon(w, existingNpcNames);
+  // 2.6) v153 全三界原著最終擴編（人 +58→345／靈 +90→459／仙 +109→568，總計 1,372 房）
+  stats.v153 = applyV153Canon(w, existingNpcNames);
 
   // 3) 安全區瘦身：Boss 房、師門大殿、試煉塔、冥寒劍閣、幽絡秘殿、虛天殿、墜魔谷口、藥園、擂台、祭壇全面移除 safe。
   for (const r of w.rooms.values()) {

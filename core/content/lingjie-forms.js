@@ -288,6 +288,7 @@ export const LINGJIE_EXTRA_WHEEL = Object.freeze([
   { id: 'dongyi-shenmu-zhang', name: '東乙神木杖', aliases: ['dongyi-shenmu-zhang'], item: 'dongyi-shenmu-zhang', desc: '東乙神木杖：擴展時間靈域的大羅仙器。' },
   { id: 'yingang-liekong-ren', name: '銀罡裂空刃', aliases: ['yingang-liekong-ren'], item: 'yingang-liekong-ren', desc: '銀罡裂空刃：切開空間結界的太乙仙器。' },
   { id: 'jinyuan-fenguang-jian', name: '金源分光劍', aliases: ['jinyuan-fenguang-jian'], item: 'jinyuan-fenguang-jian', desc: '金源分光劍：金系法則連擊的太乙仙器。' },
+  { id: 'wuse-bingyan', name: '五色冰焰', aliases: ['五色冰焰', '五色冰焰法寶', '五色寒焰法寶', 'wuse-bingyan', 'wuse-bingyan-fabao'], item: 'wuse-bingyan-fabao', minLevel: 1369, desc: '五色冰焰：融合靈界蠻荒天地奇寒滋養五子同心魔後煉成之魔焰法寶，極寒鎮封並震懾群魔。' },
 ]);
 
 // 仙界前向預留欄位（不參與現行計算）。

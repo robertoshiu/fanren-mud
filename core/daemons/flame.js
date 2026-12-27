@@ -1,3 +1,5 @@
+import { swallow } from '../optional.js';
+
 export const COLD_FLAMES = Object.freeze([
   { key: 'qianlan', id: 'renjie/qianlan-bingyan', name: '乾藍冰焰', aliases: ['乾藍冰焰', '干蓝冰焰', 'qianlan', 'qianlan-bingyan'], where: '虛天殿拉鼎台／寒驪上人' },
   { key: 'fengli', id: 'renjie/fengli-bingyan', name: '風離冰焰', aliases: ['風離冰焰', '风离冰焰', 'fengli', 'fengli-bingyan'], where: '小極宮白夢馨（L810）' },
@@ -108,21 +110,59 @@ export default {
       lines.push(`     ${mark(done)} ${f.name}${done ? '（已收）' : held ? `——背包裡有火種，輸入 flame absorb ${f.name}` : `——${this.sourcesOf(f.id)}`}`);
     }
     lines.push(
-      `${mark(p.wuziUpgraded)} ③ 升級：refine puppet wuzi wuse-hanyan${p.wuziUpgraded ? '（已完成）' : ''}`,
-      '④ 升級後效果：五子同心魔傷害 +50%；命中魔道或 L986 以下的對手時觸發「五色寒焰」震撼失神 2 回合。',
+      `${mark(p.wuziUpgraded)} ③ 升級：refine puppet wuzi wuse-hanyan${p.wuziUpgraded ? '（已完成進階：五色寒焰・五子同心魔）' : ''}`,
+      '④ 升級後效果：傷害 +50%；命中魔道或 L986 以下的對手時觸發「五色寒焰」震撼失神 2 回合。',
+      `${mark(p.wuziColdNourished)} ⑤ 蠻荒天地奇寒滋養：flame absorb 蠻荒天地奇寒${p.wuziColdNourished ? '（已完成：五色冰焰・五子同心魔，傷害 +90%）' : `——${this.sourcesOf('w-lingjie-canon/manhuang-qihan')}`}`,
+      `${mark(p.wuziFabaoRefined)} ⑥ 煉化五色冰焰法寶：refine fabao 五色冰焰${p.wuziFabaoRefined ? '（已完成：可 fabao equip 五色冰焰 祭入輪盤）' : '（須先完成 ③ 與 ⑤）'}`,
       `選用祭煉（持有即生效）：五子魔匣 +8%${ctrl.mohe ? '✔' : ''}、五子魔幡 +5%${ctrl.mofan ? '✔' : ''}、煉魔圖譜 +5%${ctrl.tome ? '✔' : ''}——${this.sourcesOf('w-lingjie-mojie/wuzi-mohe')}`,
     );
-    const next = p.wuziUpgraded ? '已完成進階。' : !(owned || deployed) ? '先 deploy 五子同心魔，或取得魔寶。'
+    const next = p.wuziFabaoRefined ? '已完成五色冰焰法寶煉化（fabao equip 五色冰焰）。'
+      : p.wuziColdNourished ? 'refine fabao 五色冰焰'
+      : p.wuziUpgraded ? (this._has(p, 'w-lingjie-canon/manhuang-qihan') ? 'flame absorb 蠻荒天地奇寒' : `取得蠻荒天地奇寒：${this.sourcesOf('w-lingjie-canon/manhuang-qihan', 1)}`)
+      : !(owned || deployed) ? '先 deploy 五子同心魔，或取得魔寶。'
       : have < 5 ? (() => { const f = COLD_FLAMES.find((x) => !p.coldFlames.includes(x.key)); return this._has(p, f.id) ? `flame absorb ${f.name}` : `取得${f.name}火種：${this.sourcesOf(f.id, 1)}`; })()
-        : 'refine puppet wuzi wuse-hanyan';
+      : 'refine puppet wuzi wuse-hanyan';
     lines.push(`{HIY}下一步：${next}{NOR}`);
     return `${lines.join('\n')}\n`;
+  },
+
+  wuziDisplayName(p) {
+    if (!p) return '五子同心魔';
+    if (p.wuziColdNourished) return '五色冰焰・五子同心魔';
+    if (p.wuziUpgraded) return '五色寒焰・五子同心魔';
+    return '五子同心魔';
+  },
+
+  syncWuziDisplay(p) {
+    if (!p?.isPlayer) return;
+    const name = this.wuziDisplayName(p);
+    const slots = p.fanren?.slots;
+    if (Array.isArray(slots)) {
+      for (const s of slots) {
+        if (s && s.unit === 'wuzi-tongxinmo') s.name = name;
+      }
+    }
+    const caves = p.cave?.list || p.fanren?.caves?.list;
+    if (Array.isArray(caves)) {
+      for (const c of caves) {
+        for (const g of c?.guards || []) {
+          if (g && g.kind === 'puppet' && (g.unit === 'wuzi-tongxinmo' || g.id === 'wuzi-tongxinmo')) g.name = name;
+        }
+      }
+    }
+    try { this.world?.d?.fanren?.syncPuppetEntities?.(p); } catch (err) { swallow('flame.syncWuziDisplay.puppet', err); }
+    try { if (this.world?.d?.cave?.ensureData?.(p)?.list?.length) this.world.d.cave.syncPlayerGuards(p); } catch (err) { swallow('flame.syncWuziDisplay.cave', err); }
+    try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch (err) { swallow('flame.syncWuziDisplay.uiPuppet', err); }
+    try { this.world?.d?.ui?.push?.(p, 'fabao'); } catch (err) { swallow('flame.syncWuziDisplay.uiFabao', err); }
+    try { this.world?.d?.login?.sendRoom?.(p); } catch (err) { swallow('flame.syncWuziDisplay.room', err); }
   },
 
   ensure(p) {
     if (!p || !p.isPlayer) return null;
     if (!Array.isArray(p.coldFlames)) p.coldFlames = [];
     if (typeof p.wuziUpgraded !== 'boolean') p.wuziUpgraded = false;
+    if (typeof p.wuziColdNourished !== 'boolean') p.wuziColdNourished = false;
+    if (typeof p.wuziFabaoRefined !== 'boolean') p.wuziFabaoRefined = false;
     if (!Array.isArray(p.fiveMountains)) p.fiveMountains = [];
     if (typeof p.yuanheWujishan !== 'boolean') p.yuanheWujishan = false;
     if (!p.fiveRoots || typeof p.fiveRoots !== 'object' || Array.isArray(p.fiveRoots)) p.fiveRoots = { jin: false, mu: false, shui: false, huo: false, tu: false };
@@ -223,8 +263,17 @@ export default {
       p.flames.taiyinBoosted = true;
       return { ok: true, boosted: true, text: '太陰真火已吸收小極宮萬年玄玉寒氣，威力大進。' };
     }
+    if (/^(manhuang-qihan|蠻荒天地奇寒|蛮荒天地奇寒|天地奇寒|蠻荒奇寒|蛮荒奇寒|蠻荒玄冰奇寒|奇寒)$/i.test(raw)) {
+      if (p.wuziColdNourished) return { ok: true, already: true, text: '蠻荒天地奇寒已融入五色寒焰，【五色冰焰・五子同心魔】威能已暴漲。' };
+      if (!p.wuziUpgraded) return { ok: false, error: '須先集齊五色寒焰並升級為【五色寒焰・五子同心魔】（refine puppet wuzi wuse-hanyan），方能融入蠻荒天地奇寒。' };
+      if (!this._has(p, 'w-lingjie-canon/manhuang-qihan')) return { ok: false, error: '你身上沒有【蠻荒天地奇寒】；可深入靈界蠻荒「蠻荒天地奇寒淵」擊敗蠻荒玄冰奇靈奪取。' };
+      this._consume(p, 'w-lingjie-canon/manhuang-qihan', 1);
+      p.wuziColdNourished = true;
+      this.syncWuziDisplay(p);
+      return { ok: true, nourished: true, text: '你引動【蠻荒天地奇寒】融入五色寒焰，極寒威能再度暴漲！寄宿其中的五子魔亦獲奇寒滋養，顯示名稱進階為【五色冰焰・五子同心魔】（傷害 +90%）。現在可輸入 refine fabao 五色冰焰 將其煉化為法寶！' };
+    }
     if (resolveCold(raw)) return this.collectCold(p, raw);
-    return { ok: false, error: `不認識的火焰「${raw}」；可吸收：${COLD_FLAMES.map((f) => f.name).join('、')}、太陰真火、太陽精火、萬年玄玉。` };
+    return { ok: false, error: `不認識的火焰「${raw}」；可吸收：${COLD_FLAMES.map((f) => f.name).join('、')}、太陰真火、太陽精火、萬年玄玉、蠻荒天地奇寒。` };
   },
 
   fuse(p, arg = '') {
@@ -255,18 +304,45 @@ export default {
 
   wuziMult(p) {
     this.ensure(p);
+    if (p.wuziColdNourished) return 1.9;
     return p.wuziUpgraded ? 1.5 : 1;
   },
 
   refineWuzi(p) {
     this.ensure(p);
-    if (p.wuziUpgraded) return { ok: true, already: true, text: '五子同心魔已升級為【五色寒焰・五子同心魔】。' };
+    if (p.wuziUpgraded) {
+      this.syncWuziDisplay(p);
+      return { ok: true, already: true, text: `五子同心魔已升級為【${this.wuziDisplayName(p)}】。` };
+    }
     if (p.coldFlames.length < 5) return { ok: false, error: `五色寒焰尚未集齊（${p.coldFlames.length}/5）：尚缺${COLD_FLAMES.filter((f) => !p.coldFlames.includes(f.key)).map((f) => f.name).join('、')}。` };
     const F = this.world?.d?.fanren;
     const hasWuzi = this._has(p, 'renjie/wuzi-tongxin-mo') || !!F?.wuziDeployed?.(p);
     if (!hasWuzi) return { ok: false, error: '須持有或已 deploy【五子同心魔】（renjie/wuzi-tongxin-mo；大晉陰羅宗乾老魔）。' };
     p.wuziUpgraded = true;
+    this.syncWuziDisplay(p);
     return { ok: true, text: '已將五色寒焰分別祭入五子同心魔：升級為【五色寒焰・五子同心魔】！五子同心魔傷害 +50%，命中魔道或 L986 以下對手時觸發「五色寒焰」震撼失神 2 回合。' };
+  },
+
+  refineWuziFabao(p) {
+    this.ensure(p);
+    const F = this.world?.d?.fanren;
+    if (p.wuziFabaoRefined) {
+      F?.unlockTreasure?.(p, '五色冰焰');
+      this.syncWuziDisplay(p);
+      return { ok: true, already: true, text: '【五色冰焰】法寶早已煉化成型，可用 fabao equip 五色冰焰 祭入六格法寶輪盤。' };
+    }
+    if (!p.wuziUpgraded) return { ok: false, error: '須先集齊五色寒焰並升級【五色寒焰・五子同心魔】（refine puppet wuzi wuse-hanyan）。' };
+    if (!p.wuziColdNourished) return { ok: false, error: '須先於靈界蠻荒取得【蠻荒天地奇寒】並輸入 flame absorb 蠻荒天地奇寒 融入五色寒焰滋養五子魔，方可煉化【五色冰焰】法寶！' };
+    const hasWuzi = this._has(p, 'renjie/wuzi-tongxin-mo') || !!F?.wuziDeployed?.(p) || !!this.world?.d?.cave?.findGuardAssignment?.(p, 'puppet', 'wuzi-tongxinmo');
+    if (!hasWuzi) return { ok: false, error: '須持有或已 deploy【五子同心魔】（或其進階形態）方可煉化五色冰焰法寶。' };
+    p.wuziFabaoRefined = true;
+    if (!this._has(p, 'w-lingjie-canon/wuse-bingyan-fabao') && this.world?.protos?.has('w-lingjie-canon/wuse-bingyan-fabao')) {
+      const it = this.world.clone('w-lingjie-canon/wuse-bingyan-fabao');
+      it.moveTo(p);
+    }
+    F?.unlockTreasure?.(p, '五色冰焰');
+    this.syncWuziDisplay(p);
+    return { ok: true, text: '五子魔與蠻荒天地奇寒徹底交融，成功煉化出魔焰法寶【五色冰焰】！已納入法寶候選，輸入 fabao equip 五色冰焰 即可祭入六格法寶輪盤。' };
   },
 
   forgeMountain(p, ref) {
@@ -338,15 +414,17 @@ export default {
     this.ensure(p);
     const fl = p.flames;
     const stage = this._stageOf(p);
+    const wName = this.wuziDisplayName(p);
     const lines = [
       '══════ 火焰體系・五色寒焰／噬靈天火 ══════',
       `  五色寒焰（${p.coldFlames.length}/5）：${COLD_FLAMES.map((f) => `${p.coldFlames.includes(f.key) ? '✔' : '○'}${f.name}`).join('、')}`,
-      `  五子同心魔：${p.wuziUpgraded ? '✔ 五色寒焰・五子同心魔（傷害 +50%，五色寒焰震撼）' : '○ 尚未升級（完整步驟：guide wuzi）'}`,
+      `  五子同心魔：${p.wuziColdNourished ? `✔ ${wName}（蠻荒奇寒滋養，傷害 +90%）` : p.wuziUpgraded ? `✔ ${wName}（傷害 +50%，五色寒焰震撼）` : '○ 尚未升級（完整步驟：guide wuzi）'}`,
+      `  五色冰焰法寶：${p.wuziFabaoRefined ? '✔ 已煉化（fabao equip 五色冰焰）' : p.wuziColdNourished ? '○ 可煉化（refine fabao 五色冰焰）' : '○ 須先融入蠻荒天地奇寒'}`,
       `  大火焰五階（目前第 ${stage} 階）：${FIRE_STAGES.map((f) => `${fl.has[f.key] ? '✔' : '○'}${f.name}`).join(' → ')}`,
       `  太陰真火吸納萬年玄玉：${fl.taiyinBoosted ? '✔ 已壯大' : '○ 未吸收'}｜附魔：${fl.infuse ? `${fl.infuse.weapon}（第 ${fl.infuse.stage} 階）` : '未附魔'}`,
       `  五行靈根：${FIVE_ROOTS.map((r) => `${p.fiveRoots[r.key] ? '✔' : '○'}${r.name}`).join(' ')}｜${p.fiveRoots.jin && p.fiveRoots.mu && p.fiveRoots.shui && p.fiveRoots.huo && p.fiveRoots.tu ? '五行俱全' : '尚有缺口（consume <補根奇物>）'}`,
       `  元合五極山（${p.fiveMountains.length}/5）：${p.fiveMountains.map((id) => FIVE_MOUNTAINS.find((m) => m.id === id)?.name || id).join('、') || '（尚未煉製）'}${p.yuanheWujishan ? '｜★已合一（渡劫削雷 35%、五行減傷 30%）' : ''}`,
-      '  指令：flame｜flame absorb <寒焰／火焰素材>｜flame fuse qianlan shuangwugong｜flame fuse｜flame infuse <兵器>｜consume <補根奇物>｜refine puppet wuzi wuse-hanyan｜refine fabao <極山｜yuanhe-wujishan>。',
+      '  指令：flame｜flame absorb <寒焰／火焰素材／蠻荒天地奇寒>｜flame fuse qianlan shuangwugong｜flame fuse｜flame infuse <兵器>｜consume <補根奇物>｜refine puppet wuzi wuse-hanyan｜refine fabao <五色冰焰｜極山｜yuanhe-wujishan>。',
     ];
     return lines.join('\n') + '\n';
   },
@@ -376,22 +454,30 @@ export default {
       return (r.ok ? r.text : r.error) + '\n';
     }
     if (/^(infuse|附魔|灌入)$/i.test(head)) return this.infuse(p, rest);
-    return `用法：flame｜flame absorb <寒焰／太陰真火／太陽精火／萬年玄玉>｜flame fuse qianlan shuangwugong｜flame fuse｜flame infuse <兵器>。\n`;
+    return `用法：flame｜flame absorb <寒焰／太陰真火／太陽精火／萬年玄玉／蠻荒天地奇寒>｜flame fuse qianlan shuangwugong｜flame fuse｜flame infuse <兵器>。\n`;
   },
 
   refine(p, arg = '') {
     const raw = String(arg || '').trim();
     if (/^(puppet|傀儡)\b/i.test(raw)) {
       const rest = raw.replace(/^(puppet|傀儡)\s*/i, '');
-      if (/wuzi/i.test(rest) && /(wuse-hanyan|wuse|五色寒焰|五色寒焰魔陣|五色)/i.test(rest)) {
+      if (/wuzi/i.test(rest) && /(fabao|法寶|法宝)/i.test(rest)) {
+        const r = this.refineWuziFabao(p);
+        return r.ok ? r.text + '\n' : r.error + '\n';
+      }
+      if (/wuzi/i.test(rest) && /(wuse-hanyan|wuse-bingyan|wuse|五色寒焰|五色冰焰|五色寒焰魔陣|五色)/i.test(rest)) {
         const r = this.refineWuzi(p);
         return r.ok ? r.text + '\n' : r.error + '\n';
       }
-      return '用法：refine puppet wuzi wuse-hanyan（五色寒焰集齊後升級五子同心魔）。\n';
+      return '用法：refine puppet wuzi wuse-hanyan（升級五色寒焰・五子同心魔）｜refine puppet wuzi fabao（融入奇寒後煉化五色冰焰法寶）。\n';
     }
     if (/^(fabao|法寶|法宝)\b/i.test(raw)) {
       const rest = raw.replace(/^(fabao|法寶|法宝)\s*/i, '').trim();
       if (!rest) return this.mountainText(p);
+      if (/^(wuse-bingyan|wuse-bingyan-fabao|五色冰焰|五色冰焰法寶|五色冰焰法宝)$/i.test(rest)) {
+        const r = this.refineWuziFabao(p);
+        return r.ok ? r.text + '\n' : r.error + '\n';
+      }
       if (/^(yuanhe-wujishan|元合五極山|元合五极山|yuanhe|五山合一)$/i.test(rest)) {
         const r = this.mergeYuanhe(p);
         return r.ok ? r.text + '\n' : r.error + '\n';
@@ -431,7 +517,7 @@ export default {
     this.ensure(a);
     const stage = this._stageOf(a);
     const base = [1, 1.05, 1.10, 1.15, 1.22, 1.35][stage] || 1;
-    return base;
+    return a.wuziColdNourished ? base + 0.08 : base;
   },
 
   incomingMultiplier(t, a, opts = {}) {

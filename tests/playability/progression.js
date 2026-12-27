@@ -64,6 +64,10 @@ test('G-07 人界六章逐章完成都有獎勵，中途丹藥在指定房間發
     const pot = p.pot;
     for (const kid of chapter.kills) Q.renjieRecordKill(p, { protoId: kid });
     for (const rid of chapter.rooms) Q.renjieRecordRoom(p, rid);
+    if ((chapter.asks || []).length) {
+      assert.equal(p.quests.renjieDone.includes(chapter.id), false, `${chapter.chapter} 未詢問不得完成`);
+      for (const a of chapter.asks) Q.renjieRecordAsk(p, { protoId: a.npc, name: a.npcName }, a.topic.split('|')[0]);
+    }
     assert.ok(p.quests.renjieDone.includes(chapter.id), `${chapter.chapter} 完成`);
     assert.equal(p.gold - gold, chapter.reward.gold, `${chapter.chapter} 靈石`);
     assert.ok(p.pot - pot >= chapter.reward.pot, `${chapter.chapter} 潛能`);

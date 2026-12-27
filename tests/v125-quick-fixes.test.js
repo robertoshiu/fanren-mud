@@ -98,7 +98,7 @@ test('v125 3：travel quest 依位面導向人界／仙界／靈界主線，不�
     assert.doesNotMatch(out, /找不到「?quest/);
     assert.match(out, /人界主線/);
     assert.match(out, /第一章】越國七玄門/);
-    assert.match(out, /神手谷藥園/);
+    assert.match(out, /墨彩環|七玄門外院|神手谷/);
   }
   {
     const w = makeWorld(PURE);

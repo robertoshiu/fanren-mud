@@ -50,6 +50,7 @@ export const FABAO_EFFECTS = Object.freeze({
   'dongyi-shenmu-zhang': seal(1.6, 6),
   'yingang-liekong-ren': strike(2.2, 5),
   'jinyuan-fenguang-jian': strike(2.1, 5),
+  'wuse-bingyan': seal(2.2, 4),
 });
 
 // 本命飛劍溫養到 3 層後的大庚劍陣（本命槽，不佔輪盤）。

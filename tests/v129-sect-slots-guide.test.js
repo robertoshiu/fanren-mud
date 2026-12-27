@@ -203,7 +203,7 @@ test('v129 guide renjie／xianjie／sects：人界 11 區 25 派六章、仙界 
   const ren = strip(await cRen.cmd('guide renjie'));
   assert.match(ren, /凡人修仙傳・人界篇/);
   assert.match(ren, /人界 \d+ 區 26 派/);
-  assert.match(ren, /大板塊 287 房/);
+  assert.match(ren, /大板塊 345 房/);
   assert.match(ren, /26 派/);
   assert.match(ren, /黃楓谷|七玄門/);
   assert.match(ren, /六章主線/);
@@ -215,7 +215,7 @@ test('v129 guide renjie／xianjie／sects：人界 11 區 25 派六章、仙界 
   const xian = strip(await cXian.cmd('guide xianjie'));
   assert.match(xian, /凡人修仙傳・仙界篇/);
   assert.match(xian, /仙界 16 區 17 勢力/);
-  assert.match(xian, /16 大仙界板塊 459 房/);
+  assert.match(xian, /16 大仙界板塊 568 房/);
   assert.match(xian, /無常盟/);
   assert.match(xian, /xian-wuchang/);
   assert.match(xian, /前期六章/);

@@ -146,6 +146,8 @@ export default {
       if (done.includes(chapter.id)) continue;
       const st = lines[chapter.id];
       if (st) {
+        const nextAsk = (chapter.asks || []).find((a) => !st.asks?.[a.id]);
+        if (nextAsk && nextAsk.room && this.world.room(nextAsk.room)) return nextAsk.room;
         const nextRoom = (chapter.rooms || []).find((rid) => !st.rooms?.[rid]);
         if (nextRoom && this.world.room(nextRoom)) return nextRoom;
         const nextKill = (chapter.kills || []).find((kid) => !(Number(st.kills?.[kid]) >= 1));
@@ -160,7 +162,7 @@ export default {
   // v126：仙界 travel quest 兩階段導航：
   // 1) 前期六章（L2027–L2779，XIANJIE_EARLY_MAINLINE）未完成前，只導向進行中章節第一個
   //    未達成步驟的目標房（或尚未擊殺目標所在房），不再直接跳修羅城外城門。
-  // 2) 前期六章完成後，依序銜接 v120 STORY_EVENTS（修羅城／金源／太歲）與 v119 MINGHAN_EVENTS。
+  // 2) 前期六章完成後，依序銜接 v120 STORY_EVENTS（修羅城／金源仙宮／太歲仙府）與 v119 MINGHAN_EVENTS。
   xianjieEarlyProgress(me) {
     try {
       const q = this.world.d.quest;
@@ -227,12 +229,14 @@ export default {
       const lines = q.renjieLines && typeof q.renjieLines === 'object' ? q.renjieLines : {};
       const chapter = RENJIE_MAINLINE.find((c) => !done.includes(c.id));
       if (!chapter) return '{HIG}【人界主線・六章】已全部完成。{NOR}\n';
-      const st = lines[chapter.id] || { rooms: {}, kills: {} };
+      const st = lines[chapter.id] || { rooms: {}, asks: {}, kills: {} };
       const rooms = chapter.rooms || [];
+      const asks = chapter.asks || [];
       const kills = chapter.kills || [];
       const doneCount = rooms.filter((rid) => st.rooms?.[rid]).length
+        + asks.filter((a) => st.asks?.[a.id]).length
         + kills.filter((kid) => Number(st.kills?.[kid]) >= 1).length;
-      return `{HIY}【人界主線・${chapter.chapter}】${chapter.label}（${doneCount}/${rooms.length + kills.length}）{NOR}｜${chapter.hint}\n`;
+      return `{HIY}【人界主線・${chapter.chapter}】${chapter.label}（${doneCount}/${rooms.length + asks.length + kills.length}）{NOR}｜${chapter.hint}\n`;
     }
     if (plane === 'xianjie') {
       const early = this.xianjieEarlyProgress(me);

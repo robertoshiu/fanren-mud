@@ -324,6 +324,9 @@ export default {
         type: 'room', id: rid, done: !!st.rooms?.[rid],
         name: `${w.room(rid)?.name || rid}${chapter.midGift?.room === rid ? `（中途獎勵：${w.protos.get(chapter.midGift.item)?.name || '丹藥'}）` : ''}`,
       })),
+      ...(chapter.asks || []).map((a) => ({
+        type: 'ask', id: a.id, name: a.label || `詢問 ${a.npcName}`, done: !!st.asks?.[a.id],
+      })),
       ...(chapter.kills || []).map((kid) => ({ type: 'kill', id: kid, name: w.protos.get(kid)?.name || kid, done: Number(st.kills?.[kid]) >= 1 })),
     ];
   },
@@ -988,9 +991,16 @@ export default {
         rare: /天雷晶|仙元石碎塊|頂階妖血/.test(it.name || ''),
       }));
     const fl = w.d.flame;
+    const flHas = p?.flames?.has || {};
+    const flStage = flHas.shiling ? 5 : flHas.taiyang ? 4 : flHas.taiyin ? 3 : flHas.puluo ? 2 : (flHas.qianlan || (Array.isArray(p?.coldFlames) && p.coldFlames.includes('qianlan'))) ? 1 : 0;
     const flameInfo = fl ? {
-      active: p?.fanren?.flame || null,
-      owned: Array.isArray(p?.fanren?.flames) ? [...p.fanren.flames] : [],
+      active: fl.wuziDisplayName?.(p) || null,
+      owned: Array.isArray(p?.coldFlames) ? [...p.coldFlames] : [],
+      stage: flStage,
+      wuziName: fl.wuziDisplayName?.(p) || '五子同心魔',
+      wuziUpgraded: !!p?.wuziUpgraded,
+      wuziColdNourished: !!p?.wuziColdNourished,
+      wuziFabaoRefined: !!p?.wuziFabaoRefined,
       available: !!(fl.command),
     } : null;
     return {
@@ -1328,6 +1338,7 @@ export default {
     const wc = W?.ensure?.(p) || p?.wuchang || {};
     const L = Number(w.d.leveling?.levelOf?.(p) ?? p.level) || 1;
     const v138 = p?.quests?.v138 || {};
+    const v153 = p?.quests?.v153 || {};
     const lines = [
       { id: 'lj-guanghan-ling', name: '廣寒界奪令線', plane: 'lingjie', done: !!v138['lj-guanghan-ling']?.done },
       { id: 'lj-tianyuan-disciples', name: '天淵收徒與天鵬聖女線', plane: 'lingjie', done: !!v138['lj-tianyuan-disciples']?.done },
@@ -1335,6 +1346,7 @@ export default {
       { id: 'xj-linghuan-lanyan', name: '靈寰青狐與藍顏真言線', plane: 'xianjie', done: !!v138['xj-linghuan-lanyan']?.done },
       { id: 'xj-three-pets-reunion', name: '金童・啼魂・蟹道人重逢線', plane: 'xianjie', done: !!v138['xj-three-pets-reunion']?.done },
       { id: 'xj-jiuyuan-tianting', name: '九元觀奪瓶與天庭終戰', plane: 'xianjie', done: !!v138['xj-jiuyuan-tianting']?.done },
+      ...(w.d.v153Quests?.list || []).map((q) => ({ id: q.id, name: q.title, plane: q.plane, done: !!v153[q.id]?.done })),
     ];
     return {
       joined: !!(wc.joined || wc.mask),

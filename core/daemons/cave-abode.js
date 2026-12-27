@@ -1006,7 +1006,7 @@ export default {
     if (!unit && !avatar) return { ok: false, msg: `找不到可調派的傀儡或化身「${q}」。` };
     const guardKind = avatar ? 'avatar' : 'puppet';
     const id = avatar ? avatar.protoId : unit.id;
-    const name = avatar ? avatar.name : unit.name;
+    const name = avatar ? avatar.name : (unit.id === 'wuzi-tongxinmo' ? (F?.wuziName?.(p) || unit.name) : unit.name);
     const post = this.findGuardAssignment(p, guardKind, id);
     if (post) return taken(name, post);
     const locked = unit ? F?.unitLockReason?.(p, unit) : null;
@@ -1123,7 +1123,13 @@ export default {
     const now = w.pulses;
     for (const c of caves) {
       if (!c) continue;
-      for (const g of c.guards) g.level = this.guardLevelFor(p, g.kind);
+      for (const g of c.guards) {
+        g.level = this.guardLevelFor(p, g.kind);
+        if (g.kind === 'puppet' && (g.unit === 'wuzi-tongxinmo' || g.id === 'wuzi-tongxinmo')) {
+          const nextName = w.d.fanren?.wuziName?.(p);
+          if (nextName) g.name = nextName;
+        }
+      }
       const want = new Set(c.guards.map((g) => g.id));
       for (const l of [...w.livings]) {
         if (l.caveGuardOwner !== p.id || (l.caveId && l.caveId !== c.id)) continue;
@@ -1135,6 +1141,10 @@ export default {
           if (l.isFighting?.()) current = false;
           else w.removeLiving(l);
           continue;
+        }
+        if (l.name !== g.name) {
+          l.name = g.name;
+          l.ids = [g.name, 'guard', '護衛', `cave-guard-${g.id}`];
         }
         const scaledHp = Math.max(2000, g.level * 45);
         l.fixedHp = scaledHp;

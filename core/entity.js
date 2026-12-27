@@ -69,6 +69,7 @@ export class Obj {
         this.world.d.partner?.followPartners?.(this);
         this.world.d.fanren?.followPuppets?.(this);
         this.world.d.v138Quests?.check?.(this, 'enter', dest.id);
+        this.world.d.v153Quests?.check?.(this, 'enter', dest.id);
       } catch (err) { swallow('entity.moveTo', err); /* 選配 */ } finally {
         this._syncingCompanions = false;
       }
@@ -436,7 +437,7 @@ export class Npc extends Living {
   }
 }
 
-const FLAME_FIELDS = ['coldFlames', 'wuziUpgraded', 'flames', 'fiveRoots', 'fiveMountains', 'yuanheWujishan'];
+const FLAME_FIELDS = ['coldFlames', 'wuziUpgraded', 'wuziColdNourished', 'wuziFabaoRefined', 'flames', 'fiveRoots', 'fiveMountains', 'yuanheWujishan'];
 
 export class Player extends Living {
   constructor(world, data = {}) {

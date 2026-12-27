@@ -88,6 +88,9 @@ test('v124 人界主線可保存推進：入房與擊殺寫入 p.quests.renjieLi
   goto(w, p, 'w-renjie-jingzhou/shenshou-chamber');
   goto(w, p, 'w-renjie-jingzhou/shenshou-inner-sanctum');
   Q.renjieRecordKill(p, { protoId: 'w-renjie-jingzhou/duoshe-mojuren' });
+  assert.equal(p.quests.renjieDone.includes('rj-qixuan-mojuren'), false, '未詢問墨彩環與墨居仁前不得完成第一章');
+  const ch1 = RENJIE_MAINLINE.find((x) => x.id === 'rj-qixuan-mojuren');
+  for (const a of ch1.asks || []) Q.renjieRecordAsk(p, { protoId: a.npc, name: a.npcName }, a.topic.split('|')[0]);
   assert.ok(p.quests.renjieDone.includes('rj-qixuan-mojuren'));
   assert.equal(p.quests.renjieLines['rj-qixuan-mojuren'], undefined);
   assert.ok(p.quests.renjieLines['rj-yueguo-xuese']);
@@ -98,10 +101,11 @@ test('v124 人界主線可保存推進：入房與擊殺寫入 p.quests.renjieLi
   const saved = JSON.parse(JSON.stringify(p.quests));
   assert.ok(saved.renjieDone.includes('rj-qixuan-mojuren'));
   assert.ok(saved.renjieLines['rj-yueguo-xuese']);
-  // 第二章：走齊房間 + 擊殺章節目標（已於 v134 與師門掌門解耦）
+  // 第二章：走齊房間 + 擊殺 + 詢問章節目標（已於 v134 與師門掌門解耦）
   const ch2 = RENJIE_MAINLINE.find((x) => x.id === 'rj-yueguo-xuese');
   for (const rid of ch2.rooms) Q.renjieRecordRoom(p, rid);
   for (const kid of ch2.kills) Q.renjieRecordKill(p, { protoId: kid });
+  for (const a of ch2.asks || []) Q.renjieRecordAsk(p, { protoId: a.npc, name: a.npcName }, a.topic.split('|')[0]);
   assert.ok(p.quests.renjieDone.includes('rj-yueguo-xuese'));
   assert.ok(p.quests.renjieLines['rj-xinghai-xutian'], 'v125 重排：第二章完成後接第三章亂星海・虛天殿');
   assert.equal(p.quests.renjieLines['rj-tiannan-modao'], undefined, '天南魔道六宗已排為第四章');

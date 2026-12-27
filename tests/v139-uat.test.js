@@ -38,16 +38,16 @@ test('UAT-PFM performStatus 涵蓋全系絕招且 CSS 無窄格截斷', async ()
   assert.doesNotMatch(css, /minmax\(\s*92px\s*,\s*1fr\s*\)/);
 });
 
-test('UAT-MAP 外部 1,115 房全連通、deg4 <= 15%、零斜跨且與隨身空間隔離', () => {
+test('UAT-MAP 外部 1,372 房全連通、deg4 <= 15%、零斜跨且與隨身空間隔離', () => {
   const w = makeWorld({ pureLingjie: true });
-  assert.equal(w.rooms.size, 1115);
+  assert.equal(w.rooms.size, 1372);
   assert.ok(w.pocketRooms.size >= 9, `pocketRooms 應有 9 間定義，實際 ${w.pocketRooms.size}`);
   for (const id of w.pocketRooms.keys()) {
     assert.equal(w.rooms.has(id), false, `隨身空間房間不得混入外部 w.rooms：${id}`);
   }
   const audit = w.d.worldmap.audit('all');
   assert.equal(audit.ok, true, `audit errors: ${JSON.stringify(audit.errors)}`);
-  assert.equal(audit.rooms, 1115);
+  assert.equal(audit.rooms, 1372);
   for (const plane of ['renjie', 'lingjie', 'xianjie']) {
     const info = audit.realms[plane];
     assert.equal(info.reachable, info.rooms);

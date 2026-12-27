@@ -24,7 +24,7 @@ const mkChar = async (w, id = 'vabyss', name = '地淵修士') => {
 test('v118 地淵七層與魔界聖域 12 房：座標／垂直分層／互逆出口／世界驗證乾淨', () => {
   const w = pureWorld();
   assert.equal(LINGJIE_ROOM_COUNT, 315);
-  assert.equal(w.rooms.size, 1115, '三界預載');
+  assert.equal(w.rooms.size, 1372, '三界預載');
   assert.deepEqual(w.validate(), []);
   assert.equal(ABYSS_ROOM_IDS.length, 12);
   assert.equal(Object.keys(ABYSS_ROOMS).length, 3);

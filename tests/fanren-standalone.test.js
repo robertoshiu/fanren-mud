@@ -13,13 +13,13 @@ test('純靈界世界 v2.2：三界 14／13／16 板塊（315＋246＋373＝1,11
   const w = createWorld({ storage: null });
   assert.equal(w.pureLingjie, true);
   // v130：純靈界世界開機即掛載三界（靈界 315＋人界 246＋仙界 373＝1,115 房、43 板塊）；靈界為 14 板塊 369 房。
-  assert.equal(w.rooms.size, 1115);
+  assert.equal(w.rooms.size, 1372);
   assert.equal(w.zones.size, 43);
   assert.equal(w.lingjieRoomCount, 315);
   assert.equal(w.renjieRoomCount, 246);
   assert.equal(w.xianjieRoomCount, 373);
   assert.deepEqual([...w.zones.keys()].filter((z) => z.startsWith('w-lingjie-')), ['w-lingjie-mortal', 'w-lingjie-tianyuan', 'w-lingjie-feiling', 'w-lingjie-fengyuan-clans', 'w-lingjie-diyuan', 'w-lingjie-leiming', 'w-lingjie-xuetian', 'w-lingjie-lingzu', 'w-lingjie-wilds', 'w-lingjie-guanghan', 'w-lingjie-minghe', 'w-lingjie-mojie', 'w-lingjie-tianling', 'w-lingjie-dajin-sects']);
-  assert.deepEqual([...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-')).map((z) => z.rooms.length), [16, 34, 29, 28, 28, 28, 32, 27, 31, 23, 23, 32, 18, 20]);
+  assert.deepEqual([...w.zones.values()].filter((z) => z.id.startsWith('w-lingjie-')).map((z) => z.rooms.length), [16, 42, 39, 43, 46, 28, 32, 27, 36, 35, 35, 42, 18, 20]);
   assert.ok(w.d.sim.all().length >= 624);
   assert.equal(w.d.sim.sects().length, 111);
   for (const room of ['w-lingjie-mortal/border-town', 'w-lingjie-mortal/taiyi-sun-hall', 'w-lingjie-leiming/tianlei-temple', 'w-lingjie-wilds/shenshi-sanctum', 'w-lingjie-mojie/sha-temper-pool']) assert.ok(w.room(room), `v2.1 room ${room}`);
@@ -204,7 +204,7 @@ test('v122 三界星圖登入舞台：Canvas 2D 星穹、三界卡片、續行�
   const html = (await fs.readFile(new URL('../web/fanren.html', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
   const page = (await fs.readFile(new URL('fanren-mud.html', DIST), 'utf8')).replace(/\r\n/g, '\n');
   // 規格 2.1 必要文案與三界規模（人界／靈界／仙界）
-  for (const text of ['凡人修仙・三界星圖', '續行仙途', '13 區 287 房', '14 區 369 房', '16 區 459 房', '43 區・1,115 房', '人界・凡人初途', '靈界・百族爭鋒', '仙界・真仙問道', '掌天瓶']) {
+  for (const text of ['凡人修仙・三界星圖', '續行仙途', '13 區 345 房', '14 區 459 房', '16 區 568 房', '43 區・1,372 房', '人界・凡人初途', '靈界・百族爭鋒', '仙界・真仙問道', '掌天瓶']) {
     assert.ok(html.includes(text), `fanren.html 應含「${text}」`);
     assert.ok(page.includes(text), `dist 應含「${text}」`);
   }

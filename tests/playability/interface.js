@@ -91,16 +91,19 @@ test('S-08 單機版不列多人指令；各派差事的目標與提示都在該
   assert.deepEqual([...bad].slice(0, 5), []);
 });
 
-test('S-09 仙界前期六章只靠移動與擊殺即可完成，任務分頁可前往下一步', async () => {
+test('S-09 仙界前期六章需移動、詢問與擊殺完成，任務分頁可前往下一步', async () => {
   const w = makeWorld({ ...PURE, seed: 9 });
   const c = await newChar(w, 'vearly', '前期客', '20 20 20 20', '4');
   const p = c.player;
   const next = w.d.ui.xianjieMainEntries(p)[0];
-  assert.equal(next.travel, 'w-xianjie-linghuan/luopo-old-road');
+  assert.equal(next.travel, 'w-xianjie-linghuan/luopo-valley');
   for (const ch of XIANJIE_EARLY_MAINLINE) {
     if (p.level < ch.minLevel) w.d.leveling.setLevel(p, ch.minLevel);
     for (const step of ch.steps) {
       goto(w, p, step.room);
+      for (const a of step.asks || []) {
+        w.d.xianstory.onAsk(p, { protoId: a.npc, id: a.npc }, a.topic.split('|')[0]);
+      }
       for (const key of step.kills) {
         const foe = w.clone([...w.protos.keys()].find((id) => id.endsWith(`/${key}`)));
         foe.moveTo(p.room());
@@ -175,7 +178,7 @@ test('D-01／D-03 說明文字不寫死數字：help 與 realm 由內容產生',
   const help = strip(await c.cmd('help'));
   assert.match(help, /\d{3} 房 14 板塊/);
   assert.doesNotMatch(help, /168 房|STAT/);
-  assert.match(strip(await c.cmd('help lingjie')), /369 房/);
+  assert.match(strip(await c.cmd('help lingjie')), /459 房/);
   assert.match(strip(await c.cmd('realm')), /等級差 × 0\.3/);
 });
 

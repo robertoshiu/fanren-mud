@@ -299,21 +299,31 @@ export const STORY_GROUPS = Object.freeze({
 
 export const STORY_EVENTS = Object.freeze([
   // 修羅城
-  { id: 'x1', group: 'xiuluo', no: 1, name: '潛入修羅城', levels: 'L3150+', room: 'w-xianjie-huijie/xiuluo-outer-gate', minLevel: 3150, kills: [], rewardXianyuan: 150, desc: '與石穿空、石競妍會合潛入修羅城，暗中查探灰界道祖骨皇與輪迴殿反天庭動向。' },
+  { id: 'x1', group: 'xiuluo', no: 1, name: '潛入修羅城', levels: 'L3150+', room: 'w-xianjie-huijie/xiuluo-outer-gate', minLevel: 3150, kills: [],
+    asks: Object.freeze([{ key: 'x1-shijingyan', npc: 'shijingyan', topic: '修羅城|潛入|骨皇', label: '向石競妍打聽修羅城與骨皇動向', reply: '石競妍壓低聲音：「馮清水與陰丞全已暗逼修羅城，先破花鏡與血滴侯奪密鑰，再退往空間裂隙台！」' }]),
+    rewardXianyuan: 150, desc: '與石穿空、石競妍會合潛入修羅城，向石競妍查探灰界道祖骨皇與輪迴殿反天庭動向。' },
   { id: 'x2', group: 'xiuluo', no: 2, name: '智破花鏡與血滴侯', levels: 'L3240+', room: 'w-xianjie-huijie/xiuluo-arena', minLevel: 3240, kills: ['huajing', 'xuedihou'], requires: ['x1'], rewardItems: ['xian/xiuluo-space-key'], rewardXianyuan: 260, desc: '先於花鏡幻樓（w-xianjie-huijie/huajing-illusion-tower）破除花鏡佈下的幻鏡迷陣，再至修羅鬥場（w-xianjie-huijie/xiuluo-arena）正面擊潰血滴侯，奪取修羅空間密鑰。' },
   { id: 'x3', group: 'xiuluo', no: 3, name: '雙道祖殺到・五回合絕境生存', levels: 'L3550+', room: 'w-xianjie-huijie/xiuluo-space-rift-altar', minLevel: 3550, kills: [], requires: ['x2'], survival: 'xiuluo5', rewardXianyuan: 400, desc: '馮清水與陰丞全兩位道祖親臨修羅城封鎖全城空間；撐過 5 回合絕境壓迫（元罡罩／時間靈域／魔光／精炎童子協防），待魔主跨界救援。' },
   { id: 'x4', group: 'xiuluo', no: 4, name: '魔主出手・跨界傳送魔界', levels: 'L3550+', room: 'w-xianjie-huijie/xiuluo-space-rift-altar', minLevel: 3550, kills: [], requires: ['x3'], rewardXianyuan: 300, teleport: 'w-xianjie-moyu/holy-obsidian-city', desc: '第 5 回合生死一線之際，魔主跨越虛空降下魔皇虛影硬撼雙道祖一擊，撕裂空間裂隙將玩家與石穿空、石競妍傳送至魔域聖域。' },
   // 金源仙宮滅門
-  { id: 'j1', group: 'jinyuan', no: 1, name: '菩薩宴暗湧', levels: 'L2780+', room: 'w-xianjie-jinyuan/pusayan-banquet-hall', minLevel: 2780, kills: [], rewardXianyuan: 180, desc: '於金源山菩薩宴結識通天劍派雷玉策、利奇馬與仙宮聖女赤夢，獲宮主東方白賞識進入小金源仙域。' },
-  { id: 'j2', group: 'jinyuan', no: 2, name: '九元觀與天庭突襲', levels: 'L2780+', room: 'w-xianjie-jinyuan/jinyuan-south-gate', minLevel: 2780, kills: [], requires: ['j1'], rewardXianyuan: 220, desc: '九元觀妙法仙尊、公輸久、李元究攜大軍突襲金源山，強行攻破護山金劍大陣，金源仙宮瞬間陷入火海。' },
-  { id: 'j3', group: 'jinyuan', no: 3, name: '東方白斷後・護送赤夢突圍', levels: 'L2780+', room: 'w-xianjie-jinyuan/jinyuan-mountain-road', minLevel: 2780, kills: [], requires: ['j2'], rewardXianyuan: 280, partner: 'chimeng', desc: '東方白燃燒大羅本源血戰斷後，託付玩家護送赤夢殺出重圍；途中與雷玉策、利奇馬短暫聯手破開包圍網，並與前來攔截的妙法仙尊激戰後結下深層因果。' },
-  { id: 'j4', group: 'jinyuan', no: 4, name: '滅門餘波與雙修開啟（金源仙宮廢墟）', levels: 'L2780+', room: 'w-xianjie-jinyuan/jinyuan-palace-ruins', minLevel: 2780, kills: [], requires: ['j3'], rewardItems: ['xian/jinyuan-can-jian'], rewardXianyuan: 200, jinyuanState: 'ruins', desc: '金源仙宮正式覆滅，場景切換為金源仙宮廢墟可拾取遺留仙劍；赤夢誓言復仇並正式加入女修雙修系統（requireFlag j3 已解鎖）。' },
-  { id: 'j5', group: 'jinyuan', no: 5, name: '中土九元觀化解對立・妙法仙尊', levels: 'L3300+', room: 'w-xianjie-zhongtu/miaofa-quiet-room', minLevel: 3300, kills: [], requires: ['j4'], rewardXianyuan: 320, partner: 'miaofa-xianzun', desc: '於中土九元觀／秘境危機中與妙法仙尊化解對立，結下道侶因果，解鎖妙法仙尊雙修線。' },
+  { id: 'j1', group: 'jinyuan', no: 1, name: '菩薩宴暗湧', levels: 'L2780+', room: 'w-xianjie-jinyuan/pusayan-banquet-hall', minLevel: 2780, kills: [],
+    asks: Object.freeze([{ key: 'j1-pusayan', npc: 'v126-pusayan-banquet-hall', topic: '菩薩宴|金源|東方白', label: '向菩薩宴大殿執事詢問宴會與小金源動向', reply: '執事低聲稟報：「宮主東方白已備好席面，雷玉策與利奇馬將至，只是近來九元觀探子頻繁現身山外。」' }]),
+    rewardXianyuan: 180, desc: '於金源山菩薩宴向執事問明賓客與暗湧，結識雷玉策、利奇馬與赤夢，獲宮主東方白賞識。' },
+  { id: 'j2', group: 'jinyuan', no: 2, name: '九元觀與天庭突襲', levels: 'L2780+', room: 'w-xianjie-jinyuan/jinyuan-south-gate', minLevel: 2780, kills: ['jiuyuan-raid-vanguard'], requires: ['j1'], rewardXianyuan: 220, desc: '九元觀大軍突襲金源山南門，迎戰並擊潰九元觀突襲先鋒，力守護山金劍大陣。' },
+  { id: 'j3', group: 'jinyuan', no: 3, name: '東方白斷後・護送赤夢突圍', levels: 'L2780+', room: 'w-xianjie-jinyuan/jinyuan-mountain-road', minLevel: 2780, kills: ['jiuyuan-intercept-elder'],
+    asks: Object.freeze([{ key: 'j3-chimeng', npc: 'chimeng', topic: '突圍|斷後|金源仙宮', label: '向赤夢詢問突圍路線並承諾護送', reply: '赤夢雙目含淚：「東方宮主以性命斷後，請隨我沿金源山道衝出九元截殺長老的包圍！」' }]),
+    requires: ['j2'], rewardXianyuan: 280, partner: 'chimeng', desc: '向赤夢確認突圍誓言，並於金源山道擊敗九元截殺長老殺出重圍。' },
+  { id: 'j4', group: 'jinyuan', no: 4, name: '滅門餘波與雙修開啟（金源仙宮廢墟）', levels: 'L2780+', room: 'w-xianjie-jinyuan/jinyuan-palace-ruins', minLevel: 2780, kills: [],
+    asks: Object.freeze([{ key: 'j4-chimeng', npc: 'chimeng', topic: '復仇|廢墟|金源仙宮', label: '向赤夢詢問金源滅門餘波與復仇之誓', reply: '赤夢緊握殘劍：「金源仙宮已化廢墟，遺劍尚在殘樑之下；此仇不報，赤夢誓不為仙！」' }]),
+    requires: ['j3'], rewardItems: ['xian/jinyuan-can-jian'], rewardXianyuan: 200, jinyuanState: 'ruins', desc: '金源仙宮覆滅後，向赤夢確認復仇之誓並赴廢墟拾取遺留仙劍（requireFlag j3 已解鎖）。' },
+  { id: 'j5', group: 'jinyuan', no: 5, name: '中土九元觀化解對立・妙法仙尊', levels: 'L3300+', room: 'w-xianjie-zhongtu/miaofa-quiet-room', minLevel: 3300, kills: [],
+    asks: Object.freeze([{ key: 'j5-miaofa', npc: 'miaofa-xianzun', topic: '化解|九元觀|金源', label: '向妙法仙尊請教並化解金源與九元舊怨', reply: '妙法仙尊輕嘆一聲：「昔日各為其主，如今大劫當前，吾願與道友放下成見，共參萬象大道。」' }]),
+    requires: ['j4'], rewardXianyuan: 320, partner: 'miaofa-xianzun', desc: '於中土九元觀妙法靜室與妙法仙尊對話化解對立，結下道侶因果。' },
   // 太歲仙府
   { id: 't1', group: 'taisui', no: 1, name: '白骨玄殿・照骨真人', levels: 'L2950+', room: 'w-xianjie-taisui/baigu-xuandian', minLevel: 2950, kills: ['zhaogu-zhenren'], rewardItems: ['xian/zhaogu-mojing-suipian'], rewardXianyuan: 260, desc: '入太歲府首戰骨道大能照骨真人，破其白骨法相並奪取照骨魔鏡碎片。' },
   { id: 't2', group: 'taisui', no: 2, name: '幽木禁園・鬼木×陰栝×陰墟', levels: 'L3420+', room: 'w-xianjie-taisui/youmu-garden', minLevel: 3420, kills: ['guimu', 'yingu', 'yinxu'], requires: ['t1'], rewardXianyuan: 400, desc: '遭遇九幽族大羅陰栝、陰墟與大羅級鬼木三強聯手；召喚精炎童子與噬靈天火對鬼木觸發 1.5x 火克木特攻，雷玉策與利奇馬側翼策應破陣。' },
   { id: 't3', group: 'taisui', no: 3, name: '噬金魔窟・金童吞噬曲鱗本源', levels: 'L3450+', room: 'w-xianjie-taisui/shijin-moku', minLevel: 3450, kills: ['qulin'], requires: ['t2'], pet: 'shijin', rewardXianyuan: 500, desc: '派金童（噬金蟲王）正面對決噬金仙曲鱗，以時間靈域與元磁神光牽制；擊殺後吞噬曲鱗本源，金童突破瓶頸晉階大羅級噬金仙。' },
-  { id: 't4', group: 'taisui', no: 4, name: '太歲核心寶庫', levels: 'L3450+', room: 'w-xianjie-taisui/taisui-core-vault', minLevel: 3450, kills: [], requires: ['t3'], rewardItems: ['xian/taisui-xuanming-jia', 'xian/xiankui-tongyu-hexin'], rewardXianyuan: 450, desc: '集齊三關戰果開啟太歲寶庫，取得上古防禦仙甲【太歲玄冥甲】與【仙傀統御核心】。' },
+  { id: 't4', group: 'taisui', no: 4, name: '太歲核心寶庫', levels: 'L3450+', room: 'w-xianjie-taisui/taisui-core-vault', minLevel: 3450, kills: ['taisui-vault-golem'], requires: ['t3'], rewardItems: ['xian/taisui-xuanming-jia', 'xian/xiankui-tongyu-hexin'], rewardXianyuan: 450, desc: '擊敗守庫的太歲鎮庫古傀，開啟太歲核心寶庫取得【太歲玄冥甲】與【仙傀統御核心】。' },
 ]);
 
 export const STORY_EVENT_BY_ID = Object.freeze(Object.fromEntries(STORY_EVENTS.map((e) => [e.id, e])));
@@ -324,17 +334,13 @@ export function storyEventLabel(ev) {
 }
 
 // ── v125：仙界前期引導主線（真仙初期 L2027–L2779，六章）──────────────────
-// 補足 L2027–L2779 主線真空：靈寰界復甦 → 冷焰宗小北斗星元功 → 黑風海域烏蒙祖神殿／大拍賣會
-// → 北寒仙域燭龍道拜師 → 冥寒仙府初探 → 太歲府外圍前置（銜接 v120 三大高潮 L2780+）。
-// 每章含 id/chapter/label/name/levels/minLevel/room/desc/hint/steps（擊殺或到達條件）與獎勵；
-// 進度由 core/daemons/xianstory.js 的 earlyMainlineProgress(p)／earlyEvents(p) 讀取。
 export const XIANJIE_EARLY_GROUP = Object.freeze({
   key: 'early', name: '仙界前期引導', levels: 'L2027–L2779',
   desc: '真仙初期引導主線：靈寰界復甦→冷焰宗→黑風海域→燭龍道→冥寒仙府初探→太歲府外圍',
 });
 
-const EARLY_STEP = (id, room, minLevel, kills, desc, hint) => Object.freeze({
-  id, room, minLevel, kills: Object.freeze([...kills]), desc, hint,
+const EARLY_STEP = (id, room, minLevel, kills, desc, hint, asks = []) => Object.freeze({
+  id, room, minLevel, kills: Object.freeze([...kills]), asks: Object.freeze(asks.map((a) => Object.freeze(a))), desc, hint,
 });
 
 export const XIANJIE_EARLY_MAINLINE = Object.freeze([
@@ -343,11 +349,12 @@ export const XIANJIE_EARLY_MAINLINE = Object.freeze([
     levels: 'L2027–L2060', minLevel: 2027,
     room: 'w-xianjie-linghuan/luopo-valley',
     npcs: Object.freeze(['w-xianjie-linghuan/linghuan-road-bandit', 'w-xianjie-linghuan/qinghu-pier-guide']),
-    desc: '真仙初期於靈寰界落魄山谷甦醒（仙界開局）；往落魄古道擊退盤踞的散修劫匪，再到青狐島碼頭打聽仙界局勢與狐三引路。',
-    hint: '抵達落魄山谷即自動記錄落腳，接著往東至落魄古道擊殺落魄古道散修（L2060）。',
+    desc: '真仙初期於靈寰界落魄山谷甦醒（仙界開局）；向百造天傀師打聽靈寰局勢，再往落魄古道擊退散修劫匪。',
+    hint: '落魄山谷 ask 百造天傀師 about 靈寰，接著往落魄古道擊殺落魄古道散修（L2060）。',
     steps: Object.freeze([
-      EARLY_STEP('q1-1', 'w-xianjie-linghuan/luopo-valley', 2027, [], '在落魄山谷甦醒，確認真仙初期與青竹蜂雲劍、掌天瓶狀態。',
-        '身在落魄山谷即自動記錄第一步（story 查看進度）。'),
+      EARLY_STEP('q1-1', 'w-xianjie-linghuan/luopo-valley', 2027, [], '於落魄山谷向百造天傀師打聽靈寰界與飛昇現況。',
+        '於落魄山谷 ask 百造天傀師 about 靈寰。',
+        [{ key: 'q1-1-baizao', npc: 'xian-baizao-xj-master', topic: '靈寰|甦醒|來歷|仙界', label: '向百造天傀師打聽靈寰局勢' }]),
       EARLY_STEP('q1-2', 'w-xianjie-linghuan/luopo-old-road', 2027, ['linghuan-road-bandit'], '沿落魄古道擊退專挑新飛昇真仙的散修劫匪。',
         '往落魄古道，擊殺「落魄古道散修」即自動結算第一章。'),
     ]),
@@ -358,13 +365,15 @@ export const XIANJIE_EARLY_MAINLINE = Object.freeze([
     levels: 'L2030–L2100', minLevel: 2030,
     room: 'w-xianjie-linghuan/lengyan-quiet-room',
     npcs: Object.freeze(['w-xianjie-linghuan/lengyan-laozu', 'w-xianjie-linghuan/lengyan-yard-disciple', 'w-xianjie-linghuan/lengyan-arena-disciple']),
-    desc: '明遠城余府舊址就在古雲大陸；前往冷焰宗山門，在外門院隨外門弟子習《大周天星元功》，再入靜室拜見冷焰老祖開啟玄竅。',
-    hint: '古雲平原坊市往北至冷焰宗山門→外門院→星元演武場→冷焰老祖靜室，ask 冷焰老祖 about 大周天星元功。',
+    desc: '前往冷焰宗山門向接引執事打聽門規，再入靜室拜見冷焰老祖請教《大周天星元功》開啟玄竅。',
+    hint: '冷焰宗山門 ask 冷焰宗接引執事 about 冷焰宗 → 靜室 ask 冷焰老祖 about 大周天星元功。',
     steps: Object.freeze([
-      EARLY_STEP('q2-1', 'w-xianjie-linghuan/lengyan-gate', 2030, [], '抵達冷焰宗山門，向守山弟子打聽入門規矩。',
-        '由古雲平原坊市往北至冷焰宗山門，抵達即自動記錄。'),
-      EARLY_STEP('q2-2', 'w-xianjie-linghuan/lengyan-quiet-room', 2030, [], '至冷焰老祖靜室拜見宗主，習《大周天星元功》引北斗星力開啟玄竅。',
-        '冷焰宗靜室 ask 冷焰老祖 about 大周天星元功（或 bai 冷焰老祖），抵達即自動記錄。'),
+      EARLY_STEP('q2-1', 'w-xianjie-linghuan/lengyan-gate', 2030, [], '於冷焰宗山門向接引執事詢問冷焰宗入門規矩。',
+        '冷焰宗山門 ask 冷焰宗接引執事 about 冷焰宗。',
+        [{ key: 'q2-1-gate', npc: 'lengyan-jieyin-zhishi', topic: '冷焰宗|入門|拜師', label: '向冷焰宗接引執事詢問入門規矩' }]),
+      EARLY_STEP('q2-2', 'w-xianjie-linghuan/lengyan-quiet-room', 2030, [], '至冷焰老祖靜室請教《大周天星元功》引北斗星力開啟玄竅。',
+        '冷焰老祖靜室 ask 冷焰老祖 about 大周天星元功。',
+        [{ key: 'q2-2-laozu', npc: 'lengyan-laozu', topic: '大周天星元功|星元功|玄竅|小北斗', label: '向冷焰老祖請教大周天星元功' }]),
     ]),
     rewardXianyuan: 150, rewardItems: Object.freeze(['xian/xiaobeidou-yugjian']),
   }),
@@ -373,15 +382,18 @@ export const XIANJIE_EARLY_MAINLINE = Object.freeze([
     levels: 'L2100–L2340', minLevel: 2100,
     room: 'w-xianjie-heifeng/wumeng-temple',
     npcs: Object.freeze(['w-xianjie-heifeng/wumeng-temple-priest', 'w-xianjie-heifeng/heifengdao-auction-crier', 'w-xianjie-heifeng/gongshuhong']),
-    desc: '自靈寰界海港出海至黑風海域：烏蒙島祖神殿祭司引你初得無常盟面具（mask）；黑風島大拍賣會見識重水雷珠競拍；紅月島集市打探公輸鴻線索。',
-    hint: '黑風群島碼頭→烏蒙島祖神殿（ask 祭司 about 無常盟）→黑風島大拍賣會（mask auction）→紅月島集市。',
+    desc: '出海至黑風海域：烏蒙島問祭司無常盟面具；黑風島問拍賣師重水雷珠；紅月島集市問丹符小販打探公輸鴻線索。',
+    hint: '烏蒙祖神殿 ask 烏蒙祖神殿祭司 about 無常盟 → 黑風島 ask 黑風島拍賣師 about 拍賣 → 紅月島集市 ask 小販 about 公輸鴻。',
     steps: Object.freeze([
-      EARLY_STEP('q3-1', 'w-xianjie-heifeng/wumeng-temple', 2100, [], '烏蒙島祖神殿祭司為你引見無常盟，初得無常盟面具（mask）。',
-        '至烏蒙島祖神殿，ask 烏蒙祖神殿祭司 about 無常盟；抵達即自動記錄。'),
-      EARLY_STEP('q3-2', 'w-xianjie-heifeng/heifengdao-auction-isle', 2100, [], '赴黑風島大拍賣會，查閱重水雷珠等拍品與壓軸競拍。',
-        '至黑風島大拍賣會（mask auction list heifeng-island），抵達即自動記錄。'),
-      EARLY_STEP('q3-3', 'w-xianjie-heifeng/hongyue-market', 2100, [], '轉往紅月島集市打探公輸鴻與紅月島古修遺洞消息，銜接冥寒事件 01。',
-        '至紅月島集市（往紅月島・公輸鴻堡方向），抵達即自動記錄。'),
+      EARLY_STEP('q3-1', 'w-xianjie-heifeng/wumeng-temple', 2100, [], '向烏蒙祖神殿祭司打聽無常盟面具由來。',
+        '至烏蒙島祖神殿，ask 烏蒙祖神殿祭司 about 無常盟。',
+        [{ key: 'q3-1-priest', npc: 'wumeng-temple-priest', topic: '無常盟|面具|來歷', label: '向烏蒙祖神殿祭司詢問無常盟' }]),
+      EARLY_STEP('q3-2', 'w-xianjie-heifeng/heifengdao-auction-isle', 2100, [], '赴黑風島大拍賣會詢問拍賣師重水雷珠消息。',
+        '至黑風島大拍賣會，ask 黑風島拍賣師 about 拍賣。',
+        [{ key: 'q3-2-crier', npc: 'heifengdao-auction-crier', topic: '拍賣|重水雷珠|黑風|來歷', label: '向黑風島拍賣師詢問拍賣壓軸' }]),
+      EARLY_STEP('q3-3', 'w-xianjie-heifeng/hongyue-market', 2100, [], '轉往紅月島集市向丹符小販打探公輸鴻與古修遺洞消息。',
+        '至紅月島集市，ask 紅月島集市丹符小販 about 公輸鴻。',
+        [{ key: 'q3-3-hongyue', npc: 'v126-hongyue-market', topic: '公輸鴻|紅月島|傳聞', label: '向紅月島集市丹符小販打探公輸鴻' }]),
     ]),
     rewardXianyuan: 200,
   }),
@@ -390,15 +402,18 @@ export const XIANJIE_EARLY_MAINLINE = Object.freeze([
     levels: 'L2100–L2500', minLevel: 2100,
     room: 'w-xianjie-beihan/zhulong-gate',
     npcs: Object.freeze(['w-xianjie-beihan/bailiyan', 'w-xianjie-beihan/huyan', 'w-xianjie-beihan/zhulong-yard-disciple']),
-    desc: '經傳送陣抵北寒仙域：燭龍道外山門→外院隨外門弟子見習→百里炎道主峰拜師；可順道向呼言道人請教《真言化輪經》與重水真輪。',
-    hint: '北寒傳送坪→燭龍道外山門→外院→百里炎道主峰（bai 百里炎）；呼言道人洞府 ask 呼言道人 about 真言化輪經。',
+    desc: '抵北寒仙域：燭龍道山門問接引執事入門；外院問外門弟子見習規矩；百里炎道主峰問百里炎拜師。',
+    hint: '燭龍道山門問接引執事 → 外院問外門弟子 → 百里炎道主峰 ask 百里炎 about 拜師。',
     steps: Object.freeze([
-      EARLY_STEP('q4-1', 'w-xianjie-beihan/zhulong-gate', 2100, [], '抵達燭龍道外山門，通報來意。',
-        '由北寒傳送坪往燭龍道外山門，抵達即自動記錄。'),
-      EARLY_STEP('q4-2', 'w-xianjie-beihan/zhulong-outer-yard', 2100, [], '入燭龍道外院隨外門弟子見習北寒仙域規矩與真言化輪經入門。',
-        '至燭龍道外院，與燭龍道外門弟子請益；抵達即自動記錄。'),
-      EARLY_STEP('q4-3', 'w-xianjie-beihan/bailiyan-peak', 2100, [], '登百里炎道主峰拜見道主，正式拜入燭龍道。',
-        '至百里炎道主峰 bai 百里炎（或 ask 百里炎 about 拜師），抵達即自動記錄。'),
+      EARLY_STEP('q4-1', 'w-xianjie-beihan/zhulong-gate', 2100, [], '於燭龍道外山門向接引執事詢問入門規矩。',
+        '燭龍道外山門 ask 燭龍道接引執事 about 入門。',
+        [{ key: 'q4-1-gate', npc: 'zhulong-jieyin-zhishi', topic: '入門|拜師|燭龍道', label: '向燭龍道接引執事詢問入門' }]),
+      EARLY_STEP('q4-2', 'w-xianjie-beihan/zhulong-outer-yard', 2100, [], '於燭龍道外院向外門弟子請教《真言化輪經》入門。',
+        '燭龍道外院 ask 燭龍道外門弟子 about 真言化輪經。',
+        [{ key: 'q4-2-yard', npc: 'zhulong-yard-disciple', topic: '真言化輪經|外院|燭龍|來歷', label: '向燭龍道外門弟子請教見習規矩' }]),
+      EARLY_STEP('q4-3', 'w-xianjie-beihan/bailiyan-peak', 2100, [], '登百里炎道主峰拜見道主，請教拜師與北寒局勢。',
+        '百里炎道主峰 ask 百里炎 about 拜師。',
+        [{ key: 'q4-3-bailiyan', npc: 'bailiyan', topic: '拜師|燭龍道|北寒|來歷', label: '向百里炎請教拜師燭龍道' }]),
     ]),
     rewardXianyuan: 220, rewardItems: Object.freeze(['xian/zhenyan-hualun-yugjian']),
   }),
@@ -407,11 +422,11 @@ export const XIANJIE_EARLY_MAINLINE = Object.freeze([
     levels: 'L2500–L2770', minLevel: 2500,
     room: 'w-xianjie-minghan/minghan-xianfu-gate',
     npcs: Object.freeze(['w-xianjie-minghan/minghan-gate-guard', 'w-xianjie-minghan/minghan-sword-puppet', 'w-xianjie-minghan/minghan-pill-steward']),
-    desc: '北寒四宗聯合探索冥寒仙府：由冥寒仙府正門入府，經冥寒劍閣擊破守劍傀，續探冥寒丹閣與仙君大殿（銜接 v119 九大事件）。',
-    hint: '北寒傳送陣往冥寒仙府正門→冥寒劍閣（擊殺冥寒劍閣守劍傀）→冥寒丹閣補給。',
+    desc: '北寒四宗聯探冥寒仙府：破除冥寒仙府正門守門傀，再闖冥寒劍閣擊破守劍傀（銜接 v119 九大事件）。',
+    hint: '冥寒仙府正門擊殺守門傀 → 冥寒劍閣擊殺守劍傀。',
     steps: Object.freeze([
-      EARLY_STEP('q5-1', 'w-xianjie-minghan/minghan-xianfu-gate', 2500, [], '抵達冥寒仙府正門，面對覆滿玄冰的守門傀儡。',
-        '至冥寒仙府正門，抵達即自動記錄。'),
+      EARLY_STEP('q5-1', 'w-xianjie-minghan/minghan-xianfu-gate', 2500, ['minghan-gate-guard'], '破除冥寒仙府正門覆滿玄冰的守門傀儡。',
+        '至冥寒仙府正門，擊殺「冥寒仙府守門傀」。'),
       EARLY_STEP('q5-2', 'w-xianjie-minghan/minghan-sword-hall', 2500, ['minghan-sword-puppet'], '闖冥寒劍閣，擊破守劍傀奪取劍閣遺劍線索。',
         '往冥寒劍閣擊殺「冥寒劍閣守劍傀」即自動結算第五章。'),
     ]),
@@ -422,13 +437,15 @@ export const XIANJIE_EARLY_MAINLINE = Object.freeze([
     levels: 'L2770–L2779', minLevel: 2770,
     room: 'w-xianjie-taisui/taisui-outer-square',
     npcs: Object.freeze(['w-xianjie-taisui/taisui-market-steward', 'w-xianjie-taisui/taisui-bronze-beast']),
-    desc: '真仙後期接近金仙圓滿之際，先赴太歲府外圍：太歲府外廣場與太歲坊市打探十八層古廟、不老泉與太歲仙府開啟傳聞，為 L2950+ 太歲仙府主線鋪路。',
-    hint: '經傳送陣至太歲府外廣場→太歲坊市（ask 掌櫃 about 太歲府）；L2950 後再入太歲仙府六房。',
+    desc: '赴太歲府外廣場向說書人打聽十八層古廟，再赴太歲坊市向掌櫃打探不老泉與太歲仙府開啟傳聞。',
+    hint: '太歲府外廣場 ask 說書人 about 太歲府 → 太歲坊市 ask 太歲坊市掌櫃 about 太歲府。',
     steps: Object.freeze([
-      EARLY_STEP('q6-1', 'w-xianjie-taisui/taisui-outer-square', 2770, [], '抵太歲府外廣場，遠望十八層古廟與青銅街方向。',
-        '至太歲府外廣場，抵達即自動記錄。'),
+      EARLY_STEP('q6-1', 'w-xianjie-taisui/taisui-outer-square', 2770, [], '於太歲府外廣場向說書人打聽十八層古廟傳聞。',
+        '至太歲府外廣場，ask 太歲府外廣場說書人 about 太歲府。',
+        [{ key: 'q6-1-square', npc: 'v126-taisui-outer-square', topic: '太歲府|不老泉|古廟|區域傳聞', label: '向太歲府外廣場說書人打聽傳聞' }]),
       EARLY_STEP('q6-2', 'w-xianjie-taisui/taisui-outer-market', 2770, [], '至太歲坊市向掌櫃打聽太歲仙府外圍與不老泉舊事。',
-        '至太歲坊市，ask 掌櫃 about 太歲府；抵達即自動完成第六章。'),
+        '至太歲坊市，ask 太歲坊市掌櫃 about 太歲府。',
+        [{ key: 'q6-2-steward', npc: 'taisui-market-steward', topic: '太歲府|不老泉|太歲|來歷', label: '向太歲坊市掌櫃詢問太歲府' }]),
     ]),
     rewardXianyuan: 300,
   }),
@@ -450,6 +467,7 @@ export function earlyStepConditionText(step, ch = null) {
   const parts = [];
   const lv = step.minLevel || ch?.minLevel;
   if (lv) parts.push(`等級 L${lv}+`);
+  for (const a of step.asks || []) parts.push(`詢問 ${a.label || a.npc}`);
   for (const k of step.kills || []) parts.push(`擊殺 ${k}`);
   parts.push(`抵達 ${step.room}`);
   return parts.join('、');

@@ -148,11 +148,13 @@ test('v125 主線重排後 quest 日誌與面板順序正確；舊存檔以章�
   // 過第一章 → 接第二章；過第二章 → 接第三章亂星海（不再是天南魔道）
   for (const rid of RENJIE_MAINLINE[0].rooms) Q.renjieRecordRoom(p, rid);
   for (const kid of RENJIE_MAINLINE[0].kills) Q.renjieRecordKill(p, { protoId: kid });
+  for (const a of RENJIE_MAINLINE[0].asks || []) Q.renjieRecordAsk(p, { protoId: a.npc, name: a.npcName }, a.topic.split('|')[0]);
   assert.ok(p.quests.renjieDone.includes('rj-qixuan-mojuren'));
   assert.ok(p.quests.renjieLines['rj-yueguo-xuese']);
   const ch2 = RENJIE_MAINLINE[1];
   for (const rid of ch2.rooms) Q.renjieRecordRoom(p, rid);
   for (const kid of ch2.kills) Q.renjieRecordKill(p, { protoId: kid });
+  for (const a of ch2.asks || []) Q.renjieRecordAsk(p, { protoId: a.npc, name: a.npcName }, a.topic.split('|')[0]);
   assert.ok(p.quests.renjieDone.includes('rj-yueguo-xuese'));
   assert.ok(p.quests.renjieLines['rj-xinghai-xutian'], '第二章完成後開啟第三章亂星海');
   assert.equal(p.quests.renjieLines['rj-tiannan-modao'], undefined);

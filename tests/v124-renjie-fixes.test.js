@@ -26,7 +26,7 @@ test('v124 P0 人界跨區傳送陣：自七玄門外院經 exits＋portals 可�
   assert.equal(RENJIE_ROOM_COUNT, 246);
   assert.equal(w.renjiePortalCount, 38, 'v130 19 對傳送陣＝38 座');
   const rooms = renjieRooms(w);
-  assert.equal(rooms.length, 287, 'v134 擴編後人界總房數 287（原 246＋21）');
+  assert.equal(rooms.length, 345, 'v134 擴編後人界總房數 287（原 246＋21）');
 
   // 屋內 exits：區內相接，或跨區陸路（雙向互逆且仍在人界板塊）；跨海仍走雙向傳送陣
   for (const r of rooms) {
@@ -54,7 +54,7 @@ test('v124 P0 人界跨區傳送陣：自七玄門外院經 exits＋portals 可�
     }
   }
   const reachable = rooms.filter((r) => seen.has(r.id));
-  assert.equal(reachable.length, 287, `人界可達 ${reachable.length}/287`);
+  assert.equal(reachable.length, 345, `人界可達 ${reachable.length}/287`);
   for (const zoneId of RENJIE_ZONE_IDS) {
     assert.ok(w.zones.get(zoneId).rooms.some((r) => seen.has(r.id)), `${zoneId} 可自起點抵達`);
   }
@@ -78,7 +78,7 @@ test('v124 P0 人界跨區傳送陣：自七玄門外院經 exits＋portals 可�
   const audit = w.d.worldmap?.audit?.('renjie');
   if (audit) {
     assert.deepEqual(audit.errors, [], 'worldmap.audit(renjie) 無錯');
-    assert.equal(audit.realms.renjie.reachable, 287, 'worldmap 可達 287/287');
+    assert.equal(audit.realms.renjie.reachable, 345, 'worldmap 可達 287/287');
     assert.equal(audit.realms.renjie.start, start);
   }
   assert.deepEqual(w.validate(), []);
@@ -196,7 +196,7 @@ test('v124 P1 靈氣屬性：人界 200 房 aura／flags 全為 mortal_thin（�
   const w = pureWorld();
   installRenjieWorld(w);
   const rooms = renjieRooms(w);
-  assert.equal(rooms.length, 287);
+  assert.equal(rooms.length, 345);
   for (const r of rooms) {
     assert.equal(r.aura, 'mortal_thin', `${r.id} aura`);
     assert.ok(r.has('mortal_thin'), `${r.id} flag mortal_thin`);
@@ -274,8 +274,8 @@ test('v124 P2 人界生態：L1–L39 常規怪 33 隻（L2 起）、空房由 1
   // 空房歸零（v127：14 間原空房補駐點 NPC＋10 間新房常規怪；原 115/168 全空）
   const rooms = renjieRooms(w);
   const empty = rooms.filter((r) => !(r.spawns || []).length);
-  assert.equal(empty.length, 0, `全空房 ${empty.length}/287（原 115）`);
-  assert.equal(rooms.length - empty.length, 287, `有生怪房 ${rooms.length - empty.length}/287`);
+  assert.equal(empty.length, 0, `全空房 ${empty.length}/345（原 115）`);
+  assert.equal(rooms.length - empty.length, 345, `有生怪房 ${rooms.length - empty.length}/345`);
   for (const zid of RENJIE_ZONE_IDS) {
     const z = w.zones.get(zid);
     assert.ok(z.rooms.filter((r) => (r.spawns || []).length > 0).length >= Math.ceil(z.rooms.length * 0.7), `${zid} 至少 70% 房有生怪`);

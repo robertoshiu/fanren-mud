@@ -30,7 +30,7 @@ const soldIn = (shops, prefix) => new Set([...shops].filter(([id]) => id.startsW
 
 test('v141 三界：每個境界帶的 6 系武器與 4 部位防具都能在該位面坊市買到', () => {
   const w = makeWorld(PURE);
-  assert.equal(w.rooms.size, 1115, '上架不新增房間');
+  assert.equal(w.rooms.size, 1372, '上架不新增房間');
   const shops = reachableShops(w);
   const sold = { renjie: soldIn(shops, 'w-renjie-'), lingjie: soldIn(shops, 'w-lingjie-'), xianjie: soldIn(shops, 'w-xianjie-') };
   const expected = {

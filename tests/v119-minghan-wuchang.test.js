@@ -29,7 +29,7 @@ test('v119 仙界冥寒仙府現世：8 新房（共 373 房）、21 新 NPC 與
   assert.equal(XIANJIE_ROOM_COUNT, 373);
   assert.equal(res.rooms, 373);
   assert.equal(w.xianjieRoomCount, 373);
-  assert.equal(w.rooms.size, 1115, '靈界 315＋人界 246＋仙界 373');
+  assert.equal(w.rooms.size, 1372, '靈界 315＋人界 246＋仙界 373');
   assert.deepEqual(w.validate(), []);
   const newRooms = [
     'w-xianjie-heifeng/hongyue-gongshuhong-fort', // v124 由 w-xianjie-linghuan 併入黑風海域

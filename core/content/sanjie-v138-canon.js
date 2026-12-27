@@ -744,6 +744,7 @@ export const V138_CANON_QUESTS = Object.freeze([
   {
     id: 'lj-guanghan-ling', plane: 'lingjie', title: '廣寒界奪令線',
     rooms: ['w-lingjie-tianyuan/tianyuan-disciples-court', 'w-lingjie-guanghan/guanghan-immortal-garden', 'w-lingjie-guanghan/guanghan-xuantian-grove'],
+    asks: [{ key: 'ask-shikun', npc: 'w-lingjie-tianyuan/shikun', topic: '廣寒令|廣寒|來歷', label: '向石昆打聽廣寒令與廣寒界之秘' }],
     kills: ['w-lingjie-guanghan/guanghan-lingwang'],
     reward: { exp: 260000, gold: 120000, items: ['w-lingjie-canon/guanghan-ling', 'w-lingjie-canon/xuantian-canren'] },
     desc: '向石昆打聽廣寒令 → 闖廣寒仙界藥園與玄天果樹林 → 擊敗廣寒靈王殘影奪取玄天殘刃。',
@@ -751,37 +752,42 @@ export const V138_CANON_QUESTS = Object.freeze([
   {
     id: 'lj-tianyuan-disciples', plane: 'lingjie', title: '天淵收徒與天鵬聖女線',
     rooms: ['w-lingjie-tianyuan/tianyuan-disciples-court', 'w-lingjie-feiling/tianpeng-saintess-hall', 'w-lingjie-feiling/qianqiu-trial-stage'],
+    asks: [{ key: 'ask-haidashao', npc: 'w-lingjie-tianyuan/haidashao', topic: '拜師|天淵|來歷', label: '向海大少確認天淵收徒事宜' }, { key: 'ask-qianqiu', npc: 'w-lingjie-feiling/qianqiu-saintess', topic: '角蚩|試煉|千秋|來歷', label: '向千秋聖女詢問飛靈族試煉與角蚩動向' }],
     kills: ['w-lingjie-fengyuan-clans/jiaochi-lord'],
     reward: { exp: 320000, gold: 180000, items: ['w-lingjie-canon/wuse-kongque-yu', 'w-lingjie-canon/shanhe-zhu'] },
-    desc: '結識海大少與柳水兒 → 赴天鵬聖女殿護送千秋試煉台 → 擊破角蚩族主陰謀。',
+    desc: '結識海大少與千秋聖女 → 護送千秋試煉台 → 擊破角蚩族主陰謀。',
   },
   {
     id: 'lj-minghe-zhanling', plane: 'lingjie', title: '冥河神乳與斬靈歸位',
     rooms: ['w-lingjie-minghe/minghe-shenru-abyss', 'w-lingjie-minghe/kuling-zhanling-cliff'],
+    asks: [{ key: 'ask-forge-sword', npc: 'w-lingjie-minghe/kl-forge-sword-spirit', topic: '玄天斬靈劍|斬靈|重鑄|來歷', label: '向斬靈重鑄劍靈請教重鑄玄天斬靈劍之法' }],
     kills: ['w-lingjie-minghe/minghe-corpse'],
     reward: { exp: 380000, gold: 220000, items: ['w-lingjie-canon/minghe-shenru', 'w-lingjie-canon/xuantian-zhanling-jian'] },
-    desc: '潛入冥河神乳深潭破冥河古屍 → 赴苦靈島斬靈劍崖重鑄《玄天斬靈劍》。',
+    desc: '潛入冥河神乳深潭破冥河古屍 → 赴苦靈島問劍靈重鑄《玄天斬靈劍》。',
   },
   {
     id: 'xj-linghuan-lanyan', plane: 'xianjie', title: '靈寰青狐與藍顏真言線',
     rooms: ['w-xianjie-linghuan/liuleer-courtyard', 'w-xianjie-beihan/lanyan-quiet-room', 'w-xianjie-manhuang/zhenyan-five-altar'],
+    asks: [{ key: 'ask-liuleer', npc: 'w-xianjie-linghuan/liuleer', topic: '韓立|青狐|來歷', label: '向柳樂兒確認靈寰界舊誼' }, { key: 'ask-lanyan', npc: 'w-xianjie-beihan/lanyan', topic: '真言|東乙|幻辰|來歷', label: '向藍顏請教大五行幻世訣關鍵' }],
     kills: ['w-xianjie-heifeng/shatongtian'],
     reward: { exp: 650000, gold: 320000, items: ['w-xianjie-gear/dongyi-shenmu', 'w-xianjie-gear/huanchen-sha', 'w-xianjie-gear/dawuxing-huanshi-yujian'] },
-    desc: '於靈寰界照拂柳樂兒 → 北寒結識藍顏 → 重尋東乙神木與幻辰沙，赴五經合道壇開啟大五行幻世訣。',
+    desc: '問詢柳樂兒與藍顏 → 斬劫修沙通天 → 赴五經合道壇開啟大五行幻世訣。',
   },
   {
     id: 'xj-three-pets-reunion', plane: 'xianjie', title: '金童・啼魂・蟹道人三寵重逢線',
     rooms: ['w-xianjie-jinyuan/jintong-reunion-cave', 'w-xianjie-jilin/tihun-awaken-altar', 'w-xianjie-jinyuan/xiedaoren-thunder-hall'],
-    kills: [],
+    asks: [{ key: 'ask-jintong', npc: 'w-xianjie-jinyuan/jintong', topic: '重逢|大叔|來歷', label: '與重逢的金童相認' }, { key: 'ask-xiedaoren', npc: 'w-xianjie-jinyuan/xiedaoren-immortal', topic: '核心|雷傀|來歷', label: '向蟹道人確認雷傀核心復甦' }],
+    kills: ['w-xianjie-jilin/jilin-tiansha-general'],
     reward: { exp: 820000, gold: 400000, items: ['w-xianjie-gear/suiyue-shendeng', 'w-xianjie-gear/shijian-jingsi'] },
-    desc: '於金源秘窟尋回金童、積鱗空境喚醒啼魂、雷傀古殿重啟蟹道人。',
+    desc: '尋回金童與蟹道人 → 於積鱗空境斬天煞魔將並喚醒啼魂。',
   },
   {
     id: 'xj-jiuyuan-tianting', plane: 'xianjie', title: '九元觀奪瓶與天庭終戰',
     rooms: ['w-xianjie-zhongtu/jiuyuan-daozu-hall', 'w-xianjie-tianting/jiuyuan-locksky-hub', 'w-xianjie-tianting/time-origin-finale'],
+    asks: [{ key: 'ask-chenruyan', npc: 'w-xianjie-zhongtu/chenruyan', topic: '九元|鎖天|來歷', label: '向陳如煙打探九元觀鎖天大陣虛實' }],
     kills: ['w-xianjie-zhongtu/jiuyuan-daozu', 'w-xianjie-tianting/baiyun-daozu'],
     reward: { exp: 1500000, gold: 900000, items: ['w-xianjie-gear/zhangtian-ping-full', 'w-xianjie-gear/liudao-lunhui-pan'] },
-    desc: '破九元道祖與白雲道祖，最終於時間本源海終局台會師輪迴殿決戰古或今。',
+    desc: '問陳如煙九元觀鎖天陣 → 破九元道祖與白雲道祖 → 會師時間本源海終局台。',
   },
 ]);
 
@@ -792,17 +798,37 @@ export function ensureV138QuestState(p) {
   return p.quests.v138;
 }
 
-export function checkV138QuestProgress(w, p, kind, refId) {
+function matchV138Topic(topic, spec) {
+  const tl = String(topic || '').trim().toLowerCase();
+  if (!tl) return false;
+  return String(spec || '').split('|').some((k) => {
+    const kl = k.trim().toLowerCase();
+    return kl && (kl === tl || tl.includes(kl) || kl.includes(tl));
+  });
+}
+
+export function checkV138QuestProgress(w, p, kind, refId, topic = '') {
   if (!p?.isPlayer || !w) return [];
   const state = ensureV138QuestState(p);
   const doneNotes = [];
   for (const q of V138_CANON_QUESTS) {
-    const rec = (state[q.id] ||= { rooms: [], kills: [], done: false });
+    const rec = (state[q.id] ||= { rooms: [], asks: [], kills: [], done: false });
+    rec.asks ||= [];
     if (rec.done) continue;
     let changed = false;
     if (kind === 'enter' && q.rooms.includes(refId) && !rec.rooms.includes(refId)) {
       rec.rooms.push(refId);
       changed = true;
+    }
+    if (kind === 'ask') {
+      for (const a of q.asks || []) {
+        if (a.npc === refId && matchV138Topic(topic, a.topic) && !rec.asks.includes(a.key)) {
+          rec.asks.push(a.key);
+          p.tell?.(`{HIC}【原著劇情・${q.title}】已詢問「${a.label}」。{NOR}\n`);
+          changed = true;
+          doneNotes.push(a.key);
+        }
+      }
     }
     if (kind === 'kill' && q.kills.includes(refId) && !rec.kills.includes(refId)) {
       rec.kills.push(refId);
@@ -810,8 +836,9 @@ export function checkV138QuestProgress(w, p, kind, refId) {
     }
     if (!changed) continue;
     const roomsOk = q.rooms.every((r) => rec.rooms.includes(r));
+    const asksOk = (q.asks || []).every((a) => rec.asks.includes(a.key));
     const killsOk = q.kills.every((k) => rec.kills.includes(k));
-    if (roomsOk && killsOk) {
+    if (roomsOk && asksOk && killsOk) {
       rec.done = true;
       if (!p.quests.linesDone.includes(q.id)) p.quests.linesDone.push(q.id);
       p.exp = (p.exp || 0) + (q.reward.exp || 0);
@@ -999,7 +1026,12 @@ export function applyV138Canon(w, existingNpcNames = new Set()) {
       if (l.protoId === npcId) l.drops = p.drops.map((d) => ({ ...d }));
     }
   }
-  w.d.v138Quests = { list: V138_CANON_QUESTS, check: (p, kind, ref) => checkV138QuestProgress(w, p, kind, ref), ensure: ensureV138QuestState };
+  w.d.v138Quests = {
+    list: V138_CANON_QUESTS,
+    check: (p, kind, ref, topic) => checkV138QuestProgress(w, p, kind, ref, topic),
+    onAsk: (p, npc, topic) => checkV138QuestProgress(w, p, 'ask', npc?.protoId || npc?.id, topic).length > 0,
+    ensure: ensureV138QuestState,
+  };
   attachV138QuestHooks(w);
   return stats;
 }

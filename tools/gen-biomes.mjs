@@ -36,21 +36,21 @@ const MANUAL = {
     'shengdao-herb-garden': 'grove tree', 'shengdao-pier': 'water boat', 'shengdao-square': 'sect gate', 'shengdao-sword-ground': 'sect -',
     'tianyuan-auction-branch': 'town hall', 'tianyuan-disciple-forge': 'town hall', 'tianyuan-disciples-court': 'sect tree',
     'tianyuan-qingming-guard': 'steppe tent', 'tianyuan-south-gate': 'town gate', 'tianyuan-star-terrace': 'mountain altar',
-    'tianyuan-teleport-hall': 'altar hall', 'tianyuan-yeying-garden': 'grove tree',
+    'tianyuan-teleport-hall': 'altar hall', 'tianyuan-yeying-garden': 'grove tree', 'tianyuan-shikun-pavilion': 'sect hall',
   },
   'w-lingjie-feiling': {
     'baiyaoyi-ice-pavilion': 'ice hall', 'disha-clan-zone': 'town gate', 'feiling-sacred-palace': 'sect hall', 'fenglei-slope': 'mountain tree',
     'jinyue-star-pavilion': 'sect tower', 'qianqiu-trial-stage': 'mountain peak', 'tianpeng-crypt-corridor': 'cave hall',
     'tianpeng-hall': 'mountain hall', 'tianpeng-trial-ground': 'mountain altar', 'wuguang-altar': 'mountain altar', 'wuguang-corridor': 'sect -',
     'wuguang-spirit-falls': 'water peak', 'yuelong-courtyard': 'sect tree', 'yuelong-palace': 'mountain hall',
-    'feiling-yaowang-pavilion': 'sect tower',
+    'feiling-yaowang-pavilion': 'sect tower', 'feiling-training-ground': 'sect -',
   },
   'w-lingjie-fengyuan-clans': {
     'front-camp': 'steppe tent',
     'biying-spirit-barracks': 'steppe tent',
     'biying-arena': 'void altar', 'biying-arena-forecourt': 'void hall', 'haiwang-coral-garden': 'water tree', 'haiwang-outer-reef': 'water peak',
     'jiaochi-coral-hall': 'water hall', 'jiaochi-deep-palace': 'water hall', 'jiaochi-seashore': 'water -', 'ten-thousand-auction': 'town hall',
-    'wan-zu-stele-plaza': 'altar -', 'yecha-bone-inner': 'demon hall', 'yingzu-lightless-valley': 'mountain cave',
+    'wan-zu-stele-plaza': 'altar -', 'yecha-bone-inner': 'demon hall', 'yingzu-lightless-valley': 'mountain cave', 'yingzu-outer-mist': 'demon -',
   },
   'w-lingjie-diyuan': {
     'diyuan-gate': 'steppe tent',
@@ -119,11 +119,11 @@ const MANUAL = {
     'heisha-crypt': 'demon hall', 'huangfeng-sword-pavilion': 'sect tower', 'lingshou-beast-yard': 'grove gate', 'lingshou-main-hall': 'sect hall',
     'shengxian-ring': 'mountain altar', 'tainan-plaza': 'town market', 'xinruyin-cottage': 'town hall', 'xuese-mojiao-chamber': 'cave hall',
     'xuese-qiaoqian-glade': 'demon tree', 'xuese-underground-river': 'water cave', 'yanjia-treasure-hall': 'town hall',
-    'yanyue-moon-pavilion': 'sect tower', 'yanyue-nangong-hall': 'sect tree', 'yanyue-outer-court': 'sect gate',
+    'yanyue-moon-pavilion': 'sect tower', 'yanyue-nangong-hall': 'sect tree', 'yanyue-outer-court': 'sect gate', 'qingxu-alchemy-room': 'sect hall', 'tianque-drill-yard': 'steppe -', 'tianque-wall': 'mountain gate',
   },
   'w-renjie-tiannan': {
     'baishou-forge-pavilion': 'sect tower', 'gujian-main-hall': 'sect hall', 'luoyun-mupeiling-spring': 'water hall', 'luoyun-slope': 'mountain tree',
-    'xinruyin-array-room': 'cave altar', 'yunmeng-isle': 'water tree',
+    'xinruyin-array-room': 'cave altar', 'yunmeng-isle': 'water tree', 'qiyunxiao-forge': 'volcano hall',
   },
   'w-renjie-modao': {
     'guiling-abyss': 'demon cave', 'guiling-gate': 'demon gate', 'hehuan-gate': 'grove gate', 'hehuan-inner-sanctum': 'cave hall',
@@ -184,7 +184,7 @@ const MANUAL = {
     'zhongtu-crane-pavilion': 'sect tower', 'zhongtu-daluo-stage': 'altar altar', 'zhongtu-demon-subdue-hall': 'sect hall',
     'zhongtu-immortal-stage': 'mountain altar', 'zhongtu-star-observatory': 'mountain tower', 'zhongtu-teleport-city': 'town tower',
     'zhongtu-thunder-pavilion': 'sect tower', 'zhongtu-treasure-auction': 'town hall',
-    'zhangtianping-forbidden-hall': 'sect altar',
+    'zhangtianping-forbidden-hall': 'sect altar', 'xuantian-hulu-inner': 'cave altar',
   },
   'w-xianjie-beihan': {
     'bailiyan-peak': 'ice peak', 'beihan-palace-gate': 'ice gate', 'beihan-palace-outer': 'ice tower', 'beihan-plaza': 'ice altar',
@@ -205,7 +205,7 @@ const MANUAL = {
     'minghan-abyss-bottom': 'ice cave', 'minghan-ancient-ice-vault': 'ice cave', 'minghan-golden-toad-cave': 'ice cave',
     'minghan-great-hall': 'ice hall', 'minghan-heidao-trail': 'ice peak', 'minghan-ice-lake-gate': 'ice gate', 'minghan-outer-hall': 'ice hall',
     'minghan-six-wings-ridge': 'ice peak', 'minghan-soul-lantern-corridor': 'ice hall', 'minghan-star-ice-terrace': 'ice altar',
-    'minghan-suiyue-hall': 'sect altar', 'minghan-sword-hall': 'ice tower', 'minghan-xianfu-gate': 'ice gate', 'years-lamp-terrace': 'ice altar',
+    'minghan-suiyue-hall': 'sect altar', 'minghan-sword-hall': 'ice tower', 'minghan-xianfu-gate': 'ice gate', 'years-lamp-terrace': 'ice altar', 'minghan-taiyi-alchemy': 'ice hall',
   },
   'w-xianjie-heishan': {
     'chenyang-courtyard': 'town hall', 'fuyun-mountain-road': 'mountain tree', 'guyun-immortal-pavilion': 'mountain hall',
@@ -219,13 +219,13 @@ const MANUAL = {
     'jinyuan-sword-forge': 'town hall', 'liujin-city': 'town tower', 'nangongwan-memory-pavilion': 'grove hall',
     'palace-treasure-pavilion': 'sect tower', 'puppet-material-auction': 'town hall', 'purple-thunder-terrace': 'mountain altar',
     'shengkui-jinyuan-branch': 'sect gate', 'xiaojinyuan-core-vein': 'cave -', 'xiaojinyuan-herb-valley': 'grove peak',
-    'xiaojinyuan-light-gate': 'altar gate', 'xingyue-cold-pool': 'water -',
+    'xiaojinyuan-light-gate': 'altar gate', 'xingyue-cold-pool': 'water -', 'golden-sword-square': 'sect -', 'xiaojinyuan-entrance-bridge': 'altar bridge',
   },
   'w-xianjie-taisui': {
     'taisui-ancient-temple-1': 'sect gate', 'taisui-ancient-temple-6': 'sect tower', 'taisui-ancient-temple-12': 'sect -',
     'taisui-ancient-temple-18': 'sect altar', 'taisui-core-vault': 'cave altar', 'taisui-deep-hall': 'sect hall', 'taisui-jade-terrace': 'altar -',
     'taisui-puppet-core': 'cave altar', 'taisui-worm-king-hive': 'cave cave', 'taisui-worm-nest': 'cave -', 'wankui-corridor': 'sect hall',
-    'youmu-garden': 'demon tree',
+    'youmu-garden': 'demon tree', 'taisui-temple-16': 'sect -', 'time-crystal-vault': 'cave altar',
   },
   'w-xianjie-manhuang': {
     'bahuang-foothill': 'mountain tree', 'baize-holy-hall': 'sect hall', 'broken-time-corridor': 'void -', 'dahuang-ancestral-square': 'steppe hall',
@@ -256,7 +256,7 @@ const MANUAL = {
   'w-xianjie-jilin': {
     'daxu-rift-entrance': 'mountain gate', 'daxu-space-gate': 'void gate', 'jilin-gate': 'void gate', 'jilin-kuicheng-outer': 'town gate',
     'jilin-smoke-sea': 'water -', 'jilin-star-ship-dock': 'mountain boat', 'jilin-tiansha-stele': 'demon altar',
-    'tiansha-stele-forest': 'mountain altar', 'tihun-awaken-altar': 'demon altar', 'xuancheng-sha-abyss': 'demon cave',
+    'tiansha-stele-forest': 'mountain altar', 'tihun-awaken-altar': 'demon altar', 'xuancheng-sha-abyss': 'demon cave', 'jilin-cloud-bridge': 'void bridge', 'jilin-space-bridge': 'void bridge',
   },
   'w-xianjie-huijie': {
     'gray-intel-vault': 'cave hall', 'guangyuan-gate': 'town gate', 'guhuang-bone-throne': 'demon altar', 'heihe-ferry': 'water boat',

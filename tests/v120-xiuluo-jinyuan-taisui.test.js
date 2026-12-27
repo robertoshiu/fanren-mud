@@ -38,7 +38,7 @@ test('v120 仙界三大劇情新房：修羅城 6＋太歲仙府 6＋金源仙�
   assert.equal(XIANJIE_ROOM_TOTAL, 373);
   assert.equal(res.rooms, 373);
   assert.equal(w.xianjieRoomCount, 373);
-  assert.equal(w.rooms.size, 1115, '靈界 315＋人界＋仙界 373');
+  assert.equal(w.rooms.size, 1372, '靈界＋人界＋仙界＝1372 房');
   assert.deepEqual(w.validate(), []);
   assert.equal(Object.keys(STORY_ROOM_DEFS).length, 3);
   assert.equal(STORY_ROOM_DEFS['w-xianjie-huijie'].length, 6);
@@ -120,11 +120,12 @@ test('v120 修羅城大戰四階段：潛入→破花鏡血滴侯奪密鑰→五
   const p = c.player;
   const LJ = w.d.lingjie, Lw = w.d.leveling, XS = w.d.xianstory;
   const xy0 = p.fanren.xianjie.xianyuanShi;
-  // x1 潛入修羅城（L3150+，外城門）
+  // x1 潛入修羅城（L3150+，外城門）：須先向石穿空打聽修羅城
   Lw.setLevel(p, 3150);
   goto(w, p, 'w-xianjie-huijie/xiuluo-outer-gate');
   let out = strip(await c.cmd('lingjie xianjie story event x1'));
-  assert.match(out, /仙界劇情・修羅城 1 完成|修羅城 1.*完成/);
+  assert.match(out, /未達成/);
+  XS.onAsk(p, { protoId: 'w-xianjie-huijie/shijingyan', id: 'w-xianjie-huijie/shijingyan' }, '修羅城');
   assert.equal(p.fanren.xianjie.story.events.x1, true);
   assert.equal(p.fanren.xianjie.xianyuanShi, xy0 + 150);
   // x2 破花鏡幻樓與血滴侯（L3240+，修羅鬥場）
@@ -186,23 +187,31 @@ test('v120 金源仙宮滅門五事件：菩薩宴→九元觀突襲→護送赤
   Lw.setLevel(p, 2780);
   goto(w, p, 'w-xianjie-jinyuan/pusayan-banquet-hall');
   out = strip(await c.cmd('lingjie xianjie story event j1'));
-  assert.match(out, /金源仙宮滅門 1 完成/);
+  assert.match(out, /未達成/);
+  XS.onAsk(p, { protoId: 'w-xianjie-jinyuan/v126-pusayan-banquet-hall', id: 'w-xianjie-jinyuan/v126-pusayan-banquet-hall' }, '菩薩宴');
   assert.equal(p.fanren.xianjie.story.events.j1, true);
   // j2 九元觀與天庭突襲
   goto(w, p, 'w-xianjie-jinyuan/jinyuan-south-gate');
   out = strip(await c.cmd('lingjie xianjie story event j2'));
-  assert.match(out, /金源仙宮滅門 2 完成/);
+  assert.match(out, /未達成/);
+  kill(w, p, 'w-xianjie-jinyuan', 'jiuyuan-raid-vanguard', '九元觀先鋒統領', 2780);
+  assert.equal(p.fanren.xianjie.story.events.j2, true);
   // j3 東方白斷後・護送赤夢突圍（解鎖赤夢 requireFlag j3）
   goto(w, p, 'w-xianjie-jinyuan/jinyuan-mountain-road');
   out = strip(await c.cmd('lingjie xianjie story event j3'));
-  assert.match(out, /金源仙宮滅門 3 完成/);
+  assert.match(out, /未達成/);
+  XS.onAsk(p, { protoId: 'w-xianjie-jinyuan/chimeng', id: 'w-xianjie-jinyuan/chimeng' }, '突圍');
+  kill(w, p, 'w-xianjie-jinyuan', 'jiuyuan-intercept-elder', '九元觀截殺長老', 2820);
+  assert.equal(p.fanren.xianjie.story.events.j3, true);
   assert.equal(p.fanren.xianjie.story.jinyuan.chimeng, true);
   assert.equal(PF._flagUnlocked(p, 'j3'), true);
   // j4 滅門餘波：金源仙宮廢墟（場景切換 intact→ruins）＋遺留仙劍
   assert.equal(LJ._hasXianItem(p, 'jinyuan-can-jian'), false);
   goto(w, p, 'w-xianjie-jinyuan/jinyuan-palace-ruins');
   out = strip(await c.cmd('lingjie xianjie story event j4'));
-  assert.match(out, /金源仙宮滅門 4 完成/);
+  assert.match(out, /未達成/);
+  XS.onAsk(p, { protoId: 'w-xianjie-jinyuan/chimeng', id: 'w-xianjie-jinyuan/chimeng' }, '復仇');
+  assert.equal(p.fanren.xianjie.story.events.j4, true);
   assert.equal(p.fanren.xianjie.story.jinyuan.state, 'ruins');
   assert.equal(XS.jinyuanState(p), 'ruins');
   assert.equal(w.room('w-xianjie-jinyuan/pusayan-banquet-hall').name, '菩薩宴大殿（廢墟）');
@@ -229,7 +238,9 @@ test('v120 金源仙宮滅門五事件：菩薩宴→九元觀突襲→護送赤
   Lw.setLevel(p, 3880);
   goto(w, p, 'w-xianjie-zhongtu/miaofa-quiet-room');
   out = strip(await c.cmd('lingjie xianjie story event j5'));
-  assert.match(out, /金源仙宮滅門 5 完成/);
+  assert.match(out, /未達成/);
+  XS.onAsk(p, { protoId: 'w-xianjie-zhongtu/miaofa-xianzun', id: 'w-xianjie-zhongtu/miaofa-xianzun' }, '化解');
+  assert.equal(p.fanren.xianjie.story.events.j5, true);
   assert.equal(p.fanren.xianjie.story.jinyuan.miaofa, true);
   out = (await befriend(w, c, '妙法仙尊'));
   assert.match(out, /已與【妙法仙尊】.*非掌門.*流派【九元觀客卿】.*雙修結侶/);
@@ -312,7 +323,8 @@ test('v120 太歲仙府：照骨真人→鬼木×陰栝×陰墟（精炎童子 1
   // t4 太歲核心寶庫：太歲玄冥甲＋仙傀統御核心
   goto(w, p, 'w-xianjie-taisui/taisui-core-vault');
   out = strip(await c.cmd('lingjie xianjie story event t4'));
-  assert.match(out, /太歲仙府 4 完成/);
+  assert.match(out, /未達成/);
+  kill(w, p, 'w-xianjie-taisui', 'taisui-vault-golem', '太歲護庫仙傀', 3460);
   assert.equal(p.fanren.xianjie.story.events.t4, true);
   assert.equal(p.fanren.xianjie.story.taisui.vaultOpened, true);
   assert.ok(LJ._hasXianItem(p, 'taisui-xuanming-jia'));
@@ -323,6 +335,6 @@ test('v120 太歲仙府：照骨真人→鬼木×陰栝×陰墟（精炎童子 1
   assert.match(out, /太歲寶庫 ✔/);
   assert.match(out, /✔ 太歲仙府 4/);
   out = strip(await c.cmd('lingjie xianjie'));
-  assert.match(out, /仙界 16 大板塊 459 房/);
+  assert.match(out, /仙界 16 大板塊 568 房/);
   assert.match(out, /仙界三大劇情：修羅城 0\/4｜金源仙宮 0\/5（jinyuan_intact）｜太歲仙府 4\/4/);
 });

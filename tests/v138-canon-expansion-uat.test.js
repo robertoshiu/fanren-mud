@@ -12,7 +12,7 @@ import {
   canonicalPartnerId,
 } from '../core/daemons/partner.js';
 
-test('UAT-EXP-01 三界房數精準鎖定 287 + 369 + 459 = 1,115 房與真有機拓樸', () => {
+test('UAT-EXP-01 三界房數精準鎖定 345 + 459 + 568 = 1,372 房與真有機拓樸', () => {
   const w = makeWorld({ pureLingjie: true });
   const counts = { renjie: 0, lingjie: 0, xianjie: 0, other: 0 };
   for (const r of w.rooms.values()) {
@@ -21,16 +21,16 @@ test('UAT-EXP-01 三界房數精準鎖定 287 + 369 + 459 = 1,115 房與真有�
     else if (r.id.startsWith('w-xianjie-')) counts.xianjie++;
     else counts.other++;
   }
-  assert.equal(counts.renjie, 287, `人界應為 287 房，實際 ${counts.renjie}`);
-  assert.equal(counts.lingjie, 369, `靈界應為 369 房，實際 ${counts.lingjie}`);
-  assert.equal(counts.xianjie, 459, `仙界應為 459 房，實際 ${counts.xianjie}`);
+  assert.equal(counts.renjie, 345, `人界應為 345 房，實際 ${counts.renjie}`);
+  assert.equal(counts.lingjie, 459, `靈界應為 459 房，實際 ${counts.lingjie}`);
+  assert.equal(counts.xianjie, 568, `仙界應為 568 房，實際 ${counts.xianjie}`);
   assert.equal(counts.other, 0);
-  assert.equal(w.rooms.size, 1115);
+  assert.equal(w.rooms.size, 1372);
 
   const audit = w.d.worldmap.audit('all');
   assert.equal(audit.ok, true, `地圖稽核失敗：${JSON.stringify(audit.errors)}`);
   assert.equal(audit.zones, 43);
-  assert.equal(audit.rooms, 1115);
+  assert.equal(audit.rooms, 1372);
   assert.ok(audit.maxCorridor <= 5, `maxCorridor=${audit.maxCorridor}`);
   for (const plane of ['renjie', 'lingjie', 'xianjie']) {
     const info = audit.realms[plane];
@@ -89,6 +89,12 @@ test('UAT-EXP-03 六大原著劇情線（靈3＋仙3）完整推進、發獎與�
     }
     for (const kid of q.kills) {
       w.d.v138Quests.check(p, 'kill', kid);
+    }
+    if ((q.asks || []).length) {
+      assert.equal(!!p.quests?.v138?.[q.id]?.done, false, `未完成詢問不得結算：${q.id}`);
+    }
+    for (const a of q.asks || []) {
+      w.d.v138Quests.check(p, 'ask', a.npc, a.topic.split('|')[0]);
     }
     const qState = p.quests?.v138?.[q.id];
     assert.ok(qState?.done, `劇情線未完成：${q.id}`);

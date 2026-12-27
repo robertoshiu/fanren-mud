@@ -48,7 +48,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
   assert.ok(w.room('w-renjie-jingzhou/tainan-gate').portals.some((x) => x.to === 'w-renjie-yueguo/huangfeng-gate'));
   // v127：人界 200 房全屬 mortal_thin；自起點經 exits＋portals 可覆蓋全 200 房；墜魔谷 7 房歸新板塊 w-renjie-zhuimo。
   const renRooms = [...w.rooms.values()].filter((r) => String(r.zone).startsWith('w-renjie-'));
-  assert.equal(renRooms.length, 287);
+  assert.equal(renRooms.length, 345);
   assert.ok(renRooms.every((r) => r.aura === 'mortal_thin' && r.has('mortal_thin') && !r.has('spirit_rich')), '人界 200 房 aura mortal_thin');
   for (const zid of RENJIE_ZONE_IDS) assert.equal(w.zones.get(zid).aura, 'mortal_thin', `${zid} aura mortal_thin`);
   {
@@ -60,7 +60,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
         if (to && !seenReach.has(to) && w.rooms.has(to)) { seenReach.add(to); q.push(to); }
       }
     }
-    assert.equal(renRooms.filter((r) => seenReach.has(r.id)).length, 287, 'exits＋portals 自起點可達 246/246');
+    assert.equal(renRooms.filter((r) => seenReach.has(r.id)).length, 345, 'exits＋portals 自起點可達 345/345');
   }
   for (const rid of ['zhuimo-valley-gate', 'zhuimo-lingzhu-tree', 'liumei-demon-pond', 'zhuimo-ice-vein', 'zhuimo-magnetic-vein', 'zhuimo-hao-yin-glacier', 'zhuimo-abyss-mine']) {
     assert.equal(w.room(`w-renjie-zhuimo/${rid}`)?.zone, 'w-renjie-zhuimo', `墜魔谷房 ${rid} 歸位 zhuimo`);

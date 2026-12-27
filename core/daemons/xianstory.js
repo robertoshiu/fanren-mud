@@ -10,16 +10,16 @@ import {
 
 function defaultStory() {
   return {
-    events: {}, kills: {},
+    events: {}, kills: {}, asks: {},
     xiuluo: { rounds: 0, survived: false, teleported: false },
     jinyuan: { state: 'intact', ruins: false, chimeng: false, miaofa: false },
     taisui: { jintongDaluo: false, vaultOpened: false },
-    early: { events: {}, steps: {}, kills: {} },
+    early: { events: {}, steps: {}, kills: {}, asks: {} },
   };
 }
 
 function defaultEarly() {
-  return { events: {}, steps: {}, kills: {} };
+  return { events: {}, steps: {}, kills: {}, asks: {} };
 }
 
 const RUINS_ROOMS = Object.freeze([
@@ -28,6 +28,15 @@ const RUINS_ROOMS = Object.freeze([
   ['w-xianjie-jinyuan/jinyuan-south-gate', '金源仙宮南門（廢墟）', '金源仙宮南門被九元觀大軍攻破，護山金劍大陣早已崩解；門柱焦黑，風中盡是金煞餘燼。'],
   ['w-xianjie-jinyuan/chimeng-secret-hall', '赤夢秘殿（廢墟）', '赤夢曾棲身的秘殿已半毀，殿中仍留分光劍意；她於此誓言復仇，追隨玩家重鑄劍心。'],
 ]);
+
+function matchAskTopic(topic, spec) {
+  const tl = String(topic || '').trim().toLowerCase();
+  if (!tl) return false;
+  return String(spec || '').split('|').some((k) => {
+    const kl = k.trim().toLowerCase();
+    return kl && (kl === tl || tl.includes(kl) || kl.includes(tl));
+  });
+}
 
 export default {
   init(world) {
@@ -51,6 +60,7 @@ export default {
     const st = xs.story;
     if (!st.events || typeof st.events !== 'object' || Array.isArray(st.events)) st.events = {};
     if (!st.kills || typeof st.kills !== 'object' || Array.isArray(st.kills)) st.kills = {};
+    if (!st.asks || typeof st.asks !== 'object' || Array.isArray(st.asks)) st.asks = {};
     if (!st.xiuluo || typeof st.xiuluo !== 'object') st.xiuluo = { rounds: 0, survived: false, teleported: false };
     if (!Number.isFinite(Number(st.xiuluo.rounds))) st.xiuluo.rounds = 0;
     if (!st.jinyuan || typeof st.jinyuan !== 'object') st.jinyuan = { state: 'intact', ruins: false, chimeng: false, miaofa: false };
@@ -61,6 +71,7 @@ export default {
     if (!st.early.events || typeof st.early.events !== 'object' || Array.isArray(st.early.events)) st.early.events = {};
     if (!st.early.steps || typeof st.early.steps !== 'object' || Array.isArray(st.early.steps)) st.early.steps = {};
     if (!st.early.kills || typeof st.early.kills !== 'object' || Array.isArray(st.early.kills)) st.early.kills = {};
+    if (!st.early.asks || typeof st.early.asks !== 'object' || Array.isArray(st.early.asks)) st.early.asks = {};
     return st;
   },
 
@@ -92,6 +103,9 @@ export default {
     if (L < lv) return { ok: false, why: `等級需達 L${lv}（目前 L${L}）` };
     const room = p.room?.()?.id || '';
     if (room !== step.room) return { ok: false, why: `須至「${this.world.room(step.room)?.name || step.room}」（${step.room}）` };
+    for (const a of step.asks || []) {
+      if (!st.early.asks[a.key]) return { ok: false, why: `尚未完成詢問：${a.label || a.npc}` };
+    }
     for (const k of step.kills || []) {
       if (!(Number(st.early.kills[k]) > 0)) return { ok: false, why: `尚未擊殺 ${this._killName(k)}` };
     }
@@ -219,6 +233,7 @@ export default {
     for (const req of ev.requires || []) if (!st.events[req]) return { ok: false, why: `須先完成前置事件 ${STORY_EVENT_BY_ID[req]?.name || req}` };
     const room = p.room?.()?.id || '';
     if (room !== ev.room) return { ok: false, why: `須至「${this.world.room(ev.room)?.name || ev.room}」（${ev.room}）` };
+    for (const a of ev.asks || []) if (!st.asks[a.key]) return { ok: false, why: `尚未完成詢問：${a.label || a.npc}` };
     for (const k of ev.kills || []) if (!(Number(st.kills[k]) > 0)) return { ok: false, why: `尚未擊殺目標 ${this._killName(k)}` };
     if (ev.survival && !this._survivalOk(p)) return { ok: false, why: `須先撐過 5 回合絕境壓迫（lingjie xianjie story survive；目前 ${Number(st.xiuluo.rounds) || 0}/5）` };
     if (ev.pet) {
@@ -237,10 +252,11 @@ export default {
       const req = STORY_EVENT_BY_ID[rid];
       parts.push(`先完成 ${rid}${req?.name ? `（${req.name}）` : ''}`);
     }
+    for (const a of ev.asks || []) parts.push(`詢問 ${a.label || a.npc}`);
     for (const k of ev.kills || []) parts.push(`擊殺 ${this._killName(k)}`);
     if (ev.survival) parts.push('撐過 5 回合絕境生存（lingjie xianjie story survive）');
     if (ev.pet) parts.push('需金童（噬金蟲王化形：pet evolve shijin）');
-    return parts.length ? parts.join('、') : '抵達指定房間即可';
+    return parts.join('、') || '完成指定劇情條件';
   },
 
   // v124：回傳 f.xianjie.story 的原始狀態（沒有則回預設空狀態，方便任務面板顯示 0 進度）。
@@ -375,6 +391,45 @@ export default {
     this.tryComplete(p);
   },
 
+  onAsk(p, npc, topic) {
+    if (!p?.isPlayer || !npc || !topic) return false;
+    if (!p.fanren?.xianjie) return false;
+    const st = this.ensure(p);
+    if (!st) return false;
+    const key = String(npc.protoId || npc.id || '').split('/').pop();
+    if (!key) return false;
+    let matched = false;
+    for (const ch of XIANJIE_EARLY_MAINLINE) {
+      for (const step of ch.steps || []) {
+        for (const a of step.asks || []) {
+          if (a.npc !== key || !matchAskTopic(topic, a.topic)) continue;
+          if (!st.early.asks[a.key]) {
+            st.early.asks[a.key] = true;
+            p.tell?.(`{HIC}【仙界前期引導・前期 ${ch.chapter}】已詢問：${a.label}{NOR}\n`);
+          }
+          if (a.reply) p.tell?.(`${a.reply}\n`);
+          matched = true;
+        }
+      }
+    }
+    for (const ev of STORY_EVENTS) {
+      for (const a of ev.asks || []) {
+        if (a.npc !== key || !matchAskTopic(topic, a.topic)) continue;
+        if (!st.asks[a.key]) {
+          st.asks[a.key] = true;
+          p.tell?.(`{HIC}【仙界劇情・${storyEventLabel(ev)}】已詢問：${a.label}{NOR}\n`);
+        }
+        if (a.reply) p.tell?.(`${a.reply}\n`);
+        matched = true;
+      }
+    }
+    if (matched) {
+      this.tryComplete(p);
+      try { this.world.d.quest?.xianjieEarlyEnsure?.(p); } catch (err) { swallow('xianstory.onAsk', err); }
+    }
+    return matched;
+  },
+
   _defenseText(p) {
     const xs = this.xianState(p);
     const list = [];
@@ -437,7 +492,7 @@ export default {
       const done = !!st.events[ev.id];
       lines.push(`  ${done ? '✔' : '○'} ${storyEventLabel(ev)}【${ev.name}】${ev.levels}｜${this.world.room(ev.room)?.name || ev.room}（${ev.room}）`);
       lines.push(`      ${ev.desc}`);
-      lines.push(`      條件：${(ev.kills || []).map((k) => `${this._killName(k)}已擊殺`).join('、') || '無擊殺要求'}${ev.requires?.length ? `、前置 ${ev.requires.join('／')}` : ''}${ev.survival ? '、撐過 5 回合絕境生存' : ''}${ev.pet ? '、需金童（已化形噬金蟲王）' : ''}`);
+      lines.push(`      條件：${this.eventConditionText(ev)}`);
     }
     lines.push('  指令：lingjie xianjie story｜story early（前期六章進度）｜story early check（於所在房結算到達／擊殺步驟）｜story event <q1-q6|x1-x4|j1-j5|t1-t4>（條件達成後結算）｜story survive [回合數]（修羅城絕境生存戰）｜story jinyuan。');
     return lines.join('\n') + '\n';

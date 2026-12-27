@@ -90,10 +90,10 @@ test('v125 仙界前期六章可由 xianstory 查進度並依序結算：到達�
   assert.equal(p.room().id, 'w-xianjie-linghuan/luopo-valley');
   assert.equal(p.fanren.xianjie.xianyuanShi, 300);
 
-  // 初始進度：0/6，第一章、第一步
+  // 初始進度：0/6，第一章、第一步（須先詢問百造天傀師，不可登入即完成）
   let pr = XS.earlyMainlineProgress(p);
   assert.equal(pr.total, 6); assert.equal(pr.done, 0); assert.equal(pr.complete, false);
-  assert.equal(pr.current.id, 'q1'); assert.equal(pr.nextStep.id, 'q1-2'); // S-09：身在落魄山谷，第一步登入即記錄
+  assert.equal(pr.current.id, 'q1'); assert.equal(pr.nextStep.id, 'q1-1');
   assert.deepEqual(XS.earlyEvents(p).map((x) => x.done), [false, false, false, false, false, false]);
   let out = strip(await c.cmd('lingjie xianjie story early'));
   assert.match(out, /仙界前期引導主線（L2027–L2779，0\/6 章）/);
@@ -111,11 +111,19 @@ test('v125 仙界前期六章可由 xianstory 查進度並依序結算：到達�
   assert.equal(XS.earlyMainlineProgress(p).done, 0, '不得跳過前章');
   assert.equal(XS.earlyChapterDone(p, XIANJIE_EARLY_BY_ID.q6), false);
 
-  // q1：落魄山谷到達＋落魄古道擊殺散修
+  const askStep = (chId, idx) => {
+    for (const a of XIANJIE_EARLY_BY_ID[chId].steps[idx].asks || []) {
+      XS.onAsk(p, { protoId: a.npc, id: a.npc }, a.topic.split('|')[0]);
+    }
+  };
+
+  // q1：落魄山谷詢問百造天傀師＋落魄古道擊殺散修
   Lw.setLevel(p, 2027); LJ.syncXianjie(p);
   goto(w, p, 'w-xianjie-linghuan/luopo-valley');
   out = strip(await c.cmd('lingjie xianjie story event q1'));
   assert.match(out, /未達成|條件未齊/);
+  assert.equal(XS.earlyStepDone(p, XIANJIE_EARLY_BY_ID.q1, 0), false);
+  askStep('q1', 0);
   assert.equal(XS.earlyStepDone(p, XIANJIE_EARLY_BY_ID.q1, 0), true);
   assert.equal(XS.earlyChapterDone(p, XIANJIE_EARLY_BY_ID.q1), false);
   goto(w, p, 'w-xianjie-linghuan/luopo-old-road');
@@ -129,10 +137,12 @@ test('v125 仙界前期六章可由 xianstory 查進度並依序結算：到達�
   // q2：冷焰宗山門→冷焰老祖靜室（小北斗星元功獎勵玉簡）
   Lw.setLevel(p, 2030); LJ.syncXianjie(p);
   goto(w, p, 'w-xianjie-linghuan/lengyan-gate');
+  askStep('q2', 0);
   await c.cmd('lingjie xianjie story early check');
   assert.equal(XS.earlyChapterDone(p, XIANJIE_EARLY_BY_ID.q2), false);
   assert.equal(invHas(p, 'xian/xiaobeidou-yugjian'), false);
   goto(w, p, 'w-xianjie-linghuan/lengyan-quiet-room');
+  askStep('q2', 1);
   out = strip(await c.cmd('lingjie xianjie story early check'));
   assert.match(out, /2\/6 章|前期 2 完成/);
   assert.equal(XS.earlyChapterDone(p, XIANJIE_EARLY_BY_ID.q2), true);
@@ -141,25 +151,28 @@ test('v125 仙界前期六章可由 xianstory 查進度並依序結算：到達�
 
   // q3：烏蒙島祖神殿（無常盟面具）→黑風島大拍賣會→紅月島集市
   Lw.setLevel(p, 2100); LJ.syncXianjie(p);
-  for (const rid of ['w-xianjie-heifeng/wumeng-temple', 'w-xianjie-heifeng/heifengdao-auction-isle', 'w-xianjie-heifeng/hongyue-market']) {
+  for (const [i, rid] of ['w-xianjie-heifeng/wumeng-temple', 'w-xianjie-heifeng/heifengdao-auction-isle', 'w-xianjie-heifeng/hongyue-market'].entries()) {
     goto(w, p, rid);
+    askStep('q3', i);
     await c.cmd('lingjie xianjie story early check');
   }
   assert.equal(XS.earlyChapterDone(p, XIANJIE_EARLY_BY_ID.q3), true);
   assert.equal(XS.earlyMainlineProgress(p).done, 3);
 
   // q4：燭龍道外山門→外院→百里炎道主峰（真言化輪經玉簡）
-  for (const rid of ['w-xianjie-beihan/zhulong-gate', 'w-xianjie-beihan/zhulong-outer-yard', 'w-xianjie-beihan/bailiyan-peak']) {
+  for (const [i, rid] of ['w-xianjie-beihan/zhulong-gate', 'w-xianjie-beihan/zhulong-outer-yard', 'w-xianjie-beihan/bailiyan-peak'].entries()) {
     goto(w, p, rid);
+    askStep('q4', i);
     await c.cmd('lingjie xianjie story early check');
   }
   assert.equal(XS.earlyChapterDone(p, XIANJIE_EARLY_BY_ID.q4), true);
   assert.equal(invHas(p, 'xian/zhenyan-hualun-yugjian'), true);
   assert.equal(p.fanren.xianjie.xianyuanShi, 550 + 200 + 220);
 
-  // q5：冥寒仙府正門→冥寒劍閣擊殺守劍傀
+  // q5：冥寒仙府正門（擊殺守衛）→冥寒劍閣擊殺守劍傀
   Lw.setLevel(p, 2500); LJ.syncXianjie(p);
   goto(w, p, 'w-xianjie-minghan/minghan-xianfu-gate');
+  LJ.onKill(p, { protoId: 'w-xianjie-minghan/minghan-gate-guard', name: '冥寒仙府守門衛', level: 2500 });
   await c.cmd('lingjie xianjie story early check');
   goto(w, p, 'w-xianjie-minghan/minghan-sword-hall');
   LJ.onKill(p, { protoId: 'w-xianjie-minghan/minghan-sword-puppet', name: '冥寒劍閣守劍傀', level: 2540 });
@@ -169,9 +182,11 @@ test('v125 仙界前期六章可由 xianstory 查進度並依序結算：到達�
   // q6：太歲府外廣場→太歲坊市（L2770+ 太歲府前置）
   Lw.setLevel(p, 2770); LJ.syncXianjie(p);
   goto(w, p, 'w-xianjie-taisui/taisui-outer-square');
+  askStep('q6', 0);
   await c.cmd('lingjie xianjie story early check');
   assert.equal(XS.earlyChapterDone(p, XIANJIE_EARLY_BY_ID.q6), false);
   goto(w, p, 'w-xianjie-taisui/taisui-outer-market');
+  askStep('q6', 1);
   out = strip(await c.cmd('lingjie xianjie story early'));
   assert.match(out, /6\/6 章|前期 6 完成/);
   assert.match(out, /仙界前期引導主線（L2027–L2779，6\/6 章）/);
@@ -258,7 +273,7 @@ test('v125 黑風城（w-xianjie-heitu・古雲大陸）與黑風海域（w-xian
   }
   // 黑風海域（群島）房名不再與黑風城房名重疊
   const heifengRooms = [...w.rooms.values()].filter((r) => r.zone === 'w-xianjie-heifeng');
-  assert.equal(heifengRooms.length, 28);
+  assert.equal(heifengRooms.length, 36);
   for (const r of heifengRooms) {
     assert.equal(r.name.startsWith('古雲大陸・黑風城'), false, `${r.id} 非古雲大陸黑風城`);
     assert.equal(r.name.includes('古雲大陸'), false, `${r.id} 不冠古雲大陸`);

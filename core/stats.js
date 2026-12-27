@@ -3,7 +3,7 @@
 const PLANES = [['rj', 'renjie'], ['lj', 'lingjie'], ['xj', 'xianjie']];
 
 // 尚未掛載某位面的世界（舊伺服器版）沒有房間可數時的備用值。
-const FALLBACK = { rj_rooms: 287, lj_rooms: 369, xj_rooms: 459, rj_zones: 13, lj_zones: 14, xj_zones: 16, rj_sects: 34, lj_sects: 38, xj_sects: 39, sims: 624 };
+const FALLBACK = { rj_rooms: 345, lj_rooms: 459, xj_rooms: 568, rj_zones: 13, lj_zones: 14, xj_zones: 16, rj_sects: 34, lj_sects: 38, xj_sects: 39, sims: 624 };
 
 export function worldStats(w) {
   const out = {};

@@ -20,6 +20,9 @@ export function statTargets(s) {
       .replace(/(人界〉? ?)\d+ (區|板塊) \d+ 房/g, `$1${s.rj_zones} $2 ${s.rj_rooms} 房`)
       .replace(/(靈界〉? ?)\d+ (區|板塊) \d+ 房/g, `$1${s.lj_zones} $2 ${s.lj_rooms} 房`)
       .replace(/(仙界〉? ?)\d+ (區|板塊) \d+ 房/g, `$1${s.xj_zones} $2 ${s.xj_rooms} 房`)
+      .replace(new RegExp(`<strong>${s.rj_zones} 區 \\d+ 房</strong>`), `<strong>${s.rj_zones} 區 ${s.rj_rooms} 房</strong>`)
+      .replace(new RegExp(`<strong>${s.lj_zones} 區 \\d+ 房</strong>`), `<strong>${s.lj_zones} 區 ${s.lj_rooms} 房</strong>`)
+      .replace(new RegExp(`<strong>${s.xj_zones} 區 \\d+ 房</strong>`), `<strong>${s.xj_zones} 區 ${s.xj_rooms} 房</strong>`)
       .replace(/人界 \d+ 房／靈界 \d+ 房／仙界 \d+ 房/g, `人界 ${s.rj_rooms} 房／靈界 ${s.lj_rooms} 房／仙界 ${s.xj_rooms} 房`),
   };
 }

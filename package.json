@@ -3,7 +3,7 @@
   "version": "2.5.0",
   "private": true,
   "type": "module",
-  "description": "凡人修仙傳 fanren-mud：零第三方相依的修仙文字 MUD，三界 43 區 1115 房（人界 13 區 287 房／靈界 14 區 369 房／仙界 16 區 459 房）、111 個師門（人 34／靈 38／仙 39）、624 位模擬修士",
+  "description": "凡人修仙傳 fanren-mud：零第三方相依的修仙文字 MUD，三界 43 區 1372 房（人界 13 區 345 房／靈界 14 區 459 房／仙界 16 區 568 房）、111 個師門（人 34／靈 38／仙 39）、624 位模擬修士",
   "homepage": "https://robertoshiu.github.io/fanren-mud/",
   "repository": {
     "type": "git",

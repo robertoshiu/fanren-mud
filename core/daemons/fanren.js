@@ -101,6 +101,8 @@ const UNIT_ALIASES = {
   'tiansha-moshi': 'tiansha-moshi', 天煞魔屍: 'tiansha-moshi', 天煞魔尸: 'tiansha-moshi', 天煞: 'tiansha-moshi',
   tiandushi: 'tiandushi', 天都屍: 'tiandushi', 天都尸: 'tiandushi', 天都: 'tiandushi',
   'wuzi-tongxinmo': 'wuzi-tongxinmo', 五子同心魔: 'wuzi-tongxinmo', 五子: 'wuzi-tongxinmo',
+  '五色寒焰・五子同心魔': 'wuzi-tongxinmo', '五色冰焰・五子同心魔': 'wuzi-tongxinmo',
+  '五色寒焰五子同心魔': 'wuzi-tongxinmo', '五色冰焰五子同心魔': 'wuzi-tongxinmo', '五色冰焰魔': 'wuzi-tongxinmo',
   'dayan-gukui': 'dayan-gukui', 大衍古傀: 'dayan-gukui', 大衍: 'dayan-gukui',
   'yinguang-kuilei': 'yinguang-kuilei', 銀罡傀儡: 'yinguang-kuilei', 银罡傀儡: 'yinguang-kuilei', 銀罡: 'yinguang-kuilei', 银罡: 'yinguang-kuilei',
 };
@@ -177,6 +179,7 @@ const WHEEL_ALIASES = {
   'shanhe-zhu': 'shanhe-zhu', 山河珠: 'shanhe-zhu', 山河: 'shanhe-zhu', '通天靈寶・山河珠': 'shanhe-zhu',
   '虛天鼎（乾藍進階態）': 'xutian-ding', 乾藍冰焰火種: 'ganlan-bingyan',
   'pingtian-chi': 'pingtian-chi', 平天尺: 'pingtian-chi', 平天: 'pingtian-chi',
+  'wuse-bingyan': 'wuse-bingyan', 'wuse-bingyan-fabao': 'wuse-bingyan', 五色冰焰: 'wuse-bingyan', 五色冰焰法寶: 'wuse-bingyan',
 };
 
 // ---------- 飛昇白名單 ----------
@@ -349,7 +352,7 @@ export function resolveWheelEntry(choice) {
   if (choice == null || choice === '') return null;
   const raw = String(choice).trim();
   const id = WHEEL_ALIASES[raw] || WHEEL_ALIASES[raw.toLowerCase()];
-  if (id) return WHEEL.find((w) => w.id === id) || null;
+  if (id) return WHEEL.find((w) => w.id === id) || LINGJIE_EXTRA_WHEEL.find((w) => w.id === id) || null;
   const low = raw.toLowerCase();
   return LINGJIE_EXTRA_WHEEL.find((w) => w.id === low || w.name === raw || (w.aliases || []).some((a) => a === raw || a.toLowerCase() === low)) || null;
 }
@@ -538,6 +541,7 @@ const fanrenDaemon = {
       const u = resolveUnitEntry(s.unit || s.id || s.name);
       if (!u) return null;
       const qh = u.id === 'quhun' ? this.world?.d?.renjie?.quhunInfo?.(p) : null;
+      const wzName = u.id === 'wuzi-tongxinmo' ? this.wuziName(p) : null;
       const equip = s.equip && typeof s.equip === 'object' && !Array.isArray(s.equip) ? s.equip : {};
       const effLv = this.puppetLevelFor(p);
       const baseMaxHp = Math.max(1, Math.floor(asNumber(s.maxHp, qh?.maxHp || u.maxHp)));
@@ -545,7 +549,7 @@ const fanrenDaemon = {
       const prevHp = Math.floor(asNumber(s.hp, maxHp));
       const hp = Math.max(0, Math.min(maxHp, prevHp));
       return {
-        unit: u.id, id: u.id, name: qh?.name || u.name, level: effLv, hp, maxHp, equip,
+        unit: u.id, id: u.id, name: wzName || qh?.name || u.name, level: effLv, hp, maxHp, equip,
         ...(s.kind ? { kind: s.kind } : {}),
         ...(s.control ? { control: s.control } : {}),
         ...(s.mode ? { mode: s.mode } : {}),
@@ -1264,15 +1268,20 @@ const fanrenDaemon = {
     return index >= 0 ? { index, slot: f.slots[index], mode: f.avatarMode || '攻伐' } : null;
   },
 
+  wuziName(p) {
+    return this.world?.d?.flame?.wuziDisplayName?.(p) || (p?.wuziColdNourished ? '五色冰焰・五子同心魔' : p?.wuziUpgraded ? '五色寒焰・五子同心魔' : '五子同心魔');
+  },
+
   // 由 combat.round 呼叫：實體自己行動，不經角色技能表或角色武器；五魔同心合擊一名目標。
   wuziAuto(p, target, combat) {
     const w = this.world;
     const dep = this.wuziDeployed(p);
     if (!dep) return null;
     const { index, slot, mode } = dep;
+    const wzName = this.wuziName(p);
     if (!target || target.dead || target.unconscious > 0 || target.room() !== p.room()) return null;
     if ((slot.hp || 0) <= 0) {
-      return { skip: true, msg: `{CYN}【化身】五子同心魔魔元耗盡，暫伏於魔匣中溫養。{NOR}` };
+      return { skip: true, msg: `{CYN}【化身】${wzName}魔元耗盡，暫伏於魔匣中溫養。{NOR}` };
     }
     const S = w.d.skills;
     const ctrl = this.wuziControl(p);
@@ -1284,6 +1293,7 @@ const fanrenDaemon = {
     if (mode === '替劫') base = Math.round(base * 0.7);
     const wuziFlameMult = Number(this.world?.d?.flame?.wuziMult?.(p)) || 1;
     const upgraded = wuziFlameMult > 1 || !!p.wuziUpgraded;
+    const nourished = !!p.wuziColdNourished;
     if (wuziFlameMult !== 1) base = Math.round(base * wuziFlameMult);
     const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
     const dmg = Math.max(1, Math.round(mitigated));
@@ -1297,6 +1307,10 @@ const fanrenDaemon = {
       { name: '玄玉寒焰', color: '{HIW}', act: '凝出玉白玄玉寒焰，萬年寒晶貫脈鎖身' },
       { name: '陰煞寒焰', color: '{HIM}', act: '釋放幽紫陰煞寒焰，鬼嘯凍魂侵識' },
       { name: '五色寒焰魔陣', color: '{HIY}', act: '各催一色寒焰交織成陣，五焰合流' },
+      ...(nourished ? [
+        { name: '蠻荒極寒冰焰', color: '{HIC}', act: '引動蠻荒天地奇寒化作五色冰焰席捲四方' },
+        { name: '五色冰焰凍界', color: '{HIW}', act: '五子魔催動奇寒五色冰焰凝成萬丈冰界震懾強敵' },
+      ] : []),
     ];
     const basePool = [
       { name: '五魔合體', color: '{HIM}', act: '五魔同心合體化作魔影，五爪合一猛撲' },
@@ -1307,12 +1321,12 @@ const fanrenDaemon = {
     const pool = upgraded ? coldPool : basePool;
     const picked = w.rng?.pick ? w.rng.pick(pool) : pool[0];
     const effLv = this.puppetLevelFor(p);
-    const upgradeTag = upgraded ? '・五色寒焰' : '';
-    const extraNote = wuziFlameMult > 1 ? '（五色寒焰：傷害 +50%）' : '';
+    const upgradeTag = nourished ? '・蠻荒奇寒' : upgraded ? '・五色寒焰' : '';
+    const extraNote = nourished ? '（五色冰焰・蠻荒奇寒滋養：傷害 +90%）' : wuziFlameMult > 1 ? '（五色寒焰：傷害 +50%）' : '';
 
     return {
       dmg, mode, index, slot, skill: picked.name,
-      msg: `${picked.color}【化身】五子同心魔{NOR}（第 ${index + 1} 槽・L${effLv}${upgradeTag}）自行踏出魔光${itemText}，以【${modeText}】之勢施展「${picked.name}」，${picked.act}，直擊「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！${extraNote}`,
+      msg: `${picked.color}【化身】${wzName}{NOR}（第 ${index + 1} 槽・L${effLv}${upgradeTag}）自行踏出魔光${itemText}，以【${modeText}】之勢施展「${picked.name}」，${picked.act}，直擊「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！${extraNote}`,
     };
   },
 
@@ -1949,7 +1963,7 @@ const fanrenDaemon = {
     if (existing && existing.unit === u.id) return `【槽位衝突】槽位 ${slot} 已部署「${u.name}」。化身與傀儡 5 槽須各自獨立且不可重複相同單位，請改派其他型號（如天煞魔屍、五子同心魔或銀罡傀儡）。\n`;
     const returned = existing ? this._returnSlotEquip(p, existing) : [];
     const ctrl = u.id === 'wuzi-tongxinmo' ? this.wuziControl(p) : null;
-    const unitName = qh?.name || u.name;
+    const unitName = u.id === 'wuzi-tongxinmo' ? this.wuziName(p) : (qh?.name || u.name);
     const effLv = this.puppetLevelFor(p);
     const unitMaxHp = this.puppetScaledMaxHp(p, u, effLv, {});
     f.slots[idx] = {
@@ -1960,7 +1974,7 @@ const fanrenDaemon = {
     this.world?.d?.ui?.push?.(p, 'puppet');
     this.world?.d?.login?.sendRoom?.(p);
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_deploy'); } catch (err) { swallow('fanren.deploy', err); /* 提示為選配 */ }
-    return `第 ${slot} 槽部署【${unitName}】（L${effLv}）：獨立 HP ${unitMaxHp}/${unitMaxHp}${existing ? `（替換下原先的${existing.name}${returned.length ? `，退回裝備：${returned.join('、')}` : ''}）` : ''}。${u.name === '五子同心魔' ? `五子同心魔為操縱類實體，只佔一槽；${ctrl.any ? `已以${ctrl.held.join('／')}祭煉。` : '尚未持有魔匣／魔幡或煉魔圖譜，以既有魂契暫行 deploy；尋得《五子同心魔》煉魔圖譜、魔匣或魔幡可完成祭煉加成。'}實體將在回合中自行施展五魔合擊，不屬於角色技能。` : u.id === 'quhun' ? `曲魂為人界開局常駐跟班，可 quhun upgrade 依玄骨上人劇情四階進化。` : ''}\n`;
+    return `第 ${slot} 槽部署【${unitName}】（L${effLv}）：獨立 HP ${unitMaxHp}/${unitMaxHp}${existing ? `（替換下原先的${existing.name}${returned.length ? `，退回裝備：${returned.join('、')}` : ''}）` : ''}。${u.id === 'wuzi-tongxinmo' ? `${unitName}為操縱類實體，只佔一槽；${ctrl.any ? `已以${ctrl.held.join('／')}祭煉。` : '尚未持有魔匣／魔幡或煉魔圖譜，以既有魂契暫行 deploy；尋得《五子同心魔》煉魔圖譜、魔匣或魔幡可完成祭煉加成。'}實體將在回合中自行施展${p?.wuziColdNourished ? '蠻荒極寒五色冰焰' : '五魔合擊'}，不屬於角色技能。` : u.id === 'quhun' ? `曲魂為人界開局常駐跟班，可 quhun upgrade 依玄骨上人劇情四階進化。` : ''}\n`;
   },
 
   // 傀儡解鎖條件（部署隨行與派駐洞府共用）；可用回傳 null。
@@ -2057,7 +2071,9 @@ const fanrenDaemon = {
 
   unitChoices(p) {
     const sequel = !!(this.world?.lingjieInstalled || p?.fanren?.lingjie?.active);
-    return sequel ? [...UNITS, ...LINGJIE_UNITS] : [...UNITS];
+    const list = sequel ? [...UNITS, ...LINGJIE_UNITS] : [...UNITS];
+    const wzName = this.wuziName(p);
+    return list.map((u) => (u.id === 'wuzi-tongxinmo' && wzName !== u.name ? { ...u, name: wzName } : u));
   },
 
   wheelChoices(p) {
@@ -2335,8 +2351,13 @@ const fanrenDaemon = {
     const dmg = combat.mitigate(Math.round((power * 0.8 + 50) * e.mult * this.fabaoBonus(p)), t); // 量測約佔玩家輸出 15～35%
     const sealed = e.type === 'seal' && w.rng.chance(t.rank === 'boss' ? 0.4 : 1);
     if (sealed) t.busy = Math.max(Number(t.busy) || 0, 1);
-    say(`$N祭出【${action.name}】轟向$n，造成 {HIR}${dmg}{NOR} 點傷害${sealed ? '，並將其鎮住一回合' : ''}！`);
+    if (action.id === 'wuse-bingyan') {
+      say(`$N催動魔焰法寶【${action.name}】，融合蠻荒天地奇寒的五色冰焰席捲四方，直撲$n，造成 {HIR}${dmg}{NOR} 點極寒傷害${sealed ? '，並將其凍封一回合' : ''}！`);
+    } else {
+      say(`$N祭出【${action.name}】轟向$n，造成 {HIR}${dmg}{NOR} 點傷害${sealed ? '，並將其鎮住一回合' : ''}！`);
+    }
     combat.receiveDamage(t, dmg, p, { cat: 'spells', source: 'fabao', fx: { cat: 'spells', special: action.name } });
+    if (action.id === 'wuse-bingyan' && !t.dead && t.unconscious <= 0) combat.triggerWuxingAwe?.(p, t);
   },
 
   // 玩家回合結束時由戰鬥系統呼叫：每回合至多一次。

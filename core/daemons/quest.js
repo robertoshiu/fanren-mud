@@ -462,13 +462,15 @@ export default {
     for (const chapter of RENJIE_MAINLINE) {
       if (q.renjieDone.includes(chapter.id)) continue;
       if (!q.renjieLines[chapter.id] || typeof q.renjieLines[chapter.id] !== 'object') {
-        // 開章前就擊殺過的目標一併追認。
+        // 開章前就擊殺過或問詢過的目標一併追認。
         const slain = Object.fromEntries((chapter.kills || []).filter((kid) => q.renjieSlain?.[kid]).map((kid) => [kid, 1]));
-        q.renjieLines[chapter.id] = { rooms: {}, kills: slain };
+        const asked = Object.fromEntries((chapter.asks || []).filter((a) => q.renjieAsked?.[a.id]).map((a) => [a.id, true]));
+        q.renjieLines[chapter.id] = { rooms: {}, kills: slain, asks: asked };
       }
       const st = q.renjieLines[chapter.id];
       if (!st.rooms || typeof st.rooms !== 'object') st.rooms = {};
       if (!st.kills || typeof st.kills !== 'object') st.kills = {};
+      if (!st.asks || typeof st.asks !== 'object') st.asks = {};
       return chapter;
     }
     return null;
@@ -476,14 +478,16 @@ export default {
 
   renjieChapterProgress(p, chapter) {
     const q = this.renjieState(p);
-    const st = q?.renjieLines?.[chapter.id] || { rooms: {}, kills: {} };
+    const st = q?.renjieLines?.[chapter.id] || { rooms: {}, kills: {}, asks: {} };
     const rooms = chapter.rooms || [];
+    const asks = chapter.asks || [];
     const kills = chapter.kills || [];
     const roomsDone = rooms.filter((rid) => !!st.rooms?.[rid]).length;
+    const asksDone = asks.filter((a) => !!st.asks?.[a.id]).length;
     const killsDone = kills.filter((kid) => Number(st.kills?.[kid]) >= 1).length;
-    const total = rooms.length + kills.length;
-    const doneCount = roomsDone + killsDone;
-    return { st, rooms, kills, roomsDone, killsDone, total, doneCount, complete: doneCount >= total };
+    const total = rooms.length + asks.length + kills.length;
+    const doneCount = roomsDone + asksDone + killsDone;
+    return { st, rooms, asks, kills, roomsDone, asksDone, killsDone, total, doneCount, complete: doneCount >= total };
   },
 
   renjieCheckComplete(p, chapter) {
@@ -614,6 +618,43 @@ export default {
     return this.renjieCheckComplete(p, chapter);
   },
 
+  renjieRecordAsk(p, npc, topic) {
+    if (!npc || !topic || this.planeOf(p) !== 'renjie') return false;
+    const protoId = String(npc.protoId || npc.id || '');
+    if (!protoId) return false;
+    const q0 = this.renjieState(p);
+    if (!q0) return false;
+    q0.renjieAsked ||= {};
+    const topicMatch = (t, spec) => {
+      const tl = String(t || '').trim().toLowerCase();
+      if (!tl) return false;
+      return String(spec || '').split('|').some((k) => {
+        const kl = k.trim().toLowerCase();
+        return kl && (kl === tl || tl.includes(kl) || kl.includes(tl));
+      });
+    };
+    const chapter = this.renjieEnsure(p);
+    let matched = false;
+    for (const ch of RENJIE_MAINLINE) {
+      for (const a of ch.asks || []) {
+        if (a.npc !== protoId || !topicMatch(topic, a.topic)) continue;
+        q0.renjieAsked[a.id] = true;
+        const st = q0.renjieLines?.[ch.id];
+        const firstHere = st && !st.asks?.[a.id];
+        if (st) (st.asks ||= {})[a.id] = true;
+        if (a.reply) p.tell(`${a.reply}\n`);
+        if (firstHere) {
+          const pr = this.renjieChapterProgress(p, ch);
+          p.tell(`{HIC}【人界主線・${ch.chapter}】已詢問 ${a.npcName || npc.name}（${pr.doneCount}/${pr.total}）{NOR}\n`);
+          this.renjieCheckComplete(p, ch);
+        }
+        matched = true;
+      }
+    }
+    if (!matched && chapter) return false;
+    return matched;
+  },
+
   renjieLog(p) {
     const w = this.world;
     let o = '{HIY}【人界主線・六章】{NOR}\n';
@@ -640,6 +681,10 @@ export default {
         const hit = !!st.rooms?.[rid];
         const bonus = chapter.midGift?.room === rid ? `｜中途獎勵：${w.protos.get(chapter.midGift.item)?.name || '丹藥'}` : '';
         o += `      ${hit ? '{HIG}✔' : '○'} 前往「${w.room(rid)?.name || rid}」（${rid}）${bonus}{NOR}\n`;
+      }
+      for (const a of pr.asks) {
+        const hit = !!st.asks?.[a.id];
+        o += `      ${hit ? '{HIG}✔' : '○'} ${a.label || `詢問 ${a.npcName}`}（ask ${a.npcName || a.npc} about ${a.topic.split('|')[0]}）{NOR}\n`;
       }
       for (const kid of pr.kills) {
         const hit = Number(st.kills?.[kid]) >= 1;
@@ -1086,8 +1131,20 @@ export default {
     // 也不會被劇情的「任務」關鍵字吃掉。非本門弟子或一般玩家問劇情時，仍走原本的劇情流程。
     const sectTopic = npc.master && !npc.master.public && match(topic, '任務|quest|job|工作|覆命|完成');
     if (sectTopic && p.sectForFamily(npc.master.family)) return this.sectQuest(p, npc), true;
+    const rjHit = !!this.renjieRecordAsk(p, npc, topic);
+    const xsHit = !!w.d.xianstory?.onAsk?.(p, npc, topic);
+    const v138Hit = !!w.d.v138Quests?.onAsk?.(p, npc, topic);
+    const v153Hit = !!w.d.v153Quests?.onAsk?.(p, npc, topic);
     if (w.d.partner?.onAsk?.(p, npc, topic)) return true;
     if (w.d.story?.onAsk(p, npc, topic)) return true;
+    if (rjHit || xsHit || v138Hit || v153Hit) {
+      // v138/v153 只輸出進度提示；若 NPC 自身有對應對話且未由 rj/xs 印出專屬台詞，讓 NPC 說出答覆後回 true（避免 std.js 再印「這個我不太清楚」）。
+      if (!rjHit && !xsHit) {
+        const ans = npc.answer?.(topic);
+        if (ans) npc.say(ans);
+      }
+      return true;
+    }
     if (sectTopic) return this.sectQuest(p, npc), true;
     if (npc.has('bounty') && match(topic, '懸賞|bounty|賞金')) return this.bounty(p, npc), true;
     if (npc.has('bounty') && match(topic, '罰金|fine|自首')) return this.payFine(p, npc), true;

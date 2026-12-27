@@ -1220,9 +1220,10 @@ export default {
     if (t.isPlayer) {
       const absorbed = this.world.d.fanren?.wuziIntercept?.(t, dmg) || 0;
       if (absorbed > 0) {
+        const wzName = this.world.d.fanren?.wuziName?.(t) || '五子同心魔';
         dmg = Math.max(1, dmg - absorbed);
         this.world.d.view?.guard(t, 'wuzi', absorbed);
-        this.guard(t, '五子同心魔・替劫', absorbed, `{HIM}【五子同心魔・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a);
+        this.guard(t, `${wzName}・替劫`, absorbed, `{HIM}【${wzName}・替劫】{NOR}五子魔幡一展，實體替「${t.name}」承受了 ${absorbed} 點傷害！`, a);
       }
     // v116 曲魂：出戰時主動替主角承擔 30% 近戰傷害（扣曲魂實體 HP）。
     if (t.isPlayer) {
