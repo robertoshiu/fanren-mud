@@ -1,7 +1,7 @@
-# 凡人修仙傳 圖形版 3A 美術優化規格書（討論稿）
+# 凡人修仙傳 圖形版 3A 美術優化規格書
 
 - 日期：2026-12-27
-- 狀態：**討論稿，未實作**。第 14 節四項決定確認後才開工
+- 狀態：**方向已定案，未實作**。四項決定見第 14 節；開工須另行放行
 - 基準：文字版 `4ceb380`（v153，1372 房）；圖形版 `fanren-mud-graphic` `c1e50e4`
 - **適用範圍：只優化圖形版。** 文字版的玩法、畫面、檔案大小與存檔都不變；本文件放在文字版 repo，只因舊規格也在這裡
 - 取代範圍：第 12 節列出的舊決定；其餘仍以[圖形升級規格書](2026-12-23-fanren-mud-圖形升級規格書.md)為準（以下稱「舊規格」）
@@ -57,7 +57,7 @@
 | 你的需求 | 採用方式 | 調整與原因 |
 | --- | --- | --- |
 | Photoshop／Clip Studio 精修 | 保留為人工精修 | 開源替代：Krita；PhotoCraft 可讀寫 PSD，但仍是早期 alpha，只試用 |
-| Substance 3D | 可選 | 開源替代：Comfy Tatami（圖轉 PBR）＋ Material Maker ＋ Blender 烘焙 |
+| Substance 3D | 可選 | 開源替代：Comfy Tatami（圖轉 PBR）＋ MaterialCraft（程序材質）＋ TextureCraft（模型上色、烘焙）；後兩者有命令列，可自動化，但仍屬早期工具，Blender 為備援 |
 | ComfyUI 固定畫風 | **採用，為產線核心** | 以無介面方式在 Colab 執行 |
 | Spine／Live2D | **不採用** | Spine 執行期須有編輯器授權；改用 Blender 骨架輸出 glTF，由 Three.js 播放，不需另一套執行期 |
 | Effekseer | **採用，限重點特效** | 新版 EffekseerForWeb 支援 WebGL 與 WebGPU；特效須由人在編輯器裡製作，無法全自動 |
@@ -66,7 +66,13 @@
 | Draco／Meshopt／KTX2 | 採用 **Meshopt＋KTX2** | 不用 Draco：多一個 63 KB 解碼器，且只壓幾何。見第 9 節 |
 | 4K 貼圖背景串流 | **改為 2K 為主** | 母檔留 4K；全幅場景實際只需約 2560 px 寬，4K 只給標題與儀式 |
 | Three.js 或 Babylon.js | **Three.js** | WebGPU 不可用時自動改用 WebGL 2；檔案較小，可只取所需模組 |
+| ArtCraft | **可選，只用於構圖預演** | 見下 |
 | craft-anything | **不列入產線** | 見下 |
+
+**關於 ArtCraft**：開源（MIT／Apache 2.0）的桌面創作介面，可在 2D 或 3D 擺好構圖、人物姿勢與鏡頭再產圖。這很適合要角立繪與首領登場的構圖。但它列出的模型都由線上服務執行（FLUX 1.x、Seedream、Nano Banana、Hunyuan 3D 等），服務額度另計；說明文件中沒有找到接本機 ComfyUI 或 Colab 的方式。因此：
+
+- 用它擺構圖、輸出參考圖，再交給 Colab 上的開源模型繪製；不用它產出正式素材，否則 L4 用不上，也會多一筆費用與一套授權。
+- 同團隊的 MaterialCraft、TextureCraft 比 ArtCraft 本體更適合本案產線，已列入上表。
 
 **關於 craft-anything**：它是「研究既有網站或遊戲，再由程式代理重建」的工具，不是美術產生器。產圖與 3D 要另付 fal.ai 費用，本身是早期 alpha。它適合分析你有權檢視的作品；我們已有原始碼與 Playwright 截圖檢查，目前用不到。
 
@@ -249,6 +255,7 @@ WebGPU ─不支援→ WebGL 2 ─不支援或過慢→ 現有 Canvas 畫法 ─
 | 用途 | 選用 | 權重授權 | 權重 | 顯示記憶體 | GPU |
 | --- | --- | --- | --- | --- | --- |
 | 原畫、重繪、畫風 LoRA | FLUX.2 [klein] **4B** | Apache 2.0 | 23.7 GB | 推論約 8 GB | L4 |
+| 原畫候選（畫質優先） | FLUX.2 [klein] **9B** | 非商業，見下 | 52.9 GB | 待測，可能須量化 | L4 |
 | 原畫備選 | Z-Image | Apache 2.0 | 20.5 GB | 待測 | L4 |
 | 場景拆層 | Qwen-Image-Layered | Apache 2.0 | 57.7 GB | 待測，須量化或卸載 | L4 |
 | 人物拆層 | See-through | OpenRAIL++（程式為 Apache 2.0） | 14.8 GB | 12–16 GB，可降到約 10 GB | L4／T4 |
@@ -263,15 +270,20 @@ WebGPU ─不支援→ WebGL 2 ─不支援或過慢→ 現有 Canvas 畫法 ─
 | 模型 | 原因 |
 | --- | --- |
 | Hunyuan3D 2.1 | 授權排除歐盟、英國、南韓，連**產出物**也不得在當地展示；公開網頁無法遵守 |
-| FLUX.2 klein 9B、dev | 非商業授權 |
-| Depth Anything 3 Large、Giant | CC BY-NC |
-| Ubisoft CHORD | 僅限研究 |
+| Ubisoft CHORD | 僅限學術或研究；公開遊戲是否符合有疑義，且 Tatami 已能取代 |
+
+**非營利個人研究帶來的改變**
+
+- FLUX.2 klein 9B 可用：授權明文允許個人研究與興趣專案。條件是公開前須人工檢查產出，並標示為 AI 生成；下載前要在 Hugging Face 登入並同意條款。階段一與 4B 並排比較，**差距不明顯就用 4B**，保留日後改變用途的彈性。
+- Depth Anything 3 Large（CC BY-NC）可用；Base 不夠精細時才改用。
+- 遊戲的致謝頁列出所用模型，並標示「部分美術由 AI 生成」。
+- 非商業不等於已取得原作授權。網站是公開的，仍沿用 README 的同人聲明，且不臨摹既有造型。
 
 **限制**
 
 - OpenRAIL++ 可用於作品，但附帶用途限制條款，須隨素材記錄保留。
 - 權重普遍在 15–58 GB，下載時間就是閒置成本，所以必須「一次開機只跑一種大模型」。
-- TRELLIS.2 的後處理依賴 nvdiffrast 與 nvdiffrec，兩者只許研究或評估用途。只取它的幾何輸出，**貼圖改由 Blender 烘焙**；若無法完全避開這兩個套件，就不用於正式素材。
+- TRELLIS.2 的後處理依賴 nvdiffrast 與 nvdiffrec，兩者只許研究或評估用途。個人研究試作可用；正式素材只取它的幾何輸出，**貼圖改由 Blender 或 TextureCraft 烘焙**，不依賴這兩個套件。
 - TRELLIS.2 官方只在 A100、H100 驗證過；L4 標稱 24 GB，剛好在門檻上，可能失敗。退路是降低解析度，或在 Blender 以模組件手工組裝。
 - Qwen-Image-Layered 目前建議用 640 解析度，只用來取得各層遮罩，再套回高解析原圖。
 - Tatami 不輸出金屬度，青銅與鎏金須自行繪製金屬度圖。
@@ -293,7 +305,7 @@ WebGPU ─不支援→ WebGL 2 ─不支援或過慢→ 現有 Canvas 畫法 ─
 
 - 輪詢只發出申請，不佔用機器，所以等待期間不扣運算單元。
 - T4 不一定較省：第三方量測約為 L4 每小時 1.71–1.94 單元、T4 1.15–1.19 單元。L4 只要快 1.7 倍以上就比較便宜。階段零實測後，由「每張圖耗用單元」決定分工。
-- 能否同時開兩台取決於帳號方案；不能時改為輪流。
+- 你是 Pro 方案。能否同時開 L4 與 T4，以及能否穩定取得 L4，階段零實測；不能同時開就輪流。
 
 **CLI 的四個行為，會直接造成浪費或遺失成果**
 
@@ -331,7 +343,12 @@ WebGPU ─不支援→ WebGL 2 ─不支援或過慢→ 現有 Canvas 畫法 ─
 | 三：量產 | 200，每 50 單元回報一次 |
 | 四、五 | 60 |
 
-依上述第三方費率，100 單元約為 L4 51–58 小時。實際以你帳號的 `colab usage` 為準。
+依上述第三方費率，100 單元約為 L4 51–58 小時。Pro 每月約 100 單元（第三方資料），因此：
+
+- 階段零到二合計 50 單元，**一個月額度內可完成**。
+- 全部階段合計 310 單元，約需 3 個多月額度，或另外加購。量產前以切片實測值重估，再由你決定。
+
+實際以你帳號的 `colab usage` 為準。
 
 ### 8.4 連線方式
 
@@ -339,12 +356,14 @@ WebGPU ─不支援→ WebGL 2 ─不支援或過慢→ 現有 Canvas 畫法 ─
 
 | | 你的電腦（建議） | 目前的雲端工作階段 |
 | --- | --- | --- |
-| 登入 | 在自己的終端機貼授權碼，之後存在系統鑰匙圈 | 容器沒有系統鑰匙圈時，每個指令都要重新登入；授權碼還得經過對話 |
+| 登入 | 在自己的終端機貼授權碼，之後存在系統鑰匙圈 | 已實測：容器沒有系統鑰匙圈，每個指令都要重新登入；授權碼還得經過對話 |
 | 長時間工作 | 電腦開著即可 | 閒置後容器會回收 |
 | 網路 | 無限制 | 你已改為不限制網路，可連到 Colab |
 | 系統 | Linux、macOS；**Windows 須用 WSL2** | 可用 |
 
 登入時 CLI 會一次要求多項權限，包含整個 Google Cloud（`cloud-platform`）與雲端硬碟檔案。同意畫面可以只勾選 Colab 與基本資料；CLI 支援部分同意。**授權碼不要貼到對話中。**
+
+WSL2 若沒有鑰匙圈，CLI 會提示無法儲存登入。這時改用 `gcloud` 的應用程式預設憑證登入，並在每個指令加 `--auth adc`；代價是必須授予 `cloud-platform` 權限。
 
 ---
 
@@ -458,20 +477,23 @@ KTX2 省下的主要是**顯示記憶體**：2048² 貼圖含 mipmap 由約 21 M
 
 ---
 
-## 14. 待你決定
+## 14. 已定案（2026-12-27）
 
-| # | 問題 | 建議 | 其他選擇的代價 |
-| --- | --- | --- | --- |
-| 1 | 路線 | 2.5D 為主＋三個 3D 舞台 | 全 3D：需重訂規格，內容量大幅增加，只能先做一個小區域 |
-| 2 | 線上版可否改為多檔、使用函式庫 | 可以，離線單檔另外保留 | 堅持單檔：畫質只能在現有程式繪圖上小幅改善 |
-| 3 | Colab 在哪裡執行、方案為何 | 你的電腦（Windows 用 WSL2）；請告知方案與剩餘單元 | 雲端執行：授權碼要經過對話，且容器會回收，不適合長時間工作 |
-| 4 | 是否可能營利 | 假設不會 | 會：須先取得原作授權 |
+| # | 項目 | 決定 |
+| --- | --- | --- |
+| 1 | 路線 | 2.5D 為主，加御劍雲海、洞府、儀式與法寶三個真 3D 舞台 |
+| 2 | 線上版 | 可拆成多個檔案並使用函式庫；離線單檔另外保留 |
+| 3 | GPU | Colab Pro，使用 Colab CLI；L4 為主、T4 輪詢 |
+| 4 | 用途 | 不營利，個人研究 |
+
+執行位置採預設：在你自己的電腦執行 Colab CLI（見 8.4）。
 
 ---
 
 ## 15. 未驗證
 
-- 尚未登入 Colab：帳號方案、L4 權限、可否同時開兩台、實際費率都未知。
+- 尚未登入 Colab：L4 能否穩定取得、可否同時開兩台、Pro 每月單元數與實際費率都未確認。
+- ArtCraft、MaterialCraft、TextureCraft 只讀過說明文件，尚未試用。
 - 機器內自動釋放在 CLI 開啟的工作階段是否有效，須在階段零測試。
 - 各模型在 L4、T4 的速度與標為「待測」的記憶體用量。
 - 素材大小、數量與單元上限都是設計值，由切片校正。
@@ -484,4 +506,4 @@ KTX2 省下的主要是**顯示記憶體**：2048² 貼圖含 mipmap 由約 21 M
 - 費率（第三方）：<https://mccormickml.com/2024/04/23/colab-gpus-features-and-pricing/>
 - 模型：[FLUX.2](https://github.com/black-forest-labs/flux2)、[Z-Image](https://github.com/Tongyi-MAI/Z-Image)、[Qwen-Image-Layered](https://github.com/QwenLM/Qwen-Image-Layered)、[See-through](https://github.com/shitagaki-lab/see-through)、[BiRefNet](https://github.com/ZhengPeng7/BiRefNet)、[Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3)、[Marigold](https://github.com/prs-eth/Marigold)、[Comfy Tatami](https://docs.comfy.org/tutorials/3d/comfy-tatami)、[TRELLIS.2](https://github.com/microsoft/TRELLIS.2)、[Hunyuan3D 2.1](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1)、[CHORD](https://github.com/ubisoft/ubisoft-laforge-chord)、[nvdiffrast](https://github.com/NVlabs/nvdiffrast)
 - 執行期：[EffekseerForWeb](https://github.com/effekseer/EffekseerForWeb)、[Three.js WebGPURenderer](https://threejs.org/manual/en/webgpurenderer.html)、[Spine 執行期授權](https://github.com/EsotericSoftware/spine-runtimes)
-- [GitHub Pages 限制](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)、[craft-anything](https://github.com/storytold/craft-anything)
+- [GitHub Pages 限制](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)、[craft-anything](https://github.com/storytold/craft-anything)、[ArtCraft](https://github.com/storytold/artcraft)、[MaterialCraft](https://github.com/storytold/materialcraft)、[TextureCraft](https://github.com/storytold/texturecraft)
