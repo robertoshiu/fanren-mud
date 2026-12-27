@@ -162,7 +162,7 @@ export default {
     const d = up && l.isPlayer ? this.defs[skill] : null;
     for (const [key, pf] of Object.entries(d?.performs || {})) {
       if (pf.minLevel <= before || pf.minLevel > l.skills[skill]) continue;
-      const primary = d.cats[0];
+      const primary = d.performCat || d.cats[0];
       l.tell(`{HIY}★ 你的${d.name}練到 ${pf.minLevel} 級，領悟了絕招「${pf.name}」！戰鬥中輸入 perform ${primary}.${key} 施展（耗內力 ${pf.cost}）。{NOR}\n`);
     }
     return up;
@@ -305,7 +305,7 @@ export default {
         || (!!d.lingjieFamily && !!l.hasFamily?.(d.lingjieFamily))
         || (!!d.school && !!l.hasFamily?.(d.school));
       if (!known && !mine) continue;
-      const primary = d.cats[0];
+      const primary = d.performCat || d.cats[0];
       const lv = l.skills[sp] || 0;
       for (const [key, pf] of Object.entries(d.performs)) {
         let state = 'ok';
@@ -325,7 +325,7 @@ export default {
     for (const sp of new Set(ids)) {
       const d = this.defs[sp];
       if (!d?.performs) continue;
-      const cat = d.cats[0];
+      const cat = d.performCat || d.cats[0];
       if (!l.isPlayer && l.enabled[cat] !== sp) continue;
       for (const [key, pf] of Object.entries(d.performs)) out.push({ cat, skill: sp, key, ...pf });
     }

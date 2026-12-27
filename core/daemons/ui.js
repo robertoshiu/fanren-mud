@@ -204,7 +204,7 @@ export default {
           pct: Math.floor(((p.pts?.[k] || 0) / this.world.d.skills.need(lv)) * 100),
           cats: d.cats || [],
           enabledAs,
-          canPractice: d.type !== 'basic' && !!pc && enabledAs.includes(pc) && (p.skills[pc] || 0) > lv && lv < cap,
+          canPractice: d.type !== 'basic' && !!pc && enabledAs.length > 0 && (p.skills[pc] || 0) > lv && lv < cap,
         };
       })
       .sort((a, b) => (a.type === b.type ? b.level - a.level : a.type === 'basic' ? -1 : 1));

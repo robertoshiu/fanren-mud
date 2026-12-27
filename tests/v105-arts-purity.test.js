@@ -114,8 +114,11 @@ test('v105 純靈界執行期：師尊、NPC、84 位靈界模擬玩家皆不混
   for (const p of w.protos.values()) {
     if (p.kind === 'npc' && String(p.zone || '').startsWith('w-lingjie') && !String(p.id).endsWith('-master')) {
       npcCount++;
-      const arts = Object.keys(p.skills || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force'));
-      const teaches = Object.keys(p.master?.teaches || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force'));
+      // 各派補齊的身法／護體功夫另計，但只能是本派的。
+      const added = (k) => /-(shenfa|huti)$/.test(k) || (k === 'bahuang-zhenling-shou' && p.master?.family === 'lj-zhenling');
+      for (const k of Object.keys(p.master?.teaches || {}).filter(added)) assert.equal(S.def(k).family, p.master.family, `${p.id} 只教本派身法護體 (${k})`);
+      const arts = Object.keys(p.skills || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force') && !added(k));
+      const teaches = Object.keys(p.master?.teaches || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force') && !added(k));
       const expected = [...(LINGJIE_NPC_ARTS[p.id] || (p.master && LINGJIE_SECT_ARTS[p.master.family]) || [])].sort();
       assert.deepEqual([...new Set(arts)].sort(), expected, `${p.id} 的 arts 必須完全等於獨立武功表`);
       for (const art of arts) {
@@ -158,7 +161,8 @@ test('v105 純靈界執行期：師尊、NPC、84 位靈界模擬玩家皆不混
   assert.ok(simCount >= 84, `靈界模擬玩家 ≥ 84（實際 ${simCount}）`);
   assert.ok(masterCount >= 22, `至少有 22 位師尊；實得 ${masterCount}`);
   // 白澤／羅睺改用真靈血脈、白澤天機印與羅睺吞魔訣；涅槃／寶花／元魘各自專屬。
-  const artsOf = (id) => Object.keys(w.protos.get(id).skills || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force')).map((k) => S.def(k).name).sort();
+  // 白名單比對不含各派補齊的身法／護體功夫（上面已驗歸屬）。
+  const artsOf = (id) => Object.keys(w.protos.get(id).skills || {}).filter((k) => S.def(k)?.type === 'special' && !k.endsWith('-force') && !/-(shenfa|huti)$/.test(k)).map((k) => S.def(k).name).sort();
   assert.ok(artsOf('w-lingjie-wilds/baize').includes('白澤天機印'));
   assert.ok(artsOf('w-lingjie-wilds/baize').includes('真靈血脈秘術'));
   assert.ok(artsOf('w-lingjie-wilds/baize').includes('羅睺吞魔訣'));

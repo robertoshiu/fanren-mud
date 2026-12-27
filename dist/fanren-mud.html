@@ -2555,6 +2555,8 @@ __defs["core/fanren-index.js"] = function (__exports, __require) {
 // 與共用核心 core/index.js 徹底分離：不載入舊 LEGACY 靈界／人界 zone，也不註冊舊識、舊靈械 傀儡、
 // 會盟、陰陽師靈寵、舊武道、舊卷履歷、試煉塔、鏢局、打工轉職、附魔、陣法、開鎖等舊世界模組。
 // 只註冊靈界修仙真正需要的引擎、daemon 與指令。
+const { installDodgeParryArts } = __require("core/content/dodge-parry-arts.js");
+const { FAMILIES } = __require("core/realms.js");
 const { migrateLeakedNames } = __require("core/save-migrate.js");
 const { World, syncAllMasterBasicSkills } = __require("core/world.js");
 const { Session } = __require("core/session.js");
@@ -2714,6 +2716,7 @@ function createWorld(opts = {}) {
   applySanjieLevels(w);
   w.d.flame.installWuziRelics(); // 要在掉落同步之前
   w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w);
+  installDodgeParryArts(w, (id) => FAMILIES[id]?.name || id); // 要在師父基本功同步之前
   syncAllMasterBasicSkills(w);
   normalizeNpcDialogue(w);
   applySanjieProse(w); applyNpcProse(w);
@@ -2741,1988 +2744,223 @@ Object.defineProperty(__exports, "restoreState", { enumerable: true, get: () => 
 Object.defineProperty(__exports, "World", { enumerable: true, get: () => World });
 Object.defineProperty(__exports, "Session", { enumerable: true, get: () => Session });
 };
-__defs["core/save-migrate.js"] = function (__exports, __require) {
-// 舊版單檔（v155 以前）打包時用全域字串取代清舊詞，連識別字與功法／物品 id 一起改掉並寫進了存檔。
-// 打包器現在只改中文顯示字串；載入存檔時把外流的名稱改回原名，兩種版本的存檔才會一致（A-02）。
-
-// 當時的取代規則（順序一致）。
-const OLD_RULES = [
-  [/fatima/gi, 'legacyCompanion'], [/mecha(?![a-z])/gi, 'legacyArmor'], [/mech(?![a-z])/gi, 'legacyArmor'],
-  [/shikigami/gi, 'legacySpirit'], [/wuxia/gi, 'legacyMartial'], [/weilu/gi, 'legacyResume'], [/comet/gi, 'legacyTide'],
-  [/\bnations?\b/gi, 'legacyClan'], [/mh/gi, '舊靈械'],
-  [/wuxing-wanfa/g, 'legacyFiveArt'], [/yuling-qushou/g, 'legacyBeastArt'], [/lingchong-peiyu/g, 'legacyBugArt'],
-  [/xueling-dafa/g, 'legacyBloodArt'], [/yinlv-shenshi/g, 'legacySoundArt'], [/moyan-zhenhuo/g, 'legacyFlameArt'],
-  [/huayi-shengong/g, 'legacyWillArt'], [/liuji-zhenmo/g, 'legacySixArt'], [/baimai-lianbao(?!-jue)/g, 'legacyVesselArt'],
-  [/hongfen-kulou/g, 'legacyBoneArt'], [/wanjian-guiyi/g, 'legacySwordArt'], [/sunv-lunhui(?!-jue)/g, 'legacyMoonArt'],
-];
-const oldName = (name) => OLD_RULES.reduce((s, [from, to]) => s.replace(from, to), name);
-
-// 原始碼裡會被上述規則改到的名稱（撞名時前面的優先）。
-const NAMES = [
-  'fatima', 'nation', 'mecha', 'mh', 'mhOwned', 'mhLoan', 'mhTune', 'shikigami', 'shikigamiActive',
-  'shikigamiCooldown', 'shikigamiStarter', '舊識', '舊靈械', 'MORTAL_WUXIA_ZONES', 'baimai-lianbao', 'comet',
-  'comet-crystal', 'cometEveryMin', 'cometId', 'cometLastMin', 'cometTick', 'destroyMech', 'farmhouse',
-  'fatima-workshop', 'fatimaHowTo', 'hasFatima', 'hasMech', 'hongfen-kulou', 'huayi-shengong', 'isFatima',
-  'lingchong-peiyu', 'liuji-zhenmo', 'liuji-zhenmo-gong', 'mat-wuxiang-daoyin', 'mech', 'mhAllowed', 'mhDone',
-  'mhDoneN', 'mhEvents', 'mhEventsDone', 'mhHowTo', 'mhHp', 'mhLines', 'mhNext', 'mhNextDesc', 'mhSale',
-  'mhText', 'mhTitle', 'mhTotal', 'mhWorld', 'mhbuy', 'mhdealer', 'mhkill', 'mhschool', 'mhschool-boots-a',
-  'mhschool-boots-b', 'mhschool-charm', 'mhschool-gloves-a', 'mhschool-gloves-b', 'mortal_wuxia',
-  'moyan-zhenhuo', 'nations', 'needsMH', 'nextMh', 'nmortal_wuxia', 'nomh', 'onFatima', 'realmHere',
-  'rj-baimai-lianbao-canpian', 'rj-hongfen-kulou-jue', 'rj-liuji-zhenmo-gong', 'rj-moyan-zhenhuo-jue',
-  'rj-sunv-lunhui-gong', 'rj-xueling-dafa', 'roomHas', 'roomHasMaster', 'shikigamiOwned', 'startComet',
-  'sunv-lunhui', 'sunv-lunhui-gong', 'sunv-lunhui-gong-yujian', 'wanjian-guiyi', 'weilu', 'wuxiao-daoyi',
-  'wuxing-wanfa', 'xiaowuxiang', 'xiaowuxiang-gong', 'xiaowuxiang-manual', 'xj-mhroyal-dun',
-  'xj-mhroyal-jing', 'xj-mhroyal-quan', 'xueling-dafa', 'yinlv-shenshi', 'yuling-qushou',
-];
-const BACK = new Map();
-for (const n of NAMES) if (!BACK.has(oldName(n))) BACK.set(oldName(n), n);
-
-const TOKEN = /(?:[A-Za-z0-9_$-]|舊靈械)+/g;
-const MARK = /legacy[A-Z]|舊靈械/;
-const fixText = (s) => (MARK.test(s) ? s.replace(TOKEN, (t) => BACK.get(t) || t) : s);
-
-// 回傳改回原名的副本；沒有任何外流名稱時原樣回傳。
-function migrateLeakedNames(value) {
-  if (typeof value === 'string') return fixText(value);
-  if (Array.isArray(value)) {
-    const out = value.map(migrateLeakedNames);
-    return out.some((v, i) => v !== value[i]) ? out : value;
-  }
-  if (!value || typeof value !== 'object') return value;
-  let changed = false;
-  const out = {};
-  for (const [k, v] of Object.entries(value)) {
-    const key = fixText(k);
-    const next = migrateLeakedNames(v);
-    if (key !== k || next !== v) changed = true;
-    out[key] = next;
-  }
-  return changed ? out : value;
-}
-
-Object.defineProperty(__exports, "oldName", { enumerable: true, get: () => oldName });
-Object.defineProperty(__exports, "migrateLeakedNames", { enumerable: true, get: () => migrateLeakedNames });
-};
-__defs["core/world.js"] = function (__exports, __require) {
-// 世界：原型註冊、實例化、排程（pulse 250ms、heart_beat 2 秒、每分鐘、zone reset）、call_out。
-
-const { swallow } = __require("core/optional.js");
-const { Room, Item, Npc, Living, Player } = __require("core/entity.js");
-const { makeRng } = __require("core/rng.js");
-const { FAMILIES } = __require("core/realms.js");
-const { FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP } = __require("core/fanren-realms.js");
-const { LINGJIE_SIM_PLAYER_COUNT } = __require("core/content/lingjie-sects.js");
-
-const PULSE_MS = 250;
-const PULSES_PER_HB = 8; // 2 秒
-const { SANJIE_SIM_PLAYER_COUNT } = __require("core/content/sanjie-sim.js");
-const PULSES_PER_MIN = 240;
-// v94：全服模擬玩家固定 222 位；啟動與 validate 都據此驗收。
-const EXPECTED_SIM_PLAYERS = 222;
-
-// 同一人物被寫在多處時，留在劇情指定的所在（其餘留在任務導航指向的第一處）。
-const SINGULAR_HOMES = Object.freeze({
-  'w-lingjie-wilds/yinyue': 'w-lingjie-wilds/bahuang-tianlang-steppe', // 道侶劇情的天狼月原
-  'w-lingjie-fengyuan-clans/jinyue': 'w-lingjie-feiling/jinyue-pavilion', // 驚蟄引導指的金悅閣
+__defs["core/content/dodge-parry-arts.js"] = function (__exports, __require) {
+// 輕功與招架的進階功夫歸納。
+// 1) 本質是護體／身法、卻歸在術法或拳腳的功夫，改列招架／輕功為主類別（原類別保留為第二類別，已學會的人用法不變）。
+// 2) 每個師門都要有一門進階輕功與一門進階招架；缺的在此補上，由本派師父傳授。
+const RECLASSIFY = Object.freeze({
+  'hualing-tianmu': 'parry', // 化靈天幕
+  'jingyuan-dun': 'parry', // 晶源盾
+  'bahuang-zhenling-shou': 'parry', // 八荒真靈守印
+  'rj-jingbing-dun': 'parry', // 晶冰盾
+  'rj-chongjia-shu': 'parry', // 蟲甲術
+  'rj-xueluo-zhao': 'parry', // 血羅罩
+  'jingang-bumie-ti': 'parry', // 金剛不滅體
+  'rj-xiangjia-gong': 'parry', // 象甲功
+  'xuancheng-xuesha-dun': 'parry', // 玄城血煞盾
+  'tianhu-huanyue-wu': 'dodge', // 天狐幻月舞
 });
 
-class World {
-  constructor({ storage, seed, config = {}, logger, pureLingjie = false } = {}) {
-    this.storage = storage;
-    this.config = { startRoom: 'village/clinic', autosaveMin: 5, cometEveryMin: 120, cometLastMin: 15, ...config };
-    if (pureLingjie) {
-      delete this.config.cometEveryMin;
-      delete this.config.cometLastMin;
-      if (this.config.lingchaoEveryMin == null) this.config.lingchaoEveryMin = 60;
-      if (this.config.lingchaoLastMin == null) this.config.lingchaoLastMin = 10;
-    }
-    this.rng = makeRng(seed);
-    this.log = logger || ((...a) => console.log('[world]', ...a));
-    this.protos = new Map();
-    this.zones = new Map();
-    this.rooms = new Map();
-    this.pocketRooms = new Map();
-    this.caveRooms = new Map(); // 動態掛接的洞府房間（玩家定點洞府、原著人物洞府）
-    this.roomAliases = new Map();
-    this.livings = new Set();
-    this.players = new Map();
-    this.d = {};
-    this.cmds = new Map();
-    this.cmdList = [];
-    this.content = {};
-    this.state = pureLingjie
-      ? { claims: {}, top: {}, epoch: Date.now(), lingchao: null }
-      : { nations: {}, claims: {}, top: {}, kensei: null, epoch: Date.now(), comet: null, nextNation: 1 };
-    this.pulses = 0;
-    this.timers = [];
-    this.interval = null;
-  }
+// 既有但沒有師父在教的功夫，交給本派傳授。
+const ADOPT = Object.freeze({ 'lj-zhenling': ['bahuang-zhenling-shou'] });
 
-  // ---------- 載入 ----------
-  registerDaemon(name, daemon) {
-    this.d[name] = daemon;
-    if (daemon.init) daemon.init(this);
-  }
+// 師門 ｜ 身法名/絕招 ｜ 護體名/絕招。「-」表示該派已有，不另加。
+const TABLE = `
+lj-tianyuan-outer|-|外門玄甲功/玄甲凝身
+lj-dayan|分神幻身步/一念分形|衍神守心訣/神念結壁
+lj-tianmo|天魔影遁身/魔影分身|天魔護體煞罡/煞罡覆體
+lj-taiyi|太一雲蹤步/雲蹤無定|太一混元罩/混元一氣
+lj-xiaoji|踏雪無痕訣/雪落無聲|玄冰凝甲功/冰甲護身
+lj-qingmingwei|青冥巡天步/巡天掠影|青冥玄甲陣/衛戍如山
+lj-baizao|千機遊絲步/遊絲牽引|百造機關甲/傀儡合扣
+lj-shengdao|聖島凌波步/凌波渡海|長老護道罡/罡幕四合
+lj-tianling|靈禽展翼步/振翅而起|妖靈化甲訣/鱗羽成甲
+lj-wanyaogu|百獸奔行訣/豹躍鷹旋|萬妖鱗甲功/鱗甲倒豎
+lj-wuguang|五光掠影步/五色流光|孔雀屏光訣/開屏蔽日
+lj-juyuan|靈猿攀空步/猿臂掛雲|-
+lj-tianpeng|-|鵬羽護身訣/翎羽合抱
+lj-tianlei|雷閃遊身步/電光一閃|紫霄雷甲功/雷甲轟鳴
+lj-xuegumen|-|血骨玄甲功/骨甲叢生
+lj-tianyun|晶影折光步/折光換位|-
+lj-linghuang|靈皇御風步/御風而行|-
+lj-hualingge|-|化靈五行盾/五行輪護
+lj-zhenling|真靈踏嶽步/踏嶽越谷|-
+lj-shenshi|神遊物外步/心到身到|識海玄壁訣/神識成壁
+lj-niepan|涅槃火羽身/浴火掠空|梵聖金身訣/金身不動
+lj-qingyuan|-|青元劍盾訣/劍盾輪轉
+rj-qixuan|-|-
+rj-huangfeng|黃楓飄葉步/落葉隨風|黃楓土甲術/厚土為甲
+rj-yanyue|掩月凌虛步/月影凌虛|素月清輝罩/清輝如水
+rj-lingshou|靈獸逐電步/逐電追風|御獸玄甲訣/靈獸護主
+rj-fujia|血影穿林步/穿林無聲|元武血盾訣/血盾翻湧
+rj-luoyun|-|雲幕護身訣/層雲疊嶂
+rj-gujian|一葦劍步/人隨劍走|古劍守拙式/守拙藏鋒
+rj-baishou|百巧挪身訣/機變百出|百巧鎖甲術/連環鎖扣
+rj-huayi|毒霧迷蹤步/霧裡藏身|化意玄毒甲/觸之即蝕
+rj-hehuan|銷魂蓮步/步步生蓮|顛鳳柔勁訣/以柔卸剛
+rj-guiling|幽冥鬼步/鬼影幢幢|百鬼護身幡/群鬼環衛
+rj-moyan|焰影遊身步/焰影重重|真火護體訣/焰牆騰起
+rj-yuling|靈蟲翼步/振翅低掠|-
+rj-taizhen|太真登雲步/步步登雲|純陽金光罩/金光護頂
+rj-tiandao|浩然逍遙步/逍遙自在|萬法守正印/守正辟邪
+rj-mulan|草原踏風步/踏草無痕|-
+rj-tianxing|星移斗轉步/星移影換|周天星甲訣/星輝成甲
+rj-nixing|逆星幻身步/逆行換影|六道魔甲功/魔甲纏身
+rj-miaoyin|霓裳飛天步/霓裳迴舞|音障護身曲/音波成屏
+rj-jiyin|陰風飄魂步/隨風飄蕩|玄骨白甲功/白骨成環
+rj-liefeng|-|風刃護身訣/風牆迴旋
+rj-taiyi-mortal|太一清風步/清風拂面|太清玄光盾/玄光流轉
+rj-yinluo|陰羅鬼影步/一步一影|-
+rj-dayan|千絲傀儡步/牽絲換身|傀甲代身術/傀儡代受
+rj-dajin-tianmo|天魔解影步/化影無形|大天魔鎧/魔鎧森然
+rj-xiaoji|冰蓮踏雪步/足下生蓮|寒晶護心鏡/寒晶照影
+xian-jiuyuan|九元縮地步/一步九元|玄天寶光罩/寶光垂落
+xian-zhulong|燭龍游天步/游龍回首|重水玄甲訣/重水如山
+xian-shengkui|牽絲傀行步/傀隨心動|聖傀金身甲/金身硬撼
+xian-cangliu|流泉無定步/隨波流轉|玄冰壁立訣/壁立千尋
+xian-fuling|伏凌踏月步/踏月而行|伏凌鎮嶽甲/嶽鎮淵停
+xian-jinyuan|分光化影步/分光掠影|金罡仙甲訣/金罡護體
+xian-xiaoyao|逍遙御雲步/御雲乘風|紫電流幕訣/電幕垂空
+xian-dahuang|萬象奔雷步/蠻象踏地|真靈皮甲功/百靈護身
+xian-tianhu|-|九尾纏護訣/九尾合圍
+xian-zhenyan|一彈指步/彈指千里|時間守恆印/瞬息凝停
+xian-wuchang|-|無常面障訣/虛實難辨
+xian-lengyan|星斗流轉身/斗轉星行|冷焰玄晶鎧/玄晶覆身
+xian-shijia|銀罡瞬空步/空裂身移|銀罡空盾訣/空盾折鋒
+xian-xuancheng|積鱗浮空步/踏空浮游|-
+xian-hui|灰影虛行步/虛影穿行|虛合灰罡甲/灰罡吞勁
+xian-lunhui|六道迷蹤步/輪迴無跡|輪迴護身輪/法輪常轉
+xian-tianting|天闕凌霄步/凌霄直上|天庭律令盾/律令如山
+rj-qingxu|-|清虛太極圈/圓轉卸力
+rj-jujian|-|重劍橫岳式/橫劍如嶽
+rj-tianque|-|天闕鐵壁功/銅牆鐵壁
+rj-huadao|-|化刀流水幕/流水卸刃
+rj-yanjia|-|燕家玄龜甲/龜甲靈紋
+rj-tiansha|-|天煞血罡罩/血罡翻騰
+rj-tuwu|-|聖獸皮盾訣/聖獸庇佑
+rj-yejia-mortal|-|天罡北斗障/北斗拱衛
+lj-qinglong|-|青龍盤身甲/青鱗層疊
+lj-longjia|-|龍鱗護體訣/真龍逆鱗
+lj-yejia-lj|-|千機玄光幕/千機變化
+lj-tianying|-|鷹翎鐵衣功/鐵翎如刃
+lj-diyuan-demon|-|地煞岩甲功/岩甲厚重
+lj-jiaochi|-|蠻紋戰甲訣/蠻紋生光
+lj-haiwang|-|玄龜重水盾/重水凝盾
+lj-yecha|-|夜叉骨甲功/骨刺環生
+lj-muzu|-|古木蒼皮功/蒼皮皸裂
+lj-yingzu|-|影幕藏身訣/影幕低垂
+lj-xiuluozhu|-|天蛛絲甲術/絲甲千重
+lj-jumo|-|巨魔鐵軀功/鐵軀撼地
+lj-chirong|-|熔岩護身殼/熔殼迸火
+lj-fuyou|-|萬蟲凝甲術/蟲雲聚散
+lj-liuji-hall|-|六極魔光障/六極輪守
+lj-xueguang-minggu|-|瞑骨血盾術/白骨擎盾
+xian-beihan-palace|-|北寒玄冰鎧/冰鎧凝霜
+xian-heishan-palace|-|黑山玄嶽甲/玄嶽加身
+xian-qinghu|-|青狐幻障訣/幻障迷離
+xian-baizao-xj|-|天傀玄鐵甲/玄鐵無縫
+xian-taisui-palace|-|太歲時輪盾/時輪倒轉
+xian-manhuang-royal|-|真靈王鎧訣/王鎧加身
+xian-tiangui|-|天鬼陰盾法/陰盾吞勁
+xian-linghuan-sect|-|太清靈寰罩/靈寰迴護
+xian-mozhu-domain|-|魔主威嚴鎧/威壓如甲
+xian-jiuyou-domain|-|九幽冥甲功/冥甲森寒
+xian-xiuluo-city|-|修羅戰鎧訣/戰鎧浴血
+xian-tianting-prison|-|仙獄鎖甲律/鎖甲如獄
+xian-suiyue-tower|-|浮屠金身塔/塔影護身
+xian-wusheng-sword|-|無生寂滅盾/寂滅一點
+xian-minghan-alliance|-|冰符玄甲陣/符甲連環
+xian-heiyou-market|-|黑鼬軟甲功/軟甲卸勁
+xian-sanxian-league|-|混元一氣罩/一氣混元
+xian-beiming-sea|-|鯤鱗海甲訣/鯤鱗翻浪
+xian-guhuojin-guard|-|時光凝滯幕/光陰不前
+xian-kongjian-daozu|-|界壁虛空盾/界壁橫亙
+xian-lunhui-branch|-|六道轉生輪/生死輪轉
+xian-manhuang-altar|-|血祀圖騰甲/圖騰顯聖
+`;
 
-  registerCommands(list) {
-    for (const c of list) {
-      this.cmdList.push(c);
-      for (const n of [c.name, ...(c.aliases || [])]) this.cmds.set(n, c);
-    }
-  }
-
-  resolveId(zoneId, ref) {
-    return String(ref).includes('/') ? ref : `${zoneId}/${ref}`;
-  }
-
-  load(content) {
-    this.content = content;
-    for (const z of content.zones) this.mountZone(z, { reset: false });
-    // 詩號補充檔（content/poems.js）覆蓋區域檔裡的 poem
-    for (const [id, lines] of Object.entries(content.poems || {})) {
-      const p = this.protos.get(id);
-      if (!p || p.kind !== 'npc') this.log(`警告：詩號補充檔裡的 ${id} 不是存在的 NPC`);
-      else p.poem = Array.isArray(lines) && lines.filter(Boolean).length ? lines.filter(Boolean) : null;
-    }
-    for (const zone of this.zones.values()) this.resetZone(zone);
-    // 模擬玩家：開服就在各世界的練功路線上生成（見 daemons/sim.js）
-    if (this.zones.has('sim')) this.safe(() => this.d.sim?.spawnAll());
-    syncAllMasterBasicSkills(this);
-  }
-
-  // 把單一 zone 資料掛進執行中的世界（load 與靈界續作延遲載入共用）。
-  // 已存在同 id 時直接略過，保持冪等；不重載其他 zone。
-  mountZone(z, opts = {}) {
-    if (!z?.id || this.zones.has(z.id)) return false;
-    this.zones.set(z.id, {
-      id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [],
-      world: z.world || null, aura: z.aura || null, story: z.story || null,
-      stories: [z.story, ...(z.stories || [])].filter(Boolean), region: z.region || null, block: z.block || null,
-    });
-    for (const [lid, p] of Object.entries(z.npcs || {})) {
-      const npc = { ...p, id: `${z.id}/${lid}`, kind: 'npc', zone: z.id };
-      // 師傅與 50 級以上高階對手不吃 nokill：載入時拿掉 nokill，可挑戰、可擊殺、陣亡公告。
-      // 50 級以下的一般 NPC（村民、掌櫃、說書人）仍保留 nokill。
-      if (Array.isArray(npc.flags) && npc.flags.includes('nokill') && ((npc.level || 0) > 50 || npc.master)) {
-        npc.flags = npc.flags.filter((f) => f !== 'nokill');
-      }
-      this.protos.set(`${z.id}/${lid}`, npc);
-    }
-    for (const [lid, p] of Object.entries(z.items || {})) {
-      if (z.npcs?.[lid]) this.log(`警告：${z.id}/${lid} 同時是 NPC 與物品，物品版本被忽略`);
-      else this.protos.set(`${z.id}/${lid}`, { ...p, id: `${z.id}/${lid}`, kind: 'item', zone: z.id });
-    }
-    const zone = this.zones.get(z.id);
-    for (const [lid, p] of Object.entries(z.rooms || {})) {
-      const id = `${z.id}/${lid}`;
-      const exits = {};
-      for (const [dir, to] of Object.entries(p.exits || {})) exits[dir] = this.resolveId(z.id, to);
-      const spawns = (p.spawns || []).map((s) => ({
-        kind: s.npc ? 'npc' : 'item',
-        id: this.resolveId(z.id, s.npc || s.item),
-        max: s.max || 1,
-      }));
-      const proto = { ...p, id, zone: z.id, exits, spawns, kind: 'room' };
-      const room = new Room(this, proto);
-      this.rooms.set(id, room);
-      zone.rooms.push(room);
-    }
-    if (opts.reset !== false) this.resetZone(zone);
-    return true;
-  }
-
-  // 暫時換一組亂數執行 fn（模擬玩家的戰鬥用自己的亂數，不影響世界亂數）
-  withRng(rng, fn) {
-    const old = this.rng;
-    this.rng = rng;
-    try {
-      return fn();
-    } finally {
-      this.rng = old;
-    }
-  }
-
-  // 檢查所有參照：給測試與啟動時用
-  validate() {
-    const problems = [];
-    const pure = this.pureLingjie === true;
-    for (const room of this.rooms.values()) {
-      for (const [dir, to] of Object.entries(room.exits)) if (!this.rooms.has(to) && !this.caveRooms.has(to)) problems.push(`${room.id} 出口 ${dir} → ${to} 不存在`);
-      for (const s of room.spawns) if (!this.protos.has(s.id)) problems.push(`${room.id} spawn ${s.id} 不存在`);
-    }
-    const skills = this.content.skills || {};
-    // 全域招式名不得重複（跨全部武功檔；含新增／補遺／修仙武功）。舊存檔只存技能 id，重載即套用最新招式名。
-    const performOwners = new Map();
-    for (const [artId, def] of Object.entries(skills)) {
-      for (const [key, pf] of Object.entries(def?.performs || {})) {
-        const name = String(pf?.name || '').trim();
-        if (!name) continue;
-        const owner = `${artId}.${key}`;
-        if (performOwners.has(name)) problems.push(`招式名稱重複「${name}」：${performOwners.get(name)} 與 ${owner}`);
-        else performOwners.set(name, owner);
-      }
-    }
-    for (const [id, f] of Object.entries(FAMILIES)) {
-      if (pure && !String(id).startsWith('lj-')) continue;
-      // 靈界家族在首次 install 時惰性註冊到共享 FAMILIES；未載入靈界的世界不應因它們的 home 不在而報錯。
-      if (!this.lingjieInstalled && String(id).startsWith('lj-')) continue;
-      if (f.v139 && !this.protos.has(f.master)) continue;
-      if (!this.rooms.has(f.home)) problems.push(`門派 ${id} 的 home ${f.home} 不存在`);
-      if (f.force && !skills[f.force]) problems.push(`門派 ${id} 的內功 ${f.force} 不存在`);
-      if ((f.ranks || []).length !== 6) problems.push(`門派 ${id} 的稱號要有 6 個`);
-      if (!f.world) problems.push(`門派 ${id} 沒有 world`);
-    }
-    for (const p of this.protos.values()) {
-      if (p.kind === 'npc') {
-        for (const ref of [p.weapon, ...(p.wear || []), ...(p.carry || []), ...(p.drops || []).map((d) => d.item)]) {
-          if (ref && !this.protos.has(this.resolveId(p.zone, ref))) problems.push(`${p.id} 參照物品 ${ref} 不存在`);
-        }
-        for (const s of Object.keys(p.skills || {})) if (!skills[s]) problems.push(`${p.id} 技能 ${s} 不存在`);
-        for (const s of Object.keys(p.master?.teaches || {})) if (!skills[s]) problems.push(`${p.id} 教授 ${s} 不存在`);
-        if (p.master && !p.master.public && !FAMILIES[p.master.family]) problems.push(`${p.id} 拜師門派 ${p.master.family} 不存在`);
-        for (const ref of p.shop?.sells || []) if (!this.protos.has(this.resolveId(p.zone, ref))) problems.push(`${p.id} 販售 ${ref} 不存在`);
-      }
-      if (p.kind === 'item' && p.weapon && !skills[p.weapon.skill]) problems.push(`${p.id} 武器技能 ${p.weapon.skill} 不存在`);
-    }
-    // v94：所有具等級的 proto（NPC／模擬玩家）必須是有限數字。
-    // 舊世界／人界 NPC 上限 1110；靈界續作 zone 的 NPC 開放到 L2026；仙界 zone／_xianjie 開放到 L4599。
-    for (const p of this.protos.values()) {
-      if (p.kind !== 'npc' && p.level === undefined) continue;
-      const xian = p._xianjie || (typeof p.zone === 'string' && p.zone.startsWith('w-xianjie'));
-      const cap = xian ? IMMORTAL_LEVEL_CAP : p._lingjie || (typeof p.zone === 'string' && p.zone.startsWith('w-lingjie')) ? LINGJIE_LEVEL_CAP : FANREN_LEVEL_CAP;
-      if (!Number.isFinite(p.level)) problems.push(`${p.id} 等級不是有限數字：${p.level}`);
-      else if (p.level > cap) problems.push(`${p.id} 等級 ${p.level} 超過上限 ${cap}`);
-    }
-    // v94：222 位模擬玩家啟動防重名（不改世界狀態；只讀目前存活且在場的模擬玩家）。
-    const sims = this.d.sim?.all?.() || [];
-    // v126/v127：三界（靈界 12＋人界 11＋仙界 16）模式改以 64 門派 234 位模擬玩家為準。
-    const sanjieSims = !!this.d.sim?.sanjieActive?.();
-    const expectedSims = sanjieSims ? SANJIE_SIM_PLAYER_COUNT : (pure ? LINGJIE_SIM_PLAYER_COUNT : this.lingjieInstalled ? EXPECTED_SIM_PLAYERS + LINGJIE_SIM_PLAYER_COUNT : EXPECTED_SIM_PLAYERS);
-    if (sims.length !== expectedSims) {
-      problems.push(`模擬玩家應有 ${expectedSims} 位，實際 ${sims.length} 位`);
-    }
-    const simNames = new Set(sims.map((s) => s.name));
-    if (simNames.size !== expectedSims) {
-      problems.push(`模擬玩家應有 ${expectedSims} 個唯一名稱，實際 ${simNames.size} 個`);
-    }
-    const npcNames = [...new Set([...this.protos.values()]
-      .filter((p) => p.kind === 'npc' && !p.sim && p.zone !== 'sim')
-      .map((p) => p.name)
-      .filter((n) => typeof n === 'string' && n.length > 0))];
-    const seenCollision = new Set();
-    for (const sim of sims) {
-      const m = sim.name;
-      if (typeof m !== 'string' || !m) continue;
-      for (const n of npcNames) {
-        const hit = m === n || (m !== n && (m.includes(n) || n.includes(m)));
-        if (!hit) continue;
-        const key = `${m}\u0000${n}`;
-        if (seenCollision.has(key)) continue;
-        seenCollision.add(key);
-        problems.push(`模擬玩家「${m}」與 NPC「${n}」名稱重複或互含`);
-      }
-    }
-    for (const s of sims) {
-      const simRealm = s.sim?.realm || (s.sim?.xianjie ? 'xianjie' : (s.sim?.renjie ? 'renjie' : null));
-      const simCap = simRealm === 'xianjie' ? IMMORTAL_LEVEL_CAP : (s.sim?.lingjie || (typeof s.sim?.sect === 'string' && s.sim.sect.startsWith('lj-'))) ? LINGJIE_LEVEL_CAP : FANREN_LEVEL_CAP;
-      if (!Number.isFinite(s.level)) problems.push(`模擬玩家 ${s.name || s.protoId || '?'} 等級不是有限數字`);
-      else if (s.level > simCap) problems.push(`模擬玩家 ${s.name || s.protoId || '?'} 等級 ${s.level} 超過上限 ${simCap}`);
-    }
-    return problems;
-  }
-
-  // 純靈界單機版：只保留基本功夫與靈界 12 派／導師／NPC／秘笈實際引用的武功定義。
-  prunePureLingjie() {
-    if (!this.pureLingjie) return 0;
-    const skills = this.content.skills || {};
-    const keep = new Set();
-    for (const [id, d] of Object.entries(skills)) {
-      if (d?.type === 'basic' || id === 'pilot') keep.add(id);
-      // v2.5：元磁神光等 Lingjie 機緣／特殊藝術不掛任何常規門派或 NPC，仍須保留在技能表供機緣參悟。
-      if (d?.lingjieArt || d?.lingjieOpportunity) keep.add(id);
-      // 七門本脈繼承藝術：即使測試／共享模組先載入人界版技能物件，純靈界必須以靈界 own family 呈現，
-      // 不共享同一物件（不污染人界 skill.family）。
-      if (d?.lingjieInherited) {
-        const owner = d.lingjieOwner || d.family;
-        if (owner) skills[id] = { ...d, family: owner, owner, lingjieOwner: owner, lingjieInherited: true };
-        keep.add(id);
-      }
-      if (String(id).startsWith('lj-')) keep.add(id);
-    }
-    for (const p of this.protos.values()) {
-      if (p.kind === 'npc') {
-        for (const id of Object.keys(p.skills || {})) keep.add(id);
-        for (const id of Object.keys(p.master?.teaches || {})) keep.add(id);
-        for (const id of Object.values(p.enable || {})) if (typeof id === 'string') keep.add(id);
-      }
-      if (p.kind === 'item' && p.book?.skill) keep.add(p.book.skill);
-    }
-    for (const id of Object.keys(skills)) if (!keep.has(id)) delete skills[id];
-    this.pureSkillCount = Object.keys(skills).length;
-    return this.pureSkillCount;
-  }
-
-  // ---------- 實例 ----------
-  clone(id) {
-    const proto = this.protos.get(id);
-    if (!proto) throw new Error(`沒有這個原型：${id}`);
-    if (proto.kind === 'item') return new Item(this, proto);
-    if (proto.kind === 'npc') {
-      const npc = new Npc(this, proto);
-      this.livings.add(npc);
-      const equipOne = (ref, slotHint) => {
-        const it = this.clone(this.resolveId(proto.zone, ref));
-        it.moveTo(npc);
-        const slot = slotHint || it.armor?.slot;
-        if (slot) {
-          it.equipped = slot;
-          npc.equip[slot] = it;
-        }
-      };
-      if (proto.weapon) equipOne(proto.weapon, 'weapon');
-      for (const w of proto.wear || []) equipOne(w);
-      for (const c of proto.carry || []) this.clone(this.resolveId(proto.zone, c)).moveTo(npc);
-      return npc;
-    }
-    throw new Error(`${id} 不能 clone`);
-  }
-
-  room(id) {
-    return this.rooms.get(id) || this.rooms.get(this.roomAliases.get(id)) || this.pocketRooms?.get(id) || this.caveRooms?.get(id) || null;
-  }
-
-  // 移除一個活物（死亡、下線）
-  removeLiving(l) {
-    if (this.d.combat) this.d.combat.stopAll(l);
-    l.moveTo(null);
-    this.livings.delete(l);
-    if (l instanceof Player) this.players.delete(l.id);
-  }
-
-  addPlayer(p) {
-    this.players.set(p.id, p);
-    this.livings.add(p);
-  }
-
-  findPlayer(word) {
-    const w = String(word || '').toLowerCase();
-    for (const p of this.players.values()) if (p.id === w || p.name === word) return p;
-    return null;
-  }
-
-  onlinePlayers() {
-    return [...this.players.values()].filter((p) => p.session);
-  }
-
-  broadcastAll(text, filter = () => true) {
-    for (const p of this.players.values()) if (filter(p)) p.tell(text);
-  }
-
-  // ---------- 排程 ----------
-  callOut(fn, seconds) {
-    const t = { at: this.pulses + Math.max(1, Math.round((seconds * 1000) / PULSE_MS)), fn };
-    this.timers.push(t);
-    return t;
-  }
-
-  removeCallOut(t) {
-    const i = this.timers.indexOf(t);
-    if (i >= 0) this.timers.splice(i, 1);
-  }
-
-  pulse() {
-    this.pulses++;
-    if (this.timers.length) {
-      const due = this.timers.filter((t) => t.at <= this.pulses);
-      if (due.length) {
-        this.timers = this.timers.filter((t) => t.at > this.pulses);
-        for (const t of due) this.safe(t.fn);
-      }
-    }
-    if (this.pulses % PULSES_PER_HB === 0) this.heartbeat();
-    if (this.pulses % PULSES_PER_MIN === 0) this.minute();
-    if (this.pulses % 4 === 0) {
-      const sec = this.pulses / 4;
-      for (const z of this.zones.values()) if (sec >= z.nextReset) this.resetZone(z);
-      if (sec % 90 === 0) this.respawnPractice();
-    }
-    if (this.d.view) this.safe(() => this.d.view.flush());
-  }
-
-  // M-05：練功怪每 90 秒補滿（主線與首領房照原本的區域重置週期）。
-  respawnPractice() {
-    const count = new Map();
-    for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
-    for (const room of this.rooms.values()) {
-      for (const s of room.spawns || []) {
-        if (!s.practice || !this.protos.has(s.id) || this.isSingular(s.id)) continue;
-        for (let n = count.get(`${s.id}|${room.id}`) || 0, max = Math.max(s.max, this.beastFloor(s.id)); n < max; n++) {
-          const npc = this.clone(s.id);
-          npc.home = room.id;
-          npc.moveTo(room);
-        }
-      }
-    }
-  }
-
-  // 測試用：快轉 n 秒
-  advance(seconds) {
-    const n = Math.round((seconds * 1000) / PULSE_MS);
-    for (let i = 0; i < n; i++) this.pulse();
-  }
-
-  heartbeat() {
-    for (const l of [...this.livings]) {
-      if (!l.env) continue;
-      this.safe(() => this.d.life.heartBeat(l));
-      if (l.isPlayer) this.safe(() => this.d.partner?.tickReleased?.(l));
-      if (l.isPlayer) this.safe(() => this.d.cave?.followOwnerLevel?.(l));
-    }
-  }
-
-  minute() {
-    this.safe(() => this.d.life.minute());
-    this.safe(() => this.d.nature.minute());
-    this.safe(() => this.d.cave?.minute?.());
-    if (this.zones.has('sim')) this.safe(() => this.d.sim?.minute());
-    const m = this.pulses / PULSES_PER_MIN;
-    if (m % this.config.autosaveMin === 0) this.safe(() => this.saveAll());
-  }
-
-  // 低等區域（入口等級 60 以下）的一般怪物多生一隻、重生得比較快，新手才有東西打
-  isLowZone(zone) {
-    const lv = this.d.items?.zoneLevel(zone.id);
-    return lv !== undefined && lv <= 60;
-  }
-
-  extraSpawn(protoId, zone) {
-    const p = this.protos.get(protoId);
-    if (!p?.level || (!this.isLowZone(zone) && p.level > 60)) return 0;
-    // 主線指定要打的那一隻不加（例如墜落地點的晶化野獸），免得新手被兩隻圍毆
-    if ((this.legacyMainQuests || []).some((q) => q.goal?.target === protoId)) return 0;
-    const f = p.flags || [];
-    // 只加不主動攻擊的「怪物」：野獸、機械、非人的東西；師父、會說話的人物、商人、試煉塔的關卡都不加
-    if (['boss', 'elite', 'shopkeeper', 'guard', 'tower'].some((x) => f.includes(x))) return 0;
-    if (this.d.combat.isProtected(p)) return 0;
-    if (p.master || p.shop || p.ask) return 0;
-    // 主動攻擊的不加：成群的主動怪多一隻，同等級的玩家就打不過了
-    if (f.includes('aggressive')) return 0;
-    const monster = f.includes('animal') || f.includes('machine') || p.gender === 'none';
-    return monster ? 1 : 0;
-  }
-
-  // 三界的妖獸（含傀儡等非人之物）；人物、師長、商人、嚮導不算。
-  isWildBeast(protoId) {
-    const p = this.protos.get(protoId);
-    if (!p || p.kind !== 'npc' || !/^w-(renjie|lingjie|xianjie|fanren)-/.test(String(protoId))) return false;
-    const f = p.flags || [];
-    if (!(['animal', 'beast', 'machine'].some((x) => f.includes(x)) || p.gender === 'none' || p.monster)) return false;
-    if (p.master || p.shop || ['guide', 'sect-master', 'leader', 'shopkeeper'].some((x) => f.includes(x))) return false;
-    return !this.d.combat.isProtected(p);
-  }
-
-  // 獨一無二者：三界的首領與主線人物（含頂級妖獸），全世界只有一位，任務也只要求討伐一次。
-  isSingular(protoId) {
-    const p = this.protos.get(protoId);
-    if (!p || p.kind !== 'npc' || !/^w-(renjie|lingjie|xianjie|fanren)-/.test(String(protoId))) return false;
-    return (p.flags || []).some((f) => f === 'boss' || f === 'main' || f === 'final-boss');
-  }
-
-  // 頂級妖獸：獨一無二的妖獸。
-  isApexBeast(protoId) {
-    return this.isSingular(protoId) && this.isWildBeast(protoId);
-  }
-
-  // 一般妖獸保底：任務、懸賞與事件要打的每個生成點一定有複數隻。
-  // 不主動攻擊的 3 隻；主動攻擊、菁英 2 隻。首領與有專屬洞府的妖獸不加量。
-  beastFloor(protoId) {
-    if (!this.isWildBeast(protoId) || this.isApexBeast(protoId) || this.d.cave?.isCanonOwner?.(protoId)) return 0;
-    const f = this.protos.get(protoId).flags || [];
-    return ['aggressive', 'elite'].some((x) => f.includes(x)) ? 2 : 3;
-  }
-
-  // 一個生成點應有的 NPC 數量。
-  spawnMax(s, zone) {
-    return Math.max((Number(s.max) || 1) + this.extraSpawn(s.id, zone), this.beastFloor(s.id));
-  }
-
-  // 頂級妖獸撤走分身後空下來的房間，改放同區一般妖獸：優先不主動攻擊、等級不高於首領且最接近者。
-  standInBeast(room, apexId) {
-    const top = this.protos.get(apexId).level || 0;
-    const rank = (id) => {
-      const p = this.protos.get(id);
-      return [(p.flags || []).includes('aggressive') ? 1 : 0, (p.level || 0) > top ? 1 : 0, Math.abs((p.level || 0) - top)];
-    };
-    const pool = [...this.rooms.values()].filter((r) => r.zone === room.zone).flatMap((r) => (r.spawns || []).map((s) => s.id)).filter((id) => this.beastFloor(id));
-    return pool.sort((a, b) => rank(a).reduce((d, v, i) => d || v - rank(b)[i], 0))[0] || null;
-  }
-
-  // 開機掛載完所有內容後校正妖獸（掛載途中才補上旗標的原型，第一次生成時可能還認不出來）：
-  // 一般妖獸補足數量；首領（人物與頂級妖獸）收成一位，留在任務導航指向的所在。
-  fillBeasts() {
-    const apex = new Set([...this.rooms.values()].flatMap((r) => (r.spawns || []).map((s) => s.id)).filter((id) => this.isSingular(id)));
-    for (const id of apex) {
-      const preferred = this.room(SINGULAR_HOMES[id] || '');
-      const home = preferred?.spawns?.some((s) => s.id === id) ? preferred : this.room(this.d.nav.spawnRoomOf(id));
-      for (const room of this.rooms.values()) {
-        if (room === home || !(room.spawns || []).some((s) => s.id === id)) continue;
-        room.spawns = room.spawns.filter((s) => s.id !== id);
-        if (room.spawns.some((s) => s.kind === 'npc')) continue;
-        const standIn = this.standInBeast(room, id);
-        if (standIn) room.spawns.push({ id: standIn, kind: 'npc', max: 1 });
-      }
-      const all = [...this.livings].filter((l) => l.protoId === id && l.env && !l.puppetOwner && !l.isCompanion);
-      const keep = all.find((l) => l.env === home) || this.clone(id);
-      for (const l of all) if (l !== keep) this.removeLiving(l);
-      keep.home = home.id;
-      if (keep.env !== home) keep.moveTo(home);
-    }
-    const count = new Map();
-    for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
-    for (const room of this.rooms.values()) {
-      for (const s of room.spawns || []) {
-        if (!this.beastFloor(s.id)) continue;
-        for (let n = count.get(`${s.id}|${room.id}`) || 0, max = this.spawnMax(s, this.zones.get(room.zone)); n < max; n++) {
-          const npc = this.clone(s.id);
-          npc.home = room.id;
-          npc.moveTo(room);
-        }
-      }
-    }
-  }
-
-  // v135 唯一性駐地停刷鎖定：若某掌門 protoId 已被在線玩家部署為身外化身，跳過原駐地重生。
-  isAvatarDeployed(protoId) {
-    return !!this.findAvatarOwner(protoId);
-  }
-
-  // 化身隨行出戰或派駐洞府守衛，都算離開原駐地。
-  findAvatarOwner(protoId) {
-    if (!protoId) return null;
-    for (const p of this.players?.values?.() || []) {
-      const slots = p?.fanren?.slots;
-      if (Array.isArray(slots) && slots.some((s) => s && s.kind === 'avatar' && s.protoId === protoId)) return p;
-      if (p?.cave?.list?.some((c) => (c.guards || []).some((g) => g.kind === 'avatar' && g.id === protoId))) return p;
-    }
-    return null;
-  }
-
-  respawnProtoAtHome(protoId) {
-    if (!protoId || !this.protos.has(protoId) || this.isAvatarDeployed(protoId)) return null;
-    const homeId = this.d?.nav?.spawnRoomOf?.(protoId);
-    const room = homeId ? this.room(homeId) : null;
-    if (!room) return null;
-    for (const l of this.livings) if (l.protoId === protoId && l.env) return l;
-    const npc = this.clone(protoId);
-    npc.home = room.id;
-    npc.moveTo(room);
-    return npc;
-  }
-
-  resetZone(zone) {
-    zone.nextReset = this.pulses / 4 + Math.min(zone.reset, this.isLowZone(zone) ? 240 : 420);
-    for (const room of zone.rooms) {
-      for (const s of room.spawns) {
-        if (!this.protos.has(s.id)) continue;
-        if (s.kind === 'npc') {
-          if (this.isAvatarDeployed(s.id)) continue;
-          if (this.d?.cave?.isCanonInCave?.(s.id)) continue; // 原著人物正坐鎮專屬洞府：常駐點不重生
-          const pr = this.protos.get(s.id);
-          const isUniqueMaster = Boolean((pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader')) && !(pr?.flags || []).includes('guide') && !(pr?.flags || []).includes('animal'));
-          const isUnique = isUniqueMaster || this.isSingular(s.id);
-          let n = 0;
-          for (const l of this.livings) {
-            if (l.protoId !== s.id || !l.env || l.puppetOwner || l.isCompanion) continue;
-            if (isUnique || l.home === room.id) n++;
-          }
-          const max = isUnique ? 1 : this.spawnMax(s, zone);
-          for (; n < max; n++) {
-            const npc = this.clone(s.id);
-            npc.home = room.id;
-            npc.moveTo(room);
-          }
-        } else {
-          let n = room.inv.filter((o) => o.protoId === s.id).length;
-          for (; n < s.max; n++) this.clone(s.id).moveTo(room);
-        }
-      }
-    }
-  }
-
-  safe(fn) {
-    try {
-      const r = fn();
-      if (r && typeof r.catch === 'function') r.catch((e) => this.log('非同步錯誤', e?.stack || e));
-    } catch (e) { swallow('world.safe', e);
-      this.log('錯誤', e?.stack || e);
-    }
-  }
-
-  // 對外便利入口：等價於 w.d.lingjie.install()（重複呼叫冪等）。
-  installLingjie() {
-    return this.d?.lingjie?.install?.() || false;
-  }
-
-  async saveAll() {
-    for (const p of this.players.values()) await this.d.login.save(p);
-    await this.storage.saveState(this.state);
-  }
-
-  start() {
-    if (this.interval) return;
-    this.interval = setInterval(() => this.pulse(), PULSE_MS);
-  }
-
-  stop() {
-    clearInterval(this.interval);
-    this.interval = null;
-  }
-}
-
-function syncAllMasterBasicSkills(world) {
-  if (!world?.protos) return { synced: 0, skillsAdded: 0 };
-  const skills = world.content?.skills || {};
-  let synced = 0;
-  let skillsAdded = 0;
-  for (const proto of world.protos.values()) {
-    if (proto?.kind !== 'npc' || !proto.master?.teaches) continue;
-    const fam = String(proto.master.family || '');
-    if (!/^(rj-|lj-|xian-)/.test(fam)) continue;
-    let touched = false;
-    const teaches = proto.master.teaches;
-    proto.skills ||= {};
-    for (const [sk, capRaw] of Object.entries({ ...teaches })) {
-      const cap = Number(capRaw) || 0;
-      const def = skills[sk];
-      if (!def || def.type !== 'special') continue;
-      const pc = def.cats?.[0];
-      if (!pc || !skills[pc]) continue;
-      if ((Number(teaches[pc]) || 0) < cap) {
-        teaches[pc] = cap;
-        skillsAdded++;
-        touched = true;
-      }
-      if ((Number(proto.skills[pc]) || 0) < cap) {
-        proto.skills[pc] = cap;
-        touched = true;
-      }
-    }
-    for (const [sk, capRaw] of Object.entries(teaches)) {
-      const cap = Number(capRaw) || 0;
-      if ((Number(proto.skills[sk]) || 0) < cap) {
-        proto.skills[sk] = cap;
-        touched = true;
-      }
-    }
-    if (touched) synced++;
-  }
-  for (const l of world.livings || []) {
-    if (l?.kind !== 'npc' && !l?.master?.teaches) continue;
-    const proto = l.protoId ? world.protos.get(l.protoId) : null;
-    if (!proto?.master?.teaches) continue;
-    l.master.teaches = { ...proto.master.teaches };
-    for (const [sk, cap] of Object.entries(proto.skills || {})) {
-      if ((Number(l.skills?.[sk]) || 0) < (Number(cap) || 0)) {
-        l.skills ||= {};
-        l.skills[sk] = cap;
-      }
-    }
-  }
-  return { synced, skillsAdded };
-}
-
-
-
-Object.defineProperty(__exports, "PULSE_MS", { enumerable: true, get: () => PULSE_MS });
-Object.defineProperty(__exports, "EXPECTED_SIM_PLAYERS", { enumerable: true, get: () => EXPECTED_SIM_PLAYERS });
-Object.defineProperty(__exports, "World", { enumerable: true, get: () => World });
-Object.defineProperty(__exports, "syncAllMasterBasicSkills", { enumerable: true, get: () => syncAllMasterBasicSkills });
-Object.defineProperty(__exports, "Living", { enumerable: true, get: () => Living });
-Object.defineProperty(__exports, "Player", { enumerable: true, get: () => Player });
-Object.defineProperty(__exports, "Npc", { enumerable: true, get: () => Npc });
-Object.defineProperty(__exports, "Item", { enumerable: true, get: () => Item });
-Object.defineProperty(__exports, "Room", { enumerable: true, get: () => Room });
+const KIND = {
+  dodge: { suffix: 'shenfa', label: '身法', msgs: (n, m) => [`$n身形一晃，以「${n}」的「${m}」避開了這一擊。`, `$n足尖一點，「${n}」帶著身子掠出丈許，令$N招式落空。`] },
+  parry: { suffix: 'huti', label: '護體功夫', msgs: (n, m) => [`$n運起「${n}」的「${m}」，硬生生擋下了這一擊。`, `$n身前勁氣一凝，「${n}」把$N的攻勢卸到一旁。`] },
 };
-__defs["core/entity.js"] = function (__exports, __require) {
-// 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
 
-const { swallow } = __require("core/optional.js");
-const { migrateLeakedNames } = __require("core/save-migrate.js");
-const { SAVE_SCHEMA } = __require("core/save-schema.js");
-const { FAMILIES, REALMS, IMMORTAL_REALMS, sectLimit } = __require("core/realms.js");
-const { capitalize, isAscii, pronoun } = __require("core/text.js");
-
-
-// 仙界五階（p.realm 9–13）境界屬性：沿用 mult，屬性加成 = mult − 1（與靈界表慣例一致）。
-const immortalRealmStat = (realm) => {
-  const r = IMMORTAL_REALMS[(Number(realm) || 0) - 9];
-  return r ? { id: r.id, name: r.name, mult: r.mult, attrBonus: Math.max(0, r.mult - 1), basicBonus: Math.max(0, r.mult - 1) } : null;
-};
-const realmStatOf = (realm) => REALMS[realm || 0] || immortalRealmStat(realm) || null;
-let nextUid = 1;
-
-class Obj {
-  constructor(world, proto = {}) {
-    this.world = world;
-    this.uid = nextUid++;
-    this.protoId = proto.id || null;
-    this.name = proto.name || '東西';
-    this.ids = (proto.ids || []).map((x) => String(x).toLowerCase());
-    // 原型的本地 id 也能當關鍵字，例如 ask hangar-chief、bai knight-senior
-    const local = proto.id && proto.id.includes('/') ? proto.id.split('/')[1] : null;
-    if (local && !this.ids.includes(local)) this.ids.push(local);
-    this.desc = proto.desc || '';
-    this.env = null;
-    this.inv = [];
-    this.flags = new Set(proto.flags || []);
-  }
-
-  get engName() {
-    const first = this.ids[0];
-    return first && isAscii(first) ? capitalize(first) : '';
-  }
-
-  short() {
-    const e = this.engName;
-    return e ? `${this.name}(${e})` : this.name;
-  }
-
-  has(flag) {
-    return this.flags.has(flag);
-  }
-
-  match(word) {
-    const w = String(word).toLowerCase().trim();
-    return this.ids.includes(w) || this.name === word;
-  }
-
-  moveTo(dest) {
-    const from = this.env;
-    if (this.env) {
-      const i = this.env.inv.indexOf(this);
-      if (i >= 0) this.env.inv.splice(i, 1);
-    }
-    this.env = dest || null;
-    if (dest) dest.inv.push(this);
-    // 人物進出：通知圖形版更新場景人物
-    if (this instanceof Living) {
-      this.world?.d?.view?.touch(from);
-      this.world?.d?.view?.touch(dest);
-    }
-    if (this.isPlayer && dest instanceof Room && this.world?.d && !this._syncingCompanions) {
-      this._syncingCompanions = true;
-      try {
-        this.world.d.partner?.followPartners?.(this);
-        this.world.d.fanren?.followPuppets?.(this);
-        this.world.d.v138Quests?.check?.(this, 'enter', dest.id);
-      } catch (err) { swallow('entity.moveTo', err); /* 選配 */ } finally {
-        this._syncingCompanions = false;
-      }
-    }
-  }
-
-  room() {
-    let o = this.env;
-    while (o && !(o instanceof Room)) o = o.env;
-    return o;
-  }
-
-  tell() {}
-}
-
-class Room extends Obj {
-  constructor(world, proto) {
-    super(world, proto);
-    this.id = proto.id;
-    this.zone = proto.zone;
-    this.exits = { ...(proto.exits || {}) };
-    this.details = proto.details || {};
-    this.spawns = proto.spawns || [];
-    this.floor = proto.floor || 0;
-    this.z = this.floor;
-    this.x = Number.isFinite(Number(proto.x)) ? Number(proto.x) : null;
-    this.y = Number.isFinite(Number(proto.y)) ? Number(proto.y) : null;
-    this.portals = Array.isArray(proto.portals) ? proto.portals.map((p) => ({ ...p })) : [];
-    if (proto.towerFloors) this.towerFloors = proto.towerFloors;
-    if (proto.levels) this.levels = proto.levels;
-    this.aura = proto.aura || null;
-  }
-
-  livings() {
-    return this.inv.filter((o) => o instanceof Living);
-  }
-
-  players() {
-    return this.inv.filter((o) => o instanceof Player);
-  }
-
-  items() {
-    return this.inv.filter((o) => o instanceof Item);
-  }
-
-  broadcast(text, ...exclude) {
-    for (const o of this.inv) if (o instanceof Living && !exclude.includes(o)) o.tell(text);
-  }
-
-  get outdoor() {
-    return this.flags.has('outdoor');
-  }
-
-  mhAllowed() {
-    return this.flags.has('outdoor') && !this.flags.has('nomh');
-  }
-
-  detail(word) {
-    for (const [keys, text] of Object.entries(this.details)) {
-      if (keys.split('|').some((k) => k === word || k.toLowerCase() === String(word).toLowerCase())) return text;
-    }
-    return null;
-  }
-}
-
-class Item extends Obj {
-  constructor(world, proto = {}) {
-    super(world, proto);
-    this.type = proto.type || 'misc';
-    this.unit = proto.unit || '個';
-    this.weapon = proto.weapon || null;
-    this.armor = proto.armor || null;
-    this.food = proto.food || 0;
-    this.drink = proto.drink || 0;
-    this.uses = proto.uses ?? (proto.drink ? 5 : 0);
-    this.book = proto.book || null;
-    this.pill = proto.pill || null;
-    // v2.1 體修材料與辟穀丹：實體物品也要帶到，temper／eat 才看得到。
-    this.temperValue = Number(proto.temperValue) || 0;
-    this.temperTier = Number.isFinite(Number(proto.temperTier)) ? Number(proto.temperTier) : null;
-    this.bigu = proto.bigu === true || proto.pill?.effect === 'bigu';
-    this.value = proto.value || 0;
-    this.weight = proto.weight ?? 1;
-    this.equipped = null;
-    this.gold = 0;
-    this.req = proto.req || null;
-    // 固定品質的獎勵物品可以在原型寫 quality 與 mods
-    this.quality = proto.quality || 'common';
-    this.mods = proto.mods ? { ...proto.mods } : null;
-    this.plus = 0;
-    this.affixNames = null;
-  }
-
-  get isContainer() {
-    return this.type === 'corpse' || this.type === 'container';
-  }
-
-  toJSON() {
-    const o = { p: this.protoId };
-    if (this.equipped) o.eq = this.equipped;
-    if (this.drink && this.uses !== undefined) o.u = this.uses;
-    return this.world.d.items ? this.world.d.items.toJSON(this, o) : o;
-  }
-}
-
-class Living extends Obj {
-  constructor(world, proto = {}) {
-    super(world, proto);
-    this.gender = proto.gender || 'male';
-    this.title = proto.title || '';
-    this.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(proto.attrs || {}) };
-    this.skills = {};
-    this.pts = {};
-    this.enabled = {};
-    this.equip = {};
-    this.exp = 0;
-    this.pot = 0;
-    this.gold = 0;
-    this.realm = 0;
-    this.family = null;
-    this.maxNeili = 0;
-    this.neili = 0;
-    this.bonusHp = 0;
-    this.bonusJing = 0;
-    this.hp = 1;
-    this.jing = 1;
-    this.food = 0;
-    this.water = 0;
-    this.busy = 0;
-    this.unconscious = 0;
-    this.targets = [];
-    this.killers = new Set();
-    this.enforce = 0;
-    this.deviation = 0;
-    this.mech = null;
-    this.fame = 0;
-    this.wanted = 0;
-    this.followers = [];
-    this.leader = null;
-  }
-
-  get isPlayer() {
-    return false;
-  }
-
-  // 境界總加成：練氣 20%／築基 30%／金丹 50%／元嬰 70%／化神 90%。
-  // 所有屬性（五維＋氣血、精神、內力、食物、飲水）都乘這個倍率；NPC 維持 1（只依等級）。
-  get realmFactor() {
-    if (!this.isPlayer) return 1;
-    return 1 + (realmStatOf(this.realm)?.attrBonus || 0);
-  }
-
-  // 有效屬性：玩家依境界加成＋主等級酌量成長（不寫回 attrs 基礎值，舊存檔重登自動套用）；NPC 維持基礎值。
-  // 主等級啟用時：膂力／悟性／根骨／身法每 25 級 +1，福緣每 50 級 +1；p.level === null 的舊角色／舊測試不加。
-  attr(k) {
-    const base = this.attrs?.[k] ?? 20;
-    if (!this.isPlayer) return base;
-    const L = Number.isFinite(this.level) && this.level > 1 ? Math.round(this.level) : 1;
-    const step = k === 'luck' ? 50 : 25;
-    const levelBonus = L > 1 ? Math.floor((L - 1) / step) : 0;
-    const bonus = realmStatOf(this.realm)?.attrBonus || 0;
-    return Math.round((base + levelBonus) * (1 + bonus) * (1 - this.soulWoundStacks() * 0.1));
-  }
-
-  // G-10 神魂受創層數（逾時自動解除）。
-  soulWoundStacks() {
-    const s = this.soulWound;
-    if (!s || !(s.until > Date.now())) return 0;
-    return Math.min(3, Math.max(0, Number(s.stacks) || 0));
-  }
-
-  // 全部有效屬性（顯示、舊識評分共用）
-  effAttrs() {
-    const out = {};
-    for (const k of ['str', 'int', 'con', 'dex', 'luck']) out[k] = this.attr(k);
-    return out;
-  }
-
-  // 內力上限：玩家 = 基礎丹田上限 × 境界倍率（maxNeili 是有效上限，maxNeiliBase 是打坐／存檔用的基礎值）；
-  // NPC 沒有境界加成，兩者相同。
-  get maxNeiliBase() {
-    return this._maxNeili || 0;
-  }
-
-  set maxNeiliBase(v) {
-    this._maxNeili = Math.max(0, Math.round(Number(v) || 0));
-  }
-
-  get maxNeili() {
-    if (!this.isPlayer) return this.maxNeiliBase;
-    const job = this.world.d?.jobtree?.maxNeiliMult?.(this) || 1;
-    const saga = Number(this.world.d?.lingjie?.sagaNeiliMult?.(this)) || 1;
-    const partnerMult = Number(this.world.d?.partner?.maxNeiliMult?.(this)) || 1;
-    return Math.round(this.maxNeiliBase * this.realmFactor * job * saga * partnerMult);
-  }
-
-  set maxNeili(v) {
-    this.maxNeiliBase = v;
-  }
-
-  get pro() {
-    return pronoun(this);
-  }
-
-  eff(cat) {
-    return this.world.d.skills.eff(this, cat);
-  }
-
-  // 玩家的氣血上限，不含走火入魔的減損；gear 為裝備加成
-  hpBody(gear = 0) {
-    // 以基礎根骨＋基礎內功（不含境界加成）算出凡人基準，再乘境界倍率；
-    // 這樣練氣／築基／金丹／元嬰／化神剛好是 +20%／+30%／+50%／+70%／+90%。
-    const S = this.world.d.skills;
-    const baseForce = S?.baseEff ? S.baseEff(this, 'force') : Math.floor((this.skills.force || 0) / 2);
-    // v106：主等級啟用後每級氣血 +8（對齊 NPC）；p.level === null 的舊角色／舊測試公式不變。
-    const levelHp = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 8 : 0;
-    let v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + levelHp + this.bonusHp + gear) * this.realmFactor;
-    v *= this.world.d?.jobtree?.maxHpMult?.(this) || 1;
-    v *= this.world.d?.body?.maxHpMult?.(this) || 1;
-    return v * (Number(this.world.d?.lingjie?.sagaHpMult?.(this)) || 1);
-  }
-
-  get maxHp() {
-    let v;
-    if (this.isPlayer) {
-      v = this.hpBody(this.world.d.items?.bonus(this, 'hp') || 0);
-      // 新手保底：低等級升級時體修落後而失去法體共鳴，氣血上限不會比升級前少（見 leveling.keepNoviceHp）
-      if (this.hpFloor && this.level > 1) v += Math.max(0, this.hpFloor - this.hpBody());
-    } else {
-      v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
-    }
-    if (this.deviation > 0) v = Math.floor(v * 0.8);
-    return Math.max(1, Math.round(v));
-  }
-
-  get maxJing() {
-    if (this.isPlayer) {
-      // v106：主等級啟用後每級精神 +3（對齊 NPC）；p.level === null 的舊角色／舊測試公式不變。
-      const levelJing = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 3 : 0;
-      const saga = Number(this.world.d?.lingjie?.sagaJingMult?.(this)) || 1;
-      return Math.round((50 + (this.attrs.int ?? 20) * 3 + levelJing + this.bonusJing) * this.realmFactor * saga);
-    }
-    return 50 + this.attr('int') * 3 + REALMS[this.realm].jing + this.bonusJing;
-  }
-
-  get maxFood() {
-    if (this.isPlayer) return Math.round(((this.attrs.str ?? 20) + 10) * 10 * this.realmFactor);
-    return (this.attr('str') + 10) * 10;
-  }
-
-  get maxWater() {
-    if (this.isPlayer) return Math.round(((this.attrs.str ?? 20) + 10) * 10 * this.realmFactor);
-    return (this.attr('str') + 10) * 10;
-  }
-
-  get ac() {
-    let a = 0;
-    const I = this.world.d.items;
-    for (const it of Object.values(this.equip)) if (it?.armor) a += I ? I.armorAc(it) : it.armor.ac || 0;
-    return a;
-  }
-
-  weapon() {
-    return this.equip.weapon || this.weapons()[0] || null;
-  }
-
-  // v110 六類兵器同時裝備：依裝備槽插入順序（舊右手 weapon／左手 offhand 相容，新制 weapon_<cat> 依類別各佔一槽）。
-  weapons() {
-    const out = [];
-    for (const it of Object.values(this.equip)) {
-      if (it?.weapon && !out.includes(it)) out.push(it);
-    }
-    return out;
-  }
-
-  // 戰鬥敘述裡的 $w：雙持時寫成「鐵劍與精鋼刀」
-  weaponLabel() {
-    const ws = this.weapons();
-    return ws.length ? ws.map((x) => x.name).join('與') : '雙手';
-  }
-
-  isFighting() {
-    return this.targets.length > 0;
-  }
-
-  fullHeal() {
-    this.hp = this.maxHp;
-    this.jing = this.maxJing;
-    this.neili = this.maxNeili;
-  }
-
-  // 對房間其他人與自己各送一句：others 用 $N，self 用「你」
-  act(othersText, selfText) {
-    const room = this.room();
-    if (room) room.broadcast(othersText, this);
-    if (selfText) this.tell(selfText);
-  }
-
-  say(text) {
-    const room = this.room();
-    if (room) room.broadcast(`${this.name}說道：「${text}」\n`, this);
-  }
-}
-
-class Npc extends Living {
-  constructor(world, proto) {
-    super(world, proto);
-    const L = proto.level || 1;
-    this.level = L;
-    this.proto = proto;
-    const base = Math.min(40, 15 + Math.floor(L / 10));
-    this.attrs = { str: base, int: base, con: base, dex: base, luck: 20, ...(proto.attrs || {}) };
-    const skills = proto.skills ? { ...proto.skills } : { unarmed: L, dodge: L, parry: L, force: L };
-    this.skills = skills;
-    this.enabled = { ...(proto.enable || {}) };
-    this.exp = Math.round((L * L * L) / 8);
-    this.maxNeili = L * 10;
-    this.neili = this.maxNeili;
-    this.fixedHp = proto.hp || 0;
-    this.dmgBonus = proto.damage ?? Math.round(L * 0.4);
-    // 菁英與首領：氣血、傷害、經驗加成；abilities 是特殊招式（見 docs/content-schema.md）
-    this.rank = this.flags.has('boss') ? 'boss' : this.flags.has('elite') ? 'elite' : null;
-    this.hpMult = this.rank === 'boss' ? 1.6 : this.rank === 'elite' ? 1.3 : 1;
-    if (this.rank === 'elite') this.dmgBonus = Math.round(this.dmgBonus * 1.2);
-    this.abilities = proto.abilities || [];
-    this.usedOnce = new Set();
-    this.charging = null;
-    this.enraged = 1;
-    this.bonusJing = L * 3;
-    // NPC 的境界依等級換算；高階對應新九階（煉虛／合體／大乘以原始經驗曲線 cbrt(exp*10) 的門檻換算）。
-    // 292≈cbrt(2,500,000×10)、368≈cbrt(5,000,000×10)、448≈cbrt(9,000,000×10)。
-    this.realm = L >= 448 ? 8 : L >= 368 ? 7 : L >= 292 ? 6 : L >= 200 ? 5 : L >= 120 ? 4 : L >= 80 ? 3 : L >= 45 ? 2 : L >= 20 ? 1 : 0;
-    if (proto.master) this.family = proto.master.family;
-    this.home = null;
-    this.chat = proto.chat || null;
-    this.ask = proto.ask || {};
-    this.shop = proto.shop || null;
-    this.master = proto.master || null;
-    this.attackMsgs = proto.attackMsgs || null;
-    this.drops = proto.drops || [];
-    if (proto.gold) this.gold = world.rng.range(proto.gold[0], proto.gold[1]);
-    if (proto.mh) {
-      const mhHp = Math.round(proto.mh.hp * this.hpMult);
-      this.mech = { ...proto.mh, model: 'npc', maxHp: mhHp, hp: mhHp, buster: 0 };
-    }
-    this.hp = this.maxHp;
-    this.jing = this.maxJing;
-    this.food = this.maxFood;
-    this.water = this.maxWater;
-  }
-
-  // NPC 的氣血只看等級（或原型指定），不吃先天根骨公式，免得低等怪過硬
-  get maxHp() {
-    let v = this.fixedHp || Math.round((20 + this.level * 10 + REALMS[this.realm].hp) * this.hpMult);
-    if (this.deviation > 0) v = Math.floor(v * 0.8);
-    return v;
-  }
-
-  answer(topic) {
-    for (const [keys, text] of Object.entries(this.ask)) {
-      if (keys === 'default') continue;
-      if (keys.split('|').some((k) => k === topic || k.toLowerCase() === String(topic).toLowerCase())) return text;
-    }
-    return this.ask.default || null;
-  }
-}
-
-const FLAME_FIELDS = ['coldFlames', 'wuziUpgraded', 'flames', 'fiveRoots', 'fiveMountains', 'yuanheWujishan'];
-
-class Player extends Living {
-  constructor(world, data = {}) {
-    super(world, { name: data.name, ids: [data.id, data.name], gender: data.gender });
-    this.id = data.id;
-    this.session = null;
-    this.pwHash = data.pwHash || '';
-    this.aliases = data.aliases || {};
-    this.settings = { brief: false, ...(data.settings || {}) };
-    this.quests = data.quests || { main: { step: 0, progress: {} }, sect: null, bounty: null, done: [] };
-    this.ensureQuestSects();
-    this.fatima = data.fatima || null;
-    this.mhOwned = data.mhOwned || [];
-    this.mhLoan = data.mhLoan || null;
-    // 舊靈械 改裝等級（每台依機型分開保存：engine／armor／sword 各 0–3）。
-    this.mhTune = data.mhTune && typeof data.mhTune === 'object' && !Array.isArray(data.mhTune)
-      ? JSON.parse(JSON.stringify(data.mhTune))
-      : {};
-    this.spouse = data.spouse || null;
-    this.sworn = data.sworn || [];
-    this.nation = data.nation || null;
-    this.wiz = data.wiz || 0;
-    this.recall = data.recall || 'village/temple';
-    this.created = data.created || Date.now();
-    this.playTime = data.playTime || 0;
-    this.betrayals = data.betrayals || 0;
-    this.enabledSet = data.enabledSet || {};
-    this.deaths = data.deaths || 0;
-    this.kills = data.kills || 0;
-    this.ghost = data.ghost || false;
-    this.titles = data.titles || [];
-    // 《凡人修仙傳》修仙專屬進度（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡）；舊存檔無此欄時由 fanren.ensure 惰性建立。
-    this.fanren = data.fanren || null;
-    // v99 境界進度：預設 null（舊武道玩家完全不啟用）；只有明設 level 的玩家才觸發越級跳級／百分比推進。
-    this.level = typeof data.level === 'number' && Number.isFinite(data.level) ? data.level : null;
-    this.cultivation = Math.max(0, Number(data.cultivation) || 0);
-    this.pillUse = data.pillUse && typeof data.pillUse === 'object' ? { ...data.pillUse } : {};
-    this.trialPassed = data.trialPassed || null;
-    this.hpFloor = Number(data.hpFloor) > 0 ? Number(data.hpFloor) : 0;
-    this.soulWound = data.soulWound || null;
-    this.breakthroughRest = Number(data.breakthroughRest) || 0;
-    this.breakthroughFails = Number(data.breakthroughFails) || 0;
-    this.leapfrogClaimed = data.leapfrogClaimed && typeof data.leapfrogClaimed === 'object' && !Array.isArray(data.leapfrogClaimed)
-      ? Object.fromEntries(Object.entries(data.leapfrogClaimed).map(([k, v]) => [k, Array.isArray(v) ? [...v] : []]))
-      : {};
-    this.breakthroughBonus = Number.isFinite(Number(data.breakthroughBonus)) ? Math.max(0, Math.min(35, Number(data.breakthroughBonus))) : 0;
-    this.advClass = data.advClass || null;
-    this.origin = data.origin || 'commoner';
-    // 靈界篇續作模式：'lingjie' 時 leveling 使用 L1–L2026 大境界鎖頂表；舊存檔為 null。
-    this.realmMode = data.realmMode || null;
-    this.bank = data.bank || 0;
-    this.contrib = data.contrib || 0;
-    this.tower = data.tower || 0;
-    // 陰陽師靈寵槽（陣列，最多 3 隻；每筆記錄 protoId/name/level/kind/energy）與六扇門緝捕狀態。
-    this.shikigami = Array.isArray(data.shikigami) ? data.shikigami.map((x) => ({ ...x })) : [];
-    this.shikigamiActive = Number.isInteger(data.shikigamiActive) ? data.shikigamiActive : null;
-    this.shikigamiCooldown = data.shikigamiCooldown || 0;
-    this.shikigamiStarter = data.shikigamiStarter || false;
-    this.track = data.track && typeof data.track === 'object'
-      ? { ...data.track, clues: Array.isArray(data.track.clues) ? [...data.track.clues] : [] }
-      : null;
-    this.trackCooldown = data.trackCooldown || 0;
-    this.trackDone = data.trackDone || 0;
-    this.cooldowns = {};
-    this.storage = data.storage || [];
-    this.friends = data.friends || [];
-    this.hintsSeen = data.hintsSeen || [];
-    this.master = data.master || null;
-    // 多師門：families[familyId] = { region, family, master, contrib }；同區可拜到 sectLimit(region) 位。
-    // v38 前的舊存檔 families[區域] = {...} 由 ensureSects() 自動遷移。
-    this.families = data.families && typeof data.families === 'object' ? { ...data.families } : {};
-    this.blocked = data.blocked || {};
-    this.lastTell = null;
-    this.linkdead = false;
-    this.lastCmd = '';
-  }
-
-  get isPlayer() {
-    return true;
-  }
-
-  // 多師門任務：p.quests.sects[familyId] 各存一件（同一師門仍限一件）。
-  // p.quests.sect 保留為可讀寫的相容鏡子：讀取目前／最後一件；寫入物件即加入該門，寫入 null 移除目前一件。
-  // 舊存檔只有 quests.sect 時自動遷移到 quests.sects，不破壞既有存檔與舊程式。
-  ensureQuestSects() {
-    const q = this.quests ||= {};
-    if (!q.sects || typeof q.sects !== 'object' || Array.isArray(q.sects)) q.sects = {};
-    const desc = Object.getOwnPropertyDescriptor(q, 'sect');
-    if (!desc || typeof desc.get !== 'function') {
-      const old = q.sect;
-      if (old && typeof old === 'object' && typeof old.family === 'string' && old.family && !q.sects[old.family]) {
-        q.sects[old.family] = old;
-      }
-      const keys = Object.keys(q.sects);
-      const current = old?.family && q.sects[old.family] ? old.family
-        : (typeof q._sectCurrent === 'string' && q.sects[q._sectCurrent] ? q._sectCurrent : (keys[keys.length - 1] || null));
-      Object.defineProperty(q, '_sectCurrent', { value: current, writable: true, enumerable: false, configurable: true });
-      Object.defineProperty(q, 'sect', {
-        enumerable: true,
-        configurable: true,
-        get() {
-          return this.sects[this._sectCurrent] || Object.values(this.sects).at(-1) || null;
-        },
-        set(value) {
-          if (value && typeof value === 'object' && typeof value.family === 'string' && value.family) {
-            this.sects[value.family] = value;
-            this._sectCurrent = value.family;
-          } else {
-            const key = this._sectCurrent && this.sects[this._sectCurrent] ? this._sectCurrent : Object.keys(this.sects).at(-1);
-            if (key) delete this.sects[key];
-            this._sectCurrent = Object.keys(this.sects).at(-1) || null;
-          }
-        },
-      });
-    } else {
-      // 由既有 Player 物件重用時仍確保 sects 已初始化且目前指標有效。
-      if (!q.sects[q._sectCurrent] && Object.keys(q.sects).length) q._sectCurrent = Object.keys(q.sects).at(-1);
-    }
-    return q.sects;
-  }
-
-  // 舊存檔（families[區域] 或只有 family/master/contrib）自動轉成新格式（families[familyId]）
-  ensureSects() {
-    const raw = this.families && typeof this.families === 'object' && !Array.isArray(this.families) ? this.families : {};
-    const next = {};
-    const counts = new Map();
-    for (const [key, s] of Object.entries(raw)) {
-      if (!s || typeof s !== 'object') continue;
-      const fid = s.family;
-      if (typeof fid !== 'string' || !Object.prototype.hasOwnProperty.call(FAMILIES, fid)) continue;
-      const fam = FAMILIES[fid];
-      let region;
-      if (key === fid) {
-        // 新格式：families[familyId] = { region, family, master, contrib }
-        region = typeof s.region === 'string' && s.region ? s.region : fam.world;
-        if (region !== fam.world) continue;
-      } else {
-        // 舊格式：families[region] = { family, master, contrib }；區域不合就丟棄（維持舊行為）
-        region = typeof s.region === 'string' && s.region ? s.region : key;
-        if (region !== fam.world) continue;
-      }
-      if (next[fid]) continue;
-      const n = counts.get(region) || 0;
-      if (n >= sectLimit(region)) continue;
-      counts.set(region, n + 1);
-      next[fid] = {
-        region,
-        family: fid,
-        master: typeof s.master === 'string' ? s.master : null,
-        contrib: Number.isFinite(Number(s.contrib)) ? Number(s.contrib) : 0,
-      };
-    }
-    // 舊存檔／舊測試只有 family 欄位：轉成一筆區域師門；若 families 已有其他門派也補上這個 family。
-    if (typeof this.family === 'string' && Object.prototype.hasOwnProperty.call(FAMILIES, this.family) && !next[this.family]) {
-      const fam = FAMILIES[this.family];
-      const region = fam.world;
-      if ((counts.get(region) || 0) < sectLimit(region)) {
-        next[this.family] = {
-          region,
-          family: this.family,
-          master: typeof this.master === 'string' ? this.master : null,
-          contrib: Number.isFinite(Number(this.contrib)) ? Number(this.contrib) : 0,
-        };
-      }
-    }
-    this.families = next;
-    return this.families;
-  }
-
-  sectList() {
-    this.ensureSects();
-    return Object.values(this.families).map((s) => ({ region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 }));
-  }
-
-  // 某個區域目前拜入的所有師門（依拜入順序）。
-  sectsInRegion(region) {
-    this.ensureSects();
-    return Object.values(this.families)
-      .filter((s) => s.region === region)
-      .map((s) => ({ region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 }));
-  }
-
-  // 舊單一介面：回傳該區「最近拜入」的那一門（只有一門時就是該門）。
-  sectInRegion(region) {
-    const list = this.sectsInRegion(region);
-    return list.length ? list[list.length - 1] : null;
-  }
-
-  sectForFamily(family) {
-    if (!family) return null;
-    this.ensureSects();
-    const s = this.families[family];
-    if (s) return { region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 };
-    // 相容舊測試／舊資料：直接設定 me.family 但還沒有 families 的情況
-    if (this.family === family) return { region: FAMILIES[family]?.world || '靈界', family, master: this.master || null, contrib: this.contrib || 0, legacy: true };
-    return null;
-  }
-
-  hasFamily(family) {
-    return !!this.sectForFamily(family);
-  }
-
-  masterForFamily(family) {
-    return this.sectForFamily(family)?.master || null;
-  }
-
-  setSect(region, family, master, contrib = 0) {
-    this.ensureSects();
-    const existing = this.families[family];
-    if (existing) {
-      existing.master = master || null;
-      existing.contrib = contrib || 0;
-      this.syncPrimarySect();
-      return existing;
-    }
-    if (this.sectsInRegion(region).length >= sectLimit(region)) return null;
-    this.families[family] = { region, family, master: master || null, contrib: contrib || 0 };
-    this.syncPrimarySect();
-    return this.families[family];
-  }
-
-  // 可傳 familyId（移除該門派）、或區域名（移除該區所有師門）；也可 removeSect(region, family)。
-  removeSect(regionOrFamily, family) {
-    this.ensureSects();
-    const fid = family || (this.families[regionOrFamily] ? regionOrFamily : null);
-    if (fid) {
-      const old = this.families[fid];
-      if (!old) return null;
-      delete this.families[fid];
-      const out = { region: old.region, family: old.family, master: old.master || null, contrib: old.contrib || 0 };
-      this.family = null;
-      this.master = null;
-      this.contrib = 0;
-      this.syncPrimarySect();
-      return out;
-    }
-    const removed = this.sectsInRegion(regionOrFamily);
-    if (!removed.length) return null;
-    for (const s of removed) delete this.families[s.family];
-    this.family = null;
-    this.master = null;
-    this.contrib = 0;
-    this.syncPrimarySect();
-    return removed[0];
-  }
-
-  // 師門任務加／扣貢獻；只改對應門派，不影響同區另一門。
-  addSectContrib(family, delta) {
-    this.ensureSects();
-    const s = this.families[family];
-    if (!s) return false;
-    s.contrib = Math.max(0, (s.contrib || 0) + delta);
-    this.syncPrimarySect();
-    return true;
-  }
-
-  clearSects() {
-    this.families = {};
-    this.family = null;
-    this.master = null;
-    this.contrib = 0;
-    this.syncPrimarySect();
-  }
-
-  // 主要門派（family/master/contrib）給舊程式與單一顯示用；多師門時取最後拜入的那個
-  syncPrimarySect() {
-    this.ensureSects();
-    const list = Object.values(this.families || {});
-    if (list.length) {
-      const s = list[list.length - 1];
-      this.family = s.family;
-      this.master = s.master || null;
-      this.contrib = s.contrib || 0;
-    } else {
-      this.family = null;
-      this.master = null;
-      this.contrib = 0;
-    }
-  }
-
-  tell(text) {
-    if (this.session) this.session.write(text);
-  }
-
-  toJSON() {
-    const room = this.room();
-    // 擴充模組自有的角色欄位（world.saveFields），例如圖形版的洞府與煉寶爐
-    const ext = Object.fromEntries((this.world?.saveFields || []).filter((k) => this[k] !== undefined).map((k) => [k, this[k]]));
-    return {
-      ...ext,
-      v: 1, schemaVersion: SAVE_SCHEMA,
-      id: this.id, name: this.name, gender: this.gender, pwHash: this.pwHash,
-      attrs: this.attrs, origin: this.origin, realmMode: this.realmMode, title: this.title,
-      hp: this.hp, jing: this.jing, neili: this.neili, maxNeili: this.maxNeiliBase,
-      exp: this.exp, pot: this.pot, gold: this.gold, bank: this.bank, realm: this.realm,
-      skills: this.skills, pts: this.pts, enabled: this.enabled, enabledSet: this.enabledSet,
-      family: this.family, master: this.master, contrib: this.contrib, families: this.families, betrayals: this.betrayals,
-      food: this.food, water: this.water, enforce: this.enforce, deviation: this.deviation,
-      fame: this.fame, wanted: this.wanted, kills: this.kills, deaths: this.deaths, ghost: this.ghost,
-      quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan, mhTune: this.mhTune,
-      spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
-      recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, fanren: this.fanren || null, advClass: this.advClass, tower: this.tower,
-      partner: this.partner || null, quhun: this.quhun || null, renjiePets: this.renjiePets || null,
-      pocket: this.pocket || null, cave: this.cave || null,
-      // 火焰體系與元磁一線的進度（寒焰收集、五子升級、五行靈根、極山）。
-      ...Object.fromEntries(FLAME_FIELDS.filter((k) => this[k] !== undefined).map((k) => [k, this[k]])),
-      pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
-      level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
-      cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
-      trialPassed: this.trialPassed || null, // 已渡過、尚未破境的天劫
-      ...(this.hpFloor ? { hpFloor: this.hpFloor } : {}), // 新手氣血保底，追上後就不存
-      soulWound: this.soulWound || null, breakthroughRest: this.breakthroughRest || 0, breakthroughFails: this.breakthroughFails || 0,
-      shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
-      shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
-      escort: this.escort || null, escortCooldown: this.escortCooldown || 0, escortDone: this.escortDone || 0,
-      storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
-      aliases: this.aliases, settings: this.settings, blocked: this.blocked,
-      location: this.mech?.room || room?.id || this.recall,
-      inventory: this.inv.filter((o) => o instanceof Item && !o.has('nosave')).map((o) => o.toJSON()),
-    };
-  }
-
-  static fromJSON(world, saved) {
-    const data = migrateLeakedNames(saved);
-    const p = new Player(world, data);
-    const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
-      'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted',
-      'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket', 'cave', ...FLAME_FIELDS];
-    for (const k of [...copy, ...(world.saveFields || [])]) if (data[k] !== undefined) p[k] = data[k];
-    // 押鏢進度（原本沒進存檔，重新整理就消失）。
-    for (const k of ['escort', 'escortCooldown', 'escortDone']) if (data[k]) p[k] = data[k];
-    p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
-    for (const it of data.inventory || []) {
-      const item = world.d.items ? world.d.items.fromJSON(it) : world.protos.has(it.p) ? world.clone(it.p) : null;
-      if (!item) continue;
-      if (!world.d.items && it.u !== undefined) item.uses = it.u;
-      item.moveTo(p);
-      // 改版前穿上的裝備如果境界不夠，就先放回背包
-      if (it.eq && world.d.items?.canEquip(p, item)) (p.unequipped ||= []).push(item.name);
-      else if (it.eq) {
-        item.equipped = it.eq;
-        p.equip[it.eq] = item;
-      }
-    }
-    p.savedLocation = data.location;
-    p.ensureSects();
-    if (Object.keys(p.families).length) p.syncPrimarySect();
-    return p;
-  }
-}
-
-Object.defineProperty(__exports, "realmStatOf", { enumerable: true, get: () => realmStatOf });
-Object.defineProperty(__exports, "Obj", { enumerable: true, get: () => Obj });
-Object.defineProperty(__exports, "Room", { enumerable: true, get: () => Room });
-Object.defineProperty(__exports, "Item", { enumerable: true, get: () => Item });
-Object.defineProperty(__exports, "Living", { enumerable: true, get: () => Living });
-Object.defineProperty(__exports, "Npc", { enumerable: true, get: () => Npc });
-Object.defineProperty(__exports, "Player", { enumerable: true, get: () => Player });
-};
-__defs["core/save-schema.js"] = function (__exports, __require) {
-// 角色存檔版本與遷移。每次存檔寫入 schemaVersion；讀檔時依序執行遷移函式，
-// 比程式新的存檔一律拒絕載入（避免舊版程式把看不懂的欄位覆蓋掉）。
-const { V139_MASTER_ID_MIGRATION } = __require("core/content/sanjie-v139-sects.js");
-
-const SAVE_SCHEMA = 2;
-
-class SaveError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.name = 'SaveError';
-    this.status = status; // 'corrupt' | 'future' | 'readonly' | 'quota'
-  }
-}
-
-function saveVersionOf(data) {
-  const v = Number(data?.schemaVersion);
-  return Number.isInteger(v) && v > 0 ? v : 1;
-}
-
-// 整份存檔內「完全等於舊 id」的字串換成新 id（師承、任務委託人等任何欄位）。
-function renameValues(value, map) {
-  if (typeof value === 'string') return Object.prototype.hasOwnProperty.call(map, value) ? map[value] : value;
-  if (Array.isArray(value)) return value.map((v) => renameValues(v, map));
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, renameValues(v, map)]));
-  return value;
-}
-
-const SAVE_MIGRATIONS = Object.freeze({
-  // v2：v139 掌門 protoId 改為 <zone>/<sect>-master。
-  1: (data) => renameValues(data, V139_MASTER_ID_MIGRATION),
-});
-
-function migrateSave(data) {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new SaveError('corrupt', '存檔內容不是角色資料');
-  const from = saveVersionOf(data);
-  if (from > SAVE_SCHEMA) throw new SaveError('future', `存檔版本 ${from} 比目前程式（${SAVE_SCHEMA}）新`);
-  let out = data;
-  for (let v = from; v < SAVE_SCHEMA; v++) out = SAVE_MIGRATIONS[v]?.(out) ?? out;
-  return { ...out, schemaVersion: SAVE_SCHEMA };
-}
-
-Object.defineProperty(__exports, "SAVE_SCHEMA", { enumerable: true, get: () => SAVE_SCHEMA });
-Object.defineProperty(__exports, "SaveError", { enumerable: true, get: () => SaveError });
-Object.defineProperty(__exports, "saveVersionOf", { enumerable: true, get: () => saveVersionOf });
-Object.defineProperty(__exports, "SAVE_MIGRATIONS", { enumerable: true, get: () => SAVE_MIGRATIONS });
-Object.defineProperty(__exports, "migrateSave", { enumerable: true, get: () => migrateSave });
-};
-__defs["core/content/sanjie-v139-sects.js"] = function (__exports, __require) {
-// v139：三界門派擴編 65 → 111 派（人 +8＝34／靈 +16＝38／仙 +22＝39）、
-// 模擬玩家 237 → 624 人（人 168／靈 222／仙 234，單派嚴格 4–6 人 <= 6）。
-// 嚴格遵守原著功法分類鐵律與 UAT-S01（每派掌門傳授之特殊功法主分類 cats[0] 必對應基本功，且零空殼、零死招）。
-const { FAMILIES } = __require("core/realms.js");
-
-function mkPerform(name, mult = 1.85, cost = 45, cd = 3, msg = '$N催動「{name}」，靈光貫日直襲$n！') {
-  return {
-    name, minLevel: 20, mult, cost, cd,
-    msg: msg.replace('{name}', name),
-    kind: 'damage',
-  };
-}
-
-function mkSkill(id, name, cat, owner, desc, pfName, pfMult = 1.85, pfCost = 45, pfCd = 3) {
-  const isWeapon = cat === 'sword' || cat === 'blade' || cat === 'whip' || cat === 'staff';
-  const actions = isWeapon
-    ? [
-      `$N手執$w運轉「${name}」，劍氣刃光如虹直取$n的$l！`,
-      `$N催動手中$w施展「${name}」心訣，寒芒凝練掃向$n的$l！`,
-      `$N身形一晃，$w化作「${name}」的「${pfName}」之勢劈向$n的$l！`,
-    ]
-    : [
-      `$N運轉「${name}」，周身靈光激盪化作「${pfName}」直取$n的$l！`,
-      `$N催動「${name}」心訣，勁道凝練掃向$n的$l！`,
-      `$N氣息一振，以「${name}」催發渾厚靈威壓向$n的$l！`,
-    ];
-  return {
-    id,
-    def: {
-      name,
-      type: 'special',
-      cats: [cat],
-      family: owner,
-      owner,
-      desc,
-      ...(cat === 'force' ? { neiliMult: 1.25, regenMult: 1.2 } : {}),
-      ...(cat === 'dodge' ? {
-        dodgeMult: 1.2,
-        dodgeMsgs: [
-          `$n身形一晃，施展「${name}」的「${pfName}」化影閃避，避開了這一擊。`,
-          `$n足尖點地，「${name}」令身姿如流風折影般掠出數丈。`,
-          `$n氣息倏收，以「${name}」避實擊虛，令$N的招式盡數落空。`,
-        ],
-      } : {}),
-      performs: {
-        [`${id}-pf`]: mkPerform(pfName, pfMult, pfCost, pfCd, `$N催動「${name}」，施展絕招「${pfName}」，威勢凌厲逼向$n的$l！`),
+function makeArt(family, familyName, cat, spec) {
+  const [name, move] = spec.split('/');
+  const kind = KIND[cat];
+  const id = `${family}-${kind.suffix}`;
+  return [id, {
+    id, name, type: 'special', cats: [cat], family, owner: family, breakthrough: 18, dazuo: 1.3,
+    desc: `${familyName}的${kind.label}《${name}》。施展絕招「${move}」可在數回合內大幅提升${cat === 'dodge' ? '輕功' : '招架'}。`,
+    actions: [`$N以「${name}」的「${move}」之勢欺近，一招掃向$n的$l！`],
+    ...(cat === 'dodge' ? { dodgeMsgs: kind.msgs(name, move) } : { parryMsgs: kind.msgs(name, move) }),
+    performs: {
+      [`${id}-pf`]: {
+        name: move, kind: 'buff', minLevel: 20, cost: 45, cd: 10, rounds: 8, ratio: 0.2,
+        msg: `{HIC}$N催動「${name}」，施展「${move}」！{NOR}`,
       },
-      actions,
     },
-  };
+  }];
 }
 
-// 46 派完整定義：[id, name, realm, homeRoom, masterName, masterLv, cat, [forceTuple, mainTuple, dodgeTuple]]
-// tuple: [skillKey, skillName, cat, performName]
-const V139_NEW_SECT_DEFS = Object.freeze([
-  // ── 人界 +8 (26 → 34) ──
-  ['rj-qingxu', '清虛門', 'renjie', 'w-renjie-yueguo/qingxu-taiji-hall', '浮雲道尊', 880, 'sword', [
-    ['rj-qingxu-daojing', '清虛道經', 'force', '清虛守元'],
-    ['rj-taiji-liangyi-jian', '太極兩儀劍法', 'sword', '兩儀歸元斬'],
-    ['rj-qingxu-yunbu', '清虛步雲訣', 'dodge', '踏雲分影'],
-  ]],
-  ['rj-jujian', '巨劍門', 'renjie', 'w-renjie-yueguo/xuese-ring-hill', '巨劍狂尊', 680, 'sword', [
-    ['rj-jujian-xinjing', '重鋒霸體經', 'force', '霸鋒凝元'],
-    ['rj-jujian-zhongzhan', '玄鐵巨劍訣', 'sword', '崩嶽重劍斬'],
-    ['rj-jujian-tafeng', '踏嶽沉身步', 'dodge', '震嶽回鋒'],
-  ]],
-  ['rj-tianque', '天闕堡', 'renjie', 'w-renjie-yueguo/xuese-outer-barrier', '天闕老堡主', 710, 'blade', [
-    ['rj-tianque-kuangjing', '天闕狂罡經', 'force', '狂罡護體'],
-    ['rj-tianque-kuangsha', '狂沙裂穹刀', 'blade', '黃沙斷闕'],
-    ['rj-tianque-jiedun', '闕堡疾風遁', 'dodge', '飛沙掠影'],
-  ]],
-  ['rj-huadao', '化刀塢', 'renjie', 'w-renjie-yueguo/xuese-qiaoqian-glade', '化刀塢主', 650, 'blade', [
-    ['rj-huadao-xinjue', '斷水化刀經', 'force', '化水歸刃'],
-    ['rj-huadao-duanshui', '斷水血刃刀', 'blade', '裂浪追魂刃'],
-    ['rj-huadao-shuidun', '波影疾行步', 'dodge', '涉波遁形'],
-  ]],
-  ['rj-yanjia', '燕家堡', 'renjie', 'w-renjie-yueguo/yanjia-treasure-hall', '燕如天', 560, 'spells', [
-    ['rj-yanjia-lingjing', '燕氏培靈經', 'force', '燕氏聚靈'],
-    ['rj-yanjia-leishu', '燕家玄火陣', 'spells', '玄火困龍'],
-    ['rj-yanjia-yingbu', '靈溪掠影步', 'dodge', '溪煙輕遁'],
-  ]],
-  ['rj-tiansha', '天煞宗', 'renjie', 'w-renjie-modao/guiling-main-hall', '天煞老祖', 790, 'spells', [
-    ['rj-tiansha-mojing', '天煞血元經', 'force', '煞氣沸騰'],
-    ['rj-tiansha-moshu', '天煞噬魂術', 'spells', '血煞鎖魂'],
-    ['rj-tiansha-xuedun', '血霧裂空遁', 'dodge', '化煞無痕'],
-  ]],
-  ['rj-tuwu', '突兀人聖殿', 'renjie', 'w-renjie-dajin/tianlan-inner-court', '突兀大長老', 920, 'spells', [
-    ['rj-tuwu-shengjing', '天瀾聖元經', 'force', '聖獸賜力'],
-    ['rj-tuwu-shengshu', '天瀾鎮魂印', 'spells', '聖光降魔印'],
-    ['rj-tuwu-fengdun', '草原逐風遁', 'dodge', '御嵐奔襲'],
-  ]],
-  ['rj-yejia-mortal', '大晉葉家', 'renjie', 'w-renjie-dajin/dajin-capital', '葉天穹', 960, 'spells', [
-    ['rj-yejia-xinjing', '葉家天罡經', 'force', '天罡護脈'],
-    ['rj-yejia-zhenfa', '葉氏八門陣', 'spells', '八門鎖靈'],
-    ['rj-yejia-xingbu', '星斗乾坤步', 'dodge', '移星換步'],
-  ]],
-
-  // ── 靈界 +16 (22 → 38) ──
-  ['lj-qinglong', '七靈島・青龍宮', 'lingjie', 'w-lingjie-tianyuan/shengdao-pier', '青龍宮主', 1620, 'spells', [
-    ['lj-qinglong-jing', '青龍禦海經', 'force', '滄瀾龍元'],
-    ['lj-qinglong-shu', '青龍驚雷術', 'spells', '碧海青龍雷'],
-    ['lj-qinglong-dun', '潛龍踏波遁', 'dodge', '乘濤隱龍'],
-  ]],
-  ['lj-longjia', '隴家（真靈世家）', 'lingjie', 'w-lingjie-tianyuan/tianyuan-elder-hall', '隴東老祖', 1720, 'spells', [
-    ['lj-longjia-jing', '真龍血脈經', 'force', '龍魂覺醒'],
-    ['lj-longjia-yin', '天龍真元印', 'spells', '五爪覆天印'],
-    ['lj-longjia-dun', '翔龍破虛遁', 'dodge', '化龍瞬閃'],
-  ]],
-  ['lj-yejia-lj', '靈界葉家', 'lingjie', 'w-lingjie-tianyuan/tianyuan-yeying-garden', '葉家大長老', 1480, 'spells', [
-    ['lj-yejia-jing', '靈界葉氏經', 'force', '靈脈通玄'],
-    ['lj-yejia-zhen', '葉家千機陣', 'spells', '千機封靈陣'],
-    ['lj-yejia-dun', '雲鶴流風遁', 'dodge', '流風化羽'],
-  ]],
-  ['lj-tianying', '天鷹城・天鷹衛', 'lingjie', 'w-lingjie-feiling/feiling-sacred-city', '天鷹統領', 1420, 'sword', [
-    ['lj-tianying-jing', '天鷹破霄經', 'force', '鷹揚聚氣'],
-    ['lj-tianying-jian', '銳金鷹翼劍', 'sword', '穿雲鷹擊'],
-    ['lj-tianying-dun', '裂空鷹翼遁', 'dodge', '扶風鷹影'],
-  ]],
-  ['lj-diyuan-demon', '地淵妖王殿', 'lingjie', 'w-lingjie-diyuan/diyuan-yaowang-side-hall', '地淵玄妖尊', 1650, 'unarmed', [
-    ['lj-diyuan-yaojing', '地淵玄陰經', 'force', '地煞凝元'],
-    ['lj-diyuan-zhua', '九幽裂淵爪', 'unarmed', '碎淵魔爪'],
-    ['lj-diyuan-dun', '地行冥影遁', 'dodge', '沉淵匿息'],
-  ]],
-  ['lj-jiaochi', '角蚩族', 'lingjie', 'w-lingjie-fengyuan-clans/jiaochi-totem-hall', '角蚩大祭司', 1680, 'spells', [
-    ['lj-jiaochi-jing', '角蚩戰圖經', 'force', '蠻紋沸血'],
-    ['lj-jiaochi-shu', '萬蚩蝕魂陣', 'spells', '蝕天骨雨'],
-    ['lj-jiaochi-dun', '海蚩踏浪遁', 'dodge', '暗湧潛行'],
-  ]],
-  ['lj-haiwang', '海王族', 'lingjie', 'w-lingjie-fengyuan-clans/jiaochi-coral-hall', '海王星主', 1580, 'spells', [
-    ['lj-haiwang-jing', '重海淵靈經', 'force', '重水護身'],
-    ['lj-haiwang-shu', '狂濤壓天術', 'spells', '淵海覆浪'],
-    ['lj-haiwang-dun', '碧瀾瞬波遁', 'dodge', '化浪避鋒'],
-  ]],
-  ['lj-yecha', '夜叉族', 'lingjie', 'w-lingjie-fengyuan-clans/yecha-ghost-palace', '夜叉鬼帥', 1640, 'unarmed', [
-    ['lj-yecha-jing', '夜叉玄煞經', 'force', '修羅骨甲'],
-    ['lj-yecha-quan', '夜叉撼地拳', 'unarmed', '鎮鬼崩天'],
-    ['lj-yecha-dun', '鬼風瞬翼遁', 'dodge', '冥翼折影'],
-  ]],
-  ['lj-muzu', '木族', 'lingjie', 'w-lingjie-lingzu/muzu-tree-heart', '木族長老王', 1600, 'spells', [
-    ['lj-muzu-jing', '乙木長生經', 'force', '萬木生息'],
-    ['lj-muzu-shu', '靈藤絞殺陣', 'spells', '青木纏穹'],
-    ['lj-muzu-dun', '木影寄形遁', 'dodge', '化木藏身'],
-  ]],
-  ['lj-yingzu', '影族', 'lingjie', 'w-lingjie-fengyuan-clans/yingzu-shadow-pavilion', '影族玄君', 1660, 'dodge', [
-    ['lj-yingzu-jing', '幽影凝虛經', 'force', '無影心源'],
-    ['lj-yingzu-shu', '萬影鎖魂術', 'spells', '闇幕噬心'],
-    ['lj-yingzu-dun', '虛影無相遁', 'dodge', '疊影瞬殺'],
-  ]],
-  ['lj-xiuluozhu', '修羅蛛族', 'lingjie', 'w-lingjie-xuetian/xiuluo-spider-nest', '修羅蛛母皇', 1590, 'spells', [
-    ['lj-xiuluozhu-jing', '修羅織天經', 'force', '空間絲脈'],
-    ['lj-xiuluozhu-shu', '空間毒網術', 'spells', '天羅蛛網'],
-    ['lj-xiuluozhu-dun', '裂絲空間遁', 'dodge', '裂絲瞬影'],
-  ]],
-  ['lj-jumo', '巨魔族', 'lingjie', 'w-lingjie-xuetian/blood-sea-coast', '巨魔尊主', 1630, 'unarmed', [
-    ['lj-jumo-jing', '巨魔搬山經', 'force', '泰山魔軀'],
-    ['lj-jumo-quan', '裂嶽魔拳', 'unarmed', '崩星巨魔擊'],
-    ['lj-jumo-dun', '震地狂衝步', 'dodge', '巨步踏雷'],
-  ]],
-  ['lj-chirong', '赤融族', 'lingjie', 'w-lingjie-xuetian/chirong-volcano', '赤融炎尊', 1540, 'spells', [
-    ['lj-chirong-jing', '赤融熔心經', 'force', '地火金身'],
-    ['lj-chirong-shu', '赤融爆炎術', 'spells', '焚天熔柱'],
-    ['lj-chirong-dun', '流火赤光遁', 'dodge', '火流星痕'],
-  ]],
-  ['lj-fuyou', '蜉蝣族', 'lingjie', 'w-lingjie-wilds/bahuang-foothills', '蜉蝣蟲母', 1610, 'spells', [
-    ['lj-fuyou-jing', '蜉蝣千化經', 'force', '群蟲合氣'],
-    ['lj-fuyou-shu', '噬靈蟲潮術', 'spells', '飛蝗遮天'],
-    ['lj-fuyou-dun', '幻翼輕煙遁', 'dodge', '散羽化虛'],
-  ]],
-  ['lj-liuji-hall', '六極聖祖殿', 'lingjie', 'w-lingjie-mojie/yuanyan-domain', '六極大護法', 1860, 'spells', [
-    ['lj-liuji-jing', '六極真聖經', 'force', '六慾歸魔'],
-    ['lj-liuji-shu', '六極封天陣', 'spells', '聖魔鎖域'],
-    ['lj-liuji-dun', '魔極瞬影遁', 'dodge', '破界魔影'],
-  ]],
-  ['lj-xueguang-minggu', '血光瞑骨聖殿', 'lingjie', 'w-lingjie-mojie/nirvana-palace', '瞑骨聖衛', 1840, 'spells', [
-    ['lj-xueguang-jing', '瞑骨血光經', 'force', '骸骨重鑄'],
-    ['lj-xueguang-shu', '血光煉獄陣', 'spells', '冥骨血雨'],
-    ['lj-xueguang-dun', '血影折骨遁', 'dodge', '骸影歸虛'],
-  ]],
-
-  // ── 仙界 +22 (17 → 39) ──
-  ['xian-beihan-palace', '北寒仙宮', 'xianjie', 'w-xianjie-beihan/beihan-palace-outer', '北寒仙宮大長老', 3250, 'spells', [
-    ['xj-beihan-jing', '北寒玄天經', 'force', '太陰仙元'],
-    ['xj-beihan-shu', '北寒冰晶陣', 'spells', '永凍仙域'],
-    ['xj-beihan-dun', '霜風御雪遁', 'dodge', '折冰幻影'],
-  ]],
-  ['xian-heishan-palace', '黑山仙宮', 'xianjie', 'w-xianjie-heishan/heishan-city', '黑山老仙尊', 3320, 'spells', [
-    ['xj-heishan-jing', '黑山重嶽經', 'force', '重巒鎮元'],
-    ['xj-heishan-shu', '玄嶽鎮仙印', 'spells', '萬仞壓空'],
-    ['xj-heishan-dun', '山嵐無相步', 'dodge', '穿嵐折影'],
-  ]],
-  ['xian-qinghu', '青狐族', 'xianjie', 'w-xianjie-linghuan/qinghu-moon-forest', '青狐大祭司', 2680, 'spells', [
-    ['xj-qinghu-jing', '青狐幻月經', 'force', '狐尾聚元'],
-    ['xj-qinghu-shu', '青丘迷魂曲', 'spells', '千幻月華'],
-    ['xj-qinghu-dun', '靈狐踏月遁', 'dodge', '九折狐影'],
-  ]],
-  ['xian-baizao-xj', '仙界百造山', 'xianjie', 'w-xianjie-linghuan/luopo-valley', '百造天傀師', 2560, 'spells', [
-    ['xj-baizao-jing', '天傀御神經', 'force', '神識驅傀'],
-    ['xj-baizao-shu', '萬傀雷火陣', 'spells', '天傀轟天陣'],
-    ['xj-baizao-dun', '飛傀機巧遁', 'dodge', '機關折步'],
-  ]],
-  ['xian-taisui-palace', '太歲仙府', 'xianjie', 'w-xianjie-taisui/wankui-corridor', '太歲守府道尊', 3480, 'spells', [
-    ['xj-taisui-jing', '太歲時光經', 'force', '歲月凝晶'],
-    ['xj-taisui-shu', '太歲輪轉陣', 'spells', '歲月逆轉輪'],
-    ['xj-taisui-dun', '一瞬千年遁', 'dodge', '一念千年'],
-  ]],
-  ['xian-manhuang-royal', '蠻荒真靈王族', 'xianjie', 'w-xianjie-manhuang/dahuang-ancestral-square', '蠻荒靈王尊', 3560, 'unarmed', [
-    ['xj-mhroyal-jing', '八荒真靈經', 'force', '萬獸王血'],
-    ['xj-mhroyal-quan', '真靈碎星拳', 'unarmed', '崩荒王拳'],
-    ['xj-mhroyal-dun', '逐日踏荒步', 'dodge', '瞬越八荒'],
-  ]],
-  ['xian-tiangui', '天鬼宗', 'xianjie', 'w-xianjie-huijie/youluo-secret-hall', '天鬼玄祖', 3640, 'spells', [
-    ['xj-tiangui-jing', '九幽天鬼經', 'force', '鬼元淬魂'],
-    ['xj-tiangui-shu', '百鬼噬天術', 'spells', '天鬼哀嚎陣'],
-    ['xj-tiangui-dun', '幽冥鬼霧遁', 'dodge', '散魂穿影'],
-  ]],
-  ['xian-linghuan-sect', '靈寰仙宗', 'xianjie', 'w-xianjie-linghuan/luopo-old-road', '靈寰掌院', 2380, 'sword', [
-    ['xj-linghuan-jing', '靈寰太清經', 'force', '太清匯元'],
-    ['xj-linghuan-jian', '靈寰破雲劍', 'sword', '流虹貫寰'],
-    ['xj-linghuan-dun', '乘風御鶴遁', 'dodge', '雲梯飛渡'],
-  ]],
-  ['xian-mozhu-domain', '魔主聖域', 'xianjie', 'w-xianjie-moyu/shijia-ancestor-hall', '魔主護聖尊', 4180, 'spells', [
-    ['xj-mozhu-jing', '無上魔主經', 'force', '聖魔歸一'],
-    ['xj-mozhu-shu', '萬魔朝宗陣', 'spells', '覆世魔印'],
-    ['xj-mozhu-dun', '虛空魔域遁', 'dodge', '魔念瞬跨'],
-  ]],
-  ['xian-jiuyou-domain', '九幽域', 'xianjie', 'w-xianjie-huijie/jiuyou-marsh-deep', '九幽冥尊', 3820, 'spells', [
-    ['xj-jiuyou-jing', '九幽冥澤經', 'force', '冥水凝體'],
-    ['xj-jiuyou-shu', '九幽蝕骨霧', 'spells', '澤國吞星'],
-    ['xj-jiuyou-dun', '沉澤化淵遁', 'dodge', '潛幽無跡'],
-  ]],
-  ['xian-xiuluo-city', '修羅城', 'xianjie', 'w-xianjie-huijie/youluo-secret-hall', '修羅城副主', 3580, 'blade', [
-    ['xj-xiuluo-jing', '修羅戰血經', 'force', '修羅血湧'],
-    ['xj-xiuluo-dao', '修羅血獄刀', 'blade', '血海斬天刃'],
-    ['xj-xiuluo-dun', '血閃殺戮步', 'dodge', '血光折斬'],
-  ]],
-  ['xian-tianting-prison', '天庭仙獄監察使', 'xianjie', 'w-xianjie-zhongtu/jiancha-envoy-office', '仙獄首席使', 4020, 'spells', [
-    ['xj-prison-jing', '監察律令經', 'force', '天庭敕令'],
-    ['xj-prison-shu', '仙獄鎮魂鏈', 'spells', '天規封仙鏈'],
-    ['xj-prison-dun', '巡天金光遁', 'dodge', '御律巡空'],
-  ]],
-  ['xian-suiyue-tower', '歲月塔遺脈', 'xianjie', 'w-xianjie-taisui/wankui-corridor', '歲月塔主', 3520, 'spells', [
-    ['xj-suiyue-jing', '歲月浮屠經', 'force', '光陰護塔'],
-    ['xj-suiyue-shu', '浮屠時流陣', 'spells', '塔影鎖時'],
-    ['xj-suiyue-dun', '時塵掠影遁', 'dodge', '踏隙行時'],
-  ]],
-  ['xian-wusheng-sword', '無生劍宗', 'xianjie', 'w-xianjie-zhongtu/xianyu-avenue', '無生劍尊', 3760, 'sword', [
-    ['xj-wusheng-jing', '無生寂滅經', 'force', '寂滅養劍'],
-    ['xj-wusheng-jian', '無生斷道劍', 'sword', '一劍無生'],
-    ['xj-wusheng-dun', '劍影歸寂遁', 'dodge', '御劍化虛'],
-  ]],
-  ['xian-minghan-alliance', '冥寒探寶盟', 'xianjie', 'w-xianjie-minghan/minghan-sword-hall', '冥寒盟主', 3180, 'spells', [
-    ['xj-minghan-jing', '冥寒尋寶經', 'force', '探秘凝識'],
-    ['xj-minghan-shu', '破禁玄冰符', 'spells', '萬符破陣'],
-    ['xj-minghan-dun', '穿禁流冰遁', 'dodge', '冰隙閃渡'],
-  ]],
-  ['xian-heiyou-market', '黑鼬暗市會', 'xianjie', 'w-xianjie-heifeng/heifengdao-smuggler-alley', '黑鼬總管', 2620, 'dodge', [
-    ['xj-heiyou-jing', '暗市斂息經', 'force', '藏鋒隱脈'],
-    ['xj-heiyou-shu', '暗市迷蹤符', 'spells', '迷蹤絕息'],
-    ['xj-heiyou-dun', '黑鼬匿影步', 'dodge', '夜行遁跡'],
-  ]],
-  ['xian-sanxian-league', '散仙聯盟', 'xianjie', 'w-xianjie-heitu/heifeng-square', '散仙總盟老', 2840, 'spells', [
-    ['xj-sanxian-jing', '混元散仙經', 'force', '百家匯元'],
-    ['xj-sanxian-shu', '諸天萬法陣', 'spells', '萬法歸流'],
-    ['xj-sanxian-dun', '逍遙遊天步', 'dodge', '散雲無定'],
-  ]],
-  ['xian-beiming-sea', '北冥歸墟海族', 'xianjie', 'w-xianjie-beiming/beiming-void-sea', '歸墟鯤王', 3940, 'spells', [
-    ['xj-beiming-jing', '北冥歸墟經', 'force', '歸墟吞靈'],
-    ['xj-beiming-shu', '星海歸墟漩', 'spells', '歸墟漩渦'],
-    ['xj-beiming-dun', '鯤躍星海遁', 'dodge', '跨星破浪'],
-  ]],
-  ['xian-guhuojin-guard', '古或今時間仙衛', 'xianjie', 'w-xianjie-tianting/time-origin-finale', '時間仙衛統帥', 4420, 'spells', [
-    ['xj-guhuojin-jing', '大時光道經', 'force', '萬古歸真'],
-    ['xj-guhuojin-shu', '歲月裁天術', 'spells', '時光剝離'],
-    ['xj-guhuojin-dun', '光陰縮地遁', 'dodge', '光陰瞬移'],
-  ]],
-  ['xian-kongjian-daozu', '空間道祖一脈', 'xianjie', 'w-xianjie-zhongtu/zhongtu-teleport-city', '空間法尊', 4320, 'dodge', [
-    ['xj-kongjian-jing', '太虛空間經', 'force', '界壁凝神'],
-    ['xj-kongjian-shu', '虛空摺疊陣', 'spells', '虛空裂縫'],
-    ['xj-kongjian-dun', '大挪移空間遁', 'dodge', '無距瞬折'],
-  ]],
-  ['xian-lunhui-branch', '輪迴六道分舵', 'xianjie', 'w-xianjie-lunhui/anti-tianting-tent', '六道分舵主', 4120, 'spells', [
-    ['xj-lunhui-jing', '六道轉生經', 'force', '因果循環'],
-    ['xj-lunhui-shu', '六道審判印', 'spells', '往生輪印'],
-    ['xj-lunhui-dun', '輪迴折返步', 'dodge', '彼岸瞬至'],
-  ]],
-  ['xian-manhuang-altar', '蠻荒血祀大殿', 'xianjie', 'w-xianjie-manhuang/tianting-blood-sacrifice-node', '血祀大尊', 3680, 'spells', [
-    ['xj-xuesi-jing', '蠻荒血祀經', 'force', '血圖祭元'],
-    ['xj-xuesi-shu', '血祀焚天陣', 'spells', '血祭雷劫'],
-    ['xj-xuesi-dun', '血霧踏空遁', 'dodge', '血虹掠天'],
-  ]],
-]);
-
-// 產生不與既有 NPC／模擬玩家撞名的唯一道號
-const SURNAMES = ['秦', '沈', '陸', '顧', '謝', '裴', '晏', '賀', '宋', '蔣', '韓', '孟', '喬', '梁', '紀', '譚', '程', '傅', '邵', '黎', '尤', '葛', '鄒', '柏', '韋', '岑', '龐', '段', '嚴', '馮', '衛', '許', '樊', '屈', '祁', '簡', '陶', '薛', '盧', '夏'];
-const GIVEN_M = ['衡', '遠', '澈', '修', '璟', '川', '嶽', '旻', '景', '昭', '霖', '墨', '嵐', '霄', '淵', '靖', '毅', '策', '朗', '寧', '昀', '謙', '珩', '澄', '曜', '翰', '廷', '羽', '銘', '旭'];
-const GIVEN_F = ['清', '漪', '珩', '舒', '婉', '瑤', '汐', '寧', '薇', '嵐', '凝', '曦', '素', '羽', '霜', '瑾', '瑟', '菡', '菱', '霏', '玥', '璇', '音', '芷', '初', '靜', '影', '茗', '苓', '盈'];
-const GIVEN_MID = ['雲', '玄', '青', '紫', '白', '星', '月', '風', '霜', '寒', '靈', '明', '景', '蒼', '幽', '逸', '清', '華', '昭', '辰'];
-
-function createUniqueSimNameGenerator(reserved = new Set()) {
-  const used = new Set(reserved);
-  let cursor = 0;
-  return function nextName(gender = 'male') {
-    const pool = gender === 'female' ? GIVEN_F : GIVEN_M;
-    while (cursor < 100000) {
-      const idx = cursor++;
-      const s = SURNAMES[idx % SURNAMES.length];
-      const m = GIVEN_MID[Math.floor(idx / SURNAMES.length) % GIVEN_MID.length];
-      const g = pool[Math.floor(idx / (SURNAMES.length * 3)) % pool.length];
-      const cand = `${s}${m}${g}`;
-      if (used.has(cand)) continue;
-      let hit = false;
-      for (const r of used) {
-        if (r.length >= 2 && (cand.includes(r) || r.includes(cand))) { hit = true; break; }
-      }
-      if (!hit) { used.add(cand); return cand; }
-    }
-    return `散修甲${cursor++}`;
-  };
-}
-
-// 掌門 protoId：<zone>/<sect>-master（畫面連結用斜線後的本地名）。
-const v139MasterId = (sectId, homeRoom) => `${String(homeRoom).split('/')[0]}/${sectId}-master`;
-
-// 舊存檔裡沒有區域前綴的掌門 id → 新 id。
-const V139_MASTER_ID_MIGRATION = Object.freeze(Object.fromEntries(
-  V139_NEW_SECT_DEFS.map((d) => [`${d[0]}-master`, v139MasterId(d[0], d[3])]),
-));
-
-function buildV139Skills() {
-  const skills = {};
-  for (const [sectId, , realm, , , , , tuples] of V139_NEW_SECT_DEFS) {
-    const mult = realm === 'xianjie' ? 2.4 : realm === 'lingjie' ? 2.1 : 1.85;
-    for (const [skId, skName, cat, pfName] of tuples) {
-      if (skills[skId]) continue;
-      skills[skId] = mkSkill(
-        skId, skName, cat, sectId,
-        `${skName}，為本宗正統${cat === 'force' ? '心法' : cat === 'dodge' ? '遁術' : cat === 'spells' ? '法術陣道' : '兵器絕學'}。`,
-        pfName,
-        mult,
-      ).def;
-    }
-  }
-  return skills;
-}
-
-function installV139Sects(w) {
-  if (!w) return { sects: 0, skills: 0, masters: 0 };
-  const skills = w.content?.skills || (w.content.skills = {});
-  const addedSkills = buildV139Skills();
-  let skCount = 0;
-  for (const [id, def] of Object.entries(addedSkills)) {
-    if (!skills[id]) { skills[id] = def; skCount++; }
-  }
-  let mCount = 0;
-  for (const [sectId, sectName, realm, homeRoom, masterName, masterLv, cat, tuples] of V139_NEW_SECT_DEFS) {
-    const room = w.room(homeRoom);
-    if (!room) throw new Error(`v139：${sectName}掌門的房間不存在：${homeRoom}`);
-    const fTuple = tuples.find((t) => t[2] === 'force');
-    const worldLabel = realm === 'xianjie' ? '凡人修仙傳・仙界篇' : realm === 'renjie' ? '凡人修仙傳・人界篇' : '凡人修仙傳・靈界篇';
-    const masterId = v139MasterId(sectId, homeRoom);
-    if (!FAMILIES[sectId]) {
-      FAMILIES[sectId] = {
-        name: sectName,
-        world: worldLabel,
-        home: room.id,
-        master: masterId,
-        force: fTuple ? fTuple[0] : 'force',
-        ranks: realm === 'xianjie'
-          ? ['記名仙童', '外門仙衛', '內門執事', '真傳仙使', '仙域長老', '仙宮首座']
-          : realm === 'lingjie'
-            ? ['記名弟子', '外門弟子', '內門執事', '真傳弟子', '巡山長老', '首席長老']
-            : ['記名弟子', '外門弟子', '外門執事', '內門弟子', '真傳弟子', '護法長老'],
-        v139: true,
-        ...(realm === 'renjie' ? { renjie: true } : realm === 'xianjie' ? { xianjie: true } : { lingjie: true }),
-      };
-    } else if (FAMILIES[sectId].v139) {
-      FAMILIES[sectId].world = worldLabel;
-      FAMILIES[sectId].home = room.id;
-      FAMILIES[sectId].master = masterId;
-    }
-    if (w.protos.has(masterId)) continue;
-    const teaches = { force: masterLv, dodge: masterLv, parry: masterLv, [cat]: masterLv };
-    const pSkills = { force: masterLv, dodge: masterLv, parry: masterLv, [cat]: masterLv };
-    const enable = { force: 'force', dodge: 'dodge', parry: cat, [cat]: cat };
-    for (const [skId, , skCat] of tuples) {
-      teaches[skId] = masterLv;
-      pSkills[skId] = masterLv;
-      if (!teaches[skCat]) teaches[skCat] = masterLv;
-      if (!pSkills[skCat]) pSkills[skCat] = masterLv;
-      if (skCat === 'force') enable.force = skId;
-      else if (skCat === 'dodge') enable.dodge = skId;
-      else if (skCat === cat) enable[cat] = skId;
-    }
-    const proto = {
-      id: masterId, zone: room.zone, kind: 'npc',
-      name: masterName, title: `${sectName}掌門`,
-      ids: [masterName, `${sectId}-master`, sectName],
-      gender: 'male', level: masterLv,
-      flags: ['nosave', 'friendly'],
-      ...(realm === 'renjie' ? { _renjie: true } : realm === 'xianjie' ? { _xianjie: true } : { _lingjie: true }),
-      skills: pSkills, enable,
-      master: { family: sectId, rank: 1, teaches, minLevel: realm === 'xianjie' ? 2027 : realm === 'lingjie' ? 666 : 1 },
-      abilities: tuples.map((t) => ({ name: t[3], desc: `${sectName}《${t[1]}》絕技` })),
-      attackMsgs: [
-        `$N運轉${sectName}《${tuples[0]?.[1] || '心法'}》，磅礴靈壓直逼$n！`,
-        `$N袖袍一拂，${sectName}秘術化作寒芒斬向$n的$l！`,
-      ],
-      drops: [],
-      ask: {
-        門派: `${sectName}乃${realm === 'xianjie' ? '仙界' : realm === 'lingjie' ? '靈界' : '人界'}正統傳承。`,
-        功法: `本派傳授${tuples.map((t) => `《${t[1]}》`).join('、')}。`,
-      },
-      desc: `${sectName}之掌門【${masterName}】，坐鎮於${room.name}，傳授本宗正統道法。`,
+function installDodgeParryArts(w, familyName) {
+  const skills = w.d.skills.defs;
+  for (const [id, cat] of Object.entries(RECLASSIFY)) {
+    const def = skills[id];
+    if (!def || def.cats[0] === cat) continue;
+    skills[id] = {
+      ...def,
+      cats: [cat, ...def.cats.filter((c) => c !== cat && c !== 'parry')],
+      performCat: def.cats[0], // 攻擊型絕招仍按原本的類別出招
+      ...(cat === 'dodge' && !def.dodgeMsgs ? { dodgeMsgs: KIND.dodge.msgs(def.name, Object.values(def.performs || {})[0]?.name || def.name) } : {}),
     };
-    w.protos.set(masterId, proto);
-    room.spawns ||= [];
-    if (!room.spawns.some((sp) => sp.id === masterId)) {
-      room.spawns.push({ kind: 'npc', id: masterId, max: 1 });
-      const live = w.clone(masterId);
-      live.moveTo(room);
-    }
-    mCount++;
   }
-  return { sects: V139_NEW_SECT_DEFS.length, skills: skCount, masters: mCount };
+
+  const masters = new Map();
+  for (const n of w.protos.values()) {
+    if (n.kind !== 'npc' || !n.master?.teaches || !n.master.family) continue;
+    (masters.get(n.master.family) || masters.set(n.master.family, []).get(n.master.family)).push(n);
+  }
+  const added = new Map();
+  for (const line of TABLE.trim().split('\n')) {
+    const [family, dodge, parry] = line.split('|');
+    if (!masters.has(family)) continue;
+    const arts = [];
+    if (dodge !== '-') arts.push(['dodge', ...makeArt(family, familyName(family), 'dodge', dodge)]);
+    if (parry !== '-') arts.push(['parry', ...makeArt(family, familyName(family), 'parry', parry)]);
+    for (const [, id, def] of arts) skills[id] ||= def;
+    added.set(family, arts.map(([cat, id]) => [cat, id]));
+  }
+  for (const [family, ids] of Object.entries(ADOPT)) {
+    if (!masters.has(family)) continue;
+    const adopted = ids.filter((id) => skills[id]);
+    for (const id of adopted) skills[id] = { ...skills[id], family }; // 歸本派，才吃得到本派內功加成
+    added.set(family, [...(added.get(family) || []), ...adopted.map((id) => [skills[id].cats[0], id])]);
+  }
+
+  for (const [family, arts] of added) {
+    for (const npc of masters.get(family)) {
+      const teaches = { ...npc.master.teaches };
+      const top = Math.max(1, ...Object.values(teaches).map(Number).filter(Number.isFinite));
+      npc.skills = { ...(npc.skills || {}) };
+      for (const [cat, id] of arts) {
+        const level = Number(teaches[cat]) || top;
+        teaches[id] = level;
+        teaches[cat] = Math.max(Number(teaches[cat]) || 0, level);
+        npc.skills[id] = level;
+        npc.skills[cat] = Math.max(Number(npc.skills[cat]) || 0, level);
+      }
+      npc.master = { ...npc.master, teaches };
+      const names = arts.map(([, id]) => `《${skills[id].name}》`).join('、');
+      if (names) npc.ask = { ...(npc.ask || {}), '輕功|招架|身法|護體': `本派另有${names}，根基夠了便可向我 learn。` };
+      // 已在場上的師父同步教得到
+      for (const l of w.livings) if (l.protoId === npc.id) { l.master = npc.master; l.ask = npc.ask; for (const [, id] of arts) l.skills[id] = npc.skills[id]; }
+    }
+  }
 }
 
-Object.defineProperty(__exports, "V139_NEW_SECT_DEFS", { enumerable: true, get: () => V139_NEW_SECT_DEFS });
-Object.defineProperty(__exports, "createUniqueSimNameGenerator", { enumerable: true, get: () => createUniqueSimNameGenerator });
-Object.defineProperty(__exports, "v139MasterId", { enumerable: true, get: () => v139MasterId });
-Object.defineProperty(__exports, "V139_MASTER_ID_MIGRATION", { enumerable: true, get: () => V139_MASTER_ID_MIGRATION });
-Object.defineProperty(__exports, "buildV139Skills", { enumerable: true, get: () => buildV139Skills });
-Object.defineProperty(__exports, "installV139Sects", { enumerable: true, get: () => installV139Sects });
+Object.defineProperty(__exports, "RECLASSIFY", { enumerable: true, get: () => RECLASSIFY });
+Object.defineProperty(__exports, "ADOPT", { enumerable: true, get: () => ADOPT });
+Object.defineProperty(__exports, "installDodgeParryArts", { enumerable: true, get: () => installDodgeParryArts });
 };
 __defs["core/realms.js"] = function (__exports, __require) {
 // 修真境界表與門派資料（entity 與各 daemon 共用）。
@@ -24226,6 +22464,1989 @@ Object.defineProperty(__exports, "effectiveLevelForPlane", { enumerable: true, g
 Object.defineProperty(__exports, "playerCurrentPlane", { enumerable: true, get: () => playerCurrentPlane });
 Object.defineProperty(__exports, "planeSuppressionFor", { enumerable: true, get: () => planeSuppressionFor });
 Object.defineProperty(__exports, "planeSuppressionTag", { enumerable: true, get: () => planeSuppressionTag });
+};
+__defs["core/save-migrate.js"] = function (__exports, __require) {
+// 舊版單檔（v155 以前）打包時用全域字串取代清舊詞，連識別字與功法／物品 id 一起改掉並寫進了存檔。
+// 打包器現在只改中文顯示字串；載入存檔時把外流的名稱改回原名，兩種版本的存檔才會一致（A-02）。
+
+// 當時的取代規則（順序一致）。
+const OLD_RULES = [
+  [/fatima/gi, 'legacyCompanion'], [/mecha(?![a-z])/gi, 'legacyArmor'], [/mech(?![a-z])/gi, 'legacyArmor'],
+  [/shikigami/gi, 'legacySpirit'], [/wuxia/gi, 'legacyMartial'], [/weilu/gi, 'legacyResume'], [/comet/gi, 'legacyTide'],
+  [/\bnations?\b/gi, 'legacyClan'], [/mh/gi, '舊靈械'],
+  [/wuxing-wanfa/g, 'legacyFiveArt'], [/yuling-qushou/g, 'legacyBeastArt'], [/lingchong-peiyu/g, 'legacyBugArt'],
+  [/xueling-dafa/g, 'legacyBloodArt'], [/yinlv-shenshi/g, 'legacySoundArt'], [/moyan-zhenhuo/g, 'legacyFlameArt'],
+  [/huayi-shengong/g, 'legacyWillArt'], [/liuji-zhenmo/g, 'legacySixArt'], [/baimai-lianbao(?!-jue)/g, 'legacyVesselArt'],
+  [/hongfen-kulou/g, 'legacyBoneArt'], [/wanjian-guiyi/g, 'legacySwordArt'], [/sunv-lunhui(?!-jue)/g, 'legacyMoonArt'],
+];
+const oldName = (name) => OLD_RULES.reduce((s, [from, to]) => s.replace(from, to), name);
+
+// 原始碼裡會被上述規則改到的名稱（撞名時前面的優先）。
+const NAMES = [
+  'fatima', 'nation', 'mecha', 'mh', 'mhOwned', 'mhLoan', 'mhTune', 'shikigami', 'shikigamiActive',
+  'shikigamiCooldown', 'shikigamiStarter', '舊識', '舊靈械', 'MORTAL_WUXIA_ZONES', 'baimai-lianbao', 'comet',
+  'comet-crystal', 'cometEveryMin', 'cometId', 'cometLastMin', 'cometTick', 'destroyMech', 'farmhouse',
+  'fatima-workshop', 'fatimaHowTo', 'hasFatima', 'hasMech', 'hongfen-kulou', 'huayi-shengong', 'isFatima',
+  'lingchong-peiyu', 'liuji-zhenmo', 'liuji-zhenmo-gong', 'mat-wuxiang-daoyin', 'mech', 'mhAllowed', 'mhDone',
+  'mhDoneN', 'mhEvents', 'mhEventsDone', 'mhHowTo', 'mhHp', 'mhLines', 'mhNext', 'mhNextDesc', 'mhSale',
+  'mhText', 'mhTitle', 'mhTotal', 'mhWorld', 'mhbuy', 'mhdealer', 'mhkill', 'mhschool', 'mhschool-boots-a',
+  'mhschool-boots-b', 'mhschool-charm', 'mhschool-gloves-a', 'mhschool-gloves-b', 'mortal_wuxia',
+  'moyan-zhenhuo', 'nations', 'needsMH', 'nextMh', 'nmortal_wuxia', 'nomh', 'onFatima', 'realmHere',
+  'rj-baimai-lianbao-canpian', 'rj-hongfen-kulou-jue', 'rj-liuji-zhenmo-gong', 'rj-moyan-zhenhuo-jue',
+  'rj-sunv-lunhui-gong', 'rj-xueling-dafa', 'roomHas', 'roomHasMaster', 'shikigamiOwned', 'startComet',
+  'sunv-lunhui', 'sunv-lunhui-gong', 'sunv-lunhui-gong-yujian', 'wanjian-guiyi', 'weilu', 'wuxiao-daoyi',
+  'wuxing-wanfa', 'xiaowuxiang', 'xiaowuxiang-gong', 'xiaowuxiang-manual', 'xj-mhroyal-dun',
+  'xj-mhroyal-jing', 'xj-mhroyal-quan', 'xueling-dafa', 'yinlv-shenshi', 'yuling-qushou',
+];
+const BACK = new Map();
+for (const n of NAMES) if (!BACK.has(oldName(n))) BACK.set(oldName(n), n);
+
+const TOKEN = /(?:[A-Za-z0-9_$-]|舊靈械)+/g;
+const MARK = /legacy[A-Z]|舊靈械/;
+const fixText = (s) => (MARK.test(s) ? s.replace(TOKEN, (t) => BACK.get(t) || t) : s);
+
+// 回傳改回原名的副本；沒有任何外流名稱時原樣回傳。
+function migrateLeakedNames(value) {
+  if (typeof value === 'string') return fixText(value);
+  if (Array.isArray(value)) {
+    const out = value.map(migrateLeakedNames);
+    return out.some((v, i) => v !== value[i]) ? out : value;
+  }
+  if (!value || typeof value !== 'object') return value;
+  let changed = false;
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    const key = fixText(k);
+    const next = migrateLeakedNames(v);
+    if (key !== k || next !== v) changed = true;
+    out[key] = next;
+  }
+  return changed ? out : value;
+}
+
+Object.defineProperty(__exports, "oldName", { enumerable: true, get: () => oldName });
+Object.defineProperty(__exports, "migrateLeakedNames", { enumerable: true, get: () => migrateLeakedNames });
+};
+__defs["core/world.js"] = function (__exports, __require) {
+// 世界：原型註冊、實例化、排程（pulse 250ms、heart_beat 2 秒、每分鐘、zone reset）、call_out。
+
+const { swallow } = __require("core/optional.js");
+const { Room, Item, Npc, Living, Player } = __require("core/entity.js");
+const { makeRng } = __require("core/rng.js");
+const { FAMILIES } = __require("core/realms.js");
+const { FANREN_LEVEL_CAP, LINGJIE_LEVEL_CAP, IMMORTAL_LEVEL_CAP } = __require("core/fanren-realms.js");
+const { LINGJIE_SIM_PLAYER_COUNT } = __require("core/content/lingjie-sects.js");
+
+const PULSE_MS = 250;
+const PULSES_PER_HB = 8; // 2 秒
+const { SANJIE_SIM_PLAYER_COUNT } = __require("core/content/sanjie-sim.js");
+const PULSES_PER_MIN = 240;
+// v94：全服模擬玩家固定 222 位；啟動與 validate 都據此驗收。
+const EXPECTED_SIM_PLAYERS = 222;
+
+// 同一人物被寫在多處時，留在劇情指定的所在（其餘留在任務導航指向的第一處）。
+const SINGULAR_HOMES = Object.freeze({
+  'w-lingjie-wilds/yinyue': 'w-lingjie-wilds/bahuang-tianlang-steppe', // 道侶劇情的天狼月原
+  'w-lingjie-fengyuan-clans/jinyue': 'w-lingjie-feiling/jinyue-pavilion', // 驚蟄引導指的金悅閣
+});
+
+class World {
+  constructor({ storage, seed, config = {}, logger, pureLingjie = false } = {}) {
+    this.storage = storage;
+    this.config = { startRoom: 'village/clinic', autosaveMin: 5, cometEveryMin: 120, cometLastMin: 15, ...config };
+    if (pureLingjie) {
+      delete this.config.cometEveryMin;
+      delete this.config.cometLastMin;
+      if (this.config.lingchaoEveryMin == null) this.config.lingchaoEveryMin = 60;
+      if (this.config.lingchaoLastMin == null) this.config.lingchaoLastMin = 10;
+    }
+    this.rng = makeRng(seed);
+    this.log = logger || ((...a) => console.log('[world]', ...a));
+    this.protos = new Map();
+    this.zones = new Map();
+    this.rooms = new Map();
+    this.pocketRooms = new Map();
+    this.caveRooms = new Map(); // 動態掛接的洞府房間（玩家定點洞府、原著人物洞府）
+    this.roomAliases = new Map();
+    this.livings = new Set();
+    this.players = new Map();
+    this.d = {};
+    this.cmds = new Map();
+    this.cmdList = [];
+    this.content = {};
+    this.state = pureLingjie
+      ? { claims: {}, top: {}, epoch: Date.now(), lingchao: null }
+      : { nations: {}, claims: {}, top: {}, kensei: null, epoch: Date.now(), comet: null, nextNation: 1 };
+    this.pulses = 0;
+    this.timers = [];
+    this.interval = null;
+  }
+
+  // ---------- 載入 ----------
+  registerDaemon(name, daemon) {
+    this.d[name] = daemon;
+    if (daemon.init) daemon.init(this);
+  }
+
+  registerCommands(list) {
+    for (const c of list) {
+      this.cmdList.push(c);
+      for (const n of [c.name, ...(c.aliases || [])]) this.cmds.set(n, c);
+    }
+  }
+
+  resolveId(zoneId, ref) {
+    return String(ref).includes('/') ? ref : `${zoneId}/${ref}`;
+  }
+
+  load(content) {
+    this.content = content;
+    for (const z of content.zones) this.mountZone(z, { reset: false });
+    // 詩號補充檔（content/poems.js）覆蓋區域檔裡的 poem
+    for (const [id, lines] of Object.entries(content.poems || {})) {
+      const p = this.protos.get(id);
+      if (!p || p.kind !== 'npc') this.log(`警告：詩號補充檔裡的 ${id} 不是存在的 NPC`);
+      else p.poem = Array.isArray(lines) && lines.filter(Boolean).length ? lines.filter(Boolean) : null;
+    }
+    for (const zone of this.zones.values()) this.resetZone(zone);
+    // 模擬玩家：開服就在各世界的練功路線上生成（見 daemons/sim.js）
+    if (this.zones.has('sim')) this.safe(() => this.d.sim?.spawnAll());
+    syncAllMasterBasicSkills(this);
+  }
+
+  // 把單一 zone 資料掛進執行中的世界（load 與靈界續作延遲載入共用）。
+  // 已存在同 id 時直接略過，保持冪等；不重載其他 zone。
+  mountZone(z, opts = {}) {
+    if (!z?.id || this.zones.has(z.id)) return false;
+    this.zones.set(z.id, {
+      id: z.id, name: z.name, reset: z.reset || 600, nextReset: 0, rooms: [],
+      world: z.world || null, aura: z.aura || null, story: z.story || null,
+      stories: [z.story, ...(z.stories || [])].filter(Boolean), region: z.region || null, block: z.block || null,
+    });
+    for (const [lid, p] of Object.entries(z.npcs || {})) {
+      const npc = { ...p, id: `${z.id}/${lid}`, kind: 'npc', zone: z.id };
+      // 師傅與 50 級以上高階對手不吃 nokill：載入時拿掉 nokill，可挑戰、可擊殺、陣亡公告。
+      // 50 級以下的一般 NPC（村民、掌櫃、說書人）仍保留 nokill。
+      if (Array.isArray(npc.flags) && npc.flags.includes('nokill') && ((npc.level || 0) > 50 || npc.master)) {
+        npc.flags = npc.flags.filter((f) => f !== 'nokill');
+      }
+      this.protos.set(`${z.id}/${lid}`, npc);
+    }
+    for (const [lid, p] of Object.entries(z.items || {})) {
+      if (z.npcs?.[lid]) this.log(`警告：${z.id}/${lid} 同時是 NPC 與物品，物品版本被忽略`);
+      else this.protos.set(`${z.id}/${lid}`, { ...p, id: `${z.id}/${lid}`, kind: 'item', zone: z.id });
+    }
+    const zone = this.zones.get(z.id);
+    for (const [lid, p] of Object.entries(z.rooms || {})) {
+      const id = `${z.id}/${lid}`;
+      const exits = {};
+      for (const [dir, to] of Object.entries(p.exits || {})) exits[dir] = this.resolveId(z.id, to);
+      const spawns = (p.spawns || []).map((s) => ({
+        kind: s.npc ? 'npc' : 'item',
+        id: this.resolveId(z.id, s.npc || s.item),
+        max: s.max || 1,
+      }));
+      const proto = { ...p, id, zone: z.id, exits, spawns, kind: 'room' };
+      const room = new Room(this, proto);
+      this.rooms.set(id, room);
+      zone.rooms.push(room);
+    }
+    if (opts.reset !== false) this.resetZone(zone);
+    return true;
+  }
+
+  // 暫時換一組亂數執行 fn（模擬玩家的戰鬥用自己的亂數，不影響世界亂數）
+  withRng(rng, fn) {
+    const old = this.rng;
+    this.rng = rng;
+    try {
+      return fn();
+    } finally {
+      this.rng = old;
+    }
+  }
+
+  // 檢查所有參照：給測試與啟動時用
+  validate() {
+    const problems = [];
+    const pure = this.pureLingjie === true;
+    for (const room of this.rooms.values()) {
+      for (const [dir, to] of Object.entries(room.exits)) if (!this.rooms.has(to) && !this.caveRooms.has(to)) problems.push(`${room.id} 出口 ${dir} → ${to} 不存在`);
+      for (const s of room.spawns) if (!this.protos.has(s.id)) problems.push(`${room.id} spawn ${s.id} 不存在`);
+    }
+    const skills = this.content.skills || {};
+    // 全域招式名不得重複（跨全部武功檔；含新增／補遺／修仙武功）。舊存檔只存技能 id，重載即套用最新招式名。
+    const performOwners = new Map();
+    for (const [artId, def] of Object.entries(skills)) {
+      for (const [key, pf] of Object.entries(def?.performs || {})) {
+        const name = String(pf?.name || '').trim();
+        if (!name) continue;
+        const owner = `${artId}.${key}`;
+        if (performOwners.has(name)) problems.push(`招式名稱重複「${name}」：${performOwners.get(name)} 與 ${owner}`);
+        else performOwners.set(name, owner);
+      }
+    }
+    for (const [id, f] of Object.entries(FAMILIES)) {
+      if (pure && !String(id).startsWith('lj-')) continue;
+      // 靈界家族在首次 install 時惰性註冊到共享 FAMILIES；未載入靈界的世界不應因它們的 home 不在而報錯。
+      if (!this.lingjieInstalled && String(id).startsWith('lj-')) continue;
+      if (f.v139 && !this.protos.has(f.master)) continue;
+      if (!this.rooms.has(f.home)) problems.push(`門派 ${id} 的 home ${f.home} 不存在`);
+      if (f.force && !skills[f.force]) problems.push(`門派 ${id} 的內功 ${f.force} 不存在`);
+      if ((f.ranks || []).length !== 6) problems.push(`門派 ${id} 的稱號要有 6 個`);
+      if (!f.world) problems.push(`門派 ${id} 沒有 world`);
+    }
+    for (const p of this.protos.values()) {
+      if (p.kind === 'npc') {
+        for (const ref of [p.weapon, ...(p.wear || []), ...(p.carry || []), ...(p.drops || []).map((d) => d.item)]) {
+          if (ref && !this.protos.has(this.resolveId(p.zone, ref))) problems.push(`${p.id} 參照物品 ${ref} 不存在`);
+        }
+        for (const s of Object.keys(p.skills || {})) if (!skills[s]) problems.push(`${p.id} 技能 ${s} 不存在`);
+        for (const s of Object.keys(p.master?.teaches || {})) if (!skills[s]) problems.push(`${p.id} 教授 ${s} 不存在`);
+        if (p.master && !p.master.public && !FAMILIES[p.master.family]) problems.push(`${p.id} 拜師門派 ${p.master.family} 不存在`);
+        for (const ref of p.shop?.sells || []) if (!this.protos.has(this.resolveId(p.zone, ref))) problems.push(`${p.id} 販售 ${ref} 不存在`);
+      }
+      if (p.kind === 'item' && p.weapon && !skills[p.weapon.skill]) problems.push(`${p.id} 武器技能 ${p.weapon.skill} 不存在`);
+    }
+    // v94：所有具等級的 proto（NPC／模擬玩家）必須是有限數字。
+    // 舊世界／人界 NPC 上限 1110；靈界續作 zone 的 NPC 開放到 L2026；仙界 zone／_xianjie 開放到 L4599。
+    for (const p of this.protos.values()) {
+      if (p.kind !== 'npc' && p.level === undefined) continue;
+      const xian = p._xianjie || (typeof p.zone === 'string' && p.zone.startsWith('w-xianjie'));
+      const cap = xian ? IMMORTAL_LEVEL_CAP : p._lingjie || (typeof p.zone === 'string' && p.zone.startsWith('w-lingjie')) ? LINGJIE_LEVEL_CAP : FANREN_LEVEL_CAP;
+      if (!Number.isFinite(p.level)) problems.push(`${p.id} 等級不是有限數字：${p.level}`);
+      else if (p.level > cap) problems.push(`${p.id} 等級 ${p.level} 超過上限 ${cap}`);
+    }
+    // v94：222 位模擬玩家啟動防重名（不改世界狀態；只讀目前存活且在場的模擬玩家）。
+    const sims = this.d.sim?.all?.() || [];
+    // v126/v127：三界（靈界 12＋人界 11＋仙界 16）模式改以 64 門派 234 位模擬玩家為準。
+    const sanjieSims = !!this.d.sim?.sanjieActive?.();
+    const expectedSims = sanjieSims ? SANJIE_SIM_PLAYER_COUNT : (pure ? LINGJIE_SIM_PLAYER_COUNT : this.lingjieInstalled ? EXPECTED_SIM_PLAYERS + LINGJIE_SIM_PLAYER_COUNT : EXPECTED_SIM_PLAYERS);
+    if (sims.length !== expectedSims) {
+      problems.push(`模擬玩家應有 ${expectedSims} 位，實際 ${sims.length} 位`);
+    }
+    const simNames = new Set(sims.map((s) => s.name));
+    if (simNames.size !== expectedSims) {
+      problems.push(`模擬玩家應有 ${expectedSims} 個唯一名稱，實際 ${simNames.size} 個`);
+    }
+    const npcNames = [...new Set([...this.protos.values()]
+      .filter((p) => p.kind === 'npc' && !p.sim && p.zone !== 'sim')
+      .map((p) => p.name)
+      .filter((n) => typeof n === 'string' && n.length > 0))];
+    const seenCollision = new Set();
+    for (const sim of sims) {
+      const m = sim.name;
+      if (typeof m !== 'string' || !m) continue;
+      for (const n of npcNames) {
+        const hit = m === n || (m !== n && (m.includes(n) || n.includes(m)));
+        if (!hit) continue;
+        const key = `${m}\u0000${n}`;
+        if (seenCollision.has(key)) continue;
+        seenCollision.add(key);
+        problems.push(`模擬玩家「${m}」與 NPC「${n}」名稱重複或互含`);
+      }
+    }
+    for (const s of sims) {
+      const simRealm = s.sim?.realm || (s.sim?.xianjie ? 'xianjie' : (s.sim?.renjie ? 'renjie' : null));
+      const simCap = simRealm === 'xianjie' ? IMMORTAL_LEVEL_CAP : (s.sim?.lingjie || (typeof s.sim?.sect === 'string' && s.sim.sect.startsWith('lj-'))) ? LINGJIE_LEVEL_CAP : FANREN_LEVEL_CAP;
+      if (!Number.isFinite(s.level)) problems.push(`模擬玩家 ${s.name || s.protoId || '?'} 等級不是有限數字`);
+      else if (s.level > simCap) problems.push(`模擬玩家 ${s.name || s.protoId || '?'} 等級 ${s.level} 超過上限 ${simCap}`);
+    }
+    return problems;
+  }
+
+  // 純靈界單機版：只保留基本功夫與靈界 12 派／導師／NPC／秘笈實際引用的武功定義。
+  prunePureLingjie() {
+    if (!this.pureLingjie) return 0;
+    const skills = this.content.skills || {};
+    const keep = new Set();
+    for (const [id, d] of Object.entries(skills)) {
+      if (d?.type === 'basic' || id === 'pilot') keep.add(id);
+      // v2.5：元磁神光等 Lingjie 機緣／特殊藝術不掛任何常規門派或 NPC，仍須保留在技能表供機緣參悟。
+      if (d?.lingjieArt || d?.lingjieOpportunity) keep.add(id);
+      // 七門本脈繼承藝術：即使測試／共享模組先載入人界版技能物件，純靈界必須以靈界 own family 呈現，
+      // 不共享同一物件（不污染人界 skill.family）。
+      if (d?.lingjieInherited) {
+        const owner = d.lingjieOwner || d.family;
+        if (owner) skills[id] = { ...d, family: owner, owner, lingjieOwner: owner, lingjieInherited: true };
+        keep.add(id);
+      }
+      if (String(id).startsWith('lj-')) keep.add(id);
+    }
+    for (const p of this.protos.values()) {
+      if (p.kind === 'npc') {
+        for (const id of Object.keys(p.skills || {})) keep.add(id);
+        for (const id of Object.keys(p.master?.teaches || {})) keep.add(id);
+        for (const id of Object.values(p.enable || {})) if (typeof id === 'string') keep.add(id);
+      }
+      if (p.kind === 'item' && p.book?.skill) keep.add(p.book.skill);
+    }
+    for (const id of Object.keys(skills)) if (!keep.has(id)) delete skills[id];
+    this.pureSkillCount = Object.keys(skills).length;
+    return this.pureSkillCount;
+  }
+
+  // ---------- 實例 ----------
+  clone(id) {
+    const proto = this.protos.get(id);
+    if (!proto) throw new Error(`沒有這個原型：${id}`);
+    if (proto.kind === 'item') return new Item(this, proto);
+    if (proto.kind === 'npc') {
+      const npc = new Npc(this, proto);
+      this.livings.add(npc);
+      const equipOne = (ref, slotHint) => {
+        const it = this.clone(this.resolveId(proto.zone, ref));
+        it.moveTo(npc);
+        const slot = slotHint || it.armor?.slot;
+        if (slot) {
+          it.equipped = slot;
+          npc.equip[slot] = it;
+        }
+      };
+      if (proto.weapon) equipOne(proto.weapon, 'weapon');
+      for (const w of proto.wear || []) equipOne(w);
+      for (const c of proto.carry || []) this.clone(this.resolveId(proto.zone, c)).moveTo(npc);
+      return npc;
+    }
+    throw new Error(`${id} 不能 clone`);
+  }
+
+  room(id) {
+    return this.rooms.get(id) || this.rooms.get(this.roomAliases.get(id)) || this.pocketRooms?.get(id) || this.caveRooms?.get(id) || null;
+  }
+
+  // 移除一個活物（死亡、下線）
+  removeLiving(l) {
+    if (this.d.combat) this.d.combat.stopAll(l);
+    l.moveTo(null);
+    this.livings.delete(l);
+    if (l instanceof Player) this.players.delete(l.id);
+  }
+
+  addPlayer(p) {
+    this.players.set(p.id, p);
+    this.livings.add(p);
+  }
+
+  findPlayer(word) {
+    const w = String(word || '').toLowerCase();
+    for (const p of this.players.values()) if (p.id === w || p.name === word) return p;
+    return null;
+  }
+
+  onlinePlayers() {
+    return [...this.players.values()].filter((p) => p.session);
+  }
+
+  broadcastAll(text, filter = () => true) {
+    for (const p of this.players.values()) if (filter(p)) p.tell(text);
+  }
+
+  // ---------- 排程 ----------
+  callOut(fn, seconds) {
+    const t = { at: this.pulses + Math.max(1, Math.round((seconds * 1000) / PULSE_MS)), fn };
+    this.timers.push(t);
+    return t;
+  }
+
+  removeCallOut(t) {
+    const i = this.timers.indexOf(t);
+    if (i >= 0) this.timers.splice(i, 1);
+  }
+
+  pulse() {
+    this.pulses++;
+    if (this.timers.length) {
+      const due = this.timers.filter((t) => t.at <= this.pulses);
+      if (due.length) {
+        this.timers = this.timers.filter((t) => t.at > this.pulses);
+        for (const t of due) this.safe(t.fn);
+      }
+    }
+    if (this.pulses % PULSES_PER_HB === 0) this.heartbeat();
+    if (this.pulses % PULSES_PER_MIN === 0) this.minute();
+    if (this.pulses % 4 === 0) {
+      const sec = this.pulses / 4;
+      for (const z of this.zones.values()) if (sec >= z.nextReset) this.resetZone(z);
+      if (sec % 90 === 0) this.respawnPractice();
+    }
+    if (this.d.view) this.safe(() => this.d.view.flush());
+  }
+
+  // M-05：練功怪每 90 秒補滿（主線與首領房照原本的區域重置週期）。
+  respawnPractice() {
+    const count = new Map();
+    for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
+    for (const room of this.rooms.values()) {
+      for (const s of room.spawns || []) {
+        if (!s.practice || !this.protos.has(s.id) || this.isSingular(s.id)) continue;
+        for (let n = count.get(`${s.id}|${room.id}`) || 0, max = Math.max(s.max, this.beastFloor(s.id)); n < max; n++) {
+          const npc = this.clone(s.id);
+          npc.home = room.id;
+          npc.moveTo(room);
+        }
+      }
+    }
+  }
+
+  // 測試用：快轉 n 秒
+  advance(seconds) {
+    const n = Math.round((seconds * 1000) / PULSE_MS);
+    for (let i = 0; i < n; i++) this.pulse();
+  }
+
+  heartbeat() {
+    for (const l of [...this.livings]) {
+      if (!l.env) continue;
+      this.safe(() => this.d.life.heartBeat(l));
+      if (l.isPlayer) this.safe(() => this.d.partner?.tickReleased?.(l));
+      if (l.isPlayer) this.safe(() => this.d.cave?.followOwnerLevel?.(l));
+    }
+  }
+
+  minute() {
+    this.safe(() => this.d.life.minute());
+    this.safe(() => this.d.nature.minute());
+    this.safe(() => this.d.cave?.minute?.());
+    if (this.zones.has('sim')) this.safe(() => this.d.sim?.minute());
+    const m = this.pulses / PULSES_PER_MIN;
+    if (m % this.config.autosaveMin === 0) this.safe(() => this.saveAll());
+  }
+
+  // 低等區域（入口等級 60 以下）的一般怪物多生一隻、重生得比較快，新手才有東西打
+  isLowZone(zone) {
+    const lv = this.d.items?.zoneLevel(zone.id);
+    return lv !== undefined && lv <= 60;
+  }
+
+  extraSpawn(protoId, zone) {
+    const p = this.protos.get(protoId);
+    if (!p?.level || (!this.isLowZone(zone) && p.level > 60)) return 0;
+    // 主線指定要打的那一隻不加（例如墜落地點的晶化野獸），免得新手被兩隻圍毆
+    if ((this.legacyMainQuests || []).some((q) => q.goal?.target === protoId)) return 0;
+    const f = p.flags || [];
+    // 只加不主動攻擊的「怪物」：野獸、機械、非人的東西；師父、會說話的人物、商人、試煉塔的關卡都不加
+    if (['boss', 'elite', 'shopkeeper', 'guard', 'tower'].some((x) => f.includes(x))) return 0;
+    if (this.d.combat.isProtected(p)) return 0;
+    if (p.master || p.shop || p.ask) return 0;
+    // 主動攻擊的不加：成群的主動怪多一隻，同等級的玩家就打不過了
+    if (f.includes('aggressive')) return 0;
+    const monster = f.includes('animal') || f.includes('machine') || p.gender === 'none';
+    return monster ? 1 : 0;
+  }
+
+  // 三界的妖獸（含傀儡等非人之物）；人物、師長、商人、嚮導不算。
+  isWildBeast(protoId) {
+    const p = this.protos.get(protoId);
+    if (!p || p.kind !== 'npc' || !/^w-(renjie|lingjie|xianjie|fanren)-/.test(String(protoId))) return false;
+    const f = p.flags || [];
+    if (!(['animal', 'beast', 'machine'].some((x) => f.includes(x)) || p.gender === 'none' || p.monster)) return false;
+    if (p.master || p.shop || ['guide', 'sect-master', 'leader', 'shopkeeper'].some((x) => f.includes(x))) return false;
+    return !this.d.combat.isProtected(p);
+  }
+
+  // 獨一無二者：三界的首領與主線人物（含頂級妖獸），全世界只有一位，任務也只要求討伐一次。
+  isSingular(protoId) {
+    const p = this.protos.get(protoId);
+    if (!p || p.kind !== 'npc' || !/^w-(renjie|lingjie|xianjie|fanren)-/.test(String(protoId))) return false;
+    return (p.flags || []).some((f) => f === 'boss' || f === 'main' || f === 'final-boss');
+  }
+
+  // 頂級妖獸：獨一無二的妖獸。
+  isApexBeast(protoId) {
+    return this.isSingular(protoId) && this.isWildBeast(protoId);
+  }
+
+  // 一般妖獸保底：任務、懸賞與事件要打的每個生成點一定有複數隻。
+  // 不主動攻擊的 3 隻；主動攻擊、菁英 2 隻。首領與有專屬洞府的妖獸不加量。
+  beastFloor(protoId) {
+    if (!this.isWildBeast(protoId) || this.isApexBeast(protoId) || this.d.cave?.isCanonOwner?.(protoId)) return 0;
+    const f = this.protos.get(protoId).flags || [];
+    return ['aggressive', 'elite'].some((x) => f.includes(x)) ? 2 : 3;
+  }
+
+  // 一個生成點應有的 NPC 數量。
+  spawnMax(s, zone) {
+    return Math.max((Number(s.max) || 1) + this.extraSpawn(s.id, zone), this.beastFloor(s.id));
+  }
+
+  // 頂級妖獸撤走分身後空下來的房間，改放同區一般妖獸：優先不主動攻擊、等級不高於首領且最接近者。
+  standInBeast(room, apexId) {
+    const top = this.protos.get(apexId).level || 0;
+    const rank = (id) => {
+      const p = this.protos.get(id);
+      return [(p.flags || []).includes('aggressive') ? 1 : 0, (p.level || 0) > top ? 1 : 0, Math.abs((p.level || 0) - top)];
+    };
+    const pool = [...this.rooms.values()].filter((r) => r.zone === room.zone).flatMap((r) => (r.spawns || []).map((s) => s.id)).filter((id) => this.beastFloor(id));
+    return pool.sort((a, b) => rank(a).reduce((d, v, i) => d || v - rank(b)[i], 0))[0] || null;
+  }
+
+  // 開機掛載完所有內容後校正妖獸（掛載途中才補上旗標的原型，第一次生成時可能還認不出來）：
+  // 一般妖獸補足數量；首領（人物與頂級妖獸）收成一位，留在任務導航指向的所在。
+  fillBeasts() {
+    const apex = new Set([...this.rooms.values()].flatMap((r) => (r.spawns || []).map((s) => s.id)).filter((id) => this.isSingular(id)));
+    for (const id of apex) {
+      const preferred = this.room(SINGULAR_HOMES[id] || '');
+      const home = preferred?.spawns?.some((s) => s.id === id) ? preferred : this.room(this.d.nav.spawnRoomOf(id));
+      for (const room of this.rooms.values()) {
+        if (room === home || !(room.spawns || []).some((s) => s.id === id)) continue;
+        room.spawns = room.spawns.filter((s) => s.id !== id);
+        if (room.spawns.some((s) => s.kind === 'npc')) continue;
+        const standIn = this.standInBeast(room, id);
+        if (standIn) room.spawns.push({ id: standIn, kind: 'npc', max: 1 });
+      }
+      const all = [...this.livings].filter((l) => l.protoId === id && l.env && !l.puppetOwner && !l.isCompanion);
+      const keep = all.find((l) => l.env === home) || this.clone(id);
+      for (const l of all) if (l !== keep) this.removeLiving(l);
+      keep.home = home.id;
+      if (keep.env !== home) keep.moveTo(home);
+    }
+    const count = new Map();
+    for (const l of this.livings) if (l.env && l.home) count.set(`${l.protoId}|${l.home}`, (count.get(`${l.protoId}|${l.home}`) || 0) + 1);
+    for (const room of this.rooms.values()) {
+      for (const s of room.spawns || []) {
+        if (!this.beastFloor(s.id)) continue;
+        for (let n = count.get(`${s.id}|${room.id}`) || 0, max = this.spawnMax(s, this.zones.get(room.zone)); n < max; n++) {
+          const npc = this.clone(s.id);
+          npc.home = room.id;
+          npc.moveTo(room);
+        }
+      }
+    }
+  }
+
+  // v135 唯一性駐地停刷鎖定：若某掌門 protoId 已被在線玩家部署為身外化身，跳過原駐地重生。
+  isAvatarDeployed(protoId) {
+    return !!this.findAvatarOwner(protoId);
+  }
+
+  // 化身隨行出戰或派駐洞府守衛，都算離開原駐地。
+  findAvatarOwner(protoId) {
+    if (!protoId) return null;
+    for (const p of this.players?.values?.() || []) {
+      const slots = p?.fanren?.slots;
+      if (Array.isArray(slots) && slots.some((s) => s && s.kind === 'avatar' && s.protoId === protoId)) return p;
+      if (p?.cave?.list?.some((c) => (c.guards || []).some((g) => g.kind === 'avatar' && g.id === protoId))) return p;
+    }
+    return null;
+  }
+
+  respawnProtoAtHome(protoId) {
+    if (!protoId || !this.protos.has(protoId) || this.isAvatarDeployed(protoId)) return null;
+    const homeId = this.d?.nav?.spawnRoomOf?.(protoId);
+    const room = homeId ? this.room(homeId) : null;
+    if (!room) return null;
+    for (const l of this.livings) if (l.protoId === protoId && l.env) return l;
+    const npc = this.clone(protoId);
+    npc.home = room.id;
+    npc.moveTo(room);
+    return npc;
+  }
+
+  resetZone(zone) {
+    zone.nextReset = this.pulses / 4 + Math.min(zone.reset, this.isLowZone(zone) ? 240 : 420);
+    for (const room of zone.rooms) {
+      for (const s of room.spawns) {
+        if (!this.protos.has(s.id)) continue;
+        if (s.kind === 'npc') {
+          if (this.isAvatarDeployed(s.id)) continue;
+          if (this.d?.cave?.isCanonInCave?.(s.id)) continue; // 原著人物正坐鎮專屬洞府：常駐點不重生
+          const pr = this.protos.get(s.id);
+          const isUniqueMaster = Boolean((pr?.master || (pr?.flags || []).includes('sect-master') || (pr?.flags || []).includes('leader')) && !(pr?.flags || []).includes('guide') && !(pr?.flags || []).includes('animal'));
+          const isUnique = isUniqueMaster || this.isSingular(s.id);
+          let n = 0;
+          for (const l of this.livings) {
+            if (l.protoId !== s.id || !l.env || l.puppetOwner || l.isCompanion) continue;
+            if (isUnique || l.home === room.id) n++;
+          }
+          const max = isUnique ? 1 : this.spawnMax(s, zone);
+          for (; n < max; n++) {
+            const npc = this.clone(s.id);
+            npc.home = room.id;
+            npc.moveTo(room);
+          }
+        } else {
+          let n = room.inv.filter((o) => o.protoId === s.id).length;
+          for (; n < s.max; n++) this.clone(s.id).moveTo(room);
+        }
+      }
+    }
+  }
+
+  safe(fn) {
+    try {
+      const r = fn();
+      if (r && typeof r.catch === 'function') r.catch((e) => this.log('非同步錯誤', e?.stack || e));
+    } catch (e) { swallow('world.safe', e);
+      this.log('錯誤', e?.stack || e);
+    }
+  }
+
+  // 對外便利入口：等價於 w.d.lingjie.install()（重複呼叫冪等）。
+  installLingjie() {
+    return this.d?.lingjie?.install?.() || false;
+  }
+
+  async saveAll() {
+    for (const p of this.players.values()) await this.d.login.save(p);
+    await this.storage.saveState(this.state);
+  }
+
+  start() {
+    if (this.interval) return;
+    this.interval = setInterval(() => this.pulse(), PULSE_MS);
+  }
+
+  stop() {
+    clearInterval(this.interval);
+    this.interval = null;
+  }
+}
+
+function syncAllMasterBasicSkills(world) {
+  if (!world?.protos) return { synced: 0, skillsAdded: 0 };
+  const skills = world.content?.skills || {};
+  let synced = 0;
+  let skillsAdded = 0;
+  for (const proto of world.protos.values()) {
+    if (proto?.kind !== 'npc' || !proto.master?.teaches) continue;
+    const fam = String(proto.master.family || '');
+    if (!/^(rj-|lj-|xian-)/.test(fam)) continue;
+    let touched = false;
+    const teaches = proto.master.teaches;
+    proto.skills ||= {};
+    for (const [sk, capRaw] of Object.entries({ ...teaches })) {
+      const cap = Number(capRaw) || 0;
+      const def = skills[sk];
+      if (!def || def.type !== 'special') continue;
+      const pc = def.cats?.[0];
+      if (!pc || !skills[pc]) continue;
+      if ((Number(teaches[pc]) || 0) < cap) {
+        teaches[pc] = cap;
+        skillsAdded++;
+        touched = true;
+      }
+      if ((Number(proto.skills[pc]) || 0) < cap) {
+        proto.skills[pc] = cap;
+        touched = true;
+      }
+    }
+    for (const [sk, capRaw] of Object.entries(teaches)) {
+      const cap = Number(capRaw) || 0;
+      if ((Number(proto.skills[sk]) || 0) < cap) {
+        proto.skills[sk] = cap;
+        touched = true;
+      }
+    }
+    if (touched) synced++;
+  }
+  for (const l of world.livings || []) {
+    if (l?.kind !== 'npc' && !l?.master?.teaches) continue;
+    const proto = l.protoId ? world.protos.get(l.protoId) : null;
+    if (!proto?.master?.teaches) continue;
+    l.master.teaches = { ...proto.master.teaches };
+    for (const [sk, cap] of Object.entries(proto.skills || {})) {
+      if ((Number(l.skills?.[sk]) || 0) < (Number(cap) || 0)) {
+        l.skills ||= {};
+        l.skills[sk] = cap;
+      }
+    }
+  }
+  return { synced, skillsAdded };
+}
+
+
+
+Object.defineProperty(__exports, "PULSE_MS", { enumerable: true, get: () => PULSE_MS });
+Object.defineProperty(__exports, "EXPECTED_SIM_PLAYERS", { enumerable: true, get: () => EXPECTED_SIM_PLAYERS });
+Object.defineProperty(__exports, "World", { enumerable: true, get: () => World });
+Object.defineProperty(__exports, "syncAllMasterBasicSkills", { enumerable: true, get: () => syncAllMasterBasicSkills });
+Object.defineProperty(__exports, "Living", { enumerable: true, get: () => Living });
+Object.defineProperty(__exports, "Player", { enumerable: true, get: () => Player });
+Object.defineProperty(__exports, "Npc", { enumerable: true, get: () => Npc });
+Object.defineProperty(__exports, "Item", { enumerable: true, get: () => Item });
+Object.defineProperty(__exports, "Room", { enumerable: true, get: () => Room });
+};
+__defs["core/entity.js"] = function (__exports, __require) {
+// 物件模型：Obj → Room / Item / Living → Npc / Player（仿 LPMud 的 blueprint 與 clone：原型存在 world.protos，這裡都是實例）。
+
+const { swallow } = __require("core/optional.js");
+const { migrateLeakedNames } = __require("core/save-migrate.js");
+const { SAVE_SCHEMA } = __require("core/save-schema.js");
+const { FAMILIES, REALMS, IMMORTAL_REALMS, sectLimit } = __require("core/realms.js");
+const { capitalize, isAscii, pronoun } = __require("core/text.js");
+
+
+// 仙界五階（p.realm 9–13）境界屬性：沿用 mult，屬性加成 = mult − 1（與靈界表慣例一致）。
+const immortalRealmStat = (realm) => {
+  const r = IMMORTAL_REALMS[(Number(realm) || 0) - 9];
+  return r ? { id: r.id, name: r.name, mult: r.mult, attrBonus: Math.max(0, r.mult - 1), basicBonus: Math.max(0, r.mult - 1) } : null;
+};
+const realmStatOf = (realm) => REALMS[realm || 0] || immortalRealmStat(realm) || null;
+let nextUid = 1;
+
+class Obj {
+  constructor(world, proto = {}) {
+    this.world = world;
+    this.uid = nextUid++;
+    this.protoId = proto.id || null;
+    this.name = proto.name || '東西';
+    this.ids = (proto.ids || []).map((x) => String(x).toLowerCase());
+    // 原型的本地 id 也能當關鍵字，例如 ask hangar-chief、bai knight-senior
+    const local = proto.id && proto.id.includes('/') ? proto.id.split('/')[1] : null;
+    if (local && !this.ids.includes(local)) this.ids.push(local);
+    this.desc = proto.desc || '';
+    this.env = null;
+    this.inv = [];
+    this.flags = new Set(proto.flags || []);
+  }
+
+  get engName() {
+    const first = this.ids[0];
+    return first && isAscii(first) ? capitalize(first) : '';
+  }
+
+  short() {
+    const e = this.engName;
+    return e ? `${this.name}(${e})` : this.name;
+  }
+
+  has(flag) {
+    return this.flags.has(flag);
+  }
+
+  match(word) {
+    const w = String(word).toLowerCase().trim();
+    return this.ids.includes(w) || this.name === word;
+  }
+
+  moveTo(dest) {
+    const from = this.env;
+    if (this.env) {
+      const i = this.env.inv.indexOf(this);
+      if (i >= 0) this.env.inv.splice(i, 1);
+    }
+    this.env = dest || null;
+    if (dest) dest.inv.push(this);
+    // 人物進出：通知圖形版更新場景人物
+    if (this instanceof Living) {
+      this.world?.d?.view?.touch(from);
+      this.world?.d?.view?.touch(dest);
+    }
+    if (this.isPlayer && dest instanceof Room && this.world?.d && !this._syncingCompanions) {
+      this._syncingCompanions = true;
+      try {
+        this.world.d.partner?.followPartners?.(this);
+        this.world.d.fanren?.followPuppets?.(this);
+        this.world.d.v138Quests?.check?.(this, 'enter', dest.id);
+      } catch (err) { swallow('entity.moveTo', err); /* 選配 */ } finally {
+        this._syncingCompanions = false;
+      }
+    }
+  }
+
+  room() {
+    let o = this.env;
+    while (o && !(o instanceof Room)) o = o.env;
+    return o;
+  }
+
+  tell() {}
+}
+
+class Room extends Obj {
+  constructor(world, proto) {
+    super(world, proto);
+    this.id = proto.id;
+    this.zone = proto.zone;
+    this.exits = { ...(proto.exits || {}) };
+    this.details = proto.details || {};
+    this.spawns = proto.spawns || [];
+    this.floor = proto.floor || 0;
+    this.z = this.floor;
+    this.x = Number.isFinite(Number(proto.x)) ? Number(proto.x) : null;
+    this.y = Number.isFinite(Number(proto.y)) ? Number(proto.y) : null;
+    this.portals = Array.isArray(proto.portals) ? proto.portals.map((p) => ({ ...p })) : [];
+    if (proto.towerFloors) this.towerFloors = proto.towerFloors;
+    if (proto.levels) this.levels = proto.levels;
+    this.aura = proto.aura || null;
+  }
+
+  livings() {
+    return this.inv.filter((o) => o instanceof Living);
+  }
+
+  players() {
+    return this.inv.filter((o) => o instanceof Player);
+  }
+
+  items() {
+    return this.inv.filter((o) => o instanceof Item);
+  }
+
+  broadcast(text, ...exclude) {
+    for (const o of this.inv) if (o instanceof Living && !exclude.includes(o)) o.tell(text);
+  }
+
+  get outdoor() {
+    return this.flags.has('outdoor');
+  }
+
+  mhAllowed() {
+    return this.flags.has('outdoor') && !this.flags.has('nomh');
+  }
+
+  detail(word) {
+    for (const [keys, text] of Object.entries(this.details)) {
+      if (keys.split('|').some((k) => k === word || k.toLowerCase() === String(word).toLowerCase())) return text;
+    }
+    return null;
+  }
+}
+
+class Item extends Obj {
+  constructor(world, proto = {}) {
+    super(world, proto);
+    this.type = proto.type || 'misc';
+    this.unit = proto.unit || '個';
+    this.weapon = proto.weapon || null;
+    this.armor = proto.armor || null;
+    this.food = proto.food || 0;
+    this.drink = proto.drink || 0;
+    this.uses = proto.uses ?? (proto.drink ? 5 : 0);
+    this.book = proto.book || null;
+    this.pill = proto.pill || null;
+    // v2.1 體修材料與辟穀丹：實體物品也要帶到，temper／eat 才看得到。
+    this.temperValue = Number(proto.temperValue) || 0;
+    this.temperTier = Number.isFinite(Number(proto.temperTier)) ? Number(proto.temperTier) : null;
+    this.bigu = proto.bigu === true || proto.pill?.effect === 'bigu';
+    this.value = proto.value || 0;
+    this.weight = proto.weight ?? 1;
+    this.equipped = null;
+    this.gold = 0;
+    this.req = proto.req || null;
+    // 固定品質的獎勵物品可以在原型寫 quality 與 mods
+    this.quality = proto.quality || 'common';
+    this.mods = proto.mods ? { ...proto.mods } : null;
+    this.plus = 0;
+    this.affixNames = null;
+  }
+
+  get isContainer() {
+    return this.type === 'corpse' || this.type === 'container';
+  }
+
+  toJSON() {
+    const o = { p: this.protoId };
+    if (this.equipped) o.eq = this.equipped;
+    if (this.drink && this.uses !== undefined) o.u = this.uses;
+    return this.world.d.items ? this.world.d.items.toJSON(this, o) : o;
+  }
+}
+
+class Living extends Obj {
+  constructor(world, proto = {}) {
+    super(world, proto);
+    this.gender = proto.gender || 'male';
+    this.title = proto.title || '';
+    this.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(proto.attrs || {}) };
+    this.skills = {};
+    this.pts = {};
+    this.enabled = {};
+    this.equip = {};
+    this.exp = 0;
+    this.pot = 0;
+    this.gold = 0;
+    this.realm = 0;
+    this.family = null;
+    this.maxNeili = 0;
+    this.neili = 0;
+    this.bonusHp = 0;
+    this.bonusJing = 0;
+    this.hp = 1;
+    this.jing = 1;
+    this.food = 0;
+    this.water = 0;
+    this.busy = 0;
+    this.unconscious = 0;
+    this.targets = [];
+    this.killers = new Set();
+    this.enforce = 0;
+    this.deviation = 0;
+    this.mech = null;
+    this.fame = 0;
+    this.wanted = 0;
+    this.followers = [];
+    this.leader = null;
+  }
+
+  get isPlayer() {
+    return false;
+  }
+
+  // 境界總加成：練氣 20%／築基 30%／金丹 50%／元嬰 70%／化神 90%。
+  // 所有屬性（五維＋氣血、精神、內力、食物、飲水）都乘這個倍率；NPC 維持 1（只依等級）。
+  get realmFactor() {
+    if (!this.isPlayer) return 1;
+    return 1 + (realmStatOf(this.realm)?.attrBonus || 0);
+  }
+
+  // 有效屬性：玩家依境界加成＋主等級酌量成長（不寫回 attrs 基礎值，舊存檔重登自動套用）；NPC 維持基礎值。
+  // 主等級啟用時：膂力／悟性／根骨／身法每 25 級 +1，福緣每 50 級 +1；p.level === null 的舊角色／舊測試不加。
+  attr(k) {
+    const base = this.attrs?.[k] ?? 20;
+    if (!this.isPlayer) return base;
+    const L = Number.isFinite(this.level) && this.level > 1 ? Math.round(this.level) : 1;
+    const step = k === 'luck' ? 50 : 25;
+    const levelBonus = L > 1 ? Math.floor((L - 1) / step) : 0;
+    const bonus = realmStatOf(this.realm)?.attrBonus || 0;
+    return Math.round((base + levelBonus) * (1 + bonus) * (1 - this.soulWoundStacks() * 0.1));
+  }
+
+  // G-10 神魂受創層數（逾時自動解除）。
+  soulWoundStacks() {
+    const s = this.soulWound;
+    if (!s || !(s.until > Date.now())) return 0;
+    return Math.min(3, Math.max(0, Number(s.stacks) || 0));
+  }
+
+  // 全部有效屬性（顯示、舊識評分共用）
+  effAttrs() {
+    const out = {};
+    for (const k of ['str', 'int', 'con', 'dex', 'luck']) out[k] = this.attr(k);
+    return out;
+  }
+
+  // 內力上限：玩家 = 基礎丹田上限 × 境界倍率（maxNeili 是有效上限，maxNeiliBase 是打坐／存檔用的基礎值）；
+  // NPC 沒有境界加成，兩者相同。
+  get maxNeiliBase() {
+    return this._maxNeili || 0;
+  }
+
+  set maxNeiliBase(v) {
+    this._maxNeili = Math.max(0, Math.round(Number(v) || 0));
+  }
+
+  get maxNeili() {
+    if (!this.isPlayer) return this.maxNeiliBase;
+    const job = this.world.d?.jobtree?.maxNeiliMult?.(this) || 1;
+    const saga = Number(this.world.d?.lingjie?.sagaNeiliMult?.(this)) || 1;
+    const partnerMult = Number(this.world.d?.partner?.maxNeiliMult?.(this)) || 1;
+    return Math.round(this.maxNeiliBase * this.realmFactor * job * saga * partnerMult);
+  }
+
+  set maxNeili(v) {
+    this.maxNeiliBase = v;
+  }
+
+  get pro() {
+    return pronoun(this);
+  }
+
+  eff(cat) {
+    return this.world.d.skills.eff(this, cat);
+  }
+
+  // 玩家的氣血上限，不含走火入魔的減損；gear 為裝備加成
+  hpBody(gear = 0) {
+    // 以基礎根骨＋基礎內功（不含境界加成）算出凡人基準，再乘境界倍率；
+    // 這樣練氣／築基／金丹／元嬰／化神剛好是 +20%／+30%／+50%／+70%／+90%。
+    const S = this.world.d.skills;
+    const baseForce = S?.baseEff ? S.baseEff(this, 'force') : Math.floor((this.skills.force || 0) / 2);
+    // v106：主等級啟用後每級氣血 +8（對齊 NPC）；p.level === null 的舊角色／舊測試公式不變。
+    const levelHp = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 8 : 0;
+    let v = (60 + (this.attrs.con ?? 20) * 5 + baseForce * 3 + levelHp + this.bonusHp + gear) * this.realmFactor;
+    v *= this.world.d?.jobtree?.maxHpMult?.(this) || 1;
+    v *= this.world.d?.body?.maxHpMult?.(this) || 1;
+    return v * (Number(this.world.d?.lingjie?.sagaHpMult?.(this)) || 1);
+  }
+
+  get maxHp() {
+    let v;
+    if (this.isPlayer) {
+      v = this.hpBody(this.world.d.items?.bonus(this, 'hp') || 0);
+      // 新手保底：低等級升級時體修落後而失去法體共鳴，氣血上限不會比升級前少（見 leveling.keepNoviceHp）
+      if (this.hpFloor && this.level > 1) v += Math.max(0, this.hpFloor - this.hpBody());
+    } else {
+      v = 60 + this.attr('con') * 5 + this.eff('force') * 3 + REALMS[this.realm].hp + this.bonusHp + (this.world.d.items?.bonus(this, 'hp') || 0);
+    }
+    if (this.deviation > 0) v = Math.floor(v * 0.8);
+    return Math.max(1, Math.round(v));
+  }
+
+  get maxJing() {
+    if (this.isPlayer) {
+      // v106：主等級啟用後每級精神 +3（對齊 NPC）；p.level === null 的舊角色／舊測試公式不變。
+      const levelJing = Number.isFinite(this.level) && this.level > 1 ? (Math.round(this.level) - 1) * 3 : 0;
+      const saga = Number(this.world.d?.lingjie?.sagaJingMult?.(this)) || 1;
+      return Math.round((50 + (this.attrs.int ?? 20) * 3 + levelJing + this.bonusJing) * this.realmFactor * saga);
+    }
+    return 50 + this.attr('int') * 3 + REALMS[this.realm].jing + this.bonusJing;
+  }
+
+  get maxFood() {
+    if (this.isPlayer) return Math.round(((this.attrs.str ?? 20) + 10) * 10 * this.realmFactor);
+    return (this.attr('str') + 10) * 10;
+  }
+
+  get maxWater() {
+    if (this.isPlayer) return Math.round(((this.attrs.str ?? 20) + 10) * 10 * this.realmFactor);
+    return (this.attr('str') + 10) * 10;
+  }
+
+  get ac() {
+    let a = 0;
+    const I = this.world.d.items;
+    for (const it of Object.values(this.equip)) if (it?.armor) a += I ? I.armorAc(it) : it.armor.ac || 0;
+    return a;
+  }
+
+  weapon() {
+    return this.equip.weapon || this.weapons()[0] || null;
+  }
+
+  // v110 六類兵器同時裝備：依裝備槽插入順序（舊右手 weapon／左手 offhand 相容，新制 weapon_<cat> 依類別各佔一槽）。
+  weapons() {
+    const out = [];
+    for (const it of Object.values(this.equip)) {
+      if (it?.weapon && !out.includes(it)) out.push(it);
+    }
+    return out;
+  }
+
+  // 戰鬥敘述裡的 $w：雙持時寫成「鐵劍與精鋼刀」
+  weaponLabel() {
+    const ws = this.weapons();
+    return ws.length ? ws.map((x) => x.name).join('與') : '雙手';
+  }
+
+  isFighting() {
+    return this.targets.length > 0;
+  }
+
+  fullHeal() {
+    this.hp = this.maxHp;
+    this.jing = this.maxJing;
+    this.neili = this.maxNeili;
+  }
+
+  // 對房間其他人與自己各送一句：others 用 $N，self 用「你」
+  act(othersText, selfText) {
+    const room = this.room();
+    if (room) room.broadcast(othersText, this);
+    if (selfText) this.tell(selfText);
+  }
+
+  say(text) {
+    const room = this.room();
+    if (room) room.broadcast(`${this.name}說道：「${text}」\n`, this);
+  }
+}
+
+class Npc extends Living {
+  constructor(world, proto) {
+    super(world, proto);
+    const L = proto.level || 1;
+    this.level = L;
+    this.proto = proto;
+    const base = Math.min(40, 15 + Math.floor(L / 10));
+    this.attrs = { str: base, int: base, con: base, dex: base, luck: 20, ...(proto.attrs || {}) };
+    const skills = proto.skills ? { ...proto.skills } : { unarmed: L, dodge: L, parry: L, force: L };
+    this.skills = skills;
+    this.enabled = { ...(proto.enable || {}) };
+    this.exp = Math.round((L * L * L) / 8);
+    this.maxNeili = L * 10;
+    this.neili = this.maxNeili;
+    this.fixedHp = proto.hp || 0;
+    this.dmgBonus = proto.damage ?? Math.round(L * 0.4);
+    // 菁英與首領：氣血、傷害、經驗加成；abilities 是特殊招式（見 docs/content-schema.md）
+    this.rank = this.flags.has('boss') ? 'boss' : this.flags.has('elite') ? 'elite' : null;
+    this.hpMult = this.rank === 'boss' ? 1.6 : this.rank === 'elite' ? 1.3 : 1;
+    if (this.rank === 'elite') this.dmgBonus = Math.round(this.dmgBonus * 1.2);
+    this.abilities = proto.abilities || [];
+    this.usedOnce = new Set();
+    this.charging = null;
+    this.enraged = 1;
+    this.bonusJing = L * 3;
+    // NPC 的境界依等級換算；高階對應新九階（煉虛／合體／大乘以原始經驗曲線 cbrt(exp*10) 的門檻換算）。
+    // 292≈cbrt(2,500,000×10)、368≈cbrt(5,000,000×10)、448≈cbrt(9,000,000×10)。
+    this.realm = L >= 448 ? 8 : L >= 368 ? 7 : L >= 292 ? 6 : L >= 200 ? 5 : L >= 120 ? 4 : L >= 80 ? 3 : L >= 45 ? 2 : L >= 20 ? 1 : 0;
+    if (proto.master) this.family = proto.master.family;
+    this.home = null;
+    this.chat = proto.chat || null;
+    this.ask = proto.ask || {};
+    this.shop = proto.shop || null;
+    this.master = proto.master || null;
+    this.attackMsgs = proto.attackMsgs || null;
+    this.drops = proto.drops || [];
+    if (proto.gold) this.gold = world.rng.range(proto.gold[0], proto.gold[1]);
+    if (proto.mh) {
+      const mhHp = Math.round(proto.mh.hp * this.hpMult);
+      this.mech = { ...proto.mh, model: 'npc', maxHp: mhHp, hp: mhHp, buster: 0 };
+    }
+    this.hp = this.maxHp;
+    this.jing = this.maxJing;
+    this.food = this.maxFood;
+    this.water = this.maxWater;
+  }
+
+  // NPC 的氣血只看等級（或原型指定），不吃先天根骨公式，免得低等怪過硬
+  get maxHp() {
+    let v = this.fixedHp || Math.round((20 + this.level * 10 + REALMS[this.realm].hp) * this.hpMult);
+    if (this.deviation > 0) v = Math.floor(v * 0.8);
+    return v;
+  }
+
+  answer(topic) {
+    for (const [keys, text] of Object.entries(this.ask)) {
+      if (keys === 'default') continue;
+      if (keys.split('|').some((k) => k === topic || k.toLowerCase() === String(topic).toLowerCase())) return text;
+    }
+    return this.ask.default || null;
+  }
+}
+
+const FLAME_FIELDS = ['coldFlames', 'wuziUpgraded', 'flames', 'fiveRoots', 'fiveMountains', 'yuanheWujishan'];
+
+class Player extends Living {
+  constructor(world, data = {}) {
+    super(world, { name: data.name, ids: [data.id, data.name], gender: data.gender });
+    this.id = data.id;
+    this.session = null;
+    this.pwHash = data.pwHash || '';
+    this.aliases = data.aliases || {};
+    this.settings = { brief: false, ...(data.settings || {}) };
+    this.quests = data.quests || { main: { step: 0, progress: {} }, sect: null, bounty: null, done: [] };
+    this.ensureQuestSects();
+    this.fatima = data.fatima || null;
+    this.mhOwned = data.mhOwned || [];
+    this.mhLoan = data.mhLoan || null;
+    // 舊靈械 改裝等級（每台依機型分開保存：engine／armor／sword 各 0–3）。
+    this.mhTune = data.mhTune && typeof data.mhTune === 'object' && !Array.isArray(data.mhTune)
+      ? JSON.parse(JSON.stringify(data.mhTune))
+      : {};
+    this.spouse = data.spouse || null;
+    this.sworn = data.sworn || [];
+    this.nation = data.nation || null;
+    this.wiz = data.wiz || 0;
+    this.recall = data.recall || 'village/temple';
+    this.created = data.created || Date.now();
+    this.playTime = data.playTime || 0;
+    this.betrayals = data.betrayals || 0;
+    this.enabledSet = data.enabledSet || {};
+    this.deaths = data.deaths || 0;
+    this.kills = data.kills || 0;
+    this.ghost = data.ghost || false;
+    this.titles = data.titles || [];
+    // 《凡人修仙傳》修仙專屬進度（靈根／掌天瓶／化身槽／靈獸／法寶／飛昇玉簡）；舊存檔無此欄時由 fanren.ensure 惰性建立。
+    this.fanren = data.fanren || null;
+    // v99 境界進度：預設 null（舊武道玩家完全不啟用）；只有明設 level 的玩家才觸發越級跳級／百分比推進。
+    this.level = typeof data.level === 'number' && Number.isFinite(data.level) ? data.level : null;
+    this.cultivation = Math.max(0, Number(data.cultivation) || 0);
+    this.pillUse = data.pillUse && typeof data.pillUse === 'object' ? { ...data.pillUse } : {};
+    this.trialPassed = data.trialPassed || null;
+    this.hpFloor = Number(data.hpFloor) > 0 ? Number(data.hpFloor) : 0;
+    this.soulWound = data.soulWound || null;
+    this.breakthroughRest = Number(data.breakthroughRest) || 0;
+    this.breakthroughFails = Number(data.breakthroughFails) || 0;
+    this.leapfrogClaimed = data.leapfrogClaimed && typeof data.leapfrogClaimed === 'object' && !Array.isArray(data.leapfrogClaimed)
+      ? Object.fromEntries(Object.entries(data.leapfrogClaimed).map(([k, v]) => [k, Array.isArray(v) ? [...v] : []]))
+      : {};
+    this.breakthroughBonus = Number.isFinite(Number(data.breakthroughBonus)) ? Math.max(0, Math.min(35, Number(data.breakthroughBonus))) : 0;
+    this.advClass = data.advClass || null;
+    this.origin = data.origin || 'commoner';
+    // 靈界篇續作模式：'lingjie' 時 leveling 使用 L1–L2026 大境界鎖頂表；舊存檔為 null。
+    this.realmMode = data.realmMode || null;
+    this.bank = data.bank || 0;
+    this.contrib = data.contrib || 0;
+    this.tower = data.tower || 0;
+    // 陰陽師靈寵槽（陣列，最多 3 隻；每筆記錄 protoId/name/level/kind/energy）與六扇門緝捕狀態。
+    this.shikigami = Array.isArray(data.shikigami) ? data.shikigami.map((x) => ({ ...x })) : [];
+    this.shikigamiActive = Number.isInteger(data.shikigamiActive) ? data.shikigamiActive : null;
+    this.shikigamiCooldown = data.shikigamiCooldown || 0;
+    this.shikigamiStarter = data.shikigamiStarter || false;
+    this.track = data.track && typeof data.track === 'object'
+      ? { ...data.track, clues: Array.isArray(data.track.clues) ? [...data.track.clues] : [] }
+      : null;
+    this.trackCooldown = data.trackCooldown || 0;
+    this.trackDone = data.trackDone || 0;
+    this.cooldowns = {};
+    this.storage = data.storage || [];
+    this.friends = data.friends || [];
+    this.hintsSeen = data.hintsSeen || [];
+    this.master = data.master || null;
+    // 多師門：families[familyId] = { region, family, master, contrib }；同區可拜到 sectLimit(region) 位。
+    // v38 前的舊存檔 families[區域] = {...} 由 ensureSects() 自動遷移。
+    this.families = data.families && typeof data.families === 'object' ? { ...data.families } : {};
+    this.blocked = data.blocked || {};
+    this.lastTell = null;
+    this.linkdead = false;
+    this.lastCmd = '';
+  }
+
+  get isPlayer() {
+    return true;
+  }
+
+  // 多師門任務：p.quests.sects[familyId] 各存一件（同一師門仍限一件）。
+  // p.quests.sect 保留為可讀寫的相容鏡子：讀取目前／最後一件；寫入物件即加入該門，寫入 null 移除目前一件。
+  // 舊存檔只有 quests.sect 時自動遷移到 quests.sects，不破壞既有存檔與舊程式。
+  ensureQuestSects() {
+    const q = this.quests ||= {};
+    if (!q.sects || typeof q.sects !== 'object' || Array.isArray(q.sects)) q.sects = {};
+    const desc = Object.getOwnPropertyDescriptor(q, 'sect');
+    if (!desc || typeof desc.get !== 'function') {
+      const old = q.sect;
+      if (old && typeof old === 'object' && typeof old.family === 'string' && old.family && !q.sects[old.family]) {
+        q.sects[old.family] = old;
+      }
+      const keys = Object.keys(q.sects);
+      const current = old?.family && q.sects[old.family] ? old.family
+        : (typeof q._sectCurrent === 'string' && q.sects[q._sectCurrent] ? q._sectCurrent : (keys[keys.length - 1] || null));
+      Object.defineProperty(q, '_sectCurrent', { value: current, writable: true, enumerable: false, configurable: true });
+      Object.defineProperty(q, 'sect', {
+        enumerable: true,
+        configurable: true,
+        get() {
+          return this.sects[this._sectCurrent] || Object.values(this.sects).at(-1) || null;
+        },
+        set(value) {
+          if (value && typeof value === 'object' && typeof value.family === 'string' && value.family) {
+            this.sects[value.family] = value;
+            this._sectCurrent = value.family;
+          } else {
+            const key = this._sectCurrent && this.sects[this._sectCurrent] ? this._sectCurrent : Object.keys(this.sects).at(-1);
+            if (key) delete this.sects[key];
+            this._sectCurrent = Object.keys(this.sects).at(-1) || null;
+          }
+        },
+      });
+    } else {
+      // 由既有 Player 物件重用時仍確保 sects 已初始化且目前指標有效。
+      if (!q.sects[q._sectCurrent] && Object.keys(q.sects).length) q._sectCurrent = Object.keys(q.sects).at(-1);
+    }
+    return q.sects;
+  }
+
+  // 舊存檔（families[區域] 或只有 family/master/contrib）自動轉成新格式（families[familyId]）
+  ensureSects() {
+    const raw = this.families && typeof this.families === 'object' && !Array.isArray(this.families) ? this.families : {};
+    const next = {};
+    const counts = new Map();
+    for (const [key, s] of Object.entries(raw)) {
+      if (!s || typeof s !== 'object') continue;
+      const fid = s.family;
+      if (typeof fid !== 'string' || !Object.prototype.hasOwnProperty.call(FAMILIES, fid)) continue;
+      const fam = FAMILIES[fid];
+      let region;
+      if (key === fid) {
+        // 新格式：families[familyId] = { region, family, master, contrib }
+        region = typeof s.region === 'string' && s.region ? s.region : fam.world;
+        if (region !== fam.world) continue;
+      } else {
+        // 舊格式：families[region] = { family, master, contrib }；區域不合就丟棄（維持舊行為）
+        region = typeof s.region === 'string' && s.region ? s.region : key;
+        if (region !== fam.world) continue;
+      }
+      if (next[fid]) continue;
+      const n = counts.get(region) || 0;
+      if (n >= sectLimit(region)) continue;
+      counts.set(region, n + 1);
+      next[fid] = {
+        region,
+        family: fid,
+        master: typeof s.master === 'string' ? s.master : null,
+        contrib: Number.isFinite(Number(s.contrib)) ? Number(s.contrib) : 0,
+      };
+    }
+    // 舊存檔／舊測試只有 family 欄位：轉成一筆區域師門；若 families 已有其他門派也補上這個 family。
+    if (typeof this.family === 'string' && Object.prototype.hasOwnProperty.call(FAMILIES, this.family) && !next[this.family]) {
+      const fam = FAMILIES[this.family];
+      const region = fam.world;
+      if ((counts.get(region) || 0) < sectLimit(region)) {
+        next[this.family] = {
+          region,
+          family: this.family,
+          master: typeof this.master === 'string' ? this.master : null,
+          contrib: Number.isFinite(Number(this.contrib)) ? Number(this.contrib) : 0,
+        };
+      }
+    }
+    this.families = next;
+    return this.families;
+  }
+
+  sectList() {
+    this.ensureSects();
+    return Object.values(this.families).map((s) => ({ region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 }));
+  }
+
+  // 某個區域目前拜入的所有師門（依拜入順序）。
+  sectsInRegion(region) {
+    this.ensureSects();
+    return Object.values(this.families)
+      .filter((s) => s.region === region)
+      .map((s) => ({ region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 }));
+  }
+
+  // 舊單一介面：回傳該區「最近拜入」的那一門（只有一門時就是該門）。
+  sectInRegion(region) {
+    const list = this.sectsInRegion(region);
+    return list.length ? list[list.length - 1] : null;
+  }
+
+  sectForFamily(family) {
+    if (!family) return null;
+    this.ensureSects();
+    const s = this.families[family];
+    if (s) return { region: s.region, family: s.family, master: s.master || null, contrib: s.contrib || 0 };
+    // 相容舊測試／舊資料：直接設定 me.family 但還沒有 families 的情況
+    if (this.family === family) return { region: FAMILIES[family]?.world || '靈界', family, master: this.master || null, contrib: this.contrib || 0, legacy: true };
+    return null;
+  }
+
+  hasFamily(family) {
+    return !!this.sectForFamily(family);
+  }
+
+  masterForFamily(family) {
+    return this.sectForFamily(family)?.master || null;
+  }
+
+  setSect(region, family, master, contrib = 0) {
+    this.ensureSects();
+    const existing = this.families[family];
+    if (existing) {
+      existing.master = master || null;
+      existing.contrib = contrib || 0;
+      this.syncPrimarySect();
+      return existing;
+    }
+    if (this.sectsInRegion(region).length >= sectLimit(region)) return null;
+    this.families[family] = { region, family, master: master || null, contrib: contrib || 0 };
+    this.syncPrimarySect();
+    return this.families[family];
+  }
+
+  // 可傳 familyId（移除該門派）、或區域名（移除該區所有師門）；也可 removeSect(region, family)。
+  removeSect(regionOrFamily, family) {
+    this.ensureSects();
+    const fid = family || (this.families[regionOrFamily] ? regionOrFamily : null);
+    if (fid) {
+      const old = this.families[fid];
+      if (!old) return null;
+      delete this.families[fid];
+      const out = { region: old.region, family: old.family, master: old.master || null, contrib: old.contrib || 0 };
+      this.family = null;
+      this.master = null;
+      this.contrib = 0;
+      this.syncPrimarySect();
+      return out;
+    }
+    const removed = this.sectsInRegion(regionOrFamily);
+    if (!removed.length) return null;
+    for (const s of removed) delete this.families[s.family];
+    this.family = null;
+    this.master = null;
+    this.contrib = 0;
+    this.syncPrimarySect();
+    return removed[0];
+  }
+
+  // 師門任務加／扣貢獻；只改對應門派，不影響同區另一門。
+  addSectContrib(family, delta) {
+    this.ensureSects();
+    const s = this.families[family];
+    if (!s) return false;
+    s.contrib = Math.max(0, (s.contrib || 0) + delta);
+    this.syncPrimarySect();
+    return true;
+  }
+
+  clearSects() {
+    this.families = {};
+    this.family = null;
+    this.master = null;
+    this.contrib = 0;
+    this.syncPrimarySect();
+  }
+
+  // 主要門派（family/master/contrib）給舊程式與單一顯示用；多師門時取最後拜入的那個
+  syncPrimarySect() {
+    this.ensureSects();
+    const list = Object.values(this.families || {});
+    if (list.length) {
+      const s = list[list.length - 1];
+      this.family = s.family;
+      this.master = s.master || null;
+      this.contrib = s.contrib || 0;
+    } else {
+      this.family = null;
+      this.master = null;
+      this.contrib = 0;
+    }
+  }
+
+  tell(text) {
+    if (this.session) this.session.write(text);
+  }
+
+  toJSON() {
+    const room = this.room();
+    // 擴充模組自有的角色欄位（world.saveFields），例如圖形版的洞府與煉寶爐
+    const ext = Object.fromEntries((this.world?.saveFields || []).filter((k) => this[k] !== undefined).map((k) => [k, this[k]]));
+    return {
+      ...ext,
+      v: 1, schemaVersion: SAVE_SCHEMA,
+      id: this.id, name: this.name, gender: this.gender, pwHash: this.pwHash,
+      attrs: this.attrs, origin: this.origin, realmMode: this.realmMode, title: this.title,
+      hp: this.hp, jing: this.jing, neili: this.neili, maxNeili: this.maxNeiliBase,
+      exp: this.exp, pot: this.pot, gold: this.gold, bank: this.bank, realm: this.realm,
+      skills: this.skills, pts: this.pts, enabled: this.enabled, enabledSet: this.enabledSet,
+      family: this.family, master: this.master, contrib: this.contrib, families: this.families, betrayals: this.betrayals,
+      food: this.food, water: this.water, enforce: this.enforce, deviation: this.deviation,
+      fame: this.fame, wanted: this.wanted, kills: this.kills, deaths: this.deaths, ghost: this.ghost,
+      quests: this.quests, fatima: this.fatima, mhOwned: this.mhOwned, mhLoan: this.mhLoan, mhTune: this.mhTune,
+      spouse: this.spouse, sworn: this.sworn, nation: this.nation, wiz: this.wiz,
+      recall: this.recall, created: this.created, playTime: this.playTime, titles: this.titles, fanren: this.fanren || null, advClass: this.advClass, tower: this.tower,
+      partner: this.partner || null, quhun: this.quhun || null, renjiePets: this.renjiePets || null,
+      pocket: this.pocket || null, cave: this.cave || null,
+      // 火焰體系與元磁一線的進度（寒焰收集、五子升級、五行靈根、極山）。
+      ...Object.fromEntries(FLAME_FIELDS.filter((k) => this[k] !== undefined).map((k) => [k, this[k]])),
+      pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
+      level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
+      cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
+      trialPassed: this.trialPassed || null, // 已渡過、尚未破境的天劫
+      ...(this.hpFloor ? { hpFloor: this.hpFloor } : {}), // 新手氣血保底，追上後就不存
+      soulWound: this.soulWound || null, breakthroughRest: this.breakthroughRest || 0, breakthroughFails: this.breakthroughFails || 0,
+      shikigami: this.shikigami, shikigamiActive: this.shikigamiActive, shikigamiCooldown: this.shikigamiCooldown,
+      shikigamiStarter: this.shikigamiStarter, track: this.track, trackCooldown: this.trackCooldown, trackDone: this.trackDone,
+      escort: this.escort || null, escortCooldown: this.escortCooldown || 0, escortDone: this.escortDone || 0,
+      storage: this.storage, friends: this.friends, hintsSeen: this.hintsSeen,
+      aliases: this.aliases, settings: this.settings, blocked: this.blocked,
+      location: this.mech?.room || room?.id || this.recall,
+      inventory: this.inv.filter((o) => o instanceof Item && !o.has('nosave')).map((o) => o.toJSON()),
+    };
+  }
+
+  static fromJSON(world, saved) {
+    const data = migrateLeakedNames(saved);
+    const p = new Player(world, data);
+    const copy = ['attrs', 'title', 'hp', 'jing', 'neili', 'maxNeili', 'exp', 'pot', 'gold', 'realm', 'realmMode',
+      'skills', 'pts', 'enabled', 'family', 'food', 'water', 'enforce', 'deviation', 'fame', 'wanted',
+      'partner', 'quhun', 'renjiePets', 'pets', 'petActive', 'betrayedSects', 'pocket', 'cave', ...FLAME_FIELDS];
+    for (const k of [...copy, ...(world.saveFields || [])]) if (data[k] !== undefined) p[k] = data[k];
+    // 押鏢進度（原本沒進存檔，重新整理就消失）。
+    for (const k of ['escort', 'escortCooldown', 'escortDone']) if (data[k]) p[k] = data[k];
+    p.attrs = { str: 20, int: 20, con: 20, dex: 20, luck: 20, ...(data.attrs || {}) };
+    for (const it of data.inventory || []) {
+      const item = world.d.items ? world.d.items.fromJSON(it) : world.protos.has(it.p) ? world.clone(it.p) : null;
+      if (!item) continue;
+      if (!world.d.items && it.u !== undefined) item.uses = it.u;
+      item.moveTo(p);
+      // 改版前穿上的裝備如果境界不夠，就先放回背包
+      if (it.eq && world.d.items?.canEquip(p, item)) (p.unequipped ||= []).push(item.name);
+      else if (it.eq) {
+        item.equipped = it.eq;
+        p.equip[it.eq] = item;
+      }
+    }
+    p.savedLocation = data.location;
+    p.ensureSects();
+    if (Object.keys(p.families).length) p.syncPrimarySect();
+    return p;
+  }
+}
+
+Object.defineProperty(__exports, "realmStatOf", { enumerable: true, get: () => realmStatOf });
+Object.defineProperty(__exports, "Obj", { enumerable: true, get: () => Obj });
+Object.defineProperty(__exports, "Room", { enumerable: true, get: () => Room });
+Object.defineProperty(__exports, "Item", { enumerable: true, get: () => Item });
+Object.defineProperty(__exports, "Living", { enumerable: true, get: () => Living });
+Object.defineProperty(__exports, "Npc", { enumerable: true, get: () => Npc });
+Object.defineProperty(__exports, "Player", { enumerable: true, get: () => Player });
+};
+__defs["core/save-schema.js"] = function (__exports, __require) {
+// 角色存檔版本與遷移。每次存檔寫入 schemaVersion；讀檔時依序執行遷移函式，
+// 比程式新的存檔一律拒絕載入（避免舊版程式把看不懂的欄位覆蓋掉）。
+const { V139_MASTER_ID_MIGRATION } = __require("core/content/sanjie-v139-sects.js");
+
+const SAVE_SCHEMA = 2;
+
+class SaveError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'SaveError';
+    this.status = status; // 'corrupt' | 'future' | 'readonly' | 'quota'
+  }
+}
+
+function saveVersionOf(data) {
+  const v = Number(data?.schemaVersion);
+  return Number.isInteger(v) && v > 0 ? v : 1;
+}
+
+// 整份存檔內「完全等於舊 id」的字串換成新 id（師承、任務委託人等任何欄位）。
+function renameValues(value, map) {
+  if (typeof value === 'string') return Object.prototype.hasOwnProperty.call(map, value) ? map[value] : value;
+  if (Array.isArray(value)) return value.map((v) => renameValues(v, map));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, renameValues(v, map)]));
+  return value;
+}
+
+const SAVE_MIGRATIONS = Object.freeze({
+  // v2：v139 掌門 protoId 改為 <zone>/<sect>-master。
+  1: (data) => renameValues(data, V139_MASTER_ID_MIGRATION),
+});
+
+function migrateSave(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new SaveError('corrupt', '存檔內容不是角色資料');
+  const from = saveVersionOf(data);
+  if (from > SAVE_SCHEMA) throw new SaveError('future', `存檔版本 ${from} 比目前程式（${SAVE_SCHEMA}）新`);
+  let out = data;
+  for (let v = from; v < SAVE_SCHEMA; v++) out = SAVE_MIGRATIONS[v]?.(out) ?? out;
+  return { ...out, schemaVersion: SAVE_SCHEMA };
+}
+
+Object.defineProperty(__exports, "SAVE_SCHEMA", { enumerable: true, get: () => SAVE_SCHEMA });
+Object.defineProperty(__exports, "SaveError", { enumerable: true, get: () => SaveError });
+Object.defineProperty(__exports, "saveVersionOf", { enumerable: true, get: () => saveVersionOf });
+Object.defineProperty(__exports, "SAVE_MIGRATIONS", { enumerable: true, get: () => SAVE_MIGRATIONS });
+Object.defineProperty(__exports, "migrateSave", { enumerable: true, get: () => migrateSave });
+};
+__defs["core/content/sanjie-v139-sects.js"] = function (__exports, __require) {
+// v139：三界門派擴編 65 → 111 派（人 +8＝34／靈 +16＝38／仙 +22＝39）、
+// 模擬玩家 237 → 624 人（人 168／靈 222／仙 234，單派嚴格 4–6 人 <= 6）。
+// 嚴格遵守原著功法分類鐵律與 UAT-S01（每派掌門傳授之特殊功法主分類 cats[0] 必對應基本功，且零空殼、零死招）。
+const { FAMILIES } = __require("core/realms.js");
+
+function mkPerform(name, mult = 1.85, cost = 45, cd = 3, msg = '$N催動「{name}」，靈光貫日直襲$n！') {
+  return {
+    name, minLevel: 20, mult, cost, cd,
+    msg: msg.replace('{name}', name),
+    kind: 'damage',
+  };
+}
+
+function mkSkill(id, name, cat, owner, desc, pfName, pfMult = 1.85, pfCost = 45, pfCd = 3) {
+  const isWeapon = cat === 'sword' || cat === 'blade' || cat === 'whip' || cat === 'staff';
+  const actions = isWeapon
+    ? [
+      `$N手執$w運轉「${name}」，劍氣刃光如虹直取$n的$l！`,
+      `$N催動手中$w施展「${name}」心訣，寒芒凝練掃向$n的$l！`,
+      `$N身形一晃，$w化作「${name}」的「${pfName}」之勢劈向$n的$l！`,
+    ]
+    : [
+      `$N運轉「${name}」，周身靈光激盪化作「${pfName}」直取$n的$l！`,
+      `$N催動「${name}」心訣，勁道凝練掃向$n的$l！`,
+      `$N氣息一振，以「${name}」催發渾厚靈威壓向$n的$l！`,
+    ];
+  return {
+    id,
+    def: {
+      name,
+      type: 'special',
+      cats: [cat],
+      family: owner,
+      owner,
+      desc,
+      ...(cat === 'force' ? { neiliMult: 1.25, regenMult: 1.2 } : {}),
+      ...(cat === 'dodge' ? {
+        dodgeMult: 1.2,
+        dodgeMsgs: [
+          `$n身形一晃，施展「${name}」的「${pfName}」化影閃避，避開了這一擊。`,
+          `$n足尖點地，「${name}」令身姿如流風折影般掠出數丈。`,
+          `$n氣息倏收，以「${name}」避實擊虛，令$N的招式盡數落空。`,
+        ],
+      } : {}),
+      performs: {
+        [`${id}-pf`]: mkPerform(pfName, pfMult, pfCost, pfCd, `$N催動「${name}」，施展絕招「${pfName}」，威勢凌厲逼向$n的$l！`),
+      },
+      actions,
+    },
+  };
+}
+
+// 46 派完整定義：[id, name, realm, homeRoom, masterName, masterLv, cat, [forceTuple, mainTuple, dodgeTuple]]
+// tuple: [skillKey, skillName, cat, performName]
+const V139_NEW_SECT_DEFS = Object.freeze([
+  // ── 人界 +8 (26 → 34) ──
+  ['rj-qingxu', '清虛門', 'renjie', 'w-renjie-yueguo/qingxu-taiji-hall', '浮雲道尊', 880, 'sword', [
+    ['rj-qingxu-daojing', '清虛道經', 'force', '清虛守元'],
+    ['rj-taiji-liangyi-jian', '太極兩儀劍法', 'sword', '兩儀歸元斬'],
+    ['rj-qingxu-yunbu', '清虛步雲訣', 'dodge', '踏雲分影'],
+  ]],
+  ['rj-jujian', '巨劍門', 'renjie', 'w-renjie-yueguo/xuese-ring-hill', '巨劍狂尊', 680, 'sword', [
+    ['rj-jujian-xinjing', '重鋒霸體經', 'force', '霸鋒凝元'],
+    ['rj-jujian-zhongzhan', '玄鐵巨劍訣', 'sword', '崩嶽重劍斬'],
+    ['rj-jujian-tafeng', '踏嶽沉身步', 'dodge', '震嶽回鋒'],
+  ]],
+  ['rj-tianque', '天闕堡', 'renjie', 'w-renjie-yueguo/xuese-outer-barrier', '天闕老堡主', 710, 'blade', [
+    ['rj-tianque-kuangjing', '天闕狂罡經', 'force', '狂罡護體'],
+    ['rj-tianque-kuangsha', '狂沙裂穹刀', 'blade', '黃沙斷闕'],
+    ['rj-tianque-jiedun', '闕堡疾風遁', 'dodge', '飛沙掠影'],
+  ]],
+  ['rj-huadao', '化刀塢', 'renjie', 'w-renjie-yueguo/xuese-qiaoqian-glade', '化刀塢主', 650, 'blade', [
+    ['rj-huadao-xinjue', '斷水化刀經', 'force', '化水歸刃'],
+    ['rj-huadao-duanshui', '斷水血刃刀', 'blade', '裂浪追魂刃'],
+    ['rj-huadao-shuidun', '波影疾行步', 'dodge', '涉波遁形'],
+  ]],
+  ['rj-yanjia', '燕家堡', 'renjie', 'w-renjie-yueguo/yanjia-treasure-hall', '燕如天', 560, 'spells', [
+    ['rj-yanjia-lingjing', '燕氏培靈經', 'force', '燕氏聚靈'],
+    ['rj-yanjia-leishu', '燕家玄火陣', 'spells', '玄火困龍'],
+    ['rj-yanjia-yingbu', '靈溪掠影步', 'dodge', '溪煙輕遁'],
+  ]],
+  ['rj-tiansha', '天煞宗', 'renjie', 'w-renjie-modao/guiling-main-hall', '天煞老祖', 790, 'spells', [
+    ['rj-tiansha-mojing', '天煞血元經', 'force', '煞氣沸騰'],
+    ['rj-tiansha-moshu', '天煞噬魂術', 'spells', '血煞鎖魂'],
+    ['rj-tiansha-xuedun', '血霧裂空遁', 'dodge', '化煞無痕'],
+  ]],
+  ['rj-tuwu', '突兀人聖殿', 'renjie', 'w-renjie-dajin/tianlan-inner-court', '突兀大長老', 920, 'spells', [
+    ['rj-tuwu-shengjing', '天瀾聖元經', 'force', '聖獸賜力'],
+    ['rj-tuwu-shengshu', '天瀾鎮魂印', 'spells', '聖光降魔印'],
+    ['rj-tuwu-fengdun', '草原逐風遁', 'dodge', '御嵐奔襲'],
+  ]],
+  ['rj-yejia-mortal', '大晉葉家', 'renjie', 'w-renjie-dajin/dajin-capital', '葉天穹', 960, 'spells', [
+    ['rj-yejia-xinjing', '葉家天罡經', 'force', '天罡護脈'],
+    ['rj-yejia-zhenfa', '葉氏八門陣', 'spells', '八門鎖靈'],
+    ['rj-yejia-xingbu', '星斗乾坤步', 'dodge', '移星換步'],
+  ]],
+
+  // ── 靈界 +16 (22 → 38) ──
+  ['lj-qinglong', '七靈島・青龍宮', 'lingjie', 'w-lingjie-tianyuan/shengdao-pier', '青龍宮主', 1620, 'spells', [
+    ['lj-qinglong-jing', '青龍禦海經', 'force', '滄瀾龍元'],
+    ['lj-qinglong-shu', '青龍驚雷術', 'spells', '碧海青龍雷'],
+    ['lj-qinglong-dun', '潛龍踏波遁', 'dodge', '乘濤隱龍'],
+  ]],
+  ['lj-longjia', '隴家（真靈世家）', 'lingjie', 'w-lingjie-tianyuan/tianyuan-elder-hall', '隴東老祖', 1720, 'spells', [
+    ['lj-longjia-jing', '真龍血脈經', 'force', '龍魂覺醒'],
+    ['lj-longjia-yin', '天龍真元印', 'spells', '五爪覆天印'],
+    ['lj-longjia-dun', '翔龍破虛遁', 'dodge', '化龍瞬閃'],
+  ]],
+  ['lj-yejia-lj', '靈界葉家', 'lingjie', 'w-lingjie-tianyuan/tianyuan-yeying-garden', '葉家大長老', 1480, 'spells', [
+    ['lj-yejia-jing', '靈界葉氏經', 'force', '靈脈通玄'],
+    ['lj-yejia-zhen', '葉家千機陣', 'spells', '千機封靈陣'],
+    ['lj-yejia-dun', '雲鶴流風遁', 'dodge', '流風化羽'],
+  ]],
+  ['lj-tianying', '天鷹城・天鷹衛', 'lingjie', 'w-lingjie-feiling/feiling-sacred-city', '天鷹統領', 1420, 'sword', [
+    ['lj-tianying-jing', '天鷹破霄經', 'force', '鷹揚聚氣'],
+    ['lj-tianying-jian', '銳金鷹翼劍', 'sword', '穿雲鷹擊'],
+    ['lj-tianying-dun', '裂空鷹翼遁', 'dodge', '扶風鷹影'],
+  ]],
+  ['lj-diyuan-demon', '地淵妖王殿', 'lingjie', 'w-lingjie-diyuan/diyuan-yaowang-side-hall', '地淵玄妖尊', 1650, 'unarmed', [
+    ['lj-diyuan-yaojing', '地淵玄陰經', 'force', '地煞凝元'],
+    ['lj-diyuan-zhua', '九幽裂淵爪', 'unarmed', '碎淵魔爪'],
+    ['lj-diyuan-dun', '地行冥影遁', 'dodge', '沉淵匿息'],
+  ]],
+  ['lj-jiaochi', '角蚩族', 'lingjie', 'w-lingjie-fengyuan-clans/jiaochi-totem-hall', '角蚩大祭司', 1680, 'spells', [
+    ['lj-jiaochi-jing', '角蚩戰圖經', 'force', '蠻紋沸血'],
+    ['lj-jiaochi-shu', '萬蚩蝕魂陣', 'spells', '蝕天骨雨'],
+    ['lj-jiaochi-dun', '海蚩踏浪遁', 'dodge', '暗湧潛行'],
+  ]],
+  ['lj-haiwang', '海王族', 'lingjie', 'w-lingjie-fengyuan-clans/jiaochi-coral-hall', '海王星主', 1580, 'spells', [
+    ['lj-haiwang-jing', '重海淵靈經', 'force', '重水護身'],
+    ['lj-haiwang-shu', '狂濤壓天術', 'spells', '淵海覆浪'],
+    ['lj-haiwang-dun', '碧瀾瞬波遁', 'dodge', '化浪避鋒'],
+  ]],
+  ['lj-yecha', '夜叉族', 'lingjie', 'w-lingjie-fengyuan-clans/yecha-ghost-palace', '夜叉鬼帥', 1640, 'unarmed', [
+    ['lj-yecha-jing', '夜叉玄煞經', 'force', '修羅骨甲'],
+    ['lj-yecha-quan', '夜叉撼地拳', 'unarmed', '鎮鬼崩天'],
+    ['lj-yecha-dun', '鬼風瞬翼遁', 'dodge', '冥翼折影'],
+  ]],
+  ['lj-muzu', '木族', 'lingjie', 'w-lingjie-lingzu/muzu-tree-heart', '木族長老王', 1600, 'spells', [
+    ['lj-muzu-jing', '乙木長生經', 'force', '萬木生息'],
+    ['lj-muzu-shu', '靈藤絞殺陣', 'spells', '青木纏穹'],
+    ['lj-muzu-dun', '木影寄形遁', 'dodge', '化木藏身'],
+  ]],
+  ['lj-yingzu', '影族', 'lingjie', 'w-lingjie-fengyuan-clans/yingzu-shadow-pavilion', '影族玄君', 1660, 'dodge', [
+    ['lj-yingzu-jing', '幽影凝虛經', 'force', '無影心源'],
+    ['lj-yingzu-shu', '萬影鎖魂術', 'spells', '闇幕噬心'],
+    ['lj-yingzu-dun', '虛影無相遁', 'dodge', '疊影瞬殺'],
+  ]],
+  ['lj-xiuluozhu', '修羅蛛族', 'lingjie', 'w-lingjie-xuetian/xiuluo-spider-nest', '修羅蛛母皇', 1590, 'spells', [
+    ['lj-xiuluozhu-jing', '修羅織天經', 'force', '空間絲脈'],
+    ['lj-xiuluozhu-shu', '空間毒網術', 'spells', '天羅蛛網'],
+    ['lj-xiuluozhu-dun', '裂絲空間遁', 'dodge', '裂絲瞬影'],
+  ]],
+  ['lj-jumo', '巨魔族', 'lingjie', 'w-lingjie-xuetian/blood-sea-coast', '巨魔尊主', 1630, 'unarmed', [
+    ['lj-jumo-jing', '巨魔搬山經', 'force', '泰山魔軀'],
+    ['lj-jumo-quan', '裂嶽魔拳', 'unarmed', '崩星巨魔擊'],
+    ['lj-jumo-dun', '震地狂衝步', 'dodge', '巨步踏雷'],
+  ]],
+  ['lj-chirong', '赤融族', 'lingjie', 'w-lingjie-xuetian/chirong-volcano', '赤融炎尊', 1540, 'spells', [
+    ['lj-chirong-jing', '赤融熔心經', 'force', '地火金身'],
+    ['lj-chirong-shu', '赤融爆炎術', 'spells', '焚天熔柱'],
+    ['lj-chirong-dun', '流火赤光遁', 'dodge', '火流星痕'],
+  ]],
+  ['lj-fuyou', '蜉蝣族', 'lingjie', 'w-lingjie-wilds/bahuang-foothills', '蜉蝣蟲母', 1610, 'spells', [
+    ['lj-fuyou-jing', '蜉蝣千化經', 'force', '群蟲合氣'],
+    ['lj-fuyou-shu', '噬靈蟲潮術', 'spells', '飛蝗遮天'],
+    ['lj-fuyou-dun', '幻翼輕煙遁', 'dodge', '散羽化虛'],
+  ]],
+  ['lj-liuji-hall', '六極聖祖殿', 'lingjie', 'w-lingjie-mojie/yuanyan-domain', '六極大護法', 1860, 'spells', [
+    ['lj-liuji-jing', '六極真聖經', 'force', '六慾歸魔'],
+    ['lj-liuji-shu', '六極封天陣', 'spells', '聖魔鎖域'],
+    ['lj-liuji-dun', '魔極瞬影遁', 'dodge', '破界魔影'],
+  ]],
+  ['lj-xueguang-minggu', '血光瞑骨聖殿', 'lingjie', 'w-lingjie-mojie/nirvana-palace', '瞑骨聖衛', 1840, 'spells', [
+    ['lj-xueguang-jing', '瞑骨血光經', 'force', '骸骨重鑄'],
+    ['lj-xueguang-shu', '血光煉獄陣', 'spells', '冥骨血雨'],
+    ['lj-xueguang-dun', '血影折骨遁', 'dodge', '骸影歸虛'],
+  ]],
+
+  // ── 仙界 +22 (17 → 39) ──
+  ['xian-beihan-palace', '北寒仙宮', 'xianjie', 'w-xianjie-beihan/beihan-palace-outer', '北寒仙宮大長老', 3250, 'spells', [
+    ['xj-beihan-jing', '北寒玄天經', 'force', '太陰仙元'],
+    ['xj-beihan-shu', '北寒冰晶陣', 'spells', '永凍仙域'],
+    ['xj-beihan-dun', '霜風御雪遁', 'dodge', '折冰幻影'],
+  ]],
+  ['xian-heishan-palace', '黑山仙宮', 'xianjie', 'w-xianjie-heishan/heishan-city', '黑山老仙尊', 3320, 'spells', [
+    ['xj-heishan-jing', '黑山重嶽經', 'force', '重巒鎮元'],
+    ['xj-heishan-shu', '玄嶽鎮仙印', 'spells', '萬仞壓空'],
+    ['xj-heishan-dun', '山嵐無相步', 'dodge', '穿嵐折影'],
+  ]],
+  ['xian-qinghu', '青狐族', 'xianjie', 'w-xianjie-linghuan/qinghu-moon-forest', '青狐大祭司', 2680, 'spells', [
+    ['xj-qinghu-jing', '青狐幻月經', 'force', '狐尾聚元'],
+    ['xj-qinghu-shu', '青丘迷魂曲', 'spells', '千幻月華'],
+    ['xj-qinghu-dun', '靈狐踏月遁', 'dodge', '九折狐影'],
+  ]],
+  ['xian-baizao-xj', '仙界百造山', 'xianjie', 'w-xianjie-linghuan/luopo-valley', '百造天傀師', 2560, 'spells', [
+    ['xj-baizao-jing', '天傀御神經', 'force', '神識驅傀'],
+    ['xj-baizao-shu', '萬傀雷火陣', 'spells', '天傀轟天陣'],
+    ['xj-baizao-dun', '飛傀機巧遁', 'dodge', '機關折步'],
+  ]],
+  ['xian-taisui-palace', '太歲仙府', 'xianjie', 'w-xianjie-taisui/wankui-corridor', '太歲守府道尊', 3480, 'spells', [
+    ['xj-taisui-jing', '太歲時光經', 'force', '歲月凝晶'],
+    ['xj-taisui-shu', '太歲輪轉陣', 'spells', '歲月逆轉輪'],
+    ['xj-taisui-dun', '一瞬千年遁', 'dodge', '一念千年'],
+  ]],
+  ['xian-manhuang-royal', '蠻荒真靈王族', 'xianjie', 'w-xianjie-manhuang/dahuang-ancestral-square', '蠻荒靈王尊', 3560, 'unarmed', [
+    ['xj-mhroyal-jing', '八荒真靈經', 'force', '萬獸王血'],
+    ['xj-mhroyal-quan', '真靈碎星拳', 'unarmed', '崩荒王拳'],
+    ['xj-mhroyal-dun', '逐日踏荒步', 'dodge', '瞬越八荒'],
+  ]],
+  ['xian-tiangui', '天鬼宗', 'xianjie', 'w-xianjie-huijie/youluo-secret-hall', '天鬼玄祖', 3640, 'spells', [
+    ['xj-tiangui-jing', '九幽天鬼經', 'force', '鬼元淬魂'],
+    ['xj-tiangui-shu', '百鬼噬天術', 'spells', '天鬼哀嚎陣'],
+    ['xj-tiangui-dun', '幽冥鬼霧遁', 'dodge', '散魂穿影'],
+  ]],
+  ['xian-linghuan-sect', '靈寰仙宗', 'xianjie', 'w-xianjie-linghuan/luopo-old-road', '靈寰掌院', 2380, 'sword', [
+    ['xj-linghuan-jing', '靈寰太清經', 'force', '太清匯元'],
+    ['xj-linghuan-jian', '靈寰破雲劍', 'sword', '流虹貫寰'],
+    ['xj-linghuan-dun', '乘風御鶴遁', 'dodge', '雲梯飛渡'],
+  ]],
+  ['xian-mozhu-domain', '魔主聖域', 'xianjie', 'w-xianjie-moyu/shijia-ancestor-hall', '魔主護聖尊', 4180, 'spells', [
+    ['xj-mozhu-jing', '無上魔主經', 'force', '聖魔歸一'],
+    ['xj-mozhu-shu', '萬魔朝宗陣', 'spells', '覆世魔印'],
+    ['xj-mozhu-dun', '虛空魔域遁', 'dodge', '魔念瞬跨'],
+  ]],
+  ['xian-jiuyou-domain', '九幽域', 'xianjie', 'w-xianjie-huijie/jiuyou-marsh-deep', '九幽冥尊', 3820, 'spells', [
+    ['xj-jiuyou-jing', '九幽冥澤經', 'force', '冥水凝體'],
+    ['xj-jiuyou-shu', '九幽蝕骨霧', 'spells', '澤國吞星'],
+    ['xj-jiuyou-dun', '沉澤化淵遁', 'dodge', '潛幽無跡'],
+  ]],
+  ['xian-xiuluo-city', '修羅城', 'xianjie', 'w-xianjie-huijie/youluo-secret-hall', '修羅城副主', 3580, 'blade', [
+    ['xj-xiuluo-jing', '修羅戰血經', 'force', '修羅血湧'],
+    ['xj-xiuluo-dao', '修羅血獄刀', 'blade', '血海斬天刃'],
+    ['xj-xiuluo-dun', '血閃殺戮步', 'dodge', '血光折斬'],
+  ]],
+  ['xian-tianting-prison', '天庭仙獄監察使', 'xianjie', 'w-xianjie-zhongtu/jiancha-envoy-office', '仙獄首席使', 4020, 'spells', [
+    ['xj-prison-jing', '監察律令經', 'force', '天庭敕令'],
+    ['xj-prison-shu', '仙獄鎮魂鏈', 'spells', '天規封仙鏈'],
+    ['xj-prison-dun', '巡天金光遁', 'dodge', '御律巡空'],
+  ]],
+  ['xian-suiyue-tower', '歲月塔遺脈', 'xianjie', 'w-xianjie-taisui/wankui-corridor', '歲月塔主', 3520, 'spells', [
+    ['xj-suiyue-jing', '歲月浮屠經', 'force', '光陰護塔'],
+    ['xj-suiyue-shu', '浮屠時流陣', 'spells', '塔影鎖時'],
+    ['xj-suiyue-dun', '時塵掠影遁', 'dodge', '踏隙行時'],
+  ]],
+  ['xian-wusheng-sword', '無生劍宗', 'xianjie', 'w-xianjie-zhongtu/xianyu-avenue', '無生劍尊', 3760, 'sword', [
+    ['xj-wusheng-jing', '無生寂滅經', 'force', '寂滅養劍'],
+    ['xj-wusheng-jian', '無生斷道劍', 'sword', '一劍無生'],
+    ['xj-wusheng-dun', '劍影歸寂遁', 'dodge', '御劍化虛'],
+  ]],
+  ['xian-minghan-alliance', '冥寒探寶盟', 'xianjie', 'w-xianjie-minghan/minghan-sword-hall', '冥寒盟主', 3180, 'spells', [
+    ['xj-minghan-jing', '冥寒尋寶經', 'force', '探秘凝識'],
+    ['xj-minghan-shu', '破禁玄冰符', 'spells', '萬符破陣'],
+    ['xj-minghan-dun', '穿禁流冰遁', 'dodge', '冰隙閃渡'],
+  ]],
+  ['xian-heiyou-market', '黑鼬暗市會', 'xianjie', 'w-xianjie-heifeng/heifengdao-smuggler-alley', '黑鼬總管', 2620, 'dodge', [
+    ['xj-heiyou-jing', '暗市斂息經', 'force', '藏鋒隱脈'],
+    ['xj-heiyou-shu', '暗市迷蹤符', 'spells', '迷蹤絕息'],
+    ['xj-heiyou-dun', '黑鼬匿影步', 'dodge', '夜行遁跡'],
+  ]],
+  ['xian-sanxian-league', '散仙聯盟', 'xianjie', 'w-xianjie-heitu/heifeng-square', '散仙總盟老', 2840, 'spells', [
+    ['xj-sanxian-jing', '混元散仙經', 'force', '百家匯元'],
+    ['xj-sanxian-shu', '諸天萬法陣', 'spells', '萬法歸流'],
+    ['xj-sanxian-dun', '逍遙遊天步', 'dodge', '散雲無定'],
+  ]],
+  ['xian-beiming-sea', '北冥歸墟海族', 'xianjie', 'w-xianjie-beiming/beiming-void-sea', '歸墟鯤王', 3940, 'spells', [
+    ['xj-beiming-jing', '北冥歸墟經', 'force', '歸墟吞靈'],
+    ['xj-beiming-shu', '星海歸墟漩', 'spells', '歸墟漩渦'],
+    ['xj-beiming-dun', '鯤躍星海遁', 'dodge', '跨星破浪'],
+  ]],
+  ['xian-guhuojin-guard', '古或今時間仙衛', 'xianjie', 'w-xianjie-tianting/time-origin-finale', '時間仙衛統帥', 4420, 'spells', [
+    ['xj-guhuojin-jing', '大時光道經', 'force', '萬古歸真'],
+    ['xj-guhuojin-shu', '歲月裁天術', 'spells', '時光剝離'],
+    ['xj-guhuojin-dun', '光陰縮地遁', 'dodge', '光陰瞬移'],
+  ]],
+  ['xian-kongjian-daozu', '空間道祖一脈', 'xianjie', 'w-xianjie-zhongtu/zhongtu-teleport-city', '空間法尊', 4320, 'dodge', [
+    ['xj-kongjian-jing', '太虛空間經', 'force', '界壁凝神'],
+    ['xj-kongjian-shu', '虛空摺疊陣', 'spells', '虛空裂縫'],
+    ['xj-kongjian-dun', '大挪移空間遁', 'dodge', '無距瞬折'],
+  ]],
+  ['xian-lunhui-branch', '輪迴六道分舵', 'xianjie', 'w-xianjie-lunhui/anti-tianting-tent', '六道分舵主', 4120, 'spells', [
+    ['xj-lunhui-jing', '六道轉生經', 'force', '因果循環'],
+    ['xj-lunhui-shu', '六道審判印', 'spells', '往生輪印'],
+    ['xj-lunhui-dun', '輪迴折返步', 'dodge', '彼岸瞬至'],
+  ]],
+  ['xian-manhuang-altar', '蠻荒血祀大殿', 'xianjie', 'w-xianjie-manhuang/tianting-blood-sacrifice-node', '血祀大尊', 3680, 'spells', [
+    ['xj-xuesi-jing', '蠻荒血祀經', 'force', '血圖祭元'],
+    ['xj-xuesi-shu', '血祀焚天陣', 'spells', '血祭雷劫'],
+    ['xj-xuesi-dun', '血霧踏空遁', 'dodge', '血虹掠天'],
+  ]],
+]);
+
+// 產生不與既有 NPC／模擬玩家撞名的唯一道號
+const SURNAMES = ['秦', '沈', '陸', '顧', '謝', '裴', '晏', '賀', '宋', '蔣', '韓', '孟', '喬', '梁', '紀', '譚', '程', '傅', '邵', '黎', '尤', '葛', '鄒', '柏', '韋', '岑', '龐', '段', '嚴', '馮', '衛', '許', '樊', '屈', '祁', '簡', '陶', '薛', '盧', '夏'];
+const GIVEN_M = ['衡', '遠', '澈', '修', '璟', '川', '嶽', '旻', '景', '昭', '霖', '墨', '嵐', '霄', '淵', '靖', '毅', '策', '朗', '寧', '昀', '謙', '珩', '澄', '曜', '翰', '廷', '羽', '銘', '旭'];
+const GIVEN_F = ['清', '漪', '珩', '舒', '婉', '瑤', '汐', '寧', '薇', '嵐', '凝', '曦', '素', '羽', '霜', '瑾', '瑟', '菡', '菱', '霏', '玥', '璇', '音', '芷', '初', '靜', '影', '茗', '苓', '盈'];
+const GIVEN_MID = ['雲', '玄', '青', '紫', '白', '星', '月', '風', '霜', '寒', '靈', '明', '景', '蒼', '幽', '逸', '清', '華', '昭', '辰'];
+
+function createUniqueSimNameGenerator(reserved = new Set()) {
+  const used = new Set(reserved);
+  let cursor = 0;
+  return function nextName(gender = 'male') {
+    const pool = gender === 'female' ? GIVEN_F : GIVEN_M;
+    while (cursor < 100000) {
+      const idx = cursor++;
+      const s = SURNAMES[idx % SURNAMES.length];
+      const m = GIVEN_MID[Math.floor(idx / SURNAMES.length) % GIVEN_MID.length];
+      const g = pool[Math.floor(idx / (SURNAMES.length * 3)) % pool.length];
+      const cand = `${s}${m}${g}`;
+      if (used.has(cand)) continue;
+      let hit = false;
+      for (const r of used) {
+        if (r.length >= 2 && (cand.includes(r) || r.includes(cand))) { hit = true; break; }
+      }
+      if (!hit) { used.add(cand); return cand; }
+    }
+    return `散修甲${cursor++}`;
+  };
+}
+
+// 掌門 protoId：<zone>/<sect>-master（畫面連結用斜線後的本地名）。
+const v139MasterId = (sectId, homeRoom) => `${String(homeRoom).split('/')[0]}/${sectId}-master`;
+
+// 舊存檔裡沒有區域前綴的掌門 id → 新 id。
+const V139_MASTER_ID_MIGRATION = Object.freeze(Object.fromEntries(
+  V139_NEW_SECT_DEFS.map((d) => [`${d[0]}-master`, v139MasterId(d[0], d[3])]),
+));
+
+function buildV139Skills() {
+  const skills = {};
+  for (const [sectId, , realm, , , , , tuples] of V139_NEW_SECT_DEFS) {
+    const mult = realm === 'xianjie' ? 2.4 : realm === 'lingjie' ? 2.1 : 1.85;
+    for (const [skId, skName, cat, pfName] of tuples) {
+      if (skills[skId]) continue;
+      skills[skId] = mkSkill(
+        skId, skName, cat, sectId,
+        `${skName}，為本宗正統${cat === 'force' ? '心法' : cat === 'dodge' ? '遁術' : cat === 'spells' ? '法術陣道' : '兵器絕學'}。`,
+        pfName,
+        mult,
+      ).def;
+    }
+  }
+  return skills;
+}
+
+function installV139Sects(w) {
+  if (!w) return { sects: 0, skills: 0, masters: 0 };
+  const skills = w.content?.skills || (w.content.skills = {});
+  const addedSkills = buildV139Skills();
+  let skCount = 0;
+  for (const [id, def] of Object.entries(addedSkills)) {
+    if (!skills[id]) { skills[id] = def; skCount++; }
+  }
+  let mCount = 0;
+  for (const [sectId, sectName, realm, homeRoom, masterName, masterLv, cat, tuples] of V139_NEW_SECT_DEFS) {
+    const room = w.room(homeRoom);
+    if (!room) throw new Error(`v139：${sectName}掌門的房間不存在：${homeRoom}`);
+    const fTuple = tuples.find((t) => t[2] === 'force');
+    const worldLabel = realm === 'xianjie' ? '凡人修仙傳・仙界篇' : realm === 'renjie' ? '凡人修仙傳・人界篇' : '凡人修仙傳・靈界篇';
+    const masterId = v139MasterId(sectId, homeRoom);
+    if (!FAMILIES[sectId]) {
+      FAMILIES[sectId] = {
+        name: sectName,
+        world: worldLabel,
+        home: room.id,
+        master: masterId,
+        force: fTuple ? fTuple[0] : 'force',
+        ranks: realm === 'xianjie'
+          ? ['記名仙童', '外門仙衛', '內門執事', '真傳仙使', '仙域長老', '仙宮首座']
+          : realm === 'lingjie'
+            ? ['記名弟子', '外門弟子', '內門執事', '真傳弟子', '巡山長老', '首席長老']
+            : ['記名弟子', '外門弟子', '外門執事', '內門弟子', '真傳弟子', '護法長老'],
+        v139: true,
+        ...(realm === 'renjie' ? { renjie: true } : realm === 'xianjie' ? { xianjie: true } : { lingjie: true }),
+      };
+    } else if (FAMILIES[sectId].v139) {
+      FAMILIES[sectId].world = worldLabel;
+      FAMILIES[sectId].home = room.id;
+      FAMILIES[sectId].master = masterId;
+    }
+    if (w.protos.has(masterId)) continue;
+    const teaches = { force: masterLv, dodge: masterLv, parry: masterLv, [cat]: masterLv };
+    const pSkills = { force: masterLv, dodge: masterLv, parry: masterLv, [cat]: masterLv };
+    const enable = { force: 'force', dodge: 'dodge', parry: cat, [cat]: cat };
+    for (const [skId, , skCat] of tuples) {
+      teaches[skId] = masterLv;
+      pSkills[skId] = masterLv;
+      if (!teaches[skCat]) teaches[skCat] = masterLv;
+      if (!pSkills[skCat]) pSkills[skCat] = masterLv;
+      if (skCat === 'force') enable.force = skId;
+      else if (skCat === 'dodge') enable.dodge = skId;
+      else if (skCat === cat) enable[cat] = skId;
+    }
+    const proto = {
+      id: masterId, zone: room.zone, kind: 'npc',
+      name: masterName, title: `${sectName}掌門`,
+      ids: [masterName, `${sectId}-master`, sectName],
+      gender: 'male', level: masterLv,
+      flags: ['nosave', 'friendly'],
+      ...(realm === 'renjie' ? { _renjie: true } : realm === 'xianjie' ? { _xianjie: true } : { _lingjie: true }),
+      skills: pSkills, enable,
+      master: { family: sectId, rank: 1, teaches, minLevel: realm === 'xianjie' ? 2027 : realm === 'lingjie' ? 666 : 1 },
+      abilities: tuples.map((t) => ({ name: t[3], desc: `${sectName}《${t[1]}》絕技` })),
+      attackMsgs: [
+        `$N運轉${sectName}《${tuples[0]?.[1] || '心法'}》，磅礴靈壓直逼$n！`,
+        `$N袖袍一拂，${sectName}秘術化作寒芒斬向$n的$l！`,
+      ],
+      drops: [],
+      ask: {
+        門派: `${sectName}乃${realm === 'xianjie' ? '仙界' : realm === 'lingjie' ? '靈界' : '人界'}正統傳承。`,
+        功法: `本派傳授${tuples.map((t) => `《${t[1]}》`).join('、')}。`,
+      },
+      desc: `${sectName}之掌門【${masterName}】，坐鎮於${room.name}，傳授本宗正統道法。`,
+    };
+    w.protos.set(masterId, proto);
+    room.spawns ||= [];
+    if (!room.spawns.some((sp) => sp.id === masterId)) {
+      room.spawns.push({ kind: 'npc', id: masterId, max: 1 });
+      const live = w.clone(masterId);
+      live.moveTo(room);
+    }
+    mCount++;
+  }
+  return { sects: V139_NEW_SECT_DEFS.length, skills: skCount, masters: mCount };
+}
+
+Object.defineProperty(__exports, "V139_NEW_SECT_DEFS", { enumerable: true, get: () => V139_NEW_SECT_DEFS });
+Object.defineProperty(__exports, "createUniqueSimNameGenerator", { enumerable: true, get: () => createUniqueSimNameGenerator });
+Object.defineProperty(__exports, "v139MasterId", { enumerable: true, get: () => v139MasterId });
+Object.defineProperty(__exports, "V139_MASTER_ID_MIGRATION", { enumerable: true, get: () => V139_MASTER_ID_MIGRATION });
+Object.defineProperty(__exports, "buildV139Skills", { enumerable: true, get: () => buildV139Skills });
+Object.defineProperty(__exports, "installV139Sects", { enumerable: true, get: () => installV139Sects });
 };
 __defs["core/text.js"] = function (__exports, __require) {
 // 文字工具：色碼標記、中文寬度、方向名稱、數字轉中文。核心只產生 {HIR} 這類標記，由外殼轉成 ANSI 或 HTML。
@@ -50464,7 +50685,7 @@ __exports.default = {
     const d = up && l.isPlayer ? this.defs[skill] : null;
     for (const [key, pf] of Object.entries(d?.performs || {})) {
       if (pf.minLevel <= before || pf.minLevel > l.skills[skill]) continue;
-      const primary = d.cats[0];
+      const primary = d.performCat || d.cats[0];
       l.tell(`{HIY}★ 你的${d.name}練到 ${pf.minLevel} 級，領悟了絕招「${pf.name}」！戰鬥中輸入 perform ${primary}.${key} 施展（耗內力 ${pf.cost}）。{NOR}\n`);
     }
     return up;
@@ -50607,7 +50828,7 @@ __exports.default = {
         || (!!d.lingjieFamily && !!l.hasFamily?.(d.lingjieFamily))
         || (!!d.school && !!l.hasFamily?.(d.school));
       if (!known && !mine) continue;
-      const primary = d.cats[0];
+      const primary = d.performCat || d.cats[0];
       const lv = l.skills[sp] || 0;
       for (const [key, pf] of Object.entries(d.performs)) {
         let state = 'ok';
@@ -50627,7 +50848,7 @@ __exports.default = {
     for (const sp of new Set(ids)) {
       const d = this.defs[sp];
       if (!d?.performs) continue;
-      const cat = d.cats[0];
+      const cat = d.performCat || d.cats[0];
       if (!l.isPlayer && l.enabled[cat] !== sp) continue;
       for (const [key, pf] of Object.entries(d.performs)) out.push({ cat, skill: sp, key, ...pf });
     }
@@ -64471,7 +64692,7 @@ __exports.default = {
           pct: Math.floor(((p.pts?.[k] || 0) / this.world.d.skills.need(lv)) * 100),
           cats: d.cats || [],
           enabledAs,
-          canPractice: d.type !== 'basic' && !!pc && enabledAs.includes(pc) && (p.skills[pc] || 0) > lv && lv < cap,
+          canPractice: d.type !== 'basic' && !!pc && enabledAs.length > 0 && (p.skills[pc] || 0) > lv && lv < cap,
         };
       })
       .sort((a, b) => (a.type === b.type ? b.level - a.level : a.type === 'basic' ? -1 : 1));
@@ -78294,6 +78515,15 @@ __exports.default = [
       if (!S.performCats(me).includes(pf.cat)) {
         const need = { sword: '手持劍類兵器', blade: '手持刀類兵器', whip: '手持鞭類兵器', staff: '手持棍杖類兵器', unarmed: '空出雙手（或裝備拳套）' };
         return me.tell(`施展${pf.name}要${need[pf.cat] || '使用適合的兵器'}。\n`);
+      }
+      // 身法／護體絕招作用在自己身上，不需要對手。
+      if (pf.kind === 'buff') {
+        me.neili -= pf.cost;
+        (me.cooldowns ||= {})[S.performId(pf)] = w.pulses + S.cooldownRounds(pf) * 8;
+        const amount = Math.max(5, Math.round((me.skills[pf.skill] || 0) * (pf.ratio || 0.2)));
+        (me.buffs ||= {})[pf.cat] = { amount, rounds: pf.rounds || 8, endMsg: `{CYN}「${pf.name}」的效力退去了。{NOR}` };
+        C.msg(me.room(), pf.msg, me, me.targets[0] || me, {});
+        return me.tell(`{HIG}${S.name(pf.cat)}有效等級提升 ${amount}，持續 ${pf.rounds || 8} 回合。{NOR}\n`);
       }
       let t = rest.length ? findLiving(me, rest.join(' ')) : me.targets[0];
       if (!t || t === me) return me.tell('你要對誰施展？\n');
