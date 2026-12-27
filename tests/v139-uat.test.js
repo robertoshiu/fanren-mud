@@ -301,7 +301,7 @@ test('UAT-UI 推播含全修仙面板且 HTML 6x2 雙排分頁與 CSS 34% 寬度
 test('UAT-CANON 全特殊工夫零空殼／零死招、原著正名與三組重複功法合併', async () => {
   const w = makeWorld({ pureLingjie: true });
   const skills = w.content.skills || {};
-  const validKinds = new Set(['damage', 'multi', 'aoe', 'busy']);
+  const validKinds = new Set(['damage', 'multi', 'aoe', 'busy', 'buff']);
   let specialCount = 0;
   let ljForceCount = 0;
   for (const [id, def] of Object.entries(skills)) {

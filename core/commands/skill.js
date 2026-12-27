@@ -445,6 +445,15 @@ export default [
         const need = { sword: '手持劍類兵器', blade: '手持刀類兵器', whip: '手持鞭類兵器', staff: '手持棍杖類兵器', unarmed: '空出雙手（或裝備拳套）' };
         return me.tell(`施展${pf.name}要${need[pf.cat] || '使用適合的兵器'}。\n`);
       }
+      // 身法／護體絕招作用在自己身上，不需要對手。
+      if (pf.kind === 'buff') {
+        me.neili -= pf.cost;
+        (me.cooldowns ||= {})[S.performId(pf)] = w.pulses + S.cooldownRounds(pf) * 8;
+        const amount = Math.max(5, Math.round((me.skills[pf.skill] || 0) * (pf.ratio || 0.2)));
+        (me.buffs ||= {})[pf.cat] = { amount, rounds: pf.rounds || 8, endMsg: `{CYN}「${pf.name}」的效力退去了。{NOR}` };
+        C.msg(me.room(), pf.msg, me, me.targets[0] || me, {});
+        return me.tell(`{HIG}${S.name(pf.cat)}有效等級提升 ${amount}，持續 ${pf.rounds || 8} 回合。{NOR}\n`);
+      }
       let t = rest.length ? findLiving(me, rest.join(' ')) : me.targets[0];
       if (!t || t === me) return me.tell('你要對誰施展？\n');
       if (!me.targets.includes(t)) {

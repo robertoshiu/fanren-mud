@@ -190,7 +190,7 @@ test('UAT-ARTS-01 21 項功法分類歸位／正名／石家與聖傀門串棚�
     ['rj-nifeng-shu', 'dodge', '匿風術', 'rj-liefeng'],
     ['dayan-jue', 'force', '大衍決', 'lj-dayan'],
     ['tianlei-cuiti-jue', 'unarmed', '天雷淬體訣', 'lj-tianlei'],
-    ['xuancheng-xuesha-dun', 'unarmed', '玄城血煞盾', 'xian-xuancheng'],
+    ['xuancheng-xuesha-dun', 'parry', '玄城血煞盾', 'xian-xuancheng'],
     ['fansheng-zhenmo', 'force', '梵聖真魔功', 'lj-tianmo'],
     ['baimai-lianbao-jue', 'force', '百脈煉寶訣', 'w-lingjie-wilds/chelaoyao'],
     ['rj-zhengdao-fumo-yin', 'spells', '正道伏魔印', 'rj-tiandao'],
