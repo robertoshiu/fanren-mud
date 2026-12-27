@@ -159,9 +159,10 @@ test('UAT-C06 仙界功法分類歸位與錯字校正', () => {
   assert.equal(S['jiuyuan-suotian-zhen'].cats[0], 'spells');
   assert.equal(S['shijian-jingzhi-lingyu'].cats[0], 'spells');
   assert.equal(S['huanchen-baodian'].name, '幻辰寶典');
-  assert.equal(S['zhongshui-zhenlun-jianzhen'].name, '重水真輪');
+  assert.equal(S['zhongshui-zhenlun-jianzhen'].name, '真言光陰陣');
   assert.equal(S['nizhuan-zhenlun'].name, '逆轉真輪');
-  assert.equal(S['fuling-hansha-jian'].name, '皓月劍訣');
+  assert.equal(S['fuling-hansha-jian'].name, '伏凌寒煞劍');
+  assert.equal(S['xj-haoyue-jianjue'].name, '皓月劍訣');
   assert.equal(S['jiuyou-bingsuo-zhen'].name, '乾天伏凌陣');
 });
 

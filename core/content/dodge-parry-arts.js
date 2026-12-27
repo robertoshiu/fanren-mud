@@ -42,33 +42,33 @@ lj-shenshi|神遊物外步/心到身到|識海玄壁訣/神識成壁
 lj-niepan|涅槃火羽身/浴火掠空|梵聖金身訣/金身不動
 lj-qingyuan|-|青元劍盾訣/劍盾輪轉
 rj-qixuan|-|-
-rj-huangfeng|黃楓飄葉步/落葉隨風|黃楓土甲術/厚土為甲
+rj-huangfeng|黃楓御風訣/御風踏葉|黃楓金光罩/厚土金光
 rj-yanyue|掩月凌虛步/月影凌虛|素月清輝罩/清輝如水
 rj-lingshou|靈獸逐電步/逐電追風|御獸玄甲訣/靈獸護主
 rj-fujia|血影穿林步/穿林無聲|元武血盾訣/血盾翻湧
 rj-luoyun|-|雲幕護身訣/層雲疊嶂
 rj-gujian|一葦劍步/人隨劍走|古劍守拙式/守拙藏鋒
 rj-baishou|百巧挪身訣/機變百出|百巧鎖甲術/連環鎖扣
-rj-huayi|毒霧迷蹤步/霧裡藏身|化意玄毒甲/觸之即蝕
+rj-huayi|化意迷蹤步/意隨形轉|化意玄靈甲/柔意卸鋒
 rj-hehuan|銷魂蓮步/步步生蓮|顛鳳柔勁訣/以柔卸剛
-rj-guiling|幽冥鬼步/鬼影幢幢|百鬼護身幡/群鬼環衛
+rj-guiling|-|血靈護體煞/血煞成障
 rj-moyan|焰影遊身步/焰影重重|真火護體訣/焰牆騰起
 rj-yuling|靈蟲翼步/振翅低掠|-
 rj-taizhen|太真登雲步/步步登雲|純陽金光罩/金光護頂
-rj-tiandao|浩然逍遙步/逍遙自在|萬法守正印/守正辟邪
+rj-tiandao|浩然逍遙步/逍遙自在|浩然金剛障/正氣守心
 rj-mulan|草原踏風步/踏草無痕|-
 rj-tianxing|星移斗轉步/星移影換|周天星甲訣/星輝成甲
-rj-nixing|逆星幻身步/逆行換影|六道魔甲功/魔甲纏身
+rj-nixing|逆星幻身步/逆行換影|六極魔煞障/六極護身
 rj-miaoyin|霓裳飛天步/霓裳迴舞|音障護身曲/音波成屏
-rj-jiyin|陰風飄魂步/隨風飄蕩|玄骨白甲功/白骨成環
+rj-jiyin|陰風飄魂步/隨風飄蕩|極陰玄煞鎧/陰煞護心
 rj-liefeng|-|風刃護身訣/風牆迴旋
 rj-taiyi-mortal|太一清風步/清風拂面|太清玄光盾/玄光流轉
 rj-yinluo|陰羅鬼影步/一步一影|-
 rj-dayan|千絲傀儡步/牽絲換身|傀甲代身術/傀儡代受
 rj-dajin-tianmo|天魔解影步/化影無形|大天魔鎧/魔鎧森然
-rj-xiaoji|冰蓮踏雪步/足下生蓮|寒晶護心鏡/寒晶照影
+rj-xiaoji|冰蓮踏雪步/足下生蓮|寒髓玄冰甲/玄冰凝壁
 xian-jiuyuan|九元縮地步/一步九元|玄天寶光罩/寶光垂落
-xian-zhulong|燭龍游天步/游龍回首|重水玄甲訣/重水如山
+xian-zhulong|燭龍游天步/游龍回首|光陰護輪訣/真輪卸劫
 xian-shengkui|牽絲傀行步/傀隨心動|聖傀金身甲/金身硬撼
 xian-cangliu|流泉無定步/隨波流轉|玄冰壁立訣/壁立千尋
 xian-fuling|伏凌踏月步/踏月而行|伏凌鎮嶽甲/嶽鎮淵停
@@ -78,7 +78,7 @@ xian-dahuang|萬象奔雷步/蠻象踏地|真靈皮甲功/百靈護身
 xian-tianhu|-|九尾纏護訣/九尾合圍
 xian-zhenyan|一彈指步/彈指千里|時間守恆印/瞬息凝停
 xian-wuchang|-|無常面障訣/虛實難辨
-xian-lengyan|星斗流轉身/斗轉星行|冷焰玄晶鎧/玄晶覆身
+xian-lengyan|-|冷焰玄晶鎧/玄晶覆身
 xian-shijia|銀罡瞬空步/空裂身移|銀罡空盾訣/空盾折鋒
 xian-xuancheng|積鱗浮空步/踏空浮游|-
 xian-hui|灰影虛行步/虛影穿行|虛合灰罡甲/灰罡吞勁
@@ -133,8 +133,34 @@ xian-manhuang-altar|-|血祀圖騰甲/圖騰顯聖
 `;
 
 const KIND = {
-  dodge: { suffix: 'shenfa', label: '身法', msgs: (n, m) => [`$n身形一晃，以「${n}」的「${m}」避開了這一擊。`, `$n足尖一點，「${n}」帶著身子掠出丈許，令$N招式落空。`] },
-  parry: { suffix: 'huti', label: '護體功夫', msgs: (n, m) => [`$n運起「${n}」的「${m}」，硬生生擋下了這一擊。`, `$n身前勁氣一凝，「${n}」把$N的攻勢卸到一旁。`] },
+  dodge: {
+    suffix: 'shenfa',
+    label: '身法',
+    msgs: (n, m) => [
+      `$n身形一晃，以「${n}」的「${m}」避開了這一擊。`,
+      `$n足尖一點，「${n}」帶著身子掠出丈許，令$N招式落空。`,
+      `$n氣息一斂，藉著「${n}」折轉騰挪，原地僅留下一道殘影。`,
+    ],
+    actions: (n, m) => [
+      `$N以「${n}」的「${m}」之勢欺近，一招掃向$n的$l！`,
+      `$N身法倏轉，「${n}」掠至$n側翼，順勢襲向$n的$l！`,
+      `$N腳踏「${n}」虛實難辨，化影切入逼近$n的$l！`,
+    ],
+  },
+  parry: {
+    suffix: 'huti',
+    label: '護體功夫',
+    msgs: (n, m) => [
+      `$n運起「${n}」的「${m}」，硬生生擋下了這一擊。`,
+      `$n身前勁氣一凝，「${n}」把$N的攻勢卸到一旁。`,
+      `$n護體靈光微震，藉「${n}」的「${m}」穩穩化去來勢餘勁。`,
+    ],
+    actions: (n, m) => [
+      `$N運起「${n}」的「${m}」借力反震，勁氣直衝$n的$l！`,
+      `$N護體靈罡一鼓，「${n}」沉重威壓迎面壓向$n的$l！`,
+      `$N以守為攻，催動「${n}」反手一震，震向$n的$l！`,
+    ],
+  },
 };
 
 function makeArt(family, familyName, cat, spec) {
@@ -144,7 +170,7 @@ function makeArt(family, familyName, cat, spec) {
   return [id, {
     id, name, type: 'special', cats: [cat], family, owner: family, breakthrough: 18, dazuo: 1.3,
     desc: `${familyName}的${kind.label}《${name}》。施展絕招「${move}」可在數回合內大幅提升${cat === 'dodge' ? '輕功' : '招架'}。`,
-    actions: [`$N以「${name}」的「${move}」之勢欺近，一招掃向$n的$l！`],
+    actions: kind.actions(name, move),
     ...(cat === 'dodge' ? { dodgeMsgs: kind.msgs(name, move) } : { parryMsgs: kind.msgs(name, move) }),
     performs: {
       [`${id}-pf`]: {
@@ -159,13 +185,20 @@ export function installDodgeParryArts(w, familyName) {
   const skills = w.d.skills.defs;
   for (const [id, cat] of Object.entries(RECLASSIFY)) {
     const def = skills[id];
-    if (!def || def.cats[0] === cat) continue;
-    skills[id] = {
-      ...def,
-      cats: [cat, ...def.cats.filter((c) => c !== cat && c !== 'parry')],
-      performCat: def.cats[0], // 攻擊型絕招仍按原本的類別出招
-      ...(cat === 'dodge' && !def.dodgeMsgs ? { dodgeMsgs: KIND.dodge.msgs(def.name, Object.values(def.performs || {})[0]?.name || def.name) } : {}),
-    };
+    if (!def) continue;
+    const moveName = Object.values(def.performs || {})[0]?.name || def.name;
+    const nextCats = def.cats[0] === cat ? def.cats : [cat, ...def.cats.filter((c) => c !== cat && c !== 'parry')];
+    const extraDodge = cat === 'dodge' && (!def.dodgeMsgs || def.dodgeMsgs.length < 2) ? { dodgeMsgs: KIND.dodge.msgs(def.name, moveName) } : {};
+    const extraParry = cat === 'parry' && (!def.parryMsgs || def.parryMsgs.length < 2) ? { parryMsgs: KIND.parry.msgs(def.name, moveName) } : {};
+    if (def.cats[0] !== cat || Object.keys(extraDodge).length || Object.keys(extraParry).length) {
+      skills[id] = {
+        ...def,
+        cats: nextCats,
+        performCat: def.cats[0] === cat ? (def.performCat || def.cats[0]) : def.cats[0], // 攻擊型絕招仍按原本的類別出招
+        ...extraDodge,
+        ...extraParry,
+      };
+    }
   }
 
   const masters = new Map();
@@ -207,6 +240,46 @@ export function installDodgeParryArts(w, familyName) {
       if (names) npc.ask = { ...(npc.ask || {}), '輕功|招架|身法|護體': `本派另有${names}，根基夠了便可向我 learn。` };
       // 已在場上的師父同步教得到
       for (const l of w.livings) if (l.protoId === npc.id) { l.master = npc.master; l.ask = npc.ask; for (const [, id] of arts) l.skills[id] = npc.skills[id]; }
+    }
+  }
+
+  // 確保全三界所有師尊的 enable.dodge 與 enable.parry 指向有效的特殊輕功／格擋
+  for (const mlist of masters.values()) {
+    for (const npc of mlist) {
+      const teaches = npc.master?.teaches || {};
+      let bestDodge = null;
+      let bestDodgeLv = -1;
+      let bestParry = null;
+      let bestParryLv = -1;
+      for (const [sid, rawLv] of Object.entries(teaches)) {
+        const d = skills[sid];
+        if (!d || d.type !== 'special') continue;
+        const lv = Number(rawLv) || 0;
+        if (d.cats?.[0] === 'dodge' && lv > bestDodgeLv) { bestDodge = sid; bestDodgeLv = lv; }
+        if (d.cats?.[0] === 'parry' && lv > bestParryLv) { bestParry = sid; bestParryLv = lv; }
+      }
+      const nextEnable = { ...(npc.enable || {}) };
+      let changed = false;
+      if (bestDodge && (!nextEnable.dodge || skills[nextEnable.dodge]?.type !== 'special' || !skills[nextEnable.dodge]?.cats?.includes('dodge'))) {
+        nextEnable.dodge = bestDodge;
+        changed = true;
+      }
+      if (bestParry && (!nextEnable.parry || skills[nextEnable.parry]?.type !== 'special' || !skills[nextEnable.parry]?.cats?.includes('parry'))) {
+        nextEnable.parry = bestParry;
+        changed = true;
+      }
+      if (changed) {
+        npc.enable = nextEnable;
+        for (const l of w.livings) {
+          if (l.protoId === npc.id) {
+            l.enable = { ...(l.enable || {}), dodge: nextEnable.dodge, parry: nextEnable.parry };
+            if (l.enabled && typeof l.enabled === 'object') {
+              if (nextEnable.dodge) l.enabled.dodge = nextEnable.dodge;
+              if (nextEnable.parry) l.enabled.parry = nextEnable.parry;
+            }
+          }
+        }
+      }
     }
   }
 }

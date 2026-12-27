@@ -2608,6 +2608,7 @@ const { attachUatHooks, applySanjieUat, purgeForbiddenAggressive } = __require("
 const { applySanjieV134 } = __require("core/content/sanjie-v134-expand.js");
 const { installV139Sects } = __require("core/content/sanjie-v139-sects.js");
 const { applySanjieV141, setStock } = __require("core/content/sanjie-v141-shops.js");
+const { applySanjieV155 } = __require("core/content/sanjie-v155-canon.js");
 const { normalizeNpcDialogue } = __require("core/content/npc-dialogue.js");
 const { applySanjieGeometry } = __require("core/content/sanjie-geometry.js");
 const { applySanjieLevels } = __require("core/content/sanjie-levels.js");
@@ -2715,6 +2716,7 @@ function createWorld(opts = {}) {
   applySanjieGeometry(w);
   applySanjieLevels(w);
   w.d.flame.installWuziRelics(); // 要在掉落同步之前
+  applySanjieV155(w);
   w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w);
   installDodgeParryArts(w, (id) => FAMILIES[id]?.name || id); // 要在師父基本功同步之前
   syncAllMasterBasicSkills(w);
@@ -2789,33 +2791,33 @@ lj-shenshi|神遊物外步/心到身到|識海玄壁訣/神識成壁
 lj-niepan|涅槃火羽身/浴火掠空|梵聖金身訣/金身不動
 lj-qingyuan|-|青元劍盾訣/劍盾輪轉
 rj-qixuan|-|-
-rj-huangfeng|黃楓飄葉步/落葉隨風|黃楓土甲術/厚土為甲
+rj-huangfeng|黃楓御風訣/御風踏葉|黃楓金光罩/厚土金光
 rj-yanyue|掩月凌虛步/月影凌虛|素月清輝罩/清輝如水
 rj-lingshou|靈獸逐電步/逐電追風|御獸玄甲訣/靈獸護主
 rj-fujia|血影穿林步/穿林無聲|元武血盾訣/血盾翻湧
 rj-luoyun|-|雲幕護身訣/層雲疊嶂
 rj-gujian|一葦劍步/人隨劍走|古劍守拙式/守拙藏鋒
 rj-baishou|百巧挪身訣/機變百出|百巧鎖甲術/連環鎖扣
-rj-huayi|毒霧迷蹤步/霧裡藏身|化意玄毒甲/觸之即蝕
+rj-huayi|化意迷蹤步/意隨形轉|化意玄靈甲/柔意卸鋒
 rj-hehuan|銷魂蓮步/步步生蓮|顛鳳柔勁訣/以柔卸剛
-rj-guiling|幽冥鬼步/鬼影幢幢|百鬼護身幡/群鬼環衛
+rj-guiling|-|血靈護體煞/血煞成障
 rj-moyan|焰影遊身步/焰影重重|真火護體訣/焰牆騰起
 rj-yuling|靈蟲翼步/振翅低掠|-
 rj-taizhen|太真登雲步/步步登雲|純陽金光罩/金光護頂
-rj-tiandao|浩然逍遙步/逍遙自在|萬法守正印/守正辟邪
+rj-tiandao|浩然逍遙步/逍遙自在|浩然金剛障/正氣守心
 rj-mulan|草原踏風步/踏草無痕|-
 rj-tianxing|星移斗轉步/星移影換|周天星甲訣/星輝成甲
-rj-nixing|逆星幻身步/逆行換影|六道魔甲功/魔甲纏身
+rj-nixing|逆星幻身步/逆行換影|六極魔煞障/六極護身
 rj-miaoyin|霓裳飛天步/霓裳迴舞|音障護身曲/音波成屏
-rj-jiyin|陰風飄魂步/隨風飄蕩|玄骨白甲功/白骨成環
+rj-jiyin|陰風飄魂步/隨風飄蕩|極陰玄煞鎧/陰煞護心
 rj-liefeng|-|風刃護身訣/風牆迴旋
 rj-taiyi-mortal|太一清風步/清風拂面|太清玄光盾/玄光流轉
 rj-yinluo|陰羅鬼影步/一步一影|-
 rj-dayan|千絲傀儡步/牽絲換身|傀甲代身術/傀儡代受
 rj-dajin-tianmo|天魔解影步/化影無形|大天魔鎧/魔鎧森然
-rj-xiaoji|冰蓮踏雪步/足下生蓮|寒晶護心鏡/寒晶照影
+rj-xiaoji|冰蓮踏雪步/足下生蓮|寒髓玄冰甲/玄冰凝壁
 xian-jiuyuan|九元縮地步/一步九元|玄天寶光罩/寶光垂落
-xian-zhulong|燭龍游天步/游龍回首|重水玄甲訣/重水如山
+xian-zhulong|燭龍游天步/游龍回首|光陰護輪訣/真輪卸劫
 xian-shengkui|牽絲傀行步/傀隨心動|聖傀金身甲/金身硬撼
 xian-cangliu|流泉無定步/隨波流轉|玄冰壁立訣/壁立千尋
 xian-fuling|伏凌踏月步/踏月而行|伏凌鎮嶽甲/嶽鎮淵停
@@ -2825,7 +2827,7 @@ xian-dahuang|萬象奔雷步/蠻象踏地|真靈皮甲功/百靈護身
 xian-tianhu|-|九尾纏護訣/九尾合圍
 xian-zhenyan|一彈指步/彈指千里|時間守恆印/瞬息凝停
 xian-wuchang|-|無常面障訣/虛實難辨
-xian-lengyan|星斗流轉身/斗轉星行|冷焰玄晶鎧/玄晶覆身
+xian-lengyan|-|冷焰玄晶鎧/玄晶覆身
 xian-shijia|銀罡瞬空步/空裂身移|銀罡空盾訣/空盾折鋒
 xian-xuancheng|積鱗浮空步/踏空浮游|-
 xian-hui|灰影虛行步/虛影穿行|虛合灰罡甲/灰罡吞勁
@@ -2880,8 +2882,34 @@ xian-manhuang-altar|-|血祀圖騰甲/圖騰顯聖
 `;
 
 const KIND = {
-  dodge: { suffix: 'shenfa', label: '身法', msgs: (n, m) => [`$n身形一晃，以「${n}」的「${m}」避開了這一擊。`, `$n足尖一點，「${n}」帶著身子掠出丈許，令$N招式落空。`] },
-  parry: { suffix: 'huti', label: '護體功夫', msgs: (n, m) => [`$n運起「${n}」的「${m}」，硬生生擋下了這一擊。`, `$n身前勁氣一凝，「${n}」把$N的攻勢卸到一旁。`] },
+  dodge: {
+    suffix: 'shenfa',
+    label: '身法',
+    msgs: (n, m) => [
+      `$n身形一晃，以「${n}」的「${m}」避開了這一擊。`,
+      `$n足尖一點，「${n}」帶著身子掠出丈許，令$N招式落空。`,
+      `$n氣息一斂，藉著「${n}」折轉騰挪，原地僅留下一道殘影。`,
+    ],
+    actions: (n, m) => [
+      `$N以「${n}」的「${m}」之勢欺近，一招掃向$n的$l！`,
+      `$N身法倏轉，「${n}」掠至$n側翼，順勢襲向$n的$l！`,
+      `$N腳踏「${n}」虛實難辨，化影切入逼近$n的$l！`,
+    ],
+  },
+  parry: {
+    suffix: 'huti',
+    label: '護體功夫',
+    msgs: (n, m) => [
+      `$n運起「${n}」的「${m}」，硬生生擋下了這一擊。`,
+      `$n身前勁氣一凝，「${n}」把$N的攻勢卸到一旁。`,
+      `$n護體靈光微震，藉「${n}」的「${m}」穩穩化去來勢餘勁。`,
+    ],
+    actions: (n, m) => [
+      `$N運起「${n}」的「${m}」借力反震，勁氣直衝$n的$l！`,
+      `$N護體靈罡一鼓，「${n}」沉重威壓迎面壓向$n的$l！`,
+      `$N以守為攻，催動「${n}」反手一震，震向$n的$l！`,
+    ],
+  },
 };
 
 function makeArt(family, familyName, cat, spec) {
@@ -2891,7 +2919,7 @@ function makeArt(family, familyName, cat, spec) {
   return [id, {
     id, name, type: 'special', cats: [cat], family, owner: family, breakthrough: 18, dazuo: 1.3,
     desc: `${familyName}的${kind.label}《${name}》。施展絕招「${move}」可在數回合內大幅提升${cat === 'dodge' ? '輕功' : '招架'}。`,
-    actions: [`$N以「${name}」的「${move}」之勢欺近，一招掃向$n的$l！`],
+    actions: kind.actions(name, move),
     ...(cat === 'dodge' ? { dodgeMsgs: kind.msgs(name, move) } : { parryMsgs: kind.msgs(name, move) }),
     performs: {
       [`${id}-pf`]: {
@@ -2906,13 +2934,20 @@ function installDodgeParryArts(w, familyName) {
   const skills = w.d.skills.defs;
   for (const [id, cat] of Object.entries(RECLASSIFY)) {
     const def = skills[id];
-    if (!def || def.cats[0] === cat) continue;
-    skills[id] = {
-      ...def,
-      cats: [cat, ...def.cats.filter((c) => c !== cat && c !== 'parry')],
-      performCat: def.cats[0], // 攻擊型絕招仍按原本的類別出招
-      ...(cat === 'dodge' && !def.dodgeMsgs ? { dodgeMsgs: KIND.dodge.msgs(def.name, Object.values(def.performs || {})[0]?.name || def.name) } : {}),
-    };
+    if (!def) continue;
+    const moveName = Object.values(def.performs || {})[0]?.name || def.name;
+    const nextCats = def.cats[0] === cat ? def.cats : [cat, ...def.cats.filter((c) => c !== cat && c !== 'parry')];
+    const extraDodge = cat === 'dodge' && (!def.dodgeMsgs || def.dodgeMsgs.length < 2) ? { dodgeMsgs: KIND.dodge.msgs(def.name, moveName) } : {};
+    const extraParry = cat === 'parry' && (!def.parryMsgs || def.parryMsgs.length < 2) ? { parryMsgs: KIND.parry.msgs(def.name, moveName) } : {};
+    if (def.cats[0] !== cat || Object.keys(extraDodge).length || Object.keys(extraParry).length) {
+      skills[id] = {
+        ...def,
+        cats: nextCats,
+        performCat: def.cats[0] === cat ? (def.performCat || def.cats[0]) : def.cats[0], // 攻擊型絕招仍按原本的類別出招
+        ...extraDodge,
+        ...extraParry,
+      };
+    }
   }
 
   const masters = new Map();
@@ -2954,6 +2989,46 @@ function installDodgeParryArts(w, familyName) {
       if (names) npc.ask = { ...(npc.ask || {}), '輕功|招架|身法|護體': `本派另有${names}，根基夠了便可向我 learn。` };
       // 已在場上的師父同步教得到
       for (const l of w.livings) if (l.protoId === npc.id) { l.master = npc.master; l.ask = npc.ask; for (const [, id] of arts) l.skills[id] = npc.skills[id]; }
+    }
+  }
+
+  // 確保全三界所有師尊的 enable.dodge 與 enable.parry 指向有效的特殊輕功／格擋
+  for (const mlist of masters.values()) {
+    for (const npc of mlist) {
+      const teaches = npc.master?.teaches || {};
+      let bestDodge = null;
+      let bestDodgeLv = -1;
+      let bestParry = null;
+      let bestParryLv = -1;
+      for (const [sid, rawLv] of Object.entries(teaches)) {
+        const d = skills[sid];
+        if (!d || d.type !== 'special') continue;
+        const lv = Number(rawLv) || 0;
+        if (d.cats?.[0] === 'dodge' && lv > bestDodgeLv) { bestDodge = sid; bestDodgeLv = lv; }
+        if (d.cats?.[0] === 'parry' && lv > bestParryLv) { bestParry = sid; bestParryLv = lv; }
+      }
+      const nextEnable = { ...(npc.enable || {}) };
+      let changed = false;
+      if (bestDodge && (!nextEnable.dodge || skills[nextEnable.dodge]?.type !== 'special' || !skills[nextEnable.dodge]?.cats?.includes('dodge'))) {
+        nextEnable.dodge = bestDodge;
+        changed = true;
+      }
+      if (bestParry && (!nextEnable.parry || skills[nextEnable.parry]?.type !== 'special' || !skills[nextEnable.parry]?.cats?.includes('parry'))) {
+        nextEnable.parry = bestParry;
+        changed = true;
+      }
+      if (changed) {
+        npc.enable = nextEnable;
+        for (const l of w.livings) {
+          if (l.protoId === npc.id) {
+            l.enable = { ...(l.enable || {}), dodge: nextEnable.dodge, parry: nextEnable.parry };
+            if (l.enabled && typeof l.enabled === 'object') {
+              if (nextEnable.dodge) l.enabled.dodge = nextEnable.dodge;
+              if (nextEnable.parry) l.enabled.parry = nextEnable.parry;
+            }
+          }
+        }
+      }
     }
   }
 }
@@ -22236,7 +22311,7 @@ const PLANES = Object.freeze({
 // 仙界 17 大門派與勢力（保留既有 9 組 ID：xian-manhuang 對應大荒族並保留為別名；太歲仙府另列時空秘境節點）。
 const XIANJIE_SECT_ROWS = [
   ['xian-lengyan', '冷焰宗', '靈寰界・古雲大陸', '星辰玄竅煉體', '冷焰老祖', '真仙初期（L2027）', ['小北斗星元功', '北斗碎星拳']],
-  ['xian-zhulong', '燭龍道', '北寒仙域', '時間入門・重水劍陣', '道主百里炎；副道主呼言道人、雲霓、熊山', '真仙中期（L2100）', ['真言化輪經', '重水真輪劍陣']],
+  ['xian-zhulong', '燭龍道', '北寒仙域', '時間入門・光陰法陣', '道主百里炎；副道主呼言道人、雲霓、熊山', '真仙中期（L2100）', ['真言化輪經', '真言光陰陣']],
   ['xian-cangliu', '蒼流宮', '北寒仙域', '寒冰法則・仙府陣道', '洛青海', '真仙後期（L2200）', ['冥寒玄冰訣', '蒼流困龍陣']],
   ['xian-fuling', '伏凌宗', '北寒仙域', '寒煞劍道・冥寒奪寶', '伏凌老祖', '真仙後期（L2200）', ['伏凌玄煞劍訣', '九幽冰鎖陣']],
   ['xian-shengkui', '聖傀門', '北寒仙域／積鱗空境傀城', '仙傀煉製・傀儡法則', '副門主白奉義、厄膾', '真仙圓滿～金仙後期', ['萬傀御神訣', '千傀合擊陣']],
@@ -24030,24 +24105,50 @@ function mkPerform(name, mult = 1.85, cost = 45, cd = 3, msg = '$N催動「{name
 }
 
 function mkSkill(id, name, cat, owner, desc, pfName, pfMult = 1.85, pfCost = 45, pfCd = 3) {
-  const isWeapon = cat === 'sword' || cat === 'blade' || cat === 'whip' || cat === 'staff';
-  const actions = isWeapon
-    ? [
-      `$N手執$w運轉「${name}」，劍氣刃光如虹直取$n的$l！`,
+  let actions;
+  if (cat === 'sword') {
+    actions = [
+      `$N手執$w運轉「${name}」，劍光如虹直取$n的$l！`,
       `$N催動手中$w施展「${name}」心訣，寒芒凝練掃向$n的$l！`,
-      `$N身形一晃，$w化作「${name}」的「${pfName}」之勢劈向$n的$l！`,
-    ]
-    : [
+      `$N身形一晃，$w化作「${name}」的「${pfName}」之勢刺向$n的$l！`,
+    ];
+  } else if (cat === 'blade') {
+    actions = [
+      `$N掌中$w一橫運轉「${name}」，凜冽刀罡劈向$n的$l！`,
+      `$N身形急轉，$w劃出半弧施展「${name}」，銳利刀鋒斬向$n的$l！`,
+      `$N沉喝一聲，$w挾「${name}」的「${pfName}」之勢當頭落向$n的$l！`,
+    ];
+  } else if (cat === 'whip') {
+    actions = [
+      `$N手腕輕抖，$w如靈蛇竄出，運轉「${name}」抽向$n的$l！`,
+      `$N將手中$w盤轉成圈，施展「${name}」纏繞而上直取$n的$l！`,
+      `$N叱喝一聲，$w帶著「${name}」的「${pfName}」破風捲向$n的$l！`,
+    ];
+  } else if (cat === 'staff') {
+    actions = [
+      `$N雙手握住$w一震，運轉「${name}」重影直砸$n的$l！`,
+      `$N跨步進逼，$w橫掃而出，施展「${name}」沛然震向$n的$l！`,
+      `$N長嘯一聲，$w夾帶「${name}」的「${pfName}」之威壓向$n的$l！`,
+    ];
+  } else if (cat === 'dodge') {
+    actions = [
+      `$N足踏「${name}」身形如電，倏忽逼近$n的$l！`,
+      `$N施展「${name}」的「${pfName}」繞至側翼，順勢襲向$n的$l！`,
+      `$N身法虛實難辨，「${name}」一晃切入反擊$n的$l！`,
+    ];
+  } else {
+    actions = [
       `$N運轉「${name}」，周身靈光激盪化作「${pfName}」直取$n的$l！`,
       `$N催動「${name}」心訣，勁道凝練掃向$n的$l！`,
       `$N氣息一振，以「${name}」催發渾厚靈威壓向$n的$l！`,
     ];
+  }
   return {
     id,
     def: {
       name,
       type: 'special',
-      cats: [cat],
+      cats: cat === 'force' ? ['force'] : [cat, 'parry'],
       family: owner,
       owner,
       desc,
@@ -24060,6 +24161,10 @@ function mkSkill(id, name, cat, owner, desc, pfName, pfMult = 1.85, pfCost = 45,
           `$n氣息倏收，以「${name}」避實擊虛，令$N的招式盡數落空。`,
         ],
       } : {}),
+      parryMsgs: [
+        `$n運起「${name}」的護體餘勁，穩穩架開了$N這一擊。`,
+        `$n靈光微閃，藉「${name}」將$N的來勢卸向一旁。`,
+      ],
       performs: {
         [`${id}-pf`]: mkPerform(pfName, pfMult, pfCost, pfCd, `$N催動「${name}」，施展絕招「${pfName}」，威勢凌厲逼向$n的$l！`),
       },
@@ -24101,16 +24206,19 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['rj-tiansha-mojing', '天煞血元經', 'force', '煞氣沸騰'],
     ['rj-tiansha-moshu', '天煞噬魂術', 'spells', '血煞鎖魂'],
     ['rj-tiansha-xuedun', '血霧裂空遁', 'dodge', '化煞無痕'],
+    ['rj-tiansha-xuedao', '天煞斷脈刀', 'blade', '煞刃穿胸'],
   ]],
   ['rj-tuwu', '突兀人聖殿', 'renjie', 'w-renjie-dajin/tianlan-inner-court', '突兀大長老', 920, 'spells', [
     ['rj-tuwu-shengjing', '天瀾聖元經', 'force', '聖獸賜力'],
     ['rj-tuwu-shengshu', '天瀾鎮魂印', 'spells', '聖光降魔印'],
     ['rj-tuwu-fengdun', '草原逐風遁', 'dodge', '御嵐奔襲'],
+    ['rj-tuwu-shengzhang', '天瀾聖火杖', 'staff', '聖火點空'],
   ]],
   ['rj-yejia-mortal', '大晉葉家', 'renjie', 'w-renjie-dajin/dajin-capital', '葉天穹', 960, 'spells', [
     ['rj-yejia-xinjing', '葉家天罡經', 'force', '天罡護脈'],
     ['rj-yejia-zhenfa', '葉氏八門陣', 'spells', '八門鎖靈'],
     ['rj-yejia-xingbu', '星斗乾坤步', 'dodge', '移星換步'],
+    ['rj-yejia-tiangang-jian', '天罡七星劍', 'sword', '天罡貫斗'],
   ]],
 
   // ── 靈界 +16 (22 → 38) ──
@@ -24123,6 +24231,7 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['lj-longjia-jing', '真龍血脈經', 'force', '龍魂覺醒'],
     ['lj-longjia-yin', '天龍真元印', 'spells', '五爪覆天印'],
     ['lj-longjia-dun', '翔龍破虛遁', 'dodge', '化龍瞬閃'],
+    ['lj-longjia-zhenlong-jian', '真龍玄金劍', 'sword', '龍嘯劍虹'],
   ]],
   ['lj-yejia-lj', '靈界葉家', 'lingjie', 'w-lingjie-tianyuan/tianyuan-yeying-garden', '葉家大長老', 1480, 'spells', [
     ['lj-yejia-jing', '靈界葉氏經', 'force', '靈脈通玄'],
@@ -24138,46 +24247,55 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['lj-diyuan-yaojing', '地淵玄陰經', 'force', '地煞凝元'],
     ['lj-diyuan-zhua', '九幽裂淵爪', 'unarmed', '碎淵魔爪'],
     ['lj-diyuan-dun', '地行冥影遁', 'dodge', '沉淵匿息'],
+    ['lj-diyuan-xuanzhang', '地淵玄魔杖', 'staff', '玄煞點地'],
   ]],
   ['lj-jiaochi', '角蚩族', 'lingjie', 'w-lingjie-fengyuan-clans/jiaochi-totem-hall', '角蚩大祭司', 1680, 'spells', [
     ['lj-jiaochi-jing', '角蚩戰圖經', 'force', '蠻紋沸血'],
     ['lj-jiaochi-shu', '萬蚩蝕魂陣', 'spells', '蝕天骨雨'],
     ['lj-jiaochi-dun', '海蚩踏浪遁', 'dodge', '暗湧潛行'],
+    ['lj-jiaochi-haisuo-bian', '角蚩瀚海鞭', 'whip', '潮汐裂鞭'],
   ]],
   ['lj-haiwang', '海王族', 'lingjie', 'w-lingjie-fengyuan-clans/jiaochi-coral-hall', '海王星主', 1580, 'spells', [
     ['lj-haiwang-jing', '重海淵靈經', 'force', '重水護身'],
     ['lj-haiwang-shu', '狂濤壓天術', 'spells', '淵海覆浪'],
     ['lj-haiwang-dun', '碧瀾瞬波遁', 'dodge', '化浪避鋒'],
+    ['lj-haiwang-dinghai-gun', '海王覆海棍', 'staff', '重水壓浪'],
   ]],
   ['lj-yecha', '夜叉族', 'lingjie', 'w-lingjie-fengyuan-clans/yecha-ghost-palace', '夜叉鬼帥', 1640, 'unarmed', [
     ['lj-yecha-jing', '夜叉玄煞經', 'force', '修羅骨甲'],
     ['lj-yecha-quan', '夜叉撼地拳', 'unarmed', '鎮鬼崩天'],
     ['lj-yecha-dun', '鬼風瞬翼遁', 'dodge', '冥翼折影'],
+    ['lj-yecha-guizhang', '夜叉攝冥杖', 'staff', '鬼杖敲魂'],
   ]],
   ['lj-muzu', '木族', 'lingjie', 'w-lingjie-lingzu/muzu-tree-heart', '木族長老王', 1600, 'spells', [
     ['lj-muzu-jing', '乙木長生經', 'force', '萬木生息'],
     ['lj-muzu-shu', '靈藤絞殺陣', 'spells', '青木纏穹'],
     ['lj-muzu-dun', '木影寄形遁', 'dodge', '化木藏身'],
+    ['lj-muzu-shenmu-bian', '乙木纏星鞭', 'whip', '長生藤網'],
   ]],
   ['lj-yingzu', '影族', 'lingjie', 'w-lingjie-fengyuan-clans/yingzu-shadow-pavilion', '影族玄君', 1660, 'dodge', [
     ['lj-yingzu-jing', '幽影凝虛經', 'force', '無影心源'],
     ['lj-yingzu-shu', '萬影鎖魂術', 'spells', '闇幕噬心'],
     ['lj-yingzu-dun', '虛影無相遁', 'dodge', '疊影瞬殺'],
+    ['lj-yingzu-anying-jian', '幽影無痕劍', 'sword', '暗影穿心'],
   ]],
   ['lj-xiuluozhu', '修羅蛛族', 'lingjie', 'w-lingjie-xuetian/xiuluo-spider-nest', '修羅蛛母皇', 1590, 'spells', [
     ['lj-xiuluozhu-jing', '修羅織天經', 'force', '空間絲脈'],
     ['lj-xiuluozhu-shu', '空間毒網術', 'spells', '天羅蛛網'],
     ['lj-xiuluozhu-dun', '裂絲空間遁', 'dodge', '裂絲瞬影'],
+    ['lj-xiuluozhu-dusibian', '修羅毒絲鞭', 'whip', '空間絲抽'],
   ]],
   ['lj-jumo', '巨魔族', 'lingjie', 'w-lingjie-xuetian/blood-sea-coast', '巨魔尊主', 1630, 'unarmed', [
     ['lj-jumo-jing', '巨魔搬山經', 'force', '泰山魔軀'],
     ['lj-jumo-quan', '裂嶽魔拳', 'unarmed', '崩星巨魔擊'],
     ['lj-jumo-dun', '震地狂衝步', 'dodge', '巨步踏雷'],
+    ['lj-jumo-kaitian-dao', '巨魔開天刀', 'blade', '巨力開山'],
   ]],
   ['lj-chirong', '赤融族', 'lingjie', 'w-lingjie-xuetian/chirong-volcano', '赤融炎尊', 1540, 'spells', [
     ['lj-chirong-jing', '赤融熔心經', 'force', '地火金身'],
     ['lj-chirong-shu', '赤融爆炎術', 'spells', '焚天熔柱'],
     ['lj-chirong-dun', '流火赤光遁', 'dodge', '火流星痕'],
+    ['lj-chirong-yandao', '赤融焚天刀', 'blade', '熔刃焚城'],
   ]],
   ['lj-fuyou', '蜉蝣族', 'lingjie', 'w-lingjie-wilds/bahuang-foothills', '蜉蝣蟲母', 1610, 'spells', [
     ['lj-fuyou-jing', '蜉蝣千化經', 'force', '群蟲合氣'],
@@ -24193,6 +24311,7 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['lj-xueguang-jing', '瞑骨血光經', 'force', '骸骨重鑄'],
     ['lj-xueguang-shu', '血光煉獄陣', 'spells', '冥骨血雨'],
     ['lj-xueguang-dun', '血影折骨遁', 'dodge', '骸影歸虛'],
+    ['lj-xueguang-modao', '血光斷骨刀', 'blade', '血芒削骨'],
   ]],
 
   // ── 仙界 +22 (17 → 39) ──
@@ -24200,16 +24319,19 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-beihan-jing', '北寒玄天經', 'force', '太陰仙元'],
     ['xj-beihan-shu', '北寒冰晶陣', 'spells', '永凍仙域'],
     ['xj-beihan-dun', '霜風御雪遁', 'dodge', '折冰幻影'],
+    ['xj-beihan-xuanbing-jian', '北寒太陰劍', 'sword', '太陰霜鋒'],
   ]],
   ['xian-heishan-palace', '黑山仙宮', 'xianjie', 'w-xianjie-heishan/heishan-city', '黑山老仙尊', 3320, 'spells', [
     ['xj-heishan-jing', '黑山重嶽經', 'force', '重巒鎮元'],
     ['xj-heishan-shu', '玄嶽鎮仙印', 'spells', '萬仞壓空'],
     ['xj-heishan-dun', '山嵐無相步', 'dodge', '穿嵐折影'],
+    ['xj-heishan-yuegun', '黑山重嶽棍', 'staff', '重嶽壓城'],
   ]],
   ['xian-qinghu', '青狐族', 'xianjie', 'w-xianjie-linghuan/qinghu-moon-forest', '青狐大祭司', 2680, 'spells', [
     ['xj-qinghu-jing', '青狐幻月經', 'force', '狐尾聚元'],
     ['xj-qinghu-shu', '青丘迷魂曲', 'spells', '千幻月華'],
     ['xj-qinghu-dun', '靈狐踏月遁', 'dodge', '九折狐影'],
+    ['xj-qinghu-lingwei-bian', '青丘九尾鞭', 'whip', '狐影飛練'],
   ]],
   ['xian-baizao-xj', '仙界百造山', 'xianjie', 'w-xianjie-linghuan/luopo-valley', '百造天傀師', 2560, 'spells', [
     ['xj-baizao-jing', '天傀御神經', 'force', '神識驅傀'],
@@ -24225,11 +24347,13 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-mhroyal-jing', '八荒真靈經', 'force', '萬獸王血'],
     ['xj-mhroyal-quan', '真靈碎星拳', 'unarmed', '崩荒王拳'],
     ['xj-mhroyal-dun', '逐日踏荒步', 'dodge', '瞬越八荒'],
+    ['xj-manhuang-wanggun', '真靈破天棍', 'staff', '王血震嶽'],
   ]],
   ['xian-tiangui', '天鬼宗', 'xianjie', 'w-xianjie-huijie/youluo-secret-hall', '天鬼玄祖', 3640, 'spells', [
     ['xj-tiangui-jing', '九幽天鬼經', 'force', '鬼元淬魂'],
     ['xj-tiangui-shu', '百鬼噬天術', 'spells', '天鬼哀嚎陣'],
     ['xj-tiangui-dun', '幽冥鬼霧遁', 'dodge', '散魂穿影'],
+    ['xj-tiangui-yinhun-bian', '天鬼攝魄鞭', 'whip', '百鬼抽魂'],
   ]],
   ['xian-linghuan-sect', '靈寰仙宗', 'xianjie', 'w-xianjie-linghuan/luopo-old-road', '靈寰掌院', 2380, 'sword', [
     ['xj-linghuan-jing', '靈寰太清經', 'force', '太清匯元'],
@@ -24240,11 +24364,13 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-mozhu-jing', '無上魔主經', 'force', '聖魔歸一'],
     ['xj-mozhu-shu', '萬魔朝宗陣', 'spells', '覆世魔印'],
     ['xj-mozhu-dun', '虛空魔域遁', 'dodge', '魔念瞬跨'],
+    ['xj-mozhu-shengdao', '聖魔斷界刀', 'blade', '魔域裂刃'],
   ]],
   ['xian-jiuyou-domain', '九幽域', 'xianjie', 'w-xianjie-huijie/jiuyou-marsh-deep', '九幽冥尊', 3820, 'spells', [
     ['xj-jiuyou-jing', '九幽冥澤經', 'force', '冥水凝體'],
     ['xj-jiuyou-shu', '九幽蝕骨霧', 'spells', '澤國吞星'],
     ['xj-jiuyou-dun', '沉澤化淵遁', 'dodge', '潛幽無跡'],
+    ['xj-jiuyou-shagu-bian', '九幽冥骨鞭', 'whip', '冥骨抽空'],
   ]],
   ['xian-xiuluo-city', '修羅城', 'xianjie', 'w-xianjie-huijie/youluo-secret-hall', '修羅城副主', 3580, 'blade', [
     ['xj-xiuluo-jing', '修羅戰血經', 'force', '修羅血湧'],
@@ -24255,16 +24381,19 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-prison-jing', '監察律令經', 'force', '天庭敕令'],
     ['xj-prison-shu', '仙獄鎮魂鏈', 'spells', '天規封仙鏈'],
     ['xj-prison-dun', '巡天金光遁', 'dodge', '御律巡空'],
+    ['xj-prison-suoxian-bian', '仙獄縛仙鞭', 'whip', '天條抽魂'],
   ]],
   ['xian-suiyue-tower', '歲月塔遺脈', 'xianjie', 'w-xianjie-taisui/wankui-corridor', '歲月塔主', 3520, 'spells', [
     ['xj-suiyue-jing', '歲月浮屠經', 'force', '光陰護塔'],
     ['xj-suiyue-shu', '浮屠時流陣', 'spells', '塔影鎖時'],
     ['xj-suiyue-dun', '時塵掠影遁', 'dodge', '踏隙行時'],
+    ['xj-suiyue-futu-zhang', '浮屠鎮時杖', 'staff', '塔影壓時'],
   ]],
   ['xian-wusheng-sword', '無生劍宗', 'xianjie', 'w-xianjie-zhongtu/xianyu-avenue', '無生劍尊', 3760, 'sword', [
     ['xj-wusheng-jing', '無生寂滅經', 'force', '寂滅養劍'],
     ['xj-wusheng-jian', '無生斷道劍', 'sword', '一劍無生'],
     ['xj-wusheng-dun', '劍影歸寂遁', 'dodge', '御劍化虛'],
+    ['xj-haoyue-jianjue', '皓月劍訣', 'sword', '大星河劍陣'],
   ]],
   ['xian-minghan-alliance', '冥寒探寶盟', 'xianjie', 'w-xianjie-minghan/minghan-sword-hall', '冥寒盟主', 3180, 'spells', [
     ['xj-minghan-jing', '冥寒尋寶經', 'force', '探秘凝識'],
@@ -24285,6 +24414,7 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-beiming-jing', '北冥歸墟經', 'force', '歸墟吞靈'],
     ['xj-beiming-shu', '星海歸墟漩', 'spells', '歸墟漩渦'],
     ['xj-beiming-dun', '鯤躍星海遁', 'dodge', '跨星破浪'],
+    ['xj-beiming-kundao', '歸墟斬浪刀', 'blade', '鯤尾劈海'],
   ]],
   ['xian-guhuojin-guard', '古或今時間仙衛', 'xianjie', 'w-xianjie-tianting/time-origin-finale', '時間仙衛統帥', 4420, 'spells', [
     ['xj-guhuojin-jing', '大時光道經', 'force', '萬古歸真'],
@@ -24295,6 +24425,7 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-kongjian-jing', '太虛空間經', 'force', '界壁凝神'],
     ['xj-kongjian-shu', '虛空摺疊陣', 'spells', '虛空裂縫'],
     ['xj-kongjian-dun', '大挪移空間遁', 'dodge', '無距瞬折'],
+    ['xj-kongjian-xukong-jian', '太虛裂界劍', 'sword', '虛空斬縫'],
   ]],
   ['xian-lunhui-branch', '輪迴六道分舵', 'xianjie', 'w-xianjie-lunhui/anti-tianting-tent', '六道分舵主', 4120, 'spells', [
     ['xj-lunhui-jing', '六道轉生經', 'force', '因果循環'],
@@ -24305,6 +24436,7 @@ const V139_NEW_SECT_DEFS = Object.freeze([
     ['xj-xuesi-jing', '蠻荒血祀經', 'force', '血圖祭元'],
     ['xj-xuesi-shu', '血祀焚天陣', 'spells', '血祭雷劫'],
     ['xj-xuesi-dun', '血霧踏空遁', 'dodge', '血虹掠天'],
+    ['xj-manhuang-xuedao', '血祀屠靈刀', 'blade', '血祭開鋒'],
   ]],
 ]);
 
@@ -25173,11 +25305,11 @@ const ART_SPECS = [
   ['tianmo-xueying-dun', '天魔血影遁', 'dodge', 'lj-xuegumen', '血影遁走', '天魔幻殺', '血骨門燃血所化的遁術，傷重時血影更快更詭，頃刻遁走或反手偷襲。'],
   ['wuxing-lingdun', '五行靈遁', 'dodge', 'lj-hualingge', '五行化遁', '靈源避法', '化靈閣以五行本源化入身法的遁術，遁走之際減免法術傷害。'],
   ['kongjian-shunyi-shu', '空間瞬移術', 'dodge', 'w-lingjie-mojie/qingyuanzi', '瞬移千里', '空間折轉', '青元子以大乘修為參悟的空間遁術，一步跨出已越千里，閃避與逼近皆在一念之間。'],
-  ['baimai-lianbao-jue', '百脈煉寶訣', 'force', 'w-lingjie-wilds/chelaoyao', '百脈御寶', '經脈溫寶', '車老妖晚年參悟的內功御寶心法，以周身經脈同時溫養多件法寶，御使愈多威能愈盛（副兵器折算由 25% 提升至 35%，總上限 2.4 倍）。'],
-  ['sunv-lunhui-jue', '素女輪迴訣', 'spells', 'w-lingjie-mojie/nangong-wan', '輪迴一指', '素女回春', '南宮婉自悟的輪迴法訣，一指輪轉生死、滌蕩負面狀態，並以輪迴靈氣回補內力。'],
+  ['baimai-lianbao-jue', '百脈煉寶訣', 'force', 'w-lingjie-wilds/chelaoyao', '百脈御寶', '經脈溫寶', '靈界百造山鎮宗心法《百脈煉寶訣》完整真傳，以周身百脈同時溫養多件法寶（副兵器折算由 25% 提升至 35%，總上限 2.4 倍）；人界落雲宗所修僅為其殘篇。'],
+  ['sunv-lunhui-jue', '素女輪迴訣', 'spells', 'w-lingjie-mojie/nangong-wan', '輪迴一指', '素女回春', '源自人界掩月宗鎮派《素女輪迴功》，南宮婉飛昇靈界後推演至高階輪迴法訣，一指輪轉生死、滌蕩負面狀態，並以輪迴靈氣回補內力。'],
   // v133 定稿補齊（9 派正統功法與分類歸位）
   ['tianyuan-yufeng-dun', '天淵御風遁', 'dodge', 'lj-tianyuan-outer', '御風掠影', '天淵風遁', '天淵外門基礎遁術，御風而行、閃避靈活，取代跨派誤植的羅煙步。'],
-  ['lj-lianshen-shu', '煉神術', 'spells', 'lj-dayan', '神念分化', '斬神刺', '仙界禁術，大衍神宗神識秘典《煉神術》，主打神念分化與斬神刺攻殺，淬鍊神識至極致。'],
+  ['lj-lianshen-shu', '煉神術', 'spells', 'lj-dayan', '神念分化', '斬神刺', '原出仙界輪迴殿神識禁術《煉神術》，靈界大衍神宗秘藏其前四層殘卷，主打神念分化與斬神刺攻殺，淬鍊神識至極致。'],
   ['dayan-fenshen-zhan', '大衍分神斬', 'spells', 'lj-dayan', '分神斬魂', '千絲神刃', '大衍神宗鎮派神識攻伐《大衍分神斬》，分化神念化作無形利刃斬傷敵魂。'],
   ['gumo-zhenshen-jue', '古魔真身訣', 'unarmed', 'lj-tianmo', '古魔顯化', '煞體崩山', '靈界天魔宗體修絕學《古魔真身訣》，凝古魔真血顯化魔軀，力大無窮。'],
   ['chunyang-pomo-jian', '純陽破魔劍', 'sword', 'lj-taiyi', '純陽破邪', '太一劍輝', '靈界太一門正統劍訣《純陽破魔劍》，劍光熾正、專克陰邪邪魔。'],
@@ -25191,6 +25323,19 @@ const ART_SPECS = [
   ['mojiao-shitian-shu', '魔蛟噬天術', 'spells', 'w-lingjie-mojie/yuanyan-shizu', '魔蛟噬天', '三首滅光', '元魘始祖秘傳《魔蛟噬天術》，驅三首魔蛟幻相吞光噬靈。'],
   ['chunli-jianzhen', '春黎劍陣', 'sword', 'lj-qingyuan', '春黎劍幕', '青鋒回春', '青元宮三大劍陣之一《春黎劍陣》，劍氣生生不息、兼備困敵與鋒銳殺伐。'],
   ['qingpan-jianzhen', '青蟠劍陣', 'sword', 'lj-qingyuan', '青蟠絞空', '盤龍劍鎖', '青元宮三大劍陣之一《青蟠劍陣》，劍光如青龍盤繞封鎖空間、絞殺強敵。'],
+  // ── v155 兵器武學擴充：刀法 3、棍杖 3、鞭法 3、劍法 3 ──
+  ['tianmo-shaxue-dao', '梵煞魔刀訣', 'blade', 'lj-tianmo', '煞刀裂海', '天魔斷界', '靈界天魔宗以梵聖魔氣灌注魔刀之絕學，刀鋒所向煞氣滔天。'],
+  ['tianpeng-jinchi-dao', '金翅斬風刀', 'blade', 'lj-tianpeng', '金翅裂雲', '天鵬斷空', '天鵬聖族化金翅銳意入刀法之高速戰刀，刀光如鵬翼切空。'],
+  ['wanyao-yaoxue-dao', '萬妖裂骨刀', 'blade', 'lj-wanyaogu', '妖刃劈嶽', '百獸血斬', '萬妖谷妖修以妖血淬刀之狂野刀法，大開大闔、剛猛無匹。'],
+  ['juyuan-pojun-gun', '慶猿撼山棍', 'staff', 'lj-juyuan', '山嶽橫掃', '撼天重擊', '巨猿／慶猿聖族正統傳承重棍，與山嶽巨猿神力相合，掃蕩千軍。'],
+  ['tianlei-leisuo-gun', '紫霄鎮雷棍', 'staff', 'lj-tianlei', '雷柱轟頂', '電芒橫掃', '雷鳴大陸天雷宗正統雷棍絕學，棍攜紫霄神雷轟壓強敵。'],
+  ['shengdao-zhenhai-zhang', '聖島定海杖', 'staff', 'lj-shengdao', '定海神針', '聖光鎮浪', '人族聖島長老會鎮海護道杖法，杖勢厚重如定海神柱。'],
+  ['wuguang-caiyu-bian', '五色神羽鞭', 'whip', 'lj-wuguang', '五色抽雲', '孔雀捲空', '五光聖族以孔雀五色神羽化鞭之法，五彩鞭影刷落五行法光。'],
+  ['hualing-lingteng-bian', '青木靈藤鞭', 'whip', 'lj-hualingge', '古藤抽空', '生機絞鎖', '靈族化靈閣以萬年靈藤為鞭之秘技，兼具困鎖與生機侵蝕。'],
+  ['tianling-bingfeng-bian', '冰鳳銀羽鞭', 'whip', 'lj-tianling', '鳳翎掃雪', '銀絲封靈', '天靈城妖族聖殿以寒冰銀羽運使之長鞭，寒光繞敵封鎖氣脈。'],
+  ['baizao-qianji-jian', '千機飛劍術', 'sword', 'lj-baizao', '機鋒百出', '萬劍歸機', '靈界百造山結合機關陣紋御使百劍之劍法，綿密精巧。'],
+  ['dayan-yushen-jian', '大衍神識劍', 'sword', 'lj-dayan', '無形念劍', '神識萬鋒', '靈界大衍神宗以浩瀚神識同時操縱飛劍與無形念劍之劍道。'],
+  ['tianyun-jingguang-jian', '玄晶折射劍', 'sword', 'lj-tianyun', '晶虹貫空', '折光分劍', '天雲晶族借玄晶折光化一劍為百道晶芒之奇詭劍訣。'],
 ];
 
 const LEGACY_IDS = new Set(Object.keys(LINGJIE_INHERITED_ARTS));
@@ -25309,21 +25454,21 @@ const LINGJIE_SECT_ARTS = Object.freeze({
   'lj-tianyuan-outer': Object.freeze(['tianyuan-yinqi-jian', 'tianyuan-yufeng-dun']),
   'lj-taiyi': Object.freeze(['chunyang-pomo-jian', 'taiyi-jinguang-yin']),
   'lj-xiaoji': Object.freeze(['xiaoji-bingfeng-jue', 'hansui-xuanbing']),
-  'lj-dayan': Object.freeze(['lj-lianshen-shu', 'dayan-fenshen-zhan']),
-  'lj-tianmo': Object.freeze(['tianmo-shanti-jue', 'gumo-zhenshen-jue']),
-  'lj-wanyaogu': Object.freeze(['wanyao-shouwang-bian', 'wanyao-xuemai-shu']),
-  'lj-hualingge': Object.freeze(['hualing-wuxing-jue', 'hualing-muling-shu', 'wuxing-lingdun']),
+  'lj-dayan': Object.freeze(['lj-lianshen-shu', 'dayan-fenshen-zhan', 'dayan-yushen-jian']),
+  'lj-tianmo': Object.freeze(['tianmo-shanti-jue', 'gumo-zhenshen-jue', 'tianmo-shaxue-dao']),
+  'lj-wanyaogu': Object.freeze(['wanyao-shouwang-bian', 'wanyao-xuemai-shu', 'wanyao-yaoxue-dao']),
+  'lj-hualingge': Object.freeze(['hualing-wuxing-jue', 'hualing-muling-shu', 'wuxing-lingdun', 'hualing-lingteng-bian']),
   'lj-qingmingwei': Object.freeze(['qingming-zhanmo-jian', 'qingming-zhanzhen', 'qingming-pojin-jue']),
-  'lj-baizao': Object.freeze(['qianji-zaowu-jue', 'baizao-feiren-shu', 'baimai-lianbao-jue']),
-  'lj-juyuan': Object.freeze(['shanyue-juyuan-quan', 'bengshan-suiyue-ji', 'jingang-bumie-ti']),
+  'lj-baizao': Object.freeze(['qianji-zaowu-jue', 'baizao-feiren-shu', 'baimai-lianbao-jue', 'baizao-qianji-jian']),
+  'lj-juyuan': Object.freeze(['shanyue-juyuan-quan', 'bengshan-suiyue-ji', 'jingang-bumie-ti', 'juyuan-pojun-gun']),
   'lj-xuegumen': Object.freeze(['xuegu-shihun-zhua', 'xuesha-lianti', 'xuesha-duanhun-dao', 'xuegu-huaying-dun']),
-  'lj-tianling': Object.freeze(['tianling-huaxing-jue', 'yaosheng-lingyu']),
-  'lj-tianpeng': Object.freeze(['fenglei-yuren', 'tianpeng-leidun-shu', 'tianpeng-liekong-zhua', 'kunpeng-jisu-jue']),
-  'lj-wuguang': Object.freeze(['wuse-kongque-shenguang', 'wuguang-pofa-yin']),
-  'lj-tianlei': Object.freeze(['jiutian-zixiao-leifa', 'tianlei-cuiti-jue', 'leiting-wanjun']),
-  'lj-shengdao': Object.freeze(['shengdao-zhenmo-yin', 'shengdao-hudao-jian']),
+  'lj-tianling': Object.freeze(['tianling-huaxing-jue', 'yaosheng-lingyu', 'tianling-bingfeng-bian']),
+  'lj-tianpeng': Object.freeze(['fenglei-yuren', 'tianpeng-leidun-shu', 'tianpeng-liekong-zhua', 'kunpeng-jisu-jue', 'tianpeng-jinchi-dao']),
+  'lj-wuguang': Object.freeze(['wuse-kongque-shenguang', 'wuguang-pofa-yin', 'wuguang-caiyu-bian']),
+  'lj-tianlei': Object.freeze(['jiutian-zixiao-leifa', 'tianlei-cuiti-jue', 'leiting-wanjun', 'tianlei-leisuo-gun']),
+  'lj-shengdao': Object.freeze(['shengdao-zhenmo-yin', 'shengdao-hudao-jian', 'shengdao-zhenhai-zhang']),
   'lj-linghuang': Object.freeze(['wuxing-benyuan-lingjue', 'hualing-tianmu', 'xuantian-lingguang']),
-  'lj-tianyun': Object.freeze(['xuanjing-shenguang-zhen', 'jingyuan-dun']),
+  'lj-tianyun': Object.freeze(['xuanjing-shenguang-zhen', 'jingyuan-dun', 'tianyun-jingguang-jian']),
   'lj-zhenling': Object.freeze(['zhenling-xuemai-mishu', 'baize-tianji-yin', 'luohou-tunmo-jue']),
   'lj-shenshi': Object.freeze(['huanyue-mishen-shu', 'taixu-shenshi-zhan', 'miehun-shenzhen']),
   'lj-qingyuan': Object.freeze(['qingyuan-jianjue', 'dageng-jianzhen', 'chunli-jianzhen', 'qingpan-jianzhen', 'kongjian-shunyi-shu']),
@@ -25389,23 +25534,23 @@ const LINGJIE_NPC_ARTS = Object.freeze({
   'w-lingjie-fengyuan-clans/jinyue': Object.freeze(['tianpeng-leidun-shu']),
   'w-lingjie-fengyuan-clans/biying': Object.freeze(['jiaochi-leilong-bian', 'zhenhai-xuantie-gun']),
   'w-lingjie-mojie/huqinglei': Object.freeze(['tianmo-zhanpo-dao']),
-  'w-lingjie-mojie/nangong-wan': Object.freeze(['sunv-lunhui-jue']),
+  'w-lingjie-mojie/nangong-wan': Object.freeze(['sunv-lunhui-jue', 'kongjian-shunyi-shu']),
   'w-lingjie-wilds/chelaoyao': Object.freeze(sect('lj-baizao')),
   // v130：17 派 rank1 入門執事／長老沿用既有 NPC full id，只傳基本功＋內功＋入門武學（一門藝術）。
-  'w-lingjie-mortal/militia-instructor': Object.freeze(['tianyuan-yinqi-jian']),
+  'w-lingjie-mortal/militia-instructor': Object.freeze(['tianyuan-yinqi-jian', 'tianyuan-yufeng-dun']),
   'w-lingjie-mortal/taiyi-gate-disciple': Object.freeze(['chunyang-pomo-jian']),
   'w-lingjie-mortal/mine-guard': Object.freeze(['lj-lianshen-shu']),
   'w-lingjie-mortal/blood-spring-guardian': Object.freeze(['tianmo-shanti-jue']),
   'w-lingjie-tianyuan/yaoxue-pool-guardian': Object.freeze(['wanyao-shouwang-bian']),
-  'w-lingjie-lingzu/hualing-page': Object.freeze(['hualing-wuxing-jue']),
+  'w-lingjie-lingzu/hualing-page': Object.freeze(['hualing-wuxing-jue', 'wuxing-lingdun']),
   'w-lingjie-tianyuan/qingming-drill-captain': Object.freeze(['qingming-zhanmo-jian']),
-  'w-lingjie-fengyuan-clans/juyuan-trial-elder': Object.freeze(['shanyue-juyuan-quan']),
-  'w-lingjie-xuetian/xuegu-blood-elder': Object.freeze(['xuegu-shihun-zhua']),
+  'w-lingjie-fengyuan-clans/juyuan-trial-elder': Object.freeze(['shanyue-juyuan-quan', 'jingang-bumie-ti']),
+  'w-lingjie-xuetian/xuegu-blood-elder': Object.freeze(['xuegu-shihun-zhua', 'xuegu-huaying-dun']),
   'w-lingjie-tianyuan/tianling-border-guard': Object.freeze(['tianling-huaxing-jue']),
   'w-lingjie-fengyuan-clans/wuguang-page': Object.freeze(['wuse-kongque-shenguang']),
   'w-lingjie-tianyuan/shengdao-disciple': Object.freeze(['shengdao-hudao-jian']),
-  'w-lingjie-lingzu/linghuang-outer-guard': Object.freeze(['wuxing-benyuan-lingjue']),
-  'w-lingjie-xuetian/crystal-guard': Object.freeze(['xuanjing-shenguang-zhen']),
+  'w-lingjie-lingzu/linghuang-outer-guard': Object.freeze(['wuxing-benyuan-lingjue', 'hualing-tianmu']),
+  'w-lingjie-xuetian/crystal-guard': Object.freeze(['xuanjing-shenguang-zhen', 'jingyuan-dun']),
   'w-lingjie-wilds/bahuang-pilgrim-guide': Object.freeze(['zhenling-xuemai-mishu']),
   'w-lingjie-wilds/manhuang-guide': Object.freeze(['huanyue-mishen-shu']),
   'w-lingjie-mojie/nirvana-front-attendant': Object.freeze(['fansheng-niepan-bian']),
@@ -26138,7 +26283,7 @@ const ART_SPECS = [
   ['rj-fenxue-jinshu', '焚血禁術', 'spells', 'rj-fujia', '焚血催元', '血焰破禁', '付家壓箱底禁術焚血禁術，燃燒氣血換取一時爆發法力，狠辣決絕。'],
   // 6. 落雲宗（rj-luoyun）
   ['rj-baimai-lianbao-canpian', '百脈煉寶訣・殘篇', 'force', 'rj-luoyun', '百脈溫寶', '殘卷引靈', '落雲宗鎮派《百脈煉寶訣・殘篇》，以百脈靈氣溫養法寶、穩固丹基（靈界百造山存有完整真傳）。'],
-  ['rj-qianlang-jue', '乾浪訣', 'dodge', 'rj-luoyun', '乾浪御風', '疊浪身法', '落雲宗乾浪訣，身法如層浪起伏借勢騰挪，兼有靈力避法之效。'],
+  ['rj-qianlang-jue', '乾浪訣', 'dodge', 'rj-luoyun', '乾浪御風', '疊浪身法', '落雲宗衍生御風疊浪身法《乾浪訣》，身法如層浪起伏借勢騰挪，兼有靈力避法之效。'],
   ['rj-luoyun-jianzhen', '落雲劍陣', 'sword', 'rj-luoyun', '落雲奔劍', '千雲劍幕', '落雲宗落雲劍陣，劍氣如層雲垂落，遮天蔽日壓向敵陣。'],
   // 7. 古劍門（rj-gujian）
   ['rj-gujian-xin-jue', '古劍心訣', 'force', 'rj-gujian', '劍心通明', '古劍養氣', '古劍門古劍心訣，以古劍意溫養劍心、蓄養劍氣，沉穩雄渾。'],
@@ -26148,10 +26293,10 @@ const ART_SPECS = [
   ['rj-baishou-qianji-jue', '百巧千機訣', 'force', 'rj-baishou', '千機流轉', '巧匠鑄靈', '百巧院百巧千機訣，以靈氣驅動千機樞紐，煉器佈陣皆賴此功。'],
   ['rj-baishou-liuhuo-zhen', '百巧流火陣', 'spells', 'rj-baishou', '流火連珠', '百巧火陣', '百巧院百巧流火陣，以陣旗引動流火連珠，兼可溫養法器、破甲焚敵。'],
   ['rj-chiyan-konghuo-shu', '赤炎控火術', 'spells', 'rj-baishou', '赤炎凝焰', '御火焚空', '百巧院赤炎控火術，精細操縱煉器與鬥法地火，灼敵而不損自身法器。'],
-  // 9. 化意門（rj-huayi）
-  ['rj-huayi-dujing', '化意毒經', 'force', 'rj-huayi', '化意納毒', '毒元綿勁', '化意門鎮派內功化意毒經，將天地毒瘴化為陰柔毒元，久戰愈毒。'],
-  ['rj-xuandu-wuyun-jue', '玄毒霧雲訣', 'spells', 'rj-huayi', '玄毒起霧', '毒雲罩頂', '化意門玄毒霧雲訣，放出漫天玄毒霧雲侵蝕敵手護體靈光與神魂。'],
-  ['rj-wandu-huagu-zhang', '萬毒化骨掌', 'unarmed', 'rj-huayi', '萬毒透脈', '化骨陰掌', '化意門萬毒化骨掌，掌中暗含萬毒蝕骨之力，中掌者經脈寸斷。'],
+  // 9. 化意門（rj-huayi）——正道化意，非毒功門派
+  ['rj-huayi-dujing', '化意神功', 'force', 'rj-huayi', '化意凝元', '虛實綿勁', '化意門鎮派內功《化意神功》，化天地靈氣為陰柔綿勁，攻守隨心、久戰愈韌。'],
+  ['rj-xuandu-wuyun-jue', '化意靈霧訣', 'spells', 'rj-huayi', '靈霧迷蹤', '化意覆空', '化意門秘術《化意靈霧訣》，化靈元為漫天迷霧擾敵靈光與神識。'],
+  ['rj-wandu-huagu-zhang', '化意綿骨掌', 'unarmed', 'rj-huayi', '化意透脈', '綿掌卸勁', '化意門正統掌法《化意綿骨掌》，以柔化剛、暗勁透脈。'],
   // 10. 合歡宗（rj-hehuan）
   ['rj-dianfeng-peiyuan-gong', '顛鳳培元功', 'force', 'rj-hehuan', '顛鳳回春', '培元養鼎', '合歡宗顛鳳培元功，可將道侶功力按比例反哺己身，為人界最著名的雙修心法。'],
   ['rj-xuanyue-xiyin-gong', '玄月吸陰功', 'spells', 'rj-hehuan', '玄月引陰', '月陰攝元', '合歡宗玄月吸陰功，引玄陰月華攝取對手靈元，陰柔詭秘。'],
@@ -26178,9 +26323,9 @@ const ART_SPECS = [
   ['rj-taiqing-zhenmo-yin', '太清鎮魔印', 'spells', 'rj-taiyi-mortal', '太清靈印', '道門伏魔', '大晉太一門鎮派法印《太清鎮魔印》，以太清清氣結成道印，鎮封妖魔神魂。'],
   // 16. 天道盟（rj-tiandao）
   ['rj-haoran-zhengqi-jue', '浩然正氣訣', 'force', 'rj-tiandao', '浩然納氣', '正氣護體', '天道盟正統心法《浩然正氣訣》，養天地浩然之氣，百邪難侵。'],
-  ['rj-tianluo-zhengong', '天羅真功', 'spells', 'rj-tiandao', '天羅靈網', '正道禁法', '天道盟萬法門秘傳《天羅真功》，結天羅靈網困鎖強敵與法寶。'],
+  ['rj-tianluo-zhengong', '天羅真功', 'spells', 'rj-tiandao', '天羅靈網', '正道禁法', '天道盟諸派元嬰長老合參之正道困陣秘術《天羅真功》，結天羅靈網困鎖強敵與法寶。'],
   ['rj-zhengdao-fumo-yin', '正道伏魔印', 'spells', 'rj-tiandao', '伏魔掌印', '浩然鎮邪', '天道盟正統印法《正道伏魔印》，印光剛猛如金剛伏魔，正氣所至邪祟自避。'],
-  ['rj-mingwang-jue', '明王訣', 'force', 'rj-tiandao', '明王法相', '不動明王金身', '明王訣為佛門護道煉體秘訣，觀想不動明王法相凝鍊金身，鎮壓心魔、諸邪難侵。'],
+  ['rj-mingwang-jue', '明王訣', 'force', 'rj-tiandao', '明王法相', '不動明王金身', '原出大晉佛門（大禪寺／金剛宗）護道煉體秘訣，經天道盟佛修長老流傳天南，觀想不動明王法相凝鍊金身，鎮壓心魔、諸邪難侵。'],
   // 17. 慕蘭法士部族（rj-mulan）
   ['rj-roufeng-jue', '柔風訣', 'force', 'rj-mulan', '柔風運元', '朔風化勁', '慕蘭法士鎮派心法《柔風訣》，運氣如草原柔風綿綿無盡，兼利閃避騰挪。'],
   ['rj-hongchen-wanzhang', '紅塵萬丈', 'spells', 'rj-mulan', '紅塵幻影', '萬丈迷心', '慕蘭神師秘傳法術《紅塵萬丈》，以七情幻陣引敵沉淪紅塵幻境。'],
@@ -26191,7 +26336,7 @@ const ART_SPECS = [
   ['rj-jinzhen-gong', '金真功', 'spells', 'rj-tianxing', '金真凝鋒', '銳金貫空', '天星宮秘傳金系功法《金真功》，凝銳金之氣成無匹金芒，破陣斬甲。'],
   // 19. 逆星盟（rj-nixing）
   ['rj-liuji-zhenmo-gong', '六極真魔功', 'force', 'rj-nixing', '六極化身', '六極魔火', '逆星盟六道極聖所修魔界六極始祖本命神通《六極真魔功》，可顯六極化身與六極魔火，狠辣霸道。'],
-  ['rj-tuotian-mogong', '托天魔功', 'unarmed', 'rj-nixing', '托天魔相', '血焰魔掌', '逆星盟六道極聖／血焰古魔所傳煉體神通《托天魔功》，顯化托天魔相與血焰魔掌，力可托天。'],
+  ['rj-tuotian-mogong', '托天魔功', 'unarmed', 'rj-dajin-tianmo', '托天魔相', '血焰魔掌', '上古魔界托天魔祖所傳煉體神通《托天魔功》，流傳於大晉天魔宗／魔陀山一脈，顯化托天魔相與血焰魔掌，力可托天。'],
   ['rj-jieti-huaxing-shu', '解體化形術', 'spells', 'rj-nixing', '解體秘咒', '天魔解體', '逆星盟禁忌法術《解體化形術》，以血元解體爆發十倍魔威，亦可化形逃生。'],
   // 20. 妙音門（rj-miaoyin）
   ['rj-miaoyin-qingxin-jue', '妙音清心訣', 'force', 'rj-miaoyin', '清心琴音', '音波護體', '妙音門妙音清心訣，以琴音洗滌心神、音波凝成護體靈障。'],
@@ -26204,10 +26349,10 @@ const ART_SPECS = [
   // 22. 裂風妖島（rj-liefeng）
   ['rj-liefeng-yaodian', '裂風妖典', 'force', 'rj-liefeng', '裂風納元', '妖風護體', '裂風妖島鎮派內功《裂風妖典》，引暴烈海風入體淬鍊妖元，奠定疾風遁術根基。'],
   ['rj-jifeng-jiubian', '疾風九變', 'dodge', 'rj-liefeng', '疾風掠影', '九變御風', '裂風妖島鎮派身法《疾風九變》，遁速隨風勢九度變換，迅疾難測。'],
-  ['rj-xueying-dun', '血影遁', 'dodge', 'rj-liefeng', '血影瞬閃', '化血疾遁', '裂風妖島血影遁法，身化血影破空疾遁，轉瞬數百丈。'],
+  ['rj-xueying-dun', '血影遁', 'dodge', 'rj-guiling', '血影瞬閃', '化血疾遁', '鬼靈門秘傳血道遁術《血影遁》，身化血影破空疾遁，轉瞬數百丈。'],
   ['rj-nifeng-shu', '匿風術', 'dodge', 'rj-liefeng', '匿跡乘風', '風隱潛行', '裂風妖島隱匿遁術《匿風術》，將氣息融於海風之中，偷襲脫身皆妙。'],
   // 23. 陰羅宗（rj-yinluo）——五子同心魔維持 deploy 獨立實體槽
-  ['rj-tiansha-zhenmo-gong', '天剎真魔功', 'force', 'rj-yinluo', '天剎魔元', '煞血凝體', '陰羅宗鎮派魔典《天剎真魔功》，聚天地煞氣入魔元，威震大晉魔道。'],
+  ['rj-tiansha-zhenmo-gong', '陰羅真經', 'force', 'rj-yinluo', '陰羅魔元', '鬼羅淬魂', '陰羅宗鎮派至陰魔典《陰羅真經》（異於天煞宗天剎魔功），聚幽冥煞氣淬魂凝元，威震大晉魔道。'],
   ['rj-xueluo-zhao', '血羅罩', 'spells', 'rj-yinluo', '血羅成罩', '血光反震', '陰羅宗護身法術《血羅罩》，展開厚重血色光罩，硬抗法寶猛擊。'],
   ['rj-huajie-dafa', '化劫大法', 'spells', 'rj-yinluo', '化劫轉傷', '劫氣消弭', '陰羅宗保命秘術《化劫大法》，將部分致命攻勢化散於陰煞之中。'],
   // 24. 大衍宗（rj-dayan）——《大衍決》已與靈界大衍神宗統一為 dayan-jue
@@ -26221,6 +26366,32 @@ const ART_SPECS = [
   ['rj-xiaoji-bingxin-jue', '小極冰心訣', 'force', 'rj-xiaoji', '寒髓凝冰', '冰心澄澈', '小極宮鎮派心法《小極冰心訣》，以極北寒髓溫養道心與靈元，人界冰系第一內功。'],
   ['rj-wanzai-xuanbing-zhang', '萬載玄冰掌', 'unarmed', 'rj-xiaoji', '玄冰蝕骨', '寒霜裂脈', '小極宮成名掌法《萬載玄冰掌》，掌緣凝結萬載玄冰寒氣，觸物成霜。'],
   ['rj-xuanbing-ningsha-jue', '玄冰凝煞訣', 'spells', 'rj-xiaoji', '冰煞凝霜', '千里封寒', '小極宮高階法術《玄冰凝煞訣》，凝結極北冰煞冰封敵手經脈與法寶。'],
+  // ── v155 兵器武學擴充：刀法 6、棍杖 5、鞭法 6、劍法 4 ──
+  // 刀法（blade）
+  ['rj-liudao-mozhan', '六道破魔刀', 'blade', 'rj-nixing', '六道斷星', '極聖魔斬', '逆星盟六道極聖與萬法門一脈霸道魔刀，刀罡如星河倒懸、專破正道靈罩。'],
+  ['rj-liefeng-yaoren', '裂風妖刃', 'blade', 'rj-liefeng', '罡風裂空', '碧焰風斬', '裂風妖島風希一脈以碧焰罡風化刃催動之妖刀絕學，迅烈難防。'],
+  ['rj-qixuan-kuangfeng-dao', '七玄狂風刀', 'blade', 'rj-qixuan', '狂風捲塵', '斷金裂石', '七玄門七絕堂世俗猛刀，刀勢如狂風掃落葉，招招沉猛俐落。'],
+  ['rj-moyan-liedao', '赤魔裂焰刀', 'blade', 'rj-moyan', '赤焰橫空', '烈火斷魂', '魔焰門以赤紅魔火附刃的狂烈魔刀，刀過處烈焰焚甲。'],
+  ['rj-dajin-tianmo-dao', '天魔血煞刀', 'blade', 'rj-dajin-tianmo', '血煞橫斬', '魔雲裂天', '大晉天魔宗呼老魔一脈魔道重刀，挾漫天魔雲劈裂護罩。'],
+  ['rj-fujia-xuantie-dao', '元武裂血刀', 'blade', 'rj-fujia', '元武斷鋒', '血浪開山', '越國元武修仙世家付家秘傳快刀，引血元入刃、剛猛決絕。'],
+  // 棍法／杖法（staff）
+  ['rj-tiandao-fumo-zhang', '金剛伏魔杖法', 'staff', 'rj-tiandao', '降龍伏虎', '明王鎮棍', '源自大晉大禪寺佛門、經天道盟高僧流傳天南之伏魔重杖，棍影沉雄辟邪。'],
+  ['rj-lingshou-xunshou-gun', '靈獸馴龍棍', 'staff', 'rj-lingshou', '驅獸橫掃', '百獸鎮岳', '靈獸山降服高階妖獸所用沉重靈棍，勢沉力猛、震懾獸魂。'],
+  ['rj-mulan-leizhang', '慕蘭降神杖法', 'staff', 'rj-mulan', '法杖引雷', '草原鎮魂', '慕蘭法士神師執聖禽法杖近身禦敵之杖法，杖起風雷、威壓草原。'],
+  ['rj-baishou-qianji-gun', '百巧連機棍', 'staff', 'rj-baishou', '機簧連擊', '千機破甲', '百巧院以精金機關長棍運使之巧勁棍法，長短伸縮變化莫測。'],
+  ['rj-jiyin-xuanming-zhang', '玄陰白骨杖', 'staff', 'rj-jiyin', '白骨陰風', '玄陰壓頂', '極陰島以陰煞玄骨祭煉重杖之法，杖落鬼哭、寒煞蝕脈。'],
+  // 鞭法（whip）
+  ['rj-hehuan-hongling-bian', '紅粉銷魂鞭', 'whip', 'rj-hehuan', '紅綾繞心', '銷魂鎖脈', '合歡宗女修以靈絲紅綾軟鞭克敵之絕學，柔韌纏鎖、暗藏魅勁。'],
+  ['rj-miaoyin-qinxian-bian', '霓裳琴弦鞭', 'whip', 'rj-miaoyin', '弦音抽魂', '霓裳飛虹', '妙音門以琴弦靈鞭夾帶音波傷敵之精妙鞭法，音鞭雙絕。'],
+  ['rj-yuling-yuchong-bian', '御靈縛妖鞭', 'whip', 'rj-yuling', '靈絲纏獸', '萬蟲抽空', '御靈宗馴馭奇蟲妖獸之抽掣鞭法，鞭勢疾如毒蛇吐信。'],
+  ['rj-guiling-xuelian-bian', '鬼靈噬魂鞭', 'whip', 'rj-guiling', '陰鞭勾魄', '血鏈纏骨', '鬼靈門王家修士以血煞陰鏈作鞭之狠辣鞭術，專鎖元神。'],
+  ['rj-yinluo-yinsha-bian', '陰羅奪魄鞭', 'whip', 'rj-yinluo', '鬼影抽魂', '羅煞鎖骨', '陰羅宗長老所傳陰寒索命鞭法，鞭風過處陰氣森然。'],
+  ['rj-xiaoji-hanshuang-bian', '小極寒霜鞭', 'whip', 'rj-xiaoji', '霜絲點脈', '雪浪連鞭', '小極宮女修以寒冰靈絲運使之冷冽鞭法，實為靈界冰魄寒絲鞭之人界淵源。'],
+  // 劍法（sword）
+  ['rj-huangfeng-qingshuang-jian', '黃楓清風劍', 'sword', 'rj-huangfeng', '楓葉亂舞', '清風破雲', '黃楓谷築基弟子常修之輕靈劍訣，劍影如秋楓飄落，上承《青元劍訣》。'],
+  ['rj-tianxing-xinghe-jian', '天星分光劍', 'sword', 'rj-tianxing', '星芒點海', '七星連劍', '天星宮凌玉靈一脈星辰飛劍訣，劍光如星斗垂海、連綿分擊。'],
+  ['rj-dayan-shennian-jian', '大衍御神劍', 'sword', 'rj-dayan', '分神御劍', '千竹劍雨', '大衍宗以強大神識分念御使多柄飛劍之劍術，虛實莫測。'],
+  ['rj-huayi-lingfeng-jian', '化意靈鋒劍', 'sword', 'rj-huayi', '化氣為劍', '意隨劍轉', '化意門以氣化劍之正統劍訣，劍意圓融靈動。'],
 ];
 
 function actionsFor(name, moves, cat) {
@@ -26231,6 +26402,27 @@ function actionsFor(name, moves, cat) {
       `$N手中$w一振，催動「${name}」的「${m1}」，一道劍光直取$n的$l。`,
       `$N身形一轉，$w斜掠而出，「${name}」的「${m2}」連綿罩向$n的$l。`,
       `$N低喝一聲，$w帶著「${name}」的「${tail}」之勢，寒芒削向$n的$l。`,
+    ];
+  }
+  if (cat === 'blade') {
+    return [
+      `$N掌中$w一橫，使出「${name}」的「${m1}」，凜冽刀罡劈向$n的$l。`,
+      `$N身形急轉，$w劃出半弧，「${name}」的「${m2}」挾銳風斬向$n的$l。`,
+      `$N沉喝一聲，手中$w催動「${name}」的「${tail}」，當頭落向$n的$l。`,
+    ];
+  }
+  if (cat === 'whip') {
+    return [
+      `$N手腕輕抖，$w如靈蛇竄出，使出「${name}」的「${m1}」抽向$n的$l。`,
+      `$N將手中$w盤轉成圈，「${name}」的「${m2}」纏繞而上，直取$n的$l。`,
+      `$N叱喝一聲，$w帶著「${name}」的「${tail}」破風捲向$n的$l。`,
+    ];
+  }
+  if (cat === 'staff') {
+    return [
+      `$N雙手握住$w一震，使出「${name}」的「${m1}」，重影直砸$n的$l。`,
+      `$N跨步進逼，$w橫掃而出，「${name}」的「${m2}」沛然震向$n的$l。`,
+      `$N長嘯一聲，$w夾帶「${name}」的「${tail}」之威壓向$n的$l。`,
     ];
   }
   return [
@@ -26345,10 +26537,10 @@ const RENJIE_SECT_ENTRY = Object.freeze({
   'rj-tiandao': 'rj-zhengdao-fumo-yin',
   'rj-mulan': 'rj-jingbing-dun',
   'rj-tianxing': 'rj-taiyang-jue',
-  'rj-nixing': 'rj-tuotian-mogong',
+  'rj-nixing': 'rj-liudao-mozhan',
   'rj-miaoyin': 'rj-miaoyin-tianmei-jue',
   'rj-jiyin': 'rj-lihun-shu',
-  'rj-liefeng': 'rj-xueying-dun',
+  'rj-liefeng': 'rj-liefeng-yaoren',
   'rj-yinluo': 'rj-xueluo-zhao',
   'rj-dayan': 'rj-jingshen-ci',
   'rj-dajin-tianmo': 'rj-tianmo-jianglin-shu',
@@ -26417,9 +26609,9 @@ const RENJIE_SKILL_MIGRATION = Object.freeze({
   'rj-baishou-heji-zhen': { to: 'rj-kuangbao-zhi-shu', note: '靈獸山絕學已正名為《狂暴之術》' },
   'rj-baimai-lianbao-jue': { to: 'rj-baimai-lianbao-canpian', note: '落雲宗版本已正名為《百脈煉寶訣・殘篇》' },
   'rj-bailing-dunfa': { to: 'rj-qianlang-jue', note: '落雲宗遁術已正名為《乾浪訣》' },
-  'rj-huayi-mogong': { to: 'rj-huayi-dujing', note: '化意門內功已正名為《化意毒經》' },
-  'rj-huayi-tianmo-zhang': { to: 'rj-wandu-huagu-zhang', note: '化意門掌法已正名為《萬毒化骨掌》' },
-  'rj-jiuguomeng-zhenya-yin': { to: 'rj-xuandu-wuyun-jue', note: '化意門術法已正名為《玄毒霧雲訣》' },
+  'rj-huayi-mogong': { to: 'rj-huayi-dujing', note: '化意門內功已正名為《化意神功》' },
+  'rj-huayi-tianmo-zhang': { to: 'rj-wandu-huagu-zhang', note: '化意門掌法已正名為《化意綿骨掌》' },
+  'rj-jiuguomeng-zhenya-yin': { to: 'rj-xuandu-wuyun-jue', note: '化意門術法已正名為《化意靈霧訣》' },
   'rj-gujian-jiuxiao-zhan': { to: 'rj-xuefeng-jianfa', note: '古劍門劍法已正名為《雪風劍法》' },
   'rj-wanjian-guizong': { to: 'rj-taibai-huaqi-shou', note: '移除串棚「萬劍歸宗」，轉為《太白化氣手》' },
   'rj-hehuan-xiaohun-gong': { to: 'rj-xuanyue-xiyin-gong', note: '合歡宗術法已正名為《玄月吸陰功》' },
@@ -26443,7 +26635,7 @@ const RENJIE_SKILL_MIGRATION = Object.freeze({
   'rj-liudao-jimo-gong': { to: 'rj-liuji-zhenmo-gong', note: '逆星盟內功已正名為《六極真魔功》' },
   'rj-tianmo-jieti-dafa': { to: 'rj-jieti-huaxing-shu', note: '逆星盟絕學已正名為《解體化形術》' },
   'rj-zidian-ningyin-jian': { to: 'rj-tianyin-shehun-qu', note: '妙音門絕學已正名為《天音攝魂曲》' },
-  'rj-yinluo-shaxue-gong': { to: 'rj-tiansha-zhenmo-gong', note: '陰羅宗內功已正名為《天剎真魔功》' },
+  'rj-yinluo-shaxue-gong': { to: 'rj-tiansha-zhenmo-gong', note: '陰羅宗內功已正名為《陰羅真經》' },
   'rj-yinluo-guizhua': { to: 'rj-xueluo-zhao', note: '陰羅宗法術已正名為《血羅罩》' },
   'rj-wuzi-tongxin-mo-gong': { refund: true, note: '五子同心魔已歸入 deploy 三槽實體系統，已退還潛能' },
   'rj-xiaoji-hanbing-jue': { to: 'rj-xiaoji-bingxin-jue', note: '小極宮內功已正名為《小極冰心訣》' },
@@ -26515,11 +26707,11 @@ __defs["core/content/xianjie-arts.js"] = function (__exports, __require) {
 // [id, 名稱, 類型, 所屬勢力, 招式1, 招式2, 描述]
 const FORCE_SPECS = [
   // 正統內功（force）
-  ['dazhoutian-xingyuan-gong', '大周天星元功', 'xian-lengyan', '星辰之力', '星辰法身', '冷焰宗／仙界頂級煉體玄功，引周天星力貫通玄竅。'],
+  ['dazhoutian-xingyuan-gong', '大周天星元功', 'xian-lengyan', '星辰之力', '星辰法身', '原出無生劍宗玄仙真極之軀無上煉體玄功，引周天星力貫通玄竅；冷焰老祖僅得殘卷並改編出《小北斗星元功》。'],
   ['xiaobeidou-xingyuan-gong', '小北斗星元功', 'xian-lengyan', '北斗星元', '北斗星罡', '冷焰宗基礎煉體玄功，引北斗星力開啟玄竅，夜間與星穹地圖修煉速度 +40%。'],
   ['zhenyan-hualun-jing', '真言化輪經', 'xian-zhulong', '真言寶輪', '光陰之絲', '燭龍道時間法則心法，以真言凝化時間法輪。'],
   ['minghan-xuanbing-jue', '蒼流玄冰訣', 'xian-cangliu', '蒼流封天', '玄冰鎖脈', '蒼流宮寒冰法則心法，引冥寒玄冰之氣凍結法則與經脈。'],
-  ['fuling-xuansha-jianjue', '伏凌玄煞經', 'xian-fuling', '玄煞凝元', '冰鎖九幽', '伏凌宗寒煞道統心法《伏凌玄煞經》，以玄煞仙元奠定皓月劍道根基。'],
+  ['fuling-xuansha-jianjue', '伏凌玄煞經', 'xian-fuling', '玄煞凝元', '冰鎖九幽', '伏凌宗寒煞道統心法《伏凌玄煞經》，以玄煞仙元奠定伏凌寒煞劍道根基。'],
   ['wankui-yushen-jue', '萬傀御神訣', 'xian-shengkui', '萬傀聽令', '御神傀陣', '聖傀門仙傀煉製與神識馭傀心法，可驅千傀合擊。'],
   ['wanqiao-kongji-shu', '萬竅空寂術', 'xian-wuchang', '萬竅斂息', '空寂無痕', '無常盟秘傳心法《萬竅空寂術》，斂閉周身仙竅氣息，隱匿暗殺根基。'],
   ['jinyuan-fenguang-jianjue', '金源仙經', 'xian-jinyuan', '金源凝氣', '金源三疊', '金源仙宮金系核心心法《金源仙經》，為分光劍與破霄印之根本。'],
@@ -26531,9 +26723,10 @@ const FORCE_SPECS = [
   ['daxing-wuxing-huanshi-jue', '大五行幻世訣', 'xian-zhenyan', '五行幻世', '五色時間靈域', '真言門終極心法：合木火土金水五部時間真經，展開大羅級五行時間靈域。'],
   ['dongyi-kurong-jing', '東乙枯榮經', 'xian-zhenyan', '枯榮歲月', '木行時間靈域', '真言門大弟子木延所修木行時間真經，主生機掠奪與枯榮減益。'],
   ['duanshi-liuhuo-ji', '斷時流火集', 'xian-zhenyan', '斷時流火', '焚時流火', '二弟子奇摩子所修火行時間真經，燃燒光陰造成高爆發真傷。'],
-  ['huanchen-baodian', '幻辰寶典', 'xian-zhenyan', '土金幻辰', '重山金芒', '三弟子武陽（土）／四弟子金元子（金）所修土金雙行時間真經。'],
+  ['huanchen-baodian', '幻辰寶典', 'xian-zhenyan', '土金幻辰', '重山金芒', '真言門三弟子武陽所修土辰域時間真經（伏凌宗承其殘脈），可凝幻辰沙境困敵。'],
   ['shuiyan-sishi-jue', '水衍四時訣', 'xian-zhenyan', '四時真水', '時間長河', '五弟子禾澤所修水行時間真經，光陰之水延緩敵方回合。'],
   ['xuhe-huixian-shen', '虛合灰仙身', 'xian-hui', '虛合灰元', '虛合真身', '灰界鎮派心法《虛合灰仙身》，魔光奪舍虛合族大羅灰仙肉身所成戰體。'],
+  ['xuansha-mingling-gong', '玄煞暝靈功', 'xian-hui', '玄煞沖竅', '暝靈灰潮', '灰界正統煞氣修煉心法《玄煞暝靈功》，以灰界煞氣衝擊仙竅、凝練灰仙法體。'],
   ['jiuyuan-guanxiang-jing', '九元觀想經', 'xian-jiuyuan', '九元觀想', '神魂凝元', '九元觀鎮宗內功《九元觀想經》，觀想九元天象凝練仙元與神識。'],
   ['liudao-lunhui-gong', '六道輪迴功', 'xian-lunhui', '六道輪迴盤', '六道神光', '輪迴殿主秘傳輪迴法則心法，死劫可重塑回生。'],
   ['suiyue-tianting-zhenjing', '歲月天庭真經', 'xian-tianting', '歲月長河', '天庭帝威', '天庭正統無上心法《歲月天庭真經》，執掌光陰法則與萬界氣運。'],
@@ -26544,8 +26737,9 @@ const ART_SPECS = [
   // 冷焰宗
   ['beidou-suixing-quan', '北斗碎星拳', 'unarmed', 'xian-lengyan', '北斗碎星', '星元爆拳', '大周天星元功配套體術，拳出如北斗墜落、碎星裂石。'],
   ['lengyan-xuanjing-zhang', '冷焰玄晶掌', 'unarmed', 'xian-lengyan', '玄晶掌勁', '冷焰封脈', '冷焰宗玄晶煉體掌法，掌力凝霜化晶。'],
+  ['yuhua-feisheng-gong', '羽化飛升功', 'dodge', 'xian-lengyan', '羽化掠空', '玄竅縮地', '原著專注開闢雙腿玄竅之玄仙極速功法《羽化飛升功》，一步踏出羽化流光、遁速冠絕仙域。'],
   // 燭龍道
-  ['zhongshui-zhenlun-jianzhen', '重水真輪', 'spells', 'xian-zhulong', '重水真輪', '光陰遲滯', '燭龍道法術《重水真輪》，凝玄冰重水與時間道紋化輪碾壓，附帶時間遲滯。'],
+  ['zhongshui-zhenlun-jianzhen', '真言光陰陣', 'spells', 'xian-zhulong', '光陰寶輪', '歲月遲滯', '燭龍道以《真言化輪經》催動之時間法陣，凝光陰道紋化輪鎮壓敵手，附帶時間遲滯。'],
   ['nizhuan-zhenlun', '逆轉真輪', 'spells', 'xian-zhulong', '逆轉光陰', '真輪回溯', '燭龍道鎮派秘術《逆轉真輪》，逆轉時間真輪抵消傷勢並反震強敵。'],
   ['zhulong-zhaoye-jian', '燭龍照夜劍', 'sword', 'xian-zhulong', '照夜劍光', '龍息斷時', '燭龍道照夜劍訣，劍光如炬、斷敵光陰。'],
   // 蒼流宮
@@ -26553,7 +26747,7 @@ const ART_SPECS = [
   ['minghan-xuanbing-zhang', '蒼流玄冰掌', 'unarmed', 'xian-cangliu', '玄冰掌勁', '蒼流封脈', '蒼流宮《蒼流玄冰掌》，掌勁凍結經脈。'],
   // 伏凌宗
   ['jiuyou-bingsuo-zhen', '乾天伏凌陣', 'spells', 'xian-fuling', '乾天伏凌', '玄煞封陣', '伏凌宗鎮宗大陣《乾天伏凌陣》，寒煞化陣困鎖強敵。'],
-  ['fuling-hansha-jian', '皓月劍訣', 'sword', 'xian-fuling', '皓月清輝', '寒月斬煞', '伏凌宗正統劍訣《皓月劍訣》，劍光如皓月當空、冷冽無匹。'],
+  ['fuling-hansha-jian', '伏凌寒煞劍', 'sword', 'xian-fuling', '寒煞凌空', '伏凌斷冰', '伏凌宗結合北寒玄煞與土辰道紋所修之正統劍訣，劍光森寒鎖煞。'],
   // 聖傀門（歸位傀儡系本門神通；石空解二招移回魔域石家，六翼寒煞斬歸六翼霜蚣）
   ['qiankui-heji-zhen', '千傀合擊陣', 'spells', 'xian-shengkui', '千傀齊出', '傀陣絞殺', '聖傀門群傀合擊戰陣，傀愈多勢愈盛。'],
   ['shengkui-tiandi-zhen', '萬傀鎮仙陣', 'spells', 'xian-shengkui', '萬傀封天', '仙傀聯斬', '聖傀門鎮宗高階傀儡殺陣，催動仙傀結陣絞殺強敵。'],
@@ -26587,7 +26781,7 @@ const ART_SPECS = [
   ['zhenyan-baolun-wuxing-lingyu', '真言寶輪・時間靈域', 'spells', 'xian-zhenyan', '五行時間輪', '寶輪鎮域', '五經合一後展開的大羅級時間靈域，時間法則盡歸己掌。'],
   // 灰界（jiuyou-yinsha-zhang 修正為 unarmed！）
   ['jiuyou-yinsha-zhang', '九幽陰煞掌', 'unarmed', 'xian-hui', '九幽陰煞', '陰煞噬魂', '灰界九幽域煞氣掌法，可傷神魂與肉身。'],
-  ['huijie-shihun-zhi', '九幽魔瞳', 'spells', 'xian-hui', '魔瞳攝魂', '九幽凝視', '灰界秘傳瞳術《九幽魔瞳》，直視敵魂蝕散神識。'],
+  ['huijie-shihun-zhi', '九幽煞瞳', 'spells', 'xian-hui', '煞瞳攝魂', '九幽凝視', '灰界九幽域以煞氣淬目而成之神魂秘術（異於魔域魔族《九幽魔瞳》），直視敵魂蝕散神識。'],
   // 九元觀（jiuyuan-suotian-zhen 修正為 spells！）
   ['jiuyuan-suotian-zhen', '九元鎖天陣', 'spells', 'xian-jiuyuan', '鎖天困陣', '九元鎖空', '九元觀鎮宗陣法《九元鎖天陣》，困鎖對手行動與空間傳送。'],
   ['jiuyuan-zhentian-yin', '九元鎮天印', 'spells', 'xian-jiuyuan', '鎮天仙印', '九元鎮界', '九元觀鎮天印，封鎖天穹。'],
@@ -26599,6 +26793,20 @@ const ART_SPECS = [
   ['shijian-jingzhi-lingyu', '時間靜止靈域', 'spells', 'xian-tianting', '時間靜止', '時間靈域', '天庭時間至尊法則靈域《時間靜止靈域》，凝固萬物光陰。'],
   ['tiandao-caijue-yin', '天道裁決印', 'spells', 'xian-tianting', '天道裁決', '光陰鎮壓', '天庭時間至尊裁決印法。'],
   ['tianting-zhenshi-lei', '道神印', 'spells', 'xian-tianting', '道神鎮界', '天道罰印', '天庭無上道祖印法《道神印》，代天行罰。'],
+  // ── v155 兵器武學擴充：刀法 4、棍杖 4、鞭法 3、劍法 2 ──
+  ['tianhu-huaxue-dao', '天狐化血刀', 'blade', 'xian-tianhu', '化血斷魂', '天狐血芒', '天狐族秘傳血道刀法，借天狐血煞化刀斷魂，威能可破禁制鎖鏈。'],
+  ['xuancheng-xuesha-dao', '玄城鎮獄刀', 'blade', 'xian-xuancheng', '玄煞劈獄', '鎮天血刃', '魔域玄城配合天煞鎮獄功運使之重刀，煞氣成罡、無堅不摧。'],
+  ['hui-jiuyou-shadao', '九幽煞骨刀', 'blade', 'xian-hui', '煞骨斬靈', '灰霧斷空', '灰界九幽域煞骨煉刃刀法，刀氣含九幽灰煞，專蝕仙靈力。'],
+  ['lengyan-beidou-dao', '星元破空刀', 'blade', 'xian-lengyan', '北斗斬星', '星罡裂穹', '冷焰宗以星辰煞力灌注長刀之玄仙刀法，力沉勢猛。'],
+  ['dahuang-bahuang-gun', '八荒真靈棍', 'staff', 'xian-dahuang', '真靈擎天', '崩荒掃宇', '大荒族以真靈巨力揮舞之八荒長棍，力破萬法。'],
+  ['zhenyan-dongyi-zhang', '東乙歲月杖', 'staff', 'xian-zhenyan', '枯榮點時', '神木鎮流', '真言門大弟子木延一脈東乙神木杖法，杖點枯榮、操控光陰流轉。'],
+  ['jiuyuan-xuantian-zhang', '九元鎖天杖', 'staff', 'xian-jiuyuan', '九元鎮空', '玄天垂杖', '九元觀高階仙長執仙杖鎮空壓陣之杖法，封禁與重擊兼備。'],
+  ['tianting-tiandao-zhang', '天庭律令杖', 'staff', 'xian-tianting', '敕令壓頂', '歲月裁杖', '天庭仙官執天規權杖鎮壓叛逆之威嚴杖法。'],
+  ['cangliu-sishi-bian', '水衍寒流鞭', 'whip', 'xian-cangliu', '四時流鞭', '寒波鎖仙', '蒼流宮以水衍寒流凝練成鞭之仙術鞭法，柔韌難測、寒鎖仙竅。'],
+  ['shengkui-qiansi-bian', '聖傀金絲鞭', 'whip', 'xian-shengkui', '千絲縛傀', '仙金抽陣', '聖傀門以御傀仙金絲化鞭之絕技，千絲並發、抽裂仙甲。'],
+  ['lunhui-liudao-suo', '輪迴勾魂索', 'whip', 'xian-lunhui', '六道鎖業', '彼岸抽魂', '輪迴殿以輪迴業力祭煉長索為鞭之秘技，直抽神魂本源。'],
+  ['cangliu-bingxin-jian', '蒼流冰心劍', 'sword', 'xian-cangliu', '冰心凝霜', '四時劍流', '蒼流宮配合《水衍四時訣》所修寒冰劍道，劍氣清冽綿長。'],
+  ['tianting-suiyue-jian', '歲月裁決劍', 'sword', 'xian-tianting', '斬斷流年', '光陰裁鋒', '天庭高階劍仙以時間法則淬劍之無上劍訣，一劍斬落百年壽元。'],
 ];
 
 function actionsFor(name, m1, m2, cat) {
@@ -29650,6 +29858,8 @@ const LINGJIE_ACTIVE_PETS = Object.freeze([
   { id: 'tihun-full', name: '啼魂獸完全體', aliases: ['啼魂獸完全體', '啼魂兽完全体', '啼魂獸王', '啼魂兽王', 'tihun-full'], minLevel: 1369, desc: '啼魂獸完全體：一啼震懾妖魂，降低敵人命中並破除幻術。', bonus: { fear: 0.2, illusionBreak: 1, damageMult: 1.12 } },
   { id: 'huoxuzi', name: '火須子', aliases: ['火须子', '火鬚子', 'huoxuzi'], minLevel: 1688, desc: '火須子：大乘期（L1688+）與馬良同期出場的火道煉器大師，出戰時以純火支援並強化法寶火力。', bonus: { fireSupport: 0.25, treasureDamage: 0.15, damageMult: 1.15 } },
   { id: 'baolin-high', name: '豹麟獸高階體', aliases: ['豹麟獸高階體', '豹麟兽高阶体', '豹麟獸', '豹麟兽', 'baolin-high'], minLevel: 1369, desc: '豹麟獸高階體：速度奇快，出戰時多一次追擊。', bonus: { extraHit: 0.25, speed: 0.2, damageMult: 1.12 } },
+  { id: 'feitian-ziwenxie', name: '飛天紫紋蠍群', aliases: ['飛天紫紋蠍', '飞天紫纹蝎', '紫紋蠍', 'feitian-ziwenxie'], minLevel: 1111, desc: '飛天紫紋蠍群：奇蟲榜第十二靈蟲，出戰時以紫毒破甲侵蝕強敵。', bonus: { armorShred: 0.2, damageMult: 1.14 } },
+  { id: 'baiyu-pixiu', name: '白玉貔貅・小白', aliases: ['白玉貔貅', '小白', '吞寶真靈', 'baiyu-pixiu'], minLevel: 2100, desc: '白玉貔貅・小白：仙界吞寶真靈，擅識天地靈寶與吞噬仙法攻擊。', bonus: { treasureDamage: 0.18, damageMult: 1.16 } },
 ]);
 
 // 玄天斬靈劍加入第六格之外的候選輪盤清單，但輪盤仍嚴格六格。
@@ -29696,6 +29906,25 @@ const LINGJIE_EXTRA_WHEEL = Object.freeze([
   { id: 'yingang-liekong-ren', name: '銀罡裂空刃', aliases: ['yingang-liekong-ren'], item: 'yingang-liekong-ren', desc: '銀罡裂空刃：切開空間結界的太乙仙器。' },
   { id: 'jinyuan-fenguang-jian', name: '金源分光劍', aliases: ['jinyuan-fenguang-jian'], item: 'jinyuan-fenguang-jian', desc: '金源分光劍：金系法則連擊的太乙仙器。' },
   { id: 'wuse-bingyan', name: '五色冰焰', aliases: ['五色冰焰', '五色冰焰法寶', '五色寒焰法寶', 'wuse-bingyan', 'wuse-bingyan-fabao'], item: 'wuse-bingyan-fabao', minLevel: 1369, desc: '五色冰焰：融合靈界蠻荒天地奇寒滋養五子同心魔後煉成之魔焰法寶，極寒鎮封並震懾群魔。' },
+  // v155 補登 6 件既有重寶＋新增 12 件經典法寶
+  { id: 'zhongshui-zhenlun', name: '重水真輪', aliases: ['zhongshui-zhenlun', '重水輪', '黑海重水輪'], item: 'zhongshui-zhenlun', minLevel: 2100, tier: 'immortal', desc: '重水真輪：融合《黑海重水經》玄冰重水、元合五極山與三十六柄青竹蜂雲劍煉成之仙品重寶。' },
+  { id: 'zhenyan-baolun', name: '真言寶輪', aliases: ['zhenyan-baolun', '真言輪'], item: 'zhenyan-baolun', minLevel: 2500, tier: 'immortal', desc: '真言寶輪：真言門鎮門時間主寶，催動時光陰倒轉並縮短絕招冷卻。' },
+  { id: 'pojie-zhu', name: '破界珠', aliases: ['pojie-zhu'], item: 'pojie-zhu', minLevel: 2600, tier: 'immortal', desc: '破界珠：強行洞穿空間禁制並重擊敵手護盾的奇寶。' },
+  { id: 'mozu-xuefan', name: '魔祖血幡', aliases: ['mozu-xuefan'], item: 'mozu-xuefan', minLevel: 3000, tier: 'immortal', desc: '魔祖血幡：魔域秘庫鎮庫魔幡，揮動間血煞橫掃強敵。' },
+  { id: 'tiange-fu', name: '天戈符', aliases: ['tiange-fu', '合體天戈符'], item: 'tiange-fu', minLevel: 1369, desc: '天戈符：合體期保命仙符，化出巨戈金芒護體減傷。' },
+  { id: 'wuse-kongque-yu', name: '五色孔雀羽', aliases: ['wuse-kongque-yu', '孔雀羽'], item: 'wuse-kongque-yu', minLevel: 1111, desc: '五色孔雀羽：五光聖族真血蘊養之羽，刷落五行法術並增強護體。' },
+  { id: 'sanyan-shan', name: '三焰扇', aliases: ['sanyan-shan', '三焰羽扇'], item: 'sanyan-shan', minLevel: 666, desc: '三焰扇：仿製通天靈寶七焰扇之三焰母扇，扇出三色烈焰重擊強敵。' },
+  { id: 'qingning-jing', name: '青凝鏡', aliases: ['qingning-jing', '青凝古鏡'], item: 'qingning-jing', minLevel: 450, desc: '青凝鏡：亂星海防禦古寶，綻放青光護幕減傷。' },
+  { id: 'huanglin-jia', name: '皇鱗甲', aliases: ['huanglin-jia', '皇鱗戰甲'], item: 'huanglin-jia', minLevel: 666, desc: '皇鱗甲：高階蛟龍金鱗祭煉之重寶護甲，硬抗強敵轟擊。' },
+  { id: 'hunyuan-bo', name: '混元缽', aliases: ['hunyuan-bo', '混元金缽'], item: 'hunyuan-bo', minLevel: 450, desc: '混元缽：金色光罩護體之防禦古寶。' },
+  { id: 'guiluo-fan', name: '鬼羅幡', aliases: ['guiluo-fan', '陰羅鬼羅幡'], item: 'guiluo-fan', minLevel: 700, desc: '鬼羅幡：陰羅宗鎮宗魔寶，鬼霧遮天鎮封敵魂。' },
+  { id: 'wulong-duo', name: '烏龍奪', aliases: ['wulong-duo', '烏龍雙奪'], item: 'wulong-duo', minLevel: 100, desc: '烏龍奪：人界奇門頂階法器，烏龍破空直取破綻。' },
+  { id: 'guanghan-yi', name: '廣寒儀', aliases: ['guanghan-yi', '廣寒星儀'], item: 'guanghan-yi', minLevel: 1369, desc: '廣寒儀：廣寒界上古星象重寶，定空鎮封強敵。' },
+  { id: 'wanyao-fan', name: '萬妖幡', aliases: ['wanyao-fan', '天妖仿幡'], item: 'wanyao-fan', minLevel: 1369, desc: '萬妖幡：仿製天妖幡之通天靈寶，群妖虛影橫掃敵陣。' },
+  { id: 'musheng-zhu', name: '木生珠', aliases: ['musheng-zhu', '青木生珠'], item: 'musheng-zhu', minLevel: 1111, desc: '木生珠：萬年乙木精華凝成靈珠，回補氣血與法力。' },
+  { id: 'xingyue-baojing', name: '星月寶鏡', aliases: ['xingyue-baojing', '星月仙鏡'], item: 'xingyue-baojing', minLevel: 2500, tier: 'immortal', desc: '星月寶鏡：星月屏障護體之仙品寶鏡。' },
+  { id: 'tianhu-huaxuedao', name: '天狐化血刀', aliases: ['tianhu-huaxuedao', '化血仙刀'], item: 'tianhu-huaxuedao', minLevel: 3000, tier: 'immortal', desc: '天狐化血刀：天狐族流落灰界之絕世血道仙刀，破盾斬鏈威力絕倫。' },
+  { id: 'taiyi-danlu', name: '太乙丹爐', aliases: ['taiyi-danlu', '太乙仙爐'], item: 'taiyi-danlu', minLevel: 2800, tier: 'immortal', desc: '太乙丹爐：太乙級仙家丹爐，爐火長燃回補氣血與仙靈力。' },
 ]);
 
 // 仙界前向預留欄位（不參與現行計算）。
@@ -37773,7 +38002,7 @@ const V130_ROOM_ORDER = Object.freeze({
 // 名稱／稱謂／等級／描述／師承（只教基本功＋本派內功＋一門入門武學）／掉落。
 const V130_NEW_MASTERS = Object.freeze([
   Object.freeze({ from: 'w-lingjie-mortal/militia-instructor', family: 'lj-tianyuan-outer', name: '天淵外門執事', title: '天淵外門入門執事', level: 360, gender: 'male',
-    room: 'w-lingjie-mortal/mortal-militia-yard', cat: 'sword', force: 'lj-tianyuan-outer-force', arts: ['tianyuan-yinqi-jian'],
+    room: 'w-lingjie-mortal/mortal-militia-yard', cat: 'sword', force: 'lj-tianyuan-outer-force', arts: ['tianyuan-yinqi-jian', 'tianyuan-yufeng-dun'],
     desc: '天淵外門執事一襲青灰武袍，腰懸外門令劍，負責在演武場教導入門弟子吐納與引氣劍式，說話和氣卻極重根基。' }),
   Object.freeze({ from: 'w-lingjie-mortal/taiyi-gate-disciple', family: 'lj-taiyi', name: '太一純陽接引執事', title: '靈界太一門接引執事', level: 320, gender: 'male',
     room: 'w-lingjie-dajin-sects/taiyi-outer-gate', cat: 'sword', force: 'lj-taiyi-force', arts: ['chunyang-pomo-jian'],
@@ -37788,16 +38017,16 @@ const V130_NEW_MASTERS = Object.freeze([
     room: 'w-lingjie-tianling/yaoxue-pool', cat: 'unarmed', force: 'lj-wanyaogu-force', arts: ['wanyao-shouwang-bian'],
     desc: '萬妖谷外谷執事身形魁梧，臂上刺著狼牙妖紋，站在外谷柵門前盤查前來拜谷的妖修與人族修士。' }),
   Object.freeze({ from: 'w-lingjie-lingzu/hualing-page', family: 'lj-hualingge', name: '化靈閣接引長老', title: '靈族化靈閣接引長老', level: 420, gender: 'female',
-    room: 'w-lingjie-lingzu/hualingge-courtyard', cat: 'spells', force: 'lj-hualingge-force', arts: ['hualing-wuxing-jue'],
+    room: 'w-lingjie-lingzu/hualingge-courtyard', cat: 'spells', force: 'lj-hualingge-force', arts: ['hualing-wuxing-jue', 'wuxing-lingdun'],
     desc: '化靈閣接引長老一襲青木長裙，周身五行靈光溫潤如玉，於前庭接引新弟子入閣並傳授五行吐納入門。' }),
   Object.freeze({ from: 'w-lingjie-tianyuan/qingming-drill-captain', family: 'lj-qingmingwei', name: '青冥衛巡防執事', title: '天淵城青冥衛巡防執事', level: 820, gender: 'male',
     room: 'w-lingjie-tianyuan/qingming-barracks', cat: 'sword', force: 'lj-qingming-force', arts: ['qingming-zhanmo-jian'],
     desc: '青冥衛巡防執事身披玄青軟甲，腰佩巡衛長劍，在巡衛營前校閱新入青冥衛的巡丁，最重紀律與擔當。' }),
   Object.freeze({ from: 'w-lingjie-fengyuan-clans/juyuan-trial-elder', family: 'lj-juyuan', name: '巨猿試煉執事', title: '巨猿族試煉執事', level: 800, gender: 'male',
-    room: 'w-lingjie-wilds/juyuan-cliff', cat: 'unarmed', force: 'lj-juyuan-force', arts: ['shanyue-juyuan-quan'],
+    room: 'w-lingjie-wilds/juyuan-cliff', cat: 'unarmed', force: 'lj-juyuan-force', arts: ['shanyue-juyuan-quan', 'jingang-bumie-ti'],
     desc: '巨猿試煉執事身形如鐵塔，赤足立於巨猿石道入口，替巨猿演武崖考驗前來拜入巨猿族的修士體魄。' }),
   Object.freeze({ from: 'w-lingjie-xuetian/xuegu-blood-elder', family: 'lj-xuegumen', name: '血骨外門執事', title: '血骨門外門執事', level: 780, gender: 'male',
-    room: 'w-lingjie-xuetian/xuegu-blood-hall', cat: 'blade', force: 'lj-xuegumen-force', arts: ['xuegu-shihun-zhua'],
+    room: 'w-lingjie-xuetian/xuegu-blood-hall', cat: 'blade', force: 'lj-xuegumen-force', arts: ['xuegu-shihun-zhua', 'xuegu-huaying-dun'],
     desc: '血骨外門執事臉色蒼白如紙，十指修長泛著血光，在煉血堂中督導外門弟子以妖血淬體，語氣陰冷。' }),
   Object.freeze({ from: 'w-lingjie-tianyuan/tianling-border-guard', family: 'lj-tianling', name: '天靈聖殿接引執事', title: '天靈城妖聖殿接引執事', level: 820, gender: 'female',
     room: 'w-lingjie-tianling/tianling-border', cat: 'spells', force: 'lj-tianling-force', arts: ['tianling-huaxing-jue'],
@@ -37809,10 +38038,10 @@ const V130_NEW_MASTERS = Object.freeze([
     room: 'w-lingjie-tianyuan/shengdao-square', cat: 'sword', force: 'lj-shengdao-force', arts: ['shengdao-hudao-jian'],
     desc: '聖島玉階接引執事白衣佩劍，立於玉階中段，凡登聖島拜訪三皇聖殿或求入長老會者，皆由他先驗明來意。' }),
   Object.freeze({ from: 'w-lingjie-lingzu/linghuang-outer-guard', family: 'lj-linghuang', name: '靈皇殿接引長老', title: '靈族靈皇殿接引長老', level: 1250, gender: 'male',
-    room: 'w-lingjie-lingzu/linghuang-outer-hall', cat: 'spells', force: 'lj-linghuang-force', arts: ['wuxing-benyuan-lingjue'],
+    room: 'w-lingjie-lingzu/linghuang-outer-hall', cat: 'spells', force: 'lj-linghuang-force', arts: ['wuxing-benyuan-lingjue', 'hualing-tianmu'],
     desc: '靈皇殿接引長老身著五色靈袍，神態溫和，於靈皇外殿接待前來聆聽靈皇講道的靈族與人族修士。' }),
   Object.freeze({ from: 'w-lingjie-xuetian/crystal-guard', family: 'lj-tianyun', name: '晶族外殿接引執事', title: '天雲晶族外殿接引執事', level: 1020, gender: 'male',
-    room: 'w-lingjie-xuetian/crystal-outer-hall', cat: 'spells', force: 'lj-tianyun-force', arts: ['xuanjing-shenguang-zhen'],
+    room: 'w-lingjie-xuetian/crystal-outer-hall', cat: 'spells', force: 'lj-tianyun-force', arts: ['xuanjing-shenguang-zhen', 'jingyuan-dun'],
     desc: '晶族外殿接引執事身上嵌著數枚靈晶，說話時晶光微微共振，在晶族外殿為新來修士講解晶石陣法入門。' }),
   Object.freeze({ from: 'w-lingjie-wilds/bahuang-pilgrim-guide', family: 'lj-zhenling', name: '真靈王盟接引執事', title: '八荒山真靈王盟接引執事', level: 1220, gender: 'male',
     room: 'w-lingjie-wilds/bahuang-foothill-gate', cat: 'spells', force: 'lj-zhenling-force', arts: ['zhenling-xuemai-mishu'],
@@ -43820,10 +44049,10 @@ const V141_KEEPERS = Object.freeze([
 // 追加上架（keeper → 物品 id）。
 const V141_RACKS = Object.freeze({
   // 人界
-  'w-renjie-jingzhou/jiayuan-smith': MORTAL,
-  'w-renjie-jingzhou/tainan-armorer': rj(1),
-  'w-renjie-yueguo/yueguo-market-steward': rj(1, 2),
-  'w-renjie-yueguo/qipai-armorer': rj(1, 2),
+  'w-renjie-jingzhou/jiayuan-smith': [...MORTAL, 'renjie/qingzhu-staff', 'renjie/lingsi-whip'],
+  'w-renjie-jingzhou/tainan-armorer': [...rj(1), 'renjie/qingzhu-staff', 'renjie/lingsi-whip'],
+  'w-renjie-yueguo/yueguo-market-steward': [...rj(1, 2), 'renjie/qingzhu-staff', 'renjie/lingsi-whip'],
+  'w-renjie-yueguo/qipai-armorer': [...rj(1, 2), 'renjie/qingzhu-staff', 'renjie/lingsi-whip'],
   'w-renjie-tiannan/yunmeng-market-steward': rj(2, 3),
   'w-renjie-zhengdao/tiannan-market-steward': rj(2, 3),
   'w-renjie-modao/modao-dark-market-steward': rj(2, 3),
@@ -43920,7 +44149,7 @@ const BAMBOO_SWORD_KEEPERS = new Set([
 
 // 個別下架：萬寶樓專注丹藥秘笈奇珍（三把兵刃他處仍有售）；天淵拍賣會的化神過渡防具由分階兵甲取代；靈界坊市不賣凡人布衣。
 const DROP = Object.freeze({
-  'w-renjie-jingzhou/wanbao-steward': ['renjie/qingfeng-sword', 'renjie/xuantie-dao', 'renjie/hanbing-jian'],
+  'w-renjie-jingzhou/wanbao-steward': ['renjie/qingfeng-sword', 'renjie/xuantie-dao', 'renjie/hanbing-jian', 'renjie/qingzhu-staff', 'renjie/lingsi-whip'],
   'w-lingjie-tianyuan/auction-master': ['huashen-robe', 'huashen-crown', 'huashen-boots', 'huashen-belt'].map((k) => `w-lingjie-tianyuan/${k}`),
 });
 const LINGJIE_DROP_ALL = 'w-lingjie-mortal/rough-linen-robe';
@@ -44305,6 +44534,25 @@ const FABAO_EFFECTS = Object.freeze({
   'yingang-liekong-ren': strike(2.2, 5),
   'jinyuan-fenguang-jian': strike(2.1, 5),
   'wuse-bingyan': seal(2.2, 4),
+  // v155 補登 6 件既有原著重寶＋新增 12 件經典法寶
+  'zhongshui-zhenlun': seal(2.1, 5),
+  'zhenyan-baolun': haste(3, 6),
+  'pojie-zhu': strike(2.2, 5),
+  'mozu-xuefan': strike(2.3, 5),
+  'tiange-fu': ward(0.32, 3, 6),
+  'wuse-kongque-yu': ward(0.28, 3, 6),
+  'sanyan-shan': strike(1.85, 5),
+  'qingning-jing': ward(0.26, 3, 6),
+  'huanglin-jia': ward(0.30, 3, 7),
+  'hunyuan-bo': ward(0.24, 2, 5),
+  'guiluo-fan': seal(1.35, 5),
+  'wulong-duo': strike(1.35, 3),
+  'guanghan-yi': seal(1.75, 5),
+  'wanyao-fan': strike(1.9, 5),
+  'musheng-zhu': restore(0.18, 0.08, 6),
+  'xingyue-baojing': ward(0.36, 3, 6),
+  'tianhu-huaxuedao': strike(2.45, 5),
+  'taiyi-danlu': restore(0.22, 0.22, 7),
 });
 
 // 本命飛劍溫養到 3 層後的大庚劍陣（本命槽，不佔輪盤）。
@@ -44390,6 +44638,26 @@ const PET_SPECIES = Object.freeze({
     skills: ['六魔一體・凶命', '六魔一體・禍疾', '六魔一體・罰憂', '六魔一體・福貧', '六魔一體・醜惡', '六魔一體・賞弱'],
     evolvedQuote: '六極真魔相六面同鳴：「六魔合一，主上儘管出手，諸邪退避！」',
     desc: '單一主體六魔輔助化身：常駐凶命減傷(-15%/-22%)、禍疾增傷(+18%/+28%)、罰憂閃暴(+12%/+18%)、福貧禁制(15%/22%減防延遲)、醜惡敵命中-12%/-18%、賞弱每回合回HP/MP(5%/8%)。',
+  },
+  ziwenxie: {
+    key: 'ziwenxie', id: 'pet_ziwenxie', name: '飛天紫紋蠍', evolvedName: '紫紋蠍皇',
+    aliases: ['飛天紫紋蠍', '飞天紫纹蝎', '紫紋蠍', '紫紋蠍皇', 'pet_ziwenxie', 'ziwenxie'],
+    tameLevel: 1111, evolveLevel: 2600, tameFrom: '靈界・奇蟲榜第十二飛天紫紋蠍收服',
+    evolveWhere: '地淵妖巢與地淵陰靈石殿收集紫紋毒晶與修羅毒髓',
+    evolveMaterials: PET_EVOLVE_KEYS.ziwenxie,
+    skills: ['紫毒破罡尾', '飛天毒霧域'],
+    evolvedQuote: '紫紋蠍皇雙翅紫霧翻湧：「主人，毒罡已成，妖魔護體在老夫尾針下形同虛設！」',
+    desc: '毒系破甲奇蟲：對妖修、蟲族與魔類造成 1.35x 破甲毒傷；仙界化形為紫紋蠍皇並解鎖【紫毒破罡尾】與【飛天毒霧域】。',
+  },
+  xiaobai: {
+    key: 'xiaobai', id: 'pet_xiaobai', name: '白玉貔貅・小白', evolvedName: '吞寶真靈小白',
+    aliases: ['白玉貔貅・小白', '白玉貔貅', '小白', '吞寶真靈小白', '吞寶真靈', 'pet_xiaobai', 'xiaobai'],
+    tameLevel: 2100, evolveLevel: 3100, tameFrom: '仙界・白玉貔貅隨行認主',
+    evolveWhere: '金源仙宮藏寶閣與太歲仙傀殿收集白玉寶髓與吞寶精核',
+    evolveMaterials: PET_EVOLVE_KEYS.xiaobai,
+    skills: ['吞寶吐光', '聚財識寶'],
+    evolvedQuote: '吞寶真靈小白抖了抖白玉長毛：「主人，仙傀和那些法寶的味道真不錯，再來幾個！」',
+    desc: '吞寶真靈：對仙傀、仙衛與寶庫守衛造成 1.35x 破寶真傷；仙界化形為吞寶真靈小白並解鎖【吞寶吐光】與【聚財識寶】。',
   },
 });
 
@@ -44496,6 +44764,8 @@ __exports.default = {
     if (!pet) return 1;
     if (pet.key === 'jingyan' && pet.stage === 'xianjie' && /鬼木|guimu/.test(key)) return 1.5;
     if (pet.key === 'tihun' && pet.stage === 'xianjie' && /陰煞|陰栝|陰墟|照骨|骨皇|陰鬼/.test(key)) return 1.4;
+    if (pet.key === 'ziwenxie' && /妖|蟲|虫|魔|蛛|蠍|蝎|獸|兽/.test(key)) return 1.35;
+    if (pet.key === 'xiaobai' && /傀|衛|卫|守|寶|宝|機|机|陣|阵|puppet|guard/i.test(key)) return 1.35;
     return 1;
   },
 
@@ -44533,7 +44803,7 @@ __exports.default = {
   statusText(p) {
     this.ensure(p);
     const lines = [
-      '══════ 靈寵名冊（4 大原著靈寵・跨界化形進化）══════',
+      `══════ 靈寵名冊（${PET_SPECIES_LIST.length} 種原著靈寵・跨界化形進化）══════`,
       `  主戰靈寵：${p.petActive ? (Object.values(p.pets).find((x) => x.id === p.petActive)?.name || '無') : '（未指定）'}｜可與 deploy 傀儡／跟班同時上場。`,
       '  4 格專屬裝備：pet_weapon（靈寶／爪刃）、pet_armor（護體靈甲）、pet_core（內丹／妖核）、pet_charm（契約靈環）',
     ];
@@ -44926,6 +45196,28 @@ const PET_ITEMS = Object.freeze([
   gear('hansui-linghuan', '寒髓靈環', 'shuangwugong', 'xianjie', 'pet_charm', '寒髓靈環：主僕共鳴 +15% 冰系抗性。', { resistPct: 0.15, sync: 0.15 }),
   material('minghan-xuanbing', '冥寒玄冰', '冥寒仙府・寒髓冰廊所結玄冰，六翼霜蚣化形素材。', { petFeedValue: 50, unit: '塊', value: 2600000 }),
   material('shuangwugong-jibing-sui', '玄煞極冰髓', '大墟秘境 L2 玄煞晶脈所產，六翼霜蚣化形素材（靈寵專用）。', { petFeedValue: 50, unit: '滴', value: 2800000, aliases: ['玄煞極冰髓', '玄煞极冰髓'] }),
+  // ── 飛天紫紋蠍（靈界）／紫紋蠍皇（仙界化形）──
+  gear('ziwen-duwei-zhen', '紫紋毒尾針', 'ziwenxie', 'lingjie', 'pet_weapon', '飛天紫紋蠍靈寶：毒尾化針，攻擊 +28% 並附破甲毒傷。', { atkPct: 0.28, pierce: 0.14 }),
+  gear('ziwen-linjia', '紫晶蠍甲', 'ziwenxie', 'lingjie', 'pet_armor', '紫晶凝成護體蠍甲，氣血與防禦 +32%。', { hpPct: 0.32 }),
+  gear('ziwen-dudan', '飛天毒蠍內丹', 'ziwenxie', 'lingjie', 'pet_core', '劇毒內丹：主動大招倍率 +22%，毒霧冷卻縮短 1 回合。', { skillPct: 0.22, cooldownMinus: 1 }),
+  gear('ziwen-qiyue-huan', '萬毒契約環', 'ziwenxie', 'lingjie', 'pet_charm', '萬毒契約靈環：主僕共鳴 +10% 毒抗。', { resistPct: 0.10, sync: 0.10 }),
+  gear('xiehuang-duwei-qiang', '蠍皇裂罡尾槍', 'ziwenxie', 'xianjie', 'pet_weapon', '紫紋蠍皇仙器：攻擊 +52%，無視護甲毒傷穿透。', { atkPct: 0.52, pierce: 0.26 }),
+  gear('xiehuang-zijia', '紫紋玄晶仙甲', 'ziwenxie', 'xianjie', 'pet_armor', '紫紋玄晶仙甲：氣血 +62%。', { hpPct: 0.62 }),
+  gear('xiehuang-duhe', '蠍皇萬毒道核', 'ziwenxie', 'xianjie', 'pet_core', '萬毒道核：主動大招倍率 +38%，毒域冷卻縮短 1 回合。', { skillPct: 0.38, cooldownMinus: 1 }),
+  gear('xiehuang-linghuan', '毒皇血脈環', 'ziwenxie', 'xianjie', 'pet_charm', '毒皇血脈環：主僕共鳴 +15% 全抗。', { resistPct: 0.15, sync: 0.15 }),
+  material('ziwen-dujing', '紫紋毒晶', '地淵妖巢凝結之奇毒晶石，飛天紫紋蠍化形必備素材。', { petFeedValue: 50, unit: '塊', value: 2600000 }),
+  material('xiuluo-dusu', '修羅毒髓', '地淵陰靈石殿深層所聚毒髓，飛天紫紋蠍化形素材。', { petFeedValue: 50, unit: '滴', value: 2700000 }),
+  // ── 白玉貔貅・小白（靈界）／吞寶真靈小白（仙界化形）──
+  gear('pixiu-jinya', '白玉吞寶牙', 'xiaobai', 'lingjie', 'pet_weapon', '小白靈寶：白玉齒牙化兵，攻擊 +30% 並破護寶靈光。', { atkPct: 0.30, pierce: 0.15 }),
+  gear('pixiu-yulin', '白玉祥雲甲', 'xiaobai', 'lingjie', 'pet_armor', '白玉祥雲凝甲，氣血 +34%。', { hpPct: 0.34 }),
+  gear('pixiu-jucai-he', '聚財識寶核', 'xiaobai', 'lingjie', 'pet_core', '識寶內核：主動大招倍率 +24%。', { skillPct: 0.24 }),
+  gear('pixiu-linghuan', '吞寶靈環', 'xiaobai', 'lingjie', 'pet_charm', '吞寶靈環：主僕共鳴 +12% 抗性。', { resistPct: 0.12, sync: 0.12 }),
+  gear('tunbao-xianling-lun', '吞寶金光輪', 'xiaobai', 'xianjie', 'pet_weapon', '吞寶真靈小白專屬仙器：攻擊 +54%，專克仙傀與法寶護罩。', { atkPct: 0.54, pierce: 0.28 }),
+  gear('tunbao-baiyu-kai', '白玉真靈仙鎧', 'xiaobai', 'xianjie', 'pet_armor', '白玉真靈仙鎧：氣血 +64%。', { hpPct: 0.64 }),
+  gear('tunbao-daohe', '吞噬法則道核', 'xiaobai', 'xianjie', 'pet_core', '吞噬道核：主動大招倍率 +40%，冷卻縮短 1 回合。', { skillPct: 0.40, cooldownMinus: 1 }),
+  gear('tunbao-qiyue-pei', '真靈聚財玉佩', 'xiaobai', 'xianjie', 'pet_charm', '真靈聚財玉佩：主僕共鳴 +16% 抗性。', { resistPct: 0.16, sync: 0.16 }),
+  material('baiyu-baoshi', '白玉寶髓', '金源仙宮藏寶閣凝蘊之白玉寶髓，小白化形必備素材。', { petFeedValue: 50, unit: '塊', value: 2900000 }),
+  material('tunbao-jinghe', '吞寶精核', '太歲仙傀殿聚積之古寶精核，小白化形素材。', { petFeedValue: 50, unit: '枚', value: 2900000 }),
 ]);
 
 const PET_ITEM_IDS = Object.freeze(PET_ITEMS.map((x) => x.id));
@@ -44948,6 +45240,8 @@ const PET_EVOLVE_KEYS = Object.freeze({
   shijin: ['pet/taiyi-jinjing', 'pet/mobao-canpian'],
   tihun: ['pet/gaojie-yinhun', 'pet/huijie-shaqi'],
   shuangwugong: ['pet/minghan-xuanbing', 'pet/shuangwugong-jibing-sui'],
+  ziwenxie: ['pet/ziwen-dujing', 'pet/xiuluo-dusu'],
+  xiaobai: ['pet/baiyu-baoshi', 'pet/tunbao-jinghe'],
 });
 
 __exports.default = PET_ITEMS;
@@ -44970,7 +45264,7 @@ const { XIANJIE_REGIONS, XIANJIE_CHARACTERS, XIANJIE_SECT_FAMILIES } = __require
 const { applyXianjieV130, installXianjieV130Items } = __require("core/content/xianjie-v130.js");
 const { FAMILIES } = __require("core/realms.js");
 const { XIANJIE_ITEMS, installXianjieItems } = __require("core/content/xianjie-items.js");
-const { XIANJIE_ARTS, XIANJIE_SECT_FORCES, installXianjieArts } = __require("core/content/xianjie-arts.js");
+const { XIANJIE_ARTS, XIANJIE_SECT_ART_MAP, XIANJIE_SECT_FORCES, installXianjieArts } = __require("core/content/xianjie-arts.js");
 const { XIANJIE_FILL_NPCS, XIANJIE_FILL_V126, installXianjieFillItems } = __require("core/content/xianjie-fill.js");
 const { MINGHAN_ROOM_DEFS, MINGHAN_NPCS, MINGHAN_EXTRA_SPAWNS, MINGHAN_ITEM_IDS, installMinghanItems, installMinghanArts } = __require("core/content/xianjie-minghan.js");
 const { STORY_ROOM_DEFS, STORY_NPCS, STORY_ROOM_SPAWNS, STORY_EXTRA_SPAWNS, STORY_ITEM_IDS, installStoryItems } = __require("core/content/xianjie-stories.js");
@@ -45543,6 +45837,12 @@ const XIANJIE_ZONE_DEFS = Object.freeze(XIANJIE_ZONE_IDS.map((zoneId) => {
     });
     const fam = CHAR_MASTER[cid];
     if (fam) {
+      for (const aid of XIANJIE_SECT_ART_MAP[fam] || []) {
+        if (!XIANJIE_ARTS[aid]) continue;
+        def.skills[aid] = def.level;
+        const pc = XIANJIE_ARTS[aid].cats?.[0];
+        if (pc && (def.skills[pc] || 0) < def.level) def.skills[pc] = def.level;
+      }
       const teaches = { ...Object.fromEntries(Object.keys(def.skills).map((k) => [k, def.level])) };
       def.master = { family: fam, rank: 1, public: false, teaches };
     }
@@ -45722,7 +46022,7 @@ const XIANJIE_ROOM_TOTAL = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 0);
 // 核心角色設定（名單、境界、出沒地與機制；對應 xianjie-world.js 的 NPC 生成）。
 const XIANJIE_CHARACTERS = Object.freeze([
   { id: 'bailiyan', name: '百里炎', realm: '大羅初期（真身 L3600／前期偽裝金仙大圓滿 L2788）', room: 'w-xianjie-beihan/bailiyan-peak', trueLevel: 3600, maskLevel: 2788, note: '燭龍道道主，城府極深；前期以金仙圓滿示人，宗門遭天庭清剿前顯露大羅真身。' },
-  { id: 'huyan', name: '呼言道人', realm: '金仙後期 L2680', room: 'w-xianjie-beihan/huyan-cave', note: '燭龍道金仙副道主，傳《真言化輪經》並引導重水真輪大成。' },
+  { id: 'huyan', name: '呼言道人', realm: '金仙後期 L2680', room: 'w-xianjie-beihan/huyan-cave', note: '燭龍道金仙副道主，傳《真言化輪經》並演練真言光陰陣。' },
   { id: 'yunni', name: '雲霓', realm: '金仙中期 L2560', room: 'w-xianjie-beihan/yunni-pavilion', note: '燭龍道副道主，掌內門煉丹考核。' },
   { id: 'xiongshan', name: '熊山', realm: '金仙後期 L2650', room: 'w-xianjie-beihan/xiongshan-hall', note: '燭龍道副道主，掌宗門暗線。' },
   { id: 'baishuyuan', name: '白素媛', realm: '真仙後期 L2240', room: 'w-xianjie-beihan/baishuyuan-spring', note: '白奉義之後人，串聯燭龍道與聖傀門互助支線。' },
@@ -45883,6 +46183,7 @@ __defs["core/content/xianjie-v130.js"] = function (__exports, __require) {
 // - w-xianjie-beihan 32 → 36 房（冰原通道／四宗緩衝），四宗主殿分據四角不貼鄰。
 const { XIANJIE_SECTS, XIANJIE_SECT_FOUNDERS } = __require("core/content/xianjie-sects.js");
 const { XIANJIE_ARTS, XIANJIE_SECT_ART_MAP, XIANJIE_SECT_FORCES } = __require("core/content/xianjie-arts.js");
+const { RECLASSIFY } = __require("core/content/dodge-parry-arts.js");
 
 const SHORT = {
   'xian-lengyan': 'lengyan', 'xian-zhulong': 'zhulong', 'xian-cangliu': 'cangliu', 'xian-fuling': 'fuling',
@@ -45990,7 +46291,11 @@ function makeRank1(fid, [key, name, title, level, room]) {
   const introArt = nonForce[0] || force;
   const artCat = (XIANJIE_ARTS[introArt]?.cats || []).find((c) => ['sword', 'blade', 'unarmed', 'spells', 'staff'].includes(c)) || 'spells';
   const cat = artCat;
-  const teachArts = [introArt];
+  const dodgeParry = nonForce.filter((a) => {
+    const c0 = XIANJIE_ARTS[a]?.cats?.[0];
+    return c0 === 'dodge' || c0 === 'parry' || RECLASSIFY[a] === 'dodge' || RECLASSIFY[a] === 'parry';
+  });
+  const teachArts = [...new Set([introArt, ...dodgeParry])];
   const baseCats = [...new Set(['force', 'dodge', 'parry', cat,
     ...teachArts.flatMap((a) => XIANJIE_ARTS[a]?.cats || [])])];
   const teaches = {
@@ -46135,7 +46440,7 @@ const XIANJIE_ITEMS = Object.freeze([
   misc('xuansha-jibing-sui', '玄煞極冰髓', '養成素材：餵養六翼霜蚣突破太乙／大羅門檻。', { tier: 'immortal', unit: '滴', value: 15000000, aliases: ['玄煞極冰髓'], insectFeed: 'shuangwugong' }),
   // 秘笈（可研讀、可販賣）
   manual('xiaobeidou-yugjian', '《小北斗星元功》玉簡', 'xiaobeidou-xingyuan-gong', '真仙體術玉簡：開啟仙界玄竅煉體系統；多餘副本可於坊市／當鋪販賣。', { value: 8000000, manualTier: '真仙' }),
-  manual('zhenyan-hualun-yugjian', '《真言化輪經》玉簡', 'zhenyan-hualun-jing', '時間法則入門與重水真輪前置功法。', { value: 12000000, manualTier: '真仙～金仙' }),
+  manual('zhenyan-hualun-yugjian', '《真言化輪經》玉簡', 'zhenyan-hualun-jing', '燭龍道所傳真言門時間法則入門與真言光陰陣前置功法。', { value: 12000000, manualTier: '真仙～金仙' }),
   manual('dongyi-kurong-yugjian', '《東乙枯榮經》玉簡', 'dongyi-kurong-jing', '《大五行幻世訣》木行核心，附帶生機掠奪與枯榮減益。', { value: 26000000, manualTier: '太乙' }),
   manual('duanshi-liuhuo-yugjian', '《斷時流火集》玉簡', 'duanshi-liuhuo-ji', '《大五行幻世訣》火行核心，燃燒光陰造成高爆發真傷。', { value: 32000000, manualTier: '大羅' }),
   manual('huanchen-baodian-yugjian', '《幻塵寶典》雙卷', 'huanchen-baodian', '《大五行幻世訣》土／金雙行核心，強化時間護盾與破甲。', { value: 28000000, manualTier: '太乙～大羅' }),
@@ -49012,8 +49317,14 @@ function masterFor(sect, level, rank = 1, extraTeaches = null) {
   if (rank === 2) {
     if (ultimateArt && RENJIE_ARTS[ultimateArt]) teaches[ultimateArt] = 1110;
     if (sect.id === 'rj-liefeng' && RENJIE_ARTS['rj-jifeng-jiubian']) teaches['rj-jifeng-jiubian'] = 1110;
-  } else if (entryArt && RENJIE_ARTS[entryArt]) {
-    teaches[entryArt] = level;
+    for (const sk of (RENJIE_SECT_ARTS[sect.id] || [])) {
+      if (RENJIE_ARTS[sk] && !teaches[sk]) teaches[sk] = 1110;
+    }
+  } else {
+    if (entryArt && RENJIE_ARTS[entryArt]) teaches[entryArt] = level;
+    for (const sk of (RENJIE_SECT_ARTS[sect.id] || [])) {
+      if (RENJIE_ARTS[sk]?.cats?.[0] === 'dodge' && !teaches[sk]) teaches[sk] = level;
+    }
   }
   for (const sk of (extraTeaches || [])) {
     if (RENJIE_ARTS[sk]) teaches[sk] = rank === 2 ? 1110 : Math.max(teaches[sk] || 0, level);
@@ -49791,7 +50102,7 @@ const SECT_DEFS = [
   },
   {
     id: 'rj-huayi', name: '化意門', region: '天南・九國盟',
-    arts: ['化意毒經', '玄毒霧雲訣', '萬毒化骨掌'],
+    arts: ['化意神功', '化意靈霧訣', '化意綿骨掌'],
     rank2: { name: '魏無涯', level: 920, room: 'w-renjie-modao/huayi-weiwuya-cliff', title: '化意門掌門' },
     rank1: [
       { name: '化意二長老', level: 740, room: 'w-renjie-modao/huayi-gate', title: '化意門山門師尊' },
@@ -49903,7 +50214,7 @@ const SECT_DEFS = [
   },
   {
     id: 'rj-yinluo', name: '陰羅宗', region: '大晉・魔道',
-    arts: ['天剎真魔功', '血羅罩', '化劫大法'],
+    arts: ['陰羅真經', '血羅罩', '化劫大法'],
     rank2: { name: '乾老魔', level: 925, room: 'w-renjie-dajin/yinluo-underground-gate', title: '陰羅宗掌門', drops: ['renjie/wuzi-tongxin-mo'] },
     rank1: [
       { name: '陰羅四長老', level: 780, room: 'w-renjie-dajin/yinluo-corpse-chamber', title: '陰羅宗副宗主' },
@@ -50052,7 +50363,7 @@ const RENJIE_SECT_TOKENS = [
   ['rj-yanyue', '掩月宗', '月華玉符', '掩月宗月華玉符，月光下隱現素女輪迴紋。'],
   ['rj-lingshou', '靈獸山', '御獸靈牌', '靈獸山馭獸靈牌，牌面刻百獸朝山圖。'],
   ['rj-luoyun', '落雲宗', '落雲玉印', '落雲宗掌門玉印，印鈕為層雲托劍。'],
-  ['rj-huayi', '化意門', '毒瘴令牌', '化意門毒瘴令牌，牌緣泛著幽綠毒光。'],
+  ['rj-huayi', '化意門', '化意玉牌', '化意門玉牌，牌面靈紋圓融，隱現化意歸元之道。'],
   ['rj-gujian', '古劍門', '古劍令', '古劍門古劍令，令牌如一柄小劍、古意盎然。'],
   ['rj-hehuan', '合歡宗', '合歡玉牌', '合歡宗玉牌，牌面紅粉流轉、暗藏銷魂紋。'],
   ['rj-guiling', '鬼靈門', '百鬼陰令', '鬼靈門百鬼陰令，陰氣森森、隱聞鬼哭。'],
@@ -50083,12 +50394,12 @@ const SECT_ITEMS = RENJIE_SECT_TOKENS.flatMap(([sid, sname, tokenLabel, tokenDes
       { value: 8000000, sect: sid, aliases: [forceName, `${sname}秘笈`] }),
     mk(`${sid}-token`, `${sname}信物・${tokenLabel}`,
       `${sname}掌門信物「${tokenLabel}」：${tokenDesc}師門貢獻 8 點可向本派師父兌換，出示信物即為本派真傳之證。`,
-      { token: sid, sect: sid, value: 3200000, aliases: [tokenLabel, `${sname}信物`] }),
+      { token: sid, sect: sid, value: 3200000, aliases: [tokenLabel, `${sname}信物`, ...(sid === 'rj-huayi' ? ['毒瘴令牌'] : [])] }),
   ];
 });
 
 const RENJIE_ITEMS = Object.freeze([
-  manual('dianfeng-peiyuan-gong-yujian', '《顛鳳培元功》玉簡', 'dianfeng-peiyuan-gong', '雙修總綱（L20+）：合歡宗秘傳陰陽互濟心法，將隨行女修功力按 6%→35%（練氣／築基／金丹／元嬰／化神五重）實時反哺主角，並解鎖顛鳳合擊技與芥子空間；嘉元城墨府、太南谷口與燕家堡外圍皆有零星流出，太南小會坊市的玉簡掮客・老七亦可事件換取。', { value: 30000000, aliases: ['顛鳳培元功', 'dianfeng-peiyuan-gong'] }),
+  manual('dianfeng-peiyuan-gong-yujian', '《顛鳳培元功》玉簡', 'rj-dianfeng-peiyuan-gong', '雙修總綱（L20+）：合歡宗秘傳陰陽互濟心法，將隨行女修功力按 6%→35%（練氣／築基／金丹／元嬰／化神五重）實時反哺主角，並解鎖顛鳳合擊技與芥子空間；嘉元城墨府、太南谷口與燕家堡外圍皆有零星流出，太南小會坊市的玉簡掮客・老七亦可事件換取。', { value: 30000000, aliases: ['顛鳳培元功', 'dianfeng-peiyuan-gong'] }),
   mk('xutian-ding', '虛天鼎', '通天靈寶（L600）：人界攻防第一至寶，可噴吐乾藍冰焰、鎮壓古魔分魂。', { tier: 'immortal', treasure: true, value: 60000000 }),
   mk('qianlan-bingyan', '乾藍冰焰火種', '至陰至寒本源火種（虛天殿）：可直接煉化元嬰神魂，凍結敵方靈力回復；五色寒焰第一焰。', { flameKey: 'qianlan', coldFlame: true, value: 18000000 }),
   mk('qingzhu-fengyun-jian', '青竹蜂雲劍（72 口）', '本命飛劍（L459+）：附帶辟邪神雷，對魔道、陰魂與元剎分魂傷害 +40%。', { tier: 'immortal', treasure: true, value: 36000000 }),
@@ -50109,9 +50420,9 @@ const RENJIE_ITEMS = Object.freeze([
   mk('liuyi-shuangwugong-luan', '六翼霜蚣卵', '靈寵契約道具（北極冰原／小極宮）：孵化六翼霜蚣，絕世極冰靈蟲。', { petEgg: 'shuangwugong', value: 12000000 }),
   manual('qingyuan-jianjue-yujian', '《青元劍訣》玉簡', 'qingyuan-jianjue', '黃楓谷《青元劍訣》基礎三轉重元劍法。', {}),
   manual('dayan-jue-yujian', '《大衍決》玉簡', 'dayan-jue', '大衍神君神識分神與傀儡操控秘術。', {}),
-  manual('sunv-lunhui-gong-yujian', '《素女輪迴功》玉簡', 'sunv-lunhui-gong', '掩月宗南宮婉雙修共鳴心法（與《顛鳳》共鳴功力反哺 ×1.3）。', {}),
-  manual('xuanyin-jing-yujian', '《玄陰經》玉簡', 'xuanyin-jing', '玄骨上人煉屍秘典。', {}),
-  manual('tuotian-mogong-yujian', '《托天魔功》玉簡', 'tuotian-mogong', '托天魔功體修殘篇，煉體遁術根基。', {}),
+  manual('sunv-lunhui-gong-yujian', '《素女輪迴功》玉簡', 'rj-sunv-lunhui-gong', '掩月宗南宮婉雙修共鳴心法（與《顛鳳》共鳴功力反哺 ×1.3）。', {}),
+  manual('xuanyin-jing-yujian', '《玄陰經》玉簡', 'rj-xuanyin-jing', '玄骨上人煉屍秘典。', {}),
+  manual('tuotian-mogong-yujian', '《托天魔功》玉簡', 'rj-tuotian-mogong', '上古魔界托天魔祖所傳煉體神通殘篇，流傳於大晉天魔宗／魔陀山一脈。', {}),
   pill('zhuji-dan', '築基丹', '以血色禁地靈藥煉成的築基丹（破境丹藥）。', {}),
   mk('mojiao-neidan', '墨蛟內丹', '血色禁地墨蛟內丹，築基丹主材。', { value: 5000000 }),
   mk('xuanyin-guihuo', '玄陰鬼火', '玄骨上人本命鬼火，強化曲魂第三階素材。', { value: 6000000 }),
@@ -50141,7 +50452,7 @@ const RENJIE_ITEMS = Object.freeze([
   mk('haoyin-zhishi', '昊陰之石', '深埋萬丈冰川之下，唯冰髓寒魄之體（白果兒）可感應尋得；昊陰寒魄極山主材。', { value: 18000000 }),
   mk('ciguang-shou-mohe', '磁光獸魔核', '頂級妖獸磁光獸魔核；陰陽大五行極山主材。', { value: 20000000 }),
   mk('yinyang-dawuxing-zhenguang', '陰陽大五行真光', '萬法之母陰陽大五行真光；陰陽大五行極山主材。', { value: 24000000 }),
-  manual('xuantian-lianqishu', '《玄天煉器術》', 'xuantian-lianqishu', '魔金山脈魔猿血床金闕玉書外頁：記載元合五極山五山合一煉製法。', { value: 36000000 }),
+  mk('xuantian-lianqishu', '《玄天煉器術》', '魔金山脈魔猿血床金闕玉書外頁：記載元合五極山五山合一煉製法之煉器圖譜。', { value: 36000000, unit: '卷' }),
 
   mk('taiyin-zhenhuo', '太陰真火', '三大真靈之火之一（昆吾山）：太陰凍魂降低敵方全攻 20%。', { flameKey: 'taiyin', value: 26000000 }),
   mk('taiyang-jinghuo', '太陽精火', '至陽真靈之火（大晉／靈界極陽古地）：極致爆發焚毀魔氣領域與再生護盾。', { flameKey: 'taiyang', value: 30000000 }),
@@ -50155,6 +50466,11 @@ const RENJIE_ITEMS = Object.freeze([
   weapon('qingfeng-sword', '青鋒劍', 'sword', 18, '越國鐵匠以精鐵摻靈砂鍛成的長劍，劍身泛著淡青鋒芒，練氣期劍修人手一柄。', { value: 9000 }),
   weapon('xuantie-dao', '玄鐵刀', 'blade', 26, '大晉坊市兵器鋪名刀：玄鐵混銅反覆鍛打，刀背厚重，劈砍時帶沉悶金鳴。', { value: 22000 }),
   weapon('hanbing-jian', '寒冰劍', 'sword', 34, '極北冰原寒鐵所鑄，劍身常年凝著一層薄霜，出鞘便帶起森森寒氣。', { value: 60000 }),
+  weapon('qingzhu-staff', '青竹靈棍', 'staff', 20, '越國匠師以百年青竹浸靈油炙成之長棍，堅韌沉手，練氣與築基棍修常用。', { value: 11000, unit: '根', tierKey: 'rj-t1', tierNo: 1, gearPlane: 'renjie' }),
+  weapon('lingsi-whip', '靈絲軟鞭', 'whip', 18, '以妖蛛韌絲搓就的九節軟鞭，揮動間柔中帶剛，鞭修入門利器。', { value: 10500, unit: '條', tierKey: 'rj-t1', tierNo: 1, gearPlane: 'renjie' }),
+  mk('tiehuo-yi-luan', '鐵火蟻卵', '奇蟲契約道具（越國血色禁地）：孵化人界奇蟲鐵火蟻，群蟻啃甲並附灼傷。', { petEgg: 'tiehuo-yi', value: 4500000, unit: '枚' }),
+  mk('jinbei-yaotang-luan', '金背妖螳卵', '奇蟲契約道具（亂星海外星海）：孵化金背妖螳，雙鐮疾斬破空。', { petEgg: 'jinbei-yaotang', value: 7800000, unit: '枚' }),
+  mk('bingpo-hanchan-luan', '冰魄寒蟬卵', '奇蟲契約道具（大晉北極冰原）：孵化冰魄寒蟬，寒音遲滯敵身。', { petEgg: 'bingpo-hanchan', value: 11500000, unit: '枚' }),
   mk('huangzhi-fulu', '黃紙符籙', '低階修士以靈砂朱筆畫就的黃紙符，內封一縷靈光：或引火彈、或護身擋災，擲出即散。', { value: 600, unit: '張' }),
   mk('lingmi-bing', '靈米餅', '以靈田靈米揉靈泉烙成的乾餅，入口生津、耐飢且微補氣血；慕蘭與天南行商必備乾糧。', { type: 'food', food: 60, value: 400, unit: '個' }),
   mk('lingshi-pouch', '靈石袋', '繡著聚靈紋的錦囊小袋，內貯下品靈石若干枚，是修士走訪坊市、拍賣碼頭的盤纏。', { value: 1200, unit: '袋' }),
@@ -70961,6 +71277,9 @@ const HUMAN_PETS = Object.freeze([
   { key: 'tihun', id: 'renjie_pet_tihun', name: '啼魂獸', aliases: ['啼魂獸', '啼魂兽', '啼魂', 'tihun'], minLevel: 550, where: '亂星海秘市／鬼霧事件覺醒', bonus: '專克鬼道與陰魂——對玄骨、王蟬、元剎分魂享 1.5x 神魂克制', skillName: '啼魂攝魄', skillDesc: '攝魂長嘯重創神魂，對鬼物陰魂與古魔殘魂傷害額外暴漲', skillKind: 'soul' },
   { key: 'liuyi-shuangwugong', id: 'renjie_pet_shuangwugong', name: '六翼霜蚣', aliases: ['六翼霜蚣', '六翼霜蜈', '霜蚣', 'liuyi-shuangwugong'], minLevel: 750, egg: 'renjie/liuyi-shuangwugong-luan', where: '大晉北極冰原／小極宮秘境', bonus: '【六翼寒煞斬】凍結敵方行動 1 回合（延續至靈界／仙界）', skillName: '六翼寒煞', skillDesc: '噴吐極寒霜煞造成額外寒傷並遲滯敵人行動 1 回合', skillKind: 'frost' },
   { key: 'yinyue', id: 'renjie_pet_yinyue', name: '銀月', aliases: ['銀月', '银月', '雪靈狐', '雪灵狐', '器靈', '器灵', 'yinyue'], minLevel: 860, where: '黃楓谷古寶／慕蘭大戰覺醒', bonus: '附身主角法寶提升全技能威力 +15%，墜魔谷／昆吾山隱藏引路', skillName: '銀月狼影', skillDesc: '器靈現身斬出銀月狼影並反哺少量內力', skillKind: 'lunar' },
+  { key: 'tiehuo-yi', id: 'renjie_pet_tiehuoyi', name: '鐵火蟻', aliases: ['鐵火蟻', '铁火蚁', '鐵火蟻群', 'tiehuo-yi'], minLevel: 260, egg: 'renjie/tiehuo-yi-luan', where: '越國血色禁地墨蛟掉落／坊市奇蟲卵', bonus: '奇蟲榜火蟻：群蟻啃蝕法甲並附穿透灼傷', skillName: '蟻群焚甲', skillDesc: '群蟻撲咬法甲造成穿透灼傷', skillKind: 'burn' },
+  { key: 'jinbei-yaotang', id: 'renjie_pet_jinbei', name: '金背妖螳', aliases: ['金背妖螳', '金背螳螂', '妖螳', 'jinbei-yaotang'], minLevel: 500, egg: 'renjie/jinbei-yaotang-luan', where: '亂星海外星海火蛟王掉落／奇蟲卵', bonus: '亂星海奇蟲：高速雙鐮連斬破敵護體靈光', skillName: '金鐮連斬', skillDesc: '雙鐮高速連斬兩段，爆發凌厲', skillKind: 'slash' },
+  { key: 'bingpo-hanchan', id: 'renjie_pet_hanchan', name: '冰魄寒蟬', aliases: ['冰魄寒蟬', '冰魄寒蝉', '寒蟬', 'bingpo-hanchan'], minLevel: 780, egg: 'renjie/bingpo-hanchan-luan', where: '大晉北極冰原狼王掉落／極北寒蟲卵', bonus: '極北奇蟲：寒音震鳴遲滯敵身 1 回合', skillName: '寒蟬鳴霜', skillDesc: '寒音震鳴覆霜並遲滯敵人行動 1 回合', skillKind: 'chill' },
 ]);
 
 function resolveHumanPet(ref) {
@@ -71353,7 +71672,7 @@ __exports.default = {
       ? HUMAN_PETS.find((s) => s.key === p.renjiePetActive)
       : null;
     const lines = [
-      '══════ 人界靈寵（5 大原著靈寵）══════',
+      `══════ 人界靈寵（${HUMAN_PETS.length} 大原著靈寵）══════`,
       `  當前出戰人界靈寵：${activeDef ? `★【${activeDef.name}】（主動神通：【${activeDef.skillName}】）` : '（未啟用——請輸入 pet active <靈寵名>）'}`,
     ];
     for (const s of HUMAN_PETS) {
@@ -71376,6 +71695,9 @@ __exports.default = {
       tihun: !!pets.tihun,
       shuangwugong: !!pets['liuyi-shuangwugong'],
       yinyue: !!pets.yinyue,
+      tiehuoyi: !!pets['tiehuo-yi'],
+      jinbei: !!pets['jinbei-yaotang'],
+      hanchan: !!pets['bingpo-hanchan'],
     };
   },
 
@@ -71422,15 +71744,26 @@ __exports.default = {
         a.neili = Math.min(mpMax, (Number(a.neili) || 0) + gain);
         extraNote = `，反哺內力 +${gain}`;
       }
+    } else if (key === 'tiehuo-yi') {
+      dmg = Math.round(dmg * 1.12);
+      extraNote = '（群蟻啃甲穿透灼傷）';
+    } else if (key === 'jinbei-yaotang') {
+      dmg = Math.round(dmg * 1.25);
+      extraNote = '（雙鐮疾斬兩段破罡）';
+    } else if (key === 'bingpo-hanchan') {
+      dmg = Math.round(dmg * 1.08);
+      t.busy = Math.max(Number(t.busy) || 0, 1);
+      extraNote = '，寒音覆霜遲滯敵方 1 回合';
     }
-    const finalDmg = key === 'shijin'
+    const ignoreArmor = key === 'shijin' || key === 'tiehuo-yi';
+    const finalDmg = ignoreArmor
       ? Math.max(1, dmg)
       : Math.max(1, Math.round(combat?.mitigate ? combat.mitigate(dmg, t) : dmg));
     const msg = `{HIY}【人界靈寵・${s.name}】{NOR}催動「${s.skillName}」襲向「${t.name}」，造成 {HIR}${finalDmg}{NOR} 點傷害${extraNote}！`;
     if (combat?.msg && room) combat.msg(room, msg, a, t);
     else a.tell?.(msg + '\n');
     if (combat?.receiveDamage) {
-      combat.receiveDamage(t, finalDmg, a, { cat: 'spells', source: 'renjie-pet', entity: key, ...(key === 'shijin' ? { ignoreArmor: true } : {}) });
+      combat.receiveDamage(t, finalDmg, a, { cat: 'spells', source: 'renjie-pet', entity: key, ...(ignoreArmor ? { ignoreArmor: true } : {}) });
     }
     return true;
   },
@@ -76345,8 +76678,8 @@ const V138_CANON_ITEMS = Object.freeze([
   mkItem('w-xianjie-gear/zhongshui-zhenlun', '重水真輪', 'weapon', {
     unit: '面', value: 1380000, tier: 'immortal', quality: 'legend', req: { realm: 9 },
     weapon: { skill: 'spells', damage: 440 }, mods: { dmgPct: 16, waterDmgPct: 20 },
-    aliases: ['燭龍重水輪'],
-    desc: '燭龍道鎮道仙器，凝玄冰重水之力壓塌護罩，水系法傷 +20%。',
+    aliases: ['重水輪', '黑海重水輪'],
+    desc: '融合《黑海重水經》玄冰重水、元合五極山與三十六柄青竹蜂雲劍祭煉而成之仙品法寶，凝重水真輪壓塌護罩，水系法傷 +20%。',
   }),
   mkItem('w-xianjie-gear/suiyue-shendeng', '歲月神燈', 'armor', {
     unit: '盞', value: 1920000, tier: 'immortal', quality: 'legend', req: { realm: 10 },
@@ -78052,7 +78385,7 @@ const V153_XIANJIE_ROOMS = Object.freeze([
   R('w-xianjie-beihan', 'zhulong-fire-vein-cave', '燭龍道真火靈脈洞', 'zhulong-pill-pavilion', 'east', ['indoor'],
     '燭龍道核心真火靈脈洞窟，赤紅真火如潮奔湧。',
     'zhulong-elder-feng', '馮長老', 2620, 'male', '燭龍道丹脈長老', ['friendly'], 'spells',
-    { 真火: '道主煉製重水真輪便曾借這條真火脈淬火七七四十九日。' }),
+    { 真火: '道主參悟真言光陰陣時，便曾借這條真火脈淬鍊時間陣盤七七四十九日。' }),
   R('w-xianjie-beihan', 'zhulong-ancestor-hall', '燭龍道真仙祖師殿', 'zhulong-inner-gate', 'east', ['indoor'],
     '供奉燭龍道開派祖師靈位之肅穆大殿，時間真言壁畫流光溢彩。',
     'zhulong-hall-keeper', '祖師殿守殿長老', 2680, 'male', '燭龍道宿老', ['friendly'], 'spells',
@@ -79186,6 +79519,176 @@ Object.defineProperty(__exports, "TIER10_BEAST_IDS", { enumerable: true, get: ()
 Object.defineProperty(__exports, "ZHUIMO_BLOODFLAME_STORY", { enumerable: true, get: () => ZHUIMO_BLOODFLAME_STORY });
 Object.defineProperty(__exports, "applyV154ZhuimoCanon", { enumerable: true, get: () => applyV154ZhuimoCanon });
 };
+__defs["core/content/sanjie-v155-canon.js"] = function (__exports, __require) {
+// v155：補遺三界 12 件原著缺失經典法寶（人 6／靈 3／仙 3）與人界 3 枚奇蟲卵的真實 Boss 掉落來源。
+// 所有物品僅使用既有合法 schema 欄位（同 sanjie-v138-canon.js），並由 applySanjieV155(w) 在 syncLiveDrops(w) 之前掛載。
+
+function mkItem(id, name, type, opts = {}) {
+  return {
+    id, zone: id.split('/')[0], kind: 'item', name, type,
+    unit: opts.unit || '件', weight: opts.weight ?? 2, value: opts.value ?? 20000,
+    ids: [...new Set([name, id.split('/')[1], ...(opts.aliases || [])])],
+    desc: opts.desc || name,
+    ...(opts.req ? { req: opts.req } : {}),
+    ...(opts.weapon ? { weapon: opts.weapon } : {}),
+    ...(opts.armor ? { armor: opts.armor } : {}),
+    ...(opts.fabao ? { fabao: opts.fabao } : {}),
+    ...(opts.mods ? { mods: opts.mods } : {}),
+    ...(opts.tier ? { tier: opts.tier } : {}),
+    ...(opts.quality ? { quality: opts.quality } : {}),
+  };
+}
+
+const V155_FABAO_ITEMS = Object.freeze([
+  // ── 人界 6 件 ──
+  mkItem('renjie/sanyan-shan', '三焰扇', 'weapon', {
+    unit: '柄', value: 680000, tier: 'mortal', quality: 'legend', req: { realm: 4 },
+    weapon: { skill: 'spells', damage: 240 }, mods: { dmgPct: 18 },
+    fabao: { key: 'sanyan-shan', power: 1.85, cd: 5, desc: '仿製通天靈寶七焰扇之三焰母扇，扇動間三色真焰席捲群敵。' },
+    aliases: ['sanyan-shan', '三焰羽扇'],
+    desc: '仿製通天靈寶《七焰扇》之威的頂級古寶，扇骨刻有火鳥靈紋，揮動間可放出三色烈焰橫掃強敵。',
+  }),
+  mkItem('renjie/qingning-jing', '青凝鏡', 'armor', {
+    unit: '面', value: 260000, tier: 'mortal', quality: 'rare', req: { realm: 3 },
+    armor: { slot: 'accessory', ac: 68 }, mods: { ward: 12 },
+    fabao: { key: 'qingning-jing', power: 1.2, cd: 6, desc: '古修士防禦古寶：青光成幕抵禦法寶重擊。' },
+    aliases: ['qingning-jing', '青凝古鏡'],
+    desc: '亂星海古修遺留之防禦古寶，催動時鏡面綻出青色光幕，可有效折射並削弱敵方法寶轟擊。',
+  }),
+  mkItem('renjie/huanglin-jia', '皇鱗甲', 'armor', {
+    unit: '件', value: 520000, tier: 'mortal', quality: 'legend', req: { realm: 4 },
+    armor: { slot: 'body', ac: 140 }, mods: { ward: 16, hp: 1200 },
+    fabao: { key: 'huanglin-jia', power: 1.3, cd: 7, desc: '高階妖獸金鱗祭煉之重寶護甲，防禦極強。' },
+    aliases: ['huanglin-jia', '皇鱗戰甲'],
+    desc: '採外星海高階蛟龍金鱗反覆祭煉而成之護體重寶，甲身金芒內斂，可硬抗元嬰強者一擊。',
+  }),
+  mkItem('renjie/hunyuan-bo', '混元缽', 'armor', {
+    unit: '只', value: 320000, tier: 'mortal', quality: 'rare', req: { realm: 3 },
+    armor: { slot: 'accessory', ac: 72 }, mods: { ward: 10 },
+    fabao: { key: 'hunyuan-bo', power: 1.15, cd: 5, desc: '亂星海結丹／元嬰防禦與收攝古寶，金色光罩護體。' },
+    aliases: ['hunyuan-bo', '混元金缽'],
+    desc: '外星海散修所遺混元金缽，倒扣時化出渾圓金光護體，亦可鎮收低階法器飛刃。',
+  }),
+  mkItem('renjie/guiluo-fan', '鬼羅幡', 'weapon', {
+    unit: '桿', value: 560000, tier: 'mortal', quality: 'legend', req: { realm: 4 },
+    weapon: { skill: 'spells', damage: 215 }, mods: { dmgPct: 14 },
+    fabao: { key: 'guiluo-fan', power: 1.35, cd: 5, desc: '陰羅宗鎮宗魔幡，揮動間陰煞遮天鎮封敵魂。' },
+    aliases: ['guiluo-fan', '陰羅鬼羅幡'],
+    desc: '大晉陰羅宗長老秘傳之鎮宗魔寶，幡面以百鬼精魄織就，展開時鬼霧瀰漫可短暫鎮封敵人神識。',
+  }),
+  mkItem('renjie/wulong-duo', '烏龍奪', 'weapon', {
+    unit: '對', value: 120000, tier: 'mortal', quality: 'rare', req: { realm: 1 },
+    weapon: { skill: 'blade', damage: 85 }, mods: { dmgPct: 8 },
+    fabao: { key: 'wulong-duo', power: 1.35, cd: 3, desc: '奇門頂階法器，烏龍化形突襲敵手要害。' },
+    aliases: ['wulong-duo', '烏龍雙奪'],
+    desc: '越國與亂星海頗負盛名之奇門利器，烏黑鐵身暗藏靈紋，祭出時快如烏龍破空專攻破綻。',
+  }),
+
+  // ── 靈界 3 件 ──
+  mkItem('w-lingjie-canon/guanghan-yi', '廣寒儀', 'armor', {
+    unit: '座', value: 640000, tier: 'spirit', quality: 'legend', req: { realm: 6 },
+    armor: { slot: 'accessory', ac: 135 }, mods: { ward: 16, dmgPct: 12 },
+    fabao: { key: 'guanghan-yi', power: 1.75, cd: 5, desc: '廣寒界古修星象秘寶，星光垂落鎮封強敵。' },
+    aliases: ['guanghan-yi', '廣寒星儀'],
+    desc: '廣寒界上古遺蹟所藏星象重寶，催動時星環旋轉，能定住空間並鎮封敵方行動。',
+  }),
+  mkItem('w-lingjie-canon/wanyao-fan', '萬妖幡', 'weapon', {
+    unit: '面', value: 720000, tier: 'spirit', quality: 'legend', req: { realm: 6 },
+    weapon: { skill: 'spells', damage: 270 }, mods: { dmgPct: 19 },
+    fabao: { key: 'wanyao-fan', power: 1.9, cd: 5, desc: '仿製天妖幡之通天靈寶，捲動萬妖虛影橫掃敵陣。' },
+    aliases: ['wanyao-fan', '天妖仿幡'],
+    desc: '仿製天妖幡而成的通天靈寶，幡體展開高達數百丈，可召出群妖虛影合力撲殺強敵。',
+  }),
+  mkItem('w-lingjie-canon/musheng-zhu', '木生珠', 'armor', {
+    unit: '顆', value: 540000, tier: 'spirit', quality: 'legend', req: { realm: 5 },
+    armor: { slot: 'accessory', ac: 105 }, mods: { hp: 2800, ward: 10 },
+    fabao: { key: 'musheng-zhu', power: 1.1, cd: 6, desc: '萬年乙木精華所凝奇寶，戰鬥中回復氣血與內力。' },
+    aliases: ['musheng-zhu', '青木生珠'],
+    desc: '融萬年靈木生機精華祭煉而成之木屬靈珠，隨身溫養可源源不絕回復氣血與法力。',
+  }),
+
+  // ── 仙界 3 件 ──
+  mkItem('w-xianjie-gear/xingyue-baojing', '星月寶鏡', 'armor', {
+    unit: '面', value: 1860000, tier: 'immortal', quality: 'legend', req: { realm: 10 },
+    armor: { slot: 'accessory', ac: 235 }, mods: { ward: 22, dmgPct: 14 },
+    fabao: { key: 'xingyue-baojing', power: 1.5, cd: 6, desc: '星月輝映化作仙級鏡盾，大幅減免仙法傷害。' },
+    aliases: ['xingyue-baojing', '星月仙鏡'],
+    desc: '凝聚星辰與太陰月華之仙品寶鏡，鏡光垂下時如星月屏障，硬抗太乙與大羅級轟擊。',
+  }),
+  mkItem('w-xianjie-gear/tianhu-huaxuedao', '天狐化血刀', 'weapon', {
+    unit: '柄', value: 2180000, tier: 'immortal', quality: 'legend', req: { realm: 11 },
+    weapon: { skill: 'blade', damage: 580 }, mods: { dmgPct: 24, shieldBreak: 0.3 },
+    fabao: { key: 'tianhu-huaxuedao', power: 2.45, cd: 5, desc: '灰界／天狐至寶血刀，破盾斬鏈威能絕倫。' },
+    aliases: ['tianhu-huaxuedao', '化血仙刀'],
+    desc: '天狐族流落灰界之絕世血道仙刀，曾助韓立與同伴斬斷洗煞池禁鏈，刀鋒凌厲嗜血無匹。',
+  }),
+  mkItem('w-xianjie-gear/taiyi-danlu', '太乙丹爐', 'armor', {
+    unit: '尊', value: 1750000, tier: 'immortal', quality: 'legend', req: { realm: 10 },
+    armor: { slot: 'accessory', ac: 210 }, mods: { hp: 4200, ward: 18 },
+    fabao: { key: 'taiyi-danlu', power: 1.2, cd: 7, desc: '太乙級仙家丹爐，爐火長燃回補氣血與仙靈力。' },
+    aliases: ['taiyi-danlu', '太乙仙爐'],
+    desc: '太乙玉仙溫養丹火之重寶丹爐，內藏紫青丹氣，戰鬥中可散出藥香回補大量氣血與仙靈力。',
+  }),
+]);
+
+const V155_BOSS_DROPS = Object.freeze([
+  // 12 件新法寶掉落
+  ['w-renjie-kunwu/yuancha-fenhun', 'renjie/sanyan-shan', 0.35],
+  ['w-renjie-kunwu/yinchi-yecha', 'renjie/sanyan-shan', 0.2],
+  ['w-renjie-waixinghai/wan-tianming', 'renjie/qingning-jing', 0.35],
+  ['w-renjie-waixinghai/jinjiaowang', 'renjie/huanglin-jia', 0.35],
+  ['w-renjie-neixinghai/wen-tianren', 'renjie/hunyuan-bo', 0.35],
+  ['w-renjie-dajin/rj-yinluo-master', 'renjie/guiluo-fan', 0.35],
+  ['w-renjie-dajin/rj-yinluo-leader', 'renjie/guiluo-fan', 0.25],
+  ['w-renjie-yueguo/feng-yue', 'renjie/wulong-duo', 0.4],
+  ['w-lingjie-guanghan/ancient-star-mirror-remnant', 'w-lingjie-canon/guanghan-yi', 0.35],
+  ['w-lingjie-fengyuan-clans/jiaochi-sea-king', 'w-lingjie-canon/wanyao-fan', 0.35],
+  ['w-lingjie-fengyuan-clans/mengluo-shuyao', 'w-lingjie-canon/musheng-zhu', 0.35],
+  ['w-xianjie-minghan/chilian-immortal', 'w-xianjie-gear/xingyue-baojing', 0.35],
+  ['w-xianjie-beihan/yunni', 'w-xianjie-gear/xingyue-baojing', 0.25],
+  ['w-xianjie-huijie/xishatianzun', 'w-xianjie-gear/tianhu-huaxuedao', 0.35],
+  ['w-xianjie-huijie/guohuang', 'w-xianjie-gear/tianhu-huaxuedao', 0.3],
+  ['w-xianjie-taisui/qulin', 'w-xianjie-gear/taiyi-danlu', 0.35],
+  // 人界 3 枚新靈蟲卵掉落
+  ['w-renjie-yueguo/xuese-mojiao', 'renjie/tiehuo-yi-luan', 0.45],
+  ['w-renjie-waixinghai/huojiaowang', 'renjie/jinbei-yaotang-luan', 0.4],
+  ['w-renjie-beiji/beiji-plain-ice-wolf', 'renjie/bingpo-hanchan-luan', 0.4],
+]);
+
+function applySanjieV155(w) {
+  if (!w?.protos) return { items: 0, drops: 0, missing: [] };
+  let items = 0;
+  for (const def of V155_FABAO_ITEMS) {
+    if (!w.protos.has(def.id)) {
+      w.protos.set(def.id, { ...def });
+      items++;
+    }
+    if (w.content?.items && !w.content.items[def.id]) w.content.items[def.id] = { ...def };
+  }
+  let drops = 0;
+  const missing = [];
+  for (const [npcId, itemId, chance] of V155_BOSS_DROPS) {
+    const npc = w.protos.get(npcId);
+    if (!npc || !w.protos.has(itemId)) {
+      missing.push(`${npcId}->${itemId}`);
+      continue;
+    }
+    const list = [...(npc.drops || [])];
+    if (!list.some((d) => d.item === itemId)) {
+      list.push({ item: itemId, chance });
+      npc.drops = list;
+      drops++;
+    }
+  }
+  return { items, drops, missing };
+}
+
+__exports.default = V155_FABAO_ITEMS;
+
+Object.defineProperty(__exports, "V155_FABAO_ITEMS", { enumerable: true, get: () => V155_FABAO_ITEMS });
+Object.defineProperty(__exports, "V155_BOSS_DROPS", { enumerable: true, get: () => V155_BOSS_DROPS });
+Object.defineProperty(__exports, "applySanjieV155", { enumerable: true, get: () => applySanjieV155 });
+};
 __defs["core/content/sanjie-geometry.js"] = function (__exports, __require) {
 // M-03：路網與座標。各區以固定格距重排（上下只改高度）、死路接成環、相鄰板塊補步行邊界、
 // 剩下的死路房給採集點。慣例：北 +y、東 +x、格距 2。
@@ -79552,6 +80055,10 @@ const PET_GATHER_ROOMS = Object.freeze({
   'w-xianjie-huijie/xisha-source-spring': 'pet/huijie-shaqi',
   'w-xianjie-minghan/coldmarrow-corridor': 'pet/minghan-xuanbing',
   'w-xianjie-jilin/xuansha-crystal-vein': 'pet/shuangwugong-jibing-sui',
+  'w-lingjie-diyuan/diyuan-lair': 'pet/ziwen-dujing',
+  'w-lingjie-diyuan/diyuan-yinling-hall': 'pet/xiuluo-dusu',
+  'w-xianjie-jinyuan/palace-treasure-pavilion': 'pet/baiyu-baoshi',
+  'w-xianjie-taisui/taisui-puppet-hall': 'pet/tunbao-jinghe',
 });
 
 const PET_BOSS_DROPS = Object.freeze({
@@ -79591,6 +80098,24 @@ const PET_BOSS_DROPS = Object.freeze({
   'w-xianjie-minghan/chilian-immortal': ['pet/xuansha-bingjing-jia'],
   'w-xianjie-beihan/yunni': ['pet/xuansha-jibing-sui-he'],
   'w-xianjie-beihan/baishuyuan': ['pet/hansui-linghuan'],
+  // 飛天紫紋蠍／紫紋蠍皇（毒）
+  'w-lingjie-tianyuan/qingmu-yaowang': ['pet/ziwen-duwei-zhen'],
+  'w-lingjie-tianyuan/liuzu-yaowang': ['pet/ziwen-linjia'],
+  'w-lingjie-tianyuan/dixue-laoguai': ['pet/ziwen-dudan'],
+  'w-lingjie-diyuan/yinjia-xuangui-king-guard': ['pet/ziwen-qiyue-huan'],
+  'w-xianjie-beihan/huyan': ['pet/xiehuang-duwei-qiang'],
+  'w-xianjie-beihan/xiongshan': ['pet/xiehuang-zijia'],
+  'w-xianjie-heifeng/gongshuhong': ['pet/xiehuang-duhe'],
+  'w-xianjie-heifeng/xuehan': ['pet/xiehuang-linghuan'],
+  // 白玉貔貅・小白／吞寶真靈小白（吞寶）
+  'w-lingjie-tianyuan/huangyuan-zi': ['pet/pixiu-jinya'],
+  'w-lingjie-tianyuan/bumie-tianzun': ['pet/pixiu-yulin'],
+  'w-lingjie-tianyuan/sanquan-daoren': ['pet/pixiu-jucai-he'],
+  'w-lingjie-fengyuan-clans/muzu-zuzhu': ['pet/pixiu-linghuan'],
+  'w-xianjie-beihan/luoqinghai': ['pet/tunbao-xianling-lun'],
+  'w-xianjie-beihan/fuling-laozu': ['pet/tunbao-baiyu-kai'],
+  'w-xianjie-beihan/ouyang-kuishan': ['pet/tunbao-daohe'],
+  'w-xianjie-heifeng/gujie-huashen': ['pet/tunbao-qiyue-pei'],
 });
 
 function applySanjiePetSources(w) {

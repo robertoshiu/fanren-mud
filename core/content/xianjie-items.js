@@ -46,7 +46,7 @@ export const XIANJIE_ITEMS = Object.freeze([
   misc('xuansha-jibing-sui', '玄煞極冰髓', '養成素材：餵養六翼霜蚣突破太乙／大羅門檻。', { tier: 'immortal', unit: '滴', value: 15000000, aliases: ['玄煞極冰髓'], insectFeed: 'shuangwugong' }),
   // 秘笈（可研讀、可販賣）
   manual('xiaobeidou-yugjian', '《小北斗星元功》玉簡', 'xiaobeidou-xingyuan-gong', '真仙體術玉簡：開啟仙界玄竅煉體系統；多餘副本可於坊市／當鋪販賣。', { value: 8000000, manualTier: '真仙' }),
-  manual('zhenyan-hualun-yugjian', '《真言化輪經》玉簡', 'zhenyan-hualun-jing', '時間法則入門與重水真輪前置功法。', { value: 12000000, manualTier: '真仙～金仙' }),
+  manual('zhenyan-hualun-yugjian', '《真言化輪經》玉簡', 'zhenyan-hualun-jing', '燭龍道所傳真言門時間法則入門與真言光陰陣前置功法。', { value: 12000000, manualTier: '真仙～金仙' }),
   manual('dongyi-kurong-yugjian', '《東乙枯榮經》玉簡', 'dongyi-kurong-jing', '《大五行幻世訣》木行核心，附帶生機掠奪與枯榮減益。', { value: 26000000, manualTier: '太乙' }),
   manual('duanshi-liuhuo-yugjian', '《斷時流火集》玉簡', 'duanshi-liuhuo-ji', '《大五行幻世訣》火行核心，燃燒光陰造成高爆發真傷。', { value: 32000000, manualTier: '大羅' }),
   manual('huanchen-baodian-yugjian', '《幻塵寶典》雙卷', 'huanchen-baodian', '《大五行幻世訣》土／金雙行核心，強化時間護盾與破甲。', { value: 28000000, manualTier: '太乙～大羅' }),

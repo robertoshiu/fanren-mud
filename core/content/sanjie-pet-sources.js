@@ -10,6 +10,10 @@ export const PET_GATHER_ROOMS = Object.freeze({
   'w-xianjie-huijie/xisha-source-spring': 'pet/huijie-shaqi',
   'w-xianjie-minghan/coldmarrow-corridor': 'pet/minghan-xuanbing',
   'w-xianjie-jilin/xuansha-crystal-vein': 'pet/shuangwugong-jibing-sui',
+  'w-lingjie-diyuan/diyuan-lair': 'pet/ziwen-dujing',
+  'w-lingjie-diyuan/diyuan-yinling-hall': 'pet/xiuluo-dusu',
+  'w-xianjie-jinyuan/palace-treasure-pavilion': 'pet/baiyu-baoshi',
+  'w-xianjie-taisui/taisui-puppet-hall': 'pet/tunbao-jinghe',
 });
 
 export const PET_BOSS_DROPS = Object.freeze({
@@ -49,6 +53,24 @@ export const PET_BOSS_DROPS = Object.freeze({
   'w-xianjie-minghan/chilian-immortal': ['pet/xuansha-bingjing-jia'],
   'w-xianjie-beihan/yunni': ['pet/xuansha-jibing-sui-he'],
   'w-xianjie-beihan/baishuyuan': ['pet/hansui-linghuan'],
+  // 飛天紫紋蠍／紫紋蠍皇（毒）
+  'w-lingjie-tianyuan/qingmu-yaowang': ['pet/ziwen-duwei-zhen'],
+  'w-lingjie-tianyuan/liuzu-yaowang': ['pet/ziwen-linjia'],
+  'w-lingjie-tianyuan/dixue-laoguai': ['pet/ziwen-dudan'],
+  'w-lingjie-diyuan/yinjia-xuangui-king-guard': ['pet/ziwen-qiyue-huan'],
+  'w-xianjie-beihan/huyan': ['pet/xiehuang-duwei-qiang'],
+  'w-xianjie-beihan/xiongshan': ['pet/xiehuang-zijia'],
+  'w-xianjie-heifeng/gongshuhong': ['pet/xiehuang-duhe'],
+  'w-xianjie-heifeng/xuehan': ['pet/xiehuang-linghuan'],
+  // 白玉貔貅・小白／吞寶真靈小白（吞寶）
+  'w-lingjie-tianyuan/huangyuan-zi': ['pet/pixiu-jinya'],
+  'w-lingjie-tianyuan/bumie-tianzun': ['pet/pixiu-yulin'],
+  'w-lingjie-tianyuan/sanquan-daoren': ['pet/pixiu-jucai-he'],
+  'w-lingjie-fengyuan-clans/muzu-zuzhu': ['pet/pixiu-linghuan'],
+  'w-xianjie-beihan/luoqinghai': ['pet/tunbao-xianling-lun'],
+  'w-xianjie-beihan/fuling-laozu': ['pet/tunbao-baiyu-kai'],
+  'w-xianjie-beihan/ouyang-kuishan': ['pet/tunbao-daohe'],
+  'w-xianjie-heifeng/gujie-huashen': ['pet/tunbao-qiyue-pei'],
 });
 
 export function applySanjiePetSources(w) {

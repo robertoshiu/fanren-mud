@@ -431,8 +431,14 @@ function masterFor(sect, level, rank = 1, extraTeaches = null) {
   if (rank === 2) {
     if (ultimateArt && RENJIE_ARTS[ultimateArt]) teaches[ultimateArt] = 1110;
     if (sect.id === 'rj-liefeng' && RENJIE_ARTS['rj-jifeng-jiubian']) teaches['rj-jifeng-jiubian'] = 1110;
-  } else if (entryArt && RENJIE_ARTS[entryArt]) {
-    teaches[entryArt] = level;
+    for (const sk of (RENJIE_SECT_ARTS[sect.id] || [])) {
+      if (RENJIE_ARTS[sk] && !teaches[sk]) teaches[sk] = 1110;
+    }
+  } else {
+    if (entryArt && RENJIE_ARTS[entryArt]) teaches[entryArt] = level;
+    for (const sk of (RENJIE_SECT_ARTS[sect.id] || [])) {
+      if (RENJIE_ARTS[sk]?.cats?.[0] === 'dodge' && !teaches[sk]) teaches[sk] = level;
+    }
   }
   for (const sk of (extraTeaches || [])) {
     if (RENJIE_ARTS[sk]) teaches[sk] = rank === 2 ? 1110 : Math.max(teaches[sk] || 0, level);

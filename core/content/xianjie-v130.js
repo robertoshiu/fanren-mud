@@ -5,6 +5,7 @@
 // - w-xianjie-beihan 32 → 36 房（冰原通道／四宗緩衝），四宗主殿分據四角不貼鄰。
 import { XIANJIE_SECTS, XIANJIE_SECT_FOUNDERS } from './xianjie-sects.js';
 import { XIANJIE_ARTS, XIANJIE_SECT_ART_MAP, XIANJIE_SECT_FORCES } from './xianjie-arts.js';
+import { RECLASSIFY } from './dodge-parry-arts.js';
 
 const SHORT = {
   'xian-lengyan': 'lengyan', 'xian-zhulong': 'zhulong', 'xian-cangliu': 'cangliu', 'xian-fuling': 'fuling',
@@ -112,7 +113,11 @@ function makeRank1(fid, [key, name, title, level, room]) {
   const introArt = nonForce[0] || force;
   const artCat = (XIANJIE_ARTS[introArt]?.cats || []).find((c) => ['sword', 'blade', 'unarmed', 'spells', 'staff'].includes(c)) || 'spells';
   const cat = artCat;
-  const teachArts = [introArt];
+  const dodgeParry = nonForce.filter((a) => {
+    const c0 = XIANJIE_ARTS[a]?.cats?.[0];
+    return c0 === 'dodge' || c0 === 'parry' || RECLASSIFY[a] === 'dodge' || RECLASSIFY[a] === 'parry';
+  });
+  const teachArts = [...new Set([introArt, ...dodgeParry])];
   const baseCats = [...new Set(['force', 'dodge', 'parry', cat,
     ...teachArts.flatMap((a) => XIANJIE_ARTS[a]?.cats || [])])];
   const teaches = {

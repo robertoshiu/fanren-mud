@@ -133,8 +133,8 @@ test('v118 四大史詩獎勵與奇寶實效：祭雷術、混沌二氣、豹麟
   assert.equal(baolin.stage, 'xianjie');
   assert.deepEqual(Object.keys(baolin.slots), ['pet_weapon', 'pet_armor', 'pet_core', 'pet_charm'], '支援 4 格靈寵裝備');
   assert.ok(baolin.skills.includes('火雷協戰'));
-  assert.equal(PET_ITEMS.length, 39, '靈寵裝備維持 39 件');
-  assert.equal(Object.keys(PET_SPECIES).length, 6, 'v135 含六極化身共 6 種靈寵');
+  assert.equal(PET_ITEMS.length, 59, '靈寵裝備含紫紋蠍與小白共 59 件');
+  assert.equal(Object.keys(PET_SPECIES).length, 8, 'v155 含飛天紫紋蠍與白玉貔貅共 8 種靈寵');
   assert.equal(PET_SPECIES.baolin.eventOnly, true);
   assert.match(strip(await c.cmd('pet status')), /豹麟獸（化形）/);
 

@@ -280,7 +280,7 @@ test('v119 冥寒仙府現世九大事件鏈：Event 01–09 條件、獎勵、�
   assert.match(out, /已為【金童】穿戴「巨鼠尾骨」/);
   assert.equal(shijin.slots.pet_weapon.protoId, 'xian/jushu-weigu');
   assert.equal(shijin.slots.pet_weapon.stats.pierce, 0.3);
-  assert.equal(PET_ITEMS.length, 39, '既有靈寵裝備維持 39 件');
+  assert.equal(PET_ITEMS.length, 59, '靈寵裝備含紫紋蠍與小白共 59 件');
   // Event 09：助狐三與碧佘仙子力戰天庭三強
   Lw.setLevel(p, 3180);
   goto(w, p, 'w-xianjie-manhuang/minghan-outer-battlefield');

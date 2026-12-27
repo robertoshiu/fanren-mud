@@ -25,7 +25,7 @@ const withChance = (w, val, fn) => {
 };
 
 test('v125/v130 人界功法表：25 派×（1 內功＋2 武學）76 門獨立藝術、必要名目齊備、與靈界／仙界不混用', () => {
-  assert.ok(RENJIE_ART_IDS.length >= 75 && RENJIE_ART_IDS.length <= 100, `人界功法 ${RENJIE_ART_IDS.length} 門（≥75）`);
+  assert.ok(RENJIE_ART_IDS.length >= 75 && RENJIE_ART_IDS.length <= 130, `人界功法 ${RENJIE_ART_IDS.length} 門（≥75）`);
   assert.equal(Object.keys(RENJIE_ARTS).length, RENJIE_ART_IDS.length);
   const names = Object.values(RENJIE_ARTS).map((a) => a.name);
   for (const need of ['長春功', '青元劍訣', '大衍決', '大天魔功', '玄陰經', '明王訣', '小極冰心訣']) {
@@ -126,9 +126,9 @@ test('v125/v133 人界 26 派師承兩階接上本派功法：rank1 教基本功
   assert.equal(rank2Count, 26, '26 派各一位 rank2 掌門');
   assert.ok(rank1Count >= 26, `rank1 入門師尊 ${rank1Count} 位`);
   assert.deepEqual(w.validate(), [], '世界驗證乾淨（師尊 teachings／NPC skills 皆存在）');
-  // v133 靈界 102 門藝術計數（羅煙步已歸併人界 rj-luoyan-bu）。
+  // v155 靈界 114 門藝術計數（含新增 12 門刀棍鞭劍，羅煙步已歸併人界 rj-luoyan-bu）。
   const lj = await import('../core/content/lingjie-arts.js');
-  assert.equal(Object.keys(lj.LINGJIE_ARTS).length, 102, 'v133 靈界 102 門藝術');
+  assert.equal(Object.keys(lj.LINGJIE_ARTS).length, 114, 'v155 靈界 114 門藝術');
 });
 
 test('v125 人界師門差事：真拜師後向掌門 ask 任務可接、可結算；收集差事可繳交完成', async () => {

@@ -140,8 +140,8 @@ test('v115 靈寵系統：4 大靈寵收服、4 格專屬裝備、餵養與仙�
   const Lw = w.d.leveling;
   const F = w.d.fanren;
   const PD = w.d.pet;
-  assert.equal(PET_ITEMS.length, 39);
-  assert.equal(PET_ITEM_IDS.length, 39);
+  assert.equal(PET_ITEMS.length, 59);
+  assert.equal(PET_ITEM_IDS.length, 59);
   // L666 收服精炎火鳥
   Lw.setLevel(p, 666);
   let out = strip(await c.cmd('pet'));

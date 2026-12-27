@@ -44,10 +44,10 @@ export const V141_KEEPERS = Object.freeze([
 // 追加上架（keeper → 物品 id）。
 export const V141_RACKS = Object.freeze({
   // 人界
-  'w-renjie-jingzhou/jiayuan-smith': MORTAL,
-  'w-renjie-jingzhou/tainan-armorer': rj(1),
-  'w-renjie-yueguo/yueguo-market-steward': rj(1, 2),
-  'w-renjie-yueguo/qipai-armorer': rj(1, 2),
+  'w-renjie-jingzhou/jiayuan-smith': [...MORTAL, 'renjie/qingzhu-staff', 'renjie/lingsi-whip'],
+  'w-renjie-jingzhou/tainan-armorer': [...rj(1), 'renjie/qingzhu-staff', 'renjie/lingsi-whip'],
+  'w-renjie-yueguo/yueguo-market-steward': [...rj(1, 2), 'renjie/qingzhu-staff', 'renjie/lingsi-whip'],
+  'w-renjie-yueguo/qipai-armorer': [...rj(1, 2), 'renjie/qingzhu-staff', 'renjie/lingsi-whip'],
   'w-renjie-tiannan/yunmeng-market-steward': rj(2, 3),
   'w-renjie-zhengdao/tiannan-market-steward': rj(2, 3),
   'w-renjie-modao/modao-dark-market-steward': rj(2, 3),
@@ -144,7 +144,7 @@ const BAMBOO_SWORD_KEEPERS = new Set([
 
 // 個別下架：萬寶樓專注丹藥秘笈奇珍（三把兵刃他處仍有售）；天淵拍賣會的化神過渡防具由分階兵甲取代；靈界坊市不賣凡人布衣。
 const DROP = Object.freeze({
-  'w-renjie-jingzhou/wanbao-steward': ['renjie/qingfeng-sword', 'renjie/xuantie-dao', 'renjie/hanbing-jian'],
+  'w-renjie-jingzhou/wanbao-steward': ['renjie/qingfeng-sword', 'renjie/xuantie-dao', 'renjie/hanbing-jian', 'renjie/qingzhu-staff', 'renjie/lingsi-whip'],
   'w-lingjie-tianyuan/auction-master': ['huashen-robe', 'huashen-crown', 'huashen-boots', 'huashen-belt'].map((k) => `w-lingjie-tianyuan/${k}`),
 });
 const LINGJIE_DROP_ALL = 'w-lingjie-mortal/rough-linen-robe';

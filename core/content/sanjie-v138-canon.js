@@ -125,8 +125,8 @@ export const V138_CANON_ITEMS = Object.freeze([
   mkItem('w-xianjie-gear/zhongshui-zhenlun', '重水真輪', 'weapon', {
     unit: '面', value: 1380000, tier: 'immortal', quality: 'legend', req: { realm: 9 },
     weapon: { skill: 'spells', damage: 440 }, mods: { dmgPct: 16, waterDmgPct: 20 },
-    aliases: ['燭龍重水輪'],
-    desc: '燭龍道鎮道仙器，凝玄冰重水之力壓塌護罩，水系法傷 +20%。',
+    aliases: ['重水輪', '黑海重水輪'],
+    desc: '融合《黑海重水經》玄冰重水、元合五極山與三十六柄青竹蜂雲劍祭煉而成之仙品法寶，凝重水真輪壓塌護罩，水系法傷 +20%。',
   }),
   mkItem('w-xianjie-gear/suiyue-shendeng', '歲月神燈', 'armor', {
     unit: '盞', value: 1920000, tier: 'immortal', quality: 'legend', req: { realm: 10 },

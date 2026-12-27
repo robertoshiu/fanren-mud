@@ -65,6 +65,28 @@ export const PET_ITEMS = Object.freeze([
   gear('hansui-linghuan', '寒髓靈環', 'shuangwugong', 'xianjie', 'pet_charm', '寒髓靈環：主僕共鳴 +15% 冰系抗性。', { resistPct: 0.15, sync: 0.15 }),
   material('minghan-xuanbing', '冥寒玄冰', '冥寒仙府・寒髓冰廊所結玄冰，六翼霜蚣化形素材。', { petFeedValue: 50, unit: '塊', value: 2600000 }),
   material('shuangwugong-jibing-sui', '玄煞極冰髓', '大墟秘境 L2 玄煞晶脈所產，六翼霜蚣化形素材（靈寵專用）。', { petFeedValue: 50, unit: '滴', value: 2800000, aliases: ['玄煞極冰髓', '玄煞极冰髓'] }),
+  // ── 飛天紫紋蠍（靈界）／紫紋蠍皇（仙界化形）──
+  gear('ziwen-duwei-zhen', '紫紋毒尾針', 'ziwenxie', 'lingjie', 'pet_weapon', '飛天紫紋蠍靈寶：毒尾化針，攻擊 +28% 並附破甲毒傷。', { atkPct: 0.28, pierce: 0.14 }),
+  gear('ziwen-linjia', '紫晶蠍甲', 'ziwenxie', 'lingjie', 'pet_armor', '紫晶凝成護體蠍甲，氣血與防禦 +32%。', { hpPct: 0.32 }),
+  gear('ziwen-dudan', '飛天毒蠍內丹', 'ziwenxie', 'lingjie', 'pet_core', '劇毒內丹：主動大招倍率 +22%，毒霧冷卻縮短 1 回合。', { skillPct: 0.22, cooldownMinus: 1 }),
+  gear('ziwen-qiyue-huan', '萬毒契約環', 'ziwenxie', 'lingjie', 'pet_charm', '萬毒契約靈環：主僕共鳴 +10% 毒抗。', { resistPct: 0.10, sync: 0.10 }),
+  gear('xiehuang-duwei-qiang', '蠍皇裂罡尾槍', 'ziwenxie', 'xianjie', 'pet_weapon', '紫紋蠍皇仙器：攻擊 +52%，無視護甲毒傷穿透。', { atkPct: 0.52, pierce: 0.26 }),
+  gear('xiehuang-zijia', '紫紋玄晶仙甲', 'ziwenxie', 'xianjie', 'pet_armor', '紫紋玄晶仙甲：氣血 +62%。', { hpPct: 0.62 }),
+  gear('xiehuang-duhe', '蠍皇萬毒道核', 'ziwenxie', 'xianjie', 'pet_core', '萬毒道核：主動大招倍率 +38%，毒域冷卻縮短 1 回合。', { skillPct: 0.38, cooldownMinus: 1 }),
+  gear('xiehuang-linghuan', '毒皇血脈環', 'ziwenxie', 'xianjie', 'pet_charm', '毒皇血脈環：主僕共鳴 +15% 全抗。', { resistPct: 0.15, sync: 0.15 }),
+  material('ziwen-dujing', '紫紋毒晶', '地淵妖巢凝結之奇毒晶石，飛天紫紋蠍化形必備素材。', { petFeedValue: 50, unit: '塊', value: 2600000 }),
+  material('xiuluo-dusu', '修羅毒髓', '地淵陰靈石殿深層所聚毒髓，飛天紫紋蠍化形素材。', { petFeedValue: 50, unit: '滴', value: 2700000 }),
+  // ── 白玉貔貅・小白（靈界）／吞寶真靈小白（仙界化形）──
+  gear('pixiu-jinya', '白玉吞寶牙', 'xiaobai', 'lingjie', 'pet_weapon', '小白靈寶：白玉齒牙化兵，攻擊 +30% 並破護寶靈光。', { atkPct: 0.30, pierce: 0.15 }),
+  gear('pixiu-yulin', '白玉祥雲甲', 'xiaobai', 'lingjie', 'pet_armor', '白玉祥雲凝甲，氣血 +34%。', { hpPct: 0.34 }),
+  gear('pixiu-jucai-he', '聚財識寶核', 'xiaobai', 'lingjie', 'pet_core', '識寶內核：主動大招倍率 +24%。', { skillPct: 0.24 }),
+  gear('pixiu-linghuan', '吞寶靈環', 'xiaobai', 'lingjie', 'pet_charm', '吞寶靈環：主僕共鳴 +12% 抗性。', { resistPct: 0.12, sync: 0.12 }),
+  gear('tunbao-xianling-lun', '吞寶金光輪', 'xiaobai', 'xianjie', 'pet_weapon', '吞寶真靈小白專屬仙器：攻擊 +54%，專克仙傀與法寶護罩。', { atkPct: 0.54, pierce: 0.28 }),
+  gear('tunbao-baiyu-kai', '白玉真靈仙鎧', 'xiaobai', 'xianjie', 'pet_armor', '白玉真靈仙鎧：氣血 +64%。', { hpPct: 0.64 }),
+  gear('tunbao-daohe', '吞噬法則道核', 'xiaobai', 'xianjie', 'pet_core', '吞噬道核：主動大招倍率 +40%，冷卻縮短 1 回合。', { skillPct: 0.40, cooldownMinus: 1 }),
+  gear('tunbao-qiyue-pei', '真靈聚財玉佩', 'xiaobai', 'xianjie', 'pet_charm', '真靈聚財玉佩：主僕共鳴 +16% 抗性。', { resistPct: 0.16, sync: 0.16 }),
+  material('baiyu-baoshi', '白玉寶髓', '金源仙宮藏寶閣凝蘊之白玉寶髓，小白化形必備素材。', { petFeedValue: 50, unit: '塊', value: 2900000 }),
+  material('tunbao-jinghe', '吞寶精核', '太歲仙傀殿聚積之古寶精核，小白化形素材。', { petFeedValue: 50, unit: '枚', value: 2900000 }),
 ]);
 
 export const PET_ITEM_IDS = Object.freeze(PET_ITEMS.map((x) => x.id));
@@ -87,6 +109,8 @@ export const PET_EVOLVE_KEYS = Object.freeze({
   shijin: ['pet/taiyi-jinjing', 'pet/mobao-canpian'],
   tihun: ['pet/gaojie-yinhun', 'pet/huijie-shaqi'],
   shuangwugong: ['pet/minghan-xuanbing', 'pet/shuangwugong-jibing-sui'],
+  ziwenxie: ['pet/ziwen-dujing', 'pet/xiuluo-dusu'],
+  xiaobai: ['pet/baiyu-baoshi', 'pet/tunbao-jinghe'],
 });
 
 export default PET_ITEMS;

@@ -81,7 +81,7 @@ test('v121 無常盟六大拍賣會與 T1–T6 全品項清冊：81 品、四大
   assert.equal(XIANJIE_ITEMS.length, 32);
   assert.equal(MINGHAN_ITEMS.length, 10);
   assert.equal(STORY_ITEMS.length, 5);
-  assert.equal(PET_ITEMS.length, 39);
+  assert.equal(PET_ITEMS.length, 59);
   // 原著 NPC 利奇馬回歸，模擬玩家已改名避開
   assert.equal(w.protos.get('w-xianjie-taisui/liqima').name, '利奇馬');
   assert.equal(w.protos.get('w-xianjie-taisui/liqima').aliases.includes('厲奇馬'), true);

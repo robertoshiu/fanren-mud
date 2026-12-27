@@ -7,7 +7,7 @@ import { XIANJIE_REGIONS, XIANJIE_CHARACTERS, XIANJIE_SECT_FAMILIES } from './xi
 import { applyXianjieV130, installXianjieV130Items } from './xianjie-v130.js';
 import { FAMILIES } from '../realms.js';
 import { XIANJIE_ITEMS, installXianjieItems } from './xianjie-items.js';
-import { XIANJIE_ARTS, XIANJIE_SECT_FORCES, installXianjieArts } from './xianjie-arts.js';
+import { XIANJIE_ARTS, XIANJIE_SECT_ART_MAP, XIANJIE_SECT_FORCES, installXianjieArts } from './xianjie-arts.js';
 import { XIANJIE_FILL_NPCS, XIANJIE_FILL_V126, installXianjieFillItems } from './xianjie-fill.js';
 import {
   MINGHAN_ROOM_DEFS, MINGHAN_NPCS, MINGHAN_EXTRA_SPAWNS, MINGHAN_ITEM_IDS,
@@ -587,6 +587,12 @@ export const XIANJIE_ZONE_DEFS = Object.freeze(XIANJIE_ZONE_IDS.map((zoneId) => 
     });
     const fam = CHAR_MASTER[cid];
     if (fam) {
+      for (const aid of XIANJIE_SECT_ART_MAP[fam] || []) {
+        if (!XIANJIE_ARTS[aid]) continue;
+        def.skills[aid] = def.level;
+        const pc = XIANJIE_ARTS[aid].cats?.[0];
+        if (pc && (def.skills[pc] || 0) < def.level) def.skills[pc] = def.level;
+      }
       const teaches = { ...Object.fromEntries(Object.keys(def.skills).map((k) => [k, def.level])) };
       def.master = { family: fam, rank: 1, public: false, teaches };
     }

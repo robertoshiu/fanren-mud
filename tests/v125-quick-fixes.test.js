@@ -35,7 +35,7 @@ test('v125 1：人界 renjie petCommand 只攔人界靈寵子指令，pet equip�
   assert.equal(RJ.petCommand(p, 'evolve 精炎火鳥'), null, 'evolve 不攔截');
   assert.equal(RJ.petCommand(p, 'rename 噬金蟲王 小蟲'), null, 'rename 不攔截');
   assert.equal(RJ.petCommand(p, 'status 噬金蟲王'), null, '靈界噬金蟲王 status 交回 pet.js');
-  assert.match(RJ.petCommand(p, '人界靈寵') || '', /5 大原著靈寵/);
+  assert.match(RJ.petCommand(p, '人界靈寵') || '', /8 大原著靈寵/);
   assert.match(RJ.petCommand(p, 'status 噬金蟲') || '', /噬金蟲/);
   assert.match(RJ.petCommand(p, 'tame 啼魂獸') || '', /啼魂獸/);
   assert.notEqual(RJ.petCommand(p, '噬金蟲'), null, '單獨輸入靈寵名仍攔截');
@@ -52,7 +52,7 @@ test('v125 1：人界 renjie petCommand 只攔人界靈寵子指令，pet equip�
   assert.equal(shijin.slots.pet_weapon.protoId, 'xian/jushu-weigu');
   // pet 人界靈寵 仍列 5 大靈寵
   out = strip(await c.cmd('pet 人界靈寵'));
-  assert.match(out, /5 大原著靈寵/);
+  assert.match(out, /8 大原著靈寵/);
 });
 
 test('v125 2：aura xian_qi 新增、auraForZone 依三界前綴、仙界 16 板塊 zone.aura=xian_qi 且修仙系統仍啟用', async () => {

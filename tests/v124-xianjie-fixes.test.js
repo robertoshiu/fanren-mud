@@ -165,7 +165,7 @@ test('v124 仙界空板塊與稀疏板塊填充：黑風／冥寒／積鱗／北
 test('v124 仙界 56 門功法與 17 勢力接入技能／門派 daemon：skills.def 可查、功法分屬 17 勢力、17 家族入 FAMILIES／w.d.sect 且各有師尊可拜', () => {
   const w = pureWorld();
   installXianjieWorld(w);
-  assert.equal(XIANJIE_ART_IDS.length, 63, '63 門仙界功法（v133 補齊 5 門＋v137 補齊聖傀門萬傀鎮仙陣／天狐魅域術）');
+  assert.equal(XIANJIE_ART_IDS.length, 78, '78 門仙界功法（含 v133 補齊 5 門＋v137 2 門＋v155 15 門）');
   for (const id of XIANJIE_ART_IDS) {
     const def = w.content.skills[id];
     assert.ok(def, `content.skills ${id}`);

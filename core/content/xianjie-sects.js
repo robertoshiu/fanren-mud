@@ -62,7 +62,7 @@ export const XIANJIE_ROOM_TOTAL = XIANJIE_REGIONS.reduce((n, r) => n + r.rooms, 
 // 核心角色設定（名單、境界、出沒地與機制；對應 xianjie-world.js 的 NPC 生成）。
 export const XIANJIE_CHARACTERS = Object.freeze([
   { id: 'bailiyan', name: '百里炎', realm: '大羅初期（真身 L3600／前期偽裝金仙大圓滿 L2788）', room: 'w-xianjie-beihan/bailiyan-peak', trueLevel: 3600, maskLevel: 2788, note: '燭龍道道主，城府極深；前期以金仙圓滿示人，宗門遭天庭清剿前顯露大羅真身。' },
-  { id: 'huyan', name: '呼言道人', realm: '金仙後期 L2680', room: 'w-xianjie-beihan/huyan-cave', note: '燭龍道金仙副道主，傳《真言化輪經》並引導重水真輪大成。' },
+  { id: 'huyan', name: '呼言道人', realm: '金仙後期 L2680', room: 'w-xianjie-beihan/huyan-cave', note: '燭龍道金仙副道主，傳《真言化輪經》並演練真言光陰陣。' },
   { id: 'yunni', name: '雲霓', realm: '金仙中期 L2560', room: 'w-xianjie-beihan/yunni-pavilion', note: '燭龍道副道主，掌內門煉丹考核。' },
   { id: 'xiongshan', name: '熊山', realm: '金仙後期 L2650', room: 'w-xianjie-beihan/xiongshan-hall', note: '燭龍道副道主，掌宗門暗線。' },
   { id: 'baishuyuan', name: '白素媛', realm: '真仙後期 L2240', room: 'w-xianjie-beihan/baishuyuan-spring', note: '白奉義之後人，串聯燭龍道與聖傀門互助支線。' },

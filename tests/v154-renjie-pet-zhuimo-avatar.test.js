@@ -33,13 +33,13 @@ test('v154 人界靈寵：guide pet、pet 總覽、收服／啟用／休整、�
   // 2) ui.pet() 在玩家未操作前為純只讀快照，不污染 p.renjiePets / p.renjiePetActive
   const beforeSnap = JSON.stringify({ rp: p.renjiePets ?? null, ra: p.renjiePetActive ?? null });
   const snap0 = w.d.ui.pet(p);
-  assert.ok(snap0.renjie && snap0.renjie.pets.length === 5);
+  assert.ok(snap0.renjie && snap0.renjie.pets.length === 8);
   assert.equal(snap0.renjie.activeKey, null);
   assert.equal(JSON.stringify({ rp: p.renjiePets ?? null, ra: p.renjiePetActive ?? null }), beforeSnap, 'ui.pet 不可寫入存檔');
 
   // 3) 無參數 pet 顯示人界靈寵與啟用教學
   const petAll = strip(await c.cmd('pet'));
-  assert.match(petAll, /人界靈寵（5 大原著靈寵）/);
+  assert.match(petAll, /人界靈寵（8 大原著靈寵）/);
   assert.match(petAll, /pet active <靈寵>/);
   assert.match(petAll, /guide pet/);
 

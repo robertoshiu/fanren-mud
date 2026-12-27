@@ -782,7 +782,7 @@ export const V153_XIANJIE_ROOMS = Object.freeze([
   R('w-xianjie-beihan', 'zhulong-fire-vein-cave', '燭龍道真火靈脈洞', 'zhulong-pill-pavilion', 'east', ['indoor'],
     '燭龍道核心真火靈脈洞窟，赤紅真火如潮奔湧。',
     'zhulong-elder-feng', '馮長老', 2620, 'male', '燭龍道丹脈長老', ['friendly'], 'spells',
-    { 真火: '道主煉製重水真輪便曾借這條真火脈淬火七七四十九日。' }),
+    { 真火: '道主參悟真言光陰陣時，便曾借這條真火脈淬鍊時間陣盤七七四十九日。' }),
   R('w-xianjie-beihan', 'zhulong-ancestor-hall', '燭龍道真仙祖師殿', 'zhulong-inner-gate', 'east', ['indoor'],
     '供奉燭龍道開派祖師靈位之肅穆大殿，時間真言壁畫流光溢彩。',
     'zhulong-hall-keeper', '祖師殿守殿長老', 2680, 'male', '燭龍道宿老', ['friendly'], 'spells',

@@ -55,6 +55,7 @@ import { attachUatHooks, applySanjieUat, purgeForbiddenAggressive } from './cont
 import { applySanjieV134 } from './content/sanjie-v134-expand.js';
 import { installV139Sects } from './content/sanjie-v139-sects.js';
 import { applySanjieV141, setStock } from './content/sanjie-v141-shops.js';
+import { applySanjieV155 } from './content/sanjie-v155-canon.js';
 import { normalizeNpcDialogue } from './content/npc-dialogue.js';
 import { applySanjieGeometry } from './content/sanjie-geometry.js';
 import { applySanjieLevels } from './content/sanjie-levels.js';
@@ -162,6 +163,7 @@ export function createWorld(opts = {}) {
   applySanjieGeometry(w);
   applySanjieLevels(w);
   w.d.flame.installWuziRelics(); // 要在掉落同步之前
+  applySanjieV155(w);
   w._sanjieGearSig = null; ensureTieredGear(w); syncLiveDrops(w);
   installDodgeParryArts(w, (id) => FAMILIES[id]?.name || id); // 要在師父基本功同步之前
   syncAllMasterBasicSkills(w);

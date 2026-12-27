@@ -51,6 +51,25 @@ export const FABAO_EFFECTS = Object.freeze({
   'yingang-liekong-ren': strike(2.2, 5),
   'jinyuan-fenguang-jian': strike(2.1, 5),
   'wuse-bingyan': seal(2.2, 4),
+  // v155 補登 6 件既有原著重寶＋新增 12 件經典法寶
+  'zhongshui-zhenlun': seal(2.1, 5),
+  'zhenyan-baolun': haste(3, 6),
+  'pojie-zhu': strike(2.2, 5),
+  'mozu-xuefan': strike(2.3, 5),
+  'tiange-fu': ward(0.32, 3, 6),
+  'wuse-kongque-yu': ward(0.28, 3, 6),
+  'sanyan-shan': strike(1.85, 5),
+  'qingning-jing': ward(0.26, 3, 6),
+  'huanglin-jia': ward(0.30, 3, 7),
+  'hunyuan-bo': ward(0.24, 2, 5),
+  'guiluo-fan': seal(1.35, 5),
+  'wulong-duo': strike(1.35, 3),
+  'guanghan-yi': seal(1.75, 5),
+  'wanyao-fan': strike(1.9, 5),
+  'musheng-zhu': restore(0.18, 0.08, 6),
+  'xingyue-baojing': ward(0.36, 3, 6),
+  'tianhu-huaxuedao': strike(2.45, 5),
+  'taiyi-danlu': restore(0.22, 0.22, 7),
 });
 
 // 本命飛劍溫養到 3 層後的大庚劍陣（本命槽，不佔輪盤）。

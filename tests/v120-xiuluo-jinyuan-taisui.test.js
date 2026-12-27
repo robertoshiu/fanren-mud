@@ -94,7 +94,7 @@ test('v120 仙界三大劇情新房：修羅城 6＋太歲仙府 6＋金源仙�
   assert.equal(XIANJIE_ITEMS.length, 32);
   assert.equal(MINGHAN_ITEMS.length, 10);
   assert.equal(STORY_ITEMS.length, 5);
-  assert.equal(PET_ITEMS.length, 39);
+  assert.equal(PET_ITEMS.length, 59);
   for (const id of STORY_ITEM_IDS) {
     assert.ok(w.protos.has(id), `奇物 ${id}`);
     assert.ok(w.d.require.itemSource(id).length > 0, `${id} 有來源`);

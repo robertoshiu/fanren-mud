@@ -56,7 +56,7 @@ const SECT_DEFS = [
   },
   {
     id: 'rj-huayi', name: '化意門', region: '天南・九國盟',
-    arts: ['化意毒經', '玄毒霧雲訣', '萬毒化骨掌'],
+    arts: ['化意神功', '化意靈霧訣', '化意綿骨掌'],
     rank2: { name: '魏無涯', level: 920, room: 'w-renjie-modao/huayi-weiwuya-cliff', title: '化意門掌門' },
     rank1: [
       { name: '化意二長老', level: 740, room: 'w-renjie-modao/huayi-gate', title: '化意門山門師尊' },
@@ -168,7 +168,7 @@ const SECT_DEFS = [
   },
   {
     id: 'rj-yinluo', name: '陰羅宗', region: '大晉・魔道',
-    arts: ['天剎真魔功', '血羅罩', '化劫大法'],
+    arts: ['陰羅真經', '血羅罩', '化劫大法'],
     rank2: { name: '乾老魔', level: 925, room: 'w-renjie-dajin/yinluo-underground-gate', title: '陰羅宗掌門', drops: ['renjie/wuzi-tongxin-mo'] },
     rank1: [
       { name: '陰羅四長老', level: 780, room: 'w-renjie-dajin/yinluo-corpse-chamber', title: '陰羅宗副宗主' },

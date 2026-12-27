@@ -17,6 +17,9 @@ export const HUMAN_PETS = Object.freeze([
   { key: 'tihun', id: 'renjie_pet_tihun', name: '啼魂獸', aliases: ['啼魂獸', '啼魂兽', '啼魂', 'tihun'], minLevel: 550, where: '亂星海秘市／鬼霧事件覺醒', bonus: '專克鬼道與陰魂——對玄骨、王蟬、元剎分魂享 1.5x 神魂克制', skillName: '啼魂攝魄', skillDesc: '攝魂長嘯重創神魂，對鬼物陰魂與古魔殘魂傷害額外暴漲', skillKind: 'soul' },
   { key: 'liuyi-shuangwugong', id: 'renjie_pet_shuangwugong', name: '六翼霜蚣', aliases: ['六翼霜蚣', '六翼霜蜈', '霜蚣', 'liuyi-shuangwugong'], minLevel: 750, egg: 'renjie/liuyi-shuangwugong-luan', where: '大晉北極冰原／小極宮秘境', bonus: '【六翼寒煞斬】凍結敵方行動 1 回合（延續至靈界／仙界）', skillName: '六翼寒煞', skillDesc: '噴吐極寒霜煞造成額外寒傷並遲滯敵人行動 1 回合', skillKind: 'frost' },
   { key: 'yinyue', id: 'renjie_pet_yinyue', name: '銀月', aliases: ['銀月', '银月', '雪靈狐', '雪灵狐', '器靈', '器灵', 'yinyue'], minLevel: 860, where: '黃楓谷古寶／慕蘭大戰覺醒', bonus: '附身主角法寶提升全技能威力 +15%，墜魔谷／昆吾山隱藏引路', skillName: '銀月狼影', skillDesc: '器靈現身斬出銀月狼影並反哺少量內力', skillKind: 'lunar' },
+  { key: 'tiehuo-yi', id: 'renjie_pet_tiehuoyi', name: '鐵火蟻', aliases: ['鐵火蟻', '铁火蚁', '鐵火蟻群', 'tiehuo-yi'], minLevel: 260, egg: 'renjie/tiehuo-yi-luan', where: '越國血色禁地墨蛟掉落／坊市奇蟲卵', bonus: '奇蟲榜火蟻：群蟻啃蝕法甲並附穿透灼傷', skillName: '蟻群焚甲', skillDesc: '群蟻撲咬法甲造成穿透灼傷', skillKind: 'burn' },
+  { key: 'jinbei-yaotang', id: 'renjie_pet_jinbei', name: '金背妖螳', aliases: ['金背妖螳', '金背螳螂', '妖螳', 'jinbei-yaotang'], minLevel: 500, egg: 'renjie/jinbei-yaotang-luan', where: '亂星海外星海火蛟王掉落／奇蟲卵', bonus: '亂星海奇蟲：高速雙鐮連斬破敵護體靈光', skillName: '金鐮連斬', skillDesc: '雙鐮高速連斬兩段，爆發凌厲', skillKind: 'slash' },
+  { key: 'bingpo-hanchan', id: 'renjie_pet_hanchan', name: '冰魄寒蟬', aliases: ['冰魄寒蟬', '冰魄寒蝉', '寒蟬', 'bingpo-hanchan'], minLevel: 780, egg: 'renjie/bingpo-hanchan-luan', where: '大晉北極冰原狼王掉落／極北寒蟲卵', bonus: '極北奇蟲：寒音震鳴遲滯敵身 1 回合', skillName: '寒蟬鳴霜', skillDesc: '寒音震鳴覆霜並遲滯敵人行動 1 回合', skillKind: 'chill' },
 ]);
 
 function resolveHumanPet(ref) {
@@ -409,7 +412,7 @@ export default {
       ? HUMAN_PETS.find((s) => s.key === p.renjiePetActive)
       : null;
     const lines = [
-      '══════ 人界靈寵（5 大原著靈寵）══════',
+      `══════ 人界靈寵（${HUMAN_PETS.length} 大原著靈寵）══════`,
       `  當前出戰人界靈寵：${activeDef ? `★【${activeDef.name}】（主動神通：【${activeDef.skillName}】）` : '（未啟用——請輸入 pet active <靈寵名>）'}`,
     ];
     for (const s of HUMAN_PETS) {
@@ -432,6 +435,9 @@ export default {
       tihun: !!pets.tihun,
       shuangwugong: !!pets['liuyi-shuangwugong'],
       yinyue: !!pets.yinyue,
+      tiehuoyi: !!pets['tiehuo-yi'],
+      jinbei: !!pets['jinbei-yaotang'],
+      hanchan: !!pets['bingpo-hanchan'],
     };
   },
 
@@ -478,15 +484,26 @@ export default {
         a.neili = Math.min(mpMax, (Number(a.neili) || 0) + gain);
         extraNote = `，反哺內力 +${gain}`;
       }
+    } else if (key === 'tiehuo-yi') {
+      dmg = Math.round(dmg * 1.12);
+      extraNote = '（群蟻啃甲穿透灼傷）';
+    } else if (key === 'jinbei-yaotang') {
+      dmg = Math.round(dmg * 1.25);
+      extraNote = '（雙鐮疾斬兩段破罡）';
+    } else if (key === 'bingpo-hanchan') {
+      dmg = Math.round(dmg * 1.08);
+      t.busy = Math.max(Number(t.busy) || 0, 1);
+      extraNote = '，寒音覆霜遲滯敵方 1 回合';
     }
-    const finalDmg = key === 'shijin'
+    const ignoreArmor = key === 'shijin' || key === 'tiehuo-yi';
+    const finalDmg = ignoreArmor
       ? Math.max(1, dmg)
       : Math.max(1, Math.round(combat?.mitigate ? combat.mitigate(dmg, t) : dmg));
     const msg = `{HIY}【人界靈寵・${s.name}】{NOR}催動「${s.skillName}」襲向「${t.name}」，造成 {HIR}${finalDmg}{NOR} 點傷害${extraNote}！`;
     if (combat?.msg && room) combat.msg(room, msg, a, t);
     else a.tell?.(msg + '\n');
     if (combat?.receiveDamage) {
-      combat.receiveDamage(t, finalDmg, a, { cat: 'spells', source: 'renjie-pet', entity: key, ...(key === 'shijin' ? { ignoreArmor: true } : {}) });
+      combat.receiveDamage(t, finalDmg, a, { cat: 'spells', source: 'renjie-pet', entity: key, ...(ignoreArmor ? { ignoreArmor: true } : {}) });
     }
     return true;
   },

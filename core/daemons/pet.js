@@ -64,6 +64,26 @@ export const PET_SPECIES = Object.freeze({
     evolvedQuote: '六極真魔相六面同鳴：「六魔合一，主上儘管出手，諸邪退避！」',
     desc: '單一主體六魔輔助化身：常駐凶命減傷(-15%/-22%)、禍疾增傷(+18%/+28%)、罰憂閃暴(+12%/+18%)、福貧禁制(15%/22%減防延遲)、醜惡敵命中-12%/-18%、賞弱每回合回HP/MP(5%/8%)。',
   },
+  ziwenxie: {
+    key: 'ziwenxie', id: 'pet_ziwenxie', name: '飛天紫紋蠍', evolvedName: '紫紋蠍皇',
+    aliases: ['飛天紫紋蠍', '飞天紫纹蝎', '紫紋蠍', '紫紋蠍皇', 'pet_ziwenxie', 'ziwenxie'],
+    tameLevel: 1111, evolveLevel: 2600, tameFrom: '靈界・奇蟲榜第十二飛天紫紋蠍收服',
+    evolveWhere: '地淵妖巢與地淵陰靈石殿收集紫紋毒晶與修羅毒髓',
+    evolveMaterials: PET_EVOLVE_KEYS.ziwenxie,
+    skills: ['紫毒破罡尾', '飛天毒霧域'],
+    evolvedQuote: '紫紋蠍皇雙翅紫霧翻湧：「主人，毒罡已成，妖魔護體在老夫尾針下形同虛設！」',
+    desc: '毒系破甲奇蟲：對妖修、蟲族與魔類造成 1.35x 破甲毒傷；仙界化形為紫紋蠍皇並解鎖【紫毒破罡尾】與【飛天毒霧域】。',
+  },
+  xiaobai: {
+    key: 'xiaobai', id: 'pet_xiaobai', name: '白玉貔貅・小白', evolvedName: '吞寶真靈小白',
+    aliases: ['白玉貔貅・小白', '白玉貔貅', '小白', '吞寶真靈小白', '吞寶真靈', 'pet_xiaobai', 'xiaobai'],
+    tameLevel: 2100, evolveLevel: 3100, tameFrom: '仙界・白玉貔貅隨行認主',
+    evolveWhere: '金源仙宮藏寶閣與太歲仙傀殿收集白玉寶髓與吞寶精核',
+    evolveMaterials: PET_EVOLVE_KEYS.xiaobai,
+    skills: ['吞寶吐光', '聚財識寶'],
+    evolvedQuote: '吞寶真靈小白抖了抖白玉長毛：「主人，仙傀和那些法寶的味道真不錯，再來幾個！」',
+    desc: '吞寶真靈：對仙傀、仙衛與寶庫守衛造成 1.35x 破寶真傷；仙界化形為吞寶真靈小白並解鎖【吞寶吐光】與【聚財識寶】。',
+  },
 });
 
 export const PET_SPECIES_LIST = Object.freeze(Object.values(PET_SPECIES));
@@ -169,6 +189,8 @@ export default {
     if (!pet) return 1;
     if (pet.key === 'jingyan' && pet.stage === 'xianjie' && /鬼木|guimu/.test(key)) return 1.5;
     if (pet.key === 'tihun' && pet.stage === 'xianjie' && /陰煞|陰栝|陰墟|照骨|骨皇|陰鬼/.test(key)) return 1.4;
+    if (pet.key === 'ziwenxie' && /妖|蟲|虫|魔|蛛|蠍|蝎|獸|兽/.test(key)) return 1.35;
+    if (pet.key === 'xiaobai' && /傀|衛|卫|守|寶|宝|機|机|陣|阵|puppet|guard/i.test(key)) return 1.35;
     return 1;
   },
 
@@ -206,7 +228,7 @@ export default {
   statusText(p) {
     this.ensure(p);
     const lines = [
-      '══════ 靈寵名冊（4 大原著靈寵・跨界化形進化）══════',
+      `══════ 靈寵名冊（${PET_SPECIES_LIST.length} 種原著靈寵・跨界化形進化）══════`,
       `  主戰靈寵：${p.petActive ? (Object.values(p.pets).find((x) => x.id === p.petActive)?.name || '無') : '（未指定）'}｜可與 deploy 傀儡／跟班同時上場。`,
       '  4 格專屬裝備：pet_weapon（靈寶／爪刃）、pet_armor（護體靈甲）、pet_core（內丹／妖核）、pet_charm（契約靈環）',
     ];

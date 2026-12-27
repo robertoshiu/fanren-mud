@@ -23,7 +23,7 @@ test('v116 人界篇世界：13 板塊 246 房 2D 拓撲、25 門派雙層、17 
   assert.deepEqual(RENJIE_ZONE_META.map((r) => r.rooms), [26, 26, 18, 22, 16, 14, 18, 18, 16, 26, 16, 16, 14]);
   assert.equal(RENJIE_SECTS.length, 26);
   assert.equal(RENJIE_WOMEN.length, 17);
-  assert.equal(RENJIE_ITEMS.length, 116);
+  assert.equal(RENJIE_ITEMS.length, 121);
 
   let out = strip(await c.cmd('lingjie renjie install'));
   assert.match(out, /人界篇 13 大板塊已掛載：246 房/);
@@ -248,8 +248,8 @@ test('v116 曲魂四階進化鏈＋人界五靈寵（血玉蜘蛛・噬金蟲・
   out = strip(await c.cmd('quhun recall'));
   assert.match(out, /收回.*血煞魔屍曲魂/);
 
-  // 人界五靈寵（L860 全收服；靈寵卵可提前孵化六翼霜蚣）
-  assert.equal(HUMAN_PETS.length, 5);
+  // 人界八靈寵（L860 全收服；靈寵卵可提前孵化六翼霜蚣等）
+  assert.equal(HUMAN_PETS.length, 8);
   Lw.setLevel(p, 500);
   F.grantItem(p, 'renjie/liuyi-shuangwugong-luan', 1);
   let hp = RJ.ensurePets(p);
@@ -257,14 +257,17 @@ test('v116 曲魂四階進化鏈＋人界五靈寵（血玉蜘蛛・噬金蟲・
   assert.ok(!F.findItemInInv(p, 'liuyi-shuangwugong-luan'), '卵已消耗');
   Lw.setLevel(p, 860);
   hp = RJ.ensurePets(p);
-  assert.deepEqual(Object.keys(hp).sort(), ['liuyi-shuangwugong', 'shijin', 'tihun', 'xueyu-zhizhu', 'yinyue']);
+  assert.deepEqual(Object.keys(hp).sort(), ['bingpo-hanchan', 'jinbei-yaotang', 'liuyi-shuangwugong', 'shijin', 'tiehuo-yi', 'tihun', 'xueyu-zhizhu', 'yinyue']);
   out = strip(await c.cmd('pet 人界靈寵'));
   assert.match(out, /血玉蜘蛛/);
   assert.match(out, /噬金蟲/);
   assert.match(out, /啼魂獸/);
   assert.match(out, /六翼霜蚣/);
   assert.match(out, /銀月/);
-  assert.match(out, /5 大原著靈寵/);
+  assert.match(out, /鐵火蟻/);
+  assert.match(out, /金背妖螳/);
+  assert.match(out, /冰魄寒蟬/);
+  assert.match(out, /8 大原著靈寵/);
   const normal = RJ.outgoingMultiplier(p, { name: '普通散修' });
   const ghost = RJ.outgoingMultiplier(p, { name: '玄骨上人' });
   assert.ok(normal > 1.3, `五寵基本加成 ${normal}`);

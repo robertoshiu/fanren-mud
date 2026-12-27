@@ -243,6 +243,8 @@ export const LINGJIE_ACTIVE_PETS = Object.freeze([
   { id: 'tihun-full', name: '啼魂獸完全體', aliases: ['啼魂獸完全體', '啼魂兽完全体', '啼魂獸王', '啼魂兽王', 'tihun-full'], minLevel: 1369, desc: '啼魂獸完全體：一啼震懾妖魂，降低敵人命中並破除幻術。', bonus: { fear: 0.2, illusionBreak: 1, damageMult: 1.12 } },
   { id: 'huoxuzi', name: '火須子', aliases: ['火须子', '火鬚子', 'huoxuzi'], minLevel: 1688, desc: '火須子：大乘期（L1688+）與馬良同期出場的火道煉器大師，出戰時以純火支援並強化法寶火力。', bonus: { fireSupport: 0.25, treasureDamage: 0.15, damageMult: 1.15 } },
   { id: 'baolin-high', name: '豹麟獸高階體', aliases: ['豹麟獸高階體', '豹麟兽高阶体', '豹麟獸', '豹麟兽', 'baolin-high'], minLevel: 1369, desc: '豹麟獸高階體：速度奇快，出戰時多一次追擊。', bonus: { extraHit: 0.25, speed: 0.2, damageMult: 1.12 } },
+  { id: 'feitian-ziwenxie', name: '飛天紫紋蠍群', aliases: ['飛天紫紋蠍', '飞天紫纹蝎', '紫紋蠍', 'feitian-ziwenxie'], minLevel: 1111, desc: '飛天紫紋蠍群：奇蟲榜第十二靈蟲，出戰時以紫毒破甲侵蝕強敵。', bonus: { armorShred: 0.2, damageMult: 1.14 } },
+  { id: 'baiyu-pixiu', name: '白玉貔貅・小白', aliases: ['白玉貔貅', '小白', '吞寶真靈', 'baiyu-pixiu'], minLevel: 2100, desc: '白玉貔貅・小白：仙界吞寶真靈，擅識天地靈寶與吞噬仙法攻擊。', bonus: { treasureDamage: 0.18, damageMult: 1.16 } },
 ]);
 
 // 玄天斬靈劍加入第六格之外的候選輪盤清單，但輪盤仍嚴格六格。
@@ -289,6 +291,25 @@ export const LINGJIE_EXTRA_WHEEL = Object.freeze([
   { id: 'yingang-liekong-ren', name: '銀罡裂空刃', aliases: ['yingang-liekong-ren'], item: 'yingang-liekong-ren', desc: '銀罡裂空刃：切開空間結界的太乙仙器。' },
   { id: 'jinyuan-fenguang-jian', name: '金源分光劍', aliases: ['jinyuan-fenguang-jian'], item: 'jinyuan-fenguang-jian', desc: '金源分光劍：金系法則連擊的太乙仙器。' },
   { id: 'wuse-bingyan', name: '五色冰焰', aliases: ['五色冰焰', '五色冰焰法寶', '五色寒焰法寶', 'wuse-bingyan', 'wuse-bingyan-fabao'], item: 'wuse-bingyan-fabao', minLevel: 1369, desc: '五色冰焰：融合靈界蠻荒天地奇寒滋養五子同心魔後煉成之魔焰法寶，極寒鎮封並震懾群魔。' },
+  // v155 補登 6 件既有重寶＋新增 12 件經典法寶
+  { id: 'zhongshui-zhenlun', name: '重水真輪', aliases: ['zhongshui-zhenlun', '重水輪', '黑海重水輪'], item: 'zhongshui-zhenlun', minLevel: 2100, tier: 'immortal', desc: '重水真輪：融合《黑海重水經》玄冰重水、元合五極山與三十六柄青竹蜂雲劍煉成之仙品重寶。' },
+  { id: 'zhenyan-baolun', name: '真言寶輪', aliases: ['zhenyan-baolun', '真言輪'], item: 'zhenyan-baolun', minLevel: 2500, tier: 'immortal', desc: '真言寶輪：真言門鎮門時間主寶，催動時光陰倒轉並縮短絕招冷卻。' },
+  { id: 'pojie-zhu', name: '破界珠', aliases: ['pojie-zhu'], item: 'pojie-zhu', minLevel: 2600, tier: 'immortal', desc: '破界珠：強行洞穿空間禁制並重擊敵手護盾的奇寶。' },
+  { id: 'mozu-xuefan', name: '魔祖血幡', aliases: ['mozu-xuefan'], item: 'mozu-xuefan', minLevel: 3000, tier: 'immortal', desc: '魔祖血幡：魔域秘庫鎮庫魔幡，揮動間血煞橫掃強敵。' },
+  { id: 'tiange-fu', name: '天戈符', aliases: ['tiange-fu', '合體天戈符'], item: 'tiange-fu', minLevel: 1369, desc: '天戈符：合體期保命仙符，化出巨戈金芒護體減傷。' },
+  { id: 'wuse-kongque-yu', name: '五色孔雀羽', aliases: ['wuse-kongque-yu', '孔雀羽'], item: 'wuse-kongque-yu', minLevel: 1111, desc: '五色孔雀羽：五光聖族真血蘊養之羽，刷落五行法術並增強護體。' },
+  { id: 'sanyan-shan', name: '三焰扇', aliases: ['sanyan-shan', '三焰羽扇'], item: 'sanyan-shan', minLevel: 666, desc: '三焰扇：仿製通天靈寶七焰扇之三焰母扇，扇出三色烈焰重擊強敵。' },
+  { id: 'qingning-jing', name: '青凝鏡', aliases: ['qingning-jing', '青凝古鏡'], item: 'qingning-jing', minLevel: 450, desc: '青凝鏡：亂星海防禦古寶，綻放青光護幕減傷。' },
+  { id: 'huanglin-jia', name: '皇鱗甲', aliases: ['huanglin-jia', '皇鱗戰甲'], item: 'huanglin-jia', minLevel: 666, desc: '皇鱗甲：高階蛟龍金鱗祭煉之重寶護甲，硬抗強敵轟擊。' },
+  { id: 'hunyuan-bo', name: '混元缽', aliases: ['hunyuan-bo', '混元金缽'], item: 'hunyuan-bo', minLevel: 450, desc: '混元缽：金色光罩護體之防禦古寶。' },
+  { id: 'guiluo-fan', name: '鬼羅幡', aliases: ['guiluo-fan', '陰羅鬼羅幡'], item: 'guiluo-fan', minLevel: 700, desc: '鬼羅幡：陰羅宗鎮宗魔寶，鬼霧遮天鎮封敵魂。' },
+  { id: 'wulong-duo', name: '烏龍奪', aliases: ['wulong-duo', '烏龍雙奪'], item: 'wulong-duo', minLevel: 100, desc: '烏龍奪：人界奇門頂階法器，烏龍破空直取破綻。' },
+  { id: 'guanghan-yi', name: '廣寒儀', aliases: ['guanghan-yi', '廣寒星儀'], item: 'guanghan-yi', minLevel: 1369, desc: '廣寒儀：廣寒界上古星象重寶，定空鎮封強敵。' },
+  { id: 'wanyao-fan', name: '萬妖幡', aliases: ['wanyao-fan', '天妖仿幡'], item: 'wanyao-fan', minLevel: 1369, desc: '萬妖幡：仿製天妖幡之通天靈寶，群妖虛影橫掃敵陣。' },
+  { id: 'musheng-zhu', name: '木生珠', aliases: ['musheng-zhu', '青木生珠'], item: 'musheng-zhu', minLevel: 1111, desc: '木生珠：萬年乙木精華凝成靈珠，回補氣血與法力。' },
+  { id: 'xingyue-baojing', name: '星月寶鏡', aliases: ['xingyue-baojing', '星月仙鏡'], item: 'xingyue-baojing', minLevel: 2500, tier: 'immortal', desc: '星月寶鏡：星月屏障護體之仙品寶鏡。' },
+  { id: 'tianhu-huaxuedao', name: '天狐化血刀', aliases: ['tianhu-huaxuedao', '化血仙刀'], item: 'tianhu-huaxuedao', minLevel: 3000, tier: 'immortal', desc: '天狐化血刀：天狐族流落灰界之絕世血道仙刀，破盾斬鏈威力絕倫。' },
+  { id: 'taiyi-danlu', name: '太乙丹爐', aliases: ['taiyi-danlu', '太乙仙爐'], item: 'taiyi-danlu', minLevel: 2800, tier: 'immortal', desc: '太乙丹爐：太乙級仙家丹爐，爐火長燃回補氣血與仙靈力。' },
 ]);
 
 // 仙界前向預留欄位（不參與現行計算）。

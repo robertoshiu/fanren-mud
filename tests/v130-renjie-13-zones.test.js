@@ -254,7 +254,7 @@ test('v130 人界 25 派 rank1／rank2 師承完整：每派 rank1≥1、rank2�
     manualDoc[s.id] = { manual: s.items.manual.id, token: s.items.token.id };
   }
   assert.equal(Object.keys(manualDoc).length, 26);
-  assert.equal(RENJIE_ITEMS.length, 116, '人界物品 113 件（含 25 秘笈＋25 信物）');
+  assert.equal(RENJIE_ITEMS.length, 121, '人界物品 121 件（含 26 秘笈＋26 信物＋v155 棍鞭與 3 奇蟲卵）');
   for (const sect of RENJIE_SECTS) {
     assert.ok(w.protos.has(`renjie/${sect.id}-manual`), `${sect.id} 秘笈 proto`);
     assert.ok(w.protos.has(`renjie/${sect.id}-token`), `${sect.id} 信物 proto`);
