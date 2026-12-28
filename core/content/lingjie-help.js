@@ -4,6 +4,7 @@ import { LINGJIE_BLOCKS, LINGJIE_SECTS, LINGJIE_SIM_PLAYER_COUNT, IMMORTAL_SECT_
 import { JINGZHE_FORMS, WASH_SPIRIT_POOL, FANSHENG_NIRVANA, LINGJIE_ACTIVE_PETS, LINGJIE_UNITS, LINGJIE_SEA_PETS, LINGJIE_EXTRA_WHEEL } from './lingjie-forms.js';
 import { LINGJIE_STORIES } from './lingjie-stories.js';
 import { LINGJIE_ORIGINS } from '../daemons/lingjie.js';
+import { TIANYUN_13_TRIBES, V157_STORIES } from './sanjie-v157-tianyun13.js';
 
 const sectLines = LINGJIE_SECTS.map((s, i) => {
   const block = LINGJIE_BLOCKS.find((b) => b.id === s.block);
@@ -63,7 +64,7 @@ ${storyLines}
 ${immortalLines}
   仙界軟換代預留：仙靈力／仙元石、經驗吸收率 ×10、靈根 laws: []（時間／空間／輪迴法則）、法寶 tier:'immortal'（仙器）、3 槽預留仙傀與三尸化身掛點。資料驅動 REALMS／PLANES，開啟仙界只切設定不改 combat.js。
 
-【導引】guide sects 二十二勢力｜guide map 2D 地理與傳送陣｜guide reset 保留帳號重置｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜guide saga 原著經典劇情｜blood／transform／wash／lingjie status／lingjie saga｜body／temper／stance 法體雙修。`,
+【導引】guide sects 二十二勢力｜guide map 2D 地理與傳送陣｜guide reset 保留帳號重置｜guide jingzhe 驚蟄十二變｜guide wash 洗靈池｜guide maliang 馬良戰前清單｜guide saga 原著經典劇情｜guide tianyun 天雲十三族｜blood／transform／wash／lingjie status／lingjie saga｜body／temper／stance 法體雙修。`,
 
   sects: `{HIY}◎ 《凡人修仙傳・靈界篇》靈界 {STAT:lj_sects} 派・全等級模擬玩家 ◎{NOR}
 主要勢力分據靈界各板塊：L1 凡人可選七大門派（天淵外門／太一門／小極宮／大衍神宗／天魔宗／萬妖谷／化靈閣）；結丹起青冥衛、百造、巨猿、血骨門，元嬰起天靈、天鵬、五光、天雷，化神起聖島、靈皇、晶族，煉虛起真靈王盟、神識秘宗，合體起青元宮與涅槃聖祖宮（含寶花／元魘支線）。99 位模擬玩家覆蓋 L15–L2010，與全庫角色零重名。
@@ -146,6 +147,28 @@ ${immortalLines}
 【蟹道人五階覺醒】① 廣寒古傀儡殿擊敗仙傀得沉睡的黃金蟹傀儡 → ② L1250+ 千雷谷核心以 10 天雷晶蓄電 → ③ L1450+ 青竹蜂雲劍溫養 ≥5 且持冥河神乳引脈 → ④ L1688+ 於洗煞池或大乘天劫喚醒（可提前 deploy 出戰）→ ⑤ L1951+ 終局並肩。
 【原著名場新域】越隆聖殿／天鵬試煉台／金悅閣、雷鳴坊市魚氏奇物閣／古佛金剛遺蹟／廣寒界空間祭壇／廣寒古原／古傀儡殿／廣寒宮主殿、冥河岸畔／渡口／神乳潭／古修遺塚、苦靈島礁岸／血霧魔林／斬靈劍谷／玄天劍壇／寒冰密洞、白澤天機亭／天狼古原／慶猿巨嶺／羅睺吞魔淵、六極魔天壇／血光聖海台／聖界始祖決戰台。
 【指令】lingjie saga 查看經典劇情進度；lingjie saga minghe 飲用冥河神乳（神識與內力上限永久 +15%）。`,
+
+  tianyun: `{HIY}◎ 靈界・天雲十三族完整原著總覽（11 原著明載族＋2 附庸補席）◎{NOR}
+天雲十三族以聯盟共生形態雄踞雷鳴大陸，雖單族勢力不及角蚩族，然合十三族之力足與角蚩抗衡。由雲城／伏蛟城坐鎮大乘【翁前輩】與沙族大乘【沙夫人】統籌，萬古族【千機子】、晶族【彩流罌】、石繭族【段天刃】共掌傳送與廣寒令盟務。
+
+【十三族清冊】
+${TIANYUN_13_TRIBES.map((t) => `  ${String(t.no).padStart(2, ' ')}. ${t.name}${t.canonNote ? `（${t.canonNote}）` : ''}｜專長：${t.specialty}｜據點：${t.room.split('/').pop()}`).join('\n')}
+
+【核心原著角色】
+  高層：翁前輩（天雲晶王座）、沙夫人（天雲晶王座）、雲族長老雲舒（天雲晶王座）、千機子／彩流罌（晶族聖殿）、段天刃（天雲試煉場）、陸道友／大頭人（天雲邊境關）。
+  同行與名宿：柳水兒（天淵弟子庭，晶族彩流罌弟子）、石昆（天淵弟子庭，石繭族段天刃弟子）、甲天木／墨綠聖族長老／陰妖族暗使玄幽／黑儒族飛車機師／許老怪（天晶城坊市）、纖纖／越宗／水魅聖女汐瀾／心魅族靈使靈犀（晶族外殿）、墨綠族掌櫃／向之禮（雲城故人）（天雲聖城坊市）、青族聯體衛（雲城傳送陣）、火陽族長老／青筱（火陽族聖壇）、月仙子／胥姓老者（廣寒外殿）。
+  首領強敵：烏羅族餘孽（火陽族聖壇）、角蚩族奸細／合體魔猿（角魔族前哨）、多眼魔／鐵翅魔化身／血影・向之禮（百族大戰前線）、銀目暗獸（重力古原）、戎族追獵統領／王級暗獸（廣寒冰原）。
+
+【四大原著劇情線（共 28 步，皆為實質 ask／kill／duel）】
+${V157_STORIES.map((s) => `  • 《${s.title}》（${s.levels}）：${s.steps.length} 步｜接取：${s.giver.split('/').pop()}｜topic：${s.topic}`).join('\n')}
+
+【八件原著法寶（可祭入六格法寶輪盤）】
+  避空傘（護體 34%）、天罡印（鎮封 ×1.75）、晶鱗盾（護體 28%）、天外魔甲（護體 38%）、太乙青山（鎮封 ×1.95）、萬劍圖（重擊 ×2.05）、金都禁靈陣盤（鎮封 ×1.65）、玄光刃（重擊 ×1.90）。
+
+【三具原著傀儡（佔 5 槽部署）】
+  • 通靈傀儡・娃娃（L1111+）：向天晶城坊市甲天木完成劇情得【通靈白蛇傀儡盒（娃娃）】，或直接 puppet recruit 娃娃 認主；持【水璃珠】出戰增傷升至 +10%。
+  • 萬古千機戰傀（L1369+）：伏蛟城易寶線或合體魔猿／王級暗獸掉落【萬古千機傀儡核心】；增傷 6%、減傷 8%。
+  • 晶族玄晶陣傀（L1369+）：十三族合陣抗角蚩線或角蚩族奸細／鐵翅魔化身掉落【晶族玄晶陣傀核心】；減傷 6%、反彈 12% 攻勢。`,
 };
 
 // 兼容 help／guide 的主題別名（不影響舊人界 xiuxian 主題）。
@@ -158,6 +181,7 @@ export const LINGJIE_TOPIC_ALIASES = {
   '出身': 'lingjie_origins', '開局': 'lingjie_origins', '开局': 'lingjie_origins', '三種出身': 'lingjie_origins',
   '地圖': 'map', '地图': 'map', '地理': 'map', '板塊': 'map', '板块': 'map', '傳送陣': 'map', '传送阵': 'map', 'map': 'map',
   '原著': 'saga', '原著劇情': 'saga', '原著剧情': 'saga', 'saga': 'saga', '劇情': 'saga', '剧情': 'saga', '佛門': 'saga', '佛门': 'saga', '蟹道人': 'saga', '廣寒界': 'saga', '冥河': 'saga', '苦靈島': 'saga',
+  '天雲': 'tianyun', '天云': 'tianyun', '天雲十三族': 'tianyun', '天云十三族': 'tianyun', '十三族': 'tianyun', '伏蛟城': 'tianyun', '魔金山脈': 'tianyun', 'tianyun': 'tianyun',
   '重置': 'reset', '重來': 'reset', '重修': 'reset', '角色重置': 'reset', '重置帳號': 'reset', 'reset': 'reset',
 };
 

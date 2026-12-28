@@ -57,16 +57,20 @@ test('v104 任務面板：純靈界十四板塊頁籤、六章主線，完全跳
 
   let q = ui.quest(p);
   assert.deepEqual(q.worlds, names);
-  assert.equal(q.entries.length, 6);
-  assert.equal(q.entries.every((e) => e.kind === 'main'), true);
+  const mains = q.entries.filter((e) => e.kind === 'main');
+  assert.equal(mains.length, 6);
+  assert.equal(q.entries.every((e) => e.kind === 'main' || e.kind === 'side'), true);
   assert.equal(q.done.length, 0);
   const chapters = ['第零章', '第一章', '第二章', '第三章', '第四章', '第五章'];
   for (let i = 0; i < 6; i++) {
-    assert.ok(q.entries[i].title.startsWith(chapters[i]), `第 ${i} 條主線為 ${chapters[i]}`);
-    assert.ok(q.entries[i].world && names.includes(q.entries[i].world));
+    assert.ok(mains[i].title.startsWith(chapters[i]), `第 ${i} 條主線為 ${chapters[i]}`);
+    assert.ok(mains[i].world && names.includes(mains[i].world));
   }
-  assert.match(q.entries[0].title, /邊陲凡途/);
-  assert.match(q.entries[1].title, /天淵初立/);
+  for (const e of q.entries) {
+    assert.ok(e.world && names.includes(e.world), `條目 ${e.title} 須隸屬靈界十四板塊`);
+  }
+  assert.match(mains[0].title, /邊陲凡途/);
+  assert.match(mains[1].title, /天淵初立/);
   assert.doesNotMatch(JSON.stringify(q), /星團|星墜之子|醒來|格利斯|王都/);
   const cmdQuest = strip(await c.cmd('quest'));
   assert.match(cmdQuest, /第零章/);
@@ -77,9 +81,10 @@ test('v104 任務面板：純靈界十四板塊頁籤、六章主線，完全跳
   const first = 'w-lingjie-mortal-path';
   p.quests.lines[first] = { step: 0, n: 0 };
   q = ui.quest(p);
-  assert.equal(q.entries[0].step, 1);
-  assert.equal(q.entries[0].total, 7);
-  assert.ok(q.entries[0].guide?.location.includes('人族邊陲小鎮'));
+  const activeMains = q.entries.filter((e) => e.kind === 'main');
+  assert.equal(activeMains[0].step, 1);
+  assert.equal(activeMains[0].total, 7);
+  assert.ok(activeMains[0].guide?.location.includes('人族邊陲小鎮'));
   assertClean(JSON.stringify(q), '進行中任務面板');
   assertClean(strip(await c.cmd('quest')), '進行中 quest 日誌');
 
@@ -90,7 +95,7 @@ test('v104 任務面板：純靈界十四板塊頁籤、六章主線，完全跳
   assert.equal(q.entries.some((e) => e.title.includes('邊陲凡途')), false);
   const done = q.done.find((e) => e.title.includes('邊陲凡途'));
   assert.ok(done && done.title.startsWith('第零章'));
-  assert.equal(q.entries.length, 5);
+  assert.equal(q.entries.filter((e) => e.kind === 'main').length, 5);
   assertClean(JSON.stringify(q), '完成後任務面板');
 });
 

@@ -161,7 +161,7 @@ const LINGJIE_SPECS = [
     ['黑鄂', 'm', 1520], ['碧焰魔使', 'f', 1650], ['赤煞', 'm', 1800], ['玄冥子', 'm', 1970], ['涅槃魔童', 'm', 2015],
   ]],
   ['lj-baizao', '百造山／千機閣', 'w-lingjie-tianyuan/baizao-pavilion', 'spells', [
-    ['千機子', 'm', 500], ['玄衡子', 'm', 640], ['公孫杏', 'f', 800], ['魯百巧', 'm', 986],
+    ['百機子', 'm', 500], ['玄衡子', 'm', 640], ['公孫杏', 'f', 800], ['魯百巧', 'm', 986],
     ['墨衡匠師', 'm', 720, { key: 'm5', rankIndex: 2, zone: 'w-lingjie-tianyuan', home: 'w-lingjie-tianyuan/tianyuan-teleport-hall' }],
   ]],
   ['lj-tianyun', '天雲十三族・晶族殿', 'w-lingjie-xuetian/tianyun-crystal-palace', 'spells', [
@@ -183,7 +183,7 @@ const LINGJIE_SPECS = [
     ['雷冥子', 'm', 1420, { key: 'm4', rankIndex: 3, zone: 'w-lingjie-leiming', home: 'w-lingjie-leiming/thousand-thunder-forge' }],
   ]],
   ['lj-linghuang', '靈皇聖殿', 'w-lingjie-lingzu/linghuang-temple', 'spells', [
-    ['木青', 'm', 1020], ['彩流罌', 'f', 1300], ['金靈子', 'm', 2015],
+    ['木青', 'm', 1020], ['彩靈罌', 'f', 1300], ['金靈子', 'm', 2015],
     ['玄木大祭', 'm', 1650, { key: 'm4', rankIndex: 3, zone: 'w-lingjie-lingzu', home: 'w-lingjie-lingzu/xuantian-star-terrace' }],
   ]],
   // ── 3 人（9 派）──

@@ -70,6 +70,15 @@ export const FABAO_EFFECTS = Object.freeze({
   'xingyue-baojing': ward(0.36, 3, 6),
   'tianhu-huaxuedao': strike(2.45, 5),
   'taiyi-danlu': restore(0.22, 0.22, 7),
+  // v157 天雲十三族／廣寒界 8 件原著法寶
+  'bikong-san': ward(0.34, 3, 6),
+  'tiangang-yin': seal(1.75, 5),
+  'jinglin-dun': ward(0.28, 3, 5),
+  'tianwai-mojia': ward(0.38, 3, 6),
+  'taiyi-qingshan': seal(1.95, 5),
+  'wanjian-tu': strike(2.05, 4),
+  'jindu-jinling-pan': seal(1.65, 5),
+  'xuanguang-ren': strike(1.90, 4),
 });
 
 // 本命飛劍溫養到 3 層後的大庚劍陣（本命槽，不佔輪盤）。

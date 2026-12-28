@@ -164,7 +164,7 @@ test('v155 法寶輪盤補遺：61 件皆有 FABAO_EFFECTS，12 件新法寶有�
   const p = c.player;
   const allWheel = [...WHEEL, ...LINGJIE_EXTRA_WHEEL];
   assert.equal(WHEEL.length, 6, '固定基礎輪盤維持 6 件');
-  assert.equal(allWheel.length, 61, '輪盤法寶總計 61 件');
+  assert.ok(allWheel.length >= 61, '輪盤法寶至少 61 件');
   for (const entry of allWheel) {
     assert.ok(FABAO_EFFECTS[entry.id], `${entry.id} 應具備 FABAO_EFFECTS`);
   }

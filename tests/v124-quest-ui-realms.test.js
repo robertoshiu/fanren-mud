@@ -192,10 +192,11 @@ test('v124 靈界玩家回歸：quest 維持靈界主線六章與 11 板塊面�
   assert.doesNotMatch(qlog, /人界主線|仙界主線|人界師門任務尚未接線|仙界師門任務尚未接線/);
   const uiQ = w.d.ui.quest(p);
   assert.deepEqual(uiQ.worlds, LINGJIE_QUEST_WORLDS.map((x) => x.name));
-  assert.equal(uiQ.entries.length, 6);
-  assert.ok(uiQ.entries.every((e) => e.kind === 'main'));
-  assert.match(uiQ.entries[0].title, /^第零章/);
-  assert.match(uiQ.entries[5].title, /^第五章/);
+  const mains = uiQ.entries.filter((e) => e.kind === 'main');
+  assert.equal(mains.length, 6);
+  assert.ok(uiQ.entries.every((e) => e.kind === 'main' || e.kind === 'side'));
+  assert.match(mains[0].title, /^第零章/);
+  assert.match(mains[5].title, /^第五章/);
 });
 
 test('v124 quest API 分流：師門池依 rj-／lj-／xian- 前綴、懸賞池與 availableText 不因三界 zone 誤判', async () => {

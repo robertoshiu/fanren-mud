@@ -1484,6 +1484,10 @@ const fanrenDaemon = {
       moguang: { moves: ['天魔攝魂音', '九幽煞雷'], mult: 1.80, cat: 'spells' },
       shikoingjie: { moves: ['玄天金雷破', '聖魔裂空印'], mult: 1.95, cat: 'spells' },
       shikongjie: { moves: ['玄天金雷破', '聖魔裂空印'], mult: 1.95, cat: 'spells' },
+      // v157 天雲十三族 3 具原著傀儡
+      'wawa-kuilei': { moves: ['白蛇冰絲斬', '水璃冰瀾波', '通靈化影閃'], mult: 1.48, cat: 'spells' },
+      'wangu-qianji': { moves: ['千機連弩陣', '萬古玄罡砲', '機關裂陣衝'], mult: 1.56, cat: 'unarmed' },
+      'xuanjing-zhenkui': { moves: ['萬棱折光破', '玄晶禁靈鎖', '石繭重壁震'], mult: 1.52, cat: 'spells' },
     };
     const out = [];
     for (let i = 0; i < (f.slots || []).length; i++) {
@@ -1927,14 +1931,36 @@ const fanrenDaemon = {
     if (/^(recruit|收服|收為傀儡|收为傀儡|tame)$/i.test(head)) {
       return this.recruitPuppet(p, rest);
     }
-    return '用法：puppet [status]｜puppet recruit 圭靈｜puppet equip <槽|名> <裝備>｜puppet unequip <槽|名> <部位|all>｜puppet repair <槽|名|all>｜puppet deploy <1-5> <傀儡>｜puppet recall <1-5|all>｜puppet mode <攻伐|替劫>。\n';
+    return '用法：puppet [status]｜puppet recruit <圭靈|娃娃>｜puppet equip <槽|名> <裝備>｜puppet unequip <槽|名> <部位|all>｜puppet repair <槽|名|all>｜puppet deploy <1-5> <傀儡>｜puppet recall <1-5|all>｜puppet mode <攻伐|替劫>。\n';
   },
 
   recruitPuppet(p, ref = '') {
     const f = this.ensure(p);
     const raw = String(ref || '').trim();
+    if (/娃娃|通靈傀儡|通灵傀儡|白蛇傀儡|wawa/i.test(raw)) {
+      f.recruitedPuppets ||= {};
+      p.marks ||= {};
+      if (f.recruitedPuppets.wawa || p.marks['puppet-wawa']) {
+        return '【通靈傀儡・娃娃】已在你的傀儡名冊中！可輸入 deploy <1-5> 娃娃 部署出戰（持水璃珠時冰水靈威大增，輸出 ×1.10）。\n';
+      }
+      const L = this.levelOf(p);
+      if (L < 1111) {
+        return `【境界不足】認主煉虛級通靈傀儡【娃娃】須達煉虛期（L1111+），目前 L${L}。\n`;
+      }
+      const room = p.room?.();
+      const inTianjing = room?.id === 'w-lingjie-xuetian/tianjing-city';
+      const hasCore = !!this.findItemInInv(p, 'wawa-core');
+      const doneHuoyang = !!p.quests?.linesDone?.includes?.('w-lingjie-tianyun-huoyang');
+      if (!inTianjing && !hasCore && !doneHuoyang) {
+        return '請前往天晶城坊市（w-lingjie-xuetian/tianjing-city）面見萬古族傀儡大師【甲天木】，或取得【通靈白蛇傀儡盒（娃娃）】，再輸入 puppet recruit 娃娃 認主。\n';
+      }
+      f.recruitedPuppets.wawa = true;
+      p.marks['puppet-wawa'] = true;
+      try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch (err) { swallow('fanren.recruitPuppet', err); }
+      return '{HIY}【認主傀儡・通靈傀儡・娃娃】{NOR}你依天鵬認主五色光陣滴血祭煉白蛇傀儡，成功將萬古族煉虛級通靈傀儡【娃娃】收入名冊！可輸入 {HIW}deploy <1-5> 娃娃{NOR} 部署出戰（持有【水璃珠】時出戰增傷 10%）。\n';
+    }
     if (!/圭靈|圭灵|玄岩龜|玄岩龟|guiling/i.test(raw)) {
-      return `目前可直接收為傀儡的妖獸為「圭靈」（玄岩龜・十級土屬性妖獸，墜魔谷深礦 w-renjie-zhuimo/zhuimo-abyss-mine）。用法：puppet recruit 圭靈。\n`;
+      return `目前可直接收為傀儡的單位：「圭靈」（玄岩龜・十級土屬性妖獸，墜魔谷深礦 w-renjie-zhuimo/zhuimo-abyss-mine）、「娃娃」（萬古族白蛇通靈傀儡，天晶城坊市甲天木 w-lingjie-xuetian/tianjing-city）。用法：puppet recruit <圭靈|娃娃>。\n`;
     }
     f.recruitedPuppets ||= {};
     p.marks ||= {};
@@ -1970,6 +1996,11 @@ const fanrenDaemon = {
     if (ids.includes('mojing') && this.puppetFormation(a) === '重斬') m *= 1.10;
     if (ids.includes('yuanhou')) m *= 1.06;
     if (ids.includes('zixue')) m *= 1.05;
+    if (ids.includes('wawa-kuilei')) {
+      const hasWaterBead = !!this.findItemInInv(a, 'shuilizhu') || !!a.marks?.['shuilizhu-bound'];
+      m *= hasWaterBead ? 1.10 : 1.06;
+    }
+    if (ids.includes('wangu-qianji')) m *= 1.06;
     let totalDmg = 0;
     let totalPct = 0;
     for (const s of f.slots) {
@@ -1990,6 +2021,8 @@ const fanrenDaemon = {
     if (ids.includes('mojing') && this.puppetFormation(t) === '盾牆') m *= 0.88;
     if (ids.includes('zixue')) m *= 0.95;
     if (ids.includes('guiling')) m *= 0.82;
+    if (ids.includes('wangu-qianji')) m *= 0.92;
+    if (ids.includes('xuanjing-zhenkui')) m *= 0.94;
     let totalAc = 0;
     let totalWard = 0;
     for (const s of f.slots) {
@@ -2016,11 +2049,16 @@ const fanrenDaemon = {
     return want;
   },
 
-  // 紫血傀儡內嵌血煞符陣：遭攻擊反彈 20% 煞氣傷害。
+  // 紫血傀儡（20%）與晶族玄晶陣傀（12%）反彈傷害，總反彈上限 30%。
   puppetReflect(t, a, dmg) {
     if (!t?.isPlayer) return 0;
-    if (!this.deployedUnitIds(t).includes('zixue')) return 0;
-    const n = Math.round((Number(dmg) || 0) * 0.2);
+    const ids = this.deployedUnitIds(t);
+    let pct = 0;
+    if (ids.includes('zixue')) pct += 0.20;
+    if (ids.includes('xuanjing-zhenkui')) pct += 0.12;
+    if (!pct) return 0;
+    pct = Math.min(0.30, pct);
+    const n = Math.round((Number(dmg) || 0) * pct);
     return n > 0 ? n : 0;
   },
 
@@ -2079,6 +2117,15 @@ const fanrenDaemon = {
     }
     if (u.id === 'guiling' && !this.ensure(p).recruitedPuppets?.guiling && !p.marks?.['puppet-guiling']) {
       return '【尚未收服】圭靈（玄岩龜・十級妖獸）棲息於墜魔谷深礦（w-renjie-zhuimo/zhuimo-abyss-mine），可前往直接輸入 puppet recruit 圭靈 收為護體重甲傀儡（須元嬰期 L666+）。';
+    }
+    if (u.id === 'wawa-kuilei' && !this.ensure(p).recruitedPuppets?.wawa && !p.marks?.['puppet-wawa'] && !this.findItemInInv(p, 'wawa-core')) {
+      return '【尚未取得】通靈傀儡・娃娃須向天晶城坊市萬古族大師【甲天木】完成劇情取得【通靈白蛇傀儡盒（娃娃）】，或直接前往輸入 puppet recruit 娃娃（須煉虛期 L1111+）。';
+    }
+    if (u.id === 'wangu-qianji' && !this.ensure(p).recruitedPuppets?.wangu && !p.marks?.['puppet-wangu'] && !this.findItemInInv(p, 'wangu-puppet-core')) {
+      return '【尚未取得】萬古千機戰傀須完成伏蛟城易寶線，或擊殺合體魔猿／王級暗獸取得【萬古千機傀儡核心】。';
+    }
+    if (u.id === 'xuanjing-zhenkui' && !this.ensure(p).recruitedPuppets?.xuanjing && !p.marks?.['puppet-xuanjing'] && !this.findItemInInv(p, 'xuanjing-puppet-core')) {
+      return '【尚未取得】晶族玄晶陣傀須完成十三族合陣抗角蚩線，或擊殺角蚩族奸細／鐵翅魔化身取得【晶族玄晶陣傀核心】。';
     }
     return null;
   },
