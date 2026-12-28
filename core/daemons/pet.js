@@ -263,8 +263,14 @@ export default {
     if (g.error) return g.error;
     if (p.petActive === g.pet.id) return `【${g.pet.name}】已為主戰靈寵。`;
     p.petActive = g.pet.id;
+    let note = '';
+    if (p.renjiePetActive) {
+      p.renjiePetActive = null;
+      note = '（原人界出戰靈寵已轉為常駐被動，不再雙重出擊；可 cave guard pet 派駐洞府護法。）';
+      try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+    }
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('pet.setActive', err); /* 選配 */ }
-    return `主戰靈寵已設為【${g.pet.name}】（${g.pet.stage === 'xianjie' ? g.species.evolvedName : g.species.name}）；與 deploy 傀儡／跟班可同時出戰。\n`;
+    return `主戰靈寵已設為【${g.pet.name}】（${g.pet.stage === 'xianjie' ? g.species.evolvedName : g.species.name}）；與 deploy 傀儡／跟班可同時出戰。${note}\n`;
   },
 
   rest(p) {
@@ -358,7 +364,13 @@ export default {
       pet.level = Math.max(1, (Number(pet.level) || 1) + 2);
       pet.skills = [...new Set([...(pet.skills || []), ...s.skills])];
     }
-    if (!p.petActive) p.petActive = pet.id;
+    if (!p.petActive) {
+      p.petActive = pet.id;
+      if (p.renjiePetActive) {
+        p.renjiePetActive = null;
+        try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+      }
+    }
     return pet;
   },
 
@@ -425,7 +437,13 @@ export default {
     pet.skills = [...s.skills];
     pet.level = Math.max(1, Number(this.world?.d?.leveling?.levelOf?.(p) || p.level || 1));
     p.petActive = pet.id;
-    return { ok: true, pet, text: `{HIM}【六極化身凝聚成功】{NOR}六魔一體歸於輔助靈寵欄，已自動啟用（消耗${embryo.name}×1，保留${token.name}）。\n` };
+    let note = '';
+    if (p.renjiePetActive) {
+      p.renjiePetActive = null;
+      note = '原人界出戰靈寵已轉為常駐被動，可 cave guard pet 派駐洞府護法。';
+      try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+    }
+    return { ok: true, pet, text: `{HIM}【六極化身凝聚成功】{NOR}六魔一體歸於輔助靈寵欄，已自動啟用（消耗${embryo.name}×1，保留${token.name}）。${note}\n` };
   },
 
   _activeLiuji(p) {

@@ -79,7 +79,7 @@ test('v114 仙界十六大板塊 373 房：延遲掛載不影響靈界 205 房�
       const k = `${room.x},${room.y},${room.z}`;
       assert.equal(keys.has(k), false, `${room.id} 座標不重疊`);
       keys.add(k);
-      assert.ok(Object.keys(room.exits).length >= 1, `${room.id} 有出口`);
+      assert.ok(Object.keys(room.exits).length + (room.portals || []).length >= 1, `${room.id} 有出口`);
       assert.ok(room.desc.length > 20, `${room.id} 有描述`);
       for (const [dir, to] of Object.entries(room.exits)) {
         const target = w.room(to);
@@ -89,9 +89,14 @@ test('v114 仙界十六大板塊 373 房：延遲掛載不影響靈界 205 房�
         assert.equal(back, true, `${room.id} ↔ ${to} 互逆`);
       }
     }
-    // 板塊內普通 exits 全通
+    // 板塊內普通 exits＋區內傳送陣全通
     const q = [z.rooms[0].id]; const seen = new Set(q);
-    while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) if (w.room(to).zone === r.zone && !seen.has(to)) { seen.add(to); q.push(to); }
+    while (q.length) {
+      const cur = w.room(q.shift());
+      for (const to of [...Object.values(cur.exits), ...(cur.portals || []).map((po) => po.to)]) {
+        if (w.room(to)?.zone === r.zone && !seen.has(to)) { seen.add(to); q.push(to); }
+      }
+    }
     assert.equal(seen.size, z.rooms.length, `${r.name} 板塊內全通`);
   }
   // 跨域傳送陣全通

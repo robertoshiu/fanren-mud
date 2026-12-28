@@ -54,7 +54,7 @@ test('v122/v130 人界 13 板塊 2D 羅盤：原著名稱／中心座標／287 �
     for (const r of z.rooms) {
       assert.ok(Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.z), `${r.id} 顯式座標`);
       // 每個板塊內部具十字路口：至少 1 間房同時擁有水平與垂直出口（2D 網格而非走廊）
-      assert.ok(Object.keys(r.exits).length >= 1, `${r.id} 有出口`);
+      assert.ok(Object.keys(r.exits).length + (r.portals || []).length >= 1, `${r.id} 有出口`);
     }
     const crossing = z.rooms.filter((r) => (r.exits.east || r.exits.west) && (r.exits.north || r.exits.south));
     assert.ok(crossing.length >= 1, `${meta.name} 具十字／環狀街區路口`);

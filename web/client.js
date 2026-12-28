@@ -2030,23 +2030,29 @@
       d.pet?.active ? h('div', { class: 'puppet-card' }, [
         h('p', { class: 'note' }, `【輔助化身】${d.pet.active.name}${d.pet.active.isLiuji ? '（六魔全效啟用中）' : ''}｜已收錄靈寵 ${d.pet.count || 0} 隻`),
       ]) : null,
-      d.pet?.renjie ? fold('rj-pets', `人界靈寵（${arr(d.pet.renjie.pets).filter((x) => x.owned).length}/${arr(d.pet.renjie.pets).length}｜${d.pet.renjie.activeName ? `出戰：${d.pet.renjie.activeName}` : '未啟用'}）`, [
+      d.pet?.renjie ? fold('rj-pets', `人界靈寵（${arr(d.pet.renjie.pets).filter((x) => x.owned).length}/${arr(d.pet.renjie.pets).length}｜${d.pet.renjie.ascended ? '常駐被動／洞府護法' : d.pet.renjie.activeName ? `出戰：${d.pet.renjie.activeName}` : '未啟用'}）`, [
         h('div', { class: 'card-row' }, [
-          h('p', { class: 'note' }, '達門檻或持靈寵卵自動收服（亦可點擊收服）；啟用後可於戰鬥中觸發專屬主動神通與增傷。'),
+          h('p', { class: 'note' }, d.pet.renjie.ascended
+            ? '已飛昇（或靈仙靈寵出戰中）：圖鑑被動常駐、不再雙重出擊，可派駐為洞府護法（八成戰力＋靈脈防務增幅）。'
+            : '達門檻或持靈寵卵自動收服（亦可點擊收服）；啟用後可於戰鬥中觸發專屬主動神通與增傷。'),
           h('div', { class: 'btn-group' }, [
-            d.pet.renjie.activeKey ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pet renjie rest') }, '休整') : null,
+            !d.pet.renjie.ascended && d.pet.renjie.activeKey ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pet renjie rest') }, '休整') : null,
             h('button', { type: 'button', class: 'mini-btn', onclick: () => send('guide pet') }, '靈寵導引'),
           ].filter(Boolean)),
         ]),
         h('ul', { class: 'list' }, arr(d.pet.renjie.pets).map((rp) => h('li', { class: 'puppet-card compact' }, [
           h('div', { class: 'card-row' }, [
-            h('span', null, `${rp.active ? '★' : rp.owned ? '✔' : '○'} ${rp.name}（${rp.active ? '出戰中' : rp.owned ? '已收服' : `未收服・L${rp.minLevel}+`}）`),
+            h('span', null, `${rp.guardCave ? '⛨' : rp.active ? '★' : rp.owned ? '✔' : '○'} ${rp.name}（${rp.guardCave ? `護法：${rp.guardCave}` : rp.active ? '出戰中' : rp.owned ? (d.pet.renjie.ascended ? '常駐被動' : '已收服') : `未收服・L${rp.minLevel}+`}）`),
             h('div', { class: 'btn-group' }, [
-              rp.active
-                ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pet renjie rest') }, '休整')
-                : rp.owned
-                  ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`pet active ${rp.name}`) }, '出戰')
-                  : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`pet tame ${rp.name}`) }, '收服'),
+              rp.guardCave
+                ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`cave unguard ${rp.name}`) }, '撤回')
+                : rp.active
+                  ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pet renjie rest') }, '休整')
+                  : rp.owned
+                    ? (d.pet.renjie.ascended
+                      ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`cave guard pet ${rp.name}`) }, '派駐洞府')
+                      : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`pet active ${rp.name}`) }, '出戰'))
+                    : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`pet tame ${rp.name}`) }, '收服'),
             ]),
           ]),
           h('p', { class: 'note' }, `被動：${rp.bonus}｜神通【${rp.skillName}】：${rp.skillDesc}${rp.owned ? '' : `（出處：${rp.where}）`}`),

@@ -137,7 +137,7 @@ test('v126/v130 人界 13 板塊名實抽樣：實際配額（26-26-18-22-16-14-
       const k = `${r.x},${r.y},${r.z}`;
       assert.equal(keys.has(k), false, `${meta.name} 座標不重複 ${k}`);
       keys.add(k);
-      assert.ok(Object.keys(r.exits || {}).length >= 1, `${r.id} 有出口`);
+      assert.ok(Object.keys(r.exits || {}).length + (r.portals || []).length >= 1, `${r.id} 有出口`);
       for (const to of Object.values(r.exits || {})) { const t = w.room(to); assert.ok(t && (t.zone === meta.zone || String(t.zone).startsWith('w-renjie-')), `${r.id} 出口不出人界板塊`); }
     }
     const crossing = z.rooms.filter((r) => (r.exits.east || r.exits.west) && (r.exits.north || r.exits.south));

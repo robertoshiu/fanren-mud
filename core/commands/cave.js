@@ -31,24 +31,25 @@ function statusText(me, w, selector = null) {
   const info = CAVE_TIERS[c.tier] || CAVE_TIERS[1];
   const anchor = w.room(c.anchorRoomId);
   const zName = c.zoneName || w.zones?.get?.(anchor?.zone)?.name || '未知區域';
-  const guards = c.guards.map((g) => `  ・[${g.roomKey}] 【${g.title}】${g.name}（L${g.level}${g.kind === 'partner' ? '／八成' : '／九成'}）`).join('\n') || '  （無）';
+  const guards = c.guards.map((g) => `  ・[${g.roomKey}] 【${g.title}】${g.name}（L${g.level}${(g.kind === 'partner' || g.kind === 'pet') ? '／八成' : '／九成'}）`).join('\n') || '  （無）';
+  const auraPct = Math.round((info.auraBonus + Math.min(0.06, D.petGuardCount(c) * 0.02)) * 100);
   return `{HIC}◎ 個人三界洞府總覽（人界 ${byRealm['人界']}/${MAX_CAVES_PER_REALM}｜靈界 ${byRealm['靈界']}/${MAX_CAVES_PER_REALM}｜仙界 ${byRealm['仙界']}/${MAX_CAVES_PER_REALM}）◎{NOR}\n`
     + `${listLines}\n`
     + `{HIY}── 當前選中：${c.name}（${info.name}・${info.roomCount} 房）──{NOR}\n`
     + `所在區域：${c.realm}・${zName}｜選址：${anchor?.name || c.anchorRoomId}（入口：${DIR_NAMES[c.attachDir] || c.attachDir}）｜房間：${D.roomDefs(c.tier).map((d) => `${d.name}(${d.key})`).join('、')}\n`
     + `隱匿門檻 L${def.detectLevel}（低於此等之外人看不見入口）｜護洞禁制第 ${c.wardLevel} 重（${def.wardPower}）｜護府大陣第 ${c.arrayLevel} 重（${def.arrayPower}）\n`
-    + `靈脈：洞內打坐 +${Math.round(info.auraBonus * 100)}%｜洞內渡劫減傷 ${Math.round(info.tribulationReduce * 100)}%、破境成功率 +${Math.round(info.tribulationReduce * 50)}%\n`
+    + `靈脈：洞內打坐 +${auraPct}%｜洞內渡劫減傷 ${Math.round(info.tribulationReduce * 100)}%、破境成功率 +${Math.round(info.tribulationReduce * 50)}%\n`
     + `洞府倉庫：${c.storehouse.items.length} 件戰利品、${c.storehouse.gold} 靈石（cave claim 領取）｜已斬侵入者 ${c.stats.intrudersSlain || 0}\n`
     + `賓客名單：${c.whitelist.length ? c.whitelist.join('、') : '無'}\n`
     + `駐守護衛：\n${guards}\n`
-    + '指令：cave open [名]｜cave select <編號|名>｜cave rename <編號|舊名> <新名>｜cave return [房|編號]｜cave leave｜cave upgrade [編號]｜cave fortify ward|array [編號]｜cave guard partner|puppet|avatar <名> [房]｜cave unguard <名>｜cave vault [編號]｜cave claim [編號]｜cave invite|ban <人>｜cave relocate [編號]｜cave raid [編號]｜cave npcs｜cave ruins\n';
+    + '指令：cave open [名]｜cave select <編號|名>｜cave rename <編號|舊名> <新名>｜cave return [房|編號]｜cave leave｜cave upgrade [編號]｜cave fortify ward|array [編號]｜cave guard partner|puppet|avatar|pet <名> [房]｜cave unguard <名>｜cave vault [編號]｜cave claim [編號]｜cave invite|ban <人>｜cave relocate [編號]｜cave raid [編號]｜cave npcs｜cave ruins\n';
 }
 
 export default [
   {
     name: 'cave', aliases: ['dongfu', '洞府'], free: true,
-    usage: 'cave [open [名]|list|select <編號|名>|rename [編號|舊名] <新名>|return [房|編號]|leave|upgrade [編號]|fortify ward|array [編號]|guard partner|puppet|avatar <名> [房]|unguard <名>|vault [編號]|claim [編號]|invite <人>|ban <人>|relocate [編號]|raid [編號]|npcs [人界|靈界|仙界|原著|非原著]|ruins [人界|靈界|仙界]|loot]',
-    help: '三界多洞府：築基 L230 起於野外 cave open 開闢（人界／靈界／仙界各可開闢 3 座，共 9 座；隨機掛接上／下方向；人界 4 房、靈界 7 房、仙界 10 房）。支援 cave list 查看列表與所在區域、cave select 切換、cave rename 改名；護衛依玩家等級動態同步（傀儡九成／道侶八成）。入口對等級不足的外人隱匿，闖入須破護洞禁制與護府大陣，伏誅者戰利品自動入洞府倉庫（cave claim）。cave npcs 查看三界 49 座原著人物、奇人與妖獸洞府（可依位面／原著篩選），cave ruins 打探 9 座野外輪換無主古修遺跡。',
+    usage: 'cave [open [名]|list|select <編號|名>|rename [編號|舊名] <新名>|return [房|編號]|leave|upgrade [編號]|fortify ward|array [編號]|guard partner|puppet|avatar|pet <名> [房]|unguard <名>|vault [編號]|claim [編號]|invite <人>|ban <人>|relocate [編號]|raid [編號]|npcs [人界|靈界|仙界|原著|非原著]|ruins [人界|靈界|仙界]|loot]',
+    help: '三界多洞府：築基 L230 起於野外 cave open 開闢（人界／靈界／仙界各可開闢 3 座，共 9 座；隨機掛接上／下方向；人界 4 房、靈界 7 房、仙界 10 房）。支援 cave list 查看列表與所在區域、cave select 切換、cave rename 改名；護衛依玩家等級動態同步（傀儡九成／道侶與人界靈寵八成；人界靈寵護法另增靈脈與禁陣防務）。入口對等級不足的外人隱匿，闖入須破護洞禁制與護府大陣，伏誅者戰利品自動入洞府倉庫（cave claim）。cave npcs 查看三界 49 座原著人物、奇人與妖獸洞府（可依位面／原著篩選），cave ruins 打探 9 座野外輪換無主古修遺跡。',
     fn(me, arg, w) {
       const D = w.d.cave;
       if (!D) return me.tell('洞府系統尚未啟用。\n');

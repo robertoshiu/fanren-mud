@@ -2329,11 +2329,17 @@ const lingjieDaemon = {
     const from = String(p.room()?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1];
     w.d.move.teleport(p, dest);
     if (from && rank[target] > rank[from]) w.d.view?.ceremony(p, { kind: 'ascend', plane: target, result: 'success', from: null, to: { lingjie: '靈界', xianjie: '仙界' }[target], level: L });
+    let petNote = '';
+    if ((target === 'lingjie' || target === 'xianjie') && p.renjiePetActive) {
+      p.renjiePetActive = null;
+      petNote = '｜人界出戰靈寵已轉為「常駐被動／洞府護法」（不再雙重出擊，可 cave guard pet <靈寵> 派駐守洞）';
+      try { w.d?.ui?.push?.(p, 'puppet'); } catch {}
+    }
     const ps = planeSuppressionFor(p, target);
     const sup = ps.tag
       ? `｜{HIY}${ps.tag}{NOR}真實等級 L${ps.realLevel} 暫壓為實戰有效 L${ps.effectiveLevel}`
       : `｜真實等級 L${ps.realLevel}（在此位面無額外壓制）`;
-    return `已循${via}跨界抵達【${dest.name}】（${({ renjie: '人界', lingjie: '靈界', xianjie: '仙界' })[target]}）${sup}。`;
+    return `已循${via}跨界抵達【${dest.name}】（${({ renjie: '人界', lingjie: '靈界', xianjie: '仙界' })[target]}）${sup}${petNote}。`;
   },
   renjieText(p) {
     const w = this.world;

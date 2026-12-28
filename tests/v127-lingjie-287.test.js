@@ -217,15 +217,26 @@ test('v127 座標與出口：既有 266 房位置不變、21 新房落在對照�
         assert.equal(t.zone, zone, `${room.id} 普通出口留在板塊`);
         if (!seen.has(to)) { seen.add(to); q.push(to); }
       }
+      for (const po of room.portals || []) {
+        const t = w.room(po.to);
+        if (!t || t.zone !== zone) continue;
+        assert.ok((t.portals || []).some((back) => back.to === room.id), `${room.id} ↔ ${t.id} 區內傳送陣互逆`);
+        if (!seen.has(po.to)) { seen.add(po.to); q.push(po.to); }
+      }
     }
     assert.equal(seen.size, z.rooms.length, `${zone} 板塊內全通`);
     assert.ok(Object.keys(LINGJIE_GEOGRAPHY[zone].coords).every((k) => z.rooms.some((r) => r.id.split("/")[1] === k)));
   }
-  // 跨板塊只 portal；全靈界自 border-town 可達 287 房。
+  // 跨板塊只 portal（含 v156 區內秘徑／陣台）；全靈界自 border-town 可達全數房間。
   for (const room of [...w.rooms.values()].filter((r) => r.zone.startsWith('w-lingjie-'))) {
     for (const po2 of room.portals || []) {
       const t = w.room(po2.to);
-      assert.ok(t && t.zone !== room.zone, `${room.id} portal 只能跨板塊`);
+      assert.ok(t, `${room.id} portal target 存在`);
+      if (po2.intraZone) {
+        assert.equal(t.zone, room.zone, `${room.id} intraZone portal 須同板塊`);
+      } else {
+        assert.ok(t.zone !== room.zone, `${room.id} portal 只能跨板塊`);
+      }
       assert.ok(t.portals.some((back) => back.to === room.id), `${room.id} ↔ ${t.id} 傳送陣互逆`);
     }
   }

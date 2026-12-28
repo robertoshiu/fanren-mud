@@ -145,9 +145,11 @@ test('v127/v130 10 間上次擴容新房：zone／座標／房名對照表一致
     const q = [z.rooms[0].id];
     while (q.length) {
       const cur = w.room(q.shift());
-      for (const to of Object.values(cur.exits || {})) if (w.room(to)?.zone === zone && !seen.has(to)) { seen.add(to); q.push(to); }
+      for (const to of [...Object.values(cur.exits || {}), ...(cur.portals || []).map((po) => po.to)]) {
+        if (w.room(to)?.zone === zone && !seen.has(to)) { seen.add(to); q.push(to); }
+      }
     }
-    assert.equal(seen.size, z.rooms.length, `${name} 板塊內 exits 全連通`);
+    assert.equal(seen.size, z.rooms.length, `${name} 板塊內連通`);
   }
   const start = 'w-renjie-jingzhou/qixuan-outer-court';
   const seen = new Set([start]);

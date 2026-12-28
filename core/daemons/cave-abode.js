@@ -30,6 +30,7 @@ import { DIR_NAMES } from '../text.js';
 import { makeRng } from '../rng.js';
 import { swallow } from '../optional.js';
 import { resolveUnitEntry } from './fanren.js';
+import { HUMAN_PETS, resolveHumanPet } from './renjie.js';
 
 export const CAVE_ZONE_ID = 'w-cave-abode';
 export const CANON_CAVE_ZONE_ID = 'w-canon-caves';
@@ -382,12 +383,16 @@ export default {
     return { list: [], activeId: null, seq: 0 };
   },
 
-  // 洞府護衛等級：傀儡／預設靈傀九成、道侶八成
+  // 洞府護衛等級：傀儡／預設靈傀九成、道侶與人界靈寵護法八成
   guardLevelFor(p, kind) {
     const lv = levelOf(this.world, p);
-    return kind === 'partner'
+    return (kind === 'partner' || kind === 'pet')
       ? Math.max(1, Math.floor(lv * 0.8))
       : Math.max(1, Math.floor(lv * 0.9));
+  },
+
+  petGuardCount(c) {
+    return (c?.guards || []).filter((g) => g.kind === 'pet').length;
   },
 
   ensureData(p) {
@@ -544,10 +549,11 @@ export default {
     if (!c) return { detectLevel: CAVE_OPEN_LEVEL, wardPower: 0, arrayPower: 0 };
     const info = this.tierInfo(c);
     const ownerLv = levelOf(this.world, p);
-    // 每多一重禁制，隱匿門檻固定再提高 15 級（不會被階級下限吃掉）。
+    const petCnt = this.petGuardCount(c);
+    // 每多一重禁制，隱匿門檻固定再提高 15 級（不會被階級下限吃掉）；每駐守 1 隻人界靈寵護法另增禁制 +20／大陣 +25。
     const detectLevel = Math.max(info.minLevel, Math.round(ownerLv * 0.75 + info.baseDetectDelta)) + (c.wardLevel - 1) * 15;
-    const wardPower = Math.round(ownerLv * 0.85 + c.wardLevel * 35 + c.tier * 40);
-    const arrayPower = Math.round(ownerLv * 0.95 + c.arrayLevel * 45 + c.tier * 60);
+    const wardPower = Math.round(ownerLv * 0.85 + c.wardLevel * 35 + c.tier * 40) + petCnt * 20;
+    const arrayPower = Math.round(ownerLv * 0.95 + c.arrayLevel * 45 + c.tier * 60) + petCnt * 25;
     c.detectLevel = detectLevel;
     return { detectLevel, wardPower, arrayPower };
   },
@@ -928,7 +934,7 @@ export default {
   },
 
   // ---------- 護衛 ----------
-  // 跨所有洞府查派駐紀錄：護衛與隨行互斥，同一單位也只能守一座洞府。kind：partner｜puppet｜avatar。
+  // 跨所有洞府查派駐紀錄：護衛與隨行互斥，同一單位也只能守一座洞府。kind：partner｜puppet｜avatar｜pet。
   findGuardAssignment(p, kind, idOrName) {
     const key = String(idOrName || '').trim();
     if (!key) return null;
@@ -941,7 +947,7 @@ export default {
     return null;
   },
 
-  // 目前可調派去守洞的傀儡與化身（已解鎖、未派駐）。隨行中的也列出並帶槽號：派駐時自動收回。
+  // 目前可調派去守洞的傀儡、化身與人界靈寵（已解鎖、未派駐）。隨行中的也列出並帶槽號：派駐時自動收回。
   guardChoices(p) {
     const F = this.world.d.fanren;
     const f = F?.ensure?.(p) || p.fanren || {};
@@ -949,9 +955,15 @@ export default {
     const slotOf = (match) => { const i = (f.slots || []).findIndex((x) => x && match(x)); return i < 0 ? {} : { slot: i + 1 }; };
     const units = (F?.unitChoices?.(p) || []).filter((u) => u.id !== 'quhun' && !F.unitLockReason(p, u) && !this.findGuardAssignment(p, 'puppet', u.id));
     const avatars = Object.values(f.avatars || {}).filter((av) => av && av.protoId !== 'quhun' && !this.findGuardAssignment(p, 'avatar', av.protoId));
+    // 只讀讀取 p.renjiePets，避免快照副作用（A-02）。
+    const ownedHuman = p?.renjiePets && typeof p.renjiePets === 'object' && !Array.isArray(p.renjiePets) ? p.renjiePets : {};
+    const pets = HUMAN_PETS
+      .filter((s) => ownedHuman[s.key] && !this.findGuardAssignment(p, 'pet', s.key))
+      .map((s) => ({ id: s.key, name: s.name, skillName: s.skillName, active: p.renjiePetActive === s.key }));
     return {
       units: units.map((u) => ({ id: u.id, name: u.name, ...slotOf((s) => s.kind !== 'avatar' && (s.unit || s.id) === u.id) })),
       avatars: avatars.map((av) => ({ id: av.protoId, name: av.name, ...slotOf((s) => s.kind === 'avatar' && s.protoId === av.protoId) })),
+      pets,
     };
   },
 
@@ -962,7 +974,7 @@ export default {
     const room = w.caveRooms.get(this.roomId(p.id, roomKey, c.id));
     if (!room) return { ok: false, msg: `洞府內沒有代號「${roomKey}」的房間（可用：${this.roomDefs(c.tier).map((d) => d.key).join('、')}）。` };
     const q = String(query || '').trim();
-    if (!q) return { ok: false, msg: '請指定要派駐的後備道侶、傀儡或化身。' };
+    if (!q) return { ok: false, msg: '請指定要派駐的後備道侶、傀儡、化身或人界靈寵。' };
     const taken = (name, post) => ({ ok: false, msg: `【${name}】已在洞府「${post.cave.name}」擔任護衛，不可重複派駐。` });
 
     if (kind === 'partner' || kind === '道侶') {
@@ -987,8 +999,30 @@ export default {
       return { ok: true, msg: `{HIM}已將後備道侶【${rec.name}】（L${guardLv}／八成）派駐至「${room.name}」擔任護衛，外敵踏入即主動迎戰。（cave unguard ${rec.name} 可撤回後備欄）{NOR}` };
     }
 
+    if (['pet', '靈寵', '灵宠', 'renjie_pet'].includes(kind)) {
+      w.d.renjie?.ensurePets?.(p, { silent: true });
+      const owned = p.renjiePets || {};
+      const s = resolveHumanPet(q) || HUMAN_PETS.find((x) => owned[x.key] && q.length >= 2 && x.name.includes(q)) || null;
+      if (!s) return { ok: false, msg: `找不到人界靈寵「${q}」；可選：${HUMAN_PETS.map((x) => x.name).join('、')}。` };
+      if (!owned[s.key]) return { ok: false, msg: `尚未收服人界靈寵【${s.name}】（${s.where}，可先 pet tame ${s.name} 收服）。` };
+      const post = this.findGuardAssignment(p, 'pet', s.key);
+      if (post) return taken(s.name, post);
+      let recalled = '';
+      if (p.renjiePetActive === s.key) {
+        p.renjiePetActive = null;
+        recalled = '已自出戰位轉為洞府護法。';
+      }
+      const guardLv = this.guardLevelFor(p, 'pet');
+      c.guards.push({ kind: 'pet', id: s.key, unit: s.key, name: s.name, title: '護府靈寵', roomKey, level: guardLv });
+      this.buildPlayerCaveRooms(p, c);
+      w.d.ui?.push?.(p, 'puppet');
+      w.d.ui?.push?.(p, 'cave');
+      w.d.login?.sendRoom?.(p);
+      return { ok: true, msg: `{HIC}${recalled}已將人界靈寵【${s.name}】（L${guardLv}／八成）派駐至「${room.name}」擔任洞府護法（靈脈打坐 +2%、禁制 +20、大陣 +25，圖鑑被動仍常駐生效）。（cave unguard ${s.name} 可撤回）{NOR}` };
+    }
+
     if (!['puppet', '傀儡', 'avatar', '化身'].includes(kind)) {
-      return { ok: false, msg: '用法：cave guard partner <後備道侶> [房間代號]｜cave guard puppet <傀儡名> [房間代號]｜cave guard avatar <化身名> [房間代號]' };
+      return { ok: false, msg: '用法：cave guard partner <後備道侶> [房間代號]｜cave guard puppet <傀儡名> [房間代號]｜cave guard avatar <化身名> [房間代號]｜cave guard pet <人界靈寵> [房間代號]' };
     }
     const F = w.d.fanren;
     const blocked = F?.systemGuard?.(p);
@@ -1063,10 +1097,11 @@ export default {
     if (!c) return { ok: false, msg: `洞府護衛中找不到可撤回的「${q}」。` };
     const [g] = c.guards.splice(idx, 1);
     this.releaseGuard(p, g);
-    this.syncPlayerGuards(p, c);
+    if (g.kind === 'pet') this.buildPlayerCaveRooms(p, c);
+    else this.syncPlayerGuards(p, c);
     w.d.ui?.push?.(p, 'puppet');
     w.d.ui?.push?.(p, 'cave');
-    const dest = g.kind === 'partner' ? '後備道侶欄' : g.kind === 'avatar' ? '化身名冊' : '傀儡庫';
+    const dest = g.kind === 'partner' ? '後備道侶欄' : g.kind === 'avatar' ? '化身名冊' : g.kind === 'pet' ? '人界靈寵名冊' : '傀儡庫';
     return { ok: true, msg: `已將【${g.name}】自「${c.name}」撤回${dest}。` };
   },
 
@@ -1084,6 +1119,7 @@ export default {
         if (!seen.has(key) && !active) {
           seen.add(key);
           if (g.kind === 'partner' && p.partner?.released) delete p.partner.released[g.id];
+          if (g.kind === 'pet' && p.renjiePetActive === id) p.renjiePetActive = null;
           return true;
         }
         if (g.kind === 'puppet' && g.slot) this.world.d.fanren?._returnSlotEquip?.(p, g.slot);
@@ -1158,12 +1194,15 @@ export default {
         if ([...w.livings].some((l) => l.caveGuardOwner === p.id && (!l.caveId || l.caveId === c.id) && l.caveGuardId === g.id && l.env)) continue;
         if ((Number(g.respawnAt) || 0) > now) continue;
         const lv = g.level;
+        const petDef = g.kind === 'pet' ? HUMAN_PETS.find((x) => x.key === (g.unit || g.id)) : null;
         const npc = new Npc(w, {
           id: null, name: g.name, ids: [g.name, 'guard', '護衛', `cave-guard-${g.id}`],
-          title: g.title || (g.kind === 'partner' ? '護府道侶' : g.kind === 'puppet' ? '護府傀儡' : g.kind === 'avatar' ? '護府化身' : '洞府守衛'),
+          title: g.title || (g.kind === 'partner' ? '護府道侶' : g.kind === 'puppet' ? '護府傀儡' : g.kind === 'avatar' ? '護府化身' : g.kind === 'pet' ? '護府靈寵' : '洞府守衛'),
           level: lv, hp: Math.max(2000, lv * 45), gender: g.kind === 'partner' ? 'female' : 'none',
-          flags: ['nosave', 'cave_guard'],
-          desc: `駐守於${p.name}洞府「${room.name}」的${g.kind === 'partner' ? '道侶護衛' : g.kind === 'avatar' ? '身外化身' : '護府傀儡'}，見侵入者即毫不留情地主動攻殺。`,
+          flags: g.kind === 'pet' ? ['nosave', 'cave_guard', 'animal'] : ['nosave', 'cave_guard'],
+          desc: g.kind === 'pet'
+            ? `駐守於${p.name}洞府「${room.name}」的護府靈寵${petDef?.skillName ? `（擅長【${petDef.skillName}】）` : ''}，見侵入者即毫不留情地主動攻殺。`
+            : `駐守於${p.name}洞府「${room.name}」的${g.kind === 'partner' ? '道侶護衛' : g.kind === 'avatar' ? '身外化身' : '護府傀儡'}，見侵入者即毫不留情地主動攻殺。`,
         });
         npc.caveGuardOwner = p.id;
         npc.caveId = c.id;
@@ -1472,7 +1511,7 @@ export default {
 
   auraBonus(p) {
     const c = this.currentCave(p);
-    return c ? this.tierInfo(c).auraBonus : 0;
+    return c ? this.tierInfo(c).auraBonus + Math.min(0.06, this.petGuardCount(c) * 0.02) : 0;
   },
 
   tribulationReduction(p) {
@@ -1925,7 +1964,9 @@ export default {
       inCave, inAnyCave: !!standing, standingName: standing?.name || '', hereKey: inCave ? here.caveKey : null,
       detectLevel: def?.detectLevel || 0, wardLevel: c?.wardLevel || 1, arrayLevel: c?.arrayLevel || 1, wardPower: def?.wardPower || 0, arrayPower: def?.arrayPower || 0,
       fortifyCost: { ward: 1500 * (c?.wardLevel || 1), array: 1500 * (c?.arrayLevel || 1) },
-      auraBonus: c ? info.auraBonus : 0, tribulationReduce: c ? info.tribulationReduce : 0,
+      auraBonus: c ? info.auraBonus + Math.min(0.06, this.petGuardCount(c) * 0.02) : 0,
+      petGuardCount: c ? this.petGuardCount(c) : 0,
+      tribulationReduce: c ? info.tribulationReduce : 0,
       rooms: c ? this.roomDefs(c.tier).map(roomView) : [],
       guards: (c?.guards || []).map((g) => ({
         id: g.id, kind: g.kind, name: g.name, title: g.title, roomKey: g.roomKey, level: g.level,

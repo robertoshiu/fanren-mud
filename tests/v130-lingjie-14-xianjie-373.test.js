@@ -80,7 +80,12 @@ test('v130 靈界 14 板塊／315 房：配額列表、BFS 315/315、新房與�
     }
     for (const p of room.portals || []) {
       const target = w.room(p.to);
-      assert.ok(target && target.zone !== room.zone, `${room.id} portal 跨板塊 ${p.to}`);
+      assert.ok(target, `${room.id} portal target 存在 ${p.to}`);
+      if (p.intraZone) {
+        assert.equal(target.zone, room.zone, `${room.id} intraZone portal 須同板塊 ${p.to}`);
+      } else {
+        assert.ok(target.zone !== room.zone, `${room.id} portal 跨板塊 ${p.to}`);
+      }
       assert.ok((target.portals || []).some((back) => back.to === room.id), `${room.id} ↔ ${target.id} 傳送陣互逆`);
     }
   }

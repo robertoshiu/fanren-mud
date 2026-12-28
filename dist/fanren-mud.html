@@ -32699,11 +32699,17 @@ const lingjieDaemon = {
     const from = String(p.room()?.zone || '').match(/^w-(renjie|lingjie|xianjie)-/)?.[1];
     w.d.move.teleport(p, dest);
     if (from && rank[target] > rank[from]) w.d.view?.ceremony(p, { kind: 'ascend', plane: target, result: 'success', from: null, to: { lingjie: '靈界', xianjie: '仙界' }[target], level: L });
+    let petNote = '';
+    if ((target === 'lingjie' || target === 'xianjie') && p.renjiePetActive) {
+      p.renjiePetActive = null;
+      petNote = '｜人界出戰靈寵已轉為「常駐被動／洞府護法」（不再雙重出擊，可 cave guard pet <靈寵> 派駐守洞）';
+      try { w.d?.ui?.push?.(p, 'puppet'); } catch {}
+    }
     const ps = planeSuppressionFor(p, target);
     const sup = ps.tag
       ? `｜{HIY}${ps.tag}{NOR}真實等級 L${ps.realLevel} 暫壓為實戰有效 L${ps.effectiveLevel}`
       : `｜真實等級 L${ps.realLevel}（在此位面無額外壓制）`;
-    return `已循${via}跨界抵達【${dest.name}】（${({ renjie: '人界', lingjie: '靈界', xianjie: '仙界' })[target]}）${sup}。`;
+    return `已循${via}跨界抵達【${dest.name}】（${({ renjie: '人界', lingjie: '靈界', xianjie: '仙界' })[target]}）${sup}${petNote}。`;
   },
   renjieText(p) {
     const w = this.world;
@@ -44838,8 +44844,14 @@ __exports.default = {
     if (g.error) return g.error;
     if (p.petActive === g.pet.id) return `【${g.pet.name}】已為主戰靈寵。`;
     p.petActive = g.pet.id;
+    let note = '';
+    if (p.renjiePetActive) {
+      p.renjiePetActive = null;
+      note = '（原人界出戰靈寵已轉為常駐被動，不再雙重出擊；可 cave guard pet 派駐洞府護法。）';
+      try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+    }
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_pet'); } catch (err) { swallow('pet.setActive', err); /* 選配 */ }
-    return `主戰靈寵已設為【${g.pet.name}】（${g.pet.stage === 'xianjie' ? g.species.evolvedName : g.species.name}）；與 deploy 傀儡／跟班可同時出戰。\n`;
+    return `主戰靈寵已設為【${g.pet.name}】（${g.pet.stage === 'xianjie' ? g.species.evolvedName : g.species.name}）；與 deploy 傀儡／跟班可同時出戰。${note}\n`;
   },
 
   rest(p) {
@@ -44933,7 +44945,13 @@ __exports.default = {
       pet.level = Math.max(1, (Number(pet.level) || 1) + 2);
       pet.skills = [...new Set([...(pet.skills || []), ...s.skills])];
     }
-    if (!p.petActive) p.petActive = pet.id;
+    if (!p.petActive) {
+      p.petActive = pet.id;
+      if (p.renjiePetActive) {
+        p.renjiePetActive = null;
+        try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+      }
+    }
     return pet;
   },
 
@@ -45000,7 +45018,13 @@ __exports.default = {
     pet.skills = [...s.skills];
     pet.level = Math.max(1, Number(this.world?.d?.leveling?.levelOf?.(p) || p.level || 1));
     p.petActive = pet.id;
-    return { ok: true, pet, text: `{HIM}【六極化身凝聚成功】{NOR}六魔一體歸於輔助靈寵欄，已自動啟用（消耗${embryo.name}×1，保留${token.name}）。\n` };
+    let note = '';
+    if (p.renjiePetActive) {
+      p.renjiePetActive = null;
+      note = '原人界出戰靈寵已轉為常駐被動，可 cave guard pet 派駐洞府護法。';
+      try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+    }
+    return { ok: true, pet, text: `{HIM}【六極化身凝聚成功】{NOR}六魔一體歸於輔助靈寵欄，已自動啟用（消耗${embryo.name}×1，保留${token.name}）。${note}\n` };
   },
 
   _activeLiuji(p) {
@@ -61184,6 +61208,7 @@ const { DIR_NAMES } = __require("core/text.js");
 const { makeRng } = __require("core/rng.js");
 const { swallow } = __require("core/optional.js");
 const { resolveUnitEntry } = __require("core/daemons/fanren.js");
+const { HUMAN_PETS, resolveHumanPet } = __require("core/daemons/renjie.js");
 
 const CAVE_ZONE_ID = 'w-cave-abode';
 const CANON_CAVE_ZONE_ID = 'w-canon-caves';
@@ -61536,12 +61561,16 @@ __exports.default = {
     return { list: [], activeId: null, seq: 0 };
   },
 
-  // 洞府護衛等級：傀儡／預設靈傀九成、道侶八成
+  // 洞府護衛等級：傀儡／預設靈傀九成、道侶與人界靈寵護法八成
   guardLevelFor(p, kind) {
     const lv = levelOf(this.world, p);
-    return kind === 'partner'
+    return (kind === 'partner' || kind === 'pet')
       ? Math.max(1, Math.floor(lv * 0.8))
       : Math.max(1, Math.floor(lv * 0.9));
+  },
+
+  petGuardCount(c) {
+    return (c?.guards || []).filter((g) => g.kind === 'pet').length;
   },
 
   ensureData(p) {
@@ -61698,10 +61727,11 @@ __exports.default = {
     if (!c) return { detectLevel: CAVE_OPEN_LEVEL, wardPower: 0, arrayPower: 0 };
     const info = this.tierInfo(c);
     const ownerLv = levelOf(this.world, p);
-    // 每多一重禁制，隱匿門檻固定再提高 15 級（不會被階級下限吃掉）。
+    const petCnt = this.petGuardCount(c);
+    // 每多一重禁制，隱匿門檻固定再提高 15 級（不會被階級下限吃掉）；每駐守 1 隻人界靈寵護法另增禁制 +20／大陣 +25。
     const detectLevel = Math.max(info.minLevel, Math.round(ownerLv * 0.75 + info.baseDetectDelta)) + (c.wardLevel - 1) * 15;
-    const wardPower = Math.round(ownerLv * 0.85 + c.wardLevel * 35 + c.tier * 40);
-    const arrayPower = Math.round(ownerLv * 0.95 + c.arrayLevel * 45 + c.tier * 60);
+    const wardPower = Math.round(ownerLv * 0.85 + c.wardLevel * 35 + c.tier * 40) + petCnt * 20;
+    const arrayPower = Math.round(ownerLv * 0.95 + c.arrayLevel * 45 + c.tier * 60) + petCnt * 25;
     c.detectLevel = detectLevel;
     return { detectLevel, wardPower, arrayPower };
   },
@@ -62082,7 +62112,7 @@ __exports.default = {
   },
 
   // ---------- 護衛 ----------
-  // 跨所有洞府查派駐紀錄：護衛與隨行互斥，同一單位也只能守一座洞府。kind：partner｜puppet｜avatar。
+  // 跨所有洞府查派駐紀錄：護衛與隨行互斥，同一單位也只能守一座洞府。kind：partner｜puppet｜avatar｜pet。
   findGuardAssignment(p, kind, idOrName) {
     const key = String(idOrName || '').trim();
     if (!key) return null;
@@ -62095,7 +62125,7 @@ __exports.default = {
     return null;
   },
 
-  // 目前可調派去守洞的傀儡與化身（已解鎖、未派駐）。隨行中的也列出並帶槽號：派駐時自動收回。
+  // 目前可調派去守洞的傀儡、化身與人界靈寵（已解鎖、未派駐）。隨行中的也列出並帶槽號：派駐時自動收回。
   guardChoices(p) {
     const F = this.world.d.fanren;
     const f = F?.ensure?.(p) || p.fanren || {};
@@ -62103,9 +62133,15 @@ __exports.default = {
     const slotOf = (match) => { const i = (f.slots || []).findIndex((x) => x && match(x)); return i < 0 ? {} : { slot: i + 1 }; };
     const units = (F?.unitChoices?.(p) || []).filter((u) => u.id !== 'quhun' && !F.unitLockReason(p, u) && !this.findGuardAssignment(p, 'puppet', u.id));
     const avatars = Object.values(f.avatars || {}).filter((av) => av && av.protoId !== 'quhun' && !this.findGuardAssignment(p, 'avatar', av.protoId));
+    // 只讀讀取 p.renjiePets，避免快照副作用（A-02）。
+    const ownedHuman = p?.renjiePets && typeof p.renjiePets === 'object' && !Array.isArray(p.renjiePets) ? p.renjiePets : {};
+    const pets = HUMAN_PETS
+      .filter((s) => ownedHuman[s.key] && !this.findGuardAssignment(p, 'pet', s.key))
+      .map((s) => ({ id: s.key, name: s.name, skillName: s.skillName, active: p.renjiePetActive === s.key }));
     return {
       units: units.map((u) => ({ id: u.id, name: u.name, ...slotOf((s) => s.kind !== 'avatar' && (s.unit || s.id) === u.id) })),
       avatars: avatars.map((av) => ({ id: av.protoId, name: av.name, ...slotOf((s) => s.kind === 'avatar' && s.protoId === av.protoId) })),
+      pets,
     };
   },
 
@@ -62116,7 +62152,7 @@ __exports.default = {
     const room = w.caveRooms.get(this.roomId(p.id, roomKey, c.id));
     if (!room) return { ok: false, msg: `洞府內沒有代號「${roomKey}」的房間（可用：${this.roomDefs(c.tier).map((d) => d.key).join('、')}）。` };
     const q = String(query || '').trim();
-    if (!q) return { ok: false, msg: '請指定要派駐的後備道侶、傀儡或化身。' };
+    if (!q) return { ok: false, msg: '請指定要派駐的後備道侶、傀儡、化身或人界靈寵。' };
     const taken = (name, post) => ({ ok: false, msg: `【${name}】已在洞府「${post.cave.name}」擔任護衛，不可重複派駐。` });
 
     if (kind === 'partner' || kind === '道侶') {
@@ -62141,8 +62177,30 @@ __exports.default = {
       return { ok: true, msg: `{HIM}已將後備道侶【${rec.name}】（L${guardLv}／八成）派駐至「${room.name}」擔任護衛，外敵踏入即主動迎戰。（cave unguard ${rec.name} 可撤回後備欄）{NOR}` };
     }
 
+    if (['pet', '靈寵', '灵宠', 'renjie_pet'].includes(kind)) {
+      w.d.renjie?.ensurePets?.(p, { silent: true });
+      const owned = p.renjiePets || {};
+      const s = resolveHumanPet(q) || HUMAN_PETS.find((x) => owned[x.key] && q.length >= 2 && x.name.includes(q)) || null;
+      if (!s) return { ok: false, msg: `找不到人界靈寵「${q}」；可選：${HUMAN_PETS.map((x) => x.name).join('、')}。` };
+      if (!owned[s.key]) return { ok: false, msg: `尚未收服人界靈寵【${s.name}】（${s.where}，可先 pet tame ${s.name} 收服）。` };
+      const post = this.findGuardAssignment(p, 'pet', s.key);
+      if (post) return taken(s.name, post);
+      let recalled = '';
+      if (p.renjiePetActive === s.key) {
+        p.renjiePetActive = null;
+        recalled = '已自出戰位轉為洞府護法。';
+      }
+      const guardLv = this.guardLevelFor(p, 'pet');
+      c.guards.push({ kind: 'pet', id: s.key, unit: s.key, name: s.name, title: '護府靈寵', roomKey, level: guardLv });
+      this.buildPlayerCaveRooms(p, c);
+      w.d.ui?.push?.(p, 'puppet');
+      w.d.ui?.push?.(p, 'cave');
+      w.d.login?.sendRoom?.(p);
+      return { ok: true, msg: `{HIC}${recalled}已將人界靈寵【${s.name}】（L${guardLv}／八成）派駐至「${room.name}」擔任洞府護法（靈脈打坐 +2%、禁制 +20、大陣 +25，圖鑑被動仍常駐生效）。（cave unguard ${s.name} 可撤回）{NOR}` };
+    }
+
     if (!['puppet', '傀儡', 'avatar', '化身'].includes(kind)) {
-      return { ok: false, msg: '用法：cave guard partner <後備道侶> [房間代號]｜cave guard puppet <傀儡名> [房間代號]｜cave guard avatar <化身名> [房間代號]' };
+      return { ok: false, msg: '用法：cave guard partner <後備道侶> [房間代號]｜cave guard puppet <傀儡名> [房間代號]｜cave guard avatar <化身名> [房間代號]｜cave guard pet <人界靈寵> [房間代號]' };
     }
     const F = w.d.fanren;
     const blocked = F?.systemGuard?.(p);
@@ -62217,10 +62275,11 @@ __exports.default = {
     if (!c) return { ok: false, msg: `洞府護衛中找不到可撤回的「${q}」。` };
     const [g] = c.guards.splice(idx, 1);
     this.releaseGuard(p, g);
-    this.syncPlayerGuards(p, c);
+    if (g.kind === 'pet') this.buildPlayerCaveRooms(p, c);
+    else this.syncPlayerGuards(p, c);
     w.d.ui?.push?.(p, 'puppet');
     w.d.ui?.push?.(p, 'cave');
-    const dest = g.kind === 'partner' ? '後備道侶欄' : g.kind === 'avatar' ? '化身名冊' : '傀儡庫';
+    const dest = g.kind === 'partner' ? '後備道侶欄' : g.kind === 'avatar' ? '化身名冊' : g.kind === 'pet' ? '人界靈寵名冊' : '傀儡庫';
     return { ok: true, msg: `已將【${g.name}】自「${c.name}」撤回${dest}。` };
   },
 
@@ -62238,6 +62297,7 @@ __exports.default = {
         if (!seen.has(key) && !active) {
           seen.add(key);
           if (g.kind === 'partner' && p.partner?.released) delete p.partner.released[g.id];
+          if (g.kind === 'pet' && p.renjiePetActive === id) p.renjiePetActive = null;
           return true;
         }
         if (g.kind === 'puppet' && g.slot) this.world.d.fanren?._returnSlotEquip?.(p, g.slot);
@@ -62312,12 +62372,15 @@ __exports.default = {
         if ([...w.livings].some((l) => l.caveGuardOwner === p.id && (!l.caveId || l.caveId === c.id) && l.caveGuardId === g.id && l.env)) continue;
         if ((Number(g.respawnAt) || 0) > now) continue;
         const lv = g.level;
+        const petDef = g.kind === 'pet' ? HUMAN_PETS.find((x) => x.key === (g.unit || g.id)) : null;
         const npc = new Npc(w, {
           id: null, name: g.name, ids: [g.name, 'guard', '護衛', `cave-guard-${g.id}`],
-          title: g.title || (g.kind === 'partner' ? '護府道侶' : g.kind === 'puppet' ? '護府傀儡' : g.kind === 'avatar' ? '護府化身' : '洞府守衛'),
+          title: g.title || (g.kind === 'partner' ? '護府道侶' : g.kind === 'puppet' ? '護府傀儡' : g.kind === 'avatar' ? '護府化身' : g.kind === 'pet' ? '護府靈寵' : '洞府守衛'),
           level: lv, hp: Math.max(2000, lv * 45), gender: g.kind === 'partner' ? 'female' : 'none',
-          flags: ['nosave', 'cave_guard'],
-          desc: `駐守於${p.name}洞府「${room.name}」的${g.kind === 'partner' ? '道侶護衛' : g.kind === 'avatar' ? '身外化身' : '護府傀儡'}，見侵入者即毫不留情地主動攻殺。`,
+          flags: g.kind === 'pet' ? ['nosave', 'cave_guard', 'animal'] : ['nosave', 'cave_guard'],
+          desc: g.kind === 'pet'
+            ? `駐守於${p.name}洞府「${room.name}」的護府靈寵${petDef?.skillName ? `（擅長【${petDef.skillName}】）` : ''}，見侵入者即毫不留情地主動攻殺。`
+            : `駐守於${p.name}洞府「${room.name}」的${g.kind === 'partner' ? '道侶護衛' : g.kind === 'avatar' ? '身外化身' : '護府傀儡'}，見侵入者即毫不留情地主動攻殺。`,
         });
         npc.caveGuardOwner = p.id;
         npc.caveId = c.id;
@@ -62626,7 +62689,7 @@ __exports.default = {
 
   auraBonus(p) {
     const c = this.currentCave(p);
-    return c ? this.tierInfo(c).auraBonus : 0;
+    return c ? this.tierInfo(c).auraBonus + Math.min(0.06, this.petGuardCount(c) * 0.02) : 0;
   },
 
   tribulationReduction(p) {
@@ -63079,7 +63142,9 @@ __exports.default = {
       inCave, inAnyCave: !!standing, standingName: standing?.name || '', hereKey: inCave ? here.caveKey : null,
       detectLevel: def?.detectLevel || 0, wardLevel: c?.wardLevel || 1, arrayLevel: c?.arrayLevel || 1, wardPower: def?.wardPower || 0, arrayPower: def?.arrayPower || 0,
       fortifyCost: { ward: 1500 * (c?.wardLevel || 1), array: 1500 * (c?.arrayLevel || 1) },
-      auraBonus: c ? info.auraBonus : 0, tribulationReduce: c ? info.tribulationReduce : 0,
+      auraBonus: c ? info.auraBonus + Math.min(0.06, this.petGuardCount(c) * 0.02) : 0,
+      petGuardCount: c ? this.petGuardCount(c) : 0,
+      tribulationReduce: c ? info.tribulationReduce : 0,
       rooms: c ? this.roomDefs(c.tier).map(roomView) : [],
       guards: (c?.guards || []).map((g) => ({
         id: g.id, kind: g.kind, name: g.name, title: g.title, roomKey: g.roomKey, level: g.level,
@@ -63141,6 +63206,625 @@ Object.defineProperty(__exports, "CAVE_ROOM_KEYS", { enumerable: true, get: () =
 Object.defineProperty(__exports, "CANON_CAVES", { enumerable: true, get: () => CANON_CAVES });
 Object.defineProperty(__exports, "realmOfRoom", { enumerable: true, get: () => realmOfRoom });
 Object.defineProperty(__exports, "isNonCharacterNpc", { enumerable: true, get: () => isNonCharacterNpc });
+};
+__defs["core/daemons/renjie.js"] = function (__exports, __require) {
+const QUHUN_STAGES = Object.freeze([
+  { stage: 1, name: '曲魂', form: '凡軀鐵屍', minLevel: 1, maxHp: 800, mult: 1.0, skills: ['凡軀鐵骨'], desc: '墨居仁煉屍；無視低階毒霧與疼痛，主動替主角承擔 30% 近戰傷害。' },
+  { stage: 2, name: '血煉曲魂', form: '血煉築基', minLevel: 250, maxHp: 2600, mult: 1.25, skills: ['血煞重擊'], desc: '以血凝五行丹與築基妖丹祭煉；可雙線分神控寶，解鎖【血煞重擊】。' },
+  { stage: 3, name: '玄骨煞妖曲魂', form: '玄骨煞妖', minLevel: 500, maxHp: 5600, mult: 1.55, items: ['renjie/xuanyin-lianji-juan', 'renjie/shayao-dan', 'renjie/xuanyin-guihuo'], skills: ['玄陰鬼爪', '修羅鬼火盾', '玄魂替死'], desc: '與玄骨上人交易／反制，取得《玄陰煉屍秘卷》＋玄陰鬼火＋煞妖丹重煉；戰力躍升結丹後期。' },
+  { stage: 4, name: '血煞魔屍曲魂', form: '血煞元嬰', minLevel: 750, maxHp: 10800, mult: 1.9, skills: ['大衍傀儡陣紋', '血煞魔威'], desc: '融合大衍神君傀儡陣紋與古魔煞氣，戰力達元嬰中期，可於星宮大戰與昆吾山硬扛元嬰強敵。' },
+]);
+
+const QUHUN_MAT_SOURCES = Object.freeze({
+  'renjie/xuanyin-lianji-juan': '外星海極陰島／玄骨上人',
+  'renjie/shayao-dan': '亂星海高階妖獸／萬寶樓',
+  'renjie/xuanyin-guihuo': '外星海極陰島／玄骨上人',
+});
+
+const HUMAN_PETS = Object.freeze([
+  { key: 'xueyu-zhizhu', id: 'renjie_pet_xueyu', name: '血玉蜘蛛', aliases: ['血玉蜘蛛', '雙蛛', '双蛛', '血玉絲', 'xueyu-zhizhu'], minLevel: 400, egg: 'renjie/xueyu-zhizhu-luan', where: '亂星海拍賣會／虛天殿前置', bonus: '吐出「血玉寒絲」破禁並定身 Boss（虛天殿拉取虛天鼎必備）', skillName: '血玉寒絲', skillDesc: '吐出血玉寒絲造成額外傷害並有機率定身破禁 1 回合', skillKind: 'bind' },
+  { key: 'shijin', id: 'renjie_pet_shijin', name: '噬金蟲', aliases: ['噬金蟲', '噬金虫', '噬金蟲群', '噬金虫群', 'shijin'], minLevel: 450, where: '亂星海魁星島古修遺物孵育', bonus: '無視防禦吞噬敵方法寶靈光與護盾（仙界進階金童）', skillName: '萬蟲噬盾', skillDesc: '群蟲啃蝕護罩，造成無視防禦的穿透真傷', skillKind: 'pierce' },
+  { key: 'tihun', id: 'renjie_pet_tihun', name: '啼魂獸', aliases: ['啼魂獸', '啼魂兽', '啼魂', 'tihun'], minLevel: 550, where: '亂星海秘市／鬼霧事件覺醒', bonus: '專克鬼道與陰魂——對玄骨、王蟬、元剎分魂享 1.5x 神魂克制', skillName: '啼魂攝魄', skillDesc: '攝魂長嘯重創神魂，對鬼物陰魂與古魔殘魂傷害額外暴漲', skillKind: 'soul' },
+  { key: 'liuyi-shuangwugong', id: 'renjie_pet_shuangwugong', name: '六翼霜蚣', aliases: ['六翼霜蚣', '六翼霜蜈', '霜蚣', 'liuyi-shuangwugong'], minLevel: 750, egg: 'renjie/liuyi-shuangwugong-luan', where: '大晉北極冰原／小極宮秘境', bonus: '【六翼寒煞斬】凍結敵方行動 1 回合（延續至靈界／仙界）', skillName: '六翼寒煞', skillDesc: '噴吐極寒霜煞造成額外寒傷並遲滯敵人行動 1 回合', skillKind: 'frost' },
+  { key: 'yinyue', id: 'renjie_pet_yinyue', name: '銀月', aliases: ['銀月', '银月', '雪靈狐', '雪灵狐', '器靈', '器灵', 'yinyue'], minLevel: 860, where: '黃楓谷古寶／慕蘭大戰覺醒', bonus: '附身主角法寶提升全技能威力 +15%，墜魔谷／昆吾山隱藏引路', skillName: '銀月狼影', skillDesc: '器靈現身斬出銀月狼影並反哺少量內力', skillKind: 'lunar' },
+  { key: 'tiehuo-yi', id: 'renjie_pet_tiehuoyi', name: '鐵火蟻', aliases: ['鐵火蟻', '铁火蚁', '鐵火蟻群', 'tiehuo-yi'], minLevel: 260, egg: 'renjie/tiehuo-yi-luan', where: '越國血色禁地墨蛟掉落／坊市奇蟲卵', bonus: '奇蟲榜火蟻：群蟻啃蝕法甲並附穿透灼傷', skillName: '蟻群焚甲', skillDesc: '群蟻撲咬法甲造成穿透灼傷', skillKind: 'burn' },
+  { key: 'jinbei-yaotang', id: 'renjie_pet_jinbei', name: '金背妖螳', aliases: ['金背妖螳', '金背螳螂', '妖螳', 'jinbei-yaotang'], minLevel: 500, egg: 'renjie/jinbei-yaotang-luan', where: '亂星海外星海火蛟王掉落／奇蟲卵', bonus: '亂星海奇蟲：高速雙鐮連斬破敵護體靈光', skillName: '金鐮連斬', skillDesc: '雙鐮高速連斬兩段，爆發凌厲', skillKind: 'slash' },
+  { key: 'bingpo-hanchan', id: 'renjie_pet_hanchan', name: '冰魄寒蟬', aliases: ['冰魄寒蟬', '冰魄寒蝉', '寒蟬', 'bingpo-hanchan'], minLevel: 780, egg: 'renjie/bingpo-hanchan-luan', where: '大晉北極冰原狼王掉落／極北寒蟲卵', bonus: '極北奇蟲：寒音震鳴遲滯敵身 1 回合', skillName: '寒蟬鳴霜', skillDesc: '寒音震鳴覆霜並遲滯敵人行動 1 回合', skillKind: 'chill' },
+]);
+
+function resolveHumanPet(ref) {
+  const raw = String(ref || '').trim();
+  if (!raw) return null;
+  const low = raw.toLowerCase();
+  return HUMAN_PETS.find((p) => p.key === low || p.id === low || p.name === raw || p.aliases.some((a) => a.toLowerCase() === low)) || null;
+}
+
+function shortKey(id) {
+  const s = String(id || '').trim();
+  return s.includes('/') ? s.split('/').pop() : s;
+}
+
+__exports.default = {
+  init(world) { this.world = world; },
+
+  ensure(p) {
+    if (!p || !p.isPlayer) return null;
+    if (!p.quhun || typeof p.quhun !== 'object' || Array.isArray(p.quhun)) p.quhun = { stage: 1, prompted: {} };
+    p.quhun.stage = Math.max(1, Math.min(4, Math.floor(Number(p.quhun.stage) || 1)));
+    if (!p.quhun.prompted || typeof p.quhun.prompted !== 'object') p.quhun.prompted = {};
+    if (!p.renjiePets || typeof p.renjiePets !== 'object' || Array.isArray(p.renjiePets)) p.renjiePets = {};
+    if (p.renjiePetActive === undefined) p.renjiePetActive = null;
+    return p;
+  },
+
+  levelOf(p) {
+    const L = Number(this.world?.d?.leveling?.levelOf?.(p) ?? p?.level ?? 1);
+    return Number.isFinite(L) ? Math.max(1, Math.round(L)) : 1;
+  },
+
+  quhunScaledHp(playerLevel, stageDef) {
+    const L = Math.max(1, Math.round(Number(playerLevel) || 1));
+    const effLv = Math.max(stageDef.minLevel || 1, L);
+    const mult = stageDef.mult || 1;
+    // 隨玩家等級成長（L10≈800, L250≈3000+, L1200≈18000+, L2500≈48000+），絕不低於靜態基底。
+    const scaled = Math.round((680 + effLv * 12) * mult);
+    return Math.max(stageDef.maxHp || 800, scaled);
+  },
+
+  quhunInfo(p) {
+    this.ensure(p);
+    const s = QUHUN_STAGES.find((x) => x.stage === p.quhun.stage) || QUHUN_STAGES[0];
+    const L = this.levelOf(p);
+    const maxHp = this.quhunScaledHp(L, s);
+    return { ...s, stage: p.quhun.stage, effectiveLevel: Math.max(s.minLevel || 1, L), maxHp, baseMaxHp: s.maxHp };
+  },
+
+  quhunNextInfo(p) {
+    this.ensure(p);
+    const cur = this.quhunInfo(p);
+    const next = QUHUN_STAGES.find((x) => x.stage === cur.stage + 1) || null;
+    if (!next) return null;
+    const L = this.levelOf(p);
+    const F = this.world?.d?.fanren;
+    const items = (next.items || []).map((id) => {
+      const name = this.world?.protos?.get?.(id)?.name || shortKey(id);
+      const has = !!F?.findItemInInv?.(p, id);
+      return { id, name, has, source: QUHUN_MAT_SOURCES[id] || '極陰島／萬寶樓' };
+    });
+    const missing = items.filter((x) => !x.has);
+    const levelOk = L >= next.minLevel;
+    return {
+      stage: next.stage, name: next.name, form: next.form, minLevel: next.minLevel,
+      skills: next.skills, desc: next.desc, items, missing, levelOk,
+      canUpgrade: levelOk && missing.length === 0,
+    };
+  },
+
+  checkQuhunPrompt(p, itemProtoId = null) {
+    if (!p?.isPlayer) return null;
+    this.ensure(p);
+    const next = this.quhunNextInfo(p);
+    if (!next) return null;
+    const key = `stage${next.stage}`;
+    if (itemProtoId && QUHUN_MAT_SOURCES[itemProtoId]) {
+      const matName = this.world?.protos?.get?.(itemProtoId)?.name || shortKey(itemProtoId);
+      const mkey = `mat:${itemProtoId}`;
+      if (!p.quhun.prompted[mkey]) {
+        p.quhun.prompted[mkey] = true;
+        const msg = `{HIY}【曲魂進階素材】{NOR}你獲得了【${matName}】！${next.canUpgrade ? `已可立即進階曲魂至【${next.name}・${next.form}】（輸入 quhun upgrade 或於傀儡面板點擊「可進階」）。` : `集齊所需素材並達 L${next.minLevel} 後，輸入 quhun upgrade 可進階【${next.name}】。`}\n`;
+        p.tell?.(msg);
+        return msg;
+      }
+    }
+    if (next.levelOk && !p.quhun.prompted[key]) {
+      p.quhun.prompted[key] = true;
+      const lackText = next.missing.length
+        ? `尚缺：${next.missing.map((m) => `${m.name}（來源：${m.source}）`).join('、')}。`
+        : '所有條件齊備！輸入 quhun upgrade 或於傀儡面板點擊「可進階」即可進化。';
+      const msg = `{HIY}【曲魂可進階提醒】{NOR}你已達 L${next.minLevel}，曲魂滿足【${next.name}・${next.form}】進化門檻！${lackText}\n`;
+      p.tell?.(msg);
+      return msg;
+    }
+    return null;
+  },
+
+  quhunStage(p) { return this.quhunInfo(p).stage; },
+
+  _quhunSlot(p) {
+    const F = this.world?.d?.fanren;
+    const f = F?.ensure?.(p);
+    const idx = (f?.slots || []).findIndex((s) => s?.unit === 'quhun');
+    return idx >= 0 ? { f, idx, slot: f.slots[idx] } : null;
+  },
+
+  quhunDeployed(p) {
+    const q = this._quhunSlot(p);
+    return !!(q && q.slot && (q.slot.hp || 0) > 0);
+  },
+
+  _syncQuhunSlot(p) {
+    const q = this._quhunSlot(p);
+    if (!q) return;
+    const info = this.quhunInfo(p);
+    const equip = q.slot.equip && typeof q.slot.equip === 'object' ? q.slot.equip : {};
+    q.f.slots[q.idx] = { ...q.slot, unit: 'quhun', id: 'quhun', name: info.name, level: info.effectiveLevel, maxHp: info.maxHp, hp: info.maxHp, equip };
+    this.world?.d?.fanren?.syncPuppetEntities?.(p);
+  },
+
+  upgradeQuhun(p) {
+    this.ensure(p);
+    const cur = this.quhunInfo(p);
+    const nextInfo = this.quhunNextInfo(p);
+    const next = QUHUN_STAGES.find((x) => x.stage === cur.stage + 1);
+    if (!next || !nextInfo) return `曲魂已達最終階段【${cur.name}・${cur.form}】。\n`;
+    const L = this.levelOf(p);
+    if (L < next.minLevel) return `曲魂強化至【${next.name}・${next.form}】須達 L${next.minLevel}（目前 L${L}）。\n`;
+    const F = this.world?.d?.fanren;
+    if (nextInfo.missing.length) {
+      const desc = nextInfo.missing.map((m) => `${m.name}（${m.source}）`).join('、');
+      return `曲魂強化至【${next.name}・${next.form}】尚缺：${desc}。\n`;
+    }
+    for (const id of next.items || []) F?.consumeItem?.(p, id, 1);
+    p.quhun.stage = next.stage;
+    this._syncQuhunSlot(p);
+    const updated = this.quhunInfo(p);
+    this.world?.d?.ui?.push?.(p, 'puppet');
+    return `曲魂吸收祭煉之力，進化為【${updated.name}・${updated.form}】（L${updated.effectiveLevel}・HP ${updated.maxHp}）！解鎖：${updated.skills.map((s) => `【${s}】`).join('')}。${updated.desc}\n`;
+  },
+
+  quhun(p, arg = '') {
+    this.ensure(p);
+    const raw = String(arg || '').trim();
+    const info = this.quhunInfo(p);
+    if (!raw || /^(status|狀態|状态|查看|show)$/i.test(raw)) {
+      const nextInfo = this.quhunNextInfo(p);
+      const dep = this._quhunSlot(p);
+      const nextLine = nextInfo
+        ? `【${nextInfo.name}・${nextInfo.form}】需 L${nextInfo.minLevel}${nextInfo.items.length ? `＋${nextInfo.items.map((m) => `${m.has ? '✔' : '○'}${m.name}（${m.source}）`).join('、')}` : ''}${nextInfo.canUpgrade ? '【可進階！】' : ''}（quhun upgrade）`
+        : '已至最終形態（血煞元嬰）';
+      const lines = [
+        '══════ 跟班・曲魂（玄骨上人強化進化鏈）══════',
+        `  形態：第 ${info.stage}/4 階【${info.name}】（${info.form}）｜同步 L${info.effectiveLevel}｜HP ${info.maxHp}（倍率 ×${info.mult}）｜${dep ? `已 deploy 第 ${dep.idx + 1} 槽（HP ${dep.slot.hp}/${dep.slot.maxHp}）` : '未 deploy（quhun deploy 或 deploy <1-3> 曲魂）'}`,
+        `  技能：${info.skills.map((s) => `【${s}】`).join('')}`,
+        `  簡介：${info.desc}`,
+        `  下一階段：${nextLine}`,
+        '  指令：quhun｜quhun upgrade｜quhun deploy｜quhun recall｜puppet equip/repair。',
+      ];
+      return lines.join('\n') + '\n';
+    }
+    if (/^(upgrade|升級|升级|強化|强化|進化|进化)$/i.test(raw)) return this.upgradeQuhun(p);
+    if (/^(deploy|出戰|出战|上陣|上阵)$/i.test(raw)) {
+      const F = this.world?.d?.fanren;
+      if (!F?.deploy) return '化身系統尚未開啟。\n';
+      const f = F.ensure(p);
+      const existing = this._quhunSlot(p);
+      if (existing) return `曲魂已在第 ${existing.idx + 1} 槽出戰（HP ${existing.slot.hp}/${existing.slot.maxHp}）。\n`;
+      const free = (f.slots || []).findIndex((s) => !s);
+      const slot = free >= 0 ? free + 1 : 1;
+      return String(F.deploy(p, `${slot} 曲魂`));
+    }
+    if (/^(recall|收回|召回|休息)$/i.test(raw)) {
+      const F = this.world?.d?.fanren;
+      const q = this._quhunSlot(p);
+      if (!q) return '曲魂目前未出戰。\n';
+      return String(F?.recall?.(p, String(q.idx + 1)) || '已收回曲魂。\n');
+    }
+    return '用法：quhun（狀態）｜quhun upgrade｜quhun deploy｜quhun recall。\n';
+  },
+
+  quhunAbsorb(p, dmg) {
+    const q = this._quhunSlot(p);
+    if (!q || (q.slot.hp || 0) <= 0) return 0;
+    const incoming = Math.max(0, Math.round(Number(dmg) || 0));
+    if (incoming <= 0) return 0;
+    const gear = this.world?.d?.fanren?.puppetGearBonus?.(q.slot);
+    const dr = Math.min(0.45, (gear?.ward || 0) / 100 + (gear?.ac || 0) * 0.002);
+    const effective = Math.max(1, Math.round(incoming * 0.30));
+    const slotLoss = Math.max(1, Math.round(effective * (1 - dr)));
+    const actualLoss = Math.min(q.slot.hp, slotLoss);
+    q.slot.hp -= actualLoss;
+    return Math.min(incoming, effective);
+  },
+
+  quhunAuto(p, target, combat) {
+    if (!p?.isPlayer || !target || target.dead || target.unconscious > 0 || target.room() !== p.room()) return null;
+    const q = this._quhunSlot(p);
+    if (!q || !q.slot) return null;
+    const { f, idx, slot } = q;
+    if ((slot.hp || 0) <= 0) {
+      return { skip: true, msg: `{CYN}【曲魂】${slot.name || '曲魂'}煞氣耗盡，暫退一旁溫養。{NOR}` };
+    }
+    const info = this.quhunInfo(p);
+    const stageMult = ({ 1: 0.65, 2: 0.95, 3: 1.25, 4: 1.55 })[info.stage] || 0.65;
+    const stageMoves = ({
+      1: ['凡軀鐵骨', '鐵屍重拳'],
+      2: ['血煞重擊'],
+      3: ['玄陰鬼爪', '修羅鬼火'],
+      4: ['大衍傀儡陣紋', '血煞魔威'],
+    })[info.stage] || ['凡軀鐵骨'];
+    const turn = ((Number(p._quhunTurnIdx) || 0) + 1) >>> 0;
+    p._quhunTurnIdx = turn;
+    const move = stageMoves[(turn - 1) % stageMoves.length];
+    const effLv = Math.max(Number(slot.level) || 1, info.effectiveLevel || 1);
+    const g = this.world?.d?.fanren?.puppetGearBonus?.(slot) || { dmg: 0, dmgPct: 0 };
+    let base = Math.max(50, Math.round((effLv * 1.5 + (g.dmg || 0) * 1.4) * stageMult));
+    if (g.dmgPct > 0) base = Math.round(base * (1 + Math.min(0.5, g.dmgPct / 100)));
+    const mode = f?.avatarMode || slot.mode || '攻伐';
+    if (mode === '替劫') base = Math.round(base * 0.7);
+    const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
+    const dmg = Math.max(1, Math.round(mitigated));
+    const cat = info.stage >= 3 ? 'spells' : 'unarmed';
+    return {
+      dmg,
+      slot: idx + 1,
+      stage: info.stage,
+      cat,
+      skill: move,
+      msg: `{HIC}【曲魂・${info.form}】{NOR}${info.name}（第 ${idx + 1} 槽・L${effLv}）運轉「${move}」，攻向「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！`,
+    };
+  },
+
+  // 只讀查詢人界靈寵是否已派駐洞府護法（絕不呼叫 cave.ensureData，維持 A-02 存檔純淨）。
+  _stationedCave(p, key) {
+    const list = Array.isArray(p?.cave?.list) ? p.cave.list : [];
+    for (const c of list) {
+      const g = (c?.guards || []).find((x) => x.kind === 'pet' && (x.unit === key || x.id === key));
+      if (g) return { cave: c, guard: g };
+    }
+    return null;
+  },
+
+  // 飛昇後（或已啟用靈／仙界靈寵）人界靈寵一律轉為「常駐被動／洞府護法」，不再與靈仙靈寵雙重出擊。
+  isHumanPetAscended(p) {
+    if (!p?.isPlayer) return false;
+    if (p?.petActive && p?.pets?.[p.petActive]) return true;
+    const z = String(p?.room?.()?.anchorZone || p?.room?.()?.zone || '');
+    if (z.startsWith('w-lingjie-') || z.startsWith('w-xianjie-')) return true;
+    const L = this.levelOf(p);
+    if (L >= 987 && (p?.fanren?.ascended || p?.fanren?.lingjie?.active || (p?.pets && Object.keys(p.pets).length > 0))) return true;
+    return false;
+  },
+
+  canHumanPetFight(p) {
+    return Boolean(p?.isPlayer && this.world?.renjieInstalled && !this.isHumanPetAscended(p));
+  },
+
+  humanPetsSnapshot(p) {
+    // 只讀快照：絕不寫入或修改玩家存檔（維持 A-02 存檔純淨）。
+    const pets = p?.renjiePets && typeof p.renjiePets === 'object' && !Array.isArray(p.renjiePets) ? p.renjiePets : {};
+    const ascended = this.isHumanPetAscended(p);
+    const rawActiveKey = p?.renjiePetActive && pets[p.renjiePetActive] ? p.renjiePetActive : null;
+    const activeKey = ascended || (rawActiveKey && this._stationedCave(p, rawActiveKey)) ? null : rawActiveKey;
+    const activeDef = activeKey ? HUMAN_PETS.find((s) => s.key === activeKey) || null : null;
+    return {
+      ascended,
+      mode: ascended ? 'passive_cave' : 'active',
+      activeKey,
+      activeName: activeDef ? activeDef.name : null,
+      count: Object.keys(pets).length,
+      pets: HUMAN_PETS.map((s) => {
+        const post = this._stationedCave(p, s.key);
+        return {
+          key: s.key,
+          id: s.id,
+          name: s.name,
+          minLevel: s.minLevel,
+          egg: s.egg || null,
+          where: s.where,
+          bonus: s.bonus,
+          skillName: s.skillName,
+          skillDesc: s.skillDesc,
+          owned: !!pets[s.key],
+          active: !ascended && !post && activeKey === s.key,
+          guardCave: post?.cave?.name || null,
+          guardRoom: post?.guard?.roomKey || null,
+        };
+      }),
+    };
+  },
+
+  ensurePets(p, opts = {}) {
+    this.ensure(p);
+    const w = this.world;
+    if (!w?.renjieInstalled) return p.renjiePets;
+    const F = w.d?.fanren;
+    const L = this.levelOf(p);
+    const silent = !!opts.silent;
+    for (const s of HUMAN_PETS) {
+      if (p.renjiePets[s.key]) continue;
+      if (s.egg && F?.findItemInInv?.(p, s.egg)) {
+        F.consumeItem(p, s.egg, 1);
+        p.renjiePets[s.key] = { key: s.key, name: s.name, level: L, from: s.egg, at: Date.now() };
+        if (!silent && p.tell && p.isPlayer) {
+          p.tell(`{HIY}【人界靈寵解鎖】{NOR}已收錄人界靈寵【${s.name}】（${s.bonus}）！輸入 {HIW}pet active ${s.name}{NOR} 啟用出戰，或 {HIW}guide pet{NOR} 查看靈寵導引。\n`);
+        }
+        continue;
+      }
+      if (L >= s.minLevel) {
+        p.renjiePets[s.key] = { key: s.key, name: s.name, level: L, from: s.where, at: Date.now() };
+        if (!silent && p.tell && p.isPlayer) {
+          p.tell(`{HIY}【人界靈寵解鎖】{NOR}已收錄人界靈寵【${s.name}】（${s.bonus}）！輸入 {HIW}pet active ${s.name}{NOR} 啟用出戰，或 {HIW}guide pet{NOR} 查看靈寵導引。\n`);
+        }
+      }
+    }
+    return p.renjiePets;
+  },
+
+  _resolveHumanPet(ref) {
+    const raw = String(ref || '').trim();
+    if (!raw) return null;
+    const headless = raw.replace(/^(tame|收服|收|active|出戰|出战|summon|召喚|召唤|deploy|status|狀態|状态)\s*/i, '').trim();
+    return resolveHumanPet(headless) || resolveHumanPet(raw);
+  },
+
+  humanPetDetailText(p, s) {
+    const got = !!p.renjiePets?.[s.key];
+    const ascended = this.isHumanPetAscended(p);
+    const post = got ? this._stationedCave(p, s.key) : null;
+    const isActive = got && !ascended && !post && p.renjiePetActive === s.key;
+    const state = post
+      ? `⛨ 洞府護法：${post.cave.name}（${post.guard.roomKey}）`
+      : isActive
+        ? '★ 出戰中'
+        : got
+          ? (ascended ? '✔ 常駐被動（可派駐洞府護法）' : '✔ 已收服（待啟用）')
+          : '○ 尚未收服';
+    const hint = post
+      ? `  撤回：輸入 cave unguard ${s.name} 可自洞府護法撤回；詳見 guide pet。`
+      : isActive
+        ? '  提示：輸入 pet rest 可暫時休整；guide pet 查看完整人界靈寵導引。'
+        : got
+          ? (ascended
+            ? `  飛昇後轉型：圖鑑被動常駐且不再與靈仙靈寵雙重出擊；輸入 cave guard pet ${s.name} [房間代號] 可派駐洞府護法。`
+            : `  啟用：輸入 pet active ${s.name} 立即出戰觸發實戰神通（guide pet 看詳情）。`)
+          : `  收服：達門檻或持靈寵卵自動收服，亦可直接輸入 pet tame ${s.name}；詳見 guide pet。`;
+    const lines = [
+      `【人界靈寵・${s.name}】${state}`,
+      `  來源／條件：${s.where}（L${s.minLevel}+${s.egg ? `，或 ${s.egg}` : ''}）`,
+      `  被動加成：${s.bonus}`,
+      `  主動神通：【${s.skillName}】${s.skillDesc}`,
+      hint,
+    ];
+    return lines.join('\n') + '\n';
+  },
+
+  setActiveHumanPet(p, ref = '') {
+    this.ensurePets(p);
+    const s = this._resolveHumanPet(ref);
+    if (!s) return `沒有「${ref}」這種人界靈寵；可選：${HUMAN_PETS.map((x) => x.name).join('、')}。\n`;
+    if (!p.renjiePets[s.key]) {
+      return `尚未收服【${s.name}】——${s.where}（達 L${s.minLevel}+${s.egg ? ` 或持 ${s.egg}` : ''} 自動解鎖，亦可輸入 pet tame ${s.name} 收服；詳見 guide pet）。\n`;
+    }
+    if (this.isHumanPetAscended(p)) {
+      if (p.renjiePetActive) p.renjiePetActive = null;
+      try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+      return `{HIC}【常駐被動／洞府護法】{NOR}飛昇後（或已啟用靈／仙界靈寵期間），人界靈寵【${s.name}】已轉為「常駐被動／洞府護法」，不再與靈仙靈寵雙重出擊。\n`
+        + `圖鑑被動持續生效；輸入 {HIW}cave guard pet ${s.name} [房間代號]{NOR} 可將其派駐為洞府護法（詳見 guide pet）。\n`;
+    }
+    const post = this._stationedCave(p, s.key);
+    if (post) {
+      return `【${s.name}】目前正駐守於洞府「${post.cave.name}」擔任護法，請先輸入 cave unguard ${s.name} 撤回後再出戰。\n`;
+    }
+    p.renjiePetActive = s.key;
+    try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+    return `{HIY}【人界靈寵出戰】{NOR}已啟用【${s.name}】出戰（被動：${s.bonus}；主動神通：${s.skillName}——${s.skillDesc}）。輸入 pet rest 可暫時休整。\n`;
+  },
+
+  restHumanPet(p) {
+    this.ensure(p);
+    if (!p.renjiePetActive) return '目前沒有出戰中的人界靈寵。\n';
+    const prev = HUMAN_PETS.find((s) => s.key === p.renjiePetActive)?.name || p.renjiePetActive;
+    p.renjiePetActive = null;
+    try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+    return `已讓人界靈寵【${prev}】暫時休整。\n`;
+  },
+
+  tamePet(p, ref = '') {
+    this.ensure(p);
+    const s = this._resolveHumanPet(ref);
+    if (!s) return `沒有「${ref}」這種人界靈寵；可選：${HUMAN_PETS.map((x) => x.name).join('、')}。\n`;
+    if (p.renjiePets[s.key]) {
+      return this.isHumanPetAscended(p)
+        ? `【${s.name}】已在你的靈寵名冊中（飛昇後為常駐被動／可輸入 cave guard pet ${s.name} [房間代號] 派駐洞府護法）。\n`
+        : `【${s.name}】已在你的靈寵名冊中。輸入 pet active ${s.name} 可設為出戰（guide pet 查看導引）。\n`;
+    }
+    p.renjiePets[s.key] = { key: s.key, name: s.name, level: this.levelOf(p), from: '收服', at: Date.now() };
+    let extra = '';
+    if (this.isHumanPetAscended(p)) {
+      extra = `（已飛昇轉為常駐被動，可輸入 cave guard pet ${s.name} [房間代號] 派駐洞府護法）`;
+    } else if (!p.renjiePetActive) {
+      p.renjiePetActive = s.key;
+      extra = `並已自動啟用出戰（主動神通：【${s.skillName}】——${s.skillDesc}）`;
+    } else {
+      extra = `輸入 pet active ${s.name} 可切換出戰`;
+    }
+    try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+    return `已收服人界靈寵【${s.name}】（${s.where}）：${s.bonus}；${extra}。（詳見 guide pet）\n`;
+  },
+
+  petCommand(p, raw) {
+    const text = String(raw || '').trim();
+    if (!text) return null;
+    this.ensure(p);
+    if (!this.world?.renjieInstalled) return null;
+    const low = text.toLowerCase();
+    if (/^(renjie|人界靈寵|人界灵宠|pets|靈寵名冊|灵宠名册)$/i.test(text)) return this.humanPetsText(p);
+    if (/^(renjie|人界靈寵|人界灵宠)\s+(rest|休息|收回|休整)$/i.test(text)) return this.restHumanPet(p);
+    const parts = text.split(/\s+/);
+    const head = parts[0].toLowerCase();
+    const rest = parts.slice(1).join(' ').trim();
+    // v125：只有人界靈寵子指令（tame／收服／收／status／狀態／active／summon／deploy）或單獨輸入靈寵名才攔截；
+    // pet equip／feed／evolve／rename／unequip 等一律交回 pet.js（例如 pet equip 噬金蟲王 巨鼠尾骨）。
+    const exactDef = HUMAN_PETS.find((s) => s.aliases.some((a) => a.toLowerCase() === low) || s.key === low || s.id === low);
+    if (exactDef) {
+      this.ensurePets(p);
+      return this.humanPetDetailText(p, exactDef);
+    }
+    if (/^(tame|收服|收)$/i.test(head)) {
+      if (!rest) return this.humanPetsText(p);
+      return this._resolveHumanPet(rest) ? this.tamePet(p, rest) : null;
+    }
+    if (/^(active|出戰|出战|summon|召喚|召唤|deploy)$/i.test(head)) {
+      if (!rest) return null;
+      const s = this._resolveHumanPet(rest);
+      if (!s) return null;
+      return this.setActiveHumanPet(p, rest);
+    }
+    if (/^(status|狀態|状态)$/i.test(head)) {
+      if (!rest) return null;
+      const s = this._resolveHumanPet(rest);
+      if (!s) return null;
+      this.ensurePets(p);
+      return this.humanPetDetailText(p, s);
+    }
+    return null;
+  },
+
+  humanPetsText(p) {
+    this.ensurePets(p);
+    const ascended = this.isHumanPetAscended(p);
+    const rawActive = p.renjiePetActive && p.renjiePets?.[p.renjiePetActive] ? p.renjiePetActive : null;
+    const activeDef = !ascended && rawActive && !this._stationedCave(p, rawActive)
+      ? HUMAN_PETS.find((s) => s.key === rawActive)
+      : null;
+    const lines = [
+      `══════ 人界靈寵（${HUMAN_PETS.length} 大原著靈寵）══════`,
+      ascended
+        ? '  狀態：已飛昇轉為【常駐被動／洞府護法】（不再與靈仙靈寵雙重出擊；圖鑑被動常駐，可 cave guard pet <靈寵> [房] 派駐守洞）'
+        : `  當前出戰人界靈寵：${activeDef ? `★【${activeDef.name}】（主動神通：【${activeDef.skillName}】）` : '（未啟用——請輸入 pet active <靈寵名>）'}`,
+    ];
+    for (const s of HUMAN_PETS) {
+      const got = !!p.renjiePets[s.key];
+      const post = got ? this._stationedCave(p, s.key) : null;
+      const act = got && !ascended && !post && p.renjiePetActive === s.key;
+      const mark = post ? '⛨' : act ? '★' : got ? '✔' : '○';
+      const guardNote = post ? ` [洞府護法：${post.cave.name}]` : '';
+      lines.push(`  ${mark} ${s.name}${guardNote}：${got ? `${s.bonus}｜主動神通【${s.skillName}】` : `尚未收服——${s.where}（L${s.minLevel}+${s.egg ? `，或 ${s.egg}` : ''}）｜神通【${s.skillName}】`}`);
+    }
+    lines.push(
+      ascended
+        ? '  飛昇後指引：圖鑑被動持續生效；輸入 cave guard pet <靈寵> [房間代號] 派駐守洞（cave unguard <靈寵> 撤回）；詳見 guide pet。'
+        : '  啟用教學：1) 達門檻或持靈寵卵自動收服（亦可 pet tame <靈寵>）；2) pet active <靈寵> 啟用出戰觸發實戰神通；3) pet rest 休整；詳見 guide pet。',
+    );
+    return lines.join('\n') + '\n';
+  },
+
+  humanPetBonus(p) {
+    const pets = this.ensurePets(p, { silent: !p?.room?.() }) || {};
+    return {
+      count: Object.keys(pets).length,
+      activeKey: p.renjiePetActive && pets[p.renjiePetActive] ? p.renjiePetActive : null,
+      xueyu: !!pets['xueyu-zhizhu'],
+      shijin: !!pets.shijin,
+      tihun: !!pets.tihun,
+      shuangwugong: !!pets['liuyi-shuangwugong'],
+      yinyue: !!pets.yinyue,
+      tiehuoyi: !!pets['tiehuo-yi'],
+      jinbei: !!pets['jinbei-yaotang'],
+      hanchan: !!pets['bingpo-hanchan'],
+    };
+  },
+
+  isGhostTarget(t) {
+    const text = `${t?.name || ''} ${t?.title || ''} ${t?.protoId || ''}`;
+    return /玄骨|王蟬|王蝉|元剎|元刹|陰魂|阴魂|鬼|煞|魔魂|ghost|tihun|血焰/i.test(text);
+  },
+
+  humanPetAttack(a, t, combat) {
+    if (!this.canHumanPetFight(a) || !t || t.dead || t.unconscious > 0) return false;
+    const key = a.renjiePetActive;
+    if (!key || !a.renjiePets?.[key] || this._stationedCave(a, key)) return false;
+    const s = HUMAN_PETS.find((x) => x.key === key);
+    if (!s) return false;
+    const rng = this.world?.rng;
+    if (rng?.chance ? !rng.chance(0.28) : Math.random() >= 0.28) return false;
+    const L = this.levelOf(a);
+    const room = a.room?.();
+    let dmg = Math.max(45, Math.round(L * 1.45));
+    let extraNote = '';
+    if (key === 'xueyu-zhizhu') {
+      dmg = Math.round(dmg * 1.05);
+      if (rng?.chance ? rng.chance(0.5) : Math.random() < 0.5) {
+        t.busy = Math.max(Number(t.busy) || 0, 1);
+        extraNote = '，寒絲定身破禁 1 回合';
+      }
+    } else if (key === 'shijin') {
+      dmg = Math.round(dmg * 1.15);
+      extraNote = '（無視防禦穿透真傷）';
+    } else if (key === 'tihun') {
+      if (this.isGhostTarget(t)) {
+        dmg = Math.round(dmg * 1.6);
+        extraNote = '（神魂克制暴漲！）';
+      }
+    } else if (key === 'liuyi-shuangwugong') {
+      dmg = Math.round(dmg * 1.1);
+      t.busy = Math.max(Number(t.busy) || 0, 1);
+      extraNote = '，霜煞遲滯敵方 1 回合';
+    } else if (key === 'yinyue') {
+      dmg = Math.round(dmg * 1.12);
+      const mpMax = Number(a.maxNeili) || 0;
+      if (mpMax > 0 && Number.isFinite(a.neili)) {
+        const gain = Math.max(10, Math.round(mpMax * 0.03));
+        a.neili = Math.min(mpMax, (Number(a.neili) || 0) + gain);
+        extraNote = `，反哺內力 +${gain}`;
+      }
+    } else if (key === 'tiehuo-yi') {
+      dmg = Math.round(dmg * 1.12);
+      extraNote = '（群蟻啃甲穿透灼傷）';
+    } else if (key === 'jinbei-yaotang') {
+      dmg = Math.round(dmg * 1.25);
+      extraNote = '（雙鐮疾斬兩段破罡）';
+    } else if (key === 'bingpo-hanchan') {
+      dmg = Math.round(dmg * 1.08);
+      t.busy = Math.max(Number(t.busy) || 0, 1);
+      extraNote = '，寒音覆霜遲滯敵方 1 回合';
+    }
+    const ignoreArmor = key === 'shijin' || key === 'tiehuo-yi';
+    const finalDmg = ignoreArmor
+      ? Math.max(1, dmg)
+      : Math.max(1, Math.round(combat?.mitigate ? combat.mitigate(dmg, t) : dmg));
+    const msg = `{HIY}【人界靈寵・${s.name}】{NOR}催動「${s.skillName}」襲向「${t.name}」，造成 {HIR}${finalDmg}{NOR} 點傷害${extraNote}！`;
+    if (combat?.msg && room) combat.msg(room, msg, a, t);
+    else a.tell?.(msg + '\n');
+    if (combat?.receiveDamage) {
+      combat.receiveDamage(t, finalDmg, a, { cat: 'spells', source: 'renjie-pet', entity: key, ...(ignoreArmor ? { ignoreArmor: true } : {}) });
+    }
+    return true;
+  },
+
+  outgoingMultiplier(a, t, cat) {
+    if (!a?.isPlayer) return 1;
+    const w = this.world;
+    if (!w?.renjieInstalled) return 1;
+    const b = this.humanPetBonus(a);
+    if (!b.count && !this.quhunDeployed(a)) return 1;
+    const canFight = this.canHumanPetFight(a);
+    let mult = 1;
+    const q = this.quhunInfo(a);
+    if (this.quhunDeployed(a) && q.stage > 1) mult *= 1 + 0.05 * (q.stage - 1);
+    if (b.count) mult *= 1 + 0.03 * b.count;
+    if (canFight && b.activeKey && !this._stationedCave(a, b.activeKey)) mult *= 1.08;
+    if (b.yinyue) mult *= 1.15;
+    // 靈仙同名啼魂獸已出戰時不再雙重疊乘對鬼神魂克制。
+    if (b.tihun && this.isGhostTarget(t) && a.petActive !== 'pet_tihun') mult *= 1.5;
+    return mult;
+  },
+
+  incomingMultiplier(t, a, opts = {}) {
+    if (!t?.isPlayer) return 1;
+    const w = this.world;
+    if (!w?.renjieInstalled) return 1;
+    const b = this.humanPetBonus(t);
+    if (!b.count) return 1;
+    if ((b.xueyu || b.shuangwugong) && this.isGhostTarget(a)) return 0.92;
+    return 1;
+  },
+};
+
+Object.defineProperty(__exports, "QUHUN_STAGES", { enumerable: true, get: () => QUHUN_STAGES });
+Object.defineProperty(__exports, "QUHUN_MAT_SOURCES", { enumerable: true, get: () => QUHUN_MAT_SOURCES });
+Object.defineProperty(__exports, "HUMAN_PETS", { enumerable: true, get: () => HUMAN_PETS });
+Object.defineProperty(__exports, "resolveHumanPet", { enumerable: true, get: () => resolveHumanPet });
 };
 __defs["core/daemons/team.js"] = function (__exports, __require) {
 // TEAM_D：隊伍。隊長邀請、成員加入後自動跟隨隊長；同房間的隊友分享擊殺經驗（各得七成）。
@@ -64440,7 +65124,7 @@ const PURE_RENJIE_FEATURES = Object.freeze([
   { id: 'renjie-story', name: '人界六章主線（L1–L1110）', min: 1, command: 'quest／stories／travel quest', where: '越國七玄門→黃楓谷→亂星海→天南魔道→慕蘭草原→大晉昆吾山', desc: '由鏡州七玄門起步，經黃楓谷血色禁地、天星城虛天殿、魔道六宗墜魔谷、慕蘭草原，至大晉昆吾山鎮魔塔與空間節點飛昇裂隙。' },
   { id: 'renjie-fabao', name: '法寶輪盤與本命法寶', min: 1, command: 'fabao／fabao equip／fabao natal', where: '任何地方，戰鬥中自動生效', desc: '法修與體修相輔相成；達結丹、元嬰、化神可同時御使更多法寶，並可溫養本命法寶。' },
   { id: 'renjie-deploy', name: '五槽化身與傀儡', min: 1, command: 'deploy／avatar／puppet recruit 圭靈', where: '戰鬥、墜魔谷與神識海', desc: '以神識操控傀儡與化身五槽協戰；擊殺掌門與十級妖獸皆可煉為化身，圭靈可直接收為重甲傀儡，芝仙化身可操縱修煉反哺修為。' },
-  { id: 'renjie-pet', name: '人界靈寵與神識海', min: 1, command: 'pet／pet active <靈寵>／guide pet／spirit bind', where: '戰鬥與神識海', desc: '5 大原著人界靈寵可收服並啟用出戰觸發主動神通與增傷（輸入 guide pet 看啟用導引）；另有神識海寄宿兩位殘靈。' },
+  { id: 'renjie-pet', name: '人界靈寵與神識海', min: 1, command: 'pet／pet active <靈寵>／cave guard pet <靈寵>／guide pet／spirit bind', where: '戰鬥、洞府與神識海', desc: '8 大原著人界靈寵可收服並啟用出戰觸發主動神通與增傷；飛昇後轉為常駐被動／洞府護法（不再雙重出擊，輸入 guide pet 看詳情）；另有神識海寄宿兩位殘靈。' },
   { id: 'renjie-ascend', name: '空間節點飛昇靈界', min: 850, command: 'quest／travel 飛昇裂隙', where: '昆吾山鎮魔塔底與空間節點暴風眼', desc: '完成人界六章主線、鎮壓元剎分魂後，於飛昇裂隙取得飛昇玉簡前往靈界。' },
 ]);
 
@@ -64997,7 +65681,7 @@ ${sectLines}
 【六章主線（L1–L1110）】
 ${mainLines}
 【人界特色系統與副本】
-  ・人界靈寵：5 大原著靈寵可啟用出戰觸發主動神通（pet｜pet active <靈寵>｜guide pet）。
+  ・人界靈寵：8 大原著靈寵可啟用出戰觸發主動神通，飛昇後轉為常駐被動／洞府護法（pet｜pet active <靈寵>｜cave guard pet <靈寵>｜guide pet）。
   ・墜魔谷副本劇情：於墜魔谷古市向「南隴侯」打聽「墜魔谷／血焰」，歷經血焰被囚、分魂奪舍蒼坤、釣魚布局、兩隊入谷與主魂奪舍南隴侯終戰，得【九曲靈參（芝仙之軀）】。
   ・十級妖獸化身＆圭靈傀儡：完成 avatar refine 曲魂 後，擊殺掌門或十級妖獸（木魁、獅禽獸、圭靈等）皆可 avatar capture 煉成化身；墜魔谷深礦之圭靈可 puppet recruit 圭靈 直接收為重甲傀儡；九曲靈參可 avatar refine 芝仙 操縱修煉反哺修為（avatar cultivate）。
 【指令】guide sects 看人界 26 派師門｜guide pet 看人界靈寵｜guide puppet 看化身與傀儡｜guide xianjie 看仙界｜guide lingjie 看靈界｜quest 看進度｜travel quest 自動帶路｜bai〈師尊〉拜師。
@@ -65079,7 +65763,7 @@ ${mhLines}
   1. 收服解鎖：達境界門檻或持有對應靈寵卵時自動收錄，亦可輸入 pet tame <靈寵名> 主動收服。
   2. 啟用出戰：輸入 pet active <靈寵名>（如 pet active 血玉蜘蛛），將該靈寵設為當前出戰靈寵；未啟用前不會觸發主動神通與 1.08× 出戰協同！
   3. 實戰與休整：出戰靈寵每回合攻擊有機率觸發專屬主動神通；輸入 pet rest（或 pet renjie rest）可暫時休整，pet 查看全部靈寵與狀態。
-【人界 5 大原著靈寵詳表】
+【人界 8 大原著靈寵詳表】
   ・血玉蜘蛛（L400+ 或 血玉蜘蛛卵｜亂星海拍賣會／虛天殿前置）
     被動：吐出「血玉寒絲」破禁定身（對鬼物減傷 8%）｜神通【血玉寒絲】：額外傷害並有機率定身破禁 1 回合。
   ・噬金蟲（L450+｜亂星海魁星島古修遺物孵育）
@@ -65090,9 +65774,19 @@ ${mhLines}
     被動：對鬼物減傷 8%，並強化五色寒焰共鳴｜神通【六翼寒煞】：寒傷並遲滯敵方行動 1 回合。
   ・銀月（L860+｜黃楓谷古寶／慕蘭大戰覺醒）
     被動：附身主角法寶提升全技能威力 +15%，墜魔谷／昆吾山隱藏引路｜神通【銀月狼影】：額外傷害並反哺內力。
-  ※ 每收錄 1 隻人界靈寵額外 +3% 攻擊加成，啟用出戰再享 ×1.08 協同增傷！
+  ・鐵火蟻（L260+ 或 鐵火蟻卵｜越國血色禁地墨蛟掉落）
+    被動：群蟻啃蝕法甲並附穿透灼傷｜神通【蟻群焚甲】：群蟻撲咬造成穿透灼傷。
+  ・金背妖螳（L500+ 或 金背妖螳卵｜亂星海外星海火蛟王掉落）
+    被動：高速雙鐮連斬破敵護體靈光｜神通【金鐮連斬】：雙鐮兩段疾斬。
+  ・冰魄寒蟬（L780+ 或 冰魄寒蟬卵｜大晉北極冰原狼王掉落）
+    被動：寒音震鳴遲滯敵身 1 回合｜神通【寒蟬鳴霜】：寒音覆霜並遲滯敵方 1 回合。
+  ※ 每收錄 1 隻人界靈寵額外 +3% 攻擊加成，人界未飛昇前啟用出戰再享 ×1.08 協同增傷！
+【飛昇後轉型：常駐被動／洞府護法】
+  ・飛昇至靈界／仙界，或啟用靈／仙界主戰靈寵期間，人界靈寵不再與靈仙靈寵雙重出擊，也不再疊加 ×1.08 出戰協同與同名啼魂獸雙重克制；
+  ・圖鑑收集被動（每隻 +3%、銀月 +15% 等）永久保留為常駐被動；
+  ・可輸入 cave guard pet <人界靈寵名> [房間代號] 派駐為洞府護法（洞主八成等級、每隻護法另增靈脈打坐 +2%（上限 +6%）、禁制 +20、大陣 +25），cave unguard <名> 撤回。
 【三套靈寵系統分工】
-  ・人界靈寵（本頁）：pet｜pet active <名>｜pet tame <名>｜pet status <名>｜pet rest（圖形面板「傀儡／化身」頁亦有快捷按鈕）。
+  ・人界靈寵（本頁）：pet｜pet active <名>｜pet tame <名>｜pet status <名>｜pet rest｜cave guard pet <名> [房]（圖形面板「傀儡／化身」與「洞府」頁皆有快捷按鈕）。
   ・靈／仙界跨界化形靈寵（精炎火鳥／噬金蟲王／啼魂獸／六翼霜蚣／豹麟獸／六極化身）：pet equip／feed／evolve。
   ・神識海寄宿殘靈（養魂木／大衍神君神念／銀月分魂等）：spirit bind <1|2> <殘靈>。
 `;
@@ -71256,548 +71950,6 @@ __exports.default = {
 };
 
 Object.defineProperty(__exports, "SECT_CONTRIB_COSTS", { enumerable: true, get: () => SECT_CONTRIB_COSTS });
-};
-__defs["core/daemons/renjie.js"] = function (__exports, __require) {
-const QUHUN_STAGES = Object.freeze([
-  { stage: 1, name: '曲魂', form: '凡軀鐵屍', minLevel: 1, maxHp: 800, mult: 1.0, skills: ['凡軀鐵骨'], desc: '墨居仁煉屍；無視低階毒霧與疼痛，主動替主角承擔 30% 近戰傷害。' },
-  { stage: 2, name: '血煉曲魂', form: '血煉築基', minLevel: 250, maxHp: 2600, mult: 1.25, skills: ['血煞重擊'], desc: '以血凝五行丹與築基妖丹祭煉；可雙線分神控寶，解鎖【血煞重擊】。' },
-  { stage: 3, name: '玄骨煞妖曲魂', form: '玄骨煞妖', minLevel: 500, maxHp: 5600, mult: 1.55, items: ['renjie/xuanyin-lianji-juan', 'renjie/shayao-dan', 'renjie/xuanyin-guihuo'], skills: ['玄陰鬼爪', '修羅鬼火盾', '玄魂替死'], desc: '與玄骨上人交易／反制，取得《玄陰煉屍秘卷》＋玄陰鬼火＋煞妖丹重煉；戰力躍升結丹後期。' },
-  { stage: 4, name: '血煞魔屍曲魂', form: '血煞元嬰', minLevel: 750, maxHp: 10800, mult: 1.9, skills: ['大衍傀儡陣紋', '血煞魔威'], desc: '融合大衍神君傀儡陣紋與古魔煞氣，戰力達元嬰中期，可於星宮大戰與昆吾山硬扛元嬰強敵。' },
-]);
-
-const QUHUN_MAT_SOURCES = Object.freeze({
-  'renjie/xuanyin-lianji-juan': '外星海極陰島／玄骨上人',
-  'renjie/shayao-dan': '亂星海高階妖獸／萬寶樓',
-  'renjie/xuanyin-guihuo': '外星海極陰島／玄骨上人',
-});
-
-const HUMAN_PETS = Object.freeze([
-  { key: 'xueyu-zhizhu', id: 'renjie_pet_xueyu', name: '血玉蜘蛛', aliases: ['血玉蜘蛛', '雙蛛', '双蛛', '血玉絲', 'xueyu-zhizhu'], minLevel: 400, egg: 'renjie/xueyu-zhizhu-luan', where: '亂星海拍賣會／虛天殿前置', bonus: '吐出「血玉寒絲」破禁並定身 Boss（虛天殿拉取虛天鼎必備）', skillName: '血玉寒絲', skillDesc: '吐出血玉寒絲造成額外傷害並有機率定身破禁 1 回合', skillKind: 'bind' },
-  { key: 'shijin', id: 'renjie_pet_shijin', name: '噬金蟲', aliases: ['噬金蟲', '噬金虫', '噬金蟲群', '噬金虫群', 'shijin'], minLevel: 450, where: '亂星海魁星島古修遺物孵育', bonus: '無視防禦吞噬敵方法寶靈光與護盾（仙界進階金童）', skillName: '萬蟲噬盾', skillDesc: '群蟲啃蝕護罩，造成無視防禦的穿透真傷', skillKind: 'pierce' },
-  { key: 'tihun', id: 'renjie_pet_tihun', name: '啼魂獸', aliases: ['啼魂獸', '啼魂兽', '啼魂', 'tihun'], minLevel: 550, where: '亂星海秘市／鬼霧事件覺醒', bonus: '專克鬼道與陰魂——對玄骨、王蟬、元剎分魂享 1.5x 神魂克制', skillName: '啼魂攝魄', skillDesc: '攝魂長嘯重創神魂，對鬼物陰魂與古魔殘魂傷害額外暴漲', skillKind: 'soul' },
-  { key: 'liuyi-shuangwugong', id: 'renjie_pet_shuangwugong', name: '六翼霜蚣', aliases: ['六翼霜蚣', '六翼霜蜈', '霜蚣', 'liuyi-shuangwugong'], minLevel: 750, egg: 'renjie/liuyi-shuangwugong-luan', where: '大晉北極冰原／小極宮秘境', bonus: '【六翼寒煞斬】凍結敵方行動 1 回合（延續至靈界／仙界）', skillName: '六翼寒煞', skillDesc: '噴吐極寒霜煞造成額外寒傷並遲滯敵人行動 1 回合', skillKind: 'frost' },
-  { key: 'yinyue', id: 'renjie_pet_yinyue', name: '銀月', aliases: ['銀月', '银月', '雪靈狐', '雪灵狐', '器靈', '器灵', 'yinyue'], minLevel: 860, where: '黃楓谷古寶／慕蘭大戰覺醒', bonus: '附身主角法寶提升全技能威力 +15%，墜魔谷／昆吾山隱藏引路', skillName: '銀月狼影', skillDesc: '器靈現身斬出銀月狼影並反哺少量內力', skillKind: 'lunar' },
-  { key: 'tiehuo-yi', id: 'renjie_pet_tiehuoyi', name: '鐵火蟻', aliases: ['鐵火蟻', '铁火蚁', '鐵火蟻群', 'tiehuo-yi'], minLevel: 260, egg: 'renjie/tiehuo-yi-luan', where: '越國血色禁地墨蛟掉落／坊市奇蟲卵', bonus: '奇蟲榜火蟻：群蟻啃蝕法甲並附穿透灼傷', skillName: '蟻群焚甲', skillDesc: '群蟻撲咬法甲造成穿透灼傷', skillKind: 'burn' },
-  { key: 'jinbei-yaotang', id: 'renjie_pet_jinbei', name: '金背妖螳', aliases: ['金背妖螳', '金背螳螂', '妖螳', 'jinbei-yaotang'], minLevel: 500, egg: 'renjie/jinbei-yaotang-luan', where: '亂星海外星海火蛟王掉落／奇蟲卵', bonus: '亂星海奇蟲：高速雙鐮連斬破敵護體靈光', skillName: '金鐮連斬', skillDesc: '雙鐮高速連斬兩段，爆發凌厲', skillKind: 'slash' },
-  { key: 'bingpo-hanchan', id: 'renjie_pet_hanchan', name: '冰魄寒蟬', aliases: ['冰魄寒蟬', '冰魄寒蝉', '寒蟬', 'bingpo-hanchan'], minLevel: 780, egg: 'renjie/bingpo-hanchan-luan', where: '大晉北極冰原狼王掉落／極北寒蟲卵', bonus: '極北奇蟲：寒音震鳴遲滯敵身 1 回合', skillName: '寒蟬鳴霜', skillDesc: '寒音震鳴覆霜並遲滯敵人行動 1 回合', skillKind: 'chill' },
-]);
-
-function resolveHumanPet(ref) {
-  const raw = String(ref || '').trim();
-  if (!raw) return null;
-  const low = raw.toLowerCase();
-  return HUMAN_PETS.find((p) => p.key === low || p.id === low || p.name === raw || p.aliases.some((a) => a.toLowerCase() === low)) || null;
-}
-
-function shortKey(id) {
-  const s = String(id || '').trim();
-  return s.includes('/') ? s.split('/').pop() : s;
-}
-
-__exports.default = {
-  init(world) { this.world = world; },
-
-  ensure(p) {
-    if (!p || !p.isPlayer) return null;
-    if (!p.quhun || typeof p.quhun !== 'object' || Array.isArray(p.quhun)) p.quhun = { stage: 1, prompted: {} };
-    p.quhun.stage = Math.max(1, Math.min(4, Math.floor(Number(p.quhun.stage) || 1)));
-    if (!p.quhun.prompted || typeof p.quhun.prompted !== 'object') p.quhun.prompted = {};
-    if (!p.renjiePets || typeof p.renjiePets !== 'object' || Array.isArray(p.renjiePets)) p.renjiePets = {};
-    if (p.renjiePetActive === undefined) p.renjiePetActive = null;
-    return p;
-  },
-
-  levelOf(p) {
-    const L = Number(this.world?.d?.leveling?.levelOf?.(p) ?? p?.level ?? 1);
-    return Number.isFinite(L) ? Math.max(1, Math.round(L)) : 1;
-  },
-
-  quhunScaledHp(playerLevel, stageDef) {
-    const L = Math.max(1, Math.round(Number(playerLevel) || 1));
-    const effLv = Math.max(stageDef.minLevel || 1, L);
-    const mult = stageDef.mult || 1;
-    // 隨玩家等級成長（L10≈800, L250≈3000+, L1200≈18000+, L2500≈48000+），絕不低於靜態基底。
-    const scaled = Math.round((680 + effLv * 12) * mult);
-    return Math.max(stageDef.maxHp || 800, scaled);
-  },
-
-  quhunInfo(p) {
-    this.ensure(p);
-    const s = QUHUN_STAGES.find((x) => x.stage === p.quhun.stage) || QUHUN_STAGES[0];
-    const L = this.levelOf(p);
-    const maxHp = this.quhunScaledHp(L, s);
-    return { ...s, stage: p.quhun.stage, effectiveLevel: Math.max(s.minLevel || 1, L), maxHp, baseMaxHp: s.maxHp };
-  },
-
-  quhunNextInfo(p) {
-    this.ensure(p);
-    const cur = this.quhunInfo(p);
-    const next = QUHUN_STAGES.find((x) => x.stage === cur.stage + 1) || null;
-    if (!next) return null;
-    const L = this.levelOf(p);
-    const F = this.world?.d?.fanren;
-    const items = (next.items || []).map((id) => {
-      const name = this.world?.protos?.get?.(id)?.name || shortKey(id);
-      const has = !!F?.findItemInInv?.(p, id);
-      return { id, name, has, source: QUHUN_MAT_SOURCES[id] || '極陰島／萬寶樓' };
-    });
-    const missing = items.filter((x) => !x.has);
-    const levelOk = L >= next.minLevel;
-    return {
-      stage: next.stage, name: next.name, form: next.form, minLevel: next.minLevel,
-      skills: next.skills, desc: next.desc, items, missing, levelOk,
-      canUpgrade: levelOk && missing.length === 0,
-    };
-  },
-
-  checkQuhunPrompt(p, itemProtoId = null) {
-    if (!p?.isPlayer) return null;
-    this.ensure(p);
-    const next = this.quhunNextInfo(p);
-    if (!next) return null;
-    const key = `stage${next.stage}`;
-    if (itemProtoId && QUHUN_MAT_SOURCES[itemProtoId]) {
-      const matName = this.world?.protos?.get?.(itemProtoId)?.name || shortKey(itemProtoId);
-      const mkey = `mat:${itemProtoId}`;
-      if (!p.quhun.prompted[mkey]) {
-        p.quhun.prompted[mkey] = true;
-        const msg = `{HIY}【曲魂進階素材】{NOR}你獲得了【${matName}】！${next.canUpgrade ? `已可立即進階曲魂至【${next.name}・${next.form}】（輸入 quhun upgrade 或於傀儡面板點擊「可進階」）。` : `集齊所需素材並達 L${next.minLevel} 後，輸入 quhun upgrade 可進階【${next.name}】。`}\n`;
-        p.tell?.(msg);
-        return msg;
-      }
-    }
-    if (next.levelOk && !p.quhun.prompted[key]) {
-      p.quhun.prompted[key] = true;
-      const lackText = next.missing.length
-        ? `尚缺：${next.missing.map((m) => `${m.name}（來源：${m.source}）`).join('、')}。`
-        : '所有條件齊備！輸入 quhun upgrade 或於傀儡面板點擊「可進階」即可進化。';
-      const msg = `{HIY}【曲魂可進階提醒】{NOR}你已達 L${next.minLevel}，曲魂滿足【${next.name}・${next.form}】進化門檻！${lackText}\n`;
-      p.tell?.(msg);
-      return msg;
-    }
-    return null;
-  },
-
-  quhunStage(p) { return this.quhunInfo(p).stage; },
-
-  _quhunSlot(p) {
-    const F = this.world?.d?.fanren;
-    const f = F?.ensure?.(p);
-    const idx = (f?.slots || []).findIndex((s) => s?.unit === 'quhun');
-    return idx >= 0 ? { f, idx, slot: f.slots[idx] } : null;
-  },
-
-  quhunDeployed(p) {
-    const q = this._quhunSlot(p);
-    return !!(q && q.slot && (q.slot.hp || 0) > 0);
-  },
-
-  _syncQuhunSlot(p) {
-    const q = this._quhunSlot(p);
-    if (!q) return;
-    const info = this.quhunInfo(p);
-    const equip = q.slot.equip && typeof q.slot.equip === 'object' ? q.slot.equip : {};
-    q.f.slots[q.idx] = { ...q.slot, unit: 'quhun', id: 'quhun', name: info.name, level: info.effectiveLevel, maxHp: info.maxHp, hp: info.maxHp, equip };
-    this.world?.d?.fanren?.syncPuppetEntities?.(p);
-  },
-
-  upgradeQuhun(p) {
-    this.ensure(p);
-    const cur = this.quhunInfo(p);
-    const nextInfo = this.quhunNextInfo(p);
-    const next = QUHUN_STAGES.find((x) => x.stage === cur.stage + 1);
-    if (!next || !nextInfo) return `曲魂已達最終階段【${cur.name}・${cur.form}】。\n`;
-    const L = this.levelOf(p);
-    if (L < next.minLevel) return `曲魂強化至【${next.name}・${next.form}】須達 L${next.minLevel}（目前 L${L}）。\n`;
-    const F = this.world?.d?.fanren;
-    if (nextInfo.missing.length) {
-      const desc = nextInfo.missing.map((m) => `${m.name}（${m.source}）`).join('、');
-      return `曲魂強化至【${next.name}・${next.form}】尚缺：${desc}。\n`;
-    }
-    for (const id of next.items || []) F?.consumeItem?.(p, id, 1);
-    p.quhun.stage = next.stage;
-    this._syncQuhunSlot(p);
-    const updated = this.quhunInfo(p);
-    this.world?.d?.ui?.push?.(p, 'puppet');
-    return `曲魂吸收祭煉之力，進化為【${updated.name}・${updated.form}】（L${updated.effectiveLevel}・HP ${updated.maxHp}）！解鎖：${updated.skills.map((s) => `【${s}】`).join('')}。${updated.desc}\n`;
-  },
-
-  quhun(p, arg = '') {
-    this.ensure(p);
-    const raw = String(arg || '').trim();
-    const info = this.quhunInfo(p);
-    if (!raw || /^(status|狀態|状态|查看|show)$/i.test(raw)) {
-      const nextInfo = this.quhunNextInfo(p);
-      const dep = this._quhunSlot(p);
-      const nextLine = nextInfo
-        ? `【${nextInfo.name}・${nextInfo.form}】需 L${nextInfo.minLevel}${nextInfo.items.length ? `＋${nextInfo.items.map((m) => `${m.has ? '✔' : '○'}${m.name}（${m.source}）`).join('、')}` : ''}${nextInfo.canUpgrade ? '【可進階！】' : ''}（quhun upgrade）`
-        : '已至最終形態（血煞元嬰）';
-      const lines = [
-        '══════ 跟班・曲魂（玄骨上人強化進化鏈）══════',
-        `  形態：第 ${info.stage}/4 階【${info.name}】（${info.form}）｜同步 L${info.effectiveLevel}｜HP ${info.maxHp}（倍率 ×${info.mult}）｜${dep ? `已 deploy 第 ${dep.idx + 1} 槽（HP ${dep.slot.hp}/${dep.slot.maxHp}）` : '未 deploy（quhun deploy 或 deploy <1-3> 曲魂）'}`,
-        `  技能：${info.skills.map((s) => `【${s}】`).join('')}`,
-        `  簡介：${info.desc}`,
-        `  下一階段：${nextLine}`,
-        '  指令：quhun｜quhun upgrade｜quhun deploy｜quhun recall｜puppet equip/repair。',
-      ];
-      return lines.join('\n') + '\n';
-    }
-    if (/^(upgrade|升級|升级|強化|强化|進化|进化)$/i.test(raw)) return this.upgradeQuhun(p);
-    if (/^(deploy|出戰|出战|上陣|上阵)$/i.test(raw)) {
-      const F = this.world?.d?.fanren;
-      if (!F?.deploy) return '化身系統尚未開啟。\n';
-      const f = F.ensure(p);
-      const existing = this._quhunSlot(p);
-      if (existing) return `曲魂已在第 ${existing.idx + 1} 槽出戰（HP ${existing.slot.hp}/${existing.slot.maxHp}）。\n`;
-      const free = (f.slots || []).findIndex((s) => !s);
-      const slot = free >= 0 ? free + 1 : 1;
-      return String(F.deploy(p, `${slot} 曲魂`));
-    }
-    if (/^(recall|收回|召回|休息)$/i.test(raw)) {
-      const F = this.world?.d?.fanren;
-      const q = this._quhunSlot(p);
-      if (!q) return '曲魂目前未出戰。\n';
-      return String(F?.recall?.(p, String(q.idx + 1)) || '已收回曲魂。\n');
-    }
-    return '用法：quhun（狀態）｜quhun upgrade｜quhun deploy｜quhun recall。\n';
-  },
-
-  quhunAbsorb(p, dmg) {
-    const q = this._quhunSlot(p);
-    if (!q || (q.slot.hp || 0) <= 0) return 0;
-    const incoming = Math.max(0, Math.round(Number(dmg) || 0));
-    if (incoming <= 0) return 0;
-    const gear = this.world?.d?.fanren?.puppetGearBonus?.(q.slot);
-    const dr = Math.min(0.45, (gear?.ward || 0) / 100 + (gear?.ac || 0) * 0.002);
-    const effective = Math.max(1, Math.round(incoming * 0.30));
-    const slotLoss = Math.max(1, Math.round(effective * (1 - dr)));
-    const actualLoss = Math.min(q.slot.hp, slotLoss);
-    q.slot.hp -= actualLoss;
-    return Math.min(incoming, effective);
-  },
-
-  quhunAuto(p, target, combat) {
-    if (!p?.isPlayer || !target || target.dead || target.unconscious > 0 || target.room() !== p.room()) return null;
-    const q = this._quhunSlot(p);
-    if (!q || !q.slot) return null;
-    const { f, idx, slot } = q;
-    if ((slot.hp || 0) <= 0) {
-      return { skip: true, msg: `{CYN}【曲魂】${slot.name || '曲魂'}煞氣耗盡，暫退一旁溫養。{NOR}` };
-    }
-    const info = this.quhunInfo(p);
-    const stageMult = ({ 1: 0.65, 2: 0.95, 3: 1.25, 4: 1.55 })[info.stage] || 0.65;
-    const stageMoves = ({
-      1: ['凡軀鐵骨', '鐵屍重拳'],
-      2: ['血煞重擊'],
-      3: ['玄陰鬼爪', '修羅鬼火'],
-      4: ['大衍傀儡陣紋', '血煞魔威'],
-    })[info.stage] || ['凡軀鐵骨'];
-    const turn = ((Number(p._quhunTurnIdx) || 0) + 1) >>> 0;
-    p._quhunTurnIdx = turn;
-    const move = stageMoves[(turn - 1) % stageMoves.length];
-    const effLv = Math.max(Number(slot.level) || 1, info.effectiveLevel || 1);
-    const g = this.world?.d?.fanren?.puppetGearBonus?.(slot) || { dmg: 0, dmgPct: 0 };
-    let base = Math.max(50, Math.round((effLv * 1.5 + (g.dmg || 0) * 1.4) * stageMult));
-    if (g.dmgPct > 0) base = Math.round(base * (1 + Math.min(0.5, g.dmgPct / 100)));
-    const mode = f?.avatarMode || slot.mode || '攻伐';
-    if (mode === '替劫') base = Math.round(base * 0.7);
-    const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
-    const dmg = Math.max(1, Math.round(mitigated));
-    const cat = info.stage >= 3 ? 'spells' : 'unarmed';
-    return {
-      dmg,
-      slot: idx + 1,
-      stage: info.stage,
-      cat,
-      skill: move,
-      msg: `{HIC}【曲魂・${info.form}】{NOR}${info.name}（第 ${idx + 1} 槽・L${effLv}）運轉「${move}」，攻向「${target.name}」，造成 {HIR}${dmg}{NOR} 點傷害！`,
-    };
-  },
-
-  humanPetsSnapshot(p) {
-    // 只讀快照：絕不寫入或修改玩家存檔（維持 A-02 存檔純淨）。
-    const pets = p?.renjiePets && typeof p.renjiePets === 'object' && !Array.isArray(p.renjiePets) ? p.renjiePets : {};
-    const activeKey = p?.renjiePetActive && pets[p.renjiePetActive] ? p.renjiePetActive : null;
-    const activeDef = activeKey ? HUMAN_PETS.find((s) => s.key === activeKey) || null : null;
-    return {
-      activeKey,
-      activeName: activeDef ? activeDef.name : null,
-      count: Object.keys(pets).length,
-      pets: HUMAN_PETS.map((s) => ({
-        key: s.key,
-        id: s.id,
-        name: s.name,
-        minLevel: s.minLevel,
-        egg: s.egg || null,
-        where: s.where,
-        bonus: s.bonus,
-        skillName: s.skillName,
-        skillDesc: s.skillDesc,
-        owned: !!pets[s.key],
-        active: activeKey === s.key,
-      })),
-    };
-  },
-
-  ensurePets(p, opts = {}) {
-    this.ensure(p);
-    const w = this.world;
-    if (!w?.renjieInstalled) return p.renjiePets;
-    const F = w.d?.fanren;
-    const L = this.levelOf(p);
-    const silent = !!opts.silent;
-    for (const s of HUMAN_PETS) {
-      if (p.renjiePets[s.key]) continue;
-      if (s.egg && F?.findItemInInv?.(p, s.egg)) {
-        F.consumeItem(p, s.egg, 1);
-        p.renjiePets[s.key] = { key: s.key, name: s.name, level: L, from: s.egg, at: Date.now() };
-        if (!silent && p.tell && p.isPlayer) {
-          p.tell(`{HIY}【人界靈寵解鎖】{NOR}已收錄人界靈寵【${s.name}】（${s.bonus}）！輸入 {HIW}pet active ${s.name}{NOR} 啟用出戰，或 {HIW}guide pet{NOR} 查看靈寵導引。\n`);
-        }
-        continue;
-      }
-      if (L >= s.minLevel) {
-        p.renjiePets[s.key] = { key: s.key, name: s.name, level: L, from: s.where, at: Date.now() };
-        if (!silent && p.tell && p.isPlayer) {
-          p.tell(`{HIY}【人界靈寵解鎖】{NOR}已收錄人界靈寵【${s.name}】（${s.bonus}）！輸入 {HIW}pet active ${s.name}{NOR} 啟用出戰，或 {HIW}guide pet{NOR} 查看靈寵導引。\n`);
-        }
-      }
-    }
-    return p.renjiePets;
-  },
-
-  _resolveHumanPet(ref) {
-    const raw = String(ref || '').trim();
-    if (!raw) return null;
-    const headless = raw.replace(/^(tame|收服|收|active|出戰|出战|summon|召喚|召唤|deploy|status|狀態|状态)\s*/i, '').trim();
-    return resolveHumanPet(headless) || resolveHumanPet(raw);
-  },
-
-  humanPetDetailText(p, s) {
-    const got = !!p.renjiePets?.[s.key];
-    const isActive = got && p.renjiePetActive === s.key;
-    const lines = [
-      `【人界靈寵・${s.name}】${isActive ? '★ 出戰中' : got ? '✔ 已收服（待啟用）' : '○ 尚未收服'}`,
-      `  來源／條件：${s.where}（L${s.minLevel}+${s.egg ? `，或 ${s.egg}` : ''}）`,
-      `  被動加成：${s.bonus}`,
-      `  主動神通：【${s.skillName}】${s.skillDesc}`,
-      isActive
-        ? '  提示：輸入 pet rest 可暫時休整；guide pet 查看完整人界靈寵導引。'
-        : got
-          ? `  啟用：輸入 pet active ${s.name} 立即出戰觸發實戰神通（guide pet 看詳情）。`
-          : `  收服：達門檻或持靈寵卵自動收服，亦可直接輸入 pet tame ${s.name}；詳見 guide pet。`,
-    ];
-    return lines.join('\n') + '\n';
-  },
-
-  setActiveHumanPet(p, ref = '') {
-    this.ensurePets(p);
-    const s = this._resolveHumanPet(ref);
-    if (!s) return `沒有「${ref}」這種人界靈寵；可選：${HUMAN_PETS.map((x) => x.name).join('、')}。\n`;
-    if (!p.renjiePets[s.key]) {
-      return `尚未收服【${s.name}】——${s.where}（達 L${s.minLevel}+${s.egg ? ` 或持 ${s.egg}` : ''} 自動解鎖，亦可輸入 pet tame ${s.name} 收服；詳見 guide pet）。\n`;
-    }
-    p.renjiePetActive = s.key;
-    try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
-    return `{HIY}【人界靈寵出戰】{NOR}已啟用【${s.name}】出戰（被動：${s.bonus}；主動神通：${s.skillName}——${s.skillDesc}）。輸入 pet rest 可暫時休整。\n`;
-  },
-
-  restHumanPet(p) {
-    this.ensure(p);
-    if (!p.renjiePetActive) return '目前沒有出戰中的人界靈寵。\n';
-    const prev = HUMAN_PETS.find((s) => s.key === p.renjiePetActive)?.name || p.renjiePetActive;
-    p.renjiePetActive = null;
-    try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
-    return `已讓人界靈寵【${prev}】暫時休整。\n`;
-  },
-
-  tamePet(p, ref = '') {
-    this.ensure(p);
-    const s = this._resolveHumanPet(ref);
-    if (!s) return `沒有「${ref}」這種人界靈寵；可選：${HUMAN_PETS.map((x) => x.name).join('、')}。\n`;
-    if (p.renjiePets[s.key]) return `【${s.name}】已在你的靈寵名冊中。輸入 pet active ${s.name} 可設為出戰（guide pet 查看導引）。\n`;
-    p.renjiePets[s.key] = { key: s.key, name: s.name, level: this.levelOf(p), from: '收服', at: Date.now() };
-    let extra = '';
-    if (!p.renjiePetActive) {
-      p.renjiePetActive = s.key;
-      extra = `並已自動啟用出戰（主動神通：【${s.skillName}】——${s.skillDesc}）`;
-    } else {
-      extra = `輸入 pet active ${s.name} 可切換出戰`;
-    }
-    try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
-    return `已收服人界靈寵【${s.name}】（${s.where}）：${s.bonus}；${extra}。（詳見 guide pet）\n`;
-  },
-
-  petCommand(p, raw) {
-    const text = String(raw || '').trim();
-    if (!text) return null;
-    this.ensure(p);
-    if (!this.world?.renjieInstalled) return null;
-    const low = text.toLowerCase();
-    if (/^(renjie|人界靈寵|人界灵宠|pets|靈寵名冊|灵宠名册)$/i.test(text)) return this.humanPetsText(p);
-    if (/^(renjie|人界靈寵|人界灵宠)\s+(rest|休息|收回|休整)$/i.test(text)) return this.restHumanPet(p);
-    const parts = text.split(/\s+/);
-    const head = parts[0].toLowerCase();
-    const rest = parts.slice(1).join(' ').trim();
-    // v125：只有人界靈寵子指令（tame／收服／收／status／狀態／active／summon／deploy）或單獨輸入靈寵名才攔截；
-    // pet equip／feed／evolve／rename／unequip 等一律交回 pet.js（例如 pet equip 噬金蟲王 巨鼠尾骨）。
-    const exactDef = HUMAN_PETS.find((s) => s.aliases.some((a) => a.toLowerCase() === low) || s.key === low || s.id === low);
-    if (exactDef) {
-      this.ensurePets(p);
-      return this.humanPetDetailText(p, exactDef);
-    }
-    if (/^(tame|收服|收)$/i.test(head)) {
-      if (!rest) return this.humanPetsText(p);
-      return this._resolveHumanPet(rest) ? this.tamePet(p, rest) : null;
-    }
-    if (/^(active|出戰|出战|summon|召喚|召唤|deploy)$/i.test(head)) {
-      if (!rest) return null;
-      const s = this._resolveHumanPet(rest);
-      if (!s) return null;
-      return this.setActiveHumanPet(p, rest);
-    }
-    if (/^(status|狀態|状态)$/i.test(head)) {
-      if (!rest) return null;
-      const s = this._resolveHumanPet(rest);
-      if (!s) return null;
-      this.ensurePets(p);
-      return this.humanPetDetailText(p, s);
-    }
-    return null;
-  },
-
-  humanPetsText(p) {
-    this.ensurePets(p);
-    const activeDef = p.renjiePetActive && p.renjiePets?.[p.renjiePetActive]
-      ? HUMAN_PETS.find((s) => s.key === p.renjiePetActive)
-      : null;
-    const lines = [
-      `══════ 人界靈寵（${HUMAN_PETS.length} 大原著靈寵）══════`,
-      `  當前出戰人界靈寵：${activeDef ? `★【${activeDef.name}】（主動神通：【${activeDef.skillName}】）` : '（未啟用——請輸入 pet active <靈寵名>）'}`,
-    ];
-    for (const s of HUMAN_PETS) {
-      const got = !!p.renjiePets[s.key];
-      const act = got && p.renjiePetActive === s.key;
-      const mark = act ? '★' : got ? '✔' : '○';
-      lines.push(`  ${mark} ${s.name}：${got ? `${s.bonus}｜主動神通【${s.skillName}】` : `尚未收服——${s.where}（L${s.minLevel}+${s.egg ? `，或 ${s.egg}` : ''}）｜神通【${s.skillName}】`}`);
-    }
-    lines.push('  啟用教學：1) 達門檻或持靈寵卵自動收服（亦可 pet tame <靈寵>）；2) pet active <靈寵> 啟用出戰觸發實戰神通；3) pet rest 休整；詳見 guide pet。');
-    return lines.join('\n') + '\n';
-  },
-
-  humanPetBonus(p) {
-    const pets = this.ensurePets(p, { silent: !p?.room?.() }) || {};
-    return {
-      count: Object.keys(pets).length,
-      activeKey: p.renjiePetActive && pets[p.renjiePetActive] ? p.renjiePetActive : null,
-      xueyu: !!pets['xueyu-zhizhu'],
-      shijin: !!pets.shijin,
-      tihun: !!pets.tihun,
-      shuangwugong: !!pets['liuyi-shuangwugong'],
-      yinyue: !!pets.yinyue,
-      tiehuoyi: !!pets['tiehuo-yi'],
-      jinbei: !!pets['jinbei-yaotang'],
-      hanchan: !!pets['bingpo-hanchan'],
-    };
-  },
-
-  isGhostTarget(t) {
-    const text = `${t?.name || ''} ${t?.title || ''} ${t?.protoId || ''}`;
-    return /玄骨|王蟬|王蝉|元剎|元刹|陰魂|阴魂|鬼|煞|魔魂|ghost|tihun|血焰/i.test(text);
-  },
-
-  humanPetAttack(a, t, combat) {
-    if (!a?.isPlayer || !this.world?.renjieInstalled || !t || t.dead || t.unconscious > 0) return false;
-    const key = a.renjiePetActive;
-    if (!key || !a.renjiePets?.[key]) return false;
-    const s = HUMAN_PETS.find((x) => x.key === key);
-    if (!s) return false;
-    const rng = this.world?.rng;
-    if (rng?.chance ? !rng.chance(0.28) : Math.random() >= 0.28) return false;
-    const L = this.levelOf(a);
-    const room = a.room?.();
-    let dmg = Math.max(45, Math.round(L * 1.45));
-    let extraNote = '';
-    if (key === 'xueyu-zhizhu') {
-      dmg = Math.round(dmg * 1.05);
-      if (rng?.chance ? rng.chance(0.5) : Math.random() < 0.5) {
-        t.busy = Math.max(Number(t.busy) || 0, 1);
-        extraNote = '，寒絲定身破禁 1 回合';
-      }
-    } else if (key === 'shijin') {
-      dmg = Math.round(dmg * 1.15);
-      extraNote = '（無視防禦穿透真傷）';
-    } else if (key === 'tihun') {
-      if (this.isGhostTarget(t)) {
-        dmg = Math.round(dmg * 1.6);
-        extraNote = '（神魂克制暴漲！）';
-      }
-    } else if (key === 'liuyi-shuangwugong') {
-      dmg = Math.round(dmg * 1.1);
-      t.busy = Math.max(Number(t.busy) || 0, 1);
-      extraNote = '，霜煞遲滯敵方 1 回合';
-    } else if (key === 'yinyue') {
-      dmg = Math.round(dmg * 1.12);
-      const mpMax = Number(a.maxNeili) || 0;
-      if (mpMax > 0 && Number.isFinite(a.neili)) {
-        const gain = Math.max(10, Math.round(mpMax * 0.03));
-        a.neili = Math.min(mpMax, (Number(a.neili) || 0) + gain);
-        extraNote = `，反哺內力 +${gain}`;
-      }
-    } else if (key === 'tiehuo-yi') {
-      dmg = Math.round(dmg * 1.12);
-      extraNote = '（群蟻啃甲穿透灼傷）';
-    } else if (key === 'jinbei-yaotang') {
-      dmg = Math.round(dmg * 1.25);
-      extraNote = '（雙鐮疾斬兩段破罡）';
-    } else if (key === 'bingpo-hanchan') {
-      dmg = Math.round(dmg * 1.08);
-      t.busy = Math.max(Number(t.busy) || 0, 1);
-      extraNote = '，寒音覆霜遲滯敵方 1 回合';
-    }
-    const ignoreArmor = key === 'shijin' || key === 'tiehuo-yi';
-    const finalDmg = ignoreArmor
-      ? Math.max(1, dmg)
-      : Math.max(1, Math.round(combat?.mitigate ? combat.mitigate(dmg, t) : dmg));
-    const msg = `{HIY}【人界靈寵・${s.name}】{NOR}催動「${s.skillName}」襲向「${t.name}」，造成 {HIR}${finalDmg}{NOR} 點傷害${extraNote}！`;
-    if (combat?.msg && room) combat.msg(room, msg, a, t);
-    else a.tell?.(msg + '\n');
-    if (combat?.receiveDamage) {
-      combat.receiveDamage(t, finalDmg, a, { cat: 'spells', source: 'renjie-pet', entity: key, ...(ignoreArmor ? { ignoreArmor: true } : {}) });
-    }
-    return true;
-  },
-
-  outgoingMultiplier(a, t, cat) {
-    if (!a?.isPlayer) return 1;
-    const w = this.world;
-    if (!w?.renjieInstalled) return 1;
-    const b = this.humanPetBonus(a);
-    if (!b.count && !this.quhunDeployed(a)) return 1;
-    let mult = 1;
-    const q = this.quhunInfo(a);
-    if (this.quhunDeployed(a) && q.stage > 1) mult *= 1 + 0.05 * (q.stage - 1);
-    if (b.count) mult *= 1 + 0.03 * b.count;
-    if (b.activeKey) mult *= 1.08;
-    if (b.yinyue) mult *= 1.15;
-    if (b.tihun && this.isGhostTarget(t)) mult *= 1.5;
-    return mult;
-  },
-
-  incomingMultiplier(t, a, opts = {}) {
-    if (!t?.isPlayer) return 1;
-    const w = this.world;
-    if (!w?.renjieInstalled) return 1;
-    const b = this.humanPetBonus(t);
-    if (!b.count) return 1;
-    if ((b.xueyu || b.shuangwugong) && this.isGhostTarget(a)) return 0.92;
-    return 1;
-  },
-};
-
-Object.defineProperty(__exports, "QUHUN_STAGES", { enumerable: true, get: () => QUHUN_STAGES });
-Object.defineProperty(__exports, "QUHUN_MAT_SOURCES", { enumerable: true, get: () => QUHUN_MAT_SOURCES });
-Object.defineProperty(__exports, "HUMAN_PETS", { enumerable: true, get: () => HUMAN_PETS });
 };
 __defs["core/daemons/wuchang.js"] = function (__exports, __require) {
 // v119 仙界「無常盟面具」系統：隨時隨地神念派發青級／紅級任務、匿名秘寶交易與多面具代號切換。
@@ -78959,33 +79111,69 @@ function applyV153Canon(w, existingNpcNames = new Set()) {
   }
   // 2) 建立 257 間新房與 NPC（人 +58、靈 +90、仙 +109）
   const allRooms = [...V153_RENJIE_ROOMS, ...V153_LINGJIE_ROOMS, ...V153_XIANJIE_ROOMS];
+  const topo = { total: 0, exitLinked: 0, portalLinked: 0, anchorFallbacks: 0, verticalDrifts: 0, portalPairs: [] };
+  w._v153Topology = topo;
+  stats.topology = topo;
   for (const [zoneId, localId, name, anchorLocal, dir, flags, desc, nk, nn, lv, g, title, nf, cat, askObj, extraDrops] of allRooms) {
     const zone = w.zones.get(zoneId);
     if (!zone) continue;
     const fullId = `${zoneId}/${localId}`;
     if (w.rooms.has(fullId)) continue;
-    const preferredDirs = zoneId === 'w-lingjie-guanghan'
-      ? [dir, 'east', 'west', 'north', 'south'].filter((d) => d !== 'up' && d !== 'down')
-      : [dir, 'east', 'west', 'north', 'south', 'up', 'down'];
-    const hasFreeDir = (rm) => rm && !PROTECTED_ANCHORS.has(rm.id) && preferredDirs.some((d) => !rm.exits?.[d]);
-    const preferred = w.room(`${zoneId}/${anchorLocal}`);
-    const anchor = hasFreeDir(preferred) ? preferred : zone.rooms.find(hasFreeDir) || preferred || zone.rooms[0];
+    // 嚴格鎖定原定錨點：絕不跳掛他房或降級成 up/down 垂直出口，不足時改以雙向區內 portals（秘徑／陣台）連接。
+    const anchor = w.room(`${zoneId}/${anchorLocal}`);
     if (!anchor) continue;
-    const freeDir = preferredDirs.find((d) => !anchor.exits?.[d]);
-    if (!freeDir) continue;
-    const opp = OPP_DIR[freeDir] || 'west';
+    const isVerticalWant = dir === 'up' || dir === 'down';
+    let freeDir = null;
+    if (!PROTECTED_ANCHORS.has(anchor.id)) {
+      if (isVerticalWant) {
+        freeDir = !anchor.exits?.[dir] ? dir : null;
+      } else {
+        const flatDirs = [...new Set([dir, 'east', 'west', 'north', 'south'])];
+        freeDir = flatDirs.find((d) => !anchor.exits?.[d]) || null;
+      }
+    }
     const plane = zoneId.startsWith('w-xianjie-') ? 'xianjie' : zoneId.startsWith('w-lingjie-') ? 'lingjie' : 'renjie';
     const auraFlag = plane === 'xianjie' ? 'xian_qi' : plane === 'lingjie' ? 'spirit_rich' : 'mortal_thin';
     const roomFlags = [...new Set([...flags, auraFlag, ...(plane === 'xianjie' ? ['spirit_rich'] : [])])];
     const room = new Room(w, { id: fullId, zone: zoneId, name, flags: roomFlags, exits: {}, spawns: [], desc });
     room.aura = zone.aura || auraFlag;
-    room.exits[opp] = anchor.id;
-    anchor.exits[freeDir] = room.id;
     const baseZ = Number.isFinite(anchor.z) ? anchor.z : 0;
-    room.z = zoneId === 'w-lingjie-guanghan' ? 1 : (freeDir === 'up' ? baseZ + 1 : freeDir === 'down' ? baseZ - 1 : baseZ);
+    if (freeDir) {
+      const opp = OPP_DIR[freeDir] || 'west';
+      room.exits[opp] = anchor.id;
+      anchor.exits[freeDir] = room.id;
+      room.z = zoneId === 'w-lingjie-guanghan' ? 1 : (freeDir === 'up' ? baseZ + 1 : freeDir === 'down' ? baseZ - 1 : baseZ);
+      topo.exitLinked++;
+    } else {
+      anchor.portals ||= [];
+      room.portals ||= [];
+      const kindLabel = isVerticalWant ? '陣台' : '秘徑';
+      if (!anchor.portals.some((po) => po.to === room.id)) {
+        anchor.portals.push({
+          to: room.id,
+          label: `${kindLabel}：前往【${room.name}】`,
+          intraZone: true,
+          aliases: [room.name, localId],
+        });
+      }
+      if (!room.portals.some((po) => po.to === anchor.id)) {
+        room.portals.push({
+          to: anchor.id,
+          label: `${kindLabel}：返回【${anchor.name}】`,
+          intraZone: true,
+          aliases: [anchor.name, anchorLocal],
+        });
+      }
+      anchor.flags.add('teleport');
+      room.flags.add('teleport');
+      room.z = zoneId === 'w-lingjie-guanghan' ? 1 : (isVerticalWant ? (dir === 'up' ? baseZ + 1 : baseZ - 1) : baseZ);
+      topo.portalLinked++;
+      topo.portalPairs.push([anchor.id, room.id, dir]);
+    }
     w.rooms.set(fullId, room);
     zone.rooms.push(room);
     stats.roomsAdded++;
+    topo.total++;
 
     // 確保 NPC 名稱零撞名
     let npcName = nn;
@@ -93341,24 +93529,25 @@ function statusText(me, w, selector = null) {
   const info = CAVE_TIERS[c.tier] || CAVE_TIERS[1];
   const anchor = w.room(c.anchorRoomId);
   const zName = c.zoneName || w.zones?.get?.(anchor?.zone)?.name || '未知區域';
-  const guards = c.guards.map((g) => `  ・[${g.roomKey}] 【${g.title}】${g.name}（L${g.level}${g.kind === 'partner' ? '／八成' : '／九成'}）`).join('\n') || '  （無）';
+  const guards = c.guards.map((g) => `  ・[${g.roomKey}] 【${g.title}】${g.name}（L${g.level}${(g.kind === 'partner' || g.kind === 'pet') ? '／八成' : '／九成'}）`).join('\n') || '  （無）';
+  const auraPct = Math.round((info.auraBonus + Math.min(0.06, D.petGuardCount(c) * 0.02)) * 100);
   return `{HIC}◎ 個人三界洞府總覽（人界 ${byRealm['人界']}/${MAX_CAVES_PER_REALM}｜靈界 ${byRealm['靈界']}/${MAX_CAVES_PER_REALM}｜仙界 ${byRealm['仙界']}/${MAX_CAVES_PER_REALM}）◎{NOR}\n`
     + `${listLines}\n`
     + `{HIY}── 當前選中：${c.name}（${info.name}・${info.roomCount} 房）──{NOR}\n`
     + `所在區域：${c.realm}・${zName}｜選址：${anchor?.name || c.anchorRoomId}（入口：${DIR_NAMES[c.attachDir] || c.attachDir}）｜房間：${D.roomDefs(c.tier).map((d) => `${d.name}(${d.key})`).join('、')}\n`
     + `隱匿門檻 L${def.detectLevel}（低於此等之外人看不見入口）｜護洞禁制第 ${c.wardLevel} 重（${def.wardPower}）｜護府大陣第 ${c.arrayLevel} 重（${def.arrayPower}）\n`
-    + `靈脈：洞內打坐 +${Math.round(info.auraBonus * 100)}%｜洞內渡劫減傷 ${Math.round(info.tribulationReduce * 100)}%、破境成功率 +${Math.round(info.tribulationReduce * 50)}%\n`
+    + `靈脈：洞內打坐 +${auraPct}%｜洞內渡劫減傷 ${Math.round(info.tribulationReduce * 100)}%、破境成功率 +${Math.round(info.tribulationReduce * 50)}%\n`
     + `洞府倉庫：${c.storehouse.items.length} 件戰利品、${c.storehouse.gold} 靈石（cave claim 領取）｜已斬侵入者 ${c.stats.intrudersSlain || 0}\n`
     + `賓客名單：${c.whitelist.length ? c.whitelist.join('、') : '無'}\n`
     + `駐守護衛：\n${guards}\n`
-    + '指令：cave open [名]｜cave select <編號|名>｜cave rename <編號|舊名> <新名>｜cave return [房|編號]｜cave leave｜cave upgrade [編號]｜cave fortify ward|array [編號]｜cave guard partner|puppet|avatar <名> [房]｜cave unguard <名>｜cave vault [編號]｜cave claim [編號]｜cave invite|ban <人>｜cave relocate [編號]｜cave raid [編號]｜cave npcs｜cave ruins\n';
+    + '指令：cave open [名]｜cave select <編號|名>｜cave rename <編號|舊名> <新名>｜cave return [房|編號]｜cave leave｜cave upgrade [編號]｜cave fortify ward|array [編號]｜cave guard partner|puppet|avatar|pet <名> [房]｜cave unguard <名>｜cave vault [編號]｜cave claim [編號]｜cave invite|ban <人>｜cave relocate [編號]｜cave raid [編號]｜cave npcs｜cave ruins\n';
 }
 
 __exports.default = [
   {
     name: 'cave', aliases: ['dongfu', '洞府'], free: true,
-    usage: 'cave [open [名]|list|select <編號|名>|rename [編號|舊名] <新名>|return [房|編號]|leave|upgrade [編號]|fortify ward|array [編號]|guard partner|puppet|avatar <名> [房]|unguard <名>|vault [編號]|claim [編號]|invite <人>|ban <人>|relocate [編號]|raid [編號]|npcs [人界|靈界|仙界|原著|非原著]|ruins [人界|靈界|仙界]|loot]',
-    help: '三界多洞府：築基 L230 起於野外 cave open 開闢（人界／靈界／仙界各可開闢 3 座，共 9 座；隨機掛接上／下方向；人界 4 房、靈界 7 房、仙界 10 房）。支援 cave list 查看列表與所在區域、cave select 切換、cave rename 改名；護衛依玩家等級動態同步（傀儡九成／道侶八成）。入口對等級不足的外人隱匿，闖入須破護洞禁制與護府大陣，伏誅者戰利品自動入洞府倉庫（cave claim）。cave npcs 查看三界 49 座原著人物、奇人與妖獸洞府（可依位面／原著篩選），cave ruins 打探 9 座野外輪換無主古修遺跡。',
+    usage: 'cave [open [名]|list|select <編號|名>|rename [編號|舊名] <新名>|return [房|編號]|leave|upgrade [編號]|fortify ward|array [編號]|guard partner|puppet|avatar|pet <名> [房]|unguard <名>|vault [編號]|claim [編號]|invite <人>|ban <人>|relocate [編號]|raid [編號]|npcs [人界|靈界|仙界|原著|非原著]|ruins [人界|靈界|仙界]|loot]',
+    help: '三界多洞府：築基 L230 起於野外 cave open 開闢（人界／靈界／仙界各可開闢 3 座，共 9 座；隨機掛接上／下方向；人界 4 房、靈界 7 房、仙界 10 房）。支援 cave list 查看列表與所在區域、cave select 切換、cave rename 改名；護衛依玩家等級動態同步（傀儡九成／道侶與人界靈寵八成；人界靈寵護法另增靈脈與禁陣防務）。入口對等級不足的外人隱匿，闖入須破護洞禁制與護府大陣，伏誅者戰利品自動入洞府倉庫（cave claim）。cave npcs 查看三界 49 座原著人物、奇人與妖獸洞府（可依位面／原著篩選），cave ruins 打探 9 座野外輪換無主古修遺跡。',
     fn(me, arg, w) {
       const D = w.d.cave;
       if (!D) return me.tell('洞府系統尚未啟用。\n');
@@ -95976,23 +96165,29 @@ __require("web/local-fanren.js");
       d.pet?.active ? h('div', { class: 'puppet-card' }, [
         h('p', { class: 'note' }, `【輔助化身】${d.pet.active.name}${d.pet.active.isLiuji ? '（六魔全效啟用中）' : ''}｜已收錄靈寵 ${d.pet.count || 0} 隻`),
       ]) : null,
-      d.pet?.renjie ? fold('rj-pets', `人界靈寵（${arr(d.pet.renjie.pets).filter((x) => x.owned).length}/${arr(d.pet.renjie.pets).length}｜${d.pet.renjie.activeName ? `出戰：${d.pet.renjie.activeName}` : '未啟用'}）`, [
+      d.pet?.renjie ? fold('rj-pets', `人界靈寵（${arr(d.pet.renjie.pets).filter((x) => x.owned).length}/${arr(d.pet.renjie.pets).length}｜${d.pet.renjie.ascended ? '常駐被動／洞府護法' : d.pet.renjie.activeName ? `出戰：${d.pet.renjie.activeName}` : '未啟用'}）`, [
         h('div', { class: 'card-row' }, [
-          h('p', { class: 'note' }, '達門檻或持靈寵卵自動收服（亦可點擊收服）；啟用後可於戰鬥中觸發專屬主動神通與增傷。'),
+          h('p', { class: 'note' }, d.pet.renjie.ascended
+            ? '已飛昇（或靈仙靈寵出戰中）：圖鑑被動常駐、不再雙重出擊，可派駐為洞府護法（八成戰力＋靈脈防務增幅）。'
+            : '達門檻或持靈寵卵自動收服（亦可點擊收服）；啟用後可於戰鬥中觸發專屬主動神通與增傷。'),
           h('div', { class: 'btn-group' }, [
-            d.pet.renjie.activeKey ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pet renjie rest') }, '休整') : null,
+            !d.pet.renjie.ascended && d.pet.renjie.activeKey ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pet renjie rest') }, '休整') : null,
             h('button', { type: 'button', class: 'mini-btn', onclick: () => send('guide pet') }, '靈寵導引'),
           ].filter(Boolean)),
         ]),
         h('ul', { class: 'list' }, arr(d.pet.renjie.pets).map((rp) => h('li', { class: 'puppet-card compact' }, [
           h('div', { class: 'card-row' }, [
-            h('span', null, `${rp.active ? '★' : rp.owned ? '✔' : '○'} ${rp.name}（${rp.active ? '出戰中' : rp.owned ? '已收服' : `未收服・L${rp.minLevel}+`}）`),
+            h('span', null, `${rp.guardCave ? '⛨' : rp.active ? '★' : rp.owned ? '✔' : '○'} ${rp.name}（${rp.guardCave ? `護法：${rp.guardCave}` : rp.active ? '出戰中' : rp.owned ? (d.pet.renjie.ascended ? '常駐被動' : '已收服') : `未收服・L${rp.minLevel}+`}）`),
             h('div', { class: 'btn-group' }, [
-              rp.active
-                ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pet renjie rest') }, '休整')
-                : rp.owned
-                  ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`pet active ${rp.name}`) }, '出戰')
-                  : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`pet tame ${rp.name}`) }, '收服'),
+              rp.guardCave
+                ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`cave unguard ${rp.name}`) }, '撤回')
+                : rp.active
+                  ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('pet renjie rest') }, '休整')
+                  : rp.owned
+                    ? (d.pet.renjie.ascended
+                      ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`cave guard pet ${rp.name}`) }, '派駐洞府')
+                      : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`pet active ${rp.name}`) }, '出戰'))
+                    : h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`pet tame ${rp.name}`) }, '收服'),
             ]),
           ]),
           h('p', { class: 'note' }, `被動：${rp.bonus}｜神通【${rp.skillName}】：${rp.skillDesc}${rp.owned ? '' : `（出處：${rp.where}）`}`),
@@ -97311,7 +97506,7 @@ __require("web/local-fanren.js");
   const { h, act, ui } = client;
   const { fold, confirmBtn, empty, fmt } = ui;
   const pct = (x) => `${Math.round((Number(x) || 0) * 100)}%`;
-  const KIND = { default: '靈傀', partner: '道侶', puppet: '傀儡', avatar: '化身' };
+  const KIND = { default: '靈傀', partner: '道侶', puppet: '傀儡', avatar: '化身', pet: '靈寵' };
   const MAX_LEVEL = 10; // 禁制與大陣的重數上限
   // 畫面狀態（不進存檔）
   let view = 'mine';
@@ -97450,6 +97645,7 @@ __require("web/local-fanren.js");
       ...(d.benchPartners || []).map((x) => btn(`道侶・${x.name}`, `cave guard partner ${x.name} ${r.key}`)),
       ...(d.guardChoices?.avatars || []).map((x) => btn(`化身・${x.name}${x.slot ? '（隨行中）' : ''}`, `cave guard avatar ${x.name} ${r.key}`, { title: x.slot ? `自第 ${x.slot} 槽收回並派駐` : '' })),
       ...(d.guardChoices?.units || []).map((x) => btn(`傀儡・${x.name}${x.slot ? '（隨行中）' : ''}`, `cave guard puppet ${x.name} ${r.key}`, { title: x.slot ? `自第 ${x.slot} 槽收回並派駐，裝備退回背包` : '' })),
+      ...(d.guardChoices?.pets || []).map((x) => btn(`靈寵・${x.name}${x.active ? '（出戰中）' : ''}`, `cave guard pet ${x.name} ${r.key}`, { title: x.active ? '自出戰位轉為洞府護法，不再雙重出擊' : `派駐為洞府護法（八成戰力＋靈脈防務增幅｜${x.skillName || ''}）` })),
     ];
     return h('div', { class: 'card plan-info' },
       h('div', { class: 'row-main' }, h('span', { class: 'name' }, r.name),
@@ -97457,13 +97653,13 @@ __require("web/local-fanren.js");
       h('p', { class: 'note' }, r.desc),
       guards.length ? h('ul', { class: 'cave-guards' }, guards.map(guardRow)) : null,
       h('div', { class: 'cave-assign' }, h('span', { class: 'note' }, '派人駐守這間：'),
-        hands.length ? h('div', { class: 'btns' }, hands) : h('div', { class: 'btns' }, h('span', { class: 'note' }, '後備道侶、傀儡與化身可以守洞，目前都沒有。'),
+        hands.length ? h('div', { class: 'btns' }, hands) : h('div', { class: 'btns' }, h('span', { class: 'note' }, '後備道侶、傀儡、化身與人界靈寵可以守洞，目前都沒有。'),
           h('button', { type: 'button', class: 'mini-btn', onclick: () => client.openTab('partner') }, '看道侶'), h('button', { type: 'button', class: 'mini-btn', onclick: () => client.openTab('puppet') }, '看傀儡'))));
   }
 
   const guardRow = (g) => h('li', null,
     h('span', { class: `dot${g.alive ? '' : ' off'}`, 'aria-hidden': 'true' }),
-    h('span', { class: 'who' }, g.name, h('small', null, `${KIND[g.kind] || '護衛'}・L${g.level}（${g.kind === 'partner' ? '八成' : '九成'}）`)),
+    h('span', { class: 'who' }, g.name, h('small', null, `${KIND[g.kind] || '護衛'}・L${g.level}（${(g.kind === 'partner' || g.kind === 'pet') ? '八成' : '九成'}）`)),
     h('span', { class: 'note' }, g.fighting ? '交戰中' : g.alive ? '在崗' : `${g.backMin} 分鐘後歸位`),
     g.kind === 'default' ? null : btn('撤回', `cave unguard ${g.name}`));
 

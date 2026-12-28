@@ -68,15 +68,25 @@ const quotas = { 'w-lingjie-mortal': 16, 'w-lingjie-tianyuan': 24, 'w-lingjie-fe
   // 每板塊普通 exits 各自連通；跨板塊僅 portals，portal 關係互逆且網路涵蓋 266 房。
   for (const z of w.zones.values()) {
     const q = [z.rooms[0].id], seen = new Set(q);
-    while (q.length) for (const to of Object.values(w.room(q.shift()).exits)) if (w.room(to)?.zone === z.id && !seen.has(to)) { seen.add(to); q.push(to); }
+    while (q.length) {
+      const cur = w.room(q.shift());
+      for (const to of [...Object.values(cur.exits), ...(cur.portals || []).map((po) => po.to)]) {
+        if (w.room(to)?.zone === z.id && !seen.has(to)) { seen.add(to); q.push(to); }
+      }
+    }
     assert.equal(seen.size, z.rooms.length, `${z.id} 板塊內全通`);
   }
   let portalCount = 0;
   for (const r of w.rooms.values()) { if (!r.zone.startsWith('w-lingjie-')) continue; for (const po of r.portals) {
-    portalCount++;
     const target = w.room(po.to);
-    assert.ok(target && target.zone !== r.zone, `${r.id} portal 跨域 target`);
+    assert.ok(target, `${r.id} portal target 存在`);
     assert.ok(target.portals.some((back) => back.to === r.id), `${r.id} ↔ ${target.id} 傳送陣互逆`);
+    if (po.intraZone) {
+      assert.equal(target.zone, r.zone, `${r.id} intraZone portal 須同板塊`);
+    } else {
+      portalCount++;
+      assert.ok(target.zone !== r.zone, `${r.id} portal 跨域 target`);
+    }
   } }
   assert.equal(portalCount, LINGJIE_PORTAL_LINKS.length);
   for (const [zoneId, rid] of Object.entries(LINGJIE_PORTAL_HUBS)) assert.ok(w.room(`${zoneId}/${rid}`)?.portals.length > 0, `傳送樞紐 ${zoneId}/${rid}`);

@@ -62,6 +62,12 @@ assert.equal(w.rooms.size, 1372, '三界預載');
         assert.ok(Object.values(w.room(to).exits).includes(room.id), `${room.id} → ${to} 互逆`);
         if (!seen.has(to)) { seen.add(to); q.push(to); }
       }
+      for (const po of room.portals || []) {
+        const target = w.room(po.to);
+        if (!target || target.zone !== z.id) continue;
+        assert.ok(target.portals.some((back) => back.to === room.id), `${room.id} ↔ ${target.id} 區內傳送陣互逆`);
+        if (!seen.has(po.to)) { seen.add(po.to); q.push(po.to); }
+      }
     }
     assert.equal(seen.size, ids.length, `${z.id} 全板塊連通`);
   }

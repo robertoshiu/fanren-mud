@@ -290,12 +290,14 @@ test('v131 UAT-06 前端房間面板一鍵跨區傳送：傳送鈕顯示目的�
 test('v131 UAT-07 2D 地圖傳送標記三界一致：所有含 portals 的房間皆具 teleport flag、地圖節點與滑鼠提示', async () => {
   const w = makeWorld(PURE);
   let totalPortalRooms = 0;
+  let crossPortalRooms = 0;
   for (const realm of REALMS) {
     let rooms = 0;
     for (const room of w.rooms.values()) {
       if (!room.id.startsWith(realm.prefix) || !(room.portals || []).length) continue;
       rooms++;
       totalPortalRooms++;
+      if (room.portals.some((po) => !po.intraZone)) crossPortalRooms++;
       assert.ok(roomHas(room, 'teleport'), `${room.id} 含 portals 應具 teleport flag`);
       const zm = w.d.ui.zoneMap(room.zone);
       const node = zm.rooms.find((r) => r.id === room.id);
@@ -312,7 +314,8 @@ test('v131 UAT-07 2D 地圖傳送標記三界一致：所有含 portals 的房�
     }
     assert.ok(rooms > 0, `${realm.key} 應有含 portals 的房間`);
   }
-  assert.equal(totalPortalRooms, 70, '三界傳送房共 70 間（v134 邊界跨區傳送陣擴增）');
+  assert.equal(crossPortalRooms, 70, '三界跨區傳送房維持 70 間（v134 邊界跨區傳送陣）');
+  assert.ok(totalPortalRooms > 70, `含 v156 區內秘徑／陣台後傳送房應超過 70 間（目前 ${totalPortalRooms}）`);
   const client = await fs.readFile(new URL('../web/client.js', import.meta.url), 'utf8');
   const css = await fs.readFile(new URL('../web/client.css', import.meta.url), 'utf8');
   assert.ok(client.includes("const ptxt = arr(r.portals).map((po) => `傳送陣→${po.name || po.to}（${po.zoneName || ''}）`).join('、') || '傳送陣';"), '滑鼠提示格式為傳送陣→目標房名（目標板塊）');
@@ -584,6 +587,8 @@ test('v131 UAT-16 仙界黑風海域與冥寒深淵：16 區傳送點顯性＋te
   // ① 仙界 16 區傳送點全數顯性可見且具 teleport flag。
   let zonesWithPortal = 0;
   let totalTargets = 0;
+  let crossTargets = 0;
+  let intraTargets = 0;
   for (const zone of w.zones.values()) {
     if (!zone.id.startsWith('w-xianjie-')) continue;
     const portalRooms = zone.rooms.filter((r) => (r.portals || []).length);
@@ -591,6 +596,8 @@ test('v131 UAT-16 仙界黑風海域與冥寒深淵：16 區傳送點顯性＋te
     for (const pr of portalRooms) {
       assert.ok(roomHas(pr, 'teleport'), `${pr.id} 具 teleport flag`);
       totalTargets += pr.portals.length;
+      crossTargets += pr.portals.filter((po) => !po.intraZone).length;
+      intraTargets += pr.portals.filter((po) => po.intraZone).length;
     }
     zonesWithPortal++;
     const room = portalRooms[0];
@@ -611,7 +618,9 @@ test('v131 UAT-16 仙界黑風海域與冥寒深淵：16 區傳送點顯性＋te
     }
   }
   assert.equal(zonesWithPortal, 16, '仙界 16 區皆有傳送點');
-  assert.equal(totalTargets, 36, '仙界傳送點共 36 個（雙向對稱）');
+  assert.equal(crossTargets, 36, '仙界跨區傳送點維持 36 個（雙向對稱）');
+  assert.ok(intraTargets > 0 && intraTargets % 2 === 0, `仙界區內秘徑／陣台應成對出現（目前 ${intraTargets}）`);
+  assert.equal(totalTargets, crossTargets + intraTargets, '仙界總傳送點等於跨區加區內');
 
   // 靈寰界／北寒安全點：實際傳送往返。
   const daisId = 'w-xianjie-linghuan/linghuan-dais';

@@ -115,14 +115,16 @@ test('v126/v130 板塊歸位：墜魔谷 7 房歸 w-renjie-zhuimo、天南一拆
       for (const to of Object.values(r.exits)) { const t = w.room(to); assert.ok(t && (t.zone === meta.zone || String(t.zone).startsWith('w-renjie-')), `${r.id} exit 僅人界板塊內`); }
     }
     assert.ok(z.rooms.some((r) => (r.exits.east || r.exits.west) && (r.exits.north || r.exits.south)), `${meta.name} 具十字路口`);
-    // 板塊內 exits 連通（單一連通分量）
+    // 板塊內 exits＋區內傳送陣連通（單一連通分量）
     const seen = new Set([z.rooms[0].id]);
     const q = [z.rooms[0].id];
     while (q.length) {
       const cur = w.room(q.shift());
-      for (const to of Object.values(cur.exits || {})) if (w.room(to)?.zone === meta.zone && !seen.has(to)) { seen.add(to); q.push(to); }
+      for (const to of [...Object.values(cur.exits || {}), ...(cur.portals || []).map((po) => po.to)]) {
+        if (w.room(to)?.zone === meta.zone && !seen.has(to)) { seen.add(to); q.push(to); }
+      }
     }
-    assert.equal(seen.size, z.rooms.length, `${meta.name} 板塊內 exits 全連通`);
+    assert.equal(seen.size, z.rooms.length, `${meta.name} 板塊內連通`);
   }
 
   // 墜魔谷 7 房全歸新板塊 w-renjie-zhuimo（v124 曾暫駐 w-renjie-tiannan，最早在 w-renjie-beiji）

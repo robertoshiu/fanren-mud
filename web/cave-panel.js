@@ -6,7 +6,7 @@
   const { h, act, ui } = client;
   const { fold, confirmBtn, empty, fmt } = ui;
   const pct = (x) => `${Math.round((Number(x) || 0) * 100)}%`;
-  const KIND = { default: '靈傀', partner: '道侶', puppet: '傀儡', avatar: '化身' };
+  const KIND = { default: '靈傀', partner: '道侶', puppet: '傀儡', avatar: '化身', pet: '靈寵' };
   const MAX_LEVEL = 10; // 禁制與大陣的重數上限
   // 畫面狀態（不進存檔）
   let view = 'mine';
@@ -145,6 +145,7 @@
       ...(d.benchPartners || []).map((x) => btn(`道侶・${x.name}`, `cave guard partner ${x.name} ${r.key}`)),
       ...(d.guardChoices?.avatars || []).map((x) => btn(`化身・${x.name}${x.slot ? '（隨行中）' : ''}`, `cave guard avatar ${x.name} ${r.key}`, { title: x.slot ? `自第 ${x.slot} 槽收回並派駐` : '' })),
       ...(d.guardChoices?.units || []).map((x) => btn(`傀儡・${x.name}${x.slot ? '（隨行中）' : ''}`, `cave guard puppet ${x.name} ${r.key}`, { title: x.slot ? `自第 ${x.slot} 槽收回並派駐，裝備退回背包` : '' })),
+      ...(d.guardChoices?.pets || []).map((x) => btn(`靈寵・${x.name}${x.active ? '（出戰中）' : ''}`, `cave guard pet ${x.name} ${r.key}`, { title: x.active ? '自出戰位轉為洞府護法，不再雙重出擊' : `派駐為洞府護法（八成戰力＋靈脈防務增幅｜${x.skillName || ''}）` })),
     ];
     return h('div', { class: 'card plan-info' },
       h('div', { class: 'row-main' }, h('span', { class: 'name' }, r.name),
@@ -152,13 +153,13 @@
       h('p', { class: 'note' }, r.desc),
       guards.length ? h('ul', { class: 'cave-guards' }, guards.map(guardRow)) : null,
       h('div', { class: 'cave-assign' }, h('span', { class: 'note' }, '派人駐守這間：'),
-        hands.length ? h('div', { class: 'btns' }, hands) : h('div', { class: 'btns' }, h('span', { class: 'note' }, '後備道侶、傀儡與化身可以守洞，目前都沒有。'),
+        hands.length ? h('div', { class: 'btns' }, hands) : h('div', { class: 'btns' }, h('span', { class: 'note' }, '後備道侶、傀儡、化身與人界靈寵可以守洞，目前都沒有。'),
           h('button', { type: 'button', class: 'mini-btn', onclick: () => client.openTab('partner') }, '看道侶'), h('button', { type: 'button', class: 'mini-btn', onclick: () => client.openTab('puppet') }, '看傀儡'))));
   }
 
   const guardRow = (g) => h('li', null,
     h('span', { class: `dot${g.alive ? '' : ' off'}`, 'aria-hidden': 'true' }),
-    h('span', { class: 'who' }, g.name, h('small', null, `${KIND[g.kind] || '護衛'}・L${g.level}（${g.kind === 'partner' ? '八成' : '九成'}）`)),
+    h('span', { class: 'who' }, g.name, h('small', null, `${KIND[g.kind] || '護衛'}・L${g.level}（${(g.kind === 'partner' || g.kind === 'pet') ? '八成' : '九成'}）`)),
     h('span', { class: 'note' }, g.fighting ? '交戰中' : g.alive ? '在崗' : `${g.backMin} 分鐘後歸位`),
     g.kind === 'default' ? null : btn('撤回', `cave unguard ${g.name}`));
 

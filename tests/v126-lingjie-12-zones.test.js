@@ -59,7 +59,7 @@ test('v127/v130 靈界 14 大板塊／315 房：配額、名稱、中心座標�
       const k = `${room.x},${room.y},${room.z}`;
       assert.equal(seen.has(k), false, `${zoneId} 座標不重複 ${k}`);
       seen.add(k);
-      assert.ok(Object.keys(room.exits || {}).length >= 1, `${room.id} 有出口`);
+      assert.ok(Object.keys(room.exits || {}).length + (room.portals || []).length >= 1, `${room.id} 有出口`);
       assert.ok((room.spawns || []).length >= 1, `${room.id} 有生怪`);
       assert.ok(room.desc.length > 20, `${room.id} 描述與細節`);
       assert.match(room.levelBand || levels, /L/);
@@ -78,16 +78,27 @@ test('v127/v130 靈界 14 大板塊／315 房：配額、名稱、中心座標�
         assert.ok(Object.values(t.exits).includes(r.id), `${r.id} ${dir}→${to} 互逆`);
         if (!visited.has(to)) { visited.add(to); q.push(to); }
       }
+      for (const po of r.portals || []) {
+        const t = w.room(po.to);
+        if (!t || t.zone !== zoneId) continue;
+        assert.ok((t.portals || []).some((back) => back.to === r.id), `${r.id} ↔ ${t.id} 區內傳送陣互逆`);
+        if (!visited.has(po.to)) { visited.add(po.to); q.push(po.to); }
+      }
     }
     assert.equal(visited.size, z.rooms.length, `${zoneId} 板塊內全通`);
   }
-  // 跨板塊只能透過 portal，且傳送陣互逆並涵蓋全靈界。
+  // 跨板塊只能透過 portal，且傳送陣（含 v156 區內秘徑／陣台）互逆並涵蓋全靈界。
   let portals = 0;
   for (const room of ling.flatMap((z) => z.rooms)) {
     for (const po of room.portals || []) {
-      portals++;
       const t = w.room(po.to);
-      assert.ok(t && t.zone !== room.zone, `${room.id} portal 只能跨板塊`);
+      assert.ok(t, `${room.id} portal target 存在`);
+      if (po.intraZone) {
+        assert.equal(t.zone, room.zone, `${room.id} intraZone portal 須同板塊`);
+      } else {
+        portals++;
+        assert.ok(t.zone !== room.zone, `${room.id} portal 只能跨板塊`);
+      }
       assert.ok((t.portals || []).some((back) => back.to === room.id), `${room.id} ↔ ${t.id} 傳送陣互逆`);
     }
     for (const [dir, to] of Object.entries(room.exits || {})) if (!room.borders?.has(dir)) assert.equal(w.room(to)?.zone, room.zone, '普通出口不跨板塊（M-03 步行邊界除外）');

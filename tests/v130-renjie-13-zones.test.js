@@ -98,7 +98,7 @@ test('v130 人界 13 板塊配額 246 房：板塊名／座標帶與 meta 一致
       local.add(localKey);
       assert.equal(globalCells.has(localKey), false, `跨區座標重疊 ${localKey}：${globalCells.get(localKey)}／${r.id}`);
       globalCells.set(localKey, r.id);
-      assert.ok(Object.keys(r.exits).length >= 1, `${r.id} 有出口`);
+      assert.ok(Object.keys(r.exits).length + (r.portals || []).length >= 1, `${r.id} 有出口`);
       for (const [dir, to] of Object.entries(r.exits)) {
         const t = w.room(to);
         assert.ok(t && (t.zone === zone || String(t.zone).startsWith('w-renjie-')), `${r.id} ${dir} 僅人界板塊內`);

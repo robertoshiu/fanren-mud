@@ -22,7 +22,7 @@ export const HUMAN_PETS = Object.freeze([
   { key: 'bingpo-hanchan', id: 'renjie_pet_hanchan', name: '冰魄寒蟬', aliases: ['冰魄寒蟬', '冰魄寒蝉', '寒蟬', 'bingpo-hanchan'], minLevel: 780, egg: 'renjie/bingpo-hanchan-luan', where: '大晉北極冰原狼王掉落／極北寒蟲卵', bonus: '極北奇蟲：寒音震鳴遲滯敵身 1 回合', skillName: '寒蟬鳴霜', skillDesc: '寒音震鳴覆霜並遲滯敵人行動 1 回合', skillKind: 'chill' },
 ]);
 
-function resolveHumanPet(ref) {
+export function resolveHumanPet(ref) {
   const raw = String(ref || '').trim();
   if (!raw) return null;
   const low = raw.toLowerCase();
@@ -254,28 +254,62 @@ export default {
     };
   },
 
+  // 只讀查詢人界靈寵是否已派駐洞府護法（絕不呼叫 cave.ensureData，維持 A-02 存檔純淨）。
+  _stationedCave(p, key) {
+    const list = Array.isArray(p?.cave?.list) ? p.cave.list : [];
+    for (const c of list) {
+      const g = (c?.guards || []).find((x) => x.kind === 'pet' && (x.unit === key || x.id === key));
+      if (g) return { cave: c, guard: g };
+    }
+    return null;
+  },
+
+  // 飛昇後（或已啟用靈／仙界靈寵）人界靈寵一律轉為「常駐被動／洞府護法」，不再與靈仙靈寵雙重出擊。
+  isHumanPetAscended(p) {
+    if (!p?.isPlayer) return false;
+    if (p?.petActive && p?.pets?.[p.petActive]) return true;
+    const z = String(p?.room?.()?.anchorZone || p?.room?.()?.zone || '');
+    if (z.startsWith('w-lingjie-') || z.startsWith('w-xianjie-')) return true;
+    const L = this.levelOf(p);
+    if (L >= 987 && (p?.fanren?.ascended || p?.fanren?.lingjie?.active || (p?.pets && Object.keys(p.pets).length > 0))) return true;
+    return false;
+  },
+
+  canHumanPetFight(p) {
+    return Boolean(p?.isPlayer && this.world?.renjieInstalled && !this.isHumanPetAscended(p));
+  },
+
   humanPetsSnapshot(p) {
     // 只讀快照：絕不寫入或修改玩家存檔（維持 A-02 存檔純淨）。
     const pets = p?.renjiePets && typeof p.renjiePets === 'object' && !Array.isArray(p.renjiePets) ? p.renjiePets : {};
-    const activeKey = p?.renjiePetActive && pets[p.renjiePetActive] ? p.renjiePetActive : null;
+    const ascended = this.isHumanPetAscended(p);
+    const rawActiveKey = p?.renjiePetActive && pets[p.renjiePetActive] ? p.renjiePetActive : null;
+    const activeKey = ascended || (rawActiveKey && this._stationedCave(p, rawActiveKey)) ? null : rawActiveKey;
     const activeDef = activeKey ? HUMAN_PETS.find((s) => s.key === activeKey) || null : null;
     return {
+      ascended,
+      mode: ascended ? 'passive_cave' : 'active',
       activeKey,
       activeName: activeDef ? activeDef.name : null,
       count: Object.keys(pets).length,
-      pets: HUMAN_PETS.map((s) => ({
-        key: s.key,
-        id: s.id,
-        name: s.name,
-        minLevel: s.minLevel,
-        egg: s.egg || null,
-        where: s.where,
-        bonus: s.bonus,
-        skillName: s.skillName,
-        skillDesc: s.skillDesc,
-        owned: !!pets[s.key],
-        active: activeKey === s.key,
-      })),
+      pets: HUMAN_PETS.map((s) => {
+        const post = this._stationedCave(p, s.key);
+        return {
+          key: s.key,
+          id: s.id,
+          name: s.name,
+          minLevel: s.minLevel,
+          egg: s.egg || null,
+          where: s.where,
+          bonus: s.bonus,
+          skillName: s.skillName,
+          skillDesc: s.skillDesc,
+          owned: !!pets[s.key],
+          active: !ascended && !post && activeKey === s.key,
+          guardCave: post?.cave?.name || null,
+          guardRoom: post?.guard?.roomKey || null,
+        };
+      }),
     };
   },
 
@@ -315,17 +349,31 @@ export default {
 
   humanPetDetailText(p, s) {
     const got = !!p.renjiePets?.[s.key];
-    const isActive = got && p.renjiePetActive === s.key;
+    const ascended = this.isHumanPetAscended(p);
+    const post = got ? this._stationedCave(p, s.key) : null;
+    const isActive = got && !ascended && !post && p.renjiePetActive === s.key;
+    const state = post
+      ? `⛨ 洞府護法：${post.cave.name}（${post.guard.roomKey}）`
+      : isActive
+        ? '★ 出戰中'
+        : got
+          ? (ascended ? '✔ 常駐被動（可派駐洞府護法）' : '✔ 已收服（待啟用）')
+          : '○ 尚未收服';
+    const hint = post
+      ? `  撤回：輸入 cave unguard ${s.name} 可自洞府護法撤回；詳見 guide pet。`
+      : isActive
+        ? '  提示：輸入 pet rest 可暫時休整；guide pet 查看完整人界靈寵導引。'
+        : got
+          ? (ascended
+            ? `  飛昇後轉型：圖鑑被動常駐且不再與靈仙靈寵雙重出擊；輸入 cave guard pet ${s.name} [房間代號] 可派駐洞府護法。`
+            : `  啟用：輸入 pet active ${s.name} 立即出戰觸發實戰神通（guide pet 看詳情）。`)
+          : `  收服：達門檻或持靈寵卵自動收服，亦可直接輸入 pet tame ${s.name}；詳見 guide pet。`;
     const lines = [
-      `【人界靈寵・${s.name}】${isActive ? '★ 出戰中' : got ? '✔ 已收服（待啟用）' : '○ 尚未收服'}`,
+      `【人界靈寵・${s.name}】${state}`,
       `  來源／條件：${s.where}（L${s.minLevel}+${s.egg ? `，或 ${s.egg}` : ''}）`,
       `  被動加成：${s.bonus}`,
       `  主動神通：【${s.skillName}】${s.skillDesc}`,
-      isActive
-        ? '  提示：輸入 pet rest 可暫時休整；guide pet 查看完整人界靈寵導引。'
-        : got
-          ? `  啟用：輸入 pet active ${s.name} 立即出戰觸發實戰神通（guide pet 看詳情）。`
-          : `  收服：達門檻或持靈寵卵自動收服，亦可直接輸入 pet tame ${s.name}；詳見 guide pet。`,
+      hint,
     ];
     return lines.join('\n') + '\n';
   },
@@ -336,6 +384,16 @@ export default {
     if (!s) return `沒有「${ref}」這種人界靈寵；可選：${HUMAN_PETS.map((x) => x.name).join('、')}。\n`;
     if (!p.renjiePets[s.key]) {
       return `尚未收服【${s.name}】——${s.where}（達 L${s.minLevel}+${s.egg ? ` 或持 ${s.egg}` : ''} 自動解鎖，亦可輸入 pet tame ${s.name} 收服；詳見 guide pet）。\n`;
+    }
+    if (this.isHumanPetAscended(p)) {
+      if (p.renjiePetActive) p.renjiePetActive = null;
+      try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
+      return `{HIC}【常駐被動／洞府護法】{NOR}飛昇後（或已啟用靈／仙界靈寵期間），人界靈寵【${s.name}】已轉為「常駐被動／洞府護法」，不再與靈仙靈寵雙重出擊。\n`
+        + `圖鑑被動持續生效；輸入 {HIW}cave guard pet ${s.name} [房間代號]{NOR} 可將其派駐為洞府護法（詳見 guide pet）。\n`;
+    }
+    const post = this._stationedCave(p, s.key);
+    if (post) {
+      return `【${s.name}】目前正駐守於洞府「${post.cave.name}」擔任護法，請先輸入 cave unguard ${s.name} 撤回後再出戰。\n`;
     }
     p.renjiePetActive = s.key;
     try { this.world?.d?.ui?.push?.(p, 'puppet'); } catch {}
@@ -355,10 +413,16 @@ export default {
     this.ensure(p);
     const s = this._resolveHumanPet(ref);
     if (!s) return `沒有「${ref}」這種人界靈寵；可選：${HUMAN_PETS.map((x) => x.name).join('、')}。\n`;
-    if (p.renjiePets[s.key]) return `【${s.name}】已在你的靈寵名冊中。輸入 pet active ${s.name} 可設為出戰（guide pet 查看導引）。\n`;
+    if (p.renjiePets[s.key]) {
+      return this.isHumanPetAscended(p)
+        ? `【${s.name}】已在你的靈寵名冊中（飛昇後為常駐被動／可輸入 cave guard pet ${s.name} [房間代號] 派駐洞府護法）。\n`
+        : `【${s.name}】已在你的靈寵名冊中。輸入 pet active ${s.name} 可設為出戰（guide pet 查看導引）。\n`;
+    }
     p.renjiePets[s.key] = { key: s.key, name: s.name, level: this.levelOf(p), from: '收服', at: Date.now() };
     let extra = '';
-    if (!p.renjiePetActive) {
+    if (this.isHumanPetAscended(p)) {
+      extra = `（已飛昇轉為常駐被動，可輸入 cave guard pet ${s.name} [房間代號] 派駐洞府護法）`;
+    } else if (!p.renjiePetActive) {
       p.renjiePetActive = s.key;
       extra = `並已自動啟用出戰（主動神通：【${s.skillName}】——${s.skillDesc}）`;
     } else {
@@ -408,20 +472,30 @@ export default {
 
   humanPetsText(p) {
     this.ensurePets(p);
-    const activeDef = p.renjiePetActive && p.renjiePets?.[p.renjiePetActive]
-      ? HUMAN_PETS.find((s) => s.key === p.renjiePetActive)
+    const ascended = this.isHumanPetAscended(p);
+    const rawActive = p.renjiePetActive && p.renjiePets?.[p.renjiePetActive] ? p.renjiePetActive : null;
+    const activeDef = !ascended && rawActive && !this._stationedCave(p, rawActive)
+      ? HUMAN_PETS.find((s) => s.key === rawActive)
       : null;
     const lines = [
       `══════ 人界靈寵（${HUMAN_PETS.length} 大原著靈寵）══════`,
-      `  當前出戰人界靈寵：${activeDef ? `★【${activeDef.name}】（主動神通：【${activeDef.skillName}】）` : '（未啟用——請輸入 pet active <靈寵名>）'}`,
+      ascended
+        ? '  狀態：已飛昇轉為【常駐被動／洞府護法】（不再與靈仙靈寵雙重出擊；圖鑑被動常駐，可 cave guard pet <靈寵> [房] 派駐守洞）'
+        : `  當前出戰人界靈寵：${activeDef ? `★【${activeDef.name}】（主動神通：【${activeDef.skillName}】）` : '（未啟用——請輸入 pet active <靈寵名>）'}`,
     ];
     for (const s of HUMAN_PETS) {
       const got = !!p.renjiePets[s.key];
-      const act = got && p.renjiePetActive === s.key;
-      const mark = act ? '★' : got ? '✔' : '○';
-      lines.push(`  ${mark} ${s.name}：${got ? `${s.bonus}｜主動神通【${s.skillName}】` : `尚未收服——${s.where}（L${s.minLevel}+${s.egg ? `，或 ${s.egg}` : ''}）｜神通【${s.skillName}】`}`);
+      const post = got ? this._stationedCave(p, s.key) : null;
+      const act = got && !ascended && !post && p.renjiePetActive === s.key;
+      const mark = post ? '⛨' : act ? '★' : got ? '✔' : '○';
+      const guardNote = post ? ` [洞府護法：${post.cave.name}]` : '';
+      lines.push(`  ${mark} ${s.name}${guardNote}：${got ? `${s.bonus}｜主動神通【${s.skillName}】` : `尚未收服——${s.where}（L${s.minLevel}+${s.egg ? `，或 ${s.egg}` : ''}）｜神通【${s.skillName}】`}`);
     }
-    lines.push('  啟用教學：1) 達門檻或持靈寵卵自動收服（亦可 pet tame <靈寵>）；2) pet active <靈寵> 啟用出戰觸發實戰神通；3) pet rest 休整；詳見 guide pet。');
+    lines.push(
+      ascended
+        ? '  飛昇後指引：圖鑑被動持續生效；輸入 cave guard pet <靈寵> [房間代號] 派駐守洞（cave unguard <靈寵> 撤回）；詳見 guide pet。'
+        : '  啟用教學：1) 達門檻或持靈寵卵自動收服（亦可 pet tame <靈寵>）；2) pet active <靈寵> 啟用出戰觸發實戰神通；3) pet rest 休整；詳見 guide pet。',
+    );
     return lines.join('\n') + '\n';
   },
 
@@ -447,9 +521,9 @@ export default {
   },
 
   humanPetAttack(a, t, combat) {
-    if (!a?.isPlayer || !this.world?.renjieInstalled || !t || t.dead || t.unconscious > 0) return false;
+    if (!this.canHumanPetFight(a) || !t || t.dead || t.unconscious > 0) return false;
     const key = a.renjiePetActive;
-    if (!key || !a.renjiePets?.[key]) return false;
+    if (!key || !a.renjiePets?.[key] || this._stationedCave(a, key)) return false;
     const s = HUMAN_PETS.find((x) => x.key === key);
     if (!s) return false;
     const rng = this.world?.rng;
@@ -514,13 +588,15 @@ export default {
     if (!w?.renjieInstalled) return 1;
     const b = this.humanPetBonus(a);
     if (!b.count && !this.quhunDeployed(a)) return 1;
+    const canFight = this.canHumanPetFight(a);
     let mult = 1;
     const q = this.quhunInfo(a);
     if (this.quhunDeployed(a) && q.stage > 1) mult *= 1 + 0.05 * (q.stage - 1);
     if (b.count) mult *= 1 + 0.03 * b.count;
-    if (b.activeKey) mult *= 1.08;
+    if (canFight && b.activeKey && !this._stationedCave(a, b.activeKey)) mult *= 1.08;
     if (b.yinyue) mult *= 1.15;
-    if (b.tihun && this.isGhostTarget(t)) mult *= 1.5;
+    // 靈仙同名啼魂獸已出戰時不再雙重疊乘對鬼神魂克制。
+    if (b.tihun && this.isGhostTarget(t) && a.petActive !== 'pet_tihun') mult *= 1.5;
     return mult;
   },
 
