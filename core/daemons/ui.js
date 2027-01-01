@@ -1065,7 +1065,7 @@ export default {
         level: effLv, hp: maxHp, maxHp, atk, def: defStat, mul: def.mul, body: def.body || '',
         roots,
         style: style?.style || null, skill: style?.skill || null, skillTree: style?.skillTree || [],
-        passive: style?.passive || null, pct, equip, gear: g, active: isActive,
+        passive: style?.passive || null, pct, equip, gear: g, active: isActive, intimacy: Number(rec.intimacy) || 0,
       };
     };
     const active = s.active.map((id) => mapEntry(id, true)).filter(Boolean);
@@ -1117,6 +1117,7 @@ export default {
       niepanRebirthReady: !!s.niepanLearned && (Date.now() - (Number(s.niepanRebirthAt) || 0) >= 180000),
       moSistersBonus: Number(b.moSistersBonus) || 0,
       cultivateRateBonus: P.cultivateRateBonus ? P.cultivateRateBonus(p) : 0,
+      dualCult: P.dualVenueInfo ? P.dualVenueInfo(p) : null,
       effectiveRoots,
       tier: b.tier,
       tierName: b.tierName || '未入門',
@@ -1318,6 +1319,7 @@ export default {
       unlockedRooms,
       partners: relPartners,
       pendingLootTotal: relPartners.reduce((acc, x) => acc + x.pendingLootCount, 0),
+      dualCult: w.d.partner?.dualVenueInfo?.(p) || null,
     };
   },
 

@@ -79,14 +79,24 @@ export default [
   },
   {
     name: 'partner', aliases: ['雙修', '双修', '道侶', '道侣', '女修'], free: true,
-    usage: 'partner [status|learn|active <女角>|bench <女角>|equip <女角> <裝備>|unequip <女角> <部位|all>|inspect <女角>] | dualcult <女角>',
-    help: '《顛鳳培元功》女修雙修系統：partner learn 修成心法（消耗玉簡、L20+）；dualcult <女角> 收錄三界非掌門女修；partner active <女角> 最多 3 人隨行出戰（房間實體化協戰＋可穿戴武器與防具）；partner bench <女角> 轉入後備欄提供 30% 背景被動。五重反哺 6%→12%→18%→25%→35%（L20/230/459/666/987；築基起特殊體質倍率生效，化神後備光環 ×1.30），已收錄道侶隨主人飛昇同步突破至 L4599。',
+    usage: 'partner [status|learn [yinlong|niepan]|practice [道侶] [丹藥]|active <女角>|bench <女角>|equip <女角> <裝備>|unequip <女角> <部位|all>|inspect <女角>] | dualcult <女角> | shuangxiu [道侶] [丹藥]',
+    help: '《顛鳳培元功》女修雙修系統：partner learn 修成心法（消耗玉簡、L20+）；dualcult <女角> 收錄三界非掌門女修；在自家洞府或隨身空間輸入 shuangxiu [道侶] 或 partner practice [道侶] 可進行雙修修煉（類淬體 temper）；partner active <女角> 最多 5 人隨行出戰（房間實體化協戰＋可穿戴武器與防具）；partner bench <女角> 轉入後備欄提供 30% 背景被動。五重反哺 6%→12%→18%→25%→35%（L20/230/459/666/987；築基起特殊體質倍率生效，化神後備光環 ×1.30），已收錄道侶隨主人飛昇同步突破至 L4599。',
     fn(me, arg, w) {
       const P = w.d.partner;
       if (!P) return me.tell('雙修系統尚未開啟。\n');
       const out = P.command(me, arg);
       w.d.ui?.push?.(me, 'partner');
-      return me.tell(out);
+      if (out) return me.tell(out);
+    },
+  },
+  {
+    name: 'shuangxiu', aliases: ['共修', '同修', '合修', '雙修修煉', '双修修炼'], free: false,
+    usage: 'shuangxiu [道侶名／id] [養元丹藥]',
+    help: '在自家洞府或隨身空間（芥子空間／花枝空間／掌天洞天）與已收錄道侶雙修（類似淬體 temper）：消耗靈石或指定養元丹藥（回氣丹／凝元丹／回靈丹／培元丹／靈元丹），提升修為、基本功夫與特殊功夫經驗點數、丹田內力與道侶默契，並觸發古典雙修互動。',
+    fn(me, arg, w) {
+      const P = w.d.partner;
+      if (!P) return me.tell('雙修系統尚未開啟。\n');
+      P.dualCultivateSession(me, arg || '');
     },
   },
   {

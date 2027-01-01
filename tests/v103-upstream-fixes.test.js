@@ -21,7 +21,7 @@ const killMob = (w, c, level, name = '艾德蒙') => {
   return strip(c.text());
 };
 
-test('v103 越級跳級快照：p.level=null、武功 cap 超前 105 但實戰 71，擊敗 L100 應 L71→L79 並同步 power 79', async () => {
+test('v103 越級跳級快照：p.level=null、武功 cap 超前 105 但實戰 71，擊敗 L100 應 L71→L79 並減半同步 power 75', async () => {
   const w = makeWorld();
   const c = await newChar(w, 'jumpsnap', '快照修士');
   const p = c.player, L = w.d.leveling;
@@ -32,7 +32,7 @@ test('v103 越級跳級快照：p.level=null、武功 cap 超前 105 但實戰 7
   assert.ok(w.d.skills.cap(p) >= 105, '經驗超前讓技能上限 105');
   const out = killMob(w, c, 100, '艾德蒙');
   assert.equal(p.level, 79, '以戰前實戰 71 起算：diff29→floor(8.7)=+8→L79，不被 cap105 卡住');
-  assert.equal(w.d.skills.power(p), 79, '跳級後已學基本功與已激發特殊功同步拉至 79');
+  assert.equal(w.d.skills.power(p), 75, '跳級後已學基本功與已激發特殊功增幅減半（71+floor(8×0.5)=75）');
   assert.ok(w.d.skills.cap(p) >= 79);
   assert.ok(Object.values(p.skills).some((v) => v > 66), '基本功或已激發特殊功實際提升');
   assert.ok(p.exp >= L.expForCap(p, 79), 'exp 補至 L79 技能上限下限');
@@ -49,7 +49,7 @@ test('v103 越級跳級快照：戰前 L71 打 L120 得 +14→L85，不被本場
   assert.equal(w.d.skills.power(p), 71);
   const out1 = killMob(w, c, 120, '艾德蒙');
   assert.equal(p.level, 85, '71 打 120：floor(49×0.30)=14 → L85');
-  assert.equal(w.d.skills.power(p), 85, '跳級與武功戰力一致');
+  assert.equal(w.d.skills.power(p), 78, '跳級武功戰力增幅減半（71+floor(14×0.5)=78）');
   assert.equal(L.levelOf(p), 85);
   assert.match(out1, /L71 → L85/);
   const saved = p.level;
@@ -95,7 +95,7 @@ test('v103 方案A單一等級顯示：L71→L79 後 score／hp／realm／vitals
   assert.equal(w.d.skills.power(p), 71);
   killMob(w, c, 100, '艾德蒙');
   assert.equal(p.level, 79);
-  assert.equal(w.d.skills.power(p), 79);
+  assert.equal(w.d.skills.power(p), 75);
   assert.equal(w.d.fanren.levelOf(p), 79, '不再被高額 exp 錯拉成築基');
   assert.equal(w.d.fanren.stageOf(p), '練氣中期');
   const scoreOut = strip(await c.cmd('score'));
@@ -204,7 +204,7 @@ test('v103 純靈界：跳級後武功／HUD／vitals 同為練氣初期；setLe
   c.clear();
   w.d.combat.die(boss, p);
   assert.equal(p.level, 9, 'L1 打 L30：diff29→floor(8.7)=+8→L9');
-  assert.equal(w.d.skills.power(p), 9, '跳級同時把靈界基本功拉到目標戰力');
+  assert.equal(w.d.skills.power(p), 7, '跳級同時將靈界基本功減半拉升（5+floor(4×0.5)=7）');
   assert.equal(w.d.leveling.levelOf(p), 9);
   assert.equal(w.d.fanren.levelOf(p), 9);
   assert.equal(w.d.fanren.stageOf(p), '凡人中期');

@@ -52,7 +52,14 @@ export default {
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
       w.d.guide?.onEnterRoom?.(l, target);
-      if (from?.zone !== target.zone) w.d.sim?.onEnter(l, target);
+      if (from?.zone !== target.zone) {
+        w.d.sim?.onEnter(l, target);
+        if ([from?.zone, target.zone].some((z) => z === 'w-cave-abode' || z === 'w-pocket-space')) {
+          w.d.ui?.push?.(l, 'partner');
+          if (from?.zone === 'w-cave-abode' || target.zone === 'w-cave-abode') w.d.ui?.push?.(l, 'cave');
+          if (from?.zone === 'w-pocket-space' || target.zone === 'w-pocket-space') w.d.ui?.push?.(l, 'pocket');
+        }
+      }
       if (target.zone === 'capital') w.d.guide?.hint(l, 'capital');
       if (target.id === 'gate/hall') w.d.guide?.hint(l, 'gate');
     }
@@ -86,7 +93,14 @@ export default {
       this.world.d.login.sendRoom(l);
       this.world.d.quest?.onEnter(l, target);
       this.world.d.guide?.onEnterRoom?.(l, target);
-      if (from?.zone !== target.zone) this.world.d.sim?.onEnter(l, target);
+      if (from?.zone !== target.zone) {
+        this.world.d.sim?.onEnter(l, target);
+        if ([from?.zone, target.zone].some((z) => z === 'w-cave-abode' || z === 'w-pocket-space')) {
+          this.world.d.ui?.push?.(l, 'partner');
+          if (from?.zone === 'w-cave-abode' || target.zone === 'w-cave-abode') this.world.d.ui?.push?.(l, 'cave');
+          if (from?.zone === 'w-pocket-space' || target.zone === 'w-pocket-space') this.world.d.ui?.push?.(l, 'pocket');
+        }
+      }
     }
     if (l.isPlayer) this.world.d.fatima?.follow(l);
   },

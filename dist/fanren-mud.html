@@ -23733,6 +23733,7 @@ class Player extends Living {
       ? Object.fromEntries(Object.entries(data.leapfrogClaimed).map(([k, v]) => [k, Array.isArray(v) ? [...v] : []]))
       : {};
     this.breakthroughBonus = Number.isFinite(Number(data.breakthroughBonus)) ? Math.max(0, Math.min(35, Number(data.breakthroughBonus))) : 0;
+    this.leapfrogSyncedLevel = Number.isFinite(Number(data.leapfrogSyncedLevel)) ? Math.max(0, Math.round(Number(data.leapfrogSyncedLevel))) : 0;
     this.advClass = data.advClass || null;
     this.origin = data.origin || 'commoner';
     // 靈界篇續作模式：'lingjie' 時 leveling 使用 L1–L2026 大境界鎖頂表；舊存檔為 null。
@@ -23995,6 +23996,7 @@ class Player extends Living {
       ...Object.fromEntries(FLAME_FIELDS.filter((k) => this[k] !== undefined).map((k) => [k, this[k]])),
       pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
+      ...(this.leapfrogSyncedLevel ? { leapfrogSyncedLevel: this.leapfrogSyncedLevel } : {}),
       cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
       trialPassed: this.trialPassed || null, // 已渡過、尚未破境的天劫
       ...(this.hpFloor ? { hpFloor: this.hpFloor } : {}), // 新手氣血保底，追上後就不存
@@ -28891,10 +28893,11 @@ function killCultivation(playerLevel, enemy, share = 1) {
 const MIN_LEAPFROG_DIFF = 10;
 const MIN_DAMAGE_SHARE = 0.30;
 const LEAPFROG_RATE = 0.30;
+const LEAPFROG_SKILL_RATE = 0.5;
 
 // D-03：越級規則的說明文字一律由常數產生。
 function leapfrogRuleText(pure) {
-  return `單挑高出 ≥${MIN_LEAPFROG_DIFF} 級且傷害占比 ≥${Math.round(MIN_DAMAGE_SHARE * 100)}% 可跳級（跳 ⌊等級差 × ${LEAPFROG_RATE}⌋ 級，單次最多 ${pure ? PURE_MAX_LEAPFROG : MAX_LEAPFROG} 級）`;
+  return `單挑高出 ≥${MIN_LEAPFROG_DIFF} 級且傷害占比 ≥${Math.round(MIN_DAMAGE_SHARE * 100)}% 可跳級（跳 ⌊等級差 × ${LEAPFROG_RATE}⌋ 級，單次最多 ${pure ? PURE_MAX_LEAPFROG : MAX_LEAPFROG} 級；基本與特殊功法歷練增幅 ×${LEAPFROG_SKILL_RATE}）`;
 }
 const BREAKTHROUGH_BUFFER = 5;
 const BREAKTHROUGH_BONUS_MAX = 35;
@@ -29017,6 +29020,7 @@ __exports.default = {
   MAX_LEAPFROG,
   MIN_LEAPFROG_DIFF,
   MIN_DAMAGE_SHARE,
+  LEAPFROG_SKILL_RATE,
   BREAKTHROUGH_BUFFER,
   BREAKTHROUGH_BONUS_MAX,
   MILESTONES,
@@ -29155,13 +29159,25 @@ __exports.default = {
   //         直到有限配額（jump 起、最多 4×jump 或 技能數×jump）或 S.power 達到 goal。
   // 階段 1：若戰力仍不足，核心四類基本功（內功／輕功／招架／主攻）與各類已激發主力特殊功合併，
   //         依最低等優先輪流補到 goal（必要時再放開至 cap），直到 S.power(p) >= goal。
-  syncSkillsToPower(p, targetLevel, jumpHint = null) {
+  // v159：傳入 opts.scale（如跳級機制 LEAPFROG_SKILL_RATE = 0.5）時，戰力目標差與雨露配額依比例縮減；
+  //       小數餘數折算進核心與池內武功的 p.pts（鎖於 need - 1 確保戰力精確符合減半目標）。
+  syncSkillsToPower(p, targetLevel, jumpHint = null, opts = {}) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
     const cap = Number(S.cap(p, { byExp: true })) || 1;
     const beforePower = S.power(p);
-    const goal = Math.min(Math.round(Number(targetLevel) || 1), cap);
-    if (beforePower >= goal) return [];
+    const fullGoal = Math.min(Math.round(Number(targetLevel) || 1), cap);
+    if (beforePower >= fullGoal) return [];
+
+    const rawScale = opts?.scale !== undefined ? Number(opts.scale) : 1;
+    const scale = Number.isFinite(rawScale) ? Math.max(0, Math.min(1, rawScale)) : 1;
+    if (scale <= 0) return [];
+
+    const rawDelta = fullGoal - beforePower;
+    const exactScaled = rawDelta * scale;
+    const scaledDelta = scale < 1 ? Math.floor(exactScaled) : rawDelta;
+    const frac = scale < 1 ? (exactScaled - scaledDelta) : 0;
+    const goal = beforePower + scaledDelta;
 
     p.skills = p.skills || {};
     p.enabled = p.enabled || {};
@@ -29186,10 +29202,11 @@ __exports.default = {
     const allPool = Object.keys(p.skills)
       .filter((sk) => (p.skills[sk] || 0) > 0 && S.def?.(sk))
       .map((sk) => ({ skill: sk, isSpecial: S.def?.(sk)?.type !== 'basic' }));
-    const jump = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
+    const baseJump = Math.max(1, Math.round(Number(jumpHint) || rawDelta));
     // 讓每門已學技能平均分到點數，但總量受 jump 與技能數控制；到達 goal 即提前停止。
-    const spreadQuota = Math.max(jump, Math.min(allPool.length * jump, jump * 4));
-    for (let i = 0; i < spreadQuota && S.power(p) < goal; i++) {
+    const fullSpreadQuota = Math.max(baseJump, Math.min(allPool.length * baseJump, baseJump * 4));
+    const spreadQuota = scale < 1 ? Math.floor(fullSpreadQuota * scale) : fullSpreadQuota;
+    for (let i = 0; i < spreadQuota && scaledDelta > 0 && S.power(p) < goal; i++) {
       const pick = pickLowest(allPool, goal);
       if (!pick) break;
       p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
@@ -29217,13 +29234,36 @@ __exports.default = {
     const corePool = [...coreBasicPool, ...coreSpecialPool];
     let guard = 0;
     const maxSteps = Math.max(2000, corePool.length * (cap + 1));
-    while (S.power(p) < goal && guard++ < maxSteps) {
+    while (scaledDelta > 0 && S.power(p) < goal && guard++ < maxSteps) {
       const pick = pickLowest(corePool, goal) || pickLowest(corePool, cap);
       if (!pick) break;
       p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
       raised.add(pick.skill);
       if (pick.isSpecial) {
         for (const c of S.enabledAs?.(p, pick.skill) || []) S.syncPrimary?.(p, c);
+      }
+    }
+
+    // v159：減半後的餘數經驗點數寫入 p.pts（鎖於 need - 1，不溢位升級，確保戰力與餘數點數精準一致）。
+    if (scale < 1 && frac > 0 && S.need) {
+      p.pts = p.pts && typeof p.pts === 'object' ? p.pts : {};
+      const ptsTargets = [...corePool];
+      const seenPts = new Set(ptsTargets.map((e) => e.skill));
+      if (scaledDelta === 0) {
+        const extraLimit = Math.max(1, spreadQuota);
+        const sortedAll = [...allPool].sort((a, b) => (p.skills[a.skill] || 0) - (p.skills[b.skill] || 0));
+        for (const entry of sortedAll.slice(0, extraLimit)) {
+          if (!seenPts.has(entry.skill)) { ptsTargets.push(entry); seenPts.add(entry.skill); }
+        }
+      }
+      for (const entry of ptsTargets) {
+        const cur = p.skills[entry.skill] || 0;
+        if (cur >= cap) continue;
+        const need = S.need(cur);
+        if (!Number.isFinite(need) || need <= 1) continue;
+        const addPts = Math.max(1, Math.floor(need * frac));
+        p.pts[entry.skill] = Math.min(need - 1, (Number(p.pts[entry.skill]) || 0) + addPts);
+        raised.add(entry.skill);
       }
     }
     return [...raised];
@@ -29279,7 +29319,8 @@ __exports.default = {
     p.level = Math.max(1, Math.round(Number(level) || 1));
     this._syncRealmFromLevel(p);
     this.syncExpToLevel(p, p.level);
-    this.syncSkillsToPower(p, p.level);
+    this.syncSkillsToPower(p, p.level, opts.jumpHint ?? null, opts.skillScale !== undefined ? { scale: opts.skillScale } : {});
+    if (opts.skillScale === undefined && (Number(p.leapfrogSyncedLevel) || 0) < p.level) p.leapfrogSyncedLevel = 0;
     if (!opts.fromBody) {
       try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch (err) { swallow('leveling._setLevel', err); /* 選配 */ }
     }
@@ -29408,16 +29449,18 @@ __exports.default = {
     claimed.push(enemyId);
     if (targetRaw >= cap) {
       const overflow = targetRaw - cap;
-      this._setLevel(p, cap);
+      this._setLevel(p, cap, { skillScale: LEAPFROG_SKILL_RATE, jumpHint: Math.max(1, cap - curLevel) });
+      p.leapfrogSyncedLevel = cap;
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
-      this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
+      this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%；基本與特殊功夫歷練增幅減半）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
       try { this.world?.d?.guide?.checkHints?.(p); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
       return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow, expFloor: expForCap(cap, p), exp: p.exp };
     }
     if (targetRaw <= curLevel) {
       this.syncExpToLevel(p, curLevel);
-      this.syncSkillsToPower(p, curLevel);
+      this.syncSkillsToPower(p, curLevel, rawJump, { scale: LEAPFROG_SKILL_RATE });
+      p.leapfrogSyncedLevel = Math.max(Number(p.leapfrogSyncedLevel) || 0, curLevel);
       const capAfter = this.world?.d?.skills?.cap?.(p) ?? curLevel;
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），目前進度已達 L${curLevel}（高於本次頓悟目標 L${targetRaw}，技能上限 ${capAfter} 級）！{NOR}`);
@@ -29427,16 +29470,17 @@ __exports.default = {
     const novice = this.noviceHp(p);
     const prevMaxVitals = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
     p.level = targetRaw;
-    this.syncSkillsToPower(p, targetRaw);
+    this.syncSkillsToPower(p, targetRaw, rawJump, { scale: LEAPFROG_SKILL_RATE });
     const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
     const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
     p.level = finalLevel;
+    p.leapfrogSyncedLevel = finalLevel;
     this._syncRealmFromLevel(p);
     this.keepNoviceHp(p, novice);
     this.syncVitalsToLevel(p, finalLevel, prevMaxVitals);
     const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
-    this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
+    this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級，基本與特殊功夫歷練增幅減半${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
     return { ...resultBase, leaped: true, rawJump: finalLevel - playerLevel, target: finalLevel, capped: false, overflow: 0, expFloor: expForCap(finalLevel, p), exp: p.exp };
   },
@@ -29610,7 +29654,7 @@ __exports.default = {
         o += `    ${name}：${list.join('、')}\n`;
       }
     } else o += '  已認領越級跳級：尚無\n';
-    o += '  越級規則：越級差 ≥10、傷害占比 ≥30%、跳級幅度為等級差距 3 成（無條件捨去，單次最多 +60 級）；達當前鎖頂即停，溢出轉破境底蘊。\n';
+    o += '  越級規則：越級差 ≥10、傷害占比 ≥30%、跳級幅度為等級差距 3 成（無條件捨去，單次最多 +60 級；跳級同步之基本功與特殊功增幅減半）；達當前鎖頂即停，溢出轉破境底蘊。\n';
     o += '  （破境條件與執行請輸入 realm／breakthrough；本指令只管經驗進度與越級名單）\n';
     return o;
   },
@@ -29630,6 +29674,7 @@ Object.defineProperty(__exports, "killCultivation", { enumerable: true, get: () 
 Object.defineProperty(__exports, "MIN_LEAPFROG_DIFF", { enumerable: true, get: () => MIN_LEAPFROG_DIFF });
 Object.defineProperty(__exports, "MIN_DAMAGE_SHARE", { enumerable: true, get: () => MIN_DAMAGE_SHARE });
 Object.defineProperty(__exports, "LEAPFROG_RATE", { enumerable: true, get: () => LEAPFROG_RATE });
+Object.defineProperty(__exports, "LEAPFROG_SKILL_RATE", { enumerable: true, get: () => LEAPFROG_SKILL_RATE });
 Object.defineProperty(__exports, "leapfrogRuleText", { enumerable: true, get: () => leapfrogRuleText });
 Object.defineProperty(__exports, "BREAKTHROUGH_BUFFER", { enumerable: true, get: () => BREAKTHROUGH_BUFFER });
 Object.defineProperty(__exports, "BREAKTHROUGH_BONUS_MAX", { enumerable: true, get: () => BREAKTHROUGH_BONUS_MAX });
@@ -55371,7 +55416,14 @@ __exports.default = {
       w.d.login.sendRoom(l);
       w.d.quest?.onEnter(l, target);
       w.d.guide?.onEnterRoom?.(l, target);
-      if (from?.zone !== target.zone) w.d.sim?.onEnter(l, target);
+      if (from?.zone !== target.zone) {
+        w.d.sim?.onEnter(l, target);
+        if ([from?.zone, target.zone].some((z) => z === 'w-cave-abode' || z === 'w-pocket-space')) {
+          w.d.ui?.push?.(l, 'partner');
+          if (from?.zone === 'w-cave-abode' || target.zone === 'w-cave-abode') w.d.ui?.push?.(l, 'cave');
+          if (from?.zone === 'w-pocket-space' || target.zone === 'w-pocket-space') w.d.ui?.push?.(l, 'pocket');
+        }
+      }
       if (target.zone === 'capital') w.d.guide?.hint(l, 'capital');
       if (target.id === 'gate/hall') w.d.guide?.hint(l, 'gate');
     }
@@ -55405,7 +55457,14 @@ __exports.default = {
       this.world.d.login.sendRoom(l);
       this.world.d.quest?.onEnter(l, target);
       this.world.d.guide?.onEnterRoom?.(l, target);
-      if (from?.zone !== target.zone) this.world.d.sim?.onEnter(l, target);
+      if (from?.zone !== target.zone) {
+        this.world.d.sim?.onEnter(l, target);
+        if ([from?.zone, target.zone].some((z) => z === 'w-cave-abode' || z === 'w-pocket-space')) {
+          this.world.d.ui?.push?.(l, 'partner');
+          if (from?.zone === 'w-cave-abode' || target.zone === 'w-cave-abode') this.world.d.ui?.push?.(l, 'cave');
+          if (from?.zone === 'w-pocket-space' || target.zone === 'w-pocket-space') this.world.d.ui?.push?.(l, 'pocket');
+        }
+      }
     }
     if (l.isPlayer) this.world.d.fatima?.follow(l);
   },
@@ -56020,10 +56079,13 @@ __exports.default = {
       }
       await this.save(p);
     }
-    // v101：舊存檔武功落後於已落地等級時，登入自動補齊基本功／已激發特殊功，不必重載。
+    // v101：舊存檔武功落後於已落地等級時，登入自動補齊基本功／已激發特殊功，不必重載（跳級已減半同步至 leapfrogSyncedLevel 者不重複補滿）。
     if (w.d.leveling?.syncSkillsToPower && p.level != null && Number.isFinite(Number(p.level))) {
       const power = Number(w.d.skills?.power?.(p));
-      if (Number.isFinite(power) && Number(p.level) > power) w.d.leveling.syncSkillsToPower(p, p.level);
+      const syncedTo = Number(p.leapfrogSyncedLevel) || 0;
+      if (Number.isFinite(power) && Number(p.level) > power && Number(p.level) > syncedTo) {
+        w.d.leveling.syncSkillsToPower(p, p.level);
+      }
     }
     // v106：既有存檔登入即套用主等級的氣血／精神成長與丹田基礎上限。
     if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.syncVitalsToLevel?.(p, p.level);
@@ -60627,6 +60689,9 @@ const { RENJIE_WOMEN, RENJIE_WOMAN_BY_ID } = __require("core/content/renjie-sect
 const { LINGJIE_WOMEN, LINGJIE_WOMAN_BY_ID, LINGJIE_STYLE_LABELS } = __require("core/content/lingjie-abyss.js");
 const { XIANJIE_WOMEN, XIANJIE_WOMAN_BY_ID, XIANJIE_STYLE_LABELS } = __require("core/content/xianjie-minghan.js");
 const { ADULT_PARTNER_IDS, RETIRED_PARTNER_IDS, REMOVED_PARTNER_IDS, PARTNER_PERSON_IDS } = __require("core/content/partner-roster.js");
+const { DUAL_CULT_STAGES, DUAL_CULT_PILLS, DUAL_CULT_SCENES, renderDualCultNarrative } = __require("core/content/partner-dualcult-scenes.js");
+
+
 
 const DIANFENG_TIERS = Object.freeze([
   { tier: 1, name: '培元固本', level: 20, pct: 0.06 },    // 練氣初期：開卷即可修煉
@@ -60832,7 +60897,7 @@ __exports.default = {
   ensure(p) {
     if (!p || !p.isPlayer) return null;
     if (!p.partner || typeof p.partner !== 'object' || Array.isArray(p.partner)) {
-      p.partner = { learned: false, yinlongLearned: false, niepanLearned: false, niepanRebirthAt: 0, niepanEvent: null, roster: {}, active: [], bench: [], released: {} };
+      p.partner = { learned: false, yinlongLearned: false, niepanLearned: false, niepanRebirthAt: 0, niepanEvent: null, dualCount: 0, dualPoints: 0, dualSceneIdx: 0, roster: {}, active: [], bench: [], released: {} };
     }
     const s = p.partner;
     s.learned = !!s.learned;
@@ -60840,6 +60905,9 @@ __exports.default = {
     s.niepanLearned = !!s.niepanLearned;
     s.niepanRebirthAt = Number(s.niepanRebirthAt) || 0;
     s.niepanEvent = s.niepanEvent || null;
+    s.dualCount = Number(s.dualCount) || 0;
+    s.dualPoints = Number(s.dualPoints) || 0;
+    s.dualSceneIdx = Number(s.dualSceneIdx) || 0;
     if (!s.roster || typeof s.roster !== 'object' || Array.isArray(s.roster)) s.roster = {};
     if (!Array.isArray(s.active)) s.active = [];
     if (!Array.isArray(s.bench)) s.bench = [];
@@ -60852,6 +60920,7 @@ __exports.default = {
       const def = PARTNER_WOMAN_BY_ID[cid];
       if (!def || !rec) continue;
       if (!rec.equip || typeof rec.equip !== 'object' || Array.isArray(rec.equip)) rec.equip = {};
+      rec.intimacy = Number(rec.intimacy) || 0;
       rec.id = cid;
       if (!newRoster[cid]) newRoster[cid] = rec;
     }
@@ -61272,7 +61341,7 @@ __exports.default = {
     });
     return [
       `{HIM}◎ 道侶詳情：${nm}（${def.title || '道侶'}）◎{NOR}`,
-      `  歸屬：${p.name}的道侶｜狀態：${stateLabel}｜同步等級：L${rec.level}`,
+      `  歸屬：${p.name}的道侶｜狀態：${stateLabel}｜同步等級：L${rec.level}｜共修：${rec.intimacy || 0} 次`,
       `  體質：${def.body || '—'}（×${def.mul}）｜流派：${style?.style || '—'}${style?.skill ? `｜主動：${style.skill}` : ''}`,
       `  反哺：+${pct}%（${isActive ? '100% 隨行' : rel ? '15% 遠距心印' : '30% 後備'}）`,
       '  穿戴裝備：',
@@ -61826,11 +61895,17 @@ __exports.default = {
       `  後備欄（${s.bench.length}）：${s.bench.map(nameOf).join('、') || '（空）'}｜背景被動 30% 合計 ${b.benchPct}%（後備與放飛共 ${b.passivePct}%${b.passiveCapped ? '，已達上限' : ''}）${b.tier >= DIANFENG_BENCH_AURA_TIER ? '（道侶圓滿後備光環 ×1.30）' : ''}`,
       `  放飛道侶（${relIds.length}）：${relIds.map((id) => `${nameOf(id)}[${s.released[id].mode === 'roam' ? '漫遊' : '駐地'}]`).join('、') || '（空）'}｜遠距心印 15% 合計 ${b.releasedPct}%`,
       `  合計功力加乘：+${b.totalPct}%（攻擊／法力上限同步增幅；已收錄道侶隨主人飛昇同步突破至 L4599）`,
+      (() => {
+        const dv = this.dualVenueInfo(p);
+        const st = dv.stage;
+        const venueDesc = dv.canHere ? `${dv.venueName}（效率 ×${dv.venueMult.toFixed(2)}，可雙修）` : '外部世界（須進入洞府 cave return 或隨身空間 pocket enter）';
+        return `  靜室雙修：${st.name}（累計 ${dv.count} 次｜契合點 ${dv.points}${st.nextMinPts ? `/${st.nextMinPts}` : '・已臻圓滿'}｜打坐加成 +${Math.round(st.cultBonus * 100)}%）｜當前場地：${venueDesc}`;
+      })(),
       `  人界雙修池（${planeWomen('rj').length} 位）：${planeWomen('rj').map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       `  靈界雙修池（${planeWomen('lj').length} 位）：${planeWomen('lj').map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       `  仙界雙修池（${planeWomen('xj').length} 位）：${planeWomen('xj').map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       '  收錄：親至其所在地，或自身等級達到對方等級後，輸入 dualcult 〈名字〉。',
-      '  指令：partner learn [yinlong|niepan]｜dualcult <女角>｜partner active/bench <女角>｜partner release <女角> station [here]|roam｜partner recall <女角>｜partner where｜partner collect。',
+      '  指令：partner learn [yinlong|niepan]｜shuangxiu [道侶] [丹藥]｜partner practice [道侶]｜dualcult <女角>｜partner active/bench <女角>｜partner release <女角> pocket|station [here]|roam｜partner recall <女角>｜partner where｜partner collect。',
     ];
     return lines.join('\n') + '\n';
   },
@@ -62000,6 +62075,410 @@ __exports.default = {
     return 1 + rawBonus * syn;
   },
 
+  dualStageOf(p) {
+    const s = this.ensure(p);
+    const pts = Number(s?.dualPoints) || 0;
+    let curIdx = 0;
+    for (let i = 0; i < DUAL_CULT_STAGES.length; i++) {
+      if (pts >= DUAL_CULT_STAGES[i].minPts) curIdx = i;
+    }
+    const cur = DUAL_CULT_STAGES[curIdx];
+    const next = DUAL_CULT_STAGES[curIdx + 1] || null;
+    return { ...cur, nextMinPts: next ? next.minPts : null, nextName: next ? next.name : null };
+  },
+
+  dualVenueInfo(p) {
+    const w = this.world;
+    const s = this.ensure(p);
+    const stage = this.dualStageOf(p);
+    const count = Number(s?.dualCount) || 0;
+    const points = Number(s?.dualPoints) || 0;
+    const cost = Math.max(10, Math.round(20 + this.levelOf(p) * 0.06));
+    const room = p?.room?.();
+    const roomId = room?.id || '';
+
+    let canHere = false;
+    let venueType = null;
+    let venueName = room?.name || '';
+    let roomKey = '';
+    let venueMult = 1;
+    let curCave = null;
+
+    const cave = w?.d?.cave?.currentCave?.(p) || null;
+    if (cave) {
+      curCave = cave;
+      canHere = true;
+      venueType = 'cave';
+      roomKey = room?.caveKey || 'hall';
+      const tierBase = ({ 1: 1.10, 2: 1.25, 3: 1.40 })[cave.tier] || 1.10;
+      const roomBonus = ['hall', 'chamber', 'immortal_spring', 'time_tower'].includes(roomKey) ? 0.15 : 0;
+      venueMult = Math.round((tierBase + roomBonus) * 100) / 100;
+      venueName = room?.name || cave.name;
+    } else if (w?.d?.pocket?.inPocket?.(p)) {
+      canHere = true;
+      venueType = 'pocket';
+      roomKey = String(roomId).split('/').pop();
+      const pStage = Number(w.d.pocket.stageOf?.(p)) || 1;
+      const stageBase = ({ 1: 1.10, 2: 1.25, 3: 1.45 })[pStage] || 1.10;
+      const roomBonus = ['nuancui-pavilion', 'time-spirit-tower'].includes(roomKey) ? 0.15 : 0;
+      venueMult = Math.round((stageBase + roomBonus) * 100) / 100;
+      venueName = room?.name || w.d.pocket.stageInfo?.(p)?.name || '隨身空間';
+    }
+
+    const eligible = [];
+    if (s) {
+      const seen = new Set();
+      const pushElig = (id, where, prio) => {
+        if (!id || seen.has(id)) return;
+        const def = PARTNER_WOMAN_BY_ID[id];
+        const rec = s.roster[id];
+        if (!def || !rec) return;
+        seen.add(id);
+        eligible.push({
+          id,
+          name: baseName(def.name),
+          title: def.title || '道侶',
+          mul: Number(rec.mul) || Number(def.mul) || 1,
+          intimacy: Number(rec.intimacy) || 0,
+          where,
+          prio,
+        });
+      };
+      // Priority 1: 同房實體（放飛駐地於此或同房洞府護衛；漫遊中須先 recall 召回）
+      for (const [id, rel] of Object.entries(s.released || {})) {
+        if (rel?.mode !== 'roam' && rel?.roomId && rel.roomId === roomId) pushElig(id, 'here', 1);
+      }
+      if (curCave) {
+        for (const g of curCave.guards || []) {
+          if (g?.kind === 'partner' && g.id && s.roster[g.id]) {
+            if (g.roomKey === roomKey) pushElig(g.id, 'here', 1);
+          }
+        }
+      }
+      // Priority 2: 隨行道侶
+      for (const id of s.active) pushElig(id, 'active', 2);
+      // Priority 3: 空間放飛（身在空間）或本洞府護衛（身在本洞府）
+      if (venueType === 'pocket') {
+        for (const [id, rel] of Object.entries(s.released || {})) {
+          if (rel?.mode === 'pocket') pushElig(id, 'pocket', 3);
+        }
+      }
+      if (curCave) {
+        for (const g of curCave.guards || []) {
+          if (g?.kind === 'partner' && g.id && s.roster[g.id]) pushElig(g.id, 'cave_guard', 3);
+        }
+      }
+      // Priority 4: 後備欄道侶（可邀入靜室共修）
+      for (const id of s.bench) pushElig(id, 'bench', 4);
+      eligible.sort((a, b) => a.prio - b.prio || b.intimacy - a.intimacy);
+    }
+
+    let reason = '';
+    if (!canHere) reason = '須進入自家洞府（cave return）或隨身空間（pocket enter）方可與道侶靜室雙修。';
+    else if (!s?.learned) reason = '尚未修成《顛鳳培元功》（請先取得玉簡並輸入 partner learn）。';
+    else if (!eligible.length) reason = '尚無可共修之已收錄道侶，請先 dualcult <女角> 結侶或召回放飛道侶。';
+
+    return {
+      canHere,
+      venueType,
+      venueName,
+      roomKey,
+      venueMult,
+      cost,
+      stage,
+      count,
+      points,
+      eligible,
+      reason,
+      pillHint: '回氣丹／凝元丹／回靈丹／培元丹／靈元丹',
+    };
+  },
+
+  _dualPillRule(it) {
+    if (!it) return null;
+    const tail = String(it.protoId || '').split('/').pop();
+    const nm = String(it.name || '');
+    if (DUAL_CULT_PILLS[tail]) return DUAL_CULT_PILLS[tail];
+    for (const rule of Object.values(DUAL_CULT_PILLS)) {
+      if (rule.names.some((x) => nm === x)) return rule;
+    }
+    return null;
+  },
+
+  _dualHardBlocked(it) {
+    if (!it) return '無效物品';
+    if (it.equipped) return `「${it.name}」正在裝備中`;
+    if (it.locked) return `「${it.name}」已鎖定（輸入 keep ${it.name} off 解除）`;
+    if (it.has?.('quest') || it.proto?.flags?.includes?.('quest')) return `「${it.name}」為任務／劇情物品`;
+    if (it.fabao || it.type === 'fabao' || it.proto?.fabao) return `「${it.name}」為法寶`;
+    if (it.weapon || it.armor || it.type === 'weapon' || it.type === 'armor') return `「${it.name}」為武器／防具`;
+    if (it.book || it.type === 'book' || /manual|yujian|玉簡|秘笈|秘籍|圖譜|秘卷/.test(`${it.protoId || ''} ${it.name || ''}`)) return `「${it.name}」為功法玉簡／秘笈`;
+    if (it.pill?.effect === 'realm' || /結金丹|降塵丹|化神丹|補天丹|凝嬰丹|築基丹|凝金丹|煉虛丹|合體丹|破境/.test(it.name || '')) return `「${it.name}」為破境丹藥`;
+    if (/煉屍胚|lianshi-pei|煞妖丹|玄陰鬼火|玄陰煉屍|分魂玉簡|魔令|魔幡/.test(`${it.protoId || ''} ${it.name || ''}`)) return `「${it.name}」為傀儡／靈寵／化身進階素材`;
+    return null;
+  },
+
+  dualCultivateSession(p, arg = '') {
+    const w = this.world;
+    const s = this.ensure(p);
+    if (!s) return { ok: false, error: '只有修士本人能進行雙修。' };
+    if (p.isFighting?.()) {
+      const msg = '戰鬥中無法與道侶雙修。';
+      p.tell?.(`${msg}\n`);
+      return { ok: false, error: msg };
+    }
+    const v = this.dualVenueInfo(p);
+    if (!v.canHere) {
+      const msg = '此地非清靜道場，無法進行雙修修煉。請先進入自家洞府（cave return）或隨身芥子／花枝／掌天空間（pocket enter）再與道侶雙修。';
+      p.tell?.(`{YEL}${msg}{NOR}\n`);
+      return { ok: false, error: v.reason || msg };
+    }
+    if (!s.learned) {
+      const msg = '尚未修成《顛鳳培元功》，請先輸入 partner learn 修習後再進行雙修。';
+      p.tell?.(`{YEL}${msg}{NOR}\n`);
+      return { ok: false, error: v.reason || msg };
+    }
+    if (!Object.keys(s.roster).length) {
+      const msg = '你尚未收錄任何道侶，請先輸入 dualcult <女角> 結侶。';
+      p.tell?.(`{YEL}${msg}{NOR}\n`);
+      return { ok: false, error: msg };
+    }
+
+    const raw = String(arg || '').trim();
+    const parts = raw ? raw.split(/\s+/).filter(Boolean) : [];
+    let partnerRef = '';
+    let pillRef = '';
+    if (parts.length >= 2) {
+      partnerRef = parts[0];
+      pillRef = parts.slice(1).join(' ');
+    } else if (parts.length === 1) {
+      const tok = parts[0];
+      const maybePartner = resolvePartnerWoman(tok, p);
+      if (maybePartner && s.roster[maybePartner.id]) partnerRef = tok;
+      else {
+        const low = tok.toLowerCase();
+        const maybeItem = (p.inv || []).find((it) => it && ((it.name || '').toLowerCase() === low || (it.name || '').includes(tok) || String(it.protoId || '').toLowerCase().includes(low)));
+        if (maybeItem) pillRef = tok;
+        else partnerRef = tok;
+      }
+    }
+
+    // 選擇道侶
+    let def = null;
+    if (partnerRef) {
+      const found = resolvePartnerWoman(partnerRef, p);
+      if (!found || !s.roster[found.id]) {
+        const msg = `尚未收錄道侶「${partnerRef}」；可共修：${v.eligible.map((x) => x.name).join('、') || '（暫無）'}。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, error: msg };
+      }
+      if (!v.eligible.some((x) => x.id === found.id)) {
+        const posted = w?.d?.cave?.findGuardAssignment?.(p, 'partner', found.id);
+        const msg = posted
+          ? `「${baseName(found.name)}」目前派駐於其他洞府【${posted.cave.name}】，請先 cave unguard ${baseName(found.name)} 或返回該座洞府。`
+          : `「${baseName(found.name)}」目前正在外界放飛中，請先 partner recall ${baseName(found.name)} 召回後再共修。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, error: msg };
+      }
+      def = found;
+    } else {
+      if (!v.eligible.length) {
+        const msg = '目前沒有可邀入靜室共修的道侶（放飛中請先 partner recall）。';
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, error: msg };
+      }
+      def = PARTNER_WOMAN_BY_ID[v.eligible[0].id];
+    }
+    const rec = s.roster[def.id];
+    const pName = baseName(def.name);
+
+    // 檢查指定丹藥（安全白名單與硬性禁吃）
+    let usedPill = null;
+    let pillRule = null;
+    if (pillRef) {
+      const low = pillRef.toLowerCase();
+      const targetItem = (p.inv || []).find((it) => it && ((it.name || '').toLowerCase() === low || String(it.protoId || '').toLowerCase() === low || String(it.protoId || '').toLowerCase().endsWith('/' + low)))
+        || (p.inv || []).find((it) => it && (it.name || '').includes(pillRef));
+      if (!targetItem) {
+        const msg = `背包中找不到養元丹藥「${pillRef}」（白名單：${v.pillHint}）。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, error: msg };
+      }
+      const blocked = this._dualHardBlocked(targetItem);
+      if (blocked) {
+        const msg = `不可用於雙修：${blocked}。僅可使用養元丹藥（${v.pillHint}）。`;
+        p.tell?.(`{HIR}${msg}{NOR}\n`);
+        return { ok: false, blocked: true, error: msg };
+      }
+      pillRule = this._dualPillRule(targetItem);
+      if (!pillRule) {
+        const msg = `「${targetItem.name}」不在雙修養元丹藥白名單內（僅可使用：${v.pillHint}）。`;
+        p.tell?.(`{YEL}${msg}{NOR}\n`);
+        return { ok: false, blocked: true, error: msg };
+      }
+      usedPill = targetItem;
+    }
+
+    let pillBonus = 1;
+    let materialUsed = '';
+    if (usedPill) {
+      const usedProto = usedPill.protoId;
+      const usedName = usedPill.name || usedProto;
+      pillBonus = pillRule.bonus;
+      usedPill.moveTo?.(null);
+      const remain = (p.inv || []).filter((it) => it && it.protoId === usedProto).length;
+      materialUsed = `【${usedName} ×1】（剩餘 ${remain} 份，丹藥增幅 ×${pillBonus.toFixed(2)}）`;
+    } else if ((Number(p.gold) || 0) >= v.cost) {
+      p.gold = (Number(p.gold) || 0) - v.cost;
+      materialUsed = `靈石（${v.cost}）`;
+    } else {
+      const msg = `布設雙修聚靈香陣需消耗 ${v.cost} 靈石（目前持有 ${p.gold || 0}）；亦可備妥${v.pillHint}搭配雙修。`;
+      p.tell?.(`{YEL}${msg}{NOR}\n`);
+      return { ok: false, error: msg };
+    }
+
+    const tier = Math.max(1, this.tierOf(p));
+    const partnerMul = Number(rec.mul) || Number(def.mul) || 1;
+    const beforeStage = this.dualStageOf(p);
+    const artsMult = this._synergyMult(s);
+    const isMo = this.hasMoSistersSynergy(p) && MO_SISTERS_IDS.includes(def.id);
+    const moMult = this.hasMoSistersSynergy(p) ? 1.08 : 1.0;
+    const lingchao = w?.pureLingjie ? (Number(w.d.nature?.lingchaoBonus?.()) || 1) : 1;
+    const totalMult = v.venueMult * (0.7 + partnerMul * 0.3) * beforeStage.sessionMult * artsMult * moMult * pillBonus * lingchao;
+
+    const dualGain = Math.max(3, Math.round(6 * v.venueMult * partnerMul * pillBonus));
+    s.dualCount = (Number(s.dualCount) || 0) + 1;
+    s.dualPoints = (Number(s.dualPoints) || 0) + dualGain;
+    rec.intimacy = (Number(rec.intimacy) || 0) + 1;
+    const afterStage = this.dualStageOf(p);
+    const promoted = afterStage.id !== beforeStage.id;
+
+    // 基本功夫與特殊功夫經驗點數提升（受技能上限 cap 保護）
+    const S = w?.d?.skills;
+    const skillGains = [];
+    if (S?.improve && S?.cap && S?.need && S?.def) {
+      const cap = S.cap(p);
+      const basicPriority = [...new Set(['force', S.attackCat?.(p) || 'unarmed', 'dodge', 'parry'])];
+      const learnedBasics = Object.keys(p.skills || {})
+        .filter((sk) => (p.skills[sk] || 0) > 0 && S.def(sk)?.type === 'basic' && (p.skills[sk] || 0) < cap)
+        .sort((a, b) => {
+          const ia = basicPriority.indexOf(a);
+          const ib = basicPriority.indexOf(b);
+          const pa = ia >= 0 ? ia : 99;
+          const pb = ib >= 0 ? ib : 99;
+          return pa !== pb ? pa - pb : (p.skills[a] || 0) - (p.skills[b] || 0);
+        })
+        .slice(0, 2);
+      const roots = new Set(def.roots || []);
+      const learnedSpecials = Object.keys(p.skills || {})
+        .filter((sk) => {
+          const d = S.def(sk);
+          return !!d && (p.skills[sk] || 0) > 0 && d.type !== 'basic' && (p.skills[sk] || 0) < cap;
+        })
+        .sort((a, b) => {
+          const ea = (S.enabledAs?.(p, a)?.length || 0) > 0 ? 0 : 1;
+          const eb = (S.enabledAs?.(p, b)?.length || 0) > 0 ? 0 : 1;
+          if (ea !== eb) return ea - eb;
+          const ra = roots.has(this.inferElement(S.name(a))) ? 0 : 1;
+          const rb = roots.has(this.inferElement(S.name(b))) ? 0 : 1;
+          if (ra !== rb) return ra - rb;
+          return (p.skills[a] || 0) - (p.skills[b] || 0);
+        })
+        .slice(0, 2);
+      for (const sk of [...learnedBasics, ...learnedSpecials]) {
+        const curLv = p.skills[sk] || 0;
+        const pts = Math.max(12, Math.round(S.need(curLv) * 0.22 * totalMult));
+        const up = S.improve(p, sk, pts);
+        skillGains.push({ skill: sk, name: S.name(sk), type: S.def(sk)?.type || 'special', pts, up });
+      }
+    }
+
+    // 修為累積或舊版潛能
+    const cultPct = Math.round((8 + Math.min(8, tier * 1.2)) * totalMult * 10) / 10;
+    let levelsGained = 0;
+    let potGain = 0;
+    if (w?.pureLingjie && w.d.leveling?.gainCultivation) {
+      levelsGained = w.d.leveling.gainCultivation(p, cultPct, { quiet: true }) || 0;
+    } else {
+      potGain = Math.max(15, Math.round(this.levelOf(p) * 0.5 * totalMult));
+      const pCap = w?.d?.combat?.potCap?.(p) || ((Number(p.pot) || 0) + potGain);
+      p.pot = Math.min(pCap, (Number(p.pot) || 0) + potGain);
+    }
+
+    // 氣血、精神、內力溫潤回復 20% 並緩步溫養丹田上限
+    if (p.maxHp) p.hp = Math.min(p.maxHp, (Number(p.hp) || 0) + Math.round(p.maxHp * 0.2));
+    if (p.maxJing) p.jing = Math.min(p.maxJing, (Number(p.jing) || 0) + Math.round(p.maxJing * 0.2));
+    if (p.maxNeili) p.neili = Math.min(p.maxNeili, (Number(p.neili) || 0) + Math.round(p.maxNeili * 0.2));
+    const fCap = w?.d?.cultivate?.forceCap?.(p) || 0;
+    let neiliCapGain = 0;
+    if (fCap > (Number(p.maxNeiliBase) || 0)) {
+      neiliCapGain = Math.min(fCap - (Number(p.maxNeiliBase) || 0), Math.max(2, Math.round((4 + tier * 2) * v.venueMult * artsMult * lingchao)));
+      p.maxNeiliBase = (Number(p.maxNeiliBase) || 0) + neiliCapGain;
+    }
+
+    const sceneIdx = Number(s.dualSceneIdx) || 0;
+    s.dualSceneIdx = sceneIdx + 1;
+    const narrative = renderDualCultNarrative({
+      venue: v,
+      partnerDef: def,
+      partnerName: pName,
+      stage: afterStage,
+      arts: { learned: s.learned, yinlong: s.yinlongLearned, niepan: s.niepanLearned },
+      intimacy: rec.intimacy,
+      isMoSisters: isMo,
+      index: sceneIdx,
+    });
+
+    const skLine = skillGains.length
+      ? skillGains.map((g) => `${g.name}+${g.pts}點${g.up ? `(升${g.up}級)` : ''}`).join('、')
+      : '（暫無可提升之未滿級武功）';
+    const gainParts = [
+      w?.pureLingjie ? `修為 +${cultPct}%${levelsGained ? `（突破 +${levelsGained} 級）` : ''}` : `潛能 +${potGain}`,
+      neiliCapGain > 0 ? `丹田上限 +${neiliCapGain}` : null,
+      `契合 +${dualGain}（${afterStage.name}・${s.dualPoints}${afterStage.nextMinPts ? `/${afterStage.nextMinPts}` : ''}）`,
+      `共修 ${rec.intimacy} 次`,
+    ].filter(Boolean);
+    const summaryText = [
+      narrative.fullText,
+      `{HIG}◎ 雙修結算（${v.venueName}・×${v.venueMult.toFixed(2)}｜消耗 ${materialUsed}${lingchao > 1 ? '｜靈潮 +30%' : ''}）：{NOR}`,
+      `  ${gainParts.join('｜')}`,
+      `  功法感悟：${skLine}`,
+      promoted ? `{HIY}★ 契合突破！雙修境界晉升為【${afterStage.name}】（打坐轉化加成 +${Math.round(afterStage.cultBonus * 100)}%，雙修效率 ×${afterStage.sessionMult.toFixed(2)}）！{NOR}` : null,
+    ].filter(Boolean).join('\n');
+
+    p.tell?.(summaryText + '\n');
+    w?.d?.login?.sendVitals?.(p);
+    w?.d?.ui?.push?.(p, 'partner');
+    w?.d?.ui?.push?.(p, 'skills');
+    if (v.venueType === 'pocket') w?.d?.ui?.push?.(p, 'pocket');
+    if (v.venueType === 'cave') w?.d?.ui?.push?.(p, 'cave');
+    if (usedPill) w?.d?.ui?.push?.(p, 'inv');
+
+    return {
+      ok: true,
+      partnerId: def.id,
+      partnerName: pName,
+      venueType: v.venueType,
+      venueName: v.venueName,
+      venueMult: v.venueMult,
+      cost: usedPill ? 0 : v.cost,
+      material: materialUsed,
+      dualGain,
+      dualCount: s.dualCount,
+      dualPoints: s.dualPoints,
+      stage: afterStage,
+      promoted,
+      intimacy: rec.intimacy,
+      cultPct,
+      levelsGained,
+      potGain,
+      skillGains,
+      neiliCapGain,
+      narrative,
+      msg: summaryText,
+    };
+  },
+
   cultivateRateBonus(p) {
     const s = this.ensure(p);
     if (!s) return 0;
@@ -62018,6 +62497,7 @@ __exports.default = {
       bonus += totalStacks * 0.15;
     }
     if (this.hasMoSistersSynergy(p)) bonus += 0.08;
+    bonus += (this.dualStageOf(p)?.cultBonus || 0);
     return bonus;
   },
 
@@ -62029,6 +62509,10 @@ __exports.default = {
     const parts = raw.split(/\s+/);
     const head = parts[0].toLowerCase();
     const rest = parts.slice(1).join(' ').trim();
+    if (/^(practice|shuangxiu|cultivate|共修|同修|合修|修煉|修炼|互動|互动)$/i.test(head)) {
+      this.dualCultivateSession(p, rest);
+      return '';
+    }
     if (/^(learn|修習|修习|學習|学习)$/i.test(head)) {
       if (/yinlong|引龍|引龙/i.test(rest)) {
         const r = this.learnYinlong(p);
@@ -62082,7 +62566,7 @@ __exports.default = {
     if (/^(active|出戰|出战|隨行|随行)$/i.test(head)) return rest ? this.setActive(p, rest) : this.statusText(p);
     if (/^(bench|後備|后备|替補|替补)$/i.test(head)) return rest ? this.setBench(p, rest) : this.statusText(p);
     if (/^(dualcult|雙修|双修|收錄|收录)$/i.test(head)) return this.dualcult(p, rest);
-    return `用法：partner [status]｜partner learn [yinlong|niepan]｜partner styles｜partner active/bench <女角>｜partner release <女角> station [here]|roam｜partner recall <女角>｜partner where｜partner collect｜dualcult <女角>。\n`;
+    return `用法：partner [status]｜partner learn [yinlong|niepan]｜shuangxiu [道侶] [丹藥]｜partner practice [道侶]｜partner styles｜partner active/bench <女角>｜partner release <女角> pocket|station [here]|roam｜partner recall <女角>｜partner where｜partner collect｜dualcult <女角>。\n`;
   },
 };
 
@@ -62119,6 +62603,8 @@ Object.defineProperty(__exports, "PARTNER_ID_ALIASES", { enumerable: true, get: 
 Object.defineProperty(__exports, "PARTNER_WOMAN_BY_ID", { enumerable: true, get: () => PARTNER_WOMAN_BY_ID });
 Object.defineProperty(__exports, "canonicalPartnerId", { enumerable: true, get: () => canonicalPartnerId });
 Object.defineProperty(__exports, "resolvePartnerWoman", { enumerable: true, get: () => resolvePartnerWoman });
+Object.defineProperty(__exports, "DUAL_CULT_STAGES", { enumerable: true, get: () => DUAL_CULT_STAGES });
+Object.defineProperty(__exports, "DUAL_CULT_SCENES", { enumerable: true, get: () => DUAL_CULT_SCENES });
 };
 __defs["core/content/partner-roster.js"] = function (__exports, __require) {
 // S-01 道侶名冊設定。結侶（雙修）僅限明確成年的角色：新增可結侶角色時，必須確認其為成年人並列入
@@ -62156,6 +62642,310 @@ Object.defineProperty(__exports, "ADULT_PARTNER_IDS", { enumerable: true, get: (
 Object.defineProperty(__exports, "RETIRED_PARTNER_IDS", { enumerable: true, get: () => RETIRED_PARTNER_IDS });
 Object.defineProperty(__exports, "REMOVED_PARTNER_IDS", { enumerable: true, get: () => REMOVED_PARTNER_IDS });
 Object.defineProperty(__exports, "PARTNER_PERSON_IDS", { enumerable: true, get: () => PARTNER_PERSON_IDS });
+};
+__defs["core/content/partner-dualcult-scenes.js"] = function (__exports, __require) {
+// 古典雅緻雙修互動模組：階段、養元丹白名單、十景敘述、洞府／隨身空間氛圍與道侶專屬對白（純資料與純函式）。
+
+const DUAL_CULT_STAGES = Object.freeze([
+  Object.freeze({ id: 'chushi', name: '初試雲雨', minPts: 0, sessionMult: 1.00, cultBonus: 0 }),
+  Object.freeze({ id: 'qinse', name: '琴瑟和鳴', minPts: 30, sessionMult: 1.08, cultBonus: 0.02 }),
+  Object.freeze({ id: 'yushui', name: '魚水交歡', minPts: 100, sessionMult: 1.16, cultBonus: 0.04 }),
+  Object.freeze({ id: 'lingrou', name: '靈肉相契', minPts: 240, sessionMult: 1.24, cultBonus: 0.06 }),
+  Object.freeze({ id: 'yinyang', name: '陰陽圓滿', minPts: 500, sessionMult: 1.32, cultBonus: 0.08 }),
+  Object.freeze({ id: 'daoguo', name: '道果同參', minPts: 1000, sessionMult: 1.40, cultBonus: 0.10 }),
+]);
+
+// 安全白名單養元丹藥（絕不消耗裝備、法寶、任務物、玉簡、破境丹或傀儡／靈寵素材）。
+const DUAL_CULT_PILLS = Object.freeze({
+  'neili-pill': Object.freeze({ id: 'neili-pill', names: Object.freeze(['回氣丹', '凝元丹']), bonus: 1.25 }),
+  'huiling-dan': Object.freeze({ id: 'huiling-dan', names: Object.freeze(['回靈丹']), bonus: 1.25 }),
+  'peiyuan-dan': Object.freeze({ id: 'peiyuan-dan', names: Object.freeze(['培元丹']), bonus: 1.35 }),
+  'lingyuan-dan': Object.freeze({ id: 'lingyuan-dan', names: Object.freeze(['靈元丹']), bonus: 1.40 }),
+});
+
+const DUAL_CULT_SCENES = Object.freeze([
+  Object.freeze({
+    id: 'chunfeng-yidu',
+    title: '春風一度',
+    text: '錦帳低垂，蘭麝微薰。你與{name}並膝坐於{venue}玉榻之上，十指相扣間，兩股真元如暖流般徐徐交匯；一夕春風一度，衣袂輕落如花瓣紛飛，彼此氣機漸融，身心俱入忘機之境。',
+  }),
+  Object.freeze({
+    id: 'yushui-zhihuan',
+    title: '魚水之歡',
+    text: '燈影搖紅，靜室清輝如水。{name}眉目含情，輕依你懷中，隨著心法周天流轉，你二人如游魚入清泉、甘霖潤禾苗，盡享魚水之歡；真元往復周流百脈，丹田溫熱如浴陽春。',
+  }),
+  Object.freeze({
+    id: 'yunyu-jiaorong',
+    title: '雲雨交融',
+    text: '紗幔隨靈風輕盪，{venue}內霧氣氤氳如煙。你引動陰陽二氣，與{name}呼吸相和、神識相牽，霎時間雲雨交融，剛柔並濟；兩道靈光在周身結成太極流轉，雜質盡數逼出體外。',
+  }),
+  Object.freeze({
+    id: 'wushan-yunyu',
+    title: '巫山雲雨',
+    text: '夜色澄明，靈燈漸暗。你與{name}相視而笑，緩緩解下法衣外袍，但覺幽香襲人、玉溫香軟。一番巫山雲雨過後，靈力如江河奔海，兩人皆覺經脈寬闊清朗、神魂飽滿。',
+  }),
+  Object.freeze({
+    id: 'luanfeng-heming',
+    title: '鸞鳳和鳴',
+    text: '青煙嫋嫋，禁制光幕隔絕塵囂。{name}玉手輕抵你胸口，引出一縷本源靈氣，你隨即回渡純陽真元；頃刻間如鸞鳳和鳴、清音繞樑，陰陽兩股力量互為羽翼，節節攀升。',
+  }),
+  Object.freeze({
+    id: 'lingrou-xiangqi',
+    title: '靈肉相契',
+    text: '靜室陣紋亮起柔和微光，{venue}內萬籟俱寂。你與{name}褪去修途防備，神念毫無保留地相擁交疊，真正體悟靈肉相契之妙；彼此武學印記與道心感悟亦在溫存間悄然互補。',
+  }),
+  Object.freeze({
+    id: 'hongxiu-tianxiang',
+    title: '紅袖添香',
+    text: '檀香初燃，茶煙細細。{name}先以紅袖添香，替你拭去眉間風塵，隨後輕啟朱唇、吐氣如蘭，引領你共參雙修要訣。溫香軟玉間，真氣綿延不絕，宛若春潮夜湧。',
+  }),
+  Object.freeze({
+    id: 'huajian-gongzui',
+    title: '花間共醉',
+    text: '靈氣凝成點點繁花光雨，輕灑於{venue}榻畔。你攬過{name}纖腰，於花間共醉、柔情蜜意難捨難分；每一次吐納交感，皆令周身靈脈如被甘露洗滌，澄澈異常。',
+  }),
+  Object.freeze({
+    id: 'yinyang-heji',
+    title: '陰陽合濟',
+    text: '紅燭搖影，清光流溢。你盤膝擁住{name}，依心法運轉周天，但覺一剛一柔、一陰一陽水到渠成，正合陰陽合濟之大道；真元化作細密靈霧，緩緩沉入丹田深處。',
+  }),
+  Object.freeze({
+    id: 'shuiru-jiaorong',
+    title: '水乳交融',
+    text: '月華透過陣法映入{venue}，灑在相依相偎的兩道身影之上。你與{name}情意綿綿，真元與心神宛如水乳交融，難分彼此；收功之際，二人相視莞爾，修為與默契俱進一籌。',
+  }),
+]);
+
+const VENUE_ATMOSPHERE = Object.freeze({
+  cave: Object.freeze({
+    hall: '洞府聚靈閉關室四壁靈紋生輝，地脈靈氣源源湧聚，正是最宜閉戶雙修之所。',
+    chamber: '百草靈藥圃藥香清幽，翠竹掩映石榻，靈霧繚繞如仙家洞天。',
+    immortal_spring: '太虛靈泉熱氣氤氳，碧波微漾，溫潤泉霧令周身經脈舒泰無比。',
+    time_tower: '洞天歲月塔內光陰緩行，一夕纏綿靜修彷彿參悟數日大道。',
+    default: '自家洞府禁制嚴密，外界塵囂難入，二人得以安心放下戒備、共參陰陽。',
+  }),
+  pocket: Object.freeze({
+    'jiezi-hall': '隨身芥子空間青玉為階、清氣縈繞，方寸之間自成靜謐天地。',
+    'jiezi-garden': '芥子靈田泉聲細碎、藥草芬芳，靈霧輕裹竹榻，倍添雅趣。',
+    'huazhi-hall': '花枝主殿玉梁瓊宇、仙韻初成，濃郁靈氣隨陣紋緩緩旋轉。',
+    'nuancui-pavilion': '暖翠花軒珠簾碧瓦、百花長開，錦帳紅燭映得滿室生春，正是道侶幽居佳處。',
+    'xuantian-herb-garden': '玄天靈藥園靈霧如紗，萬年靈草吐露清芬，為雙修平添數分生機。',
+    'time-spirit-tower': '掌天洞天歲月聚靈塔內時光加速，光陰流轉間，春風一度亦抵外界十日苦修。',
+    default: '隨身洞天空間與世隔絕，溫馨清雅，最宜道侶相依共修。',
+  }),
+});
+
+const PARTNER_DUAL_DIALOGUES = Object.freeze({
+  // 人界篇
+  南宮婉: Object.freeze([
+    '「夫君，方才陰陽相融，我感覺《素女輪迴功》的瓶頸竟鬆動了幾分……」',
+    '「既已為道侶，不必再拘禮了；今宵清月正好，且再陪我多坐一會兒。」',
+  ]),
+  紫靈: Object.freeze([
+    '「能與道友於此靜謐處忘卻恩怨、共參長生，紫靈此生足矣。」',
+    '「方才你真元剛猛中帶著溫存，倒教我有些……移不開眼了。」',
+  ]),
+  銀月: Object.freeze([
+    '「主人～銀月這身元陰靈氣溫養許久，正好與你水乳交融、同進大道。」',
+    '「有這處安穩洞天，總算不必整日擔驚受怕，能安心依在你身畔。」',
+  ]),
+  元瑤: Object.freeze([
+    '「多虧你一路照拂，這番雙修後，元瑤體內陰寒之氣也溫潤了許多。」',
+    '「紅燭微明，能與你相偎相依，便是修途最難得的暖意。」',
+  ]),
+  墨彩環: Object.freeze([
+    '「雖無靈根難隨你御劍九天，但能在此春風一度、伴你左右，彩環便心滿意足。」',
+    '「韓大哥，你的手好暖……若能一直停在這一刻該有多好。」',
+  ]),
+  墨玉珠: Object.freeze([
+    '「姐妹三人裡數我心思細些，方才感應到你真元微滯，已替你順了一遍。」',
+    '「這洞府布置得倒也雅緻，往後可得常回來陪我們姐妹說說話。」',
+  ]),
+  墨鳳舞: Object.freeze([
+    '「哼，平時總見你冷著臉籌謀，原來溫柔起來也教人招架不住。」',
+    '「痛快！這番陰陽合濟後，連我那兩口雙刀的心法都更順手了。」',
+  ]),
+  辛如音: Object.freeze([
+    '「這靜室陣紋我已悄悄調過，靈氣流轉正好配合雙修，不會外洩一絲。」',
+    '「龍吟之體本易反噬，多虧與你靈肉相契，竟比單修順暢十倍。」',
+  ]),
+  陳巧倩: Object.freeze([
+    '「師兄……自當年一別，總算能這樣靜靜地靠在你肩頭。」',
+    '「木靈氣息溫潤平和，願能助師兄撫平連日奔波的疲憊。」',
+  ]),
+  菡雲芝: Object.freeze([
+    '「韓兄，雲芝採來的靈花正好添香，這一回雙修感覺舒服極了。」',
+    '「下次出門歷練，可別再忘了帶我一起呀。」',
+  ]),
+  董萱兒: Object.freeze([
+    '「哎呀，明明修的都是正經雙修心法，怎麼反倒教人家臉紅成這樣……」',
+    '「算你有點良心，知道回洞府陪我，這縷真元便宜你啦。」',
+  ]),
+  燕如嫣: Object.freeze([
+    '「冰心玉體向來畏寒又高傲，偏偏遇上你便化作了繞指柔水。」',
+    '「天靈根與你陰陽相合，這番進益確實非同小可。」',
+  ]),
+  林銀屏: Object.freeze([
+    '「堂堂突兀聖女與你並肩共修，這份情義，你可得牢牢記在心底。」',
+    '「聖殿清規再嚴，也束不住今宵一室春意。」',
+  ]),
+  文思月: Object.freeze([
+    '「亂星海波濤洶湧，唯有在你的洞府中，思月方能安心歇息。」',
+    '「你我真元互渡，倒像潮汐相生般契合呢。」',
+  ]),
+  梅凝: Object.freeze([
+    '「通靈之體易聚陰氣，幸得道友純陽真元溫養，如今身心皆覺輕盈。」',
+    '「梅凝不求名分赫赫，只願常伴君側，共參大道。」',
+  ]),
+  宋玉: Object.freeze([
+    '「哼，既答應與你結侶，我宋玉自不會敷衍——今夜便助你穩固丹田。」',
+    '「真元收放頗有章法，倒沒枉費我一番心血。」',
+  ]),
+  聶盈: Object.freeze([
+    '「師弟，藥園裡的靈草都照料妥了，今夜便安心歇息共修吧。」',
+    '「黃楓故人難得聚首，這般清靜相守真是難得。」',
+  ]),
+  鍾衛娘: Object.freeze([
+    '「劍修講究一往無前，想不到這雙修調息，竟也能讓劍意更添幾分圓融。」',
+    '「師弟好生修煉，明日咱們再試試劍招配合！」',
+  ]),
+  田琴兒: Object.freeze([
+    '「我備了溫潤安神的靈茶，雙修後飲一盞最能穩固氣海。」',
+    '「能替你分擔幾分辛勞，琴兒心裡高興。」',
+  ]),
+  // 靈界篇
+  寶花始祖: Object.freeze([
+    '「世人皆畏我魔界始祖之名，殊不知於此花海靜室，本座亦不過想與你共度片刻春風。」',
+    '「百花玄體與你陰陽相融，倒是許久未曾體會這般心神交泰之感了。」',
+  ]),
+  寶花分身: Object.freeze([
+    '「分身雖只承本尊幾分氣機，這番雲雨交融卻也教花意綻放、受益匪淺。」',
+    '「待你修為再進，或許本尊也會樂於與你再續今宵之緣。」',
+  ]),
+  葉穎: Object.freeze([
+    '「葉家《涅磐聖靈大法》最講究水乳交融、血脈互振，道友可還覺得受用？」',
+    '「天淵外風雲詭譎，能於別苑靜室與你雙修片刻，實乃難得清福。」',
+  ]),
+  柳水兒: Object.freeze([
+    '「師尊……不，夫君，玄冰寒氣已悉數化作清涼靈露，助你滌蕩心神。」',
+    '「能一直陪在你身邊參悟冰海大道，水兒什麼也不怕。」',
+  ]),
+  雷蘭: Object.freeze([
+    '「風雷雙翼收起來時，其實我也很喜歡這樣安安靜靜地靠著你。」',
+    '「痛快！真元激盪如雷動春宵，下次可不許輸我半籌！」',
+  ]),
+  芝仙: Object.freeze([
+    '「萬年草木化形，最懂生機滋長；與你共修，周身都像沐浴在春雨之中呢。」',
+    '「這份溫存的氣息，比仙泉甘露還要滋養本源。」',
+  ]),
+  冰鳳: Object.freeze([
+    '「真靈鳳體從不輕易與人親近，也就只有你……能教我卸下這身寒霜。」',
+    '「冰與火相濟、陰與陽相合，方是大道至理。」',
+  ]),
+  朱果兒: Object.freeze([
+    '「多謝你救我出離萬奴塔，朱果兒願以赤誠靈心，長久相伴共修。」',
+    '「《素女輪迴功》運轉得這般順暢，全靠你的真元引導呀。」',
+  ]),
+  冰魄仙子: Object.freeze([
+    '「玄霜萬載，唯獨在你身畔，這顆久凍的道心竟也泛起幾分漣漪。」',
+    '「今宵月色清絕，且再與本仙子合修一周天。」',
+  ]),
+  // 仙界篇
+  雲霓: Object.freeze([
+    '「燭龍道庶務繁冗，難得偷得浮生半日閒，與道友於此靜修一番。」',
+    '「流雲無形、真情有跡，方才那一刻，雲霓記下了。」',
+  ]),
+  藍顏: Object.freeze([
+    '「時光匆匆，唯望與你共參的這一瞬春風，能長留真言記憶之中。」',
+    '「五行與時間法則皆在方才交感時有所進益，真是意外之喜。」',
+  ]),
+  白素媛: Object.freeze([
+    '「寒泉清冷，幸有你真元相暖；這般魚水之歡，倒教素媛戀上了塵寰溫度。」',
+    '「靜室無人打擾，再陪我溫習一遍心法吧。」',
+  ]),
+  柳樂兒: Object.freeze([
+    '「大哥哥，樂兒如今也能在修途上助你一臂之力，是不是長大很多啦？」',
+    '「青狐一族重情最深，這輩子樂兒都不會離開你身畔。」',
+  ]),
+  赤夢: Object.freeze([
+    '「金火交輝，剛烈之中自有纏綿；這一場雙修可不輸一場暢快大戰。」',
+    '「仙路漫漫，能有個旗鼓相當的道侶相依，倒是痛快。」',
+  ]),
+  妙法仙尊: Object.freeze([
+    '「五行輪轉，生生不息。能與道友靈肉相契、共證真仙妙理，實乃大道之幸。」',
+    '「塵緣亦是道緣，今宵便不談宗門世事，只享片刻清歡。」',
+  ]),
+  甘九真: Object.freeze([
+    '「九幽暗影亦畏孤寒，有你這般溫熱氣息相擁，倒不覺歲月漫長了。」',
+    '「記住今日共修的心印，往後無論身在何界，我都能感應到你。」',
+  ]),
+});
+
+function renderDualCultNarrative({
+  venue = {},
+  partnerDef = null,
+  partnerName = '道侶',
+  stage = DUAL_CULT_STAGES[0],
+  arts = {},
+  intimacy = 1,
+  isMoSisters = false,
+  index = 0,
+} = {}) {
+  const safeName = String(partnerName || '道侶').trim();
+  const vType = venue.venueType === 'pocket' ? 'pocket' : 'cave';
+  const vMap = VENUE_ATMOSPHERE[vType] || VENUE_ATMOSPHERE.cave;
+  const atmosphere = vMap[venue.roomKey] || vMap.default;
+  const venueLabel = venue.venueName || (vType === 'pocket' ? '隨身空間' : '洞府靜室');
+
+  const sceneObj = DUAL_CULT_SCENES[Math.abs(Math.floor(Number(index) || 0)) % DUAL_CULT_SCENES.length];
+  const scene = sceneObj.text.replaceAll('{name}', safeName).replaceAll('{venue}', venueLabel);
+
+  const artParts = ['《顛鳳培元功》陰陽周天圓融流轉'];
+  if (arts.learned && arts.yinlong && arts.niepan) {
+    artParts.push('【三法涅槃・鳳鳴九天】三心法同頻激盪，隱有赤鳳虛影盤旋帳頂');
+  } else if (arts.learned && arts.niepan) {
+    artParts.push('《涅磐聖靈大法》天鳳真血溫熱如焰，洗髓易骨');
+  } else if (arts.learned && arts.yinlong) {
+    artParts.push('【龍鳳和鳴】雙心法相生相濟，真元轉化愈發精純');
+  }
+  if (isMoSisters) {
+    artParts.push('【墨府三嬌】靈犀相通，幽香間更添一份眷戀與默契');
+  }
+  const artNote = artParts.join('；') + '。';
+
+  const lines = PARTNER_DUAL_DIALOGUES[safeName];
+  let partnerLine;
+  if (lines?.length) {
+    const pick = lines[(Math.max(1, Number(intimacy) || 1) - 1) % lines.length];
+    partnerLine = `${safeName}雙頰微暈、美目含波，輕聲道：${pick}`;
+  } else {
+    const bodyDesc = partnerDef?.body ? `身上【${partnerDef.body}】靈韻微漾` : '周身靈韻柔和流轉';
+    partnerLine = `${safeName}雙頰微暈、${bodyDesc}，柔聲道：「與道友這番${sceneObj.title}，真元精進不少；往後願常伴君側，同證大道。」`;
+  }
+
+  const fullText = [
+    `{CYN}${atmosphere}{NOR}`,
+    `{HIM}【雙修・${sceneObj.title}｜${stage?.name || '初試雲雨'}】{NOR}${scene}`,
+    `{HIY}${artNote}{NOR}`,
+    `{HIW}${partnerLine}{NOR}`,
+  ].join('\n');
+
+  return {
+    title: sceneObj.title,
+    atmosphere,
+    scene,
+    artNote,
+    partnerLine,
+    fullText,
+  };
+}
+
+Object.defineProperty(__exports, "DUAL_CULT_STAGES", { enumerable: true, get: () => DUAL_CULT_STAGES });
+Object.defineProperty(__exports, "DUAL_CULT_PILLS", { enumerable: true, get: () => DUAL_CULT_PILLS });
+Object.defineProperty(__exports, "DUAL_CULT_SCENES", { enumerable: true, get: () => DUAL_CULT_SCENES });
+Object.defineProperty(__exports, "VENUE_ATMOSPHERE", { enumerable: true, get: () => VENUE_ATMOSPHERE });
+Object.defineProperty(__exports, "PARTNER_DUAL_DIALOGUES", { enumerable: true, get: () => PARTNER_DUAL_DIALOGUES });
+Object.defineProperty(__exports, "renderDualCultNarrative", { enumerable: true, get: () => renderDualCultNarrative });
 };
 __defs["core/daemons/body.js"] = function (__exports, __require) {
 // BODY_D：v2.1 法體雙修──獨立體修八階、流派判定、法體共鳴、淬體聖地與禁法反制。
@@ -63563,6 +64353,7 @@ __exports.default = {
     if (inside) w.d.move.teleport(p, room, `${p.name}沿著靈紋小徑往${def.name}去了。\n`, `${p.name}走了過來。\n`);
     else w.d.move.teleport(p, room, `${p.name}捏碎洞府玉簡，化作一道遁光憑空消逝。\n`, `一道靈光落於${def.name}，${p.name}憑洞府玉簡歸返【${c.name}】。\n`);
     w.d.ui?.push?.(p, 'cave');
+    w.d.ui?.push?.(p, 'partner');
     return { ok: true, msg: '' };
   },
 
@@ -63578,6 +64369,7 @@ __exports.default = {
     if (!anchor) return { ok: false, msg: '入口所在的野外格已不存在，請以 travel 前往他處。' };
     w.d.move.teleport(p, anchor, `${p.name}推開陣門，出洞去了。\n`, `石壁靈光一閃，${p.name}從隱匿洞口走了出來。\n`);
     w.d.ui?.push?.(p, 'cave');
+    w.d.ui?.push?.(p, 'partner');
     return { ok: true, msg: '' };
   },
 
@@ -64713,6 +65505,7 @@ __exports.default = {
       guardChoices: this.guardChoices(p),
       vault: { items: (c?.storehouse?.items || []).map((x) => x.name), gold: c?.storehouse?.gold || 0 },
       whitelist: [...(c?.whitelist || [])], stats: { ...(c?.stats || { raidsRepelled: 0, intrudersSlain: 0 }) },
+      dualCult: w.d.partner?.dualVenueInfo?.(p) || null,
     };
   },
 
@@ -66753,7 +67546,7 @@ const XIUXIAN_TOPICS = {
   deploy: "【化身與傀儡 5 槽（每回合隨機 3 槽出擊）】\ndeploy 看可部署清單；deploy <1|2|3|4|5> <單位>（或 deploy <單位> <槽位>）部署；deploy recall <1|2|3|4|5|all>（或 slots recall）收回；slots 看五槽獨立 HP。\n可部署：天煞魔屍（HP 6000）、五子同心魔（HP 5200，單一操縱類實體：以五子魔匣／魔幡或《五子同心魔》煉魔圖譜祭煉解鎖，只佔 1 槽，於回合中由實體自行施展「五魔合擊」，不是角色法術技能）、大衍古傀（HP 4200）、銀罡傀儡（HP 7000）。\n嚴格唯一槽位：同一單位不可佔兩槽；重複時回【槽位衝突】。avatar mode <攻伐|替劫>（或 deploy mode <攻伐|替劫>）切換模式，預設攻伐；五子同心魔攻伐時全力五魔合擊，替劫時護主代承部分傷害；avatar 無參顯示 5 槽與模式。純武道界不可部署；請往 w-xiuzhen、w-pili、w-fanren-human。神識海寄宿「大衍神君神念碎片」可使五槽傀儡攻防 +15%。",
   pet: "【靈獸與神識海】\n出戰（限 1）：pet summon <靈獸> 或 pet <靈獸>／pet active <靈獸>；可選 噬金蟲群、啼魂獸、豹麟獸；pet none 卸下。\n神識海（最多 2，純被動、不受傷害，不佔場上實體）：spirit bind <1|2> <殘靈> 設定第 1／2 位；spirit unbind <1|2|all>；spirit 查看。可選 養魂木殘靈、青竹劍靈雛形、辛如音陣道靈印、曲魂神識印記、大衍神君神念碎片、玄骨殘魂、銀月（玲瓏妖妃分魂）；各有被動加成。pet sea <名> 與 spirit bind 共用同一份神識海；出戰寵不可放入神識海，第 3 位會被拒。純武道諸界封印。",
   aura: "【三級靈氣與跨界權限】\nmortal_wuxia 純武道（w-xiake、w-jianghu、w-fengyun、w-eastern、w-dream、w-kok、w-lost）：關閉修仙系統，只留武學招式／內功／兵器；法寶輪盤、3 槽化身、靈根、掌天瓶暫封印。\nxiuzhen_hybrid 丹武中轉（w-xiuzhen 金庸修真錄；靈界等）：武學與修仙全面互通；w-xiuzhen 內既有內功總修為 ×15% 折算「武道真元抗性」，受擊減傷最多 35%；可 ask 書中仙 about 靈根／洗脈（醉仙亭）。\npili_high_martial 苦境高武先天（w-pili）：武學、三教先天神通與修仙法寶、3 槽化身全面互通；不強塞凡人 19 派；辟邪神雷對棄天帝本體（L900）／異度魔界 +40%。\nmortal_thin 凡人人界（w-fanren-human）：完整修仙（19 派、掌天瓶、三大主線、化神飛昇）；完整《驚蟄十二變》須飛昇靈界（spirit_rich）方能啟用；真靈古羽／精血殘片留背包。\nspirit_rich 靈界淨土（獨立續作）：全開，含完整驚蟄十二變。\n指令：realm aura 顯示目前 aura 與權限；跨界時會出現【靈氣界】橫幅；純武道被阻時會提示前往「金庸修真錄」「苦境武林」或「凡人人界」。w-xiuzhen=xiuzhen_hybrid、w-pili=pili_high_martial、w-fanren-human=mortal_thin。",
-  realm: "【境界、越級跳級與瓶頸鎖頂】\nrealm（或 境界）顯示目前等級、境界（結丹 L459／元嬰 L666／化神 L987）、當前 cap、next、breakthroughBonus、leapfrogClaimed 摘要與破境提示；realm aura 顯示目前靈氣界與權限。\n單一等級口徑：等級＝max(p.level、實戰武功 skills.power、法修軌 fanren.level)；score／hp／realm／HUD 與越級判定全部共用，不再被技能上限或高額經驗誤導。跳級、破境與丹藥推進後同步補足 p.exp 至該級技能上限經驗下限，並把已學基本功與已激發特殊功拉升至目標戰力。\n大境界 cap：練氣～築基 458→459；結丹 665→666；元嬰 986→987；化神 1110→1111（靈界煉虛）；煉虛 1368→1369；合體 1687→1688；大乘 4599→4600（靈界篇現行只到 2026→2027，仙界 2027–4599 資料預留）。\n越級跳級：戰鬥結算前先快照戰前等級；擊殺高出自身 ≥10 級之敵人，傷害占比 k≥30%，ΔL=min(floor((Lm-Lp)/2×k),60)；單挑 k=1；組隊／NPC 助戰 k=自身傷害占比（舊識／靈寵／靈寵／傀儡的傷害計入其玩家主人，不歸 other）；<30% 不跳。同一具名對手在每個大境界只觸發 1 次（leapfrogClaimed[境界]），重複時提示【已領取越級頓悟】，不再靜默。\n瓶頸鎖頂：目標等級不得跨大境界；觸及 cap 強制鎖在該境界大圓滿，overflow 轉 breakthroughBonus=min(35, +overflow×2)；達 cap 後請輸入 breakthrough，備齊丹藥／結金丹／降塵丹／化神丹或完成試煉；突破須達該階等級門檻（例如築基 L229、結丹 L458）。\n破境：breakthrough 成功率受根骨、福緣、breakthroughBonus（≤+35%）影響；成功破入新大境界贈 +5 級靈氣灌體緩衝（例 666→671，受 cap 保護）；舊存檔若未落地等級不憑空跳級，登入會自動補齊落後武功。\n百分比推進：主線 w-fanren-xutian +20%、w-fanren-yuanci +25%、w-fanren-hulaoguai +30%；丹藥 結金丹 15%／降塵丹 20%／化神丹、補天丹 25%（受 cap 鎖頂）；p.level=null 預設玩家亦同。\n小幅越級：擊殺高 1–9 級敵人顯示【越級成功】，3–9 級經驗 ×1.5～×2.5；高出 10 級以上改觸發跳級（經驗倍率回 1，由頓悟跳級取代）。首次達 L450 或首次跳級會提示 realm；輸入 guide realm 可重看。",
+  realm: "【境界、越級跳級與瓶頸鎖頂】\nrealm（或 境界）顯示目前等級、境界（結丹 L459／元嬰 L666／化神 L987）、當前 cap、next、breakthroughBonus、leapfrogClaimed 摘要與破境提示；realm aura 顯示目前靈氣界與權限。\n單一等級口徑：等級＝max(p.level、實戰武功 skills.power、法修軌 fanren.level)；score／hp／realm／HUD 與越級判定全部共用，不再被技能上限或高額經驗誤導。跳級、破境與丹藥推進後同步補足 p.exp 至該級技能上限經驗下限；其中越級跳級同步拉升基本功與特殊功之經驗點數增幅減半（×0.5，餘數折算進熟練度）。\n大境界 cap：練氣～築基 458→459；結丹 665→666；元嬰 986→987；化神 1110→1111（靈界煉虛）；煉虛 1368→1369；合體 1687→1688；大乘 4599→4600（靈界篇現行只到 2026→2027，仙界 2027–4599 資料預留）。\n越級跳級：戰鬥結算前先快照戰前等級；擊殺高出自身 ≥10 級之敵人，傷害占比 k≥30%，跳級幅度為等級差距 3 成（無條件捨去）；單挑 k=1；組隊／NPC 助戰 k=自身傷害占比（舊識／靈寵／靈寵／傀儡的傷害計入其玩家主人，不歸 other）；<30% 不跳。同一具名對手在每個大境界只觸發 1 次（leapfrogClaimed[境界]），重複時提示【已領取越級頓悟】，不再靜默。\n瓶頸鎖頂：目標等級不得跨大境界；觸及 cap 強制鎖在該境界大圓滿，overflow 轉 breakthroughBonus=min(35, +overflow×2)；達 cap 後請輸入 breakthrough，備齊丹藥／結金丹／降塵丹／化神丹或完成試煉；突破須達該階等級門檻（例如築基 L229、結丹 L458）。\n破境：breakthrough 成功率受根骨、福緣、breakthroughBonus（≤+35%）影響；成功破入新大境界贈 +5 級靈氣灌體緩衝（例 666→671，受 cap 保護）；舊存檔若未落地等級不憑空跳級，登入會自動補齊落後武功。\n百分比推進：主線 w-fanren-xutian +20%、w-fanren-yuanci +25%、w-fanren-hulaoguai +30%；丹藥 結金丹 15%／降塵丹 20%／化神丹、補天丹 25%（受 cap 鎖頂）；p.level=null 預設玩家亦同。\n小幅越級：擊殺高 1–9 級敵人顯示【越級成功】，3–9 級經驗 ×1.5～×2.5；高出 10 級以上改觸發跳級（經驗倍率回 1，由頓悟跳級取代）。首次達 L450 或首次跳級會提示 realm；輸入 guide realm 可重看。",
   ascend: "【飛昇玉簡】\n資格：等級 ≥ L987（化神初期）且完成《小極宮空間裂隙》（w-fanren-jixiao）；ascend check（或 ascend status）列出等級、主線、靈根、資格與缺項；未達時 ascend export 會顯示【飛昇資格未滿】。\nascend export：成功只輸出純 JSON 玉簡（format fanren-ascend-jade）；payload 白名單：level、realm、linggen、bottle、natalSword、treasures、puppets、pets、spiritItems、keptTitle（一等鹿鼎公／星宮客卿優先）、legacyPassive 下界武道真意、legacyMarks（武道金丹→抗魔 +3%、佛道舍利→抗心魔 +3%）；武道招式／裝備／銀兩僅以 filtered 計數、不進 payload。\nascend verify <json>（或 ascend verify last）驗 HMAC-SHA256，回 OK／FAIL；ascend inspect <json> 查看內容；竄改即 FAIL。\n取得條件：完成 w-fanren-hulaoguai→w-fanren-jixiao，於小極宮空間裂隙（feisheng-rift）取得飛昇玉簡；飛昇後獨立靈界保留化神等級 L987–L1110，武道資產轉永久被動「下界武道真意（初入靈界神識／體魄 +5%）」並保留 1 個代表稱號。\n驚蟄十二變：人界無法啟動完整變身；輸入 jingzhe（或 驚蟄十二變）會提示【靈氣不足】，真靈古羽／精血殘片安全保存，飛昇靈界（spirit_rich）後解鎖。",
 };
 
@@ -67310,10 +68103,14 @@ ${mhLines}
 【隨行位 vs 後備欄差異】
   ・隨行出戰位（上限 5 人，partner active <女角>）：100% 反哺加成、於房間內實體化跟隨與點擊檢視、不會被 kill 誤傷、穿戴裝備直接提供協戰攻防加成。
   ・後備欄（partner bench <女角>）：不佔出戰位，提供 30% 背景被動加成；切換後已穿裝備保留在該道侶身上不遺失。
+【洞府／芥子空間雙修修煉（類淬體 temper）】
+  ・場地：須進入自家洞府（cave return；三階 ×1.10/×1.25/×1.40，閉關室／靈藥圃／靈泉／歲月塔額外 +0.15）或隨身空間（pocket enter；芥子/花枝/掌天 ×1.10/×1.25/×1.45，暖翠花軒／歲月聚靈塔額外 +0.15）。
+  ・消耗：默認耗少量靈石，或指定養元丹藥（回氣丹／凝元丹／回靈丹／培元丹／靈元丹，絕不誤吃裝備與任務物）。
+  ・收益：修為精進、基本與特殊功夫經驗點數、丹田內力溫養、道侶共修次數與雙修契合境界（初試雲雨→道果同參，打坐轉化最高 +10%），並呈現古典雙修互動敘述與道侶專屬對白。
 【道侶裝備規則】
   ・支援武器／身甲／頭冠／靴履／護手／飾品 6 槽，穿戴門檻依道侶當前同步等級對應境界判定。
   ・指令：partner equip <道侶> <裝備>｜partner unequip <道侶> <部位|all>｜partner inspect <道侶>。
-【常用指令】partner｜partner learn [yinlong|niepan]｜dualcult <女角>｜partner active/bench <女角>｜partner styles｜partner equip/unequip。
+【常用指令】partner｜partner learn [yinlong|niepan]｜shuangxiu [道侶] [丹藥]｜partner practice [道侶]｜dualcult <女角>｜partner active/bench <女角>｜partner styles｜partner equip/unequip。
 `;
     }
     if (key === 'pet' || key === 'renjie-pet') {
@@ -68565,7 +69362,7 @@ __exports.default = {
         level: effLv, hp: maxHp, maxHp, atk, def: defStat, mul: def.mul, body: def.body || '',
         roots,
         style: style?.style || null, skill: style?.skill || null, skillTree: style?.skillTree || [],
-        passive: style?.passive || null, pct, equip, gear: g, active: isActive,
+        passive: style?.passive || null, pct, equip, gear: g, active: isActive, intimacy: Number(rec.intimacy) || 0,
       };
     };
     const active = s.active.map((id) => mapEntry(id, true)).filter(Boolean);
@@ -68617,6 +69414,7 @@ __exports.default = {
       niepanRebirthReady: !!s.niepanLearned && (Date.now() - (Number(s.niepanRebirthAt) || 0) >= 180000),
       moSistersBonus: Number(b.moSistersBonus) || 0,
       cultivateRateBonus: P.cultivateRateBonus ? P.cultivateRateBonus(p) : 0,
+      dualCult: P.dualVenueInfo ? P.dualVenueInfo(p) : null,
       effectiveRoots,
       tier: b.tier,
       tierName: b.tierName || '未入門',
@@ -68818,6 +69616,7 @@ __exports.default = {
       unlockedRooms,
       partners: relPartners,
       pendingLootTotal: relPartners.reduce((acc, x) => acc + x.pendingLootCount, 0),
+      dualCult: w.d.partner?.dualVenueInfo?.(p) || null,
     };
   },
 
@@ -69629,6 +70428,7 @@ __exports.default = {
     this.world?.d?.fanren?.followPuppets?.(p);
     this.world?.d?.login?.sendRoom?.(p);
     this.world?.d?.ui?.push?.(p, 'pocket');
+    this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.ui?.push?.(p, 'map');
     return { ok: true, roomId: dest.id, stage: info.stage, msg: `心念一動，你已遁入【${info.name}】・${dest.name}（安全區，pocket leave 可返回原外部房間）。` };
   },
@@ -69646,6 +70446,7 @@ __exports.default = {
     this.world?.d?.fanren?.followPuppets?.(p);
     this.world?.d?.login?.sendRoom?.(p);
     this.world?.d?.ui?.push?.(p, 'pocket');
+    this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.ui?.push?.(p, 'map');
     return { ok: true, roomId: dest.id, msg: `你自隨身空間踏出，精準返回【${dest.name}】。` };
   },
@@ -95697,14 +96498,24 @@ __exports.default = [
   },
   {
     name: 'partner', aliases: ['雙修', '双修', '道侶', '道侣', '女修'], free: true,
-    usage: 'partner [status|learn|active <女角>|bench <女角>|equip <女角> <裝備>|unequip <女角> <部位|all>|inspect <女角>] | dualcult <女角>',
-    help: '《顛鳳培元功》女修雙修系統：partner learn 修成心法（消耗玉簡、L20+）；dualcult <女角> 收錄三界非掌門女修；partner active <女角> 最多 3 人隨行出戰（房間實體化協戰＋可穿戴武器與防具）；partner bench <女角> 轉入後備欄提供 30% 背景被動。五重反哺 6%→12%→18%→25%→35%（L20/230/459/666/987；築基起特殊體質倍率生效，化神後備光環 ×1.30），已收錄道侶隨主人飛昇同步突破至 L4599。',
+    usage: 'partner [status|learn [yinlong|niepan]|practice [道侶] [丹藥]|active <女角>|bench <女角>|equip <女角> <裝備>|unequip <女角> <部位|all>|inspect <女角>] | dualcult <女角> | shuangxiu [道侶] [丹藥]',
+    help: '《顛鳳培元功》女修雙修系統：partner learn 修成心法（消耗玉簡、L20+）；dualcult <女角> 收錄三界非掌門女修；在自家洞府或隨身空間輸入 shuangxiu [道侶] 或 partner practice [道侶] 可進行雙修修煉（類淬體 temper）；partner active <女角> 最多 5 人隨行出戰（房間實體化協戰＋可穿戴武器與防具）；partner bench <女角> 轉入後備欄提供 30% 背景被動。五重反哺 6%→12%→18%→25%→35%（L20/230/459/666/987；築基起特殊體質倍率生效，化神後備光環 ×1.30），已收錄道侶隨主人飛昇同步突破至 L4599。',
     fn(me, arg, w) {
       const P = w.d.partner;
       if (!P) return me.tell('雙修系統尚未開啟。\n');
       const out = P.command(me, arg);
       w.d.ui?.push?.(me, 'partner');
-      return me.tell(out);
+      if (out) return me.tell(out);
+    },
+  },
+  {
+    name: 'shuangxiu', aliases: ['共修', '同修', '合修', '雙修修煉', '双修修炼'], free: false,
+    usage: 'shuangxiu [道侶名／id] [養元丹藥]',
+    help: '在自家洞府或隨身空間（芥子空間／花枝空間／掌天洞天）與已收錄道侶雙修（類似淬體 temper）：消耗靈石或指定養元丹藥（回氣丹／凝元丹／回靈丹／培元丹／靈元丹），提升修為、基本功夫與特殊功夫經驗點數、丹田內力與道侶默契，並觸發古典雙修互動。',
+    fn(me, arg, w) {
+      const P = w.d.partner;
+      if (!P) return me.tell('雙修系統尚未開啟。\n');
+      P.dualCultivateSession(me, arg || '');
     },
   },
   {
@@ -98291,6 +99102,25 @@ __require("web/local-fanren.js");
         h('p', { class: 'note' }, `靈氣加成：+${auraPct}%｜可用房間：${d.roomCount || rooms.length} 間${d.returnRoomName ? `｜返回點：${d.returnRoomName}` : ''}`),
         h('p', { class: 'note' }, '三階進化：芥子空間（2 房／+5%）→ 花枝空間（5 房／含淬體室）→ 掌天洞天（7 房／+10%）。戰鬥中禁止遁入。'),
       ]),
+      d.inPocket && d.dualCult ? h('div', { class: 'partner-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('b', null, `空間道侶雙修・${d.dualCult.stage?.name || '初試雲雨'}（×${(Number(d.dualCult.venueMult) || 1).toFixed(2)}）`),
+          h('button', {
+            type: 'button', class: 'mini-btn on',
+            disabled: !d.dualCult.canHere || !arr(d.dualCult.eligible).length || !!S.vitals?.fighting,
+            title: d.dualCult.reason || '與道侶雙修，提升修為、武功經驗與默契',
+            onclick: () => send('shuangxiu'),
+          }, '與道侶雙修'),
+        ]),
+        h('p', { class: 'note' }, `累計 ${d.dualCult.count || 0} 次｜契合點 ${d.dualCult.points || 0}${d.dualCult.stage?.nextMinPts ? `/${d.dualCult.stage.nextMinPts}` : ''}｜消耗靈石 ${d.dualCult.cost || 0} 或養元丹藥（${d.dualCult.pillHint || ''}）`),
+        arr(d.dualCult.eligible).length
+          ? h('div', { class: 'equip-tags' }, arr(d.dualCult.eligible).map((pt) => h('button', {
+            type: 'button', class: 'mini-chip',
+            disabled: !!S.vitals?.fighting,
+            onclick: () => send(`shuangxiu ${pt.id}`),
+          }, `${pt.name}${pt.intimacy ? `・${pt.intimacy}次` : ''}`)))
+          : h('p', { class: 'note' }, d.dualCult.reason || '尚未有可共修道侶。'),
+      ]) : null,
       rooms.length ? h('h3', { class: 'sub-title' }, `空間房間（${rooms.length}）`) : null,
       rooms.length ? h('ul', { class: 'list' }, rooms.map((r) => h('li', { class: 'fabao-card compact' }, [
         h('div', { class: 'card-row' }, [
@@ -98423,6 +99253,10 @@ __require("web/local-fanren.js");
       h('div', { class: 'card-row' }, [
         h('b', null, `${w.name}（L${w.level}・×${w.mul}）`),
         h('div', { class: 'btn-group' }, [
+          d.dualCult?.canHere && d.learned ? h('button', {
+            type: 'button', class: 'mini-btn on', disabled: !!S.vitals?.fighting,
+            onclick: () => send(`shuangxiu ${w.id}`),
+          }, '雙修') : null,
           h('button', {
             type: 'button', class: 'mini-btn',
             onclick: () => send(`partner ${isActive ? 'bench' : 'active'} ${w.id}`),
@@ -98430,9 +99264,9 @@ __require("web/local-fanren.js");
           h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner release ${w.id} pocket`) }, '空間'),
           h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner release ${w.id} station here`) }, '駐地'),
           h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner release ${w.id} roam`) }, '漫遊'),
-        ]),
+        ].filter(Boolean)),
       ]),
-      h('p', { class: 'note' }, `${w.title}${w.style ? `｜流派：${w.style}` : ''}｜反哺 +${w.pct}%${arr(w.roots).length ? `｜靈根：${arr(w.roots).map((r) => r.label).join('・')}` : ''}`),
+      h('p', { class: 'note' }, `${w.title}${w.style ? `｜流派：${w.style}` : ''}｜反哺 +${w.pct}%｜共修 ${w.intimacy || 0} 次${arr(w.roots).length ? `｜靈根：${arr(w.roots).map((r) => r.label).join('・')}` : ''}`),
       h('p', { class: 'note' }, `HP ${w.hp || 0}/${w.maxHp || 0}｜攻 ${w.atk || 0}／防 ${w.def || 0}（等級同步玩家八成）`),
       w.skill ? h('p', { class: 'note' }, `主動：${w.skill}${w.passive ? `｜後備：${w.passive}` : ''}`) : null,
       w.gear?.count ? h('p', { class: 'note' }, `裝備加成：攻+${w.gear.dmg}／甲+${w.gear.ac}`) : null,
@@ -98440,6 +99274,7 @@ __require("web/local-fanren.js");
     ]);
     const eff = d.effectiveRoots;
     const cultPct = d.cultivateRateBonus ? Math.round(d.cultivateRateBonus * 100) : 0;
+    const dc = d.dualCult;
     rerender(box, [
       panelHeader('雙修・《顛鳳》＆《引龍》＆《涅磐》', 'partner', d.guide, renderPartner),
       guideBox('partner', d.guide),
@@ -98454,6 +99289,25 @@ __require("web/local-fanren.js");
           !d.niepanLearned ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('partner learn niepan') }, '修習涅磐聖靈大法') : null,
         ].filter(Boolean)),
       ]),
+      dc ? h('div', { class: 'partner-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('b', null, `洞府／芥子空間・道侶雙修（${dc.stage?.name || '初試雲雨'}）`),
+          h('button', {
+            type: 'button', class: 'mini-btn on',
+            disabled: !dc.canHere || !d.learned || !arr(dc.eligible).length || !!S.vitals?.fighting,
+            title: dc.reason || '於洞府或隨身空間與道侶雙修',
+            onclick: () => send('shuangxiu'),
+          }, '與道侶雙修'),
+        ]),
+        h('p', { class: 'note' }, `累計 ${dc.count || 0} 次｜契合點 ${dc.points || 0}${dc.stage?.nextMinPts ? `/${dc.stage.nextMinPts}` : ''}｜${dc.canHere ? `${dc.venueName}（×${(Number(dc.venueMult) || 1).toFixed(2)}）` : '外部世界（須先進入洞府或隨身空間）'}｜靈石 ${dc.cost || 0}`),
+        dc.canHere && arr(dc.eligible).length
+          ? h('div', { class: 'equip-tags' }, arr(dc.eligible).map((pt) => h('button', {
+            type: 'button', class: 'mini-chip',
+            disabled: !d.learned || !!S.vitals?.fighting,
+            onclick: () => send(`shuangxiu ${pt.id}`),
+          }, `${pt.name}${pt.intimacy ? `・${pt.intimacy}次` : ''}`)))
+          : h('p', { class: 'note' }, dc.reason || '尚無可共修道侶。'),
+      ]) : null,
       eff ? h('div', { class: 'partner-card' }, [
         h('b', null, '靈根共鳴總覽'),
         h('p', { class: 'note' }, eff.hasFiveElements
@@ -99936,8 +100790,24 @@ __require("web/local-fanren.js");
         h('input', { type: 'text', maxlength: 18, class: 'cave-input', 'data-fk': 'cave-rename-input', 'aria-label': '洞府新名稱', placeholder: '輸入新洞府名稱…', value: renameDraft, oninput: (e) => { renameDraft = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) doRename(); } }),
         h('button', { type: 'button', class: 'mini-btn', 'data-fk': 'cave-rename', onclick: doRename }, '改名')),
       h('div', { class: 'btns' }, d.inCave
-        ? [btn('打坐', 'dazuo auto', { class: 'primary', disabled: d.fighting }), btn('嘗試突破', 'breakthrough', { disabled: d.fighting }), btn('出洞', 'cave leave', { disabled: d.fighting })]
-        : [btn('玉簡歸洞', 'cave return', { class: 'primary', disabled: d.fighting, title: d.fighting ? '戰鬥中無法歸洞' : '從任何地方直接回到這座洞府的玄關' }), d.inAnyCave ? btn('出洞', 'cave leave', { disabled: d.fighting }) : null]));
+        ? [
+          btn('打坐', 'dazuo auto', { class: 'primary', disabled: d.fighting }),
+          btn('道侶雙修', 'shuangxiu', {
+            disabled: d.fighting || !d.dualCult?.canHere || !d.dualCult?.eligible?.length,
+            title: d.dualCult?.reason || '在洞府內與道侶雙修，提升修為、武功經驗與默契',
+          }),
+          btn('嘗試突破', 'breakthrough', { disabled: d.fighting }),
+          btn('出洞', 'cave leave', { disabled: d.fighting }),
+        ]
+        : [btn('玉簡歸洞', 'cave return', { class: 'primary', disabled: d.fighting, title: d.fighting ? '戰鬥中無法歸洞' : '從任何地方直接回到這座洞府的玄關' }), d.inAnyCave ? btn('出洞', 'cave leave', { disabled: d.fighting }) : null]),
+      d.inCave && d.dualCult ? h('div', { class: 'cave-assign' },
+        h('span', { class: 'note' }, `靜室雙修：${d.dualCult.stage?.name || '初試雲雨'}（×${(Number(d.dualCult.venueMult) || 1).toFixed(2)}｜累計 ${d.dualCult.count || 0} 次｜耗 ${d.dualCult.cost || 0} 靈石）`),
+        d.dualCult.eligible?.length
+          ? h('div', { class: 'equip-tags' }, d.dualCult.eligible.map((pt) => h('button', {
+            type: 'button', class: 'mini-chip', 'data-fk': `cave:shuangxiu:${pt.id}`, disabled: d.fighting,
+            onclick: () => act(`shuangxiu ${pt.id}`),
+          }, `共修・${pt.name}${pt.intimacy ? `（${pt.intimacy}）` : ''}`)))
+          : h('span', { class: 'note' }, d.dualCult.reason || '尚未修成《顛鳳培元功》或無可共修道侶。')) : null);
   }
 
   function vaultCard(d) {

@@ -827,6 +827,7 @@ export default {
     if (inside) w.d.move.teleport(p, room, `${p.name}沿著靈紋小徑往${def.name}去了。\n`, `${p.name}走了過來。\n`);
     else w.d.move.teleport(p, room, `${p.name}捏碎洞府玉簡，化作一道遁光憑空消逝。\n`, `一道靈光落於${def.name}，${p.name}憑洞府玉簡歸返【${c.name}】。\n`);
     w.d.ui?.push?.(p, 'cave');
+    w.d.ui?.push?.(p, 'partner');
     return { ok: true, msg: '' };
   },
 
@@ -842,6 +843,7 @@ export default {
     if (!anchor) return { ok: false, msg: '入口所在的野外格已不存在，請以 travel 前往他處。' };
     w.d.move.teleport(p, anchor, `${p.name}推開陣門，出洞去了。\n`, `石壁靈光一閃，${p.name}從隱匿洞口走了出來。\n`);
     w.d.ui?.push?.(p, 'cave');
+    w.d.ui?.push?.(p, 'partner');
     return { ok: true, msg: '' };
   },
 
@@ -1977,6 +1979,7 @@ export default {
       guardChoices: this.guardChoices(p),
       vault: { items: (c?.storehouse?.items || []).map((x) => x.name), gold: c?.storehouse?.gold || 0 },
       whitelist: [...(c?.whitelist || [])], stats: { ...(c?.stats || { raidsRepelled: 0, intrudersSlain: 0 }) },
+      dualCult: w.d.partner?.dualVenueInfo?.(p) || null,
     };
   },
 

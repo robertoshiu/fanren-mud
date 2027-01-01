@@ -261,10 +261,13 @@ export default {
       }
       await this.save(p);
     }
-    // v101：舊存檔武功落後於已落地等級時，登入自動補齊基本功／已激發特殊功，不必重載。
+    // v101：舊存檔武功落後於已落地等級時，登入自動補齊基本功／已激發特殊功，不必重載（跳級已減半同步至 leapfrogSyncedLevel 者不重複補滿）。
     if (w.d.leveling?.syncSkillsToPower && p.level != null && Number.isFinite(Number(p.level))) {
       const power = Number(w.d.skills?.power?.(p));
-      if (Number.isFinite(power) && Number(p.level) > power) w.d.leveling.syncSkillsToPower(p, p.level);
+      const syncedTo = Number(p.leapfrogSyncedLevel) || 0;
+      if (Number.isFinite(power) && Number(p.level) > power && Number(p.level) > syncedTo) {
+        w.d.leveling.syncSkillsToPower(p, p.level);
+      }
     }
     // v106：既有存檔登入即套用主等級的氣血／精神成長與丹田基礎上限。
     if (p.level != null && Number.isFinite(Number(p.level))) w.d.leveling?.syncVitalsToLevel?.(p, p.level);

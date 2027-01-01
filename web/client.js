@@ -1812,6 +1812,25 @@
         h('p', { class: 'note' }, `靈氣加成：+${auraPct}%｜可用房間：${d.roomCount || rooms.length} 間${d.returnRoomName ? `｜返回點：${d.returnRoomName}` : ''}`),
         h('p', { class: 'note' }, '三階進化：芥子空間（2 房／+5%）→ 花枝空間（5 房／含淬體室）→ 掌天洞天（7 房／+10%）。戰鬥中禁止遁入。'),
       ]),
+      d.inPocket && d.dualCult ? h('div', { class: 'partner-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('b', null, `空間道侶雙修・${d.dualCult.stage?.name || '初試雲雨'}（×${(Number(d.dualCult.venueMult) || 1).toFixed(2)}）`),
+          h('button', {
+            type: 'button', class: 'mini-btn on',
+            disabled: !d.dualCult.canHere || !arr(d.dualCult.eligible).length || !!S.vitals?.fighting,
+            title: d.dualCult.reason || '與道侶雙修，提升修為、武功經驗與默契',
+            onclick: () => send('shuangxiu'),
+          }, '與道侶雙修'),
+        ]),
+        h('p', { class: 'note' }, `累計 ${d.dualCult.count || 0} 次｜契合點 ${d.dualCult.points || 0}${d.dualCult.stage?.nextMinPts ? `/${d.dualCult.stage.nextMinPts}` : ''}｜消耗靈石 ${d.dualCult.cost || 0} 或養元丹藥（${d.dualCult.pillHint || ''}）`),
+        arr(d.dualCult.eligible).length
+          ? h('div', { class: 'equip-tags' }, arr(d.dualCult.eligible).map((pt) => h('button', {
+            type: 'button', class: 'mini-chip',
+            disabled: !!S.vitals?.fighting,
+            onclick: () => send(`shuangxiu ${pt.id}`),
+          }, `${pt.name}${pt.intimacy ? `・${pt.intimacy}次` : ''}`)))
+          : h('p', { class: 'note' }, d.dualCult.reason || '尚未有可共修道侶。'),
+      ]) : null,
       rooms.length ? h('h3', { class: 'sub-title' }, `空間房間（${rooms.length}）`) : null,
       rooms.length ? h('ul', { class: 'list' }, rooms.map((r) => h('li', { class: 'fabao-card compact' }, [
         h('div', { class: 'card-row' }, [
@@ -1944,6 +1963,10 @@
       h('div', { class: 'card-row' }, [
         h('b', null, `${w.name}（L${w.level}・×${w.mul}）`),
         h('div', { class: 'btn-group' }, [
+          d.dualCult?.canHere && d.learned ? h('button', {
+            type: 'button', class: 'mini-btn on', disabled: !!S.vitals?.fighting,
+            onclick: () => send(`shuangxiu ${w.id}`),
+          }, '雙修') : null,
           h('button', {
             type: 'button', class: 'mini-btn',
             onclick: () => send(`partner ${isActive ? 'bench' : 'active'} ${w.id}`),
@@ -1951,9 +1974,9 @@
           h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner release ${w.id} pocket`) }, '空間'),
           h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner release ${w.id} station here`) }, '駐地'),
           h('button', { type: 'button', class: 'mini-btn', onclick: () => send(`partner release ${w.id} roam`) }, '漫遊'),
-        ]),
+        ].filter(Boolean)),
       ]),
-      h('p', { class: 'note' }, `${w.title}${w.style ? `｜流派：${w.style}` : ''}｜反哺 +${w.pct}%${arr(w.roots).length ? `｜靈根：${arr(w.roots).map((r) => r.label).join('・')}` : ''}`),
+      h('p', { class: 'note' }, `${w.title}${w.style ? `｜流派：${w.style}` : ''}｜反哺 +${w.pct}%｜共修 ${w.intimacy || 0} 次${arr(w.roots).length ? `｜靈根：${arr(w.roots).map((r) => r.label).join('・')}` : ''}`),
       h('p', { class: 'note' }, `HP ${w.hp || 0}/${w.maxHp || 0}｜攻 ${w.atk || 0}／防 ${w.def || 0}（等級同步玩家八成）`),
       w.skill ? h('p', { class: 'note' }, `主動：${w.skill}${w.passive ? `｜後備：${w.passive}` : ''}`) : null,
       w.gear?.count ? h('p', { class: 'note' }, `裝備加成：攻+${w.gear.dmg}／甲+${w.gear.ac}`) : null,
@@ -1961,6 +1984,7 @@
     ]);
     const eff = d.effectiveRoots;
     const cultPct = d.cultivateRateBonus ? Math.round(d.cultivateRateBonus * 100) : 0;
+    const dc = d.dualCult;
     rerender(box, [
       panelHeader('雙修・《顛鳳》＆《引龍》＆《涅磐》', 'partner', d.guide, renderPartner),
       guideBox('partner', d.guide),
@@ -1975,6 +1999,25 @@
           !d.niepanLearned ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('partner learn niepan') }, '修習涅磐聖靈大法') : null,
         ].filter(Boolean)),
       ]),
+      dc ? h('div', { class: 'partner-card' }, [
+        h('div', { class: 'card-row' }, [
+          h('b', null, `洞府／芥子空間・道侶雙修（${dc.stage?.name || '初試雲雨'}）`),
+          h('button', {
+            type: 'button', class: 'mini-btn on',
+            disabled: !dc.canHere || !d.learned || !arr(dc.eligible).length || !!S.vitals?.fighting,
+            title: dc.reason || '於洞府或隨身空間與道侶雙修',
+            onclick: () => send('shuangxiu'),
+          }, '與道侶雙修'),
+        ]),
+        h('p', { class: 'note' }, `累計 ${dc.count || 0} 次｜契合點 ${dc.points || 0}${dc.stage?.nextMinPts ? `/${dc.stage.nextMinPts}` : ''}｜${dc.canHere ? `${dc.venueName}（×${(Number(dc.venueMult) || 1).toFixed(2)}）` : '外部世界（須先進入洞府或隨身空間）'}｜靈石 ${dc.cost || 0}`),
+        dc.canHere && arr(dc.eligible).length
+          ? h('div', { class: 'equip-tags' }, arr(dc.eligible).map((pt) => h('button', {
+            type: 'button', class: 'mini-chip',
+            disabled: !d.learned || !!S.vitals?.fighting,
+            onclick: () => send(`shuangxiu ${pt.id}`),
+          }, `${pt.name}${pt.intimacy ? `・${pt.intimacy}次` : ''}`)))
+          : h('p', { class: 'note' }, dc.reason || '尚無可共修道侶。'),
+      ]) : null,
       eff ? h('div', { class: 'partner-card' }, [
         h('b', null, '靈根共鳴總覽'),
         h('p', { class: 'note' }, eff.hasFiveElements

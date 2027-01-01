@@ -56,10 +56,11 @@ export function killCultivation(playerLevel, enemy, share = 1) {
 export const MIN_LEAPFROG_DIFF = 10;
 export const MIN_DAMAGE_SHARE = 0.30;
 export const LEAPFROG_RATE = 0.30;
+export const LEAPFROG_SKILL_RATE = 0.5;
 
 // D-03：越級規則的說明文字一律由常數產生。
 export function leapfrogRuleText(pure) {
-  return `單挑高出 ≥${MIN_LEAPFROG_DIFF} 級且傷害占比 ≥${Math.round(MIN_DAMAGE_SHARE * 100)}% 可跳級（跳 ⌊等級差 × ${LEAPFROG_RATE}⌋ 級，單次最多 ${pure ? PURE_MAX_LEAPFROG : MAX_LEAPFROG} 級）`;
+  return `單挑高出 ≥${MIN_LEAPFROG_DIFF} 級且傷害占比 ≥${Math.round(MIN_DAMAGE_SHARE * 100)}% 可跳級（跳 ⌊等級差 × ${LEAPFROG_RATE}⌋ 級，單次最多 ${pure ? PURE_MAX_LEAPFROG : MAX_LEAPFROG} 級；基本與特殊功法歷練增幅 ×${LEAPFROG_SKILL_RATE}）`;
 }
 export const BREAKTHROUGH_BUFFER = 5;
 export const BREAKTHROUGH_BONUS_MAX = 35;
@@ -182,6 +183,7 @@ export default {
   MAX_LEAPFROG,
   MIN_LEAPFROG_DIFF,
   MIN_DAMAGE_SHARE,
+  LEAPFROG_SKILL_RATE,
   BREAKTHROUGH_BUFFER,
   BREAKTHROUGH_BONUS_MAX,
   MILESTONES,
@@ -320,13 +322,25 @@ export default {
   //         直到有限配額（jump 起、最多 4×jump 或 技能數×jump）或 S.power 達到 goal。
   // 階段 1：若戰力仍不足，核心四類基本功（內功／輕功／招架／主攻）與各類已激發主力特殊功合併，
   //         依最低等優先輪流補到 goal（必要時再放開至 cap），直到 S.power(p) >= goal。
-  syncSkillsToPower(p, targetLevel, jumpHint = null) {
+  // v159：傳入 opts.scale（如跳級機制 LEAPFROG_SKILL_RATE = 0.5）時，戰力目標差與雨露配額依比例縮減；
+  //       小數餘數折算進核心與池內武功的 p.pts（鎖於 need - 1 確保戰力精確符合減半目標）。
+  syncSkillsToPower(p, targetLevel, jumpHint = null, opts = {}) {
     const S = this.world?.d?.skills;
     if (!p?.isPlayer || typeof p.weapon !== 'function' || !S?.power || !S?.cap || !S?.list) return [];
     const cap = Number(S.cap(p, { byExp: true })) || 1;
     const beforePower = S.power(p);
-    const goal = Math.min(Math.round(Number(targetLevel) || 1), cap);
-    if (beforePower >= goal) return [];
+    const fullGoal = Math.min(Math.round(Number(targetLevel) || 1), cap);
+    if (beforePower >= fullGoal) return [];
+
+    const rawScale = opts?.scale !== undefined ? Number(opts.scale) : 1;
+    const scale = Number.isFinite(rawScale) ? Math.max(0, Math.min(1, rawScale)) : 1;
+    if (scale <= 0) return [];
+
+    const rawDelta = fullGoal - beforePower;
+    const exactScaled = rawDelta * scale;
+    const scaledDelta = scale < 1 ? Math.floor(exactScaled) : rawDelta;
+    const frac = scale < 1 ? (exactScaled - scaledDelta) : 0;
+    const goal = beforePower + scaledDelta;
 
     p.skills = p.skills || {};
     p.enabled = p.enabled || {};
@@ -351,10 +365,11 @@ export default {
     const allPool = Object.keys(p.skills)
       .filter((sk) => (p.skills[sk] || 0) > 0 && S.def?.(sk))
       .map((sk) => ({ skill: sk, isSpecial: S.def?.(sk)?.type !== 'basic' }));
-    const jump = Math.max(1, Math.round(Number(jumpHint) || (goal - beforePower)));
+    const baseJump = Math.max(1, Math.round(Number(jumpHint) || rawDelta));
     // 讓每門已學技能平均分到點數，但總量受 jump 與技能數控制；到達 goal 即提前停止。
-    const spreadQuota = Math.max(jump, Math.min(allPool.length * jump, jump * 4));
-    for (let i = 0; i < spreadQuota && S.power(p) < goal; i++) {
+    const fullSpreadQuota = Math.max(baseJump, Math.min(allPool.length * baseJump, baseJump * 4));
+    const spreadQuota = scale < 1 ? Math.floor(fullSpreadQuota * scale) : fullSpreadQuota;
+    for (let i = 0; i < spreadQuota && scaledDelta > 0 && S.power(p) < goal; i++) {
       const pick = pickLowest(allPool, goal);
       if (!pick) break;
       p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
@@ -382,13 +397,36 @@ export default {
     const corePool = [...coreBasicPool, ...coreSpecialPool];
     let guard = 0;
     const maxSteps = Math.max(2000, corePool.length * (cap + 1));
-    while (S.power(p) < goal && guard++ < maxSteps) {
+    while (scaledDelta > 0 && S.power(p) < goal && guard++ < maxSteps) {
       const pick = pickLowest(corePool, goal) || pickLowest(corePool, cap);
       if (!pick) break;
       p.skills[pick.skill] = (p.skills[pick.skill] || 0) + 1;
       raised.add(pick.skill);
       if (pick.isSpecial) {
         for (const c of S.enabledAs?.(p, pick.skill) || []) S.syncPrimary?.(p, c);
+      }
+    }
+
+    // v159：減半後的餘數經驗點數寫入 p.pts（鎖於 need - 1，不溢位升級，確保戰力與餘數點數精準一致）。
+    if (scale < 1 && frac > 0 && S.need) {
+      p.pts = p.pts && typeof p.pts === 'object' ? p.pts : {};
+      const ptsTargets = [...corePool];
+      const seenPts = new Set(ptsTargets.map((e) => e.skill));
+      if (scaledDelta === 0) {
+        const extraLimit = Math.max(1, spreadQuota);
+        const sortedAll = [...allPool].sort((a, b) => (p.skills[a.skill] || 0) - (p.skills[b.skill] || 0));
+        for (const entry of sortedAll.slice(0, extraLimit)) {
+          if (!seenPts.has(entry.skill)) { ptsTargets.push(entry); seenPts.add(entry.skill); }
+        }
+      }
+      for (const entry of ptsTargets) {
+        const cur = p.skills[entry.skill] || 0;
+        if (cur >= cap) continue;
+        const need = S.need(cur);
+        if (!Number.isFinite(need) || need <= 1) continue;
+        const addPts = Math.max(1, Math.floor(need * frac));
+        p.pts[entry.skill] = Math.min(need - 1, (Number(p.pts[entry.skill]) || 0) + addPts);
+        raised.add(entry.skill);
       }
     }
     return [...raised];
@@ -444,7 +482,8 @@ export default {
     p.level = Math.max(1, Math.round(Number(level) || 1));
     this._syncRealmFromLevel(p);
     this.syncExpToLevel(p, p.level);
-    this.syncSkillsToPower(p, p.level);
+    this.syncSkillsToPower(p, p.level, opts.jumpHint ?? null, opts.skillScale !== undefined ? { scale: opts.skillScale } : {});
+    if (opts.skillScale === undefined && (Number(p.leapfrogSyncedLevel) || 0) < p.level) p.leapfrogSyncedLevel = 0;
     if (!opts.fromBody) {
       try { this.world?.d?.body?.recordFaLevel?.(p, p.level); } catch (err) { swallow('leveling._setLevel', err); /* 選配 */ }
     }
@@ -573,16 +612,18 @@ export default {
     claimed.push(enemyId);
     if (targetRaw >= cap) {
       const overflow = targetRaw - cap;
-      this._setLevel(p, cap);
+      this._setLevel(p, cap, { skillScale: LEAPFROG_SKILL_RATE, jumpHint: Math.max(1, cap - curLevel) });
+      p.leapfrogSyncedLevel = cap;
       this._addBreakthroughBonus(p, overflow);
       this.world?.d?.login?.sendVitals?.(p);
-      this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
+      this._tell(p, `{HIY}【越級成功】【大境界瓶頸鎖頂】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），已達當前境界大圓滿（L${cap}），溢出頓悟轉存為破境底蘊（+${p.breakthroughBonus}%；基本與特殊功夫歷練增幅減半）。請輸入 realm 查看破境條件，備齊丹藥或完成試煉後輸入 breakthrough 突破！{NOR}`);
       try { this.world?.d?.guide?.checkHints?.(p); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
       return { ...resultBase, leaped: true, rawJump, target: cap, capped: true, overflow, expFloor: expForCap(cap, p), exp: p.exp };
     }
     if (targetRaw <= curLevel) {
       this.syncExpToLevel(p, curLevel);
-      this.syncSkillsToPower(p, curLevel);
+      this.syncSkillsToPower(p, curLevel, rawJump, { scale: LEAPFROG_SKILL_RATE });
+      p.leapfrogSyncedLevel = Math.max(Number(p.leapfrogSyncedLevel) || 0, curLevel);
       const capAfter = this.world?.d?.skills?.cap?.(p) ?? curLevel;
       this.world?.d?.login?.sendVitals?.(p);
       this._tell(p, `{HIY}【越級成功】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），目前進度已達 L${curLevel}（高於本次頓悟目標 L${targetRaw}，技能上限 ${capAfter} 級）！{NOR}`);
@@ -592,16 +633,17 @@ export default {
     const novice = this.noviceHp(p);
     const prevMaxVitals = p?.isPlayer ? { hp: p.maxHp, jing: p.maxJing, neili: p.maxNeili } : null;
     p.level = targetRaw;
-    this.syncSkillsToPower(p, targetRaw);
+    this.syncSkillsToPower(p, targetRaw, rawJump, { scale: LEAPFROG_SKILL_RATE });
     const actualPower = typeof p.weapon === 'function' ? Number(this.world?.d?.skills?.power?.(p)) : NaN;
     const finalLevel = Math.min(cap, Math.max(targetRaw, Number.isFinite(actualPower) && actualPower > 0 ? Math.round(actualPower) : targetRaw));
     p.level = finalLevel;
+    p.leapfrogSyncedLevel = finalLevel;
     this._syncRealmFromLevel(p);
     this.keepNoviceHp(p, novice);
     this.syncVitalsToLevel(p, finalLevel, prevMaxVitals);
     const capAfter = this.world?.d?.skills?.cap?.(p) ?? finalLevel;
     this.world?.d?.login?.sendVitals?.(p);
-    this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
+    this._tell(p, `{HIY}【越級成功・臨陣頓悟】你以 ${playerLevel} 級擊敗高出 ${diff} 級的 ${enemy?.name || '強敵'}（${enemyLevel} 級），連升 ${finalLevel - playerLevel} 級（L${playerLevel} → L${finalLevel}，技能上限同步至 ${capAfter} 級，基本與特殊功夫歷練增幅減半${addedExp > 0 ? `，補齊經驗 +${addedExp}` : ''}）！{NOR}`);
     try { this.world?.d?.guide?.hint?.(p, 'xiuxian_realm'); } catch (err) { swallow('leveling.onEnemyDefeated', err); /* 提示為選配 */ }
     return { ...resultBase, leaped: true, rawJump: finalLevel - playerLevel, target: finalLevel, capped: false, overflow: 0, expFloor: expForCap(finalLevel, p), exp: p.exp };
   },
@@ -775,7 +817,7 @@ export default {
         o += `    ${name}：${list.join('、')}\n`;
       }
     } else o += '  已認領越級跳級：尚無\n';
-    o += '  越級規則：越級差 ≥10、傷害占比 ≥30%、跳級幅度為等級差距 3 成（無條件捨去，單次最多 +60 級）；達當前鎖頂即停，溢出轉破境底蘊。\n';
+    o += '  越級規則：越級差 ≥10、傷害占比 ≥30%、跳級幅度為等級差距 3 成（無條件捨去，單次最多 +60 級；跳級同步之基本功與特殊功增幅減半）；達當前鎖頂即停，溢出轉破境底蘊。\n';
     o += '  （破境條件與執行請輸入 realm／breakthrough；本指令只管經驗進度與越級名單）\n';
     return o;
   },

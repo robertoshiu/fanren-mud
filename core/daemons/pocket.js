@@ -214,6 +214,7 @@ export default {
     this.world?.d?.fanren?.followPuppets?.(p);
     this.world?.d?.login?.sendRoom?.(p);
     this.world?.d?.ui?.push?.(p, 'pocket');
+    this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.ui?.push?.(p, 'map');
     return { ok: true, roomId: dest.id, stage: info.stage, msg: `心念一動，你已遁入【${info.name}】・${dest.name}（安全區，pocket leave 可返回原外部房間）。` };
   },
@@ -231,6 +232,7 @@ export default {
     this.world?.d?.fanren?.followPuppets?.(p);
     this.world?.d?.login?.sendRoom?.(p);
     this.world?.d?.ui?.push?.(p, 'pocket');
+    this.world?.d?.ui?.push?.(p, 'partner');
     this.world?.d?.ui?.push?.(p, 'map');
     return { ok: true, roomId: dest.id, msg: `你自隨身空間踏出，精準返回【${dest.name}】。` };
   },

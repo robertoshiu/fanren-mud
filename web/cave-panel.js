@@ -90,8 +90,24 @@
         h('input', { type: 'text', maxlength: 18, class: 'cave-input', 'data-fk': 'cave-rename-input', 'aria-label': '洞府新名稱', placeholder: '輸入新洞府名稱…', value: renameDraft, oninput: (e) => { renameDraft = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) doRename(); } }),
         h('button', { type: 'button', class: 'mini-btn', 'data-fk': 'cave-rename', onclick: doRename }, '改名')),
       h('div', { class: 'btns' }, d.inCave
-        ? [btn('打坐', 'dazuo auto', { class: 'primary', disabled: d.fighting }), btn('嘗試突破', 'breakthrough', { disabled: d.fighting }), btn('出洞', 'cave leave', { disabled: d.fighting })]
-        : [btn('玉簡歸洞', 'cave return', { class: 'primary', disabled: d.fighting, title: d.fighting ? '戰鬥中無法歸洞' : '從任何地方直接回到這座洞府的玄關' }), d.inAnyCave ? btn('出洞', 'cave leave', { disabled: d.fighting }) : null]));
+        ? [
+          btn('打坐', 'dazuo auto', { class: 'primary', disabled: d.fighting }),
+          btn('道侶雙修', 'shuangxiu', {
+            disabled: d.fighting || !d.dualCult?.canHere || !d.dualCult?.eligible?.length,
+            title: d.dualCult?.reason || '在洞府內與道侶雙修，提升修為、武功經驗與默契',
+          }),
+          btn('嘗試突破', 'breakthrough', { disabled: d.fighting }),
+          btn('出洞', 'cave leave', { disabled: d.fighting }),
+        ]
+        : [btn('玉簡歸洞', 'cave return', { class: 'primary', disabled: d.fighting, title: d.fighting ? '戰鬥中無法歸洞' : '從任何地方直接回到這座洞府的玄關' }), d.inAnyCave ? btn('出洞', 'cave leave', { disabled: d.fighting }) : null]),
+      d.inCave && d.dualCult ? h('div', { class: 'cave-assign' },
+        h('span', { class: 'note' }, `靜室雙修：${d.dualCult.stage?.name || '初試雲雨'}（×${(Number(d.dualCult.venueMult) || 1).toFixed(2)}｜累計 ${d.dualCult.count || 0} 次｜耗 ${d.dualCult.cost || 0} 靈石）`),
+        d.dualCult.eligible?.length
+          ? h('div', { class: 'equip-tags' }, d.dualCult.eligible.map((pt) => h('button', {
+            type: 'button', class: 'mini-chip', 'data-fk': `cave:shuangxiu:${pt.id}`, disabled: d.fighting,
+            onclick: () => act(`shuangxiu ${pt.id}`),
+          }, `共修・${pt.name}${pt.intimacy ? `（${pt.intimacy}）` : ''}`)))
+          : h('span', { class: 'note' }, d.dualCult.reason || '尚未修成《顛鳳培元功》或無可共修道侶。')) : null);
   }
 
   function vaultCard(d) {

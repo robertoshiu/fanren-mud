@@ -484,6 +484,7 @@ export class Player extends Living {
       ? Object.fromEntries(Object.entries(data.leapfrogClaimed).map(([k, v]) => [k, Array.isArray(v) ? [...v] : []]))
       : {};
     this.breakthroughBonus = Number.isFinite(Number(data.breakthroughBonus)) ? Math.max(0, Math.min(35, Number(data.breakthroughBonus))) : 0;
+    this.leapfrogSyncedLevel = Number.isFinite(Number(data.leapfrogSyncedLevel)) ? Math.max(0, Math.round(Number(data.leapfrogSyncedLevel))) : 0;
     this.advClass = data.advClass || null;
     this.origin = data.origin || 'commoner';
     // 靈界篇續作模式：'lingjie' 時 leveling 使用 L1–L2026 大境界鎖頂表；舊存檔為 null。
@@ -746,6 +747,7 @@ export class Player extends Living {
       ...Object.fromEntries(FLAME_FIELDS.filter((k) => this[k] !== undefined).map((k) => [k, this[k]])),
       pets: this.pets || {}, petActive: this.petActive || null, betrayedSects: this.betrayedSects || [],
       level: this.level, leapfrogClaimed: this.leapfrogClaimed, breakthroughBonus: this.breakthroughBonus,
+      ...(this.leapfrogSyncedLevel ? { leapfrogSyncedLevel: this.leapfrogSyncedLevel } : {}),
       cultivation: this.cultivation || 0, pillUse: this.pillUse || {},
       trialPassed: this.trialPassed || null, // 已渡過、尚未破境的天劫
       ...(this.hpFloor ? { hpFloor: this.hpFloor } : {}), // 新手氣血保底，追上後就不存
