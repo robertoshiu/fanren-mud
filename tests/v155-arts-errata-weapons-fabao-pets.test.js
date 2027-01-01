@@ -153,7 +153,7 @@ test('v155 三界刀棍鞭劍擴充達標且各派皆有可學兵器武學', () 
 
   // V139 新門派與三大功法表總量皆有增加
   assert.ok(Object.keys(RENJIE_SECT_ARTS).length >= 26);
-  assert.ok(Object.keys(LINGJIE_ARTS).length === 114);
+  assert.ok(Object.keys(LINGJIE_ARTS).length === 119);
   assert.ok(Object.keys(XIANJIE_SECT_ART_MAP).length >= 12);
   assert.ok(V139_NEW_SECT_DEFS.length >= 40);
 });

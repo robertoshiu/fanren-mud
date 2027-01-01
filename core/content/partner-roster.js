@@ -11,7 +11,7 @@ export const ADULT_PARTNER_IDS = Object.freeze([
   'lj-bingpo-xianzi', 'lj-ziling', 'lj-yuanyao', 'lj-ying-xianzi', 'lj-lan-yao',
   'lj-liu-shuier', 'lj-lei-lan', 'lj-bingfeng-true', 'lj-baohua-avatar', 'lj-ye-ying',
   'xj-ganjiuzhen', 'xj-luyuqing', 'xj-miaofa-xianzun', 'xj-chimeng', 'xj-nangong-wan',
-  'xj-yunni', 'xj-lanyan', 'xj-bai-suyuan', 'lj-zhu-guoer',
+  'xj-yunni', 'xj-lanyan', 'xj-bai-suyuan', 'lj-zhu-guoer', 'lj-baohua-shizu',
 ]);
 
 // 移出道侶池改為師友：原作中以孩童或少年樣貌出場（柳樂兒、白果兒、田琴兒），或查無成年形象（芝仙）。
@@ -26,4 +26,5 @@ export const PARTNER_PERSON_IDS = Object.freeze({
   'rj-ziling': 'ziling', 'lj-ziling': 'ziling',
   'rj-yuanyao': 'yuanyao', 'lj-yuanyao': 'yuanyao',
   'rj-bingfeng': 'bingfeng', 'lj-bingfeng-true': 'bingfeng',
+  'lj-baohua-avatar': 'baohua', 'lj-baohua-shizu': 'baohua',
 });

@@ -38,6 +38,9 @@ export const PARTNER_ROAM_INTERVAL_TICKS = 12;
 export const PARTNER_EQUIP_SLOTS = Object.freeze(['weapon', 'body', 'head', 'feet', 'hands', 'accessory']);
 export const DIANFENG_MANUAL = 'renjie/dianfeng-peiyuan-gong-yujian';
 export const YINLONG_MANUAL = 'renjie/yinlong-jue-yujian';
+export const NIEPAN_MANUAL = 'w-lingjie-tianyuan/niepan-shengling-dafa-yujian';
+export const NIEPAN_MIN_LEVEL = 987;
+export const NIEPAN_REBIRTH_CD_MS = 180 * 1000;
 export const FIVE_ELEMENTS = Object.freeze(['metal', 'wood', 'water', 'fire', 'earth']);
 export const MO_SISTERS_IDS = Object.freeze(['rj-mo-caihuan', 'rj-mo-yuzhu', 'rj-mo-fengwu']);
 export const ROOT_LABELS = Object.freeze({
@@ -64,7 +67,7 @@ const WOMAN_ROOTS_BY_KEY = Object.freeze({
   '辛如音': ['metal', 'earth'], '林銀屏': ['wind', 'wood'], '聶盈': ['wood', 'water'],
   '鍾衛娘': ['fire', 'metal'], '鐘衛娘': ['fire', 'metal'], '田琴兒': ['earth', 'wood'],
   '柳水兒': ['ice', 'water'], '雷蘭': ['thunder', 'wind'], '芝仙': ['wood', 'earth'],
-  '冰鳳': ['ice', 'wind'], '寶花分身': ['wood', 'dark'], '葉穎': ['metal', 'water'], '朱果兒': ['fire', 'wood'],
+  '冰鳳': ['ice', 'wind'], '寶花分身': ['wood', 'dark'], '寶花始祖': ['wood', 'fire', 'dark'], '葉穎': ['metal', 'water'], '朱果兒': ['fire', 'wood'],
   '雲霓': ['water', 'fire'], '藍顏': ['metal', 'wood', 'water'],
   '白素媛': ['ice', 'water'], '柳樂兒': ['wind', 'fire'],
 });
@@ -96,6 +99,17 @@ export const V138_LINGJIE_WOMEN = Object.freeze([
   { id: 'lj-baohua-avatar', name: '寶花分身', title: '魔界始祖化身', level: 1780, mul: 1.40, lingjie: true, body: '百花玄體', room: 'w-lingjie-mojie/baohua-flower-sea', roots: ['wood', 'dark'], styleKey: 'dark', style: '百花', skill: '百花玄界', skillTree: ['百花玄界', '幻花纏絲'], passive: '雙修反哺與法力上限額外提升', desc: '寶花始祖凝練之分魂化身，身懷玄天靈寶百花玄界。' },
   { id: 'lj-ye-ying', name: '葉穎', title: '大晉葉家飛昇女修', level: 940, mul: 1.18, lingjie: true, body: '玉骨靈心', room: 'w-lingjie-tianyuan/tianyuan-yeying-garden', roots: ['metal', 'water'], styleKey: 'metal', style: '世家', skill: '葉家靈劍', skillTree: ['葉家靈劍', '玉泉護脈'], passive: '破甲與飛劍命中提升', desc: '大晉葉家後人，飛昇靈界後駐足天淵別苑。' },
   { id: 'lj-zhu-guoer', name: '朱果兒', title: '小靈天《素女輪迴功》女修', level: 860, mul: 1.15, lingjie: true, body: '赤火靈軀', room: 'w-lingjie-tianyuan/tianyuan-disciples-court', roots: ['fire', 'wood'], styleKey: 'fire', style: '丹火', skill: '靈炎丹心', skillTree: ['靈炎丹心', '朱果護體'], passive: '煉丹與火屬性傷害 +10%', desc: '出身小靈天、曾受南宮婉指點修習《素女輪迴功》的女修，自萬奴塔獲救後隨韓立一行歷練，生性純良而悟性極高。' },
+  {
+    id: 'lj-baohua-shizu', name: '寶花始祖', title: '魔界三大始祖之一・寶煌聖花真身',
+    level: 1930, mul: 1.45, lingjie: true, special: true, isAncestor: true,
+    body: '寶煌聖花・玄天靈軀', room: 'w-lingjie-mojie/baohua-palace',
+    roots: ['wood', 'fire', 'dark'], styleKey: 'baohua', style: '玄天靈域',
+    skill: '玄天靈域',
+    skillTree: ['玄天靈域', '幻日大法', '落日真焰', '憐花指', '移星換月'],
+    passive: '木／火／暗三系術法威力 +18%，玄天靈域壓制敵方天地元氣',
+    dualBonus: '魔界智魔本尊親臨協戰，施展幻日大法、落日真焰、憐花指、移星換月與玄天靈域；反哺倍率 ×1.45',
+    desc: '魔界三大始祖之一「智魔」寶花始祖本尊，本體乃上古奇花寶煌聖花，赤足白裙、姿容無雙；與韓立共抗螟蟲之母、重奪始祖之位後結為至交道侶。',
+  },
 ]);
 export const V138_XIANJIE_WOMEN = Object.freeze([
   { id: 'xj-nangong-wan', name: '南宮婉（仙界重逢版）', title: '輪迴真仙', level: 3450, mul: 1.42, xianjie: true, body: '素女仙體', room: 'w-xianjie-jinyuan/nangongwan-memory-pavilion', roots: ['water', 'ice'], styleKey: 'water', style: '輪迴', skill: '素女仙輪', skillTree: ['素女仙輪', '輪迴淨心'], passive: '冰水仙法威力 +18%', desc: '飛昇仙界後於金源記憶甦醒亭與韓立重逢之南宮婉，重掌輪迴玄功。' },
@@ -199,11 +213,14 @@ export default {
   ensure(p) {
     if (!p || !p.isPlayer) return null;
     if (!p.partner || typeof p.partner !== 'object' || Array.isArray(p.partner)) {
-      p.partner = { learned: false, yinlongLearned: false, roster: {}, active: [], bench: [], released: {} };
+      p.partner = { learned: false, yinlongLearned: false, niepanLearned: false, niepanRebirthAt: 0, niepanEvent: null, roster: {}, active: [], bench: [], released: {} };
     }
     const s = p.partner;
     s.learned = !!s.learned;
     s.yinlongLearned = !!s.yinlongLearned;
+    s.niepanLearned = !!s.niepanLearned;
+    s.niepanRebirthAt = Number(s.niepanRebirthAt) || 0;
+    s.niepanEvent = s.niepanEvent || null;
     if (!s.roster || typeof s.roster !== 'object' || Array.isArray(s.roster)) s.roster = {};
     if (!Array.isArray(s.active)) s.active = [];
     if (!Array.isArray(s.bench)) s.bench = [];
@@ -325,8 +342,39 @@ export default {
   // v140 太南小會坊市（安全區）取得《顛鳳培元功》玉簡的 NPC 事件：玉簡掮客・老七。
   // 流程：ask 老七 about 玉簡 → 接取（備齊 金創藥×3＋回氣丹×2）→ 再次 ask 交付換取玉簡（每角限一次）。
   onAsk(p, npc, topic) {
-    if (!npc || !String(npc.protoId || '').endsWith(`/${JADE_BROKER_KEY}`)) return false;
-    if (!/顛鳳|颠凤|玉簡|玉简|雙修|双修|培元|道侶|道侣|dianfeng|jade|任務|任务|quest/i.test(String(topic || ''))) return false;
+    if (!npc) return false;
+    const pid = String(npc.protoId || '');
+    const tStr = String(topic || '');
+    // v158：靈界天淵葉家飛昇別苑「葉穎」交付《涅磐聖靈大法》玉簡事件。
+    if (pid.endsWith('/yeying') && /涅磐|涅槃|聖靈|圣灵|天鳳|天凤|雙修|双修|niepan/i.test(tStr)) {
+      const s = this.ensure(p);
+      if (!s) return false;
+      const F = this.world?.d?.fanren;
+      if (s.niepanLearned) {
+        npc.say('道友既已修成《涅磐聖靈大法》，天鳳真血護體，往後魔劫之中自多一份生機。');
+        return true;
+      }
+      if (s.niepanEvent === 'done') {
+        const owns = !!(F?.findItemInInv?.(p, NIEPAN_MANUAL) || F?.findItemInInv?.(p, 'niepan-shengling-dafa-yujian'));
+        npc.say(owns
+          ? '玉簡已在道友身上，修成《顛鳳培元功》並達化神期（L987+）後輸入 partner learn niepan 即可參悟。'
+          : '我手頭只有這一枚家傳舊簡；若已遺失，可至天淵拍賣會主事、百造兵甲閣掌櫃購得，或挑戰涅槃始祖與葉家大長老奪取。');
+        return true;
+      }
+      const L = this.levelOf(p);
+      if (L < NIEPAN_MIN_LEVEL && !s.roster['lj-ye-ying']) {
+        npc.say(`《涅磐聖靈大法》乃我葉家天鳳真血雙修秘術，須達化神期（L${NIEPAN_MIN_LEVEL}+）或與我結為道侶後方可相託（目前 L${L}）。`);
+        return true;
+      }
+      F?.grantItem?.(p, NIEPAN_MANUAL, 1);
+      s.niepanEvent = 'done';
+      npc.say('既是有緣之人，這枚葉家秘傳《涅磐聖靈大法》玉簡便託付予你！修成《顛鳳培元功》後輸入 partner learn niepan，便可改易體質、得不死火鳳重生之能。');
+      p.tell?.('{HIY}【葉家秘傳・涅磐聖靈】獲得《涅磐聖靈大法》玉簡！輸入 partner learn niepan 修習。{NOR}\n');
+      this.world?.d?.ui?.push?.(p, 'inv');
+      return true;
+    }
+    if (!pid.endsWith(`/${JADE_BROKER_KEY}`)) return false;
+    if (!/顛鳳|颠凤|玉簡|玉简|雙修|双修|培元|道侶|道侣|dianfeng|jade|任務|任务|quest/i.test(tStr)) return false;
     const s = this.ensure(p);
     if (!s) return false;
     const F = this.world?.d?.fanren;
@@ -671,7 +719,8 @@ export default {
     const where = inActive ? `隨行出戰位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）` : '後備欄（背景被動）';
     const styleTag = styleSrc.style ? `，流派【${styleSrc.style}】` : '';
     const appear = inActive ? `${baseName(w.name)} 已現身於房內隨行左右；` : '';
-    return `已與【${baseName(w.name)}】（${w.title}，非掌門${styleTag}）雙修結侶！收錄至${where}；${appear}《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.06) * 100)}%，體質加乘 ×${w.mul}。\n`;
+    const roleNote = w.isAncestor ? '' : '，非掌門';
+    return `已與【${baseName(w.name)}】（${w.title}${roleNote}${styleTag}）雙修結侶！收錄至${where}；${appear}《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.06) * 100)}%，體質加乘 ×${w.mul}。\n`;
   },
 
   // 派駐洞府守衛中的道侶不能同時隨行、待命或放飛。
@@ -1009,23 +1058,28 @@ export default {
 
   outgoingMultiplier(a, t, cat) {
     if (!a?.isPlayer) return 1;
+    const s = this.ensure(a);
     const b = this.bonus(a);
     const g = this.totalGearBonus(a);
     let m = 1;
     if (b.totalPct) m += Math.min(0.6, (b.totalPct / 100) * 0.6);
     if (g.dmg > 0 || g.dmgPct > 0) m += Math.min(0.25, g.dmg * 0.001 + g.dmgPct * 0.005);
+    if (s?.niepanLearned) {
+      const tri = !!(s.learned && s.yinlongLearned && s.niepanLearned);
+      m += tri ? 0.15 : 0.10;
+    }
     return m;
   },
 
   partnerAuto(p, target, combat) {
     const s = this.ensure(p);
-    if (!s || (!s.learned && !s.yinlongLearned) || !s.active.length) return [];
+    if (!s || (!s.learned && !s.yinlongLearned && !s.niepanLearned) || !s.active.length) return [];
     if (!target || target.dead || target.unconscious > 0 || target.room() !== p.room()) return [];
     const tier = this.tierOf(p);
     const tierRates = { 1: 0.45, 2: 0.55, 3: 0.65, 4: 0.70, 5: 0.75 };
     const both = !!(s.learned && s.yinlongLearned);
     const rng = this.world?.rng;
-    const triggered = both ? true : (rng ? rng.chance(tierRates[tier] || 0.45) : true);
+    const triggered = (both || !!(s.learned && s.niepanLearned)) ? true : (rng ? rng.chance(tierRates[tier] || 0.45) : true);
     if (!triggered) return [];
     this.sync(p);
     // 5 槽隨行道侶每回合隨機取最多 2 位出擊（第二位為合擊）
@@ -1058,7 +1112,7 @@ export default {
       if (rm > 1) base = Math.round(base * rm);
       const mitigated = combat && typeof combat.mitigate === 'function' ? combat.mitigate(base, target) : base;
       const dmg = Math.max(1, Math.round(mitigated));
-      const cat = /劍|sword/i.test(move) ? 'sword' : /刀|blade/i.test(move) ? 'blade' : /拳|掌|爪|unarmed/i.test(move) ? 'unarmed' : 'spells';
+      const cat = /劍|sword/i.test(move) ? 'sword' : /刀|blade/i.test(move) ? 'blade' : /拳|掌|爪|指|unarmed/i.test(move) ? 'unarmed' : 'spells';
       out.push({
         id: pick.id,
         name: nm,
@@ -1073,18 +1127,22 @@ export default {
 
   incomingMultiplier(t, a, opts = {}) {
     if (!t?.isPlayer) return 1;
+    const s = this.ensure(t);
     const b = this.bonus(t);
     const g = this.totalGearBonus(t);
     let m = 1;
     if (b.totalPct) m -= Math.min(0.3, (b.totalPct / 100) * 0.3);
     if (g.ac > 0 || g.ward > 0) m -= Math.min(0.25, g.ac * 0.0012 + g.ward * 0.004);
-    return Math.max(0.6, m);
+    if (s?.niepanLearned) m -= 0.08;
+    return Math.max(0.55, m);
   },
 
   maxNeiliMult(p) {
+    const s = this.ensure(p);
     const b = this.bonus(p);
-    if (!b.totalPct) return 1;
-    return 1 + Math.min(0.35, b.totalPct / 100);
+    let mult = b.totalPct ? (1 + Math.min(0.35, b.totalPct / 100)) : 1;
+    if (s?.niepanLearned) mult += 0.12;
+    return mult;
   },
 
   styleOf(ref) {
@@ -1112,7 +1170,7 @@ export default {
     for (const w of planeWomen('rj')) {
       lines.push(`  ・【${baseName(w.name)}】(${w.id}) L${w.level}×${w.mul}｜稱號：${w.title || '道侶'}｜體質：${w.body || '凡軀'}｜駐地：${w.room}`);
     }
-    lines.push(`══════ 靈界雙修池・${planeWomen('lj').length} 位（全非掌門）══════`);
+    lines.push(`══════ 靈界雙修池・${planeWomen('lj').length} 位（含寶花始祖）══════`);
     for (const w of planeWomen('lj')) {
       lines.push(`  ・【${baseName(w.name)}】(${w.id}) L${w.level}×${w.mul}｜流派：${w.style || '—'}｜主動：${w.skill || '—'}｜技能樹：${(w.skillTree || []).join('／')}`);
       if (w.passive) lines.push(`　　共存後備被動：${w.passive}`);
@@ -1137,10 +1195,14 @@ export default {
       return `${baseName(PARTNER_WOMAN_BY_ID[id]?.name || id)}(L${rec?.level || 1}${eq ? `・裝${eq}` : ''})`;
     };
     const relIds = Object.keys(s.released || {});
+    const tri = !!(s.learned && s.yinlongLearned && s.niepanLearned);
+    const cdLeft = s.niepanLearned ? Math.max(0, Math.ceil((NIEPAN_REBIRTH_CD_MS - (Date.now() - (Number(s.niepanRebirthAt) || 0))) / 1000)) : 0;
     const lines = [
-      `══════ 道侶雙修系統・《顛鳳培元功》（三界可結侶 ${PARTNER_WOMEN.length} 位，皆成年）══════`,
-      `  心法：${s.learned ? `已修成（第 ${Math.max(1, b.tier)} 重${b.tierName ? `・${b.tierName}` : ''}）` : '未修成（partner learn 消耗《顛鳳培元功》玉簡，需 L20+）'}${b.moSistersBonus ? '｜【墨府三嬌】共鳴 +8%' : ''}`,
-      `  境界 ${L}：${b.tier ? `反哺比例 ${Math.round((DIANFENG_TIERS.find((t) => t.tier === b.tier)?.pct || 0) * 100)}%（特殊體質第 2 重起 ×1.25–1.4）` : '未達第一重 L20'}`,
+      `══════ 道侶雙修系統・《顛鳳培元功》＆《引龍訣》＆《涅磐聖靈大法》（三界可結侶 ${PARTNER_WOMEN.length} 位，皆成年）══════`,
+      `  《顛鳳培元功》：${s.learned ? `已修成（第 ${Math.max(1, b.tier)} 重${b.tierName ? `・${b.tierName}` : ''}）` : '未修成（partner learn 消耗《顛鳳培元功》玉簡，需 L20+）'}${b.moSistersBonus ? '｜【墨府三嬌】共鳴 +8%' : ''}`,
+      `  《引龍訣》：${s.yinlongLearned ? '已修成（打坐與雙修轉化 +20%～+35%）' : '未修成（partner learn yinlong，需 L230+）'}${s.learned && s.yinlongLearned && !tri ? '｜【龍鳳和鳴】雙心法協同' : ''}`,
+      `  《涅磐聖靈大法》：${s.niepanLearned ? `已修成（火脈+1・修煉+25%・不死火鳳重生${cdLeft > 0 ? `冷卻 ${cdLeft}s` : '就緒'}）` : `未修成（partner learn niepan，需顛鳳已成且 L${NIEPAN_MIN_LEVEL}+）`}${tri ? '｜【三法涅槃・鳳鳴九天】三心法協同' : ''}`,
+      `  境界 ${L}：${b.tier ? `反哺比例 ${Math.round((DIANFENG_TIERS.find((t) => t.tier === b.tier)?.pct || 0) * 100)}%（特殊體質第 2 重起 ×1.25–1.45）` : '未達第一重 L20'}`,
       `  隨行雙修位（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）：${s.active.map(nameOf).join('、') || '（空）'}｜隨行 ${b.activePct}%${b.activeCapped ? '（已達上限）' : ''}${g.count ? `｜裝備協戰 攻+${g.dmg}／甲+${g.ac}` : ''}`,
       `  後備欄（${s.bench.length}）：${s.bench.map(nameOf).join('、') || '（空）'}｜背景被動 30% 合計 ${b.benchPct}%（後備與放飛共 ${b.passivePct}%${b.passiveCapped ? '，已達上限' : ''}）${b.tier >= DIANFENG_BENCH_AURA_TIER ? '（道侶圓滿後備光環 ×1.30）' : ''}`,
       `  放飛道侶（${relIds.length}）：${relIds.map((id) => `${nameOf(id)}[${s.released[id].mode === 'roam' ? '漫遊' : '駐地'}]`).join('、') || '（空）'}｜遠距心印 15% 合計 ${b.releasedPct}%`,
@@ -1149,7 +1211,7 @@ export default {
       `  靈界雙修池（${planeWomen('lj').length} 位）：${planeWomen('lj').map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       `  仙界雙修池（${planeWomen('xj').length} 位）：${planeWomen('xj').map((w) => `${baseName(w.name)}(L${w.level}×${w.mul})`).join('、')}`,
       '  收錄：親至其所在地，或自身等級達到對方等級後，輸入 dualcult 〈名字〉。',
-      '  指令：partner learn [yinlong]｜dualcult <女角>｜partner active/bench <女角>｜partner release <女角> station [here]|roam｜partner recall <女角>｜partner where｜partner collect。',
+      '  指令：partner learn [yinlong|niepan]｜dualcult <女角>｜partner active/bench <女角>｜partner release <女角> station [here]|roam｜partner recall <女角>｜partner where｜partner collect。',
     ];
     return lines.join('\n') + '\n';
   },
@@ -1176,6 +1238,59 @@ export default {
     };
   },
 
+  // v158 《涅磐聖靈大法》葉家天鳳真血雙修秘術：體質改易＋不死火鳳重生。
+  learnNiepan(p) {
+    const s = this.ensure(p);
+    if (!s) return { ok: false, error: '只有修士本人能修習《涅磐聖靈大法》。' };
+    if (s.niepanLearned) return { ok: false, error: '你已修成《涅磐聖靈大法》。' };
+    if (!s.learned) return { ok: false, error: '須先修成《顛鳳培元功》（partner learn），方可參悟《涅磐聖靈大法》。' };
+    const F = this.world?.d?.fanren;
+    const L = this.levelOf(p);
+    if (L < NIEPAN_MIN_LEVEL) return { ok: false, error: `《涅磐聖靈大法》須達化神初期（L${NIEPAN_MIN_LEVEL}+），目前 L${L}。` };
+    if (!F?.findItemInInv?.(p, NIEPAN_MANUAL)
+      && !F?.findItemInInv?.(p, 'niepan-shengling-dafa-yujian')
+      && !F?.findItemInInv?.(p, '《涅磐聖靈大法》玉簡')
+      && !F?.findItemInInv?.(p, '《涅槃聖靈大法》玉簡')) {
+      return { ok: false, error: '你身上沒有《涅磐聖靈大法》玉簡；取得方式：① 至靈界天淵葉家飛昇別苑向葉穎詢問 ask 葉穎 about 涅磐聖靈大法（達 L987+ 或已結侶即贈）；② 擊敗魔界涅槃始祖或靈界葉家大長老掉落；③ 於天淵拍賣會主事或百造兵甲閣掌櫃購得，取得後輸入 partner learn niepan 修習。' };
+    }
+    F.consumeItem?.(p, NIEPAN_MANUAL, 1);
+    s.niepanLearned = true;
+    this.world?.d?.ui?.push?.(p, 'partner');
+    const tri = !!(s.learned && s.yinlongLearned && s.niepanLearned);
+    return {
+      ok: true,
+      tri,
+      text: `已修成《涅磐聖靈大法》！開啟【天鳳體質改易】（火脈共鳴 +1、修煉 +25%、收錄葉穎再 +10%、攻防與法力上限提升）與【不死火鳳・涅槃重生】（瀕死回血 60%＋回內 40% 並火浪反震，冷卻 180 秒）${tri ? '，並觸發【三法涅槃・鳳鳴九天】三心法協同（靈根共鳴 ×1.35、傷害再 +15%）！' : '。'}`,
+    };
+  },
+
+  tryNiepanRebirth(t, dmg, attacker = null) {
+    if (!t?.isPlayer) return false;
+    const s = this.ensure(t);
+    if (!s?.niepanLearned) return false;
+    if ((Number(t.hp) || 0) - (Number(dmg) || 0) > 0) return false;
+    const now = Date.now();
+    if (now - (Number(s.niepanRebirthAt) || 0) < NIEPAN_REBIRTH_CD_MS) return false;
+    s.niepanRebirthAt = now;
+    t.hp = Math.max(1, Math.round((Number(t.maxHp) || 1) * 0.6));
+    t.neili = Math.min(Number(t.maxNeili) || 0, (Number(t.neili) || 0) + Math.round((Number(t.maxNeili) || 0) * 0.4));
+    try { this.world?.d?.login?.sendVitals?.(t); } catch (err) { swallow('partner.tryNiepanRebirth', err); }
+    const room = t.room?.();
+    if (room && this.world?.d?.combat?.msg) {
+      this.world.d.combat.msg(room, '{HIR}【涅磐聖靈大法・不死火鳳重生】{NOR}$N體內天鳳真血驟燃，於瀕死之際涅槃再生，氣血與真元轟然回湧！', t, t);
+    } else {
+      t.tell?.('{HIR}【涅磐聖靈大法・不死火鳳重生】{NOR}體內天鳳真血驟燃，於瀕死之際涅槃再生，氣血與真元轟然回湧！\n');
+    }
+    if (attacker && !attacker.dead && attacker.room?.() === room) {
+      const burn = Math.max(50, Math.round((Number(t.maxHp) || 1) * 0.08));
+      attacker.hp = Math.max(1, (Number(attacker.hp) || 1) - burn);
+      if (room && this.world?.d?.combat?.msg) {
+        this.world.d.combat.msg(room, `{HIY}天鳳涅槃火浪向四周炸裂，反震${attacker.name} {HIR}${burn}{NOR} 點灼傷！`, t, attacker);
+      }
+    }
+    return true;
+  },
+
   _playerBaseRoots(p) {
     const out = [];
     const rr = p?.fanren?.root || this.world?.d?.fanren?.rootOf?.(p) || null;
@@ -1193,6 +1308,13 @@ export default {
     return out;
   },
 
+  _synergyMult(s) {
+    if (s?.learned && s?.yinlongLearned && s?.niepanLearned) return 1.35;
+    if (s?.learned && s?.niepanLearned) return 1.25;
+    if (s?.learned && s?.yinlongLearned) return 1.2;
+    return 1;
+  },
+
   effectiveRoots(p) {
     const s = this.ensure(p);
     const counts = new Map();
@@ -1201,7 +1323,8 @@ export default {
       counts.set(r, (counts.get(r) || 0) + 1);
     };
     for (const r of this._playerBaseRoots(p)) bump(r);
-    if (s && (s.learned || s.yinlongLearned)) {
+    if (s?.niepanLearned) bump('fire');
+    if (s && (s.learned || s.yinlongLearned || s.niepanLearned)) {
       for (const id of s.active) {
         const w = PARTNER_WOMAN_BY_ID[id];
         if (!w) continue;
@@ -1210,11 +1333,11 @@ export default {
     }
     const elements = new Set(counts.keys());
     const missingFive = FIVE_ELEMENTS.filter((e) => !elements.has(e));
+    const syn = this._synergyMult(s);
     const resonances = [];
     for (const [r, c] of counts.entries()) {
       if (c >= 2) {
         const stacks = Math.min(3, c - 1);
-        const syn = s?.learned && s?.yinlongLearned ? 1.2 : 1;
         const pct = Math.round((stacks * 12) * syn);
         resonances.push({ root: r, label: ROOT_LABELS[r] || r, count: c, stacks, bonusPct: pct });
       }
@@ -1227,32 +1350,34 @@ export default {
       missingFiveKeys: missingFive,
       resonances,
       bothArts: Boolean(s?.learned && s?.yinlongLearned),
+      niepanLearned: Boolean(s?.niepanLearned),
+      triArts: Boolean(s?.learned && s?.yinlongLearned && s?.niepanLearned),
     };
   },
 
   inferElement(text) {
     const t = String(text || '');
     if (/冰|寒|霜|雪|玄冰|ice|frost/i.test(t)) return 'ice';
-    if (/火|炎|焰|焚|赤陽|純陽|fire|flame/i.test(t)) return 'fire';
+    if (/火|炎|焰|焚|赤陽|純陽|落日|幻日|fire|flame/i.test(t)) return 'fire';
     if (/水|海|浪|泉|水衍|water/i.test(t)) return 'water';
-    if (/木|青木|藤|枯榮|wood/i.test(t)) return 'wood';
+    if (/木|青木|藤|枯榮|憐花|花|wood/i.test(t)) return 'wood';
     if (/金|庚金|劍氣|太白|metal/i.test(t)) return 'metal';
     if (/土|山嶽|重岳|地脈|earth/i.test(t)) return 'earth';
     if (/雷|電|紫霄|辟邪|thunder/i.test(t)) return 'thunder';
-    if (/風|疾風|風雷|wind/i.test(t)) return 'wind';
-    if (/暗|魔|煞|陰|鬼|dark/i.test(t)) return 'dark';
+    if (/風|疾風|風雷|移星|wind/i.test(t)) return 'wind';
+    if (/暗|魔|煞|陰|鬼|玄天靈域|dark/i.test(t)) return 'dark';
     return null;
   },
 
   rootDamageMultiplier(p, element) {
     const s = this.ensure(p);
-    if (!s || (!s.learned && !s.yinlongLearned) || !element) return 1;
+    if (!s || (!s.learned && !s.yinlongLearned && !s.niepanLearned) || !element) return 1;
     const eff = this.effectiveRoots(p);
     const c = eff.counts.get(element) || 0;
     if (c < 2) return 1;
     const stacks = Math.min(3, c);
     const rawBonus = Math.min(0.36, stacks * 0.12);
-    const syn = (s.learned && s.yinlongLearned) ? 1.2 : 1;
+    const syn = this._synergyMult(s);
     return 1 + rawBonus * syn;
   },
 
@@ -1264,7 +1389,11 @@ export default {
       const t = this.tierOf(p);
       bonus += t >= 5 ? 0.35 : t >= 4 ? 0.30 : t >= 3 ? 0.25 : 0.20;
     }
-    if (s.learned || s.yinlongLearned) {
+    if (s.niepanLearned) {
+      bonus += 0.25;
+      if (s.roster?.['lj-ye-ying']) bonus += 0.10;
+    }
+    if (s.learned || s.yinlongLearned || s.niepanLearned) {
       const eff = this.effectiveRoots(p);
       const totalStacks = eff.resonances.reduce((acc, r) => acc + r.stacks, 0);
       bonus += totalStacks * 0.15;
@@ -1284,6 +1413,10 @@ export default {
     if (/^(learn|修習|修习|學習|学习)$/i.test(head)) {
       if (/yinlong|引龍|引龙/i.test(rest)) {
         const r = this.learnYinlong(p);
+        return (r.ok ? r.text : r.error) + '\n';
+      }
+      if (/niepan|shengling|涅磐|涅槃|聖靈|圣灵/i.test(rest)) {
+        const r = this.learnNiepan(p);
         return (r.ok ? r.text : r.error) + '\n';
       }
       const r = this.learnDianfeng(p);
@@ -1330,6 +1463,6 @@ export default {
     if (/^(active|出戰|出战|隨行|随行)$/i.test(head)) return rest ? this.setActive(p, rest) : this.statusText(p);
     if (/^(bench|後備|后备|替補|替补)$/i.test(head)) return rest ? this.setBench(p, rest) : this.statusText(p);
     if (/^(dualcult|雙修|双修|收錄|收录)$/i.test(head)) return this.dualcult(p, rest);
-    return `用法：partner [status]｜partner learn [yinlong]｜partner styles｜partner active/bench <女角>｜partner release <女角> station [here]|roam｜partner recall <女角>｜partner where｜partner collect｜dualcult <女角>。\n`;
+    return `用法：partner [status]｜partner learn [yinlong|niepan]｜partner styles｜partner active/bench <女角>｜partner release <女角> station [here]|roam｜partner recall <女角>｜partner where｜partner collect｜dualcult <女角>。\n`;
   },
 };

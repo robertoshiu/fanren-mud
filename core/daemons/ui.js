@@ -1111,7 +1111,10 @@ export default {
     return {
       learned: !!s.learned,
       yinlongLearned: !!s.yinlongLearned,
+      niepanLearned: !!s.niepanLearned,
       bothArts: !!(s.learned && s.yinlongLearned),
+      triArts: !!(s.learned && s.yinlongLearned && s.niepanLearned),
+      niepanRebirthReady: !!s.niepanLearned && (Date.now() - (Number(s.niepanRebirthAt) || 0) >= 180000),
       moSistersBonus: Number(b.moSistersBonus) || 0,
       cultivateRateBonus: P.cultivateRateBonus ? P.cultivateRateBonus(p) : 0,
       effectiveRoots,

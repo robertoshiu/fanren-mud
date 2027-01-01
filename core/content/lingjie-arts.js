@@ -156,6 +156,12 @@ const ART_SPECS = [
   ['baizao-qianji-jian', '千機飛劍術', 'sword', 'lj-baizao', '機鋒百出', '萬劍歸機', '靈界百造山結合機關陣紋御使百劍之劍法，綿密精巧。'],
   ['dayan-yushen-jian', '大衍神識劍', 'sword', 'lj-dayan', '無形念劍', '神識萬鋒', '靈界大衍神宗以浩瀚神識同時操縱飛劍與無形念劍之劍道。'],
   ['tianyun-jingguang-jian', '玄晶折射劍', 'sword', 'lj-tianyun', '晶虹貫空', '折光分劍', '天雲晶族借玄晶折光化一劍為百道晶芒之奇詭劍訣。'],
+  // ── v158 寶花始祖五大原著招式 ──
+  ['baohua-huanri-dafa', '幻日大法', 'spells', 'w-lingjie-mojie/baohua-shizu', '幻日天光', '九日焚空', '寶花始祖壓箱魔界神通《幻日大法》，凝化重重烈日幻象籠罩乾坤，真假難辨間焚盡敵方靈光。'],
+  ['baohua-luori-zhenyan', '落日真焰', 'spells', 'w-lingjie-mojie/baohua-shizu', '落日焚天', '赤炎灼魂', '寶花始祖催動之至烈魔界真焰《落日真焰》，如殘陽墜空傾瀉赤金火海，專焚法寶護盾與元神。'],
+  ['baohua-lianhua-zhi', '憐花指', 'unarmed', 'w-lingjie-mojie/baohua-shizu', '一指憐花', '花雨穿心', '寶花始祖招牌近戰指法《憐花指》，纖指輕彈間化作漫天粉色花瓣劍氣，柔中帶殺直穿護體靈罡。'],
+  ['baohua-yixing-huanyue', '移星換月', 'dodge', 'w-lingjie-mojie/baohua-shizu', '星月移位', '乾坤換影', '寶花始祖借空間與卜算之道悟出的高階身法《移星換月》，一念間移形換位、乾坤倒轉，令敵招盡數落空。'],
+  ['baohua-xuantian-lingyu', '玄天靈域', 'force', 'w-lingjie-mojie/baohua-shizu', '造物花界', '化靈域主', '源自上界殘本之真仙大神通《玄天靈域》，展開後隔絕外敵借用天地元氣；二層造物境、三層化靈境更可幻化域靈鎮壓萬法。'],
 ];
 
 const LEGACY_IDS = new Set(Object.keys(LINGJIE_INHERITED_ARTS));
@@ -335,7 +341,11 @@ export const LINGJIE_NPC_ARTS = Object.freeze({
   'w-lingjie-wilds/camp-commander': Object.freeze(['lianjun-zhenmo-jian']),
   'w-lingjie-wilds/huanyue-laozu': Object.freeze(sect('lj-shenshi')),
   'w-lingjie-mojie/niepan-shizu': Object.freeze(['fansheng-niepan-bian', 'niepan-jingang-zhang']),
-  'w-lingjie-mojie/baohua-shizu': Object.freeze(['baohua-baihua-mojie', 'huanhua-chansi-bian']),
+  'w-lingjie-mojie/baohua-shizu': Object.freeze([
+    'baohua-baihua-mojie', 'huanhua-chansi-bian',
+    'baohua-huanri-dafa', 'baohua-luori-zhenyan', 'baohua-lianhua-zhi',
+    'baohua-yixing-huanyue', 'baohua-xuantian-lingyu',
+  ]),
   'w-lingjie-mojie/yuanyan-shizu': Object.freeze(['yuanyan-yongye-huanjie', 'mojiao-shitian-shu']),
   'w-lingjie-mojie/moyu-guard': Object.freeze(['moyu-ansha-jue']),
   'w-lingjie-mojie/mo-jianli': Object.freeze(sect('lj-qingyuan')),

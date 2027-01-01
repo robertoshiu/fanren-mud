@@ -1262,7 +1262,8 @@ export default {
       } catch (err) { swallow('combat.receiveDamage', err); /* v118 選配 */ }
       try {
         if (this.world.d.lingjie?.tryMushengRebirth?.(t, dmg)) return;
-      } catch (err) { swallow('combat.receiveDamage', err); /* v118 選配 */ }
+        if (this.world.d.partner?.tryNiepanRebirth?.(t, dmg, a)) return;
+      } catch (err) { swallow('combat.receiveDamage', err); /* v118/v158 選配 */ }
     }
     // v99：記錄 NPC 受到的傷害占比（供越級跳級判定：需玩家傷害占比 ≥30%；友方模擬玩家計入其盟主）。
     if (t instanceof Npc) {

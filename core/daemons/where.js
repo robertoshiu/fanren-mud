@@ -87,6 +87,14 @@ const ENTITY_HINTS = [
     source: '① 擊殺合歡宗顛鳳秘殿「雲露老魔」(L860)或合歡老魔密室「合歡老魔」掉落（45%）；② 於魔道六宗「黑煞暗市掌櫃」或「大晉坊市掌櫃」以 18,000 靈石購買；達 L230+ 後輸入 partner learn yinlong 修習。',
   },
   {
+    key: 'niepan-shengling-dafa-yujian',
+    name: '《涅磐聖靈大法》玉簡',
+    aliases: ['涅磐聖靈大法', '涅槃聖靈大法', '涅磐聖靈大法玉簡', '涅槃聖靈大法玉簡', 'niepan', 'niepan-shengling', 'niepan-shengling-dafa-yujian'],
+    plane: 'lingjie',
+    roomId: 'w-lingjie-tianyuan/tianyuan-yeying-garden',
+    source: '① 至靈界天淵葉家飛昇別苑向葉穎詢問 ask 葉穎 about 涅磐聖靈大法（達 L987+ 或已與葉穎結侶即贈）；② 擊敗魔界涅槃始祖或靈界葉家大長老掉落（45%）；③ 於天淵拍賣會主事或百造兵甲閣掌櫃購得；須已修成《顛鳳培元功》並達 L987+ 後輸入 partner learn niepan 修習。',
+  },
+  {
     key: 'tiandushi',
     name: '天都屍',
     aliases: ['天都屍', '天都尸', 'tiandushi', '天都屍圖譜', '天都屍煉製圖譜'],

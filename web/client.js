@@ -1962,15 +1962,17 @@
     const eff = d.effectiveRoots;
     const cultPct = d.cultivateRateBonus ? Math.round(d.cultivateRateBonus * 100) : 0;
     rerender(box, [
-      panelHeader('雙修・《顛鳳》＆《引龍》', 'partner', d.guide, renderPartner),
+      panelHeader('雙修・《顛鳳》＆《引龍》＆《涅磐》', 'partner', d.guide, renderPartner),
       guideBox('partner', d.guide),
       h('div', { class: 'partner-card' }, [
         h('p', { class: 'note' }, `《顛鳳培元功》：${d.learned ? `已修成（第 ${Math.max(1, d.tier)} 重・${d.tierName}）` : '未修成（L20+ 持玉簡）'}｜總反哺 +${d.totalPct || 0}%`),
-        h('p', { class: 'note' }, `《引龍訣》：${d.yinlongLearned ? '已修成' : '未修成（持《引龍訣》玉簡）'}${d.bothArts ? '｜【龍鳳和鳴】雙心法協同生效' : ''}${cultPct ? `｜打坐轉化 +${cultPct}%` : ''}`),
+        h('p', { class: 'note' }, `《引龍訣》：${d.yinlongLearned ? '已修成' : '未修成（持《引龍訣》玉簡）'}${d.bothArts && !d.triArts ? '｜【龍鳳和鳴】雙心法協同生效' : ''}${cultPct ? `｜打坐轉化 +${cultPct}%` : ''}`),
+        h('p', { class: 'note' }, `《涅磐聖靈大法》：${d.niepanLearned ? `已修成（天鳳體質改易・不死火鳳重生${d.niepanRebirthReady ? '就緒' : '冷卻中'}）` : '未修成（L987+ 持《涅磐聖靈大法》玉簡）'}${d.triArts ? '｜【三法涅槃・鳳鳴九天】' : ''}`),
         d.moSistersBonus ? h('p', { class: 'note' }, `【墨府三嬌】連攜反哺 +${d.moSistersBonus}%`) : null,
         h('div', { class: 'btn-group' }, [
           !d.learned ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('partner learn') }, '修習顛鳳培元功') : null,
           !d.yinlongLearned ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('partner learn yinlong') }, '修習引龍訣') : null,
+          !d.niepanLearned ? h('button', { type: 'button', class: 'mini-btn', onclick: () => send('partner learn niepan') }, '修習涅磐聖靈大法') : null,
         ].filter(Boolean)),
       ]),
       eff ? h('div', { class: 'partner-card' }, [

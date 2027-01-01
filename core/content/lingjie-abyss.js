@@ -479,6 +479,6 @@ export const LINGJIE_WOMEN = Object.freeze([
   { id: 'lan-yao', name: '藍藥', title: '空魚族族長之女', level: 1350, mul: 1.15, room: 'w-lingjie-lingzu/kongyu-abyss', style: '空魚族', styleKey: 'kongyu', special: false, body: '空魚水靈', skill: '空魚水遁癒', skillTree: ['空魚水遁癒', '虛空水遁'], passive: '跨海域／空間傳送消耗減半，水系抗性 +25%', dualBonus: '空間水系群療＋全隊閃避 +15%', lingjie: true },
 ]);
 export const LINGJIE_WOMAN_BY_ID = Object.freeze(Object.fromEntries(LINGJIE_WOMEN.map((w) => [w.id, w])));
-export const LINGJIE_STYLE_LABELS = Object.freeze({ wangqing: '忘情劍道', dacheng: '大乘冰魄', modao: '魔道', guidao: '鬼道', xiuluo: '修羅蛛', kongyu: '空魚族' });
+export const LINGJIE_STYLE_LABELS = Object.freeze({ wangqing: '忘情劍道', dacheng: '大乘冰魄', modao: '魔道', guidao: '鬼道', xiuluo: '修羅蛛', kongyu: '空魚族', baohua: '玄天靈域' });
 
 export default ABYSS_ROOMS;
