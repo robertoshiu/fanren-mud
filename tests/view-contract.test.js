@@ -139,15 +139,22 @@ test('戰鬥敘述：圖形版帶重要程度，內容與文字版逐字相同',
   assert.ok(rich.fight.every((f) => ['major', 'normal', 'minor'].includes(f.level)));
 });
 
-test('要角識別：代號都存在、12 位都對得到人，一般人物沒有', async () => {
+test('要角識別：代號都存在、18 位都對得到人，一般人物沒有', async () => {
   const w = makeWorld(PURE);
   const { LOOKS, LOOK_PROTOS, LOOK_PARTNERS, lookOf } = await import('../core/content/looks.js');
+  const { shapeOf } = await import('../core/content/shapes.js');
   const { PARTNER_WOMAN_BY_ID } = await import('../core/daemons/partner.js');
   for (const id of LOOK_PROTOS) assert.ok(w.protos.has(id), `原型 ${id} 不存在`);
   for (const id of LOOK_PARTNERS) assert.ok(PARTNER_WOMAN_BY_ID[id], `道侶 ${id} 不存在`);
   const seen = new Set(LOOK_PROTOS.map((id) => lookOf(w.clone(id))));
   assert.deepEqual([...seen].sort(), [...LOOKS].sort());
   assert.equal(lookOf(w.clone(WOLF)), null);
+  assert.equal(lookOf(w.clone('w-lingjie-minghe/yu-dianzhu-thunder-peacock')), 'yudianzhu');
+  assert.equal(lookOf(w.clone('w-xianjie-tianting/gu-huojin')), 'guhuojin');
+  assert.equal(lookOf(w.clone('w-lingjie-mojie/baohua-huashen')), 'baohua');
+  assert.equal(lookOf(w.clone('w-lingjie-mojie/yuansha-shengzu')), 'yuancha');
+  assert.equal(lookOf({ isPartner: true, partnerId: 'lj-baohua-shizu' }), 'baohua');
+  assert.equal(shapeOf(w.protos.get('w-lingjie-tianyuan/han-zhixian')), 'human');
   const c = gfx(await newChar(w, 'viewlook', '外觀測試', '20 20 20 20', '1'));
   const actors = w.d.view.scene(c.player).actors;
   assert.equal(actors.find((a) => a.kind === 'puppet')?.look, 'quhun', '開局的曲魂跟班');

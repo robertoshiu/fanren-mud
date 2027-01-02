@@ -70127,12 +70127,13 @@ __exports.default = {
   actor(l, p) {
     const look = lookOf(l);
     const shape = l.isPuppet && !l.isAvatar ? 'golem' : shapeOf(l);
+    const rank = l.rank || (l.has?.('boss') ? 'boss' : l.has?.('elite') ? 'elite' : null);
     return {
       ref: this.refOf(l, p), name: l.name, shape, female: l.gender === 'female',
       ...(shape === 'human' ? { arm: this.world.d.skills.attackCat(l) } : {}), // 慣用的武功類別，畫面據此決定手持兵器與架式
       ...(look ? { look } : {}),
-      ...(l.rank && l.title ? { title: String(l.title).slice(0, 24) } : {}), // 首領與菁英的頭銜，登場時使用
-      rank: l.rank || null, level: l.level || null, kind: l.isPlayer ? 'player' : l.isPuppet ? 'puppet' : l.isPartner ? 'partner' : l.sim ? 'sim' : 'npc',
+      ...(rank && l.title ? { title: String(l.title).slice(0, 24) } : {}), // 首領與菁英的頭銜，登場時使用
+      rank, level: l.level || null, kind: l.isPlayer ? 'player' : l.isPuppet ? 'puppet' : l.isPartner ? 'partner' : l.sim ? 'sim' : 'npc',
       hostile: !!(l.targets?.includes(p) || l.has?.('aggressive')), cmd: `look @${l.uid}`,
     };
   },
@@ -70362,7 +70363,7 @@ const RULES = [
   ['bird', /雀|鷹|鵬|鳥|雕|禽|鳳|蝠|鶴|梟/],
   ['insect', /蜂|蟲|蛛|蠍|蟻|蝶|蚣|蟹/],
   ['beast', /狼|熊|豹|虎|兔|鼬|猴|猿|獸|豬|犬|鼠|狐|蜥|鱷|龜|蟾|猊|麒麟|獅|舟|蚌|山魈/],
-  ['human', /匪|修|將|卒|徒|騎|聖祖|始祖|鬼將|刺客|統領|先鋒|海尊|妖尊|羅剎|屍|護衛|使者|引魂使|魔僕|妖王|小妖/],
+  ['human', /匪|修|將|卒|徒|騎|聖祖|始祖|鬼將|刺客|統領|先鋒|海尊|妖尊|羅剎|屍|護衛|使者|引魂使|魔僕|妖王|小妖|芝仙/],
   ['spirit', /靈|魂|影|煞|精|怨|魅|霧|魔|妖/],
 ];
 
@@ -70381,24 +70382,34 @@ Object.defineProperty(__exports, "shapeOf", { enumerable: true, get: () => shape
 };
 __defs["core/content/looks.js"] = function (__exports, __require) {
 // 要角外觀（圖形版專屬剪影用）。以原型代號或道侶代號指定，不用名稱比對。
-const LOOKS = Object.freeze(['hanli', 'nangongwan', 'mojuren', 'quhun', 'lihuayuan', 'xiangzhili', 'yuancha', 'yinyue', 'ziling', 'dayan', 'baohua', 'maliang']);
+const LOOKS = Object.freeze(['hanli', 'nangongwan', 'mojuren', 'quhun', 'lihuayuan', 'xiangzhili', 'yuancha', 'yinyue', 'ziling', 'dayan', 'baohua', 'maliang', 'guhuojin', 'yudianzhu', 'yuanyao', 'bingfeng', 'lingyuling', 'xiedaoren']);
 
 const BY_PROTO = {
-  'w-lingjie-mojie/han-li-dacheng': 'hanli', 'w-xianjie-lunhui/lunhui-dianzhu': 'hanli',
+  'w-lingjie-mojie/han-li-dacheng': 'hanli', 'w-xianjie-lunhui/lunhui-dianzhu': 'hanli', 'w-xianjie-lunhui/lunhui-lord': 'hanli',
   'w-lingjie-mojie/nangong-wan': 'nangongwan', 'w-renjie-yueguo/woman-nangong-wan': 'nangongwan', 'w-xianjie-jinyuan/bond-xj-nangong-wan': 'nangongwan',
   'w-renjie-jingzhou/rj-qixuan-rank1-1': 'mojuren', 'w-renjie-jingzhou/duoshe-mojuren': 'mojuren',
   'w-renjie-jingzhou/quhun-guard': 'quhun',
   'w-renjie-yueguo/rj-huangfeng-leader': 'lihuayuan',
   'w-renjie-dajin/xiang-zhili': 'xiangzhili',
-  'w-lingjie-mojie/yuansha-huashen': 'yuancha', 'w-renjie-kunwu/yuancha-fenhun': 'yuancha', 'w-lingjie-mojie/yuancha-saint-remnant': 'yuancha',
+  'w-lingjie-mojie/yuansha-huashen': 'yuancha', 'w-renjie-kunwu/yuancha-fenhun': 'yuancha', 'w-lingjie-mojie/yuancha-saint-remnant': 'yuancha', 'w-lingjie-mojie/yuansha-shengzu': 'yuancha', 'w-lingjie-mojie/yuansha-shengzu-huashen': 'yuancha',
   'w-lingjie-wilds/yinyue': 'yinyue',
   'w-lingjie-mojie/ziling': 'ziling', 'w-renjie-neixinghai/woman-ziling': 'ziling', 'w-xianjie-jinyuan/ziling': 'ziling',
   'w-renjie-dajin/rj-dayan-master': 'dayan',
-  'w-lingjie-mojie/baohua-shizu': 'baohua', 'w-lingjie-mojie/bond-lj-baohua-avatar': 'baohua',
+  'w-lingjie-mojie/baohua-shizu': 'baohua', 'w-lingjie-mojie/bond-lj-baohua-avatar': 'baohua', 'w-lingjie-mojie/baohua-huashen': 'baohua',
   'w-lingjie-mojie/maliang': 'maliang',
+  'w-xianjie-tianting/gu-huojin': 'guhuojin', 'w-xianjie-tianting/guhuojin': 'guhuojin',
+  'w-lingjie-minghe/yu-dianzhu-thunder-peacock': 'yudianzhu',
+  'w-renjie-neixinghai/woman-yuanyao': 'yuanyao', 'w-lingjie-tianyuan/yuanyao': 'yuanyao',
+  'w-renjie-beiji/woman-bingfeng': 'bingfeng', 'w-lingjie-tianling/bond-lj-bingfeng-true': 'bingfeng',
+  'w-renjie-neixinghai/woman-ling-yuling': 'lingyuling',
+  'w-lingjie-mojie/xiedaoren': 'xiedaoren', 'w-xianjie-jinyuan/xiedaoren-immortal': 'xiedaoren',
 };
 const BY_PARTNER = {
-  'rj-nangong-wan': 'nangongwan', 'xj-nangong-wan': 'nangongwan', 'rj-ziling': 'ziling', 'lj-ziling': 'ziling', 'lj-yinyue': 'yinyue', 'lj-baohua-avatar': 'baohua',
+  'rj-nangong-wan': 'nangongwan', 'xj-nangong-wan': 'nangongwan', 'rj-ziling': 'ziling', 'lj-ziling': 'ziling', 'lj-yinyue': 'yinyue',
+  'lj-baohua-avatar': 'baohua', 'lj-baohua-shizu': 'baohua',
+  'rj-yuanyao': 'yuanyao', 'lj-yuanyao': 'yuanyao',
+  'rj-bingfeng': 'bingfeng', 'lj-bingfeng-true': 'bingfeng',
+  'rj-ling-yuling': 'lingyuling',
 };
 const LOOK_PROTOS = Object.freeze(Object.keys(BY_PROTO));
 const LOOK_PARTNERS = Object.freeze(Object.keys(BY_PARTNER));
