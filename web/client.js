@@ -1977,6 +1977,7 @@
         ].filter(Boolean)),
       ]),
       h('p', { class: 'note' }, `${w.title}${w.style ? `｜流派：${w.style}` : ''}｜反哺 +${w.pct}%｜共修 ${w.intimacy || 0} 次${arr(w.roots).length ? `｜靈根：${arr(w.roots).map((r) => r.label).join('・')}` : ''}`),
+      w.appearance ? h('p', { class: 'note' }, `風姿：${w.appearance}`) : null,
       h('p', { class: 'note' }, `HP ${w.hp || 0}/${w.maxHp || 0}｜攻 ${w.atk || 0}／防 ${w.def || 0}（等級同步玩家八成）`),
       w.skill ? h('p', { class: 'note' }, `主動：${w.skill}${w.passive ? `｜後備：${w.passive}` : ''}`) : null,
       w.gear?.count ? h('p', { class: 'note' }, `裝備加成：攻+${w.gear.dmg}／甲+${w.gear.ac}`) : null,
@@ -2047,7 +2048,7 @@
         }),
         h('div', { class: 'inv-tabs' }, [['all', '全部'], ['renjie', '人界'], ['lingjie', '靈界'], ['xianjie', '仙界']].map(([k, lbl]) =>
           h('button', { type: 'button', class: partnerPoolTab === k ? 'on' : '', onclick: () => { partnerPoolTab = k; renderPartner(); } }, lbl))),
-        pool.length ? h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact' }, [
+        pool.length ? h('ul', { class: 'list' }, pool.map((w) => h('li', { class: 'partner-card compact', title: w.appearance || '' }, [
           h('div', { class: 'card-row' }, [
             h('span', null, `${w.name}（L${w.level}×${w.mul}${arr(w.roots).length ? `・${arr(w.roots).map((r) => r.label).join('')}` : ''}${w.style ? `・${w.style}` : ''}）`),
             w.recruited

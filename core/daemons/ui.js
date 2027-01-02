@@ -18,6 +18,7 @@ import { STORY_EVENTS, STORY_GROUPS, storyEventLabel } from '../content/xianjie-
 import { MINGHAN_EVENTS } from '../content/xianjie-minghan.js';
 import * as XIANJIE_STORIES from '../content/xianjie-stories.js';
 import { DIANFENG_TIERS, PARTNER_ACTIVE_LIMIT, PARTNER_EQUIP_SLOTS, PARTNER_WOMEN, PARTNER_WOMAN_BY_ID, ROOT_LABELS } from './partner.js';
+import { partnerAppearanceOf } from '../content/partner-dualcult-scenes.js';
 import { POCKET_ZONE_ID, POCKET_ROOMS } from './pocket.js';
 import { SANJIE_GEAR_TIER_BY_KEY } from '../content/sanjie-gear.js';
 import { LINGJIE_GEAR_BANDS } from '../content/lingjie-gear.js';
@@ -1066,6 +1067,7 @@ export default {
         roots,
         style: style?.style || null, skill: style?.skill || null, skillTree: style?.skillTree || [],
         passive: style?.passive || null, pct, equip, gear: g, active: isActive, intimacy: Number(rec.intimacy) || 0,
+        appearance: partnerAppearanceOf(def).appearance,
       };
     };
     const active = s.active.map((id) => mapEntry(id, true)).filter(Boolean);
@@ -1074,6 +1076,7 @@ export default {
       id: def.id, name: baseName(def.name), title: def.title || '',
       pool: def.xianjie ? 'xianjie' : def.lingjie ? 'lingjie' : 'renjie',
       level: def.level, mul: def.mul, body: def.body || '', room: def.room || '',
+      appearance: partnerAppearanceOf(def).appearance,
       roots: (def.roots || []).map((k) => ({ key: k, label: ROOT_LABELS[k] || k })),
       style: def.style || null, skill: def.skill || null, requireFlag: def.requireFlag || null,
       recruited: !!s.roster[def.id], active: s.active.includes(def.id),
@@ -1103,6 +1106,7 @@ export default {
       if (!def || !rec) return null;
       return {
         id, name: baseName(def.name), title: def.title || '道侶',
+        appearance: partnerAppearanceOf(def).appearance,
         mode: rel.mode, roomId: rel.roomId, roomName: w.room?.(rel.roomId)?.name || w.rooms.get(rel.roomId)?.name || rel.roomId,
         stepCount: Number(rel.stepCount) || 0,
         pendingLootCount: (rel.pendingLoot || []).reduce((acc, x) => acc + (Number(x.qty) || 1), 0),

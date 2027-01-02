@@ -9,10 +9,10 @@ import {
   ADULT_PARTNER_IDS, RETIRED_PARTNER_IDS, REMOVED_PARTNER_IDS, PARTNER_PERSON_IDS,
 } from '../content/partner-roster.js';
 import {
-  DUAL_CULT_STAGES, DUAL_CULT_PILLS, DUAL_CULT_SCENES, renderDualCultNarrative,
+  DUAL_CULT_STAGES, DUAL_CULT_PILLS, DUAL_CULT_SCENES, PARTNER_APPEARANCES, partnerAppearanceOf, renderDualCultNarrative,
 } from '../content/partner-dualcult-scenes.js';
 
-export { DUAL_CULT_STAGES, DUAL_CULT_SCENES };
+export { DUAL_CULT_STAGES, DUAL_CULT_SCENES, PARTNER_APPEARANCES, partnerAppearanceOf };
 
 export const DIANFENG_TIERS = Object.freeze([
   { tier: 1, name: '培元固本', level: 20, pct: 0.06 },    // 練氣初期：開卷即可修煉
@@ -594,7 +594,11 @@ export default {
       const rel = !isActive ? releasedMap[id] : null;
       const targetRoom = isActive ? room : (w.room?.(rel?.roomId) || w.rooms.get(rel?.roomId) || room);
       const nm = baseName(def.name);
+      const app = partnerAppearanceOf(def);
       const disp = rel ? `${nm}〔${rel.mode === 'roam' ? '漫遊' : rel.mode === 'pocket' ? '空間' : '駐守'}〕` : `${nm}`;
+      const descText = rel
+        ? `${p.name}的放飛道侶・${nm}（${rel.mode === 'roam' ? '遊歷採集中' : rel.mode === 'pocket' ? '隨身空間靜修中' : '洞府駐守中'}，${def.title || '道侶'}）。${app.appearance}`
+        : `${p.name}的雙修道侶・${nm}（${def.title || '道侶'}）。${app.appearance}`;
       let npc = p.partnerNpcs.find((x) => x.partnerId === id);
       if (!npc) {
         npc = new Npc(w, {
@@ -602,9 +606,7 @@ export default {
           ids: [id, def.origId || id, nm, 'partner', '道侶', `partner-${id}`],
           gender: def.gender || 'female', level: rec.level || def.level,
           flags: ['nosave', 'nokill', 'companion'],
-          desc: rel
-            ? `${p.name}的放飛道侶・${nm}（${rel.mode === 'roam' ? '遊歷採集中' : rel.mode === 'pocket' ? '隨身空間靜修中' : '洞府駐守中'}，${def.title || '道侶'}）。`
-            : `${p.name}的雙修道侶・${nm}（${def.title || '道侶'}）。`,
+          desc: descText,
         });
         npc.isPartner = true;
         npc.isCompanion = true;
@@ -619,9 +621,7 @@ export default {
         npc.name = disp;
         npc.title = def.title || '雙修道侶';
         npc.level = rec.level || def.level;
-        npc.desc = rel
-          ? `${p.name}的放飛道侶・${nm}（${rel.mode === 'roam' ? '遊歷採集中' : '洞府駐守中'}，${def.title || '道侶'}）。`
-          : `${p.name}的雙修道侶・${nm}（${def.title || '道侶'}）。`;
+        npc.desc = descText;
       }
       npc.isReleasedPartner = !!rel;
       npc.partnerMode = rel ? rel.mode : 'active';
@@ -648,6 +648,7 @@ export default {
     if (!def || !rec) return '找不到該位道侶資訊。\n';
     this.sync(p);
     const nm = baseName(def.name);
+    const app = partnerAppearanceOf(def);
     const isActive = s.active.includes(cid);
     const rel = s.released?.[cid] || null;
     const style = this.styleOf(cid);
@@ -664,6 +665,7 @@ export default {
       `{HIM}◎ 道侶詳情：${nm}（${def.title || '道侶'}）◎{NOR}`,
       `  歸屬：${p.name}的道侶｜狀態：${stateLabel}｜同步等級：L${rec.level}｜共修：${rec.intimacy || 0} 次`,
       `  體質：${def.body || '—'}（×${def.mul}）｜流派：${style?.style || '—'}${style?.skill ? `｜主動：${style.skill}` : ''}`,
+      `  外貌風姿：${app.appearance}`,
       `  反哺：+${pct}%（${isActive ? '100% 隨行' : rel ? '15% 遠距心印' : '30% 後備'}）`,
       '  穿戴裝備：',
       ...eqLines,
@@ -693,6 +695,7 @@ export default {
       if (s.active.includes(w.id)) return `${baseName(w.name)}已在隨行雙修隊伍中（${s.active.length}/${PARTNER_ACTIVE_LIMIT}）。\n`;
       return this.setActive(p, w.id);
     }
+    const app = partnerAppearanceOf(w);
     // 同一人物的跨界版本：原地升級，不另佔名額。
     const oldId = Object.keys(s.roster).find((id) => PARTNER_WOMAN_BY_ID[id]?.personId === w.personId);
     if (oldId) {
@@ -708,7 +711,7 @@ export default {
       this.syncEntities(p);
       this.world?.d?.ui?.push?.(p, 'partner');
       this.world?.d?.login?.sendRoom?.(p);
-      return `${baseName(w.name)}修為精進——【${w.name}】與你再續前緣（原有裝備與出戰位保留）。\n`;
+      return `${baseName(w.name)}修為精進——【${w.name}】與你再續前緣（原有裝備與出戰位保留）。\n{HIC}【芳容映目】${baseName(w.name)}${app.appearance}{NOR}\n`;
     }
     const styleSrc = LINGJIE_WOMAN_BY_ID[w.id] || w;
     s.roster[w.id] = {
@@ -729,7 +732,7 @@ export default {
     const styleTag = styleSrc.style ? `，流派【${styleSrc.style}】` : '';
     const appear = inActive ? `${baseName(w.name)} 已現身於房內隨行左右；` : '';
     const roleNote = w.isAncestor ? '' : '，非掌門';
-    return `已與【${baseName(w.name)}】（${w.title}${roleNote}${styleTag}）雙修結侶！收錄至${where}；${appear}《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.06) * 100)}%，體質加乘 ×${w.mul}。\n`;
+    return `已與【${baseName(w.name)}】（${w.title}${roleNote}${styleTag}）雙修結侶！收錄至${where}；${appear}《顛鳳》反哺比例 ${Math.round((this.tierInfo(p)?.pct || 0.06) * 100)}%，體質加乘 ×${w.mul}。\n{HIC}【芳容映目】${baseName(w.name)}${app.appearance}{NOR}\n`;
   },
 
   // 派駐洞府守衛中的道侶不能同時隨行、待命或放飛。
